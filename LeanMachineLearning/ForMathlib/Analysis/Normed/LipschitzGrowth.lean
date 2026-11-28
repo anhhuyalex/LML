@@ -1,0 +1,52 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.MeanValue
+
+/-!
+# Linear growth of Lipschitz functions
+
+A Lipschitz map grows at most linearly, with a constant that also controls the value at zero.
+The real-valued corollary produces the lower bound `-D' * (1 + |x|) ≤ u x` from a bounded
+derivative.
+-/
+
+@[expose] public section
+
+open scoped NNReal
+
+/-- A Lipschitz map satisfies `‖f x‖ ≤ C * (1 + ‖x‖)` with `C = max K ‖f 0‖`. -/
+theorem LipschitzWith.norm_le_max_mul_one_add_norm {E F : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {K : ℝ≥0} {f : E → F} (hf : LipschitzWith K f) (x : E) :
+    ‖f x‖ ≤ max (K : ℝ) ‖f 0‖ * (1 + ‖x‖) := by
+  have h : ‖f x - f 0‖ ≤ K * ‖x‖ := by simpa using hf.norm_sub_le x 0
+  have h1 := norm_le_norm_add_norm_sub' (f x) (f 0)
+  have h2 : (K : ℝ) * ‖x‖ ≤ max (K : ℝ) ‖f 0‖ * ‖x‖ :=
+    mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)
+  linarith [le_max_right (K : ℝ) ‖f 0‖]
+
+/-- A function with a bounded derivative has a linear lower bound, after enlarging the
+constant. -/
+theorem exists_ge_neg_mul_one_add_abs_of_abs_deriv_le {u : ℝ → ℝ} {D : ℝ}
+    (hu : Differentiable ℝ u) (hD : ∀ x, |deriv u x| ≤ D) :
+    ∃ D' : ℝ, D ≤ D' ∧ ∀ x, -D' * (1 + |x|) ≤ u x := by
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
+  have hL : LipschitzWith D.toNNReal u := lipschitzWith_of_nnnorm_deriv_le hu fun x => by
+    rw [← NNReal.coe_le_coe, coe_nnnorm, Real.coe_toNNReal D hD0]
+    exact hD x
+  refine ⟨max D |u 0|, le_max_left _ _, fun x => ?_⟩
+  have h := hL.norm_le_max_mul_one_add_norm x
+  simp only [Real.norm_eq_abs, Real.coe_toNNReal D hD0] at h
+  rw [neg_mul]
+  exact neg_le_of_abs_le h
+
+/-- A bounded derivative gives a Lipschitz bound in absolute value form. -/
+theorem abs_sub_le_mul_abs_sub_of_abs_deriv_le {f : ℝ → ℝ} {D : ℝ} (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (a b : ℝ) : |f a - f b| ≤ D * |a - b| := by
+  simpa only [Real.norm_eq_abs] using convex_univ.norm_image_sub_le_of_norm_deriv_le
+    (f := f) (C := D) (fun z _ => hf z) (fun z _ => by simpa only [Real.norm_eq_abs] using hD z)
+    (Set.mem_univ b) (Set.mem_univ a)

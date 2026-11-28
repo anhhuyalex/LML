@@ -388,9 +388,8 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le
       (fun s => ∫ d, ∫ x : ℝ^(N + 1), x (Fin.last N) ^ 2 ∂(G_full s d) ∂P_full) := by
     filter_upwards [Ioo_mem_nhds ht0 ht1] with s hs
     refine integral_congr_ae (ae_of_all _ fun d => ?_)
-    have : IsProbabilityMeasure (G_full s d) := isProbabilityMeasure_tilted
-      (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0
-        (mul_nonneg (sub_nonneg.2 hs.2.le) (sub_nonneg.2 hrr')) hum hu0 d.2.1 d.2.2)
+    have : IsProbabilityMeasure (G_full s d) :=
+        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr' hs.2.le hum hu0 d.2.1 d.2.2
     exact integral_pi_eval (G_full s d) (0 : Fin 1)
       (fun x : ℝ^(N + 1) => x (Fin.last N) ^ 2)
       (((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).pow_const

@@ -32,6 +32,7 @@ The internal estimates are proved for constraint-indexed concave potentials `u_k
 * `SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le`: indexed-potential
   generalization of Lemma 3.2.6 (used for Eq. (3.100)).
 * `SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziCavity_last_le`: Lemma 3.2.6.
+* `SpinGlasses.isProbabilityMeasure_shcherbinaTirozziCavityGibbs`.
 -/
 
 @[expose] public section
@@ -207,6 +208,16 @@ theorem integrable_exp_neg_shcherbinaTirozziCavityHamiltonian {κ h r rBar t y :
     Integrable fun σ : ℝ^(N + 1) =>
       Real.exp (-shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) :=
   integrable_exp_neg_indexed_cavity hκ hq (fun _ => hu) (fun _ => hu0) g g₀
+
+/-- The cavity Gibbs measure is a probability measure whenever `κ > 0`, `r̄ ≤ r`, `t ≤ 1`,
+`u` is measurable and `u ≤ 0`. -/
+theorem isProbabilityMeasure_shcherbinaTirozziCavityGibbs {κ h r rBar t y : ℝ} (hκ : 0 < κ)
+    (hrr : rBar ≤ r) (ht1 : t ≤ 1) {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0)
+    (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
+    IsProbabilityMeasure ((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) :=
+  isProbabilityMeasure_tilted (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ
+    (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) hu hu0 g g₀)
 
 private theorem indexed_cavity_midpoint_gap (κ h : ℝ) {r rBar t : ℝ} (y : ℝ)
     (hq : 0 ≤ (1 - t) * (r - rBar)) {u_k : Fin M → ℝ → ℝ}

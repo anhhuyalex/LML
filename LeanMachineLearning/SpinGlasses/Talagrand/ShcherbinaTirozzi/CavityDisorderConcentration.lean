@@ -366,8 +366,7 @@ private theorem abs_integral_mul_cavityDisorderDerivative_le {N M : ℕ}
     fun i => (Fin.castSucc_lt_last i).ne
   have : IsProbabilityMeasure G := by
     rw [hG]
-    exact isProbabilityMeasure_tilted (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian
-      hκ (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) hum hu0 g g₀)
+    exact isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ hrr ht1 hum hu0 g g₀
   have hid : MemLp (fun σ : ℝ^(N + 1) => σ) 2 G := by
     rw [hG]
     have hconf : ∀ σ : ℝ^(N + 1),
@@ -720,8 +719,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
   set G := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
     -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ with hG
   have : IsProbabilityMeasure G :=
-    isProbabilityMeasure_tilted (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0
-      (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) hum hu0 g g₀)
+    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 g g₀
   have hid : MemLp (fun σ : ℝ^(N + 1) => σ) 2 G := by
     rw [hG]
     have hconf : ∀ σ : ℝ^(N + 1),
@@ -818,8 +816,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ := by
     rw [hGs 0]; simp
   have hprob : ∀ s, IsProbabilityMeasure (G s) := fun s => by
-    rw [hGs s]; exact isProbabilityMeasure_tilted
-      (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0 hq hum hu0 _ _)
+    rw [hGs s]; exact isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 _ _
   have hidt : ∀ s, MemLp (fun σ : ℝ^(N + 1) => σ) 2 (G s) := fun s => by
     rw [hGs s]
     have hconf : ∀ σ : ℝ^(N + 1),

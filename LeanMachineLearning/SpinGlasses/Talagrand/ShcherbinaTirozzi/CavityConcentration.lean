@@ -27,6 +27,8 @@ The proof follows `DisorderConcentration.lean` for the extended Gaussian disorde
 
 ## Main declarations
 
+* `SpinGlasses.exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le`: quenched
+  spin-norm moments along the cavity path, for every size.
 * `SpinGlasses.exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le`: Eq. (3.111) for
   `R_{1,1}`.
 * `SpinGlasses.exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le`: Eq. (3.111) for
@@ -140,12 +142,13 @@ private theorem integral_exp_cavity_radius_div_four_le {N M : ℕ} (hM : M ≤ 1
   push_cast
   linarith [Nat.cast_nonneg (α := ℝ) N]
 
-/-- `k`-th moment of `B_std` under `stdDisLaw[N, M]`: for `k ≤ N + 1`,
-`𝔼 (B_std ^ k) ≤ (48 (N + 1)) ^ k`. -/
-private theorem integral_cavity_radius_pow_le {N M k : ℕ} (hM : M ≤ 10 * (N + 1))
-    (hk : k ≤ N + 1) :
+/-- Moments of `B_std` of every order under `stdDisLaw[N, M]`; the bound keeps its dependence
+on the order. -/
+private theorem integral_cavity_radius_pow_le_of_load_le {N M : ℕ} (hM : M ≤ 10 * (N + 1))
+    (k : ℕ) :
     Integrable (fun d : Dis[N, M] => B_std[N, M] d ^ k) stdDisLaw[N, M] ∧
-      ∫ d : Dis[N, M], B_std[N, M] d ^ k ∂stdDisLaw[N, M] ≤ (48 * ((N : ℝ) + 1)) ^ k := by
+      ∫ d : Dis[N, M], B_std[N, M] d ^ k ∂stdDisLaw[N, M] ≤
+        (8 * ((k : ℝ) + 5 * ((N : ℝ) + 1))) ^ k := by
   have hexp := integral_exp_cavity_radius_div_four_le hM
   have h0 : 0 ≤ᵐ[stdDisLaw[N, M]] fun d : Dis[N, M] => B_std[N, M] d / 4 :=
     ae_of_all _ fun d => div_nonneg (add_nonneg (add_nonneg (by positivity)
@@ -159,18 +162,79 @@ private theorem integral_cavity_radius_pow_le {N M k : ℕ} (hM : M ≤ 10 * (N 
   refine ⟨hmom.1.const_mul _, ?_⟩
   rw [integral_const_mul]
   refine (mul_le_mul_of_nonneg_left hmom.2 (by positivity)).trans ?_
-  have h1 : (k : ℝ) ^ k ≤ ((N : ℝ) + 1) ^ k :=
-    pow_le_pow_left₀ (Nat.cast_nonneg _) (by exact_mod_cast hk) k
-  have h2 : ((N : ℝ) + 1) ^ k + (5 * ((N : ℝ) + 1)) ^ k ≤ (6 * ((N : ℝ) + 1)) ^ k := by
-    have := pow_add_pow_le (show (0 : ℝ) ≤ (N : ℝ) + 1 by positivity)
-      (show (0 : ℝ) ≤ 5 * ((N : ℝ) + 1) by positivity) hk0
-    exact this.trans_eq (by congr 1; ring)
-  have h3 : (2 : ℝ) ^ k * ((k : ℝ) ^ k + (5 * ((N : ℝ) + 1)) ^ k) ≤
-      (2 : ℝ) ^ k * (6 * ((N : ℝ) + 1)) ^ k :=
-    mul_le_mul_of_nonneg_left ((add_le_add h1 le_rfl).trans h2) (by positivity)
-  refine (mul_le_mul_of_nonneg_left h3 (by positivity)).trans_eq ?_
-  rw [← mul_pow, ← mul_pow]
-  congr 1; ring
+  calc (4 : ℝ) ^ k * (2 ^ k * ((k : ℝ) ^ k + (5 * ((N : ℝ) + 1)) ^ k))
+      ≤ 4 ^ k * (2 ^ k * ((k : ℝ) + 5 * ((N : ℝ) + 1)) ^ k) := by
+        gcongr
+        exact pow_add_pow_le (Nat.cast_nonneg _) (by positivity) hk0
+    _ = (8 * ((k : ℝ) + 5 * ((N : ℝ) + 1))) ^ k := by rw [← mul_pow, ← mul_pow]; ring_nf
+
+/-- `k`-th moment of `B_std` under `stdDisLaw[N, M]`: for `k ≤ N + 1`,
+`𝔼 (B_std ^ k) ≤ (48 (N + 1)) ^ k`. -/
+private theorem integral_cavity_radius_pow_le {N M k : ℕ} (hM : M ≤ 10 * (N + 1))
+    (hk : k ≤ N + 1) :
+    Integrable (fun d : Dis[N, M] => B_std[N, M] d ^ k) stdDisLaw[N, M] ∧
+      ∫ d : Dis[N, M], B_std[N, M] d ^ k ∂stdDisLaw[N, M] ≤ (48 * ((N : ℝ) + 1)) ^ k := by
+  obtain ⟨hi, hb⟩ := integral_cavity_radius_pow_le_of_load_le hM k
+  refine ⟨hi, hb.trans (pow_le_pow_left₀ (by positivity) ?_ _)⟩
+  have hk' : (k : ℝ) ≤ (N : ℝ) + 1 := by exact_mod_cast hk
+  linarith
+
+/-- **Quenched spin-norm moments along the cavity path, for every size:** for
+`k ≤ 4 (N + 1)`, `𝔼 ⟨‖σ‖ ^ (2 k)⟩_t ≤ (K (N + 1)) ^ k`, where `K` depends only on
+`κ₀, h₀, D, R, R_diff`. -/
+theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le
+    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ),
+      κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
+      (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) → k ≤ 4 * (N + 1) → Measurable u →
+      (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
+      let G (d : Dis[N, M]) : Measure (ℝ^(N + 1)) := volume.tilted fun σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ
+      Integrable (fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d)) cavLaw[N, M, r] ∧
+        ∫ d, ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) ∂cavLaw[N, M, r] ≤ (K * ((N : ℝ) + 1)) ^ k := by
+  obtain ⟨K₉, hK₉, h319⟩ :=
+    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀ hR_diff
+  refine ⟨K₉ * (1 + R) * 72, by positivity,
+    fun N M k κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM hk hu hu0 hD => ?_⟩
+  intro G
+  have hmpS := measurePreserving_scale_y N M r
+  have hE : Measurable fun p : Dis[N, M] × ℝ^(N + 1) =>
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 u p.1.2.1 p.1.2.2 p.2 :=
+    (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hu).neg
+  have hm : Measurable fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) :=
+    measurable_integral_tilted hE (measurable_norm.pow_const _)
+  obtain ⟨hBi, hBle⟩ := integral_cavity_radius_pow_le_of_load_le (N := N) (M := M) hM k
+  have hpt (d : Dis[N, M]) :
+      ∫ σ, ‖σ‖ ^ (2 * k) ∂(G (Real.sqrt (r : ℝ) * d.1, d.2)) ≤
+        (K₉ * (1 + R)) ^ k * B_std[N, M] d ^ k := by
+    have h1 := (h319 N M k κ h r rBar t (Real.sqrt (r : ℝ) * d.1) u d.2.1 d.2.2
+      hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD).2
+    refine h1.trans ?_
+    rw [← mul_pow, mul_assoc]
+    have hr1 : (Real.sqrt (r : ℝ) * d.1) ^ 2 ≤ R * d.1 ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt r.coe_nonneg]
+      exact mul_le_mul_of_nonneg_right hrR (sq_nonneg _)
+    have hnn : 0 ≤ ((N : ℝ) + 1) + Real.sqrt (∑ k, ∑ i, d.2.1 k i ^ 2) +
+        ∑ i, d.2.2 i ^ 2 := add_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+    refine pow_le_pow_left₀ (mul_nonneg hK₉ (add_nonneg hnn (sq_nonneg _)))
+      (mul_le_mul_of_nonneg_left ?_ hK₉) k
+    nlinarith [sq_nonneg d.1]
+  have hi : Integrable (fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G (Real.sqrt (r : ℝ) * d.1, d.2)))
+      stdDisLaw[N, M] :=
+    (hBi.const_mul ((K₉ * (1 + R)) ^ k)).mono' (hm.comp hmpS.measurable).aestronglyMeasurable
+      (ae_of_all _ fun d => by
+        rw [Real.norm_of_nonneg (integral_nonneg fun _ => by positivity)]
+        exact hpt d)
+  refine ⟨(hmpS.integrable_comp hm.aestronglyMeasurable).1 hi, ?_⟩
+  rw [← hmpS.map_eq, integral_map hmpS.measurable.aemeasurable hm.aestronglyMeasurable]
+  refine (integral_mono hi (hBi.const_mul _) hpt).trans ?_
+  rw [integral_const_mul]
+  refine (mul_le_mul_of_nonneg_left hBle (by positivity)).trans ?_
+  rw [← mul_pow]
+  have hk' : (k : ℝ) ≤ 4 * ((N : ℝ) + 1) := by exact_mod_cast hk
+  refine pow_le_pow_left₀ (by positivity) ?_ k
+  have h72 : 8 * ((k : ℝ) + 5 * ((N : ℝ) + 1)) ≤ 72 * ((N : ℝ) + 1) := by linarith
+  exact (mul_le_mul_of_nonneg_left h72 (by positivity)).trans_eq (by ring)
 
 /-- The good set of the extended disorder `(z, g, g₀)`, where `B_std ≤ 768 (N + 1)` and
 `‖Matrix.of g‖ ≤ √(768 (N + 1))`, is convex, measurable, of positive Gaussian mass, and carries
@@ -576,8 +640,7 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le
   have hum := hu.measurable_of_univ
   have hq : 0 ≤ (1 - t) * ((r : ℝ) - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d =>
-    isProbabilityMeasure_tilted
-      (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0 hq hum hu0 d.2.1 d.2.2)
+    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 d.2.1 d.2.2
   rcases eq_or_ne k 0 with rfl | hk0
   · simp
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
@@ -782,8 +845,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le
   have hum := hu.measurable_of_univ
   have hq : 0 ≤ (1 - t) * ((r : ℝ) - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d =>
-    isProbabilityMeasure_tilted
-      (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0 hq hum hu0 d.2.1 d.2.2)
+    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 d.2.1 d.2.2
   rcases eq_or_ne k 0 with rfl | hk0
   · simp
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity

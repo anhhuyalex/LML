@@ -158,25 +158,6 @@ private lemma integrable_norm_pow_shcherbinaTirozziCavity {N M : ℕ} {κ h t rB
       exact pow_le_pow_left₀ (norm_nonneg _) (le_add_of_nonneg_left zero_le_one) k)
     1).integrable le_rfl
 
-/-- At `t = 1` the cavity state does not depend on `y`: any functional of it averages as the
-same functional of the Gibbs measure of the model, for any law of `y` and of the couplings. -/
-private lemma integral_apply_shcherbinaTirozziCavity_one {N M : ℕ} {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (κ h r rBar : ℝ) (u : ℝ → ℝ) (μ : Measure ℝ)
-    [IsProbabilityMeasure μ]
-    (ν : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) [SFinite ν]
-    (Φ : Measure (ℝ^(N + 1)) → E) :
-    ∫ d, Φ (volume.tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar 1 d.1 u d.2.1 d.2.2 σ) ∂(μ.prod ν) =
-      ∫ e, Φ (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u e.1 e.2 σ) ∂ν := by
-  obtain ⟨F, hF⟩ : ∃ F : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → E, ∀ e, F e =
-      Φ (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u e.1 e.2 σ) :=
-    ⟨_, fun _ => rfl⟩
-  have h1 (d : Dis[N, M]) : Φ (volume.tilted fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar 1 d.1 u d.2.1 d.2.2 σ) = F d.2 := by
-    simp only [hF, shcherbinaTirozziCavityHamiltonian_one]
-  simp only [h1, ← hF]
-  exact integral_prod_fun_snd_of_isProbabilityMeasure μ ν F
-
 /-- The quenched average of a replica observable of polynomial growth can be taken first over
 the couplings and then over the field `y`. -/
 private lemma integral_integral_pi_shcherbinaTirozziCavity_eq_iterated {N M : ℕ} {R : Type*}
@@ -261,9 +242,8 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_selfOverlap_sub_one
     simpa only [Real.norm_eq_abs] using convex_univ.norm_image_sub_le_of_norm_deriv_le
       (f := deriv u) (C := D) (fun z _ => hu2 z)
       (fun z _ => by simpa only [Real.norm_eq_abs] using hD2 z) (Set.mem_univ y) (Set.mem_univ x)
-  have : ∀ d, IsProbabilityMeasure (G t d) := fun d => isProbabilityMeasure_tilted
-    (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0
-      (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) hum hu0 d.2.1 d.2.2)
+  have : ∀ d, IsProbabilityMeasure (G t d) := fun d =>
+      isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 d.2.1 d.2.2
   obtain ⟨hc_i, hc_le⟩ := hconc N M 1 κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM
     (by omega) huc hu0 hgrow hu1 hD1 hD_lip
   simp only [mul_one, Nat.cast_one, pow_one] at hc_i hc_le
@@ -323,9 +303,8 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_overlap_sub_one_sq_
     simpa only [Real.norm_eq_abs] using convex_univ.norm_image_sub_le_of_norm_deriv_le
       (f := deriv u) (C := D) (fun z _ => hu2 z)
       (fun z _ => by simpa only [Real.norm_eq_abs] using hD2 z) (Set.mem_univ y) (Set.mem_univ x)
-  have : ∀ d, IsProbabilityMeasure (G t d) := fun d => isProbabilityMeasure_tilted
-    (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0
-      (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) hum hu0 d.2.1 d.2.2)
+  have : ∀ d, IsProbabilityMeasure (G t d) := fun d =>
+      isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 d.2.1 d.2.2
   obtain ⟨hc_i, hc_le⟩ := hconc N M 1 κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM
     (by omega) huc hu0 hgrow hu1 hD1 hD_lip
   simp only [mul_one, Nat.cast_one, pow_one] at hc_i hc_le
@@ -444,9 +423,8 @@ private theorem exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le (κ₀ h
   have hr_coe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
   have hrr' : rBar ≤ (r.toNNReal : ℝ) := by rwa [hr_coe]
   have hprob : ∀ s ∈ Icc (0 : ℝ) 1, ∀ d : Dis[N, M + 1], IsProbabilityMeasure (G s d) :=
-    fun s hs d => isProbabilityMeasure_tilted
-      (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0
-        (mul_nonneg (sub_nonneg.2 hs.2) (sub_nonneg.2 hrr')) hum hu0 d.2.1 d.2.2)
+    fun s hs d =>
+        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr' hs.2 hum hu0 d.2.1 d.2.2
   -- the error term of Proposition 3.2.10, Eq. (3.107)
   have hErr : ∀ t ∈ Ioo (0 : ℝ) 1,
       Real.sqrt (∫ d, ∫ p : Fin 2 → ℝ^(N + 1), (((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫ - q) ^ 2
@@ -658,9 +636,8 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
       ∂(Measure.pi fun _ : Fin 2 => μ)).trans (integral_congr_ae (ae_of_all _ fun e =>
         (integral_pi_fin_two_mul_fun (G e) (fun x => x (Fin.last N))
           (fun x => x (Fin.last N))).trans (sq _).symm))
-  have hprob0 : ∀ d, IsProbabilityMeasure (Gc 0 d) := fun d => isProbabilityMeasure_tilted
-    (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0
-      (mul_nonneg (sub_nonneg.2 zero_le_one) (sub_nonneg.2 hrr')) hum hu0 d.2.1 d.2.2)
+  have hprob0 : ∀ d, IsProbabilityMeasure (Gc 0 d) := fun d =>
+      isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr' zero_le_one hum hu0 d.2.1 d.2.2
   have hsq0 : ∫ d, ∫ x : ℝ^(N + 1), x (Fin.last N) ^ 2 ∂(Gc 0 d) ∂law =
       ∫ y, ∫ d, ∫ σ, σ (Fin.last N) ^ 2 ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
         -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 y u d.1 d.2 σ) ∂P

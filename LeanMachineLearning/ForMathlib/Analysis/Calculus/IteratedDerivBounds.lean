@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.Deriv.Support
 
 /-!
 # Lipschitz bounds from bounded iterated derivatives
@@ -49,3 +50,17 @@ theorem differentiable_and_abs_deriv_le_ite_one {R : Type*} {p : R → Prop} [De
   · simp only [hp, ite_true]
     exact ⟨hg, hg', fun x => ⟨hb₀ x, hb₁ x, hb₂ x⟩⟩
   · simp [hp, h₀, h₁, h₂]
+
+/-- If the derivative of `f` has compact support, every derivative of `f` of positive order
+that is continuous is bounded. -/
+theorem exists_norm_iteratedDeriv_le_of_hasCompactSupport_deriv {𝕜 F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : 𝕜 → F} {j : ℕ}
+    (hf : ContDiff 𝕜 j f) (hs : HasCompactSupport (deriv f)) (hj : 1 ≤ j) :
+    ∃ C : ℝ, ∀ x, ‖iteratedDeriv j f x‖ ≤ C := by
+  obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
+  have hcs : ∀ n, HasCompactSupport (iteratedDeriv n (deriv f)) := fun n => by
+    induction n with
+    | zero => simpa only [iteratedDeriv_zero] using hs
+    | succ n ih => simpa only [iteratedDeriv_succ] using ih.deriv
+  exact (iteratedDeriv_succ' (n := k) (f := f) ▸ hcs k).exists_bound_of_continuous
+    (hf.continuous_iteratedDeriv (k + 1) le_rfl)

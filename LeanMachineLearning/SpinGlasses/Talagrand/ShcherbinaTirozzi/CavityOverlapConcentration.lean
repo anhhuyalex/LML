@@ -68,17 +68,6 @@ local notation "cfield[" N ", " t ", " g ", " k ", " σ "]" =>
 
 section QuenchedMoments
 
-/-- The cavity Gibbs measure is a probability measure whenever `κ > 0`, `rBar ≤ r`, `t ≤ 1`,
-`u` is measurable and `u ≤ 0`. -/
-private theorem isProbabilityMeasure_shcherbinaTirozziCavityGibbs {N M : ℕ}
-    {κ h r rBar t y : ℝ} (hκ : 0 < κ) (hrr : rBar ≤ r) (ht1 : t ≤ 1)
-    {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0)
-    (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
-    IsProbabilityMeasure ((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) :=
-  isProbabilityMeasure_tilted (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ
-    (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) hu hu0 g g₀)
-
 /-- Square integrability of the configuration under the cavity Gibbs measure. -/
 private theorem memLp_id_shcherbinaTirozziCavityGibbs {N M : ℕ}
     {κ h r rBar t y : ℝ} (hκ : 0 < κ) (hrr : rBar ≤ r) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)

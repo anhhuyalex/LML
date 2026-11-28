@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExchangeableCoordinates
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEquivariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 
@@ -23,6 +24,8 @@ symmetry between sites this gives Proposition 3.2.4 of Talagrand, *Spin Glasses*
 ## Main declarations
 
 * `SpinGlasses.shcherbinaTirozziCavityHamiltonian`: the Hamiltonian (3.61).
+* `SpinGlasses.integral_apply_shcherbinaTirozziCavity_one`: at `t = 1` averages are those of
+  the model.
 * `SpinGlasses.shcherbinaTirozziGibbs_comp_perm` and
   `SpinGlasses.integral_shcherbinaTirozziGibbs_comp_perm`: symmetry between sites.
 * `SpinGlasses.integral_shcherbinaTirozzi_overlaps_eq_last_spin`: `ρ = ν (ε²)` and
@@ -64,6 +67,25 @@ theorem shcherbinaTirozziCavityHamiltonian_one (κ h r rBar y : ℝ) (u : ℝ �
   simp only [shcherbinaTirozziCavityHamiltonian, shcherbinaTirozziHamiltonian, Real.sqrt_one,
     one_mul, sub_self, Real.sqrt_zero, zero_mul, mul_zero, zero_div, sub_zero, add_zero,
     Fin.sum_univ_castSucc (fun i => g _ i * σ i), Nat.cast_add, Nat.cast_one]
+
+/-- At `t = 1` the cavity state does not depend on `y`: any functional of it averages as the
+same functional of the Gibbs measure of the model, for any law of `y` and of the couplings. -/
+theorem integral_apply_shcherbinaTirozziCavity_one {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (κ h r rBar : ℝ) (u : ℝ → ℝ) (μ : Measure ℝ)
+    [IsProbabilityMeasure μ]
+    (ν : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) [SFinite ν]
+    (Φ : Measure (ℝ^(N + 1)) → E) :
+    ∫ d, Φ (volume.tilted fun σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar 1 d.1 u d.2.1 d.2.2 σ) ∂(μ.prod ν) =
+      ∫ e, Φ (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u e.1 e.2 σ) ∂ν := by
+  obtain ⟨F, hF⟩ : ∃ F : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → E, ∀ e, F e =
+      Φ (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u e.1 e.2 σ) :=
+    ⟨_, fun _ => rfl⟩
+  have h1 (d : Dis[N, M]) : Φ (volume.tilted fun σ =>
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar 1 d.1 u d.2.1 d.2.2 σ) = F d.2 := by
+    simp only [hF, shcherbinaTirozziCavityHamiltonian_one]
+  simp only [h1, ← hF]
+  exact integral_prod_fun_snd_of_isProbabilityMeasure μ ν F
 
 /-- At `t = 0` the last spin is decoupled: `-H` is the sum of a function of the first `N` spins
 and of `(h g_N + y) ε - (2 κ + r - r̄) ε² / 2`. -/

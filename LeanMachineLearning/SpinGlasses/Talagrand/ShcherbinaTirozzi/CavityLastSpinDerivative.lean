@@ -538,9 +538,8 @@ private lemma exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
         ∂(Measure.pi fun _ : Fin 1 => G_aux w) ∂auxLaw[N, M, r] ≤
       K_gr1 * ((∫ d, ∫ a : Fin 1 → ℝ^(N + 1), f₁ a ∂(Measure.pi fun _ : Fin 1 => G_full d)
         ∂P_full) + Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom) at hgr
-    have hprob_full : ∀ d, IsProbabilityMeasure (G_full d) := fun d => isProbabilityMeasure_tilted
-      (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0
-        (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) hum hu0 _ _)
+    have hprob_full : ∀ d, IsProbabilityMeasure (G_full d) := fun d =>
+        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 _ _
     clear_value G_aux G_full
     clear E_old S_v hstate h3104 hgr1 hgr2 hF2_all
     -- Rewrite LHS via `integral_pi_comp_injective`

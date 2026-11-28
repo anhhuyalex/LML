@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteMeasureExpContinuity
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
 import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedStein
 
 /-!
@@ -41,6 +44,10 @@ This is the model-free core of Talagrand, *Spin Glasses*, Vol. I, Lemma 3.3.5.
   continuity of `φ` on `[0, 1]`. It needs neither `X x ⬝ᵥ Y = 0` nor a second derivative of `u`.
 * `MeasureTheory.hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sqrt`:
   continuity on `[0, 1]` and derivative-by-parts formula on `(0, 1)` for `φ`.
+* `MeasureTheory.integrable_log_integral_exp_of_confining`,
+  `MeasureTheory.integrable_log_integral_exp_sum_comp_inner`: integrability of the log
+  partition function, in general and for random linear constraints.
+* `MeasureTheory.isProbabilityMeasure_tilted_of_confining`.
 
 The disorder measure `P₀` is any s-finite measure; the moment hypothesis makes it finite.
 -/
@@ -48,11 +55,19 @@ The disorder measure `P₀` is any s-finite measure; the moment hypothesis makes
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Function Set Filter
-open scoped NNReal Topology BigOperators
+open scoped NNReal Topology BigOperators RealInnerProductSpace
 
 namespace MeasureTheory
 
 section LogPartitionConfined
+
+/-- A quadratically confined exponent defines a probability tilt of a Haar measure. -/
+theorem isProbabilityMeasure_tilted_of_confining {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [μ.IsAddHaarMeasure] {κ A B : ℝ} (hκ : 0 < κ) {e : E → ℝ}
+    (he : Measurable e) (hc : ∀ x, e x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2) :
+    IsProbabilityMeasure (μ.tilted e) :=
+  isProbabilityMeasure_tilted (integrable_exp_of_confining hκ he hc)
 
 private lemma integrable_one_add_norm_pow_tilted_prod_base
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -731,11 +746,7 @@ private lemma exists_integrable_bound_log_integral_exp_sqrt_path
     Real.sqrt v * (X p.1 ⬝ᵥ w) + Real.sqrt (1 - v) * (Y ⬝ᵥ w + c_ξ * p.2) with hSdef
   set G₀ : Ω → Measure E := fun ω => μ.tilted (E₀ ω) with hG₀
   have hum : Measurable u := hu.continuous.measurable
-  have huc : Continuous u := hu.continuous
-  have hc₀ : ∀ ω, 0 ≤ c₀ ω := fun ω => nonneg_of_confining_of_neg_le (hE₀_conf ω) (hE₀_low ω)
-  have hD₁0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  have hEω_m : ∀ ω, Measurable (E₀ ω) := fun ω =>
-    hE₀m.comp (measurable_const.prodMk measurable_id)
+  have hEω_m : ∀ ω, Measurable (E₀ ω) := fun _ => hE₀m.of_uncurry_left
   have hEi : ∀ ω, Integrable (fun x => Real.exp (E₀ ω x)) μ := fun ω =>
     integrable_exp_of_confining (μ := μ) hκ (hEω_m ω) (A := 0) (B := B₀ ω) fun x => by
       simpa only [zero_add] using hE₀_conf ω x
@@ -804,11 +815,9 @@ theorem continuousOn_integral_log_integral_exp_tilted_prod_gaussianReal_sqrt
     Real.sqrt v * (X p.1 ⬝ᵥ w) + Real.sqrt (1 - v) * (Y ⬝ᵥ w + c_ξ * p.2) with hSdef
   set G₀ : Ω → Measure E := fun ω => μ.tilted (E₀ ω) with hG₀
   have hum : Measurable u := hu.continuous.measurable
-  have huc : Continuous u := hu.continuous
-  have hEi : ∀ ω, Integrable (fun x => Real.exp (E₀ ω x)) μ := fun ω =>
-    integrable_exp_of_confining (μ := μ) hκ (hE₀m.comp (measurable_const.prodMk measurable_id))
-      (A := 0) (B := B₀ ω) fun x => by simpa only [zero_add] using hE₀_conf ω x
-  have hG₀_prob : ∀ ω, IsProbabilityMeasure (G₀ ω) := fun ω => isProbabilityMeasure_tilted (hEi ω)
+  have hG₀_prob : ∀ ω, IsProbabilityMeasure (G₀ ω) := fun ω =>
+    isProbabilityMeasure_tilted_of_confining μ hκ hE₀m.of_uncurry_left (A := 0) (B := B₀ ω)
+      fun x => by simpa only [zero_add] using hE₀_conf ω x
   obtain ⟨hPhi_m, b_Phi, hbPhi_int, hPhi_bd⟩ :=
     exists_integrable_bound_log_integral_exp_sqrt_path μ hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y
       hXm hXb c_ξ hu hu0 hD₁
@@ -827,19 +836,15 @@ theorem continuousOn_integral_log_integral_exp_tilted_prod_gaussianReal_sqrt
     (fun v hv => ae_of_all _ fun q => (Real.norm_eq_abs _).trans_le (hPhi_bd v hv q))
     hbPhi_int (ae_of_all _ fun q => ?_)).congr heq
   have : IsProbabilityMeasure (G₀ q.1) := hG₀_prob q.1
-  refine Continuous.continuousOn (Continuous.log
-    (continuous_of_dominated (bound := fun _ => (1 : ℝ))
-      (fun v => (hum.comp ((measurable_sqrt_field X Y hXm c_ξ v).comp
-        measurable_prodMk_left)).exp.aestronglyMeasurable)
-      (fun v => ae_of_all _ fun p => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact Real.exp_le_one_iff.2 (hu0 _))
-      (integrable_const 1) (ae_of_all _ fun p => Real.continuous_exp.comp (huc.comp
-        ((Real.continuous_sqrt.mul continuous_const).add
-          ((Real.continuous_sqrt.comp (continuous_const.sub continuous_id)).mul
-            continuous_const)))))
-    (fun v => ne_of_gt (integral_exp_pos_of_ae_le
-      (hum.comp ((measurable_sqrt_field X Y hXm c_ξ v).comp
-        measurable_prodMk_left)).aemeasurable (ae_of_all _ fun _ => hu0 _))))
+  have hm (v : ℝ) : Measurable fun p => u (S v q.2 p) :=
+    hum.comp ((measurable_sqrt_field X Y hXm c_ξ v).comp measurable_prodMk_left)
+  refine Continuous.continuousOn (Continuous.log ?_ fun v =>
+    (integral_exp_pos_of_ae_le (hm v).aemeasurable (ae_of_all _ fun _ => hu0 _)).ne')
+  simpa only [smul_eq_mul, mul_one] using continuous_integral_exp_smul_of_isFiniteMeasure
+    (μ := (G₀ q.1).prod (gaussianReal 0 1)) (g := fun _ _ => (1 : ℝ))
+    (w := fun v p => u (S v q.2 p)) (B := 1) (C := 0) (fun _ => continuous_const)
+    (fun p => hu.continuous.comp (by fun_prop)) (fun _ => aestronglyMeasurable_const)
+    (fun v => (hm v).aemeasurable) (fun _ _ => by simp) fun _ _ => hu0 _
 
 /-- **Continuity on `[0, 1]` and derivative-by-parts formula on `(0, 1)` for the disorder-averaged
 log-partition function along a square-root cavity path** under quadratic confinement. -/
@@ -881,11 +886,8 @@ theorem hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sq
             ∂(Measure.pi fun _ : Fin 2 => ν v ω w) ∂γ_sh ∂P₀))) v := by
   intro γ_sh S G₀ φ ν C_off C_diag
   have hum : Measurable u := hu.continuous.measurable
-  have huc : Continuous u := hu.continuous
   have hc₀ : ∀ ω, 0 ≤ c₀ ω := fun ω => nonneg_of_confining_of_neg_le (hE₀_conf ω) (hE₀_low ω)
-  have hD₁0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  have hEω_m : ∀ ω, Measurable (E₀ ω) := fun ω =>
-    hE₀m.comp (measurable_const.prodMk measurable_id)
+  have hEω_m : ∀ ω, Measurable (E₀ ω) := fun _ => hE₀m.of_uncurry_left
   have hEi : ∀ ω, Integrable (fun x => Real.exp (E₀ ω x)) μ := fun ω =>
     integrable_exp_of_confining (μ := μ) hκ (hEω_m ω) (A := 0) (B := B₀ ω) fun x => by
       simpa only [zero_add] using hE₀_conf ω x
@@ -1062,6 +1064,49 @@ theorem integrable_log_integral_exp_of_confining
   have hB0 : 0 ≤ B ω ^ 2 / (2 * κ) := by positivity
   exact ⟨by linarith [hZlo ω, neg_abs_le (Real.log V), abs_nonneg (Real.log J)],
     by linarith [hZhi ω, le_abs_self (Real.log J), hnonneg ω, abs_nonneg (Real.log V)]⟩
+
+/-- **Log partition function with random linear constraints.** On a finite-dimensional inner
+product space, with `κ > 0`, a potential `u ≤ 0` with `u x ≥ -D * (1 + |x|)`, constraint
+directions with integrable norms and an external field with integrable squared norm, the log
+partition function of `x ↦ ∑ k, u ⟪a k, x⟫ + ⟪b, x⟫ - κ ‖x‖²` is integrable. -/
+theorem integrable_log_integral_exp_sum_comp_inner {Ω E K : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] [Fintype K] (μ : Measure E) [μ.IsAddHaarMeasure] {P : Measure Ω}
+    [IsFiniteMeasure P] {κ D : ℝ} (hκ : 0 < κ) {a : K → Ω → E} {b : Ω → E}
+    (ha : ∀ k, Measurable (a k)) (hb : Measurable b) (hai : ∀ k, Integrable (fun ω => ‖a k ω‖) P)
+    (hbi : Integrable (fun ω => ‖b ω‖ ^ 2) P) {u : ℝ → ℝ} (hu : Measurable u)
+    (hu0 : ∀ x, u x ≤ 0) (hgrow : ∀ x, -D * (1 + |x|) ≤ u x) :
+    Integrable (fun ω => Real.log (∫ x, Real.exp
+      ((∑ k, u ⟪a k ω, x⟫) + ⟪b ω, x⟫ - κ * ‖x‖ ^ 2) ∂μ)) P := by
+  have hD : 0 ≤ D := by
+    have h := (hgrow 0).trans (hu0 0)
+    simp only [abs_zero, add_zero, mul_one] at h
+    linarith
+  have hb1 : Integrable (fun ω => ‖b ω‖) P :=
+    ((integrable_const (1 : ℝ)).add hbi).mono' hb.norm.aestronglyMeasurable
+      (ae_of_all _ fun ω => by
+        rw [norm_norm, Pi.add_apply]
+        nlinarith [sq_nonneg (‖b ω‖ - 1), norm_nonneg (b ω)])
+  refine integrable_log_integral_exp_of_confining μ hκ (B := fun ω => ‖b ω‖)
+    (c := fun ω => κ + ‖b ω‖ + ∑ k, D * (1 + ‖a k ω‖)) hbi
+    (((integrable_const κ).add hb1).add (integrable_finsetSum _ fun k _ =>
+      ((integrable_const (1 : ℝ)).add (hai k)).const_mul D)) ?_ (fun ω x => ?_) fun ω x hx => ?_
+  · refine ((Finset.measurable_sum _ fun k _ => hu.comp ?_).add ?_).sub ?_
+    · exact ((ha k).comp measurable_fst).inner measurable_snd
+    · exact (hb.comp measurable_fst).inner measurable_snd
+    · exact (measurable_snd.norm.pow_const 2).const_mul κ
+  · have h1 : ∑ k, u ⟪a k ω, x⟫ ≤ 0 := Finset.sum_nonpos fun _ _ => hu0 _
+    linarith [real_inner_le_norm (b ω) x]
+  · have hin (v : E) : |⟪v, x⟫| ≤ ‖v‖ :=
+      (abs_real_inner_le_norm v x).trans (mul_le_of_le_one_right (norm_nonneg _) hx)
+    have hU : -(∑ k, D * (1 + ‖a k ω‖)) ≤ ∑ k, u ⟪a k ω, x⟫ := by
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_le_sum fun k _ => le_trans ?_ (hgrow _)
+      have := mul_le_mul_of_nonneg_left (hin (a k ω)) hD
+      linarith
+    have hq : κ * ‖x‖ ^ 2 ≤ κ :=
+      mul_le_of_le_one_right hκ.le (pow_le_one₀ (norm_nonneg _) hx)
+    linarith [neg_le_of_abs_le (hin (b ω))]
 
 end LogPartitionConfined
 
