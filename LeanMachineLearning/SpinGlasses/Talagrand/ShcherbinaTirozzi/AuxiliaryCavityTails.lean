@@ -76,33 +76,24 @@ theorem measurePreserving_auxDisorder_to_shared (r : ℝ≥0) :
   intro P_full P γ
   set γ_row := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
   set P_old := Measure.pi fun _ : Fin M => γ_row
-  have hg := measurePreserving_finSuccProd γ_row M
   have hunit := (measurePreserving_funUnique (gaussianReal 0 1) Unit).symm
   have hsum := (measurePreserving_sumPiEquivProdPi_symm
     (X := fun _ : Fin (N + 1) ⊕ Unit => ℝ) (fun _ => gaussianReal 0 1)).comp
     ((MeasurePreserving.id γ_row).prod hunit)
-  have s1 : MeasurePreserving
-      (fun p : (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) × ℝ =>
-        ((p.1.1, (MeasurableEquiv.finSuccProd (Fin (N + 1) → ℝ) M p.1.2.1, p.1.2.2)), p.2))
-      P_full (((gaussianReal 0 r).prod ((P_old.prod γ_row).prod γ_row)).prod (gaussianReal 0 1)) :=
-    ((MeasurePreserving.id (gaussianReal 0 r)).prod (hg.prod (MeasurePreserving.id γ_row))).prod
-      (MeasurePreserving.id (gaussianReal 0 1))
-  have m1 := measurePreserving_prodAssoc P_old γ_row γ_row
-  have m2 := (MeasurePreserving.id P_old).prod
-    (Measure.measurePreserving_swap (μ := γ_row) (ν := γ_row))
-  have m3 := (measurePreserving_prodAssoc P_old γ_row γ_row).symm
-  have m4 := (MeasurePreserving.id (gaussianReal 0 r)).prod (m3.comp (m2.comp m1))
-  have m5 := (measurePreserving_prodAssoc (gaussianReal 0 r) (P_old.prod γ_row) γ_row).symm
-  have m6 := (m5.comp m4).prod (MeasurePreserving.id (gaussianReal 0 1))
-  have s_mid := (measurePreserving_prodAssoc P γ_row (gaussianReal 0 1)).comp m6
-  have s_end := ((MeasurePreserving.id P).prod hsum).comp (s_mid.comp s1)
+  have hrows := measurePreserving_finSuccProd_prod γ_row γ_row M
+  have s1 := ((MeasurePreserving.id (gaussianReal 0 r)).prod hrows).prod
+    (MeasurePreserving.id (gaussianReal 0 1))
+  have s2 := ((measurePreserving_prodAssoc (gaussianReal 0 r) (P_old.prod γ_row) γ_row).symm).prod
+    (MeasurePreserving.id (gaussianReal 0 1))
+  have s_mid := (measurePreserving_prodAssoc P γ_row (gaussianReal 0 1)).comp (s2.comp s1)
+  have s_end := ((MeasurePreserving.id P).prod hsum).comp s_mid
   convert s_end using 1
   ext p : 1
   refine Prod.ext ?_ ?_
-  · simp [MeasurableEquiv.prodAssoc, MeasurableEquiv.finSuccProd_apply]
+  · simp [MeasurableEquiv.prodAssoc]
   · ext k
     cases k <;>
-      simp [MeasurableEquiv.prodAssoc, MeasurableEquiv.finSuccProd_apply,
+      simp [MeasurableEquiv.prodAssoc,
         MeasurableEquiv.coe_sumPiEquivProdPi_symm, Equiv.sumPiEquivProdPi_symm_apply]
 
 /-- **Equivalence of the `(d_full, z)` and `(d, w)` representations of `ν_{t,v}`:** for any

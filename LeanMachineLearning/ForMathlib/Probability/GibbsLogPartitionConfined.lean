@@ -999,6 +999,70 @@ theorem hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sq
       (hE₀_low ω) X Y hXm hXb horth c_ξ hu hu₂ hu0 hD₁ hD₂ hv₀)).trans ?_
   rw [integral_const_mul, integral_sub hJ1 hJ2]
 
+/-- The log normalizer is integrable under quadratic confinement and a lower bound on the
+unit ball. Only a second moment of the linear coefficient and a first moment of the lower
+bound are needed. -/
+theorem integrable_log_integral_exp_of_confining
+    {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [μ.IsAddHaarMeasure] {P : Measure Ω} [IsFiniteMeasure P]
+    {κ : ℝ} (hκ : 0 < κ) {B c : Ω → ℝ}
+    (hBi : Integrable (fun ω => B ω ^ 2) P) (hci : Integrable c P)
+    {e : Ω → E → ℝ} (hem : Measurable fun p : Ω × E => e p.1 p.2)
+    (hu : ∀ ω x, e ω x ≤ B ω * ‖x‖ - κ * ‖x‖ ^ 2)
+    (hl : ∀ ω x, ‖x‖ ≤ 1 → -c ω ≤ e ω x) :
+    Integrable (fun ω => Real.log (∫ x, Real.exp (e ω x) ∂μ)) P := by
+  let V := μ.real (Metric.closedBall (0 : E) 1)
+  have hV : 0 < V := ENNReal.toReal_pos
+    (Metric.measure_closedBall_pos μ (0 : E) one_pos).ne' measure_closedBall_lt_top.ne
+  have hGi : Integrable (fun x : E => Real.exp (-(κ / 2) * ‖x‖ ^ 2)) μ := by
+    simpa only [pow_zero, one_mul, zero_mul, zero_sub, neg_mul] using
+      integrable_one_add_norm_pow_mul_exp (μ := μ) (show 0 < κ / 2 by positivity) 0 0
+  let J := ∫ x, Real.exp (-(κ / 2) * ‖x‖ ^ 2) ∂μ
+  have hJ : 0 < J := integral_exp_pos hGi
+  have hZi ω : Integrable (fun x => Real.exp (e ω x)) μ :=
+    integrable_exp_of_confining hκ (hem.comp measurable_prodMk_left)
+      (A := 0) (by simpa only [zero_add] using hu ω)
+  have hZlo (ω : Ω) : Real.log V - c ω ≤ Real.log (∫ x, Real.exp (e ω x) ∂μ) := by
+    have h := (setIntegral_ge_of_const_le_real (μ := μ) measurableSet_closedBall
+      (s := Metric.closedBall (0 : E) 1) measure_closedBall_lt_top.ne
+      (c := Real.exp (-c ω))
+      (fun x hx => Real.exp_le_exp.2 (hl ω x (by simpa using hx))) (hZi ω).integrableOn).trans
+      (setIntegral_le_integral (hZi ω) (ae_of_all _ fun x => (Real.exp_pos (e ω x)).le))
+    have hb := Real.log_le_log (mul_pos (Real.exp_pos _) hV) h
+    simpa only [Real.log_mul (Real.exp_ne_zero _) hV.ne', Real.log_exp, sub_eq_add_neg,
+      add_comm, V] using hb
+  have hZhi (ω : Ω) : Real.log (∫ x, Real.exp (e ω x) ∂μ) ≤
+      B ω ^ 2 / (2 * κ) + Real.log J := by
+    have hpt (x : E) : e ω x ≤ B ω ^ 2 / (2 * κ) - κ / 2 * ‖x‖ ^ 2 := by
+      have h := div_nonneg (sq_nonneg (κ * ‖x‖ - B ω)) (by positivity : 0 ≤ 2 * κ)
+      have hdiv : (κ * ‖x‖ - B ω) ^ 2 / (2 * κ) =
+          κ / 2 * ‖x‖ ^ 2 - B ω * ‖x‖ + B ω ^ 2 / (2 * κ) := by
+        field_simp
+        ring
+      rw [hdiv] at h
+      linarith [hu ω x]
+    have hb := integral_mono (hZi ω) (hGi.const_mul (Real.exp (B ω ^ 2 / (2 * κ))))
+      fun x => by
+        rw [← Real.exp_add]
+        exact Real.exp_le_exp.2 ((hpt x).trans_eq (by ring))
+    rw [integral_const_mul] at hb
+    have h := Real.log_le_log (integral_exp_pos (hZi ω)) hb
+    rwa [Real.log_mul (Real.exp_ne_zero _) hJ.ne', Real.log_exp] at h
+  have hm : Measurable fun ω => Real.log (∫ x, Real.exp (e ω x) ∂μ) :=
+    Real.measurable_log.comp hem.exp.stronglyMeasurable.integral_prod_right'.measurable
+  have hnonneg (ω : Ω) : 0 ≤ c ω := by
+    have h := hl ω 0 (by simp)
+    simpa using h.trans (hu ω 0)
+  refine (((hBi.div_const (2 * κ)).add hci).add
+    (integrable_const (|Real.log V| + |Real.log J|))).mono' hm.aestronglyMeasurable
+    (ae_of_all _ fun ω => ?_)
+  rw [Real.norm_eq_abs, abs_le]
+  simp only [Pi.add_apply]
+  have hB0 : 0 ≤ B ω ^ 2 / (2 * κ) := by positivity
+  exact ⟨by linarith [hZlo ω, neg_abs_le (Real.log V), abs_nonneg (Real.log J)],
+    by linarith [hZhi ω, le_abs_self (Real.log J), hnonneg ω, abs_nonneg (Real.log V)]⟩
+
 end LogPartitionConfined
 
 end MeasureTheory

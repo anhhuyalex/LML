@@ -47,7 +47,7 @@ variable {N M : ℕ} {R : Type u} [Fintype R]
 
 /-- The auxiliary field as `√v (X x ⬝ᵥ w) + √(1 - v) (Y ⬝ᵥ w + √(ρ - q) ξ)`: the coefficient
 vectors `X x`, `Y` of the shared Gaussians, their covariances, and the growth of `X`. -/
-private theorem exists_auxCavity_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+theorem exists_auxCavity_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     (q : ℝ) :
     ∃ (X : ℝ^(N + 1) → Fin (N + 1) ⊕ Unit → ℝ) (Y : Fin (N + 1) ⊕ Unit → ℝ),
       (∀ x w, X x ⬝ᵥ w = (Real.sqrt (N + 1))⁻¹ *

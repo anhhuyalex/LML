@@ -441,7 +441,9 @@ $Z$ are proved from $u\le0$ and $\kappa>0$.
   \lean{SpinGlasses.exists_integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le_exp,
         SpinGlasses.exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le,
         SpinGlasses.integral_exp_shcherbinaTirozzi_radius_div_four_le,
-        SpinGlasses.integral_shcherbinaTirozzi_radius_pow_le}
+        SpinGlasses.integral_shcherbinaTirozzi_radius_pow_le_of_load_le,
+        SpinGlasses.integral_shcherbinaTirozzi_radius_pow_le,
+        SpinGlasses.exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le}
   \leanok
   \uses{lem:sg-tal:st-partition, lem:sg-tal:st-exp-moment}
 \talsource{Corollaries~3.1.7 and 3.1.9, Lemma~3.1.10, Eqs.~(3.26)--(3.33)}
@@ -464,6 +466,24 @@ $2\sqrt S\le S/N+N$ with $S=\sum g_{k,i}^2$, so $B^*/4\le3N/8+S/(8N)+\sum g_i^2/
 $\mathbb Ee^{tg^2}=(1-2t)^{-1/2}\le e^{2t}$ for $0\le t\le1/4$. Then apply
 Lemma~\ref{lem:sg-tal:st-exp-moment} to $B^*/4$.
 \end{proof}
+
+\begin{remark}[Disorder radius moments]
+\label{rem:sg-tal:st-radius-all-orders}
+\talsource{Lemma~3.1.10}
+
+Apply the exponential moment bound at order $k$.
+\[
+ \mathbb E(B^*)^k
+ \le 4^k2^k\bigl(k^k+(4N)^k\bigr)
+ \le \bigl(8(k+4N)\bigr)^k \qquad (k\ge1).
+\]
+This uses the disorder load cap $M\le10N$. For $k\le N$ it gives the book's
+constant $40N$. Combining the general bound with the pointwise Gibbs estimate yields
+\[
+ \mathbb E\langle\|\sigma\|^{2k}\rangle\le(K' N)^k\qquad(0\le k\le4N).
+\]
+Use $8(k+4N)\le64N$ and take $K'=64K$. The fourth-moment bound includes one spin.
+\end{remark}
 
 \section{Concentration of the overlaps (Talagrand Section~3.1)}\label{sec:sg-tal:st-overlaps}
 
@@ -2050,8 +2070,7 @@ the equations (3.69), (3.76) and (3.77), which by Proposition~3.2.4 is the conte
 
 \emph{Not formalized.} Lemma~3.2.11 is printed with the rate $K/N$; only the rate $K/\sqrt{N+1}$, which the
 book's proof obtains first and which suffices for Proposition~3.2.12, is proved. Theorem~3.2.14 (the rate $K/N$
-in (3.115)) is not formalized; see Remark~\ref{rem:sg-tal:st-theorem-3214}. Neither is the consequence drawn
-after (3.115) that the system has a solution, obtained by letting $N\to\infty$.
+in (3.115)) is not formalized; see Remark~\ref{rem:sg-tal:st-theorem-3214}. The consequence drawn after (3.115) is proved in Theorem~\ref{thm:sg-tal:st-soft-existence}.
 
 \emph{Printed corrections.} In the proof of Lemma~3.2.11, the bound on $R_{1,2}-q_t$ cited as (3.112) is (3.111).
 After (3.115), the equations cited as (3.69), (3.76) and (3.104) are (3.69), (3.76) and (3.77).
@@ -2115,14 +2134,106 @@ with the last spins are bounded by $K/N$; this has not been tried. The symmetry 
 Lemma~\ref{lem:sg-tal:st-site-symmetry} for observables of several replicas.
 \end{remark}
 
+\begin{lemma}[Continuity of weighted averages]\label{lem:sg-tal:st-weighted-continuity}
+  \lean{ProbabilityTheory.integral_exp_pos_of_isFiniteMeasure,
+        ProbabilityTheory.continuous_integral_mul_exp_of_isFiniteMeasure,
+        ProbabilityTheory.continuous_integral_mul_exp_div_of_isFiniteMeasure,
+        ProbabilityTheory.continuous_integral_comp_ratio_of_isFiniteMeasure}
+  \leanok
+\talsource{Continuity needed in the limit after Proposition~3.2.12}
+Let $\mu$ be a finite nonzero measure. Suppose $g_p$ and $w_p$ are measurable in the
+integration variable and continuous in the parameter $p$ at each point. The parameter
+space is first countable. If $|g_p|\le B$ and $w_p\le0$, then the numerator and the ratio
+\[
+ A(p)=\int g_p e^{w_p}\,d\mu,\qquad
+ \frac{A(p)}{\int e^{w_p}\,d\mu}
+\]
+are continuous. The Lean result also allows an outer finite-measure average of a
+continuous function $\varphi$ of the ratio, provided $\varphi$ is bounded on $[-B,B]$
+and the argument of the inner integrals is jointly measurable in the two integration
+variables.
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (continuity and positivity).} The constant $B$ dominates the numerator.
+The constant $1$ dominates the denominator, whose integrand is positive everywhere:
+\[
+ |g_p e^{w_p}|\le B,\qquad 0<e^{w_p}\le1.
+\]
+Apply dominated convergence to both integrals. Since $\mu$ is nonzero, the denominator
+is positive. For continuity of the numerator alone, $\mu$ may be zero.
+
+\emph{Step 2 (outer average).} The ratio lies in $[-B,B]$ because
+\[
+ \left|\int g_p e^{w_p}\,d\mu\right|\le B\int e^{w_p}\,d\mu .
+\]
+Joint measurability gives measurability of the inner integrals. The bound on $\varphi$
+then gives a constant integrable dominator for the outer average.
+Formalized in \texttt{LogSmoothing}.
+\end{proof}
+
+\begin{theorem}[Existence and approximation of soft RS solutions]\label{thm:sg-tal:st-soft-existence}
+  \lean{SpinGlasses.continuous_shcherbinaTirozzi_rsParameters,
+        SpinGlasses.exists_shcherbinaTirozzi_rsEquations_subseq_limit,
+        SpinGlasses.exists_shcherbinaTirozzi_rsEquations_solution,
+        SpinGlasses.exists_shcherbinaTirozzi_rsEquations_near_of_large}
+  \leanok
+  \uses{thm:sg-tal:st-rs-accuracy, lem:sg-tal:st-weighted-continuity, lem:sg-tal:st-rs-parameters}
+\talsource{After Proposition~3.2.12, Eqs.~(3.69), (3.76), (3.77)}
+Assume $0\le\alpha\le10$, $\kappa>0$, and (3.2), (3.6), (3.95) for a fixed $u$.
+Then the soft equations have a solution with $0\le q<\rho$ and $a=2\kappa+r-\bar r>0$:
+\[
+ q=\frac{r+h^2}{a^2},\qquad \rho=\frac1a+q .
+\]
+For $\alpha=M/(N+1)$, the physical overlaps are within any prescribed positive error
+of some exact soft solution at parameters within the same error of $\alpha,\kappa,h$, uniformly for $M\le10(N+1)$,
+$0<\kappa_0\le\kappa\le\kappa_1$, and $|h|\le h_0$ once $N$ is large enough.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-rs-accuracy, lem:sg-tal:st-weighted-continuity, lem:sg-tal:st-rs-parameters}
+\emph{Step 1 (take a limit of the finite models).} Choose $M_N=\lfloor\alpha(N+1)\rfloor$.
+The physical overlap bounds give a subsequential limit $(q,\rho)$. For the fixed $u$,
+$0<a_N\le U$ for a constant $U$ independent of $N$. If the two residuals have size at
+most $e_N$, subtraction gives
+\[
+ \rho_N-q_N\ge a_N^{-1}-2e_N\ge U^{-1}-2e_N .
+\]
+The limiting gap is positive since $e_N\to0$. The ratios for $r,\bar r$ are
+continuous by Lemma~\ref{lem:sg-tal:st-weighted-continuity}, with multipliers
+$u'$ and $u''+(u')^2$. Take limits in the residual equations.
+
+\emph{Step 2 (uniform approximation).} If the claim fails at a fixed tolerance,
+extract a subsequence of counterexamples on the compact parameter box. The same gap
+argument makes its limiting overlaps an exact solution at the limiting parameters.
+The subsequence then satisfies
+\[
+ (\alpha_N,\kappa_N,h_N,q_N,\rho_N)
+   \longrightarrow (\alpha',\kappa',h',q',\rho').
+\]
+All five coordinates eventually lie within the prescribed error, a contradiction.
+Formalized in \texttt{RSExistence}.
+\end{proof}
+
+\begin{remark}[Soft existence hypotheses]
+\talsource{After Proposition~3.2.12}
+The four bounded derivatives enter through the residual estimate (3.115). Continuity
+of the parameter integrals uses only continuity and boundedness of the displayed
+multipliers, so its general lemma takes finite measures and continuous functions.
+The load cap comes from (3.25) with $N+1$ spins. The upper bound on $\kappa$ gives
+compactness for the uniform estimate, which allows multiple soft solutions.
+\end{remark}
+
 \section{Replica-symmetric solutions (Talagrand Section~3.3)}
 \label{sec:sg-tal:st-rs-bounds}
 
-This section proves Lemmas~3.3.6--3.3.10, Proposition~3.3.3, Corollary~3.3.4 (conditional on the
-existence of a hard critical point), Lemma~3.3.13, Proposition~3.3.11, Corollary~3.3.12, the uniqueness
-part of Theorem~3.3.1, and the zero-constraint ($M=0$) base case of Theorem~3.3.2. The existence part of
-Theorem~3.3.1, Lemma~3.3.5 and the full telescoping step of Theorem~3.3.2 (which depend on
-Proposition~3.2.12) are not formalized yet.
+This section proves existence and uniqueness of the hard critical point
+(Theorem~3.3.1), the bounds and stability of its soft approximations
+(Proposition~3.3.3 and Corollary~3.3.4), and the derivative of the hard RS value
+(Lemma~3.3.6). It also proves the Gaussian log-partition derivative used in
+Lemma~3.3.5 and evaluates the zero-constraint case of Theorem~3.3.2.
+The model-specific bound in Lemma~3.3.5 and the final sum of the free-energy
+increments in Theorem~3.3.2 remain open.
 Throughout, $\xi$ is a standard Gaussian, $p(v)=e^{-v^2/2}/\sqrt{2\pi}$ and
 $T(v)=\mathbb P(\xi\ge v)$.
 
@@ -2562,7 +2673,7 @@ converges: $A(w)\le C+|w|$ dominates $A(W)^2$ by a square-integrable function fo
 which is continuous at the endpoint and whose derivative has a limit there has that limit as one-sided derivative.
 
 (3) $A>0$, so both nonnegative terms must vanish. Formalized in
-\texttt{SpinGlasses/Talagrand/ShcherbinaTirozzi/HardConstraintBoundary.lean}.
+\texttt{HardConstraintBoundary}.
 \end{proof}
 
 \begin{theorem}[Uniqueness on $0\le q<\rho$]\label{thm:sg-tal:st-hard-uniqueness-boundary}
@@ -2584,13 +2695,103 @@ Theorem~\ref{thm:sg-tal:st-hard-uniqueness}.
 
 \begin{remark}[Differences from Theorem~3.3.1]\label{rem:sg-tal:st-section33-uniqueness}
 \talsource{Theorem~3.3.1, Proposition~3.3.11}
-The book states that there is a unique solution when $\alpha<2$; its proof, and the formal statements, give
-uniqueness, which holds for every $\alpha\ge0$ and every $\kappa,h$ on the whole domain $0\le q<\rho$. Existence is not
-formalized. A solution with $q=0$ forces $\alpha=h=0$, and then $\rho=(2\kappa)^{-1}$.
+Existence uses $0\le\alpha<2$, $\kappa>0$, and $\tau\ge0$. The Lean proof first
+constructs soft solutions and uses the bounds in Proposition~3.3.3 to pass to a hard
+solution. The separate uniqueness statement works for every $\alpha\ge0$ and every
+$\kappa,h$. If $q=0$, then $\alpha=h=0$ and $\rho=(2\kappa)^{-1}$.
 The strict inequality (3.150) of Proposition~3.3.11 needs $(\alpha,h)\ne(0,0)$: for $\alpha=h=0$ the quantity
 $2\frac{1+x}{x}\partial G/\partial x$ is identically $1$. The hypothesis $\tau\ge0$ is the one fixed in the book. The monotonicity in $\rho$ is proved without computing
 $\partial^2G/\partial\rho^2$.
 \end{remark}
+
+\begin{lemma}[Smooth cutoff potentials]\label{lem:sg-tal:st-smooth-cutoff}
+  \lean{exists_contDiff_concaveOn_nonpos_eq_zero_of_ge,
+        neg_mul_one_add_abs_le_of_eq_zero_of_abs_deriv_le}
+  \leanok
+\talsource{Construction for Eqs.~(3.124)--(3.126)}
+For each $\tau\in\mathbb R$, $\eta>0$, and finite derivative order $n$, there is a smooth
+concave $u\le0$ with $u=0$ on $[\tau,\infty)$, $e^{u(\tau-\eta)}\le\eta$, and
+$|u^{(j)}|\le D$ for some $D$ and all $1\le j\le n$. Any differentiable $u$ with
+$u(\tau)=0$ and $|u'|\le D$ satisfies
+\[
+ u(x)\ge-D(1+|\tau|)(1+|x|).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (build a concave function).} Let $s$ be Mathlib's smooth transition
+from $0$ to $1$ on $[0,1]$, and set
+\[
+ g(x)=\int_1^x(1-s(t))\,dt .
+\]
+Its derivative is nonnegative and decreasing. Thus $g$ is concave and nonpositive,
+is zero on $[1,\infty)$, and has $g(0)<0$. Its first derivative is bounded and each
+higher derivative is continuous and zero outside $[0,1]$.
+
+\emph{Step 2 (rescale).} Set $A=\max(1,-\log\eta/(-g(0)))$ and
+\[
+ u(x)=A\,g\bigl(1+(x-\tau)/\eta\bigr).
+\]
+Then $u(\tau-\eta)=Ag(0)\le\log\eta$, and the derivative bounds follow by scaling
+and taking the maximum over $1\le j\le n$. Separately, the mean value bound
+$|u(x)|\le D|x-\tau|$ proves the linear lower bound.
+Formalized in \texttt{SmoothCutoff}.
+\end{proof}
+
+\begin{remark}[Hypotheses of the cutoff construction]
+\talsource{Eqs.~(3.124)--(3.126)}
+The construction needs $\eta>0$ to rescale. The threshold may be any real number.
+The later hard-model argument fixes $\tau\ge0$. Lean constructs a witness for the
+conditions imposed by the book, with a derivative bound that may depend on $\eta$.
+\end{remark}
+
+\begin{theorem}[Existence and uniqueness of the hard RS critical point]
+\label{thm:sg-tal:st-hard-existence}
+  \lean{SpinGlasses.exists_shcherbinaTirozziHardFunctional_critical,
+        SpinGlasses.existsUnique_shcherbinaTirozziHardFunctional_critical,
+        SpinGlasses.uniform_close_shcherbinaTirozziHardFunctional_critical}
+  \leanok
+  \uses{thm:sg-tal:st-soft-existence, thm:sg-tal:st-rs-bounds, lem:sg-tal:st-smooth-cutoff,
+        thm:sg-tal:st-hard-uniqueness-boundary}
+\talsource{Theorem~3.3.1}
+For $0\le\alpha<2$, $\kappa>0$, $h\in\mathbb R$, and $\tau\ge0$, there is a unique pair
+$(q_0,\rho_0)$ with $0\le q_0<\rho_0$ such that
+\[
+ \partial_qF(q_0,\rho_0)=0=\partial_\rho F(q_0,\rho_0).
+\]
+At $q_0=0$, use the right derivative in $q$. The critical pair is uniformly continuous
+in $(\alpha,\kappa,h)$ on $[0,\alpha_0]\times[\kappa_0,\kappa_1]\times[-h_0,h_0]$,
+where $\alpha_0<2$, $\kappa_0>0$, and $\tau$ is fixed.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-soft-existence, thm:sg-tal:st-rs-bounds, lem:sg-tal:st-smooth-cutoff,
+        thm:sg-tal:st-hard-uniqueness-boundary}
+\emph{Step 1 (soft solutions).} For each $\eta_n=(n+1)^{-1}$ choose a cutoff and
+an exact soft solution $(q_n,\rho_n)$. Proposition~3.3.3 gives a common bound $C$ with
+\[
+ 0\le q_n<\rho_n\le C,\qquad \rho_n-q_n\ge C^{-1}>0 .
+\]
+These bounds are independent of the derivatives of the chosen cutoffs.
+
+\emph{Step 2 (the hard limit).} Take a subsequential limit. The positive gap survives.
+Write the soft ratios using Gaussian first and second moments and pass to the limit
+by dominated convergence, using
+\[
+ e^{u_n(\sqrt{q_n}z+\sqrt{\rho_n-q_n}\,\xi)}
+   \longrightarrow \mathbf 1_{\{\sqrt{q_0}z+\sqrt{\rho_0-q_0}\,\xi\ge\tau\}}
+   \quad\text{almost everywhere}.
+\]
+The limit satisfies the hard stationarity equations. Apply Theorem~\ref{thm:sg-tal:st-hard-uniqueness-boundary}
+to get uniqueness.
+
+\emph{Step 3 (uniform continuity).} If two sequences of parameters in the box
+approach each other while their solutions stay separated, take a common convergent
+subsequence of the parameters and use the hard a priori bounds to take limits
+of both critical pairs. Closedness of the hard equations gives two critical pairs
+at the same limiting parameters, contrary to uniqueness and separation.
+Formalized in \texttt{HardConstraintExistence}.
+\end{proof}
 
 \begin{lemma}[Envelope derivative along a saddle-point curve]\label{lem:sg-tal:st-saddle-envelope}
   \lean{hasDerivWithinAt_saddle_envelope,
@@ -2609,11 +2810,11 @@ derivatives of $G$ are needed.
 \begin{proof}
   \leanok
 For $a\in A$ near $a_0$ the saddle inequalities give
-\[
-G(a,x(a),y(a_0))-G(a_0,x(a),y(a_0))
-\le G(a,x(a),y(a))-G(a_0,x(a_0),y(a_0))
-\le G(a,x(a_0),y(a))-G(a_0,x(a_0),y(a)).
-\]
+\begin{align*}
+& G(a,x(a),y(a_0))-G(a_0,x(a),y(a_0))\\
+&\quad\le G(a,x(a),y(a))-G(a_0,x(a_0),y(a_0))\\
+&\quad\le G(a,x(a_0),y(a))-G(a_0,x(a_0),y(a)).
+\end{align*}
 Divide by $a-a_0$ (reversing the inequalities when $a<a_0$), apply the mean value theorem to $c\mapsto G(c,x(a),y(a_0))$
 and $c\mapsto G(c,x(a_0),y(a))$, and pass to the limit using the continuity of $(x,y)$ and $G'$.
 Formalized in \texttt{ForMathlib/Analysis/Calculus/SaddleEnvelope.lean}.
@@ -2713,7 +2914,7 @@ Lemma~\ref{lem:sg-tal:st-saddle-envelope}.
 =\frac N2\log\frac\pi\kappa+\frac{h^2}{4\kappa}\sum_{i=1}^N g_{0,i}^2,
 \]
 and $\mathbb E\,g_{0,i}^2=1$.
-Formalized in \texttt{SpinGlasses/Talagrand/ShcherbinaTirozzi/RSFreeEnergyEnvelope.lean}.
+Formalized in \texttt{RSFreeEnergyEnvelope}.
 \end{proof}
 
 \begin{remark}[Hypotheses of Lemma~3.3.6]\label{rem:sg-tal:st-lemma-336}
@@ -2722,31 +2923,302 @@ The book writes ``Obvious by~(3.122)'', leaving implicit why the critical branch
 differentiable (or why differentiability is unnecessary). No regularity of the branch is assumed here:
 continuity follows from criticality, and the saddle-envelope lemma needs neither differentiability of
 $(q,\rho)$ nor $\partial^2G/\partial\rho^2$. The statement still assumes that solutions
-$0<q(a)<\rho(a)$ exist for the loads near $\alpha_0$, which the book gets from Theorem~3.3.1; existence is
-not formalized yet.
+$0<q(a)<\rho(a)$ exist for the loads near $\alpha_0$. Theorem~\ref{thm:sg-tal:st-hard-existence}
+supplies them on the positive-load branch. At zero load and zero field the solution has
+$q=0$, so continuity handles that endpoint.
+\end{remark}
+
+\begin{lemma}[The log partition function and one fresh constraint]
+\label{lem:sg-tal:st-log-partition-increment}
+  \lean{MeasureTheory.integrable_log_integral_exp_of_confining,
+        SpinGlasses.integrable_log_integral_exp_neg_shcherbinaTirozziHamiltonian,
+        SpinGlasses.log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub,
+        SpinGlasses.integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub}
+  \leanok
+  \uses{lem:sg-tal:st-cavity-regular, lem:sg-tal:st-cavity-ends}
+\talsource{Eq.~(3.131) and the increment identity in the proof of Theorem~3.3.2}
+Suppose $\kappa>0$ and $u\le0$ is differentiable with bounded derivative. Write $Z_M$
+for the partition function on $N+1$ spins with $M$ constraints, and let $S$ be the
+field of an independent fresh constraint. Then $\log Z_M$ and $\log Z_{M+1}$ are
+integrable over the Gaussian disorder, and
+\[
+ \mathbb E\log Z_{M+1}-\mathbb E\log Z_M
+   =\mathbb E\log\langle e^{u(S)}\rangle_M .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-cavity-regular, lem:sg-tal:st-cavity-ends}
+\emph{Step 1 (integrability of the logarithm).} Write $E=-H$ and take bounds
+$E\le B\|\sigma\|-\kappa\|\sigma\|^2$ everywhere and $E\ge-c$ on the unit ball.
+Let $V>0$ be the volume of that ball and
+$J=\int e^{-\kappa\|\sigma\|^2/2}\,d\sigma$. Completing the square gives
+\[
+ Ve^{-c}\le Z_M\le Je^{B^2/(2\kappa)},\qquad
+ \log V-c\le\log Z_M\le\log J+B^2/(2\kappa).
+\]
+The confinement coefficients grow linearly in the absolute values of the Gaussian
+coordinates. Thus $c$ and $B^2$ are integrable.
+
+\emph{Step 2 (add one constraint).} The exponent with $M+1$ constraints is
+$E+u(S)$. Both normalizers are positive, and the definition of the tilt gives
+\[
+ \frac{Z_{M+1}}{Z_M}=\langle e^{u(S)}\rangle_M .
+\]
+Take logarithms. The projection that drops the last row preserves the old disorder
+law, so integrating the pointwise identity gives the result.
+Formalized in \texttt{GibbsLogPartitionConfined} and \texttt{FreeEnergyIncrement}.
+\end{proof}
+
+\begin{remark}[Hypotheses and normalization of the increment]
+\talsource{Proof of Theorem~3.3.2, Eq.~(3.131)}
+The pointwise ratio uses only measurability, $u\le0$, and $\kappa>0$.
+The derivative bound supplies the lower bound on the unit ball for the quenched
+logarithms. The general integrability lemma needs only the first moment of $c$ and
+second moment of $B$ for an arbitrary finite disorder measure. The displayed
+increment is before division by $N+1$, so it is $(N+1)(p_{N+1,M+1}-p_{N+1,M})$
+in the book's spin-count convention.
+\end{remark}
+
+\begin{lemma}[Log-partition derivative along a Gaussian cavity path]
+\label{lem:sg-tal:st-log-partition-path}
+  \lean{MeasureTheory.continuousOn_integral_log_integral_exp_tilted_prod_gaussianReal_sqrt,
+        MeasureTheory.hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sqrt}
+  \leanok
+\talsource{Differentiation and integration by parts in the proof of Lemma~3.3.5}
+Let $\mu$ be an additive Haar measure on a finite-dimensional real normed space and
+let $P_0$ be an s-finite disorder measure. Let $G_\omega$ have density proportional
+to $e^{E_0(\omega,x)}$ with respect to $\mu$, where $E_0$ is jointly measurable.
+Assume $E_0\le B_0(\omega)\|x\|-\kappa\|x\|^2$ with $\kappa>0$ and $B_0\ge0$, and
+$E_0\ge-c_0(\omega)$ on the unit ball. Assume all nonnegative integer powers of
+$1+B_0+c_0$ are integrable under $P_0$.
+
+Let $w$ be a finite standard Gaussian vector and $\xi$ an independent standard Gaussian.
+For a measurable, polynomially bounded vector $X(x)$, a fixed vector $Y$, and a real
+constant $c$, write
+\begin{align*}
+ S_v(x,\xi)&=\sqrt v\,X(x)\cdot w+\sqrt{1-v}\,(Y\cdot w+c\xi),\\
+ \Phi(v)&=\int\!\int\log\!\left(\int e^{u(S_v)}\,d(G_\omega\otimes\gamma)\right)
+   \!d\gamma^K(w)\,dP_0(\omega).
+\end{align*}
+For $u\le0$ differentiable with bounded $u'$, $\Phi$ is continuous on $[0,1]$.
+If $u'$ is differentiable with bounded derivative and $X(x)\cdot Y=0$, then for
+$0<v<1$,
+\[
+ \Phi'(v)=\tfrac12\bigl(
+   \nu_v(C_{\rm d}(u''+(u')^2)(S_v))
+   -\nu_v(C_{\rm o}u'(S_v^1)u'(S_v^2))
+ \bigr).
+\]
+Here $\nu_v$ averages under the tilt by $e^{u(S_v)}$ and then over the shared disorder.
+The two coefficients are
+\[
+ C_{\rm d}(x)=X(x)\cdot X(x)-Y\cdot Y-c^2,qquad
+ C_{\rm o}(x,y)=X(x)\cdot X(y)-Y\cdot Y .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (control the logarithm).} The inner normalizer lies in $(0,1]$.
+A lower bound on the unit ball, together with confinement and the derivative
+bound on $u$, bounds the absolute log normalizer by a function integrable over
+$(\omega,w)$. Dominated convergence gives continuity, including at $v=0,1$.
+
+\emph{Step 2 (differentiate on the open interval).} Restrict $v$ to a closed
+neighborhood inside $(0,1)$, so that the denominators below stay positive.
+Differentiate first with $(\omega,w)$ fixed:
+\[
+ \frac{d}{dv}\log\int e^{u(S_v)}\,d(G_\omega\otimes\gamma)
+ =\left\langle
+    u'(S_v)\left(\frac{X\cdot w}{2\sqrt v}
+       -\frac{Y\cdot w+c\xi}{2\sqrt{1-v}}\right)
+  \right\rangle_v .
+\]
+The confinement moment bounds dominate this derivative and permit averaging it.
+
+\emph{Step 3 (integrate by parts).} Apply Gaussian integration by parts in $w$
+and in $\xi$. Differentiating the tilted numerator yields the single-replica
+$u''+(u')^2$ term. Differentiating the normalization yields the term with two
+conditionally independent replicas. The mixed terms vanish by $X\cdot Y=0$.
+The integration in $\xi$ contributes the $-c^2$ to the diagonal coefficient.
+Formalized in \texttt{GibbsLogPartitionConfined}.
+\end{proof}
+
+\begin{remark}[Hypotheses of the log-partition step]
+\talsource{Proof of Lemma~3.3.5}
+This is the general integral identity used before the book bounds the overlaps.
+The confinement assumptions ensure integrability of the log and of its local
+derivative. The book's Gaussian fields have disjoint shared coordinates, which
+gives $X\cdot Y=0$. The second derivative is used for integration by parts and
+the continuity statement needs only the first derivative. The model-specific
+error $K/\sqrt{N+1}$ needs a further overlap estimate.
+\end{remark}
+
+\begin{lemma}[The two coefficients in the Shcherbina--Tirozzi log derivative]
+\label{lem:sg-tal:st-log-partition-overlaps}
+  \lean{SpinGlasses.hasDerivAt_and_continuousOn_log_integral_exp_shcherbinaTirozziCavity}
+  \leanok
+  \uses{lem:sg-tal:st-log-partition-path, lem:sg-tal:st-cavity-regular}
+\talsource{Derivative before the error estimate in Lemma~3.3.5}
+Consider the Gibbs law with $M$ constraints on $N+1$ spins. Suppose $\kappa>0$, $u\le0$,
+and $u$ has two bounded derivatives. For any $0\le q\le\rho$, take the field
+\[
+ S_v=\sqrt{\frac v{N+1}}\sum_i g_i\sigma_i+
+             \sqrt{1-v}\,(z\sqrt q+\xi\sqrt{\rho-q})
+\]
+with fresh independent Gaussians $g_i,z,\xi$. The disorder-averaged log normalizer
+is continuous on $[0,1]$. On $(0,1)$ its derivative is the formula in
+Lemma~\ref{lem:sg-tal:st-log-partition-path} with
+$C_{\rm d}=R_{1,1}-\rho$ and $C_{\rm o}=R_{1,2}-q$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-log-partition-path, lem:sg-tal:st-cavity-regular}
+\emph{Step 1 (confinement and the fresh coordinates).} The cavity confinement
+bounds at $t=1$ give polynomial moments of the coefficients $B_0,c_0$.
+Use the same shared Gaussian coordinates as for the auxiliary cavity derivative:
+\[
+ X(\sigma)=(\sigma/\sqrt{N+1},0),\qquad Y=(0,\sqrt q),\qquad c=\sqrt{\rho-q}.
+\]
+The dot product of $X(\sigma)$ and $Y$ vanishes.
+
+\emph{Step 2 (compute the coefficients).} Since
+$X(\sigma)\cdot X(\tau)=(N+1)^{-1}\sum_i\sigma_i\tau_i$, the coefficients of the
+general formula are
+\[
+ C_{\rm d}=(N+1)^{-1}\|\sigma\|^2-q-(\rho-q),\qquad
+ C_{\rm o}=(N+1)^{-1}\sum_i\sigma_i\tau_i-q.
+\]
+Formalized in \texttt{FreeEnergyIncrement}.
+\end{proof}
+
+\begin{remark}[Model derivative hypotheses]
+\talsource{Proof of Lemma~3.3.5}
+The two derivative bounds come from (3.7). The signs $0\le q\le\rho$ identify
+the variances in the two coefficients, and the derivative formula covers zero
+variance in either auxiliary coordinate. The physical overlap bounds supply
+these signs when the centers are those of the book. The derivative calculation
+uses neither the load cap nor concentration. The uniform error estimate also
+needs the two endpoint identities and bounds on the overlap deviations.
+\end{remark}
+
+\begin{lemma}[Endpoints of the log partition path]
+\label{lem:sg-tal:st-log-partition-endpoints}
+  \lean{SpinGlasses.integral_log_integral_exp_shcherbinaTirozziCavity_zero,
+        SpinGlasses.integral_log_integral_exp_shcherbinaTirozziCavity_one}
+  \leanok
+  \uses{lem:sg-tal:st-log-partition-increment, lem:sg-tal:st-log-partition-overlaps}
+\talsource{The two expectations compared in Lemma~3.3.5}
+Write $\Phi(v)=\mathbb E\log\mathbb E_\xi\langle e^{u(S_v)}\rangle_M$ for the path
+in Lemma~\ref{lem:sg-tal:st-log-partition-overlaps}. Under the hypotheses there,
+\[
+ \begin{aligned}
+ \Phi(0)&=\mathbb E_z\log\mathbb E_\xi
+             e^{u(z\sqrt q+\xi\sqrt{\rho-q})},\\
+ \Phi(1)&=\mathbb E\log Z_{M+1}-\mathbb E\log Z_M .
+ \end{aligned}
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-log-partition-increment, lem:sg-tal:st-log-partition-overlaps}
+\emph{Step 1 (scalar Gaussian at $v=0$).} For each old disorder sample, integration
+over the probability Gibbs law gives
+\[
+ \mathbb E_\xi\langle e^{u(S_0)}\rangle_M
+ =\mathbb E_\xi e^{u(z\sqrt q+\xi\sqrt{\rho-q})}.
+\]
+The remaining average of the logarithm uses the standard Gaussian marginal of $z$.
+
+\emph{Step 2 (last constraint at $v=1$).} The field depends only on the fresh
+row and the spin. The Gaussian factors for $z$ and $\xi$ integrate out. If $d$
+is the old disorder and $g$ the fresh row, Lemma~\ref{lem:sg-tal:st-log-partition-increment}
+gives
+\[
+ \log\langle e^{u(S_1)}\rangle_M(d,g)
+ =\log Z_{M+1}(d,g)-\log Z_M(d).
+\]
+Splitting the full disorder into $(d,g)$ preserves the law. The log partition
+functions are integrable, so Fubini gives the second formula.
+Formalized in \texttt{FreeEnergyIncrement}.
+\end{proof}
+
+\begin{remark}[Endpoint hypotheses]
+\talsource{Proof of Lemma~3.3.5}
+The $v=0$ identity uses positivity of $\kappa$, measurability of $u$, and $u\le0$
+to obtain a probability Gibbs law. At $v=1$ the bounded first derivative
+ensures integrability of the quenched logs. Both identities use fewer
+derivatives than the book's condition (3.7). When applying the uniform error
+bound, the book's centers come from the model including the fresh row.
+\end{remark}
+
+\begin{lemma}[Replica averages in the two disorder coordinates]
+\label{lem:sg-tal:st-log-partition-replica-average}
+  \lean{SpinGlasses.integral_pi_shcherbinaTirozziCavity_eq_auxiliary}
+  \leanok
+  \uses{lem:sg-tal:st-log-partition-overlaps, lem:sg-tal:st-aux-tails}
+\talsource{The use of $\nu_{1,v}$ in the proof of Lemma~3.3.5}
+Suppose $\kappa>0$, $0\le v\le1$, and $u\le0$ is differentiable with bounded
+first derivative. Let $d$ be the $M$-row disorder, and write $w=(g,z)$ for the
+fresh row and the shared scalar. Given $d,w$, let $G_{v,d,w}$ be the law on
+$(\sigma,\xi)$ tilted by the old exponent plus $u(S_v)$. If $A$ is a jointly
+measurable observable of $w$ and finitely many replicas with a bound
+\[
+ |A(w,a)|\le C\prod_i(1+\|a_i\|)^m,
+\]
+its average can also be taken under the full $(M+1)$-row disorder with $z$
+independent.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-log-partition-overlaps, lem:sg-tal:st-aux-tails}
+Write $J(d,w)=\int A(w,a)\,dG_{v,d,w}^{\otimes r}(a)$, where $r$ is the number
+of replicas. Confinement and the polynomial bound make $J$ integrable.
+Let $d^+$ be the full disorder. Split it into its old part $d(d^+)$ and
+its last row $g(d^+)$. The Gaussian law of the split is the product of
+the old law and the law of a new row. The auxiliary scalar for the spin
+cavity does not enter the Hamiltonian at $t=1$, so that scalar integrates to one.
+With $w(d^+,z)=(g(d^+),z)$, Fubini and the measure-preserving split give
+\[
+ \mathbb E_d\mathbb E_w J(d,w)
+   =\mathbb E_{d^+,z} J\bigl(d(d^+),w(d^+,z)\bigr).
+\]
+Formalized in \texttt{FreeEnergyIncrement}.
+\end{proof}
+
+\begin{remark}[Hypotheses of the replica average]
+\talsource{Proof of Lemma~3.3.5}
+The polynomial bound and the bounded first derivative ensure integrability
+for the measure change. This identity works for any number of replicas and
+any real centers $q,\rho$ in the Lean field expression. The physical centers
+are needed when the overlap estimates are applied. The identity holds for
+$0\le v\le1$, whereas the derivative is taken on the open interval.
 \end{remark}
 
 \begin{corollary}[Soft-to-hard stability of RS solutions]\label{cor:sg-tal:st-soft-hard-stability}
   \lean{SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed,
         SpinGlasses.isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft,
         SpinGlasses.exists_bound_of_shcherbinaTirozziHardFunctional_critical,
-        SpinGlasses.exists_soft_rs_close_to_hard}
+        SpinGlasses.exists_soft_rs_close_to_hard,
+        SpinGlasses.exists_soft_rs_close_to_hard_unconditional}
   \leanok
-  \uses{thm:sg-tal:st-rs-bounds, thm:sg-tal:st-hard-uniqueness-boundary, lem:sg-tal:st-mills, lem:sg-tal:st-ratio}
+  \uses{thm:sg-tal:st-rs-bounds, thm:sg-tal:st-hard-existence,
+        thm:sg-tal:st-hard-uniqueness-boundary, lem:sg-tal:st-mills, lem:sg-tal:st-ratio}
 \talsource{Corollary~3.3.4}
 Given $0<\kappa_0\le\kappa_1$, $\alpha_0<2$, $h_0\ge0$, $\tau\ge0$ and $\varepsilon>0$, there exists
 $\varepsilon'>0$ with the following property. Whenever $u\le0$ is concave, twice differentiable with
 bounded $u',u''$, vanishes on $[\tau,\infty)$ and satisfies $\exp u(\tau-\varepsilon')\le\varepsilon'$,
 whenever $0\le\alpha\le\alpha_0$, $\kappa_0\le\kappa\le\kappa_1$, $|h|\le h_0$, and $(q,\rho)$ solves the
-soft replica-symmetric equations~(3.69), (3.76) and~(3.77) for $u$ while $(q_0,\rho_0)$ is a hard critical
-point ($0\le q_0<\rho_0$, $\partial_q F(q_0,\rho_0)=0=\partial_\rho F(q_0,\rho_0)$), one has
+soft replica-symmetric equations~(3.69), (3.76) and~(3.77) for $u$, the unique hard
+critical point $(q_0,\rho_0)$ exists and satisfies
 \[
 |q-q_0|\le\varepsilon,\qquad |\rho-\rho_0|\le\varepsilon.
 \]
 \end{corollary}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:st-rs-bounds, thm:sg-tal:st-hard-uniqueness-boundary, lem:sg-tal:st-mills, lem:sg-tal:st-ratio}
+  \uses{thm:sg-tal:st-rs-bounds, thm:sg-tal:st-hard-existence,
+        thm:sg-tal:st-hard-uniqueness-boundary, lem:sg-tal:st-mills, lem:sg-tal:st-ratio}
 \emph{Step 1 (a priori bounds).} Theorem~\ref{thm:sg-tal:st-rs-bounds} bounds $q_n,\rho_n,(\rho_n-q_n)^{-1}\le C$
 uniformly for soft solutions. The same argument applied to the inverse Mills ratio (via
 $A(v)^2\le(\max(v,0))^2+L_m$ and Gaussian integration by parts) bounds $q_{0,n},\rho_{0,n},(\rho_{0,n}-q_{0,n})^{-1}\le C_0$
@@ -2764,13 +3236,15 @@ of the hard critical set, $(q_0,\rho_0)$ is also a hard critical point at $(\alp
 
 \emph{Step 3 (uniqueness).} By Theorem~\ref{thm:sg-tal:st-hard-uniqueness-boundary}, $(q,\rho)=(q_0,\rho_0)$,
 contradicting $|q_n-q_{0,n}|>\varepsilon$ or $|\rho_n-\rho_{0,n}|>\varepsilon$.
-Formalized in \texttt{HardConstraintStability}.
+\emph{Step 4 (supply the hard point).} Apply Theorem~\ref{thm:sg-tal:st-hard-existence}
+at the same $\alpha,\kappa,h,\tau$ and use the conditional estimate just proved.
+Formalized in \texttt{HardConstraintStability} and \texttt{HardConstraintExistence}.
 \end{proof}
 
 \begin{remark}[Differences from Corollary~3.3.4]\label{rem:sg-tal:st-cor-334}
 \talsource{Corollary~3.3.4}
-The book assumes existence of the hard solution $(q_0,\rho_0)$ from Theorem~3.3.1; here $(q_0,\rho_0)$ is
-taken as an explicit hard critical point (existence is not yet formalized). As in
+The corollary takes the hard solution from Theorem~\ref{thm:sg-tal:st-hard-existence}.
+The conditional estimate also applies to any given hard critical point. As in
 Theorem~\ref{thm:sg-tal:st-rs-bounds}, $u$ is assumed twice differentiable with bounded $u',u''$ (the
 bounds $D,D_2$ are quantified per $u$ and do not enter $\varepsilon'$). The printed proof on line~9033
 misprints $1/(q_n-\rho_n)\le C$ and $\rho<q$ for $1/(\rho_n-q_n)\le C$ and $q<\rho$.

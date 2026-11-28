@@ -299,9 +299,9 @@ theorem integral_exp_shcherbinaTirozzi_radius_div_four_le (hM : M ≤ 10 * N) :
   rw [h1]
   linarith
 
-/-- **Lemma 3.1.10:** if `M ≤ 10 N` and `k ≤ N`, then `𝔼 (B^*)^k ≤ (40 N)^k` over the standard
-Gaussian disorder. -/
-theorem integral_shcherbinaTirozzi_radius_pow_le (hM : M ≤ 10 * N) {k : ℕ} (hk : k ≤ N) :
+/-- The Gaussian disorder radius has moments of every order under the load cap.
+The bound keeps its dependence on the moment order, including when `N < k`. -/
+theorem integral_shcherbinaTirozzi_radius_pow_le_of_load_le (hM : M ≤ 10 * N) (k : ℕ) :
     Integrable (fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) =>
         (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ k)
         ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
@@ -309,7 +309,7 @@ theorem integral_shcherbinaTirozzi_radius_pow_le (hM : M ≤ 10 * N) {k : ℕ} (
       ∫ d : (Fin M → Fin N → ℝ) × (Fin N → ℝ),
           (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ k
           ∂((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-            (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ (40 * N) ^ k := by
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ (8 * (k + 4 * N)) ^ k := by
   set P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
     (Measure.pi fun _ : Fin N => gaussianReal 0 1) with hP
   have h333 := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N) (M := M) hM
@@ -324,19 +324,76 @@ theorem integral_shcherbinaTirozzi_radius_pow_le (hM : M ≤ 10 * N) {k : ℕ} (
   · simp [hP]
   have e : ∀ d, B d ^ k = 4 ^ k * (B d / 4) ^ k := fun d => by
     rw [← mul_pow, mul_div_cancel₀ _ (by norm_num : (4 : ℝ) ≠ 0)]
-  change Integrable (fun d => B d ^ k) P ∧ ∫ d, B d ^ k ∂P ≤ (40 * N) ^ k
+  change Integrable (fun d => B d ^ k) P ∧ ∫ d, B d ^ k ∂P ≤ (8 * (k + 4 * N)) ^ k
   simp_rw [e]
   refine ⟨hmom.1.const_mul _, ?_⟩
   rw [integral_const_mul]
   refine (mul_le_mul_of_nonneg_left hmom.2 (by positivity)).trans ?_
-  have h1 : (k : ℝ) ^ k ≤ (N : ℝ) ^ k :=
-    pow_le_pow_left₀ (Nat.cast_nonneg _) (by exact_mod_cast hk) k
-  have h2 : (k : ℝ) ^ k + (4 * N) ^ k ≤ (5 * N) ^ k := by
-    refine (add_le_add h1 le_rfl).trans ?_
-    refine (pow_add_pow_le (Nat.cast_nonneg N) (by positivity) hk0).trans_eq ?_
-    ring
   calc (4 : ℝ) ^ k * (2 ^ k * ((k : ℝ) ^ k + (4 * N) ^ k))
-      ≤ 4 ^ k * (2 ^ k * (5 * N) ^ k) := by gcongr
-    _ = (40 * N) ^ k := by rw [← mul_pow, ← mul_pow]; ring
+      ≤ 4 ^ k * (2 ^ k * ((k : ℝ) + 4 * N) ^ k) := by
+        gcongr
+        exact pow_add_pow_le (Nat.cast_nonneg _) (by positivity) hk0
+    _ = (8 * (k + 4 * N)) ^ k := by rw [← mul_pow, ← mul_pow]; ring
+
+/-- **Lemma 3.1.10:** if `M ≤ 10 N` and `k ≤ N`, then `𝔼 (B^*)^k ≤ (40 N)^k` over the standard
+Gaussian disorder. -/
+theorem integral_shcherbinaTirozzi_radius_pow_le (hM : M ≤ 10 * N) {k : ℕ} (hk : k ≤ N) :
+    Integrable (fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) =>
+        (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ k)
+        ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ∧
+      ∫ d : (Fin M → Fin N → ℝ) × (Fin N → ℝ),
+          (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ k
+          ∂((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ (40 * N) ^ k := by
+  obtain ⟨hi, hb⟩ := integral_shcherbinaTirozzi_radius_pow_le_of_load_le hM k
+  refine ⟨hi, hb.trans ?_⟩
+  have hk' : (k : ℝ) ≤ N := by exact_mod_cast hk
+  exact pow_le_pow_left₀ (by positivity) (by linarith) _
+
+/-- Quenched spin-norm moments through order `8N` under the standard Gaussian disorder.
+The moment of order four is available even with one spin. -/
+theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le
+    (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : ℝ → ℝ),
+      κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → k ≤ 4 * N → Measurable u →
+      (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
+      let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
+        (volume : Measure (ℝ^N)).tilted (fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)
+      Integrable (fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d)) P ∧
+        ∫ d, ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) ∂P ≤ (K * N) ^ k := by
+  obtain ⟨K, hK, hmoment⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ D hκ₀
+  refine ⟨64 * K, by positivity,
+    fun N M k κ h u hκ hh hM hk hu hu0 huD => ?_⟩
+  intro P G
+  let B (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
+    (N : ℝ) + Real.sqrt (∑ j, ∑ i, d.1 j i ^ 2) + ∑ i, d.2 i ^ 2
+  have hB := integral_shcherbinaTirozzi_radius_pow_le_of_load_le (N := N) hM k
+  have hi : Integrable (fun d => (K * B d) ^ k) P := by
+    simp only [mul_pow]
+    exact hB.1.const_mul _
+  have hpt (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :
+      ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) ≤ (K * B d) ^ k :=
+    (hmoment N M k κ h u d.1 d.2 hκ hh hM hk hu hu0 huD).2
+  have hm : Measurable (fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d)) :=
+    measurable_integral_tilted
+      (measurable_shcherbinaTirozziHamiltonian κ h hu).neg (measurable_norm.pow_const _)
+  refine ⟨hi.mono' hm.aestronglyMeasurable (ae_of_all _ fun d => ?_), ?_⟩
+  · rw [Real.norm_of_nonneg (integral_nonneg fun _ => by positivity)]
+    exact hpt d
+  calc
+    _ ≤ ∫ d, (K * B d) ^ k ∂P :=
+      integral_mono_of_nonneg (ae_of_all _ fun _ => integral_nonneg fun _ => by positivity)
+        hi (ae_of_all _ hpt)
+    _ = K ^ k * ∫ d, B d ^ k ∂P := by simp only [mul_pow, integral_const_mul]
+    _ ≤ K ^ k * (8 * ((k : ℝ) + 4 * N)) ^ k := mul_le_mul_of_nonneg_left hB.2 (by positivity)
+    _ ≤ ((64 * K) * N) ^ k := by
+      have hk' : (k : ℝ) ≤ 4 * N := by exact_mod_cast hk
+      rw [← mul_pow]
+      refine pow_le_pow_left₀ (by positivity) ?_ _
+      have hb : 8 * ((k : ℝ) + 4 * N) ≤ 64 * N := by linarith
+      simpa only [mul_left_comm, mul_assoc] using mul_le_mul_of_nonneg_left hb hK
 
 end SpinGlasses

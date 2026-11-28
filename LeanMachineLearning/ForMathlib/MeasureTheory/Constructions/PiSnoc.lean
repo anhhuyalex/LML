@@ -32,6 +32,23 @@ theorem measurePreserving_finSuccProd {X : Type*} [MeasurableSpace X] (μ : Meas
   (Measure.measurePreserving_swap (μ := μ) (ν := Measure.pi fun _ : Fin n => μ)).comp
     (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) => μ) (Fin.last n))
 
+/-- Split the last coordinate of an independent family, keeping a separate factor with
+the initial coordinates. -/
+theorem measurePreserving_finSuccProd_prod {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (μ : Measure X) [SigmaFinite μ] (ν : Measure Y) [SFinite ν] (m : ℕ) :
+    MeasurePreserving
+      (fun p : (Fin (m + 1) → X) × Y => (((fun i => p.1 i.castSucc), p.2), p.1 (Fin.last m)))
+      ((Measure.pi fun _ : Fin (m + 1) => μ).prod ν)
+      (((Measure.pi fun _ : Fin m => μ).prod ν).prod μ) := by
+  let P := Measure.pi fun _ : Fin m => μ
+  have h₀ := (measurePreserving_finSuccProd μ m).prod (MeasurePreserving.id ν)
+  have h₁ := measurePreserving_prodAssoc P μ ν
+  have h₂ := (MeasurePreserving.id P).prod (Measure.measurePreserving_swap (μ := μ) (ν := ν))
+  have h₃ := (measurePreserving_prodAssoc P ν μ).symm
+  convert h₃.comp (h₂.comp (h₁.comp h₀)) using 1
+  funext p
+  simp [MeasurableEquiv.prodAssoc, MeasurableEquiv.finSuccProd_apply, Function.comp_def]
+
 /-- **Appending an independent coordinate to an i.i.d. vector.**  If `Y` has the law `μ^{⊗n}`, `W`
 has the law `μ` and `Y, W` are independent, then `Fin.snoc Y W` has the law `μ^{⊗(n+1)}`. -/
 theorem map_finSuccProd_symm_eq_pi {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
