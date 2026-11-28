@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
 
@@ -27,6 +28,8 @@ where `a = 2 κ + r - r̄` and `(r, r̄)` are the RS parameters (3.69) at `α = 
 
 ## Main declarations
 
+* `SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_of_rsParameters`: Lemma
+  3.2.11 at the parameters (3.69), for every size.
 * `SpinGlasses.exists_shcherbinaTirozzi_rsEquations_accuracy`: Proposition 3.2.12 (Eq. (3.115))
   at the physical parameters `(q, ρ, r, r̄)`.
 -/
@@ -238,10 +241,8 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_selfOverlap_sub_one
   have hsqrt : Real.sqrt ((N : ℝ) + 1) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
-  have hD_lip : ∀ x y : ℝ, |deriv u x - deriv u y| ≤ D * |x - y| := fun x y => by
-    simpa only [Real.norm_eq_abs] using convex_univ.norm_image_sub_le_of_norm_deriv_le
-      (f := deriv u) (C := D) (fun z _ => hu2 z)
-      (fun z _ => by simpa only [Real.norm_eq_abs] using hD2 z) (Set.mem_univ y) (Set.mem_univ x)
+  have hD_lip : ∀ x y : ℝ, |deriv u x - deriv u y| ≤ D * |x - y| :=
+    abs_sub_le_mul_abs_sub_of_abs_deriv_le hu2 hD2
   have : ∀ d, IsProbabilityMeasure (G t d) := fun d =>
       isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 d.2.1 d.2.2
   obtain ⟨hc_i, hc_le⟩ := hconc N M 1 κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM
@@ -253,7 +254,7 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_selfOverlap_sub_one
       Real.sqrt ((N : ℝ) + 1) := by
     rw [add_div, mul_div_cancel_right₀ _ hsqrt]
     exact (abs_sub_le ρ_t ρ₁ c).trans (add_le_add (hlem N M κ h t rBar r u hκ hh ht0 ht1 hrr
-      hrR hrr_diff hM hN4 huc hu0 hgrow hu1 hu2 hD1 hD2) le_rfl)
+      hrR hrr_diff hM huc hu0 hgrow hu1 hu2 hD1 hD2) le_rfl)
   have hX_int (d : Dis[N, M]) : Integrable (fun x : ℝ^(N + 1) =>
       (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ_t) ^ 2) (G t d) :=
     integrable_sub_pow_of_integrable_abs_pow
@@ -299,10 +300,8 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_overlap_sub_one_sq_
   have hsqrt : Real.sqrt ((N : ℝ) + 1) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
-  have hD_lip : ∀ x y : ℝ, |deriv u x - deriv u y| ≤ D * |x - y| := fun x y => by
-    simpa only [Real.norm_eq_abs] using convex_univ.norm_image_sub_le_of_norm_deriv_le
-      (f := deriv u) (C := D) (fun z _ => hu2 z)
-      (fun z _ => by simpa only [Real.norm_eq_abs] using hD2 z) (Set.mem_univ y) (Set.mem_univ x)
+  have hD_lip : ∀ x y : ℝ, |deriv u x - deriv u y| ≤ D * |x - y| :=
+    abs_sub_le_mul_abs_sub_of_abs_deriv_le hu2 hD2
   have : ∀ d, IsProbabilityMeasure (G t d) := fun d =>
       isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 d.2.1 d.2.2
   obtain ⟨hc_i, hc_le⟩ := hconc N M 1 κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM
@@ -321,7 +320,7 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_overlap_sub_one_sq_
     rw [add_div, mul_div_cancel_right₀ _ hsqrt]
     refine (abs_sub_le q_t q₁ c).trans (add_le_add ?_ le_rfl)
     rw [hqt_pi]
-    exact hlem N M κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM hN4 huc hu0 hgrow hu1 hu2
+    exact hlem N M κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM huc hu0 hgrow hu1 hu2
       hD1 hD2
   have hpi_sq (b : ℝ) (d : Dis[N, M]) :
       ∫ p : Fin 2 → ℝ^(N + 1), (((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫ - b) ^ 2
@@ -410,15 +409,14 @@ private theorem exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le (κ₀ h
   have hα10 : α ≤ 10 := by
     rw [hα, div_le_iff₀ (by positivity)]
     exact_mod_cast hM
-  obtain ⟨hr0, hrD, hrr, hrBar⟩ :
-      0 ≤ r ∧ r ≤ α * D ^ 2 ∧ rBar ≤ r ∧ -(α * (D + D ^ 2)) ≤ rBar := by
+  obtain ⟨hr0, hrD, hrr, hdiff⟩ :
+      0 ≤ r ∧ r ≤ 10 * D ^ 2 ∧ rBar ≤ r ∧ r - rBar ≤ 10 * (D + 2 * D ^ 2) := by
     rw [hr_def, hrBar_def]
-    exact shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD1 hD2 hα0 q c
-  have hrR : r ≤ R := hrD.trans (mul_le_mul_of_nonneg_right hα10 (sq_nonneg D))
+    exact shcherbinaTirozzi_rsParameters_uniform_bounds huc hu0 hu1 hu2 hD1 hD2 hα0 hα10 q c
+  have hrR : r ≤ R := hrD
   have hrr_diff : r - rBar ≤ R_diff := by
-    have h1 : r - rBar ≤ α * (2 * D ^ 2 + |D|) := by
-      rw [abs_of_nonneg hD0]; linarith
-    exact h1.trans (mul_le_mul_of_nonneg_right hα10 (by positivity))
+    refine hdiff.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
+    rw [abs_of_nonneg hD0]; linarith
   have huD : -D ≤ u 0 := by simpa only [abs_zero, add_zero, mul_one] using hgrow 0
   have hr_coe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
   have hrr' : rBar ≤ (r.toNNReal : ℝ) := by rwa [hr_coe]
@@ -495,6 +493,59 @@ private theorem exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le (κ₀ h
       obtain ⟨d, hd, hbd⟩ := hprop_mul N M κ h t q ρ u hκ hh ht.1 ht.2 hq0 hqρ hρQ (by omega)
         huc hu0 hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4 huD
       exact ⟨d, hd, hbd.trans (mul_le_mul_of_nonneg_left (hErr t ht) hK_mul.le)⟩
+
+/-- **Lemma 3.2.11 at the parameters (3.69):** for `0 ≤ α ≤ α₀` and any `q`, smoothing scale
+`c` and size, with `r, r̄` given by (3.69), the two overlap means move by at most
+`K / √(N + 1)` along the cavity path. The bounds on `r, r̄` are derived from concavity. -/
+theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_of_rsParameters
+    (κ₀ h₀ D α₀ : ℝ) (hκ₀ : 0 < κ₀) (hα₀ : 0 ≤ α₀) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t α q c : ℝ) (u : ℝ → ℝ),
+      κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ α → α ≤ α₀ → M ≤ 10 * (N + 1) →
+      ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
+      Differentiable ℝ u → Differentiable ℝ (deriv u) →
+      (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
+      let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
+      let V : ℝ → ℝ := fun y => (∫ ξ, deriv u (y + c * ξ) *
+        Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
+      let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + c * ξ) +
+        deriv u (y + c * ξ) ^ 2) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
+      let r : ℝ := α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1)
+      let rBar : ℝ := α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1)
+      let G (s : ℝ) (d : Dis[N, M]) : Measure (ℝ^(N + 1)) :=
+        volume.tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar s d.1 u d.2.1 d.2.2 σ
+      |(∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G t d)
+            ∂cavLaw[N, M, r.toNNReal]) -
+          ∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G 1 d)
+            ∂cavLaw[N, M, r.toNNReal]| ≤ K / Real.sqrt ((N : ℝ) + 1) ∧
+        |(∫ d, ∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
+              ∂(Measure.pi fun _ : Fin 2 => G t d) ∂cavLaw[N, M, r.toNNReal]) -
+            ∫ d, ∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
+              ∂(Measure.pi fun _ : Fin 2 => G 1 d) ∂cavLaw[N, M, r.toNNReal]| ≤
+          K / Real.sqrt ((N : ℝ) + 1) := by
+  obtain ⟨K₁, hK₁, h1⟩ := exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le κ₀ h₀ D
+    (α₀ * D ^ 2) (α₀ * (|D| + 2 * D ^ 2)) hκ₀ (by positivity) (by positivity)
+  obtain ⟨K₂, hK₂, h2⟩ := exists_abs_shcherbinaTirozziCavity_overlap_sub_le κ₀ h₀ D
+    (α₀ * D ^ 2) (α₀ * (|D| + 2 * D ^ 2)) hκ₀ (by positivity) (by positivity)
+  refine ⟨K₁ + K₂, by positivity, fun N M κ h t α q c u hκ hh ht0 ht1 hα hα1 hM huc hu0 hgrow
+    hu1 hu2 hD1 hD2 => ?_⟩
+  intro Z V W r rBar G
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
+  obtain ⟨hr0, hrR, hrr, hdiff⟩ := shcherbinaTirozzi_rsParameters_uniform_bounds huc hu0 hu1
+    hu2 hD1 hD2 hα hα1 q c
+  change 0 ≤ r at hr0
+  change r ≤ α₀ * D ^ 2 at hrR
+  change rBar ≤ r at hrr
+  change r - rBar ≤ α₀ * (D + 2 * D ^ 2) at hdiff
+  rw [abs_of_nonneg hD0] at h1 h2
+  have hcoe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
+  have hsq : 0 ≤ Real.sqrt ((N : ℝ) + 1) := Real.sqrt_nonneg _
+  refine ⟨(h1 N M κ h t rBar r.toNNReal u hκ hh ht0 ht1 (by rw [hcoe]; exact hrr)
+      (by rw [hcoe]; exact hrR) (by rw [hcoe]; exact hdiff) hM huc hu0 hgrow hu1 hu2 hD1
+      hD2).trans (div_le_div_of_nonneg_right (by linarith) hsq),
+    (h2 N M κ h t rBar r.toNNReal u hκ hh ht0 ht1 (by rw [hcoe]; exact hrr)
+      (by rw [hcoe]; exact hrR) (by rw [hcoe]; exact hdiff) hM huc hu0 hgrow hu1 hu2 hD1
+      hD2).trans (div_le_div_of_nonneg_right (by linarith) hsq)⟩
 
 /-- **Talagrand, Proposition 3.2.12 (Eq. (3.115)):** at the physical parameters `(q, ρ, r, r̄)`
 for the Shcherbina--Tirozzi model on `ℝ^(N+1)` with `M` constraints (`M ≤ 10 (N + 1)`), the

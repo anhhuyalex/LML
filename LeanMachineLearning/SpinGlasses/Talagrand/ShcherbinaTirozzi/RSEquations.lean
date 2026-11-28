@@ -20,6 +20,8 @@ Statements of Talagrand, *Spin Glasses*, Vol. I, Section 3.2, at the choice (3.6
 
 ## Main declarations
 
+* `SpinGlasses.shcherbinaTirozzi_rsParameters_uniform_bounds`: the bounds on `r, r̄` under a
+  load cap.
 * `SpinGlasses.shcherbinaTirozzi_rsParameters_bounds`: `0 ≤ r ≤ α D²` and `r̄ ≤ r`.
 * `SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziCavity_last_le_of_rsParameters`:
   Lemma 3.2.6 at this choice, with a constant depending only on `κ₀`, `h₀` and `D`.
@@ -76,6 +78,33 @@ theorem shcherbinaTirozzi_rsParameters_bounds {u : ℝ → ℝ} (hu : ConcaveOn 
     have hconst : ∫ _ : ℝ, -(D₂ + D ^ 2) ∂(gaussianReal 0 1) = -(D₂ + D ^ 2) := by simp
     rw [← hconst]
     exact integral_mono (integrable_const _) hWi fun z => neg_le_of_abs_le (hWD _)
+
+/-- The parameters (3.69) under a load cap `α ≤ α₀`: all the bounds on `r, r̄` used along the
+cavity path. -/
+theorem shcherbinaTirozzi_rsParameters_uniform_bounds {u : ℝ → ℝ}
+    (huc : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u)
+    (hu2 : Differentiable ℝ (deriv u)) {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
+    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) {α α₀ : ℝ} (hα : 0 ≤ α) (hα₀ : α ≤ α₀) (q c : ℝ) :
+    let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
+    let V : ℝ → ℝ := fun y => (∫ ξ, deriv u (y + c * ξ) *
+      Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
+    let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + c * ξ) +
+      deriv u (y + c * ξ) ^ 2) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
+    let r : ℝ := α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1)
+    let rBar : ℝ := α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1)
+    0 ≤ r ∧ r ≤ α₀ * D ^ 2 ∧ rBar ≤ r ∧ r - rBar ≤ α₀ * (D₂ + 2 * D ^ 2) := by
+  intro Z V W r rBar
+  obtain ⟨hr0, hrD, hrr, hlow⟩ := shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD hD₂
+    hα q c
+  change 0 ≤ r at hr0
+  change r ≤ α * D ^ 2 at hrD
+  change rBar ≤ r at hrr
+  change -(α * (D₂ + D ^ 2)) ≤ rBar at hlow
+  have hD₂0 : 0 ≤ D₂ := (abs_nonneg _).trans (hD₂ 0)
+  refine ⟨hr0, hrD.trans (mul_le_mul_of_nonneg_right hα₀ (sq_nonneg D)), hrr, ?_⟩
+  have h : α * (D₂ + 2 * D ^ 2) ≤ α₀ * (D₂ + 2 * D ^ 2) :=
+    mul_le_mul_of_nonneg_right hα₀ (by positivity)
+  linarith
 
 /-- **Talagrand, Lemma 3.2.6, at the choice (3.69):** `ν_t (exp (ε² / K)) ≤ K` with `K`
 depending only on `κ₀`, `h₀` and `D`, uniformly in the size, in `t ∈ [0, 1]` and in `q`, `ρ`. -/

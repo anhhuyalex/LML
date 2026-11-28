@@ -5,6 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteMeasureExpContinuity
+
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSAccuracy
 
 /-!
@@ -65,23 +68,28 @@ theorem continuous_shcherbinaTirozzi_rsParameters {u : ℝ → ℝ} (hu : Contin
   have harg_m : ∀ p : ℝ × ℝ × ℝ,
       Measurable fun q : ℝ × ℝ => Real.sqrt p.2.1 * q.1 + Real.sqrt (p.2.2 - p.2.1) * q.2 :=
     fun _ => by fun_prop
+  have hcomp {f : ℝ → ℝ} (hf : Continuous f) {B : ℝ} (hB : ∀ x, |f x| ≤ B) {φ : ℝ → ℝ}
+      (hφ : Continuous φ) {Bφ : ℝ} (hBφ : ∀ t, |t| ≤ B → |φ t| ≤ Bφ) :
+      Continuous fun p : ℝ × ℝ × ℝ => ∫ z, φ ((∫ ξ,
+        f (Real.sqrt p.2.1 * z + Real.sqrt (p.2.2 - p.2.1) * ξ) *
+          Real.exp (u (Real.sqrt p.2.1 * z + Real.sqrt (p.2.2 - p.2.1) * ξ))
+            ∂(gaussianReal 0 1)) /
+        ∫ ξ, Real.exp (u (Real.sqrt p.2.1 * z + Real.sqrt (p.2.2 - p.2.1) * ξ))
+          ∂(gaussianReal 0 1)) ∂(gaussianReal 0 1) := by
+    simpa only [integral_tilted_eq_div] using
+      continuous_integral_comp_integral_tilted_of_isFiniteMeasure
+        (ν := gaussianReal 0 1) (μ := gaussianReal 0 1)
+        (arg := fun p : ℝ × ℝ × ℝ => fun z ξ =>
+          Real.sqrt p.2.1 * z + Real.sqrt (p.2.2 - p.2.1) * ξ)
+        (C := 0) harg_c harg_m hf hu hφ hB hu0 hBφ
   have hV_cont : Continuous fun p : ℝ × ℝ × ℝ =>
-      ∫ z, V p.2.1 p.2.2 (Real.sqrt p.2.1 * z) ^ 2 ∂(gaussianReal 0 1) := by
-    simpa only [V, Z] using continuous_integral_comp_ratio_of_isFiniteMeasure
-      (ν := gaussianReal 0 1) (μ := gaussianReal 0 1)
-      (arg := fun p : ℝ × ℝ × ℝ => fun z ξ => Real.sqrt p.2.1 * z + Real.sqrt (p.2.2 - p.2.1) * ξ)
-      (f := deriv u) (u := u) (φ := fun t => t ^ 2) (B := D) (Bφ := D ^ 2)
-      harg_c harg_m hu1c hu (continuous_pow 2) hD hu0 fun t ht => by
-        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) ht 2
+      ∫ z, V p.2.1 p.2.2 (Real.sqrt p.2.1 * z) ^ 2 ∂(gaussianReal 0 1) :=
+    hcomp hu1c hD (continuous_pow 2) fun t ht => by
+      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) ht 2
   have hW_cont : Continuous fun p : ℝ × ℝ × ℝ =>
-      ∫ z, W p.2.1 p.2.2 (Real.sqrt p.2.1 * z) ∂(gaussianReal 0 1) := by
-    simpa only [W, Z, id_eq] using continuous_integral_comp_ratio_of_isFiniteMeasure
-      (ν := gaussianReal 0 1) (μ := gaussianReal 0 1)
-      (arg := fun p : ℝ × ℝ × ℝ => fun z ξ => Real.sqrt p.2.1 * z + Real.sqrt (p.2.2 - p.2.1) * ξ)
-      (f := fun x => deriv (deriv u) x + deriv u x ^ 2) (u := u) (φ := id)
-      (B := D₂ + D ^ 2) (Bφ := D₂ + D ^ 2)
-      harg_c harg_m (hu2c.add (hu1c.pow 2)) hu continuous_id
-      (abs_deriv_deriv_add_sq_deriv_le hD hD₂) hu0 fun _ ht => ht
+      ∫ z, W p.2.1 p.2.2 (Real.sqrt p.2.1 * z) ∂(gaussianReal 0 1) :=
+    hcomp (hu2c.add (hu1c.pow 2)) (abs_deriv_deriv_add_sq_deriv_le hD hD₂) continuous_id
+      fun _ ht => ht
   exact ⟨continuous_fst.mul hV_cont, continuous_fst.mul hW_cont⟩
 
 end Continuity
@@ -95,7 +103,7 @@ to `(α', κ', h', q', ρ')` with `0 ≤ q' < ρ'` solving the exact soft RS equ
 `(3.76)`, `(3.104)`. -/
 theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
     {κ₀ κ₁ α₀ h₀ D : ℝ} (hκ₀ : 0 < κ₀) (hα₀ : α₀ ≤ 10) {u : ℝ → ℝ}
-    (huc : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0) (hgrow : ∀ x, -D * (1 + |x|) ≤ u x)
+    (huc : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
     (hu1 : Differentiable ℝ u) (hu2 : Differentiable ℝ (deriv u))
     (hu3 : Differentiable ℝ (deriv (deriv u)))
     (hu4 : Differentiable ℝ (deriv (deriv (deriv u))))
@@ -133,12 +141,17 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
         ρ' = (2 * κ' + r - rBar)⁻¹ + (r + h' ^ 2) / (2 * κ' + r - rBar) ^ 2 ∧
         q' = (r + h' ^ 2) / (2 * κ' + r - rBar) ^ 2 := by
   intro P_fn G_fn ρ_fn q_fn
-  obtain ⟨Q, hQ0, hphys⟩ := exists_shcherbinaTirozzi_physical_parameter_bounds κ₀ h₀ D hκ₀
-  obtain ⟨K, hK0, hacc⟩ := exists_shcherbinaTirozzi_rsEquations_accuracy κ₀ h₀ D hκ₀
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
+  -- the lower growth bound (3.6) follows from the first derivative bound
+  obtain ⟨D', hDD', hgrow⟩ := exists_ge_neg_mul_one_add_abs_of_abs_deriv_le hu1 hD1
+  replace hD1 : ∀ x, |deriv u x| ≤ D' := fun x => (hD1 x).trans hDD'
+  replace hD2 : ∀ x, |deriv (deriv u) x| ≤ D' := fun x => (hD2 x).trans hDD'
+  replace hD3 : ∀ x, |deriv (deriv (deriv u)) x| ≤ D' := fun x => (hD3 x).trans hDD'
+  replace hD4 : ∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D' := fun x => (hD4 x).trans hDD'
+  obtain ⟨Q, hQ0, hphys⟩ := exists_shcherbinaTirozzi_physical_parameter_bounds κ₀ h₀ D' hκ₀
+  obtain ⟨K, hK0, hacc⟩ := exists_shcherbinaTirozzi_rsEquations_accuracy κ₀ h₀ D' hκ₀
+  have hD0 : 0 ≤ D' := (abs_nonneg _).trans (hD1 0)
   have hκ₁ : κ₀ ≤ κ₁ := (hκ_bd 0).1.trans (hκ_bd 0).2
   have hκ₁_pos : 0 < κ₁ := hκ₀.trans_le hκ₁
-  have hh₀ : 0 ≤ h₀ := (abs_nonneg _).trans (hh_bd 0)
   let α : ℕ → ℝ := fun k => (M k : ℝ) / ((N k : ℝ) + 1)
   let q : ℕ → ℝ := fun k => q_fn (N k) (M k) (κ k) (h k)
   let ρ : ℕ → ℝ := fun k => ρ_fn (N k) (M k) (κ k) (h k)
@@ -160,10 +173,9 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
       exact (hα_bd k).trans hα₀
     exact_mod_cast h1
   have hα_nonneg : ∀ k, 0 ≤ α k := fun k => by positivity
-  have hα₀_nonneg : 0 ≤ α₀ := (hα_nonneg 0).trans (hα_bd 0)
   have hbd : ∀ k, 0 ≤ q k ∧ q k ≤ ρ k ∧ ρ k ≤ Q ∧
-      r_k k - rBar_k k ≤ 10 * (2 * D ^ 2 + D) := fun k => by
-    obtain ⟨hq0, hqρ, hρQ, _, _, _, hdiff⟩ := hphys (N k) (M k) (κ k) (h k) D u
+      r_k k - rBar_k k ≤ 10 * (2 * D' ^ 2 + D') := fun k => by
+    obtain ⟨hq0, hqρ, hρQ, _, _, _, hdiff⟩ := hphys (N k) (M k) (κ k) (h k) D' u
       (hκ_bd k).1 (hh_bd k) (hM_bd k) huc hu0 hgrow hu1 hu2 hD1 hD2
     exact ⟨hq0, hqρ, hρQ, hdiff⟩
   have hres : ∀ k, 0 < a_k k ∧
@@ -172,7 +184,7 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
     obtain ⟨ha0, hρr, hqr⟩ := hacc (N k) (M k) (κ k) (h k) u (hκ_bd k).1 (hh_bd k) (hM_bd k)
       huc hu0 hgrow hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4
     exact ⟨ha0, hρr, hqr⟩
-  let U : ℝ := 2 * κ₁ + 10 * (2 * D ^ 2 + D)
+  let U : ℝ := 2 * κ₁ + 10 * (2 * D' ^ 2 + D')
   have hU_pos : 0 < U := by positivity
   have ha_bounds : ∀ k, 2 * κ₀ ≤ a_k k ∧ a_k k ≤ U := fun k => by
     obtain ⟨-, -, hrr, -⟩ := shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD1 hD2
@@ -194,16 +206,11 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
         ⟨(hbd k).1.trans (hbd k).2.1, (hbd k).2.2.1⟩⟩⟩
   obtain ⟨⟨⟨α', κ', h'⟩, ⟨q', ρ'⟩⟩, hlim_mem, φ, hφ_mono, hφ_lim⟩ :=
     hK_comp.tendsto_subseq hmem
-  have hα_l : Tendsto (α ∘ φ) atTop (𝓝 α') :=
-    (continuous_fst.comp continuous_fst |>.tendsto _).comp hφ_lim
-  have hκ_l : Tendsto (κ ∘ φ) atTop (𝓝 κ') :=
-    (continuous_fst.comp (continuous_snd.comp continuous_fst) |>.tendsto _).comp hφ_lim
-  have hh_l : Tendsto (h ∘ φ) atTop (𝓝 h') :=
-    (continuous_snd.comp (continuous_snd.comp continuous_fst) |>.tendsto _).comp hφ_lim
-  have hq_l : Tendsto (q ∘ φ) atTop (𝓝 q') :=
-    (continuous_fst.comp continuous_snd |>.tendsto _).comp hφ_lim
-  have hρ_l : Tendsto (ρ ∘ φ) atTop (𝓝 ρ') :=
-    (continuous_snd.comp continuous_snd |>.tendsto _).comp hφ_lim
+  have hα_l : Tendsto (α ∘ φ) atTop (𝓝 α') := hφ_lim.fst_nhds.fst_nhds
+  have hκ_l : Tendsto (κ ∘ φ) atTop (𝓝 κ') := hφ_lim.fst_nhds.snd_nhds.fst_nhds
+  have hh_l : Tendsto (h ∘ φ) atTop (𝓝 h') := hφ_lim.fst_nhds.snd_nhds.snd_nhds
+  have hq_l : Tendsto (q ∘ φ) atTop (𝓝 q') := hφ_lim.snd_nhds.fst_nhds
+  have hρ_l : Tendsto (ρ ∘ φ) atTop (𝓝 ρ') := hφ_lim.snd_nhds.snd_nhds
   have hsqrt_atTop : Tendsto (fun k => Real.sqrt ((N (φ k) : ℝ) + 1)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp
       ((tendsto_natCast_atTop_atTop.comp (hN.comp hφ_mono.tendsto_atTop)).atTop_add
@@ -267,12 +274,12 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
 
 /-- **Existence of a solution to the soft RS equations (Talagrand, Section 3.2, after
 Proposition 3.2.12):** for any `0 ≤ α ≤ 10`, `κ > 0`, `h : ℝ`, and `C^4` concave nonpositive
-potential `u` with linear lower bound and bounded derivatives `|u^(j)| ≤ D` (`1 ≤ j ≤ 4`), there
+potential `u` with bounded derivatives `|u^(j)| ≤ D` (`1 ≤ j ≤ 4`), there
 exist `(q, ρ, r, r̄)` with `0 ≤ q < ρ` and `0 < 2κ + r - r̄` solving the exact replica-symmetric
 equations `(3.69)`, `(3.76)`, `(3.104)`. -/
 theorem exists_shcherbinaTirozzi_rsEquations_solution {α κ h D : ℝ} (hα0 : 0 ≤ α)
     (hα10 : α ≤ 10) (hκ : 0 < κ) {u : ℝ → ℝ} (huc : ConcaveOn ℝ Set.univ u)
-    (hu0 : ∀ x, u x ≤ 0) (hgrow : ∀ x, -D * (1 + |x|) ≤ u x) (hu1 : Differentiable ℝ u)
+    (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u)
     (hu2 : Differentiable ℝ (deriv u)) (hu3 : Differentiable ℝ (deriv (deriv u)))
     (hu4 : Differentiable ℝ (deriv (deriv (deriv u))))
     (hD1 : ∀ x, |deriv u x| ≤ D) (hD2 : ∀ x, |deriv (deriv u) x| ≤ D)
@@ -294,21 +301,12 @@ theorem exists_shcherbinaTirozzi_rsEquations_solution {α κ h D : ℝ} (hα0 : 
   have hα_bd : ∀ k, (M k : ℝ) / ((k : ℝ) + 1) ≤ α := fun k => by
     rw [div_le_iff₀ (by positivity)]
     exact Nat.floor_le (by positivity)
-  have hα_tend : Tendsto (fun k => (M k : ℝ) / ((k : ℝ) + 1)) atTop (𝓝 α) := by
-    have hlo : Tendsto (fun k : ℕ => α - ((k : ℝ) + 1)⁻¹) atTop (𝓝 α) := by
-      have h0 : Tendsto (fun k : ℕ => ((k : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
-        tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-      simpa using (tendsto_const_nhds (x := α)).sub h0
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlo tendsto_const_nhds (fun k => ?_) hα_bd
-    have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-    have hdiv : (α * ((k : ℝ) + 1) - 1) / ((k : ℝ) + 1) < (M k : ℝ) / ((k : ℝ) + 1) :=
-      div_lt_div_of_pos_right (Nat.sub_one_lt_floor _) hk1
-    have hrew : (α * ((k : ℝ) + 1) - 1) / ((k : ℝ) + 1) = α - ((k : ℝ) + 1)⁻¹ := by
-      field_simp
-    linarith
+  have hα_tend : Tendsto (fun k => (M k : ℝ) / ((k : ℝ) + 1)) atTop (𝓝 α) :=
+    (tendsto_nat_floor_mul_div_atTop hα0).comp
+      (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
   obtain ⟨φ, α', κ', h', q', ρ', hφ_mono, _, _, hκ_lo, hκ_hi, _, hq0, hqρ, hα_sub, hκ_sub, hh_sub,
       _, _, ha_pos, hρ_eq, hq_eq⟩ :=
-    exists_shcherbinaTirozzi_rsEquations_subseq_limit hκ hα10 huc hu0 hgrow hu1 hu2 hu3 hu4
+    exists_shcherbinaTirozzi_rsEquations_subseq_limit hκ hα10 huc hu0 hu1 hu2 hu3 hu4
       hD1 hD2 hD3 hD4 tendsto_id hα_bd (fun _ => ⟨le_rfl, le_rfl⟩) (fun _ => le_rfl)
   have hα'_eq : α' = α :=
     tendsto_nhds_unique hα_sub (hα_tend.comp hφ_mono.tendsto_atTop)
@@ -326,7 +324,7 @@ the standing bounds, and a tolerance `δ > 0`. Then for all sufficiently large `
 `[0, α₀] × [κ₀, κ₁] × [-h₀, h₀]`. -/
 theorem exists_shcherbinaTirozzi_rsEquations_near_of_large
     {κ₀ κ₁ α₀ h₀ D δ : ℝ} (hκ₀ : 0 < κ₀) (hα₀ : α₀ ≤ 10) (hδ : 0 < δ) {u : ℝ → ℝ}
-    (huc : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0) (hgrow : ∀ x, -D * (1 + |x|) ≤ u x)
+    (huc : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
     (hu1 : Differentiable ℝ u) (hu2 : Differentiable ℝ (deriv u))
     (hu3 : Differentiable ℝ (deriv (deriv u)))
     (hu4 : Differentiable ℝ (deriv (deriv (deriv u))))
@@ -369,27 +367,16 @@ theorem exists_shcherbinaTirozzi_rsEquations_near_of_large
     tendsto_atTop_atTop.2 fun b => ⟨b, fun k hk => hk.trans (hN_ge k)⟩
   obtain ⟨φ, α', κ', h', q', ρ', _, hα'0, hα'1, hκ'0, hκ'1, hh', hq'0, hq'ρ',
       hα_l, hκ_l, hh_l, hq_l, hρ_l, ha'_pos, hρ_eq, hq_eq⟩ :=
-    exists_shcherbinaTirozzi_rsEquations_subseq_limit hκ₀ hα₀ huc hu0 hgrow hu1 hu2 hu3 hu4
+    exists_shcherbinaTirozzi_rsEquations_subseq_limit hκ₀ hα₀ huc hu0 hu1 hu2 hu3 hu4
       hD1 hD2 hD3 hD4 hN_atTop hα_bd (fun k => ⟨hκ0 k, hκ1 k⟩) hh_bd
   have hev : ∀ᶠ k in atTop,
       |(M (φ k) : ℝ) / ((N (φ k) : ℝ) + 1) - α'| < δ ∧ |κ (φ k) - κ'| < δ ∧
         |h (φ k) - h'| < δ ∧ |q_fn (N (φ k)) (M (φ k)) (κ (φ k)) (h (φ k)) - q'| < δ ∧
         |ρ_fn (N (φ k)) (M (φ k)) (κ (φ k)) (h (φ k)) - ρ'| < δ := by
-    have h1 : Tendsto (fun k => |(M (φ k) : ℝ) / ((N (φ k) : ℝ) + 1) - α'|) atTop (𝓝 0) := by
-      have t := (hα_l.sub (tendsto_const_nhds (x := α'))).abs; rwa [sub_self, abs_zero] at t
-    have h2 : Tendsto (fun k => |κ (φ k) - κ'|) atTop (𝓝 0) := by
-      have t := (hκ_l.sub (tendsto_const_nhds (x := κ'))).abs; rwa [sub_self, abs_zero] at t
-    have h3 : Tendsto (fun k => |h (φ k) - h'|) atTop (𝓝 0) := by
-      have t := (hh_l.sub (tendsto_const_nhds (x := h'))).abs; rwa [sub_self, abs_zero] at t
-    have h4 : Tendsto (fun k => |q_fn (N (φ k)) (M (φ k)) (κ (φ k)) (h (φ k)) - q'|)
-        atTop (𝓝 0) := by
-      have t := (hq_l.sub (tendsto_const_nhds (x := q'))).abs; rwa [sub_self, abs_zero] at t
-    have h5 : Tendsto (fun k => |ρ_fn (N (φ k)) (M (φ k)) (κ (φ k)) (h (φ k)) - ρ'|)
-        atTop (𝓝 0) := by
-      have t := (hρ_l.sub (tendsto_const_nhds (x := ρ'))).abs; rwa [sub_self, abs_zero] at t
-    exact (h1.eventually (Iio_mem_nhds hδ)).and ((h2.eventually (Iio_mem_nhds hδ)).and
-      ((h3.eventually (Iio_mem_nhds hδ)).and ((h4.eventually (Iio_mem_nhds hδ)).and
-        (h5.eventually (Iio_mem_nhds hδ)))))
+    have hc {f : ℕ → ℝ} {a : ℝ} (hf : Tendsto f atTop (𝓝 a)) :
+        ∀ᶠ k in atTop, |f k - a| < δ := by
+      simpa only [Real.dist_eq] using Metric.tendsto_nhds.1 hf δ hδ
+    exact (hc hα_l).and ((hc hκ_l).and ((hc hh_l).and ((hc hq_l).and (hc hρ_l))))
   obtain ⟨k, hk1, hk2, hk3, hk4, hk5⟩ := hev.exists
   have hcontra := hbad (φ k) α' κ' h' q' ρ' hα'0 hα'1 hκ'0 hκ'1 hh' hq'0 hq'ρ'
     ⟨ha'_pos, hρ_eq, hq_eq⟩ hk1.le hk2.le hk3.le hk4.le
