@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
 
@@ -119,15 +120,6 @@ private lemma sqrt_integral_integral_sub_sq_le_of_le_div {Ω α : Type*} [Measur
   rw [add_div, ← Real.sqrt_div (mul_nonneg zero_le_two hA), mul_div_assoc, mul_div_assoc]
   exact add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left hvar zero_le_two))
     (mul_le_mul_of_nonneg_left hmean (Real.sqrt_nonneg _))
-
-/-- The coordinate expansion of the squared norm of the mean spin. -/
-private lemma norm_integral_sq_eq_sum_sq {ι : Type*} [Fintype ι]
-    {μ : Measure (EuclideanSpace ℝ ι)} (hi : Integrable (fun x : EuclideanSpace ℝ ι => x) μ) :
-    ‖∫ σ, σ ∂μ‖ ^ 2 = ∑ i, (∫ σ, σ i ∂μ) ^ 2 := by
-  rw [EuclideanSpace.real_norm_sq_eq]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  exact congrArg (fun x : ℝ => x ^ 2)
-    ((EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm hi).symm
 
 /-- A second norm moment controls the centered square of a scaled replica inner product. -/
 private lemma integrable_sq_scaled_inner_sub_pi {E : Type*} [NormedAddCommGroup E]
@@ -583,11 +575,6 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
   have hK0 : 0 < K := by positivity
   refine ⟨K, hK0, fun N M κ h u hκ hh hM huc hu0 hgrow hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4 => ?_⟩
   intro P G ρ q c r rBar a
-  let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
-  let V : ℝ → ℝ := fun y =>
-    (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
-  let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
-    Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
   -- Physical parameter bounds
@@ -663,8 +650,8 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
       (by rw [real_inner_self_eq_norm_sq, norm_integral_sq_eq_sum_sq hi])
   have hcast : ((M + 1 : ℕ) : ℝ) = (M : ℝ) + 1 := Nat.cast_add_one M
   obtain ⟨hsq, hmul⟩ := hinc N M κ h q ρ r rBar u hκ hh hq0 hqρ hρQ hM hN4 huc hu0 hgrow hu1 hu2
-    hu3 hu4 hD1 hD2 hD3 hD4 (by simp only [r, V, Z, c, hcast])
-    (by simp only [rBar, W, Z, c, hcast]) hρ1 hq1
+    hu3 hu4 hD1 hD2 hD3 hD4 (by simp only [r, shcherbinaTirozziR, c, hcast])
+    (by simp only [rBar, shcherbinaTirozziRBar, c, hcast]) hρ1 hq1
   -- identify the four averages
   have hrr' : rBar ≤ (r.toNNReal : ℝ) := by rwa [hr_coe]
   have hlast_m : Measurable fun x : ℝ^(N + 1) => x (Fin.last N) :=

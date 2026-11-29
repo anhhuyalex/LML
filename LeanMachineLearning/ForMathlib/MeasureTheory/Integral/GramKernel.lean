@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 
@@ -48,3 +50,34 @@ theorem integral_integral_finset_sum_mul {α ι : Type*} [MeasurableSpace α] (�
     simp_rw [integral_const_mul]
     exact (hf i hi).mul_const _]
   exact Finset.sum_congr rfl h
+
+namespace MeasureTheory
+
+open scoped RealInnerProductSpace
+
+/-- The squared norm of the integral of a Euclidean vector is the sum of its squared
+coordinate integrals. -/
+theorem norm_integral_sq_eq_sum_sq {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    {μ : Measure Ω} {X : Ω → EuclideanSpace ℝ ι} (hi : Integrable X μ) :
+    ‖∫ ω, X ω ∂μ‖ ^ 2 = ∑ i, (∫ ω, X ω i ∂μ) ^ 2 := by
+  rw [EuclideanSpace.real_norm_sq_eq]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  exact congrArg (fun x : ℝ => x ^ 2)
+    ((EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm hi).symm
+
+/-- The average overlap of two independent copies of a vector is the sum of the squares
+of its coordinate means. The vector can have any integrable law. -/
+theorem integral_prod_inner_eq_sum_sq_integral_apply {Ω ι : Type*}
+    [MeasurableSpace Ω] [Fintype ι] {μ : Measure Ω} [SFinite μ]
+    {X : Ω → EuclideanSpace ℝ ι} (hi : Integrable X μ) :
+    (∫ p : Ω × Ω, ⟪X p.1, X p.2⟫ ∂(μ.prod μ)) =
+      ∑ i, (∫ ω, X ω i ∂μ) ^ 2 := by
+  calc
+    _ = ‖∫ ω, X ω ∂μ‖ ^ 2 := by
+      have h := integral_prod_bilin (innerSL ℝ) hi hi
+      change (∫ p : Ω × Ω, ⟪X p.1, X p.2⟫ ∂(μ.prod μ)) =
+        ⟪∫ ω, X ω ∂μ, ∫ ω, X ω ∂μ⟫ at h
+      exact h.trans (real_inner_self_eq_norm_sq _)
+    _ = _ := norm_integral_sq_eq_sum_sq hi
+
+end MeasureTheory

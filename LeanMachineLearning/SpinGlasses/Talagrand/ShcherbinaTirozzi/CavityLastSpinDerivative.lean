@@ -203,9 +203,9 @@ theorem integral_shcherbinaTirozziCavity_constraint_swap {R_rep : Type*} [Fintyp
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u (e_g d.2.1) d.2.2 x)) = _
   simp_rw [hk_eq, hH]
 
-/-- Under `G_aux w` with `Integrable (exp (‖p.1‖² / K₁)) (G_aux w)`, the full overlap deviation
-`|R_{a,b} - m|` is in `L²` under `G_aux w^{⊗ R_big}`. -/
-private lemma memLp_two_overlap_of_exp_sq_norm {R_big : Type*} [Fintype R_big] {N : ℕ}
+/-- A centered overlap is square-integrable under a finite family of replicas
+if the spin norm has a quadratic exponential moment. -/
+lemma memLp_two_overlap_of_exp_sq_norm {R_big : Type*} [Fintype R_big] {N : ℕ}
     {G : Measure (ℝ^(N + 1) × ℝ)} [IsProbabilityMeasure G] {K₁ m_val : ℝ} (hK₁ : 0 < K₁)
     (hexp : Integrable (fun p : ℝ^(N + 1) × ℝ => Real.exp (‖p.1‖ ^ 2 / K₁)) G) (a b : R_big) :
     MemLp (fun σ : R_big → ℝ^(N + 1) × ℝ =>

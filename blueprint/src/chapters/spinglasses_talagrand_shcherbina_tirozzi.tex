@@ -639,6 +639,52 @@ of Proposition~3.1.16, ``$M\le N$'' should be $M\le10N$ from (3.25). In the firs
 coefficient of $\sum g_{i,k}^2$ is $1/(8N)$.
 \end{remark}
 
+\begin{lemma}[Centered overlap second moments at every positive size]
+\label{lem:sg-tal:st-overlap-second-moments}
+  \lean{MeasureTheory.integral_integral_centered_overlaps_sq_le_of_norm_moments,
+        SpinGlasses.exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le}
+  \leanok
+  \uses{thm:sg-tal:st-overlaps, lem:sg-tal:st-moments}
+\talsource{Theorem~3.1.18 at order one, as used in Lemma~3.3.5}
+Under (3.2), (3.6), (3.7), and (3.25), let $n\ge1$ be the number of spins.
+With $\rho=\nu(R_{1,1})$ and $q=\nu(R_{1,2})$, there is
+$K=K(\kappa_0,h_0,D)$ such that
+\[
+ \nu((R_{1,1}-\rho)^2)\le K/n,\qquad
+ \nu((R_{1,2}-q)^2)\le K/n .
+\]
+The corresponding conditional second moments are integrable over the disorder.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-overlaps, lem:sg-tal:st-moments}
+\emph{Step 1 (four or more spins).} Use Theorem~\ref{thm:sg-tal:st-overlaps}
+at order one. Its size condition is $4\le n$.
+
+\emph{Step 2 (fourth moments).} The norm moment bound gives a common $B$ with
+$\rho\le B$ and $n^{-2}\nu(\|\sigma\|^4)\le B^2$.
+Conditional independence makes the mean of the overlap of two replicas
+the squared norm of their conditional mean, divided by $n$. Jensen therefore
+gives $0\le q\le\rho$. For $c=1/n$, apply Cauchy--Schwarz and the square bound
+\[
+ (c\langle x,y\rangle-q)^2
+   \le c^2(\|x\|^4+\|y\|^4)+2q^2 .
+\]
+For one replica use $(c\|x\|^2-\rho)^2\le2c^2\|x\|^4+2\rho^2$.
+Both right sides are integrable and their averages are at most $4B^2$.
+For $n\le3$, this is at most $12B^2/n$.
+\end{proof}
+
+\begin{remark}[Second-moment hypotheses]
+\talsource{Theorem~3.1.18}
+
+The Lean statement uses a bounded Lipschitz first derivative. A bounded second
+derivative in (3.7) gives the Lipschitz bound by the mean value theorem. The
+small-system proof uses measurable potentials and the growth and load bounds
+that give norm moments. The norm-moment argument for a tilted probability law
+applies in a real Hilbert space and uses no Gaussian disorder or dimension.
+\end{remark}
+
 \section{Tools for the replica-symmetric equations (Talagrand Section~3.2)}\label{sec:sg-tal:st-rs-tools}
 
 This section develops the cavity path, proves the auxiliary Gr\"onwall comparison in
@@ -2135,15 +2181,15 @@ Lemma~\ref{lem:sg-tal:st-site-symmetry} for observables of several replicas.
 \end{remark}
 
 \begin{lemma}[Continuity of weighted averages]\label{lem:sg-tal:st-weighted-continuity}
-  \lean{ProbabilityTheory.integral_exp_pos_of_isFiniteMeasure,
-        ProbabilityTheory.continuous_integral_mul_exp_of_isFiniteMeasure,
-        ProbabilityTheory.continuous_integral_mul_exp_div_of_isFiniteMeasure,
-        ProbabilityTheory.continuous_integral_comp_ratio_of_isFiniteMeasure}
+  \lean{MeasureTheory.integral_exp_pos_of_ae_le,
+        MeasureTheory.continuous_integral_exp_smul_of_isFiniteMeasure,
+        MeasureTheory.continuous_integral_tilted_of_isFiniteMeasure,
+        MeasureTheory.continuous_integral_comp_integral_tilted_of_isFiniteMeasure}
   \leanok
 \talsource{Continuity needed in the limit after Proposition~3.2.12}
 Let $\mu$ be a finite nonzero measure. Suppose $g_p$ and $w_p$ are measurable in the
 integration variable and continuous in the parameter $p$ at each point. The parameter
-space is first countable. If $|g_p|\le B$ and $w_p\le0$, then the numerator and the ratio
+space is first countable. If $|g_p|\le B$ and $w_p\le C$, then the numerator and the ratio
 \[
  A(p)=\int g_p e^{w_p}\,d\mu,\qquad
  \frac{A(p)}{\int e^{w_p}\,d\mu}
@@ -2155,10 +2201,10 @@ variables.
 \end{lemma}
 \begin{proof}
   \leanok
-\emph{Step 1 (continuity and positivity).} The constant $B$ dominates the numerator.
-The constant $1$ dominates the denominator, whose integrand is positive everywhere:
+\emph{Step 1 (continuity and positivity).} The numerator and denominator are
+dominated by the constants $Be^C$ and $e^C$, respectively:
 \[
- |g_p e^{w_p}|\le B,\qquad 0<e^{w_p}\le1.
+ |g_p e^{w_p}|\le Be^C,\qquad 0<e^{w_p}\le e^C.
 \]
 Apply dominated convergence to both integrals. Since $\mu$ is nonzero, the denominator
 is positive. For continuity of the numerator alone, $\mu$ may be zero.
@@ -2169,8 +2215,15 @@ is positive. For continuity of the numerator alone, $\mu$ may be zero.
 \]
 Joint measurability gives measurability of the inner integrals. The bound on $\varphi$
 then gives a constant integrable dominator for the outer average.
-Formalized in \texttt{LogSmoothing}.
+Formalized in \texttt{FiniteMeasureExpContinuity}.
 \end{proof}
+
+\begin{remark}[Generality of the continuity lemmas]
+The numerator and the tilted average also allow normed real vector spaces
+for the observable, with exponential multiplication written as scalar
+multiplication. The Gaussian application uses scalar observables and
+$C=0$.
+\end{remark}
 
 \begin{theorem}[Existence and approximation of soft RS solutions]\label{thm:sg-tal:st-soft-existence}
   \lean{SpinGlasses.continuous_shcherbinaTirozzi_rsParameters,
@@ -2230,10 +2283,9 @@ compactness for the uniform estimate, which allows multiple soft solutions.
 This section proves existence and uniqueness of the hard critical point
 (Theorem~3.3.1), the bounds and stability of its soft approximations
 (Proposition~3.3.3 and Corollary~3.3.4), and the derivative of the hard RS value
-(Lemma~3.3.6). It also proves the Gaussian log-partition derivative used in
-Lemma~3.3.5 and evaluates the zero-constraint case of Theorem~3.3.2.
-The model-specific bound in Lemma~3.3.5 and the final sum of the free-energy
-increments in Theorem~3.3.2 remain open.
+(Lemma~3.3.6). It bounds the change in the expected log partition function
+when a constraint is added (Lemma~3.3.5) and evaluates the zero-constraint
+case of Theorem~3.3.2. The hard-constraint limit in Theorem~3.3.2 remains open.
 Throughout, $\xi$ is a standard Gaussian, $p(v)=e^{-v^2/2}/\sqrt{2\pi}$ and
 $T(v)=\mathbb P(\xi\ge v)$.
 
@@ -2733,7 +2785,7 @@ higher derivative is continuous and zero outside $[0,1]$.
  u(x)=A\,g\bigl(1+(x-\tau)/\eta\bigr).
 \]
 Then $u(\tau-\eta)=Ag(0)\le\log\eta$, and the derivative bounds follow by scaling
-and taking the maximum over $1\le j\le n$. Separately, the mean value bound
+and using a common bound for $1\le j\le n$. Separately, the mean value bound
 $|u(x)|\le D|x-\tau|$ proves the linear lower bound.
 Formalized in \texttt{SmoothCutoff}.
 \end{proof}
@@ -2749,7 +2801,8 @@ conditions imposed by the book, with a derivative bound that may depend on $\eta
 \label{thm:sg-tal:st-hard-existence}
   \lean{SpinGlasses.exists_shcherbinaTirozziHardFunctional_critical,
         SpinGlasses.existsUnique_shcherbinaTirozziHardFunctional_critical,
-        SpinGlasses.uniform_close_shcherbinaTirozziHardFunctional_critical}
+        SpinGlasses.uniform_close_shcherbinaTirozziHardFunctional_critical,
+        IsCompact.exists_forall_dist_snd_le_of_dist_fst_le}
   \leanok
   \uses{thm:sg-tal:st-soft-existence, thm:sg-tal:st-rs-bounds, lem:sg-tal:st-smooth-cutoff,
         thm:sg-tal:st-hard-uniqueness-boundary}
@@ -2785,11 +2838,12 @@ by dominated convergence, using
 The limit satisfies the hard stationarity equations. Apply Theorem~\ref{thm:sg-tal:st-hard-uniqueness-boundary}
 to get uniqueness.
 
-\emph{Step 3 (uniform continuity).} If two sequences of parameters in the box
-approach each other while their solutions stay separated, take a common convergent
-subsequence of the parameters and use the hard a priori bounds to take limits
-of both critical pairs. Closedness of the hard equations gives two critical pairs
-at the same limiting parameters, contrary to uniqueness and separation.
+\emph{Step 3 (uniform continuity).} Put the critical pairs and their parameters
+in a graph inside the compact box given by the a priori bounds. The gap stays
+positive on the graph, and taking limits in the two equations proves closedness.
+Projection of the compact graph onto the parameter box is a continuous bijection
+onto its image by uniqueness, so the inverse is continuous. Its two critical
+coordinates vary uniformly continuously on that compact image.
 Formalized in \texttt{HardConstraintExistence}.
 \end{proof}
 
@@ -2931,15 +2985,18 @@ $q=0$, so continuity handles that endpoint.
 \begin{lemma}[The log partition function and one fresh constraint]
 \label{lem:sg-tal:st-log-partition-increment}
   \lean{MeasureTheory.integrable_log_integral_exp_of_confining,
+        MeasureTheory.integrable_log_integral_exp_sum_comp_inner,
+        MeasureTheory.log_integral_exp_add_sub_log_integral_exp,
+        MeasureTheory.integral_integral_eq_sub_of_measurePreserving_prod,
         SpinGlasses.integrable_log_integral_exp_neg_shcherbinaTirozziHamiltonian,
         SpinGlasses.log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub,
         SpinGlasses.integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub}
   \leanok
   \uses{lem:sg-tal:st-cavity-regular, lem:sg-tal:st-cavity-ends}
 \talsource{Eq.~(3.131) and the increment identity in the proof of Theorem~3.3.2}
-Suppose $\kappa>0$ and $u\le0$ is differentiable with bounded derivative. Write $Z_M$
-for the partition function on $N+1$ spins with $M$ constraints, and let $S$ be the
-field of an independent fresh constraint. Then $\log Z_M$ and $\log Z_{M+1}$ are
+Suppose $\kappa>0$ and $u\le0$ is measurable and satisfies (3.6).
+Write $Z_M$ for the partition function on $n$ spins with $M$ constraints,
+and let $S$ be the field of an independent fresh constraint. Then $\log Z_M$ and $\log Z_{M+1}$ are
 integrable over the Gaussian disorder, and
 \[
  \mathbb E\log Z_{M+1}-\mathbb E\log Z_M
@@ -2957,27 +3014,27 @@ $J=\int e^{-\kappa\|\sigma\|^2/2}\,d\sigma$. Completing the square gives
  Ve^{-c}\le Z_M\le Je^{B^2/(2\kappa)},\qquad
  \log V-c\le\log Z_M\le\log J+B^2/(2\kappa).
 \]
-The confinement coefficients grow linearly in the absolute values of the Gaussian
-coordinates. Thus $c$ and $B^2$ are integrable.
+The linear field supplies $B$. For each constraint with row vector $a$, (3.6)
+gives $u(a\cdot\sigma)\ge-D(1+\|a\|)$ on the unit ball. These bounds give
+an integrable $c$ and $B^2$.
 
 \emph{Step 2 (add one constraint).} The exponent with $M+1$ constraints is
 $E+u(S)$. Both normalizers are positive, and the definition of the tilt gives
 \[
  \frac{Z_{M+1}}{Z_M}=\langle e^{u(S)}\rangle_M .
 \]
-Take logarithms. The projection that drops the last row preserves the old disorder
-law, so integrating the pointwise identity gives the result.
+Take logarithms. Splitting off the last row preserves the product law.
+Fubini then gives the quenched identity.
 Formalized in \texttt{GibbsLogPartitionConfined} and \texttt{FreeEnergyIncrement}.
 \end{proof}
 
 \begin{remark}[Hypotheses and normalization of the increment]
 \talsource{Proof of Theorem~3.3.2, Eq.~(3.131)}
 The pointwise ratio uses only measurability, $u\le0$, and $\kappa>0$.
-The derivative bound supplies the lower bound on the unit ball for the quenched
-logarithms. The general integrability lemma needs only the first moment of $c$ and
-second moment of $B$ for an arbitrary finite disorder measure. The displayed
-increment is before division by $N+1$, so it is $(N+1)(p_{N+1,M+1}-p_{N+1,M})$
-in the book's spin-count convention.
+The lower growth bound (3.6) supplies the unit-ball estimate for the
+quenched logarithms. The general integrability lemma uses the first moment
+of $c$ and second moment of $B$ for any finite disorder measure.
+The display gives $n(p_{n,M+1}-p_{n,M})$. The cavity path uses $n=N+1$.
 \end{remark}
 
 \begin{lemma}[Log-partition derivative along a Gaussian cavity path]
@@ -3146,7 +3203,7 @@ Formalized in \texttt{FreeEnergyIncrement}.
 \begin{remark}[Endpoint hypotheses]
 \talsource{Proof of Lemma~3.3.5}
 The $v=0$ identity uses positivity of $\kappa$, measurability of $u$, and $u\le0$
-to obtain a probability Gibbs law. At $v=1$ the bounded first derivative
+to obtain a probability Gibbs law. At $v=1$ the lower growth bound (3.6)
 ensures integrability of the quenched logs. Both identities use fewer
 derivatives than the book's condition (3.7). When applying the uniform error
 bound, the book's centers come from the model including the fresh row.
@@ -3193,6 +3250,141 @@ for the measure change. This identity works for any number of replicas and
 any real centers $q,\rho$ in the Lean field expression. The physical centers
 are needed when the overlap estimates are applied. The identity holds for
 $0\le v\le1$, whereas the derivative is taken on the open interval.
+\end{remark}
+
+\begin{lemma}[Overlap second moments along the fresh-row path]
+\label{lem:sg-tal:st-fresh-row-overlap-moments}
+  \lean{SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le_of_spin_path_one,
+        MeasureTheory.integral_prod_inner_eq_sum_sq_integral_apply}
+  \leanok
+  \uses{lem:sg-tal:st-overlap-second-moments, lem:sg-tal:st-rs-parameters,
+        lem:sg-tal:st-aux-gronwall, lem:sg-tal:st-log-partition-overlaps}
+\talsource{Use of Eq.~(3.106) in Lemma~3.3.5}
+Let $n=N+1$ with $N,M\ge0$. Suppose $\kappa\ge\kappa_0>0$, $|h|\le h_0$,
+and $M+1\le10n$. Let $u\le0$ be concave and twice differentiable, with
+$u(x)\ge-D(1+|x|)$ and $|u'|,|u''|\le D$. Use the Gibbs law with $M+1$ rows to
+define the centers $\rho=\nu(R_{1,1})$ and $q=\nu(R_{1,2})$. The fresh-row path
+starts with the $M$-row Gibbs law and tilts it, together with the law of $\xi$,
+by $e^{u(S_v)}$ as in Lemma~\ref{lem:sg-tal:st-log-partition-overlaps}.
+
+Write $\nu_{1,v}$ for the average of replicas under this tilt and then over
+the disorder. For any pair of labels $a,b$ in a finite replica family, set
+$m_{a,b}=\rho$ if $a=b$ and $m_{a,b}=q$ otherwise. The conditional second
+moment of $R_{a,b}-m_{a,b}$ is integrable over the disorder, and
+\[
+ \nu_{1,v}\bigl((R_{a,b}-m_{a,b})^2\bigr)\le K/n
+ \qquad (0\le v\le1)
+\]
+for $K$ depending only on $\kappa_0,h_0,D$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-overlap-second-moments, lem:sg-tal:st-rs-parameters,
+        lem:sg-tal:st-aux-gronwall}
+\emph{Step 1 (identify the centers).}
+For fixed full disorder $d$, let $G_d$ be the Gibbs law with $M+1$ rows.
+Two conditionally independent replicas give
+\[
+ \int R_{1,2}\,d(G_d\otimes G_d)
+  =\frac1n\left\|\int \sigma\,dG_d\right\|^2
+  =\frac1n\sum_i\left(\int\sigma_i\,dG_d\right)^2 .
+\]
+The second expression gives the coordinate formula Lean uses for $q$ after
+averaging over $d$. The diagonal mean is the average of $\|\sigma\|^2/n$.
+The physical-parameter bounds give $0\le q\le\rho\le Q$ with uniform $Q$.
+
+\emph{Step 2 (move the moment bound to the path).}
+Use the auxiliary square-moment comparison with $t=1$ and $r=\bar r=0$.
+The extra Gaussian from the spin cavity does not enter the Hamiltonian.
+At the row endpoint $v=1$, the overlap is the full-model overlap.
+For distinct labels, the two-coordinate marginal is $G_d\otimes G_d$. For equal labels, it is a
+single draw from $G_d$. Thus the all-size bounds give
+\[
+ \nu_{1,v}\bigl((R_{a,b}-m_{a,b})^2\bigr)
+ \le K_{\rm cav}\bigl(K_{\rm full}/n+1/n^2\bigr)
+ \le K_{\rm cav}(K_{\rm full}+1)/n.
+\]
+The auxiliary comparison also gives integrability over the disorder.
+
+Formalized in \texttt{FreeEnergyIncrementBounds}.
+\end{proof}
+
+\begin{lemma}[The log-partition increment bound]
+\label{lem:sg-tal:st-log-partition-increment-bound}
+  \lean{SpinGlasses.exists_abs_shcherbinaTirozzi_logPartition_succ_sub_le,
+        ProbabilityTheory.abs_integral_integral_le_mul_sqrt_of_abs_le}
+  \leanok
+  \uses{lem:sg-tal:st-fresh-row-overlap-moments, lem:sg-tal:st-log-partition-overlaps,
+        lem:sg-tal:st-log-partition-replica-average, lem:sg-tal:st-log-partition-endpoints}
+\talsource{Lemma~3.3.5}
+
+Use the hypotheses and full-model centers of
+Lemma~\ref{lem:sg-tal:st-fresh-row-overlap-moments}. Let $L_m$ be the
+disorder expectation of $\log Z_m$, where $Z_m$ is the partition function
+with $n=N+1$ spins and $m$ rows. For independent standard Gaussians $z,\xi$,
+there is a constant $K=K(\kappa_0,h_0,D)$ such that
+\[
+ \left|L_{M+1}-L_M-
+   \mathbb E_z\log\mathbb E_\xi e^{u(z\sqrt q+\xi\sqrt{\rho-q})}\right|
+ \le \frac{K}{\sqrt n}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-fresh-row-overlap-moments, lem:sg-tal:st-log-partition-overlaps,
+        lem:sg-tal:st-log-partition-replica-average, lem:sg-tal:st-log-partition-endpoints}
+Let $\Phi(v)$ be the disorder expectation of the log normalizer of the
+fresh-row tilt. Write $A_{\rm d}=\nu_{1,v}((R_{1,1}-\rho)^2)$ and
+$A_{\rm o}=\nu_{1,v}((R_{1,2}-q)^2)$.
+
+\emph{Step 1 (bound the two terms in the derivative).}
+On $(0,1)$, the log derivative has one term with multiplier
+$u''(S_v)+(u'(S_v))^2$ and one with multiplier
+$u'(S_v^1)u'(S_v^2)$. The respective absolute bounds are $D+D^2$ and
+$D^2$. The change of disorder coordinates allows the two terms to be
+averaged under $\nu_{1,v}$. Cauchy--Schwarz under the conditional replica
+law and then the disorder law gives
+\[
+ \begin{aligned}
+ |\Phi'(v)|
+ &\le \tfrac12\bigl((D+D^2)\sqrt{A_{\rm d}}+D^2\sqrt{A_{\rm o}}\bigr)\\
+ &\le \frac{D+2D^2}{2}\sqrt{K_{\rm cav}'/n},
+ \end{aligned}
+\]
+where $K_{\rm cav}'/n$ is the bound on each square moment from
+Lemma~\ref{lem:sg-tal:st-fresh-row-overlap-moments}.
+
+\emph{Step 2 (compare the two endpoints).}
+Continuity on $[0,1]$ and the mean value theorem bound
+$|\Phi(1)-\Phi(0)|$ by the same quantity. The endpoint identities give
+\[
+ \Phi(1)=L_{M+1}-L_M,\qquad
+ \Phi(0)=\mathbb E_z\log\mathbb E_\xi e^{u(z\sqrt q+\xi\sqrt{\rho-q})}.
+\]
+
+Formalized in \texttt{FreeEnergyIncrementBounds}.
+\end{proof}
+
+\begin{remark}[Hypotheses and indexing in Lemma~3.3.5]
+\talsource{Lemma~3.3.5}
+\emph{Hypotheses.} The lemma prints (3.7), the bounds on $u'$ and $u''$.
+Lean states the chapter assumptions $u\le0$ and concavity (3.2), the
+lower growth bound (3.6) used by Theorem~3.1.18 and by the quenched
+endpoint identity, and the load and parameter bounds (3.25). Under (3.7),
+the lower growth bound follows from $u(0)\ge-D$ by the mean value theorem.
+The comparison for the square uses the unweighted case of (3.106).
+This case needs only two derivatives, while the book's standing
+bound (3.95) covers up to four. Lean derives the ordering of the
+centers and the required integrability of the overlap terms.
+
+\emph{Formalization note.} The book's $N$ counts all spins and its $M$
+counts rows after the fresh row is added. Those counts are $N+1$ and
+$M+1$ here. Replacing the book's expected old Gibbs log average by the
+difference of expected log partition functions is the exact identity in
+Lemma~\ref{lem:sg-tal:st-log-partition-increment}; there is no division by
+the spin count in this identity. Lean permits both signs of $h$ under
+$|h|\le h_0$. The estimate holds down to one spin by the separate
+fourth-moment bound in Lemma~\ref{lem:sg-tal:st-overlap-second-moments}.
 \end{remark}
 
 \begin{corollary}[Soft-to-hard stability of RS solutions]\label{cor:sg-tal:st-soft-hard-stability}

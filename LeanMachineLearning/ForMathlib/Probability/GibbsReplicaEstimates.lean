@@ -236,4 +236,211 @@ theorem abs_replicaPairAverage_le_of_le_mul_abs {α R : Type*} [MeasurableSpace 
       Real.sqrt (∫ x : α, ε x ^ 4 ∂G) = 3 * (k + 1) ^ 2 * M_val := by ring
   rw [this]; linarith
 
+section OverlapMoments
+
+open scoped RealInnerProductSpace
+
+private theorem integral_prod_mul_inner_sub_sq_le {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    (μ : Measure E) [IsProbabilityMeasure μ] (c m : ℝ)
+    (h4 : Integrable (fun x : E => ‖x‖ ^ 4) μ) :
+    Integrable (fun p : E × E => (c * ⟪p.1, p.2⟫ - m) ^ 2) (μ.prod μ) ∧
+      ∫ p : E × E, (c * ⟪p.1, p.2⟫ - m) ^ 2 ∂(μ.prod μ) ≤
+        2 * (c ^ 2 * (∫ x, ‖x‖ ^ 4 ∂μ) + m ^ 2) := by
+  let U : E × E → ℝ := fun p => (c * ⟪p.1, p.2⟫ - m) ^ 2
+  let V : E × E → ℝ := fun p => c ^ 2 * (‖p.1‖ ^ 4 + ‖p.2‖ ^ 4) + 2 * m ^ 2
+  have hVm : Integrable V (μ.prod μ) :=
+    ((((measurePreserving_fst (μ := μ) (ν := μ)).integrable_comp_of_integrable h4).add
+        ((measurePreserving_snd (μ := μ) (ν := μ)).integrable_comp_of_integrable h4)
+      ).const_mul _).add (integrable_const _)
+  have hUm : Measurable U := by dsimp only [U]; fun_prop
+  have hpt (p : E × E) : U p ≤ V p := by
+    have hinner := pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm p.1 p.2) 2
+    rw [sq_abs, mul_pow] at hinner
+    have hmul := mul_le_mul_of_nonneg_left hinner (sq_nonneg c)
+    have hnorm := mul_nonneg (sq_nonneg c) (sq_nonneg (‖p.1‖ ^ 2 - ‖p.2‖ ^ 2))
+    dsimp only [U, V]
+    nlinarith [sq_nonneg (c * ⟪p.1, p.2⟫ + m)]
+  have hUi : Integrable U (μ.prod μ) :=
+    hVm.mono' hUm.aestronglyMeasurable (ae_of_all _ fun p =>
+      (Real.norm_of_nonneg (sq_nonneg _)).trans_le (hpt p))
+  refine ⟨hUi, (integral_mono hUi hVm hpt).trans_eq ?_⟩
+  dsimp only [V]
+  rw [integral_add, integral_const_mul, integral_add,
+    integral_prod_fun_fst_of_isProbabilityMeasure μ μ (fun x : E => ‖x‖ ^ 4),
+    integral_prod_fun_snd_of_isProbabilityMeasure μ μ (fun x : E => ‖x‖ ^ 4),
+    integral_const, probReal_univ, one_smul]
+  · ring
+  · exact measurePreserving_fst.integrable_comp_of_integrable h4
+  · exact measurePreserving_snd.integrable_comp_of_integrable h4
+  · exact (((measurePreserving_fst (μ := μ) (ν := μ)).integrable_comp_of_integrable h4).add
+      ((measurePreserving_snd (μ := μ) (ν := μ)).integrable_comp_of_integrable h4)).const_mul _
+  · exact integrable_const _
+
+/-- Quenched fourth norm moments bound both centered overlap second moments for a measurable
+family of tilted probability laws on a real Hilbert space. -/
+theorem integral_integral_centered_overlaps_sq_le_of_norm_moments
+    {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure E) [SFinite μ]
+    {e : Ω → E → ℝ} (hem : Measurable fun p : Ω × E => e p.1 p.2) {c B : ℝ} (hc : 0 ≤ c) :
+    let G (d : Ω) := μ.tilted (e d)
+    let R (x : E) := c * ‖x‖ ^ 2
+    let T (p : E × E) := c * ⟪p.1, p.2⟫
+    let ρ := ∫ d, ∫ x, R x ∂(G d) ∂P
+    let q := ∫ d, ∫ p, T p ∂((G d).prod (G d)) ∂P
+    (∀ d, IsProbabilityMeasure (G d)) →
+    (∀ d, Integrable (fun x : E => ‖x‖ ^ 4) (G d)) →
+    Integrable (fun d => ∫ x, R x ∂(G d)) P → ρ ≤ B →
+    Integrable (fun d => ∫ x, ‖x‖ ^ 4 ∂(G d)) P →
+    c ^ 2 * (∫ d, ∫ x, ‖x‖ ^ 4 ∂(G d) ∂P) ≤ B ^ 2 →
+      (Integrable (fun d => ∫ x, (R x - ρ) ^ 2 ∂(G d)) P ∧
+        ∫ d, ∫ x, (R x - ρ) ^ 2 ∂(G d) ∂P ≤ 4 * B ^ 2) ∧
+      (Integrable (fun d => ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d))) P ∧
+        ∫ d, ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d)) ∂P ≤ 4 * B ^ 2) := by
+  intro G R T ρ q hprob h4d hRi hρB h4i h4
+  have h2d (d : Ω) : MemLp (fun x : E => x) 2 (G d) := by
+    refine (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2 ?_
+    refine ((integrable_const (1 : ℝ)).add (h4d d)).mono'
+      (measurable_norm.pow_const 2).aestronglyMeasurable (ae_of_all _ fun x => ?_)
+    rw [Real.norm_of_nonneg (sq_nonneg _), Pi.add_apply]
+    change ‖x‖ ^ 2 ≤ 1 + ‖x‖ ^ 4
+    nlinarith [sq_nonneg (‖x‖ ^ 2 - 1), sq_nonneg ‖x‖]
+  have hρpos : 0 ≤ ρ := integral_nonneg fun _ => integral_nonneg fun _ =>
+    mul_nonneg hc (sq_nonneg _)
+  let b (d : Ω) : E := ∫ x, x ∂(G d)
+  have hb_m : StronglyMeasurable b :=
+    stronglyMeasurable_integral_tilted_dep (μ := μ)
+      (e := e) (Y := fun _ x => x) hem measurable_snd.stronglyMeasurable
+  have hqm : Measurable (fun d => c * ‖b d‖ ^ 2) :=
+    (hb_m.norm.measurable.pow_const 2).const_mul c
+  have heq (d : Ω) :
+      (∫ p, T p ∂((G d).prod (G d))) = c * ‖b d‖ ^ 2 := by
+    have hi := (h2d d).integrable one_le_two
+    simp only [T, integral_const_mul]
+    have h := integral_prod_bilin (innerSL ℝ) hi hi
+    have h' : (∫ p : E × E, ⟪p.1, p.2⟫ ∂((G d).prod (G d))) = ⟪b d, b d⟫ := h
+    rw [h', real_inner_self_eq_norm_sq]
+  have hqpos : 0 ≤ q := by
+    simp only [q, heq]
+    exact integral_nonneg fun _ => mul_nonneg hc (sq_nonneg _)
+  have hqB : q ≤ B := by
+    simp only [q, heq]
+    have hpt : ∀ d, c * ‖b d‖ ^ 2 ≤ ∫ x, R x ∂(G d) := fun d => by
+      simp only [R, integral_const_mul]
+      exact mul_le_mul_of_nonneg_left
+        (sq_norm_integral_le_integral_sq_norm (h2d d)) hc
+    have hqi := hRi.mono' hqm.aestronglyMeasurable (ae_of_all _ fun d => by
+      rw [Real.norm_of_nonneg (mul_nonneg hc (sq_nonneg (‖b d‖)))]
+      exact hpt d)
+    exact (integral_mono hqi hRi hpt).trans hρB
+  let U (d : Ω) :=
+    2 * (c ^ 2 * (∫ x, ‖x‖ ^ 4 ∂(G d)) + B ^ 2)
+  have hUi : Integrable U P :=
+    ((h4i.const_mul (c ^ 2)).add (integrable_const _)).const_mul _
+  have hUB : ∫ d, U d ∂P ≤ 4 * B ^ 2 := by
+    simp only [U]
+    rw [integral_const_mul,
+      integral_add (h4i.const_mul (c ^ 2)) (integrable_const _), integral_const_mul,
+      integral_const, probReal_univ, one_smul]
+    linarith [h4]
+  have hRd (d : Ω) :
+      (∫ x, (R x - ρ) ^ 2 ∂(G d)) ≤ U d := by
+    have h := (integral_add_pow_two_mul_le (μ := G d) (k := 1)
+      (X := R) (Y := fun _ => -ρ) (((measurable_norm.pow_const 2).const_mul c).aestronglyMeasurable)
+      aestronglyMeasurable_const
+      (by simpa only [R, Nat.reduceMul, mul_pow, ← pow_mul] using (h4d d).const_mul (c ^ 2))
+      (integrable_const _)).2
+    simp only [Nat.reduceMul, Nat.reduceSub, pow_one, ← sub_eq_add_neg, neg_sq, integral_const,
+      probReal_univ, one_smul, R, mul_pow, ← pow_mul, integral_const_mul] at h
+    exact h.trans (by
+      dsimp only [U]
+      gcongr)
+  have hRm : Measurable (fun d => ∫ x, (R x - ρ) ^ 2 ∂(G d)) :=
+    measurable_integral_tilted hem (((measurable_norm.pow_const 2).const_mul c).sub_const
+      ρ |>.pow_const 2)
+  have hTd (d : Ω) :
+      Integrable (fun p => (T p - q) ^ 2) ((G d).prod (G d)) ∧
+        (∫ p, (T p - q) ^ 2 ∂((G d).prod (G d))) ≤ U d := by
+    obtain ⟨hi, hle⟩ := integral_prod_mul_inner_sub_sq_le (G d) c q (h4d d)
+    exact ⟨hi, hle.trans (by
+      dsimp only [U]
+      gcongr)⟩
+  have hT : Measurable T := by dsimp only [T]; fun_prop
+  have hTm : Measurable (fun d => ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d))) :=
+    measurable_integral_prod_tilted_dep hem (((hT.sub_const q).pow_const 2).comp measurable_snd)
+      (fun d => (hTd d).1)
+  have hfin {F : Ω → ℝ} (hF : Measurable F)
+      (h0 : ∀ d, 0 ≤ F d) (hle : ∀ d, F d ≤ U d) :
+      Integrable F P ∧ ∫ d, F d ∂P ≤ 4 * B ^ 2 := by
+    have hi := hUi.mono' hF.aestronglyMeasurable
+      (ae_of_all _ fun d => (Real.norm_of_nonneg (h0 d)).trans_le (hle d))
+    exact ⟨hi, (integral_mono hi hUi hle).trans hUB⟩
+  exact ⟨hfin hRm (fun _ => integral_nonneg fun _ => sq_nonneg _) hRd,
+    hfin hTm (fun _ => integral_nonneg fun _ => sq_nonneg _) (fun d => (hTd d).2)⟩
+
+/-- A centered, scaled inner product of any two coordinates is polynomially bounded.
+Evaluation of the same coordinate twice is allowed. -/
+theorem abs_scaled_inner_sub_le_prod_one_add_norm {Γ E R : Type*}
+    [SeminormedAddCommGroup Γ] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [Fintype R] {X : Γ → E} (hX : ∀ x, ‖X x‖ ≤ ‖x‖) (c m : ℝ)
+    (a b : R) (σ : R → Γ) :
+    |c * ⟪X (σ a), X (σ b)⟫ - m| ≤ (|c| + |m|) * ∏ i, (1 + ‖σ i‖) ^ 2 := by
+  let P : ℝ := ∏ i, (1 + ‖σ i‖)
+  have hOne (i : R) : 1 ≤ 1 + ‖σ i‖ := le_add_of_nonneg_right (norm_nonneg _)
+  have hP : 1 ≤ P := Finset.one_le_prod₀ fun i _ => hOne i
+  have hnorm (i : R) : ‖X (σ i)‖ ≤ P := by
+    refine (hX _).trans ((le_add_of_nonneg_left zero_le_one).trans ?_)
+    exact (Finset.le_prod_max_one (Finset.mem_univ i) (fun j => 1 + ‖σ j‖)).trans_eq
+      (Finset.prod_congr rfl fun j _ => max_eq_left (hOne j))
+  have hbound : |⟪X (σ a), X (σ b)⟫| ≤ P ^ 2 :=
+    (abs_real_inner_le_norm _ _).trans (by rw [pow_two]; gcongr <;> exact hnorm _)
+  refine (abs_sub _ _).trans ?_
+  rw [abs_mul, Finset.prod_pow]
+  change |c| * |⟪X (σ a), X (σ b)⟫| + |m| ≤ (|c| + |m|) * P ^ 2
+  rw [add_mul]
+  exact add_le_add (mul_le_mul_of_nonneg_left hbound (abs_nonneg _))
+    (le_mul_of_one_le_right (abs_nonneg _) (by simpa using pow_le_pow_left₀ zero_le_one hP 2))
+
+end OverlapMoments
+
 end MeasureTheory
+
+namespace ProbabilityTheory
+
+open MeasureTheory
+
+/-- A bounded multiplier times a nonnegative integrand is controlled by the iterated
+second moment of the integrand under probability laws. -/
+theorem abs_integral_integral_le_mul_sqrt_of_abs_le {Ω Γ : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace Γ]
+    {P : Measure Ω} [IsProbabilityMeasure P] {μ : Ω → Measure Γ}
+    [∀ w, IsProbabilityMeasure (μ w)] {F U : Ω → Γ → ℝ}
+    (hU2 : ∀ w, MemLp (U w) 2 (μ w))
+    (hUm : AEStronglyMeasurable (fun w => ∫ x, U w x ∂μ w) P)
+    (hUi : Integrable (fun w => ∫ x, U w x ^ 2 ∂μ w) P)
+    {B A : ℝ} (hB : 0 ≤ B)
+    (hUb : ∫ w, ∫ x, U w x ^ 2 ∂μ w ∂P ≤ A)
+    (hF : ∀ w x, |F w x| ≤ B * U w x) :
+    |∫ w, ∫ x, F w x ∂μ w ∂P| ≤ B * Real.sqrt A := by
+  have hA : 0 ≤ A := (integral_nonneg fun _ => integral_nonneg fun _ =>
+    sq_nonneg _).trans hUb
+  have hV2 (w : Ω) : MemLp (fun _ : Γ => (1 : ℝ)) 2 (μ w) := memLp_const _
+  have hVi : Integrable (fun w => ∫ _ : Γ, (1 : ℝ) ^ 2 ∂μ w) P := by
+    simpa only [one_pow, integral_const, probReal_univ, one_smul] using
+      (integrable_const (1 : ℝ) : Integrable (fun _ : Ω => (1 : ℝ)) P)
+  have hCS := abs_integral_integral_mul_le_of_integral_sq_le
+    (U := U) (V := fun _ _ => 1) hU2 hV2 (by simpa only [mul_one] using hUm) hUi hVi
+    (Real.sqrt_nonneg A) zero_le_one (by rwa [Real.sq_sqrt hA]) (by simp)
+  simp only [mul_one] at hCS
+  have hd : ∀ w, ‖∫ x, F w x ∂μ w‖ ≤ B * ∫ x, U w x ∂μ w := by
+    intro w
+    rw [← integral_const_mul]
+    exact norm_integral_le_of_norm_le ((hU2 w).integrable one_le_two |>.const_mul B)
+      (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hF w x))
+  rw [← Real.norm_eq_abs]
+  refine (norm_integral_le_of_norm_le (hCS.1.const_mul B) (ae_of_all _ hd)).trans ?_
+  rw [integral_const_mul]
+  exact mul_le_mul_of_nonneg_left ((le_abs_self _).trans hCS.2) hB
+
+end ProbabilityTheory
