@@ -1683,6 +1683,106 @@ Gr\"onwall (Talagrand's Lemma~A.13.1) and the endpoint identity $\nu_{t,1}(f)=\n
 Formalized in \texttt{AuxiliaryCavityGronwall}.
 \end{proof}
 
+\begin{corollary}[Fourth-moment transfer]
+\label{cor:sg-tal:st-aux-overlap-fourth}
+  \lean{SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_four_le}
+  \leanok
+  \uses{lem:sg-tal:st-aux-gronwall, lem:sg-tal:st-aux-tails}
+\talsource{Proof of Lemma~3.2.11}
+
+Assume the model bounds of Lemma~\ref{lem:sg-tal:st-aux-gronwall}. Fix a bound $C$ for the
+center. There is a constant $K>0$ that can also depend on $C$. For $a,b\in R$, $|c|\le C$
+and $v\in[0,1]$, the auxiliary fourth moment is integrable over the disorder, and
+\[
+\nu_{t,v}((R_{a,b}-c)^4)
+\le K\bigl(\nu_t((R_{a,b}-c)^4)+(N+1)^{-4}\bigr).
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-aux-gronwall, lem:sg-tal:st-aux-tails}
+Write $m=\rho$ if $a=b$ and $m=q$ otherwise, so $|m-c|\le Q+C$.
+
+\emph{Step 1 (Change the center).} Eq.~(3.104) and recentering the even moments give, uniformly in $s\in[0,1]$,
+\[
+\nu_{t,s}((R_{a,b}-c)^{2k})
+\le \bigl(4(B+ (Q+C)^2)\bigr)^k,\qquad k\in\{2,4\}.
+\]
+Here $B\ge1$ bounds the fourth and eighth moments about $m$. The same estimate
+gives integrability over the disorder. Conditional integrability of the powers
+follows from the quadratic exponential moment of a spin.
+
+\emph{Step 2 (Transfer the fourth moment).} Take $f=(R_{a,b}-c)^4$ in
+Eq.~(3.106). The bound for $k=4$ gives a uniform bound $A^2$ for
+$\nu_{t,s}(f^2)$. The overlap is a scaled inner product, so $f$ is measurable
+and has polynomial growth. Thus
+\[
+\nu_{t,v}(f)\le K_0\bigl(\nu_t(f)+\exp(-(N+1))A\bigr).
+\]
+Use $\exp(-(N+1))\le 4^4(N+1)^{-4}$ and enlarge the constant.
+
+Formalized in \texttt{AuxiliaryCavityGronwall}.
+\end{proof}
+\begin{remark}[Hypotheses for the fourth-moment transfer]
+Talagrand applies the transfer to the physical centers and to the means along the
+cavity path when proving Lemma~3.2.11. Lean allows any bounded real center and any finite
+set of replica labels. The bound on the center gives a uniform eighth moment even when
+the center varies with the system size. The proof uses two derivatives of $u$, through
+Eqs.~(3.104) and~(3.106). The row and parameter bounds are those of those estimates.
+The statement uses $N+1$ spins.
+\end{remark}
+
+\begin{corollary}[Product with two last spins]
+\label{cor:sg-tal:st-aux-last-product}
+  \lean{SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le}
+  \leanok
+  \uses{lem:sg-tal:st-aux-tails}
+\talsource{Proof of Lemma~3.2.11}
+
+Take the model and potential bounds for the last-spin exponential moment (3.100).
+For any finite replica type, let $F$ be a measurable function of the replicas of
+the auxiliary state. Suppose the fourth moment exists for each disorder sample
+and its integral over the disorder is finite. For any pair
+of labels $a,b$, including $a=b$, the squared product is integrable over the
+disorder and satisfies
+\[
+\nu_{t,v}((F\varepsilon_a\varepsilon_b)^2)\le K\nu_{t,v}(F^4)^{1/2}.
+\]
+The constant depends only on the bounds in (3.100).
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-aux-tails}
+Write $Y=\varepsilon_a\varepsilon_b$.
+
+\emph{Step 1 (Fourth moment of the last-spin pair).} The arithmetic--geometric mean
+inequality for the four labels $a,b,a,b$ and (3.100) give
+\[
+\nu_{t,v}(Y^4)
+\le \tfrac12\nu_{t,v}(\varepsilon_a^8+\varepsilon_b^8)
+\le 24 B^5,
+\]
+where $B$ bounds $\nu_{t,v}(\exp(\varepsilon_a^2/B))$.
+The quadratic norm exponential moment also gives conditional integrability of $Y^4$.
+
+\emph{Step 2 (Cauchy--Schwarz).} Use Cauchy--Schwarz on $F^2$ and $Y^2$, first
+over the replicas and then over the disorder. This gives integrability and
+\[
+\nu_{t,v}(F^2Y^2)
+\le \nu_{t,v}(F^4)^{1/2}\,\nu_{t,v}(Y^4)^{1/2}
+\le (24 B^5)^{1/2}\nu_{t,v}(F^4)^{1/2}.
+\]
+Formalized in \texttt{CavityLastSpinMoments}.
+\end{proof}
+\begin{remark}[Moment used for the last-spin pair]
+The book's H\"older estimate places the last-spin pair in $L^2$ and the two
+overlap deviations in $L^4$. Lean puts the last-spin pair in $L^4$ to use
+the existing derivative theorem, which takes the $L^2$ bound on $FY$.
+Estimate~(3.100) supplies both moments. The fourth moment of $F$ is a
+premise for a general observable. For the centered overlap it follows
+from the transfer bound in Corollary~\ref{cor:sg-tal:st-aux-overlap-fourth}.
+\end{remark}
+
 \begin{proposition}[Cavity derivative of last-spin moments]\label{prop:sg-tal:st-last-spin-deriv}
   \lean{SpinGlasses.integral_shcherbinaTirozziCavity_constraint_swap,
         SpinGlasses.exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le,
@@ -2048,6 +2148,127 @@ $4$ times the uniform mean bound divided by $\sqrt{N+1}$.
 Formalized in \texttt{CavityOverlapRate}.
 \end{proof}
 
+\begin{corollary}[Overlap moments about the time-one mean]
+\label{cor:sg-tal:st-cavity-overlap-fixed-center}
+  \lean{SpinGlasses.exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le}
+  \leanok
+  \uses{thm:sg-tal:st-lemma-3211, thm:sg-tal:st-cavity-overlaps}
+\talsource{Eqs.~(3.113)--(3.114)}
+
+Use the cavity parameters of Theorem~\ref{thm:sg-tal:st-lemma-3211}.
+For any finite replica type and any two labels $a,b$, put $X=R_{a,b}$ and $c=\nu_1(X)$.
+There is a constant $K>0$, independent of the replica type, such that for $4k\le N+1$
+and $t\in[0,1]$ the disorder average of the conditional moment is integrable and
+\[
+\nu_t((X-c)^{2k})\le \left(\frac{Kk}{N+1}\right)^k.
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-lemma-3211, thm:sg-tal:st-cavity-overlaps}
+For $k=0$, each measure has mass one. For $k\ge1$, let $m=\nu_t(X)$.
+
+\emph{Step 1 (The two bounds at time $t$).} Project to one spin if $a=b$ and to
+two independent spins with the same disorder if $a\ne b$. By
+Theorems~\ref{thm:sg-tal:st-cavity-overlaps} and~\ref{thm:sg-tal:st-lemma-3211},
+\[
+\nu_t((X-m)^{2k})\le \left(\frac{Bk}{N+1}\right)^k,qquad
+|m-c|\le \frac{L}{\sqrt{N+1}} .
+\]
+The two projections preserve the laws, so the same constants work for every finite
+replica type.
+
+\emph{Step 2 (Recenter).} The even-moment inequality for the sum of $X-m$ and
+$m-c$ gives integrability and
+\[
+\nu_t((X-c)^{2k})
+\le \left(4\left(\frac{Bk}{N+1}+\frac{L^2 k}{N+1}\right)\right)^k .
+\]
+Here $|m-c|^{2k}\le (L^2 k/(N+1))^k$ because $k\ge1$. The conditional
+moments are integrable by confinement and polynomial growth of the overlap.
+Formalized in \texttt{CavityOverlapRate}.
+\end{proof}
+\begin{remark}[Center and range of moments]
+The book uses fourth roots in Eqs.~(3.113)--(3.114). Lean keeps the even
+power and takes $k=2$ to obtain a fourth moment of order $(N+1)^{-2}$ about
+the time-one means. The bound at the moving mean is available for $4k\le N+1$,
+which gives that same range here. The Lean proof only needs the lower bound
+$-D\le u(0)$ at the origin. The bound on $|u'|$ gives the lower bound~(3.6)
+for all arguments. The proof applies even before substituting the RS
+values of $r,\bar r$, since the first rate holds under the stated bounds.
+\end{remark}
+
+\begin{theorem}[Sharp overlap rate]
+\label{thm:sg-tal:st-sharp-overlap-rate}
+  \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_div_of_rsParameters,
+        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_mul_last_pair_sq_le}
+  \leanok
+  \uses{thm:sg-tal:st-lemma-3211, cor:sg-tal:st-cavity-overlap-fixed-center,
+        cor:sg-tal:st-aux-overlap-fourth, cor:sg-tal:st-aux-last-product,
+        prop:sg-tal:st-last-spin-deriv, lem:sg-tal:st-rs-parameters}
+\talsource{Lemma~3.2.11, Eq.~(3.112)}
+
+Let $n=N+1$ be the number of spins and $M\le 10n$ the number of rows. Fix
+$\kappa_0>0$, $h_0$ and $D$. Assume $\kappa\ge\kappa_0$, $|h|\le h_0$,
+and that $u$ is concave and nonpositive with $-D\le u(0)$ and
+$|u^{(j)}|\le D$ for $1\le j\le4$. Set $q=\nu(R_{1,2})$ and
+$\rho=\nu(R_{1,1})$. Form $r,\bar r$ by (3.69) at $\alpha=M/n$ with these
+physical means. Then there is $K>0$, depending only on $\kappa_0,h_0,D$,
+such that for every $t\in[0,1]$,
+\[
+|\nu_t(R_{1,2})-q|\le K/n,\qquad |\nu_t(R_{1,1})-\rho|\le K/n .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-lemma-3211, cor:sg-tal:st-cavity-overlap-fixed-center,
+        cor:sg-tal:st-aux-overlap-fourth, cor:sg-tal:st-aux-last-product,
+        prop:sg-tal:st-last-spin-deriv, lem:sg-tal:st-rs-parameters}
+The cavity state at $t=1$ gives the physical means. For $R=R_{a,b}$ put
+$c=\nu_1(R)$ and $f=R-c$.
+
+\emph{Step 1 (Moments at the fixed center).} For $n\ge8$, the recentered
+moment bound at orders two and four gives
+\[
+\nu_t(f^2)\le K_2/n,\qquad \nu_t(f^4)\le K_4/n^2 .
+\]
+The fourth-moment transfer gives $\nu_{t,v}(f^4)\le K_5/n^2$ for
+$0\le v\le1$, absorbing the error of order $n^{-4}$. The last-spin
+product bound gives
+\[
+\nu_{t,v}((f\varepsilon_i\varepsilon_j)^2)\le K_6/n.
+\]
+Projection along the injection of replica labels gives the same bound
+when one extra label is unused. Taking $i=j$ covers the squared last spin.
+
+\emph{Step 2 (Derivative at the RS parameters).} For positive $M$,
+the cancellation estimate of Proposition~\ref{prop:sg-tal:st-last-spin-deriv}
+with the centered observable gives
+\[
+\left|\tfrac{d}{dt}\nu_t(f)\right|
+\le K_7\sqrt{K_6/n}\left(2\sqrt{K_2/n}+n^{-1}\right)
+\le K_8/n .
+\]
+The average is continuous on $[0,1]$ and vanishes at $t=1$, so the
+mean value theorem gives $|\nu_t(f)|\le K_8/n$. Integrability and
+normalization give $\nu_t(f)=\nu_t(R)-c$.
+
+\emph{Step 3 (Remaining sizes).} For $n<8$, the first rate gives
+$K_0/\sqrt n\le3K_0/n$. With zero rows, (3.69) gives $r=\bar r=0$.
+The Gaussian field of variance zero vanishes almost surely, and the
+Hamiltonian with no rows is independent of $t$ on this event.
+Formalized in \texttt{CavityOverlapSharpRate}.
+\end{proof}
+\begin{remark}[Hypotheses and comparison with Lemma~3.2.11]
+Lean normalizes by the actual spin count $N+1$. It derives the physical
+parameter bounds and the endpoint means from the model. The lower bound
+at zero together with $|u'|\le D$ gives the linear lower bound (3.6).
+The proof uses the four derivative bounds (3.95). The first rate
+already bounds the displacement of the center, so one can center at the
+time-one mean and apply the mean value theorem directly. The book uses
+the moving mean and a differential inequality for its displacement.
+\end{remark}
+
 \begin{corollary}[Overlap rate at (3.69)]
 \label{cor:sg-tal:st-lemma-3211-rs}
   \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_of_rsParameters}
@@ -2160,16 +2381,47 @@ Theorem~\ref{thm:sg-tal:st-rs-accuracy} use all four derivatives. No bound on $q
 Theorem~\ref{thm:sg-tal:st-rs-accuracy}: they are proved. The conclusion is stated directly as the accuracy of
 the equations (3.69), (3.76) and (3.77), which by Proposition~3.2.4 is the content of (3.115).
 
-\emph{Not formalized.} Lemma~3.2.11 is printed with the rate $K/N$; only the rate $K/\sqrt{N+1}$, which the
-book's proof obtains first and which suffices for Proposition~3.2.12, is proved. Theorem~3.2.14 (the rate $K/N$
-in (3.115)) is not formalized; see Remark~\ref{rem:sg-tal:st-theorem-3214}. The consequence drawn after (3.115) is proved in Theorem~\ref{thm:sg-tal:st-soft-existence}.
+The sharp overlap rate of Lemma~3.2.11 is proved in
+Theorem~\ref{thm:sg-tal:st-sharp-overlap-rate}. Theorem~3.2.14 concerns the
+rate for last-spin moments, which is still open in Lean. See
+Remark~\ref{rem:sg-tal:st-theorem-3214}. The consequence drawn after (3.115)
+is proved in Theorem~\ref{thm:sg-tal:st-soft-existence}.
 
 \emph{Printed corrections.} In the proof of Lemma~3.2.11, the bound on $R_{1,2}-q_t$ cited as (3.112) is (3.111).
 After (3.115), the equations cited as (3.69), (3.76) and (3.104) are (3.69), (3.76) and (3.77).
 \end{remark}
 
-\begin{remark}[Theorem~3.2.14, and why it is not formalized]\label{rem:sg-tal:st-theorem-3214}
-\talsource{Theorem~3.2.14, Eqs.~(3.118)--(3.120)}
+\begin{lemma}[Taylor bound with a weighted second derivative]
+\label{lem:sg-tal:st-weighted-taylor}
+  \lean{norm_sub_sub_smul_le_of_weighted_hasDerivAt}
+  \leanok
+\talsource{Weighted form of the remainder used in Eq.~(3.120)}
+
+Let $a\le b$ and let $F$ be a continuous function on $[a,b]$ with values
+in a real normed space. Suppose $d=F'$ on $(a,b)$ and $d$ is continuous
+from the right at $a$. If $d$ is differentiable on $(a,b)$ and
+$(b-x)\|d'(x)\|\le C$ there, then for every $y\in[a,b]$,
+\[
+\|F(y)-F(a)-(y-a)d(a)\|\le C(y-a).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+If $a<y<b$, put $H(x)=F(x)+(y-x)d(x)$. On $(a,y]$,
+\[
+H'(x)=(y-x)d'(x),\qquad \|H'(x)\|\le (b-x)\|d'(x)\|\le C .
+\]
+Apply the mean value inequality from any interior point to $y$ and
+pass to the limit at $a$. Since $H(y)=F(y)$ and
+$H(a)=F(a)+(y-a)d(a)$, this gives the desired bound for $y<b$.
+Continuity of $F$ gives it at $b$. The bound is immediate at $y=a$,
+including the case $a=b$.
+Formalized in \texttt{IntervalDerivative}.
+\end{proof}
+
+\begin{remark}[Last-spin moments]\label{rem:sg-tal:st-theorem-3214}
+\talsource{Theorem~3.2.14}
+
 \emph{The book's statement.} Under the assumptions of Proposition~3.2.12,
 \[
 \bigl|\nu(\varepsilon_1^2)-\nu_0(\varepsilon_1^2)\bigr|\le\frac KN,\qquad
@@ -2178,13 +2430,6 @@ After (3.115), the equations cited as (3.69), (3.76) and (3.104) are (3.69), (3.
 Equivalently, by Proposition~3.2.4, the errors in Theorem~\ref{thm:sg-tal:st-rs-accuracy} are of order $1/(N+1)$.
 
 \emph{Status.} There is no Lean statement and no proof here. The proved rate is $K/\sqrt{N+1}$.
-
-\emph{Why it is not formalized.}
-(i) We found no later use of it in the source. The limits taken for Theorems~3.3.1 and~3.3.2 only need errors that
-tend to zero, and the book calls the improvement a side story.
-(ii) The book gives a sketch and leaves the details to the reader.
-(iii) The sketch needs a second-order estimate that is not available, and a direct computation of it uses more
-derivatives of $u$ than (3.95) provides.
 
 \emph{The book's route and what it needs.} Let $f$ be $\varepsilon_1^2$ or $\varepsilon_1\varepsilon_2$, let $B_v$ be
 as in Lemma~3.2.8, and put $\varphi(v)=\nu_{t,v}(fB_v)$. Write $m=\rho$ or $q$ according as the two replicas of
@@ -2205,8 +2450,20 @@ to $\nu_{t,v}$. The second derivative itself is missing. By Gaussian integration
 applies two derivatives in the fields to the integrand, weighted by $(R^t_{a,b}-m_{a,b})/2$; two derivatives in
 $v$ therefore apply four. For $B_v=u''+u'^2$ one has $B_ve^{u}=(e^{u})''$, so the term of $\varphi''$ weighted by
 $(R^t_{1,1}-\rho)^2/4$ contains $(e^{u})^{(6)}$, and hence $u^{(5)}$ and $u^{(6)}$. The book assumes bounds on
-$u^{(l)}$ for $l\le4$ only. A formal proof needs either bounds on two further derivatives, a hypothesis the book
-does not make, or an argument that avoids them. We have done neither.
+$u^{(l)}$ for $l\le4$ only. The pointwise term cannot be bounded this way
+under those hypotheses.
+
+\emph{Weighted remainder.} One can first integrate the thermal Gaussian
+in the auxiliary row. Its variance is $(1-v)(\rho-q)$. In the fifth and
+sixth derivatives of a smoothed numerator, move one or two derivatives
+onto that Gaussian density. This introduces at most a factor
+$((1-v)(\rho-q))^{-1}$. After rescaling the spins to confinement one, a
+variance lower bound from integration by parts gives a positive lower
+bound on $\rho-q$. This reduces the second-order step to proving
+$(1-v)|\varphi''(v)|\le K/(N+1)$, which is sufficient by
+Lemma~\ref{lem:sg-tal:st-weighted-taylor}. Lean has the weighted
+remainder lemma. The variance lower bound and the differentiated
+Gaussian replica formula for this application remain open.
 
 \emph{Step B (derivative at $v=0$).} One needs $|\varphi'(0)|\le K/N$, which the book reduces to
 \[

@@ -20,6 +20,8 @@ public import Mathlib.Analysis.Convex.Slope
 * `abs_sub_sub_deriv_zero_le_half_of_Ioo`: second-order Taylor remainder
   `|φ 1 - φ 0 - φ' 0| ≤ C / 2` from continuity of `φ, φ'` on `[0, 1]` and an interior bound
   `|φ''| ≤ C` on `(0, 1)`.
+* `norm_sub_sub_smul_le_of_weighted_hasDerivAt`: Taylor remainder with a bound on
+  `(b - x) * ‖f''(x)‖`, allowing a singular second derivative at the right endpoint.
 * `abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`: mean-value Lipschitz bound on `[a, b]` from
   continuity on `[a, b]` and a bounded derivative on `(a, b)`.
 * `Convex.norm_sub_le_of_forall_hasDerivAt_line`: the analogue for a vector-valued function on a
@@ -154,6 +156,71 @@ theorem abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo
   have heq : f y - f x = f' c * (y - x) := ((eq_div_iff hpos.ne').1 hslope).symm
   rw [heq, abs_mul, abs_of_pos hpos]
   exact mul_le_mul_of_nonneg_right (hfb c (hsub_oo hc)) hpos.le
+
+/-- A weighted bound on the second derivative controls the remainder based at the left end.
+The second derivative may grow as the reciprocal of the distance to the right end. -/
+theorem norm_sub_sub_smul_le_of_weighted_hasDerivAt
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f d : ℝ → E} {a b C : ℝ} (hab : a ≤ b)
+    (hf : ContinuousOn f (Icc a b)) (hd : ContinuousWithinAt d (Ico a b) a)
+    (hder : ∀ x ∈ Ioo a b, HasDerivAt f (d x) x)
+    (hsecond : ∀ x ∈ Ioo a b, ∃ e, HasDerivAt d e x ∧ (b - x) * ‖e‖ ≤ C) :
+    ∀ y ∈ Icc a b, ‖f y - (f a + (y - a) • d a)‖ ≤ C * (y - a) := by
+  rcases hab.eq_or_lt with rfl | hab
+  · intro y hy
+    rw [Icc_self, mem_singleton_iff] at hy
+    subst y
+    simp
+  have hd' : ContinuousOn d (Ico a b) := by
+    intro x hx
+    rcases hx.1.eq_or_lt with rfl | hx'
+    · exact hd
+    · obtain ⟨e, he, _⟩ := hsecond x ⟨hx', hx.2⟩
+      exact he.continuousAt.continuousWithinAt
+  have hlocal (y : ℝ) (hy : y ∈ Ico a b) :
+      ‖f y - (f a + (y - a) • d a)‖ ≤ C * (y - a) := by
+    rcases hy.1.eq_or_lt with rfl | hay
+    · simp
+    let H (x : ℝ) := f x + (y - x) • d x
+    have hH : ContinuousOn H (Icc a y) :=
+      (hf.mono (Icc_subset_Icc le_rfl hy.2.le)).add
+        ((continuous_const.sub continuous_id).continuousOn.smul
+          (hd'.mono (fun x hx => ⟨hx.1, hx.2.trans_lt hy.2⟩)))
+    have hin (x : ℝ) (hx : x ∈ Ioc a y) : ‖H y - H x‖ ≤ C * (y - x) := by
+      have hD (z : ℝ) (hz : z ∈ Icc x y) :
+          ∃ e, HasDerivAt H e z ∧ ‖e‖ ≤ C := by
+        have hz' : z ∈ Ioo a b := ⟨hx.1.trans_le hz.1, hz.2.trans_lt hy.2⟩
+        obtain ⟨e, he, hb⟩ := hsecond z hz'
+        have h1 : HasDerivAt (fun w : ℝ => y - w) (-1) z :=
+          (hasDerivAt_id z).const_sub y
+        refine ⟨(y - z) • e, ?_, ?_⟩
+        · have h := (hder z hz').add (h1.smul he)
+          refine h.congr_deriv ?_
+          simp only [neg_smul, one_smul]
+          abel
+        · rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr hz.2)]
+          exact (mul_le_mul_of_nonneg_right (sub_le_sub_right hy.2.le _) (norm_nonneg e)).trans hb
+      choose! e he heb using hD
+      exact norm_image_sub_le_of_norm_deriv_le_segment'
+        (fun z hz => (he z hz).hasDerivWithinAt) (fun z hz => heb z (Ico_subset_Icc_self hz))
+        y ⟨hx.2, le_rfl⟩
+    have ha : a ∈ closure (Ioc a y) := by
+      rw [closure_Ioc hay.ne]
+      exact ⟨le_rfl, hay.le⟩
+    have hc : ContinuousOn (fun x => ‖H y - H x‖) (closure (Ioc a y)) := by
+      rw [closure_Ioc hay.ne]
+      exact (continuousOn_const.sub hH).norm
+    simpa only [H, sub_self, zero_smul, add_zero] using
+      le_on_closure hin hc
+        ((continuous_const.mul (continuous_const.sub continuous_id)).continuousOn) ha
+  intro y hy
+  have hy' : y ∈ closure (Ico a b) := by rwa [closure_Ico hab.ne]
+  have hc : ContinuousOn (fun y => ‖f y - (f a + (y - a) • d a)‖) (closure (Ico a b)) := by
+    rw [closure_Ico hab.ne]
+    exact (hf.sub (continuousOn_const.add
+      ((continuous_id.sub continuous_const).continuousOn.smul continuousOn_const))).norm
+  exact le_on_closure hlocal hc
+    ((continuous_const.mul (continuous_id.sub continuous_const)).continuousOn) hy'
 
 /-- A function on a convex set satisfies `‖g y - g x‖ ≤ B` if at every point `z` of the set its
 derivative along `y - x` exists and has norm at most `B`. No topology on the domain is needed. -/

@@ -23,6 +23,8 @@ and `ρ_t = ν_t(R_{1,1})` along the cavity path `H_{N,M,t}` on `ℝ^(N+1)` (`M 
 
 * `SpinGlasses.exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le`: `|ρ_t - ρ| ≤ K / √(N + 1)`.
 * `SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlap_sub_le`: `|q_t - q| ≤ K / √(N + 1)`.
+* `SpinGlasses.exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le`: even moments
+  about the mean at time one, for any pair of replica labels.
 -/
 
 @[expose] public section
@@ -740,5 +742,176 @@ theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_le
     ⟨ht0, ht1⟩
 
 end Lemma3211
+
+/-- Recenter the even cavity overlap moments at the mean at time one. The result applies to
+any pair of replica labels, including a repeated label. -/
+theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le
+    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {J : Type*} [Fintype J] (a b : J) (N M k : ℕ)
+      (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ),
+      κ₀ ≤ κ → |h| ≤ h₀ → t ∈ Icc (0 : ℝ) 1 → rBar ≤ r → (r : ℝ) ≤ R →
+      (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) → 4 * k ≤ N + 1 →
+      ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) → -D ≤ u 0 →
+      Differentiable ℝ u → Differentiable ℝ (deriv u) →
+      (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
+      let G (s : ℝ) (d : Dis[N, M]) : Measure (ℝ^(N + 1)) :=
+        volume.tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 u d.2.1 d.2.2 σ
+      let f (σ : J → ℝ^(N + 1)) := ((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫
+      let c := ∫ d, ∫ σ, f σ ∂(Measure.pi fun _ : J => G 1 d) ∂cavLaw[N, M, r]
+      Integrable (fun d => ∫ σ, (f σ - c) ^ (2 * k) ∂(Measure.pi fun _ : J => G t d))
+        cavLaw[N, M, r] ∧
+        (∫ d, ∫ σ, (f σ - c) ^ (2 * k) ∂(Measure.pi fun _ : J => G t d) ∂cavLaw[N, M, r]) ≤
+          (K * k / ((N : ℝ) + 1)) ^ k := by
+  obtain ⟨B₁, hB₁, hconc₁⟩ :=
+    exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le κ₀ h₀ D R R_diff hκ₀
+  obtain ⟨B₂, hB₂, hconc₂⟩ :=
+    exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le κ₀ h₀ D R R_diff hκ₀
+  obtain ⟨L₁, hL₁, hrate₁⟩ :=
+    exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le κ₀ h₀ D R R_diff hκ₀
+  obtain ⟨L₂, hL₂, hrate₂⟩ :=
+    exists_abs_shcherbinaTirozziCavity_overlap_sub_le κ₀ h₀ D R R_diff hκ₀
+  let B := max B₁ B₂
+  let L := max L₁ L₂
+  let K := 4 * (B + L ^ 2)
+  have hB : 0 ≤ B := hB₁.trans (le_max_left _ _)
+  have hL : 0 < L := hL₁.trans_le (le_max_left _ _)
+  refine ⟨K, by dsimp only [K]; positivity, ?_⟩
+  intro J _ a b N M k κ h t rBar r u hκ hh ht hrr hrR hdiff hM hNk
+    hconc hu0 huD hu1 hu2 hD₁ hD₂ G f c
+  have hp (s : ℝ) (hs : s ≤ 1) (d : Dis[N, M]) : IsProbabilityMeasure (G s d) :=
+    isProbabilityMeasure_shcherbinaTirozziCavityGibbs (hκ₀.trans_le hκ) hrr hs
+      hu1.continuous.measurable hu0 d.2.1 d.2.2
+  have (d : Dis[N, M]) : IsProbabilityMeasure (G t d) := hp t ht.2 d
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  let n : ℝ := (N : ℝ) + 1
+  let P := cavLaw[N, M, r]
+  let Ft (s : ℝ) (φ : ℝ → ℝ) :=
+    ∫ d, ∫ σ, φ (f σ) ∂(Measure.pi fun _ : J => G s d) ∂P
+  let m := Ft t id
+  have hpos : 0 < n := by dsimp only [n]; positivity
+  have hgrow (x : ℝ) : -D * (1 + |x|) ≤ u x := by
+    have h := abs_sub_le_mul_abs_sub_of_abs_deriv_le hu1 hD₁ x 0
+    rw [sub_zero] at h
+    linarith [neg_le_of_abs_le h]
+  have hf : Measurable f :=
+    ((measurable_pi_apply a).inner (measurable_pi_apply b)).const_mul _
+  have hLip := abs_sub_le_mul_abs_sub_of_abs_deriv_le hu2 hD₂
+  have hmk : 1 ≤ (k : ℝ) := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hk
+  have hstats :
+      Integrable (fun d => ∫ σ, (f σ - m) ^ (2 * k) ∂(Measure.pi fun _ : J => G t d)) P ∧
+      Ft t (fun x => (x - m) ^ (2 * k)) ≤ (B * k / n) ^ k ∧
+      |m - c| ≤ L / Real.sqrt n := by
+    by_cases hab : a = b
+    · have hmarg (s : ℝ) (hs : s ≤ 1) (φ : ℝ → ℝ) (hφ : Measurable φ) (d : Dis[N, M]) :
+          (∫ σ, φ (f σ) ∂(Measure.pi fun _ : J => G s d)) =
+            ∫ x : ℝ^(N + 1), φ (n⁻¹ * ‖x‖ ^ 2) ∂(G s d) := by
+        have := hp s hs d
+        simpa only [f, ← hab, real_inner_self_eq_norm_sq] using
+          integral_pi_eval (G s d) a (fun x : ℝ^(N + 1) => φ (n⁻¹ * ‖x‖ ^ 2))
+            (hφ.comp ((measurable_norm.pow_const 2).const_mul _)).aestronglyMeasurable
+      have hmean (s : ℝ) (hs : s ≤ 1) :
+          Ft s id = ∫ d, ∫ x : ℝ^(N + 1), n⁻¹ * ‖x‖ ^ 2 ∂(G s d) ∂P :=
+        integral_congr_ae (ae_of_all _ (hmarg s hs id measurable_id))
+      obtain ⟨hi, hb⟩ := hconc₁ N M k κ h t rBar r u hκ hh ht.1 ht.2 hrr hrR hdiff hM hNk
+        hconc hu0 hgrow hu1 hD₁ hLip
+      change Integrable (fun d => ∫ x : ℝ^(N + 1),
+        (n⁻¹ * ‖x‖ ^ 2 - (∫ e, ∫ y : ℝ^(N + 1), n⁻¹ * ‖y‖ ^ 2 ∂(G t e) ∂P)) ^ (2 * k)
+        ∂(G t d)) P at hi
+      have e := hmarg t ht.2 (fun x => (x - m) ^ (2 * k))
+        ((measurable_id.sub_const _).pow_const _)
+      rw [← hmean t ht.2] at hi
+      refine ⟨hi.congr (ae_of_all _ fun d => (e d).symm), ?_, ?_⟩
+      · change (∫ d, ∫ x : ℝ^(N + 1),
+          (n⁻¹ * ‖x‖ ^ 2 - (∫ e, ∫ y : ℝ^(N + 1), n⁻¹ * ‖y‖ ^ 2 ∂(G t e) ∂P)) ^ (2 * k)
+          ∂(G t d) ∂P) ≤ (B₁ * k / n) ^ k at hb
+        rw [← hmean t ht.2] at hb
+        exact (integral_congr_ae (ae_of_all _ e)).trans_le
+          (hb.trans (by gcongr; exact le_max_left _ _))
+      · change |Ft t id - Ft 1 id| ≤ _
+        rw [hmean t ht.2, hmean 1 le_rfl]
+        refine (hrate₁ N M κ h t rBar r u hκ hh ht.1 ht.2 hrr hrR hdiff hM
+          hconc hu0 hgrow hu1 hu2 hD₁ hD₂).trans ?_
+        gcongr
+        exact le_max_left _ _
+    · let X (p : ℝ^(N + 1) × ℝ^(N + 1)) := n⁻¹ * ⟪p.1, p.2⟫
+      have hXm : Measurable X := (measurable_fst.inner measurable_snd).const_mul _
+      have hmarg (s : ℝ) (hs : s ≤ 1) (φ : ℝ → ℝ) (hφ : Measurable φ) (d : Dis[N, M]) :
+          (∫ σ, φ (f σ) ∂(Measure.pi fun _ : J => G s d)) =
+            ∫ p, φ (X p) ∂((G s d).prod (G s d)) := by
+        have := hp s hs d
+        exact integral_pi_pair_eq_prod (G s d) hab
+          (fun x y => φ (n⁻¹ * ⟪x, y⟫)) (hφ.comp hXm)
+      have hmean (s : ℝ) (hs : s ≤ 1) :
+          Ft s id = ∫ d, ∫ p, X p ∂((G s d).prod (G s d)) ∂P :=
+        integral_congr_ae (ae_of_all _ (hmarg s hs id measurable_id))
+      obtain ⟨hi, hb⟩ := hconc₂ N M k κ h t rBar r u hκ hh ht.1 ht.2 hrr hrR hdiff hM hNk
+        hconc hu0 hgrow hu1 hD₁ hLip
+      change Integrable (fun d => ∫ p,
+        (X p - (∫ e, ∫ q, X q ∂((G t e).prod (G t e)) ∂P)) ^ (2 * k)
+        ∂((G t d).prod (G t d))) P at hi
+      have e := hmarg t ht.2 (fun x => (x - m) ^ (2 * k))
+        ((measurable_id.sub_const _).pow_const _)
+      rw [← hmean t ht.2] at hi
+      refine ⟨hi.congr (ae_of_all _ fun d => (e d).symm), ?_, ?_⟩
+      · change (∫ d, ∫ p, (X p - (∫ e, ∫ q, X q ∂((G t e).prod (G t e)) ∂P)) ^ (2 * k)
+          ∂((G t d).prod (G t d)) ∂P) ≤ (B₂ * k / n) ^ k at hb
+        rw [← hmean t ht.2] at hb
+        exact (integral_congr_ae (ae_of_all _ e)).trans_le
+          (hb.trans (by gcongr; exact le_max_right _ _))
+      · let f₂ (σ : Fin 2 → ℝ^(N + 1)) := n⁻¹ * ⟪σ 0, σ 1⟫
+        have he (s : ℝ) (hs : s ≤ 1) :
+            Ft s id = ∫ d, ∫ σ, f₂ σ ∂(Measure.pi fun _ : Fin 2 => G s d) ∂P := by
+          refine (hmean s hs).trans (integral_congr_ae (ae_of_all _ fun d => ?_))
+          have := hp s hs d
+          exact (integral_pi_pair_eq_prod (G s d) (show (0 : Fin 2) ≠ 1 by decide)
+            (fun x y => n⁻¹ * ⟪x, y⟫) hXm).symm
+        change |Ft t id - Ft 1 id| ≤ _
+        rw [he t ht.2, he 1 le_rfl]
+        refine (hrate₂ N M κ h t rBar r u hκ hh ht.1 ht.2 hrr hrR hdiff hM
+          hconc hu0 hgrow hu1 hu2 hD₁ hD₂).trans ?_
+        gcongr
+        exact le_max_right _ _
+  have hcond (d : Dis[N, M]) :
+      Integrable (fun σ => (f σ - m) ^ (2 * k)) (Measure.pi fun _ : J => G t d) := by
+    have hpoly (σ : J → ℝ^(N + 1)) :
+        ‖f σ - m‖ ≤ (|n⁻¹| + |m|) * ∏ i, (1 + ‖σ i‖) ^ 2 := by
+      rw [Real.norm_eq_abs]
+      exact abs_scaled_inner_sub_le_prod_one_add_norm
+        (X := fun x : ℝ^(N + 1) => x) (fun _ => le_rfl) n⁻¹ m a b σ
+    have hlp := memLp_pi_tilted_of_confining (μ := (volume : Measure (ℝ^(N + 1))))
+      (hκ₀.trans_le hκ)
+      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1
+        hu1.continuous.measurable d.2.1 d.2.2).neg
+      (fun σ => by rw [zero_add]; exact
+        neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht.1 ht.2 hu0 d.2.1 d.2.2 σ)
+      (hf.sub_const m).aestronglyMeasurable hpoly (2 * k)
+    have hn : MemLp (fun σ => f σ - m) (↑(2 * k) : ℝ≥0∞) (Measure.pi fun _ : J => G t d) := by
+      exact_mod_cast hlp
+    exact (hn.integrable_norm_pow (by omega)).congr (ae_of_all _ fun σ => by
+      dsimp only
+      rw [Real.norm_eq_abs, (even_two_mul k).pow_abs])
+  have hmeas : Measurable fun d =>
+      ∫ σ, (f σ - c) ^ (2 * k) ∂(Measure.pi fun _ : J => G t d) :=
+    measurable_integral_pi_tilted_of_sigmaFinite
+      (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar)
+        hu1.continuous.measurable t) (((hf.sub_const c).pow_const _).comp measurable_snd)
+  have hshift : (m - c) ^ (2 * k) ≤ (L ^ 2 * k / n) ^ k := by
+    rw [← (even_two_mul k).pow_abs, pow_mul]
+    refine pow_le_pow_left₀ (sq_nonneg _) ?_ _
+    calc
+      |m - c| ^ 2 ≤ (L / Real.sqrt n) ^ 2 :=
+        pow_le_pow_left₀ (abs_nonneg _) hstats.2.2 2
+      _ = L ^ 2 / n := by rw [div_pow, Real.sq_sqrt hpos.le]
+      _ ≤ _ := div_le_div_of_nonneg_right
+        (le_mul_of_one_le_right (sq_nonneg L) hmk) hpos.le
+  have h := integral_integral_sub_pow_le_of_center hf hk (center := fun _ => m) c hmeas hcond
+    (show 0 ≤ B * k / n by positivity) (show 0 ≤ L ^ 2 * k / n by positivity) hstats.1 hstats.2.1
+    (integrable_const _) (by simpa only [integral_const, probReal_univ, one_smul] using hshift)
+  refine ⟨h.1, h.2.trans_eq ?_⟩
+  congr 1
+  dsimp only [K, n]
+  ring
 
 end SpinGlasses

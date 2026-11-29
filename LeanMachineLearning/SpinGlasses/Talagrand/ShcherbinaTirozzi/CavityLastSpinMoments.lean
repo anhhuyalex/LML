@@ -31,6 +31,8 @@ The uniform `L²` bound on `(ε_a ε_b ε_c ε_d)²` along `ν_{t,s}` is derived
   `f = ε₁²`.
 * `SpinGlasses.exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le`: Proposition 3.2.10 for
   `f = ε₁ ε₂`.
+* `SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le`: a fourth moment
+  controls the squared product of an observable and two last spins.
 -/
 
 @[expose] public section
@@ -79,7 +81,7 @@ private lemma mul_four_sq_le_sum_pow_eight (a b c d : ℝ) :
 /-- Under `ν_{t,s}`, the second moment of any 4-fold product of last spins
 `ε_{i₁} ε_{i₂} ε_{i₃} ε_{i₄}` is uniformly bounded by `24 * K_last ^ 5` via Eq. (3.100). -/
 private lemma integrable_and_integral_mul_four_last_spin_sq_le
-    {R_big : Type} [Fintype R_big] {N M : ℕ} {κ₀ κ h t s q ρ rBar K_last : ℝ} {r : ℝ≥0}
+    {R_big : Type*} [Fintype R_big] {N M : ℕ} {κ₀ κ h t s q ρ rBar K_last : ℝ} {r : ℝ≥0}
     {u : ℝ → ℝ} (hκ₀ : 0 < κ₀) (hκ : κ₀ ≤ κ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     (hrr : rBar ≤ r) (hum : Measurable u) (hu0 : ∀ x, u x ≤ 0)
     (hK_last_pos : 0 < K_last) (hK_last_ge : 16 / κ₀ ≤ K_last)
@@ -553,5 +555,90 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le
     hu2 hu3 hu4 hD1 hD2 hD3 hD4 huD hfm hfb hA0 hrR hrr_diff hA1 hA2
   refine ⟨D_val, hderiv, hbd.trans ?_⟩
   refine mul_le_mul_of_nonneg_right (by dsimp only [K]; linarith) (by positivity)
+
+/-- The square of a spin observable times two last spins is bounded by the square root of
+the observable's fourth moment along the auxiliary path. The replica labels can coincide. -/
+theorem exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le
+    (κ₀ h₀ D R : ℝ) (hκ₀ : 0 < κ₀) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {J : Type*} [Fintype J]
+      (N M : ℕ) (κ h t s q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ) (D₂ : ℝ) (a b : J)
+      {F : (J → ℝ^(N + 1) × ℝ) → ℝ},
+      κ₀ ≤ κ → |h| ≤ h₀ → t ∈ Icc (0 : ℝ) 1 → s ∈ Icc (0 : ℝ) 1 → rBar ≤ r →
+      (r : ℝ) ≤ R → M ≤ 10 * (N + 1) → ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) →
+      Differentiable ℝ u → Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
+      (∀ x, |deriv (deriv u) x| ≤ D₂) → Measurable F →
+      let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+          (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
+      let S : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
+        Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
+          Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
+      let G : AuxDis[N, M] → Measure (ℝ^(N + 1) × ℝ) := fun w =>
+        ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
+          fun p => E_old w p.1 + u (S w p)
+      let Y (σ : J → ℝ^(N + 1) × ℝ) := (σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)
+      (∀ w, MemLp F 4 (Measure.pi fun _ : J => G w)) →
+      Integrable (fun w => ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w)) auxLaw[N, M, r] →
+      Integrable (fun w => ∫ σ, (F σ * Y σ) ^ 2 ∂(Measure.pi fun _ : J => G w))
+        auxLaw[N, M, r] ∧
+        (∫ w, ∫ σ, (F σ * Y σ) ^ 2 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r]) ≤
+        K * Real.sqrt (∫ w, ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r]) := by
+  obtain ⟨B, hB, hBκ, hlast⟩ := exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le
+    κ₀ h₀ D R hκ₀
+  let K := Real.sqrt (24 * B ^ 5)
+  refine ⟨K, Real.sqrt_pos.2 (by positivity), ?_⟩
+  intro J _ N M κ h t s q ρ rBar r u D₂ a b F hκ hh ht hs hrr hrR hM hconc hu0 hu1 hu2
+    hD₁ hD₂ hF E_old S G Y hFLp hF₄
+  have hum := hu1.continuous.measurable
+  have hκpos := hκ₀.trans_le hκ
+  have hstate := shcherbinaTirozziAuxCavity_state_properties
+    (R_rep := J) (N := N) (M := M) (h := h) (r := r) (v := s) (q := q) (ρ := ρ)
+    hκpos hrr ht.1 ht.2 hum hu0
+    (inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hBκ)
+  have (w : AuxDis[N, M]) : IsProbabilityMeasure (G w) := hstate.1 w
+  have hcoord : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) :=
+    ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).comp
+      measurable_fst
+  have hY : Measurable Y :=
+    (hcoord.comp (measurable_pi_apply a)).mul (hcoord.comp (measurable_pi_apply b))
+  have hYs (w : AuxDis[N, M]) : MemLp Y 4 (Measure.pi fun _ : J => G w) := by
+    have hW : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) (G w) :=
+      measurable_fst.aestronglyMeasurable
+    simpa only [Y, ContinuousLinearMap.mul_apply', sub_zero, Nat.cast_ofNat] using
+      memLp_bilin_sub_pi_of_integrable_exp_sq_norm (G w) (ContinuousLinearMap.mul ℝ ℝ) hW hB
+        (hstate.2.1 w) hcoord.aestronglyMeasurable hcoord.aestronglyMeasurable
+        (fun p => PiLp.norm_apply_le p.1 _) (fun p => PiLp.norm_apply_le p.1 _) 0 a b 4
+  obtain ⟨h8i, h8b⟩ :=
+    hlast N M κ h t s q ρ rBar r u D₂ hκ hh ht.1 ht.2 hs.1 hs.2 hrr hrR hM hconc hu0
+      hu1 hu2 hD₁ hD₂
+  have h8 := integrable_and_integral_mul_four_last_spin_sq_le (R_big := J)
+    (N := N) (M := M) (s := s) (q := q) (ρ := ρ) hκ₀ hκ ht.1 ht.2 hrr hum hu0 hB hBκ
+    a b a b h8i h8b
+  have h₄Y (σ : J → ℝ^(N + 1) × ℝ) :
+      ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N) *
+        (σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)) ^ 2 = Y σ ^ 4 := by
+    dsimp only [Y]
+    ring
+  simp_rw [h₄Y] at h8
+  have hmem_sq (f : (J → ℝ^(N + 1) × ℝ) → ℝ) {μ : Measure (J → ℝ^(N + 1) × ℝ)}
+      (hf : MemLp f 4 μ) : MemLp (fun σ => f σ ^ 2) 2 μ := by
+    refine (memLp_two_iff_integrable_sq (hf.aestronglyMeasurable.pow 2)).2 ?_
+    change Integrable (fun σ => (f σ ^ 2) ^ 2) μ
+    simpa only [← pow_mul, Nat.reduceMul, Real.norm_eq_abs, (show Even 4 by decide).pow_abs]
+      using hf.integrable_norm_pow (by decide)
+  let A := Real.sqrt (∫ w, ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r])
+  have hF_nn : 0 ≤ ∫ w, ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r] :=
+    integral_nonneg fun _ => integral_nonneg fun _ => by positivity
+  have hmul := abs_integral_integral_mul_le_of_integral_sq_le
+    (U := fun _ σ => F σ ^ 2) (V := fun _ σ => Y σ ^ 2)
+    (fun w => hmem_sq F (hFLp w)) (fun w => hmem_sq Y (hYs w))
+    (hstate.2.2 _ ((hF.pow_const 2).mul (hY.pow_const 2))).aestronglyMeasurable
+    (by simpa only [← pow_mul] using hF₄) (by simpa only [← pow_mul] using h8.1)
+    (show 0 ≤ A from Real.sqrt_nonneg _) (show 0 ≤ K from Real.sqrt_nonneg _)
+    (by simp only [A, Real.sq_sqrt hF_nn, ← pow_mul, Nat.reduceMul, le_refl])
+    (by simpa only [K, Real.sq_sqrt (by positivity : 0 ≤ (24 : ℝ) * B ^ 5), ← pow_mul] using h8.2)
+  refine ⟨?_, ?_⟩
+  · simpa only [mul_pow] using hmul.1
+  · simpa only [mul_pow, mul_comm A K, A] using (le_abs_self _).trans hmul.2
 
 end SpinGlasses

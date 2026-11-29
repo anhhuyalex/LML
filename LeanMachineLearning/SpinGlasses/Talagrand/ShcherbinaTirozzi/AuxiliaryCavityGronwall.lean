@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
+import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEstimates
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
@@ -33,6 +34,8 @@ of polynomial growth whose second moment satisfies `ν_{t,s}(f²) ≤ A²` for a
 
 * `SpinGlasses.exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp`: Eq. (3.105).
 * `SpinGlasses.exists_shcherbinaTirozziAuxCavity_le_add_exp`: Lemma 3.2.9 (Eq. (3.106)).
+* `SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_four_le`: transfer of fourth
+  moments from `ν_t` to `ν_{t,v}` for an overlap around a bounded center.
 -/
 
 @[expose] public section
@@ -705,5 +708,145 @@ theorem exists_shcherbinaTirozziAuxCavity_le_add_exp
   rw [mul_add]
   exact add_le_add (le_mul_of_one_le_left h1_nn (le_max_left 1 K₀))
     (mul_le_mul_of_nonneg_right (le_max_right 1 K₀) h2_nn)
+
+/-- The fourth moment of an overlap about any bounded center along `ν_{t,v}` is controlled by
+the fourth moment at `v = 1` plus a size error of order `(N + 1)⁻⁴`. This is the
+application of Lemma 3.2.9 to a fourth power in the proof of Lemma 3.2.11. -/
+theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_four_le
+    {R_rep : Type*} [Fintype R_rep] (κ₀ h₀ D Q R R_diff C : ℝ) (hκ₀ : 0 < κ₀) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ)
+      (a b : R_rep) (c : ℝ),
+      κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → v ∈ Icc (0 : ℝ) 1 →
+      0 ≤ q → q ≤ ρ → ρ ≤ Q → rBar ≤ r → (r : ℝ) ≤ R → (r : ℝ) - rBar ≤ R_diff →
+      M ≤ 10 * (N + 1) → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → Differentiable ℝ u →
+      Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
+      (∀ x, |deriv (deriv u) x| ≤ D) → -D ≤ u 0 → |c| ≤ C →
+      let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+          (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
+      let S (s : ℝ) (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :=
+        Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
+          Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
+      let G (s : ℝ) (w : AuxDis[N, M]) :=
+        ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
+          fun p => E_old w p.1 + u (S s w p)
+      let f (σ : R_rep → ℝ^(N + 1)) := (((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫ - c) ^ 4
+      let G_full (d : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :=
+        (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ
+      let P_full := (gaussianReal 0 r).prod
+        ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
+      Integrable (fun w => ∫ σ, f (fun i => (σ i).1) ∂(Measure.pi fun _ : R_rep => G v w))
+        auxLaw[N, M, r] ∧
+        (∫ w, ∫ σ, f (fun i => (σ i).1) ∂(Measure.pi fun _ : R_rep => G v w) ∂auxLaw[N, M, r]) ≤
+          K * ((∫ d, ∫ σ, f σ ∂(Measure.pi fun _ : R_rep => G_full d) ∂P_full) +
+            ((N : ℝ) + 1)⁻¹ ^ 4) := by
+  classical
+  obtain ⟨B, -, hmom⟩ :=
+    exists_shcherbinaTirozziAuxCavity_overlap_tails_and_moments κ₀ h₀ D Q R R_diff hκ₀
+  obtain ⟨L, hL, htransfer⟩ :=
+    exists_shcherbinaTirozziAuxCavity_le_add_exp (R_rep := R_rep) κ₀ h₀ D Q R R_diff hκ₀
+  let B' : ℝ := max 1 B
+  let A : ℝ := (4 * (B' + (C + Q) ^ 2)) ^ 2
+  let K : ℝ := L * max 1 (4 ^ 4 * A)
+  refine ⟨K, mul_pos hL (zero_lt_one.trans_le (le_max_left _ _)), ?_⟩
+  intro N M κ h t v q ρ rBar r u a b c hκ hh ht0 ht1 hv hq0 hqρ hρQ hrr hrR hdiff
+    hM hconc hu0 hu1 hu2 hD hD₂ huD hc E_old S G f G_full P_full
+  let m := if a = b then ρ else q
+  let X (σ : R_rep → ℝ^(N + 1) × ℝ) := ((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫
+  have hf : Measurable f :=
+    ((((measurable_pi_apply a).inner (measurable_pi_apply b)).const_mul _).sub_const _).pow_const _
+  have hX : Measurable X :=
+    ((measurable_fst.comp (measurable_pi_apply a)).inner
+      (measurable_fst.comp (measurable_pi_apply b))).const_mul _
+  have hfb (σ : R_rep → ℝ^(N + 1)) :
+      |f σ| ≤ (|((N : ℝ) + 1)⁻¹| + |c|) ^ 4 * ∏ i, (1 + ‖σ i‖) ^ 8 := by
+    dsimp only [f]
+    rw [abs_pow]
+    have hpoly := abs_scaled_inner_sub_le_prod_one_add_norm
+      (X := fun x : ℝ^(N + 1) => x) (fun _ => le_rfl) (((N : ℝ) + 1)⁻¹) c a b σ
+    refine (pow_le_pow_left₀ (abs_nonneg _) hpoly 4).trans_eq ?_
+    rw [mul_pow, ← Finset.prod_pow]
+    simp_rw [← pow_mul]
+  have hbound : |m - c| ≤ C + Q := by
+    have hm : 0 ≤ m ∧ m ≤ Q := by
+      dsimp only [m]
+      split <;> constructor <;> linarith
+    have hm_abs : |m| ≤ Q := (abs_of_nonneg hm.1).trans_le hm.2
+    exact (abs_sub m c).trans ((add_le_add hm_abs hc).trans_eq (add_comm Q C))
+  have hκpos : 0 < κ := hκ₀.trans_le hκ
+  have hstate (s : ℝ) := shcherbinaTirozziAuxCavity_state_properties
+    (R_rep := R_rep) (N := N) (M := M) (h := h) (r := r) (v := s) (q := q) (ρ := ρ)
+    hκpos hrr ht0 ht1 hu1.continuous.measurable hu0
+    (show (κ⁻¹ + 1)⁻¹ < κ from inv_lt_of_inv_lt₀ hκpos (by linarith))
+  have hmoment (s : ℝ) (k : ℕ) (hk : k ≠ 0)
+      (hi : Integrable (fun w => ∫ σ, |X σ - m| ^ (2 * k)
+        ∂(Measure.pi fun _ : R_rep => G s w)) auxLaw[N, M, r])
+      (hle : ∫ w, ∫ σ, |X σ - m| ^ (2 * k)
+        ∂(Measure.pi fun _ : R_rep => G s w) ∂auxLaw[N, M, r] ≤ B) :
+      Integrable (fun w => ∫ σ, (X σ - c) ^ (2 * k)
+        ∂(Measure.pi fun _ : R_rep => G s w)) auxLaw[N, M, r] ∧
+        ∫ w, ∫ σ, (X σ - c) ^ (2 * k) ∂(Measure.pi fun _ : R_rep => G s w)
+          ∂auxLaw[N, M, r] ≤ (4 * (B' + (C + Q) ^ 2)) ^ k := by
+    have (w : AuxDis[N, M]) : IsProbabilityMeasure (G s w) := (hstate s).1 w
+    have habs (x : ℝ) : |x| ^ (2 * k) = x ^ (2 * k) := by
+      rw [← abs_pow, abs_of_nonneg ((even_two_mul k).pow_nonneg _)]
+    have hi_inner (w : AuxDis[N, M]) :
+        Integrable (fun σ => (X σ - m) ^ (2 * k)) (Measure.pi fun _ : R_rep => G s w) := by
+      have hp : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) (G s w) :=
+        measurable_fst.aestronglyMeasurable
+      have hmem := memLp_bilin_sub_pi_of_integrable_exp_sq_norm (G s w)
+        (((N : ℝ) + 1)⁻¹ • innerSL ℝ) hp (show 0 < κ⁻¹ + 1 by positivity)
+        ((hstate s).2.1 w) hp hp (fun _ => le_rfl) (fun _ => le_rfl) m a b (2 * k)
+      exact (hmem.integrable_norm_pow (by omega)).congr (ae_of_all _ fun σ => by
+        dsimp only
+        rw [Real.norm_eq_abs, habs]
+        rfl)
+    simp_rw [habs] at hi hle
+    have hB' : 1 ≤ B' := le_max_left _ _
+    have hconst : (m - c) ^ (2 * k) ≤ ((C + Q) ^ 2) ^ k := by
+      rw [← habs, pow_mul]
+      exact pow_le_pow_left₀ (by positivity) (pow_le_pow_left₀ (abs_nonneg _) hbound 2) k
+    have hshift := integral_integral_sub_pow_le_of_center hX hk (center := fun _ => m) c
+      ((hstate s).2.2 _ ((hX.sub_const c).pow_const _)) hi_inner
+      (show 0 ≤ B' by linarith) (sq_nonneg (C + Q)) hi
+      (hle.trans ((le_max_right 1 B).trans (le_self_pow₀ hB' hk)))
+      (integrable_const _) (by simpa only [integral_const, probReal_univ, one_smul] using hconst)
+    exact hshift
+  have h4 (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) :=
+    hmom N M κ h t s q ρ rBar r u D a b hκ hh ht0 ht1 hs.1 hs.2 hq0 hqρ hρQ hrr hrR
+      hdiff hM hconc hu0 hu1 hu2 hD hD₂ huD
+  have h8 : ∀ s ∈ Icc (0 : ℝ) 1,
+      ∫ w, ∫ σ, f (fun i => (σ i).1) ^ 2 ∂(Measure.pi fun _ : R_rep => G s w)
+        ∂auxLaw[N, M, r] ≤ A ^ 2 := fun s hs => by
+    have h := (hmoment s 4 (by decide) (h4 s hs).2.2.2.2.1 (h4 s hs).2.2.2.2.2).2
+    simpa only [f, X, A, ← pow_mul] using h
+  have hvi : Integrable (fun w =>
+      ∫ σ, f (fun i => (σ i).1) ∂(Measure.pi fun _ : R_rep => G v w)) auxLaw[N, M, r] :=
+    (hmoment v 2 (by decide) (h4 v hv).2.2.1 (h4 v hv).2.2.2.1).1
+  refine ⟨hvi, (htransfer N M κ h t q ρ rBar r u (A := A) hκ hh ht0 ht1 hq0 hqρ hρQ hrr hrR
+    hdiff hM hconc hu0 hu1 hu2 hD hD₂ huD hf (fun _ => by dsimp only [f]; positivity)
+    hfb (sq_nonneg _) hv h8).trans ?_⟩
+  have herr : Real.exp (-((N : ℝ) + 1)) * A ≤
+      (4 ^ 4 * A) * ((N : ℝ) + 1)⁻¹ ^ 4 := by
+    calc
+      _ ≤ ((4 : ℝ) / ((N : ℝ) + 1)) ^ 4 * A :=
+        mul_le_mul_of_nonneg_right (Real.exp_neg_le_natCast_div_pow (by positivity) 4)
+          (sq_nonneg _)
+      _ = _ := by rw [div_eq_mul_inv, mul_pow]; ring
+  let J := ∫ d, ∫ σ, f σ ∂(Measure.pi fun _ : R_rep => G_full d) ∂P_full
+  let C' : ℝ := max 1 (4 ^ 4 * A)
+  let δ : ℝ := ((N : ℝ) + 1)⁻¹ ^ 4
+  change L * (J + Real.exp (-((N : ℝ) + 1)) * A) ≤ (L * C') * (J + δ)
+  rw [mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ hL.le
+  calc
+    _ ≤ C' * J + C' * δ := by
+      have hJ : 0 ≤ J :=
+        integral_nonneg fun _ => integral_nonneg fun _ => by dsimp only [f]; positivity
+      exact add_le_add (le_mul_of_one_le_left hJ (le_max_left _ _))
+        (herr.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)))
+    _ = _ := (mul_add _ _ _).symm
 
 end SpinGlasses
