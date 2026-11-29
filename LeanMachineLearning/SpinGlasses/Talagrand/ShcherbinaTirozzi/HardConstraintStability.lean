@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintBoundary
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ReplicaSymmetricBounds
 
@@ -415,17 +416,9 @@ theorem isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft
     (hα_lim : Tendsto α atTop (𝓝 α₀)) (hκ_lim : Tendsto κ atTop (𝓝 κ₀))
     (hh_lim : Tendsto h atTop (𝓝 h₀)) (hq_lim : Tendsto q atTop (𝓝 q₀))
     (hρ_lim : Tendsto ρ atTop (𝓝 ρ₀))
-    (hr_eq : ∀ n,
-      let Z := fun y => ∫ ξ, Real.exp (u n (y + Real.sqrt (ρ n - q n) * ξ)) ∂(gaussianReal 0 1)
-      let V := fun y => (∫ ξ, deriv (u n) (y + Real.sqrt (ρ n - q n) * ξ) *
-        Real.exp (u n (y + Real.sqrt (ρ n - q n) * ξ)) ∂(gaussianReal 0 1)) / Z y
-      r n = α n * ∫ z, V (Real.sqrt (q n) * z) ^ 2 ∂(gaussianReal 0 1))
+    (hr_eq : ∀ n, r n = shcherbinaTirozziR (u n) (α n) (q n) (Real.sqrt (ρ n - q n)))
     (hrBar_eq : ∀ n,
-      let Z := fun y => ∫ ξ, Real.exp (u n (y + Real.sqrt (ρ n - q n) * ξ)) ∂(gaussianReal 0 1)
-      let W := fun y => (∫ ξ, (deriv (deriv (u n)) (y + Real.sqrt (ρ n - q n) * ξ) +
-        deriv (u n) (y + Real.sqrt (ρ n - q n) * ξ) ^ 2) *
-        Real.exp (u n (y + Real.sqrt (ρ n - q n) * ξ)) ∂(gaussianReal 0 1)) / Z y
-      rBar n = α n * ∫ z, W (Real.sqrt (q n) * z) ∂(gaussianReal 0 1))
+      rBar n = shcherbinaTirozziRBar (u n) (α n) (q n) (Real.sqrt (ρ n - q n)))
     (hρ_eq : ∀ n, ρ n = (2 * κ n + r n - rBar n)⁻¹ +
       (r n + h n ^ 2) / (2 * κ n + r n - rBar n) ^ 2)
     (hq_eq : ∀ n, q n = (r n + h n ^ 2) / (2 * κ n + r n - rBar n) ^ 2) :
@@ -976,15 +969,8 @@ theorem exists_soft_rs_close_to_hard (κ₀ κ₁ α₀ h₀ τ ε : ℝ)
       Differentiable ℝ u → Differentiable ℝ (deriv u) →
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D₂) →
       Real.exp (u (τ - ε')) ≤ ε' →
-      let Z : ℝ → ℝ := fun y =>
-        ∫ ξ, Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)
-      let V : ℝ → ℝ := fun y => (∫ ξ, deriv u (y + Real.sqrt (ρ - q) * ξ) *
-        Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
-      let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + Real.sqrt (ρ - q) * ξ) +
-          deriv u (y + Real.sqrt (ρ - q) * ξ) ^ 2) *
-        Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
-      r = α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1) →
-      rBar = α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1) →
+      r = shcherbinaTirozziR u α q (Real.sqrt (ρ - q)) →
+      rBar = shcherbinaTirozziRBar u α q (Real.sqrt (ρ - q)) →
       ρ = (2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 →
       q = (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 →
       0 ≤ q₀ → q₀ < ρ₀ →
@@ -1000,14 +986,8 @@ theorem exists_soft_rs_close_to_hard (κ₀ κ₁ α₀ h₀ τ ε : ℝ)
       Differentiable ℝ u ∧ Differentiable ℝ (deriv u) ∧
       (∀ x, |deriv u x| ≤ D) ∧ (∀ x, |deriv (deriv u) x| ≤ D₂) ∧
       Real.exp (u (τ - ((n : ℝ) + 1)⁻¹)) ≤ ((n : ℝ) + 1)⁻¹ ∧
-      (let Z := fun y => ∫ ξ, Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)
-       let V := fun y => (∫ ξ, deriv u (y + Real.sqrt (ρ - q) * ξ) *
-         Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
-       let W := fun y => (∫ ξ, (deriv (deriv u) (y + Real.sqrt (ρ - q) * ξ) +
-           deriv u (y + Real.sqrt (ρ - q) * ξ) ^ 2) *
-         Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
-       r = α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1) ∧
-       rBar = α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1)) ∧
+      r = shcherbinaTirozziR u α q (Real.sqrt (ρ - q)) ∧
+      rBar = shcherbinaTirozziRBar u α q (Real.sqrt (ρ - q)) ∧
       ρ = (2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 ∧
       q = (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 ∧
       0 ≤ q₀ ∧ q₀ < ρ₀ ∧
@@ -1016,21 +996,19 @@ theorem exists_soft_rs_close_to_hard (κ₀ κ₁ α₀ h₀ τ ε : ℝ)
       (ε < |q - q₀| ∨ ε < |ρ - ρ₀|) := fun n => by
     obtain ⟨α, κ, h, q, ρ, r, rBar, q₀, ρ₀, u, D, D₂, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10,
       h11, h12, h13, hrest⟩ := hcon ((n : ℝ) + 1)⁻¹ (by positivity)
-    dsimp only at hrest
-    push Not at hrest
     obtain ⟨h14, h15, h16, h17, h18, h19, h20, h21, hbad⟩ := hrest
     exact ⟨α, κ, h, q, ρ, r, rBar, q₀, ρ₀, u, D, D₂, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10,
-      h11, h12, h13, ⟨h14, h15⟩, h16, h17, h18, h19, h20, h21, by
+      h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, by
         by_contra hok; push Not at hok; linarith [hbad hok.1]⟩
   choose α κ h q ρ r rBar q₀ ρ₀ u D D₂ hα0 hα1 hκ0 hκ1 hh huc hu0 huτ hu1 hu2 hD hD₂
-    huε hr_rBar hρ_eq hq_eq hq₀0 hq₀ρ₀ hcq₀ hcρ₀ hbad using hseq
+    huε hr_eq hrBar_eq hρ_eq hq_eq hq₀0 hq₀ρ₀ hcq₀ hcρ₀ hbad using hseq
   -- Apply Proposition 3.3.3 to get uniform bounds on `(q n, ρ n, (ρ n - q n)⁻¹)`
   obtain ⟨C, hC⟩ := exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations κ₀ κ₁ α₀ h₀ τ
     hκ₀ hα₀ hτ
   have hbd : ∀ n, 0 ≤ q n ∧ q n < ρ n ∧ q n ≤ C ∧ ρ n ≤ C ∧ (ρ n - q n)⁻¹ ≤ C := fun n => by
     obtain ⟨a, b, c, d, e⟩ := hC (α n) (κ n) (h n) (q n) (ρ n) (r n) (rBar n) (u n) (D n) (D₂ n)
       (hα0 n) (hα1 n) (hκ0 n) (hh n) (huc n) (hu0 n) (huτ n) (hu1 n) (hu2 n) (hD n) (hD₂ n)
-      (hr_rBar n).1 (hr_rBar n).2 (hρ_eq n) (hq_eq n)
+      (hr_eq n) (hrBar_eq n) (hρ_eq n) (hq_eq n)
     exact ⟨a, b, c, d, e (hκ1 n)⟩
   -- Uniform bounds for the hard critical points `(q₀ n, ρ₀ n)`
   obtain ⟨C₀, hC₀⟩ := exists_bound_of_shcherbinaTirozziHardFunctional_critical κ₀ κ₁ α₀ h₀ τ
@@ -1099,7 +1077,7 @@ theorem exists_soft_rs_close_to_hard (κ₀ κ₁ α₀ h₀ τ ε : ℝ)
     (fun k => hα0 (φ k)) (fun k => huc (φ k)) (fun k => hu0 (φ k)) (fun k => huτ (φ k))
     (fun k => hu1 (φ k)) (fun k => hu2 (φ k)) (fun k => hD (φ k)) (fun k => hD₂ (φ k))
     (fun k => huε (φ k)) hε_l hα_l hκ_l hh_l hq_l hρ_l
-    (fun k => (hr_rBar (φ k)).1) (fun k => (hr_rBar (φ k)).2)
+    (fun k => hr_eq (φ k)) (fun k => hrBar_eq (φ k))
     (fun k => hρ_eq (φ k)) (fun k => hq_eq (φ k))
   obtain ⟨hcq₀_lim, hcρ₀_lim⟩ := isCritical_shcherbinaTirozziHardFunctional_of_tendsto_hard
     hq₀_lim0 hqρ₀_lim (fun k => hq₀0 (φ k)) (fun k => hq₀ρ₀ (φ k))

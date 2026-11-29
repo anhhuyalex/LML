@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
 
@@ -237,15 +238,8 @@ theorem exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations (κ₀ κ�
       |h| ≤ h₀ → ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) →
       (∀ x, τ ≤ x → u x = 0) → Differentiable ℝ u → Differentiable ℝ (deriv u) →
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D₂) →
-      let Z : ℝ → ℝ := fun y =>
-        ∫ ξ, Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)
-      let V : ℝ → ℝ := fun y => (∫ ξ, deriv u (y + Real.sqrt (ρ - q) * ξ) *
-        Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
-      let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + Real.sqrt (ρ - q) * ξ) +
-          deriv u (y + Real.sqrt (ρ - q) * ξ) ^ 2) *
-        Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
-      r = α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1) →
-      rBar = α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1) →
+      r = shcherbinaTirozziR u α q (Real.sqrt (ρ - q)) →
+      rBar = shcherbinaTirozziRBar u α q (Real.sqrt (ρ - q)) →
       ρ = (2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 →
       q = (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 →
       0 ≤ q ∧ q < ρ ∧ q ≤ C ∧ ρ ≤ C ∧ (κ ≤ κ₁ → (ρ - q)⁻¹ ≤ C) := by
@@ -260,7 +254,16 @@ theorem exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations (κ₀ κ�
   set C₁ : ℝ := 2 * κ₁ / (1 - Real.sqrt (α₁ / 2)) with hC₁
   refine ⟨max (Q + (2 * κ₀)⁻¹) C₁, fun α κ h q ρ r rBar u D D₂ hα0 hα hκ hh huc hu0
     huτ hu1 hu2 hD hD₂ => ?_⟩
-  intro Z V W hr hrBar hρ hqe
+  intro hr hrBar hρ hqe
+  let Z : ℝ → ℝ := fun y =>
+    ∫ ξ, Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)
+  let V : ℝ → ℝ := fun y => (∫ ξ, deriv u (y + Real.sqrt (ρ - q) * ξ) *
+    Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
+  let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + Real.sqrt (ρ - q) * ξ) +
+      deriv u (y + Real.sqrt (ρ - q) * ξ) ^ 2) *
+    Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
+  replace hr : r = α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1) := hr
+  replace hrBar : rBar = α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1) := hrBar
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hαα₁ : α ≤ α₁ := hα.trans (le_max_left _ _)
   -- `r̄ ≤ r`, so the denominator is at least `2 κ`; the equations then give `0 ≤ q < ρ`

@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
+
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedSteinBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
 
@@ -59,73 +61,56 @@ theorem exists_auxCavity_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) 
         ((∑ i : Fin N, x i.castSucc * y i.castSucc) +
           t * (x (Fin.last N) * y (Fin.last N)))) ∧
       (∀ k, Measurable fun x => X x k) ∧ ∀ k x, |X x k| ≤ 1 * (1 + ‖x‖) ^ 1 := by
-  set X : ℝ^(N + 1) → Fin (N + 1) ⊕ Unit → ℝ := fun x =>
-    Sum.elim (fun i => (Real.sqrt (N + 1))⁻¹ *
-      ((if i = Fin.last N then Real.sqrt t else 1) * x i)) 0 with hX
-  set Y : Fin (N + 1) ⊕ Unit → ℝ := Sum.elim 0 fun _ => Real.sqrt q with hY
   have hcast : ∀ i : Fin N, (i.castSucc : Fin (N + 1)) ≠ Fin.last N := fun i =>
     (Fin.castSucc_lt_last i).ne
-  have hXdot : ∀ (x : ℝ^(N + 1)) (w : Fin (N + 1) ⊕ Unit → ℝ), X x ⬝ᵥ w =
-      (Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, w (Sum.inl i.castSucc) * x i.castSucc) +
-        Real.sqrt t * (w (Sum.inl (Fin.last N)) * x (Fin.last N))) := fun x w => by
-    simp only [dotProduct, Fintype.sum_sum_type, hX, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply,
-      zero_mul, Finset.sum_const_zero, add_zero, Fin.sum_univ_castSucc (n := N), hcast,
-      reduceIte, one_mul, mul_add, Finset.mul_sum]
+  have hsN : |(Real.sqrt (N + 1))⁻¹| ≤ 1 := by
+    rw [abs_of_nonneg (by positivity)]
+    exact inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (le_add_of_nonneg_left (Nat.cast_nonneg N)))
+  have hs (i : Fin (N + 1)) :
+      |(Real.sqrt (N + 1))⁻¹ * (if i = Fin.last N then Real.sqrt t else 1)| ≤ 1 := by
+    have h1 : |if i = Fin.last N then Real.sqrt t else 1| ≤ 1 := by
+      split
+      · rw [abs_of_nonneg (Real.sqrt_nonneg _)]; exact Real.sqrt_le_one.2 ht1
+      · simp
+    rw [abs_mul]
+    exact (mul_le_mul hsN h1 (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
+  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb⟩ := exists_weighted_field_coefficients
+    (fun i : Fin (N + 1) => (Real.sqrt (N + 1))⁻¹ * if i = Fin.last N then Real.sqrt t else 1)
+    zero_le_one hs (Real.sqrt q)
+  refine ⟨X, Y, fun x w => ?_, hY, horth, hYY, fun x y => ?_, hXm, fun k x => by
+    simpa only [pow_one] using hXb k x⟩
+  · rw [hX, Fin.sum_univ_castSucc, mul_add, Finset.mul_sum]
+    simp only [hcast, reduceIte, mul_one]
     congr 1
     · exact Finset.sum_congr rfl fun i _ => by ring
     · ring
-  have hYdot : ∀ w : Fin (N + 1) ⊕ Unit → ℝ, Y ⬝ᵥ w = Real.sqrt q * w (Sum.inr ()) := fun w => by
-    simp [dotProduct, Fintype.sum_sum_type, hY]
-  have horth : ∀ x, X x ⬝ᵥ Y = 0 := fun x => by
-    simp [dotProduct, Fintype.sum_sum_type, hX, hY]
-  have hYY : Y ⬝ᵥ Y = Real.sqrt q * Real.sqrt q := by
-    rw [hYdot]
-    simp [hY]
-  have hXX : ∀ x y : ℝ^(N + 1), X x ⬝ᵥ X y =
-      ((N : ℝ) + 1)⁻¹ * ((∑ i : Fin N, x i.castSucc * y i.castSucc) +
-        t * (x (Fin.last N) * y (Fin.last N))) := fun x y => by
-    have hs : (Real.sqrt (N + 1))⁻¹ * (Real.sqrt (N + 1))⁻¹ = ((N : ℝ) + 1)⁻¹ := by
-      rw [← mul_inv, Real.mul_self_sqrt (by positivity)]
-    have ht : Real.sqrt t * Real.sqrt t = t := Real.mul_self_sqrt ht0
-    rw [hXdot]
-    simp only [hX, Sum.elim_inl, hcast, reduceIte, one_mul]
-    rw [← hs, mul_add, mul_add]
-    congr 1
-    · rw [mul_assoc, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    · linear_combination (((Real.sqrt (N + 1))⁻¹ * (Real.sqrt (N + 1))⁻¹) *
-        (x (Fin.last N) * y (Fin.last N))) * ht
-  have hXm : ∀ k, Measurable fun x => X x k := fun k => by
-    cases k with
-    | inl i =>
-      exact (((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable).const_mul
-        _).const_mul _
-    | inr _ => exact measurable_const
-  have hXb : ∀ k x, |X x k| ≤ 1 * (1 + ‖x‖) ^ 1 := fun k x => by
-    rw [one_mul, pow_one]
-    cases k with
-    | inl i =>
-      have hxi : |x i| ≤ ‖x‖ := by simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le x i
-      have hsN : |(Real.sqrt (N + 1))⁻¹| ≤ 1 := by
-        rw [abs_of_nonneg (by positivity)]
-        exact inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (le_add_of_nonneg_left (Nat.cast_nonneg N)))
-      have hst : |if i = Fin.last N then Real.sqrt t else 1| ≤ 1 := by
-        split
-        · rw [abs_of_nonneg (Real.sqrt_nonneg _)]; exact Real.sqrt_le_one.2 ht1
-        · simp
-      simp only [hX, Sum.elim_inl]
-      rw [abs_mul, abs_mul]
-      refine (mul_le_of_le_one_left (by positivity) hsN).trans ?_
-      refine (mul_le_of_le_one_left (abs_nonneg _) hst).trans ?_
-      linarith
-    | inr _ =>
-      simp only [hX, Sum.elim_inr, Pi.zero_apply, abs_zero]
-      positivity
-  exact ⟨X, Y, hXdot, hYdot, horth, hYY, hXX, hXm, hXb⟩
+  · have hs2 : (Real.sqrt (N + 1))⁻¹ ^ 2 = ((N : ℝ) + 1)⁻¹ := by
+      rw [inv_pow, Real.sq_sqrt (by positivity)]
+    have ht : Real.sqrt t ^ 2 = t := Real.sq_sqrt ht0
+    rw [hXX, Fin.sum_univ_castSucc, mul_add, Finset.mul_sum]
+    simp only [hcast, reduceIte, mul_one, mul_pow, hs2, ht]
+    ring
+
+/-- The coefficient vectors at the full-spin endpoint `t = 1`, where the field is the plain
+inner product of the spins with the Gaussians. -/
+theorem exists_auxCavity_field_coefficients_one (N : ℕ) (q : ℝ) :
+    ∃ (X : ℝ^(N + 1) → Fin (N + 1) ⊕ Unit → ℝ) (Y : Fin (N + 1) ⊕ Unit → ℝ),
+      (∀ x w, X x ⬝ᵥ w = (Real.sqrt (N + 1))⁻¹ * ∑ i, w (Sum.inl i) * x i) ∧
+      (∀ w, Y ⬝ᵥ w = Real.sqrt q * w (Sum.inr ())) ∧
+      (∀ x, X x ⬝ᵥ Y = 0) ∧ Y ⬝ᵥ Y = Real.sqrt q * Real.sqrt q ∧
+      (∀ x y, X x ⬝ᵥ X y = ((N : ℝ) + 1)⁻¹ * ∑ i, x i * y i) ∧
+      (∀ k, Measurable fun x => X x k) ∧ ∀ k x, |X x k| ≤ 1 * (1 + ‖x‖) ^ 1 := by
+  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb⟩ :=
+    exists_auxCavity_field_coefficients N (t := 1) zero_le_one le_rfl q
+  refine ⟨X, Y, fun x w => ?_, hY, horth, hYY, fun x y => ?_, hXm, hXb⟩
+  · rw [hX]
+    simp only [Real.sqrt_one, one_mul, Fin.sum_univ_castSucc
+      (fun i : Fin (N + 1) => w (Sum.inl i) * x i)]
+  · rw [hXX, Fin.sum_univ_castSucc (fun i => x i * y i), one_mul]
 
 /-- All polynomial moments of the confinement constants of the cavity Hamiltonian are finite
 under the old disorder. -/
-private theorem integrable_cavity_confinement_pow (κ h : ℝ) (r : ℝ≥0) {rBar : ℝ}
+theorem integrable_cavity_confinement_pow (κ h : ℝ) (r : ℝ≥0) {rBar : ℝ}
     (hrr : rBar ≤ r) (u : ℝ → ℝ) {D₁ : ℝ} (hD0 : 0 ≤ D₁) (deg : ℕ) :
     Integrable (fun d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) =>
         (1 + (|h| * (∑ i, |d.2.2 i|) + |d.1|) +

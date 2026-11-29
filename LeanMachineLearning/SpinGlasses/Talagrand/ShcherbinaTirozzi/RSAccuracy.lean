@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapRate
@@ -504,13 +505,8 @@ theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_of_rsParameters
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       Differentiable ℝ u → Differentiable ℝ (deriv u) →
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
-      let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
-      let V : ℝ → ℝ := fun y => (∫ ξ, deriv u (y + c * ξ) *
-        Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
-      let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + c * ξ) +
-        deriv u (y + c * ξ) ^ 2) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
-      let r : ℝ := α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1)
-      let rBar : ℝ := α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1)
+      let r : ℝ := shcherbinaTirozziR u α q c
+      let rBar : ℝ := shcherbinaTirozziRBar u α q c
       let G (s : ℝ) (d : Dis[N, M]) : Measure (ℝ^(N + 1)) :=
         volume.tilted fun σ =>
           -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar s d.1 u d.2.1 d.2.2 σ
@@ -529,7 +525,7 @@ theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_of_rsParameters
     (α₀ * D ^ 2) (α₀ * (|D| + 2 * D ^ 2)) hκ₀ (by positivity) (by positivity)
   refine ⟨K₁ + K₂, by positivity, fun N M κ h t α q c u hκ hh ht0 ht1 hα hα1 hM huc hu0 hgrow
     hu1 hu2 hD1 hD2 => ?_⟩
-  intro Z V W r rBar G
+  intro r rBar G
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
   obtain ⟨hr0, hrR, hrr, hdiff⟩ := shcherbinaTirozzi_rsParameters_uniform_bounds huc hu0 hu1
     hu2 hD1 hD2 hα hα1 q c
@@ -572,13 +568,8 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
       let ρ : ℝ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
       let q : ℝ := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
       let c : ℝ := Real.sqrt (ρ - q)
-      let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
-      let V : ℝ → ℝ := fun y =>
-        (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
-      let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
-        Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
-      let r : ℝ := (M / (N + 1)) * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1)
-      let rBar : ℝ := (M / (N + 1)) * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1)
+      let r : ℝ := shcherbinaTirozziR u (M / (N + 1)) q c
+      let rBar : ℝ := shcherbinaTirozziRBar u (M / (N + 1)) q c
       let a : ℝ := 2 * κ + r - rBar
       0 < a ∧
         |ρ - (a⁻¹ + (r + h ^ 2) / a ^ 2)| ≤ K / Real.sqrt ((N : ℝ) + 1) ∧
@@ -591,7 +582,12 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
   set K : ℝ := K_inc + 2 * B with hK
   have hK0 : 0 < K := by positivity
   refine ⟨K, hK0, fun N M κ h u hκ hh hM huc hu0 hgrow hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4 => ?_⟩
-  intro P G ρ q c Z V W r rBar a
+  intro P G ρ q c r rBar a
+  let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
+  let V : ℝ → ℝ := fun y =>
+    (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
+  let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
+    Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
   -- Physical parameter bounds
@@ -630,8 +626,8 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
   rw [hres_ρ', hres_q']
   rcases M with _ | M
   -- With no constraint the cavity path is constant, so both increments vanish.
-  · have hr_zero : r = 0 := by dsimp only [r]; simp
-    have hrBar_zero : rBar = 0 := by dsimp only [rBar]; simp
+  · have hr_zero : r = 0 := by dsimp only [r, shcherbinaTirozziR]; simp
+    have hrBar_zero : rBar = 0 := by dsimp only [rBar, shcherbinaTirozziRBar]; simp
     have hy0 : gaussianReal 0 r.toNNReal = Measure.dirac 0 := by
       rw [hr_zero, Real.toNNReal_zero, gaussianReal_zero_var]
     have hG0 (d : (Fin 0 → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :

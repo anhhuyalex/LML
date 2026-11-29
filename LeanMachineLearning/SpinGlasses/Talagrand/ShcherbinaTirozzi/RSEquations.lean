@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
@@ -85,15 +86,10 @@ theorem shcherbinaTirozzi_rsParameters_uniform_bounds {u : ℝ → ℝ}
     (huc : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u)
     (hu2 : Differentiable ℝ (deriv u)) {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
     (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) {α α₀ : ℝ} (hα : 0 ≤ α) (hα₀ : α ≤ α₀) (q c : ℝ) :
-    let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
-    let V : ℝ → ℝ := fun y => (∫ ξ, deriv u (y + c * ξ) *
-      Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
-    let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + c * ξ) +
-      deriv u (y + c * ξ) ^ 2) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
-    let r : ℝ := α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1)
-    let rBar : ℝ := α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1)
+    let r : ℝ := shcherbinaTirozziR u α q c
+    let rBar : ℝ := shcherbinaTirozziRBar u α q c
     0 ≤ r ∧ r ≤ α₀ * D ^ 2 ∧ rBar ≤ r ∧ r - rBar ≤ α₀ * (D₂ + 2 * D ^ 2) := by
-  intro Z V W r rBar
+  intro r rBar
   obtain ⟨hr0, hrD, hrr, hlow⟩ := shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD hD₂
     hα q c
   change 0 ≤ r at hr0

@@ -81,7 +81,8 @@ theorem integral_apply_shcherbinaTirozziCavity_one {E : Type*}
   obtain ⟨F, hF⟩ : ∃ F : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → E, ∀ e, F e =
       Φ (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u e.1 e.2 σ) :=
     ⟨_, fun _ => rfl⟩
-  have h1 (d : Dis[N, M]) : Φ (volume.tilted fun σ =>
+  have h1 (d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :
+      Φ (volume.tilted fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar 1 d.1 u d.2.1 d.2.2 σ) = F d.2 := by
     simp only [hF, shcherbinaTirozziCavityHamiltonian_one]
   simp only [h1, ← hF]

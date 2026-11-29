@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
@@ -1140,11 +1141,8 @@ theorem exists_shcherbinaTirozziAuxCavity_overlap_tails_and_moments
   have hum : Measurable u := hu1.continuous.measurable
   have hq_t : 0 ≤ (1 - t) * ((r : ℝ) - rBar) :=
     mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
-  have ha : K₁⁻¹ < κ := by
-    refine inv_lt_of_inv_lt₀ hκ0 (lt_of_lt_of_le ?_
-      ((div_le_div_of_nonneg_left (by norm_num) hκ₀ hκ).trans hK₁_ge₀))
-    rw [inv_eq_one_div]
-    exact div_lt_div_of_pos_right (by norm_num) hκ0
+  have ha : K₁⁻¹ < κ :=
+    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK₁_ge₀
   have hstate := shcherbinaTirozziAuxCavity_state_properties (R_rep := R_rep) (N := N) (M := M)
     (h := h) hκ0 hrr ht0 ht1 hum hu0 ha (r := r) (v := v) (q := q) (ρ := ρ)
   have : ∀ w, IsProbabilityMeasure (G_aux w) := fun w => hstate.1 w

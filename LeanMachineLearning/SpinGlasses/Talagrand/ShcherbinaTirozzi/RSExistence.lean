@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteMeasureExpContinuity
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSAccuracy
 
 /-!
@@ -129,14 +130,8 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
       Tendsto (κ ∘ φ) atTop (𝓝 κ') ∧ Tendsto (h ∘ φ) atTop (𝓝 h') ∧
       Tendsto (fun k => q_fn (N (φ k)) (M (φ k)) (κ (φ k)) (h (φ k))) atTop (𝓝 q') ∧
       Tendsto (fun k => ρ_fn (N (φ k)) (M (φ k)) (κ (φ k)) (h (φ k))) atTop (𝓝 ρ') ∧
-      let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + Real.sqrt (ρ' - q') * ξ)) ∂(gaussianReal 0 1)
-      let V : ℝ → ℝ := fun y => (∫ ξ, deriv u (y + Real.sqrt (ρ' - q') * ξ) *
-        Real.exp (u (y + Real.sqrt (ρ' - q') * ξ)) ∂(gaussianReal 0 1)) / Z y
-      let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + Real.sqrt (ρ' - q') * ξ) +
-          deriv u (y + Real.sqrt (ρ' - q') * ξ) ^ 2) *
-        Real.exp (u (y + Real.sqrt (ρ' - q') * ξ)) ∂(gaussianReal 0 1)) / Z y
-      let r : ℝ := α' * ∫ z, V (Real.sqrt q' * z) ^ 2 ∂(gaussianReal 0 1)
-      let rBar : ℝ := α' * ∫ z, W (Real.sqrt q' * z) ∂(gaussianReal 0 1)
+      let r : ℝ := shcherbinaTirozziR u α' q' (Real.sqrt (ρ' - q'))
+      let rBar : ℝ := shcherbinaTirozziRBar u α' q' (Real.sqrt (ρ' - q'))
       0 < 2 * κ' + r - rBar ∧
         ρ' = (2 * κ' + r - rBar)⁻¹ + (r + h' ^ 2) / (2 * κ' + r - rBar) ^ 2 ∧
         q' = (r + h' ^ 2) / (2 * κ' + r - rBar) ^ 2 := by
@@ -286,14 +281,8 @@ theorem exists_shcherbinaTirozzi_rsEquations_solution {α κ h D : ℝ} (hα0 : 
     (hD3 : ∀ x, |deriv (deriv (deriv u)) x| ≤ D)
     (hD4 : ∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D) :
     ∃ q ρ : ℝ, 0 ≤ q ∧ q < ρ ∧
-      let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)
-      let V : ℝ → ℝ := fun y => (∫ ξ, deriv u (y + Real.sqrt (ρ - q) * ξ) *
-        Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
-      let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + Real.sqrt (ρ - q) * ξ) +
-          deriv u (y + Real.sqrt (ρ - q) * ξ) ^ 2) *
-        Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
-      let r : ℝ := α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1)
-      let rBar : ℝ := α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1)
+      let r : ℝ := shcherbinaTirozziR u α q (Real.sqrt (ρ - q))
+      let rBar : ℝ := shcherbinaTirozziRBar u α q (Real.sqrt (ρ - q))
       0 < 2 * κ + r - rBar ∧
         ρ = (2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 ∧
         q = (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 := by
@@ -345,15 +334,8 @@ theorem exists_shcherbinaTirozzi_rsEquations_near_of_large
       (M : ℝ) / ((N : ℝ) + 1) ≤ α₀ → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ →
       ∃ α' κ' h' q' ρ' : ℝ,
         0 ≤ α' ∧ α' ≤ α₀ ∧ κ₀ ≤ κ' ∧ κ' ≤ κ₁ ∧ |h'| ≤ h₀ ∧ 0 ≤ q' ∧ q' < ρ' ∧
-        (let Z : ℝ → ℝ := fun y =>
-          ∫ ξ, Real.exp (u (y + Real.sqrt (ρ' - q') * ξ)) ∂(gaussianReal 0 1)
-         let V : ℝ → ℝ := fun y => (∫ ξ, deriv u (y + Real.sqrt (ρ' - q') * ξ) *
-           Real.exp (u (y + Real.sqrt (ρ' - q') * ξ)) ∂(gaussianReal 0 1)) / Z y
-         let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + Real.sqrt (ρ' - q') * ξ) +
-             deriv u (y + Real.sqrt (ρ' - q') * ξ) ^ 2) *
-           Real.exp (u (y + Real.sqrt (ρ' - q') * ξ)) ∂(gaussianReal 0 1)) / Z y
-         let r : ℝ := α' * ∫ z, V (Real.sqrt q' * z) ^ 2 ∂(gaussianReal 0 1)
-         let rBar : ℝ := α' * ∫ z, W (Real.sqrt q' * z) ∂(gaussianReal 0 1)
+        (let r : ℝ := shcherbinaTirozziR u α' q' (Real.sqrt (ρ' - q'))
+         let rBar : ℝ := shcherbinaTirozziRBar u α' q' (Real.sqrt (ρ' - q'))
          0 < 2 * κ' + r - rBar ∧
            ρ' = (2 * κ' + r - rBar)⁻¹ + (r + h' ^ 2) / (2 * κ' + r - rBar) ^ 2 ∧
            q' = (r + h' ^ 2) / (2 * κ' + r - rBar) ^ 2) ∧

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import Mathlib.Analysis.MeanInequalities
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinAssembly
@@ -106,11 +107,8 @@ private lemma integrable_and_integral_mul_four_last_spin_sq_le
         ∂(Measure.pi fun _ : R_big => G_aux w) ∂auxLaw[N, M, r] ≤ 24 * K_last ^ 5 := by
   intro E_old S_v G_aux hlast_i hlast_le
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have ha_last : K_last⁻¹ < κ := by
-    refine inv_lt_of_inv_lt₀ hκ0 (lt_of_lt_of_le ?_
-      ((div_le_div_of_nonneg_left (by norm_num) hκ₀ hκ).trans hK_last_ge))
-    rw [inv_eq_one_div]
-    exact div_lt_div_of_pos_right (by norm_num) hκ0
+  have ha_last : K_last⁻¹ < κ :=
+    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK_last_ge
   have hstate := shcherbinaTirozziAuxCavity_state_properties (R_rep := R_big) (N := N) (M := M)
     (h := h) hκ0 hrr ht0 ht1 hum hu0 ha_last (r := r) (v := s) (q := q) (ρ := ρ)
   have hprob : ∀ w, IsProbabilityMeasure (G_aux w) := fun w => hstate.1 w

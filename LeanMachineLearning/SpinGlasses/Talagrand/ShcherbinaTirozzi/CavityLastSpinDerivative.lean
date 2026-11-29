@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
@@ -43,6 +44,8 @@ The proof follows Talagrand's Eq. (3.108)--(3.110):
 
 ## Main declarations
 
+* `SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le`: the auxiliary `L²`
+  overlap deviation is controlled by the one at `t`.
 * `SpinGlasses.exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le`: general `ν_{t,1}(B_1 g) -
   ν_{t,0}(B_0 g)` comparison bound (Eqs. (3.108)--(3.110)) for any observable `g` of polynomial
   growth with bounded `L²` norm along `ν_{t,v}`.
@@ -398,7 +401,7 @@ private lemma integrable_overlap_dev_pow_four {R_big : Type*} [Fintype R_big] {N
 /-- Under `ν_{t,v}`, the `L²` norm of `R_{a,b} - m_{ab}` is bounded by `K` times
 `√(ν_t((R_{1,1} - ρ)²)) + (N+1)⁻¹` (if `a = b`) or `√(ν_t((R_{1,2} - q)²)) + (N+1)⁻¹`
 (if `a ≠ b`), via Lemma 3.2.9 (Eq. (3.106)) and Eq. (3.104). -/
-private lemma exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
+theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
     (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ)
       {R_big : Type} [Fintype R_big] [DecidableEq R_big] (a b : R_big),
@@ -456,11 +459,8 @@ private lemma exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
   intro P_full E_old S_v G_aux G_full
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
-  have ha_inv : K₁⁻¹ < κ := by
-    refine inv_lt_of_inv_lt₀ hκ0 (lt_of_lt_of_le ?_
-      ((div_le_div_of_nonneg_left (by norm_num) hκ₀ hκ).trans hK₁_ge₀))
-    rw [inv_eq_one_div]
-    exact div_lt_div_of_pos_right (by norm_num) hκ0
+  have ha_inv : K₁⁻¹ < κ :=
+    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK₁_ge₀
   have hstate := shcherbinaTirozziAuxCavity_state_properties (R_rep := R_big) (N := N) (M := M)
     (h := h) hκ0 hrr ht0 ht1 hum hu0 ha_inv (r := r) (v := v) (q := q) (ρ := ρ)
   have : ∀ w, IsProbabilityMeasure (G_aux w) := fun w => hstate.1 w
@@ -751,11 +751,8 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
     have h0 := (abs_nonneg (g 0)).trans (hgb 0)
     have hprod : (0 : ℝ) < ∏ _l : R_rep, (1 + ‖(0 : ℝ^(N + 1))‖) ^ m := by simp
     exact nonneg_of_mul_nonneg_left h0 hprod
-  have ha_inv : K₁⁻¹ < κ := by
-    refine inv_lt_of_inv_lt₀ hκ0 (lt_of_lt_of_le ?_
-      ((div_le_div_of_nonneg_left (by norm_num) hκ₀ hκ).trans hK₁_ge₀))
-    rw [inv_eq_one_div]
-    exact div_lt_div_of_pos_right (by norm_num) hκ0
+  have ha_inv : K₁⁻¹ < κ :=
+    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK₁_ge₀
   let P := (gaussianReal 0 r).prod
     ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
       (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
@@ -1072,11 +1069,8 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
         exact integral_congr_ae (ae_of_all _ fun w =>
           integral_congr_ae (ae_of_all _ fun σ => sq_abs _)))
     -- Part 2: `ν_{t,s}((ε_a ε_b)²) ≤ ν_{t,s}(ε^4) ≤ 2 K_last^3`
-    have ha_last : K_last⁻¹ < κ := by
-      refine inv_lt_of_inv_lt₀ hκ0 (lt_of_lt_of_le ?_
-        ((div_le_div_of_nonneg_left (by norm_num) hκ₀ hκ).trans hK_last_ge))
-      rw [inv_eq_one_div]
-      exact div_lt_div_of_pos_right (by norm_num) hκ0
+    have ha_last : K_last⁻¹ < κ :=
+      inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK_last_ge
     have hstate_last := shcherbinaTirozziAuxCavity_state_properties (R_rep := R_big) (N := N)
       (M := M) (h := h) hκ0 hrr ht0 ht1 hum hu0 ha_last (r := r) (v := s) (q := q) (ρ := ρ)
     have hε4_i : Integrable (fun w => ∫ σ : R_big → ℝ^(N + 1) × ℝ,

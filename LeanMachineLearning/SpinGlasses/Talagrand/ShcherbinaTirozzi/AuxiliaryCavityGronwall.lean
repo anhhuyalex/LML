@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
@@ -353,11 +354,8 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
   let G_aux : AuxDis[N, M] → Measure (ℝ^(N + 1) × ℝ) := fun w =>
     ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
       fun p => E_old w p.1 + u (S_v₀ w p)
-  have ha : K₁⁻¹ < κ := by
-    refine inv_lt_of_inv_lt₀ hκ0 (lt_of_lt_of_le ?_
-      ((div_le_div_of_nonneg_left (by norm_num) hκ₀ hκ).trans hK₁_ge₀))
-    rw [inv_eq_one_div]
-    exact div_lt_div_of_pos_right (by norm_num) hκ0
+  have ha : K₁⁻¹ < κ :=
+    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK₁_ge₀
   have hstate_big := shcherbinaTirozziAuxCavity_state_properties
     (R_rep := Option (Option R_rep)) (N := N) (M := M) (h := h)
     hκ0 hrr ht0 ht1 hum hu0 ha (r := r) (v := v₀) (q := q) (ρ := ρ)

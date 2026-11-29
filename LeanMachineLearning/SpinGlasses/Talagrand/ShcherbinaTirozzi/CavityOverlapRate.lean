@@ -86,7 +86,7 @@ private lemma integrable_and_integral_cavity_last_pow_four_le
       ∫ d, ∫ σ, σ (Fin.last N) ^ 4 ∂(G d) ∂cavLaw[N, M, r] ≤ 2 * K ^ 3 := by
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have ha : K⁻¹ < κ :=
-    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num : (1 : ℝ) < 16) hKκ
+    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hKκ
   have hE : Measurable fun p : Dis[N, M] × ℝ^(N + 1) =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 u p.1.2.1 p.1.2.2 p.2 :=
     (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hum).neg
@@ -261,11 +261,8 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
     isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2 hum hu0 d.2.1 d.2.2
   have hfc_m : Measurable fun σ : R_rep → ℝ^(N + 1) => f σ - c := hf.sub_const c
   have hfc_b : ∀ σ : R_rep → ℝ^(N + 1), |f σ - c| ≤ (C + |c|) * ∏ l, (1 + ‖σ l‖) ^ m := fun σ => by
-    have hprod1 : (1 : ℝ) ≤ ∏ l : R_rep, (1 + ‖σ l‖) ^ m := by
-      have h1 : (∏ _l : R_rep, (1 : ℝ)) ≤ ∏ l : R_rep, (1 + ‖σ l‖) ^ m :=
-        Finset.prod_le_prod₀ (fun _ _ => zero_le_one) fun l _ =>
-          one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg _))
-      simpa only [Finset.prod_const_one] using h1
+    have hprod1 : (1 : ℝ) ≤ ∏ l : R_rep, (1 + ‖σ l‖) ^ m :=
+      Finset.one_le_prod₀ fun _ _ => one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg _))
     have hc_le : |c| ≤ |c| * ∏ l : R_rep, (1 + ‖σ l‖) ^ m :=
       le_mul_of_one_le_right (abs_nonneg c) hprod1
     refine ((abs_sub _ _).trans (add_le_add (hfb σ) hc_le)).trans_eq ?_
