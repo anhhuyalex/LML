@@ -2285,7 +2285,8 @@ This section proves existence and uniqueness of the hard critical point
 (Proposition~3.3.3 and Corollary~3.3.4), and the derivative of the hard RS value
 (Lemma~3.3.6). It bounds the change in the expected log partition function
 when a constraint is added (Lemma~3.3.5) and evaluates the zero-constraint
-case of Theorem~3.3.2. The hard-constraint limit in Theorem~3.3.2 remains open.
+case of Theorem~3.3.2. The increment bounds sum to the free-energy estimate
+in (3.127). A smooth-cutoff corollary gives the order of approximation in (3.128).
 Throughout, $\xi$ is a standard Gaussian, $p(v)=e^{-v^2/2}/\sqrt{2\pi}$ and
 $T(v)=\mathbb P(\xi\ge v)$.
 
@@ -3440,4 +3441,336 @@ The conditional estimate also applies to any given hard critical point. As in
 Theorem~\ref{thm:sg-tal:st-rs-bounds}, $u$ is assumed twice differentiable with bounded $u',u''$ (the
 bounds $D,D_2$ are quantified per $u$ and do not enter $\varepsilon'$). The printed proof on line~9033
 misprints $1/(q_n-\rho_n)\le C$ and $\rho<q$ for $1/(\rho_n-q_n)\le C$ and $q<\rho$.
+\end{remark}
+
+\begin{lemma}[Continuity of the hard Gaussian log average]
+\label{lem:sg-tal:st-gaussian-log-tail-continuous}
+  \lean{ProbabilityTheory.continuous_integral_log_measureReal_gaussianReal_Ici_affine}
+  \leanok
+  \uses{lem:sg-tal:st-mills}
+\talsource{Proof of Theorem~3.3.2}
+
+Write $T(v)=\mathbb P(\xi\ge v)$ for a standard Gaussian $\xi$.
+For a finite measure $\mu$ and a real $X\in L^2(\mu)$, the function
+\[
+ (m,s)\longmapsto \int \log T(m+sX(z))\,d\mu(z)
+\]
+is continuous.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-mills}
+\emph{Step 1 (dominate on a neighborhood).}
+On a bounded neighborhood of the two coefficients, choose $A$ with
+$|m|,|s|\le A$. The quadratic estimate on the log tail gives
+\[
+ |\log T(m+sX(z))|\le C\bigl(1+A(1+|X(z)|)\bigr)^2 .
+\]
+The right side is integrable because $\mu$ is finite and $X\in L^2(\mu)$.
+
+\emph{Step 2 (pass the limit through the integral).}
+For each $z$, the affine argument is continuous and $T$ is continuous
+and positive. Apply dominated convergence.
+
+Formalized in \texttt{MillsRatio}.
+\end{proof}
+
+\begin{lemma}[Uniform approximation of the hard Gaussian log average]
+\label{lem:sg-tal:st-gaussian-log-tail-cutoff}
+  \lean{MeasureTheory.exists_integral_log_sub_le_of_ae_le_of_ae_sub_le,
+        ProbabilityTheory.abs_sub_measureReal_gaussianReal_Ici_le_abs_sub,
+        ProbabilityTheory.measureReal_gaussianReal_Ici_le_integral_exp_comp_add_le,
+        ProbabilityTheory.exists_integral_log_integral_exp_sub_log_gaussianTail_le}
+  \leanok
+  \uses{lem:sg-tal:st-mills}
+\talsource{Proof of Theorem~3.3.2}
+
+Fix a finite measure $\mu$, a real $X\in L^2(\mu)$, a threshold $\tau$ and
+a scale bound $c_0>0$. Write $T(v)=\mathbb P(\xi\ge v)$ for a standard
+Gaussian $\xi$. For every $\varepsilon>0$ there exists $\delta>0$ such that
+the following holds. Suppose $u$ is measurable, $u\le0$, $u=0$ on
+$[\tau,\infty)$ and $e^u\le\delta$ on $(-\infty,\tau-\delta]$.
+For any measurable shift $Y$ with $|Y|\le|X|$ almost everywhere and
+any $c\ge c_0$, both logarithms below are integrable and
+\[
+ 0\le \int \log\mathbb E_\xi e^{u(Y(z)+c\xi)}\,d\mu(z)
+        -\int \log T\bigl((\tau-Y(z))/c\bigr)\,d\mu(z)
+   \le\varepsilon .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-mills}
+Write $a(z)=T((\tau-Y(z))/c)$ and $b(z)=\mathbb E_\xi e^{u(Y(z)+c\xi)}$.
+
+\emph{Step 1 (sandwich the soft average).}
+The weight is one above $\tau$, at most one everywhere, and at most
+$\delta$ below $\tau-\delta$. Integrating these bounds gives
+\[
+ a(z)\le b(z)\le1,\qquad b(z)\le T((\tau-\delta-Y(z))/c)+\delta.
+\]
+The derivative of $T$ is the negative Gaussian density, whose magnitude
+is at most one. Hence $b-a\le\delta(1+1/c_0)$.
+
+\emph{Step 2 (bound both logarithms by one integrable function).}
+Monotonicity of $T$ gives
+\[
+ 0<p(z):=T\bigl((|\tau|+|X(z)|)/c_0\bigr)\le a(z)\le b(z)\le 1 .
+\]
+The quadratic estimate on $|\log T|$ and $X\in L^2(\mu)$ give
+$|\log p|\in L^1(\mu)$. Thus each logarithm is integrable.
+
+\emph{Step 3 (choose the width before the potential).}
+If $b-a\le t$ and $p\le a\le b\le1$, then
+\[
+ 0\le \log b-\log a\le \min\bigl(|\log p|,t/p\bigr).
+\]
+The second bound follows from $\log(b/a)\le b/a-1$.
+As $t\downarrow0$, the integral of the minimum tends to zero by
+dominated convergence. Take $t=\delta(1+1/c_0)$.
+
+Formalized in \texttt{LogTailApproximation}, \texttt{LogApproximation},
+and \texttt{MillsRatio}.
+\end{proof}
+
+\begin{remark}[Cutoff hypotheses]
+\talsource{Eqs.~(3.124)--(3.126)}
+
+The book assumes a concave nonpositive $u$, a zero plateau above $\tau$,
+the one-point bound $e^{u(\tau-\delta)}\le\delta$, and four bounded
+derivatives. Concavity and the plateau imply that $u$ is nondecreasing,
+so the one-point bound holds throughout $(-\infty,\tau-\delta]$.
+The Gaussian estimate uses this interval bound and measurability.
+Its width is independent of all derivative bounds. In the model,
+$Y(z)=\sqrt q\,z$ and $c=\sqrt{\rho-q}$, so the required
+scale bound comes from a uniform lower bound on the overlap gap.
+The middle logarithm in the book's proof has a missing exponential.
+The Lean formula integrates $e^u$ inside the logarithm.
+\end{remark}
+
+\begin{lemma}[The empirical overlaps approach the hard critical point]
+\label{lem:sg-tal:st-empirical-hard-overlaps}
+  \lean{SpinGlasses.exists_abs_shcherbinaTirozzi_overlapMeans_sub_hard_le_of_large}
+  \leanok
+  \uses{thm:sg-tal:st-soft-existence, cor:sg-tal:st-soft-hard-stability}
+\talsource{Proof of Theorem~3.3.2}
+
+Fix $0<\kappa_0$, $\alpha_0<2$, $\tau\ge0$, bounds $\kappa_1,h_0$ and a
+tolerance $\varepsilon>0$. There is a width $\delta>0$ such that for
+any cutoff $u$ satisfying (3.124)--(3.126), including concavity and
+$u\le0$, there is a minimum spin count above which the following holds.
+At load $\alpha=M/(N+1)\le\alpha_0$, with
+$\kappa\in[\kappa_0,\kappa_1]$ and $|h|\le h_0$, the empirical means
+of the off-diagonal and diagonal overlaps obey
+\[
+ |q_{N+1,M}-q_0|\le\varepsilon,\qquad
+ |\rho_{N+1,M}-\rho_0|\le\varepsilon ,
+\]
+where $(q_0,\rho_0)$ is the hard critical point at $(\alpha,\kappa,h)$.
+Here (3.125) is imposed at width $\delta$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-soft-existence, cor:sg-tal:st-soft-hard-stability}
+Choose a distance for perturbing the parameters so that hard critical
+points change by at most $\varepsilon/3$ in each coordinate.
+Choose $\delta$ from Corollary~\ref{cor:sg-tal:st-soft-hard-stability}
+for tolerance $\varepsilon/3$. Then, for fixed $u$ and large $N$, there is
+an exact soft solution $(q',\rho')$ at nearby parameters in the same box,
+within $\varepsilon/3$ of the empirical means. Write $(q'_0,\rho'_0)$ for
+the hard point at those parameters.
+
+The three bounds, from finite-size approximation, cutoff stability, and
+continuity of the hard point, give
+\[
+ |q_{N+1,M}-q_0|
+ \le |q_{N+1,M}-q'|+|q'-q'_0|+|q'_0-q_0|
+ \le \varepsilon .
+\]
+Use the same three bounds on the diagonal overlap.
+
+Formalized in \texttt{HardConstraintExistence}.
+\end{proof}
+
+\begin{lemma}[Comparison of one additional row with the hard Gaussian tail]
+\label{lem:sg-tal:st-log-partition-increment-hard}
+  \lean{SpinGlasses.exists_abs_shcherbinaTirozzi_logPartition_succ_sub_hard_le_of_large}
+  \leanok
+  \uses{lem:sg-tal:st-empirical-hard-overlaps, lem:sg-tal:st-log-partition-increment-bound,
+        lem:sg-tal:st-gaussian-log-tail-cutoff, lem:sg-tal:st-gaussian-log-tail-continuous}
+\talsource{Proof of Theorem~3.3.2}
+
+Use the parameter and cutoff hypotheses of
+Lemma~\ref{lem:sg-tal:st-empirical-hard-overlaps}. Write $n=N+1$,
+$L_m=\mathbb E\log Z_m$ for the model with $m$ rows, and
+\[
+  B(q,\rho)=\mathbb E_z\log T\bigl((\tau-\sqrt q\,z)/\sqrt{\rho-q}\bigr).
+\]
+For every $\varepsilon>0$ a sufficiently narrow cutoff and, for that cutoff,
+a sufficiently large $N$ give
+\[
+  |L_{M+1}-L_M-B(q_0,\rho_0)|\le\varepsilon
+\]
+whenever $(M+1)/n\le\alpha_0$. The hard point $(q_0,\rho_0)$ uses the load
+$(M+1)/n$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-empirical-hard-overlaps, lem:sg-tal:st-log-partition-increment-bound,
+        lem:sg-tal:st-gaussian-log-tail-cutoff, lem:sg-tal:st-gaussian-log-tail-continuous}
+Write $(q,\rho)$ for the empirical means with $M+1$ rows and $A$ for the
+soft Gaussian log average at those means.
+
+\emph{Step 1 (control the hard log averages).}
+The hard-point bounds give a common upper bound on $q_0,\rho_0$ and a
+positive common lower bound on $\rho_0-q_0$. Hence overlap means sufficiently
+close to them lie with the hard points in a compact region with gap bounded
+away from zero. Continuity of the Gaussian log average gives uniform
+continuity of $B$ on this region. Choose the overlap tolerance to ensure
+$|B(q,\rho)-B(q_0,\rho_0)|\le\varepsilon/3$.
+
+\emph{Step 2 (choose the cutoff width).}
+Choose the smaller of the widths for the overlap tolerance and for the
+uniform Gaussian log comparison. Concavity lets either comparison use
+this smaller width. The Gaussian estimate gives
+$|A-B(q,\rho)|\le\varepsilon/3$.
+
+\emph{Step 3 (choose the spin count and add the errors).}
+For the fixed cutoff, take $N$ large enough for the overlap comparison
+and for the error $K/\sqrt{N+1}$ of Lemma~\ref{lem:sg-tal:st-log-partition-increment-bound}
+to be at most $\varepsilon/3$. Then
+\[
+  |L_{M+1}-L_M-B(q_0,\rho_0)|
+  \le |L_{M+1}-L_M-A| + |A-B(q,\rho)| + |B(q,\rho)-B(q_0,\rho_0)|
+  \le \varepsilon.
+\]
+
+Formalized in \texttt{FreeEnergyLimit}.
+\end{proof}
+
+\begin{remark}[Normalization and hypotheses for the one-row comparison]
+\talsource{Eqs.~(3.124)--(3.127)}
+The book uses $M$ for the number of rows after adding one. Lean uses
+$M+1$ and counts $N+1$ spins. The comparison is between unnormalized
+quenched logs. The division by $N+1$ belongs to the final summation in
+(3.127). The model uses the four derivative bounds of (3.126) to obtain the
+nearby exact soft solution, and derives the linear lower growth bound
+from the bounded first derivative. The gap bound for the empirical means
+follows from their proximity to the hard point.
+\end{remark}
+
+\begin{theorem}[The replica-symmetric free-energy estimate]
+\label{thm:sg-tal:st-hard-free-energy}
+  \lean{SpinGlasses.exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large}
+  \leanok
+  \uses{lem:sg-tal:st-log-partition-increment-hard, lem:sg-tal:st-rs-envelope,
+        thm:sg-tal:st-hard-existence, lem:sg-tal:st-gaussian-log-tail-continuous}
+\talsource{Theorem~3.3.2, Eq.~(3.127)}
+
+Fix $\alpha_0<2$, $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $\tau\ge0$ and
+$\varepsilon>0$. There is a width $\delta>0$ so that for each concave
+$u\le0$ satisfying (3.124)--(3.126), with (3.125) imposed at width
+$\delta$, the following holds for all sufficiently large $N$. Set
+$n=N+1$ and $\alpha=M/n\le\alpha_0$, and take
+$\kappa\in[\kappa_0,\kappa_1]$ and $|h|\le h_0$. Let $(q_0,\rho_0)$
+be the hard critical point at $(\alpha,\kappa,h)$.
+Then $\log Z_M$ is integrable over the disorder and
+\[
+ \left|\frac{1}{n}\mathbb E\log Z_M -
+       \left(F(\alpha,q_0,\rho_0)+\frac{\log(2e\pi)}2\right)\right|
+ \le\varepsilon .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-log-partition-increment-hard, lem:sg-tal:st-rs-envelope,
+        thm:sg-tal:st-hard-existence, lem:sg-tal:st-gaussian-log-tail-continuous}
+Write $L_m=\mathbb E\log Z_m$, $\alpha_m=m/n$, and
+$V(\alpha)=F(\alpha,q(\alpha),\rho(\alpha))$ on the hard critical branch
+at fixed $\kappa,h$. Write $B_\alpha$ for the hard Gaussian log average
+along the same branch.
+
+\emph{Step 1 (estimate the two increments).}
+The hard critical point is uniformly continuous on the parameter box
+and has a uniform positive gap. The hard log average is uniformly
+continuous on the compact set of overlaps with that gap bound. This
+also gives continuity of $V$ at zero. On the interior of
+$[\alpha_m,\alpha_{m+1}]$ the load is positive, so $q>0$ and (3.130)
+gives $V'=B$. The mean value theorem and uniform continuity give, when
+$1/n$ is small enough,
+\[
+ \left|V(\alpha_{m+1})-V(\alpha_m)-\frac{B_{\alpha_{m+1}}}{n}\right|
+ \le \frac{\varepsilon}{4n}.
+\]
+Choose the cutoff width and then the size bound for the one-row
+comparison with tolerance $\varepsilon/4$. This gives
+\[
+ \left|\frac{L_{m+1}-L_m}{n}-\frac{B_{\alpha_{m+1}}}{n}\right|
+ \le \frac{\varepsilon}{4n}.
+\]
+
+\emph{Step 2 (sum from zero rows).}
+At zero load, direct differentiation gives the critical pair
+$q=h^2/(4\kappa^2)$, $\rho=q+(2\kappa)^{-1}$. By uniqueness it is
+the pair on the branch. The zero-row evaluations give
+$L_0/n=V(0)+\log(2e\pi)/2$. Subtract the two increments and sum:
+\[
+ \left|L_M/n-V(\alpha_M)-\log(2e\pi)/2\right|
+ \le\sum_{m=0}^{M-1}\frac{\varepsilon}{2n}
+ =\frac{M}{n}\frac{\varepsilon}{2}\le\varepsilon .
+\]
+The linear lower bound on $u$ follows from the bound on $u'$ and gives
+integrability of the quenched log partition.
+
+Formalized in \texttt{FreeEnergyLimit}.
+\end{proof}
+
+\begin{remark}[The hypotheses of the free-energy estimate]
+\talsource{Eqs.~(3.124)--(3.127)}
+
+The theorem uses the book's cutoff conditions and bounded derivatives
+of orders one through four. Lean takes a common finite bound for
+these four derivatives. The bound on $h$ is written $|h|\le h_0$,
+and the spin count is $N+1$. The function $V$ in the proof is the
+value of the existing hard functional at its critical point. The
+statement quantifies over that point, whose existence and uniqueness
+are given by Theorem~\ref{thm:sg-tal:st-hard-existence}.
+\end{remark}
+
+\begin{corollary}[Smooth cutoffs approaching the hard constraint]
+\label{cor:sg-tal:st-hard-free-energy-cutoff}
+  \lean{SpinGlasses.exists_smoothCutoff_tendsto_indicator_and_freeEnergy_sub_hard_le}
+  \leanok
+  \uses{lem:sg-tal:st-smooth-cutoff, thm:sg-tal:st-hard-free-energy}
+\talsource{Cutoff order in Eq.~(3.128)}
+
+There are smooth concave potentials $u_j\le0$ for which
+$\exp u_j(x)\to\mathbf 1_{\{x\ge\tau\}}$ for every $x$.
+For every $\varepsilon>0$, for all sufficiently large $j$ and then
+for all sufficiently large $N$ depending on $j$, the bound in
+Theorem~\ref{thm:sg-tal:st-hard-free-energy} holds uniformly on its
+parameter box.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-smooth-cutoff, thm:sg-tal:st-hard-free-energy}
+Apply the smooth cutoff construction at $d_j=1/(j+1)$ with derivatives
+through order four. Above the threshold the exponential is one.
+For fixed $x<\tau$, eventually $x\le\tau-d_j$. Monotonicity then gives
+$0<\exp u_j(x)\le d_j\to0$. For the width $\delta$ supplied by
+Theorem~\ref{thm:sg-tal:st-hard-free-energy}, eventually $d_j\le\delta$, so
+$\exp u_j(\tau-\delta)\le d_j\le\delta$. Apply the theorem to each such
+$u_j$.
+
+Formalized in \texttt{FreeEnergyLimit}.
+\end{proof}
+
+\begin{remark}[The two limits in (3.128)]
+\talsource{Eq.~(3.128)}
+
+The corollary quantifies first over the cutoff index and then over system
+size to a prescribed error. A literal iterated limit also requires proving
+that the inner large-system limit exists for each fixed cutoff. The
+quantitative estimate and this corollary leave that existence question
+open.
 \end{remark}

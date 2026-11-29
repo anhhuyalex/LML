@@ -245,4 +245,55 @@ theorem uniform_close_shcherbinaTirozziHardFunctional_critical
     (by simp only [Prod.dist_eq, Real.dist_eq]; exact max_le hdα (max_le hdκ hdh))
   simpa only [Prod.dist_eq, Real.dist_eq, max_le_iff] using h
 
+/-- In the proof of Talagrand's Theorem 3.3.2, the empirical overlap means for a
+fixed smooth cutoff approach the hard critical point to within a prescribed tolerance,
+uniformly on the load and parameter box when the cutoff is sufficiently narrow. -/
+theorem exists_abs_shcherbinaTirozzi_overlapMeans_sub_hard_le_of_large
+    {κ₀ κ₁ α₀ h₀ τ ε : ℝ} (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) (hε : 0 < ε) :
+    ∃ δ > 0, ∀ {u : ℝ → ℝ} {D : ℝ}, ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) →
+      (∀ x, τ ≤ x → u x = 0) → Real.exp (u (τ - δ)) ≤ δ →
+      Differentiable ℝ u → Differentiable ℝ (deriv u) →
+      Differentiable ℝ (deriv (deriv u)) → Differentiable ℝ (deriv (deriv (deriv u))) →
+      (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
+      (∀ x, |deriv (deriv (deriv u)) x| ≤ D) →
+      (∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D) →
+      ∃ N₀ : ℕ, ∀ (N M : ℕ) (κ h q₀ ρ₀ : ℝ), N₀ ≤ N →
+        let α := (M : ℝ) / ((N : ℝ) + 1)
+        α ≤ α₀ → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → 0 ≤ q₀ → q₀ < ρ₀ →
+        HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ₀) 0 (Ici 0) q₀ →
+        HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ') 0 ρ₀ →
+        let γ := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
+        let P := (Measure.pi fun _ : Fin M => γ).prod γ
+        let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
+          (volume : Measure (EuclideanSpace ℝ (Fin (N + 1)))).tilted
+            fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+        let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
+        let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
+        |q - q₀| ≤ ε ∧ |ρ - ρ₀| ≤ ε := by
+  have hε' : 0 < ε / 3 := by positivity
+  obtain ⟨δ, hδ, hstab⟩ := exists_soft_rs_close_to_hard_unconditional κ₀ κ₁ α₀ h₀ τ _
+    hκ₀ hα₀ hτ hε'
+  obtain ⟨η, hη, huc⟩ := uniform_close_shcherbinaTirozziHardFunctional_critical κ₀ κ₁ α₀ h₀ τ _
+    hκ₀ hα₀ hτ hε'
+  refine ⟨δ, hδ, ?_⟩
+  intro u D hconc hu0 hut hcut hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4
+  obtain ⟨N₀, hnear⟩ := exists_shcherbinaTirozzi_rsEquations_near_of_large (κ₁ := κ₁) (h₀ := h₀)
+    hκ₀ (hα₀.le.trans (by norm_num)) (lt_min hη hε') hconc hu0 hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4
+  refine ⟨N₀, ?_⟩
+  intro N M κ h q₀ ρ₀ hN α ha hk0 hk1 hh hq0 hqρ hcq hcρ γ P G q ρ
+  have ha0 : 0 ≤ α := by dsimp only [α]; positivity
+  obtain ⟨a', k', h', q', ρ', ha'0, ha'1, hk'0, hk'1, hh', -, -, ⟨-, hρ', hq'⟩,
+    da, dk, dh, dq, dρ⟩ := hnear N M κ h hN ha hk0 hk1 hh
+  obtain ⟨q₁, ρ₁, hq₁, hqρ₁, hcq₁, hcρ₁, hq₁', hρ₁'⟩ :=
+    hstab a' k' h' q' ρ' _ _ u D D ha'0 ha'1 hk'0 hk'1 hh' hconc hu0 hut hu1 hu2 hD1 hD2 hcut
+      rfl rfl hρ' hq'
+  obtain ⟨hq01, hρ01⟩ := huc α a' κ k' h h' q₀ ρ₀ q₁ ρ₁ ha0 ha ha'0 ha'1 hk0 hk1 hk'0 hk'1 hh hh'
+    (da.trans (min_le_left _ _)) (dk.trans (min_le_left _ _)) (dh.trans (min_le_left _ _))
+    hq0 hqρ hcq hcρ hq₁ hqρ₁ hcq₁ hcρ₁
+  rw [abs_sub_comm] at hq01 hρ01
+  have hsum {a b c d : ℝ} (hab : |a - b| ≤ min η (ε / 3))
+      (hbc : |b - c| ≤ ε / 3) (hcd : |c - d| ≤ ε / 3) : |a - d| ≤ ε :=
+    (abs_sub_le a b d).trans (by linarith [hab.trans (min_le_right η (ε / 3)), abs_sub_le b c d])
+  exact ⟨hsum dq hq₁' hq01, hsum dρ hρ₁' hρ01⟩
+
 end SpinGlasses

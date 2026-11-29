@@ -52,77 +52,15 @@ theorem continuousOn_integral_log_gaussianTail_ratio (τ : ℝ) :
     ContinuousOn (fun p : ℝ × ℝ => ∫ z, Real.log ((gaussianReal 0 1).real
         (Ici (τ * Real.sqrt (1 + p.1) / Real.sqrt p.2 + -Real.sqrt p.1 * z)))
       ∂(gaussianReal 0 1)) (Ici (0 : ℝ) ×ˢ Ioi (0 : ℝ)) := by
-  intro ⟨x₀, ρ₀⟩ ⟨hx₀, hρ₀⟩
-  obtain ⟨C, hC0, hC⟩ := exists_abs_log_measureReal_gaussianReal_Ici_le
-  set δ : ℝ := min 1 (ρ₀ / 2)
-  have hδ0 : 0 < δ := lt_min one_pos (half_pos hρ₀)
-  set M : ℝ := |τ| * Real.sqrt (1 + (x₀ + 1)) / Real.sqrt (ρ₀ / 2) + Real.sqrt (x₀ + 1) + 1
-  have hM0 : 0 ≤ M := by positivity
-  have hdom : Integrable (fun z : ℝ => C * (1 + M * (1 + |z|)) ^ 2) (gaussianReal 0 1) := by
-    have hid : MemLp (fun z : ℝ => |z|) 2 (gaussianReal 0 1) := (memLp_id_gaussianReal 2).abs
-    have hlin : MemLp (fun z : ℝ => 1 + M * (1 + |z|)) 2 (gaussianReal 0 1) :=
-      (memLp_const 1).add (((memLp_const 1).add hid).const_mul M)
-    exact (hlin.integrable_sq.const_mul C).congr (ae_of_all _ fun _ => rfl)
-  set V : Set (ℝ × ℝ) := (Ici 0 ×ˢ Ioi 0) ∩ Metric.ball (x₀, ρ₀) δ
-  have hVmem : V ∈ 𝓝[Ici 0 ×ˢ Ioi 0] (x₀, ρ₀) :=
-    inter_mem_nhdsWithin _ (Metric.ball_mem_nhds _ hδ0)
-  have hbd : ∀ p ∈ V, ∀ z : ℝ,
-      |Real.log ((gaussianReal 0 1).real
-        (Ici (τ * Real.sqrt (1 + p.1) / Real.sqrt p.2 + -Real.sqrt p.1 * z)))| ≤
-        C * (1 + M * (1 + |z|)) ^ 2 := by
-    intro ⟨x, ρ⟩ ⟨⟨hx, hρ⟩, hball⟩ z
-    rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff] at hball
-    have hx_ub : x ≤ x₀ + 1 := by
-      have : |x - x₀| < 1 := hball.1.trans_le (min_le_left _ _)
-      linarith [(abs_lt.1 this).2]
-    have hρ_lb : ρ₀ / 2 ≤ ρ := by
-      have : |ρ - ρ₀| < ρ₀ / 2 := hball.2.trans_le (min_le_right _ _)
-      linarith [(abs_lt.1 this).1]
-    have hW : |τ * Real.sqrt (1 + x) / Real.sqrt ρ + -Real.sqrt x * z| ≤ M * (1 + |z|) := by
-      have h1 : |τ * Real.sqrt (1 + x) / Real.sqrt ρ| ≤
-          |τ| * Real.sqrt (1 + (x₀ + 1)) / Real.sqrt (ρ₀ / 2) := by
-        rw [abs_div, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
-          abs_of_pos (Real.sqrt_pos.2 hρ)]
-        exact div_le_div₀ (by positivity)
-          (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (by linarith)) (abs_nonneg τ))
-          (Real.sqrt_pos.2 (half_pos hρ₀)) (Real.sqrt_le_sqrt hρ_lb)
-      have h2 : |-Real.sqrt x * z| ≤ Real.sqrt (x₀ + 1) * |z| := by
-        rw [abs_mul, abs_neg, abs_of_nonneg (Real.sqrt_nonneg _)]
-        exact mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hx_ub) (abs_nonneg z)
-      refine (abs_add_le _ _).trans ((add_le_add h1 h2).trans ?_)
-      have h3 : 0 ≤ |z| := abs_nonneg z
-      dsimp only [M]
-      nlinarith [Real.sqrt_nonneg (x₀ + 1),
-        div_nonneg (mul_nonneg (abs_nonneg τ) (Real.sqrt_nonneg (1 + (x₀ + 1))))
-          (Real.sqrt_nonneg (ρ₀ / 2))]
-    refine (hC _).trans ?_
-    exact mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (by positivity) (add_le_add le_rfl hW) 2) hC0
-  have hmeas : ∀ p : ℝ × ℝ, AEStronglyMeasurable (fun z : ℝ =>
-      Real.log ((gaussianReal 0 1).real
-        (Ici (τ * Real.sqrt (1 + p.1) / Real.sqrt p.2 + -Real.sqrt p.1 * z))))
-      (gaussianReal 0 1) := fun p => by
-    have hc : Continuous fun v : ℝ => Real.log ((gaussianReal 0 1).real (Ici v)) :=
-      continuous_iff_continuousAt.2 fun v =>
-        (hasDerivAt_log_measureReal_gaussianReal_Ici v).continuousAt
-    exact (hc.comp (by fun_prop)).aestronglyMeasurable
-  have hpt : ∀ z : ℝ, ContinuousWithinAt (fun p : ℝ × ℝ =>
-      Real.log ((gaussianReal 0 1).real
-        (Ici (τ * Real.sqrt (1 + p.1) / Real.sqrt p.2 + -Real.sqrt p.1 * z))))
-      (Ici 0 ×ˢ Ioi 0) (x₀, ρ₀) := fun z => by
-    have hc : Continuous fun v : ℝ => Real.log ((gaussianReal 0 1).real (Ici v)) :=
-      continuous_iff_continuousAt.2 fun v =>
-        (hasDerivAt_log_measureReal_gaussianReal_Ici v).continuousAt
-    have harg : ContinuousAt (fun p : ℝ × ℝ =>
-        τ * Real.sqrt (1 + p.1) / Real.sqrt p.2 + -Real.sqrt p.1 * z) (x₀, ρ₀) := by
-      refine ContinuousAt.add ?_ (by fun_prop)
-      refine ContinuousAt.div (by fun_prop) (by fun_prop) (Real.sqrt_pos.2 hρ₀).ne'
-    exact (hc.continuousAt.comp harg).continuousWithinAt
-  exact continuousWithinAt_of_dominated (bound := fun z => C * (1 + M * (1 + |z|)) ^ 2)
-    (Eventually.of_forall hmeas)
-    (eventually_of_mem hVmem fun p hp => ae_of_all _ fun z => by
-      rw [Real.norm_eq_abs]; exact hbd p hp z)
-    hdom (ae_of_all _ hpt)
+  intro p hp
+  have hρ : 0 < p.2 := hp.2
+  have harg : ContinuousAt
+      (fun w : ℝ × ℝ => (τ * Real.sqrt (1 + w.1) / Real.sqrt w.2, -Real.sqrt w.1)) p := by
+    apply ContinuousAt.prodMk
+    · exact ContinuousAt.div (by fun_prop) (by fun_prop) (Real.sqrt_pos.2 hρ).ne'
+    · fun_prop
+  exact ((continuous_integral_log_measureReal_gaussianReal_Ici_affine
+    (memLp_id_gaussianReal 2)).continuousAt.comp harg).continuousWithinAt
 
 /-- **Critical points depend continuously on the load:** if `α₀ ∈ A ⊆ [0, ∞)` and, for `a ∈ A`
 near `α₀`, `(q a, ρ a)` is a critical point of `F (a, ·, ·)` with `0 < q a < ρ a`, then `q` and `ρ`
