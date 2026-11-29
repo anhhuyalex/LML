@@ -119,66 +119,19 @@ private lemma memLp_four_truncated_overlap_of_exp_sq_norm {R_big : Type*} [Finty
   obtain ⟨hDm, hinner, hnorm⟩ := truncated_inner_and_norm_sq_le (N := N) ht0 ht1
   set D_t : ℝ^(N + 1) → ℝ^(N + 1) := fun x =>
     WithLp.toLp 2 fun i => (if i = Fin.last N then Real.sqrt t else 1) * x i
-  have hXeq : ∀ σ : R_big → ℝ^(N + 1) × ℝ,
-      |((N : ℝ) + 1)⁻¹ * ((∑ i : Fin N, (σ a).1 i.castSucc * (σ b).1 i.castSucc) +
-        t * ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) - m_val| =
-      |((N : ℝ) + 1)⁻¹ * ⟪D_t (σ a).1, D_t (σ b).1⟫ - m_val| := fun σ => by
-    rw [hinner]
-  simp_rw [hXeq]
-  have hXm : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ =>
-      |((N : ℝ) + 1)⁻¹ * ⟪D_t (σ a).1, D_t (σ b).1⟫ - m_val| :=
-    continuous_abs.measurable.comp
-      ((((hDm.comp (measurable_fst.comp (measurable_pi_apply a))).inner
-        (hDm.comp (measurable_fst.comp (measurable_pi_apply b)))).const_mul _).sub_const _)
-  -- `|((N+1)⁻¹ ⟪D_t x, D_t y⟫ - m)|⁴ ≤ 8 * ((‖x‖² + ‖y‖²)⁴ + |m|⁴)` and `r⁸ ≤ C exp (r² / K₁)`
-  have h8 : ∀ x : ℝ^(N + 1),
-      (‖x‖ ^ 2) ^ 4 ≤ K₁ ^ 4 * ((4 : ℕ).factorial : ℝ) * Real.exp (‖x‖ ^ 2 / K₁) := fun x => by
-    rw [← pow_mul, mul_comm (K₁ ^ 4) ((4 : ℕ).factorial : ℝ)]
-    exact Real.pow_two_mul_le_factorial_mul_exp_sq_div ‖x‖ hK₁ 4
-  have hmp_a := measurePreserving_eval (fun _ : R_big => G) a
-  have hmp_b := measurePreserving_eval (fun _ : R_big => G) b
-  have hdom : Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>
-      8 * |m_val| ^ 4 + 8 * (8 * (K₁ ^ 4 * ((4 : ℕ).factorial : ℝ))) *
-        (Real.exp (‖(σ a).1‖ ^ 2 / K₁) + Real.exp (‖(σ b).1‖ ^ 2 / K₁)))
-      (Measure.pi fun _ : R_big => G) :=
-    (integrable_const _).add (((hmp_a.integrable_comp_of_integrable hexp).add
-      (hmp_b.integrable_comp_of_integrable hexp)).const_mul _)
-  have hint4 : Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>
-      ‖|((N : ℝ) + 1)⁻¹ * ⟪D_t (σ a).1, D_t (σ b).1⟫ - m_val|‖ ^ (4 : ℝ≥0∞).toReal)
-      (Measure.pi fun _ : R_big => G) := by
-    refine hdom.mono' (hXm.norm.pow_const _).aestronglyMeasurable (ae_of_all _ fun σ => ?_)
-    have hrpow : ‖|((N : ℝ) + 1)⁻¹ * ⟪D_t (σ a).1, D_t (σ b).1⟫ - m_val|‖ ^ (4 : ℝ≥0∞).toReal =
-        |((N : ℝ) + 1)⁻¹ * ⟪D_t (σ a).1, D_t (σ b).1⟫ - m_val| ^ 4 := by
-      rw [ENNReal.toReal_ofNat, Real.norm_of_nonneg (abs_nonneg _)]
-      norm_cast
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _), hrpow]
-    have hinv : ((N : ℝ) + 1)⁻¹ ≤ 1 :=
-      inv_le_one_of_one_le₀ (le_add_of_nonneg_left (Nat.cast_nonneg N))
-    have hinner_le : |((N : ℝ) + 1)⁻¹ * ⟪D_t (σ a).1, D_t (σ b).1⟫| ≤
-        ‖(σ a).1‖ ^ 2 + ‖(σ b).1‖ ^ 2 := by
-      rw [abs_mul, abs_of_nonneg (by positivity)]
-      refine (mul_le_of_le_one_left (abs_nonneg _) hinv).trans ?_
-      have hcs := abs_real_inner_le_norm (D_t (σ a).1) (D_t (σ b).1)
-      nlinarith [sq_nonneg (‖D_t (σ a).1‖ - ‖D_t (σ b).1‖), hnorm (σ a).1, hnorm (σ b).1]
-    have hab : |((N : ℝ) + 1)⁻¹ * ⟪D_t (σ a).1, D_t (σ b).1⟫ - m_val| ≤
-        (‖(σ a).1‖ ^ 2 + ‖(σ b).1‖ ^ 2) + |m_val| :=
-      (abs_sub _ _).trans (add_le_add hinner_le le_rfl)
-    have hp1 : |((N : ℝ) + 1)⁻¹ * ⟪D_t (σ a).1, D_t (σ b).1⟫ - m_val| ^ 4 ≤
-        8 * ((‖(σ a).1‖ ^ 2 + ‖(σ b).1‖ ^ 2) ^ 4 + |m_val| ^ 4) :=
-      (pow_le_pow_left₀ (abs_nonneg _) hab 4).trans
-        ((add_pow_le (by positivity) (abs_nonneg m_val) 4).trans_eq (by norm_num))
-    have hp2 : (‖(σ a).1‖ ^ 2 + ‖(σ b).1‖ ^ 2) ^ 4 ≤
-        8 * ((‖(σ a).1‖ ^ 2) ^ 4 + (‖(σ b).1‖ ^ 2) ^ 4) :=
-      (add_pow_le (sq_nonneg _) (sq_nonneg _) 4).trans_eq (by norm_num)
-    have h8a := h8 (σ a).1
-    have h8b := h8 (σ b).1
-    nlinarith
-  exact (integrable_norm_rpow_iff hXm.aestronglyMeasurable (by norm_num) (by norm_num)).1 hint4
+  simp_rw [← hinner]
+  have hf : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) G :=
+    measurable_fst.aestronglyMeasurable
+  have hg : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => D_t p.1) G :=
+    (hDm.comp measurable_fst).aestronglyMeasurable
+  exact (memLp_bilin_sub_pi_of_integrable_exp_sq_norm G (((N : ℝ) + 1)⁻¹ • innerSL ℝ)
+    hf hK₁ hexp hg hg (fun p => (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (hnorm p.1))
+    (fun p => (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (hnorm p.1)) m_val a b 4).abs
 
 /-- Polynomial growth bound for `|f (σ ∘ some ∘ some)| * |R^t_{a,b} - m_ab|`, used to transfer
 each term of Lemma 3.2.8 between the `(d, w)` and `(d_full, z)` disorder representations. -/
 private lemma abs_mul_truncated_overlap_le_poly {R_rep : Type*} [Fintype R_rep] {N : ℕ}
-    {t m_ab Q C : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (htarget : |m_ab| ≤ Q) (hQ : 0 ≤ Q)
+    {t m_ab Q C : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (htarget : |m_ab| ≤ Q)
     (hC0 : 0 ≤ C) {f : (R_rep → ℝ^(N + 1)) → ℝ} {m : ℕ}
     (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) (a b : Option (Option R_rep))
     (σ : Option (Option R_rep) → ℝ^(N + 1) × ℝ) :
@@ -191,6 +144,7 @@ private lemma abs_mul_truncated_overlap_le_poly {R_rep : Type*} [Fintype R_rep] 
   set D_t : ℝ^(N + 1) → ℝ^(N + 1) := fun x =>
     WithLp.toLp 2 fun i => (if i = Fin.last N then Real.sqrt t else 1) * x i
   rw [abs_mul, abs_abs, abs_abs]
+  have hQ : 0 ≤ Q := (abs_nonneg m_ab).trans htarget
   have hinv : ((N : ℝ) + 1)⁻¹ ≤ 1 :=
     inv_le_one_of_one_le₀ (le_add_of_nonneg_left (Nat.cast_nonneg N))
   have hR_le : |((N : ℝ) + 1)⁻¹ * ((∑ i : Fin N, (σ a).1 i.castSucc * (σ b).1 i.castSucc) +
@@ -276,7 +230,7 @@ Note: only `ν_{t,v₀}(f²) ≤ A²` at the point `v₀` is needed (not the sup
 `D₂ = D` is used so the derivative bound on `u''` enters only via `D`. -/
 theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
     {R_rep : Type*} [Fintype R_rep]
-    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ)
       {f : (R_rep → ℝ^(N + 1)) → ℝ} {C : ℝ} {m : ℕ} {A v₀ : ℝ},
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
@@ -308,12 +262,11 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
             ∂(Measure.pi fun _ : R_rep => G v₀ d w) ∂γ ∂P) + Real.exp (-((N : ℝ) + 1)) * A) := by
   classical
   obtain ⟨K₁, L, hK₁_pos, hL_pos, hK₁_ge₀, h3102⟩ :=
-    exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R R_diff
-      hκ₀ hQ hR hR_diff
+    exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R R_diff hκ₀
   set n : ℕ := Fintype.card R_rep
   set B_stein : ℝ := ((n : ℝ) + 1) ^ 2 * (1 + 1 + 0 + 0 + |D| + |D|) ^ (n + 2)
-  set K_thr : ℝ := K₁ * (L + 5) + Q + 1
-  set C_X : ℝ := 1 + 2 ^ 7 * (2 ^ 7 * K₁ ^ 8 * (8 ^ 8 + L ^ 8) + Q ^ 8)
+  set K_thr : ℝ := K₁ * (L + 5) + max Q 0 + 1
+  set C_X : ℝ := 1 + 2 ^ 7 * (2 ^ 7 * K₁ ^ 8 * (8 ^ 8 + L ^ 8) + (max Q 0) ^ 8)
   set K_pair : ℝ := max K_thr (Real.sqrt (Real.sqrt C_X))
   set K : ℝ := B_stein * ((n + 2 : ℝ) ^ 2) * K_pair + 1
   have hK_thr_pos : 0 < K_thr := by dsimp only [K_thr]; positivity
@@ -322,6 +275,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
   refine ⟨K, hK_pos, fun N M κ h t q ρ rBar r u f C m A v₀ hκ hh ht0 ht1 hq0 hqρ hρQ hrr hrR
     hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD hf hfb hA hv₀ => ?_⟩
   intro P γ S G hF2_bound
+  have hQ : 0 ≤ Q := hq0.trans (hqρ.trans hρQ)
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
@@ -445,7 +399,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
       (C_G := C * (2 + Q)) (m := m + 2)
       (fun _ σ => abs_mul_truncated_overlap_le_poly (m_ab := if a = b then ρ else q) ht0 ht1
         (by split <;> [rw [abs_of_nonneg (hq0.trans hqρ)]; rw [abs_of_nonneg hq0]] <;> linarith)
-        hQ hC0 hfb a b σ)
+        hC0 hfb a b σ)
     exact integral_shcherbinaTirozziAuxCavity_eq_shared (R := Option (Option R_rep))
       (N := N) (M := M) (κ := κ) (h := h) r rBar t v₀ q ρ u _ hG_int
   -- Step 3: Bound each `T_shared a b` with `G_aux` opaque
@@ -504,7 +458,8 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
         rw [mul_div_cancel₀ _ hK₁_pos.ne']
         exact hnorm_t p.1)
       hsi hEi hL_pos.le (le_add_of_nonneg_left (Nat.cast_nonneg N)) hE a b htarget
-    have hKthr_gt : K₁ * (L + 5) + Q < K_thr := by dsimp only [K_thr]; linarith
+    have hKthr_gt : K₁ * (L + 5) + Q < K_thr := by
+      dsimp only [K_thr]; rw [max_eq_left hQ]; linarith
     obtain ⟨hSi, hSb⟩ := htail K_thr hKthr_gt
     set X_ab : (Option (Option R_rep) → ℝ^(N + 1) × ℝ) → ℝ := fun σ =>
       |((N : ℝ) + 1)⁻¹ * ⟪D_t (σ a).1, D_t (σ b).1⟫ - m_ab|
@@ -524,7 +479,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
     have hF2_mem : ∀ w, MemLp (fun σ : Option (Option R_rep) → ℝ^(N + 1) × ℝ =>
         |f (fun l => (σ (some (some l))).1)|) 2
         (Measure.pi fun _ : Option (Option R_rep) => G_aux w) := fun w => by
-      letI := hprob w
+      let _ := hprob w
       have hm : Measurable fun p : ℝ^(N + 1) × ℝ => ‖p.1‖ :=
         measurable_norm.comp measurable_fst
       refine memLp_two_pi_comp_injective_of_poly_bound (G_aux w) hinj_some measurable_fst hf hfb ?_
@@ -544,7 +499,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
       (hF1_full_int.congr (ae_of_all _ fun w => (hF1_marg w).symm))
       (hF2_full_int.congr (ae_of_all _ fun w => (hF2_marg w).symm))
       (by simpa only [hF2_marg] using hF2_full_bound)
-      h4i h4 hSi hSb').2
+      h4i (h4.trans_eq (by dsimp only [C_X]; rw [max_eq_left hQ])) hSi hSb').2
     simp_rw [hF1_marg] at hsplit
     have hI1_nn : 0 ≤ ∫ w, ∫ σ : R_rep → ℝ^(N + 1) × ℝ, |f (fun l => (σ l).1)|
         ∂(Measure.pi fun _ : R_rep => G_aux w) ∂auxLaw[N, M, r] :=
@@ -607,7 +562,7 @@ polynomial growth with `ν_{t,s}(f²) ≤ A²` for all `s ∈ [0, 1]` (`0 ≤ A`
 where `K > 0` depends only on `|R|`, `κ₀`, `h₀`, `D`, `Q`, `R`, `R_diff`. -/
 theorem exists_shcherbinaTirozziAuxCavity_le_add_exp
     {R_rep : Type*} [Fintype R_rep]
-    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ)
       {f : (R_rep → ℝ^(N + 1)) → ℝ} {C : ℝ} {m : ℕ} {A v : ℝ},
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
@@ -641,7 +596,7 @@ theorem exists_shcherbinaTirozziAuxCavity_le_add_exp
   classical
   obtain ⟨K₀, hK₀_pos, h3105⟩ :=
     exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp (R_rep := R_rep)
-      κ₀ h₀ D Q R R_diff hκ₀ hQ hR hR_diff
+      κ₀ h₀ D Q R R_diff hκ₀
   set K : ℝ := Real.exp (K₀ + 1) * max 1 K₀
   have hK_pos : 0 < K := mul_pos (Real.exp_pos _) (lt_of_lt_of_le zero_lt_one (le_max_left _ _))
   refine ⟨K, hK_pos, fun N M κ h t q ρ rBar r u f C m A v hκ hh ht0 ht1 hq0 hqρ hρQ hrr hrR

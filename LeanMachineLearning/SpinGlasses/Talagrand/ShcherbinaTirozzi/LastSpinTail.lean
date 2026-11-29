@@ -698,7 +698,7 @@ private theorem integrable_and_integral_cavity_majorant_le {α β : Type*} [Meas
 `u_k : Fin M → ℝ → ℝ` with `u_k ≤ 0`, `|(u_k)'| ≤ D` and `M ≤ 11 * (N + 1)`,
 `𝔼 ⟨exp (ε² / K)⟩ ≤ K` uniformly in `t ∈ [0, 1]`. -/
 theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h₀ D R : ℝ)
-    (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) :
+    (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ 16 / κ₀ ≤ K ∧ ∀ (N M : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u_k : Fin M → ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R → M ≤ 11 * (N + 1) →
       (∀ k, ConcaveOn ℝ Set.univ (u_k k)) → (∀ k x, u_k k x ≤ 0) →
@@ -716,8 +716,8 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
               h * (∑ i, p.2.2 i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * p.1) +
               (1 - t) * ((r : ℝ) - rBar) * σ (Fin.last N) ^ 2 / 2))
       Integrable F P ∧ ∫ p, F p ∂P ≤ K := by
-  set S : ℝ := 1 + h₀ ^ 2 + R + D ^ 2 with hS
-  have hS1 : 1 ≤ S := by linarith [sq_nonneg h₀, sq_nonneg D]
+  set S : ℝ := 1 + h₀ ^ 2 + max R 0 + D ^ 2 with hS
+  have hS1 : 1 ≤ S := by linarith [le_max_right R 0, sq_nonneg h₀, sq_nonneg D]
   set K : ℝ := 16 + 16 / κ₀ + 132 * S / κ₀ ^ 2 with hK
   have h16 : 0 ≤ 16 / κ₀ := by positivity
   have h132 : 0 ≤ 132 * S / κ₀ ^ 2 := by positivity
@@ -821,7 +821,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
   have hB := integral_exp_sq_lastColumn_le_two (N := N) (M := M) hwm (l := 2 * L) (fun q => by
     have h1 := mul_le_mul_of_nonneg_left (hwsq q) (mul_nonneg two_pos.le hL0.le)
     have h2 : 88 * L * D ^ 2 ≤ 88 * L * S :=
-      mul_le_mul_of_nonneg_left (by linarith [sq_nonneg h₀]) (by positivity)
+      mul_le_mul_of_nonneg_left (by linarith [le_max_right R 0, sq_nonneg h₀]) (by positivity)
     linarith) P hP
   have hA1 : Integrable (fun d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
         Real.exp (8 * L * h₀ ^ 2 * d.2 (Fin.last N) ^ 2)) P ∧
@@ -834,8 +834,8 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
     have h1 := integral_exp_mul_sq_gaussianReal_le_two (l := 8 * L * h₀ ^ 2) (v := 1) (by
       rw [NNReal.coe_one, mul_one]
       have h3 : L * h₀ ^ 2 ≤ L * S :=
-        mul_le_mul_of_nonneg_left (by linarith [sq_nonneg D]) hL0.le
-      have h4 : 0 ≤ L * S := mul_nonneg hL0.le (by linarith)
+        mul_le_mul_of_nonneg_left (by linarith [le_max_right R 0, sq_nonneg D]) hL0.le
+      have h4 : 0 ≤ L * S := mul_nonneg hL0.le (by linarith [hS1])
       linarith)
     refine ⟨hev.integrable_comp_of_integrable h1.1, le_of_eq_of_le ?_ h1.2⟩
     rw [← hev.map_eq]
@@ -844,8 +844,8 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
         ).aestronglyMeasurable).symm
   have hA2 := integral_exp_mul_sq_gaussianReal_le_two (l := 8 * L) (v := r) (by
     have h1 : L * r ≤ L * S :=
-      mul_le_mul_of_nonneg_left (by linarith [sq_nonneg h₀, sq_nonneg D]) hL0.le
-    have h4 : 0 ≤ L * S := mul_nonneg hL0.le (by linarith)
+      mul_le_mul_of_nonneg_left (by linarith [le_max_left R 0, sq_nonneg h₀, sq_nonneg D]) hL0.le
+    have h4 : 0 ≤ L * S := mul_nonneg hL0.le (by linarith [hS1])
     linarith)
   set C : ℝ := 4 * Real.exp (3 / (κ₀ * K)) with hC
   have hC0 : 0 ≤ C := by positivity
@@ -887,8 +887,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
 
 /-- **Lemma 3.2.6:** `ν_t (exp (ε² / K)) ≤ K` for every `t ∈ [0, 1]`, where `K` depends only on
 `κ₀`, `h₀`, `D` and a bound `R` on the variance `r` of the field `y`. -/
-theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le (κ₀ h₀ D R : ℝ) (hκ₀ : 0 < κ₀)
-    (hR : 0 ≤ R) :
+theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le (κ₀ h₀ D R : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ), κ₀ ≤ κ → |h| ≤ h₀ →
       0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R → M ≤ 10 * (N + 1) →
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → Differentiable ℝ u → (∀ x, |deriv u x| ≤ D) →
@@ -902,7 +901,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le (κ₀ h₀ D R :
             -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ)
       Integrable F P ∧ ∫ p, F p ∂P ≤ K := by
   obtain ⟨K, hK0, -, hK⟩ := exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le
-    κ₀ h₀ D R hκ₀ hR
+    κ₀ h₀ D R hκ₀
   refine ⟨K, hK0, fun N M κ h t rBar r u hκ hh ht0 ht1 hrr hrR hM huc hu0 hud hD =>
     hK N M κ h t rBar r (fun _ => u) hκ hh ht0 ht1 hrr hrR (by omega)
       (fun _ => huc) (fun _ => hu0) (fun _ => hud) (fun _ => hD)⟩

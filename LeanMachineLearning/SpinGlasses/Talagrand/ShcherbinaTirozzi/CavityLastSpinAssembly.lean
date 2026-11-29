@@ -69,7 +69,7 @@ where `E = √(ν_t((R_{1,2} - q)²)) + √(ν_t((R_{1,1} - ρ)²)) + (N + 1)⁻
 `α = (M + 1) / (N + 1)`, and `r_rs, rBar_rs` are the RS parameters (3.69) at `α`. -/
 theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
     {R_rep : Type} [Fintype R_rep]
-    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ)
       {g : (R_rep → ℝ^(N + 1)) → ℝ} {C : ℝ} {m : ℕ} {A : ℝ} (l₁ l₂ : R_rep),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
@@ -133,7 +133,7 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
   classical
   obtain ⟨K₀, hK₀_pos, hcomp⟩ :=
     exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le (R_rep := R_rep)
-      κ₀ h₀ D Q R R_diff hκ₀ hQ hR hR_diff
+      κ₀ h₀ D Q R R_diff hκ₀
   set n : ℕ := Fintype.card R_rep
   set B₁ : ℝ := (1 + (1 + |D|) + |D| + |D| + |D| + |D|) ^ (n + 2)
   set B₂ : ℝ := (1 + (|D| + D ^ 2 + 1) + (|D| + 2 * D ^ 2) + (|D| + 2 * D ^ 2 + 2 * D ^ 2) +
@@ -458,7 +458,7 @@ Specializing to `f = ε₁²` (`R_rep = Fin 1`) and `f = ε₁ ε₂` (`R_rep = 
 Talagrand's Proposition 3.2.10 (Eq. (3.107)). -/
 theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le
     {R_rep : Type} [Fintype R_rep] [LinearOrder R_rep]
-    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t q ρ : ℝ) (u : ℝ → ℝ)
       {f : (R_rep → ℝ^(N + 1)) → ℝ} {C : ℝ} {m : ℕ} {A : ℝ},
       κ₀ ≤ κ → |h| ≤ h₀ → 0 < t → t < 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
@@ -524,10 +524,10 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le
             ((N : ℝ) + 1)⁻¹) := by
   obtain ⟨K₁, hK₁_pos, hcancel1⟩ :=
     exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le (R_rep := Option R_rep)
-      κ₀ h₀ D Q R R_diff hκ₀ hQ hR hR_diff
+      κ₀ h₀ D Q R R_diff hκ₀
   obtain ⟨K₂, hK₂_pos, hcancel2⟩ :=
     exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le (R_rep := Option (Option R_rep))
-      κ₀ h₀ D Q R R_diff hκ₀ hQ hR hR_diff
+      κ₀ h₀ D Q R R_diff hκ₀
   set n : ℕ := Fintype.card R_rep
   set K : ℝ := ((n : ℝ) + 1) * K₁ + (3 * ((n : ℝ) + 1) ^ 2) * K₂ + 1
   have hK_pos : 0 < K := by dsimp only [K]; positivity

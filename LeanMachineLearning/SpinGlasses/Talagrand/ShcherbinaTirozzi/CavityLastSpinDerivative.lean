@@ -204,48 +204,26 @@ lemma memLp_two_overlap_of_exp_sq_norm {R_big : Type*} [Fintype R_big] {N : ℕ}
       (Measure.pi fun _ : R_big => G) := by
   have hX : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) G :=
     measurable_fst.aestronglyMeasurable
-  have h4 : MemLp (fun p : ℝ^(N + 1) × ℝ => p.1) 4 G := by
-    simpa using memLp_two_mul_of_integrable_exp_sq_norm hX hK₁ hexp 2
-  have : ENNReal.HolderTriple 4 4 2 := by
-    simpa only [show (2 : ℝ≥0∞) * 2 = 4 by norm_num] using ENNReal.holderTriple_two_mul 2
-  exact (memLp_bilin_sub_pi G (((N : ℝ) + 1)⁻¹ • innerSL ℝ) 2 h4 h4 m_val a b).abs
+  exact (memLp_bilin_sub_pi_of_integrable_exp_sq_norm G (((N : ℝ) + 1)⁻¹ • innerSL ℝ)
+    hX hK₁ hexp hX hX (fun _ => le_rfl) (fun _ => le_rfl) m_val a b 2).abs
 
 /-- Under `G_aux w` with `Integrable (exp (‖p.1‖² / K₁)) (G_aux w)`, the product of two last spins
-`|ε_a * ε_b|` is in `L²` under `G_aux w^{⊗ R_big}`. -/
+`|(σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)|` is in `L²` under `G_aux w^{⊗ R_big}`. -/
 private lemma memLp_two_last_spin_mul_of_exp_sq_norm {R_big : Type*} [Fintype R_big] {N : ℕ}
     {G : Measure (ℝ^(N + 1) × ℝ)} [IsProbabilityMeasure G] {K₁ : ℝ} (hK₁ : 0 < K₁)
     (hexp : Integrable (fun p : ℝ^(N + 1) × ℝ => Real.exp (‖p.1‖ ^ 2 / K₁)) G) (a b : R_big) :
     MemLp (fun σ : R_big → ℝ^(N + 1) × ℝ =>
         |(σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)|) 2
       (Measure.pi fun _ : R_big => G) := by
-  have hm : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ =>
-      |(σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)| := by
-    have hc : ∀ i : R_big, Measurable fun σ : R_big → ℝ^(N + 1) × ℝ => (σ i).1 (Fin.last N) :=
-      fun i => ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).comp
-        (measurable_fst.comp (measurable_pi_apply i))
-    exact continuous_abs.measurable.comp ((hc a).mul (hc b))
-  rw [memLp_two_iff_integrable_sq hm.aestronglyMeasurable]
-  have h4 : ∀ x : ℝ^(N + 1), x (Fin.last N) ^ 4 ≤ 2 * K₁ ^ 2 * Real.exp (‖x‖ ^ 2 / K₁) := by
-    intro x
-    have hcoord : |x (Fin.last N)| ≤ ‖x‖ := by
-      simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le x (Fin.last N)
-    have hle : x (Fin.last N) ^ 4 ≤ ‖x‖ ^ 4 := by
-      rw [show x (Fin.last N) ^ 4 = |x (Fin.last N)| ^ 4 by
-        rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, pow_mul, sq_abs]]
-      exact pow_le_pow_left₀ (abs_nonneg _) hcoord 4
-    exact hle.trans (by simpa using Real.pow_two_mul_le_factorial_mul_exp_sq_div ‖x‖ hK₁ 2)
-  have hdom : Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>
-      K₁ ^ 2 * (Real.exp (‖(σ a).1‖ ^ 2 / K₁) + Real.exp (‖(σ b).1‖ ^ 2 / K₁)))
-      (Measure.pi fun _ : R_big => G) :=
-    (((measurePreserving_eval (fun _ : R_big => G) a).integrable_comp_of_integrable hexp).add
-      ((measurePreserving_eval (fun _ : R_big => G) b).integrable_comp_of_integrable
-        hexp)).const_mul _
-  refine hdom.mono' (hm.pow_const 2).aestronglyMeasurable (ae_of_all _ fun σ => ?_)
-  rw [Real.norm_of_nonneg (sq_nonneg _), sq_abs, mul_pow]
-  have h1 : (σ a).1 (Fin.last N) ^ 2 * (σ b).1 (Fin.last N) ^ 2 ≤
-      ((σ a).1 (Fin.last N) ^ 4 + (σ b).1 (Fin.last N) ^ 4) / 2 := by
-    nlinarith [sq_nonneg ((σ a).1 (Fin.last N) ^ 2 - (σ b).1 (Fin.last N) ^ 2)]
-  linarith [h4 (σ a).1, h4 (σ b).1]
+  have hf : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) G :=
+    measurable_fst.aestronglyMeasurable
+  have hl : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N)) G :=
+    ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.comp
+      measurable_fst).aestronglyMeasurable
+  have h := (memLp_bilin_sub_pi_of_integrable_exp_sq_norm G (ContinuousLinearMap.mul ℝ ℝ) hf hK₁
+    hexp hl hl (fun p => PiLp.norm_apply_le p.1 _) (fun p => PiLp.norm_apply_le p.1 _) 0 a b 2).abs
+  simp only [ContinuousLinearMap.mul_apply', sub_zero] at h
+  exact h
 
 /-- Elementary polynomial growth bound for `((N + 1)⁻¹ ‖σ 0‖² - ρ)²` on `Fin 1 → ℝ^(N+1)`. -/
 private lemma selfOverlap_sub_sq_poly_bound {N : ℕ} {ρ Q : ℝ} (hρ0 : 0 ≤ ρ) (hρQ : ρ ≤ Q)
@@ -298,56 +276,19 @@ private lemma integrable_overlap_dev_pow_four {R_big : Type*} [Fintype R_big] {N
     Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>
         |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_val| ^ 4)
       (Measure.pi fun _ : R_big => G) := by
-  have hm : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ =>
-      |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_val| := by
-    have ha : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ => (σ a).1 :=
-      measurable_fst.comp (measurable_pi_apply a)
-    have hb : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ => (σ b).1 :=
-      measurable_fst.comp (measurable_pi_apply b)
-    exact continuous_abs.measurable.comp (((ha.inner hb).const_mul _).sub measurable_const)
-  have h8 : ∀ x : ℝ^(N + 1), ‖x‖ ^ 8 ≤ 24 * K₁ ^ 4 * Real.exp (‖x‖ ^ 2 / K₁) := fun x => by
-    simpa only [Nat.reduceMul, show (4 : ℕ).factorial = 24 by rfl, Nat.cast_ofNat] using
-      Real.pow_two_mul_le_factorial_mul_exp_sq_div ‖x‖ hK₁ 4
-  have hdom : Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>
-      8 * m_val ^ 4 +
-        96 * K₁ ^ 4 * (Real.exp (‖(σ a).1‖ ^ 2 / K₁) + Real.exp (‖(σ b).1‖ ^ 2 / K₁)))
-      (Measure.pi fun _ : R_big => G) :=
-    (integrable_const _).add ((((measurePreserving_eval (fun _ : R_big => G)
-      a).integrable_comp_of_integrable hexp).add
-      ((measurePreserving_eval (fun _ : R_big => G) b).integrable_comp_of_integrable
-        hexp)).const_mul _)
-  refine hdom.mono' (hm.pow_const 4).aestronglyMeasurable (ae_of_all _ fun σ => ?_)
-  rw [Real.norm_of_nonneg (pow_nonneg (abs_nonneg _) 4)]
-  have hX4 : |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_val| ^ 4 ≤
-      8 * ((((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫) ^ 4 + m_val ^ 4) := by
-    have hsub := abs_sub (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫) m_val
-    refine (pow_le_pow_left₀ (abs_nonneg _) hsub 4).trans ?_
-    have h := add_pow_le (abs_nonneg (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫)) (abs_nonneg m_val) 4
-    simp only [show (2 : ℝ) ^ (4 - 1) = 8 by norm_num,
-      show ∀ x : ℝ, |x| ^ 4 = x ^ 4 from fun x => by
-        rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, pow_mul, sq_abs]] at h
-    exact h
-  refine hX4.trans ?_
-  have hinv : ((N : ℝ) + 1)⁻¹ ≤ 1 :=
-    inv_le_one_of_one_le₀ (le_add_of_nonneg_left (Nat.cast_nonneg N))
-  have h1 : (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫) ^ 4 ≤
-      (‖(σ a).1‖ ^ 8 + ‖(σ b).1‖ ^ 8) / 2 := by
-    have habs : |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫| ≤ ‖(σ a).1‖ * ‖(σ b).1‖ := by
-      rw [abs_mul, abs_of_nonneg (by positivity)]
-      exact (mul_le_of_le_one_left (abs_nonneg _) hinv).trans (abs_real_inner_le_norm _ _)
-    have h4' : (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫) ^ 4 ≤ ‖(σ a).1‖ ^ 4 * ‖(σ b).1‖ ^ 4 := by
-      rw [show (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫) ^ 4 =
-        |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫| ^ 4 by
-        rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, pow_mul, sq_abs]]
-      simpa [mul_pow] using pow_le_pow_left₀ (abs_nonneg _) habs 4
-    nlinarith [sq_nonneg (‖(σ a).1‖ ^ 4 - ‖(σ b).1‖ ^ 4)]
-  linarith [h8 (σ a).1, h8 (σ b).1]
+  have hf : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) G :=
+    measurable_fst.aestronglyMeasurable
+  refine ((memLp_bilin_sub_pi_of_integrable_exp_sq_norm G (((N : ℝ) + 1)⁻¹ • innerSL ℝ)
+    hf hK₁ hexp hf hf (fun _ => le_rfl) (fun _ => le_rfl) m_val a b 4).integrable_norm_pow
+    (by norm_num)).congr (ae_of_all _ fun σ => ?_)
+  simp only [Real.norm_eq_abs]
+  rfl
 
 /-- Under `ν_{t,v}`, the `L²` norm of `R_{a,b} - m_{ab}` is bounded by `K` times
 `√(ν_t((R_{1,1} - ρ)²)) + (N+1)⁻¹` (if `a = b`) or `√(ν_t((R_{1,2} - q)²)) + (N+1)⁻¹`
 (if `a ≠ b`), via Lemma 3.2.9 (Eq. (3.106)) and Eq. (3.104). -/
 theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
-    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ)
       {R_big : Type} [Fintype R_big] [DecidableEq R_big] (a b : R_big),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
@@ -385,17 +326,13 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
                 ∂(Measure.pi fun _ : Fin 2 => G_full d) ∂P_full) +
             ((N : ℝ) + 1)⁻¹ ^ 2) := by
   obtain ⟨K_mom, hK_mom_pos, h3104⟩ :=
-    exists_shcherbinaTirozziAuxCavity_overlap_tails_and_moments κ₀ h₀ D Q R R_diff
-      hκ₀ hQ hR hR_diff
+    exists_shcherbinaTirozziAuxCavity_overlap_tails_and_moments κ₀ h₀ D Q R R_diff hκ₀
   obtain ⟨K_gr1, hK_gr1_pos, hgr1⟩ :=
-    exists_shcherbinaTirozziAuxCavity_le_add_exp (R_rep := Fin 1) κ₀ h₀ D Q R R_diff
-      hκ₀ hQ hR hR_diff
+    exists_shcherbinaTirozziAuxCavity_le_add_exp (R_rep := Fin 1) κ₀ h₀ D Q R R_diff hκ₀
   obtain ⟨K_gr2, hK_gr2_pos, hgr2⟩ :=
-    exists_shcherbinaTirozziAuxCavity_le_add_exp (R_rep := Fin 2) κ₀ h₀ D Q R R_diff
-      hκ₀ hQ hR hR_diff
+    exists_shcherbinaTirozziAuxCavity_le_add_exp (R_rep := Fin 2) κ₀ h₀ D Q R R_diff hκ₀
   obtain ⟨K₁, -, hK₁_pos, -, hK₁_ge₀, -⟩ :=
-    exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R R_diff
-      hκ₀ hQ hR hR_diff
+    exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R R_diff hκ₀
   set K : ℝ := max K_gr1 K_gr2 * max 1 (2 * Real.sqrt K_mom)
   have hK_pos : 0 < K := mul_pos (lt_of_lt_of_le hK_gr1_pos (le_max_left _ _))
     (lt_of_lt_of_le zero_lt_one (le_max_left _ _))
@@ -628,7 +565,7 @@ difference `|ν_{t,1}(g ∏ ψ_l(S_1^l)) - ν_{t,0}(g ∏ ψ_l(S_0^l))|` is boun
 where `K > 0` depends only on `|R_rep|`, `κ₀, h₀, D, Q, R, R_diff`. -/
 theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
     {R_rep : Type} [Fintype R_rep]
-    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ)
       (ψ : R_rep → ℝ → ℝ) {M₀ M₁ M₂ : ℝ} {g : (R_rep → ℝ^(N + 1)) → ℝ} {C : ℝ} {m : ℕ} {A : ℝ},
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
@@ -676,12 +613,11 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
             ((N : ℝ) + 1)⁻¹) := by
   classical
   obtain ⟨K_ov, hK_ov_pos, hov_sq⟩ :=
-    exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le κ₀ h₀ D Q R R_diff hκ₀ hQ hR hR_diff
+    exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le κ₀ h₀ D Q R R_diff hκ₀
   obtain ⟨K_last, hK_last_pos, hK_last_ge, h3100⟩ :=
-    exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀ hR
+    exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀
   obtain ⟨K₁, -, hK₁_pos, -, hK₁_ge₀, -⟩ :=
-    exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R R_diff
-      hκ₀ hQ hR hR_diff
+    exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R R_diff hκ₀
   set n : ℕ := Fintype.card R_rep
   set K_term : ℝ := max (Real.sqrt K_ov) (Real.sqrt K_ov + Real.sqrt (2 * K_last ^ 3))
   set K : ℝ := ((n : ℝ) + 1) ^ 2 * ((n + 2 : ℝ) ^ 2) * K_term + 1
@@ -690,6 +626,7 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
   refine ⟨K, hK_pos, fun N M κ h t q ρ rBar r u ψ M₀ M₁ M₂ g C m A hκ hh ht0 ht1 hq0 hqρ hρQ
     hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD hψd hψ₂d hM₀ hM₁ hM₂ hg hgb hA => ?_⟩
   intro P_full E_old S_v G_aux G_full hg2_all
+  have hQ : 0 ≤ Q := hq0.trans (hqρ.trans hρQ)
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
   have hC0 : 0 ≤ C := by

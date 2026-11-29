@@ -222,7 +222,7 @@ if `t ∈ (0, 1)` and `ν_t((f - c)²) ≤ A²`, then `|d/dt ν_t(f)| ≤ K * A`
 `|R_rep|, κ₀, h₀, D, R, R_diff`. This is the `K / √N` proof of Talagrand's Lemma 3.2.11. -/
 private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq_le
     {R_rep : Type} [Fintype R_rep] [LinearOrder R_rep]
-    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ)
       {f : (R_rep → ℝ^(N + 1)) → ℝ} {C : ℝ} {m : ℕ} {c A : ℝ},
       κ₀ ≤ κ → |h| ≤ h₀ → 0 < t → t < 1 → rBar ≤ r → (r : ℝ) ≤ R →
@@ -242,17 +242,19 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
             ∂(Measure.pi fun _ : R_rep => G s d) ∂cavLaw[N, M, r]) D_val t ∧
         |D_val| ≤ K * A := by
   obtain ⟨K_last, hK_last_pos, hK_last_ge, h385⟩ :=
-    exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le κ₀ h₀ D R hκ₀ hR
+    exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le κ₀ h₀ D R hκ₀
   set n : ℝ := (Fintype.card R_rep : ℝ)
   set S_eps : ℝ := Real.sqrt (2 * K_last ^ 3)
   set B_tot : ℝ := 10 * (n * (|D| + |D| ^ 2) + 3 * (n + 1) ^ 2 * |D| ^ 2) +
-    (R * (3 * (n + 1) ^ 2) + (R + R_diff) * n)
+    (max R 0 * (3 * (n + 1) ^ 2) + (max R 0 + max R_diff 0) * n)
   set K : ℝ := B_tot * S_eps + 1
   have hBtot0 : 0 ≤ B_tot := by dsimp only [B_tot]; positivity
   have hK_pos : 0 < K := by dsimp only [K]; positivity
   refine ⟨K, hK_pos, fun N M κ h t rBar r u f C m c A hκ hh ht0 ht1 hrr hrR hrr_diff hM
     huc hu0 hu1 hu2 hD1 hD2 hf hfb hA => ?_⟩
   intro G hf2_i hf2_le
+  have hR : 0 ≤ R := r.coe_nonneg.trans hrR
+  have hR_diff : 0 ≤ R_diff := (sub_nonneg.2 hrr).trans hrr_diff
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
   have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hfb 0))
@@ -464,7 +466,7 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
   refine htot.trans ?_
   have heq : 10 * (n * (|D| + |D| ^ 2) + 3 * (n + 1) ^ 2 * |D| ^ 2) * (A * S_eps) +
       (R * (3 * (n + 1) ^ 2) + (R + R_diff) * n) * (A * S_eps) = B_tot * S_eps * A := by
-    dsimp only [B_tot]; ring
+    dsimp only [B_tot]; rw [max_eq_left hR, max_eq_left hR_diff]; ring
   rw [heq]
   have : B_tot * S_eps * A ≤ K * A := mul_le_mul_of_nonneg_right (by dsimp only [K]; linarith) hA
   exact this
@@ -475,7 +477,7 @@ section Lemma3211
 
 /-- Both overlap means along the cavity path are bounded, for every size. -/
 private lemma exists_abs_shcherbinaTirozziCavity_overlap_means_le
-    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
       (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) → Measurable u → (∀ x, u x ≤ 0) →
@@ -486,9 +488,9 @@ private lemma exists_abs_shcherbinaTirozziCavity_overlap_means_le
         |∫ d, ∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
           ∂(Measure.pi fun _ : Fin 2 => G d) ∂cavLaw[N, M, r]| ≤ K := by
   obtain ⟨K, hK, hmom⟩ := exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le
-    κ₀ h₀ D R R_diff hκ₀ hR hR_diff
+    κ₀ h₀ D R R_diff hκ₀
   obtain ⟨K₉, -, h319⟩ :=
-    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀
   refine ⟨K, hK, fun N M κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM hum hu0 hD => ?_⟩
   intro G
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
@@ -570,7 +572,7 @@ uniformly in `t ∈ [0, 1]` and in `N`,
 `|ν_t(R_{1,1}) - ν_1(R_{1,1})| ≤ K / √(N + 1)`, where `K` depends only on
 `κ₀, h₀, D, R, R_diff`. -/
 theorem exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le
-    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
       (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) →
@@ -584,12 +586,12 @@ theorem exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le
           ∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G 1 d) ∂cavLaw[N, M, r]| ≤
         K / Real.sqrt ((N : ℝ) + 1) := by
   obtain ⟨K_c, hK_c, hconc⟩ :=
-    exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le κ₀ h₀ D R R_diff hκ₀ hR hR_diff
+    exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le κ₀ h₀ D R R_diff hκ₀
   obtain ⟨K_d, hK_d, hderiv⟩ :=
     exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq_le (R_rep := Fin 1)
-      κ₀ h₀ D R R_diff hκ₀ hR hR_diff
+      κ₀ h₀ D R R_diff hκ₀
   obtain ⟨K_s, hK_s, hsmall⟩ :=
-    exists_abs_shcherbinaTirozziCavity_overlap_means_le κ₀ h₀ D R R_diff hκ₀ hR hR_diff
+    exists_abs_shcherbinaTirozziCavity_overlap_means_le κ₀ h₀ D R R_diff hκ₀
   set K : ℝ := K_d * Real.sqrt K_c + 1 + 4 * K_s
   have hK_pos : 0 < K := by dsimp only [K]; positivity
   refine ⟨K, hK_pos, fun N M κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM
@@ -658,7 +660,7 @@ uniformly in `t ∈ [0, 1]` and in `N`,
 `|ν_t(R_{1,2}) - ν_1(R_{1,2})| ≤ K / √(N + 1)`, where `K` depends only on
 `κ₀, h₀, D, R, R_diff`. -/
 theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_le
-    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
       (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) →
@@ -674,12 +676,12 @@ theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_le
             ∂(Measure.pi fun _ : Fin 2 => G 1 d) ∂cavLaw[N, M, r]| ≤
         K / Real.sqrt ((N : ℝ) + 1) := by
   obtain ⟨K_c, hK_c, hconc⟩ :=
-    exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le κ₀ h₀ D R R_diff hκ₀ hR hR_diff
+    exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le κ₀ h₀ D R R_diff hκ₀
   obtain ⟨K_d, hK_d, hderiv⟩ :=
     exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq_le (R_rep := Fin 2)
-      κ₀ h₀ D R R_diff hκ₀ hR hR_diff
+      κ₀ h₀ D R R_diff hκ₀
   obtain ⟨K_s, hK_s, hsmall⟩ :=
-    exists_abs_shcherbinaTirozziCavity_overlap_means_le κ₀ h₀ D R R_diff hκ₀ hR hR_diff
+    exists_abs_shcherbinaTirozziCavity_overlap_means_le κ₀ h₀ D R R_diff hκ₀
   set K : ℝ := K_d * Real.sqrt K_c + 1 + 4 * K_s
   have hK_pos : 0 < K := by dsimp only [K]; positivity
   refine ⟨K, hK_pos, fun N M κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM

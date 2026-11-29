@@ -307,9 +307,7 @@ theorem sk_nu_pair_marginal (m : ℕ)
     (hν₂ : skReplicaAverage% ν₂ 2)
     {x y : Fin m} (hxy : x ≠ y) (H : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) :
     ν (fun σ => H (σ x) (σ y)) = ν₂ (fun σ => H (σ 0) (σ 1)) := by
-  have hρ : Function.Injective (![x, y] : Fin 2 → Fin m) := by
-    intro u v huv
-    fin_cases u <;> fin_cases v <;> simp_all [Ne.symm hxy]
+  have hρ : Function.Injective (![x, y] : Fin 2 → Fin m) := Matrix.injective_pair_iff_ne.2 hxy
   simpa using sk_nu_marginal_inj N β h ν₂ hν₂ ν hν hρ
     (fun σ : Fin 2 → Fin (N + 1) → ℤˣ => H (σ 0) (σ 1))
 

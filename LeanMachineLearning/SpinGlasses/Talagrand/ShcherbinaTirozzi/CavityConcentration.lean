@@ -183,7 +183,7 @@ private theorem integral_cavity_radius_pow_le {N M k : ℕ} (hM : M ≤ 10 * (N 
 `k ≤ 4 (N + 1)`, `𝔼 ⟨‖σ‖ ^ (2 k)⟩_t ≤ (K (N + 1)) ^ k`, where `K` depends only on
 `κ₀, h₀, D, R, R_diff`. -/
 theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le
-    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
       (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) → k ≤ 4 * (N + 1) → Measurable u →
@@ -193,10 +193,12 @@ theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le
       Integrable (fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d)) cavLaw[N, M, r] ∧
         ∫ d, ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) ∂cavLaw[N, M, r] ≤ (K * ((N : ℝ) + 1)) ^ k := by
   obtain ⟨K₉, hK₉, h319⟩ :=
-    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀ hR_diff
-  refine ⟨K₉ * (1 + R) * 72, by positivity,
+    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀
+  refine ⟨K₉ * (1 + max R 0) * 72, by positivity,
     fun N M k κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM hk hu hu0 hD => ?_⟩
   intro G
+  have hR : 0 ≤ R := r.coe_nonneg.trans hrR
+  simp only [max_eq_left hR]
   have hmpS := measurePreserving_scale_y N M r
   have hE : Measurable fun p : Dis[N, M] × ℝ^(N + 1) =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 u p.1.2.1 p.1.2.2 p.2 :=
@@ -608,7 +610,7 @@ private theorem exists_integral_sub_integral_pow_le_of_cavityDisorder_gradient (
 `ν_t ((R_{1,1} - ν_t (R_{1,1})) ^ (2 k)) ≤ (K k / (N + 1)) ^ k`, uniformly in `t ∈ [0, 1]`,
 where `K` depends only on `κ₀, h₀, D, R, R_diff`. -/
 theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le
-    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
       (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) → 4 * k ≤ N + 1 →
@@ -626,16 +628,18 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le
             ∂cavLaw[N, M, r] ≤
           (K * k / ((N : ℝ) + 1)) ^ k := by
   obtain ⟨K₉, hK₉, h319⟩ :=
-    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀
   obtain ⟨K₁₁, hK₁₁, h335⟩ :=
-    exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le κ₀ h₀ D R_diff hκ₀
   obtain ⟨K₁₆, hK₁₆, h316⟩ :=
-    exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line κ₀ h₀ D R_diff hκ₀
   obtain ⟨K₁₇, hK₁₇, h317⟩ := exists_integral_sub_integral_pow_le_of_cavityDisorder_gradient
-    (K₉ * (1 + R)) (K₁₆ * (1 + R) ^ 3) (by positivity) (by positivity)
-  refine ⟨4 * (48 * K₁₁ * (1 + R) + K₁₇), by positivity,
+    (K₉ * (1 + max R 0)) (K₁₆ * (1 + max R 0) ^ 3) (by positivity) (by positivity)
+  refine ⟨4 * (48 * K₁₁ * (1 + max R 0) + K₁₇), by positivity,
     fun N M k κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM hk hu hu0 hD hud hD1 hD2 => ?_⟩
   intro G
+  have hR : 0 ≤ R := r.coe_nonneg.trans hrR
+  simp only [max_eq_left hR] at h317 ⊢
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum := hu.measurable_of_univ
   have hq : 0 ≤ (1 - t) * ((r : ℝ) - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
@@ -813,7 +817,7 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le
 `ν_t ((R_{1,2} - ν_t (R_{1,2})) ^ (2 k)) ≤ (K k / (N + 1)) ^ k`, uniformly in `t ∈ [0, 1]`,
 where `K` depends only on `κ₀, h₀, D, R, R_diff`. -/
 theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le
-    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
       (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) → 4 * k ≤ N + 1 →
@@ -831,16 +835,18 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le
             ∂((G d).prod (G d)) ∂cavLaw[N, M, r] ≤
           (K * k / ((N : ℝ) + 1)) ^ k := by
   obtain ⟨K₉, hK₉, h319⟩ :=
-    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀
   obtain ⟨K₁₁, hK₁₁, h334⟩ :=
-    exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le κ₀ h₀ D R_diff hκ₀
   obtain ⟨K₁₆, hK₁₆, h316⟩ :=
-    exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line κ₀ h₀ D R_diff hκ₀
   obtain ⟨K₁₇, hK₁₇, h317⟩ := exists_integral_sub_integral_pow_le_of_cavityDisorder_gradient
-    (K₉ * (1 + R)) (K₁₆ * (1 + R) ^ 3) (by positivity) (by positivity)
-  refine ⟨4 * (48 * K₁₁ * (1 + R) + K₁₇), by positivity,
+    (K₉ * (1 + max R 0)) (K₁₆ * (1 + max R 0) ^ 3) (by positivity) (by positivity)
+  refine ⟨4 * (48 * K₁₁ * (1 + max R 0) + K₁₇), by positivity,
     fun N M k κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM hk hu hu0 hD hud hD1 hD2 => ?_⟩
   intro G
+  have hR : 0 ≤ R := r.coe_nonneg.trans hrR
+  simp only [max_eq_left hR] at h317 ⊢
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum := hu.measurable_of_univ
   have hq : 0 ≤ (1 - t) * ((r : ℝ) - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)

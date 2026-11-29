@@ -32,43 +32,14 @@ local notation "law[" N ", " M "]" =>
 local notation "logTail(" τ ", " q ", " ρ ")" =>
   ∫ z, Real.log (Measure.real γ (Ici ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)))) ∂γ
 
-private theorem continuousOn_integral_log_gaussianTail_overlap (τ : ℝ) :
-    ContinuousOn (fun p : ℝ × ℝ => logTail(τ, p.1, p.2)) {p | p.1 < p.2} := by
-  intro p hp
-  have hg : Real.sqrt (p.2 - p.1) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 hp)).ne'
-  have hc : ContinuousAt (fun w : ℝ × ℝ =>
-      (τ / Real.sqrt (w.2 - w.1), -Real.sqrt w.1 / Real.sqrt (w.2 - w.1))) p := by
-    apply ContinuousAt.prodMk
-    · exact ContinuousAt.div continuousAt_const (by fun_prop) hg
-    · exact ContinuousAt.div (by fun_prop) (by fun_prop) hg
-  have h := ((continuous_integral_log_measureReal_gaussianReal_Ici_affine
-    (memLp_id_gaussianReal (μ := 0) (v := 1) 2)).continuousAt.comp hc).continuousWithinAt
-      (s := {w : ℝ × ℝ | w.1 < w.2})
-  simpa only [Function.comp_def, id_eq, sub_eq_add_neg, add_div, div_mul_eq_mul_div, neg_mul,
-    neg_div] using h
-
-/-- The hard Gaussian log average is uniformly continuous on any bounded overlap
-box whose gaps are bounded below by a positive number. -/
-private theorem uniformContinuousOn_integral_log_gaussianTail_overlap (τ Q a : ℝ) (ha : 0 < a) :
-    UniformContinuousOn (fun p : ℝ × ℝ => logTail(τ, p.1, p.2))
-      ((Icc 0 Q ×ˢ Icc 0 Q) ∩ {p | a ≤ p.2 - p.1}) := by
-  apply IsCompact.uniformContinuousOn_of_continuous
-  · exact (isCompact_Icc.prod isCompact_Icc).inter_right
-      (isClosed_le continuous_const (continuous_snd.sub continuous_fst))
-  · exact (continuousOn_integral_log_gaussianTail_overlap τ).mono
-      (fun p hp => sub_pos.1 (ha.trans_le hp.2))
-
 /-- The expected log-partition increment for a sufficiently narrow cutoff is uniformly
 close to the hard Gaussian log tail at the critical point for the load after adding the row. -/
 theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_hard_le_of_large
     {κ₀ κ₁ α₀ h₀ τ ε : ℝ} (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) (hε : 0 < ε) :
-    ∃ δ > 0, ∀ {u : ℝ → ℝ} {D : ℝ}, ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) →
+    ∃ δ > 0, ∀ {u : ℝ → ℝ} {D : ℝ}, ConcaveOn ℝ univ u →
       (∀ x, τ ≤ x → u x = 0) → Real.exp (u (τ - δ)) ≤ δ →
-      Differentiable ℝ u → Differentiable ℝ (deriv u) →
-      Differentiable ℝ (deriv (deriv u)) → Differentiable ℝ (deriv (deriv (deriv u))) →
-      (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
-      (∀ x, |deriv (deriv (deriv u)) x| ≤ D) →
-      (∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D) →
+      (∀ j < 4, Differentiable ℝ (iteratedDeriv j u)) →
+      (∀ j, 1 ≤ j → j ≤ 4 → ∀ x, |iteratedDeriv j u x| ≤ D) →
       ∃ N₀ : ℕ, ∀ (N M : ℕ) (κ h q₀ ρ₀ : ℝ), N₀ ≤ N →
         let α := ((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)
         α ≤ α₀ → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → 0 ≤ q₀ → q₀ < ρ₀ →
@@ -78,28 +49,40 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_hard_le_of_large
           Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂law[N, m]
         |(L (M + 1) - L M) - logTail(τ, q₀, ρ₀)| ≤ ε := by
   have hε' : 0 < ε / 3 := by positivity
-  obtain ⟨C, hC⟩ := exists_bound_of_shcherbinaTirozziHardFunctional_critical κ₀ κ₁ α₀ h₀ τ
-    hκ₀ hα₀ hτ
-  let Q := max C 1 + 1
-  let a := (max C 1)⁻¹ / 2
-  have ha : 0 < a := half_pos (inv_pos.2 (one_pos.trans_le (le_max_right _ _)))
-  let S : Set (ℝ × ℝ) := (Icc 0 Q ×ˢ Icc 0 Q) ∩ {p | a ≤ p.2 - p.1}
-  obtain ⟨η, hη, hlog⟩ := Metric.uniformContinuousOn_iff_le.1
-    (uniformContinuousOn_integral_log_gaussianTail_overlap τ Q a ha) _ hε'
-  let b := min 1 (min η (a / 2))
-  have hb : 0 < b := lt_min one_pos (lt_min hη (half_pos ha))
+  obtain ⟨b, hb, g, hg, Q, hbox⟩ :=
+    exists_forall_dist_le_of_shcherbinaTirozziHardFunctional_critical
+      (f := fun p => logTail(τ, p.1, p.2))
+      (continuousOn_const.integral_log_gaussianTail_overlap continuousOn_fst continuousOn_snd
+        fun _ hp => hp) κ₀ κ₁ α₀ h₀ τ hκ₀ hα₀ hτ hε'
   obtain ⟨δp, hδp, hnear⟩ :=
     exists_abs_shcherbinaTirozzi_overlapMeans_sub_hard_le_of_large hκ₀ hα₀ hτ hb
   have hX : MemLp (fun z : ℝ => Real.sqrt Q * z) 2 γ :=
     (memLp_id_gaussianReal 2).const_mul _
   obtain ⟨δg, hδg, hgauss⟩ :=
-    exists_integral_log_integral_exp_sub_log_gaussianTail_le hX τ (Real.sqrt_pos.2 ha) hε'
+    exists_integral_log_integral_exp_sub_log_gaussianTail_le hX τ (Real.sqrt_pos.2 hg) hε'
   refine ⟨min δp δg, lt_min hδp hδg, ?_⟩
-  intro u D hconc hu0 hut hcut hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4
+  intro u D hconc hut hcut hu hD
+  have hu0 : ∀ x, u x ≤ 0 := hconc.le_of_forall_ge_eq hut
+  have hu1 : Differentiable ℝ u := by
+    simpa only [iteratedDeriv_zero] using hu 0 (by omega)
+  have hu2 : Differentiable ℝ (deriv u) := by
+    simpa only [iteratedDeriv_one] using hu 1 (by omega)
+  have hu3 : Differentiable ℝ (deriv (deriv u)) := by
+    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hu 2 (by omega)
+  have hu4 : Differentiable ℝ (deriv (deriv (deriv u))) := by
+    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hu 3 (by omega)
+  have hD1 : ∀ x, |deriv u x| ≤ D := by
+    simpa only [iteratedDeriv_one] using hD 1 le_rfl (by omega)
+  have hD2 : ∀ x, |deriv (deriv u) x| ≤ D := by
+    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hD 2 (by omega) (by omega)
+  have hD3 : ∀ x, |deriv (deriv (deriv u)) x| ≤ D := by
+    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hD 3 (by omega) (by omega)
+  have hD4 : ∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D := by
+    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hD 4 (by omega) le_rfl
   have hbelow {d x : ℝ} (hd : min δp δg ≤ d) (hx : x ≤ τ - d) : Real.exp (u x) ≤ d := by
     have hmono := hconc.monotone_of_forall_ge_eq hut
     exact ((Real.exp_le_exp.2 (hmono (hx.trans (sub_le_sub_left hd _)))).trans hcut).trans hd
-  obtain ⟨Np, hNp⟩ := hnear hconc hu0 hut (hbelow (min_le_left _ _) le_rfl)
+  obtain ⟨Np, hNp⟩ := hnear hconc hut (hbelow (min_le_left _ _) le_rfl)
     hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4
   obtain ⟨D', hDD', hgrow⟩ := exists_ge_neg_mul_one_add_abs_of_abs_deriv_le hu1 hD1
   have hD1' (x : ℝ) := (hD1 x).trans hDD'
@@ -115,11 +98,6 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_hard_le_of_large
     have hload : α ≤ (10 : ℝ) := hα.trans (hα₀.le.trans (by norm_num))
     have h := (div_le_iff₀ (by positivity : (0 : ℝ) < (N : ℝ) + 1)).1 hload
     exact_mod_cast h
-  obtain ⟨hqC, hρC, hgapC⟩ := hC α κ h q₀ ρ₀ hα0 hα hk0 hk1 hh hq₀ hqρ₀ hcq hcρ
-  have hgap : 2 * a ≤ ρ₀ - q₀ := by
-    have h := inv_le_of_inv_le₀ (sub_pos.2 hqρ₀) (hgapC.trans (le_max_left C 1))
-    dsimp only [a]
-    linarith
   let G (d : Dis[N, M + 1]) :=
     (volume : Measure (EuclideanSpace ℝ (Fin (N + 1)))).tilted
       fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
@@ -128,28 +106,16 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_hard_le_of_large
   have hq : 0 ≤ q := integral_nonneg fun _ => by positivity
   obtain ⟨hqclose, hρclose⟩ : |q - q₀| ≤ b ∧ |ρ - ρ₀| ≤ b :=
     hNp N (M + 1) κ h q₀ ρ₀ ((le_max_left _ _).trans hN) hα hk0 hk1 hh hq₀ hqρ₀ hcq hcρ
-  have hgap' : a ≤ ρ - q := by
-    have hb' : b ≤ a / 2 := (min_le_right _ _).trans (min_le_right _ _)
-    linarith [(abs_le.1 hqclose).2, (abs_le.1 hρclose).1]
-  have hQ {x y : ℝ} (hy : y ≤ C) (hxy : |x - y| ≤ b) : x ≤ Q := by
-    dsimp only [Q]
-    linarith [(abs_le.1 hxy).2, min_le_left (1 : ℝ) (min η (a / 2)), le_max_left C 1]
-  have hmem : (q, ρ) ∈ S := ⟨⟨⟨hq, hQ hqC hqclose⟩,
-    ⟨by linarith, hQ hρC hρclose⟩⟩, hgap'⟩
-  have hmem₀ : (q₀, ρ₀) ∈ S := ⟨⟨⟨hq₀, hQ hqC (by simpa using hb.le)⟩,
-    ⟨hq₀.trans hqρ₀.le, hQ hρC (by simpa using hb.le)⟩⟩,
-    show a ≤ ρ₀ - q₀ by linarith [ha.le]⟩
-  have hd : dist (q, ρ) (q₀, ρ₀) ≤ η := by
-    rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-    exact (max_le hqclose hρclose).trans ((min_le_right _ _).trans (min_le_left _ _))
+  obtain ⟨hgap', hqQ, hdist⟩ := hbox α κ h q₀ ρ₀ hα0 hα hk0 hk1 hh hq₀ hqρ₀ hcq hcρ (q, ρ)
+    (by rw [Prod.dist_eq]; exact max_le hqclose hρclose)
   have htail : |logTail(τ, q, ρ) - logTail(τ, q₀, ρ₀)| ≤ ε / 3 := by
-    simpa only [Real.dist_eq] using hlog _ hmem _ hmem₀ hd
+    simpa only [Real.dist_eq] using hdist
   let Slog := ∫ z, Real.log
     (∫ ξ, Real.exp (u (Real.sqrt q * z + Real.sqrt (ρ - q) * ξ)) ∂γ) ∂γ
   have hY : ∀ᵐ z : ℝ ∂γ, |Real.sqrt q * z| ≤ |Real.sqrt Q * z| :=
     ae_of_all _ fun z => by
       rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg q), abs_of_nonneg (Real.sqrt_nonneg Q)]
-      exact mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hmem.1.1.2) (abs_nonneg _)
+      exact mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hqQ) (abs_nonneg _)
   obtain ⟨-, -, hsoft0, hsoft⟩ := hgauss hu1.continuous.measurable hu0 hut
     (fun _ hx => hbelow (min_le_right _ _) hx) (measurable_id.const_mul _) hY
     (Real.sqrt_le_sqrt hgap')
@@ -176,69 +142,28 @@ private theorem exists_abs_sub_shcherbinaTirozziHardFunctional_sub_logTail_mul_l
       ∀ x ∈ Icc 0 α₀, ∀ y ∈ Icc 0 α₀, x < y → y - x ≤ δ →
         let F := fun a => shcherbinaTirozziHardFunctional a κ h τ (q a) (ρ a)
         |F y - F x - logTail(τ, q y, ρ y) * (y - x)| ≤ ε * (y - x) := by
-  obtain ⟨C, hC⟩ := exists_bound_of_shcherbinaTirozziHardFunctional_critical κ₀ κ₁ α₀ h₀ τ
-    hκ₀ hα₀ hτ
-  let Q := max C 1
-  let gap := Q⁻¹
-  have hgap : 0 < gap := inv_pos.2 (one_pos.trans_le (le_max_right _ _))
-  let S : Set (ℝ × ℝ) := (Icc 0 Q ×ˢ Icc 0 Q) ∩ {p | gap ≤ p.2 - p.1}
-  obtain ⟨η, hη, hlog⟩ := Metric.uniformContinuousOn_iff_le.1
-    (uniformContinuousOn_integral_log_gaussianTail_overlap τ Q gap hgap) _ hε
+  obtain ⟨η, hη, g, -, Q, hbox⟩ :=
+    exists_forall_dist_le_of_shcherbinaTirozziHardFunctional_critical
+      (f := fun p => logTail(τ, p.1, p.2))
+      (continuousOn_const.integral_log_gaussianTail_overlap continuousOn_fst continuousOn_snd
+        fun _ hp => hp) κ₀ κ₁ α₀ h₀ τ hκ₀ hα₀ hτ hε
   obtain ⟨δ, hδ, hmod⟩ := uniform_close_shcherbinaTirozziHardFunctional_critical
     κ₀ κ₁ α₀ h₀ τ η hκ₀ hα₀ hτ hη
   refine ⟨δ, hδ, ?_⟩
   intro κ h hk0 hk1 hh q ρ hcrit x hx y hy hxy hsize F
   let A : Set ℝ := Icc 0 α₀
-  have hmem (v : ℝ) (hv : v ∈ A) : (q v, ρ v) ∈ S := by
-    obtain ⟨hq, hqρ, hq', hρ'⟩ := hcrit v hv
-    obtain ⟨hqC, hρC, hgapC⟩ := hC v κ h (q v) (ρ v) hv.1 hv.2 hk0 hk1 hh hq hqρ hq' hρ'
-    exact ⟨⟨⟨hq, hqC.trans (le_max_left _ _)⟩, ⟨hq.trans hqρ.le, hρC.trans (le_max_left _ _)⟩⟩,
-      inv_le_of_inv_le₀ (sub_pos.2 hqρ) (hgapC.trans (le_max_left _ _))⟩
-  have hpair : ContinuousOn (fun a => (q a, ρ a)) A := by
-    refine Metric.continuousOn_iff.2 fun a ha e he => ?_
-    obtain ⟨d, hd, hcl⟩ := uniform_close_shcherbinaTirozziHardFunctional_critical
-      κ₀ κ₁ α₀ h₀ τ (e / 2) hκ₀ hα₀ hτ (half_pos he)
-    refine ⟨d, hd, fun b hb hab => ?_⟩
-    obtain ⟨hqA, hqρA, hcqA, hcρA⟩ := hcrit a ha
-    obtain ⟨hqB, hqρB, hcqB, hcρB⟩ := hcrit b hb
-    obtain ⟨eq', eρ'⟩ := hcl b a κ κ h h (q b) (ρ b) (q a) (ρ a)
-      hb.1 hb.2 ha.1 ha.2 hk0 hk1 hk0 hk1 hh hh
-      (by simpa only [Real.dist_eq] using hab.le) (by simpa using hd.le) (by simpa using hd.le)
-      hqB hqρB hcqB hcρB hqA hqρA hcqA hcρA
-    rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-    exact (max_le eq' eρ').trans_lt (half_lt_self he)
-  have htail : ContinuousOn (fun a => logTail(τ, q a, ρ a)) A :=
-    ContinuousOn.comp' (g := fun p : ℝ × ℝ => logTail(τ, p.1, p.2))
-      (f := fun a => (q a, ρ a)) (continuousOn_integral_log_gaussianTail_overlap τ) hpair
-      (fun a ha => (hcrit a ha).2.1)
-  have hF : ContinuousOn F A := by
-    intro v hv
-    have hq : ContinuousWithinAt q A v := hpair.fst v hv
-    have hρ : ContinuousWithinAt ρ A v := hpair.snd v hv
-    have hΔ := hρ.sub hq
-    have hΔ0 := (sub_pos.2 (hcrit v hv).2.1).ne'
-    change ContinuousWithinAt (fun a => shcherbinaTirozziHardFunctional a κ h τ (q a) (ρ a)) A v
-    simp only [shcherbinaTirozziHardFunctional]
-    exact ((((continuousWithinAt_id.mul (htail v hv)).add
-      (hq.div (continuousWithinAt_const.mul hΔ) (mul_ne_zero two_ne_zero hΔ0))).add
-        ((hΔ.log hΔ0).div_const 2)).sub (continuousWithinAt_const.mul hρ)).add
-          ((continuousWithinAt_const.mul hΔ).div_const 2)
+  have hpair : ContinuousOn (fun a => (q a, ρ a)) A :=
+    continuousOn_shcherbinaTirozziHardFunctional_critical_branch hκ₀ hα₀ hτ
+      continuousOn_id continuousOn_const continuousOn_const
+      (fun a ha => ⟨ha.1, ha.2, hk0, hk1, hh⟩) hcrit
+  have hF : ContinuousOn F A :=
+    continuousOn_id.shcherbinaTirozziHardFunctional continuousOn_const continuousOn_const
+      continuousOn_const hpair.fst hpair.snd fun a ha => (hcrit a ha).2.1
   have hderiv (v : ℝ) (hv : v ∈ Ioo x y) : HasDerivAt F (logTail(τ, q v, ρ v)) v := by
     have hv' : v ∈ Ioo 0 α₀ := ⟨hx.1.trans_lt hv.1, hv.2.trans_le hy.2⟩
-    have hpos {a : ℝ} (ha : a ∈ Ioo 0 α₀) : 0 < q a := by
-      obtain ⟨hq, hqρ, hcq, -⟩ := hcrit a (Ioo_subset_Icc_self ha)
-      by_contra! hn
-      have hz := le_antisymm hn hq
-      rw [hz] at hcq
-      have he := eq_zero_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero
-        κ τ ha.1.le (hq.trans_lt hqρ) hcq
-      exact ha.1.ne' he.1
-    exact (hasDerivWithinAt_shcherbinaTirozziHardFunctional_branch
-      (A := Ioo 0 α₀) (U := univ) (q := q) (ρ := ρ) (fun _ ha => ha.1.le) hv' hτ univ_mem
-      (fun _ ha => hpos ha.1) (fun a ha => (hcrit a (Ioo_subset_Icc_self ha.1)).2.1)
-      (fun a ha => (hcrit a (Ioo_subset_Icc_self ha.1)).2.2.1.hasDerivAt (Ici_mem_nhds (hpos ha.1)))
-      (fun a ha => (hcrit a (Ioo_subset_Icc_self ha.1)).2.2.2)).hasDerivAt
-        (Ioo_mem_nhds hv'.1 hv'.2)
+    refine hasDerivAt_shcherbinaTirozziHardFunctional_of_critical hv'.1 hτ ?_
+    filter_upwards [Ioo_mem_nhds hv'.1 hv'.2] with a ha
+    exact hcrit a (Ioo_subset_Icc_self ha)
   obtain ⟨c, hc, hsec⟩ := exists_hasDerivAt_eq_slope F (fun a => logTail(τ, q a, ρ a)) hxy
     (hF.mono (Icc_subset_Icc hx.1 hy.2)) hderiv
   have hcA : c ∈ A := ⟨hx.1.trans hc.1.le, hc.2.le.trans hy.2⟩
@@ -248,52 +173,69 @@ private theorem exists_abs_sub_shcherbinaTirozziHardFunctional_sub_logTail_mul_l
     (by simpa using hδ.le) (by simpa using hδ.le)
     (hcrit c hcA).1 (hcrit c hcA).2.1 (hcrit c hcA).2.2.1 (hcrit c hcA).2.2.2
     (hcrit y hy).1 (hcrit y hy).2.1 (hcrit y hy).2.2.1 (hcrit y hy).2.2.2
-  have hlog' := hlog _ (hmem c hcA) _ (hmem y hy)
-    (by simpa only [Prod.dist_eq, Real.dist_eq, max_le_iff] using And.intro eq' eρ')
+  obtain ⟨hqy, hqρy, hcqy, hcρy⟩ := hcrit y hy
+  have hlog' := (hbox y κ h (q y) (ρ y) hy.1 hy.2 hk0 hk1 hh hqy hqρy hcqy hcρy (q c, ρ c)
+    (by rw [Prod.dist_eq]; exact max_le eq' eρ')).2.2
+  rw [Real.dist_eq] at hlog'
   rw [← (eq_div_iff (sub_ne_zero.2 hxy.ne')).1 hsec, ← sub_mul, abs_mul,
     abs_of_pos (sub_pos.2 hxy)]
   exact mul_le_mul_of_nonneg_right hlog' (sub_nonneg.2 hxy.le)
 
-/-- The pair in the zero-load evaluation satisfies the critical equations. -/
-private theorem shcherbinaTirozziHardFunctional_critical_zero_load {κ : ℝ} (hκ : 0 < κ) (h τ : ℝ) :
-    let q := h ^ 2 / (4 * κ ^ 2)
-    let ρ := (2 * κ)⁻¹ + q
-    HasDerivWithinAt (fun a => shcherbinaTirozziHardFunctional 0 κ h τ a ρ) 0 (Ici 0) q ∧
-      HasDerivAt (fun a => shcherbinaTirozziHardFunctional 0 κ h τ q a) 0 ρ := by
-  intro q ρ
-  have hκ0 := hκ.ne'
-  have heq : ρ - q = (2 * κ)⁻¹ := add_sub_cancel_right _ _
-  have hg : 0 < ρ - q := heq ▸ inv_pos.2 (by positivity)
-  have hF (a b : ℝ) : shcherbinaTirozziHardFunctional 0 κ h τ a b =
-      a / (2 * (b - a)) + Real.log (b - a) / 2 - κ * b + h ^ 2 * (b - a) / 2 := by
-    simp only [shcherbinaTirozziHardFunctional, zero_mul, zero_add]
-  constructor
-  · simp only [hF]
-    apply HasDerivAt.hasDerivWithinAt
-    have hd := (hasDerivAt_const q ρ).sub (hasDerivAt_id q)
-    have h₁ := (hasDerivAt_id q).div (hd.const_mul 2) (show 2 * (ρ - q) ≠ 0 by positivity)
-    have h₂ := (hd.log hg.ne').div_const 2
-    have h₃ := (hd.const_mul (h ^ 2)).div_const 2
-    convert ((h₁.add h₂).sub_const (κ * ρ)).add h₃ using 1
-    all_goals first
-    | rfl
-    | (simp only [Pi.sub_apply, id_eq, heq]; dsimp only [q]; field_simp; ring)
-  · simp only [hF]
-    have hd := (hasDerivAt_id ρ).sub_const q
-    have h₁ := (hasDerivAt_const ρ q).div (hd.const_mul 2) (show 2 * (ρ - q) ≠ 0 by positivity)
-    have h₂ := (hd.log hg.ne').div_const 2
-    have h₃ := (hd.const_mul (h ^ 2)).div_const 2
-    convert ((h₁.add h₂).sub ((hasDerivAt_id ρ).const_mul κ)).add h₃ using 1
-    all_goals first
-    | rfl
-    | (simp only [id_eq, heq]; dsimp only [q]; field_simp; ring)
+/-- One-row telescoping step in Theorem 3.3.2: the difference between consecutive free-energy
+residuals is at most `ε / (2 (N + 1))`. -/
+private theorem abs_shcherbinaTirozzi_freeEnergy_step_le
+    {N m : ℕ} {κ h τ η ε : ℝ} {u : ℝ → ℝ} {q ρ : ℝ → ℝ}
+    (hn : 0 < (N : ℝ) + 1) (hsize : ((N : ℝ) + 1)⁻¹ ≤ η)
+    (hsoft : let L (k : ℕ) := ∫ d : Dis[N, k],
+        Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂law[N, k]
+      |(L (m + 1) - L m) -
+        logTail(τ, q (((m + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)),
+          ρ (((m + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)))| ≤ ε / 4)
+    (hslope : let n : ℝ := (N : ℝ) + 1
+      let a (k : ℕ) : ℝ := (k : ℝ) / n
+      a m < a (m + 1) → a (m + 1) - a m ≤ η →
+      |shcherbinaTirozziHardFunctional (a (m + 1)) κ h τ (q (a (m + 1))) (ρ (a (m + 1))) -
+        shcherbinaTirozziHardFunctional (a m) κ h τ (q (a m)) (ρ (a m)) -
+        logTail(τ, q (a (m + 1)), ρ (a (m + 1))) * (a (m + 1) - a m)| ≤
+        ε / 4 * (a (m + 1) - a m)) :
+    let n : ℝ := (N : ℝ) + 1
+    let L (k : ℕ) := ∫ d : Dis[N, k],
+      Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂law[N, k]
+    let E (k : ℕ) := n⁻¹ * L k -
+      (shcherbinaTirozziHardFunctional ((k : ℝ) / n) κ h τ (q ((k : ℝ) / n)) (ρ ((k : ℝ) / n)) +
+        Real.log (2 * Real.exp 1 * Real.pi) / 2)
+    |E (m + 1) - E m| ≤ ε / 2 / n := by
+  intro n L E
+  let a (k : ℕ) : ℝ := (k : ℝ) / n
+  let B := logTail(τ, q (a (m + 1)), ρ (a (m + 1)))
+  have hm_lt : a m < a (m + 1) :=
+    div_lt_div_of_pos_right (Nat.cast_lt.2 (Nat.lt_succ_self m)) hn
+  have ha : a (m + 1) - a m = n⁻¹ := by
+    simp only [a, Nat.cast_add_one, ← sub_div, add_sub_cancel_left, one_div]
+  have hhard : |shcherbinaTirozziHardFunctional (a (m + 1)) κ h τ (q (a (m + 1)))
+      (ρ (a (m + 1))) -
+      shcherbinaTirozziHardFunctional (a m) κ h τ (q (a m)) (ρ (a m)) - B * n⁻¹| ≤
+      ε / 4 * n⁻¹ := by
+    have he' := hslope hm_lt (ha.trans_le hsize)
+    rwa [ha] at he'
+  have hs : |n⁻¹ * (L (m + 1) - L m - B)| ≤ ε / 4 * n⁻¹ := by
+    rw [abs_mul, abs_of_nonneg (inv_nonneg.2 hn.le), mul_comm]
+    exact mul_le_mul_of_nonneg_right hsoft (inv_nonneg.2 hn.le)
+  have hd : E (m + 1) - E m = n⁻¹ * (L (m + 1) - L m - B) -
+      (shcherbinaTirozziHardFunctional (a (m + 1)) κ h τ (q (a (m + 1))) (ρ (a (m + 1))) -
+        shcherbinaTirozziHardFunctional (a m) κ h τ (q (a m)) (ρ (a m)) - B * n⁻¹) := by
+    dsimp only [E, a, B]
+    ring
+  rw [hd]
+  refine (abs_sub _ _).trans ((add_le_add hs hhard).trans_eq ?_)
+  ring
 
 /-- **Talagrand, Theorem 3.3.2, Eq. (3.127).** For a sufficiently narrow cutoff
 satisfying (3.124)--(3.126), the normalized quenched log partition is uniformly
 close to the hard replica-symmetric value, up to the constant `log (2 e π) / 2`. -/
 theorem exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large
     {κ₀ κ₁ α₀ h₀ τ ε : ℝ} (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) (hε : 0 < ε) :
-    ∃ δ > 0, ∀ {u : ℝ → ℝ} {D : ℝ}, ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) →
+    ∃ δ > 0, ∀ {u : ℝ → ℝ} {D : ℝ}, ConcaveOn ℝ univ u →
       (∀ x, τ ≤ x → u x = 0) → Real.exp (u (τ - δ)) ≤ δ →
       (∀ j < 4, Differentiable ℝ (iteratedDeriv j u)) →
       (∀ j, 1 ≤ j → j ≤ 4 → ∀ x, |iteratedDeriv j u x| ≤ D) →
@@ -316,21 +258,13 @@ theorem exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large
     (κ₁ := κ₁) (h₀ := h₀) hκ₀ hα₀ hτ he
   obtain ⟨N₁, hN₁⟩ := exists_nat_ge η⁻¹
   refine ⟨δ, hδ, ?_⟩
-  intro u D hconc hu0 hut hcut hu hD
-  have hd (j : ℕ) (hj : j < 4) := hu j hj
-  have hB (j : ℕ) (hj : 1 ≤ j) (hj' : j ≤ 4) := hD j hj hj'
+  intro u D hconc hut hcut hu hD
+  have hu0 : ∀ x, u x ≤ 0 := hconc.le_of_forall_ge_eq hut
   have hu1 : Differentiable ℝ u := by
-    simpa only [iteratedDeriv_zero] using hd 0 (by omega)
+    simpa only [iteratedDeriv_zero] using hu 0 (by omega)
   have hD1 : ∀ x, |deriv u x| ≤ D := by
-    simpa only [iteratedDeriv_one] using hB 1 le_rfl (by omega)
-  obtain ⟨N₂, hN₂⟩ := hrow hconc hu0 hut hcut hu1
-    (by simpa only [iteratedDeriv_one] using hd 1 (by omega))
-    (by simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hd 2 (by omega))
-    (by simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hd 3 (by omega))
-    hD1
-    (by simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hB 2 (by omega) (by omega))
-    (by simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hB 3 (by omega) (by omega))
-    (by simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hB 4 (by omega) le_rfl)
+    simpa only [iteratedDeriv_one] using hD 1 le_rfl (by omega)
+  obtain ⟨N₂, hN₂⟩ := hrow hconc hut hcut hu hD
   obtain ⟨D', -, hgrow⟩ := exists_ge_neg_mul_one_add_abs_of_abs_deriv_le hu1 hD1
   refine ⟨max N₁ N₂, ?_⟩
   intro N M κ h q₀ ρ₀ hN n α hα hk0 hk1 hh hq₀ hqρ₀ hcq hcρ ℓ
@@ -360,58 +294,27 @@ theorem exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large
   have ha0 : a 0 = 0 := by simp [a]
   have hzeroA : (0 : ℝ) ∈ A := ha0 ▸ hA 0 (Nat.zero_le _)
   have hzero : E 0 = 0 := by
-    obtain ⟨hQ, hQρ, -, hval⟩ := shcherbinaTirozziHardFunctional_zero_load hκ h τ
-    obtain ⟨hQc, hRc⟩ := shcherbinaTirozziHardFunctional_critical_zero_load hκ h τ
-    obtain ⟨eqQ, eqR⟩ := eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero κ h
-      (α := 0) le_rfl hτ (hcrit 0 hzeroA).1 (hcrit 0 hzeroA).2.1 hQ hQρ
-      (hcrit 0 hzeroA).2.2.1 (hcrit 0 hzeroA).2.2.2 hQc hRc
-    have hp : n⁻¹ * L 0 = Real.log (Real.pi / κ) / 2 + h ^ 2 / (4 * κ) := by
-      simpa only [Nat.cast_add, Nat.cast_one] using
-        (integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_zero
-          (N := N + 1) (by omega) hκ h u).2
+    have h0 := inv_mul_integral_log_shcherbinaTirozzi_zero_load_eq hκ h hτ u N
+      (hcrit 0 hzeroA).1 (hcrit 0 hzeroA).2.1 (hcrit 0 hzeroA).2.2.1 (hcrit 0 hzeroA).2.2.2
     change n⁻¹ * L 0 - (F (a 0) + C) = 0
-    have hf : F 0 + C = Real.log (Real.pi / κ) / 2 + h ^ 2 / (4 * κ) := by
-      simpa only [F, C, eqQ, eqR] using hval
-    rw [hp, ha0, hf, sub_self]
+    rw [ha0]
+    exact sub_eq_zero.2 h0
   have hstep (m : ℕ) (hm : m + 1 ≤ M) : |E (m + 1) - E m| ≤ ε / 2 / n := by
-    have hmA := hA m (by omega)
     have hm1A := hA (m + 1) hm
-    have hm_lt : a m < a (m + 1) :=
-      div_lt_div_of_pos_right (Nat.cast_lt.2 (Nat.lt_succ_self m)) hn
-    have ha : a (m + 1) - a m = n⁻¹ := by simp only [a, Nat.cast_add_one, ← sub_div,
-      add_sub_cancel_left, one_div]
-    let B := logTail(τ, q (a (m + 1)), ρ (a (m + 1)))
     obtain ⟨hq, hqρ, hq', hρ'⟩ := hcrit _ hm1A
-    have hsoft : |L (m + 1) - L m - B| ≤ ε / 4 :=
-      hN₂ N m κ h _ _ ((le_max_right _ _).trans hN) hm1A.2 hk0 hk1 hh hq hqρ hq' hρ'
-    have hhard : |F (a (m + 1)) - F (a m) - B * n⁻¹| ≤ ε / 4 * n⁻¹ := by
-      have he' := hslope hk0 hk1 hh hcrit (a m) hmA (a (m + 1)) hm1A hm_lt
-        (ha.trans_le hsize)
-      dsimp only at he'
-      rwa [ha] at he'
-    have hs : |n⁻¹ * (L (m + 1) - L m - B)| ≤ ε / 4 * n⁻¹ := by
-      rw [abs_mul, abs_of_nonneg (inv_nonneg.2 hn.le), mul_comm]
-      exact mul_le_mul_of_nonneg_right hsoft (inv_nonneg.2 hn.le)
-    have hd : E (m + 1) - E m =
-        n⁻¹ * (L (m + 1) - L m - B) - (F (a (m + 1)) - F (a m) - B * n⁻¹) := by
-      dsimp only [E]
-      ring
-    rw [hd]
-    refine (abs_sub _ _).trans ((add_le_add hs hhard).trans_eq ?_)
-    ring
-  have hsum (m : ℕ) (hm : m ≤ M) : |E m| ≤ (m : ℝ) * (ε / 2 / n) := by
-    induction m with
-    | zero => simp [hzero]
-    | succ m ih =>
-      have ht := (abs_sub_le (E (m + 1)) (E m) 0).trans
-        (add_le_add (hstep m hm) (by simpa only [sub_zero] using ih (by omega)))
-      simp only [sub_zero, Nat.cast_succ, add_mul, one_mul] at ht ⊢
-      exact ht.trans_eq (add_comm _ _)
+    exact abs_shcherbinaTirozzi_freeEnergy_step_le hn hsize
+      (hN₂ N m κ h _ _ ((le_max_right _ _).trans hN) hm1A.2 hk0 hk1 hh hq hqρ hq' hρ')
+      (fun hlt hle => hslope hk0 hk1 hh hcrit _ (hA m (by omega)) _ hm1A hlt hle)
+  have hsum : |E M| ≤ (M : ℝ) * (ε / 2 / n) := by
+    have h := dist_le_range_sum_of_dist_le (f := E) M (d := fun _ => ε / 2 / n) fun {m} hm => by
+      rw [dist_comm, Real.dist_eq]
+      exact hstep m hm
+    simpa [Real.dist_eq, hzero] using h
   have hM : (M : ℝ) ≤ 2 * n := by
     have h : a M ≤ 2 := hα.trans hα₀.le
     simpa only [mul_comm] using (div_le_iff₀ hn).1 h
   have hbound : |E M| ≤ ε :=
-    (hsum M le_rfl).trans ((mul_le_mul_of_nonneg_right hM (by positivity)).trans_eq (by
+    hsum.trans ((mul_le_mul_of_nonneg_right hM (by positivity)).trans_eq (by
       field_simp [hn.ne']))
   obtain ⟨eqQ, eqR⟩ := eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero κ h
     (hA M le_rfl).1 hτ (hcrit _ (hA M le_rfl)).1 (hcrit _ (hA M le_rfl)).2.1 hq₀ hqρ₀
@@ -419,6 +322,44 @@ theorem exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large
   change |n⁻¹ * L M - (shcherbinaTirozziHardFunctional (a M) κ h τ q₀ ρ₀ + C)| ≤ ε
   simpa only [E, F, eqQ, eqR] using hbound
 
+/-- **Talagrand, Theorems 3.3.1 and 3.3.2 combined:** the unique hard critical point `(q₀, ρ₀)`
+exists and the normalized quenched log partition lies within `ε` of `F(α, q₀, ρ₀) + log (2 e π) / 2`
+without assuming `(q₀, ρ₀)` or `u ≤ 0` as premises. -/
+theorem exists_hard_point_and_abs_shcherbinaTirozzi_freeEnergy_sub_le_of_large
+    {κ₀ κ₁ α₀ h₀ τ ε : ℝ} (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) (hε : 0 < ε) :
+    ∃ δ > 0, ∀ {u : ℝ → ℝ} {D : ℝ}, ConcaveOn ℝ univ u →
+      (∀ x, τ ≤ x → u x = 0) → Real.exp (u (τ - δ)) ≤ δ →
+      (∀ j < 4, Differentiable ℝ (iteratedDeriv j u)) →
+      (∀ j, 1 ≤ j → j ≤ 4 → ∀ x, |iteratedDeriv j u x| ≤ D) →
+      ∃ N₀ : ℕ, ∀ (N M : ℕ) (κ h : ℝ), N₀ ≤ N →
+        let n : ℝ := (N : ℝ) + 1
+        let α := (M : ℝ) / n
+        α ≤ α₀ → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ →
+        let crit (q ρ : ℝ) := 0 ≤ q ∧ q < ρ ∧
+          HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ) 0
+            (Ici 0) q ∧
+          HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q ρ') 0 ρ
+        let ℓ (d : Dis[N, M]) :=
+          Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ))
+        ∃ q₀ ρ₀ : ℝ, crit q₀ ρ₀ ∧ (∀ q ρ, crit q ρ → q = q₀ ∧ ρ = ρ₀) ∧
+          Integrable ℓ law[N, M] ∧
+          |n⁻¹ * (∫ d, ℓ d ∂law[N, M]) -
+            (shcherbinaTirozziHardFunctional α κ h τ q₀ ρ₀ +
+              Real.log (2 * Real.exp 1 * Real.pi) / 2)| ≤ ε := by
+  obtain ⟨δ, hδ, H⟩ := exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large
+    (κ₁ := κ₁) (h₀ := h₀) hκ₀ hα₀ hτ hε
+  refine ⟨δ, hδ, ?_⟩
+  intro u D hc hut hcut hu hD
+  obtain ⟨N₀, H'⟩ := H hc hut hcut hu hD
+  refine ⟨N₀, ?_⟩
+  intro N M κ h hN n α ha hk0 hk1 hh crit ℓ
+  have hα0 : 0 ≤ α := by dsimp only [α, n]; positivity
+  obtain ⟨q₀, ρ₀, hq, hqρ, hcq, hcρ⟩ := exists_shcherbinaTirozziHardFunctional_critical hα0
+    (ha.trans_lt hα₀) (hκ₀.trans_le hk0) hτ
+  refine ⟨q₀, ρ₀, ⟨hq, hqρ, hcq, hcρ⟩, fun q ρ hc' => ?_,
+    H' N M κ h q₀ ρ₀ hN ha hk0 hk1 hh hq hqρ hcq hcρ⟩
+  exact eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero κ h hα0 hτ hc'.1 hc'.2.1
+    hq hqρ hc'.2.2.1 hc'.2.2.2 hcq hcρ
 
 /-- Smooth cutoffs approaching the hard constraint attain the free-energy estimate.
 For each tolerance all sufficiently narrow cutoffs in the family work, each with its own
@@ -464,7 +405,7 @@ theorem exists_smoothCutoff_tendsto_indicator_and_freeEnergy_sub_hard_le
   have hpoint : Real.exp (u j (τ - δ)) ≤ δ := (hbelow (sub_le_sub_left hj' _)).trans hj'
   have hdiff (k : ℕ) (hk : k < 4) : Differentiable ℝ (iteratedDeriv k (u j)) :=
     (contDiff_infty.1 (hs j) 4).differentiable_iteratedDeriv k (by exact_mod_cast hk)
-  obtain ⟨N₀, hN₀⟩ := hest (hc j) (hu0 j) (huτ j) hpoint hdiff (hD j)
+  obtain ⟨N₀, hN₀⟩ := hest (hc j) (huτ j) hpoint hdiff (hD j)
   refine eventually_atTop.2 ⟨N₀, ?_⟩
   intro N hN M κ h q₀ ρ₀ n α ha hk0 hk1 hh hq hqρ hqc hρc L
   exact (hN₀ N M κ h q₀ ρ₀ hN ha hk0 hk1 hh hq hqρ hqc hρc).2

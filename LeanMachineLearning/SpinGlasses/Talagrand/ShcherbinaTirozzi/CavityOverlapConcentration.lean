@@ -89,7 +89,7 @@ private theorem memLp_id_shcherbinaTirozziCavityGibbs {N M : ℕ}
 `⟨exp (κ ‖σ‖² / 2)⟩_t ≤ exp (K₁ * B_cav(y, g, g₀))` with `K₁` depending only on
 `κ₀, h₀, D, R_diff`. -/
 theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
-    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K₁ : ℝ, 0 ≤ K₁ ∧ ∀ (N M : ℕ) (κ h r rBar t y : ℝ) (u : ℝ → ℝ)
       (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → r - rBar ≤ R_diff →
@@ -101,11 +101,12 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
           Real.exp (K₁ * (((N : ℝ) + 1) +
             Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
             (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2)) := by
-  set K₁ : ℝ := 1 + 10 * |D| + |D| * Real.sqrt (10 / κ₀) + R_diff / (4 * κ₀) +
+  set K₁ : ℝ := 1 + 10 * |D| + |D| * Real.sqrt (10 / κ₀) + max R_diff 0 / (4 * κ₀) +
     (h₀ ^ 2 + 1) / κ₀ with hK₁
   refine ⟨K₁, by positivity, fun N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM
     hu hu0 hD => ?_⟩
   intro G
+  have hR_diff : 0 ≤ R_diff := (sub_nonneg.2 hrr).trans hrr_diff
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hD0 : 0 ≤ D := by
     have h1 := (hD 0).trans (hu0 0)
@@ -326,7 +327,7 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
     _ ≤ Real.exp (K₁ * (((N : ℝ) + 1) + Real.sqrt S + T + y ^ 2)) := by
         rw [Real.exp_le_exp]
         have hDabs : |D| = D := abs_of_nonneg hD0
-        rw [hK₁, hDabs]
+        rw [hK₁, hDabs, max_eq_left hR_diff]
         have hN1 : (0 : ℝ) ≤ (N : ℝ) + 1 := by positivity
         have hN_term : (1 + 10 * D + R_diff / (4 * κ₀)) * ((N : ℝ) + 1) ≤
             (1 + 10 * D + D * Real.sqrt (10 / κ₀) + R_diff / (4 * κ₀) +
@@ -349,7 +350,7 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
 for `k ≤ 4 * (N + 1)`, `⟨‖σ‖^{2k}⟩_t ≤ (K₉ * B_cav(y, g, g₀))^k`, with `K₉` depending only on
 `κ₀, h₀, D, R_diff`. -/
 theorem exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le
-    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K₉ : ℝ, 0 ≤ K₉ ∧ ∀ (N M k : ℕ) (κ h r rBar t y : ℝ) (u : ℝ → ℝ)
       (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → r - rBar ≤ R_diff →
@@ -363,7 +364,7 @@ theorem exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le
             Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
             (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2)) ^ k := by
   obtain ⟨K₁, hK₁, h317⟩ :=
-    exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp κ₀ h₀ D R_diff hκ₀
   refine ⟨4 / κ₀ * (4 + K₁), by positivity,
     fun N M k κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD => ?_⟩
   intro G
@@ -441,7 +442,7 @@ private theorem integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le {N M :
 /-- **Quenched overlap concentration for `R_{1,2}` along the cavity path (uniform in `t`):**
 for `k ≤ N + 1`, `⟨(R_{1,2} - ⟨R_{1,2}⟩_t) ^ (2 k)⟩_t ≤ (K k B_cav / (N + 1)²) ^ k`. -/
 theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le
-    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h r rBar t y : ℝ) (u : ℝ → ℝ)
       (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → r - rBar ≤ R_diff →
@@ -460,7 +461,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le
               Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
               (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2) / ((N : ℝ) + 1) ^ 2) ^ k := by
   obtain ⟨K₉, hK₉, h319⟩ :=
-    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀
   refine ⟨128 * K₉ / κ₀, by positivity,
     fun N M k κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD G hG => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
@@ -558,7 +559,7 @@ private theorem two_pow_mul_four_mul_pow_add_le' {x y : ℝ} (hx : 0 ≤ x) (hy 
 /-- **Quenched self-overlap concentration for `R_{1,1}` along the cavity path (uniform in `t`):**
 for `k ≤ N + 1`, `⟨(R_{1,1} - ⟨R_{1,1}⟩_t) ^ (2 k)⟩_t ≤ (K k B_cav / (N + 1)²) ^ k`. -/
 theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le
-    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h r rBar t y : ℝ) (u : ℝ → ℝ)
       (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → r - rBar ≤ R_diff →
@@ -575,9 +576,9 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le
               Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
               (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2) / ((N : ℝ) + 1) ^ 2) ^ k := by
   obtain ⟨K₁, hK₁, h317⟩ :=
-    exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp κ₀ h₀ D R_diff hκ₀
   obtain ⟨K₉, hK₉, h319⟩ :=
-    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀
   refine ⟨512 * (K₁ + 2) / κ₀ ^ 2 + 16 * K₉ ^ 2, by positivity,
     fun N M k κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD G hG => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ

@@ -194,7 +194,7 @@ private lemma abs_sub_rsEquations_le_of_bounds {κ₀ h₀ κ h q ρ r rBar Q R 
 `L²`, within `K / √(N + 1)` of its average at `t = 1`, up to the distance from that average to
 the chosen centre `c`. -/
 private theorem exists_sqrt_integral_shcherbinaTirozziCavity_selfOverlap_sub_one_sq_le
-    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
       (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) → 4 ≤ N + 1 →
@@ -208,9 +208,9 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_selfOverlap_sub_one
           ∂cavLaw[N, M, r]) ≤ K / Real.sqrt ((N : ℝ) + 1) + Real.sqrt 2 *
         |(∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G 1 d) ∂cavLaw[N, M, r]) - c| := by
   obtain ⟨K_c, hK_c, hconc⟩ :=
-    exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le κ₀ h₀ D R R_diff hκ₀ hR hR_diff
+    exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le κ₀ h₀ D R R_diff hκ₀
   obtain ⟨K_l, hK_l, hlem⟩ :=
-    exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le κ₀ h₀ D R R_diff hκ₀ hR hR_diff
+    exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le κ₀ h₀ D R R_diff hκ₀
   refine ⟨Real.sqrt (2 * K_c) + Real.sqrt 2 * K_l, by positivity,
     fun N M κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM hN4 huc hu0 hgrow hu1 hu2 hD1
       hD2 => ?_⟩
@@ -250,7 +250,7 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_selfOverlap_sub_one
 replicas is, in `L²`, within `K / √(N + 1)` of its average at `t = 1`, up to the distance from
 that average to the chosen centre `c`. -/
 private theorem exists_sqrt_integral_shcherbinaTirozziCavity_overlap_sub_one_sq_le
-    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
       (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) → 4 ≤ N + 1 →
@@ -267,9 +267,9 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_overlap_sub_one_sq_
           |(∫ d, ∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
             ∂(Measure.pi fun _ : Fin 2 => G 1 d) ∂cavLaw[N, M, r]) - c| := by
   obtain ⟨K_c, hK_c, hconc⟩ :=
-    exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le κ₀ h₀ D R R_diff hκ₀ hR hR_diff
+    exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le κ₀ h₀ D R R_diff hκ₀
   obtain ⟨K_l, hK_l, hlem⟩ :=
-    exists_abs_shcherbinaTirozziCavity_overlap_sub_le κ₀ h₀ D R R_diff hκ₀ hR hR_diff
+    exists_abs_shcherbinaTirozziCavity_overlap_sub_le κ₀ h₀ D R R_diff hκ₀
   refine ⟨Real.sqrt (2 * K_c) + Real.sqrt 2 * K_l, by positivity,
     fun N M κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM hN4 huc hu0 hgrow hu1 hu2 hD1
       hD2 => ?_⟩
@@ -326,7 +326,7 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_overlap_sub_one_sq_
 `(q, ρ)` the overlaps at `t = 1`, the averages of `ε₁²` and `ε₁ ε₂` change by at most
 `K / √(N + 1)` between `t = 0` and `t = 1`. -/
 private theorem exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le (κ₀ h₀ D Q : ℝ)
-    (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) :
+    (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h q ρ r rBar : ℝ) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ q → q ≤ ρ → ρ ≤ Q → M + 1 ≤ 10 * (N + 1) → 4 ≤ N + 1 →
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
@@ -361,18 +361,14 @@ private theorem exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le (κ₀ h
           K / Real.sqrt ((N : ℝ) + 1) := by
   set R : ℝ := 10 * D ^ 2
   set R_diff : ℝ := 10 * (2 * D ^ 2 + |D|)
-  have hR0 : 0 ≤ R := by dsimp only [R]; positivity
-  have hRdiff0 : 0 ≤ R_diff := by dsimp only [R_diff]; positivity
   obtain ⟨K_sq, hK_sq, hprop_sq⟩ :=
-    exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le κ₀ h₀ D Q hκ₀ hQ
+    exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le κ₀ h₀ D Q hκ₀
   obtain ⟨K_mul, hK_mul, hprop_mul⟩ :=
-    exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le κ₀ h₀ D Q hκ₀ hQ
+    exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le κ₀ h₀ D Q hκ₀
   obtain ⟨K_self, hK_self, hself⟩ :=
     exists_sqrt_integral_shcherbinaTirozziCavity_selfOverlap_sub_one_sq_le κ₀ h₀ D R R_diff hκ₀
-      hR0 hRdiff0
   obtain ⟨K_ov, hK_ov, hov⟩ :=
     exists_sqrt_integral_shcherbinaTirozziCavity_overlap_sub_one_sq_le κ₀ h₀ D R R_diff hκ₀
-      hR0 hRdiff0
   set E : ℝ := K_ov + K_self + 1
   have hE0 : 0 ≤ E := by dsimp only [E]; positivity
   set K : ℝ := max K_sq K_mul * E + 1
@@ -478,7 +474,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le (κ₀ h
 `c` and size, with `r, r̄` given by (3.69), the two overlap means move by at most
 `K / √(N + 1)` along the cavity path. The bounds on `r, r̄` are derived from concavity. -/
 theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_of_rsParameters
-    (κ₀ h₀ D α₀ : ℝ) (hκ₀ : 0 < κ₀) (hα₀ : 0 ≤ α₀) :
+    (κ₀ h₀ D α₀ : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t α q c : ℝ) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ α → α ≤ α₀ → M ≤ 10 * (N + 1) →
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
@@ -499,9 +495,9 @@ theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_of_rsParameters
               ∂(Measure.pi fun _ : Fin 2 => G 1 d) ∂cavLaw[N, M, r.toNNReal]| ≤
           K / Real.sqrt ((N : ℝ) + 1) := by
   obtain ⟨K₁, hK₁, h1⟩ := exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le κ₀ h₀ D
-    (α₀ * D ^ 2) (α₀ * (|D| + 2 * D ^ 2)) hκ₀ (by positivity) (by positivity)
+    (α₀ * D ^ 2) (α₀ * (|D| + 2 * D ^ 2)) hκ₀
   obtain ⟨K₂, hK₂, h2⟩ := exists_abs_shcherbinaTirozziCavity_overlap_sub_le κ₀ h₀ D
-    (α₀ * D ^ 2) (α₀ * (|D| + 2 * D ^ 2)) hκ₀ (by positivity) (by positivity)
+    (α₀ * D ^ 2) (α₀ * (|D| + 2 * D ^ 2)) hκ₀
   refine ⟨K₁ + K₂, by positivity, fun N M κ h t α q c u hκ hh ht0 ht1 hα hα1 hM huc hu0 hgrow
     hu1 hu2 hD1 hD2 => ?_⟩
   intro r rBar G
@@ -555,7 +551,7 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
         |q - (r + h ^ 2) / a ^ 2| ≤ K / Real.sqrt ((N : ℝ) + 1) := by
   obtain ⟨Q, hQ0, hphys⟩ := exists_shcherbinaTirozzi_physical_parameter_bounds κ₀ h₀ D hκ₀
   obtain ⟨K_inc, hK_inc, hinc⟩ :=
-    exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le κ₀ h₀ D Q hκ₀ hQ0
+    exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le κ₀ h₀ D Q hκ₀
   set B : ℝ := Q + (2 * κ₀)⁻¹ + (10 * D ^ 2 + h₀ ^ 2) / (2 * κ₀) ^ 2
   have hB0 : 0 ≤ B := by positivity
   set K : ℝ := K_inc + 2 * B with hK
@@ -634,8 +630,9 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
       (memLp_id_shcherbinaTirozziGibbs (h := h) hκ0 hum hu0 e.1 e.2).integrable one_le_two
     exact (integral_pi_overlap_eq_mean_sq_inner (G e) hi rfl _
       (show (0 : Fin 2) ≠ 1 by decide)).trans
-      (by simpa only [Real.norm_eq_abs, sq_abs] using
-        (real_inner_self_eq_norm_sq _).trans (norm_integral_sq_eq_sum_norm_sq hi))
+      (congr_arg (((N : ℝ) + 1)⁻¹ * ·) (by
+        simpa only [Real.norm_eq_abs, sq_abs] using
+          (real_inner_self_eq_norm_sq _).trans (norm_integral_sq_eq_sum_norm_sq hi)))
   have hcast : ((M + 1 : ℕ) : ℝ) = (M : ℝ) + 1 := Nat.cast_add_one M
   obtain ⟨hsq, hmul⟩ := hinc N M κ h q ρ r rBar u hκ hh hq0 hqρ hρQ hM hN4 huc hu0 hgrow hu1 hu2
     hu3 hu4 hD1 hD2 hD3 hD4 (by simp only [r, shcherbinaTirozziR, c, hcast])

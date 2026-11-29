@@ -222,7 +222,7 @@ parameters `(r, r̄)` of Eq. (3.69) with `α = (M + 1) / (N + 1)`,
 `|d/dt ν_t(ε₁²)| ≤ K * (√(ν_t((R_{1,2} - q)²)) + √(ν_t((R_{1,1} - ρ)²)) + (N + 1)⁻¹)`,
 where `K > 0` depends only on `κ₀, h₀, D, Q`. -/
 theorem exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le
-    (κ₀ h₀ D Q : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) :
+    (κ₀ h₀ D Q : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t q ρ : ℝ) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 < t → t < 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
       M ≤ 10 * (N + 1) → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) →
@@ -258,13 +258,11 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le
             ((N : ℝ) + 1)⁻¹) := by
   let R : ℝ := 11 * D ^ 2
   let R_diff : ℝ := 11 * (2 * D ^ 2 + |D|)
-  have hR : 0 ≤ R := by dsimp [R]; positivity
-  have hR_diff : 0 ≤ R_diff := by dsimp [R_diff]; positivity
   obtain ⟨K₀, hK₀_pos, hmain⟩ :=
     exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le (R_rep := Fin 1)
-      κ₀ h₀ D Q R R_diff hκ₀ hQ hR hR_diff
+      κ₀ h₀ D Q R R_diff hκ₀
   obtain ⟨K_last, hK_last_pos, hK_last_ge, h3100⟩ :=
-    exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀ hR
+    exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀
   set A : ℝ := Real.sqrt (24 * K_last ^ 5)
   have hA0 : 0 ≤ A := Real.sqrt_nonneg _
   set K : ℝ := K₀ * A + 1
@@ -395,7 +393,7 @@ parameters `(r, r̄)` of Eq. (3.69) with `α = (M + 1) / (N + 1)`,
 `|d/dt ν_t(ε₁ ε₂)| ≤ K * (√(ν_t((R_{1,2} - q)²)) + √(ν_t((R_{1,1} - ρ)²)) + (N + 1)⁻¹)`,
 where `K > 0` depends only on `κ₀, h₀, D, Q`. -/
 theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le
-    (κ₀ h₀ D Q : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) :
+    (κ₀ h₀ D Q : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t q ρ : ℝ) (u : ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 < t → t < 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
       M ≤ 10 * (N + 1) → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) →
@@ -433,13 +431,11 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le
             ((N : ℝ) + 1)⁻¹) := by
   let R : ℝ := 11 * D ^ 2
   let R_diff : ℝ := 11 * (2 * D ^ 2 + |D|)
-  have hR : 0 ≤ R := by dsimp [R]; positivity
-  have hR_diff : 0 ≤ R_diff := by dsimp [R_diff]; positivity
   obtain ⟨K₀, hK₀_pos, hmain⟩ :=
     exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le (R_rep := Fin 2)
-      κ₀ h₀ D Q R R_diff hκ₀ hQ hR hR_diff
+      κ₀ h₀ D Q R R_diff hκ₀
   obtain ⟨K_last, hK_last_pos, hK_last_ge, h3100⟩ :=
-    exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀ hR
+    exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀
   set A : ℝ := Real.sqrt (24 * K_last ^ 5)
   have hA0 : 0 ≤ A := Real.sqrt_nonneg _
   set K : ℝ := K₀ * A + 1

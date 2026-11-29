@@ -223,7 +223,7 @@ private theorem measurable_auxCavity_exponent {N M : ℕ} (κ h r rBar t v q ρ 
 moment of the squared last spin satisfies `ν_{t,v}(exp (σ_N² / K)) ≤ K` uniformly in `N, M, t, v,
 q, ρ`, where `K` depends only on `κ₀, h₀, D` and an upper bound `R` on `r`. -/
 theorem exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le (κ₀ h₀ D R : ℝ)
-    (hκ₀ : 0 < κ₀) (hR : 0 ≤ R) :
+    (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ 16 / κ₀ ≤ K ∧
       ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ) (D₂ : ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
@@ -241,7 +241,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le (κ₀ h₀ D 
             fun p => E_old w p.1 + u (S_v w p))
       Integrable F auxLaw[N, M, r] ∧ ∫ w, F w ∂auxLaw[N, M, r] ≤ K := by
   obtain ⟨K, hK0, hKκ, hK⟩ :=
-    exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le κ₀ h₀ D R hκ₀ hR
+    exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le κ₀ h₀ D R hκ₀
   refine ⟨K, hK0, hKκ, fun N M κ h t v q ρ rBar r u D₂ hκ hh ht0 ht1 hv0 hv1 hrr hrR hM
     huc hu0 hu1 hu2 hD hD₂ => ?_⟩
   intro E_old S_v F
@@ -348,7 +348,7 @@ of `exp (κ ‖σ‖² / 2)` under the smoothed Hamiltonian (3.99) is bounded by
 `exp (K₀ * ((N + 1) + √(∑_{k,i} g_{k,i}²) + ∑_i g₀_i² + y² + z²))`, with `K₀` depending only on
 `κ₀, h₀, D, Q, R_diff`. -/
 theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
-    (κ₀ h₀ D Q R_diff : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D Q R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K₀ : ℝ, 0 ≤ K₀ ∧ ∀ (N M : ℕ) (κ h t v q ρ r rBar : ℝ) (u : ℝ → ℝ) (D₂ : ℝ)
       (w : AuxDis[N, M]),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
@@ -370,13 +370,15 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
         ∫ σ, Real.exp (κ / 2 * ‖σ‖ ^ 2) ∂G_sm ≤
           Real.exp (K₀ * (B_star + w.1.1 ^ 2 + w.2 ^ 2)) := by
   set D_sm : ℝ := |D| * (2 + Real.sqrt Q)
-  set K₀ : ℝ := 1 + 12 * D_sm + D_sm * Real.sqrt (11 / κ₀) + D_sm * Q +
-    R_diff / (4 * κ₀) + (h₀ ^ 2 + 1) / κ₀
+  set K₀ : ℝ := 1 + 12 * D_sm + D_sm * Real.sqrt (11 / κ₀) + D_sm * max Q 0 +
+    max R_diff 0 / (4 * κ₀) + (h₀ ^ 2 + 1) / κ₀
   have hDsm0 : 0 ≤ D_sm := by positivity
   have hK₀_nn : 0 ≤ K₀ := by positivity
   refine ⟨K₀, hK₀_nn, fun N M κ h t v q ρ r rBar u D₂ w hκ hh ht0 ht1 hv0 hv1 hq0 hqρ hρQ
     hrr hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD => ?_⟩
   intro E_old u_v G_sm B_star
+  have hQ : 0 ≤ Q := hq0.trans (hqρ.trans hρQ)
+  have hR_diff : 0 ≤ R_diff := (sub_nonneg.2 hrr).trans hrr_diff
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
   have hD_le : D ≤ |D| := le_abs_self D
@@ -692,22 +694,25 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
       (h₀ ^ 2 + 1) / κ₀ := by positivity
   have hc_pos4 : 0 ≤ 1 + 12 * D_sm + D_sm * Real.sqrt (11 / κ₀) + D_sm * Q +
       R_diff / (4 * κ₀) := by positivity
+  have hK₀_eq : K₀ = 1 + 12 * D_sm + D_sm * Real.sqrt (11 / κ₀) + D_sm * Q +
+      R_diff / (4 * κ₀) + (h₀ ^ 2 + 1) / κ₀ := by
+    dsimp only [K₀]; rw [max_eq_left hQ, max_eq_left hR_diff]
   have h1 : (1 + 12 * D_sm + R_diff / (4 * κ₀)) * ((N : ℝ) + 1) ≤ K₀ * ((N : ℝ) + 1) :=
-    mul_le_mul_of_nonneg_right (by dsimp only [K₀]; linarith) hN_nn
+    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith) hN_nn
   have h2 : (D_sm * Real.sqrt (11 / κ₀)) * S_mat ≤ K₀ * S_mat :=
-    mul_le_mul_of_nonneg_right (by dsimp only [K₀]; linarith) hS_nn
+    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith) hS_nn
   have h3 : (h₀ ^ 2 / κ₀) * S_g0 ≤ K₀ * S_g0 :=
     mul_le_mul_of_nonneg_right (by
       have : h₀ ^ 2 / κ₀ ≤ (h₀ ^ 2 + 1) / κ₀ :=
         div_le_div_of_nonneg_right (by linarith) hκ₀.le
-      dsimp only [K₀]; linarith) hg0_nn
+      rw [hK₀_eq]; linarith) hg0_nn
   have h4 : (1 / κ₀) * w.1.1 ^ 2 ≤ K₀ * w.1.1 ^ 2 :=
     mul_le_mul_of_nonneg_right (by
       have : 1 / κ₀ ≤ (h₀ ^ 2 + 1) / κ₀ :=
         div_le_div_of_nonneg_right (by linarith [sq_nonneg h₀]) hκ₀.le
-      dsimp only [K₀]; linarith) hy_nn
+      rw [hK₀_eq]; linarith) hy_nn
   have h5 : (D_sm * Q) * w.2 ^ 2 ≤ K₀ * w.2 ^ 2 :=
-    mul_le_mul_of_nonneg_right (by dsimp only [K₀]; linarith) hz_nn
+    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith) hz_nn
   calc (2 : ℝ) ^ (((N + 1 : ℕ) : ℝ) / 2) * Real.exp (‖a_vec‖ ^ 2 / (2 * κ) - I_U)
       ≤ Real.exp (N + 1 : ℝ) * Real.exp (‖a_vec‖ ^ 2 / (2 * κ) + -I_U) := by
         rw [sub_eq_add_neg]
@@ -722,8 +727,7 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
 `N, M, t, v` and in `0 ≤ q ≤ ρ ≤ Q`, `rBar ≤ r ≤ R`, `r - rBar ≤ R_diff`, with positive constants
 `K₁, L` depending only on `κ₀, h₀, D, Q, R, R_diff`. -/
 theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
-    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) (hR : 0 ≤ R)
-    (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K₁ L : ℝ, 0 < K₁ ∧ 0 < L ∧ 8 / κ₀ ≤ K₁ ∧ ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0)
       (u : ℝ → ℝ) (D₂ : ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
@@ -743,18 +747,20 @@ theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
             fun p => E_old w p.1 + u (S_v w p))
       Integrable F auxLaw[N, M, r] ∧ ∫ w, F w ∂auxLaw[N, M, r] ≤ Real.exp (L * (N + 1)) := by
   obtain ⟨K₀, hK₀_nn, hK₀⟩ :=
-    exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R_diff
-      hκ₀ hQ hR_diff
-  set K₁ : ℝ := 8 * (K₀ + 1) * (R + 1) / κ₀
+    exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R_diff hκ₀
+  set K₁ : ℝ := 8 * (K₀ + 1) * (max R 0 + 1) / κ₀
   set L : ℝ := 7
   have hK₁_pos : 0 < K₁ := by positivity
   have hL_pos : 0 < L := by norm_num
   have hK₁_ge₀ : 8 / κ₀ ≤ K₁ := by
     dsimp only [K₁]
-    exact div_le_div_of_nonneg_right (by nlinarith) hκ₀.le
+    exact div_le_div_of_nonneg_right (by nlinarith [le_max_right R 0]) hκ₀.le
   refine ⟨K₁, L, hK₁_pos, hL_pos, hK₁_ge₀, fun N M κ h t v q ρ rBar r u D₂ hκ hh ht0 ht1 hv0 hv1
     hq0 hqρ hρQ hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD => ?_⟩
   intro E_old S_v F
+  have hR : 0 ≤ R := r.coe_nonneg.trans hrR
+  have hK₁_eq : K₁ = 8 * (K₀ + 1) * (R + 1) / κ₀ := by
+    dsimp only [K₁]; rw [max_eq_left hR]
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
   have hq_t : 0 ≤ (1 - t) * ((r : ℝ) - rBar) :=
@@ -775,8 +781,8 @@ theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
   set p_exp : ℝ := 2 / (κ * K₁)
   have hp_pos : 0 < p_exp := by positivity
   have hp_le1 : p_exp ≤ 1 := by
-    dsimp only [p_exp, K₁]
-    rw [div_le_one (by positivity)]
+    dsimp only [p_exp]
+    rw [hK₁_eq, div_le_one (by positivity)]
     have h1 : (1 : ℝ) ≤ (K₀ + 1) * (R + 1) := by nlinarith
     have h2 : κ₀ ≤ κ := hκ
     have h3 : (8 * (K₀ + 1) * (R + 1) / κ₀) * κ ≥ 8 * (K₀ + 1) * (R + 1) := by
@@ -837,7 +843,8 @@ theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
     refine (hj.trans hrpow_le).trans ?_
     rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
     have hc1 : p_exp * K₀ ≤ (4 * (R + 1))⁻¹ := by
-      dsimp only [p_exp, K₁]
+      dsimp only [p_exp]
+      rw [hK₁_eq]
       have hden : 0 < κ * (8 * (K₀ + 1) * (R + 1) / κ₀) := by positivity
       rw [div_mul_eq_mul_div, div_le_iff₀ hden]
       have hκ_div : κ / κ₀ ≥ 1 := (one_le_div hκ₀).2 hκ
@@ -1094,8 +1101,7 @@ theorem shcherbinaTirozziAuxCavity_state_properties {R_rep : Type*} [Fintype R_r
 
 Here `-D ≤ u 0` is Eq. (3.6) at the origin, the only part of (3.6) used. -/
 theorem exists_shcherbinaTirozziAuxCavity_overlap_tails_and_moments
-    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) (hQ : 0 ≤ Q) (hR : 0 ≤ R)
-    (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 < K ∧ ∀ {R_rep : Type*} [Fintype R_rep] [DecidableEq R_rep]
       (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ) (D₂ : ℝ) (a b : R_rep),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
@@ -1126,17 +1132,17 @@ theorem exists_shcherbinaTirozziAuxCavity_overlap_tails_and_moments
           auxLaw[N, M, r] ∧
         (∫ w, ∫ σ, Dev σ ^ 8 ∂(Measure.pi fun _ : R_rep => G_aux w) ∂auxLaw[N, M, r] ≤ K) := by
   obtain ⟨K₁, L, hK₁_pos, hL_pos, hK₁_ge₀, h3102⟩ :=
-    exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R R_diff
-      hκ₀ hQ hR hR_diff
+    exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R R_diff hκ₀
   set K_norm : ℝ := K₁ * (L + 5)
-  set K_thr : ℝ := K_norm + Q + 1
-  set K_mom8 : ℝ := 2 ^ 7 * (2 ^ 8 * (8 ^ 8 + L ^ 8) * K₁ ^ 8 + Q ^ 8) + 1
+  set K_thr : ℝ := K_norm + max Q 0 + 1
+  set K_mom8 : ℝ := 2 ^ 7 * (2 ^ 8 * (8 ^ 8 + L ^ 8) * K₁ ^ 8 + (max Q 0) ^ 8) + 1
   set K : ℝ := max K_thr K_mom8
   have hK_pos : 0 < K := lt_of_lt_of_le (by dsimp only [K_thr, K_norm]; positivity)
     (le_max_left _ _)
   refine ⟨K, hK_pos, fun {R_rep} _ _ N M κ h t v q ρ rBar r u D₂ a b hκ hh ht0 ht1 hv0 hv1 hq0
     hqρ hρQ hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD => ?_⟩
   intro E_old S_v G_aux Dev
+  have hQ : 0 ≤ Q := hq0.trans (hqρ.trans hρQ)
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
   have hq_t : 0 ≤ (1 - t) * ((r : ℝ) - rBar) :=
@@ -1171,9 +1177,11 @@ theorem exists_shcherbinaTirozziAuxCavity_overlap_tails_and_moments
   have hnum : 2 ^ 7 * (2 ^ 7 * K₁ ^ 8 * (8 ^ 8 + L ^ 8) + Q ^ 8) ≤ K_mom8 - 1 := by
     have hpos : 0 ≤ (8 ^ 8 + L ^ 8) * K₁ ^ 8 := by positivity
     dsimp only [K_mom8]
+    rw [max_eq_left hQ]
     nlinarith
   have hKtail : K₁ * (L + 5) + Q < K :=
-    (show K₁ * (L + 5) + Q < K_thr by dsimp only [K_thr, K_norm]; linarith).trans_le
+    (show K₁ * (L + 5) + Q < K_thr by
+      dsimp only [K_thr, K_norm]; rw [max_eq_left hQ]; linarith).trans_le
       (le_max_left _ _)
   exact ⟨(htail K hKtail).1, (htail K hKtail).2, h4i, h4.trans (by linarith), h8i,
     h8.trans (by linarith)⟩

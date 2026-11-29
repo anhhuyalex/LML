@@ -270,4 +270,64 @@ theorem eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero {α τ : ℝ
   exact eq_of_hasDerivAt_shcherbinaTirozziHardFunctional_zero κ h hα hτ h10 hρ₁ h20 hρ₂
     (h1q.hasDerivAt (Ici_mem_nhds h10)) h1ρ (h2q.hasDerivAt (Ici_mem_nhds h20)) h2ρ
 
+/-- A critical overlap is positive at positive load. -/
+theorem pos_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap {α κ h τ q ρ : ℝ}
+    (hα : 0 < α) (hq : 0 ≤ q) (hqρ : q < ρ)
+    (hc : HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ) 0 (Ici 0) q) :
+    0 < q := by
+  refine hq.lt_of_ne fun h0 => hα.ne' ?_
+  subst h0
+  exact (eq_zero_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero κ τ hα.le
+    hqρ hc).1
+
+/-- At positive load the positivity of `q` follows from criticality, so Lemma 3.3.6 applies
+without assuming `0 < q`. -/
+theorem hasDerivAt_shcherbinaTirozziHardFunctional_of_critical {κ h τ α₀ : ℝ} (hα₀ : 0 < α₀)
+    (hτ : 0 ≤ τ) {q ρ : ℝ → ℝ}
+    (hcrit : ∀ᶠ a in 𝓝 α₀, 0 ≤ q a ∧ q a < ρ a ∧
+      HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional a κ h τ q' (ρ a)) 0
+        (Ici 0) (q a) ∧
+      HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional a κ h τ (q a) ρ') 0 (ρ a)) :
+    HasDerivAt (fun a => shcherbinaTirozziHardFunctional a κ h τ (q a) (ρ a))
+      (∫ z, Real.log ((gaussianReal 0 1).real
+          (Ici ((τ - Real.sqrt (q α₀) * z) / Real.sqrt (ρ α₀ - q α₀))))
+        ∂(gaussianReal 0 1)) α₀ := by
+  have hpos : ∀ᶠ a in 𝓝 α₀, 0 < q a := by
+    filter_upwards [hcrit, eventually_gt_nhds hα₀] with a ha h0
+    exact pos_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap h0 ha.1 ha.2.1 ha.2.2.1
+  refine hasDerivAt_shcherbinaTirozziHardFunctional_branch hα₀ hτ hpos (hcrit.mono fun _ h => h.2.1)
+    ?_ (hcrit.mono fun _ h => h.2.2.2)
+  filter_upwards [hcrit, hpos] with a ha h0
+  exact ha.2.2.1.hasDerivAt (Ici_mem_nhds h0)
+
+/-- The hard Gaussian log average is continuous in the threshold and the two overlaps. -/
+theorem _root_.ContinuousOn.integral_log_gaussianTail_overlap {X : Type*} [TopologicalSpace X]
+    {s : Set X} {τ q ρ : X → ℝ} (hτ : ContinuousOn τ s) (hq : ContinuousOn q s)
+    (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) :
+    ContinuousOn (fun x => ∫ z, Real.log ((gaussianReal 0 1).real
+        (Ici ((τ x - Real.sqrt (q x) * z) / Real.sqrt (ρ x - q x)))) ∂(gaussianReal 0 1)) s := by
+  intro x hx
+  have hg : Real.sqrt (ρ x - q x) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 (hqρ x hx))).ne'
+  have hs : ContinuousWithinAt (fun y => Real.sqrt (ρ y - q y)) s x :=
+    ((hρ x hx).sub (hq x hx)).sqrt
+  have h := (continuous_integral_log_measureReal_gaussianReal_Ici_affine
+    (memLp_id_gaussianReal (μ := 0) (v := 1) 2)).continuousAt.comp_continuousWithinAt
+      (ContinuousWithinAt.prodMk ((hτ x hx).div hs hg) ((hq x hx).sqrt.neg.div hs hg))
+  simpa only [Function.comp_def, id_eq, sub_eq_add_neg, add_div, div_mul_eq_mul_div, neg_mul,
+    neg_div, Pi.div_apply, Pi.neg_apply] using h
+
+/-- The hard functional is jointly continuous in all six arguments where `q < ρ`. -/
+theorem _root_.ContinuousOn.shcherbinaTirozziHardFunctional {X : Type*} [TopologicalSpace X]
+    {s : Set X} {α κ h τ q ρ : X → ℝ} (hα : ContinuousOn α s) (hκ : ContinuousOn κ s)
+    (hh : ContinuousOn h s) (hτ : ContinuousOn τ s) (hq : ContinuousOn q s)
+    (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) :
+    ContinuousOn (fun x => SpinGlasses.shcherbinaTirozziHardFunctional (α x) (κ x) (h x) (τ x)
+      (q x) (ρ x)) s := by
+  have hΔ : ContinuousOn (fun x => ρ x - q x) s := hρ.sub hq
+  have h0 (x : X) (hx : x ∈ s) : ρ x - q x ≠ 0 := (sub_pos.2 (hqρ x hx)).ne'
+  simp only [SpinGlasses.shcherbinaTirozziHardFunctional]
+  exact ((((hα.mul (hτ.integral_log_gaussianTail_overlap hq hρ hqρ)).add
+    (hq.div (continuousOn_const.mul hΔ) fun x hx => mul_ne_zero two_ne_zero (h0 x hx))).add
+      ((hΔ.log h0).div_const 2)).sub (hκ.mul hρ)).add (((hh.pow 2).mul hΔ).div_const 2)
+
 end SpinGlasses

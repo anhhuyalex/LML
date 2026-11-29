@@ -235,7 +235,7 @@ uniformly over the concave potentials `u ≤ 0` vanishing on `[τ, ∞)`. The in
 theorem exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations (κ₀ κ₁ α₀ h₀ τ : ℝ)
     (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) :
     ∃ C : ℝ, ∀ (α κ h q ρ r rBar : ℝ) (u : ℝ → ℝ) (D D₂ : ℝ), 0 ≤ α → α ≤ α₀ → κ₀ ≤ κ →
-      |h| ≤ h₀ → ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) →
+      |h| ≤ h₀ → ConcaveOn ℝ univ u →
       (∀ x, τ ≤ x → u x = 0) → Differentiable ℝ u → Differentiable ℝ (deriv u) →
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D₂) →
       r = shcherbinaTirozziR u α q (Real.sqrt (ρ - q)) →
@@ -252,8 +252,9 @@ theorem exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations (κ₀ κ�
   set Q : ℝ := max ((τ / δ) ^ 2 + 1)
     ((h₀ ^ 2 / (2 * κ₀) ^ 2 + α₁ * L / (2 * κ₀)) / (1 - a * α₁)) with hQ
   set C₁ : ℝ := 2 * κ₁ / (1 - Real.sqrt (α₁ / 2)) with hC₁
-  refine ⟨max (Q + (2 * κ₀)⁻¹) C₁, fun α κ h q ρ r rBar u D D₂ hα0 hα hκ hh huc hu0
+  refine ⟨max (Q + (2 * κ₀)⁻¹) C₁, fun α κ h q ρ r rBar u D D₂ hα0 hα hκ hh huc
     huτ hu1 hu2 hD hD₂ => ?_⟩
+  have hu0 : ∀ x, u x ≤ 0 := huc.le_of_forall_ge_eq huτ
   intro hr hrBar hρ hqe
   let Z : ℝ → ℝ := fun y =>
     ∫ ξ, Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)

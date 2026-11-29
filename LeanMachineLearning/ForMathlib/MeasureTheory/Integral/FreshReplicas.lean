@@ -50,7 +50,7 @@ product measure, for every exponent. -/
 theorem memLp_bilin_prod {α β 𝕜 E F G : Type*} [MeasurableSpace α] [MeasurableSpace β]
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-    (B : E →L[𝕜] F →L[𝕜] G) {μ : Measure α} {ν : Measure β} [SFinite μ] [SFinite ν]
+    (B : E →L[𝕜] F →L[𝕜] G) {μ : Measure α} {ν : Measure β}
     {p : ℝ≥0∞} {X : α → E} {Y : β → F} (hX : MemLp X p μ) (hY : MemLp Y p ν) :
     MemLp (fun z => B (X z.1) (Y z.2)) p (μ.prod ν) := by
   have hm : AEStronglyMeasurable (fun z : α × β => B (X z.1) (Y z.2)) (μ.prod ν) :=
@@ -71,7 +71,8 @@ theorem memLp_bilin_prod {α β 𝕜 E F G : Type*} [MeasurableSpace α] [Measur
   refine ((((integrable_norm_rpow_iff hX.aestronglyMeasurable h0 htop).2 hX).mul_prod
     ((integrable_norm_rpow_iff hY.aestronglyMeasurable h0 htop).2 hY)).const_mul
       (‖B‖ ^ p.toReal)).mono'
-      (hm.norm.aemeasurable.pow_const _).aestronglyMeasurable (Filter.Eventually.of_forall fun z => ?_)
+      (hm.norm.aemeasurable.pow_const _).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun z => ?_)
   have hB : (0 : ℝ) ≤ ‖B‖ := B.opNorm_nonneg
   rw [Real.norm_of_nonneg (by positivity), ← Real.mul_rpow (norm_nonneg (X z.1))
     (norm_nonneg (Y z.2)), ← Real.mul_rpow hB (by positivity), ← mul_assoc]

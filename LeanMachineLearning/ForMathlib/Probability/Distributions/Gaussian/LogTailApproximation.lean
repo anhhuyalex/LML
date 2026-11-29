@@ -50,7 +50,7 @@ theorem exists_integral_log_integral_sub_log_tail_le {Ω : Type*} [MeasurableSpa
   have hp : AEMeasurable p μ := ht.comp_aemeasurable hW
   obtain ⟨η, hη, happ⟩ := exists_integral_log_sub_le_of_envelopes
     (ae_of_all μ fun z => hpos (W z)) (ae_of_all μ fun z => measureReal_le_one)
-    hlog (by simp [integrable_zero]) hε
+    hlog (by simp) hε
   let B : ℝ := C / c₀ + 1
   have hB : 0 < B := by dsimp only [B]; positivity
   refine ⟨η / B, div_pos hη hB, ?_⟩
@@ -69,12 +69,12 @@ theorem exists_integral_log_integral_sub_log_tail_le {Ω : Type*} [MeasurableSpa
     (integrable_const (1 : ℝ)).mono' hfm.aestronglyMeasurable
       (ae_of_all _ fun ξ => (Real.norm_of_nonneg (hw0 _)).trans_le (hw1 _))
   obtain ⟨hab, hb1, hshift⟩ := measureReal_le_integral_le_measureReal_add hfi
+    (s := Ici ((τ - Y z) / c)) (t := Ici ((τ - η / B - Y z) / c))
     (ae_of_all _ fun ξ => hw0 (Y z + c * ξ)) (ae_of_all _ fun ξ => hw1 (Y z + c * ξ))
     measurableSet_Ici
-    (fun ξ (hξ : (τ - Y z) / c ≤ ξ) => hwt _ (by have := (div_le_iff₀ hc).1 hξ; linarith))
+    (fun ξ hξ => hwt _ (by have := (div_le_iff₀ hc).1 hξ; linarith))
     hδ
-    (fun ξ (hξ : ¬((τ - η / B - Y z) / c ≤ ξ)) =>
-      hwl _ (by have := (lt_div_iff₀ hc).1 (lt_of_not_ge hξ); linarith))
+    (fun ξ hξ => hwl _ (by have := (lt_div_iff₀ hc).1 (lt_of_not_ge hξ); linarith))
   refine ⟨?_, hab, by simpa using hb1, ?_⟩
   · have hnum : τ - Y z ≤ |τ| + |X z| :=
       sub_le_iff_le_add'.2 (by linarith [le_abs_self τ, neg_le_abs (Y z)])

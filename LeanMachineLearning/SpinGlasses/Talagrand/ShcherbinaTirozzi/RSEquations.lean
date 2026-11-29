@@ -128,7 +128,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le_of_rsParameters (
             -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ)
       Integrable F P ∧ ∫ p, F p ∂P ≤ K := by
   obtain ⟨K, hK0, hK⟩ := exists_integral_exp_sq_shcherbinaTirozziCavity_last_le κ₀ h₀ D
-    (10 * D ^ 2) hκ₀ (by positivity)
+    (10 * D ^ 2) hκ₀
   refine ⟨K, hK0, fun N M κ h t q ρ u D₂ hκ hh ht0 ht1 hM huc hu0 hu1 hu2 hD hD₂ => ?_⟩
   intro c Z V W r rBar P F
   have hα : (0 : ℝ) ≤ M / (N + 1) := by positivity

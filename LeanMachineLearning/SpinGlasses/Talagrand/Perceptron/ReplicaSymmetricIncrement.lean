@@ -1404,9 +1404,7 @@ private lemma exists_hasDerivAt_secondProof_angle_abs_le
     have hΦ_avg (g₀ : Ω₀) :
         ∫ b : ι → α, Φ b ∂(Measure.pi fun _ : ι => μ_M g₀) =
           ∫ τ : Fin 2 → α, f_ov τ ^ 2 ∂(Measure.pi fun _ : Fin 2 => μ_M g₀) := by
-      have hij_inj : Function.Injective (![i, j] : Fin 2 → ι) := by
-        intro r₁ r₂ hr
-        fin_cases r₁ <;> fin_cases r₂ <;> simp_all [Ne.symm hij]
+      have hij_inj : Function.Injective (![i, j] : Fin 2 → ι) := Matrix.injective_pair_iff_ne.2 hij
       have h1 : ∫ b : ι → α, f_ov (b ∘ e) ^ 2 ∂(Measure.pi fun _ : ι => μ_M g₀) =
           ∫ τ : Fin 2 → α, f_ov τ ^ 2 ∂(Measure.pi fun _ : Fin 2 => μ_M g₀) :=
         integral_pi_comp_injective (μ_M g₀) he (fun τ => f_ov τ ^ 2)

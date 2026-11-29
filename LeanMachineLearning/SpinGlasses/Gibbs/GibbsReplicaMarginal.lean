@@ -109,9 +109,7 @@ theorem integral_pi_count_tilted_pair {R : Type*} [Finite α] [Nonempty α] [Fin
     (f : α → ℝ) (H : α → α → ℝ) :
     ∫ τ : R → α, H (τ a) (τ b) ∂(Measure.pi fun _ : R => Measure.count.tilted f) =
       ∫ σ : Fin 2 → α, H (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted f) := by
-  have hρ : Function.Injective (![a, b] : Fin 2 → R) := by
-    intro u v huv
-    fin_cases u <;> fin_cases v <;> simp_all [Ne.symm hab]
+  have hρ : Function.Injective (![a, b] : Fin 2 → R) := Matrix.injective_pair_iff_ne.2 hab
   simpa using integral_pi_count_tilted_comp_injective hρ f
     (fun σ : Fin 2 → α => H (σ 0) (σ 1))
 

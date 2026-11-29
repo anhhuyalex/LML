@@ -965,7 +965,7 @@ theorem exists_soft_rs_close_to_hard (κ₀ κ₁ α₀ h₀ τ ε : ℝ)
     (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) (hε : 0 < ε) :
     ∃ ε' : ℝ, 0 < ε' ∧ ∀ (α κ h q ρ r rBar q₀ ρ₀ : ℝ) (u : ℝ → ℝ) (D D₂ : ℝ),
       0 ≤ α → α ≤ α₀ → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ →
-      ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) → (∀ x, τ ≤ x → u x = 0) →
+      ConcaveOn ℝ univ u → (∀ x, τ ≤ x → u x = 0) →
       Differentiable ℝ u → Differentiable ℝ (deriv u) →
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D₂) →
       Real.exp (u (τ - ε')) ≤ ε' →
@@ -982,7 +982,7 @@ theorem exists_soft_rs_close_to_hard (κ₀ κ₁ α₀ h₀ τ ε : ℝ)
   -- Choose a sequence of counterexamples with `ε_n = 1 / (n + 1)`
   have hseq : ∀ n : ℕ, ∃ (α κ h q ρ r rBar q₀ ρ₀ : ℝ) (u : ℝ → ℝ) (D D₂ : ℝ),
       0 ≤ α ∧ α ≤ α₀ ∧ κ₀ ≤ κ ∧ κ ≤ κ₁ ∧ |h| ≤ h₀ ∧
-      ConcaveOn ℝ univ u ∧ (∀ x, u x ≤ 0) ∧ (∀ x, τ ≤ x → u x = 0) ∧
+      ConcaveOn ℝ univ u ∧ (∀ x, τ ≤ x → u x = 0) ∧
       Differentiable ℝ u ∧ Differentiable ℝ (deriv u) ∧
       (∀ x, |deriv u x| ≤ D) ∧ (∀ x, |deriv (deriv u) x| ≤ D₂) ∧
       Real.exp (u (τ - ((n : ℝ) + 1)⁻¹)) ≤ ((n : ℝ) + 1)⁻¹ ∧
@@ -995,19 +995,20 @@ theorem exists_soft_rs_close_to_hard (κ₀ κ₁ α₀ h₀ τ ε : ℝ)
       HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ') 0 ρ₀ ∧
       (ε < |q - q₀| ∨ ε < |ρ - ρ₀|) := fun n => by
     obtain ⟨α, κ, h, q, ρ, r, rBar, q₀, ρ₀, u, D, D₂, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10,
-      h11, h12, h13, hrest⟩ := hcon ((n : ℝ) + 1)⁻¹ (by positivity)
-    obtain ⟨h14, h15, h16, h17, h18, h19, h20, h21, hbad⟩ := hrest
+      h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, hbad⟩ :=
+      hcon ((n : ℝ) + 1)⁻¹ (by positivity)
     exact ⟨α, κ, h, q, ρ, r, rBar, q₀, ρ₀, u, D, D₂, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10,
-      h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, by
+      h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, by
         by_contra hok; push Not at hok; linarith [hbad hok.1]⟩
-  choose α κ h q ρ r rBar q₀ ρ₀ u D D₂ hα0 hα1 hκ0 hκ1 hh huc hu0 huτ hu1 hu2 hD hD₂
+  choose α κ h q ρ r rBar q₀ ρ₀ u D D₂ hα0 hα1 hκ0 hκ1 hh huc huτ hu1 hu2 hD hD₂
     huε hr_eq hrBar_eq hρ_eq hq_eq hq₀0 hq₀ρ₀ hcq₀ hcρ₀ hbad using hseq
+  have hu0 : ∀ n x, u n x ≤ 0 := fun n x => (huc n).le_of_forall_ge_eq (huτ n) x
   -- Apply Proposition 3.3.3 to get uniform bounds on `(q n, ρ n, (ρ n - q n)⁻¹)`
   obtain ⟨C, hC⟩ := exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations κ₀ κ₁ α₀ h₀ τ
     hκ₀ hα₀ hτ
   have hbd : ∀ n, 0 ≤ q n ∧ q n < ρ n ∧ q n ≤ C ∧ ρ n ≤ C ∧ (ρ n - q n)⁻¹ ≤ C := fun n => by
     obtain ⟨a, b, c, d, e⟩ := hC (α n) (κ n) (h n) (q n) (ρ n) (r n) (rBar n) (u n) (D n) (D₂ n)
-      (hα0 n) (hα1 n) (hκ0 n) (hh n) (huc n) (hu0 n) (huτ n) (hu1 n) (hu2 n) (hD n) (hD₂ n)
+      (hα0 n) (hα1 n) (hκ0 n) (hh n) (huc n) (huτ n) (hu1 n) (hu2 n) (hD n) (hD₂ n)
       (hr_eq n) (hrBar_eq n) (hρ_eq n) (hq_eq n)
     exact ⟨a, b, c, d, e (hκ1 n)⟩
   -- Uniform bounds for the hard critical points `(q₀ n, ρ₀ n)`
@@ -1097,5 +1098,57 @@ theorem exists_soft_rs_close_to_hard (κ₀ κ₁ α₀ h₀ τ ε : ℝ)
     (hq_diff.eventually (Iio_mem_nhds hε)).and (hρ_diff.eventually (Iio_mem_nhds hε))
   obtain ⟨k, hk1, hk2⟩ := hev.exists
   rcases hbad (φ k) with hb | hb <;> linarith
+
+/-- The pair in the zero-load evaluation satisfies the critical equations. -/
+theorem shcherbinaTirozziHardFunctional_critical_zero_load {κ : ℝ} (hκ : 0 < κ) (h τ : ℝ) :
+    let q := h ^ 2 / (4 * κ ^ 2)
+    let ρ := (2 * κ)⁻¹ + q
+    HasDerivWithinAt (fun a => shcherbinaTirozziHardFunctional 0 κ h τ a ρ) 0 (Ici 0) q ∧
+      HasDerivAt (fun a => shcherbinaTirozziHardFunctional 0 κ h τ q a) 0 ρ := by
+  intro q ρ
+  have hgap : ρ - q = (2 * κ)⁻¹ := add_sub_cancel_right _ _
+  have hqρ : q < ρ := sub_pos.1 (hgap ▸ inv_pos.2 (by positivity))
+  refine ⟨?_, (hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed 0 κ h τ hqρ).congr_deriv ?_⟩
+  · rcases (show 0 ≤ q by positivity).eq_or_lt with hq | hq
+    · have h0 : h = 0 := by simpa [q, hκ.ne'] using hq.symm
+      rw [← hq]
+      refine (hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero 0 κ h τ
+        (hq ▸ hqρ)).congr_deriv ?_
+      simp [h0]
+    · refine (hasDerivAt_shcherbinaTirozziHardFunctional_overlap 0 κ h τ hq
+        hqρ).hasDerivWithinAt.congr_deriv ?_
+      rw [hgap]
+      simp only [q, zero_mul, zero_div, sub_zero]
+      have := hκ.ne'
+      field_simp
+      ring
+  · rw [hgap]
+    simp only [q, zero_mul, zero_div, zero_sub]
+    have := hκ.ne'
+    field_simp
+    ring
+
+/-- With no constraint, the normalized quenched log partition equals the hard value at any
+critical point, with the constant `log (2 e π) / 2`. -/
+theorem inv_mul_integral_log_shcherbinaTirozzi_zero_load_eq {κ : ℝ} (hκ : 0 < κ) (h : ℝ)
+    {τ : ℝ} (hτ : 0 ≤ τ) (u : ℝ → ℝ) (N : ℕ) {q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q < ρ)
+    (hcq : HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional 0 κ h τ q' ρ) 0 (Ici 0) q)
+    (hcρ : HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional 0 κ h τ q ρ') 0 ρ) :
+    ((N : ℝ) + 1)⁻¹ * (∫ d : (Fin 0 → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ),
+        Real.log (∫ σ : EuclideanSpace ℝ (Fin (N + 1)),
+          Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ))
+          ∂(Measure.prod (Measure.pi fun _ : Fin 0 => Measure.pi fun _ : Fin (N + 1) =>
+              gaussianReal 0 1)
+            (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))) =
+      shcherbinaTirozziHardFunctional 0 κ h τ q ρ +
+        Real.log (2 * Real.exp 1 * Real.pi) / 2 := by
+  obtain ⟨hQ, hQρ, -, hval⟩ := shcherbinaTirozziHardFunctional_zero_load hκ h τ
+  obtain ⟨hQc, hRc⟩ := shcherbinaTirozziHardFunctional_critical_zero_load hκ h τ
+  obtain ⟨rfl, rfl⟩ := eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero κ h
+    (α := 0) le_rfl hτ hq hqρ hQ hQρ hcq hcρ hQc hRc
+  rw [hval]
+  simpa only [Nat.cast_add, Nat.cast_one] using
+    (integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_zero
+      (N := N + 1) (by omega) hκ h u).2
 
 end SpinGlasses

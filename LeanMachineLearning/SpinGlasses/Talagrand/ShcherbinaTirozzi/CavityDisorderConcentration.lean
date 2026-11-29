@@ -687,7 +687,7 @@ private theorem memLp_cavityDisorderDerivative {N M : ℕ} {t D h Δy : ℝ} {u 
 /-- **Gradient bound for `⟨R_{1,1}⟩_t` along any line of the cavity disorder `(y, g, g₀)`:**
 uniform in `t ∈ [0, 1]`. -/
 theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
-    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h r rBar t y Δy : ℝ) (u : ℝ → ℝ)
       (g Δg : Fin M → Fin (N + 1) → ℝ) (g₀ Δg₀ : Fin (N + 1) → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → r - rBar ≤ R_diff →
@@ -706,9 +706,9 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
           ((∑ k : Fin M, ∑ i : Fin (N + 1), Δg k i ^ 2) +
             (∑ i : Fin (N + 1), Δg₀ i ^ 2) + Δy ^ 2) := by
   obtain ⟨K₁₁, hK₁₁, h335⟩ :=
-    exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le κ₀ h₀ D R_diff hκ₀
   obtain ⟨K₉, hK₉, h319⟩ :=
-    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀
   refine ⟨64 * K₁₁ / κ₀ * ((4 * D + h₀ + 1) ^ 2 + D ^ 2 * K₉), by positivity,
     fun N M κ h r rBar t y Δy u g Δg g₀ Δg₀ hκ hh ht0 ht1 hrr hrr_diff hM hu hu0 hD hud
       hD1 hD2 => ?_⟩
@@ -784,7 +784,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
 /-- **Gradient bound for `⟨R_{1,2}⟩_t` along any line of the cavity disorder `(y, g, g₀)`:**
 uniform in `t ∈ [0, 1]`. -/
 theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
-    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) (hR_diff : 0 ≤ R_diff) :
+    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h r rBar t y Δy : ℝ) (u : ℝ → ℝ)
       (g Δg : Fin M → Fin (N + 1) → ℝ) (g₀ Δg₀ : Fin (N + 1) → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → r - rBar ≤ R_diff →
@@ -804,7 +804,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
           ((∑ k : Fin M, ∑ i : Fin (N + 1), Δg k i ^ 2) +
             (∑ i : Fin (N + 1), Δg₀ i ^ 2) + Δy ^ 2) := by
   obtain ⟨K₉, hK₉, h319⟩ :=
-    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀ hR_diff
+    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀
   refine ⟨64 * (128 * K₉ / κ₀) / κ₀ * ((4 * D + h₀ + 1) ^ 2 + D ^ 2 * K₉), by positivity,
     fun N M κ h r rBar t y Δy u g Δg g₀ Δg₀ hκ hh ht0 ht1 hrr hrr_diff hM hu hu0 hD hud
       hD1 hD2 G hGs => ?_⟩

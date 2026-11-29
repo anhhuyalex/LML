@@ -383,9 +383,7 @@ theorem integral_integral_pair_holder [Finite κ] (μ : Measure Ω) [IsProbabili
       ∫ σ : R → κ, |F σ| ^ p ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω)) := fun ω =>
     integral_pi_comp_injective (Measure.count.tilted (E ω)) he (fun σ => |F σ| ^ p)
       (measurable_of_finite _).aestronglyMeasurable
-  have hρ : Function.Injective (![i, j] : Fin 2 → ι) := by
-    intro a b hab
-    fin_cases a <;> fin_cases b <;> simp_all [Ne.symm hij]
+  have hρ : Function.Injective (![i, j] : Fin 2 → ι) := Matrix.injective_pair_iff_ne.2 hij
   have e2 : ∀ ω, ∫ σ : ι → κ, m (σ i) (σ j) ^ r
         ∂(Measure.pi fun _ : ι => Measure.count.tilted (E ω)) =
       ∫ τ : Fin 2 → κ, m (τ 0) (τ 1) ^ r

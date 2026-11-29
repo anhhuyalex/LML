@@ -2456,6 +2456,7 @@ parts gives $\mathbb E\,\xi e^{u(x+c\xi)}=c\,A(x)$.
 
 \begin{theorem}[A priori bounds]\label{thm:sg-tal:st-rs-bounds}
   \lean{ConcaveOn.deriv_nonneg_of_forall_ge_eq,
+        ConcaveOn.le_of_forall_ge_eq,
         ConcaveOn.monotone_of_forall_ge_eq,
         SpinGlasses.exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations}
   \leanok
@@ -2848,6 +2849,8 @@ conditions imposed by the book, with a derivative bound that may depend on $\eta
 \label{thm:sg-tal:st-hard-existence}
   \lean{SpinGlasses.exists_shcherbinaTirozziHardFunctional_critical,
         SpinGlasses.existsUnique_shcherbinaTirozziHardFunctional_critical,
+        SpinGlasses.continuousOn_shcherbinaTirozziHardFunctional_critical_branch,
+        SpinGlasses.exists_forall_dist_le_of_shcherbinaTirozziHardFunctional_critical,
         SpinGlasses.uniform_close_shcherbinaTirozziHardFunctional_critical,
         IsCompact.exists_forall_dist_snd_le_of_dist_fst_le}
   \leanok
@@ -2923,6 +2926,8 @@ Formalized in \texttt{ForMathlib/Analysis/Calculus/SaddleEnvelope.lean}.
 
 \begin{lemma}[Continuity of the critical branch]\label{lem:sg-tal:st-branch-continuity}
   \lean{notMem_segment_of_saddle,
+        ContinuousOn.integral_log_gaussianTail_overlap,
+        ContinuousOn.shcherbinaTirozziHardFunctional,
         SpinGlasses.shcherbinaTirozziHardFunctional_ratio_critical,
         SpinGlasses.continuousWithinAt_shcherbinaTirozziHardFunctional_critical}
   \leanok
@@ -2965,9 +2970,14 @@ Formalized in the files \texttt{RSFreeEnergyEnvelope} and \texttt{StrictSaddle}.
 
 \begin{lemma}[Derivative of $\mathrm{RS}_0(\alpha)$ and the $M=0$ free energy]\label{lem:sg-tal:st-rs-envelope}
   \lean{SpinGlasses.continuousOn_integral_log_gaussianTail_ratio,
+        SpinGlasses.pos_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap,
+        SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_of_critical,
         SpinGlasses.hasDerivWithinAt_shcherbinaTirozziHardFunctional_branch,
         SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_branch,
+        SpinGlasses.exists_branch_hasDerivAt_shcherbinaTirozziHardFunctional,
         SpinGlasses.shcherbinaTirozziHardFunctional_zero_load,
+        SpinGlasses.shcherbinaTirozziHardFunctional_critical_zero_load,
+        SpinGlasses.inv_mul_integral_log_shcherbinaTirozzi_zero_load_eq,
         SpinGlasses.integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_zero}
   \leanok
   \uses{def:sg-tal:st-hard-functional, lem:sg-tal:st-hard-derivatives, lem:sg-tal:st-hard-saddle,
@@ -3302,9 +3312,12 @@ $0\le v\le1$, whereas the derivative is taken on the open interval.
 
 \begin{lemma}[Integrability of bilinear replica observables]
 \label{lem:sg-tal:st-bilinear-replica-moments}
-  \lean{MeasureTheory.measurePreserving_pi_pair,
-        MeasureTheory.memLp_bilin_sub_pi, MeasureTheory.memLp_two_bilin_sub_pi_of_ne,
+  \lean{MeasureTheory.measurePreserving_eval_pair,
+        MeasureTheory.memLp_bilin_prod,
+        MeasureTheory.memLp_bilin_sub_pi, MeasureTheory.memLp_bilin_sub_pi_of_ne,
         MeasureTheory.memLp_two_mul_of_integrable_exp_sq_norm,
+        ENNReal.holderTriple_two_mul,
+        MeasureTheory.memLp_bilin_sub_pi_of_integrable_exp_sq_norm,
         SpinGlasses.memLp_two_overlap_of_exp_sq_norm}
   \leanok
 \talsource{Moment bounds used in Eqs.~(3.104) and (3.106)}
@@ -3532,7 +3545,9 @@ misprints $1/(q_n-\rho_n)\le C$ and $\rho<q$ for $1/(\rho_n-q_n)\le C$ and $q<\r
 
 \begin{lemma}[Continuity of the hard Gaussian log average]
 \label{lem:sg-tal:st-gaussian-log-tail-continuous}
-  \lean{ProbabilityTheory.continuous_integral_log_measureReal_gaussianReal_Ici_affine}
+  \lean{MeasureTheory.integrable_of_norm_le_one_add_norm_pow,
+        MeasureTheory.continuous_integral_comp_add_smul_of_norm_le_pow,
+        ProbabilityTheory.continuous_integral_log_measureReal_gaussianReal_Ici_affine}
   \leanok
   \uses{lem:sg-tal:st-mills}
 \talsource{Proof of Theorem~3.3.2}
@@ -3564,9 +3579,14 @@ Formalized in \texttt{MillsRatio}.
 
 \begin{lemma}[Uniform approximation of the hard Gaussian log average]
 \label{lem:sg-tal:st-gaussian-log-tail-cutoff}
-  \lean{MeasureTheory.exists_integral_log_sub_le_of_ae_le_of_ae_sub_le,
-        ProbabilityTheory.abs_sub_measureReal_gaussianReal_Ici_le_abs_sub,
-        ProbabilityTheory.measureReal_gaussianReal_Ici_le_integral_exp_comp_add_le,
+  \lean{MeasureTheory.measureReal_le_integral_le_measureReal_add,
+        MeasureTheory.exists_integral_log_sub_le_of_envelopes,
+        MeasureTheory.abs_measureReal_sub_le_mul_measureReal_symmDiff,
+        MeasureTheory.abs_measureReal_Ici_sub_le,
+        ProbabilityTheory.gaussianPDFReal_le_inv_sqrt,
+        ProbabilityTheory.gaussianReal_le_smul_volume,
+        ProbabilityTheory.abs_gaussianReal_real_Ici_sub_le,
+        ProbabilityTheory.exists_integral_log_integral_sub_log_tail_le,
         ProbabilityTheory.exists_integral_log_integral_exp_sub_log_gaussianTail_le}
   \leanok
   \uses{lem:sg-tal:st-mills}
@@ -3748,7 +3768,8 @@ follows from their proximity to the hard point.
 
 \begin{theorem}[The replica-symmetric free-energy estimate]
 \label{thm:sg-tal:st-hard-free-energy}
-  \lean{SpinGlasses.exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large}
+  \lean{SpinGlasses.exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large,
+        SpinGlasses.exists_hard_point_and_abs_shcherbinaTirozzi_freeEnergy_sub_le_of_large}
   \leanok
   \uses{lem:sg-tal:st-log-partition-increment-hard, lem:sg-tal:st-rs-envelope,
         thm:sg-tal:st-hard-existence, lem:sg-tal:st-gaussian-log-tail-continuous}

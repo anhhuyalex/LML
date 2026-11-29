@@ -384,7 +384,7 @@ lemma gaussianReal_Icc_bound (v : ℝ≥0) (hv : 0 < v) (a : ℝ) (ha : 0 ≤ a)
     · have h_set : {z : ℝ | |z| ≤ a} = Set.Icc (-a) a := by ext z; simp [abs_le]
       rw [h_set]
       exact continuous_const.integrableOn_Icc
-    · exact fun z _ => ProbabilityTheory.gaussianPDFReal_le_inv_sqrt 0 v z
+    · exact fun z => ProbabilityTheory.gaussianPDFReal_le_inv_sqrt 0 v z
   have h3 : ∫ (z : ℝ) in {z | |z| ≤ a}, (Real.sqrt (2 * Real.pi * v))⁻¹ =
       2 * a / Real.sqrt (2 * Real.pi * v) := by
     rw [setIntegral_const_abs_bound a ha]

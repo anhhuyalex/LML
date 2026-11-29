@@ -216,9 +216,7 @@ theorem integral_overlap_sq_eq_of_ne {R : Type*} [Fintype R] {x y : R} (hxy : x 
       ((M : ℝ)⁻¹) ^ 2 * ∑ i, ∑ j, (m i j - b i * b j) ^ 2 +
         2 * (((M : ℝ)⁻¹) ^ 2 * ∑ i, ∑ j, (m i j - b i * b j) * (b i * b j)) +
         ((M : ℝ)⁻¹ * ∑ i, b i * b i - q) ^ 2 := by
-  have hρ : Function.Injective (![x, y] : Fin 2 → R) := by
-    intro u v huv
-    fin_cases u <;> fin_cases v <;> simp_all [Ne.symm hxy]
+  have hρ : Function.Injective (![x, y] : Fin 2 → R) := Matrix.injective_pair_iff_ne.2 hxy
   have := integral_pi_count_tilted_comp_injective hρ A
     (fun σ : Fin 2 → Fin M → ℤˣ =>
       ((M : ℝ)⁻¹ * ∑ i, ((σ 0 i : ℤˣ) : ℝ) * ((σ 1 i : ℤˣ) : ℝ) - q) ^ 2)

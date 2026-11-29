@@ -85,10 +85,10 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le_of_spin_path_on
       Integrable (fun w => ∫ σ, U σ ^ 2 ∂(Measure.pi fun _ : R => A w)) auxLaw[N, M, 0] ∧
         ∫ w, ∫ σ, U σ ^ 2 ∂(Measure.pi fun _ : R => A w) ∂auxLaw[N, M, 0]
           ≤ K / ((N : ℝ) + 1) := by
-  obtain ⟨Q, hQ, hphys⟩ := exists_shcherbinaTirozzi_physical_parameter_bounds κ₀ h₀ D hκ₀
+  obtain ⟨Q, -, hphys⟩ := exists_shcherbinaTirozzi_physical_parameter_bounds κ₀ h₀ D hκ₀
   obtain ⟨Km, hKm, hmom⟩ := exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le κ₀ h₀ D hκ₀
   obtain ⟨Kc, hKc, haux⟩ := exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
-    κ₀ h₀ D Q 0 0 hκ₀ hQ le_rfl le_rfl
+    κ₀ h₀ D Q 0 0 hκ₀
   refine ⟨Kc * (Km + 1), by positivity, ?_⟩
   intro N M κ h v u R _ _ a b hκ hh hM hv huc hu0 hgrow hu hu₂ hD hD₂ P G ρ q E₀ S A U
   have hum := hu.continuous.measurable
