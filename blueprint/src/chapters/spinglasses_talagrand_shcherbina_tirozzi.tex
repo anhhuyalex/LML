@@ -641,7 +641,9 @@ coefficient of $\sum g_{i,k}^2$ is $1/(8N)$.
 
 \begin{lemma}[Centered overlap second moments at every positive size]
 \label{lem:sg-tal:st-overlap-second-moments}
-  \lean{MeasureTheory.integral_integral_centered_overlaps_sq_le_of_norm_moments,
+  \lean{ProbabilityTheory.integral_integral_norm_sub_mean_sq_le,
+        MeasureTheory.integral_integral_centered_overlaps_sq_le_of_fourth_moment,
+        MeasureTheory.integral_integral_centered_overlaps_sq_le_of_norm_moments,
         SpinGlasses.exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le}
   \leanok
   \uses{thm:sg-tal:st-overlaps, lem:sg-tal:st-moments}
@@ -661,18 +663,19 @@ The corresponding conditional second moments are integrable over the disorder.
 \emph{Step 1 (four or more spins).} Use Theorem~\ref{thm:sg-tal:st-overlaps}
 at order one. Its size condition is $4\le n$.
 
-\emph{Step 2 (fourth moments).} The norm moment bound gives a common $B$ with
-$\rho\le B$ and $n^{-2}\nu(\|\sigma\|^4)\le B^2$.
-Conditional independence makes the mean of the overlap of two replicas
-the squared norm of their conditional mean, divided by $n$. Jensen therefore
-gives $0\le q\le\rho$. For $c=1/n$, apply Cauchy--Schwarz and the square bound
+\emph{Step 2 (fourth moments).} For $c=1/n$ the norm moment bound gives
+$c^2\nu(\|\sigma\|^4)\le B^2$. For either overlap take the mean over
+disorder and replicas together. For any real Hilbert-valued observable $X$,
 \[
- (c\langle x,y\rangle-q)^2
-   \le c^2(\|x\|^4+\|y\|^4)+2q^2 .
+ \mathbb E\|X-\mathbb EX\|^2=\mathbb E\|X\|^2-\|\mathbb EX\|^2
+ \le\mathbb E\|X\|^2 .
 \]
-For one replica use $(c\|x\|^2-\rho)^2\le2c^2\|x\|^4+2\rho^2$.
-Both right sides are integrable and their averages are at most $4B^2$.
-For $n\le3$, this is at most $12B^2/n$.
+Expand the square under the conditional law and then integrate over disorder.
+The diagonal raw second moment is exactly $c^2\nu(\|\sigma\|^4)$.
+For two replicas, $|\langle x,y\rangle|^2\le(\|x\|^4+\|y\|^4)/2$.
+Both marginals are the one-replica law. This bounds the off-diagonal
+raw second moment by the same quantity and proves integrability.
+For $n\le3$, the resulting $B^2$ bound is at most $3B^2/n$.
 \end{proof}
 
 \begin{remark}[Second-moment hypotheses]
@@ -843,12 +846,15 @@ $S_{k,t}(\sigma)=(N+1)^{-1/2}\bigl(\sum_{i\le N}g_{i,k}\rho_i+\sqrt t\,g_{N+1,k}
 
 \begin{lemma}[The two ends of the cavity path]\label{lem:sg-tal:st-cavity-ends}
   \lean{SpinGlasses.shcherbinaTirozziCavityHamiltonian_one,
+        SpinGlasses.integral_apply_shcherbinaTirozziCavity_one,
         SpinGlasses.neg_shcherbinaTirozziCavityHamiltonian_zero,
         SpinGlasses.integral_shcherbinaTirozziCavityGibbs_zero_last}
   \leanok
   \uses{def:sg-tal:st-cavity, lem:sg-tal:st-quadratic}
 \talsource{Eqs.~(3.78), (3.79)}
-At $t=1$ the cavity Hamiltonian is the Hamiltonian~(3.1) of the model with $N+1$ spins. At $t=0$,
+At $t=1$ the cavity Hamiltonian is the Hamiltonian~(3.1) of the model with $N+1$ spins.
+The auxiliary $y$ drops out of any functional of the Gibbs measure, and averaging
+over its probability law leaves the average in the original disorder. At $t=0$,
 \[
 -H_0(\sigma)=B(\rho)+(hg_{N+1}+y)\,\varepsilon-(2\kappa+r-\bar r)\frac{\varepsilon^2}2,
 \]
@@ -1059,7 +1065,9 @@ $|f'(0)+hg_{N+1}+\sqrt{1-t}\,y|$ by the sum of the absolute values.
 \end{remark}
 
 \begin{lemma}[The parameters of (3.69)]\label{lem:sg-tal:st-rs-parameters}
-  \lean{SpinGlasses.shcherbinaTirozzi_rsParameters_bounds,
+  \lean{SpinGlasses.shcherbinaTirozziR, SpinGlasses.shcherbinaTirozziRBar,
+        SpinGlasses.shcherbinaTirozzi_rsParameters_bounds,
+        SpinGlasses.shcherbinaTirozzi_rsParameters_uniform_bounds,
         SpinGlasses.exists_shcherbinaTirozzi_physical_parameter_bounds}
   \leanok
   \uses{lem:sg-tal:st-rbar-le-r, lem:sg-tal:st-smoothing, lem:sg-tal:st-moments}
@@ -1067,7 +1075,8 @@ $|f'(0)+hg_{N+1}+\sqrt{1-t}\,y|$ by the sum of the absolute values.
 Let $u\le0$ be concave with $|u'|\le D$, $|u''|\le D_2$, let $\alpha\ge0$, let $q,c$ be real and put
 $V=A/Z$, $W=K/Z$ for the smoothing at scale $c$. Then $r=\alpha\,\mathbb E\,V(z\sqrt q)^2$ and
 $\bar r=\alpha\,\mathbb E\,W(z\sqrt q)$ satisfy $0\le r\le\alpha D^2$, $\bar r\le r$, and
-$-\alpha(D_2+D^2)\le\bar r$. Moreover, at the physical overlaps $(q,\rho)$ of the model with
+$-\alpha(D_2+D^2)\le\bar r$. If $\alpha\le\alpha_0$, then $r\le\alpha_0D^2$ and
+$r-\bar r\le\alpha_0(D_2+2D^2)$. At the physical overlaps $(q,\rho)$ of the model with
 $M\le10(N+1)$, $\kappa\ge\kappa_0>0$, $|h|\le h_0$ and $-D(1+|x|)\le u(x)$, there is $Q\ge0$
 (depending only on $\kappa_0,h_0,D$) such that $0\le q\le\rho\le Q$, $0\le r\le10D^2$, $\bar r\le r$,
 and $r-\bar r\le10(2D^2+D_2)$.
@@ -1234,7 +1243,8 @@ not differentiable at the endpoints. The system has $N+1$ spins.
         SpinGlasses.measurable_cavity_exponent,
         SpinGlasses.exists_integral_one_add_norm_pow_cavity_le,
         SpinGlasses.integrable_integral_pi_shcherbinaTirozziCavity,
-        SpinGlasses.continuousOn_integral_integral_pi_shcherbinaTirozziCavity}
+        SpinGlasses.continuousOn_integral_integral_pi_shcherbinaTirozziCavity,
+        SpinGlasses.exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le}
   \leanok
   \uses{def:sg-tal:st-cavity, lem:sg-tal:st-confined, lem:sg-tal:st-replica-second}
 \talsource{implicit in Proposition~3.2.1}
@@ -1250,6 +1260,11 @@ $t\in[0,1]$ and all values of the disorder.
 \item If $f$ is a measurable replica observable of polynomial growth, then the quenched average
 $\nu_t(f)=\mathbb E\langle f\rangle_t$ is finite and $t\mapsto\nu_t(f)$ is continuous on the closed interval
 $[0,1]$.
+\item If $\kappa\ge\kappa_0>0$, $|h|\le h_0$, $M\le10(N+1)$, $r\le R$,
+$r-\bar r\le R_{\mathrm{diff}}$ and $u(x)\ge-D(1+|x|)$, the conditional norm moment of
+order $2k$ is integrable over the disorder for $k\le4(N+1)$ and
+$\nu_t(\|\sigma\|^{2k})\le(K(N+1))^k$ uniformly in $t\in[0,1]$.
+This estimate needs measurability and the two bounds on $u$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -1273,6 +1288,11 @@ for suitable $A$ and $d$, which is integrable by Step~1.
 integrands are continuous in $t$ and dominated, by Step~2, by polynomials times
 $\prod_\ell e^{B\|\sigma^\ell\|-\kappa\|\sigma^\ell\|^2}$ with $B=|h|\sum_i|g_{0,i}|+|y|$; the denominator is
 positive. Dominated convergence, first in $\sigma$ and then in the disorder with the bound of Step~2, gives (3).
+
+\emph{Step 4 (the norm moment uniform in size).} Scale $y=\sqrt r\,y_1$ with $y_1$
+standard Gaussian. The confinement radius is at most $1+R$ times the radius in
+the standard disorder coordinates. Apply the conditional norm moment bound
+and then the corresponding Gaussian radius moment bound.
 Formalized in \texttt{CavityDerivative}.
 \end{proof}
 
@@ -1964,8 +1984,8 @@ It is an open problem in the book and has no Lean statement.
   \uses{thm:sg-tal:st-cavity-derivative, lem:sg-tal:st-cavity-moments, thm:sg-tal:st-last-spin-tail,
         thm:sg-tal:st-cavity-overlaps}
 \talsource{Lemma~3.2.11, Eq.~(3.112)}
-Keep the assumptions of Theorem~\ref{thm:sg-tal:st-cavity-overlaps}.
-Suppose moreover that $N+1\ge4$, and that $u$ is twice differentiable with $|u''|\le D$. Define
+Keep the parameter and potential bounds of Theorem~\ref{thm:sg-tal:st-cavity-overlaps}.
+Suppose $u$ is twice differentiable with $|u''|\le D$. For every $N\ge0$, define
 \[
 \rho_t=\nu_t(R_{1,1}),\qquad q_t=\nu_t(R_{1,2}).
 \]
@@ -2020,7 +2040,34 @@ $A^2=K/(N+1)$, so that for all $s\in(0,1)$
 \]
 Now apply the mean value theorem between $t$ and $1$, using the continuity of $s\mapsto\nu_s(f)$ on $[0,1]$
 (Lemma~\ref{lem:sg-tal:st-cavity-moments}).
+
+\emph{Step 6 (one to three spins).} The norm moment of order two bounds $|\rho_t|$
+and $|q_t|$ uniformly, including at $t=1$. For the off-diagonal overlap use
+$2|\langle x,y\rangle|\le\|x\|^2+\|y\|^2$ and the two one-replica marginals.
+If $N+1<4$, the difference of two such bounded means is at most
+$4$ times the uniform mean bound divided by $\sqrt{N+1}$.
 Formalized in \texttt{CavityOverlapRate}.
+\end{proof}
+
+\begin{corollary}[Overlap rate at (3.69)]
+\label{cor:sg-tal:st-lemma-3211-rs}
+  \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_of_rsParameters}
+  \leanok
+  \uses{thm:sg-tal:st-lemma-3211, lem:sg-tal:st-rs-parameters}
+\talsource{Lemma~3.2.11}
+
+Use the confinement, load cap, field bound and potential of
+Theorem~\ref{thm:sg-tal:st-lemma-3211}.
+Take the values $r,\bar r$ of (3.69) at any $0\le\alpha\le\alpha_0$ and
+real $q,c$. The two means still differ from their values at $t=1$ by at
+most $K/\sqrt{N+1}$, with $K$ depending only on $\kappa_0,h_0,D,\alpha_0$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-lemma-3211, lem:sg-tal:st-rs-parameters}
+Lemma~\ref{lem:sg-tal:st-rs-parameters} supplies $0\le r\le\alpha_0D^2$,
+$\bar r\le r$ and $r-\bar r\le\alpha_0(D+2D^2)$. Apply the two overlap
+bounds at these values and add their constants to get a common bound.
 \end{proof}
 
 \begin{theorem}[Proposition~3.2.12: the replica-symmetric equations]\label{thm:sg-tal:st-rs-accuracy}
@@ -2104,10 +2151,10 @@ Formalized in \texttt{RSAccuracy}.
 \emph{The book's hypotheses} are $u\le0$ concave (3.2), $u(x)\ge-D(1+|x|)$ (3.6), $|u^{(l)}|\le D$ for
 $1\le l\le4$ (3.95), and $\kappa\ge\kappa_0$, $h\le h_0$, $M\le10N$ (3.25), with $h\ge0$.
 
-\emph{Differences.} The system has $N+1$ spins, and $h$ may have either sign. The condition $N+1\ge4$ in
-Theorem~\ref{thm:sg-tal:st-lemma-3211} is the range $k\le N/4$ of Theorem~3.1.18 at $k=1$;
-Theorem~\ref{thm:sg-tal:st-rs-accuracy} holds for every $N$, the small sizes being covered by the bounds on the
-parameters. Theorem~\ref{thm:sg-tal:st-lemma-3211} uses only two derivatives
+\emph{Differences.} The system has $N+1$ spins, and $h$ may have either sign. The overlap rate
+and the replica-symmetric equation bounds hold for every size. For one to three spins the proofs
+use the uniform overlap means and parameter bounds, respectively. Theorem~\ref{thm:sg-tal:st-lemma-3211}
+uses only two derivatives
 of $u$ and allows any $r,\bar r$ within the stated bounds; the comparison is with the value at $t=1$, which does
 not depend on $r,\bar r$. Proposition~\ref{prop:sg-tal:st-last-spin-deriv} and
 Theorem~\ref{thm:sg-tal:st-rs-accuracy} use all four derivatives. No bound on $q,\rho,r,\bar r$ is assumed in
@@ -2474,9 +2521,9 @@ $r=\bar r=0$ and $(\rho-q)^{-1}=2\kappa$, so the upper bound $\kappa\le\kappa_1$
 $(\rho-q)^{-1}$ (not for those on $q$ and $\rho$); correspondingly the
 bound printed after (3.146) as $2\kappa_0(1-\sqrt{\alpha_0/2})^{-1}$ should read
 $2\kappa_1(1-\sqrt{\alpha_0/2})^{-1}$. The theorem uses the equation (3.77) for $q$, where the book prints
-(3.104). The printed statement puts no differentiability on $u$ (its proof works with smooth potentials); the
-formal statement assumes two bounded derivatives of $u$, with a constant $C$ that does not depend on their
-bounds. The book assumes $0\le q<\rho$; here this follows from the equations. Lemma~3.3.8 needs
+(3.104). The printed statement leaves differentiability implicit. The standing assumption (3.95)
+bounds four derivatives of $u$. Lean uses two bounded derivatives, with a constant $C$ independent
+of their bounds. The book assumes $0\le q<\rho$, which Lean derives from the equations. Lemma~3.3.8 needs
 only that $u$ is nondecreasing, not concave. Inequality (3.135) is equivalent to (3.136) and has no separate
 Lean statement.
 \end{remark}
@@ -3162,7 +3209,8 @@ needs the two endpoint identities and bounds on the overlap deviations.
 
 \begin{lemma}[Endpoints of the log partition path]
 \label{lem:sg-tal:st-log-partition-endpoints}
-  \lean{SpinGlasses.integral_log_integral_exp_shcherbinaTirozziCavity_zero,
+  \lean{measurePreserving_finSuccProd_prod,
+        SpinGlasses.integral_log_integral_exp_shcherbinaTirozziCavity_zero,
         SpinGlasses.integral_log_integral_exp_shcherbinaTirozziCavity_one}
   \leanok
   \uses{lem:sg-tal:st-log-partition-increment, lem:sg-tal:st-log-partition-overlaps}
@@ -3253,9 +3301,43 @@ are needed when the overlap estimates are applied. The identity holds for
 $0\le v\le1$, whereas the derivative is taken on the open interval.
 \end{remark}
 
+\begin{lemma}[Integrability of bilinear replica observables]
+\label{lem:sg-tal:st-bilinear-replica-moments}
+  \lean{MeasureTheory.measurePreserving_pi_pair,
+        MeasureTheory.memLp_bilin_sub_pi, MeasureTheory.memLp_two_bilin_sub_pi_of_ne,
+        MeasureTheory.memLp_two_mul_of_integrable_exp_sq_norm,
+        SpinGlasses.memLp_two_overlap_of_exp_sq_norm}
+  \leanok
+\talsource{Moment bounds used in Eqs.~(3.104) and (3.106)}
+
+For independent replicas with common law $G$, let $B$ be a continuous
+bilinear map and let $X$ and $Y$ be functions of a single replica.
+If $X\in L^p(G)$, $Y\in L^q(G)$ and $1/r=1/p+1/q$, then
+$B(X(\sigma_a),Y(\sigma_b))-m$ is in $L^r$ for any constant $m$.
+Both labels may coincide. With distinct labels, $X,Y\in L^2(G)$
+already suffice for the centered observable to be in $L^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For the first result, either coordinate has law $G$. Apply the operator
+norm bound for $B$, H\"older's inequality, and integrability of the
+constant shift. With distinct labels, their joint law is $G\otimes G$.
+The square of the operator norm bound has expectation at most
+\[
+ \|B\|^2\left(\int\|X\|^2\,dG\right)
+          \left(\int\|Y\|^2\,dG\right).
+\]
+In the cavity comparison, the quadratic exponential moment of $\|X\|$
+gives the fourth moment by $x^{2k}\le k!K^k e^{x^2/K}$ with $k=2$.
+Use the first result with $p=q=4$ for overlaps whose labels may coincide.
+\end{proof}
+
 \begin{lemma}[Overlap second moments along the fresh-row path]
 \label{lem:sg-tal:st-fresh-row-overlap-moments}
   \lean{SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le_of_spin_path_one,
+        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le,
+        MeasureTheory.integral_prod_inner_eq_norm_integral_sq,
+        MeasureTheory.norm_integral_sq_eq_sum_norm_sq,
         MeasureTheory.integral_prod_inner_eq_sum_sq_integral_apply}
   \leanok
   \uses{lem:sg-tal:st-overlap-second-moments, lem:sg-tal:st-rs-parameters,
@@ -3293,9 +3375,15 @@ Two conditionally independent replicas give
 The second expression gives the coordinate formula Lean uses for $q$ after
 averaging over $d$. The diagonal mean is the average of $\|\sigma\|^2/n$.
 The physical-parameter bounds give $0\le q\le\rho\le Q$ with uniform $Q$.
+The product Gram identity works for real and complex Hilbert-valued maps.
+For the coordinate formula, evaluation commutes with integration in a
+finite $\ell^2$ product of real Banach spaces.
 
 \emph{Step 2 (move the moment bound to the path).}
-Use the auxiliary square-moment comparison with $t=1$ and $r=\bar r=0$.
+Apply (3.106) to the squared overlap deviation, using the uniform fourth
+moment to bound its second moment. The resulting bound is a constant
+times its expectation at $v=1$ plus $1/n^2$. Use this comparison
+with $t=1$ and $r=\bar r=0$.
 The extra Gaussian from the spin cavity does not enter the Hamiltonian.
 At the row endpoint $v=1$, the overlap is the full-model overlap.
 For distinct labels, the two-coordinate marginal is $G_d\otimes G_d$. For equal labels, it is a
@@ -3437,9 +3525,9 @@ Formalized in \texttt{HardConstraintStability} and \texttt{HardConstraintExisten
 \begin{remark}[Differences from Corollary~3.3.4]\label{rem:sg-tal:st-cor-334}
 \talsource{Corollary~3.3.4}
 The corollary takes the hard solution from Theorem~\ref{thm:sg-tal:st-hard-existence}.
-The conditional estimate also applies to any given hard critical point. As in
-Theorem~\ref{thm:sg-tal:st-rs-bounds}, $u$ is assumed twice differentiable with bounded $u',u''$ (the
-bounds $D,D_2$ are quantified per $u$ and do not enter $\varepsilon'$). The printed proof on line~9033
+The conditional estimate also applies to any given hard critical point. The two bounded derivatives
+used in Lean are supplied by the standing assumption (3.95). The bounds $D,D_2$ are quantified per $u$
+and do not enter $\varepsilon'$. The printed proof on line~9033
 misprints $1/(q_n-\rho_n)\le C$ and $\rho<q$ for $1/(\rho_n-q_n)\le C$ and $q<\rho$.
 \end{remark}
 

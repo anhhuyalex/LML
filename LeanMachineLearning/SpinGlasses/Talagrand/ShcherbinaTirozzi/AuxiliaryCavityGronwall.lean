@@ -133,13 +133,8 @@ private lemma memLp_four_truncated_overlap_of_exp_sq_norm {R_big : Type*} [Finty
   -- `|((N+1)⁻¹ ⟪D_t x, D_t y⟫ - m)|⁴ ≤ 8 * ((‖x‖² + ‖y‖²)⁴ + |m|⁴)` and `r⁸ ≤ C exp (r² / K₁)`
   have h8 : ∀ x : ℝ^(N + 1),
       (‖x‖ ^ 2) ^ 4 ≤ K₁ ^ 4 * ((4 : ℕ).factorial : ℝ) * Real.exp (‖x‖ ^ 2 / K₁) := fun x => by
-    have hts := Real.pow_div_factorial_le_exp (‖x‖ ^ 2 / K₁) (by positivity) 4
-    rw [div_pow, div_le_iff₀ (by positivity)] at hts
-    have hK4 : 0 < K₁ ^ 4 := by positivity
-    calc (‖x‖ ^ 2) ^ 4 = K₁ ^ 4 * ((‖x‖ ^ 2) ^ 4 / K₁ ^ 4) := by field_simp
-      _ ≤ K₁ ^ 4 * (Real.exp (‖x‖ ^ 2 / K₁) * ((4 : ℕ).factorial : ℝ)) :=
-          mul_le_mul_of_nonneg_left hts hK4.le
-      _ = K₁ ^ 4 * ((4 : ℕ).factorial : ℝ) * Real.exp (‖x‖ ^ 2 / K₁) := by ring
+    rw [← pow_mul, mul_comm (K₁ ^ 4) ((4 : ℕ).factorial : ℝ)]
+    exact Real.pow_two_mul_le_factorial_mul_exp_sq_div ‖x‖ hK₁ 4
   have hmp_a := measurePreserving_eval (fun _ : R_big => G) a
   have hmp_b := measurePreserving_eval (fun _ : R_big => G) b
   have hdom : Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>

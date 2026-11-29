@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
 public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Prod
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
@@ -30,6 +31,39 @@ vectors are special cases.
 open scoped BigOperators ENNReal
 
 namespace MeasureTheory
+
+section Bilinear
+
+variable {Γ R 𝕜 E F G : Type*} [MeasurableSpace Γ] [Fintype R] [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- Hölder's inequality gives an integrable power of a shifted bilinear observable
+of two replicas. The labels can coincide. -/
+theorem memLp_bilin_sub_pi (ν : Measure Γ) [IsProbabilityMeasure ν] (B : E →L[𝕜] F →L[𝕜] G)
+    {p q : ℝ≥0∞} (r : ℝ≥0∞) [ENNReal.HolderTriple p q r] {X : Γ → E} {Y : Γ → F}
+    (hX : MemLp X p ν) (hY : MemLp Y q ν) (m : G) (a b : R) :
+    MemLp (fun σ : R → Γ => B (X (σ a)) (Y (σ b)) - m) r (Measure.pi fun _ => ν) :=
+  (B.memLp_of_bilin r (hX.comp_measurePreserving (measurePreserving_eval (fun _ => ν) a))
+    (hY.comp_measurePreserving (measurePreserving_eval (fun _ => ν) b))).sub (memLp_const m)
+
+/-- Distinct labels are independent, so second moments suffice. -/
+theorem memLp_two_bilin_sub_pi_of_ne (ν : Measure Γ) [IsProbabilityMeasure ν]
+    (B : E →L[𝕜] F →L[𝕜] G) {X : Γ → E} {Y : Γ → F} (hX : MemLp X 2 ν) (hY : MemLp Y 2 ν)
+    (m : G) {a b : R} (hab : a ≠ b) :
+    MemLp (fun σ : R → Γ => B (X (σ a)) (Y (σ b)) - m) 2 (Measure.pi fun _ => ν) := by
+  have hm : AEStronglyMeasurable (fun p : Γ × Γ => B (X p.1) (Y p.2)) (ν.prod ν) :=
+    B.aestronglyMeasurable_comp₂ hX.aestronglyMeasurable.comp_fst
+      hY.aestronglyMeasurable.comp_snd
+  have hp : MemLp (fun p : Γ × Γ => B (X p.1) (Y p.2)) 2 (ν.prod ν) := by
+    refine (memLp_two_iff_integrable_sq_norm hm).2 ?_
+    refine (((hX.norm.integrable_sq).mul_prod (hY.norm.integrable_sq)).const_mul
+      (‖B‖ ^ 2)).mono' (hm.norm.pow 2) (ae_of_all _ fun p => ?_)
+    rw [Real.norm_of_nonneg (sq_nonneg _), ← mul_pow, ← mul_pow, ← mul_assoc]
+    exact pow_le_pow_left₀ (norm_nonneg _) (B.le_opNorm₂ _ _) 2
+  exact (hp.comp_measurePreserving (measurePreserving_pi_pair ν hab)).sub (memLp_const m)
+
+end Bilinear
 
 section Marginals
 

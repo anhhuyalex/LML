@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
@@ -98,18 +99,8 @@ private lemma integral_last_spin_pow_two_mul_le_of_exp {N : ℕ} {G : Measure (�
       measurable_fst).pow_const (2 * k)
   have hpt : ∀ p : ℝ^(N + 1) × ℝ,
       p.1 (Fin.last N) ^ (2 * k) ≤
-        (k.factorial : ℝ) * K ^ k * Real.exp (p.1 (Fin.last N) ^ 2 / K) := by
-    intro p
-    have hts := Real.pow_div_factorial_le_exp (p.1 (Fin.last N) ^ 2 / K) (by positivity) k
-    rw [div_pow, div_le_iff₀ (by positivity)] at hts
-    have hpow : p.1 (Fin.last N) ^ (2 * k) = (p.1 (Fin.last N) ^ 2) ^ k := by rw [pow_mul]
-    rw [hpow]
-    have hKk : 0 < K ^ k := by positivity
-    calc (p.1 (Fin.last N) ^ 2) ^ k
-        = K ^ k * ((p.1 (Fin.last N) ^ 2) ^ k / K ^ k) := by field_simp
-      _ ≤ K ^ k * (Real.exp (p.1 (Fin.last N) ^ 2 / K) * (k.factorial : ℝ)) :=
-          mul_le_mul_of_nonneg_left hts hKk.le
-      _ = (k.factorial : ℝ) * K ^ k * Real.exp (p.1 (Fin.last N) ^ 2 / K) := by ring
+        (k.factorial : ℝ) * K ^ k * Real.exp (p.1 (Fin.last N) ^ 2 / K) :=
+    fun p => Real.pow_two_mul_le_factorial_mul_exp_sq_div (p.1 (Fin.last N)) hK k
   have hint : Integrable (fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) ^ (2 * k)) G :=
     (hexp.const_mul ((k.factorial : ℝ) * K ^ k)).mono' hm.aestronglyMeasurable
       (ae_of_all _ fun p => by
@@ -211,46 +202,14 @@ lemma memLp_two_overlap_of_exp_sq_norm {R_big : Type*} [Fintype R_big] {N : ℕ}
     MemLp (fun σ : R_big → ℝ^(N + 1) × ℝ =>
         |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_val|) 2
       (Measure.pi fun _ : R_big => G) := by
-  have hm : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ =>
-      |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_val| := by
-    have ha : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ => (σ a).1 :=
-      measurable_fst.comp (measurable_pi_apply a)
-    have hb : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ => (σ b).1 :=
-      measurable_fst.comp (measurable_pi_apply b)
-    exact continuous_abs.measurable.comp (((ha.inner hb).const_mul _).sub measurable_const)
-  rw [memLp_two_iff_integrable_sq hm.aestronglyMeasurable]
-  have h4 : ∀ x : ℝ^(N + 1), ‖x‖ ^ 4 ≤ 2 * K₁ ^ 2 * Real.exp (‖x‖ ^ 2 / K₁) := fun x => by
-    have hts := Real.pow_div_factorial_le_exp (‖x‖ ^ 2 / K₁) (by positivity) 2
-    rw [div_pow, Nat.factorial_two, Nat.cast_ofNat, div_le_iff₀ two_pos] at hts
-    rw [show ‖x‖ ^ 4 = (‖x‖ ^ 2) ^ 2 by ring]
-    have hK : 0 < K₁ ^ 2 := by positivity
-    calc (‖x‖ ^ 2) ^ 2 = K₁ ^ 2 * ((‖x‖ ^ 2) ^ 2 / K₁ ^ 2) := by field_simp
-      _ ≤ K₁ ^ 2 * (Real.exp (‖x‖ ^ 2 / K₁) * 2) := mul_le_mul_of_nonneg_left hts hK.le
-      _ = 2 * K₁ ^ 2 * Real.exp (‖x‖ ^ 2 / K₁) := by ring
-  have hdom : Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>
-      2 * m_val ^ 2 + 2 * K₁ ^ 2 * (Real.exp (‖(σ a).1‖ ^ 2 / K₁) +
-        Real.exp (‖(σ b).1‖ ^ 2 / K₁))) (Measure.pi fun _ : R_big => G) :=
-    (integrable_const _).add ((((measurePreserving_eval (fun _ : R_big => G)
-      a).integrable_comp_of_integrable hexp).add
-      ((measurePreserving_eval (fun _ : R_big => G) b).integrable_comp_of_integrable
-        hexp)).const_mul _)
-  refine hdom.mono' (hm.pow_const 2).aestronglyMeasurable (ae_of_all _ fun σ => ?_)
-  rw [Real.norm_of_nonneg (sq_nonneg _), sq_abs]
-  have hinv : ((N : ℝ) + 1)⁻¹ ≤ 1 :=
-    inv_le_one_of_one_le₀ (le_add_of_nonneg_left (Nat.cast_nonneg N))
-  have h1 : (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫) ^ 2 ≤
-      (‖(σ a).1‖ ^ 4 + ‖(σ b).1‖ ^ 4) / 2 := by
-    have h2 : |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫| ≤ ‖(σ a).1‖ * ‖(σ b).1‖ := by
-      rw [abs_mul, abs_of_nonneg (by positivity)]
-      exact (mul_le_of_le_one_left (abs_nonneg _) hinv).trans (abs_real_inner_le_norm _ _)
-    rw [← sq_abs]
-    have h3 : |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫| ^ 2 ≤ ‖(σ a).1‖ ^ 2 * ‖(σ b).1‖ ^ 2 := by
-      simpa [mul_pow] using pow_le_pow_left₀ (abs_nonneg _) h2 2
-    nlinarith [sq_nonneg (‖(σ a).1‖ ^ 2 - ‖(σ b).1‖ ^ 2)]
-  have hsq : (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_val) ^ 2 ≤
-      2 * (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫) ^ 2 + 2 * m_val ^ 2 := by
-    nlinarith [sq_nonneg (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ + m_val)]
-  linarith [h4 (σ a).1, h4 (σ b).1]
+  have hX : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) G :=
+    measurable_fst.aestronglyMeasurable
+  have h4 : MemLp (fun p : ℝ^(N + 1) × ℝ => p.1) 4 G := by
+    simpa using memLp_two_mul_of_integrable_exp_sq_norm hX hK₁ hexp two_ne_zero
+  have : ENNReal.HolderTriple 4 4 2 := ⟨by
+    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp),
+      ← mul_add, ENNReal.inv_two_add_inv_two, mul_one]⟩
+  exact (memLp_bilin_sub_pi G (((N : ℝ) + 1)⁻¹ • innerSL ℝ) 2 h4 h4 m_val a b).abs
 
 /-- Under `G_aux w` with `Integrable (exp (‖p.1‖² / K₁)) (G_aux w)`, the product of two last spins
 `|ε_a * ε_b|` is in `L²` under `G_aux w^{⊗ R_big}`. -/
@@ -275,14 +234,7 @@ private lemma memLp_two_last_spin_mul_of_exp_sq_norm {R_big : Type*} [Fintype R_
       rw [show x (Fin.last N) ^ 4 = |x (Fin.last N)| ^ 4 by
         rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, pow_mul, sq_abs]]
       exact pow_le_pow_left₀ (abs_nonneg _) hcoord 4
-    have hts := Real.pow_div_factorial_le_exp (‖x‖ ^ 2 / K₁) (by positivity) 2
-    rw [div_pow, Nat.factorial_two, Nat.cast_ofNat, div_le_iff₀ two_pos] at hts
-    rw [show ‖x‖ ^ 4 = (‖x‖ ^ 2) ^ 2 by ring] at hle
-    have hK : 0 < K₁ ^ 2 := by positivity
-    calc x (Fin.last N) ^ 4 ≤ (‖x‖ ^ 2) ^ 2 := hle
-      _ = K₁ ^ 2 * ((‖x‖ ^ 2) ^ 2 / K₁ ^ 2) := by field_simp
-      _ ≤ K₁ ^ 2 * (Real.exp (‖x‖ ^ 2 / K₁) * 2) := mul_le_mul_of_nonneg_left hts hK.le
-      _ = 2 * K₁ ^ 2 * Real.exp (‖x‖ ^ 2 / K₁) := by ring
+    exact hle.trans (by simpa using Real.pow_two_mul_le_factorial_mul_exp_sq_div ‖x‖ hK₁ 2)
   have hdom : Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>
       K₁ ^ 2 * (Real.exp (‖(σ a).1‖ ^ 2 / K₁) + Real.exp (‖(σ b).1‖ ^ 2 / K₁)))
       (Measure.pi fun _ : R_big => G) :=
@@ -355,14 +307,8 @@ private lemma integrable_overlap_dev_pow_four {R_big : Type*} [Fintype R_big] {N
       measurable_fst.comp (measurable_pi_apply b)
     exact continuous_abs.measurable.comp (((ha.inner hb).const_mul _).sub measurable_const)
   have h8 : ∀ x : ℝ^(N + 1), ‖x‖ ^ 8 ≤ 24 * K₁ ^ 4 * Real.exp (‖x‖ ^ 2 / K₁) := fun x => by
-    have hts := Real.pow_div_factorial_le_exp (‖x‖ ^ 2 / K₁) (by positivity) 4
-    rw [div_pow, show (4 : ℕ).factorial = 24 by rfl, Nat.cast_ofNat,
-      div_le_iff₀ (by norm_num)] at hts
-    rw [show ‖x‖ ^ 8 = (‖x‖ ^ 2) ^ 4 by ring]
-    have hK : 0 < K₁ ^ 4 := by positivity
-    calc (‖x‖ ^ 2) ^ 4 = K₁ ^ 4 * ((‖x‖ ^ 2) ^ 4 / K₁ ^ 4) := by field_simp
-      _ ≤ K₁ ^ 4 * (Real.exp (‖x‖ ^ 2 / K₁) * 24) := mul_le_mul_of_nonneg_left hts hK.le
-      _ = 24 * K₁ ^ 4 * Real.exp (‖x‖ ^ 2 / K₁) := by ring
+    simpa only [Nat.reduceMul, show (4 : ℕ).factorial = 24 by rfl, Nat.cast_ofNat] using
+      Real.pow_two_mul_le_factorial_mul_exp_sq_div ‖x‖ hK₁ 4
   have hdom : Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>
       8 * m_val ^ 4 +
         96 * K₁ ^ 4 * (Real.exp (‖(σ a).1‖ ^ 2 / K₁) + Real.exp (‖(σ b).1‖ ^ 2 / K₁)))

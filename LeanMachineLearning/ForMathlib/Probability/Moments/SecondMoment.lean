@@ -141,6 +141,45 @@ theorem integral_sub_integral_sq_le_integral_sub_const_sq
   rw [← variance_eq_integral hX.aemeasurable]
   exact variance_le_integral_sub_const_sq hX G
 
+open scoped RealInnerProductSpace in
+/-- The mean squared distance to the overall mean of a two-level law is at most its
+uncentered second moment. The state and disorder measures are probability laws. -/
+theorem integral_integral_norm_sub_mean_sq_le {Ω α H : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+    {P : Measure Ω} [IsProbabilityMeasure P] {G : Ω → Measure α}
+    [∀ d, IsProbabilityMeasure (G d)] {X : Ω → α → H} (hX : ∀ᵐ d ∂P, MemLp (X d) 2 (G d))
+    (h1m : AEStronglyMeasurable (fun d => ∫ x, X d x ∂G d) P)
+    (h2 : Integrable (fun d => ∫ x, ‖X d x‖ ^ 2 ∂G d) P) :
+    let m := ∫ d, ∫ x, X d x ∂G d ∂P
+    Integrable (fun d => ∫ x, ‖X d x - m‖ ^ 2 ∂G d) P ∧
+      ∫ d, ∫ x, ‖X d x - m‖ ^ 2 ∂G d ∂P ≤ ∫ d, ∫ x, ‖X d x‖ ^ 2 ∂G d ∂P := by
+  intro m
+  have h1 : Integrable (fun d => ∫ x, X d x ∂G d) P := by
+    refine ((integrable_const (1 : ℝ)).add h2).mono' h1m (hX.mono fun d hd => ?_)
+    have hj := sq_norm_integral_le_integral_sq_norm hd
+    simp only [Pi.add_apply]
+    nlinarith [sq_nonneg (‖∫ x, X d x ∂G d‖ - 1), norm_nonneg (∫ x, X d x ∂G d)]
+  have he : ∀ᵐ d ∂P, ∫ x, ‖X d x - m‖ ^ 2 ∂G d
+      = (∫ x, ‖X d x‖ ^ 2 ∂G d) - 2 * ⟪m, ∫ x, X d x ∂G d⟫ + ‖m‖ ^ 2 := by
+    refine hX.mono fun d hd => ?_
+    have hi := hd.integrable one_le_two
+    have hsq : Integrable (fun x => ‖X d x‖ ^ 2) (G d) := hd.norm.integrable_sq
+    have hin : Integrable (fun x => 2 * ⟪m, X d x⟫) (G d) := (hi.const_inner m).const_mul 2
+    simp only [norm_sub_sq_real, real_inner_comm m]
+    rw [integral_add (hsq.sub' hin) (integrable_const _), integral_sub hsq hin,
+      integral_const_mul, integral_inner hi, integral_const, probReal_univ, one_smul]
+  have hin : Integrable (fun d => 2 * ⟪m, ∫ x, X d x ∂G d⟫) P := (h1.const_inner m).const_mul 2
+  have h12 : Integrable (fun d => (∫ x, ‖X d x‖ ^ 2 ∂G d)
+      - 2 * ⟪m, ∫ x, X d x ∂G d⟫) P := h2.sub' hin
+  have hi : Integrable (fun d => (∫ x, ‖X d x‖ ^ 2 ∂G d)
+      - 2 * ⟪m, ∫ x, X d x ∂G d⟫ + ‖m‖ ^ 2) P := h12.add (integrable_const _)
+  refine ⟨hi.congr (he.mono fun d hd => hd.symm), ?_⟩
+  rw [integral_congr_ae he, integral_add h12 (integrable_const _), integral_sub h2 hin,
+    integral_const_mul, integral_inner h1, integral_const, probReal_univ, one_smul]
+  change _ - 2 * ⟪m, m⟫ + ‖m‖ ^ 2 ≤ _
+  rw [real_inner_self_eq_norm_sq]
+  nlinarith [sq_nonneg ‖m‖]
+
 /-- The variance bound follows from the stronger mean-square approximation to a constant. -/
 theorem variance_le_of_moment_errors {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ)
@@ -433,6 +472,39 @@ theorem abs_integral_integral_mul_le_of_integral_sq_le {Ω Γ : Type*} [Measurab
     exact Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)
   · refine (integral_congr_ae (ae_of_all _ fun ω => ?_)).trans_le hVb
     exact Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)
+
+/-- A bounded multiplier times a nonnegative integrand is controlled by the iterated
+second moment of the integrand under probability laws. -/
+theorem abs_integral_integral_le_mul_sqrt_of_abs_le {Ω Γ : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace Γ]
+    {P : Measure Ω} [IsProbabilityMeasure P] {μ : Ω → Measure Γ}
+    [∀ w, IsProbabilityMeasure (μ w)] {F U : Ω → Γ → ℝ}
+    (hU2 : ∀ w, MemLp (U w) 2 (μ w))
+    (hUm : AEStronglyMeasurable (fun w => ∫ x, U w x ∂μ w) P)
+    (hUi : Integrable (fun w => ∫ x, U w x ^ 2 ∂μ w) P)
+    {B A : ℝ} (hB : 0 ≤ B)
+    (hUb : ∫ w, ∫ x, U w x ^ 2 ∂μ w ∂P ≤ A)
+    (hF : ∀ w x, |F w x| ≤ B * U w x) :
+    |∫ w, ∫ x, F w x ∂μ w ∂P| ≤ B * Real.sqrt A := by
+  have hA : 0 ≤ A := (integral_nonneg fun _ => integral_nonneg fun _ =>
+    sq_nonneg _).trans hUb
+  have hV2 (w : Ω) : MemLp (fun _ : Γ => (1 : ℝ)) 2 (μ w) := memLp_const _
+  have hVi : Integrable (fun w => ∫ _ : Γ, (1 : ℝ) ^ 2 ∂μ w) P := by
+    simpa only [one_pow, integral_const, probReal_univ, one_smul] using
+      (integrable_const (1 : ℝ) : Integrable (fun _ : Ω => (1 : ℝ)) P)
+  have hCS := abs_integral_integral_mul_le_of_integral_sq_le
+    (U := U) (V := fun _ _ => 1) hU2 hV2 (by simpa only [mul_one] using hUm) hUi hVi
+    (Real.sqrt_nonneg A) zero_le_one (by rwa [Real.sq_sqrt hA]) (by simp)
+  simp only [mul_one] at hCS
+  have hd : ∀ w, ‖∫ x, F w x ∂μ w‖ ≤ B * ∫ x, U w x ∂μ w := by
+    intro w
+    rw [← integral_const_mul]
+    exact norm_integral_le_of_norm_le ((hU2 w).integrable one_le_two |>.const_mul B)
+      (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hF w x))
+  rw [← Real.norm_eq_abs]
+  refine (norm_integral_le_of_norm_le (hCS.1.const_mul B) (ae_of_all _ hd)).trans ?_
+  rw [integral_const_mul]
+  exact mul_le_mul_of_nonneg_left ((le_abs_self _).trans hCS.2) hB
 
 /-- **Bounded-part and tail split for a two-level expectation** (model-free core of the calculation
 before Eq. (3.105) in Talagrand): for `F, X ≥ 0` with `𝔼 ⟨X^4⟩ ≤ C_X`, `𝔼 ⟨1_{K₀ ≤ X}⟩ ≤ δ^4` and

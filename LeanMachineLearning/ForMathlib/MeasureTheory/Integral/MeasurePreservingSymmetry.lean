@@ -57,6 +57,16 @@ theorem integral_comp_eq_of_perm_equivariant {Ω ι : Type*} [MeasurableSpace Ω
     (ae_of_all _ fun ω => ?_) (hG.comp (hF j)).aestronglyMeasurable).symm
   rw [hφF, Equiv.swap_apply_left]
 
+/-- Two distinct coordinates of a finite i.i.d. family have the product law. -/
+theorem measurePreserving_pi_pair {α J : Type*} [MeasurableSpace α] [Fintype J]
+    (ν : Measure α) [IsProbabilityMeasure ν] {x y : J} (hxy : x ≠ y) :
+    MeasurePreserving (fun σ : J → α => (σ x, σ y)) (Measure.pi fun _ : J => ν)
+      (ν.prod ν) := by
+  have hρ : Function.Injective (![x, y] : Fin 2 → J) := by
+    intro u v huv
+    fin_cases u <;> fin_cases v <;> simp_all [Ne.symm hxy]
+  exact (measurePreserving_finTwoArrow ν).comp (measurePreserving_pi_comp_injective ν hρ)
+
 /-- The integral of an almost everywhere strongly measurable function of two distinct
 replicas agrees with its integral under the product law. -/
 theorem integral_pi_pair_eq_prod_of_aestronglyMeasurable {α J : Type*}
@@ -64,12 +74,6 @@ theorem integral_pi_pair_eq_prod_of_aestronglyMeasurable {α J : Type*}
     (φ : α → α → ℝ) (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
     ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
       ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
-  have hρ : Function.Injective (![x, y] : Fin 2 → J) := by
-    intro u v huv
-    fin_cases u <;> fin_cases v <;> simp_all [Ne.symm hxy]
-  have hmp := (measurePreserving_piFinTwo fun _ : Fin 2 => ν).comp
-    (measurePreserving_pi_comp_injective ν hρ)
-  have h := hmp.integral_comp_of_aestronglyMeasurable hφ
-  simpa [Function.comp_def] using h
+  exact (measurePreserving_pi_pair ν hxy).integral_comp_of_aestronglyMeasurable hφ
 
 end MeasureTheory

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
@@ -55,15 +56,31 @@ namespace MeasureTheory
 
 open scoped RealInnerProductSpace
 
+/-- The mean Gram kernel under the product measure is the squared norm of the mean vector. -/
+theorem integral_prod_inner_eq_norm_integral_sq {Ω 𝕜 E : Type*} [MeasurableSpace Ω]
+    [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E]
+    {μ : Measure Ω} [SFinite μ] {X : Ω → E} (hX : Integrable X μ) :
+    ∫ p, inner 𝕜 (X p.1) (X p.2) ∂(μ.prod μ) = (‖∫ ω, X ω ∂μ‖ : 𝕜) ^ 2 := by
+  have hi : Integrable (fun p : Ω × Ω => inner 𝕜 (X p.1) (X p.2)) (μ.prod μ) :=
+    (hX.norm.mul_prod hX.norm).mono' (hX.1.comp_fst.inner hX.1.comp_snd)
+      (ae_of_all _ fun p => norm_inner_le_norm _ _)
+  rw [integral_prod _ hi]
+  exact integral_integral_inner_eq_norm_integral_sq hX
+
+/-- The squared norm of an integral in a finite `ℓ²` product is the sum of the squared
+norms of its coordinate integrals. -/
+theorem norm_integral_sq_eq_sum_norm_sq {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace ℝ (E i)]
+    [∀ i, CompleteSpace (E i)] {μ : Measure Ω} {X : Ω → PiLp 2 E} (hX : Integrable X μ) :
+    ‖∫ ω, X ω ∂μ‖ ^ 2 = ∑ i, ‖∫ ω, X ω i ∂μ‖ ^ 2 := by
+  simp only [PiLp.norm_sq_eq_of_L2, eval_integral_piLp fun i => hX.eval_piLp i]
+
 /-- The squared norm of the integral of a Euclidean vector is the sum of its squared
 coordinate integrals. -/
 theorem norm_integral_sq_eq_sum_sq {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     {μ : Measure Ω} {X : Ω → EuclideanSpace ℝ ι} (hi : Integrable X μ) :
     ‖∫ ω, X ω ∂μ‖ ^ 2 = ∑ i, (∫ ω, X ω i ∂μ) ^ 2 := by
-  rw [EuclideanSpace.real_norm_sq_eq]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  exact congrArg (fun x : ℝ => x ^ 2)
-    ((EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm hi).symm
+  simpa only [Real.norm_eq_abs, sq_abs] using norm_integral_sq_eq_sum_norm_sq hi
 
 /-- The average overlap of two independent copies of a vector is the sum of the squares
 of its coordinate means. The vector can have any integrable law. -/
@@ -73,11 +90,7 @@ theorem integral_prod_inner_eq_sum_sq_integral_apply {Ω ι : Type*}
     (∫ p : Ω × Ω, ⟪X p.1, X p.2⟫ ∂(μ.prod μ)) =
       ∑ i, (∫ ω, X ω i ∂μ) ^ 2 := by
   calc
-    _ = ‖∫ ω, X ω ∂μ‖ ^ 2 := by
-      have h := integral_prod_bilin (innerSL ℝ) hi hi
-      change (∫ p : Ω × Ω, ⟪X p.1, X p.2⟫ ∂(μ.prod μ)) =
-        ⟪∫ ω, X ω ∂μ, ∫ ω, X ω ∂μ⟫ at h
-      exact h.trans (real_inner_self_eq_norm_sq _)
+    _ = ‖∫ ω, X ω ∂μ‖ ^ 2 := integral_prod_inner_eq_norm_integral_sq (𝕜 := ℝ) hi
     _ = _ := norm_integral_sq_eq_sum_sq hi
 
 end MeasureTheory

@@ -6,9 +6,11 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Moments from exponential moments
@@ -164,6 +166,18 @@ theorem integral_pow_le_of_integral_exp_le {Ω : Type*} {m : MeasurableSpace Ω}
   have := pow_nonneg hC0 k
   linarith
 
+/-- A quadratic exponential moment yields each positive even norm moment. -/
+theorem memLp_two_mul_of_integrable_exp_sq_norm {Γ E : Type*} [MeasurableSpace Γ]
+    [NormedAddCommGroup E] {μ : Measure Γ} {X : Γ → E} (hX : AEStronglyMeasurable X μ) {K : ℝ}
+    (hK : 0 < K) (hexp : Integrable (fun x => Real.exp (‖X x‖ ^ 2 / K)) μ) {n : ℕ}
+    (hn : n ≠ 0) : MemLp X (2 * n : ℕ) μ := by
+  rw [← integrable_norm_rpow_iff hX (by exact_mod_cast mul_ne_zero two_ne_zero hn)
+    (ENNReal.natCast_ne_top _)]
+  simp only [ENNReal.toReal_natCast, Real.rpow_natCast]
+  refine (hexp.const_mul (n.factorial * K ^ n)).mono' (hX.norm.pow _) (ae_of_all _ fun x => ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact Real.pow_two_mul_le_factorial_mul_exp_sq_div _ hK n
+
 /-- An exponential moment of a square controls shifted even moments of its absolute value. -/
 theorem integrable_one_add_abs_pow_of_integrable_exp_sq {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) {K : ℝ} (hK : 0 < K)
@@ -175,10 +189,8 @@ theorem integrable_one_add_abs_pow_of_integrable_exp_sq {Ω : Type*} [Measurable
     ((by fun_prop : Continuous fun x : ℝ => (1 + |x|) ^ (2 * m)).comp_aestronglyMeasurable hX)
     (ae_of_all _ fun x => ?_)
   have hpow : |X x| ^ (2 * m) ≤ A * Real.exp (X x ^ 2 / K) := by
-    have hexp := Real.pow_div_factorial_le_exp (X x ^ 2 / K) (by positivity) m
-    rw [div_pow, div_div, div_le_iff₀ (by positivity)] at hexp
-    rw [pow_mul, sq_abs]
-    simpa only [A, mul_comm] using hexp
+    simpa only [A, sq_abs, mul_comm (K ^ m)] using
+      Real.pow_two_mul_le_factorial_mul_exp_sq_div |X x| hK m
   rw [Real.norm_of_nonneg (by positivity)]
   calc
     (1 + |X x|) ^ (2 * m) ≤ 2 ^ (2 * m - 1) * (1 + |X x| ^ (2 * m)) := by

@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
 
@@ -120,23 +121,6 @@ private lemma sqrt_integral_integral_sub_sq_le_of_le_div {Ω α : Type*} [Measur
   rw [add_div, ← Real.sqrt_div (mul_nonneg zero_le_two hA), mul_div_assoc, mul_div_assoc]
   exact add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left hvar zero_le_two))
     (mul_le_mul_of_nonneg_left hmean (Real.sqrt_nonneg _))
-
-/-- A second norm moment controls the centered square of a scaled replica inner product. -/
-private lemma integrable_sq_scaled_inner_sub_pi {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
-    (μ : Measure E) [IsProbabilityMeasure μ] (s c : ℝ)
-    (hnorm : Integrable (fun x : E => ‖x‖ ^ 2) μ) :
-    Integrable (fun p : Fin 2 → E => (s * ⟪p 0, p 1⟫ - c) ^ 2)
-      (Measure.pi fun _ : Fin 2 => μ) := by
-  have hprod := Integrable.fintype_prod (f := fun _ : Fin 2 => fun x : E => ‖x‖ ^ 2)
-    (fun _ => hnorm)
-  simp only [Fin.prod_univ_two] at hprod
-  refine integrable_sub_pow_of_integrable_abs_pow
-    (((measurable_pi_apply (0 : Fin 2)).inner (measurable_pi_apply (1 : Fin 2))).const_mul _)
-    (c := 0) ((hprod.const_mul (s ^ 2)).mono' (by fun_prop) (ae_of_all _ fun p => ?_)) c
-  rw [sub_zero, Real.norm_of_nonneg (sq_nonneg _), abs_mul, mul_pow, sq_abs]
-  have h := pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm (p 0) (p 1)) 2
-  exact mul_le_mul_of_nonneg_left (by simpa only [mul_pow] using h) (sq_nonneg _)
 
 /-- A cavity Gibbs measure has finite norm moments of every order, for `t ∈ [0, 1]`. -/
 private lemma integrable_norm_pow_shcherbinaTirozziCavity {N M : ℕ} {κ h t rBar : ℝ}
@@ -323,9 +307,12 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_overlap_sub_one_sq_
     integral_pi_pair_eq_prod (G t d) (show (0 : Fin 2) ≠ 1 by decide)
       (fun x y => (((N : ℝ) + 1)⁻¹ * ⟪x, y⟫ - b) ^ 2) (by fun_prop)
   have hpi_int (d : Dis[N, M]) : Integrable (fun p : Fin 2 → ℝ^(N + 1) =>
-      (((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫ - q_t) ^ 2) (Measure.pi fun _ : Fin 2 => G t d) :=
-    integrable_sq_scaled_inner_sub_pi (G t d) (((N : ℝ) + 1)⁻¹) q_t
-      (integrable_norm_pow_shcherbinaTirozziCavity (h := h) hκ0 hrr ⟨ht0, ht1⟩ hum hu0 2 d)
+      (((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫ - q_t) ^ 2) (Measure.pi fun _ : Fin 2 => G t d) := by
+    have h2 : MemLp (fun x : ℝ^(N + 1) => x) 2 (G t d) :=
+      (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
+        (integrable_norm_pow_shcherbinaTirozziCavity (h := h) hκ0 hrr ⟨ht0, ht1⟩ hum hu0 2 d)
+    exact (memLp_two_bilin_sub_pi_of_ne (G t d) (((N : ℝ) + 1)⁻¹ • innerSL ℝ)
+      h2 h2 q_t (show (0 : Fin 2) ≠ 1 by decide)).integrable_sq
   refine (sqrt_integral_integral_sub_sq_le_of_le_div (P := cavLaw[N, M, r])
     (G := fun d => Measure.pi fun _ : Fin 2 => G t d)
     (X := fun p : Fin 2 → ℝ^(N + 1) => ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫) hK_c

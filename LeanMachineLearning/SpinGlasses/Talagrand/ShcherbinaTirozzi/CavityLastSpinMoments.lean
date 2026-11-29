@@ -120,14 +120,8 @@ private lemma integrable_and_integral_mul_four_last_spin_sq_le
         (σ i₃).1 (Fin.last N) * (σ i₄).1 (Fin.last N)) ^ 2 :=
     ((((hc_m i₁).mul (hc_m i₂)).mul (hc_m i₃)).mul (hc_m i₄)).pow_const 2
   have h8_pt : ∀ x : ℝ, x ^ 8 ≤ 24 * K_last ^ 4 * Real.exp (x ^ 2 / K_last) := fun x => by
-    have hts := Real.pow_div_factorial_le_exp (x ^ 2 / K_last) (by positivity) 4
-    rw [div_pow, show (4 : ℕ).factorial = 24 by rfl, Nat.cast_ofNat,
-      div_le_iff₀ (by norm_num)] at hts
-    rw [show x ^ 8 = (x ^ 2) ^ 4 by ring]
-    have hK4 : 0 < K_last ^ 4 := by positivity
-    calc (x ^ 2) ^ 4 = K_last ^ 4 * ((x ^ 2) ^ 4 / K_last ^ 4) := by field_simp
-      _ ≤ K_last ^ 4 * (Real.exp (x ^ 2 / K_last) * 24) := mul_le_mul_of_nonneg_left hts hK4.le
-      _ = 24 * K_last ^ 4 * Real.exp (x ^ 2 / K_last) := by ring
+    simpa only [Nat.reduceMul, show (4 : ℕ).factorial = 24 by rfl, Nat.cast_ofNat] using
+      Real.pow_two_mul_le_factorial_mul_exp_sq_div x hK_last_pos 4
   have hpt_w : ∀ w : AuxDis[N, M],
       ∫ σ : R_big → ℝ^(N + 1) × ℝ,
         ((σ i₁).1 (Fin.last N) * (σ i₂).1 (Fin.last N) *

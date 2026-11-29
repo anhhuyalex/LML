@@ -665,23 +665,15 @@ private theorem exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le_const
         ∫ d, ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d)) ∂P ≤ K) := by
   obtain ⟨B, -, hb⟩ := exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ D hκ₀
   obtain ⟨C, -, hc⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ D hκ₀
-  refine ⟨4 * B ^ 2, by positivity, ?_⟩
+  refine ⟨B ^ 2, sq_nonneg B, ?_⟩
   intro N M κ h u hκ hh hM hn hu0 hgrow hum P G R T ρ q
   have hn0 : (0 : ℝ) < N := by exact_mod_cast hn
   have hκpos := hκ₀.trans_le hκ
   have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d =>
     isProbabilityMeasure_shcherbinaTirozziGibbs hκpos hum hu0 d.1 d.2
   let c : ℝ := (N : ℝ)⁻¹
-  have h2 := hb N M 1 κ h u hκ hh hM (by omega) hum hu0 hgrow
   have h4 := hb N M 2 κ h u hκ hh hM (by omega) hum hu0 hgrow
-  simp only [Nat.reduceMul, pow_one] at h2 h4
-  have hRi : Integrable (fun d => ∫ x, R x ∂(G d)) P := by
-    simpa only [R, integral_const_mul] using h2.1.const_mul c
-  have hρB : ρ ≤ B := by
-    simp only [ρ, R, integral_const_mul]
-    refine (mul_le_mul_of_nonneg_left h2.2 (inv_nonneg.2 hn0.le)).trans_eq ?_
-    calc (N : ℝ)⁻¹ * (B * N) = B * ((N : ℝ)⁻¹ * N) := by ring
-      _ = B := by rw [inv_mul_cancel₀ hn0.ne', mul_one]
+  simp only [Nat.reduceMul] at h4
   have hem : Measurable (fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) × ℝ^N =>
       -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2) :=
     (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
@@ -690,10 +682,10 @@ private theorem exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le_const
   have hscale : c ^ 2 * (B * N) ^ 2 = B ^ 2 := by
     rw [← mul_pow, mul_left_comm, hcN, mul_one]
   rw [hscale] at hh4
-  exact integral_integral_centered_overlaps_sq_le_of_norm_moments P volume hem
-    (c := c) (inv_nonneg.2 hn0.le) hprob
-    (fun d => (hc N M 2 κ h u d.1 d.2 hκ hh hM (by omega) hum hu0 hgrow).1)
-    hRi hρB h4.1 hh4
+  obtain ⟨⟨hRi, hR⟩, ⟨hTi, hT⟩⟩ :=
+    integral_integral_centered_overlaps_sq_le_of_fourth_moment P volume hem c hprob
+      (fun d => (hc N M 2 κ h u d.1 d.2 hκ hh hM (by omega) hum hu0 hgrow).1) h4.1
+  exact ⟨⟨hRi, hR.trans hh4⟩, ⟨hTi, hT.trans hh4⟩⟩
 
 /-- The quenched centered second moments obey the concentration rate at every positive size.
 The size restriction in the higher-moment theorem is handled using the fourth norm moment. -/
