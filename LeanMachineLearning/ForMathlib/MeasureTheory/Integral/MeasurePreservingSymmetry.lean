@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import Mathlib.Probability.Independence.Basic
 
 /-!
 # Integrals along measure preserving maps, and exchangeable families
@@ -57,15 +58,20 @@ theorem integral_comp_eq_of_perm_equivariant {Ω ι : Type*} [MeasurableSpace Ω
     (ae_of_all _ fun ω => ?_) (hG.comp (hF j)).aestronglyMeasurable).symm
   rw [hφF, Equiv.swap_apply_left]
 
-/-- Two distinct coordinates of a finite i.i.d. family have the product law. -/
-theorem measurePreserving_pi_pair {α J : Type*} [MeasurableSpace α] [Fintype J]
-    (ν : Measure α) [IsProbabilityMeasure ν] {x y : J} (hxy : x ≠ y) :
-    MeasurePreserving (fun σ : J → α => (σ x, σ y)) (Measure.pi fun _ : J => ν)
-      (ν.prod ν) := by
-  have hρ : Function.Injective (![x, y] : Fin 2 → J) := by
-    intro u v huv
-    fin_cases u <;> fin_cases v <;> simp_all [Ne.symm hxy]
-  exact (measurePreserving_finTwoArrow ν).comp (measurePreserving_pi_comp_injective ν hρ)
+/-- Two distinct coordinates of a product probability measure have the product law. The
+measures and the state spaces can depend on the coordinate. -/
+theorem measurePreserving_eval_pair {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {i j : ι} (hij : i ≠ j) :
+    MeasurePreserving (fun σ : ∀ k, X k => (σ i, σ j)) (Measure.pi μ) ((μ i).prod (μ j)) := by
+  have hm : Measurable fun σ : ∀ k, X k => (σ i, σ j) :=
+    (measurable_pi_apply i).prodMk (measurable_pi_apply j)
+  refine ⟨hm, ?_⟩
+  have hind : ProbabilityTheory.IndepFun (fun σ : ∀ k, X k => σ i) (fun σ => σ j) (Measure.pi μ) :=
+    (ProbabilityTheory.iIndepFun_pi (X := fun _ x => x) fun _ => aemeasurable_id).indepFun hij
+  rw [(ProbabilityTheory.indepFun_iff_map_prod_eq_prod_map_map
+    (measurable_pi_apply i).aemeasurable (measurable_pi_apply j).aemeasurable).1 hind,
+    (measurePreserving_eval μ i).map_eq, (measurePreserving_eval μ j).map_eq]
 
 /-- The integral of an almost everywhere strongly measurable function of two distinct
 replicas agrees with its integral under the product law. -/
@@ -74,6 +80,6 @@ theorem integral_pi_pair_eq_prod_of_aestronglyMeasurable {α J : Type*}
     (φ : α → α → ℝ) (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
     ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
       ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
-  exact (measurePreserving_pi_pair ν hxy).integral_comp_of_aestronglyMeasurable hφ
+  exact (measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ
 
 end MeasureTheory

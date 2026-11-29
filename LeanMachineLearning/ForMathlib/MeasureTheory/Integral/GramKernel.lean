@@ -75,13 +75,6 @@ theorem norm_integral_sq_eq_sum_norm_sq {Ω ι : Type*} [MeasurableSpace Ω] [Fi
     ‖∫ ω, X ω ∂μ‖ ^ 2 = ∑ i, ‖∫ ω, X ω i ∂μ‖ ^ 2 := by
   simp only [PiLp.norm_sq_eq_of_L2, eval_integral_piLp fun i => hX.eval_piLp i]
 
-/-- The squared norm of the integral of a Euclidean vector is the sum of its squared
-coordinate integrals. -/
-theorem norm_integral_sq_eq_sum_sq {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
-    {μ : Measure Ω} {X : Ω → EuclideanSpace ℝ ι} (hi : Integrable X μ) :
-    ‖∫ ω, X ω ∂μ‖ ^ 2 = ∑ i, (∫ ω, X ω i ∂μ) ^ 2 := by
-  simpa only [Real.norm_eq_abs, sq_abs] using norm_integral_sq_eq_sum_norm_sq hi
-
 /-- The average overlap of two independent copies of a vector is the sum of the squares
 of its coordinate means. The vector can have any integrable law. -/
 theorem integral_prod_inner_eq_sum_sq_integral_apply {Ω ι : Type*}
@@ -91,6 +84,7 @@ theorem integral_prod_inner_eq_sum_sq_integral_apply {Ω ι : Type*}
       ∑ i, (∫ ω, X ω i ∂μ) ^ 2 := by
   calc
     _ = ‖∫ ω, X ω ∂μ‖ ^ 2 := integral_prod_inner_eq_norm_integral_sq (𝕜 := ℝ) hi
-    _ = _ := norm_integral_sq_eq_sum_sq hi
+    _ = ∑ i, (∫ ω, X ω i ∂μ) ^ 2 := by
+      simpa only [Real.norm_eq_abs, sq_abs] using norm_integral_sq_eq_sum_norm_sq hi
 
 end MeasureTheory

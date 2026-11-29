@@ -21,8 +21,14 @@ and then to the resulting functions of `g`.
 @[expose] public section
 
 open MeasureTheory
+open scoped ENNReal
 
 namespace MeasureTheory
+
+/-- Symmetric Hölder exponents `(2 * p, 2 * p, p)` for any `p : ℝ≥0∞`. -/
+theorem _root_.ENNReal.holderTriple_two_mul (p : ℝ≥0∞) :
+    ENNReal.HolderTriple (2 * p) (2 * p) p := ⟨by
+  rw [ENNReal.mul_inv (by simp) (by simp), ← add_mul, ENNReal.inv_two_add_inv_two, one_mul]⟩
 
 /-- **`A ^ (1 / p)` is in `L^p` when `A` is integrable and a.e. nonnegative.** -/
 theorem memLp_rpow_inv_of_integrable_of_ae_nonneg {Ω : Type*} [MeasurableSpace Ω]

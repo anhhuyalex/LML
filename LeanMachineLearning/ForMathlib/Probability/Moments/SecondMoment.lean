@@ -145,7 +145,7 @@ open scoped RealInnerProductSpace in
 /-- The mean squared distance to the overall mean of a two-level law is at most its
 uncentered second moment. The state and disorder measures are probability laws. -/
 theorem integral_integral_norm_sub_mean_sq_le {Ω α H : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace α] [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+    [MeasurableSpace α] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     {P : Measure Ω} [IsProbabilityMeasure P] {G : Ω → Measure α}
     [∀ d, IsProbabilityMeasure (G d)] {X : Ω → α → H} (hX : ∀ᵐ d ∂P, MemLp (X d) 2 (G d))
     (h1m : AEStronglyMeasurable (fun d => ∫ x, X d x ∂G d) P)
@@ -154,6 +154,11 @@ theorem integral_integral_norm_sub_mean_sq_le {Ω α H : Type*} [MeasurableSpace
     Integrable (fun d => ∫ x, ‖X d x - m‖ ^ 2 ∂G d) P ∧
       ∫ d, ∫ x, ‖X d x - m‖ ^ 2 ∂G d ∂P ≤ ∫ d, ∫ x, ‖X d x‖ ^ 2 ∂G d ∂P := by
   intro m
+  by_cases hH : CompleteSpace H
+  swap
+  · have hm : m = 0 := integral_of_not_completeSpace hH
+    simp only [hm, sub_zero]
+    exact ⟨h2, le_rfl⟩
   have h1 : Integrable (fun d => ∫ x, X d x ∂G d) P := by
     refine ((integrable_const (1 : ℝ)).add h2).mono' h1m (hX.mono fun d hd => ?_)
     have hj := sq_norm_integral_le_integral_sq_norm hd

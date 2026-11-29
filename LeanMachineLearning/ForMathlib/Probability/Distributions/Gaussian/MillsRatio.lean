@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
 
 /-!
 # Tail of the standard Gaussian, the inverse Mills ratio and truncated moments
@@ -711,24 +713,29 @@ section
 
 local notation "tail(" x ")" => Measure.real (gaussianReal 0 1) (Ici x)
 
-/-- The upper tail of the standard Gaussian has slope of magnitude at most one. -/
-theorem abs_sub_measureReal_gaussianReal_Ici_le_abs_sub (s t : ℝ) :
-    |tail(s) - tail(t)| ≤ |s - t| := by
-  have hpdf (x : ℝ) : gaussianPDFReal 0 1 x ≤ 1 := by
-    rw [gaussianPDFReal_def]
-    have hden : 1 ≤ Real.sqrt (2 * Real.pi * (↑(1 : ℝ≥0) : ℝ)) :=
-      Real.one_le_sqrt.2 (by push_cast; linarith [Real.two_le_pi])
-    have he : Real.exp (-(x - 0) ^ 2 / (2 * (↑(1 : ℝ≥0) : ℝ))) ≤ 1 :=
-      Real.exp_le_one_iff.2 (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg _))
-        (by positivity))
-    exact (mul_le_of_le_one_left (Real.exp_pos _).le (inv_le_one_of_one_le₀ hden)).trans he
-  have h := (convex_univ : Convex ℝ (univ : Set ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun x => tail(x))
-    (fun x _ => (hasDerivAt_measureReal_gaussianReal_Ici x).hasDerivWithinAt)
-    (C := 1) (fun x _ => by
-      rw [norm_neg, Real.norm_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
-      exact hpdf x) (mem_univ t) (mem_univ s)
-  simpa only [Real.norm_eq_abs, one_mul] using h
+/-- The density of a real Gaussian is at most its value at the mean. -/
+theorem gaussianPDFReal_le_inv_sqrt (m : ℝ) (v : ℝ≥0) (x : ℝ) :
+    gaussianPDFReal m v x ≤ (Real.sqrt (2 * Real.pi * v))⁻¹ := by
+  rw [gaussianPDFReal_def]
+  refine mul_le_of_le_one_right (inv_nonneg.2 (Real.sqrt_nonneg _)) (Real.exp_le_one_iff.2 ?_)
+  exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg _)) (by positivity)
+
+/-- A nondegenerate real Gaussian is dominated by a constant multiple of Lebesgue measure. -/
+theorem gaussianReal_le_smul_volume (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+    gaussianReal m v ≤ (Real.sqrt (2 * Real.pi * v))⁻¹.toNNReal • volume := by
+  rw [gaussianReal_of_var_ne_zero m hv]
+  refine (withDensity_mono (g := fun _ => ENNReal.ofReal (Real.sqrt (2 * Real.pi * v))⁻¹)
+    (ae_of_all _ fun x => ?_)).trans_eq ?_
+  · exact ENNReal.ofReal_le_ofReal (gaussianPDFReal_le_inv_sqrt m v x)
+  · rw [withDensity_const]
+    rfl
+
+/-- Upper tails of a nondegenerate real Gaussian are Lipschitz with the maximal density. -/
+theorem abs_gaussianReal_real_Ici_sub_le (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (s t : ℝ) :
+    |(gaussianReal m v).real (Ici s) - (gaussianReal m v).real (Ici t)| ≤
+      (Real.sqrt (2 * Real.pi * v))⁻¹ * |s - t| := by
+  have h := abs_measureReal_Ici_sub_le (gaussianReal_le_smul_volume m hv) s t
+  rwa [Real.coe_toNNReal _ (inv_nonneg.2 (Real.sqrt_nonneg _))] at h
 
 /-- Averaging the log of the standard Gaussian tail at affine thresholds is continuous in
 the two coefficients if the variable in the threshold has a second moment. -/
@@ -736,41 +743,11 @@ theorem continuous_integral_log_measureReal_gaussianReal_Ici_affine {Ω : Type*}
     [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → ℝ}
     (hX : MemLp X 2 μ) :
     Continuous fun p : ℝ × ℝ => ∫ z, Real.log (tail(p.1 + p.2 * X z)) ∂μ := by
-  have ht : Continuous fun x : ℝ => Real.log (tail(x)) :=
-    continuous_iff_continuousAt.2 fun x =>
-      (hasDerivAt_log_measureReal_gaussianReal_Ici x).continuousAt
-  refine continuous_iff_continuousAt.2 fun p => ?_
-  obtain ⟨C, hC0, hC⟩ := exists_abs_log_measureReal_gaussianReal_Ici_le
-  let A := 2 + |p.1| + |p.2|
-  have hA0 : 0 ≤ A := by dsimp only [A]; positivity
-  have hdom : Integrable (fun z => C * (1 + A * (1 + |X z|)) ^ 2) μ := by
-    have hLp : MemLp (fun z => 1 + A * (1 + |X z|)) 2 μ :=
-      (memLp_const 1).add (((memLp_const 1).add hX.abs).const_mul A)
-    exact hLp.integrable_sq.const_mul C
-  refine continuousAt_of_dominated (bound := fun z => C * (1 + A * (1 + |X z|)) ^ 2)
-    (Eventually.of_forall fun w => ?_) ?_ hdom (ae_of_all _ fun z => ?_)
-  · exact (ht.measurable.comp_aemeasurable (aemeasurable_const.add
-      (hX.aestronglyMeasurable.aemeasurable.const_mul w.2))).aestronglyMeasurable
-  · filter_upwards [Metric.ball_mem_nhds p zero_lt_one] with w hw
-    rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq] at hw
-    refine ae_of_all _ fun z => ?_
-    have ha : |w.1| ≤ A := by
-      have := (abs_sub_abs_le_abs_sub w.1 p.1).trans hw.1.le
-      dsimp only [A]
-      linarith [abs_nonneg p.2]
-    have hb : |w.2| ≤ A := by
-      have := (abs_sub_abs_le_abs_sub w.2 p.2).trans hw.2.le
-      dsimp only [A]
-      linarith [abs_nonneg p.1]
-    have hwX : |w.1 + w.2 * X z| ≤ A * (1 + |X z|) := by
-      rw [mul_add, mul_one]
-      exact (abs_add_le _ _).trans (add_le_add ha (by
-        rw [abs_mul]
-        exact mul_le_mul_of_nonneg_right hb (abs_nonneg _)))
-    rw [Real.norm_eq_abs]
-    exact (hC _).trans (mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (by positivity) (add_le_add le_rfl hwX) 2) hC0)
-  · exact (ht.comp (show Continuous fun w : ℝ × ℝ => w.1 + w.2 * X z by fun_prop)).continuousAt
+  obtain ⟨C, -, hC⟩ := exists_abs_log_measureReal_gaussianReal_Ici_le
+  exact continuous_integral_comp_add_smul_of_norm_le_pow (k := 2) hX
+    (f := fun x => Real.log (tail(x)))
+    (continuous_iff_continuousAt.2 fun x =>
+      (hasDerivAt_log_measureReal_gaussianReal_Ici x).continuousAt) hC
 
 end
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
@@ -81,6 +82,39 @@ theorem tendsto_measure_add_mul_deviation {α : ℕ → Type*} [∀ k, Measurabl
     (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
   have h := measure_add_mul_deviation_le (μ k) (A k) (B k) σ a₀ b₀ hε
   simpa only [hR] using h
+
+section SymmDiffTails
+
+open scoped ENNReal NNReal symmDiff
+
+/-- A measure dominated by a multiple of a second measure changes by at most that multiple
+of the second measure of the symmetric difference. -/
+theorem abs_measureReal_sub_le_mul_measureReal_symmDiff {α : Type*} [MeasurableSpace α]
+    {μ ν : Measure α} [IsFiniteMeasure μ] {C : ℝ≥0} (hμ : μ ≤ C • ν) {s t : Set α}
+    (hs : NullMeasurableSet s μ) (ht : NullMeasurableSet t μ) (h : ν (s ∆ t) ≠ ∞) :
+    |μ.real s - μ.real t| ≤ C * ν.real (s ∆ t) := by
+  refine (abs_measureReal_sub_le_measureReal_symmDiff hs ht).trans ?_
+  have hle := hμ (s ∆ t)
+  rw [smul_apply] at hle
+  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top h) hle).trans_eq ?_
+  rw [ENNReal.toReal_mul, ENNReal.coe_toReal, measureReal_def]
+
+/-- A finite measure on `ℝ` bounded by `C • volume` has `C`-Lipschitz upper tails. -/
+theorem abs_measureReal_Ici_sub_le {μ : Measure ℝ} [IsFiniteMeasure μ] {C : ℝ≥0}
+    (hμ : μ ≤ C • volume) (s t : ℝ) :
+    |μ.real (Set.Ici s) - μ.real (Set.Ici t)| ≤ C * |s - t| := by
+  wlog hst : s ≤ t generalizing s t
+  · rw [abs_sub_comm, abs_sub_comm s]
+    exact this t s (le_of_not_ge hst)
+  have hd : Set.Ici s ∆ Set.Ici t = Set.Ico s t := by
+    rw [Set.symmDiff_def, Set.sdiff_eq_empty.2 (Set.Ici_subset_Ici.2 hst), Set.union_empty,
+      Set.Ici_sdiff_Ici]
+  refine (abs_measureReal_sub_le_mul_measureReal_symmDiff hμ
+    measurableSet_Ici.nullMeasurableSet measurableSet_Ici.nullMeasurableSet
+    (by rw [hd]; exact (measure_Ico_lt_top (μ := volume)).ne)).trans_eq ?_
+  rw [hd, Real.volume_real_Ico_of_le hst, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hst)]
+
+end SymmDiffTails
 
 end MeasureTheory
 

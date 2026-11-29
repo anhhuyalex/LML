@@ -315,34 +315,6 @@ theorem integral_integral_centered_overlaps_sq_le_of_fourth_moment
   · exact (integral_mono hT2P (h4i.const_mul (c ^ 2)) hT2le).trans_eq
       (integral_const_mul _ _)
 
-/-- Quenched fourth norm moments bound both centered overlap second moments for a measurable
-family of tilted probability laws on a real Hilbert space. -/
-theorem integral_integral_centered_overlaps_sq_le_of_norm_moments
-    {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
-    (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure E) [SFinite μ]
-    {e : Ω → E → ℝ} (hem : Measurable fun p : Ω × E => e p.1 p.2) {c B : ℝ} (_hc : 0 ≤ c) :
-    let G (d : Ω) := μ.tilted (e d)
-    let R (x : E) := c * ‖x‖ ^ 2
-    let T (p : E × E) := c * ⟪p.1, p.2⟫
-    let ρ := ∫ d, ∫ x, R x ∂(G d) ∂P
-    let q := ∫ d, ∫ p, T p ∂((G d).prod (G d)) ∂P
-    (∀ d, IsProbabilityMeasure (G d)) →
-    (∀ d, Integrable (fun x : E => ‖x‖ ^ 4) (G d)) →
-    Integrable (fun d => ∫ x, R x ∂(G d)) P → ρ ≤ B →
-    Integrable (fun d => ∫ x, ‖x‖ ^ 4 ∂(G d)) P →
-    c ^ 2 * (∫ d, ∫ x, ‖x‖ ^ 4 ∂(G d) ∂P) ≤ B ^ 2 →
-      (Integrable (fun d => ∫ x, (R x - ρ) ^ 2 ∂(G d)) P ∧
-        ∫ d, ∫ x, (R x - ρ) ^ 2 ∂(G d) ∂P ≤ 4 * B ^ 2) ∧
-      (Integrable (fun d => ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d))) P ∧
-        ∫ d, ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d)) ∂P ≤ 4 * B ^ 2) := by
-  intro G R T ρ q hprob h4d _ _ h4i h4
-  obtain ⟨⟨hRi, hR⟩, ⟨hTi, hT⟩⟩ :=
-    integral_integral_centered_overlaps_sq_le_of_fourth_moment P μ hem c hprob h4d h4i
-  have hB : c ^ 2 * (∫ d, ∫ x, ‖x‖ ^ 4 ∂(G d) ∂P) ≤ 4 * B ^ 2 :=
-    h4.trans (by nlinarith [sq_nonneg B])
-  exact ⟨⟨hRi, hR.trans hB⟩, ⟨hTi, hT.trans hB⟩⟩
-
 /-- A centered, scaled inner product of any two coordinates is polynomially bounded.
 Evaluation of the same coordinate twice is allowed. -/
 theorem abs_scaled_inner_sub_le_prod_one_add_norm {Γ E R : Type*}

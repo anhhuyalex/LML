@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
 
 /-!
 # Integrating fresh replica pairs in products
@@ -34,6 +36,47 @@ namespace MeasureTheory
 
 section Bilinear
 
+private theorem ae_norm_le_of_memLp_top {γ H : Type*} [MeasurableSpace γ] [NormedAddCommGroup H]
+    {κ : Measure γ} {Z : γ → H} (hZ : MemLp Z ∞ κ) :
+    ∀ᵐ x ∂κ, ‖Z x‖ ≤ (eLpNormEssSup Z κ).toReal := by
+  have hfin : eLpNormEssSup Z κ ≠ ∞ := by
+    rw [← eLpNorm_exponent_top hZ.aestronglyMeasurable]
+    exact hZ.eLpNorm_lt_top.ne
+  refine (enorm_ae_le_eLpNormEssSup Z κ).mono fun x hx => ?_
+  simpa using ENNReal.toReal_mono hfin hx
+
+/-- A bounded bilinear map of two `L^p` functions of separate variables is in `L^p` of the
+product measure, for every exponent. -/
+theorem memLp_bilin_prod {α β 𝕜 E F G : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    (B : E →L[𝕜] F →L[𝕜] G) {μ : Measure α} {ν : Measure β} [SFinite μ] [SFinite ν]
+    {p : ℝ≥0∞} {X : α → E} {Y : β → F} (hX : MemLp X p μ) (hY : MemLp Y p ν) :
+    MemLp (fun z => B (X z.1) (Y z.2)) p (μ.prod ν) := by
+  have hm : AEStronglyMeasurable (fun z : α × β => B (X z.1) (Y z.2)) (μ.prod ν) :=
+    B.aestronglyMeasurable_comp₂ hX.aestronglyMeasurable.comp_fst
+      hY.aestronglyMeasurable.comp_snd
+  rcases eq_or_ne p 0 with h0 | h0
+  · rw [h0]
+    exact memLp_zero_iff_aestronglyMeasurable.2 hm
+  rcases eq_or_ne p ∞ with htop | htop
+  · subst htop
+    refine memLp_top_of_bound hm
+      (‖B‖ * (eLpNormEssSup X μ).toReal * (eLpNormEssSup Y ν).toReal) ?_
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_norm_le_of_memLp_top hX),
+      Measure.quasiMeasurePreserving_snd.ae (ae_norm_le_of_memLp_top hY)] with z h1 h2
+    exact (B.le_opNorm₂ _ _).trans (mul_le_mul (mul_le_mul_of_nonneg_left h1 B.opNorm_nonneg) h2
+      (norm_nonneg _) (mul_nonneg B.opNorm_nonneg ENNReal.toReal_nonneg))
+  refine (integrable_norm_rpow_iff hm h0 htop).1 ?_
+  refine ((((integrable_norm_rpow_iff hX.aestronglyMeasurable h0 htop).2 hX).mul_prod
+    ((integrable_norm_rpow_iff hY.aestronglyMeasurable h0 htop).2 hY)).const_mul
+      (‖B‖ ^ p.toReal)).mono'
+      (hm.norm.aemeasurable.pow_const _).aestronglyMeasurable (Filter.Eventually.of_forall fun z => ?_)
+  have hB : (0 : ℝ) ≤ ‖B‖ := B.opNorm_nonneg
+  rw [Real.norm_of_nonneg (by positivity), ← Real.mul_rpow (norm_nonneg (X z.1))
+    (norm_nonneg (Y z.2)), ← Real.mul_rpow hB (by positivity), ← mul_assoc]
+  exact Real.rpow_le_rpow (norm_nonneg _) (B.le_opNorm₂ _ _) ENNReal.toReal_nonneg
+
 variable {Γ R 𝕜 E F G : Type*} [MeasurableSpace Γ] [Fintype R] [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [NormedAddCommGroup G] [NormedSpace 𝕜 G]
@@ -47,21 +90,31 @@ theorem memLp_bilin_sub_pi (ν : Measure Γ) [IsProbabilityMeasure ν] (B : E �
   (B.memLp_of_bilin r (hX.comp_measurePreserving (measurePreserving_eval (fun _ => ν) a))
     (hY.comp_measurePreserving (measurePreserving_eval (fun _ => ν) b))).sub (memLp_const m)
 
-/-- Distinct labels are independent, so second moments suffice. -/
-theorem memLp_two_bilin_sub_pi_of_ne (ν : Measure Γ) [IsProbabilityMeasure ν]
-    (B : E →L[𝕜] F →L[𝕜] G) {X : Γ → E} {Y : Γ → F} (hX : MemLp X 2 ν) (hY : MemLp Y 2 ν)
-    (m : G) {a b : R} (hab : a ≠ b) :
-    MemLp (fun σ : R → Γ => B (X (σ a)) (Y (σ b)) - m) 2 (Measure.pi fun _ => ν) := by
-  have hm : AEStronglyMeasurable (fun p : Γ × Γ => B (X p.1) (Y p.2)) (ν.prod ν) :=
-    B.aestronglyMeasurable_comp₂ hX.aestronglyMeasurable.comp_fst
-      hY.aestronglyMeasurable.comp_snd
-  have hp : MemLp (fun p : Γ × Γ => B (X p.1) (Y p.2)) 2 (ν.prod ν) := by
-    refine (memLp_two_iff_integrable_sq_norm hm).2 ?_
-    refine (((hX.norm.integrable_sq).mul_prod (hY.norm.integrable_sq)).const_mul
-      (‖B‖ ^ 2)).mono' (hm.norm.pow 2) (ae_of_all _ fun p => ?_)
-    rw [Real.norm_of_nonneg (sq_nonneg _), ← mul_pow, ← mul_pow, ← mul_assoc]
-    exact pow_le_pow_left₀ (norm_nonneg _) (B.le_opNorm₂ _ _) 2
-  exact (hp.comp_measurePreserving (measurePreserving_pi_pair ν hab)).sub (memLp_const m)
+/-- Distinct replicas need only the same exponent as the factors, in every `L^p`, and the
+replicas can have different laws and state spaces. -/
+theorem memLp_bilin_sub_pi_of_ne {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    (B : E →L[𝕜] F →L[𝕜] G) {i j : ι} (hij : i ≠ j) {p : ℝ≥0∞} {Y : X i → E} {Z : X j → F}
+    (hY : MemLp Y p (μ i)) (hZ : MemLp Z p (μ j)) (m : G) :
+    MemLp (fun σ : ∀ k, X k => B (Y (σ i)) (Z (σ j)) - m) p (Measure.pi μ) :=
+  ((memLp_bilin_prod B hY hZ).comp_measurePreserving
+    (measurePreserving_eval_pair μ hij)).sub (memLp_const m)
+
+/-- A quadratic exponential moment of an envelope `W` gives every finite moment of a shifted
+bilinear observable of two replicas of maps dominated by `W`. -/
+theorem memLp_bilin_sub_pi_of_integrable_exp_sq_norm {H : Type*} [NormedAddCommGroup H]
+    (ν : Measure Γ) [IsProbabilityMeasure ν] (B : E →L[𝕜] F →L[𝕜] G) {W : Γ → H}
+    (hW : AEStronglyMeasurable W ν) {K : ℝ} (hK : 0 < K)
+    (hexp : Integrable (fun x => Real.exp (‖W x‖ ^ 2 / K)) ν) {X : Γ → E} {Y : Γ → F}
+    (hX : AEStronglyMeasurable X ν) (hY : AEStronglyMeasurable Y ν)
+    (hXW : ∀ x, ‖X x‖ ≤ ‖W x‖) (hYW : ∀ x, ‖Y x‖ ≤ ‖W x‖) (m : G) (a b : R) (n : ℕ) :
+    MemLp (fun σ : R → Γ => B (X (σ a)) (Y (σ b)) - m) n (Measure.pi fun _ => ν) := by
+  have h2n : MemLp W (2 * n : ℝ≥0∞) ν := by
+    simpa only [Nat.cast_mul, Nat.cast_ofNat] using
+      memLp_two_mul_of_integrable_exp_sq_norm hW hK hexp n
+  have := ENNReal.holderTriple_two_mul (n : ℝ≥0∞)
+  exact memLp_bilin_sub_pi ν B n (h2n.mono hX (Filter.Eventually.of_forall hXW))
+    (h2n.mono hY (Filter.Eventually.of_forall hYW)) m a b
 
 end Bilinear
 

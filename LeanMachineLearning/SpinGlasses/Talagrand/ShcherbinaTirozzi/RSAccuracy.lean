@@ -311,8 +311,8 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_overlap_sub_one_sq_
     have h2 : MemLp (fun x : ℝ^(N + 1) => x) 2 (G t d) :=
       (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
         (integrable_norm_pow_shcherbinaTirozziCavity (h := h) hκ0 hrr ⟨ht0, ht1⟩ hum hu0 2 d)
-    exact (memLp_two_bilin_sub_pi_of_ne (G t d) (((N : ℝ) + 1)⁻¹ • innerSL ℝ)
-      h2 h2 q_t (show (0 : Fin 2) ≠ 1 by decide)).integrable_sq
+    exact (memLp_bilin_sub_pi_of_ne (fun _ : Fin 2 => G t d) (((N : ℝ) + 1)⁻¹ • innerSL ℝ)
+      (show (0 : Fin 2) ≠ 1 by decide) h2 h2 q_t).integrable_sq
   refine (sqrt_integral_integral_sub_sq_le_of_le_div (P := cavLaw[N, M, r])
     (G := fun d => Measure.pi fun _ : Fin 2 => G t d)
     (X := fun p : Fin 2 → ℝ^(N + 1) => ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫) hK_c
@@ -634,7 +634,8 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
       (memLp_id_shcherbinaTirozziGibbs (h := h) hκ0 hum hu0 e.1 e.2).integrable one_le_two
     exact (integral_pi_overlap_eq_mean_sq_inner (G e) hi rfl _
       (show (0 : Fin 2) ≠ 1 by decide)).trans
-      (by rw [real_inner_self_eq_norm_sq, norm_integral_sq_eq_sum_sq hi])
+      (by simpa only [Real.norm_eq_abs, sq_abs] using
+        (real_inner_self_eq_norm_sq _).trans (norm_integral_sq_eq_sum_norm_sq hi))
   have hcast : ((M + 1 : ℕ) : ℝ) = (M : ℝ) + 1 := Nat.cast_add_one M
   obtain ⟨hsq, hmul⟩ := hinc N M κ h q ρ r rBar u hκ hh hq0 hqρ hρQ hM hN4 huc hu0 hgrow hu1 hu2
     hu3 hu4 hD1 hD2 hD3 hD4 (by simp only [r, shcherbinaTirozziR, c, hcast])

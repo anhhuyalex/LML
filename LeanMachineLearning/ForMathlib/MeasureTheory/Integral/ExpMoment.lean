@@ -166,11 +166,13 @@ theorem integral_pow_le_of_integral_exp_le {Ω : Type*} {m : MeasurableSpace Ω}
   have := pow_nonneg hC0 k
   linarith
 
-/-- A quadratic exponential moment yields each positive even norm moment. -/
+/-- A quadratic exponential moment yields each even norm moment. -/
 theorem memLp_two_mul_of_integrable_exp_sq_norm {Γ E : Type*} [MeasurableSpace Γ]
     [NormedAddCommGroup E] {μ : Measure Γ} {X : Γ → E} (hX : AEStronglyMeasurable X μ) {K : ℝ}
-    (hK : 0 < K) (hexp : Integrable (fun x => Real.exp (‖X x‖ ^ 2 / K)) μ) {n : ℕ}
-    (hn : n ≠ 0) : MemLp X (2 * n : ℕ) μ := by
+    (hK : 0 < K) (hexp : Integrable (fun x => Real.exp (‖X x‖ ^ 2 / K)) μ) (n : ℕ) :
+    MemLp X (2 * n : ℕ) μ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa using hX
   rw [← integrable_norm_rpow_iff hX (by exact_mod_cast mul_ne_zero two_ne_zero hn)
     (ENNReal.natCast_ne_top _)]
   simp only [ENNReal.toReal_natCast, Real.rpow_natCast]

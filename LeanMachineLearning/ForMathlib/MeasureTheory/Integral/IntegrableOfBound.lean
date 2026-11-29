@@ -177,4 +177,57 @@ theorem Integrable.bdd_mul_of_abs_le {α : Type*} [MeasurableSpace α]
     Integrable (fun a => F a * f a) μ :=
   hf.bdd_mul hF (hFb.mono fun a ha => by simpa only [Real.norm_eq_abs] using ha)
 
+/-- Polynomial growth of order `k` dominated by a `k`-th moment gives integrability. -/
+theorem integrable_of_norm_le_one_add_norm_pow {Ω E F : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {X : Ω → E} {k : ℕ} (hX : MemLp X k μ) {g : Ω → F}
+    (hg : AEStronglyMeasurable g μ) {C : ℝ}
+    (hC : ∀ᵐ z ∂μ, ‖g z‖ ≤ C * (1 + ‖X z‖) ^ k) :
+    Integrable g μ := by
+  have hW : MemLp (fun z => 1 + ‖X z‖) k μ := (memLp_const 1).add hX.norm
+  have hi : Integrable (fun z => (1 + ‖X z‖) ^ k) μ := by
+    rcases eq_or_ne k 0 with hk | hk
+    · simp [hk]
+    · refine (hW.integrable_norm_pow hk).congr (Filter.Eventually.of_forall fun z => ?_)
+      dsimp only
+      rw [Real.norm_of_nonneg (by positivity)]
+  exact (hi.const_mul C).mono' hg hC
+
+/-- Polynomial growth of order `k` and a `k`-th moment make the average of
+`f (a + b • X)` continuous in `(a, b)` over any normed field `𝕜`. -/
+theorem continuous_integral_comp_add_smul_of_norm_le_pow {Ω 𝕜 E F : Type*} [MeasurableSpace Ω]
+    [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {X : Ω → E} {k : ℕ} (hX : MemLp X k μ) {f : E → F} (hf : Continuous f) {C : ℝ}
+    (hC : ∀ x, ‖f x‖ ≤ C * (1 + ‖x‖) ^ k) :
+    Continuous fun p : E × 𝕜 => ∫ z, f (p.1 + p.2 • X z) ∂μ := by
+  have hC0 : 0 ≤ C := by simpa using (norm_nonneg (f 0)).trans (hC 0)
+  refine continuous_iff_continuousAt.2 fun p => ?_
+  set A := ‖p‖ + 1
+  have hA0 : 0 ≤ A := by positivity
+  have hdom : Integrable (fun z => C * (1 + A * (1 + ‖X z‖)) ^ k) μ := by
+    have hW : MemLp (fun z => 1 + A * (1 + ‖X z‖)) k μ :=
+      (memLp_const 1).add (((memLp_const 1).add hX.norm).const_mul A)
+    refine Integrable.const_mul ?_ C
+    rcases eq_or_ne k 0 with hk | hk
+    · simp [hk]
+    · refine (hW.integrable_norm_pow hk).congr (Filter.Eventually.of_forall fun z => ?_)
+      dsimp only
+      rw [Real.norm_of_nonneg (by positivity)]
+  refine continuousAt_of_dominated (bound := fun z => C * (1 + A * (1 + ‖X z‖)) ^ k)
+    (Filter.Eventually.of_forall fun w => ?_) ?_ hdom (Filter.Eventually.of_forall fun z => ?_)
+  · exact hf.comp_aestronglyMeasurable
+      (aestronglyMeasurable_const.add (hX.aestronglyMeasurable.const_smul w.2))
+  · filter_upwards [Metric.ball_mem_nhds p zero_lt_one] with w hw
+    refine Filter.Eventually.of_forall fun z => (hC _).trans (mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ (by positivity) (add_le_add le_rfl ?_) k) hC0)
+    have hw' : ‖w‖ ≤ A := by
+      rw [Metric.mem_ball, dist_eq_norm] at hw
+      linarith [norm_le_norm_add_norm_sub' w p]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, mul_add, mul_one]
+    exact add_le_add ((norm_fst_le w).trans hw')
+      (mul_le_mul_of_nonneg_right ((norm_snd_le w).trans hw') (norm_nonneg _))
+  · exact (hf.comp (show Continuous fun w : E × 𝕜 => w.1 + w.2 • X z by fun_prop)).continuousAt
+
 end MeasureTheory

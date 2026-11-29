@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 
 /-!
 # Linearization bounds: smooth activations and ReLU
@@ -354,21 +355,6 @@ Since $e^{-z^2/(2v)} \le 1$ for all $z$, the probability of the interval $[-a, a
 $$ P(|Z| \le a) = \int_{-a}^{a} f(z) dz \le \int_{-a}^{a} \frac{1}{\sqrt{2\pi v}} dz =
 \frac{2a}{\sqrt{2\pi v}} $$
 (Source: Rick Durrett, "Probability: Theory and Examples", Gaussian density bounds). -/
--- Pointwise bound on the Gaussian density function by its maximum at 0.
-private lemma gaussianPDFReal_le_inv_sqrt (v : ℝ≥0) (z : ℝ) :
-    gaussianPDFReal 0 v z ≤ (Real.sqrt (2 * Real.pi * v))⁻¹ := by
-  rw [gaussianPDFReal]
-  simp only [sub_zero]
-  have h1 : 0 ≤ (Real.sqrt (2 * Real.pi * v))⁻¹ := inv_nonneg.mpr (Real.sqrt_nonneg _)
-  have h2 : Real.exp (-(z) ^ 2 / (2 * (v : ℝ))) ≤ 1 := by
-    apply Real.exp_le_one_iff.mpr
-    apply div_nonpos_of_nonpos_of_nonneg
-    · linarith [sq_nonneg z]
-    · positivity
-  calc (Real.sqrt (2 * Real.pi * v))⁻¹ * Real.exp (-(z) ^ 2 / (2 * (v : ℝ)))
-      ≤ (Real.sqrt (2 * Real.pi * v))⁻¹ * 1 := mul_le_mul_of_nonneg_left h2 h1
-    _ = (Real.sqrt (2 * Real.pi * v))⁻¹ := mul_one _
-
 -- Integral of a constant function over the symmetric interval [-a, a].
 private lemma setIntegral_const_abs_bound (a : ℝ) (_ha : 0 ≤ a) (c : ℝ) :
     ∫ (_z : ℝ) in {z | |z| ≤ a}, c = 2 * a * c := by
@@ -398,7 +384,7 @@ lemma gaussianReal_Icc_bound (v : ℝ≥0) (hv : 0 < v) (a : ℝ) (ha : 0 ≤ a)
     · have h_set : {z : ℝ | |z| ≤ a} = Set.Icc (-a) a := by ext z; simp [abs_le]
       rw [h_set]
       exact continuous_const.integrableOn_Icc
-    · exact gaussianPDFReal_le_inv_sqrt v
+    · exact fun z _ => ProbabilityTheory.gaussianPDFReal_le_inv_sqrt 0 v z
   have h3 : ∫ (z : ℝ) in {z | |z| ≤ a}, (Real.sqrt (2 * Real.pi * v))⁻¹ =
       2 * a / Real.sqrt (2 * Real.pi * v) := by
     rw [setIntegral_const_abs_bound a ha]

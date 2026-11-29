@@ -205,10 +205,9 @@ lemma memLp_two_overlap_of_exp_sq_norm {R_big : Type*} [Fintype R_big] {N : ℕ}
   have hX : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) G :=
     measurable_fst.aestronglyMeasurable
   have h4 : MemLp (fun p : ℝ^(N + 1) × ℝ => p.1) 4 G := by
-    simpa using memLp_two_mul_of_integrable_exp_sq_norm hX hK₁ hexp two_ne_zero
-  have : ENNReal.HolderTriple 4 4 2 := ⟨by
-    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp),
-      ← mul_add, ENNReal.inv_two_add_inv_two, mul_one]⟩
+    simpa using memLp_two_mul_of_integrable_exp_sq_norm hX hK₁ hexp 2
+  have : ENNReal.HolderTriple 4 4 2 := by
+    simpa only [show (2 : ℝ≥0∞) * 2 = 4 by norm_num] using ENNReal.holderTriple_two_mul 2
   exact (memLp_bilin_sub_pi G (((N : ℝ) + 1)⁻¹ • innerSL ℝ) 2 h4 h4 m_val a b).abs
 
 /-- Under `G_aux w` with `Integrable (exp (‖p.1‖² / K₁)) (G_aux w)`, the product of two last spins

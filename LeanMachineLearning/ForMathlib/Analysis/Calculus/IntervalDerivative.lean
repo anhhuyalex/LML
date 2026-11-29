@@ -192,6 +192,17 @@ theorem ConcaveOn.monotone_of_forall_ge_eq {u : ℝ → ℝ} (huc : ConcaveOn �
   have h3 := (le_div_iff₀ (sub_pos.2 hxy)).1 (h2.trans h1)
   linarith
 
+/-- A concave function which is constant on a half-line is at most that constant. -/
+theorem ConcaveOn.le_of_forall_ge_eq {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommMonoid β] [LinearOrder β] [IsOrderedCancelAddMonoid β]
+    [Module 𝕜 β] [PosSMulStrictMono 𝕜 β] {f : 𝕜 → β} (hf : ConcaveOn 𝕜 univ f) {τ : 𝕜}
+    {b : β} (h : ∀ x, τ ≤ x → f x = b) (x : 𝕜) : f x ≤ b := by
+  rcases le_or_gt τ x with hx | hx
+  · exact (h x hx).le
+  · have h' := hf.left_le_of_le_right'' (mem_univ x) (mem_univ (τ + 1)) hx.le (lt_add_one τ)
+      (by rw [h τ le_rfl, h (τ + 1) (le_add_of_nonneg_right zero_le_one)])
+    rwa [h τ le_rfl] at h'
+
 /-- A differentiable concave function on `ℝ` which is constant on a half-line `[τ, ∞)` has a
 nonnegative derivative. -/
 theorem ConcaveOn.deriv_nonneg_of_forall_ge_eq {u : ℝ → ℝ} (huc : ConcaveOn ℝ univ u)
