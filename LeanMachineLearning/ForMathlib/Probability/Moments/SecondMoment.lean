@@ -50,6 +50,33 @@ double-descent risk decompositions and for Gaussian matrix forms).
 
 @[expose] public section
 
+namespace MeasureTheory
+
+open ProbabilityTheory
+
+/-- The average conditional variance is the mean second moment minus the mean squared
+conditional mean. Only almost everywhere square integrability of the sections is needed. -/
+theorem integral_integral_sq_sub_integral_sq_eq_integral_variance
+    {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α] {P : Measure Ω}
+    {G : Ω → Measure α} [∀ d, IsProbabilityMeasure (G d)] {X : α → ℝ}
+    (hX : ∀ᵐ d ∂P, MemLp X 2 (G d))
+    (hm : AEStronglyMeasurable (fun d => ∫ x, X x ∂(G d)) P)
+    (hsq : Integrable (fun d => ∫ x, X x ^ 2 ∂(G d)) P) :
+    Integrable (fun d => Var[X; G d]) P ∧
+      (∫ d, ∫ x, X x ^ 2 ∂(G d) ∂P) - (∫ d, (∫ x, X x ∂(G d)) ^ 2 ∂P) =
+        ∫ d, Var[X; G d] ∂P := by
+  have hmean : Integrable (fun d => (∫ x, X x ∂(G d)) ^ 2) P :=
+    hsq.mono' (hm.pow 2) (hX.mono fun d hd => by
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+      simpa only [Real.norm_eq_abs, sq_abs] using sq_norm_integral_le_integral_sq_norm hd)
+  have he : (fun d => (∫ x, X x ^ 2 ∂(G d)) - (∫ x, X x ∂(G d)) ^ 2) =ᵐ[P]
+      fun d => Var[X; G d] := hX.mono fun _ hd => (variance_eq_sub hd).symm
+  refine ⟨(hsq.sub hmean).congr he, ?_⟩
+  rw [← integral_sub hsq hmean]
+  exact integral_congr_ae he
+
+end MeasureTheory
+
 namespace ProbabilityTheory
 
 open MeasureTheory

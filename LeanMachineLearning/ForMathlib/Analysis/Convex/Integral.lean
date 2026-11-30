@@ -65,3 +65,32 @@ lemma integral_rpow_le_rpow_integral
   refine ⟨hfp, ?_⟩
   exact ConcaveOn.le_map_integral (Real.concaveOn_rpow hp0 hp1)
     (Real.continuous_rpow_const hp0).continuousOn isClosed_Ici hf0 hf hfp
+
+namespace MeasureTheory
+
+/-- Jensen's inequality for the reciprocal of an almost everywhere positive function. -/
+theorem inv_integral_le_integral_inv {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {f : Ω → ℝ} (hpos : ∀ᵐ w ∂P, 0 < f w) (hf : Integrable f P)
+    (hfi : Integrable (fun w => (f w)⁻¹) P) :
+    (∫ w, f w ∂P)⁻¹ ≤ ∫ w, (f w)⁻¹ ∂P := by
+  set t := ∫ w, f w ∂P with ht
+  have ht0 : 0 < t := by
+    refine lt_of_le_of_ne (integral_nonneg_of_ae (hpos.mono fun _ h => h.le)) fun h => ?_
+    have h0 := (integral_eq_zero_iff_of_nonneg_ae (hpos.mono fun _ h => h.le) hf).1 h.symm
+    obtain ⟨w, hw, hw'⟩ := (hpos.and h0).exists
+    exact hw.ne' hw'
+  -- the tangent line of `x⁻¹` at `t`
+  have hle : ∀ᵐ w ∂P, 2 * t⁻¹ - (t⁻¹) ^ 2 * f w ≤ (f w)⁻¹ := hpos.mono fun w hw => by
+    have h : (f w)⁻¹ - (2 * t⁻¹ - (t⁻¹) ^ 2 * f w) = (f w - t) ^ 2 / (f w * t ^ 2) := by
+      field_simp
+      ring
+    have : 0 ≤ (f w - t) ^ 2 / (f w * t ^ 2) := by positivity
+    linarith
+  have h := integral_mono_ae ((integrable_const (2 * t⁻¹)).sub (hf.const_mul ((t⁻¹) ^ 2))) hfi hle
+  rw [integral_sub' (integrable_const _) (hf.const_mul _), integral_const, probReal_univ,
+    one_smul, integral_const_mul, ← ht] at h
+  refine le_of_eq_of_le ?_ h
+  field_simp
+  ring
+
+end MeasureTheory

@@ -10,7 +10,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convex
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityEndpoint
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
-import Mathlib.Analysis.Convex.Mul
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 
 /-!
 # A lower bound on the Shcherbina--Tirozzi spin variance
@@ -69,21 +70,6 @@ theorem inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs
     (2 * κ + D₂ * ((N : ℝ)⁻¹ * ∑ k, g k i ^ 2))
   exact hb
 
-private theorem integrable_inv_and_inv_integral_le_of_ae_le {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {f : Ω → ℝ} {c : ℝ} (hc : 0 < c)
-    (hf : Integrable f P) (hle : ∀ᵐ w ∂P, c ≤ f w) :
-    Integrable (fun w => (f w)⁻¹) P ∧ (∫ w, f w ∂P)⁻¹ ≤ ∫ w, (f w)⁻¹ ∂P := by
-  have hinv : Integrable (fun w => (f w)⁻¹) P := by
-    refine (integrable_const c⁻¹).mono' hf.aemeasurable.inv.aestronglyMeasurable ?_
-    filter_upwards [hle] with w hw
-    rw [Real.norm_eq_abs, abs_of_pos (inv_pos.2 (hc.trans_le hw))]
-    exact (inv_le_inv₀ (hc.trans_le hw) hc).2 hw
-  have hconv : ConvexOn ℝ (Set.Ici c) (fun x : ℝ => x⁻¹) := by
-    simpa only [zpow_neg, zpow_one] using (convexOn_zpow (𝕜 := ℝ) (-1)).subset
-      (fun _ hx => hc.trans_le hx) (convex_Ici c)
-  exact ⟨hinv, hconv.map_integral_le
-    (continuousOn_id.inv₀ fun x hx => (hc.trans_le hx).ne') isClosed_Ici hle hf hinv⟩
-
 /-- The difference of the physical overlaps is at least the reciprocal of the Gaussian
 average of the fixed-disorder curvature bound. -/
 theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
@@ -116,14 +102,7 @@ theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
       Measurable (fun d => ∫ σ, f σ ∂G d) :=
     measurable_integral_tilted (measurable_shcherbinaTirozziHamiltonian κ h
       hu.continuous.measurable).neg hf
-  let D := max |u 0| D₁
-  have hGrow (x : ℝ) : -D * (1 + |x|) ≤ u x := by
-    have hd := abs_sub_le_mul_abs_sub_of_abs_deriv_le hu h₁ x 0
-    rw [sub_zero] at hd
-    have h₀ : -D ≤ u 0 :=
-      (neg_le_neg (le_max_left _ _)).trans (neg_abs_le _)
-    have hD : D₁ * |x| ≤ D * |x| := mul_le_mul_of_nonneg_right (le_max_right _ _) (abs_nonneg _)
-    linarith [neg_le_of_abs_le hd]
+  obtain ⟨D, -, hGrow⟩ := exists_ge_neg_mul_one_add_abs_of_abs_deriv_le hu h₁
   obtain ⟨K, -, hK⟩ :=
     exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ |h| D hκ
   have hnorm : Integrable (fun d => ∫ σ, ‖σ‖ ^ 2 ∂G d) P := by
@@ -141,19 +120,12 @@ theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
       (ae_of_all _ fun d => by
         rw [Real.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _)]
         exact hsqle d)
-  have he (d) : (∫ σ, X σ ^ 2 ∂G d) - (∫ σ, X σ ∂G d) ^ 2 = Var[X; G d] := by
-    have := hprob d
-    exact (variance_eq_sub (hX2 d)).symm
-  have hmean : Integrable (fun d => (∫ σ, X σ ∂G d) ^ 2) P :=
-    hsq.mono' ((hmeas _ hcoord).pow_const _).aestronglyMeasurable
-      (ae_of_all _ fun d => by
-        rw [Real.norm_of_nonneg (sq_nonneg _)]
-        exact sub_nonneg.1 ((he d).symm ▸ variance_nonneg X (G d)))
+  obtain ⟨hVar, hGap⟩ := integral_integral_sq_sub_integral_sq_eq_integral_variance
+    (ae_of_all P hX2) (hmeas X hcoord).aestronglyMeasurable hsq
   have hgap : ρ - q = ∫ d, Var[X; G d] ∂P := by
-    change (∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂G d ∂P) -
-      (∫ d, ((N : ℝ) + 1)⁻¹ * ∑ j, (∫ σ, σ j ∂G d) ^ 2 ∂P) = _
-    rw [hρ, hq, ← integral_sub hsq hmean]
-    exact integral_congr_ae (ae_of_all _ he)
+    dsimp only [ρ, q]
+    rw [hρ, hq]
+    exact hGap
   let f (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
     2 * κ + D₂ / ((N : ℝ) + 1) * ∑ k, d.1 k i ^ 2
   have hD₂ : 0 ≤ D₂ := (abs_nonneg _).trans (h₂ 0)
@@ -165,32 +137,34 @@ theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
       ((measurePreserving_eval
         (fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) k).comp
           measurePreserving_fst)
-  have hint (k : Fin M) : Integrable (fun d => d.1 k i ^ 2) P := by
-    have hgi : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) :=
-      (memLp_id_gaussianReal (μ := 0) (v := 1) 2).integrable_sq
-    rw [← (hfm k).map_eq] at hgi
-    exact hgi.comp_measurable (hfm k).measurable
+  have h₂gauss : MemLp id 2 (gaussianReal 0 1) := memLp_id_gaussianReal 2
+  have hint (k : Fin M) : Integrable (fun d => d.1 k i ^ 2) P :=
+    (h₂gauss.comp_measurePreserving (hfm k)).integrable_sq
   have hfs := integrable_finsetSum Finset.univ fun k _ => hint k
   have hf : Integrable f P := (integrable_const _).add (hfs.const_mul _)
   have hfmin (d) : 2 * κ ≤ f d := le_add_of_nonneg_right (by positivity)
-  obtain ⟨hfi, hJ⟩ := integrable_inv_and_inv_integral_le_of_ae_le
-    (show 0 < 2 * κ by positivity) hf (ae_of_all _ hfmin)
+  have hpos (d) : 0 < f d := (by positivity : 0 < 2 * κ).trans_le (hfmin d)
+  have hfi : Integrable (fun d => (f d)⁻¹) P := by
+    refine (integrable_const (2 * κ)⁻¹).mono' hf.aemeasurable.inv.aestronglyMeasurable ?_
+    exact ae_of_all _ fun d => by
+      rw [Real.norm_eq_abs, abs_of_pos (inv_pos.2 (hpos d))]
+      exact (inv_le_inv₀ (hpos d) (by positivity)).2 (hfmin d)
+  have hJ := inv_integral_le_integral_inv (ae_of_all P hpos) hf hfi
   have hIntegral : (∫ d, f d ∂P) = 2 * κ + D₂ * (M / ((N : ℝ) + 1)) := by
     have hg : (∫ z, z ^ 2 ∂gaussianReal 0 1) = 1 := by
       simpa [variance_eq_integral measurable_id.aemeasurable, integral_id_gaussianReal] using
         (variance_id_gaussianReal (μ := 0) (v := 1))
     have hj (k : Fin M) : (∫ d, d.1 k i ^ 2 ∂P) = 1 := by
-      have he := integral_map (μ := P) (f := fun z : ℝ => z ^ 2)
-        (hfm k).measurable.aemeasurable (measurable_id.pow_const 2).aestronglyMeasurable
-      rw [(hfm k).map_eq] at he
-      exact he.symm.trans hg
+      rw [(hfm k).integral_comp_of_aestronglyMeasurable (g := fun z : ℝ => z ^ 2)
+        (measurable_id.pow_const 2).aestronglyMeasurable]
+      exact hg
     simp only [f, integral_add (integrable_const _) (hfs.const_mul _), integral_const,
       probReal_univ, one_smul, integral_const_mul, integral_finsetSum _ (fun k _ => hint k),
       hj, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
     ring
   rw [hgap, ← hIntegral]
   refine hJ.trans ?_
-  refine integral_mono hfi ((hsq.sub hmean).congr (ae_of_all _ he)) fun d => ?_
+  refine integral_mono hfi hVar fun d => ?_
   simpa only [f, X, G, Nat.cast_add, Nat.cast_one] using
     inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs
       hκ hu hu' hu0 h₁ h₂ d.1 d.2 i
