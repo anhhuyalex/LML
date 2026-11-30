@@ -2500,7 +2500,9 @@ Formalized in \texttt{AffineTiltedVariance}.
 
 \begin{lemma}[The physical overlap gap]
 \label{lem:sg-tal:st-physical-overlap-gap}
-  \lean{SpinGlasses.inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs,
+  \lean{MeasureTheory.inv_integral_le_integral_inv,
+        MeasureTheory.integral_integral_sq_sub_integral_sq_eq_integral_variance,
+        SpinGlasses.inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs,
         SpinGlasses.inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub}
   \leanok
 \talsource{Variance gap in the weighted proof of Theorem~3.2.14}
@@ -2597,6 +2599,8 @@ Successive chain rules give
 In (3.69) the Gaussian argument is multiplied by $a$.
 The rescaled potential divides that argument by $a$.
 The squared first derivative and the second derivative both contribute $a^{-2}$.
+The same parameter identity holds for negative $a$ by reflection of the
+common standard Gaussian.
 
 The measure identities are in \texttt{ConfinementScaling}.
 The chain rule and parameter identities are in \texttt{IteratedDerivBounds}
@@ -2766,6 +2770,44 @@ $\delta_0,\delta_1$. Bound the weighted exceptional factor and the
 remaining factors separately, then multiply their bounds.
 \end{proof}
 
+\begin{lemma}[Derivatives of the normalized smoothed marks]
+\label{lem:sg-tal:st-normalized-derivative-marks}
+  \lean{hasDerivAt_iteratedDeriv_div_self,
+        hasDerivAt_deriv_iteratedDeriv_div_self,
+        differentiable_and_abs_deriv_le_iteratedDeriv_div_self,
+        deriv_iteratedDeriv_div_self_add_mul_deriv_log,
+        ProbabilityTheory.differentiable_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal,
+        ProbabilityTheory.integral_iteratedDeriv_exp_div_mul_exp_gaussianReal,
+        ProbabilityTheory.exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_div_le}
+  \leanok
+\talsource{Field derivatives for the weighted form of Eq.~(3.120)}
+
+Let $W$ be a positive weight with derivatives through order $j+2$.
+For $Q_j=W^{(j)}/W$ and $U=\log W$,
+\begin{align*}
+Q'_j+Q_j U' &= Q_{j+1},\\
+Q''_j+2Q'_j U'+Q_j U''+Q_j(U')^2 &= Q_{j+2}.
+\end{align*}
+If all the required ratios have absolute value at most $K\ge1$, the
+first and second derivatives of $Q_j$ have bounds $2K^2$ and $6K^3$.
+For a bounded-above potential with bounded derivatives through order
+$m\ge1$, its Boltzmann weight smoothed at a fixed positive scale has
+derivatives through $m+2$ and all these ratios are bounded. Averaging
+an original mark $(e^u)^{(j)}/e^u$ against the smoothing weight gives
+the mark $W^{(j)}/W$ for $j\le m$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-smoothed-numerator-bounds,lem:sg-tal:st-smoothed-derivative-products}
+The quotient rule gives $Q'_j=Q_{j+1}-Q_j Q_1$. Differentiate again
+and use $U'=Q_1$. The two displayed identities follow by cancellation.
+Taking absolute values in the quotient formulas bounds the derivatives.
+At fixed positive scale apply the Gaussian location derivative formulas.
+The weighted bound with weight one and a single mark bounds each ratio.
+For an original mark, cancel the Boltzmann weight before differentiating
+the Gaussian integral through order $j$.
+\end{proof}
+
 \begin{lemma}[Integrating out an auxiliary coordinate in each replica]
 \label{lem:sg-tal:st-marked-replica-marginal}
   \lean{MeasureTheory.integral_pi_tilted_prod_mul_prod_eq_integral_fst}
@@ -2814,7 +2856,8 @@ the spin energy and by Gaussian moments.
         ProbabilityTheory.measurePreserving_inl_dotProduct_inr,
         ProbabilityTheory.dotProduct_sub_dotProduct_sumElim_smul,
         ProbabilityTheory.exists_measurePreserving_auxCavity_split_common,
-        MeasureTheory.integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split}
+        MeasureTheory.integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split,
+        SpinGlasses.integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split}
   \leanok
 \talsource{Splitting the Gaussian variance for the weighted proof of Theorem~3.2.14}
 
@@ -2853,11 +2896,15 @@ linear combination preserves the standard Gaussian law and is independent
 of the moving coordinates. Transport the averaged integral by this map.
 The two added directions are orthogonal and have identical squared norms,
 so the difference of coefficient covariances is multiplied by $A$.
+In the Shcherbina--Tirozzi instance, the confining energy bounds the
+normalizer and the polynomially growing replica numerator at fixed disorder.
 \end{proof}
 
 \begin{lemma}[Transport of a replica average]
 \label{lem:sg-tal:st-replica-transport}
-  \lean{MeasureTheory.integral_integral_pi_comp_eq_of_measurePreserving}
+  \lean{MeasureTheory.integral_integral_pi_comp_eq_of_measurePreserving,
+        SpinGlasses.integral_integral_pi_shcherbinaTirozziGibbs_comp_perm,
+        SpinGlasses.integral_integral_pi_mul_last_eq_mul_overlap}
   \leanok
 \talsource{Site symmetry in the proof of Theorem~3.2.14}
 
@@ -2880,8 +2927,13 @@ Formalized in \texttt{MeasurePreservingSymmetry}.
 \end{proof}
 \begin{remark}
 The transport theorem takes the two measure identities as hypotheses.
-For Theorem~3.2.14 these identities must be proved for the physical
-disorder law and the simultaneous permutation of its replicas.
+In the physical model, permuting the Gaussian columns preserves the
+disorder law, and permuting the sites gives the corresponding change of
+variables in every Gibbs replica. Thus for a permutation-invariant
+observable $F$, the average of $F\varepsilon_a\varepsilon_b$ equals the
+average of $F R_{a,b}$. Indeed the integrals of the site contributions
+agree, and their average over all $N+1$ sites is the overlap.
+This step uses inner and outer integrability of the finite sum.
 \end{remark}
 
 \begin{remark}[Last-spin moments]\label{rem:sg-tal:st-theorem-3214}
@@ -2952,9 +3004,9 @@ $\mathbb E\langle g\rangle_{t,\sim}$, bounds $\nu_s'(g)$ by $K/N$, and uses the 
 \]
 The endpoint comparison and the derivative bound used for Proposition~\ref{prop:sg-tal:st-last-spin-deriv} are
 formalized for general observables and appear to apply to $g$ once $\nu_{t,s}(g^2)$ and the corresponding moments
-with the last spins are bounded by $K/N$. The symmetry identity uses
-Lemma~\ref{lem:sg-tal:st-replica-transport}; the model instance for several replicas
-remains to be proved.
+with the last spins are bounded by $K/N$. Lemma~\ref{lem:sg-tal:st-replica-transport}
+now gives the site symmetry and the replacement of the last-spin product by the overlap.
+The moment estimates with the extra factor $R_{\ell,\ell'}-m$ are still needed.
 \end{remark}
 
 \begin{lemma}[Continuity of weighted averages]\label{lem:sg-tal:st-weighted-continuity}
