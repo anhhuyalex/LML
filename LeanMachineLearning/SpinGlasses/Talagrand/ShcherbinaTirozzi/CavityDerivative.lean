@@ -471,7 +471,7 @@ private theorem hasDerivAt_cavity_disorder_average (hκ : 0 < κ) (hrr : rBar �
       (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) hum s)
       (hf.comp measurable_snd)
   have hF'm : ∀ s : ℝ, Measurable fun p : Dis => replicaDiff (gibbs⟨s, p⟩) f (e' s p) := fun s =>
-    measurable_replicaDiff_tilted_of_sigmaFinite
+    measurable_replicaDiff_tilted
       (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) hum s) (he'm s) hf
   have hFi : Integrable (fun p : Dis => ∫ σ, f σ ∂(Measure.pi fun _ : R => gibbs⟨t, p⟩))
       (law r) := by
@@ -666,12 +666,12 @@ private theorem integral_cavity_coupling_ibp [LinearOrder R] (hκ : 0 < κ) (hrr
       (h := h) (r := r)
     (rBar := rBar) (u := u) hκ hrr hu1 hu0 hD (m + (2 + 2))
   have hDUm : Measurable fun p : Dis => replicaDiff (gibbs⟨t, p⟩) f (U p) :=
-    measurable_replicaDiff_tilted_of_sigmaFinite (measurable_cavity_exponent hum t) hUm hf
+    measurable_replicaDiff_tilted (measurable_cavity_exponent hum t) hUm hf
   have hDVm : Measurable fun p : Dis => replicaDiff (gibbs⟨t, p⟩) f (V p) :=
-    measurable_replicaDiff_tilted_of_sigmaFinite (measurable_cavity_exponent hum t) hVm hf
+    measurable_replicaDiff_tilted (measurable_cavity_exponent hum t) hVm hf
   have hPUm : Measurable fun p : Dis =>
       replicaPairAverage (gibbs⟨t, p⟩) f (fun a b => U p a * U p b) :=
-    measurable_replicaPairAverage_tilted_of_sigmaFinite (measurable_cavity_exponent hum t) hUKm hf
+    measurable_replicaPairAverage_tilted (measurable_cavity_exponent hum t) hUKm hf
   have hgkm : Measurable fun p : Dis => p.2.1 k (Fin.last N) :=
     (measurable_pi_apply (Fin.last N)).comp
       ((measurable_pi_apply k).comp (measurable_fst.comp measurable_snd))
@@ -884,15 +884,15 @@ private theorem integral_cavity_field_ibp [LinearOrder R] (hκ : 0 < κ) (hrr : 
       (h := h) (r := r)
     (rBar := rBar) (u := u) hκ hrr hu1 hu0 hD (m + (2 + 2))
   have hDεm : Measurable fun p : Dis => replicaDiff (gibbs⟨t, p⟩) f (fun σ => σ (Fin.last N)) :=
-    measurable_replicaDiff_tilted_of_sigmaFinite (measurable_cavity_exponent hum t)
+    measurable_replicaDiff_tilted (measurable_cavity_exponent hum t)
       (hεm.comp measurable_snd) hf
   have hDε2m : Measurable fun p : Dis =>
       replicaDiff (gibbs⟨t, p⟩) f (fun σ => σ (Fin.last N) ^ 2) :=
-    measurable_replicaDiff_tilted_of_sigmaFinite (measurable_cavity_exponent hum t)
+    measurable_replicaDiff_tilted (measurable_cavity_exponent hum t)
       (hε2m.comp measurable_snd) hf
   have hPεm : Measurable fun p : Dis =>
       replicaPairAverage (gibbs⟨t, p⟩) f (fun a b => a (Fin.last N) * b (Fin.last N)) :=
-    measurable_replicaPairAverage_tilted_of_sigmaFinite (measurable_cavity_exponent hum t) hεKm hf
+    measurable_replicaPairAverage_tilted (measurable_cavity_exponent hum t) hεKm hf
   have hIy : Integrable (fun p : Dis => p.1 *
       replicaDiff (gibbs⟨t, p⟩) f (fun σ => σ (Fin.last N))) (law r) := by
     refine integrable_of_abs_le_cavity_disorder_pow r (measurable_fst.mul hDεm)

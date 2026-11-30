@@ -149,7 +149,7 @@ theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
     exact ae_of_all _ fun d => by
       rw [Real.norm_eq_abs, abs_of_pos (inv_pos.2 (hpos d))]
       exact (inv_le_inv₀ (hpos d) (by positivity)).2 (hfmin d)
-  have hJ := inv_integral_le_integral_inv (ae_of_all P hpos) hf hfi
+  have hJ := inv_integral_le_integral_inv (ae_of_all P hpos) hfi
   have hIntegral : (∫ d, f d ∂P) = 2 * κ + D₂ * (M / ((N : ℝ) + 1)) := by
     have hg : (∫ z, z ^ 2 ∂gaussianReal 0 1) = 1 := by
       simpa [variance_eq_integral measurable_id.aemeasurable, integral_id_gaussianReal] using

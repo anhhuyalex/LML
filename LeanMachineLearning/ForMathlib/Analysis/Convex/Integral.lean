@@ -70,9 +70,13 @@ namespace MeasureTheory
 
 /-- Jensen's inequality for the reciprocal of an almost everywhere positive function. -/
 theorem inv_integral_le_integral_inv {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {f : Ω → ℝ} (hpos : ∀ᵐ w ∂P, 0 < f w) (hf : Integrable f P)
+    [IsProbabilityMeasure P] {f : Ω → ℝ} (hpos : ∀ᵐ w ∂P, 0 < f w)
     (hfi : Integrable (fun w => (f w)⁻¹) P) :
     (∫ w, f w ∂P)⁻¹ ≤ ∫ w, (f w)⁻¹ ∂P := by
+  by_cases hf : Integrable f P
+  swap
+  · rw [integral_undef hf, inv_zero]
+    exact integral_nonneg_of_ae (hpos.mono fun _ h => (inv_pos.2 h).le)
   set t := ∫ w, f w ∂P with ht
   have ht0 : 0 < t := by
     refine lt_of_le_of_ne (integral_nonneg_of_ae (hpos.mono fun _ h => h.le)) fun h => ?_

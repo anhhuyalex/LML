@@ -293,45 +293,4 @@ theorem hasDerivAt_replicaDiff_tilted_of_confining [LinearOrder R] {κ : ℝ} (h
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
   linear_combination c * hpair - c * hD2
 
-section Measurability
-
-variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α] {μ' : Measure α} [SigmaFinite μ']
-
-/-- **Measurability of the σ-finite replica difference in the environment.** -/
-theorem measurable_replicaDiff_tilted_of_sigmaFinite {e : Ω → α → ℝ}
-    (he : Measurable fun p : Ω × α => e p.1 p.2) {h : Ω → α → ℝ}
-    (hh : Measurable fun p : Ω × α => h p.1 p.2) {F : (R → α) → ℝ} (hF : Measurable F) :
-    Measurable fun ω => replicaDiff (μ'.tilted (e ω)) F (h ω) := by
-  have hFo : Measurable fun p : Ω × (Option R → α) => F (fun j => p.2 (some j)) :=
-    hF.comp (measurable_pi_iff.2 fun j => (measurable_pi_apply _).comp measurable_snd)
-  have hhi (i : Option R) : Measurable fun p : Ω × (Option R → α) => h p.1 (p.2 i) :=
-    hh.comp (measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd))
-  simp_rw [replicaDiff_eq]
-  refine (Finset.measurable_sum _ fun i _ => ?_).sub
-    ((measurable_integral_pi_tilted he (hFo.mul (hhi none))).const_mul _)
-  exact measurable_integral_pi_tilted he (hFo.mul (hhi (some i)))
-
-/-- **Measurability of the σ-finite pair average in the environment.** -/
-theorem measurable_replicaPairAverage_tilted_of_sigmaFinite [LinearOrder R] {e : Ω → α → ℝ}
-    (he : Measurable fun p : Ω × α => e p.1 p.2) {U : Ω → α → α → ℝ}
-    (hU : Measurable fun p : Ω × (α × α) => U p.1 p.2.1 p.2.2) {F : (R → α) → ℝ}
-    (hF : Measurable F) :
-    Measurable fun ω => replicaPairAverage (μ'.tilted (e ω)) F (U ω) := by
-  simp only [replicaPairAverage_eq, replicaPairCombination_eq]
-  refine measurable_integral_pi_tilted (ι := Option (Option R)) he ?_
-  have hF' : Measurable fun p : Ω × (Option (Option R) → α) =>
-      F (fun r => p.2 (some (some r))) :=
-    hF.comp (measurable_pi_iff.2 fun r => (measurable_pi_apply _).comp measurable_snd)
-  have hu (i j : Option (Option R)) : Measurable fun p : Ω × (Option (Option R) → α) =>
-      U p.1 (p.2 i) (p.2 j) :=
-    hU.comp (measurable_fst.prodMk (((measurable_pi_apply i).comp measurable_snd).prodMk
-      ((measurable_pi_apply j).comp measurable_snd)) :
-      Measurable fun p : Ω × (Option (Option R) → α) => (p.1, (p.2 i, p.2 j)))
-  refine hF'.mul ?_
-  refine (((Finset.measurable_sum _ fun p _ => hu _ _).sub
-    ((Finset.measurable_sum _ fun r _ => hu _ _).const_mul _))).add ?_
-  exact (hu _ _).const_mul _
-
-end Measurability
-
 end MeasureTheory

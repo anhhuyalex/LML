@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Symmetry
+
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 
@@ -45,15 +47,11 @@ private theorem integral_comp_inv_mul_sqrt_sq_mul_gaussianReal {a : ℝ} (ha : a
     (q : ℝ) (F : ℝ → ℝ) :
     (∫ z, F ((a⁻¹ * Real.sqrt (a ^ 2 * q)) * z) ∂gaussianReal 0 1) =
       ∫ z, F (Real.sqrt q * z) ∂gaussianReal 0 1 := by
-  rw [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq_eq_abs, ← mul_assoc]
-  rcases lt_or_gt_of_ne ha with ha₀ | ha₀
-  · rw [abs_of_neg ha₀, mul_neg, inv_mul_cancel₀ ha, neg_one_mul]
-    have hneg : (gaussianReal 0 1).map (MeasurableEquiv.neg ℝ) = gaussianReal 0 1 := by
-      change (gaussianReal 0 1).map (fun x => -x) = _
-      rw [gaussianReal_map_neg, neg_zero]
-    conv_rhs => rw [← hneg, integral_map_equiv]
-    simp only [MeasurableEquiv.neg_apply, neg_mul, mul_neg]
-  · rw [abs_of_pos ha₀, inv_mul_cancel₀ ha, one_mul]
+  have h : |a⁻¹ * Real.sqrt (a ^ 2 * q)| = Real.sqrt q := by
+    rw [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq_eq_abs, abs_mul, abs_inv,
+      abs_of_nonneg (mul_nonneg (abs_nonneg _) (Real.sqrt_nonneg _)),
+      inv_mul_cancel_left₀ (abs_ne_zero.2 ha)]
+  rw [← integral_gaussianReal_abs_mul, h]
 
 private theorem inv_mul_sqrt_sq_mul_add {a : ℝ} (ha : a ≠ 0)
     (q σ z ξ : ℝ) : a⁻¹ * (Real.sqrt (a ^ 2 * q) * z + a * σ * ξ) =

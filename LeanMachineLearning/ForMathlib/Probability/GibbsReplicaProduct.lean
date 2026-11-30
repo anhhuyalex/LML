@@ -818,12 +818,13 @@ theorem abs_integral_integral_pi_tilted_le {E : Ω → α → ℝ}
   exact abs_integral_integral_le_of_forall_abs_le P
     (fun ω => Measure.pi fun _ : ι => μ.tilted (E ω)) G hG
 
+omit [IsFiniteMeasure μ] in
 /-- **Measurability of the replica difference in the environment.** For a jointly measurable energy
 and observable and a measurable `F`, `ω ↦ replicaDiff (μ.tilted (E ω)) F (h ω)` is measurable. No
 boundedness or normalization is needed: each of the summands in `replicaDiff_eq` is measurable by
 `measurable_integral_pi_tilted`. -/
-theorem measurable_replicaDiff_tilted {R : Type*} [Fintype R] {E : Ω → α → ℝ}
-    (hE : Measurable fun p : Ω × α => E p.1 p.2) {h : Ω → α → ℝ}
+theorem measurable_replicaDiff_tilted {R : Type*} [Fintype R] [SigmaFinite μ]
+    {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2) {h : Ω → α → ℝ}
     (hh : Measurable fun p : Ω × α => h p.1 p.2) {F : (R → α) → ℝ} (hF : Measurable F) :
     Measurable fun ω => replicaDiff (μ.tilted (E ω)) F (h ω) := by
   have hFo : Measurable fun p : Ω × (Option R → α) => F (fun j => p.2 (some j)) :=
@@ -835,9 +836,10 @@ theorem measurable_replicaDiff_tilted {R : Type*} [Fintype R] {E : Ω → α →
     ((measurable_integral_pi_tilted hE (hFo.mul (hhi none))).const_mul _)
   exact measurable_integral_pi_tilted hE (hFo.mul (hhi (some i)))
 
+omit [IsFiniteMeasure μ] in
 /-- **Measurability of the pair average in the environment.** -/
 theorem measurable_replicaPairAverage_tilted {R : Type*} [Fintype R] [LinearOrder R]
-    {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    [SigmaFinite μ] {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
     {U : Ω → α → α → ℝ} (hU : Measurable fun p : Ω × (α × α) => U p.1 p.2.1 p.2.2)
     {F : (R → α) → ℝ} (hF : Measurable F) :
     Measurable fun ω => replicaPairAverage (μ.tilted (E ω)) F (U ω) := by
