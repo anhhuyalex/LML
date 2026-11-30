@@ -2857,6 +2857,69 @@ are used to differentiate. A bound uniform as the scale tends to zero
 comes from Lemma~\ref{lem:sg-tal:st-smoothed-derivative-products}.
 \end{proof}
 
+\begin{lemma}[Second derivative of a Gaussian path with normalized marks]
+\label{lem:sg-tal:st-normalized-mark-path-second}
+  \lean{MeasureTheory.hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div_sum,
+        MeasureTheory.hasDerivAt_deriv_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div}
+  \leanok
+\talsource{The two differentiations in the proof of Theorem~3.2.14}
+
+Use the confined path and notation of Lemma~\ref{lem:sg-tal:st-normalized-mark-path}.
+For $d_i\le n$, assume $W$ is differentiable through order $n+4$ and
+$W^{(j)}/W$ is bounded for $j\le n+4$.
+Write $\widehat R$ for $R$ with fresh labels $a,b$, and
+$\widehat{\widehat R}$ for $\widehat R$ with two more fresh labels.
+Orders extend by zero. Put
+\[
+ C_{ij}(x) = X(x_i)\cdot X(x_j) - Y\cdot Y - \mathbf{1}_{i=j}c^2 .
+\]
+Set $k_R(i,j)$ to $1$ on $R\times R$, to $-r$ if both indices
+lie in $R\cup\{a\}$ and at least one is $a$, to $r(r+1)$ at
+$(b,a)$, and to zero elsewhere, where $r=|R|$.
+Define $k_{\widehat R}$ by the same rule for the next two fresh labels.
+For $F_{ij}=F C_{ij}$ on $\widehat R$, with $F$ evaluated on $R$,
+the path has second derivative on $(0,1)$ given by
+\begin{align*}
+\frac{d^2}{dv^2}J_v(F,d)
+={}&\frac14\sum_{i,j\in\widehat R}k_R(i,j)
+       \sum_{p,q\in\widehat{\widehat R}} k_{\widehat R}(p,q)\\
+ &\quad\times J_v\bigl(F_{ij} C_{pq},\,d+e_i+e_j+e_p+e_q\bigr).
+\end{align*}
+The inner observable reads $F_{ij}$ on the first $\widehat R$ coordinates.
+An index that occurs twice receives two order increments.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-normalized-mark-path}
+\emph{Step 1 (Use one replica set).}
+The zero mark is $Q_0=W/W=1$. The product measure on the larger set
+projects onto the original replica measure, so adding an unused
+probability replica does not change the integral. Add such replicas
+where needed in the six groups and combine the diagonal and off-diagonal
+terms into
+\[
+ \frac{d}{dv}J_v(F,d)
+ =\frac12 \sum_{i,j\in\widehat R} k_R(i,j)\,
+    J_v(F_{ij},d+e_i+e_j).
+\]
+The factor $c^2$ appears only on the diagonal.
+
+\emph{Step 2 (Differentiate the finite sum).}
+Each $F_{ij}$ is measurable and has polynomial growth by the
+coefficient bounds on $X$. Its marks have orders at most $n+2$.
+The same first-derivative formula applies to $J_v(F_{ij},d+e_i+e_j)$
+and inserts $C_{pq}$ and two more order increments. The two factors
+of $1/2$ give $1/4$.
+\end{proof}
+\begin{remark}
+This calculation supplies the two overlap deviations used in the book's
+argument. The Lean lemma applies to an arbitrary finite-dimensional real
+normed space with additive Haar measure and a confined Gaussian path.
+For Theorem~3.2.14 the derivatives of $W$ through order six come from
+smoothing a potential with four bounded derivatives. The fixed-scale
+formula alone gives no uniform estimate as the scale tends to zero.
+\end{remark}
+
 \begin{lemma}[Integrating out an auxiliary coordinate in each replica]
 \label{lem:sg-tal:st-marked-replica-marginal}
   \lean{MeasureTheory.integral_pi_tilted_prod_mul_prod_eq_integral_fst}
@@ -3056,7 +3119,9 @@ identity for integrating out the thermal variables in each marked replica.
 Lemma~\ref{lem:sg-tal:st-gaussian-split} gives the split path identity,
 and Lemma~\ref{lem:sg-tal:st-normalized-mark-path} gives the exact first
 derivative at the rescaled time.
-The second derivative bound for the model still needs a Lean proof.
+Lemma~\ref{lem:sg-tal:st-normalized-mark-path-second} gives the exact
+second derivative of the smoothed path. The weighted second derivative
+bound for the model still needs a Lean proof.
 
 \emph{Step B (derivative at $v=0$).} One needs $|\varphi'(0)|\le K/N$, which the book reduces to
 \[
