@@ -691,9 +691,9 @@ applies in a real Hilbert space and uses no Gaussian disorder or dimension.
 
 This section develops the cavity path, proves the auxiliary Gr\"onwall comparison in
 Lemma~3.2.9, and bounds the derivative of the last-spin moments in Proposition~3.2.10.
-It also proves the uniform overlap concentration in Eq.~(3.111), Lemma~3.2.11 at the rate
-$K/\sqrt{N+1}$, and Proposition~3.2.12. The rate $K/N$ of Lemma~3.2.11 and Theorem~3.2.14 are not
-formalized.
+It proves uniform overlap concentration in Eq.~(3.111), the sharp rate $K/(N+1)$
+for the overlap means in Lemma~3.2.11, and Proposition~3.2.12.
+The sharp rate for last-spin moments in Theorem~3.2.14 remains open.
 
 \begin{lemma}[Marginals of log-concave densities]\label{lem:sg-tal:st-marginal}
   \lean{MeasureTheory.concaveOn_log_integral_exp}
@@ -2388,6 +2388,11 @@ Remark~\ref{rem:sg-tal:st-theorem-3214}. The consequence drawn after (3.115)
 is proved in Theorem~\ref{thm:sg-tal:st-soft-existence}.
 
 \emph{Printed corrections.} In the proof of Lemma~3.2.11, the bound on $R_{1,2}-q_t$ cited as (3.112) is (3.111).
+The paragraph after that proof prints $K/N$ for the fourth roots of the centered
+overlap moments and for $|\nu_t'(f)|$ with $f=\varepsilon_1^2$ or
+$f=\varepsilon_1\varepsilon_2$. Equations (3.107), (3.113), and (3.114) give
+$K/\sqrt{N}$ there. The rate $K/N$ for the last-spin derivative is the
+stronger estimate used in Theorem~3.2.14.
 After (3.115), the equations cited as (3.69), (3.76) and (3.104) are (3.69), (3.76) and (3.77).
 \end{remark}
 
@@ -2417,6 +2422,117 @@ $H(a)=F(a)+(y-a)d(a)$, this gives the desired bound for $y<b$.
 Continuity of $F$ gives it at $b$. The bound is immediate at $y=a$,
 including the case $a=b$.
 Formalized in \texttt{IntervalDerivative}.
+\end{proof}
+
+\begin{lemma}[Variance lower bound from a line derivative]
+\label{lem:sg-tal:st-tilted-variance-lower}
+  \lean{MeasureTheory.integral_lineDeriv_tilted_neg_eq_integral_mul,
+        MeasureTheory.sq_integral_lineDeriv_le_variance_mul_integral_sq}
+  \leanok
+\talsource{Variance bound used in the weighted proof of Theorem~3.2.14}
+
+Let $\mu_0$ be additive Haar measure on a finite-dimensional real normed
+space and let $d\mu=Z^{-1}e^{-H}d\mu_0$, with $e^{-H}$ integrable.
+Write $S=D_vH$ and $g'=D_vg$ for the line derivatives in a fixed direction.
+If $g,g',gS$ are integrable under $\mu$, then
+\[
+\int g'\,d\mu=\int gS\,d\mu .
+\]
+If instead $g,S\in L^2(\mu)$ and $g'$ is integrable, then
+\[
+\left(\int g'\,d\mu\right)^2
+\le \operatorname{Var}_{\mu}(g)\int S^2\,d\mu .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The derivative of $e^{-H}$ in the chosen direction is $-Se^{-H}$.
+Integration by parts under $\mu_0$ gives the first identity after
+dividing by $Z$. Apply that identity to $g-\int g\,d\mu$ and use
+Cauchy--Schwarz to obtain the second bound.
+Formalized in \texttt{TiltedIntegrationByParts}.
+\end{proof}
+\begin{remark}
+The Lean statement only assumes derivatives along the chosen direction.
+The model must still supply the derivatives and integrability that yield
+a lower bound on the variance of a spin coordinate.
+\end{remark}
+
+\begin{lemma}[Gaussian location derivatives]
+\label{lem:sg-tal:st-gaussian-location}
+  \lean{ProbabilityTheory.hasDerivAt_integral_gaussianPDFReal_sub_smul,
+        ProbabilityTheory.hasDerivAt_integral_mul_gaussianPDFReal_sub_smul}
+  \leanok
+\talsource{Thermal Gaussian smoothing in the weighted proof of Eq.~(3.120)}
+
+Let $p_v$ be the centered Gaussian density of variance $v>0$.
+For any almost everywhere bounded and strongly measurable $g$ taking
+values in a real Banach space, the first two location derivatives of
+$F(s)=\int p_v(x-s)g(x)\,dx$ are
+\begin{align*}
+F'(s)&=\int \frac{x-s}{v}p_v(x-s)g(x)\,dx,\\
+F''(s)&=\int \left(\frac{(x-s)^2}{v^2}-\frac1v\right)p_v(x-s)g(x)\,dx.
+\end{align*}
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (Gaussian domination).} For $|y-s|<1$,
+$(x-y)^2\ge (x-s)^2/2-1$. A translated polynomial times a Gaussian
+of larger variance therefore dominates both differentiated kernels locally
+in $y$. This envelope is integrable and $g$ is bounded.
+
+\emph{Step 2 (Differentiate the density).} Differentiate under the
+integral using that envelope. The density derivative gives the linear
+factor $(x-s)/v$. The product rule gives the quadratic factor for the
+second derivative.
+Formalized in \texttt{GaussianAffineDerivative}.
+\end{proof}
+
+\begin{lemma}[An exponential envelope for a normalized average]
+\label{lem:sg-tal:st-normalized-envelope}
+  \lean{MeasureTheory.norm_integral_exp_smul_div_le_of_abs_sub_le}
+  \leanok
+\talsource{Gaussian ratio bound in the weighted proof of Eq.~(3.120)}
+
+Let $\mu$ be nonzero. Let $u$ be almost everywhere measurable and $g$
+almost everywhere strongly measurable with values in a real normed space.
+Suppose $|u-m|\le B$ almost everywhere for a constant $m$, and
+$e^B$ and $\|g\|e^B$ are integrable. Then
+\[
+\frac{\|\int e^u g\,d\mu\|}{\int e^u\,d\mu}
+\le \frac{\int \|g\|e^B\,d\mu}{\int e^{-B}\,d\mu}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Since $B\ge0$, the upper envelope gives integrability of the lower
+envelope. Bound the numerator by $e^m\int\|g\|e^B\,d\mu$ and the
+denominator below by $e^m\int e^{-B}\,d\mu>0$, then cancel $e^m$.
+Formalized in \texttt{BoundedTilted}.
+\end{proof}
+
+\begin{lemma}[Transport of a replica average]
+\label{lem:sg-tal:st-replica-transport}
+  \lean{MeasureTheory.integral_integral_pi_comp_eq_of_measurePreserving}
+  \leanok
+\talsource{Site symmetry in the proof of Theorem~3.2.14}
+
+Let $T$ preserve the disorder law $P$ and let $\pi_r$ be a measurable
+equivalence at each of finitely many replica indices. Suppose the
+sigma-finite conditional laws satisfy
+$G_r(Td)=(\pi_r)_*G_r(d)$ for almost all $d$. Then
+\[
+\int\!\int F(\sigma)\,d\Bigl(\bigotimes_r G_r(d)\Bigr)\,dP(d)
+=\int\!\int F\bigl((\pi_r(\sigma_r))_r\bigr)\,
+  d\Bigl(\bigotimes_r G_r(d)\Bigr)\,dP(d).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Change the disorder by the measurable equivalence $T$, then change
+variables by the product of the $\pi_r$ in each conditional integral.
+The transport condition identifies the resulting product measures.
+Formalized in \texttt{MeasurePreservingSymmetry}.
 \end{proof}
 
 \begin{remark}[Last-spin moments]\label{rem:sg-tal:st-theorem-3214}

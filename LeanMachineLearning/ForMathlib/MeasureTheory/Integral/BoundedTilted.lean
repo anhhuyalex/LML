@@ -746,6 +746,64 @@ theorem norm_integral_tilted_le_of_ae_norm_le {α V : Type*} [MeasurableSpace α
   simpa using norm_integral_le_of_norm_le_const (μ := μ.tilted e) (f := Y) (C := M)
     ((tilted_absolutelyContinuous μ e).ae_le hY)
 
+/-- Upper and lower bounds for the log-density control the norm of its normalized average.
+The observable may be unbounded, with an integrable upper envelope. -/
+theorem norm_integral_exp_smul_div_le_of_abs_sub_le
+    {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure X} [NeZero μ]
+    {g : X → E} (hg : AEStronglyMeasurable g μ)
+    {u B : X → ℝ} (hu : AEMeasurable u μ) (m : ℝ)
+    (h : ∀ᵐ x ∂μ, |u x - m| ≤ B x)
+    (hhi : Integrable (fun x => Real.exp (B x)) μ)
+    (hgb : Integrable (fun x => ‖g x‖ * Real.exp (B x)) μ) :
+    ‖∫ x, Real.exp (u x) • g x ∂μ‖ / (∫ x, Real.exp (u x) ∂μ) ≤
+      (∫ x, ‖g x‖ * Real.exp (B x) ∂μ) / (∫ x, Real.exp (-B x) ∂μ) := by
+  have hBm : AEMeasurable B μ :=
+    (Real.measurable_log.comp_aemeasurable hhi.aemeasurable).congr
+      (ae_of_all _ fun x => Real.log_exp _)
+  have hlo : Integrable (fun x => Real.exp (-B x)) μ :=
+    hhi.mono' hBm.neg.exp.aestronglyMeasurable (by
+      filter_upwards [h] with x hx
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
+      linarith [(abs_nonneg _).trans hx])
+  have hhi' : ∀ᵐ x ∂μ, Real.exp (u x) ≤ Real.exp m * Real.exp (B x) := by
+    filter_upwards [h] with x hx
+    rw [← Real.exp_add, Real.exp_le_exp]
+    linarith [le_abs_self (u x - m)]
+  have hlo' : ∀ᵐ x ∂μ, Real.exp m * Real.exp (-B x) ≤ Real.exp (u x) := by
+    filter_upwards [h] with x hx
+    rw [← Real.exp_add, Real.exp_le_exp]
+    linarith [neg_le_of_abs_le hx]
+  have hUi : Integrable (fun x => Real.exp (u x)) μ :=
+    (hhi.const_mul (Real.exp m)).mono' hu.exp.aestronglyMeasurable (by
+      filter_upwards [hhi'] with x hx
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact hx)
+  have hdom : ∀ᵐ x ∂μ, ‖Real.exp (u x) • g x‖ ≤
+      Real.exp m * (‖g x‖ * Real.exp (B x)) := by
+    filter_upwards [hhi'] with x hx
+    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+    calc
+      _ ≤ (Real.exp m * Real.exp (B x)) * ‖g x‖ :=
+        mul_le_mul_of_nonneg_right hx (norm_nonneg (g x))
+      _ = _ := by ring
+  have hgi : Integrable (fun x => Real.exp (u x) • g x) μ :=
+    (hgb.const_mul (Real.exp m)).mono' (hu.exp.aestronglyMeasurable.smul hg) hdom
+  have hN : ‖∫ x, Real.exp (u x) • g x ∂μ‖ ≤
+      Real.exp m * ∫ x, ‖g x‖ * Real.exp (B x) ∂μ := by
+    rw [← integral_const_mul]
+    exact (norm_integral_le_integral_norm _).trans
+      (integral_mono_ae hgi.norm (hgb.const_mul (Real.exp m)) hdom)
+  have hZ : Real.exp m * (∫ x, Real.exp (-B x) ∂μ) ≤ ∫ x, Real.exp (u x) ∂μ := by
+    rw [← integral_const_mul]
+    exact integral_mono_ae (hlo.const_mul _) hUi hlo'
+  have hpos := mul_pos (Real.exp_pos m) (integral_exp_pos hlo)
+  calc
+    _ ≤ (Real.exp m * ∫ x, ‖g x‖ * Real.exp (B x) ∂μ) /
+        (Real.exp m * ∫ x, Real.exp (-B x) ∂μ) :=
+      div_le_div₀ ((norm_nonneg (∫ x, Real.exp (u x) • g x ∂μ)).trans hN) hN hpos hZ
+    _ = _ := mul_div_mul_left _ _ (Real.exp_pos m).ne'
+
 /-- A tilted integral of an observable bounded by `M` is bounded by `M`. -/
 theorem abs_integral_tilted_le {α : Type*} [MeasurableSpace α] {μ : Measure α} [NeZero μ]
     {e Y : α → ℝ} (he : Integrable (fun a => Real.exp (e a)) μ) {M : ℝ}

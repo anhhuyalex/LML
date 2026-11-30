@@ -30,6 +30,9 @@ and along an arbitrary curve `t ↦ (m t, σ t)` of affine maps.
 * `ProbabilityTheory.hasDerivAt_integral_comp_add_mul_gaussianReal_smul`: the Gaussian case.
 * `ProbabilityTheory.integral_id_smul_deriv_comp_affine_gaussianReal`: the Stein identity.
 * `ProbabilityTheory.hasDerivAt_integral_comp_affine_gaussianReal_smul`: the derivative in `w`.
+* `ProbabilityTheory.hasDerivAt_integral_gaussianPDFReal_sub_smul` and
+  `ProbabilityTheory.hasDerivAt_integral_mul_gaussianPDFReal_sub_smul`: location derivatives
+  obtained by differentiating the Gaussian density, for bounded measurable observables.
 -/
 
 @[expose] public section
@@ -293,5 +296,164 @@ theorem hasDerivAt_integral_comp_affine_gaussianReal_of_bounded {f f' f'' : ℝ 
       (w * ∫ z, f'' (w * z + h) ∂(gaussianReal 0 1)) w :=
   hasDerivAt_integral_comp_affine_gaussianReal_smul hf hf' (C := C₂) (k := 0)
     (by simpa using hC₂) h w
+
+private theorem integrable_one_add_abs_pow_mul_exp_neg_mul_sq
+    {b : ℝ} (hb : 0 < b) (k : ℕ) :
+    Integrable (fun x : ℝ => (1 + |x|) ^ k * Real.exp (-b * x ^ 2)) := by
+  have hk : Integrable (fun x : ℝ => |x| ^ k * Real.exp (-b * x ^ 2)) := by
+    have h := (integrable_rpow_mul_exp_neg_mul_sq hb
+      (show -1 < (k : ℝ) by linarith [Nat.cast_nonneg (α := ℝ) k])).abs
+    simpa only [Real.rpow_natCast, abs_mul, abs_pow, abs_of_nonneg (Real.exp_pos _).le] using h
+  have hi := ((integrable_exp_neg_mul_sq hb).add hk).const_mul (2 ^ (k - 1) : ℝ)
+  refine hi.mono' (by fun_prop) (ae_of_all _ fun x => ?_)
+  rw [Real.norm_of_nonneg (by positivity), Pi.add_apply]
+  have h := mul_le_mul_of_nonneg_right (add_pow_le (zero_le_one' ℝ) (abs_nonneg x) k)
+    (Real.exp_pos (-b * x ^ 2)).le
+  refine h.trans_eq ?_
+  rw [one_pow]
+  ring
+
+/-- Differentiate a translated kernel against a bounded observable. The derivative
+of the kernel has an integrable Gaussian envelope even after a bounded translation. -/
+private theorem hasDerivAt_integral_comp_sub_smul_of_decay
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {g : ℝ → E} (hg : AEStronglyMeasurable g volume) {B : ℝ}
+    (hB : ∀ᵐ x ∂volume, ‖g x‖ ≤ B)
+    {p p' : ℝ → ℝ} (hp : ∀ x, HasDerivAt p (p' x) x)
+    (hpi : Integrable p) {b C : ℝ} (hb : 0 < b) {k : ℕ}
+    (hdecay : ∀ x, |p' x| ≤ C * ((1 + |x|) ^ k * Real.exp (-b * x ^ 2)))
+    (s : ℝ) :
+    HasDerivAt (fun y => ∫ x, p (x - y) • g x)
+      (∫ x, (-p' (x - s)) • g x) s := by
+  obtain ⟨x, hx⟩ := hB.exists
+  have hB0 := (norm_nonneg (g x)).trans hx
+  have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (hdecay 0)
+  let L := C * (2 : ℝ) ^ k * Real.exp b * B
+  let D (x : ℝ) := L * ((1 + |x - s|) ^ k * Real.exp (-(b / 2) * (x - s) ^ 2))
+  have hD : Integrable D :=
+    ((integrable_one_add_abs_pow_mul_exp_neg_mul_sq (half_pos hb) k).comp_sub_right s).const_mul L
+  have hpm : Measurable p := (continuous_iff_continuousAt.2 fun x => (hp x).continuousAt).measurable
+  have hpm' : Measurable p' := by
+    rw [show p' = deriv p from funext fun x => (hp x).deriv.symm]
+    exact measurable_deriv _
+  have hsm (y : ℝ) : AEStronglyMeasurable (fun x => p (x - y) • g x) volume :=
+    (hpm.comp (measurable_id.sub_const y)).aestronglyMeasurable.smul hg
+  have hF : Integrable (fun x => p (x - s) • g x) := by
+    refine ((hpi.abs.comp_sub_right s).const_mul B).mono' (hsm s) ?_
+    filter_upwards [hB] with x hx
+    rw [norm_smul, Real.norm_eq_abs, mul_comm B]
+    exact mul_le_mul_of_nonneg_left hx (abs_nonneg _)
+  have hdsm : AEStronglyMeasurable (fun x => (-p' (x - s)) • g x) volume :=
+    (hpm'.neg.comp (measurable_id.sub_const s)).aestronglyMeasurable.smul hg
+  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (s := Metric.ball s 1)
+    (bound := D) (F := fun y x => p (x - y) • g x) (F' := fun y x => (-p' (x - y)) • g x)
+    (Metric.ball_mem_nhds s zero_lt_one) (Eventually.of_forall hsm) hF hdsm ?_ hD ?_).2
+  · filter_upwards [hB] with x hx y hy
+    have hy' : |y - s| ≤ 1 := by
+      have h := (Metric.mem_ball.mp hy).le
+      rwa [Real.dist_eq] at h
+    have hs' : |s - y| ≤ 1 := (abs_sub_comm s y).trans_le hy'
+    have habs := (abs_sub_le x s y).trans (add_le_add le_rfl hs')
+    have hpoly : (1 + |x - y|) ^ k ≤ (2 : ℝ) ^ k * (1 + |x - s|) ^ k := by
+      rw [← mul_pow]
+      exact pow_le_pow_left₀ (by positivity) (by linarith [abs_nonneg (x - s)]) _
+    have hsq : (x - s) ^ 2 / 2 - 1 ≤ (x - y) ^ 2 := by
+      have hys : (y - s) ^ 2 ≤ 1 := by
+        rw [← sq_abs]
+        exact (pow_le_pow_left₀ (abs_nonneg _) hy' 2).trans_eq (by norm_num)
+      nlinarith [sq_nonneg ((x - y) - (y - s))]
+    have hexp : Real.exp (-b * (x - y) ^ 2) ≤
+        Real.exp b * Real.exp (-(b / 2) * (x - s) ^ 2) := by
+      rw [← Real.exp_add, Real.exp_le_exp]
+      linear_combination b * hsq
+    rw [norm_smul, Real.norm_eq_abs, abs_neg]
+    refine (mul_le_mul (hdecay _) hx (norm_nonneg (g x)) (by positivity)).trans ?_
+    calc
+      _ ≤ (C * (((2 : ℝ) ^ k * (1 + |x - s|) ^ k) *
+          (Real.exp b * Real.exp (-(b / 2) * (x - s) ^ 2)))) * B :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+          (mul_le_mul hpoly hexp (Real.exp_pos _).le (by positivity)) hC) hB0
+      _ = _ := by dsimp only [D, L]; ring
+  · exact ae_of_all _ fun x y _ => by
+      have harg : HasDerivAt (fun y : ℝ => x - y) (-1) y := (hasDerivAt_id y).const_sub x
+      simpa only [Function.comp_def, mul_neg, mul_one] using
+        ((hp (x - y)).comp y harg).smul_const (g x)
+
+private theorem gaussianPDFReal_zero_mul_integrable {v : ℝ≥0} (hv : v ≠ 0) :
+    Integrable (fun x => (x / v) * gaussianPDFReal 0 v x) := by
+  have hv0 : 0 < (v : ℝ) := by exact_mod_cast pos_of_ne_zero hv
+  have hi := (integrable_mul_exp_neg_mul_sq (b := (2 * (v : ℝ))⁻¹)
+    (by positivity)).const_mul ((Real.sqrt (2 * Real.pi * v))⁻¹ / v)
+  refine hi.congr (ae_of_all _ fun x => ?_)
+  simp only [gaussianPDFReal_def, sub_zero, div_eq_mul_inv]
+  ring
+
+/-- The derivative in the location of a Gaussian density integral. The bounded observable
+may be only almost everywhere strongly measurable. -/
+theorem hasDerivAt_integral_gaussianPDFReal_sub_smul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {g : ℝ → E} (hg : AEStronglyMeasurable g volume) {B : ℝ}
+    (hB : ∀ᵐ x ∂volume, ‖g x‖ ≤ B)
+    {v : ℝ≥0} (hv : v ≠ 0) (s : ℝ) :
+    HasDerivAt (fun y => ∫ x, gaussianPDFReal 0 v (x - y) • g x)
+      (∫ x, ((x - s) / v * gaussianPDFReal 0 v (x - s)) • g x) s := by
+  have hv0 : 0 < (v : ℝ) := by exact_mod_cast pos_of_ne_zero hv
+  let A := (Real.sqrt (2 * Real.pi * v))⁻¹
+  have hh (x : ℝ) :
+      |-(x / v) * gaussianPDFReal 0 v x| ≤ (A / v) *
+        ((1 + |x|) ^ 1 * Real.exp (-(2 * (v : ℝ))⁻¹ * x ^ 2)) := by
+    rw [abs_mul, abs_neg, abs_div, abs_of_nonneg hv0.le,
+      abs_of_nonneg (gaussianPDFReal_nonneg _ _ _), pow_one]
+    simp only [gaussianPDFReal_def, sub_zero]
+    have hA : 0 ≤ A := by dsimp only [A]; positivity
+    calc
+      _ ≤ ((1 + |x|) / v) * (A * Real.exp (-(x ^ 2) / (2 * v))) := by
+        gcongr
+        linarith
+      _ = _ := by simp only [div_eq_mul_inv]; ring_nf
+  have h := hasDerivAt_integral_comp_sub_smul_of_decay hg hB
+    (hasDerivAt_gaussianPDFReal_zero hv) (integrable_gaussianPDFReal 0 v) (by positivity) hh s
+  simpa only [neg_mul, neg_neg] using h
+
+/-- The derivative of the Gaussian location score integral. In particular, the second
+location derivative of a Gaussian average needs no derivative of the observable. -/
+theorem hasDerivAt_integral_mul_gaussianPDFReal_sub_smul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {g : ℝ → E} (hg : AEStronglyMeasurable g volume) {B : ℝ}
+    (hB : ∀ᵐ x ∂volume, ‖g x‖ ≤ B)
+    {v : ℝ≥0} (hv : v ≠ 0) (s : ℝ) :
+    HasDerivAt (fun y => ∫ x, ((x - y) / v * gaussianPDFReal 0 v (x - y)) • g x)
+      (∫ x, ((((x - s) / v) ^ 2 - (v : ℝ)⁻¹) * gaussianPDFReal 0 v (x - s)) • g x) s := by
+  have hv0 : 0 < (v : ℝ) := by exact_mod_cast pos_of_ne_zero hv
+  let A := (Real.sqrt (2 * Real.pi * v))⁻¹
+  let p (x : ℝ) := (x / v) * gaussianPDFReal 0 v x
+  let p' (x : ℝ) := ((v : ℝ)⁻¹ - (x / v) ^ 2) * gaussianPDFReal 0 v x
+  have hp (x : ℝ) : HasDerivAt p (p' x) x := by
+    have h₁ := (hasDerivAt_id x).div_const (v : ℝ)
+    refine (h₁.mul (hasDerivAt_gaussianPDFReal_zero hv x)).congr_deriv ?_
+    simp only [p', id_eq, one_div]
+    ring
+  have hA : 0 ≤ A := by dsimp only [A]; positivity
+  have hdecay (x : ℝ) :
+      |p' x| ≤ (A * ((v : ℝ)⁻¹ + (v : ℝ)⁻¹ ^ 2)) *
+        ((1 + |x|) ^ 2 * Real.exp (-(2 * (v : ℝ))⁻¹ * x ^ 2)) := by
+    have hInv : 0 ≤ (v : ℝ)⁻¹ := by positivity
+    have hpoly : |(v : ℝ)⁻¹ - (x / v) ^ 2| ≤
+        ((v : ℝ)⁻¹ + (v : ℝ)⁻¹ ^ 2) * (1 + |x|) ^ 2 := by
+      refine (abs_sub _ _).trans ?_
+      rw [abs_of_nonneg hInv, abs_of_nonneg (sq_nonneg _), div_pow, div_eq_mul_inv, ← inv_pow,
+        add_mul]
+      have hx : (1 : ℝ) ≤ (1 + |x|) ^ 2 := by nlinarith [abs_nonneg x, sq_nonneg |x|]
+      have hx' : x ^ 2 ≤ (1 + |x|) ^ 2 := by nlinarith [abs_nonneg x, sq_abs x]
+      exact add_le_add (le_mul_of_one_le_right hInv hx)
+        (by rw [mul_comm]; exact mul_le_mul_of_nonneg_left hx' (sq_nonneg _))
+    dsimp only [p']
+    rw [abs_mul, abs_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
+    refine (mul_le_mul_of_nonneg_right hpoly (gaussianPDFReal_nonneg _ _ _)).trans_eq ?_
+    simp only [gaussianPDFReal_def, sub_zero, div_eq_mul_inv, A]
+    ring_nf
+  have h := hasDerivAt_integral_comp_sub_smul_of_decay hg hB hp
+    (gaussianPDFReal_zero_mul_integrable hv) (by positivity) hdecay s
+  simpa only [p, p', ← neg_mul, neg_sub] using h
 
 end ProbabilityTheory

@@ -44,6 +44,25 @@ theorem integral_comp_eq_of_measurePreserving_ae_eq {Ω α E : Type*} [Measurabl
   (hφ.integral_comp_of_aestronglyMeasurable (g := fun ω => G (X ω)) hG).symm.trans
     (integral_congr_ae (h.mono fun _ h => congrArg G h))
 
+/-- Simultaneous changes of variables in the disorder and every replica preserve an
+iterated average when the conditional product laws agree after transport. -/
+theorem integral_integral_pi_comp_eq_of_measurePreserving
+    {Ω R V : Type*} [MeasurableSpace Ω] [Fintype R]
+    {X : R → Type*} [∀ r, MeasurableSpace (X r)]
+    [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {P : Measure Ω} (G : Ω → (r : R) → Measure (X r)) [∀ d r, SigmaFinite (G d r)]
+    {T : Ω ≃ᵐ Ω} (hT : MeasurePreserving T P P) (π : ∀ r, X r ≃ᵐ X r)
+    (hG : ∀ᵐ d ∂P, ∀ r, G (T d) r = (G d r).map (π r)) (F : (∀ r, X r) → V) :
+    (∫ d, ∫ σ, F σ ∂(Measure.pi (G d)) ∂P) =
+      ∫ d, ∫ σ, F (fun r => π r (σ r)) ∂(Measure.pi (G d)) ∂P := by
+  rw [← hT.integral_comp T.measurableEmbedding (g := fun d =>
+    ∫ σ, F σ ∂(Measure.pi (G d)))]
+  refine integral_congr_ae (hG.mono fun d hd => ?_)
+  have hp : MeasurePreserving (MeasurableEquiv.piCongrRight π)
+      (Measure.pi (G d)) (Measure.pi (G (T d))) :=
+    measurePreserving_pi _ _ fun r => ⟨(π r).measurable, (hd r).symm⟩
+  exact (hp.integral_comp (MeasurableEquiv.piCongrRight π).measurableEmbedding F).symm
+
 /-- **Exchangeability.**  If for every permutation `π` of the index type there is a measure
 preserving `φ` with `F i (φ ω) = F (π i) ω`, then `∫ G (F i)` is the same for all `i`. -/
 theorem integral_comp_eq_of_perm_equivariant {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
