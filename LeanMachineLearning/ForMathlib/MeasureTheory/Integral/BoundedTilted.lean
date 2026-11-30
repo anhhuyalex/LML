@@ -759,8 +759,7 @@ theorem norm_integral_exp_smul_div_le_of_abs_sub_le
     ‖∫ x, Real.exp (u x) • g x ∂μ‖ / (∫ x, Real.exp (u x) ∂μ) ≤
       (∫ x, ‖g x‖ * Real.exp (B x) ∂μ) / (∫ x, Real.exp (-B x) ∂μ) := by
   have hBm : AEMeasurable B μ :=
-    (Real.measurable_log.comp_aemeasurable hhi.aemeasurable).congr
-      (ae_of_all _ fun x => Real.log_exp _)
+    Real.aemeasurable_of_aemeasurable_exp hhi.aemeasurable
   have hlo : Integrable (fun x => Real.exp (-B x)) μ :=
     hhi.mono' hBm.neg.exp.aestronglyMeasurable (by
       filter_upwards [h] with x hx

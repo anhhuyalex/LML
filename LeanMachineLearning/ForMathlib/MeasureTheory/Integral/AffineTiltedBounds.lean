@@ -37,10 +37,8 @@ theorem MeasureTheory.norm_integral_smul_comp_add_mul_div_exp_le_of_lipschitzWit
   have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hfB s)) (Real.exp_pos _)
   have haff : AEMeasurable (fun z => s + c * X z) μ := (hX.const_mul c).const_add s
   have hU : AEMeasurable U μ := hu.continuous.measurable.comp_aemeasurable haff
-  have hcomp : AEStronglyMeasurable (fun z => f (s + c * X z)) μ := by
-    refine (hf.comp_measurable haff.measurable_mk).aestronglyMeasurable.congr ?_
-    filter_upwards [haff.ae_eq_mk] with z hz
-    exact congrArg f hz.symm
+  have hcomp : AEStronglyMeasurable (fun z => f (s + c * X z)) μ :=
+    hf.aestronglyMeasurable.comp_aemeasurable haff
   have hg : AEStronglyMeasurable g μ := hU.neg.exp.aestronglyMeasurable.smul (hp.smul hcomp)
   have hbound (z : Ω) : |U z - u s| ≤ B z := by
     have h := hu.dist_le_mul (s + c * X z) s
@@ -70,7 +68,3 @@ theorem MeasureTheory.norm_integral_smul_comp_add_mul_div_exp_le_of_lipschitzWit
   rw [← integral_const_mul]
   exact integral_mono hgi (by simpa only [mul_assoc] using hEp.const_mul C)
     (fun z => by rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right (hn z) (Real.exp_pos _).le)
-
-
-open MeasureTheory Set Filter ProbabilityTheory
-open scoped Topology NNReal

@@ -62,37 +62,35 @@ theorem shcherbinaTirozziCavityHamiltonian_smul {N M : ℕ} (κ h r rBar t y a :
 
 /-- Rescale the physical spin by `√κ` to obtain confinement one. -/
 theorem map_shcherbinaTirozziGibbs_sqrt_smul {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ)
-    {u : ℝ → ℝ} (hu : Measurable u) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
+    {u : ℝ → ℝ} (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
     ((volume : Measure (ℝ^N)).tilted (fun σ =>
         -shcherbinaTirozziHamiltonian κ h u g g₀ σ)).map (Real.sqrt κ • ·) =
       volume.tilted fun x =>
         -shcherbinaTirozziHamiltonian 1 (h / Real.sqrt κ)
           (fun y => u (y / Real.sqrt κ)) g g₀ x := by
   have ha : Real.sqrt κ ≠ 0 := (Real.sqrt_pos.2 hκ).ne'
-  rw [map_tilted_smul_of_isAddHaarMeasure volume ha
-    (measurable_shcherbinaTirozziHamiltonian_apply κ h hu g g₀).neg]
+  rw [map_tilted_smul_of_isAddHaarMeasure volume ha]
   simp only [shcherbinaTirozziHamiltonian_smul, inv_pow, Real.sq_sqrt hκ.le,
     mul_inv_cancel₀ hκ.ne', div_eq_mul_inv, mul_comm (Real.sqrt κ)⁻¹]
 
 /-- Rescale a cavity path at fixed disorder, with the auxiliary field divided by `√κ`
 and the two RS parameters divided by `κ`. -/
 theorem map_shcherbinaTirozziCavityGibbs_sqrt_smul {N M : ℕ}
-    {κ h r rBar t y : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ} (hu : Measurable u)
+    {κ h r rBar t y : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
     ((volume : Measure (ℝ^(N + 1))).tilted (fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ)).map (Real.sqrt κ • ·) =
       volume.tilted fun x => -shcherbinaTirozziCavityHamiltonian 1 (h / Real.sqrt κ)
         (r / κ) (rBar / κ) t (y / Real.sqrt κ) (fun z => u (z / Real.sqrt κ)) g g₀ x := by
   have ha : Real.sqrt κ ≠ 0 := (Real.sqrt_pos.2 hκ).ne'
-  rw [map_tilted_smul_of_isAddHaarMeasure volume ha
-    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hu g g₀).neg]
+  rw [map_tilted_smul_of_isAddHaarMeasure volume ha]
   simp only [shcherbinaTirozziCavityHamiltonian_smul, inv_pow, Real.sq_sqrt hκ.le,
     mul_inv_cancel₀ hκ.ne', div_eq_mul_inv, mul_comm (Real.sqrt κ)⁻¹]
 
 /-- Rescaling the confinement to one multiplies the two physical overlaps by `κ`.
 The disorder law is arbitrary. -/
 theorem shcherbinaTirozzi_overlaps_confinement_one {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ)
-    {u : ℝ → ℝ} (hu : Measurable u)
+    {u : ℝ → ℝ}
     (P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ))) :
     let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
       (volume : Measure (ℝ^N)).tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
@@ -109,7 +107,7 @@ theorem shcherbinaTirozzi_overlaps_confinement_one {N M : ℕ} {κ h : ℝ} (hκ
   let T : ℝ^N ≃ᵐ ℝ^N := MeasurableEquiv.smul₀ (Real.sqrt κ) hc.ne'
   have hT (x : ℝ^N) : T x = Real.sqrt κ • x := rfl
   have hG (d) : G' d = (G d).map T :=
-    (map_shcherbinaTirozziGibbs_sqrt_smul hκ hu d.1 d.2).symm
+    (map_shcherbinaTirozziGibbs_sqrt_smul hκ d.1 d.2).symm
   have hcoord (d) (i : Fin N) :
       (∫ σ, σ i ∂(G' d)) = Real.sqrt κ * ∫ σ, σ i ∂(G d) := by
     rw [hG, integral_map_equiv T, ← integral_const_mul]
@@ -132,7 +130,7 @@ theorem shcherbinaTirozzi_overlaps_confinement_one {N M : ℕ} {κ h : ℝ} (hκ
 /-- Rescaling the cavity law to confinement one multiplies any quadratic replica moment
 by `κ`. The base disorder may have any s-finite law. -/
 theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_confinement_one
-    {N M : ℕ} {κ h rBar t : ℝ} (hκ : 0 < κ) (r : ℝ≥0) {u : ℝ → ℝ} (hu : Measurable u)
+    {N M : ℕ} {κ h rBar t : ℝ} (hκ : 0 < κ) (r : ℝ≥0) {u : ℝ → ℝ}
     (P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) [SFinite P]
     {R : Type*} [Fintype R] (F : (R → ℝ^(N + 1)) → ℝ)
     (hF : ∀ σ, F (fun i => Real.sqrt κ • σ i) = κ * F σ) :
@@ -166,7 +164,7 @@ theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_confinement_one
   have hG (y : ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
       G' (S y) g g₀ = (G y g g₀).map U := by
     rw [hS]
-    exact (map_shcherbinaTirozziCavityGibbs_sqrt_smul hκ hu g g₀).symm
+    exact (map_shcherbinaTirozziCavityGibbs_sqrt_smul hκ g g₀).symm
   rw [← hP, integral_map_equiv T, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun d => ?_)
   change (∫ σ, F σ ∂(Measure.pi fun _ : R => G' (S d.1) d.2.1 d.2.2)) =

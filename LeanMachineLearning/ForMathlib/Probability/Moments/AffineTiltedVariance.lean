@@ -24,17 +24,11 @@ open scoped RealInnerProductSpace NNReal
 
 namespace MeasureTheory
 
-private theorem hasDerivAt_apply_add_smul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (L : E →L[ℝ] ℝ) (x v : E) :
-    HasDerivAt (fun t : ℝ => L (x + t • v)) (L v) 0 := by
-  simpa only [map_add, map_smul, smul_eq_mul, id_eq, one_mul] using
-    ((hasDerivAt_id (0 : ℝ)).mul_const (L v)).const_add (L x)
-
 private theorem hasDerivAt_comp_apply_add_smul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (L : E →L[ℝ] ℝ) (x v : E) (c : ℝ)
     {f : ℝ → ℝ} {d : ℝ} (hf : HasDerivAt f d (L x + c)) :
     HasDerivAt (fun t : ℝ => f (L (x + t • v) + c)) (d * L v) 0 :=
-  hf.comp_of_eq 0 ((hasDerivAt_apply_add_smul L x v).add_const c)
+  hf.comp_of_eq 0 ((L.hasFDerivAt.hasLineDerivAt v).add_const c)
     (by rw [zero_smul, add_zero])
 
 variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fintype ι]
@@ -52,7 +46,7 @@ private theorem hasLineDerivAt_quad_sub_sum_sub_linear
       hasDerivAt_comp_apply_add_smul (a k) x v (c k) (hu _).hasDerivAt
   simpa only [HasLineDerivAt, zero_smul, add_zero, ← mul_assoc, mul_comm κ 2,
     Pi.sub_apply] using ((hp.norm_sq.const_mul κ).fun_sub hU).fun_sub
-      (hasDerivAt_apply_add_smul b x v)
+      (b.hasFDerivAt.hasLineDerivAt v)
 
 private theorem hasLineDerivAt_linear_sub_sum_sub_const
     (κ : ℝ) {u : ℝ → ℝ} (hu' : Differentiable ℝ (deriv u))
@@ -65,7 +59,7 @@ private theorem hasLineDerivAt_linear_sub_sum_sub_const
     refine HasDerivAt.fun_sum fun k _ => ?_
     have h := hasDerivAt_comp_apply_add_smul (a k) x v (c k) (hu' _).hasDerivAt
     simpa only [sq, mul_assoc, Pi.mul_apply] using h.mul_const (a k v)
-  have hv := hasDerivAt_apply_add_smul (innerSL ℝ v) x v
+  have hv := ((innerSL ℝ v).hasFDerivAt (x := x)).hasLineDerivAt v
   simpa only [HasLineDerivAt, innerSL_apply_apply, real_inner_self_eq_norm_sq,
     real_inner_comm v _, Pi.sub_apply] using ((hv.const_mul (2 * κ)).sub hU).sub_const (b v)
 
@@ -142,7 +136,7 @@ theorem sq_apply_le_variance_tilted_mul_of_affine_potential
     dsimp only [S']
     linarith
   have hv := sq_integral_lineDeriv_le_variance_mul_integral_sq hH
-    (fun x => hasDerivAt_apply_add_smul L x v) hZ (hlin L) hS2 (integrable_const _)
+    (fun x => L.hasFDerivAt.hasLineDerivAt v) hZ (hlin L) hS2 (integrable_const _)
   change (∫ x, L v ∂μ) ^ 2 ≤ Var[(fun x => L x); μ] * ∫ x, S x ^ 2 ∂μ at hv
   rw [integral_const, probReal_univ, one_smul, hI] at hv
   exact hv.trans (mul_le_mul_of_nonneg_left hIle (variance_nonneg _ _))

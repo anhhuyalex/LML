@@ -160,9 +160,9 @@ theorem exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_le
 /-- For heat variance w times δ with δ bounded away from zero, the weight w bounds
 products of normalized smoothed derivatives even if one factor has two extra derivatives. -/
 theorem exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_div_le
-    (n : ℕ) (hn : 1 ≤ n) (D : ℝ) (L : ℝ≥0)
+    (n : ℕ) (hn : 1 ≤ n) (D : ℝ)
     {δ₀ : ℝ} (hδ₀ : 0 < δ₀) (δ₁ : ℝ) :
-    ∃ K : ℝ, 1 ≤ K ∧ ∀ u : ℝ → ℝ, LipschitzWith L u →
+    ∃ K : ℝ, 1 ≤ K ∧ ∀ u : ℝ → ℝ,
       (∃ U : ℝ, ∀ x, u x ≤ U) →
       (∀ j < n, Differentiable ℝ (iteratedDeriv j u)) →
       (∀ j, 1 ≤ j → j ≤ n → ∀ x, |iteratedDeriv j u x| ≤ D) →
@@ -174,12 +174,19 @@ theorem exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
           w * ∏ i ∈ s, |iteratedDeriv (d i) W (x i) / W (x i)| ≤ K ^ s.card := by
   let S : ℝ≥0 := ⟨Real.sqrt δ₁, Real.sqrt_nonneg δ₁⟩
   obtain ⟨K₀, hK₀, hK⟩ := exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_le
-    n D L S
+    n D D.toNNReal S
   let A := max 1 (((S : ℝ) + 1) / δ₀)
   let K := K₀ * A
   have hA : 1 ≤ A := le_max_left _ _
   have hK₁ : 1 ≤ K := one_le_mul_of_one_le_of_one_le hK₀ hA
-  refine ⟨K, hK₁, fun u hu hU hd hD δ hδ w hw => ?_⟩
+  refine ⟨K, hK₁, fun u hU hd hD δ hδ w hw => ?_⟩
+  have hu : LipschitzWith D.toNNReal u := by
+    have hD₀ : 0 ≤ D := (abs_nonneg _).trans (hD 1 le_rfl hn 0)
+    have hdiff : Differentiable ℝ u := by simpa only [iteratedDeriv_zero] using hd 0 hn
+    refine lipschitzWith_of_nnnorm_deriv_le hdiff fun x => ?_
+    rw [← NNReal.coe_le_coe, coe_nnnorm, Real.coe_toNNReal D hD₀, Real.norm_eq_abs,
+      ← iteratedDeriv_one]
+    exact hD 1 le_rfl hn x
   intro c W I s d x hsum
   rcases eq_or_lt_of_le hw.1 with hw0 | hw_pos
   · rw [← hw0, zero_mul]
