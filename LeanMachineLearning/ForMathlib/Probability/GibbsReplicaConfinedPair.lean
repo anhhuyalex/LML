@@ -297,17 +297,6 @@ section Measurability
 
 variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α] {μ' : Measure α} [SigmaFinite μ']
 
-/-- **Measurability of a σ-finite replica Gibbs average in the random environment.** -/
-theorem measurable_integral_pi_tilted_of_sigmaFinite {ι : Type*} [Fintype ι] {e : Ω → α → ℝ}
-    (he : Measurable fun p : Ω × α => e p.1 p.2) {G : Ω → (ι → α) → ℝ}
-    (hG : Measurable fun p : Ω × (ι → α) => G p.1 p.2) :
-    Measurable fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ'.tilted (e ω)) := by
-  simp_rw [pi_tilted_eq_tilted_pi]
-  have hJ : Measurable fun p : Ω × (ι → α) => ∑ i, e p.1 (p.2 i) :=
-    Finset.measurable_sum _ fun i _ => he.comp (measurable_fst.prodMk
-      ((measurable_pi_apply i).comp measurable_snd))
-  exact measurable_integral_tilted_dep hJ hG
-
 /-- **Measurability of the σ-finite replica difference in the environment.** -/
 theorem measurable_replicaDiff_tilted_of_sigmaFinite {e : Ω → α → ℝ}
     (he : Measurable fun p : Ω × α => e p.1 p.2) {h : Ω → α → ℝ}
@@ -319,8 +308,8 @@ theorem measurable_replicaDiff_tilted_of_sigmaFinite {e : Ω → α → ℝ}
     hh.comp (measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd))
   simp_rw [replicaDiff_eq]
   refine (Finset.measurable_sum _ fun i _ => ?_).sub
-    ((measurable_integral_pi_tilted_of_sigmaFinite he (hFo.mul (hhi none))).const_mul _)
-  exact measurable_integral_pi_tilted_of_sigmaFinite he (hFo.mul (hhi (some i)))
+    ((measurable_integral_pi_tilted he (hFo.mul (hhi none))).const_mul _)
+  exact measurable_integral_pi_tilted he (hFo.mul (hhi (some i)))
 
 /-- **Measurability of the σ-finite pair average in the environment.** -/
 theorem measurable_replicaPairAverage_tilted_of_sigmaFinite [LinearOrder R] {e : Ω → α → ℝ}
@@ -329,7 +318,7 @@ theorem measurable_replicaPairAverage_tilted_of_sigmaFinite [LinearOrder R] {e :
     (hF : Measurable F) :
     Measurable fun ω => replicaPairAverage (μ'.tilted (e ω)) F (U ω) := by
   simp only [replicaPairAverage_eq, replicaPairCombination_eq]
-  refine measurable_integral_pi_tilted_of_sigmaFinite (ι := Option (Option R)) he ?_
+  refine measurable_integral_pi_tilted (ι := Option (Option R)) he ?_
   have hF' : Measurable fun p : Ω × (Option (Option R) → α) =>
       F (fun r => p.2 (some (some r))) :=
     hF.comp (measurable_pi_iff.2 fun r => (measurable_pi_apply _).comp measurable_snd)

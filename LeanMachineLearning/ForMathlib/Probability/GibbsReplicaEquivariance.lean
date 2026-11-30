@@ -122,8 +122,9 @@ theorem integral_pi_tilted_comp_of_aemeasurable
 /-- **Change of variables for a finite product measure.** Integrating against the product of
 `ν.map ψ` is integrating the coordinatewise `ψ`-image against the product of `ν`; the target type
 may differ from the source. -/
-theorem integral_pi_map_equiv {ι α β : Type*} [Fintype ι] [MeasurableSpace α] [MeasurableSpace β]
-    (ν : Measure α) [IsFiniteMeasure ν] (ψ : α ≃ᵐ β) (G : (ι → β) → ℝ) :
+theorem integral_pi_map_equiv {ι α β V : Type*} [Fintype ι] [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (ν : Measure α) [IsFiniteMeasure ν] (ψ : α ≃ᵐ β) (G : (ι → β) → V) :
     ∫ σ, G σ ∂(Measure.pi fun _ : ι => ν.map ψ) =
       ∫ σ, G (fun i => ψ (σ i)) ∂(Measure.pi fun _ => ν) := by
   rw [← Measure.pi_map_pi (μ := fun _ : ι => ν) (f := fun _ => ψ)

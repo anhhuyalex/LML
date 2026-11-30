@@ -837,8 +837,8 @@ theorem exists_integrable_and_abs_le_integral_pi_tilted_prod_gaussianReal
       exact ((hE₀m.comp (measurable_fst.comp measurable_snd)).add
         (hum.comp (hdot.add ((measurable_snd.comp measurable_snd).const_mul c_A)))).sub
         (((measurable_snd.comp measurable_snd).pow_const 2).div_const 2)
-    exact measurable_integral_pi_tilted_of_sigmaFinite
-      (μ' := μ.prod (volume : Measure ℝ)) he_joint hGm
+    exact measurable_integral_pi_tilted
+      (μ := μ.prod (volume : Measure ℝ)) he_joint hGm
   set P₀ : ℝ := 1 + C₀ + B₀ + c₀ + |u 0| + |D₁| * |c_A| + 1 / 2
   set P₁ : ℝ := C₁ + |D₁| * s_A
   have hP₀ : 1 ≤ P₀ := by
@@ -2953,9 +2953,9 @@ theorem measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal
     have hG_joint : Measurable fun q : (Ω × (K → ℝ)) × (ι → E × ℝ) =>
         (fun p : Ω × (K → ℝ) => G p.2) q.1 q.2 :=
       hGm.comp ((measurable_snd.comp measurable_fst).prodMk measurable_snd)
-    have h_inner_m := measurable_integral_pi_tilted_of_sigmaFinite
-      (μ' := μ.prod (volume : Measure ℝ))
-      (e := fun (p : Ω × (K → ℝ)) (x : E × ℝ) => E₀ p.1 x.1 + u (S p.2 x) - x.2 ^ 2 / 2)
+    have h_inner_m := measurable_integral_pi_tilted
+      (μ := μ.prod (volume : Measure ℝ))
+      (E := fun (p : Ω × (K → ℝ)) (x : E × ℝ) => E₀ p.1 x.1 + u (S p.2 x) - x.2 ^ 2 / 2)
       (G := fun p : Ω × (K → ℝ) => G p.2) he_joint hG_joint
     have hJ_eq : J = fun ω => ∫ w,
         (∫ σ : ι → E × ℝ, G w σ ∂(Measure.pi fun _ : ι =>

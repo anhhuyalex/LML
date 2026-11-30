@@ -196,7 +196,7 @@ private lemma hasDerivAt_shcherbinaTirozziCavity_of_sub_const {N M : ℕ}
       ∂(Measure.pi fun _ : R_rep => G d)) cavLaw[N, M, r] := by
     have hm : Measurable fun d : Dis[N, M] =>
         ∫ σ : R_rep → ℝ^(N + 1), f σ ∂(Measure.pi fun _ : R_rep => G d) :=
-      measurable_integral_pi_tilted_of_sigmaFinite
+      measurable_integral_pi_tilted
         (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) hum s)
         (hf.comp measurable_snd)
     refine integrable_of_abs_le_cavity_disorder_pow r hm
@@ -894,7 +894,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le
       rw [Real.norm_eq_abs, (even_two_mul k).pow_abs])
   have hmeas : Measurable fun d =>
       ∫ σ, (f σ - c) ^ (2 * k) ∂(Measure.pi fun _ : J => G t d) :=
-    measurable_integral_pi_tilted_of_sigmaFinite
+    measurable_integral_pi_tilted
       (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar)
         hu1.continuous.measurable t) (((hf.sub_const c).pow_const _).comp measurable_snd)
   have hshift : (m - c) ^ (2 * k) ≤ (L ^ 2 * k / n) ^ k := by

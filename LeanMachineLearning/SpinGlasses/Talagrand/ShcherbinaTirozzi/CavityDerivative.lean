@@ -467,7 +467,7 @@ private theorem hasDerivAt_cavity_disorder_average (hκ : 0 < κ) (hrr : rBar �
     (rBar := rBar) (u := u) hκ hrr hu1 hu0 hD (m + 2)
   have hFm : ∀ s : ℝ, Measurable fun p : Dis =>
       ∫ σ, f σ ∂(Measure.pi fun _ : R => gibbs⟨s, p⟩) := fun s =>
-    measurable_integral_pi_tilted_of_sigmaFinite
+    measurable_integral_pi_tilted
       (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) hum s)
       (hf.comp measurable_snd)
   have hF'm : ∀ s : ℝ, Measurable fun p : Dis => replicaDiff (gibbs⟨s, p⟩) f (e' s p) := fun s =>
@@ -1213,7 +1213,7 @@ theorem integrable_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (hκ : 0 < �
     exists_integrable_bound_integral_pi_shcherbinaTirozziCavity hκ r hrr hu0 hu1 hD hfb
   have hmeas : Measurable fun p : Dis =>
       ∫ σ : R → ℝ^(N + 1), f p σ ∂(Measure.pi fun _ : R => G t p) :=
-    measurable_integral_pi_tilted_of_sigmaFinite
+    measurable_integral_pi_tilted
       (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar)
         hu1.continuous.measurable t) hf
   exact hBi.mono' hmeas.aestronglyMeasurable (ae_of_all _ (hB t ht))
@@ -1238,7 +1238,7 @@ theorem continuousOn_integral_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ
   have hmeas_out : ∀ t, AEStronglyMeasurable
       (fun p : Dis => ∫ σ : R → ℝ^(N + 1), f σ ∂(Measure.pi fun _ : R => G t p)) (law r) :=
-    fun t => (measurable_integral_pi_tilted_of_sigmaFinite
+    fun t => (measurable_integral_pi_tilted
       (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) hum t)
       (hf.comp measurable_snd)).aestronglyMeasurable
   obtain ⟨B, hdom_out, hbound_out⟩ :=

@@ -829,8 +829,8 @@ theorem integrable_prod_pi_tilted_prod_gaussianReal_sqrt
             (fun q => E₀ p.1 q.1 + u (S p.2 q) - q.2 ^ 2 / 2)) := by
       funext p; dsimp only [H_fn]; simp_rw [hν_eq p.1 p.2]
     rw [hH_eq]
-    exact measurable_integral_pi_tilted_of_sigmaFinite
-      (μ' := μ.prod (volume : Measure ℝ)) he_joint
+    exact measurable_integral_pi_tilted
+      (μ := μ.prod (volume : Measure ℝ)) he_joint
       (hGm.comp ((measurable_snd.comp measurable_fst).prodMk measurable_snd))
   obtain ⟨A_m, hAm0, hIm⟩ :=
     exists_integrable_and_abs_le_integral_pi_tilted_prod_gaussianReal (K := K) (ι := ι) μ hκ m

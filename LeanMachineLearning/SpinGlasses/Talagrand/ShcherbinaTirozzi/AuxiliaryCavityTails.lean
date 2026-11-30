@@ -1089,8 +1089,8 @@ theorem shcherbinaTirozziAuxCavity_state_properties {R_rep : Type*} [Fintype R_r
     exact integrable_exp_mul_sq_norm_tilted_prod_gaussianReal_of_confining volume hκ0 ha hE₀m hconf
       hum hu0 hSm
   refine ⟨fun w => (hbasic w).1, fun w => (hbasic w).2, fun Y hY =>
-    measurable_integral_pi_tilted_of_sigmaFinite
-      (μ' := (volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)) hEm (hY.comp measurable_snd)⟩
+    measurable_integral_pi_tilted
+      (μ := (volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)) hEm (hY.comp measurable_snd)⟩
 
 /-- **Eqs. (3.97), (3.98), (3.104):** along `ν_{t,v}` there is a constant `K`, depending only on
 `κ₀, h₀, D, Q, R, R_diff`, such that uniformly in `N, M, t, v`, in `0 ≤ q ≤ ρ ≤ Q`,
