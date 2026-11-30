@@ -2544,7 +2544,13 @@ At confinement one the gap is at least $(2+10D_2)^{-1}$.
 
 \begin{lemma}[Confinement one and quadratic replica moments]
 \label{lem:sg-tal:st-confinement-scaling}
-  \lean{MeasureTheory.map_tilted_smul_of_isAddHaarMeasure,
+  \lean{MeasureTheory.map_tilted_of_map_eq_smul,
+        MeasureTheory.map_tilted_smul_of_isAddHaarMeasure,
+        SpinGlasses.shcherbinaTirozziHamiltonian_smul,
+        SpinGlasses.shcherbinaTirozziCavityHamiltonian_smul,
+        SpinGlasses.map_shcherbinaTirozziGibbs_smul,
+        SpinGlasses.map_shcherbinaTirozziCavityGibbs_smul,
+        SpinGlasses.integral_integral_pi_shcherbinaTirozziCavityGibbs_smul,
         SpinGlasses.map_shcherbinaTirozziGibbs_sqrt_smul,
         SpinGlasses.map_shcherbinaTirozziCavityGibbs_sqrt_smul,
         SpinGlasses.shcherbinaTirozzi_overlaps_confinement_one,
@@ -2555,7 +2561,7 @@ At confinement one the gap is at least $(2+10D_2)^{-1}$.
   \leanok
 \talsource{Change of variables for the weighted proof of Theorem~3.2.14}
 
-Let $\kappa>0$, $a=\sqrt\kappa$, and let $u$ be measurable. Push the Gibbs
+Let $\kappa>0$ and $a=\sqrt\kappa$. Push the Gibbs
 law forward by $\sigma\mapsto a\sigma$. The resulting law has confinement
 one, field $h/a$, and potential $\widetilde u(s)=u(s/a)$. Along the cavity
 path the same change sends $(y,r,\bar r)$ to $(y/a,r/\kappa,\bar r/\kappa)$.
@@ -2597,8 +2603,11 @@ The chain rule and parameter identities are in \texttt{IteratedDerivBounds}
 and \texttt{RSParameters}.
 \end{proof}
 \begin{remark}
-The change of variables uses measurability of the potential and positivity
-of the confinement. The parameter identities follow from the algebra of
+The pointwise Hamiltonian identities hold for every scalar. The Gibbs
+pushforwards hold for every nonzero scalar and any confinement and
+potential. The quenched cavity transport allows any real normed-space-valued
+replica observable. Positivity of the confinement lets the change of
+variables put the confinement at one. The parameter identities follow from the algebra of
 Lean's total real derivatives. They apply to the four bounded derivatives
 in (3.95), with bounds after rescaling controlled by the original bounds
 and a positive lower bound for $\kappa$. The physical variance estimate
@@ -2730,16 +2739,17 @@ The location formulas and their relative estimates are in
   \leanok
 \talsource{Product estimate in the weighted proof of Eq.~(3.120)}
 
-Under the previous assumptions, take $m\ge1$, and let
-$0<\delta_0\le\delta\le\delta_1$ and $0\le w\le1$. Put
+Let $m\ge1$ and let $u$ be bounded above with derivatives through order $m$
+bounded by $D$. The first derivative bound gives Lipschitz constant $D$.
+Take $0<\delta_0\le\delta\le\delta_1$ and $0\le w\le1$. Put
 $c=\sqrt{w\delta}$. For any finite set $J$, locations $(x_j)_{j\in J}$,
 and derivative orders $(d_j)_{j\in J}$ with $\sum_{j\in J}d_j\le m+2$,
 \[
  w\prod_{j\in J}\left|\frac{W_c^{(d_j)}(x_j)}{W_c(x_j)}\right|
  \le K^{|J|}.
 \]
-The constant can be chosen from the preceding bounds and
-$\delta_0,\delta_1$. In the cavity application $m=4$ and $w=1-v$.
+The constant depends on $m,D,\delta_0,\delta_1$. In the split cavity
+calculation $m=4$ and the weight is $(1-v)/2$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -2793,6 +2803,58 @@ before Fubini. In the cavity path this is supplied by confinement of
 the spin energy and by Gaussian moments.
 \end{proof}
 
+\begin{lemma}[Splitting the Gaussian variance along the auxiliary path]
+\label{lem:sg-tal:st-gaussian-split}
+  \lean{MeasureTheory.map_tilted_comp_of_aemeasurable,
+        MeasureTheory.integral_pi_tilted_comp_of_aemeasurable,
+        MeasureTheory.integrable_prod_mul_exp_add_smul_of_integrable,
+        MeasureTheory.integral_pi_tilted_prod_add_mul_prod_eq_integral_fst,
+        MeasureTheory.integral_pi_tilted_prod_conv_eq_integral_fst,
+        MeasureTheory.integral_pi_tilted_prod_gaussianReal_eq_integral_fst_of_sq_eq_add,
+        ProbabilityTheory.measurePreserving_inl_dotProduct_inr,
+        ProbabilityTheory.dotProduct_sub_dotProduct_sumElim_smul,
+        ProbabilityTheory.exists_measurePreserving_auxCavity_split_common,
+        MeasureTheory.integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split}
+  \leanok
+\talsource{Splitting the Gaussian variance for the weighted proof of Theorem~3.2.14}
+
+Let $K$ be a finite index set, $0\le A<1$, $0\le w\le1$, $v=Aw$
+and $\delta\ge0$. Let $E$ be a measurable base energy on a sigma-finite law,
+and let the shared field at time $v$ have coefficients
+$X(x)\in\mathbb R^K$ in the moving direction and $\sqrt q$
+in the common coordinate. The field has independent thermal variance
+$(1-v)\delta$. For measurable $u$ bounded above, bounded measurable marks
+$g_j$, and a measurable replica observable $F$, assume $e^E$ and
+$F\prod_j e^{E(x_j)}$ are integrable against the respective base laws.
+Put $b^2=(1-A)\delta$ and
+\[
+W(y)=\mathbb E_\xi e^{u(y+b\xi)},\qquad
+G_j(y)=\frac{\mathbb E_\xi[g_j(y+b\xi)e^{u(y+b\xi)}]}{W(y)} .
+\]
+The marked average at time $v$ equals the marked average at time $w$
+with thermal coefficient $\sqrt{A\delta}$, potential $\log W$, and marks
+$G_j$. In the enlarged common Gaussian space, the original coefficients
+are scaled by $\sqrt A$. Each family gains a separate coordinate of
+size $\sqrt{1-A}\sqrt q$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-marked-replica-marginal}
+\emph{Step 1 (Split the thermal Gaussian).} The two independent parts
+have variances $A(1-w)\delta$ and $b^2$, which add to $(1-Aw)\delta$.
+Push the tilt forward along their sum and integrate out the second
+coordinate in each replica. Its exponential integral contributes $W$
+to the density and division by $W$ gives each new mark.
+
+\emph{Step 2 (Match the common Gaussian).} The three independent common
+coordinates have squared coefficients $A(1-w)$, $(1-A)w$, and
+$(1-A)(1-w)$ before the factor $q$. Their sum is $1-Aw$. The normalized
+linear combination preserves the standard Gaussian law and is independent
+of the moving coordinates. Transport the averaged integral by this map.
+The two added directions are orthogonal and have identical squared norms,
+so the difference of coefficient covariances is multiplied by $A$.
+\end{proof}
+
 \begin{lemma}[Transport of a replica average]
 \label{lem:sg-tal:st-replica-transport}
   \lean{MeasureTheory.integral_integral_pi_comp_eq_of_measurePreserving}
@@ -2816,6 +2878,11 @@ variables by the product of the $\pi_r$ in each conditional integral.
 The transport condition identifies the resulting product measures.
 Formalized in \texttt{MeasurePreservingSymmetry}.
 \end{proof}
+\begin{remark}
+The transport theorem takes the two measure identities as hypotheses.
+For Theorem~3.2.14 these identities must be proved for the physical
+disorder law and the simultaneous permutation of its replicas.
+\end{remark}
 
 \begin{remark}[Last-spin moments]\label{rem:sg-tal:st-theorem-3214}
 \talsource{Theorem~3.2.14}
@@ -2866,15 +2933,17 @@ Lemma~\ref{lem:sg-tal:st-smoothed-derivative-products} supplies the
 uniform bound on each product of ratios.
 Lemma~\ref{lem:sg-tal:st-marked-replica-marginal} gives the measure
 identity for integrating out the thermal variables in each marked replica.
-The second derivative formula for the normalized replica average still
-needs a Lean proof.
+Lemma~\ref{lem:sg-tal:st-gaussian-split} gives the split path identity,
+so the same derivative formula can be applied at the rescaled time.
+The second derivative bound for the model still needs a Lean proof.
 
 \emph{Step B (derivative at $v=0$).} One needs $|\varphi'(0)|\le K/N$, which the book reduces to
 \[
 \bigl|\mathbb E\bigl\langle f\,(R_{\ell,\ell'}-m)\bigr\rangle_{t,\sim}\bigr|\le\frac KN .
 \]
-This uses the value of the one-sided derivative at $v=0$; the formal derivative statements are for $0<v<1$ and give
-bounds rather than the expression needed.
+Lemma~\ref{lem:sg-tal:st-sqrt-path} gives the exact derivative on the interior.
+The one-sided value and right continuity at zero still need to be proved
+from the split path.
 
 \emph{Step C (comparisons and symmetry).} With $g=f\,(R_{\ell,\ell'}-m)$ the book compares $\nu_t(g)$ with
 $\mathbb E\langle g\rangle_{t,\sim}$, bounds $\nu_s'(g)$ by $K/N$, and uses the symmetry between sites,
@@ -2883,8 +2952,9 @@ $\mathbb E\langle g\rangle_{t,\sim}$, bounds $\nu_s'(g)$ by $K/N$, and uses the 
 \]
 The endpoint comparison and the derivative bound used for Proposition~\ref{prop:sg-tal:st-last-spin-deriv} are
 formalized for general observables and appear to apply to $g$ once $\nu_{t,s}(g^2)$ and the corresponding moments
-with the last spins are bounded by $K/N$; this has not been tried. The symmetry identity needs
-Lemma~\ref{lem:sg-tal:st-site-symmetry} for observables of several replicas.
+with the last spins are bounded by $K/N$. The symmetry identity uses
+Lemma~\ref{lem:sg-tal:st-replica-transport}; the model instance for several replicas
+remains to be proved.
 \end{remark}
 
 \begin{lemma}[Continuity of weighted averages]\label{lem:sg-tal:st-weighted-continuity}

@@ -2485,8 +2485,7 @@ theorem integral_interpolating_field_deriv_ibp
             (measurable_fst.comp ((measurable_pi_apply 0).comp measurable_snd)))).mul
           (measurable_units_cast.comp ((measurable_pi_apply i).comp
             (measurable_fst.comp ((measurable_pi_apply 1).comp measurable_snd))))
-      have hμ_fin : IsFiniteMeasure μ_s := inferInstance
-      exact @measurable_integral_pi_tilted _ _ _ _ μ_s hμ_fin _ _ E_s hEm_joint _
+      exact measurable_integral_pi_tilted (μ := μ_s) (E := E_s) hEm_joint
         ((hR_m.mul ((measurable_deriv u).comp (hS_l 0))).mul
           ((measurable_deriv u).comp (hS_l 1)))
     have hpt_sw (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
@@ -2936,7 +2935,6 @@ theorem hasDerivAt_interpolating_pressure_regrouped
     exact Integrable.of_bound hm_gk.aestronglyMeasurable
       (((N : ℝ) + 1)⁻¹ * (2 * |D₁| ^ 2))
       (ae_of_all _ fun σ => by simpa only [Real.norm_eq_abs] using hgk_bd k ω σ)
-  have hμ_fin : IsFiniteMeasure μ_s := inferInstance
   have hgk_out (k : Fin M) : Integrable
       (fun ω => ∫ σ, g_k k ω σ ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s s ω))) P := by
     have hS_l (l : Fin 2) : Measurable fun p :
@@ -2950,7 +2948,7 @@ theorem hasDerivAt_interpolating_pressure_regrouped
         ((measurable_deriv u).comp (hS_l 0))).mul ((measurable_deriv u).comp (hS_l 1)))
     have hm : Measurable fun ω =>
         ∫ σ, g_k k ω σ ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s s ω)) :=
-      @measurable_integral_pi_tilted _ _ _ _ μ_s hμ_fin _ _ (E_s s) hEm_joint (g_k k) hgk_joint
+      measurable_integral_pi_tilted (μ := μ_s) (E := E_s s) (G := (g_k k)) hEm_joint hgk_joint
     exact Integrable.of_bound hm.aestronglyMeasurable (((N : ℝ) + 1)⁻¹ * (2 * |D₁| ^ 2))
       (ae_of_all _ fun ω => by
         have := hprob_ω ω
@@ -2971,7 +2969,7 @@ theorem hasDerivAt_interpolating_pressure_regrouped
         (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ := g_r σ
     have hm : Measurable fun ω =>
         ∫ σ, G_r ω σ ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s s ω)) :=
-      @measurable_integral_pi_tilted _ _ _ _ μ_s hμ_fin _ _ (E_s s) hEm_joint G_r
+      measurable_integral_pi_tilted (μ := μ_s) (E := E_s s) (G := G_r) hEm_joint
         (measurable_const.mul ((hR_obs_m.comp measurable_snd).sub_const q))
     exact Integrable.of_bound hm.aestronglyMeasurable (|r| * 2) (ae_of_all _ fun ω => by
       have := hprob_ω ω
@@ -3035,7 +3033,7 @@ theorem hasDerivAt_interpolating_pressure_regrouped
             (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ := R_obs σ
         have hm : Measurable fun ω =>
             ∫ σ, G_R ω σ ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s s ω)) :=
-          @measurable_integral_pi_tilted _ _ _ _ μ_s hμ_fin _ _ (E_s s) hEm_joint G_R
+          measurable_integral_pi_tilted (μ := μ_s) (E := E_s s) (G := G_R) hEm_joint
             (hR_obs_m.comp measurable_snd)
         exact Integrable.of_bound hm.aestronglyMeasurable 1 (ae_of_all _ fun ω => by
           have := hprob_ω ω

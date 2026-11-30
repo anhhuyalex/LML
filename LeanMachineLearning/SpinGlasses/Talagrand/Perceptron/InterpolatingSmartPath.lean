@@ -3140,26 +3140,23 @@ private lemma exists_hasDerivAt_interpSP_abs_le_of_pair_bound
     dsimp only [F, U_ls]
     rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
     exact (hCf _).trans (le_abs_self _)
+  have hE_m := measurable_interpSPEnergy (N := N) (M := M + 1) hu.measurable s t q r
+  have h1_out (i j : Option (Option R)) :=
+    integrable_integral_pi_tilted (μ := interpSPBase N (M + 1)) (P := P)
+      hE_m hμ_prob (h1_m i j) (h1_b i j)
+  have h2_out (i j : Option (Option R)) :=
+    integrable_integral_pi_tilted (μ := interpSPBase N (M + 1)) (P := P)
+      hE_m hμ_prob (h2_m i j) (h2_b i j)
   have hexp1 := integral_replicaPairAverage_eq_combination P μ F U_pot
     (fun i j ω => Integrable.of_bound
       ((h1_m i j).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
       (|C_f| * |D| ^ 2) (ae_of_all _ fun τ => by simpa using h1_b i j ω τ))
-    (fun i j => Integrable.of_bound
-      (measurable_integral_pi_tilted (μ := interpSPBase N (M + 1))
-        (measurable_interpSPEnergy hu.measurable s t q r) (h1_m i j)).aestronglyMeasurable
-      (|C_f| * |D| ^ 2) (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs]
-        exact abs_integral_le_of_forall_abs_le _ (h1_b i j ω)))
+    h1_out
   have hexp2 := integral_replicaPairAverage_eq_combination P μ F (fun _ => U_ls)
     (fun i j ω => Integrable.of_bound
       ((h2_m i j).comp (measurable_const (a := ω).prodMk measurable_id)).aestronglyMeasurable
       |C_f| (ae_of_all _ fun τ => by simpa using h2_b i j ω τ))
-    (fun i j => Integrable.of_bound
-      (measurable_integral_pi_tilted (μ := interpSPBase N (M + 1))
-        (measurable_interpSPEnergy hu.measurable s t q r) (h2_m i j)).aestronglyMeasurable
-      |C_f| (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs]
-        exact abs_integral_le_of_forall_abs_le _ (h2_b i j ω)))
+    h2_out
   dsimp only at hexp1 hexp2
   refine ⟨_, hderiv, ?_⟩
   let I_pot := ∫ ω, replicaPairAverage (μ ω) F (U_pot ω) ∂P

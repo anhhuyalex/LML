@@ -293,7 +293,6 @@ private lemma integral_empirical_variance_sq_eq_last_row
           f ω σ
         ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P := by
   intro α P_g P_z P_z' P μ_s S_fn E_s ν_s f
-  have hμ_fin : IsFiniteMeasure μ_s := inferInstance
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
   have hEm_joint := measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu s q r
   have hS_slice (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
@@ -365,8 +364,8 @@ private lemma integral_empirical_variance_sq_eq_last_row
       (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact hgk_b k ω σ)
   have hgk_out (k : Fin (M + 1)) :
       Integrable (fun ω => ∫ σ, g_k k ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P := by
-    have hm := @measurable_integral_pi_tilted _ _ _ _ μ_s hμ_fin _ _ E_s hEm_joint
-      (g_k k) (hgk_joint k)
+    have hm := measurable_integral_pi_tilted (μ := μ_s) (E := E_s) (G := (g_k k))
+      hEm_joint (hgk_joint k)
     exact Integrable.of_bound hm.aestronglyMeasurable (C_g ^ 2)
       (ae_of_all _ fun ω => by
         rw [Real.norm_eq_abs]
@@ -393,8 +392,8 @@ private lemma integral_empirical_variance_sq_eq_last_row
         (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
       ∫ σ, g_k (Fin.last M) ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)
     have hΨ_m : Measurable Ψ_last :=
-      @measurable_integral_pi_tilted _ _ _ _ μ_s hμ_fin _ _ E_s hEm_joint
-        (g_k (Fin.last M)) (hgk_joint (Fin.last M))
+      measurable_integral_pi_tilted (μ := μ_s) (E := E_s) (G := (g_k (Fin.last M)))
+        hEm_joint (hgk_joint (Fin.last M))
     have hpt_sw (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
         Ψ_last (interpConstraintDisorderSwap k (Fin.last M) ω) =
           ∫ σ, g_k k ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) := by
@@ -497,7 +496,6 @@ theorem integral_empirical_variance_split_le
       (α * |D₁| ^ 2 + |r|) * |D₁| ^ 2 / ((N : ℝ) + 1) := by
   intro α P_g P_z P_z' P μ_s S_fn E_s ν_s f fMinus
   have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
-  have hμ_fin : IsFiniteMeasure μ_s := inferInstance
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
   have hS_joint (k : Fin (M + 1)) := measurable_interpField_joint (L := N + 1) (M := M + 1) s q k
   have hEm_joint := measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu s q r
@@ -594,8 +592,8 @@ theorem integral_empirical_variance_split_le
       (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact hgk_b k ω σ)
   have hgk_out (k : Fin (M + 1)) :
       Integrable (fun ω => ∫ σ, g_k k ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P := by
-    have hm := @measurable_integral_pi_tilted _ _ _ _ μ_s hμ_fin _ _ E_s hEm_joint
-      (g_k k) (hgk_joint k)
+    have hm := measurable_integral_pi_tilted (μ := μ_s) (E := E_s) (G := (g_k k))
+      hEm_joint (hgk_joint k)
     exact Integrable.of_bound hm.aestronglyMeasurable (C_g ^ 2)
       (ae_of_all _ fun ω => by
         rw [Real.norm_eq_abs]
@@ -647,8 +645,8 @@ theorem integral_empirical_variance_split_le
       (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact hgminus_b ω σ)
   have hgminus_out :
       Integrable (fun ω => ∫ σ, g_minus ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P := by
-    have hm := @measurable_integral_pi_tilted _ _ _ _ μ_s hμ_fin _ _ E_s hEm_joint
-      g_minus hgminus_joint
+    have hm := measurable_integral_pi_tilted (μ := μ_s) (E := E_s) (G := g_minus)
+      hEm_joint hgminus_joint
     exact Integrable.of_bound hm.aestronglyMeasurable (C_g ^ 2)
       (ae_of_all _ fun ω => by
         rw [Real.norm_eq_abs]

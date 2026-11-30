@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 
+public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaGaussianSplit
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedSteinBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
 
@@ -309,5 +310,86 @@ theorem integrable_shcherbinaTirozziAuxCavity_shared {κ h : ℝ} (hκ : 0 < κ)
     X Y hXm hXb (Real.sqrt (ρ - q)) hu hu0 hD₁ hv0 hv1 hGm hGb
   simp only [← hS] at hmain
   exact hmain
+
+/-- The marked Shcherbina--Tirozzi auxiliary cavity path with a fixed part of the thermal
+variance integrated out. Confinement supplies the integrability of the original replica
+weight at each fixed realization of the base disorder. -/
+theorem integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split
+    {κ h : ℝ} (hκ : 0 < κ) (r : ℝ≥0) {rBar : ℝ} (hrr : rBar ≤ r)
+    {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) {u : ℝ → ℝ} (hu : Measurable u)
+    (hu₀ : ∀ x, u x ≤ 0) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f)
+    {C : ℝ} {m : ℕ} (hfb : ∀ σ, |f σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
+    {g : R → ℝ → ℝ} (hg : ∀ j, Measurable (g j)) {B : ℝ} (hgB : ∀ j y, |g j y| ≤ B)
+    {q ρ A w : ℝ} (hqρ : q ≤ ρ) (hA₀ : 0 ≤ A) (hA₁ : A < 1)
+    (hw₀ : 0 ≤ w) (hw₁ : w ≤ 1) :
+    let P := (gaussianReal 0 r).prod
+      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
+    let γ := gaussianReal 0 1
+    let ν := (volume : Measure (ℝ^(N + 1))).prod γ
+    let E (d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) (x : ℝ^(N + 1)) :=
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 x
+    let b := Real.sqrt ((1 - A) * (ρ - q))
+    let W (y : ℝ) := ∫ z, Real.exp (u (y + b * z)) ∂γ
+    let G (j : R) (y : ℝ) := (∫ z, g j (y + b * z) * Real.exp (u (y + b * z)) ∂γ) / W y
+    let s := Real.sqrt (1 - A) * Real.sqrt q
+    let X (x : ℝ^(N + 1)) (i : Fin (N + 1)) :=
+      (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * x i)
+    let X' (x : ℝ^(N + 1)) : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
+      Sum.elim (Real.sqrt A • Sum.elim (X x) (0 : Unit → ℝ)) ![s, 0]
+    let Y' : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
+      Sum.elim (Real.sqrt A • Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ => Real.sqrt q)) ![0, s]
+    let S (ω : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
+      Real.sqrt (A * w) * ((Real.sqrt (N + 1))⁻¹ *
+        ((∑ i : Fin N, ω (Sum.inl i.castSucc) * p.1 i.castSucc) +
+          Real.sqrt t * (ω (Sum.inl (Fin.last N)) * p.1 (Fin.last N)))) +
+        Real.sqrt (1 - A * w) * (Real.sqrt q * ω (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
+    let S' (ω : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ) (p : ℝ^(N + 1) × ℝ) :=
+      Real.sqrt w * (X' p.1 ⬝ᵥ ω) +
+        Real.sqrt (1 - w) * (Y' ⬝ᵥ ω + Real.sqrt (A * (ρ - q)) * p.2)
+    (∫ d, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, (∏ j, g j (S ω (σ j))) * f (fun j => (σ j).1)
+      ∂(Measure.pi fun _ : R => ν.tilted fun p => E d p.1 + u (S ω p))
+      ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ) ∂P) =
+    ∫ d, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, (∏ j, G j (S' ω (σ j))) * f (fun j => (σ j).1)
+      ∂(Measure.pi fun _ : R => ν.tilted fun p => E d p.1 + Real.log (W (S' ω p)))
+      ∂(Measure.pi fun _ : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 => γ) ∂P := by
+  intro P γ ν E b W G s X X' Y' S S'
+  refine integral_congr_ae (ae_of_all _ fun d => ?_)
+  have hEm : Measurable (E d) := Measurable.of_uncurry_left (measurable_cavity_exponent hu t)
+  have hconf (x : ℝ^(N + 1)) : E d x ≤
+      0 + (|h| * (∑ i, |d.2.2 i|) + |d.1|) * ‖x‖ - κ * ‖x‖ ^ 2 := by
+    simpa only [zero_add] using neg_shcherbinaTirozziCavityHamiltonian_le
+      κ h d.1 hrr ht₀ ht₁ hu₀ d.2.1 d.2.2 x
+  have hE := integrable_exp_of_confining (μ := volume) hκ hEm hconf
+  have hfi := integrable_pi_mul_exp_of_confining (μ := volume) hκ hEm hconf hf hfb
+  have hfi' : Integrable (fun x : R → ℝ^(N + 1) => (∏ j, Real.exp (E d (x j))) * f x)
+      (Measure.pi fun _ : R => volume) := by
+    simpa only [Real.exp_sum, mul_comm] using hfi
+  have hX (i) : Measurable (fun x => X x i) :=
+    ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable.const_mul _).const_mul _
+  have h := integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split hE hEm X hX
+    hu hu₀ hf hfi' hg hgB q (sub_nonneg.2 hqρ) hA₀ hA₁ hw₀ hw₁
+  let L (ω : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
+    Real.sqrt (A * w) * (X p.1 ⬝ᵥ fun i => ω (Sum.inl i)) +
+      Real.sqrt (1 - A * w) * Real.sqrt q * ω (Sum.inr ()) +
+      Real.sqrt (1 - A * w) * Real.sqrt (ρ - q) * p.2
+  have hdot (ω : Fin (N + 1) ⊕ Unit → ℝ) (x : ℝ^(N + 1)) :
+      X x ⬝ᵥ (fun i => ω (Sum.inl i)) = (Real.sqrt (N + 1))⁻¹ *
+        ((∑ i : Fin N, ω (Sum.inl i.castSucc) * x i.castSucc) +
+          Real.sqrt t * (ω (Sum.inl (Fin.last N)) * x (Fin.last N))) := by
+    have hcast (i : Fin N) : (i.castSucc : Fin (N + 1)) ≠ Fin.last N := (Fin.castSucc_lt_last i).ne
+    simp only [X, dotProduct, Fin.sum_univ_castSucc, hcast, reduceIte, one_mul, ite_true]
+    rw [mul_add, Finset.mul_sum]
+    congr 1
+    · exact Finset.sum_congr rfl fun i _ => by ring
+    · ring
+  have hS (ω) (p) : L ω p = S ω p := by
+    dsimp only [L, S]
+    rw [hdot]
+    ring
+  change (∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, (∏ j, g j (L ω (σ j))) * f (fun j => (σ j).1)
+      ∂(Measure.pi fun _ : R => ν.tilted fun p => E d p.1 + u (L ω p))
+      ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ)) = _ at h
+  simpa only [hS] using h
 
 end SpinGlasses

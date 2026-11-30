@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Exchangeable
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEquivariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 
@@ -193,18 +194,17 @@ theorem shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ} (hu : Me
   rw [e1, e2] at hm
   exact hm.symm
 
-/-- **Symmetry between sites** after averaging over the disorder: the law of any quenched average
-is unchanged when the observable is composed with a permutation of the sites. -/
-theorem integral_shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ} (hu : Measurable u)
-    (π : Equiv.Perm (Fin N)) (Φ : ℝ^N → ℝ) (F : ℝ → ℝ) :
-    ∀ P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ)),
-      P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1) →
-      ∫ d, F (∫ σ, Φ σ ∂(volume.tilted fun σ =>
-          -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂P =
-        ∫ d, F (∫ σ, Φ ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm σ)
-          ∂(volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂P := by
-  intro P hP
+private theorem exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm
+    (κ h : ℝ) {u : ℝ → ℝ} (hu : Measurable u) (π : Equiv.Perm (Fin N))
+    {P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ))}
+    (hP : P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :
+    let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
+      (volume : Measure (ℝ^N)).tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+    ∃ T : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ≃ᵐ ((Fin M → Fin N → ℝ) × (Fin N → ℝ)),
+      MeasurePreserving T P P ∧ ∀ d, G (T d) = (G d).map
+        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm := by
+  intro G
   set c : (Fin N → ℝ) ≃ᵐ (Fin N → ℝ) :=
     MeasurableEquiv.piCongrLeft (fun _ : Fin N => ℝ) π.symm with hc
   have hca : ∀ (a : Fin N → ℝ) i, c a i = a (π i) := fun a i => by
@@ -218,14 +218,52 @@ theorem integral_shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ}
   have hCmp : MeasurePreserving C P P := by
     rw [hP]
     exact (measurePreserving_pi _ _ fun _ => hcmp).prod hcmp
-  rw [← hCmp.integral_comp C.measurableEmbedding]
-  refine integral_congr_ae (ae_of_all _ fun d => ?_)
+  refine ⟨C, hCmp, fun d => ?_⟩
   have hCd : C d = (fun k i => d.1 k (π i), fun i => d.2 (π i)) :=
     Prod.ext (funext fun k => funext fun i => hca (d.1 k) i) (funext fun i => hca d.2 i)
-  simp only [hCd]
-  rw [shcherbinaTirozziGibbs_comp_perm κ h hu d.1 d.2 π]
+  simpa only [hCd, G] using shcherbinaTirozziGibbs_comp_perm κ h hu d.1 d.2 π
+
+/-- **Symmetry between sites** after averaging over the disorder: the law of any quenched average
+is unchanged when the observable is composed with a permutation of the sites. -/
+theorem integral_shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ} (hu : Measurable u)
+    (π : Equiv.Perm (Fin N)) (Φ : ℝ^N → ℝ) (F : ℝ → ℝ) :
+    ∀ P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ)),
+      P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin N => gaussianReal 0 1) →
+      ∫ d, F (∫ σ, Φ σ ∂(volume.tilted fun σ =>
+          -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂P =
+        ∫ d, F (∫ σ, Φ ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm σ)
+          ∂(volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂P := by
+  intro P hP
+  obtain ⟨T, hT, hG⟩ := exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h hu π hP
+  rw [← hT.integral_comp T.measurableEmbedding]
+  refine integral_congr_ae (ae_of_all _ fun d => ?_)
+  rw [hG]
   exact congrArg F (integral_map_equiv
     (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm.toHomeomorph.toMeasurableEquiv Φ)
+
+/-- The quenched Gibbs average is invariant when the same site permutation is applied
+to each of finitely many replicas. -/
+theorem integral_integral_pi_shcherbinaTirozziGibbs_comp_perm
+    (κ h : ℝ) {u : ℝ → ℝ} (hu : Measurable u)
+    (π : Equiv.Perm (Fin N)) {R V : Type*} [Fintype R]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] (F : (R → ℝ^N) → V)
+    (P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ)))
+    (hP : P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :
+    let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
+      (volume : Measure (ℝ^N)).tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+    (∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => G d) ∂P) =
+      ∫ d, ∫ σ, F (fun r => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm (σ r))
+        ∂(Measure.pi fun _ : R => G d) ∂P := by
+  intro G
+  obtain ⟨T, hT, hG⟩ := exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h hu π hP
+  have (d) : SigmaFinite (G d) := by
+    dsimp only [G]
+    infer_instance
+  exact integral_integral_pi_comp_eq_of_measurePreserving (fun d (_ : R) => G d) hT
+    (fun _ => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm.toHomeomorph.toMeasurableEquiv)
+    (ae_of_all _ fun d _ => hG d) F
 
 /-- **The symmetry step of Proposition 3.2.4:** if `𝔼 ⟨‖σ‖²⟩` is finite, then the quenched
 self-overlap is `ρ = ν (ε²)` and the quenched overlap is `q = ν (⟨ε⟩²)`, where `ε` is the last
