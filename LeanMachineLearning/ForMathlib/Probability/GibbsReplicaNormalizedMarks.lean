@@ -149,11 +149,13 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
   simp_rw [fun r x => (hcorr r x).2, fun r x => (hcorr r x).1, hU₂, hU₁]
   apply congrArg ((1 / 2 : ℝ) * ·)
   let nR := (Fintype.card R : ℝ)
-  refine congrArg₂ (· + ·) ?_ (congrArg ((nR * (nR + 1)) * ·) ?twoNew)
-  refine congrArg₂ (· - ·) ?_ (congrArg (nR * ·) ?offNewLeft)
-  refine congrArg₂ (· - ·) ?_ (congrArg (nR * ·) ?diagNew)
-  refine congrArg₂ (· - ·) ?_ (congrArg (nR * ·) ?offNewRight)
-  refine congrArg₂ (· + ·) ?diag ?off
+  refine congrArg₂ (· + ·)
+    (congrArg₂ (· - ·)
+      (congrArg₂ (· - ·)
+        (congrArg₂ (· - ·) (congrArg₂ (· + ·) ?diag ?off) (congrArg (nR * ·) ?offNewRight))
+        (congrArg (nR * ·) ?diagNew))
+      (congrArg (nR * ·) ?offNewLeft))
+    (congrArg ((nR * (nR + 1)) * ·) ?twoNew)
   case' diag =>
     refine Finset.sum_congr rfl fun i _ => ?_
   case' off =>

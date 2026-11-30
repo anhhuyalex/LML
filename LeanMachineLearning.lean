@@ -21,6 +21,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalIntegralDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LinearODEScalar
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SaddleEnvelope
@@ -65,6 +66,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 public import LeanMachineLearning.ForMathlib.Data.Finset.ProdSubtype
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
+public import LeanMachineLearning.ForMathlib.Data.Matrix.DotProduct
 public import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
 public import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.ChainRule
@@ -207,6 +209,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaDiffDerivat
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEstimates
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaGaussianSplit
+public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaNormalizedMarks
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaPairBound
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaPairBridge
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaPointMass

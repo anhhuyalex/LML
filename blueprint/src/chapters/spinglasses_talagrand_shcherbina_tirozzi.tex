@@ -2777,12 +2777,13 @@ remaining factors separately, then multiply their bounds.
         differentiable_and_abs_deriv_le_iteratedDeriv_div_self,
         deriv_iteratedDeriv_div_self_add_mul_deriv_log,
         ProbabilityTheory.differentiable_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal,
-        ProbabilityTheory.integral_iteratedDeriv_exp_div_mul_exp_gaussianReal,
-        ProbabilityTheory.exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_div_le}
+        ProbabilityTheory.integral_iteratedDeriv_exp_div_mul_exp,
+        ProbabilityTheory.exists_differentiable_iteratedDeriv_and_abs_div_le_gaussian_smoothing,
+        ProbabilityTheory.differentiable_and_abs_deriv_deriv_le_log_integral_exp_comp_add_gaussianReal}
   \leanok
 \talsource{Field derivatives for the weighted form of Eq.~(3.120)}
 
-Let $W$ be a positive weight with derivatives through order $j+2$.
+Let $W$ be a nonvanishing real function with derivatives through order $j+2$.
 For $Q_j=W^{(j)}/W$ and $U=\log W$,
 \begin{align*}
 Q'_j+Q_j U' &= Q_{j+1},\\
@@ -2791,10 +2792,11 @@ Q''_j+2Q'_j U'+Q_j U''+Q_j(U')^2 &= Q_{j+2}.
 If all the required ratios have absolute value at most $K\ge1$, the
 first and second derivatives of $Q_j$ have bounds $2K^2$ and $6K^3$.
 For a bounded-above potential with bounded derivatives through order
-$m\ge1$, its Boltzmann weight smoothed at a fixed positive scale has
-derivatives through $m+2$ and all these ratios are bounded. Averaging
-an original mark $(e^u)^{(j)}/e^u$ against the smoothing weight gives
-the mark $W^{(j)}/W$ for $j\le m$.
+$m\ge1$, its Boltzmann weight smoothed at a fixed nonzero Gaussian scale is positive, is bounded
+above by $e^{\sup u}$, has derivatives through $m+2$, and has all these
+ratios bounded. Averaging an original mark $(e^u)^{(j)}/e^u$ against
+its smoothing weight gives $W^{(j)}/W$ for $j\le m$ with any finite
+smoothing measure.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -2802,10 +2804,57 @@ the mark $W^{(j)}/W$ for $j\le m$.
 The quotient rule gives $Q'_j=Q_{j+1}-Q_j Q_1$. Differentiate again
 and use $U'=Q_1$. The two displayed identities follow by cancellation.
 Taking absolute values in the quotient formulas bounds the derivatives.
-At fixed positive scale apply the Gaussian location derivative formulas.
+At fixed nonzero scale apply the Gaussian location derivative formulas.
 The weighted bound with weight one and a single mark bounds each ratio.
 For an original mark, cancel the Boltzmann weight before differentiating
-the Gaussian integral through order $j$.
+the smoothing integral through order $j$.
+\end{proof}
+
+\begin{lemma}[Gaussian path derivative with normalized marks]
+\label{lem:sg-tal:st-normalized-mark-path}
+  \lean{MeasureTheory.hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div}
+  \leanok
+\talsource{The first differentiation in the proof of Theorem~3.2.14}
+
+Use the confined Gaussian path of Lemma~\ref{lem:sg-tal:st-sqrt-path} with
+potential $U=\log W$ for $0<W\le1$. Suppose $W$ is differentiable through
+order $n+2$ and the ratios $Q_j=W^{(j)}/W$ are uniformly bounded there.
+Write $J_v(F,d)$ for the quenched average of $F\prod_{i\in R}Q_{d_i}(S_v^i)$
+with $d_i\le n$, using the same path for added replicas. On $(0,1)$,
+\begin{align*}
+2\frac{d}{dv}J_v(F,d)={}&\sum_{i\in R}J_v(F D_i,d+2e_i)\\
+ &+\sum_{i\ne j\in R}J_v(F C_{ij},d+e_i+e_j)\\
+ &-r\sum_{i\in R}J_v(F C_{ia},d+e_i+e_a)\\
+ &-rJ_v(F D_a,d+2e_a)\\
+ &-r\sum_{j\in R}J_v(F C_{aj},d+e_j+e_a)\\
+ &+r(r+1)J_v(F C_{ab},d+e_a+e_b).
+\end{align*}
+Here $r=|R|$, $a,b$ are fresh replicas, $d$ extends by zero, and $e_i$
+adds one at index $i$. The coefficient for a diagonal is
+$D_i=X(x_i)\cdot X(x_i)-(Y\cdot Y+c^2)$, and for an off-diagonal pair
+it is $C_{ij}=X(x_i)\cdot X(x_j)-Y\cdot Y$. The measurability and
+polynomial growth requirements on $F$ and $X$ are those of the confined
+path lemma.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-sqrt-path,lem:sg-tal:st-normalized-derivative-marks}
+\emph{Step 1 (Apply the confined path formula).}
+The quotient bounds give its hypotheses on the marks and on $U$.
+In particular $U'=Q_1$ and $U''=Q_2-Q_1^2$.
+
+\emph{Step 2 (Collect the order increments).}
+Each differentiation of a mark together with its Boltzmann weight
+raises its order. For an original replica the substitutions are
+\[
+Q'_j+Q_j U'=Q_{j+1},\qquad
+Q''_j+2Q'_j U'+Q_j U''+Q_j(U')^2=Q_{j+2}.
+\]
+For a fresh replica the differentiated weight gives $Q_1$ or $Q_2$.
+Reinsert each updated factor into the full product over replicas.
+Every term raises the total order by two. The fixed-scale hypotheses
+are used to differentiate. A bound uniform as the scale tends to zero
+comes from Lemma~\ref{lem:sg-tal:st-smoothed-derivative-products}.
 \end{proof}
 
 \begin{lemma}[Integrating out an auxiliary coordinate in each replica]
@@ -2854,9 +2903,10 @@ the spin energy and by Gaussian moments.
         MeasureTheory.integral_pi_tilted_prod_conv_eq_integral_fst,
         MeasureTheory.integral_pi_tilted_prod_gaussianReal_eq_integral_fst_of_sq_eq_add,
         ProbabilityTheory.measurePreserving_inl_dotProduct_inr,
-        ProbabilityTheory.dotProduct_sub_dotProduct_sumElim_smul,
-        ProbabilityTheory.exists_measurePreserving_auxCavity_split_common,
+        dotProduct_sub_dotProduct_sumElim_smul,
+        ProbabilityTheory.exists_measurePreserving_sqrt_path_split_common,
         MeasureTheory.integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split,
+        SpinGlasses.auxCavity_split_field_coefficients,
         SpinGlasses.integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split}
   \leanok
 \talsource{Splitting the Gaussian variance for the weighted proof of Theorem~3.2.14}
@@ -2896,7 +2946,12 @@ linear combination preserves the standard Gaussian law and is independent
 of the moving coordinates. Transport the averaged integral by this map.
 The two added directions are orthogonal and have identical squared norms,
 so the difference of coefficient covariances is multiplied by $A$.
-In the Shcherbina--Tirozzi instance, the confining energy bounds the
+In the model, for $0\le t,A\le1$ and $0\le q\le\rho$, the explicit
+vectors are orthogonal, measurable and grow at most linearly in the
+spin norm. Their diagonal and off-diagonal differences are
+$A(R^t_{i,i}-\rho)$ and $A(R^t_{i,j}-q)$. The physical parameters
+satisfy these overlap inequalities by the variance and overlap estimates.
+The confining energy bounds the
 normalizer and the polynomially growing replica numerator at fixed disorder.
 \end{proof}
 
@@ -2904,7 +2959,8 @@ normalizer and the polynomially growing replica numerator at fixed disorder.
 \label{lem:sg-tal:st-replica-transport}
   \lean{MeasureTheory.integral_integral_pi_comp_eq_of_measurePreserving,
         SpinGlasses.integral_integral_pi_shcherbinaTirozziGibbs_comp_perm,
-        SpinGlasses.integral_integral_pi_mul_last_eq_mul_overlap}
+        SpinGlasses.integral_integral_pi_mul_last_eq_mul_overlap,
+        SpinGlasses.integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth}
   \leanok
 \talsource{Site symmetry in the proof of Theorem~3.2.14}
 
@@ -2933,7 +2989,10 @@ variables in every Gibbs replica. Thus for a permutation-invariant
 observable $F$, the average of $F\varepsilon_a\varepsilon_b$ equals the
 average of $F R_{a,b}$. Indeed the integrals of the site contributions
 agree, and their average over all $N+1$ sites is the overlap.
-This step uses inner and outer integrability of the finite sum.
+The generic form uses integrability inside the Gibbs average and over
+its disorder. The physical corollary proves both from $\kappa>0$,
+$u\le0$, a bounded first derivative of $u$, and measurability and
+polynomial growth of $F$. The two replica indices can be equal.
 \end{remark}
 
 \begin{remark}[Last-spin moments]\label{rem:sg-tal:st-theorem-3214}
@@ -2986,7 +3045,8 @@ uniform bound on each product of ratios.
 Lemma~\ref{lem:sg-tal:st-marked-replica-marginal} gives the measure
 identity for integrating out the thermal variables in each marked replica.
 Lemma~\ref{lem:sg-tal:st-gaussian-split} gives the split path identity,
-so the same derivative formula can be applied at the rescaled time.
+and Lemma~\ref{lem:sg-tal:st-normalized-mark-path} gives the exact first
+derivative at the rescaled time.
 The second derivative bound for the model still needs a Lean proof.
 
 \emph{Step B (derivative at $v=0$).} One needs $|\varphi'(0)|\le K/N$, which the book reduces to

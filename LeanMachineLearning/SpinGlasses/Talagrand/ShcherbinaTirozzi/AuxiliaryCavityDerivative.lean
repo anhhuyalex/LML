@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Data.Matrix.DotProduct
 import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaGaussianSplit
@@ -61,7 +62,10 @@ theorem exists_auxCavity_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) 
       (∀ x y, X x ⬝ᵥ X y = ((N : ℝ) + 1)⁻¹ *
         ((∑ i : Fin N, x i.castSucc * y i.castSucc) +
           t * (x (Fin.last N) * y (Fin.last N)))) ∧
-      (∀ k, Measurable fun x => X x k) ∧ ∀ k x, |X x k| ≤ 1 * (1 + ‖x‖) ^ 1 := by
+      (∀ k, Measurable fun x => X x k) ∧ (∀ k x, |X x k| ≤ 1 * (1 + ‖x‖) ^ 1) ∧
+      X = (fun x => Sum.elim
+        (fun i => (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * x i))
+        (0 : Unit → ℝ)) ∧ Y = Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ : Unit => Real.sqrt q) := by
   have hcast : ∀ i : Fin N, (i.castSucc : Fin (N + 1)) ≠ Fin.last N := fun i =>
     (Fin.castSucc_lt_last i).ne
   have hsN : |(Real.sqrt (N + 1))⁻¹| ≤ 1 := by
@@ -75,11 +79,12 @@ theorem exists_auxCavity_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) 
       · simp
     rw [abs_mul]
     exact (mul_le_mul hsN h1 (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
-  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb⟩ := exists_weighted_field_coefficients
-    (fun i : Fin (N + 1) => (Real.sqrt (N + 1))⁻¹ * if i = Fin.last N then Real.sqrt t else 1)
-    zero_le_one hs (Real.sqrt q)
-  refine ⟨X, Y, fun x w => ?_, hY, horth, hYY, fun x y => ?_, hXm, fun k x => by
-    simpa only [pow_one] using hXb k x⟩
+  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb, hX_eq, hY_eq⟩ :=
+    exists_weighted_field_coefficients
+      (fun i : Fin (N + 1) => (Real.sqrt (N + 1))⁻¹ * if i = Fin.last N then Real.sqrt t else 1)
+      zero_le_one hs (Real.sqrt q)
+  refine ⟨X, Y, fun x w => ?_, hY, horth, hYY, fun x y => ?_, hXm,
+    fun k x => by simpa only [pow_one] using hXb k x, ?_, hY_eq⟩
   · rw [hX, Fin.sum_univ_castSucc, mul_add, Finset.mul_sum]
     simp only [hcast, reduceIte, mul_one]
     congr 1
@@ -91,6 +96,8 @@ theorem exists_auxCavity_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) 
     rw [hXX, Fin.sum_univ_castSucc, mul_add, Finset.mul_sum]
     simp only [hcast, reduceIte, mul_one, mul_pow, hs2, ht]
     ring
+  · rw [hX_eq]
+    simp only [mul_assoc]
 
 /-- The coefficient vectors at the full-spin endpoint `t = 1`, where the field is the plain
 inner product of the spins with the Gaussians. -/
@@ -101,7 +108,7 @@ theorem exists_auxCavity_field_coefficients_one (N : ℕ) (q : ℝ) :
       (∀ x, X x ⬝ᵥ Y = 0) ∧ Y ⬝ᵥ Y = Real.sqrt q * Real.sqrt q ∧
       (∀ x y, X x ⬝ᵥ X y = ((N : ℝ) + 1)⁻¹ * ∑ i, x i * y i) ∧
       (∀ k, Measurable fun x => X x k) ∧ ∀ k x, |X x k| ≤ 1 * (1 + ‖x‖) ^ 1 := by
-  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb⟩ :=
+  obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb, -, -⟩ :=
     exists_auxCavity_field_coefficients N (t := 1) zero_le_one le_rfl q
   refine ⟨X, Y, fun x w => ?_, hY, horth, hYY, fun x y => ?_, hXm, hXb⟩
   · rw [hX]
@@ -184,7 +191,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le [DecidableEq R] {κ 
   have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
   have hrr0 : 0 ≤ (r : ℝ) - rBar := sub_nonneg.2 hrr
   -- the field as a linear form in the shared Gaussians
-  obtain ⟨X, Y, hXdot, hYdot, horth, hYY, hXX, hXm, hXb⟩ :=
+  obtain ⟨X, Y, hXdot, hYdot, horth, hYY, hXX, hXm, hXb, -, -⟩ :=
     exists_auxCavity_field_coefficients N ht0 ht1 q
   have hB0 : ∀ d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
       0 ≤ |h| * (∑ i, |d.2.2 i|) + |d.1| := fun d =>
@@ -240,7 +247,7 @@ theorem continuousOn_shcherbinaTirozziAuxCavity {κ h : ℝ} (hκ : 0 < κ) (r :
   have hum : Measurable u := hu.continuous.measurable
   have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
   have hrr0 : 0 ≤ (r : ℝ) - rBar := sub_nonneg.2 hrr
-  obtain ⟨X, Y, hXdot, hYdot, -, -, -, hXm, hXb⟩ :=
+  obtain ⟨X, Y, hXdot, hYdot, -, -, -, hXm, hXb, -, -⟩ :=
     exists_auxCavity_field_coefficients N ht0 ht1 q
   have hB0 : ∀ d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
       0 ≤ |h| * (∑ i, |d.2.2 i|) + |d.1| := fun d =>
@@ -291,7 +298,7 @@ theorem integrable_shcherbinaTirozziAuxCavity_shared {κ h : ℝ} (hκ : 0 < κ)
   have hum : Measurable u := hu.continuous.measurable
   have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
   have hrr0 : 0 ≤ (r : ℝ) - rBar := sub_nonneg.2 hrr
-  obtain ⟨X, Y, hXdot, hYdot, -, -, -, hXm, hXb⟩ :=
+  obtain ⟨X, Y, hXdot, hYdot, -, -, -, hXm, hXb, -, -⟩ :=
     exists_auxCavity_field_coefficients N ht0 ht1 q
   have hS : ∀ w p, S w p =
       Real.sqrt v * (X p.1 ⬝ᵥ w) +
@@ -310,6 +317,60 @@ theorem integrable_shcherbinaTirozziAuxCavity_shared {κ h : ℝ} (hκ : 0 < κ)
     X Y hXm hXb (Real.sqrt (ρ - q)) hu hu0 hD₁ hv0 hv1 hGm hGb
   simp only [← hS] at hmain
   exact hmain
+
+/-- The explicit coefficients of the split path are orthogonal, measurable and have linear
+coordinate growth. Their diagonal and off-diagonal covariance differences equal the original
+ones multiplied by the time scale `A`. -/
+theorem auxCavity_split_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    {q ρ A : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) (hA₀ : 0 ≤ A) (hA₁ : A ≤ 1) :
+    let X (x : ℝ^(N + 1)) (i : Fin (N + 1)) :=
+      (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * x i)
+    let s := Real.sqrt (1 - A) * Real.sqrt q
+    let X' (x : ℝ^(N + 1)) : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
+      Sum.elim (Real.sqrt A • Sum.elim (X x) (0 : Unit → ℝ)) ![s, 0]
+    let Y' : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
+      Sum.elim (Real.sqrt A • Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ => Real.sqrt q)) ![0, s]
+    (∀ x, X' x ⬝ᵥ Y' = 0) ∧
+      (∀ x y (p : Prop) [Decidable p],
+        X' x ⬝ᵥ X' y - (Y' ⬝ᵥ Y' + if p then Real.sqrt (A * (ρ - q)) ^ 2 else 0) =
+          A * (((N : ℝ) + 1)⁻¹ * ((∑ i : Fin N, x i.castSucc * y i.castSucc) +
+            t * (x (Fin.last N) * y (Fin.last N))) - if p then ρ else q)) ∧
+      (∀ k, Measurable fun x => X' x k) ∧
+      ∀ k x, |X' x k| ≤ (1 + Real.sqrt q) * (1 + ‖x‖) ^ 1 := by
+  intro X s X' Y'
+  obtain ⟨X₀, Y₀, -, -, horth, hYY, hXX, hXm, hXb, rfl, rfl⟩ :=
+    exists_auxCavity_field_coefficients N ht0 ht1 q
+  have h (x y : ℝ^(N + 1)) := dotProduct_sub_dotProduct_sumElim_smul (Real.sqrt A) s
+    (Sum.elim (X x) (0 : Unit → ℝ)) (Sum.elim (X y) (0 : Unit → ℝ))
+    (Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ => Real.sqrt q))
+  refine ⟨fun x => ?_, fun x y p _ => ?_, ?_, ?_⟩
+  · rw [(h x x).2, horth x, mul_zero]
+  · rw [← sub_sub, (h x y).1, Real.sq_sqrt hA₀, hXX x y, hYY, Real.mul_self_sqrt hq,
+      Real.sq_sqrt (mul_nonneg hA₀ (sub_nonneg.2 hqρ))]
+    split <;> ring
+  · rintro (k | j)
+    · exact (hXm k).const_mul _
+    · exact measurable_const
+  · intro k x
+    have hq' := Real.sqrt_nonneg q
+    have hx := norm_nonneg x
+    have hA : Real.sqrt A ≤ 1 := Real.sqrt_le_one.2 hA₁
+    rcases k with i | j
+    · simp only [X', Sum.elim_inl, Pi.smul_apply, smul_eq_mul, abs_mul,
+        abs_of_nonneg (Real.sqrt_nonneg A)]
+      refine (mul_le_of_le_one_left (abs_nonneg _) hA).trans ((hXb i x).trans ?_)
+      gcongr
+      linarith
+    · have hs : |s| ≤ Real.sqrt q := by
+        rw [abs_of_nonneg (mul_nonneg (Real.sqrt_nonneg _) hq')]
+        exact mul_le_of_le_one_left hq' (Real.sqrt_le_one.2 (by linarith))
+      have hj : |(![s, 0] : Fin 2 → ℝ) j| ≤ Real.sqrt q := by
+        fin_cases j
+        · simpa using hs
+        · simp
+      exact hj.trans (by
+        rw [pow_one]
+        nlinarith [mul_nonneg hq' hx])
 
 /-- The marked Shcherbina--Tirozzi auxiliary cavity path with a fixed part of the thermal
 variance integrated out. Confinement supplies the integrability of the original replica
@@ -347,10 +408,10 @@ theorem integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split
     let S' (ω : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ) (p : ℝ^(N + 1) × ℝ) :=
       Real.sqrt w * (X' p.1 ⬝ᵥ ω) +
         Real.sqrt (1 - w) * (Y' ⬝ᵥ ω + Real.sqrt (A * (ρ - q)) * p.2)
-    (∫ d, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, (∏ j, g j (S ω (σ j))) * f (fun j => (σ j).1)
+    (∫ d, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) * ∏ j, g j (S ω (σ j))
       ∂(Measure.pi fun _ : R => ν.tilted fun p => E d p.1 + u (S ω p))
       ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ) ∂P) =
-    ∫ d, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, (∏ j, G j (S' ω (σ j))) * f (fun j => (σ j).1)
+    ∫ d, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) * ∏ j, G j (S' ω (σ j))
       ∂(Measure.pi fun _ : R => ν.tilted fun p => E d p.1 + Real.log (W (S' ω p)))
       ∂(Measure.pi fun _ : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 => γ) ∂P := by
   intro P γ ν E b W G s X X' Y' S S'
@@ -365,8 +426,9 @@ theorem integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split
   have hfi' : Integrable (fun x : R → ℝ^(N + 1) => (∏ j, Real.exp (E d (x j))) * f x)
       (Measure.pi fun _ : R => volume) := by
     simpa only [Real.exp_sum, mul_comm] using hfi
-  have hX (i) : Measurable (fun x => X x i) :=
-    ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable.const_mul _).const_mul _
+  obtain ⟨X₀, Y₀, hXdot, -, -, -, -, hXm, -, rfl, rfl⟩ :=
+    exists_auxCavity_field_coefficients N ht₀ ht₁ q
+  have hX (i : Fin (N + 1)) : Measurable (fun x => X x i) := hXm (Sum.inl i)
   have h := integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split hE hEm X hX
     hu hu₀ hf hfi' hg hgB q (sub_nonneg.2 hqρ) hA₀ hA₁ hw₀ hw₁
   let L (ω : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
@@ -377,17 +439,13 @@ theorem integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split
       X x ⬝ᵥ (fun i => ω (Sum.inl i)) = (Real.sqrt (N + 1))⁻¹ *
         ((∑ i : Fin N, ω (Sum.inl i.castSucc) * x i.castSucc) +
           Real.sqrt t * (ω (Sum.inl (Fin.last N)) * x (Fin.last N))) := by
-    have hcast (i : Fin N) : (i.castSucc : Fin (N + 1)) ≠ Fin.last N := (Fin.castSucc_lt_last i).ne
-    simp only [X, dotProduct, Fin.sum_univ_castSucc, hcast, reduceIte, one_mul, ite_true]
-    rw [mul_add, Finset.mul_sum]
-    congr 1
-    · exact Finset.sum_congr rfl fun i _ => by ring
-    · ring
+    simpa only [X, sumElim_dotProduct_sumElim, zero_dotProduct, add_zero,
+      Sum.elim_inl, Function.comp_apply] using hXdot x (Sum.elim (ω ∘ Sum.inl) (ω ∘ Sum.inr))
   have hS (ω) (p) : L ω p = S ω p := by
     dsimp only [L, S]
     rw [hdot]
     ring
-  change (∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, (∏ j, g j (L ω (σ j))) * f (fun j => (σ j).1)
+  change (∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) * ∏ j, g j (L ω (σ j))
       ∂(Measure.pi fun _ : R => ν.tilted fun p => E d p.1 + u (L ω p))
       ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ)) = _ at h
   simpa only [hS] using h

@@ -1218,6 +1218,64 @@ theorem integrable_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (hκ : 0 < �
         hu1.continuous.measurable t) hf
   exact hBi.mono' hmeas.aestronglyMeasurable (ae_of_all _ (hB t ht))
 
+/-- Site averaging for physical Gibbs replicas with a polynomially bounded observable.
+Confinement and the bound on the first derivative of the potential give the two integrability
+facts used by `integral_integral_pi_mul_last_eq_mul_overlap`. -/
+theorem integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth
+    {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ} (hu0 : ∀ x, u x ≤ 0)
+    (hu1 : Differentiable ℝ u) {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
+    {R : Type*} [Fintype R] (a b : R) {F : (R → ℝ^(N + 1)) → ℝ} (hFm : Measurable F)
+    {C : ℝ} {m : ℕ} (hFb : ∀ σ, |F σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m)
+    (hF : ∀ (π : Equiv.Perm (Fin (N + 1))) σ,
+      F (fun r => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm (σ r)) = F σ) :
+    let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
+    let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
+      (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+    (∫ d, ∫ σ, F σ * (σ a (Fin.last N) * σ b (Fin.last N))
+        ∂(Measure.pi fun _ : R => G d) ∂P) =
+      ∫ d, ∫ σ, F σ * (((N : ℝ) + 1)⁻¹ * ∑ i, σ a i * σ b i)
+        ∂(Measure.pi fun _ : R => G d) ∂P := by
+  intro P G
+  have hum : Measurable u := hu1.continuous.measurable
+  let Φ (i : Fin (N + 1)) (σ : R → ℝ^(N + 1)) := F σ * (σ a i * σ b i)
+  have hcoord (i : Fin (N + 1)) (r : R) : Measurable fun σ : R → ℝ^(N + 1) => σ r i :=
+    (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable.comp
+      (measurable_pi_apply r)
+  have hΦm (i) : Measurable (Φ i) := hFm.mul ((hcoord i a).mul (hcoord i b))
+  have hε (i : Fin (N + 1)) (r : R) (σ : R → ℝ^(N + 1)) :
+      |σ r i| ≤ 1 * ∏ l, (1 + ‖σ l‖) ^ 1 := by
+    have h1 : |σ r i| ≤ ‖σ r‖ := by
+      simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le (σ r) i
+    rw [one_mul]
+    refine h1.trans (le_trans ?_ (one_add_norm_pow_le_prod σ 1 r))
+    rw [pow_one]
+    exact le_add_of_nonneg_left zero_le_one
+  have hΦb (i : Fin (N + 1)) (σ : R → ℝ^(N + 1)) :
+      |Φ i σ| ≤ C * (1 * 1) * ∏ l, (1 + ‖σ l‖) ^ (m + (1 + 1)) :=
+    abs_mul_le_mul_prod_one_add_norm_pow (hFb σ)
+      (abs_mul_le_mul_prod_one_add_norm_pow (hε i a σ) (hε i b σ))
+  refine integral_integral_pi_mul_last_eq_mul_overlap κ h hum a b F hF
+    (fun i d => ?_) (fun i => ?_)
+  · have hconf (x : ℝ^(N + 1)) : -shcherbinaTirozziHamiltonian κ h u d.1 d.2 x ≤
+        0 + (|h| * ∑ j, |d.2 j|) * ‖x‖ - κ * ‖x‖ ^ 2 := by
+      have := neg_shcherbinaTirozziCavityHamiltonian_le κ h 0 (r := 0) (rBar := 0) (t := 1)
+        le_rfl zero_le_one le_rfl hu0 d.1 d.2 x
+      simpa only [shcherbinaTirozziCavityHamiltonian_one, abs_zero, add_zero, zero_add]
+        using this
+    exact integrable_pi_tilted_of_confining (μ := volume) hκ
+      (measurable_shcherbinaTirozziHamiltonian_apply κ h hum d.1 d.2).neg hconf
+      (hΦm i).aestronglyMeasurable (fun σ => (Real.norm_eq_abs _).trans_le (hΦb i σ))
+  · have hcav := integrable_integral_pi_shcherbinaTirozziCavity (N := N) (M := M) (R := R)
+      (h := h) hκ 0 (rBar := 0) le_rfl (t := 1) ⟨zero_le_one, le_rfl⟩ hu0 hu1 hD
+      (f := fun _ => Φ i) (fun _ σ => hΦb i σ) ((hΦm i).comp measurable_snd)
+    simp only [shcherbinaTirozziCavityHamiltonian_one] at hcav
+    have hm : Measurable fun d => ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => G d) :=
+      measurable_integral_pi_tilted
+        (measurable_shcherbinaTirozziHamiltonian κ h hum).neg ((hΦm i).comp measurable_snd)
+    exact (measurePreserving_snd.integrable_comp hm.aestronglyMeasurable).1 hcav
+
 /-- **Continuity on `[0, 1]` of `t ↦ ν_t(f)`** along the cavity path (including both endpoints
 `t = 0` and `t = 1`), for any measurable replica observable `f` of polynomial growth. -/
 theorem continuousOn_integral_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (hκ : 0 < κ)

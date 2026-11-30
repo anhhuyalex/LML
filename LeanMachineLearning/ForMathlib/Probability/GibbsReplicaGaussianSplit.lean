@@ -123,27 +123,10 @@ end MeasureTheory
 
 namespace ProbabilityTheory
 
-/-- Rescale the path part of the two coefficient families by `a` and give each its own static
-coordinate of weight `s`. The covariance differences are multiplied by `a ^ 2` and orthogonality
-is preserved, so the existing path theorems apply verbatim with index type `K ⊕ Fin 2`. -/
-theorem dotProduct_sub_dotProduct_sumElim_smul {K : Type*} [Fintype K] (a s : ℝ) (x x' y : K → ℝ) :
-    let X : (K → ℝ) → K ⊕ Fin 2 → ℝ := fun z => Sum.elim (a • z) ![s, 0]
-    let Y : K ⊕ Fin 2 → ℝ := Sum.elim (a • y) ![0, s]
-    X x ⬝ᵥ X x' - Y ⬝ᵥ Y = a ^ 2 * (x ⬝ᵥ x' - y ⬝ᵥ y) ∧
-      X x ⬝ᵥ Y = a ^ 2 * (x ⬝ᵥ y) := by
-  intro X Y
-  have h (p q : K → ℝ) (c d : Fin 2 → ℝ) :
-      Sum.elim p c ⬝ᵥ Sum.elim q d = p ⬝ᵥ q + c ⬝ᵥ d := sumElim_dotProduct_sumElim p q c d
-  have h2 (b c d e : ℝ) : (![b, c] : Fin 2 → ℝ) ⬝ᵥ ![d, e] = b * d + c * e := by
-    simp [dotProduct, Fin.sum_univ_two]
-  simp only [X, Y, h, h2, smul_dotProduct, dotProduct_smul, smul_eq_mul]
-  constructor <;> ring
-
-
 /-- At time `A * w`, the two extra common Gaussian coordinates in the rescaled path may
 be absorbed into its original common coordinate. The change of law is independent of the
 spin coefficients and also works when the common variance is zero. -/
-theorem exists_measurePreserving_auxCavity_split_common (K : Type*) [Fintype K]
+theorem exists_measurePreserving_sqrt_path_split_common (K : Type*) [Fintype K]
     {A w : ℝ} (hA₀ : 0 ≤ A) (hA₁ : A < 1) (hw₀ : 0 ≤ w) (hw₁ : w ≤ 1) :
     ∃ T : (((K ⊕ Unit) ⊕ Fin 2) → ℝ) → ((K ⊕ Unit) → ℝ),
       MeasurePreserving T
@@ -258,10 +241,10 @@ theorem integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split
     let S' (ω : (K ⊕ Unit) ⊕ Fin 2 → ℝ) (p : D × ℝ) :=
       Real.sqrt w * (X' p.1 ⬝ᵥ ω) +
         Real.sqrt (1 - w) * (Y' ⬝ᵥ ω + Real.sqrt (A * δ) * p.2)
-    (∫ ω, ∫ σ : R → D × ℝ, (∏ r, g r (S ω (σ r))) * f (fun r => (σ r).1)
+    (∫ ω, ∫ σ : R → D × ℝ, f (fun r => (σ r).1) * ∏ r, g r (S ω (σ r))
       ∂(Measure.pi fun _ : R => ν.tilted fun p => E p.1 + u (S ω p))
       ∂(Measure.pi fun _ : K ⊕ Unit => γ)) =
-    ∫ ω, ∫ σ : R → D × ℝ, (∏ r, G r (S' ω (σ r))) * f (fun r => (σ r).1)
+    ∫ ω, ∫ σ : R → D × ℝ, f (fun r => (σ r).1) * ∏ r, G r (S' ω (σ r))
       ∂(Measure.pi fun _ : R => ν.tilted fun p => E p.1 + Real.log (W (S' ω p)))
       ∂(Measure.pi fun _ : (K ⊕ Unit) ⊕ Fin 2 => γ) := by
   intro γ ν b W G s X' Y' S S'
@@ -288,11 +271,11 @@ theorem integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split
     integral_pi_tilted_prod_gaussianReal_eq_integral_fst_of_sq_eq_add hE
       (hSC.comp measurable_prodMk_left : Measurable (SC ω)) hu hU hf.stronglyMeasurable
       (by simpa only [smul_eq_mul] using hfi) hg hC hvar
-  simp only [smul_eq_mul] at hsplit
+  simp only [smul_eq_mul, mul_comm _ (f _)] at hsplit
   obtain ⟨T, hT, hfield⟩ :=
-    exists_measurePreserving_auxCavity_split_common K hA₀ hA₁ hw₀ hw₁
+    exists_measurePreserving_sqrt_path_split_common K hA₀ hA₁ hw₀ hw₁
   let F (ω : K ⊕ Unit → ℝ) :=
-    ∫ σ : R → D × ℝ, (∏ r, G r (Sₐ ω (σ r))) * f (fun r => (σ r).1)
+    ∫ σ : R → D × ℝ, f (fun r => (σ r).1) * ∏ r, G r (Sₐ ω (σ r))
       ∂(Measure.pi fun _ : R => ν.tilted fun p => E p.1 + Real.log (W (Sₐ ω p)))
   have hSₐ : Measurable (fun p : ((K ⊕ Unit) → ℝ) × (D × ℝ) => Sₐ p.1 p.2) :=
     (hSC.comp (measurable_fst.prodMk measurable_snd.fst)).add (measurable_snd.snd.const_mul a)
@@ -305,10 +288,10 @@ theorem integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split
   have hF : Measurable F :=
     measurable_integral_pi_tilted
       ((hEm.comp measurable_snd.fst).add ((Real.measurable_log.comp hW).comp hSₐ))
-      ((Finset.measurable_prod _ fun r _ => (hG r).comp (hSₐ.comp (measurable_fst.prodMk
-        ((measurable_pi_apply r).comp measurable_snd)))).mul (hf.comp
-        (Measurable.of_eval fun r => measurable_fst.comp
-          ((measurable_pi_apply r).comp measurable_snd))))
+      ((hf.comp (Measurable.of_eval fun r => measurable_fst.comp
+        ((measurable_pi_apply r).comp measurable_snd))).mul
+        (Finset.measurable_prod _ fun r _ => (hG r).comp (hSₐ.comp (measurable_fst.prodMk
+          ((measurable_pi_apply r).comp measurable_snd)))))
   trans ∫ ω, F ω ∂(Measure.pi fun _ : K ⊕ Unit => γ)
   · exact integral_congr_ae (ae_of_all _ fun ω => hsplit ω)
   rw [← hT.integral_comp_of_aestronglyMeasurable hF.aestronglyMeasurable]

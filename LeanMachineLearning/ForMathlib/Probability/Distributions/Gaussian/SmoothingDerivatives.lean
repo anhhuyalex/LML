@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Symmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AffineTiltedBounds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteMeasureExpContinuity
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
@@ -72,15 +73,15 @@ theorem differentiable_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
 /-- Integrating a normalized derivative mark against the Boltzmann weight turns it into the
 same normalized derivative mark of the smoothed weight. This uses only derivatives up to
 the order of the mark, including at zero thermal scale. -/
-theorem integral_iteratedDeriv_exp_div_mul_exp_gaussianReal
+theorem integral_iteratedDeriv_exp_div_mul_exp {μ : Measure ℝ} [IsFiniteMeasure μ]
     {n : ℕ} {D U : ℝ} {u : ℝ → ℝ} (hU : ∀ x, u x ≤ U)
     (hd : ∀ j < n, Differentiable ℝ (iteratedDeriv j u))
     (hD : ∀ j, 1 ≤ j → j ≤ n → ∀ x, |iteratedDeriv j u x| ≤ D)
     {j : ℕ} (hj : j ≤ n) (c x : ℝ) :
     let f (s : ℝ) := Real.exp (u s)
-    let W (s : ℝ) := ∫ z, f (s + c * z) ∂gaussianReal 0 1
-    (∫ z, (iteratedDeriv j f (x + c * z) / f (x + c * z)) * f (x + c * z)
-      ∂gaussianReal 0 1) / W x = iteratedDeriv j W x / W x := by
+    let W (s : ℝ) := ∫ z, f (s + c * z) ∂μ
+    (∫ z, (iteratedDeriv j f (x + c * z) / f (x + c * z)) * f (x + c * z) ∂μ) / W x =
+      iteratedDeriv j W x / W x := by
   intro f W
   obtain ⟨K, hK, h⟩ := exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le n D
   obtain ⟨hdf, hb⟩ := h u hd hD
@@ -88,7 +89,7 @@ theorem integral_iteratedDeriv_exp_div_mul_exp_gaussianReal
     rw [Real.norm_eq_abs]
     exact (hb i (hi.trans hj) y).trans (mul_le_mul_of_nonneg_left
       (Real.exp_le_exp.2 (hU y)) (zero_le_one.trans hK))
-  have hw := iteratedDeriv_integral_comp_add_mul_of_norm_le (μ := gaussianReal 0 1)
+  have hw := iteratedDeriv_integral_comp_add_mul_of_norm_le (μ := μ)
     (f := f) c (fun i hi => hdf i (hi.trans_le hj)) hnorm
   change iteratedDeriv j W = _ at hw
   rw [hw]
@@ -288,24 +289,41 @@ theorem exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
         _ ≤ K₀ * A := mul_le_mul ((div_le_iff₀ (hW (x i))).2 h₂) hA₂
           (by positivity) (zero_le_one.trans hK₀)
 
-end ProbabilityTheory
-
-/-- A fixed positive smoothing scale gives uniform bounds on all normalized derivatives of
-the smoothed Boltzmann weight through two orders higher than the original derivative bounds.
-The constant is allowed to depend on that scale. -/
-theorem ProbabilityTheory.exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_div_le
-    (n : ℕ) (hn : 1 ≤ n) (D : ℝ) {c : ℝ} (hc : 0 < c) :
-    ∃ K : ℝ, 1 ≤ K ∧ ∀ u : ℝ → ℝ, (∃ U : ℝ, ∀ x, u x ≤ U) →
+/-- At a fixed nonzero scale, the smoothed Boltzmann weight is positive, differentiable through
+order `n + 2`, and has bounded ratios of each derivative to the weight. The constant can depend
+on the scale and the original derivative bound. -/
+theorem exists_differentiable_iteratedDeriv_and_abs_div_le_gaussian_smoothing
+    (n : ℕ) (hn : 1 ≤ n) (D : ℝ) {c : ℝ} (hc : c ≠ 0) :
+    ∃ K : ℝ, 1 ≤ K ∧ ∀ (u : ℝ → ℝ) {U : ℝ}, (∀ x, u x ≤ U) →
       (∀ j < n, Differentiable ℝ (iteratedDeriv j u)) →
       (∀ j, 1 ≤ j → j ≤ n → ∀ x, |iteratedDeriv j u x| ≤ D) →
       let W (x : ℝ) := ∫ z, Real.exp (u (x + c * z)) ∂gaussianReal 0 1
-      ∀ j ≤ n + 2, ∀ x, |iteratedDeriv j W x / W x| ≤ K := by
+      (∀ x, 0 < W x ∧ W x ≤ Real.exp U) ∧
+        (∀ j < n + 2, Differentiable ℝ (iteratedDeriv j W)) ∧
+        ∀ j ≤ n + 2, ∀ x, |iteratedDeriv j W x / W x| ≤ K := by
   obtain ⟨K, hK, hb⟩ :=
     exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_div_le
-      n hn D (sq_pos_of_pos hc) (c ^ 2)
-  refine ⟨K, hK, fun u hU hd hD => ?_⟩
-  intro W j hj x
-  have h := hb u hU hd hD (c ^ 2) ⟨le_rfl, le_rfl⟩ 1 ⟨zero_le_one, le_rfl⟩
-    ({()} : Finset Unit) (fun _ => j) (fun _ => x) (by simpa only [Finset.sum_singleton] using hj)
-  simpa only [one_mul, Real.sqrt_sq hc.le, Finset.prod_singleton,
-    Finset.card_singleton, pow_one] using h
+      n hn D (sq_pos_of_ne_zero hc) (c ^ 2)
+  refine ⟨K, hK, fun u U hU hd hD => ?_⟩
+  intro W
+  have hu : Measurable u := (by simpa only [iteratedDeriv_zero] using hd 0 (by omega) :
+    Differentiable ℝ u).continuous.measurable
+  refine ⟨fun x => ?_,
+    differentiable_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal hu hU hd hD hc,
+    fun j hj x => ?_⟩
+  · have hm : Measurable fun z => u (x + c * z) := hu.comp (by fun_prop)
+    have hbound := ae_of_all (gaussianReal 0 1) fun z => hU (x + c * z)
+    refine ⟨integral_exp_pos_of_ae_le hm.aemeasurable hbound, ?_⟩
+    exact (integral_mono_of_nonneg (ae_of_all _ fun _ => (Real.exp_pos _).le)
+      (integrable_const (Real.exp U)) (hbound.mono fun _ h => Real.exp_le_exp.2 h)).trans_eq
+      (by simp)
+  · have hW : W = fun x => ∫ z, Real.exp (u (x + Real.sqrt (c ^ 2) * z)) ∂gaussianReal 0 1 :=
+      funext fun x => by
+        rw [Real.sqrt_sq_eq_abs]
+        exact (integral_gaussianReal_abs_mul 1 (fun z => Real.exp (u (x + z))) c).symm
+    have h := hb u ⟨U, hU⟩ hd hD (c ^ 2) ⟨le_rfl, le_rfl⟩ 1 ⟨zero_le_one, le_rfl⟩
+      ({()} : Finset Unit) (fun _ => j) (fun _ => x) (by simpa only [Finset.sum_singleton] using hj)
+    rw [hW]
+    simpa only [one_mul, Finset.prod_singleton, Finset.card_singleton, pow_one] using h
+
+end ProbabilityTheory

@@ -426,6 +426,43 @@ theorem exists_sq_mul_integral_deriv_mul_exp_div_le :
       NNReal.coe_one, one_mul, integral_const_mul]
   rwa [hIBP] at h
 
+/-- The log of the smoothed Boltzmann weight of a nonpositive potential is nonpositive.
+Bounds on the first two derivatives of the original potential control its first two derivatives.
+The conclusion holds at every Gaussian smoothing scale, including zero. -/
+theorem differentiable_and_abs_deriv_deriv_le_log_integral_exp_comp_add_gaussianReal
+    {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu₂ : Differentiable ℝ (deriv u))
+    (hu0 : ∀ x, u x ≤ 0) {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
+    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (c : ℝ) :
+    let v (y : ℝ) := Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1)
+    Differentiable ℝ v ∧ Differentiable ℝ (deriv v) ∧ (∀ y, v y ≤ 0) ∧
+      (∀ y, |deriv v y| ≤ D) ∧ ∀ y, |deriv (deriv v) y| ≤ D₂ + 2 * D ^ 2 := by
+  intro v
+  have hum : Measurable u := hu.continuous.measurable
+  have h (y : ℝ) := hasDerivAt_log_integral_exp_comp_add_gaussianReal hu hu₂ hu0 hD hD₂ c y
+  have hfun : deriv v = fun y =>
+      (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1) /
+        ∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1 :=
+    funext fun y => (h y).2.1.deriv
+  have hi (y : ℝ) := integrable_exp_comp_add_gaussianReal hum hu0 y c
+  have h1 (y : ℝ) : |deriv v y| ≤ D := by
+    rw [hfun]
+    exact abs_integral_mul_exp_comp_add_div_le hD (hi y)
+  refine ⟨fun y => (h y).2.1.differentiableAt, ?_, fun y => ?_, h1, fun y => ?_⟩
+  · rw [hfun]
+    exact fun y => (h y).2.2.differentiableAt
+  · refine Real.log_nonpos (integral_exp_comp_add_gaussianReal_pos hum hu0 y c).le ?_
+    exact (integral_mono (hi y) (integrable_const 1)
+      fun ξ => Real.exp_le_one_iff.2 (hu0 _)).trans_eq (by simp)
+  · have hK := abs_integral_mul_exp_comp_add_div_le
+      (f := fun x => deriv (deriv u) x + deriv u x ^ 2)
+      (abs_deriv_deriv_add_sq_deriv_le hD hD₂) (hi y)
+    have hA := h1 y
+    rw [hfun] at hA
+    rw [hfun, (h y).2.2.deriv]
+    refine (abs_sub _ _).trans ?_
+    rw [abs_pow]
+    exact (add_le_add hK (pow_le_pow_left₀ (abs_nonneg _) hA 2)).trans_eq (by ring)
+
 /-- **Concavity and bounds of the Gaussian log-Laplace smoothing** (`u_v` in Eq. (3.99)): for
 concave `u ≤ 0` with `u, u'` differentiable and `|u'| ≤ D`, `|u''| ≤ D₂`, and any scale `c`, the
 function `y ↦ log 𝔼 e^{u (y + c ξ)}` is concave, nonpositive, has `|v'| ≤ D`, and satisfies
@@ -452,7 +489,9 @@ theorem concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal {u : ℝ →
           ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) ^ 2) y := fun y => by
     have h := (hasDerivAt_log_integral_exp_comp_add_gaussianReal hu1 hu2 hu0 hD hD₂ c y).2.2
     exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun z => (hd z).deriv)
-  have hv_diff : Differentiable ℝ v := fun y => (hd y).differentiableAt
+  obtain ⟨hv_diff, -, hv0, hvD, -⟩ :=
+    differentiable_and_abs_deriv_deriv_le_log_integral_exp_comp_add_gaussianReal
+      hu1 hu2 hu0 hD hD₂ c
   have hv_conc : ConcaveOn ℝ univ v := by
     have hanti : AntitoneOn (deriv v) univ :=
       antitoneOn_of_deriv_nonpos convex_univ
@@ -463,15 +502,6 @@ theorem concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal {u : ℝ →
     exact (hanti.mono interior_subset).concaveOn_of_deriv convex_univ
         hv_diff.continuous.continuousOn
       hv_diff.differentiableOn
-  have hv0 : ∀ y, v y ≤ 0 := fun y => by
-    have hZ1 : ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) ≤ 1 :=
-      (integral_mono (integrable_exp_comp_add_gaussianReal hum hu0 y c) (integrable_const 1)
-        fun ξ => Real.exp_le_one_iff.2 (hu0 _)).trans_eq (by simp)
-    exact Real.log_nonpos (integral_exp_comp_add_gaussianReal_pos hum hu0 y c).le hZ1
-  have hvD : ∀ y, |deriv v y| ≤ D := fun y => by
-    rw [(hd y).deriv]
-    exact abs_integral_mul_exp_comp_add_div_le hD
-      (integrable_exp_comp_add_gaussianReal hum hu0 y c)
   have hlow : ∀ y, -(|u 0| + D * (1 + |c|)) * (1 + |y|) ≤ v y := fun y => by
     have hlip : ∀ x, -(|u 0| + D * |x|) ≤ u x := fun x =>
       neg_le_of_abs_le (norm_le_norm_zero_add_of_norm_deriv_le hu1 hD x)

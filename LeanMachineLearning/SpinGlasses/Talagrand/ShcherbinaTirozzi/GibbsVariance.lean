@@ -152,8 +152,7 @@ theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
   have hJ := inv_integral_le_integral_inv (ae_of_all P hpos) hfi
   have hIntegral : (∫ d, f d ∂P) = 2 * κ + D₂ * (M / ((N : ℝ) + 1)) := by
     have hg : (∫ z, z ^ 2 ∂gaussianReal 0 1) = 1 := by
-      simpa [variance_eq_integral measurable_id.aemeasurable, integral_id_gaussianReal] using
-        (variance_id_gaussianReal (μ := 0) (v := 1))
+      simpa using integral_pow_add_two_gaussianReal 0
     have hj (k : Fin M) : (∫ d, d.1 k i ^ 2 ∂P) = 1 := by
       rw [(hfm k).integral_comp_of_aestronglyMeasurable (g := fun z : ℝ => z ^ 2)
         (measurable_id.pow_const 2).aestronglyMeasurable]

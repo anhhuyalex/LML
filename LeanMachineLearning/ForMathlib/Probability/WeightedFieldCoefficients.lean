@@ -31,9 +31,12 @@ theorem exists_weighted_field_coefficients {ι : Type*} [Fintype ι] (s : ι →
       (∀ w, Y ⬝ᵥ w = c * w (Sum.inr ())) ∧
       (∀ x, X x ⬝ᵥ Y = 0) ∧ Y ⬝ᵥ Y = c * c ∧
       (∀ x y, X x ⬝ᵥ X y = ∑ i, s i ^ 2 * (x i * y i)) ∧
-      (∀ k, Measurable fun x => X x k) ∧ ∀ k x, |X x k| ≤ L * (1 + ‖x‖) := by
+      (∀ k, Measurable fun x => X x k) ∧ (∀ k x, |X x k| ≤ L * (1 + ‖x‖)) ∧
+      X = (fun x => Sum.elim (fun i => s i * x i) (0 : Unit → ℝ)) ∧
+      Y = Sum.elim (0 : ι → ℝ) (fun _ : Unit => c) := by
   refine ⟨fun x => Sum.elim (fun i => s i * x i) 0, Sum.elim 0 fun _ => c,
-    fun x w => ?_, fun w => ?_, fun x => ?_, ?_, fun x y => ?_, fun k => ?_, fun k x => ?_⟩
+    fun x w => ?_, fun w => ?_, fun x => ?_, ?_, fun x y => ?_, fun k => ?_, fun k x => ?_,
+    rfl, rfl⟩
   · simp [dotProduct, Fintype.sum_sum_type, mul_comm]
   · simp [dotProduct, Fintype.sum_sum_type]
   · simp [dotProduct, Fintype.sum_sum_type]
