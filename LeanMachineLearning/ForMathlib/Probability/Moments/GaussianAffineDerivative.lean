@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
@@ -537,5 +538,101 @@ theorem hasDerivAt_integral_id_div_smul_comp_add_mul_gaussianReal
   exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall hscore)
 
 end LocationDensityCoefficients
+
+private theorem hasDerivAt_integral_comp_add_mul_of_norm_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ} [IsFiniteMeasure μ]
+    {f : ℝ → E} (hf : Differentiable ℝ f) {C : ℝ}
+    (hC : ∀ x, ‖f x‖ ≤ C) (hC' : ∀ x, ‖deriv f x‖ ≤ C) (c t : ℝ) :
+    HasDerivAt (fun s => ∫ z, f (s + c * z) ∂μ) (∫ z, deriv f (t + c * z) ∂μ) t := by
+  have ha : Continuous (fun z : ℝ => f (t + c * z)) :=
+    hf.continuous.comp (by fun_prop)
+  have h := hasDerivAt_integral_comp_add_mul_of_dominated
+    (m := id) (σ := fun _ => c) (m' := fun _ => 1) (σ' := fun _ => 0)
+    (bound := fun _ => C) (μ := μ) (S := Set.univ) (t := t)
+    (fun y => (hf y).hasDerivAt)
+    univ_mem (fun s _ => hasDerivAt_id s) (fun s _ => hasDerivAt_const s c)
+    (Integrable.of_bound ha.aestronglyMeasurable C (ae_of_all _ fun z => hC (t + c * z)))
+    (ae_of_all μ fun z s _ => by
+      simpa only [id_eq, zero_mul, add_zero, one_smul] using hC' (s + c * z))
+    (integrable_const C)
+  simpa only [id_eq, zero_mul, add_zero, one_smul] using h
+
+/-- Bounded iterated derivatives pass through an affine location average under a finite measure.
+Only the derivative of next order is used for domination at each step. -/
+theorem iteratedDeriv_integral_comp_add_mul_of_norm_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ} [IsFiniteMeasure μ]
+    {f : ℝ → E} {n : ℕ} (c : ℝ) (hd : ∀ j < n, Differentiable ℝ (iteratedDeriv j f))
+    {C : ℝ} (hC : ∀ j ≤ n, ∀ x, ‖iteratedDeriv j f x‖ ≤ C) :
+    iteratedDeriv n (fun s => ∫ z, f (s + c * z) ∂μ) =
+      fun s => ∫ z, iteratedDeriv n f (s + c * z) ∂μ := by
+  induction n with
+  | zero => simp only [iteratedDeriv_zero]
+  | succ j ih =>
+    rw [iteratedDeriv_succ, ih (fun k hk => hd k (by omega)) (fun k hk => hC k (by omega))]
+    funext t
+    rw [iteratedDeriv_succ]
+    exact (hasDerivAt_integral_comp_add_mul_of_norm_le (μ := μ) (hd j (Nat.lt_succ_self j))
+      (hC j (Nat.le_succ j)) (fun x => by rw [← iteratedDeriv_succ]; exact hC _ le_rfl x)
+      c t).deriv
+
+/-- The two derivatives above the last bounded derivative of the observable come from the
+Gaussian location weight and its derivative. -/
+theorem iteratedDeriv_succ_succ_integral_comp_add_mul_gaussianReal {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {n : ℕ}
+    (hd : ∀ j < n, Differentiable ℝ (iteratedDeriv j f))
+    (hm : AEStronglyMeasurable (iteratedDeriv n f) volume)
+    {C : ℝ} (hC : ∀ j ≤ n, ∀ x, ‖iteratedDeriv j f x‖ ≤ C)
+    {c : ℝ} (hc : c ≠ 0) :
+    let W (s : ℝ) := ∫ z, f (s + c * z) ∂gaussianReal 0 1
+    (iteratedDeriv (n + 1) W =
+      fun s => ∫ z, (z / c) • iteratedDeriv n f (s + c * z) ∂gaussianReal 0 1) ∧
+    (iteratedDeriv (n + 2) W =
+      fun s => ∫ z, ((z ^ 2 - 1) / c ^ 2) • iteratedDeriv n f (s + c * z) ∂gaussianReal 0 1) := by
+  intro W
+  have hB := ae_of_all volume (hC n le_rfl)
+  have h1 : iteratedDeriv (n + 1) W =
+      fun s => ∫ z, (z / c) • iteratedDeriv n f (s + c * z) ∂gaussianReal 0 1 := by
+    rw [iteratedDeriv_succ,
+      iteratedDeriv_integral_comp_add_mul_of_norm_le (μ := gaussianReal 0 1) c hd hC]
+    funext s
+    exact (hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded hm hB hc s).deriv
+  refine ⟨h1, ?_⟩
+  rw [iteratedDeriv_succ, h1]
+  funext s
+  exact (hasDerivAt_integral_id_div_smul_comp_add_mul_gaussianReal hm hB hc s).deriv
+
+/-- At nonzero scale, a Gaussian location average gains two derivatives above any given order
+of bounded derivatives of the observable. The highest input derivative need only be measurable. -/
+theorem differentiable_iteratedDeriv_integral_comp_add_mul_gaussianReal
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {n : ℕ}
+    (hd : ∀ j < n, Differentiable ℝ (iteratedDeriv j f))
+    (hm : AEStronglyMeasurable (iteratedDeriv n f) volume)
+    {C : ℝ} (hC : ∀ j ≤ n, ∀ x, ‖iteratedDeriv j f x‖ ≤ C)
+    {c : ℝ} (hc : c ≠ 0) :
+    let W (s : ℝ) := ∫ z, f (s + c * z) ∂gaussianReal 0 1
+    ∀ j < n + 2, Differentiable ℝ (iteratedDeriv j W) := by
+  intro W j hj
+  let γ := gaussianReal 0 1
+  have hB := ae_of_all volume (hC n le_rfl)
+  by_cases hjn : j < n
+  · have hWj : iteratedDeriv j W = fun s => ∫ z, iteratedDeriv j f (s + c * z) ∂γ :=
+      iteratedDeriv_integral_comp_add_mul_of_norm_le c
+        (fun i hi => hd i (hi.trans hjn)) (fun i hi => hC i (hi.trans hjn.le))
+    rw [hWj]
+    exact fun t => (hasDerivAt_integral_comp_add_mul_of_norm_le (μ := γ) (hd j hjn)
+      (hC j hjn.le) (fun x => by rw [← iteratedDeriv_succ]; exact hC _ (by omega) x)
+      c t).differentiableAt
+  rcases (show j = n ∨ j = n + 1 by omega) with he | he
+  · rw [he]
+    change Differentiable ℝ (iteratedDeriv n (fun s => ∫ z, f (s + c * z) ∂γ))
+    rw [iteratedDeriv_integral_comp_add_mul_of_norm_le c hd hC]
+    exact fun s =>
+      (hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded hm hB hc s).differentiableAt
+  · rw [he]
+    obtain ⟨hWj, -⟩ := iteratedDeriv_succ_succ_integral_comp_add_mul_gaussianReal hd hm hC hc
+    change iteratedDeriv (n + 1) W = _ at hWj
+    rw [hWj]
+    exact fun s =>
+      (hasDerivAt_integral_id_div_smul_comp_add_mul_gaussianReal hm hB hc s).differentiableAt
 
 end ProbabilityTheory

@@ -2583,14 +2583,18 @@ norm and to the coordinate means. For a replica observable apply it to
 each factor of the replica law. The distribution of $y/a$ has variance
 $r/\kappa$, and the stated homogeneity gives the factor $\kappa$.
 
-\emph{Step 2 (Scale the derivatives and parameters).} Successive chain
-rules give $\widetilde u^{(j)}(s)=a^{-j}u^{(j)}(s/a)$.
-In (3.69) the Gaussian argument is multiplied by $a$, which cancels
-the $1/a$ inside $\widetilde u$. The square of the first derivative
-and the second derivative both contribute $a^{-2}$.
+\emph{Step 2 (Scale the derivatives and parameters).}
+Successive chain rules give
+\[
+\widetilde u^{(j)}(s)=a^{-j}u^{(j)}(s/a).
+\]
+In (3.69) the Gaussian argument is multiplied by $a$.
+The rescaled potential divides that argument by $a$.
+The squared first derivative and the second derivative both contribute $a^{-2}$.
 
-The measure identities are in \texttt{ConfinementScaling}. The parameter
-scaling uses the chain rule in \texttt{IteratedDerivBounds}.
+The measure identities are in \texttt{ConfinementScaling}.
+The chain rule and parameter identities are in \texttt{IteratedDerivBounds}
+and \texttt{RSParameters}.
 \end{proof}
 \begin{remark}
 The change of variables uses measurability of the potential and positivity
@@ -2659,6 +2663,134 @@ Since $B\ge0$, the upper envelope gives integrability of the lower
 envelope. Bound the numerator by $e^m\int\|g\|e^B\,d\mu$ and the
 denominator below by $e^m\int e^{-B}\,d\mu>0$, then cancel $e^m$.
 Formalized in \texttt{BoundedTilted}.
+\end{proof}
+
+\begin{lemma}[Relative bounds for smoothed Boltzmann derivatives]
+\label{lem:sg-tal:st-smoothed-numerator-bounds}
+  \lean{exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le,
+        ProbabilityTheory.iteratedDeriv_integral_comp_add_mul_of_norm_le,
+        ProbabilityTheory.iteratedDeriv_succ_succ_integral_comp_add_mul_gaussianReal,
+        ProbabilityTheory.differentiable_iteratedDeriv_integral_comp_add_mul_gaussianReal,
+        ProbabilityTheory.integrable_exp_mul_abs_smul_gaussianReal_of_norm_le_pow,
+        MeasureTheory.norm_integral_smul_comp_add_mul_div_exp_le_of_lipschitzWith,
+        ProbabilityTheory.exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_le}
+  \leanok
+\talsource{Bounds on smoothed numerators for the weighted proof of Eq.~(3.120)}
+
+Suppose $u$ is bounded above and Lipschitz, and its first $m$ derivatives
+exist and are bounded by $D$. Write $f=e^u$ and $W_c(x)=\mathbb E f(x+c\xi)$
+for $\xi$ standard Gaussian. For $|c|\le S$ there is a common constant $K$
+depending only on $m,D,S$ and the Lipschitz constant. We have $W_c(x)>0$ and
+\[
+ |W_c^{(j)}(x)|\le K W_c(x)\qquad(0\le j\le m).
+\]
+For $c\ne0$, the derivatives through order $m+2$ exist, and the two
+additional derivatives satisfy
+\[
+ |c|\,|W_c^{(m+1)}(x)|\le K W_c(x),\qquad
+ c^2|W_c^{(m+2)}(x)|\le K W_c(x).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-gaussian-location,lem:sg-tal:st-normalized-envelope}
+\emph{Step 1 (Differentiate the unsmoothed weight).}
+The identity $f'=u'f$ and the product rule give
+\[
+ |f^{(j)}(x)|\le C f(x)\qquad(0\le j\le m).
+\]
+For the last step of the induction, differentiate the product formula
+at one order below the desired order. This uses existence of the highest
+derivative and allows it to be discontinuous.
+
+\emph{Step 2 (Move the last derivatives onto the density).}
+Up to order $m$, differentiate under the expectation using the bounded
+derivatives of $f$. For the next two orders use the location formulas,
+giving
+\begin{align*}
+ c\,W_c^{(m+1)}(x)&=\mathbb E[\xi f^{(m)}(x+c\xi)],\\
+ c^2 W_c^{(m+2)}(x)&=\mathbb E[(\xi^2-1)f^{(m)}(x+c\xi)].
+\end{align*}
+
+\emph{Step 3 (Compare with the normalizer).} If $L$ is a Lipschitz
+constant of $u$, then $|u(x+c\xi)-u(x)|\le LS|\xi|$. Use the exponential
+envelope on the normalized average with factors $1,\xi,\xi^2-1$.
+Their absolute values are bounded by $(1+|\xi|)^2$, which has a finite
+exponentially weighted Gaussian moment. This gives one constant for
+all locations and scales.
+
+The location formulas and their relative estimates are in
+\texttt{GaussianAffineDerivative} and \texttt{SmoothingDerivatives}.
+\end{proof}
+
+\begin{lemma}[Products of normalized smoothed derivatives]
+\label{lem:sg-tal:st-smoothed-derivative-products}
+  \lean{Finset.mul_prod_le_pow_card_of_sum_le_two_mul_add_one,
+        ProbabilityTheory.exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_div_le}
+  \leanok
+\talsource{Product estimate in the weighted proof of Eq.~(3.120)}
+
+Under the previous assumptions, take $m\ge1$, and let
+$0<\delta_0\le\delta\le\delta_1$ and $0\le w\le1$. Put
+$c=\sqrt{w\delta}$. For any finite set $J$, locations $(x_j)_{j\in J}$,
+and derivative orders $(d_j)_{j\in J}$ with $\sum_{j\in J}d_j\le m+2$,
+\[
+ w\prod_{j\in J}\left|\frac{W_c^{(d_j)}(x_j)}{W_c(x_j)}\right|
+ \le K^{|J|}.
+\]
+The constant can be chosen from the preceding bounds and
+$\delta_0,\delta_1$. In the cavity application $m=4$ and $w=1-v$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-smoothed-numerator-bounds}
+For $w=0$ the product times the weight is zero. Otherwise the total
+order permits at most one $d_j>m$. All other factors have the relative
+bound from the preceding lemma. The exceptional factor has order $m+1$
+or $m+2$. The weight pays for its inverse scale since
+\[
+ w/c=c/\delta,\qquad w/c^2=1/\delta .
+\]
+Both expressions are bounded by a constant depending only on
+$\delta_0,\delta_1$. Bound the weighted exceptional factor and the
+remaining factors separately, then multiply their bounds.
+\end{proof}
+
+\begin{lemma}[Integrating out an auxiliary coordinate in each replica]
+\label{lem:sg-tal:st-marked-replica-marginal}
+  \lean{MeasureTheory.integral_pi_tilted_prod_mul_prod_eq_integral_fst}
+  \leanok
+\talsource{Integrating the thermal Gaussians in the proof of Theorem~3.2.14}
+
+Let $\mu,\eta$ be sigma-finite measures and tilt $\mu\otimes\eta$ by an
+energy $E(a,b)$ with integrable $e^E$. For a finite replica set $J$,
+take an observable $F((a_j)_{j\in J})$ with values in a real normed
+space and scalar factors $g_j(a_j,b_j)$. Suppose the product observable
+times the product of the exponential densities is integrable. Write
+\[
+ Z(a)=\int e^{E(a,b)}\,d\eta(b),\qquad
+ G_j(a)=\frac{\int g_j(a,b)e^{E(a,b)}\,d\eta(b)}{Z(a)}.
+\]
+The replica average of $F\prod_j g_j$ in the joint tilted law is
+the average of $F\prod_j G_j$ in the product of the first-coordinate
+laws, each given by $\mu$ tilted by $\log Z$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Separate the two lists of coordinates by the measure-preserving
+equivalence between replicas of pairs and a pair of replica lists.
+Fubini and the integral of a product of separate coordinates give
+one fiber integral per scalar factor. The partition function of the
+joint law is $\int Z\,d\mu$. When $\eta$ is nonzero, $Z$ is positive
+almost everywhere. Dividing each fiber integral by $Z$ and putting
+$Z$ into its marginal law leaves the replica average unchanged.
+For zero $\eta$, both marked averages vanish when there are replicas.
+With no replicas, both averages are the value of $F$ on the empty tuple.
+
+The book uses this calculation for Gaussian coordinates. The
+formalization allows general base measures and asks for integrability
+before Fubini. In the cavity path this is supplied by confinement of
+the spin energy and by Gaussian moments.
 \end{proof}
 
 \begin{lemma}[Transport of a replica average]
@@ -2730,7 +2862,12 @@ $(1-v)|\varphi''(v)|\le K/(N+1)$, which is sufficient by
 Lemma~\ref{lem:sg-tal:st-weighted-taylor}. The physical variance bound is
 Lemma~\ref{lem:sg-tal:st-physical-overlap-gap}, and
 Lemma~\ref{lem:sg-tal:st-confinement-scaling} handles the normalization.
-The differentiated normalized replica average still needs a Lean proof.
+Lemma~\ref{lem:sg-tal:st-smoothed-derivative-products} supplies the
+uniform bound on each product of ratios.
+Lemma~\ref{lem:sg-tal:st-marked-replica-marginal} gives the measure
+identity for integrating out the thermal variables in each marked replica.
+The second derivative formula for the normalized replica average still
+needs a Lean proof.
 
 \emph{Step B (derivative at $v=0$).} One needs $|\varphi'(0)|\le K/N$, which the book reduces to
 \[

@@ -1,0 +1,130 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+
+/-!
+# Relative bounds for the iterated derivatives of an exponential
+-/
+
+@[expose] public section
+
+open scoped ContDiff
+
+/-- Bounded positive-order derivatives of a real function give relative bounds on the
+derivatives of its exponential. The highest derivative can be discontinuous. -/
+theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ) :
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ u : ℝ → ℝ,
+      (∀ j < n, Differentiable ℝ (iteratedDeriv j u)) →
+      (∀ j, 1 ≤ j → j ≤ n → ∀ x, |iteratedDeriv j u x| ≤ D) →
+      (∀ j < n, Differentiable ℝ (iteratedDeriv j (Real.exp ∘ u))) ∧
+      ∀ j ≤ n, ∀ x, |iteratedDeriv j (Real.exp ∘ u) x| ≤ C * Real.exp (u x) := by
+  induction n with
+  | zero =>
+    refine ⟨1, le_rfl, fun u _ _ => ⟨fun j hj => (Nat.not_lt_zero j hj).elim,
+      fun j hj x => ?_⟩⟩
+    rw [Nat.eq_zero_of_le_zero hj, iteratedDeriv_zero, one_mul]
+    exact (abs_of_pos (Real.exp_pos (u x))).le
+  | succ n ih =>
+    obtain ⟨C, hC, hAll⟩ := ih
+    let B : ℝ := match n with
+      | 0 => max D 0
+      | k + 1 => (∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ)) * (2 * max D 0 * C)
+    have hB₀ : 0 ≤ B := by
+      unfold B
+      cases n <;> positivity
+    refine ⟨C + B, by linarith, fun u hd hD => ?_⟩
+    let W := Real.exp ∘ u
+    change (∀ j < n + 1, Differentiable ℝ (iteratedDeriv j W)) ∧
+      ∀ j ≤ n + 1, ∀ x, |iteratedDeriv j W x| ≤ (C + B) * W x
+    have hW (x : ℝ) : 0 < W x := Real.exp_pos _
+    obtain ⟨hprev, hB⟩ := hAll u (fun j hj => hd j (by omega))
+      (fun j hj hj' x => hD j hj (by omega) x)
+    have hu : Differentiable ℝ u := by simpa only [iteratedDeriv_zero] using hd 0 (by omega)
+    have hD₀ : 0 ≤ D := (abs_nonneg _).trans (hD 1 le_rfl (by omega) 0)
+    have hC₀ : 0 ≤ C := zero_le_one.trans hC
+    have hfirst : deriv W = fun x => deriv u x * W x := by
+      funext x
+      exact ((hu x).hasDerivAt.exp.deriv).trans (mul_comm _ _)
+    have htop : Differentiable ℝ (iteratedDeriv n W) ∧
+        ∀ x, |iteratedDeriv (n + 1) W x| ≤ B * W x := by
+      cases n with
+      | zero =>
+        refine ⟨by
+          rw [iteratedDeriv_zero]
+          change Differentiable ℝ (fun x => Real.exp (u x))
+          exact hu.exp, fun x => ?_⟩
+        rw [iteratedDeriv_one, hfirst, abs_mul, abs_of_pos (hW x)]
+        simp only [B, max_eq_left hD₀]
+        exact mul_le_mul_of_nonneg_right
+          (by simpa only [iteratedDeriv_one] using hD 1 le_rfl le_rfl x) (hW x).le
+      | succ k =>
+        have hcu : ContDiff ℝ k (deriv u) := by
+          have h (j : ℕ) (hj : j ≤ k) : Differentiable ℝ (iteratedDeriv j (deriv u)) := by
+            rw [← iteratedDeriv_succ']
+            exact hd _ (by omega)
+          exact contDiff_nat_iff_iteratedDeriv.2
+            ⟨fun j hj => (h j hj).continuous, fun j hj => h j hj.le⟩
+        have hcW : ContDiff ℝ k W := by
+          exact contDiff_nat_iff_iteratedDeriv.2
+            ⟨fun j hj => (hprev j (by omega)).continuous, fun j hj => hprev j (by omega)⟩
+        have hprod (x : ℝ) : iteratedDeriv (k + 1) W x =
+            ∑ i ∈ Finset.range (k + 1),
+              (k.choose i : ℝ) * (iteratedDeriv (i + 1) u x * iteratedDeriv (k - i) W x) := by
+          rw [iteratedDeriv_succ', hfirst,
+            iteratedDeriv_fun_mul hcu.contDiffAt hcW.contDiffAt]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [iteratedDeriv_succ', mul_assoc]
+        let p (i : ℕ) (x : ℝ) := (k.choose i : ℝ) *
+          (iteratedDeriv (i + 2) u x * iteratedDeriv (k - i) W x +
+            iteratedDeriv (i + 1) u x * iteratedDeriv (k - i + 1) W x)
+        have hder (x : ℝ) : HasDerivAt (iteratedDeriv (k + 1) W)
+            (∑ i ∈ Finset.range (k + 1), p i x) x := by
+          rw [show iteratedDeriv (k + 1) W = _ from funext hprod]
+          refine HasDerivAt.fun_sum fun i hi => ?_
+          have hir : i ≤ k := by have := Finset.mem_range.mp hi; omega
+          have hdi := ((hd (i + 1) (by omega)) x).hasDerivAt
+          have hdw := ((hprev (k - i) (by omega)) x).hasDerivAt
+          have hi_order : 1 + (i + 1) = i + 2 := by omega
+          simpa only [p, ← iteratedDeriv_succ, add_comm, Pi.mul_apply, hi_order] using
+            (hdi.mul hdw).const_mul (k.choose i : ℝ)
+        refine ⟨fun x => (hder x).differentiableAt, fun x => ?_⟩
+        rw [iteratedDeriv_succ, (hder x).deriv]
+        calc
+          |∑ i ∈ Finset.range (k + 1), p i x|
+              ≤ ∑ i ∈ Finset.range (k + 1), |p i x| :=
+            Finset.abs_sum_le_sum_abs _ _
+          _ ≤ ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * (2 * D * C * W x) := by
+            apply Finset.sum_le_sum
+            intro i hi
+            have hir : i ≤ k := by have := Finset.mem_range.mp hi; omega
+            dsimp only [p]
+            rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
+            apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
+            refine (abs_add_le _ _).trans ?_
+            rw [abs_mul, abs_mul]
+            have hu1 := hD (i + 2) (by omega) (by omega) x
+            have hu2 := hD (i + 1) (by omega) (by omega) x
+            have hw1 : |iteratedDeriv (k - i) W x| ≤ C * W x := hB _ (by omega) x
+            have hw2 : |iteratedDeriv (k - i + 1) W x| ≤ C * W x := hB _ (by omega) x
+            have ha := mul_le_mul hu1 hw1 (abs_nonneg _) hD₀
+            have hb := mul_le_mul hu2 hw2 (abs_nonneg _) hD₀
+            exact (add_le_add ha hb).trans_eq (by ring)
+          _ = B * W x := by
+            rw [← Finset.sum_mul]
+            simp only [B, max_eq_left hD₀]
+            ring
+    obtain ⟨hDiff, hh⟩ := htop
+    refine ⟨fun j hj => ?_, fun j hj x => ?_⟩
+    · rcases lt_or_eq_of_le (Nat.le_of_lt_succ hj) with h | rfl
+      · exact hprev j h
+      · exact hDiff
+    · rcases lt_or_eq_of_le hj with h | rfl
+      · exact (hB j (by omega) x).trans
+          (mul_le_mul_of_nonneg_right (by linarith) (hW x).le)
+      · exact (hh x).trans (mul_le_mul_of_nonneg_right (by linarith) (hW x).le)
