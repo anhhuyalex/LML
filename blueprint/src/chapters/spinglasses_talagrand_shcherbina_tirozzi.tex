@@ -2433,12 +2433,12 @@ Formalized in \texttt{IntervalDerivative}.
 
 Let $\mu_0$ be additive Haar measure on a finite-dimensional real normed
 space and let $d\mu=Z^{-1}e^{-H}d\mu_0$, with $e^{-H}$ integrable.
-Write $S=D_vH$ and $g'=D_vg$ for the line derivatives in a fixed direction.
-If $g,g',gS$ are integrable under $\mu$, then
+Fix a direction $v$. Write $g'=D_vg$ and take $S=D_vH$ on the
+topological support of $g$. If $g,g',gS$ are integrable under $\mu$, then
 \[
 \int g'\,d\mu=\int gS\,d\mu .
 \]
-If instead $g,S\in L^2(\mu)$ and $g'$ is integrable, then
+If $S=D_vH$ everywhere, $g,S\in L^2(\mu)$ and $g'$ is integrable, then
 \[
 \left(\int g'\,d\mu\right)^2
 \le \operatorname{Var}_{\mu}(g)\int S^2\,d\mu .
@@ -2454,25 +2454,174 @@ Formalized in \texttt{TiltedIntegrationByParts}.
 \end{proof}
 \begin{remark}
 The Lean statement only assumes derivatives along the chosen direction.
-The model must still supply the derivatives and integrability that yield
-a lower bound on the variance of a spin coordinate.
+The integrability assumptions describe the integrals used in the proof.
+The next lemma derives them for a quadratic confinement.
+\end{remark}
+
+\begin{lemma}[Variance under quadratic confinement and affine constraints]
+\label{lem:sg-tal:st-affine-tilt-variance}
+  \lean{MeasureTheory.sq_apply_le_variance_tilted_mul_of_affine_potential}
+  \leanok
+Let $E$ be a finite-dimensional real inner-product space with additive Haar
+measure $\mu_0$. Let $a_k,b,L$ be continuous linear functionals, with $k$
+in a finite index set, and let $c_k$ be real constants. For $\kappa>0$ set
+\[
+H(x)=\kappa\|x\|^2-\sum_k u(a_k(x)+c_k)-b(x).
+\]
+Suppose $u$ is bounded above and twice differentiable, with bounded first
+derivative and $|u''|\le D_2$. Under $d\mu=Z^{-1}e^{-H}d\mu_0$, for every $v\in E$,
+\[
+L(v)^2\le\operatorname{Var}_{\mu}(L)
+\Bigl(2\kappa\|v\|^2+D_2\sum_k a_k(v)^2\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-tilted-variance-lower}
+\emph{Step 1 (Differentiate along $v$).} The first and second line derivatives are
+\begin{align*}
+S(x)&=2\kappa\langle x,v\rangle-\sum_k u'(a_k(x)+c_k)a_k(v)-b(v),\\
+D_vS(x)&=2\kappa\|v\|^2-\sum_k u''(a_k(x)+c_k)a_k(v)^2.
+\end{align*}
+The upper bound on $u$ and quadratic confinement give a finite normalizer
+and finite polynomial moments. The bound on $u'$ puts $S$ in $L^2(\mu)$.
+The bound on $u''$ makes $D_vS$ integrable.
+
+\emph{Step 2 (Use integration by parts twice).} First use the variance
+inequality for $g=L$, whose line derivative is constant. Then use the
+integration-by-parts identity for $g=S$.
+\[
+L(v)^2 \le \operatorname{Var}_{\mu}(L)\int S^2\,d\mu
+=\operatorname{Var}_{\mu}(L)\int D_v S\,d\mu .
+\]
+Bound $D_v S$ above by the displayed curvature bound.
+Formalized in \texttt{AffineTiltedVariance}.
+\end{proof}
+
+\begin{lemma}[The physical overlap gap]
+\label{lem:sg-tal:st-physical-overlap-gap}
+  \lean{SpinGlasses.inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs,
+        SpinGlasses.inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub}
+  \leanok
+\talsource{Variance gap in the weighted proof of Theorem~3.2.14}
+
+Write $n=N+1$ for the number of spins and take $\kappa>0$. Suppose $u$ is
+twice differentiable with bounded first derivative and $|u''|\le D_2$.
+At fixed disorder, an upper bound on $u$ suffices to give, for each $i$,
+\[
+\operatorname{Var}_{G}(\sigma_i)\ge
+\left(2\kappa+\frac{D_2}{n}\sum_k g_{ki}^2\right)^{-1}.
+\]
+For the standard Gaussian disorder with $M\le 10n$ and $u\le0$, the
+physical overlaps satisfy
+\[
+\rho-q\ge\left(2\kappa+D_2 M/n\right)^{-1}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-affine-tilt-variance}
+\emph{Step 1 (A fixed spin).} Take $L$ to be coordinate $i$, $v$ its unit
+vector, and $a_k(\sigma)=n^{-1/2}\sum_j g_{kj}\sigma_j$. Then $L(v)=1$
+and the curvature bound in the previous lemma gives the first inequality.
+
+\emph{Step 2 (Average over the disorder).} Site symmetry writes $\rho-q$
+as the expectation of the Gibbs variance of the last spin. The bounded
+first derivative gives the lower growth bound on $u$ used to establish the
+averaged second moment. Each $g_{ki}$ has second moment one, so Jensen's
+inequality for the reciprocal on $[2\kappa,\infty)$ gives
+\[
+\mathbb{E}\left[\left(2\kappa+\frac{D_2}{n}\sum_k g_{ki}^2\right)^{-1}\right]
+\ge \left(2\kappa+D_2M/n\right)^{-1}.
+\]
+Formalized in \texttt{GibbsVariance}.
+\end{proof}
+\begin{remark}
+This lower bound follows from fixed-disorder integration by parts and
+site symmetry. It uses two bounded derivatives, and concavity is unnecessary.
+At confinement one the gap is at least $(2+10D_2)^{-1}$.
+\end{remark}
+
+\begin{lemma}[Confinement one and quadratic replica moments]
+\label{lem:sg-tal:st-confinement-scaling}
+  \lean{MeasureTheory.map_tilted_smul_of_isAddHaarMeasure,
+        SpinGlasses.map_shcherbinaTirozziGibbs_sqrt_smul,
+        SpinGlasses.map_shcherbinaTirozziCavityGibbs_sqrt_smul,
+        SpinGlasses.shcherbinaTirozzi_overlaps_confinement_one,
+        SpinGlasses.integral_integral_pi_shcherbinaTirozziCavityGibbs_confinement_one,
+        SpinGlasses.shcherbinaTirozziR_comp_inv_mul,
+        SpinGlasses.shcherbinaTirozziRBar_comp_inv_mul,
+        iteratedDeriv_comp_mul_left}
+  \leanok
+\talsource{Change of variables for the weighted proof of Theorem~3.2.14}
+
+Let $\kappa>0$, $a=\sqrt\kappa$, and let $u$ be measurable. Push the Gibbs
+law forward by $\sigma\mapsto a\sigma$. The resulting law has confinement
+one, field $h/a$, and potential $\widetilde u(s)=u(s/a)$. Along the cavity
+path the same change sends $(y,r,\bar r)$ to $(y/a,r/\kappa,\bar r/\kappa)$.
+The two physical overlaps are multiplied by $\kappa$ for any law of the
+couplings. If $y$ is an independent centered Gaussian of variance $r\ge0$
+and the coupling law is s-finite, then
+\[
+\nu^{\mathrm{scaled}}_t(F)=\kappa\,\nu_t(F)
+\quad\text{when}\quad F((a\sigma_i)_i)=\kappa F((\sigma_i)_i).
+\]
+With overlaps scaled by $\kappa$, the RS parameters in (3.69) are divided
+by $\kappa$.
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (Change the spin variables).} For a tilt of additive Haar
+measure, the scalar Jacobian appears in the numerator and normalizer and
+cancels. Substitution in the cavity Hamiltonian gives
+\[
+H_{\kappa,h,r,\bar r,t,y,u}(x/a)
+  = H_{1,h/a,r/\kappa,\bar r/\kappa,t,y/a,\widetilde u}(x).
+\]
+For the physical overlaps apply this change of measure to the squared
+norm and to the coordinate means. For a replica observable apply it to
+each factor of the replica law. The distribution of $y/a$ has variance
+$r/\kappa$, and the stated homogeneity gives the factor $\kappa$.
+
+\emph{Step 2 (Scale the derivatives and parameters).} Successive chain
+rules give $\widetilde u^{(j)}(s)=a^{-j}u^{(j)}(s/a)$.
+In (3.69) the Gaussian argument is multiplied by $a$, which cancels
+the $1/a$ inside $\widetilde u$. The square of the first derivative
+and the second derivative both contribute $a^{-2}$.
+
+The measure identities are in \texttt{ConfinementScaling}. The parameter
+scaling uses the chain rule in \texttt{IteratedDerivBounds}.
+\end{proof}
+\begin{remark}
+The change of variables uses measurability of the potential and positivity
+of the confinement. The parameter identities follow from the algebra of
+Lean's total real derivatives. They apply to the four bounded derivatives
+in (3.95), with bounds after rescaling controlled by the original bounds
+and a positive lower bound for $\kappa$. The physical variance estimate
+then gives $\rho-q\ge(2+10D_2)^{-1}$ in the model with confinement one,
+where $D_2$ bounds the rescaled second derivative.
 \end{remark}
 
 \begin{lemma}[Gaussian location derivatives]
 \label{lem:sg-tal:st-gaussian-location}
   \lean{ProbabilityTheory.hasDerivAt_integral_gaussianPDFReal_sub_smul,
-        ProbabilityTheory.hasDerivAt_integral_mul_gaussianPDFReal_sub_smul}
+        ProbabilityTheory.hasDerivAt_integral_mul_gaussianPDFReal_sub_smul,
+        ProbabilityTheory.hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded,
+        ProbabilityTheory.hasDerivAt_integral_id_div_smul_comp_add_mul_gaussianReal}
   \leanok
 \talsource{Thermal Gaussian smoothing in the weighted proof of Eq.~(3.120)}
 
 Let $p_v$ be the centered Gaussian density of variance $v>0$.
 For any almost everywhere bounded and strongly measurable $g$ taking
-values in a real Banach space, the first two location derivatives of
+values in a real normed space, the first two location derivatives of
 $F(s)=\int p_v(x-s)g(x)\,dx$ are
 \begin{align*}
 F'(s)&=\int \frac{x-s}{v}p_v(x-s)g(x)\,dx,\\
 F''(s)&=\int \left(\frac{(x-s)^2}{v^2}-\frac1v\right)p_v(x-s)g(x)\,dx.
 \end{align*}
+Equivalently, for $v=c^2$ with $c\ne0$, the change $x=s+c\xi$ writes
+both derivatives as standard Gaussian expectations of $g(s+c\xi)$,
+weighted by $\xi/c$ and $(\xi^2-1)/c^2$, respectively.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -2484,7 +2633,8 @@ in $y$. This envelope is integrable and $g$ is bounded.
 \emph{Step 2 (Differentiate the density).} Differentiate under the
 integral using that envelope. The density derivative gives the linear
 factor $(x-s)/v$. The product rule gives the quadratic factor for the
-second derivative.
+second derivative. To express them under the standard Gaussian, use the
+pushforward by the affine map and substitute it in the two factors.
 Formalized in \texttt{GaussianAffineDerivative}.
 \end{proof}
 
@@ -2517,9 +2667,9 @@ Formalized in \texttt{BoundedTilted}.
   \leanok
 \talsource{Site symmetry in the proof of Theorem~3.2.14}
 
-Let $T$ preserve the disorder law $P$ and let $\pi_r$ be a measurable
-equivalence at each of finitely many replica indices. Suppose the
-sigma-finite conditional laws satisfy
+Let $T$ be a measurable equivalence preserving the disorder law $P$
+and let $\pi_r$ be a measurable equivalence at each of finitely many
+replica indices. Suppose the sigma-finite conditional laws satisfy
 $G_r(Td)=(\pi_r)_*G_r(d)$ for almost all $d$. Then
 \[
 \int\!\int F(\sigma)\,d\Bigl(\bigotimes_r G_r(d)\Bigr)\,dP(d)
@@ -2577,9 +2727,10 @@ $((1-v)(\rho-q))^{-1}$. After rescaling the spins to confinement one, a
 variance lower bound from integration by parts gives a positive lower
 bound on $\rho-q$. This reduces the second-order step to proving
 $(1-v)|\varphi''(v)|\le K/(N+1)$, which is sufficient by
-Lemma~\ref{lem:sg-tal:st-weighted-taylor}. Lean has the weighted
-remainder lemma. The variance lower bound and the differentiated
-Gaussian replica formula for this application remain open.
+Lemma~\ref{lem:sg-tal:st-weighted-taylor}. The physical variance bound is
+Lemma~\ref{lem:sg-tal:st-physical-overlap-gap}, and
+Lemma~\ref{lem:sg-tal:st-confinement-scaling} handles the normalization.
+The differentiated normalized replica average still needs a Lean proof.
 
 \emph{Step B (derivative at $v=0$).} One needs $|\varphi'(0)|\le K/N$, which the book reduces to
 \[

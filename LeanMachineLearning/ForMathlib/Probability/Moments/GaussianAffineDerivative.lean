@@ -316,7 +316,7 @@ private theorem integrable_one_add_abs_pow_mul_exp_neg_mul_sq
 /-- Differentiate a translated kernel against a bounded observable. The derivative
 of the kernel has an integrable Gaussian envelope even after a bounded translation. -/
 private theorem hasDerivAt_integral_comp_sub_smul_of_decay
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {g : ℝ → E} (hg : AEStronglyMeasurable g volume) {B : ℝ}
     (hB : ∀ᵐ x ∂volume, ‖g x‖ ≤ B)
     {p p' : ℝ → ℝ} (hp : ∀ x, HasDerivAt p (p' x) x)
@@ -391,7 +391,7 @@ private theorem gaussianPDFReal_zero_mul_integrable {v : ℝ≥0} (hv : v ≠ 0)
 /-- The derivative in the location of a Gaussian density integral. The bounded observable
 may be only almost everywhere strongly measurable. -/
 theorem hasDerivAt_integral_gaussianPDFReal_sub_smul
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {g : ℝ → E} (hg : AEStronglyMeasurable g volume) {B : ℝ}
     (hB : ∀ᵐ x ∂volume, ‖g x‖ ≤ B)
     {v : ℝ≥0} (hv : v ≠ 0) (s : ℝ) :
@@ -418,7 +418,7 @@ theorem hasDerivAt_integral_gaussianPDFReal_sub_smul
 /-- The derivative of the Gaussian location score integral. In particular, the second
 location derivative of a Gaussian average needs no derivative of the observable. -/
 theorem hasDerivAt_integral_mul_gaussianPDFReal_sub_smul
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {g : ℝ → E} (hg : AEStronglyMeasurable g volume) {B : ℝ}
     (hB : ∀ᵐ x ∂volume, ‖g x‖ ≤ B)
     {v : ℝ≥0} (hv : v ≠ 0) (s : ℝ) :
@@ -455,5 +455,87 @@ theorem hasDerivAt_integral_mul_gaussianPDFReal_sub_smul
   have h := hasDerivAt_integral_comp_sub_smul_of_decay hg hB hp
     (gaussianPDFReal_zero_mul_integrable hv) (by positivity) hdecay s
   simpa only [p, p', ← neg_mul, neg_sub] using h
+
+section LocationDensityCoefficients
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+private theorem integral_gaussianReal_affine_smul_eq_integral_density_smul {c : ℝ} (hc : c ≠ 0)
+    (s : ℝ) (g : ℝ → E) :
+    let v : ℝ≥0 := ⟨c ^ 2, sq_nonneg _⟩
+    ∫ ξ, g (s + c * ξ) ∂gaussianReal 0 1 = ∫ x, gaussianPDFReal 0 v (x - s) • g x := by
+  intro v
+  have hv : v ≠ 0 := by
+    intro hv
+    exact (pow_ne_zero 2 hc) (congrArg (fun t : ℝ≥0 => (t : ℝ)) hv)
+  have hm : (gaussianReal 0 1).map (fun ξ => s + c * ξ) = gaussianReal s v := by
+    rw [show (fun ξ : ℝ => s + c * ξ) = (s + ·) ∘ (c * ·) from rfl,
+      ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
+      mul_zero, mul_one, gaussianReal_map_const_add, zero_add]
+    rfl
+  let T := ((Homeomorph.mulLeft₀ c hc).trans (Homeomorph.addLeft s)).toMeasurableEquiv
+  have hT : ∀ ξ : ℝ, T ξ = s + c * ξ := fun _ => rfl
+  calc
+    _ = ∫ x, g x ∂((gaussianReal 0 1).map T) := by
+      simpa only [hT] using (integral_map_equiv T g).symm
+    _ = ∫ x, gaussianPDFReal 0 v (x - s) • g x := by
+      rw [show (gaussianReal 0 1).map T = gaussianReal s v from hm,
+        integral_gaussianReal_eq_integral_smul hv]
+      simp only [gaussianPDFReal_def, sub_zero]
+
+/-- The Gaussian location derivative in standard-normal coordinates. The factor
+`ξ / c` comes from the derivative of the translated density. -/
+theorem hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded
+    {g : ℝ → E} (hg : AEStronglyMeasurable g volume) {B : ℝ}
+    (hB : ∀ᵐ x ∂volume, ‖g x‖ ≤ B) {c : ℝ} (hc : c ≠ 0) (s : ℝ) :
+    HasDerivAt (fun y => ∫ ξ, g (y + c * ξ) ∂gaussianReal 0 1)
+      (∫ ξ, (ξ / c) • g (s + c * ξ) ∂gaussianReal 0 1) s := by
+  let v : ℝ≥0 := ⟨c ^ 2, sq_nonneg _⟩
+  have hv : v ≠ 0 := by
+    intro hv
+    exact (pow_ne_zero 2 hc) (congrArg (fun t : ℝ≥0 => (t : ℝ)) hv)
+  have h := hasDerivAt_integral_gaussianPDFReal_sub_smul hg hB hv s
+  have he (ξ : ℝ) : (s + c * ξ - s) / (v : ℝ) = ξ / c := by
+    change (s + c * ξ - s) / (c ^ 2) = ξ / c
+    field_simp
+    ring
+  have hscore := integral_gaussianReal_affine_smul_eq_integral_density_smul hc s
+    (fun x => ((x - s) / (v : ℝ)) • g x)
+  simp only [he, ← mul_smul, mul_comm] at hscore
+  rw [← hscore] at h
+  exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y =>
+    integral_gaussianReal_affine_smul_eq_integral_density_smul hc y g)
+
+/-- The second Gaussian location derivative in standard-normal coordinates, obtained by
+differentiating the first score-weighted integral. -/
+theorem hasDerivAt_integral_id_div_smul_comp_add_mul_gaussianReal
+    {g : ℝ → E} (hg : AEStronglyMeasurable g volume) {B : ℝ}
+    (hB : ∀ᵐ x ∂volume, ‖g x‖ ≤ B) {c : ℝ} (hc : c ≠ 0) (s : ℝ) :
+    HasDerivAt (fun y => ∫ ξ, (ξ / c) • g (y + c * ξ) ∂gaussianReal 0 1)
+      (∫ ξ, ((ξ ^ 2 - 1) / c ^ 2) • g (s + c * ξ) ∂gaussianReal 0 1) s := by
+  let v : ℝ≥0 := ⟨c ^ 2, sq_nonneg _⟩
+  have hv : v ≠ 0 := by
+    intro hv
+    exact (pow_ne_zero 2 hc) (congrArg (fun t : ℝ≥0 => (t : ℝ)) hv)
+  have h := hasDerivAt_integral_mul_gaussianPDFReal_sub_smul hg hB hv s
+  have harg (y ξ : ℝ) : (y + c * ξ - y) / (v : ℝ) = ξ / c := by
+    change (y + c * ξ - y) / (c ^ 2) = ξ / c
+    field_simp
+    ring
+  have he (ξ : ℝ) : ((s + c * ξ - s) / (v : ℝ)) ^ 2 - (v : ℝ)⁻¹ =
+      (ξ ^ 2 - 1) / c ^ 2 := by
+    rw [harg]
+    change (ξ / c) ^ 2 - (c ^ 2)⁻¹ = (ξ ^ 2 - 1) / c ^ 2
+    ring
+  have hscore (y : ℝ) := integral_gaussianReal_affine_smul_eq_integral_density_smul hc y
+    (fun x => ((x - y) / (v : ℝ)) • g x)
+  have hscore' := integral_gaussianReal_affine_smul_eq_integral_density_smul hc s
+    (fun x => ((((x - s) / (v : ℝ)) ^ 2) - (v : ℝ)⁻¹) • g x)
+  simp only [harg, ← mul_smul, mul_comm] at hscore
+  simp only [he, ← mul_smul, mul_comm] at hscore'
+  rw [← hscore'] at h
+  exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall hscore)
+
+end LocationDensityCoefficients
 
 end ProbabilityTheory

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
+import Mathlib.Analysis.Calculus.Deriv.CompMul
 
 /-!
 # The Shcherbina--Tirozzi model: the replica-symmetric parameters (3.69)
@@ -39,5 +40,42 @@ noncomputable def shcherbinaTirozziRBar (u : ℝ → ℝ) (α q c : ℝ) : ℝ :
           deriv u (Real.sqrt q * z + c * ξ) ^ 2) *
         Real.exp (u (Real.sqrt q * z + c * ξ)) ∂(gaussianReal 0 1)) /
       (∫ ξ, Real.exp (u (Real.sqrt q * z + c * ξ)) ∂(gaussianReal 0 1)) ∂(gaussianReal 0 1)
+
+/-- Scaling the smoothing variables by a positive factor divides the first RS parameter
+by the square of that factor. -/
+theorem shcherbinaTirozziR_comp_inv_mul (u : ℝ → ℝ) (α q σ : ℝ) {a : ℝ} (ha : 0 < a) :
+    shcherbinaTirozziR (fun y => u (a⁻¹ * y)) α (a ^ 2 * q) (a * σ) =
+      a⁻¹ ^ 2 * shcherbinaTirozziR u α q σ := by
+  have hq : Real.sqrt (a ^ 2 * q) = a * Real.sqrt q := by
+    rw [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq ha.le]
+  have hx (z ξ : ℝ) :
+      a⁻¹ * (Real.sqrt (a ^ 2 * q) * z + a * σ * ξ) = Real.sqrt q * z + σ * ξ := by
+    rw [hq]
+    field_simp
+  simp only [shcherbinaTirozziR, deriv_comp_mul_left, smul_eq_mul, hx]
+  simp only [div_eq_mul_inv, mul_pow, mul_assoc, integral_const_mul]
+  ring
+
+/-- The second RS parameter has the same scaling law as the first. -/
+theorem shcherbinaTirozziRBar_comp_inv_mul (u : ℝ → ℝ) (α q σ : ℝ) {a : ℝ} (ha : 0 < a) :
+    shcherbinaTirozziRBar (fun y => u (a⁻¹ * y)) α (a ^ 2 * q) (a * σ) =
+      a⁻¹ ^ 2 * shcherbinaTirozziRBar u α q σ := by
+  have hq : Real.sqrt (a ^ 2 * q) = a * Real.sqrt q := by
+    rw [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq ha.le]
+  have hx (z ξ : ℝ) :
+      a⁻¹ * (Real.sqrt (a ^ 2 * q) * z + a * σ * ξ) = Real.sqrt q * z + σ * ξ := by
+    rw [hq]
+    field_simp
+  have hD₁ : deriv (fun y => u (a⁻¹ * y)) = fun y => a⁻¹ * deriv u (a⁻¹ * y) := by
+    funext y
+    rw [deriv_comp_mul_left, smul_eq_mul]
+  have hD₂ (y : ℝ) :
+      deriv (deriv (fun y => u (a⁻¹ * y))) y = a⁻¹ ^ 2 * deriv (deriv u) (a⁻¹ * y) := by
+    rw [hD₁, deriv_const_mul_field, deriv_comp_mul_left, smul_eq_mul]
+    ring
+  unfold shcherbinaTirozziRBar
+  simp_rw [hD₂, hD₁, hx, mul_pow, ← mul_add]
+  simp only [div_eq_mul_inv, mul_assoc, integral_const_mul]
+  ring
 
 end SpinGlasses

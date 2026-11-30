@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Equivariance of Gibbs replica averages under a measurable equivalence
@@ -40,6 +42,24 @@ theorem map_tilted_measurableEquiv {α β : Type*} [MeasurableSpace α] [Measura
   unfold Measure.tilted
   rw [map_equiv_withDensity (by fun_prop), hψ.map_eq, hZ]
   rfl
+
+/-- Changing variables by a nonzero scalar in a tilted Haar measure absorbs the Jacobian
+in the normalizer. -/
+theorem map_tilted_smul_of_isAddHaarMeasure {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+    {c : ℝ} (hc : c ≠ 0) {e : E → ℝ} (he : Measurable e) :
+    (μ.tilted e).map (c • ·) = μ.tilted (fun x => e (c⁻¹ • x)) := by
+  let T : E ≃ᵐ E :=
+    (LinearEquiv.smulOfNeZero ℝ E c hc).toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
+  let a := ENNReal.ofReal |(c ^ Module.finrank ℝ E)⁻¹|
+  have hT : MeasurePreserving T μ (a • μ) :=
+    ⟨T.measurable, Measure.map_addHaar_smul μ hc⟩
+  have h := map_tilted_measurableEquiv T hT he
+  have ha : a ≠ 0 :=
+    (ENNReal.ofReal_pos.2 (abs_pos.2 (inv_ne_zero (pow_ne_zero _ hc)))).ne'
+  rw [tilted_smul _ _ ha ENNReal.ofReal_ne_top] at h
+  exact h
 
 /-- **Change of variables for a finite product measure.** Integrating against the product of
 `ν.map ψ` is integrating the coordinatewise `ψ`-image against the product of `ν`; the target type
