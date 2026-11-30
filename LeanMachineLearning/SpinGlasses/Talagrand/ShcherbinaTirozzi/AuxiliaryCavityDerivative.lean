@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 import LeanMachineLearning.ForMathlib.Data.Matrix.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingDerivatives
 import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaGaussianSplit
@@ -439,6 +442,7 @@ theorem integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split
       X x ⬝ᵥ (fun i => ω (Sum.inl i)) = (Real.sqrt (N + 1))⁻¹ *
         ((∑ i : Fin N, ω (Sum.inl i.castSucc) * x i.castSucc) +
           Real.sqrt t * (ω (Sum.inl (Fin.last N)) * x (Fin.last N))) := by
+    change X x ⬝ᵥ (ω ∘ Sum.inl) = _
     simpa only [X, sumElim_dotProduct_sumElim, zero_dotProduct, add_zero,
       Sum.elim_inl, Function.comp_apply] using hXdot x (Sum.elim (ω ∘ Sum.inl) (ω ∘ Sum.inr))
   have hS (ω) (p) : L ω p = S ω p := by
@@ -449,5 +453,75 @@ theorem integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split
       ∂(Measure.pi fun _ : R => ν.tilted fun p => E d p.1 + u (L ω p))
       ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ)) = _ at h
   simpa only [hS] using h
+
+/-- Thermal smoothing sends the normalized exponential derivative of each replica's weight to
+that of the same order for the smoothed weight. Only the original orders have to be bounded. -/
+theorem integral_integral_pi_shcherbinaTirozziAuxCavity_iteratedDeriv_exp_div_eq_split
+    {κ h : ℝ} (hκ : 0 < κ) (r : ℝ≥0) {rBar : ℝ} (hrr : rBar ≤ r)
+    {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) {u : ℝ → ℝ} (hu : Measurable u)
+    (hu₀ : ∀ x, u x ≤ 0) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f)
+    {C : ℝ} {m : ℕ} (hfb : ∀ σ, |f σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
+    {n : ℕ} {D : ℝ} (hud : ∀ j < n, Differentiable ℝ (iteratedDeriv j u))
+    (huD : ∀ j, 1 ≤ j → j ≤ n → ∀ y, |iteratedDeriv j u y| ≤ D) (d : R → ℕ)
+    (hd : ∀ j, d j ≤ n)
+    {q ρ A w : ℝ} (hqρ : q ≤ ρ) (hA₀ : 0 ≤ A) (hA₁ : A < 1)
+    (hw₀ : 0 ≤ w) (hw₁ : w ≤ 1) :
+    let P := (gaussianReal 0 r).prod
+      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
+    let γ := gaussianReal 0 1
+    let ν := (volume : Measure (ℝ^(N + 1))).prod γ
+    let E (ω₀ : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) (x : ℝ^(N + 1)) :=
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 u ω₀.2.1 ω₀.2.2 x
+    let b := Real.sqrt ((1 - A) * (ρ - q))
+    let W (y : ℝ) := ∫ z, Real.exp (u (y + b * z)) ∂γ
+    let U (y : ℝ) := Real.exp (u y)
+    let s := Real.sqrt (1 - A) * Real.sqrt q
+    let X (x : ℝ^(N + 1)) (i : Fin (N + 1)) :=
+      (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * x i)
+    let X' (x : ℝ^(N + 1)) : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
+      Sum.elim (Real.sqrt A • Sum.elim (X x) (0 : Unit → ℝ)) ![s, 0]
+    let Y' : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ :=
+      Sum.elim (Real.sqrt A • Sum.elim (0 : Fin (N + 1) → ℝ) (fun _ => Real.sqrt q)) ![0, s]
+    let S (ω : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
+      Real.sqrt (A * w) * ((Real.sqrt (N + 1))⁻¹ *
+        ((∑ i : Fin N, ω (Sum.inl i.castSucc) * p.1 i.castSucc) +
+          Real.sqrt t * (ω (Sum.inl (Fin.last N)) * p.1 (Fin.last N)))) +
+        Real.sqrt (1 - A * w) * (Real.sqrt q * ω (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
+    let S' (ω : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 → ℝ) (p : ℝ^(N + 1) × ℝ) :=
+      Real.sqrt w * (X' p.1 ⬝ᵥ ω) +
+        Real.sqrt (1 - w) * (Y' ⬝ᵥ ω + Real.sqrt (A * (ρ - q)) * p.2)
+    (∫ ω₀, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) *
+        ∏ j, iteratedDeriv (d j) U (S ω (σ j)) / U (S ω (σ j))
+      ∂(Measure.pi fun _ : R => ν.tilted fun p => E ω₀ p.1 + u (S ω p))
+      ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ) ∂P) =
+    ∫ ω₀, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) *
+        ∏ j, iteratedDeriv (d j) W (S' ω (σ j)) / W (S' ω (σ j))
+      ∂(Measure.pi fun _ : R => ν.tilted fun p => E ω₀ p.1 + Real.log (W (S' ω p)))
+      ∂(Measure.pi fun _ : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 => γ) ∂P := by
+  intro P γ ν E b W U s X X' Y' S S'
+  let g (j : R) (y : ℝ) := iteratedDeriv (d j) U y / U y
+  have hUm : Measurable U := Real.measurable_exp.comp hu
+  have hg (j : R) : Measurable (g j) := (hUm.iteratedDeriv (d j)).div hUm
+  obtain ⟨B, -, hB⟩ := exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le n D
+  have hgB (j : R) (y : ℝ) : |g j y| ≤ B := by
+    dsimp only [g, U]
+    rw [abs_div, abs_of_pos (Real.exp_pos (u y))]
+    exact (div_le_iff₀ (Real.exp_pos (u y))).2 ((hB u hud huD).2 (d j) (hd j) y)
+  have h := integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split (M := M) (h := h) hκ r hrr
+    ht₀ ht₁ hu hu₀ hf hfb hg hgB hqρ hA₀ hA₁ hw₀ hw₁
+  have hmark (j : R) (y : ℝ) :
+      (∫ z, g j (y + b * z) * U (y + b * z) ∂γ) / W y = iteratedDeriv (d j) W y / W y :=
+    integral_iteratedDeriv_exp_div_mul_exp (μ := γ) hu₀ hud huD (hd j) b y
+  change (∫ ω₀, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ,
+        f (fun j => (σ j).1) * ∏ j, g j (S ω (σ j))
+      ∂(Measure.pi fun _ : R => ν.tilted fun p => E ω₀ p.1 + u (S ω p))
+      ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ) ∂P) =
+      ∫ ω₀, ∫ ω, ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun j => (σ j).1) *
+        ∏ j, (∫ z, g j (S' ω (σ j) + b * z) * U (S' ω (σ j) + b * z) ∂γ) / W (S' ω (σ j))
+      ∂(Measure.pi fun _ : R => ν.tilted fun p => E ω₀ p.1 + Real.log (W (S' ω p)))
+      ∂(Measure.pi fun _ : (Fin (N + 1) ⊕ Unit) ⊕ Fin 2 => γ) ∂P at h
+  simp_rw [hmark] at h
+  exact h
 
 end SpinGlasses

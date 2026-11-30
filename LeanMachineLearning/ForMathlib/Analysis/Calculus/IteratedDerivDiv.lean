@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
@@ -16,6 +17,14 @@ logarithmic tilts. Its derivatives and bounds depend only on the normalized deri
 -/
 
 @[expose] public section
+
+/-- Every iterated derivative of a measurable function on the field is measurable. -/
+theorem Measurable.iteratedDeriv {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
+    [OpensMeasurableSpace 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+    [MeasurableSpace F] [BorelSpace F] {f : 𝕜 → F} (hf : Measurable f) :
+    ∀ j, Measurable (_root_.iteratedDeriv j f)
+  | 0 => by rwa [iteratedDeriv_zero]
+  | j + 1 => by rw [iteratedDeriv_succ]; exact measurable_deriv _
 
 /-- The quotient rule for an iterated derivative divided by the original function. -/
 theorem hasDerivAt_iteratedDeriv_div_self {𝕜 : Type*} [NontriviallyNormedField 𝕜]

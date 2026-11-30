@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEquivariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 
@@ -365,6 +366,44 @@ theorem integral_shcherbinaTirozzi_overlaps_eq_last_spin {κ h : ℝ} (hκ : 0 <
   have h := integral_integral_inv_card_mul_sq_norm_of_exchangeable hmeas hsq hint (Fin.last N)
     hsymm
   simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using h
+
+/-- The quenched self-overlap is `ρ`, and the quenched overlap of any distinct replicas is `q`.
+The disorder law can be arbitrary because the identities hold first at fixed disorder. -/
+theorem integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs {κ h : ℝ} (hκ : 0 < κ)
+    {u : ℝ → ℝ} (hu : Measurable u) (hu₀ : ∀ x, u x ≤ 0)
+    {R : Type*} [Fintype R] (a b : R) [Decidable (a = b)]
+    (P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ))) :
+    let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
+      (volume : Measure (ℝ^N)).tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+    let ρ := ∫ d, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
+    let q := ∫ d, (N : ℝ)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
+    (∫ d, ∫ σ, (N : ℝ)⁻¹ * ∑ i, σ a i * σ b i
+      ∂(Measure.pi fun _ : R => G d) ∂P) = if a = b then ρ else q := by
+  intro G ρ q
+  have hm (i : Fin N) : Measurable fun x : ℝ^N => x i :=
+    (PiLp.continuous_apply 2 (fun _ : Fin N => ℝ) i).measurable
+  have hprob (d) : IsProbabilityMeasure (G d) :=
+    isProbabilityMeasure_shcherbinaTirozziGibbs hκ hu hu₀ d.1 d.2
+  split_ifs with hab
+  · subst b
+    refine integral_congr_ae (ae_of_all _ fun d => ?_)
+    simpa only [← sq, ← EuclideanSpace.real_norm_sq_eq] using
+      (integral_pi_eval (G d) a (fun x : ℝ^N => (N : ℝ)⁻¹ * ‖x‖ ^ 2)
+        (measurable_norm.pow_const 2 |>.const_mul _).aestronglyMeasurable)
+  · refine integral_congr_ae (ae_of_all _ fun d => ?_)
+    have hcoord (i : Fin N) : MemLp (fun x : ℝ^N => x i) 2 (G d) :=
+      (memLp_id_shcherbinaTirozziGibbs hκ hu hu₀ d.1 d.2).of_le
+        (hm i).aestronglyMeasurable (ae_of_all _ fun x => PiLp.norm_apply_le x i)
+    have hproj (r : R) (i : Fin N) : MemLp (fun σ : R → ℝ^N => σ r i) 2
+        (Measure.pi fun _ => G d) :=
+      (hcoord i).comp_measurePreserving (measurePreserving_eval _ r)
+    dsimp only
+    rw [integral_const_mul, integral_finsetSum Finset.univ
+      (f := fun i (σ : R → ℝ^N) => σ a i * σ b i)
+      (fun i _ => (hproj a i).integrable_mul (hproj b i))]
+    congr 1
+    exact Finset.sum_congr rfl fun i _ => by
+      rw [integral_pi_mul_of_ne (G d) hab (hm i) (hm i), sq]
 
 /-- The second moment of a Gaussian field built from the two independent sources of the last
 spin: `𝔼 (h g + y)² = r + h²`. -/

@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
+
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 
@@ -99,12 +101,11 @@ theorem integral_pi_tilted_prod_gaussianReal_eq_integral_fst_of_sq_eq_add
       ((hg r).mul hu.exp).comp (measurable_id.const_add y)
     rw [hW, ← hν, integral_map hbmap hmeas.aestronglyMeasurable]
   simp_rw [hG, hW] at hsplit
-  have hWm : Measurable W :=
-    (hu.comp (measurable_fst.add (measurable_snd.const_mul b))).exp.stronglyMeasurable
-      |>.integral_prod_right' |>.measurable
+  have hWm : Measurable W := by
+    simpa only [W, γ, one_mul, id_eq] using measurable_integral_mul_exp_comp_add_gaussianReal hu
+      (f := fun _ => 1) measurable_const (a := id) measurable_id b
   have hGm (r : R) : Measurable (G r) :=
-    (((hg r).mul hu.exp).comp (measurable_fst.add (measurable_snd.const_mul b)))
-      |>.stronglyMeasurable.integral_prod_right'.measurable |>.div hWm
+    measurable_integral_mul_exp_comp_add_div hu (hg r) (a := id) measurable_id b
   let e' (p : A × ℝ) := E p.1 + Real.log (W (s p.1 + p.2))
   let obs' (σ : R → A × ℝ) :=
     (∏ r, G r (s (σ r).1 + (σ r).2)) • f (fun r => (σ r).1)
@@ -279,12 +280,11 @@ theorem integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split
       ∂(Measure.pi fun _ : R => ν.tilted fun p => E p.1 + Real.log (W (Sₐ ω p)))
   have hSₐ : Measurable (fun p : ((K ⊕ Unit) → ℝ) × (D × ℝ) => Sₐ p.1 p.2) :=
     (hSC.comp (measurable_fst.prodMk measurable_snd.fst)).add (measurable_snd.snd.const_mul a)
-  have hW : Measurable W :=
-    (hu.comp (measurable_fst.add (measurable_snd.const_mul b))).exp.stronglyMeasurable
-      |>.integral_prod_right' |>.measurable
+  have hW : Measurable W := by
+    simpa only [W, γ, one_mul, id_eq] using measurable_integral_mul_exp_comp_add_gaussianReal hu
+      (f := fun _ => 1) measurable_const (a := id) measurable_id b
   have hG (r : R) : Measurable (G r) :=
-    (((hg r).mul hu.exp).comp (measurable_fst.add (measurable_snd.const_mul b)))
-      |>.stronglyMeasurable.integral_prod_right'.measurable |>.div hW
+    measurable_integral_mul_exp_comp_add_div hu (hg r) (a := id) measurable_id b
   have hF : Measurable F :=
     measurable_integral_pi_tilted
       ((hEm.comp measurable_snd.fst).add ((Real.measurable_log.comp hW).comp hSₐ))

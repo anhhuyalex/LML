@@ -2907,7 +2907,8 @@ the spin energy and by Gaussian moments.
         ProbabilityTheory.exists_measurePreserving_sqrt_path_split_common,
         MeasureTheory.integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split,
         SpinGlasses.auxCavity_split_field_coefficients,
-        SpinGlasses.integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split}
+        SpinGlasses.integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split,
+        SpinGlasses.integral_integral_pi_shcherbinaTirozziAuxCavity_iteratedDeriv_exp_div_eq_split}
   \leanok
 \talsource{Splitting the Gaussian variance for the weighted proof of Theorem~3.2.14}
 
@@ -2932,7 +2933,7 @@ size $\sqrt{1-A}\sqrt q$.
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{lem:sg-tal:st-marked-replica-marginal}
+  \uses{lem:sg-tal:st-marked-replica-marginal,lem:sg-tal:st-normalized-derivative-marks}
 \emph{Step 1 (Split the thermal Gaussian).} The two independent parts
 have variances $A(1-w)\delta$ and $b^2$, which add to $(1-Aw)\delta$.
 Push the tilt forward along their sum and integrate out the second
@@ -2953,6 +2954,9 @@ $A(R^t_{i,i}-\rho)$ and $A(R^t_{i,j}-q)$. The physical parameters
 satisfy these overlap inequalities by the variance and overlap estimates.
 The confining energy bounds the
 normalizer and the polynomially growing replica numerator at fixed disorder.
+For $g_j=(e^u)^{(d_j)}/e^u$, the original derivative bounds give
+measurability and boundedness of each mark. The smoothing identity
+gives $G_j=W^{(d_j)}/W$ for the same orders.
 \end{proof}
 
 \begin{lemma}[Transport of a replica average]
@@ -2960,7 +2964,8 @@ normalizer and the polynomially growing replica numerator at fixed disorder.
   \lean{MeasureTheory.integral_integral_pi_comp_eq_of_measurePreserving,
         SpinGlasses.integral_integral_pi_shcherbinaTirozziGibbs_comp_perm,
         SpinGlasses.integral_integral_pi_mul_last_eq_mul_overlap,
-        SpinGlasses.integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth}
+        SpinGlasses.integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth,
+        SpinGlasses.integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs}
   \leanok
 \talsource{Site symmetry in the proof of Theorem~3.2.14}
 
@@ -2993,6 +2998,10 @@ The generic form uses integrability inside the Gibbs average and over
 its disorder. The physical corollary proves both from $\kappa>0$,
 $u\le0$, a bounded first derivative of $u$, and measurability and
 polynomial growth of $F$. The two replica indices can be equal.
+For the mean of the overlap itself, the one-replica marginal gives
+$\nu(R_{a,a})=\rho$, and independence at fixed disorder gives
+$\nu(R_{a,b})=q$ when $a\ne b$. These identities justify centering the
+overlap factors in the proof of Theorem~3.2.14.
 \end{remark}
 
 \begin{remark}[Last-spin moments]\label{rem:sg-tal:st-theorem-3214}

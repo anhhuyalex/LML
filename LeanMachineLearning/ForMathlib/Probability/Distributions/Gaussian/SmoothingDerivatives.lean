@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Symmetry
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AffineTiltedBounds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteMeasureExpContinuity
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
@@ -60,15 +61,12 @@ theorem differentiable_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
   obtain ⟨C, hC, h⟩ := exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le n D
   obtain ⟨hdf, hb⟩ := h u hd hD
   let f := Real.exp ∘ u
-  have hm : ∀ j, Measurable (iteratedDeriv j f)
-    | 0 => by rw [iteratedDeriv_zero]; exact Real.measurable_exp.comp hu
-    | j + 1 => by rw [iteratedDeriv_succ]; exact measurable_deriv _
   have hnorm (j : ℕ) (hj : j ≤ n) (x : ℝ) : ‖iteratedDeriv j f x‖ ≤ C * Real.exp U := by
     rw [Real.norm_eq_abs]
     exact (hb j hj x).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (hU x))
       (zero_le_one.trans hC))
   exact differentiable_iteratedDeriv_integral_comp_add_mul_gaussianReal
-    hdf (hm n).aestronglyMeasurable hnorm hc
+    hdf ((Real.measurable_exp.comp hu).iteratedDeriv n).aestronglyMeasurable hnorm hc
 
 /-- Integrating a normalized derivative mark against the Boltzmann weight turns it into the
 same normalized derivative mark of the smoothed weight. This uses only derivatives up to
