@@ -25,41 +25,99 @@ constraints in the exchangeable form of Talagrand's Proposition 2.2.3).
 
 @[expose] public section
 
-open MeasureTheory
+open MeasureTheory Filter
+
+open scoped MeasureTheory
 
 namespace MeasureTheory
 
-/-- **Tilting commutes with a measure-preserving equivalence between arbitrary measurable
-spaces.** With `β = α` and `ν = μ` this is the symmetry statement used for exchangeability. -/
+/-- Transport a tilt across a measurable equivalence that preserves the base law up to a
+nonzero finite scale. The Jacobian cancels in the normalizer. -/
+theorem map_tilted_of_map_eq_smul {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} (T : α ≃ᵐ β) {a : ENNReal} (ha : a ≠ 0) (ha' : a ≠ ⊤)
+    (hT : μ.map T = a • ν) (e : α → ℝ) :
+    (μ.tilted e).map T = ν.tilted (e ∘ T.symm) := by
+  rw [← tilted_smul ν (e ∘ T.symm) ha ha', ← hT]
+  have hZ : (∫ y, Real.exp (e (T.symm y)) ∂(μ.map T)) = ∫ x, Real.exp (e x) ∂μ := by
+    rw [integral_map_equiv T]
+    simp only [T.symm_apply_apply]
+  ext s hs
+  rw [T.map_apply, tilted_apply' _ _ (T.measurable hs), tilted_apply' _ _ hs,
+    T.restrict_map, lintegral_map_equiv]
+  simp only [Function.comp_apply, T.symm_apply_apply, hZ]
+
+/-- Tilting commutes with measure-preserving equivalences. -/
 theorem map_tilted_measurableEquiv {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {μ : Measure α} {ν : Measure β} (ψ : α ≃ᵐ β) (hψ : MeasurePreserving ⇑ψ μ ν)
-    {e : α → ℝ} (he : Measurable e) :
-    (μ.tilted e).map ψ = ν.tilted (e ∘ ψ.symm) := by
-  have hψ' : MeasurePreserving ⇑ψ.symm ν μ := hψ.symm ψ
-  have hZ : ∫ y, Real.exp ((e ∘ ψ.symm) y) ∂ν = ∫ x, Real.exp (e x) ∂μ :=
-    hψ'.integral_comp_of_aestronglyMeasurable (g := fun x => Real.exp (e x))
-      he.exp.aestronglyMeasurable
-  unfold Measure.tilted
-  rw [map_equiv_withDensity (by fun_prop), hψ.map_eq, hZ]
-  rfl
+    {e : α → ℝ} (_he : Measurable e) :
+    (μ.tilted e).map ψ = ν.tilted (e ∘ ψ.symm) :=
+  map_tilted_of_map_eq_smul ψ one_ne_zero ENNReal.one_ne_top
+    (by simpa only [one_smul] using hψ.map_eq) e
 
 /-- Changing variables by a nonzero scalar in a tilted Haar measure absorbs the Jacobian
 in the normalizer. -/
 theorem map_tilted_smul_of_isAddHaarMeasure {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
-    {c : ℝ} (hc : c ≠ 0) {e : E → ℝ} (he : Measurable e) :
-    (μ.tilted e).map (c • ·) = μ.tilted (fun x => e (c⁻¹ • x)) := by
-  let T : E ≃ᵐ E :=
-    (LinearEquiv.smulOfNeZero ℝ E c hc).toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
-  let a := ENNReal.ofReal |(c ^ Module.finrank ℝ E)⁻¹|
-  have hT : MeasurePreserving T μ (a • μ) :=
-    ⟨T.measurable, Measure.map_addHaar_smul μ hc⟩
-  have h := map_tilted_measurableEquiv T hT he
-  have ha : a ≠ 0 :=
+    {c : ℝ} (hc : c ≠ 0) {e : E → ℝ} :
+    (μ.tilted e).map (c • ·) = μ.tilted (fun x => e (c⁻¹ • x)) :=
+  map_tilted_of_map_eq_smul (MeasurableEquiv.smul₀ c hc)
     (ENNReal.ofReal_pos.2 (abs_pos.2 (inv_ne_zero (pow_ne_zero _ hc)))).ne'
-  rw [tilted_smul _ _ ha ENNReal.ofReal_ne_top] at h
-  exact h
+    ENNReal.ofReal_ne_top (Measure.map_addHaar_smul μ hc) e
+
+/-- Pushing forward a tilted measure commutes with pulling the energy back along the map. -/
+theorem map_tilted_comp_of_aemeasurable {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
+    {μ : Measure A} {T : A → B} (hT : AEMeasurable T μ)
+    {e : B → ℝ} (he : AEMeasurable e (μ.map T)) :
+    (μ.tilted (e ∘ T)).map T = (μ.map T).tilted e := by
+  have hcore {T : A → B} (hT : Measurable T)
+      {e : B → ℝ} (he : Measurable e) :
+      (μ.tilted (e ∘ T)).map T = (μ.map T).tilted e := by
+    have hZ := integral_map (μ := μ) hT.aemeasurable he.exp.aestronglyMeasurable
+    have hf : Measurable (fun y => ENNReal.ofReal (Real.exp (e y) /
+        ∫ z, Real.exp (e z) ∂(μ.map T))) := (he.exp.div_const _).ennreal_ofReal
+    unfold Measure.tilted
+    simp only [Function.comp_apply]
+    rw [← hZ]
+    let D (y : B) := ENNReal.ofReal (Real.exp (e y) /
+      ∫ z, Real.exp (e z) ∂(μ.map T))
+    change (μ.withDensity (D ∘ T)).map T = (μ.map T).withDensity D
+    exact map_withDensity_comp (μ := μ) (f := D) hT hf
+  let T' := hT.mk T
+  let e' := he.mk e
+  have hTm : Measurable T' := hT.measurable_mk
+  have hem : Measurable e' := he.measurable_mk
+  have hTT' : T =ᵐ[μ] T' := hT.ae_eq_mk
+  have hee' : e =ᵐ[μ.map T] e' := he.ae_eq_mk
+  have hmap : μ.map T = μ.map T' := Measure.map_congr hTT'
+  have hcomp : e ∘ T =ᵐ[μ] e' ∘ T' := by
+    filter_upwards [ae_of_ae_map hT hee', hTT'] with x hx hTx
+    exact hx.trans (congrArg e' hTx)
+  rw [Measure.map_congr ((tilted_absolutelyContinuous μ (e ∘ T)).ae_eq hTT'),
+    tilted_congr hcomp, tilted_congr hee', hmap]
+  exact hcore hTm hem
+
+/-- Change variables coordinatewise in a tilted replica average when the energy factors
+through the coordinate map. -/
+theorem integral_pi_tilted_comp_of_aemeasurable
+    {A B R F : Type*} [MeasurableSpace A] [MeasurableSpace B] [Fintype R]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure A} {T : A → B} (hT : AEMeasurable T μ)
+    {e : B → ℝ} (he : AEMeasurable e (μ.map T)) {f : (R → B) → F}
+    (hf : AEStronglyMeasurable f (Measure.pi fun _ : R => (μ.map T).tilted e)) :
+    (∫ σ : R → A, f (fun r => T (σ r)) ∂(Measure.pi fun _ : R => μ.tilted (e ∘ T))) =
+      ∫ σ, f σ ∂(Measure.pi fun _ : R => (μ.map T).tilted e) := by
+  let ν := μ.tilted (e ∘ T)
+  have hTν : AEMeasurable T ν := hT.mono_ac (tilted_absolutelyContinuous _ _)
+  have hm := Measure.pi_map_pi (μ := fun _ : R => ν) (f := fun _ => T) (fun _ => hTν)
+  have hmap : ν.map T = (μ.map T).tilted e := map_tilted_comp_of_aemeasurable hT he
+  simp only [hmap] at hm
+  rw [← hm] at hf ⊢
+  have h : AEMeasurable (fun σ : R → A => fun r => T (σ r))
+      (Measure.pi fun _ : R => ν) := by
+    refine AEMeasurable.of_eval fun r => ?_
+    exact hTν.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_eval (fun _ => ν) r)
+  exact (integral_map h hf).symm
 
 /-- **Change of variables for a finite product measure.** Integrating against the product of
 `ν.map ψ` is integrating the coordinatewise `ψ`-image against the product of `ν`; the target type

@@ -359,4 +359,25 @@ theorem map_dotProduct_pi_pi_gaussianReal_of_dotProduct_self {a : ι → K → �
 
 end Blocks
 
+section SumBlocks
+
+variable {K : Type*} [Fintype K]
+
+/-- Merging a block of standard Gaussians along a unit vector gives one standard Gaussian,
+independent of the other block. This is the law identity between the original path and the
+split path at each fixed time. -/
+theorem measurePreserving_inl_dotProduct_inr {L : Type*} [Fintype L] {c : L → ℝ}
+    (hc : c ⬝ᵥ c = 1) :
+    MeasurePreserving (fun ω : K ⊕ L → ℝ => (fun k => ω (Sum.inl k), c ⬝ᵥ fun l => ω (Sum.inr l)))
+      (Measure.pi fun _ : K ⊕ L => gaussianReal 0 1)
+      ((Measure.pi fun _ : K => gaussianReal 0 1).prod (gaussianReal 0 1)) := by
+  have h₁ := measurePreserving_sumPiEquivProdPi (fun _ : K ⊕ L => gaussianReal 0 1)
+  have h₂ : MeasurePreserving (fun η : L → ℝ => c ⬝ᵥ η)
+      (Measure.pi fun _ : L => gaussianReal 0 1) (gaussianReal 0 1) :=
+    ⟨(Finset.measurable_sum _ fun l _ => (measurable_pi_apply l).const_mul _),
+      map_dotProduct_pi_gaussianReal_of_dotProduct_self hc⟩
+  exact ((MeasurePreserving.id _).prod h₂).comp h₁
+
+end SumBlocks
+
 end ProbabilityTheory

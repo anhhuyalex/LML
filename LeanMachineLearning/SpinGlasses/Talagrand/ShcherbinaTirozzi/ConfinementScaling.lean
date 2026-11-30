@@ -24,6 +24,42 @@ namespace SpinGlasses
 
 local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
+/-- Pointwise effect of scaling every spin by a real scalar. -/
+theorem shcherbinaTirozziHamiltonian_smul {N M : ℕ} (κ h a : ℝ) (u : ℝ → ℝ)
+    (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) (σ : ℝ^N) :
+    shcherbinaTirozziHamiltonian κ h u g g₀ (a • σ) =
+      shcherbinaTirozziHamiltonian (κ * a ^ 2) (h * a) (fun y => u (a * y)) g g₀ σ := by
+  have hx (b : Fin N → ℝ) : (∑ j, b j * (a • σ : ℝ^N) j) = a * ∑ j, b j * σ j := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by
+      simp only [PiLp.smul_apply, smul_eq_mul]; ring
+  simp only [shcherbinaTirozziHamiltonian, hx, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs,
+    mul_left_comm _ a, mul_assoc]
+
+/-- Pointwise scaling of the cavity Hamiltonian, including its last-spin field. -/
+theorem shcherbinaTirozziCavityHamiltonian_smul {N M : ℕ} (κ h r rBar t y a : ℝ) (u : ℝ → ℝ)
+    (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (σ : ℝ^(N + 1)) :
+    shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ (a • σ) =
+      shcherbinaTirozziCavityHamiltonian (κ * a ^ 2) (h * a) (r * a ^ 2) (rBar * a ^ 2) t (y * a)
+        (fun z => u (a * z)) g g₀ σ := by
+  have hx {ι : Type} [Fintype ι] (b c : ι → ℝ) :
+      (∑ j, b j * (a * c j)) = a * ∑ j, b j * c j := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  have harg (k : Fin M) :
+      (Real.sqrt (N + 1))⁻¹ *
+        ((∑ i : Fin N, g k i.castSucc * (a * σ i.castSucc)) +
+          Real.sqrt t * (g k (Fin.last N) * (a * σ (Fin.last N)))) =
+      a * ((Real.sqrt (N + 1))⁻¹ *
+        ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
+          Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))) := by
+    rw [hx (fun i : Fin N => g k i.castSucc) (fun i : Fin N => σ i.castSucc)]
+    ring
+  simp only [shcherbinaTirozziCavityHamiltonian, PiLp.smul_apply, smul_eq_mul, harg, norm_smul,
+    Real.norm_eq_abs, mul_pow, sq_abs]
+  rw [hx g₀ (fun i : Fin (N + 1) => σ i)]
+  ring
+
 /-- Rescale the physical spin by `√κ` to obtain confinement one. -/
 theorem map_shcherbinaTirozziGibbs_sqrt_smul {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ)
     {u : ℝ → ℝ} (hu : Measurable u) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
@@ -32,27 +68,11 @@ theorem map_shcherbinaTirozziGibbs_sqrt_smul {N M : ℕ} {κ h : ℝ} (hκ : 0 <
       volume.tilted fun x =>
         -shcherbinaTirozziHamiltonian 1 (h / Real.sqrt κ)
           (fun y => u (y / Real.sqrt κ)) g g₀ x := by
-  have hc : 0 < Real.sqrt κ := Real.sqrt_pos.2 hκ
-  have he : Measurable (fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) :=
-    (measurable_shcherbinaTirozziHamiltonian_apply κ h hu g g₀).neg
-  rw [map_tilted_smul_of_isAddHaarMeasure volume hc.ne' he]
-  congr 1
-  funext x
-  simp only [shcherbinaTirozziHamiltonian, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hc.le),
-    mul_pow, inv_pow, Real.sq_sqrt hκ.le, one_mul, mul_inv_cancel_left₀ hκ.ne']
-  have hx (a : Fin N → ℝ) : (∑ j, a j * ((Real.sqrt κ)⁻¹ • x : ℝ^N) j) =
-      (Real.sqrt κ)⁻¹ * ∑ j, a j * x j := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    simp only [PiLp.smul_apply, smul_eq_mul]
-    ring
-  simp_rw [hx]
-  rw [show h * ((Real.sqrt κ)⁻¹ * ∑ j, g₀ j * x j) =
-    h / Real.sqrt κ * ∑ j, g₀ j * x j by ring]
-  have harg (k : Fin M) :
-      (Real.sqrt N)⁻¹ * ((Real.sqrt κ)⁻¹ * ∑ j, g k j * x j) =
-        ((Real.sqrt N)⁻¹ * ∑ j, g k j * x j) / Real.sqrt κ := by ring
-  simp only [harg]
+  have ha : Real.sqrt κ ≠ 0 := (Real.sqrt_pos.2 hκ).ne'
+  rw [map_tilted_smul_of_isAddHaarMeasure volume ha
+    (measurable_shcherbinaTirozziHamiltonian_apply κ h hu g g₀).neg]
+  simp only [shcherbinaTirozziHamiltonian_smul, inv_pow, Real.sq_sqrt hκ.le,
+    mul_inv_cancel₀ hκ.ne', div_eq_mul_inv, mul_comm (Real.sqrt κ)⁻¹]
 
 /-- Rescale a cavity path at fixed disorder, with the auxiliary field divided by `√κ`
 and the two RS parameters divided by `κ`. -/
@@ -63,31 +83,11 @@ theorem map_shcherbinaTirozziCavityGibbs_sqrt_smul {N M : ℕ}
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ)).map (Real.sqrt κ • ·) =
       volume.tilted fun x => -shcherbinaTirozziCavityHamiltonian 1 (h / Real.sqrt κ)
         (r / κ) (rBar / κ) t (y / Real.sqrt κ) (fun z => u (z / Real.sqrt κ)) g g₀ x := by
-  have hc : 0 < Real.sqrt κ := Real.sqrt_pos.2 hκ
-  have he : Measurable (fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) :=
-    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hu g g₀).neg
-  rw [map_tilted_smul_of_isAddHaarMeasure volume hc.ne' he]
-  congr 1
-  funext x
-  simp only [shcherbinaTirozziCavityHamiltonian, norm_smul,
-    Real.norm_of_nonneg (inv_nonneg.2 hc.le), mul_pow, inv_pow, Real.sq_sqrt hκ.le,
-    one_mul, mul_inv_cancel_left₀ hκ.ne', PiLp.smul_apply, smul_eq_mul]
-  have hsum {ι : Type} [Fintype ι] (a b : ι → ℝ) :
-      (∑ j, a j * ((Real.sqrt κ)⁻¹ * b j)) = (Real.sqrt κ)⁻¹ * ∑ j, a j * b j := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ => by ring
-  have harg (k : Fin M) :
-      (Real.sqrt (N + 1))⁻¹ *
-        ((∑ i : Fin N, g k i.castSucc * ((Real.sqrt κ)⁻¹ * x i.castSucc)) +
-          Real.sqrt t * (g k (Fin.last N) * ((Real.sqrt κ)⁻¹ * x (Fin.last N)))) =
-      ((Real.sqrt (N + 1))⁻¹ *
-        ((∑ i : Fin N, g k i.castSucc * x i.castSucc) +
-          Real.sqrt t * (g k (Fin.last N) * x (Fin.last N)))) / Real.sqrt κ := by
-    rw [hsum (fun i : Fin N => g k i.castSucc) (fun i : Fin N => x i.castSucc)]
-    ring
-  simp only [harg]
-  rw [hsum g₀ (fun i : Fin (N + 1) => x i)]
-  ring
+  have ha : Real.sqrt κ ≠ 0 := (Real.sqrt_pos.2 hκ).ne'
+  rw [map_tilted_smul_of_isAddHaarMeasure volume ha
+    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hu g g₀).neg]
+  simp only [shcherbinaTirozziCavityHamiltonian_smul, inv_pow, Real.sq_sqrt hκ.le,
+    mul_inv_cancel₀ hκ.ne', div_eq_mul_inv, mul_comm (Real.sqrt κ)⁻¹]
 
 /-- Rescaling the confinement to one multiplies the two physical overlaps by `κ`.
 The disorder law is arbitrary. -/
@@ -106,8 +106,7 @@ theorem shcherbinaTirozzi_overlaps_confinement_one {N M : ℕ} {κ h : ℝ} (hκ
       κ * ∫ d, (N : ℝ)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P := by
   intro G G'
   have hc : 0 < Real.sqrt κ := Real.sqrt_pos.2 hκ
-  let e := LinearEquiv.smulOfNeZero ℝ (ℝ^N) (Real.sqrt κ) hc.ne'
-  let T : ℝ^N ≃ᵐ ℝ^N := e.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
+  let T : ℝ^N ≃ᵐ ℝ^N := MeasurableEquiv.smul₀ (Real.sqrt κ) hc.ne'
   have hT (x : ℝ^N) : T x = Real.sqrt κ • x := rfl
   have hG (d) : G' d = (G d).map T :=
     (map_shcherbinaTirozziGibbs_sqrt_smul hκ hu d.1 d.2).symm
@@ -152,7 +151,7 @@ theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_confinement_one
         ∂((gaussianReal 0 r).prod P) := by
   intro a r' G G'
   have ha : 0 < a := Real.sqrt_pos.2 hκ
-  let S := (Homeomorph.mulLeft₀ a⁻¹ (inv_ne_zero ha.ne')).toMeasurableEquiv
+  let S := MeasurableEquiv.mulLeft₀ a⁻¹ (inv_ne_zero ha.ne')
   have hS (x : ℝ) : S x = x / a := by
     change a⁻¹ * x = x / a
     rw [div_eq_mul_inv, mul_comm]
@@ -163,8 +162,7 @@ theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_confinement_one
   have hP : ((gaussianReal 0 r).prod P).map T = (gaussianReal 0 r').prod P := by
     change ((gaussianReal 0 r).prod P).map (Prod.map S id) = _
     rw [← Measure.map_prod_map _ _ S.measurable measurable_id, Measure.map_id, hmap]
-  let e := LinearEquiv.smulOfNeZero ℝ (ℝ^(N + 1)) a ha.ne'
-  let U := e.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
+  let U : ℝ^(N + 1) ≃ᵐ ℝ^(N + 1) := MeasurableEquiv.smul₀ a ha.ne'
   have hG (y : ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
       G' (S y) g g₀ = (G y g g₀).map U := by
     rw [hS]
