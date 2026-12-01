@@ -71,6 +71,28 @@ theorem integral_pi_tilted_prod_add_mul {μ : Measure A} {ν : Measure B} [Sigma
 
 end
 
+/-- An additively split replica average factors after averaging two independent disorder laws.
+The second disorder variable can be sampled through a measure-preserving map. -/
+theorem integral_integral_integral_pi_tilted_prod_add_comp_mul
+    {Ω W Z α β I : Type*} [MeasurableSpace Ω] [MeasurableSpace W] [MeasurableSpace Z]
+    [MeasurableSpace α] [MeasurableSpace β] [Fintype I] (P : Measure Ω)
+    (μ : Measure α) [SigmaFinite μ] (ν : Measure β) [SigmaFinite ν]
+    {γ : Measure W} {η : Measure Z} {g : W → Z} (hg : MeasurePreserving g γ η)
+    (E : Ω → α → ℝ) (V : Z → β → ℝ) (F : (I → α) → ℝ) (G : Z → (I → β) → ℝ)
+    (hG : AEStronglyMeasurable
+      (fun z => ∫ b, G z b ∂(Measure.pi fun _ : I => ν.tilted (V z))) η) :
+    (∫ ω, ∫ w, ∫ σ : I → α × β, F (fun i => (σ i).1) * G (g w) (fun i => (σ i).2)
+      ∂(Measure.pi fun _ : I => (μ.prod ν).tilted (fun p => E ω p.1 + V (g w) p.2))
+      ∂γ ∂P) =
+    (∫ ω, ∫ a, F a ∂(Measure.pi fun _ : I => μ.tilted (E ω)) ∂P) *
+      (∫ z, ∫ b, G z b ∂(Measure.pi fun _ : I => ν.tilted (V z)) ∂η) := by
+  simp_rw [integral_pi_tilted_prod_add_mul, integral_const_mul]
+  have hchange :
+      (∫ w, ∫ b, G (g w) b ∂(Measure.pi fun _ : I => ν.tilted (V (g w))) ∂γ) =
+      ∫ z, ∫ b, G z b ∂(Measure.pi fun _ : I => ν.tilted (V z)) ∂η :=
+    hg.integral_comp_of_aestronglyMeasurable hG
+  simp_rw [hchange, integral_mul_const]
+
 /-- In a replica average under a tilted product measure, integrate each scalar factor over the
 second coordinate against its conditional tilted measure. The other observable depends only on
 the first coordinates, whose new energy is the log of the fiber partition function.

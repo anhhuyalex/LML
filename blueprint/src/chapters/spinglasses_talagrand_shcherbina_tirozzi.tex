@@ -3253,6 +3253,154 @@ The small-system case of Theorem~3.2.14 still has to be handled when
 using this estimate.
 \end{remark}
 
+\begin{lemma}[Weighted second derivative for the last-spin pair]
+\label{lem:sg-tal:st-aux-cavity-last-pair-second}
+  \lean{SpinGlasses.integral_integral_pi_overlap_shcherbinaTirozziCavity_one,
+        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_last_pair_sq_le,
+        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_abs_mul_last_pair_mul_overlap_mul_le,
+        SpinGlasses.exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_last_pair_le,
+        SpinGlasses.hasDerivAt_deriv_shcherbinaTirozziAuxCavity_iteratedDeriv_div}
+  \leanok
+\talsource{The second-order estimate in the proof of Theorem~3.2.14}
+
+Use the auxiliary path at the physical overlaps of the $M+1$ row system.
+Suppose $8\le N+1$ and $M+1\le10(N+1)$. Take $\kappa\ge\kappa_0>0$,
+$|h|\le h_0$, $\bar r\le r$ with $0\le r\le B_r$ and
+$r-\bar r\le B_{\rm diff}$. Assume $\rho-q\ge\delta_0>0$.
+Let $u$ be nonpositive and concave with $-D\le u(0)$ and derivatives
+through order four bounded by $D$. On any finite set of replicas, set
+$F=\varepsilon_a\varepsilon_b$ and choose the initial mark orders
+with $\sum_i d_i\le2$. Write $\varphi(v)$ for the corresponding
+marked average from Lemma~\ref{lem:sg-tal:st-aux-cavity-second-derivative}.
+Then for every $t\in[0,1]$ and $v\in(0,1)$,
+\[
+  (1-v)|\varphi''(v)|\le K/(N+1),
+\]
+where $K$ depends on the parameter bounds and the number of replicas.
+Both interior derivatives exist.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-aux-cavity-second-derivative,cor:sg-tal:st-aux-overlap-products,
+        cor:sg-tal:st-aux-last-product,lem:sg-tal:st-replica-transport}
+\emph{Step 1 (Compute the centers).}
+The cavity Hamiltonian at time one is the model Hamiltonian.
+Integrating the independent auxiliary Gaussian leaves its average
+unchanged. Consequently
+\[
+ \nu_1(R_{ij})=m_{ij},\qquad
+ m_{ij}=\begin{cases}\rho&i=j,\\q&i\ne j.\end{cases}
+\]
+The physical parameter bounds give $0\le q\le\rho\le Q$.
+
+\emph{Step 2 (Bound each unmarked product).}
+Use Corollary~\ref{cor:sg-tal:st-aux-last-product} with its observable
+equal to one to get $\nu_{t,v}(F^2)\le K_1$. The quadratic norm
+exponential moment gives $F\in L^2$ at fixed disorder. Then
+Corollary~\ref{cor:sg-tal:st-aux-overlap-products} gives
+\[
+  \nu_{t,v}(|F(R^t_{ij}-m_{ij})(R^t_{kl}-m_{kl})|)
+  \le \frac{K_2\sqrt{K_1}}{N+1}.
+\]
+This holds for any replica labels, including those of the padded
+replica set. The observable has polynomial growth, so the change of
+Gaussian variables in the disorder integral is valid. The order-zero
+marks are one. Apply Lemma~\ref{lem:sg-tal:st-aux-cavity-second-derivative}
+with this bound. The exact derivative formulas on the split path and the
+local linear change of time give the two interior derivatives.
+\end{proof}
+\begin{remark}
+The lower variance gap is supplied by the physical variance estimate
+at confinement one in the final argument. The restriction $N+1\ge8$
+comes from the fourth overlap moment. The two last-spin observables
+are the cases $a=b$ and $a\ne b$.
+\end{remark}
+
+\begin{lemma}[Right derivative of the marked auxiliary average]
+\label{lem:sg-tal:st-aux-cavity-right-derivative}
+  \lean{MeasureTheory.hasDerivWithinAt_zero_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div,
+        SpinGlasses.hasDerivWithinAt_zero_shcherbinaTirozziAuxCavity_iteratedDeriv_div}
+  \leanok
+\talsource{The derivative at zero in the proof of Theorem~3.2.14}
+
+Use the auxiliary path and observable of
+Lemma~\ref{lem:sg-tal:st-aux-cavity-second-derivative}. Here
+$\rho-q>0$ suffices and each initial order is at most $n$.
+Assume that $u$ has bounded derivatives through order $n+2$.
+Use the original (unsmoothed) covariance $C_{ij}=R^t_{ij}-m_{ij}$
+and the normalized marks of $e^u$ in $J_v$.
+Extend the order vector by zero to the padded replica set
+$\widehat R$ and use the coefficients $k_{ij}$ of
+Lemma~\ref{lem:sg-tal:st-normalized-mark-path-second}. The right derivative
+at zero and the limit of the derivatives from the interior both equal
+\[
+ \frac12\sum_{i,j\in\widehat R}k_{ij}\,
+ J_0\bigl(F C_{ij}, d+e_i+e_j\bigr).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-normalized-mark-path-second,
+        lem:sg-tal:st-gaussian-split,lem:sg-tal:st-smoothed-derivative-products}
+\emph{Step 1 (Extend the smoothed formula).}
+For a fixed Gaussian path, continuous marks through order $n+2$ give
+continuity of the original average and of each term of the derivative
+sum on $[0,1]$. Therefore the right limit of the interior derivatives
+is the sum at zero. The one-sided mean value theorem gives the right
+derivative there.
+
+\emph{Step 2 (Undo the split at zero).}
+Take $A=1/2$ and $w=v/A$ near zero. The split path has continuous
+smoothed marks through the needed orders. Each split covariance is
+$A C_{ij}$. At $w=0$ the split identity returns each term to the
+original marked average, and the factor $A^{-1}$ from the change of
+time cancels the covariance factor $A$. The same change of time
+transports the limit of the interior derivatives.
+\end{proof}
+\begin{remark}
+This proves the formula at zero used in the book. For $n=2$, continuity
+of the fourth mark on the split path follows from Gaussian smoothing
+under (3.95). The formula still needs to be bounded by factoring the
+zero-time integrals and estimating the centered overlap moments.
+\end{remark}
+
+\begin{lemma}[Bound for a marked average at zero]
+\label{lem:sg-tal:st-aux-cavity-zero-factor}
+  \lean{MeasureTheory.integral_integral_integral_pi_tilted_prod_add_comp_mul,
+        SpinGlasses.abs_integral_shcherbinaTirozziAuxCavity_zero_mul_prod_le}
+  \leanok
+\talsource{Factorization at zero in the proof of Theorem~3.2.14}
+
+Let $F$ be a spin observable on a finite replica set $R$ and let the
+measurable marks satisfy $|\psi_i|\le B$. Assume $u$ is measurable and
+$u\le0$. Then
+\[
+ \left|\nu_{t,0}\left(F\prod_{i\in R}\psi_i(S_0^i)\right)\right|
+ \le B^{|R|}\left|\mathbb E\langle F\rangle_{t,\sim}\right|.
+\]
+The right side uses the system with the auxiliary constraint removed.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-aux-cavity}
+\emph{Step 1 (Separate spins and thermal variables).}
+At zero the energy splits into the old-row energy on the spins and
+the thermal tilt by $u(\sqrt q z+\sqrt{\rho-q}\,\xi)$ for each replica.
+Write $\langle\cdot\rangle_z$ for the product of these tilted thermal
+laws. The measure-preserving projection onto $z$ drops the unused
+Gaussian row. Thus the marked average is
+\[
+ \mathbb E\langle F\rangle_{t,\sim}\ \cdot\
+ \mathbb E_z\left\langle
+    \prod_{i\in R}\psi_i(\sqrt q z+\sqrt{\rho-q}\,\xi_i)
+ \right\rangle_z .
+\]
+\emph{Step 2 (Bound the coefficient).}
+The thermal tilt has a positive finite normalizer by $u\le0$, so the
+thermal laws and the shared Gaussian law have mass one. The absolute
+value of the product of marks is at most $B^{|R|}$.
+\end{proof}
+
 \begin{remark}[Last-spin moments]\label{rem:sg-tal:st-theorem-3214}
 \talsource{Theorem~3.2.14}
 
@@ -3280,7 +3428,7 @@ Theorem~\ref{thm:sg-tal:st-cavity-overlaps} with $k=2$ and Theorem~\ref{thm:sg-t
 \nu_t\bigl((R_{\ell,\ell'}-m)^4\bigr)^{1/4}\le\frac K{\sqrt{N+1}}\qquad(N+1\ge8),
 \]
 so the rate $K/N$ of Lemma~3.2.11 is not needed here, and Lemma~\ref{lem:sg-tal:st-aux-gronwall} moves the bound
-to $\nu_{t,v}$. The second derivative itself is missing. By Gaussian integration by parts, one derivative in $v$
+to $\nu_{t,v}$. By Gaussian integration by parts, one derivative in $v$
 applies two derivatives in the fields to the integrand, weighted by $(R^t_{a,b}-m_{a,b})/2$; two derivatives in
 $v$ therefore apply four. For $B_v=u''+u'^2$ one has $B_ve^{u}=(e^{u})''$, so the term of $\varphi''$ weighted by
 $(R^t_{1,1}-\rho)^2/4$ contains $(e^{u})^{(6)}$, and hence $u^{(5)}$ and $u^{(6)}$. The book assumes bounds on
@@ -3308,18 +3456,19 @@ derivative at the rescaled time.
 Lemma~\ref{lem:sg-tal:st-aux-cavity-second-derivative} proves the
 weighted bound in terms of the unmarked absolute averages of two
 overlap deviations times $f$. Corollary~\ref{cor:sg-tal:st-aux-overlap-products}
-gives the bound at the time-one centers in the common disorder
-representation. To apply it, transport the unmarked integral to
-that representation, bound the second moment of the last-spin
-observable and substitute the physical centers.
+gives the bound at the time-one centers. Lemma~\ref{lem:sg-tal:st-aux-cavity-last-pair-second}
+uses the physical centers and the last-spin second moment to get the weighted rate.
 
 \emph{Step B (derivative at $v=0$).} One needs $|\varphi'(0)|\le K/N$, which the book reduces to
 \[
 \bigl|\mathbb E\bigl\langle f\,(R_{\ell,\ell'}-m)\bigr\rangle_{t,\sim}\bigr|\le\frac KN .
 \]
-Lemma~\ref{lem:sg-tal:st-sqrt-path} gives the exact derivative on the interior.
-The one-sided value and right continuity at zero still need to be proved
-from the split path.
+The right derivative is the limit from the interior
+(Lemma~\ref{lem:sg-tal:st-aux-cavity-right-derivative}).
+
+The factorization bounds each Gaussian coefficient
+(Lemma~\ref{lem:sg-tal:st-aux-cavity-zero-factor}).
+It remains to bound the centered spin averages.
 
 \emph{Step C (comparisons and symmetry).} With $g=f\,(R_{\ell,\ell'}-m)$ the book compares $\nu_t(g)$ with
 $\mathbb E\langle g\rangle_{t,\sim}$, bounds $\nu_s'(g)$ by $K/N$, and uses the symmetry between sites,

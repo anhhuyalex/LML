@@ -649,4 +649,64 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le
   · simpa only [mul_pow] using hmul.1
   · simpa only [mul_pow, mul_comm A K, A] using (le_abs_self _).trans hmul.2
 
+/-- The second moment of a pair of last spins is uniformly bounded along the auxiliary path.
+The labels can coincide. -/
+theorem exists_integral_shcherbinaTirozziAuxCavity_last_pair_sq_le
+    (κ₀ h₀ D R : ℝ) (hκ₀ : 0 < κ₀) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {J : Type*} [Fintype J]
+      (N M : ℕ) (κ h t s q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ) (D₂ : ℝ) (a b : J),
+      κ₀ ≤ κ → |h| ≤ h₀ → t ∈ Icc (0 : ℝ) 1 → s ∈ Icc (0 : ℝ) 1 → rBar ≤ r →
+      (r : ℝ) ≤ R → M ≤ 10 * (N + 1) → ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) →
+      Differentiable ℝ u → Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
+      (∀ x, |deriv (deriv u) x| ≤ D₂) →
+      let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+          (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
+      let S : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
+        Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
+          Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
+      let G : AuxDis[N, M] → Measure (ℝ^(N + 1) × ℝ) := fun w =>
+        ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
+          fun p => E_old w p.1 + u (S w p)
+      let Y (σ : J → ℝ^(N + 1) × ℝ) := (σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)
+      (∀ w, MemLp Y 2 (Measure.pi fun _ : J => G w)) ∧
+      Integrable (fun w => ∫ σ, Y σ ^ 2 ∂(Measure.pi fun _ : J => G w)) auxLaw[N, M, r] ∧
+        (∫ w, ∫ σ, Y σ ^ 2 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r]) ≤ K := by
+  obtain ⟨K, hK, hlast⟩ := exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le
+    κ₀ h₀ D R hκ₀
+  refine ⟨K, hK, ?_⟩
+  intro J _ N M κ h t s q ρ rBar r u D₂ a b hκ hh ht hs hrr hrR hM hconc hu0 hu1 hu2
+    hDu hD₂ E_old S G Y
+  have hκpos := hκ₀.trans_le hκ
+  let A : ℝ := κ⁻¹ + 1
+  have hstate := shcherbinaTirozziAuxCavity_state_properties
+    (R_rep := J) (N := N) (M := M) (h := h) (r := r) (v := s) (q := q) (ρ := ρ)
+    hκpos hrr ht.1 ht.2 hu1.continuous.measurable hu0
+    (show A⁻¹ < κ from inv_lt_of_inv_lt₀ hκpos (by dsimp only [A]; linarith))
+  have (w : AuxDis[N, M]) : IsProbabilityMeasure (G w) := hstate.1 w
+  have ho (w : AuxDis[N, M]) :
+      ∫ _σ : J → ℝ^(N + 1) × ℝ, (1 : ℝ) ^ 4 ∂(Measure.pi fun _ : J => G w) = 1 := by
+    simp
+  have h1 : Integrable (fun w : AuxDis[N, M] =>
+      ∫ _σ : J → ℝ^(N + 1) × ℝ, (1 : ℝ) ^ 4 ∂(Measure.pi fun _ : J => G w)) auxLaw[N, M, r] := by
+    simp only [ho]
+    exact integrable_const _
+  have hY := hlast N M κ h t s q ρ rBar r u D₂ a b (F := fun _ => 1)
+    hκ hh ht hs hrr hrR hM hconc hu0 hu1 hu2 hDu hD₂ measurable_const
+    (fun _ => memLp_const _) h1
+  refine ⟨?_, ?_⟩
+  · intro w
+    have hcoord : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) :=
+      (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.comp
+        measurable_fst
+    have hp : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) (G w) :=
+      measurable_fst.aestronglyMeasurable
+    simpa only [Y, ContinuousLinearMap.mul_apply', sub_zero, Nat.cast_ofNat] using
+      memLp_bilin_sub_pi_of_integrable_exp_sq_norm (G w) (ContinuousLinearMap.mul ℝ ℝ) hp
+        (show 0 < A by dsimp [A]; positivity) (hstate.2.1 w)
+        hcoord.aestronglyMeasurable hcoord.aestronglyMeasurable
+        (fun p => PiLp.norm_apply_le p.1 _) (fun p => PiLp.norm_apply_le p.1 _) 0 a b 2
+  · simpa only [one_mul, one_pow, ho, integral_const, probReal_univ,
+      one_smul, Real.sqrt_one, mul_one] using hY
+
 end SpinGlasses

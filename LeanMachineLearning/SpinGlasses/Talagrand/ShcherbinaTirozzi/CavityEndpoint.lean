@@ -41,7 +41,7 @@ symmetry between sites this gives Proposition 3.2.4 of Talagrand, *Spin Glasses*
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
-open scoped InnerProductSpace NNReal
+open scoped InnerProductSpace NNReal RealInnerProductSpace
 
 namespace SpinGlasses
 
@@ -404,6 +404,32 @@ theorem integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs {κ h : ℝ} (
     congr 1
     exact Finset.sum_congr rfl fun i _ => by
       rw [integral_pi_mul_of_ne (G d) hab (hm i) (hm i), sq]
+
+/-- At time one, the cavity overlap has the physical diagonal or off-diagonal mean. -/
+theorem integral_integral_pi_overlap_shcherbinaTirozziCavity_one
+    {N M : ℕ} {κ h r rBar : ℝ} (hκ : 0 < κ)
+    {u : ℝ → ℝ} (hu : Measurable u) (hu₀ : ∀ x, u x ≤ 0)
+    {J : Type*} [Fintype J] (a b : J) [Decidable (a = b)]
+    (P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) [SFinite P]
+    (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
+      (volume : Measure (ℝ^(N + 1))).tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+    let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
+    let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
+    (∫ d, ∫ σ : J → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫
+      ∂(Measure.pi fun _ : J => (volume : Measure (ℝ^(N + 1))).tilted fun p =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar 1 d.1 u d.2.1 d.2.2 p) ∂(μ.prod P)) =
+      if a = b then ρ else q := by
+  intro G ρ q
+  rw [integral_apply_shcherbinaTirozziCavity_one κ h r rBar u μ P
+    (fun ν => ∫ σ : J → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫
+      ∂(Measure.pi fun _ : J => ν))]
+  have he (x y : ℝ^(N + 1)) : ⟪x, y⟫ = ∑ i, x i * y i := by
+    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct]
+    exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
+  simp_rw [he]
+  simpa only [Nat.cast_add, Nat.cast_one] using
+    integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs (h := h) hκ hu hu₀ a b P
 
 /-- The second moment of a Gaussian field built from the two independent sources of the last
 spin: `𝔼 (h g + y)² = r + h²`. -/
