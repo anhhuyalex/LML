@@ -5614,3 +5614,63 @@ non-isolated points and gives zero at isolated points. The boundedness assumptio
 control the exponential integrals as $t$ tends to zero. The extension to locally Lipschitz
 functions with square-integrable slopes requires an approximation argument.
 \end{remark}
+
+
+\begin{theorem}[Herbst's iteration]\label{thm:sg-tal:st-herbst-iteration}
+  \lean{ProbabilityTheory.integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncation_le}
+  \leanok
+\talsource{Argument following Eq.~(3.157)}
+Let $X$ be a real a.e.\ measurable random variable under a probability measure $\mu$.
+For each nonnegative integer $n$ put $X_n=\max(-n,\min(n,X))$. Suppose that whenever $c^2V<1$,
+\[
+\operatorname{Var}_{\mu}(e^{cX_n})\le Vc^2\int e^{2cX_n}\,d\mu.
+\]
+For $\lambda^2V<4$, both $X$ and $\exp(\lambda(X-\int X\,d\mu))$ are integrable, and
+\[
+\int\exp\bigl(\lambda(X-\textstyle\int X\,d\mu)\bigr)\,d\mu
+\le \exp\left(\frac{\lambda^2V}{2-\lambda^2V/2}\right).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The zero truncation implies $V\ge0$. For fixed $n$ set $Y=X_n-\int X_n\,d\mu$.
+Multiplication by a constant rescales both sides of the variance inequality by its square,
+so the same inequality holds for $Y$. Write $M(t)=\int e^{tY}\,d\mu$,
+$q=\lambda^2 V/4$ and $D=V/(4(1-q))$. For $|t|\le|\lambda|$, the variance inequality
+at $c=t/2$ gives
+\[
+(1-t^2V/4)M(t)\le M(t/2)^2.
+\]
+The bound $-\log(1-u)\le u/(1-u)$ for $0\le u<1$ yields
+$M(t)\le e^{t^2D}M(t/2)^2$.
+
+If $|Y|\le K$ almost everywhere, the quadratic bound for the exponential on $[-1,1]$
+and $\int Y\,d\mu=0$ give $M(t)\le e^{t^2K^2}$ for $|t|K\le1$. Iterating the
+previous recurrence shows
+\[
+M(t)\le\exp\bigl(t^2(2D+K^2/2^j)\bigr)
+\qquad (|t|K\le2^j,\ |t|\le|\lambda|).
+\]
+For $t=\lambda$ let $j$ tend to infinity. This gives the stated bound for every
+centered truncation, for both signs of the parameter.
+
+The means cancel in $(\int e^{tX_n})(\int e^{-tX_n})$, so that product is bounded
+uniformly in $n$ for $t^2V<4$. Write the product as one integral over two independent
+copies and use Fatou's lemma. Each factor for $X$ is positive, so both factors are
+finite. Thus the exponential integrability set of $X$ contains a neighborhood of $0$,
+which implies $X$ is integrable. Since $|X_n|\le|X|$, dominated convergence gives
+$\int X_n\to\int X$. Centering multiplies the exponential moment by a finite constant,
+and another use of Fatou gives the bound for $X$.
+\end{proof}
+
+\begin{remark}[Range and normalization in the iteration]
+\talsource{Argument following Eq.~(3.157)}
+Talagrand uses a Lipschitz function under the probability measure of Theorem~3.1.4.
+The Lean iteration only uses the variance estimate at the truncations, on an arbitrary
+probability space. Integer truncations tending to infinity suffice. The proof derives
+integrability and subtracts the actual mean. Differentiating $e^{\lambda f/2}$ contributes
+a factor $1/4$ to the squared gradient. The display in the book uses the larger coefficient,
+which also gives a valid bound. The iteration above uses the coefficient from $c=\lambda/2$.
+For the log-concave law in Theorem~\ref{thm:sg-tal:st-maurey}, the earlier squared-exponential
+bound gives Gaussian tails.
+\end{remark}

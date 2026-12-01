@@ -282,6 +282,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcaveConce
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcavePoincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MemLpExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PiSumChebyshev
+public import LeanMachineLearning.ForMathlib.Probability.Moments.PoincareConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
