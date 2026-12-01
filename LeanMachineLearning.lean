@@ -279,6 +279,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcaveConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcavePoincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MemLpExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PiSumChebyshev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment

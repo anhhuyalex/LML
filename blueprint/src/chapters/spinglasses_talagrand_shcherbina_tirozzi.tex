@@ -3212,7 +3212,7 @@ parameters in Lemma~\ref{lem:sg-tal:st-aux-cavity-product-second}.
         SpinGlasses.integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth,
         SpinGlasses.integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs}
   \leanok
-\talsource{Site symmetry in the proof of Theorem~3.2.14}
+\talsource{Symmetry between sites, as used in the book's proof of Theorem~3.2.14}
 
 Let $T$ be a measurable equivalence preserving the disorder law $P$
 and let $\pi_r$ be a measurable equivalence at each of finitely many
@@ -3247,6 +3247,10 @@ For the mean of the overlap itself, the one-replica marginal gives
 $\nu(R_{a,a})=\rho$, and independence at fixed disorder gives
 $\nu(R_{a,b})=q$ when $a\ne b$. These identities justify centering the
 overlap factors in the proof of Theorem~3.2.14.
+Of this lemma and remark, the proof of Theorem~3.2.14 given below uses only
+the two identities for the means. It does not use the transport of several
+replicas or the replacement of $\varepsilon_a\varepsilon_b$ by $R_{a,b}$; see
+Remark~\ref{rem:sg-tal:st-theorem-3214}.
 \end{remark}
 
 \begin{corollary}[Two truncated overlap deviations]
@@ -3327,7 +3331,7 @@ Theorem~\ref{thm:sg-tal:st-last-spin-increment}.
         SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_prod_last_sq_le,
         SpinGlasses.exists_integral_shcherbinaTirozziCavity_prod_last_sq_le}
   \leanok
-  \uses{cor:sg-tal:st-aux-last-product}
+  \uses{lem:sg-tal:st-aux-tails}
 \talsource{Eqs.~(3.100)--(3.104) for the observables of Proposition~3.2.1}
 Let $I$ be a nonempty finite set, let $a:I\to R$ be any map into a finite replica
 set, let $\nu_r$ be probability laws and $X_k$ measurable real functions on the
@@ -3343,7 +3347,7 @@ bound holds for $\nu_t$ along the cavity path.
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{cor:sg-tal:st-aux-last-product}
+  \uses{lem:sg-tal:st-aux-tails}
 By the inequality between the arithmetic and geometric means,
 \[
   \prod_{k}X_k^2\le\frac1{|I|}\sum_kX_k^{2|I|},
@@ -3351,7 +3355,7 @@ By the inequality between the arithmetic and geometric means,
 \]
 Integrate under the product law; each term involves one replica only. In the
 model use the exponential square moment of the last spin
-(Corollary~\ref{cor:sg-tal:st-aux-last-product}) and integrate over the disorder.
+(Lemma~\ref{lem:sg-tal:st-aux-tails}) and integrate over the disorder.
 The case $I=\emptyset$ is trivial.
 \end{proof}
 
@@ -3582,7 +3586,7 @@ arbitrary splitting of the disorder and of the state space.
   \lean{SpinGlasses.exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le}
   \leanok
   \uses{prop:sg-tal:st-last-spin-deriv,lem:sg-tal:st-time-zero-factorization,
-        cor:sg-tal:st-lemma-3211-rs,lem:sg-tal:st-last-product-moments}
+        thm:sg-tal:st-sharp-overlap-rate,lem:sg-tal:st-last-product-moments}
 \talsource{The estimate used for (3.119)}
 At the parameters (3.69) of the system with $M+1$ constraints, suppose
 $\kappa\ge\kappa_0>0$, $|h|\le h_0$, $M+1\le10(N+1)$, $N+1\ge8$, (3.95), $u$
@@ -3596,7 +3600,7 @@ and $m=q$ otherwise. Then, uniformly for $t\in[0,1]$,
 \begin{proof}
   \leanok
   \uses{prop:sg-tal:st-last-spin-deriv,lem:sg-tal:st-time-zero-factorization,
-        cor:sg-tal:st-lemma-3211-rs,lem:sg-tal:st-last-product-moments,
+        thm:sg-tal:st-sharp-overlap-rate,lem:sg-tal:st-last-product-moments,
         thm:sg-tal:st-cavity-overlaps}
 Put $n=N+1$ and $F=g(R-m)$.
 
@@ -3620,7 +3624,7 @@ Lemma~\ref{lem:sg-tal:st-time-zero-factorization},
  \qquad
  \nu_0(R^--m)=\nu_0(R-m)-n^{-1}\nu_0(\varepsilon_i\varepsilon_j).
 \]
-Corollary~\ref{cor:sg-tal:st-lemma-3211-rs} gives $|\nu_0(R)-m|\le K/n$, and the
+Theorem~\ref{thm:sg-tal:st-sharp-overlap-rate} gives $|\nu_0(R)-m|\le K/n$, and the
 products of last spins have bounded second moments. Hence $|\nu_0(F)|\le K/n$.
 
 \emph{Step 3 (Integrate).} The map $t\mapsto\nu_t(F)$ is continuous on $[0,1]$.
@@ -3629,7 +3633,8 @@ Apply the mean value theorem between $0$ and $t$.
 \begin{remark}[Why symmetry between sites is not used]
 The book rewrites $\nu_1(g(R-m))$ by symmetry between sites. For a product of
 two last spins the site average is an overlap, but for four last spins it is not
-a product of overlaps. The argument above avoids this step.
+a product of overlaps. The argument above avoids this step: it starts from
+$t=0$, where the last spins decouple, instead of from $t=1$.
 \end{remark}
 
 \begin{lemma}[The marked average at its two ends]
@@ -3832,24 +3837,58 @@ $\varepsilon_1^2$ and two replicas for $\varepsilon_1\varepsilon_2$, then
 Lemma~\ref{lem:sg-tal:st-increment-to-rs}.
 \end{proof}
 
-\begin{remark}[Differences from the book's proof of Theorem~3.2.14]
+\begin{remark}[Differences from Theorem~3.2.14 and its proof]
 \label{rem:sg-tal:st-theorem-3214}
 \talsource{Theorem~3.2.14}
-The statement has the book's assumptions: no upper bound on $\kappa$, no lower
-bound on $N$, and $u$ four times differentiable without continuity of
-$u^{(4)}$. The proof differs in four places.
+\emph{The book's hypotheses} are $u\le0$ concave (3.2),
+$u(x)\ge-D(1+|x|)$ (3.6), $|u^{(l)}|\le D$ for $1\le l\le4$ (3.95), and
+$\kappa\ge\kappa_0$, $0\le h\le h_0$, $M\le10N$ (3.25).
+
+\emph{Differences in the statement.} The system has $N+1$ spins, so that
+$M\le10(N+1)$ and $\alpha=M/(N+1)$, and $h$ may have either sign with
+$|h|\le h_0$. The growth condition (3.6) is assumed at $x=0$ only, as
+$-D\le u(0)$; together with $|u'|\le D$ this is equivalent to (3.6). As in the
+book there is no upper bound on $\kappa$, there is no lower bound on $N$, and
+$u^{(4)}$ need not be continuous. Eq.~(3.118) is stated for the product of the
+last spins of any two of finitely many replicas
+(Theorem~\ref{thm:sg-tal:st-last-spin-increment}), and its consequence is stated
+as the accuracy of the equations
+(Theorem~\ref{thm:sg-tal:st-theorem-3214-accuracy}).
+
+\emph{Differences in the proof.}
 \begin{enumerate}
-\item The book bounds $\sup|\varphi''|$. Two derivatives in $v$ apply up to six
-derivatives to the thermal weight, while (3.95) controls four. The proof bounds
-$(1-v)|\varphi''(v)|$ after smoothing the weight
-(Lemma~\ref{lem:sg-tal:st-marked-split}) and uses a weighted Taylor estimate.
-\item This requires a lower bound on $\rho-q$, which holds for bounded $\kappa$
-only; the general case follows by rescaling the spins to $\kappa=1$.
-\item The observable on the auxiliary path is a product of four last spins, and
-symmetry between sites is replaced by
-Theorem~\ref{thm:sg-tal:st-product-overlap}.
-\item Sizes $N+1<8$ and the case without constraints are treated separately.
+\item \emph{Second order in $v$.} The book bounds $\sup_v|\varphi''(v)|$ in
+(3.120). Two derivatives in $v$ apply up to six derivatives to the thermal
+weight, while (3.95) controls four. The proof smooths the weight
+(Lemma~\ref{lem:sg-tal:st-marked-split}), bounds $(1-v)|\varphi''(v)|$ and uses
+a weighted Taylor estimate.
+\item \emph{Bounded confinement first.} The weighted bound uses a positive lower
+bound on $\rho-q$. Such a bound is available for $\kappa\le\kappa_1$ only,
+since $\rho-q$ tends to zero as $\kappa$ grows. The estimates are proved for
+bounded $\kappa$, and the general case follows by rescaling the spins to
+$\kappa=1$.
+\item \emph{Four last spins.} The book writes (3.119) and the estimates after it
+for $f=\varepsilon_1^2$ or $\varepsilon_1\varepsilon_2$. The terms of
+Proposition~3.2.1 multiply $f$ by a further pair
+$\varepsilon_\ell\varepsilon_{\ell'}$, so these estimates are needed for a
+product of four last spins.
+\item \emph{The centered overlap.} It remains to show that
+$\nu_t(g(R-m))=O(1/N)$ for such a product $g$. The book bounds the derivative
+in $t$, passes to $t=1$ and uses symmetry between sites there. For four last
+spins the site average is not a product of overlaps. The proof starts instead
+from $t=0$, where the last spins decouple
+(Lemma~\ref{lem:sg-tal:st-time-zero-factorization}) and the overlap means are
+accurate to order $1/N$ by Lemma~3.2.11
+(Theorem~\ref{thm:sg-tal:st-sharp-overlap-rate}), and then uses the bound on the
+derivative in $t$ (Theorem~\ref{thm:sg-tal:st-product-overlap}).
+\item \emph{Degenerate cases.} Sizes $N+1<8$, where the fourth overlap moment
+used above is not available, and the case $M=0$ are treated separately.
 \end{enumerate}
+
+\emph{Printed correction.} The sentence after (3.118) cites the equations
+(3.69), (3.74) and (3.75). Since (3.74) and (3.75) carry the error terms
+$\delta_1,\delta_2$ of Proposition~3.2.4, the equations meant are (3.69),
+(3.76) and (3.77).
 \end{remark}
 
 \begin{lemma}[Continuity of weighted averages]\label{lem:sg-tal:st-weighted-continuity}
@@ -5507,4 +5546,71 @@ size to a prescribed error. A literal iterated limit also requires proving
 that the inner large-system limit exists for each fixed cutoff. The
 quantitative estimate and this corollary leave that existence question
 open.
+\end{remark}
+
+
+\section{Brascamp--Lieb inequalities and Herbst's iteration}
+\label{sec:sg-tal:st-brascamp-lieb}
+
+\begin{theorem}[Brascamp--Lieb bound for bounded Lipschitz functions]
+  \label{thm:sg-tal:st-brascamp-lieb-bounded}
+  \lean{MeasureTheory.variance_le_integral_limsup_sq_of_midpoint_gap}
+  \leanok
+  \uses{thm:sg-tal:st-maurey}
+\talsource{Eq.~(3.157)}
+Let $E$ be a finite-dimensional real normed space with additive Haar measure $m$. Let $C$
+be convex and measurable with $m(C)>0$, and let $e^{-H}$ be integrable on $C$. Suppose
+$\kappa>0$ and
+\[
+\frac{H(x)+H(y)}2-H\Bigl(\frac{x+y}2\Bigr)
+\ge \kappa\Bigl\|\frac{x-y}2\Bigr\|^2 \qquad(x,y\in C).
+\]
+Write $\mu$ for the probability measure with density proportional to $e^{-H}$ on $C$.
+If $g\colon E\to\mathbb R$ is Lipschitz and $\mu$-essentially bounded, set
+\[
+s_g(x)=\limsup_{y\to x}\frac{(g(x)-g(y))_+}{\|y-x\|},
+\]
+using a zero quotient at $y=x$. Then $s_g^2$ is integrable and
+\[
+\operatorname{Var}_{\mu}(g)\le \frac{1}{2\kappa}\int s_g^2\,d\mu.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-prekopa-leindler, thm:sg-tal:st-maurey}
+For $r>0$ take the supremum $L_r(x)$ of the nonnegative quotient over $y=x+h$ with
+$\|h\|\le r$. For fixed $h$ the quotient is continuous in $x$. Thus $L_r$ is lower
+semicontinuous and measurable. If $A$ is a Lipschitz constant for $g$, then $0\le L_r\le A$.
+Put $k_r=L_r^2/(2\kappa)$. For $t>0$ with $tA<\kappa r/2$, completing the square gives
+\[
+t(g(x)-g(y))-t^2 k_r(x)\le \frac\kappa2\|x-y\|^2
+\]
+when $\|x-y\|\le r$. At larger distances the global Lipschitz bound gives the same inequality.
+Apply Theorem~\ref{thm:sg-tal:st-prekopa-leindler} at the midpoint to the functions
+$\mathbf 1_C e^{tg-t^2 k_r-H}$, $\mathbf 1_C e^{-tg-H}$, and $\mathbf 1_C e^{-H}$.
+The midpoint gap gives the pointwise condition, and normalization gives
+\[
+\left(\int e^{tg-t^2k_r}\,d\mu\right)\left(\int e^{-tg}\,d\mu\right)\le1.
+\]
+
+For independent $x,y$ of law $\mu$, apply $z^2\le e^z+e^{-z}-2$ with
+$z=t(g(x)-g(y))$ and integrate. This gives
+$t^2\operatorname{Var}_{\mu}(g)\le (\int e^{tg}\,d\mu)(\int e^{-tg}\,d\mu)-1$.
+If $|g|\le B$ almost everywhere, then $1-e^{-u}\le u$ for $u\ge0$ bounds the increase from
+removing the penalty by $t^2 e^{2tB}\int k_r\,d\mu$. Divide by $t^2$ and let $t$ decrease to
+zero with $r$ fixed. Along $r=1/(n+1)$ the finite-radius suprema decrease to $s_g$. Dominated
+convergence with bound $A^2$ gives the result and the squared slope is integrable.
+\end{proof}
+
+\begin{remark}[Scope of the bounded Lipschitz result]
+\talsource{Theorem~3.1.4 and Eq.~(3.157)}
+Talagrand takes $C=\mathbb R^N$ with Lebesgue measure, writes the bound with
+$\|\nabla g\|^2$ and $\kappa^{-1}$, and allows functions beyond the Lipschitz class. The theorem
+above allows any finite-dimensional real normed space and any additive Haar reference measure.
+It proves the sharper coefficient $(2\kappa)^{-1}$ for the squared descending slope in the
+bounded Lipschitz case. At differentiability points the slope is bounded by the norm of the
+derivative. The zero quotient agrees with the usual nonnegative descending slope at
+non-isolated points and gives zero at isolated points. The boundedness assumption is used to
+control the exponential integrals as $t$ tends to zero. The extension to locally Lipschitz
+functions with square-integrable slopes requires an approximation argument.
 \end{remark}
