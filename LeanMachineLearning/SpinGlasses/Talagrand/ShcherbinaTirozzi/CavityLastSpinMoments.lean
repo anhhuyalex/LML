@@ -80,11 +80,11 @@ private lemma mul_four_sq_le_sum_pow_eight (a b c d : ℝ) :
 
 /-- Under `ν_{t,s}`, the second moment of any 4-fold product of last spins
 `ε_{i₁} ε_{i₂} ε_{i₃} ε_{i₄}` is uniformly bounded by `24 * K_last ^ 5` via Eq. (3.100). -/
-private lemma integrable_and_integral_mul_four_last_spin_sq_le
-    {R_big : Type*} [Fintype R_big] {N M : ℕ} {κ₀ κ h t s q ρ rBar K_last : ℝ} {r : ℝ≥0}
-    {u : ℝ → ℝ} (hκ₀ : 0 < κ₀) (hκ : κ₀ ≤ κ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+theorem integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq
+    {R_big : Type*} [Fintype R_big] {N M : ℕ} {κ h t s q ρ rBar K_last : ℝ} {r : ℝ≥0}
+    {u : ℝ → ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     (hrr : rBar ≤ r) (hum : Measurable u) (hu0 : ∀ x, u x ≤ 0)
-    (hK_last_pos : 0 < K_last) (hK_last_ge : 16 / κ₀ ≤ K_last)
+    (hK_last_pos : 0 < K_last) (ha_last : K_last⁻¹ < κ)
     (i₁ i₂ i₃ i₄ : R_big) :
     let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
@@ -108,9 +108,7 @@ private lemma integrable_and_integral_mul_four_last_spin_sq_le
           (σ i₃).1 (Fin.last N) * (σ i₄).1 (Fin.last N)) ^ 2
         ∂(Measure.pi fun _ : R_big => G_aux w) ∂auxLaw[N, M, r] ≤ 24 * K_last ^ 5 := by
   intro E_old S_v G_aux hlast_i hlast_le
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have ha_last : K_last⁻¹ < κ :=
-    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK_last_ge
+  have hκ0 : 0 < κ := (inv_pos.mpr hK_last_pos).trans ha_last
   have hstate := shcherbinaTirozziAuxCavity_state_properties (R_rep := R_big) (N := N) (M := M)
     (h := h) hκ0 hrr ht0 ht1 hum hu0 ha_last (r := r) (v := s) (q := q) (ρ := ρ)
   have hprob : ∀ w, IsProbabilityMeasure (G_aux w) := fun w => hstate.1 w
@@ -273,6 +271,8 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le
     hD1 hD2 hD3 hD4 huD => ?_⟩
   intro α c Z V W r rBar P_full G_full
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
+  have hK_last_lt : K_last⁻¹ < κ :=
+    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK_last_ge
   have hum : Measurable u := hu1.continuous.measurable
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
   obtain ⟨hr0, hrD, hrr, hrBar⟩ :=
@@ -327,8 +327,9 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le
     intro o s hs
     obtain ⟨hl_i, hl_le⟩ := h3100 N M κ h t s q ρ rBar r.toNNReal u D hκ hh ht0.le ht1.le
       hs.1.le hs.2.le hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2
-    have h4 := integrable_and_integral_mul_four_last_spin_sq_le (R_big := Option (Fin 1))
-      hκ₀ hκ ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_ge (some 0) (some 0) o o hl_i hl_le
+    have h4 :=
+      integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq (R_big := Option (Fin 1))
+        ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_lt (some 0) (some 0) o o hl_i hl_le
     rw [hA_sq]
     have heq : ∀ σ : Option (Fin 1) → ℝ^(N + 1) × ℝ,
         (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2 =
@@ -361,9 +362,11 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le
     intro a b s hs
     obtain ⟨hl_i, hl_le⟩ := h3100 N M κ h t s q ρ rBar r.toNNReal u D hκ hh ht0.le ht1.le
       hs.1.le hs.2.le hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2
-    have h4 := integrable_and_integral_mul_four_last_spin_sq_le (R_big := Option (Option (Fin 1)))
-      hκ₀ hκ ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_ge
-      (some (some 0)) (some (some 0)) a b hl_i hl_le
+    have h4 :=
+      integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq
+        (R_big := Option (Option (Fin 1)))
+        ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_lt
+        (some (some 0)) (some (some 0)) a b hl_i hl_le
     rw [hA_sq]
     have heq : ∀ σ : Option (Option (Fin 1)) → ℝ^(N + 1) × ℝ,
         (f (fun l => (σ (some (some l))).1) * ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2 =
@@ -445,6 +448,8 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le
   refine ⟨K, hK_pos, fun N M κ h t q ρ u hκ hh ht0 ht1 hq0 hqρ hρQ hM huc hu0 hu1 hu2 hu3 hu4
     hD1 hD2 hD3 hD4 huD => ?_⟩
   intro α c Z V W r rBar P_full G_full
+  have hK_last_lt : K_last⁻¹ < κ :=
+    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK_last_ge
   have hum : Measurable u := hu1.continuous.measurable
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
   obtain ⟨hr0, hrD, hrr, hrBar⟩ :=
@@ -506,8 +511,9 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le
     intro o s hs
     obtain ⟨hl_i, hl_le⟩ := h3100 N M κ h t s q ρ rBar r.toNNReal u D hκ hh ht0.le ht1.le
       hs.1.le hs.2.le hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2
-    have h4 := integrable_and_integral_mul_four_last_spin_sq_le (R_big := Option (Fin 2))
-      hκ₀ hκ ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_ge (some 0) (some 1) o o hl_i hl_le
+    have h4 :=
+      integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq (R_big := Option (Fin 2))
+        ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_lt (some 0) (some 1) o o hl_i hl_le
     rw [hA_sq]
     have heq : ∀ σ : Option (Fin 2) → ℝ^(N + 1) × ℝ,
         (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2 =
@@ -540,9 +546,11 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le
     intro a b s hs
     obtain ⟨hl_i, hl_le⟩ := h3100 N M κ h t s q ρ rBar r.toNNReal u D hκ hh ht0.le ht1.le
       hs.1.le hs.2.le hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2
-    have h4 := integrable_and_integral_mul_four_last_spin_sq_le (R_big := Option (Option (Fin 2)))
-      hκ₀ hκ ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_ge
-      (some (some 0)) (some (some 1)) a b hl_i hl_le
+    have h4 :=
+      integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq
+        (R_big := Option (Option (Fin 2)))
+        ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_lt
+        (some (some 0)) (some (some 1)) a b hl_i hl_le
     rw [hA_sq]
     have heq : ∀ σ : Option (Option (Fin 2)) → ℝ^(N + 1) × ℝ,
         (f (fun l => (σ (some (some l))).1) * ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2 =
@@ -591,10 +599,10 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le
     hD₁ hD₂ hF E_old S G Y hFLp hF₄
   have hum := hu1.continuous.measurable
   have hκpos := hκ₀.trans_le hκ
+  have hB_lt : B⁻¹ < κ := inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hBκ
   have hstate := shcherbinaTirozziAuxCavity_state_properties
     (R_rep := J) (N := N) (M := M) (h := h) (r := r) (v := s) (q := q) (ρ := ρ)
-    hκpos hrr ht.1 ht.2 hum hu0
-    (inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hBκ)
+    hκpos hrr ht.1 ht.2 hum hu0 hB_lt
   have (w : AuxDis[N, M]) : IsProbabilityMeasure (G w) := hstate.1 w
   have hcoord : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) :=
     ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).comp
@@ -611,8 +619,8 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le
   obtain ⟨h8i, h8b⟩ :=
     hlast N M κ h t s q ρ rBar r u D₂ hκ hh ht.1 ht.2 hs.1 hs.2 hrr hrR hM hconc hu0
       hu1 hu2 hD₁ hD₂
-  have h8 := integrable_and_integral_mul_four_last_spin_sq_le (R_big := J)
-    (N := N) (M := M) (s := s) (q := q) (ρ := ρ) hκ₀ hκ ht.1 ht.2 hrr hum hu0 hB hBκ
+  have h8 := integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq (R_big := J)
+    (N := N) (M := M) (s := s) (q := q) (ρ := ρ) ht.1 ht.2 hrr hum hu0 hB hB_lt
     a b a b h8i h8b
   have h₄Y (σ : J → ℝ^(N + 1) × ℝ) :
       ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N) *

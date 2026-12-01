@@ -47,6 +47,233 @@ local notation "cfield[" N ", " t ", " g ", " k ", " σ "]" =>
   (Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k (Fin.castSucc i) * σ (Fin.castSucc i)) +
     Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))
 
+/-- The fourth moment of the overlap about its mean at cavity time one is of order
+the squared inverse system size, uniformly along the auxiliary cavity path. -/
+theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_pow_four_le
+    {J : Type*} [Fintype J] (κ₀ h₀ D Q R R_diff C : ℝ) (hκ₀ : 0 < κ₀) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ)
+      (i j : J),
+      κ₀ ≤ κ → |h| ≤ h₀ → t ∈ Icc (0 : ℝ) 1 → v ∈ Icc (0 : ℝ) 1 →
+      0 ≤ q → q ≤ ρ → ρ ≤ Q → rBar ≤ r → (r : ℝ) ≤ R → (r : ℝ) - rBar ≤ R_diff →
+      M + 1 ≤ 10 * (N + 1) → 8 ≤ N + 1 → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) →
+      Differentiable ℝ u → Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
+      (∀ x, |deriv (deriv u) x| ≤ D) → -D ≤ u 0 →
+      let G_full (s : ℝ) (d : Dis[N, M + 1]) :=
+        (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 u d.2.1 d.2.2 σ
+      let X (σ : J → ℝ^(N + 1)) := ((N : ℝ) + 1)⁻¹ * ⟪σ i, σ j⟫
+      let c := ∫ d, ∫ σ, X σ ∂(Measure.pi fun _ : J => G_full 1 d) ∂cavLaw[N, M + 1, r]
+      |c| ≤ C →
+      let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+          (fun k => w.1.2.1 k.castSucc) w.1.2.2 σ
+      let S (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :=
+        Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
+          Real.sqrt (1 - v) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
+      let G (w : AuxDis[N, M]) :=
+        ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
+          fun p => E_old w p.1 + u (S w p)
+      let F (σ : J → ℝ^(N + 1) × ℝ) := X (fun k => (σ k).1) - c
+      (∀ w, MemLp F 4 (Measure.pi fun _ : J => G w)) ∧
+      Integrable (fun w => ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w)) auxLaw[N, M, r] ∧
+        (∫ w, ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r]) ≤
+        K / ((N : ℝ) + 1) ^ 2 := by
+  obtain ⟨B, hB, hmom⟩ :=
+    exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le κ₀ h₀ D R R_diff hκ₀
+  obtain ⟨L, hL, htransport⟩ :=
+    exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_four_le (R_rep := J)
+      κ₀ h₀ D Q R R_diff C hκ₀
+  let U := L * ((B * 2) ^ 2 + 1)
+  refine ⟨U, by dsimp only [U]; positivity, ?_⟩
+  intro N M κ h t v q ρ rBar r u i j hκ hh ht hv hq0 hqρ hρQ hrr hrR hdiff hM hN
+    hu hu0 hu1 hu2 hD hD₂ huD G_full X c hc E_old S G F
+  let n : ℝ := (N : ℝ) + 1
+  have hn : 1 ≤ n := le_add_of_nonneg_left (Nat.cast_nonneg N)
+  have hinv : n⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hn
+  have hκpos := hκ₀.trans_le hκ
+  have hstate := shcherbinaTirozziAuxCavity_state_properties
+    (R_rep := J) (N := N) (M := M) (h := h) (r := r) (v := v) (q := q) (ρ := ρ)
+    hκpos hrr ht.1 ht.2 hu1.continuous.measurable hu0
+    (show (κ⁻¹ + 1)⁻¹ < κ from inv_lt_of_inv_lt₀ hκpos (by linarith))
+  have (w : AuxDis[N, M]) : IsProbabilityMeasure (G w) := hstate.1 w
+  have hFLp (w : AuxDis[N, M]) : MemLp F 4 (Measure.pi fun _ : J => G w) := by
+    have hp : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) (G w) :=
+      measurable_fst.aestronglyMeasurable
+    have h := memLp_bilin_sub_pi_of_integrable_exp_sq_norm (G w) (n⁻¹ • innerSL ℝ)
+      hp (show 0 < κ⁻¹ + 1 by positivity) (hstate.2.1 w) hp hp
+      (fun _ => le_rfl) (fun _ => le_rfl) c i j 4
+    change MemLp (fun σ : J → ℝ^(N + 1) × ℝ => n⁻¹ * ⟪(σ i).1, (σ j).1⟫ - c) 4
+      (Measure.pi fun _ : J => G w)
+    simpa only [Nat.cast_ofNat, smul_apply, smul_eq_mul, innerSL_apply_apply ℝ]
+      using h
+  have hm := (hmom i j N (M + 1) 2 κ h t rBar r u hκ hh ht hrr hrR hdiff hM hN
+    hu hu0 huD hu1 hu2 hD hD₂).2
+  obtain ⟨hFi, hFb⟩ := htransport N M κ h t v q ρ rBar r u i j c hκ hh ht.1 ht.2 hv
+    hq0 hqρ hρQ hrr hrR hdiff (Nat.le_succ M |>.trans hM) hu hu0 hu1 hu2 hD hD₂ huD hc
+  have hFour :
+      ∫ w, ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r] ≤ U / n ^ 2 := by
+    refine hFb.trans ?_
+    calc
+      _ ≤ L * ((B * 2 / n) ^ 2 + n⁻¹ ^ 2) := by
+        refine mul_le_mul_of_nonneg_left (add_le_add hm ?_) hL.le
+        exact pow_le_pow_of_le_one (by positivity) hinv (by decide)
+      _ = _ := by
+        dsimp only [U]
+        rw [div_pow, inv_pow]
+        simp only [div_eq_mul_inv]
+        ring
+  exact ⟨hFLp, hFi, hFour⟩
+
+/-- The truncated overlap about the full overlap mean at cavity time one has the same
+fourth-moment rate as the full overlap along the auxiliary cavity path. -/
+theorem exists_integral_shcherbinaTirozziAuxCavity_truncated_overlap_sub_one_pow_four_le
+    {J : Type*} [Fintype J] (κ₀ h₀ D Q R R_diff C : ℝ) (hκ₀ : 0 < κ₀) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ)
+      (i j : J),
+      κ₀ ≤ κ → |h| ≤ h₀ → t ∈ Icc (0 : ℝ) 1 → v ∈ Icc (0 : ℝ) 1 →
+      0 ≤ q → q ≤ ρ → ρ ≤ Q → rBar ≤ r → (r : ℝ) ≤ R → (r : ℝ) - rBar ≤ R_diff →
+      M + 1 ≤ 10 * (N + 1) → 8 ≤ N + 1 → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) →
+      Differentiable ℝ u → Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
+      (∀ x, |deriv (deriv u) x| ≤ D) → -D ≤ u 0 →
+      let G_full (s : ℝ) (d : Dis[N, M + 1]) :=
+        (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 u d.2.1 d.2.2 σ
+      let X (σ : J → ℝ^(N + 1)) := ((N : ℝ) + 1)⁻¹ * ⟪σ i, σ j⟫
+      let c := ∫ d, ∫ σ, X σ ∂(Measure.pi fun _ : J => G_full 1 d) ∂cavLaw[N, M + 1, r]
+      |c| ≤ C →
+      let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+          (fun k => w.1.2.1 k.castSucc) w.1.2.2 σ
+      let S (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :=
+        Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
+          Real.sqrt (1 - v) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
+      let G (w : AuxDis[N, M]) :=
+        ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
+          fun p => E_old w p.1 + u (S w p)
+      let F (σ : J → ℝ^(N + 1) × ℝ) :=
+        ((N : ℝ) + 1)⁻¹ * ((∑ k : Fin N, (σ i).1 k.castSucc * (σ j).1 k.castSucc) +
+          t * ((σ i).1 (Fin.last N) * (σ j).1 (Fin.last N))) - c
+      (∀ w, MemLp F 4 (Measure.pi fun _ : J => G w)) ∧
+      Integrable (fun w => ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w)) auxLaw[N, M, r] ∧
+        (∫ w, ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r]) ≤
+        K / ((N : ℝ) + 1) ^ 2 := by
+  obtain ⟨U, hU, hmoment⟩ :=
+    exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_pow_four_le (J := J)
+      κ₀ h₀ D Q R R_diff C hκ₀
+  obtain ⟨K, hK, hKκ, hlast⟩ :=
+    exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀
+  let B : ℝ := 24 * K ^ 5
+  refine ⟨8 * (U + B), by dsimp only [B]; positivity, ?_⟩
+  intro N M κ h t v q ρ rBar r u i j hκ hh ht hv hq0 hqρ hρQ hrr hrR hdiff hM hN
+    hu hu0 hu1 hu2 hD hD₂ huD G_full X c hc E_old S G F
+  obtain ⟨hULp, hUi, hUb⟩ := hmoment N M κ h t v q ρ rBar r u i j hκ hh ht hv
+    hq0 hqρ hρQ hrr hrR hdiff hM hN hu hu0 hu1 hu2 hD hD₂ huD hc
+  let n : ℝ := (N : ℝ) + 1
+  let Y (σ : J → ℝ^(N + 1) × ℝ) := (σ i).1 (Fin.last N) * (σ j).1 (Fin.last N)
+  obtain ⟨hLast_i, hLast_b⟩ := hlast N M κ h t v q ρ rBar r u D
+    hκ hh ht.1 ht.2 hv.1 hv.2 hrr hrR (Nat.le_succ M |>.trans hM) hu hu0 hu1 hu2 hD hD₂
+  have hK_lt : K⁻¹ < κ := inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hKκ
+  have hY₄ := integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq (R_big := J)
+    (N := N) (M := M) (h := h) (s := v) (q := q) (ρ := ρ) ht.1 ht.2 hrr
+    hu1.continuous.measurable hu0 hK hK_lt i j i j hLast_i hLast_b
+  have hYeq (σ : J → ℝ^(N + 1) × ℝ) :
+      ((σ i).1 (Fin.last N) * (σ j).1 (Fin.last N) *
+        (σ i).1 (Fin.last N) * (σ j).1 (Fin.last N)) ^ 2 = Y σ ^ 4 := by
+    dsimp only [Y]
+    ring
+  simp_rw [hYeq] at hY₄
+  let κ' := κ⁻¹ + 1
+  have hκpos := hκ₀.trans_le hκ
+  have hstate := shcherbinaTirozziAuxCavity_state_properties
+    (R_rep := J) (N := N) (M := M) (h := h) (r := r) (v := v) (q := q) (ρ := ρ)
+    hκpos hrr ht.1 ht.2 hu1.continuous.measurable hu0
+    (show κ'⁻¹ < κ from inv_lt_of_inv_lt₀ hκpos (by dsimp [κ']; linarith))
+  have (w : AuxDis[N, M]) : IsProbabilityMeasure (G w) := hstate.1 w
+  have hcoord : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) :=
+    (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.comp
+      measurable_fst
+  have hYLp (w : AuxDis[N, M]) : MemLp Y 4 (Measure.pi fun _ : J => G w) := by
+    have hp : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) (G w) :=
+      measurable_fst.aestronglyMeasurable
+    simpa only [Y, ContinuousLinearMap.mul_apply', sub_zero, Nat.cast_ofNat] using
+      memLp_bilin_sub_pi_of_integrable_exp_sq_norm (G w) (ContinuousLinearMap.mul ℝ ℝ) hp
+        (show 0 < κ' by dsimp [κ']; positivity) (hstate.2.1 w)
+        hcoord.aestronglyMeasurable hcoord.aestronglyMeasurable
+        (fun p => PiLp.norm_apply_le p.1 _) (fun p => PiLp.norm_apply_le p.1 _) 0 i j 4
+  let Z (σ : J → ℝ^(N + 1) × ℝ) := X (fun k => (σ k).1) - c
+  let a := (t - 1) * n⁻¹
+  let E (σ : J → ℝ^(N + 1) × ℝ) := a * Y σ
+  have hF_eq (σ : J → ℝ^(N + 1) × ℝ) : F σ = Z σ + E σ := by
+    dsimp only [F, Z, X, E, a, Y, n]
+    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
+      Fin.sum_univ_castSucc (n := N)]
+    simp_rw [mul_comm ((σ j).1 _) ((σ i).1 _)]
+    ring
+  have hELp (w : AuxDis[N, M]) : MemLp E 4 (Measure.pi fun _ : J => G w) :=
+    (hYLp w).const_mul a
+  have hE_i : Integrable (fun w =>
+      ∫ σ, E σ ^ 4 ∂(Measure.pi fun _ : J => G w)) auxLaw[N, M, r] := by
+    simp only [E, mul_pow, integral_const_mul]
+    exact hY₄.1.const_mul (a ^ 4)
+  have ha (w : AuxDis[N, M]) :
+      (∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w)) ≤
+        8 * ((∫ σ, Z σ ^ 4 ∂(Measure.pi fun _ : J => G w)) +
+          (∫ σ, E σ ^ 4 ∂(Measure.pi fun _ : J => G w))) := by
+    have hp {H : (J → ℝ^(N + 1) × ℝ) → ℝ} (h : MemLp H 4 (Measure.pi fun _ : J => G w)) :
+        Integrable (fun σ => H σ ^ 4) (Measure.pi fun _ : J => G w) := by
+      simpa only [Real.norm_eq_abs, (show Even 4 by decide).pow_abs] using
+        h.integrable_norm_pow (by norm_num)
+    simp_rw [hF_eq]
+    simpa only [Nat.reduceMul, Nat.reduceSub, show (2 : ℝ) ^ 3 = 8 by norm_num] using
+      (integral_add_pow_two_mul_le (X := Z) (Y := E) (k := 2) (hULp w).aestronglyMeasurable
+        (hELp w).aestronglyMeasurable (hp (hULp w)) (hp (hELp w))).2
+  have hcoord_meas (k : J) : Measurable (fun σ : J → ℝ^(N + 1) × ℝ => (σ k).1) :=
+    measurable_fst.comp (measurable_pi_apply k)
+  have hZm : Measurable Z :=
+    (((hcoord_meas i).inner (hcoord_meas j)).const_mul _).sub_const _
+  have hYm : Measurable Y :=
+    (hcoord.comp (measurable_pi_apply i)).mul (hcoord.comp (measurable_pi_apply j))
+  have hFn : F = fun σ => Z σ + E σ := funext hF_eq
+  have hFm : Measurable F := by
+    rw [hFn]
+    exact hZm.add (hYm.const_mul _)
+  have hdom := (hUi.add hE_i).const_mul 8
+  have hFi : Integrable (fun w => ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w))
+      auxLaw[N, M, r] :=
+    hdom.mono' (hstate.2.2 _ (hFm.pow_const 4)).aestronglyMeasurable
+      (ae_of_all _ fun w => by
+        rw [Real.norm_of_nonneg (integral_nonneg fun _ => by positivity)]
+        exact ha w)
+  have hE_b : (∫ w, ∫ σ, E σ ^ 4 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r]) ≤
+      B / n ^ 2 := by
+    simp only [E, mul_pow, integral_const_mul]
+    refine (mul_le_mul_of_nonneg_left hY₄.2 (by positivity)).trans ?_
+    have hn1 : 1 ≤ n := le_add_of_nonneg_left (Nat.cast_nonneg N)
+    have hnon : 0 ≤ n⁻¹ := by dsimp only [n]; positivity
+    have ha_le : |a| ≤ n⁻¹ := by
+      rw [show a = -(1 - t) * n⁻¹ by dsimp only [a]; ring, abs_mul, abs_neg,
+        abs_of_nonneg (sub_nonneg.2 ht.2), abs_of_nonneg hnon]
+      exact mul_le_of_le_one_left hnon (sub_le_self _ ht.1)
+    calc
+      a ^ 4 * B ≤ n⁻¹ ^ 4 * B := by
+        rw [← (show Even 4 by decide).pow_abs a]
+        exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) ha_le 4)
+          (by dsimp only [B]; positivity)
+      _ ≤ n⁻¹ ^ 2 * B :=
+        mul_le_mul_of_nonneg_right
+          (pow_le_pow_of_le_one hnon (inv_le_one_of_one_le₀ hn1) (by omega))
+          (by dsimp only [B]; positivity)
+      _ = B / n ^ 2 := by rw [div_eq_mul_inv, inv_pow, mul_comm]
+  refine ⟨fun w => ?_, hFi, ?_⟩
+  · rw [hFn]
+    exact (hULp w).add (hELp w)
+  · refine (integral_mono hFi hdom ha).trans ?_
+    simp only [Pi.add_apply]
+    rw [integral_const_mul, integral_add hUi hE_i]
+    exact (mul_le_mul_of_nonneg_left (add_le_add hUb hE_b) (by norm_num)).trans_eq
+      (by rw [← add_div, mul_div_assoc])
+
+
 /-- Along the auxiliary path, a centered overlap times two last spins has second moment
 of order the inverse system size. Here the overlap is centered at its mean at time one
 on the cavity path. -/
@@ -80,60 +307,25 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_mul_last_pair
         auxLaw[N, M, r] ∧
         (∫ w, ∫ σ, (F σ * Y σ) ^ 2 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r]) ≤
         K / ((N : ℝ) + 1) := by
-  obtain ⟨B, hB, hmom⟩ :=
-    exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le κ₀ h₀ D R R_diff hκ₀
-  obtain ⟨L, hL, htransport⟩ :=
-    exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_four_le (R_rep := J)
+  obtain ⟨U, hU, hmoment⟩ :=
+    exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_pow_four_le (J := J)
       κ₀ h₀ D Q R R_diff C hκ₀
   obtain ⟨K, hK, hprod⟩ :=
     exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le κ₀ h₀ D R hκ₀
-  let U := L * ((B * 2) ^ 2 + 1)
-  refine ⟨K * Real.sqrt U, mul_pos hK (Real.sqrt_pos.2 (by dsimp only [U]; positivity)), ?_⟩
+  refine ⟨K * Real.sqrt U, mul_pos hK (Real.sqrt_pos.2 hU), ?_⟩
   intro N M κ h t v q ρ rBar r u a b i j hκ hh ht hv hq0 hqρ hρQ hrr hrR hdiff hM hN
     hu hu0 hu1 hu2 hD hD₂ huD G_full X c hc E_old S G F Y
   let n : ℝ := (N : ℝ) + 1
   have hpos : 0 < n := by dsimp only [n]; positivity
-  have hn : 1 ≤ n := le_add_of_nonneg_left (Nat.cast_nonneg N)
-  have hinv : n⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hn
   have hf (k : J) : Measurable fun σ : J → ℝ^(N + 1) × ℝ => (σ k).1 :=
     measurable_fst.comp (measurable_pi_apply k)
   have hFm : Measurable F := (((hf i).inner (hf j)).const_mul _).sub_const _
-  have hκpos := hκ₀.trans_le hκ
-  have hstate := shcherbinaTirozziAuxCavity_state_properties
-    (R_rep := J) (N := N) (M := M) (h := h) (r := r) (v := v) (q := q) (ρ := ρ)
-    hκpos hrr ht.1 ht.2 hu1.continuous.measurable hu0
-    (show (κ⁻¹ + 1)⁻¹ < κ from inv_lt_of_inv_lt₀ hκpos (by linarith))
-  have (w : AuxDis[N, M]) : IsProbabilityMeasure (G w) := hstate.1 w
-  have hFLp (w : AuxDis[N, M]) : MemLp F 4 (Measure.pi fun _ : J => G w) := by
-    have hp : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) (G w) :=
-      measurable_fst.aestronglyMeasurable
-    have h := memLp_bilin_sub_pi_of_integrable_exp_sq_norm (G w) (n⁻¹ • innerSL ℝ)
-      hp (show 0 < κ⁻¹ + 1 by positivity) (hstate.2.1 w) hp hp
-      (fun _ => le_rfl) (fun _ => le_rfl) c i j 4
-    change MemLp (fun σ : J → ℝ^(N + 1) × ℝ => n⁻¹ * ⟪(σ i).1, (σ j).1⟫ - c) 4
-      (Measure.pi fun _ : J => G w)
-    simpa only [Nat.cast_ofNat, smul_apply, smul_eq_mul, innerSL_apply_apply ℝ]
-      using h
-  have hm := (hmom i j N (M + 1) 2 κ h t rBar r u hκ hh ht hrr hrR hdiff hM hN
-    hu hu0 huD hu1 hu2 hD hD₂).2
-  obtain ⟨hFi, hFb⟩ := htransport N M κ h t v q ρ rBar r u i j c hκ hh ht.1 ht.2 hv
-    hq0 hqρ hρQ hrr hrR hdiff (Nat.le_succ M |>.trans hM) hu hu0 hu1 hu2 hD hD₂ huD hc
-  have hFour :
-      ∫ w, ∫ σ, F σ ^ 4 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r] ≤ U / n ^ 2 := by
-    refine hFb.trans ?_
-    calc
-      _ ≤ L * ((B * 2 / n) ^ 2 + n⁻¹ ^ 2) := by
-        refine mul_le_mul_of_nonneg_left (add_le_add hm ?_) hL.le
-        exact pow_le_pow_of_le_one (by positivity) hinv (by decide)
-      _ = _ := by
-        dsimp only [U]
-        rw [div_pow, inv_pow]
-        simp only [div_eq_mul_inv]
-        ring
+  obtain ⟨hFLp, hFi, hFour⟩ := hmoment N M κ h t v q ρ rBar r u i j hκ hh ht hv
+    hq0 hqρ hρQ hrr hrR hdiff hM hN hu hu0 hu1 hu2 hD hD₂ huD hc
   obtain ⟨hi, hb⟩ := hprod N M κ h t v q ρ rBar r u D a b hκ hh ht hv hrr hrR
     (Nat.le_succ M |>.trans hM) hu hu0 hu1 hu2 hD hD₂ hFm hFLp hFi
   exact ⟨hi, hb.trans ((mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hFour) hK.le).trans_eq (by
-    rw [Real.sqrt_div (by dsimp only [U]; positivity), Real.sqrt_sq hpos.le, mul_div_assoc]))⟩
+    rw [Real.sqrt_div hU.le, Real.sqrt_sq hpos.le, mul_div_assoc]))⟩
 
 /-- The centered overlap changes by order `1/(N+1)` along the cavity path at the
 replica-symmetric parameters, for a system with at least one constraint and eight spins. -/

@@ -2201,7 +2201,8 @@ values of $r,\bar r$, since the first rate holds under the stated bounds.
 \begin{theorem}[Sharp overlap rate]
 \label{thm:sg-tal:st-sharp-overlap-rate}
   \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_div_of_rsParameters,
-        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_mul_last_pair_sq_le}
+        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_mul_last_pair_sq_le,
+        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_pow_four_le}
   \leanok
   \uses{thm:sg-tal:st-lemma-3211, cor:sg-tal:st-cavity-overlap-fixed-center,
         cor:sg-tal:st-aux-overlap-fourth, cor:sg-tal:st-aux-last-product,
@@ -2233,7 +2234,9 @@ moment bound at orders two and four gives
 \nu_t(f^2)\le K_2/n,\qquad \nu_t(f^4)\le K_4/n^2 .
 \]
 The fourth-moment transfer gives $\nu_{t,v}(f^4)\le K_5/n^2$ for
-$0\le v\le1$, absorbing the error of order $n^{-4}$. The last-spin
+$0\le v\le1$, absorbing the error of order $n^{-4}$. The Lean fourth
+moment lemma gives integrability over the disorder and conditional
+$L^4$ membership in the same estimate. The last-spin
 product bound gives
 \[
 \nu_{t,v}((f\varepsilon_i\varepsilon_j)^2)\le K_6/n.
