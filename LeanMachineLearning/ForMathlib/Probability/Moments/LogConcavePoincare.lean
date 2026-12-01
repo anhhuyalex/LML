@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Topology.Semicontinuity.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcaveConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceApproximation
 
 /-!
 # Brascamp--Lieb Poincaré inequality
@@ -24,21 +25,6 @@ open MeasureTheory ProbabilityTheory Set Filter
 open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
-
-private theorem integral_prod_sq_sub_eq_two_mul_variance
-    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-    {g : Ω → ℝ} (hg : MemLp g 2 μ) :
-    (∫ z : Ω × Ω, (g z.1 - g z.2) ^ 2 ∂μ.prod μ) = 2 * Var[g; μ] := by
-  have hd : MemLp (fun z : Ω × Ω => g z.1 - g z.2) 2 (μ.prod μ) :=
-    (hg.comp_fst μ).sub (hg.comp_snd μ)
-  have hmean : (∫ z : Ω × Ω, g z.1 - g z.2 ∂μ.prod μ) = 0 := by
-    have hi := hg.integrable one_le_two
-    rw [integral_sub (hi.comp_fst μ) (hi.comp_snd μ), integral_fun_fst g, integral_fun_snd g,
-      sub_self]
-  have hv := variance_add_prod hg hg.neg
-  simp only [Pi.neg_apply, ← sub_eq_add_neg, variance_neg, ← two_mul] at hv
-  rw [variance_eq_sub hd, hmean, zero_pow (by decide : (2 : ℕ) ≠ 0), sub_zero] at hv
-  simpa only [Pi.pow_apply] using hv
 
 private theorem variance_mul_sq_le_exp_mul_integral_mul_sub_one
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
