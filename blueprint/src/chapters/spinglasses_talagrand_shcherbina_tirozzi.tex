@@ -1734,7 +1734,8 @@ The statement uses $N+1$ spins.
 
 \begin{corollary}[Product with two last spins]
 \label{cor:sg-tal:st-aux-last-product}
-  \lean{SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le}
+  \lean{SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le,
+        SpinGlasses.integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq}
   \leanok
   \uses{lem:sg-tal:st-aux-tails}
 \talsource{Proof of Lemma~3.2.11}
@@ -3181,6 +3182,77 @@ $\nu(R_{a,b})=q$ when $a\ne b$. These identities justify centering the
 overlap factors in the proof of Theorem~3.2.14.
 \end{remark}
 
+\begin{corollary}[Two truncated overlap deviations]
+\label{cor:sg-tal:st-aux-overlap-products}
+  \lean{SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_truncated_overlap_sub_one_pow_four_le,
+        ProbabilityTheory.integral_integral_abs_mul_mul_le_of_memLp,
+        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_abs_mul_truncated_overlap_mul_le}
+  \leanok
+\talsource{The two overlap deviations in the proof of Theorem~3.2.14}
+
+Use the model and potential bounds of
+Corollaries~\ref{cor:sg-tal:st-cavity-overlap-fixed-center}
+and~\ref{cor:sg-tal:st-aux-overlap-fourth}. Suppose there are at least
+eight spins and the centers $c_{ab}=\nu_1(R_{a,b})$ under consideration
+are bounded in absolute value. Set $C_{ab}=R^t_{a,b}-c_{ab}$.
+Uniformly for $t,v\in[0,1]$, the fourth moments obey
+\[
+   \nu_{t,v}(C_{ab}^4)\le K/(N+1)^2.
+\]
+The conditional fourth moments exist and are integrable over the
+disorder. For a measurable observable $F$ of the replicas, which
+has conditional second moments that are integrable over the disorder,
+the conditional average of $|F C_{ab} C_{ij}|$ is integrable over the
+disorder and
+\[
+   \nu_{t,v}(|F C_{ab} C_{ij}|)
+   \le \frac{K'}{N+1}\sqrt{\nu_{t,v}(F^2)} .
+\]
+No distinctness of the replica indices is required.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{cor:sg-tal:st-cavity-overlap-fixed-center,cor:sg-tal:st-aux-overlap-fourth,
+        cor:sg-tal:st-aux-last-product}
+\emph{Step 1 (Bound the truncation).}
+Transfer the full fourth moment to the auxiliary path using
+Corollary~\ref{cor:sg-tal:st-aux-overlap-fourth}. The difference is
+\[
+  C_{ab}-(R_{a,b}-c_{ab})
+  = -\frac{1-t}{N+1}\varepsilon_a\varepsilon_b .
+\]
+Its fourth moment is at most $24 B^5/(N+1)^4$ by the last-spin
+exponential bound and the fourth moment of a last-spin pair.
+Use $(x+y)^4\le8(x^4+y^4)$ in the conditional integral and then
+integrate over the disorder.
+
+\emph{Step 2 (Combine the moments).}
+Apply iterated Cauchy--Schwarz first to $C_{ab}^2$ and $C_{ij}^2$,
+then to $|F|$ and $|C_{ab}C_{ij}|$. Thus
+\[
+\begin{aligned}
+ \nu_{t,v}(|F C_{ab} C_{ij}|)
+ &\le \sqrt{\nu_{t,v}(F^2)}
+       \sqrt{\nu_{t,v}((C_{ab}C_{ij})^2)}\\
+ &\le \sqrt{\nu_{t,v}(F^2)}
+       \sqrt{\sqrt{\nu_{t,v}(C_{ab}^4)}\sqrt{\nu_{t,v}(C_{ij}^4)}}.
+\end{aligned}
+\]
+The Lean inequality used here applies to any disorder measure and
+any family of conditional measures. It takes the inner $L^2,L^4,L^4$
+memberships, outer integrability of those moments, and measurability
+of the two product averages. In the model the latter measurability
+comes from the Gibbs average.
+\end{proof}
+\begin{remark}
+The source uses the full overlaps plus a last-spin error. The Lean
+calculation retains the factor $t$ in the last site of the overlaps,
+as produced by the Gaussian covariance. At the physical parameters
+the centers are $\rho$ on the diagonal and $q$ off the diagonal.
+The small-system case of Theorem~3.2.14 still has to be handled when
+using this estimate.
+\end{remark}
+
 \begin{remark}[Last-spin moments]\label{rem:sg-tal:st-theorem-3214}
 \talsource{Theorem~3.2.14}
 
@@ -3235,8 +3307,11 @@ and Lemma~\ref{lem:sg-tal:st-normalized-mark-path} gives the exact first
 derivative at the rescaled time.
 Lemma~\ref{lem:sg-tal:st-aux-cavity-second-derivative} proves the
 weighted bound in terms of the unmarked absolute averages of two
-overlap deviations times $f$. Applying it still requires showing
-these averages are at most $K/(N+1)$.
+overlap deviations times $f$. Corollary~\ref{cor:sg-tal:st-aux-overlap-products}
+gives the bound at the time-one centers in the common disorder
+representation. To apply it, transport the unmarked integral to
+that representation, bound the second moment of the last-spin
+observable and substitute the physical centers.
 
 \emph{Step B (derivative at $v=0$).} One needs $|\varphi'(0)|\le K/N$, which the book reduces to
 \[

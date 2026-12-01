@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEstimates
@@ -273,6 +274,85 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_truncated_overlap_sub_one_pow
     exact (mul_le_mul_of_nonneg_left (add_le_add hUb hE_b) (by norm_num)).trans_eq
       (by rw [← add_div, mul_div_assoc])
 
+
+/-- The unmarked product of two truncated deviations and an observable is controlled
+by the observable's second moment times the inverse system size. -/
+theorem exists_integral_shcherbinaTirozziAuxCavity_abs_mul_truncated_overlap_mul_le
+    {J : Type*} [Fintype J] (κ₀ h₀ D Q R R_diff C : ℝ) (hκ₀ : 0 < κ₀) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ)
+      (i j k l : J),
+      κ₀ ≤ κ → |h| ≤ h₀ → t ∈ Icc (0 : ℝ) 1 → v ∈ Icc (0 : ℝ) 1 →
+      0 ≤ q → q ≤ ρ → ρ ≤ Q → rBar ≤ r → (r : ℝ) ≤ R → (r : ℝ) - rBar ≤ R_diff →
+      M + 1 ≤ 10 * (N + 1) → 8 ≤ N + 1 → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) →
+      Differentiable ℝ u → Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
+      (∀ x, |deriv (deriv u) x| ≤ D) → -D ≤ u 0 →
+      let G_full (d : Dis[N, M + 1]) :=
+        (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar 1 d.1 u d.2.1 d.2.2 σ
+      let X (a b : J) (σ : J → ℝ^(N + 1)) := ((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫
+      let c (a b : J) := ∫ d, ∫ σ, X a b σ ∂(Measure.pi fun _ : J => G_full d)
+        ∂cavLaw[N, M + 1, r]
+      |c i j| ≤ C → |c k l| ≤ C →
+      let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+          (fun a => w.1.2.1 a.castSucc) w.1.2.2 σ
+      let S (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :=
+        Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
+          Real.sqrt (1 - v) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
+      let G (w : AuxDis[N, M]) :=
+        ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
+          fun p => E_old w p.1 + u (S w p)
+      let U (a b : J) (σ : J → ℝ^(N + 1) × ℝ) :=
+        ((N : ℝ) + 1)⁻¹ * ((∑ x : Fin N, (σ a).1 x.castSucc * (σ b).1 x.castSucc) +
+          t * ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) - c a b
+      ∀ {F : (J → ℝ^(N + 1) × ℝ) → ℝ}, Measurable F →
+      (∀ w, MemLp F 2 (Measure.pi fun _ : J => G w)) →
+      Integrable (fun w => ∫ σ, F σ ^ 2 ∂(Measure.pi fun _ : J => G w)) auxLaw[N, M, r] →
+      Integrable (fun w =>
+        ∫ σ, |F σ * U i j σ * U k l σ| ∂(Measure.pi fun _ : J => G w)) auxLaw[N, M, r] ∧
+      (∫ w, ∫ σ, |F σ * U i j σ * U k l σ| ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r]) ≤
+        K / ((N : ℝ) + 1) * Real.sqrt
+          (∫ w, ∫ σ, F σ ^ 2 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r]) := by
+  obtain ⟨K, hK, hmoment⟩ :=
+    exists_integral_shcherbinaTirozziAuxCavity_truncated_overlap_sub_one_pow_four_le (J := J)
+      κ₀ h₀ D Q R R_diff C hκ₀
+  refine ⟨Real.sqrt K, Real.sqrt_pos.2 hK, ?_⟩
+  intro N M κ h t v q ρ rBar r u i j k l hκ hh ht hv hq0 hqρ hρQ hrr hrR hdiff hM hN
+    hu hu0 hu1 hu2 hD hD₂ huD G_full X c hc₁ hc₂ E_old S G U F hF hFLp hFi
+  have hargs := fun a b => hmoment N M κ h t v q ρ rBar r u a b hκ hh ht hv
+    hq0 hqρ hρQ hrr hrR hdiff hM hN hu hu0 hu1 hu2 hD hD₂ huD
+  obtain ⟨hULp, hUi, hUb⟩ := hargs i j hc₁
+  obtain ⟨hVLp, hVi, hVb⟩ := hargs k l hc₂
+  have hκpos := hκ₀.trans_le hκ
+  have hstate := shcherbinaTirozziAuxCavity_state_properties
+    (R_rep := J) (N := N) (M := M) (h := h) (r := r) (v := v) (q := q) (ρ := ρ)
+    hκpos hrr ht.1 ht.2 hu1.continuous.measurable hu0
+    (show (κ⁻¹ + 1)⁻¹ < κ from inv_lt_of_inv_lt₀ hκpos (by linarith))
+  have hcoord (a : J) (x : Fin (N + 1)) :
+      Measurable (fun σ : J → ℝ^(N + 1) × ℝ => (σ a).1 x) :=
+    (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) x).measurable.comp
+      (measurable_fst.comp (measurable_pi_apply a))
+  have hUm (a b : J) : Measurable (U a b) := by
+    have hlast := ((hcoord a (Fin.last N)).mul (hcoord b (Fin.last N))).const_mul t
+    have hsum := Finset.measurable_sum Finset.univ
+      fun (x : Fin N) _ => (hcoord a x.castSucc).mul (hcoord b x.castSucc)
+    exact ((hsum.add hlast).const_mul _).sub_const _
+  let τ (w : AuxDis[N, M]) := Measure.pi fun _ : J => G w
+  have hFm : Measurable (fun σ => |F σ * U i j σ * U k l σ|) :=
+    continuous_abs.measurable.comp ((hF.mul (hUm i j)).mul (hUm k l))
+  have hprod := integral_integral_abs_mul_mul_le_of_memLp (μ := τ)
+    (F := fun _ => F) (U := fun _ => U i j) (V := fun _ => U k l)
+    hFLp hULp hVLp
+    (hstate.2.2 _ (((hUm i j).mul (hUm k l)).pow_const 2)).aestronglyMeasurable
+    (hstate.2.2 _ hFm).aestronglyMeasurable hFi hUi hVi
+  let n : ℝ := (N : ℝ) + 1
+  have hn : 0 < n := by dsimp only [n]; positivity
+  have hb : 0 ≤ K / n ^ 2 := by positivity
+  refine ⟨hprod.1, hprod.2.trans ?_⟩
+  refine (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt
+    (mul_le_mul (Real.sqrt_le_sqrt hUb) (Real.sqrt_le_sqrt hVb) (by positivity) (by positivity)))
+    (by positivity)).trans_eq ?_
+  rw [← sq, Real.sq_sqrt hb, Real.sqrt_div hK.le, Real.sqrt_sq hn.le, mul_comm]
 
 /-- Along the auxiliary path, a centered overlap times two last spins has second moment
 of order the inverse system size. Here the overlap is centered at its mean at time one

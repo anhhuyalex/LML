@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
 import Mathlib.MeasureTheory.Integral.Prod
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
@@ -504,6 +505,72 @@ theorem abs_integral_integral_mul_le_of_integral_sq_le {Ω Γ : Type*} [Measurab
     exact Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)
   · refine (integral_congr_ae (ae_of_all _ fun ω => ?_)).trans_le hVb
     exact Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)
+
+/-- Two applications of Cauchy--Schwarz bound an iterated absolute product
+by one second moment and two fourth moments. -/
+theorem integral_integral_abs_mul_mul_le_of_memLp
+    {Ω Γ : Type*} [MeasurableSpace Ω] [MeasurableSpace Γ]
+    {P : Measure Ω} {μ : Ω → Measure Γ}
+    {F U V : Ω → Γ → ℝ}
+    (hF : ∀ ω, MemLp (F ω) 2 (μ ω))
+    (hU : ∀ ω, MemLp (U ω) 4 (μ ω)) (hV : ∀ ω, MemLp (V ω) 4 (μ ω))
+    (hUVm : AEStronglyMeasurable (fun ω => ∫ x, (U ω x * V ω x) ^ 2 ∂(μ ω)) P)
+    (hFUVm : AEStronglyMeasurable (fun ω => ∫ x, |F ω x * U ω x * V ω x| ∂(μ ω)) P)
+    (hFi : Integrable (fun ω => ∫ x, F ω x ^ 2 ∂(μ ω)) P)
+    (hUi : Integrable (fun ω => ∫ x, U ω x ^ 4 ∂(μ ω)) P)
+    (hVi : Integrable (fun ω => ∫ x, V ω x ^ 4 ∂(μ ω)) P) :
+    Integrable (fun ω => ∫ x, |F ω x * U ω x * V ω x| ∂(μ ω)) P ∧
+      (∫ ω, ∫ x, |F ω x * U ω x * V ω x| ∂(μ ω) ∂P) ≤
+        Real.sqrt (∫ ω, ∫ x, F ω x ^ 2 ∂(μ ω) ∂P) *
+          Real.sqrt (Real.sqrt (∫ ω, ∫ x, U ω x ^ 4 ∂(μ ω) ∂P) *
+            Real.sqrt (∫ ω, ∫ x, V ω x ^ 4 ∂(μ ω) ∂P)) := by
+  let _ : ENNReal.HolderTriple 4 4 2 := by
+    simpa only [show (2 * 2 : ENNReal) = 4 by norm_num] using ENNReal.holderTriple_two_mul 2
+  have hsquare {ω : Ω} {G : Γ → ℝ} (hG : MemLp G 4 (μ ω)) :
+      MemLp (fun x => G x ^ 2) 2 (μ ω) := by
+    change MemLp (G ^ 2) 2 (μ ω)
+    simpa only [pow_two] using (hG.mul hG : MemLp (G * G) 2 (μ ω))
+  have hU4₀ : 0 ≤ ∫ ω, ∫ x, U ω x ^ 4 ∂(μ ω) ∂P :=
+    integral_nonneg fun _ => integral_nonneg fun _ => by positivity
+  have hV4₀ : 0 ≤ ∫ ω, ∫ x, V ω x ^ 4 ∂(μ ω) ∂P :=
+    integral_nonneg fun _ => integral_nonneg fun _ => by positivity
+  have hF2₀ : 0 ≤ ∫ ω, ∫ x, F ω x ^ 2 ∂(μ ω) ∂P :=
+    integral_nonneg fun _ => integral_nonneg fun _ => by positivity
+  have hUM (ω : Ω) (x : Γ) : (U ω x ^ 2) ^ 2 = U ω x ^ 4 := by ring
+  have hVM (ω : Ω) (x : Γ) : (V ω x ^ 2) ^ 2 = V ω x ^ 4 := by ring
+  have hUV (ω : Ω) (x : Γ) : U ω x ^ 2 * V ω x ^ 2 = (U ω x * V ω x) ^ 2 :=
+    (mul_pow _ _ _).symm
+  have h := abs_integral_integral_mul_le_of_integral_sq_le
+    (U := fun ω x => U ω x ^ 2) (V := fun ω x => V ω x ^ 2)
+    (fun ω => hsquare (hU ω)) (fun ω => hsquare (hV ω))
+    (by simpa only [hUV] using hUVm)
+    (by simpa only [hUM] using hUi) (by simpa only [hVM] using hVi)
+    (Real.sqrt_nonneg (∫ ω, ∫ x, U ω x ^ 4 ∂(μ ω) ∂P))
+    (Real.sqrt_nonneg (∫ ω, ∫ x, V ω x ^ 4 ∂(μ ω) ∂P))
+    (by simp only [hUM, Real.sq_sqrt hU4₀, le_refl])
+    (by simp only [hVM, Real.sq_sqrt hV4₀, le_refl])
+  simp only [hUV] at h
+  have hUVLp (ω : Ω) : MemLp (fun x => |U ω x * V ω x|) 2 (μ ω) :=
+    ((hU ω).mul (hV ω)).abs
+  have hBound (ω : Ω) (x : Γ) : |F ω x| * |U ω x * V ω x| = |F ω x * U ω x * V ω x| := by
+    rw [← abs_mul, mul_assoc]
+  have hUV2 :
+      (∫ ω, ∫ x, (U ω x * V ω x) ^ 2 ∂(μ ω) ∂P) ≤
+        Real.sqrt (∫ ω, ∫ x, U ω x ^ 4 ∂(μ ω) ∂P) *
+          Real.sqrt (∫ ω, ∫ x, V ω x ^ 4 ∂(μ ω) ∂P) :=
+    (le_abs_self _).trans h.2
+  have h' := abs_integral_integral_mul_le_of_integral_sq_le
+    (U := fun ω x => |F ω x|) (V := fun ω x => |U ω x * V ω x|)
+    (fun ω => (hF ω).abs) hUVLp
+    (by simpa only [hBound] using hFUVm)
+    (by simpa only [sq_abs] using hFi) (by simpa only [sq_abs] using h.1)
+    (Real.sqrt_nonneg (∫ ω, ∫ x, F ω x ^ 2 ∂(μ ω) ∂P))
+    (Real.sqrt_nonneg (Real.sqrt (∫ ω, ∫ x, U ω x ^ 4 ∂(μ ω) ∂P) *
+      Real.sqrt (∫ ω, ∫ x, V ω x ^ 4 ∂(μ ω) ∂P)))
+    (by simp only [sq_abs, Real.sq_sqrt hF2₀, le_refl])
+    (by rw [Real.sq_sqrt (by positivity)]; simpa only [sq_abs] using hUV2)
+  simp only [hBound] at h'
+  exact ⟨h'.1, (le_abs_self _).trans h'.2⟩
 
 /-- A bounded multiplier times a nonnegative integrand is controlled by the iterated
 second moment of the integrand under probability laws. -/
