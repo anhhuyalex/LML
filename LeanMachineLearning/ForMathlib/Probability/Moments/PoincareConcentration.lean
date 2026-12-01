@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
 
 /-!
 # Exponential moments from a variance bound
@@ -274,6 +275,18 @@ private theorem integrable_exp_mul_of_lintegral_exp_mul_prod_ne_top
     exact h (by rw [ht, ENNReal.mul_top hp₀])
 
 
+private theorem nonneg_of_variance_exp_truncation_le
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    {V : ℝ}
+    (hV : ∀ (n : ℕ) (c : ℝ), c ^ 2 * V < 1 →
+      Var[fun x => Real.exp (c * max (-(n : ℝ)) (min n (X x))); μ] ≤
+        V * c ^ 2 * ∫ x, Real.exp (2 * c * max (-(n : ℝ)) (min n (X x))) ∂μ)
+    : 0 ≤ V := by
+  by_contra! hn
+  have ht : (1 : ℝ) ^ 2 * V < 1 := by linarith
+  have h := (variance_nonneg _ μ).trans (hV 0 1 ht)
+  exact hn.not_ge (by simpa [max_eq_left (min_le_left (0 : ℝ) _)] using h)
+
 /-- **Herbst iteration from an exponential variance bound** (Talagrand, Vol. I, Section 3.4).
 A variance bound with coefficient `V * c ^ 2` for the exponentials of the two-sided integer
 truncations of `X` implies integrability and a centered exponential moment bound whenever
@@ -291,11 +304,7 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
   let T (n : ℕ) (x : Ω) := max (-(n : ℝ)) (min n (X x))
   let m (g : Ω → ℝ) := ∫ x, g x ∂μ
   let B (t : ℝ) := Real.exp (t ^ 2 * V / (2 - t ^ 2 * V / 2))
-  have hV₀ : 0 ≤ V := by
-    by_contra! hn
-    have ht : (1 : ℝ) ^ 2 * V < 1 := by linarith
-    have h := (variance_nonneg _ μ).trans (hV 0 1 ht)
-    exact hn.not_ge (by simpa [max_eq_left (min_le_left (0 : ℝ) _)] using h)
+  have hV₀ : 0 ≤ V := nonneg_of_variance_exp_truncation_le hV
   have hTm (n : ℕ) : AEMeasurable (T n) μ := aemeasurable_const.max (aemeasurable_const.min hX)
   have hTn (n : ℕ) (x : Ω) : |T n x| ≤ n := by
     have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
@@ -389,5 +398,27 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
   rw [← ofReal_integral_eq_lintegral_ofReal hcent_int (ae_of_all _ fun _ => (Real.exp_pos _).le)]
     at hfatou
   exact (ENNReal.ofReal_le_ofReal_iff (Real.exp_pos _).le).mp hfatou
+
+/-- On any probability space, Herbst's truncation hypothesis gives a subexponential
+moment bound for the centered variable. -/
+theorem hasSubexponentialMGF_sub_integral_of_variance_exp_truncation_le
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    (hX : AEMeasurable X μ) {V : ℝ}
+    (hV : ∀ (n : ℕ) (c : ℝ), c ^ 2 * V < 1 →
+      Var[fun x => Real.exp (c * max (-(n : ℝ)) (min n (X x))); μ] ≤
+        V * c ^ 2 * ∫ x, Real.exp (2 * c * max (-(n : ℝ)) (min n (X x))) ∂μ)
+    : HasSubexponentialMGF (fun x => X x - ∫ y, X y ∂μ) (2 * V) (Real.sqrt (V / 2)) μ := by
+  have hV₀ : 0 ≤ V := nonneg_of_variance_exp_truncation_le hV
+  have h (t : ℝ) (ht : Real.sqrt (V / 2) * |t| ≤ 1) : t ^ 2 * V ≤ 2 := by
+    have hsq := pow_le_pow_left₀ (show 0 ≤ Real.sqrt (V / 2) * |t| by positivity) ht 2
+    rw [mul_pow, Real.sq_sqrt (by positivity), sq_abs, one_pow] at hsq
+    linarith only [hsq]
+  have hbound (t : ℝ) (ht : Real.sqrt (V / 2) * |t| ≤ 1) :=
+    (integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncation_le hX hV
+      ((h t ht).trans_lt (by norm_num))).2
+  refine ⟨fun t ht => (hbound t ht).1, fun t ht => ?_⟩
+  refine (hbound t ht).2.trans (Real.exp_le_exp.mpr ?_)
+  rw [show (2 * V) * t ^ 2 / 2 = t ^ 2 * V by ring]
+  exact div_le_self (by positivity) (by linarith only [h t ht])
 
 end ProbabilityTheory

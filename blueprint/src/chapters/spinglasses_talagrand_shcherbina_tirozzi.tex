@@ -5679,20 +5679,201 @@ convergence with bound $A^2$ gives the result and the squared slope is integrabl
 
 \begin{remark}[Scope of the bounded Lipschitz result]
 \talsource{Theorem~3.1.4 and Eq.~(3.157)}
-Talagrand takes $C=\mathbb R^N$ with Lebesgue measure, writes the bound with
-$\|\nabla g\|^2$ and $\kappa^{-1}$, and allows functions beyond the Lipschitz class. The theorem
-above allows any finite-dimensional real normed space and any additive Haar reference measure.
+Talagrand writes the bound on $\mathbb R^N$ with Lebesgue measure, $\|\nabla g\|^2$ and
+$\kappa^{-1}$, and allows functions beyond the Lipschitz class. His comment before Eq.~(3.21)
+allows convex supports by taking $H=+\infty$ off the support. Lean uses the restriction to
+such a set directly, with any finite-dimensional real normed space and additive Haar measure.
 It proves the sharper coefficient $(2\kappa)^{-1}$ for the squared descending slope in the
 bounded Lipschitz case. At differentiability points the slope is bounded by the norm of the
 derivative. The zero quotient agrees with the usual nonnegative descending slope at
 non-isolated points and gives zero at isolated points. The boundedness assumption is used to
-control the exponential integrals as $t$ tends to zero. The extension to locally Lipschitz
-functions with square-integrable slopes requires an approximation argument.
+control the exponential integrals as $t$ tends to zero. The next theorem removes this bound
+and replaces global Lipschitz continuity by local Lipschitz continuity.
 \end{remark}
 
+\begin{theorem}[Locally Lipschitz Brascamp--Lieb bound]
+  \label{thm:sg-tal:st-brascamp-lieb-locally-lipschitz}
+  \lean{MeasureTheory.memLp_and_variance_le_integral_limsup_sq_of_midpoint_gap}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-bounded}
+\talsource{Eq.~(3.157)}
+Use the same space, domain, measure and midpoint gap as in
+Theorem~\ref{thm:sg-tal:st-brascamp-lieb-bounded}. If $f\colon E\to\mathbb R$ is locally
+Lipschitz and $s_f^2$ is integrable under $\mu$, then $f\in L^2(\mu)$ and
+\[
+\operatorname{Var}_{\mu}(f)\le \frac{1}{2\kappa}\int s_f^2\,d\mu.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-bounded}
+Write $g_M=\max(-M,\min(M,f))$ and
+$\phi_R(x)=\max(0,\min(1,R+1-\|x\|))$ for nonnegative integers $M,R$.
+
+\emph{Step 1 (Bound the slopes of the approximations).}
+The bounded function $\phi_R g_M$ is globally Lipschitz. Local Lipschitz continuity gives
+a Lipschitz constant on the compact ball of radius $R+1$, and the product vanishes outside.
+Truncation is nondecreasing and $1$-Lipschitz, and $\phi_R$ is $1$-Lipschitz with values in
+$[0,1]$. The descending slopes therefore satisfy
+\[
+s_{g_M}(x)\le s_f(x),\qquad
+s_{\phi_R g_M}(x)\le s_{g_M}(x)+M.
+\]
+For each $x$, $\phi_R=1$ on a neighborhood of $x$ for all large $R$, so the squared slopes
+converge there to $s_{g_M}^2$. They are bounded by $2s_f^2+2M^2$. Dominated convergence
+passes the slope integral to the limit.
+
+\emph{Step 2 (Pass to the limits in the variance bound).}
+For any a.e.\ measurable $u$ under a probability law, write $V(u)$ for its extended
+variance. It is half the integral of $(u(x)-u(y))^2$ under the product law, including
+the case of an infinite integral. Fatou's lemma therefore gives
+$V(u)\le\liminf_n V(u_n)$ if $u_n\to u$ almost everywhere. Apply the bounded
+Brascamp--Lieb bound to $\phi_R g_M$, first take $R\to\infty$ and then take $M\to\infty$.
+Step 1 bounds the right-hand side uniformly in $M$:
+\[
+V(f)\le\liminf_M V(g_M)\le \frac{1}{2\kappa}\int s_f^2\,d\mu.
+\]
+The right-hand side is finite, giving $f\in L^2(\mu)$ and the stated real variance bound.
+\end{proof}
+
+\begin{remark}[Regularity in the locally Lipschitz bound]
+\talsource{Eq.~(3.157)}
+Talagrand allows functions beyond the Lipschitz class and writes the estimate using
+the gradient. Here local Lipschitz continuity gives the approximation on compact
+balls, and square integrability of the descending slope makes the right-hand side finite.
+The proof derives square integrability of the function itself.
+\end{remark}
+
+\begin{theorem}[Brascamp--Lieb derivative bound]
+  \label{thm:sg-tal:st-brascamp-lieb-derivative}
+  \lean{MeasureTheory.memLp_and_variance_le_integral_norm_fderiv_sq_of_locallyLipschitz_of_midpoint_gap,
+    MeasureTheory.memLp_and_variance_le_integral_norm_fderiv_sq_of_midpoint_gap}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-locally-lipschitz}
+\talsource{Eq.~(3.157)}
+Use the space, measure and midpoint gap of Theorem~\ref{thm:sg-tal:st-brascamp-lieb-bounded}.
+Let $f$ be locally Lipschitz, or differentiable everywhere with a locally bounded derivative.
+If $\|Df\|^2$ is integrable under $\mu$, then $f\in L^2(\mu)$ and
+\[
+\operatorname{Var}_{\mu}(f) \le \frac{1}{2\kappa}\int \|Df\|^2\,d\mu.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-locally-lipschitz}
+A differentiable function with locally bounded derivative is locally Lipschitz by
+the mean value inequality on balls. For locally Lipschitz $f$, use the cutoff
+truncations of the preceding proof with both radii increasing. These approximants are
+globally Lipschitz and eventually equal $f$ near each point. Rademacher's theorem for
+the countable family of approximants gives differentiability of $f$ almost everywhere
+for Haar measure and hence for $\mu$. The same local equality gives measurability of
+$s_f$ from measurability of the slopes of the approximants.
+
+At a differentiability point $x$, the derivative estimate at $x$ gives, for every
+$\varepsilon>0$ and all $y$ sufficiently close to $x$,
+\[
+(f(x)-f(y))_+\le (\|Df(x)\|+\varepsilon)\|y-x\|.
+\]
+Taking the limsup and then letting $\varepsilon$ decrease to zero gives
+$s_f(x)\le\|Df(x)\|$. So $s_f^2$ is integrable and its integral is at most the
+integral of $\|Df\|^2$. Apply the locally Lipschitz slope bound.
+\end{proof}
+\begin{remark}
+\talsource{Eq.~(3.157)}
+On a Euclidean space $\|Df\|=\|\nabla f\|$. The estimate has the book's
+gradient integrand and the coefficient $(2\kappa)^{-1}$. The Lean proof uses
+local Lipschitz continuity for the compact approximations. It derives
+almost-everywhere differentiability from that hypothesis and allows any
+finite-dimensional real normed space.
+\end{remark}
+
+\begin{theorem}[Lipschitz bound on the convex domain]
+  \label{thm:sg-tal:st-brascamp-lieb-domain}
+  \lean{MeasureTheory.memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_gap}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-locally-lipschitz}
+\talsource{Eq.~(3.157)}
+Use the space, measure and midpoint gap of Theorem~\ref{thm:sg-tal:st-brascamp-lieb-bounded}.
+If $f$ is Lipschitz on $C$, then $f\in L^2(\mu)$, $s_f^2$ is integrable, and
+\[
+\operatorname{Var}_{\mu}(f) \le \frac{1}{2\kappa}\int s_f^2\,d\mu.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-locally-lipschitz}
+Extend $f$ from $C$ to a globally Lipschitz real function $g$ with the same
+constant. The frontier of $C$ has Haar measure zero. Since $\mu$ is absolutely
+continuous with respect to Haar measure restricted to $C$, almost every point for
+$\mu$ lies in the interior of $C$. At such points $f$ and $g$ agree in a
+neighborhood, so $s_f=s_g$. The squared slope of $g$ is measurable and bounded by
+the squared Lipschitz constant. Apply the locally Lipschitz bound to $g$ and use
+the almost-everywhere equalities to transfer the conclusions to $f$.
+\end{proof}
+\begin{remark}
+\talsource{Theorem~3.1.4 and Eq.~(3.157)}
+The comment before Eq.~(3.21) allows the measure to be supported on a convex set.
+Here the observable only needs Lipschitz continuity on that set. The null frontier
+makes the integral independent of how $f$ is specified outside $C$.
+\end{remark}
+
+\begin{corollary}[Strongly convex potential]
+  \label{cor:sg-tal:st-brascamp-lieb-strong-convexity}
+  \lean{MeasureTheory.memLp_and_variance_le_integral_limsup_sq_of_strongConvexOn}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-locally-lipschitz}
+The locally Lipschitz bound holds if $H$ is $2\kappa$-strongly convex on $C$.
+Strong convexity on $C$ supplies convexity of $C$ and the midpoint gap.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-locally-lipschitz}
+Evaluate strong convexity at weights $1/2,1/2$. With Mathlib's normalization,
+the gap is at least $\kappa\|(x-y)/2\|^2$, so the locally Lipschitz bound applies.
+\end{proof}
+
+\begin{corollary}[Gaussian Poincar\'e inequality]
+  \label{cor:sg-tal:st-gaussian-poincare}
+  \lean{ProbabilityTheory.memLp_and_variance_le_integral_norm_fderiv_sq_stdGaussian,
+    ProbabilityTheory.memLp_and_variance_le_integral_norm_fderiv_sq_map_stdGaussian}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-derivative}
+Let $\gamma$ be the standard Gaussian law on a finite-dimensional real inner product
+space $E$. If $f\colon E\to\mathbb R$ is locally Lipschitz and $\|Df\|^2$ is integrable
+under $\gamma$, then $f\in L^2(\gamma)$ and
+\[
+\operatorname{Var}_{\gamma}(f)\le\int\|Df\|^2\,d\gamma.
+\]
+For a continuous linear map $T\colon E\to F$ to a real normed space and $m\in F$,
+let $\nu$ be the image of $\gamma$ under $x\mapsto m+Tx$. If $f$ on $F$ is locally
+Lipschitz, differentiable $\nu$-almost everywhere, and $\|Df\|^2$ is
+$\nu$-integrable, then $f\in L^2(\nu)$ and
+\[
+\operatorname{Var}_{\nu}(f)\le\|T\|^2\int\|Df\|^2\,d\nu.
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-derivative}
+The Gaussian density has potential $H(x)=\|x\|^2/2$ up to an additive constant.
+Its integral is one by the Gaussian density formula, so it gives the same tilted
+measure. The parallelogram identity gives the midpoint gap with $\kappa=1/2$.
+Theorem~\ref{thm:sg-tal:st-brascamp-lieb-derivative} yields the first bound.
+
+For the affine image apply that bound to $x\mapsto f(m+Tx)$, which is locally
+Lipschitz. The chain rule gives $\|D(f(m+T\cdot))(x)\|\le\|Df(m+Tx)\|\|T\|$
+almost everywhere. This implies integrability of its squared derivative, and
+change of variables under the image law gives the stated conclusions.
+\end{proof}
+\begin{remark}
+This is a specialization of Eq.~(3.157). The inner product is used on the source
+space for the Gaussian and the midpoint identity. The affine image can have a singular
+law, so the differentiability hypothesis refers to that law.
+\end{remark}
 
 \begin{theorem}[Herbst's iteration]\label{thm:sg-tal:st-herbst-iteration}
-  \lean{ProbabilityTheory.integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncation_le}
+  \lean{ProbabilityTheory.integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncation_le,
+    ProbabilityTheory.hasSubexponentialMGF_sub_integral_of_variance_exp_truncation_le}
   \leanok
 \talsource{Argument following Eq.~(3.157)}
 Let $X$ be a real a.e.\ measurable random variable under a probability measure $\mu$.
@@ -5705,6 +5886,9 @@ For $\lambda^2V<4$, both $X$ and $\exp(\lambda(X-\int X\,d\mu))$ are integrable,
 \int\exp\bigl(\lambda(X-\textstyle\int X\,d\mu)\bigr)\,d\mu
 \le \exp\left(\frac{\lambda^2V}{2-\lambda^2V/2}\right).
 \]
+In particular the centered variable has a subexponential MGF with parameters
+$2V$ and $\sqrt{V/2}$: the bound is $e^{V\lambda^2}$ when
+$\sqrt{V/2}\,|\lambda|\le1$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5735,7 +5919,9 @@ copies and use Fatou's lemma. Each factor for $X$ is positive, so both factors a
 finite. Thus the exponential integrability set of $X$ contains a neighborhood of $0$,
 which implies $X$ is integrable. Since $|X_n|\le|X|$, dominated convergence gives
 $\int X_n\to\int X$. Centering multiplies the exponential moment by a finite constant,
-and another use of Fatou gives the bound for $X$.
+and another use of Fatou gives the bound for $X$. The subexponential MGF
+follows by squaring its parameter constraint to get $\lambda^2 V\le2$,
+which makes $2-\lambda^2 V/2\ge1$.
 \end{proof}
 
 \begin{remark}[Range and normalization in the iteration]
@@ -5748,4 +5934,63 @@ a factor $1/4$ to the squared gradient. The display in the book uses the larger 
 which also gives a valid bound. The iteration above uses the coefficient from $c=\lambda/2$.
 For the log-concave law in Theorem~\ref{thm:sg-tal:st-maurey}, the earlier squared-exponential
 bound gives Gaussian tails.
+\end{remark}
+
+\begin{corollary}[Herbst bound on a convex domain]
+  \label{cor:sg-tal:st-log-concave-herbst}
+  \lean{MeasureTheory.integrable_and_integral_exp_mul_sub_integral_le_of_lipschitzOnWith_of_midpoint_gap,
+    MeasureTheory.hasSubexponentialMGF_sub_integral_of_lipschitzOnWith_of_midpoint_gap}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-bounded, thm:sg-tal:st-herbst-iteration}
+\talsource{Argument following Eq.~(3.157)}
+Use the potential, midpoint gap, domain $C$ and measure $\mu$ of
+Theorem~\ref{thm:sg-tal:st-brascamp-lieb-bounded}. If $f$ is $A$-Lipschitz on $C$,
+set $V=A^2/(2\kappa)$. Then $f$ is integrable, the centered exponential is
+integrable for $\lambda^2 V<4$, and
+\[
+\int \exp\bigl(\lambda(f-\textstyle\int f\,d\mu)\bigr)\,d\mu
+\le \exp\left(\frac{\lambda^2 V}{2-\lambda^2 V/2}\right).
+\]
+The centered variable has a subexponential MGF with parameters $2V$ and $\sqrt{V/2}$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-bounded, thm:sg-tal:st-herbst-iteration}
+Extend $f$ to an $A$-Lipschitz real function on the whole space. The extension
+equals $f$ $\mu$-almost everywhere, so it suffices to prove the variance estimate
+for its truncations. Write $f_n=\max(-n,\min(n,f))$ for a truncated extension
+and $g=\exp(c f_n)$.
+
+\emph{Step 1 (Estimate the slope of the bounded test function).}
+$g$ is bounded and Lipschitz because $\exp$ is Lipschitz on the bounded range of
+$c f_n$. For real $a,b$ one has $e^a-e^b\le e^a(a-b)$ by the tangent inequality.
+With $a=c f_n(x)$ and $b=c f_n(y)$ this gives
+\[
+s_g(x) \le |c| A\, g(x).
+\]
+
+\emph{Step 2 (Apply the variance bound and the iteration).}
+The bounded Brascamp--Lieb bound yields
+\[
+\operatorname{Var}_{\mu}(g)
+\le \frac{1}{2\kappa}\int s_g^2\,d\mu
+\le Vc^2\int e^{2c f_n}\,d\mu.
+\]
+Transfer this estimate back to the truncation of $f$ by almost-everywhere equality.
+Theorem~\ref{thm:sg-tal:st-herbst-iteration} gives the integrability and MGF bounds.
+\end{proof}
+\begin{remark}
+\talsource{Argument following Eq.~(3.157)}
+The book uses a whole-space Lipschitz function. The statements above use only
+its Lipschitz bound on the convex domain. They retain the factor $1/4$ from
+the test function $e^{\lambda f/2}$ and the coefficient $(2\kappa)^{-1}$
+from the variance bound. The squared-exponential bound in
+Theorem~\ref{thm:sg-tal:st-maurey} gives Gaussian tails for this law.
+\end{remark}
+
+\begin{remark}[Shcherbina and Tirozzi's proofs]
+\talsource{Section~3.4}
+Talagrand credits Shcherbina and Tirozzi's papers [133] and [134] with the main
+results of Chapter~3. He notes that [133] obtains the replica-symmetric equations
+by a different argument. The Chapter~3 proofs here follow Talagrand.
 \end{remark}

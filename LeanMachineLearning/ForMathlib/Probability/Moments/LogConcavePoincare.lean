@@ -209,6 +209,26 @@ private theorem tendsto_descentSup (hg : LipschitzWith A g) (x : E) :
   rw [← heq]
   exact tendsto_atTop_ciInf anti hbdd
 
+/-- The nonnegative descending slope of a Lipschitz function is measurable. -/
+theorem _root_.LipschitzWith.measurable_limsup_max_sub_div_norm
+    [MeasurableSpace E] [OpensMeasurableSpace E] (hg : LipschitzWith A g) :
+    Measurable (fun x => slope(g, x)) :=
+  measurable_of_tendsto_metrizable (fun n => measurable_descentSup hg (radius(n)))
+    (tendsto_pi_nhds.mpr (tendsto_descentSup hg))
+
+/-- The squared descending slope of a Lipschitz function is integrable for any finite measure. -/
+theorem _root_.LipschitzWith.integrable_limsup_max_sub_div_norm_sq
+    [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ]
+    (hg : LipschitzWith A g) :
+    Integrable (fun x => slope(g, x) ^ 2) μ := by
+  have hm : Measurable (fun x => slope(g, x) ^ 2) :=
+    hg.measurable_limsup_max_sub_div_norm.pow_const 2
+  refine Integrable.of_bound hm.aestronglyMeasurable ((A : ℝ) ^ 2) (ae_of_all _ fun x => ?_)
+  exact le_of_tendsto ((tendsto_descentSup hg x).pow 2).norm (Eventually.of_forall fun n => by
+    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+    exact pow_le_pow_left₀ (descentSup_nonneg hg x (by positivity))
+      (descentSup_le hg x (by positivity)) 2)
+
 end Slope
 
 
@@ -398,12 +418,7 @@ theorem variance_le_integral_limsup_sq_of_midpoint_gap
     rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
     exact pow_le_pow_left₀ (descentSup_nonneg hg x (by positivity))
       (descentSup_le hg x (by positivity)) 2
-  have hlimm : Measurable (fun x => slope(g, x) ^ 2) :=
-    measurable_of_tendsto_metrizable hm (tendsto_pi_nhds.mpr hlim)
-  have hsint : Integrable (fun x => slope(g, x) ^ 2) G :=
-    Integrable.of_bound hlimm.aestronglyMeasurable _ (ae_of_all _ fun x =>
-      le_of_tendsto (hlim x).norm (Eventually.of_forall fun n => hb n x))
-  refine ⟨hsint, ?_⟩
+  refine ⟨hg.integrable_limsup_max_sub_div_norm_sq, ?_⟩
   have hi := tendsto_integral_of_dominated_convergence (μ := G) (fun _ => (A : ℝ) ^ 2)
     (fun n => (hm n).aestronglyMeasurable) (integrable_const _)
     (fun n => ae_of_all _ (hb n)) (ae_of_all _ hlim)

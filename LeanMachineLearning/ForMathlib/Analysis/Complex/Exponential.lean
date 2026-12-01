@@ -19,6 +19,15 @@ public import Mathlib.Analysis.Complex.Exponential
 
 namespace Real
 
+/-- The tangent to the exponential at `u` bounds the difference from the exponential
+at any real `v`. -/
+theorem exp_sub_exp_le_exp_mul_sub (u v : ℝ) :
+    Real.exp u - Real.exp v ≤ Real.exp u * (u - v) := by
+  have h := mul_le_mul_of_nonneg_left (Real.add_one_le_exp (v - u)) (Real.exp_nonneg u)
+  rw [← Real.exp_add, show u + (v - u) = v by ring] at h
+  linarith only [h, show Real.exp u * (v - u + 1) =
+    Real.exp u - Real.exp u * (u - v) by ring]
+
 /-- Second-order bound on the exponential on `[-1, 1]`, from `Real.exp_bound`. -/
 lemma exp_le_one_add_add_of_abs_le_one {x : ℝ} (hx : |x| ≤ 1) :
     exp x ≤ 1 + x + 3 / 4 * x ^ 2 := by

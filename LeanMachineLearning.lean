@@ -270,6 +270,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrixN
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMomentBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeries
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeriesLaw
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSmoothingPath
@@ -279,6 +280,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcaveConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcaveHerbst
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcavePoincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcavePoincareApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MemLpExp

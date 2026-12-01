@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 
 /-!
 # Product and comparison identities for `Real.sinh` and `Real.cosh`
@@ -120,14 +121,8 @@ theorem abs_exp_sub_exp_le_of_abs_le {u v M : ℝ} (hu : |u| ≤ M) (hv : |v| �
     |Real.exp u - Real.exp v| ≤ Real.exp M * |u - v| := by
   have key : ∀ {a b : ℝ}, b ≤ a → a ≤ M → Real.exp a - Real.exp b ≤ Real.exp M * (a - b) := by
     intro a b hba haM
-    have h1 := Real.add_one_le_exp (-(a - b))
-    have h2 : Real.exp (-(a - b)) * Real.exp a = Real.exp b := by
-      rw [← Real.exp_add]; congr 1; ring
-    have h3 : Real.exp a * (1 - (a - b)) ≤ Real.exp b := by
-      rw [← h2]
-      nlinarith [Real.exp_pos a]
-    have h4 : Real.exp a ≤ Real.exp M := Real.exp_le_exp.2 haM
-    nlinarith [sub_nonneg.2 hba, Real.exp_pos a]
+    exact (exp_sub_exp_le_exp_mul_sub a b).trans
+      (mul_le_mul_of_nonneg_right (exp_le_exp.mpr haM) (sub_nonneg.mpr hba))
   rcases le_total v u with h | h
   · rw [abs_of_nonneg (sub_nonneg.2 (Real.exp_le_exp.2 h)), abs_of_nonneg (sub_nonneg.2 h)]
     exact key h (le_trans (le_abs_self u) hu)
