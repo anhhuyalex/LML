@@ -30,6 +30,11 @@ theorem _root_.ENNReal.holderTriple_two_mul (p : ℝ≥0∞) :
     ENNReal.HolderTriple (2 * p) (2 * p) p := ⟨by
   rw [ENNReal.mul_inv (by simp) (by simp), ← add_mul, ENNReal.inv_two_add_inv_two, one_mul]⟩
 
+/-- Hölder exponents `1/4 + 1/4 = 1/2`: bounds the `L²` norm of a product of two `L⁴`
+functions. -/
+instance _root_.ENNReal.instHolderTripleFourFourTwo : ENNReal.HolderTriple 4 4 2 := by
+  simpa only [show (2 : ℝ≥0∞) * 2 = 4 by norm_num] using ENNReal.holderTriple_two_mul 2
+
 /-- **`A ^ (1 / p)` is in `L^p` when `A` is integrable and a.e. nonnegative.** -/
 theorem memLp_rpow_inv_of_integrable_of_ae_nonneg {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {A : Ω → ℝ} {p : ℝ} (hp : 0 < p) (hA0 : 0 ≤ᵐ[P] A) (hA : Integrable A P) :

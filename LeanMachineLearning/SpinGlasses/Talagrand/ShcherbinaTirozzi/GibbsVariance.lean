@@ -91,8 +91,8 @@ theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
   have : IsProbabilityMeasure P := by dsimp only [P]; infer_instance
   have hprob (d) : IsProbabilityMeasure (G d) :=
     isProbabilityMeasure_shcherbinaTirozziGibbs hκ hu.continuous.measurable hu0 d.1 d.2
-  have hcoord : Measurable X :=
-    (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable
+  have hcoord : Measurable X := by
+    fun_prop
   have hSpin (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :
       MemLp (fun σ : ℝ^(N + 1) => σ) 2 (G d) :=
     memLp_id_shcherbinaTirozziGibbs hκ hu.continuous.measurable hu0 d.1 d.2

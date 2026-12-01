@@ -431,7 +431,7 @@ private theorem abs_integral_indexed_cavity_last_le {κ h r rBar t y D : ℝ} (h
   have hmean : ∫ σ, σ (Fin.last N) ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ => E (e σ)) =
       ∫ x, x ∂((volume : Measure ℝ).tilted fun x => f x - κt * x ^ 2 + d * x) := by
     have h1 := map_tilted_measurableEquiv (μ := (volume : Measure (ℝ^(N + 1))))
-      (ν := volume.prod volume) e hmp (e := fun σ => E (e σ)) (hEm.comp e.measurable)
+      (ν := volume.prod volume) e hmp (e := fun σ => E (e σ))
     have h2 : (fun σ => E (e σ)) ∘ e.symm = E :=
       funext fun p => congrArg E (e.apply_symm_apply p)
     rw [h2] at h1

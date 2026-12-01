@@ -95,7 +95,7 @@ lemma measurable_resid :
         (measurable_matrix_mul (measurable_matrix_transpose hS) hS)))
       (measurable_matrix_transpose hS)
   have h1 := measurable_mulVec (measurable_orthogonalComplement hP) measurable_snd
-  exact measurable_dotProduct h1 h1
+  exact Measurable.dotProduct h1 h1
 
 /-- Residual energy under left multiplication by an orthogonal matrix. -/
 private lemma resid_orthogonal_mul (U : Matrix (Fin n₀) (Fin n₀) ℝ) (hU : Uᵀ * U = 1)
@@ -224,7 +224,7 @@ theorem measure_resid_deviation_le (hn : 0 < n) (hnn : n ≤ n₀) {ε : ℝ} (h
       4 * ε * (z.2 ⬝ᵥ z.2) < |resid(z.1, z.2) - c * (z.2 ⬝ᵥ z.2)|} :=
     measurableSet_lt (by fun_prop) (continuous_abs.measurable.comp
       (measurable_resid.sub
-        (measurable_const.mul (measurable_dotProduct measurable_snd measurable_snd))))
+        (measurable_const.mul (Measurable.dotProduct measurable_snd measurable_snd))))
   -- a Gaussian vector is a.e. nonzero
   have hg0 : ∀ᵐ g ∂G, g ≠ 0 := by
     have hbot : (⊥ : Submodule ℝ (Fin n₀ → ℝ)) ≠ ⊤ := by

@@ -117,8 +117,8 @@ theorem map_dotProduct_div_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) :
     measurable_matrix_nonsing_inv.comp (measurable_matrix_mul (measurable_matrix_transpose hW) hW)
   have hF : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
       (x.2 ⬝ᵥ x.2) / (x.2 ⬝ᵥ (((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ *ᵥ x.2)) :=
-    (measurable_dotProduct measurable_snd measurable_snd).div
-      (measurable_dotProduct measurable_snd (measurable_mulVec hH measurable_snd))
+    (Measurable.dotProduct measurable_snd measurable_snd).div
+      (Measurable.dotProduct measurable_snd (measurable_mulVec hH measurable_snd))
   refine map_prod_eq_of_ae _ _ _ hF _ ?_
   filter_upwards [ae_dotProduct_self_ne_zero_pi_gaussianReal (Nat.succ_pos q)] with z hz
   have hpos : 0 < z ⬝ᵥ z := lt_of_le_of_ne (by
@@ -135,7 +135,7 @@ theorem map_dotProduct_div_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) :
     have hW' : Measurable fun W : Fin p → Fin (q + 1) → ℝ =>
         (Matrix.of W : Matrix (Fin p) (Fin (q + 1)) ℝ) :=
       Measurable.of_eval_matrix _ fun i k => (measurable_pi_apply k).comp (measurable_pi_apply i)
-    exact measurable_dotProduct measurable_const (measurable_mulVec
+    exact Measurable.dotProduct measurable_const (measurable_mulVec
       (measurable_matrix_nonsing_inv.comp
         (measurable_matrix_mul (measurable_matrix_transpose hW') hW')) measurable_const)
   have e : (fun W : Fin p → Fin (q + 1) → ℝ => (z ⬝ᵥ z) /
@@ -191,9 +191,9 @@ theorem measure_quadForm_inv_gram_deviation_le {p q : ℕ} (hqp : q + 1 ≤ p) {
       ((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ :=
     measurable_matrix_nonsing_inv.comp (measurable_matrix_mul (measurable_matrix_transpose hW) hW)
   have hz2 : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) => x.2 ⬝ᵥ x.2 :=
-    measurable_dotProduct measurable_snd measurable_snd
+    Measurable.dotProduct measurable_snd measurable_snd
   have hQm : Measurable Q :=
-    measurable_dotProduct measurable_snd (measurable_mulVec hH measurable_snd)
+    Measurable.dotProduct measurable_snd (measurable_mulVec hH measurable_snd)
   have hFm : Measurable fun x : (Fin p → Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
       (x.2 ⬝ᵥ x.2) / Q x := hz2.div hQm
   have hE1 := measure_dev_le_of_map_norm_sq (μ := μW.prod μz) hFm (k := p - q) (by omega)
@@ -272,7 +272,7 @@ theorem measure_quadForm_inv_gram_fixed_mem_le {p q : ℕ} (hqp : q + 1 ≤ p)
     Measurable.of_eval_matrix _ fun i k => (measurable_pi_apply k).comp (measurable_pi_apply i)
   have hmq : Measurable fun W : Fin p → Fin (q + 1) → ℝ =>
       (s⁻¹ • ξ) ⬝ᵥ (((Matrix.of W)ᵀ * Matrix.of W)⁻¹ *ᵥ (s⁻¹ • ξ)) :=
-    measurable_dotProduct measurable_const (measurable_mulVec
+    Measurable.dotProduct measurable_const (measurable_mulVec
       (measurable_matrix_nonsing_inv.comp
         (measurable_matrix_mul (measurable_matrix_transpose hW') hW')) measurable_const)
   have hlaw' : (Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin (q + 1) => gaussianReal 0 1).map
@@ -359,7 +359,7 @@ theorem measurableSet_not_le_le_fitError {m n : ℕ} (c₁ c₂ : ℝ) :
   have hM : Measurable fun x : (Fin m → Fin n → ℝ) × (Fin m → ℝ) =>
       ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) :=
     measurable_mulVec (measurable_matrix_mul hH (measurable_matrix_transpose hW)) measurable_snd
-  have hT := measurable_dotProduct hM hM
+  have hT := Measurable.dotProduct hM hM
   exact ((measurableSet_le measurable_const hT).inter (measurableSet_le hT measurable_const)).compl
 
 /-- **Concentration of the fit error `‖(Gᵀ G)⁻¹ Gᵀ ζ‖²` of a Gaussian vector `ζ`.** For `G` an
@@ -409,7 +409,7 @@ theorem measure_fitError_deviation_le {m q : ℕ} (hqm : q + 1 ≤ m) {η : ℝ}
             x.2 ⬝ᵥ (((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ *ᵥ x.2) ≤ c2)} with hEQ
   have hETm : MeasurableSet ET := measurableSet_not_le_le_fitError c1 c2
   have hEQm : MeasurableSet EQ := by
-    have hQ := measurable_dotProduct (measurable_snd (α := Fin m → Fin (q + 1) → ℝ))
+    have hQ := Measurable.dotProduct (measurable_snd (α := Fin m → Fin (q + 1) → ℝ))
       (measurable_mulVec hH (measurable_snd (α := Fin m → Fin (q + 1) → ℝ)))
     exact ((measurableSet_le measurable_const hQ).inter
       (measurableSet_le hQ measurable_const)).compl

@@ -345,6 +345,17 @@ theorem abs_integral_mul_le_of_integral_sq_le {X Y : Ω → ℝ} (hX : MemLp X 2
   have h4 : (γ / α)⁻¹ * γ ^ 2 = α * γ := by field_simp
   linarith
 
+/-- **Cauchy–Schwarz, squared form.** -/
+theorem sq_integral_mul_le_integral_sq_mul_integral_sq {X Y : Ω → ℝ} (hX : MemLp X 2 μ)
+    (hY : MemLp Y 2 μ) :
+    (∫ ω, X ω * Y ω ∂μ) ^ 2 ≤ (∫ ω, X ω ^ 2 ∂μ) * ∫ ω, Y ω ^ 2 ∂μ := by
+  have hXi : 0 ≤ ∫ ω, X ω ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
+  have hYi : 0 ≤ ∫ ω, Y ω ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
+  have h := abs_integral_mul_le_of_integral_sq_le hX hY (Real.sqrt_nonneg _)
+    (Real.sqrt_nonneg _) (Real.sq_sqrt hXi).ge (Real.sq_sqrt hYi).ge
+  simpa only [sq_abs, mul_pow, Real.sq_sqrt hXi, Real.sq_sqrt hYi] using
+    pow_le_pow_left₀ (abs_nonneg _) h 2
+
 /-- **Cauchy-Schwarz on a small set:** if `μ S ≤ α²` and `E[‖X‖²] ≤ γ²`, then
 `‖∫_S X‖ ≤ α γ`. -/
 theorem norm_setIntegral_le_mul_of_integral_sq_le {V : Type*} [NormedAddCommGroup V]
@@ -524,8 +535,6 @@ theorem integral_integral_abs_mul_mul_le_of_memLp
         Real.sqrt (∫ ω, ∫ x, F ω x ^ 2 ∂(μ ω) ∂P) *
           Real.sqrt (Real.sqrt (∫ ω, ∫ x, U ω x ^ 4 ∂(μ ω) ∂P) *
             Real.sqrt (∫ ω, ∫ x, V ω x ^ 4 ∂(μ ω) ∂P)) := by
-  let _ : ENNReal.HolderTriple 4 4 2 := by
-    simpa only [show (2 * 2 : ENNReal) = 4 by norm_num] using ENNReal.holderTriple_two_mul 2
   have hsquare {ω : Ω} {G : Γ → ℝ} (hG : MemLp G 4 (μ ω)) :
       MemLp (fun x => G x ^ 2) 2 (μ ω) := by
     change MemLp (G ^ 2) 2 (μ ω)

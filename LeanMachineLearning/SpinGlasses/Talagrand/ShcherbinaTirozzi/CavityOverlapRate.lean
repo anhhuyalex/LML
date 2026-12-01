@@ -791,10 +791,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le
     ∫ d, ∫ σ, φ (f σ) ∂(Measure.pi fun _ : J => G s d) ∂P
   let m := Ft t id
   have hpos : 0 < n := by dsimp only [n]; positivity
-  have hgrow (x : ℝ) : -D * (1 + |x|) ≤ u x := by
-    have h := abs_sub_le_mul_abs_sub_of_abs_deriv_le hu1 hD₁ x 0
-    rw [sub_zero] at h
-    linarith [neg_le_of_abs_le h]
+  have hgrow := neg_mul_one_add_abs_le_of_abs_deriv_le hu1 hD₁ huD
   have hf : Measurable f :=
     ((measurable_pi_apply a).inner (measurable_pi_apply b)).const_mul _
   have hLip := abs_sub_le_mul_abs_sub_of_abs_deriv_le hu2 hD₂

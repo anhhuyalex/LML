@@ -177,7 +177,7 @@ theorem integral_theta_deriv_tilted_eq_neg_half_rhat
       simp only [α_sh, α_aux, dotProduct, Finset.univ_unique, Finset.sum_singleton]
       exact hu.measurable.comp
         (measurable_const.add (measurable_const.mul ((measurable_pi_apply ()).comp measurable_snd)))
-    rw [map_tilted_measurableEquiv e_q hmp_q hVm]
+    rw [map_tilted_measurableEquiv e_q hmp_q]
     congr 1; funext ξ
     obtain ⟨y, rfl⟩ := e_q.surjective ξ
     dsimp only [Function.comp_apply]

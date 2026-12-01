@@ -107,7 +107,7 @@ private lemma integral_interpolating_constraint_swap
         (ν_s ω).map (interpConstraintStateSwap j₁ j₂) := by
     dsimp only [ν_s]
     rw [map_tilted_measurableEquiv (interpConstraintStateSwap j₁ j₂)
-      (measurePreserving_interpConstraintStateSwap j₁ j₂) (Measurable.of_uncurry_left hEm_joint)]
+      (measurePreserving_interpConstraintStateSwap j₁ j₂)]
     congr 1; funext x
     dsimp only [Function.comp_apply]
     rw [interpConstraintStateSwap_symm_apply]

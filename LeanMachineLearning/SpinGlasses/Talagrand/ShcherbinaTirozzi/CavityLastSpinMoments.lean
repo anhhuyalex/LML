@@ -69,8 +69,8 @@ local notation "cfield[" N ", " t ", " g ", " k ", " σ "]" =>
 family of replicas with repetitions allowed, is bounded in terms of the constant of Eq. (3.100)
 and the number of factors only. -/
 theorem integral_shcherbinaTirozziAuxCavity_prod_last_sq_le_of_exp_sq
-    {R_big I : Type*} [Fintype R_big] [Fintype I] [Nonempty I] {N M : ℕ} {κ h t s q ρ rBar K_last : ℝ} {r : ℝ≥0}
-    {u : ℝ → ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    {R_big I : Type*} [Fintype R_big] [Fintype I] [Nonempty I] {N M : ℕ}
+    {κ h t s q ρ rBar K_last : ℝ} {r : ℝ≥0} {u : ℝ → ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     (hrr : rBar ≤ r) (hum : Measurable u) (hu0 : ∀ x, u x ≤ 0)
     (hK_last_pos : 0 < K_last) (ha_last : K_last⁻¹ < κ)
     (a : I → R_big) :
@@ -99,9 +99,8 @@ theorem integral_shcherbinaTirozziAuxCavity_prod_last_sq_le_of_exp_sq
   have hstate := shcherbinaTirozziAuxCavity_state_properties (R_rep := R_big) (N := N) (M := M)
     (h := h) hκ0 hrr ht0 ht1 hum hu0 ha_last (r := r) (v := s) (q := q) (ρ := ρ)
   have (w : AuxDis[N, M]) : IsProbabilityMeasure (G_aux w) := hstate.1 w
-  have hcoord : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) :=
-    (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.comp
-      measurable_fst
+  have hcoord : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) := by
+    fun_prop
   have hexp (w : AuxDis[N, M]) : Integrable (fun p : ℝ^(N + 1) × ℝ =>
       Real.exp (p.1 (Fin.last N) ^ 2 / K_last)) (G_aux w) := by
     refine (hstate.2.1 w).mono'
@@ -665,9 +664,8 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_prod_last_sq_le
         simp only [Y, Finset.univ_eq_empty, Finset.prod_empty, one_pow]
       simp only [h1]
       exact integrable_const _
-    have hcoord : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) :=
-      (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.comp
-        measurable_fst
+    have hcoord : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) := by
+      fun_prop
     have hexp : Integrable (fun p : ℝ^(N + 1) × ℝ =>
         Real.exp (p.1 (Fin.last N) ^ 2 / L)) (G w) := by
       refine (hstate.2.1 w).mono' ((hcoord.pow_const 2).div_const L).exp.aestronglyMeasurable

@@ -1416,8 +1416,7 @@ private lemma interp_stein_pow_split_identities
       (μ_s.tilted E_s).map e_st =
       ((μ₀_base.tilted E₀).prod γ_aux).tilted
         (fun y => u (α_sh y.1.1 ⬝ᵥ splitΩ.2 + α_aux y.1.1 ⬝ᵥ y.2)) := by
-    rw [map_tilted_measurableEquiv e_st hmp_st
-      (measurable_interpEnergy_slice (L := N + 1) (M := M + 1) hu.measurable s q r ω)]
+    rw [map_tilted_measurableEquiv e_st hmp_st]
     have hE₀_int : Integrable (fun x₀ => Real.exp (E₀ x₀)) μ₀_base :=
       integrable_exp_of_ae_le
         (measurable_interpEnergy_slice (L := N + 1) (M := M) hu.measurable s q r
@@ -1818,8 +1817,7 @@ private theorem integral_interpolating_field_deriv_ibp_pow
       μ_s.tilted (E_s (interpConstraintDisorderSwap k (Fin.last M) ω)) =
       (μ_s.tilted (E_s ω)).map (interpConstraintStateSwap k (Fin.last M)) := by
     rw [map_tilted_measurableEquiv (interpConstraintStateSwap k (Fin.last M))
-      (measurePreserving_interpConstraintStateSwap k (Fin.last M))
-      (Measurable.of_uncurry_left hEm_joint)]
+      (measurePreserving_interpConstraintStateSwap k (Fin.last M))]
     congr 1; funext x
     dsimp only [Function.comp_apply]
     rw [interpConstraintStateSwap_symm_apply]

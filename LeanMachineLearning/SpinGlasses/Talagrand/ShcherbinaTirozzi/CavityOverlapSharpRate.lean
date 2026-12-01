@@ -190,9 +190,8 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_truncated_overlap_sub_one_pow
     hκpos hrr ht.1 ht.2 hu1.continuous.measurable hu0
     (show κ'⁻¹ < κ from inv_lt_of_inv_lt₀ hκpos (by dsimp [κ']; linarith))
   have (w : AuxDis[N, M]) : IsProbabilityMeasure (G w) := hstate.1 w
-  have hcoord : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) :=
-    (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.comp
-      measurable_fst
+  have hcoord : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) := by
+    fun_prop
   have hYLp (w : AuxDis[N, M]) : MemLp Y 4 (Measure.pi fun _ : J => G w) := by
     have hp : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) (G w) :=
       measurable_fst.aestronglyMeasurable
@@ -735,10 +734,7 @@ theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_div_of_rsParameters
     simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hD 3 (by omega) (by omega)
   have hD₄ : ∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D := by
     simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using hD 4 (by omega) le_rfl
-  have hgrow (x : ℝ) : -D * (1 + |x|) ≤ u x := by
-    have h := abs_sub_le_mul_abs_sub_of_abs_deriv_le hu1 hD₁ x 0
-    rw [sub_zero] at h
-    linarith [neg_le_of_abs_le h]
+  have hgrow := neg_mul_one_add_abs_le_of_abs_deriv_le hu1 hD₁ huD
   obtain ⟨hq0, hqρ, hρQ, hr0, -, hrr, -⟩ :=
     hphys N M κ h D u hκ hh hM hconc hu0 hgrow hu1 hu2 hD₁ hD₂
   let μ := cavLaw[N, M, r.toNNReal]

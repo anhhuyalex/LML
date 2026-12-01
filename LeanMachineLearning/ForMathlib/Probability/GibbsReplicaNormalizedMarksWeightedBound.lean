@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedSteinBound
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaNormalizedMarksSecondDerivative
 
 /-!
@@ -100,9 +101,8 @@ theorem mul_abs_integral_integral_pi_tilted_prod_gaussianReal_sqrt_mul_le
       |∫ σ, H p.2 σ ∂τ p.1 p.2| ≤ B * ∫ σ, G σ ∂τ p.1 p.2 :=
     abs_integral_le_const_mul_integral _ (hGli p.1 p.2) (hdom p.2)
   have hFin : IsFiniteMeasure P₀ :=
-    (integrable_const_iff.1
-      (by simpa only [pow_zero] using hmom 0 : Integrable (fun _ => (1 : ℝ)) P₀)).resolve_left
-      one_ne_zero
+    (integrable_const_iff_isFiniteMeasure one_ne_zero).1
+      (by simpa only [pow_zero] using hmom 0 : Integrable (fun _ => (1 : ℝ)) P₀)
   have hdomAvg := abs_integral_le_const_mul_integral (P₀.prod γ) hGI hBound
   rw [integral_prod _ hHI, integral_prod _ hGI] at hdomAvg
   simpa only [H, G, integral_const_mul, abs_mul, abs_of_nonneg hs] using hdomAvg
@@ -171,13 +171,6 @@ theorem mul_abs_iteratedDeriv_two_integral_integral_pi_tilted_prod_gaussianReal_
     s * |iteratedDeriv 2 (J f d) v₀| ≤
       (r * (2 * r + 1) * ((r + 2) * (2 * (r + 2) + 1))) * (B_mark * B_cov) := by
   intro S ν Q J C T T' F G r hmark hcov
-  let coeff {L : Type u} [Fintype L] (a b : Option (Option L)) : ℝ :=
-    let nL := (Fintype.card L : ℝ)
-    match a, b with
-    | some (some _), some (some _) => 1
-    | some (some _), some none | some none, some (some _) | some none, some none => -nL
-    | none, some none => nL * (nL + 1)
-    | _, _ => 0
   let inc {L : Type u} [DecidableEq L] (e : L → ℕ)
       (a b i : Option (Option L)) : ℕ :=
     Option.elim' 0 (Option.elim' 0 e) i + (if i = a then 1 else 0) + (if i = b then 1 else 0)
@@ -191,8 +184,8 @@ theorem mul_abs_iteratedDeriv_two_integral_integral_pi_tilted_prod_gaussianReal_
       μ P₀ hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb horth c hW hW₁ hWd hB hQb d hd₀
       hf hfb hv₀
   have hD : iteratedDeriv 2 (J f d) v₀ =
-      (1 / 2) * ∑ a : T, ∑ b : T, coeff a b * ((1 / 2) * ∑ i : T', ∑ j : T',
-        coeff i j * J (G a b i j) (inc (inc d a b) i j) v₀) := by
+      (1 / 2) * ∑ a : T, ∑ b : T, replicaPairCoeff R a b * ((1 / 2) * ∑ i : T', ∑ j : T',
+        replicaPairCoeff T i j * J (G a b i j) (inc (inc d a b) i j) v₀) := by
     rw [show (2 : ℕ) = 1 + 1 from rfl, iteratedDeriv_succ, iteratedDeriv_one]
     exact hderiv.deriv
   let U (y : ℝ) := Real.log (W y)
@@ -221,9 +214,9 @@ theorem mul_abs_iteratedDeriv_two_integral_integral_pi_tilted_prod_gaussianReal_
     rw [hSum, hSum]
     omega
   have hCovm {L : Type u} [DecidableEq L] (a b : L) : Measurable (C a b) :=
-    (Finset.measurable_sum _ fun k _ =>
-      ((hXm k).comp (measurable_pi_apply a)).mul
-        ((hXm k).comp (measurable_pi_apply b))).sub_const _
+    (Measurable.dotProduct
+      (measurable_pi_iff.2 fun k => (hXm k).comp (measurable_pi_apply a))
+      (measurable_pi_iff.2 fun k => (hXm k).comp (measurable_pi_apply b))).sub_const _
   have hPull {L L' : Type u} (e : L → L') :
       Measurable (fun σ : L' → E => σ ∘ e) :=
     measurable_pi_iff.2 fun i => measurable_pi_apply (e i)
@@ -262,13 +255,10 @@ theorem mul_abs_iteratedDeriv_two_integral_integral_pi_tilted_prod_gaussianReal_
     (hGm a b i j).comp (measurable_pi_iff.2 fun k =>
       measurable_fst.comp (measurable_pi_apply k))
   have hXdot : Measurable (fun p : (K → ℝ) × (E × ℝ) => X p.2.1 ⬝ᵥ p.1) :=
-    Finset.measurable_sum _ fun k _ =>
-      ((hXm k).comp measurable_snd.fst).mul ((measurable_pi_apply k).comp measurable_fst)
-  have hwk (k : K) : Measurable (fun p : (K → ℝ) × (E × ℝ) => p.1 k) :=
-    (measurable_pi_apply k).comp measurable_fst
+    Measurable.dotProduct (measurable_pi_iff.2 fun k => (hXm k).comp measurable_snd.fst)
+      measurable_fst
   have hYdot : Measurable (fun p : (K → ℝ) × (E × ℝ) => Y ⬝ᵥ p.1) :=
-    Finset.measurable_sum _ fun k _ =>
-      (hwk k).const_mul (Y k)
+    Measurable.dotProduct measurable_const measurable_fst
   have hSm : Measurable (fun p : (K → ℝ) × (E × ℝ) => S v₀ p.1 p.2) :=
     (hXdot.const_mul _).add ((hYdot.add (measurable_snd.snd.const_mul c)).const_mul _)
   clear_value Q inc G
@@ -302,35 +292,32 @@ theorem mul_abs_iteratedDeriv_two_integral_integral_pi_tilted_prod_gaussianReal_
       B_mark * (∫ ω, ∫ w, ∫ σ, |G' a b i j σ| ∂τ ω w ∂γ ∂P₀) at hBound
     rw [hLeq] at hBound
     exact hBound.trans (mul_le_mul_of_nonneg_left (hcov a b i j) hB_mark)
-  have hCoeff {L : Type u} [Fintype L] :
-      (1 / 2 : ℝ) * (∑ a : Option (Option L), ∑ b, |coeff a b|) =
+  have hCoeff (L : Type u) [Fintype L] :
+      (1 / 2 : ℝ) * (∑ a : Option (Option L), ∑ b, |replicaPairCoeff L a b|) =
         (Fintype.card L : ℝ) * (2 * (Fintype.card L : ℝ) + 1) := by
-    have hr : 0 ≤ (Fintype.card L : ℝ) := Nat.cast_nonneg _
-    simp only [Fintype.sum_option, coeff, abs_zero, abs_one, abs_neg, abs_of_nonneg hr,
-      abs_of_nonneg (mul_nonneg hr (by linarith : 0 ≤ (Fintype.card L : ℝ) + 1)),
-      Finset.sum_const_zero, zero_add, Finset.sum_add_distrib, Finset.sum_const,
-      Finset.card_univ, nsmul_eq_mul, mul_one]
+    rw [sum_sum_abs_replicaPairCoeff]
     ring
   rw [hD]
   clear_value J
   let Yterm (a b : T) (i j : T') := J (G a b i j) (inc (inc d a b) i j) v₀
-  let C₁ := (1 / 2 : ℝ) * (∑ a : T, ∑ b : T, |coeff a b|)
-  let C₂ := (1 / 2 : ℝ) * (∑ i : T', ∑ j : T', |coeff i j|)
-  change s * |(1 / 2) * ∑ a : T, ∑ b : T, coeff a b * ((1 / 2) * ∑ i : T', ∑ j : T',
-    coeff i j * Yterm a b i j)| ≤ _
-  let D (a b : T) := (1 / 2) * ∑ i : T', ∑ j : T', coeff i j * Yterm a b i j
+  let C₁ := (1 / 2 : ℝ) * (∑ a : T, ∑ b : T, |replicaPairCoeff R a b|)
+  let C₂ := (1 / 2 : ℝ) * (∑ i : T', ∑ j : T', |replicaPairCoeff T i j|)
+  change s * |(1 / 2) * ∑ a : T, ∑ b : T, replicaPairCoeff R a b *
+    ((1 / 2) * ∑ i : T', ∑ j : T', replicaPairCoeff T i j * Yterm a b i j)| ≤ _
+  let D (a b : T) := (1 / 2) * ∑ i : T', ∑ j : T', replicaPairCoeff T i j * Yterm a b i j
   have hval₁ (a b : T) : s * |D a b| ≤ C₂ * (B_mark * B_cov) :=
-    mul_abs_mul_sum_sum_le_of_mul_abs_le coeff (Yterm a b) hs (by norm_num) (hTerm a b)
-  have hval₂ : s * |(1 / 2) * ∑ a : T, ∑ b : T, coeff a b * D a b| ≤
+    mul_abs_mul_sum_sum_le_of_mul_abs_le (replicaPairCoeff T) (Yterm a b) hs (by norm_num)
+      (hTerm a b)
+  have hval₂ : s * |(1 / 2) * ∑ a : T, ∑ b : T, replicaPairCoeff R a b * D a b| ≤
       C₁ * (C₂ * (B_mark * B_cov)) :=
-    mul_abs_mul_sum_sum_le_of_mul_abs_le coeff D hs (by norm_num) hval₁
-  have hC₁ : C₁ = r * (2 * r + 1) := hCoeff (L := R)
+    mul_abs_mul_sum_sum_le_of_mul_abs_le (replicaPairCoeff R) D hs (by norm_num) hval₁
+  have hC₁ : C₁ = r * (2 * r + 1) := hCoeff R
   have hC₂ : C₂ = (r + 2) * (2 * (r + 2) + 1) := by
     have heq : (Fintype.card T : ℝ) = r + 2 := by
       simp only [T, Fintype.card_option, Nat.cast_add, Nat.cast_one, r]
       ring
     dsimp only [C₂]
-    rw [hCoeff (L := T), heq]
+    rw [hCoeff T, heq]
   rw [hC₁, hC₂, ← mul_assoc] at hval₂
   exact hval₂
 

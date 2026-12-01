@@ -166,7 +166,7 @@ theorem integral_shcherbinaTirozziCavityGibbs_zero_last {κ h : ℝ} (hκ : 0 < 
 
 /-- **Symmetry between sites** for one realization of the disorder: permuting the disorder
 amounts to permuting the configuration under the Gibbs measure. -/
-theorem shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ} (hu : Measurable u)
+theorem shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ}
     (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) (π : Equiv.Perm (Fin N)) :
     (volume.tilted fun σ : ℝ^N =>
         -shcherbinaTirozziHamiltonian κ h u (fun k i => g k (π i)) (fun i => g₀ (π i)) σ) =
@@ -184,7 +184,6 @@ theorem shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ} (hu : Me
   have hm := map_tilted_measurableEquiv (μ := (volume : Measure (ℝ^N))) (ν := volume)
     T.symm.toHomeomorph.toMeasurableEquiv
     (e := fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) T.symm.measurePreserving
-    (measurable_shcherbinaTirozziHamiltonian_apply κ h hu g g₀).neg
   have e1 : ⇑T.symm.toHomeomorph.toMeasurableEquiv = ⇑T.symm := rfl
   have e2 : (fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) ∘
         T.symm.toHomeomorph.toMeasurableEquiv.symm =
@@ -196,7 +195,7 @@ theorem shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ} (hu : Me
   exact hm.symm
 
 private theorem exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm
-    (κ h : ℝ) {u : ℝ → ℝ} (hu : Measurable u) (π : Equiv.Perm (Fin N))
+    (κ h : ℝ) {u : ℝ → ℝ} (π : Equiv.Perm (Fin N))
     {P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ))}
     (hP : P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
       (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :
@@ -222,11 +221,11 @@ private theorem exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm
   refine ⟨C, hCmp, fun d => ?_⟩
   have hCd : C d = (fun k i => d.1 k (π i), fun i => d.2 (π i)) :=
     Prod.ext (funext fun k => funext fun i => hca (d.1 k) i) (funext fun i => hca d.2 i)
-  simpa only [hCd, G] using shcherbinaTirozziGibbs_comp_perm κ h hu d.1 d.2 π
+  simpa only [hCd, G] using shcherbinaTirozziGibbs_comp_perm κ h d.1 d.2 π
 
 /-- **Symmetry between sites** after averaging over the disorder: the law of any quenched average
 is unchanged when the observable is composed with a permutation of the sites. -/
-theorem integral_shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ} (hu : Measurable u)
+theorem integral_shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ}
     (π : Equiv.Perm (Fin N)) (Φ : ℝ^N → ℝ) (F : ℝ → ℝ) :
     ∀ P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ)),
       P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
@@ -236,7 +235,7 @@ theorem integral_shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ}
         ∫ d, F (∫ σ, Φ ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm σ)
           ∂(volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂P := by
   intro P hP
-  obtain ⟨T, hT, hG⟩ := exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h hu π hP
+  obtain ⟨T, hT, hG⟩ := exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h π hP
   rw [← hT.integral_comp T.measurableEmbedding]
   refine integral_congr_ae (ae_of_all _ fun d => ?_)
   have hd := hG d
@@ -248,19 +247,19 @@ theorem integral_shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ}
 /-- The quenched Gibbs average is invariant when the same site permutation is applied
 to each of finitely many replicas. -/
 theorem integral_integral_pi_shcherbinaTirozziGibbs_comp_perm
-    (κ h : ℝ) {u : ℝ → ℝ} (hu : Measurable u)
+    (κ h : ℝ) {u : ℝ → ℝ}
     (π : Equiv.Perm (Fin N)) {R V : Type*} [Fintype R]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] (F : (R → ℝ^N) → V)
-    (P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ)))
-    (hP : P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :
+    [NormedAddCommGroup V] [NormedSpace ℝ V] (F : (R → ℝ^N) → V) :
+    let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1)
     let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
       (volume : Measure (ℝ^N)).tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
     (∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => G d) ∂P) =
       ∫ d, ∫ σ, F (fun r => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm (σ r))
         ∂(Measure.pi fun _ : R => G d) ∂P := by
-  intro G
-  obtain ⟨T, hT, hG⟩ := exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h hu π hP
+  intro P G
+  obtain ⟨T, hT, hG⟩ :=
+    exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h π (P := P) rfl
   have hsf (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) (_ : R) : SigmaFinite (G d) := by
     dsimp only [G]
     infer_instance
@@ -271,7 +270,7 @@ theorem integral_integral_pi_shcherbinaTirozziGibbs_comp_perm
 /-- Site symmetry replaces the last-spin product by the full overlap inside a physical
 Gibbs average against a permutation-invariant observable. The two replica labels may agree. -/
 theorem integral_integral_pi_mul_last_eq_mul_overlap
-    (κ h : ℝ) {u : ℝ → ℝ} (hu : Measurable u)
+    (κ h : ℝ) {u : ℝ → ℝ}
     {R : Type*} [Fintype R] (a b : R) (F : (R → ℝ^(N + 1)) → ℝ)
     (hF : ∀ (π : Equiv.Perm (Fin (N + 1))) σ,
       F (fun r => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm (σ r)) = F σ) :
@@ -287,35 +286,23 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap
       ∫ d, ∫ σ, F σ * (((N : ℝ) + 1)⁻¹ * ∑ i, σ a i * σ b i)
         ∂(Measure.pi fun _ : R => G d) ∂P := by
   intro P G Φ hin hout
-  let I (i : Fin (N + 1)) := ∫ d, ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => G d) ∂P
-  have hsym (i : Fin (N + 1)) : I i = I (Fin.last N) := by
+  have hsym (i : Fin (N + 1)) :
+      (∫ d, ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => G d) ∂P) =
+        ∫ d, ∫ σ, Φ (Fin.last N) σ ∂(Measure.pi fun _ : R => G d) ∂P := by
     classical
     let π := Equiv.swap i (Fin.last N)
-    have htransport := integral_integral_pi_shcherbinaTirozziGibbs_comp_perm κ h hu π (Φ i) P rfl
-    refine htransport.trans (integral_congr_ae (ae_of_all _ fun d => ?_))
-    refine integral_congr_ae (ae_of_all _ fun σ => ?_)
+    refine (integral_integral_pi_shcherbinaTirozziGibbs_comp_perm κ h π (Φ i)).trans
+      (integral_congr_ae (ae_of_all _ fun d => integral_congr_ae (ae_of_all _ fun σ => ?_)))
     have hi : π i = Fin.last N := Equiv.swap_apply_left i (Fin.last N)
     simp only [Φ]
     rw [hF π σ]
     simp only [LinearIsometryEquiv.piLpCongrLeft_symm, LinearIsometryEquiv.piLpCongrLeft_apply]
     change F σ * (σ a (π i) * σ b (π i)) = F σ * (σ a (Fin.last N) * σ b (Fin.last N))
     rw [hi]
-  have hlin := integral_integral_finset_sum P (fun d => Measure.pi fun _ : R => G d)
-    Finset.univ Φ (fun i _ => hin i) (fun i _ => hout i)
-  change I (Fin.last N) = _
-  calc
-    _ = ((N : ℝ) + 1)⁻¹ * ∑ i, I i := by
-      simp only [hsym, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-        Nat.cast_add, Nat.cast_one, ← mul_assoc, inv_mul_cancel₀ (by positivity : (N : ℝ) + 1 ≠ 0),
-        one_mul]
-    _ = _ := by
-      rw [← hlin, ← integral_const_mul]
-      refine integral_congr_ae (ae_of_all _ fun d => ?_)
-      dsimp only
-      rw [← integral_const_mul]
-      refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-      simp only [Φ, ← Finset.mul_sum]
-      ring
+  rw [integral_integral_eq_inv_card_smul_sum_of_forall_eq P _ Φ (Fin.last N) hsym hin hout]
+  refine integral_congr_ae (ae_of_all _ fun d => integral_congr_ae (ae_of_all _ fun σ => ?_))
+  simp only [Φ, ← Finset.mul_sum, Fintype.card_fin, Nat.cast_add, Nat.cast_one, smul_eq_mul]
+  ring
 
 /-- **The symmetry step of Proposition 3.2.4:** if `𝔼 ⟨‖σ‖²⟩` is finite, then the quenched
 self-overlap is `ρ = ν (ε²)` and the quenched overlap is `q = ν (⟨ε⟩²)`, where `ε` is the last
@@ -353,7 +340,7 @@ theorem integral_shcherbinaTirozzi_overlaps_eq_last_spin {κ h : ℝ} (hκ : 0 <
       ∫ d, F (∫ σ, Φ (σ i) ∂(G d)) ∂P = ∫ d, F (∫ σ, Φ (σ (Fin.last N)) ∂(G d)) ∂P := by
     intro i Φ F
     simp only [hG]
-    rw [integral_shcherbinaTirozziGibbs_comp_perm κ h hu (Equiv.swap i (Fin.last N))
+    rw [integral_shcherbinaTirozziGibbs_comp_perm κ h (Equiv.swap i (Fin.last N))
       (fun σ => Φ (σ i)) F P hP]
     refine integral_congr_ae (ae_of_all _ fun d => congrArg F (integral_congr_ae
       (ae_of_all _ fun σ => ?_)))
@@ -425,8 +412,7 @@ theorem integral_integral_pi_overlap_shcherbinaTirozziCavity_one
     (fun ν => ∫ σ : J → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫
       ∂(Measure.pi fun _ : J => ν))]
   have he (x y : ℝ^(N + 1)) : ⟪x, y⟫ = ∑ i, x i * y i := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct]
-    exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
+    simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, mul_comm]
   simp_rw [he]
   simpa only [Nat.cast_add, Nat.cast_one] using
     integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs (h := h) hκ hu hu₀ a b P

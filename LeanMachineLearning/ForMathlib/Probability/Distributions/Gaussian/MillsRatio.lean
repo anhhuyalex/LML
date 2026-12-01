@@ -539,15 +539,17 @@ theorem integrable_gaussianPDFReal_div_measureReal_Ici_comp (m σ : ℝ) :
     nlinarith [mul_nonneg hC0 h2, mul_nonneg (abs_nonneg m) h2, abs_nonneg σ]
   refine ⟨?_, ?_, ?_⟩
   · refine integrable_gaussianReal_of_norm_le_pow (hAm.comp hWm).aestronglyMeasurable
-      (C := B) (k := 1) fun z => ?_
+      (C := B) (k := 1) (ae_of_all _ fun z => ?_)
     rw [pow_one]; exact hAb z
   · refine integrable_gaussianReal_of_norm_le_pow
-      (measurable_id.mul (hAm.comp hWm)).aestronglyMeasurable (C := B) (k := 2) fun z => ?_
+      (measurable_id.mul (hAm.comp hWm)).aestronglyMeasurable (C := B) (k := 2)
+      (ae_of_all _ fun z => ?_)
     rw [norm_mul, Real.norm_eq_abs, sq,
       show B * ((1 + |z|) * (1 + |z|)) = (1 + |z|) * (B * (1 + |z|)) by ring]
     exact mul_le_mul (le_add_of_nonneg_left zero_le_one) (hAb z) (norm_nonneg _) (by positivity)
   · refine integrable_gaussianReal_of_norm_le_pow
-      ((hAm.comp hWm).pow_const 2).aestronglyMeasurable (C := B ^ 2) (k := 2) fun z => ?_
+      ((hAm.comp hWm).pow_const 2).aestronglyMeasurable (C := B ^ 2) (k := 2)
+      (ae_of_all _ fun z => ?_)
     rw [norm_pow, ← mul_pow]
     exact pow_le_pow_left₀ (norm_nonneg _) (hAb z) 2
 
@@ -581,7 +583,7 @@ theorem integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp (m σ : ℝ) :
     exact ((hd _).comp z h1).congr_deriv (mul_comm _ _)
   have h1 : Integrable (fun z => z * mills (m + σ * z)) (gaussianReal 0 1) := by
     refine integrable_gaussianReal_of_norm_le_pow (measurable_id.mul
-      (hAm.comp hWm)).aestronglyMeasurable (C := B) (k := 2) fun z => ?_
+      (hAm.comp hWm)).aestronglyMeasurable (C := B) (k := 2) (ae_of_all _ fun z => ?_)
     rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, sq,
       show B * ((1 + |z|) * (1 + |z|)) = (1 + |z|) * (B * (1 + |z|)) by ring]
     exact mul_le_mul (le_add_of_nonneg_left zero_le_one) (hAb z) (abs_nonneg _) (by positivity)
@@ -589,7 +591,7 @@ theorem integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp (m σ : ℝ) :
       (m + σ * z) * mills (m + σ * z))) (gaussianReal 0 1) := by
     refine (integrable_gaussianReal_of_norm_le_pow (((hAm.comp hWm).pow_const 2).sub
       (hWm.mul (hAm.comp hWm))).aestronglyMeasurable (C := B ^ 2 + (|m| + |σ|) * B) (k := 2)
-      fun z => ?_).const_mul σ
+      (ae_of_all _ fun z => ?_)).const_mul σ
     simp only [Function.comp_apply, Pi.sub_apply, Pi.mul_apply]
     rw [Real.norm_eq_abs]
     refine (abs_sub _ _).trans ?_

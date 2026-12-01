@@ -845,8 +845,8 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
     ((EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm ((hidt s).integrable one_le_two)).symm
   have hcoord : ∀ i : Fin (N + 1), HasDerivAt (fun s => ∫ σ, σ i ∂(G s))
       ((∫ σ, σ i * X σ ∂(G 0)) - b i * ∫ σ, X σ ∂(G 0)) 0 := fun i => by
-    have hm : Measurable fun σ : ℝ^(N + 1) => σ i :=
-      (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable
+    have hm : Measurable fun σ : ℝ^(N + 1) => σ i := by
+      fun_prop
     have hbound : ∀ σ : ℝ^(N + 1), |σ i| ≤ 1 * (1 + ‖σ‖) ^ 1 := fun σ => by
       have h1 : |σ i| ≤ ‖σ‖ := by simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le σ i
       rw [one_mul, pow_one]; exact h1.trans (le_add_of_nonneg_left zero_le_one)

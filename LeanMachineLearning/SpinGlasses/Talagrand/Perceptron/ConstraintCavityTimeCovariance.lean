@@ -276,7 +276,7 @@ theorem smartPath_last_replica_split_eq
     rw [smartPathField_last_eq_dotProduct]
   have hmap_tilt : ((smartPathBase N (M + 1)).tilted (smartPathEnergy u t ω)).map e =
       (((smartPathBase N M).tilted E₀).prod (Measure.pi fun _ : Unit => γ₁)).tilted V_dst := by
-    rw [map_tilted_measurableEquiv e hmp_e (measurable_smartPathEnergy_slice hu t ω), hE_comp]
+    rw [map_tilted_measurableEquiv e hmp_e, hE_comp]
     have hexp_E₀ : Integrable (fun y : SmartPathState N M × (Unit → ℝ) => Real.exp (E₀ y.1))
         ((smartPathBase N M).prod (Measure.pi fun _ : Unit => γ₁)) :=
       (integrable_exp_perceptron_smart_path_energy hu hD _ t).comp_fst _
@@ -1101,7 +1101,7 @@ theorem integral_smartPathFieldDeriv_mul_deriv_constraint
   have hμ_swap (ω : SmartPathDisorder N (M + 1)) :
       μ (smartPathDisorderSwap k (Fin.last M) ω) =
         (μ ω).map (smartPathStateSwap k (Fin.last M)) :=
-    tilted_swap hu.measurable t k (Fin.last M)
+    tilted_swap t k (Fin.last M)
       (measurePreserving_smartPathStateSwap k (Fin.last M)) ω
   -- Helper to swap any replica integral!
   have hswap_int {ι : Type uJ} [Fintype ι]

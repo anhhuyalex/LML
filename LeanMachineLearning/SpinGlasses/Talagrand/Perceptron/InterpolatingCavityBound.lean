@@ -271,7 +271,7 @@ private lemma rotation_endpoint_zero_eq
         (fun q => u (X_fn w₁ (q.1, q.2 ∘ Sum.inl)))).map e_aux =
         ((((μ₀ ω).prod γ₂).prod (Measure.pi fun _ : Unit => gaussianReal 0 1)).tilted
           (fun y => u (X_fn w₁ y.1) + (0 : (Unit → ℝ) → ℝ) y.2)) := by
-      rw [map_tilted_measurableEquiv e_aux (hmp_aux ω) hV_src_m]
+      rw [map_tilted_measurableEquiv e_aux (hmp_aux ω)]
       congr 1; ext y
       obtain ⟨q, rfl⟩ := e_aux.surjective y
       simp [MeasurableEquiv.symm_apply_apply, he_aux_fst]
@@ -406,7 +406,7 @@ private lemma rotation_endpoint_pi_div_two_eq
         ((((μ₀ ω).prod γ₂).prod (gaussianReal 0 1)).tilted
           (fun p => (0 : α × (K₂ → ℝ) → ℝ) p.1 +
             u (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (1 - q) * p.2))) := by
-      rw [map_tilted_measurableEquiv e_aux (hmp_aux ω) hY_m]
+      rw [map_tilted_measurableEquiv e_aux (hmp_aux ω)]
       congr 1; ext p
       obtain ⟨y, rfl⟩ := e_aux.surjective p
       simp [MeasurableEquiv.symm_apply_apply, Y_fn, he_aux_snd]

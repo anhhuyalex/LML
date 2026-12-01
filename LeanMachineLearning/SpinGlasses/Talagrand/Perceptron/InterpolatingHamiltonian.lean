@@ -2247,7 +2247,7 @@ private theorem integral_interpolating_field_deriv_ibp_last
       (μ_s.tilted (E_s ω)).map e_st =
       ((μ₀ (splitΩ ω).1).prod γ_aux).tilted
         (fun y => u (α_sh y.1.1 ⬝ᵥ (splitΩ ω).2 + α_aux y.1.1 ⬝ᵥ y.2)) := by
-    rw [map_tilted_measurableEquiv e_st hmp_st (Measurable.of_uncurry_left hEm_joint)]
+    rw [map_tilted_measurableEquiv e_st hmp_st]
     have hE₀_int : Integrable (fun x₀ => Real.exp (E₀ (splitΩ ω).1 x₀)) μ₀_base :=
       integrable_exp_of_ae_le
         (Measurable.of_uncurry_left hEm_joint).aemeasurable
@@ -2422,8 +2422,7 @@ theorem integral_interpolating_field_deriv_ibp
       μ_s.tilted (E_s (interpConstraintDisorderSwap k₁ k₂ ω)) =
       (μ_s.tilted (E_s ω)).map (interpConstraintStateSwap k₁ k₂) := by
     rw [map_tilted_measurableEquiv (interpConstraintStateSwap k₁ k₂)
-      (measurePreserving_interpConstraintStateSwap k₁ k₂)
-      (Measurable.of_uncurry_left hEm_joint)]
+      (measurePreserving_interpConstraintStateSwap k₁ k₂)]
     congr 1; funext x
     dsimp only [Function.comp_apply]
     rw [interpConstraintStateSwap_symm_apply]

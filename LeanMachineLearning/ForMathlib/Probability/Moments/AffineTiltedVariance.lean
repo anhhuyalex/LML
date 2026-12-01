@@ -121,7 +121,7 @@ theorem sq_apply_le_variance_tilted_mul_of_affine_potential
         le_rfl
     exact (integrable_const _).sub (integrable_finsetSum Finset.univ fun k _ => (hb k).mul_const _)
   have hI : (∫ x, S x ^ 2 ∂μ) = ∫ x, S' x ∂μ := by
-    simpa only [μ, pow_two] using (integral_lineDeriv_tilted_neg_eq_integral_mul
+    simpa only [μ, pow_two, smul_eq_mul] using (integral_lineDeriv_tilted_neg_eq_integral_smul
       (fun x _ => hH x) hS hZ (hS2.integrable one_le_two) hS'i (hS2.integrable_mul hS2)).symm
   have hIle : (∫ x, S' x ∂μ) ≤ 2 * κ * ‖v‖ ^ 2 + D₂ * ∑ k, (a k v) ^ 2 := by
     have he : (∫ _ : E, (2 * κ * ‖v‖ ^ 2 + D₂ * ∑ k, (a k v) ^ 2) ∂μ) =

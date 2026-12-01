@@ -173,8 +173,8 @@ theorem tendsto_residualQuadForm (μ : Measure Ω) [IsProbabilityMeasure μ] (ρ
     have hav := measurable_atProj (hΦ n) (hv n)
     have hbm : Measurable (bq n) := by
       refine Measurable.div_const (((measurable_const.mul
-        (measurable_const.mul (measurable_dotProduct hau hau))).mul
-        (measurable_const.mul (measurable_dotProduct hav hav))).mul
+        (measurable_const.mul (Measurable.dotProduct hau hau))).mul
+        (measurable_const.mul (Measurable.dotProduct hav hav))).mul
         (measurable_const.mul (Finset.measurable_sum _ fun k _ =>
           Finset.measurable_sum _ fun l _ =>
             (measurable_matrix_entry ((hA n).comp measurable_fst) k l).pow_const 2))) _
@@ -258,8 +258,8 @@ theorem tendsto_residualLinearForm (μ : Measure Ω) [IsProbabilityMeasure μ] (
     have hau := measurable_atProj (hΦ n) (hu n)
     have hbb : Measurable fun q : Z × (Fin n → Fin n → ℝ) => b n q.1 := (hb n).comp measurable_fst
     have hbm : Measurable (bq n) :=
-      Measurable.div_const ((measurable_const.mul (measurable_dotProduct hau hau)).mul
-        (measurable_const.mul (measurable_dotProduct hbb hbb))) _
+      Measurable.div_const ((measurable_const.mul (Measurable.dotProduct hau hau)).mul
+        (measurable_const.mul (Measurable.dotProduct hbb hbb))) _
     have hg : Measurable fun q => min 1 (ENNReal.ofReal (bq n q)) :=
       measurable_const.min (ENNReal.measurable_ofReal.comp hbm)
     calc μ {ω | _} ≤ (μ.map (Ψ n)) _ := Measure.le_map_apply (hΨ n).measurable.aemeasurable _

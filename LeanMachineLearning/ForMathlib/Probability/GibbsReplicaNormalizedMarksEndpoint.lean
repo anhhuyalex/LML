@@ -62,22 +62,15 @@ theorem hasDerivWithinAt_zero_integral_integral_pi_tilted_prod_gaussianReal_sqrt
         ∂(Measure.pi fun _ : L => ν v ω w)
         ∂(Measure.pi fun _ : K => gaussianReal 0 1) ∂P₀
     let T := Option (Option R)
-    let nR := (Fintype.card R : ℝ)
-    let coeff (a b : T) : ℝ :=
-      match a, b with
-      | some (some _), some (some _) => 1
-      | some (some _), some none | some none, some (some _) | some none, some none => -nR
-      | none, some none => nR * (nR + 1)
-      | _, _ => 0
     let C (a b : T) (σ : T → E) :=
       X (σ a) ⬝ᵥ X (σ b) - (Y ⬝ᵥ Y + if a = b then c ^ 2 else 0)
     let δ (a b i : T) := Option.elim' 0 (Option.elim' 0 d) i +
       (if i = a then 1 else 0) + (if i = b then 1 else 0)
-    let D (v : ℝ) := (1 / 2) * ∑ a : T, ∑ b : T, coeff a b *
+    let D (v : ℝ) := (1 / 2) * ∑ a : T, ∑ b : T, replicaPairCoeff R a b *
       J (fun σ => f (σ ∘ some ∘ some) * C a b σ) (δ a b) v
     HasDerivWithinAt (J f d) (D 0) (Ici 0) 0 ∧
       Tendsto (deriv (J f d)) (𝓝[>] 0) (𝓝 (D 0)) := by
-  intro S ν Q J T nR coeff C δ D
+  intro S ν Q J T C δ D
   have hDerivative (v : ℝ) (hv : v ∈ Ioo (0 : ℝ) 1) : HasDerivAt (J f d) (D v) v :=
     hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div_sum μ P₀
       hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb horth c hW hW₁ hWd hB hQb d hd hf hfb hv
@@ -106,32 +99,17 @@ theorem hasDerivWithinAt_zero_integral_integral_pi_tilted_prod_gaussianReal_sqrt
     hJ hf hfb d (fun j => (hd j).trans (by omega))
   let F (a b : T) (σ : T → E) := f (σ ∘ some ∘ some) * C a b σ
   have hFm (a b : T) : Measurable (F a b) :=
-    (hf.comp (measurable_pi_iff.2 fun i => measurable_pi_apply (some (some i)))).mul
-      ((Finset.measurable_sum _ fun k _ =>
-        ((hXm k).comp (measurable_pi_apply a)).mul
-          ((hXm k).comp (measurable_pi_apply b))).sub_const _)
-  let B_C : ℝ := (∑ _ : K, |L_X| ^ 2) + (∑ k, Y k ^ 2) + c ^ 2
-  have hC (a b : T) (σ : T → E) : |C a b σ| ≤ B_C * ∏ j, (1 + ‖σ j‖) ^ (2 * n_X) :=
-    abs_dotProduct_sub_dotProduct_add_le_mul_prod_one_add_norm_pow (Y := Y) hXb
-      (s := if a = b then c ^ 2 else 0) (by split <;> simp [sq_nonneg]) a b σ
+    measurable_comp_mul_dotProduct_sub hXm hf (fun i => some (some i)) a b _
   have he : Function.Injective (fun i : R => (some (some i) : T)) :=
     (Option.some_injective (Option R)).comp (Option.some_injective R)
-  have hFb (a b : T) (σ : T → E) :
-      |F a b σ| ≤ |C_f| * B_C * ∏ j, (1 + ‖σ j‖) ^ (m_f + 2 * n_X) :=
-    abs_mul_le_mul_prod_one_add_norm_pow
-      (abs_comp_le_prod_of_injective hfb (g := id) (fun _ => le_rfl) he σ) (hC a b σ)
-  have hδ (a b i : T) : δ a b i ≤ n + 2 := by
-    have hi : Option.elim' 0 (Option.elim' 0 d) i ≤ n := by
-      rcases i with _ | (_ | i)
-      · exact Nat.zero_le _
-      · exact Nat.zero_le _
-      · exact hd _
-    dsimp only [δ]
-    split <;> split <;> omega
+  have hFb (a b : T) (σ : T → E) :=
+    abs_comp_mul_dotProduct_sub_le (Y := Y) hXb hfb he
+      (s := if a = b then c ^ 2 else 0) (B := c ^ 2) (by split <;> simp [sq_nonneg]) a b σ
+  have hδ (a b i : T) : δ a b i ≤ n + 2 := elim'_add_ite_add_ite_le hd a b i
   have hD : ContinuousOn D (Icc 0 1) := by
     refine ContinuousOn.const_mul ?_ _
     refine continuousOn_finsetSum _ fun a _ => continuousOn_finsetSum _ fun b _ => ?_
-    exact (hJ (hFm a b) (hFb a b) (δ a b) (hδ a b)).const_mul (coeff a b)
+    exact (hJ (hFm a b) (hFb a b) (δ a b) (hδ a b)).const_mul (replicaPairCoeff R a b)
   have hr : Ioo (0 : ℝ) 1 ∈ 𝓝[>] (0 : ℝ) := Ioo_mem_nhdsGT zero_lt_one
   have heq : deriv (J f d) =ᶠ[𝓝[>] (0 : ℝ)] D := by
     filter_upwards [hr] with v hv using (hDerivative v hv).deriv

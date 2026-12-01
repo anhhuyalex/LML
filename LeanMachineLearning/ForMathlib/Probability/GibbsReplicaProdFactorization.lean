@@ -71,6 +71,64 @@ theorem integral_pi_tilted_prod_add_mul {μ : Measure A} {ν : Measure B} [Sigma
 
 end
 
+/-- Regroup three independent blocks of disorder when part of the last block belongs with the
+first one: apply measure-preserving maps to the second and third blocks and swap. -/
+theorem measurePreserving_prodProd_split {Y G G' H Z H' : Type*} [MeasurableSpace Y]
+    [MeasurableSpace G] [MeasurableSpace G'] [MeasurableSpace H] [MeasurableSpace Z]
+    [MeasurableSpace H'] {μ : Measure Y} {ν : Measure G} {ν' : Measure G'} {τ : Measure H}
+    {ζ : Measure Z} {τ' : Measure H'} [SFinite μ] [SFinite ν] [SFinite ν'] [SFinite τ]
+    [SFinite ζ] [SFinite τ'] {f : G → G'} (hf : MeasurePreserving f ν ν') {k : H → Z × H'}
+    (hk : MeasurePreserving k τ (ζ.prod τ')) :
+    MeasurePreserving (fun d : Y × (G × H) => ((d.1, (k d.2.2).1), (f d.2.1, (k d.2.2).2)))
+      (μ.prod (ν.prod τ)) ((μ.prod ζ).prod (ν'.prod τ')) := by
+  have h1 := (MeasurePreserving.id μ).prod (hf.prod hk)
+  have hswap : MeasurePreserving
+      (fun p : G' × (Z × H') => (p.2.1, (p.1, p.2.2)))
+      (ν'.prod (ζ.prod τ')) (ζ.prod (ν'.prod τ')) :=
+    (measurePreserving_prodAssoc ζ ν' τ').comp
+      ((Measure.measurePreserving_swap.prod (MeasurePreserving.id τ')).comp
+        ((measurePreserving_prodAssoc ν' ζ τ').symm MeasurableEquiv.prodAssoc))
+  exact ((measurePreserving_prodAssoc μ ζ (ν'.prod τ')).symm MeasurableEquiv.prodAssoc).comp
+    (((MeasurePreserving.id μ).prod hswap).comp h1)
+
+/-- A random replica average factors when the disorder splits into two independent parts, the
+state space is a product, and the energy is the sum of a function of the first part and first
+coordinate and a function of the second part and second coordinate. -/
+theorem integral_integral_pi_tilted_eq_mul_of_measurePreserving
+    {Ω Z₁ Z₂ α β γ I : Type*} [MeasurableSpace Ω] [MeasurableSpace Z₁] [MeasurableSpace Z₂]
+    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] [Fintype I]
+    (P : Measure Ω) (η₁ : Measure Z₁) (η₂ : Measure Z₂) [SFinite η₁] [SFinite η₂]
+    {Φ : Ω → Z₁ × Z₂} (hΦ : MeasurePreserving Φ P (η₁.prod η₂))
+    (μ : Measure α) (μ₁ : Measure β) (μ₂ : Measure γ) [SigmaFinite μ₁] [SigmaFinite μ₂]
+    (e : α ≃ᵐ β × γ) (he : MeasurePreserving e μ (μ₁.prod μ₂))
+    (E : Ω → α → ℝ) (E₁ : Z₁ → β → ℝ) (E₂ : Z₂ → γ → ℝ)
+    (hE : ∀ ω x, E ω x = E₁ (Φ ω).1 (e x).1 + E₂ (Φ ω).2 (e x).2)
+    (F : (I → β) → ℝ) (G : (I → γ) → ℝ)
+    (hF : AEStronglyMeasurable
+      (fun z => ∫ b, F b ∂(Measure.pi fun _ : I => μ₁.tilted (E₁ z))) η₁)
+    (hG : AEStronglyMeasurable
+      (fun z => ∫ c, G c ∂(Measure.pi fun _ : I => μ₂.tilted (E₂ z))) η₂) :
+    (∫ ω, ∫ σ : I → α, F (fun i => (e (σ i)).1) * G (fun i => (e (σ i)).2)
+      ∂(Measure.pi fun _ : I => μ.tilted (E ω)) ∂P) =
+    (∫ z, ∫ b, F b ∂(Measure.pi fun _ : I => μ₁.tilted (E₁ z)) ∂η₁) *
+      ∫ z, ∫ c, G c ∂(Measure.pi fun _ : I => μ₂.tilted (E₂ z)) ∂η₂ := by
+  have h (ω : Ω) : (∫ σ : I → α, F (fun i => (e (σ i)).1) * G (fun i => (e (σ i)).2)
+        ∂(Measure.pi fun _ : I => μ.tilted (E ω))) =
+      (∫ b, F b ∂(Measure.pi fun _ : I => μ₁.tilted (E₁ (Φ ω).1))) *
+        ∫ c, G c ∂(Measure.pi fun _ : I => μ₂.tilted (E₂ (Φ ω).2)) := by
+    have hmap : (μ.tilted (E ω)).map e =
+        (μ₁.prod μ₂).tilted fun p => E₁ (Φ ω).1 p.1 + E₂ (Φ ω).2 p.2 := by
+      rw [map_tilted_measurableEquiv e he]
+      congr 1
+      funext p
+      rw [Function.comp_apply, hE, e.apply_symm_apply]
+    rw [← integral_pi_map_equiv (μ.tilted (E ω)) e
+      (fun τ => F (fun i => (τ i).1) * G (fun i => (τ i).2)), hmap]
+    exact integral_pi_tilted_prod_add_mul _ _ F G
+  simp_rw [h]
+  rw [← integral_prod_mul]
+  exact hΦ.integral_comp_of_aestronglyMeasurable (hF.comp_fst.mul hG.comp_snd)
+
 /-- An additively split replica average factors after averaging two independent disorder laws.
 The second disorder variable can be sampled through a measure-preserving map. -/
 theorem integral_integral_integral_pi_tilted_prod_add_comp_mul
@@ -118,34 +176,19 @@ theorem integral_pi_tilted_prod_mul_prod_eq_integral_fst
   · simp [integral_of_not_completeSpace hF]
   by_cases hν : ν = 0
   · subst ν
-    rcases isEmpty_or_nonempty R with hR | hR
-    · have hf : (fun σ : R → A × B => f (fun r => (σ r).1)) =
-          fun _ => f (isEmptyElim : R → A) := by
-        funext σ
-        congr 1
-        funext r
-        exact isEmptyElim r
-      have hf' : f = fun _ => f (isEmptyElim : R → A) := by
-        funext a
-        congr 1
-        funext r
-        exact isEmptyElim r
-      simp only [Finset.univ_eq_empty, Finset.prod_empty, one_smul]
-      rw [hf, hf']
-      let c := f (isEmptyElim : R → A)
-      change (∫ _ : R → A × B, c ∂(Measure.pi fun _ : R => (μ.prod 0).tilted E)) =
-        ∫ _ : R → A, c ∂(Measure.pi fun _ : R => μ.tilted (fun a => Real.log (Z a)))
-      simp only [integral_const, Measure.pi_univ, Finset.univ_eq_empty, Finset.prod_empty,
-        measureReal_def, ENNReal.toReal_one, one_smul]
-    · have hcard : Fintype.card R ≠ 0 := Fintype.card_ne_zero
-      obtain ⟨r⟩ := hR
-      have hπ : Measure.pi (fun _ : R => (0 : Measure (A × B))) = 0 := by
-        apply Measure.measure_univ_eq_zero.mp
+    rcases isEmpty_or_nonempty R with hR | ⟨⟨r⟩⟩
+    · rw [integral_unique, integral_unique]
+      simp only [measureReal_def, Measure.pi_univ, Finset.univ_eq_empty, Finset.prod_empty,
+        one_smul]
+      exact congrArg (fun a => (1 : ENNReal).toReal • f a) (Subsingleton.elim _ _)
+    · have hπ : Measure.pi (fun _ : R => (μ.prod (0 : Measure B)).tilted E) = 0 := by
+        refine Measure.measure_univ_eq_zero.mp ?_
         rw [Measure.pi_univ]
-        exact Finset.prod_eq_zero (Finset.mem_univ r) rfl
-      rw [Measure.prod_zero, tilted_zero_measure, hπ, integral_zero_measure]
-      have hg (r : R) (a : A) : G r a = 0 := by simp [G]
-      simp [hg, hcard]
+        exact Finset.prod_eq_zero (Finset.mem_univ r) (by simp)
+      have hG (a : R → A) : ∏ r, G r (a r) = 0 :=
+        Finset.prod_eq_zero (Finset.mem_univ r) (by simp [G])
+      rw [hπ, integral_zero_measure]
+      simp [hG]
   have : NeZero ν := ⟨hν⟩
   have hZ : ∀ᵐ a ∂μ, 0 < Z a :=
     hE.prod_right_ae.mono fun a ha => integral_exp_pos ha
@@ -197,6 +240,20 @@ theorem integral_pi_mul_of_ne {X R : Type*} [MeasurableSpace X] [Fintype R] (ν 
       (∫ x, h x ∂ν) * ∫ x, h' x ∂ν := by
   rw [integral_pi_pair_eq_prod ν hij (fun a b => h a * h' b)
     ((hh.comp measurable_fst).mul (hh'.comp measurable_snd)), integral_prod_mul]
+
+/-- An integrable Boltzmann weight stays integrable after adding a correction bounded from above
+which also depends on a second, finite, factor. -/
+theorem _root_.MeasureTheory.Integrable.exp_comp_fst_add_of_le {A B : Type*} [MeasurableSpace A]
+    [MeasurableSpace B] {μ : Measure A} {ν : Measure B} [IsFiniteMeasure ν]
+    {E : A → ℝ} (hE : Integrable (fun a => Real.exp (E a)) μ) {V : A × B → ℝ}
+    (hV : AEMeasurable V (μ.prod ν)) {U : ℝ} (hU : ∀ p, V p ≤ U) :
+    Integrable (fun p => Real.exp (E p.1 + V p)) (μ.prod ν) := by
+  refine ((hE.comp_fst ν).bdd_mul (c := Real.exp U) hV.exp.aestronglyMeasurable
+    (ae_of_all _ fun p => ?_)).congr (ae_of_all _ fun p => ?_)
+  · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact Real.exp_le_exp.2 (hU p)
+  · change Real.exp (V p) * Real.exp (E p.1) = Real.exp (E p.1 + V p)
+    rw [Real.exp_add, mul_comm]
 
 /-- A bounded tilt correction and bounded replica marks preserve integrability
 of the unnormalized replica numerator when adding a finite auxiliary law. -/
@@ -257,15 +314,8 @@ theorem integral_pi_tilted_prod_add_mul_prod_eq_integral_fst
         μ.tilted (fun a => E a + Real.log (W a))) := by
   intro W G
   let E' (p : A × B) := E p.1 + V p
-  have hE' : Integrable (fun p => Real.exp (E' p)) (μ.prod ν) := by
-    have h := hE.comp_fst ν
-    have hm : Measurable fun p => Real.exp (V p) := hV.exp
-    have hB : ∀ᵐ p ∂(μ.prod ν), ‖Real.exp (V p)‖ ≤ Real.exp U :=
-      ae_of_all _ fun p => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact Real.exp_le_exp.2 (hVU p)
-    refine (h.bdd_mul hm.aestronglyMeasurable hB).congr (ae_of_all _ fun p => ?_)
-    simp only [E', Real.exp_add, mul_comm]
+  have hE' : Integrable (fun p => Real.exp (E' p)) (μ.prod ν) :=
+    hE.exp_comp_fst_add_of_le hV.aemeasurable hVU
   have hF := integral_pi_tilted_prod_mul_prod_eq_integral_fst hE'
     (integrable_prod_mul_exp_add_smul_of_integrable hV hVU hg hgC hf)
   dsimp only at hF

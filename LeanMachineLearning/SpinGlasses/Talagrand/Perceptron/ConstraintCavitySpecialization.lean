@@ -133,7 +133,7 @@ theorem cavity_extended_replica_split_eq
     rfl
   have hmap_tilt : (((smartPathBase N (M + 1)).prod γ₁).tilted E_src).map e =
       (((smartPathBase N M).tilted E₀).prod (Measure.pi fun _ : Fin 2 => γ₁)).tilted V_dst := by
-    rw [map_tilted_measurableEquiv e hmp_e hE_src_m, hE_comp]
+    rw [map_tilted_measurableEquiv e hmp_e, hE_comp]
     have hexp_E₀ : Integrable (fun y : SmartPathState N M × (Fin 2 → ℝ) => Real.exp (E₀ y.1))
         ((smartPathBase N M).prod (Measure.pi fun _ : Fin 2 => γ₁)) :=
       (integrable_exp_perceptron_smart_path_energy hu hD _ t).comp_fst _

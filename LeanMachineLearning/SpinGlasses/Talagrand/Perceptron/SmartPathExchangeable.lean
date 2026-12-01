@@ -109,13 +109,12 @@ theorem smartPathStateSwap_swap (i j : Fin M) (x : SmartPathState N M) :
 
 /-- The Gibbs measure of the swapped disorder is the push-forward of the original one, for any
 base law preserved by the swap of the auxiliary coordinates. -/
-theorem tilted_swap {μ : Measure (SmartPathState N M)} {u : ℝ → ℝ} (hu : Measurable u) (t : ℝ)
+theorem tilted_swap {μ : Measure (SmartPathState N M)} {u : ℝ → ℝ} (t : ℝ)
     (i j : Fin M) (hμ : MeasurePreserving (smartPathStateSwap (N := N) i j) μ μ)
     (ω : SmartPathDisorder N M) :
     μ.tilted (smartPathEnergy u t (smartPathDisorderSwap i j ω)) =
       (μ.tilted (smartPathEnergy u t ω)).map (smartPathStateSwap i j) := by
-  rw [map_tilted_measurableEquiv (smartPathStateSwap i j) hμ
-    (measurable_smartPathEnergy_slice hu t ω)]
+  rw [map_tilted_measurableEquiv (smartPathStateSwap i j) hμ]
   congr 1
   funext x
   exact smartPathEnergy_swap u t i j ω x
@@ -137,7 +136,7 @@ theorem replicaPairAverage_swap {μ : Measure (SmartPathState N M)} [IsFiniteMea
   have hprob : IsProbabilityMeasure (μ.tilted (smartPathEnergy u t ω)) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable
       (fun x => hu.le x) ω t
-  rw [tilted_swap hu.measurable t i j hμ, replicaPairAverage_map_equiv]
+  rw [tilted_swap t i j hμ, replicaPairAverage_map_equiv]
   congr 1
 
 /-- **Constraint swap symmetry of the diagonal term.** -/
@@ -156,7 +155,7 @@ theorem replicaDiff_diag_swap {μ : Measure (SmartPathState N M)} [IsFiniteMeasu
   have hprob : IsProbabilityMeasure (μ.tilted (smartPathEnergy u t ω)) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable
       (fun x => hu.le x) ω t
-  rw [tilted_swap hu.measurable t i j hμ, replicaDiff_map_equiv]
+  rw [tilted_swap t i j hμ, replicaDiff_map_equiv]
   congr 1
 
 /-- **Equal expected pair averages for exchangeable constraints.** If the old rows are invariant

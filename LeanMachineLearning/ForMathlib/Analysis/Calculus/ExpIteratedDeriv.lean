@@ -16,6 +16,13 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 open scoped ContDiff
 
+/-- A function is `C^k` as soon as its iterated derivatives of order at most `k` are
+differentiable. -/
+theorem contDiff_of_forall_differentiable_iteratedDeriv {𝕜 F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {k : ℕ} {f : 𝕜 → F}
+    (h : ∀ j ≤ k, Differentiable 𝕜 (iteratedDeriv j f)) : ContDiff 𝕜 k f :=
+  contDiff_nat_iff_iteratedDeriv.2 ⟨fun j hj => (h j hj).continuous, fun j hj => h j hj.le⟩
+
 /-- Bounded positive-order derivatives of a real function give relative bounds on the
 derivatives of its exponential. The highest derivative can be discontinuous. -/
 theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ) :
@@ -64,15 +71,12 @@ theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ
         exact mul_le_mul_of_nonneg_right
           (by simpa only [iteratedDeriv_one] using hD 1 le_rfl le_rfl x) (hW x).le
       | succ k =>
-        have hcu : ContDiff ℝ k (deriv u) := by
-          have h (j : ℕ) (hj : j ≤ k) : Differentiable ℝ (iteratedDeriv j (deriv u)) := by
+        have hcu : ContDiff ℝ k (deriv u) :=
+          contDiff_of_forall_differentiable_iteratedDeriv fun j hj => by
             rw [← iteratedDeriv_succ']
             exact hd _ (by omega)
-          exact contDiff_nat_iff_iteratedDeriv.2
-            ⟨fun j hj => (h j hj).continuous, fun j hj => h j hj.le⟩
-        have hcW : ContDiff ℝ k W := by
-          exact contDiff_nat_iff_iteratedDeriv.2
-            ⟨fun j hj => (hprev j (by omega)).continuous, fun j hj => hprev j (by omega)⟩
+        have hcW : ContDiff ℝ k W :=
+          contDiff_of_forall_differentiable_iteratedDeriv fun j hj => hprev j (by omega)
         have hprod (x : ℝ) : iteratedDeriv (k + 1) W x =
             ∑ i ∈ Finset.range (k + 1),
               (k.choose i : ℝ) * (iteratedDeriv (i + 1) u x * iteratedDeriv (k - i) W x) := by
@@ -128,3 +132,18 @@ theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ
       · exact (hB j (by omega) x).trans
           (mul_le_mul_of_nonneg_right (by linarith) (hW x).le)
       · exact (hh x).trans (mul_le_mul_of_nonneg_right (by linarith) (hW x).le)
+
+/-- For a real function bounded above, the derivatives of its exponential are bounded by a
+constant which depends only on the order and on the bounds of the derivatives of the function,
+times the exponential of the upper bound. -/
+theorem exists_norm_iteratedDeriv_exp_comp_le_of_forall_le (n : ℕ) (D : ℝ) :
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ (u : ℝ → ℝ) (U : ℝ), (∀ x, u x ≤ U) →
+      (∀ j < n, Differentiable ℝ (iteratedDeriv j u)) →
+      (∀ j, 1 ≤ j → j ≤ n → ∀ x, |iteratedDeriv j u x| ≤ D) →
+      (∀ j < n, Differentiable ℝ (iteratedDeriv j (Real.exp ∘ u))) ∧
+        ∀ j ≤ n, ∀ x, ‖iteratedDeriv j (Real.exp ∘ u) x‖ ≤ C * Real.exp U := by
+  obtain ⟨C, hC, h⟩ := exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le n D
+  refine ⟨C, hC, fun u U hU hd hD => ?_⟩
+  obtain ⟨hdf, hb⟩ := h u hd hD
+  exact ⟨hdf, fun j hj x => (hb j hj x).trans (mul_le_mul_of_nonneg_left
+    (Real.exp_le_exp.2 (hU x)) (zero_le_one.trans hC))⟩

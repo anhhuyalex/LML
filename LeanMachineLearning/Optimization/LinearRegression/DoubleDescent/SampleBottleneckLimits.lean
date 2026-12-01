@@ -194,11 +194,11 @@ theorem measurableSet_sampleQuadBad {η : ℝ} (ν : ℝ) (θ : Fin n₀ → ℝ
       Matrix.of x.1 *ᵥ θ := measurable_mulVec (by fun_prop) measurable_const
   have hs : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) =>
       (Matrix.of x.1 *ᵥ θ) ⬝ᵥ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) :=
-    measurable_dotProduct ha (measurable_mulVec (by fun_prop) ha)
+    Measurable.dotProduct ha (measurable_mulVec (by fun_prop) ha)
   have hq : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ) =>
       (Matrix.of x.1 *ᵥ θ) ⬝ᵥ ((((Matrix.of x.1 * (Matrix.of x.2)ᵀ) *
         (Matrix.of x.1 * (Matrix.of x.2)ᵀ)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) :=
-    measurable_dotProduct ha (measurable_mulVec (by fun_prop) ha)
+    Measurable.dotProduct ha (measurable_mulVec (by fun_prop) ha)
   simp only [← Set.compl_ofPred, Set.ofPred_and]
   refine (measurableSet_lt measurable_const hmT₁').inter ?_
   refine MeasurableSet.compl ?_
@@ -762,7 +762,7 @@ theorem measure_sampleBias_sandwich_le (hm : 0 < m) (hmn : m ≤ n) (hmn₀ : m 
       measurable_gramProjector (Φ := fun a => (Matrix.of a)ᵀ) (by fun_prop)
     have hD : Measurable fun a : Fin m → Fin n₀ → ℝ => (1 - gramProjector (Matrix.of a)ᵀ) :=
       measurable_orthogonalComplement hP
-    exact measurable_dotProduct (measurable_mulVec hD measurable_const)
+    exact Measurable.dotProduct (measurable_mulVec hD measurable_const)
       (measurable_mulVec hD measurable_const)
   set B1 : Set ((Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ)) :=
     Prod.fst ⁻¹' {a | T₁ a ≤ 0} with hB1

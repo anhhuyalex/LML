@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 
+public import LeanMachineLearning.ForMathlib.Data.Option.ElimAddIte
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaNormalizedMarks
 
 /-!
@@ -75,21 +77,14 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
         ∂(Measure.pi fun _ : L => ν v ω w)
         ∂(Measure.pi fun _ : K => gaussianReal 0 1) ∂P₀
     let T := Option (Option R)
-    let nR := (Fintype.card R : ℝ)
-    let coeff (a b : T) : ℝ :=
-      match a, b with
-      | some (some _), some (some _) => 1
-      | some (some _), some none | some none, some (some _) | some none, some none => -nR
-      | none, some none => nR * (nR + 1)
-      | _, _ => 0
     let C (a b : T) (σ : T → E) :=
       X (σ a) ⬝ᵥ X (σ b) - (Y ⬝ᵥ Y + if a = b then c ^ 2 else 0)
     let δ (a b i : T) := Option.elim' 0 (Option.elim' 0 d) i +
       (if i = a then 1 else 0) + (if i = b then 1 else 0)
     HasDerivAt (J f d)
-      ((1 / 2) * ∑ a : T, ∑ b : T, coeff a b *
+      ((1 / 2) * ∑ a : T, ∑ b : T, replicaPairCoeff R a b *
         J (fun σ => f (σ ∘ some ∘ some) * C a b σ) (δ a b) v₀) v₀ := by
-  intro S ν Q J T nR coeff C δ
+  intro S ν Q J T C δ
   have h := hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div
     μ P₀ hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb horth c hW hW₁ hWd hB hQb d hd hf hfb hv₀
   have hWm : Measurable W :=
@@ -145,9 +140,9 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
   have hFm {L : Type u} [DecidableEq L] (e : R → L) (a b : L) :
       Measurable (fun σ : L → E => f (σ ∘ e) * C' a b σ) :=
     (hf.comp (measurable_pi_iff.2 fun i => measurable_pi_apply (e i))).mul
-      ((Finset.measurable_sum _ fun k _ =>
-        ((hXm k).comp (measurable_pi_apply a)).mul
-          ((hXm k).comp (measurable_pi_apply b))).sub_const _)
+      ((Measurable.dotProduct
+        (measurable_pi_iff.2 fun k => (hXm k).comp (measurable_pi_apply a))
+        (measurable_pi_iff.2 fun k => (hXm k).comp (measurable_pi_apply b))).sub_const _)
   let G (a b : T) := J (fun σ => f (σ ∘ some ∘ some) * C a b σ) (δ a b) v₀
   let ss (i : R) : T := some (some i)
   let a : T := some none
@@ -173,11 +168,9 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
       simp only [F, F', C, C', hss, Option.some.injEq, ss, Function.comp_apply, Function.comp_assoc]
     have hmEq : δ (ss i) (ss j) = Option.elim' 0 (Option.elim' 0 m) := by
       funext k
-      rcases k with _ | (_ | k)
-      · rfl
-      · rfl
-      · change d k + (if ss k = ss i then 1 else 0) + (if ss k = ss j then 1 else 0) = m k
-        simp only [hss, m]
+      simp only [δ, ss, m]
+      rw [Option.elim'_add_ite_some, Option.elim'_add_ite_some]
+      simp only [Option.elim'_add_ite_some]
     calc
       G (ss i) (ss j) = J (fun σ => F' (σ ∘ some)) (Option.elim' 0 (Option.elim' 0 m)) v₀ :=
         congrArg₂ (fun (g : (T → E) → ℝ) (k : T → ℕ) => J g k v₀) hfEq hmEq
@@ -201,30 +194,22 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
     constructor
     · have hb : δ (ss i) a = Option.elim' 0 m := by
         funext k
-        rcases k with _ | (_ | k)
-        · rfl
-        · rfl
-        · change d k + (if ss k = ss i then 1 else 0) + (if ss k = a then 1 else 0) =
-            d k + (if k = i then 1 else 0)
-          simp only [hss, ite_eq_right (hsa k), add_zero]
+        simp only [δ, ss, a, m]
+        rw [Option.elim'_add_ite_some, Option.elim'_add_ite_some]
+        simp only [Option.elim'_add_ite_some, Option.elim'_add_ite_none, zero_add]
       exact (hm (ss i) a hb).trans (hpad (hFm some (some i) none) m)
     · have hb : δ a (ss i) = Option.elim' 0 m := by
         funext k
-        rcases k with _ | (_ | k)
-        · rfl
-        · rfl
-        · change d k + (if ss k = a then 1 else 0) + (if ss k = ss i then 1 else 0) =
-            d k + (if k = i then 1 else 0)
-          simp only [hss, ite_eq_right (hsa k), add_zero]
+        simp only [δ, ss, a, m]
+        rw [Option.elim'_add_ite_some, Option.elim'_add_ite_some]
+        simp only [Option.elim'_add_ite_some, Option.elim'_add_ite_none, zero_add]
       exact (hm a (ss i) hb).trans (hpad (hFm some none (some i)) m)
   have hDiag : G a a = J (fun σ => f (σ ∘ some) * C' none none σ) (Option.elim' 2 d) v₀ := by
     have hb : δ a a = Option.elim' 0 (Option.elim' 2 d) := by
       funext k
-      rcases k with _ | (_ | k)
-      · rfl
-      · rfl
-      · change d k + (if ss k = a then 1 else 0) + (if ss k = a then 1 else 0) = d k
-        simp only [ite_eq_right (hsa k), add_zero]
+      simp only [δ, a]
+      rw [Option.elim'_add_ite_some, Option.elim'_add_ite_some]
+      simp only [Option.elim'_add_ite_none, zero_add, Nat.reduceAdd]
     have hp := hpad (hFm some none none) (Option.elim' 2 d)
     exact (congrArg (fun k : T → ℕ => J (fun σ => f (σ ∘ some ∘ some) * C a a σ) k v₀) hb).trans hp
   have hTwo : G b a = J (fun σ => f (σ ∘ some ∘ some) * C' b a σ)
@@ -236,12 +221,14 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
     · rfl
     · change d k + (if ss k = b then 1 else 0) + (if ss k = a then 1 else 0) = d k
       simp only [ite_eq_right (hsa k), ite_eq_right (hsb k), add_zero]
-  have hsum : (∑ i : T, ∑ j : T, coeff i j * G i j) =
+  have hsum : (∑ i : T, ∑ j : T, replicaPairCoeff R i j * G i j) =
       (∑ i : R, ∑ j : R, G (ss i) (ss j)) -
-        nR * (∑ i : R, G (ss i) a) - nR * G a a -
-        nR * (∑ j : R, G a (ss j)) + nR * (nR + 1) * G b a := by
-    simp only [T, Fintype.sum_option, coeff, ss, a, b, zero_mul, one_mul, Finset.sum_const_zero,
-      Finset.sum_add_distrib, ← Finset.mul_sum, neg_mul, Finset.sum_neg_distrib]
+        (Fintype.card R : ℝ) * (∑ i : R, G (ss i) a) - (Fintype.card R : ℝ) * G a a -
+        (Fintype.card R : ℝ) * (∑ j : R, G a (ss j)) +
+        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) * G b a := by
+    simp only [T, Fintype.sum_option, replicaPairCoeff, ss, a, b, zero_mul, one_mul,
+      Finset.sum_const_zero, Finset.sum_add_distrib, ← Finset.mul_sum, neg_mul,
+      Finset.sum_neg_distrib]
     ring
   have hOldSum : (∑ i : R, ∑ j : R, G (ss i) (ss j)) =
       (∑ i : R, J (fun σ => f σ * (X (σ i) ⬝ᵥ X (σ i) - (Y ⬝ᵥ Y + c ^ 2)))
@@ -263,12 +250,12 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
       rw [hOld]
       simp only [C', ite_eq_right (Finset.mem_erase.1 hj).1.symm, add_zero]
   refine h.congr_deriv (congrArg ((1 / 2 : ℝ) * ·) ?_)
-  change _ = ∑ i : T, ∑ j : T, coeff i j * G i j
+  change _ = ∑ i : T, ∑ j : T, replicaPairCoeff R i j * G i j
   rw [hsum, hOldSum, hDiag, hTwo]
   simp_rw [fun i => (hOne i).1, fun i => (hOne i).2]
   have hn (i : R) : (none : Option R) ≠ some i := (Option.some_ne_none i).symm
   have hba : b ≠ a := (Option.some_ne_none (none : Option R)).symm
-  simp only [C', C_diag, C_off, nR, ite_eq_right hba,
+  simp only [C', C_diag, C_off, ite_eq_right hba,
     Option.some_ne_none, hn, ite_true, ite_false, add_zero]
   rfl
 
@@ -301,13 +288,6 @@ theorem hasDerivAt_deriv_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iter
       ∫ ω, ∫ w, ∫ σ : L → E × ℝ, g (fun j => (σ j).1) * ∏ j, Q (b j) (S v w (σ j))
         ∂(Measure.pi fun _ : L => ν v ω w)
         ∂(Measure.pi fun _ : K => gaussianReal 0 1) ∂P₀
-    let coeff {L : Type u} [Fintype L] (a b : Option (Option L)) : ℝ :=
-      let nL := (Fintype.card L : ℝ)
-      match a, b with
-      | some (some _), some (some _) => 1
-      | some (some _), some none | some none, some (some _) | some none, some none => -nL
-      | none, some none => nL * (nL + 1)
-      | _, _ => 0
     let C {L : Type u} [DecidableEq L] (a b : L) (σ : L → E) :=
       X (σ a) ⬝ᵥ X (σ b) - (Y ⬝ᵥ Y + if a = b then c ^ 2 else 0)
     let inc {L : Type u} [DecidableEq L] (e : L → ℕ)
@@ -317,48 +297,36 @@ theorem hasDerivAt_deriv_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iter
     let T' := Option (Option T)
     let F (a b : T) (σ : T → E) := f (σ ∘ some ∘ some) * C a b σ
     HasDerivAt (deriv (J f d))
-      ((1 / 2) * ∑ a : T, ∑ b : T, coeff a b * ((1 / 2) * ∑ i : T', ∑ j : T',
-        coeff i j * J (fun σ => F a b (σ ∘ some ∘ some) * C i j σ) (inc (inc d a b) i j) v₀))
+      ((1 / 2) * ∑ a : T, ∑ b : T, replicaPairCoeff R a b * ((1 / 2) * ∑ i : T', ∑ j : T',
+        replicaPairCoeff T i j *
+          J (fun σ => F a b (σ ∘ some ∘ some) * C i j σ) (inc (inc d a b) i j) v₀))
       v₀ := by
-  intro S ν Q J coeff C inc T T' F
+  intro S ν Q J C inc T T' F
   have hFm (a b : T) : Measurable (F a b) :=
-    (hf.comp (measurable_pi_iff.2 fun i => measurable_pi_apply (some (some i)))).mul
-      ((Finset.measurable_sum _ fun k _ =>
-        ((hXm k).comp (measurable_pi_apply a)).mul
-          ((hXm k).comp (measurable_pi_apply b))).sub_const _)
-  let D₁ : ℝ := (∑ _ : K, |L_X| ^ 2) + (∑ k, Y k ^ 2) + c ^ 2
-  have hC (a b : T) (σ : T → E) : |C a b σ| ≤ D₁ * ∏ j, (1 + ‖σ j‖) ^ (2 * n_X) :=
-    abs_dotProduct_sub_dotProduct_add_le_mul_prod_one_add_norm_pow (Y := Y) hXb
-      (s := if a = b then c ^ 2 else 0) (by split <;> simp [sq_nonneg]) a b σ
+    measurable_comp_mul_dotProduct_sub hXm hf (fun i => some (some i)) a b _
   have he : Function.Injective (fun i : R => (some (some i) : T)) :=
     (Option.some_injective (Option R)).comp (Option.some_injective R)
-  have hFb (a b : T) (σ : T → E) :
-      |F a b σ| ≤ |C_f| * D₁ * ∏ j, (1 + ‖σ j‖) ^ (m_f + 2 * n_X) :=
-    abs_mul_le_mul_prod_one_add_norm_pow
-      (abs_comp_le_prod_of_injective hfb (g := id) (fun _ => le_rfl) he σ) (hC a b σ)
-  have hInc (a b i : T) : inc d a b i ≤ n + 2 := by
-    have hi : Option.elim' 0 (Option.elim' 0 d) i ≤ n := by
-      rcases i with _ | (_ | i)
-      · exact Nat.zero_le _
-      · exact Nat.zero_le _
-      · exact hd _
-    dsimp only [inc]
-    split <;> split <;> omega
+  have hFb (a b : T) (σ : T → E) :=
+    abs_comp_mul_dotProduct_sub_le (Y := Y) hXb hfb he
+      (s := if a = b then c ^ 2 else 0) (B := c ^ 2) (by split <;> simp [sq_nonneg]) a b σ
+  have hInc (a b i : T) : inc d a b i ≤ n + 2 := elim'_add_ite_add_ite_le hd a b i
   let D (v : ℝ) :=
-    (1 / 2) * ∑ a : T, ∑ b : T, coeff a b * J (F a b) (inc d a b) v
+    (1 / 2) * ∑ a : T, ∑ b : T, replicaPairCoeff R a b * J (F a b) (inc d a b) v
   let D₂ (a b : T) :=
-    (1 / 2) * ∑ i : T', ∑ j : T', coeff i j *
+    (1 / 2) * ∑ i : T', ∑ j : T', replicaPairCoeff T i j *
       J (fun σ => F a b (σ ∘ some ∘ some) * C i j σ) (inc (inc d a b) i j) v₀
   have hD₂ (a b : T) : HasDerivAt (J (F a b) (inc d a b)) (D₂ a b) v₀ :=
     hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div_sum μ P₀
       hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb horth c hW hW₁ hWd hB hQb
       (inc d a b) (hInc a b) (hFm a b) (hFb a b) hv₀
-  have hD₂' : HasDerivAt D ((1 / 2) * ∑ a : T, ∑ b : T, coeff a b * D₂ a b) v₀ := by
+  have hD₂' :
+      HasDerivAt D ((1 / 2) * ∑ a : T, ∑ b : T, replicaPairCoeff R a b * D₂ a b) v₀ := by
     have hSum :
-        HasDerivAt (fun v => ∑ a : T, ∑ b : T, coeff a b * J (F a b) (inc d a b) v)
-          (∑ a : T, ∑ b : T, coeff a b * D₂ a b) v₀ := by
+        HasDerivAt (fun v => ∑ a : T, ∑ b : T,
+            replicaPairCoeff R a b * J (F a b) (inc d a b) v)
+          (∑ a : T, ∑ b : T, replicaPairCoeff R a b * D₂ a b) v₀ := by
       refine HasDerivAt.fun_sum fun a _ => HasDerivAt.fun_sum fun b _ => ?_
-      exact (hD₂ a b).const_mul (coeff a b)
+      exact (hD₂ a b).const_mul (replicaPairCoeff R a b)
     exact hSum.const_mul (1 / 2)
   refine hD₂'.congr_of_eventuallyEq ?_
   filter_upwards [Ioo_mem_nhds hv₀.1 hv₀.2] with v hv

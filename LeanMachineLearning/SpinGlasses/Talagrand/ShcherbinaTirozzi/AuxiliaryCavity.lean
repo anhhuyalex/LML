@@ -80,16 +80,11 @@ theorem integral_pi_tilted_prod_gaussianReal_eq_smoothed {μ : Measure α} [Sigm
           fun p : α × ℝ => E p.1 + u (s p.1 + c * p.2)) =
       ∫ a : R → α, f a ∂(Measure.pi fun _ : R => μ.tilted fun x =>
         E x + Real.log (∫ ξ, Real.exp (u (s x + c * ξ)) ∂(gaussianReal 0 1))) := by
-  have hum : Measurable fun p : α × ℝ => Real.exp (u (s p.1 + c * p.2)) :=
-    (hu.comp ((hs.comp measurable_fst).add (measurable_snd.const_mul c))).exp
   have hEi : Integrable (fun p : α × ℝ => Real.exp (E p.1 + u (s p.1 + c * p.2)))
-      (μ.prod (gaussianReal 0 1)) := by
-    have h1 := hE.comp_fst (gaussianReal 0 1)
-    simp_rw [Real.exp_add]
-    refine h1.mono' (h1.aestronglyMeasurable.mul hum.aestronglyMeasurable)
-      (ae_of_all _ fun p => ?_)
-    rw [Real.norm_of_nonneg (mul_pos (Real.exp_pos _) (Real.exp_pos _)).le]
-    exact mul_le_of_le_one_right (Real.exp_pos _).le (Real.exp_le_one_iff.2 (hu0 _))
+      (μ.prod (gaussianReal 0 1)) :=
+    hE.exp_comp_fst_add_of_le
+      (hu.comp ((hs.comp measurable_fst).add (measurable_snd.const_mul c))).aemeasurable
+      fun _ => hu0 _
   have hfib : ∀ x : α,
       Real.log (∫ ξ, Real.exp (E x + u (s x + c * ξ)) ∂(gaussianReal 0 1)) =
         E x + Real.log (∫ ξ, Real.exp (u (s x + c * ξ)) ∂(gaussianReal 0 1)) := fun x => by

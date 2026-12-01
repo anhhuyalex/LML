@@ -802,7 +802,7 @@ private theorem integral_secondProof_stein
         (fun y => u (α_sh y.1 ⬝ᵥ (split_ext ω).2 + α_aux y.1 ⬝ᵥ y.2)) := by
     have hVm : Measurable fun x : (Fin (N + 1) → ℤˣ) × ℝ => u (S_v v ω x) :=
       hu.measurable.comp (hSv_m v ω)
-    rw [map_tilted_measurableEquiv e_st (hmp_st ω.1.1) hVm]
+    rw [map_tilted_measurableEquiv e_st (hmp_st ω.1.1)]
     congr 1; funext y
     obtain ⟨x, rfl⟩ := e_st.surjective y
     dsimp only [Function.comp_apply]
@@ -1156,7 +1156,7 @@ private lemma integral_secondProof_deriv_eq_angle
       ((μ_M (split_ext ω).1).prod γ_aux).tilted (fun y => u (S_ang (split_ext ω).2 y)) := by
     have hVm : Measurable fun x : (Fin (N + 1) → ℤˣ) × ℝ => u (S_cs ω x) :=
       hu.comp (hScs_m ω)
-    rw [map_tilted_measurableEquiv e_st (hmp_st ω.1.1) hVm]
+    rw [map_tilted_measurableEquiv e_st (hmp_st ω.1.1)]
     congr 1; funext y
     obtain ⟨x, rfl⟩ := e_st.surjective y
     dsimp only [Function.comp_apply]

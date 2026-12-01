@@ -58,13 +58,8 @@ theorem differentiable_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
     {c : ℝ} (hc : c ≠ 0) :
     let W (x : ℝ) := ∫ z, Real.exp (u (x + c * z)) ∂gaussianReal 0 1
     ∀ j < n + 2, Differentiable ℝ (iteratedDeriv j W) := by
-  obtain ⟨C, hC, h⟩ := exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le n D
-  obtain ⟨hdf, hb⟩ := h u hd hD
-  let f := Real.exp ∘ u
-  have hnorm (j : ℕ) (hj : j ≤ n) (x : ℝ) : ‖iteratedDeriv j f x‖ ≤ C * Real.exp U := by
-    rw [Real.norm_eq_abs]
-    exact (hb j hj x).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (hU x))
-      (zero_le_one.trans hC))
+  obtain ⟨C, -, h⟩ := exists_norm_iteratedDeriv_exp_comp_le_of_forall_le n D
+  obtain ⟨hdf, hnorm⟩ := h u U hU hd hD
   exact differentiable_iteratedDeriv_integral_comp_add_mul_gaussianReal
     hdf ((Real.measurable_exp.comp hu).iteratedDeriv n).aestronglyMeasurable hnorm hc
 
@@ -81,14 +76,10 @@ theorem integral_iteratedDeriv_exp_div_mul_exp {μ : Measure ℝ} [IsFiniteMeasu
     (∫ z, (iteratedDeriv j f (x + c * z) / f (x + c * z)) * f (x + c * z) ∂μ) / W x =
       iteratedDeriv j W x / W x := by
   intro f W
-  obtain ⟨K, hK, h⟩ := exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le n D
-  obtain ⟨hdf, hb⟩ := h u hd hD
-  have hnorm (i : ℕ) (hi : i ≤ j) (y : ℝ) : ‖iteratedDeriv i f y‖ ≤ K * Real.exp U := by
-    rw [Real.norm_eq_abs]
-    exact (hb i (hi.trans hj) y).trans (mul_le_mul_of_nonneg_left
-      (Real.exp_le_exp.2 (hU y)) (zero_le_one.trans hK))
+  obtain ⟨K, -, h⟩ := exists_norm_iteratedDeriv_exp_comp_le_of_forall_le n D
+  obtain ⟨hdf, hnorm⟩ := h u U hU hd hD
   have hw := iteratedDeriv_integral_comp_add_mul_of_norm_le (μ := μ)
-    (f := f) c (fun i hi => hdf i (hi.trans_le hj)) hnorm
+    (f := f) c (fun i hi => hdf i (hi.trans_le hj)) fun i hi => hnorm i (hi.trans hj)
   change iteratedDeriv j W = _ at hw
   rw [hw]
   have hcancel (z : ℝ) : (iteratedDeriv j f (x + c * z) / f (x + c * z)) *
@@ -132,13 +123,8 @@ theorem exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_le
   have hnorm (j : ℕ) (hj : j ≤ n) (x : ℝ) : ‖iteratedDeriv j f x‖ ≤ C * Real.exp U := by
     rw [Real.norm_eq_abs]
     exact (hb j hj x).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (huU x)) hC₀)
-  have hm (j : ℕ) : Measurable (iteratedDeriv j f) := by
-    induction j with
-    | zero =>
-      rw [iteratedDeriv_zero]
-      change Measurable (fun x => Real.exp (u x))
-      exact hu.continuous.measurable.exp
-    | succ j ih => rw [iteratedDeriv_succ]; exact measurable_deriv _
+  have hm (j : ℕ) : Measurable (iteratedDeriv j f) :=
+    (Real.measurable_exp.comp hu.continuous.measurable).iteratedDeriv j
   intro W s
   have hZ : 0 < W s :=
     integral_exp_pos_of_ae_le (hu.continuous.measurable.comp (by fun_prop)).aemeasurable
@@ -152,7 +138,7 @@ theorem exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_le
       exact ae_of_all _ fun z => by
         rw [Real.norm_of_nonneg (by positivity)]
         exact mul_le_mul_of_nonneg_right (hp z) (Real.exp_pos _).le
-    have hle := norm_integral_smul_comp_add_mul_div_exp_le_of_lipschitzWith aemeasurable_id hu
+    have hle := norm_integral_smul_comp_add_smul_div_exp_le_of_lipschitzWith aemeasurable_id hu
       (hm j).stronglyMeasurable (fun x => by rw [Real.norm_eq_abs]; exact hb j hj x)
       hpm.aestronglyMeasurable hEi hpi s hc
     change ‖∫ z, p z • iteratedDeriv j f (s + c * z) ∂γ‖ / W s ≤

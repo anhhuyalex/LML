@@ -61,10 +61,12 @@ theorem integral_pi_tilted_prod_gaussianReal_eq_integral_fst_of_sq_eq_add
     exact hvar.symm
   let T (d : ℝ) (p : A × ℝ) := (p.1, d * p.2)
   have hT (d : ℝ) : Measurable (T d) := measurable_fst.prodMk (measurable_snd.const_mul d)
-  have hmap (d : ℝ) : (μ.prod γ).map (T d) = μ.prod (ν d) := by
-    change (μ.prod γ).map (Prod.map id (d * ·)) = _
-    have hm : Measurable (d * · : ℝ → ℝ) := measurable_id.const_mul d
-    rw [← Measure.map_prod_map _ _ measurable_id hm, Measure.map_id, hν]
+  have hprob (d : ℝ) : IsProbabilityMeasure (ν d) := by
+    dsimp only [ν]
+    infer_instance
+  have hmap (d : ℝ) : MeasurePreserving (T d) (μ.prod γ) (μ.prod (ν d)) :=
+    (MeasurePreserving.id μ).prod
+      (⟨measurable_id.const_mul d, hν d⟩ : MeasurePreserving (d * ·) γ (ν d))
   have hme : AEMeasurable E μ := Real.aemeasurable_of_aemeasurable_exp hE.aemeasurable
   have hfield : Measurable (fun p : A × ℝ => s p.1 + p.2) :=
     (hs.comp measurable_fst).add measurable_snd
@@ -74,17 +76,12 @@ theorem integral_pi_tilted_prod_gaussianReal_eq_integral_fst_of_sq_eq_add
     hf.comp_measurable (Measurable.of_eval fun r => measurable_fst.comp (measurable_pi_apply r))
   let e (p : A × ℝ) := E p.1 + u (s p.1 + p.2)
   let obs (σ : R → A × ℝ) := (∏ r, g r (s (σ r).1 + (σ r).2)) • f (fun r => (σ r).1)
-  have hl : AEMeasurable e ((μ.prod γ).map (T c)) := by
-    rw [hmap]
-    exact hme.comp_fst.add (hu.comp hfield).aemeasurable
+  have hl : AEMeasurable e (μ.prod (ν c)) :=
+    hme.comp_fst.add (hu.comp hfield).aemeasurable
   have hol : StronglyMeasurable obs :=
     (Finset.measurable_prod _ fun r _ => (hg r).comp (hfieldR r)).stronglyMeasurable.smul hf'
-  have hleft := integral_pi_tilted_comp_of_aemeasurable (R := R)
-    (hT c).aemeasurable hl hol.aestronglyMeasurable
-  rw [hmap] at hleft
-  have hprob (d : ℝ) : IsProbabilityMeasure (ν d) := by
-    dsimp only [ν]
-    infer_instance
+  have hleft := integral_pi_tilted_comp_of_measurePreserving (R := R)
+    (hmap c) hl hol.aestronglyMeasurable
   have hsplit := integral_pi_tilted_prod_conv_eq_integral_fst
     (ν a) (ν b) hE hs hu hU hf hfi hg hC
   rw [hconv] at hsplit
@@ -109,15 +106,13 @@ theorem integral_pi_tilted_prod_gaussianReal_eq_integral_fst_of_sq_eq_add
   let e' (p : A × ℝ) := E p.1 + Real.log (W (s p.1 + p.2))
   let obs' (σ : R → A × ℝ) :=
     (∏ r, G r (s (σ r).1 + (σ r).2)) • f (fun r => (σ r).1)
-  have hr : AEMeasurable e' ((μ.prod γ).map (T a)) := by
-    rw [hmap]
+  have hr : AEMeasurable e' (μ.prod (ν a)) := by
     exact (Real.aemeasurable_of_aemeasurable_exp hE.aemeasurable).comp_fst.add
       ((Real.measurable_log.comp hWm).comp hfield).aemeasurable
   have hor : StronglyMeasurable obs' :=
     (Finset.measurable_prod _ fun r _ => (hGm r).comp (hfieldR r)).stronglyMeasurable.smul hf'
-  have hright := integral_pi_tilted_comp_of_aemeasurable (R := R)
-    (hT a).aemeasurable hr hor.aestronglyMeasurable
-  rw [hmap] at hright
+  have hright := integral_pi_tilted_comp_of_measurePreserving (R := R)
+    (hmap a) hr hor.aestronglyMeasurable
   exact hleft.trans (hsplit.trans hright.symm)
 
 end MeasureTheory

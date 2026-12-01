@@ -128,6 +128,23 @@ theorem integral_integral_finset_sum_mul {Ω α ι : Type*} [MeasurableSpace Ω]
       ∑ i ∈ s, c i * ∫ ω, ∫ x, f i x ∂κ ω ∂P :=
   integral_integral_finset_sum_smul P κ s c f hinner houter
 
+/-- If finitely many functions have the same iterated integral, then that common value is the
+iterated integral of their average. -/
+theorem integral_integral_eq_inv_card_smul_sum_of_forall_eq {Ω α ι E : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (P : Measure Ω) (κ : Ω → Measure α) (f : ι → α → E) (i₀ : ι)
+    (h : ∀ i, ∫ ω, ∫ x, f i x ∂κ ω ∂P = ∫ ω, ∫ x, f i₀ x ∂κ ω ∂P)
+    (hin : ∀ i ω, Integrable (f i) (κ ω))
+    (hout : ∀ i, Integrable (fun ω => ∫ x, f i x ∂κ ω) P) :
+    ∫ ω, ∫ x, f i₀ x ∂κ ω ∂P = ∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ • ∑ i, f i x ∂κ ω ∂P := by
+  have hcard : (Fintype.card ι : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨i₀⟩).ne'
+  simp_rw [Finset.smul_sum]
+  rw [integral_integral_finset_sum_smul P κ Finset.univ _ f (fun i _ => hin i)
+    (fun i _ => hout i)]
+  simp only [h, Finset.sum_const, Finset.card_univ]
+  rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ hcard, one_smul]
+
 /-- For finite measures and a.e. strongly measurable bounded functions, swapping a double
 integral with a finite sum requires only that the outer integrals are integrable. -/
 theorem integral_integral_finset_sum_of_norm_le {Ω α ι E : Type*} [MeasurableSpace Ω]

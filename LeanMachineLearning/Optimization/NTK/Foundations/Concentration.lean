@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
 
 /-!
 # Generic Gaussian and probability-measure lemmas
@@ -31,10 +31,6 @@ They were extracted from `NTK.Initialization.Setup`, which re-exports this modul
 open Real MeasureTheory ProbabilityTheory
 
 namespace NTK
-
-/-- Hölder exponents `1/4 + 1/4 = 1/2`: bounds the `L²` norm of a product of two `L⁴` functions. -/
-instance instHolderTripleFourFourTwo : ENNReal.HolderTriple 4 4 2 := by
-  simpa only [show (2 : ENNReal) * 2 = 4 by norm_num] using ENNReal.holderTriple_two_mul 2
 
 /-- The square function is integrable with respect to the standard real Gaussian measure. -/
 lemma integrable_sq_gaussianReal : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) := by

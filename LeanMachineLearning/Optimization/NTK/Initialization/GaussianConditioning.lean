@@ -391,13 +391,13 @@ theorem conditional_linearForm_chebyshev
   have hs : MeasurableSet {q : Ω × (Fin n → Fin p → ℝ) | ε ≤ |u (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ
           ((Matrix.of q.2 * (1 - P q.1)) *ᵥ b q.1)|} :=
     measurableSet_le measurable_const (continuous_abs.measurable.comp
-      (measurable_dotProduct hu' (measurable_mulVec hY hbq)))
+      (Measurable.dotProduct hu' (measurable_mulVec hY hbq)))
   refine le_of_eq_of_le (Measure.prod_apply hs) ?_
   have hB : Measurable (fun q : Ω × (Fin n → Fin p → ℝ) =>
       min 1 (ENNReal.ofReal ((u (Matrix.of q.2 * P q.1, q.1) ⬝ᵥ u (Matrix.of q.2 * P q.1, q.1)) *
       (b q.1 ⬝ᵥ b q.1) / ε ^ 2))) :=
     measurable_const.min (ENNReal.measurable_ofReal.comp (Measurable.div_const
-      ((measurable_dotProduct hu' hu').mul (measurable_dotProduct hbq hbq)) _))
+      ((Measurable.dotProduct hu' hu').mul (Measurable.dotProduct hbq hbq)) _))
   rw [lintegral_prod _ hB.aemeasurable]
   refine lintegral_mono fun a => ?_
   have hua : Measurable (fun x : Matrix (Fin n) (Fin p) ℝ => u (x, a)) :=
@@ -405,12 +405,12 @@ theorem conditional_linearForm_chebyshev
   have hEa : MeasurableSet {z : Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ |
       ε ≤ |u (z.1, a) ⬝ᵥ (z.2 *ᵥ b a)|} :=
     measurableSet_le measurable_const (continuous_abs.measurable.comp
-      (measurable_dotProduct (hua.comp measurable_fst)
+      (Measurable.dotProduct (hua.comp measurable_fst)
         (measurable_mulVec measurable_snd measurable_const)))
   have hBa : Measurable (fun x : Matrix (Fin n) (Fin p) ℝ =>
       min 1 (ENNReal.ofReal ((u (x, a) ⬝ᵥ u (x, a)) * (b a ⬝ᵥ b a) / ε ^ 2))) :=
     measurable_const.min (ENNReal.measurable_ofReal.comp (Measurable.div_const
-      ((measurable_dotProduct hua hua).mul measurable_const) _))
+      ((Measurable.dotProduct hua hua).mul measurable_const) _))
   exact gaussianInit_measure_le_lintegral_of_section n p (P a) (hP a) _ hEa _ hBa
     fun x => le_min prob_le_one (linearForm_section_le n p (1 - P a)
       (orthogonalComplement_isOrthogonalProjection _ (hP a)) (u (x, a)) (b a) hε)

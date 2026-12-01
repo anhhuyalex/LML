@@ -376,7 +376,7 @@ private lemma integral_empirical_variance_sq_eq_last_row
         (ν_s ω).map (interpConstraintStateSwap k (Fin.last M)) := by
     dsimp only [ν_s]
     rw [map_tilted_measurableEquiv (interpConstraintStateSwap k (Fin.last M))
-      (measurePreserving_interpConstraintStateSwap k (Fin.last M)) (hEm_slice ω)]
+      (measurePreserving_interpConstraintStateSwap k (Fin.last M))]
     congr 1; funext x
     dsimp only [Function.comp_apply]
     rw [interpConstraintStateSwap_symm_apply]
@@ -943,7 +943,7 @@ theorem integral_pi_interpVar_last_split_eq.{uR}
     have hmap_tilt : (((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y))).map e_aux =
         ((((μ₀ p.1).prod γ).prod γ).tilted
           (fun q_z => u (X₁ p.2 q_z.1) + (0 : ℝ → ℝ) q_z.2)) := by
-      rw [map_tilted_measurableEquiv e_aux (hmp_aux p.1) hV_m]
+      rw [map_tilted_measurableEquiv e_aux (hmp_aux p.1)]
       congr 1; ext q_z
       obtain ⟨y, rfl⟩ := e_aux.surjective q_z
       dsimp only [Function.comp_apply]
@@ -1030,7 +1030,7 @@ theorem integral_pi_interpVar_last_split_eq.{uR}
       (μ_s.tilted (E_s ω)).map (interpStateLastSplit (N + 1) M) =
       ((μ₀ (splitΩ ω).1).prod γ).tilted (V₁ (splitΩ ω)) := by
     rw [map_tilted_measurableEquiv (interpStateLastSplit (N + 1) M)
-      (measurePreserving_interpStateLastSplit (N + 1) M) hEs_slice]
+      (measurePreserving_interpStateLastSplit (N + 1) M)]
     have hcomb : ((μ₀ (splitΩ ω).1).prod γ).tilted (V₁ (splitΩ ω)) =
         (μ_base.prod γ).tilted (fun z => E₀ (splitΩ ω).1 z.1 + V₁ (splitΩ ω) z) := by
       rw [← tilted_prod_comp_fst, tilted_tilted ((hE₀_i (splitΩ ω).1).comp_fst γ)]

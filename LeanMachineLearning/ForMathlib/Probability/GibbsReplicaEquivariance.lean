@@ -49,7 +49,7 @@ theorem map_tilted_of_map_eq_smul {α β : Type*} [MeasurableSpace α] [Measurab
 /-- Tilting commutes with measure-preserving equivalences. -/
 theorem map_tilted_measurableEquiv {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {μ : Measure α} {ν : Measure β} (ψ : α ≃ᵐ β) (hψ : MeasurePreserving ⇑ψ μ ν)
-    {e : α → ℝ} (_he : Measurable e) :
+    {e : α → ℝ} :
     (μ.tilted e).map ψ = ν.tilted (e ∘ ψ.symm) :=
   map_tilted_of_map_eq_smul ψ one_ne_zero ENNReal.one_ne_top
     (by simpa only [one_smul] using hψ.map_eq) e
@@ -146,5 +146,18 @@ theorem replicaDiff_map_equiv {α R : Type*} [MeasurableSpace α] [Fintype R]
       replicaDiff ν (fun ρ => F (fun r => ψ (ρ r))) (fun a => h (ψ a)) := by
   rw [replicaDiff_eq, replicaDiff_eq]
   simp only [integral_pi_map_equiv ν ψ]
+
+/-- The measure-preserving form of `integral_pi_tilted_comp_of_aemeasurable`: all
+measurability premises live on the target law. -/
+theorem integral_pi_tilted_comp_of_measurePreserving
+    {A B R F : Type*} [MeasurableSpace A] [MeasurableSpace B] [Fintype R]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure A} {ν : Measure B} {T : A → B} (hT : MeasurePreserving T μ ν)
+    {e : B → ℝ} (he : AEMeasurable e ν) {f : (R → B) → F}
+    (hf : AEStronglyMeasurable f (Measure.pi fun _ : R => ν.tilted e)) :
+    (∫ σ : R → A, f (fun r => T (σ r)) ∂(Measure.pi fun _ : R => μ.tilted (e ∘ T))) =
+      ∫ σ, f σ ∂(Measure.pi fun _ : R => ν.tilted e) := by
+  obtain rfl := hT.map_eq
+  exact integral_pi_tilted_comp_of_aemeasurable hT.measurable.aemeasurable he hf
 
 end MeasureTheory

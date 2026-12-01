@@ -96,13 +96,15 @@ theorem hasDerivAt_integral_comp_mul_add {μ : Measure ℝ} {f f' : ℝ → ℝ}
   simpa only [smul_eq_mul, mul_comm] using
     hasDerivAt_integral_comp_mul_add_smul hf hC₁ hz h w hint
 
-/-- A function bounded by `C (1 + |z|) ^ k` is integrable against a standard Gaussian. -/
-theorem integrable_gaussianReal_of_norm_le_pow {E : Type*} [NormedAddCommGroup E] {g : ℝ → E}
-    (hg : AEStronglyMeasurable g (gaussianReal 0 1)) {C : ℝ} {k : ℕ}
-    (h : ∀ z, ‖g z‖ ≤ C * (1 + |z|) ^ k) : Integrable g (gaussianReal 0 1) := by
-  have hm : MemLp (fun z : ℝ => 1 + ‖z‖) k (gaussianReal 0 1) :=
-    (memLp_const 1).add (memLp_id_gaussianReal (μ := 0) (v := 1) k).norm
-  refine (hm.integrable_norm_pow'.const_mul C).mono' hg (ae_of_all _ fun z => (h z).trans_eq ?_)
+/-- A function bounded almost everywhere by `C (1 + |z|) ^ k` is integrable against every real
+Gaussian. -/
+theorem integrable_gaussianReal_of_norm_le_pow {E : Type*} [NormedAddCommGroup E] {m : ℝ}
+    {v : ℝ≥0} {g : ℝ → E} (hg : AEStronglyMeasurable g (gaussianReal m v)) {C : ℝ} {k : ℕ}
+    (h : ∀ᵐ z ∂gaussianReal m v, ‖g z‖ ≤ C * (1 + |z|) ^ k) :
+    Integrable g (gaussianReal m v) := by
+  have hm : MemLp (fun z : ℝ => 1 + ‖z‖) k (gaussianReal m v) :=
+    (memLp_const 1).add (memLp_id_gaussianReal (μ := m) (v := v) k).norm
+  refine (hm.integrable_norm_pow'.const_mul C).mono' hg (h.mono fun z hz => hz.trans_eq ?_)
   rw [Real.norm_of_nonneg (by positivity), Real.norm_eq_abs]
 
 /-- A function whose derivative has growth at most `(1 + |y|) ^ k` has growth at most
@@ -138,7 +140,7 @@ theorem integrable_add_mul_smul_comp_add_mul_gaussianReal {g : ℝ → F} (hg : 
     (by fun_prop : Continuous fun z : ℝ => c + d * z).aestronglyMeasurable.smul
       (hg.comp_measurable (by fun_prop : Measurable fun z : ℝ => a + b * z)).aestronglyMeasurable
   refine integrable_gaussianReal_of_norm_le_pow hm
-    (C := (|c| + |d|) * (C * (1 + |a| + |b|) ^ k)) (k := k + 1) fun z => ?_
+    (C := (|c| + |d|) * (C * (1 + |a| + |b|) ^ k)) (k := k + 1) (ae_of_all _ fun z => ?_)
   have h1 : 1 + |a + b * z| ≤ (1 + |a| + |b|) * (1 + |z|) := by
     nlinarith [haff a b z, abs_nonneg a, abs_nonneg b, abs_nonneg z,
       mul_nonneg (abs_nonneg a) (abs_nonneg z)]
@@ -466,15 +468,13 @@ private theorem integral_gaussianReal_affine_smul_eq_integral_density_smul {c : 
     let v : ℝ≥0 := ⟨c ^ 2, sq_nonneg _⟩
     ∫ ξ, g (s + c * ξ) ∂gaussianReal 0 1 = ∫ x, gaussianPDFReal 0 v (x - s) • g x := by
   intro v
-  have hv : v ≠ 0 := by
-    intro hv
-    exact (pow_ne_zero 2 hc) (congrArg (fun t : ℝ≥0 => (t : ℝ)) hv)
+  have hv : v ≠ 0 := NNReal.coe_ne_zero.1 (pow_ne_zero 2 hc)
   have hm : (gaussianReal 0 1).map (fun ξ => s + c * ξ) = gaussianReal s v := by
     rw [show (fun ξ : ℝ => s + c * ξ) = (s + ·) ∘ (c * ·) from rfl,
       ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
       mul_zero, mul_one, gaussianReal_map_const_add, zero_add]
     rfl
-  let T := ((Homeomorph.mulLeft₀ c hc).trans (Homeomorph.addLeft s)).toMeasurableEquiv
+  let T : ℝ ≃ᵐ ℝ := (MeasurableEquiv.mulLeft₀ c hc).trans (MeasurableEquiv.addLeft s)
   have hT : ∀ ξ : ℝ, T ξ = s + c * ξ := fun _ => rfl
   calc
     _ = ∫ x, g x ∂((gaussianReal 0 1).map T) := by
@@ -484,6 +484,12 @@ private theorem integral_gaussianReal_affine_smul_eq_integral_density_smul {c : 
         integral_gaussianReal_eq_integral_smul hv]
       simp only [gaussianPDFReal_def, sub_zero]
 
+/-- The score of the translated density at an affine point is `ξ / c`. -/
+private theorem add_mul_sub_div_sq {c : ℝ} (hc : c ≠ 0) (y ξ : ℝ) :
+    (y + c * ξ - y) / c ^ 2 = ξ / c := by
+  field_simp
+  ring
+
 /-- The Gaussian location derivative in standard-normal coordinates. The factor
 `ξ / c` comes from the derivative of the translated density. -/
 theorem hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded
@@ -492,14 +498,9 @@ theorem hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded
     HasDerivAt (fun y => ∫ ξ, g (y + c * ξ) ∂gaussianReal 0 1)
       (∫ ξ, (ξ / c) • g (s + c * ξ) ∂gaussianReal 0 1) s := by
   let v : ℝ≥0 := ⟨c ^ 2, sq_nonneg _⟩
-  have hv : v ≠ 0 := by
-    intro hv
-    exact (pow_ne_zero 2 hc) (congrArg (fun t : ℝ≥0 => (t : ℝ)) hv)
+  have hv : v ≠ 0 := NNReal.coe_ne_zero.1 (pow_ne_zero 2 hc)
   have h := hasDerivAt_integral_gaussianPDFReal_sub_smul hg hB hv s
-  have he (ξ : ℝ) : (s + c * ξ - s) / (v : ℝ) = ξ / c := by
-    change (s + c * ξ - s) / (c ^ 2) = ξ / c
-    field_simp
-    ring
+  have he (ξ : ℝ) : (s + c * ξ - s) / (v : ℝ) = ξ / c := add_mul_sub_div_sq hc s ξ
   have hscore := integral_gaussianReal_affine_smul_eq_integral_density_smul hc s
     (fun x => ((x - s) / (v : ℝ)) • g x)
   simp only [he, ← mul_smul, mul_comm] at hscore
@@ -515,14 +516,9 @@ theorem hasDerivAt_integral_id_div_smul_comp_add_mul_gaussianReal
     HasDerivAt (fun y => ∫ ξ, (ξ / c) • g (y + c * ξ) ∂gaussianReal 0 1)
       (∫ ξ, ((ξ ^ 2 - 1) / c ^ 2) • g (s + c * ξ) ∂gaussianReal 0 1) s := by
   let v : ℝ≥0 := ⟨c ^ 2, sq_nonneg _⟩
-  have hv : v ≠ 0 := by
-    intro hv
-    exact (pow_ne_zero 2 hc) (congrArg (fun t : ℝ≥0 => (t : ℝ)) hv)
+  have hv : v ≠ 0 := NNReal.coe_ne_zero.1 (pow_ne_zero 2 hc)
   have h := hasDerivAt_integral_mul_gaussianPDFReal_sub_smul hg hB hv s
-  have harg (y ξ : ℝ) : (y + c * ξ - y) / (v : ℝ) = ξ / c := by
-    change (y + c * ξ - y) / (c ^ 2) = ξ / c
-    field_simp
-    ring
+  have harg (y ξ : ℝ) : (y + c * ξ - y) / (v : ℝ) = ξ / c := add_mul_sub_div_sq hc y ξ
   have he (ξ : ℝ) : ((s + c * ξ - s) / (v : ℝ)) ^ 2 - (v : ℝ)⁻¹ =
       (ξ ^ 2 - 1) / c ^ 2 := by
     rw [harg]

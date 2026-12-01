@@ -57,3 +57,11 @@ theorem neg_mul_one_add_norm_le_of_abs_sub_apply_zero_le {E : Type*} [Seminormed
     {f : E → ℝ} {D : ℝ} (hf : ∀ x, |f x - f 0| ≤ D * ‖x‖) (h0 : -D ≤ f 0) (x : E) :
     -D * (1 + ‖x‖) ≤ f x := by
   linarith [neg_le_of_abs_le (hf x)]
+
+/-- A derivative bounded by `D` and the lower bound `-D` at zero give the linear lower bound
+`-D * (1 + |x|)` with the same constant. -/
+theorem neg_mul_one_add_abs_le_of_abs_deriv_le {u : ℝ → ℝ} {D : ℝ} (hu : Differentiable ℝ u)
+    (hD : ∀ x, |deriv u x| ≤ D) (h0 : -D ≤ u 0) (x : ℝ) : -D * (1 + |x|) ≤ u x :=
+  neg_mul_one_add_norm_le_of_abs_sub_apply_zero_le
+    (fun y => by simpa only [sub_zero, Real.norm_eq_abs] using
+      abs_sub_le_mul_abs_sub_of_abs_deriv_le hu hD y 0) h0 x

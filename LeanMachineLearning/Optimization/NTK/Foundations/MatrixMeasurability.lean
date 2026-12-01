@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # Measurability of Matrix Expressions
 
-Entrywise measurability lemmas for products, transposes, matrix-vector products and dot products of
-measurable matrix- and vector-valued maps, plus the orthogonal-complement projector. They are the
+Entrywise measurability lemmas for products, transposes and matrix-vector products of measurable
+matrix- and vector-valued maps, plus the orthogonal-complement projector. They are the
 glue used by the conditional Chebyshev bounds (`Initialization/GaussianConditioning.lean`) and the
 deep backward-pass concentration (`Deep/`).
 -/
@@ -79,14 +80,6 @@ lemma measurable_mulVec [Fintype p] {A : Z → Matrix n p ℝ} {v : Z → p → 
   simp only [Matrix.mulVec, dotProduct]
   exact Finset.measurable_sum _ fun k _ =>
     (measurable_matrix_entry hA i k).mul (measurable_vec_entry hv k)
-
-/-- The dot product of measurable vector-valued maps is measurable. -/
-@[fun_prop]
-lemma measurable_dotProduct [Fintype n] {u v : Z → n → ℝ} (hu : Measurable u)
-    (hv : Measurable v) : Measurable fun z => u z ⬝ᵥ v z := by
-  simp only [dotProduct]
-  exact Finset.measurable_sum _ fun k _ =>
-    (measurable_vec_entry hu k).mul (measurable_vec_entry hv k)
 
 end measurability
 

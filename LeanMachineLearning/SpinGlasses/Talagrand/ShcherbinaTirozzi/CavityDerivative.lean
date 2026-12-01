@@ -272,8 +272,8 @@ local notation "field⟨" t ", " g ", " k ", " σ "⟩" =>
     Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))
 
 private theorem measurable_cavity_coord (i : Fin (N + 1)) :
-    Measurable fun σ : ℝ^(N + 1) => σ i :=
-  (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable
+    Measurable fun σ : ℝ^(N + 1) => σ i := by
+  fun_prop
 
 private theorem measurable_cavity_field (t : ℝ) (k : Fin M) :
     Measurable fun q : Dis × ℝ^(N + 1) => field⟨t, q.1.2.1, k, q.2⟩ := by
@@ -1240,23 +1240,20 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth
   intro P G
   have hum : Measurable u := hu1.continuous.measurable
   let Φ (i : Fin (N + 1)) (σ : R → ℝ^(N + 1)) := F σ * (σ a i * σ b i)
-  have hcoord (i : Fin (N + 1)) (r : R) : Measurable fun σ : R → ℝ^(N + 1) => σ r i :=
-    (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable.comp
-      (measurable_pi_apply r)
+  have hcoord (i : Fin (N + 1)) (r : R) : Measurable fun σ : R → ℝ^(N + 1) => σ r i := by
+    fun_prop
   have hΦm (i) : Measurable (Φ i) := hFm.mul ((hcoord i a).mul (hcoord i b))
   have hε (i : Fin (N + 1)) (r : R) (σ : R → ℝ^(N + 1)) :
-      |σ r i| ≤ 1 * ∏ l, (1 + ‖σ l‖) ^ 1 := by
-    have h1 : |σ r i| ≤ ‖σ r‖ := by
-      simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le (σ r) i
-    rw [one_mul]
-    refine h1.trans (le_trans ?_ (one_add_norm_pow_le_prod σ 1 r))
-    rw [pow_one]
-    exact le_add_of_nonneg_left zero_le_one
+      |σ r i| ≤ 1 * ∏ l, (1 + ‖σ l‖) ^ 1 :=
+    abs_comp_eval_le_prod (f := fun x : ℝ^(N + 1) => x i) (fun x => by
+      rw [one_mul, pow_one]
+      exact ((Real.norm_eq_abs _).symm.trans_le (PiLp.norm_apply_le x i)).trans
+        (le_add_of_nonneg_left zero_le_one)) σ r
   have hΦb (i : Fin (N + 1)) (σ : R → ℝ^(N + 1)) :
       |Φ i σ| ≤ C * (1 * 1) * ∏ l, (1 + ‖σ l‖) ^ (m + (1 + 1)) :=
     abs_mul_le_mul_prod_one_add_norm_pow (hFb σ)
       (abs_mul_le_mul_prod_one_add_norm_pow (hε i a σ) (hε i b σ))
-  refine integral_integral_pi_mul_last_eq_mul_overlap κ h hum a b F hF
+  refine integral_integral_pi_mul_last_eq_mul_overlap κ h a b F hF
     (fun i d => ?_) (fun i => ?_)
   · have hconf (x : ℝ^(N + 1)) : -shcherbinaTirozziHamiltonian κ h u d.1 d.2 x ≤
         0 + (|h| * ∑ j, |d.2 j|) * ‖x‖ - κ * ‖x‖ ^ 2 := by

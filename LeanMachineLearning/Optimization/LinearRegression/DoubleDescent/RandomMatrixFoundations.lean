@@ -424,7 +424,7 @@ theorem map_inv_gram_diag_gaussianMatrix {p q : ℕ} (hqp : q + 1 ≤ p) (j : Fi
     have hv : Measurable fun y : (Fin p → ℝ) × (Fin p → Fin q → ℝ) =>
         (1 - Matrix.gramProjector (Matrix.of y.2)) *ᵥ y.1 :=
       NTK.measurable_mulVec (NTK.measurable_orthogonalComplement hP) measurable_fst
-    exact (NTK.measurable_dotProduct hv hv).inv
+    exact (Measurable.dotProduct hv hv).inv
   have hlam : ∀ᵐ W' ∂B, A.map (fun g => F (g, W')) =
       (stdGaussian (EuclideanSpace ℝ (Fin (p - q)))).map (fun x => (‖x‖ ^ 2)⁻¹) := by
     filter_upwards [ae_isUnit_det_gram_gaussianMatrix q p (Nat.le_of_succ_le hqp)] with W' hW'
@@ -439,7 +439,7 @@ theorem map_inv_gram_diag_gaussianMatrix {p q : ℕ} (hqp : q + 1 ≤ p) (j : Fi
           ((1 - Matrix.gramProjector (Matrix.of W')) *ᵥ g)) := rfl
     have hm1 : Measurable fun g : Fin p → ℝ => ((1 - Matrix.gramProjector (Matrix.of W')) *ᵥ g) ⬝ᵥ
         ((1 - Matrix.gramProjector (Matrix.of W')) *ᵥ g) :=
-      NTK.measurable_dotProduct (NTK.measurable_mulVec measurable_const measurable_id)
+      Measurable.dotProduct (NTK.measurable_mulVec measurable_const measurable_id)
         (NTK.measurable_mulVec measurable_const measurable_id)
     rw [e, ← Measure.map_map measurable_inv hm1, hlaw,
       Measure.map_map measurable_inv (by fun_prop)]

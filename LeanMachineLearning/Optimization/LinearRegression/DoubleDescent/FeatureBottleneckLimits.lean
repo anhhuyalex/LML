@@ -319,7 +319,7 @@ theorem measurable_featureBias {m n n₀ : ℕ} (θ : Fin n₀ → ℝ) :
       simp only [Matrix.sub_apply]
       exact (measurable_matrix_entry hMX i j).sub measurable_const
   have hv := measurable_mulVec hD (measurable_const (a := θ))
-  exact measurable_dotProduct hv hv
+  exact Measurable.dotProduct hv hv
 
 /-- **Two-stage union bound for a product of probability spaces.** Let `s2` and `Rb` be measurable,
 `c₁, c₂ ≥ 0`. If for `μS`-a.e. `S` the section `{X | ¬ (s2 S (1 + c₁) ≤ Rb (S, X) ≤ s2 S (1 + c₂))}`

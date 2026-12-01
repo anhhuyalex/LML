@@ -983,8 +983,7 @@ private lemma integral_pi_interpSP_last_split_eq.{uJ}
   have hmap_st : ((interpSPBase N (M + 1)).tilted (interpSPEnergy u s t q r ω)).map
       (interpSPStateSplit N M) = ((interpSPBase N M).prod γ₂).tilted (H_comb (splitΩ ω)) := by
     rw [map_tilted_measurableEquiv (interpSPStateSplit N M)
-      (measurePreserving_interpSPStateSplit N M)
-      (measurable_interpSPEnergy_slice hu s t q r ω)]
+      (measurePreserving_interpSPStateSplit N M)]
     congr 1; funext y
     obtain ⟨x, rfl⟩ := (interpSPStateSplit N M).surjective y
     change interpSPEnergy u s t q r ω ((interpSPStateSplit N M).symm (interpSPStateSplit N M x)) = _
@@ -1084,13 +1083,12 @@ private lemma interpSPEnergy_swap {N M : ℕ} (u : ℝ → ℝ) (s t q r : ℝ) 
   rw [h]
   rfl
 
-private lemma tilted_interpSP_swap {N M : ℕ} {u : ℝ → ℝ} (hu : Measurable u)
+private lemma tilted_interpSP_swap {N M : ℕ} {u : ℝ → ℝ}
     (s t q r : ℝ) (k₁ k₂ : Fin M) (ω : InterpSPDisorder N M) :
     (interpSPBase N M).tilted (interpSPEnergy u s t q r (interpSPDisorderSwap k₁ k₂ ω)) =
       ((interpSPBase N M).tilted (interpSPEnergy u s t q r ω)).map (interpSPStateSwap k₁ k₂) := by
   rw [map_tilted_measurableEquiv (interpSPStateSwap k₁ k₂)
-    (measurePreserving_interpSPStateSwap k₁ k₂)
-    (measurable_interpSPEnergy_slice hu s t q r ω)]
+    (measurePreserving_interpSPStateSwap k₁ k₂)]
   congr 1; funext x
   exact interpSPEnergy_swap u s t q r k₁ k₂ ω x
 
@@ -2705,7 +2703,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
       C_k (Fin.last M) (interpSPDisorderSwap k (Fin.last M) ω) = C_k k ω := by
     have hμ_sw : μ (interpSPDisorderSwap k (Fin.last M) ω) =
         (μ ω).map (interpSPStateSwap k (Fin.last M)) :=
-      tilted_interpSP_swap hu.measurable s t q r k (Fin.last M) ω
+      tilted_interpSP_swap s t q r k (Fin.last M) ω
     have hterm (r₀ : Option R) :
         (∫ σ : Option R → InterpSPState N (M + 1),
           F_opt σ * (deriv u (interpSPField s t q (interpSPDisorderSwap k (Fin.last M) ω)
@@ -2774,8 +2772,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
           fun y => u (X_fn (Sum.elim (Sum.elim (ω.1.1.1 (Fin.last M))
             (fun _ => ω.1.1.2 (Fin.last M))) (fun _ => ω.1.2 (Fin.last M))) y)
       have hmap_st0 : (μ ω).map e_st = ν_sp := by
-        rw [map_tilted_measurableEquiv e_st (measurePreserving_interpSPStateSplit N M)
-          (measurable_interpSPEnergy_slice hu.measurable s t q r ω)]
+        rw [map_tilted_measurableEquiv e_st (measurePreserving_interpSPStateSplit N M)]
         have hcomb : ν_sp =
             ((interpSPBase N M).prod γ₂).tilted (fun y =>
               interpSPEnergy u s t q r

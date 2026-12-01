@@ -43,9 +43,8 @@ theorem shcherbinaTirozziCavityHamiltonian_smul {N M : ℕ} (κ h r rBar t y a :
       shcherbinaTirozziCavityHamiltonian (κ * a ^ 2) (h * a) (r * a ^ 2) (rBar * a ^ 2) t (y * a)
         (fun z => u (a * z)) g g₀ σ := by
   have hx {ι : Type} [Fintype ι] (b c : ι → ℝ) :
-      (∑ j, b j * (a * c j)) = a * ∑ j, b j * c j := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ => by ring
+      (∑ j, b j * (a * c j)) = a * ∑ j, b j * c j :=
+    dotProduct_smul a b c
   have harg (k : Fin M) :
       (Real.sqrt (N + 1))⁻¹ *
         ((∑ i : Fin N, g k i.castSucc * (a * σ i.castSucc)) +
@@ -175,9 +174,9 @@ theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_smul
       rw [div_eq_mul_inv, mul_comm], gaussianReal_map_div_const, zero_div]
     rfl
   let T := S.prodCongr (MeasurableEquiv.refl ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)))
-  have hP : ((gaussianReal 0 r).prod P).map T = (gaussianReal 0 r').prod P := by
-    change ((gaussianReal 0 r).prod P).map (Prod.map S id) = _
-    rw [← Measure.map_prod_map _ _ S.measurable measurable_id, Measure.map_id, hmap]
+  have hP : ((gaussianReal 0 r).prod P).map T = (gaussianReal 0 r').prod P :=
+    ((⟨S.measurable, hmap⟩ : MeasurePreserving S (gaussianReal 0 r) (gaussianReal 0 r')).prod
+      (MeasurePreserving.id P)).map_eq
   have hG (y : ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
       G' (S y) g g₀ = (G y g g₀).map (MeasurableEquiv.smul₀ a ha) := by
     change G' (a⁻¹ * y) g g₀ = (G y g g₀).map (a • ·)

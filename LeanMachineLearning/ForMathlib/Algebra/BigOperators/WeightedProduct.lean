@@ -32,11 +32,8 @@ theorem Finset.mul_prod_le_pow_card_of_sum_le_two_mul_add_one {I A : Type*}
   by_cases h : ∃ i ∈ s, n < d i
   · obtain ⟨i, hi, hni⟩ := h
     have hs (j : I) (hj : j ∈ s.erase i) : d j ≤ n := by
-      have hpair : d i + d j ≤ ∑ l ∈ s, d l := by
-        rw [← Finset.sum_erase_add s d hi]
-        have hsingle : d j ≤ ∑ l ∈ s.erase i, d l :=
-          Finset.single_le_sum (f := d) (fun _ _ => Nat.zero_le _) hj
-        omega
+      have := Finset.add_le_sum (f := d) (fun _ _ => Nat.zero_le _) hi
+        (Finset.mem_of_mem_erase hj) (Finset.ne_of_mem_erase hj).symm
       omega
     rw [← Finset.prod_erase_mul s f hi]
     have hK : 0 ≤ K := (mul_nonneg hw.1 (hf i hi)).trans (hlarge i hi hni)
