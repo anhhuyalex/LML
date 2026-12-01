@@ -272,6 +272,37 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDe
     Option.some_ne_none, hn, ite_true, ite_false, add_zero]
   rfl
 
+/-- A shifted difference of two dot products has polynomial growth in the replica spins.
+The shift can be chosen separately for each pair of replicas. -/
+theorem abs_dotProduct_sub_dotProduct_add_le_mul_prod_one_add_norm_pow
+    {K L E : Type*} [Fintype K] [Fintype L] [NormedAddCommGroup E]
+    {X : E → K → ℝ} {Y : K → ℝ} {A : ℝ} {m : ℕ}
+    (hX : ∀ k x, |X x k| ≤ A * (1 + ‖x‖) ^ m)
+    {s B : ℝ} (hs : |s| ≤ B) (a b : L) (σ : L → E) :
+    |X (σ a) ⬝ᵥ X (σ b) - (Y ⬝ᵥ Y + s)| ≤
+      ((∑ _ : K, |A| ^ 2) + (∑ k, Y k ^ 2) + B) * ∏ j, (1 + ‖σ j‖) ^ (2 * m) := by
+  let P := ∏ j, (1 + ‖σ j‖) ^ (2 * m)
+  let D := (∑ _ : K, |A| ^ 2) + ∑ k, Y k ^ 2
+  have hD : 0 ≤ D := by
+    dsimp only [D]
+    positivity
+  have hp : (1 + ‖σ a‖) ^ m * (1 + ‖σ b‖) ^ m ≤ P := by
+    dsimp only [P]
+    rw [two_mul]
+    simp only [pow_add, Finset.prod_mul_distrib]
+    exact mul_le_mul (one_add_norm_pow_le_prod σ m a) (one_add_norm_pow_le_prod σ m b)
+      (by positivity) (by positivity)
+  have hP : 1 ≤ P :=
+    Finset.one_le_prod₀ fun j _ => one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg _))
+  have hv : |X (σ a) ⬝ᵥ X (σ b) - Y ⬝ᵥ Y| ≤
+      D * ((1 + ‖σ a‖) ^ m * (1 + ‖σ b‖) ^ m) := by
+    simpa only [D, zero_pow (by decide : (2 : ℕ) ≠ 0), add_zero, mul_assoc] using
+      abs_dotProduct_sub_dotProduct_le_of_abs_le_pow (Y := Y) hX 0 (σ a) (σ b)
+  rw [← sub_sub]
+  exact (abs_sub _ _).trans ((add_le_add (hv.trans (mul_le_mul_of_nonneg_left hp hD))
+    (hs.trans (le_mul_of_one_le_right ((abs_nonneg s).trans hs) hP))).trans_eq
+    (add_mul D B P).symm)
+
 /-- Differentiate the normalized replica average twice, using four fresh replica slots. -/
 theorem hasDerivAt_deriv_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div
     {Ω : Type*} [MeasurableSpace Ω] (P₀ : Measure Ω)
@@ -326,26 +357,10 @@ theorem hasDerivAt_deriv_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iter
       ((Finset.measurable_sum _ fun k _ =>
         ((hXm k).comp (measurable_pi_apply a)).mul
           ((hXm k).comp (measurable_pi_apply b))).sub_const _)
-  let D₀ : ℝ := (∑ _ : K, |L_X| ^ 2) + (∑ k, Y k ^ 2) + c ^ 2
-  let D₁ : ℝ := D₀ + c ^ 2
-  have hD₀ : 0 ≤ D₀ := by dsimp only [D₀]; positivity
-  have hC (a b : T) (σ : T → E) : |C a b σ| ≤ D₁ * ∏ j, (1 + ‖σ j‖) ^ (2 * n_X) := by
-    have hδ : |(if a = b then c ^ 2 else 0 : ℝ)| ≤ c ^ 2 := by split <;> simp [sq_nonneg]
-    have hp : (1 + ‖σ a‖) ^ n_X * (1 + ‖σ b‖) ^ n_X ≤
-        ∏ j, (1 + ‖σ j‖) ^ (2 * n_X) := by
-      rw [two_mul]
-      simp only [pow_add, Finset.prod_mul_distrib]
-      exact mul_le_mul (one_add_norm_pow_le_prod σ n_X a) (one_add_norm_pow_le_prod σ n_X b)
-        (by positivity) (by positivity)
-    have hP : (1 : ℝ) ≤ ∏ j : T, (1 + ‖σ j‖) ^ (2 * n_X) :=
-      Finset.one_le_prod₀ fun j _ => one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg _))
-    dsimp only [C]
-    rw [← sub_sub]
-    refine (abs_sub _ _).trans ?_
-    have hv := abs_dotProduct_sub_dotProduct_le_of_abs_le_pow (Y := Y) hXb c (σ a) (σ b)
-    rw [mul_assoc] at hv
-    exact (add_le_add (hv.trans (mul_le_mul_of_nonneg_left hp hD₀))
-      (hδ.trans (le_mul_of_one_le_right (sq_nonneg _) hP))).trans_eq (add_mul _ _ _).symm
+  let D₁ : ℝ := (∑ _ : K, |L_X| ^ 2) + (∑ k, Y k ^ 2) + c ^ 2
+  have hC (a b : T) (σ : T → E) : |C a b σ| ≤ D₁ * ∏ j, (1 + ‖σ j‖) ^ (2 * n_X) :=
+    abs_dotProduct_sub_dotProduct_add_le_mul_prod_one_add_norm_pow (Y := Y) hXb
+      (s := if a = b then c ^ 2 else 0) (by split <;> simp [sq_nonneg]) a b σ
   have he : Function.Injective (fun i : R => (some (some i) : T)) :=
     (Option.some_injective (Option R)).comp (Option.some_injective R)
   have hFb (a b : T) (σ : T → E) :

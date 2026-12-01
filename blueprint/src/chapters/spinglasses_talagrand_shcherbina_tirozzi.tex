@@ -3022,6 +3022,117 @@ measurability and boundedness of each mark. The smoothing identity
 gives $G_j=W^{(d_j)}/W$ for the same orders.
 \end{proof}
 
+\begin{lemma}[Weighted second derivative of a marked Gaussian path]
+\label{lem:sg-tal:st-normalized-mark-path-weighted}
+  \lean{MeasureTheory.abs_dotProduct_sub_dotProduct_add_le_mul_prod_one_add_norm_pow,
+        MeasureTheory.mul_abs_integral_integral_pi_tilted_prod_gaussianReal_sqrt_mul_le,
+        MeasureTheory.mul_abs_iteratedDeriv_two_integral_integral_pi_tilted_prod_gaussianReal_sqrt_le}
+  \leanok
+\talsource{Bounding the terms with two overlap deviations in the proof of Theorem~3.2.14}
+
+Use the hypotheses and notation of
+Lemma~\ref{lem:sg-tal:st-normalized-mark-path-second}. Fix $v\in(0,1)$
+and $s\ge0$. Assume $\sum_j d_j\le n$ and suppose
+\[
+  s\prod_{j\in\widehat{\widehat R}}|Q_{e_j}(y_j)|\le B_{\rm mark}
+  \qquad\text{whenever }\sum_j e_j\le n+4 .
+\]
+If all the unmarked averages
+$J_v(|F C_{ij} C_{pq}|,0)$ are at most $B_{\rm cov}$, then
+\[
+   s\bigl|J_v''(F,d)\bigr|
+   \le r(2r+1)(r+2)(2r+5)\,B_{\rm mark}B_{\rm cov},
+   \qquad r=|R|.
+\]
+Each observable and covariance reads the replica coordinates on which it
+was defined.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-normalized-mark-path-second}
+\emph{Step 1 (Remove the marks).}
+The product of the two covariances and $F$ has polynomial growth.
+In particular, if $|X_k(x)|\le L(1+\|x\|)^m$ and $|b|\le B$,
+\[
+ |X(x_i)\cdot X(x_j)-Y\cdot Y-b|
+ \le \left(|K|L^2+\sum_{k\in K}Y_k^2+B\right)
+        \prod_{\ell}(1+\|x_\ell\|)^{2m}.
+\]
+This guarantees integrability of the unmarked absolute observable.
+The pointwise weighted mark bound and the triangle inequality for
+integrals give, for each new order vector $e$ in the second derivative,
+\[
+  s\,|J_v(F C_{ij} C_{pq},e)|
+  \le B_{\rm mark}J_v(|F C_{ij} C_{pq}|,0).
+\]
+The weighted integrand is dominated by the same unmarked observable
+times $B_{\rm mark}$, which also covers $s=0$.
+
+\emph{Step 2 (Sum the absolute coefficients).}
+The sum of absolute coefficients at the first differentiation is
+\[
+ \frac12\sum_{i,j}|k_R(i,j)|
+   =\frac12\bigl(r^2+r(2r+1)+r(r+1)\bigr)=r(2r+1).
+\]
+At the next differentiation replace $r$ by $r+2$. Multiplying these
+two sums and the common bound on a term gives the result.
+\end{proof}
+
+\begin{lemma}[Weighted second derivative on the auxiliary cavity path]
+\label{lem:sg-tal:st-aux-cavity-second-derivative}
+  \lean{SpinGlasses.exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_le}
+  \leanok
+\talsource{Bounding the second derivative in the proof of Theorem~3.2.14}
+
+On the path of Lemma~\ref{lem:sg-tal:st-gaussian-split}, assume
+$\kappa>0$, $\bar r\le r$, $t\in[0,1]$, $q\ge0$, and
+$0<\delta_0\le \rho-q\le\delta_1$. Let $u\le0$ have derivatives through
+order $n+2$ bounded by $D$ in orders $1,\ldots,n+2$.
+For a measurable observable $F$ of polynomial growth use the marks
+$(e^u)^{(d_j)}/e^u$, with $\sum_j d_j\le n$, and denote the marked
+average by $\varphi(v)$. Write $C_{ij}=R^t_{ij}-m_{ij}$, where
+$m_{ii}=\rho$ and $m_{ij}=q$ for $i\ne j$. If at $v_0\in(0,1)$
+the unmarked averages of $|F C_{ij} C_{pq}|$ on $r+4$ replicas
+are all at most $B_{\rm cov}$, then
+\[
+  (1-v_0)|\varphi''(v_0)|\le K B_{\rm cov}.
+\]
+Here $K$ depends only on $r,n,D,\delta_0,\delta_1$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-gaussian-split,lem:sg-tal:st-normalized-mark-path-weighted,
+        lem:sg-tal:st-smoothed-derivative-products}
+\emph{Step 1 (Fix the split at the point of differentiation).}
+Take $A=(1+v_0)/2$, $\delta=\rho-q$ and
+$b=\sqrt{(1-A)\delta}$. On a neighborhood of $v_0$ let
+$\varphi(v)=J_{v/A}(F,d)$ be the split representation. Thus
+\[
+  \varphi''(v_0)=A^{-2}J''_{v_0/A}(F,d).
+\]
+
+\emph{Step 2 (Apply the weighted estimate).}
+At this scale the product bound on smoothed marks supplies
+$(1-A)\prod_j|Q_{e_j}(y_j)|\le B_{\rm mark}$ through total order
+$n+4$. Each split covariance is $A C_{ij}$. The split identity with
+all orders zero transports the remaining average back to the
+original path, with a factor $A^2$ from the two covariances. Hence
+\[
+  (1-v_0)|\varphi''(v_0)|
+   \le 2 A^{-2} r(2r+1)(r+2)(2r+5)\,B_{\rm mark} A^2 B_{\rm cov}.
+\]
+Cancel $A^2$.
+\end{proof}
+\begin{remark}
+For the two last-spin observables in Theorem~3.2.14 take $n=2$.
+The four derivative bounds of (3.95) suffice because the other
+derivatives fall on a Gaussian density. The book uses an unweighted
+supremum of the second derivative in (3.120). Lean uses the weighted
+bound and the weighted Taylor estimate. The lower variance gap and
+the required bound $B_{\rm cov}\le K/(N+1)$ must be supplied when
+applying this lemma to the physical parameters.
+\end{remark}
+
 \begin{lemma}[Transport of a replica average]
 \label{lem:sg-tal:st-replica-transport}
   \lean{MeasureTheory.integral_integral_pi_comp_eq_of_measurePreserving,
@@ -3119,9 +3230,10 @@ identity for integrating out the thermal variables in each marked replica.
 Lemma~\ref{lem:sg-tal:st-gaussian-split} gives the split path identity,
 and Lemma~\ref{lem:sg-tal:st-normalized-mark-path} gives the exact first
 derivative at the rescaled time.
-Lemma~\ref{lem:sg-tal:st-normalized-mark-path-second} gives the exact
-second derivative of the smoothed path. The weighted second derivative
-bound for the model still needs a Lean proof.
+Lemma~\ref{lem:sg-tal:st-aux-cavity-second-derivative} proves the
+weighted bound in terms of the unmarked absolute averages of two
+overlap deviations times $f$. Applying it still requires showing
+these averages are at most $K/(N+1)$.
 
 \emph{Step B (derivative at $v=0$).} One needs $|\varphi'(0)|\le K/N$, which the book reduces to
 \[
