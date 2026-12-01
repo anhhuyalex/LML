@@ -25,7 +25,7 @@ need not be finite, and bounds and measurability are only required almost everyw
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Set
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 
@@ -745,6 +745,24 @@ theorem norm_integral_tilted_le_of_ae_norm_le {α V : Type*} [MeasurableSpace α
   have : IsProbabilityMeasure (μ.tilted e) := isProbabilityMeasure_tilted he
   simpa using norm_integral_le_of_norm_le_const (μ := μ.tilted e) (f := Y) (C := M)
     ((tilted_absolutelyContinuous μ e).ae_le hY)
+
+/-- A jointly measurable tilted average of a bounded observable belongs to every `Lᵖ` of
+the finite measure on environments. -/
+theorem memLp_integral_tilted_dep_of_ae_norm_le
+    {Ω α V : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {μ : Measure Ω} [IsFiniteMeasure μ] {ν : Measure α} [SFinite ν]
+    {e : Ω → α → ℝ} {Y : Ω → α → V}
+    (he : Measurable fun p : Ω × α => e p.1 p.2)
+    (hY : StronglyMeasurable fun p : Ω × α => Y p.1 p.2)
+    (hi : ∀ᵐ ω ∂μ, Integrable (fun x => Real.exp (e ω x)) ν)
+    {B : ℝ} (hB : ∀ᵐ ω ∂μ, ∀ᵐ x ∂ν, ‖Y ω x‖ ≤ B) (p : ℝ≥0∞) :
+    MemLp (fun ω => ∫ x, Y ω x ∂ν.tilted (e ω)) p μ := by
+  by_cases hν : ν = 0
+  · simp [hν]
+  have : NeZero ν := ⟨hν⟩
+  refine MemLp.of_bound (stronglyMeasurable_integral_tilted_dep he hY).aestronglyMeasurable B ?_
+  filter_upwards [hi, hB] with ω hω hω'
+  exact norm_integral_tilted_le_of_ae_norm_le hω hω'
 
 /-- Upper and lower bounds for the log-density control the norm of its normalized average.
 The observable may be unbounded, with an integrable upper envelope. -/

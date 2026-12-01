@@ -410,4 +410,80 @@ theorem exists_smoothCutoff_tendsto_indicator_and_freeEnergy_sub_hard_le
   intro N hN M κ h q₀ ρ₀ n α ha hk0 hk1 hh hq hqρ hqc hρc L
   exact (hN₀ N M κ h q₀ ρ₀ hN ha hk0 hk1 hh hq hqρ hqc hρc).2
 
+/-- **Limsup form of Talagrand (3.128).** Along any growing sequence of systems whose loads tend to
+`α < 2`, the limsup of the normalized quenched free energy tends to the hard critical value as
+the smooth cutoff approaches the indicator. -/
+theorem exists_smoothCutoff_tendsto_limsup_freeEnergy
+    {ι : Type*} {l : Filter ι} [l.NeBot] {N M : ι → ℕ} (hN : Tendsto N l atTop)
+    {α κ h τ : ℝ} (hα : α < 2) (hκ : 0 < κ) (hτ : 0 ≤ τ)
+    (hload : Tendsto (fun i => (M i : ℝ) / ((N i : ℝ) + 1)) l (𝓝 α)) :
+    ∃ (u : ℕ → ℝ → ℝ) (q₀ ρ₀ : ℝ),
+      (∀ j, ContDiff ℝ ∞ (u j) ∧ ConcaveOn ℝ univ (u j) ∧ ∀ x, u j x ≤ 0) ∧
+      (∀ x, Tendsto (fun j => Real.exp (u j x)) atTop (𝓝 (if τ ≤ x then 1 else 0))) ∧
+      0 ≤ q₀ ∧ q₀ < ρ₀ ∧
+      HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ₀) 0 (Ici 0) q₀ ∧
+      HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ') 0 ρ₀ ∧
+      let f (j : ℕ) (i : ι) := ((N i : ℝ) + 1)⁻¹ * ∫ d : Dis[N i, M i],
+        Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (u j) d.1 d.2 σ))
+          ∂law[N i, M i]
+      Tendsto (fun j => limsup (f j) l) atTop
+        (𝓝 (shcherbinaTirozziHardFunctional α κ h τ q₀ ρ₀ +
+            Real.log (2 * Real.exp 1 * Real.pi) / 2)) := by
+  let a (i : ι) := (M i : ℝ) / ((N i : ℝ) + 1)
+  have ha (i : ι) : 0 ≤ a i := by dsimp only [a]; positivity
+  have hα₀ : 0 ≤ α := ge_of_tendsto hload (Eventually.of_forall ha)
+  let A := (α + 2) / 2
+  have hA : A < 2 := by dsimp [A]; linarith
+  have hαA : α < A := by dsimp [A]; linarith
+  let S := Icc 0 A
+  have hαS : α ∈ S := ⟨hα₀, hαA.le⟩
+  have hmem : ∀ᶠ i in l, a i ∈ S :=
+    (hload.eventually (Iio_mem_nhds hαA)).mono fun i hi => ⟨ha i, hi.le⟩
+  have hbranch (a : ℝ) (ha : a ∈ S) :
+      ∃ q ρ : ℝ, 0 ≤ q ∧ q < ρ ∧
+        HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional a κ h τ q' ρ) 0 (Ici 0) q ∧
+        HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional a κ h τ q ρ') 0 ρ :=
+    exists_shcherbinaTirozziHardFunctional_critical ha.1 (ha.2.trans_lt hA) hκ hτ
+  choose! q ρ hcrit using hbranch
+  have hc := continuousOn_shcherbinaTirozziHardFunctional_critical_branch
+    (s := S) (κ₀ := κ) (κ₁ := κ) (α₀ := A) (h₀ := |h|) (τ := τ)
+    hκ hA hτ continuousOn_id continuousOn_const continuousOn_const
+    (fun _ hi => ⟨hi.1, hi.2, le_rfl, le_rfl, le_rfl⟩) hcrit
+  let F (b : ℝ) := shcherbinaTirozziHardFunctional b κ h τ (q b) (ρ b) +
+    Real.log (2 * Real.exp 1 * Real.pi) / 2
+  have hF : ContinuousOn F S := by
+    exact (ContinuousOn.shcherbinaTirozziHardFunctional continuousOn_id continuousOn_const
+      continuousOn_const continuousOn_const hc.fst hc.snd
+      (fun b hb => (hcrit b hb).2.1)).add_const _
+  have hFload : Tendsto (fun i => F (a i)) l (𝓝 (F α)) :=
+    (hF α hαS).tendsto.comp (tendsto_nhdsWithin_iff.mpr ⟨hload, hmem⟩)
+  obtain ⟨u, hu, hpoint, hbound⟩ :=
+    exists_smoothCutoff_tendsto_indicator_and_freeEnergy_sub_hard_le
+      (κ₁ := κ) (h₀ := |h|) hκ hA hτ
+  have hq := hcrit α hαS
+  refine ⟨u, q α, ρ α, hu, hpoint, hq.1, hq.2.1, hq.2.2.1, hq.2.2.2, ?_⟩
+  intro f
+  change Tendsto (fun j => limsup (f j) l) atTop (𝓝 (F α))
+  refine Metric.tendsto_nhds.2 fun ε hε => ?_
+  filter_upwards [hbound (ε / 4) (by positivity)] with j hj
+  have hnear : ∀ᶠ i in l, |F (a i) - F α| ≤ ε / 4 := by
+    simpa only [Metric.mem_closedBall, Real.dist_eq] using
+      hFload.eventually (Metric.closedBall_mem_nhds _ (show 0 < ε / 4 by positivity))
+  have hb : ∀ᶠ i in l, |f j i - F α| ≤ ε / 2 := by
+    filter_upwards [hN.eventually hj, hmem, hnear] with i hit hi hnear'
+    obtain ⟨hq, hqρ, hcq, hcρ⟩ := hcrit (a i) hi
+    have hh := hit (M i) κ h (q (a i)) (ρ (a i)) hi.2 le_rfl le_rfl le_rfl hq hqρ hcq hcρ
+    have he : |f j i - F (a i)| ≤ ε / 4 := hh
+    exact (abs_sub_le (f j i) (F (a i)) (F α)).trans (by linarith [he, hnear'])
+  have hu' : ∀ᶠ i in l, f j i ≤ F α + ε / 2 :=
+    hb.mono fun _ hi => by linarith [(abs_le.mp hi).2]
+  have hl' : ∀ᶠ i in l, F α - ε / 2 ≤ f j i :=
+    hb.mono fun _ hi => by linarith [(abs_le.mp hi).1]
+  have hupper : limsup (f j) l ≤ F α + ε / 2 :=
+    limsup_le_of_le (IsCoboundedUnder.of_frequently_ge hl'.frequently) hu'
+  have hlower : F α - ε / 2 ≤ limsup (f j) l :=
+    le_limsup_of_frequently_le hl'.frequently (isBoundedUnder_of_eventually_le hu')
+  rw [Real.dist_eq]
+  exact (abs_le.mpr ⟨by linarith, by linarith⟩).trans_lt (half_lt_self hε)
+
 end SpinGlasses

@@ -30,8 +30,13 @@ Throughout, `mills v = p v / ℙ (ξ ≥ v)` is the inverse Mills ratio.
   `SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_self`: Lemma 3.3.13.
 * `SpinGlasses.strictMonoOn_shcherbinaTirozziHardFunctional_ratio_deriv` and
   `SpinGlasses.strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv`: Proposition 3.3.11.
+* `SpinGlasses.deriv_deriv_shcherbinaTirozziHardFunctional_self_neg` and
+  `SpinGlasses.deriv_mul_deriv_shcherbinaTirozziHardFunctional_ratio_pos`: the signs in (3.150).
 * `SpinGlasses.shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero` and
-  `SpinGlasses.shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero`: Corollary 3.3.12.
+  `SpinGlasses.shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero`: Corollary 3.3.12(a)
+  and the radius maximum.
+* `SpinGlasses.shcherbinaTirozziHardFunctional_lt_of_hasDerivAt_q_zero` and
+  `SpinGlasses.eq_of_hasDerivAt_shcherbinaTirozziHardFunctional_q_zero`: Corollary 3.3.12(b).
 * `SpinGlasses.eq_of_hasDerivAt_shcherbinaTirozziHardFunctional_zero`: Theorem 3.3.1, uniqueness.
 -/
 
@@ -76,6 +81,20 @@ theorem shcherbinaTirozziHardFunctional_ratio_eq (α κ h τ : ℝ) {x ρ : ℝ}
   rw [Real.log_div hρ.ne' h1x.ne']
   field_simp
 
+private theorem eventually_hasDerivAt_const_div_sqrt (a : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    (∀ᶠ r in 𝓝 ρ, HasDerivAt (fun s => a / Real.sqrt s)
+      (-(a / (2 * r * Real.sqrt r))) r) ∧
+      ContinuousAt (fun r => -(a / (2 * r * Real.sqrt r))) ρ := by
+  constructor
+  · filter_upwards [eventually_gt_nhds hρ] with r hr
+    have hsr := (Real.sqrt_pos.2 hr).ne'
+    refine ((hasDerivAt_const r a).div (Real.hasDerivAt_sqrt hr.ne') hsr).congr_deriv ?_
+    rw [Real.sq_sqrt hr.le]
+    field_simp
+    ring
+  · refine (continuousAt_const.div (by fun_prop) ?_).neg
+    exact mul_ne_zero (mul_ne_zero two_ne_zero hρ.ne') (Real.sqrt_pos.2 hρ).ne'
+
 /-- **Lemma 3.3.13, Eq. (3.151):** the derivative in `ρ` of
 `G (x, ρ) = F (x ρ / (1 + x), ρ)`. -/
 theorem hasDerivAt_shcherbinaTirozziHardFunctional_self (α κ h τ : ℝ) {x ρ : ℝ} (hx : 0 ≤ x)
@@ -88,20 +107,10 @@ theorem hasDerivAt_shcherbinaTirozziHardFunctional_self (α κ h τ : ℝ) {x ρ
   set a : ℝ := τ * Real.sqrt (1 + x) with ha
   set m : ℝ → ℝ := fun r => a / Real.sqrt r with hm
   set m' : ℝ → ℝ := fun r => -(a / (2 * r * Real.sqrt r)) with hm'
-  have hmd : ∀ r, 0 < r → HasDerivAt m (m' r) r := fun r hr => by
-    have hsr := (Real.sqrt_pos.2 hr).ne'
-    have h := (hasDerivAt_const r a).div (Real.hasDerivAt_sqrt hr.ne') hsr
-    refine h.congr_deriv ?_
-    rw [hm', Real.sq_sqrt hr.le]
-    field_simp
-    ring
-  have hmc : ContinuousAt m' ρ := by
-    have hsr := (Real.sqrt_pos.2 hρ).ne'
-    refine (continuousAt_const.div (by fun_prop) ?_).neg
-    exact mul_ne_zero (mul_ne_zero two_ne_zero hρ.ne') hsr
+  obtain ⟨hmd, hmc⟩ := eventually_hasDerivAt_const_div_sqrt a hρ
   have hE := hasDerivAt_integral_log_gaussianTail (m := m) (σ := fun _ => -Real.sqrt x)
     (m' := m') (σ' := fun _ => 0) (t := ρ)
-    ((eventually_gt_nhds hρ).mono fun r hr => hmd r hr)
+    hmd
     (Eventually.of_forall fun r => hasDerivAt_const r _) hmc continuousAt_const
   have hrest : HasDerivAt (fun r => x / 2 + (Real.log r - Real.log (1 + x)) / 2 - κ * r +
       h ^ 2 * r / (2 * (1 + x))) (ρ⁻¹ / 2 - κ + h ^ 2 / (2 * (1 + x))) ρ := by
@@ -259,106 +268,211 @@ private theorem lt_of_hasDerivAt_neg_of_pos {f f' : ℝ → ℝ} {a x y : ℝ} (
     · rw [interior_Icc] at hw
       exact hneg w (hx.trans hw.1) (hw.2.trans_le hya)
 
+private theorem exists_pos_hasDerivAt_shcherbinaTirozziHardFunctional_ratio_deriv
+    {α h τ ρ x : ℝ} (hα : 0 ≤ α) (hτ : 0 ≤ τ) (hρ : 0 < ρ)
+    (hαh : α ≠ 0 ∨ h ≠ 0) (hx : 0 < x) :
+    ∃ D, 0 < D ∧ HasDerivAt (fun x => 1 - α *
+      (∫ z, mills (τ * Real.sqrt (1 + x) / Real.sqrt ρ + -Real.sqrt x * z) ^ 2
+        ∂(gaussianReal 0 1)) / x - h ^ 2 * ρ / (x * (1 + x))) D x := by
+  have hd := fun v => (hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl)
+  have hAm : Measurable fun v : ℝ => mills v :=
+    monotone_gaussianPDFReal_div_measureReal_Ici.measurable
+  have hA0 : ∀ v, 0 ≤ mills v := gaussianPDFReal_div_measureReal_Ici_nonneg
+  set A' : ℝ → ℝ := fun v => mills v ^ 2 - v * mills v with hA'
+  have h1x : 0 < 1 + x := by linarith
+  have hsx := (Real.sqrt_pos.2 hx).ne'
+  have hs1 := (Real.sqrt_pos.2 h1x).ne'
+  have hsρ := (Real.sqrt_pos.2 hρ).ne'
+  set m : ℝ → ℝ := fun y => τ * Real.sqrt (1 + y) / Real.sqrt ρ with hm
+  set σ : ℝ → ℝ := fun y => -Real.sqrt y with hσ
+  set m' : ℝ → ℝ := fun y => τ / (2 * Real.sqrt (1 + y) * Real.sqrt ρ) with hm'
+  set σ' : ℝ → ℝ := fun y => -(1 / (2 * Real.sqrt y)) with hσ'
+  obtain ⟨hmd, hσd, hmc, hσc⟩ := hasDerivAt_ratio_tail_args τ hx hρ
+  obtain ⟨hM'i, hM⟩ := hasDerivAt_integral_sq_gaussianPDFReal_div_measureReal_Ici_comp
+    (m := m) (σ := σ) (m' := m') (σ' := σ') (t := x)
+    hmd hσd hmc hσc
+  set M' := ∫ z, 2 * mills (m x + σ x * z) * A' (m x + σ x * z) * (m' x + σ' x * z)
+    ∂(gaussianReal 0 1) with hM'
+  set M := ∫ z, mills (m x + σ x * z) ^ 2 ∂(gaussianReal 0 1) with hMdef
+  have h0 : HasDerivAt (fun y : ℝ => 1 + y) 1 x := (hasDerivAt_id x).const_add 1
+  have hfull := (((hM.const_mul α).div (hasDerivAt_id x) hx.ne').const_sub 1).sub
+    ((hasDerivAt_const x (h ^ 2 * ρ)).div ((hasDerivAt_id x).mul h0)
+      (mul_ne_zero hx.ne' h1x.ne'))
+  refine ⟨_, ?_, hfull⟩
+  simp only [id_eq, Pi.mul_apply, zero_mul, zero_sub, mul_one, one_mul]
+  -- the key positivity: `x M' < M`
+  set e : ℝ := τ / (Real.sqrt (1 + x) * Real.sqrt ρ) with he
+  have he0 : 0 ≤ e := div_nonneg hτ (by positivity)
+  set G : ℝ → ℝ := fun z => mills (m x + σ x * z) ^ 2 -
+    x * (2 * mills (m x + σ x * z) * A' (m x + σ x * z) * (m' x + σ' x * z)) with hG
+  have hlin : ∀ z, x * (2 * (m' x + σ' x * z)) = (m x + σ x * z) - e := fun z => by
+    have h1 : Real.sqrt (1 + x) ^ 2 = 1 + x := Real.sq_sqrt h1x.le
+    have h2 : Real.sqrt x ^ 2 = x := Real.sq_sqrt hx.le
+    simp only [hm, hσ, hm', hσ', he]
+    set a := Real.sqrt (1 + x)
+    set b := Real.sqrt x
+    field_simp
+    linear_combination (-τ * b) * h1 + (z * Real.sqrt ρ * a) * h2
+  have hGpos : ∀ z, 0 < G z := fun z => by
+    set v := m x + σ x * z with hv
+    have hpos : 0 < mills v := div_pos (gaussianPDFReal_pos _ _ _ one_ne_zero)
+      (measureReal_gaussianReal_Ici_pos v)
+    have hG' : G z = mills v ^ 2 * (1 - v * mills v + v ^ 2) + e * (mills v * A' v) := by
+      have h1 : x * (2 * mills v * A' v * (m' x + σ' x * z)) =
+          mills v * A' v * (v - e) := by
+        rw [← hlin z]; ring
+      have h0 : G z = mills v ^ 2 - x * (2 * mills v * A' v * (m' x + σ' x * z)) := rfl
+      rw [h0, h1]
+      simp only [hA']
+      ring
+    have hstrict : v * mills v < 1 + v ^ 2 := by
+      rw [← mul_div_assoc, div_lt_iff₀ (measureReal_gaussianReal_Ici_pos v)]
+      exact mul_gaussianPDFReal_lt_one_add_sq_mul v
+    rw [hG']
+    exact add_pos_of_pos_of_nonneg (mul_pos (pow_pos hpos 2) (by linarith))
+      (mul_nonneg he0 (mul_nonneg hpos.le (hd v).2))
+  have hMi : Integrable (fun z => mills (m x + σ x * z) ^ 2) (gaussianReal 0 1) :=
+    (integrable_gaussianPDFReal_div_measureReal_Ici_comp (m x) (σ x)).2.2
+  have hGi : Integrable G (gaussianReal 0 1) := hMi.sub (hM'i.const_mul x)
+  have hGint : ∫ z, G z ∂(gaussianReal 0 1) = M - x * M' := by
+    rw [hMdef, hM', ← integral_const_mul]
+    exact integral_sub hMi (hM'i.const_mul x)
+  have hGI : 0 < ∫ z, G z ∂(gaussianReal 0 1) := by
+    rw [integral_pos_iff_support_of_nonneg (fun z => (hGpos z).le) hGi,
+      show Function.support G = univ from eq_univ_of_forall fun z => (hGpos z).ne',
+      measure_univ]
+    exact one_pos
+  have hkey : 0 < M - x * M' := hGint ▸ hGI
+  have e1 : -((α * M' * x - α * M) / x ^ 2) -
+      -(h ^ 2 * ρ * (1 + x + x)) / (x * (1 + x)) ^ 2 =
+      α * (M - x * M') / x ^ 2 + h ^ 2 * ρ * (1 + 2 * x) / (x * (1 + x)) ^ 2 := by ring
+  rw [e1]
+  have t1 : 0 ≤ α * (M - x * M') / x ^ 2 :=
+    div_nonneg (mul_nonneg hα hkey.le) (sq_nonneg _)
+  have t2 : 0 ≤ h ^ 2 * ρ * (1 + 2 * x) / (x * (1 + x)) ^ 2 :=
+    div_nonneg (mul_nonneg (mul_nonneg (sq_nonneg _) hρ.le) (by linarith)) (sq_nonneg _)
+  rcases hαh with hα' | hh
+  · exact add_pos_of_pos_of_nonneg (div_pos (mul_pos (hα.lt_of_ne' hα') hkey) (by positivity))
+      t2
+  · have hh2 : 0 < h ^ 2 := by positivity
+    exact add_pos_of_nonneg_of_pos t1 (div_pos (mul_pos (mul_pos hh2 hρ) (by linarith))
+      (by positivity))
+
 /-- **Proposition 3.3.11, second part:** `x ↦ 1 - α 𝔼 A² / x - h² ρ / (x (1 + x))` is strictly
 increasing on `(0, ∞)` unless `α = h = 0`. -/
 theorem strictMonoOn_shcherbinaTirozziHardFunctional_ratio_deriv {α h τ ρ : ℝ} (hα : 0 ≤ α)
     (hτ : 0 ≤ τ) (hρ : 0 < ρ) (hαh : α ≠ 0 ∨ h ≠ 0) :
     StrictMonoOn (fun x => 1 - α * (∫ z, mills (τ * Real.sqrt (1 + x) / Real.sqrt ρ +
         -Real.sqrt x * z) ^ 2 ∂(gaussianReal 0 1)) / x - h ^ 2 * ρ / (x * (1 + x))) (Ioi 0) := by
-  have hd := fun v => (hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl)
-  have hAm : Measurable fun v : ℝ => mills v :=
-    monotone_gaussianPDFReal_div_measureReal_Ici.measurable
-  have hA0 : ∀ v, 0 ≤ mills v := gaussianPDFReal_div_measureReal_Ici_nonneg
-  set A' : ℝ → ℝ := fun v => mills v ^ 2 - v * mills v with hA'
-  -- derivative at every `x > 0`
-  have key : ∀ x ∈ Ioi (0 : ℝ), ∃ D, 0 < D ∧ HasDerivAt (fun x => 1 - α *
-      (∫ z, mills (τ * Real.sqrt (1 + x) / Real.sqrt ρ + -Real.sqrt x * z) ^ 2
-        ∂(gaussianReal 0 1)) / x - h ^ 2 * ρ / (x * (1 + x))) D x := by
-    intro x (hx : 0 < x)
-    have h1x : 0 < 1 + x := by linarith
-    have hsx := (Real.sqrt_pos.2 hx).ne'
-    have hs1 := (Real.sqrt_pos.2 h1x).ne'
-    have hsρ := (Real.sqrt_pos.2 hρ).ne'
-    set m : ℝ → ℝ := fun y => τ * Real.sqrt (1 + y) / Real.sqrt ρ with hm
-    set σ : ℝ → ℝ := fun y => -Real.sqrt y with hσ
-    set m' : ℝ → ℝ := fun y => τ / (2 * Real.sqrt (1 + y) * Real.sqrt ρ) with hm'
-    set σ' : ℝ → ℝ := fun y => -(1 / (2 * Real.sqrt y)) with hσ'
-    obtain ⟨hmd, hσd, hmc, hσc⟩ := hasDerivAt_ratio_tail_args τ hx hρ
-    obtain ⟨hM'i, hM⟩ := hasDerivAt_integral_sq_gaussianPDFReal_div_measureReal_Ici_comp
-      (m := m) (σ := σ) (m' := m') (σ' := σ') (t := x)
-      hmd hσd hmc hσc
-    set M' := ∫ z, 2 * mills (m x + σ x * z) * A' (m x + σ x * z) * (m' x + σ' x * z)
-      ∂(gaussianReal 0 1) with hM'
-    set M := ∫ z, mills (m x + σ x * z) ^ 2 ∂(gaussianReal 0 1) with hMdef
-    have h0 : HasDerivAt (fun y : ℝ => 1 + y) 1 x := (hasDerivAt_id x).const_add 1
-    have hfull := (((hM.const_mul α).div (hasDerivAt_id x) hx.ne').const_sub 1).sub
-      ((hasDerivAt_const x (h ^ 2 * ρ)).div ((hasDerivAt_id x).mul h0)
-        (mul_ne_zero hx.ne' h1x.ne'))
-    refine ⟨_, ?_, hfull⟩
-    simp only [id_eq, Pi.mul_apply, zero_mul, zero_sub, mul_one, one_mul]
-    -- the key positivity: `x M' < M`
-    set e : ℝ := τ / (Real.sqrt (1 + x) * Real.sqrt ρ) with he
-    have he0 : 0 ≤ e := div_nonneg hτ (by positivity)
-    set G : ℝ → ℝ := fun z => mills (m x + σ x * z) ^ 2 -
-      x * (2 * mills (m x + σ x * z) * A' (m x + σ x * z) * (m' x + σ' x * z)) with hG
-    have hlin : ∀ z, x * (2 * (m' x + σ' x * z)) = (m x + σ x * z) - e := fun z => by
-      have h1 : Real.sqrt (1 + x) ^ 2 = 1 + x := Real.sq_sqrt h1x.le
-      have h2 : Real.sqrt x ^ 2 = x := Real.sq_sqrt hx.le
-      simp only [hm, hσ, hm', hσ', he]
-      set a := Real.sqrt (1 + x)
-      set b := Real.sqrt x
-      field_simp
-      linear_combination (-τ * b) * h1 + (z * Real.sqrt ρ * a) * h2
-    have hGpos : ∀ z, 0 < G z := fun z => by
-      set v := m x + σ x * z with hv
-      have hpos : 0 < mills v := div_pos (gaussianPDFReal_pos _ _ _ one_ne_zero)
-        (measureReal_gaussianReal_Ici_pos v)
-      have hG' : G z = mills v ^ 2 * (1 - v * mills v + v ^ 2) + e * (mills v * A' v) := by
-        have h1 : x * (2 * mills v * A' v * (m' x + σ' x * z)) =
-            mills v * A' v * (v - e) := by
-          rw [← hlin z]; ring
-        have h0 : G z = mills v ^ 2 - x * (2 * mills v * A' v * (m' x + σ' x * z)) := rfl
-        rw [h0, h1]
-        simp only [hA']
-        ring
-      have hstrict : v * mills v < 1 + v ^ 2 := by
-        rw [← mul_div_assoc, div_lt_iff₀ (measureReal_gaussianReal_Ici_pos v)]
-        exact mul_gaussianPDFReal_lt_one_add_sq_mul v
-      rw [hG']
-      exact add_pos_of_pos_of_nonneg (mul_pos (pow_pos hpos 2) (by linarith))
-        (mul_nonneg he0 (mul_nonneg hpos.le (hd v).2))
-    have hMi : Integrable (fun z => mills (m x + σ x * z) ^ 2) (gaussianReal 0 1) :=
-      (integrable_gaussianPDFReal_div_measureReal_Ici_comp (m x) (σ x)).2.2
-    have hGi : Integrable G (gaussianReal 0 1) := hMi.sub (hM'i.const_mul x)
-    have hGint : ∫ z, G z ∂(gaussianReal 0 1) = M - x * M' := by
-      rw [hMdef, hM', ← integral_const_mul]
-      exact integral_sub hMi (hM'i.const_mul x)
-    have hGI : 0 < ∫ z, G z ∂(gaussianReal 0 1) := by
-      rw [integral_pos_iff_support_of_nonneg (fun z => (hGpos z).le) hGi,
-        show Function.support G = univ from eq_univ_of_forall fun z => (hGpos z).ne',
-        measure_univ]
-      exact one_pos
-    have hkey : 0 < M - x * M' := hGint ▸ hGI
-    have e1 : -((α * M' * x - α * M) / x ^ 2) -
-        -(h ^ 2 * ρ * (1 + x + x)) / (x * (1 + x)) ^ 2 =
-        α * (M - x * M') / x ^ 2 + h ^ 2 * ρ * (1 + 2 * x) / (x * (1 + x)) ^ 2 := by ring
-    rw [e1]
-    have t1 : 0 ≤ α * (M - x * M') / x ^ 2 :=
-      div_nonneg (mul_nonneg hα hkey.le) (sq_nonneg _)
-    have t2 : 0 ≤ h ^ 2 * ρ * (1 + 2 * x) / (x * (1 + x)) ^ 2 :=
-      div_nonneg (mul_nonneg (mul_nonneg (sq_nonneg _) hρ.le) (by linarith)) (sq_nonneg _)
-    rcases hαh with hα' | hh
-    · exact add_pos_of_pos_of_nonneg (div_pos (mul_pos (hα.lt_of_ne' hα') hkey) (by positivity))
-        t2
-    · have hh2 : 0 < h ^ 2 := by positivity
-      exact add_pos_of_nonneg_of_pos t1 (div_pos (mul_pos (mul_pos hh2 hρ) (by linarith))
-        (by positivity))
   refine strictMonoOn_of_deriv_pos (convex_Ioi 0) (fun x hx => ?_) fun x hx => ?_
-  · obtain ⟨D, -, hD⟩ := key x hx
+  · obtain ⟨D, -, hD⟩ :=
+      exists_pos_hasDerivAt_shcherbinaTirozziHardFunctional_ratio_deriv hα hτ hρ hαh hx
     exact hD.continuousAt.continuousWithinAt
   · rw [interior_Ioi] at hx
-    obtain ⟨D, hD0, hD⟩ := key x hx
+    obtain ⟨D, hD0, hD⟩ :=
+      exists_pos_hasDerivAt_shcherbinaTirozziHardFunctional_ratio_deriv hα hτ hρ hαh hx
     rwa [hD.deriv]
+
+/-- **Proposition 3.3.11, overlap inequality (3.150).** The scaled overlap derivative is strictly
+increasing at each positive `x` when the load or the field is nonzero. -/
+theorem deriv_mul_deriv_shcherbinaTirozziHardFunctional_ratio_pos {α κ h τ x ρ : ℝ}
+    (hα : 0 ≤ α) (hτ : 0 ≤ τ) (hρ : 0 < ρ) (hαh : α ≠ 0 ∨ h ≠ 0) (hx : 0 < x) :
+    0 < deriv (fun y => (1 + y) / y * deriv
+      (fun z => shcherbinaTirozziHardFunctional α κ h τ (z * ρ / (1 + z)) ρ) y) x := by
+  let K (y : ℝ) := 1 - α * (∫ z, mills (τ * Real.sqrt (1 + y) / Real.sqrt ρ +
+    -Real.sqrt y * z) ^ 2 ∂gaussianReal 0 1) / y - h ^ 2 * ρ / (y * (1 + y))
+  obtain ⟨D, hD, hd⟩ := exists_pos_hasDerivAt_shcherbinaTirozziHardFunctional_ratio_deriv
+    hα hτ hρ hαh hx
+  have hk : HasDerivAt K D x := hd
+  have he : (fun y => (1 + y) / y * deriv
+      (fun z => shcherbinaTirozziHardFunctional α κ h τ (z * ρ / (1 + z)) ρ) y) =ᶠ[𝓝 x]
+      fun y => K y / 2 := by
+    filter_upwards [eventually_gt_nhds hx] with y hy
+    rw [(hasDerivAt_shcherbinaTirozziHardFunctional_ratio α κ h τ hy hρ).deriv]
+    change (1 + y) / y * (y / (2 * (1 + y)) * K y) = K y / 2
+    have h1 : 1 + y ≠ 0 := by positivity
+    field_simp [hy.ne', h1]
+  rw [((hk.div_const 2).congr_of_eventuallyEq he).deriv]
+  positivity
+
+private theorem antitoneOn_mul_integral_mills_div_mul_sqrt {α a b : ℝ}
+    (hα : 0 ≤ α) (ha : 0 ≤ a) :
+    AntitoneOn (fun r => α * a / (r * Real.sqrt r) *
+      (∫ z, mills (a / Real.sqrt r + b * z) ∂gaussianReal 0 1)) (Ioi 0) := by
+  intro r (hr : 0 < r) s (hs : 0 < s) hrs
+  have hrs' : Real.sqrt r ≤ Real.sqrt s := Real.sqrt_le_sqrt hrs
+  have hsr := Real.sqrt_pos.mpr hr
+  have hI : ∫ z, mills (a / Real.sqrt s + b * z) ∂gaussianReal 0 1 ≤
+      ∫ z, mills (a / Real.sqrt r + b * z) ∂gaussianReal 0 1 := by
+    refine integral_mono (integrable_gaussianPDFReal_div_measureReal_Ici_comp _ _).1
+      (integrable_gaussianPDFReal_div_measureReal_Ici_comp _ _).1 fun z =>
+      monotone_gaussianPDFReal_div_measureReal_Ici (add_le_add ?_ le_rfl)
+    exact div_le_div_of_nonneg_left ha hsr hrs'
+  have hc : α * a / (s * Real.sqrt s) ≤ α * a / (r * Real.sqrt r) :=
+    div_le_div_of_nonneg_left (mul_nonneg hα ha) (mul_pos hr hsr)
+      (mul_le_mul hrs hrs' hsr.le hs.le)
+  exact mul_le_mul hc hI (integral_nonneg fun _ => gaussianPDFReal_div_measureReal_Ici_nonneg _)
+    (div_nonneg (mul_nonneg hα ha) (by positivity))
+
+private theorem exists_abs_deriv_mills_le_mul_one_add_abs_sq :
+    ∃ C : ℝ, ∀ v : ℝ, |mills v ^ 2 - v * mills v| ≤ C * (1 + |v|) ^ 2 := by
+  obtain ⟨C, hC₀, hC⟩ := exists_gaussianPDFReal_div_measureReal_Ici_le
+  let B := C + 1
+  refine ⟨B ^ 2 + B, fun v => ?_⟩
+  have hB : mills v ≤ B * (1 + |v|) := (hC v).trans (by
+    dsimp only [B]
+    nlinarith [mul_nonneg hC₀ (abs_nonneg v)])
+  obtain ⟨-, hd⟩ := hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl
+  have hA := gaussianPDFReal_div_measureReal_Ici_nonneg v
+  have hv : |v| ≤ 1 + |v| := by linarith
+  rw [abs_of_nonneg hd]
+  calc
+    _ ≤ mills v ^ 2 + |v| * mills v := by
+      linarith [mul_le_mul_of_nonneg_right (neg_le_abs v) hA]
+    _ ≤ (B * (1 + |v|)) ^ 2 + (1 + |v|) * (B * (1 + |v|)) := by
+      exact add_le_add (pow_le_pow_left₀ hA hB 2)
+        (mul_le_mul hv hB hA (by positivity))
+    _ = _ := by ring
+
+/-- **Proposition 3.3.11, radius inequality (3.150).** The second radius derivative of
+`G (x, ρ) = F (x * ρ / (1 + x), ρ)` is strictly negative. -/
+theorem deriv_deriv_shcherbinaTirozziHardFunctional_self_neg {α κ h τ x ρ : ℝ}
+    (hα : 0 ≤ α) (hτ : 0 ≤ τ) (hx : 0 ≤ x) (hρ : 0 < ρ) :
+    deriv (deriv (fun r => shcherbinaTirozziHardFunctional α κ h τ (x * r / (1 + x)) r)) ρ < 0 := by
+  let a := τ * Real.sqrt (1 + x)
+  let b := -Real.sqrt x
+  let m (r : ℝ) := a / Real.sqrt r
+  let m' (r : ℝ) := -(a / (2 * r * Real.sqrt r))
+  let P (r : ℝ) := α * a / (r * Real.sqrt r) * ∫ z, mills (m r + b * z) ∂gaussianReal 0 1
+  have ha : 0 ≤ a := mul_nonneg hτ (Real.sqrt_nonneg _)
+  have hPanti : AntitoneOn P (Ioi 0) := antitoneOn_mul_integral_mills_div_mul_sqrt hα ha
+  have hPnonpos : deriv P ρ ≤ 0 := by
+    rw [← derivWithin_of_isOpen isOpen_Ioi hρ]
+    exact hPanti.derivWithin_nonpos
+  obtain ⟨hmd, hmc⟩ := eventually_hasDerivAt_const_div_sqrt a hρ
+  obtain ⟨C, hC⟩ := exists_abs_deriv_mills_le_mul_one_add_abs_sq
+  have hi := hasDerivAt_integral_comp_add_mul_gaussianReal
+    (f := fun v => mills v) (m := m) (m' := m') (σ := fun _ => b) (σ' := fun _ => 0)
+    (C := C) (k := 2) (t := ρ)
+    (fun v => (hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl).1) hC
+    hmd
+    (Eventually.of_forall fun r => hasDerivAt_const r b) hmc continuousAt_const
+  have hlead := (hasDerivAt_const ρ (α * a)).div
+    ((hasDerivAt_id ρ).mul (Real.hasDerivAt_sqrt hρ.ne'))
+    (mul_ne_zero hρ.ne' (Real.sqrt_pos.2 hρ).ne')
+  have hP : DifferentiableAt ℝ P ρ := (hlead.mul hi).differentiableAt
+  have hd := ((((hP.hasDerivAt.add ((hasDerivAt_id ρ).inv hρ.ne')).sub_const (2 * κ)).add_const
+    (h ^ 2 / (1 + x))).div_const 2)
+  have heq : (deriv (fun r => shcherbinaTirozziHardFunctional α κ h τ (x * r / (1 + x)) r))
+      =ᶠ[𝓝 ρ] fun r => (P r + r⁻¹ - 2 * κ + h ^ 2 / (1 + x)) / 2 :=
+    (eventually_gt_nhds hρ).mono fun r hr => by
+      rw [(hasDerivAt_shcherbinaTirozziHardFunctional_self α κ h τ hx hr).deriv]
+      simp only [P, a, m, b, mul_assoc]
+  have he := (hd.congr_of_eventuallyEq heq).deriv
+  rw [he]
+  have hp : (0 : ℝ) < ρ ^ 2 := by positivity
+  have hneg : -(1 : ℝ) / ρ ^ 2 < 0 := div_neg_of_neg_of_pos (by norm_num) hp
+  simpa only [id_eq, neg_div] using (show (deriv P ρ + -(1 : ℝ) / ρ ^ 2) / 2 < 0 by linarith)
 
 /-- **Proposition 3.3.11, first part:** `ρ ↦ 2 ∂G/∂ρ` is strictly decreasing on `(0, ∞)`. -/
 theorem strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv {α τ x : ℝ} (κ h : ℝ)
@@ -366,26 +480,12 @@ theorem strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv {α τ x : ℝ} 
     StrictAntiOn (fun ρ => α * τ * Real.sqrt (1 + x) / (ρ * Real.sqrt ρ) *
         (∫ z, mills (τ * Real.sqrt (1 + x) / Real.sqrt ρ + -Real.sqrt x * z)
           ∂(gaussianReal 0 1)) + ρ⁻¹ - 2 * κ + h ^ 2 / (1 + x)) (Ioi 0) := by
-  intro ρ (hρ : 0 < ρ) ρ' (hρ' : 0 < ρ') hlt
-  have hA0 : ∀ v, 0 ≤ mills v := gaussianPDFReal_div_measureReal_Ici_nonneg
-  have hs : Real.sqrt ρ ≤ Real.sqrt ρ' := Real.sqrt_le_sqrt hlt.le
-  have hsρ : 0 < Real.sqrt ρ := Real.sqrt_pos.2 hρ
-  have hI : ∫ z, mills (τ * Real.sqrt (1 + x) / Real.sqrt ρ' + -Real.sqrt x * z)
-        ∂(gaussianReal 0 1) ≤
-      ∫ z, mills (τ * Real.sqrt (1 + x) / Real.sqrt ρ + -Real.sqrt x * z)
-        ∂(gaussianReal 0 1) := by
-    refine integral_mono (integrable_gaussianPDFReal_div_measureReal_Ici_comp _ _).1
-      (integrable_gaussianPDFReal_div_measureReal_Ici_comp _ _).1 fun z =>
-      monotone_gaussianPDFReal_div_measureReal_Ici (add_le_add ?_ le_rfl)
-    exact div_le_div_of_nonneg_left (mul_nonneg hτ (Real.sqrt_nonneg _)) hsρ hs
-  have hc : α * τ * Real.sqrt (1 + x) / (ρ' * Real.sqrt ρ') ≤
-      α * τ * Real.sqrt (1 + x) / (ρ * Real.sqrt ρ) :=
-    div_le_div_of_nonneg_left (mul_nonneg (mul_nonneg hα hτ) (Real.sqrt_nonneg _))
-      (mul_pos hρ hsρ) (mul_le_mul hlt.le hs hsρ.le hρ'.le)
-  have hprod := mul_le_mul hc hI (integral_nonneg fun _ => hA0 _)
-    (div_nonneg (mul_nonneg (mul_nonneg hα hτ) (Real.sqrt_nonneg _)) (by positivity))
-  have hinv : ρ'⁻¹ < ρ⁻¹ := inv_strictAnti₀ hρ hlt
-  dsimp only
+  intro ρ hρ ρ' hρ' hlt
+  have hmono := antitoneOn_mul_integral_mills_div_mul_sqrt hα
+    (mul_nonneg hτ (Real.sqrt_nonneg (1 + x))) (b := -Real.sqrt x)
+  have hp := hmono hρ hρ' hlt.le
+  have hinv := inv_strictAnti₀ hρ hlt
+  simp only [mul_assoc] at hp ⊢
   linarith
 
 /-- The derivative of `F (q, ·)` at `ρ`, expressed in `x = q / (ρ - q)`. -/
@@ -561,6 +661,58 @@ theorem shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero {α τ x ρ 
   shcherbinaTirozziHardFunctional_ratio_lt_of_between κ h hα hτ hx hρ hy
     (hyx.lt_or_gt.symm.imp (fun h => ⟨le_rfl, h⟩) fun h => ⟨h, le_rfl⟩) hc
 
+private theorem div_sub_mul_div_one_add_eq_self {q ρ : ℝ} (hρ : ρ ≠ 0) (h : ρ - q ≠ 0) :
+    (q / (ρ - q)) * ρ / (1 + q / (ρ - q)) = q := by
+  field_simp
+  rw [sub_add_cancel, mul_div_cancel_right₀ _ hρ]
+
+private theorem hasDerivAt_comp_mul_div_one_add_of_hasDerivAt_zero {F : ℝ → ℝ} {q ρ : ℝ}
+    (hq : 0 < q) (hqρ : q < ρ) (hF : HasDerivAt F 0 q) :
+    let x := q / (ρ - q)
+    0 < x ∧ x * ρ / (1 + x) = q ∧
+      HasDerivAt (fun y => F (y * ρ / (1 + y))) 0 x := by
+  intro x
+  have hx : 0 < x := div_pos hq (sub_pos.mpr hqρ)
+  have hqx : x * ρ / (1 + x) = q :=
+    div_sub_mul_div_one_add_eq_self (hq.trans hqρ).ne' (sub_pos.mpr hqρ).ne'
+  have hinner := ((hasDerivAt_id x).mul_const ρ).div ((hasDerivAt_id x).const_add 1)
+    (show 1 + x ≠ 0 by positivity)
+  have hF' : HasDerivAt F 0 (x * ρ / (1 + x)) := by rwa [hqx]
+  refine ⟨hx, hqx, ?_⟩
+  simpa only [zero_mul, Function.comp_def, Pi.div_apply, id_eq] using hF'.comp x hinner
+
+/-- **Corollary 3.3.12(b):** an interior critical overlap is a strict minimum of the hard
+functional at fixed radius. -/
+theorem shcherbinaTirozziHardFunctional_lt_of_hasDerivAt_q_zero {α κ h τ q ρ p : ℝ}
+    (hα : 0 ≤ α) (hτ : 0 ≤ τ) (hq : 0 < q) (hqρ : q < ρ) (hp : 0 < p) (hpρ : p < ρ)
+    (hpq : p ≠ q) (hc : HasDerivAt (fun z => shcherbinaTirozziHardFunctional α κ h τ z ρ) 0 q) :
+    shcherbinaTirozziHardFunctional α κ h τ q ρ <
+      shcherbinaTirozziHardFunctional α κ h τ p ρ := by
+  let x := q / (ρ - q)
+  let y := p / (ρ - p)
+  obtain ⟨hx, hqx, hdx⟩ := hasDerivAt_comp_mul_div_one_add_of_hasDerivAt_zero hq hqρ hc
+  have hρ := hq.trans hqρ
+  have hy : 0 < y := div_pos hp (sub_pos.mpr hpρ)
+  have hpy : y * ρ / (1 + y) = p :=
+    div_sub_mul_div_one_add_eq_self hρ.ne' (sub_pos.mpr hpρ).ne'
+  change x * ρ / (1 + x) = q at hqx
+  have hyx : y ≠ x := by
+    intro hxy
+    exact hpq (by rw [← hpy, ← hqx, hxy])
+  simpa only [hqx, hpy] using
+    shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero
+      (x := x) (y := y) κ h hα hτ hx hρ hy hyx hdx
+
+/-- **Corollary 3.3.12(b):** there is at most one interior critical overlap at fixed radius. -/
+theorem eq_of_hasDerivAt_shcherbinaTirozziHardFunctional_q_zero {α κ h τ q ρ p : ℝ}
+    (hα : 0 ≤ α) (hτ : 0 ≤ τ) (hq : 0 < q) (hqρ : q < ρ) (hp : 0 < p) (hpρ : p < ρ)
+    (hc : HasDerivAt (fun z => shcherbinaTirozziHardFunctional α κ h τ z ρ) 0 q)
+    (hd : HasDerivAt (fun z => shcherbinaTirozziHardFunctional α κ h τ z ρ) 0 p) : q = p := by
+  by_contra! hne
+  exact (shcherbinaTirozziHardFunctional_lt_of_hasDerivAt_q_zero hα hτ hq hqρ hp hpρ
+    hne.symm hc).not_gt
+      (shcherbinaTirozziHardFunctional_lt_of_hasDerivAt_q_zero hα hτ hp hpρ hq hqρ hne hd)
+
 /-- A zero of `ρ ↦ ∂G/∂ρ (x, ρ)` is a strict maximum of `ρ ↦ G (x, ρ)` on `(0, ∞)`. -/
 theorem shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero {α τ x ρ r : ℝ} (κ h : ℝ)
     (hα : 0 ≤ α) (hτ : 0 ≤ τ) (hx : 0 ≤ x) (hρ : 0 < ρ) (hr : 0 < r) (hrρ : r ≠ ρ)
@@ -605,26 +757,10 @@ theorem shcherbinaTirozziHardFunctional_ratio_critical (α κ h τ : ℝ) {q ρ 
         0 ρ := by
   intro x
   have hρ : 0 < ρ := hq.trans hqρ
-  have hs : 0 < ρ - q := sub_pos.2 hqρ
-  have hx : 0 < x := div_pos hq hs
-  have hqx : x * ρ / (1 + x) = q := by
-    have := hs.ne'
-    have := hρ.ne'
-    dsimp only [x]
-    field_simp
-    ring
+  obtain ⟨hx, hqx, hGx⟩ := hasDerivAt_comp_mul_div_one_add_of_hasDerivAt_zero hq hqρ hdq
+  change 0 < x at hx
+  change x * ρ / (1 + x) = q at hqx
   have h1x : 0 < 1 + x := by linarith
-  -- the `x`-derivative, by the chain rule
-  have hGx : HasDerivAt (fun y => shcherbinaTirozziHardFunctional α κ h τ (y * ρ / (1 + y)) ρ)
-      0 x := by
-    have hinner : HasDerivAt (fun y : ℝ => y * ρ / (1 + y)) (ρ / (1 + x) ^ 2) x := by
-      refine (((hasDerivAt_id x).mul_const ρ).div ((hasDerivAt_id x).const_add 1)
-        h1x.ne').congr_deriv ?_
-      simp only [id_eq]
-      ring
-    have h0 : HasDerivAt (fun q => shcherbinaTirozziHardFunctional α κ h τ q ρ) 0
-        (x * ρ / (1 + x)) := by rwa [hqx]
-    simpa only [zero_mul, Function.comp_def] using h0.comp x hinner
   -- the `ρ`-derivatives of `F (q, ·)` and `G (x, ·)` agree where `∂G/∂x` vanishes
   refine ⟨hx, hqx.symm, hGx, ?_⟩
   have hK := (hasDerivAt_shcherbinaTirozziHardFunctional_ratio α κ h τ hx hρ).unique hGx

@@ -42,7 +42,7 @@ nondecreasing, and its second derivative is nonpositive when `u` is concave (Tal
 @[expose] public section
 
 open MeasureTheory Set
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace ProbabilityTheory
 
@@ -129,6 +129,22 @@ theorem measurable_integral_mul_exp_comp_add_div {Ω : Type*} [MeasurableSpace �
   simpa only [one_mul] using
     measurable_integral_mul_exp_comp_add_gaussianReal hu (f := fun _ => 1) measurable_const ha c
 
+/-- A bounded observable averaged with the translated Boltzmann weight belongs to every
+`Lᵖ` of the finite measure on the shifts. -/
+theorem memLp_integral_mul_exp_comp_add_div_of_abs_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {u f : ℝ → ℝ} (hu : Measurable u) (hf : Measurable f)
+    {a : Ω → ℝ} (ha : Measurable a) (c : ℝ) {B : ℝ} (hB : ∀ x, |f x| ≤ B)
+    (hZ : ∀ᵐ ω ∂μ, Integrable (fun ξ => Real.exp (u (a ω + c * ξ))) (gaussianReal 0 1))
+    (p : ℝ≥0∞) :
+    MemLp (fun ω => (∫ ξ, f (a ω + c * ξ) * Real.exp (u (a ω + c * ξ)) ∂gaussianReal 0 1) /
+      ∫ ξ, Real.exp (u (a ω + c * ξ)) ∂gaussianReal 0 1) p μ := by
+  have hshift : Measurable (fun p : Ω × ℝ => a p.1 + c * p.2) :=
+    (ha.comp measurable_fst).add (measurable_snd.const_mul c)
+  have hm := memLp_integral_tilted_dep_of_ae_norm_le (Y := fun ω ξ => f (a ω + c * ξ))
+    (e := fun ω ξ => u (a ω + c * ξ)) (hu.comp hshift) (hf.comp hshift).stronglyMeasurable
+    hZ (ae_of_all _ fun ω => ae_of_all _ fun ξ => hB (a ω + c * ξ)) p
+  simpa only [integral_tilted_eq_div] using hm
+
 /-- Bounds `|u'| ≤ D` and `|u''| ≤ D₂` bound `u'' + u'²`. -/
 theorem abs_deriv_deriv_add_sq_deriv_le {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
     (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (x : ℝ) :
@@ -181,6 +197,19 @@ theorem hasDerivAt_integral_mul_exp_comp_add_gaussianReal (hu : Differentiable �
     (add_le_add (hB' _) ?_))
   rw [abs_mul]
   exact mul_le_mul (hB _) (hD _) (abs_nonneg _) hB0
+
+/-- A monotone potential remains monotone after taking the logarithm of its averaged exponential
+at a translated argument. The shift can have any law. -/
+theorem _root_.Monotone.log_integral_exp_add {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {u : ℝ → ℝ} (hu : Monotone u) {Z : Ω → ℝ}
+    (hi : ∀ x, Integrable (fun z => Real.exp (u (x + Z z))) μ) :
+    Monotone (fun x => Real.log (∫ z, Real.exp (u (x + Z z)) ∂μ)) := by
+  intro x y hxy
+  by_cases hμ : μ = 0
+  · simp [hμ]
+  have : NeZero μ := ⟨hμ⟩
+  exact Real.log_le_log (integral_exp_pos (hi x))
+    (integral_mono (hi x) (hi y) fun z => Real.exp_le_exp.mpr (hu (by gcongr)))
 
 /-- **Talagrand, Lemma 3.3.10:** the first two derivatives of `v x = log 𝔼 e^{u (x + c ξ)}` are
 `v' = A / Z` and `v'' = K / Z - (A / Z)²`, where `Z = 𝔼 e^{u}`, `A = 𝔼 u' e^{u}` and
@@ -358,21 +387,13 @@ theorem integral_deriv_two_add_sq_div_le_integral_sq_div {Ω : Type*} [Measurabl
       fun y => by
     simpa only [one_mul] using integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le hu1 hD
       (g := fun _ => 1) measurable_const (C := 1) (k := 0) (fun _ => by simp) y c
-  have hratio := fun (f : ℝ → ℝ) (B : ℝ) (hf : ∀ y, |f y| ≤ B) (y : ℝ) =>
-    abs_integral_mul_exp_comp_add_div_le hf (hexpi y)
-  refine integral_mono ?_ ?_ fun ω =>
+  have hZi := ae_of_all μ fun ω => hexpi (a ω)
+  have hKm := memLp_integral_mul_exp_comp_add_div_of_abs_le hum
+    ((measurable_deriv (deriv u)).add ((measurable_deriv u).pow_const 2)) ha c
+    (abs_deriv_deriv_add_sq_deriv_le hD hD₂) hZi 1
+  have hAm := memLp_integral_mul_exp_comp_add_div_of_abs_le hum (measurable_deriv u) ha c hD hZi 2
+  exact integral_mono (hKm.integrable le_rfl) hAm.integrable_sq fun ω =>
     integral_deriv_two_add_sq_mul_exp_div_le_sq hu hu1 hu2 hD hD₂ (a ω) c
-  · exact Integrable.of_bound (measurable_integral_mul_exp_comp_add_div hum
-      (f := fun y => deriv (deriv u) y + deriv u y ^ 2) ((measurable_deriv (deriv u)).add
-        ((measurable_deriv u).pow_const 2)) ha c).aestronglyMeasurable (D₂ + D ^ 2)
-      (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs]
-        exact hratio (fun y => deriv (deriv u) y + deriv u y ^ 2) _
-          (abs_deriv_deriv_add_sq_deriv_le hD hD₂) (a ω))
-  · exact Integrable.of_bound ((measurable_integral_mul_exp_comp_add_div hum (measurable_deriv u)
-      ha c).pow_const 2).aestronglyMeasurable (D ^ 2) (ae_of_all _ fun ω => by
-        rw [norm_pow, Real.norm_eq_abs]
-        exact pow_le_pow_left₀ (abs_nonneg _) (hratio (deriv u) D hD (a ω)) 2)
 
 /-- **Talagrand, Lemma 3.3.8, Eq. (3.138):** there is a universal `L` with
 `(𝔼 [ξ e^{u}] / 𝔼 e^{u})² ≤ (max ((τ - y) / c) 0)² + L` at `y + c ξ`, for every nondecreasing

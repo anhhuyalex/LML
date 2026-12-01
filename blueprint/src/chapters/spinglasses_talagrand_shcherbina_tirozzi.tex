@@ -4119,6 +4119,43 @@ Lemma~\ref{lem:sg-tal:st-ratio} to $v(\xi)=u(x+c\xi)$, which vanishes for $\xi\g
 parts gives $\mathbb E\,\xi e^{u(x+c\xi)}=c\,A(x)$.
 \end{proof}
 
+
+\begin{lemma}[Signs and averages of smoothing derivatives]
+\label{lem:sg-tal:st-smoothing-averages}
+  \lean{Monotone.log_integral_exp_add,
+        MeasureTheory.memLp_integral_tilted_dep_of_ae_norm_le,
+        ProbabilityTheory.memLp_integral_mul_exp_comp_add_div_of_abs_le,
+        SpinGlasses.shcherbinaTirozziR_eq_integral_deriv_sq_and_RBar_sub_R}
+  \leanok
+  \uses{lem:sg-tal:st-smoothing}
+\talsource{Lemma~3.3.10, Eq.~(3.144)}
+For a nondecreasing $u$, the map
+$x\mapsto\log\int e^{u(x+Z(z))}\,d\nu(z)$ is nondecreasing for any real shift $Z$ and
+any measure $\nu$, provided the exponential is integrable for every $x$. In particular,
+the Gaussian smoothed potential $v$ above has $v'\ge0$ when $u$ is nondecreasing.
+
+Under the twice differentiable hypotheses of Lemma~\ref{lem:sg-tal:st-smoothing},
+for any real $\alpha,q,c$, the parameters at smoothing scale $c$ satisfy
+\[
+r=\alpha\mathbb E v'(\sqrt q\,z)^2,\qquad
+\bar r-r=\alpha\mathbb E v''(\sqrt q\,z).
+\]
+Here $z$ is standard Gaussian. The Gaussian ratios in these identities lie in
+every $L^p$ of the shift law when their observables are bounded and the shift law is
+finite. Lean uses the two real integrals at $c=\sqrt{\rho-q}$ for the book's form.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-smoothing}
+Integrate the pointwise comparison from monotonicity of $u$, then apply the increasing
+logarithm to positive normalizers. If $\nu=0$, the result is constant. The derivative of
+a nondecreasing real function is nonnegative wherever it exists.
+
+The two ratios are measurable. Since the tilted law is a probability, the bound on the
+observable gives the same bound on the average, so both the first ratio squared and the
+second ratio are integrable. Substitute $v'=A/Z$ and $v''=K/Z-(A/Z)^2$ and integrate.
+\end{proof}
+
 \begin{theorem}[A priori bounds]\label{thm:sg-tal:st-rs-bounds}
   \lean{ConcaveOn.deriv_nonneg_of_forall_ge_eq,
         ConcaveOn.le_of_forall_ge_eq,
@@ -4331,20 +4368,26 @@ substituting this removes the terms containing $\mathbb EA(W)$.
 
 \begin{lemma}[Monotonicity of the derivatives]\label{lem:sg-tal:st-hard-monotone}
   \lean{SpinGlasses.strictMonoOn_shcherbinaTirozziHardFunctional_ratio_deriv,
-        SpinGlasses.strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv}
+        SpinGlasses.strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv,
+        SpinGlasses.deriv_deriv_shcherbinaTirozziHardFunctional_self_neg,
+        SpinGlasses.deriv_mul_deriv_shcherbinaTirozziHardFunctional_ratio_pos}
   \leanok
   \uses{lem:sg-tal:st-hard-derivatives}
 \talsource{Proposition~3.3.11}
-Let $\alpha\ge0$ and $\tau\ge0$. Then $\rho\mapsto2\,\partial G/\partial\rho$ is strictly decreasing on
-$(0,\infty)$. If moreover $\rho>0$ and $(\alpha,h)\ne(0,0)$, then
-$x\mapsto2\,\frac{1+x}{x}\,\partial G/\partial x$ is strictly increasing on $(0,\infty)$.
+Let $\alpha\ge0$ and $\tau\ge0$. For $x\ge0$, the second derivative $G_{\rho\rho}$
+is negative at every $\rho>0$ and $G_\rho$ is strictly decreasing there.
+If $\rho>0$ and $(\alpha,h)\ne(0,0)$, then
+$x\mapsto\frac{1+x}{x}\,G_x(x,\rho)$ has positive derivative and is strictly increasing
+on $(0,\infty)$.
 \end{lemma}
 \begin{proof}
   \leanok
   \uses{lem:sg-tal:st-hard-derivatives, lem:sg-tal:st-mills-growth}
 In $\rho$: the factor $\rho^{-3/2}$ and, since $A$ is nondecreasing and $W$ is nonincreasing in $\rho$, the
-expectation $\mathbb EA(W)$ are nonnegative and nonincreasing, while $1/\rho$ is strictly decreasing; no second
-derivative is needed. In $x$: put $M(x)=\mathbb EA(W)^2$. The derivative of the function is
+expectation $\mathbb EA(W)$ are nonnegative and nonincreasing. The Gaussian average is differentiable
+by the polynomial bound on $A'$, so the product has nonpositive derivative. The term $1/\rho$ has
+derivative $-1/\rho^2$, giving a strictly negative radius derivative in (3.151).
+In $x$: put $M(x)=\mathbb EA(W)^2$. The derivative of $2(1+x)G_x/x$ is
 $\alpha\,(M-xM')/x^2+h^2\rho(1+2x)/(x(1+x))^2$, and
 \[
 M-xM'=\mathbb E\Bigl[A(W)^2\bigl(1-WA(W)+W^2\bigr)+\frac{\tau}{\sqrt{1+x}\sqrt\rho}\,A(W)A'(W)\Bigr]>0,
@@ -4355,14 +4398,17 @@ by the strict inequality $vA(v)<1+v^2$ and $AA'\ge0$.
 \begin{lemma}[Strict minimum and strict maximum]\label{lem:sg-tal:st-hard-saddle}
   \lean{SpinGlasses.shcherbinaTirozziHardFunctional_ratio_lt_of_between,
         SpinGlasses.shcherbinaTirozziHardFunctional_ratio_lt_of_hasDerivAt_zero,
-        SpinGlasses.shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero}
+        SpinGlasses.shcherbinaTirozziHardFunctional_self_lt_of_hasDerivAt_zero,
+        SpinGlasses.shcherbinaTirozziHardFunctional_lt_of_hasDerivAt_q_zero,
+        SpinGlasses.eq_of_hasDerivAt_shcherbinaTirozziHardFunctional_q_zero}
   \leanok
   \uses{lem:sg-tal:st-hard-monotone}
 \talsource{Corollary~3.3.12}
 Let $\alpha\ge0$, $\tau\ge0$. If $x,\rho>0$ and $\partial G/\partial x(x,\rho)=0$, then $G(x,\rho)<G(y,\rho)$ for
 every $y>0$, $y\ne x$. If $x\ge0$, $\rho>0$ and $\partial G/\partial\rho(x,\rho)=0$, then $G(x,r)<G(x,\rho)$ for
 every $r>0$, $r\ne\rho$. More precisely, in the first case $G(y,\rho)<G(z,\rho)$ whenever $z>0$, $z\ne y$ and
-$y$ lies between $x$ and $z$.
+$y$ lies between $x$ and $z$. At fixed $\rho>0$, an interior critical point of
+$q\mapsto F(q,\rho)$ is a strict minimum on $0<q<\rho$. There is at most one such point.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -4370,6 +4416,10 @@ $y$ lies between $x$ and $z$.
 By Lemma~\ref{lem:sg-tal:st-hard-monotone} the derivative changes sign exactly once, from negative to positive in
 the first case and from positive to negative in the second. (If $\alpha=h=0$ then
 $2\frac{1+x}{x}\partial G/\partial x=1$ never vanishes, so the first case is empty.)
+For the minimum in $q$, the change $x=q/(\rho-q)$ has inverse $q=x\rho/(1+x)$.
+The chain rule sends an interior critical $q$ to a critical $x$. Transport the strict
+minimum through the inverse. Two distinct interior critical overlaps would each be
+strictly smaller than the other.
 \end{proof}
 
 \begin{theorem}[Uniqueness of the replica-symmetric solution]\label{thm:sg-tal:st-hard-uniqueness}
@@ -5538,16 +5588,41 @@ $u_j$.
 Formalized in \texttt{FreeEnergyLimit}.
 \end{proof}
 
+\begin{corollary}[Limsup of the free energy]\label{cor:sg-tal:st-hard-free-energy-limsup}
+  \lean{SpinGlasses.exists_smoothCutoff_tendsto_limsup_freeEnergy}
+  \leanok
+  \uses{cor:sg-tal:st-hard-free-energy-cutoff, thm:sg-tal:st-hard-existence}
+\talsource{Limsup form of Eq.~(3.128)}
+Let $\kappa>0$ and $\tau\ge0$, and fix $h$. Along any nontrivial filter let
+$n_i=N_i+1$ tend to infinity, with $M_i/n_i\to\alpha<2$. There are smooth concave
+cutoffs $u_j\le0$ with $e^{u_j}\to\mathbf 1_{[\tau,\infty)}$ pointwise such that
+\[
+\lim_{j\to\infty}\limsup_i\frac{1}{n_i}\mathbb E\log Z_{n_i,M_i}(u_j)
+ =F_\alpha(q_0,\rho_0)+\tfrac12\log(2e\pi).
+\]
+Here $(q_0,\rho_0)$ is the hard critical point at load $\alpha$, including the
+possible boundary point $q_0=0$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{cor:sg-tal:st-hard-free-energy-cutoff, thm:sg-tal:st-hard-existence}
+Choose the load bound $(\alpha+2)/2$. Eventually $M_i/n_i$ is below this bound.
+The critical branch is continuous on the resulting parameter interval, so its
+hard free-energy value converges to the critical value at $\alpha$. For each
+$\varepsilon>0$, the cutoff estimate holds with error $\varepsilon/4$ for all
+large $j$ and then all large systems in the filter. The limiting hard value
+and the finite-system hard value eventually differ by at most $\varepsilon/4$.
+The limsup for each such $j$ lies within $\varepsilon/2$ of the target.
+\end{proof}
+
 \begin{remark}[The two limits in (3.128)]
 \talsource{Eq.~(3.128)}
-
-The corollary quantifies first over the cutoff index and then over system
-size to a prescribed error. A literal iterated limit also requires proving
-that the inner large-system limit exists for each fixed cutoff. The
-quantitative estimate and this corollary leave that existence question
-open.
+The book uses the number of spins as its size variable. In Lean it is $N+1$.
+The limsup corollary gives the stated hard value along every growing family
+with converging loads. A literal inner limit still requires proving convergence
+at each fixed cutoff. The uniform estimate gives successively smaller errors
+by narrowing the cutoff.
 \end{remark}
-
 
 \section{Brascamp--Lieb inequalities and Herbst's iteration}
 \label{sec:sg-tal:st-brascamp-lieb}

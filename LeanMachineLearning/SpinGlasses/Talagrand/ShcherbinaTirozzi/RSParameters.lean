@@ -101,4 +101,43 @@ theorem shcherbinaTirozziRBar_comp_inv_mul (u : ℝ → ℝ) (α q σ : ℝ) {a 
   rw [hmap]
   ring
 
+/-- **Talagrand, Lemma 3.3.10, Eq. (3.144).** The RS parameter `r` averages the squared first
+derivative of the smoothed log weight, and `r̄ - r` averages its second derivative. -/
+theorem shcherbinaTirozziR_eq_integral_deriv_sq_and_RBar_sub_R
+    {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu₂ : Differentiable ℝ (deriv u))
+    (hu0 : ∀ x, u x ≤ 0) {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
+    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (α q c : ℝ) :
+    let v (y : ℝ) := Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1)
+    shcherbinaTirozziR u α q c = α * ∫ z, deriv v (Real.sqrt q * z) ^ 2 ∂gaussianReal 0 1 ∧
+      shcherbinaTirozziRBar u α q c - shcherbinaTirozziR u α q c =
+        α * ∫ z, deriv (deriv v) (Real.sqrt q * z) ∂gaussianReal 0 1 := by
+  intro v
+  let a (z : ℝ) := Real.sqrt q * z
+  let G := gaussianReal 0 1
+  let Z (y : ℝ) := ∫ ξ, Real.exp (u (y + c * ξ)) ∂G
+  let A (y : ℝ) := (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂G) / Z y
+  let K (y : ℝ) := (∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
+    Real.exp (u (y + c * ξ)) ∂G) / Z y
+  have h (y : ℝ) := hasDerivAt_log_integral_exp_comp_add_gaussianReal hu hu₂ hu0 hD hD₂ c y
+  have hA : deriv v = A := funext fun y => (h y).2.1.deriv
+  have hK (y : ℝ) : deriv A y = K y - A y ^ 2 := (h y).2.2.deriv
+  have hum := hu.continuous.measurable
+  have ha : Measurable a := by fun_prop
+  have hi (y : ℝ) := integrable_exp_comp_add_gaussianReal hum hu0 y c
+  have hZi := ae_of_all G fun z => hi (a z)
+  have hAi : Integrable (fun z => A (a z) ^ 2) G :=
+    (memLp_integral_mul_exp_comp_add_div_of_abs_le hum (measurable_deriv u) ha c
+      hD hZi 2).integrable_sq
+  have hKi : Integrable (fun z => K (a z)) G :=
+    (memLp_integral_mul_exp_comp_add_div_of_abs_le hum
+      ((measurable_deriv (deriv u)).add ((measurable_deriv u).pow_const 2)) ha c
+      (abs_deriv_deriv_add_sq_deriv_le hD hD₂) hZi 1).integrable le_rfl
+  constructor
+  · rw [hA]
+    rfl
+  · simp_rw [hA, hK]
+    change α * (∫ z, K (a z) ∂G) - α * (∫ z, A (a z) ^ 2 ∂G) =
+      α * ∫ z, K (a z) - A (a z) ^ 2 ∂G
+    rw [integral_sub hKi hAi, mul_sub]
+
 end SpinGlasses
