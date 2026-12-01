@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.Slope
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
 /-!
 # Derivatives on closed intervals: extension, Taylor remainder and Lipschitz bounds
@@ -22,6 +23,8 @@ public import Mathlib.Analysis.Convex.Slope
   `|φ''| ≤ C` on `(0, 1)`.
 * `norm_sub_sub_smul_le_of_weighted_hasDerivAt`: Taylor remainder with a bound on
   `(b - x) * ‖f''(x)‖`, allowing a singular second derivative at the right endpoint.
+* `norm_sub_sub_le_of_tendsto_deriv_of_weighted_iteratedDeriv_two`: the same with the
+  derivative at the left end given as a limit from the interior.
 * `abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`: mean-value Lipschitz bound on `[a, b]` from
   continuity on `[a, b]` and a bounded derivative on `(a, b)`.
 * `Convex.norm_sub_le_of_forall_hasDerivAt_line`: the analogue for a vector-valued function on a
@@ -221,6 +224,33 @@ theorem norm_sub_sub_smul_le_of_weighted_hasDerivAt
       ((continuous_id.sub continuous_const).continuousOn.smul continuousOn_const))).norm
   exact le_on_closure hlocal hc
     ((continuous_const.mul (continuous_id.sub continuous_const)).continuousOn) hy'
+
+/-- The weighted Taylor remainder on `[a, b]` when the derivative at the left end is the limit
+of the derivative from the interior. -/
+theorem norm_sub_sub_le_of_tendsto_deriv_of_weighted_iteratedDeriv_two
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {d₀ : E} {a b C : ℝ}
+    (hab : a < b) (hf : ContinuousOn f (Icc a b)) (hlim : Tendsto (deriv f) (𝓝[>] a) (𝓝 d₀))
+    (h : ∀ x ∈ Ioo a b, DifferentiableAt ℝ f x ∧ DifferentiableAt ℝ (deriv f) x ∧
+      (b - x) * ‖iteratedDeriv 2 f x‖ ≤ C) :
+    ‖f b - f a - (b - a) • d₀‖ ≤ C * (b - a) := by
+  let d := Function.update (deriv f) a d₀
+  have hd {x : ℝ} (hx : x ≠ a) : d x = deriv f x := Function.update_of_ne hx _ _
+  have hda : d a = d₀ := Function.update_self _ _ _
+  have hcont : ContinuousWithinAt d (Ico a b) a := by
+    refine continuousWithinAt_update_same.2 (hlim.mono_left (nhdsWithin_mono _ ?_))
+    exact fun x hx => lt_of_le_of_ne hx.1.1 (Ne.symm hx.2)
+  have hmain := norm_sub_sub_smul_le_of_weighted_hasDerivAt (f := f) (d := d) (C := C)
+    hab.le hf hcont
+    (fun x hx => by rw [hd hx.1.ne']; exact (h x hx).1.hasDerivAt)
+    (fun x hx => by
+      refine ⟨iteratedDeriv 2 f x, ?_, (h x hx).2.2⟩
+      have h2 : HasDerivAt (deriv f) (iteratedDeriv 2 f x) x := by
+        rw [iteratedDeriv_succ, iteratedDeriv_one]
+        exact (h x hx).2.1.hasDerivAt
+      exact h2.congr_of_eventuallyEq
+        ((eventually_ne_nhds hx.1.ne').mono fun y hy => hd hy))
+    b (right_mem_Icc.2 hab.le)
+  simpa only [hda, sub_sub] using hmain
 
 /-- A function on a convex set satisfies `‖g y - g x‖ ≤ B` if at every point `z` of the set its
 derivative along `y - x` exists and has norm at most `B`. No topology on the domain is needed. -/

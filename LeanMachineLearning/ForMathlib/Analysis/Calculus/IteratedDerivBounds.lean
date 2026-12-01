@@ -20,6 +20,19 @@ For `n = 3` these are the regularity assumptions in Talagrand's perceptron hypot
 
 @[expose] public section
 
+/-- A function which agrees near `x` with a function of `a * y` is twice differentiable at `x`
+if the latter function is twice differentiable at `a * x`. -/
+theorem differentiableAt_and_differentiableAt_deriv_of_eventuallyEq_comp_mul_left
+    {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f g : 𝕜 → F} {a x : 𝕜} (h : f =ᶠ[nhds x] fun y => g (a * y))
+    (hg : DifferentiableAt 𝕜 g (a * x)) (hg' : DifferentiableAt 𝕜 (deriv g) (a * x)) :
+    DifferentiableAt 𝕜 f x ∧ DifferentiableAt 𝕜 (deriv f) x := by
+  have hm : DifferentiableAt 𝕜 (fun y => a * y) x := differentiableAt_id.const_mul a
+  have hd : deriv f =ᶠ[nhds x] fun y => a • deriv g (a * y) :=
+    h.deriv.trans (.of_eq (funext fun y => deriv_comp_mul_left a g y))
+  exact ⟨(hg.comp x hm).congr_of_eventuallyEq h,
+    ((hg'.comp x hm).const_smul a).congr_of_eventuallyEq hd⟩
+
 /-- Iterated derivatives under a scalar change of the argument, including zero scaling.
 The identity for total derivatives requires no differentiability hypothesis. -/
 theorem iteratedDeriv_comp_mul_left {𝕜 F : Type*} [NontriviallyNormedField 𝕜]

@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 
 public import Mathlib.MeasureTheory.Integral.Pi
@@ -29,6 +31,8 @@ uniformly in `n`. This is the argument for Eqs. (3.97), (3.98) and (3.104) of Ta
 * `MeasureTheory.integral_integral_pi_tail_and_pow_le_of_exp_moment`: for a general observable.
 * `MeasureTheory.integral_integral_pi_overlap_tail_and_pow_le_of_exp_moment`: for the centred
   overlap of two replicas in an inner product space.
+* `MeasureTheory.integrable_and_integral_pi_prod_sq_le_of_exp_sq`: the square of a product of
+  variables read on a nonempty finite family of replicas, from exponential square moments.
 -/
 
 @[expose] public section
@@ -245,5 +249,61 @@ theorem integral_integral_pi_overlap_tail_and_pow_le_of_exp_moment {Ω α R F : 
   rw [abs_mul, abs_of_pos (inv_pos.2 hn0)]
   refine (mul_le_mul_of_nonneg_left hinner (inv_pos.2 hn0).le).trans_eq ?_
   ring
+
+/-- The square of a product of real variables, read on a nonempty finite family of independent
+replicas, possibly with repetitions, is controlled by their exponential square moments. The
+replicas can have different state spaces and laws. -/
+theorem integrable_and_integral_pi_prod_sq_le_of_exp_sq {I R : Type*} [Fintype I] [Nonempty I]
+    [Fintype R] {Γ : R → Type*} [∀ r, MeasurableSpace (Γ r)] (ν : ∀ r, Measure (Γ r))
+    [∀ r, IsProbabilityMeasure (ν r)] (a : I → R) {X : ∀ k, Γ (a k) → ℝ}
+    (hX : ∀ k, Measurable (X k)) {K : ℝ} (hK : 0 < K)
+    (hi : ∀ k, Integrable (fun x => Real.exp (X k x ^ 2 / K)) (ν (a k))) :
+    Integrable (fun σ : ∀ r, Γ r => (∏ k, X k (σ (a k))) ^ 2) (Measure.pi ν) ∧
+      ∫ σ, (∏ k, X k (σ (a k))) ^ 2 ∂(Measure.pi ν) ≤
+        (Fintype.card I - 1).factorial * K ^ Fintype.card I *
+          ∑ k, ∫ x, Real.exp (X k x ^ 2 / K) ∂(ν (a k)) := by
+  set m := Fintype.card I with hm
+  have hm₀ : m ≠ 0 := Fintype.card_ne_zero
+  have hm' : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hm₀
+  let C : ℝ := m.factorial * K ^ m
+  have hpow (x : ℝ) : x ^ (2 * m) ≤ C * Real.exp (x ^ 2 / K) :=
+    Real.pow_two_mul_le_factorial_mul_exp_sq_div x hK m
+  have hpt (σ : ∀ r, Γ r) :
+      (∏ k, X k (σ (a k))) ^ 2 ≤ (∑ k, X k (σ (a k)) ^ (2 * m)) / m := by
+    have h := prod_abs_le_sum_pow_div_card Finset.univ Finset.univ_nonempty
+      fun k => X k (σ (a k)) ^ 2
+    have e (k : I) : |X k (σ (a k)) ^ 2| = X k (σ (a k)) ^ 2 := abs_of_nonneg (sq_nonneg _)
+    simpa only [e, Finset.card_univ, ← hm, ← pow_mul, Finset.prod_pow] using h
+  have hXpow (k : I) : Integrable (fun x => X k x ^ (2 * m)) (ν (a k)) :=
+    ((hi k).const_mul C).mono' ((hX k).pow_const _).aestronglyMeasurable
+      (ae_of_all _ fun x => by
+        rw [Real.norm_of_nonneg (by rw [pow_mul]; positivity)]
+        exact hpow (X k x))
+  have hev (k : I) : Integrable (fun σ : ∀ r, Γ r => X k (σ (a k)) ^ (2 * m)) (Measure.pi ν) :=
+    (measurePreserving_eval ν (a k)).integrable_comp_of_integrable (hXpow k)
+  have hsum := integrable_finsetSum Finset.univ fun k _ => hev k
+  have hdom := hsum.div_const (m : ℝ)
+  have hprod : Integrable (fun σ : ∀ r, Γ r => (∏ k, X k (σ (a k))) ^ 2) (Measure.pi ν) :=
+    hdom.mono' ((Finset.measurable_prod _ fun k _ =>
+      (hX k).comp (measurable_pi_apply (a k))).pow_const 2).aestronglyMeasurable
+      (ae_of_all _ fun σ => by
+        rw [Real.norm_of_nonneg (sq_nonneg _)]
+        exact hpt σ)
+  refine ⟨hprod, (integral_mono hprod hdom hpt).trans ?_⟩
+  have heq (k : I) : ∫ σ : ∀ r, Γ r, X k (σ (a k)) ^ (2 * m) ∂(Measure.pi ν) =
+      ∫ x, X k x ^ (2 * m) ∂(ν (a k)) :=
+    integral_comp_eval (μ := ν) (i := a k) (hXpow k).aestronglyMeasurable
+  rw [integral_div, integral_finsetSum _ fun k _ => hev k]
+  simp only [heq]
+  have h2 (k : I) : ∫ x, X k x ^ (2 * m) ∂(ν (a k)) ≤
+      C * ∫ x, Real.exp (X k x ^ 2 / K) ∂(ν (a k)) := by
+    rw [← integral_const_mul]
+    exact integral_mono (hXpow k) ((hi k).const_mul C) fun x => hpow (X k x)
+  refine (div_le_div_of_nonneg_right (Finset.sum_le_sum fun k _ => h2 k)
+    (Nat.cast_nonneg m)).trans_eq ?_
+  have hC : C = m * ((m - 1).factorial * K ^ m) := by
+    dsimp only [C]
+    rw [← Nat.mul_factorial_pred hm₀, Nat.cast_mul, mul_assoc]
+  rw [← Finset.mul_sum, hC, mul_assoc (m : ℝ), mul_div_cancel_left₀ _ hm']
 
 end MeasureTheory

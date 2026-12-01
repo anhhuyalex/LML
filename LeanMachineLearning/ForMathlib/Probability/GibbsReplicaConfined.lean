@@ -88,6 +88,21 @@ theorem abs_mul_le_mul_prod_one_add_norm_pow {σ : R → E} {a b C D : ℝ} {m n
   rw [abs_mul, mul_mul_mul_comm]
   exact mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
 
+/-- A product of continuous linear functionals read on any finite family of replicas, possibly
+with repetitions, grows polynomially in the replicas. -/
+theorem norm_prod_apply_le_prod_one_add_norm_pow {𝕜 F I : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype I] (L : I → F →L[𝕜] 𝕜)
+    (σ : R → F) (a : I → R) :
+    ‖∏ z, L z (σ (a z))‖ ≤ (∏ z, ‖L z‖) * ∏ k, (1 + ‖σ k‖) ^ Fintype.card I := by
+  have hb (z : I) : ‖L z (σ (a z))‖ ≤ ‖L z‖ * ∏ k, (1 + ‖σ k‖) ^ 1 := by
+    refine ((L z).le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+    exact (le_add_of_nonneg_left zero_le_one).trans
+      (by simpa only [pow_one] using one_add_norm_pow_le_prod σ 1 (a z))
+  rw [norm_prod]
+  refine (Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun z _ => hb z).trans_eq ?_
+  simp only [pow_one, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
+    Finset.prod_pow]
+
 /-- A replica observable of polynomial growth times the product weight of confined energies is
 dominated by a product of one-replica functions. -/
 theorem abs_mul_exp_sum_le_of_confining {κ A B : ℝ} {e : E → ℝ}

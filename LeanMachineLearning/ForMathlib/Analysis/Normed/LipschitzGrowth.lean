@@ -50,3 +50,10 @@ theorem abs_sub_le_mul_abs_sub_of_abs_deriv_le {f : ℝ → ℝ} {D : ℝ} (hf :
   simpa only [Real.norm_eq_abs] using convex_univ.norm_image_sub_le_of_norm_deriv_le
     (f := f) (C := D) (fun z _ => hf z) (fun z _ => by simpa only [Real.norm_eq_abs] using hD z)
     (Set.mem_univ b) (Set.mem_univ a)
+
+/-- A bound `|f x - f 0| ≤ D * ‖x‖` and the lower bound `-D` at zero give the linear lower bound
+`-D * (1 + ‖x‖)` with the same constant. No regularity of `f` is used. -/
+theorem neg_mul_one_add_norm_le_of_abs_sub_apply_zero_le {E : Type*} [SeminormedAddCommGroup E]
+    {f : E → ℝ} {D : ℝ} (hf : ∀ x, |f x - f 0| ≤ D * ‖x‖) (h0 : -D ≤ f 0) (x : E) :
+    -D * (1 + ‖x‖) ≤ f x := by
+  linarith [neg_le_of_abs_le (hf x)]

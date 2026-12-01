@@ -264,6 +264,18 @@ theorem prod_abs_le_sum_pow {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (a : 
     _ ≤ ∑ j ∈ s, |a j| ^ s.card :=
         Finset.single_le_sum (f := fun j => |a j| ^ s.card) (fun j _ => by positivity) hj₀s
 
+/-- The sharp form of `prod_abs_le_sum_pow`: the product of `n = |s|` absolute values is at most
+the average of their `n`-th powers. -/
+theorem prod_abs_le_sum_pow_div_card {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (a : ι → ℝ) :
+    ∏ j ∈ s, |a j| ≤ (∑ j ∈ s, |a j| ^ s.card) / s.card := by
+  have hn : s.card ≠ 0 := Finset.card_ne_zero.2 hs
+  have hn' : (s.card : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  have h := Real.geom_mean_le_arith_mean_weighted s (fun _ => (s.card : ℝ)⁻¹)
+    (fun j => |a j| ^ s.card) (fun _ _ => by positivity)
+    (by rw [Finset.sum_const, nsmul_eq_mul, mul_inv_cancel₀ hn']) (fun _ _ => by positivity)
+  simp only [Real.pow_rpow_inv_natCast (abs_nonneg _) hn] at h
+  rwa [← Finset.mul_sum, inv_mul_eq_div] at h
+
 /-- Weighted AM-GM in the form used for all remainders: if `A ≤ c D'` and `D ≤ D'` then
 `A^s D^t ≤ c D'` for `s + t = 1`, `c ≥ 1`. -/
 theorem rpow_mul_rpow_le_of_le {A D D' c s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1)
