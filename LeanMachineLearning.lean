@@ -28,6 +28,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SaddleEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.BrascampLieb
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Bregman.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral

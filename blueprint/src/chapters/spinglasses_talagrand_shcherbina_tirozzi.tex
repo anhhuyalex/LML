@@ -5988,6 +5988,248 @@ from the variance bound. The squared-exponential bound in
 Theorem~\ref{thm:sg-tal:st-maurey} gives Gaussian tails for this law.
 \end{remark}
 
+\begin{lemma}[Weighted increment bound]
+  \label{lem:sg-tal:st-weighted-increment-bound}
+  \lean{MeasureTheory.lintegral_enorm_sq_le_lintegral_div_mul_lintegral,
+    MeasureTheory.ofReal_sq_intervalIntegral_le_lintegral_mul,
+    MeasureTheory.intervalIntegrable_of_lintegral_div_lt_top}
+  \leanok
+\talsource{Proof of Eq.~(3.158)}
+Let $y\le x$ and let $f',w$ be measurable on $(y,x)$ with $w>0$ almost everywhere there.
+Assume $w$ is integrable on $[y,x]$ and $\int_y^x w\le D$. Then, in $[0,\infty]$,
+\[
+\Bigl(\int_y^x f'\Bigr)^2\le \Bigl(\int_{(y,x)}\frac{f'^2}{w}\Bigr)\,D ,
+\]
+where the left side is $0$ if $f'$ is not integrable. If the integral of $f'^2/w$ is finite,
+then $f'$ is integrable on $[y,x]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Write $|f'|=(|f'|/\sqrt w)\sqrt w$ almost everywhere on $(y,x)$. The Cauchy--Schwarz inequality
+for nonnegative functions, valid in $[0,\infty]$, gives
+\[
+\Bigl(\int_{(y,x)}|f'|\Bigr)^2\le \int_{(y,x)}\frac{f'^2}{w}\cdot\int_{(y,x)}w .
+\]
+Now $|\int_y^x f'|\le\int_{(y,x)}|f'|$, and $\int_{(y,x)}w=\int_y^x w\le D$. If the first factor
+on the right is finite, so is the left side, so $f'$ is integrable.
+\end{proof}
+
+\begin{lemma}[Compact-interval estimate]
+  \label{lem:sg-tal:st-brascamp-lieb-compact}
+  \lean{MeasureTheory.lintegral_lintegral_le_of_le_lintegral_Ioo_mul}
+  \leanok
+  \uses{lem:sg-tal:st-weighted-increment-bound}
+\talsource{Proof of Eq.~(3.158)}
+Let $\alpha\le\beta$, let $T\subseteq\mathbb R$ be countable, and let $q\ge0$ be continuous on
+$[\alpha,\beta]$ with $q'(x)=-H'(x)q(x)$ for $x\in(\alpha,\beta)\setminus T$, where $H'$ is
+nondecreasing on $[\alpha,\beta]$. Let $G\colon\mathbb R\to[0,\infty]$ be measurable and let
+$\Delta\colon\mathbb R^2\to[0,\infty]$ be symmetric with
+\[
+\Delta(x,y)\le\Bigl(\int_{(y,x)}G\Bigr)\bigl(H'(x)-H'(y)\bigr)\qquad(\alpha\le y\le x\le\beta).
+\]
+Then
+\[
+\int_\alpha^\beta\!\!\int_\alpha^\beta \Delta(x,y)\,q(x)\,q(y)\,dy\,dx
+\le 2\Bigl(\int_\alpha^\beta q\Bigr)\int_\alpha^\beta G\,q .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-weighted-increment-bound}
+Replacing $q$ and $H'$ by their compositions with $x\mapsto\max(\alpha,\min(x,\beta))$, which
+changes nothing on $[\alpha,\beta]$, we may assume that $q$ is continuous and $H'$ is monotone
+on $\mathbb R$. Then all integrands below are measurable. Write $Z=\int_\alpha^\beta q$ and
+$J(x,y)=\bigl(\int_{(y,x)}G\bigr)(H'(x)-H'(y))\,q(x)q(y)$.
+
+\emph{Step 1 (Symmetrize).} By the assumption and the symmetry of $\Delta$,
+$\Delta(x,y)q(x)q(y)\le J(x,y)+J(y,x)$. Exchanging $x$ and $y$ shows that both terms have the
+same double integral, so the left side of the claim is at most $2\iint J$.
+
+\emph{Step 2 (Exchange the integrals).} Since $\int_{(y,x)}G=\int \mathbf 1_{y<t<x}G(t)\,dt$ and
+everything is nonnegative, Tonelli's theorem gives
+\[
+\iint J=\int_\alpha^\beta G(t)\,c(t)\,dt,\qquad
+c(t)=\int_{x>t}\int_{y<t}\bigl(H'(x)-H'(y)\bigr)q(x)q(y)\,dy\,dx .
+\]
+
+\emph{Step 3 (The coefficient).} The function $H'q$ is integrable on $[\alpha,\beta]$, because
+$H'$ is monotone and $q$ is continuous. Since $(H'q)=-q'$ off a countable set, the fundamental
+theorem of calculus for functions differentiable off a countable set gives
+\[
+\int_t^\beta H'q=q(t)-q(\beta),\qquad \int_\alpha^t H'q=q(\alpha)-q(t).
+\]
+Write $Y=\int_{\alpha}^t q$ and $U=\int_t^\beta q$, so $Y+U\le Z$. Expanding
+$H'(x)-H'(y)$ in $c(t)$ gives
+\[
+c(t)=\bigl(q(t)-q(\beta)\bigr)Y-\bigl(q(\alpha)-q(t)\bigr)U
+=q(t)(Y+U)-q(\beta)Y-q(\alpha)U\le q(t)Z .
+\]
+
+\emph{Step 4 (Conclude).} Insert $c(t)\le q(t)Z$ into Step~2 and use Step~1.
+\end{proof}
+
+\begin{lemma}[Variance from a double integral]
+  \label{lem:sg-tal:st-evariance-density-bound}
+  \lean{ProbabilityTheory.evariance_withDensity_le_lintegral_of_lintegral_lintegral_le,
+    ProbabilityTheory.lintegral_withDensity_inv_mul_eq}
+  \leanok
+\talsource{Proof of Eq.~(3.158)}
+Let $\nu$ be an s-finite measure, $Q\colon\Omega\to[0,\infty]$ measurable, and
+$0<c<\infty$. Suppose $\mu=Q\nu/c$ is a probability measure and $f,G$ are measurable.
+If
+\[
+\iint \bigl(f(x)-f(y)\bigr)^2Q(x)Q(y)\,d\nu\,d\nu\le 2c\int G\,Q\,d\nu ,
+\]
+then the extended variance of $f$ under $\mu$ is at most $\int G\,d\mu$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The extended variance is half the integral of $(f(x)-f(y))^2$ over two independent copies,
+also when it is infinite. Both copies have density $Q/c$ with respect to $\nu$, so this is
+$(2c^2)^{-1}$ times the left side of the assumption. By hypothesis it is at most
+$c^{-1}\int GQ\,d\nu=\int G\,d\mu$.
+\end{proof}
+
+\begin{lemma}[Exhaustion of an open interval]
+  \label{lem:sg-tal:st-open-interval-exhaustion}
+  \lean{MeasureTheory.exists_monotone_Icc_iUnion_eq,
+    MeasureTheory.lintegral_lintegral_le_of_forall_le_of_monotone,
+    MeasureTheory.lintegral_lt_top_of_lintegral_mul_lt_top}
+  \leanok
+\talsource{Proof of Eq.~(3.158)}
+An open convex subset $s\subseteq\mathbb R$ is the union of an increasing sequence of compact
+intervals $[a_n,b_n]\subseteq s$. If a nonnegative double integral over $[a_n,b_n]^2$ is at most
+$B$ for every $n$, then so is the double integral over $s^2$. If $q$ is continuous and positive
+on a compact set $K$ and $\int_K Gq<\infty$, then $\int_K G<\infty$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Choose a dense sequence $u_k$ in $s$ and let $a_n$ and $b_n$ be the minimum and maximum of
+$u_0,\dots,u_n$. These lie in $s$, so $[a_n,b_n]\subseteq s$ by convexity. Every $x\in s$ has
+a ball inside $s$, which contains terms of the sequence on both sides of $x$, so $x$ lies in
+some $[a_n,b_n]$. For the second claim apply monotone convergence to the inner and then to the
+outer integral. For the third, $q\ge\delta>0$ on $K$ by compactness, so
+$\delta\int_K G\le\int_K Gq$.
+\end{proof}
+
+\begin{theorem}[Brascamp--Lieb inequality in dimension one]
+  \label{thm:sg-tal:st-brascamp-lieb-one-dim}
+  \lean{MeasureTheory.memLp_and_variance_le_integral_sq_div_of_tilted}
+  \leanok
+  \uses{lem:sg-tal:st-weighted-increment-bound, lem:sg-tal:st-brascamp-lieb-compact,
+    lem:sg-tal:st-evariance-density-bound, lem:sg-tal:st-open-interval-exhaustion}
+\talsource{Eq.~(3.158)}
+Let $s\subseteq\mathbb R$ be an open interval, and let $H$ be continuous on $s$ and differentiable
+at every point of $s$ outside a countable set $T$, with derivative $H'$. Let $e^{-H}$ be
+integrable on $s$, and let $\mu$ be the probability measure with density proportional to
+$e^{-H}$ on $s$. Let $w$ be locally integrable on $s$ with $w>0$ almost everywhere and
+\[
+\int_y^x w\le H'(x)-H'(y)\qquad(y\le x\text{ in }s).
+\]
+Let $f'$ be measurable on $s$ and $f$ a primitive of $f'$: $\int_y^x f'=f(x)-f(y)$ for $x,y\in s$.
+If $f'^2/w$ is $\mu$-integrable, then $f\in L^2(\mu)$ and
+\[
+\operatorname{Var}_\mu(f)=\int f^2\,d\mu-\Bigl(\int f\,d\mu\Bigr)^2\le\int\frac{f'^2}{w}\,d\mu .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-weighted-increment-bound, lem:sg-tal:st-brascamp-lieb-compact,
+    lem:sg-tal:st-evariance-density-bound, lem:sg-tal:st-open-interval-exhaustion}
+Write $q=e^{-H}$, $Z=\int_s q$, $G=f'^2/w$ and let $[a_n,b_n]$ exhaust $s$.
+The empty interval is trivial.
+
+\emph{Step 1 (Local integrability and measurability).} The measure $G\,q\,dx$ on $s$ has
+finite total mass, since $\int G\,d\mu<\infty$. On $[a_n,b_n]$ the function $q$ is continuous
+and positive, so $\int_{a_n}^{b_n}G<\infty$. By Lemma~\ref{lem:sg-tal:st-weighted-increment-bound},
+$f'$ is integrable on $[a_n,b_n]$. Hence $f(x)=f(a_n)+\int_{a_n}^x f'$ is continuous on
+$[a_n,b_n]$ and $f$ is measurable on $s$.
+
+\emph{Step 2 (Monotone $H'$ and the increment bound).} For $y\le x$ in $s$ we have
+$0\le\int_y^xw\le H'(x)-H'(y)$, so $H'$ is nondecreasing on $s$ (also at the points of $T$).
+By Lemma~\ref{lem:sg-tal:st-weighted-increment-bound} with $D=H'(x)-H'(y)$,
+\[
+\bigl(f(x)-f(y)\bigr)^2=\Bigl(\int_y^x f'\Bigr)^2\le\Bigl(\int_{(y,x)}G\Bigr)\bigl(H'(x)-H'(y)\bigr).
+\]
+
+\emph{Step 3 (Compact intervals, then $s$).} We have $q'=-H'q$ on $(a_n,b_n)\setminus T$, and
+$q$ is continuous. Lemma~\ref{lem:sg-tal:st-brascamp-lieb-compact} with
+$\Delta(x,y)=(f(x)-f(y))^2$ bounds the double integral of $\Delta\,q\,q$ over $[a_n,b_n]^2$ by
+$2\int_{a_n}^{b_n}q\int_{a_n}^{b_n}Gq\le 2Z\int_s Gq$. By
+Lemma~\ref{lem:sg-tal:st-open-interval-exhaustion} the same bound holds over $s^2$.
+
+\emph{Step 4 (Normalize).} Lemma~\ref{lem:sg-tal:st-evariance-density-bound} with $\nu=dx|_s$,
+$Q=q$ and $c=Z$ gives $\operatorname{eVar}_\mu(f)\le\int G\,d\mu<\infty$. Finiteness of the extended
+variance means $f\in L^2(\mu)$, and then the extended variance is the variance.
+\end{proof}
+
+\begin{corollary}[Brascamp--Lieb inequality, Poincar\'e form]
+  \label{cor:sg-tal:st-brascamp-lieb-poincare}
+  \lean{MeasureTheory.memLp_and_variance_le_integral_sq_div_of_mul_sub_le}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-one-dim}
+\talsource{Eq.~(3.158)}
+In the setting of Theorem~\ref{thm:sg-tal:st-brascamp-lieb-one-dim}, suppose that
+$H'(x)-H'(y)\ge m(x-y)$ for $y\le x$ in $s$, with $m>0$ (a strongly convex $H$), and that
+$f'^2$ is $\mu$-integrable. Then $f\in L^2(\mu)$ and
+$\operatorname{Var}_\mu(f)\le m^{-1}\int f'^2\,d\mu$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-one-dim}
+Take $w\equiv m$ in Theorem~\ref{thm:sg-tal:st-brascamp-lieb-one-dim}: then $\int_y^x w=m(x-y)$.
+\end{proof}
+
+\begin{corollary}[Eq.~(3.158) in the book's form]
+  \label{cor:sg-tal:st-brascamp-lieb-hessian}
+  \lean{MeasureTheory.memLp_and_variance_le_integral_sq_div_of_hasDerivAt}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-one-dim}
+\talsource{Eq.~(3.158)}
+Let $s$ be an open interval, $H$ twice differentiable on $s$ with $H''>0$, and $e^{-H}$
+integrable on $s$. Let $f$ be differentiable on $s$ with locally integrable derivative $f'$,
+and let $\mu$ have density proportional to $e^{-H}$ on $s$. If $f'^2/H''$ is
+$\mu$-integrable, then $f\in L^2(\mu)$ and
+\[
+\int f^2\,d\mu-\Bigl(\int f\,d\mu\Bigr)^2\le\int\frac{f'^2}{H''}\,d\mu .
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-brascamp-lieb-one-dim}
+Take $w=H''$ and $T=\emptyset$. The function $H'$ is differentiable with positive derivative,
+so $H''$ is integrable on compact subintervals and $\int_y^xH''=H'(x)-H'(y)$. Likewise
+$\int_y^xf'=f(x)-f(y)$ since $f'$ is locally integrable.
+\end{proof}
+
+\begin{remark}[Comparison with the book]
+\talsource{Eq.~(3.158)}
+The book states (3.158) for a probability density proportional to $e^{-H}$ on $\mathbb R$ with
+$H''>0$ and does not state the hypotheses on $f$ or integrability. The Lean theorem has the
+following differences.
+\begin{itemize}
+\item The domain is any open interval, and $H$ need only be continuous and differentiable off a
+  countable set. A convex $H$ with corners is allowed. The weight $w$ replaces $H''$: the only
+  property used is $\int_y^xw\le H'(x)-H'(y)$, and $w=H''$ gives equality
+  (Corollary~\ref{cor:sg-tal:st-brascamp-lieb-hessian}). A non-open interval follows
+  from its interior, since the endpoints have measure zero.
+\item Integrability of $e^{-H}$ on $s$ is assumed, as the density must be normalizable.
+  Positivity of the normalizing constant is derived. The function $f$ is assumed to be a
+  primitive of a measurable $f'$, and $f'^2/w$ is assumed $\mu$-integrable. Square
+  integrability of $f$ and local integrability of $f'$ are conclusions of the proof,
+  not hypotheses. The positivity $w>0$ is needed because the bound divides by $w$.
+\item The book's left side $\int f^2-(\int f)^2$ is $\operatorname{Var}_\mu(f)$.
+\item The book cites the inequality to [37] and proves only the case needed for (3.72). The
+  proof here is independent of both: it bounds $(f(x)-f(y))^2$ by Cauchy--Schwarz and exchanges
+  the integrals, and it needs no boundary condition.
+\item Equation~(3.72) is not re-proved from this theorem. The existing
+  \texttt{variance\_id\_tilted\_gaussianReal\_le\_one} assumes a differentiable concave
+  perturbation $v$ of the Gaussian. It is the case $s=\mathbb R$, $H(x)=x^2/2-v(x)$, $w\equiv1$,
+  $f=\mathrm{id}$ of Corollary~\ref{cor:sg-tal:st-brascamp-lieb-poincare}, but its proof is
+  independent.
+\end{itemize}
+\end{remark}
+
 \begin{remark}[Shcherbina and Tirozzi's proofs]
 \talsource{Section~3.4}
 Talagrand credits Shcherbina and Tirozzi's papers [133] and [134] with the main
