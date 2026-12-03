@@ -40,5 +40,5 @@ theorem integral_gaussianReal_eq_sqrt_mul_integral {E : Type*} [NormedAddCommGro
   have h2 : (√a * z) ^ 2 = a * z ^ 2 := by rw [mul_pow, Real.sq_sqrt ha.le]
   rw [h2, Real.sqrt_div ha.le, div_eq_mul_inv]
   congr 1
-  rw [show -(a * z ^ 2) / (2 : ℝ) = -(a * z ^ 2 / 2) by ring]
+  rw [show -(a * z ^ 2) * (2 : ℝ)⁻¹ = -(a * z ^ 2 / 2) by ring]
   ring

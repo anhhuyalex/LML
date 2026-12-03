@@ -55,8 +55,10 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomen
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.FiniteExponentialPenalty
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosChain
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
@@ -706,6 +708,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.PartitionBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTContractions
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTFreshContractions

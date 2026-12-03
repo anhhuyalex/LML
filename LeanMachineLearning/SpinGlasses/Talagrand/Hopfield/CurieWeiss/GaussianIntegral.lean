@@ -24,14 +24,13 @@ open scoped NNReal
 
 namespace SpinGlasses
 
-variable {ι : Type*} [Fintype ι]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Gaussian linearization of a quadratic spin energy. -/
 theorem sum_exp_sq_add_eq_card_pow_mul_integral_cosh_pow {c h : ℝ} (hc : 0 ≤ c) :
     ∑ σ : ι → ℤˣ, Real.exp (c / 2 * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ)) =
       2 ^ Fintype.card ι *
         ∫ g, Real.cosh (√c * g + h) ^ Fintype.card ι ∂gaussianReal 0 1 := by
-  classical
   have key : ∀ σ : ι → ℤˣ, Real.exp (c / 2 * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
       h * ∑ i, ((σ i : ℤ) : ℝ)) =
       ∫ g, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (√c * g + h)) ∂gaussianReal 0 1 := fun σ => by
