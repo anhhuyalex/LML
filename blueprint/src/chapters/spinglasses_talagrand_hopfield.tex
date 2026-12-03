@@ -114,6 +114,14 @@ has $N+1$ terms, which implies the printed factor $2N+1$ of (4.5). The statement
 Throughout this section $h\ge0$, as in the book.
 
 \begin{lemma}[Concavity of the residual]\label{lem:sg-tal:hop-residual-concave}
+  \lean{Real.strictMono_tanh,
+        Real.hasDerivAt_tanh_mul_add_sub_self,
+        Real.strictAntiOn_deriv_tanh_mul_add_sub_self,
+        Real.strictConcaveOn_tanh_mul_add_sub_self,
+        Real.tanh_mul_add_sub_self_pos_of_lt_of_root,
+        Real.tanh_mul_add_sub_self_neg_of_root_lt,
+        Real.mul_one_sub_tanh_sq_sub_one_neg_of_root}
+  \leanok
 \talsource{Section~4.1, after (4.25): $f(x)=\tanh(\beta x+h)$ is concave for $x\ge0$}
 Let $\beta>0$, $h\ge0$ and $g(t)=\tanh(\beta t+h)-t$. Then $g$ is strictly concave on $[0,\infty)$ and $g(0)\ge0$. If $m>0$ and
 $g(m)=0$, then $g>0$ on $(0,m)$, $g<0$ on $(m,\infty)$ and $g'(m)<0$. In particular $m$ is the only positive root.
@@ -125,7 +133,8 @@ concave on $[0,\infty)$, and $g(0)=\tanh h\ge0$.
 Step 2. For $0<z<m$ write $z=\lambda\cdot0+(1-\lambda)m$ with $\lambda\in(0,1)$. Strict concavity gives
 $g(z)>\lambda g(0)+(1-\lambda)g(m)\ge0$. For $z>m$ write $m=\lambda\cdot0+(1-\lambda)z$; if $g(z)\ge0$ then
 $g(m)>0$, a contradiction. So $g(z)<0$.
-Step 3. Strict concavity also gives $g'(m)<\dfrac{g(m)-g(0)}{m}\le0$.
+Step 3. By the mean value theorem $g'(\xi)=\dfrac{g(m)-g(0)}{m}\le0$ for some $\xi\in(0,m)$; and $g'(t)=\beta(1-\tanh^2(\beta t+h))-1$ is strictly
+decreasing on $[0,\infty)$ (Step 1), so $g'(m)<g'(\xi)\le0$.
 \end{proof}
 
 \begin{proposition}[The positive root]\label{prop:sg-tal:hop-positive-root}
@@ -317,88 +326,126 @@ Throughout this section $\beta,h\ge0$ and $N\ge1$, and $\gamma$ is the standard 
 \]
 
 \begin{lemma}[Gaussian representation]\label{lem:sg-tal:hop-gaussian-identity}
+  \lean{SpinGlasses.sum_exp_sq_add_eq_card_pow_mul_integral_cosh_pow,
+        integral_gaussianReal_eq_sqrt_mul_integral,
+        SpinGlasses.sum_exp_sq_add_eq_sqrt_mul_integral_exp,
+        SpinGlasses.log_sum_exp_sq_add_zero_eq}
+  \leanok
 \talsource{Section~4.1, proof of Lemma~4.1.2, up to (4.29)}
-For $N\ge1$ and $\beta\ge0$,
+Let $\iota$ be a finite type with $N=|\iota|\ge1$ elements, let $c\ge0$ and $h\in\mathbb R$, and write $k(\sigma)=\sum_i\sigma_i$ for
+$\sigma:\iota\to\mathbb Z^\times$. Then
 \[
-Z_{N,1}=2^N\int\cosh\Bigl(\sqrt{\tfrac\beta N}\,g+h\Bigr)^N\,d\gamma(g),
+\sum_\sigma\exp\Bigl(\frac c2k(\sigma)^2+hk(\sigma)\Bigr)=2^N\int\cosh\bigl(\sqrt c\,g+h\bigr)^N\,d\gamma(g).
 \]
-and for $\beta>0$,
+With $c=\beta/N$ and $\beta>0$ this gives the partition function $Z_N=\sum_\sigma\exp(\frac\beta{2N}k(\sigma)^2+hk(\sigma))$ of
+the one-pattern Hopfield model (the Curie--Weiss model with field) the form (4.29)
 \[
-Z_{N,1}=2^N\sqrt{\frac{N\beta}{2\pi}}\int_{\mathbb R}\exp\bigl(N\Phi(z)\bigr)\,dz .
+Z_N=2^N\sqrt{\frac{N\beta}{2\pi}}\int_{\mathbb R}\exp\bigl(N\Phi(z)\bigr)\,dz ,
 \]
-For $\beta=0$ the first formula reads $Z_{N,1}=2^N\cosh(h)^N$.
+and for $\beta=0$, $\log Z_N=N(\log2+\log\cosh h)$.
 \end{lemma}
 \begin{proof}
 Step 1 (linearization). For a standard Gaussian $g$ and real $a$, $\mathbb E\,e^{ag}=e^{a^2/2}$ (\texttt{mgf\_id\_gaussianReal}); with
-$a=\sqrt{\beta/N}\,k$ this gives $e^{\beta k^2/(2N)}=\mathbb E\exp(\sqrt{\beta/N}\,gk)$ for $k=\sum_i\sigma_i$. The integrand for each spin
-configuration is integrable, being a finite sum of exponentials of a Gaussian.
-Step 2 (exchange and factorization). Interchanging the finite sum over $\sigma$ with $\mathbb E$ and using
-$\sum_\sigma\exp(\sum_i\sigma_ia)=(2\cosh a)^N$ with $a=\sqrt{\beta/N}\,g+h$ (the identity (1.30) in the existing spin-sum lemmas)
-gives the first formula.
-Step 3 (substitution). Insert the Gaussian density $(2\pi)^{-1/2}e^{-t^2/2}$ and put $t=\sqrt{N\beta}\,z$. Then
-$\sqrt{\beta/N}\,t=\beta z$ and $t^2/2=N\beta z^2/2$, so the integrand becomes $\exp(N\log\cosh(\beta z+h)-N\beta z^2/2)=e^{N\Phi(z)}$, with
-the Jacobian $\sqrt{N\beta}$.
+$a=\sqrt c\,k$ this gives $e^{ck^2/2}=\mathbb E\exp(\sqrt c\,gk)$. Each integrand is a constant times $e^{ag}$, hence integrable
+(\texttt{integrable\_exp\_mul\_gaussianReal}).
+Step 2 (exchange and factorization). Interchange the finite sum over $\sigma$ with $\mathbb E$ and use
+$\sum_\sigma\exp(\sum_i\sigma_iY)=(2\cosh Y)^N$ with $Y=\sqrt c\,g+h$ (\texttt{decoupled\_partition\_function\_eq}, the identity (1.30)).
+Step 3 (substitution). For $\beta>0$ insert the Gaussian density $(2\pi)^{-1/2}e^{-t^2/2}$ and put $t=\sqrt{N\beta}\,z$
+(\texttt{integral\_gaussianReal\_eq\_sqrt\_mul\_integral}, valid for functions with values in any real Banach space). Then
+$\sqrt{\beta/N}\,\sqrt{N\beta}=\beta$ and $t^2/2=N\beta z^2/2$, so the integrand becomes
+$\exp(N\log\cosh(\beta z+h)-N\beta z^2/2)=e^{N\Phi(z)}$, with the Jacobian $\sqrt{N\beta}$.
+For $\beta=0$ the Gaussian average is of a constant.
 \end{proof}
 
 \begin{lemma}[Uniform quadratic bound]\label{lem:sg-tal:hop-quadratic-bound}
+  \lean{Real.hasDerivAt_log_cosh_sub_sq,
+        Real.log_cosh_sub_sq_lt_of_root,
+        Real.log_cosh_sub_sq_lt_neg,
+        Real.log_cosh_sub_sq_sub_le_neg_mul_sq_of_le_abs,
+        exists_pos_forall_abs_sub_lt_le_neg_mul_sq,
+        exists_pos_forall_exists_mem_le_neg_mul_sq,
+        Real.exists_pos_forall_log_cosh_sub_sq_le}
+  \leanok
+  \uses{lem:sg-tal:hop-residual-concave}
 \talsource{Section~4.1, (4.30) and the paragraph after it}
-Let $\beta>0$, $h\ge0$, let $m\ge0$ be a root of $m=\tanh(\beta m+h)$ at which $\Phi$ is maximal (Proposition~\ref{prop:sg-tal:hop-positive-root}), and $b=\Phi(m)$,
-$\psi=\Phi-b$. Let $S$ be the finite set of maximizers of $\Phi$: $S=\{m\}$ if $h>0$ or $\beta<1$, and $S=\{-m,m\}$ if $h=0,\beta>1$.
-Assume $(\beta,h)\ne(1,0)$. Then there is $c>0$ with
+Let $\beta>0$, $h\ge0$, let $m>0$ be a root of $m=\tanh(\beta m+h)$ and put $\psi=\Phi-\Phi(m)$. Then there is $c>0$ with
 \[
-\forall z\in\mathbb R,\ \exists a\in S,\qquad\psi(z)\le-c\,(z-a)^2.
+\forall z\in\mathbb R,\qquad\psi(z)\le-c\,(z-m)^2\quad\text{or}\quad\psi(z)\le-c\,(z+m)^2 .
 \]
-For $h>0$ this is (4.30) with $S=\{m^*\}$. For $h=0$, $\beta>1$ the printed bound $\psi(z)\le-(z-m^*)^2/K$ fails at $z=-m^*$ where
-$\psi=0$, so the nearest maximizer must be used.
+For $h>0$ this is (4.30). For $h=0$ the function $\Phi$ is even, $-m$ is a second maximizer, and the printed bound
+$\psi(z)\le-(z-m)^2/K$ fails at $z=-m$, where $\psi=0$; the nearer of the two translates must be used.
 \end{lemma}
 \begin{proof}
-Step 1 (derivatives). $\Phi'(z)=\beta(\tanh(\beta z+h)-z)=\beta g(z)$, and $\Phi''(z)=\beta g'(z)$.
-Step 2 (sign of $\Phi'$, strict gap). By Lemma~\ref{lem:sg-tal:hop-residual-concave} $g>0$ on $(0,m)$ and $g<0$ on $(m,\infty)$, so $\Phi$
-increases strictly on $[0,m]$ and decreases strictly on $[m,\infty)$; hence $\psi<0$ on $[0,\infty)\setminus\{m\}$. For $h=0$, $\Phi$ is even.
-For $h>0$ and $z<0$, $|\beta z+h|<|\beta z-h|$, so $\cosh(\beta z+h)<\cosh(h-\beta z)$ and $\Phi(z)<\Phi(-z)\le b$ (reflection).
-For $h=0$, $\beta<1$: $g(t)=\tanh(\beta t)-t<0$ for $t>0$, so the only maximizer is $0$.
-Step 3 (local bound). $\psi(m)=\psi'(m)=0$ and $\psi''(m)=\beta g'(m)<0$ by Lemma~\ref{lem:sg-tal:hop-residual-concave}. Since $\psi'$ is differentiable at $m$
-with derivative $\psi''(m)$, there is $\delta>0$ with $\psi'(z)(z-m)\le\frac{\psi''(m)}2(z-m)^2$ for $|z-m|<\delta$; integrating the sign of
-$\psi'(z)+\kappa(z-m)$, $\kappa=-\psi''(m)/2$, gives $\psi(z)\le-\frac\kappa2(z-m)^2$ there.
-Step 4 (tail). By $\log\cosh x\le|x|$, $\Phi(z)\le\beta|z|+h-\beta z^2/2$, and $\beta|z|+h-\beta z^2/2\le b-\beta z^2/8$ once $|z|\ge R$ for some $R$; so $\psi(z)\le-\beta z^2/8$ for $|z|\ge R$.
-Step 5 (compactness). On the compact set obtained from $[-R,R]$ by removing the $\delta$-neighbourhoods of the points of $S$,
-$\psi$ is continuous and negative, hence $\le-\varepsilon_0<0$; and $(z-a)^2\le4R^2$ there for $a\in S\cap[-R,R]$.
-Taking $c$ the smallest of the constants from Steps~3--5 proves the claim.
+Step 1 (derivatives). $\Phi'(z)=\beta g(z)$ with $g(z)=\tanh(\beta z+h)-z$, and $\Phi''(z)=\beta g'(z)$.
+Step 2 (strict gap). By Lemma~\ref{lem:sg-tal:hop-residual-concave} $g>0$ on $(0,m)$ and $g<0$ on $(m,\infty)$, so $\Phi$
+increases strictly on $[0,m]$ and decreases strictly on $[m,\infty)$; hence $\psi<0$ on $[0,\infty)\setminus\{m\}$. For $h=0$, $\Phi$ is even, so $\psi<0$ off $\{\pm m\}$.
+For $h>0$ and $z<0$, $|\beta z+h|<|h-\beta z|$, so $\cosh(\beta z+h)<\cosh(h-\beta z)$ and $\Phi(z)<\Phi(-z)\le\Phi(m)$ (reflection).
+Step 3 (local bound). $\Phi'(m)=0$ and $\Phi''(m)=\beta g'(m)<0$ by Lemma~\ref{lem:sg-tal:hop-residual-concave}. Since $\Phi'$ is differentiable at $m$,
+there is $\delta>0$ with $\Phi'(z)(z-m)\le\frac{\Phi''(m)}2(z-m)^2$ for $|z-m|<\delta$; with $\kappa=-\Phi''(m)/2$ the function
+$\Phi(z)+\frac\kappa2(z-m)^2$ has derivative of the sign of $-(z-m)$ there, so it is largest at $m$, which gives $\psi(z)\le-\frac\kappa2(z-m)^2$.
+Step 4 (tail). By $\log\cosh x\le|x|$, $\Phi(z)\le\beta|z|+h-\beta z^2/2$, and $\beta|z|+h-\beta z^2/2\le\Phi(m)-\beta z^2/4$ once $|z|\ge R$, where
+$R=8+(|h|+|\Phi(m)|)/\beta$; so $\psi(z)\le-\beta z^2/4$ for $|z|\ge R$.
+Step 5 (compactness). The three facts combine for a continuous function on a proper normed space and a finite set $S$ of maximizers
+(\texttt{exists\_pos\_forall\_exists\_mem\_le\_neg\_mul\_sq}): on the compact set obtained from $[-R,R]$ by removing the
+$\delta$-neighbourhoods of the points of $S$, $\psi$ is continuous and negative, hence $\le-\varepsilon_0<0$, and $(z-a)^2\le4R^2$ there;
+the constant is the smallest of the constants from Steps~3--5. Here $S=\{m\}$ for $h>0$ and $S=\{m,-m\}$ for $h=0$.
 \end{proof}
 
-\begin{lemma}[Lower bound by a tangent]\label{lem:sg-tal:hop-lower-bound}
-\talsource{Section~4.1, proof of Lemma~4.1.2, before (4.30)}
-If $m=\tanh(\beta m+h)$ and $b=\Phi(m)$, then for all $z$, $\Phi(z)\ge b-\beta(z-m)^2/2$.
+\begin{lemma}[Quadratic bounds for any root]\label{lem:sg-tal:hop-lower-bound}
+  \lean{Real.log_cosh_add_tanh_mul_sub_le_log_cosh,
+        Real.log_cosh_sub_sq_ge_of_root,
+        Real.log_cosh_sub_sq_sub_le_of_root}
+  \leanok
+\talsource{Section~4.1, proof of Lemma~4.1.2, before (4.30), and the remark after the lemma}
+Let $\beta>0$ and let $m$ be any root of $m=\tanh(\beta m+h)$. Then for all $z$
+\[
+\Phi(m)-\frac\beta2(z-m)^2\le\Phi(z),\qquad
+\Phi(z)-\Phi(m)\le-\frac{\beta(1-\beta)}2(z-m)^2 .
+\]
+The second bound is informative for $\beta<1$ (subcritical inverse temperature), where it needs neither a positive root nor $h\ge0$.
 \end{lemma}
 \begin{proof}
-$\log\cosh$ is convex with derivative $\tanh$, so $\log\cosh(\beta z+h)\ge\log\cosh(\beta m+h)+\tanh(\beta m+h)\beta(z-m)$. With
+Lower bound. $\log\cosh$ is convex with derivative $\tanh$, so $\log\cosh(\beta z+h)\ge\log\cosh(\beta m+h)+\tanh(\beta m+h)\beta(z-m)$. With
 $\tanh(\beta m+h)=m$ and $-\beta z^2/2=-\beta m^2/2-\beta m(z-m)-\beta(z-m)^2/2$ the linear terms cancel.
+Upper bound. Put $\kappa=\beta(1-\beta)$ and $u(z)=\Phi(z)+\frac\kappa2(z-m)^2$, so $u'(z)=\beta(\tanh(\beta z+h)-z)+\kappa(z-m)$. Since $\tanh$ is $1$-Lipschitz,
+$|\tanh(\beta z+h)-m|\le\beta|z-m|$, hence $u'\le0$ for $z>m$ and $u'\ge0$ for $z<m$; so $u(z)\le u(m)=\Phi(m)$.
 \end{proof}
 
 \begin{theorem}[Lemma~4.1.2]\label{thm:sg-tal:hop-lemma-412}
-\talsource{Section~4.1, Lemma~4.1.2}
-Let $\beta,h\ge0$ with $(\beta,h)\ne(1,0)$ and let $m^*=m^*(\beta,h)$ be the maximizer of Proposition~\ref{prop:sg-tal:hop-maximizers} that is
-$\ge0$, and $b^*=\log\cosh(\beta m^*+h)-\beta m^{*2}/2$. There is $K=K(\beta,h)\ge0$ such that for every $N\ge1$,
+  \lean{Real.exists_forall_one_le_and_le_sqrt_mul_integral_exp_mul,
+        SpinGlasses.abs_log_sum_exp_sq_add_sub_le_of_quadratic_bound,
+        SpinGlasses.abs_log_sum_exp_sq_add_sub_le,
+        SpinGlasses.abs_log_sum_exp_sq_add_sub_le_of_lt_one,
+        SpinGlasses.log_sum_exp_sq_add_zero_eq}
+  \leanok
+  \uses{lem:sg-tal:hop-gaussian-identity, lem:sg-tal:hop-quadratic-bound, lem:sg-tal:hop-lower-bound}
+\talsource{Section~4.1, Lemma~4.1.2 and the sentence after it}
+Let $\beta>0$ and $h\ge0$, and let $m$ be a positive root of $m=\tanh(\beta m+h)$ (so $h>0$, or $h=0$ and $\beta>1$); put
+$b^*=\log\cosh(\beta m+h)-\beta m^2/2$. There is $K=K(\beta,h)$ such that for every finite spin index type with $N\ge1$ elements
 \[
-\bigl|\log Z_{N,1}(\beta,h)-N(b^*+\log2)\bigr|\le K .
+\bigl|\log Z_N(\beta,h)-N(b^*+\log2)\bigr|\le K .
 \]
+The same holds for $0<\beta<1$, any real $h$ and any root $m$ of $m=\tanh(\beta m+h)$ (for $h\ge0$ this includes $m=0$ when $h=0$), and for $\beta=0$ with $K=0$ and $m=\tanh h$.
 \end{theorem}
 \begin{proof}
-For $\beta=0$, Lemma~\ref{lem:sg-tal:hop-gaussian-identity} gives $\log Z_{N,1}=N(\log2+\log\cosh h)$ and $b^*=\log\cosh h$, so $K=0$.
-For $\beta>0$ write $Z_{N,1}=2^Ne^{Nb^*}A_N$ with $A_N=\sqrt{N\beta/(2\pi)}\int e^{N\psi(z)}dz$ (4.29).
-Upper bound: by Lemma~\ref{lem:sg-tal:hop-quadratic-bound}, $e^{N\psi(z)}\le\sum_{a\in S}e^{-Nc(z-a)^2}$, and
-$\int e^{-Nc(z-a)^2}dz=\sqrt{\pi/(Nc)}$, so $A_N\le|S|\sqrt{\beta/(2c)}$.
-Lower bound: by Lemma~\ref{lem:sg-tal:hop-lower-bound}, $e^{N\psi(z)}\ge e^{-N\beta(z-m^*)^2/2}$, whose integral is $\sqrt{2\pi/(N\beta)}$, so $A_N\ge1$.
-Both bounds hold for every $N\ge1$ and $A_N>0$ makes the logarithm well defined, so
-$0\le\log A_N\le\log(|S|\sqrt{\beta/(2c)})=:K$.
+For $\beta=0$ the identity of Lemma~\ref{lem:sg-tal:hop-gaussian-identity} gives $\log Z_N=N(\log2+\log\cosh h)$ and $b^*=\log\cosh h$.
+For $\beta>0$ write $Z_N=2^Ne^{N\Phi(m)}A_N$ with $A_N=\sqrt{N\beta/(2\pi)}\int e^{N\psi(z)}dz$ (4.29), $\psi=\Phi-\Phi(m)$.
+Upper bound: by Lemma~\ref{lem:sg-tal:hop-quadratic-bound} (or the second bound of Lemma~\ref{lem:sg-tal:hop-lower-bound} for $\beta<1$),
+$e^{N\psi(z)}\le e^{-Nc(z-m)^2}+e^{-Nc(z+m)^2}$, and $\int e^{-Nc(z\mp m)^2}dz=\sqrt{\pi/(Nc)}$, so $A_N\le2\sqrt{\beta/(2c)}$.
+Lower bound: by the first bound of Lemma~\ref{lem:sg-tal:hop-lower-bound}, $e^{N\psi(z)}\ge e^{-N\beta(z-m)^2/2}$, whose integral is $\sqrt{2\pi/(N\beta)}$, so $A_N\ge1$.
+Both bounds hold for every $N\ge1$, and $A_N>0$ makes the logarithm well defined, so
+$0\le\log A_N\le\log(2\sqrt{\beta/(2c)})=:K$, and $\log Z_N-N(\log2+\Phi(m))=\log A_N$.
 \end{proof}
 
 \begin{remark}[Comparison with the book]\label{rem:sg-tal:hop-lemma-412-comparison}
 \talsource{Section~4.1, Lemma~4.1.2 and the sentence after it}
-The book states the lemma for $\beta>1$ and says it also holds for $\beta<1$ when $m^*$ is defined suitably; the statement above covers
-$\beta\ge0$, $h\ge0$, $(\beta,h)\ne(1,0)$, with $K$ fixed before $N$. The case $\beta=1$, $h>0$ is included because
-$\psi''(m^*)<0$ still holds there; the degenerate case $\beta=1$, $h=0$ would need quartic estimates and is not claimed. For $h=0$, $\beta>1$ the book's
-inequality (4.30) is used with the nearest of the two maximizers $\pm m^*$. Negative $\beta$ is excluded, because the Gaussian representation of
-Lemma~\ref{lem:sg-tal:hop-gaussian-identity} needs $\beta\ge0$. The lower bound $A_N\ge1$ is supplied here; the book says only that
-$\log A_N$ stays bounded.
+The book states the lemma for $\beta>1$ and says it also holds for $\beta<1$ when $m^*$ is defined suitably. The Lean statement covers three regimes
+by one assembly (\texttt{abs\_log\_sum\_exp\_sq\_add\_sub\_le\_of\_quadratic\_bound}): a positive root with $\beta>0$, $h\ge0$ (this includes $\beta=1$ with
+$h>0$, because $\Phi''(m)<0$ still holds; the degenerate case $\beta=1$, $h=0$ would need quartic estimates and is not claimed), the
+subcritical case $0<\beta<1$ for every real $h$ and every root, and $\beta=0$. For $h=0$, $\beta>1$ the bound (4.30) is used with the nearer
+of the two maximizers $\pm m^*$. The constant $K$ is chosen before $N$ and the spin index type is arbitrary and finite.
+Negative $\beta$ is excluded, because the Gaussian representation of Lemma~\ref{lem:sg-tal:hop-gaussian-identity} needs $c=\beta/N\ge0$; the
+book's lemma does not need it either, as $\beta>1$ there. The lower bound $A_N\ge1$ is supplied here; the book says only that $\log A_N$ stays bounded.
+The hypothesis that $m$ is a root, and that $h\ge0$, are used as follows: the root gives the cancellation of the linear terms in the lower bound and
+$\Phi'(m)=0$; $h\ge0$ gives the concavity of the residual on $[0,\infty)$ used for the strict gap.
 \end{remark}
