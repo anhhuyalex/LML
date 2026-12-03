@@ -166,6 +166,17 @@ theorem exists_pos_tanh_mul_add_eq_self (hcase : 0 < h ∨ (h = 0 ∧ 1 < β)) :
     · subst h; linarith
     · exact h
 
+/-- For every `β` and `h` the equation `m = tanh (β m + h)` has a solution in `[-1, 1]`. -/
+theorem exists_tanh_mul_add_eq_self (β h : ℝ) : ∃ m : ℝ, Real.tanh (β * m + h) = m := by
+  have hcont : Continuous fun t : ℝ => Real.tanh (β * t + h) - t :=
+    continuous_iff_continuousAt.2 fun t => (hasDerivAt_tanh_mul_add_sub_self β h t).continuousAt
+  have h1 : Real.tanh (β * 1 + h) - 1 ≤ 0 := by linarith [Real.tanh_lt_one (β * 1 + h)]
+  have h2 : 0 ≤ Real.tanh (β * (-1) + h) - (-1) := by
+    linarith [Real.neg_one_lt_tanh (β * (-1) + h)]
+  obtain ⟨m, -, hm⟩ := intermediate_value_Icc' (show (-1 : ℝ) ≤ 1 by norm_num)
+    hcont.continuousOn (show (0 : ℝ) ∈ Icc _ _ from ⟨h1, h2⟩)
+  exact ⟨m, by linarith [hm]⟩
+
 end Root
 
 end Real

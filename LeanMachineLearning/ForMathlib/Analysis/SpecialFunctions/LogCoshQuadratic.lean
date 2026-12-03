@@ -278,4 +278,54 @@ theorem exists_forall_one_le_and_le_sqrt_mul_integral_exp_mul {β h m : ℝ} (h�
           mul_le_mul_of_nonneg_left h1 hsq.le
       _ = 2 * √(β / (2 * c)) := by rw [← h2]; ring
 
+/-- **Quadratic upper bound for any root.** For `β > 0` and any root `m` of `m = tanh (β m + h)`,
+`Φ z - Φ m ≤ -(β (1 - β) / 2) (z - m)²` where `Φ z = log cosh (β z + h) - β z² / 2`. It is
+informative for `β < 1` (subcritical), where the coefficient is positive. -/
+theorem log_cosh_sub_sq_sub_le_of_root {β h m : ℝ} (hβ : 0 < β)
+    (hroot : Real.tanh (β * m + h) = m) (z : ℝ) :
+    Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2 -
+        (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) ≤ -(β * (1 - β) / 2) * (z - m) ^ 2 := by
+  set κ : ℝ := β * (1 - β) with hκ
+  let u : ℝ → ℝ := fun t => Real.log (Real.cosh (β * t + h)) - β * t ^ 2 / 2 +
+    κ / 2 * (t - m) ^ 2
+  have hud : ∀ t, HasDerivAt u (β * (Real.tanh (β * t + h) - t) + κ * (t - m)) t := fun t => by
+    have h0 := (((hasDerivAt_id t).sub_const m).mul ((hasDerivAt_id t).sub_const m)).const_mul
+      (κ / 2)
+    have h1 : HasDerivAt (fun t => κ / 2 * (t - m) ^ 2) (κ * (t - m)) t := by
+      convert h0 using 1
+      · ext s; simp [pow_two]
+      · simp; ring
+    exact (hasDerivAt_log_cosh_sub_sq β h t).add h1
+  have hucont : Continuous u := continuous_iff_continuousAt.2 fun t => (hud t).continuousAt
+  have hlip : ∀ t, |Real.tanh (β * t + h) - m| ≤ β * |t - m| := fun t => by
+    have := Real.abs_tanh_sub_tanh_le (β * t + h) (β * m + h)
+    rw [hroot] at this
+    calc |Real.tanh (β * t + h) - m| ≤ |β * t + h - (β * m + h)| := this
+      _ = β * |t - m| := by
+        rw [show β * t + h - (β * m + h) = β * (t - m) by ring, abs_mul, abs_of_pos hβ]
+  have key : u z ≤ u m := by
+    rcases le_total m z with hmz | hzm
+    · refine antitoneOn_of_deriv_nonpos (convex_Ici m) hucont.continuousOn
+        (fun t _ => (hud t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
+        (mem_Ici.2 le_rfl) (mem_Ici.2 hmz) hmz
+      rw [(hud t).deriv]
+      rw [interior_Ici] at ht
+      have ht : m < t := ht
+      have h1 := (abs_le.1 (hlip t)).2
+      rw [abs_of_pos (sub_pos.2 ht)] at h1
+      nlinarith [sub_pos.2 ht]
+    · refine monotoneOn_of_deriv_nonneg (convex_Iic m) hucont.continuousOn
+        (fun t _ => (hud t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
+        (mem_Iic.2 hzm) (mem_Iic.2 le_rfl) hzm
+      rw [(hud t).deriv]
+      rw [interior_Iic] at ht
+      have ht : t < m := ht
+      have h1 := (abs_le.1 (hlip t)).1
+      rw [abs_of_neg (sub_neg.2 ht)] at h1
+      nlinarith [sub_neg.2 ht]
+  simp only [u, sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
+    add_zero] at key
+  nlinarith [key]
+
+
 end Real

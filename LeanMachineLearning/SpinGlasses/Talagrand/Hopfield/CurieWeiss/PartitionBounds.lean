@@ -121,4 +121,31 @@ theorem abs_log_sum_exp_sq_add_sub_le {β h m : ℝ} (hβ : 0 < β) (hh : 0 ≤ 
   abs_log_sum_exp_sq_add_sub_le_of_quadratic_bound hβ hroot
     (Real.exists_pos_forall_log_cosh_sub_sq_le hβ hh hm hroot)
 
+/-- **Lemma 4.1.2 for `0 < β < 1`** (the remark after Lemma 4.1.2 in the book; also the
+exercise for subcritical inverse temperature): for every `h` and every root `m` of
+`m = tanh (β m + h)`, `|log Z_N - N (log 2 + b*)| ≤ K` with `K` independent of `N`. -/
+theorem abs_log_sum_exp_sq_add_sub_le_of_lt_one {β h m : ℝ} (hβ : 0 < β) (hβ1 : β < 1)
+    (hroot : Real.tanh (β * m + h) = m) :
+    ∃ K : ℝ, ∀ (ι : Type u) [Fintype ι] [DecidableEq ι], 0 < Fintype.card ι →
+      |Real.log (∑ σ : ι → ℤˣ, Real.exp (β / (2 * Fintype.card ι) *
+          (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))) -
+        Fintype.card ι * (Real.log 2 +
+          (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2))| ≤ K :=
+  abs_log_sum_exp_sq_add_sub_le_of_quadratic_bound hβ hroot
+    ⟨β * (1 - β) / 2, by nlinarith, fun z => Or.inl
+      (by simpa using Real.log_cosh_sub_sq_sub_le_of_root hβ hroot z)⟩
+
+/-- **Lemma 4.1.2 at `β = 0`**: the partition function of independent spins in a field `h` is
+`2^N cosh h ^ N`, so `log Z_N = N (log 2 + log cosh h)` exactly. -/
+theorem log_sum_exp_sq_add_zero_eq {ι : Type u} [Fintype ι] [DecidableEq ι] (h : ℝ) :
+    Real.log (∑ σ : ι → ℤˣ, Real.exp ((0 : ℝ) / (2 * Fintype.card ι) *
+        (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))) =
+      Fintype.card ι * (Real.log 2 + Real.log (Real.cosh h)) := by
+  have := sum_exp_sq_add_eq_card_pow_mul_integral_cosh_pow (ι := ι) (c := 0) (h := h) le_rfl
+  simp only [zero_div, zero_mul, zero_add, Real.sqrt_zero] at this ⊢
+  rw [this]
+  simp only [integral_const, probReal_univ, one_smul]
+  rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow]
+  ring
+
 end SpinGlasses
