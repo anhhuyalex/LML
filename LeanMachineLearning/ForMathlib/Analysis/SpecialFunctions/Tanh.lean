@@ -22,6 +22,8 @@ model (Talagrand Section 1.7).
 
 @[expose] public section
 
+open Set
+
 namespace Real
 
 /-- `Real.tanh` is continuous. -/
@@ -177,6 +179,11 @@ theorem monotone_tanh : Monotone Real.tanh :=
   monotone_of_deriv_nonneg (fun y => (Real.hasDerivAt_tanh y).differentiableAt) fun y => by
     rw [deriv_tanh_eq]; linarith [Real.tanh_sq_lt_one y]
 
+/-- `tanh` is strictly increasing. -/
+theorem strictMono_tanh : StrictMono Real.tanh :=
+  strictMono_of_deriv_pos fun x => by
+    rw [deriv_tanh_eq]; linarith [Real.tanh_sq_lt_one x]
+
 /-- `tanh'' y = -2 tanh y (1 - tanh² y)`. -/
 theorem hasDerivAt_deriv_tanh (y : ℝ) :
     HasDerivAt (deriv Real.tanh) (-(2 * Real.tanh y * (1 - Real.tanh y ^ 2))) y := by
@@ -193,5 +200,29 @@ theorem neg_two_mul_tanh_mul_lt_zero {y : ℝ} (hy : 0 < y) :
     exact div_pos (Real.sinh_pos_iff.2 hy) (Real.cosh_pos y)
   have := Real.tanh_sq_lt_one y
   nlinarith only [ht, this]
+
+/-- The tangent line of `log cosh` at `x` lies below the graph. -/
+theorem log_cosh_add_tanh_mul_sub_le_log_cosh (x y : ℝ) :
+    Real.log (Real.cosh x) + Real.tanh x * (y - x) ≤ Real.log (Real.cosh y) := by
+  set u : ℝ → ℝ := fun t => Real.log (Real.cosh t) - Real.tanh x * t with hu
+  have hd : ∀ t, HasDerivAt u (Real.tanh t - Real.tanh x) t := fun t => by
+    have h1 : HasDerivAt (fun t => Real.tanh x * t) (Real.tanh x) t := by
+      simpa using (hasDerivAt_id t).const_mul (Real.tanh x)
+    exact (hasDerivAt_log_cosh t).sub h1
+  have hcont : Continuous u := continuous_iff_continuousAt.2 fun t => (hd t).continuousAt
+  have key : u x ≤ u y := by
+    rcases le_total x y with hxy | hxy
+    · refine monotoneOn_of_deriv_nonneg (convex_Ici x) hcont.continuousOn
+        (fun t _ => (hd t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
+        (mem_Ici.2 le_rfl) (mem_Ici.2 hxy) hxy
+      rw [(hd t).deriv, sub_nonneg]
+      exact monotone_tanh (interior_Ici (a := x) ▸ ht).le
+    · refine antitoneOn_of_deriv_nonpos (convex_Iic x) hcont.continuousOn
+        (fun t _ => (hd t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
+        (mem_Iic.2 hxy) (mem_Iic.2 le_rfl) hxy
+      rw [(hd t).deriv, sub_nonpos]
+      exact monotone_tanh (interior_Iic (a := x) ▸ ht).le
+  simp only [hu] at key
+  linarith
 
 end Real
