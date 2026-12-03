@@ -25,10 +25,13 @@ and Exercise~4.1.3, which needs Theorem~4.2.4 and belongs to Section~4.2.
 \medskip\noindent\textbf{Notation.} Let $N\ge1$, $\beta,h\in\mathbb R$ and write, for $t\in[-1,1]$,
 \[
 \mathcal I(t)=\log2-\operatorname{binEntropy}\Bigl(\frac{1+t}2\Bigr)
-=\tfrac12\bigl((1+t)\log(1+t)+(1-t)\log(1-t)\bigr),\qquad
+=\tfrac12\bigl((1+t)\log(1+t)+(1-t)\log(1-t)\bigr),
+\]
+\[
 F_{\beta,h}(t)=\frac{\beta t^2}{2}+ht-\mathcal I(t),
 \]
-with $0\log0=0$, so $\mathcal I(\pm1)=\log2$, as in (4.3). Here $\operatorname{binEntropy}(p)=-p\log p-(1-p)\log(1-p)$.
+with $0\log0=0$, so $\mathcal I(\pm1)=\log2$, as in (4.3). Here
+$\operatorname{binEntropy}(p)=-p\log p-(1-p)\log(1-p)$.
 The Curie--Weiss energy with field is
 \[
 -H_N(\sigma)=\frac{\beta}{2N}\Bigl(\sum_{i\le N}\sigma_i\Bigr)^2+h\sum_{i\le N}\sigma_i,\qquad
@@ -98,7 +101,9 @@ For $N\ge1$ and all $\beta,h\in\mathbb R$,
 Z_N(\beta,h)=\sum_{j=0}^N\binom Nj\exp\Bigl(N\bigl(\tfrac\beta2t_j^2+ht_j\bigr)\Bigr),\qquad t_j=\frac{2j}N-1,
 \]
 \[
-Z_N(\beta,h)\le(N+1)\,2^N\exp\Bigl(N\max_{t\in[-1,1]}F_{\beta,h}(t)\Bigr),\qquad
+Z_N(\beta,h)\le(N+1)\,2^N\exp\Bigl(N\max_{t\in[-1,1]}F_{\beta,h}(t)\Bigr),
+\]
+\[
 Z_N(\beta,h)\ge\frac{2^N}{L\sqrt N}\exp\bigl(NF_{\beta,h}(t_j)\bigr)\ \text{ for each }0\le j\le N.
 \]
 \end{proposition}
@@ -109,7 +114,7 @@ because $\binom Nj e^{N(\beta t^2/2+ht)}$ lies between $\frac{2^N}{L\sqrt N}e^{N
 has $N+1$ terms, which implies the printed factor $2N+1$ of (4.5). The statement is for $N\ge1$, where $k/N$ is defined.
 \end{proof}
 
-\section{The scalar maximization problem (Talagrand Section~4.1, (4.8)--(4.12), (4.16), (4.26)--(4.28))}\label{sec:sg-tal:hop-scalar}
+\section{The scalar maximization problem (Section~4.1)}\label{sec:sg-tal:hop-scalar}
 
 Throughout this section $h\ge0$, as in the book.
 
@@ -345,13 +350,13 @@ Z_N=2^N\sqrt{\frac{N\beta}{2\pi}}\int_{\mathbb R}\exp\bigl(N\Phi(z)\bigr)\,dz ,
 and for $\beta=0$, $\log Z_N=N(\log2+\log\cosh h)$.
 \end{lemma}
 \begin{proof}
-Step 1 (linearization). For a standard Gaussian $g$ and real $a$, $\mathbb E\,e^{ag}=e^{a^2/2}$ (\texttt{mgf\_id\_gaussianReal}); with
+Step 1 (linearization). For a standard Gaussian $g$ and real $a$, $\mathbb E\,e^{ag}=e^{a^2/2}$; with
 $a=\sqrt c\,k$ this gives $e^{ck^2/2}=\mathbb E\exp(\sqrt c\,gk)$. Each integrand is a constant times $e^{ag}$, hence integrable
-(\texttt{integrable\_exp\_mul\_gaussianReal}).
+.
 Step 2 (exchange and factorization). Interchange the finite sum over $\sigma$ with $\mathbb E$ and use
-$\sum_\sigma\exp(\sum_i\sigma_iY)=(2\cosh Y)^N$ with $Y=\sqrt c\,g+h$ (\texttt{decoupled\_partition\_function\_eq}, the identity (1.30)).
+$\sum_\sigma\exp(\sum_i\sigma_iY)=(2\cosh Y)^N$ with $Y=\sqrt c\,g+h$ (the identity (1.30), formalized as the decoupled partition function).
 Step 3 (substitution). For $\beta>0$ insert the Gaussian density $(2\pi)^{-1/2}e^{-t^2/2}$ and put $t=\sqrt{N\beta}\,z$
-(\texttt{integral\_gaussianReal\_eq\_sqrt\_mul\_integral}, valid for functions with values in any real Banach space). Then
+(valid for functions with values in any real Banach space). Then
 $\sqrt{\beta/N}\,\sqrt{N\beta}=\beta$ and $t^2/2=N\beta z^2/2$, so the integrand becomes
 $\exp(N\log\cosh(\beta z+h)-N\beta z^2/2)=e^{N\Phi(z)}$, with the Jacobian $\sqrt{N\beta}$.
 For $\beta=0$ the Gaussian average is of a constant.
@@ -386,12 +391,12 @@ $\Phi(z)+\frac\kappa2(z-m)^2$ has derivative of the sign of $-(z-m)$ there, so i
 Step 4 (tail). By $\log\cosh x\le|x|$, $\Phi(z)\le\beta|z|+h-\beta z^2/2$, and $\beta|z|+h-\beta z^2/2\le\Phi(m)-\beta z^2/4$ once $|z|\ge R$, where
 $R=8+(|h|+|\Phi(m)|)/\beta$; so $\psi(z)\le-\beta z^2/4$ for $|z|\ge R$.
 Step 5 (compactness). The three facts combine for a continuous function on a proper normed space and a finite set $S$ of maximizers
-(\texttt{exists\_pos\_forall\_exists\_mem\_le\_neg\_mul\_sq}): on the compact set obtained from $[-R,R]$ by removing the
+: on the compact set obtained from $[-R,R]$ by removing the
 $\delta$-neighbourhoods of the points of $S$, $\psi$ is continuous and negative, hence $\le-\varepsilon_0<0$, and $(z-a)^2\le4R^2$ there;
 the constant is the smallest of the constants from Steps~3--5. Here $S=\{m\}$ for $h>0$ and $S=\{m,-m\}$ for $h=0$.
 \end{proof}
 
-\begin{lemma}[Quadratic bounds for any root]\label{lem:sg-tal:hop-lower-bound}
+\begin{lemma}[Two quadratic bounds]\label{lem:sg-tal:hop-lower-bound}
   \lean{Real.log_cosh_add_tanh_mul_sub_le_log_cosh,
         Real.log_cosh_sub_sq_ge_of_root,
         Real.log_cosh_sub_sq_sub_le_of_root}
