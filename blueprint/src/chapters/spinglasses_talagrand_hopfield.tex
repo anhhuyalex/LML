@@ -1,0 +1,404 @@
+\chapter{The Curie--Weiss and Hopfield Models (Talagrand, Chapter~4)}\label{chap:sg-talagrand-hopfield}
+
+This chapter starts Chapter~4 of Michel Talagrand's \emph{Spin Glasses: A Challenge for Mathematicians}
+(Volume~I, Springer, 2010) with Section~4.1, the Curie--Weiss model and the setup of the Hopfield model.
+It is kept apart from Chapter~\ref{chap:sg-talagrand-shcherbina-tirozzi}, which ends with Section~3.4.
+(The book has no Section~3.5.) The conventions are those of the earlier chapters: a spin configuration is a
+function $\sigma:\iota\to\mathbb Z^\times$ on a finite index type, written $\sigma\in\Sigma_N$ when
+$|\iota|=N$, and the Gibbs measure is the counting measure tilted by $\exp(-H)$. Each statement begins with
+a bold tag \textbf{[Talagrand, \dots]} naming the passage of the book it corresponds to.
+
+\begin{remark}[Status of this chapter]\label{rem:sg-tal:hop-status}
+\talsource{Section~4.1}
+This chapter was written from the formalization plan before the Lean proofs. A statement carries
+a ``leanok'' mark and a Lean declaration list only after the corresponding Lean declaration compiles and has
+been checked, so every node without them is still a plan. The statements are the ones to be proved; the
+proofs describe the route the Lean files will follow and are corrected when the Lean proof differs.
+Not formalized, by design: the mixed Curie--Weiss/Sherrington--Kirkpatrick Hamiltonian (4.22) with the
+replica-symmetric equations (4.23)--(4.24), which the book leaves as Research Problem~4.1.1; the
+high-temperature condition (4.21) and the zero-temperature problem, for which the book refers to other works;
+and Exercise~4.1.3, which needs Theorem~4.2.4 and belongs to Section~4.2.
+\end{remark}
+
+\section{Finite spin counts and the entropy function (Talagrand Section~4.1, (4.1)--(4.6))}\label{sec:sg-tal:hop-counts}
+
+\medskip\noindent\textbf{Notation.} Let $N\ge1$, $\beta,h\in\mathbb R$ and write, for $t\in[-1,1]$,
+\[
+\mathcal I(t)=\log2-\operatorname{binEntropy}\Bigl(\frac{1+t}2\Bigr)
+=\tfrac12\bigl((1+t)\log(1+t)+(1-t)\log(1-t)\bigr),\qquad
+F_{\beta,h}(t)=\frac{\beta t^2}{2}+ht-\mathcal I(t),
+\]
+with $0\log0=0$, so $\mathcal I(\pm1)=\log2$, as in (4.3). Here $\operatorname{binEntropy}(p)=-p\log p-(1-p)\log(1-p)$.
+The Curie--Weiss energy with field is
+\[
+-H_N(\sigma)=\frac{\beta}{2N}\Bigl(\sum_{i\le N}\sigma_i\Bigr)^2+h\sum_{i\le N}\sigma_i,\qquad
+Z_N(\beta,h)=\sum_{\sigma\in\Sigma_N}\exp\bigl(-H_N(\sigma)\bigr),
+\]
+which is (4.1) and (4.2) for $h=0$ and (4.15) in general. For $k\in\mathbb Z$ put
+$A_k=\operatorname{card}\{\sigma\in\Sigma_N:\sum_i\sigma_i=k\}$.
+
+\begin{lemma}[Spin counts]\label{lem:sg-tal:hop-spin-counts}
+\talsource{Section~4.1, definition of $A_k$ before (4.3)}
+For a finite index type with $N$ elements and every $j\in\mathbb N$, the number of configurations with exactly $j$
+spins equal to $+1$ is $\binom Nj$. Hence for every $k\in\mathbb Z$,
+\[
+A_k=\binom{N}{(N+k)/2}\ \text{ if }N+k\text{ is even and }|k|\le N,\qquad A_k=0\ \text{ otherwise},
+\]
+and for every function $\varphi:\mathbb Z\to\mathbb R$,
+$\sum_{\sigma}\varphi\bigl(\sum_i\sigma_i\bigr)=\sum_{j=0}^N\binom Nj\varphi(2j-N)$.
+\end{lemma}
+\begin{proof}
+Step 1 (spins and subsets). The map $\sigma\mapsto\{i:\sigma_i=+1\}$ is a bijection from $\Sigma_N$ to the subsets
+of the index type, with inverse $S\mapsto(\,i\mapsto+1\text{ on }S,\ -1\text{ off }S)$.
+Step 2 (the fibres). Restricting to subsets of size $j$ and using $|\{S:|S|=j\}|=\binom Nj$
+(\texttt{Finset.card\_powersetCard}) gives the first claim. The sum of the spins of such a configuration is
+$j-(N-j)=2j-N$, computed in $\mathbb Z$ so that negative magnetizations need no truncated subtraction.
+Step 3 (regrouping). Grouping the sum over $\sigma$ by $j$ gives the last formula, and $2j-N=k$ forces
+$j=(N+k)/2$, which exists exactly when $N+k$ is even and $|k|\le N$.
+\end{proof}
+
+\begin{lemma}[Binomial coefficients and the binary entropy]\label{lem:sg-tal:hop-binomial-entropy}
+\talsource{Section~4.1, (4.4) and (4.6), via (A.29)--(A.30)}
+There is a universal $L\ge1$ such that for all $N\ge1$ and $0\le j\le N$, with $p=j/N$,
+\[
+\frac{e^{N\operatorname{binEntropy}(p)}}{L\sqrt N}\le\binom Nj\le e^{N\operatorname{binEntropy}(p)}.
+\]
+Equivalently, with $k=2j-N$ and $t=k/N$, $\dfrac{2^N}{L\sqrt N}e^{-N\mathcal I(t)}\le A_k\le2^Ne^{-N\mathcal I(t)}$ for $N+k$
+even and $|k|\le N$.
+\end{lemma}
+\begin{proof}
+Step 1 (upper bound). For $0<p<1$ the term of index $j$ in the binomial expansion of $(p+(1-p))^N=1$ is
+$\binom Nj p^j(1-p)^{N-j}=\binom Nj e^{-N\operatorname{binEntropy}(p)}$, which is at most $1$. For $j=0,N$ both sides
+equal $1$.
+Step 2 (lower bound). Write $N!=\mathrm{stirling}(N)\,r_N$ with $r_N\to1$ (Mathlib's
+\texttt{Stirling.factorial\_isEquivalent\_stirling}); since $r_N\to1$ and $r_N>0$, there are universal
+constants $0<c\le r_N\le C$ for all $N\ge1$. Apply the lower bound to $N!$ and the upper bound to $j!$ and $(N-j)!$:
+\[
+\binom Nj=\frac{N!}{j!(N-j)!}\ge\frac{c}{C^2}\cdot\frac{\sqrt{2\pi N}\,(N/e)^N}{2\pi\sqrt{j(N-j)}\,(j/e)^j((N-j)/e)^{N-j}}
+\ge\frac{c}{C^2\sqrt{2\pi}}\cdot\frac{e^{N\operatorname{binEntropy}(p)}}{\sqrt N},
+\]
+using $\sqrt{j(N-j)}\le N/2\le N$ and $\dfrac{N^N}{j^j(N-j)^{N-j}}=e^{N\operatorname{binEntropy}(p)}$. The cases
+$j=0,N$ are direct.
+\end{proof}
+
+\begin{lemma}[Tail bound for sums of spins]\label{lem:sg-tal:hop-tail-bound}
+\talsource{Appendix~A, (A.29), used in (4.4)}
+For every $k$ with $|k|\le N$, $A_k\le2^N\exp(-N\mathcal I(k/N))$, including the case $N+k$ odd.
+\end{lemma}
+\begin{proof}
+For $N+k$ even this is the upper bound of Lemma~\ref{lem:sg-tal:hop-binomial-entropy}; for $N+k$ odd,
+$A_k=0$. (The book proves (A.29) by the exponential Markov inequality; the direct count also covers negative
+$k$ and needs no optimization in the Markov parameter.)
+\end{proof}
+
+\begin{proposition}[Grouping the partition sum]\label{prop:sg-tal:hop-partition-grouping}
+\talsource{Section~4.1, (4.2), (4.5) and the display after (4.6)}
+For $N\ge1$ and all $\beta,h\in\mathbb R$,
+\[
+Z_N(\beta,h)=\sum_{j=0}^N\binom Nj\exp\Bigl(N\bigl(\tfrac\beta2t_j^2+ht_j\bigr)\Bigr),\qquad t_j=\frac{2j}N-1,
+\]
+\[
+Z_N(\beta,h)\le(N+1)\,2^N\exp\Bigl(N\max_{t\in[-1,1]}F_{\beta,h}(t)\Bigr),\qquad
+Z_N(\beta,h)\ge\frac{2^N}{L\sqrt N}\exp\bigl(NF_{\beta,h}(t_j)\bigr)\ \text{ for each }0\le j\le N.
+\]
+\end{proposition}
+\begin{proof}
+The first identity is Lemma~\ref{lem:sg-tal:hop-spin-counts} with
+$\varphi(k)=\exp(\frac\beta{2N}k^2+hk)$. The two bounds follow from Lemma~\ref{lem:sg-tal:hop-binomial-entropy}
+because $\binom Nj e^{N(\beta t^2/2+ht)}$ lies between $\frac{2^N}{L\sqrt N}e^{NF(t)}$ and $2^Ne^{NF(t)}$; the upper bound
+has $N+1$ terms, which implies the printed factor $2N+1$ of (4.5). The statement is for $N\ge1$, where $k/N$ is defined.
+\end{proof}
+
+\section{The scalar maximization problem (Talagrand Section~4.1, (4.8)--(4.12), (4.16), (4.26)--(4.28))}\label{sec:sg-tal:hop-scalar}
+
+Throughout this section $h\ge0$, as in the book.
+
+\begin{lemma}[Concavity of the residual]\label{lem:sg-tal:hop-residual-concave}
+\talsource{Section~4.1, after (4.25): $f(x)=\tanh(\beta x+h)$ is concave for $x\ge0$}
+Let $\beta>0$, $h\ge0$ and $g(t)=\tanh(\beta t+h)-t$. Then $g$ is strictly concave on $[0,\infty)$ and $g(0)\ge0$. If $m>0$ and
+$g(m)=0$, then $g>0$ on $(0,m)$, $g<0$ on $(m,\infty)$ and $g'(m)<0$. In particular $m$ is the only positive root.
+\end{lemma}
+\begin{proof}
+Step 1. $\tanh'=1-\tanh^2$ is strictly decreasing on $[0,\infty)$, because $\tanh$ is strictly increasing and
+nonnegative there; so $\tanh$ is strictly concave on $[0,\infty)$. Since $\beta t+h\ge0$ for $t\ge0$, $g$ is strictly
+concave on $[0,\infty)$, and $g(0)=\tanh h\ge0$.
+Step 2. For $0<z<m$ write $z=\lambda\cdot0+(1-\lambda)m$ with $\lambda\in(0,1)$. Strict concavity gives
+$g(z)>\lambda g(0)+(1-\lambda)g(m)\ge0$. For $z>m$ write $m=\lambda\cdot0+(1-\lambda)z$; if $g(z)\ge0$ then
+$g(m)>0$, a contradiction. So $g(z)<0$.
+Step 3. Strict concavity also gives $g'(m)<\dfrac{g(m)-g(0)}{m}\le0$.
+\end{proof}
+
+\begin{proposition}[The positive root]\label{prop:sg-tal:hop-positive-root}
+\talsource{Section~4.1, (4.9), (4.10), (4.16), (4.26)}
+Let $\beta,h\ge0$.
+\begin{enumerate}
+\item If $h>0$ there is a unique $m>0$ with $m=\tanh(\beta m+h)$, and $m<1$.
+\item If $h=0$ and $\beta>1$ there is a unique $m>0$ with $m=\tanh(\beta m)$.
+\item If $h=0$ and $\beta\le1$ the only real root of $t=\tanh(\beta t)$ is $t=0$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Uniqueness of a positive root is Lemma~\ref{lem:sg-tal:hop-residual-concave}. Existence in~(1): $g(0)=\tanh h>0$ and
+$g(1)=\tanh(\beta+h)-1<0$, so the intermediate value theorem gives a root in $(0,1)$. In~(2): $g(0)=0$ and
+$g'(0)=\beta-1>0$, so $g(\varepsilon)>0$ for small $\varepsilon>0$, and $g(1)<0$. In~(3): for $t>0$,
+$\tanh(\beta t)<\beta t\le t$, and the equation is odd in $t$. For $h=0$ every root is $0$ or $\pm$ a positive root, so for $\beta>1$ the
+full root set is $\{-m,0,m\}$.
+\end{proof}
+
+\begin{lemma}[Legendre identity for the entropy]\label{lem:sg-tal:hop-legendre}
+\talsource{Section~4.1, after (4.28), using (A.26)}
+For $|x|<1$, $\mathcal I(x)=\max_\lambda\bigl(\lambda x-\log\cosh\lambda\bigr)$, and the maximum is attained exactly at
+$\lambda=\operatorname{artanh}x$, that is $\tanh\lambda=x$. In particular, if $m=\tanh(\beta m+h)$ then
+\[
+\mathcal I(m)=m(\beta m+h)-\log\cosh(\beta m+h),
+\]
+and consequently the two expressions (4.27) and (4.28) agree:
+\[
+b^*=\log\cosh(\beta m+h)-\frac\beta2m^2=\frac\beta2m^2+hm-\mathcal I(m).
+\]
+\end{lemma}
+\begin{proof}
+The function $\lambda\mapsto\lambda x-\log\cosh\lambda$ is concave with derivative $x-\tanh\lambda$, which changes sign
+from positive to negative at $\lambda=\operatorname{artanh}x$. With $\lambda=\frac12\log\frac{1+x}{1-x}$ we have $\tanh\lambda=x$ and $\cosh\lambda=(1-x^2)^{-1/2}$, so
+\[
+\lambda x-\log\cosh\lambda=\tfrac x2\log\tfrac{1+x}{1-x}+\tfrac12\log(1-x^2)
+=\tfrac12\bigl((1+x)\log(1+x)+(1-x)\log(1-x)\bigr)=\mathcal I(x).
+\]
+At $x=m$ the maximizer is $\lambda=\beta m+h$.
+\end{proof}
+
+\begin{proposition}[Maximizers of $F_{\beta,h}$]\label{prop:sg-tal:hop-maximizers}
+\talsource{Section~4.1, (4.7)--(4.9), (4.16) and the sentence before (4.15)}
+For every $\beta,h\ge0$ the continuous function $F_{\beta,h}$ attains its maximum on $[-1,1]$, only at interior points,
+and these points are the maximizers of $F_{\beta,h}$ over $[-1,1]$:
+\begin{enumerate}
+\item if $h>0$, the unique positive root $m$ of Proposition~\ref{prop:sg-tal:hop-positive-root}(1), and no other point;
+\item if $h=0$ and $\beta>1$, exactly $\{-m,m\}$;
+\item if $h=0$ and $\beta\le1$, exactly $\{0\}$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Step 1 (attainment and interiority). $F$ is continuous on the compact interval $[-1,1]$, so a maximum exists. On
+$(-1,1)$, $\mathcal I'(t)=\frac12\log\frac{1+t}{1-t}$ (\texttt{Real.hasDerivAt\_binEntropy}), which tends to $\pm\infty$ at
+$\pm1$; so $F'(t)\to-\infty$ as $t\to1^-$ and $+\infty$ as $t\to-1^+$, and the endpoints are not maximizers.
+Step 2 (the stationarity equation). At an interior maximizer $F'(t)=\beta t+h-\mathcal I'(t)=0$, that is
+$\frac{1+t}{1-t}=e^{2(\beta t+h)}$, i.e.\ $t=\tanh(\beta t+h)$ (4.8)--(4.9), (4.16).
+Step 3 (selection). For $h>0$ and $t>0$ we have $F(t)>F(-t)$ since $\mathcal I$ is even, so a maximizer is positive, hence equals the unique
+positive root. For $h=0$, $F$ is even, so the maximizers are symmetric. For $\beta\le1$ the only root is $0$. For $\beta>1$, $F''(0)=\beta-1>0$
+(using $\mathcal I''(0)=1$), so $0$ is a local minimum and not a maximizer, leaving $\{-m,m\}$.
+\end{proof}
+
+\begin{proposition}[Critical behaviour]\label{prop:sg-tal:hop-critical-asymptotic}
+\talsource{Section~4.1, (4.11)}
+Let $m^*(\beta)>0$ be the positive root of $t=\tanh(\beta t)$ for $\beta>1$. Then $m^*(\beta)\to0$ as $\beta\to1^+$ and
+$m^*(\beta)\sim\sqrt{3(\beta-1)}$ as $\beta\to1^+$.
+\end{proposition}
+\begin{proof}
+Step 1 (convergence). Fix $0<\varepsilon<1$. Since $\tanh(\varepsilon)<\varepsilon$ and $\beta\mapsto\tanh(\beta\varepsilon)$ is
+continuous, $\tanh(\beta\varepsilon)<\varepsilon$ for $\beta$ close enough to $1$. So $g(\varepsilon)<0$ and
+Lemma~\ref{lem:sg-tal:hop-residual-concave} puts the root below $\varepsilon$. The convergence is a conclusion, not a
+hypothesis of the asymptotic statement.
+Step 2 (expansion). $x-\tanh x=\int_0^x\tanh^2$, and $\tanh x/x\to1$ gives $x-\tanh x=\frac{x^3}3(1+o(1))$ as $x\to0$.
+With $x=\beta m$ and $\tanh x=m$ this reads $\beta m-m=\frac{\beta^3m^3}3(1+o(1))$, so
+$(\beta-1)/m^2=\frac{\beta^3}3(1+o(1))\to\frac13$, and (4.11) follows by taking positive square roots.
+\end{proof}
+
+\section{Pressure and concentration of the magnetization (Talagrand Section~4.1, (4.7), (4.13), (4.14))}\label{sec:sg-tal:hop-pressure}
+
+\begin{theorem}[Logarithmic limit of a weighted binomial sum]\label{thm:sg-tal:hop-log-sum-limit}
+\talsource{Section~4.1, the argument leading to (4.7)}
+Let $F:[-1,1]\to\mathbb R$ be continuous and let $t_*$ maximize $F$ on $[-1,1]$. With $t_{N,j}=2j/N-1$,
+\[
+\frac1N\log\sum_{j=0}^N\binom Nj\exp\bigl(N\bigl(F(t_{N,j})+\mathcal I(t_{N,j})\bigr)\bigr)\longrightarrow\log2+F(t_*)\qquad(N\to\infty).
+\]
+\end{theorem}
+\begin{proof}
+Step 1 (upper bound). By Lemma~\ref{lem:sg-tal:hop-binomial-entropy} each term is at most
+$2^Ne^{NF(t_{N,j})}\le2^Ne^{NF(t_*)}$, and there are $N+1$ terms; so the normalized logarithm is at most
+$\log2+F(t_*)+\log(N+1)/N$.
+Step 2 (lower bound). Choose $j_N=\lfloor N(1+t_*)/2\rceil$ (the nearest integer, so $0\le j_N\le N$ also for
+$t_*=\pm1$). Then $t_{N,j_N}\to t_*$, and by continuity $F(t_{N,j_N})\to F(t_*)$. Keeping only the term $j_N$ and
+using the lower bound of Lemma~\ref{lem:sg-tal:hop-binomial-entropy}, the normalized logarithm is at least
+$\log2+F(t_{N,j_N})-\log(L\sqrt N)/N$. Both error terms tend to $0$.
+\end{proof}
+
+\begin{theorem}[Pressure of the Curie--Weiss model]\label{thm:sg-tal:hop-pressure}
+\talsource{Section~4.1, (4.7), (4.12), (4.13)}
+For every real $\beta,h$, $\dfrac1N\log Z_N(\beta,h)\to\log2+\max_{t\in[-1,1]}F_{\beta,h}(t)$ as $N\to\infty$. If $h\ge0$ and a
+maximizer $m$ is as in Proposition~\ref{prop:sg-tal:hop-maximizers}, the limit equals $\log2+b^*$ with $b^*$ from
+Lemma~\ref{lem:sg-tal:hop-legendre}.
+\end{theorem}
+\begin{proof}
+By Proposition~\ref{prop:sg-tal:hop-partition-grouping}, $Z_N=\sum_j\binom Nj\exp(N(F+\mathcal I)(t_{N,j}))$, since
+$F+\mathcal I=\beta t^2/2+ht$. Apply Theorem~\ref{thm:sg-tal:hop-log-sum-limit} with a maximizer from compactness.
+Lemma~\ref{lem:sg-tal:hop-legendre} identifies the value. Only $N\ge1$ is used, which avoids the empty system.
+\end{proof}
+
+\begin{theorem}[Concentration of the Gibbs measure]\label{thm:sg-tal:hop-concentration}
+\talsource{Section~4.1, (4.14) and the discussion after it}
+Let $G_N$ be the Gibbs measure of $-H_N$ and $m_N(\sigma)=N^{-1}\sum_i\sigma_i$.
+\begin{enumerate}
+\item For every $U\subseteq\mathbb R$ and every $b\in\mathbb R$ with $F_{\beta,h}\le b$ on $U\cap[-1,1]$,
+\[
+G_N\{m_N\in U\}\le\frac{(N+1)\,2^N}{Z_N(\beta,h)}\,e^{Nb}.
+\]
+\item Let $h=0$, $\beta>1$ and $\varepsilon>0$. Then $G_N\{|m_N\pm m^*|\ge\varepsilon\text{ for both signs}\}\to0$. For $0<\varepsilon<m^*$ the masses of
+$\{|m_N-m^*|<\varepsilon\}$ and $\{|m_N+m^*|<\varepsilon\}$ are equal for every $N$ and each tends to $1/2$.
+\item Let $h>0$ and $\varepsilon>0$. Then $G_N\{|m_N-m^*|<\varepsilon\}\to1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Step 1 (the bound). The proof of (4.14): group the numerator by $j$, with $t_{N,j}\in U$, and bound each term by
+Lemma~\ref{lem:sg-tal:hop-binomial-entropy}; there are at most $N+1$ terms. This is valid for an empty event, and
+whenever $U\cap[-1,1]\ne\emptyset$ the bound $b$ may be taken to be the supremum. The book sums over all $N$ sites
+and the displayed event, not over $i<N$.
+Step 2 (the gap). The set $U=\{t\in[-1,1]:|t\pm m^*|\ge\varepsilon\}$ (respectively $|t-m^*|\ge\varepsilon$ for $h>0$) is closed.
+If it is empty the mass is $0$. Otherwise compactness gives $\sup_UF<\max F$ by Proposition~\ref{prop:sg-tal:hop-maximizers}, and
+Theorem~\ref{thm:sg-tal:hop-pressure} shows that $N^{-1}\log$ of the right side of Step~1 tends to $\sup_UF-\max F<0$, which absorbs
+the polynomial factor and gives convergence to $0$.
+Step 3 (the two wells). The sign flip $\sigma\mapsto-\sigma$ preserves the counting measure and $H_N$ when $h=0$, so the two masses are equal for
+every $N$; for $0<\varepsilon<m^*$ the neighbourhoods are disjoint and, by Step~2, their masses add to $1-o(1)$.
+For $h>0$ the complement of $\{|m_N-m^*|<\varepsilon\}$ is the set of Step~2.
+\end{proof}
+
+\section{The Hopfield Hamiltonian and the first pattern (Talagrand Section~4.1, (4.17)--(4.20), (4.25))}\label{sec:sg-tal:hop-hamiltonian}
+
+\begin{definition}[Hopfield Hamiltonian]\label{def:sg-tal:hop-hamiltonian}
+\talsource{Section~4.1, (4.18), (4.19), (4.25)}
+Let $\iota$ and $\kappa$ be finite types with $|\iota|=N>0$, let $\eta:\iota\to\kappa\to\mathbb Z^\times$ be the pattern array,
+$\beta,h\in\mathbb R$. For $\sigma\in\Sigma_N$ set $m_k(\sigma)=N^{-1}\sum_i\eta_{ik}\sigma_i$ and
+\[
+-H_{N,M}(\sigma)=\frac{\beta N}2\sum_{k\in\kappa}m_k(\sigma)^2+h\sum_{i\in\iota}\sigma_i
+=\frac{\beta}{2N}\sum_{k\in\kappa}\Bigl(\sum_i\eta_{ik}\sigma_i\Bigr)^2+h\sum_i\sigma_i .
+\]
+Its partition sum is $Z_{N,M}=\sum_\sigma e^{-H_{N,M}(\sigma)}$ and its Gibbs measure is the counting measure tilted by
+$-H_{N,M}$. With $\kappa=\mathrm{Unit}$ and $\eta\equiv1$ this is the Curie--Weiss energy (4.15), and $M=|\kappa|$.
+\end{definition}
+
+\begin{lemma}[Change of signs]\label{lem:sg-tal:hop-pattern-flip}
+\talsource{Section~4.1, (4.17) and the substitution $\sigma_i'=\eta_i\sigma_i$}
+Fix $k_0\in\kappa$ and put $a_i=\eta_{ik_0}$. Define $\sigma'_i=a_i\sigma_i$ and $\eta'_{ik}=a_i\eta_{ik}$. Then $\sigma\mapsto\sigma'$ is a
+bijection of $\Sigma_N$, $\sum_i\eta'_{ik}\sigma'_i=\sum_i\eta_{ik}\sigma_i$ for every $k$, and $\eta'_{ik_0}=1$. Consequently the pattern
+term of the energy is unchanged, the partition sum and the Gibbs measure of $\eta$ with zero field are mapped to those of $\eta'$, and
+the field term $h\sum_i\sigma_i=h\sum_ia_i\sigma'_i$ becomes pattern-aligned; a field $h\sum_i\eta_{ik_0}\sigma_i$ along $k_0$ becomes the uniform field
+$h\sum_i\sigma'_i=Nh\,m_{k_0}(\sigma)$ of (4.25).
+\end{lemma}
+\begin{proof}
+Since $a_i^2=1$ the map $\sigma'\mapsto(a_i\sigma'_i)_i$ is its own inverse, and
+$\eta'_{ik}\sigma'_i=a_i^2\eta_{ik}\sigma_i=\eta_{ik}\sigma_i$. The remaining claims are substitutions in the finite sum over $\sigma$.
+\end{proof}
+
+\begin{lemma}[The first pattern is deterministic]\label{lem:sg-tal:hop-first-pattern-law}
+\talsource{Section~4.1, (4.20)}
+Let $\eta=(\eta_{ik})_{i\in\iota,k\in\kappa}$ be independent uniform signs and fix $k_0\in\kappa$. Then the array
+$\eta'_{ik}=\eta_{ik_0}\eta_{ik}$ has $\eta'_{ik_0}=1$, and the entries $(\eta'_{ik})_{i\in\iota,\,k\ne k_0}$ are independent uniform signs.
+\end{lemma}
+\begin{proof}
+More generally, let $G$ be a finite group, $(\xi_j)$ independent uniform on $G$ and $\xi_0$ one of them. The map
+$(x_0,(x_j)_{j\ne0})\mapsto(x_0,(x_0^{-1}x_j)_{j\ne0})$ is a bijection of the finite product, so it preserves the normalized counting measure
+(the product of uniform laws). Hence $(\xi_0,(\xi_0^{-1}\xi_j)_{j\ne0})$ is again uniform on the product, so the transformed entries are independent
+uniform and independent of $\xi_0$. Apply this row by row (the rows are independent) with $G=\mathbb Z^\times$, where $x^{-1}=x$; then project away
+the pivot column and insert the deterministic ones.
+\end{proof}
+
+\begin{remark}[Statements of the book that are not proved here]\label{rem:sg-tal:hop-field-caveat}
+\talsource{Section~4.1, (4.17)--(4.25)}
+Lemma~\ref{lem:sg-tal:hop-pattern-flip} is a deterministic statement for any fixed array; Lemma~\ref{lem:sg-tal:hop-first-pattern-law} is the
+statement about laws. They are kept separate. A uniform nonzero field $h\sum_i\sigma_i$ generally becomes pattern-aligned under the
+same substitution, so the field of (4.25) is uniform \emph{after} the first pattern is fixed to $1$; this is why the Hopfield
+model with field is defined by (4.25) and not obtained from (4.18) by a change of signs.
+\end{remark}
+
+\section{Lemma 4.1.2: the one-pattern partition function (Talagrand Section~4.1)}\label{sec:sg-tal:hop-lemma-412}
+
+Throughout this section $\beta,h\ge0$ and $N\ge1$, and $\gamma$ is the standard Gaussian measure. Put
+\[
+\Phi(z)=\log\cosh(\beta z+h)-\frac{\beta z^2}2 .
+\]
+
+\begin{lemma}[Gaussian representation]\label{lem:sg-tal:hop-gaussian-identity}
+\talsource{Section~4.1, proof of Lemma~4.1.2, up to (4.29)}
+For $N\ge1$ and $\beta\ge0$,
+\[
+Z_{N,1}=2^N\int\cosh\Bigl(\sqrt{\tfrac\beta N}\,g+h\Bigr)^N\,d\gamma(g),
+\]
+and for $\beta>0$,
+\[
+Z_{N,1}=2^N\sqrt{\frac{N\beta}{2\pi}}\int_{\mathbb R}\exp\bigl(N\Phi(z)\bigr)\,dz .
+\]
+For $\beta=0$ the first formula reads $Z_{N,1}=2^N\cosh(h)^N$.
+\end{lemma}
+\begin{proof}
+Step 1 (linearization). For a standard Gaussian $g$ and real $a$, $\mathbb E\,e^{ag}=e^{a^2/2}$ (\texttt{mgf\_id\_gaussianReal}); with
+$a=\sqrt{\beta/N}\,k$ this gives $e^{\beta k^2/(2N)}=\mathbb E\exp(\sqrt{\beta/N}\,gk)$ for $k=\sum_i\sigma_i$. The integrand for each spin
+configuration is integrable, being a finite sum of exponentials of a Gaussian.
+Step 2 (exchange and factorization). Interchanging the finite sum over $\sigma$ with $\mathbb E$ and using
+$\sum_\sigma\exp(\sum_i\sigma_ia)=(2\cosh a)^N$ with $a=\sqrt{\beta/N}\,g+h$ (the identity (1.30) in the existing spin-sum lemmas)
+gives the first formula.
+Step 3 (substitution). Insert the Gaussian density $(2\pi)^{-1/2}e^{-t^2/2}$ and put $t=\sqrt{N\beta}\,z$. Then
+$\sqrt{\beta/N}\,t=\beta z$ and $t^2/2=N\beta z^2/2$, so the integrand becomes $\exp(N\log\cosh(\beta z+h)-N\beta z^2/2)=e^{N\Phi(z)}$, with
+the Jacobian $\sqrt{N\beta}$.
+\end{proof}
+
+\begin{lemma}[Uniform quadratic bound]\label{lem:sg-tal:hop-quadratic-bound}
+\talsource{Section~4.1, (4.30) and the paragraph after it}
+Let $\beta>0$, $h\ge0$, let $m\ge0$ be a root of $m=\tanh(\beta m+h)$ at which $\Phi$ is maximal (Proposition~\ref{prop:sg-tal:hop-positive-root}), and $b=\Phi(m)$,
+$\psi=\Phi-b$. Let $S$ be the finite set of maximizers of $\Phi$: $S=\{m\}$ if $h>0$ or $\beta<1$, and $S=\{-m,m\}$ if $h=0,\beta>1$.
+Assume $(\beta,h)\ne(1,0)$. Then there is $c>0$ with
+\[
+\forall z\in\mathbb R,\ \exists a\in S,\qquad\psi(z)\le-c\,(z-a)^2.
+\]
+For $h>0$ this is (4.30) with $S=\{m^*\}$. For $h=0$, $\beta>1$ the printed bound $\psi(z)\le-(z-m^*)^2/K$ fails at $z=-m^*$ where
+$\psi=0$, so the nearest maximizer must be used.
+\end{lemma}
+\begin{proof}
+Step 1 (derivatives). $\Phi'(z)=\beta(\tanh(\beta z+h)-z)=\beta g(z)$, and $\Phi''(z)=\beta g'(z)$.
+Step 2 (sign of $\Phi'$, strict gap). By Lemma~\ref{lem:sg-tal:hop-residual-concave} $g>0$ on $(0,m)$ and $g<0$ on $(m,\infty)$, so $\Phi$
+increases strictly on $[0,m]$ and decreases strictly on $[m,\infty)$; hence $\psi<0$ on $[0,\infty)\setminus\{m\}$. For $h=0$, $\Phi$ is even.
+For $h>0$ and $z<0$, $|\beta z+h|<|\beta z-h|$, so $\cosh(\beta z+h)<\cosh(h-\beta z)$ and $\Phi(z)<\Phi(-z)\le b$ (reflection).
+For $h=0$, $\beta<1$: $g(t)=\tanh(\beta t)-t<0$ for $t>0$, so the only maximizer is $0$.
+Step 3 (local bound). $\psi(m)=\psi'(m)=0$ and $\psi''(m)=\beta g'(m)<0$ by Lemma~\ref{lem:sg-tal:hop-residual-concave}. Since $\psi'$ is differentiable at $m$
+with derivative $\psi''(m)$, there is $\delta>0$ with $\psi'(z)(z-m)\le\frac{\psi''(m)}2(z-m)^2$ for $|z-m|<\delta$; integrating the sign of
+$\psi'(z)+\kappa(z-m)$, $\kappa=-\psi''(m)/2$, gives $\psi(z)\le-\frac\kappa2(z-m)^2$ there.
+Step 4 (tail). By $\log\cosh x\le|x|$, $\Phi(z)\le\beta|z|+h-\beta z^2/2$, and $\beta|z|+h-\beta z^2/2\le b-\beta z^2/8$ once $|z|\ge R$ for some $R$; so $\psi(z)\le-\beta z^2/8$ for $|z|\ge R$.
+Step 5 (compactness). On the compact set obtained from $[-R,R]$ by removing the $\delta$-neighbourhoods of the points of $S$,
+$\psi$ is continuous and negative, hence $\le-\varepsilon_0<0$; and $(z-a)^2\le4R^2$ there for $a\in S\cap[-R,R]$.
+Taking $c$ the smallest of the constants from Steps~3--5 proves the claim.
+\end{proof}
+
+\begin{lemma}[Lower bound by a tangent]\label{lem:sg-tal:hop-lower-bound}
+\talsource{Section~4.1, proof of Lemma~4.1.2, before (4.30)}
+If $m=\tanh(\beta m+h)$ and $b=\Phi(m)$, then for all $z$, $\Phi(z)\ge b-\beta(z-m)^2/2$.
+\end{lemma}
+\begin{proof}
+$\log\cosh$ is convex with derivative $\tanh$, so $\log\cosh(\beta z+h)\ge\log\cosh(\beta m+h)+\tanh(\beta m+h)\beta(z-m)$. With
+$\tanh(\beta m+h)=m$ and $-\beta z^2/2=-\beta m^2/2-\beta m(z-m)-\beta(z-m)^2/2$ the linear terms cancel.
+\end{proof}
+
+\begin{theorem}[Lemma~4.1.2]\label{thm:sg-tal:hop-lemma-412}
+\talsource{Section~4.1, Lemma~4.1.2}
+Let $\beta,h\ge0$ with $(\beta,h)\ne(1,0)$ and let $m^*=m^*(\beta,h)$ be the maximizer of Proposition~\ref{prop:sg-tal:hop-maximizers} that is
+$\ge0$, and $b^*=\log\cosh(\beta m^*+h)-\beta m^{*2}/2$. There is $K=K(\beta,h)\ge0$ such that for every $N\ge1$,
+\[
+\bigl|\log Z_{N,1}(\beta,h)-N(b^*+\log2)\bigr|\le K .
+\]
+\end{theorem}
+\begin{proof}
+For $\beta=0$, Lemma~\ref{lem:sg-tal:hop-gaussian-identity} gives $\log Z_{N,1}=N(\log2+\log\cosh h)$ and $b^*=\log\cosh h$, so $K=0$.
+For $\beta>0$ write $Z_{N,1}=2^Ne^{Nb^*}A_N$ with $A_N=\sqrt{N\beta/(2\pi)}\int e^{N\psi(z)}dz$ (4.29).
+Upper bound: by Lemma~\ref{lem:sg-tal:hop-quadratic-bound}, $e^{N\psi(z)}\le\sum_{a\in S}e^{-Nc(z-a)^2}$, and
+$\int e^{-Nc(z-a)^2}dz=\sqrt{\pi/(Nc)}$, so $A_N\le|S|\sqrt{\beta/(2c)}$.
+Lower bound: by Lemma~\ref{lem:sg-tal:hop-lower-bound}, $e^{N\psi(z)}\ge e^{-N\beta(z-m^*)^2/2}$, whose integral is $\sqrt{2\pi/(N\beta)}$, so $A_N\ge1$.
+Both bounds hold for every $N\ge1$ and $A_N>0$ makes the logarithm well defined, so
+$0\le\log A_N\le\log(|S|\sqrt{\beta/(2c)})=:K$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:hop-lemma-412-comparison}
+\talsource{Section~4.1, Lemma~4.1.2 and the sentence after it}
+The book states the lemma for $\beta>1$ and says it also holds for $\beta<1$ when $m^*$ is defined suitably; the statement above covers
+$\beta\ge0$, $h\ge0$, $(\beta,h)\ne(1,0)$, with $K$ fixed before $N$. The case $\beta=1$, $h>0$ is included because
+$\psi''(m^*)<0$ still holds there; the degenerate case $\beta=1$, $h=0$ would need quartic estimates and is not claimed. For $h=0$, $\beta>1$ the book's
+inequality (4.30) is used with the nearest of the two maximizers $\pm m^*$. Negative $\beta$ is excluded, because the Gaussian representation of
+Lemma~\ref{lem:sg-tal:hop-gaussian-identity} needs $\beta\ge0$. The lower bound $A_N\ge1$ is supplied here; the book says only that
+$\log A_N$ stays bounded.
+\end{remark}

@@ -2,9 +2,9 @@
 
 A book version of the blueprint chapters on Talagrand's *Spin Glasses*, Volume I, in
 `blueprint/src/chapters/`: `spinglasses_talagrand.tex` (Chapter 1, the Sherrington–Kirkpatrick
-model at high temperature), `spinglasses_talagrand_perceptron.tex` (Chapter 2, the perceptron) and
-`spinglasses_talagrand_shcherbina_tirozzi.tex` (Chapter 3, Sections 3.1–3.3, the
-Shcherbina–Tirozzi model), typeset with [Typst](https://typst.app) and the
+model at high temperature), `spinglasses_talagrand_perceptron.tex` (Chapter 2, the perceptron),
+`spinglasses_talagrand_shcherbina_tirozzi.tex` (Chapter 3, the Shcherbina–Tirozzi model) and
+`spinglasses_talagrand_hopfield.tex` (Chapter 4, Section 4.1, the Curie–Weiss and Hopfield models), typeset with [Typst](https://typst.app) and the
 [TypstVerso](https://github.com/Shreyas4991/TypstVerso) Lean tooling.
 
 It is published at <https://anhhuyalex.github.io/LML/talagrand/>: one HTML page per section
@@ -33,7 +33,7 @@ and visibility are remembered in the browser. The code is `typstverso/templates/
 ## How it works
 
 ```
-blueprint/src/chapters/spinglasses_talagrand{,_perceptron,_shcherbina_tirozzi}.tex   (the only sources)
+blueprint/src/chapters/spinglasses_talagrand{,_perceptron,_shcherbina_tirozzi,_hopfield}.tex   (the only sources)
         │  book/talagrand/tex2typ  (LaTeX subset -> Typst; fails on anything it does not know)
         ▼
 book/talagrand/generated/   s00.typ … sNN.typ, book.typ, labels.json, lean-names.json   (not committed)
@@ -44,7 +44,7 @@ home_page/talagrand/        s00.html … sNN.html, spin-glasses-talagrand.pdf, i
 
 The chapter files are listed, in order, in `scripts/build_talagrand_book.sh` (`chapters=(...)`).
 Sections are numbered continuously across chapters: chapter 1 gives sections 1–15 (plus the
-introduction `s00`), the perceptron chapter 16–21 and Chapter 3 gives 22–27. A later chapter's title and introduction open its
+introduction `s00`), the perceptron chapter 16–21, Chapter 3 gives 22–28 and Chapter 4 gives 29–33. A later chapter's title and introduction open its
 first section's page. Statement numbers restart in each chapter, and carry the chapter number from the
 second chapter on (`Lemma 2.3`, as on the blueprint website). To add a chapter, append its file to that
 list (and to the cache key in `.github/workflows/build.yml`).
