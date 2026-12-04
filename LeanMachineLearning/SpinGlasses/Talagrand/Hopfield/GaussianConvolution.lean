@@ -303,10 +303,11 @@ theorem measureReal_hopfieldSmoothedGibbs_le_one (η : ι → E) {β : ℝ} (hβ
   rw [measureReal_hopfield_gibbs_map_conv_gaussian η hβ hN h hA, div_le_one (integral_exp_pos hint)]
   exact setIntegral_le_integral hint (ae_of_all _ fun z => (Real.exp_pos _).le)
 
+omit [DecidableEq ι] in
 /-- **From a tail to a mean, for the smoothed Gibbs mass.** Let `ζ : ι × κ → Ω → ℤˣ` be measurable
 sign patterns on a probability space with rows `η i ω = (ζ (i, k) ω)ₖ`, `β > 0` and `A` measurable.
-The mass `ω ↦ Ḡ_ω A` is measurable (it depends on `ω` only through finitely many signs) and lies in
-`[0, 1]`, so for every `δ ≥ 0`, `E Ḡ A ≤ P {δ < Ḡ A} + δ`. -/
+The mass `ω ↦ Ḡ_ω A` lies in `[0, 1]` and depends on `ω` only through finitely many signs, so for
+every `δ ≥ 0`, `E Ḡ A ≤ P {δ < Ḡ A} + δ`. -/
 theorem integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add {Ω κ : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype κ]
     {ζ : ι × κ → Ω → ℤˣ} (hζ : ∀ p, Measurable (ζ p)) {β : ℝ} (hβ : 0 < β)
@@ -317,14 +318,11 @@ theorem integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add {Ω κ 
         ∂P ≤
       P.real {ω | δ < (hopfieldSmoothedGibbs β h
         (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A} +
-        δ := by
-  classical
-  -- the mass depends on `ω` only through the finitely many signs `ζ p ω`
-  have hG : Measurable fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β h
-      (fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A :=
-    measurable_of_finite _
-  exact integral_le_measureReal_lt_add (P := P)
-    (hG.comp (measurable_pi_iff.2 hζ : Measurable fun ω (p : ι × κ) => ζ p ω))
-    (fun ω => ⟨measureReal_nonneg, measureReal_hopfieldSmoothedGibbs_le_one _ hβ hN _ hA⟩) hδ
+        δ :=
+  integral_comp_le_measureReal_lt_add (P := P)
+    (ζ := fun ω (p : ι × κ) => ζ p ω) (measurable_pi_iff.2 hζ)
+    (G := fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β h
+      (fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A)
+    (fun _ => ⟨measureReal_nonneg, measureReal_hopfieldSmoothedGibbs_le_one _ hβ hN _ hA⟩) hδ
 
 end SpinGlasses

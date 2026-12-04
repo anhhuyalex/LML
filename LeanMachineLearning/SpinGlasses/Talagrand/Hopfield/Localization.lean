@@ -175,7 +175,6 @@ theorem measureReal_gram_and_exists_penalty_lt_le {Ω ι κ : Type*} {mΩ : Meas
   have hmean : N * (∫ u : κ → ℤˣ, min (ξ ^ 2 * m ^ 4) ((⟪(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) :
       EuclideanSpace ℝ κ), z⟫ ^ 2 - m ^ 2) ^ 2) ∂(Measure.pi fun _ : κ =>
         uniformOn (Set.univ : Set ℤˣ))) ≥ U / 10368 := by linarith
-  simp only [Finset.card_univ] at *
   linarith
 
 /-- **Proposition 4.3.13, (4.108).** There is a universal `L ≥ 1` such that the following holds. Let

@@ -69,8 +69,8 @@ theorem row_norm_conditions_of_norm_sq_eq_finrank {ι E : Type*} [Fintype ι] [N
   exact ⟨le_rfl, le_rfl⟩
 
 /-- **The row conditions of (4.71) for sign rows with a pivot column.** Let `u : ι → κ → ℤˣ` have
-the pivot column `k₀` identically one and `rows i = (u i k)ₖ` in `EuclideanSpace ℝ κ`. Then every row
-has squared norm `dim = |κ|`, the two row-norm conditions `N d ≤ ∑ ‖rows i‖²` and
+the pivot column `k₀` identically one and `rows i = (u i k)ₖ` in `EuclideanSpace ℝ κ`. Then every
+row has squared norm `dim = |κ|`, the two row-norm conditions `N d ≤ ∑ ‖rows i‖²` and
 `∑ ‖rows i‖⁴ ≤ N d²` hold, and `⟪rows i, e_{k₀}⟫ = 1`. -/
 theorem sign_rows_conditions {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ] {k₀ : κ}
     (u : ι → κ → ℤˣ) (hpiv : ∀ i, u i k₀ = 1) (rows : ι → EuclideanSpace ℝ κ)

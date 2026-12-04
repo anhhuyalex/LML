@@ -55,7 +55,8 @@ theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
         Real.exp (-(Fintype.card ι * ρ ^ 2 * m ^ 2 / (4096 * L))) := by
   obtain ⟨Lg, hLg0, hLg⟩ := exists_const_measureReal_smoothedGibbs_le_of_opNorm_le.{u, v}
   set L : ℝ := 2 ^ 34 * (1 + Lg) with hL
-  have hL34 : (2 : ℝ) ^ 34 ≤ L := by rw [hL]; exact le_mul_of_one_le_right (by positivity) (by linarith)
+  have hL34 : (2 : ℝ) ^ 34 ≤ L := by
+    rw [hL]; exact le_mul_of_one_le_right (by positivity) (by linarith)
   refine ⟨L, hL34, ?_⟩
   intro ι E _ _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hnorm c ρ A hA hAB hρ hcρ hc hload
     hop hTz
@@ -148,6 +149,16 @@ theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
         have h6 : u / (2048 * L) = 2 * (u / (4096 * L)) := by field_simp; ring
         linarith
 
+/-- The scale relation `ρ ≤ 4 ξ m` turns the load unit `N ρ² m²` into the penalty rate
+`N ξ² m⁴ / 3317760`, with a loss of the factor `16`. A pure statement about real numbers. -/
+private theorem sq_mul_div_le_penalty_rate {N ρ m ξ : ℝ} (hN : 0 ≤ N) (hρ : 0 < ρ)
+    (hρξ : ρ ≤ 4 * ξ * m) :
+    N * ρ ^ 2 * m ^ 2 / (16 * 3317760) ≤ N * (ξ ^ 2 * m ^ 4) / 3317760 := by
+  have h1 : ρ ^ 2 ≤ (4 * ξ * m) ^ 2 := pow_le_pow_left₀ hρ.le hρξ 2
+  have h2 : N * ρ ^ 2 * m ^ 2 ≤ N * (4 * ξ * m) ^ 2 * m ^ 2 := by gcongr
+  rw [div_le_div_iff₀ (by norm_num) (by norm_num)]
+  linarith [show N * (4 * ξ * m) ^ 2 * m ^ 2 = 16 * (N * (ξ ^ 2 * m ^ 4)) by ring]
+
 /-- The penalty threshold of Proposition 4.3.8 is at least `N ρ² m² / LD` at the load
 `M ≤ N ρ² m² / (1280² LD⁴)`, `ρ ≤ 4 ξ m`, `LD ≥ 2 ^ 34`. A pure statement about real numbers. -/
 private theorem penalty_threshold_ge {N M ρ m ξ LD : ℝ} (hLD : (2 : ℝ) ^ 34 ≤ LD) (hN : 0 < N)
@@ -169,10 +180,6 @@ private theorem penalty_threshold_ge {N M ρ m ξ LD : ℝ} (hLD : (2 : ℝ) ^ 3
           Real.log_le_log (by positivity) h1
       _ = 24 * Real.log 2 := by rw [Real.log_pow]; norm_num
       _ ≤ 17 := by have := Real.log_two_lt_d9; linarith
-  have hu16 : N * ρ ^ 2 * m ^ 2 ≤ 16 * (N * (ξ ^ 2 * m ^ 4)) := by
-    have h1 : ρ ^ 2 ≤ (4 * ξ * m) ^ 2 := pow_le_pow_left₀ hρ.le hρξ 2
-    have h2 : N * ρ ^ 2 * m ^ 2 ≤ N * (4 * ξ * m) ^ 2 * m ^ 2 := by gcongr
-    linarith [show N * (4 * ξ * m) ^ 2 * m ^ 2 = 16 * (N * (ξ ^ 2 * m ^ 4)) by ring]
   have hu0 : 0 < N * ρ ^ 2 * m ^ 2 := by positivity
   have hM17 : M * 17 ≤ N * ρ ^ 2 * m ^ 2 / (32 * 3317760) := by
     have h1 : N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) ≤
@@ -181,8 +188,7 @@ private theorem penalty_threshold_ge {N M ρ m ξ LD : ℝ} (hLD : (2 : ℝ) ^ 3
     have h2 : N * ρ ^ 2 * m ^ 2 / (17 * (32 * 3317760)) * 17 =
         N * ρ ^ 2 * m ^ 2 / (32 * 3317760) := by field_simp
     nlinarith
-  have f1 : N * ρ ^ 2 * m ^ 2 / (16 * 3317760) ≤ N * (ξ ^ 2 * m ^ 4) / 3317760 := by
-    rw [div_le_div_iff₀ (by norm_num) (by norm_num)]; linarith
+  have f1 := sq_mul_div_le_penalty_rate hN.le hρ hρξ
   have f3 : N * ρ ^ 2 * m ^ 2 / LD ≤ N * ρ ^ 2 * m ^ 2 / (32 * 3317760) :=
     div_le_div_of_nonneg_left hu0.le (by norm_num) (by linarith)
   have f4 := mul_le_mul_of_nonneg_left hlog17 hM0
@@ -194,17 +200,17 @@ private theorem inner_sq_sign_row_smul_single {κ : Type*} [Fintype κ] [Decidab
     ⟪(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) : EuclideanSpace ℝ κ),
       t • EuclideanSpace.single k (1 : ℝ)⟫ ^ 2 = t ^ 2 := by
   have : ((u k : ℤ) : ℝ) ^ 2 = 1 := by rcases Int.units_eq_one_or (u k) with h | h <;> simp [h]
-  simp only [inner_smul_right, EuclideanSpace.inner_single_right, WithLp.ofLp_toLp, conj_trivial,
-    mul_one, one_mul]
+  simp only [inner_smul_right, EuclideanSpace.inner_single_right, conj_trivial, one_mul]
   rw [mul_pow, this, mul_one]
 
 /-- **The expected smoothed Gibbs mass of a region around a signed center, (4.109)--(4.115).**
-There is a universal `L ≥ 1` such that the following holds. Let `ζ : ι × κ → Ω → ℤˣ` have measurable
-entries, the first pattern `k₀` identically one and the other entries independent uniform signs,
-with rows `η i ω = (ζ (i, k))ₖ`, `N = |ι|`, `M = |κ|`. Let `β ≥ 1`, `h ≥ 0`, `m = tanh (β m + h) > 0`.
-Let `c = t eₖ` with `|t| + ρ ≤ 2 m`, `0 < ρ ≤ 4 ξ m`, `0 < ξ ≤ 1`, and `A ⊆ closedBall c ρ` measurable,
-all of whose points are at distance at least `ξ m` from every `± m eₖ'`. If `M ≤ N ρ² m² / L`, then
-`E Ḡ A ≤ 6 exp (-N ρ² m² / L)`. The large ball (4.109) is `t = 0`, `ρ = 2 m`, `ξ = 1 / 2`; the
+There is a universal `L ≥ 1` such that the following holds. Let `ζ : ι × κ → Ω → ℤˣ` have
+measurable entries, the first pattern `k₀` identically one and the other entries independent
+uniform signs, with rows `η i ω = (ζ (i, k))ₖ`, `N = |ι|`, `M = |κ|`. Let `β ≥ 1`, `h ≥ 0`,
+`m = tanh (β m + h) > 0`. Let `c = t eₖ` with `|t| + ρ ≤ 2 m`, `0 < ρ ≤ 4 ξ m`, `0 < ξ ≤ 1`, and
+`A ⊆ closedBall c ρ` measurable, all of whose points are at distance at least `ξ m` from every
+`± m eₖ'`. If `M ≤ N ρ² m² / L`, then `E Ḡ A ≤ 6 exp (-N ρ² m² / L)`. The large ball (4.109) is
+`t = 0`, `ρ = 2 m`, `ξ = 1 / 2`; the
 annulus (4.112) around `τ m eₖ` is `t = τ m`, `ρ = 2⁻ˡ m`, `ξ m = ρ / 2`. -/
 theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
@@ -319,10 +325,10 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
   have hfin : ∀ x : ℝ, N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) ≤ x →
       Real.exp (-x) ≤ Real.exp (-(N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4))) := fun x hx =>
     Real.exp_le_exp.2 (neg_le_neg hx)
-  have e1 := hfin (6 * (N * a' ^ 2)) (by rw [hNa]; exact le_mul_of_one_le_left (div_nonneg hu0.le hLP0.le) (by norm_num))
+  have e1 := hfin (6 * (N * a' ^ 2)) (by
+    rw [hNa]; exact le_mul_of_one_le_left (div_nonneg hu0.le hLP0.le) (by norm_num))
   have e2 := hfin (N * (ξ ^ 2 * m ^ 4) / 3317760) (by
-    have f1 : N * ρ ^ 2 * m ^ 2 / (16 * 3317760) ≤ N * (ξ ^ 2 * m ^ 4) / 3317760 := by
-      rw [div_le_div_iff₀ (by norm_num) (by norm_num)]; linarith
+    have f1 := sq_mul_div_le_penalty_rate hNr.le hρ hρξ
     exact le_trans (div_le_div_of_nonneg_left hu0.le (by norm_num) (by linarith)) f1)
   have e3 := hfin (N * ρ ^ 2 * m ^ 2 / (4096 * LD)) (
     div_le_div_of_nonneg_left hu0.le (by positivity) hLD4096)
