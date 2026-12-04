@@ -66,6 +66,13 @@ noncomputable def conditionalRisk (σ_sq : ℝ) (θ : Fin n₀ → ℝ) (X : Mat
   ((minNormOperator X S * X - 1) *ᵥ θ) ⬝ᵥ ((minNormOperator X S * X - 1) *ᵥ θ) +
     σ_sq * Matrix.trace ((minNormOperator X S)ᵀ * minNormOperator X S)
 
+/-- The defining formula of `conditionalRisk`, for rewriting. -/
+theorem conditionalRisk_def (σ_sq : ℝ) (θ : Fin n₀ → ℝ) (X : Matrix (Fin m) (Fin n₀) ℝ)
+    (S : Matrix (Fin n₀) (Fin n) ℝ) :
+    conditionalRisk σ_sq θ X S =
+      ((minNormOperator X S * X - 1) *ᵥ θ) ⬝ᵥ ((minNormOperator X S * X - 1) *ᵥ θ) +
+      σ_sq * Matrix.trace ((minNormOperator X S)ᵀ * minNormOperator X S) := rfl
+
 theorem minNormOperator_of_feature {X : Matrix (Fin m) (Fin n₀) ℝ} {S : Matrix (Fin n₀) (Fin n) ℝ}
     (h : n ≤ min m n₀) :
     minNormOperator X S = S * (((X * S)ᵀ * (X * S))⁻¹ * (X * S)ᵀ) := by
@@ -95,7 +102,7 @@ theorem risk_eq_conditionalRisk (σ_sq : ℝ) (θ : EuclideanSpace ℝ (Fin n₀
     LinearRegression.risk 1 P β_hat θ = conditionalRisk σ_sq θ.ofLp X S := by
   rw [(linearEstimator_bias_variance_isotropic (minNormOperator X S) X θ 1 σ_sq P hε h_mean
     h_cov β_hat hβ).2.2]
-  unfold conditionalRisk
+  simp only [conditionalRisk_def]
   rw [Matrix.one_mulVec, Matrix.mul_one, Matrix.trace_mul_comm]
 
 /-- The feature-bottleneck variance trace identity holds without any invertibility hypothesis:
@@ -115,7 +122,7 @@ theorem conditionalRisk_of_feature (σ_sq : ℝ) (θ : Fin n₀ → ℝ) (X : Ma
       (((S * (((X * S)ᵀ * (X * S))⁻¹ * (X * S)ᵀ)) * X - 1) *ᵥ θ) ⬝ᵥ
         (((S * (((X * S)ᵀ * (X * S))⁻¹ * (X * S)ᵀ)) * X - 1) *ᵥ θ) +
       σ_sq * Matrix.trace (((X * S)ᵀ * (X * S))⁻¹ * (Sᵀ * S)) := by
-  unfold conditionalRisk
+  simp only [conditionalRisk_def]
   rw [minNormOperator_of_feature h, trace_featureOperator_eq]
 
 /-- **Sample-bottleneck branch of the risk.** -/
@@ -126,7 +133,7 @@ theorem conditionalRisk_of_sample (σ_sq : ℝ) (θ : Fin n₀ → ℝ) (X : Mat
         (((S * ((X * S)ᵀ * ((X * S) * (X * S)ᵀ)⁻¹)) * X - 1) *ᵥ θ) +
       σ_sq * Matrix.trace (((X * S) * (X * S)ᵀ)⁻¹ * ((X * S) * (Sᵀ * S) * (X * S)ᵀ) *
         ((X * S) * (X * S)ᵀ)⁻¹) := by
-  unfold conditionalRisk
+  simp only [conditionalRisk_def]
   rw [minNormOperator_of_sample h h', trace_operator_transpose_mul_self_eq_sampleBottleneck]
 
 end Defs
@@ -149,7 +156,7 @@ theorem conditionalRisk_of_ambient (σ_sq : ℝ) (θ : Fin n₀ → ℝ) (X : Ma
     rw [hM, leftInverse_mul_self X hX, sub_self]
   have h2 : ((minNormOperator X S)ᵀ * minNormOperator X S).trace = ((Xᵀ * X)⁻¹).trace := by
     rw [Matrix.trace_mul_comm, hM, leftInverse_mul_transpose X hX]
-  unfold conditionalRisk
+  simp only [conditionalRisk_def]
   rw [h1, Matrix.zero_mulVec, dotProduct_zero, zero_add, h2]
 
 end Ambient
@@ -483,14 +490,14 @@ theorem double_descent_total_risk_convergence {mm nn n0 : ℕ → ℕ} {γ δ ρ
         (tendsto_ratio_of_ratios hγ0.ne' hmpos hδ' hγ') hn0pos).mono fun k hk => hk.le
     have e : asymptoticTotalRiskOfLinearEstimator σ_sq ρ γ δ =
         (γ - δ) / (γ * (1 - δ)) * ρ + σ_sq * (δ / (1 - δ)) := by
-      unfold asymptoticTotalRiskOfLinearEstimator
+      simp only [asymptoticTotalRiskOfLinearEstimator_def]
       rw [asymptoticBias_of_feature ρ h, asymptoticVariance_of_feature σ_sq h]
     rw [e]
     exact tendsto_measure_featureRisk_deviation σ_sq hδ1 hγ0 hnnpos hnm hnn0
       hnntop hδ' hγ' θ hθ hε
   · -- ambient bottleneck
     have e : asymptoticTotalRiskOfLinearEstimator σ_sq ρ γ δ = σ_sq * (γ / (1 - γ)) := by
-      unfold asymptoticTotalRiskOfLinearEstimator
+      simp only [asymptoticTotalRiskOfLinearEstimator_def]
       rw [asymptoticBias_of_ambient ρ hγ1 hγδ, asymptoticVariance_of_ambient σ_sq hγ1 hγδ,
         zero_add]
     have hn0m : ∀ᶠ k in atTop, n0 k ≤ mm k :=
@@ -517,7 +524,7 @@ theorem double_descent_total_risk_convergence {mm nn n0 : ℕ → ℕ} {γ δ ρ
   · -- sample bottleneck
     have e : asymptoticTotalRiskOfLinearEstimator σ_sq ρ γ δ =
         (1 - γ⁻¹) * (δ / (δ - 1)) * ρ + σ_sq * ((γ - 1)⁻¹ + (δ - 1)⁻¹) := by
-      unfold asymptoticTotalRiskOfLinearEstimator
+      simp only [asymptoticTotalRiskOfLinearEstimator_def]
       rw [asymptoticBias_of_sample ρ hγ1.le hδ1.le, asymptoticVariance_of_sample σ_sq hγ1.le
         hδ1.le]
     rw [e]

@@ -119,6 +119,15 @@ def nextLayerLaw (ν : Measure (A → ι → ℝ)) (p : InitHyperparams) (σ : �
     (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q
       (batchActivate σ z)) j) (layerGaussianInit p ι κ)
 
+omit [Fintype A] [DecidableEq A] in
+/-- The defining formula of `nextLayerLaw`, for rewriting. -/
+theorem nextLayerLaw_def (ν : Measure (A → ι → ℝ)) (p : InitHyperparams) (σ : ℝ → ℝ) (κ : Type*)
+    [Fintype κ] :
+    nextLayerLaw ν p σ κ =
+      ν.bind fun z => Measure.map
+      (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q
+        (batchActivate σ z)) j) (layerGaussianInit p ι κ) := rfl
+
 /-- The next-layer law is exactly the `ν`-mixture of the conditional Gaussian laws: a direct
 consequence of `map_batchPreactivation_eq_pi_multivariateGaussian_stochasticMetric`, with no
 further proof needed beyond congruence of `Measure.bind` in its kernel argument. -/
@@ -128,7 +137,7 @@ theorem nextLayerLaw_eq_bind_pi_multivariateGaussian
     nextLayerLaw ν p σ κ =
       ν.bind fun z =>
         Measure.pi (fun _ : κ => multivariateGaussian 0 (stochasticMetric p σ z)) := by
-  unfold nextLayerLaw
+  simp only [nextLayerLaw_def]
   refine congrArg (Measure.bind ν) (funext fun z => ?_)
   exact map_batchPreactivation_eq_pi_multivariateGaussian_stochasticMetric p σ z
 

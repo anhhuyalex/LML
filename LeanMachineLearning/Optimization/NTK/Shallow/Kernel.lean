@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.Optimization.Renormalization.Activation
 public import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
 public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
@@ -162,7 +163,7 @@ lemma sum_gradientMatrix_mul_eq
         outerCoeffs j ^ 2 *
         σ' (∑ k : Fin d, W₀ j k * x k) *
         σ' (∑ k : Fin d, W₀ j k * x' k)) := by
-  unfold dotProduct
+  simp only [dotProduct_eq_sum]
   simp_rw [gradient_matrix_term_eq]
   rw [Finset.sum_comm]
   simp_rw [← Finset.mul_sum]
@@ -234,6 +235,13 @@ noncomputable def shallowLimitingNTK (σ' : ℝ → ℝ) (x x' : Fin d → ℝ) 
   (x ⬝ᵥ x') *
     ∫ w : Fin d → ℝ,
       σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x') ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1)
+
+/-- The defining formula of `shallowLimitingNTK`, for rewriting. -/
+theorem shallowLimitingNTK_def (σ' : ℝ → ℝ) (x x' : Fin d → ℝ) :
+    shallowLimitingNTK σ' x x' =
+      (x ⬝ᵥ x') *
+      ∫ w : Fin d → ℝ,
+        σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x') ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1) := rfl
 
 /-- The limiting NTK is symmetric. -/
 lemma shallowLimitingNTK_symm (σ' : ℝ → ℝ) (x x' : Fin d → ℝ) :

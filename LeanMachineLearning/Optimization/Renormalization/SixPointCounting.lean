@@ -29,30 +29,41 @@ noncomputable section
 
 namespace Renormalization
 
+-- The two blocks `B` and its complement are pairwise disjoint.
+private lemma pairwiseDisjoint_pair_compl (B : Finset (Fin 6)) :
+    (↑({B, Finset.univ \ B} : Finset (Finset (Fin 6))) : Set (Finset (Fin 6))).PairwiseDisjoint
+      id := by
+  intro x hx y hy hxy
+  simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+    Set.mem_singleton_iff] at hx hy
+  rcases hx with hx | hx <;> rcases hy with hy | hy <;> subst hx <;> subst hy
+  · exact absurd rfl hxy
+  · exact Finset.disjoint_sdiff
+  · exact Finset.disjoint_sdiff.symm
+  · exact absurd rfl hxy
+
+-- The two blocks `B` and its complement cover `Fin 6`.
+private lemma sup_pair_compl (B : Finset (Fin 6)) :
+    ({B, Finset.univ \ B} : Finset (Finset (Fin 6))).sup id = Finset.univ := by
+  rw [Finset.sup_insert, Finset.sup_singleton]
+  exact Finset.union_sdiff_of_subset (Finset.subset_univ B)
+
 -- The `(4,2)`-partition of `Fin 6` whose two-element block is `B`.
 private noncomputable def pairPartition (B : Finset (Fin 6)) (hB : B.card = 2) :
-    Finpartition (Finset.univ : Finset (Fin 6)) := by
-  have hdisj :
-      (↑({B, Finset.univ \ B} : Finset (Finset (Fin 6))) : Set (Finset (Fin 6))).PairwiseDisjoint
-        id := by
-    intro x hx y hy hxy
-    simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-      Set.mem_singleton_iff] at hx hy
-    rcases hx with hx | hx <;> rcases hy with hy | hy <;> subst hx <;> subst hy
-    · exact absurd rfl hxy
-    · exact Finset.disjoint_sdiff
-    · exact Finset.disjoint_sdiff.symm
-    · exact absurd rfl hxy
-  have hsup : ({B, Finset.univ \ B} : Finset (Finset (Fin 6))).sup id = Finset.univ := by
-    rw [Finset.sup_insert, Finset.sup_singleton]
-    exact Finset.union_sdiff_of_subset (Finset.subset_univ B)
-  exact Finpartition.ofErase ({B, Finset.univ \ B} : Finset (Finset (Fin 6)))
-    (Finset.supIndep_iff_pairwiseDisjoint.mpr hdisj) hsup
+    Finpartition (Finset.univ : Finset (Fin 6)) :=
+  Finpartition.ofErase ({B, Finset.univ \ B} : Finset (Finset (Fin 6)))
+    (Finset.supIndep_iff_pairwiseDisjoint.mpr (pairwiseDisjoint_pair_compl B)) (sup_pair_compl B)
+
+-- The defining formula of `pairPartition`, for rewriting.
+private lemma pairPartition_def (B : Finset (Fin 6)) (hB : B.card = 2) :
+    pairPartition B hB =
+      Finpartition.ofErase ({B, Finset.univ \ B} : Finset (Finset (Fin 6)))
+        (Finset.supIndep_iff_pairwiseDisjoint.mpr (pairwiseDisjoint_pair_compl B))
+        (sup_pair_compl B) := rfl
 
 private lemma pairPartition_parts (B : Finset (Fin 6)) (hB : B.card = 2) :
     (pairPartition B hB).parts = {B, Finset.univ \ B} := by
-  unfold pairPartition
-  simp only [Finpartition.ofErase_parts]
+  rw [pairPartition_def, Finpartition.ofErase_parts]
   apply Finset.erase_eq_of_notMem
   simp only [Finset.mem_insert, Finset.mem_singleton]
   rintro (h | h)

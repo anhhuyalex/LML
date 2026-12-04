@@ -31,9 +31,19 @@ two orientations avoids choosing an order on the index type. -/
 def pairWeight (C : ι → ι → ℝ) (B : Finset ι) : ℝ :=
   (∑ i ∈ B, ∑ j ∈ B.erase i, C i j) / 2
 
+/-- The defining formula of `pairWeight`, for rewriting. -/
+theorem pairWeight_def (C : ι → ι → ℝ) (B : Finset ι) :
+    pairWeight C B =
+      (∑ i ∈ B, ∑ j ∈ B.erase i, C i j) / 2 := rfl
+
 /-- The Wick sum of a covariance kernel over all pairings of `s`. -/
 def wick (C : ι → ι → ℝ) (s : Finset ι) : ℝ :=
   Finpartition.pairingSum (pairWeight C) s
+
+/-- The defining formula of `wick`, for rewriting. -/
+theorem wick_def (C : ι → ι → ℝ) (s : Finset ι) :
+    wick C s =
+      Finpartition.pairingSum (pairWeight C) s := rfl
 
 /-- A Wick sum on an odd-cardinality set vanishes.
 
@@ -42,7 +52,7 @@ empty, so the finite sum is zero. -/
 theorem wick_eq_zero_of_odd_card (C : ι → ι → ℝ) (s : Finset ι) (hs : Odd s.card) :
     wick C s = 0 := by
   have h : IsEmpty (Finpartition.Pairing s) := Finpartition.Pairing.isEmpty_of_odd_card hs
-  unfold wick Finpartition.pairingSum
+  simp only [wick_def, Finpartition.pairingSum_def]
   apply Fintype.sum_empty
 
 /-- The canonical block weight of a two-element set is the covariance of its elements.
@@ -56,7 +66,7 @@ Summing these gives `(C a b + C b a) / 2`. Since `C` is symmetric (`hC`), this i
 (Source: Covariance matrix, Wikipedia, https://en.wikipedia.org/wiki/Covariance_matrix) -/
 theorem pairWeight_pair (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i) {a b : ι} (hab : a ≠ b) :
     pairWeight C {a, b} = C a b := by
-  unfold pairWeight
+  simp only [pairWeight_def]
   rw [Finset.sum_pair hab]
   have h1 : ({a, b} : Finset ι).erase a = {b} := by
     ext x
@@ -129,7 +139,7 @@ This is the standard recursive proof of Isserlis' theorem.
 theorem wick_erase (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i)
     (s : Finset ι) {a : ι} (ha : a ∈ s) :
     wick C s = ∑ b ∈ s.erase a, C a b * wick C ((s.erase a).erase b) := by
-  unfold wick
+  simp only [wick_def]
   rw [Finpartition.pairingSum_erase (pairWeight C) s ha]
   apply Finset.sum_congr rfl
   intro b hb
@@ -147,7 +157,7 @@ theorem wick_empty (C : ι → ι → ℝ) : wick C (∅ : Finset ι) = 1 := by
         have hparts : P.1.parts = ∅ := (Finpartition.parts_eq_empty_iff).mpr (by simp)
         rw [hparts]
         simp }
-  unfold wick Finpartition.pairingSum
+  simp only [wick_def, Finpartition.pairingSum_def]
   rw [Fintype.sum_unique]
   change (∏ B ∈ (∅ : Finset (Finset ι)), pairWeight C B) = 1
   simp
@@ -211,7 +221,7 @@ theorem pairingSum_map {α β : Type*} [DecidableEq α] [DecidableEq β]
     {R : Type*} [CommSemiring R] (e : α ≃ β) (f : Finset β → R) (s : Finset α) :
     Finpartition.pairingSum f (s.map e.toEmbedding) =
       Finpartition.pairingSum (fun B : Finset α ↦ f (B.map e.toEmbedding)) s := by
-  unfold Finpartition.pairingSum
+  simp only [Finpartition.pairingSum_def]
   exact (((pairingMapEquivEquiv e s).sum_comp
     (fun Q : Finpartition.Pairing (s.map e.toEmbedding) ↦ Q.blockProduct f)).symm.trans
     (Finset.sum_congr rfl (fun P _hP ↦ Finpartition.blockProduct_mapEquiv e P.1 f)))
@@ -221,7 +231,7 @@ theorem pairWeight_map {α β : Type*} [DecidableEq α] [DecidableEq β]
     (e : α ≃ β) (C : β → β → ℝ) (B : Finset α) :
     pairWeight C (B.map e.toEmbedding) =
       pairWeight (fun a b : α ↦ C (e a) (e b)) B := by
-  unfold pairWeight
+  simp only [pairWeight_def]
   congr 1
   rw [Finset.sum_map]
   exact Finset.sum_congr rfl (fun a _ha ↦ by
@@ -232,9 +242,9 @@ theorem pairWeight_map {α β : Type*} [DecidableEq α] [DecidableEq β]
 theorem wick_map {α β : Type*} [DecidableEq α] [DecidableEq β]
     (e : α ≃ β) (C : β → β → ℝ) (s : Finset α) :
     wick (fun a b : α ↦ C (e a) (e b)) s = wick C (s.map e.toEmbedding) := by
-  unfold wick
+  simp only [wick_def]
   rw [pairingSum_map]
-  unfold Finpartition.pairingSum
+  simp only [Finpartition.pairingSum_def]
   apply Finset.sum_congr rfl
   intro P hP
   simp only [Finpartition.Pairing.blockProduct, Finpartition.blockProduct]
@@ -255,7 +265,7 @@ weight. -/
 theorem pairWeight_const_mul (c : ℝ) (C : ι → ι → ℝ) :
     pairWeight (fun a b => c * C a b) = fun B => c * pairWeight C B := by
   funext B
-  unfold pairWeight
+  simp only [pairWeight_def]
   simp only [← Finset.mul_sum]
   ring
 
@@ -264,7 +274,7 @@ of blocks times the block product. -/
 theorem blockProduct_const_mul {s : Finset ι} (P : Finpartition.Pairing s) (c : ℝ)
     (f : Finset ι → ℝ) :
     P.blockProduct (fun B => c * f B) = c ^ P.val.parts.card * P.blockProduct f := by
-  unfold Finpartition.Pairing.blockProduct Finpartition.blockProduct
+  simp only [Finpartition.Pairing.blockProduct_def, Finpartition.blockProduct_def]
   rw [Finset.prod_mul_distrib, Finset.prod_const]
 
 end Renormalization

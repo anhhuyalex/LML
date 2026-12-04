@@ -40,26 +40,57 @@ namespace NeuralNetwork
 /-- The threshold (Heaviside) activation, with value one at the origin. -/
 noncomputable abbrev threshold (x : ℝ) : ℝ := if 0 ≤ x then 1 else 0
 
+/-- The defining formula of `threshold`, for rewriting. -/
+theorem threshold_def (x : ℝ) : threshold x = if 0 ≤ x then 1 else 0 := rfl
+
 /-- The rectified linear unit. -/
 noncomputable abbrev relu (x : ℝ) : ℝ := max x 0
+
+/-- The defining formula of `relu`, for rewriting. -/
+theorem relu_def (x : ℝ) : relu x = max x 0 := rfl
 
 /-- A scalar linear activation with slope `a`. -/
 def linear (a x : ℝ) : ℝ := a * x
 
+/-- The defining formula of `linear`, for rewriting. -/
+theorem linear_def (a x : ℝ) :
+    linear a x =
+      a * x := rfl
+
 /-- Leaky ReLU with negative-side slope `a`. -/
 def leakyRelu (a x : ℝ) : ℝ := if 0 ≤ x then x else a * x
+
+/-- The defining formula of `leakyRelu`, for rewriting. -/
+theorem leakyRelu_def (a x : ℝ) :
+    leakyRelu a x =
+      if 0 ≤ x then x else a * x := rfl
 
 /-- The softplus activation. -/
 def softplus (x : ℝ) : ℝ := Real.log (1 + Real.exp x)
 
+/-- The defining formula of `softplus`, for rewriting. -/
+theorem softplus_def (x : ℝ) :
+    softplus x =
+      Real.log (1 + Real.exp x) := rfl
+
 /-- The SWISH activation. -/
 def swish (x : ℝ) : ℝ := x * Real.sigmoid x
+
+/-- The defining formula of `swish`, for rewriting. -/
+theorem swish_def (x : ℝ) :
+    swish x =
+      x * Real.sigmoid x := rfl
 
 /-- The standard-normal CDF. -/
 def standardNormalCDF : ℝ → ℝ := ProbabilityTheory.cdf (gaussianReal 0 1)
 
 /-- The exact Gaussian error linear unit, `x ↦ x Φ(x)`. -/
 def gelu (x : ℝ) : ℝ := x * standardNormalCDF x
+
+/-- The defining formula of `gelu`, for rewriting. -/
+theorem gelu_def (x : ℝ) :
+    gelu x =
+      x * standardNormalCDF x := rfl
 
 /-- The signed version of the historical perceptron activation mentioned in the source footnote. -/
 noncomputable def signedThreshold (x : ℝ) : ℝ := if 0 ≤ x then 1 else -1
@@ -87,7 +118,7 @@ theorem signedThreshold_eq_sign {x : ℝ} (hx : x ≠ 0) : signedThreshold x = R
   · rw [signedThreshold_of_nonneg hx.le, Real.sign_of_pos hx]
 
 lemma measurable_threshold : Measurable threshold := by
-  unfold threshold
+  simp only [funext threshold_def]
   exact Measurable.ite measurableSet_Ici measurable_const measurable_const
 
 lemma threshold_nonneg (x : ℝ) : 0 ≤ threshold x := by
@@ -125,19 +156,19 @@ theorem not_continuousAt_threshold_zero : ¬ ContinuousAt threshold 0 := by
   norm_num [Real.dist_eq] at hout
 
 lemma continuous_relu : Continuous relu := by
-  unfold relu
+  simp only [funext relu_def]
   fun_prop
 
 lemma measurable_relu : Measurable relu := continuous_relu.measurable
 
 lemma continuous_linear (a : ℝ) : Continuous (linear a) := by
-  unfold linear
+  simp only [funext (linear_def _)]
   fun_prop
 
 lemma measurable_linear (a : ℝ) : Measurable (linear a) := (continuous_linear a).measurable
 
 lemma continuous_leakyRelu (a : ℝ) : Continuous (leakyRelu a) := by
-  unfold leakyRelu
+  simp only [funext (leakyRelu_def _)]
   apply continuous_if_le (f := fun _ : ℝ => 0) (g := id)
       continuous_const continuous_id continuous_id.continuousOn
       (continuous_const.mul continuous_id).continuousOn
@@ -151,13 +182,13 @@ lemma measurable_leakyRelu (a : ℝ) : Measurable (leakyRelu a) :=
   (continuous_leakyRelu a).measurable
 
 lemma continuous_softplus : Continuous softplus := by
-  unfold softplus
+  simp only [funext softplus_def]
   exact Continuous.log (by fun_prop) (fun x => by positivity)
 
 lemma measurable_softplus : Measurable softplus := continuous_softplus.measurable
 
 lemma continuous_swish : Continuous swish := by
-  unfold swish
+  simp only [funext swish_def]
   exact continuous_id.mul continuous_sigmoid
 
 lemma measurable_swish : Measurable swish := continuous_swish.measurable
@@ -166,7 +197,7 @@ lemma measurable_standardNormalCDF : Measurable standardNormalCDF := by
   exact (ProbabilityTheory.monotone_cdf (gaussianReal 0 1)).measurable
 
 lemma measurable_gelu : Measurable gelu := by
-  unfold gelu
+  simp only [funext gelu_def]
   exact measurable_id.mul measurable_standardNormalCDF
 
 theorem tendsto_standardNormalCDF_atTop : Tendsto standardNormalCDF atTop (nhds 1) :=
@@ -176,7 +207,7 @@ theorem tendsto_standardNormalCDF_atBot : Tendsto standardNormalCDF atBot (nhds 
   ProbabilityTheory.tendsto_cdf_atBot _
 
 @[simp] theorem softplus_zero : softplus 0 = Real.log 2 := by
-  unfold softplus
+  simp only [softplus_def]
   congr 1
   norm_num
 
@@ -355,12 +386,12 @@ theorem contDiff_tanh : ContDiff ℝ ⊤ Real.tanh := by
 
 /-- Softplus is smooth. -/
 theorem contDiff_softplus : ContDiff ℝ ⊤ softplus := by
-  unfold softplus
+  simp only [funext softplus_def]
   exact (contDiff_const.add (Real.contDiff_exp)).log (fun x => by positivity)
 
 /-- SWISH is smooth. -/
 theorem contDiff_swish : ContDiff ℝ ⊤ swish := by
-  unfold swish
+  simp only [funext swish_def]
   exact contDiff_id.mul contDiff_sigmoid
 
 -- The Taylor coefficients of the odd power series for `gaussianErf`: the term of degree
@@ -368,10 +399,20 @@ theorem contDiff_swish : ContDiff ℝ ⊤ swish := by
 -- integrating the Maclaurin series of `exp (-t^2)` term by term.
 private def erfSeriesCoeff (n : ℕ) : ℝ := (-1 : ℝ) ^ n / (Nat.factorial n * (2 * n + 1))
 
+/-- The defining formula of `erfSeriesCoeff`, for rewriting. -/
+private theorem erfSeriesCoeff_def (n : ℕ) :
+    erfSeriesCoeff n =
+      (-1 : ℝ) ^ n / (Nat.factorial n * (2 * n + 1)) := rfl
+
 -- The formal power series with these coefficients.  Its radius of convergence is infinite, so its
 -- sum is analytic on all of `ℝ`.
 private def erfSeries : FormalMultilinearSeries ℝ ℝ ℝ :=
   FormalMultilinearSeries.ofScalars ℝ erfSeriesCoeff
+
+/-- The defining formula of `erfSeries`, for rewriting. -/
+private theorem erfSeries_def  :
+    erfSeries  =
+      FormalMultilinearSeries.ofScalars ℝ erfSeriesCoeff := rfl
 
 -- `exp (-t^2)` expands as the alternating Maclaurin series `∑ n, (-1)^n * t^(2*n) / n!`.
 -- This is `exp_eq_tsum_div_factorial` specialized to `z = -t^2`.
@@ -454,7 +495,7 @@ private lemma gaussianIntegral_eq_tsum (x : ℝ) :
         rw [intervalIntegral.integral_const_mul]
       _ = erfSeriesCoeff n * x ^ (2 * n + 1) := by
         rw [integral_pow, zero_pow (by omega : 2 * n + 1 ≠ 0), sub_zero]
-        unfold erfSeriesCoeff
+        simp only [erfSeriesCoeff_def]
         push_cast
         field_simp
   calc
@@ -469,7 +510,7 @@ private lemma gaussianIntegral_eq_tsum (x : ℝ) :
 -- The coefficients decay like `1 / n!`, which is exactly what is needed for the comparison test
 -- below: `‖erfSeriesCoeff n‖ = 1 / (n! * (2*n + 1)) ≤ 1 / n!`.
 private lemma erfSeriesCoeff_norm_le (n : ℕ) : ‖erfSeriesCoeff n‖ ≤ 1 / Nat.factorial n := by
-  unfold erfSeriesCoeff
+  simp only [erfSeriesCoeff_def]
   have hpos : (0 : ℝ) < (Nat.factorial n : ℝ) * (2 * n + 1) := by positivity
   calc
     ‖(-1 : ℝ) ^ n / (Nat.factorial n * (2 * n + 1))‖
@@ -497,7 +538,7 @@ private lemma erfSeries_radius_top : erfSeries.radius = ⊤ := by
     rw [Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ ‖erfSeries n‖ * (r : ℝ) ^ n)]
     calc
       ‖erfSeries n‖ * (r : ℝ) ^ n = ‖erfSeriesCoeff n‖ * (r : ℝ) ^ n := by
-        unfold erfSeries
+        simp only [erfSeries_def]
         rw [FormalMultilinearSeries.ofScalars_norm]
       _ ≤ (1 / Nat.factorial n) * (r : ℝ) ^ n := by
         exact mul_le_mul_of_nonneg_right (erfSeriesCoeff_norm_le n)
@@ -594,7 +635,7 @@ theorem contDiff_standardNormalCDF : ContDiff ℝ ⊤ standardNormalCDF := by
 
 /-- GELU is smooth. -/
 theorem contDiff_gelu : ContDiff ℝ ⊤ gelu := by
-  unfold gelu
+  simp only [funext gelu_def]
   exact contDiff_id.mul contDiff_standardNormalCDF
 
 theorem continuous_standardNormalCDF : Continuous standardNormalCDF :=
@@ -663,7 +704,7 @@ Informal proof: `log (1 + exp x) - x = log (1 + exp (-x)) → log 1 = 0`.  See
 theorem tendsto_softplus_sub_id_atTop : Tendsto (fun x => softplus x - x) atTop (nhds 0) := by
   have h : (fun x => softplus x - x) = fun x => Real.log (1 + Real.exp (-x)) := by
     funext x
-    unfold softplus
+    simp only [softplus_def]
     calc
       Real.log (1 + Real.exp x) - x = Real.log (1 + Real.exp x) - Real.log (Real.exp x) := by
         rw [Real.log_exp x]
@@ -704,8 +745,7 @@ theorem tendsto_softplus_div_exp_atBot :
   have h : (fun x => softplus x / Real.exp x) = fun x =>
       Real.log (1 + Real.exp x) / Real.exp x := by
     funext x
-    unfold softplus
-    rfl
+    simp only [softplus_def]
   simpa [h] using hlim
 
 /-- SWISH agrees with the identity to within a vanishing error at `+∞`.
@@ -725,7 +765,7 @@ theorem tendsto_swish_sub_id_atTop : Tendsto (fun x => swish x - x) atTop (nhds 
   have hswish : (fun x => swish x - x) = fun x =>
       -((x * Real.exp (-x)) * (Real.exp (-x) + 1)⁻¹) := by
     funext x
-    unfold swish Real.sigmoid
+    simp only [swish_def, Real.sigmoid_def]
     field_simp
     ring
   rw [hswish]
@@ -750,7 +790,7 @@ theorem tendsto_swish_atBot : Tendsto swish atBot (nhds 0) := by
     simpa using hxexp.mul hinv
   have hswish : (fun x => swish x) = fun x => (x * Real.exp x) * (1 + Real.exp x)⁻¹ := by
     funext x
-    unfold swish Real.sigmoid
+    simp only [swish_def, Real.sigmoid_def]
     rw [Real.exp_neg]
     field_simp [Real.exp_ne_zero x]
     ring
@@ -782,7 +822,7 @@ private lemma standardNormalCDF_le_one (x : ℝ) : standardNormalCDF x ≤ 1 := 
 
 -- The standard-normal density, as a continuous function of its argument.
 private lemma continuous_gaussianPDFReal : Continuous (gaussianPDFReal 0 1) := by
-  unfold gaussianPDFReal
+  simp only [gaussianPDFReal_def]
   fun_prop
 
 -- The standard-normal density vanishes at `+∞`: it is a constant multiple of `exp (-x^2/2)`.
@@ -887,7 +927,7 @@ tail bound `tendsto_mul_one_sub_standardNormalCDF_atTop`. -/
 theorem tendsto_gelu_sub_id_atTop : Tendsto (fun x => gelu x - x) atTop (nhds 0) := by
   have hgelu : (fun x => gelu x - x) = fun x => -(x * (1 - standardNormalCDF x)) := by
     funext x
-    unfold gelu
+    simp only [gelu_def]
     ring
   rw [hgelu]
   simpa using tendsto_mul_one_sub_standardNormalCDF_atTop.neg
@@ -923,7 +963,7 @@ theorem tendsto_gelu_atBot : Tendsto gelu atBot (nhds 0) := by
     funext x
     have hsymm : standardNormalCDF (-x) = 1 - standardNormalCDF x := by
       linarith [standardNormalCDF_symm x]
-    unfold gelu
+    simp only [gelu_def]
     rw [hsymm]
     ring
   rw [hgelu]
@@ -1058,7 +1098,7 @@ theorem nonhomogeneous_activations :
         have hne : ¬ Real.sigmoid 2 = Real.sigmoid 1 := by
           intro h'
           have hl : Real.sigmoid 1 < Real.sigmoid 2 := by
-            unfold Real.sigmoid
+            simp only [Real.sigmoid_def]
             have he : Real.exp (-2) < Real.exp (-1) := by
               exact Real.exp_lt_exp.mpr (by norm_num : (-2 : ℝ) < -1)
             have hsum : 1 + Real.exp (-2) < 1 + Real.exp (-1) := by linarith

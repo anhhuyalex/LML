@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalConcentration
 
 /-!
@@ -302,7 +303,7 @@ lemma measurable_deepPreactivation (d m n L : ℕ) (φ : ℝ → ℝ) (hφ_meas 
   induction ℓ generalizing α j with
   | zero =>
     simp only [deepPreactivation]
-    unfold dotProduct
+    simp only [dotProduct_eq_sum]
     refine measurable_const.mul (Finset.measurable_sum _ fun k _ => ?_)
     exact ((measurable_pi_apply k.val).comp
       ((measurable_pi_apply j.val).comp (h_coord 0))).mul_const _

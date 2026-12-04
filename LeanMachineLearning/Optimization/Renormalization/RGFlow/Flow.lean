@@ -41,8 +41,13 @@ monotonicity predicates below; this one needs no extra structure beyond `Fintype
 def vertexNormSq (V : A → A → A → A → ℝ) : ℝ :=
   ∑ a₁, ∑ a₂, ∑ a₃, ∑ a₄, V a₁ a₂ a₃ a₄ ^ 2
 
+/-- The defining formula of `vertexNormSq`, for rewriting. -/
+theorem vertexNormSq_def (V : A → A → A → A → ℝ) :
+    vertexNormSq V =
+      ∑ a₁, ∑ a₂, ∑ a₃, ∑ a₄, V a₁ a₂ a₃ a₄ ^ 2 := rfl
+
 theorem vertexNormSq_nonneg (V : A → A → A → A → ℝ) : 0 ≤ vertexNormSq V := by
-  unfold vertexNormSq
+  simp only [vertexNormSq_def]
   positivity
 
 /-- **A coupling is relevant along the (representation-group) flow** if its size is eventually

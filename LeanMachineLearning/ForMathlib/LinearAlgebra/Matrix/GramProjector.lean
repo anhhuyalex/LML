@@ -31,17 +31,22 @@ noncomputable def gramProjector {n m : Type*} [Fintype n] [Fintype m] [Decidable
   Φ * (Φᵀ * Φ)⁻¹ * Φᵀ
 
 /-- The defining formula of `gramProjector`, for rewriting. -/
-theorem gramProjector_def {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m] (Φ : Matrix n m ℝ) :
-    gramProjector Φ = Φ * (Φᵀ * Φ)⁻¹ * Φᵀ := rfl  /-- The Gram projector is symmetric, `P_Φᵀ = P_Φ`,
-    for every `Φ` (as `(ΦᵀΦ)⁻¹` is symmetric). -/ theorem gramProjector_transpose {n m : Type*}
-    [Fintype n] [Fintype m] [DecidableEq m] (Φ : Matrix n m ℝ) : (gramProjector Φ)ᵀ = gramProjector
-    Φ := by have hsymm : ((Φᵀ * Φ)⁻¹)ᵀ = (Φᵀ * Φ)⁻¹ := by rw
-    [Matrix.transpose_nonsing_inv, Matrix.transpose_mul, Matrix.transpose_transpose] rw
-    [gramProjector_def] rw
-    [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, hsymm, Matrix.mul_assoc]
-     /-- If `ΦᵀΦ` is invertible, the Gram projector `P_Φ` is an orthogonal projection
-    (`IsStarProjection`). -/ theorem isOrthogonalProjection_gramProjector {n m : Type*} [Fintype n]
-    [Fintype m] [DecidableEq m] (Φ : Matrix n m ℝ) (h : IsUnit (Φᵀ * Φ).det) :
+theorem gramProjector_def {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m]
+    (Φ : Matrix n m ℝ) : gramProjector Φ = Φ * (Φᵀ * Φ)⁻¹ * Φᵀ := rfl
+
+/-- The Gram projector is symmetric, `P_Φᵀ = P_Φ`, for every `Φ` (as `(ΦᵀΦ)⁻¹` is symmetric). -/
+theorem gramProjector_transpose {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m]
+    (Φ : Matrix n m ℝ) : (gramProjector Φ)ᵀ = gramProjector Φ := by
+  have hsymm : ((Φᵀ * Φ)⁻¹)ᵀ = (Φᵀ * Φ)⁻¹ := by
+    rw [Matrix.transpose_nonsing_inv, Matrix.transpose_mul, Matrix.transpose_transpose]
+  rw [gramProjector_def]
+  rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, hsymm,
+    Matrix.mul_assoc]
+
+/-- If `ΦᵀΦ` is invertible, the Gram projector `P_Φ` is an orthogonal projection
+(`IsStarProjection`). -/
+theorem isOrthogonalProjection_gramProjector {n m : Type*} [Fintype n] [Fintype m]
+    [DecidableEq m] (Φ : Matrix n m ℝ) (h : IsUnit (Φᵀ * Φ).det) :
     IsStarProjection (gramProjector Φ) := by
   refine (isStarProjection_matrix_real_iff _).2 ⟨gramProjector_transpose Φ, ?_⟩
   · rw [gramProjector_def]

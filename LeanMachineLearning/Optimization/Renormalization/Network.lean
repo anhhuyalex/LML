@@ -52,6 +52,11 @@ variable {ι κ : Type*}
 /-- Convert product-form parameters to a dense layer. -/
 def ofParams (p : LayerParams ι κ) : DenseLayer ι κ := ⟨p.1, p.2⟩
 
+/-- The defining formula of `ofParams`, for rewriting. -/
+theorem ofParams_def (p : LayerParams ι κ) :
+    ofParams p =
+      ⟨p.1, p.2⟩ := rfl
+
 /-- Convert a dense layer to its product-form parameters. -/
 def toParams (L : DenseLayer ι κ) : LayerParams ι κ := (L.weight, L.bias)
 
@@ -64,6 +69,11 @@ def toParams (L : DenseLayer ι κ) : LayerParams ι κ := (L.weight, L.bias)
 /-- Affine preactivation `W x + b`. -/
 def preactivation [Fintype ι] (L : DenseLayer ι κ) (x : ι → ℝ) : κ → ℝ :=
   L.weight.mulVec x + L.bias
+
+/-- The defining formula of `preactivation`, for rewriting. -/
+theorem preactivation_def [Fintype ι] (L : DenseLayer ι κ) (x : ι → ℝ) :
+    preactivation L x =
+      L.weight.mulVec x + L.bias := rfl
 
 /-- Apply a scalar activation coordinatewise after the affine map. -/
 def activate [Fintype ι] (σ : ℝ → ℝ) (L : DenseLayer ι κ) (x : ι → ℝ) : κ → ℝ :=
@@ -81,9 +91,15 @@ def activate [Fintype ι] (σ : ℝ → ℝ) (L : DenseLayer ι κ) (x : ι → 
 def preactivationFromParams [Fintype ι] (p : LayerParams ι κ × (ι → ℝ)) : κ → ℝ :=
   (ofParams p.1).preactivation p.2
 
+/-- The defining formula of `preactivationFromParams`, for rewriting. -/
+theorem preactivationFromParams_def [Fintype ι] (p : LayerParams ι κ × (ι → ℝ)) :
+    preactivationFromParams p =
+      (ofParams p.1).preactivation p.2 := rfl
+
 theorem continuous_preactivation [Fintype ι] :
     Continuous (preactivationFromParams : LayerParams ι κ × (ι → ℝ) → κ → ℝ) := by
-  unfold preactivationFromParams preactivation ofParams Matrix.mulVec
+  simp only [funext preactivationFromParams_def, funext (preactivation_def _), ofParams_def,
+    Matrix.mulVec_apply]
   fun_prop
 
 theorem measurable_preactivation [Fintype ι] [Finite κ] :
@@ -110,7 +126,7 @@ theorem measurable_activate [Fintype ι] [Finite κ] {σ : ℝ → ℝ} (hσ : M
 
 theorem continuous_preactivation_fixed [Fintype ι] (L : DenseLayer ι κ) :
     Continuous L.preactivation := by
-  unfold preactivation Matrix.mulVec
+  simp only [funext (preactivation_def L), Matrix.mulVec_apply]
   fun_prop
 
 theorem measurable_preactivation_fixed [Fintype ι] [Finite κ] (L : DenseLayer ι κ) :
@@ -133,6 +149,11 @@ theorem measurable_activate_fixed [Fintype ι] [Finite κ] (L : DenseLayer ι κ
 /-- Number of scalar weights and biases in a dense layer. -/
 def paramCount [Fintype ι] [Fintype κ] (_L : DenseLayer ι κ) : ℕ :=
   Fintype.card κ * Fintype.card ι + Fintype.card κ
+
+/-- The defining formula of `paramCount`, for rewriting. -/
+theorem paramCount_def [Fintype ι] [Fintype κ] (_L : DenseLayer ι κ) :
+    paramCount _L =
+      Fintype.card κ * Fintype.card ι + Fintype.card κ := rfl
 
 theorem preactivation_eq_of_row_eq [Fintype ι] (L : DenseLayer ι κ) {j j' : κ}
     (hW : L.weight j = L.weight j') (hb : L.bias j = L.bias j') (x : ι → ℝ) :

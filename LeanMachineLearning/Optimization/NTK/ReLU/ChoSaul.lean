@@ -378,7 +378,7 @@ private lemma integral_prod_stdGaussian_relu_of_angular
 
 /-- Scale invariance of the ReLU derivative for positive multipliers. -/
 lemma reluIndicator_pos_mul (c u : ℝ) (hc : 0 < c) : threshold (c * u) = threshold u := by
-  unfold threshold
+  simp only [NeuralNetwork.threshold_def]
   have : 0 ≤ c * u ↔ 0 ≤ u := mul_nonneg_iff_of_pos_left hc
   rw [if_congr this rfl rfl]
 

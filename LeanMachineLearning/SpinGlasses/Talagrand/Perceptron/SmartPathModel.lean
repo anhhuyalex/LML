@@ -127,8 +127,7 @@ theorem smartPathEnergyDerivXi_def (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDi
     smartPathEnergyDerivXi u s ω x = ∑ k, deriv u (smartPathField s ω x k) *
       ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (- x.2 k / Real.sqrt (1 - s))) := rfl
 
-theorem smartPathEnergyDerivY_def (s : ℝ) (ω : SmartPathDisorder N M)
-    (x : SmartPathState N M) :
+theorem smartPathEnergyDerivY_def (s : ℝ) (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
     smartPathEnergyDerivY s ω x = -((x.1.2 : ℤ) : ℝ) * ω.2 / (2 * Real.sqrt (1 - s)) := rfl
 
 end Equations

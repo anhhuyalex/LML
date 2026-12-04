@@ -1629,3 +1629,82 @@ In the setting of Theorem~\ref{thm:sg-tal:hop-integral-estimate}(1) let $T^\eta=
   \leanok
 Write $z=c+v$, $\|v\|\le\rho$. Since $\langle z,T^\eta z\rangle=\sum_i\langle\eta_i,z\rangle^2-N\|z\|^2$, expanding gives $\langle z,T^\eta z\rangle\le\langle c,T^\eta c\rangle+\theta(2\|c\|\|v\|+\|v\|^2)\le T/512$ (the first term is $\le0$). Hence $\frac\beta2\langle z,T^\eta z\rangle-\frac{\beta T}{512}\le-\frac{\beta T}{1024}\le-\frac{\beta T}{2048}-s\|v\|^2$ with $s=\beta T/(2048\rho^2)$. Insert this in Theorem~\ref{thm:sg-tal:hop-integral-estimate}(1) and integrate the Gaussian: $\int e^{-s\|z-c\|^2}dz=(\pi/s)^{d/2}$; finally $\frac{\beta N}{2\pi}La\cdot\frac\pi s=\frac{1024LaN\rho^2}{T}$.
 \end{proof}
+
+
+\begin{theorem}[The deterministic region estimate, (4.110)--(4.115)]\label{thm:sg-tal:hop-region-deterministic}
+  \lean{SpinGlasses.exists_const_measureReal_smoothedGibbs_le_exp_of_region}
+  \leanok
+  \uses{thm:sg-tal:hop-region-estimate, thm:sg-tal:hop-partition-average}
+\talsource{Section~4.3, proof of Theorem~4.3.2, (4.110)--(4.115)}
+There is a universal $L\ge2^{34}$ such that the following holds. Let $\eta_i$ be rows of constant squared norm $d=\dim E$ in a finite-dimensional inner product space $E$ with a unit vector $e$, $\langle\eta_i,e\rangle=1$, let $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)>0$, $N=|\iota|$. Let $c\in E$ with $\|c\|+\rho\le2m$ and $\sum_i\langle\eta_i,c\rangle^2\le N\|c\|^2$, and $A\subset\bar B(c,\rho)$ measurable. If $d\le N\rho^2m^2/L^2$, $\|\sum_i(\eta_i\otimes\eta_i-\mathrm{id})\|\le N\rho m/L^2$, and $\sum_i\min(1,(\langle\eta_i,z\rangle^2-m^2)^2)\ge N\rho^2m^2/L$ on $A$, then $\bar G(A)\le\exp\bigl(-N\rho^2m^2/(4096L)\bigr)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $u=N\rho^2m^2$, $T=u/L$, $\theta=N\rho m/L^2$ and let $L=2^{34}(1+L_g)$, where $L_g$ is the constant of Theorem~\ref{thm:sg-tal:hop-region-estimate}. Since $\|c\|+\rho\le2m$ we have $2\|c\|\rho+\rho^2\le4m\rho$, so $\theta(2\|c\|\rho+\rho^2)\le4u/L^2\le T/512$ because $L\ge2048$. Also $d\le u/L^2\le Nm^4$ (as $\rho\le2m$), and $a=1-\beta(1-m^2)\in(0,m^2]$ for $\beta\ge1$ (the lower bound is Lemma~\ref{lem:sg-tal:hop-root-bounds}). Theorem~\ref{thm:sg-tal:hop-region-estimate} gives $\bar G(A)\le B_0^{d/2}e^{-\beta T/2048}$ with $B_0=1024L_gaN\rho^2/T=1024L_g\,L\,a/m^2\le B:=1024L_gL$. Now $\log B\le2\sqrt B$ and $\sqrt B\le L/4096$ (because $1024L_g\cdot2^{34}(1+L_g)\le(2^{34}(1+L_g)/4096)^2$), so $\frac d2\log B\le\sqrt B\,d\le\frac L{4096}\cdot\frac u{L^2}=\frac u{4096L}$. Finally $\beta T/2048\ge u/(2048L)=2\cdot\frac u{4096L}$ as $\beta\ge1$, and the sum of exponents is at most $-u/(4096L)$.
+\end{proof}
+
+\begin{theorem}[The expected mass of a region around a signed center, (4.109)--(4.115)]\label{thm:sg-tal:hop-region-expected}
+  \lean{SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_region_le,
+        MeasureTheory.integral_comp_le_measureReal_lt_add}
+  \leanok
+  \uses{thm:sg-tal:hop-region-deterministic, thm:sg-tal:hop-integral-estimate, thm:sg-tal:hop-truncated-away-from-axes,
+        thm:sg-tal:hop-sign-gram-load}
+\talsource{Section~4.3, proof of Theorem~4.3.2, (4.109)--(4.115)}
+There is a universal $L\ge1$ such that the following holds. Let $\zeta:\iota\times\kappa\to\Omega\to\{\pm1\}$ be measurable with the first pattern $k_0$ identically $1$ and the other entries independent and uniform; rows $\eta_i=(\zeta_{ik})_k\in\mathbb R^\kappa$, $N=|\iota|$, $M=|\kappa|$. Let $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)>0$, $c=te_k$ with $|t|+\rho\le2m$, $0<\xi\le1$, $0<\rho\le4\xi m$, and $A\subset\bar B(c,\rho)$ measurable such that $\|z\mp me_{k'}\|\ge\xi m$ for all $z\in A$ and all $k'$. If $M\le N\rho^2m^2/L$, then $\mathbb E\,\bar G(A)\le6\exp(-N\rho^2m^2/L)$. The big ball (4.109) is $t=0$, $\rho=2m$, $\xi=\frac12$; the annulus (4.112) about $\pm me_k$ is $t=\pm m$, $\rho=2^{-l}m$, $\xi m=\rho/2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $L_D\ge2^{34}$ be the constant of Theorem~\ref{thm:sg-tal:hop-region-deterministic} and $L=1280^2L_D^4$; put $u=N\rho^2m^2$ and $a'=\rho m/(1280L_D^2)\le1$, so that $Na'^2=u/L$ and the load is $M\le Na'^2$. For sign rows $\|\eta_i\|^2=M$ and $\langle\eta_i,te_k\rangle^2=t^2$, so $\sum_i\langle\eta_i,c\rangle^2=N\|c\|^2$ and the row conditions hold. Two events are bad. (i) $\|\sum_i(\eta_i\otimes\eta_i-\mathrm{id})\|>1280Na'=N\rho m/L_D^2$: by Theorem~\ref{thm:sg-tal:hop-sign-gram-load} with parameter $a'$ its probability is at most $4e^{-6Na'^2}$. (ii) The Gram bound $\sum_i\langle\eta_i,w\rangle^2\le2N\|w\|^2$ for all $w$ holds, yet some $z\in A$ has $\sum_i\min(1,(\langle\eta_i,z\rangle^2-m^2)^2)<N\xi^2m^4/3317760-M\log(1+3317760\rho/(\xi m))$: by Proposition~4.3.8 (Theorem~\ref{thm:sg-tal:hop-truncated-ball} with Lemma~4.3.11, in the form of Lean's \texttt{measureReal\_gram\_and\_exists\_penalty\_lt\_le}) its probability is at most $e^{-N\xi^2m^4/3317760}$. Since $\rho\le4\xi m$ we have $\log(1+3317760\rho/(\xi m))\le17$, $17M\le u/(32\cdot3317760)$ by the load, and $u/(16\cdot3317760)\le N\xi^2m^4/3317760$; together the threshold in (ii) is at least $u/L_D$. Off both events, (i) gives the operator bound and the Gram bound (since $1280Na'\le N$), (ii) gives the penalty bound on $A$, and Theorem~\ref{thm:sg-tal:hop-region-deterministic} (with $d=M\le u/L_D^2$) gives $\bar G(A)\le\delta:=e^{-u/(4096L_D)}$. Since $0\le\bar G\le1$, $\mathbb E\bar G(A)\le\mathbb P(\bar G(A)>\delta)+\delta\le4e^{-6Na'^2}+e^{-N\xi^2m^4/3317760}+\delta$ (Lean: the generic \texttt{integral\_comp\_le\_measureReal\_lt\_add}, applied to the finite-valued sign array). Each exponent is at least $u/L$ ($6Na'^2\ge u/L$; $N\xi^2m^4/3317760\ge u/(16\cdot3317760)\ge u/L$; $u/(4096L_D)\ge u/L$), so the sum is at most $6e^{-u/L}$.
+\end{proof}
+
+\begin{lemma}[Transfer from $\bar G$ to $G'$, (4.57)]\label{lem:sg-tal:hop-transfer}
+  \lean{SpinGlasses.hopfieldMagnetizationGibbs,
+        SpinGlasses.hopfieldSmoothedGibbs,
+        SpinGlasses.measureReal_hopfieldMagnetizationGibbs_le_five_halves_mul,
+        SpinGlasses.measureReal_hopfieldMagnetizationGibbs_eq_spin}
+  \leanok
+  \uses{thm:sg-tal:hop-hs-density-prob}
+\talsource{Section~4.3, (4.57) and the end of the proof of Theorem~4.3.2}
+Let $G'$ be the Gibbs measure of the magnetization $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i\in E$, $\dim E=d\ge1$, and $\bar G=G'*\gamma$ with $\gamma$ the Gaussian of variance $1/(\beta N)$. If $r\ge2\sqrt{d/(\beta N)}$ and $A+\bar B(0,r)\subset C$, then $G'(A)\le\frac52\bar G(C)$. For sign patterns, $G'(A)$ is the Hopfield Gibbs mass of $\{\sigma:m(\sigma)\in A\}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $g$ be a centered Gaussian of variance $1/(\beta N)$ in dimension $d$, so $\mathbb E\|g\|^2=d/(\beta N)$. By Chebyshev, $\mathbb P(\|g\|>r)\le d/(\beta Nr^2)\le\frac14$, hence $\mathbb P(\|g\|\le r)\ge\frac34\ge\frac25$. Then $\bar G(C)\ge\int_A G'(dx)\,\mathbb P(x+g\in C)\ge\frac25G'(A)$ (Lean proves it with the constant $\frac52$). The last statement is the push-forward $\mu\circ m^{-1}(A)=\mu(m^{-1}A)$ and $-H(\sigma)=\beta N\|m(\sigma)\|^2/2+\sum_ih_i\sigma_i$ from (4.31).
+\end{proof}
+
+\begin{lemma}[Dyadic covering by annuli, and absorbing a linear factor]\label{lem:sg-tal:hop-dyadic-cover}
+  \lean{SpinGlasses.exists_nat_dyadic_scale,
+        SpinGlasses.dyadic_cover,
+        SpinGlasses.exists_mul_exp_neg_le,
+        SpinGlasses.dist_signedBasis_ge}
+  \leanok
+\talsource{Section~4.3, proof of Theorem~4.3.2, the covering by (4.109) and (4.112)}
+(1) Distinct signed centers $\tau me_k$, $\tau=\pm1$, are at distance at least $m$. (2) For $0<\rho_0\le m$ there is $l\in\mathbb N$ with $\rho_0\le m/2^l$ and $m/2^{l+1}<\rho_0$. (3) In any pseudo-metric space, let the centers $c_p$ be at distance $\ge m$ from each other and let $z$ be at distance $>\rho_0$ from every center. Then either $z$ is at distance $\ge m/2$ from every center, or there are $p$ and $1\le j\le l$ with $m/2^{j+1}\le d(z,c_p)\le m/2^j$, and then $z$ is at distance $\ge m/2^{j+1}$ from every center. (4) For $c>0$ and $A,B\ge0$ there is $K>0$ with $(A+Bn)e^{-cn}\le Ke^{-n/K}$ for all $n\in\mathbb N$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Compare the $k$-th coordinate: it is $\tau m$ if $k'\ne k$ and $(\tau-\tau')m$, of modulus $2m$, if $k'=k$. (2) $l=\lfloor\log_2(m/\rho_0)\rfloor$. (3) If some $d(z,c_p)<m/2$, take the least $j$ with $d(z,c_p)\ge m/2^{j+1}$; then $j\ge1$, and $d(z,c_p)>\rho_0>m/2^{l+1}$ forces $j\le l$. For $q\ne p$, $d(z,c_q)\ge d(c_p,c_q)-d(z,c_p)\ge m-m/2^j\ge m/2$. (4) $n\le\frac2ce^{cn/2}$, so $(A+Bn)e^{-cn}\le(A+2B/c)e^{-cn/2}$; take $K=\max(A+2B/c,2/c)$.
+\end{proof}
+
+\begin{theorem}[Theorem~4.3.2: the Gibbs measure concentrates near the signed basis vectors]\label{thm:sg-tal:hop-localization}
+  \lean{SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_away_le,
+        SpinGlasses.exists_const_integral_measureReal_magnetizationGibbs_away_le,
+        SpinGlasses.exists_const_integral_measureReal_spin_away_le}
+  \leanok
+  \uses{thm:sg-tal:hop-region-expected, thm:sg-tal:hop-far-mass, lem:sg-tal:hop-transfer, lem:sg-tal:hop-dyadic-cover}
+\talsource{Section~4.3, Theorem~4.3.2}
+There is a universal $L\ge1$ such that for $0<\rho_0\le m$ there is $K>0$ with the following property. Let $\zeta_{ik}$ be signs with the first pattern identically $1$ and the others independent and uniform, $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)$, $N=|\iota|\ge1$, $M=|\kappa|\le N\rho_0^2m^2/L$. Then, with $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i$,
+\[
+\mathbb E\,G\bigl\{\sigma:\|m(\sigma)\mp me_k\|>\rho_0\ \ \forall k\bigr\}\ \le\ K\exp(-N/K),
+\]
+where $G$ is the Hopfield Gibbs measure. The same bound holds for $G'$, and for the smoothed measure $\bar G$ of $\{z:\|z\mp me_k\|>\rho_0\ \forall k\}$ with the same $L$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Smoothed form.} Let $S=\{z:\|z-\tau me_k\|>\rho_0\ \forall(k,\tau)\}$ and choose $l$ by Lemma~\ref{lem:sg-tal:hop-dyadic-cover}(2). By (3), $S$ is covered by (a) $\{\|z\|\ge2m\}$, (b) the big region $\bar B(0,2m)\cap\{\operatorname{dist}\ge m/2\text{ from all centers}\}$, and (c) for each of the $2M$ centers and $1\le j\le l$ the annulus $\bar B(c,m/2^j)\cap\{\operatorname{dist}\ge m/2^{j+1}\text{ from all centers}\}$. Take $L$ the maximum of the constants of Theorem~\ref{thm:sg-tal:hop-far-mass} and Theorem~\ref{thm:sg-tal:hop-region-expected}. The load $M\le N\rho_0^2m^2/L$ implies the load hypothesis of each region since $\rho_0\le m/2^j\le2m$, and $M\le Nm^4/L$ for (a). With $\theta=\min\bigl(6(m^2/15360)^2,\rho_0^2m^2/L\bigr)$ the expected masses are at most $5e^{-N\theta}$, $6e^{-N\theta}$ and $6e^{-N\theta}$ each. Adding, with $M\le N$ (from $\rho_0\le m<1$), $\mathbb E\bar G(S)\le(11+12lN)e^{-N\theta}$, which Lemma~\ref{lem:sg-tal:hop-dyadic-cover}(4) bounds by $Ke^{-N/K}$.
+
+\emph{Transfer.} Apply the smoothed form with $\rho_0/2$, which holds if $M\le N\rho_0^2m^2/(16L)$. For $x\in S_{\rho_0}$, $\|y\|\le\rho_0/2$ we have $x+y\in S_{\rho_0/2}$, and $2\sqrt{M/(\beta N)}\le\rho_0/2$ since $M/(\beta N)\le\rho_0^2/16$. Lemma~\ref{lem:sg-tal:hop-transfer} gives $G'(S_{\rho_0})\le\frac52\bar G(S_{\rho_0/2})$ pointwise in the disorder; integrate and replace $K$ by $\frac52K$ and $16L$ for $L$. The spin form is $G'(S)=G\{\sigma:m(\sigma)\in S\}$ (Lemma~\ref{lem:sg-tal:hop-transfer}).
+\end{proof}
+\begin{remark}[Comparison with the book, Theorem~4.3.2]\label{rem:sg-tal:hop-localization}
+The book assumes $\beta>1$, $\rho_0\le m/2$ and $\alpha\le m^{*2}\rho_0^2/L$, works with $\bar G$ and $G'$ at once and leaves the constants $K$, $L$ unspecified. Lean: $\beta\ge1$ (needed only for the curvature constant of Lemma~4.3.5); any $0<\rho_0\le m$ (for $\rho_0>m/2$ the annuli are empty and the big region suffices); the constant $L$ is universal and $K$ depends only on $m$ and $\rho_0$ through the number $l$ of dyadic scales and $\theta$; the three forms (smoothed, $G'$, spin events) are stated separately, the last two with load $16L$ in place of $L$. The central regions, the radial tail and the dyadic covering are separated into Theorems~\ref{thm:sg-tal:hop-region-expected} and~\ref{thm:sg-tal:hop-far-mass} and Lemma~\ref{lem:sg-tal:hop-dyadic-cover}, which are stated for arbitrary pseudo-metric spaces (the covering) and for rows in any finite-dimensional inner product space (the deterministic estimate). Concrete types kept: the sign array $\iota\times\kappa\to\{\pm1\}$ and $\mathbb R^\kappa$ (the probabilistic region estimate uses the pivot and Appendix~A.55 for sign rows), $\mathrm{DecidableEq}\,\kappa$ only for $e_k$.
+\end{remark}

@@ -227,6 +227,7 @@ noncomputable def freeEnergyCompHessian (W : ℝ → ℝ) (n : ℝ) (h y : κ �
       (Real.exp (y l + h l) / (∑ a, Real.exp (y a + h a)) *
         ((if l = k then 1 else 0) - Real.exp (y k + h k) / ∑ a, Real.exp (y a + h a)))
 
+omit [Nonempty κ] in
 /-- The defining formula of `freeEnergyCompHessian`, for rewriting. -/
 theorem freeEnergyCompHessian_def (W : ℝ → ℝ) (n : ℝ) (h y : κ → ℝ) (l k : κ) :
     freeEnergyCompHessian W n h y l k =

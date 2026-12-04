@@ -37,9 +37,19 @@ variable {Ω ι κ : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 def blockMoment (μ : Measure Ω) (X : ι → Ω → ℝ) (B : Finset ι) : ℝ :=
   ∫ ω, ∏ i ∈ B, X i ω ∂μ
 
+/-- The defining formula of `blockMoment`, for rewriting. -/
+theorem blockMoment_def (μ : Measure Ω) (X : ι → Ω → ℝ) (B : Finset ι) :
+    blockMoment μ X B =
+      ∫ ω, ∏ i ∈ B, X i ω ∂μ := rfl
+
 /-- The joint moment of a family indexed by a finite type. -/
 def jointMoment [Fintype ι] (μ : Measure Ω) (X : ι → Ω → ℝ) : ℝ :=
   blockMoment μ X Finset.univ
+
+/-- The defining formula of `jointMoment`, for rewriting. -/
+theorem jointMoment_def [Fintype ι] (μ : Measure Ω) (X : ι → Ω → ℝ) :
+    jointMoment μ X =
+      blockMoment μ X Finset.univ := rfl
 
 /-- All finite products drawn from `X` are integrable.  This is the reusable hypothesis for
 multilinearity and independence arguments. -/

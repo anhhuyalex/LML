@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
@@ -34,6 +35,11 @@ def hiddenWidthCorrection (m : ℕ) (widths : List ℕ) : ℝ :=
 /-- Scalar amplitude multiplying the output-index Wick tensor. -/
 def correlatorAmplitude (Cw : ℝ≥0) (q : ℝ) (m : ℕ) (widths : List ℕ) : ℝ :=
   (((Cw : ℝ) ^ (widths.length + 1) * q) ^ m) * hiddenWidthCorrection m widths
+
+/-- The defining formula of `correlatorAmplitude`, for rewriting. -/
+theorem correlatorAmplitude_def (Cw : ℝ≥0) (q : ℝ) (m : ℕ) (widths : List ℕ) :
+    correlatorAmplitude Cw q m widths =
+      (((Cw : ℝ) ^ (widths.length + 1) * q) ^ m) * hiddenWidthCorrection m widths := rfl
 
 @[simp] theorem hiddenWidthCorrection_nil (m : ℕ) : hiddenWidthCorrection m [] = 1 := by
   simp [hiddenWidthCorrection]
@@ -108,10 +114,10 @@ theorem gaussianInit_negLastLayer {m n : ℕ} (S : MLPShape m n) (Cw : ℝ≥0) 
           gaussianBiasLaw p (Fin n₀) :=
         Measure.pi_map_neg_eq (μ := fun _ : Fin n₀ => gaussianReal 0 p.biasVariance) hgB
       have : SFinite (gaussianWeightLaw p (Fin m₀) (Fin n₀)) := by
-        unfold gaussianWeightLaw
+        simp only [gaussianWeightLaw_def]
         infer_instance
       have : SFinite (gaussianBiasLaw p (Fin n₀)) := by
-        unfold gaussianBiasLaw
+        simp only [gaussianBiasLaw_def]
         infer_instance
       have hmap : Measure.map (negLastLayer (MLPShape.output : MLPShape m₀ n₀))
           (layerGaussianInit p (Fin m₀) (Fin n₀)) = layerGaussianInit p (Fin m₀) (Fin n₀) := by
@@ -436,7 +442,7 @@ private lemma integrable_monomial_outputLaw_even {dIn dOut : ℕ}
   · subst m
     have hIsProb : IsProbabilityMeasure
         ((MLPShape.output : MLPShape dIn dOut).deepLinearOutputLaw Cw x) := by
-      unfold MLPShape.deepLinearOutputLaw
+      simp only [MLPShape.deepLinearOutputLaw_def]
       exact (Measure.isProbabilityMeasure_map_iff
         (((MLPShape.output : MLPShape dIn dOut).measurable_eval (measurable_linear 1)).comp
           (measurable_id.prodMk measurable_const)).aemeasurable).mpr inferInstance
@@ -804,13 +810,14 @@ private lemma integral_pairingTensor_correlatorAmplitude_oneLayer {dIn k dOut : 
           ∂oneLayerOutputLaw (ι := Fin dIn) (κ := Fin k) Cw x =
       pairingTensor a *
         correlatorAmplitude Cw (NeuralNetwork.normalizedEnergy x) m (k :: widths) := by
-  let c : ℝ :=
+  set c : ℝ :=
     pairingTensor a * hiddenWidthCorrection m widths * (Cw : ℝ) ^ ((widths.length + 1) * m)
+    with hc
   have hfactor : ∀ y : Fin k → ℝ,
       pairingTensor a * correlatorAmplitude Cw (NeuralNetwork.normalizedEnergy y) m widths =
         c * NeuralNetwork.normalizedEnergy y ^ m := by
     intro y
-    unfold correlatorAmplitude c
+    simp only [correlatorAmplitude_def, hc]
     rw [mul_pow, pow_mul]
     ring
   have hrad : ∫ y : Fin k → ℝ, NeuralNetwork.normalizedEnergy y ^ m
@@ -867,7 +874,7 @@ constant times `|q|^m`. -/
 private lemma correlatorAmplitude_abs_bound (Cw : ℝ≥0) (q : ℝ) (m : ℕ) (widths : List ℕ) :
     |correlatorAmplitude Cw q m widths| ≤
       |((Cw : ℝ) ^ (widths.length + 1)) ^ m| * |hiddenWidthCorrection m widths| * |q| ^ m := by
-  unfold correlatorAmplitude
+  simp only [correlatorAmplitude_def]
   calc
     |((Cw : ℝ) ^ (widths.length + 1) * q) ^ m * hiddenWidthCorrection m widths|
         = |((Cw : ℝ) ^ (widths.length + 1)) ^ m * q ^ m * hiddenWidthCorrection m widths| := by
@@ -1001,7 +1008,7 @@ private lemma jointMoment_outputLaw_hidden_even_of_tail {dIn k dOut : ℕ}
               correlatorAmplitude Cw (NeuralNetwork.normalizedEnergy y) m tail.hiddenWidths)) := by
     -- the tail law is a probability measure, so constants are integrable
     have hprob : IsProbabilityMeasure (tail.deepLinearOutputLaw Cw y) := by
-      unfold MLPShape.deepLinearOutputLaw
+      simp only [MLPShape.deepLinearOutputLaw_def]
       exact (Measure.isProbabilityMeasure_map_iff
         (((tail.measurable_eval (measurable_linear 1)).comp
           (measurable_id.prodMk measurable_const)).aemeasurable)).mpr inferInstance
@@ -1489,7 +1496,7 @@ private lemma integral_mul_eq_covariance_of_centered {α : Type*} [MeasurableSpa
     (μ : Measure α) (X Y : α → ℝ)
     (hX0 : ∫ x, X x ∂μ = 0) (hY0 : ∫ x, Y x ∂μ = 0) :
     ∫ x, X x * Y x ∂μ = ProbabilityTheory.covariance X Y μ := by
-  unfold ProbabilityTheory.covariance
+  rw [ProbabilityTheory.covariance_def]
   simp [hX0, hY0]
 
 /-- Coordinate two-point function for the arbitrary-batch one-layer law.
@@ -1756,7 +1763,7 @@ private lemma integral_mul_oneLayerBatchLaw_eq_sum_cov {A : Type uA} {ι : Type 
     have hsvS : sv * (∑ p : ι, D a p * D b p) =
         (Cw : ℝ) * NeuralNetwork.normalizedGram D a b := by
       rw [hsv]
-      unfold NeuralNetwork.normalizedGram
+      simp only [NeuralNetwork.normalizedGram_def]
       ring
     calc
       ∫ q : LayerParams ι κ, (∑ p : ι, q.1 i p * D a p) * (∑ p' : ι, q.1 j p' * D b p') ∂μ
@@ -2159,7 +2166,7 @@ private lemma integral_normalizedGram_oneLayerBatchLaw {A : Type uA}
         ∂oneLayerBatchLaw (ι := Fin dIn) (κ := Fin k) Cw D
         = (Fintype.card (Fin k) : ℝ)⁻¹ * ∑ p : Fin k,
             ∫ y, y a p * y b p ∂oneLayerBatchLaw (ι := Fin dIn) (κ := Fin k) Cw D := by
-          unfold NeuralNetwork.normalizedGram
+          simp only [NeuralNetwork.normalizedGram_def]
           rw [MeasureTheory.integral_const_mul]
           congr 1
           rw [MeasureTheory.integral_finsetSum Finset.univ

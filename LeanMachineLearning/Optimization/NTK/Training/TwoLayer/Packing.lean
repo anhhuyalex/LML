@@ -214,6 +214,13 @@ noncomputable def netFromParams (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → �
   evalSingle φ (fun i j => θ (paramIndexEquiv n d (Sum.inl (i, j))))
     (fun i => θ (paramIndexEquiv n d (Sum.inr i))) x
 
+/-- The defining formula of `netFromParams`, for rewriting. -/
+theorem netFromParams_def (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → ℝ)
+    (θ : EuclideanSpace ℝ (Fin (n * d + n))) :
+    netFromParams φ n d x θ =
+      evalSingle φ (fun i j => θ (paramIndexEquiv n d (Sum.inl (i, j))))
+      (fun i => θ (paramIndexEquiv n d (Sum.inr i))) x := rfl
+
 /-- The packed-parameter network is `n^{-1/2} ∑_i a_i φ(w_i ⬝ x)`. -/
 lemma netFromParams_eq_normalized_sum (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → ℝ)
     (θ : EuclideanSpace ℝ (Fin (n * d + n))) :
@@ -228,7 +235,7 @@ equal to `evalSingle φ W a x`. -/
 lemma netFromParams_packParams (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → ℝ)
     (W : Fin n → Fin d → ℝ) (a : Fin n → ℝ) :
     netFromParams φ n d x (packParams W a) = evalSingle φ W a x := by
-  unfold netFromParams
+  simp only [netFromParams_def]
   simp only [unpackW_packParams, unpackA_packParams]
 
 /-- The explicit training-output vector of the packed-parameter network is `evalVector φ W a X`. -/

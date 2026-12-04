@@ -167,6 +167,12 @@ noncomputable def softStep (a b γ : ℝ) (z : ℝ) : ℝ :=
 noncomputable def rectIndicatorNet (R : Rectangle d) (γ : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
   NeuralNetwork.relu (∑ j : Fin d, softStep (R.left j) (R.left j + R.width j) γ (x j) - (d - 1 : ℝ))
 
+/-- The defining formula of `rectIndicatorNet`, for rewriting. -/
+theorem rectIndicatorNet_def (R : Rectangle d) (γ : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
+    rectIndicatorNet R γ x =
+      NeuralNetwork.relu (∑ j : Fin d, softStep (R.left j) (R.left j + R.width j) γ (x j) - (d - 1 :
+        ℝ)) := rfl
+
 /-- If γ > 0 and a ≤ z < b, then the soft step function equals 1. -/
 lemma softStep_eq_one {a b γ z : ℝ} (hγ : 0 < γ) (hz : a ≤ z ∧ z < b) : softStep a b γ z = 1 := by
   rcases hz with ⟨hle, hlt⟩
@@ -427,7 +433,7 @@ private lemma volume_half_open_rectangle_eq_prod (l w : Fin d → ℝ) (hw_pos :
 private lemma rectIndicatorNet_continuous {R : Rectangle d} {γ : ℝ} :
     Continuous (rectIndicatorNet R γ) := by
   have h_cont_relu : Continuous NeuralNetwork.relu := by
-    unfold NeuralNetwork.relu
+    simp only [funext NeuralNetwork.relu_def]
     exact continuous_id.max continuous_const
   -- softStep a b γ is continuous as a function ℝ → ℝ
   have h_cont_softStep_fn (a b : ℝ) : Continuous (fun (z : ℝ) => softStep a b γ z) := by
@@ -450,7 +456,7 @@ private lemma rectIndicatorNet_continuous {R : Rectangle d} {γ : ℝ} :
       ∑ j : Fin d, softStep (R.left j) (R.left j + R.width j) γ (x j)) :=
     continuous_finsetSum (Finset.univ : Finset (Fin d)) fun j _ => h_cont_coord j
   -- rectIndicatorNet = NeuralNetwork.relu ∘ (sum - (d-1)), hence continuous
-  unfold rectIndicatorNet
+  simp only [funext (rectIndicatorNet_def _ _)]
   refine h_cont_relu.comp ?_
   exact h_cont_sum.sub continuous_const
 

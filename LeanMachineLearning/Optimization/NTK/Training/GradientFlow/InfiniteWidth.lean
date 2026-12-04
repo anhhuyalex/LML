@@ -173,7 +173,7 @@ theorem lazy_training_global_bounds_of_ball_hypotheses
       (fun s => trainingResidual f X y (θ_traj s)) hrr (hrc.mono Set.Icc_subset_Ici_self)
       (fun s hs => hr_ode s hs.1) hm t ⟨ht, le_rfl⟩
     rw [h0] at h
-    unfold mseLoss
+    simp only [mseLoss_def]
     calc (2 * (m : ℝ))⁻¹ * ‖trainingResidual f X y (θ_traj t)‖ ^ 2
         ≤ (2 * (m : ℝ))⁻¹ * (‖trainingResidual f X y θ₀‖ ^ 2 *
             Real.exp (-(2 * (lambda_min₀ / 2) / (m : ℝ)) * t)) :=

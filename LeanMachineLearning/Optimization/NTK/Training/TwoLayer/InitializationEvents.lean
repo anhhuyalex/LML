@@ -546,7 +546,7 @@ theorem exists_measurableSet_global_lazy_training_event_with_extra
     rwa [show -(2 * (lambda_inf / 2 / 2) / (m : ℝ)) * t = -(lambda_inf / (2 * (m : ℝ))) * t by
       ring] at h
   refine ⟨⟨fun t ht => ?_, tendsto_zero_of_le_mul_exp_neg (by positivity)
-    (fun t _ => by unfold mseLoss; positivity) hloss_decay⟩, fun t ht => ?_⟩
+    (fun t _ => by simp only [mseLoss_def]; positivity) hloss_decay⟩, fun t ht => ?_⟩
   · obtain ⟨-, hray, hdrift, hres_d, -⟩ := hg t ht
     refine ⟨fun v => ?_, hdrift, ?_, hloss_decay t ht⟩
     · have := hray v

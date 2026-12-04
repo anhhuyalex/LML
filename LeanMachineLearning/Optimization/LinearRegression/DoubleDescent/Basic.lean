@@ -93,7 +93,7 @@ theorem risk_eq_bias_add_variance [IsProbabilityMeasure μ] (Sigma : Matrix p p 
       simpa [covCondXOfLinearEstimator, Matrix.vecMulVec_apply, hd] using hΓ j k) Sigma
   have hbias : ((∫ ω, β_hat ω ∂μ) - β : p → ℝ) = d := funext fun j => by
     simp [hd, eval_integral_piLp (fun j => (h j).integrable (by simp))]
-  unfold risk biasOfLinearEstimator varianceOfLinearEstimator
+  simp only [risk_def, biasOfLinearEstimator_def, varianceOfLinearEstimator_def]
   rw [hbias]
   refine hrisk.trans ?_
   rw [Matrix.mul_add, Matrix.trace_add, Matrix.trace_mul_comm, Matrix.mul_vecMulVec,
@@ -132,13 +132,13 @@ theorem linearEstimator_bias_variance [DecidableEq p] (M : Matrix p n ℝ) (X : 
     rw [integral_add (integrable_const _) ((hMε j).integrable (by simp)), hMmean]; simp
   have hbias : biasOfLinearEstimator Sigma P β_hat θ =
       ((M * X - 1) *ᵥ θ.ofLp) ⬝ᵥ (Sigma *ᵥ ((M * X - 1) *ᵥ θ.ofLp)) := by
-    unfold biasOfLinearEstimator
+    simp only [biasOfLinearEstimator_def]
     congr 2 <;>
     · funext j
       simp [eval_integral_piLp (fun j => (hβ_mem j).integrable (by simp)), hmean,
         Matrix.sub_mulVec]
   have hvar : varianceOfLinearEstimator Sigma P β_hat = Matrix.trace (M * Γ * Mᵀ * Sigma) := by
-    unfold varianceOfLinearEstimator
+    simp only [varianceOfLinearEstimator_def]
     congr 1
     congr 1
     ext j k

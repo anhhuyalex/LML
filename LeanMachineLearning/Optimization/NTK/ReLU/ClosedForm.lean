@@ -120,7 +120,7 @@ theorem reluNTK_closedForm
     (hx' : x' ⬝ᵥ x' = 1) :
     shallowLimitingNTK threshold x x' =
       (x ⬝ᵥ x') * (Real.pi - Real.arccos (x ⬝ᵥ x')) / (2 * Real.pi) := by
-  unfold shallowLimitingNTK
+  simp only [shallowLimitingNTK_def]
   rw [prob_halfspace_intersect x x' hx hx']
   ring
 

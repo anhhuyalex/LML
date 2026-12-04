@@ -66,6 +66,10 @@ def blockProduct [CommMonoid R] {s : Finset α} (P : Finpartition s)
     (f : Finset α → R) : R :=
   ∏ B ∈ P.parts, f B
 
+/-- The defining formula of `blockProduct`, for rewriting. -/
+theorem blockProduct_def [CommMonoid R] {s : Finset α} (P : Finpartition s) (f : Finset α → R) :
+    P.blockProduct f = ∏ B ∈ P.parts, f B := rfl
+
 /-- The partition transform: sum over partitions of the product of their block weights. -/
 def partitionTransform [CommSemiring R] (f : Finset α → R) (s : Finset α) : R :=
   ∑ P : Finpartition s, P.blockProduct f
@@ -73,6 +77,11 @@ def partitionTransform [CommSemiring R] (f : Finset α → R) (s : Finset α) : 
 /-- The Möbius coefficient of a partition in the interval ending at the indiscrete partition. -/
 def cumulantCoefficient [CommRing R] {s : Finset α} (P : Finpartition s) : R :=
   (-1 : R) ^ (P.parts.card - 1) * (P.parts.card - 1).factorial
+
+/-- The defining formula of `cumulantCoefficient`, for rewriting. -/
+theorem cumulantCoefficient_def [CommRing R] {s : Finset α} (P : Finpartition s) :
+    cumulantCoefficient P =
+      (-1 : R) ^ (P.parts.card - 1) * (P.parts.card - 1).factorial := rfl
 
 /-- The cumulant transform, with conventional value zero on the empty set. -/
 def cumulantTransform [CommRing R] (f : Finset α → R) (s : Finset α) : R :=
@@ -98,9 +107,19 @@ def Pairing.blockProduct [CommMonoid R] {s : Finset α} (P : Pairing s)
     (f : Finset α → R) : R :=
   P.1.blockProduct f
 
+/-- The defining formula of `Pairing.blockProduct`, for rewriting. -/
+theorem Pairing.blockProduct_def [CommMonoid R] {s : Finset α} (P : Pairing s) (f : Finset α → R) :
+    Pairing.blockProduct P f =
+      P.1.blockProduct f := rfl
+
 /-- The sum of block products over all pairings of a finite set. -/
 noncomputable def pairingSum [CommSemiring R] (f : Finset α → R) (s : Finset α) : R :=
   ∑ P : Pairing s, P.blockProduct f
+
+/-- The defining formula of `pairingSum`, for rewriting. -/
+theorem pairingSum_def [CommSemiring R] (f : Finset α → R) (s : Finset α) :
+    pairingSum f s =
+      ∑ P : Pairing s, P.blockProduct f := rfl
 
 /-- Every pairing has half as many blocks as elements.
 
@@ -290,8 +309,8 @@ lemma Pairing.blockProduct_insertErasedPair [CommMonoid R] (s : Finset α) (a : 
     intro h
     have : a ∈ (s.erase a).erase b.1 := Q.1.subset h (by simp)
     simp at this
-  unfold Pairing.blockProduct Finpartition.blockProduct
-  rw [insertErasedPair_parts, Finset.prod_insert hnot]
+  rw [Pairing.blockProduct_def, Pairing.blockProduct_def, Finpartition.blockProduct_def,
+    Finpartition.blockProduct_def, insertErasedPair_parts, Finset.prod_insert hnot]
 
 /-- The partner data of `a` in `P`, obtained from `Pairing.existsUnique_partner`. -/
 noncomputable def Pairing.partnerData {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s) :
@@ -891,7 +910,7 @@ private lemma cumulantCoefficient_sum_coarser [CommRing R] (s : Finset α) (a : 
           (-1 : R) ^ (k - 2) * Nat.factorial (k - 2) := by
       intro D hD
       rw [Finset.mem_filter] at hD
-      unfold cumulantCoefficient
+      simp only [cumulantCoefficient_def]
       have hcard : (T.restrict (Finset.sdiff_subset : s \ D ⊆ s)).parts.card - 1 =
           k - 2 := by
         rw [Finpartition.restrict_parts_of_mem T hD.1, Finset.card_erase_of_mem hD.1, hk_def]

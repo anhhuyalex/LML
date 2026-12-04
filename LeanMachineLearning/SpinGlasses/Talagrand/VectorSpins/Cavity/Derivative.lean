@@ -39,6 +39,7 @@ noncomputable def skVectorCavityEnergy (ξ : α → D → ℝ) (N : ℕ) (β : �
     β ^ 2 / 2 * (1 - t) * ∑ u, ∑ v, ξ (σ (Fin.last N)) u * ξ (σ (Fin.last N)) v *
       (ρ u v - q u v)
 
+omit [MeasurableSpace α] in
 /-- The defining formula of `skVectorCavityEnergy`, for rewriting. -/
 theorem skVectorCavityEnergy_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)
     (g : FinPairs N → ℝ) (g' : Fin N → ℝ) (Y : D → ℝ) (t : ℝ) (σ : Fin (N + 1) → α) :
@@ -56,6 +57,7 @@ noncomputable def skVectorCavityOverlap (ξ : α → D → ℝ) (N : ℕ) (σ τ
     (u v : D) : ℝ :=
   ((N : ℝ) + 1)⁻¹ * ∑ i : Fin N, ξ (σ i.castSucc) u * ξ (τ i.castSucc) v
 
+omit [MeasurableSpace α] [Fintype D] in
 /-- The defining formula of `skVectorCavityOverlap`, for rewriting. -/
 theorem skVectorCavityOverlap_def (ξ : α → D → ℝ) (N : ℕ) (σ τ : Fin (N + 1) → α) (u v : D) :
     skVectorCavityOverlap ξ N σ τ u v =
@@ -134,6 +136,7 @@ noncomputable def skVectorCavityKernel (ξ : α → D → ℝ) (N : ℕ) (β : �
   β ^ 2 / 2 * ∑ u, ∑ v, ξ (x (Fin.last N)) u * ξ (y (Fin.last N)) v *
     (skVectorCavityOverlap ξ N x y u v - q u v)
 
+omit [MeasurableSpace α] in
 /-- The defining formula of `skVectorCavityKernel`, for rewriting. -/
 theorem skVectorCavityKernel_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (q : D → D → ℝ)
     (x y : Fin (N + 1) → α) :
@@ -212,6 +215,7 @@ noncomputable def skVectorCavityCompensation (ξ : α → D → ℝ) (N : ℕ) (
     (a : Fin (N + 1) → α) : ℝ :=
   β ^ 2 / 2 * ∑ u, ∑ v, ξ (a (Fin.last N)) u * ξ (a (Fin.last N)) v * (ρ u v - q u v)
 
+omit [MeasurableSpace α] in
 /-- The defining formula of `skVectorCavityCompensation`, for rewriting. -/
 theorem skVectorCavityCompensation_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)
     (a : Fin (N + 1) → α) :
@@ -221,6 +225,11 @@ theorem skVectorCavityCompensation_def (ξ : α → D → ℝ) (N : ℕ) (β : �
 /-- A uniform bound for the features and the compensation. -/
 noncomputable def skVectorCavityBound (D : Type*) [Fintype D] (r β : ℝ) (ρ q : D → D → ℝ) : ℝ :=
   |β| * Fintype.card D * r + Real.sqrt r + β ^ 2 / 2 * ∑ u, ∑ v, r * |ρ u v - q u v|
+
+/-- The defining formula of `skVectorCavityBound`, for rewriting. -/
+theorem skVectorCavityBound_def (D : Type*) [Fintype D] (r β : ℝ) (ρ q : D → D → ℝ) :
+    skVectorCavityBound D r β ρ q =
+      |β| * Fintype.card D * r + Real.sqrt r + β ^ 2 / 2 * ∑ u, ∑ v, r * |ρ u v - q u v| := rfl
 
 omit [MeasurableSpace α] in
 /-- The cavity Hamiltonian in the form `∑ₖ sₖ(t) Zₖ Xₖ + c(t) X'` required by the abstract cavity
@@ -428,7 +437,7 @@ theorem abs_skVectorCavityFeature_le (N : ℕ) (β : ℝ) (ρ q : D → D → �
           mul_le_mul (mul_le_mul hc1' le_rfl (abs_nonneg _) zero_le_one) h1 (abs_nonneg _)
             (by positivity)
       _ = |β| * Fintype.card D * r := by ring
-  unfold skVectorCavityBound
+  simp only [skVectorCavityBound_def]
   have := Real.sqrt_nonneg r
   rcases k with (p | i) | u
   · have := hsumb (a p.val.1.castSucc) (a p.val.2.castSucc) _ hc0 hc1
@@ -478,7 +487,7 @@ theorem abs_skVectorCavityCompensation_le (N : ℕ) (β : ℝ) (ρ q : D → D �
   have hξb : ∀ a u, |ξ a u| ≤ Real.sqrt r := abs_spin_le ξ hbound
   have hξξ : ∀ a b u v, |ξ a u * ξ b v| ≤ r := abs_spin_mul_le ξ hr hbound
   have hP1 : 0 ≤ |β| * Fintype.card D * r := by positivity
-  unfold skVectorCavityCompensation skVectorCavityBound
+  simp only [skVectorCavityCompensation_def, skVectorCavityBound_def]
   have h1 : |∑ u, ∑ v, ξ (a (Fin.last N)) u * ξ (a (Fin.last N)) v * (ρ u v - q u v)| ≤
       ∑ u, ∑ v, r * |ρ u v - q u v| := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun u _ => ?_)
@@ -1145,7 +1154,7 @@ theorem hasDerivAt_skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fi
     rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hr
     constructor <;> linarith [hr.1, hr.2]
   have hBnn : 0 ≤ skVectorCavityBound D r β ρ q := by
-    unfold skVectorCavityBound; positivity
+    simp only [skVectorCavityBound_def]; positivity
   have hmain := hasDerivAt_integral_gibbs_replica_cavity_path
     (μ := Measure.pi fun _ : Fin (N + 1) => μ)
     (P := P) (D := fun _ => (0 : ℝ)) (X := skVectorCavityFeature ξ N β)

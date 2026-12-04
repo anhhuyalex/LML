@@ -54,15 +54,30 @@ noncomputable def scaledPrimalPath (x : ℝ → EuclideanSpace ℝ ι) :
     ℝ → EuclideanSpace ℝ ι :=
   fun μ => μ • x μ
 
+/-- The defining formula of `scaledPrimalPath`, for rewriting. -/
+theorem scaledPrimalPath_def (x : ℝ → EuclideanSpace ℝ ι) :
+    scaledPrimalPath x =
+      fun μ => μ • x μ := rfl
+
 /-- The deviation from monotonicity used in the positive-lasso Theorem 3.2. -/
 noncomputable def positiveZDownward (x_lasso : ℝ → EuclideanSpace ℝ ι) (μ : ℝ) :
     ℝ :=
   ∑ i, ∫ u in (0 : ℝ)..μ, (1 + u) * max 0 (-deriv (fun u' => u' * x_lasso u' i) u)
 
+/-- The defining formula of `positiveZDownward`, for rewriting. -/
+theorem positiveZDownward_def (x_lasso : ℝ → EuclideanSpace ℝ ι) (μ : ℝ) :
+    positiveZDownward x_lasso μ =
+      ∑ i, ∫ u in (0 : ℝ)..μ, (1 + u) * max 0 (-deriv (fun u' => u' * x_lasso u' i) u) := rfl
+
 /-- The upward variation auxiliary quantity used in Eq. (4.15). -/
 noncomputable def positiveZUpward (x_lasso : ℝ → EuclideanSpace ℝ ι) (μ : ℝ) :
     ℝ :=
   ∑ i, ∫ u in (0 : ℝ)..μ, max 0 (deriv (fun u' => u' * x_lasso u' i) u)
+
+/-- The defining formula of `positiveZUpward`, for rewriting. -/
+theorem positiveZUpward_def (x_lasso : ℝ → EuclideanSpace ℝ ι) (μ : ℝ) :
+    positiveZUpward x_lasso μ =
+      ∑ i, ∫ u in (0 : ℝ)..μ, max 0 (deriv (fun u' => u' * x_lasso u' i) u) := rfl
 
 /-- The explicit vanishing term from Eq. (4.15). -/
 noncomputable def deltaVanishingTerm (ε s z_up : ℝ) : ℝ :=

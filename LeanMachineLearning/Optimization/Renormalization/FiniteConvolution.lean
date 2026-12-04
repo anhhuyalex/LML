@@ -125,6 +125,11 @@ output coordinates as the finite convolution. -/
 def unrestrictedGlobalDenseParamCount [Fintype ι] [Fintype κ] [Fintype P] : ℕ :=
   Fintype.card (κ × P) * Fintype.card (ι × P) + Fintype.card (κ × P)
 
+/-- The defining formula of `unrestrictedGlobalDenseParamCount`, for rewriting. -/
+theorem unrestrictedGlobalDenseParamCount_def [Fintype ι] [Fintype κ] [Fintype P] :
+    unrestrictedGlobalDenseParamCount (ι := ι) (κ := κ) (P := P) =
+      Fintype.card (κ × P) * Fintype.card (ι × P) + Fintype.card (κ × P) := rfl
+
 theorem toGlobalDenseLayer_paramCount [Fintype ι] [Fintype κ] [Fintype P] [DecidableEq P]
     (L : Conv2DLayer ι κ) (B : FiniteBoundary P) (k : ℕ) :
     (L.toGlobalDenseLayer B k).paramCount =
@@ -159,7 +164,7 @@ theorem paramCount_le_unrestrictedGlobalDense [Fintype ι] [Fintype κ] [Fintype
       O * I * W ≤ O * I * S := hweight₁
       _ ≤ O * I * S * S := hweight₂
       _ = O * S * (I * S) := by ac_rfl
-  unfold Conv2DLayer.paramCount unrestrictedGlobalDenseParamCount
+  simp only [Conv2DLayer.paramCount_def, unrestrictedGlobalDenseParamCount_def]
   simp only [Fintype.card_prod]
   change O + O * I * W ≤ O * S * (I * S) + O * S
   omega

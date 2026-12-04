@@ -47,6 +47,12 @@ noncomputable def mseLoss {Θ : Type*} (f : ι → Θ → ℝ) (X : Fin m → ι
     (y : EuclideanSpace ℝ (Fin m)) (θ : Θ) : ℝ :=
   (2 * (m : ℝ))⁻¹ * ‖trainingResidual f X y θ‖ ^ 2
 
+/-- The defining formula of `mseLoss`, for rewriting. -/
+theorem mseLoss_def {Θ : Type*} (f : ι → Θ → ℝ) (X : Fin m → ι) (y : EuclideanSpace ℝ (Fin m))
+    (θ : Θ) :
+    mseLoss f X y θ =
+      (2 * (m : ℝ))⁻¹ * ‖trainingResidual f X y θ‖ ^ 2 := rfl
+
 /-- The mean-squared loss as an explicit sum: `(2m)⁻¹ ∑_α (f(x^α; θ) - y_α)²`. -/
 lemma mseLoss_eq_sum {Θ : Type*} (f : ι → Θ → ℝ) (X : Fin m → ι)
     (y : EuclideanSpace ℝ (Fin m)) (θ : Θ) :

@@ -99,6 +99,7 @@ noncomputable def skVectorFreeEnergyDerivIntegrand {d : ℕ} (ξ : α → Fin d 
     (((∑ i, ξ (σ 0 i) u * ξ (σ 0 i) v) ^ 2 - ∑ i, (ξ (σ 0 i) u * ξ (σ 0 i) v) ^ 2) -
       ((∑ i, ξ (σ 0 i) u * ξ (σ 1 i) v) ^ 2 - ∑ i, (ξ (σ 0 i) u * ξ (σ 1 i) v) ^ 2))
 
+omit [MeasurableSpace α] in
 /-- The defining formula of `skVectorFreeEnergyDerivIntegrand`, for rewriting. -/
 theorem skVectorFreeEnergyDerivIntegrand_def {d : ℕ} (ξ : α → Fin d → ℝ) (N : ℕ)
     (σ : Fin 2 → Fin (N + 1) → α) :
@@ -176,7 +177,7 @@ theorem abs_skVectorFreeEnergyDerivIntegrand_sub_le {d : ℕ} (ξ : α → Fin d
 theorem measurable_skVectorFreeEnergyDerivIntegrand {d : ℕ} (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (N : ℕ) :
     Measurable (skVectorFreeEnergyDerivIntegrand ξ N) := by
-  simp only [skVectorFreeEnergyDerivIntegrand_def]
+  simp only [funext (skVectorFreeEnergyDerivIntegrand_def ξ N)]
   have hc : ∀ (i : Fin (N + 1)) (a b : Fin 2) (u v : Fin d), Measurable fun σ : Fin 2 →
       Fin (N + 1) → α => ξ (σ a i) u * ξ (σ b i) v := fun i a b u v =>
     ((hξ u).comp ((measurable_pi_apply i).comp (measurable_pi_apply a))).mul

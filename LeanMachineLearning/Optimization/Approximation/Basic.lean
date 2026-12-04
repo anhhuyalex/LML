@@ -75,6 +75,12 @@ noncomputable def affineMap {d : ℕ} (w : EuclideanSpace ℝ (Fin d)) (b : ℝ)
     (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
   inner ℝ w x + b
 
+/-- The defining formula of `affineMap`, for rewriting. -/
+theorem affineMap_def {d : ℕ} (w : EuclideanSpace ℝ (Fin d)) (b : ℝ) (x : EuclideanSpace ℝ (Fin d))
+    :
+    affineMap w b x =
+      inner ℝ w x + b := rfl
+
 lemma affineMap_add {d : ℕ} (w₁ w₂ : EuclideanSpace ℝ (Fin d)) (b₁ b₂ : ℝ)
     (x : EuclideanSpace ℝ (Fin d)) :
     affineMap (w₁ + w₂) (b₁ + b₂) x = affineMap w₁ b₁ x + affineMap w₂ b₂ x := by
@@ -102,6 +108,11 @@ lemma affineMap_smul_sub_inner {d : ℕ} (c : ℝ)
 noncomputable def Network.eval (σ : ℝ → ℝ) {d m : ℕ} (net : Network σ d m)
     (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
   ∑ i : Fin m, net.coeffs i * σ (affineMap (net.weights i) (net.biases i) x)
+
+/-- The defining formula of `Network.eval`, for rewriting. -/
+theorem Network.eval_def (σ : ℝ → ℝ) {d m : ℕ} (net : Network σ d m) (x : EuclideanSpace ℝ (Fin d)) :
+    Network.eval σ net x =
+      ∑ i : Fin m, net.coeffs i * σ (affineMap (net.weights i) (net.biases i) x) := rfl
 
 /-- The set of functions realized by single-hidden-layer networks of width m. -/
 def FunctionClass (σ : ℝ → ℝ) (d m : ℕ) : Set ((EuclideanSpace ℝ (Fin d)) → ℝ) :=
@@ -186,13 +197,13 @@ lemma UnboundedClass.neg_mem {σ : ℝ → ℝ} {d : ℕ} {f : (EuclideanSpace �
 /-- The affine preactivation `x ↦ ⟪w, x⟫ + b` is continuous. -/
 lemma continuous_affineMap {d : ℕ} (w : EuclideanSpace ℝ (Fin d)) (b : ℝ) :
     Continuous (affineMap w b) := by
-  unfold affineMap
+  simp only [funext (affineMap_def _ _)]
   fun_prop
 
 /-- Every network function with continuous activation is continuous. -/
 lemma Network.continuous_eval {σ : ℝ → ℝ} (hσ : Continuous σ) {d m : ℕ}
     (net : Network σ d m) : Continuous (net.eval σ) := by
-  unfold Network.eval
+  simp only [funext (Network.eval_def _ _)]
   exact continuous_finsetSum _ fun i _ =>
     continuous_const.mul (hσ.comp (continuous_affineMap _ _))
 
@@ -230,6 +241,14 @@ noncomputable def Network.eval (σ : ℝ → ℝ) {d m₁ m₂ : ℕ} (net : Net
     net.coeffs j * σ (∑ i : Fin m₁,
       net.weights₂ j i * σ (∑ k : Fin d, net.weights₁ i k * x k + net.biases₁ i)
       + net.biases₂ j)
+
+/-- The defining formula of `Network.eval`, for rewriting. -/
+theorem Network.eval_def (σ : ℝ → ℝ) {d m₁ m₂ : ℕ} (net : Network σ d m₁ m₂) (x : EuclideanSpace ℝ (Fin d)) :
+    Network.eval σ net x =
+      ∑ j : Fin m₂,
+      net.coeffs j * σ (∑ i : Fin m₁,
+        net.weights₂ j i * σ (∑ k : Fin d, net.weights₁ i k * x k + net.biases₁ i)
+        + net.biases₂ j) := rfl
 
 /-- The set of functions realized by two-hidden-layer networks of widths m₁, m₂. -/
 def FunctionClass (σ : ℝ → ℝ) (d m₁ m₂ : ℕ) : Set ((EuclideanSpace ℝ (Fin d)) → ℝ) :=

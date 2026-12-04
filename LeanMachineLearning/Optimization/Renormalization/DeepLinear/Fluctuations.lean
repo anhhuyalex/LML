@@ -27,6 +27,11 @@ namespace NeuralNetwork.DeepLinear
 def twoPointAmplitude (Cw : ℝ≥0) (q : ℝ) (widths : List ℕ) : ℝ :=
   (Cw : ℝ) ^ (widths.length + 1) * q
 
+/-- The defining formula of `twoPointAmplitude`, for rewriting. -/
+theorem twoPointAmplitude_def (Cw : ℝ≥0) (q : ℝ) (widths : List ℕ) :
+    twoPointAmplitude Cw q widths =
+      (Cw : ℝ) ^ (widths.length + 1) * q := rfl
+
 /-- The fourth correlator amplitude is the squared two-point amplitude times the width
 correction.
 
@@ -37,7 +42,7 @@ use `widthMomentFactor_two` in every list factor.  Source: `docs/Renormalization
 theorem fourPointAmplitude_eq (Cw : ℝ≥0) (q : ℝ) (widths : List ℕ) :
     correlatorAmplitude Cw q 2 widths =
       hiddenWidthCorrection 2 widths * twoPointAmplitude Cw q widths ^ 2 := by
-  unfold correlatorAmplitude twoPointAmplitude
+  simp only [correlatorAmplitude_def, twoPointAmplitude_def]
   ring
 
 /-- Exact connected four-point output tensor.
@@ -108,7 +113,7 @@ Informal proof: unfold the general amplitude at `m=3` and apply
 theorem sixPointAmplitude_eq (Cw : ℝ≥0) (q : ℝ) (widths : List ℕ) :
     correlatorAmplitude Cw q 3 widths =
       hiddenWidthCorrection 3 widths * twoPointAmplitude Cw q widths ^ 3 := by
-  unfold correlatorAmplitude twoPointAmplitude
+  simp only [correlatorAmplitude_def, twoPointAmplitude_def]
   ring
 
 /-- Coefficient of the connected sixth-order Kronecker tensor.

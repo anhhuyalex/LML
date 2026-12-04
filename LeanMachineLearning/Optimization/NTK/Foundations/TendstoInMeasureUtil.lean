@@ -240,14 +240,14 @@ operator or Frobenius norm — `Matrix` is a `def`, not `abbrev`, over `m → n 
 search does not unfold it automatically), so it is registered here for all finite index types.
 Needed so `tendstoInMeasure_comp_of_continuousAt` applies to `Matrix`-valued sequences. -/
 instance instPseudoEMetricSpaceMatrix (ι κ : Type*) [Fintype ι] [Fintype κ] :
-    PseudoEMetricSpace (Matrix ι κ ℝ) := by
-  unfold Matrix; infer_instance
+    PseudoEMetricSpace (Matrix ι κ ℝ) :=
+  inferInstanceAs (PseudoEMetricSpace (ι → κ → ℝ))
 
 /-- The matching pseudo-metric instance is needed for the real-valued `dist` tail events used in
 convergence-in-measure statements.  As above, it is inherited from the underlying finite Pi type. -/
 instance instPseudoMetricSpaceMatrix (ι κ : Type*) [Fintype ι] [Fintype κ] :
-    PseudoMetricSpace (Matrix ι κ ℝ) := by
-  unfold Matrix; infer_instance
+    PseudoMetricSpace (Matrix ι κ ℝ) :=
+  inferInstanceAs (PseudoMetricSpace (ι → κ → ℝ))
 
 /-- **Continuous mapping theorem for convergence in probability to a constant.** If `f n → y` in
 probability and `g` is continuous at `y`, then `g ∘ f n → g y` in probability. Used in the deep NNGP

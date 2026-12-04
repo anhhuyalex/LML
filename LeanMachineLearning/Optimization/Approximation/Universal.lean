@@ -104,7 +104,7 @@ theorem cos_mul_mem (f₁ f₂ : (EuclideanSpace ℝ (Fin d)) → ℝ)
   have h_eval_net :
       OneHiddenLayer.Network.eval (fun z => Real.cos z) net x =
         ∑ k : Fin (Fintype.card α), term (e k) := by
-    unfold OneHiddenLayer.Network.eval
+    simp only [OneHiddenLayer.Network.eval_def]
     refine Finset.sum_congr rfl ?_
     intro k _
     rcases hk : e k with ⟨⟨i, j⟩, s⟩
@@ -192,7 +192,7 @@ theorem exp_mul_mem (f₁ f₂ : (EuclideanSpace ℝ (Fin d)) → ℝ)
   have h_eval_net :
       OneHiddenLayer.Network.eval Real.exp net x =
         ∑ k : Fin (Fintype.card α), term (e k) := by
-    unfold OneHiddenLayer.Network.eval
+    simp only [OneHiddenLayer.Network.eval_def]
     refine Finset.sum_congr rfl ?_
     intro k _
     rcases hk : e k with ⟨i, j⟩

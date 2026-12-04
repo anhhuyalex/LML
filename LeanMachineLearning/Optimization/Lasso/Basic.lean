@@ -27,6 +27,12 @@ variable {ι : Type*} [Fintype ι]
 noncomputable def euclideanOf (x : ι → ℝ) : EuclideanSpace ℝ ι :=
   (WithLp.equiv 2 (ι → ℝ)).symm x
 
+omit [Fintype ι] in
+/-- The defining formula of `euclideanOf`, for rewriting. -/
+theorem euclideanOf_def (x : ι → ℝ) :
+    euclideanOf x =
+      (WithLp.equiv 2 (ι → ℝ)).symm x := rfl
+
 /--
 The canonical continuous linear equivalence between the concrete `EuclideanSpace ℝ ι` model
 used throughout this folder and the underlying function space `ι → ℝ`. Exposed once here so
@@ -231,6 +237,12 @@ noncomputable def augmentedMatrix (M : Matrix ι ι ℝ) :
     Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
   Matrix.fromBlocks M (-M) (-M) M
 
+omit [Fintype ι] in
+/-- The defining formula of `augmentedMatrix`, for rewriting. -/
+theorem augmentedMatrix_def (M : Matrix ι ι ℝ) :
+    augmentedMatrix M =
+      Matrix.fromBlocks M (-M) (-M) M := rfl
+
 /-- The augmented vector for reducing the signed lasso to positive lasso. -/
 noncomputable def augmentedVector (r : EuclideanSpace ℝ ι) :
     EuclideanSpace ℝ (ι ⊕ ι) :=
@@ -283,7 +295,8 @@ omit [Fintype ι] in
 /-- The augmented block matrix is symmetric whenever the base matrix is. -/
 lemma augmentedMatrix_isSymm (M : Matrix ι ι ℝ) (hM : M.IsSymm) :
     (augmentedMatrix M).IsSymm := by
-  unfold Matrix.IsSymm augmentedMatrix
+  change (augmentedMatrix M)ᵀ = augmentedMatrix M
+  simp only [augmentedMatrix_def]
   rw [Matrix.fromBlocks_transpose, hM]
   congr 1
   · ext i j; simp [hM.apply i j]

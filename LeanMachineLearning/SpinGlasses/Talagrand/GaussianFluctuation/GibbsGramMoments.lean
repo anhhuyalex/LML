@@ -148,7 +148,7 @@ noncomputable def overlapMoment (f : α → ℝ) (q : ℝ) (k : ℕ) : ℝ :=
   ∫ τ : Fin 2 → α, ((N : ℝ)⁻¹ * ∑ i, ξ i (τ 0) * ξ i (τ 1) - q) ^ (2 * k)
     ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted f)
 
-omit [Nonempty α] in
+omit [Nonempty α] [Finite α] [MeasurableSingletonClass α] in
 /-- The defining formula of `overlapMoment`, for rewriting. -/
 theorem overlapMoment_def (f : α → ℝ) (q : ℝ) (k : ℕ) :
     overlapMoment ξ f q k =

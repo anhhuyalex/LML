@@ -917,7 +917,7 @@ private lemma scaled_primal_deriv_component (x_lasso : ℝ → EuclideanSpace �
     (h_breakpoint_comp_deriv_zero : ∀ τ, ¬ DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ →
         ∀ i, deriv (fun u' => u' * (x_lasso u').ofLp i) τ = 0) :
     (deriv (scaledPrimalPath x_lasso) τ).ofLp i = deriv (fun u' => u' * (x_lasso u').ofLp i) τ := by
-  unfold scaledPrimalPath
+  simp only [scaledPrimalPath_def]
   -- Use the canonical equivalence between EuclideanSpace ℝ ι and bare Pi type ι → ℝ
   set e : EuclideanSpace ℝ ι ≃L[ℝ] (ι → ℝ) :=
     (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toContinuousLinearEquiv
@@ -1163,12 +1163,12 @@ private lemma deriv_pos_z_identities
   -- Assemble the derivative identities
   have h_upward_eq : deriv (positiveZUpward x_lasso) τ =
       ∑ i, max 0 ((deriv (scaledPrimalPath x_lasso) τ) i) := by
-    unfold positiveZUpward
+    simp only [funext (positiveZUpward_def x_lasso)]
     rw [h_deriv_sum]
     simp_rw [h_ftc_up, h_component]
   have h_downward_eq : deriv (positiveZDownward x_lasso) τ =
       ∑ i, (1 + τ) * max 0 (-((deriv (scaledPrimalPath x_lasso) τ) i)) := by
-    unfold positiveZDownward
+    simp only [funext (positiveZDownward_def x_lasso)]
     rw [h_deriv_sum_down]
     simp_rw [h_ftc_down, h_component]
   exact ⟨h_upward_eq, h_downward_eq⟩
@@ -1226,7 +1226,7 @@ lemma positiveZDownward_eq_zero_of_monotone
     positiveZDownward x_lasso μ = 0 := by
   rcases eq_or_lt_of_le hμ with rfl | hμ_pos
   · simp [positiveZDownward]
-  unfold positiveZDownward
+  simp only [positiveZDownward_def]
   refine Finset.sum_eq_zero (fun i _ => ?_)
   have h_ac : AbsolutelyContinuousOnInterval (fun t => t * (x_lasso t).ofLp i) 0 μ := by
     rw [show (fun t : ℝ => t * (x_lasso t).ofLp i) =
@@ -1257,7 +1257,7 @@ lemma positiveZUpward_eq_sum_of_monotone
     positiveZUpward x_lasso μ = ∑ i, (scaledPrimalPath x_lasso μ) i := by
   rcases eq_or_lt_of_le hμ with rfl | hμ_pos
   · simp [positiveZUpward, scaledPrimalPath]
-  unfold positiveZUpward
+  simp only [positiveZUpward_def]
   refine Finset.sum_congr rfl (fun i _ => ?_)
   have h_ac : AbsolutelyContinuousOnInterval (fun t => t * (x_lasso t).ofLp i) 0 μ := by
     rw [show (fun t : ℝ => t * (x_lasso t).ofLp i) =
@@ -1378,7 +1378,7 @@ lemma positiveZUpward_monotoneOn
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
     MonotoneOn (positiveZUpward x_lasso) (Set.Ici 0) := by
   intro a ha b hb hab
-  unfold positiveZUpward
+  simp only [positiveZUpward_def]
   apply Finset.sum_le_sum
   intro i _
   let g := fun u : ℝ => max 0 (deriv (fun u' => u' * x_lasso u' i) u)
@@ -1399,7 +1399,7 @@ lemma positiveZDownward_monotoneOn
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
     MonotoneOn (positiveZDownward x_lasso) (Set.Ici 0) := by
   intro a ha b hb hab
-  unfold positiveZDownward
+  simp only [positiveZDownward_def]
   apply Finset.sum_le_sum
   intro i _
   let g := fun u : ℝ => (1 + u) *
@@ -3064,11 +3064,11 @@ lemma positiveZ_ae_differentiable
       deriv (fun u' => u' * (x_lasso u').ofLp i) τ := fun i =>
     scaledPrimalPath_deriv_locally_constant x_lasso h_local_affine τ i hτ_pos.le h_path_diff_at
   refine ⟨?_, ?_⟩
-  · unfold positiveZUpward
+  · simp only [funext (positiveZUpward_def _)]
     exact DifferentiableAt.fun_sum (fun i _ =>
       (positiveZUpward_summand_hasDerivAt x_lasso τ hτ_mem.left i h_regular
         (h_const i)).differentiableAt)
-  · unfold positiveZDownward
+  · simp only [funext (positiveZDownward_def _)]
     exact DifferentiableAt.fun_sum (fun i _ =>
       (positiveZDownward_summand_hasDerivAt x_lasso τ hτ_mem.left i h_regular
         (h_const i)).differentiableAt)
@@ -3470,7 +3470,7 @@ lemma pathDelta_ac {ι : Type*} [Fintype ι] (M : Matrix ι ι ℝ) (ε : ℝ)
       fun τ => posEffectiveParameter u_ε (posTimeFromRescaled ε τ) :=
     funext (fun τ => (h_zε_deriv τ).deriv)
   have h_cont_time : Continuous (posTimeFromRescaled ε) := by
-    unfold posTimeFromRescaled; fun_prop
+    simp only [funext (posTimeFromRescaled_def _)]; fun_prop
   have h_cont_coordSquare :
       Continuous (coordinateSquare : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) :=
     continuous_coordinateSquare
@@ -3562,7 +3562,7 @@ lemma positiveZUpward_ac {ι : Type*} [Fintype ι]
     (x_lasso : ℝ → EuclideanSpace ℝ ι) (s : ℝ) (hs : 0 ≤ s)
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
     AbsolutelyContinuousOnInterval (positiveZUpward x_lasso) 0 s := by
-  unfold positiveZUpward
+  simp only [funext (positiveZUpward_def _)]
   apply absolutelyContinuousOnInterval_sum Finset.univ
     (fun i (μ : ℝ) => ∫ u in (0 : ℝ)..μ, max 0 (deriv (fun u' => u' * (x_lasso u').ofLp i) u))
   intro i _
@@ -3584,7 +3584,7 @@ lemma positiveZDownward_ac {ι : Type*} [Fintype ι]
     (x_lasso : ℝ → EuclideanSpace ℝ ι) (s : ℝ) (hs : 0 ≤ s)
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
     AbsolutelyContinuousOnInterval (positiveZDownward x_lasso) 0 s := by
-  unfold positiveZDownward
+  simp only [funext (positiveZDownward_def _)]
   apply absolutelyContinuousOnInterval_sum Finset.univ
     (fun i (μ : ℝ) => ∫ u in (0 : ℝ)..μ,
       (1 + u) * max 0 (-deriv (fun u' => u' * (x_lasso u').ofLp i) u))

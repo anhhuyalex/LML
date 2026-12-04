@@ -72,6 +72,11 @@ theorem measurable_evalBatch (F : ParamModel Θ X Y) (D : A → X) :
 def outputLaw (F : ParamModel Θ X Y) (D : A → X) (μ : Measure Θ) : Measure (A → Y) :=
   μ.map (F.evalBatch D)
 
+/-- The defining formula of `outputLaw`, for rewriting. -/
+theorem outputLaw_def (F : ParamModel Θ X Y) (D : A → X) (μ : Measure Θ) :
+    outputLaw F D μ =
+      μ.map (F.evalBatch D) := rfl
+
 /-- A measurable pushforward of a probability measure is a probability measure.
 
 Informal proof: evaluate `μ.map (F.evalBatch D)` on the whole space; measurability of the batched
@@ -79,7 +84,7 @@ evaluator turns the preimage of `univ` into `univ`, whose mass is one. See
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Measure/Map.html>. -/
 instance instIsProbabilityMeasureOutputLaw (F : ParamModel Θ X Y) (D : A → X)
     (μ : Measure Θ) [IsProbabilityMeasure μ] : IsProbabilityMeasure (F.outputLaw D μ) := by
-  unfold outputLaw
+  simp only [outputLaw_def]
   exact (Measure.isProbabilityMeasure_map_iff
     (F.measurable_evalBatch D).aemeasurable).mpr inferInstance
 
@@ -92,7 +97,7 @@ theorem integral_outputLaw [NormedAddCommGroup E] [NormedSpace ℝ E]
     (F : ParamModel Θ X Y) (D : A → X) (μ : Measure Θ) (G : (A → Y) → E)
     (hG : AEStronglyMeasurable G (F.outputLaw D μ)) :
     ∫ y, G y ∂F.outputLaw D μ = ∫ θ, G (F.evalBatch D θ) ∂μ := by
-  unfold outputLaw at hG ⊢
+  simp only [outputLaw_def] at hG ⊢
   exact integral_map (F.measurable_evalBatch D).aemeasurable hG
 
 /-- Conditional output kernel at fixed parameters, with datasets as inputs. -/
@@ -106,11 +111,16 @@ fixed.  This orientation is the one composed with a parameter measure. -/
 def parameterOutputKernel (F : ParamModel Θ X Y) (D : A → X) : Kernel Θ (A → Y) :=
   Kernel.deterministic (F.evalBatch D) (F.measurable_evalBatch D)
 
+/-- The defining formula of `parameterOutputKernel`, for rewriting. -/
+theorem parameterOutputKernel_def (F : ParamModel Θ X Y) (D : A → X) :
+    parameterOutputKernel F D =
+      Kernel.deterministic (F.evalBatch D) (F.measurable_evalBatch D) := rfl
+
 /-- Integrating deterministic conditional outputs against the parameter law is the output
 pushforward. -/
 theorem parameterOutputKernel_comp_eq_outputLaw (F : ParamModel Θ X Y) (D : A → X)
     (μ : Measure Θ) : F.parameterOutputKernel D ∘ₘ μ = F.outputLaw D μ := by
-  unfold parameterOutputKernel outputLaw
+  simp only [parameterOutputKernel_def, outputLaw_def]
   exact Measure.deterministic_comp_eq_map (F.measurable_evalBatch D)
 
 @[simp] theorem deterministicOutputKernel_apply (F : ParamModel Θ X Y) (θ : Θ)

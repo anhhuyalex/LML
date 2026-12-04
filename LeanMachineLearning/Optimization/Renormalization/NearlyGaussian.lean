@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.Optimization.Renormalization.Action
 public import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 public import LeanMachineLearning.Optimization.Renormalization.Quartic
@@ -64,9 +65,19 @@ def ofQuartic (P : Matrix ι ι ℝ) (A : QuarticCoupling ι) : EvenAction ι wh
 def interactionPotential (A : EvenAction ι) (ε : ℝ) (z : EuclideanSpace ℝ ι) : ℝ :=
   ∑ m ∈ Finset.Icc 2 A.cutoff, ε ^ (m - 1) * (A.coupling m).potential z
 
+/-- The defining formula of `interactionPotential`, for rewriting. -/
+theorem interactionPotential_def (A : EvenAction ι) (ε : ℝ) (z : EuclideanSpace ℝ ι) :
+    interactionPotential A ε z =
+      ∑ m ∈ Finset.Icc 2 A.cutoff, ε ^ (m - 1) * (A.coupling m).potential z := rfl
+
 /-- The full hierarchical even action. -/
 def potential (A : EvenAction ι) (ε : ℝ) (z : EuclideanSpace ℝ ι) : ℝ :=
   quadraticAction A.precision z + A.interactionPotential ε z
+
+/-- The defining formula of `potential`, for rewriting. -/
+theorem potential_def (A : EvenAction ι) (ε : ℝ) (z : EuclideanSpace ℝ ι) :
+    potential A ε z =
+      quadraticAction A.precision z + A.interactionPotential ε z := rfl
 
 /-- The normalized law of the full action, relative to Euclidean volume. -/
 def measure (A : EvenAction ι) (ε : ℝ) : Measure (EuclideanSpace ℝ ι) :=
@@ -124,7 +135,7 @@ theorem potential_neg (A : EvenAction ι) (ε : ℝ) (z : EuclideanSpace ℝ ι)
   have hquad : quadraticAction A.precision (-z) = quadraticAction A.precision z := by
     simp [quadraticAction, mulVec_neg]
   have hint : A.interactionPotential ε (-z) = A.interactionPotential ε z := by
-    unfold EvenAction.interactionPotential
+    simp only [EvenAction.interactionPotential_def]
     apply Finset.sum_congr rfl
     intro m _hm
     rw [EvenCoupling.potential_neg (A.coupling m) z]
@@ -132,9 +143,9 @@ theorem potential_neg (A : EvenAction ι) (ε : ℝ) (z : EuclideanSpace ℝ ι)
 
 /-- The full hierarchical even action is continuous. -/
 theorem continuous_potential (A : EvenAction ι) (ε : ℝ) : Continuous (A.potential ε) := by
-  unfold EvenAction.potential
+  simp only [funext (EvenAction.potential_def A ε)]
   exact (Action.quadraticAction_continuous A.precision).add (by
-    unfold EvenAction.interactionPotential
+    simp only [funext (EvenAction.interactionPotential_def A ε)]
     exact continuous_finsetSum (Finset.Icc 2 A.cutoff) (fun m _hm => by
       exact (EvenCoupling.continuous_potential (A.coupling m)).const_mul (ε ^ (m - 1))))
 
@@ -235,7 +246,7 @@ private lemma EvenAction.interactionPotential_nonneg_of_nonneg
     (hnonneg : ∀ d ∈ Finset.Icc 2 A.cutoff, (A.coupling d).Nonnegative)
     {ε : ℝ} (hε : 0 ≤ ε) (z : EuclideanSpace ℝ ι) :
     0 ≤ A.interactionPotential ε z := by
-  unfold EvenAction.interactionPotential
+  simp only [EvenAction.interactionPotential_def]
   exact Finset.sum_nonneg (fun d hd =>
     mul_nonneg (pow_nonneg hε _) (hnonneg d hd z))
 
@@ -393,7 +404,7 @@ theorem jointMoment_coordinates_eq_zero_of_odd
   have hodd : ∀ z : EuclideanSpace ℝ ι,
       coordinateMonomial index (-z) = -coordinateMonomial index z := by
     intro z
-    unfold coordinateMonomial
+    simp only [coordinateMonomial_def]
     simp [Finset.prod_neg, hn.neg_one_pow]
   simpa [jointMoment, blockMoment, coordinateMonomial] using
     integral_eq_zero_of_odd ν hint hodd
@@ -481,6 +492,12 @@ def sixPointFourTwoCumulantSum
 def sixPointPairingCumulantSum
     {Ω : Type uΩ} [MeasurableSpace Ω] (μ : Measure Ω) (X : Fin 6 → Ω → ℝ) : ℝ :=
   Finpartition.pairingSum (blockCumulant μ X) Finset.univ
+
+/-- The defining formula of `sixPointPairingCumulantSum`, for rewriting. -/
+theorem sixPointPairingCumulantSum_def {Ω : Type uΩ} [MeasurableSpace Ω] (μ : Measure Ω)
+    (X : Fin 6 → Ω → ℝ) :
+    sixPointPairingCumulantSum μ X =
+      Finpartition.pairingSum (blockCumulant μ X) Finset.univ := rfl
 
 /-- Every block of an all-even partition of `Fin 6` has cardinality at least two. -/
 private lemma sixPoint_block_card_ge_two
@@ -654,7 +671,7 @@ private lemma sixPoint_sum_pairing_eq {Ω : Type uΩ} [MeasurableSpace Ω]
     (∑ P ∈ Finset.univ.filter
         (fun P : Finpartition (Finset.univ : Finset (Fin 6)) => ∀ B ∈ P.parts, B.card = 2),
       P.blockProduct (blockCumulant μ X)) = sixPointPairingCumulantSum μ X := by
-  unfold sixPointPairingCumulantSum Finpartition.pairingSum
+  simp only [sixPointPairingCumulantSum_def, Finpartition.pairingSum_def]
   refine Finset.sum_bij
     (fun P hp => (⟨P, (Finset.mem_filter.mp hp).2⟩ :
       Finpartition.Pairing (Finset.univ : Finset (Fin 6))))
@@ -847,7 +864,7 @@ theorem multivariateGaussian_diagonal_eq_map_pi_gaussianReal
     rw [Measure.map_map (by fun_prop) (by fun_prop), hcomp, Measure.map_id]
   have hquad : (t : EuclideanSpace ℝ ι) ⬝ᵥ (Matrix.diagonal fun i => (v i : ℝ)) *ᵥ t =
       ∑ i, (v i : ℝ) * (t i) ^ 2 := by
-    unfold dotProduct
+    simp only [dotProduct_eq_sum]
     simp only [Matrix.mulVec_diagonal]
     exact Finset.sum_congr rfl fun i _ => by ring
   rw [hmap, charFun_multivariateGaussian hS, hquad, inner_zero_right]

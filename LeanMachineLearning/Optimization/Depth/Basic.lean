@@ -63,6 +63,11 @@ noncomputable def deltaTent (x : ℝ) : ℝ :=
 /-- The fractional part of a real number: ⟨x⟩ = x − ⌊x⌋. -/
 noncomputable def fractionalPart (x : ℝ) : ℝ := x - ⌊x⌋
 
+/-- The defining formula of `fractionalPart`, for rewriting. -/
+theorem fractionalPart_def (x : ℝ) :
+    fractionalPart x =
+      x - ⌊x⌋ := rfl
+
 /-! ### Pointwise characterization of Δ -/
 
 lemma deltaTent_of_Ico_left (x : ℝ) (hx : x ∈ Set.Ico (0 : ℝ) (1 / 2)) :
@@ -224,7 +229,7 @@ lemma deltaTent_twice_eq (t : ℝ) (ht : t ∈ Set.Ico (0 : ℝ) 1) :
     have h_fp : (2*t - 1) ∈ Set.Icc (0 : ℝ) 1 := by
       constructor <;> nlinarith
     have h_fp_val : fractionalPart (2*t) = 2*t - 1 := by
-      unfold fractionalPart
+      simp only [fractionalPart_def]
       simp [h_floor]
     rw [h_fp_val]
     rw [deltaTent_of_Icc (2-2*t) h_2t_d, deltaTent_of_Icc (2*t - 1) h_fp]

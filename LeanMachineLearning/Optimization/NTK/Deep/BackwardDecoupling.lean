@@ -48,6 +48,12 @@ noncomputable def gradIndep (θ : DeepMLPParams d n0 n) (ℓ : Fin d) (a b : Fin
   (n : ℝ)⁻¹ * (deepMLPPreactivation d n0 n m φ X θ ℓ b ⬝ᵥ
     backwardSensitivity d n0 n m φ φ' X θ ℓ a)
 
+/-- The defining formula of `gradIndep`, for rewriting. -/
+theorem gradIndep_def (θ : DeepMLPParams d n0 n) (ℓ : Fin d) (a b : Fin m) :
+    gradIndep φ φ' X θ ℓ a b =
+      (n : ℝ)⁻¹ * (deepMLPPreactivation d n0 n m φ X θ ℓ b ⬝ᵥ
+      backwardSensitivity d n0 n m φ φ' X θ ℓ a) := rfl
+
 /-- The projected part `x^a = Φ (Σ̂⁻¹ ζ^a)` of `n^{-1/2} Wh kᵀ g_{k+1}^a`. -/
 noncomputable def projPart (θ : DeepMLPParams d n0 n) (k : ℕ) (hk : k + 1 < d) (a : Fin m) :
     Fin n → ℝ :=
@@ -88,7 +94,7 @@ lemma backwardSensitivity_hidden_decomp (θ : DeepMLPParams d n0 n) (k : ℕ) (h
       fun b => gradIndep φ φ' X θ ⟨k + 1, hk⟩ a b := by
     funext b
     rw [Pi.smul_apply, smul_eq_mul, key b]
-    unfold gradIndep
+    simp only [gradIndep_def]
     rw [deepMLPPreactivation_succ_mulVec φ X θ k hk b]
   rw [hdec, smul_add, Pi.add_apply]
   congr 1
@@ -98,6 +104,11 @@ lemma backwardSensitivity_hidden_decomp (θ : DeepMLPParams d n0 n) (k : ℕ) (h
 /-- The derivative features `φ'(h_k^a)` as a vector. -/
 noncomputable def netDeriv (θ : DeepMLPParams d n0 n) (k : Fin d) (a : Fin m) : Fin n → ℝ :=
   fun j => φ' (deepMLPPreactivation d n0 n m φ X θ k a j)
+
+/-- The defining formula of `netDeriv`, for rewriting. -/
+theorem netDeriv_def (θ : DeepMLPParams d n0 n) (k : Fin d) (a : Fin m) :
+    netDeriv φ φ' X θ k a =
+      fun j => φ' (deepMLPPreactivation d n0 n m φ X θ k a j) := rfl
 
 /-- `G_k^{ab} = n⁻¹ ∑ⱼ φ'(h^a)ⱼ φ'(h^b)ⱼ (x^a + y^a)ⱼ (x^b + y^b)ⱼ`. -/
 lemma deepSensitivityGram_hidden_eq_wcov (θ : DeepMLPParams d n0 n) (k : ℕ) (hk : k + 1 < d)
@@ -110,7 +121,7 @@ lemma deepSensitivityGram_hidden_eq_wcov (θ : DeepMLPParams d n0 n) (k : ℕ) (
     backwardSensitivity_hidden_decomp φ φ' X θ k hk hn hS a,
     backwardSensitivity_hidden_decomp φ φ' X θ k hk hn hS b]
   simp only [expect_fin_eq_inv_mul_sum]
-  unfold netDeriv
+  simp only [netDeriv_def]
   simp only [dotProduct, Pi.add_apply]
   congr 1
   exact Finset.sum_congr rfl fun j _ => by ring
@@ -177,7 +188,7 @@ lemma gradIndep_decomp (θ : DeepMLPParams d n0 n) (k : ℕ) (hk : k + 1 < d) (h
               (1 - gramProjector (netFeat φ X θ ⟨k, by omega⟩))) *ᵥ
             fun j => deepMLPPreactivation d n0 n m φ X θ ⟨k, by omega⟩ c j *
               netDeriv φ φ' X θ ⟨k, by omega⟩ a j)) := by
-  unfold gradIndep
+  simp only [gradIndep_def]
   rw [backwardSensitivity_hidden_decomp φ φ' X θ k hk hn hS a]
   set W := θ.Wh ⟨k, by omega⟩ * (1 - gramProjector (netFeat φ X θ ⟨k, by omega⟩))
     with hW
@@ -224,12 +235,24 @@ noncomputable def pastFeat (n : ℕ) (k : ℕ) (hk : k + 1 < d) (z : ((Fin d →
     Matrix (Fin n) (Fin m) ℝ :=
   netFeat φ X (deepParams d n0 n z) ⟨k, by omega⟩
 
+/-- The defining formula of `pastFeat`, for rewriting. -/
+theorem pastFeat_def (n : ℕ) (k : ℕ) (hk : k + 1 < d) (z : ((Fin d → ℕ → ℕ → ℝ) × (ℕ → ℝ))) :
+    pastFeat φ X n k hk z =
+      netFeat φ X (deepParams d n0 n z) ⟨k, by omega⟩ := rfl
+
 /-- `g_{k+1}^a` as a function of the substituted weight `x` for `Wh k` and the point `z` of
 `population/readout product`: the vector `u` of the conditional Chebyshev bounds. -/
 noncomputable def nextSens (n : ℕ) (k : ℕ) (hk : k + 1 < d) (a : Fin m) :
     Matrix (Fin n) (Fin n) ℝ × ((Fin d → ℕ → ℕ → ℝ) × (ℕ → ℝ)) → Fin n → ℝ := fun p =>
   backwardSensitivity d n0 n m φ φ' X ((deepParams d n0 n p.2).updateWh ⟨k, by omega⟩ p.1)
     ⟨k + 1, hk⟩ a
+
+/-- The defining formula of `nextSens`, for rewriting. -/
+theorem nextSens_def (n : ℕ) (k : ℕ) (hk : k + 1 < d) (a : Fin m) :
+    nextSens φ φ' X n k hk a =
+      fun p =>
+    backwardSensitivity d n0 n m φ φ' X ((deepParams d n0 n p.2).updateWh ⟨k, by omega⟩ p.1)
+      ⟨k + 1, hk⟩ a := rfl
 
 /-- Zeroing the layer `k + 1` does not change the forward pass up to layer `k`. -/
 lemma preactivation_zeroLayer (n : ℕ) (k : ℕ) (hk : k + 1 < d) (ω : ((Fin d → ℕ → ℕ → ℝ) × (ℕ → ℝ)))
@@ -258,7 +281,7 @@ lemma netGram_zeroLayer (n : ℕ) (k : ℕ) (hk : k + 1 < d) (ω : ((Fin d → �
       netGram φ X (deepParams d n0 n ω) ⟨k, by omega⟩ := by
   have := pastFeat_zeroLayer (n0 := n0) φ X n k hk ω
   simp only [netGram]
-  unfold pastFeat at this
+  simp only [pastFeat_def] at this
   rw [this]
 
 /-- Zeroing the layer-`k + 1` weights does not change the layer-`k` derivative vectors `netDeriv`.
@@ -299,8 +322,7 @@ lemma atProj_nextSens_eq (n : ℕ) (k : ℕ) (hk : k + 1 < d) (ω : ((Fin d → 
   have hU := isUnit_det_gram_of_netGram _ hS'
   have hdecomp := deepParams_eq_updateWh (n0 := n0) (n := n) ⟨k, by omega⟩ ω
   rw [← hz, ← hY] at hdecomp
-  unfold atProj nextSens
-  simp only
+  simp only [atProj_def, nextSens_def]
   rw [hdecomp]
   refine congrFun (backwardSensitivity_updateWh_congr φ φ' X (deepParams d n0 n z) k hk _ _
     fun b => ?_) a
@@ -596,6 +618,26 @@ noncomputable def residAbs (n k : ℕ) (hk : k + 1 < d) (a b : Fin m)
             netDeriv φ φ' X (deepParams d n0 n q.1) ⟨k, by omega⟩ b j) *
           (1 - gramProjector (pastFeat φ X n k hk q.1))).trace)
 
+/-- The defining formula of `residAbs`, for rewriting. -/
+theorem residAbs_def (n k : ℕ) (hk : k + 1 < d) (a b : Fin m) (ω : ((Fin d → ℕ → ℕ → ℝ) × (ℕ → ℝ)))
+    :
+    residAbs φ φ' X n k hk a b ω =
+      let q := layerSplitPoint n k hk ω
+    ((n : ℝ) ^ 2)⁻¹ *
+          (atProj (pastFeat φ X n k hk) (nextSens φ φ' X n k hk a) q ⬝ᵥ
+            ((Matrix.of q.2 * (1 - gramProjector (pastFeat φ X n k hk q.1)) *
+                Matrix.diagonal (fun j => netDeriv φ φ' X (deepParams d n0 n q.1) ⟨k, by omega⟩ a j
+                  *
+                  netDeriv φ φ' X (deepParams d n0 n q.1) ⟨k, by omega⟩ b j) *
+              (Matrix.of q.2 * (1 - gramProjector (pastFeat φ X n k hk q.1)))ᵀ) *ᵥ
+              atProj (pastFeat φ X n k hk) (nextSens φ φ' X n k hk b) q)) -
+        ((n : ℝ) ^ 2)⁻¹ * ((atProj (pastFeat φ X n k hk) (nextSens φ φ' X n k hk a) q ⬝ᵥ
+            atProj (pastFeat φ X n k hk) (nextSens φ φ' X n k hk b) q) *
+          ((1 - gramProjector (pastFeat φ X n k hk q.1)) *
+            Matrix.diagonal (fun j => netDeriv φ φ' X (deepParams d n0 n q.1) ⟨k, by omega⟩ a j *
+              netDeriv φ φ' X (deepParams d n0 n q.1) ⟨k, by omega⟩ b j) *
+            (1 - gramProjector (pastFeat φ X n k hk q.1))).trace) := rfl
+
 /-- At a point where `Σ̂` is invertible, `residAbs` is the network quantity
 `n⁻¹ ∑ⱼ φ'(h^a)ⱼ φ'(h^b)ⱼ y^aⱼ y^bⱼ` minus the conditional mean. -/
 lemma residAbs_eq (n : ℕ) (k : ℕ) (hk : k + 1 < d) (a b : Fin m)
@@ -628,7 +670,7 @@ lemma residAbs_eq (n : ℕ) (k : ℕ) (hk : k + 1 < d) (a b : Fin m)
     rw [this]
     simp
   rw [wcov_resPart_eq φ φ' X (deepParams d n0 n ω) k hk a b, hV, ← hΦ]
-  unfold residAbs
+  simp only [residAbs_def]
   simp only [layerSplitPoint, hD]
   rw [hua, hub]
 
@@ -642,6 +684,16 @@ noncomputable def linAbs (n k : ℕ) (hk : k + 1 < d) (a c : Fin m)
       ((Matrix.of q.2 * (1 - gramProjector (pastFeat φ X n k hk q.1))) *ᵥ
         fun j => deepMLPPreactivation d n0 n m φ X (deepParams d n0 n q.1) ⟨k, by omega⟩ c j *
           netDeriv φ φ' X (deepParams d n0 n q.1) ⟨k, by omega⟩ a j))
+
+/-- The defining formula of `linAbs`, for rewriting. -/
+theorem linAbs_def (n k : ℕ) (hk : k + 1 < d) (a c : Fin m) (ω : ((Fin d → ℕ → ℕ → ℝ) × (ℕ → ℝ))) :
+    linAbs φ φ' X n k hk a c ω =
+      let q := layerSplitPoint n k hk ω
+    ((n : ℝ)⁻¹ * Real.sqrt ((n : ℝ)⁻¹)) *
+      (atProj (pastFeat φ X n k hk) (nextSens φ φ' X n k hk a) q ⬝ᵥ
+        ((Matrix.of q.2 * (1 - gramProjector (pastFeat φ X n k hk q.1))) *ᵥ
+          fun j => deepMLPPreactivation d n0 n m φ X (deepParams d n0 n q.1) ⟨k, by omega⟩ c j *
+            netDeriv φ φ' X (deepParams d n0 n q.1) ⟨k, by omega⟩ a j)) := rfl
 
 /-- At a point where `Σ̂` is invertible, `linAbs` is the residual contribution to
 `n⁻¹ ⟨h^c, g_k^a⟩`. -/
@@ -667,7 +719,7 @@ lemma linAbs_eq (n : ℕ) (k : ℕ) (hk : k + 1 < d) (a c : Fin m) (ω : ((Fin d
       deepMLPPreactivation d n0 n m φ X (deepParams d n0 n ω) ⟨k, by omega⟩ c :=
     preactivation_zeroLayer φ X n k hk ω ⟨k, by omega⟩ le_rfl c
   rw [hV, ← hΦ]
-  unfold linAbs
+  simp only [linAbs_def]
   simp only [layerSplitPoint, netDeriv_zeroLayer φ φ' X n k hk ω, hh]
   rw [hua]
 

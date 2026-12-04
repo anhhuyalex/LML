@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.GibbsVariance
@@ -233,7 +234,7 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_mul_overlap_le
   have hC_m : Measurable (C i j) := by
     rw [show C i j = (fun σ => X (σ i) ⬝ᵥ X (σ j) -
       (Y ⬝ᵥ Y + (if i = j then ρ - q else 0))) from funext hC_eq]
-    unfold dotProduct
+    simp only [dotProduct_eq_sum]
     exact (Finset.measurable_sum _ fun k _ =>
       ((hXm k).comp (measurable_pi_apply i)).mul
         ((hXm k).comp (measurable_pi_apply j))).sub_const _

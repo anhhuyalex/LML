@@ -1338,7 +1338,7 @@ theorem nonnegative_minNorm_solution_norm_bound
   have hf_cont : Continuous f := by
     dsimp [f]
     exact Continuous.norm (by
-      unfold euclideanOf EuclideanSpace PiLp
+      simp only [funext euclideanOf_def]
       exact PiLp.continuous_toLp (p := 2) (β := fun _ : κ => ℝ))
   -- Existence of a minimizer: use compactness of the sublevel set
   have h_exists : ∃ x ∈ S, IsMinOn f S x := by

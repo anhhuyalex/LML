@@ -81,6 +81,12 @@ noncomputable def asymptoticBiasOfLinearEstimator (ρ_star γ δ : ℝ) : ℝ :=
 noncomputable def asymptoticTotalRiskOfLinearEstimator (σ_sq ρ_star γ δ : ℝ) : ℝ :=
   asymptoticBiasOfLinearEstimator ρ_star γ δ + asymptoticVarianceOfLinearEstimator σ_sq γ δ
 
+/-- The defining formula of `asymptoticTotalRiskOfLinearEstimator`, for rewriting. -/
+theorem asymptoticTotalRiskOfLinearEstimator_def (σ_sq ρ_star γ δ : ℝ) :
+    asymptoticTotalRiskOfLinearEstimator σ_sq ρ_star γ δ =
+      asymptoticBiasOfLinearEstimator ρ_star γ δ + asymptoticVarianceOfLinearEstimator σ_sq γ δ :=
+        rfl
+
 section Branches
 
 variable (σ_sq ρ_star : ℝ) {γ δ : ℝ}

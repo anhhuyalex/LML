@@ -58,6 +58,12 @@ noncomputable def featureLearningNetwork (γ : ℝ) (φ : ℝ → ℝ) (n d : �
     (θ : EuclideanSpace ℝ (Fin (n * d + n))) : ℝ :=
   γ⁻¹ * netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) θ
 
+/-- The defining formula of `featureLearningNetwork`, for rewriting. -/
+theorem featureLearningNetwork_def (γ : ℝ) (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → ℝ)
+    (θ : EuclideanSpace ℝ (Fin (n * d + n))) :
+    featureLearningNetwork γ φ n d x θ =
+      γ⁻¹ * netFromParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) θ := rfl
+
 /-- Evaluating `featureLearningNetwork` on packed parameters `packParams W a` is
 `γ⁻¹` times `evalSingle` on the scaled input `x / √d`. -/
 @[simp]
@@ -65,7 +71,7 @@ lemma featureLearningNetwork_packParams (γ : ℝ) (φ : ℝ → ℝ) (n d : ℕ
     (W : Fin n → Fin d → ℝ) (a : Fin n → ℝ) :
     featureLearningNetwork γ φ n d x (packParams W a) =
       γ⁻¹ * evalSingle φ W a (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) := by
-  unfold featureLearningNetwork
+  simp only [featureLearningNetwork_def]
   rw [netFromParams_packParams]
 
 /-- The explicit normalized sum formula for `featureLearningNetwork` on packed parameters:
@@ -100,7 +106,7 @@ lemma tangentFeature_featureLearningNetwork (γ : ℝ) (hφ : Differentiable ℝ
     (θ : EuclideanSpace ℝ (Fin (n * d + n))) :
     tangentFeature (featureLearningNetwork γ φ n d) x θ =
       γ⁻¹ • gradParams φ n d (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) θ := by
-  unfold featureLearningNetwork
+  simp only [funext fun x => funext (featureLearningNetwork_def γ φ n d x)]
   rw [tangentFeature_const_mul γ⁻¹ (fun x θ => netFromParams φ n d
     (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) θ) x θ]
   rw [← tangentFeature_netFromParams_of_differentiable φ hφ]
@@ -114,7 +120,7 @@ lemma empiricalNTKMatrix_featureLearningNetwork (γ : ℝ) (X : Fin m → Fin d 
       (γ ^ 2)⁻¹ • empiricalNTKMatrix (netFromParams φ n d)
         (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) θ := by
   rw [← inv_pow]
-  unfold featureLearningNetwork
+  simp only [funext fun x => funext (featureLearningNetwork_def γ φ n d x)]
   rw [empiricalNTKMatrix_const_mul γ⁻¹ (fun x θ => netFromParams φ n d
     (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) θ) X θ]
   rfl
@@ -126,7 +132,7 @@ lemma outputJacobian_featureLearningNetwork (γ : ℝ) (X : Fin m → Fin d → 
     outputJacobian (featureLearningNetwork γ φ n d) X θ =
       γ⁻¹ • outputJacobian (netFromParams φ n d)
         (fun α j => (Real.sqrt (d : ℝ))⁻¹ * X α j) θ := by
-  unfold featureLearningNetwork
+  simp only [funext fun x => funext (featureLearningNetwork_def γ φ n d x)]
   rw [outputJacobian_const_mul γ⁻¹ (fun x θ => netFromParams φ n d
     (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) θ) X θ]
   rfl

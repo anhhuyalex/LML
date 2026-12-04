@@ -108,7 +108,7 @@ theorem gramProjector_orthonormal_factor {n n₀ : ℕ} (Q : Matrix (Fin n₀) (
     gramProjector (Q * R) = Q * Qᵀ := by
   have hRT : IsUnit Rᵀ.det := isUnit_det_transpose _ hR
   have h1 : gramProjector R = 1 := by
-    unfold gramProjector
+    simp only [gramProjector_def]
     rw [Matrix.mul_inv_rev]
     rw [← Matrix.mul_assoc R R⁻¹, Matrix.mul_nonsing_inv _ hR, Matrix.one_mul,
       Matrix.nonsing_inv_mul _ hRT]

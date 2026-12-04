@@ -104,6 +104,11 @@ noncomputable def posRescaledTime (ε t : ℝ) : ℝ :=
 noncomputable def posTimeFromRescaled (ε s : ℝ) : ℝ :=
   (s / 4) * Real.log (1 / ε)
 
+/-- The defining formula of `posTimeFromRescaled`, for rewriting. -/
+theorem posTimeFromRescaled_def (ε s : ℝ) :
+    posTimeFromRescaled ε s =
+      (s / 4) * Real.log (1 / ε) := rfl
+
 /--
 The rescaled mirror variable from Section 4.2,
 `wᵋ(s) = -log(xᵋ(s)) / log(1/ε)`, written at the original time corresponding

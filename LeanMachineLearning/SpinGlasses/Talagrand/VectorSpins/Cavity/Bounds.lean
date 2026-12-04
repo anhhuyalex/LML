@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Derivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
 
@@ -204,7 +205,7 @@ theorem abs_skVectorCavityAverage_mul_le
     fun σ => mul_self_nonneg _
   rw [← Real.sqrt_mul hG2]
   refine Real.abs_le_sqrt ?_
-  unfold discrim at hdis
+  rw [discrim_def] at hdis
   nlinarith [hdis]
 
 omit [IsProbabilityMeasure P] hgm hg'm hYm in

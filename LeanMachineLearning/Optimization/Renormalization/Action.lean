@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.Optimization.Renormalization.Expectation
 public import LeanMachineLearning.Optimization.Renormalization.Gaussian
 public import LeanMachineLearning.Optimization.Renormalization.Perturbation
@@ -143,12 +144,17 @@ def quadraticAction {ι : Type uI} [Fintype ι]
     (P : Matrix ι ι ℝ) (z : EuclideanSpace ℝ ι) : ℝ :=
   (1 / 2 : ℝ) * dotProduct z (P *ᵥ z)
 
+/-- The defining formula of `quadraticAction`, for rewriting. -/
+theorem quadraticAction_def {ι : Type uI} [Fintype ι] (P : Matrix ι ι ℝ) (z : EuclideanSpace ℝ ι) :
+    quadraticAction P z =
+      (1 / 2 : ℝ) * dotProduct z (P *ᵥ z) := rfl
+
 namespace Action
 
 /-- The quadratic action with a fixed precision matrix is continuous. -/
 theorem quadraticAction_continuous {ι : Type uI} [Fintype ι]
     (P : Matrix ι ι ℝ) : Continuous (quadraticAction P) := by
-  unfold quadraticAction dotProduct mulVec
+  simp only [funext (quadraticAction_def P), dotProduct_eq_sum, Matrix.mulVec_apply]
   fun_prop
 
 end Action

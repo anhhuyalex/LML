@@ -1437,13 +1437,14 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
     {t : ℝ} (ht : t < 1) {s q r : ℝ} (v : ℝ≥0)
     {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, |u x| ≤ B)
     (f : (R → PerceptronSpin N) → ℝ) :
-    let P := interpSPDisorder N M v
     let μ (ω : InterpSPDisorder N M) := (interpSPBase N M).tilted (interpSPEnergy u s t q r ω)
     ∫ ω, replicaDiff (μ ω) (fun x => f (fun l => (x l).1))
-        (fun x => -((x.1.2 : ℤ) : ℝ) * ω.2.2.1 / (2 * Real.sqrt (1 - t))) ∂P =
+        (fun x => -((x.1.2 : ℤ) : ℝ) * ω.2.2.1 / (2 * Real.sqrt (1 - t)))
+        ∂(interpSPDisorder N M v) =
       -(v : ℝ) * ∫ ω, replicaPairAverage (μ ω) (fun x => f (fun l => (x l).1))
-        (fun a b => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ)) ∂P := by
-  intro P μ
+        (fun a b => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ)) ∂(interpSPDisorder N M v) := by
+  intro μ
+  set P := interpSPDisorder N M v with hPdef
   obtain ⟨C_f, hCf⟩ := exists_abs_le_of_finite f
   have hB_le : ∀ x, u x ≤ B := fun x => le_of_abs_le (hB x)
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
@@ -1594,7 +1595,7 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
   have hLi : Integrable L_fn P := by
     let C_rd : ℝ := |C_f| * ((Fintype.card R : ℝ) * 1 + (Fintype.card R : ℝ) * 1) / (2 * q_t)
     have hy_int : Integrable (fun ω : InterpSPDisorder N M => C_rd * |ω.2.2.1|) P := by
-      unfold P interpSPDisorder
+      simp only [hPdef, interpSPDisorder_def]
       have hy1 : Integrable (fun y : ℝ => |y|) (gaussianReal 0 v) :=
         IsGaussian.integrable_id.abs
       exact (((hy1.comp_fst _).comp_snd _).comp_snd _).const_mul C_rd
@@ -1625,7 +1626,7 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
       (hU_m.comp measurable_snd)
       (fun _ a b => by rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one])
       hFm (fun _ => hCf _)
-  unfold P interpSPDisorder at hLi hRi ⊢
+  simp only [hPdef, interpSPDisorder_def] at hLi hRi ⊢
   rw [integral_prod _ hLi, integral_prod _ hRi, ← integral_const_mul]
   refine integral_congr_ae ?_
   filter_upwards [hLi.prod_right_ae, hRi.prod_right_ae] with gaz hLi1 hRi1

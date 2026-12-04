@@ -54,12 +54,26 @@ noncomputable def risk {Ω : Type*} [MeasurableSpace Ω] (Sigma : Matrix p p ℝ
     (β_hat : Ω → EuclideanSpace ℝ p) (β : EuclideanSpace ℝ p) : ℝ :=
   ∫ ω, (β_hat ω - β : p → ℝ) ⬝ᵥ (Sigma *ᵥ (β_hat ω - β)) ∂μ
 
+omit [DecidableEq p] in
+/-- The defining formula of `risk`, for rewriting. -/
+theorem risk_def {Ω : Type*} [MeasurableSpace Ω] (Sigma : Matrix p p ℝ) (μ : Measure Ω)
+    (β_hat : Ω → EuclideanSpace ℝ p) (β : EuclideanSpace ℝ p) :
+    risk Sigma μ β_hat β =
+      ∫ ω, (β_hat ω - β : p → ℝ) ⬝ᵥ (Sigma *ᵥ (β_hat ω - β)) ∂μ := rfl
+
 /-- Bias term conditional on $X$:
 $$ B_X(\hat{\beta}; \beta) = \|\mathbb{E}(\hat{\beta} \mid X) - \beta\|_\Sigma^2 $$ -/
 noncomputable def biasOfLinearEstimator {Ω : Type*} [MeasurableSpace Ω]
     (Sigma : Matrix p p ℝ) (μ : Measure Ω) (β_hat : Ω → EuclideanSpace ℝ p)
     (β : EuclideanSpace ℝ p) : ℝ :=
   ((∫ ω, β_hat ω ∂μ) - β : p → ℝ) ⬝ᵥ (Sigma *ᵥ ((∫ ω, β_hat ω ∂μ) - β))
+
+omit [DecidableEq p] in
+/-- The defining formula of `biasOfLinearEstimator`, for rewriting. -/
+theorem biasOfLinearEstimator_def {Ω : Type*} [MeasurableSpace Ω] (Sigma : Matrix p p ℝ)
+    (μ : Measure Ω) (β_hat : Ω → EuclideanSpace ℝ p) (β : EuclideanSpace ℝ p) :
+    biasOfLinearEstimator Sigma μ β_hat β =
+      ((∫ ω, β_hat ω ∂μ) - β : p → ℝ) ⬝ᵥ (Sigma *ᵥ ((∫ ω, β_hat ω ∂μ) - β)) := rfl
 
 /-- Covariance matrix of $\hat{\beta}$ conditional on $X$:
 `[Cov(β_hat | X)]_{j, k} = Cov(β_hat_j, β_hat_k | X)`. -/
@@ -72,6 +86,13 @@ $$ V_X(\hat{\beta}; \beta) = \operatorname{Tr}[\operatorname{Cov}(\hat{\beta} \m
 noncomputable def varianceOfLinearEstimator {Ω : Type*} [MeasurableSpace Ω]
     (Sigma : Matrix p p ℝ) (μ : Measure Ω) (β_hat : Ω → EuclideanSpace ℝ p) : ℝ :=
   Matrix.trace (covCondXOfLinearEstimator μ β_hat * Sigma)
+
+omit [DecidableEq p] in
+/-- The defining formula of `varianceOfLinearEstimator`, for rewriting. -/
+theorem varianceOfLinearEstimator_def {Ω : Type*} [MeasurableSpace Ω] (Sigma : Matrix p p ℝ)
+    (μ : Measure Ω) (β_hat : Ω → EuclideanSpace ℝ p) :
+    varianceOfLinearEstimator Sigma μ β_hat =
+      Matrix.trace (covCondXOfLinearEstimator μ β_hat * Sigma) := rfl
 
 /-- Least squares loss $\|y - X b\|_2^2$. -/
 noncomputable def leastSquaresLoss (X : Matrix n p ℝ) (y : EuclideanSpace ℝ n)

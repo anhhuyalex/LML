@@ -64,6 +64,12 @@ def potential (A : QuarticCoupling ι) (z : EuclideanSpace ℝ ι) : ℝ :=
   (((4 : ℕ).factorial : ℝ)⁻¹) * ∑ q : Fin 4 → ι, A.coeff q * ∏ r, z (q r)
 
 omit [DecidableEq ι] in
+/-- The defining formula of `potential`, for rewriting. -/
+theorem potential_def (A : QuarticCoupling ι) (z : EuclideanSpace ℝ ι) :
+    potential A z =
+      (((4 : ℕ).factorial : ℝ)⁻¹) * ∑ q : Fin 4 → ι, A.coeff q * ∏ r, z (q r) := rfl
+
+omit [DecidableEq ι] in
 /-- The quartic potential is the half-degree-two even potential. -/
 @[simp] theorem evenCoupling_ofQuartic_potential (A : QuarticCoupling ι)
     (z : EuclideanSpace ℝ ι) :
@@ -181,7 +187,7 @@ theorem integrable_coordinateProduct_mul_potential
         ∑ q : Fin 4 → ι, A.coeff q *
           (coordinateProduct index z * ∏ r : Fin 4, z (q r)) := by
     funext z
-    unfold potential
+    simp only [potential_def]
     calc
       coordinateProduct index z *
           ((((4 : ℕ).factorial : ℝ)⁻¹) *
@@ -1705,7 +1711,7 @@ theorem twoPoint_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
   -- The covariance term collapses: `∫ V O - (∫ V)(∫ O) = (1/2) * T`.
   have hcovWith : covarianceWith μ O A.potential =
       (1 / 2 : ℝ) * A.twoPointContraction K i j := by
-    unfold covarianceWith
+    simp only [covarianceWith_def]
     simp only [O, smul_eq_mul]
     rw [hintVO, hintV, hintO]
     ring

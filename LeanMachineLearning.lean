@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RelationFibers
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.SortedPairs
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.WeightedProduct
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
+public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Theta
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AbsDerivPowBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
@@ -764,6 +765,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavityRegimes
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Localization
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationCover
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationRegion
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LogWeightUpperBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PartitionLowerBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration

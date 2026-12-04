@@ -1339,7 +1339,7 @@ theorem sk_cov_row_bound (N : ℕ) (β q h : ℝ)
   have hs : 0 < Real.sqrt ((N : ℝ) + 1) := Real.sqrt_pos.2 hM0
   have hsum32 : ∑ j : SKCavityReplicaPair 4, |skCavityReplicaPairWeight 4 j| = 32 := by
     have hc : Fintype.card (FinPairs 4) = 6 := by
-      unfold FinPairs; decide
+      rw [card_finPairs]; decide
     simp [Fintype.sum_sum_type, skCavityReplicaPairWeight, hc]
     norm_num
   rw [hsum32]

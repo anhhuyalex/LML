@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.PredictionLimits
 
 /-!
@@ -99,7 +100,7 @@ theorem locallyLipschitz_neg_gradient_mseLoss_netFromParams (φ : ℝ → ℝ) (
   have hpre : ∀ (i : Fin n) (α : Fin m), LocallyLipschitz
       (fun θ : EuclideanSpace ℝ (Fin (n * d + n)) =>
           (fun j => θ (paramIndexEquiv n d (Sum.inl (i, j)))) ⬝ᵥ X α) := fun i α => by
-    unfold dotProduct
+    simp only [dotProduct_eq_sum]
     exact locallyLipschitz_finset_sum _ fun j _ => locallyLipschitz_mul_const _ (hproj _)
   have hφpre : ∀ (i : Fin n) (α : Fin m), LocallyLipschitz
       (fun θ : EuclideanSpace ℝ (Fin (n * d + n)) =>
@@ -362,7 +363,7 @@ private theorem forward_apriori_bound (hact : SmoothActivation φ C₁ C₂) (hn
     intro t ht
     have h0 : ‖trainingResidual (netFromParams φ n d) X y (θ 0)‖ ≤ B := hB _ hθ0
     have h1 := hmono t ht
-    unfold mseLoss at h1
+    simp only [mseLoss_def] at h1
     rcases Nat.eq_zero_or_pos m with hm0 | hm0
     · subst hm0
       have : ‖trainingResidual (netFromParams φ n d) X y (θ t)‖ = 0 := by

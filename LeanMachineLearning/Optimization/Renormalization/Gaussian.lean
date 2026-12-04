@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.Optimization.Renormalization.Cumulant
@@ -348,6 +349,12 @@ def centeredDual {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measura
     (μ : Measure E) (L : StrongDual ℝ E) : E → ℝ :=
   fun x ↦ L x - ∫ y, L y ∂μ
 
+/-- The defining formula of `centeredDual`, for rewriting. -/
+theorem centeredDual_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    (μ : Measure E) (L : StrongDual ℝ E) :
+    centeredDual μ L =
+      fun x ↦ L x - ∫ y, L y ∂μ := rfl
+
 lemma centeredDual_aemeasurable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) (L : StrongDual ℝ E) :
     AEMeasurable (centeredDual μ L) μ :=
@@ -357,6 +364,12 @@ lemma centeredDual_aemeasurable {E : Type*} [NormedAddCommGroup E] [NormedSpace 
 def dualCovariance {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] (μ : Measure E) (L K : StrongDual ℝ E) : ℝ :=
   covariance (fun x ↦ L x) (fun x ↦ K x) μ
+
+/-- The defining formula of `dualCovariance`, for rewriting. -/
+theorem dualCovariance_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    (μ : Measure E) (L K : StrongDual ℝ E) :
+    dualCovariance μ L K =
+      covariance (fun x ↦ L x) (fun x ↦ K x) μ := rfl
 
 /-- The covariance kernel of continuous linear functionals is symmetric. -/
 theorem dualCovariance_comm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -468,7 +481,7 @@ private lemma integrable_finset_prod_centeredDual (μ : Measure E)
 private lemma integral_centeredDual_eq_zero (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
     (A : StrongDual ℝ E) :
     ∫ x, centeredDual μ A x ∂μ = 0 := by
-  unfold centeredDual
+  simp only [centeredDual_def]
   rw [MeasureTheory.integral_sub
     ((ProbabilityTheory.IsGaussian.memLp_dual μ A 2 (by norm_num)).integrable (by norm_num))
     (integrable_const _)]
@@ -479,7 +492,7 @@ private lemma integral_centeredDual_eq_zero (μ : Measure E) [ProbabilityTheory.
 private lemma covariance_centeredDual_eq_dualCovariance (μ : Measure E)
     [ProbabilityTheory.IsGaussian μ] (L K : StrongDual ℝ E) :
     covariance (centeredDual μ L) (centeredDual μ K) μ = dualCovariance μ L K := by
-  unfold centeredDual dualCovariance
+  simp only [centeredDual_def, dualCovariance_def]
   change cov[fun ω ↦ L ω - _, fun ω ↦ K ω - _; μ] =
     cov[fun x ↦ L x, fun x ↦ K x; μ]
   rw [covariance_sub_const_left
@@ -975,7 +988,7 @@ lemma jointCumulant_eq_zero_of_log_mgf_quadratic {Ω ι : Type*}
       funext t
       have hmgf_reindex :
           mgf X ν t = mgf (fun ω ↦ ∑ j : ι, (t * a j) * Z j ω) ν 1 := by
-        unfold mgf
+        simp only [ProbabilityTheory.mgf_def]
         congr 1
         ext ω
         apply congrArg Real.exp
@@ -1306,7 +1319,7 @@ private lemma pairWeight_preimage {α : Type*} [DecidableEq α] (s : Finset α)
         (by intro x _hx y _hy h; exact Subtype.ext h)) =
     pairWeight w A := by
   let φ : {x : α // x ∈ s} ↪ α := Function.Embedding.subtype (· ∈ s)
-  unfold pairWeight
+  simp only [pairWeight_def]
   congr 1
   refine Finset.sum_bij (fun i hi => (i : α)) ?_ ?_ ?_ ?_
   · intro i hi
@@ -2180,7 +2193,7 @@ theorem integral_prod_multivariateGaussian_centered_eq_wick
   have hcov : ∀ r q : Fin n,
       dualCovariance (multivariateGaussian m S) (L r) (L q) = S (index r) (index q) := by
     intro r q
-    unfold dualCovariance
+    simp only [dualCovariance_def]
     simpa [L] using ProbabilityTheory.covariance_eval_multivariateGaussian (μ := m) (S := S) hS
       (index r) (index q)
   rw [hcenter] at hwick

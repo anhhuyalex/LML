@@ -47,6 +47,13 @@ def potential {ι : Type uI} {m : ℕ} [Fintype ι] (s : EvenCoupling ι m)
   (((2 * m).factorial : ℝ)⁻¹) *
     ∑ q : Fin (2 * m) → ι, s.coeff q * coordinateMonomial q z
 
+/-- The defining formula of `potential`, for rewriting. -/
+theorem potential_def {ι : Type uI} {m : ℕ} [Fintype ι] (s : EvenCoupling ι m)
+    (z : EuclideanSpace ℝ ι) :
+    potential s z =
+      (((2 * m).factorial : ℝ)⁻¹) *
+      ∑ q : Fin (2 * m) → ι, s.coeff q * coordinateMonomial q z := rfl
+
 /-- Pointwise nonnegativity, used as a sufficient normalizability hypothesis. -/
 def Nonnegative {ι : Type uI} {m : ℕ} [Fintype ι] (s : EvenCoupling ι m) : Prop :=
   ∀ z, 0 ≤ s.potential z
@@ -55,7 +62,7 @@ def Nonnegative {ι : Type uI} {m : ℕ} [Fintype ι] (s : EvenCoupling ι m) : 
 theorem potential_neg {ι : Type uI} {m : ℕ} [Fintype ι] (s : EvenCoupling ι m)
     (z : EuclideanSpace ℝ ι) :
     s.potential (-z) = s.potential z := by
-  unfold EvenCoupling.potential
+  simp only [EvenCoupling.potential_def]
   congr 1
   exact Finset.sum_congr rfl (fun q _hq => by
     congr 1
@@ -69,7 +76,7 @@ theorem potential_neg {ι : Type uI} {m : ℕ} [Fintype ι] (s : EvenCoupling ι
 /-- An even homogeneous potential is continuous. -/
 theorem continuous_potential {ι : Type uI} {m : ℕ} [Fintype ι] (s : EvenCoupling ι m) :
     Continuous s.potential := by
-  unfold EvenCoupling.potential coordinateMonomial
+  simp only [funext (EvenCoupling.potential_def s), coordinateMonomial_def]
   fun_prop
 
 end EvenCoupling

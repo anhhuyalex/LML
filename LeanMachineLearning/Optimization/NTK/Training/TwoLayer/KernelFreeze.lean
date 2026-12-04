@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JointInit
 
 /-!
@@ -103,7 +104,7 @@ lemma exists_measurableSet_initial_jacobian_and_readout_bounds
   have hpre_meas : ∀ α : Fin m, ∀ i : Fin n,
       Measurable (fun p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) => p.1 i ⬝ᵥ X α) := by
     intro α i
-    unfold dotProduct
+    simp only [dotProduct_eq_sum]
     exact Finset.measurable_sum _ (fun j _ => (hpi_meas i j).mul measurable_const)
   have hE1_meas : MeasurableSet {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) |
       ‖outputJacobian (netFromParams φ n d) X (packParams p.1 p.2)‖ ≤

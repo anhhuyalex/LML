@@ -217,6 +217,24 @@ theorem hopfieldMagnetizationGibbs_def (β : ℝ) (h : ι → ℝ) (η : ι → 
 instance (β : ℝ) (h : ι → ℝ) (η : ι → E) : IsFiniteMeasure (hopfieldMagnetizationGibbs β h η) := by
   rw [hopfieldMagnetizationGibbs_def]; infer_instance
 
+omit [DecidableEq ι] [FiniteDimensional ℝ E] in
+/-- **`G'` is the Hopfield Gibbs measure pushed forward by the magnetization.** For sign patterns
+`η i k`, `N > 0` sites and a measurable set `A` of magnetization vectors, the mass of `A` under
+`hopfieldMagnetizationGibbs` is the Gibbs mass `count.tilted (-H)` of the spin configurations whose
+magnetization `m σ = N⁻¹ ∑ σ i • η i` lies in `A`. -/
+theorem measureReal_hopfieldMagnetizationGibbs_eq_spin {κ : Type*} [Fintype κ] (β : ℝ)
+    (h : ι → ℝ) (η : ι → κ → ℤˣ) (hN : 0 < Fintype.card ι) {A : Set (EuclideanSpace ℝ κ)}
+    (hA : MeasurableSet A) :
+    (hopfieldMagnetizationGibbs β h
+      (fun i => (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A =
+    (Measure.count.tilted fun σ : ι → ℤˣ => -hopfieldHamiltonian β h η σ).real
+      {σ | (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
+        (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ) ∈ A} := by
+  simp only [hopfieldMagnetizationGibbs_def, funext (neg_hopfieldHamiltonian_eq_magnetization β h η
+    · hN)]
+  exact map_measureReal_apply (measurable_of_finite _) hA
+
+
 omit [DecidableEq ι] in
 /-- **The smoothed Hopfield Gibbs measure `Ḡ = G' ∗ γ` (Talagrand (4.57)).** The magnetization
 Gibbs measure `G'` (`hopfieldMagnetizationGibbs`) convolved with the Gaussian of variance
@@ -230,6 +248,9 @@ omit [DecidableEq ι] [BorelSpace E] in
 theorem hopfieldSmoothedGibbs_def (β : ℝ) (h : ι → ℝ) (η : ι → E) :
     hopfieldSmoothedGibbs β h η = hopfieldMagnetizationGibbs β h η ∗
       (stdGaussian E).map (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g) := rfl
+
+instance (β : ℝ) (h : ι → ℝ) (η : ι → E) : IsFiniteMeasure (hopfieldSmoothedGibbs β h η) := by
+  rw [hopfieldSmoothedGibbs_def]; infer_instance
 
 omit [DecidableEq ι] in
 /-- **The smoothed Gibbs measure has density `exp ψ / ∫ exp ψ` (Talagrand (4.58)).** For

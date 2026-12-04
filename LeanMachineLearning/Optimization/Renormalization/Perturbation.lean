@@ -63,6 +63,12 @@ def covarianceWith [NormedAddCommGroup E] [NormedSpace ℝ E]
     (μ : Measure Ω) (O : Ω → E) (V : Ω → ℝ) : E :=
   (∫ x, V x • O x ∂μ) - (∫ x, V x ∂μ) • ∫ x, O x ∂μ
 
+/-- The defining formula of `covarianceWith`, for rewriting. -/
+theorem covarianceWith_def [NormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure Ω) (O : Ω → E)
+    (V : Ω → ℝ) :
+    covarianceWith μ O V =
+      (∫ x, V x • O x ∂μ) - (∫ x, V x ∂μ) • ∫ x, O x ∂μ := rfl
+
 /-- The exact normalized-expectation identity.
 
 This is a direct specialization of `MeasureTheory.integral_tilted`; no integrability hypothesis is

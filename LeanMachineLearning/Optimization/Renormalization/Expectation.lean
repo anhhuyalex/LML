@@ -44,10 +44,21 @@ def coordinateMonomial {ι : Type uI} {n : ℕ} (index : Fin n → ι)
     (z : EuclideanSpace ℝ ι) : ℝ :=
   ∏ r, z (index r)
 
+/-- The defining formula of `coordinateMonomial`, for rewriting. -/
+theorem coordinateMonomial_def {ι : Type uI} {n : ℕ} (index : Fin n → ι) (z : EuclideanSpace ℝ ι) :
+    coordinateMonomial index z =
+      ∏ r, z (index r) := rfl
+
 /-- The homogeneous degree-`n` term determined by a coefficient tensor. -/
 def homogeneousObservable {ι : Type uI} [Fintype ι]
     (n : ℕ) (c : (Fin n → ι) → ℝ) (z : EuclideanSpace ℝ ι) : ℝ :=
   ∑ index : Fin n → ι, c index * coordinateMonomial index z
+
+/-- The defining formula of `homogeneousObservable`, for rewriting. -/
+theorem homogeneousObservable_def {ι : Type uI} [Fintype ι] (n : ℕ) (c : (Fin n → ι) → ℝ)
+    (z : EuclideanSpace ℝ ι) :
+    homogeneousObservable n c z =
+      ∑ index : Fin n → ι, c index * coordinateMonomial index z := rfl
 
 -- The integral of a homogeneous observable is the weighted finite sum of the joint moments of
 -- its coordinate monomials.  Linearity of the Bochner integral distributes the finite sum and the
@@ -59,7 +70,7 @@ private lemma integral_homogeneousObservable_eq_sum {ι : Type uI} [Fintype ι]
     ∫ z, homogeneousObservable n c z ∂μ =
       ∑ index : Fin n → ι,
         c index * jointMoment μ (fun r : Fin n => fun z => z (index r)) := by
-  unfold homogeneousObservable jointMoment blockMoment coordinateMonomial
+  simp only [homogeneousObservable_def, jointMoment_def, blockMoment_def, coordinateMonomial_def]
   rw [integral_finsetSum Finset.univ]
   · exact Finset.sum_congr rfl (fun index _ => by rw [integral_const_mul])
   · exact fun index _ => (hcoord_int index).const_mul (c index)

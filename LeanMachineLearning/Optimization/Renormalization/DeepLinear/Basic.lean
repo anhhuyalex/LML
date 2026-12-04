@@ -32,9 +32,19 @@ def normalizedGram {A : Type uA} {ι : Type uI} [Fintype ι]
     (x : A → ι → ℝ) : Matrix A A ℝ :=
   fun a b => (Fintype.card ι : ℝ)⁻¹ * ∑ i, x a i * x b i
 
+/-- The defining formula of `normalizedGram`, for rewriting. -/
+theorem normalizedGram_def {A : Type uA} {ι : Type uI} [Fintype ι] (x : A → ι → ℝ) :
+    normalizedGram x =
+      fun a b => (Fintype.card ι : ℝ)⁻¹ * ∑ i, x a i * x b i := rfl
+
 /-- Mean squared coordinate magnitude of a finite vector. -/
 def normalizedEnergy {ι : Type uI} [Fintype ι] (x : ι → ℝ) : ℝ :=
   (Fintype.card ι : ℝ)⁻¹ * ∑ i, x i ^ 2
+
+/-- The defining formula of `normalizedEnergy`, for rewriting. -/
+theorem normalizedEnergy_def {ι : Type uI} [Fintype ι] (x : ι → ℝ) :
+    normalizedEnergy x =
+      (Fintype.card ι : ℝ)⁻¹ * ∑ i, x i ^ 2 := rfl
 
 /-- The normalized Gram matrix is symmetric. -/
 theorem normalizedGram_symm {A : Type uA} {ι : Type uI} [Fintype ι]
@@ -97,7 +107,7 @@ theorem normalizedGram_posSemidef {A : Type uA} {ι : Type uI} [Fintype ι]
 /-- Normalized energy is nonnegative. -/
 theorem normalizedEnergy_nonneg {ι : Type uI} [Fintype ι] (x : ι → ℝ) :
     0 ≤ normalizedEnergy x := by
-  unfold normalizedEnergy
+  simp only [normalizedEnergy_def]
   positivity
 
 /-- Normalized energy bundled as a nonnegative real. -/
@@ -201,17 +211,30 @@ def deepLinearOutputLaw {m n : ℕ} (S : MLPShape m n) (Cw : ℝ≥0)
   Measure.map (fun θ : S.Params => S.eval (linear 1) θ x)
     (S.gaussianInit (S.deepLinearHyperparams Cw))
 
+/-- The defining formula of `deepLinearOutputLaw`, for rewriting. -/
+theorem deepLinearOutputLaw_def {m n : ℕ} (S : MLPShape m n) (Cw : ℝ≥0) (x : Fin m → ℝ) :
+    deepLinearOutputLaw S Cw x =
+      Measure.map (fun θ : S.Params => S.eval (linear 1) θ x)
+      (S.gaussianInit (S.deepLinearHyperparams Cw)) := rfl
+
 /-- The output law on a finite or indexed deterministic batch. -/
 def deepLinearBatchLaw {A : Type uA} {m n : ℕ} (S : MLPShape m n) (Cw : ℝ≥0)
     (D : A → Fin m → ℝ) : Measure (A → Fin n → ℝ) :=
   (S.paramModel (linear 1) (measurable_linear 1)).outputLaw D
     (S.gaussianInit (S.deepLinearHyperparams Cw))
 
+/-- The defining formula of `deepLinearBatchLaw`, for rewriting. -/
+theorem deepLinearBatchLaw_def {A : Type uA} {m n : ℕ} (S : MLPShape m n) (Cw : ℝ≥0)
+    (D : A → Fin m → ℝ) :
+    deepLinearBatchLaw S Cw D =
+      (S.paramModel (linear 1) (measurable_linear 1)).outputLaw D
+      (S.gaussianInit (S.deepLinearHyperparams Cw)) := rfl
+
 /-- The one-input output law bundled with its probability certificate. -/
 def deepLinearOutputProbabilityMeasure {m n : ℕ} (S : MLPShape m n) (Cw : ℝ≥0)
     (x : Fin m → ℝ) : ProbabilityMeasure (Fin n → ℝ) := by
   refine ⟨S.deepLinearOutputLaw Cw x, ?_⟩
-  unfold deepLinearOutputLaw
+  simp only [deepLinearOutputLaw_def]
   exact (Measure.isProbabilityMeasure_map_iff
     (((S.measurable_eval (measurable_linear 1)).comp
       (measurable_id.prodMk measurable_const)).aemeasurable)).mpr inferInstance
@@ -227,7 +250,7 @@ theorem deepLinearOutputKernel_apply {A : Type uA} {m n : ℕ} (S : MLPShape m n
     (Cw : ℝ≥0) (D : A → Fin m → ℝ) :
     (S.deepLinearEnsemble Cw).outputKernel (measurable_linear 1) A D =
       S.deepLinearBatchLaw Cw D := by
-  unfold deepLinearBatchLaw
+  simp only [deepLinearBatchLaw_def]
   rw [MLPEnsemble.outputKernel_apply_eq_outputLaw]
   conv_rhs => rw [← shape_deepLinearEnsemble S Cw]
   -- Both sides now evaluate the same shape `(S.deepLinearEnsemble Cw).shape`; the only

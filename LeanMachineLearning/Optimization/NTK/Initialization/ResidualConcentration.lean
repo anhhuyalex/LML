@@ -54,7 +54,7 @@ variable {Z : Type*} [MeasurableSpace Z] {n m : ℕ}
 /-- The Gram projector `gramProjector (Φ z)` depends measurably on `z` when `Φ` does. -/
 lemma measurable_gramProjector {Φ : Z → Matrix (Fin n) (Fin m) ℝ} (hΦ : Measurable Φ) :
     Measurable fun z => gramProjector (Φ z) := by
-  unfold gramProjector
+  simp only [gramProjector_def]
   have hT : Measurable fun z => (Φ z)ᵀ := measurable_matrix_transpose hΦ
   exact measurable_matrix_mul (measurable_matrix_mul hΦ
     (measurable_matrix_nonsing_inv.comp (measurable_matrix_mul hT hΦ))) hT
@@ -65,6 +65,13 @@ noncomputable def atProj (Φ : Z → Matrix (Fin n) (Fin m) ℝ)
     (u : Matrix (Fin n) (Fin n) ℝ × Z → Fin n → ℝ) (q : Z × (Fin n → Fin n → ℝ)) :
     Fin n → ℝ :=
   u (Matrix.of q.2 * gramProjector (Φ q.1), q.1)
+
+omit [MeasurableSpace Z] in
+/-- The defining formula of `atProj`, for rewriting. -/
+theorem atProj_def (Φ : Z → Matrix (Fin n) (Fin m) ℝ) (u : Matrix (Fin n) (Fin n) ℝ × Z → Fin n → ℝ)
+    (q : Z × (Fin n → Fin n → ℝ)) :
+    atProj Φ u q =
+      u (Matrix.of q.2 * gramProjector (Φ q.1), q.1) := rfl
 
 /-- `atProj Φ u` is measurable when `Φ` and `u` are. -/
 lemma measurable_atProj {Φ : Z → Matrix (Fin n) (Fin m) ℝ} (hΦ : Measurable Φ)

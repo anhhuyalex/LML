@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.SequentialDecoupling
 public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
@@ -235,7 +236,7 @@ theorem exists_de_finetti_representation [StandardBorelSpace E] [Nonempty E]
   refine ⟨(measurable_pi_iff.2 fun l => hs l).aemeasurable,
     (Measure.measurable_pi_curry (ι := ℕ) hg).aemeasurable, ?_⟩
   rw [← hsub.map_eq, hmix, Measure.map_prod_infinitePi_eq_bind hg, ← hφX]
-  unfold Measure.bind
+  rw [Measure.bind_def]
   rw [Measure.map_map hν hφ]
   congr 2
   funext w

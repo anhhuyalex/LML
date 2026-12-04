@@ -35,6 +35,11 @@ def gaussianEvenCoeff (m : ℕ) : ℝ :=
 def widthMomentFactor (m n : ℕ) : ℝ :=
   ∏ s ∈ Finset.range m, (1 + (2 * s : ℝ) / (n : ℝ))
 
+/-- The defining formula of `widthMomentFactor`, for rewriting. -/
+theorem widthMomentFactor_def (m n : ℕ) :
+    widthMomentFactor m n =
+      ∏ s ∈ Finset.range m, (1 + (2 * s : ℝ) / (n : ℝ)) := rfl
+
 @[simp] theorem widthMomentFactor_zero (n : ℕ) : widthMomentFactor 0 n = 1 := by
   simp [widthMomentFactor]
 
@@ -119,7 +124,7 @@ private lemma normalized_chiSquare_product_algebra (m n : ℕ) (hn : 0 < n) :
     ((n : ℝ)⁻¹) ^ m * (∏ s ∈ Finset.range m, ((n : ℝ) + 2 * s)) =
       widthMomentFactor m n := by
   have hn_ne : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hn)
-  unfold widthMomentFactor
+  simp only [widthMomentFactor_def]
   calc
     ((n : ℝ)⁻¹) ^ m * (∏ s ∈ Finset.range m, ((n : ℝ) + 2 * s))
         = (∏ _s ∈ Finset.range m, (n : ℝ)⁻¹) *
@@ -179,7 +184,7 @@ private lemma normalizedEnergy_comp_smul_equiv (c : ℝ) {ι κ : Type*} [Fintyp
     (e : κ ≃ ι) (g : ι → ℝ) :
     NeuralNetwork.normalizedEnergy (fun j : κ => c * g (e j)) =
       c ^ 2 * NeuralNetwork.normalizedEnergy g := by
-  unfold NeuralNetwork.normalizedEnergy
+  simp only [NeuralNetwork.normalizedEnergy_def]
   have hcard : (Fintype.card κ : ℝ) = (Fintype.card ι : ℝ) := by
     exact_mod_cast Fintype.card_congr e
   have hsum : (∑ j : κ, (c * g (e j)) ^ 2) = c ^ 2 * ∑ i : ι, (g i) ^ 2 := by

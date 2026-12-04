@@ -575,7 +575,7 @@ private lemma posIntegratedTrajectoryRescaled_contDiff_one
       (fun (τ : ℝ) => posEffectiveParameter u (posTimeFromRescaled ε τ)) :=
     funext (fun τ => (h_zε_deriv τ).deriv)
   have h_cont_time : Continuous (posTimeFromRescaled ε) := by
-    unfold posTimeFromRescaled; fun_prop
+    simp only [funext (posTimeFromRescaled_def _)]; fun_prop
   have h_cont_coordSquare :
       Continuous (coordinateSquare : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) :=
     continuous_coordinateSquare
@@ -1174,12 +1174,12 @@ private lemma positive_energy_deriv_bound_core
   have h_term1 : deriv φ τ * E τ ≤ 0 :=
     mul_nonpos_of_nonpos_of_nonneg hφ'_nonpos (hE_nonneg τ ⟨hτ0, hτs⟩)
   have h_z_up_s_nn : 0 ≤ positiveZUpward x_lasso s := by
-    unfold positiveZUpward
+    simp only [positiveZUpward_def]
     refine Finset.sum_nonneg (fun i _ => ?_)
     refine intervalIntegral.integral_nonneg hs.le (fun u hu => ?_)
     exact le_max_left 0 _
   have h_z_down_s_nn : 0 ≤ positiveZDownward x_lasso s := by
-    unfold positiveZDownward
+    simp only [positiveZDownward_def]
     refine Finset.sum_nonneg (fun i _ => ?_)
     refine intervalIntegral.integral_nonneg hs.le (fun u hu => ?_)
     have hu_nonneg : 0 ≤ u := hu.1
@@ -1432,7 +1432,7 @@ private lemma positive_energy_G_bound
   rw [h_expand]
   -- z ≥ 0 because the integrand (1+u)·max(0,…) is nonnegative on [0,s]
   have hz_nonneg : 0 ≤ positiveZDownward x_lasso s := by
-    unfold positiveZDownward
+    simp only [positiveZDownward_def]
     exact Finset.sum_nonneg fun i _ =>
       intervalIntegral.integral_nonneg hs.le fun u hu =>
         mul_nonneg (by nlinarith [hu.1]) (le_max_left 0 _)
@@ -3197,6 +3197,15 @@ noncomputable def signedZDownward (x_lasso : ℝ → EuclideanSpace ℝ ι) (μ 
         (max 0 (-deriv (fun u' => max (u' * x_lasso u' i) 0) u) +
           max 0 (-deriv (fun u' => max (-(u' * x_lasso u' i)) 0) u))
 
+/-- The defining formula of `signedZDownward`, for rewriting. -/
+theorem signedZDownward_def (x_lasso : ℝ → EuclideanSpace ℝ ι) (μ : ℝ) :
+    signedZDownward x_lasso μ =
+      ∑ i,
+      ∫ u in (0 : ℝ)..μ,
+        (1 + u) *
+          (max 0 (-deriv (fun u' => max (u' * x_lasso u' i) 0) u) +
+            max 0 (-deriv (fun u' => max (-(u' * x_lasso u' i)) 0) u)) := rfl
+
 /--
 If `f : ℝ → ℝ` is absolutely continuous on `[a,b]`, then `max 0 (-deriv f)` is interval
 integrable on `[a,b]`. General scalar-valued reusable version of the algebraic identity
@@ -3274,9 +3283,9 @@ lemma positiveZDownward_signedCanonicalSplit_eq
   set y : ℝ → EuclideanSpace ℝ (ι ⊕ ι) := fun ν => signedCanonicalSplit (x_lasso ν) with hy_def
   have hac_y : AbsolutelyContinuousOnInterval (scaledPrimalPath y) 0 μ :=
     h_regular.absolutelyContinuousOn_Icc 0 μ le_rfl hμ
-  unfold positiveZDownward
+  simp only [positiveZDownward_def]
   rw [Fintype.sum_sum_type]
-  unfold signedZDownward
+  simp only [signedZDownward_def]
   rw [← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro i _

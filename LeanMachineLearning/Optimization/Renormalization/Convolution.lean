@@ -55,6 +55,13 @@ def preactivation [Fintype ι] (L : Conv2DLayer ι κ) (k : ℕ)
     ∑ i, ∑ dc ∈ window k, ∑ dd ∈ window k,
       L.weight o i dc dd * x i (c + dc) (d + dd)
 
+/-- The defining formula of `preactivation`, for rewriting. -/
+theorem preactivation_def [Fintype ι] (L : Conv2DLayer ι κ) (k : ℕ) (x : ι → ℤ → ℤ → ℝ) :
+    preactivation L k x =
+      fun o c d => L.bias o +
+      ∑ i, ∑ dc ∈ window k, ∑ dd ∈ window k,
+        L.weight o i dc dd * x i (c + dc) (d + dd) := rfl
+
 @[simp] theorem preactivation_apply [Fintype ι] (L : Conv2DLayer ι κ) (k : ℕ)
     (x : ι → ℤ → ℤ → ℝ) (o : κ) (c d : ℤ) :
     L.preactivation k x o c d = L.bias o +
@@ -145,6 +152,11 @@ theorem preactivation_ofOffsetTiedDense [Fintype ι] (L : DenseLayer ι κ) (k :
 /-- Number of independent scalar parameters in a radius-`k` convolutional layer. -/
 def paramCount [Fintype ι] [Fintype κ] (_L : Conv2DLayer ι κ) (k : ℕ) : ℕ :=
   Fintype.card κ + Fintype.card κ * Fintype.card ι * (2 * k + 1) ^ 2
+
+/-- The defining formula of `paramCount`, for rewriting. -/
+theorem paramCount_def [Fintype ι] [Fintype κ] (_L : Conv2DLayer ι κ) (k : ℕ) :
+    paramCount _L k =
+      Fintype.card κ + Fintype.card κ * Fintype.card ι * (2 * k + 1) ^ 2 := rfl
 
 end Conv2DLayer
 

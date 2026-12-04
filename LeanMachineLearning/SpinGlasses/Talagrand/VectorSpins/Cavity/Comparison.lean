@@ -69,7 +69,7 @@ theorem continuous_skVectorCavityAverage {d N : ℕ} {Ω R : Type*} [MeasurableS
     · exact hn.measurable_new_coupling i
     · exact hn.measurable_field u
   have hBnn : 0 ≤ skVectorCavityBound (Fin d) d β ρ q := by
-    unfold skVectorCavityBound; positivity
+    simp only [skVectorCavityBound_def]; positivity
   have hfe : ∀ (r' : ℝ) (ω : Ω), (fun a : Fin (N + 1) → α => (fun _ => (0 : ℝ)) a +
       ∑ k, sc k r' * Z k ω * skVectorCavityFeature ξ N β k a +
       ∑ j : Unit, (1 - r') * skVectorCavityCompensation ξ N β ρ q a) =

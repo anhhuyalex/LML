@@ -74,10 +74,20 @@ noncomputable def fourierMagnitude
     (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) : ℝ :=
   ‖fourierTransform f w‖
 
+/-- The defining formula of `fourierMagnitude`, for rewriting. -/
+theorem fourierMagnitude_def (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
+    fourierMagnitude f w =
+      ‖fourierTransform f w‖ := rfl
+
 /-- The phase angle θ(w) of f̂(w): the unique θ with f̂(w) = |f̂(w)| · exp(2πiθ). -/
 noncomputable def fourierPhase
     (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) : ℝ :=
   Complex.arg (fourierTransform f w) / (2 * π)
+
+/-- The defining formula of `fourierPhase`, for rewriting. -/
+theorem fourierPhase_def (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
+    fourierPhase f w =
+      Complex.arg (fourierTransform f w) / (2 * π) := rfl
 
 lemma fourierTransform_neg_eq_conj
     (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
@@ -136,6 +146,11 @@ noncomputable def barronIntegrand
     (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) : ℝ :=
   2 * π * ‖w‖ * fourierMagnitude f w
 
+/-- The defining formula of `barronIntegrand`, for rewriting. -/
+theorem barronIntegrand_def (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
+    barronIntegrand f w =
+      2 * π * ‖w‖ * fourierMagnitude f w := rfl
+
 /-- **Definition 3.1** (Barron 1993; Telgarsky 2021).
 The *Barron norm* of f : ℝᵈ → ℝ is
   `‖f‖_Barron := ∫ ‖∇̂f(w)‖ dw = 2π ∫ ‖w‖ · |f̂(w)| dw`.
@@ -166,6 +181,13 @@ noncomputable def barronCosineBump
   if ‖w‖ = 0 then 0
   else (Real.cos (2 * π * inner ℝ w x + 2 * π * θ) - Real.cos (2 * π * θ)) /
        (2 * π * ‖w‖)
+
+/-- The defining formula of `barronCosineBump`, for rewriting. -/
+theorem barronCosineBump_def (w : EuclideanSpace ℝ (Fin d)) (θ : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
+    barronCosineBump w θ x =
+      if ‖w‖ = 0 then 0
+    else (Real.cos (2 * π * inner ℝ w x + 2 * π * θ) - Real.cos (2 * π * θ)) /
+         (2 * π * ‖w‖) := rfl
 
 
 /-- The Barron cosine bump is bounded by ‖x‖ (pointwise). -/
@@ -230,7 +252,7 @@ private lemma fourierTransform_polar {d : ℕ}
     fourierTransform f w =
       (fourierMagnitude f w : ℂ) * cexp (2 * ↑π * I * ↑(fourierPhase f w)) := by
   have h_arg : (2 * ↑π * I * ↑(fourierPhase f w)) = ↑(Complex.arg (fourierTransform f w)) * I := by
-    unfold fourierPhase
+    simp only [fourierPhase_def]
     calc (2 * ↑π * I * ↑(Complex.arg (fourierTransform f w) / (2 * π)))
       _ = (2 * ↑π * I * (↑(Complex.arg (fourierTransform f w)) / (2 * ↑π))) := by
         push_cast
@@ -241,7 +263,7 @@ private lemma fourierTransform_polar {d : ℕ}
         exact mul_ne_zero two_ne_zero (by exact_mod_cast Real.pi_pos.ne.symm)
       _ = ↑(Complex.arg (fourierTransform f w)) * I := mul_comm _ _
   rw [h_arg]
-  unfold fourierMagnitude
+  simp only [fourierMagnitude_def]
   exact (Complex.norm_mul_exp_arg_mul_I _).symm
 
 -- Integrability of the modulated Fourier transform difference
@@ -403,7 +425,7 @@ private lemma barron_real_part {d : ℕ} {f : (EuclideanSpace ℝ (Fin d)) → �
         _ = _ := by ring
     -- Conclude the main goal by substitution
     rw [h_polar]
-    unfold barronCosineBump barronIntegrand
+    simp only [barronCosineBump_def, barronIntegrand_def]
     rw [ite_eq_right hw, h_LHS, h_RHS]
 
 -- A cosine bump can be represented as an integral against a threshold activation:
@@ -719,7 +741,7 @@ private lemma barronCosineBump_sin_repr {d : ℕ}
   by_cases hw0 : ‖w‖ = 0
   · -- Case ‖w‖ = 0: both sides are 0 (division by 0 yields 0, integrals over {0} are 0)
     have hbar : barronCosineBump w θ x = 0 := by
-      unfold barronCosineBump
+      simp only [barronCosineBump_def]
       rw [ite_eq_left hw0]
     have hRHS : (∫ b in Set.Icc (0 : ℝ) ‖w‖,
         NeuralNetwork.threshold (inner ℝ w x - b) * (-Real.sin (2 * π * b + 2 * π * θ) / ‖w‖)) +
@@ -782,7 +804,7 @@ lemma barronTheorem_density_snoc_bound
     split_ifs with hb
     · rw [abs_mul, abs_mul]
       have h_fmag : 0 ≤ fourierMagnitude f wE := by
-        unfold fourierMagnitude
+        simp only [fourierMagnitude_def]
         exact norm_nonneg _
       rw [abs_of_nonneg h_fmag]
       have h4 : |-4 * π| = 4 * π := by
@@ -811,7 +833,7 @@ lemma barronTheorem_density_snoc_bound
             4 * π * 1 :=
         mul_le_mul_of_nonneg_left h_sin (mul_nonneg (by norm_num) Real.pi_pos.le)
       have h_fmag : 0 ≤ fourierMagnitude f wE := by
-        unfold fourierMagnitude
+        simp only [fourierMagnitude_def]
         exact norm_nonneg _
       have h2 := mul_le_mul_of_nonneg_right h1 h_fmag
       rw [mul_one] at h2
@@ -858,10 +880,7 @@ lemma barronTheorem_density_snoc_bound
       apply Filter.Eventually.of_forall
       intro x
       dsimp only
-      unfold Set.indicator
-      split_ifs
-      · rfl
-      · rfl
+      simp only [Set.indicator_apply]
     · have h_cont : Continuous (fun _ : ℝ => 4 * π * fourierMagnitude f wE) :=
         continuous_const
       have h_int_on :=
@@ -871,14 +890,11 @@ lemma barronTheorem_density_snoc_bound
       apply Filter.Eventually.of_forall
       intro x
       dsimp only
-      unfold Set.indicator
-      split_ifs
-      · rfl
-      · rfl
+      simp only [Set.indicator_apply]
     · exact h_bound
   have h_barron :
       2 * barronIntegrand f wE = 4 * π * fourierMagnitude f wE * ‖wE‖ := by
-    unfold barronIntegrand
+    simp only [barronIntegrand_def]
     ring
   linarith
 

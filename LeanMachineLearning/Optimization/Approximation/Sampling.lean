@@ -1648,7 +1648,7 @@ end SignedMaurey
 open Approximation.InfiniteWidth
 
 lemma thresholdActivation_meas : Measurable NeuralNetwork.threshold := by
-  unfold NeuralNetwork.threshold
+  simp only [funext NeuralNetwork.threshold_def]
   apply Measurable.ite
   · exact measurableSet_Ici
   · exact measurable_const
@@ -1656,7 +1656,7 @@ lemma thresholdActivation_meas : Measurable NeuralNetwork.threshold := by
 
 lemma thresholdActivation_bound (x : ℝ) :
     0 ≤ NeuralNetwork.threshold x ∧ NeuralNetwork.threshold x ≤ 1 := by
-  unfold NeuralNetwork.threshold
+  simp only [NeuralNetwork.threshold_def]
   split_ifs <;> norm_num
 
 /-- Extract the first `d` coordinates of an augmented weight-bias vector as a weight vector. -/

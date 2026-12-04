@@ -47,8 +47,10 @@ noncomputable def skVectorPairFeature {d : ℕ} (ξ : α → Fin d → ℝ) (N :
     (σ : Fin N → α) : ℝ :=
   (Real.sqrt N)⁻¹ * ∑ u, ξ (σ p.val.1) u * ξ (σ p.val.2) u
 
+omit [MeasurableSpace α] in
 /-- The defining formula of `skVectorPairFeature`, for rewriting. -/
-theorem skVectorPairFeature_def {d : ℕ} (ξ : α → Fin d → ℝ) (N : ℕ) (p : FinPairs N) (σ : Fin N → α) :
+theorem skVectorPairFeature_def {d : ℕ} (ξ : α → Fin d → ℝ) (N : ℕ) (p : FinPairs N) (σ : Fin N → α)
+    :
     skVectorPairFeature ξ N p σ =
       (Real.sqrt N)⁻¹ * ∑ u, ξ (σ p.val.1) u * ξ (σ p.val.2) u := rfl
 
@@ -124,7 +126,7 @@ theorem sum_skVectorPairFeature_mul {d : ℕ} (ξ : α → Fin d → ℝ) (N : �
   have h1 : ∀ p : FinPairs N, skVectorPairFeature ξ N p σ * skVectorPairFeature ξ N p τ =
       (N : ℝ)⁻¹ * ∑ u, ∑ v, (ξ (σ p.val.1) u * ξ (τ p.val.1) v) *
         (ξ (σ p.val.2) u * ξ (τ p.val.2) v) := fun p => by
-    simp only [funext (skVectorPairFeature_def ξ _ p)]
+    simp only [skVectorPairFeature_def]
     rw [show (Real.sqrt N)⁻¹ * (∑ u, ξ (σ p.val.1) u * ξ (σ p.val.2) u) *
         ((Real.sqrt N)⁻¹ * ∑ v, ξ (τ p.val.1) v * ξ (τ p.val.2) v) =
         ((Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹) * ((∑ u, ξ (σ p.val.1) u * ξ (σ p.val.2) u) *
