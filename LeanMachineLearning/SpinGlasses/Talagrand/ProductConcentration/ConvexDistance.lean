@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
+public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistanceNumeric
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Convex.Combination
@@ -143,20 +145,6 @@ section Geometry
 
 variable {n : ℕ} [Fintype Ω]
 
-/-- Convexity of the squared norm along a segment. -/
-theorem norm_add_smul_sq_le (a b : EuclideanSpace ℝ (Fin n)) {l : ℝ} (h0 : 0 ≤ l) (h1 : l ≤ 1) :
-    ‖l • a + (1 - l) • b‖ ^ 2 ≤ l * ‖a‖ ^ 2 + (1 - l) * ‖b‖ ^ 2 := by
-  have h2 : ‖l • a + (1 - l) • b‖ ≤ l * ‖a‖ + (1 - l) * ‖b‖ := by
-    calc ‖l • a + (1 - l) • b‖ ≤ ‖l • a‖ + ‖(1 - l) • b‖ := norm_add_le _ _
-      _ = l * ‖a‖ + (1 - l) * ‖b‖ := by
-        rw [norm_smul, norm_smul, Real.norm_of_nonneg h0, Real.norm_of_nonneg (by linarith)]
-  have h3 : 0 ≤ ‖l • a + (1 - l) • b‖ := norm_nonneg _
-  have h4 := sq_nonneg (‖a‖ - ‖b‖)
-  have h5 : 0 ≤ l * (1 - l) := mul_nonneg h0 (by linarith)
-  calc ‖l • a + (1 - l) • b‖ ^ 2 ≤ (l * ‖a‖ + (1 - l) * ‖b‖) ^ 2 :=
-        pow_le_pow_left₀ h3 h2 2
-    _ ≤ l * ‖a‖ ^ 2 + (1 - l) * ‖b‖ ^ 2 := by nlinarith [mul_nonneg h5 h4]
-
 /-- **The geometric step of Talagrand's induction.** Split off the first coordinate `t` of
 `x = (t, x')`. Let `A_t` be the slice of `A` at `t` and `B` the projection of `A`. For `λ ∈ [0, 1]`
 (`λ = 0` unless `A_t` is nonempty),
@@ -244,55 +232,6 @@ theorem convexDist_cons_sq_le {A : Set (Fin (n + 1) → Ω)} (x' : Fin n → Ω)
 
 end Geometry
 
-section Holder
-
-/-- **Hölder's inequality for exponentials, in finite form.** For nonnegative weights `w` and real
-functions `f, g` with positive exponential moments, and `λ ∈ [0, 1]`,
-`∑ w e^{λ f + (1-λ) g} ≤ (∑ w e^f)^λ (∑ w e^g)^(1-λ)`. -/
-theorem sum_mul_exp_convex_le {α : Type*} [Fintype α] (w f g : α → ℝ) (hw : ∀ a, 0 ≤ w a)
-    (hI₁ : 0 < ∑ a, w a * Real.exp (f a)) (hI₂ : 0 < ∑ a, w a * Real.exp (g a)) {l : ℝ}
-    (h0 : 0 ≤ l) (h1 : l ≤ 1) :
-    ∑ a, w a * Real.exp (l * f a + (1 - l) * g a) ≤
-      (∑ a, w a * Real.exp (f a)) ^ l * (∑ a, w a * Real.exp (g a)) ^ (1 - l) := by
-  set I₁ := ∑ a, w a * Real.exp (f a) with hI₁def
-  set I₂ := ∑ a, w a * Real.exp (g a) with hI₂def
-  have hK : 0 < I₁ ^ l * I₂ ^ (1 - l) := by positivity
-  have key : ∀ a, w a * Real.exp (l * f a + (1 - l) * g a) ≤
-      I₁ ^ l * I₂ ^ (1 - l) * (l * (w a * Real.exp (f a) / I₁) +
-        (1 - l) * (w a * Real.exp (g a) / I₂)) := by
-    intro a
-    have hamgm := Real.geom_mean_le_arith_mean2_weighted (w₁ := l) (w₂ := 1 - l) (p₁ :=
-      Real.exp (f a) / I₁) (p₂ := Real.exp (g a) / I₂) h0 (by linarith) (by positivity)
-      (by positivity) (by ring)
-    have e1 : Real.exp (l * f a + (1 - l) * g a) =
-        Real.exp (f a) ^ l * Real.exp (g a) ^ (1 - l) := by
-      rw [Real.exp_add, mul_comm l, mul_comm (1 - l), Real.exp_mul, Real.exp_mul]
-    have e2 : Real.exp (f a) ^ l * Real.exp (g a) ^ (1 - l) =
-        I₁ ^ l * I₂ ^ (1 - l) * ((Real.exp (f a) / I₁) ^ l * (Real.exp (g a) / I₂) ^ (1 - l)) := by
-      rw [Real.div_rpow (Real.exp_pos _).le hI₁.le, Real.div_rpow (Real.exp_pos _).le hI₂.le]
-      field_simp
-    rw [e1, e2]
-    have hwa := hw a
-    calc w a * (I₁ ^ l * I₂ ^ (1 - l) *
-          ((Real.exp (f a) / I₁) ^ l * (Real.exp (g a) / I₂) ^ (1 - l)))
-        = I₁ ^ l * I₂ ^ (1 - l) * (w a *
-          ((Real.exp (f a) / I₁) ^ l * (Real.exp (g a) / I₂) ^ (1 - l))) := by ring
-      _ ≤ I₁ ^ l * I₂ ^ (1 - l) * (w a * (l * (Real.exp (f a) / I₁) +
-          (1 - l) * (Real.exp (g a) / I₂))) := by gcongr
-      _ = _ := by ring
-  calc ∑ a, w a * Real.exp (l * f a + (1 - l) * g a)
-      ≤ ∑ a, I₁ ^ l * I₂ ^ (1 - l) * (l * (w a * Real.exp (f a) / I₁) +
-        (1 - l) * (w a * Real.exp (g a) / I₂)) := Finset.sum_le_sum fun a _ => key a
-    _ = I₁ ^ l * I₂ ^ (1 - l) * (l * (∑ a, w a * Real.exp (f a) / I₁) +
-        (1 - l) * (∑ a, w a * Real.exp (g a) / I₂)) := by
-        rw [← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-    _ = I₁ ^ l * I₂ ^ (1 - l) := by
-        rw [← Finset.sum_div, ← Finset.sum_div]
-        have h1 : (∑ a, w a * Real.exp (f a)) / I₁ = 1 := div_self hI₁.ne'
-        have h2 : (∑ a, w a * Real.exp (g a)) / I₂ = 1 := div_self hI₂.ne'
-        rw [h1, h2]; ring
-
-end Holder
 
 section Induction
 
@@ -437,7 +376,8 @@ theorem slice_bound (p : Fin n → Ω → ℝ) (hp0 : ∀ i ω, 0 ≤ p i ω) (h
       linarith
     have hJ₁ : 0 < ∑ x, (∏ i, p i (x i)) * Real.exp (f x) := lt_of_lt_of_le one_pos (hone f hf0)
     have hJ₂ : 0 < ∑ x, (∏ i, p i (x i)) * Real.exp (g x) := lt_of_lt_of_le one_pos (hone g hg0)
-    have hH := sum_mul_exp_convex_le (fun x : Fin n → Ω => ∏ i, p i (x i)) f g hw0 hJ₁ hJ₂ hl0 hl1
+    have hH := Finset.sum_mul_exp_add_le Finset.univ (fun x : Fin n → Ω => ∏ i, p i (x i)) f g hw0
+      hJ₁ hJ₂ hl0 hl1
     have hr1' : (∑ x, (∏ i, p i (x i)) * Real.exp (f x)) ^ lam ≤ a⁻¹ ^ lam :=
       Real.rpow_le_rpow hJ₁.le hI₁ hl0
     have hr2' : (∑ x, (∏ i, p i (x i)) * Real.exp (g x)) ^ (1 - lam) ≤ b⁻¹ ^ (1 - lam) :=
