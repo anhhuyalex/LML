@@ -34,8 +34,7 @@ PAGE = """<!doctype html>
 <body>
 <main>
 <h1>{title}</h1>
-<p class="lead">A book version of the Lean blueprint chapters on Talagrand's <em>Spin Glasses</em>. Every statement shows its Talagrand number
-and the signature of the Lean declaration that proves it; hover over Lean code for types and documentation.</p>
+<p class="lead">{lead}</p>
 <ol>
 {items}
 </ol>
@@ -46,7 +45,12 @@ and the signature of the Lean declaration that proves it; hover over Lean code f
 """
 
 
-def render(sections_json: dict, pdf: str | None) -> str:
+DEFAULT_LEAD = ("A book version of the Lean blueprint chapters on Talagrand's <em>Spin Glasses</em>. Every "
+                "statement shows its Talagrand number and the signature of the Lean declaration that proves "
+                "it; hover over Lean code for types and documentation.")
+
+
+def render(sections_json: dict, pdf: str | None, lead: str = DEFAULT_LEAD) -> str:
     items = []
     for section in sections_json["sections"]:
         number = "" if section["part"] == 0 else str(section["part"])
@@ -55,7 +59,7 @@ def render(sections_json: dict, pdf: str | None) -> str:
     footer_links = [f'<a href="{href}">{title}</a>' for title, href in SITE_LINKS]
     if pdf:
         footer_links.insert(0, f'<a href="{html.escape(pdf)}">Whole book (PDF)</a>')
-    return PAGE.format(title=html.escape(sections_json["title"]), items="\n".join(items),
+    return PAGE.format(title=html.escape(sections_json["title"]), lead=lead, items="\n".join(items),
                        footer=" · ".join(footer_links))
 
 
@@ -64,8 +68,9 @@ def main(argv=None) -> int:
     parser.add_argument("sections_json", type=Path)
     parser.add_argument("output_dir", type=Path)
     parser.add_argument("--pdf", help="file name of the whole-book PDF, linked from the page")
+    parser.add_argument("--lead", default=DEFAULT_LEAD, help="the introductory sentence (HTML)")
     args = parser.parse_args(argv)
-    page = render(json.loads(args.sections_json.read_text(encoding="utf-8")), args.pdf)
+    page = render(json.loads(args.sections_json.read_text(encoding="utf-8")), args.pdf, args.lead)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "index.html").write_text(page, encoding="utf-8")
     return 0

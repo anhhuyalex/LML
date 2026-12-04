@@ -1,0 +1,4 @@
+# Settings of the Krzakala--Zdeborova book (read by the shared converter, book/talagrand/tex2typ).
+source-label = "Krzakala--Zdeborová"
+doc-title = "Statistical physics and inference (Lean blueprint book)"
+subtitle = "A Lean-checked blueprint, following Krzakala and Zdeborová, _Statistical Physics Methods in Optimization and Machine Learning_"

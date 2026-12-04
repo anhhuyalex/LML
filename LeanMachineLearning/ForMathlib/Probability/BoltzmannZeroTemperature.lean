@@ -210,4 +210,27 @@ theorem tendsto_integral_tilted_neg_mul_atTop (hEm : Measurable E) (hE : ∀ᵐ 
   rw [hnum, integral_add (hZd.const_mul e₀) hNd, integral_const_mul,
     mul_div_mul_left _ _ (Real.exp_pos _).ne', add_div, mul_div_cancel_right₀ _ hZdpos.ne']
 
+/-- **Counting the minimizers.** For a finite type with counting measure and `E ≥ e₀` everywhere,
+`e^{β e₀} Z β = ∑ x, e^{-β (E x - e₀)}` tends, as `β → ∞`, to the number of points where `E = e₀`.
+In particular, if `e₀ = min E = 0` then `Z β` tends to the number of minimizers. -/
+theorem tendsto_mul_sum_exp_neg_mul_atTop {Y : Type*} [Fintype Y] (E : Y → ℝ)
+    {e₀ : ℝ} (h : ∀ y, e₀ ≤ E y) :
+    Tendsto (fun β : ℝ => Real.exp (β * e₀) * ∑ y, Real.exp (-(β * E y))) atTop
+      (𝓝 (((Finset.univ.filter fun y => E y = e₀).card : ℕ) : ℝ)) := by
+  have hterm : ∀ y, Tendsto (fun β : ℝ => Real.exp (β * e₀) * Real.exp (-(β * E y))) atTop
+      (𝓝 (if E y = e₀ then 1 else 0)) := fun y => by
+    have hexp : ∀ β : ℝ, Real.exp (β * e₀) * Real.exp (-(β * E y)) =
+        Real.exp (-(β * (E y - e₀))) := fun β => by rw [← Real.exp_add]; congr 1; ring
+    simp_rw [hexp]
+    by_cases hy : E y = e₀
+    · simp [hy]
+    · have hc : 0 < E y - e₀ := sub_pos.2 (lt_of_le_of_ne (h y) (Ne.symm hy))
+      simp only [hy, ite_false]
+      have h1 : Tendsto (fun β : ℝ => -(β * (E y - e₀))) atTop atBot :=
+        tendsto_neg_atTop_atBot.comp (tendsto_id.atTop_mul_const hc)
+      exact Real.tendsto_exp_atBot.comp h1
+  have hsum := tendsto_finsetSum Finset.univ fun y _ => hterm y
+  simp only [← Finset.mul_sum, Finset.sum_boole] at hsum
+  exact hsum
+
 end MeasureTheory

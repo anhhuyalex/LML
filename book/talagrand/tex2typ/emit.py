@@ -11,15 +11,17 @@ from .model import (Block, Center, DisplayMath, Environment, Heading, Inline, Li
                     Math, Paragraph, Proof, Ref, RunInHead, Styled, Table, Text)
 from .text import escape_line_start, escape_markup, normalize_math, typst_string
 
+DEFAULT_SOURCE_LABEL = "Talagrand"  # the book the source tags refer to, unless a book config says otherwise
 STYLE_FUNCTION = {"emph": "emph", "strong": "strong", "mono": "tt"}
 
 
 class Emitter:
     """Turns the blocks of one book section into Typst source."""
 
-    def __init__(self, index: Index, part: int):
+    def __init__(self, index: Index, part: int, source_label: str = DEFAULT_SOURCE_LABEL):
         self.index = index
         self.part = part
+        self.source_label = source_label
 
     # ------------------------------------------------------------------ inline
     def inlines(self, nodes: list[Inline]) -> str:
@@ -145,6 +147,8 @@ class Emitter:
             arguments.append(f"label: {typst_string(env.label)}")
         if env.source:
             arguments.append(f"source: [{self.inlines(env.source)}]")
+            if self.source_label != DEFAULT_SOURCE_LABEL:
+                arguments.append(f"source-label: {typst_string(self.source_label)}")
         if env.lean:
             names = ", ".join(typst_string(n) for n in env.lean)
             arguments.append(f"names: ({names},)")

@@ -1,0 +1,140 @@
+\chapter{Statistical physics and inference (Krzakala--Zdeborov\'a lectures)}\label{chap:inference-zdeborova}
+
+This chapter formalizes the lecture notes
+\emph{Statistical Physics Methods in Optimization and Machine Learning} by Florent Krzakala and
+Lenka Zdeborov\'a (2024), an introduction to the replica, cavity and message-passing techniques.
+It is kept apart from the chapters on Talagrand's book, which precede it. Each statement begins with a
+bold tag \textbf{[Krzakala--Zdeborov\'a, \dots]} naming the passage of the notes that it
+formalizes.
+
+\begin{remark}[Status of this chapter]\label{rem:inference-zk:status}
+\zksource{Introduction}
+The notes explain heuristically why minimization and sampling problems are the same object seen at two
+temperatures. This chapter proves the parts of that discussion that are statements about a Boltzmann
+measure on an arbitrary measure space: the formula for the mean energy, its limit at zero temperature, and
+the counting of minimizers. A node has a Lean declaration list and a \texttt{leanok} mark only after the
+declaration compiles. Not formalized yet: the identity $-\partial_\beta\log Z=\langle E\rangle$ (it needs
+differentiation under the integral sign), and the rewriting of a Bayesian posterior as a Boltzmann
+measure with $\beta=1$ and $E=-\log\bigl(\mathbb P_{Y\mid X}\,\mathbb P_X\bigr)$.
+\end{remark}
+
+\section{The Boltzmann measure and its zero-temperature limit}\label{sec:inference-zk:boltzmann}
+
+\medskip\noindent\textbf{Notation.} Let $(X,\mu)$ be a measure space, $E:X\to\mathbb R$ a measurable cost
+(energy) function and $\beta\in\mathbb R$. The notes take $X=\mathbb R^d$ with Lebesgue measure; nothing below
+uses more than the measure space structure, so counting measure on a finite set and Lebesgue measure on
+$\mathbb R^d$ are covered at once. Write
+\[
+Z(\beta)=\int e^{-\beta E(x)}\,d\mu(x),\qquad
+\mathbb P^\beta_{\mathrm{Boltzmann}}(dx)=\frac{e^{-\beta E(x)}}{Z(\beta)}\,\mu(dx),\qquad
+\langle E\rangle_\beta=\int E\,d\mathbb P^\beta_{\mathrm{Boltzmann}} .
+\]
+
+\begin{definition}[Boltzmann measure and partition function]\label{def:inference-zk:boltzmann}
+  \lean{MeasureTheory.Measure.tilted}
+  \leanok
+\zksource{Introduction, the Boltzmann probability measure and the partition function $Z_N(\beta)$}
+The Boltzmann measure at inverse temperature $\beta$ is the measure $\mu$ tilted by $x\mapsto-\beta E(x)$,
+that is the measure with density $e^{-\beta E}/Z(\beta)$ with respect to $\mu$, where
+$Z(\beta)=\int e^{-\beta E}\,d\mu$ is the partition function. In Lean this is Mathlib's
+\texttt{Measure.tilted}; no new definition is introduced.
+\end{definition}
+
+\begin{lemma}[Mean energy]\label{lem:inference-zk:mean-energy}
+  \lean{MeasureTheory.integral_tilted}
+  \leanok
+  \uses{def:inference-zk:boltzmann}
+\zksource{Introduction, the limit $\beta\to\infty$ and the minimization problem}
+For every measurable $g:X\to\mathbb R$,
+\[
+\int g\,d\mathbb P^\beta_{\mathrm{Boltzmann}}=\int\frac{e^{-\beta E(x)}}{Z(\beta)}\,g(x)\,d\mu(x).
+\]
+In particular $\langle E\rangle_\beta=\int E\,e^{-\beta E}\,d\mu\big/Z(\beta)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+This is the integral against a measure with density; it is the Mathlib lemma \texttt{integral\_tilted}.
+\end{proof}
+
+\begin{theorem}[Zero-temperature limit of the mean energy]\label{thm:inference-zk:zero-temperature}
+  \lean{MeasureTheory.mul_exp_neg_mul_le,
+        MeasureTheory.integrable_exp_neg_mul_of_le,
+        MeasureTheory.integrable_mul_exp_neg_mul_of_add_one_le,
+        MeasureTheory.tendsto_integral_mul_exp_neg_div_integral_exp_neg,
+        MeasureTheory.tendsto_integral_tilted_neg_mul_atTop}
+  \leanok
+  \uses{lem:inference-zk:mean-energy}
+\zksource{Introduction, $\lim_{\beta\to\infty}-\partial_\beta\log Z(\beta)=\min_xE(x)$}
+Let $E:X\to\mathbb R$ be measurable and $e_0\in\mathbb R$ with $E\ge e_0$ almost everywhere. Assume that
+$\mu\{E<e_0+\varepsilon\}>0$ for every $\varepsilon>0$ (that is, $e_0$ is the essential infimum of $E$) and
+that $Z(\beta_0)<\infty$ for some $\beta_0\in\mathbb R$. Then
+\[
+\langle E\rangle_\beta\longrightarrow e_0\qquad(\beta\to\infty).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $d=E-e_0\ge0$. Since $e^{-\beta E}=e^{-\beta e_0}e^{-\beta d}$ the constant $e^{-\beta e_0}$ cancels in the
+ratio, and
+\[
+\langle E\rangle_\beta=e_0+R(\beta),\qquad R(\beta)=\frac{\int d\,e^{-\beta d}\,d\mu}{\int e^{-\beta d}\,d\mu},
+\]
+because $d\,e^{-\beta d}$ is integrable for $\beta\ge\beta_0+1$ (Step 1). It remains to show $R(\beta)\to0$.
+
+\emph{Step 1 (a pointwise bound).} For $\varepsilon>0$ and $\beta\ge\beta_0+1$,
+\[
+d\,e^{-\beta d}\le\varepsilon\,e^{-\beta d}+e^{-(\beta-\beta_0-1)\varepsilon}e^{-\beta_0d}.
+\]
+If $d\le\varepsilon$ this is clear. If $d>\varepsilon$ write
+$d\,e^{-\beta d}=(d\,e^{-d})\,e^{-(\beta-\beta_0-1)d}\,e^{-\beta_0d}$ and use $d\,e^{-d}\le1$ and
+$e^{-(\beta-\beta_0-1)d}\le e^{-(\beta-\beta_0-1)\varepsilon}$.
+
+\emph{Step 2 (the numerator).} Integrating Step 1,
+\[
+\int d\,e^{-\beta d}\,d\mu\le\varepsilon\,Z_d(\beta)+e^{-(\beta-\beta_0-1)\varepsilon}Z_d(\beta_0),\qquad Z_d(\beta)=\int e^{-\beta d}\,d\mu,
+\]
+and $Z_d(\beta_0)<\infty$ is the hypothesis.
+
+\emph{Step 3 (the denominator).} Let $S=\{d<\varepsilon/2\}$. Then $\mu(S)>0$, and $\mu(S)<\infty$ because
+$S\subseteq\{e^{-\beta_0d}\ge e^{-\beta_0\varepsilon/2}\}$ (take $\beta_0\ge0$ by monotonicity of $Z_d$ in $\beta$) and
+$e^{-\beta_0d}$ is integrable. On $S$ we have $e^{-\beta d}\ge e^{-\beta\varepsilon/2}$, hence
+\[
+Z_d(\beta)\ge\mu(S)\,e^{-\beta\varepsilon/2}>0 .
+\]
+
+\emph{Step 4 (conclusion).} Dividing Step 2 by Step 3,
+\[
+0\le R(\beta)\le\varepsilon+\frac{e^{(\beta_0+1)\varepsilon}Z_d(\beta_0)}{\mu(S)}\,e^{-\beta\varepsilon/2},
+\]
+and the last term tends to $0$. Since $\varepsilon>0$ is arbitrary, $R(\beta)\to0$.
+\end{proof}
+
+\begin{theorem}[Counting the minimizers]\label{thm:inference-zk:count-minima}
+  \lean{MeasureTheory.tendsto_mul_sum_exp_neg_mul_atTop}
+  \leanok
+\zksource{Introduction, the number of minima is $\lim_{\beta\to\infty}Z(\beta)$}
+Let $X$ be a finite set, $E:X\to\mathbb R$ and $e_0\le E(x)$ for all $x$. Then
+\[
+e^{\beta e_0}\sum_xe^{-\beta E(x)}\longrightarrow\#\{x:E(x)=e_0\}\qquad(\beta\to\infty).
+\]
+In particular, when $\min E=e_0=0$ the partition function (for counting measure) tends to the number of minimizers.
+\end{theorem}
+\begin{proof}
+  \leanok
+The left side is $\sum_xe^{-\beta(E(x)-e_0)}$. Each term is constant $1$ when $E(x)=e_0$ and tends to $0$ when
+$E(x)>e_0$. A finite sum of convergent terms converges to the sum of the limits, which is the number of minimizers.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Introduction]\label{rem:inference-zk:comparison}
+The notes state the limit for a cost on $\mathbb R^d$ and write it as $\lim_{\beta\to\infty}-\partial_\beta\log Z(\beta)=\min_xE(x)$.
+\emph{Hypotheses.} The notes assume nothing beyond a cost function. Lean assumes measurability, a lower bound
+$e_0$ that is the essential infimum, and the finiteness of $Z(\beta_0)$ at one inverse temperature, all of which
+the statement needs to make sense (otherwise $Z(\beta)=\infty$ and the Boltzmann measure is not defined). The
+minimum need not be attained and $E$ need not be continuous; the infimum is replaced by the essential infimum.
+\emph{Conclusion.} The Lean theorem is the statement for the mean energy $\langle E\rangle_\beta$. That
+$\langle E\rangle_\beta=-\partial_\beta\log Z(\beta)$ is the standard differentiation under the integral
+sign and is not yet formalized, so the formula with $\partial_\beta\log Z$ is not claimed here. The
+measure space is arbitrary, so Lebesgue measure on $\mathbb R^d$ and counting measure on a finite set are
+instances. The counting statement is for a finite set; $\lim_{\beta\to\infty}Z(\beta)$ equals the number of
+minimizers only after the normalization $e^{\beta\min E}$ (or $\min E=0$), which the notes leave implicit.
+\end{remark}

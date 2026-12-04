@@ -9,7 +9,7 @@ import tomllib
 from pathlib import Path
 
 from .chapters import merge_chapters
-from .emit import Emitter
+from .emit import DEFAULT_SOURCE_LABEL, Emitter
 from .index import Index, plain_text
 from .model import Heading, Inline, Math, Text
 from .parser import parse_file
@@ -53,11 +53,28 @@ def section_title(blocks: list, part: int) -> str:
     return f"Section {part}"
 
 
-def convert(tex: Path | list[Path], out: Path, overrides: Path | None = None, theme: Path = THEME) -> dict:
+DEFAULT_SUBTITLE = ("A Lean-checked blueprint, following Talagrand, _Spin Glasses: A Challenge for "
+                    "Mathematicians_, Volume I")
+
+
+def load_book_config(path: Path | None) -> dict:
+    """The optional per-book settings (``book.toml``): ``source-label``, ``subtitle``, ``doc-title``.
+
+    Without a file the book is the Talagrand book: source tags read ``[Talagrand, ...]``.
+    """
+    if path is None:
+        return {}
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def convert(tex: Path | list[Path], out: Path, overrides: Path | None = None, theme: Path = THEME,
+            config: dict | None = None) -> dict:
     """Write the Typst files for the chapter file(s) ``tex`` into ``out``; return the section table.
 
     Several files are one book: sections and statement numbers continue (see ``chapters.py``).
     """
+    config = config or {}
+    source_label = config.get("source-label", DEFAULT_SOURCE_LABEL)
     sources = [tex] if isinstance(tex, Path) else list(tex)
     document = merge_chapters([parse_file(source) for source in sources])
     index = Index(document, load_overrides(overrides))
@@ -68,7 +85,7 @@ def convert(tex: Path | list[Path], out: Path, overrides: Path | None = None, th
     sections = []
     chapter_title = title_plain(document.title)
     for part, blocks in enumerate(parts):
-        body = Emitter(index, part).blocks(blocks)
+        body = Emitter(index, part, source_label).blocks(blocks)
         title = "Introduction and conventions" if part == 0 else section_title(blocks, part)
         name = part_id(part)
         (out / "body" / f"{name}.typ").write_text(
@@ -80,10 +97,11 @@ def convert(tex: Path | list[Path], out: Path, overrides: Path | None = None, th
         sections.append({"id": name, "part": part, "title": title})
 
     includes = "".join(f'#include "body/{s["id"]}.typ"\n' for s in sections)
+    subtitle = config.get("subtitle", DEFAULT_SUBTITLE)
+    doc_title = (f', doc-title: {json.dumps(config["doc-title"])}' if "doc-title" in config else "")
     book = (header + theme_import(out, theme) +
             f'#show: book.with(title: [{Emitter(index, 0).inlines(document.title)}], '
-            f'subtitle: [A Lean-checked blueprint, following Talagrand, _Spin Glasses: A Challenge for '
-            f'Mathematicians_, Volume I])\n' + includes)
+            f'subtitle: [{subtitle}]{doc_title})\n' + includes)
     (out / "book.typ").write_text(book, encoding="utf-8")
 
     names = sorted({n for blocks in parts for n in iter_lean_names(blocks)})
@@ -116,8 +134,9 @@ def main(argv=None) -> int:
     parser.add_argument("tex", type=Path, nargs="+", help="chapter files, in book order")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--overrides", type=Path)
+    parser.add_argument("--book-config", type=Path, help="TOML file with source-label, subtitle, doc-title")
     args = parser.parse_args(argv)
-    summary = convert(args.tex, args.out, args.overrides)
+    summary = convert(args.tex, args.out, args.overrides, config=load_book_config(args.book_config))
     print(f"Converted {', '.join(t.name for t in args.tex)}: {len(summary['sections'])} parts, "
           f"{summary['labels']} labels, {len(summary['lean_names'])} Lean names -> {args.out}")
     return 0

@@ -22,6 +22,8 @@ STYLES = {"emph": "emph", "textit": "emph", "textbf": "strong", "texttt": "mono"
 IGNORED_COMMANDS = {"medskip", "smallskip", "bigskip", "noindent", "newpage", "clearpage"}
 FLAG_COMMANDS = {"leanok", "notready", "mathlibok"}
 # Commands whose single argument is a comma separated list of names or labels.
+# The source tags: ``\talsource`` (Talagrand) and ``\zksource`` (Krzakala--Zdeborova).
+SOURCE_COMMANDS = {"talsource", "zksource"}
 LIST_COMMANDS = {"lean", "uses"}
 ACCENTS = {'"': "\u0308", "'": "\u0301", "`": "\u0300", "^": "\u0302", "~": "\u0303",
            "H": "\u030b", "c": "\u0327", "v": "\u030c"}
@@ -154,10 +156,10 @@ class Parser:
             flush_text()
             out.append(Meta(name, names))
             return after
-        if name == "talsource":
+        if name in SOURCE_COMMANDS:
             lo_, hi_, after = self.group(after)
             flush_text()
-            out.append(Meta("talsource", self.parse_inline(lo_, hi_)))
+            out.append(Meta("talsource", self.parse_inline(lo_, hi_)))  # a source tag of any book
             return after
         if name == "texorpdfstring":
             # `\texorpdfstring{typeset}{bookmark}`: the document keeps the typeset form

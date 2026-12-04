@@ -85,14 +85,14 @@
 }
 
 // A theorem-like box. `names` are the Lean declarations shown below the statement.
-#let thm(kind, serial, tal: none, title: none, label: none, source: none, names: (), body) = {
+#let thm(kind, serial, tal: none, title: none, label: none, source: none, source-label: "Talagrand", names: (), body) = {
   let color = box-color.at(kind)
   let framed = block(width: 100%, breakable: true, above: 1.3em, below: 0.8em,
     inset: (left: 10pt, y: 4pt), stroke: (left: 2pt + color))[
     #box-header(kind, serial, tal, title)
     #if source != none {
       linebreak()
-      text(size: 0.82em, fill: muted)[\[Talagrand, #source\]]
+      text(size: 0.82em, fill: muted)[\[#source-label, #source\]]
     }
     #parbreak()
     #body
@@ -134,8 +134,8 @@
 }
 
 // The whole book: cover, contents, all sections.
-#let book(title: [], subtitle: [], body) = {
-  set document(title: "Talagrand's SK theory (Lean blueprint book)")
+#let book(title: [], subtitle: [], doc-title: "Talagrand's SK theory (Lean blueprint book)", body) = {
+  set document(title: doc-title)
   show: base-style
   page(numbering: none)[
     #align(center + horizon)[
