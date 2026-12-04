@@ -119,15 +119,6 @@ private theorem exists_selection_index {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) {N 
   · have := mul_le_mul_of_nonneg_right hj_le hl0.le
     rwa [div_mul_cancel₀ _ hl0.ne'] at this
 
-/-- A row of signs has squared norm the number of columns. -/
-private theorem norm_sq_sign_row {κ : Type*} [Fintype κ] (u : κ → ℤˣ) :
-    ‖(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2 = Fintype.card κ := by
-  rw [EuclideanSpace.norm_sq_eq]
-  simp only [Real.norm_eq_abs, sq_abs]
-  have h1 : ∀ k, ((u k : ℤ) : ℝ) ^ 2 = 1 := fun k => by
-    rcases Int.units_eq_one_or (u k) with h | h <;> simp [h]
-  simp [h1]
-
 /-- **Proposition 4.2.6** (Talagrand, Section 4.2). Let `ζ : ι × κ → Ω → ℤˣ` have the first
 pattern `k₀` identically one and the other entries independent uniform signs, with rows
 `ηᵢ = (ζ (i, k))ₖ`. Let `0 < a < 1`, `b ≥ 100 √(log (2 / a))` and `M ≤ N a ^ 2`

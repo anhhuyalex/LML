@@ -230,6 +230,19 @@ theorem hopfield_gibbs_prob_conv_gaussian_eq_withDensity (η : ι → E) {β : �
   field_simp
 
 omit [DecidableEq ι] in
+/-- **The smoothed Hopfield Gibbs measure (Talagrand (4.57)).** The Gibbs measure
+`count.tilted (-H)` of the Hopfield Hamiltonian with sign patterns `η i k`, pushed forward to
+`EuclideanSpace ℝ κ` by the magnetization vector `N⁻¹ ∑ i, σ i • η i`, and convolved with the
+Gaussian of variance `1 / (β N)`. -/
+noncomputable def hopfieldSmoothedGibbs {κ : Type*} [Fintype κ] (β : ℝ) (h : ι → ℝ)
+    (η : ι → κ → ℤˣ) : Measure (EuclideanSpace ℝ κ) :=
+  ((Measure.count.tilted fun σ : ι → ℤˣ => -hopfieldHamiltonian β h η σ).map fun σ =>
+        (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
+          (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∗
+      (stdGaussian (EuclideanSpace ℝ κ)).map
+        (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g)
+
+omit [DecidableEq ι] in
 /-- **The smoothed Hopfield Gibbs measure, as in the book (Talagrand (4.57)--(4.58)).** For sign
 patterns `η i k`, `β > 0`, `N > 0` and any site field `h`, the Gibbs measure
 `count.tilted (-H)` of the Hopfield Hamiltonian, pushed forward to `EuclideanSpace ℝ κ` by the
@@ -237,11 +250,7 @@ magnetization vector `m σ = N⁻¹ ∑ σ i • η i`, convolved with the Gauss
 has Lebesgue density `exp ψ / ∫ exp ψ`, `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - β N ‖z‖² / 2`. -/
 theorem hopfield_gibbs_map_conv_gaussian_eq_withDensity {κ : Type*} [Fintype κ] (η : ι → κ → ℤˣ)
     {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι) (h : ι → ℝ) :
-    ((Measure.count.tilted fun σ : ι → ℤˣ => -hopfieldHamiltonian β h η σ).map fun σ =>
-        (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-          (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∗
-      (stdGaussian (EuclideanSpace ℝ κ)).map
-        (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g) =
+    hopfieldSmoothedGibbs β h η =
     (volume : Measure (EuclideanSpace ℝ κ)).withDensity fun z => ENNReal.ofReal
       (Real.exp (∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k =>
           (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h i)) -
@@ -250,6 +259,7 @@ theorem hopfield_gibbs_map_conv_gaussian_eq_withDensity {κ : Type*} [Fintype κ
             (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h i)) -
           β * Fintype.card ι * ‖z‖ ^ 2 / 2)) := by
   classical
+  unfold hopfieldSmoothedGibbs
   rw [Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac (measurable_of_finite _)]
   simp_rw [neg_hopfieldHamiltonian_eq_magnetization β h η _ hN]
   exact hopfield_gibbs_prob_conv_gaussian_eq_withDensity
@@ -286,5 +296,28 @@ theorem sum_exp_sq_add_eq_sqrt_mul_integral_exp_of_convolution (hN : 0 < Fintype
   simp_rw [h2] at key
   rw [key, Real.sqrt_eq_rpow]
   ring_nf
+
+omit [DecidableEq ι] in
+/-- **The mass of a measurable set under the smoothed Hopfield Gibbs measure.** In the setting of
+`hopfield_gibbs_map_conv_gaussian_eq_withDensity`, the mass of a measurable set `A` is
+`∫_A exp ψ / ∫ exp ψ`. -/
+theorem measureReal_hopfield_gibbs_map_conv_gaussian {κ : Type*} [Fintype κ] (η : ι → κ → ℤˣ)
+    {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι) (h : ι → ℝ)
+    {A : Set (EuclideanSpace ℝ κ)} (hA : MeasurableSet A) :
+    (hopfieldSmoothedGibbs β h η).real A =
+      (∫ z in A, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k =>
+          (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h i)) -
+        β * Fintype.card ι * ‖z‖ ^ 2 / 2)) /
+        ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k =>
+            (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h i)) -
+          β * Fintype.card ι * ‖z‖ ^ 2 / 2) := by
+  classical
+  have hint := (integrable_exp_and_sum_exp_eq_integral (fun i => (WithLp.toLp 2 fun k =>
+    (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hβ hN h).1
+  have hI0 := integral_exp_pos hint
+  rw [measureReal_def, hopfield_gibbs_map_conv_gaussian_eq_withDensity η hβ hN h,
+    withDensity_apply _ hA, ← integral_eq_lintegral_of_nonneg_ae
+      (ae_of_all _ fun z => div_nonneg (Real.exp_pos _).le hI0.le)
+      ((hint.div_const _).aestronglyMeasurable.restrict), integral_div]
 
 end SpinGlasses

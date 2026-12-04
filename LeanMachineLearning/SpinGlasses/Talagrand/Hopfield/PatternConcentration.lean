@@ -47,6 +47,15 @@ theorem integral_cast_units_uniform :
   simp only [hs, huniv]
   norm_num
 
+/-- A row of signs has squared norm the number of columns. -/
+theorem norm_sq_sign_row {κ : Type*} [Fintype κ] (u : κ → ℤˣ) :
+    ‖(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2 = Fintype.card κ := by
+  rw [EuclideanSpace.norm_sq_eq]
+  simp only [Real.norm_eq_abs, sq_abs]
+  have h1 : ∀ k, ((u k : ℤ) : ℝ) ^ 2 = 1 := fun k => by
+    rcases Int.units_eq_one_or (u k) with h | h <;> simp [h]
+  simp [h1]
+
 /-- **The hypotheses of the row estimate hold for independent uniform signs.** Each sign
 `ε p = (η p : ℝ)` is measurable, in `[-1, 1]`, centered, with second moment one. -/
 private theorem sign_row_hypotheses [IsProbabilityMeasure P] {η : ι × κ → Ω → ℤˣ}
