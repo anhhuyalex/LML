@@ -1167,3 +1167,127 @@ Let $\gamma$ be the Gaussian of variance $1/a$ on a real inner product space $E$
 \begin{remark}[Comparison with the book, (4.55)--(4.57)]\label{rem:sg-tal:hop-gaussian-radius}
 The book states (4.55) for $\rho$ with $\alpha\le\beta\rho^2/4$ and takes $\rho=2\sqrt{\alpha/\beta}$, so that $a\rho^2/4=M$ with $a=\beta N$, $d=M\ge1$; Lean states the tail for every $a>0$, $\rho\ge0$ (the book's $2^{M/2}\le e^{\alpha N/2}$ is not needed) and gets the explicit constant $2/5$ in place of the unspecified $1/L$. The book's step ``$\bar G(A+B)\ge G'(A)\gamma(B)$'' is stated for arbitrary sets; Lean proves it with no measurability assumption (only measurable addition), using the lower bound $\mu\otimes\nu(A\times B)=\mu(A)\nu(B)$ for arbitrary sets and $\mu(f^{-1}C)\le(f_*\mu)(C)$.
 \end{remark}
+
+\begin{lemma}[Third-order Taylor bound for $\log\operatorname{ch}$, (4.60)]\label{lem:sg-tal:hop-log-cosh-taylor}
+  \lean{abs_le_of_abs_deriv_le_pow_of_nonneg,
+        abs_le_of_abs_deriv_le_pow,
+        Real.abs_log_cosh_add_sub_taylor_le}
+  \leanok
+  \uses{lem:sg-tal:hop-log-cosh-sqrt}
+\talsource{Section~4.3, (4.60) and (4.63)}
+For $x,u\in\mathbb R$ and $t=\tanh x$,
+\[
+\Bigl|\log\operatorname{ch}(x+u)-\log\operatorname{ch}x-tu-\frac{1-t^2}2u^2+\frac{t(1-t^2)}3u^3\Bigr|\le\frac{u^4}{12}.
+\]
+More generally, if $g(0)=0$ and $|g'(s)|\le c|s|^k$ for all $s$ then $|g(u)|\le c|u|^{k+1}/(k+1)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The general statement follows from monotonicity of $c\,s^{k+1}/(k+1)\pm g(s)$ on $[0,\infty)$ (its derivative is $c s^k\pm g'(s)\ge0$), and the case $u<0$ by applying the case $u\ge0$ to $s\mapsto g(-s)$. Let $R$ be the difference in the display with $u$ as the variable. Then $R(0)=R'(0)=R''(0)=R'''(0)=0$ and the fourth derivative of $R$ is $-2(1-\tanh^2(x+u))(1-3\tanh^2(x+u))$, which is bounded by $2$ in absolute value. Applying the general statement four times gives $|R'''|\le2|u|$, $|R''|\le u^2$, $|R'|\le|u|^3/3$ and $|R|\le u^4/12$.
+\end{proof}
+\begin{remark}[Comparison with the book, (4.60)]\label{rem:sg-tal:hop-log-cosh-taylor}
+The book asserts a fourth-derivative bound $4$ and a remainder $\frac{\beta^4}6R_i(\eta_i\cdot v)^4$ with $|R_i|\le1$. Lean uses the sharper bound $2$ (since $|2(1-s)(3s-1)|\le2$ for $s\in[0,1]$), which gives $u^4/12$; the remainder is proved by elementary integration of the derivative bound instead of Taylor's theorem with the Lagrange remainder, so no iterated derivative of $\log\operatorname{ch}$ is formed.
+\end{remark}
+
+\begin{lemma}[Moments of Gaussian marginals]\label{lem:sg-tal:hop-gaussian-moments}
+  \lean{ProbabilityTheory.integral_sq_gaussianReal_zero_one,
+        ProbabilityTheory.integral_pow_four_gaussianReal_zero_one,
+        ProbabilityTheory.integral_odd_pow_gaussianReal_zero_one,
+        ProbabilityTheory.map_inner_stdGaussian_eq_map_mul,
+        ProbabilityTheory.integral_comp_inner_stdGaussian,
+        ProbabilityTheory.integrable_inner_pow_stdGaussian,
+        ProbabilityTheory.integral_inner_pow_stdGaussian,
+        ProbabilityTheory.integral_map_inv_sqrt_smul_stdGaussian,
+        ProbabilityTheory.integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_mul,
+        ProbabilityTheory.integral_map_inv_sqrt_smul_stdGaussian_comp,
+        ProbabilityTheory.integrable_inner_pow_smul_stdGaussian,
+        ProbabilityTheory.integral_inner_pow_map_inv_sqrt_smul_stdGaussian,
+        ProbabilityTheory.integrable_inner_pow_map_inv_sqrt_smul_stdGaussian,
+        ProbabilityTheory.integral_norm_sq_map_inv_sqrt_smul_stdGaussian,
+        ProbabilityTheory.integrable_norm_sq_map_inv_sqrt_smul_stdGaussian}
+  \leanok
+  \uses{lem:sg-tal:hop-scaled-gaussian}
+\talsource{Section~4.3, proof of Proposition~4.3.3, (4.66)}
+Let $E$ be a finite-dimensional real inner product space of dimension $d$, $g\sim\gamma_E$ standard Gaussian, $s>0$, and $\nu$ the law of $g/\sqrt s$. For $y\sim\mathcal N(0,1)$: $\mathbb Ey^2=1$, $\mathbb Ey^4=3$, $\mathbb Ey^k=0$ for odd $k$. For $w\in E$ and $k\in\mathbb N$ the variable $\langle w,g\rangle$ has the law of $\|w\|y$, so every power is integrable and $\mathbb E\langle w,g\rangle^k=\|w\|^k\mathbb Ey^k$. Under $\nu$,
+\[
+\mathbb E_\nu\langle w,v\rangle=\mathbb E_\nu\langle w,v\rangle^3=0,\quad
+\mathbb E_\nu\langle w,v\rangle^2=\frac{\|w\|^2}s,\quad
+\mathbb E_\nu\langle w,v\rangle^4=\frac{3\|w\|^4}{s^2},\quad
+\mathbb E_\nu\|v\|^2=\frac ds,
+\]
+and $\int f\,d\nu=(s/2\pi)^{d/2}\int e^{-s\|z\|^2/2}f(z)\,dz$; in particular $f$ is $\nu$-integrable as soon as $e^{-s\|z\|^2/2}f$ is Lebesgue integrable.
+\end{lemma}
+\begin{proof}
+  \leanok
+$\mathbb Ey^{k+2}=(k+1)\mathbb Ey^k$ (Gaussian integration by parts) gives the even moments, and symmetry gives the odd ones. The marginal $\langle w,g\rangle$ is a centred Gaussian of variance $\|w\|^2$ (variance of a continuous linear functional of the standard Gaussian). Integrals under $\nu$ are integrals of $f(g/\sqrt s)$ under $\gamma_E$, and $\|v\|^2=\sum_j\langle b_j,v\rangle^2$ for an orthonormal basis $(b_j)_{j\le d}$. The density statement is Lemma~\ref{lem:sg-tal:hop-scaled-gaussian}.
+\end{proof}
+\begin{remark}[Comparison with the book, (4.66)]\label{rem:sg-tal:hop-gaussian-moments}
+The book computes the moments of $\mathbf x\cdot U(\mathbf v)$ over the rotation group (Haar measure) and identifies $c_p=\mathbb Eg^p/\mathbb E\|\mathbf g\|^p$ with a Gaussian trick. Lean never forms a rotation group: it averages directly under the Gaussian $\nu$, where the moments of $\langle w,v\rangle$ are exactly the one-dimensional Gaussian moments (this is what the book's trick computes) and $\mathbb E\|v\|^2=d/s$ replaces $c_2=1/M$. The book's bound $c_4\le3/M^2$ is replaced by the exact $\mathbb E_\nu\langle w,v\rangle^4=3\|w\|^4/s^2$.
+\end{remark}
+
+\begin{theorem}[Tangent lower bound for the partition function, Proposition~4.3.4]\label{thm:sg-tal:hop-partition-tangent}
+  \lean{SpinGlasses.exp_add_le_mul_integral_exp_of_tangent,
+        SpinGlasses.inv_two_pow_mul_sum_exp_eq,
+        SpinGlasses.exp_add_le_inv_two_pow_mul_sum_exp_of_root}
+  \leanok
+  \uses{thm:sg-tal:hop-hs-density-prob, lem:sg-tal:hop-gaussian-moments}
+\talsource{Section~4.3, Proposition~4.3.4, (4.69)--(4.70)}
+Let $E$ be a finite-dimensional real inner product space, $\eta_i\in E$ for $i$ in a finite nonempty set of size $N$, $\beta>0$, $h_i\in\mathbb R$, $q=\beta N$ and $\psi(z)=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,z\rangle+h_i)-\frac q2\|z\|^2$. For every $z_0\in E$ put $g=\beta\sum_i\tanh(\beta\langle\eta_i,z_0\rangle+h_i)\eta_i-qz_0$. Then
+\[
+\exp\Bigl(\psi(z_0)+\frac{\|g\|^2}{2q}\Bigr)\le\Bigl(\frac q{2\pi}\Bigr)^{d/2}\int\exp\psi.
+\]
+Moreover $2^{-N}\sum_\sigma w(\sigma)=(q/2\pi)^{d/2}\int\exp\psi$ for the Hopfield weights. If $\|e\|=1$, $\langle\eta_i,e\rangle=1$, $h_i=h$ and $m=\tanh(\beta m+h)$, then with $b^*=\log\operatorname{ch}(\beta m+h)-\beta m^2/2$ and $\theta=\frac mN\sum_i(\eta_i-e)$,
+\[
+\exp\Bigl(Nb^*+\frac{N\beta}2\|\theta\|^2\Bigr)\le2^{-N}\sum_\sigma w(\sigma).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By convexity of $\log\operatorname{ch}$, $\log\operatorname{ch}(b+x)\ge\log\operatorname{ch}b+\tanh b\,x$, so $\psi(z_0+v)\ge\psi(z_0)+\langle g,v\rangle-\frac q2\|v\|^2$. Integrating $\exp$ of both sides against the translation-invariant Lebesgue measure and completing the square, $\int e^{-\frac q2\|v\|^2+\langle g,v\rangle}dv=(2\pi/q)^{d/2}e^{\|g\|^2/2q}$. The identity for $2^{-N}\sum_\sigma w$ is Theorem~\ref{thm:sg-tal:hop-hs-density-prob} (total mass). At $z_0=me$ the root equation gives $\tanh(\beta\langle\eta_i,z_0\rangle+h)=m$, hence $g=\beta m\sum_i(\eta_i-e)=q\theta$, $\|g\|^2/(2q)=N\beta\|\theta\|^2/2$ and $\psi(z_0)=Nb^*$.
+\end{proof}
+\begin{remark}[Comparison with the book, Proposition~4.3.4]\label{rem:sg-tal:hop-partition-tangent}
+The tangent estimate is proved for an arbitrary centre $z_0$, arbitrary rows in an arbitrary finite-dimensional real inner product space and arbitrary site fields, with no load bound, no random law and no sign structure; the book's (4.70) is the instance $z_0=m^*\mathbf e_1$. The partition function is expressed through $\int\exp\psi$ once, by the density theorem, instead of re-deriving (4.61). The hypothesis $N>0$ is needed (for $N=0$ the Gaussian factor degenerates), and $\beta>0$ is used in the Gaussian integral.
+\end{remark}
+
+\begin{theorem}[Gaussian-averaged lower bound, Proposition~4.3.3 and (4.71)]\label{thm:sg-tal:hop-partition-average}
+  \lean{SpinGlasses.sum_log_cosh_taylor_le,
+        SpinGlasses.rpow_mul_exp_sub_le_mul_integral_exp_of_gaussian_average,
+        SpinGlasses.rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root,
+        SpinGlasses.exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp}
+  \leanok
+  \uses{lem:sg-tal:hop-log-cosh-taylor, lem:sg-tal:hop-gaussian-moments, thm:sg-tal:hop-partition-tangent,
+         lem:sg-tal:hop-root-bounds}
+\talsource{Section~4.3, Proposition~4.3.3, (4.59), (4.61)--(4.68), (4.71)}
+In the setting of $\psi$, $q=\beta N$, $d=\dim E$ above, let $z_0\in E$, $t_i=\tanh(\beta\langle\eta_i,z_0\rangle+h_i)$, $\kappa_i=1-t_i^2$ and let $a>0$ satisfy $q(1-a)d\le\beta^2\sum_i\kappa_i\|\eta_i\|^2$. Then
+\[
+a^{-d/2}\exp\Bigl(\psi(z_0)-\beta^4\sum_i\frac{\|\eta_i\|^4}{4(qa)^2}\Bigr)\le\Bigl(\frac q{2\pi}\Bigr)^{d/2}\int\exp\psi.
+\]
+In the model setting ($\|e\|=1$, $\langle\eta_i,e\rangle=1$, $h_i=h\ge0$, $m=\tanh(\beta m+h)>0$, $a=1-\beta(1-m^2)$) assume $Nd\le\sum_i\|\eta_i\|^2$, $\sum_i\|\eta_i\|^4\le Nd^2$ and $d\le Nm^4$. If $\beta\le2$ then
+\[
+a^{-d/2}\exp\Bigl(Nb^*-\frac94d\Bigr)\le2^{-N}\sum_\sigma w(\sigma),
+\]
+and there is a universal $L>0$ such that for every $\beta>0$, $(La)^{-d/2}\exp(Nb^*)\le2^{-N}\sum_\sigma w(\sigma)$ (this is (4.71)).
+\end{theorem}
+\begin{proof}
+  \leanok
+Put $s=qa$, $\nu$ the Gaussian of variance $1/s$, and $F(v)=\psi(z_0+v)+\frac s2\|v\|^2$. By the Taylor bound of Lemma~\ref{lem:sg-tal:hop-log-cosh-taylor} applied to each $\log\operatorname{ch}(\beta\langle\eta_i,z_0\rangle+h_i+\beta\langle\eta_i,v\rangle)$, $F\ge P$ with
+\[
+P(v)=\psi(z_0)+\langle g,v\rangle+\sum_i\frac{\kappa_i\beta^2}2x_i^2-\frac{q(1-a)}2\|v\|^2-\sum_i\frac{t_i\kappa_i\beta^3}3x_i^3-\sum_i\frac{\beta^4}{12}x_i^4,\qquad x_i=\langle\eta_i,v\rangle,
+\]
+and $g$ as in Theorem~\ref{thm:sg-tal:hop-partition-tangent}. By Lemma~\ref{lem:sg-tal:hop-gaussian-moments}, $\int P\,d\nu=\psi(z_0)+\frac{\beta^2\sum\kappa_i\|\eta_i\|^2-q(1-a)d}{2s}-\beta^4\sum_i\frac{\|\eta_i\|^4}{4s^2}$, and the middle term is $\ge0$ by the hypothesis on $a$. Jensen's inequality for $\exp$ gives $e^{\int P\,d\nu}\le\int e^P\,d\nu\le\int e^F\,d\nu=(s/2\pi)^{d/2}\int e^{\psi}$, where $e^P$ is integrable because $e^P\le e^F$ and $e^F$ is integrable by the density statement of Lemma~\ref{lem:sg-tal:hop-gaussian-moments}. Since $(s/2\pi)^{d/2}=a^{d/2}(q/2\pi)^{d/2}$ the first bound follows. In the model, $\kappa_i=1-m^2$ and $1-a=\beta(1-m^2)$, so the hypothesis on $a$ is $Nd\le\sum\|\eta_i\|^2$; the error is at most $\beta^2d^2/(4Na^2)\le\beta^2dm^4/(4a^2)\le\frac94d$ using $m^2\le\frac32a$ (Lemma~\ref{lem:sg-tal:hop-root-bounds}) and $\beta\le2$. For $\beta\ge2$ use (4.70) and $a\ge\frac23m^2\ge\frac23m_2^2$, with $m_2$ the positive root of $m=\tanh2m$, so $La\ge1$ for $L\ge3/(2m_2^2)$; take $L=\max(e^{9/2},3/(2m_2^2))$.
+\end{proof}
+\begin{remark}[Comparison with the book, Proposition~4.3.3 and (4.71)]\label{rem:sg-tal:hop-partition-average}
+The book proves (4.59) by averaging over the rotation group, a Gaussian-ball lower bound $\gamma(B)\ge1/L$ and an unspecified $L$. Lean averages over the Gaussian $\nu$ itself (no rotation group, no ball estimate), proves the general bound for an arbitrary centre $z_0$, and then obtains an explicit constant: for $\beta\le2$ the factor is $e^{-9d/4}$ (that is $L=e^{9/2}$ in $(1/La)^{d/2}$). The hypotheses $Nd\le\sum\|\eta_i\|^2$ and $\sum\|\eta_i\|^4\le Nd^2$ replace $\|\eta_i\|^2=M$ (sign rows satisfy both with equality), the range $1<\beta\le2$ is relaxed to $0<\beta\le2$, and $\alpha\le m^{*4}$ appears as $d\le Nm^4$ (here $d=M$, $\alpha=M/N$). The remainder $\beta^4/6$ of (4.63) is $\beta^4/12$ (Remark~\ref{rem:sg-tal:hop-log-cosh-taylor}), so the explicit exponent $\frac94d$ is smaller than the book's. The constant in (4.71) for $\beta\ge2$ uses the universal root $m_2$ at $(\beta,h)=(2,0)$.
+\end{remark}
+
+\begin{theorem}[Whole-load operator bound for sign rows, (A.55)--(A.56) at $M\le Na^2$]\label{thm:sg-tal:hop-sign-gram-load}
+  \lean{SpinGlasses.measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load}
+  \leanok
+  \uses{thm:sg-tal:hop-sign-gram-pivot}
+\talsource{Appendix~A.7, (A.55)--(A.56)}
+Let the first pattern be identically $1$ and the other sign entries independent and uniform, with $M$ patterns and $N$ sites. For $0<a\le1$ and $M\le Na^2$, $\|\sum_{i\le N}(\eta_i\otimes\eta_i-\mathrm{id})\|\le1280\,Na$ fails with probability at most $4\exp(-6Na^2)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply the pivot-one bound of Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} with $J$ the set of all $M$ columns and tolerance $t=160Na$, so $8t=1280Na$; the failure probability is at most $4\cdot25^M\exp(-\min(t^2/(1600N),t/16))$. For $a\le1$ one has $\min(t^2/(1600N),t/16)\ge10Na^2$, and $25^M\le e^{4M}\le e^{4Na^2}$ by the load assumption, so the bound is at most $4\exp(4Na^2-10Na^2)=4\exp(-6Na^2)$.
+\end{proof}

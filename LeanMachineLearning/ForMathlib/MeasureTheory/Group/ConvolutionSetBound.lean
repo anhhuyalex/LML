@@ -21,9 +21,9 @@ open MeasureTheory Measure
 namespace MeasureTheory.Measure
 
 /-- **Mass of a sumset under a convolution.** If `A + B ⊆ C` then `μ A * ν B ≤ (μ ∗ ν) C`, for
-s-finite measures on a measurable additive monoid with measurable addition. -/
+measures on a measurable additive monoid with measurable addition (`ν` s-finite). -/
 theorem measure_mul_measure_le_conv {M : Type*} [AddMonoid M] [MeasurableSpace M]
-    [MeasurableAdd₂ M] (μ ν : Measure M) [SFinite μ] [SFinite ν] {A B C : Set M}
+    [MeasurableAdd₂ M] (μ ν : Measure M) [SFinite ν] {A B C : Set M}
     (h : ∀ a ∈ A, ∀ b ∈ B, a + b ∈ C) : μ A * ν B ≤ (μ ∗ ν) C := by
   rw [← Measure.prod_prod]
   refine le_trans (measure_mono (t := (fun x : M × M => x.1 + x.2) ⁻¹' C) ?_)
