@@ -352,7 +352,8 @@ theorem log_cosh_sub_sq_sub_le_of_root_of_le {β h m : ℝ} (hβ : 0 < β) (hh :
   have hucont : Continuous u := continuous_iff_continuousAt.2 fun t => (hud t).continuousAt
   have htan : ∀ t, m ≤ t → Real.tanh (β * t + h) - m ≤ β * (1 - m ^ 2) * (t - m) := fun t ht => by
     have hc := ConcaveOn.le_add_mul_sub_of_hasDerivAt
-      (strictConcaveOn_tanh_mul_add_sub_self hβ hh).concaveOn (mem_Ici.2 hm.le) (hasDerivAt_tanh_mul_add_sub_self β h m) (mem_Ici.2 (hm.le.trans ht))
+      (strictConcaveOn_tanh_mul_add_sub_self hβ hh).concaveOn (mem_Ici.2 hm.le)
+      (hasDerivAt_tanh_mul_add_sub_self β h m) (mem_Ici.2 (hm.le.trans ht))
     rw [hroot, sub_self, zero_add] at hc
     nlinarith [hc]
   have key : u z ≤ u m := by

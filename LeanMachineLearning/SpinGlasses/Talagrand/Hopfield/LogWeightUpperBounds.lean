@@ -17,8 +17,8 @@ Talagrand, Section 4.3. For rows `η i` in a real inner product space, a field `
 `N = card ι`:
 
 * `SpinGlasses.sum_log_cosh_sub_le_of_root`: **Lemma 4.3.7**, (4.80);
-* `SpinGlasses.sum_log_cosh_sub_le_of_root_of_two_mul_le_norm`: the pointwise bound of Proposition 4.3.6,
-  (4.74)--(4.78), for `‖z‖ ≥ 2 m` on the event (4.76).
+* `SpinGlasses.sum_log_cosh_sub_le_of_root_of_two_mul_le_norm`: the pointwise bound of
+  Proposition 4.3.6, (4.74)--(4.78), for `‖z‖ ≥ 2 m` on the event (4.76).
 -/
 
 @[expose] public section

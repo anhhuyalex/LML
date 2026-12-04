@@ -52,7 +52,8 @@ theorem integral_exp_far_le_of_gram (η : ι → E) {β h m : ℝ} (hβ : 0 < β
         β * Fintype.card ι * ‖z‖ ^ 2 / 2) ≤
       Real.exp (Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2 -
           β * (1 - β * (1 - m ^ 2)) * m ^ 2 / 8)) *
-        (32 * Real.pi / (Fintype.card ι * β * (1 - β * (1 - m ^ 2)))) ^ ((finrank ℝ E : ℝ) / 2) := by
+        (32 * Real.pi / (Fintype.card ι * β * (1 - β * (1 - m ^ 2)))) ^
+          ((finrank ℝ E : ℝ) / 2) := by
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   set a : ℝ := 1 - β * (1 - m ^ 2) with ha
   have ha0 : 0 < a := lt_of_lt_of_le (by positivity)
@@ -91,7 +92,7 @@ theorem integral_exp_far_le_of_gram (η : ι → E) {β h m : ℝ} (hβ : 0 < β
 /-- Numerics of the far-mass bound: `a ≥ 2 m² / 3`, `β ≥ 1`, `12 ℓ ≤ L` and `d L ≤ N m⁴` give
 `-(N β a m² / 8) + (d / 2) ℓ ≤ -(N m⁴ / 24)`. -/
 private theorem neg_mul_add_le_neg_div {N m β a d L ℓ : ℝ} (hN : 0 ≤ N) (hβ : 1 ≤ β)
-    (ha : 2 / 3 * m ^ 2 ≤ a) (hℓ : 0 ≤ ℓ) (hd : 0 ≤ d) (hℓL : 12 * ℓ ≤ L)
+    (ha : 2 / 3 * m ^ 2 ≤ a) (hd : 0 ≤ d) (hℓL : 12 * ℓ ≤ L)
     (hdL : d * L ≤ N * m ^ 4) :
     -(N * β * a * m ^ 2 / 8) + d / 2 * ℓ ≤ -(N * m ^ 4 / 24) := by
   have ha0 : 0 ≤ a := le_trans (by positivity) ha
@@ -164,8 +165,9 @@ theorem exists_const_integral_exp_far_le :
   have hsplit : Real.exp (N * (b - β * a * m ^ 2 / 8)) =
       Real.exp (-(N * β * a * m ^ 2 / 8)) * Real.exp (N * b) := by
     rw [← Real.exp_add]; congr 1; ring
-  have hstep : ∫ z in {z : E | 2 * m ≤ ‖z‖}, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h)) -
-      β * Fintype.card ι * ‖z‖ ^ 2 / 2) ≤
+  have hstep : ∫ z in {z : E | 2 * m ≤ ‖z‖},
+      Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h)) -
+        β * Fintype.card ι * ‖z‖ ^ 2 / 2) ≤
       Real.exp (-(N * β * a * m ^ 2 / 8)) * (16 * L₀) ^ p * I := by
     refine hfar.trans ?_
     rw [← hX, hsplit]
@@ -185,7 +187,7 @@ theorem exists_const_integral_exp_far_le :
       exact mul_le_mul_of_nonneg_left (le_max_right 0 _) (by positivity : (0 : ℝ) ≤ p))
   have hdL : d * L ≤ N * m ^ 4 := by
     rwa [le_div_iff₀ hL0] at hα
-  have hnum := neg_mul_add_le_neg_div hNr.le hβ ha23 (le_max_left _ _) hd0 (le_max_right _ _) hdL
+  have hnum := neg_mul_add_le_neg_div hNr.le hβ ha23 hd0 (le_max_right _ _) hdL
   calc Real.exp (-(N * β * a * m ^ 2 / 8)) * (16 * L₀) ^ p
       ≤ Real.exp (-(N * β * a * m ^ 2 / 8)) * Real.exp (p * ℓ) := by gcongr
     _ = Real.exp (-(N * β * a * m ^ 2 / 8) + p * ℓ) := (Real.exp_add _ _).symm

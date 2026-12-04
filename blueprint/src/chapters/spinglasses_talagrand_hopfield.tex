@@ -1168,11 +1168,15 @@ The book asserts concavity of $\varphi$ and $\varphi''\le-\beta/L$ for $x\le2$ w
 \begin{theorem}[The smoothed Gibbs probability has density $\exp\psi/\!\int\!\exp\psi$]\label{thm:sg-tal:hop-hs-density-prob}
   \lean{MeasureTheory.Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac,
         SpinGlasses.hopfield_gibbs_prob_conv_gaussian_eq_withDensity,
-        SpinGlasses.hopfield_gibbs_map_conv_gaussian_eq_withDensity}
+        SpinGlasses.hopfieldSmoothedGibbs,
+        SpinGlasses.hopfield_gibbs_map_conv_gaussian_eq_withDensity,
+        SpinGlasses.measureReal_hopfield_gibbs_map_conv_gaussian,
+        SpinGlasses.measureReal_hopfieldSmoothedGibbs_le_one,
+        SpinGlasses.measurable_measureReal_hopfieldSmoothedGibbs}
   \leanok
   \uses{thm:sg-tal:hop-hs-density}
 \talsource{Section~4.3, (4.57)--(4.58); Section~4.2, Lemma~4.2.1}
-Let $\beta>0$, $N>0$, $h_i\in\mathbb R$, sign patterns $\eta_{ik}$ with rows $\eta_i\in\mathbb R^\kappa$, $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i$, $G'$ the image of the Gibbs measure $\mathrm{count.tilted}(-H)$ under $m$, and $\gamma$ the Gaussian of variance $1/(\beta N)$. Then $\bar G=G'*\gamma$ has Lebesgue density $\exp\psi(z)/\int\exp\psi$, $\psi(z)=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,z\rangle+h_i)-\frac{\beta N}2\|z\|^2$. In particular $\bar G(A)=\int_A\exp\psi/\int\exp\psi$, which is (4.58).
+Let $\beta>0$, $N>0$, $h_i\in\mathbb R$, sign patterns $\eta_{ik}$ with rows $\eta_i\in\mathbb R^\kappa$, $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i$, $G'$ the image of the Gibbs measure $\mathrm{count.tilted}(-H)$ under $m$, and $\gamma$ the Gaussian of variance $1/(\beta N)$. Then $\bar G=G'*\gamma$ has Lebesgue density $\exp\psi(z)/\int\exp\psi$, $\psi(z)=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,z\rangle+h_i)-\frac{\beta N}2\|z\|^2$. In particular $\bar G(A)=\int_A\exp\psi/\int\exp\psi\le1$ for measurable $A$, which is (4.58); the Lean name \texttt{hopfieldSmoothedGibbs} abbreviates $\bar G=G'*\gamma$, and for measurable sign patterns $\omega\mapsto\bar G_\omega(A)$ is measurable because it depends on the patterns only through a finite space.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1352,4 +1356,74 @@ Let $w=\sum_ic_iX_i$. By Cauchy--Schwarz, $\|w\|^4=(\sum_ic_i\langle X_i,w\rangl
 
 \begin{remark}[Scope of Appendix~A.9 and Proposition~4.5.12 bounds]\label{rem:sg-tal:hop-appendix-scope}
 Proposition~A.9.5 in the book assumes $0<a<1$; the Lean proof holds for all $a\ge0$ using $s=160\max(Na^2,\sqrt{NN_0}\,a)$, and handles $a=0$ and $N_0=0$ directly. For Proposition~4.5.12, the book's printed inequality $T=\max_\sigma\|m(\sigma)\|^2\le LM/N$ cannot hold uniformly in small $\alpha=M/N$, since choosing $\sigma$ aligned with the first pattern gives $m_1(\sigma)=1$ and hence $T\ge1$; the $a=1$ operator bound gives the true high-probability bound $T\le 1281$ (used with $M\le N$) via the general inner-product norm bound of Theorem~\ref{thm:sg-tal:hop-magnetization-norm}.
+\end{remark}
+
+\begin{lemma}[Pointwise bound for $\psi$ outside the ball of radius $2m$, (4.74)--(4.78)]\label{lem:sg-tal:hop-log-weight-far}
+  \lean{Real.log_cosh_sub_sq_sub_le_of_root_of_le,
+        Real.monotoneOn_log_cosh_mul_sqrt_add,
+        Real.sum_log_cosh_mul_add_le_mul_log_cosh_mul_sqrt_add,
+        SpinGlasses.sum_log_cosh_sub_le_of_root_of_two_mul_le_norm}
+  \leanok
+  \uses{lem:sg-tal:hop-log-cosh-sqrt, lem:sg-tal:hop-root-bounds}
+\talsource{Section~4.3, proof of Proposition~4.3.6, (4.74)--(4.78)}
+Let $\beta>0$, $h\ge0$, $m>0$ with $m=\tanh(\beta m+h)$, $a=1-\beta(1-m^2)$, $b=\log\operatorname{ch}(\beta m+h)-\beta m^2/2$, $N=|\iota|>0$ and rows $\eta_i$ in a real inner product space. If $\|z\|\ge2m$ and $\sum_i\langle\eta_i,z\rangle^2\le(1+a/8)N\|z\|^2$, then
+\[
+\psi(z)=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,z\rangle+h)-\frac{\beta N}2\|z\|^2\le Nb-\frac{N\beta a}{16}\|z\|^2 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Write $\Phi(t)=\log\operatorname{ch}(\beta t+h)-\beta t^2/2$ and $\varphi(x)=\log\operatorname{ch}(\beta\sqrt x+h)$.
+
+\emph{Step 1 (one-sided quadratic bound).} The function $g(t)=\tanh(\beta t+h)-t$ is concave on $[0,\infty)$ with $g(m)=0$ and $g'(m)=\beta(1-m^2)-1$, so $\tanh(\beta t+h)-m\le\beta(1-m^2)(t-m)$ for $t\ge m$. With $\kappa=\beta a$ and $u(t)=\Phi(t)+\frac\kappa2(t-m)^2$,
+\[
+u'(t)=\beta\bigl(\tanh(\beta t+h)-m\bigr)-\beta^2(1-m^2)(t-m)\le0\qquad(t\ge m),
+\]
+so $u$ is nonincreasing on $[m,\infty)$ and $\Phi(t)\le b-\frac{\beta a}2(t-m)^2$ for $t\ge m$.
+
+\emph{Step 2 (Jensen).} Since $|\beta p+h|\le\beta|p|+h$ and $\operatorname{ch}$ is even and increasing on $[0,\infty)$, $\log\operatorname{ch}(\beta p+h)\le\varphi(p^2)$. The function $\varphi$ is concave (Lemma~\ref{lem:sg-tal:hop-log-cosh-sqrt}) and nondecreasing on $[0,\infty)$, so with $p_i=\langle\eta_i,z\rangle$ and $Y=(1+a/8)\|z\|^2$,
+\[
+\sum_i\log\operatorname{ch}(\beta p_i+h)\le\sum_i\varphi(p_i^2)\le N\varphi\Bigl(\frac1N\sum_ip_i^2\Bigr)\le N\varphi(Y).
+\]
+
+\emph{Step 3 (conclusion).} Put $t=\sqrt Y\ge\|z\|\ge2m$, so $t-m\ge t/2\ge\|z\|/2$ and $(t-m)^2\ge\|z\|^2/4$. Since $\varphi(Y)=\Phi(t)+\beta Y/2$, Step~1 gives
+\[
+\varphi(Y)\le b+\frac{\beta}2\Bigl(1+\frac a8\Bigr)\|z\|^2-\frac{\beta a}8\|z\|^2,
+\]
+and therefore $\psi(z)\le N\varphi(Y)-\frac{\beta N}2\|z\|^2\le Nb-\frac{N\beta a}{16}\|z\|^2$.
+\end{proof}
+\begin{remark}[Comparison with the book, (4.74)--(4.78)]\label{rem:sg-tal:hop-log-weight-far}
+The book writes the Gram bound (4.76) as an event for all $z$; Lean needs it only at the point $z$. Instead of $f''(t)\le f''(m)=-\beta a$ for $t\ge m$ (the second derivative of $f=\Phi$ decreases), Lean uses the concavity of $t\mapsto\tanh(\beta t+h)-t$ and the sign of $u'$; the resulting inequality $\Phi(t)\le b-\frac{\beta a}2(t-m)^2$ is the same. The book's $\sqrt{1+a/8}\,\|z\|$ is $t=\sqrt Y$ here. The coefficient $a>0$ is automatic: $a\ge\frac23m^2$ for every positive root (Lemma~\ref{lem:sg-tal:hop-root-bounds}).
+\end{remark}
+
+\begin{theorem}[The mass outside the ball of radius $2m$, Proposition~4.3.6]\label{thm:sg-tal:hop-far-mass}
+  \lean{SpinGlasses.integral_exp_far_le_of_gram,
+        SpinGlasses.exists_const_integral_exp_far_le,
+        MeasureTheory.integral_le_measureReal_lt_add,
+        SpinGlasses.exists_const_measureReal_far_mass_gt_le,
+        SpinGlasses.exists_const_integral_measureReal_far_mass_le}
+  \leanok
+  \uses{lem:sg-tal:hop-log-weight-far, thm:sg-tal:hop-partition-average, thm:sg-tal:hop-sign-gram-load,
+        thm:sg-tal:hop-hs-density-prob}
+\talsource{Section~4.3, Proposition~4.3.6, (4.79)}
+There is a universal $L\ge1$ such that the following hold; $b$, $a$, $\psi$ as in Lemma~\ref{lem:sg-tal:hop-log-weight-far}, $A=\{z:\|z\|\ge2m\}$, $d=\dim E$.
+\begin{enumerate}
+\item (Deterministic.) Let $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)>0$, rows with a common unit direction $e$ ($\langle\eta_i,e\rangle=1$), $Nd\le\sum_i\|\eta_i\|^2$, $\sum_i\|\eta_i\|^4\le Nd^2$, $d\le Nm^4/L$ and $\sum_i\langle\eta_i,z\rangle^2\le(1+a/8)N\|z\|^2$ for all $z$. Then $\int_A\exp\psi\le\exp(-Nm^4/24)\int\exp\psi$. Without the load assumption and (4.71), $\int_A\exp\psi\le\exp\bigl(N(b-\beta am^2/8)\bigr)(32\pi/(N\beta a))^{d/2}$ (4.79).
+\item (Probabilistic.) Let the first pattern be identically $1$ and the other signs independent and uniform, $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)>0$ and $M\le Nm^4/L$. Then $\bar G(A)>\exp(-Nm^4/24)$ with probability at most $4\exp(-6N(m^2/15360)^2)$, and if the signs are measurable, $\mathbb E\,\bar G(A)\le4\exp(-6N(m^2/15360)^2)+\exp(-Nm^4/24)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (integral over $A$).} On $A$, $\|z\|^2\ge4m^2$, so Lemma~\ref{lem:sg-tal:hop-log-weight-far} gives $\psi(z)\le N(b-\beta am^2/8)-\frac{N\beta a}{32}\|z\|^2$ (split $\frac{N\beta a}{16}\|z\|^2$ into two halves, bound one half by $\frac{N\beta a}8m^2$). Integrating the Gaussian $\exp(-\frac{N\beta a}{32}\|z\|^2)$ over $E$ gives (4.79).
+
+\emph{Step 2 (comparison with the partition function).} By (4.71) of Theorem~\ref{thm:sg-tal:hop-partition-average}, $\int\exp\psi\ge(q/2\pi)^{-d/2}(L_0a)^{-d/2}e^{Nb}$, $q=\beta N$. Dividing, the factors $a$ cancel and
+\[
+\frac{\int_A\exp\psi}{\int\exp\psi}\le e^{-N\beta am^2/8}(16L_0)^{d/2}.
+\]
+With $a\ge\frac23m^2$ and $\beta\ge1$, $N\beta am^2/8\ge Nm^4/12$; with $\ell=\max(0,\log(16L_0))$ and $L\ge\max(1,12\ell)$, $d\le Nm^4/L$ gives $\frac d2\ell\le Nm^4/24$. Hence the ratio is at most $\exp(-Nm^4/24)$.
+
+\emph{Step 3 (the Gram event).} Take $a'=m^2/15360\le1$. If $M\le Na'^2$, Theorem~\ref{thm:sg-tal:hop-sign-gram-load} gives $\|\sum_i(\eta_i\otimes\eta_i-\mathrm{id})\|\le1280Na'=Nm^2/12\le Na/8$ outside probability $4\exp(-6Na'^2)$, and then $\sum_i\langle\eta_i,z\rangle^2\le(N+Na/8)\|z\|^2$ for all $z$. The load assumption with $L\ge15360^2$ gives $M\le Na'^2$. For sign rows $\|\eta_i\|^2=M$, so the row conditions hold with equality. By Theorem~\ref{thm:sg-tal:hop-hs-density-prob}, $\bar G(A)=\int_A\exp\psi/\int\exp\psi$, which proves the tail bound. Finally $\mathbb E\,\bar G(A)\le\mathbb P(\bar G(A)>\delta)+\delta$ for $0\le\bar G\le1$ (Lean: \texttt{integral\_le\_measureReal\_lt\_add}).
+\end{proof}
+\begin{remark}[Comparison with the book, Proposition~4.3.6]\label{rem:sg-tal:hop-far-mass}
+The book states $\mathbb E\bar G(A)\le K\exp(-N/K)$ with $K$ depending on $\beta,h$ and $\alpha\le m^{*4}/L$, via the events ``overwhelming probability'' with unspecified constants. Lean makes both probabilities explicit in $m$: failure probability $4\exp(-6N(m^2/15360)^2)$ and mass $\exp(-Nm^4/24)$; as $m>0$ depends only on $(\beta,h)$ both are of the form $K\exp(-N/K)$. The book's split of $\frac{N\beta a}{16}\|z\|^2$ into halves gives $(8/a)^{M/2}$; Lean splits the exponent as $\frac{N\beta a}{32}\|z\|^2$ for both terms and the factor $a$ cancels exactly against (4.71) (the book uses $a^*\ge m^{*2}/L$ from (4.38) instead). The book takes $\beta>1$; Lean takes $\beta\ge1$ in the load statements ($\beta\ge1$ is used only to bound $\beta m^4\ge m^4$) and $\beta>0$ in the integral bound (4.79). The signs are required measurable only for the expected-mass form. The Lean statement is for constant field $h$, as the root $m=\tanh(\beta m+h)$ requires.
 \end{remark}
