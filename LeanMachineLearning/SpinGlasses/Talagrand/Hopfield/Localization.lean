@@ -17,10 +17,12 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.TruncatedPenalt
 Talagrand, Section 4.3, Proposition 4.3.13, (4.108). Write `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h) -
 β N ‖z‖² / 2` and `Q z = ∑ i, ⟪η i, z⟫² - N ‖z‖²`.
 
-* `SpinGlasses.exists_const_measureReal_smoothedGibbs_le_of_penalty`: for fixed rows, if the truncated
-  penalty `∑ i, min d ((⟪η i, z⟫² - m²)²)` is at least `T` on a measurable set `A`, then
-  `Ḡ A ≤ (β N L a / 2 π) ^ (d / 2) exp (-β T / 512) ∫_A exp (β Q z / 2)`, combining the pointwise bound
-  (4.80), the density formula (4.58) and the partition lower bound (4.71).
+* `SpinGlasses.exists_const_measureReal_smoothedGibbs_le_of_penalty`: for fixed rows, if the
+  truncated penalty `∑ i, min d ((⟪η i, z⟫² - m²)²)` is at least `T` on a measurable set `A`, then
+  `Ḡ A ≤ (β N L a / 2 π) ^ (d / 2) exp (-β T / 512) ∫_A exp (β Q z / 2)`, combining the pointwise
+  bound (4.80), the density formula (4.58) and the partition lower bound (4.71).
+* `SpinGlasses.exists_const_measureReal_smoothedGibbs_gt_le`: **Proposition 4.3.13** for the
+  Hopfield sign patterns, from Proposition 4.3.8 and Lemma 4.3.11.
 -/
 
 @[expose] public section
@@ -32,13 +34,13 @@ universe u v w
 
 namespace SpinGlasses
 
-/-- **The deterministic part of Proposition 4.3.13, (4.108).** There is a universal `L > 0` such that
-for rows `η` in a finite-dimensional inner product space with a unit vector `e` with `⟪η i, e⟫ = 1`
-and the row-norm conditions of (4.71), `β ≥ 1`, `h ≥ 0`, `m = tanh (β m + h) > 0`, `d ≤ N m⁴`
-(`d = dim E`, `N = card ι`), `0 ≤ d' ≤ 1` and a measurable set `A` on which
-`T ≤ ∑ i, min d' ((⟪η i, z⟫² - m²)²)`, we have
-`Ḡ A ≤ (β N / 2π * (L a)) ^ (d / 2) exp (-β T / 512) ∫_A exp (β / 2 * (∑ i, ⟪η i, z⟫² - N ‖z‖²))`,
-`a = 1 - β (1 - m²)`, provided the last integrand is integrable on `A`. -/
+/-- **The deterministic part of Proposition 4.3.13, (4.108).** There is a universal `L > 0` such
+that the following holds. Let `η` be rows in a finite-dimensional inner product space `E` with a
+unit vector `e` with `⟪η i, e⟫ = 1` and the row-norm conditions of (4.71), let `β ≥ 1`, `h ≥ 0`,
+`m = tanh (β m + h) > 0` with `dim E ≤ N m⁴` (`N = card ι`), `0 ≤ d ≤ 1`, and let `A` be a
+measurable set on which `T ≤ ∑ i, min d ((⟪η i, z⟫² - m²)²)`. If `exp (β Q / 2)` is integrable on
+`A`, `Q z = ∑ i, ⟪η i, z⟫² - N ‖z‖²`, then, with `a = 1 - β (1 - m²)`,
+`Ḡ A ≤ (β N / 2π * (L a)) ^ (dim E / 2) exp (-β T / 512) ∫_A exp (β Q z / 2)`. -/
 theorem exists_const_measureReal_smoothedGibbs_le_of_penalty :
     ∃ L : ℝ, 0 < L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι] [DecidableEq ι]
       [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -48,16 +50,16 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_penalty :
       Fintype.card ι * (finrank ℝ E : ℝ) ≤ ∑ i, ‖η i‖ ^ 2 →
       ∑ i, ‖η i‖ ^ 4 ≤ Fintype.card ι * (finrank ℝ E : ℝ) ^ 2 →
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * m ^ 4 →
-      ∀ {d T : ℝ}, 0 ≤ d → d ≤ 1 → ∀ {A : Set E}, MeasurableSet A →
+      ∀ {T : ℝ}, ∀ {A : Set E}, MeasurableSet A →
       IntegrableOn (fun z => Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - Fintype.card ι * ‖z‖ ^ 2))) A →
-      (∀ z ∈ A, T ≤ ∑ i, min d ((⟪η i, z⟫ ^ 2 - m ^ 2) ^ 2)) →
+      (∀ z ∈ A, T ≤ ∑ i, min 1 ((⟪η i, z⟫ ^ 2 - m ^ 2) ^ 2)) →
       (hopfieldSmoothedGibbs β (fun _ => h) η).real A ≤
         (β * Fintype.card ι / (2 * Real.pi) * (L * (1 - β * (1 - m ^ 2)))) ^
             ((finrank ℝ E : ℝ) / 2) * Real.exp (-(β * T / 512)) *
           ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - Fintype.card ι * ‖z‖ ^ 2)) := by
   obtain ⟨L, hL0, hL⟩ := exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp.{u, v}
   refine ⟨L, hL0, ?_⟩
-  intro ι E _ _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hrow2 hrow4 hα d T hd0 hd1 A hA hint
+  intro ι E _ _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hrow2 hrow4 hα T A hA hint
     hT
   have hβ0 : 0 < β := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
@@ -76,8 +78,7 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_penalty :
       β * N * ‖z‖ ^ 2 / 2) ≤ Real.exp (N * b) * Real.exp (-(β * T / 512)) *
         Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) := fun z hz => by
     have h1 := sum_log_cosh_sub_le_of_root η hβ hh hm hroot z
-    have h2 : T ≤ ∑ i, min 1 ((⟪η i, z⟫ ^ 2 - m ^ 2) ^ 2) :=
-      (hT z hz).trans (Finset.sum_le_sum fun i _ => min_le_min_right _ hd1)
+    have h2 := hT z hz
     rw [← Real.exp_add, ← Real.exp_add]
     refine Real.exp_le_exp.2 ?_
     nlinarith [mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ β / 512)]
@@ -142,8 +143,8 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
           Real.exp (-(Fintype.card ι * (ξ ^ 2 * m ^ 4) / L)) := by
   obtain ⟨L₁, hL₁0, hL₁⟩ := exists_const_measureReal_smoothedGibbs_le_of_penalty.{u, v}
   refine ⟨max L₁ 3317760, le_trans (by norm_num) (le_max_right _ _), ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h m hβ hh hm hroot hN hload ξ ρ z₀ hξ0 hξ1 hρ hr A hA
-    hAB hAz
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h m hβ hh hm hroot hN hload ξ ρ z₀ hξ0 hξ1 hρ hr A
+    hA hAB hAz
   classical
   have hβ0 : 0 < β := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
@@ -196,7 +197,8 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
   set T : ℝ := N * (ξ ^ 2 * m ^ 4) / L - M * Real.log (1 + L * ρ / (ξ * m)) with hT
   have hsqrt : Real.sqrt (ξ ^ 2 * m ^ 4) = ξ * m ^ 2 := by
     rw [show ξ ^ 2 * m ^ 4 = (ξ * m ^ 2) ^ 2 by ring, Real.sqrt_sq (by positivity)]
-  have hTz : ∀ z ∈ A, T ≤ ∑ i, min (ξ ^ 2 * m ^ 4) ((⟪rows i, z⟫ ^ 2 - m ^ 2) ^ 2) := fun z hz => by
+  have hTz' : ∀ z ∈ A, T ≤ ∑ i, min 1 ((⟪rows i, z⟫ ^ 2 - m ^ 2) ^ 2) := fun z hz => by
+    refine le_trans ?_ (Finset.sum_le_sum fun i _ => min_le_min_right _ hd1)
     have h1 := hlow' z (hAB hz)
     have hR := sq_mul_pow_four_div_le_integral_min_inner_sq_sub_sq hm.le hξ0.le hξ1 (hAz z hz)
     have hlog : Real.log (1 + ρ / ε) ≤ Real.log (1 + L * ρ / (ξ * m)) := by
@@ -208,7 +210,37 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
     rw [hsqrt] at h1
     have herr : 8 * (ξ * m ^ 2) * ε * (2 * m) * (2 * N) + 4 * (ξ * m ^ 2) * ε * (2 * m) * N =
         U / 82944 := by rw [hε, hU]; field_simp; ring
-    sorry
-  sorry
+    have e1 : N * (ξ ^ 2 * m ^ 4 / 10368) = U / 10368 := by rw [hU]; ring
+    linarith [mul_le_mul_of_nonneg_left hR hNr.le, mul_le_mul_of_nonneg_left hlog hM0]
+  -- the rows satisfy the hypotheses of (4.71)
+  have hnorm : ∀ i, ‖rows i‖ ^ 2 = M := fun i => norm_sq_sign_row _
+  have hrow2 : N * (finrank ℝ (EuclideanSpace ℝ κ) : ℝ) ≤ ∑ i, ‖rows i‖ ^ 2 := by
+    simp only [finrank_euclideanSpace, hnorm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    exact le_rfl
+  have hrow4 : ∑ i, ‖rows i‖ ^ 4 ≤ N * (finrank ℝ (EuclideanSpace ℝ κ) : ℝ) ^ 2 := by
+    have : ∀ i, ‖rows i‖ ^ 4 = M ^ 2 := fun i => by
+      rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hnorm i]
+    simp only [finrank_euclideanSpace, this, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    exact le_rfl
+  have hηe : ∀ i, ⟪rows i, EuclideanSpace.single k₀ (1 : ℝ)⟫ = 1 := fun i => by
+    simp [hrows, EuclideanSpace.inner_single_right, hpiv]
+  have hcont : Continuous fun z : EuclideanSpace ℝ κ =>
+      Real.exp (β / 2 * (∑ i, ⟪rows i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) := by fun_prop
+  have hint : IntegrableOn (fun z : EuclideanSpace ℝ κ =>
+      Real.exp (β / 2 * (∑ i, ⟪rows i, z⟫ ^ 2 - N * ‖z‖ ^ 2))) A :=
+    (hcont.continuousOn.integrableOn_compact (isCompact_closedBall z₀ ρ)).mono_set hAB
+  have hmain := hL₁ rows hβ hN hh hm (e := EuclideanSpace.single k₀ (1 : ℝ)) (by simp) hηe hroot
+    hrow2 hrow4 (by rwa [finrank_euclideanSpace]) hA hint hTz'
+  rw [finrank_euclideanSpace] at hmain
+  have hK0 : 0 ≤ ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪rows i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) :=
+    integral_nonneg fun z => (Real.exp_pos _).le
+  have hbase : (β * N / (2 * Real.pi) * (L₁ * (1 - β * (1 - m ^ 2)))) ^ (M / 2) ≤
+      (β * N / (2 * Real.pi) * (L * (1 - β * (1 - m ^ 2)))) ^ (M / 2) :=
+    Real.rpow_le_rpow (by positivity)
+      (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hLL ha0.le) (by positivity))
+      (by positivity)
+  have := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hbase (Real.exp_pos
+    (-(β * T / 512))).le) hK0
+  exact absurd hω (not_lt.2 (hmain.trans this))
 
 end SpinGlasses

@@ -1587,3 +1587,30 @@ If $\xi m=0$ the right side is $0$. Otherwise Theorem~\ref{thm:sg-tal:hop-near-a
 \begin{remark}[Comparison with the book, Lemma~4.3.11]\label{rem:sg-tal:hop-truncated-away-from-axes}
 The book proves $R_d(z)\ge\xi^2m^{*4}/L$ for $0\le\xi\le1$ and $d=\xi^2m^{*4}$ with an unspecified $L$; here $L=10368=16\cdot648$. The radius $m\ge0$ need not be positive and $\xi=0$ is allowed (both trivial). The geometric step needs $\xi>0$ for the strict inequality $<\xi m$ and $m>0$ for the divisions.
 \end{remark}
+
+\begin{theorem}[The integral estimate for the smoothed Gibbs measure, Proposition~4.3.13, (4.108)]\label{thm:sg-tal:hop-integral-estimate}
+  \lean{SpinGlasses.exists_const_measureReal_smoothedGibbs_le_of_penalty,
+        SpinGlasses.exists_const_measureReal_smoothedGibbs_gt_le}
+  \leanok
+  \uses{thm:sg-tal:hop-log-weight-upper, thm:sg-tal:hop-hs-density-prob, thm:sg-tal:hop-partition-average,
+        thm:sg-tal:hop-truncated-ball, thm:sg-tal:hop-truncated-away-from-axes,
+        thm:sg-tal:hop-sign-gram-load}
+\talsource{Section~4.3, Proposition~4.3.13, (4.108)}
+Let $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)>0$, $a=1-\beta(1-m^2)$, $N=|\iota|$, $M=|\kappa|$.
+(1) (Fixed rows.) There is a universal $L>0$ such that for rows $\eta_i$ in a finite-dimensional inner product space of dimension $d$ with the row conditions of Theorem~\ref{thm:sg-tal:hop-partition-average}, $d\le Nm^4$, and a measurable set $A$ on which $\sum_i\min(1,(\langle\eta_i,z\rangle^2-m^2)^2)\ge T$ and $\exp(\frac\beta2Q)$ is integrable, $Q(z)=\sum_i\langle\eta_i,z\rangle^2-N\|z\|^2$,
+\[
+\bar G(A)\le\Bigl(\frac{\beta N}{2\pi}La\Bigr)^{d/2}e^{-\beta T/512}\int_A\exp\Bigl(\frac\beta2Q(z)\Bigr)dz .
+\]
+(2) (Sign patterns.) There is a universal $L\ge1$ such that, for the Hopfield sign array $\zeta$ (first pattern identically $1$, other entries independent uniform), if $M\le Nm^4/L$, $0<\xi\le1$, $A$ is a measurable subset of a ball $\bar B(z_0,\rho)\subset\{\|z\|\le2m\}$ and $\|z\pm me_k\|\ge\xi m$ for all $z\in A$ and $k\le M$, then outside an event of probability at most $4e^{-6N/1280^2}+e^{-N\xi^2m^4/L}$,
+\[
+\bar G(A)\le\Bigl(\frac{\beta N}{2\pi}La\Bigr)^{M/2}\exp\Bigl(-\frac\beta{512}\Bigl(\frac{N\xi^2m^4}L-M\log\Bigl(1+\frac{L\rho}{\xi m}\Bigr)\Bigr)\Bigr)\int_A\exp\Bigl(\frac\beta2Q(z)\Bigr)dz .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Theorem~\ref{thm:sg-tal:hop-log-weight-upper}, $\psi(z)\le Nb^*+\frac\beta2Q(z)-\frac\beta{512}\sum_i\min(1,\cdot)$ and so $\int_Ae^\psi\le e^{Nb^*}e^{-\beta T/512}\int_Ae^{\beta Q/2}$. By Theorem~\ref{thm:sg-tal:hop-hs-density-prob}, $\bar G(A)=\int_Ae^\psi/\int e^\psi$, and by Theorem~\ref{thm:sg-tal:hop-partition-average} (4.71), $\int e^\psi\ge(\frac q{2\pi}La)^{-d/2}e^{Nb^*}$, $q=\beta N$.
+(2) Take $d'=\xi^2m^4\le1$, $\varepsilon=\xi m/3317760$, $r=2m$, $\Lambda=2N$ and $t=N\xi^2m^4/82944$ in Theorem~\ref{thm:sg-tal:hop-truncated-ball}. The Gram bound $\sum_i\langle\eta_i,w\rangle^2\le2N\|w\|^2$ fails with probability at most $4e^{-6N/1280^2}$ by Theorem~\ref{thm:sg-tal:hop-sign-gram-load} with $a=1/1280$, since $M\le Nm^4/L\le N/1280^2$. On the complement of the two bad events every $z\in A$ satisfies, by Theorem~\ref{thm:sg-tal:hop-truncated-away-from-axes} ($R_{d'}(z)\ge\xi^2m^4/10368$), $\sum_i\min(d',\cdot)\ge\frac{N\xi^2m^4}{20736}-M\log(1+\rho/\varepsilon)-\frac{N\xi^2m^4}{82944}-\frac{N\xi^2m^4}{82944}\ge\frac{N\xi^2m^4}L-M\log(1+L\rho/(\xi m))$ because the net error $(8\Lambda+4N)\sqrt{d'}\varepsilon r=40N\xi m^3\varepsilon=N\xi^2m^4/82944$, $\sqrt{d'}=\xi m^2$, and $L\ge3317760$. Apply (1) with $T=N\xi^2m^4/L-M\log(1+L\rho/(\xi m))$, using $\min(1,x)\ge\min(d',x)$ for $d'\le1$.
+\end{proof}
+\begin{remark}[Comparison with the book, Proposition~4.3.13]\label{rem:sg-tal:hop-integral-estimate}
+The book states (4.108) ``with overwhelming probability'' under $\alpha\le m^{*4}/L$ with unspecified constants and the factor $(La^*)^{M/2}W$; Lean writes $W$ explicitly ($\bigl(\frac{\beta N}{2\pi}\bigr)^{M/2}$ is the Gaussian normalization of $\gamma$), uses $\beta/512$ from Lemma~4.3.7, keeps the Gram event as a separate failure probability $4e^{-6N/1280^2}$ (part (2) fixes $\Lambda=2N$; the book's $\xi<1$ is $\xi\le1$ here), and records explicit probabilities. The fixed-row part (1) holds for any rows in any finite-dimensional inner product space, with truncation level $1$ (a smaller level $d'\le1$ only decreases the sum, so it is covered), and needs integrability of $\exp(\beta Q/2)$ on $A$, which part (2) derives from boundedness of $A$.
+\end{remark}
