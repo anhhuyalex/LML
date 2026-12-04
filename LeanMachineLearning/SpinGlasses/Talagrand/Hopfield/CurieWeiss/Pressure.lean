@@ -147,11 +147,11 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn_of_nonneg {β h t₀ : ℝ
   have := tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn β h ht₀ hmax
   rwa [(tanh_mul_add_eq_of_isMaxOn hβ ht₀ hmax).2.1] at this
 
-/-- **The pressure at a positive root** (Talagrand, Section 4.1, (4.12), (4.27)): for `β ≥ 0`, a
-field `h > 0`, or `h = 0` with `β > 1`, and a positive root `m = tanh (β m + h)`,
+/-- **The pressure at a positive root** (Talagrand, Section 4.1, (4.12), (4.27)): for `β ≥ 0`,
+`h ≥ 0` and a positive root `m = tanh (β m + h)`,
 `N⁻¹ log Z_N → log 2 + (log cosh (β m + h) - β m² / 2)`. -/
-theorem tendsto_inv_mul_log_sum_exp_sq_add_of_root {β h m : ℝ} (hβ : 0 ≤ β)
-    (hcase : 0 < h ∨ (h = 0 ∧ 1 < β)) (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) :
+theorem tendsto_inv_mul_log_sum_exp_sq_add_of_root {β h m : ℝ} (hβ : 0 ≤ β) (hh : 0 ≤ h)
+    (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
         Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))))
       atTop (𝓝 (Real.log 2 + (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2))) := by
@@ -160,9 +160,14 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_root {β h m : ℝ} (hβ : 0 ≤ �
     rw [hroot] at this
     exact ⟨this.1, this.2⟩
   refine tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn_of_nonneg hβ hmem ?_
-  rcases hcase with hh | ⟨rfl, hβ1⟩
-  · exact (isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh hm hroot hmem).2 rfl
-  · exact (isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ1 hm (by simpa using hroot) hmem).2
-      (Or.inl rfl)
+  rcases hh.eq_or_lt with rfl | hh'
+  · have hβ' : 0 < β := by
+      refine hβ.lt_of_ne fun h0 => ?_
+      rw [← h0] at hroot
+      simp at hroot
+      linarith
+    exact (isMaxOn_sq_add_binEntropy_iff_of_one_lt (Real.one_lt_of_root_of_eq_zero hβ' hm
+      (by simpa using hroot)) hm (by simpa using hroot) hmem).2 (Or.inl rfl)
+  · exact (isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh' hm hroot hmem).2 rfl
 
 end SpinGlasses

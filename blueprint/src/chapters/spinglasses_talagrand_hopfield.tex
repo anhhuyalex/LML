@@ -264,6 +264,17 @@ $\cosh(\beta s)\ge1+\beta^2s^2/2=\frac{\beta+1}2$, so $\log\cosh(\beta s)\ge1-\f
 Finally $\varphi$ is even when $h=0$, so $m$ and $-m$ are both maximizers.
 \end{proof}
 
+\begin{remark}[Comparison with the book: maximizers]\label{rem:sg-tal:hop-maximizers-comparison}
+\talsource{Section~4.1, (4.8), (4.9), (A.26)}
+The book takes $\beta>0$ and $h\ge0$ and obtains the equation $t=\tanh(\beta t+h)$ by differentiating $F_{\beta,h}$ at an interior maximizer after
+excluding the endpoints, where $\mathcal I'$ is infinite. The Lean statements need neither the exclusion nor a derivative of the entropy: the upper bound in
+Proposition~\ref{prop:sg-tal:hop-maximizers}(1) holds for all real $\beta,h,s$ and the root equation is the equality case of the Legendre inequality. The
+sign condition $\beta\ge0$ is used only to discard the term $\frac\beta2(t-s)^2$ (so $\beta=0$ is included; the book's $\beta>0$ is weaker). The
+selection statements take the positive root $m$ as a hypothesis rather than an existence step; its existence is Proposition~\ref{prop:sg-tal:hop-positive-root}. They
+are stated for points $t\in[-1,1]$ because a maximizer on a set need not lie in it. The maximization form of (A.26) is part~(2): the maximizers of
+$\varphi$ also maximize $\psi$, and $\max\varphi=\log2+\max\psi$ at those points. Not proved: the converse that every maximizer of $\psi$ gives a maximizer of $\varphi$.
+\end{remark}
+
 \begin{proposition}[Critical behaviour]\label{prop:sg-tal:hop-critical-asymptotic}
 \talsource{Section~4.1, (4.11)}
 Let $m^*(\beta)>0$ be the positive root of $t=\tanh(\beta t)$ for $\beta>1$. Then $m^*(\beta)\to0$ as $\beta\to1^+$ and
@@ -326,12 +337,23 @@ any sequence of finite spin index types whose cardinalities tend to infinity.
 \end{proof}
 
 \begin{proposition}[The value of the pressure]\label{prop:sg-tal:hop-pressure-value}
+  \lean{SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn_of_nonneg,
+        SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_root}
+  \leanok
+  \uses{thm:sg-tal:hop-pressure, prop:sg-tal:hop-maximizers}
 \talsource{Section~4.1, (4.12), (4.13), (4.27)}
-If $h\ge0$ and $m$ is a maximizer as in Proposition~\ref{prop:sg-tal:hop-maximizers}, the limit of Theorem~\ref{thm:sg-tal:hop-pressure}
-equals $\log2+b^*$ with $b^*$ from Lemma~\ref{lem:sg-tal:hop-legendre}. (For a positive root $m$ this is
-Corollary~\ref{cor:sg-tal:hop-pressure-from-412}, which uses Lemma~4.1.2 instead; the identification of the maximizers of $F$ with the roots is
-not yet formalized.)
+Let $\beta\ge0$. If $t_0\in[-1,1]$ maximizes $\varphi$ on $[-1,1]$, the limit of Theorem~\ref{thm:sg-tal:hop-pressure} equals
+$\log2+b^*$ with $b^*=\log\cosh(\beta t_0+h)-\frac\beta2t_0^2$. In particular, for $h\ge0$ and a positive root $m=\tanh(\beta m+h)$ one has
+\[
+\frac1N\log Z_N(\beta,h)\longrightarrow\log2+\log\cosh(\beta m+h)-\frac\beta2m^2 .
+\]
 \end{proposition}
+\begin{proof}
+By Proposition~\ref{prop:sg-tal:hop-maximizers}(2), $\max\varphi=\log2+\log\cosh(\beta t_0+h)-\frac\beta2t_0^2$, and Theorem~\ref{thm:sg-tal:hop-pressure}
+gives the limit $\max\varphi$. For a positive root $m$ with $h>0$ it is the maximizer by Proposition~\ref{prop:sg-tal:hop-maximizers}(3); for $h=0$ a positive
+root forces $\beta>1$ (Proposition~\ref{prop:sg-tal:hop-positive-root}), and again $m$ is a maximizer. This route does not use Lemma~4.1.2; that lemma
+gives the same limit together with the bound $|\log Z_N-N(\log2+b^*)|\le K$, which is stronger.
+\end{proof}
 
 \begin{theorem}[Concentration of the Gibbs measure]\label{thm:sg-tal:hop-concentration}
 \talsource{Section~4.1, (4.14) and the discussion after it}
@@ -540,18 +562,6 @@ $e^{N\psi(z)}\le e^{-Nc(z-m)^2}+e^{-Nc(z+m)^2}$, and $\int e^{-Nc(z\mp m)^2}dz=\
 Lower bound: by the first bound of Lemma~\ref{lem:sg-tal:hop-lower-bound}, $e^{N\psi(z)}\ge e^{-N\beta(z-m)^2/2}$, whose integral is $\sqrt{2\pi/(N\beta)}$, so $A_N\ge1$.
 Both bounds hold for every $N\ge1$, and $A_N>0$ makes the logarithm well defined, so
 $0\le\log A_N\le\log(2\sqrt{\beta/(2c)})=:K$, and $\log Z_N-N(\log2+\Phi(m))=\log A_N$.
-\end{proof}
-
-\begin{corollary}[Pressure from Lemma~4.1.2]\label{cor:sg-tal:hop-pressure-from-412}
-  \lean{SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_root}
-  \leanok
-  \uses{thm:sg-tal:hop-lemma-412}
-\talsource{Section~4.1, (4.7) and (4.27)}
-Let $\beta>0$, $h\ge0$ and let $m>0$ be a root of $m=\tanh(\beta m+h)$. Then
-$N^{-1}\log Z_N(\beta,h)\to\log2+\log\cosh(\beta m+h)-\beta m^2/2$ as $N\to\infty$.
-\end{corollary}
-\begin{proof}
-By Theorem~\ref{thm:sg-tal:hop-lemma-412}, $|N^{-1}\log Z_N-(\log2+b^*)|\le K/N\to0$.
 \end{proof}
 
 \begin{remark}[Comparison with the book]\label{rem:sg-tal:hop-lemma-412-comparison}
