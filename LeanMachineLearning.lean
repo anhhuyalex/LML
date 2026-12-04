@@ -305,6 +305,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.PoincareConcent
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussianSquare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussianSymmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TwoPointHoeffding

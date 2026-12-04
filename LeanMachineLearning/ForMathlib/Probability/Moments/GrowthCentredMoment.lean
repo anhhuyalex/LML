@@ -28,8 +28,8 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- **Even moments around a bounded centre.** Let `n ≠ 0` be even, `|f| ≤ a B` almost everywhere (so `a B ≥ 0` there),
-`|m| ≤ b`, and `a ^ n ∫ B ^ n ≤ c ^ n`. Then `(f - m) ^ n` is integrable and
+/-- **Even moments around a bounded centre.** Let `n ≠ 0` be even, `|f| ≤ a B` almost everywhere
+(so `a B ≥ 0` there), `|m| ≤ b`, and `a ^ n ∫ B ^ n ≤ c ^ n`. Then `(f - m) ^ n` is integrable and
 `∫ (f - m) ^ n ≤ (2 (c + b)) ^ n`. -/
 theorem integrable_and_integral_sub_pow_le_of_abs_le_mul {f B : Ω → ℝ} {a b c m : ℝ} {n : ℕ}
     (hn : Even n) (hn0 : n ≠ 0) (hc : 0 ≤ c) (hf : AEStronglyMeasurable f P)

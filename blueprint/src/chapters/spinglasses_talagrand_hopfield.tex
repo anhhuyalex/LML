@@ -757,6 +757,7 @@ hypothesis is bounded with high probability uniformly over $z$ in the relevant s
         Real.le_of_tanh_root_of_le,
         Real.mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root,
         Real.mul_one_sub_sq_le_of_root,
+        Real.exists_mul_one_sub_sq_le_mul_exp_neg,
         Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_tanh_sq,
         Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root}
   \leanok
@@ -765,7 +766,7 @@ hypothesis is bounded with high probability uniformly over $z$ in the relevant s
 Let $h\ge0$ and let $m>0$ solve $m=\tanh(\beta m+h)$.
 \begin{enumerate}
 \item (monotonicity, (4.39)) If $0<\beta\le\beta'$, $0\le h\le h'$ and $m'>0$ solves $m'=\tanh(\beta'm'+h')$, then $m\le m'$.
-\item ((4.37)) Let $m_2>0$ solve $m_2=\tanh(2m_2)$. If $\beta\ge2$ then $\beta(1-m^2)\le4\beta e^{-2\beta m_2}\le\dfrac4{e\,m_2}e^{-\beta m_2}$.
+\item ((4.37)) Let $m_2>0$ solve $m_2=\tanh(2m_2)$. If $\beta\ge2$ then $\beta(1-m^2)\le4\beta e^{-2\beta m_2}\le\dfrac4{e\,m_2}e^{-\beta m_2}$. Consequently there is a universal $L>0$ with $\beta(1-m^2)\le L e^{-\beta/L}$ for all such $\beta,h,m$.
 \item ((4.38), lower bound) If $\beta>0$, then $1-\beta(1-m^2)\ge\frac23m^2$. If $\beta\ge1$ then trivially $1-\beta(1-m^2)\le m^2$.
 \end{enumerate}
 \end{lemma}
@@ -781,7 +782,55 @@ $y(1-T^2)\le T-\frac23T^3$. Since $\beta T=\beta m\le y$, dividing by $T>0$ yiel
 
 \begin{remark}[Comparison with the book: Lemma~4.2.5]\label{rem:sg-tal:hop-root-bounds-comparison}
 \talsource{Section~4.2, Lemma~4.2.5}
-The statements are scalar and do not use the model. The constants are explicit: the exponential rate in (2) is $m_2>0$, the positive root at $(\beta,h)=(2,0)$, which exists by Section~4.1, instead of a
-universal unspecified $L$. The lower bound (3) is proved by monotonicity of the explicit function $k$ and avoids the inverse hyperbolic tangent; it needs only $\beta>0$, $h\ge0$ and positivity of the
+The statements are scalar and do not use the model. The constants are explicit: the exponential rate in (2) is $m_2>0$, the positive root at $(\beta,h)=(2,0)$, which exists by Section~4.1; the book's universal $L$ is obtained from it in the last statement. The lower bound (3) is proved by monotonicity of the explicit function $k$ and avoids the inverse hyperbolic tangent; it needs only $\beta>0$, $h\ge0$ and positivity of the
 root, not $\beta>1$. The book's denominator rewrite through $\tanh x\cosh^2x$ is not used.
+\end{remark}
+
+\begin{lemma}[A second-order bound for the exponential]\label{lem:sg-tal:hop-exp-taylor}
+  \lean{Real.exp_le_one_add_add_sq_div_two_mul_exp_abs}
+  \leanok
+\talsource{Appendix~A.9, the Taylor step for centered squares}
+For every real $u$, $e^u\le1+u+\frac{u^2}2e^{|u|}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $u\ge0$ the function $x\mapsto x^2/2-1+e^{-x}(1+x)$ vanishes at $0$ and has derivative $x(1-e^{-x})\ge0$ on $[0,\infty)$. Hence it is nonnegative at $u$, and multiplying by $e^u$ gives
+$e^u\le1+u+\frac{u^2}2e^u$. For $u\le0$ the function $x\mapsto1+x+x^2/2-e^x$ vanishes at $0$ and has derivative $1+x-e^x\le0$, so it is nonnegative at $u\le0$; then $e^u\le1+u+u^2/2\le1+u+\frac{u^2}2e^{|u|}$.
+\end{proof}
+
+\begin{theorem}[The centered square of a sub-Gaussian variable is sub-exponential]\label{thm:sg-tal:hop-sq-subexp}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.lintegral_exp_sq_div_le,
+        ProbabilityTheory.HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le,
+        ProbabilityTheory.HasSubgaussianMGF.hasSubexponentialMGF_sq_sub_integral}
+  \leanok
+  \uses{lem:sg-tal:hop-exp-taylor}
+\talsource{Appendix~A.9, (A.52)--(A.56)}
+Let $X$ be a real random variable on a probability space with $\mathbb E e^{tX}\le e^{ct^2/2}$ for all $t$. Then $\mathbb E\,e^{X^2/(4c)}\le\sqrt2$ when $c>0$, and $Y=X^2-\mathbb EX^2$ satisfies
+$\mathbb E\,e^{tY}\le e^{400c^2t^2}$ for all $t$ with $8c|t|\le1$, in particular $Y$ has a sub-exponential mgf with parameters $(800c^2,8c)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Step 1 (linearization). With $a^2=1/(2c)$ and $g$ standard Gaussian, $e^{x^2/(4c)}=\mathbb E_ge^{axg}$. By Tonelli and the sub-Gaussian bound with $t=ag$,
+$\mathbb E_X e^{X^2/(4c)}=\mathbb E_g\mathbb E_Xe^{agX}\le\mathbb E_ge^{g^2/4}=\sqrt2$.
+Step 2 (the pointwise bound). Write $m=\mathbb EX^2\le c$ and $u=X^2/(8c)$. For $8c|t|\le1$ one has $|tY|\le u+\frac18$ and $Y^2\le2X^4+2m^2\le258\,c^2e^u$, because $X^4=64c^2u^2\le128c^2e^u$. Lemma~\ref{lem:sg-tal:hop-exp-taylor} gives
+$e^{tY}\le1+tY+\frac{t^2}2Y^2e^{|tY|}\le1+tY+148\,t^2c^2e^{X^2/(4c)}$ (using $e^{2u}=e^{X^2/(4c)}$ and $e^{1/8}\le8/7$); also $e^{tY}\le2e^{X^2/(4c)}$, so $e^{tY}$ is integrable.
+Step 3 (integration). Since $\mathbb EY=0$, $\mathbb Ee^{tY}\le1+148\cdot\frac32\,t^2c^2\le e^{222c^2t^2}\le e^{400c^2t^2}$. The case $c=0$ forces $X=0$ a.e.
+\end{proof}
+
+\begin{corollary}[Bernstein's inequality for a sum of centered squares]\label{cor:sg-tal:hop-sq-bernstein}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_sum_sq_sub_integral_ge_le}
+  \leanok
+  \uses{thm:sg-tal:hop-sq-subexp}
+\talsource{Appendix~A.9, the fixed-direction estimate before the nets}
+Let $Z_i$, $i\in J$, be independent with $\mathbb Ee^{tZ_i}\le e^{ct^2/2}$. For $s\ge0$,
+$\mathbb P\bigl(s\le|\sum_{i\in J}(Z_i^2-\mathbb EZ_i^2)|\bigr)\le2\exp\bigl(-\min(\tfrac{s^2}{1600c^2|J|},\tfrac s{16c})\bigr)$.
+\end{corollary}
+\begin{proof}
+  \leanok
+The variables $Z_i^2-\mathbb EZ_i^2$ are independent and sub-exponential with parameters $(800c^2,8c)$ by Theorem~\ref{thm:sg-tal:hop-sq-subexp}; the sum is sub-exponential with $V=800c^2|J|$ and the same $b$, and Bernstein's two-sided tail bound applies.
+\end{proof}
+
+\begin{remark}[Scope of the row estimate]\label{rem:sg-tal:hop-sq-subexp-scope}
+No identical distribution is needed; the variables only need a common sub-Gaussian parameter. The constants $800$, $8$ are explicit and not optimized. The step from fixed directions and subsets to all directions
+(a finite net of the unit ball and a union bound over $j$-subsets) and the transport to the first-pattern law are not yet formalized.
 \end{remark}

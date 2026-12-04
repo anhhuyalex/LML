@@ -20,6 +20,8 @@ value of `|⟪b, T a⟫|` over two such nets (Talagrand, *Spin Glasses*, Vol. I,
 
 * `exists_finset_unitBall_net`: the net.
 * `ContinuousLinearMap.opNorm_le_four_mul_of_net`: the operator norm bound.
+* `ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net`: for a symmetric operator, the
+  bound needs only the quadratic form at the midpoints `(a ± b) / 2` of net pairs.
 -/
 
 @[expose] public section
@@ -110,3 +112,34 @@ theorem ContinuousLinearMap.opNorm_le_four_mul_of_net {V W : Type*} [NormedAddCo
             (mul_le_mul_of_nonneg_left hxa (norm_nonneg _)))
       _ = 2 * S + ‖T‖ / 2 := by ring
   linarith
+
+/-- **Operator norm of a symmetric operator from midpoints of net pairs.** If `T` is symmetric,
+every point of the unit ball is within `1 / 2` of the set `A`, and the quadratic form
+`x ↦ ⟪x, T x⟫` is at most `S` in absolute value at every midpoint `(a + b) / 2` and
+`(a - b) / 2` with `a, b ∈ A`, then `‖T‖ ≤ 8 S` (so `S ≥ 0` is not assumed). By polarization
+`⟪b, T a⟫ = Q ((a + b) / 2) - Q ((a - b) / 2)`. -/
+theorem ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] (T : E →L[ℝ] E)
+    (hT : ∀ x y : E, ⟪x, T y⟫ = ⟪T x, y⟫) {A : Set E}
+    (hA : ∀ x : E, ‖x‖ ≤ 1 → ∃ a ∈ A, ‖x - a‖ ≤ 1 / 2) {S : ℝ}
+    (h : ∀ a ∈ A, ∀ b ∈ A,
+      |⟪(1 / 2 : ℝ) • (a + b), T ((1 / 2 : ℝ) • (a + b))⟫| ≤ S ∧
+      |⟪(1 / 2 : ℝ) • (a - b), T ((1 / 2 : ℝ) • (a - b))⟫| ≤ S) : ‖T‖ ≤ 8 * S := by
+  -- `S ≥ 0` is automatic: the net is nonempty and `h a a` bounds a nonnegative number by `S`
+  obtain ⟨a₀, ha₀, -⟩ := hA 0 (by simp)
+  have hS : 0 ≤ S := (abs_nonneg _).trans (h a₀ ha₀ a₀ ha₀).1
+  have hpol : ∀ a b : E, ⟪b, T a⟫ =
+      ⟪(1 / 2 : ℝ) • (a + b), T ((1 / 2 : ℝ) • (a + b))⟫ -
+        ⟪(1 / 2 : ℝ) • (a - b), T ((1 / 2 : ℝ) • (a - b))⟫ := fun a b => by
+    simp only [map_smul, inner_smul_left, inner_smul_right, map_add, map_sub, inner_add_left,
+      inner_add_right, inner_sub_left, inner_sub_right]
+    rw [hT b a, real_inner_comm a (T b)]
+    simp only [RCLike.conj_to_real]
+    ring
+  refine (ContinuousLinearMap.opNorm_le_four_mul_of_net T (A := A) (B := A) hA hA
+    (S := 2 * S) (by positivity) fun a ha b hb => ?_).trans (by linarith)
+  rw [hpol]
+  obtain ⟨h1, h2⟩ := h a ha b hb
+  calc _ ≤ |⟪(1 / 2 : ℝ) • (a + b), T ((1 / 2 : ℝ) • (a + b))⟫| +
+        |⟪(1 / 2 : ℝ) • (a - b), T ((1 / 2 : ℝ) • (a - b))⟫| := abs_sub _ _
+    _ ≤ 2 * S := by linarith
