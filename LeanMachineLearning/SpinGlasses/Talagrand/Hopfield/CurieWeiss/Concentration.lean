@@ -118,4 +118,195 @@ theorem tendsto_gibbs_mass_of_lt {β h t₀ b : ℝ} {S : Set ℝ} [DecidablePre
       _ ≤ ((N + 1) ^ 2 * Real.exp (-(δ * N))) * (L * √(N : ℝ) * Z) := by gcongr
       _ = L * ((N + 1) ^ 2 * Real.exp (-(δ * N))) * Z * √(N : ℝ) := by ring
 
+/-- **Concentration away from the maximizers** (Talagrand, Section 4.1, (4.13), (4.14)): for all
+real `β`, `h` and `ε > 0`, if every point of `S` is at distance at least `ε` from every maximizer
+of `φ` on `[-1, 1]`, then the Gibbs probability of `{N⁻¹ ∑ σ i ∈ S}` tends to `0`. -/
+theorem tendsto_gibbs_mass_of_dist_ge {β h ε : ℝ} (hε : 0 < ε) {S : Set ℝ}
+    [DecidablePred (· ∈ S)]
+    (hS : ∀ t ∈ S, ∀ t₀ ∈ Icc (-1 : ℝ) 1,
+      IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
+        (Icc (-1 : ℝ) 1) t₀ → ε ≤ |t - t₀|) :
+    Tendsto (fun N : ℕ =>
+      (∑ σ : Fin N → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / N ∈ S then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) /
+      ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+        h * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 0) := by
+  set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) with hφ
+  have hcont : Continuous φ := continuous_sq_add_binEntropy β h
+  obtain ⟨t₀, ht₀, hmax⟩ := exists_isMaxOn_sq_add_binEntropy β h
+  set K : Set ℝ := Icc (-1 : ℝ) 1 ∩ ⋂ t₁ ∈ {t₁ ∈ Icc (-1 : ℝ) 1 | IsMaxOn φ (Icc (-1 : ℝ) 1) t₁},
+    {t | ε ≤ |t - t₁|} with hK
+  have hKc : IsCompact K := isCompact_Icc.inter_right
+    (isClosed_biInter fun t₁ _ => isClosed_le continuous_const (by fun_prop))
+  have hSK : ∀ t ∈ S ∩ Icc (-1 : ℝ) 1, t ∈ K := fun t ⟨ht, ht1⟩ =>
+    ⟨ht1, mem_iInter₂.2 fun t₁ h₁ => hS t ht t₁ h₁.1 h₁.2⟩
+  by_cases hne : K.Nonempty
+  · obtain ⟨t₁, ht₁K, ht₁⟩ := hKc.exists_isMaxOn hne hcont.continuousOn
+    have hlt : φ t₁ < φ t₀ := by
+      refine lt_of_le_of_ne (hmax ht₁K.1) fun heq => ?_
+      have hmax₁ : IsMaxOn φ (Icc (-1 : ℝ) 1) t₁ := isMaxOn_iff.2 fun t ht =>
+        (isMaxOn_iff.1 hmax t ht).trans_eq heq.symm
+      have h0 : ε ≤ |t₁ - t₁| := (mem_iInter₂.1 ht₁K.2) t₁ ⟨ht₁K.1, hmax₁⟩
+      rw [sub_self, abs_zero] at h0
+      linarith
+    exact tendsto_gibbs_mass_of_lt ht₀ (fun t ht => isMaxOn_iff.1 ht₁ t (hSK t ht)) hlt
+  · exact tendsto_gibbs_mass_of_lt (b := φ t₀ - 1) ht₀
+      (fun t ht => (hne ⟨t, hSK t ht⟩).elim) (by change φ t₀ - 1 < φ t₀; linarith)
+
+/-- **The Gibbs mass of a neighbourhood of a unique maximizer tends to one** (Talagrand,
+Section 4.1, (4.13), (4.14)): if `m` is the only maximizer of `φ` on `[-1, 1]`, then for every
+`ε > 0` the Gibbs probability of `{|N⁻¹ ∑ σ i - m| < ε}` tends to `1`. -/
+theorem tendsto_gibbs_mass_ball_of_unique_maximizer {β h m ε : ℝ} (hε : 0 < ε)
+    (hm : ∀ t₀ ∈ Icc (-1 : ℝ) 1,
+      IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
+        (Icc (-1 : ℝ) 1) t₀ → t₀ = m) :
+    Tendsto (fun N : ℕ =>
+      (∑ σ : Fin N → ℤˣ, if |(∑ i, ((σ i : ℤ) : ℝ)) / N - m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) /
+      ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+        h * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 1) := by
+  have h0 := tendsto_gibbs_mass_of_dist_ge (β := β) (h := h) (ε := ε) hε
+    (S := {t : ℝ | ε ≤ |t - m|}) fun t ht t₀ ht₀ hmax => by
+      rw [hm t₀ ht₀ hmax]; exact ht
+  have h1 := (tendsto_const_nhds (x := (1 : ℝ))).sub h0
+  rw [sub_zero] at h1
+  refine h1.congr fun N => ?_
+  have hZ : 0 < ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+      h * ∑ i, ((σ i : ℤ) : ℝ)) := Finset.sum_pos (fun σ _ => Real.exp_pos _) Finset.univ_nonempty
+  rw [eq_div_iff hZ.ne', sub_mul, div_mul_cancel₀ _ hZ.ne', one_mul, sub_eq_iff_eq_add,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  split_ifs with h1 h2 h2
+  · exact absurd h1 (not_lt.2 h2)
+  · simp
+  · simp
+  · exact absurd (not_le.1 h2) h1
+
+/-- **The two wells without field** (Talagrand, Section 4.1, after (4.14)): if `h = 0`, the only
+maximizers of `φ` on `[-1, 1]` are `m` and `-m`, and `0 < ε ≤ m`, then the Gibbs probabilities of
+`{|N⁻¹ ∑ σ i - m| < ε}` and of `{|N⁻¹ ∑ σ i + m| < ε}` are equal for every `N` and each tends
+to `1 / 2`. -/
+theorem tendsto_gibbs_mass_ball_of_two_maximizers {β m ε : ℝ} (hε : 0 < ε) (hεm : ε ≤ m)
+    (hm : ∀ t₀ ∈ Icc (-1 : ℝ) 1,
+      IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2))
+        (Icc (-1 : ℝ) 1) t₀ → t₀ = m ∨ t₀ = -m) :
+    (∀ N : ℕ, ∑ σ : Fin N → ℤˣ, (if |(∑ i, ((σ i : ℤ) : ℝ)) / N - m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) =
+      ∑ σ : Fin N → ℤˣ, if |(∑ i, ((σ i : ℤ) : ℝ)) / N - -m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) ∧
+    Tendsto (fun N : ℕ =>
+      (∑ σ : Fin N → ℤˣ, if |(∑ i, ((σ i : ℤ) : ℝ)) / N - m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) /
+      ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+        0 * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 (1 / 2)) := by
+  have hsymm : ∀ N : ℕ, ∑ σ : Fin N → ℤˣ, (if |(∑ i, ((σ i : ℤ) : ℝ)) / N - m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) =
+      ∑ σ : Fin N → ℤˣ, if |(∑ i, ((σ i : ℤ) : ℝ)) / N - -m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0 := fun N => by
+    refine Fintype.sum_equiv (Equiv.piCongrRight fun _ : Fin N => Equiv.neg ℤˣ) _ _ fun σ => ?_
+    simp only [Equiv.piCongrRight_apply, Equiv.neg_apply, Pi.map_apply, Units.val_neg,
+      Int.cast_neg, Finset.sum_neg_distrib, neg_sq, zero_mul]
+    have : (-(∑ i, ((σ i : ℤ) : ℝ))) / N - -m = -((∑ i, ((σ i : ℤ) : ℝ)) / N - m) := by ring
+    rw [this, abs_neg]
+  refine ⟨hsymm, ?_⟩
+  have h0 := tendsto_gibbs_mass_of_dist_ge (β := β) (h := 0) (ε := ε) hε
+    (S := {t : ℝ | ε ≤ |t - m| ∧ ε ≤ |t - -m|}) fun t ht t₀ ht₀ hmax => by
+      rcases hm t₀ ht₀ hmax with rfl | rfl
+      · exact ht.1
+      · exact ht.2
+  have h1 := ((tendsto_const_nhds (x := (1 : ℝ))).sub h0).div_const 2
+  rw [sub_zero] at h1
+  refine h1.congr fun N => ?_
+  have hZ : 0 < ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+      0 * ∑ i, ((σ i : ℤ) : ℝ)) := Finset.sum_pos (fun σ _ => Real.exp_pos _)
+        Finset.univ_nonempty
+  rw [eq_div_iff hZ.ne']
+  have hsum : ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+      0 * ∑ i, ((σ i : ℤ) : ℝ)) = (∑ σ : Fin N → ℤˣ, if |(∑ i, ((σ i : ℤ) : ℝ)) / N - m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) + (∑ σ : Fin N → ℤˣ, if |(∑ i, ((σ i : ℤ) : ℝ)) / N - -m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) + ∑ σ : Fin N → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / N ∈
+          {t : ℝ | ε ≤ |t - m| ∧ ε ≤ |t - -m|} then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0 := by
+    rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun σ _ => ?_
+    set t := (∑ i, ((σ i : ℤ) : ℝ)) / N
+    by_cases ha : |t - m| < ε
+    · have hb : ¬ |t - -m| < ε := fun hb => by
+        rw [abs_lt] at ha hb
+        linarith [ha.1, ha.2, hb.1, hb.2]
+      have hc : t ∉ {t : ℝ | ε ≤ |t - m| ∧ ε ≤ |t - -m|} := fun hc => absurd ha (not_lt.2 hc.1)
+      simp only [ha, hb, hc, ↓reduceIte]
+      ring
+    · by_cases hb : |t - -m| < ε
+      · have hc : t ∉ {t : ℝ | ε ≤ |t - m| ∧ ε ≤ |t - -m|} := fun hc => absurd hb (not_lt.2 hc.2)
+        simp only [ha, hb, hc, ↓reduceIte]
+        ring
+      · have hc : t ∈ {t : ℝ | ε ≤ |t - m| ∧ ε ≤ |t - -m|} := ⟨not_lt.1 ha, not_lt.1 hb⟩
+        simp only [ha, hb, hc, ↓reduceIte]
+        ring
+  have hr := div_mul_cancel₀ (∑ σ : Fin N → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / N ∈
+          {t : ℝ | ε ≤ |t - m| ∧ ε ≤ |t - -m|} then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) hZ.ne'
+  linear_combination (-1 / 2) * hr + (1 / 2) * hsum + (-1 / 2) * hsymm N
+
+/-- **Concentration at the positive root for `h > 0`** (Talagrand, Section 4.1, after (4.14)): for
+`β ≥ 0`, `h > 0` and the positive root `m = tanh (β m + h)`, the Gibbs probability of
+`{|N⁻¹ ∑ σ i - m| < ε}` tends to `1`. -/
+theorem tendsto_gibbs_mass_ball_of_pos {β h m ε : ℝ} (hβ : 0 ≤ β) (hh : 0 < h) (hm : 0 < m)
+    (hroot : Real.tanh (β * m + h) = m) (hε : 0 < ε) :
+    Tendsto (fun N : ℕ =>
+      (∑ σ : Fin N → ℤˣ, if |(∑ i, ((σ i : ℤ) : ℝ)) / N - m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) /
+      ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+        h * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 1) :=
+  tendsto_gibbs_mass_ball_of_unique_maximizer hε fun _ ht₀ hmax =>
+    (isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh hm hroot ht₀).1 hmax
+
+/-- **Concentration at the origin for `β ≤ 1`, `h = 0`** (Talagrand, Section 4.1, after (4.14)):
+for `0 ≤ β ≤ 1` and `h = 0`, the Gibbs probability of `{|N⁻¹ ∑ σ i| < ε}` tends to `1`. -/
+theorem tendsto_gibbs_mass_ball_of_le_one {β h ε : ℝ} (hβ : 0 ≤ β) (hβ1 : β ≤ 1) (hh : h = 0)
+    (hε : 0 < ε) :
+    Tendsto (fun N : ℕ =>
+      (∑ σ : Fin N → ℤˣ, if |(∑ i, ((σ i : ℤ) : ℝ)) / N - 0| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) /
+      ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+        h * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 1) := by
+  subst hh
+  exact tendsto_gibbs_mass_ball_of_unique_maximizer hε fun t₀ ht₀ hmax =>
+    (isMaxOn_sq_add_binEntropy_iff_of_le_one hβ hβ1 ht₀).1 hmax
+
+/-- **The two wells for `β > 1`, `h = 0`** (Talagrand, Section 4.1, after (4.14)): for `β > 1`, a
+positive root `m = tanh (β m)` and `0 < ε ≤ m`, the Gibbs probabilities of
+`{|N⁻¹ ∑ σ i - m| < ε}` and `{|N⁻¹ ∑ σ i + m| < ε}` are equal for every `N` and each tends to
+`1 / 2`. -/
+theorem tendsto_gibbs_mass_ball_of_one_lt {β m ε : ℝ} (hβ : 1 < β) (hm : 0 < m)
+    (hroot : Real.tanh (β * m) = m) (hε : 0 < ε) (hεm : ε ≤ m) :
+    (∀ N : ℕ, ∑ σ : Fin N → ℤˣ, (if |(∑ i, ((σ i : ℤ) : ℝ)) / N - m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) =
+      ∑ σ : Fin N → ℤˣ, if |(∑ i, ((σ i : ℤ) : ℝ)) / N - -m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) ∧
+    Tendsto (fun N : ℕ =>
+      (∑ σ : Fin N → ℤˣ, if |(∑ i, ((σ i : ℤ) : ℝ)) / N - m| < ε then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) /
+      ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+        0 * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 (1 / 2)) :=
+  tendsto_gibbs_mass_ball_of_two_maximizers hε hεm fun _ ht₀ hmax =>
+    (isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm hroot ht₀).1 hmax
+
 end SpinGlasses

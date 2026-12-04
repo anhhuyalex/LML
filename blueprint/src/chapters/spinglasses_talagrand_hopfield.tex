@@ -120,8 +120,11 @@ and, with $E_j=ck_j^2+hk_j+N\operatorname{binEntropy}(j/N)$
 Z\le(N+1)\,e^{b}\ \text{ if }E_j\le b\text{ for all }0\le j\le N,\qquad
 e^{E_j}\le L\sqrt N\,Z\ \text{ for each }0\le j\le N .
 \]
-In particular $Z_N(\beta,h)\le(N+1)\,2^N\exp\bigl(N\max_{t\in[-1,1]}F_{\beta,h}(t)\bigr)$ and
-$Z_N(\beta,h)\ge\frac{2^N}{L\sqrt N}\exp\bigl(NF_{\beta,h}(t_j)\bigr)$ for each $j$.
+In particular
+\[
+Z_N(\beta,h)\le(N+1)\,2^N\exp\bigl(N\max_{t\in[-1,1]}F_{\beta,h}(t)\bigr),\qquad
+Z_N(\beta,h)\ge\frac{2^N}{L\sqrt N}\exp\bigl(NF_{\beta,h}(t_j)\bigr)\ \text{ for each }j.
+\]
 \end{proposition}
 \begin{proof}
 The first identity is Lemma~\ref{lem:sg-tal:hop-spin-counts} with $\varphi(k)=\exp(ck^2+hk)$. By
@@ -363,31 +366,55 @@ gives the same limit together with the bound $|\log Z_N-N(\log2+b^*)|\le K$, whi
 \end{proof}
 
 \begin{theorem}[Concentration of the Gibbs measure]\label{thm:sg-tal:hop-concentration}
-\talsource{Section~4.1, (4.14) and the discussion after it}
-Let $G_N$ be the Gibbs measure of $-H_N$ and $m_N(\sigma)=N^{-1}\sum_i\sigma_i$.
+  \lean{SpinGlasses.sum_ite_exp_sq_add_le_card_add_one_mul_exp,
+        SpinGlasses.tendsto_natCast_add_one_sq_mul_exp_neg,
+        SpinGlasses.tendsto_gibbs_mass_of_lt,
+        SpinGlasses.tendsto_gibbs_mass_of_dist_ge,
+        SpinGlasses.tendsto_gibbs_mass_ball_of_unique_maximizer,
+        SpinGlasses.tendsto_gibbs_mass_ball_of_two_maximizers,
+        SpinGlasses.tendsto_gibbs_mass_ball_of_pos,
+        SpinGlasses.tendsto_gibbs_mass_ball_of_le_one,
+        SpinGlasses.tendsto_gibbs_mass_ball_of_one_lt}
+  \leanok
+  \uses{prop:sg-tal:hop-partition-grouping, prop:sg-tal:hop-maximizers, thm:sg-tal:hop-pressure}
+\talsource{Section~4.1, (4.13), (4.14) and the discussion after it}
+Let $G_N$ be the Gibbs measure of $-H_N$ and $m_N(\sigma)=N^{-1}\sum_i\sigma_i$, so that $G_N\{m_N\in S\}$ is the sum of the weights of the
+configurations with $m_N\in S$ divided by $Z_N$. Write $\varphi$ for the objective of Proposition~\ref{prop:sg-tal:hop-maximizers}.
 \begin{enumerate}
-\item For every $U\subseteq\mathbb R$ and every $b\in\mathbb R$ with $F_{\beta,h}\le b$ on $U\cap[-1,1]$,
-\[
-G_N\{m_N\in U\}\le\frac{(N+1)\,2^N}{Z_N(\beta,h)}\,e^{Nb}.
-\]
-\item Let $h=0$, $\beta>1$ and $\varepsilon>0$. Then $G_N\{|m_N\pm m^*|\ge\varepsilon\text{ for both signs}\}\to0$. For $0<\varepsilon<m^*$ the masses of
-$\{|m_N-m^*|<\varepsilon\}$ and $\{|m_N+m^*|<\varepsilon\}$ are equal for every $N$ and each tends to $1/2$.
-\item Let $h>0$ and $\varepsilon>0$. Then $G_N\{|m_N-m^*|<\varepsilon\}\to1$.
+\item For every $S\subseteq\mathbb R$ and $b\in\mathbb R$ with $\varphi\le b$ on $S\cap[-1,1]$, the unnormalized mass of $\{m_N\in S\}$ is at most
+$(N+1)e^{Nb}$. If moreover $b<\varphi(t_0)$ for some $t_0\in[-1,1]$, then $G_N\{m_N\in S\}\to0$.
+\item (All real $\beta,h$.) If $\varepsilon>0$ and every point of $S$ is at distance at least $\varepsilon$ from every maximizer of $\varphi$ on $[-1,1]$,
+then $G_N\{m_N\in S\}\to0$.
+\item If $m$ is the only maximizer, then $G_N\{|m_N-m|<\varepsilon\}\to1$ for every $\varepsilon>0$. This holds for $h>0$ (with $m$ the positive root),
+and for $h=0$, $\beta\le1$ (with $m=0$).
+\item Let $h=0$, $\beta>1$, $m>0$ the positive root and $0<\varepsilon\le m$. Then $G_N\{|m_N-m|<\varepsilon\}=G_N\{|m_N+m|<\varepsilon\}$ for every $N$,
+and each tends to $1/2$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
-Step 1 (the bound). The proof of (4.14): group the numerator by $j$, with $t_{N,j}\in U$, and bound each term by
-Lemma~\ref{lem:sg-tal:hop-binomial-entropy}; there are at most $N+1$ terms. This is valid for an empty event, and
-whenever $U\cap[-1,1]\ne\emptyset$ the bound $b$ may be taken to be the supremum. The book sums over all $N$ sites
-and the displayed event, not over $i<N$.
-Step 2 (the gap). The set $U=\{t\in[-1,1]:|t\pm m^*|\ge\varepsilon\}$ (respectively $|t-m^*|\ge\varepsilon$ for $h>0$) is closed.
-If it is empty the mass is $0$. Otherwise compactness gives $\sup_UF<\max F$ by Proposition~\ref{prop:sg-tal:hop-maximizers}, and
-Theorem~\ref{thm:sg-tal:hop-pressure} shows that $N^{-1}\log$ of the right side of Step~1 tends to $\sup_UF-\max F<0$, which absorbs
-the polynomial factor and gives convergence to $0$.
-Step 3 (the two wells). The sign flip $\sigma\mapsto-\sigma$ preserves the counting measure and $H_N$ when $h=0$, so the two masses are equal for
-every $N$; for $0<\varepsilon<m^*$ the neighbourhoods are disjoint and, by Step~2, their masses add to $1-o(1)$.
-For $h>0$ the complement of $\{|m_N-m^*|<\varepsilon\}$ is the set of Step~2.
+Step 1 (the bound). Group the numerator by $j$ with the magnetization $2j-N$ in the event (Lemma~\ref{lem:sg-tal:hop-spin-counts} applied to the function
+$k\mapsto\mathbf 1_{k/N\in S}\,e^{ck^2+hk}$ of the magnetization), and bound each of the at most $N+1$ terms by
+$e^{N\varphi(t_j)}\le e^{Nb}$ using Lemma~\ref{lem:sg-tal:hop-binomial-entropy}. This is valid for an empty event; no maximizer and no supremum is needed.
+Step 2 (the denominator). By Proposition~\ref{prop:sg-tal:hop-partition-grouping}, $Z_N\ge e^{N\varphi(t_{j_N})}/(L\sqrt N)$ for the grid points $t_{j_N}\to t_0$
+of Theorem~\ref{thm:sg-tal:hop-pressure}. Put $\delta=(\varphi(t_0)-b)/2$; eventually $\varphi(t_{j_N})\ge b+\delta$, hence
+$G_N\{m_N\in S\}\le L\sqrt N(N+1)e^{-N\delta}\le L(N+1)^2e^{-\delta N}\to0$, which proves (1).
+Step 3 (the gap). For (2) let $K=[-1,1]\cap\bigcap_{t_1}\{t:|t-t_1|\ge\varepsilon\}$, the intersection over the maximizers $t_1$. It is compact and contains
+$S\cap[-1,1]$. If $K$ is empty take $b=\max\varphi-1$. Otherwise $\varphi$ attains its maximum on $K$ at a point $t_*$, and $\varphi(t_*)<\max\varphi$, since a
+point of $K$ with $\varphi=\max\varphi$ would be a maximizer at distance $0<\varepsilon$ from itself. Apply (1) with $b=\varphi(t_*)$.
+Step 4 (neighbourhoods). For (3) take $S=\{t:|t-m|\ge\varepsilon\}$; the masses of $\{|m_N-m|<\varepsilon\}$ and $S$ add up to $Z_N$. The maximizers are identified in
+Proposition~\ref{prop:sg-tal:hop-maximizers}(3). For (4), $S=\{|t-m|\ge\varepsilon\}\cap\{|t+m|\ge\varepsilon\}$; the two neighbourhoods are disjoint since
+$\varepsilon\le m$, so the three masses add up to $Z_N$. The sign flip $\sigma\mapsto-\sigma$ preserves the weights when $h=0$ and exchanges $m_N$ with $-m_N$,
+so the masses of the two neighbourhoods agree; each is $(1-\text{mass}(S)/Z_N)/2\to1/2$.
 \end{proof}
+
+\begin{remark}[Comparison with the book: concentration]\label{rem:sg-tal:hop-concentration-comparison}
+\talsource{Section~4.1, (4.13), (4.14)}
+The book shows (4.14) for the displayed event and deduces (4.13) with an unspecified neighbourhood. The Lean statement takes any $S\subseteq\mathbb R$, all real $\beta,h$,
+and no maximizer or supremum of $\varphi$ over $S$ (a bound $b$ below the value at one point suffices), so (1) is stronger than the printed bound
+$N^{-1}\log G_N(S)\le\sup_S F-\max F+\frac{\log(2N+1)}N$; the quantitative bound with the factor $N+1$ in place of $2N+1$ appears inside the proof. The Markov-type tail estimate (A.29) of
+the book is not used: the direct count of Lemma~\ref{lem:sg-tal:hop-spin-counts} replaces it. Not proved: a rate of convergence, and statements for $\varepsilon$
+larger than the distance between the wells at $h=0$.
+\end{remark}
 
 \section{The Hopfield Hamiltonian and the first pattern (Talagrand Section~4.1, (4.17)--(4.20), (4.25))}\label{sec:sg-tal:hop-hamiltonian}
 
@@ -512,7 +539,7 @@ $\psi(z)\le-(z-m)^2/K$ fails at $z=-m$, where $\psi=0$; the nearer of the two tr
 \begin{proof}
 Step 1 (derivatives). $\Phi'(z)=\beta g(z)$ with $g(z)=\tanh(\beta z+h)-z$, and $\Phi''(z)=\beta g'(z)$.
 Step 2 (strict gap). By Lemma~\ref{lem:sg-tal:hop-residual-concave} $g>0$ on $(0,m)$ and $g<0$ on $(m,\infty)$, so $\Phi$
-increases strictly on $[0,m]$ and decreases strictly on $[m,\infty)$; hence $\psi<0$ on $[0,\infty)\setminus\{m\}$. For $h=0$, $\Phi$ is even, so $\psi<0$ off $\{\pm m\}$.
+increases strictly on $[0,m]$ and decreases strictly on $[m,\infty)$; hence $\psi<0$ on $[0,\infty)$ except at the point $m$. For $h=0$, $\Phi$ is even, so $\psi<0$ off $\{\pm m\}$.
 For $h>0$ and $z<0$, $|\beta z+h|<|h-\beta z|$, so $\cosh(\beta z+h)<\cosh(h-\beta z)$ and $\Phi(z)<\Phi(-z)\le\Phi(m)$ (reflection).
 Step 3 (local bound). $\Phi'(m)=0$ and $\Phi''(m)=\beta g'(m)<0$ by Lemma~\ref{lem:sg-tal:hop-residual-concave}. Since $\Phi'$ is differentiable at $m$,
 there is $\delta>0$ with $\Phi'(z)(z-m)\le\frac{\Phi''(m)}2(z-m)^2$ for $|z-m|<\delta$; with $\kappa=-\Phi''(m)/2$ the function
