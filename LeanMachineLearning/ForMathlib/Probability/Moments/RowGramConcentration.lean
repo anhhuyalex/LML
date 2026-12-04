@@ -74,6 +74,18 @@ theorem sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le {ι E : Type*} [NormedAddC
       _ = t * ‖x‖ ^ 2 := by ring
   nlinarith
 
+/-- **The Gram form is at most `2 N ‖x‖²` once the operator norm is at most `N`.** Over all of a
+finite index type `ι` with `N = |ι|`, `‖∑ i, (rankOne (X i) - id)‖ ≤ N` gives
+`∑ i, ⟪X i, x⟫ ^ 2 ≤ 2 N ‖x‖ ^ 2`. -/
+theorem sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le {ι E : Type*} [Fintype ι]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] (X : ι → E)
+    (h : ‖∑ i, ((innerSL ℝ (X i)).smulRight (X i) - ContinuousLinearMap.id ℝ E)‖ ≤
+      Fintype.card ι) (x : E) :
+    ∑ i, ⟪X i, x⟫ ^ 2 ≤ 2 * Fintype.card ι * ‖x‖ ^ 2 := by
+  have := sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le X Finset.univ h x
+  rw [Finset.card_univ] at this
+  linarith
+
 /-- **Norm bound for a linear combination of rows.** If `∑ i, c i ^ 2 ≤ B` and
 `∑ i, ⟪X i, x⟫ ^ 2 ≤ A * ‖x‖ ^ 2` for all `x`, with `0 ≤ A`, then `‖∑ i, c i • X i‖ ^ 2 ≤ B * A`. -/
 theorem norm_sum_smul_sq_le_of_sum_sq_inner_le {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]

@@ -250,10 +250,8 @@ theorem exists_const_measureReal_far_mass_gt_le :
     rw [Finset.card_univ] at h1
     refine h1.trans ?_
     nlinarith [mul_le_mul_of_nonneg_right hcoef (sq_nonneg ‖z‖)]
-  obtain ⟨hrow2, hrow4⟩ := row_norm_conditions_of_norm_sq_eq_finrank rows fun i => by
-    rw [finrank_euclideanSpace]; exact norm_sq_sign_row _
-  have hηe : ∀ i, ⟪rows i, EuclideanSpace.single k₀ (1 : ℝ)⟫ = 1 := fun i => by
-    simp [hrows, EuclideanSpace.inner_single_right, hpiv]
+  obtain ⟨-, hrow2, hrow4, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (fun i => hpiv i ω)
+    rows fun i => rfl
   have hfar := hL₁ rows hβ hN hh hm (e := EuclideanSpace.single k₀ (1 : ℝ))
     (by simp) hηe hroot hrow2 hrow4 (by rwa [finrank_euclideanSpace]) hgram
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ | 2 * m ≤ ‖z‖} :=

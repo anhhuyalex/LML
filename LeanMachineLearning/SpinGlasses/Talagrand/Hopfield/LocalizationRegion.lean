@@ -298,18 +298,13 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
       WithLp.toLp 2 fun k => (((ζ (i, k) ω : ℤˣ) : ℤ) : ℝ) with hrows
     have hNle : 1280 * (N * a') ≤ N := by
       rw [h1280, div_le_iff₀ (by positivity)]
-      nlinarith
-    have hgram : ∀ w : EuclideanSpace ℝ κ, ∑ i, ⟪rows i, w⟫ ^ 2 ≤ 2 * N * ‖w‖ ^ 2 := fun w => by
-      have h1 := ProbabilityTheory.sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le rows Finset.univ
-        (t := N) (hop.trans hNle) w
-      rw [Finset.card_univ] at h1
-      refine h1.trans (le_of_eq ?_)
-      ring
+      calc N * ρ * m = N * (ρ * m) := by ring
+        _ ≤ N * LD ^ 2 := mul_le_mul_of_nonneg_left (hρm.trans hLD22) hNr.le
+    have hgram := ProbabilityTheory.sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le rows
+      (hop.trans hNle)
     have hlow' := hlow hgram
-    have hnorm : ∀ i, ‖rows i‖ ^ 2 = (finrank ℝ (EuclideanSpace ℝ κ) : ℝ) := fun i => by
-      rw [finrank_euclideanSpace]; exact norm_sq_sign_row _
-    have hηe : ∀ i, ⟪rows i, EuclideanSpace.single k₀ (1 : ℝ)⟫ = 1 := fun i => by
-      simp [hrows, EuclideanSpace.inner_single_right, hpiv]
+    obtain ⟨hnorm, -, -, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (fun i => hpiv i ω)
+      rows fun i => rfl
     have hsq : ∀ i, ⟪rows i, c⟫ ^ 2 = t ^ 2 := fun i =>
       inner_sq_sign_row_smul_single (fun k => ζ (i, k) ω) t k
     have hcsum : ∑ i, ⟪rows i, c⟫ ^ 2 ≤ N * ‖c‖ ^ 2 := by
@@ -324,7 +319,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
   have hfin : ∀ x : ℝ, N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) ≤ x →
       Real.exp (-x) ≤ Real.exp (-(N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4))) := fun x hx =>
     Real.exp_le_exp.2 (neg_le_neg hx)
-  have e1 := hfin (6 * (N * a' ^ 2)) (by rw [hNa]; nlinarith [div_nonneg hu0.le hLP0.le])
+  have e1 := hfin (6 * (N * a' ^ 2)) (by rw [hNa]; exact le_mul_of_one_le_left (div_nonneg hu0.le hLP0.le) (by norm_num))
   have e2 := hfin (N * (ξ ^ 2 * m ^ 4) / 3317760) (by
     have f1 : N * ρ ^ 2 * m ^ 2 / (16 * 3317760) ≤ N * (ξ ^ 2 * m ^ 4) / 3317760 := by
       rw [div_le_div_iff₀ (by norm_num) (by norm_num)]; linarith

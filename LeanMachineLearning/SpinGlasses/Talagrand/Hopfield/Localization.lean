@@ -258,12 +258,8 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
   obtain ⟨hop, hlow⟩ := hnot
   set rows : ι → EuclideanSpace ℝ κ := fun i =>
     WithLp.toLp 2 fun k => (((ζ (i, k) ω : ℤˣ) : ℤ) : ℝ) with hrows
-  have hgram : ∀ w : EuclideanSpace ℝ κ, ∑ i, ⟪rows i, w⟫ ^ 2 ≤ 2 * N * ‖w‖ ^ 2 := fun w => by
-    have h1 := ProbabilityTheory.sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le rows Finset.univ
-      (t := N) (by convert hop using 1; ring) w
-    rw [Finset.card_univ] at h1
-    refine h1.trans (le_of_eq ?_)
-    ring
+  have hgram := ProbabilityTheory.sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le rows
+    (by convert hop using 1; ring)
   have hlow' := hlow hgram
   set T : ℝ := N * (ξ ^ 2 * m ^ 4) / L - M * Real.log (1 + L * ρ / (ξ * m)) with hT
   have hsqrt : Real.sqrt (ξ ^ 2 * m ^ 4) = ξ * m ^ 2 := by
@@ -284,10 +280,8 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
     have e1 : N * (ξ ^ 2 * m ^ 4 / 10368) = U / 10368 := by rw [hU]; ring
     linarith [mul_le_mul_of_nonneg_left hR hNr.le, mul_le_mul_of_nonneg_left hlog hM0]
   -- the rows satisfy the hypotheses of (4.71)
-  obtain ⟨hrow2, hrow4⟩ := row_norm_conditions_of_norm_sq_eq_finrank rows fun i => by
-    rw [finrank_euclideanSpace]; exact norm_sq_sign_row _
-  have hηe : ∀ i, ⟪rows i, EuclideanSpace.single k₀ (1 : ℝ)⟫ = 1 := fun i => by
-    simp [hrows, EuclideanSpace.inner_single_right, hpiv]
+  obtain ⟨-, hrow2, hrow4, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (fun i => hpiv i ω)
+    rows fun i => rfl
   have hcont : Continuous fun z : EuclideanSpace ℝ κ =>
       Real.exp (β / 2 * (∑ i, ⟪rows i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) := by fun_prop
   have hint : IntegrableOn (fun z : EuclideanSpace ℝ κ =>

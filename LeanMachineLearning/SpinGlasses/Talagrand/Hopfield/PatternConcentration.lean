@@ -68,6 +68,23 @@ theorem row_norm_conditions_of_norm_sq_eq_finrank {ι E : Type*} [Fintype ι] [N
   simp only [h, h4, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   exact ⟨le_rfl, le_rfl⟩
 
+/-- **The row conditions of (4.71) for sign rows with a pivot column.** Let `u : ι → κ → ℤˣ` have
+the pivot column `k₀` identically one and `rows i = (u i k)ₖ` in `EuclideanSpace ℝ κ`. Then every row
+has squared norm `dim = |κ|`, the two row-norm conditions `N d ≤ ∑ ‖rows i‖²` and
+`∑ ‖rows i‖⁴ ≤ N d²` hold, and `⟪rows i, e_{k₀}⟫ = 1`. -/
+theorem sign_rows_conditions {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ] {k₀ : κ}
+    (u : ι → κ → ℤˣ) (hpiv : ∀ i, u i k₀ = 1) (rows : ι → EuclideanSpace ℝ κ)
+    (hrows : ∀ i, rows i = WithLp.toLp 2 fun k => ((u i k : ℤ) : ℝ)) :
+    (∀ i, ‖rows i‖ ^ 2 = (finrank ℝ (EuclideanSpace ℝ κ) : ℝ)) ∧
+      Fintype.card ι * (finrank ℝ (EuclideanSpace ℝ κ) : ℝ) ≤ ∑ i, ‖rows i‖ ^ 2 ∧
+      ∑ i, ‖rows i‖ ^ 4 ≤ Fintype.card ι * (finrank ℝ (EuclideanSpace ℝ κ) : ℝ) ^ 2 ∧
+      ∀ i, ⟪rows i, EuclideanSpace.single k₀ (1 : ℝ)⟫ = 1 := by
+  have hnorm : ∀ i, ‖rows i‖ ^ 2 = (finrank ℝ (EuclideanSpace ℝ κ) : ℝ) := fun i => by
+    rw [hrows i, finrank_euclideanSpace]; exact norm_sq_sign_row _
+  obtain ⟨h2, h4⟩ := row_norm_conditions_of_norm_sq_eq_finrank rows hnorm
+  exact ⟨hnorm, h2, h4, fun i => by
+    simp [hrows i, EuclideanSpace.inner_single_right, hpiv]⟩
+
 /-- **The hypotheses of the row estimate hold for independent uniform signs.** Each sign
 `ε p = (η p : ℝ)` is measurable, in `[-1, 1]`, centered, with second moment one. -/
 private theorem sign_row_hypotheses [IsProbabilityMeasure P] {η : ι × κ → Ω → ℤˣ}
