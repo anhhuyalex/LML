@@ -121,6 +121,30 @@ theorem abs_log_sum_exp_sq_add_sub_le {β h m : ℝ} (hβ : 0 < β) (hh : 0 ≤ 
   abs_log_sum_exp_sq_add_sub_le_of_quadratic_bound hβ hroot
     (Real.exists_pos_forall_log_cosh_sub_sq_le hβ hh hm hroot)
 
+/-- **The pressure limit (4.7) from Lemma 4.1.2** for `β > 0`, `h ≥ 0` and a positive root `m` of
+`m = tanh (β m + h)`: `N⁻¹ log Z_N → log 2 + b*`, where `b* = log cosh (β m + h) - β m² / 2` and
+`Z_N` is the Curie--Weiss partition function of `N` spins. -/
+theorem tendsto_inv_mul_log_sum_exp_sq_add {β h m : ℝ} (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
+    (hroot : Real.tanh (β * m + h) = m) :
+    Filter.Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+        Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))))
+      Filter.atTop (nhds (Real.log 2 +
+        (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2))) := by
+  obtain ⟨K, hK⟩ := abs_log_sum_exp_sq_add_sub_le hβ hh hm hroot
+  set c : ℝ := Real.log 2 + (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) with hc
+  rw [tendsto_iff_dist_tendsto_zero]
+  refine squeeze_zero' (Filter.Eventually.of_forall fun N => dist_nonneg)
+    ((Filter.eventually_gt_atTop 0).mono fun N hN => ?_)
+    (tendsto_const_div_atTop_nhds_zero_nat K)
+  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have h1 := hK (Fin N) (by simpa using hN)
+  rw [Fintype.card_fin] at h1
+  rw [Real.dist_eq, show (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+      Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))) - c =
+      (Real.log (∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+        h * ∑ i, ((σ i : ℤ) : ℝ))) - N * c) / N by field_simp, abs_div, abs_of_pos hNr]
+  exact div_le_div_of_nonneg_right h1 hNr.le
+
 /-- **Lemma 4.1.2 for `0 < β < 1`** (the remark after Lemma 4.1.2 in the book; also the
 exercise for subcritical inverse temperature): for every `h` and every root `m` of
 `m = tanh (β m + h)`, `|log Z_N - N (log 2 + b*)| ≤ K` with `K` independent of `N`. -/

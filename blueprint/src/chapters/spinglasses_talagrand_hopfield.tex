@@ -143,6 +143,13 @@ decreasing on $[0,\infty)$ (Step 1), so $g'(m)<g'(\xi)\le0$.
 \end{proof}
 
 \begin{proposition}[The positive root]\label{prop:sg-tal:hop-positive-root}
+  \lean{Real.exists_pos_tanh_mul_add_eq_self,
+        Real.eq_of_tanh_mul_add_eq_self_of_pos,
+        Real.eq_zero_of_tanh_mul_eq_self_of_le_one,
+        Real.eq_neg_or_eq_zero_or_eq_of_tanh_mul_eq_self,
+        Real.exists_tanh_mul_add_eq_self}
+  \leanok
+  \uses{lem:sg-tal:hop-residual-concave}
 \talsource{Section~4.1, (4.9), (4.10), (4.16), (4.26)}
 Let $\beta,h\ge0$.
 \begin{enumerate}
@@ -160,6 +167,7 @@ full root set is $\{-m,0,m\}$.
 \end{proof}
 
 \begin{lemma}[Legendre identity for the entropy]\label{lem:sg-tal:hop-legendre}
+  \lean{Real.log_two_sub_binEntropy_tanh}
 \talsource{Section~4.1, after (4.28), using (A.26)}
 For $|x|<1$, $\mathcal I(x)=\max_\lambda\bigl(\lambda x-\log\cosh\lambda\bigr)$, and the maximum is attained exactly at
 $\lambda=\operatorname{artanh}x$, that is $\tanh\lambda=x$. In particular, if $m=\tanh(\beta m+h)$ then
@@ -278,6 +286,8 @@ For $h>0$ the complement of $\{|m_N-m^*|<\varepsilon\}$ is the set of Step~2.
 \section{The Hopfield Hamiltonian and the first pattern (Talagrand Section~4.1, (4.17)--(4.20), (4.25))}\label{sec:sg-tal:hop-hamiltonian}
 
 \begin{definition}[Hopfield Hamiltonian]\label{def:sg-tal:hop-hamiltonian}
+\lean{SpinGlasses.hopfieldHamiltonian, SpinGlasses.neg_hopfieldHamiltonian_const_one}
+\leanok
 \talsource{Section~4.1, (4.18), (4.19), (4.25)}
 Let $\iota$ and $\kappa$ be finite types with $|\iota|=N>0$, let $\eta:\iota\to\kappa\to\mathbb Z^\times$ be the pattern array,
 $\beta,h\in\mathbb R$. For $\sigma\in\Sigma_N$ set $m_k(\sigma)=N^{-1}\sum_i\eta_{ik}\sigma_i$ and
@@ -287,9 +297,13 @@ $\beta,h\in\mathbb R$. For $\sigma\in\Sigma_N$ set $m_k(\sigma)=N^{-1}\sum_i\eta
 \]
 Its partition sum is $Z_{N,M}=\sum_\sigma e^{-H_{N,M}(\sigma)}$ and its Gibbs measure is the counting measure tilted by
 $-H_{N,M}$. With $\kappa=\mathrm{Unit}$ and $\eta\equiv1$ this is the Curie--Weiss energy (4.15), and $M=|\kappa|$.
+The Lean definition allows a site-dependent field $(h_i)_i$ in place of the constant $h$; this is what makes the change of signs below an
+identity for one definition.
 \end{definition}
 
 \begin{lemma}[Change of signs]\label{lem:sg-tal:hop-pattern-flip}
+\lean{SpinGlasses.sum_mul_spin_eq_of_pattern_flip, SpinGlasses.hopfieldHamiltonian_pattern_flip,
+      SpinGlasses.sum_exp_neg_hopfieldHamiltonian_pattern_flip}
 \talsource{Section~4.1, (4.17) and the substitution $\sigma_i'=\eta_i\sigma_i$}
 Fix $k_0\in\kappa$ and put $a_i=\eta_{ik_0}$. Define $\sigma'_i=a_i\sigma_i$ and $\eta'_{ik}=a_i\eta_{ik}$. Then $\sigma\mapsto\sigma'$ is a
 bijection of $\Sigma_N$, $\sum_i\eta'_{ik}\sigma'_i=\sum_i\eta_{ik}\sigma_i$ for every $k$, and $\eta'_{ik_0}=1$. Consequently the pattern
@@ -303,16 +317,24 @@ $\eta'_{ik}\sigma'_i=a_i^2\eta_{ik}\sigma_i=\eta_{ik}\sigma_i$. The remaining cl
 \end{proof}
 
 \begin{lemma}[The first pattern is deterministic]\label{lem:sg-tal:hop-first-pattern-law}
+  \lean{SpinGlasses.iIndepFun_hasLaw_uniform_mul_pivot_column,
+        SpinGlasses.iIndepFun_hasLaw_uniform_mul_column_of_ne,
+        ProbabilityTheory.iIndepFun.hasLaw_pivotMul,
+        MeasureTheory.measurePreserving_pivotMul,
+        MeasureTheory.measurePreserving_of_forall_measure_singleton_eq}
+  \leanok
 \talsource{Section~4.1, (4.20)}
 Let $\eta=(\eta_{ik})_{i\in\iota,k\in\kappa}$ be independent uniform signs and fix $k_0\in\kappa$. Then the array
 $\eta'_{ik}=\eta_{ik_0}\eta_{ik}$ has $\eta'_{ik_0}=1$, and the entries $(\eta'_{ik})_{i\in\iota,\,k\ne k_0}$ are independent uniform signs.
 \end{lemma}
 \begin{proof}
-More generally, let $G$ be a finite group, $(\xi_j)$ independent uniform on $G$ and $\xi_0$ one of them. The map
-$(x_0,(x_j)_{j\ne0})\mapsto(x_0,(x_0^{-1}x_j)_{j\ne0})$ is a bijection of the finite product, so it preserves the normalized counting measure
-(the product of uniform laws). Hence $(\xi_0,(\xi_0^{-1}\xi_j)_{j\ne0})$ is again uniform on the product, so the transformed entries are independent
-uniform and independent of $\xi_0$. Apply this row by row (the rows are independent) with $G=\mathbb Z^\times$, where $x^{-1}=x$; then project away
-the pivot column and insert the deterministic ones.
+More generally, let $G$ be a group and $u$ a probability measure on $G$ giving the same mass to every point, let $J$ be a finite index
+set and $c:J\to J$ with $c\circ c=c$ (here $J=\iota\times\kappa$ and $c(i,k)=(i,k_0)$). The map
+$x\mapsto\bigl(x_j\ \text{if}\ c(j)=j,\ x_{c(j)}^{-1}x_j\ \text{otherwise}\bigr)$ is a bijection of $G^J$ whose inverse multiplies by
+$x_{c(j)}$ instead, and the product measure $u^{\otimes J}$ gives every point the same mass $u(\{1\})^{|J|}$, so a bijection preserves it.
+If $(\xi_j)$ are independent with law $u$, their joint law is $u^{\otimes J}$, hence the joint law of the transformed variables is again
+$u^{\otimes J}$: they are independent with law $u$, the pivots $\xi_j$ with $c(j)=j$ included. Take $G=\mathbb Z^\times$, where $x^{-1}=x$, and
+restrict to the indices with $k\ne k_0$ (the retained column is the pivot); the pivot column of $\eta'$ is the constant one.
 \end{proof}
 
 \begin{remark}[Statements of the book that are not proved here]\label{rem:sg-tal:hop-field-caveat}
@@ -440,6 +462,18 @@ $e^{N\psi(z)}\le e^{-Nc(z-m)^2}+e^{-Nc(z+m)^2}$, and $\int e^{-Nc(z\mp m)^2}dz=\
 Lower bound: by the first bound of Lemma~\ref{lem:sg-tal:hop-lower-bound}, $e^{N\psi(z)}\ge e^{-N\beta(z-m)^2/2}$, whose integral is $\sqrt{2\pi/(N\beta)}$, so $A_N\ge1$.
 Both bounds hold for every $N\ge1$, and $A_N>0$ makes the logarithm well defined, so
 $0\le\log A_N\le\log(2\sqrt{\beta/(2c)})=:K$, and $\log Z_N-N(\log2+\Phi(m))=\log A_N$.
+\end{proof}
+
+\begin{corollary}[Pressure from Lemma~4.1.2]\label{cor:sg-tal:hop-pressure-from-412}
+  \lean{SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add}
+  \leanok
+  \uses{thm:sg-tal:hop-lemma-412}
+\talsource{Section~4.1, (4.7) and (4.27)}
+Let $\beta>0$, $h\ge0$ and let $m>0$ be a root of $m=\tanh(\beta m+h)$. Then
+$N^{-1}\log Z_N(\beta,h)\to\log2+\log\cosh(\beta m+h)-\beta m^2/2$ as $N\to\infty$.
+\end{corollary}
+\begin{proof}
+By Theorem~\ref{thm:sg-tal:hop-lemma-412}, $|N^{-1}\log Z_N-(\log2+b^*)|\le K/N\to0$.
 \end{proof}
 
 \begin{remark}[Comparison with the book]\label{rem:sg-tal:hop-lemma-412-comparison}

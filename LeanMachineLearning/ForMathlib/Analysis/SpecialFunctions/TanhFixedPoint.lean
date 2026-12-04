@@ -177,6 +177,50 @@ theorem exists_tanh_mul_add_eq_self (β h : ℝ) : ∃ m : ℝ, Real.tanh (β * 
     hcont.continuousOn (show (0 : ℝ) ∈ Icc _ _ from ⟨h1, h2⟩)
   exact ⟨m, by linarith [hm]⟩
 
+/-- A positive root of `m = tanh (β m + h)` is the only positive root (`β > 0`, `h ≥ 0`). -/
+theorem eq_of_tanh_mul_add_eq_self_of_pos {m m' : ℝ} (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
+    (hroot : Real.tanh (β * m + h) = m) (hm' : 0 < m')
+    (hroot' : Real.tanh (β * m' + h) = m') : m' = m := by
+  rcases lt_trichotomy m' m with hlt | heq | hgt
+  · have := tanh_mul_add_sub_self_pos_of_lt_of_root hβ hh hm hroot hm' hlt
+    linarith
+  · exact heq
+  · have := tanh_mul_add_sub_self_neg_of_root_lt hβ hh hm hroot hgt
+    linarith
+
+/-- **Subcritical roots without field** (Talagrand, Section 4.1, after (4.9)): for `β ≤ 1` the
+only solution of `t = tanh (β t)` is `0`. -/
+theorem eq_zero_of_tanh_mul_eq_self_of_le_one (hβ : β ≤ 1) {t : ℝ}
+    (hroot : Real.tanh (β * t) = t) : t = 0 := by
+  have pos : ∀ {s : ℝ}, 0 < s → Real.tanh (β * s) = s → False := fun {s} hs hs' => by
+    rcases le_or_gt β 0 with hb | hb
+    · have : Real.tanh (β * s) ≤ 0 := by
+        rw [← Real.tanh_zero]
+        exact Real.strictMono_tanh.monotone (by nlinarith)
+      linarith
+    · linarith [one_lt_of_root_of_eq_zero hb hs hs']
+  rcases lt_trichotomy t 0 with ht | ht | ht
+  · exact (pos (s := -t) (by linarith) (by
+      rw [show β * -t = -(β * t) by ring, Real.tanh_neg, hroot])).elim
+  · exact ht
+  · exact (pos ht hroot).elim
+
+/-- **Roots without field** (Talagrand, Section 4.1, (4.9)): for `β > 0` and a positive root `m`
+of `m = tanh (β m)`, the solutions of `t = tanh (β t)` are exactly `-m`, `0` and `m`. -/
+theorem eq_neg_or_eq_zero_or_eq_of_tanh_mul_eq_self (hβ : 0 < β) {m : ℝ} (hm : 0 < m)
+    (hroot : Real.tanh (β * m) = m) {t : ℝ} (ht : Real.tanh (β * t) = t) :
+    t = -m ∨ t = 0 ∨ t = m := by
+  rcases lt_trichotomy t 0 with h0 | h0 | h0
+  · refine Or.inl ?_
+    have h1 : Real.tanh (β * (-t) + 0) = -t := by
+      rw [add_zero, show β * -t = -(β * t) by ring, Real.tanh_neg, ht]
+    have := eq_of_tanh_mul_add_eq_self_of_pos (h := 0) hβ le_rfl (by simpa using hm)
+      (by simpa using hroot) (by linarith) h1
+    linarith
+  · exact Or.inr (Or.inl h0)
+  · exact Or.inr (Or.inr (eq_of_tanh_mul_add_eq_self_of_pos (h := 0) hβ le_rfl
+      (by simpa using hm) (by simpa using hroot) h0 (by simpa using ht)))
+
 end Root
 
 end Real
