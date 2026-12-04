@@ -236,13 +236,12 @@ private theorem integral_sub_pow_four_mul_le_of_disorder_growth {K₉ : ℝ} (hK
           (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ∧
       ∫ d, (f d - m) ^ (4 * k) ∂((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
           gaussianReal 0 1).prod (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤
-        ((2 * (K₉ * (40 + 768)) + 1) ^ (2 * k)) ^ 2 := by
+        ((2 * (K₉ * (40 + 768))) ^ (2 * k)) ^ 2 := by
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
   have hrad := integral_shcherbinaTirozzi_radius_pow_le (N := N) (M := M) hM hk
   refine (integrable_and_integral_sub_pow_le_of_abs_le_mul (a := K₉ / N) (b := K₉ * 768)
-    (c := 40 * K₉) ⟨2 * k, by ring⟩ (by omega) (div_nonneg hK₉ hN0.le) (by positivity)
-    hf.aestronglyMeasurable (ae_of_all _ fun d => add_nonneg
-      (add_nonneg (by positivity) (Real.sqrt_nonneg _)) (Finset.sum_nonneg fun i _ => sq_nonneg _))
+    (c := 40 * K₉) ⟨2 * k, by ring⟩ (by omega) (by positivity)
+    hf.aestronglyMeasurable
     (ae_of_all _ fun d => (hgrowth d).trans_eq ?_) hrad.1 ?_ hmb).imp_right fun h =>
     h.trans ?_
   · ring
@@ -251,7 +250,8 @@ private theorem integral_sub_pow_four_mul_le_of_disorder_growth {K₉ : ℝ} (hK
     congr 1
     field_simp
   · rw [← pow_mul, show 2 * k * 2 = 4 * k by ring]
-    exact pow_le_pow_left₀ (by positivity) (by linarith) _
+    congr 1
+    ring
 
 
 /-- **Concentration of a function of the disorder.** Suppose `|f| ≤ K₉ B^* / N` and that along
@@ -275,7 +275,7 @@ theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ :
       Integrable (fun d => (f d - ∫ e, f e ∂P) ^ (2 * k)) P ∧
         ∫ d, (f d - ∫ e, f e ∂P) ^ (2 * k) ∂P ≤ (K * k / N) ^ k := by
   set L : ℝ := 768 with hL
-  set Q : ℝ := 2 * (K₉ * (40 + L)) + 1 with hQ
+  set Q : ℝ := 2 * (K₉ * (40 + L)) with hQ
   set Kg : ℝ := K₁₆ * (L + L ^ 3) with hKg
   have hKg0 : 0 ≤ Kg := mul_nonneg hK₁₆ (by rw [hL]; norm_num)
   refine ⟨4 * (64 * Kg + 2 * Q ^ 2), by positivity,
@@ -326,7 +326,7 @@ theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ :
       have h := pow_le_pow_left₀ (norm_nonneg _)
         (show ‖Matrix.of (T z).1‖ ≤ Real.sqrt (L * N) from hz.2) 2
       rwa [Real.sq_sqrt (by rw [hL]; positivity)] at h
-    have h2 := div_sq_add_sq_mul_div_pow_four_le hN0 (hB0 _) (sq_nonneg _) hB1 hn1
+    have h2 := div_sq_add_sq_mul_div_pow_four_le hN0 (hB0 _) hB1 hn1
     refine (mul_le_mul_of_nonneg_left h2 hK₁₆).trans_eq ?_
     rw [hKg]; ring
   refine integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp (K := Kg) (B := K₉ * L)

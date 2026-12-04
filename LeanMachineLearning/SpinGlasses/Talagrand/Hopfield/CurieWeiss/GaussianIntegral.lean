@@ -31,14 +31,15 @@ theorem sum_exp_sq_add_eq_card_pow_mul_integral_cosh_pow {c h : ℝ} (hc : 0 ≤
     ∑ σ : ι → ℤˣ, Real.exp (c / 2 * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ)) =
       2 ^ Fintype.card ι *
         ∫ g, Real.cosh (√c * g + h) ^ Fintype.card ι ∂gaussianReal 0 1 := by
+  have h1 : ∀ (σ : ι → ℤˣ) (g : ℝ), Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (√c * g + h)) =
+      Real.exp (h * ∑ i, ((σ i : ℤ) : ℝ)) * Real.exp ((√c * ∑ i, ((σ i : ℤ) : ℝ)) * g) :=
+    fun σ g => by
+      rw [← Real.exp_add, ← Finset.sum_mul]; congr 1; ring
   have key : ∀ σ : ι → ℤˣ, Real.exp (c / 2 * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
       h * ∑ i, ((σ i : ℤ) : ℝ)) =
       ∫ g, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (√c * g + h)) ∂gaussianReal 0 1 := fun σ => by
     set k : ℝ := ∑ i, ((σ i : ℤ) : ℝ) with hk
-    have h1 : ∀ g : ℝ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (√c * g + h)) =
-        Real.exp (h * k) * Real.exp ((√c * k) * g) := fun g => by
-      rw [← Real.exp_add, ← Finset.sum_mul, ← hk]; congr 1; ring
-    simp_rw [h1]
+    simp_rw [h1 σ]
     rw [integral_const_mul]
     have := congrFun (mgf_id_gaussianReal (μ := 0) (v := 1)) (√c * k)
     simp only [mgf, id] at this
@@ -50,10 +51,7 @@ theorem sum_exp_sq_add_eq_card_pow_mul_integral_cosh_pow {c h : ℝ} (hc : 0 ≤
   have hint : ∀ σ : ι → ℤˣ, Integrable (fun g =>
       Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (√c * g + h))) (gaussianReal 0 1) := fun σ => by
     set k : ℝ := ∑ i, ((σ i : ℤ) : ℝ) with hk
-    have h1 : ∀ g : ℝ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (√c * g + h)) =
-        Real.exp (h * k) * Real.exp ((√c * k) * g) := fun g => by
-      rw [← Real.exp_add, ← Finset.sum_mul, ← hk]; congr 1; ring
-    simp_rw [h1]
+    simp_rw [h1 σ]
     exact (integrable_exp_mul_gaussianReal (√c * k)).const_mul _
   simp_rw [key]
   rw [← integral_finsetSum _ fun σ _ => hint σ, ← integral_const_mul]

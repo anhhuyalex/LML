@@ -93,14 +93,14 @@ $N^N/(j^jk^k)=e^{N\operatorname{binEntropy}(p)}$. For $j=0,N$ the binomial coeff
 \end{proof}
 
 \begin{lemma}[Tail bound for sums of spins]\label{lem:sg-tal:hop-tail-bound}
-  \uses{lem:sg-tal:hop-binomial-entropy}
+  \uses{lem:sg-tal:hop-spin-counts, lem:sg-tal:hop-binomial-entropy}
 \talsource{Appendix~A, (A.29), used in (4.4)}
 For every $k$ with $|k|\le N$, $A_k\le2^N\exp(-N\mathcal I(k/N))$, including the case $N+k$ odd.
 \end{lemma}
 \begin{proof}
 For $N+k$ even this is the upper bound of Lemma~\ref{lem:sg-tal:hop-binomial-entropy}; for $N+k$ odd,
 $A_k=0$. (The book proves (A.29) by the exponential Markov inequality; the direct count also covers negative
-$k$ and needs no optimization in the Markov parameter. This node has no Lean declaration of its own: $A_k$ is
+$k$ and needs no optimization in the Markov parameter. The book's (A.29) bounds a tail probability, whereas (4.4) only needs this pointwise bound on $A_k$. This node has no Lean declaration of its own: $A_k$ is
 not a definition in Lean, and the statement is the upper half of the formalized Lemma~\ref{lem:sg-tal:hop-binomial-entropy}
 combined with the regrouping of Lemma~\ref{lem:sg-tal:hop-spin-counts}.)
 \end{proof}
@@ -279,6 +279,10 @@ sign condition $\beta\ge0$ is used only to discard the term $\frac\beta2(t-s)^2$
 selection statements take the positive root $m$ as a hypothesis rather than an existence step; its existence is Proposition~\ref{prop:sg-tal:hop-positive-root}. They
 are stated for points $t\in[-1,1]$ because a maximizer on a set need not lie in it. The maximization form of (A.26) is part~(2): the maximizers of
 $\varphi$ also maximize $\psi$, and $\max\varphi=\log2+\max\psi$ at those points. Not proved: the converse that every maximizer of $\psi$ gives a maximizer of $\varphi$.
+Lean's $\beta\ge0$ contains the book's $\beta>0$ together with the endpoint $\beta=0$. The literal derivative equality (4.8) has no separate Lean statement; for an interior root its
+right-hand side follows from \texttt{Real.artanh\_tanh} and \texttt{Real.artanh\_eq\_half\_log}, and if a later proof needs the derivative itself one applies
+\texttt{Real.hasDerivAt\_binEntropy} to $(1+t)/2$, keeping track of the minus sign of the entropy. The auxiliary log-cosh objective is maximized over all of $\mathbb R$ only for $\beta\ge0$
+(for $\beta<0$ it grows at infinity).
 \end{remark}
 
 \begin{proposition}[Critical behaviour]\label{prop:sg-tal:hop-critical-asymptotic}
@@ -371,6 +375,8 @@ gives the same limit together with the bound $|\log Z_N-N(\log2+b^*)|\le K$, whi
 \begin{theorem}[Concentration of the Gibbs measure]\label{thm:sg-tal:hop-concentration}
   \lean{SpinGlasses.sum_ite_exp_sq_add_le_card_add_one_mul_exp,
         SpinGlasses.tendsto_natCast_add_one_sq_mul_exp_neg,
+        SpinGlasses.two_mul_sub_div_mem_Icc,
+        SpinGlasses.sum_ite_div_add_sum_ite_not_div,
         SpinGlasses.tendsto_gibbs_mass_of_lt,
         SpinGlasses.tendsto_gibbs_mass_of_dist_ge,
         SpinGlasses.tendsto_gibbs_mass_ball_of_unique_maximizer,
@@ -412,10 +418,12 @@ so the masses of the two neighbourhoods agree; each is $(1-\text{mass}(S)/Z_N)/2
 
 \begin{remark}[Comparison with the book: concentration]\label{rem:sg-tal:hop-concentration-comparison}
 \talsource{Section~4.1, (4.13), (4.14)}
-The book shows (4.14) for the displayed event and deduces (4.13) with an unspecified neighbourhood. The Lean statement takes any $S\subseteq\mathbb R$, all real $\beta,h$,
-and no maximizer or supremum of $\varphi$ over $S$ (a bound $b$ below the value at one point suffices), so (1) is stronger than the printed bound
-$N^{-1}\log G_N(S)\le\sup_S F-\max F+\frac{\log(2N+1)}N$; the quantitative bound with the factor $N+1$ in place of $2N+1$ appears inside the proof. The Markov-type tail estimate (A.29) of
-the book is not used: the direct count of Lemma~\ref{lem:sg-tal:hop-spin-counts} replaces it. Not proved: a rate of convergence, and statements for $\varepsilon$
+Eq.~(4.13) is the pressure limit (Theorem~\ref{thm:sg-tal:hop-pressure}) and (4.14) is a finite estimate of $N^{-1}\log G_N(S)$; the book deduces concentration on a
+neighbourhood of the maximizers from them. Lean proves the numerator bound $(N+1)e^{Nb}$ (the factor $N+1$ in place of the printed $2N+1$), divides it by the positive $Z_N$ as in
+Step~2, and under the gap hypothesis $b<\varphi(t_0)$ obtains an eventual bound $L(N+1)^2e^{-\delta N}$ and hence the limit $0$. There is no standalone rate theorem and no
+$N^{-1}\log$ statement. Part (1) takes any $S\subseteq\mathbb R$, all real $\beta,h$, and no maximizer or supremum of $\varphi$ over $S$. The Markov-type tail estimate (A.29) of
+the book is not used: the direct count of Lemma~\ref{lem:sg-tal:hop-spin-counts} replaces it. The equality of the masses of the two neighbourhoods in (4) holds for every radius
+$\varepsilon$ by the sign flip; the restriction $\varepsilon\le m$ is used only for their disjointness, hence for the limit $1/2$. Not proved: a rate of convergence, and statements for $\varepsilon$
 larger than the distance between the wells at $h=0$.
 \end{remark}
 
@@ -456,8 +464,8 @@ which gives the equality of the partition sums.
 
 \begin{remark}[Gibbs measure under the change of signs]\label{rem:sg-tal:hop-pattern-flip-gibbs}
 \talsource{Section~4.1, (4.17)}
-The book also says that the Gibbs measure of $\eta$ is carried to that of $\eta'$. The Lean file states only the identity of energies and of partition sums above, which is
-what the later uses need: the pushforward of the Gibbs measure under $\sigma\mapsto(a_i\sigma_i)_i$ is not stated, because nothing downstream uses it.
+The book describes the spin substitution and the favoured alignments in this passage but displays no pushforward identity. The Lean file states the identity of energies and of partition
+sums above; the pushforward of the Gibbs measure under $\sigma\mapsto(a_i\sigma_i)_i$ is a direct consequence of the same bijection and is not stated, because nothing downstream uses it.
 \end{remark}
 
 \begin{lemma}[The first pattern is deterministic]\label{lem:sg-tal:hop-first-pattern-law}
@@ -487,7 +495,8 @@ restrict to the indices with $k\ne k_0$ (the retained column is the pivot); the 
 Lemma~\ref{lem:sg-tal:hop-pattern-flip} is a deterministic statement for any fixed array; Lemma~\ref{lem:sg-tal:hop-first-pattern-law} is the
 statement about laws. They are kept separate. A uniform nonzero field $h\sum_i\sigma_i$ generally becomes pattern-aligned under the
 same substitution, so the field of (4.25) is uniform \emph{after} the first pattern is fixed to $1$; this is why the Hopfield
-model with field is defined by (4.25) and not obtained from (4.18) by a change of signs.
+model with field is defined by (4.25) and not obtained from (4.18) by a change of signs. Exercise~4.1.3 needs the many-pattern curvature of Section~4.2 and the overlap
+estimates of Section~4.5, and is not proved in this chapter.
 \end{remark}
 
 \section{Lemma 4.1.2: the one-pattern partition function (Talagrand Section~4.1)}\label{sec:sg-tal:hop-lemma-412}
@@ -620,4 +629,7 @@ Negative $\beta$ is excluded, because the Gaussian representation of Lemma~\ref{
 book's lemma does not need it either, as $\beta>1$ there. The lower bound $A_N\ge1$ is supplied here; the book says only that $\log A_N$ stays bounded.
 The hypothesis that $m$ is a root, and that $h\ge0$, are used as follows: the root gives the cancellation of the linear terms in the lower bound and
 $\Phi'(m)=0$; $h\ge0$ gives the concavity of the residual on $[0,\infty)$ used for the strict gap.
+Coverage of the printed statements: the lemma ($\beta>1$, standing assumption $h\ge0$) is covered, including $h=0$; the exercise ($\beta<1$) is covered for $0\le\beta<1$ and the same fields.
+A literal real $\beta<0$ would need the comparison with independent spins, since the Gaussian transform needs a nonnegative quadratic coefficient. The pressure limit at $\beta=1$, $h=0$ is proved
+(Proposition~\ref{prop:sg-tal:hop-pressure-value}), but a uniform error bound there would need different asymptotics because the quadratic curvature vanishes.
 \end{remark}

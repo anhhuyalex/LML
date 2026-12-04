@@ -443,17 +443,18 @@ theorem rpow_inv_mul_rpow_inv_le_div_add_mul {p q : ℝ} (hpq : p.HolderConjugat
   have hA_ne : A ^ (1 / p) ≠ 0 := (Real.rpow_pos_of_pos hA _).ne'
   field_simp
 
-/-- If `B, G ≥ 0` are both at most `L s` for `s > 0`, then
+/-- If `0 ≤ B ≤ L s` and `G ≤ L s` for `s > 0`, then
 `B / s ^ 2 + B ^ 2 G / s ^ 4 ≤ (L + L ^ 3) / s`. This is the scalar estimate behind the Lipschitz
 constant of a function of the disorder on the set where the radius is at most `L s`. -/
-theorem div_sq_add_sq_mul_div_pow_four_le {s B G L : ℝ} (hs : 0 < s) (hB : 0 ≤ B) (hG : 0 ≤ G)
+theorem div_sq_add_sq_mul_div_pow_four_le {s B G L : ℝ} (hs : 0 < s) (hB : 0 ≤ B)
     (hBL : B ≤ L * s) (hGL : G ≤ L * s) : B / s ^ 2 + B ^ 2 * G / s ^ 4 ≤ (L + L ^ 3) / s := by
+  have hLs : 0 ≤ L * s := hB.trans hBL
   have h3 : B / s ^ 2 ≤ L / s := by
     refine (div_le_div_of_nonneg_right hBL (by positivity)).trans_eq ?_
     field_simp
   have h4 : B ^ 2 * G / s ^ 4 ≤ L ^ 3 / s := by
-    refine (div_le_div_of_nonneg_right (mul_le_mul (pow_le_pow_left₀ hB hBL 2) hGL hG
-      (sq_nonneg _)) (by positivity)).trans_eq ?_
+    refine (div_le_div_of_nonneg_right ((mul_le_mul_of_nonneg_left hGL (sq_nonneg B)).trans
+      (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hB hBL 2) hLs)) (by positivity)).trans_eq ?_
     field_simp
   rw [add_div L]
   exact add_le_add h3 h4

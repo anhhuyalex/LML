@@ -30,19 +30,24 @@ namespace SpinGlasses
 `δ > 0`. -/
 theorem tendsto_natCast_add_one_sq_mul_exp_neg {δ : ℝ} (hδ : 0 < δ) :
     Tendsto (fun N : ℕ => ((N : ℝ) + 1) ^ 2 * Real.exp (-(δ * N))) atTop (𝓝 0) := by
-  have hy : Tendsto (fun N : ℕ => δ * ((N : ℝ) + 1)) atTop atTop :=
-    tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop |>.const_mul_atTop hδ
-  have := ((Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 2).comp hy).mul_const
-    (Real.exp δ / δ ^ 2)
-  rw [zero_mul] at this
-  refine this.congr fun N => ?_
-  simp only [Function.comp]
-  rw [mul_pow, show -(δ * ((N : ℝ) + 1)) = -(δ * N) + -δ by ring, Real.exp_add]
-  have : Real.exp (-δ) * Real.exp δ = 1 := by rw [← Real.exp_add]; simp
-  have h2 : δ ^ 2 * (δ ^ 2)⁻¹ = 1 := mul_inv_cancel₀ (pow_ne_zero 2 hδ.ne')
-  calc _ = ((N + 1) ^ 2 * Real.exp (-(δ * N))) * (Real.exp (-δ) * Real.exp δ) *
-        (δ ^ 2 * (δ ^ 2)⁻¹) := by ring
-    _ = _ := by rw [this, h2]; ring
+  have h := ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 2 δ hδ).comp
+    (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)).mul_const (Real.exp δ)
+  rw [zero_mul] at h
+  refine h.congr fun N => ?_
+  simp only [Function.comp, Real.rpow_two]
+  rw [mul_assoc, ← Real.exp_add]
+  congr 2
+  ring
+
+/-- The Gibbs masses of a set and of its complement add up to one: for positive total weight `∑ w`,
+`(∑ if P σ then w σ else 0) / ∑ w + (∑ if ¬ P σ then w σ else 0) / ∑ w = 1`. -/
+theorem sum_ite_div_add_sum_ite_not_div {α : Type*} [Fintype α] {w : α → ℝ}
+    (hZ : ∑ σ, w σ ≠ 0) (P : α → Prop) [DecidablePred P] :
+    (∑ σ, if P σ then w σ else 0) / ∑ σ, w σ +
+      (∑ σ, if ¬ P σ then w σ else 0) / ∑ σ, w σ = 1 := by
+  rw [← add_div, ← Finset.sum_add_distrib]
+  convert div_self hZ using 3 with σ
+  by_cases h : P σ <;> simp [h]
 
 /-- **Concentration of the magnetization** (Talagrand, Section 4.1, (4.13), (4.14)): let
 `φ t = β t² / 2 + h t + binEntropy ((1 + t) / 2)`, let `S ⊆ ℝ` and `b ∈ ℝ` with `φ ≤ b` on
@@ -81,11 +86,8 @@ theorem tendsto_gibbs_mass_of_lt {β h t₀ b : ℝ} {S : Set ℝ} [DecidablePre
       (h := h) (b := N * b) (P := fun k : ℤ => ((k : ℝ) / N) ∈ S) (fun i hi hP => by
         simp only [Fintype.card_fin] at hi hP ⊢
         rw [sum_exp_sq_add_exponent_eq β h hN]
-        refine mul_le_mul_of_nonneg_left (hS _ ⟨?_, ?_⟩) hNr.le
-        · simpa using hP
-        · have hi' : (i : ℝ) ≤ N := by exact_mod_cast hi
-          have hi0 : (0 : ℝ) ≤ i := Nat.cast_nonneg i
-          exact ⟨by rw [le_div_iff₀ hNr]; linarith, by rw [div_le_one hNr]; linarith⟩)
+        refine mul_le_mul_of_nonneg_left (hS _ ⟨?_, two_mul_sub_div_mem_Icc hN hi⟩) hNr.le
+        simpa using hP)
     simp only [Int.cast_sum, Fintype.card_fin] at hnum
     -- the denominator
     have hden := exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add (ι := Fin N)
@@ -173,16 +175,13 @@ theorem tendsto_gibbs_mass_ball_of_unique_maximizer {β h m ε : ℝ} (hε : 0 <
   have h1 := (tendsto_const_nhds (x := (1 : ℝ))).sub h0
   rw [sub_zero] at h1
   refine h1.congr fun N => ?_
-  have hZ : 0 < ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-      h * ∑ i, ((σ i : ℤ) : ℝ)) := Finset.sum_pos (fun σ _ => Real.exp_pos _) Finset.univ_nonempty
-  rw [eq_div_iff hZ.ne', sub_mul, div_mul_cancel₀ _ hZ.ne', one_mul, sub_eq_iff_eq_add,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun σ _ => ?_
-  split_ifs with h1 h2 h2
-  · exact absurd h1 (not_lt.2 h2)
-  · simp
-  · simp
-  · exact absurd (not_le.1 h2) h1
+  have hZ : ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+      h * ∑ i, ((σ i : ℤ) : ℝ)) ≠ 0 :=
+    (Finset.sum_pos (fun σ _ => Real.exp_pos _) Finset.univ_nonempty).ne'
+  have := sum_ite_div_add_sum_ite_not_div hZ
+    (fun σ : Fin N → ℤˣ => (∑ i, ((σ i : ℤ) : ℝ)) / N ∈ {t : ℝ | ε ≤ |t - m|})
+  simp only [Set.mem_ofPred_eq, not_le] at this ⊢
+  linarith
 
 /-- **The two wells without field** (Talagrand, Section 4.1, after (4.14)): if `h = 0`, the only
 maximizers of `φ` on `[-1, 1]` are `m` and `-m`, and `0 < ε ≤ m`, then the Gibbs probabilities of

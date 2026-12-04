@@ -574,16 +574,25 @@ for some $m$ with $|m|\le B$,
 \]
 \end{lemma}
 
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-maurey, lem:sg-tal:st-quadratic}
+Let $m$ be the mean of $f$ for $\gamma$ conditioned on $C$. The conditioned measure satisfies
+Theorem~\ref{thm:sg-tal:st-maurey} with $\kappa=1/2$, which bounds $\int_C(f-m)^{2k}d\gamma$; on $C^c$ use the
+Cauchy--Schwarz inequality.
+\end{proof}
+
 \begin{lemma}[Concentration of a function of a Gaussian image, centred at its mean]\label{lem:sg-tal:st-convex-set-comp}
   \lean{ProbabilityTheory.integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp}
   \leanok
   \uses{lem:sg-tal:st-convex-set}
 \talsource{the end of the proof of Proposition~3.1.17}
-Let $T$ map the standard Gaussian measure $\gamma$ of a finite-dimensional real inner product space $E$ onto a
-probability measure $\mu$ on a measurable space $X$, and let $f:X\to\mathbb R$ be measurable. Let $C\subseteq E$ be
+Let $T$ send the standard Gaussian measure $\gamma$ of a finite-dimensional real inner product space $E$ to a
+probability measure $\mu$ on a measurable space $X$ (that is, $\mu=\gamma\circ T^{-1}$; no pointwise surjectivity
+is used), and let $f:X\to\mathbb R$ be measurable. Let $C\subseteq E$ be
 convex and measurable with $\gamma(C)>0$ and $\gamma(C^c)\le3e^{-2n}$ for some $n>0$. Suppose $f\circ T$ is
-$A$-Lipschitz on $C$ with $A^2=K/n$ and $|f\circ T|\le B$ there, and that for every $|m|\le B$,
-$\int(f-m)^{4k}\,d\mu\le(Q^{2k})^2$ (with integrability), where $Q\ge1$ and $k\ne0$. Then
+$A$-Lipschitz on $C$ with $A\ge0$, $A^2\le K/n$ and $|f\circ T|\le B$ there, and that for every $|m|\le B$,
+$\int(f-m)^{4k}\,d\mu\le(Q^{2k})^2$ (with integrability), where $k\ne0$. Then
 $f-\int f\,d\mu$ has an integrable $2k$-th power and
 \[
 \int\Bigl(f-\int f\,d\mu\Bigr)^{2k}d\mu\le\Bigl(\frac{4(64K+2Q^2)\,k}{n}\Bigr)^k .
@@ -591,10 +600,21 @@ $f-\int f\,d\mu$ has an integrable $2k$-th power and
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:st-maurey, lem:sg-tal:st-quadratic}
-Let $m$ be the mean of $f$ for $\gamma$ conditioned on $C$. The conditioned measure satisfies
-Theorem~\ref{thm:sg-tal:st-maurey} with $\kappa=1/2$, which bounds $\int_C(f-m)^{2k}d\gamma$; on $C^c$ use the
-Cauchy--Schwarz inequality.
+  \uses{lem:sg-tal:st-convex-set}
+\emph{Step 1 (transport).} Since $T$ sends $\gamma$ to $\mu$, $\int F\circ T\,d\gamma=\int F\,d\mu$ for every measurable
+$F$, and $F\circ T$ is integrable for $\gamma$ exactly when $F$ is for $\mu$. So the fourth-moment hypothesis for $\mu$ is the
+fourth-moment hypothesis of Lemma~\ref{lem:sg-tal:st-convex-set} for $f\circ T$ with $\beta=Q^{2k}$.
+
+\emph{Step 2 (the exceptional set).} From $\gamma(C^c)\le3e^{-2n}\le(2e^{-n})^2$ the lemma applies with $\alpha=2e^{-n}$, and gives
+$m$ with $|m|\le B$ and
+\[
+\int(f-m)^{2k}d\mu\le4(16kA^2)^k+2e^{-n}Q^{2k}.
+\]
+
+\emph{Step 3 (the constants).} By $e^{-n}\le(k/n)^k$ the second term is at most $2(Q^2k/n)^k$, and $16kA^2\le16kK/n$. As $4x^k\le(4x)^k$,
+$2y^k\le(2y)^k$ and $x^k+y^k\le(x+y)^k$ for $k\ge1$, the sum is at most $\bigl((64K+2Q^2)k/n\bigr)^k$.
+
+\emph{Step 4 (recentring).} By (3.22), $\int(f-\int f\,d\mu)^{2k}d\mu\le2^{2k}\int(f-m)^{2k}d\mu$, which gives the factor $4^k$.
 \end{proof}
 
 \begin{theorem}[The overlaps are nearly constant]\label{thm:sg-tal:st-overlaps}
@@ -604,7 +624,7 @@ Cauchy--Schwarz inequality.
         SpinGlasses.exists_integral_shcherbinaTirozzi_selfOverlap_sub_pow_le,
         SpinGlasses.exists_integral_shcherbinaTirozzi_overlap_sub_pow_le}
   \leanok
-  \uses{lem:sg-tal:st-gradient, lem:sg-tal:st-gaussian-norm, lem:sg-tal:st-convex-set,
+  \uses{lem:sg-tal:st-gradient, lem:sg-tal:st-gaussian-norm, lem:sg-tal:st-convex-set-comp,
         thm:sg-tal:st-gibbs-overlaps, lem:sg-tal:st-moments}
 \talsource{Theorem~3.1.1, Proposition~3.1.17 and Theorem~3.1.18, Eqs.~(3.8)--(3.9), (3.52)--(3.58)}
 Assume (3.2), (3.6), (3.7$'$) and (3.25), and let $\nu(f)=\mathbb E\langle f\rangle$. For $4k\le N$,
@@ -615,7 +635,7 @@ Assume (3.2), (3.6), (3.7$'$) and (3.25), and let $\nu(f)=\mathbb E\langle f\ran
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{lem:sg-tal:st-gradient, lem:sg-tal:st-gaussian-norm, lem:sg-tal:st-convex-set,
+  \uses{lem:sg-tal:st-gradient, lem:sg-tal:st-gaussian-norm, lem:sg-tal:st-convex-set-comp,
         thm:sg-tal:st-gibbs-overlaps, lem:sg-tal:st-moments}
 \emph{Step 1 (a good convex set).} In the space of all disorder variables, with its standard Gaussian
 measure $\gamma$, let $C=\{B^*\le768N,\ \|g\|\le\sqrt{768N}\}$. It is convex, and by
@@ -628,9 +648,9 @@ $\sqrt{K/N}$-Lipschitz.
 
 \emph{Step 3 (moments).} $|f|\le KB^*/N$, so $\mathbb E(f-m)^{4k}\le K^{4k}$ for $4k\le N$ and $|m|\le K$.
 
-\emph{Step 4 (concentration).} Lemma~\ref{lem:sg-tal:st-convex-set} with $\alpha=2e^{-N}$, $\beta=K^{2k}$ gives
-an $m$ with $\mathbb E(f-m)^{2k}\le4(Kk/N)^k+2e^{-N}K^{2k}\le(K'k/N)^k$. By (3.22),
-$\mathbb E(f-\mathbb Ef)^{2k}\le(Kk/N)^k$, which is Proposition~3.1.17.
+\emph{Step 4 (concentration).} Lemma~\ref{lem:sg-tal:st-convex-set-comp}, with $T$ the coordinate map from the standard
+Gaussian vector to the disorder, $n=N$, $A^2=K/N$ and $Q^{2k}$ the fourth-moment bound of Step~3, gives
+$\mathbb E(f-\mathbb Ef)^{2k}\le(Kk/N)^k$ directly (it contains the recentring (3.22)), which is Proposition~3.1.17.
 
 \emph{Step 5.} Split $R-\nu(R)=(R-\langle R\rangle)+(\langle R\rangle-\mathbb E\langle R\rangle)$ and combine
 Theorem~\ref{thm:sg-tal:st-gibbs-overlaps} with Step~4.

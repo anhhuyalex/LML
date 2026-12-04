@@ -692,10 +692,11 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le
     congr 2; rw [hx, div_pow, mul_pow, ha2]; field_simp; ring
   have hY : ∫ σ, (φ σ - ∫ τ, φ τ ∂G) ^ (2 * k) ∂G ≤ (4 * y') ^ k := by
     refine hφsym.2.trans ?_
-    have h1 : Real.exp (-B) * T ≤ y' ^ k := by
-      refine (mul_le_mul_of_nonneg_right (Real.exp_neg_le_natCast_div_pow hB0 k)
-        (pow_nonneg (div_nonneg hKB hN0.le) _)).trans_eq ?_
-      rw [pow_mul, ← mul_pow, hy']; congr 1; field_simp
+    have h1 : Real.exp (-B) * T ≤ y' ^ k :=
+      (Real.exp_neg_mul_pow_two_mul_le hB0 (K₉ * B / ((N : ℝ) + 1)) k).trans_eq (by
+        rw [hy']
+        congr 1
+        field_simp)
     refine (mul_le_mul_of_nonneg_left (hφI.trans h1) (by positivity)).trans_eq ?_
     rw [pow_mul, ← mul_pow]; norm_num
   calc (2 : ℝ) ^ (2 * k - 1) * ((∫ σ, (f σ - ∫ τ, f τ ∂G) ^ (2 * k) ∂G) +

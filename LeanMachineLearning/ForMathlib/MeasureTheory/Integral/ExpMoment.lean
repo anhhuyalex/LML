@@ -44,6 +44,16 @@ theorem Real.exp_neg_le_natCast_div_pow {B : ℝ} (hB : 0 < B) (k : ℕ) :
   rw [div_pow, le_div_iff₀ (pow_pos hB k), Real.exp_neg]
   rwa [inv_mul_le_iff₀ (Real.exp_pos _), mul_comm]
 
+/-- `exp (-B) * z ^ (2 k) ≤ (z ^ 2 * k / B) ^ k` for `B > 0` and every real `z`: the exponential
+decay absorbs an even power. -/
+theorem Real.exp_neg_mul_pow_two_mul_le {B : ℝ} (hB : 0 < B) (z : ℝ) (k : ℕ) :
+    Real.exp (-B) * z ^ (2 * k) ≤ (z ^ 2 * k / B) ^ k := by
+  refine (mul_le_mul_of_nonneg_right (Real.exp_neg_le_natCast_div_pow hB k)
+    ((even_two_mul k).pow_nonneg z)).trans_eq ?_
+  rw [pow_mul, ← mul_pow]
+  congr 1
+  ring
+
 namespace MeasureTheory
 
 /-- If `1 + c * Y ≤ Z` almost everywhere on a probability space, then

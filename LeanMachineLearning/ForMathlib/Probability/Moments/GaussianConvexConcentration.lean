@@ -159,12 +159,7 @@ theorem integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp {E X : T
     have hy0 : 0 ≤ y := by positivity
     have h1 : 2 * Real.exp (-n) * Q ^ (2 * k) ≤ 2 * y ^ k := by
       rw [mul_assoc]
-      refine mul_le_mul_of_nonneg_left ?_ zero_le_two
-      refine (mul_le_mul_of_nonneg_right (Real.exp_neg_le_natCast_div_pow hn k)
-        ((even_two_mul k).pow_nonneg Q)).trans_eq ?_
-      rw [pow_mul, ← mul_pow, hy]
-      congr 1
-      ring
+      exact mul_le_mul_of_nonneg_left (Real.exp_neg_mul_pow_two_mul_le hn Q k) zero_le_two
     have h4 : 4 * x ^ k ≤ (4 * x) ^ k := by
       rw [mul_pow (4 : ℝ) x]
       exact mul_le_mul_of_nonneg_right (le_self_pow₀ (by norm_num : (1 : ℝ) ≤ 4) hk)

@@ -36,6 +36,14 @@ theorem sum_exp_sq_add_exponent_eq (β h : ℝ) {N j : ℕ} (hN : 0 < N) :
   rw [h1]
   field_simp
 
+/-- The grid points `(2 j - N) / N`, `j ≤ N`, lie in `[-1, 1]`. -/
+theorem two_mul_sub_div_mem_Icc {N j : ℕ} (hN : 0 < N) (hj : j ≤ N) :
+    (2 * (j : ℝ) - N) / N ∈ Icc (-1 : ℝ) 1 := by
+  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have hjr : (j : ℝ) ≤ N := by exact_mod_cast hj
+  have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
+  exact ⟨by rw [le_div_iff₀ hNr]; linarith, by rw [div_le_one hNr]; linarith⟩
+
 /-- Every point of `[-1, 1]` is a limit of the grid points `(2 j - N) / N`, `j ≤ N`. -/
 theorem exists_tendsto_grid_point {t₀ : ℝ} (ht₀ : t₀ ∈ Icc (-1 : ℝ) 1) :
     ∃ j : ℕ → ℕ, (∀ N, j N ≤ N) ∧
@@ -48,13 +56,8 @@ theorem exists_tendsto_grid_point {t₀ : ℝ} (ht₀ : t₀ ∈ Icc (-1 : ℝ) 
     Nat.floor_le (by have : (0 : ℝ) ≤ N := Nat.cast_nonneg N; nlinarith [ht₀.1])
   have hj_hi : ∀ N : ℕ, (N : ℝ) * (1 + t₀) / 2 < (j N : ℕ) + 1 := fun N => Nat.lt_floor_add_one _
   set s : ℕ → ℝ := fun N => (2 * ((j N : ℕ) : ℝ) - N) / N with hs
-  have hs_mem : ∀ N : ℕ, 0 < N → s N ∈ Icc (-1 : ℝ) 1 := fun N hN => by
-    have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-    have h0 : (0 : ℝ) ≤ ((j N : ℕ) : ℝ) := Nat.cast_nonneg _
-    have h1 : ((j N : ℕ) : ℝ) ≤ N := by exact_mod_cast hj_le N
-    refine ⟨?_, ?_⟩
-    · rw [hs, le_div_iff₀ hNr]; linarith
-    · rw [hs, div_le_one hNr]; linarith
+  have hs_mem : ∀ N : ℕ, 0 < N → s N ∈ Icc (-1 : ℝ) 1 := fun N hN =>
+    two_mul_sub_div_mem_Icc hN (hj_le N)
   have hs_close : ∀ N : ℕ, 0 < N → |s N - t₀| ≤ 2 / N := fun N hN => by
     have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
     have h1 := hj_lo N
@@ -82,12 +85,6 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn (β h : ℝ) {t₀ : ℝ}
       atTop (𝓝 (β * t₀ ^ 2 / 2 + h * t₀ + Real.binEntropy ((1 + t₀) / 2))) := by
   set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) with hφ
   have hcont : Continuous φ := continuous_sq_add_binEntropy β h
-  have hgrid : ∀ N j : ℕ, 0 < N → j ≤ N → (2 * (j : ℝ) - N) / N ∈ Icc (-1 : ℝ) 1 := by
-    intro N j hN hj
-    have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-    have hjr : (j : ℝ) ≤ N := by exact_mod_cast hj
-    have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
-    exact ⟨by rw [le_div_iff₀ hNr]; linarith, by rw [div_le_one hNr]; linarith⟩
   obtain ⟨j, hj, hjt⟩ := exists_tendsto_grid_point ht₀
   refine tendsto_inv_mul_log_of_le_of_le_sqrt_mul (L := Real.exp 2 / (2 * √(2 * Real.pi)))
     hcont.continuousWithinAt hjt (by positivity) (fun N hN => ?_) (fun N hN => ?_)
@@ -95,7 +92,7 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn (β h : ℝ) {t₀ : ℝ}
       (b := N * φ t₀) (fun j hj => by
         simp only [Fintype.card_fin] at hj ⊢
         rw [sum_exp_sq_add_exponent_eq β h hN]
-        exact mul_le_mul_of_nonneg_left (hmax (hgrid N j hN hj)) (Nat.cast_nonneg N))
+        exact mul_le_mul_of_nonneg_left (hmax (two_mul_sub_div_mem_Icc hN hj)) (Nat.cast_nonneg N))
     simpa only [Fintype.card_fin] using this
   · have := exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add (ι := Fin N)
       (c := β / (2 * N)) (h := h) (j := j N) (by simpa using hN) (by simpa using hj N)

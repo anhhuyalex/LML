@@ -410,14 +410,12 @@ private theorem integral_sub_pow_four_mul_le_of_cavityDisorder_growth {K₉ : �
     {m : ℝ} (hmb : |m| ≤ K₉ * 768) :
     Integrable (fun d : Dis[N, M] => (f d - m) ^ (4 * k)) stdDisLaw[N, M] ∧
       ∫ d : Dis[N, M], (f d - m) ^ (4 * k) ∂stdDisLaw[N, M] ≤
-        ((2 * (K₉ * (48 + 768)) + 1) ^ (2 * k)) ^ 2 := by
+        ((2 * (K₉ * (48 + 768))) ^ (2 * k)) ^ 2 := by
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hrad := integral_cavity_radius_pow_le (N := N) (M := M) hM hk
   refine (integrable_and_integral_sub_pow_le_of_abs_le_mul (a := K₉ / ((N : ℝ) + 1))
-    (b := K₉ * 768) (c := 48 * K₉) ⟨2 * k, by ring⟩ (by omega) (div_nonneg hK₉ hN0.le)
+    (b := K₉ * 768) (c := 48 * K₉) ⟨2 * k, by ring⟩ (by omega)
     (by positivity) hf.aestronglyMeasurable
-    (ae_of_all _ fun d => add_nonneg
-      (add_nonneg (by positivity) (Finset.sum_nonneg fun i _ => sq_nonneg _)) (sq_nonneg d.1))
     (ae_of_all _ fun d => (hgrowth d).trans_eq ?_) hrad.1 ?_ hmb).imp_right fun h =>
     h.trans ?_
   · ring
@@ -426,7 +424,8 @@ private theorem integral_sub_pow_four_mul_le_of_cavityDisorder_growth {K₉ : �
     congr 1
     field_simp
   · rw [← pow_mul, show 2 * k * 2 = 4 * k by ring]
-    exact pow_le_pow_left₀ (by positivity) (by linarith) _
+    congr 1
+    ring
 
 /-- **Concentration of a function of the standardized cavity disorder `(z, g, g₀)`.** -/
 private theorem exists_integral_sub_integral_pow_le_of_cavityDisorder_gradient (K₉ K₁₆ : ℝ)
@@ -443,7 +442,7 @@ private theorem exists_integral_sub_integral_pow_le_of_cavityDisorder_gradient (
         ∫ d, (f d - ∫ e, f e ∂stdDisLaw[N, M]) ^ (2 * k) ∂stdDisLaw[N, M] ≤
           (K * k / ((N : ℝ) + 1)) ^ k := by
   set L : ℝ := 768 with hL
-  set Q : ℝ := 2 * (K₉ * (48 + L)) + 1 with hQ
+  set Q : ℝ := 2 * (K₉ * (48 + L)) with hQ
   set Kg : ℝ := K₁₆ * (L + L ^ 3) with hKg
   have hKg0 : 0 ≤ Kg := mul_nonneg hK₁₆ (by rw [hL]; norm_num)
   refine ⟨4 * (64 * Kg + 2 * Q ^ 2), by positivity,
@@ -496,7 +495,7 @@ private theorem exists_integral_sub_integral_pow_le_of_cavityDisorder_gradient (
       have h := pow_le_pow_left₀ (norm_nonneg _)
         (show ‖Matrix.of (T z).2.1‖ ≤ Real.sqrt (L * ((N : ℝ) + 1)) from hz.2) 2
       rwa [Real.sq_sqrt (by rw [hL]; positivity)] at h
-    have h2 := div_sq_add_sq_mul_div_pow_four_le hN0 (hB0 _) (sq_nonneg _) hB1 hn1
+    have h2 := div_sq_add_sq_mul_div_pow_four_le hN0 (hB0 _) hB1 hn1
     refine (mul_le_mul_of_nonneg_left h2 hK₁₆).trans_eq ?_
     rw [hKg]; ring
   refine integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp (K := Kg) (B := K₉ * L)
