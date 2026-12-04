@@ -101,7 +101,7 @@ theorem skVectorCavityAverage_sum {ι : Type*} [Fintype ι]
     hbound N β ρ q
     hgm hg'm
     hYm t (G i) (hG i) (hGb i)
-  unfold skVectorCavityAverage
+  simp only [skVectorCavityAverage_def]
   rw [← integral_finsetSum _ fun i _ => hint i]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
@@ -118,7 +118,7 @@ theorem skVectorCavityAverage_const_mul (c : ℝ)
     (G : (Option (Option R) → Fin (N + 1) → α) → ℝ) :
     skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => c * G σ) =
       c * skVectorCavityAverage μ ξ N β ρ q P g g' Y t G := by
-  unfold skVectorCavityAverage
+  simp only [skVectorCavityAverage_def]
   rw [← integral_const_mul]
   exact integral_congr_ae (Filter.Eventually.of_forall fun ω => integral_const_mul _ _)
 
@@ -132,7 +132,7 @@ theorem abs_skVectorCavityAverage_le
   have hint := integrable_integral_skVectorCavityAverage (R := R) (P := P) μ ξ hξ hr hbound N β ρ
     q hgm hg'm
     hYm t H hH hHb
-  unfold skVectorCavityAverage
+  simp only [skVectorCavityAverage_def]
   rw [← Real.norm_eq_abs]
   refine norm_integral_le_of_norm_le hint (Filter.Eventually.of_forall fun ω => ?_)
   have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
@@ -215,7 +215,7 @@ theorem skVectorCavityAverage_pair_eq {x y x' y' : Option (Option R)} (hxy : x �
     (hφ : Measurable fun p : (Fin (N + 1) → α) × (Fin (N + 1) → α) => φ p.1 p.2) :
     skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => φ (σ x) (σ y)) =
       skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => φ (σ x') (σ y')) := by
-  unfold skVectorCavityAverage
+  simp only [skVectorCavityAverage_def]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
     (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
@@ -228,7 +228,7 @@ theorem skVectorCavityAverage_diag_eq {x x' : Option (Option R)}
     (hφ : Measurable fun p : (Fin (N + 1) → α) × (Fin (N + 1) → α) => φ p.1 p.2) :
     skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => φ (σ x) (σ x)) =
       skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => φ (σ x') (σ x')) := by
-  unfold skVectorCavityAverage
+  simp only [skVectorCavityAverage_def]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
     (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t

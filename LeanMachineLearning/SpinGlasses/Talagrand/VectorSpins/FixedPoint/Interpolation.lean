@@ -35,6 +35,11 @@ noncomputable def skVectorFieldAverage {d : ℕ} {R : Type*} [Fintype R] (μ : M
     (y : Fin d → ℝ) : ℝ :=
   ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted (skVectorFieldExponent ξ β ρ q y))
 
+/-- The defining formula of `skVectorFieldAverage`, for rewriting. -/
+theorem skVectorFieldAverage_def {d : ℕ} {R : Type*} [Fintype R] (μ : Measure α) (ξ : α → Fin d → ℝ) (β : ℝ) (ρ q : Fin d → Fin d → ℝ) (F : (R → α) → ℝ) (y : Fin d → ℝ) :
+    skVectorFieldAverage μ ξ β ρ q F y =
+      ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted (skVectorFieldExponent ξ β ρ q y)) := rfl
+
 omit [MeasurableSpace α] in
 /-- The energy of the interpolation path (1.386) between the field models `(ρ, q, Z¹)` and
 `(ρ', q', Z²)`, in the coefficient form used by the replica derivative theorem. -/
@@ -66,7 +71,7 @@ theorem skVectorFieldInterpolationEnergy_eq_fieldExponent {d : ℕ} (ξ : α →
         (fun u v => r * q u v + (1 - r) * q' u v)
         (fun x => Real.sqrt r * z (Sum.inl x) + Real.sqrt (1 - r) * z (Sum.inr x)) a := by
   rw [skVectorFieldInterpolationEnergy_eq_sum]
-  unfold skVectorFieldExponent
+  simp only [skVectorFieldExponent_def]
   simp only [add_mul, Finset.sum_add_distrib, Finset.mul_sum]
   congr 1
   · congr 1 <;> exact Finset.sum_congr rfl fun _ _ => by ring
@@ -373,11 +378,11 @@ theorem abs_skVectorFieldAverage_interpolation_sub_le {d : ℕ} {Ω R : Type*} [
     rw [hcd]; ring
   have e1 : φ 1 = ∫ ω, skVectorFieldAverage μ ξ β ρ q F (fun x => Z (Sum.inl x) ω) ∂P := by
     refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    unfold skVectorFieldAverage
+    simp only [skVectorFieldAverage_def]
     simp only [skVectorFieldInterpolationEnergy_one]
   have e0 : φ 0 = ∫ ω, skVectorFieldAverage μ ξ β ρ' q' F (fun x => Z (Sum.inr x) ω) ∂P := by
     refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    unfold skVectorFieldAverage
+    simp only [skVectorFieldAverage_def]
     simp only [skVectorFieldInterpolationEnergy_zero]
   rw [← e1, ← e0, h1]
   exact hVb

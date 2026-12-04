@@ -99,6 +99,13 @@ noncomputable def skVectorFreeEnergyDerivIntegrand {d : ℕ} (ξ : α → Fin d 
     (((∑ i, ξ (σ 0 i) u * ξ (σ 0 i) v) ^ 2 - ∑ i, (ξ (σ 0 i) u * ξ (σ 0 i) v) ^ 2) -
       ((∑ i, ξ (σ 0 i) u * ξ (σ 1 i) v) ^ 2 - ∑ i, (ξ (σ 0 i) u * ξ (σ 1 i) v) ^ 2))
 
+/-- The defining formula of `skVectorFreeEnergyDerivIntegrand`, for rewriting. -/
+theorem skVectorFreeEnergyDerivIntegrand_def {d : ℕ} (ξ : α → Fin d → ℝ) (N : ℕ) (σ : Fin 2 → Fin (N + 1) → α) :
+    skVectorFreeEnergyDerivIntegrand ξ N σ =
+      (2 * ((N : ℝ) + 1))⁻¹ * ∑ u, ∑ v,
+      (((∑ i, ξ (σ 0 i) u * ξ (σ 0 i) v) ^ 2 - ∑ i, (ξ (σ 0 i) u * ξ (σ 0 i) v) ^ 2) -
+        ((∑ i, ξ (σ 0 i) u * ξ (σ 1 i) v) ^ 2 - ∑ i, (ξ (σ 0 i) u * ξ (σ 1 i) v) ^ 2)) := rfl
+
 omit [MeasurableSpace α] in
 /-- The diagonal terms `∑ᵤᵥ ∑ᵢ (ξ(σᵢ)ᵤ ξ(τᵢ)ᵥ)²` lie in `[0, M d²]`. -/
 theorem sum_sq_spin_products_nonneg_le {d : ℕ} (ξ : α → Fin d → ℝ) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤
@@ -141,7 +148,7 @@ theorem abs_skVectorFreeEnergyDerivIntegrand_sub_le {d : ℕ} (ξ : α → Fin d
   have hS : ∀ (a b : Fin 2) (T : Fin d → Fin d → ℝ) (u v : Fin d),
       ∑ i, ξ (σ a i) u * ξ (σ b i) v =
         ((N : ℝ) + 1) * (skVectorOverlapDeviation ξ N a b T u v σ + T u v) := fun a b T u v => by
-    unfold skVectorOverlapDeviation
+    simp only [skVectorOverlapDeviation_def]
     field_simp
     ring
   have h := abs_overlap_deriv_sub_quadratic_le (M := (N : ℝ) + 1) (β := β) (d := d) (s := s) hM hd
@@ -160,7 +167,7 @@ theorem abs_skVectorFreeEnergyDerivIntegrand_sub_le {d : ℕ} (ξ : α → Fin d
       constructor <;> linarith [h0.1, h0.2, h1.1, h1.2])
   simp only [Fintype.sum_prod_type] at h
   convert h using 3
-  unfold skVectorFreeEnergyDerivIntegrand
+  simp only [skVectorFreeEnergyDerivIntegrand_def]
   congr 3
   simp_rw [hS 0 0 r, hS 0 1 q]
   simp only [Finset.sum_sub_distrib, mul_pow, ← Finset.mul_sum]
@@ -168,7 +175,7 @@ theorem abs_skVectorFreeEnergyDerivIntegrand_sub_le {d : ℕ} (ξ : α → Fin d
 theorem measurable_skVectorFreeEnergyDerivIntegrand {d : ℕ} (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (N : ℕ) :
     Measurable (skVectorFreeEnergyDerivIntegrand ξ N) := by
-  unfold skVectorFreeEnergyDerivIntegrand
+  simp only [skVectorFreeEnergyDerivIntegrand_def]
   have hc : ∀ (i : Fin (N + 1)) (a b : Fin 2) (u v : Fin d), Measurable fun σ : Fin 2 →
       Fin (N + 1) → α => ξ (σ a i) u * ξ (σ b i) v := fun i a b u v =>
     ((hξ u).comp ((measurable_pi_apply i).comp (measurable_pi_apply a))).mul
@@ -206,7 +213,7 @@ theorem exists_abs_skVectorFreeEnergyDerivIntegrand_le {d : ℕ} (ξ : α → Fi
         _ = M * d ^ 2 := by simp [hM])
   refine ⟨(2 * M)⁻¹ * ((d : ℝ) * d * (((M * d) ^ 2 + M * d ^ 2) + ((M * d) ^ 2 + M * d ^ 2))), fun
       σ => ?_⟩
-  unfold skVectorFreeEnergyDerivIntegrand
+  simp only [skVectorFreeEnergyDerivIntegrand_def]
   rw [abs_mul, abs_of_nonneg (inv_nonneg.2 (by positivity : (0 : ℝ) ≤ 2 * M))]
   refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (by positivity))
   have hterm : ∀ u v : Fin d, |((∑ i, ξ (σ 0 i) u * ξ (σ 0 i) v) ^ 2 -
@@ -289,7 +296,7 @@ theorem exists_hasDerivAt_skVectorFreeEnergy_abs_sub_le {d : ℕ} (μ : Measure 
         N)) - c0 := by
     have h1 : skVectorReplicaAverage μ ξ N β Ψ = skVectorReplicaAverage μ ξ N β
         (fun τ => (((N : ℝ) + 1)⁻¹ * β) * skVectorFreeEnergyDerivIntegrand ξ N τ + (-c0)) := by
-      unfold skVectorReplicaAverage
+      simp only [skVectorReplicaAverage_def]
       refine integral_congr_ae (Filter.Eventually.of_forall fun g => ?_)
       refine integral_congr_ae (Filter.Eventually.of_forall fun τ => ?_)
       simp only [hΨ]; ring

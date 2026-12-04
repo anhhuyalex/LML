@@ -63,7 +63,7 @@ theorem abs_sub_le_of_deriv_bound {p F : ℝ → ℝ} {β β₁ K : ℝ} (hK : 0
 /-- The free energy vanishes at infinite temperature: `p_N(0) = 0`. -/
 theorem skVectorFreeEnergy_zero {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ]
     (ξ : α → Fin d → ℝ) (N : ℕ) : skVectorFreeEnergy μ ξ N 0 = 0 := by
-  unfold skVectorFreeEnergy
+  simp only [skVectorFreeEnergy_def]
   simp [skVectorEnergy]
 
 /-- The replica-symmetric pressure along the branch of fixed points is small near `0`. -/

@@ -31,7 +31,7 @@ theorem abs_skCoupledOverlapMean_le (M : ℕ) (β h lam : ℝ) :
   · subst hM
     simp [skCoupledOverlapMean]
   have hMpos : (0 : ℝ) < M := by exact_mod_cast Nat.pos_of_ne_zero hM
-  unfold skCoupledOverlapMean
+  simp only [skCoupledOverlapMean_def]
   have hbound : ∀ g : FinPairs M → ℝ, ‖(∑ σ : Fin M → ℤˣ, ∑ τ : Fin M → ℤˣ,
       (∑ i, ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)) * Real.exp (skGibbsEnergy M β h g σ +
         skGibbsEnergy M β h g τ + lam * ∑ i, ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ))) /

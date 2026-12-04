@@ -27,6 +27,12 @@ def prefixOverlap {ι : Type*} [DecidableEq ι] {r : ℕ} (α β : Fin r → ι)
   ⟨Nat.findGreatest (fun p => ∀ i : Fin r, i.val < p → α i = β i) r,
     Nat.lt_succ_of_le (Nat.findGreatest_le r)⟩
 
+/-- The defining formula of `prefixOverlap`, for rewriting. -/
+theorem prefixOverlap_def {ι : Type*} [DecidableEq ι] {r : ℕ} (α β : Fin r → ι) :
+    prefixOverlap α β =
+      ⟨Nat.findGreatest (fun p => ∀ i : Fin r, i.val < p → α i = β i) r,
+      Nat.lt_succ_of_le (Nat.findGreatest_le r)⟩ := rfl
+
 variable {ι : Type*} [DecidableEq ι]
 
 /-- All coordinates before the overlap agree. -/
@@ -73,6 +79,11 @@ noncomputable def cascadeBranchWeight (u : (p : ℕ) → (Fin p → ℕ) → ℕ
     {r : ℕ} (α : Fin r → ℕ) : ENNReal :=
   Finset.univ.prod (fun i : Fin r => u i.val (Fin.take i.val i.isLt.le α) (α i))
 
+/-- The defining formula of `cascadeBranchWeight`, for rewriting. -/
+theorem cascadeBranchWeight_def (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ENNReal) {r : ℕ} (α : Fin r → ℕ) :
+    cascadeBranchWeight u α =
+      Finset.univ.prod (fun i : Fin r => u i.val (Fin.take i.val i.isLt.le α) (α i)) := rfl
+
 @[simp] theorem cascadeBranchWeight_zero
     (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ENNReal) (α : Fin 0 → ℕ) :
     cascadeBranchWeight u α = 1 := by
@@ -103,7 +114,7 @@ theorem cascadeBranchWeight_cons
     cascadeBranchWeight u (Fin.cons n β) =
       u 0 (fun i : Fin 0 => i.elim0) n *
         cascadeBranchWeight (fun p γ m => u (p + 1) (Fin.cons n γ) m) β := by
-  unfold cascadeBranchWeight
+  simp only [cascadeBranchWeight_def]
   rw [Fin.prod_univ_succ]
   simp only [Fin.val_zero, Fin.cons_zero]
   refine congrArg₂ (· * ·) (by congr 1; funext i; exact i.elim0) ?_

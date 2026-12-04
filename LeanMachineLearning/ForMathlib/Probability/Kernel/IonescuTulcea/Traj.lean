@@ -152,7 +152,8 @@ def iicOfFin (κ' : (n : ℕ) → Kernel (Π i : Fin n, X i) (X n)) (n : ℕ) :
     Kernel (Π i : Iic n, X i) (X (n + 1)) :=
   (κ' (n + 1)).comap (MeasurableEquiv.finSuccPiIic X n).symm (by fun_prop)
 
-instance (n : ℕ) : IsMarkovKernel (iicOfFin κ' n) := by unfold iicOfFin; infer_instance
+instance (n : ℕ) : IsMarkovKernel (iicOfFin κ' n) :=
+  inferInstanceAs (IsMarkovKernel ((κ' (n + 1)).comap (MeasurableEquiv.finSuccPiIic X n).symm _))
 
 /-- Measure on trajectories `Π n, X n` built from kernels `κ' n : Kernel (Π i : Fin n, X i) (X n)`
 describing the law of the coordinate `n` given the `n` previous coordinates.
@@ -198,7 +199,7 @@ lemma hasLaw_trajMeasureFin [IsProbabilityMeasure P]
     {Y : (n : ℕ) → Ω → X n} (hY_meas : ∀ n, Measurable (Y n))
     (h_condDistrib : ∀ n, HasCondDistrib (Y n) (fun ω (i : Fin n) ↦ Y i ω) (κ' n) P) :
     HasLaw (fun ω n ↦ Y n ω) (trajMeasureFin κ') P := by
-  unfold trajMeasureFin
+  rw [trajMeasureFin_def]
   refine hasLaw_trajMeasure hY_meas ?_ fun n ↦ ?_
   · have h := h_condDistrib 0
     rw [show (fun ω (i : Fin 0) ↦ Y i ω) = fun _ ↦ default from

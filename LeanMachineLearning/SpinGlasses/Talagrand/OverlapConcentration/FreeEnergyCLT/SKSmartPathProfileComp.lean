@@ -108,7 +108,7 @@ theorem sum_freeEnergyCompHessian_eq {N : ℕ} (hN : 0 < N) (β q : ℝ) (W : �
     (deriv W ((N : ℝ)⁻¹ * Real.log (∑ a, Real.exp (y a + hh a))))
     (deriv (deriv W) ((N : ℝ)⁻¹ * Real.log (∑ a, Real.exp (y a + hh a))))
     (fun σ τ => by rw [hD]; ring) hdiag
-  unfold freeEnergyCompHessian
+  simp only [freeEnergyCompHessian_def]
   rw [key]
   simp only [hQ, mul_assoc]
   field_simp

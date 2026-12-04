@@ -122,7 +122,7 @@ for `r > 0`, `r' ↦ F(α, r', q)` has derivative `(1 / 2) * (q - 𝔼 tanh²(z 
 theorem hasDerivAt_perceptronRSFunctional_r (u : ℝ → ℝ) (α : ℝ) {r : ℝ} (hr : 0 < r) (q : ℝ) :
     HasDerivAt (fun r' => perceptronRSFunctional u α r' q)
       ((1 / 2) * (q - ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)) r := by
-  unfold perceptronRSFunctional
+  simp only [perceptronRSFunctional_def]
   have hd_lin : HasDerivAt (fun r' : ℝ => -(1 / 2) * r' * (1 - q)) (-(1 / 2) * (1 - q)) r :=
     (((hasDerivAt_id r).const_mul (-(1 / 2 : ℝ))).mul_const (1 - q)).congr_deriv (by ring)
   exact ((hd_lin.add (hasDerivAt_integral_log_two_cosh_sqrt hr)).add_const _).congr_deriv (by ring)
@@ -396,7 +396,7 @@ theorem hasDerivAt_perceptronRSFunctional_q
     HasDerivAt (fun q' => perceptronRSFunctional u α r q')
       ((1 / 2) * (r - α * perceptronRhat u q)) q := by
   have hd_pot := hasDerivAt_integral_log_integral_exp_q hu hq
-  unfold perceptronRSFunctional
+  simp only [perceptronRSFunctional_def]
   have hd_lin : HasDerivAt (fun q' : ℝ => -(1 / 2) * r * (1 - q')) ((1 / 2) * r) q := by
     have hsub : HasDerivAt (fun q' : ℝ => 1 - q') (-1) q := by
       simpa using (hasDerivAt_id q).const_sub 1
@@ -618,7 +618,7 @@ theorem exists_hasDerivAt_perceptronRSFunctional_small_load (D : ℝ) :
         fun a => c_cosh + a * c₀ := by
       filter_upwards [Ioo_mem_nhds (by linarith : α - δ < α) (by linarith : α < α + δ)] with b hb_m
       obtain ⟨hqb0, hrb0⟩ := hzero_branch b hb_m
-      unfold perceptronRSFunctional
+      simp only [perceptronRSFunctional_def]
       rw [hqb0, hrb0]
       simp [c_cosh, c₀]
     have hd_aff : HasDerivAt (fun a : ℝ => c_cosh + a * c₀) c₀ α := by
@@ -770,7 +770,7 @@ theorem hasDerivWithinAt_perceptronRSFunctional_zero
   rw [hasDerivWithinAt_iff_isLittleO]
   refine ((hC_o.add hrq_o).add hψ_o).congr' ?_ EventuallyEq.rfl
   refine Eventually.of_forall fun a => ?_
-  unfold perceptronRSFunctional
+  simp only [perceptronRSFunctional_def]
   dsimp only [C, ψ]
   rw [hr0]
   simp only [sub_zero, smul_eq_mul, neg_mul, zero_mul]

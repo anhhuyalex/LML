@@ -51,6 +51,15 @@ noncomputable def perceptronRSFunctional (u : ℝ → ℝ) (α r q : ℝ) : ℝ 
       Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1)
       ∂gaussianReal 0 1
 
+/-- The defining formula of `perceptronRSFunctional`, for rewriting. -/
+theorem perceptronRSFunctional_def (u : ℝ → ℝ) (α r q : ℝ) :
+    perceptronRSFunctional u α r q =
+      -(1 / 2) * r * (1 - q) +
+      (∫ z : ℝ, Real.log (2 * Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1) +
+      α * ∫ z : ℝ, Real.log (∫ ξ : ℝ,
+        Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1)
+        ∂gaussianReal 0 1 := rfl
+
 /-- Rewriting `𝔼 log(2 cosh(z √r))` as `log 2 + 𝔼 log cosh(z √r)`. -/
 theorem perceptronRSFunctional_eq_log_two_add (u : ℝ → ℝ) (α r q : ℝ) :
     perceptronRSFunctional u α r q =
@@ -59,7 +68,7 @@ theorem perceptronRSFunctional_eq_log_two_add (u : ℝ → ℝ) (α r q : ℝ) :
         α * ∫ z : ℝ, Real.log (∫ ξ : ℝ,
           Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1)
           ∂gaussianReal 0 1 := by
-  unfold perceptronRSFunctional
+  simp only [perceptronRSFunctional_def]
   have hpt (z : ℝ) :
       Real.log (2 * Real.cosh (z * Real.sqrt r)) =
         Real.log 2 + Real.log (Real.cosh (z * Real.sqrt r)) :=

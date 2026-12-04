@@ -174,6 +174,11 @@ noncomputable def skCavityPathStep (N : ℕ) (β q : ℝ) (n : ℕ)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) : (Fin (n + 2) → Fin (N + 1) → ℤˣ) → ℝ :=
   fun τ => skCavityPathDerivKernel N n β q f (fun i => τ (skCavityReplicaEquiv n i))
 
+/-- The defining formula of `skCavityPathStep`, for rewriting. -/
+theorem skCavityPathStep_def (N : ℕ) (β q : ℝ) (n : ℕ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
+    skCavityPathStep N β q n f =
+      fun τ => skCavityPathDerivKernel N n β q f (fun i => τ (skCavityReplicaEquiv n i)) := rfl
+
 /-- The cavity derivative is another cavity-path mean, with two fresh replicas reindexed
 by `Fin (n + 2)`. This gives an iterable first-derivative step on the open interval. -/
 theorem hasDerivAt_skCavityPathMean_fin_step (N n : ℕ) (β q h t : ℝ)

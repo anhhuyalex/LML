@@ -29,6 +29,11 @@ namespace SpinGlasses
 def leafLabel {r : ℕ} (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) (α : Fin r → ℕ) (i : Fin r) : ℝ :=
   lab i (Fin.take i i.isLt.le α) (α i)
 
+/-- The defining formula of `leafLabel`, for rewriting. -/
+theorem leafLabel_def {r : ℕ} (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) (α : Fin r → ℕ) (i : Fin r) :
+    leafLabel lab α i =
+      lab i (Fin.take i i.isLt.le α) (α i) := rfl
+
 /-- The replica sum of depth `r`: leaves `α l` of the replicas `l`, with prescribed pairwise
 overlaps `P l l'`, weighted by the branch weights and by the test functions `a l i` of the labels
 along the paths. -/
@@ -39,11 +44,18 @@ noncomputable def replicaSum (r : ℕ) {ι : Type*} [Fintype ι] (P : ι → ι 
     (if ∀ l l', (prefixOverlap (α l) (α l')).val = P l l' then 1 else 0) *
       ∏ l, (cascadeBranchWeight u (α l) * ∏ i : Fin r, a l i (leafLabel lab (α l) i))
 
+/-- The defining formula of `replicaSum`, for rewriting. -/
+theorem replicaSum_def (r : ℕ) {ι : Type*} [Fintype ι] (P : ι → ι → ℕ) (a : ι → ℕ → ℝ → ℝ≥0∞) (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) :
+    replicaSum r P a u lab =
+      ∑' α : ι → Fin r → ℕ,
+      (if ∀ l l', (prefixOverlap (α l) (α l')).val = P l l' then 1 else 0) *
+        ∏ l, (cascadeBranchWeight u (α l) * ∏ i : Fin r, a l i (leafLabel lab (α l) i)) := rfl
+
 /-- The overlap of two leaves below the children `n`, `n'` of the root. -/
 theorem prefixOverlap_cons {r : ℕ} (n n' : ℕ) (β β' : Fin r → ℕ) :
     (prefixOverlap (Fin.cons n β : Fin (r + 1) → ℕ) (Fin.cons n' β')).val =
       if n = n' then (prefixOverlap β β').val + 1 else 0 := by
-  unfold prefixOverlap
+  simp only [prefixOverlap_def]
   by_cases h : n = n'
   · subst h
     simp only [ite_true]
@@ -73,6 +85,12 @@ multiplied by `exp (c (y - c ζ / 2))`. -/
 noncomputable def tiltTest (c ζ : ℝ) (f : ℝ → ℝ≥0∞) : ℝ → ℝ≥0∞ := fun y =>
   f (y - c * ζ) * ENNReal.ofReal (Real.exp (c * (y - c * ζ / 2)))
 
+/-- The defining formula of `tiltTest`, for rewriting. -/
+theorem tiltTest_def (c ζ : ℝ) (f : ℝ → ℝ≥0∞) :
+    tiltTest c ζ f =
+      fun y =>
+    f (y - c * ζ) * ENNReal.ofReal (Real.exp (c * (y - c * ζ / 2))) := rfl
+
 theorem measurable_tiltTest (c ζ : ℝ) {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
     Measurable (tiltTest c ζ f) :=
   (hf.comp (measurable_id.sub_const _)).mul
@@ -87,7 +105,7 @@ theorem measurable_tiltTest (c ζ : ℝ) {f : ℝ → ℝ≥0∞} (hf : Measurab
 @[simp] theorem leafLabel_cons_zero {r : ℕ} (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) (n : ℕ)
     (β : Fin r → ℕ) :
     leafLabel lab (Fin.cons n β : Fin (r + 1) → ℕ) 0 = lab 0 (fun i => i.elim0) n := by
-  unfold leafLabel
+  simp only [leafLabel_def]
   have h0 : ∀ (h : 0 ≤ r + 1) (c : Fin (r + 1) → ℕ),
       Fin.take 0 h c = fun i : Fin 0 => i.elim0 := fun _ _ => funext fun i => Fin.elim0 i
   simp only [Fin.val_zero, Fin.cons_zero]
@@ -98,7 +116,7 @@ theorem leafLabel_cons_succ {r : ℕ} (lab : (p : ℕ) → (Fin p → ℕ) → �
     (β : Fin r → ℕ) (i : Fin r) :
     leafLabel lab (Fin.cons n β : Fin (r + 1) → ℕ) i.succ =
       leafLabel (fun p γ k => lab (p + 1) (Fin.cons n γ) k) β i := by
-  unfold leafLabel
+  simp only [leafLabel_def]
   simp only [Fin.cons_succ, Fin.val_succ]
   rw [take_succ_cons n β i _ i.isLt.le]
 
@@ -108,7 +126,7 @@ theorem replicaSum_congr_equiv (r : ℕ) {ι ι' : Type*} [Fintype ι] [Fintype 
     (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) :
     replicaSum r (fun l l' => P (e l) (e l')) (fun l => a (e l)) u lab =
       replicaSum r P a u lab := by
-  unfold replicaSum
+  simp only [replicaSum_def]
   rw [← (Equiv.arrowCongr e (Equiv.refl (Fin r → ℕ))).tsum_eq]
   refine tsum_congr fun α => ?_
   simp only [Equiv.arrowCongr_apply, Equiv.refl_apply, Function.comp_apply]
@@ -231,7 +249,7 @@ theorem fiber_sum_eq_replicaSum_block {κ : Type*} [DecidableEq κ] (f : ι → 
   let e : {l' // f l' = f l} ≃ {l' // 0 < P l l'} :=
     Equiv.subtypeEquivRight fun l' => by rw [hf, eq_comm, H l l']
   rw [← replicaSum_congr_equiv r e]
-  unfold replicaSum
+  simp only [replicaSum_def]
   refine tsum_congr fun γ => ?_
   congr 1
   · refine if_congr (forall_congr' fun x => forall_congr' fun y => ?_) rfl rfl
@@ -349,7 +367,7 @@ theorem replicaSum_succ [LinearOrder ι] :
                 (fun x i => a x.1 (i + 1)) (fun p γ k => u (p + 1) (Fin.cons (m l) γ) k)
                 (fun p γ k => lab (p + 1) (Fin.cons (m l) γ) k) else 1)
         else 0 := by
-  unfold replicaSum
+  simp only [replicaSum_def]
   rw [← (consPiEquiv ι r).tsum_eq]
   rw [tsum_prod']
   refine tsum_congr fun m => ?_
@@ -371,7 +389,7 @@ theorem prod_tiltTest_one {r : ℕ} (σ ζ : ℕ → ℝ) (t : ℝ) (y : Fin r �
     ∏ i : Fin r, tiltTest (t * σ i) (ζ i) (fun _ => 1) (y i) =
       ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * y i -
         t ^ 2 / 2 * ∑ i : Fin r, σ i ^ 2 * ζ i)) := by
-  unfold tiltTest
+  simp only [tiltTest_def]
   simp only [one_mul]
   rw [← ENNReal.ofReal_prod_of_nonneg (fun i _ => (Real.exp_pos _).le), ← Real.exp_sum]
   congr 2
@@ -418,7 +436,7 @@ theorem sum_replicaSum_tilt_pattern (r n : ℕ) (σ ζ : ℕ → ℝ) (t : ℝ)
       c ^ n * ∑' α : Fin n → Fin r → ℕ,
         (if (fun l l' => prefixOverlap (α l) (α l')) = P then 1 else 0) * ∏ l, W l (α l) := by
     intro P
-    unfold replicaSum
+    simp only [replicaSum_def]
     rw [← ENNReal.tsum_mul_left]
     refine tsum_congr fun α => ?_
     have hind : (∀ l l', (prefixOverlap (α l) (α l')).val = (P l l').val) ↔
@@ -464,6 +482,15 @@ noncomputable def replicaGibbs (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ)
   (∑' α : Fin r → ℕ, cascadeBranchWeight u α *
     ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i))) ^ n
 
+/-- The defining formula of `replicaGibbs`, for rewriting. -/
+theorem replicaGibbs_def (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ) (F : (Fin n → Fin n → Fin (r + 1)) → ℝ≥0∞) (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) :
+    replicaGibbs r n σ t F u lab =
+      (∑' α : Fin n → Fin r → ℕ, (∏ l, cascadeBranchWeight u (α l) *
+        ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab (α l) i))) *
+      F fun l l' => prefixOverlap (α l) (α l')) /
+    (∑' α : Fin r → ℕ, cascadeBranchWeight u α *
+      ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i))) ^ n := rfl
+
 /-- **The Gibbs average as a ratio of replica sums.** Summing the replica sums with the tilted
 tests over the finitely many overlap patterns recovers the Gibbs average; the factor
 `exp (-t²/2 ∑ σᵢ² ζᵢ)` of the tilt cancels between numerator and denominator. -/
@@ -499,7 +526,7 @@ theorem replicaGibbs_le (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ)
     (ht : ∑' α : Fin r → ℕ, cascadeBranchWeight u α *
       ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i)) ≠ ∞) :
     replicaGibbs r n σ t F u lab ≤ C := by
-  unfold replicaGibbs
+  simp only [replicaGibbs_def]
   set Z := ∑' α : Fin r → ℕ, cascadeBranchWeight u α *
     ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i)) with hZ
   rw [ENNReal.div_le_iff (pow_ne_zero n h0) (ENNReal.pow_ne_top ht)]
@@ -524,6 +551,15 @@ noncomputable def replicaGibbsAt (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ)
     F fun l l' => prefixOverlap (α l) (α l')) * ψ (leafLabel lab (α l₀) i₀ - s)) /
   (∑' α : Fin r → ℕ, cascadeBranchWeight u α *
     ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i))) ^ n
+
+/-- The defining formula of `replicaGibbsAt`, for rewriting. -/
+theorem replicaGibbsAt_def (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ) (F : (Fin n → Fin n → Fin (r + 1)) → ℝ≥0∞) (l₀ : Fin n) (i₀ : Fin r) (ψ : ℝ → ℝ≥0∞) (s : ℝ) (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) :
+    replicaGibbsAt r n σ t F l₀ i₀ ψ s u lab =
+      (∑' α : Fin n → Fin r → ℕ, ((∏ l, cascadeBranchWeight u (α l) *
+        ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab (α l) i))) *
+      F fun l l' => prefixOverlap (α l) (α l')) * ψ (leafLabel lab (α l₀) i₀ - s)) /
+    (∑' α : Fin r → ℕ, cascadeBranchWeight u α *
+      ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i))) ^ n := rfl
 
 /-- The Gibbs average with a test of one label as a ratio of replica sums, provided that the shift
 of the label is the one of the tilt. -/
@@ -550,7 +586,7 @@ theorem replicaGibbsAt_eq_div (r n : ℕ) (σ ζ : ℕ → ℝ) (t : ℝ)
       ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i))]
   simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   rw [ENNReal.mul_div_mul_left _ _ (pow_ne_zero n hc0) (ENNReal.pow_ne_top hct)]
-  unfold replicaGibbsAt
+  simp only [replicaGibbsAt_def]
   congr 1
   refine tsum_congr fun α => ?_
   have htest : ∀ l : Fin n, ∏ i : Fin r, (if l = l₀ ∧ i.val = i₀.val then ψ else fun _ => 1)

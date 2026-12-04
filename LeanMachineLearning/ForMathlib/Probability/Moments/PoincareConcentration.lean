@@ -85,7 +85,7 @@ private theorem integral_exp_mul_le_of_variance_exp_mul_le_of_integral_eq_zero
     (∫ x, Real.exp (lam * X x) ∂μ) ≤ Real.exp (lam ^ 2 * V / (2 - lam ^ 2 * V / 2)) := by
   let M : ℝ → ℝ := fun t => ∫ x, Real.exp (t * X x) ∂μ
   let q := lam ^ 2 * V / 4
-  let D := V / (4 * (1 - q))
+  set D := V / (4 * (1 - q)) with hDdef
   have hq : q < 1 := by dsimp [q]; linarith
   have hD : 0 ≤ D := div_nonneg hV₀ (by linarith)
   have hm (t : ℝ) : AEMeasurable (fun x => t * X x) μ := hX.const_mul t
@@ -146,14 +146,14 @@ private theorem integral_exp_mul_le_of_variance_exp_mul_le_of_integral_eq_zero
           ring
         _ ≤ (t ^ 2 * V / 4) / (1 - q) :=
           div_le_div_of_nonneg_left (by positivity) (by linarith) (by linarith)
-        _ = _ := by rw [show D = V / 4 / (1 - q) by simp only [D, div_div]]; ring
+        _ = _ := by rw [show D = V / 4 / (1 - q) by rw [hDdef, div_div]]; ring
     exact hh'
   have h := le_exp_of_le_exp_mul_sq_half hD
     (fun _ => integral_nonneg fun _ => (Real.exp_pos _).le) hSmall hHalf
   have hEq : lam ^ 2 * (2 * D) = lam ^ 2 * V / (2 - lam ^ 2 * V / 2) := by
     have hh : 2 - lam ^ 2 * V / 2 = 2 * (1 - q) := by dsimp [q]; ring
     rw [hh]
-    unfold D
+    rw [hDdef]
     simp only [← div_div]
     ring
   rwa [hEq] at h

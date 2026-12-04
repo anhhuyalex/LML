@@ -311,7 +311,7 @@ theorem sum_integral_gibbs_cosh_sq_le (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 <
       _ = _ := by ring
   -- moments of the Gram entry and of the overlap
   have hOM : overlapMoment ξ f q 1 = ∑ a, ∑ b, w a * w b * (R a b - q) ^ 2 := by
-    unfold overlapMoment
+    simp only [overlapMoment_def]
     have h2 := integral_pi_fin_two_count_tilted f
       (fun a b => ((N : ℝ)⁻¹ * ∑ i, ξ i a * ξ i b - q) ^ (2 * 1))
     rw [h2]

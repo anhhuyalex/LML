@@ -58,6 +58,13 @@ noncomputable def shcherbinaTirozziHardFunctional (α κ h τ q ρ : ℝ) : ℝ 
       (Ici ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)))) ∂(gaussianReal 0 1) +
     q / (2 * (ρ - q)) + Real.log (ρ - q) / 2 - κ * ρ + h ^ 2 * (ρ - q) / 2
 
+/-- The defining formula of `shcherbinaTirozziHardFunctional`, for rewriting. -/
+theorem shcherbinaTirozziHardFunctional_def (α κ h τ q ρ : ℝ) :
+    shcherbinaTirozziHardFunctional α κ h τ q ρ =
+      α * ∫ z, Real.log ((gaussianReal 0 1).real
+        (Ici ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)))) ∂(gaussianReal 0 1) +
+      q / (2 * (ρ - q)) + Real.log (ρ - q) / 2 - κ * ρ + h ^ 2 * (ρ - q) / 2 := rfl
+
 /-- Eq. (3.149): the functional in the variables `x = q / (ρ - q)` and `ρ`. -/
 theorem shcherbinaTirozziHardFunctional_ratio_eq (α κ h τ : ℝ) {x ρ : ℝ} (hx : 0 ≤ x)
     (hρ : 0 < ρ) :
@@ -76,7 +83,7 @@ theorem shcherbinaTirozziHardFunctional_ratio_eq (α κ h τ : ℝ) {x ρ : ℝ}
     have := (Real.sqrt_pos.2 hρ).ne'
     field_simp
     ring
-  unfold shcherbinaTirozziHardFunctional
+  simp only [shcherbinaTirozziHardFunctional_def]
   simp only [hs, hW]
   rw [Real.log_div hρ.ne' h1x.ne']
   field_simp

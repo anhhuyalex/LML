@@ -90,7 +90,7 @@ noncomputable def rankedMark (l : ℕ) (μ : Measure (ℝ × Γ)) : Γ :=
     default
 
 /-- The defining formula of `rankedMark`, for rewriting. -/
-theorem rankedMark_def (l : ℕ) (μ : Measure (ℝ × Γ)) [Encodable Γ] [Inhabited Γ] :
+theorem rankedMark_def (l : ℕ) (μ : Measure (ℝ × Γ)) :
     rankedMark l μ =
       (Encodable.decode (sInf {n | ∃ b : Γ, Encodable.encode b = n ∧ IsRankedMark l b μ})).getD
         default := rfl

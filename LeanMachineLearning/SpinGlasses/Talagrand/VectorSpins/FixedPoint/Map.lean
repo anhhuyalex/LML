@@ -29,7 +29,7 @@ variable {α : Type*} [MeasurableSpace α]
 theorem measurable_skVectorFieldExponent_joint {d : ℕ} (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (β : ℝ) (ρ q : Fin d → Fin d → ℝ) :
     Measurable fun p : (Fin d → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 := by
-  unfold skVectorFieldExponent
+  simp only [skVectorFieldExponent_def]
   exact (Finset.measurable_sum _ fun w _ => ((measurable_pi_apply w).comp measurable_fst).mul
     ((hξ w).comp measurable_snd)).add (measurable_const.mul (Finset.measurable_sum _
       fun w _ => Finset.measurable_sum _ fun w' _ =>
@@ -69,7 +69,7 @@ theorem integral_skVectorGaussianPairField_avg_inl {d : ℕ} {R : Type*} [Fintyp
   have h2 : ∫ y, skVectorFieldAverage μ ξ β ρ q F y ∂(skVectorGaussianLaw β q) =
       ∫ z : EuclideanSpace ℝ (Fin d), skVectorFieldAverage μ ξ β ρ q F z.ofLp
         ∂(multivariateGaussian 0 (β ^ 2 • Matrix.of q)) := by
-    unfold skVectorGaussianLaw
+    simp only [skVectorGaussianLaw_def]
     exact integral_map (by fun_prop) hm.aestronglyMeasurable
   rw [h2, ← h1]
   rfl
@@ -87,7 +87,7 @@ theorem integral_skVectorGaussianPairField_avg_inr {d : ℕ} {R : Type*} [Fintyp
   have h2 : ∫ y, skVectorFieldAverage μ ξ β ρ q' F y ∂(skVectorGaussianLaw β q') =
       ∫ z : EuclideanSpace ℝ (Fin d), skVectorFieldAverage μ ξ β ρ q' F z.ofLp
         ∂(multivariateGaussian 0 (β ^ 2 • Matrix.of q')) := by
-    unfold skVectorGaussianLaw
+    simp only [skVectorGaussianLaw_def]
     exact integral_map (by fun_prop) hm.aestronglyMeasurable
   rw [h2, ← h1]
   rfl
@@ -101,7 +101,7 @@ theorem abs_skVectorFieldAverage_le {d : ℕ} {R : Type*} [Fintype R] (μ : Meas
   have hprob : IsProbabilityMeasure (μ.tilted (skVectorFieldExponent ξ β ρ q y)) :=
     isProbabilityMeasure_tilted
       (integrable_exp_skVectorFieldExponent μ ξ hξ (Nat.cast_nonneg d) hbound β ρ q y)
-  unfold skVectorFieldAverage
+  simp only [skVectorFieldAverage_def]
   rw [← Real.norm_eq_abs]
   have := norm_integral_le_of_norm_le_const
     (μ := Measure.pi fun _ : R => μ.tilted (skVectorFieldExponent ξ β ρ q y)) (f := F) (C := M)
@@ -122,7 +122,7 @@ theorem integral_skVectorFieldAverage_sum {d : ℕ} {R κ : Type*} [Fintype R] [
     have hprob : IsProbabilityMeasure (μ.tilted (skVectorFieldExponent ξ β ρ q y)) :=
       isProbabilityMeasure_tilted
         (integrable_exp_skVectorFieldExponent μ ξ hξ (Nat.cast_nonneg d) hbound β ρ q y)
-    unfold skVectorFieldAverage
+    simp only [skVectorFieldAverage_def]
     rw [integral_finsetSum]
     · exact Finset.sum_congr rfl fun i _ => integral_const_mul _ _
     · exact fun i _ => (Integrable.of_bound (hG i).aestronglyMeasurable M

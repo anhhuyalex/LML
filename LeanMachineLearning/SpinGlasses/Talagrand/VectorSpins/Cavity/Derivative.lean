@@ -39,11 +39,26 @@ noncomputable def skVectorCavityEnergy (ξ : α → D → ℝ) (N : ℕ) (β : �
     β ^ 2 / 2 * (1 - t) * ∑ u, ∑ v, ξ (σ (Fin.last N)) u * ξ (σ (Fin.last N)) v *
       (ρ u v - q u v)
 
+/-- The defining formula of `skVectorCavityEnergy`, for rewriting. -/
+theorem skVectorCavityEnergy_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ) (g : FinPairs N → ℝ) (g' : Fin N → ℝ) (Y : D → ℝ) (t : ℝ) (σ : Fin (N + 1) → α) :
+    skVectorCavityEnergy ξ N β ρ q g g' Y t σ =
+      (Real.sqrt (N + 1))⁻¹ * β * ∑ p : FinPairs N, g p *
+        ∑ u, ξ (σ p.val.1.castSucc) u * ξ (σ p.val.2.castSucc) u +
+      ∑ u, ξ (σ (Fin.last N)) u * (Real.sqrt t * ((Real.sqrt (N + 1))⁻¹ * β *
+        ∑ i, g' i * ξ (σ i.castSucc) u) + Real.sqrt (1 - t) * Y u) +
+      β ^ 2 / 2 * (1 - t) * ∑ u, ∑ v, ξ (σ (Fin.last N)) u * ξ (σ (Fin.last N)) v *
+        (ρ u v - q u v) := rfl
+
 /-- The cavity overlap `R^{-,u,v}_{σ,τ} = (N+1)⁻¹ ∑_{i<N} σ_{i,u} τ_{i,v}` omitting the last
 spin, with the full-system normalization `N + 1`. -/
 noncomputable def skVectorCavityOverlap (ξ : α → D → ℝ) (N : ℕ) (σ τ : Fin (N + 1) → α)
     (u v : D) : ℝ :=
   ((N : ℝ) + 1)⁻¹ * ∑ i : Fin N, ξ (σ i.castSucc) u * ξ (τ i.castSucc) v
+
+/-- The defining formula of `skVectorCavityOverlap`, for rewriting. -/
+theorem skVectorCavityOverlap_def (ξ : α → D → ℝ) (N : ℕ) (σ τ : Fin (N + 1) → α) (u v : D) :
+    skVectorCavityOverlap ξ N σ τ u v =
+      ((N : ℝ) + 1)⁻¹ * ∑ i : Fin N, ξ (σ i.castSucc) u * ξ (τ i.castSucc) v := rfl
 
 /-- **Replica bookkeeping of a bilinear form.** For a bilinear kernel
 `K(x, y) = ∑ₖₗ wₖₗ Xₖ(x) Xₗ(y)` the product of the replica combinations
@@ -118,6 +133,12 @@ noncomputable def skVectorCavityKernel (ξ : α → D → ℝ) (N : ℕ) (β : �
   β ^ 2 / 2 * ∑ u, ∑ v, ξ (x (Fin.last N)) u * ξ (y (Fin.last N)) v *
     (skVectorCavityOverlap ξ N x y u v - q u v)
 
+/-- The defining formula of `skVectorCavityKernel`, for rewriting. -/
+theorem skVectorCavityKernel_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (q : D → D → ℝ) (x y : Fin (N + 1) → α) :
+    skVectorCavityKernel ξ N β q x y =
+      β ^ 2 / 2 * ∑ u, ∑ v, ξ (x (Fin.last N)) u * ξ (y (Fin.last N)) v *
+      (skVectorCavityOverlap ξ N x y u v - q u v) := rfl
+
 omit [MeasurableSpace α] in
 /-- The cavity Hamiltonian as a combination of Gaussian coefficients times features, the form
 required by the abstract cavity derivative: old couplings with coefficient `1`, new couplings
@@ -132,7 +153,7 @@ theorem skVectorCavityEnergy_eq_sum (ξ : α → D → ℝ) (N : ℕ) (β : ℝ)
         (∑ u, Real.sqrt (1 - t) * Y u * ξ (σ (Fin.last N)) u) +
         (1 - t) * (β ^ 2 / 2 * ∑ u, ∑ v, ξ (σ (Fin.last N)) u * ξ (σ (Fin.last N)) v *
           (ρ u v - q u v)) := by
-  unfold skVectorCavityEnergy
+  simp only [skVectorCavityEnergy_def]
   have h1 : ∑ u, ξ (σ (Fin.last N)) u * (Real.sqrt t * ((Real.sqrt (N + 1))⁻¹ * β *
       ∑ i, g' i * ξ (σ i.castSucc) u) + Real.sqrt (1 - t) * Y u) =
       (∑ i : Fin N, Real.sqrt t * g' i * ((Real.sqrt (N + 1))⁻¹ * β *
@@ -163,6 +184,14 @@ noncomputable def skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fin
       (skVectorCavityEnergy ξ N β ρ q (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t))
     ∂P
 
+/-- The defining formula of `skVectorCavityAverage`, for rewriting. -/
+theorem skVectorCavityAverage_def {Ω R : Type*} [MeasurableSpace Ω] [Fintype R] (μ : Measure α) (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ) (P : Measure Ω) (g : FinPairs N → Ω → ℝ) (g' : Fin N → Ω → ℝ) (Y : D → Ω → ℝ) (t : ℝ) (G : (Option (Option R) → Fin (N + 1) → α) → ℝ) :
+    skVectorCavityAverage μ ξ N β ρ q P g g' Y t G =
+      ∫ ω, ∫ σ, G σ ∂(Measure.pi fun _ : Option (Option R) =>
+      (Measure.pi fun _ : Fin (N + 1) => μ).tilted
+        (skVectorCavityEnergy ξ N β ρ q (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t))
+      ∂P := rfl
+
 /-- **The coupling features of the cavity Hamiltonian** (Eq. (1.375)): the coefficient of the
 Gaussian variable `g_{ij}` (old couplings), `g_{iN}` (new couplings) and `Y_u` (the field). -/
 noncomputable def skVectorCavityFeature (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) :
@@ -178,6 +207,11 @@ factor `1 - t`. -/
 noncomputable def skVectorCavityCompensation (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)
     (a : Fin (N + 1) → α) : ℝ :=
   β ^ 2 / 2 * ∑ u, ∑ v, ξ (a (Fin.last N)) u * ξ (a (Fin.last N)) v * (ρ u v - q u v)
+
+/-- The defining formula of `skVectorCavityCompensation`, for rewriting. -/
+theorem skVectorCavityCompensation_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ) (a : Fin (N + 1) → α) :
+    skVectorCavityCompensation ξ N β ρ q a =
+      β ^ 2 / 2 * ∑ u, ∑ v, ξ (a (Fin.last N)) u * ξ (a (Fin.last N)) v * (ρ u v - q u v) := rfl
 
 /-- A uniform bound for the features and the compensation. -/
 noncomputable def skVectorCavityBound (D : Type*) [Fintype D] (r β : ℝ) (ρ q : D → D → ℝ) : ℝ :=
@@ -265,7 +299,7 @@ theorem sum_skVectorCavityFeature_weighted (ξ : α → D → ℝ) (N : ℕ) (β
     (x y : Fin (N + 1) → α) :
     ∑ k, ∑ l, W k l * skVectorCavityFeature ξ N β k x * skVectorCavityFeature ξ N β l y =
       skVectorCavityKernel ξ N β q x y := by
-  unfold skVectorCavityKernel
+  simp only [skVectorCavityKernel_def]
   have hnew := sum_skVectorCavityFeature_new_mul ξ N β x y
   simp only [Fintype.sum_sum_type, h1, h2, h3, Sum.elim_inl, Sum.elim_inr, zero_mul,
     Finset.sum_const_zero, zero_add, ite_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
@@ -284,7 +318,7 @@ theorem sum_skVectorCavityFeature_weighted (ξ : α → D → ℝ) (N : ℕ) (β
 omit [MeasurableSpace α] [Fintype D] in
 theorem skVectorCavityOverlap_comm (ξ : α → D → ℝ) (N : ℕ) (x y : Fin (N + 1) → α) (u v : D) :
     skVectorCavityOverlap ξ N x y u v = skVectorCavityOverlap ξ N y x v u := by
-  unfold skVectorCavityOverlap
+  simp only [skVectorCavityOverlap_def]
   congr 1
   exact Finset.sum_congr rfl fun i _ => mul_comm _ _
 
@@ -293,7 +327,7 @@ omit [MeasurableSpace α] in
 theorem skVectorCavityKernel_comm (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (q : D → D → ℝ)
     (hq : ∀ u v, q u v = q v u) (x y : Fin (N + 1) → α) :
     skVectorCavityKernel ξ N β q x y = skVectorCavityKernel ξ N β q y x := by
-  unfold skVectorCavityKernel
+  simp only [skVectorCavityKernel_def]
   congr 1
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun v _ => Finset.sum_congr rfl fun u _ => ?_
@@ -308,7 +342,7 @@ theorem skVectorCavityKernel_diag_sub (ξ : α → D → ℝ) (N : ℕ) (β : �
     skVectorCavityKernel ξ N β q x x - skVectorCavityCompensation ξ N β ρ q x =
       β ^ 2 / 2 * ∑ u, ∑ v, ξ (x (Fin.last N)) u * ξ (x (Fin.last N)) v *
         (skVectorCavityOverlap ξ N x x u v - ρ u v) := by
-  unfold skVectorCavityKernel skVectorCavityCompensation
+  simp only [skVectorCavityKernel_def, skVectorCavityCompensation_def]
   rw [← mul_sub, ← Finset.sum_sub_distrib]
   congr 1
   refine Finset.sum_congr rfl fun u _ => ?_
@@ -339,7 +373,7 @@ theorem measurable_skVectorCavityCompensation (N : ℕ) (β : ℝ) (ρ q : D →
     Measurable (skVectorCavityCompensation ξ N β ρ q) := by
   have hξm : ∀ (i : Fin (N + 1)) u, Measurable fun a : Fin (N + 1) → α => ξ (a i) u :=
     fun i u => (hξ u).comp (measurable_pi_apply i)
-  unfold skVectorCavityCompensation
+  simp only [skVectorCavityCompensation_def]
   exact measurable_const.mul (Finset.measurable_sum _ fun u _ => Finset.measurable_sum _
     fun v _ => ((hξm _ u).mul (hξm _ v)).mul measurable_const)
 
@@ -349,7 +383,7 @@ theorem measurable_skVectorCavityOverlap (N : ℕ) (u v : D) :
       skVectorCavityOverlap ξ N p.1 p.2 u v := by
   have hξm : ∀ (i : Fin (N + 1)) u, Measurable fun a : Fin (N + 1) → α => ξ (a i) u :=
     fun i u => (hξ u).comp (measurable_pi_apply i)
-  unfold skVectorCavityOverlap
+  simp only [skVectorCavityOverlap_def]
   refine measurable_const.mul (Finset.measurable_sum _ fun i _ => ?_)
   exact (((hξm i.castSucc u).comp measurable_fst)).mul ((hξm i.castSucc v).comp measurable_snd)
 
@@ -358,7 +392,7 @@ theorem measurable_skVectorCavityKernel (N : ℕ) (β : ℝ) (q : D → D → �
       skVectorCavityKernel ξ N β q p.1 p.2 := by
   have hξm : ∀ (i : Fin (N + 1)) u, Measurable fun a : Fin (N + 1) → α => ξ (a i) u :=
     fun i u => (hξ u).comp (measurable_pi_apply i)
-  unfold skVectorCavityKernel skVectorCavityOverlap
+  simp only [skVectorCavityKernel_def, skVectorCavityOverlap_def]
   refine measurable_const.mul (Finset.measurable_sum _ fun u _ => Finset.measurable_sum _
     fun v _ => ?_)
   refine (((hξm _ u).comp measurable_fst).mul ((hξm _ v).comp measurable_snd)).mul ?_
@@ -407,7 +441,7 @@ theorem abs_skVectorCavityOverlap_le (N : ℕ) (x y : Fin (N + 1) → α) (u v :
     |skVectorCavityOverlap ξ N x y u v| ≤ r := by
   have hξb : ∀ a u, |ξ a u| ≤ Real.sqrt r := abs_spin_le ξ hbound
   have hξξ : ∀ a b u v, |ξ a u * ξ b v| ≤ r := abs_spin_mul_le ξ hr hbound
-  unfold skVectorCavityOverlap
+  simp only [skVectorCavityOverlap_def]
   rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ ((N : ℝ) + 1)⁻¹)]
   have h1 : |∑ i : Fin N, ξ (x i.castSucc) u * ξ (y i.castSucc) v| ≤ N * r :=
     (Finset.abs_sum_le_sum_abs _ _).trans
@@ -423,7 +457,7 @@ theorem abs_skVectorCavityKernel_le (N : ℕ) (β : ℝ) (q : D → D → ℝ) (
     |skVectorCavityKernel ξ N β q x y| ≤ β ^ 2 / 2 * ∑ u, ∑ v, r * (r + |q u v|) := by
   have hξb : ∀ a u, |ξ a u| ≤ Real.sqrt r := abs_spin_le ξ hbound
   have hξξ : ∀ a b u v, |ξ a u * ξ b v| ≤ r := abs_spin_mul_le ξ hr hbound
-  unfold skVectorCavityKernel
+  simp only [skVectorCavityKernel_def]
   rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ β ^ 2 / 2)]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun u _ => ?_)

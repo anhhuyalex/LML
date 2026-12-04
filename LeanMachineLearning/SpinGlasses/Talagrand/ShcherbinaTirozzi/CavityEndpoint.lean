@@ -60,6 +60,15 @@ noncomputable def shcherbinaTirozziCavityHamiltonian (κ h r rBar t y : ℝ) (u 
     h * ∑ i, g₀ i * σ i - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
     (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2
 
+/-- The defining formula of `shcherbinaTirozziCavityHamiltonian`, for rewriting. -/
+theorem shcherbinaTirozziCavityHamiltonian_def (κ h r rBar t y : ℝ) (u : ℝ → ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (σ : ℝ^(N + 1)) :
+    shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ =
+      κ * ‖σ‖ ^ 2 -
+      ∑ k, u ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
+        Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))) -
+      h * ∑ i, g₀ i * σ i - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
+      (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2 := rfl
+
 /-- At `t = 1` the cavity Hamiltonian is the Hamiltonian (3.1) of the model with `N + 1`
 spins. -/
 theorem shcherbinaTirozziCavityHamiltonian_one (κ h r rBar y : ℝ) (u : ℝ → ℝ)

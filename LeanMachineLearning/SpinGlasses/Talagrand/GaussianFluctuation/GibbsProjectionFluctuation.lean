@@ -154,7 +154,7 @@ theorem integral_projSum_centered_zero_eq_zero [Finite α] {m r : ℕ} (V : ℝ 
         (∏ j, (u (σ (p j).1) ⬝ᵥ u (σ (p j).2) - if (p j).1 = (p j).2 then v ^ 2 else 0)) *
         ∫ ξ' : Fin m → ℝ, ∏ ℓ, deriv^[(pairCount p) ℓ] V ((v * ξ' ℓ))
           ∂(Measure.pi fun _ : Fin m => gaussianReal 0 1) := fun σ => by
-    unfold projSum
+    simp only [projSum_def]
     refine Finset.sum_congr rfl fun p _ => ?_
     rw [integral_derivProd_projPath_zero]
   simp_rw [hterm]

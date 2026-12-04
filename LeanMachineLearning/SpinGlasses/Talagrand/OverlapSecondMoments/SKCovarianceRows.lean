@@ -592,7 +592,7 @@ theorem sk_row_equation_of_bounds (N n : ℕ) (β q h : ℝ)
     refine (abs_sub_le _ (νm (fun σ => G6 (fun r i => σ r i.castSucc))) _).trans ?_
     gcongr
   have hbu : ∀ c : ℕ, |skCavityBCoef β q qhat c| ≤ β ^ 2 := fun c => by
-    unfold skCavityBCoef
+    simp only [skCavityBCoef_def]
     rw [abs_mul, abs_of_nonneg (sq_nonneg β)]
     exact mul_le_of_le_one_right (sq_nonneg β) (abs_skCavityBUnscaled_le hq hqhat01 c)
   set Eb : ℝ := EH + (2 * Dabs / ((N : ℝ) + 1) + 1 / ((N : ℝ) + 1) ^ 2) with hEb
@@ -1093,7 +1093,7 @@ theorem sk_row_sum_aux (n : ℕ) (b : ℕ → ℝ) (x y a c : Fin n) (U V W : �
           then V else W)) id
   rw [MeasureTheory.replicaPairCombination_fin] at this
   simp only [id] at this
-  unfold skCavityReplicaPairCoincidences
+  simp only [skCavityReplicaPairCoincidences_def]
   exact this.symm
 
 /-- First row of the AT matrix: the signed three-family sum for the pair `(1,2)` against `(1,2)`. -/

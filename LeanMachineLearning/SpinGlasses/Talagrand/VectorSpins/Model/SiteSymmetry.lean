@@ -52,7 +52,7 @@ theorem skVectorCavityEnergy_one {N : ℕ} (ξ : α → D → ℝ) (β : ℝ) (�
       (fun i => gt ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩) Y 1 σ =
       skVectorEnergy (N + 1) β gt (fun i => ξ (σ i)) := by
   rw [skVectorEnergy_succ_cavity]
-  unfold skVectorCavityEnergy
+  simp only [skVectorCavityEnergy_def]
   simp only [Real.sqrt_one, one_mul, sub_self, Real.sqrt_zero, zero_mul, add_zero, mul_zero]
   rw [mul_add]
   congr 1
@@ -68,7 +68,7 @@ theorem measurable_skVectorEnergy_joint {M : ℕ} (ξ : α → D → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (β : ℝ) :
     Measurable fun p : (FinPairs M → ℝ) × (Fin M → α) =>
       skVectorEnergy M β p.1 (fun i => ξ (p.2 i)) := by
-  unfold skVectorEnergy
+  simp only [skVectorEnergy_def]
   refine measurable_const.mul (Finset.measurable_sum _ fun p _ => ?_)
   refine ((measurable_pi_apply p).comp measurable_fst).mul (Finset.measurable_sum _ fun u _ => ?_)
   exact ((hξ u).comp ((measurable_pi_apply _).comp measurable_snd)).mul

@@ -32,6 +32,15 @@ noncomputable def skVectorReplicaAverage {d : ℕ} (μ : Measure α) (ξ : α �
           1) =>
         gaussianReal 0 1)
 
+/-- The defining formula of `skVectorReplicaAverage`, for rewriting. -/
+theorem skVectorReplicaAverage_def {d : ℕ} (μ : Measure α) (ξ : α → Fin d → ℝ) (N : ℕ) (β : ℝ) (G : (Fin 2 → Fin (N + 1) → α) → ℝ) :
+    skVectorReplicaAverage μ ξ N β G =
+      ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → α, G σ ∂(Measure.pi fun _ : Fin 2 =>
+      (Measure.pi fun _ : Fin (N + 1) => μ).tilted
+        (fun τ => skVectorEnergy (N + 1) β g (fun i => ξ (τ i)))) ∂(Measure.pi fun _ : FinPairs (N +
+            1) =>
+          gaussianReal 0 1) := rfl
+
 section Lemmas
 
 variable {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
@@ -52,7 +61,7 @@ include hξ hbound in
 /-- `ν` of a constant. -/
 theorem skVectorReplicaAverage_const (c : ℝ) : skVectorReplicaAverage μ ξ N β (fun _ => c) = c := by
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  unfold skVectorReplicaAverage
+  simp only [skVectorReplicaAverage_def]
   have : ∀ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → α, c
       ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
         (fun τ => skVectorEnergy (N + 1) β g (fun i => ξ (τ i)))) = c := fun g => by
@@ -64,7 +73,7 @@ omit [IsProbabilityMeasure μ] in
 /-- `ν` is linear: scaling. -/
 theorem skVectorReplicaAverage_const_mul (c : ℝ) (G : (Fin 2 → Fin (N + 1) → α) → ℝ) :
     skVectorReplicaAverage μ ξ N β (fun σ => c * G σ) = c * skVectorReplicaAverage μ ξ N β G := by
-  unfold skVectorReplicaAverage
+  simp only [skVectorReplicaAverage_def]
   rw [← integral_const_mul]
   exact integral_congr_ae (Filter.Eventually.of_forall fun g => integral_const_mul _ _)
 
@@ -75,7 +84,7 @@ theorem skVectorReplicaAverage_add (G H : (Fin 2 → Fin (N + 1) → α) → ℝ
     skVectorReplicaAverage μ ξ N β (fun σ => G σ + H σ) = skVectorReplicaAverage μ ξ N β G +
       skVectorReplicaAverage μ ξ N β H := by
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  unfold skVectorReplicaAverage
+  simp only [skVectorReplicaAverage_def]
   rw [← integral_add (integrable_skVectorReplicaAverage_inner μ ξ hξ hbound N β G hG hGb)
     (integrable_skVectorReplicaAverage_inner μ ξ hξ hbound N β H hH hHb)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun g => ?_)
@@ -90,7 +99,7 @@ theorem abs_skVectorReplicaAverage_le (G H : (Fin 2 → Fin (N + 1) → α) → 
     (hHb : ∃ M, ∀ x, |H x| ≤ M) (hGH : ∀ σ, |G σ| ≤ H σ) :
     |skVectorReplicaAverage μ ξ N β G| ≤ skVectorReplicaAverage μ ξ N β H := by
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  unfold skVectorReplicaAverage
+  simp only [skVectorReplicaAverage_def]
   rw [← Real.norm_eq_abs]
   refine norm_integral_le_of_norm_le (integrable_skVectorReplicaAverage_inner μ ξ hξ hbound N β H
     hH hHb)
@@ -117,7 +126,7 @@ theorem skVectorCavityAverage_disorderLaw_eq_replicaAverage (ρ q : Fin d → Fi
     (g' := fun i ω => ω.1 (finPairsSplit N (Sum.inr i))) (Y := fun u ω => ω.2 u)
     (fun _ _ => rfl) (fun _ _ => rfl) G hG
   rw [h]
-  unfold skVectorReplicaAverage skVectorDisorderLaw
+  simp only [skVectorReplicaAverage_def, skVectorDisorderLaw_def]
   have := integral_prod_mul (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     (ν := skVectorGaussianLaw β q) (fun g : FinPairs (N + 1) → ℝ => ∫ x : Fin 2 → Fin (N + 1) → α,
       G x ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin (N + 1) => μ).tilted

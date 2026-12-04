@@ -97,7 +97,7 @@ theorem measurable_cascadeMarkedSum_param {α : Type*} [MeasurableSpace α] (r :
     {g : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) → ℝ≥0∞} (hg : Measurable g) :
     Measurable fun q : α × ((Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) =>
       cascadeMarkedSum r (X q.1) g q.2 := by
-  unfold cascadeMarkedSum
+  simp only [cascadeMarkedSum_def]
   refine Measurable.tsum fun α' => ?_
   have hw : Measurable fun q : α × ((Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) =>
       cascadeBranchWeight (fun p γ m => nthLargestAtom m (poissonCountingMeasure
@@ -119,7 +119,7 @@ theorem measurable_cascadeMarkedSum (r : ℕ) {X : (Fin r → Ξ) → ℝ} (hX :
     {g : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) → ℝ≥0∞} (hg : Measurable g) :
     Measurable fun d : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) =>
       cascadeMarkedSum r X g d := by
-  unfold cascadeMarkedSum
+  simp only [cascadeMarkedSum_def]
   refine Measurable.tsum fun α => ?_
   have hw : Measurable fun d : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) =>
       cascadeBranchWeight (fun p γ m => nthLargestAtom m (poissonCountingMeasure

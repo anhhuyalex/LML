@@ -270,6 +270,12 @@ variable {r : ℕ}
 def pairCount (p : Fin r → Fin m × Fin m) : Fin m → ℕ := fun ℓ =>
   ∑ i, ((if (p i).1 = ℓ then 1 else 0) + (if (p i).2 = ℓ then 1 else 0))
 
+/-- The defining formula of `pairCount`, for rewriting. -/
+theorem pairCount_def (p : Fin r → Fin m × Fin m) :
+    pairCount p =
+      fun ℓ =>
+    ∑ i, ((if (p i).1 = ℓ then 1 else 0) + (if (p i).2 = ℓ then 1 else 0)) := rfl
+
 theorem pairCount_cons (q : Fin m × Fin m) (p : Fin r → Fin m × Fin m) :
     pairCount (Fin.cons q p : Fin (r + 1) → Fin m × Fin m) =
       pairCount p + Pi.single q.1 1 + Pi.single q.2 1 := by
@@ -289,7 +295,7 @@ theorem pairProd_cons (T : Fin m → Fin m → ℝ) (q : Fin m × Fin m) (p : Fi
 /-- The total multiplicity of all replicas across a list of `r` pairs is `2 * r`. -/
 theorem sum_pairCount (p : Fin r → Fin m × Fin m) :
     ∑ ℓ : Fin m, pairCount p ℓ = 2 * r := by
-  unfold pairCount
+  simp only [pairCount_def]
   rw [sum_comm]
   have h (i : Fin r) : (∑ ℓ : Fin m, ((if (p i).1 = ℓ then 1 else 0) +
       (if (p i).2 = ℓ then 1 else 0))) = 2 := by
@@ -331,6 +337,16 @@ noncomputable def projSum (V : ℝ → ℝ) (u : Fin m → Fin N → ℝ) (v : �
       ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin N => gaussianReal 0 1))
 
+/-- The defining formula of `projSum`, for rewriting. -/
+theorem projSum_def (V : ℝ → ℝ) (u : Fin m → Fin N → ℝ) (v : ℝ) (r : ℕ) (s : ℝ) :
+    projSum V u v r s =
+      ∑ p : Fin r → Fin m × Fin m,
+      (∏ i, (u (p i).1 ⬝ᵥ u (p i).2 - if (p i).1 = (p i).2 then v ^ 2 else 0)) *
+      ∫ ω, ∏ ℓ, deriv^[pairCount p ℓ] V
+        (Real.cos s * (v * ω.1 ℓ) + Real.sin s * (u ℓ ⬝ᵥ ω.2))
+        ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := rfl
+
 theorem ExpTame.hasDerivAt_projSum (hV : ExpTame V) (u : Fin m → Fin N → ℝ) (v : ℝ) (r : ℕ)
     (t : ℝ) :
     HasDerivAt (projSum V u v r) (Real.sin t * Real.cos t * projSum V u v (r + 1) t) t := by
@@ -351,7 +367,7 @@ theorem ExpTame.hasDerivAt_projSum (hV : ExpTame V) (u : Fin m → Fin N → ℝ
             (Measure.pi fun _ : Fin N => gaussianReal 0 1))))
     (fun p _ => (hV.hasDerivAt_integral_derivProd_projPath u v (pairCount p) t).const_mul
       (∏ i, (u (p i).1 ⬝ᵥ u (p i).2 - if (p i).1 = (p i).2 then v ^ 2 else 0)))
-  unfold projSum
+  simp only [projSum_def]
   refine h.congr_deriv ?_
   have hc := (Fin.consEquiv (fun _ : Fin (r + 1) => Fin m × Fin m)).sum_comp
     (fun p' : Fin (r + 1) → Fin m × Fin m =>
@@ -551,7 +567,7 @@ theorem continuous_projPath_uncurry (v s : ℝ) :
 
 theorem ExpTame.measurable_projSum (hV : ExpTame V) (v s : ℝ) (r : ℕ) :
     Measurable fun u : Fin m → Fin N → ℝ => projSum V u v r s := by
-  unfold projSum
+  simp only [projSum_def]
   refine Finset.measurable_sum _ fun p _ => Measurable.mul ?_ ?_
   · refine Finset.measurable_prod _ fun i _ => ?_
     simp only [dotProduct]
@@ -601,7 +617,7 @@ theorem exists_abs_projSum_le_of_bound (hm : 0 < m) (r : ℕ) (B : ℝ) {Cb : �
     exact mul_nonneg (mul_nonneg (by norm_num)
       (Finset.prod_nonneg fun ℓ _ => hCb _ (pairCount_le p ℓ))) (Real.exp_pos _).le
   refine ⟨∑ p, K p, Finset.sum_nonneg fun p _ => hK0 p, fun V hbd N u v s hu hv => ?_⟩
-  unfold projSum
+  simp only [projSum_def]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
   rw [Finset.mul_sum]
   refine Finset.sum_le_sum fun p _ => ?_

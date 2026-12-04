@@ -230,7 +230,7 @@ theorem lintegral_cascadeGibbsAt_zero {Ω : Type*} [MeasurableSpace Ω] {P : Mea
       ∑' α, Xb (fun v => (D v ω).1) α * Yl (fun v => (D v ω).2) α := by
     intro ω
     subst hu hlab
-    unfold replicaGibbsAt
+    simp only [replicaGibbsAt_def]
     simp only [zero_mul, Real.exp_zero, ENNReal.ofReal_one, mul_one, sub_zero, leafLabel]
     simp_rw [hXb, hYl]
     rw [div_eq_mul_inv, ← ENNReal.tsum_mul_right]
@@ -241,7 +241,7 @@ theorem lintegral_cascadeGibbsAt_zero {Ω : Type*} [MeasurableSpace Ω] {P : Mea
       ∑' α, Xb (fun v => (D v ω).1) α := by
     intro ω
     subst hu hlab
-    unfold replicaGibbs
+    simp only [replicaGibbs_def]
     simp only [zero_mul, Real.exp_zero, ENNReal.ofReal_one, mul_one]
     simp_rw [hXb]
     rw [div_eq_mul_inv, ← ENNReal.tsum_mul_right]

@@ -69,6 +69,14 @@ theorem cast_choose_le_exp_mul_binEntropy {N j : ℕ} (hj : j ≤ N) :
           (fun i _ => by positivity) (Finset.mem_range.2 (Nat.lt_succ_of_le hj))
     _ = 1 := h1
 
+/-- The factorial through the Stirling sequence: `n ! = stirlingSeq n * (√(2 n) * (n / e) ^ n)`
+for `0 < n`. -/
+theorem factorial_eq_stirlingSeq_mul {n : ℕ} (hn : 0 < n) :
+    (n ! : ℝ) = Stirling.stirlingSeq n * (√(2 * n : ℝ) * (n / Real.exp 1) ^ n) := by
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  rw [Stirling.stirlingSeq]
+  field_simp
+
 /-- **Entropy lower bound for binomial coefficients** (Talagrand, (4.4), (4.6)): with the explicit
 constant `L = exp 2 / (2 √(2π))`, `exp (N * binEntropy (j / N)) ≤ L √N C(N, j)` for `0 < N` and
 `j ≤ N`. -/
@@ -111,11 +119,6 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
   have hkr : (0 : ℝ) < k := Nat.cast_pos.2 hkpos
   have hNr' : (N : ℝ) = j + k := by exact_mod_cast hNjk
   -- Stirling data
-  have hfac : ∀ n : ℕ, 0 < n → (n ! : ℝ) =
-      Stirling.stirlingSeq n * (√(2 * n : ℝ) * (n / Real.exp 1) ^ n) := fun n hn => by
-    have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-    unfold Stirling.stirlingSeq
-    field_simp
   have hlow : √Real.pi ≤ Stirling.stirlingSeq N := Stirling.sqrt_pi_le_stirlingSeq hN.ne'
   have hup : ∀ n : ℕ, 0 < n → Stirling.stirlingSeq n ≤ Real.exp 1 / √2 := fun n hn => by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
@@ -147,7 +150,8 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
   rw [hA]
   -- Stirling for `N!`, `j!` and `k!`
   have hjk : (N.choose j : ℝ) = (N ! : ℝ) / ((j ! : ℝ) * (k ! : ℝ)) := Nat.cast_choose ℝ hj
-  rw [hjk, hfac N hN, hfac j hj0', hfac k hkpos]
+  rw [hjk, factorial_eq_stirlingSeq_mul hN, factorial_eq_stirlingSeq_mul hj0',
+    factorial_eq_stirlingSeq_mul hkpos]
   have hpos : ∀ n : ℕ, 0 < n → 0 < Stirling.stirlingSeq n := fun n hn => by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
     exact Stirling.stirlingSeq'_pos m

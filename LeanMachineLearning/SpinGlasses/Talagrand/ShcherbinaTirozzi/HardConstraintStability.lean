@@ -374,7 +374,7 @@ theorem hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed (α κ h τ : ℝ)
           ∂(gaussianReal 0 1)) +
         (q / (2 * (ρ' - q)) + Real.log (ρ' - q) / 2 - κ * ρ' + h ^ 2 * (ρ' - q) / 2) := by
     filter_upwards [eventually_gt_nhds hqρ] with ρ' hρ'
-    unfold shcherbinaTirozziHardFunctional
+    simp only [shcherbinaTirozziHardFunctional_def]
     have harg : ∀ z, (τ - Real.sqrt q * z) / Real.sqrt (ρ' - q) = m ρ' + σ ρ' * z :=
       fun z => by dsimp only [m, σ]; ring
     simp_rw [harg]

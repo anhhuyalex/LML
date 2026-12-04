@@ -32,6 +32,11 @@ noncomputable def skVectorEnergy {D : Type*} [Fintype D] (N : ℕ) (β : ℝ)
     (g : FinPairs N → ℝ) (σ : Fin N → D → ℝ) : ℝ :=
   (Real.sqrt N)⁻¹ * β * ∑ p : FinPairs N, g p * ∑ u, σ p.val.1 u * σ p.val.2 u
 
+/-- The defining formula of `skVectorEnergy`, for rewriting. -/
+theorem skVectorEnergy_def {D : Type*} [Fintype D] (N : ℕ) (β : ℝ) (g : FinPairs N → ℝ) (σ : Fin N → D → ℝ) :
+    skVectorEnergy N β g σ =
+      (Real.sqrt N)⁻¹ * β * ∑ p : FinPairs N, g p * ∑ u, σ p.val.1 u * σ p.val.2 u := rfl
+
 /-- Eq. (1.361): components interact through the common couplings; the component sum can
 be taken outside the site-pair sum. -/
 theorem skVectorEnergy_eq_sum_components {D : Type*} [Fintype D] (N : ℕ) (β : ℝ)
@@ -195,7 +200,7 @@ theorem integrable_exp_skVectorEnergy {α D : Type*} [MeasurableSpace α] [Finty
     Integrable (fun σ : Fin N → α => Real.exp (skVectorEnergy N β g (fun i => ξ (σ i))))
       (Measure.pi fun _ : Fin N => μ) := by
   have hm : Measurable (fun σ : Fin N → α => skVectorEnergy N β g (fun i => ξ (σ i))) := by
-    unfold skVectorEnergy
+    simp only [skVectorEnergy_def]
     fun_prop
   apply integrable_exp_of_ae_le hm.aemeasurable
   exact ae_of_all _ fun σ => (le_abs_self _).trans
@@ -232,7 +237,7 @@ theorem abs_log_integral_exp_skVectorEnergy_le {α D : Type*}
       ∂(Measure.pi fun _ : Fin N => μ))| ≤
       (Real.sqrt N)⁻¹ * |β| * r * ∑ p, |g p| := by
   have hm : Measurable (fun σ : Fin N → α => skVectorEnergy N β g (fun i => ξ (σ i))) := by
-    unfold skVectorEnergy
+    simp only [skVectorEnergy_def]
     fun_prop
   exact abs_log_integral_exp_le_of_ae_abs_le hm.aemeasurable (ae_of_all _ fun σ =>
     abs_skVectorEnergy_le N β g (fun i => ξ (σ i)) r hr (fun i => hbound (σ i)))
@@ -251,12 +256,12 @@ theorem hasDerivAt_log_integral_exp_skVectorEnergy {α D : Type*}
         ∂((Measure.pi fun _ : Fin N => μ).tilted
           (fun σ => skVectorEnergy N β g (fun i => ξ (σ i))))) β := by
   have hm : Measurable (fun σ : Fin N → α => skVectorEnergy N 1 g (fun i => ξ (σ i))) := by
-    unfold skVectorEnergy
+    simp only [skVectorEnergy_def]
     fun_prop
   have hscale (b : ℝ) (σ : Fin N → α) :
       b * skVectorEnergy N 1 g (fun i => ξ (σ i)) =
         skVectorEnergy N b g (fun i => ξ (σ i)) := by
-    unfold skVectorEnergy
+    simp only [skVectorEnergy_def]
     ring
   simpa only [hscale] using hasDerivAt_log_integral_exp_mul_of_ae_abs_le
     hm.aemeasurable (ae_of_all _ fun σ =>
@@ -268,13 +273,18 @@ noncomputable def skVectorFieldExponent {α D : Type*} [Fintype D] (ξ : α → 
     (ρ q : D → D → ℝ) (y : D → ℝ) (a : α) : ℝ :=
   ∑ u, y u * ξ a u + β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v)
 
+/-- The defining formula of `skVectorFieldExponent`, for rewriting. -/
+theorem skVectorFieldExponent_def {α D : Type*} [Fintype D] (ξ : α → D → ℝ) (β : ℝ) (ρ q : D → D → ℝ) (y : D → ℝ) (a : α) :
+    skVectorFieldExponent ξ β ρ q y a =
+      ∑ u, y u * ξ a u + β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v) := rfl
+
 /-- Unfolding `skVectorFieldExponent` when the field is scaled by `β`. -/
 theorem skVectorFieldExponent_mul_left {α D : Type*} [Fintype D] (ξ : α → D → ℝ) (β : ℝ)
     (ρ q : D → D → ℝ) (y : D → ℝ) (a : α) :
     skVectorFieldExponent ξ β ρ q (fun w => β * y w) a =
       β * ∑ w, y w * ξ a w +
         β ^ 2 / 2 * ∑ w, ∑ w', ξ a w * ξ a w' * (ρ w w' - q w w') := by
-  unfold skVectorFieldExponent
+  simp only [skVectorFieldExponent_def]
   congr 1
   rw [Finset.mul_sum]
   exact Finset.sum_congr rfl fun w _ => by ring

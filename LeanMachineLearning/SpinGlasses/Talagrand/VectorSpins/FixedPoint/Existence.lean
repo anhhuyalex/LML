@@ -243,7 +243,7 @@ theorem map_eq_skVectorGaussianLaw {d : ℕ} {Ω : Type*} [MeasurableSpace Ω] {
     (hYc : ∀ u v, ∫ ω, Y u ω * Y v ω ∂P = β ^ 2 * Q u v) :
     P.map (fun ω u => Y u ω) = skVectorGaussianLaw β Q := by
   rw [map_eq_map_multivariateGaussian hYg hY0]
-  unfold skVectorGaussianLaw
+  simp only [skVectorGaussianLaw_def]
   congr 2
   ext u v
   have hmem : ∀ i, MemLp (Y i) 2 P := fun i => (hYg.eval i).memLp_two

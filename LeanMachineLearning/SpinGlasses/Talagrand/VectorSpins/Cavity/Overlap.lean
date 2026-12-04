@@ -37,6 +37,11 @@ noncomputable def skVectorLastSpinDeviation {d : ℕ} (ξ : α → Fin d → ℝ
     (T : Fin d → Fin d → ℝ) (u v : Fin d) (σ : Fin 2 → Fin (N + 1) → α) : ℝ :=
   ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T u v
 
+/-- The defining formula of `skVectorLastSpinDeviation`, for rewriting. -/
+theorem skVectorLastSpinDeviation_def {d : ℕ} (ξ : α → Fin d → ℝ) (N : ℕ) (a b : Fin 2) (T : Fin d → Fin d → ℝ) (u v : Fin d) (σ : Fin 2 → Fin (N + 1) → α) :
+    skVectorLastSpinDeviation ξ N a b T u v σ =
+      ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T u v := rfl
+
 variable {d N : ℕ} (ξ : α → Fin d → ℝ)
 
 omit [MeasurableSpace α] in
@@ -57,7 +62,7 @@ theorem sum_sq_skVectorLastSpinDeviation_le (hbound : ∀ a, ∑ u, ξ a u ^ 2 �
   calc ∑ u, ∑ v, skVectorLastSpinDeviation ξ N a b T u v σ ^ 2 ≤
         ∑ u, ∑ v, (2 * (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v) ^ 2 + 2 * T u v ^ 2) :=
         Finset.sum_le_sum fun u _ => Finset.sum_le_sum fun v _ => by
-          unfold skVectorLastSpinDeviation
+          simp only [skVectorLastSpinDeviation_def]
           nlinarith [sq_nonneg (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v + T u v)]
     _ = 2 * ∑ u, ∑ v, (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v) ^ 2 +
           2 * ∑ u, ∑ v, T u v ^ 2 := by
@@ -102,7 +107,7 @@ theorem skVectorOverlapDeviation_eq (a b : Fin 2) (T : Fin d → Fin d → ℝ) 
     skVectorOverlapDeviation ξ N a b T u v σ =
       (skVectorCavityOverlap ξ N (σ a) (σ b) u v - T u v) +
         ((N : ℝ) + 1)⁻¹ * (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v) := by
-  unfold skVectorOverlapDeviation skVectorCavityOverlap
+  simp only [skVectorOverlapDeviation_def, skVectorCavityOverlap_def]
   rw [Fin.sum_univ_castSucc]
   ring
 

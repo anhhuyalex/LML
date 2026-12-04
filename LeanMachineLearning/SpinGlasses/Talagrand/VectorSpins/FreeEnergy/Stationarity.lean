@@ -126,7 +126,7 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy_rho (μ : Measure α) [IsProbabili
         Sum.elim (fun k => β * X k ω) (fun _ => β ^ 2 / 2 * r') l * Sum.elim Xf Xs l a) ∂μ)
         ∂P := by
     funext r'
-    unfold skVectorGaussianFreeEnergy
+    simp only [skVectorGaussianFreeEnergy_def]
     simp only [hexpo]
   rw [hfun]
   refine hmain.congr_deriv ?_

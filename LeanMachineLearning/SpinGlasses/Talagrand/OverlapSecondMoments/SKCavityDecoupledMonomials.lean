@@ -128,6 +128,12 @@ def skCavityCoincidences {R : Type*} [DecidableEq R] (x y a b : R) : ℕ :=
   (if x = a then 1 else 0) + (if x = b then 1 else 0) +
     (if y = a then 1 else 0) + (if y = b then 1 else 0)
 
+/-- The defining formula of `skCavityCoincidences`, for rewriting. -/
+theorem skCavityCoincidences_def {R : Type*} [DecidableEq R] (x y a b : R) :
+    skCavityCoincidences x y a b =
+      (if x = a then 1 else 0) + (if x = b then 1 else 0) +
+      (if y = a then 1 else 0) + (if y = b then 1 else 0) := rfl
+
 /-- For distinct pairs `x ≠ y` and `a ≠ b`, there are at most two coincidences. -/
 theorem sk_cavity_coincidences_le_two {R : Type*} [DecidableEq R] {x y a b : R}
     (_hxy : x ≠ y) (hab : a ≠ b) :
@@ -146,12 +152,19 @@ def skCavityBUnscaled (q qhat : ℝ) (c : ℕ) : ℝ :=
   else if c = 1 then q - q ^ 2
   else qhat - q ^ 2
 
+/-- The defining formula of `skCavityBUnscaled`, for rewriting. -/
+theorem skCavityBUnscaled_def (q qhat : ℝ) (c : ℕ) :
+    skCavityBUnscaled q qhat c =
+      if c = 2 then 1 - q ^ 2
+    else if c = 1 then q - q ^ 2
+    else qhat - q ^ 2 := rfl
+
 /-- The unscaled coefficients `b(c)` of Lemma 1.8.2 are bounded by `1` when `q, q̂ ∈ [0, 1]`. -/
 theorem abs_skCavityBUnscaled_le {q qhat : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (hqhat : qhat ∈ Set.Icc (0 : ℝ) 1) (c : ℕ) : |skCavityBUnscaled q qhat c| ≤ 1 := by
   obtain ⟨hq0, hq1⟩ := hq
   obtain ⟨hh0, hh1⟩ := hqhat
-  unfold skCavityBUnscaled
+  simp only [skCavityBUnscaled_def]
   split_ifs
   · rw [abs_le]; constructor <;> nlinarith
   · rw [abs_le]; constructor <;> nlinarith
@@ -160,6 +173,11 @@ theorem abs_skCavityBUnscaled_le {q qhat : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1)
 /-- Scaled coefficient `b(c) = β² b_unscaled(c)`. -/
 def skCavityBCoef (β q qhat : ℝ) (c : ℕ) : ℝ :=
   β ^ 2 * skCavityBUnscaled q qhat c
+
+/-- The defining formula of `skCavityBCoef`, for rewriting. -/
+theorem skCavityBCoef_def (β q qhat : ℝ) (c : ℕ) :
+    skCavityBCoef β q qhat c =
+      β ^ 2 * skCavityBUnscaled q qhat c := rfl
 
 /-- The unscaled coefficient `skCavityBUnscaled` matches the difference of decoupled moments
 `𝔼 tanh^{4 - 2c} Y - q²` for any `c ≤ 2`. -/

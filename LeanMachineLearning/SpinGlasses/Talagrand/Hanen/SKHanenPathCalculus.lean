@@ -40,6 +40,16 @@ noncomputable def skCavityPathEnergy (N : ℕ) (β q h u : ℝ) (g' : FinPairs N
     (∑ p : FinPairs N, g' p * (a p.val.1.castSucc : ℝ) * (a p.val.2.castSucc : ℝ)) +
     h * ∑ i : Fin (N + 1), (a i : ℝ))
 
+/-- The defining formula of `skCavityPathEnergy`, for rewriting. -/
+theorem skCavityPathEnergy_def (N : ℕ) (β q h u : ℝ) (g' : FinPairs N → ℝ) (ω : (Fin N → ℝ) × ℝ) (a : Fin (N + 1) → ℤˣ) :
+    skCavityPathEnergy N β q h u g' ω a =
+      Real.cos (Real.arccos (Real.sqrt u)) * ((Real.sqrt (N + 1))⁻¹ * β *
+      (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
+    Real.sin (Real.arccos (Real.sqrt u)) * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) +
+    ((Real.sqrt (N + 1))⁻¹ * β *
+      (∑ p : FinPairs N, g' p * (a p.val.1.castSucc : ℝ) * (a p.val.2.castSucc : ℝ)) +
+      h * ∑ i : Fin (N + 1), (a i : ℝ)) := rfl
+
 /-- `skCavityPathMean` is the nested Gibbs average for `skCavityPathEnergy`. -/
 theorem skCavityPathMean_eq (N n : ℕ) (β q h u : ℝ)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
@@ -52,7 +62,7 @@ theorem skCavityPathMean_eq (N n : ℕ) (β q h u : ℝ)
 theorem measurable_skCavityPathEnergy (N : ℕ) (β q h u : ℝ) (a : Fin (N + 1) → ℤˣ) :
     Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) =>
       skCavityPathEnergy N β q h u x.1 x.2 a) := by
-  unfold skCavityPathEnergy
+  simp only [skCavityPathEnergy_def]
   fun_prop
 
 theorem skCavityPathMean_finset_sum (N n : ℕ) (β q h u : ℝ) {ι : Type*} (s : Finset ι)

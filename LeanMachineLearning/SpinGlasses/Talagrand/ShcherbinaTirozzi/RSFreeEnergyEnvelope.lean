@@ -393,7 +393,7 @@ theorem shcherbinaTirozziHardFunctional_zero_load {κ : ℝ} (hκ : 0 < κ) (h �
   have hqρ : q₀ < ρ₀ := sub_pos.1 (hgap ▸ inv_pos.2 (by positivity))
   have hval : shcherbinaTirozziHardFunctional 0 κ h τ q₀ ρ₀ =
       Real.log (2 * κ)⁻¹ / 2 - 1 / 2 + h ^ 2 / (4 * κ) := by
-    unfold shcherbinaTirozziHardFunctional
+    simp only [shcherbinaTirozziHardFunctional_def]
     rw [zero_mul, zero_add, hgap]
     dsimp only [q₀, ρ₀]
     have := hκ.ne'

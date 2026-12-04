@@ -32,6 +32,12 @@ noncomputable def skVectorPressure {d : ℕ} (μ : Measure α) (ξ : α → Fin 
   -(β ^ 2 / 4) * (∑ u, ∑ v, z.2 u v ^ 2 - ∑ u, ∑ v, z.1 u v ^ 2) +
     skVectorGaussianFreeEnergy μ ξ z.2 z.1 (skVectorGaussianLaw 1 z.1) (fun u y => y u) β
 
+/-- The defining formula of `skVectorPressure`, for rewriting. -/
+theorem skVectorPressure_def {d : ℕ} (μ : Measure α) (ξ : α → Fin d → ℝ) (β : ℝ) (z : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)) :
+    skVectorPressure μ ξ β z =
+      -(β ^ 2 / 4) * (∑ u, ∑ v, z.2 u v ^ 2 - ∑ u, ∑ v, z.1 u v ^ 2) +
+      skVectorGaussianFreeEnergy μ ξ z.2 z.1 (skVectorGaussianLaw 1 z.1) (fun u y => y u) β := rfl
+
 /-- The log-partition function of the field model is measurable in the field. -/
 theorem measurable_skVectorLogPartition {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ]
     (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u)) (β : ℝ)
@@ -58,7 +64,7 @@ theorem skVectorGaussianFreeEnergy_eq_canonical {d : ℕ} {Ω : Type*} [Measurab
   have hlaw : P.map (fun ω u => X u ω) = skVectorGaussianLaw 1 q :=
     map_eq_skVectorGaussianLaw 1 q hX hX0 (fun u v => by simpa using hXc u v)
   have hXv : Measurable fun ω u => X u ω := measurable_pi_iff.2 hXm
-  unfold skVectorGaussianFreeEnergy
+  simp only [skVectorGaussianFreeEnergy_def]
   have := integral_map (μ := P) (φ := fun ω u => X u ω) hXv.aemeasurable
     (f := fun y : Fin d → ℝ => Real.log (∫ a, Real.exp (β * ∑ u, y u * ξ a u +
       β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v)) ∂μ))
@@ -117,7 +123,7 @@ theorem hasDerivAt_skVectorPressure_rho_segment {d : ℕ} (μ : Measure α) [IsP
         skVectorGaussianFreeEnergy μ ξ (fun u v => ρ u v + s * (fun u v => ρ' u v - ρ u v) u v) q P
           (fun u y => y u) b := by
     funext s
-    unfold skVectorPressure
+    simp only [skVectorPressure_def]
     simp [Finset.sum_sub_distrib]
     rfl
   rw [hfun]
@@ -144,7 +150,7 @@ theorem hasDerivAt_skVectorPressure_rho_segment {d : ℕ} (μ : Measure α) [IsP
       b ^ 2 / 2 * ∑ w, ∑ w', ξ a w * ξ a w' * (ρ w w' + s₀ * (ρ' w w' - ρ w w') - q w w')) =
       skVectorFieldExponent ξ b ρs q (fun u => b * y u) := by
     funext a
-    unfold skVectorFieldExponent
+    simp only [skVectorFieldExponent_def]
     congr 1
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun w _ => by ring

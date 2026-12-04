@@ -75,7 +75,7 @@ theorem skGibbsEnergy_succ_cavity {N : ℕ} (hN : 0 < N) (β h : ℝ) (g : FinPa
   simp only [skCavityDisorderEquiv_apply]
   rw [dotProduct_sk_beta_minus N β hN]
   have hc := sk_cavity_energy_snoc N ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β) h g σ
-  unfold skGibbsEnergy
+  simp only [skGibbsEnergy_def]
   rw [Nat.cast_succ, sk_beta_minus_coefficient N β hN]
   simp only [mul_add]
   convert hc using 2

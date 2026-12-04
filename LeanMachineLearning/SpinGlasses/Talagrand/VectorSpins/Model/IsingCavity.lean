@@ -82,7 +82,7 @@ theorem skVectorCavityEnergy_ising_eq (N : ℕ) (β q h t : ℝ) (ht0 : 0 ≤ t)
     exact Real.cos_arccos h2 h1
   have hsin : Real.sin (Real.arccos (Real.sqrt t)) = Real.sqrt (1 - t) := by
     rw [Real.sin_arccos, Real.sq_sqrt ht0]
-  unfold skVectorCavityEnergy
+  simp only [skVectorCavityEnergy_def]
   simp only [Fin.sum_univ_one]
   dsimp [E, B]
   rw [hcos, hsin]

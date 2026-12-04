@@ -130,7 +130,7 @@ theorem abs_skVectorPressure_le {d : ℕ} (μ : Measure α) [IsProbabilityMeasur
   have hG : |skVectorGaussianFreeEnergy μ ξ z.2 z.1 (skVectorGaussianLaw 1 z.1) (fun u y => y u)
     b| ≤
       b ^ 2 * (d : ℝ) ^ 3 + |b| * (d : ℝ) ^ 2 := by
-    unfold skVectorGaussianFreeEnergy
+    simp only [skVectorGaussianFreeEnergy_def]
     refine (abs_integral_le_integral_abs).trans ?_
     refine (integral_mono hLint.abs hI (fun y => hpt y)).trans ?_
     rw [integral_add (integrable_const _) ((integrable_finsetSum _ fun u _ => hint u).const_mul _),
@@ -159,7 +159,7 @@ theorem abs_skVectorPressure_le {d : ℕ} (μ : Measure α) [IsProbabilityMeasur
     rw [abs_mul, abs_neg, abs_of_nonneg (by positivity : (0 : ℝ) ≤ b ^ 2 / 4)]
     have := mul_le_mul_of_nonneg_left hd (by positivity : (0 : ℝ) ≤ b ^ 2 / 4)
     nlinarith [sq_nonneg b, sq_nonneg (d : ℝ), mul_nonneg (sq_nonneg b) (sq_nonneg (d : ℝ))]
-  unfold skVectorPressure
+  simp only [skVectorPressure_def]
   refine (abs_add_le _ _).trans ?_
   linarith
 

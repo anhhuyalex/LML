@@ -135,7 +135,7 @@ theorem integrable_exp_skVectorFieldExponent {D : Type*} [Fintype D] (μ : Measu
     (Filter.Eventually.of_forall fun a => ?_)
   rw [Real.norm_of_nonneg (Real.exp_pos _).le]
   refine Real.exp_le_exp.2 ?_
-  unfold skVectorFieldExponent
+  simp only [skVectorFieldExponent_def]
   have h1 : ∑ u, y u * ξ a u ≤ ∑ u, |y u| * Real.sqrt r :=
     Finset.sum_le_sum fun u _ => (le_abs_self _).trans (by
       rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hξb a u) (abs_nonneg _))
@@ -163,7 +163,7 @@ theorem sum_sq_skVectorFixedPoint_field_le {d : ℕ} (μ : Measure α) [IsProbab
     (e := fun ω => skVectorFieldExponent ξ β ρ q (fun w => Y w ω))
     (fun ω => integrable_exp_skVectorFieldExponent μ ξ hξ (Nat.cast_nonneg d) hbound β ρ q _)
     (by
-      unfold skVectorFieldExponent
+      simp only [skVectorFieldExponent_def]
       exact (Finset.measurable_sum _ fun u _ => ((hYm u).comp measurable_fst).mul
         ((hξ u).comp measurable_snd)).add
         (measurable_const.mul (Finset.measurable_sum _ fun u _ => Finset.measurable_sum _

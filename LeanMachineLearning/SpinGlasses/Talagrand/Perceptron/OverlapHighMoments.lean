@@ -545,7 +545,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
             measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd))
         have hm_E : Measurable fun p : InterpSPDisorder N (M + 1) × InterpSPState N (M + 1) =>
             interpSPEnergy u s 0 q r p.1 p.2 := by
-          unfold interpSPEnergy interpSPField
+          simp only [interpSPEnergy_def, interpSPField_def]
           simp only [smartPathFieldNoAux_eq]
           refine ((Finset.measurable_sum _ fun j _ =>
             hu.measurable.comp (by fun_prop)).add ?_).add ?_

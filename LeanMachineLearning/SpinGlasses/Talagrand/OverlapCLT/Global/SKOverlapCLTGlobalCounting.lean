@@ -39,7 +39,7 @@ its members in `{x, y}` when `x ≠ y` and the two replicas are distinct. -/
 theorem coincidences_eq_ind {n : ℕ} {x y r s : Fin n} (hxy : x ≠ y) (hrs : r ≠ s) :
     skCavityCoincidences (some (some x)) (some (some y)) (some (some r)) (some (some s)) =
       (if r = x ∨ r = y then 1 else 0) + (if s = x ∨ s = y then 1 else 0) := by
-  unfold skCavityCoincidences
+  simp only [skCavityCoincidences_def]
   simp only [Option.some.injEq, @eq_comm _ x r, @eq_comm _ x s, @eq_comm _ y r, @eq_comm _ y s]
   by_cases h1 : r = x <;> by_cases h2 : s = x <;> by_cases h3 : r = y <;> by_cases h4 : s = y <;>
     simp_all
@@ -48,7 +48,7 @@ theorem coincidences_eq_ind {n : ℕ} {x y r s : Fin n} (hxy : x ≠ y) (hrs : r
 theorem coincidences_extra {n : ℕ} {x y r : Fin n} (hxy : x ≠ y) :
     skCavityCoincidences (some (some x)) (some (some y)) (some (some r)) (some none) =
       if r = x ∨ r = y then 1 else 0 := by
-  unfold skCavityCoincidences
+  simp only [skCavityCoincidences_def]
   simp only [Option.some.injEq, reduceCtorEq, ite_false, add_zero, @eq_comm _ x r,
     @eq_comm _ y r]
   by_cases h1 : r = x <;> by_cases h3 : r = y <;> simp_all
@@ -81,7 +81,7 @@ theorem sum_indicator_pair {n : ℕ} {x y : Fin n} (hxy : x ≠ y) :
 /-- The coincidence count is symmetric in the second pair. -/
 theorem coincidences_comm {n : ℕ} (x y a b : Option (Option (Fin n))) :
     skCavityCoincidences x y a b = skCavityCoincidences x y b a := by
-  unfold skCavityCoincidences
+  simp only [skCavityCoincidences_def]
   ring
 
 /-- **Expansion of the signed three-family sum** (Eq. (1.152)) for a coefficient `b(c)` times a
@@ -103,7 +103,7 @@ theorem signed_sum_expand {n : ℕ} (x y : Fin n) (b : ℕ → ℝ)
   rw [MeasureTheory.replicaPairCombination_fin] at this
   simp only [id] at this
   rw [coincidences_extra_extra] at this
-  unfold skCavityReplicaPairCoincidences
+  simp only [skCavityReplicaPairCoincidences_def]
   exact this.symm
 
 /-- **The ordered old pairs as a polynomial double sum.** For a symmetric kernel `G₀`, twice the sum

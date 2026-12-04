@@ -32,6 +32,12 @@ noncomputable def skVectorGaussianFreeEnergy (μ : Measure α) (ξ : α → D �
   ∫ ω, Real.log (∫ a, Real.exp (β * ∑ u, X u ω * ξ a u +
     β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v)) ∂μ) ∂P
 
+/-- The defining formula of `skVectorGaussianFreeEnergy`, for rewriting. -/
+theorem skVectorGaussianFreeEnergy_def (μ : Measure α) (ξ : α → D → ℝ) (ρ q : D → D → ℝ) (P : Measure Ω) (X : D → Ω → ℝ) (β : ℝ) :
+    skVectorGaussianFreeEnergy μ ξ ρ q P X β =
+      ∫ ω, Real.log (∫ a, Real.exp (β * ∑ u, X u ω * ξ a u +
+      β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v)) ∂μ) ∂P := rfl
+
 
 /-- **Equation (1.393).**  If `(q, ρ)` satisfy the replica-symmetric equations (1.372)--(1.373) at
 the inverse temperature `β ≠ 0`, then the partial derivative in `β` of `𝔼 log ∫ ℰ dμ`, with `q` and
@@ -98,7 +104,7 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy (μ : Measure α) [IsProbabilityMe
       ((fun _ => (0 : ℝ)) a + ∑ l : D ⊕ Unit, Sum.elim (fun k => r' * X k ω)
         (fun _ => r' ^ 2 / 2) l * Sum.elim Xf Xs l a) ∂μ) ∂P := by
     funext r'
-    unfold skVectorGaussianFreeEnergy
+    simp only [skVectorGaussianFreeEnergy_def]
     simp only [hexpo]
   rw [hfun]
   refine hmain.congr_deriv ?_

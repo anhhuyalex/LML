@@ -97,7 +97,7 @@ theorem skCavityIterKernel_eq_choice_sum (N m n : ℕ) (β q : ℝ)
     simp
   | succ m ih =>
     rw [skCavityIterKernel, ih]
-    unfold skCavityPathStep
+    simp only [skCavityPathStep_def]
     rw [skCavityPathDerivKernel_eq_pair_sum]
     simp only [SKCavityDerivativeChoices, skCavityChoiceWeight, skCavityChoiceEndpoints,
       Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ]

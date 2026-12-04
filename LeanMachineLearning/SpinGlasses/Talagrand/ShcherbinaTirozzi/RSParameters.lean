@@ -43,6 +43,14 @@ noncomputable def shcherbinaTirozziRBar (u : ℝ → ℝ) (α q c : ℝ) : ℝ :
         Real.exp (u (Real.sqrt q * z + c * ξ)) ∂(gaussianReal 0 1)) /
       (∫ ξ, Real.exp (u (Real.sqrt q * z + c * ξ)) ∂(gaussianReal 0 1)) ∂(gaussianReal 0 1)
 
+/-- The defining formula of `shcherbinaTirozziRBar`, for rewriting. -/
+theorem shcherbinaTirozziRBar_def (u : ℝ → ℝ) (α q c : ℝ) :
+    shcherbinaTirozziRBar u α q c =
+      α * ∫ z, (∫ ξ, (deriv (deriv u) (Real.sqrt q * z + c * ξ) +
+            deriv u (Real.sqrt q * z + c * ξ) ^ 2) *
+          Real.exp (u (Real.sqrt q * z + c * ξ)) ∂(gaussianReal 0 1)) /
+        (∫ ξ, Real.exp (u (Real.sqrt q * z + c * ξ)) ∂(gaussianReal 0 1)) ∂(gaussianReal 0 1) := rfl
+
 private theorem integral_comp_inv_mul_sqrt_sq_mul_gaussianReal {a : ℝ} (ha : a ≠ 0)
     (q : ℝ) (F : ℝ → ℝ) :
     (∫ z, F ((a⁻¹ * Real.sqrt (a ^ 2 * q)) * z) ∂gaussianReal 0 1) =
@@ -91,7 +99,7 @@ theorem shcherbinaTirozziRBar_comp_inv_mul (u : ℝ → ℝ) (α q σ : ℝ) {a 
       deriv (deriv (fun y => u (a⁻¹ * y))) y = a⁻¹ ^ 2 * deriv (deriv u) (a⁻¹ * y) := by
     rw [hD₁, deriv_const_mul_field, deriv_comp_mul_left, smul_eq_mul]
     ring
-  unfold shcherbinaTirozziRBar
+  simp only [shcherbinaTirozziRBar_def]
   simp_rw [hD₂, hD₁, hx, mul_pow, ← mul_add]
   simp only [mul_assoc, integral_const_mul, mul_div_assoc]
   change α * (a⁻¹ ^ 2 * ∫ z, F (a⁻¹ * (Real.sqrt (a ^ 2 * q) * z)) ∂gaussianReal 0 1) =

@@ -55,7 +55,7 @@ theorem finPairsSplit_injective (N : ℕ) : Function.Injective (finPairsSplit N)
 /-- The Gaussian field of covariance `β² q` is centered. -/
 theorem integral_skVectorGaussianLaw_coord {d : ℕ} (β : ℝ) (Q : Fin d → Fin d → ℝ) (u : Fin d) :
     ∫ y, y u ∂(skVectorGaussianLaw β Q) = 0 := by
-  unfold skVectorGaussianLaw
+  simp only [skVectorGaussianLaw_def]
   have h := integral_map (μ := multivariateGaussian 0 (β ^ 2 • Matrix.of Q))
     (φ := fun z : EuclideanSpace ℝ (Fin d) => z.ofLp) (f := fun y : Fin d → ℝ => y u)
     (by fun_prop) (measurable_pi_apply u).aestronglyMeasurable
@@ -66,7 +66,7 @@ theorem integral_skVectorGaussianLaw_coord {d : ℕ} (β : ℝ) (Q : Fin d → F
 theorem integral_skVectorGaussianLaw_mul {d : ℕ} (β : ℝ) (Q : Fin d → Fin d → ℝ)
     (hQ : (Matrix.of Q).PosSemidef) (u v : Fin d) :
     ∫ y, y u * y v ∂(skVectorGaussianLaw β Q) = β ^ 2 * Q u v := by
-  unfold skVectorGaussianLaw
+  simp only [skVectorGaussianLaw_def]
   have h := integral_map (μ := multivariateGaussian 0 (β ^ 2 • Matrix.of Q))
     (φ := fun z : EuclideanSpace ℝ (Fin d) => z.ofLp) (f := fun y : Fin d → ℝ => y u * y v)
     (by fun_prop) (((measurable_pi_apply u).mul (measurable_pi_apply v)).aestronglyMeasurable)
@@ -80,9 +80,14 @@ noncomputable def skVectorDisorderLaw (N : ℕ) {d : ℕ} (β : ℝ) (q : Fin d 
     Measure ((FinPairs (N + 1) → ℝ) × (Fin d → ℝ)) :=
   (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod (skVectorGaussianLaw β q)
 
+/-- The defining formula of `skVectorDisorderLaw`, for rewriting. -/
+theorem skVectorDisorderLaw_def (N : ℕ) {d : ℕ} (β : ℝ) (q : Fin d → Fin d → ℝ) :
+    skVectorDisorderLaw N β q =
+      (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod (skVectorGaussianLaw β q) := rfl
+
 instance (N : ℕ) {d : ℕ} (β : ℝ) (q : Fin d → Fin d → ℝ) :
     IsProbabilityMeasure (skVectorDisorderLaw N β q) := by
-  unfold skVectorDisorderLaw; infer_instance
+  simp only [skVectorDisorderLaw_def]; infer_instance
 
 /-- **The concrete model satisfies the Gaussian-noise hypotheses of the cavity path.** -/
 theorem skVectorCavityGaussianData_disorderLaw (N : ℕ) {d : ℕ} (β : ℝ) (q : Fin d → Fin d → ℝ)
@@ -122,14 +127,14 @@ theorem skVectorCavityGaussianData_disorderLaw (N : ℕ) {d : ℕ} (β : ℝ) (q
       (ν := skVectorGaussianLaw β q) (fun g => g (finPairsSplit N k) * g (finPairsSplit N l))
       (fun _ => (1 : ℝ))
     simp only [mul_one] at this
-    unfold skVectorDisorderLaw
+    simp only [skVectorDisorderLaw_def]
     rw [this, integral_pi_gaussianReal_coord_mul]
     simp [(finPairsSplit_injective N).eq_iff]
   · intro u v
     have := integral_prod_mul (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
       (ν := skVectorGaussianLaw β q) (fun _ => (1 : ℝ)) (fun y => y u * y v)
     simp only [one_mul, integral_const, probReal_univ, smul_eq_mul] at this
-    unfold skVectorDisorderLaw
+    simp only [skVectorDisorderLaw_def]
     rw [this, integral_skVectorGaussianLaw_mul β q hq]
   · intro k u
     have hel : ∀ (ω : (FinPairs (N + 1) → ℝ) × (Fin d → ℝ)) (k : FinPairs N ⊕ Fin N),
@@ -139,25 +144,25 @@ theorem skVectorCavityGaussianData_disorderLaw (N : ℕ) {d : ℕ} (β : ℝ) (q
     simp only [hel]
     have := integral_prod_mul (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
       (ν := skVectorGaussianLaw β q) (fun g => g (finPairsSplit N k)) (fun y => y u)
-    unfold skVectorDisorderLaw
+    simp only [skVectorDisorderLaw_def]
     rw [this, integral_pi_gaussianReal_coord, zero_mul]
   · intro p
     have := integral_prod_mul (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
       (ν := skVectorGaussianLaw β q) (fun g => g (finPairsSplit N (Sum.inl p))) (fun _ => (1 : ℝ))
     simp only [mul_one, integral_const, probReal_univ, smul_eq_mul] at this
-    unfold skVectorDisorderLaw
+    simp only [skVectorDisorderLaw_def]
     rw [this, integral_pi_gaussianReal_coord]
   · intro i
     have := integral_prod_mul (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
       (ν := skVectorGaussianLaw β q) (fun g => g (finPairsSplit N (Sum.inr i))) (fun _ => (1 : ℝ))
     simp only [mul_one, integral_const, probReal_univ, smul_eq_mul] at this
-    unfold skVectorDisorderLaw
+    simp only [skVectorDisorderLaw_def]
     rw [this, integral_pi_gaussianReal_coord]
   · intro u
     have := integral_prod_mul (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
       (ν := skVectorGaussianLaw β q) (fun _ => (1 : ℝ)) (fun y => y u)
     simp only [one_mul, integral_const, probReal_univ, smul_eq_mul] at this
-    unfold skVectorDisorderLaw
+    simp only [skVectorDisorderLaw_def]
     rw [this, integral_skVectorGaussianLaw_coord]
 
 /-- **Theorem 1.12.1 on the concrete model for a given fixed point.**  If `x = (q, ρ)` lies in the
@@ -186,7 +191,7 @@ theorem sum_overlap_variances_le_of_fixedPoint {d : ℕ} (μ : Measure α) [IsPr
   have hlaw : Measure.map (fun ω : (FinPairs (N + 1) → ℝ) × (Fin d → ℝ) =>
       fun p => ω.1 p) (skVectorDisorderLaw N β x.1) =
       Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1 := by
-    unfold skVectorDisorderLaw
+    simp only [skVectorDisorderLaw_def]
     exact Measure.map_fst_prod.trans (by simp)
   have hind : IndepFun (fun (ω : (FinPairs (N + 1) → ℝ) × (Fin d → ℝ)) (p : FinPairs N) =>
       ω.1 (finPairsSplit N (Sum.inl p))) (fun ω u => ω.2 u) (skVectorDisorderLaw N β x.1) :=

@@ -34,14 +34,20 @@ noncomputable def zetaPoissonMeasure (ζ : ℝ) : Measure ℝ :=
   volume.withDensity fun x =>
     if 0 < x then ENNReal.ofReal (ζ * x ^ (-1 - ζ)) else 0
 
+/-- The defining formula of `zetaPoissonMeasure`, for rewriting. -/
+theorem zetaPoissonMeasure_def (ζ : ℝ) :
+    zetaPoissonMeasure ζ =
+      volume.withDensity fun x =>
+      if 0 < x then ENNReal.ofReal (ζ * x ^ (-1 - ζ)) else 0 := rfl
+
 instance nullSingletonClass_zetaPoissonMeasure (ζ : ℝ) :
     NullSingletonClass (zetaPoissonMeasure ζ) := by
-  unfold zetaPoissonMeasure
+  simp only [zetaPoissonMeasure_def]
   infer_instance
 
 instance sigmaFinite_zetaPoissonMeasure (ζ : ℝ) :
     SigmaFinite (zetaPoissonMeasure ζ) := by
-  unfold zetaPoissonMeasure
+  simp only [zetaPoissonMeasure_def]
   exact SigmaFinite.withDensity_of_ne_top' (fun x => by
     split_ifs <;> simp)
 
@@ -317,6 +323,11 @@ almost surely positive, decreasing, and sum to one (`ae_poissonDirichletWeight`)
 `PD(ζ)`. -/
 noncomputable def poissonDirichletWeight (n : ℕ) (M : Measure ℝ) : ℝ :=
   (nthLargestAtom n M / ∑' l, nthLargestAtom l M).toReal
+
+/-- The defining formula of `poissonDirichletWeight`, for rewriting. -/
+theorem poissonDirichletWeight_def (n : ℕ) (M : Measure ℝ) :
+    poissonDirichletWeight n M =
+      (nthLargestAtom n M / ∑' l, nthLargestAtom l M).toReal := rfl
 
 /-- `M ↦ vₙ(M)` is measurable for the Giry σ-algebra. -/
 theorem measurable_poissonDirichletWeight (n : ℕ) : Measurable (poissonDirichletWeight n) :=

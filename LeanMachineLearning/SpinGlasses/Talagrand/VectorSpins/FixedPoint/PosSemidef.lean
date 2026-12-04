@@ -26,7 +26,7 @@ variable {α : Type*} [MeasurableSpace α]
 
 instance {d : ℕ} (β : ℝ) (Q : Fin d → Fin d → ℝ) : IsProbabilityMeasure (skVectorGaussianLaw β Q)
   := by
-  unfold skVectorGaussianLaw
+  simp only [skVectorGaussianLaw_def]
   infer_instance
 
 variable {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
@@ -39,7 +39,7 @@ theorem skVectorFieldAverage_pair (u v : Fin d) (y : Fin d → ℝ) :
     skVectorFieldAverage μ ξ β ρ q (fun σ : Fin 2 → α => ξ (σ 0) u * ξ (σ 1) v) y =
       (∫ a, ξ a u ∂(μ.tilted (skVectorFieldExponent ξ β ρ q y))) *
         (∫ a, ξ a v ∂(μ.tilted (skVectorFieldExponent ξ β ρ q y))) := by
-  unfold skVectorFieldAverage
+  simp only [skVectorFieldAverage_def]
   have := integral_fintype_prod_eq_prod (ι := Fin 2) (E := fun _ => α)
     (fun i => ![fun a => ξ a u, fun a => ξ a v] i)
     (μ := fun _ => μ.tilted (skVectorFieldExponent ξ β ρ q y))
@@ -52,7 +52,7 @@ include hξ hbound in
 theorem skVectorFieldAverage_diag (u v : Fin d) (y : Fin d → ℝ) :
     skVectorFieldAverage μ ξ β ρ q (fun σ : Fin 2 → α => ξ (σ 0) u * ξ (σ 0) v) y =
       ∫ a, ξ a u * ξ a v ∂(μ.tilted (skVectorFieldExponent ξ β ρ q y)) := by
-  unfold skVectorFieldAverage
+  simp only [skVectorFieldAverage_def]
   have hexpi := integrable_exp_skVectorFieldExponent μ ξ hξ (Nat.cast_nonneg d) hbound β ρ q y
   have : IsProbabilityMeasure (μ.tilted (skVectorFieldExponent ξ β ρ q y)) :=
     isProbabilityMeasure_tilted hexpi

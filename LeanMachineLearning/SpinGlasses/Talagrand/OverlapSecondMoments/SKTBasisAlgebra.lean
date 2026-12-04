@@ -56,7 +56,7 @@ theorem sk_cavity_coincidences_sub_eq {R : Type*} [DecidableEq R] (B : ℕ → �
       (((if i₁ = a then (1 : ℝ) else 0) + (if i₁ = b then 1 else 0)) -
           ((if i₂ = a then (1 : ℝ) else 0) + (if i₂ = b then 1 else 0))) *
         (if k = a ∨ k = b then B 2 - B 1 else B 1 - B 0) := by
-  unfold skCavityCoincidences
+  simp only [skCavityCoincidences_def]
   by_cases ha1 : i₁ = a <;> by_cases hb1 : i₁ = b <;> by_cases ha2 : i₂ = a <;>
     by_cases hb2 : i₂ = b <;> by_cases hka : k = a <;> by_cases hkb : k = b <;>
     simp_all [eq_comm]

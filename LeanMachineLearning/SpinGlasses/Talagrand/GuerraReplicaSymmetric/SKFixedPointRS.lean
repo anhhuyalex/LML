@@ -43,6 +43,12 @@ noncomputable def rsFunctional (β h y : ℝ) : ℝ :=
   Real.log 2 + ∫ z : ℝ, Real.log (Real.cosh (β * Real.sqrt y * z + h)) ∂(gaussianReal 0 1) +
     β ^ 2 / 4 * (1 - y) ^ 2
 
+/-- The defining formula of `rsFunctional`, for rewriting. -/
+theorem rsFunctional_def (β h y : ℝ) :
+    rsFunctional β h y =
+      Real.log 2 + ∫ z : ℝ, Real.log (Real.cosh (β * Real.sqrt y * z + h)) ∂(gaussianReal 0 1) +
+      β ^ 2 / 4 * (1 - y) ^ 2 := rfl
+
 /-- **Eq. (1.75) for `f = log cosh`:** for `x > 0`,
 `(d/dx) 𝔼 log cosh (β √x z + h) = (β² / 2) 𝔼 (1 - tanh² (β √x z + h))`. -/
 theorem hasDerivAt_integral_log_cosh_sqrt (β h : ℝ) {x : ℝ} (hx : 0 < x) :
@@ -90,13 +96,13 @@ theorem continuousOn_rsFunctional (β h R : ℝ) : ContinuousOn (rsFunctional β
       exact hy.2
     · exact (Real.continuous_cosh.comp (by fun_prop : Continuous fun y : ℝ =>
         β * Real.sqrt y * z + h)).log (fun x => (Real.cosh_pos _).ne') |>.continuousOn
-  unfold rsFunctional
+  simp only [rsFunctional_def]
   exact ((continuousOn_const.add hint).add (by fun_prop))
 
 /-- `RS(y) ≥ log 2 + β² (1 - y)² / 4`, since `log cosh ≥ 0`. -/
 theorem log_two_add_le_rsFunctional (β h y : ℝ) :
     Real.log 2 + β ^ 2 / 4 * (1 - y) ^ 2 ≤ rsFunctional β h y := by
-  unfold rsFunctional
+  simp only [rsFunctional_def]
   have : 0 ≤ ∫ z : ℝ, Real.log (Real.cosh (β * Real.sqrt y * z + h)) ∂(gaussianReal 0 1) :=
     integral_nonneg fun z => Real.log_cosh_nonneg _
   linarith

@@ -176,7 +176,7 @@ private lemma iInf_quadForm_eq (h : ℕ → H) (a : ℕ → ℝ) (ha : ∀ l, 0 
 /-- A rational quadratic form in the entries of an array is measurable in the array. -/
 private lemma measurable_quadForm (p : Σ s : Finset ℕ, s → ℚ) :
     Measurable fun R : ℕ → ℕ → ℝ => quadForm R p := by
-  unfold quadForm
+  simp only [quadForm_def]
   fun_prop
 
 end Diagonal

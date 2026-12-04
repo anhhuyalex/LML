@@ -34,7 +34,7 @@ theorem skVectorFieldExponent_eq_temperature_features {d : ℕ} (ξ : α → Fin
     0 + ∑ k : Fin d, b * x k * ξ a k +
       ∑ j : Fin d × Fin d, (b ^ 2 / 2 * (ρ j.1 j.2 - q j.1 j.2)) * (ξ a j.1 * ξ a j.2) =
       skVectorFieldExponent ξ b ρ q (fun k => b * x k) a := by
-  unfold skVectorFieldExponent
+  simp only [skVectorFieldExponent_def]
   rw [Fintype.sum_prod_type, zero_add]
   refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun u _ => by ring) ?_
   rw [Finset.mul_sum]
@@ -241,7 +241,7 @@ theorem abs_skVectorFieldAverage_temperature_sub_le {d : ℕ} (μ : Measure α) 
           ω u))
       (hlaw b)]
     refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    unfold skVectorFieldAverage
+    simp only [skVectorFieldAverage_def]
     simp only [skVectorFieldExponent_eq_temperature_features]
   rw [hφ_eq, hφ_eq]
   have hder : ∀ r : ℝ, 0 < r → ∃ V, HasDerivAt φ V r ∧ |V| ≤ r * ((d : ℝ) * d * Dq *

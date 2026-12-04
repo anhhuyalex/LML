@@ -104,7 +104,7 @@ theorem skVectorCavityAverage_two_le_exp_mul_endpoint {d N : ℕ} {Ω : Type*} [
     simp only [Fintype.card_fin, Nat.cast_ofNat]
     have : 0 ≤ β ^ 2 * (d : ℝ) ^ 2 := by positivity
     nlinarith [mul_nonneg this ht0]
-  · unfold skVectorCavityAverage
+  · simp only [skVectorCavityAverage_def]
     exact integral_nonneg fun _ => integral_nonneg fun σ => hF0 _
 
 /-- If `F² ≤ 4 d² W` pointwise, then `ν_t(F²) ≤ 4 d² ν_t(W)`. -/

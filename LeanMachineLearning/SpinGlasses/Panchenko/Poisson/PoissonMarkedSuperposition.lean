@@ -217,7 +217,7 @@ theorem poissonDirichletWeight_counting_mul (b : ℕ → ℕ × (ℕ → ℝ))
     rw [poissonCountingMeasure_eq_sum_dirac, poissonCountingMeasure_eq_sum_dirac]
     exact nthLargestAtom_sum_dirac_mul (fun q : {q : ℕ × ℕ // q.2 < (b q.1).1} =>
       (b q.1.1).2 q.1.2) hinj hpos hs hc m
-  unfold poissonDirichletWeight
+  simp only [poissonDirichletWeight_def]
   simp_rw [hW]
   rw [ENNReal.tsum_mul_right, ENNReal.mul_div_mul_right _ _ (ENNReal.ofReal_pos.2 hc).ne'
     ENNReal.ofReal_ne_top]

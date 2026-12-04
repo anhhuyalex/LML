@@ -33,12 +33,19 @@ noncomputable def cascadeReplicaSum (r : ℕ) {ι : Type*} [Fintype ι] (P : ι 
     (fun k => ((d ⟨p, γ⟩).1 k).1) (fun k l => ((d ⟨p, γ⟩).1 k).2 l)))
     (fun p γ n => (d ⟨p, γ⟩).2 n)
 
+/-- The defining formula of `cascadeReplicaSum`, for rewriting. -/
+theorem cascadeReplicaSum_def (r : ℕ) {ι : Type*} [Fintype ι] (P : ι → ι → ℕ) (a : ι → ℕ → ℝ → ℝ≥0∞) (d : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) :
+    cascadeReplicaSum r P a d =
+      replicaSum r P a (fun p γ m => nthLargestAtom m (poissonCountingMeasure
+      (fun k => ((d ⟨p, γ⟩).1 k).1) (fun k l => ((d ⟨p, γ⟩).1 k).2 l)))
+      (fun p γ n => (d ⟨p, γ⟩).2 n) := rfl
+
 /-- The replica sum is a measurable function of the vertex data. -/
 theorem measurable_cascadeReplicaSum (r : ℕ) {ι : Type*} [Fintype ι] (P : ι → ι → ℕ)
     (a : ι → ℕ → ℝ → ℝ≥0∞) (ha : ∀ l i, Measurable (a l i)) :
     Measurable fun d : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ) =>
       cascadeReplicaSum r P a d := by
-  unfold cascadeReplicaSum replicaSum
+  simp only [cascadeReplicaSum_def, replicaSum_def]
   refine Measurable.tsum fun α => ?_
   refine Measurable.mul measurable_const (Finset.measurable_prod _ fun l _ => ?_)
   refine Measurable.mul (Finset.measurable_prod _ fun i _ => measurable_cascadeAtom _ _)
@@ -56,6 +63,14 @@ noncomputable def replicaTheta {ι W : Type*} [Fintype ι] [LinearOrder ι] (P :
     (∏ l, ((z l).1 * a₀ l (z l).2.1)) *
       ∏ l, (if ∀ l', 0 < P l l' → l ≤ l' then v l (z l).2.2 else 1)
   else 0
+
+/-- The defining formula of `replicaTheta`, for rewriting. -/
+theorem replicaTheta_def {ι W : Type*} [Fintype ι] [LinearOrder ι] (P : ι → ι → ℕ) (a₀ : ι → ℝ → ℝ≥0∞) (v : ι → W → ℝ≥0∞) (z : ι → ℝ≥0∞ × (ℝ × W)) :
+    replicaTheta P a₀ v z =
+      if ∀ l l', ((z l).1 = (z l').1 ∧ (z l).2.1 = (z l').2.1) ↔ 0 < P l l' then
+      (∏ l, ((z l).1 * a₀ l (z l).2.1)) *
+        ∏ l, (if ∀ l', 0 < P l l' → l ≤ l' then v l (z l).2.2 else 1)
+    else 0 := rfl
 
 /-- **First-level peeling of the cascade.** If the ranked atoms of the root are distinct, the
 replica sum of depth `r + 1` is the sum over the root children `m` of `replicaTheta` evaluated at
@@ -75,10 +90,10 @@ theorem cascadeReplicaSum_succ {r : ℕ} {ι W : Type*} [Fintype ι] [LinearOrde
         (fun k => ((d ⟨0, fun i => i.elim0⟩).1 k).1)
         (fun k l => ((d ⟨0, fun i => i.elim0⟩).1 k).2 l)),
         ((d ⟨0, fun i => i.elim0⟩).2 (m l), V (m l)))) := by
-  unfold cascadeReplicaSum
+  simp only [cascadeReplicaSum_def]
   rw [replicaSum_succ]
   refine tsum_congr fun m => ?_
-  unfold replicaTheta
+  simp only [replicaTheta_def]
   have hiff : ∀ l l', (m l = m l' ↔ 0 < P l l') ↔
       ((nthLargestAtom (m l) (poissonCountingMeasure
         (fun k => ((d ⟨0, fun i => i.elim0⟩).1 k).1)
@@ -137,7 +152,7 @@ theorem replicaTheta_tilt {ι W : Type*} [Fintype ι] [LinearOrder ι] (c ζ : �
     replicaTheta P (fun l => tiltTest c ζ (a₀ l)) v z =
       replicaTheta P a₀ v (fun l => ((z l).1 * ENNReal.ofReal
         (Real.exp (c * ((z l).2.1 - c * ζ / 2))), ((z l).2.1 - c * ζ, (z l).2.2))) := by
-  unfold replicaTheta
+  simp only [replicaTheta_def]
   have hiff : ∀ l l', (((z l).1 = (z l').1 ∧ (z l).2.1 = (z l').2.1) ↔ 0 < P l l') ↔
       ((((z l).1 * ENNReal.ofReal (Real.exp (c * ((z l).2.1 - c * ζ / 2))) =
         (z l').1 * ENNReal.ofReal (Real.exp (c * ((z l').2.1 - c * ζ / 2)))) ∧
@@ -156,14 +171,14 @@ theorem replicaTheta_tilt {ι W : Type*} [Fintype ι] [LinearOrder ι] (c ζ : �
   refine ite_congr rfl (fun _ => ?_) fun _ => rfl
   congr 1
   refine Finset.prod_congr rfl fun l _ => ?_
-  unfold tiltTest
+  simp only [tiltTest_def]
   ring
 
 /-- The root test of the replica sums is measurable. -/
 theorem measurable_replicaTheta {ι W : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace W]
     (P : ι → ι → ℕ) (a₀ : ι → ℝ → ℝ≥0∞) (v : ι → W → ℝ≥0∞) (ha₀ : ∀ l, Measurable (a₀ l))
     (hv : ∀ l, Measurable (v l)) : Measurable (replicaTheta P a₀ v) := by
-  unfold replicaTheta
+  simp only [replicaTheta_def]
   refine Measurable.ite ?_ ?_ measurable_const
   · have hz : ∀ l, Measurable fun z : ι → ℝ≥0∞ × (ℝ × W) => z l := measurable_pi_apply
     have hA : ∀ l l', MeasurableSet {z : ι → ℝ≥0∞ × (ℝ × W) |

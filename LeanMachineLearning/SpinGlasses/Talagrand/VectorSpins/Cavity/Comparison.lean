@@ -106,7 +106,7 @@ theorem skVectorCavityAverage_old {d N : ℕ} {Ω R : Type*} [MeasurableSpace Ω
       ∫ ω, ∫ σ : R → Fin (N + 1) → α, G σ ∂(Measure.pi fun _ : R =>
         (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
           (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t)) ∂P := by
-  unfold skVectorCavityAverage
+  simp only [skVectorCavityAverage_def]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q
     (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t

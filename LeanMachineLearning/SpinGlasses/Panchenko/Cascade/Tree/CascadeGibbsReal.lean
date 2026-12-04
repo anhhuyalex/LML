@@ -180,7 +180,7 @@ theorem toReal_replicaGibbsAt_eq_tsum (F : (Fin n → Fin n → Fin (r + 1)) →
       ψ (leafLabel lab (τ l₀) i₀ - s)) (fun τ => ENNReal.mul_ne_top (hF _) (hψ _))
   simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le] at h
   rw [Fintype.card_fin] at h
-  unfold replicaGibbsAt
+  simp only [replicaGibbsAt_def]
   simp_rw [mul_assoc] at h ⊢
   exact h
 
@@ -259,7 +259,7 @@ theorem summable_replicaGibbsAt_series (F : (Fin n → Fin n → Fin (r + 1)) �
       ((F fun l l' => prefixOverlap (τ l) (τ l')) * ψ (leafLabel lab (τ l₀) i₀ - s)) ≠ ∞ := by
     intro h
     apply hA
-    unfold replicaGibbsAt
+    simp only [replicaGibbsAt_def]
     simp_rw [mul_assoc]
     rw [h]
     exact ENNReal.top_div_of_ne_top (ENNReal.pow_ne_top ht)

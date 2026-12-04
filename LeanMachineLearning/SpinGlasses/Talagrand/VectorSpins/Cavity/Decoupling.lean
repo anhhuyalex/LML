@@ -35,7 +35,7 @@ theorem skVectorCavityEnergy_old_eq_skVectorEnergy (ξ : α → D → ℝ) (N : 
     (Real.sqrt ((N : ℝ) + 1))⁻¹ * β * ∑ p : FinPairs N, g p *
         ∑ u, ξ (τ p.val.1) u * ξ (τ p.val.2) u =
       skVectorEnergy N (β * Real.sqrt ((N : ℝ) / ((N : ℝ) + 1))) g (fun j => ξ (τ j)) := by
-  unfold skVectorEnergy
+  simp only [skVectorEnergy_def]
   rcases N with _ | N
   · simp [FinPairs]
   · rw [Real.sqrt_div (by positivity)]
@@ -55,7 +55,7 @@ theorem skVectorCavityEnergy_zero (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (
       skVectorEnergy N (β * Real.sqrt ((N : ℝ) / ((N : ℝ) + 1))) g
         (fun j => ξ (σ j.castSucc)) +
         skVectorFieldExponent ξ β ρ q Y (σ (Fin.last N)) := by
-  unfold skVectorCavityEnergy skVectorFieldExponent
+  simp only [skVectorCavityEnergy_def, skVectorFieldExponent_def]
   simp only [Real.sqrt_zero, zero_mul, zero_add, sub_zero, Real.sqrt_one, one_mul]
   have h : ∑ u, ξ (σ (Fin.last N)) u * Y u = ∑ u, Y u * ξ (σ (Fin.last N)) u :=
     Finset.sum_congr rfl fun u _ => mul_comm _ _
@@ -99,7 +99,7 @@ theorem abs_skVectorFieldExponent_le (β : ℝ) (ρ q : D → D → ℝ) (y : D 
     (a : α) : |skVectorFieldExponent ξ β ρ q y a| ≤
       ∑ u, |y u| * Real.sqrt r + β ^ 2 / 2 * ∑ u, ∑ v, r * |ρ u v - q u v| := by
   have hξb : ∀ a u, |ξ a u| ≤ Real.sqrt r := abs_spin_le ξ hbound
-  unfold skVectorFieldExponent
+  simp only [skVectorFieldExponent_def]
   refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
   · refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun u _ => ?_)
     rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hξb a u) (abs_nonneg _)
@@ -145,7 +145,7 @@ theorem skVectorCavityAverage_zero_centered_mul_eq_zero {d N : ℕ} {Ω : Type*}
       (Finset.measurable_sum _ fun w _ => ?_))
     exact ((hξ w).comp (measurable_pi_apply _)).mul ((hξ w).comp (measurable_pi_apply _))
   have hE₂m : ∀ y, Measurable (skVectorFieldExponent ξ β ρ q y) := fun y => by
-    unfold skVectorFieldExponent
+    simp only [skVectorFieldExponent_def]
     exact (Finset.measurable_sum _ fun w _ => measurable_const.mul (hξ w)).add
       (measurable_const.mul (Finset.measurable_sum _ fun w _ => Finset.measurable_sum _
         fun w' _ => (measurable_spin_mul ξ hξ w w').mul measurable_const))
@@ -180,7 +180,7 @@ theorem skVectorCavityAverage_zero_centered_mul_eq_zero {d N : ℕ} {Ω : Type*}
     exact ((hξ w).comp ((measurable_pi_apply _).comp measurable_snd)).mul
       ((hξ w).comp ((measurable_pi_apply _).comp measurable_snd))
   have hEj₂ : Measurable fun p : (Fin d → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 := by
-    unfold skVectorFieldExponent
+    simp only [skVectorFieldExponent_def]
     exact (Finset.measurable_sum _ fun w _ => ((measurable_pi_apply w).comp measurable_fst).mul
       ((hξ w).comp measurable_snd)).add (measurable_const.mul (Finset.measurable_sum _
         fun w _ => Finset.measurable_sum _ fun w' _ =>
@@ -226,7 +226,7 @@ theorem skVectorCavityAverage_zero_pair_mul_eq_zero {d N : ℕ} {Ω : Type*} [Me
   set B : (Fin d → ℝ) → ℝ := fun y => ∫ a, Ψ₂ a ∂(Measure.pi fun _ : Fin 2 =>
     μ.tilted (skVectorFieldExponent ξ β ρ q y)) with hB
   have hEj₂ : Measurable fun p : (Fin d → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 := by
-    unfold skVectorFieldExponent
+    simp only [skVectorFieldExponent_def]
     exact (Finset.measurable_sum _ fun w _ => ((measurable_pi_apply w).comp measurable_fst).mul
       ((hξ w).comp measurable_snd)).add (measurable_const.mul (Finset.measurable_sum _
         fun w _ => Finset.measurable_sum _ fun w' _ =>
@@ -304,7 +304,7 @@ theorem skVectorCavityAverage_zero_diag_mul_eq_zero {d N : ℕ} {Ω : Type*} [Me
     (((hξ u).comp (measurable_pi_apply 0)).mul ((hξ v).comp (measurable_pi_apply 0))).sub
       measurable_const
   have hEj₂ : Measurable fun p : (Fin d → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 := by
-    unfold skVectorFieldExponent
+    simp only [skVectorFieldExponent_def]
     exact (Finset.measurable_sum _ fun w _ => ((measurable_pi_apply w).comp measurable_fst).mul
       ((hξ w).comp measurable_snd)).add (measurable_const.mul (Finset.measurable_sum _
         fun w _ => Finset.measurable_sum _ fun w' _ =>

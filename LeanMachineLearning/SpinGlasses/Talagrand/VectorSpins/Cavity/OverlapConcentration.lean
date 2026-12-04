@@ -451,7 +451,7 @@ theorem sum_overlap_variances_le (hβ : β ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
   have hnn : ∀ G : (Fin 2 → Fin (N + 1) → α) → ℝ, (∀ σ, 0 ≤ G σ) →
       0 ≤ skVectorCavityAverage μ ξ N β ρ q P g g' Y 1 (fun σ : Option (Option (Fin 2)) →
         Fin (N + 1) → α => G fun c => σ (some (some c))) := fun G hG => by
-    unfold skVectorCavityAverage
+    simp only [skVectorCavityAverage_def]
     exact integral_nonneg fun _ => integral_nonneg fun σ => hG _
   have hA0 := hnn (fun τ => ∑ u, ∑ v, skVectorOverlapDeviation ξ N 0 1 q u v τ ^ 2) fun τ =>
     Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun v _ => sq_nonneg _

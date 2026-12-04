@@ -28,6 +28,11 @@ noncomputable def skVectorGaussianLaw {d : ℕ} (β : ℝ) (Q : Fin d → Fin d 
     Measure (Fin d → ℝ) :=
   (multivariateGaussian 0 (β ^ 2 • Matrix.of Q)).map fun z => z.ofLp
 
+/-- The defining formula of `skVectorGaussianLaw`, for rewriting. -/
+theorem skVectorGaussianLaw_def {d : ℕ} (β : ℝ) (Q : Fin d → Fin d → ℝ) :
+    skVectorGaussianLaw β Q =
+      (multivariateGaussian 0 (β ^ 2 • Matrix.of Q)).map fun z => z.ofLp := rfl
+
 section Pair
 
 variable {d : ℕ} (β : ℝ) (Q Q' : Fin d → Fin d → ℝ)
@@ -44,13 +49,24 @@ noncomputable def skVectorGaussianPairLaw : Measure (EuclideanSpace ℝ (Fin d) 
   (multivariateGaussian 0 (β ^ 2 • Matrix.of Q)).prod
     (multivariateGaussian 0 (β ^ 2 • Matrix.of Q'))
 
+/-- The defining formula of `skVectorGaussianPairLaw`, for rewriting. -/
+theorem skVectorGaussianPairLaw_def  :
+    skVectorGaussianPairLaw  =
+      (multivariateGaussian 0 (β ^ 2 • Matrix.of Q)).prod
+      (multivariateGaussian 0 (β ^ 2 • Matrix.of Q')) := rfl
+
 /-- The coordinates of the pair of fields. -/
 def skVectorGaussianPairField (k : Fin d ⊕ Fin d)
     (ω : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) : ℝ :=
   Sum.elim (fun x => ω.1 x) (fun x => ω.2 x) k
 
+/-- The defining formula of `skVectorGaussianPairField`, for rewriting. -/
+theorem skVectorGaussianPairField_def (k : Fin d ⊕ Fin d) (ω : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) :
+    skVectorGaussianPairField k ω =
+      Sum.elim (fun x => ω.1 x) (fun x => ω.2 x) k := rfl
+
 instance : IsProbabilityMeasure (skVectorGaussianPairLaw β Q Q') := by
-  unfold skVectorGaussianPairLaw; infer_instance
+  simp only [skVectorGaussianPairLaw_def]; infer_instance
 
 /-- The pair of fields is a Gaussian vector. -/
 theorem hasGaussianLaw_skVectorGaussianPairField :
@@ -61,7 +77,7 @@ theorem hasGaussianLaw_skVectorGaussianPairField :
 
 theorem measurable_skVectorGaussianPairField (k : Fin d ⊕ Fin d) :
     Measurable (skVectorGaussianPairField k) := by
-  unfold skVectorGaussianPairField
+  simp only [skVectorGaussianPairField_def]
   rcases k with x | x <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> fun_prop
 
 theorem integral_skVectorGaussianPairField_fst (f : EuclideanSpace ℝ (Fin d) → ℝ) :

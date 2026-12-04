@@ -32,11 +32,11 @@ theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ
     exact (abs_of_pos (Real.exp_pos (u x))).le
   | succ n ih =>
     obtain ⟨C, hC, hAll⟩ := ih
-    let B : ℝ := match n with
+    set B : ℝ := match n with
       | 0 => max D 0
-      | k + 1 => (∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ)) * (2 * max D 0 * C)
+      | k + 1 => (∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ)) * (2 * max D 0 * C) with hBdef
     have hB₀ : 0 ≤ B := by
-      unfold B
+      rw [hBdef]
       cases n <;> positivity
     refine ⟨C + B, by linarith, fun u hd hD => ?_⟩
     let W := Real.exp ∘ u
@@ -60,7 +60,7 @@ theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ
           change Differentiable ℝ (fun x => Real.exp (u x))
           exact hu.exp, fun x => ?_⟩
         rw [iteratedDeriv_one, hfirst, abs_mul, abs_of_pos (hW x)]
-        simp only [B, max_eq_left hD₀]
+        simp only [hBdef, max_eq_left hD₀]
         exact mul_le_mul_of_nonneg_right
           (by simpa only [iteratedDeriv_one] using hD 1 le_rfl le_rfl x) (hW x).le
       | succ k =>
@@ -117,7 +117,7 @@ theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ
             exact (add_le_add ha hb).trans_eq (by ring)
           _ = B * W x := by
             rw [← Finset.sum_mul]
-            simp only [B, max_eq_left hD₀]
+            simp only [hBdef, max_eq_left hD₀]
             ring
     obtain ⟨hDiff, hh⟩ := htop
     refine ⟨fun j hj => ?_, fun j hj x => ?_⟩

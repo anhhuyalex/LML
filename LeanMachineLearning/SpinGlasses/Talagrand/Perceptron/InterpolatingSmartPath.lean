@@ -49,11 +49,17 @@ noncomputable def interpSPBase (N M : ℕ) : Measure (InterpSPState N M) :=
   (Measure.count : Measure (PerceptronSpin N)).prod
     (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin 2 => gaussianReal 0 1)
 
+/-- The defining formula of `interpSPBase`, for rewriting. -/
+theorem interpSPBase_def (N M : ℕ) :
+    interpSPBase N M =
+      (Measure.count : Measure (PerceptronSpin N)).prod
+      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin 2 => gaussianReal 0 1) := rfl
+
 instance (N M : ℕ) : IsFiniteMeasure (interpSPBase N M) := by
-  unfold interpSPBase; infer_instance
+  simp only [interpSPBase_def]; infer_instance
 
 instance (N M : ℕ) : NeZero (interpSPBase N M) := by
-  unfold interpSPBase
+  simp only [interpSPBase_def]
   have : NeZero (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin 2 => gaussianReal 0 1) :=
     inferInstance
   infer_instance
@@ -66,8 +72,17 @@ noncomputable def interpSPDisorder (N M : ℕ) (v : ℝ≥0) : Measure (InterpSP
     ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
       ((gaussianReal 0 v).prod (gaussianReal 0 1)))
 
+/-- The defining formula of `interpSPDisorder`, for rewriting. -/
+theorem interpSPDisorder_def (N M : ℕ) (v : ℝ≥0) :
+    interpSPDisorder N M v =
+      (((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
+      (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
+      ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
+        ((gaussianReal 0 v).prod (gaussianReal 0 1))) := rfl
+
 instance (N M : ℕ) (v : ℝ≥0) : IsProbabilityMeasure (interpSPDisorder N M v) := by
-  unfold interpSPDisorder; infer_instance
+  simp only [interpSPDisorder_def]; infer_instance
 
 /-- Constraint field `S_{k, s, t}` of the `(s, t)`-interpolating smart path. -/
 noncomputable def interpSPField {N M : ℕ} (s t q : ℝ)
@@ -76,12 +91,26 @@ noncomputable def interpSPField {N M : ℕ} (s t q : ℝ)
       Real.sqrt ((1 - t) / (N + 1)) * x.2 k 0) +
     Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k 1)
 
+/-- The defining formula of `interpSPField`, for rewriting. -/
+theorem interpSPField_def {N M : ℕ} (s t q : ℝ) (ω : InterpSPDisorder N M) (x : InterpSPState N M) (k : Fin M) :
+    interpSPField s t q ω x k =
+      Real.sqrt s * (smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) k +
+        Real.sqrt ((1 - t) / (N + 1)) * x.2 k 0) +
+      Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k 1) := rfl
+
 /-- Energy `E_{s, t}` of the `(s, t)`-interpolating smart path. -/
 noncomputable def interpSPEnergy {N M : ℕ} (u : ℝ → ℝ) (s t q r : ℝ)
     (ω : InterpSPDisorder N M) (x : InterpSPState N M) : ℝ :=
   (∑ k : Fin M, u (interpSPField s t q ω x k)) +
     (∑ i : Fin N, ((x.1.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2.1 i * Real.sqrt r) +
     ((x.1.2 : ℤ) : ℝ) * (Real.sqrt (1 - t) * ω.2.2.1 + Real.sqrt (1 - s) * ω.2.2.2 * Real.sqrt r)
+
+/-- The defining formula of `interpSPEnergy`, for rewriting. -/
+theorem interpSPEnergy_def {N M : ℕ} (u : ℝ → ℝ) (s t q r : ℝ) (ω : InterpSPDisorder N M) (x : InterpSPState N M) :
+    interpSPEnergy u s t q r ω x =
+      (∑ k : Fin M, u (interpSPField s t q ω x k)) +
+      (∑ i : Fin N, ((x.1.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2.1 i * Real.sqrt r) +
+      ((x.1.2 : ℤ) : ℝ) * (Real.sqrt (1 - t) * ω.2.2.1 + Real.sqrt (1 - s) * ω.2.2.2 * Real.sqrt r) := rfl
 
 private lemma measurable_interpSPField {N M : ℕ} (s t q : ℝ) (k : Fin M) :
     Measurable fun p : InterpSPDisorder N M × InterpSPState N M =>
@@ -93,7 +122,7 @@ private lemma measurable_interpSPEnergy {N M : ℕ} {u : ℝ → ℝ} (hu : Meas
     (s t q r : ℝ) :
     Measurable fun p : InterpSPDisorder N M × InterpSPState N M =>
       interpSPEnergy u s t q r p.1 p.2 := by
-  unfold interpSPEnergy
+  simp only [interpSPEnergy_def]
   refine ((Finset.measurable_sum _ fun k _ =>
     hu.comp (measurable_interpSPField s t q k)).add ?_).add ?_
   · fun_prop
@@ -109,7 +138,7 @@ private lemma interpSPEnergy_le {N M : ℕ} {u : ℝ → ℝ} {B : ℝ} (hB : �
     interpSPEnergy u s t q r ω x ≤
       M * B + (∑ i : Fin N, |Real.sqrt (1 - s) * ω.2.1 i * Real.sqrt r|) +
         (|Real.sqrt (1 - t)| * |ω.2.2.1| + |Real.sqrt (1 - s) * ω.2.2.2 * Real.sqrt r|) := by
-  unfold interpSPEnergy
+  simp only [interpSPEnergy_def]
   refine add_le_add (add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp)) ?_) ?_
   · refine Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_
     rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
@@ -152,7 +181,7 @@ private lemma integral_pi_interpSP_auxiliary {N M : ℕ} {R : Type uR} [Fintype 
         ((p.1.2 : ℤ) : ℝ) *
           (Real.sqrt (1 - t) * ω.2.2.1 + Real.sqrt (1 - s) * ω.2.2.2 * Real.sqrt r)) +
       ∑ k : Fin M, u (interpSPField s t q ω p k) := by
-    funext p; unfold interpSPEnergy; ring
+    funext p; simp only [interpSPEnergy_def]; ring
   rw [hE_eq, interpSPBase]
   exact integral_pi_tilted_count_prod_sum
     (fun _ : Fin M => Measure.pi fun _ : Fin 2 => gaussianReal 0 1)
@@ -340,7 +369,7 @@ theorem integral_interpSP_one_eq {N M : ℕ} {R : Type uR} [Fintype R]
       ((((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => γ₁).prod
         (Measure.pi fun _ : Fin M => γ₁)).prod P_z).prod
         ((Measure.pi fun _ : Fin N => γ₁).prod γ₁)) := by
-    unfold interpSPDisorder
+    simp only [interpSPDisorder_def]
     have hmp_yz : MeasurePreserving (fun p : ℝ × ℝ => p.2)
         ((gaussianReal 0 v).prod γ₁) γ₁ := measurePreserving_snd
     exact (MeasurePreserving.id _).prod ((MeasurePreserving.id _).prod hmp_yz)
@@ -815,6 +844,12 @@ private def interpSPStateSplit (N M : ℕ) :
   (MeasurableEquiv.prodCongr (MeasurableEquiv.refl (PerceptronSpin N))
     (MeasurableEquiv.finSuccProd (Fin 2 → ℝ) M)).trans MeasurableEquiv.prodAssoc.symm
 
+/-- The defining formula of `interpSPStateSplit`, for rewriting. -/
+private theorem interpSPStateSplit_def (N M : ℕ) :
+    interpSPStateSplit N M =
+      (MeasurableEquiv.prodCongr (MeasurableEquiv.refl (PerceptronSpin N))
+      (MeasurableEquiv.finSuccProd (Fin 2 → ℝ) M)).trans MeasurableEquiv.prodAssoc.symm := rfl
+
 private lemma interpSPStateSplit_apply {N M : ℕ} (x : InterpSPState N (M + 1)) :
     interpSPStateSplit N M x = ((x.1, Fin.init x.2), x.2 (Fin.last M)) := by
   simp [interpSPStateSplit, MeasurableEquiv.prodAssoc, MeasurableEquiv.coe_prodCongr,
@@ -824,7 +859,7 @@ private lemma measurePreserving_interpSPStateSplit (N M : ℕ) :
     MeasurePreserving ⇑(interpSPStateSplit N M)
       (interpSPBase N (M + 1))
       ((interpSPBase N M).prod (Measure.pi fun _ : Fin 2 => gaussianReal 0 1)) := by
-  unfold interpSPBase interpSPStateSplit
+  simp only [interpSPBase_def, interpSPStateSplit_def]
   exact (measurePreserving_prodAssoc _ _ _).symm.comp
     ((MeasurePreserving.id _).prod (measurePreserving_finSuccProd _ M))
 
@@ -840,7 +875,7 @@ private lemma measurePreserving_interpSPDisorder_lastSplit (N M : ℕ) (v : ℝ�
       (interpSPDisorder N (M + 1) v)
       ((interpSPDisorder N M v).prod
         (Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => gaussianReal 0 1)) := by
-  unfold interpSPDisorder
+  simp only [interpSPDisorder_def]
   exact measurePreserving_lastRow_twoAux_sumPi_split (ι := Fin N) (X := ℝ)
     (gaussianReal 0 1)
     ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
@@ -864,7 +899,7 @@ private lemma interpSPEnergy_eq_init_add {N M : ℕ} (u : ℝ → ℝ) (s t q r 
         ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
           Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ η) := by
   intro ω₀ w₁ x₀ η
-  unfold interpSPEnergy
+  simp only [interpSPEnergy_def]
   rw [Fin.sum_univ_castSucc]
   have hinit (k : Fin M) : interpSPField s t q ω x k.castSucc = interpSPField s t q ω₀ x₀ k := rfl
   have hlast : interpSPField s t q ω x (Fin.last M) =
@@ -872,7 +907,7 @@ private lemma interpSPEnergy_eq_init_add {N M : ℕ} (u : ℝ → ℝ) (s t q r 
         (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w₁ +
       ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
         Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ η := by
-    unfold interpSPField
+    simp only [interpSPField_def]
     have hnoaux : smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) (Fin.last M) =
         cavityCoef N t x.1 ⬝ᵥ
           Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)) := by
@@ -1044,7 +1079,7 @@ private def interpSPStateSwap {N M : ℕ} (k₁ k₂ : Fin M) :
 private lemma measurePreserving_interpSPStateSwap {N M : ℕ} (k₁ k₂ : Fin M) :
     MeasurePreserving ⇑(interpSPStateSwap (N := N) k₁ k₂)
       (interpSPBase N M) (interpSPBase N M) := by
-  unfold interpSPBase
+  simp only [interpSPBase_def]
   have h : MeasurePreserving (fun ξ : Fin M → Fin 2 → ℝ => fun k => ξ (Equiv.swap k₁ k₂ k))
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin 2 => gaussianReal 0 1)
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin 2 => gaussianReal 0 1) :=
@@ -1060,7 +1095,7 @@ private def interpSPDisorderSwap {N M : ℕ} (k₁ k₂ : Fin M) (ω : InterpSPD
 private lemma measurePreserving_interpSPDisorderSwap {N M : ℕ} (v : ℝ≥0) (k₁ k₂ : Fin M) :
     MeasurePreserving (interpSPDisorderSwap (N := N) k₁ k₂)
       (interpSPDisorder N M v) (interpSPDisorder N M v) := by
-  unfold interpSPDisorder
+  simp only [interpSPDisorder_def]
   have h1 := measurePreserving_pi_comp_injective
     (Measure.pi fun _ : Fin N => gaussianReal 0 1) (Equiv.swap k₁ k₂).injective
   have h2 := measurePreserving_pi_comp_injective (gaussianReal 0 1) (Equiv.swap k₁ k₂).injective
@@ -1076,7 +1111,7 @@ private lemma interpSPEnergy_swap {N M : ℕ} (u : ℝ → ℝ) (s t q r : ℝ) 
     (ω : InterpSPDisorder N M) (x : InterpSPState N M) :
     interpSPEnergy u s t q r (interpSPDisorderSwap k₁ k₂ ω) x =
       interpSPEnergy u s t q r ω (interpSPStateSwap k₁ k₂ x) := by
-  unfold interpSPEnergy
+  simp only [interpSPEnergy_def]
   have h := Equiv.sum_comp (Equiv.swap k₁ k₂)
     (fun k => u (interpSPField s t q ω (interpSPStateSwap k₁ k₂ x) k))
   simp_rw [interpSPField_swap]
@@ -1104,11 +1139,19 @@ private noncomputable def interpSPEnergyDeriv {N M : ℕ} (u : ℝ → ℝ) (s t
       (ω.1.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt t - x.2 k 0 / Real.sqrt (1 - t))))) -
     ((x.1.2 : ℤ) : ℝ) * ω.2.2.1 / (2 * Real.sqrt (1 - t))
 
+/-- The defining formula of `interpSPEnergyDeriv`, for rewriting. -/
+private theorem interpSPEnergyDeriv_def {N M : ℕ} (u : ℝ → ℝ) (s t q : ℝ) (ω : InterpSPDisorder N M) (x : InterpSPState N M) :
+    interpSPEnergyDeriv u s t q ω x =
+      (∑ k : Fin M, deriv u (interpSPField s t q ω x k) *
+      (Real.sqrt s * ((1 / (2 * Real.sqrt (N + 1 : ℕ))) *
+        (ω.1.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt t - x.2 k 0 / Real.sqrt (1 - t))))) -
+      ((x.1.2 : ℤ) : ℝ) * ω.2.2.1 / (2 * Real.sqrt (1 - t)) := rfl
+
 private lemma measurable_interpSPEnergyDeriv {N M : ℕ} (u : ℝ → ℝ) (s t q : ℝ) :
     Measurable fun p : InterpSPDisorder N M × InterpSPState N M =>
       interpSPEnergyDeriv u s t q p.1 p.2 := by
   have hdu := measurable_deriv u
-  unfold interpSPEnergyDeriv
+  simp only [interpSPEnergyDeriv_def]
   refine (Finset.measurable_sum _ fun k _ =>
     (hdu.comp (measurable_interpSPField s t q k)).mul ?_).sub ?_
   · fun_prop
@@ -1144,7 +1187,7 @@ private lemma hasDerivAt_interpSPEnergy {N M : ℕ} {t : ℝ} (ht : t ∈ Ioo (0
   have htot := (hsum.add_const
     (∑ i : Fin N, ((x.1.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2.1 i * Real.sqrt r)).add hlast
   refine htot.congr_deriv ?_
-  unfold interpSPEnergyDeriv; ring
+  simp only [interpSPEnergyDeriv_def]; ring
 
 /-- Dominated differentiation of `t ↦ ν_{t, s}(f)` on `t ∈ (0, 1)`. -/
 private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
@@ -1179,7 +1222,7 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
       (|ω.2.2.1| + |Real.sqrt r| * |ω.2.2.2|)
   have hEb (t' : ℝ) (ht' : t' ∈ V_set) (ω : InterpSPDisorder N M) (x : InterpSPState N M) :
       |interpSPEnergy u s t' q r ω x| ≤ A_env ω := by
-    unfold interpSPEnergy
+    simp only [interpSPEnergy_def]
     have h1 : |∑ k : Fin M, u (interpSPField s t' q ω x k)| ≤ M * B :=
       (Finset.abs_sum_le_card_mul_of_abs_le _ fun _ => hB _).trans_eq (by simp)
     have h2 : |∑ i : Fin N, ((x.1.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2.1 i * Real.sqrt r| ≤
@@ -1217,7 +1260,7 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
   let b_env (x : InterpSPState N M) : ℝ := 1 + ∑ k : Fin M, |x.2 k 0|
   have hb_int : Integrable b_env (interpSPBase N M) := by
     refine (integrable_const (1 : ℝ)).add (integrable_finsetSum _ fun k _ => ?_)
-    unfold interpSPBase
+    simp only [interpSPBase_def]
     have h0 : Integrable (fun v2 : Fin 2 → ℝ => |v2 0|)
         (Measure.pi fun _ : Fin 2 => gaussianReal 0 1) :=
       (integrable_comp_eval (μ := fun _ : Fin 2 => gaussianReal 0 1) (i := 0)
@@ -1229,7 +1272,7 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
     exact hk.comp_snd _
   have hdb (t' : ℝ) (ht' : t' ∈ V_set) (ω : InterpSPDisorder N M) (x : InterpSPState N M) :
       |interpSPEnergyDeriv u s t' q ω x| ≤ Q_env ω * b_env x := by
-    unfold interpSPEnergyDeriv
+    simp only [interpSPEnergyDeriv_def]
     have hδ0 : 0 < Real.sqrt δ := Real.sqrt_pos.2 hδ
     have hst' : Real.sqrt δ ≤ Real.sqrt t' := Real.sqrt_le_sqrt ht'.1.le
     have hs1t' : Real.sqrt δ ≤ Real.sqrt (1 - t') := Real.sqrt_le_sqrt (by linarith [ht'.2])
@@ -1440,7 +1483,7 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
       have hd_y (x : InterpSPState N M) (y' : ℝ) (_ : y' ∈ Metric.ball y 1) :
           HasDerivAt (fun y'' => interpSPEnergy u s t q r (mkΩ gaz z' zl y'') x)
             (q_t * ((x.1.2 : ℤ) : ℝ)) y' := by
-        unfold interpSPEnergy
+        simp only [interpSPEnergy_def]
         have hf_indep (y'' : ℝ) (k : Fin M) :
             interpSPField s t q (mkΩ gaz z' zl y'') x k =
             interpSPField s t q (mkΩ gaz z' zl 0) x k := rfl
@@ -2217,7 +2260,7 @@ private lemma integral_interpSPFieldDeriv_mul_deriv_last
         (interpSPStateSplit N M x) = interpSPField s t q ω x (Fin.last M) := by
     rw [interpSPStateSplit_apply]
     dsimp only [X_fn, α_sh, α_aux]
-    unfold interpSPField
+    simp only [interpSPField_def]
     have hnoaux : smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) (Fin.last M) =
         cavityCoef N t x.1 ⬝ᵥ
           Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)) := by
@@ -2588,7 +2631,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
       exact ((measurable_deriv u).comp hfl).mul hS'
     have hη : Integrable (fun x : InterpSPState N (M + 1) => |x.2 k 0|)
         (interpSPBase N (M + 1)) := by
-      unfold interpSPBase
+      simp only [interpSPBase_def]
       have h0 : Integrable (fun v2 : Fin 2 → ℝ => |v2 0|)
           (Measure.pi fun _ : Fin 2 => gaussianReal 0 1) :=
         (integrable_comp_eval (μ := fun _ : Fin 2 => gaussianReal 0 1) (i := 0)
@@ -2673,7 +2716,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
     have hEd (x : InterpSPState N (M + 1)) :
         interpSPEnergyDeriv u s t q ω x =
         (∑ k : Fin (M + 1), deriv u (interpSPField s t q ω x k) * S'_k k ω x) + Y' ω x := by
-      unfold interpSPEnergyDeriv; dsimp only [S'_k, Y']; ring
+      simp only [interpSPEnergyDeriv_def]; dsimp only [S'_k, Y']; ring
     have hexp_r (r₀ : Option R) :
         (∫ σ : Option R → InterpSPState N (M + 1),
           F_opt σ * interpSPEnergyDeriv u s t q ω (σ r₀)
@@ -2811,7 +2854,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
             (fun _ => ω.1.2 (Fin.last M))) (a ℓ) := by
         obtain ⟨x, hx⟩ := e_st.surjective (a ℓ)
         rw [← hx, MeasurableEquiv.symm_apply_apply]
-        unfold interpSPField
+        simp only [interpSPField_def]
         have hnoaux : smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) (Fin.last M) =
             cavityCoef N t x.1 ⬝ᵥ
               Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)) := by
@@ -2946,7 +2989,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
         -(ω.2.2.1 / (2 * q_t))).mul hm_rd
     let C_rd : ℝ := |C_f| * ((Fintype.card R : ℝ) * 1 + (Fintype.card R : ℝ) * 1) / (2 * q_t)
     have hy_int : Integrable (fun ω : InterpSPDisorder N (M + 1) => C_rd * |ω.2.2.1|) P := by
-      dsimp only [P]; unfold interpSPDisorder
+      dsimp only [P]; simp only [interpSPDisorder_def]
       have hy1 : Integrable (fun y : ℝ => |y|) (gaussianReal 0 v) := IsGaussian.integrable_id.abs
       exact (((hy1.comp_fst _).comp_snd _).comp_snd _).const_mul C_rd
     refine hy_int.mono' hm_CY.aestronglyMeasurable (ae_of_all _ fun ω => ?_)
@@ -3306,7 +3349,7 @@ private lemma exists_hasDerivAt_interpSP_abs_le_first_moment
         (fun _ => ω.1.2 (Fin.last M))) (interpSPStateSplit N M x) =
       interpSPField s t q ω x (Fin.last M) := by
     rw [interpSPStateSplit_apply]
-    unfold interpSPField
+    simp only [interpSPField_def]
     have hnoaux : smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) (Fin.last M) =
         cavityCoef N t x.1 ⬝ᵥ
           Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)) := by
@@ -3554,7 +3597,7 @@ theorem exists_hasDerivAt_interpSP_abs_le_holder
         (fun _ => ω.1.2 (Fin.last M))) (interpSPStateSplit N M x) =
       interpSPField s t q ω x (Fin.last M) := by
     rw [interpSPStateSplit_apply]
-    unfold interpSPField
+    simp only [interpSPField_def]
     have hnoaux : smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) (Fin.last M) =
         cavityCoef N t x.1 ⬝ᵥ
           Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)) := by
@@ -3948,7 +3991,7 @@ private lemma integral_interpolating_overlap_sq_zero_constraints
   dsimp only [F₀] at hend
   rw [hlhs, ← hend]
   have hae : ∀ᵐ ω ∂interpSPDisorder N 0 0, ω.2.2.1 = 0 := by
-    unfold interpSPDisorder
+    simp only [interpSPDisorder_def]
     have hy : ∀ᵐ y : ℝ ∂gaussianReal 0 (0 : ℝ≥0), y = 0 := by
       rw [gaussianReal_zero_var]
       exact (ae_dirac_iff (measurableSet_singleton 0)).2 rfl
@@ -3974,7 +4017,7 @@ private lemma integral_interpolating_overlap_sq_zero_constraints
     dsimp only
     have hE : interpSPEnergy u s 1 0 0 ω = interpSPEnergy u s 0 0 0 ω := by
       funext x
-      unfold interpSPEnergy
+      simp only [interpSPEnergy_def]
       have h0_sum (t' : ℝ) : ∑ k : Fin 0, u (interpSPField s t' 0 ω x k) = 0 := by simp
       rw [h0_sum 1, h0_sum 0, hω]
       ring

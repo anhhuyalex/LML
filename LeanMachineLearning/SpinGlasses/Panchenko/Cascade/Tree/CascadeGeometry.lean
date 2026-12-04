@@ -33,6 +33,13 @@ noncomputable def cascadePoint {r : ℕ}
     q ⟨p.val, Nat.lt_succ_of_lt p.isLt⟩)) •
     e ⟨p, Fin.take (p.val + 1) p.isLt α⟩
 
+/-- The defining formula of `cascadePoint`, for rewriting. -/
+theorem cascadePoint_def {r : ℕ} (e : (Σ p : Fin r, Fin (p.val + 1) → ℕ) → H) (q : Fin (r + 1) → ℝ) (α : Fin r → ℕ) :
+    cascadePoint e q α =
+      ∑ p : Fin r, (Real.sqrt (q ⟨p.val + 1, Nat.succ_lt_succ p.isLt⟩ -
+      q ⟨p.val, Nat.lt_succ_of_lt p.isLt⟩)) •
+      e ⟨p, Fin.take (p.val + 1) p.isLt α⟩ := rfl
+
 /-- The inner product is the sum of the increments at matching prefix vertices. -/
 theorem inner_cascadePoint_eq_sum {r : ℕ}
     (e : (Σ p : Fin r, Fin (p.val + 1) → ℕ) → H)
@@ -44,7 +51,7 @@ theorem inner_cascadePoint_eq_sum {r : ℕ}
         q ⟨p.val + 1, Nat.succ_lt_succ p.isLt⟩ -
           q ⟨p.val, Nat.lt_succ_of_lt p.isLt⟩ else 0 := by
   classical
-  unfold cascadePoint
+  simp only [cascadePoint_def]
   simp only [sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right]
   simp_rw [show ∀ (p t : Fin r),
       (inner ℝ (e ⟨p, Fin.take (p.val + 1) p.isLt α⟩)

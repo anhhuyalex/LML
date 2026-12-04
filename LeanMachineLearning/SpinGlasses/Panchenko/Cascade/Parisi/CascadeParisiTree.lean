@@ -35,6 +35,13 @@ noncomputable def cascadeMarkedSum (r : ℕ) (X : (Fin r → Ξ) → ℝ)
       (fun k => ((d ⟨p, γ⟩).1 k).1) (fun k l => ((d ⟨p, γ⟩).1 k).2 l))) α * g (d ⟨r, α⟩) *
     ENNReal.ofReal (Real.exp (X fun i : Fin r => (d ⟨i, Fin.take i i.isLt.le α⟩).2 (α i)))
 
+/-- The defining formula of `cascadeMarkedSum`, for rewriting. -/
+theorem cascadeMarkedSum_def (r : ℕ) (X : (Fin r → Ξ) → ℝ) (g : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) → ℝ≥0∞) (d : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) :
+    cascadeMarkedSum r X g d =
+      ∑' α : Fin r → ℕ, cascadeBranchWeight (fun p γ m => nthLargestAtom m (poissonCountingMeasure
+        (fun k => ((d ⟨p, γ⟩).1 k).1) (fun k l => ((d ⟨p, γ⟩).1 k).2 l))) α * g (d ⟨r, α⟩) *
+      ENNReal.ofReal (Real.exp (X fun i : Fin r => (d ⟨i, Fin.take i i.isLt.le α⟩).2 (α i))) := rfl
+
 /-- Peeling the first level of the cascade. -/
 theorem cascadeMarkedSum_succ (r : ℕ) (X : (Fin (r + 1) → Ξ) → ℝ)
     (g : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) → ℝ≥0∞)
@@ -45,7 +52,7 @@ theorem cascadeMarkedSum_succ (r : ℕ) (X : (Fin (r + 1) → Ξ) → ℝ)
           (fun k l => ((d ⟨0, fun i => i.elim0⟩).1 k).2 l)) *
         cascadeMarkedSum r (fun θ => X (Fin.cons ((d ⟨0, fun i => i.elim0⟩).2 n) θ)) g
           (fun v => d ⟨v.1 + 1, Fin.cons n v.2⟩) := by
-  unfold cascadeMarkedSum
+  simp only [cascadeMarkedSum_def]
   rw [← (Fin.consEquiv (fun _ : Fin (r + 1) => ℕ)).tsum_eq]
   change (∑' c : ℕ × (Fin r → ℕ), _) = _
   rw [tsum_prod']

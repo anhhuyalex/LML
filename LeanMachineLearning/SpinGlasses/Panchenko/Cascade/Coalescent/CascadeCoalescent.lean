@@ -205,7 +205,7 @@ theorem ae_cascade_power_weights (u u' : Ω → (p : ℕ) → (Fin p → ℕ) �
   filter_upwards [ae_cascade_power_atoms ζ nu rate 𝔡 D D' e hζ0 hζ1 he r hr hmu h𝔡 hDm hD hDlaw
     hD'] with ω h r' hr' α
   subst hu hu'
-  unfold cascadeBranchWeight
+  simp only [cascadeBranchWeight_def]
   rw [← ENNReal.prod_rpow_of_nonneg he₀.le]
   refine Finset.prod_congr rfl fun i _ => ?_
   have hi : i.val < r := lt_of_lt_of_le i.isLt hr'

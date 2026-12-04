@@ -384,8 +384,7 @@ private theorem variance_le_integral_descentSup_sq
     have hc : Continuous (fun t : ℝ => Real.exp (2 * t * B) * ∫ x, k x ∂G) :=
       (Real.continuous_exp.comp (show Continuous (fun t : ℝ => 2 * t * B) by fun_prop)).mul
         continuous_const
-    have ht := hc.continuousAt.continuousWithinAt (x := (0 : ℝ)) (s := Ioi 0)
-    unfold ContinuousWithinAt at ht
+    have ht := (hc.continuousAt.continuousWithinAt (x := (0 : ℝ)) (s := Ioi 0)).tendsto
     simpa only [mul_zero, zero_mul, Real.exp_zero, one_mul] using ht
   have h := ge_of_tendsto hlim hevent'
   change Var[g; G] ≤ _

@@ -161,11 +161,17 @@ private noncomputable def cellOf {κ : Type*} (A : κ → Set S) (x : S) : Optio
   open Classical in if h : ∃ i, x ∈ A i then some h.choose else none
 
 omit [MeasurableSpace S] in
+/-- The defining formula of `cellOf`, for rewriting. -/
+private theorem cellOf_def {κ : Type*} (A : κ → Set S) (x : S) :
+    cellOf A x =
+      open Classical in if h : ∃ i, x ∈ A i then some h.choose else none := rfl
+
+omit [MeasurableSpace S] in
 private lemma cellOf_eq_some_iff {κ : Type*} {A : κ → Set S}
     (hdisj : Pairwise (Function.onFun Disjoint A)) (x : S) (i : κ) :
     cellOf A x = some i ↔ x ∈ A i := by
   classical
-  unfold cellOf
+  simp only [cellOf_def]
   constructor
   · intro h
     by_cases hx : ∃ j, x ∈ A j

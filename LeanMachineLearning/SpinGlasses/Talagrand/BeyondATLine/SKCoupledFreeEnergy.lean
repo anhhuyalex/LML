@@ -101,6 +101,14 @@ noncomputable def skCoupledFreeEnergy (M : ℕ) (β h lam : ℝ) : ℝ :=
     ∫ g, Real.log (skCoupledPartition M β h 0 g)
       ∂(Measure.pi fun _ : FinPairs M => gaussianReal 0 1))
 
+/-- The defining formula of `skCoupledFreeEnergy`, for rewriting. -/
+theorem skCoupledFreeEnergy_def (M : ℕ) (β h lam : ℝ) :
+    skCoupledFreeEnergy M β h lam =
+      (M : ℝ)⁻¹ * ((∫ g, Real.log (skCoupledPartition M β h lam g)
+        ∂(Measure.pi fun _ : FinPairs M => gaussianReal 0 1)) -
+      ∫ g, Real.log (skCoupledPartition M β h 0 g)
+        ∂(Measure.pi fun _ : FinPairs M => gaussianReal 0 1)) := rfl
+
 /-- **The mean overlap of the coupled system** `𝔼 ⟨R₁,₂⟩_λ`, where `⟨·⟩_λ` is the Gibbs average
 for the Hamiltonian (1.283), `R₁,₂ = M⁻¹ ∑ᵢ σ¹ᵢ σ²ᵢ`; this is `ψ_M'(λ)`
 (`hasDerivAt_skCoupledFreeEnergy`). -/
@@ -109,6 +117,14 @@ noncomputable def skCoupledOverlapMean (M : ℕ) (β h lam : ℝ) : ℝ :=
     (∑ i, ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)) * Real.exp (skGibbsEnergy M β h g σ +
       skGibbsEnergy M β h g τ + lam * ∑ i, ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ))) /
     skCoupledPartition M β h lam g ∂(Measure.pi fun _ : FinPairs M => gaussianReal 0 1)
+
+/-- The defining formula of `skCoupledOverlapMean`, for rewriting. -/
+theorem skCoupledOverlapMean_def (M : ℕ) (β h lam : ℝ) :
+    skCoupledOverlapMean M β h lam =
+      (M : ℝ)⁻¹ * ∫ g, (∑ σ : Fin M → ℤˣ, ∑ τ : Fin M → ℤˣ,
+      (∑ i, ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)) * Real.exp (skGibbsEnergy M β h g σ +
+        skGibbsEnergy M β h g τ + lam * ∑ i, ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ))) /
+      skCoupledPartition M β h lam g ∂(Measure.pi fun _ : FinPairs M => gaussianReal 0 1) := rfl
 
 /-- **The two-replica system as a Gaussian field on pairs of configurations.**  There are
 coefficient vectors `a`, offsets `d` and the overlap numerator `b` on the pairs `(σ, τ)` such that
@@ -144,7 +160,7 @@ theorem skCoupledPartition_eq {M : ℕ} {β h : ℝ}
     (hb : ∀ x, b x = ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)) (lam : ℝ)
     (g : FinPairs M → ℝ) :
     skCoupledPartition M β h lam g = ∑ x, Real.exp (a x ⬝ᵥ g + d x + lam * b x) := by
-  unfold skCoupledPartition
+  simp only [skCoupledPartition_def]
   rw [← Finset.sum_product']
   refine Finset.sum_congr rfl fun x _ => ?_
   rw [hE x g, hb x]
@@ -184,7 +200,7 @@ theorem hasDerivAt_skCoupledFreeEnergy (M : ℕ) (β h t : ℝ) :
     simp only [skCoupledFreeEnergy, skCoupledPartition_eq hE hb]
   rw [hfun]
   refine ((hΨ.sub_const _).const_mul (M : ℝ)⁻¹).congr_deriv ?_
-  unfold skCoupledOverlapMean
+  simp only [skCoupledOverlapMean_def]
   congr 1
   refine integral_congr_ae (ae_of_all _ fun g => ?_)
   simp only [skCoupledPartition_eq hE hb, Finset.sum_div]
@@ -326,7 +342,7 @@ theorem skCoupledFreeEnergy_gt (M : ℕ) (hM : 0 < M) (β h lam x δ' : ℝ) (h�
     calc -(|lam| * δ' / 8) * M = Real.log (Real.exp (-(|lam| * δ' / 8) * M)) :=
           (Real.log_exp _).symm
       _ ≤ _ := Real.log_le_log (Real.exp_pos _) hsmall₂
-  unfold skCoupledFreeEnergy
+  simp only [skCoupledFreeEnergy_def]
   rw [← div_eq_inv_mul, lt_div_iff₀ hM']
   rw [hs] at key
   nlinarith [key, hlog]

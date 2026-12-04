@@ -49,6 +49,12 @@ def skCavityReplicaPairCoincidences {n : ℕ} (x y : Fin n) (j : SKCavityReplica
   skCavityCoincidences (some (some x)) (some (some y))
     (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2
 
+/-- The defining formula of `skCavityReplicaPairCoincidences`, for rewriting. -/
+theorem skCavityReplicaPairCoincidences_def {n : ℕ} (x y : Fin n) (j : SKCavityReplicaPair n) :
+    skCavityReplicaPairCoincidences x y j =
+      skCavityCoincidences (some (some x)) (some (some y))
+      (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 := rfl
+
 /-- **Decoupled average of a combination of pair covariance monomials.**  The linear combination
 `∑_m c_m (ε_{x m} ε_{y m} - q)` of pair covariances against `ε_a ε_b` and a function `F` of the
 old coordinates averages, at the decoupled endpoint, to `∑_m c_m b(coinc_m)` times the average of

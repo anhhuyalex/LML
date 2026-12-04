@@ -50,6 +50,12 @@ noncomputable def gibbsProjSum {m : ℕ} (V : ℝ → ℝ) (f : α → ℝ) (v :
   ∫ σ : Fin m → α, projSum V (fun l => u (σ l)) v r s
     ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f)
 
+/-- The defining formula of `gibbsProjSum`, for rewriting. -/
+theorem gibbsProjSum_def {m : ℕ} (V : ℝ → ℝ) (f : α → ℝ) (v : ℝ) (r : ℕ) (s : ℝ) :
+    gibbsProjSum V f v r s =
+      ∫ σ : Fin m → α, projSum V (fun l => u (σ l)) v r s
+      ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) := rfl
+
 variable {m : ℕ} {V : ℝ → ℝ}
 
 omit [Nonempty α] in
@@ -68,7 +74,7 @@ theorem hasDerivAt_gibbsProjSum (hV : ExpTame V) (f : α → ℝ) (v : ℝ) (r :
       (Real.sin s * Real.cos s * projSum V (fun l => u (σ l)) v (r + 1) s))
     (fun σ _ => (hV.hasDerivAt_projSum (fun l => u (σ l)) v r s).const_mul _)
   refine h.congr_deriv ?_
-  unfold gibbsProjSum
+  simp only [gibbsProjSum_def]
   rw [integral_pi_count_tilted, Finset.mul_sum]
   exact Finset.sum_congr rfl fun σ _ => by ring
 
@@ -117,7 +123,7 @@ theorem abs_gibbsProjSum_le_of_bound {C : ℝ} {r : ℕ}
       C * ∑ p : Fin r → Fin m × Fin m, ∫ σ : Fin m → α,
         |∏ j, (u (σ (p j).1) ⬝ᵥ u (σ (p j).2) - if (p j).1 = (p j).2 then v ^ 2 else 0)|
           ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) := by
-  unfold gibbsProjSum
+  simp only [gibbsProjSum_def]
   refine (abs_integral_le_integral_abs).trans ?_
   calc ∫ σ : Fin m → α, |projSum V (fun l => u (σ l)) v r s|
         ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f)
@@ -163,7 +169,7 @@ theorem gibbsProjSum_zero_index_pi_div_two (hV : ExpTame V) (hm : 0 < m) (f : α
     fun σ => by
       have := hV.integrable_derivProd_projPath hm (fun l => u (σ l)) v (Real.pi / 2) 0
       simpa [hpath] using this
-  unfold gibbsProjSum
+  simp only [gibbsProjSum_def]
   simp_rw [projSum_zero_index, hpath]
   rw [integral_integral_swap_pi_count_tilted
     ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
