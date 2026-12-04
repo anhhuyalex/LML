@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Rémy Degenne. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Rémy Degenne
+Authors: Rémy Degenne, Matteo Cipollina
 -/
 module
 
@@ -24,6 +24,21 @@ lemma AEStronglyMeasurable.ae_of_comp {α β E : Type*} {mα : MeasurableSpace �
     ∀ᵐ x ∂μ, AEStronglyMeasurable f (κ x) := by
   obtain ⟨g, hg, hfg⟩ := hf
   filter_upwards [Measure.ae_ae_of_ae_comp hfg] with x hx using ⟨g, hg, hx⟩
+
+/-- **Tower property for the composition of a measure and a kernel.** If `f` is integrable for
+`κ ∘ₘ μ`, then `∫ f d(κ ∘ₘ μ) = ∫ a, ∫ f d(κ a) dμ`. This is `Kernel.integral_comp` for the
+constant kernel `Kernel.const Unit μ`.
+
+The statement and proof are by Matteo Cipollina, from `Measure.integral_comp` in the
+`gibbs-measure` library of Yaël Dillies and collaborators
+(<https://github.com/YaelDillies/gibbs-measure>, file `GibbsMeasure/Mathlib/Probability/Kernel/
+Composition/IntegralCompProd.lean`, pull request 31, Apache 2.0). -/
+protected lemma Measure.integral_comp {α β E : Type*} {mα : MeasurableSpace α}
+    {mβ : MeasurableSpace β} {μ : Measure α} {κ : Kernel α β} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : β → E} (hf : Integrable f (κ ∘ₘ μ)) :
+    ∫ b, f b ∂(κ ∘ₘ μ) = ∫ a, ∫ b, f b ∂(κ a) ∂μ := by
+  rw [Measure.comp_eq_comp_const_apply] at hf ⊢
+  simpa [Kernel.const_apply] using Kernel.integral_comp hf
 
 protected lemma Measure.memLp_comp_iff
     {α β E : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} [NormedAddCommGroup E]

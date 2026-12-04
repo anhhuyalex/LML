@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 
 /-!
@@ -734,33 +735,11 @@ private lemma deepLinearOutputLaw_hidden_eq_bind {dIn k dOut : ℕ}
           (fun y => tail.deepLinearOutputLaw Cw y) := by
           dsimp [oneLayerOutputLaw, μ, f]
 
-/-- Bochner tower property for a bind of a measurable kernel.
-
-Informal proof: identify `κ ∘ₘ μ = μ.bind κ`, convert the measure composition into a kernel
-composition with a constant kernel (`Measure.comp_eq_comp_const_apply`), and apply Mathlib's
-kernel Fubini theorem `Kernel.integral_comp`.  The only side condition is integrability of the
-integrand on the composed measure. -/
-private lemma integral_bind_of_integrable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    (μ : Measure α) (κ : α → Measure β) (hκ : Measurable κ) {F : β → ℝ}
-    (hF : Integrable F (μ.bind κ)) :
-    ∫ z, F z ∂(μ.bind κ) = ∫ a, (∫ z, F z ∂(κ a)) ∂μ := by
-  let η : Kernel α β := ⟨κ, hκ⟩
-  have hF' : Integrable F (η ∘ₘ μ) := by
-    dsimp [η]
-    exact hF
-  have htower := Kernel.integral_comp (η := η) (κ := Kernel.const Unit μ) (a := ()) (f := F)
-    (by
-      rw [Measure.comp_eq_comp_const_apply] at hF'
-      exact hF')
-  rw [Kernel.comp_apply, Kernel.const_apply] at htower
-  change ∫ z, F z ∂(μ.bind κ) = ∫ a, (∫ z, F z ∂(κ a)) ∂μ
-  simpa [η] using htower
-
 /-- Bochner integral form of the tower property for the monomial output observable.
 
 Informal proof: apply Fubini/Tonelli to the bind measure in
 `deepLinearOutputLaw_hidden_eq_bind`, packaged as the kernel tower property
-`integral_bind_of_integrable` (`Kernel.integral_comp`).  The integrand
+`Measure.integral_comp`.  The integrand
 `z ↦ ∏ r, z (a r)` is measurable by `measurable_monomial`; the integrability side condition is
 carried explicitly because the output coordinates are polynomials in finitely many independent
 Gaussian weights, hence have finite moments of all orders (proved together with the moment
@@ -781,8 +760,9 @@ private lemma integral_monomial_deepLinearOutputLaw_bind {dIn k dOut : ℕ}
         (∫ z, (∏ r, z (a r)) ∂tail.deepLinearOutputLaw Cw y)
           ∂oneLayerOutputLaw (ι := Fin dIn) (κ := Fin k) Cw x := by
   let μ : Measure (Fin k → ℝ) := oneLayerOutputLaw (ι := Fin dIn) (κ := Fin k) Cw x
-  have htower := integral_bind_of_integrable μ (fun y => tail.deepLinearOutputLaw Cw y)
-    (measurable_deepLinearOutputLaw_kernel tail Cw) (F := fun z => ∏ r, z (a r)) hInt
+  have htower := Measure.integral_comp (μ := μ)
+    (κ := ⟨fun y => tail.deepLinearOutputLaw Cw y, measurable_deepLinearOutputLaw_kernel tail Cw⟩)
+    (f := fun z => ∏ r, z (a r)) hInt
   simpa [μ] using htower
 
 /-- Conditioning a `.hidden tail` deep-linear network on the output of its first random layer.
@@ -2141,7 +2121,7 @@ initialization.  Push this product through the evaluator, use
 `MLPShape.eval_hidden` and `activate_linear_eq_preactivation`, and then apply the measure-level
 identities `Measure.map_prod_eq_bind_map` / `Measure.bind_map`, exactly as in
 `deepLinearOutputLaw_hidden_eq_bind`, but with `D : A → Fin dIn → ℝ` instead of a single input.
-Finally apply `integral_bind_of_integrable` to the observable `z ↦ z a i * z b j`. -/
+Finally apply `Measure.integral_comp` to the observable `z ↦ z a i * z b j`. -/
 private lemma integral_mul_batchOutputLaw_hidden_tower {A : Type uA}
     {dIn k dOut : ℕ} (tail : MLPShape k dOut) (Cw : ℝ≥0)
     (D : A → Fin dIn → ℝ) (a b : A) (i j : Fin dOut)
@@ -2157,8 +2137,9 @@ private lemma integral_mul_batchOutputLaw_hidden_tower {A : Type uA}
       (μ.bind (fun y => tail.deepLinearBatchLaw Cw y)) := by
     rw [← deepLinearBatchLaw_hidden_eq_bind tail Cw D]
     exact integrable_coord_mul_deepBatchLaw (MLPShape.hidden tail) Cw D a b i j hIn hWidths
-  have htower := integral_bind_of_integrable μ (fun y => tail.deepLinearBatchLaw Cw y)
-    (measurable_deepLinearBatchLaw_kernel tail Cw) (F := fun z => z a i * z b j) hInt
+  have htower := Measure.integral_comp (μ := μ)
+    (κ := ⟨fun y => tail.deepLinearBatchLaw Cw y, measurable_deepLinearBatchLaw_kernel tail Cw⟩)
+    (f := fun z => z a i * z b j) hInt
   rw [deepLinearBatchLaw_hidden_eq_bind tail Cw D]
   simpa [μ] using htower
 
