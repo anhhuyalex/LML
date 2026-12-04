@@ -1078,7 +1078,7 @@ Let $m_2>0$ solve $m_2=\tanh(2m_2)$ and $\beta_0=\max(2,64/m_2^2)$. Take $a^2=1/
   \lean{ConcaveOn.midpoint_gap_le_neg,
         concaveOn_mul_norm_sq_linear_sub_mul_norm_sq,
         ConcaveOn.add_mul_norm_sq_linear_contractive,
-        ConcaveOn.integral_sub_integral_pow_le_of_lipschitz,
+        MeasureTheory.ConcaveOn.integral_sub_integral_pow_le_of_lipschitz,
         SpinGlasses.abs_norm_sq_linear_sub_le,
         SpinGlasses.integrable_exp_sum_log_cosh_add_linear_norm_sq,
         SpinGlasses.integrableOn_exp_sum_log_cosh_add_linear_norm_sq_of_subset_closedBall,
@@ -1354,5 +1354,5 @@ Let $w=\sum_ic_iX_i$. By Cauchy--Schwarz, $\|w\|^4=(\sum_ic_i\langle X_i,w\rangl
 \end{proof}
 
 \begin{remark}[Scope of Appendix~A.9 and Proposition~4.5.12 bounds]\label{rem:sg-tal:hop-appendix-scope}
-Proposition~A.9.5 in the book assumes $0<a<1$; the Lean proof holds for all $a\ge0$ using $s=160\max(Na^2,\sqrt{NN_0}\,a)$, and handles $a=0$ and $N_0=0$ directly. For Proposition~4.5.12, the book's printed inequality $T=\max_\sigma\|m(\sigma)\|^2\le LM/N$ cannot hold uniformly in small $\alpha=M/N$, since choosing $\sigma$ aligned with the first pattern gives $m_1(\sigma)=1$ and hence $T\ge1$; the $a=1$ operator bound gives the true high-probability bound $T\le 1281$ (used with $M\le N$) for \texttt{norm\_sum\_smul\_sq\_le\_of\_sum\_sq\_inner\_le}, which holds in any real inner product space.
+Proposition~A.9.5 in the book assumes $0<a<1$; the Lean proof holds for all $a\ge0$ using $s=160\max(Na^2,\sqrt{NN_0}\,a)$, and handles $a=0$ and $N_0=0$ directly. For Proposition~4.5.12, the book's printed inequality $T=\max_\sigma\|m(\sigma)\|^2\le LM/N$ cannot hold uniformly in small $\alpha=M/N$, since choosing $\sigma$ aligned with the first pattern gives $m_1(\sigma)=1$ and hence $T\ge1$; the $a=1$ operator bound gives the true high-probability bound $T\le 1281$ (used with $M\le N$) via the general inner-product norm bound of Theorem~\ref{thm:sg-tal:hop-magnetization-norm}.
 \end{remark}
