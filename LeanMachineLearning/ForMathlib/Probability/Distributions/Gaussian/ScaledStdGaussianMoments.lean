@@ -62,7 +62,8 @@ theorem integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_mul {s : ℝ} (hs
 theorem integral_inner_pow_map_inv_sqrt_smul_stdGaussian (s : ℝ) (w : E) (k : ℕ) :
     ∫ v, ⟪w, v⟫ ^ k ∂(stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g) =
       ((Real.sqrt s)⁻¹ * ‖w‖) ^ k * ∫ y : ℝ, y ^ k ∂gaussianReal 0 1 := by
-  rw [integral_map (by fun_prop) (by fun_prop : Continuous fun v : E => ⟪w, v⟫ ^ k).aestronglyMeasurable]
+  have hc : Continuous fun v : E => ⟪w, v⟫ ^ k := by fun_prop
+  rw [integral_map (by fun_prop) hc.aestronglyMeasurable]
   simp_rw [inner_smul_right, mul_pow]
   rw [integral_const_mul, integral_inner_pow_stdGaussian]
   ring
@@ -71,7 +72,7 @@ theorem integral_inner_pow_map_inv_sqrt_smul_stdGaussian (s : ℝ) (w : E) (k : 
 theorem integrable_inner_pow_map_inv_sqrt_smul_stdGaussian (s : ℝ) (w : E) (k : ℕ) :
     Integrable (fun v => ⟪w, v⟫ ^ k) ((stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g)) := by
   rw [integrable_map_measure (by fun_prop) (by fun_prop)]
-  simp_rw [inner_smul_right, mul_pow]
+  simp only [Function.comp_def, inner_smul_right, mul_pow]
   exact (integrable_inner_pow_stdGaussian w k).const_mul _
 
 /-- `‖v‖² = ∑ j, ⟪b j, v⟫²` for an orthonormal basis, so its `ν`-mean is `dim E / s`. -/

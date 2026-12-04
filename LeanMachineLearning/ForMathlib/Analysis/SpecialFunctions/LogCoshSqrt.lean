@@ -196,4 +196,33 @@ theorem log_cosh_mul_add_le_log_cosh_mul_sqrt_sq_add {β h : ℝ} (hβ : 0 ≤ �
   calc |β * p + h| ≤ |β * p| + |h| := abs_add_le _ _
     _ = β * |p| + h := by rw [abs_mul, abs_of_nonneg hβ, abs_of_nonneg hh]
 
+/-- `x ↦ log cosh (β √x + h)` is monotone on `[0, ∞)` for `β, h ≥ 0`. -/
+theorem monotoneOn_log_cosh_mul_sqrt_add {β h : ℝ} (hβ : 0 ≤ β) (hh : 0 ≤ h) :
+    MonotoneOn (fun x : ℝ => Real.log (Real.cosh (β * Real.sqrt x + h))) (Ici 0) :=
+  fun _ _ _ _ hxy => Real.log_le_log (Real.cosh_pos _) (Real.cosh_le_cosh.2 (by
+    rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
+    nlinarith [Real.sqrt_le_sqrt hxy]))
+
+/-- **Jensen step (4.74).** For `β, h ≥ 0` and finitely many reals `p i`,
+`∑ i, log cosh (β p i + h) ≤ N log cosh (β √(N⁻¹ ∑ i, p i ^ 2) + h)`, `N = card ι > 0`. -/
+theorem sum_log_cosh_mul_add_le_mul_log_cosh_mul_sqrt_add {ι : Type*} [Fintype ι] {β h : ℝ}
+    (hβ : 0 ≤ β) (hh : 0 ≤ h) (hN : 0 < Fintype.card ι) (p : ι → ℝ) :
+    ∑ i, Real.log (Real.cosh (β * p i + h)) ≤
+      Fintype.card ι *
+        Real.log (Real.cosh (β * Real.sqrt ((Fintype.card ι : ℝ)⁻¹ * ∑ i, p i ^ 2) + h)) := by
+  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
+  have hJ := (concaveOn_log_cosh_mul_sqrt_add hβ hh).le_map_sum (t := Finset.univ)
+    (w := fun _ : ι => (Fintype.card ι : ℝ)⁻¹) (p := fun i => p i ^ 2)
+    (fun _ _ => by positivity)
+    (by simp [Finset.sum_const, Finset.card_univ, hNr.ne'])
+    (fun i _ => mem_Ici.2 (sq_nonneg _))
+  simp only [smul_eq_mul, ← Finset.mul_sum] at hJ
+  have h1 : ∑ i, Real.log (Real.cosh (β * p i + h)) ≤
+      ∑ i, Real.log (Real.cosh (β * Real.sqrt (p i ^ 2) + h)) :=
+    Finset.sum_le_sum fun i _ => log_cosh_mul_add_le_log_cosh_mul_sqrt_sq_add hβ hh _
+  calc _ ≤ _ := h1
+    _ ≤ _ := by
+      have := mul_le_mul_of_nonneg_left hJ hNr.le
+      rwa [← mul_assoc, mul_inv_cancel₀ hNr.ne', one_mul] at this
+
 end Real

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshSqrt
 
 /-!
@@ -15,7 +16,9 @@ Talagrand, Section 4.3. For rows `η i` in a real inner product space, a field `
 `m = tanh (β m + h)` and `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h) - (β N / 2) ‖z‖ ^ 2`,
 `N = card ι`:
 
-* `SpinGlasses.sum_log_cosh_sub_le_of_root`: **Lemma 4.3.7**, (4.80).
+* `SpinGlasses.sum_log_cosh_sub_le_of_root`: **Lemma 4.3.7**, (4.80);
+* `SpinGlasses.sum_log_cosh_sub_le_of_root_of_two_mul_le_norm`: the pointwise bound of Proposition 4.3.6,
+  (4.74)--(4.78), for `‖z‖ ≥ 2 m` on the event (4.76).
 -/
 
 @[expose] public section
@@ -44,5 +47,49 @@ theorem sum_log_cosh_sub_le_of_root {E ι : Type*} [NormedAddCommGroup E] [Inner
   simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
     nsmul_eq_mul, ← Finset.mul_sum, ← Finset.sum_div] at hsum
   nlinarith [hsum]
+
+/-- **Proposition 4.3.6, pointwise bound (4.74)--(4.78).** Let `β > 0`, `h ≥ 0`, `m > 0` with
+`m = tanh (β m + h)`, `a = 1 - β (1 - m²)` (positive by `m ≤ 1`-type root estimates) and
+`b = log cosh (β m + h) - β m² / 2`. If `‖z‖ ≥ 2 m` and the rows satisfy the Gram bound (4.76)
+at `z`, `∑ i, ⟪η i, z⟫² ≤ (1 + a / 8) N ‖z‖²`, then
+`∑ i, log cosh (β ⟪η i, z⟫ + h) - β N ‖z‖² / 2 ≤ N b - N β a ‖z‖² / 16`. -/
+theorem sum_log_cosh_sub_le_of_root_of_two_mul_le_norm {E ι : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [Fintype ι] (η : ι → E) {β h m : ℝ} (hβ : 0 < β) (hh : 0 ≤ h)
+    (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) (hN : 0 < Fintype.card ι) {z : E}
+    (hz : 2 * m ≤ ‖z‖)
+    (hgram : ∑ i, ⟪η i, z⟫ ^ 2 ≤ (1 + (1 - β * (1 - m ^ 2)) / 8) * Fintype.card ι * ‖z‖ ^ 2) :
+    ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2 ≤
+      Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) -
+        Fintype.card ι * β * (1 - β * (1 - m ^ 2)) / 16 * ‖z‖ ^ 2 := by
+  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
+  set a : ℝ := 1 - β * (1 - m ^ 2) with ha
+  have ha0 : 0 < a := lt_of_lt_of_le (by positivity)
+    (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ hh hm hroot)
+  set Y : ℝ := (1 + a / 8) * ‖z‖ ^ 2 with hY
+  set t : ℝ := Real.sqrt Y with ht
+  have hY0 : 0 ≤ Y := by positivity
+  have ht2 : t ^ 2 = Y := Real.sq_sqrt hY0
+  have hzt : ‖z‖ ≤ t := by
+    rw [ht, ← Real.sqrt_sq (norm_nonneg z)]
+    exact Real.sqrt_le_sqrt (by rw [hY]; nlinarith [sq_nonneg ‖z‖])
+  have hmean : (Fintype.card ι : ℝ)⁻¹ * ∑ i, ⟪η i, z⟫ ^ 2 ≤ Y := by
+    rw [inv_mul_le_iff₀ hNr, hY]
+    nlinarith [hgram]
+  have hJ := Real.sum_log_cosh_mul_add_le_mul_log_cosh_mul_sqrt_add hβ.le hh hN
+    (fun i => ⟪η i, z⟫)
+  have hmono := Real.monotoneOn_log_cosh_mul_sqrt_add hβ.le hh
+    (Set.mem_Ici.2 (by positivity : 0 ≤ (Fintype.card ι : ℝ)⁻¹ * ∑ i, ⟪η i, z⟫ ^ 2))
+    (Set.mem_Ici.2 hY0) hmean
+  have hf := Real.log_cosh_sub_sq_sub_le_of_root_of_le hβ hh hm hroot
+    (z := t) (by linarith)
+  have hq : ‖z‖ ^ 2 / 4 ≤ (t - m) ^ 2 := by nlinarith
+  have hkey : Real.log (Real.cosh (β * t + h)) ≤
+      Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2 + β * Y / 2 - β * a / 8 * ‖z‖ ^ 2 := by
+    nlinarith [mul_le_mul_of_nonneg_left hq (by positivity : 0 ≤ β * a / 2)]
+  have hmono' : Real.log (Real.cosh (β * Real.sqrt ((Fintype.card ι : ℝ)⁻¹ *
+      ∑ i, ⟪η i, z⟫ ^ 2) + h)) ≤ Real.log (Real.cosh (β * t + h)) := hmono
+  have h3 := hJ.trans (mul_le_mul_of_nonneg_left (hmono'.trans hkey) hNr.le)
+  rw [hY] at h3
+  linarith [h3]
 
 end SpinGlasses

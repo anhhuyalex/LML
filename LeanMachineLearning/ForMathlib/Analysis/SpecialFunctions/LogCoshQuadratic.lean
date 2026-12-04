@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.NegQuadraticBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian
@@ -327,5 +328,43 @@ theorem log_cosh_sub_sq_sub_le_of_root {β h m : ℝ} (hβ : 0 < β)
     add_zero] at key
   nlinarith [key]
 
+/-- **One-sided quadratic bound at a positive root (Talagrand, proof of Proposition 4.3.6).** For
+`β > 0`, `h ≥ 0`, a positive root `m = tanh (β m + h)` and `z ≥ m`, with
+`Φ z = log cosh (β z + h) - β z² / 2`,
+`Φ z - Φ m ≤ -(β (1 - β (1 - m²)) / 2) (z - m)²`. The coefficient `β (1 - β (1 - m²)) = -Φ''(m)` is
+sharper than `β (1 - β)` of `log_cosh_sub_sq_sub_le_of_root` since `m < 1`. -/
+theorem log_cosh_sub_sq_sub_le_of_root_of_le {β h m : ℝ} (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
+    (hroot : Real.tanh (β * m + h) = m) {z : ℝ} (hz : m ≤ z) :
+    Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2 -
+        (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) ≤
+      -(β * (1 - β * (1 - m ^ 2)) / 2) * (z - m) ^ 2 := by
+  set κ : ℝ := β * (1 - β * (1 - m ^ 2)) with hκ
+  let u : ℝ → ℝ := fun t => Real.log (Real.cosh (β * t + h)) - β * t ^ 2 / 2 +
+    κ / 2 * (t - m) ^ 2
+  have hud : ∀ t, HasDerivAt u (β * (Real.tanh (β * t + h) - t) + κ * (t - m)) t := fun t => by
+    have h0 := (((hasDerivAt_id t).sub_const m).mul ((hasDerivAt_id t).sub_const m)).const_mul
+      (κ / 2)
+    have h1 : HasDerivAt (fun t => κ / 2 * (t - m) ^ 2) (κ * (t - m)) t := by
+      convert h0 using 1
+      · ext s; simp [pow_two]
+      · simp; ring
+    exact (hasDerivAt_log_cosh_sub_sq β h t).add h1
+  have hucont : Continuous u := continuous_iff_continuousAt.2 fun t => (hud t).continuousAt
+  have htan : ∀ t, m ≤ t → Real.tanh (β * t + h) - m ≤ β * (1 - m ^ 2) * (t - m) := fun t ht => by
+    have hc := ConcaveOn.le_add_mul_sub_of_hasDerivAt
+      (strictConcaveOn_tanh_mul_add_sub_self hβ hh).concaveOn (mem_Ici.2 hm.le) (hasDerivAt_tanh_mul_add_sub_self β h m) (mem_Ici.2 (hm.le.trans ht))
+    rw [hroot, sub_self, zero_add] at hc
+    nlinarith [hc]
+  have key : u z ≤ u m := by
+    refine antitoneOn_of_deriv_nonpos (convex_Ici m) hucont.continuousOn
+      (fun t _ => (hud t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
+      (mem_Ici.2 le_rfl) (mem_Ici.2 hz) hz
+    rw [(hud t).deriv]
+    rw [interior_Ici] at ht
+    have ht : m < t := ht
+    nlinarith [htan t ht.le]
+  simp only [u, sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
+    add_zero] at key
+  nlinarith [key]
 
 end Real

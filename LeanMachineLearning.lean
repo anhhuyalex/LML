@@ -752,6 +752,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LogWeightUpperBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PartitionLowerBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RowSelection
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTContractions

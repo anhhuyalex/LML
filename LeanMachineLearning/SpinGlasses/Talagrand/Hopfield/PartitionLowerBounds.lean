@@ -200,7 +200,7 @@ theorem rpow_mul_exp_sub_le_mul_integral_exp_of_gaussian_average (η : ι → E)
   have hmean : ψ z₀ - β ^ 4 * ∑ i, ‖η i‖ ^ 4 / (4 * s ^ 2) ≤ ∫ v, P v ∂ν := by
     have e1 : ∫ v, ⟪w, v⟫ ∂ν = 0 := by
       have := integral_inner_pow_map_inv_sqrt_smul_stdGaussian s w 1
-      rw [pow_one, integral_id_gaussianReal, mul_zero] at this
+      simp only [pow_one, integral_id_gaussianReal, mul_zero] at this
       simpa using this
     have e2 : ∫ v, ∑ i, (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 2 / 2 ∂ν =
         β ^ 2 / (2 * s) * ∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2 := by
