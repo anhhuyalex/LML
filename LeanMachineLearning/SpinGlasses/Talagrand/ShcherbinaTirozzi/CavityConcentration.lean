@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMoment
 public import
   LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDisorderConcentration
 
@@ -411,52 +412,20 @@ private theorem integral_sub_pow_four_mul_le_of_cavityDisorder_growth {K₉ : �
       ∫ d : Dis[N, M], (f d - m) ^ (4 * k) ∂stdDisLaw[N, M] ≤
         ((2 * (K₉ * (48 + 768)) + 1) ^ (2 * k)) ^ 2 := by
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  set L : ℝ := 768 with hL
-  set Q : ℝ := 2 * (K₉ * (48 + L)) + 1 with hQ
-  have hB0 : ∀ d : Dis[N, M], 0 ≤ B_std[N, M] d := fun d =>
-    add_nonneg (add_nonneg (by positivity) (Finset.sum_nonneg fun i _ => sq_nonneg _))
-      (sq_nonneg d.1)
-  have hKL : 0 ≤ K₉ * L := mul_nonneg hK₉ (by rw [hL]; norm_num)
   have hrad := integral_cavity_radius_pow_le (N := N) (M := M) hM hk
-  have heven4 : Even (4 * k) := ⟨2 * k, by ring⟩
-  have hpt4 : ∀ d : Dis[N, M], (f d - m) ^ (4 * k) ≤
-      2 ^ (4 * k - 1) *
-        ((K₉ / ((N : ℝ) + 1)) ^ (4 * k) * B_std[N, M] d ^ (4 * k) + (K₉ * L) ^ (4 * k)) := by
-    intro d
-    rw [← heven4.pow_abs]
-    have h1 : |f d - m| ≤ K₉ / ((N : ℝ) + 1) * B_std[N, M] d + K₉ * L := by
-      refine (abs_sub _ _).trans (add_le_add ((hgrowth d).trans_eq ?_) hmb)
-      ring
-    refine (pow_le_pow_left₀ (abs_nonneg _) h1 _).trans ?_
+  refine (integrable_and_integral_sub_pow_le_of_abs_le_mul (a := K₉ / ((N : ℝ) + 1))
+    (b := K₉ * 768) (c := 48 * K₉) ⟨2 * k, by ring⟩ (by omega) (div_nonneg hK₉ hN0.le)
+    (by positivity) (by positivity) hf
+    (fun d => add_nonneg (add_nonneg (by positivity) (Finset.sum_nonneg fun i _ => sq_nonneg _))
+      (sq_nonneg d.1)) (fun d => (hgrowth d).trans_eq ?_) hrad.1 ?_ hmb).imp_right fun h =>
+    h.trans ?_
+  · ring
+  · refine (mul_le_mul_of_nonneg_left hrad.2 (pow_nonneg (div_nonneg hK₉ hN0.le) _)).trans_eq ?_
     rw [← mul_pow]
-    exact add_pow_le (mul_nonneg (div_nonneg hK₉ hN0.le) (hB0 d)) hKL _
-  have hdom4 : Integrable (fun d : Dis[N, M] => 2 ^ (4 * k - 1) *
-      ((K₉ / ((N : ℝ) + 1)) ^ (4 * k) * B_std[N, M] d ^ (4 * k) + (K₉ * L) ^ (4 * k)))
-      stdDisLaw[N, M] :=
-    ((hrad.1.const_mul _).add (integrable_const _)).const_mul _
-  have hi4 : Integrable (fun d : Dis[N, M] => (f d - m) ^ (4 * k)) stdDisLaw[N, M] :=
-    Integrable.mono' hdom4 ((hf.sub_const m).pow_const _).aestronglyMeasurable
-      (ae_of_all _ fun d => by
-        rw [Real.norm_of_nonneg (heven4.pow_nonneg _)]
-        exact hpt4 d)
-  refine ⟨hi4, (integral_mono hi4 hdom4 hpt4).trans ?_⟩
-  rw [integral_const_mul, integral_add (hrad.1.const_mul _) (integrable_const _),
-    integral_const_mul, integral_const, probReal_univ, one_smul, ← pow_mul,
-    show 2 * k * 2 = 4 * k by ring]
-  have h1 : (K₉ / ((N : ℝ) + 1)) ^ (4 * k) * ∫ d, B_std[N, M] d ^ (4 * k) ∂stdDisLaw[N, M] ≤
-      (48 * K₉) ^ (4 * k) := by
-    refine (mul_le_mul_of_nonneg_left hrad.2 (pow_nonneg (div_nonneg hK₉ hN0.le) _)).trans_eq ?_
-    rw [← mul_pow]; congr 1; field_simp
-  have h2 : (48 * K₉) ^ (4 * k) + (K₉ * L) ^ (4 * k) ≤ (K₉ * (48 + L)) ^ (4 * k) := by
-    refine (pow_add_pow_le (mul_nonneg (by norm_num) hK₉) hKL (by omega)).trans_eq ?_
-    ring
-  refine (mul_le_mul_of_nonneg_left ((add_le_add h1 le_rfl).trans h2) (by positivity)).trans ?_
-  have h3 : (2 : ℝ) ^ (4 * k - 1) ≤ 2 ^ (4 * k) := pow_le_pow_right₀ one_le_two (by omega)
-  refine (mul_le_mul_of_nonneg_right h3
-    (pow_nonneg (mul_nonneg hK₉ (by rw [hL]; norm_num)) _)).trans ?_
-  rw [← mul_pow]
-  refine pow_le_pow_left₀ (mul_nonneg zero_le_two (mul_nonneg hK₉ (by rw [hL]; norm_num))) ?_ _
-  rw [hQ]; linarith
+    congr 1
+    field_simp
+  · rw [← pow_mul, show 2 * k * 2 = 4 * k by ring]
+    exact pow_le_pow_left₀ (by positivity) (by linarith) _
 
 /-- **Concentration of a function of the standardized cavity disorder `(z, g, g₀)`.** -/
 private theorem exists_integral_sub_integral_pow_le_of_cavityDisorder_gradient (K₉ K₁₆ : ℝ)
