@@ -263,8 +263,10 @@ $\log2+F(t_{N,j_N})-\log(L\sqrt N)/N$. Both error terms tend to $0$.
 \begin{theorem}[Pressure of the Curie--Weiss model]\label{thm:sg-tal:hop-pressure}
   \lean{tendsto_inv_mul_log_of_le_of_le_sqrt_mul,
         SpinGlasses.sum_exp_sq_add_exponent_eq,
+        SpinGlasses.exists_tendsto_grid_point,
         SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn,
-        SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add}
+        SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add,
+        SpinGlasses.tendsto_inv_card_mul_log_sum_exp_sq_add}
   \leanok
   \uses{prop:sg-tal:hop-partition-grouping}
 \talsource{Section~4.1, (4.7), (4.12), (4.13)}
@@ -280,6 +282,9 @@ $\varphi(t_{j_N})\to\varphi(t_0)$. Then, for $N\ge1$,
 \varphi(t_{j_N})-\frac{\log L+\frac12\log N}N\le\frac{\log Z_N}N\le\frac{\log2+\log N}N+\varphi(t_0),
 \]
 (using $N+1\le2N$), and both sides tend to $\varphi(t_0)$ because $\log N/N\to0$. Only $N\ge1$ is used, which avoids the empty system.
+The Lean limit lemma is stated for any real function on any topological space and any sequence of points converging to $t_0$ within a set;
+the grid sequence $t_{j_N}$ is supplied here. Since $Z_N$ depends on the spin index type only through its cardinality, the limit holds along
+any sequence of finite spin index types whose cardinalities tend to infinity.
 \end{proof}
 
 \begin{proposition}[The value of the pressure]\label{prop:sg-tal:hop-pressure-value}
@@ -351,7 +356,8 @@ $\eta'_{ik}\sigma'_i=a_i^2\eta_{ik}\sigma_i=\eta_{ik}\sigma_i$. The remaining cl
 \end{proof}
 
 \begin{lemma}[The first pattern is deterministic]\label{lem:sg-tal:hop-first-pattern-law}
-  \lean{SpinGlasses.iIndepFun_hasLaw_uniform_mul_pivot_column,
+  \lean{SpinGlasses.iIndepFun_hasLaw_uniform_inv_mul_pivot_column,
+        SpinGlasses.iIndepFun_hasLaw_uniform_inv_mul_column_of_ne,
         SpinGlasses.iIndepFun_hasLaw_uniform_mul_column_of_ne,
         ProbabilityTheory.iIndepFun.hasLaw_pivotMul,
         MeasureTheory.measurePreserving_pivotMul,
@@ -367,7 +373,7 @@ set and $c:J\to J$ with $c\circ c=c$ (here $J=\iota\times\kappa$ and $c(i,k)=(i,
 $x\mapsto\bigl(x_j\ \text{if}\ c(j)=j,\ x_{c(j)}^{-1}x_j\ \text{otherwise}\bigr)$ is a bijection of $G^J$ whose inverse multiplies by
 $x_{c(j)}$ instead, and the product measure $u^{\otimes J}$ gives every point the same mass $u(\{1\})^{|J|}$, so a bijection preserves it.
 If $(\xi_j)$ are independent with law $u$, their joint law is $u^{\otimes J}$, hence the joint law of the transformed variables is again
-$u^{\otimes J}$: they are independent with law $u$, the pivots $\xi_j$ with $c(j)=j$ included. Take $G=\mathbb Z^\times$, where $x^{-1}=x$, and
+$u^{\otimes J}$: they are independent with law $u$, the pivots $\xi_j$ with $c(j)=j$ included. The Lean statements are for an arbitrary finite group $G$ (uniform law, entries $\eta_{ik_0}^{-1}\eta_{ik}$); take $G=\mathbb Z^\times$, where $x^{-1}=x$, and
 restrict to the indices with $k\ne k_0$ (the retained column is the pivot); the pivot column of $\eta'$ is the constant one.
 \end{proof}
 

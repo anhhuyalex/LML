@@ -35,6 +35,40 @@ theorem sum_exp_sq_add_exponent_eq (β h : ℝ) {N j : ℕ} (hN : 0 < N) :
   rw [h1]
   field_simp
 
+/-- Every point of `[-1, 1]` is a limit of the grid points `(2 j - N) / N`, `j ≤ N`. -/
+theorem exists_tendsto_grid_point {t₀ : ℝ} (ht₀ : t₀ ∈ Icc (-1 : ℝ) 1) :
+    ∃ j : ℕ → ℕ, (∀ N, j N ≤ N) ∧
+      Tendsto (fun N : ℕ => (2 * ((j N : ℕ) : ℝ) - N) / N) atTop (𝓝[Icc (-1 : ℝ) 1] t₀) := by
+  let j : ℕ → ℕ := fun N => ⌊(N : ℝ) * (1 + t₀) / 2⌋₊
+  have hj_le : ∀ N : ℕ, j N ≤ N := fun N => Nat.floor_le_of_le (by
+    have : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+    nlinarith [ht₀.2])
+  have hj_lo : ∀ N : ℕ, ((j N : ℕ) : ℝ) ≤ (N : ℝ) * (1 + t₀) / 2 := fun N =>
+    Nat.floor_le (by have : (0 : ℝ) ≤ N := Nat.cast_nonneg N; nlinarith [ht₀.1])
+  have hj_hi : ∀ N : ℕ, (N : ℝ) * (1 + t₀) / 2 < (j N : ℕ) + 1 := fun N => Nat.lt_floor_add_one _
+  set s : ℕ → ℝ := fun N => (2 * ((j N : ℕ) : ℝ) - N) / N with hs
+  have hs_mem : ∀ N : ℕ, 0 < N → s N ∈ Icc (-1 : ℝ) 1 := fun N hN => by
+    have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
+    have h0 : (0 : ℝ) ≤ ((j N : ℕ) : ℝ) := Nat.cast_nonneg _
+    have h1 : ((j N : ℕ) : ℝ) ≤ N := by exact_mod_cast hj_le N
+    refine ⟨?_, ?_⟩
+    · rw [hs, le_div_iff₀ hNr]; linarith
+    · rw [hs, div_le_one hNr]; linarith
+  have hs_close : ∀ N : ℕ, 0 < N → |s N - t₀| ≤ 2 / N := fun N hN => by
+    have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
+    have h1 := hj_lo N
+    have h2 := hj_hi N
+    have hsN : s N - t₀ = (2 * ((j N : ℕ) : ℝ) - N * (1 + t₀)) / N := by
+      rw [hs]; field_simp; ring
+    rw [hsN, abs_div, abs_of_pos hNr, div_le_div_iff_of_pos_right hNr, abs_le]
+    constructor <;> linarith
+  refine ⟨j, hj_le, tendsto_nhdsWithin_iff.2 ⟨?_, (eventually_gt_atTop 0).mono fun N hN =>
+    hs_mem N hN⟩⟩
+  rw [tendsto_iff_dist_tendsto_zero]
+  refine squeeze_zero' (Eventually.of_forall fun N => dist_nonneg)
+    ((eventually_gt_atTop 0).mono fun N hN => ?_) (tendsto_const_div_atTop_nhds_zero_nat 2)
+  rw [Real.dist_eq]; exact hs_close N hN
+
 /-- **Pressure of the Curie--Weiss model** (Talagrand, Section 4.1, (4.7), (4.12)): for all real
 `β` and `h`, if `t₀ ∈ [-1, 1]` maximizes `φ t = β t² / 2 + h t + binEntropy ((1 + t) / 2)` on
 `[-1, 1]`, then `N⁻¹ log Z_N → φ t₀`, where `Z_N` is the partition function of `N` spins. -/
@@ -55,8 +89,9 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn (β h : ℝ) {t₀ : ℝ}
     have hjr : (j : ℝ) ≤ N := by exact_mod_cast hj
     have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
     exact ⟨by rw [le_div_iff₀ hNr]; linarith, by rw [div_le_one hNr]; linarith⟩
-  refine tendsto_inv_mul_log_of_le_of_le_sqrt_mul (L := Real.exp 2 / (2 * √(2 * Real.pi))) ht₀
-    hcont.continuousWithinAt (by positivity) (fun N hN => ?_) (fun N j hN hj => ?_)
+  obtain ⟨j, hj, hjt⟩ := exists_tendsto_grid_point ht₀
+  refine tendsto_inv_mul_log_of_le_of_le_sqrt_mul (L := Real.exp 2 / (2 * √(2 * Real.pi)))
+    hcont.continuousWithinAt hjt (by positivity) (fun N hN => ?_) (fun N hN => ?_)
   · have := sum_exp_sq_add_le_card_add_one_mul_exp (ι := Fin N) (c := β / (2 * N)) (h := h)
       (b := N * φ t₀) (fun j hj => by
         simp only [Fintype.card_fin] at hj ⊢
@@ -64,7 +99,7 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn (β h : ℝ) {t₀ : ℝ}
         exact mul_le_mul_of_nonneg_left (hmax (hgrid N j hN hj)) (Nat.cast_nonneg N))
     simpa only [Fintype.card_fin] using this
   · have := exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add (ι := Fin N)
-      (c := β / (2 * N)) (h := h) (j := j) (by simpa using hN) (by simpa using hj)
+      (c := β / (2 * N)) (h := h) (j := j N) (by simpa using hN) (by simpa using hj N)
     simp only [Fintype.card_fin] at this
     rw [sum_exp_sq_add_exponent_eq β h hN] at this
     exact this
@@ -87,5 +122,21 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add (β h : ℝ) :
       rintro _ ⟨t, ht, rfl⟩; exact hmax ht⟩
   rw [hsup]
   exact tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn β h ht₀ hmax
+
+/-- **Pressure along any sequence of finite spin index types**: the partition function depends
+only on the number of spins, so for any filter `l` and finite types `ι n` whose cardinalities
+tend to infinity along `l`, `|ι n|⁻¹ log Z(ι n) → sup_{t ∈ [-1, 1]} φ t`. -/
+theorem tendsto_inv_card_mul_log_sum_exp_sq_add {κ : Type*} {l : Filter κ} {ι : κ → Type*}
+    [∀ n, Fintype (ι n)] [∀ n, DecidableEq (ι n)]
+    (hcard : Tendsto (fun n => Fintype.card (ι n)) l atTop) (β h : ℝ) :
+    Tendsto (fun n => (Fintype.card (ι n) : ℝ)⁻¹ * Real.log (∑ σ : ι n → ℤˣ,
+        Real.exp (β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+          h * ∑ i, ((σ i : ℤ) : ℝ)))) l
+      (𝓝 (sSup ((fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) ''
+        Icc (-1 : ℝ) 1))) := by
+  refine (tendsto_inv_mul_log_sum_exp_sq_add β h).comp hcard |>.congr fun n => ?_
+  simp only [Function.comp]
+  congr 2
+  rw [sum_exp_sq_add_eq_sum_choose, sum_exp_sq_add_eq_sum_choose, Fintype.card_fin]
 
 end SpinGlasses
