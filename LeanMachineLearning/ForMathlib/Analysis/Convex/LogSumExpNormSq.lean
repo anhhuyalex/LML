@@ -13,7 +13,8 @@ public import Mathlib.Analysis.Normed.Module.Convex
 /-!
 # The log of a sum of exponentials of squared norms of affine maps
 
-For a finite family of affine maps `M s : V →ᵃ[ℝ] E` between real normed spaces and `γ ≥ 0`, the
+For a finite family of maps `M s : V → E` between real normed spaces, preserving convex
+combinations (e.g. affine maps), and `γ ≥ 0`, the
 function `X ↦ log ∑ s, exp (γ ‖M s X‖²)` (the restricted pressure of the Hopfield model) has
 
 * convex sublevel sets (`convex_setOf_log_sum_exp_norm_sq_le`), and
@@ -49,9 +50,11 @@ theorem exp_mul_norm_sq_add_smul_le (a b : E) {γ l : ℝ} (hγ : 0 ≤ γ) (h0 
         simpa using convexOn_exp.2 (Set.mem_univ (γ * ‖a‖ ^ 2)) (Set.mem_univ (γ * ‖b‖ ^ 2)) h0
           (sub_nonneg.2 h1) (by ring)
 
-/-- **Convex sublevel sets of the restricted pressure.** For affine maps `M s` and `γ ≥ 0`, each
-sublevel set of `X ↦ log ∑ s, exp (γ ‖M s X‖²)` is convex. -/
-theorem convex_setOf_log_sum_exp_norm_sq_le [Fintype α] [Nonempty α] (M : α → V →ᵃ[ℝ] E)
+/-- **Convex sublevel sets of the restricted pressure.** Let each `M s` preserve convex
+combinations (for instance an affine map) and `γ ≥ 0`. Then each sublevel set of
+`X ↦ log ∑ s, exp (γ ‖M s X‖²)` is convex. -/
+theorem convex_setOf_log_sum_exp_norm_sq_le [Fintype α] [Nonempty α] (M : α → V → E)
+    (hM : ∀ s X Y (p : ℝ), M s (p • X + (1 - p) • Y) = p • M s X + (1 - p) • M s Y)
     {γ : ℝ} (hγ : 0 ≤ γ) (a : ℝ) :
     Convex ℝ {X : V | Real.log (∑ s, Real.exp (γ * ‖M s X‖ ^ 2)) ≤ a} := by
   have hpos : ∀ X : V, 0 < ∑ s, Real.exp (γ * ‖M s X‖ ^ 2) := fun X =>
@@ -68,11 +71,7 @@ theorem convex_setOf_log_sum_exp_norm_sq_le [Fintype α] [Nonempty α] (M : α �
   calc ∑ s, Real.exp (γ * ‖M s (p • X + (1 - p) • Y)‖ ^ 2)
       ≤ ∑ s, (p * Real.exp (γ * ‖M s X‖ ^ 2) + (1 - p) * Real.exp (γ * ‖M s Y‖ ^ 2)) := by
         refine Finset.sum_le_sum fun s _ => ?_
-        have h1 : M s (p • X + (1 - p) • Y) = p • M s X + (1 - p) • M s Y := by
-          have e : p • X + (1 - p) • Y = AffineMap.lineMap Y X p := by
-            rw [AffineMap.lineMap_apply_module, add_comm]
-          rw [e, AffineMap.apply_lineMap, AffineMap.lineMap_apply_module, add_comm]
-        rw [h1]
+        rw [hM]
         exact exp_mul_norm_sq_add_smul_le _ _ hγ hp (by linarith)
     _ = p * ∑ s, Real.exp (γ * ‖M s X‖ ^ 2) + (1 - p) * ∑ s, Real.exp (γ * ‖M s Y‖ ^ 2) := by
         rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
