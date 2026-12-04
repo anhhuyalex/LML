@@ -92,7 +92,8 @@ theorem concaveOn_closedBall_sum_log_cosh_of_selection {E ι : Type*} [NormedAdd
             (hsel w hw0 v)
           intro i hi
           have := (Finset.mem_filter.1 hi).2
-          exact Finset.mem_filter.2 ⟨Finset.mem_univ _, le_trans (by nlinarith [norm_nonneg w]) this⟩
+          exact Finset.mem_filter.2
+            ⟨Finset.mem_univ _, le_trans (by nlinarith [norm_nonneg w]) this⟩
       calc ∑ i, β ^ 2 * ⟪η i, v⟫ ^ 2 * (1 - Real.tanh (β * ⟪η i, z⟫ + (fun _ => h) i) ^ 2)
           = β ^ 2 * ∑ i, (1 - Real.tanh (β * ⟪η i, z⟫ + h) ^ 2) * ⟪η i, v⟫ ^ 2 := by
             rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
@@ -149,7 +150,8 @@ theorem measureReal_not_concaveOn_closedBall_le {Ω ι κ : Type*} {mΩ : Measur
       not_exists] at hnot
     refine hω (concaveOn_closedBall_sum_log_cosh_of_selection
       (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))
-      (EuclideanSpace.single k₀ (1 : ℝ)) (fun i => by rw [EuclideanSpace.inner_single_right]; simp [hpiv]) hs hb0 hbr
+      (EuclideanSpace.single k₀ (1 : ℝ))
+      (fun i => by rw [EuclideanSpace.inner_single_right]; simp [hpiv]) hs hb0 hbr
       (by positivity) hgood hall hd he' (fun v => not_lt.1 (hnot.1 v)) (fun w hw v => ?_) hnum)
     exact not_lt.1 fun hlt => hnot.2 w ⟨hw, v, hlt⟩
   · refine (measureReal_union_le _ _).trans (add_le_add ?_ ?_)

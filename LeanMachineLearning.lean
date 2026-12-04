@@ -57,12 +57,14 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialE
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInvBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.FiniteExponentialPenalty
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosChain
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
@@ -734,6 +736,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Spin
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Curvature
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavity
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavityRegimes
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RowSelection
