@@ -30,10 +30,10 @@ theorem measure_mul_measure_le_conv {M : Type*} [AddMonoid M] [MeasurableSpace M
     (Measure.le_map_apply (by fun_prop) C)
   exact fun p hp => h _ hp.1 _ hp.2
 
-/-- **Real-valued mass of a sumset.** For probability measures, if `A + B ⊆ C` and
-`c ≤ ν.real B` with `c > 0`, then `μ.real A ≤ c⁻¹ (μ ∗ ν).real C`. -/
+/-- **Real-valued mass of a sumset.** For finite measures, if `A + B ⊆ C` and `c ≤ ν.real B` with
+`c > 0`, then `μ.real A ≤ c⁻¹ (μ ∗ ν).real C`. -/
 theorem measureReal_le_inv_mul_measureReal_conv {M : Type*} [AddMonoid M] [MeasurableSpace M]
-    [MeasurableAdd₂ M] (μ ν : Measure M) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    [MeasurableAdd₂ M] (μ ν : Measure M) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     {A B C : Set M} (h : ∀ a ∈ A, ∀ b ∈ B, a + b ∈ C) {c : ℝ} (hc : 0 < c)
     (hB : c ≤ ν.real B) : μ.real A ≤ c⁻¹ * (μ ∗ ν).real C := by
   have hfin : IsFiniteMeasure (μ ∗ ν) := by

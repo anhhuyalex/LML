@@ -56,6 +56,59 @@ theorem StrongConvexOn.midpoint_gap_le {E : Type*} [NormedAddCommGroup E] [Norme
   rw [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)]
   nlinarith
 
+/-- If `z ↦ g z + κ ‖z‖²` is concave on `C` in a real inner product space, then `-g` satisfies the
+uniform midpoint convexity inequality `(3.4)` with constant `κ`. -/
+theorem ConcaveOn.midpoint_gap_le_neg {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {C : Set E} {g : E → ℝ} {κ : ℝ} (hg : ConcaveOn ℝ C fun z => g z + κ * ‖z‖ ^ 2)
+    {x y : E} (hx : x ∈ C) (hy : y ∈ C) :
+    κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (-g x + -g y) / 2 - -g ((1 / 2 : ℝ) • (x + y)) := by
+  have hsc : StrongConcaveOn C (2 * κ) g :=
+    (strongConcaveOn_iff_convex (s := C) (m := 2 * κ) (f := g)).2 (by
+      simpa [mul_div_cancel_left₀ _ (two_ne_zero' ℝ)] using hg)
+  exact StrongConvexOn.midpoint_gap_le hsc.neg hx hy
+
+private theorem linear_norm_sq_convex_comb {E N : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [NormedAddCommGroup N] [InnerProductSpace ℝ N]
+    (φ : E →ₗ[ℝ] N) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) (u v : E) :
+    a * ‖φ u‖ ^ 2 + b * ‖φ v‖ ^ 2 - ‖φ (a • u + b • v)‖ ^ 2 = a * b * ‖φ (u - v)‖ ^ 2 := by
+  rw [map_add, map_smul, map_smul, map_sub, norm_add_sq_real, norm_sub_sq_real,
+    norm_smul, norm_smul, real_inner_smul_left, inner_smul_right,
+    Real.norm_of_nonneg ha, Real.norm_of_nonneg hb, mul_pow, mul_pow]
+  obtain rfl : b = 1 - a := eq_sub_of_add_eq' hab
+  ring_nf
+
+/-- For a linear contraction `L : E →ₗ[ℝ] F` between real inner product spaces (`‖L z‖ ≤ ‖z‖`)
+and `0 ≤ t ≤ δ`, `z ↦ t ‖L z‖² - δ ‖z‖²` is concave on the whole space. -/
+theorem concaveOn_mul_norm_sq_linear_sub_mul_norm_sq {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [NormedAddCommGroup F] [InnerProductSpace ℝ F] (L : E →ₗ[ℝ] F)
+    (hL : ∀ z : E, ‖L z‖ ≤ ‖z‖) {t δ : ℝ} (ht : 0 ≤ t) (htδ : t ≤ δ) :
+    ConcaveOn ℝ Set.univ fun z : E => t * ‖L z‖ ^ 2 - δ * ‖z‖ ^ 2 := by
+  have hq : ∀ z : E, 0 ≤ δ * ‖z‖ ^ 2 - t * ‖L z‖ ^ 2 := fun z => by
+    have h1 : ‖L z‖ ^ 2 ≤ ‖z‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hL z) 2
+    nlinarith [sq_nonneg ‖z‖, sq_nonneg ‖L z‖]
+  refine ⟨convex_univ, fun x _ y _ a b ha hb hab => ?_⟩
+  have hE := linear_norm_sq_convex_comb (LinearMap.id (R := ℝ) (M := E)) ha hb hab x y
+  have hF := linear_norm_sq_convex_comb L ha hb hab x y
+  simp only [LinearMap.id_apply] at hE
+  have hnonneg : 0 ≤ a * b * (δ * ‖x - y‖ ^ 2 - t * ‖L (x - y)‖ ^ 2) :=
+    mul_nonneg (mul_nonneg ha hb) (hq (x - y))
+  simp only [smul_eq_mul]
+  nlinarith
+
+/-- Adding `t ‖L z‖²` (`0 ≤ t ≤ δ`) to a `2 κ`-strongly concave function preserves concavity with
+margin `κ - δ` (`ConcaveOn ℝ C fun z => (g z + t ‖L z‖²) + (κ - δ) ‖z‖²`). -/
+theorem ConcaveOn.add_mul_norm_sq_linear_contractive {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [NormedAddCommGroup F] [InnerProductSpace ℝ F] {C : Set E}
+    {g : E → ℝ} {κ : ℝ} (hg : ConcaveOn ℝ C fun z => g z + κ * ‖z‖ ^ 2)
+    (L : E →ₗ[ℝ] F) (hL : ∀ z : E, ‖L z‖ ≤ ‖z‖) {t δ : ℝ} (ht : 0 ≤ t) (htδ : t ≤ δ) :
+    ConcaveOn ℝ C fun z => g z + t * ‖L z‖ ^ 2 + (κ - δ) * ‖z‖ ^ 2 := by
+  have hadd := hg.add ((concaveOn_mul_norm_sq_linear_sub_mul_norm_sq L hL ht htδ).subset
+    (Set.subset_univ C) hg.1)
+  refine ⟨hadd.1, fun x hx y hy a b ha hb hab => ?_⟩
+  have h := hadd.2 hx hy ha hb hab
+  simp only [Pi.add_apply, smul_eq_mul] at h
+  linarith
+
 namespace MeasureTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -465,5 +518,23 @@ theorem norm_integral_smul_sub_integral_le_of_lipschitz {V : Type*} [NormedAddCo
       Real.sqrt_mul (sq_nonneg A), Real.sqrt_sq hA]
 
 end Probability
+
+/-- **Maurey's moment inequality (3.17) for a strongly concave log-density.** Notice `hconc` already
+supplies convexity of `C` and the midpoint gap of `-g`. -/
+theorem ConcaveOn.integral_sub_integral_pow_le_of_lipschitz {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {C : Set E} (hCm : MeasurableSet C) (hC0 : μ₀ C ≠ 0)
+    {g : E → ℝ} (hg : Measurable g) (hint : IntegrableOn (fun x => Real.exp (g x)) C μ₀)
+    {κ : ℝ} (hκ : 0 < κ) (hconc : ConcaveOn ℝ C fun z => g z + κ * ‖z‖ ^ 2)
+    {f : E → ℝ} {A : ℝ} (hA : 0 ≤ A) (hlip : ∀ x ∈ C, ∀ y ∈ C, |f x - f y| ≤ A * ‖x - y‖)
+    (k : ℕ) :
+    Integrable (fun x => (f x - ∫ y, f y ∂(μ₀.restrict C).tilted g) ^ (2 * k))
+        ((μ₀.restrict C).tilted g) ∧
+      ∫ x, (f x - ∫ y, f y ∂(μ₀.restrict C).tilted g) ^ (2 * k)
+          ∂(μ₀.restrict C).tilted g ≤
+        4 * (8 * k * A ^ 2 / κ) ^ k := by
+  have hint' : IntegrableOn (fun x => Real.exp (-(-g x))) C μ₀ := by simpa using hint
+  simpa using MeasureTheory.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) hconc.1 hCm
+    hC0 hg.neg hint' (fun _ hx _ hy => hconc.midpoint_gap_le_neg hx hy) hκ hA hlip k
 
 end MeasureTheory

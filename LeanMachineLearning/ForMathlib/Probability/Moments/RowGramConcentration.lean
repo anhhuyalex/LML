@@ -74,6 +74,30 @@ theorem sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le {ι E : Type*} [NormedAddC
       _ = t * ‖x‖ ^ 2 := by ring
   nlinarith
 
+/-- **Norm bound for a linear combination of rows.** If `∑ i, c i ^ 2 ≤ B` and
+`∑ i, ⟪X i, x⟫ ^ 2 ≤ A * ‖x‖ ^ 2` for all `x`, with `0 ≤ A`, then `‖∑ i, c i • X i‖ ^ 2 ≤ B * A`. -/
+theorem norm_sum_smul_sq_le_of_sum_sq_inner_le {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (X : ι → E) (c : ι → ℝ) {A B : ℝ} (hA : 0 ≤ A)
+    (hc : ∑ i, c i ^ 2 ≤ B) (hX : ∀ x : E, ∑ i, ⟪X i, x⟫ ^ 2 ≤ A * ‖x‖ ^ 2) :
+    ‖∑ i, c i • X i‖ ^ 2 ≤ B * A := by
+  set w : E := ∑ i, c i • X i with hw
+  rcases (sq_nonneg ‖w‖).eq_or_lt with hw0 | hwpos
+  · rw [← hw0]
+    exact mul_nonneg ((Finset.sum_nonneg fun _ _ => sq_nonneg _).trans hc) hA
+  · have hinner : ‖w‖ ^ 2 = ∑ i, c i * ⟪X i, w⟫ := by
+      calc ‖w‖ ^ 2 = ⟪w, w⟫ := (real_inner_self_eq_norm_sq w).symm
+        _ = ∑ i, c i * ⟪X i, w⟫ := by
+            rw [hw, sum_inner]
+            refine Finset.sum_congr rfl fun i _ => ?_
+            rw [real_inner_smul_left]
+    have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset ι) c fun i => ⟪X i, w⟫
+    have hsq : (‖w‖ ^ 2) ^ 2 ≤ B * (A * ‖w‖ ^ 2) := by
+      rw [← hinner] at hcs
+      exact hcs.trans (mul_le_mul hc (hX w) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+        ((Finset.sum_nonneg fun _ _ => sq_nonneg _).trans hc))
+    have hsq' : ‖w‖ ^ 2 * ‖w‖ ^ 2 ≤ B * A * ‖w‖ ^ 2 := by nlinarith
+    exact le_of_mul_le_mul_right hsq' hwpos
+
 variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]

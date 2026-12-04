@@ -126,11 +126,11 @@ theorem two_fifths_le_measureReal_scaled_stdGaussian_closedBall {a : ℝ} (ha : 
   linarith
 
 /-- **A perturbation by a Gaussian of variance `1 / a` costs a factor `5 / 2`** (Talagrand (4.57)).
-For a probability measure `μ` on `E` (dimension `d ≥ 1`) and sets with
+For a finite measure `μ` on `E` (dimension `d ≥ 1`) and sets with
 `A + closedBall 0 (2 √(d / a)) ⊆ C`, `μ A ≤ (5 / 2) (μ ∗ γ) C`, where `γ` is the Gaussian of
 variance `1 / a`. -/
 theorem measureReal_le_five_halves_mul_measureReal_conv_scaled_stdGaussian {a : ℝ} (ha : 0 < a)
-    (hd : 1 ≤ finrank ℝ E) (μ : Measure E) [IsProbabilityMeasure μ] {A C : Set E}
+    (hd : 1 ≤ finrank ℝ E) (μ : Measure E) [IsFiniteMeasure μ] {A C : Set E}
     (h : ∀ x ∈ A, ∀ y ∈ Metric.closedBall (0 : E) (2 * Real.sqrt (finrank ℝ E / a)), x + y ∈ C) :
     μ.real A ≤ 5 / 2 *
       (μ ∗ (stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g).real C := by

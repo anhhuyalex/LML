@@ -255,4 +255,37 @@ theorem hopfield_gibbs_map_conv_gaussian_eq_withDensity {κ : Type*} [Fintype κ
   exact hopfield_gibbs_prob_conv_gaussian_eq_withDensity
     (fun i => (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hβ hN h
 
+omit [DecidableEq ι] in
+/-- **One-pattern specialization after (4.34).** Taking `E = ℝ` and unit rows `η i = 1` in
+`integrable_exp_and_sum_exp_eq_integral` recovers Talagrand's one-dimensional representation
+(4.29). -/
+theorem sum_exp_sq_add_eq_sqrt_mul_integral_exp_of_convolution (hN : 0 < Fintype.card ι) {β : ℝ}
+    (hβ : 0 < β) (h : ℝ) :
+    ∑ σ : ι → ℤˣ, Real.exp (β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+        h * ∑ i, ((σ i : ℤ) : ℝ)) =
+      2 ^ Fintype.card ι * (Real.sqrt (Fintype.card ι * β / (2 * Real.pi)) *
+        ∫ z : ℝ, Real.exp (Fintype.card ι *
+          (Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2))) := by
+  have key := (integrable_exp_and_sum_exp_eq_integral (E := ℝ) (η := fun _ : ι => (1 : ℝ)) hβ
+    hN (fun _ => h)).2
+  simp only [RCLike.inner_apply, conj_trivial, one_mul, mul_one, real_smul_eq_mul_self,
+    Module.finrank_self, Nat.cast_one] at key
+  have h1 : ∀ σ : ι → ℤˣ, Real.exp (β * Fintype.card ι / 2 *
+      ‖(Fintype.card ι : ℝ)⁻¹ * ∑ i, ((σ i : ℤ) : ℝ)‖ ^ 2 + ∑ i, h * ((σ i : ℤ) : ℝ)) =
+      Real.exp (β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+        h * ∑ i, ((σ i : ℤ) : ℝ)) := fun σ => by
+    have hN' : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
+    congr 1
+    rw [Real.norm_eq_abs, sq_abs, ← Finset.mul_sum]
+    field_simp
+  simp_rw [h1] at key
+  have h2 : ∀ z : ℝ, Real.exp (∑ _i : ι, Real.log (Real.cosh (β * z + h)) -
+      β * Fintype.card ι * ‖z‖ ^ 2 / 2) =
+      Real.exp (Fintype.card ι * (Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2)) := fun z => by
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Real.norm_eq_abs, sq_abs]
+    ring_nf
+  simp_rw [h2] at key
+  rw [key, Real.sqrt_eq_rpow]
+  ring_nf
+
 end SpinGlasses
