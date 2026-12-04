@@ -241,9 +241,10 @@ private theorem integral_sub_pow_four_mul_le_of_disorder_growth {K₉ : ℝ} (hK
   have hrad := integral_shcherbinaTirozzi_radius_pow_le (N := N) (M := M) hM hk
   refine (integrable_and_integral_sub_pow_le_of_abs_le_mul (a := K₉ / N) (b := K₉ * 768)
     (c := 40 * K₉) ⟨2 * k, by ring⟩ (by omega) (div_nonneg hK₉ hN0.le) (by positivity)
-    (by positivity) hf (fun d => add_nonneg (add_nonneg (by positivity) (Real.sqrt_nonneg _))
-      (Finset.sum_nonneg fun i _ => sq_nonneg _)) (fun d => (hgrowth d).trans_eq ?_) hrad.1 ?_
-    hmb).imp_right fun h => h.trans ?_
+    hf.aestronglyMeasurable (ae_of_all _ fun d => add_nonneg
+      (add_nonneg (by positivity) (Real.sqrt_nonneg _)) (Finset.sum_nonneg fun i _ => sq_nonneg _))
+    (ae_of_all _ fun d => (hgrowth d).trans_eq ?_) hrad.1 ?_ hmb).imp_right fun h =>
+    h.trans ?_
   · ring
   · refine (mul_le_mul_of_nonneg_left hrad.2 (pow_nonneg (div_nonneg hK₉ hN0.le) _)).trans_eq ?_
     rw [← mul_pow]
@@ -275,9 +276,6 @@ theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ :
         ∫ d, (f d - ∫ e, f e ∂P) ^ (2 * k) ∂P ≤ (K * k / N) ^ k := by
   set L : ℝ := 768 with hL
   set Q : ℝ := 2 * (K₉ * (40 + L)) + 1 with hQ
-  have hQ1 : 1 ≤ Q := by
-    have : 0 ≤ K₉ * (40 + L) := mul_nonneg hK₉ (by rw [hL]; norm_num)
-    rw [hQ]; linarith
   set Kg : ℝ := K₁₆ * (L + L ^ 3) with hKg
   have hKg0 : 0 ≤ Kg := mul_nonneg hK₁₆ (by rw [hL]; norm_num)
   refine ⟨4 * (64 * Kg + 2 * Q ^ 2), by positivity,
@@ -328,22 +326,11 @@ theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ :
       have h := pow_le_pow_left₀ (norm_nonneg _)
         (show ‖Matrix.of (T z).1‖ ≤ Real.sqrt (L * N) from hz.2) 2
       rwa [Real.sq_sqrt (by rw [hL]; positivity)] at h
-    have h2 : B (T z) / (N : ℝ) ^ 2 + B (T z) ^ 2 * ‖Matrix.of (T z).1‖ ^ 2 / (N : ℝ) ^ 4 ≤
-        (L + L ^ 3) / N := by
-      have h3 : B (T z) / (N : ℝ) ^ 2 ≤ L / N := by
-        refine (div_le_div_of_nonneg_right hB1 (by positivity)).trans_eq ?_
-        field_simp
-      have h4 : B (T z) ^ 2 * ‖Matrix.of (T z).1‖ ^ 2 / (N : ℝ) ^ 4 ≤ L ^ 3 / N := by
-        refine (div_le_div_of_nonneg_right (mul_le_mul
-          (pow_le_pow_left₀ (hB0 _) hB1 2) hn1 (sq_nonneg _) (sq_nonneg _))
-          (by positivity)).trans_eq ?_
-        field_simp
-      rw [add_div L]
-      exact add_le_add h3 h4
+    have h2 := div_sq_add_sq_mul_div_pow_four_le hN0 (hB0 _) (sq_nonneg _) hB1 hn1
     refine (mul_le_mul_of_nonneg_left h2 hK₁₆).trans_eq ?_
     rw [hKg]; ring
   refine integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp (K := Kg) (B := K₉ * L)
-    hmp hf hCconv hCm hCpos hk0 hN0 hQ1 (Real.sqrt_nonneg _) hA2 hbad hlip (fun ω hω => ?_)
+    hmp hf hCconv hCm hCpos hk0 hN0 (Real.sqrt_nonneg _) hA2.le hbad hlip (fun ω hω => ?_)
     fun m hmb => ?_
   · refine (hgrowth (T ω)).trans ?_
     rw [div_le_iff₀ hN0, mul_assoc]
