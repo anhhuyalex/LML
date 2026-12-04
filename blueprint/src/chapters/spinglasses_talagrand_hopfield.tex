@@ -1070,3 +1070,62 @@ Let $m_2>0$ solve $m_2=\tanh(2m_2)$ and $\beta_0=\max(2,64/m_2^2)$. Take $a^2=1/
 \begin{remark}[Comparison with the book, Theorem~4.2.2]\label{rem:sg-tal:hop-local-concave}
 \emph{Book hypotheses.} The book assumes $\beta>1$, $h\ge0$, a root $m>0$, the first pattern equal to $1$, $M\le\alpha N$ with $\alpha$ small, and obtains concavity on the ball of radius $m/(L(1+\log\beta))$ around $m e_1$ for $\psi+\kappa N\|\cdot\|^2$, with probability $1-K\exp(-N/K)$. \emph{Lean.} The statement above has the same shape, with $\alpha=m^4/(L\beta)$ explicit, $L$ universal, $\kappa$ depending on $\beta$ alone (through $m_0$, the root at $h=0$, which is $\le m$ for every $h\ge0$ by monotonicity) and $K$ depending on $\beta$ and $m$ (hence on $h$). The first pattern being deterministic is a hypothesis of the transport lemma (the book obtains it from the sign-change symmetry, Lemma~\ref{lem:sg-tal:hop-first-pattern-law}). \emph{Choices.} The book's two regimes are the two cases $\beta\ge\beta_0=\max(2,64/m_2^2)$ and $\beta<\beta_0$; all constants ($800\,A$ in Proposition~4.2.6, $819200$, $9612$, $3204$) are explicit and are not optimized. The radius is the minimum of the two regime radii, using that concavity on a ball implies concavity on any smaller ball (Lean: \verb|measureReal_not_concaveOn_mono| for any convex subset of any real vector space). The deterministic Lean statements hold in any real inner product space with finitely many rows; only the probabilistic part uses sign entries and $\mathbb R^M=\mathrm{EuclideanSpace}\ \mathbb R\ \kappa$. The $m^4$ in the load is where the book writes $\alpha$ small depending on $m$; $h\ge0$ is needed for the root bounds. Large $\beta$: no hypothesis $\beta\ge2$ is assumed; it follows from $\beta\ge64/m_2^2$ and $m_2<1$.
 \end{remark}
+
+\section{Section 4.3: the Bovier--Gayrard localization theorem (Talagrand Section~4.3)}\label{sec:sg-tal:hop-bovier-gayrard}
+
+\begin{lemma}[Tangent gap of a concave function]\label{lem:sg-tal:hop-tangent-gap}
+  \lean{ConcaveOn.le_add_mul_sub_of_hasDerivAt,
+        le_add_mul_sub_sub_min_of_concaveOn_add_sq}
+  \leanok
+\talsource{Section~4.3, (4.81)}
+(1) If $f$ is concave on $S\subseteq\mathbb R$, $x\in S$ and $f$ has derivative $f'$ at $x$, then $f(y)\le f(x)+f'(y-x)$ for $y\in S$.
+(2) Let $f$ be concave on $[0,\infty)$ with derivative $d$ at $x_0\in(0,1]$, let $\kappa\ge0$ and suppose that $f+\frac\kappa2x^2$ is concave on $[0,x_0+1]$. Then for $x\ge0$, $f(x)\le f(x_0)+d(x-x_0)-\frac\kappa2\min(1,(x-x_0)^2)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) For $y>x$ the slope of $f$ from $x$ to $y$ is at most $f'$, for $y<x$ the slope from $y$ to $x$ is at least $f'$. (2) The tangent inequality of (1) for $g=f+\frac\kappa2x^2$ at $x_0$ (where $g'(x_0)=d+\kappa x_0$) gives $f(y)\le f(x_0)+d(y-x_0)-\frac\kappa2(y-x_0)^2$ for $y\in[0,x_0+1]$, which is the claim when $(x-x_0)^2\le1$ (since $x\ge0$ and $x_0\le1$, $(x-x_0)^2>1$ forces $x>x_0+1$). For $x>p=x_0+1$, concavity of $f$ gives $\mathrm{slope}(p,x)\le\mathrm{slope}(x_0,p)=f(p)-f(x_0)\le d-\kappa/2$, hence $f(x)\le f(p)+(d-\frac\kappa2)(x-p)\le f(x_0)+d(x-x_0)-\frac\kappa2$.
+\end{proof}
+
+\begin{lemma}[The function $\log\operatorname{ch}(\beta\sqrt x+h)$, Lemma~4.3.5]\label{lem:sg-tal:hop-log-cosh-sqrt}
+  \lean{Real.mul_one_sub_tanh_sq_add_le_tanh,
+        Real.hasDerivAt_log_cosh_mul_sqrt_add,
+        Real.hasDerivAt_deriv_log_cosh_mul_sqrt_add,
+        Real.mul_mul_sqrt_sub_tanh_le,
+        Real.div_three_le_tanh,
+        Real.continuous_log_cosh_mul_sqrt_add,
+        Real.concaveOn_log_cosh_mul_sqrt_add,
+        Real.second_deriv_log_cosh_mul_sqrt_add_le,
+        Real.concaveOn_log_cosh_mul_sqrt_add_add_sq}
+  \leanok
+  \uses{lem:sg-tal:hop-root-bounds}
+\talsource{Section~4.3, Lemma~4.3.5, (4.72)--(4.73)}
+Let $\varphi(x)=\log\operatorname{ch}(\beta\sqrt x+h)$ with $h\ge0$. For $x>0$ and $y=\beta\sqrt x+h$, $t=\tanh y$,
+\[
+\varphi'(x)=\frac{\beta t}{2\sqrt x},\qquad \varphi''(x)=\frac{\beta}{4x^{3/2}}\bigl(\beta\sqrt x(1-t^2)-t\bigr).
+\]
+If $\beta\ge0$ then $\varphi$ is concave on $[0,\infty)$. If $\beta\ge1$ then $\varphi''(x)\le-\beta/256$ for $0<x\le2$, so $\varphi+\frac\beta{512}x^2$ is concave on $[0,2]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The derivatives are the chain rule and quotient rule. Since $\beta\sqrt x\le y$ and $1-t^2\ge0$, $\beta\sqrt x(1-t^2)-t\le y(1-t^2)-t\le-\frac23t^3$; the last inequality is Lemma~\ref{lem:sg-tal:hop-root-bounds}(3) applied with $\beta'=y/t$, which gives $t-y(1-t^2)\ge\frac23t^3$. This is the sign of $\varphi''$. For $\beta\ge1$, $y\ge\sqrt x=:s$ so $t\ge\tanh s\ge s/3$ for $s^2\le2$ (as $\sinh s\ge s$ and $\cosh s\le e^{s^2/2}\le e<3$); then $\varphi''\le-\frac{\beta}{4s^3}\cdot\frac23\cdot\frac{s^3}{27}\le-\frac\beta{256}$. The concavity statements follow from the sign of the second derivative on the interior and continuity on the closed interval.
+\end{proof}
+
+\begin{theorem}[Upper bound for $\psi$, Lemma~4.3.7]\label{thm:sg-tal:hop-log-weight-upper}
+  \lean{Real.log_cosh_mul_add_le_log_cosh_mul_sqrt_sq_add,
+        Real.log_cosh_mul_sqrt_add_le_of_root,
+        SpinGlasses.sum_log_cosh_sub_le_of_root}
+  \leanok
+  \uses{lem:sg-tal:hop-log-cosh-sqrt, lem:sg-tal:hop-tangent-gap}
+\talsource{Section~4.3, Lemma~4.3.7, (4.81)--(4.82), (4.80)}
+Let $\beta\ge1$, $h\ge0$, $m>0$ with $m=\tanh(\beta m+h)$, $b^*=\log\operatorname{ch}(\beta m+h)-\beta m^2/2$. Then for $x\ge0$, $\log\operatorname{ch}(\beta\sqrt x+h)\le b^*+\frac\beta2x-\frac\beta{512}\min(1,(x-m^2)^2)$. Consequently, for rows $\eta_i$, $i\le N$, in a real inner product space and $\psi(z)=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,z\rangle+h)-\frac{\beta N}2\|z\|^2$,
+\[
+\psi(z)\le Nb^*+\frac\beta2\Bigl(\sum_i\langle\eta_i,z\rangle^2-N\|z\|^2\Bigr)-\frac\beta{512}\sum_i\min\bigl(1,(\langle\eta_i,z\rangle^2-m^2)^2\bigr).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Lemma~\ref{lem:sg-tal:hop-tangent-gap}(2) to $\varphi$ at $x_0=m^2\le1$ with $\kappa=\beta/256$ (Lemma~\ref{lem:sg-tal:hop-log-cosh-sqrt}). Here $\varphi(m^2)=\log\operatorname{ch}(\beta m+h)$ and $\varphi'(m^2)=\beta\tanh(\beta m+h)/(2m)=\beta/2$ by the root equation, so $\varphi(x)\le\log\operatorname{ch}(\beta m+h)+\frac\beta2(x-m^2)-\frac\beta{512}\min(1,(x-m^2)^2)$. For the sum, $\log\operatorname{ch}(\beta p+h)\le\log\operatorname{ch}(\beta\sqrt{p^2}+h)$ because $|\beta p+h|\le\beta|p|+h$ and $\operatorname{ch}$ is even and increasing on $[0,\infty)$; apply the scalar bound with $x=p^2$, $p=\langle\eta_i,z\rangle$ and add over $i$.
+\end{proof}
+\begin{remark}[Comparison with the book, Lemmas~4.3.5 and 4.3.7]\label{rem:sg-tal:hop-log-weight-upper}
+The book asserts concavity of $\varphi$ and $\varphi''\le-\beta/L$ for $x\le2$ with an unspecified universal $L$ (in the standing range $\beta>1$, $h\ge0$); Lean proves it for every $\beta\ge1$, $h\ge0$ with $L=256$ (the uniform curvature cannot hold as $\beta\downarrow0$ with $h=0$; concavity itself needs only $\beta,h\ge0$). The book's estimate ``$\frac{\mathrm{sh}2y-2y}{\mathrm{ch}^2y}\ge\frac1L\min(1,y^3)$'' is replaced by $t-y(1-t^2)\ge\frac23t^3$ (Lemma~\ref{lem:sg-tal:hop-root-bounds}(3)) and $\tanh s\ge s/3$. In (4.80) the book writes $\beta/L$ times the unnormalized sum; Lean has $\beta/512$ and any real inner product space with finitely many rows: neither the sign pattern nor the first pattern is used, and the bound holds for every realization of the rows. The book takes $x\ge m^{*2}$ ``for definiteness''; the Lean tangent gap treats $x\ge0$ at once. The root $m$ is an input (existence is in Section~4.1), not a conclusion.
+\end{remark}

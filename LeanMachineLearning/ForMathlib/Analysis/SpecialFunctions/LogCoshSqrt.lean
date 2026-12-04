@@ -1,0 +1,199 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+
+/-!
+# The function `x ↦ log cosh (β √x + h)`
+
+Talagrand, Section 4.3, Lemma 4.3.5 and the scalar part of Lemma 4.3.7. Write
+`φ x = log cosh (β √x + h)` and `y = β √x + h`.
+
+* `Real.hasDerivAt_log_cosh_mul_sqrt_add`, `Real.hasDerivAt_deriv_log_cosh_mul_sqrt_add`: the first
+  and second derivative of `φ` on `x > 0`.
+* `Real.concaveOn_log_cosh_mul_sqrt_add`: `φ` is concave on `[0, ∞)` (4.72).
+* `Real.second_deriv_log_cosh_mul_sqrt_add_le`: `φ'' ≤ -β / 256` on `(0, 2]` for `β ≥ 1` (4.73).
+* `Real.log_cosh_mul_sqrt_add_le_of_root`: for a root `m = tanh (β m + h)`,
+  `φ x ≤ b + β x / 2 - (β / 512) min 1 ((x - m ^ 2) ^ 2)` with
+  `b = log cosh (β m + h) - β m ^ 2 / 2` (4.81)--(4.82).
+-/
+
+@[expose] public section
+
+open Set
+
+namespace Real
+
+/-- `y (1 - tanh y ^ 2) + (2 / 3) tanh y ^ 3 ≤ tanh y` for `y ≥ 0`. -/
+theorem mul_one_sub_tanh_sq_add_le_tanh {y : ℝ} (hy : 0 ≤ y) :
+    y * (1 - Real.tanh y ^ 2) + 2 / 3 * Real.tanh y ^ 3 ≤ Real.tanh y := by
+  rcases hy.eq_or_lt with rfl | hy
+  · simp
+  · have ht : 0 < Real.tanh y := by
+      rw [← Real.tanh_zero]; exact strictMono_tanh hy
+    have := two_thirds_mul_sq_le_one_sub_mul_one_sub_tanh_sq (β := y / Real.tanh y) hy
+      (by rw [div_mul_cancel₀ _ ht.ne'])
+    have h2 := mul_le_mul_of_nonneg_left this ht.le
+    have h3 : Real.tanh y * (y / Real.tanh y) = y := by field_simp
+    nlinarith
+
+/-- First derivative of `x ↦ log cosh (β √x + h)` at `x > 0`. -/
+theorem hasDerivAt_log_cosh_mul_sqrt_add {β h x : ℝ} (hx : 0 < x) :
+    HasDerivAt (fun x => Real.log (Real.cosh (β * Real.sqrt x + h)))
+      (β * Real.tanh (β * Real.sqrt x + h) / (2 * Real.sqrt x)) x := by
+  have h1 : HasDerivAt (fun x => β * Real.sqrt x + h) (β * (1 / (2 * Real.sqrt x))) x :=
+    ((hasDerivAt_sqrt hx.ne').const_mul β).add_const h
+  refine ((hasDerivAt_log_cosh (β * Real.sqrt x + h)).comp x h1).congr_deriv ?_
+  ring
+
+/-- Second derivative of `x ↦ log cosh (β √x + h)` at `x > 0`, in terms of `t = tanh y`. -/
+theorem hasDerivAt_deriv_log_cosh_mul_sqrt_add {β h x : ℝ} (hx : 0 < x) :
+    HasDerivAt (fun x => β * Real.tanh (β * Real.sqrt x + h) / (2 * Real.sqrt x))
+      (β * (β * Real.sqrt x * (1 - Real.tanh (β * Real.sqrt x + h) ^ 2) -
+        Real.tanh (β * Real.sqrt x + h)) / (4 * Real.sqrt x ^ 3)) x := by
+  have hs : 0 < Real.sqrt x := Real.sqrt_pos.2 hx
+  have h1 : HasDerivAt (fun x => β * Real.sqrt x + h) (β * (1 / (2 * Real.sqrt x))) x :=
+    ((hasDerivAt_sqrt hx.ne').const_mul β).add_const h
+  have h2 := ((hasDerivAt_tanh (β * Real.sqrt x + h)).comp x h1).const_mul β
+  have h3 := (hasDerivAt_sqrt hx.ne').const_mul 2
+  refine (h2.div h3 (by positivity)).congr_deriv ?_
+  simp only [Function.comp_apply]
+  field_simp
+  ring
+
+/-- Sign of the second derivative of `φ` for `β, h ≥ 0`. -/
+theorem mul_mul_sqrt_sub_tanh_le {β h x : ℝ} (hβ : 0 ≤ β) (hh : 0 ≤ h) (hx : 0 < x) :
+    β * Real.sqrt x * (1 - Real.tanh (β * Real.sqrt x + h) ^ 2) -
+        Real.tanh (β * Real.sqrt x + h) ≤
+      -(2 / 3 * Real.tanh (β * Real.sqrt x + h) ^ 3) := by
+  have hs : 0 < Real.sqrt x := Real.sqrt_pos.2 hx
+  have hy : 0 ≤ β * Real.sqrt x + h := by positivity
+  have h1 := mul_one_sub_tanh_sq_add_le_tanh hy
+  have h2 : 0 ≤ 1 - Real.tanh (β * Real.sqrt x + h) ^ 2 := by
+    rw [one_sub_tanh_sq_eq_inv_cosh_sq]; positivity
+  nlinarith [mul_le_mul_of_nonneg_right (show β * Real.sqrt x ≤ β * Real.sqrt x + h by linarith) h2]
+
+/-- `s / 3 ≤ tanh s` for `0 ≤ s` with `s ^ 2 ≤ 2`. -/
+theorem div_three_le_tanh {s : ℝ} (hs : 0 ≤ s) (hs2 : s ^ 2 ≤ 2) : s / 3 ≤ Real.tanh s := by
+  have hc : Real.cosh s ≤ 3 := by
+    refine (Real.cosh_le_exp_half_sq s).trans ?_
+    have h1 : Real.exp (s ^ 2 / 2) ≤ Real.exp 1 := Real.exp_le_exp.2 (by linarith)
+    linarith [Real.exp_one_lt_d9]
+  rw [Real.tanh_eq_sinh_div_cosh]
+  calc s / 3 ≤ s / Real.cosh s := div_le_div_of_nonneg_left hs (Real.cosh_pos s) hc
+    _ ≤ Real.sinh s / Real.cosh s :=
+        div_le_div_of_nonneg_right (Real.self_le_sinh_iff.2 hs) (Real.cosh_pos s).le
+
+/-- `x ↦ log cosh (β √x + h)` is continuous on `ℝ`. -/
+theorem continuous_log_cosh_mul_sqrt_add {β h : ℝ} :
+    Continuous fun x : ℝ => Real.log (Real.cosh (β * Real.sqrt x + h)) :=
+  (Real.continuous_cosh.comp (by fun_prop)).log fun _ => (Real.cosh_pos _).ne'
+
+/-- **(4.72)** The function `x ↦ log cosh (β √x + h)` is concave on `[0, ∞)` for `β, h ≥ 0`. -/
+theorem concaveOn_log_cosh_mul_sqrt_add {β h : ℝ} (hβ : 0 ≤ β) (hh : 0 ≤ h) :
+    ConcaveOn ℝ (Ici 0) fun x => Real.log (Real.cosh (β * Real.sqrt x + h)) := by
+  refine concaveOn_of_hasDerivWithinAt2_nonpos (convex_Ici 0)
+    (f' := fun x => β * Real.tanh (β * Real.sqrt x + h) / (2 * Real.sqrt x))
+    (f'' := fun x =>
+      β * (β * Real.sqrt x * (1 - Real.tanh (β * Real.sqrt x + h) ^ 2) -
+        Real.tanh (β * Real.sqrt x + h)) / (4 * Real.sqrt x ^ 3))
+    continuous_log_cosh_mul_sqrt_add.continuousOn ?_ ?_ ?_
+  · intro x hx
+    rw [interior_Ici] at hx ⊢
+    exact (hasDerivAt_log_cosh_mul_sqrt_add hx).hasDerivWithinAt
+  · intro x hx
+    rw [interior_Ici] at hx ⊢
+    exact (hasDerivAt_deriv_log_cosh_mul_sqrt_add hx).hasDerivWithinAt
+  · intro x hx
+    rw [interior_Ici] at hx
+    have hs : 0 < Real.sqrt x := Real.sqrt_pos.2 hx
+    have hy : 0 ≤ β * Real.sqrt x + h := by positivity
+    have ht : 0 ≤ Real.tanh (β * Real.sqrt x + h) := by
+      rw [← Real.tanh_zero]; exact monotone_tanh hy
+    have := mul_mul_sqrt_sub_tanh_le hβ hh hx
+    exact div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hβ
+      (this.trans (by nlinarith [pow_nonneg ht 3]))) (by positivity)
+
+/-- **(4.73)** For `β ≥ 1`, `h ≥ 0` and `0 < x ≤ 2`, the second derivative of
+`x ↦ log cosh (β √x + h)` is at most `-β / 256`. -/
+theorem second_deriv_log_cosh_mul_sqrt_add_le {β h x : ℝ} (hβ : 1 ≤ β) (hh : 0 ≤ h)
+    (hx : 0 < x) (hx2 : x ≤ 2) :
+    β * (β * Real.sqrt x * (1 - Real.tanh (β * Real.sqrt x + h) ^ 2) -
+        Real.tanh (β * Real.sqrt x + h)) / (4 * Real.sqrt x ^ 3) ≤ -(β / 256) := by
+  have hs : 0 < Real.sqrt x := Real.sqrt_pos.2 hx
+  have hs2 : Real.sqrt x ^ 2 ≤ 2 := by rwa [Real.sq_sqrt hx.le]
+  have hsy : Real.sqrt x ≤ β * Real.sqrt x + h := by nlinarith
+  have ht : Real.sqrt x / 3 ≤ Real.tanh (β * Real.sqrt x + h) :=
+    (div_three_le_tanh hs.le hs2).trans (monotone_tanh hsy)
+  have h3 : (Real.sqrt x / 3) ^ 3 ≤ Real.tanh (β * Real.sqrt x + h) ^ 3 :=
+    pow_le_pow_left₀ (by positivity) ht 3
+  have hN := mul_mul_sqrt_sub_tanh_le (by linarith : (0 : ℝ) ≤ β) hh hx
+  rw [div_le_iff₀ (by positivity)]
+  nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ β) (pow_pos hs 3).le,
+    mul_le_mul_of_nonneg_left (hN.trans (neg_le_neg (mul_le_mul_of_nonneg_left h3
+      (by norm_num : (0 : ℝ) ≤ 2 / 3)))) (by linarith : (0 : ℝ) ≤ β)]
+
+/-- `φ + (β / 256 / 2) x ^ 2` is concave on `[0, 2]` for `β ≥ 1`, `h ≥ 0`: this is (4.73). -/
+theorem concaveOn_log_cosh_mul_sqrt_add_add_sq {β h : ℝ} (hβ : 1 ≤ β) (hh : 0 ≤ h) :
+    ConcaveOn ℝ (Icc 0 2) fun x =>
+      Real.log (Real.cosh (β * Real.sqrt x + h)) + β / 256 / 2 * x ^ 2 := by
+  refine concaveOn_of_hasDerivWithinAt2_nonpos (convex_Icc 0 2)
+    (f' := fun x => β * Real.tanh (β * Real.sqrt x + h) / (2 * Real.sqrt x) + β / 256 * x)
+    (f'' := fun x =>
+      β * (β * Real.sqrt x * (1 - Real.tanh (β * Real.sqrt x + h) ^ 2) -
+        Real.tanh (β * Real.sqrt x + h)) / (4 * Real.sqrt x ^ 3) + β / 256)
+    (continuous_log_cosh_mul_sqrt_add.add (by fun_prop)).continuousOn ?_ ?_ ?_
+  · intro x hx
+    rw [interior_Icc] at hx ⊢
+    have := (hasDerivAt_log_cosh_mul_sqrt_add (β := β) (h := h) hx.1).add
+      (((hasDerivAt_pow 2 x).const_mul (β / 256 / 2)))
+    exact (this.congr_deriv (by simp; ring)).hasDerivWithinAt
+  · intro x hx
+    rw [interior_Icc] at hx ⊢
+    exact ((hasDerivAt_deriv_log_cosh_mul_sqrt_add (β := β) (h := h) hx.1).add
+      ((hasDerivAt_id x).const_mul (β / 256))).congr_deriv (by simp) |>.hasDerivWithinAt
+  · intro x hx
+    rw [interior_Icc] at hx
+    linarith [second_deriv_log_cosh_mul_sqrt_add_le hβ hh hx.1 hx.2.le]
+
+/-- **(4.81)--(4.82)** If `m > 0` solves `m = tanh (β m + h)`, `β ≥ 1`, `h ≥ 0`, then for all
+`x ≥ 0`,
+`log cosh (β √x + h) ≤ b + β x / 2 - (β / 512) min 1 ((x - m ^ 2) ^ 2)`,
+where `b = log cosh (β m + h) - β m ^ 2 / 2`. -/
+theorem log_cosh_mul_sqrt_add_le_of_root {β h m x : ℝ} (hβ : 1 ≤ β) (hh : 0 ≤ h) (hm : 0 < m)
+    (hroot : Real.tanh (β * m + h) = m) (hx : 0 ≤ x) :
+    Real.log (Real.cosh (β * Real.sqrt x + h)) ≤ Real.log (Real.cosh (β * m + h)) -
+      β * m ^ 2 / 2 + β * x / 2 - β / 512 * min 1 ((x - m ^ 2) ^ 2) := by
+  have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
+  have hm2 : 0 < m ^ 2 := by positivity
+  have hsq : Real.sqrt (m ^ 2) = m := Real.sqrt_sq hm.le
+  have hd := hasDerivAt_log_cosh_mul_sqrt_add (β := β) (h := h) hm2
+  rw [hsq, hroot] at hd
+  have hq := (concaveOn_log_cosh_mul_sqrt_add_add_sq hβ hh).subset
+    (Icc_subset_Icc_right (by nlinarith : m ^ 2 + 1 ≤ 2)) (convex_Icc 0 (m ^ 2 + 1))
+  have key := le_add_mul_sub_sub_min_of_concaveOn_add_sq (κ := β / 256) (by linarith) hm2
+    (by nlinarith) (concaveOn_log_cosh_mul_sqrt_add (by linarith) hh) hq hd hx
+  rw [hsq] at key
+  have h2 : β * m / (2 * m) = β / 2 := by field_simp
+  rw [h2] at key
+  nlinarith
+
+/-- For `β, h ≥ 0`, `log cosh (β p + h) ≤ log cosh (β √(p ^ 2) + h)`: the sign of `p` only
+decreases the value (evenness and monotonicity of `cosh` on `[0, ∞)`). -/
+theorem log_cosh_mul_add_le_log_cosh_mul_sqrt_sq_add {β h : ℝ} (hβ : 0 ≤ β) (hh : 0 ≤ h)
+    (p : ℝ) :
+    Real.log (Real.cosh (β * p + h)) ≤ Real.log (Real.cosh (β * Real.sqrt (p ^ 2) + h)) := by
+  refine Real.log_le_log (Real.cosh_pos _) (Real.cosh_le_cosh.2 ?_)
+  rw [Real.sqrt_sq_eq_abs, abs_of_nonneg (by positivity : 0 ≤ β * |p| + h)]
+  calc |β * p + h| ≤ |β * p| + |h| := abs_add_le _ _
+    _ = β * |p| + h := by rw [abs_mul, abs_of_nonneg hβ, abs_of_nonneg hh]
+
+end Real
