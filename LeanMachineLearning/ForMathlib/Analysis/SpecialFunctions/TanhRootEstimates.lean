@@ -17,6 +17,8 @@ properties of `tanh` are used.
 * `Real.le_of_tanh_root_of_le`: positive roots increase with `β` and `h` (4.39).
 * `Real.mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root` and
   `Real.mul_one_sub_sq_le_of_root`: `β (1 - m ^ 2)` is exponentially small in `β` (4.37).
+* `Real.one_sub_tanh_sq_le_of_abs_lt`: `1 - tanh (β (m + x) + h) ^ 2 ≤ 1 - m ^ 2 + 2 β c m ^ 2`
+  for `|x| < c m` (4.46).
 * `Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_tanh_sq` and
   `Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root`: the lower bound of (4.38).
 -/
@@ -177,5 +179,34 @@ theorem exists_mul_one_sub_sq_le_mul_exp_neg :
       calc (1 : ℝ) = m₂ * (1 / m₂) := by field_simp
         _ ≤ _ := by gcongr
     nlinarith
+
+/-- **(4.46) near the root.** If `m = tanh (β m + h)`, `m > 0`, `β > 0`, `h ≥ 0`, `0 ≤ c ≤ 1` and
+`|x| < c m`, then `1 - tanh (β (m + x) + h) ^ 2 ≤ 1 - m ^ 2 + 2 β c m ^ 2`. -/
+theorem one_sub_tanh_sq_le_of_abs_lt {β h m x c : ℝ} (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
+    (hroot : Real.tanh (β * m + h) = m) (hc : c ≤ 1) (hx : |x| < c * m) :
+    1 - Real.tanh (β * (m + x) + h) ^ 2 ≤ 1 - m ^ 2 + 2 * β * c * m ^ 2 := by
+  have hcm : 0 < c * m := lt_of_le_of_lt (abs_nonneg x) hx
+  have hc0 : 0 < c := by
+    by_contra hneg
+    exact hcm.not_ge (mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hneg) hm.le)
+  have hδ : 0 ≤ 2 * β * c * m ^ 2 := by positivity
+  rcases le_or_gt 0 x with hx0 | hx0
+  · have h1 : m ≤ Real.tanh (β * (m + x) + h) := by
+      rw [← hroot]
+      exact monotone_tanh (by nlinarith)
+    nlinarith
+  · have hxm : -x < c * m := by rwa [abs_of_neg hx0] at hx
+    have hy1 : 0 ≤ β * (m + x) + h := by nlinarith [mul_pos hβ hcm, mul_nonneg hβ.le hm.le]
+    have ht0 : 0 ≤ Real.tanh (β * (m + x) + h) := by
+      rw [← Real.tanh_zero]; exact monotone_tanh hy1
+    have ht1 : Real.tanh (β * (m + x) + h) ≤ m := by
+      rw [← hroot]; exact monotone_tanh (by nlinarith)
+    have h2 := abs_tanh_sub_tanh_le (β * m + h) (β * (m + x) + h)
+    rw [hroot, abs_of_nonneg (by linarith)] at h2
+    have h3 : β * m + h - (β * (m + x) + h) = β * -x := by ring
+    rw [h3, abs_of_nonneg (by nlinarith)] at h2
+    have h4 : m - Real.tanh (β * (m + x) + h) ≤ β * c * m := by
+      nlinarith [mul_lt_mul_of_pos_left hxm hβ]
+    nlinarith [mul_nonneg hm.le ht0]
 
 end Real

@@ -89,6 +89,35 @@ private theorem failure_bound_le {ρ N : ℝ} (M : ℕ) (hρ0 : 0 < ρ) (hρ1 : 
         rw [le_div_iff₀ (by positivity)]
         nlinarith
 
+/-- **The full-array bound (A.56).** Let `ζ : ι × κ → Ω → ℤˣ` have the first pattern `k₀`
+identically one and the other entries independent uniform signs, with rows `η i ω = (ζ (i, k))ₖ`.
+If `0 < ρ ≤ 1` and `M ≤ ρ ^ 2 N / 819200` (`N = |ι|`, `M = |κ|`), then
+`∑ i, ⟪η i, v⟫ ^ 2 ≤ N (1 + ρ) ‖v‖ ^ 2` fails for some `v` with probability at most
+`K exp (-N / K)`, `K = 204800 / ρ ^ 2`. -/
+theorem measureReal_exists_sum_sq_inner_gt_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
+    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1)
+    (hload : (Fintype.card κ : ℝ) ≤ ρ ^ 2 / 819200 * Fintype.card ι) :
+    P.real {ω | ∃ v : EuclideanSpace ℝ κ, Fintype.card ι * (1 + ρ) * ‖v‖ ^ 2 <
+        ∑ i, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), v⟫ ^ 2} ≤
+      204800 / ρ ^ 2 * Real.exp (-((Fintype.card ι : ℝ) * ρ ^ 2 / 204800)) := by
+  have hpiv_bound := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv hind hlaw
+    Finset.univ ((Fintype.card ι : ℝ) * ρ / 8)
+  rw [Finset.card_univ] at hpiv_bound
+  refine le_trans (measureReal_mono ?_ (measure_ne_top _ _))
+    (hpiv_bound.trans (failure_bound_le (Fintype.card κ) hρ0 hρ1 (Nat.cast_nonneg _) hload))
+  rintro ω ⟨v, hv⟩
+  by_contra hnot
+  rw [Set.mem_ofPred_eq, not_lt] at hnot
+  have := ProbabilityTheory.sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
+    (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) Finset.univ
+    (t := (Fintype.card ι : ℝ) * ρ) (by linarith) v
+  rw [Finset.card_univ] at this
+  linarith
+
 /-- **Theorem 4.2.4 (probability).** Let `ζ : ι × κ → Ω → ℤˣ` have the first pattern `k₀`
 identically one and the other entries independent uniform signs, with rows
 `η i ω = (ζ (i, k))ₖ`. If `0 < β < 1` and `M ≤ (1 - β) ^ 2 N / 819200` (`N = |ι|`, `M = |κ|`),
@@ -106,29 +135,16 @@ theorem measureReal_not_concaveOn_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ
             EuclideanSpace ℝ κ), z⟫ + h i)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2 +
           β * (1 - β) ^ 2 / 2 * Fintype.card ι * ‖z‖ ^ 2} ≤
       204800 / (1 - β) ^ 2 * Real.exp (-((Fintype.card ι : ℝ) * (1 - β) ^ 2 / 204800)) := by
-  set N : ℝ := (Fintype.card ι : ℝ) with hN
-  set ρ : ℝ := 1 - β with hρ
-  have hρ0 : 0 < ρ := by linarith
-  have hρ1 : ρ ≤ 1 := by linarith
-  have hpiv_bound := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv hind hlaw
-    Finset.univ (N * ρ / 8)
-  rw [Finset.card_univ] at hpiv_bound
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _))
-    (hpiv_bound.trans (failure_bound_le (Fintype.card κ) hρ0 hρ1 (Nat.cast_nonneg _) hload))
+    (measureReal_exists_sum_sq_inner_gt_le k₀ hpiv hind hlaw (ρ := 1 - β) (by linarith)
+      (by linarith) hload)
   intro ω hω
   by_contra hnot
-  rw [Set.mem_ofPred_eq, not_lt] at hnot
-  set η : ι → EuclideanSpace ℝ κ := fun i => WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ)
-    with hη
-  set T : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ := ∑ i ∈ Finset.univ,
-    ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ)) with hT
-  refine hω (concaveOn_univ_sum_log_cosh_sub_add_sq_norm_of_sum_sq_inner_le η h
-    (ρ := ρ) (κ := β * ρ ^ 2 / 2) (fun v => ?_) ?_)
-  · have := ProbabilityTheory.sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le η Finset.univ
-      (t := N * ρ) (by rw [← hT]; linarith) v
-    rw [Finset.card_univ] at this
-    linarith
-  · have : β * (1 - β * (1 + ρ)) = β * ρ ^ 2 := by rw [hρ]; ring
-    linarith
+  rw [Set.mem_ofPred_eq, not_exists] at hnot
+  refine hω (concaveOn_univ_sum_log_cosh_sub_add_sq_norm_of_sum_sq_inner_le
+    (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) h
+    (ρ := 1 - β) (κ := β * (1 - β) ^ 2 / 2) (fun v => not_lt.1 (hnot v)) ?_)
+  have : β * (1 - β * (1 + (1 - β))) = β * (1 - β) ^ 2 := by ring
+  linarith
 
 end SpinGlasses

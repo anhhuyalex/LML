@@ -928,3 +928,49 @@ By Corollary~\ref{cor:sg-tal:hop-concave} with $a=N(\beta-2\kappa)$ it is enough
 \begin{remark}[Comparison with the book, Theorem~4.2.4]\label{rem:sg-tal:hop-concave-beta-lt-one}
 The book writes $\kappa=\beta(1-\beta)^2$, but $D^2\psi\le-\beta(1-\beta)^2N\|v\|^2$ only gives concavity of $\psi+\kappa N\|z\|^2$ for $\kappa\le\beta(1-\beta)^2/2$, because the second derivative of $\kappa N\|z\|^2$ is $2\kappa N\|v\|^2$. The Lean statement uses $\kappa=\beta(1-\beta)^2/2$. The universal constant $L=819200$ and $K$ are explicit; the book's ``$\alpha\le(\beta-1)^2/L$'' is the load hypothesis. No scalar root is needed since $1-\tanh^2\le1$.
 \end{remark}
+
+\begin{lemma}[Elementary estimates used in the row selection]\label{lem:sg-tal:hop-selection-estimates}
+  \lean{Nat.cast_choose_le_exp_one_mul_div_pow,
+        Nat.cast_choose_le_exp_of_exp_one_mul_div_le,
+        Real.twentyFive_le_exp_four,
+        Real.twentyFive_pow_le_exp,
+        Real.two_mul_exp_one_mul_div_sq_le_exp}
+  \leanok
+For $0<j$, $\binom nj\le(en/j)^j$; if moreover $en/j\le e^{l}$ and $jl\le A$ then $\binom nj\le e^A$. Further $25\le e^4$, so $25^M\le e^{4M}$, and for $0<a\le1$ and $l=4(1+\log\frac1a)$ one has $2el/a^2\le e^{l}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Combine $\binom nj\le n^j/j!$ with $j^j/j!\le e^j$ (the exponential series). For $25\le e^4$ use $e>2.7$. For the last estimate $e^l=e^4a^{-4}$, $1+\log\frac1a\le\frac1a$, and $8e\le25\le e^4$.
+\end{proof}
+
+\begin{lemma}[Deterministic selection]\label{lem:sg-tal:hop-selection}
+  \lean{SpinGlasses.sum_sq_inner_filter_le_of_good,
+        ProbabilityTheory.inner_sum_rankOne_sub_symm,
+        ProbabilityTheory.sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le}
+  \leanok
+\talsource{Section~4.2, Proposition~4.2.6, the deterministic part}
+Let $r_i$ be vectors, $j\le N$, $t\in\mathbb R$ and $b\ge0$. Suppose that $\sum_{i\in J}\langle r_i,v\rangle^2\le(j+t)\|v\|^2$ for all $v$ and all $J$ with $|J|=j$, and $t<j(b^2-1)$. Then for every $w\ne0$ and every $v$, $\sum_{i\in J(w)}\langle r_i,v\rangle^2\le(j+t)\|v\|^2$, where $J(w)=\{i:b\|w\|\le|\langle r_i,w\rangle|\}$.
+Moreover $\|\sum_{i\in J}(r_i\otimes r_i-\mathrm{id})\|\le t$ implies $\sum_{i\in J}\langle r_i,v\rangle^2\le(|J|+t)\|v\|^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+If $|J(w)|\ge j$ pick $J\subseteq J(w)$ with $|J|=j$. Then $jb^2\|w\|^2\le\sum_{i\in J}\langle r_i,w\rangle^2\le(j+t)\|w\|^2$, so $t\ge j(b^2-1)$, a contradiction. Hence $|J(w)|<j$; extend $J(w)$ to a set $J$ of size $j$ and use that all terms are nonnegative. For the last claim, $\langle v,(\sum_i r_i\otimes r_i-\mathrm{id})v\rangle=\sum_i\langle r_i,v\rangle^2-|J|\|v\|^2\le\|\cdot\|\,\|v\|^2$.
+\end{proof}
+
+\begin{theorem}[Rows selected by a large projection]\label{thm:sg-tal:hop-selection}
+  \lean{SpinGlasses.measureReal_exists_sum_sq_inner_filter_gt_le}
+  \leanok
+  \uses{thm:sg-tal:hop-sign-gram-pivot, lem:sg-tal:hop-selection, lem:sg-tal:hop-selection-estimates}
+\talsource{Section~4.2, Proposition~4.2.6}
+Let the first pattern be identically $1$ and the other entries independent uniform signs, $0<a<1$, $b\ge100\sqrt{\log(2/a)}$ and $M\le Na^2$. Then with probability at least $1-4\exp(-Na^2)$, for all $w\ne0$ and all $v$,
+\[
+\sum_{i\in J(w)}\langle\eta_i,v\rangle^2\le801\,Na^2\|v\|^2,\qquad J(w)=\{i:|\langle\eta_i,w\rangle|\ge b\|w\|\}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Put $A=Na^2$, $\lambda=4(1+\log\frac1a)$. If $A<2\lambda$, then $M\le A<b^2$ and every row has $|\langle\eta_i,w\rangle|\le\sqrt M\|w\|<b\|w\|$, so $J(w)=\emptyset$. Otherwise let $j=\lfloor A/\lambda\rfloor$; then $A/2\lambda\le j\le A$ and $\binom Nj\le e^{A}$. By Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} with $s=100A$, the probability that some $j$-subset has $\|\sum_{i\in J}(\eta_i\otimes\eta_i-\mathrm{id})\|>800A$ is at most $\binom Nj\,4\cdot25^Me^{-\min(s^2/1600j,\,s/16)}\le4e^{-A}$, using $\min\ge\frac{25}4A$, $25^M\le e^{4A}$. On the complement Lemma~\ref{lem:sg-tal:hop-selection} with $t=800A$ applies, since $j(b^2-1)\ge\frac A{2\lambda}\cdot1600\lambda>800A$ by $b^2\ge10^4(\log2+\log\frac1a)$; finally $j+800A\le801A$.
+\end{proof}
+\begin{remark}[Comparison with the book, Proposition~4.2.6]\label{rem:sg-tal:hop-selection}
+The book states the result for ``numbers $L$ and $L_1$'', $\alpha\le a^2$ and the failure probability $L\exp(-Na^2)$; Lean gives $L_1=100$, constant $801$ in (4.40) and $L=4$. The book takes $j$ maximal with $j\log(eN/j)\le A$ and argues by maximality; the Lean proof uses the explicit $j=\lfloor A/\lambda\rfloor$ instead, which avoids the maximality argument and replaces the book's branch $j=0$ by the branch $A<2\lambda$ (rows too short to be selected). The statement is for $w\ne0$ only (for $w=0$ the set $J(0)$ is everything). The book's hypothesis $\alpha\le a^2$ is the hypothesis $M\le Na^2$; the first pattern is deterministic, so the law is transported from the fully independent array (Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot}).
+\end{remark}
