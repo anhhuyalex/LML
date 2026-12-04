@@ -901,12 +901,14 @@ A uniform sign has mean zero and square one, so Lemma~\ref{lem:sg-tal:hop-bounde
 
 \begin{theorem}[Sign rows with the first pattern equal to one]\label{thm:sg-tal:hop-sign-gram-pivot}
   \lean{SpinGlasses.measureReal_array_mem_eq_of_pivot,
+        SpinGlasses.sign_row_flip_eq_smul,
+        SpinGlasses.inner_sq_sign_row_flip,
         SpinGlasses.measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot,
         SpinGlasses.measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot}
   \leanok
   \uses{thm:sg-tal:hop-sign-gram}
 \talsource{Section~4.1, (4.20), and Appendix~A.9, (A.60)}
-Let $\zeta_{i,k}$ be signs such that the column $k_0$ is identically $1$ and the entries with $k\ne k_0$ are independent and uniform. Then the bounds of Theorem~\ref{thm:sg-tal:hop-sign-gram} hold for the rows $R_i=(\zeta_{i,k})_k$ (in particular, with $\binom{|I|}j$ and the exponent for $|J|=j$), although $\langle R_i,x\rangle$ is not centered.
+Let $\zeta_{i,k}$ be signs such that the column $k_0$ is identically $1$ and the entries with $k\ne k_0$ are independent and uniform. Then the bounds of Theorem~\ref{thm:sg-tal:hop-sign-gram} hold for the rows $R_i=(\zeta_{i,k})_k$ (in particular, with $\binom{|I|}j$ and the exponent for $|J|=j$), although $\langle R_i,x\rangle$ is not centered. More generally, for every set $E$ of arrays, $\mathbb P(\zeta\in E)=\mathbb P(a\mapsto(a_{i,k_0}a_{i,k})_{i,k}\in E)$ for a fully independent uniform array $a$ (\texttt{measureReal\_array\_mem\_eq\_of\_pivot}); multiplying a row by its pivot sign $\pm1$ does not change its squared projections.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1175,6 +1177,7 @@ The book asserts concavity of $\varphi$ and $\varphi''\le-\beta/L$ for $x\le2$ w
   \uses{thm:sg-tal:hop-hs-density}
 \talsource{Section~4.3, (4.57)--(4.58); Section~4.2, Lemma~4.2.1}
 Let $\beta>0$, $N>0$, $h_i\in\mathbb R$ and rows $\eta_i$ in a finite dimensional real inner product space $E$ (the Hopfield model is $E=\mathbb R^\kappa$ with sign rows $\eta_{ik}$). Put $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i$, let $G'$ be the image under $m$ of the Gibbs measure $\mathrm{count.tilted}(f)$ with $f(\sigma)=\frac{\beta N}2\|m(\sigma)\|^2+\sum_ih_i\sigma_i$ (this is $-H(\sigma)$ for sign rows, by \texttt{neg\_hopfieldHamiltonian\_eq\_magnetization}), and $\gamma$ the Gaussian of variance $1/(\beta N)$. Then $\bar G=G'*\gamma$ has Lebesgue density $\exp\psi(z)/\int\exp\psi$, $\psi(z)=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,z\rangle+h_i)-\frac{\beta N}2\|z\|^2$. In particular $\bar G(A)=\int_A\exp\psi/\int\exp\psi\le1$ for measurable $A$, which is (4.58). The Lean name \texttt{hopfieldSmoothedGibbs} abbreviates $\bar G=G'*\gamma$.
+\end{theorem}
 \begin{proof}
   \leanok
 The image of a tilted counting measure is $(\sum_b e^{f(b)})^{-1}\sum_a e^{f(a)}\delta_{m(a)}$ (compare the two sides on $\int\varphi$). By Theorem~\ref{thm:sg-tal:hop-hs-density} the unnormalized convolution has density $K\exp\psi$ with $K=(\beta N/2\pi)^{d/2}2^N$ and total mass $\sum_\sigma w(\sigma)=K\int\exp\psi$; dividing by the total mass gives the density $\exp\psi/\int\exp\psi$. The weights are $w(\sigma)=e^{f(\sigma)}$, and the measurability of $\omega\mapsto\bar G_\omega(A)$ for measurable sign patterns follows because it depends on the patterns only through a finite space.
@@ -1423,4 +1426,164 @@ With $a\ge\frac23m^2$ and $\beta\ge1$, $N\beta am^2/8\ge Nm^4/12$; with $\ell=\m
 \end{proof}
 \begin{remark}[Comparison with the book, Proposition~4.3.6]\label{rem:sg-tal:hop-far-mass}
 The book states $\mathbb E\bar G(A)\le K\exp(-N/K)$ with $K$ depending on $\beta,h$ and $\alpha\le m^{*4}/L$, via the events ``overwhelming probability'' with unspecified constants. Lean makes both probabilities explicit in $m$: failure probability $4\exp(-6N(m^2/15360)^2)$ and mass $\exp(-Nm^4/24)$; as $m>0$ depends only on $(\beta,h)$ both are of the form $K\exp(-N/K)$. The book's split of $\frac{N\beta a}{16}\|z\|^2$ into halves gives $(8/a)^{M/2}$; Lean splits the exponent as $\frac{N\beta a}{32}\|z\|^2$ for both terms and the factor $a$ cancels exactly against (4.71) (the book uses $a^*\ge m^{*2}/L$ from (4.38) instead). The book takes $\beta>1$; Lean takes $\beta\ge1$ in the load statements ($\beta\ge1$ is used only to bound $\beta m^4\ge m^4$) and $\beta>0$ in the integral bound (4.79). The signs are required measurable only for the expected-mass form. The Lean statement is for constant field $h$, as the root $m=\tanh(\beta m+h)$ requires.
+\end{remark}
+
+\begin{lemma}[{Lower tail of a sum of independent variables in $[0,1]$, uniformly over a finite family; Lemma~4.3.9}]\label{lem:sg-tal:hop-truncated-lower-tail}
+  \lean{Real.exp_neg_le_one_sub_div_two,
+        ProbabilityTheory.integrable_exp_neg_mul_of_nonneg,
+        ProbabilityTheory.mgf_neg_one_le_exp_neg_half,
+        ProbabilityTheory.measureReal_sum_le_le_exp,
+        ProbabilityTheory.measureReal_exists_sum_le_le_exp}
+  \leanok
+\talsource{Section~4.3, Lemma~4.3.9}
+Let $(\Omega,\mathbb P)$ be a probability space, $\iota$ a finite set and $A$ a finite set. For $v\in A$ let $(X_{v,i})_{i\in\iota}$ be independent real random variables with $0\le X_{v,i}\le1$ almost surely; there is no assumption on the joint law over $v$ and no identical distribution in $i$. Put $S_v=\sum_i\mathbb EX_{v,i}$. Then
+\begin{enumerate}
+\item for one $v$ and every $a\in\mathbb R$, $\mathbb P(\sum_iX_{v,i}\le a)\le\exp(a-S_v/2)$;
+\item for every $t\in\mathbb R$, with probability at least $1-e^{-t}$, simultaneously for all $v\in A$,
+\[
+\sum_iX_{v,i}>\frac{S_v}2-\log|A|-t .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For $x\in[0,1]$, $e^{-x}\le(1+x)^{-1}\le1-x/2\le e^{-x/2}$, so $\mathbb Ee^{-X}\le\exp(-\mathbb EX/2)$ for $0\le X\le1$. By independence $\mathbb Ee^{-\sum_iX_{v,i}}=\prod_i\mathbb Ee^{-X_{v,i}}\le e^{-S_v/2}$, and Markov's inequality for $e^{-\sum X}$ gives (1). For (2) take $a=S_v/2-\log|A|-t$ in (1), which bounds the failure probability at $v$ by $e^{-t}/|A|$, and add over $v\in A$ (the case $A=\emptyset$ is trivial).
+\end{proof}
+\begin{remark}[Comparison with the book, Lemma~4.3.9]\label{rem:sg-tal:hop-truncated-lower-tail}
+The book takes i.i.d.\ $X_i=\min(d,((\eta_i\cdot z)^2-m^{*2})^2)$ at each test point $z$ and proves $\sum_iX_i\ge\frac N4R_d(z)-\log\operatorname{card}A-\log C$ with probability at least $1-1/C$, after restricting to the set $A_1$ of points where $\frac N4R_d\ge\log\operatorname{card}A+\log C$ (otherwise the claim is trivial). Lean proves the same statement with $S_v/2$ in place of $N R_d/4$ and $t=\log C$, with no restriction to $A_1$: the Chernoff bound at $-1$ is applied at the shifted threshold $S_v/2-\log|A|-t$ directly. The factor $\frac12$ is stronger than the book's $\frac14$, because $S_v\ge0$. Only independence in $i$ is used, so the statement covers non-identically distributed rows.
+\end{remark}
+
+\begin{lemma}[Variation of the truncated penalty with the test point; Lemma~4.3.10]\label{lem:sg-tal:hop-truncated-variation}
+  \lean{ProbabilityTheory.min_sq_eq_sq_min_sqrt,
+        ProbabilityTheory.abs_min_sq_sub_min_sq_le,
+        ProbabilityTheory.abs_min_sq_sub_sq_sub_min_sq_sub_sq_le,
+        ProbabilityTheory.abs_sum_min_sq_sub_sq_sub_le,
+        ProbabilityTheory.abs_sum_min_inner_sq_sub_le_of_gram,
+        ProbabilityTheory.abs_integral_min_sq_sub_sq_sub_le}
+  \leanok
+\talsource{Section~4.3, Lemma~4.3.10, (4.86)--(4.89)}
+Let $d\ge0$, $c\in\mathbb R$ and $f_c(a)=\min(d,(a^2-c)^2)$. 
+\begin{enumerate}
+\item $|\min(d,x^2)-\min(d,y^2)|\le2\sqrt d\,|x-y|$ and $|f_c(a)-f_c(b)|\le2\sqrt d\,|a-b|(|a|+|b|)$.
+\item For $a,b\in\mathbb R^\iota$ ($\iota$ finite), $\bigl|\sum_if_c(a_i)-\sum_if_c(b_i)\bigr|\le2\sqrt d\,\|a-b\|\,(\|a\|+\|b\|)$ (Euclidean norms).
+\item (Gram form of (4.87).) If vectors $\eta_i$ in a real inner product space satisfy $\sum_i\langle\eta_i,w\rangle^2\le\Lambda\|w\|^2$ for all $w$, then $\bigl|\sum_if_c(\langle\eta_i,z_1\rangle)-\sum_if_c(\langle\eta_i,z_2\rangle)\bigr|\le2\sqrt d\,\Lambda\,\|z_1-z_2\|(\|z_1\|+\|z_2\|)$.
+\item (Expectation form, (4.86).) If $Y$ is a random vector with $\langle Y,w\rangle\in L^2$ and $\mathbb E\langle Y,w\rangle^2\le q\|w\|^2$ for all $w$, then $|\mathbb Ef_c(\langle Y,z_1\rangle)-\mathbb Ef_c(\langle Y,z_2\rangle)|\le2\sqrt d\,q\,\|z_1-z_2\|(\|z_1\|+\|z_2\|)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) $\min(d,x^2)=\min(\sqrt d,|x|)^2$, truncation at $\sqrt d$ is $1$-Lipschitz and $\min(\sqrt d,|x|)+\min(\sqrt d,|y|)\le2\sqrt d$; for the second claim apply this with $x=a^2-c$, $y=b^2-c$ and $|a^2-b^2|\le|a-b|(|a|+|b|)$. (2) Sum (1) and apply the Cauchy--Schwarz inequality to $\sum_i|a_i-b_i||a_i|$ and $\sum_i|a_i-b_i||b_i|$. (3) Apply (2) to $a_i=\langle\eta_i,z_1\rangle$, $b_i=\langle\eta_i,z_2\rangle$: the Gram bound gives $\|a-b\|\le\sqrt\Lambda\|z_1-z_2\|$, $\|a\|\le\sqrt\Lambda\|z_1\|$, $\|b\|\le\sqrt\Lambda\|z_2\|$. (4) Integrate (1) with $a=\langle Y,z_1\rangle$, $b=\langle Y,z_2\rangle$ and use $\mathbb E|\langle Y,z_1-z_2\rangle||\langle Y,z_j\rangle|\le q\|z_1-z_2\|\|z_j\|$ (Cauchy--Schwarz).
+\end{proof}
+\begin{remark}[Comparison with the book, Lemma~4.3.10]\label{rem:sg-tal:hop-truncated-variation}
+The book assumes $d\le1$ (not needed here) and bounds the left side of (4.87) by $NL\sqrt d\,\|z_1-z_2\|(\|z_1\|+\|z_2\|)$ ``with overwhelming probability'', when (4.44) holds. Lean makes (4.44) the hypothesis $\sum_i\langle\eta_i,w\rangle^2\le\Lambda\|w\|^2$ (so the constant is $2\sqrt d\Lambda$, and $\Lambda\le LN$ on the event (4.44)) and proves (4.86) with the constant $2\sqrt d\,q$, $q=1$ for sign rows.
+\end{remark}
+
+\begin{theorem}[Uniform lower bound for the truncated sum over a ball; Proposition~4.3.8]\label{thm:sg-tal:hop-truncated-ball}
+  \lean{ProbabilityTheory.measureReal_exists_ball_sum_min_sq_lt_le_exp,
+        SpinGlasses.measureReal_exists_ball_sum_min_sq_lt_le_exp_of_pivot}
+  \leanok
+  \uses{lem:sg-tal:hop-truncated-lower-tail, lem:sg-tal:hop-truncated-variation,
+        lem:sg-tal:st-gaussian-norm, thm:sg-tal:hop-sign-gram-pivot}
+\talsource{Section~4.3, Proposition~4.3.8}
+Let $\eta_1,\dots,\eta_N$ be independent random vectors in a finite-dimensional real inner product space $E$ with $\mathbb E\langle\eta_i,w\rangle^2\le q\|w\|^2$, let $0\le d\le1$, $c\in\mathbb R$, $\varepsilon>0$, and let $B=\bar B(z_0,\rho)$ be a ball whose points have norm at most $r$. Let $G$ be an event on which $\sum_i\langle\eta_i,w\rangle^2\le\Lambda\|w\|^2$ for all $w$. Then for every $t$, with probability at least $1-e^{-t}$ the following holds on $G$: for all $z\in B$,
+\[
+\sum_i\min\bigl(d,(\langle\eta_i,z\rangle^2-c)^2\bigr)\ge\frac12\sum_i\mathbb E\min\bigl(d,(\langle\eta_i,z\rangle^2-c)^2\bigr)-\dim E\log\Bigl(1+\frac\rho\varepsilon\Bigr)-t-\bigl(8\Lambda+4Nq\bigr)\sqrt d\,\varepsilon r .
+\]
+For the Hopfield sign array $\zeta$ (the first pattern identically $1$, the others independent uniform), with $R_d(z)=\mathbb E\min(d,(\langle\xi,z\rangle^2-c)^2)$ for a uniform sign row $\xi\in\{\pm1\}^\kappa$, the same holds with $\frac N2R_d(z)$ in place of the sum of expectations, $|\kappa|$ in place of $\dim E$, $q=1$, and the event $G=\{\sum_i\langle\zeta_i,w\rangle^2\le\Lambda\|w\|^2\ \forall w\}$ built in.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take a $2\varepsilon$-net $A_0$ of $\bar B(0,\rho)$ with $|A_0|\le(1+\rho/\varepsilon)^{\dim E}$ (Lemma~\ref{lem:sg-tal:st-gaussian-norm}) and let $A=z_0+A_0\subset B$. The variables $X_{v,i}=\min(d,(\langle\eta_i,v\rangle^2-c)^2)\in[0,1]$, $v\in A$, are independent in $i$, so Lemma~\ref{lem:sg-tal:hop-truncated-lower-tail}(2) shows that with probability at least $1-e^{-t}$, for all $v\in A$, $\sum_iX_{v,i}>\frac12\sum_i\mathbb EX_{v,i}-\log|A|-t$ and $\log|A|\le\dim E\log(1+\rho/\varepsilon)$. Given $z\in B$ pick $v\in A$ with $\|z-v\|\le2\varepsilon$; both have norm at most $r$. On $G$, Lemma~\ref{lem:sg-tal:hop-truncated-variation}(3) bounds $\sum_iX_{z,i}-\sum_iX_{v,i}$ below by $-8\sqrt d\,\Lambda\varepsilon r$, and (4) bounds $\sum_i\mathbb EX_{z,i}-\sum_i\mathbb EX_{v,i}$ above by $8\sqrt d\,Nq\varepsilon r$; combine. For the sign array, the event and the sum of expectations depend on the rows only through the squared projections, which do not change when a row is multiplied by its pivot sign; hence by Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} the probability is that for a fully independent uniform array, where $\mathbb E\langle\xi,w\rangle^2=\|w\|^2$ and every $\mathbb E\min(d,(\langle\eta_i,z\rangle^2-c)^2)=R_d(z)$.
+\end{proof}
+\begin{remark}[Comparison with the book, Proposition~4.3.8]\label{rem:sg-tal:hop-truncated-ball}
+The book writes $\sum_i\ge\frac N4\bigl(R_d(z)-4\alpha\log(1+\rho/\varepsilon)-L\varepsilon m^*\sqrt d\bigr)$ for $z\in B\subset\{\|z\|\le2m^*\}$ with overwhelming probability, $C=\exp(N\varepsilon m^*\sqrt d)$ and $\alpha=M/N$. Lean states the bound with explicit remainder terms in the form above: with $t=N\varepsilon m^*\sqrt d$, $r=2m^*$ and $\Lambda\le LN$ the three error terms $\dim E\log(1+\rho/\varepsilon)$, $t$ and $(8\Lambda+4N)\sqrt d\varepsilon r$ are $M\log(1+\rho/\varepsilon)+L'N\varepsilon m^*\sqrt d$, and the main term is $\frac N2R_d$ instead of $\frac N4R_d$ (both are lower bounds up to the same error because $R_d\ge0$). The ball may be centred at any $z_0$, the independent rows need not be identically distributed, and $d\le1$ is used only for $X_{v,i}\le1$. The failure event for the Gram bound (4.44) is not part of the statement; it is intersected with $G$.
+\end{remark}
+
+\begin{theorem}[Paley--Zygmund inequality and the truncated mean, (A.80)]\label{thm:sg-tal:hop-paley-zygmund}
+  \lean{ProbabilityTheory.integral_sq_le_four_mul_integral_sq_mul_measureReal_ge,
+        ProbabilityTheory.min_div_le_integral_min_of_integral_sq_le}
+  \leanok
+\talsource{Appendix~A.12, Proposition~A.12.1, (A.80)}
+Let $X\ge0$ be a measurable random variable in $L^2$ on a probability space. Then
+\[
+(\mathbb EX)^2\le4\,\mathbb EX^2\;\mathbb P\bigl(X\ge\tfrac12\mathbb EX\bigr).
+\]
+Consequently, if $\mathbb EX^2\le C(\mathbb EX)^2$ with $C>0$, then for every $d\ge0$,
+$\mathbb E\min(d,X)\ge\min\bigl(d,\tfrac12\mathbb EX\bigr)/(4C)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $A=\{X\ge\mathbb EX/2\}$. Then $X\le X\mathbf 1_A+\mathbb EX/2$, so $\mathbb EX/2\le\mathbb E[X\mathbf 1_A]\le(\mathbb EX^2)^{1/2}\mathbb P(A)^{1/2}$ by the Cauchy--Schwarz inequality; square. For the consequence, $\min(d,X)\ge\min(d,\mathbb EX/2)\mathbf 1_A$ and $\mathbb P(A)\ge(\mathbb EX)^2/(4\mathbb EX^2)\ge1/(4C)$ (if $\mathbb EX=0$ the claim is trivial).
+\end{proof}
+
+\begin{theorem}[Fourth moment of a sign polynomial (Bonami), (4.107)]\label{thm:sg-tal:hop-sign-chaos}
+  \lean{ProbabilityTheory.walsh,
+        ProbabilityTheory.expect_walsh_mul_walsh,
+        ProbabilityTheory.expect_sq_sum_walsh,
+        ProbabilityTheory.sqrt_expect_pow_four_sum_walsh_le}
+  \leanok
+\talsource{Section~4.3, proof of Lemma~4.3.12, (4.107)}
+Let $\kappa$ be a finite set, $u$ uniform in $\{\pm1\}^\kappa$ and $w_S(u)=\prod_{k\in S}u_k$. The $w_S$ are orthonormal, so $\mathbb E\bigl(\sum_Sc_Sw_S\bigr)^2=\sum_Sc_S^2$, and
+\[
+\Bigl(\mathbb E\Bigl(\sum_{S\subset T}c_Sw_S\Bigr)^4\Bigr)^{1/2}\le\sum_{S\subset T}3^{|S|}c_S^2 .
+\]
+In particular, a polynomial $P$ of degree at most $2$ satisfies $\mathbb EP^4\le81(\mathbb EP^2)^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Orthonormality: if $S\ne T$ pick $a$ in the symmetric difference; flipping $u_a$ changes the sign of $w_Sw_T$, so its mean vanishes. For the bound, induct on $|T|$: write $P=p+u_aq$ with $p,q$ not depending on $u_a$. Since $u_a$ is symmetric and independent of $(p,q)$, $\mathbb EP^4=\mathbb Ep^4+6\mathbb Ep^2q^2+\mathbb Eq^4\le(\|p\|_4+3\|q\|_4)^2$ by the Cauchy--Schwarz inequality, i.e.\ $\|P\|_4\le\|p\|_4+3\|q\|_4$, and the induction hypothesis gives the claim because $|S\cup\{a\}|=|S|+1$. For degree at most $2$, the right side is at most $9\sum_Sc_S^2=9\mathbb EP^2$.
+\end{proof}
+
+\begin{theorem}[Truncated mean of a squared sign projection, Lemma~4.3.12]\label{thm:sg-tal:hop-truncated-mean}
+  \lean{ProbabilityTheory.integral_pi_uniformOn_units_eq_expect,
+        ProbabilityTheory.sq_sum_eq_sum_sq_add_two_mul_sum_powersetCard_two,
+        ProbabilityTheory.min_div_le_integral_min_inner_sq_sub_sq}
+  \leanok
+  \uses{thm:sg-tal:hop-paley-zygmund, thm:sg-tal:hop-sign-chaos}
+\talsource{Section~4.3, Lemma~4.3.12}
+Let $u$ be uniform in $\{\pm1\}^\kappa$, $z\in\mathbb R^\kappa$, $c\in\mathbb R$ and $d\ge0$. Then
+\[
+\mathbb E\min\bigl(d,(\langle u,z\rangle^2-c)^2\bigr)\ge\frac1{648}\min\Bigl(d,\bigl(\|z\|^2-c\bigr)^2+\|z\|^4-\sum_kz_k^4\Bigr).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Since $u_k^2=1$, $\langle u,z\rangle^2-c=(\|z\|^2-c)+2\sum_{|S|=2}z_Sw_S(u)$ with $z_S=\prod_{k\in S}z_k$ (square of a sum). By orthonormality, $\mathbb EP^2=(\|z\|^2-c)^2+4\sum_{|S|=2}z_S^2=(\|z\|^2-c)^2+2b$, with $b=\|z\|^4-\sum_kz_k^4=2\sum_{|S|=2}z_S^2\ge0$, and by Theorem~\ref{thm:sg-tal:hop-sign-chaos} $\mathbb EP^4\le81(\mathbb EP^2)^2$. Apply Theorem~\ref{thm:sg-tal:hop-paley-zygmund} to $X=P^2$ with $C=81$: $\mathbb E\min(d,X)\ge\min(d,\frac12((\|z\|^2-c)^2+2b))/324$, and $\min(d,\frac12(a+2b))\ge\frac12\min(d,a+b)$ for $a,b\ge0$, $d\ge0$.
+\end{proof}
+\begin{remark}[Comparison with the book, Lemma~4.3.12]\label{rem:sg-tal:hop-truncated-mean}
+The Lean statement gives the explicit constant $1/648=1/(8\cdot81)$ in place of a universal constant $L$ and holds for an arbitrary finite index set $\kappa$ and the uniform product measure, and is stated for $\min(d,\cdot)$ with every $d\ge0$.
+\end{remark}
+
+\begin{theorem}[A vector with small off-diagonal mass lies near a signed basis vector; Lemma~4.3.11, (4.94)--(4.101)]\label{thm:sg-tal:hop-near-axis}
+  \lean{EuclideanSpace.norm_sq_sub_smul_single,
+        EuclideanSpace.exists_norm_sub_smul_single_lt}
+  \leanok
+\talsource{Section~4.3, proof of Lemma~4.3.11, (4.94)--(4.101)}
+Let $z\in\mathbb R^\kappa$ ($\kappa$ finite), $m>0$ and $0<\xi\le1$. If
+\[
+\bigl(\|z\|^2-m^2\bigr)^2+\|z\|^4-\sum_kz_k^4\le\frac{\xi^2m^4}{16},
+\]
+then $\|z-m e_k\|<\xi m$ or $\|z+m e_k\|<\xi m$ for some $k$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The condition gives $|\|z\|^2-m^2|\le\xi m^2/4$ (so $\|z\|^2\ge3m^2/4$) and $\|z\|^4-\sum_kz_k^4\le\xi^2m^4/16$. For $k$ maximizing $z_k^2$, $\sum_lz_l^4\le z_k^2\|z\|^2$, so $\|z\|^2(\|z\|^2-z_k^2)\le\xi^2m^4/16$ and $\|z\|^2-z_k^2\le\xi^2m^2/12$. With $n=\|z\|$ and $s=|z_k|$ one has $(n-s)^2\le n^2-s^2$, hence $n-s\le\xi m/3$, and $|n-m|\le\xi m/4$ since $|n^2-m^2|\le\xi m^2/4$ and $n+m\ge m$. Therefore $\|z-\sigma m e_k\|^2=(\|z\|^2-z_k^2)+(s-m)^2\le\xi^2m^2/12+(7\xi m/12)^2<\xi^2m^2$ where $\sigma=\operatorname{sign}z_k$.
+\end{proof}
+
+\begin{theorem}[The expected truncated penalty away from the signed basis vectors, Lemma~4.3.11]\label{thm:sg-tal:hop-truncated-away-from-axes}
+  \lean{SpinGlasses.sq_mul_pow_four_div_le_integral_min_inner_sq_sub_sq}
+  \leanok
+  \uses{thm:sg-tal:hop-near-axis, thm:sg-tal:hop-truncated-mean}
+\talsource{Section~4.3, Lemma~4.3.11, (4.90)--(4.92)}
+Let $0\le\xi\le1$, $m\ge0$, $z\in\mathbb R^\kappa$ with $\|z\pm me_k\|\ge\xi m$ for all $k$, and let $u$ be a uniform sign row in $\{\pm1\}^\kappa$. Then
+\[
+\mathbb E\min\bigl(\xi^2m^4,(\langle u,z\rangle^2-m^2)^2\bigr)\ge\frac{\xi^2m^4}{10368}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+If $\xi m=0$ the right side is $0$. Otherwise Theorem~\ref{thm:sg-tal:hop-near-axis} shows that $(\|z\|^2-m^2)^2+\|z\|^4-\sum_kz_k^4>\xi^2m^4/16$, since its negation would put $z$ within $\xi m$ of some $\pm me_k$. Theorem~\ref{thm:sg-tal:hop-truncated-mean} with $c=m^2$ and $d=\xi^2m^4$ gives $\mathbb E\min(d,\cdot)\ge\min(d,\xi^2m^4/16)/648=\xi^2m^4/10368$.
+\end{proof}
+\begin{remark}[Comparison with the book, Lemma~4.3.11]\label{rem:sg-tal:hop-truncated-away-from-axes}
+The book proves $R_d(z)\ge\xi^2m^{*4}/L$ for $0\le\xi\le1$ and $d=\xi^2m^{*4}$ with an unspecified $L$; here $L=10368=16\cdot648$. The radius $m\ge0$ need not be positive and $\xi=0$ is allowed (both trivial). The geometric step needs $\xi>0$ for the strict inequality $<\xi m$ and $m>0$ for the divisions.
 \end{remark}

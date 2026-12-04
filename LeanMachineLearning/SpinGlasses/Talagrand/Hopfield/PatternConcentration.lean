@@ -76,7 +76,7 @@ private theorem sign_row_hypotheses [IsProbabilityMeasure P] {η : ι × κ → 
 /-- Every projection of a sign row onto the unit ball is sub-Gaussian with parameter one and the
 Gram operator of a row has expectation the identity: the hypotheses of the general row
 concentration with `C i = id`. -/
-private theorem sign_row_subgaussian_and_second_moment [Fintype κ] [IsProbabilityMeasure P]
+theorem sign_row_subgaussian_and_second_moment [Fintype κ] [IsProbabilityMeasure P]
     {η : ι × κ → Ω → ℤˣ} (hm : ∀ p, Measurable (η p)) (hη : iIndepFun η P)
     (hlaw : ∀ p, HasLaw (η p) (uniformOn (Set.univ : Set ℤˣ)) P) (i : ι) (x : EuclideanSpace ℝ κ) :
     (‖x‖ ≤ 1 → HasSubgaussianMGF
@@ -96,7 +96,7 @@ private theorem sign_row_subgaussian_and_second_moment [Fintype κ] [IsProbabili
     real_inner_self_eq_norm_sq]
 
 /-- The sign rows `i ↦ (η (i, k))ₖ` are independent. -/
-private theorem sign_rows_indep [Finite κ] {η : ι × κ → Ω → ℤˣ} (hm : ∀ p, Measurable (η p))
+theorem sign_rows_indep [Finite κ] {η : ι × κ → Ω → ℤˣ} (hm : ∀ p, Measurable (η p))
     (hη : iIndepFun η P) :
     iIndepFun (fun i ω =>
       (WithLp.toLp 2 fun k => ((η (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) P :=
@@ -171,32 +171,49 @@ private theorem rankOne_units_smul {E : Type*} [NormedAddCommGroup E] [InnerProd
 
 /-- Multiplying every row by the sign of its entry in column `k₀` does not change the rank-one
 operators of the rows. -/
+theorem sign_row_flip_eq_smul (k₀ : κ) (a : ι × κ → ℤˣ) (i : ι) :
+    (WithLp.toLp 2 fun k => (((a (i, k₀) * a (i, k) : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ) =
+      ((a (i, k₀) : ℤ) : ℝ) •
+        (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ) := by
+  apply WithLp.ofLp_injective
+  funext k
+  simp
+
+/-- Multiplying every row by the sign of its entry in column `k₀` does not change the squared
+projections of the rows. -/
+theorem inner_sq_sign_row_flip [Fintype κ] (k₀ : κ) (a : ι × κ → ℤˣ) (i : ι)
+    (w : EuclideanSpace ℝ κ) :
+    ⟪(WithLp.toLp 2 fun k => (((a (i, k₀) * a (i, k) : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), w⟫ ^ 2 =
+      ⟪(WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ), w⟫ ^ 2 := by
+  have hu : ((a (i, k₀) : ℤ) : ℝ) * ((a (i, k₀) : ℤ) : ℝ) = 1 := by
+    rcases Int.units_eq_one_or (a (i, k₀)) with h | h <;> simp [h]
+  rw [sign_row_flip_eq_smul, inner_smul_left, conj_trivial, mul_pow]
+  linear_combination (⟪(WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ), w⟫ ^ 2) *
+    (hu)
+
+/-- Multiplying every row by the sign of its entry in column `k₀` does not change the rank-one
+operators of the rows. -/
 private theorem rankOne_row_flip [Fintype κ] (k₀ : κ) (a : ι × κ → ℤˣ) (i : ι) :
     (innerSL ℝ (WithLp.toLp 2 fun k => (((a (i, k₀) * a (i, k) : ℤˣ) : ℤ) : ℝ) :
         EuclideanSpace ℝ κ)).smulRight
       (WithLp.toLp 2 fun k => (((a (i, k₀) * a (i, k) : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ) =
     (innerSL ℝ (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).smulRight
       (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ) := by
-  have hv : (WithLp.toLp 2 fun k => (((a (i, k₀) * a (i, k) : ℤˣ) : ℤ) : ℝ) :
-      EuclideanSpace ℝ κ) = ((a (i, k₀) : ℤ) : ℝ) •
-        (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ) := by
-    apply WithLp.ofLp_injective
-    funext k
-    simp
-  rw [hv]
+  rw [sign_row_flip_eq_smul]
   exact rankOne_units_smul _ _
 
 /-- **Law of an array with first pattern equal to one.** Let `ζ : ι × κ → Ω → ℤˣ` have the column
 `k₀` identically `1` and the other entries independent uniform signs (Talagrand, Section 4.1,
-(4.20)). For every set `E` of arrays that is unchanged when each row is multiplied by its entry in
-column `k₀`, `ℙ(ζ ∈ E)` is the probability of `E` for a fully independent uniform array. -/
+(4.20)). For every set `E` of arrays, `ℙ(ζ ∈ E)` is the probability, for a fully independent
+uniform array `a`, that `a` with each row multiplied by its entry in column `k₀` lies in `E`. -/
 theorem measureReal_array_mem_eq_of_pivot [Fintype ι] [Fintype κ]
     (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
-    (E : Set (ι × κ → ℤˣ)) (hE : ∀ a, (fun p => a (p.1, k₀) * a p) ∈ E ↔ a ∈ E) :
+    (E : Set (ι × κ → ℤˣ)) :
     P.real {ω | (fun p => ζ p ω) ∈ E} =
-      (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)).real E := by
+      (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)).real
+        {a | (fun p => a (p.1, k₀) * a p) ∈ E} := by
   classical
   set P₀ : Measure (ι × κ → ℤˣ) := Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ) with hP₀
   obtain ⟨hη, hηlaw⟩ := iIndepFun_hasLaw_eval_pi
@@ -223,8 +240,9 @@ theorem measureReal_array_mem_eq_of_pivot [Fintype ι] [Fintype κ]
   have e2 := hL₀.measureReal_eq (p := fun b => Φ b ∈ E) .of_discrete
   have h1 : P.real {ω | (fun p => ζ p ω) ∈ E} = P.real {ω | Φ (fun q => ζ q.1 ω) ∈ E} := by
     congr 1; ext ω; simp only [Set.mem_ofPred_eq, ← hζ ω]
-  have h2 : P₀.real {a | Φ (fun q => a (q.1.1, k₀) * a q.1) ∈ E} = P₀.real E := by
-    congr 1; ext a; simp only [Set.mem_ofPred_eq, hΦv, hE]
+  have h2 : P₀.real {a | Φ (fun q => a (q.1.1, k₀) * a q.1) ∈ E} =
+      P₀.real {a | (fun p => a (p.1, k₀) * a p) ∈ E} := by
+    congr 1; ext a; simp only [Set.mem_ofPred_eq, hΦv]
   rw [h1, e1, ← e2, h2]
 
 /-- **(A.60) for the array with first pattern equal to one** (Talagrand, Section 4.1 (4.20) and
@@ -261,7 +279,8 @@ theorem measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot [Finite
         ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ)) :=
       Finset.sum_congr rfl fun i _ => by rw [rankOne_row_flip k₀ a i]
     rw [hs]
-  refine (measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw E hE).trans_le ?_
+  have hflip : {a : ι × κ → ℤˣ | (fun p => a (p.1, k₀) * a p) ∈ E} = E := Set.ext hE
+  refine ((measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw E).trans (by rw [hflip])).trans_le ?_
   exact measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le (fun p => measurable_pi_apply p)
     (iIndepFun_hasLaw_eval_pi (fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))).1
     (iIndepFun_hasLaw_eval_pi (fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))).2 I j s
