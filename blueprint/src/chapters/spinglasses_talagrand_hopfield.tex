@@ -822,7 +822,7 @@ Step 3 (integration). Since $\mathbb EY=0$, $\mathbb Ee^{tY}\le1+148\cdot\frac32
   \leanok
   \uses{thm:sg-tal:hop-sq-subexp}
 \talsource{Appendix~A.9, the fixed-direction estimate before the nets}
-Let $Z_i$, $i\in J$, be independent with $\mathbb Ee^{tZ_i}\le e^{ct^2/2}$. For $s\ge0$,
+Let $Z_i$, $i\in J$, be independent with $\mathbb Ee^{tZ_i}\le e^{ct^2/2}$. For every real $s$ (for $s<0$ the right-hand side is at least $2$),
 $\mathbb P\bigl(s\le|\sum_{i\in J}(Z_i^2-\mathbb EZ_i^2)|\bigr)\le2\exp\bigl(-\min(\tfrac{s^2}{1600c^2|J|},\tfrac s{16c})\bigr)$.
 \end{corollary}
 \begin{proof}
@@ -830,7 +830,80 @@ $\mathbb P\bigl(s\le|\sum_{i\in J}(Z_i^2-\mathbb EZ_i^2)|\bigr)\le2\exp\bigl(-\m
 The variables $Z_i^2-\mathbb EZ_i^2$ are independent and sub-exponential with parameters $(800c^2,8c)$ by Theorem~\ref{thm:sg-tal:hop-sq-subexp}; the sum is sub-exponential with $V=800c^2|J|$ and the same $b$, and Bernstein's two-sided tail bound applies.
 \end{proof}
 
+\begin{lemma}[Operator norm of a symmetric operator from a net]\label{lem:sg-tal:hop-symm-net}
+  \lean{ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net}
+  \leanok
+\talsource{Appendix~A.8--A.9, the net argument for quadratic forms}
+Let $T$ be a symmetric operator on a real inner product space and $A$ a set such that every point of the unit ball is within $1/2$ of $A$. If $|\langle x,Tx\rangle|\le S$ at every midpoint
+$x=(a\pm b)/2$ with $a,b\in A$, then $\|T\|\le8S$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By polarization $\langle b,Ta\rangle=Q(\frac{a+b}2)-Q(\frac{a-b}2)$ with $Q(x)=\langle x,Tx\rangle$, so $|\langle b,Ta\rangle|\le2S$ for $a,b\in A$, and the two-net bound $\|T\|\le4\cdot2S$ applies. The net is nonempty, so $S\ge0$ is automatic.
+\end{proof}
+
+\begin{theorem}[Sums of centered row outer products over all directions]\label{thm:sg-tal:hop-row-gram}
+  \lean{ProbabilityTheory.measureReal_opNorm_sum_rankOne_sub_gt_le,
+        ProbabilityTheory.measureReal_exists_card_opNorm_sum_rankOne_sub_gt_le}
+  \leanok
+  \uses{cor:sg-tal:hop-sq-bernstein, lem:sg-tal:hop-symm-net}
+\talsource{Appendix~A.9, (A.55)--(A.56) and (A.60)}
+Let $X_i$ be independent random vectors in a $d$-dimensional real inner product space such that every projection $\langle X_i,x\rangle$, $\|x\|\le1$, has $\mathbb Ee^{t\langle X_i,x\rangle}\le e^{ct^2/2}$,
+and let $C_i$ be symmetric operators with $\langle x,C_ix\rangle=\mathbb E\langle X_i,x\rangle^2$. Put $T_J=\sum_{i\in J}(X_i\otimes X_i-C_i)$. Then for every finite $J$ and real $s$,
+\[
+\mathbb P(8s<\|T_J\|)\le4\cdot25^d\exp\Bigl(-\min\bigl(\tfrac{s^2}{1600c^2|J|},\tfrac s{16c}\bigr)\Bigr),
+\]
+and for a finite set $I$ of rows, the probability that some $J\subseteq I$ with $|J|=j$ has $8s<\|T_J\|$ is at most $\binom{|I|}j$ times the right-hand side with $|J|$ replaced by $j$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take a $1/2$-net $A$ of the unit ball with $|A|\le5^d$. The operator $T_J$ is symmetric and $\langle x,T_Jx\rangle=\sum_{i\in J}(\langle X_i,x\rangle^2-\mathbb E\langle X_i,x\rangle^2)$. If $\|T_J\|>8s$, Lemma~\ref{lem:sg-tal:hop-symm-net} gives a pair
+$a,b\in A$ and a sign such that $|\langle x,T_Jx\rangle|\ge s$ at $x=(a\pm b)/2$, a point of the unit ball. For each such $x$ Corollary~\ref{cor:sg-tal:hop-sq-bernstein} bounds the probability by $2e^{-\min(\cdot)}$. There are at most $2\cdot25^d$ choices,
+which gives the first bound. The second is a union bound over the $\binom{|I|}j$ subsets.
+\end{proof}
+
 \begin{remark}[Scope of the row estimate]\label{rem:sg-tal:hop-sq-subexp-scope}
-No identical distribution is needed; the variables only need a common sub-Gaussian parameter. The constants $800$, $8$ are explicit and not optimized. The step from fixed directions and subsets to all directions
-(a finite net of the unit ball and a union bound over $j$-subsets) and the transport to the first-pattern law are not yet formalized.
+No identical distribution is needed; the variables only need a common sub-Gaussian parameter. The constants $800$, $8$ are explicit and not optimized. The passage from fixed directions to all directions (Theorem~\ref{thm:sg-tal:hop-row-gram}) uses the $1/2$-net of the unit ball with the midpoint trick, hence the constants $8$ and $25^d$; the specialization to sign patterns is Theorem~\ref{thm:sg-tal:hop-sign-gram}; the transport to the first-pattern law is Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot}.
 \end{remark}
+
+\begin{lemma}[Rows with independent bounded centered coordinates]\label{lem:sg-tal:hop-bounded-rows}
+  \lean{ProbabilityTheory.hasSubgaussianMGF_inner_row_one,
+        ProbabilityTheory.integral_inner_row_sq}
+  \leanok
+\talsource{Appendix~A.9, proof of (A.55)}
+Let $\varepsilon_k$, $k\in\kappa$ ($\kappa$ finite), be independent real random variables with values in $[-1,1]$ and mean zero, and let $X=(\varepsilon_k)_k$ be the random vector of $\mathbb R^\kappa$. For $\|x\|\le1$ the variable $\langle X,x\rangle$ satisfies $\mathbb Ee^{t\langle X,x\rangle}\le e^{t^2/2}$. If moreover $\mathbb E\varepsilon_k^2=1$, then $\mathbb E\langle X,x\rangle^2=\|x\|^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Each $x_k\varepsilon_k$ is sub-Gaussian with parameter $x_k^2$ by Hoeffding's lemma (a centered variable in an interval of length $2$ has parameter $1$), and independence adds the parameters, giving $\sum_kx_k^2=\|x\|^2\le1$. For the second moment expand the square: the cross terms vanish by independence and mean zero, and the diagonal terms contribute $x_k^2\mathbb E\varepsilon_k^2=x_k^2$.
+\end{proof}
+
+\begin{theorem}[Gram operators of independent sign rows]\label{thm:sg-tal:hop-sign-gram}
+  \lean{SpinGlasses.integral_cast_units_uniform,
+        SpinGlasses.measureReal_opNorm_sum_rankOne_sub_id_gt_le,
+        SpinGlasses.measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le}
+  \leanok
+  \uses{thm:sg-tal:hop-row-gram, lem:sg-tal:hop-bounded-rows}
+\talsource{Appendix~A.9, (A.55)--(A.56) and (A.60)}
+Let $\eta_{i,k}$, $i\in\iota$, $k\in\kappa$, be independent uniform signs, and let $R_i=(\eta_{i,k})_k\in\mathbb R^\kappa$ be the rows. For every finite $J\subseteq\iota$ and real $s$,
+\[
+\mathbb P\Bigl(8s<\Bigl\|\sum_{i\in J}(R_i\otimes R_i-\mathrm{id})\Bigr\|\Bigr)\le4\cdot25^{|\kappa|}\exp\Bigl(-\min\bigl(\tfrac{s^2}{1600|J|},\tfrac s{16}\bigr)\Bigr),
+\]
+and for a finite set $I$ of rows the probability that some $J\subseteq I$ with $|J|=j$ violates this is at most $\binom{|I|}j$ times the same bound with $|J|$ replaced by $j$.
+\end{theorem}
+\begin{proof}
+  \leanok
+A uniform sign has mean zero and square one, so Lemma~\ref{lem:sg-tal:hop-bounded-rows} applies to each row with $C_i=\mathrm{id}$. The rows are independent as functions of disjoint blocks of coordinates (the curry lemma), and Theorem~\ref{thm:sg-tal:hop-row-gram} with $c=1$ gives both bounds; $\dim\mathbb R^\kappa=|\kappa|$ and the constants $2\cdot800$, $2\cdot8$ become $1600$, $16$.
+\end{proof}
+
+\begin{theorem}[Sign rows with the first pattern equal to one]\label{thm:sg-tal:hop-sign-gram-pivot}
+  \lean{SpinGlasses.measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot}
+  \leanok
+  \uses{thm:sg-tal:hop-sign-gram}
+\talsource{Section~4.1, (4.20), and Appendix~A.9, (A.60)}
+Let $\zeta_{i,k}$ be signs such that the column $k_0$ is identically $1$ and the entries with $k\ne k_0$ are independent and uniform. Then the bounds of Theorem~\ref{thm:sg-tal:hop-sign-gram} hold for the rows $R_i=(\zeta_{i,k})_k$ (in particular, with $\binom{|I|}j$ and the exponent for $|J|=j$), although $\langle R_i,x\rangle$ is not centered.
+\end{theorem}
+\begin{proof}
+  \leanok
+On the canonical space of fully independent uniform arrays $\eta$, the array $\eta_{i,k_0}\eta_{i,k}$ (which equals $1$ at $k=k_0$) has the law of the off-pivot entries of $\zeta$ by (4.20). The row $\eta_i$ equals $\eta_{i,k_0}$ times the new row, and $\varepsilon R\otimes\varepsilon R=R\otimes R$ for $\varepsilon=\pm1$, so the event for $\eta$ is the event for the new array. The event depends on a finite array only, so its probability is the same for $\zeta$ and for the new array.
+\end{proof}

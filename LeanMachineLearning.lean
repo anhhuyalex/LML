@@ -268,6 +268,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.Sigma
 public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
 public import LeanMachineLearning.ForMathlib.Probability.Median
 public import LeanMachineLearning.ForMathlib.Probability.Moments.AffineTiltedVariance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedCoordinateRows
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFQuotient
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DiscreteLyapunov
@@ -302,6 +303,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcavePoinc
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MemLpExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PiSumChebyshev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PoincareConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.RowGramConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
@@ -729,6 +731,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Spin
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Curvature
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTContractions
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTFreshContractions
