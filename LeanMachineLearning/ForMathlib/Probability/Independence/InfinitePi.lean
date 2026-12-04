@@ -150,5 +150,13 @@ lemma iIndepFun_hasLaw_of_hasLaw_infinitePi {Ω ι : Type*} [MeasurableSpace Ω]
   simp only [fun i => (hl i).map_eq]
   exact hX.map_eq
 
+/-- **Coordinates of a finite product measure.** The coordinates of `Measure.pi μ` are independent
+with the factor laws. -/
+lemma iIndepFun_hasLaw_eval_pi {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω]
+    (μ : ι → Measure Ω) [∀ i, IsProbabilityMeasure (μ i)] :
+    iIndepFun (fun i (a : ι → Ω) => a i) (Measure.pi μ) ∧
+      ∀ i, HasLaw (fun a : ι → Ω => a i) (μ i) (Measure.pi μ) :=
+  ⟨iIndepFun_pi (X := fun _ (x : Ω) => x) fun _ => aemeasurable_id,
+    fun i => (measurePreserving_eval μ i).hasLaw⟩
 
 end ProbabilityTheory

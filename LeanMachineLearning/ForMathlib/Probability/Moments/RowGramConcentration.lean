@@ -41,6 +41,39 @@ theorem inner_apply_sum_rankOne_sub {ι E : Type*} [NormedAddCommGroup E] [Inner
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [real_inner_comm x (X i), sq]
 
+/-- **Symmetry of a sum of centered rank-one operators.** If every `C i` is symmetric, so is
+`∑ i ∈ J, (rankOne (X i) - C i)`. -/
+theorem inner_sum_rankOne_sub_symm {ι E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (X : ι → E) (C : ι → E →L[ℝ] E) (hC : ∀ i x y, ⟪x, C i y⟫ = ⟪C i x, y⟫) (J : Finset ι)
+    (x y : E) :
+    ⟪x, (∑ i ∈ J, ((innerSL ℝ (X i)).smulRight (X i) - C i)) y⟫ =
+      ⟪(∑ i ∈ J, ((innerSL ℝ (X i)).smulRight (X i) - C i)) x, y⟫ := by
+  simp only [sum_apply, sub_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply,
+    inner_sum, sum_inner, inner_sub_right, inner_sub_left, inner_smul_right, inner_smul_left]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [hC i x y]
+  simp only [RCLike.conj_to_real]
+  rw [real_inner_comm x (X i)]
+  ring
+
+/-- **Quadratic form bound from an operator-norm bound.** If
+`‖∑ i ∈ J, (rankOne (X i) - id)‖ ≤ t`, then `∑ i ∈ J, ⟪X i, x⟫ ^ 2 ≤ (|J| + t) ‖x‖ ^ 2`. -/
+theorem sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le {ι E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (X : ι → E) (J : Finset ι) {t : ℝ}
+    (h : ‖∑ i ∈ J, ((innerSL ℝ (X i)).smulRight (X i) - ContinuousLinearMap.id ℝ E)‖ ≤ t)
+    (x : E) : ∑ i ∈ J, ⟪X i, x⟫ ^ 2 ≤ (J.card + t) * ‖x‖ ^ 2 := by
+  set T : E →L[ℝ] E := ∑ i ∈ J, ((innerSL ℝ (X i)).smulRight (X i) - ContinuousLinearMap.id ℝ E)
+    with hT
+  have hq : ⟪x, T x⟫ = ∑ i ∈ J, ⟪X i, x⟫ ^ 2 - J.card * ‖x‖ ^ 2 := by
+    rw [hT, inner_apply_sum_rankOne_sub]
+    simp [Finset.sum_sub_distrib]
+  have h1 : ⟪x, T x⟫ ≤ t * ‖x‖ ^ 2 :=
+    calc ⟪x, T x⟫ ≤ ‖x‖ * ‖T x‖ := real_inner_le_norm _ _
+      _ ≤ ‖x‖ * (‖T‖ * ‖x‖) := by gcongr; exact T.le_opNorm x
+      _ ≤ ‖x‖ * (t * ‖x‖) := by gcongr
+      _ = t * ‖x‖ ^ 2 := by ring
+  nlinarith
+
 variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -64,15 +97,8 @@ theorem measureReal_opNorm_sum_rankOne_sub_gt_le [IsProbabilityMeasure μ] {X : 
     ∑ i ∈ J, ((innerSL ℝ (X i ω)).smulRight (X i ω) - C i) with hT
   have hQ : ∀ ω x, ⟪x, T ω x⟫ = ∑ i ∈ J, (⟪X i ω, x⟫ ^ 2 - ⟪x, C i x⟫) := fun ω x =>
     inner_apply_sum_rankOne_sub (fun i => X i ω) C J x
-  have hsymm : ∀ ω x y, ⟪x, T ω y⟫ = ⟪T ω x, y⟫ := fun ω x y => by
-    simp only [hT, sum_apply, sub_apply,
-      ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_sum, sum_inner,
-      inner_sub_right, inner_sub_left, inner_smul_right, inner_smul_left]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [hCsymm i x y]
-    simp only [RCLike.conj_to_real]
-    rw [real_inner_comm x (X i ω)]
-    ring
+  have hsymm : ∀ ω x y, ⟪x, T ω y⟫ = ⟪T ω x, y⟫ := fun ω x y =>
+    inner_sum_rankOne_sub_symm (fun i => X i ω) C hCsymm J x y
   -- the tail bound at a fixed point of the unit ball
   have hfix : ∀ x : E, ‖x‖ ≤ 1 → μ.real {ω | s ≤ |∑ i ∈ J, (⟪X i ω, x⟫ ^ 2 - ⟪x, C i x⟫)|} ≤
       2 * Real.exp (-min (s ^ 2 / (2 * (J.card * (800 * (c : ℝ) ^ 2))))

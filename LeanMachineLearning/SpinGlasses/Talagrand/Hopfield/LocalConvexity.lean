@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Curvature
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
@@ -73,14 +74,7 @@ private theorem failure_bound_le {ρ N : ℝ} (M : ℕ) (hρ0 : 0 < ρ) (hρ1 : 
     · have : N * ρ ^ 2 ≤ N * ρ := by
         nlinarith [mul_nonneg hN hρ0.le, mul_nonneg hN (sub_nonneg.2 hρ1)]
       nlinarith
-  have h25 : (25 : ℝ) ^ M ≤ Real.exp (4 * M) := by
-    have h4 : (25 : ℝ) ≤ Real.exp 4 := by
-      have h1 : (2.7 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
-      have : Real.exp 4 = Real.exp 1 ^ 4 := by rw [← Real.exp_nat_mul]; norm_num
-      rw [this]
-      nlinarith [pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2.7) h1.le 4]
-    calc (25 : ℝ) ^ M ≤ Real.exp 4 ^ M := pow_le_pow_left₀ (by norm_num) h4 M
-      _ = Real.exp (4 * M) := by rw [← Real.exp_nat_mul]; ring_nf
+  have h25 := Real.twentyFive_pow_le_exp M
   have hexp : Real.exp (-min ((N * ρ / 8) ^ 2 / (1600 * N)) ((N * ρ / 8) / 16)) ≤
       Real.exp (-(N * ρ ^ 2 / 102400)) := Real.exp_le_exp.2 (by linarith)
   have hM4 : (4 : ℝ) * M ≤ N * ρ ^ 2 / 204800 := by nlinarith
@@ -130,17 +124,10 @@ theorem measureReal_not_concaveOn_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ
     ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ)) with hT
   refine hω (concaveOn_univ_sum_log_cosh_sub_add_sq_norm_of_sum_sq_inner_le η h
     (ρ := ρ) (κ := β * ρ ^ 2 / 2) (fun v => ?_) ?_)
-  · have hq : ⟪v, T v⟫ = ∑ i, ⟪η i, v⟫ ^ 2 - N * ‖v‖ ^ 2 := by
-      rw [hT, ProbabilityTheory.inner_apply_sum_rankOne_sub η
-        (fun _ => ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ)) Finset.univ v]
-      simp [Finset.sum_sub_distrib, hN]
-    have h1 : ⟪v, T v⟫ ≤ ‖T‖ * ‖v‖ ^ 2 :=
-      calc ⟪v, T v⟫ ≤ ‖v‖ * ‖T v‖ := real_inner_le_norm _ _
-        _ ≤ ‖v‖ * (‖T‖ * ‖v‖) := by gcongr; exact T.le_opNorm v
-        _ = ‖T‖ * ‖v‖ ^ 2 := by ring
-    have h2 : ‖T‖ * ‖v‖ ^ 2 ≤ N * ρ * ‖v‖ ^ 2 := by
-      gcongr; linarith
-    nlinarith
+  · have := ProbabilityTheory.sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le η Finset.univ
+      (t := N * ρ) (by rw [← hT]; linarith) v
+    rw [Finset.card_univ] at this
+    linarith
   · have : β * (1 - β * (1 + ρ)) = β * ρ ^ 2 := by rw [hρ]; ring
     linarith
 

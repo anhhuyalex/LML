@@ -190,10 +190,8 @@ theorem measureReal_array_mem_eq_of_pivot [Fintype ι] [Fintype κ]
       (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)).real E := by
   classical
   set P₀ : Measure (ι × κ → ℤˣ) := Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ) with hP₀
-  have hη : iIndepFun (fun (p : ι × κ) (a : ι × κ → ℤˣ) => a p) P₀ :=
-    iIndepFun_pi (X := fun _ (x : ℤˣ) => x) fun _ => aemeasurable_id
-  have hηlaw : ∀ p, HasLaw (fun a : ι × κ → ℤˣ => a p) (uniformOn (Set.univ : Set ℤˣ)) P₀ :=
-    fun p => (measurePreserving_eval (fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)) p).hasLaw
+  obtain ⟨hη, hηlaw⟩ := iIndepFun_hasLaw_eval_pi
+    (fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))
   -- extend an off-pivot array by the constant column
   let Φ : ({p : ι × κ // p.2 ≠ k₀} → ℤˣ) → (ι × κ → ℤˣ) :=
     fun a p => if h : p.2 = k₀ then 1 else a ⟨p, h⟩
@@ -256,9 +254,8 @@ theorem measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot [Finite
     rw [hs]
   refine (measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw E hE).trans_le ?_
   exact measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le (fun p => measurable_pi_apply p)
-    (iIndepFun_pi (X := fun _ (x : ℤˣ) => x) fun _ => aemeasurable_id)
-    (fun p => (measurePreserving_eval
-      (fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)) p).hasLaw) I j s
+    (iIndepFun_hasLaw_eval_pi (fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))).1
+    (iIndepFun_hasLaw_eval_pi (fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))).2 I j s
 
 /-- **(A.55)--(A.56) for the array with first pattern equal to one.** The fixed-set version of
 `measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot`, for one finite set `J` of

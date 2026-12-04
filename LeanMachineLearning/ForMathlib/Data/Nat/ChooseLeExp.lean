@@ -12,6 +12,8 @@ public import Mathlib.Data.Nat.Choose.Bounds
 # The binomial coefficient is at most `(e n / j) ^ j`
 
 * `Nat.cast_choose_le_exp_one_mul_div_pow`: for `0 < j`, `n.choose j ≤ (exp 1 * n / j) ^ j`.
+* `Nat.cast_choose_le_exp_of_exp_one_mul_div_le`: if moreover `e n / j ≤ exp l` and `j l ≤ A`, then
+  `n.choose j ≤ exp A`.
 -/
 
 @[expose] public section
@@ -33,5 +35,14 @@ theorem cast_choose_le_exp_one_mul_div_pow (n : ℕ) {j : ℕ} (hj : 0 < j) :
         have := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ (n : ℝ) ^ j)
         nlinarith
     _ = (Real.exp 1 * n / j) ^ j := by rw [div_pow, mul_pow]; ring
+
+/-- If `e n / j ≤ exp l` and `j l ≤ A`, then `n.choose j ≤ exp A`. -/
+theorem cast_choose_le_exp_of_exp_one_mul_div_le (n : ℕ) {j : ℕ} (hj : 0 < j) {l A : ℝ}
+    (h : Real.exp 1 * n / j ≤ Real.exp l) (hjl : (j : ℝ) * l ≤ A) :
+    (n.choose j : ℝ) ≤ Real.exp A :=
+  calc (n.choose j : ℝ) ≤ (Real.exp 1 * n / j) ^ j := cast_choose_le_exp_one_mul_div_pow n hj
+    _ ≤ Real.exp l ^ j := pow_le_pow_left₀ (by positivity) h j
+    _ = Real.exp (j * l) := by rw [← Real.exp_nat_mul]
+    _ ≤ Real.exp A := Real.exp_le_exp.2 hjl
 
 end Nat
