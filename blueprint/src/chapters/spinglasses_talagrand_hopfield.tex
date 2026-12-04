@@ -17,7 +17,7 @@ proofs describe the route the Lean files will follow and are corrected when the 
 Not formalized, by design: the mixed Curie--Weiss/Sherrington--Kirkpatrick Hamiltonian (4.22) with the
 replica-symmetric equations (4.23)--(4.24), which the book leaves as Research Problem~4.1.1; the
 high-temperature condition (4.21) and the zero-temperature problem, for which the book refers to other works;
-and Exercise~4.1.3, which needs Theorem~4.2.4 and belongs to Section~4.2.
+and Exercise~4.1.3. Theorem~4.2.4 supplies the curvature for that exercise, and Section~4.5 supplies the overlap estimates.
 \end{remark}
 
 \section{Finite spin counts and the entropy function (Talagrand Section~4.1, (4.1)--(4.6))}\label{sec:sg-tal:hop-counts}
@@ -418,7 +418,7 @@ so the masses of the two neighbourhoods agree; each is $(1-\text{mass}(S)/Z_N)/2
 
 \begin{remark}[Comparison with the book: concentration]\label{rem:sg-tal:hop-concentration-comparison}
 \talsource{Section~4.1, (4.13), (4.14)}
-Eq.~(4.13) is the pressure limit (Theorem~\ref{thm:sg-tal:hop-pressure}) and (4.14) is a finite estimate of $N^{-1}\log G_N(S)$; the book deduces concentration on a
+Eq.~(4.13) is the pressure limit (Theorem~\ref{thm:sg-tal:hop-pressure}) and (4.14) is a finite estimate of $G_N(S)$; the book deduces concentration on a
 neighbourhood of the maximizers from them. Lean proves the numerator bound $(N+1)e^{Nb}$ (the factor $N+1$ in place of the printed $2N+1$), divides it by the positive $Z_N$ as in
 Step~2, and under the gap hypothesis $b<\varphi(t_0)$ obtains an eventual bound $L(N+1)^2e^{-\delta N}$ and hence the limit $0$. There is no standalone rate theorem and no
 $N^{-1}\log$ statement. Part (1) takes any $S\subseteq\mathbb R$, all real $\beta,h$, and no maximizer or supremum of $\varphi$ over $S$. The Markov-type tail estimate (A.29) of
@@ -668,7 +668,7 @@ For $a>0$ the law of $g/\sqrt a$, $g$ a standard Gaussian of $E$, has Lebesgue d
 \begin{proof}
   \leanok
 Let $c=a^{-1/2}$. The standard Gaussian has density $(2\pi)^{-d/2}e^{-\|x\|^2/2}$. For a measurable $\varphi\ge0$, $\int\varphi(cx)\,d\gamma(x)$ is, by the
-scaling $\operatorname{map}(c\cdot)\lambda=|c^{-d}|\lambda$ of Lebesgue measure, equal to $c^{d}$ times $\int\varphi(w)(2\pi)^{-d/2}e^{-\|w\|^2/(2c^2)}dw$, and
+scaling $\operatorname{map}(c\cdot)\lambda=|c^{-d}|\lambda$ of Lebesgue measure, equal to $c^{-d}$ times $\int\varphi(w)(2\pi)^{-d/2}e^{-\|w\|^2/(2c^2)}dw$, and
 $c^{-d}=a^{d/2}$, $c^{-2}=a$.
 \end{proof}
 
@@ -707,7 +707,9 @@ Step 5 (total mass). The total mass of the convolution is $\sum_\sigma w(\sigma)
 The Lean statement holds for arbitrary finite sites, rows in any finite-dimensional real inner product space and site-dependent fields; the book's coordinates $\mathbb R^M$, the distinguished first pattern
 and the constant field are the special case of the bridge \texttt{neg\_hopfieldHamiltonian\_eq\_magnetization}. The hypotheses $N>0$ and $\beta>0$ are those of the real change of variables; they are used for the Gaussian of
 variance $1/(\beta N)$. The density is stated against Lebesgue measure; a general additive Haar measure would change the normalizing constant. Atoms with equal magnetization are summed, so the finite mixture needs
-no injectivity of $\sigma\mapsto m(\sigma)$. Not yet proved here: the one-pattern comparison after (4.34), whose coefficient in the book's prose reads $\beta^2$ where the quadratic coefficient of Lemma~4.1.2 is $\beta/2$.
+no injectivity of $\sigma\mapsto m(\sigma)$. The Lean density above is for the unnormalized image of the spin weights.
+The book divides it by $Z$ to obtain the probability density. The Lean statement for that normalized convolution remains open.
+Also open: the one-pattern comparison after (4.34), whose coefficient in the book's prose reads $\beta^2$ where the quadratic coefficient of Lemma~4.1.2 is $\beta/2$.
 \end{remark}
 
 \begin{lemma}[Concavity along lines]\label{lem:sg-tal:hop-concave-line}
@@ -749,7 +751,7 @@ Lemma~\ref{lem:sg-tal:hop-concave-line} with $d_2$ the second derivative.
 \begin{remark}[Scope of the curvature statements]\label{rem:sg-tal:hop-curvature-scope}
 The three statements hold for any finite family of rows in any real inner product space (finite dimension is not used), any real $\beta$ and $a$ and any fields. The sign pattern, the
 distribution of the rows and $N$ enter only through the hypothesis of the concavity statement; in the Hopfield model $a=\beta N$. The probabilistic input, namely that the quadratic form in the
-hypothesis is bounded with high probability uniformly over $z$ in the relevant set, is Proposition~4.2.6 and is not yet formalized.
+hypothesis is bounded with high probability uniformly over $z$ in the relevant set, comes from the full-array and row-selection bounds. See Theorem~\ref{thm:sg-tal:hop-selection} for Proposition~4.2.6.
 \end{remark}
 
 \begin{lemma}[Scalar bounds for the positive root, Lemma~4.2.5]\label{lem:sg-tal:hop-root-bounds}

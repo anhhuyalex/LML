@@ -188,4 +188,44 @@ theorem integrable_exp_and_sum_exp_eq_integral (η : ι → E) {β : ℝ} (hβ :
       (Finset.sum_nonneg fun σ _ => (Real.exp_pos _).le)] at h2
   rw [← h2, integral_const_mul]
 
+/-- **The smoothed Gibbs probability has density `exp ψ / ∫ exp ψ` (Talagrand (4.58)).** For
+`β > 0`, the convolution of the normalized pushforward of the Gibbs weights by the magnetization
+with the Gaussian of variance `1 / (β N)` has Lebesgue density `exp ψ / ∫ exp ψ`, where
+`ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - β N ‖z‖² / 2`. -/
+theorem hopfield_gibbs_prob_conv_gaussian_eq_withDensity (η : ι → E) {β : ℝ} (hβ : 0 < β)
+    (hN : 0 < Fintype.card ι) (h : ι → ℝ) :
+    ((ENNReal.ofReal (∑ σ : ι → ℤˣ, Real.exp (β * Fintype.card ι / 2 *
+        ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
+        ∑ i, h i * ((σ i : ℤ) : ℝ))))⁻¹ •
+      ∑ σ : ι → ℤˣ, ENNReal.ofReal (Real.exp (β * Fintype.card ι / 2 *
+        ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
+        ∑ i, h i * ((σ i : ℤ) : ℝ))) •
+        Measure.dirac ((Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i)) ∗
+      (stdGaussian E).map (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g) =
+    (volume : Measure E).withDensity fun z => ENNReal.ofReal
+      (Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
+        β * Fintype.card ι * ‖z‖ ^ 2 / 2) /
+        ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
+          β * Fintype.card ι * ‖z‖ ^ 2 / 2)) := by
+  obtain ⟨-, hZ⟩ := integrable_exp_and_sum_exp_eq_integral η hβ hN h
+  set I : ℝ := ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
+    β * Fintype.card ι * ‖z‖ ^ 2 / 2) with hI
+  set K : ℝ := (β * Fintype.card ι / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) *
+    2 ^ Fintype.card ι with hK
+  have hK0 : 0 < K := by positivity
+  have hI0 : 0 < I := by
+    refine (integral_pos_iff_support_of_nonneg (fun z => (Real.exp_pos _).le)
+      (integrable_exp_and_sum_exp_eq_integral η hβ hN h).1).2 ?_
+    rw [Function.support_eq_univ fun z => (Real.exp_pos _).ne']
+    exact Measure.measure_univ_pos.2 (NeZero.ne _)
+  rw [hZ, Measure.conv_smul_left, hopfield_gibbs_conv_gaussian_eq_withDensity η hβ hN h,
+    ← withDensity_smul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (by positivity)).ne')]
+  congr 1
+  funext z
+  simp only [Pi.smul_apply, smul_eq_mul]
+  rw [← ENNReal.ofReal_inv_of_pos (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  rw [hK]
+  field_simp
+
 end SpinGlasses
