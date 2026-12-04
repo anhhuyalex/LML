@@ -150,7 +150,7 @@ theorem integral_scalar_mul_prod (d d' : ℝ)
   have hc : (fun z : ℝ => (d * z) * (d' * z)) = fun z => (d * d') * z ^ 2 := by
     funext z
     ring
-  rw [hc, integral_const_mul, NTK.integral_sq_gaussianReal, mul_one]
+  rw [hc, integral_const_mul, integral_sq_gaussianReal_zero_one, mul_one]
 
 end GenericMoments
 

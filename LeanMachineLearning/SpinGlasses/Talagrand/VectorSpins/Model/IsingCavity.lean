@@ -203,7 +203,7 @@ theorem skVectorCavityGaussianData_disorderLaw_ising (N : ℕ) (β q : ℝ) (hq 
         β ^ 2 * q := by
       have : (fun z : ℝ => (β * Real.sqrt q * z) * (β * Real.sqrt q * z)) =
           fun z => (β * Real.sqrt q) ^ 2 * z ^ 2 := funext fun z => by ring
-      rw [this, integral_const_mul, NTK.integral_sq_gaussianReal, mul_one, hsq]
+      rw [this, integral_const_mul, integral_sq_gaussianReal_zero_one, mul_one, hsq]
     simp [hz]
   · intro k u
     rcases k with p | i <;> dsimp only [Sum.elim_inl, Sum.elim_inr]

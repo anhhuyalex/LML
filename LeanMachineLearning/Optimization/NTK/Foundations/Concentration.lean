@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.SubGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
 
@@ -37,12 +38,6 @@ lemma integrable_sq_gaussianReal : Integrable (fun x : ℝ => x ^ 2) (gaussianRe
   apply (memLp_two_iff_integrable_sq
     (memLp_id_gaussianReal (2 : NNReal)).aestronglyMeasurable).1
   exact memLp_id_gaussianReal (2 : NNReal)
-
-/-- The second moment of the standard real Gaussian measure is 1. -/
-lemma integral_sq_gaussianReal : ∫ x : ℝ, x ^ 2 ∂(gaussianReal 0 1) = 1 := by
-  have h := ProbabilityTheory.variance_id_gaussianReal (μ := (0 : ℝ)) (v := (1 : NNReal))
-  rw [variance_eq_integral (X := id) measurable_id'.aemeasurable] at h
-  simpa [id] using h
 
 /-- The fourth power is integrable with respect to the standard real Gaussian measure. -/
 lemma integrable_pow_four_gaussianReal :

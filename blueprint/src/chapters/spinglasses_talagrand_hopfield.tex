@@ -380,6 +380,7 @@ gives the same limit together with the bound $|\log Z_N-N(\log2+b^*)|\le K$, whi
         SpinGlasses.tendsto_gibbs_mass_of_lt,
         SpinGlasses.tendsto_gibbs_mass_of_dist_ge,
         SpinGlasses.tendsto_gibbs_mass_ball_of_unique_maximizer,
+        SpinGlasses.gibbs_mass_le_of_le,
         SpinGlasses.tendsto_gibbs_mass_ball_of_two_maximizers,
         SpinGlasses.tendsto_gibbs_mass_ball_of_pos,
         SpinGlasses.tendsto_gibbs_mass_ball_of_le_one,
@@ -391,7 +392,7 @@ Let $G_N$ be the Gibbs measure of $-H_N$ and $m_N(\sigma)=N^{-1}\sum_i\sigma_i$,
 configurations with $m_N\in S$ divided by $Z_N$. Write $\varphi$ for the objective of Proposition~\ref{prop:sg-tal:hop-maximizers}.
 \begin{enumerate}
 \item For every $S\subseteq\mathbb R$ and $b\in\mathbb R$ with $\varphi\le b$ on $S\cap[-1,1]$, the unnormalized mass of $\{m_N\in S\}$ is at most
-$(N+1)e^{Nb}$. If moreover $b<\varphi(t_0)$ for some $t_0\in[-1,1]$, then $G_N\{m_N\in S\}\to0$.
+$(N+1)e^{Nb}$. Dividing by $Z_N$ and using Proposition~\ref{prop:sg-tal:hop-partition-grouping} at any grid index $0\le j\le N$ gives the finite estimate (4.14) for every $N\ge1$: $G_N\{m_N\in S\}\le L(N+1)^2\exp\bigl(N(b-\varphi(t_j))\bigr)$, $L=e^2/(2\sqrt{2\pi})$, $t_j=(2j-N)/N$. If moreover $b<\varphi(t_0)$ for some $t_0\in[-1,1]$, then $G_N\{m_N\in S\}\to0$.
 \item (All real $\beta,h$.) If $\varepsilon>0$ and every point of $S\cap[-1,1]$ is at distance at least $\varepsilon$ from every maximizer of $\varphi$ on $[-1,1]$,
 then $G_N\{m_N\in S\}\to0$.
 \item If $m$ is the only maximizer, then $G_N\{|m_N-m|<\varepsilon\}\to1$ for every $\varepsilon>0$. This holds for $h>0$ (with $m$ the positive root),
@@ -420,8 +421,7 @@ so the masses of the two neighbourhoods agree; each is $(1-\text{mass}(S)/Z_N)/2
 \talsource{Section~4.1, (4.13), (4.14)}
 Eq.~(4.13) is the pressure limit (Theorem~\ref{thm:sg-tal:hop-pressure}) and (4.14) is a finite estimate of $G_N(S)$; the book deduces concentration on a
 neighbourhood of the maximizers from them. Lean proves the numerator bound $(N+1)e^{Nb}$ (the factor $N+1$ in place of the printed $2N+1$), divides it by the positive $Z_N$ as in
-Step~2, and under the gap hypothesis $b<\varphi(t_0)$ obtains an eventual bound $L(N+1)^2e^{-\delta N}$ and hence the limit $0$. There is no standalone rate theorem and no
-$N^{-1}\log$ statement. Part (1) takes any $S\subseteq\mathbb R$, all real $\beta,h$, and no maximizer or supremum of $\varphi$ over $S$. The Markov-type tail estimate (A.29) of
+Step~2 into a standalone finite inequality valid for every $N\ge1$ and every grid index $j$ (\texttt{gibbs\_mass\_le\_of\_le}), and under the gap hypothesis $b<\varphi(t_0)$ obtains an eventual bound $L(N+1)^2e^{-\delta N}$ and hence the limit $0$. There is no $N^{-1}\log$ statement. Part (1) takes any $S\subseteq\mathbb R$, all real $\beta,h$, and no maximizer or supremum of $\varphi$ over $S$. The Markov-type tail estimate (A.29) of
 the book is not used: the direct count of Lemma~\ref{lem:sg-tal:hop-spin-counts} replaces it. The equality of the masses of the two neighbourhoods in (4) holds for every radius
 $\varepsilon$ by the sign flip; the restriction $\varepsilon\le m$ is used only for their disjointness, hence for the limit $1/2$. Not proved: a rate of convergence, and statements for $\varepsilon$
 larger than the distance between the wells at $h=0$.

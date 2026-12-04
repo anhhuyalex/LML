@@ -135,7 +135,7 @@ lemma prob_gaussianReadout_sum_sq_le
       1 - δ :=
   measureReal_pi_average_le_ge_one_sub (μ := gaussianReal 0 1) hn (g := fun a : ℝ => a ^ 2)
     (by fun_prop) integrable_sq_gaussianReal (fun _ => sq_nonneg _) (inv_pos.2 hδ)
-    (by rw [integral_sq_gaussianReal, inv_mul_cancel₀ hδ.ne'])
+    (by rw [integral_sq_gaussianReal_zero_one, inv_mul_cancel₀ hδ.ne'])
 
 /-- **Empirical activation energy concentration.** If `φ(w ⬝ᵥ x_α)` is square integrable under the
 Gaussian row law and `∑_α E φ(w ⬝ᵥ x_α)² ≤ τ δ`, then the width-normalized activation energy

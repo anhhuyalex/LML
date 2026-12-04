@@ -275,7 +275,7 @@ lemma integral_fullNTK_summand {d : ℕ}
     rw [h_eq]
     rw [integral_prod_mul (fun w => deriv φ (w ⬝ᵥ x) * deriv φ (w ⬝ᵥ x') * (x ⬝ᵥ x'))
       (fun a => a ^ 2)]
-    rw [integral_sq_gaussianReal]
+    rw [integral_sq_gaussianReal_zero_one]
     rw [mul_one]
     exact integral_mul_const (x ⬝ᵥ x') (fun w => deriv φ (w ⬝ᵥ x) * deriv φ (w ⬝ᵥ x'))
   rw [h_int1, h_int2]

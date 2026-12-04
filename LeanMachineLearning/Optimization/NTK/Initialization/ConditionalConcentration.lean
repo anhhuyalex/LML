@@ -263,7 +263,7 @@ theorem chebyshev_centeredSquare_weighted (n : ℕ) (hn : 0 < n) (y : Fin n → 
     (fun j => memLp_sq_sub_one_mul_gaussianReal (y j))
     (fun j => by
       rw [integral_mul_const, integral_sub (memLp_sq_gaussianReal_two.integrable (by norm_num))
-        (integrable_const _), integral_sq_gaussianReal]
+        (integrable_const _), integral_sq_gaussianReal_zero_one]
       simp) (n : ℝ)⁻¹ hε
   have hv : ∀ j, Var[fun x : ℝ => (x ^ 2 - 1) * y j; gaussianReal 0 1] =
       y j ^ 2 * ProbabilityTheory.variance (fun x : ℝ => x ^ 2 - 1) (gaussianReal 0 1) := by

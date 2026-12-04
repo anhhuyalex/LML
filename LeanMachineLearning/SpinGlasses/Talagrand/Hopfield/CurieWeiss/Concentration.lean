@@ -49,6 +49,60 @@ theorem sum_ite_div_add_sum_ite_not_div {α : Type*} [Fintype α] {w : α → �
   convert div_self hZ using 3 with σ
   by_cases h : P σ <;> simp [h]
 
+/-- **The finite estimate (4.14) for an arbitrary event.** Let `φ t = β t² / 2 + h t +
+binEntropy ((1 + t) / 2)`, let `S ⊆ ℝ` with `φ ≤ b` on `S ∩ [-1, 1]`, and let `0 ≤ j ≤ N`, `N > 0`.
+Then the Gibbs mass of `{N⁻¹ ∑ σ i ∈ S}` is at most
+`(e² / (2 √(2 π))) (N + 1)² exp (N b - N φ ((2 j - N) / N))`. -/
+theorem gibbs_mass_le_of_le {β h b : ℝ} {S : Set ℝ} [DecidablePred (· ∈ S)] {N j : ℕ}
+    (hN : 0 < N) (hj : j ≤ N)
+    (hS : ∀ t ∈ S ∩ Icc (-1 : ℝ) 1, β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) ≤ b) :
+    (∑ σ : Fin N → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / N ∈ S then
+          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))
+        else 0) /
+      ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+        h * ∑ i, ((σ i : ℤ) : ℝ)) ≤
+    Real.exp 2 / (2 * √(2 * Real.pi)) * ((N : ℝ) + 1) ^ 2 *
+      Real.exp (N * b - N * (β * ((2 * (j : ℝ) - N) / N) ^ 2 / 2 + h * ((2 * (j : ℝ) - N) / N) +
+        Real.binEntropy ((1 + (2 * (j : ℝ) - N) / N) / 2))) := by
+  set φj : ℝ := β * ((2 * (j : ℝ) - N) / N) ^ 2 / 2 + h * ((2 * (j : ℝ) - N) / N) +
+    Real.binEntropy ((1 + (2 * (j : ℝ) - N) / N) / 2) with hφj
+  set L : ℝ := Real.exp 2 / (2 * √(2 * Real.pi)) with hL
+  have hL0 : 0 < L := by positivity
+  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  -- the numerator
+  have hnum := sum_ite_exp_sq_add_le_card_add_one_mul_exp (ι := Fin N) (c := β / (2 * N))
+    (h := h) (b := N * b) (P := fun k : ℤ => ((k : ℝ) / N) ∈ S) (fun i hi hP => by
+      simp only [Fintype.card_fin] at hi hP ⊢
+      rw [sum_exp_sq_add_exponent_eq β h hN]
+      refine mul_le_mul_of_nonneg_left (hS _ ⟨?_, two_mul_sub_div_mem_Icc hN hi⟩) hNr.le
+      simpa using hP)
+  simp only [Int.cast_sum, Fintype.card_fin] at hnum
+  -- the denominator
+  have hden := exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add (ι := Fin N)
+    (c := β / (2 * N)) (h := h) (j := j) (by simpa using hN) (by simpa using hj)
+  simp only [Fintype.card_fin] at hden
+  rw [sum_exp_sq_add_exponent_eq β h hN] at hden
+  set Z : ℝ := ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+    h * ∑ i, ((σ i : ℤ) : ℝ)) with hZ
+  set A : ℝ := ∑ σ : Fin N → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / N ∈ S then
+    Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))
+      else 0 with hA
+  have hZ0 : 0 < Z := Finset.sum_pos (fun σ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hsqrt0 : 0 < √(N : ℝ) := Real.sqrt_pos.2 hNr
+  have hsqrt1 : √(N : ℝ) ≤ N + 1 := by
+    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+    nlinarith
+  have hden' : Real.exp (N * φj) ≤ L * √(N : ℝ) * Z := hden
+  rw [div_le_iff₀ hZ0]
+  refine le_of_mul_le_mul_right ?_ hsqrt0
+  have hsplit : Real.exp (N * b) = Real.exp (N * b - N * φj) * Real.exp (N * φj) := by
+    rw [← Real.exp_add]; ring_nf
+  calc A * √(N : ℝ) ≤ ((N + 1) * Real.exp (N * b)) * (N + 1) := by gcongr
+    _ = ((N + 1) ^ 2 * Real.exp (N * b - N * φj)) * Real.exp (N * φj) := by
+        rw [hsplit]; ring
+    _ ≤ ((N + 1) ^ 2 * Real.exp (N * b - N * φj)) * (L * √(N : ℝ) * Z) := by gcongr
+    _ = L * ((N + 1) ^ 2) * Real.exp (N * b - N * φj) * Z * √(N : ℝ) := by ring
+
 /-- **Concentration of the magnetization** (Talagrand, Section 4.1, (4.13), (4.14)): let
 `φ t = β t² / 2 + h t + binEntropy ((1 + t) / 2)`, let `S ⊆ ℝ` and `b ∈ ℝ` with `φ ≤ b` on
 `S ∩ [-1, 1]`, and suppose some `t₀ ∈ [-1, 1]` has `b < φ t₀` (for instance a maximizer, when `b`
@@ -81,44 +135,11 @@ theorem tendsto_gibbs_mass_of_lt {β h t₀ b : ℝ} {S : Set ℝ} [DecidablePre
     · split_ifs <;> positivity
     · positivity
   · have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-    -- the numerator
-    have hnum := sum_ite_exp_sq_add_le_card_add_one_mul_exp (ι := Fin N) (c := β / (2 * N))
-      (h := h) (b := N * b) (P := fun k : ℤ => ((k : ℝ) / N) ∈ S) (fun i hi hP => by
-        simp only [Fintype.card_fin] at hi hP ⊢
-        rw [sum_exp_sq_add_exponent_eq β h hN]
-        refine mul_le_mul_of_nonneg_left (hS _ ⟨?_, two_mul_sub_div_mem_Icc hN hi⟩) hNr.le
-        simpa using hP)
-    simp only [Int.cast_sum, Fintype.card_fin] at hnum
-    -- the denominator
-    have hden := exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add (ι := Fin N)
-      (c := β / (2 * N)) (h := h) (j := j N) (by simpa using hN) (by simpa using hj N)
-    simp only [Fintype.card_fin] at hden
-    rw [sum_exp_sq_add_exponent_eq β h hN] at hden
-    set Z : ℝ := ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-      h * ∑ i, ((σ i : ℤ) : ℝ)) with hZ
-    set A : ℝ := ∑ σ : Fin N → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / N ∈ S then
-      Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))
-        else 0 with hA
-    have hZ0 : 0 < Z := Finset.sum_pos (fun σ _ => Real.exp_pos _) Finset.univ_nonempty
-    have hsqrt0 : 0 < √(N : ℝ) := Real.sqrt_pos.2 hNr
-    have hsqrt1 : √(N : ℝ) ≤ N + 1 := by
-      refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-      nlinarith
-    have hden' : Real.exp (N * (b + δ)) ≤ L * √(N : ℝ) * Z :=
-      (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hN1 hNr.le)).trans hden
-    rw [div_le_iff₀ hZ0]
-    refine le_of_mul_le_mul_right ?_ hsqrt0
-    have hexp : Real.exp (N * (b + δ)) = Real.exp (N * b) * Real.exp (δ * N) := by
-      rw [← Real.exp_add]; ring_nf
-    have hcancel : Real.exp (-(δ * N)) * Real.exp (δ * N) = 1 := by
-      rw [← Real.exp_add]; simp
-    calc A * √(N : ℝ) ≤ ((N + 1) * Real.exp (N * b)) * (N + 1) := by
-          gcongr
-      _ = ((N + 1) ^ 2 * Real.exp (-(δ * N))) * (Real.exp (N * b) * Real.exp (δ * N)) := by
-          linear_combination ((N + 1) ^ 2 * Real.exp (N * b)) * hcancel.symm
-      _ = ((N + 1) ^ 2 * Real.exp (-(δ * N))) * Real.exp (N * (b + δ)) := by rw [hexp]
-      _ ≤ ((N + 1) ^ 2 * Real.exp (-(δ * N))) * (L * √(N : ℝ) * Z) := by gcongr
-      _ = L * ((N + 1) ^ 2 * Real.exp (-(δ * N))) * Z * √(N : ℝ) := by ring
+    refine (gibbs_mass_le_of_le hN (hj N) hS).trans ?_
+    have : Real.exp (N * b - N * φ ((2 * ((j N : ℕ) : ℝ) - N) / N)) ≤ Real.exp (-(δ * N)) :=
+      Real.exp_le_exp.2 (by nlinarith)
+    calc _ ≤ L * ((N : ℝ) + 1) ^ 2 * Real.exp (-(δ * N)) := by gcongr
+      _ = _ := by ring
 
 /-- **Concentration away from the maximizers** (Talagrand, Section 4.1, (4.13), (4.14)): for all
 real `β`, `h` and `ε > 0`, if every point of `S` is at distance at least `ε` from every maximizer
