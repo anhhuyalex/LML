@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFiniteAtoms
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
@@ -227,5 +228,31 @@ theorem hopfield_gibbs_prob_conv_gaussian_eq_withDensity (η : ι → E) {β : �
   congr 1
   rw [hK]
   field_simp
+
+omit [DecidableEq ι] in
+/-- **The smoothed Hopfield Gibbs measure, as in the book (Talagrand (4.57)--(4.58)).** For sign
+patterns `η i k`, `β > 0`, `N > 0` and any site field `h`, the Gibbs measure
+`count.tilted (-H)` of the Hopfield Hamiltonian, pushed forward to `EuclideanSpace ℝ κ` by the
+magnetization vector `m σ = N⁻¹ ∑ σ i • η i`, convolved with the Gaussian of variance `1 / (β N)`,
+has Lebesgue density `exp ψ / ∫ exp ψ`, `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - β N ‖z‖² / 2`. -/
+theorem hopfield_gibbs_map_conv_gaussian_eq_withDensity {κ : Type*} [Fintype κ] (η : ι → κ → ℤˣ)
+    {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι) (h : ι → ℝ) :
+    ((Measure.count.tilted fun σ : ι → ℤˣ => -hopfieldHamiltonian β h η σ).map fun σ =>
+        (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
+          (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∗
+      (stdGaussian (EuclideanSpace ℝ κ)).map
+        (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g) =
+    (volume : Measure (EuclideanSpace ℝ κ)).withDensity fun z => ENNReal.ofReal
+      (Real.exp (∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k =>
+          (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h i)) -
+        β * Fintype.card ι * ‖z‖ ^ 2 / 2) /
+        ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k =>
+            (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h i)) -
+          β * Fintype.card ι * ‖z‖ ^ 2 / 2)) := by
+  classical
+  rw [Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac (measurable_of_finite _)]
+  simp_rw [neg_hopfieldHamiltonian_eq_magnetization β h η _ hN]
+  exact hopfield_gibbs_prob_conv_gaussian_eq_withDensity
+    (fun i => (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hβ hN h
 
 end SpinGlasses

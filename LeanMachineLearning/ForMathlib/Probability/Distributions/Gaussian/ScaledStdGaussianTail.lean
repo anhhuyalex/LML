@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSetBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
 
 /-!
@@ -123,5 +124,21 @@ theorem two_fifths_le_measureReal_scaled_stdGaussian_closedBall {a : ℝ} (ha : 
   rw [measureReal_compl Metric.isClosed_closedBall.measurableSet] at hcompl
   have h1 : γ.real Set.univ = 1 := by simp [Measure.real]
   linarith
+
+/-- **A perturbation by a Gaussian of variance `1 / a` costs a factor `5 / 2`** (Talagrand (4.57)).
+For a probability measure `μ` on `E` (dimension `d ≥ 1`) and sets with
+`A + closedBall 0 (2 √(d / a)) ⊆ C`, `μ A ≤ (5 / 2) (μ ∗ γ) C`, where `γ` is the Gaussian of
+variance `1 / a`. -/
+theorem measureReal_le_five_halves_mul_measureReal_conv_scaled_stdGaussian {a : ℝ} (ha : 0 < a)
+    (hd : 1 ≤ finrank ℝ E) (μ : Measure E) [IsProbabilityMeasure μ] {A C : Set E}
+    (h : ∀ x ∈ A, ∀ y ∈ Metric.closedBall (0 : E) (2 * Real.sqrt (finrank ℝ E / a)), x + y ∈ C) :
+    μ.real A ≤ 5 / 2 *
+      (μ ∗ (stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g).real C := by
+  have hprob : IsProbabilityMeasure ((stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g) :=
+    inferInstance
+  have := Measure.measureReal_le_inv_mul_measureReal_conv μ
+    ((stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g) h (by norm_num : (0 : ℝ) < 2 / 5)
+    (two_fifths_le_measureReal_scaled_stdGaussian_closedBall ha hd)
+  simpa using this
 
 end ProbabilityTheory

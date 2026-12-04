@@ -89,6 +89,46 @@ private theorem failure_bound_le {ρ N : ℝ} (M : ℕ) (hρ0 : 0 < ρ) (hρ1 : 
         rw [le_div_iff₀ (by positivity)]
         nlinarith
 
+/-- **The operator bound over all rows at load `M ≤ N a²` (A.55)--(A.56).** Let `ζ : ι × κ → Ω → ℤˣ`
+have the first pattern `k₀` identically one and the other entries independent uniform signs, with
+rows `η i ω = (ζ (i, k))ₖ`. For `0 < a ≤ 1` and `M ≤ N a²`,
+`‖∑ i, (η i ⊗ η i - id)‖ ≤ 1280 N a` fails with probability at most `4 exp (-6 N a²)`. -/
+theorem measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load {Ω ι κ : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {a : ℝ} (ha0 : 0 < a) (ha1 : a ≤ 1)
+    (hload : (Fintype.card κ : ℝ) ≤ Fintype.card ι * a ^ 2) :
+    P.real {ω | 1280 * (Fintype.card ι * a) < ‖∑ i,
+        ((innerSL ℝ (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)).smulRight
+          (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) -
+          ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖} ≤
+      4 * Real.exp (-(6 * (Fintype.card ι * a ^ 2))) := by
+  have h := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv hind hlaw
+    Finset.univ (160 * (Fintype.card ι * a))
+  rw [Finset.card_univ, show (8 : ℝ) * (160 * ((Fintype.card ι : ℝ) * a)) =
+    1280 * ((Fintype.card ι : ℝ) * a) by ring] at h
+  refine h.trans ?_
+  set N : ℝ := (Fintype.card ι : ℝ) with hN
+  have hN0 : 0 ≤ N := Nat.cast_nonneg _
+  have hmin : 10 * (N * a ^ 2) ≤ min ((160 * (N * a)) ^ 2 / (1600 * N)) ((160 * (N * a)) / 16) := by
+    refine le_min ?_ ?_
+    · rcases hN0.eq_or_lt with h0 | hpos
+      · rw [← h0]; simp
+      · rw [le_div_iff₀ (by positivity)]
+        nlinarith [mul_nonneg (mul_nonneg hN0 hN0) (sq_nonneg a)]
+    · nlinarith [mul_nonneg hN0 ha0.le, mul_nonneg hN0 (sub_nonneg.2 ha1), mul_nonneg
+        (mul_nonneg hN0 ha0.le) (sub_nonneg.2 ha1)]
+  have h25 := Real.twentyFive_pow_le_exp (Fintype.card κ)
+  calc 4 * 25 ^ Fintype.card κ * Real.exp (-min ((160 * (N * a)) ^ 2 / (1600 * N))
+          ((160 * (N * a)) / 16))
+      ≤ 4 * Real.exp (4 * (N * a ^ 2)) * Real.exp (-(10 * (N * a ^ 2))) := by
+        gcongr
+        exact h25.trans (Real.exp_le_exp.2 (by linarith))
+    _ = 4 * Real.exp (-(6 * (N * a ^ 2))) := by
+        rw [mul_assoc, ← Real.exp_add]; congr 2; ring
+
 /-- **The full-array bound (A.56).** Let `ζ : ι × κ → Ω → ℤˣ` have the first pattern `k₀`
 identically one and the other entries independent uniform signs, with rows `η i ω = (ζ (i, k))ₖ`.
 If `0 < ρ ≤ 1` and `M ≤ ρ ^ 2 N / 819200` (`N = |ι|`, `M = |κ|`), then

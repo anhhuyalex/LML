@@ -707,8 +707,8 @@ Step 5 (total mass). The total mass of the convolution is $\sum_\sigma w(\sigma)
 The Lean statement holds for arbitrary finite sites, rows in any finite-dimensional real inner product space and site-dependent fields; the book's coordinates $\mathbb R^M$, the distinguished first pattern
 and the constant field are the special case of the bridge \texttt{neg\_hopfieldHamiltonian\_eq\_magnetization}. The hypotheses $N>0$ and $\beta>0$ are those of the real change of variables; they are used for the Gaussian of
 variance $1/(\beta N)$. The density is stated against Lebesgue measure; a general additive Haar measure would change the normalizing constant. Atoms with equal magnetization are summed, so the finite mixture needs
-no injectivity of $\sigma\mapsto m(\sigma)$. The Lean density above is for the unnormalized image of the spin weights.
-The book divides it by $Z$ to obtain the probability density. The Lean statement for that normalized convolution remains open.
+no injectivity of $\sigma\mapsto m(\sigma)$. The density of Theorem~\ref{thm:sg-tal:hop-hs-density} is for the unnormalized image of the spin weights.
+The book divides it by $Z$ to obtain the probability density; that normalized statement is Theorem~\ref{thm:sg-tal:hop-hs-density-prob}, which is stated for the Gibbs measure \texttt{count.tilted} of the Hopfield Hamiltonian pushed forward by the magnetization map.
 Also open: the one-pattern comparison after (4.34), whose coefficient in the book's prose reads $\beta^2$ where the quadratic coefficient of Lemma~4.1.2 is $\beta/2$.
 \end{remark}
 
@@ -1130,4 +1130,40 @@ Apply Lemma~\ref{lem:sg-tal:hop-tangent-gap}(2) to $\varphi$ at $x_0=m^2\le1$ wi
 \end{proof}
 \begin{remark}[Comparison with the book, Lemmas~4.3.5 and 4.3.7]\label{rem:sg-tal:hop-log-weight-upper}
 The book asserts concavity of $\varphi$ and $\varphi''\le-\beta/L$ for $x\le2$ with an unspecified universal $L$ (in the standing range $\beta>1$, $h\ge0$); Lean proves it for every $\beta\ge1$, $h\ge0$ with $L=256$ (the uniform curvature cannot hold as $\beta\downarrow0$ with $h=0$; concavity itself needs only $\beta,h\ge0$). The book's estimate ``$\frac{\mathrm{sh}2y-2y}{\mathrm{ch}^2y}\ge\frac1L\min(1,y^3)$'' is replaced by $t-y(1-t^2)\ge\frac23t^3$ (Lemma~\ref{lem:sg-tal:hop-root-bounds}(3)) and $\tanh s\ge s/3$. In (4.80) the book writes $\beta/L$ times the unnormalized sum; Lean has $\beta/512$ and any real inner product space with finitely many rows: neither the sign pattern nor the first pattern is used, and the bound holds for every realization of the rows. The book takes $x\ge m^{*2}$ ``for definiteness''; the Lean tangent gap treats $x\ge0$ at once. The root $m$ is an input (existence is in Section~4.1), not a conclusion.
+\end{remark}
+
+\begin{theorem}[The smoothed Gibbs probability has density $\exp\psi/\!\int\!\exp\psi$]\label{thm:sg-tal:hop-hs-density-prob}
+  \lean{MeasureTheory.Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac,
+        SpinGlasses.hopfield_gibbs_prob_conv_gaussian_eq_withDensity,
+        SpinGlasses.hopfield_gibbs_map_conv_gaussian_eq_withDensity}
+  \leanok
+  \uses{thm:sg-tal:hop-hs-density}
+\talsource{Section~4.3, (4.57)--(4.58); Section~4.2, Lemma~4.2.1}
+Let $\beta>0$, $N>0$, $h_i\in\mathbb R$, sign patterns $\eta_{ik}$ with rows $\eta_i\in\mathbb R^\kappa$, $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i$, $G'$ the image of the Gibbs measure $\mathrm{count.tilted}(-H)$ under $m$, and $\gamma$ the Gaussian of variance $1/(\beta N)$. Then $\bar G=G'*\gamma$ has Lebesgue density $\exp\psi(z)/\int\exp\psi$, $\psi(z)=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,z\rangle+h_i)-\frac{\beta N}2\|z\|^2$. In particular $\bar G(A)=\int_A\exp\psi/\int\exp\psi$, which is (4.58).
+\end{theorem}
+\begin{proof}
+  \leanok
+The image of a tilted counting measure is $(\sum_b e^{f(b)})^{-1}\sum_a e^{f(a)}\delta_{m(a)}$ (compare the two sides on $\int\varphi$). By Theorem~\ref{thm:sg-tal:hop-hs-density} the unnormalized convolution has density $K\exp\psi$ with $K=(\beta N/2\pi)^{d/2}2^N$ and total mass $\sum_\sigma w(\sigma)=K\int\exp\psi$; dividing by the total mass gives the density $\exp\psi/\int\exp\psi$. The weights are $w(\sigma)=\exp(-H(\sigma))$ by \texttt{neg\_hopfieldHamiltonian\_eq\_magnetization}.
+\end{proof}
+
+\begin{theorem}[Gaussian radius tail and the perturbation bound]\label{thm:sg-tal:hop-gaussian-radius}
+  \lean{ProbabilityTheory.measureReal_scaled_stdGaussian_norm_ge_le,
+        ProbabilityTheory.two_fifths_le_measureReal_scaled_stdGaussian_closedBall,
+        MeasureTheory.Measure.measure_mul_measure_le_conv,
+        MeasureTheory.Measure.measureReal_le_inv_mul_measureReal_conv,
+        ProbabilityTheory.measureReal_le_five_halves_mul_measureReal_conv_scaled_stdGaussian}
+  \leanok
+\talsource{Section~4.3, (4.55)--(4.57)}
+Let $\gamma$ be the Gaussian of variance $1/a$ on a real inner product space $E$ of finite dimension $d\ge1$.
+(1) For $\rho\ge0$, $\gamma\{\|z\|\ge\rho\}\le2^{d/2}e^{-a\rho^2/4}$.
+(2) $\gamma(\bar B(0,2\sqrt{d/a}))\ge2/5$.
+(3) For measures $\mu,\nu$ and sets with $A+B\subseteq C$, $\mu(A)\nu(B)\le(\mu*\nu)(C)$; no measurability is needed.
+(4) For a probability measure $\mu$ and $A+\bar B(0,2\sqrt{d/a})\subseteq C$, $\mu(A)\le\frac52(\mu*\gamma)(C)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Markov's inequality with $e^{a\|z\|^2/4}$: the density of $\gamma$ is $(a/2\pi)^{d/2}e^{-a\|z\|^2/2}$, and $\int e^{-a\|z\|^2/4}\,dz=(4\pi/a)^{d/2}$, so $\int e^{a\|z\|^2/4}\,d\gamma=2^{d/2}$. (2) With $\rho=2\sqrt{d/a}$, $a\rho^2/4=d$, so $\gamma(\|z\|\ge\rho)\le(\sqrt2/e)^d\le\sqrt2/e<3/5$. (3) $\mu(A)\nu(B)=(\mu\otimes\nu)(A\times B)\le(\mu\otimes\nu)(\{(x,y):x+y\in C\})\le(\mu*\nu)(C)$. (4) is (3) with $\nu=\gamma$, $\nu(B)\ge2/5$.
+\end{proof}
+\begin{remark}[Comparison with the book, (4.55)--(4.57)]\label{rem:sg-tal:hop-gaussian-radius}
+The book states (4.55) for $\rho$ with $\alpha\le\beta\rho^2/4$ and takes $\rho=2\sqrt{\alpha/\beta}$, so that $a\rho^2/4=M$ with $a=\beta N$, $d=M\ge1$; Lean states the tail for every $a>0$, $\rho\ge0$ (the book's $2^{M/2}\le e^{\alpha N/2}$ is not needed) and gets the explicit constant $2/5$ in place of the unspecified $1/L$. The book's step ``$\bar G(A+B)\ge G'(A)\gamma(B)$'' is stated for arbitrary sets; Lean proves it with no measurability assumption (only measurable addition), using the lower bound $\mu\otimes\nu(A\times B)=\mu(A)\nu(B)$ for arbitrary sets and $\mu(f^{-1}C)\le(f_*\mu)(C)$.
 \end{remark}
