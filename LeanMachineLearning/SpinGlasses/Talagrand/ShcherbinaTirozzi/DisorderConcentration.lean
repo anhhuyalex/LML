@@ -250,6 +250,7 @@ private theorem integral_sub_pow_four_mul_le_of_disorder_growth {K₉ : ℝ} (hK
     congr 1
     field_simp
   · rw [← pow_mul, show 2 * k * 2 = 4 * k by ring]
+    refine le_of_eq ?_
     congr 1
     ring
 
