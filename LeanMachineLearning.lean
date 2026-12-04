@@ -38,6 +38,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
@@ -84,6 +85,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootE
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
 public import LeanMachineLearning.ForMathlib.Analysis.Subadditive
+public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 public import LeanMachineLearning.ForMathlib.Basic.Unique
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 public import LeanMachineLearning.ForMathlib.Data.Finset.ProdSubtype
@@ -772,6 +774,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LogWeightUpperB
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PartitionLowerBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RowSelection
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.TruncatedPenaltyAwayFromAxes
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.TruncatedPenaltyLowerTail
@@ -899,6 +903,11 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathGibb
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathIBP
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathNoAux
+public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistance
+public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistanceConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistanceNumeric
+public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistanceReindex
+public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistanceSeparation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Maximizers.Hyperbolic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Maximizers.Replacement
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Maximizers.Structure
