@@ -226,7 +226,7 @@ independent uniform signs. Then the bound of
 `measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le` holds for the rows of `ζ`, although
 the projections of such a row are not centered. -/
 theorem measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot [Finite ι] [Fintype κ]
-    [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     (I : Finset ι) (j : ℕ) (s : ℝ) :
