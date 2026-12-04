@@ -69,6 +69,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian

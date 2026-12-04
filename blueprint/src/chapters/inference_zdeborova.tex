@@ -449,8 +449,8 @@ spin types, \texttt{tendsto\_inv\_card\_mul\_log\_sum\_exp\_sq\_add}). Subtract 
 
 \begin{proposition}[Derivative of the free entropy in the field; (1.10)]\label{prop:inference-zk:cw-field-derivative}
   \lean{SpinGlasses.hasDerivAt_log_sum_exp_path,
-        SpinGlasses.convexOn_inv_card_mul_log_sum_exp_sq_add,
-        SpinGlasses.hasDerivAt_inv_card_mul_log_sum_exp_sq_add}
+        SpinGlasses.convexOn_log_sum_exp_add_mul,
+        hasDerivAt_log_sum_exp_add_mul}
   \leanok
   \uses{lem:inference-zk:cw-boltzmann, thm:sg:deriv}
 \zksource{Chapter 1, Section~1.2.1, (1.10)}
@@ -469,8 +469,11 @@ Apply the derivative of a log-partition function along a path of energies, Theor
 $M(S)$. The factor $\beta$ in the second form is the chain rule for $h'=\beta h$, and the factor $N^{-1}$ turns $M$
 into $\bar S$. Convexity is Holder's inequality for the exponential weights
 (\texttt{convexOn\_log\_sum\_exp\_add\_mul}, from Theorem~\ref{thm:sg-tal:replica-convexity}) multiplied by the positive constant $N^{-1}$.
-In Lean the derivative is also stated with the Boltzmann average written as an explicit ratio of sums
-(\texttt{hasDerivAt\_inv\_card\_mul\_log\_sum\_exp\_sq\_add}), for an arbitrary finite index type.
+Both facts are used in their general form, for an arbitrary finite type, energy $d$ and observable $b$, and not only for the
+Curie--Weiss energy: \texttt{convexOn\_log\_sum\_exp\_add\_mul} for $s\mapsto\log\sum_xe^{d(x)+sb(x)}$, and
+\texttt{hasDerivAt\_log\_sum\_exp\_add\_mul} for its derivative, the explicit ratio $\sum_xe^{d+sb}b/\sum_xe^{d+sb}$ of sums
+(the same statement as \texttt{hasDerivAt\_log\_sum\_exp\_path}, with the Boltzmann average written as a ratio instead of
+an integral against \texttt{Measure.count.tilted}).
 \end{proof}
 
 \begin{lemma}[Derivatives of convex functions pass to the limit]\label{lem:inference-zk:cw-convex-limit}
