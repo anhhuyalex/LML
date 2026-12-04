@@ -18,7 +18,7 @@ differentiation under the integral sign), and the rewriting of a Bayesian poster
 measure with $\beta=1$ and $E=-\log\bigl(\mathbb P_{Y\mid X}\,\mathbb P_X\bigr)$.
 \end{remark}
 
-\section{The Boltzmann measure and its zero-temperature limit}\label{sec:inference-zk:boltzmann}
+\section{The Boltzmann measure at zero temperature}\label{sec:inference-zk:boltzmann}
 
 \medskip\noindent\textbf{Notation.} Let $(X,\mu)$ be a measure space, $E:X\to\mathbb R$ a measurable cost
 (energy) function and $\beta\in\mathbb R$. The notes take $X=\mathbb R^d$ with Lebesgue measure; nothing below
@@ -53,7 +53,7 @@ In particular $\langle E\rangle_\beta=\int E\,e^{-\beta E}\,d\mu\big/Z(\beta)$.
 \end{lemma}
 \begin{proof}
   \leanok
-This is the integral against a measure with density; it is the Mathlib lemma \texttt{integral\_tilted}.
+Apply \texttt{integral\_tilted}, which integrates against a measure with a density.
 \end{proof}
 
 \begin{theorem}[Zero-temperature limit of the mean energy]\label{thm:inference-zk:zero-temperature}
