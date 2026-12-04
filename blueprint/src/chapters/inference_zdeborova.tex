@@ -13,9 +13,14 @@ The notes explain heuristically why minimization and sampling problems are the s
 temperatures. This chapter proves the parts of that discussion that are statements about a Boltzmann
 measure on an arbitrary measure space: the formula for the mean energy, its limit at zero temperature, and
 the counting of minimizers. A node has a Lean declaration list and a \texttt{leanok} mark only after the
-declaration compiles. Not formalized yet: the identity $-\partial_\beta\log Z=\langle E\rangle$ (it needs
-differentiation under the integral sign), and the rewriting of a Bayesian posterior as a Boltzmann
-measure with $\beta=1$ and $E=-\log\bigl(\mathbb P_{Y\mid X}\,\mathbb P_X\bigr)$.
+declaration compiles. The identity $-\partial_\beta\log Z=\langle E\rangle$ is proved elsewhere in this
+blueprint (Lemma~\ref{lem:sg-tal:bounded-tilt} for a bounded energy, and Theorem~\ref{thm:sg:deriv} for a finite
+space); what is not yet written is the restatement of Theorem~\ref{thm:inference-zk:zero-temperature} with
+$-\partial_\beta\log Z$. Also not formalized yet: the rewriting of a Bayesian posterior as a Boltzmann
+measure with $\beta=1$ and $E=-\log\bigl(\mathbb P_{Y\mid X}\,\mathbb P_X\bigr)$. Section~\ref{sec:inference-zk:curie-weiss}
+treats Chapter~1 of the notes, the Curie--Weiss model; almost all of it was proved earlier in the chapter on
+Talagrand's Section~4.1 (Chapter~\ref{chap:sg-talagrand-hopfield}) and the section links to those results instead of
+repeating them.
 \end{remark}
 
 \section{The Boltzmann measure at zero temperature}\label{sec:inference-zk:boltzmann}
@@ -132,9 +137,293 @@ $e_0$ that is the essential infimum, and the finiteness of $Z(\beta_0)$ at one i
 the statement needs to make sense (otherwise $Z(\beta)=\infty$ and the Boltzmann measure is not defined). The
 minimum need not be attained and $E$ need not be continuous; the infimum is replaced by the essential infimum.
 \emph{Conclusion.} The Lean theorem is the statement for the mean energy $\langle E\rangle_\beta$. That
-$\langle E\rangle_\beta=-\partial_\beta\log Z(\beta)$ is the standard differentiation under the integral
-sign and is not yet formalized, so the formula with $\partial_\beta\log Z$ is not claimed here. The
+$\langle E\rangle_\beta=-\partial_\beta\log Z(\beta)$ is differentiation under the integral
+sign; it is proved for a bounded energy (Lemma~\ref{lem:sg-tal:bounded-tilt}) and for a finite space
+(Theorem~\ref{thm:sg:deriv}), but the zero-temperature theorem above is not yet restated with
+$\partial_\beta\log Z$, so the formula with $\partial_\beta\log Z$ is not claimed here. The
 measure space is arbitrary, so Lebesgue measure on $\mathbb R^d$ and counting measure on a finite set are
 instances. The counting statement is for a finite set; $\lim_{\beta\to\infty}Z(\beta)$ equals the number of
 minimizers only after the normalization $e^{\beta\min E}$ (or $\min E=0$), which the notes leave implicit.
+\end{remark}
+
+\section{The Curie--Weiss model}\label{sec:inference-zk:curie-weiss}
+
+\zksource{Chapter 1, The mean-field ferromagnet of Curie and Weiss}
+Chapter~1 of the notes solves the Curie--Weiss ferromagnet exactly and uses the solution to show the phenomena
+that the rest of the notes look for in harder models: concentration of a macroscopic quantity, a large deviation
+principle, phase coexistence, and the free entropy as a generating function. This model is the same one that
+Talagrand treats in his Section~4.1, so almost every statement of the notes was formalized earlier, in
+Chapter~\ref{chap:sg-talagrand-hopfield}, for the purposes of the Hopfield model. This section does three things:
+it fixes the dictionary between the notes and the earlier statements, it restates each result of the notes with the
+node that proves it, and it lists honestly what is not yet formalized. A node below that has a Lean declaration list is
+the same declaration list as the earlier node it points to through \texttt{\textbackslash uses}; no proof is duplicated.
+
+\medskip\noindent\textbf{Notation and dictionary.} Let $\iota$ be a finite set of $N$ sites, a configuration
+$S\in\{-1,+1\}^\iota$ (in Lean a map $\iota\to\mathbb Z^\times$, with no identification of $\iota$ with $\{1,\dots,N\}$), and
+$M(S)=\sum_iS_i$ the total spin, so that the magnetization per spin is $\bar S=M(S)/N$. The notes' Hamiltonian
+(1.1) is $\mathcal H_N(S)=-\frac1{2N}\sum_{i,j}S_iS_j-h\sum_iS_i=-\frac1{2N}M(S)^2-hM(S)$; the double sum includes the
+diagonal $i=j$. The notes' partition function (1.2) is
+\[
+Z_N(\beta,h)=\sum_{S}\exp\Bigl(\frac{\beta}{2N}M(S)^2+\beta h\,M(S)\Bigr).
+\]
+\emph{Dictionary.} Every Lean statement of Chapter~\ref{chap:sg-talagrand-hopfield} takes the field parameter $h'$ that already
+contains the factor $\beta$: the Lean partition function is $\sum_S\exp\bigl(\frac\beta{2N}M(S)^2+h'M(S)\bigr)$, so
+\[
+\boxed{\;h'=\beta h\;}\qquad\text{(and the Lean statements for }\beta\ge0\text{ and }\beta h=h'\text{ are those of the notes).}
+\]
+The notes' binary entropy $H(m)$ of (1.3) is $\operatorname{binEntropy}\bigl(\frac{1+m}2\bigr)$ (natural logarithm), and the
+notes' potential is
+\[
+\phi(m)=H(m)+\frac\beta2m^2+\beta h\,m=\varphi(m)=\frac\beta2m^2+h'm+\operatorname{binEntropy}\Bigl(\frac{1+m}2\Bigr),
+\]
+the function written $\varphi$ in Chapter~\ref{chap:sg-talagrand-hopfield}. The notes' saddle-point equation (1.9),
+$m=\tanh(\beta(h+m))$, is $m=\tanh(\beta m+h')$. The notes write $\Phi_N=N^{-1}\log Z_N$ for the free entropy density.
+
+\begin{lemma}[The Boltzmann measure of a finite model]\label{lem:inference-zk:cw-boltzmann}
+  \lean{MeasureTheory.mgf_count,
+        MeasureTheory.integral_count_tilted,
+        MeasureTheory.real_count_tilted_singleton}
+  \leanok
+  \uses{def:inference-zk:boltzmann, lem:sg:gibbsavg}
+\zksource{Chapter 1, (1.1), (1.2) and the Boltzmann measure $\mathbb P_{N,\beta,h}$}
+Let $X$ be a finite set and $E:X\to\mathbb R$ an energy. For counting measure $\mu$ the partition function of
+Definition~\ref{def:inference-zk:boltzmann} is $Z(\beta)=\sum_xe^{-\beta E(x)}$, the Boltzmann measure gives the point
+$x$ the mass $e^{-\beta E(x)}/Z(\beta)$, and $\langle g\rangle_\beta=\sum_xg(x)e^{-\beta E(x)}/Z(\beta)$. For the Curie--Weiss
+model take $X=\{-1,+1\}^\iota$ and $E=\mathcal H_N$.
+\end{lemma}
+\begin{proof}
+  \leanok
+This is Definition~\ref{def:inference-zk:boltzmann} for counting measure, and the integral against counting measure on
+a finite set is the sum of the values. The lemma is Lemma~\ref{lem:sg:gibbsavg} with the energy $H=-E$; the Lean
+statements are written for $H=-E$.
+\end{proof}
+
+\begin{lemma}[Entropy bounds for the number of configurations]\label{lem:inference-zk:cw-binomial}
+  \lean{Nat.cast_choose_le_exp_mul_binEntropy,
+        Nat.exp_mul_binEntropy_le_mul_sqrt_mul_choose}
+  \leanok
+  \uses{lem:sg-tal:hop-binomial-entropy}
+\zksource{Chapter 1, the bounds on $\Omega(m,N)$ and Exercise~1.1}
+The number of configurations with $j$ plus spins is $\binom Nj$, and its magnetization per spin is $m=2j/N-1$, so that
+$\Omega(m,N)=\binom Nj$ and $H(m)=\operatorname{binEntropy}(j/N)$. For $0\le j\le N$,
+\[
+\binom Nj\le e^{N\operatorname{binEntropy}(j/N)},\qquad
+e^{N\operatorname{binEntropy}(j/N)}\le L\sqrt N\binom Nj\quad(N\ge1),\qquad L=\frac{e^2}{2\sqrt{2\pi}}\approx1.47.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+This is the entropy bound of Lemma~\ref{lem:sg-tal:hop-binomial-entropy}, proved there by an explicit Stirling
+estimate of the central binomial coefficient; the upper bound is the formula $\binom Nj p^j(1-p)^{N-j}\le1$ at
+$p=j/N$. \emph{Difference from the notes:} the notes assert $e^{NH(m)}/(N+1)\le\Omega(m,N)\le e^{NH(m)}$ (left to
+Exercise~1.1). The upper bound is the same. The lower bound here loses $L\sqrt N$ in place of $N+1$, which is
+stronger for every $N\ge1$ because $N+1\ge2\sqrt N>L\sqrt N$.
+\end{proof}
+
+\begin{proposition}[Lemmas~1 and~2 in grouped form]\label{prop:inference-zk:cw-grouped}
+  \lean{SpinGlasses.sum_apply_sum_spins,
+        SpinGlasses.sum_exp_sq_add_le_card_add_one_mul_exp,
+        SpinGlasses.exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add}
+  \leanok
+  \uses{lem:inference-zk:cw-binomial, prop:sg-tal:hop-partition-grouping, lem:sg-tal:hop-spin-counts}
+\zksource{Chapter 1, Lemma~1, (1.4), (1.5), Lemma~2, (1.6)}
+Let $\iota$ have $N$ elements, let $c,h'\in\mathbb R$ and $Z=\sum_S\exp\bigl(cM(S)^2+h'M(S)\bigr)$ (the Curie--Weiss sum is
+$c=\beta/(2N)$). For $0\le j\le N$ put $k_j=2j-N$ and $E_j=ck_j^2+h'k_j+N\operatorname{binEntropy}(j/N)$. Then:
+\begin{enumerate}
+\item If $E_j\le b$ for all $j$, then $Z\le(N+1)e^b$.
+\item If $N\ge1$, then $e^{E_j}\le L\sqrt N\,Z$ for every $j$.
+\end{enumerate}
+For $c=\beta/(2N)$ one has $E_j=N\phi(m_j)$ with $m_j=k_j/N=2j/N-1$.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (grouping).} The weight of a configuration depends only on its number $j$ of plus spins, through
+$M=2j-N$. Hence $Z=\sum_{j=0}^N\binom Nj\exp(ck_j^2+h'k_j)$ (Lemma~\ref{lem:sg-tal:hop-spin-counts}).
+
+\emph{Step 2 (part 1).} By Lemma~\ref{lem:inference-zk:cw-binomial}, each term is at most
+$\exp(E_j)\le e^b$, and there are $N+1$ terms; this is (1.5).
+
+\emph{Step 3 (part 2).} Every term of $Z$ is at most $Z$. By the lower entropy bound,
+$e^{E_j}\le L\sqrt N\binom Nj\exp(ck_j^2+h'k_j)\le L\sqrt N\,Z$.
+
+\emph{Relation to the notes.} Dividing the weight of the fibre $\{\bar S=m_j\}$, which is
+$\binom Nj\exp(ck_j^2+h'k_j)$, by $Z$ gives $\mathbb P(\bar S=m_j)$. Lemma~1 of the notes, (1.4), is exactly the
+statement that this probability is at most $e^{N\phi(m_j)}/Z$ and at least a polynomial factor times $e^{N\phi(m_j)}/Z$;
+the proposition states the two inequalities on the weights, which is the form used afterwards. Lemma~2, (1.6), follows
+with $b=N\max\phi$ in part~1 and a grid point $m_j$ near a maximizer in part~2: $\Phi_N\le\max\phi+\log(N+1)/N$ and
+$\Phi_N\ge\phi(m_j)-(\log L+\tfrac12\log N)/N$. The explicit form of the lower bound in (1.6) (with $\log(N(N+1))/N$)
+is not stated in Lean; the limit theorem below uses the continuity of $\phi$ instead.
+\end{proof}
+
+\begin{theorem}[Free entropy density; Theorem~1, (1.7)]\label{thm:inference-zk:cw-pressure}
+  \lean{tendsto_inv_mul_log_of_le_of_le_sqrt_mul,
+        SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add,
+        SpinGlasses.tendsto_inv_card_mul_log_sum_exp_sq_add}
+  \leanok
+  \uses{prop:inference-zk:cw-grouped, thm:sg-tal:hop-pressure, prop:sg-tal:hop-maximizers}
+\zksource{Chapter 1, Theorem~1, (1.7), $\Phi(\beta,h)=\lim_N\Phi_N=\max_{m\in[-1,1]}\phi(m)$}
+For all real $\beta$ and $h'$, as the number $N$ of sites tends to infinity,
+\[
+\Phi_N=\frac1N\log Z_N\longrightarrow\max_{m\in[-1,1]}\phi(m).
+\]
+The same limit holds along any family of finite site sets whose cardinalities tend to infinity.
+\end{theorem}
+\begin{proof}
+  \leanok
+The continuous function $\phi$ attains its maximum at some $m^*\in[-1,1]$ (Proposition~\ref{prop:sg-tal:hop-maximizers}).
+Part~1 of Proposition~\ref{prop:inference-zk:cw-grouped} with $b=N\phi(m^*)$ gives
+$\Phi_N\le\phi(m^*)+\log(N+1)/N$. Choose $j_N$ with $m_{j_N}\to m^*$ and $m_{j_N}\in[-1,1]$ (the nearest grid point,
+also valid for $m^*=\pm1$); by part~2 and continuity of $\phi$,
+$\Phi_N\ge\phi(m_{j_N})-(\log L+\frac12\log N)/N\to\phi(m^*)$. Both error terms tend to $0$. This is the abstract
+one-dominant-term principle \texttt{tendsto\_inv\_mul\_log\_of\_le\_of\_le\_sqrt\_mul} applied to $Z_N$ and the grid.
+The partition function depends on the sites only through their number, which gives the statement along an arbitrary
+family of site sets.
+\end{proof}
+
+\begin{proposition}[Saddle-point equation and phase transition; (1.9)]\label{prop:inference-zk:cw-saddle}
+  \lean{SpinGlasses.exists_isMaxOn_sq_add_binEntropy,
+        SpinGlasses.tanh_mul_add_eq_of_isMaxOn,
+        Real.exists_pos_tanh_mul_add_eq_self,
+        SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_pos,
+        SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_le_one,
+        SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_one_lt}
+  \leanok
+  \uses{prop:sg-tal:hop-maximizers, prop:sg-tal:hop-positive-root, prop:sg-tal:hop-critical-asymptotic}
+\zksource{Chapter 1, Section~1.1.1, (1.9), Figures~1.2--1.4}
+Let $\beta\ge0$. A maximizer $m$ of $\phi$ on $[-1,1]$ exists and satisfies $m=\tanh(\beta m+h')$, that is (1.9).
+\begin{enumerate}
+\item If $h'>0$, then $\phi$ has a unique maximizer, the positive root of (1.9).
+\item If $h'=0$ and $\beta\le1$, the only maximizer is $m=0$ (the disordered phase).
+\item If $h'=0$ and $\beta>1$, there is a positive root $m^*$ and the maximizers are exactly $\pm m^*$ (the two
+ferromagnetic phases).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+  \leanok
+This is Proposition~\ref{prop:sg-tal:hop-maximizers}: it combines the Legendre inequality
+$\operatorname{binEntropy}(\frac{1+t}2)\le\log2+\log\cosh\lambda-\lambda t$, equality exactly at $t=\tanh\lambda$, the
+concavity of $t\mapsto\tanh(\beta t+h')-t$ for $\beta h'$ as above (Proposition~\ref{prop:sg-tal:hop-positive-root}),
+and the symmetry $\phi(-t)=\phi(t)-2h't$. \emph{Difference from the notes:} the notes derive the equation by
+setting $\phi'(m)=0$; at $m=\pm1$ the derivative of $\phi$ is infinite, so the Lean proof avoids
+differentiating the entropy and shows instead that a maximizer is a root and hence interior. For $h'<0$ replace $\phi(m)$
+by $\phi(-m)$. Not claimed: that the equation has up to three solutions and which of them are local maxima.
+\end{proof}
+
+\begin{theorem}[Concentration and phase coexistence]\label{thm:inference-zk:cw-concentration}
+  \lean{SpinGlasses.tendsto_gibbs_mass_ball_of_unique_maximizer,
+        SpinGlasses.tendsto_gibbs_mass_ball_of_two_maximizers,
+        SpinGlasses.tendsto_gibbs_mass_ball_of_pos,
+        SpinGlasses.tendsto_gibbs_mass_ball_of_le_one,
+        SpinGlasses.tendsto_gibbs_mass_ball_of_one_lt}
+  \leanok
+  \uses{thm:inference-zk:cw-pressure, prop:inference-zk:cw-saddle, thm:sg-tal:hop-concentration}
+\zksource{Chapter 1, the discussion after Theorem~1: concentration of $\bar S$, phase coexistence}
+Let $\mathbb P_N$ be the Boltzmann measure on $\{-1,+1\}^\iota$ and $\varepsilon>0$.
+\begin{enumerate}
+\item If $\phi$ has a unique maximizer $m^*$ on $[-1,1]$ (that is, $h'>0$, or $h'=0$ and $\beta\le1$), then
+$\mathbb P_N\{|\bar S-m^*|<\varepsilon\}\to1$.
+\item If $h'=0$ and $\beta>1$, with $m^*>0$ the positive root and $0<\varepsilon\le m^*$, then
+$\mathbb P_N\{|\bar S-m^*|<\varepsilon\}=\mathbb P_N\{|\bar S+m^*|<\varepsilon\}$ for every $N$ and each tends to $1/2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+This is Theorem~\ref{thm:sg-tal:hop-concentration}. The mass of any event $\{\bar S\in S\}$ is at most
+$(N+1)e^{Nb}/Z_N$ when $\phi\le b$ on $S\cap[-1,1]$ (part~1 of Proposition~\ref{prop:inference-zk:cw-grouped} restricted to the
+event), and $Z_N\ge e^{N\phi(m_{j_N})}/(L\sqrt N)$ (part~2). When $b$ is below the maximum of $\phi$ the ratio tends
+to $0$ exponentially. Apply this to the complement of a neighbourhood of the maximizers. At $h'=0$ the flip
+$S\mapsto-S$ preserves the weights and exchanges $\bar S$ with $-\bar S$, which gives the equality of the two
+masses. The notes call the first statement concentration and the second phase coexistence.
+\end{proof}
+
+\begin{proposition}[Derivative of the free entropy in the field; (1.10)]\label{prop:inference-zk:cw-field-derivative}
+  \lean{SpinGlasses.hasDerivAt_log_sum_exp_path}
+  \leanok
+  \uses{lem:inference-zk:cw-boltzmann, thm:sg:deriv}
+\zksource{Chapter 1, Section~1.2.1, (1.10)}
+For fixed $N$ and $\beta$, the function $h'\mapsto\log Z_N(\beta,h')$ is differentiable on $\mathbb R$ and
+\[
+\frac{d}{dh'}\log Z_N=\langle M\rangle_{N},\qquad\text{equivalently}\qquad
+\frac1\beta\frac{\partial}{\partial h}\Phi_N(\beta,h)=\langle\bar S\rangle_N=m_N ,
+\]
+where $\langle\cdot\rangle_N$ is the Boltzmann average at the same parameters and $h'=\beta h$.
+\end{proposition}
+\begin{proof}
+  \leanok
+Apply the derivative of a log-partition function along a path of energies, Theorem~\ref{thm:sg:deriv} in the form
+\texttt{hasDerivAt\_log\_sum\_exp\_path}, to the energies $f_s(S)=\frac\beta{2N}M(S)^2+sM(S)$, whose derivative in $s$ is
+$M(S)$. The factor $\beta$ in the second form is the chain rule for $h'=\beta h$, and the factor $N^{-1}$ turns $M$
+into $\bar S$.
+\end{proof}
+
+\begin{lemma}[Derivatives of convex functions pass to the limit]\label{lem:inference-zk:cw-convex-limit}
+  \lean{tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo}
+  \leanok
+  \uses{thm:sg-tal:replica-convexity}
+\zksource{Chapter 1, Section~1.2.1, ``a fundamental theorem on the limit of a sequence of convex functions''}
+Let $\psi_i$ be convex on an open interval $(a,b)$ and differentiable at $x\in(a,b)$, converging pointwise on $(a,b)$ to
+$\psi$ along any filter on the index. If $\psi$ is differentiable at $x$, then $\psi_i'(x)\to\psi'(x)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+This is the second half of Theorem~\ref{thm:sg-tal:replica-convexity}. For $y<x<z$ in $(a,b)$ convexity gives
+\[
+\frac{\psi_i(x)-\psi_i(y)}{x-y}\le\psi_i'(x)\le\frac{\psi_i(z)-\psi_i(x)}{z-x}.
+\]
+Let $i\to\infty$: the outer terms converge to the secant slopes of $\psi$, and then let $y,z\to x$; they converge to
+$\psi'(x)$ because $\psi$ is differentiable at $x$.
+\end{proof}
+
+\begin{remark}[Convexity of $\Phi_N$ and the variance, (1.11); and (1.12)]\label{rem:inference-zk:cw-convexity}
+\zksource{Chapter 1, Section~1.2.1, (1.11), (1.12)}
+\emph{Convexity and variance.} The sum $Z_N(\beta,h')$ is the moment generating function in $h'$ of $M$ for the finite measure
+$\mu_c=\sum_S e^{cM(S)^2}\delta_S$, $c=\beta/(2N)$. Hence $h'\mapsto\log Z_N$ is the cumulant generating function of
+$M$ for $\mu_c$, which is convex by \texttt{convexOn\_cgf} (the Holder step of Theorem~\ref{thm:sg-tal:replica-convexity}),
+and its second derivative is the variance of $M$ under the Boltzmann measure by Mathlib's
+\texttt{ProbabilityTheory.iteratedDeriv\_two\_cgf}; this is the notes' (1.11), with $N\beta\,\mathrm{Var}(\bar S)$ in the notes'
+variables. \emph{Not formalized:} the Curie--Weiss instance of this argument is not stated as a separate Lean theorem;
+only the general lemmas exist, so no \texttt{leanok} is claimed for (1.11).
+
+\emph{(1.12).} The notes combine Lemma~\ref{lem:inference-zk:cw-convex-limit}, Theorem~\ref{thm:inference-zk:cw-pressure} and
+Proposition~\ref{prop:inference-zk:cw-field-derivative} to conclude $\langle\bar S\rangle_N\to m^*$ whenever $\Phi$ is differentiable
+in the field at the point, where $\partial_h\Phi=\beta m^*$ because $\phi'(m^*)=0$. Two ingredients are
+\emph{not formalized}: differentiability of $h'\mapsto\max_m\phi(m)$ at a point where the maximizer is unique
+(an envelope theorem; the saddle-point envelope of Lemma~\ref{lem:sg-tal:st-saddle-envelope} is a candidate), and
+the assembly itself. The conclusion $\langle\bar S\rangle_N\to m^*$ for a unique maximizer already follows from
+Theorem~\ref{thm:inference-zk:cw-concentration} because $|\bar S|\le1$ (a bounded variable converges in mean when it
+converges in probability), but that mean statement is also not stated in Lean.
+\end{remark}
+
+\begin{remark}[The Laplace method and zero temperature]\label{rem:inference-zk:cw-laplace}
+\zksource{Chapter 1, Section~1.2.2, Theorem~2 (Laplace method), (1.13)}
+\emph{What exists.} The logarithmic limit of a sum with one dominant term is
+Theorem~\ref{thm:sg-tal:hop-log-sum-limit} (used in Theorem~\ref{thm:inference-zk:cw-pressure}); the Laplace principle for a
+standard Gaussian weight in $\mathbb R^\iota$ is Lemma~\ref{lem:sg-tal:replica-laplace}.
+\emph{Not formalized:} Theorem~2 of the notes (a weight $e^{nf}$ on a compact interval, unique interior maximizer, $f''<0$),
+the ratio limit $\int g\,e^{nf}/\int e^{nf}\to g(x_0)$ in (1.13), and the sharp prefactor
+$\sqrt{2\pi/(n(-f''(x_0)))}$. A weak form (continuity, a unique maximizer and positive mass of every neighbourhood, on a
+compact metric space with an arbitrary measure) needs only the tools of Theorem~\ref{thm:inference-zk:zero-temperature},
+which is its $\beta\to\infty$ counterpart: there the tilted measure concentrates at the essential infimum.
+For a finite space with $N$ fixed, Theorem~\ref{thm:sg:concentration} states the zero-temperature limit
+$\langle H\rangle_\beta\to\max H$; it is the special case of Theorem~\ref{thm:inference-zk:zero-temperature} for counting
+measure, which the blueprint should derive from the general theorem (planned, see the plan for this chapter).
+\end{remark}
+
+\begin{remark}[Comparison with the source, Chapter~1]\label{rem:inference-zk:cw-comparison}
+\zksource{Chapter 1}
+\emph{Hypotheses.} The notes assume $\beta\ge0$ and write the field as $h$; the Lean statements hold for every real $\beta$ and
+$h'$ where the proof allows (Theorem~\ref{thm:inference-zk:cw-pressure} holds for all real $\beta,h'$) and need $\beta\ge0$
+exactly for the saddle-point analysis (Proposition~\ref{prop:inference-zk:cw-saddle}). The only change in parameters is $h'=\beta h$.
+At $\beta=0$ the field $h'=\beta h$ vanishes, so for $\beta=0$ the Lean field parameter is the only free one; the notes' model with
+$\beta=0$ is the uniform measure.
+\emph{Conclusions.} The pressure limit (1.7) is proved. The fibre limit (1.8),
+$\frac1N\log\mathbb P(\bar S=m)\to\phi(m)-\phi(m^*)$, is \emph{not} stated in Lean: the ingredients are
+Proposition~\ref{prop:inference-zk:cw-grouped} and Theorem~\ref{thm:inference-zk:cw-pressure}, but the assembly along a
+sequence $m_N\to m$ is open. Lemma~1 and the two sides of Lemma~2 appear as bounds on the grouped weights, with the
+sharper $L\sqrt N$ in place of $N+1$ (Lemma~\ref{lem:inference-zk:cw-binomial}); the explicit
+$\log(N(N+1))/N$ error in (1.6) is replaced by a limit statement.
+\emph{Not formalized:} the large deviation principle as a statement about $\mathbb P(\bar S=m)$ (it follows from (1.8) once that is
+proved), the Legendre relation (1.14) between $\Phi(\beta,h)$ and the rate function at zero field (it assumes the large
+deviation principle as a hypothesis), the notation of the free energy $f=-\Phi/\beta$ (a renaming of $\Phi$),
+and the figures.
 \end{remark}

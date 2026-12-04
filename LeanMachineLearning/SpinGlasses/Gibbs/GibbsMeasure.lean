@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+public import LeanMachineLearning.ForMathlib.Probability.BoltzmannZeroTemperature
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
@@ -564,28 +565,23 @@ theorem tendsto_real_count_tilted_singleton_of_lt (H : α → ℝ) {a : α} (ha 
           rw [← Real.exp_add]; congr 1; ring
       _ ≤ _ := mul_le_mul_of_nonneg_left hZb (Real.exp_pos _).le
 
-/-- **The Gibbs average of the energy tends to the ground-state energy** as `β → ∞`, since
-`max H - ⟨H⟩_β = ∑ₐ G(a) (max H - H a)` and each non-ground state has vanishing weight. -/
+/-- **The Gibbs average of the energy tends to the ground-state energy** as `β → ∞`. This is the
+case of counting measure on a finite type of `tendsto_integral_tilted_neg_mul_atTop`, applied to
+the cost `-H` with essential infimum `-max H`. -/
 theorem tendsto_integral_count_tilted_max (H : α → ℝ) :
     Tendsto (fun β => ∫ a, H a ∂(Measure.count.tilted fun a => β * H a)) atTop (𝓝 H.max) := by
-  have key : ∀ β : ℝ, ∫ a, H a ∂(Measure.count.tilted fun a => β * H a) =
-      H.max - ∑ a, (Measure.count.tilted fun a => β * H a).real {a} * (H.max - H a) := by
-    intro β
-    have hZ : 0 < ∑ c, Real.exp (β * H c) :=
-      Finset.sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
-    simp only [real_count_tilted_singleton, mul_sub, sum_sub_distrib, ← sum_mul, ← sum_div,
-      div_self hZ.ne', one_mul, integral_count_tilted]
-    ring
-  have hzero : Tendsto (fun β : ℝ => ∑ a, (Measure.count.tilted fun a => β * H a).real {a} *
-      (H.max - H a)) atTop (𝓝 0) := by
-    have hterm : ∀ a, Tendsto (fun β : ℝ => (Measure.count.tilted fun a => β * H a).real {a} *
-        (H.max - H a)) atTop (𝓝 0) := fun a => by
-      by_cases h : H a < H.max
-      · simpa using (tendsto_real_count_tilted_singleton_of_lt H h).mul_const (H.max - H a)
-      · have : H a = H.max := le_antisymm (H.le_max a) (not_lt.1 h)
-        simp [this]
-    simpa using tendsto_finsetSum univ fun a _ => hterm a
-  simpa [key] using tendsto_const_nhds.sub hzero
+  obtain ⟨b, hb⟩ := exists_argmax H
+  have h := tendsto_integral_tilted_neg_mul_atTop (μ := (Measure.count : Measure α))
+    (E := fun a => -H a) (e₀ := -H.max) (β₀ := 0) (measurable_of_finite _)
+    (ae_of_all _ fun a => neg_le_neg (H.le_max a)) (by simp)
+    (fun ε hε => by
+      refine lt_of_lt_of_le ?_ (measure_mono (s := {b}) fun x hx => ?_)
+      · rw [Measure.count_singleton]; exact one_pos
+      · rw [Set.mem_singleton_iff] at hx
+        subst hx
+        change -H x < -H.max + ε
+        rw [← hb]; linarith)
+  simpa [integral_neg] using h.neg
 
 end ZeroTemperature
 

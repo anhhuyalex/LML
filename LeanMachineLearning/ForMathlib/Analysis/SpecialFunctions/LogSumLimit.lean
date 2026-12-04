@@ -27,6 +27,26 @@ Section 4.1, (4.7)). The upper bound is typically a bound on every term of the s
 
 open Filter Topology Set
 
+/-- `log N / N → 0` along the natural numbers. -/
+theorem tendsto_log_natCast_div_natCast :
+    Tendsto (fun N : ℕ => Real.log (N : ℝ) / N) atTop (𝓝 0) := by
+  have := Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
+  exact (by simpa using this.comp tendsto_natCast_atTop_atTop :
+    Tendsto ((fun x : ℝ => Real.log x / x) ∘ Nat.cast) atTop (𝓝 0))
+
+/-- `log (L √N) / N → 0` along the natural numbers, for a constant `L > 0`. -/
+theorem tendsto_log_mul_sqrt_natCast_div_natCast {L : ℝ} (hL : 0 < L) :
+    Tendsto (fun N : ℕ => Real.log (L * √(N : ℝ)) / N) atTop (𝓝 0) := by
+  have hinv : Tendsto (fun N : ℕ => (1 : ℝ) / N) atTop (𝓝 0) := by
+    simpa using tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ)
+  have h := (hinv.const_mul (Real.log L)).add (tendsto_log_natCast_div_natCast.div_const 2)
+  rw [mul_zero, zero_add, zero_div] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with N hN
+  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  rw [Real.log_mul hL.ne' (Real.sqrt_pos.2 hNr).ne', Real.log_sqrt hNr.le]
+  field_simp
+
 /-- **Logarithmic sum limit.** See the module docstring. -/
 theorem tendsto_inv_mul_log_of_le_of_le_sqrt_mul {E : Type*} [TopologicalSpace E] {S : Set E}
     {φ : E → ℝ} {t₀ : E} (hφ : ContinuousWithinAt φ S t₀) {s : ℕ → E}
@@ -35,10 +55,7 @@ theorem tendsto_inv_mul_log_of_le_of_le_sqrt_mul {E : Type*} [TopologicalSpace E
     (hlow : ∀ N : ℕ, 0 < N → Real.exp (N * φ (s N)) ≤ L * √(N : ℝ) * Z N) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (Z N)) atTop (𝓝 (φ t₀)) := by
   have hφs : Tendsto (fun N => φ (s N)) atTop (𝓝 (φ t₀)) := hφ.tendsto.comp hs
-  have hlog : Tendsto (fun N : ℕ => Real.log (N : ℝ) / N) atTop (𝓝 0) := by
-    have := Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-    exact (by simpa using this.comp tendsto_natCast_atTop_atTop :
-      Tendsto ((fun x : ℝ => Real.log x / x) ∘ Nat.cast) atTop (𝓝 0))
+  have hlog := tendsto_log_natCast_div_natCast
   have hinv : Tendsto (fun N : ℕ => (1 : ℝ) / N) atTop (𝓝 0) := by
     simpa using tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ)
   have hlower : Tendsto (fun N : ℕ => φ (s N) - (Real.log L * (1 / N) + Real.log (N : ℝ) / N / 2))
