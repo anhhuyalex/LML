@@ -92,7 +92,8 @@ noncomputable def interpSPField {N M : ℕ} (s t q : ℝ)
     Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k 1)
 
 /-- The defining formula of `interpSPField`, for rewriting. -/
-theorem interpSPField_def {N M : ℕ} (s t q : ℝ) (ω : InterpSPDisorder N M) (x : InterpSPState N M) (k : Fin M) :
+theorem interpSPField_def {N M : ℕ} (s t q : ℝ) (ω : InterpSPDisorder N M) (x : InterpSPState N M)
+    (k : Fin M) :
     interpSPField s t q ω x k =
       Real.sqrt s * (smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) k +
         Real.sqrt ((1 - t) / (N + 1)) * x.2 k 0) +
@@ -106,11 +107,13 @@ noncomputable def interpSPEnergy {N M : ℕ} (u : ℝ → ℝ) (s t q r : ℝ)
     ((x.1.2 : ℤ) : ℝ) * (Real.sqrt (1 - t) * ω.2.2.1 + Real.sqrt (1 - s) * ω.2.2.2 * Real.sqrt r)
 
 /-- The defining formula of `interpSPEnergy`, for rewriting. -/
-theorem interpSPEnergy_def {N M : ℕ} (u : ℝ → ℝ) (s t q r : ℝ) (ω : InterpSPDisorder N M) (x : InterpSPState N M) :
+theorem interpSPEnergy_def {N M : ℕ} (u : ℝ → ℝ) (s t q r : ℝ) (ω : InterpSPDisorder N M)
+    (x : InterpSPState N M) :
     interpSPEnergy u s t q r ω x =
       (∑ k : Fin M, u (interpSPField s t q ω x k)) +
       (∑ i : Fin N, ((x.1.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2.1 i * Real.sqrt r) +
-      ((x.1.2 : ℤ) : ℝ) * (Real.sqrt (1 - t) * ω.2.2.1 + Real.sqrt (1 - s) * ω.2.2.2 * Real.sqrt r) := rfl
+      ((x.1.2 : ℤ) : ℝ) * (Real.sqrt (1 - t) * ω.2.2.1 + Real.sqrt (1 - s) * ω.2.2.2 * Real.sqrt r)
+        := rfl
 
 private lemma measurable_interpSPField {N M : ℕ} (s t q : ℝ) (k : Fin M) :
     Measurable fun p : InterpSPDisorder N M × InterpSPState N M =>
@@ -1140,7 +1143,8 @@ private noncomputable def interpSPEnergyDeriv {N M : ℕ} (u : ℝ → ℝ) (s t
     ((x.1.2 : ℤ) : ℝ) * ω.2.2.1 / (2 * Real.sqrt (1 - t))
 
 /-- The defining formula of `interpSPEnergyDeriv`, for rewriting. -/
-private theorem interpSPEnergyDeriv_def {N M : ℕ} (u : ℝ → ℝ) (s t q : ℝ) (ω : InterpSPDisorder N M) (x : InterpSPState N M) :
+private theorem interpSPEnergyDeriv_def {N M : ℕ} (u : ℝ → ℝ) (s t q : ℝ) (ω : InterpSPDisorder N M)
+    (x : InterpSPState N M) :
     interpSPEnergyDeriv u s t q ω x =
       (∑ k : Fin M, deriv u (interpSPField s t q ω x k) *
       (Real.sqrt s * ((1 / (2 * Real.sqrt (N + 1 : ℕ))) *

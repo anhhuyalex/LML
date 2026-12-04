@@ -118,16 +118,17 @@ theorem smartPathEnergyNoAux_eq (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDisor
       ((x.1.2 : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 + ∑ k, u (smartPathFieldNoAux s ω x k) := rfl
 
 theorem smartPathEnergyDerivA_def (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDisorder N M)
-    (x : SmartPathState N M) : smartPathEnergyDerivA u s ω x =
-      ∑ k, deriv u (smartPathField s ω x k) * ((1 / (2 * Real.sqrt (N + 1 : ℕ))) *
-        (ω.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt s)) := rfl
+    (x : SmartPathState N M) :
+    smartPathEnergyDerivA u s ω x = ∑ k, deriv u (smartPathField s ω x k) *
+      ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (ω.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt s)) := rfl
 
 theorem smartPathEnergyDerivXi_def (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDisorder N M)
-    (x : SmartPathState N M) : smartPathEnergyDerivXi u s ω x =
-      ∑ k, deriv u (smartPathField s ω x k) * ((1 / (2 * Real.sqrt (N + 1 : ℕ))) *
-        (- x.2 k / Real.sqrt (1 - s))) := rfl
+    (x : SmartPathState N M) :
+    smartPathEnergyDerivXi u s ω x = ∑ k, deriv u (smartPathField s ω x k) *
+      ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (- x.2 k / Real.sqrt (1 - s))) := rfl
 
-theorem smartPathEnergyDerivY_def (s : ℝ) (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
+theorem smartPathEnergyDerivY_def (s : ℝ) (ω : SmartPathDisorder N M)
+    (x : SmartPathState N M) :
     smartPathEnergyDerivY s ω x = -((x.1.2 : ℤ) : ℝ) * ω.2 / (2 * Real.sqrt (1 - s)) := rfl
 
 end Equations

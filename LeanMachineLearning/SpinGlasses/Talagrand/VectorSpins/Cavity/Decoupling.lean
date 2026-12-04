@@ -145,7 +145,7 @@ theorem skVectorCavityAverage_zero_centered_mul_eq_zero {d N : ℕ} {Ω : Type*}
       (Finset.measurable_sum _ fun w _ => ?_))
     exact ((hξ w).comp (measurable_pi_apply _)).mul ((hξ w).comp (measurable_pi_apply _))
   have hE₂m : ∀ y, Measurable (skVectorFieldExponent ξ β ρ q y) := fun y => by
-    simp only [skVectorFieldExponent_def]
+    simp only [funext (skVectorFieldExponent_def ξ β ρ q y)]
     exact (Finset.measurable_sum _ fun w _ => measurable_const.mul (hξ w)).add
       (measurable_const.mul (Finset.measurable_sum _ fun w _ => Finset.measurable_sum _
         fun w' _ => (measurable_spin_mul ξ hξ w w').mul measurable_const))

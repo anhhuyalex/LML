@@ -33,7 +33,8 @@ noncomputable def skVectorPressure {d : ℕ} (μ : Measure α) (ξ : α → Fin 
     skVectorGaussianFreeEnergy μ ξ z.2 z.1 (skVectorGaussianLaw 1 z.1) (fun u y => y u) β
 
 /-- The defining formula of `skVectorPressure`, for rewriting. -/
-theorem skVectorPressure_def {d : ℕ} (μ : Measure α) (ξ : α → Fin d → ℝ) (β : ℝ) (z : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)) :
+theorem skVectorPressure_def {d : ℕ} (μ : Measure α) (ξ : α → Fin d → ℝ) (β : ℝ)
+    (z : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)) :
     skVectorPressure μ ξ β z =
       -(β ^ 2 / 4) * (∑ u, ∑ v, z.2 u v ^ 2 - ∑ u, ∑ v, z.1 u v ^ 2) +
       skVectorGaussianFreeEnergy μ ξ z.2 z.1 (skVectorGaussianLaw 1 z.1) (fun u y => y u) β := rfl

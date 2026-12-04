@@ -33,7 +33,8 @@ noncomputable def skVectorGaussianFreeEnergy (μ : Measure α) (ξ : α → D �
     β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v)) ∂μ) ∂P
 
 /-- The defining formula of `skVectorGaussianFreeEnergy`, for rewriting. -/
-theorem skVectorGaussianFreeEnergy_def (μ : Measure α) (ξ : α → D → ℝ) (ρ q : D → D → ℝ) (P : Measure Ω) (X : D → Ω → ℝ) (β : ℝ) :
+theorem skVectorGaussianFreeEnergy_def (μ : Measure α) (ξ : α → D → ℝ) (ρ q : D → D → ℝ)
+    (P : Measure Ω) (X : D → Ω → ℝ) (β : ℝ) :
     skVectorGaussianFreeEnergy μ ξ ρ q P X β =
       ∫ ω, Real.log (∫ a, Real.exp (β * ∑ u, X u ω * ξ a u +
       β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v)) ∂μ) ∂P := rfl

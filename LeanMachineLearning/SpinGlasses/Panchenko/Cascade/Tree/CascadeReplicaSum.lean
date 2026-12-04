@@ -45,7 +45,8 @@ noncomputable def replicaSum (r : ℕ) {ι : Type*} [Fintype ι] (P : ι → ι 
       ∏ l, (cascadeBranchWeight u (α l) * ∏ i : Fin r, a l i (leafLabel lab (α l) i))
 
 /-- The defining formula of `replicaSum`, for rewriting. -/
-theorem replicaSum_def (r : ℕ) {ι : Type*} [Fintype ι] (P : ι → ι → ℕ) (a : ι → ℕ → ℝ → ℝ≥0∞) (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) :
+theorem replicaSum_def (r : ℕ) {ι : Type*} [Fintype ι] (P : ι → ι → ℕ) (a : ι → ℕ → ℝ → ℝ≥0∞)
+    (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) :
     replicaSum r P a u lab =
       ∑' α : ι → Fin r → ℕ,
       (if ∀ l l', (prefixOverlap (α l) (α l')).val = P l l' then 1 else 0) *
@@ -483,7 +484,8 @@ noncomputable def replicaGibbs (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ)
     ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i))) ^ n
 
 /-- The defining formula of `replicaGibbs`, for rewriting. -/
-theorem replicaGibbs_def (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ) (F : (Fin n → Fin n → Fin (r + 1)) → ℝ≥0∞) (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) :
+theorem replicaGibbs_def (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ) (F : (Fin n → Fin n → Fin (r + 1)) → ℝ≥0∞)
+    (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) :
     replicaGibbs r n σ t F u lab =
       (∑' α : Fin n → Fin r → ℕ, (∏ l, cascadeBranchWeight u (α l) *
         ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab (α l) i))) *
@@ -553,7 +555,9 @@ noncomputable def replicaGibbsAt (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ)
     ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i))) ^ n
 
 /-- The defining formula of `replicaGibbsAt`, for rewriting. -/
-theorem replicaGibbsAt_def (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ) (F : (Fin n → Fin n → Fin (r + 1)) → ℝ≥0∞) (l₀ : Fin n) (i₀ : Fin r) (ψ : ℝ → ℝ≥0∞) (s : ℝ) (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) :
+theorem replicaGibbsAt_def (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ) (F : (Fin n → Fin n → Fin (r + 1)) → ℝ≥0∞)
+    (l₀ : Fin n) (i₀ : Fin r) (ψ : ℝ → ℝ≥0∞) (s : ℝ) (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞)
+    (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) :
     replicaGibbsAt r n σ t F l₀ i₀ ψ s u lab =
       (∑' α : Fin n → Fin r → ℕ, ((∏ l, cascadeBranchWeight u (α l) *
         ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab (α l) i))) *

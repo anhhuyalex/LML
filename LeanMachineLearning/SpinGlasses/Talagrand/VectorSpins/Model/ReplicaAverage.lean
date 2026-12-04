@@ -33,7 +33,8 @@ noncomputable def skVectorReplicaAverage {d : ℕ} (μ : Measure α) (ξ : α �
         gaussianReal 0 1)
 
 /-- The defining formula of `skVectorReplicaAverage`, for rewriting. -/
-theorem skVectorReplicaAverage_def {d : ℕ} (μ : Measure α) (ξ : α → Fin d → ℝ) (N : ℕ) (β : ℝ) (G : (Fin 2 → Fin (N + 1) → α) → ℝ) :
+theorem skVectorReplicaAverage_def {d : ℕ} (μ : Measure α) (ξ : α → Fin d → ℝ) (N : ℕ) (β : ℝ)
+    (G : (Fin 2 → Fin (N + 1) → α) → ℝ) :
     skVectorReplicaAverage μ ξ N β G =
       ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → α, G σ ∂(Measure.pi fun _ : Fin 2 =>
       (Measure.pi fun _ : Fin (N + 1) => μ).tilted

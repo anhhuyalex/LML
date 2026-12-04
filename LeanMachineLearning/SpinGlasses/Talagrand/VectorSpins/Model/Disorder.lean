@@ -83,7 +83,8 @@ noncomputable def skVectorDisorderLaw (N : ℕ) {d : ℕ} (β : ℝ) (q : Fin d 
 /-- The defining formula of `skVectorDisorderLaw`, for rewriting. -/
 theorem skVectorDisorderLaw_def (N : ℕ) {d : ℕ} (β : ℝ) (q : Fin d → Fin d → ℝ) :
     skVectorDisorderLaw N β q =
-      (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod (skVectorGaussianLaw β q) := rfl
+      (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod (skVectorGaussianLaw β q) :=
+        rfl
 
 instance (N : ℕ) {d : ℕ} (β : ℝ) (q : Fin d → Fin d → ℝ) :
     IsProbabilityMeasure (skVectorDisorderLaw N β q) := by

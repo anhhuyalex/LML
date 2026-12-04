@@ -40,7 +40,8 @@ noncomputable def skVectorCavityEnergy (ξ : α → D → ℝ) (N : ℕ) (β : �
       (ρ u v - q u v)
 
 /-- The defining formula of `skVectorCavityEnergy`, for rewriting. -/
-theorem skVectorCavityEnergy_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ) (g : FinPairs N → ℝ) (g' : Fin N → ℝ) (Y : D → ℝ) (t : ℝ) (σ : Fin (N + 1) → α) :
+theorem skVectorCavityEnergy_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)
+    (g : FinPairs N → ℝ) (g' : Fin N → ℝ) (Y : D → ℝ) (t : ℝ) (σ : Fin (N + 1) → α) :
     skVectorCavityEnergy ξ N β ρ q g g' Y t σ =
       (Real.sqrt (N + 1))⁻¹ * β * ∑ p : FinPairs N, g p *
         ∑ u, ξ (σ p.val.1.castSucc) u * ξ (σ p.val.2.castSucc) u +
@@ -134,7 +135,8 @@ noncomputable def skVectorCavityKernel (ξ : α → D → ℝ) (N : ℕ) (β : �
     (skVectorCavityOverlap ξ N x y u v - q u v)
 
 /-- The defining formula of `skVectorCavityKernel`, for rewriting. -/
-theorem skVectorCavityKernel_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (q : D → D → ℝ) (x y : Fin (N + 1) → α) :
+theorem skVectorCavityKernel_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (q : D → D → ℝ)
+    (x y : Fin (N + 1) → α) :
     skVectorCavityKernel ξ N β q x y =
       β ^ 2 / 2 * ∑ u, ∑ v, ξ (x (Fin.last N)) u * ξ (y (Fin.last N)) v *
       (skVectorCavityOverlap ξ N x y u v - q u v) := rfl
@@ -185,7 +187,9 @@ noncomputable def skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fin
     ∂P
 
 /-- The defining formula of `skVectorCavityAverage`, for rewriting. -/
-theorem skVectorCavityAverage_def {Ω R : Type*} [MeasurableSpace Ω] [Fintype R] (μ : Measure α) (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ) (P : Measure Ω) (g : FinPairs N → Ω → ℝ) (g' : Fin N → Ω → ℝ) (Y : D → Ω → ℝ) (t : ℝ) (G : (Option (Option R) → Fin (N + 1) → α) → ℝ) :
+theorem skVectorCavityAverage_def {Ω R : Type*} [MeasurableSpace Ω] [Fintype R] (μ : Measure α)
+    (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ) (P : Measure Ω) (g : FinPairs N → Ω → ℝ)
+    (g' : Fin N → Ω → ℝ) (Y : D → Ω → ℝ) (t : ℝ) (G : (Option (Option R) → Fin (N + 1) → α) → ℝ) :
     skVectorCavityAverage μ ξ N β ρ q P g g' Y t G =
       ∫ ω, ∫ σ, G σ ∂(Measure.pi fun _ : Option (Option R) =>
       (Measure.pi fun _ : Fin (N + 1) => μ).tilted
@@ -209,7 +213,8 @@ noncomputable def skVectorCavityCompensation (ξ : α → D → ℝ) (N : ℕ) (
   β ^ 2 / 2 * ∑ u, ∑ v, ξ (a (Fin.last N)) u * ξ (a (Fin.last N)) v * (ρ u v - q u v)
 
 /-- The defining formula of `skVectorCavityCompensation`, for rewriting. -/
-theorem skVectorCavityCompensation_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ) (a : Fin (N + 1) → α) :
+theorem skVectorCavityCompensation_def (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)
+    (a : Fin (N + 1) → α) :
     skVectorCavityCompensation ξ N β ρ q a =
       β ^ 2 / 2 * ∑ u, ∑ v, ξ (a (Fin.last N)) u * ξ (a (Fin.last N)) v * (ρ u v - q u v) := rfl
 
@@ -373,7 +378,7 @@ theorem measurable_skVectorCavityCompensation (N : ℕ) (β : ℝ) (ρ q : D →
     Measurable (skVectorCavityCompensation ξ N β ρ q) := by
   have hξm : ∀ (i : Fin (N + 1)) u, Measurable fun a : Fin (N + 1) → α => ξ (a i) u :=
     fun i u => (hξ u).comp (measurable_pi_apply i)
-  simp only [skVectorCavityCompensation_def]
+  simp only [funext (skVectorCavityCompensation_def ξ N β ρ q)]
   exact measurable_const.mul (Finset.measurable_sum _ fun u _ => Finset.measurable_sum _
     fun v _ => ((hξm _ u).mul (hξm _ v)).mul measurable_const)
 

@@ -83,12 +83,12 @@ theorem hasDerivAt_skVectorLogPartition {d : ℕ} (μ : Measure α) [IsProbabili
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
   have hXm : ∀ p : FinPairs N, Measurable (skVectorPairFeature ξ N p) := fun p => by
-    simp only [skVectorPairFeature_def]
+    simp only [funext (skVectorPairFeature_def ξ _ p)]
     exact measurable_const.mul (Finset.measurable_sum _ fun u _ =>
       ((hξ u).comp (measurable_pi_apply _)).mul ((hξ u).comp (measurable_pi_apply _)))
   have hXb : ∀ (p : FinPairs N) (σ : Fin N → α), |skVectorPairFeature ξ N p σ| ≤
       (Real.sqrt N)⁻¹ * (d * (Real.sqrt d * Real.sqrt d)) := fun p σ => by
-    simp only [skVectorPairFeature_def]
+    simp only [funext (skVectorPairFeature_def ξ _ p)]
     rw [abs_mul, abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
     refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (Real.sqrt_nonneg _))
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
@@ -124,7 +124,7 @@ theorem sum_skVectorPairFeature_mul {d : ℕ} (ξ : α → Fin d → ℝ) (N : �
   have h1 : ∀ p : FinPairs N, skVectorPairFeature ξ N p σ * skVectorPairFeature ξ N p τ =
       (N : ℝ)⁻¹ * ∑ u, ∑ v, (ξ (σ p.val.1) u * ξ (τ p.val.1) v) *
         (ξ (σ p.val.2) u * ξ (τ p.val.2) v) := fun p => by
-    simp only [skVectorPairFeature_def]
+    simp only [funext (skVectorPairFeature_def ξ _ p)]
     rw [show (Real.sqrt N)⁻¹ * (∑ u, ξ (σ p.val.1) u * ξ (σ p.val.2) u) *
         ((Real.sqrt N)⁻¹ * ∑ v, ξ (τ p.val.1) v * ξ (τ p.val.2) v) =
         ((Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹) * ((∑ u, ξ (σ p.val.1) u * ξ (σ p.val.2) u) *
@@ -199,13 +199,13 @@ theorem sum_skVectorPairFeature_gibbsVariance_eq {d : ℕ} (μ : Measure α) [Is
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
   have hXm : ∀ p : FinPairs (N + 1), Measurable (skVectorPairFeature ξ (N + 1) p) := fun p => by
-    simp only [skVectorPairFeature_def]
+    simp only [funext (skVectorPairFeature_def ξ _ p)]
     exact measurable_const.mul (Finset.measurable_sum _ fun u _ =>
       ((hξ u).comp (measurable_pi_apply _)).mul ((hξ u).comp (measurable_pi_apply _)))
   set B : ℝ := (Real.sqrt ((N + 1 : ℕ) : ℝ))⁻¹ * (d * (Real.sqrt d * Real.sqrt d)) with hB
   have hXb : ∀ (p : FinPairs (N + 1)) (σ : Fin (N + 1) → α),
       |skVectorPairFeature ξ (N + 1) p σ| ≤ B := fun p σ => by
-    simp only [skVectorPairFeature_def]
+    simp only [funext (skVectorPairFeature_def ξ _ p)]
     rw [abs_mul, abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
     refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (Real.sqrt_nonneg _))
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
@@ -274,13 +274,13 @@ theorem hasDerivAt_skVectorFreeEnergy {d : ℕ} (μ : Measure α) [IsProbability
   refine hd.congr_deriv ?_
   have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
   have hXm : ∀ p : FinPairs (N + 1), Measurable (skVectorPairFeature ξ (N + 1) p) := fun p => by
-    simp only [skVectorPairFeature_def]
+    simp only [funext (skVectorPairFeature_def ξ _ p)]
     exact measurable_const.mul (Finset.measurable_sum _ fun u _ =>
       ((hξ u).comp (measurable_pi_apply _)).mul ((hξ u).comp (measurable_pi_apply _)))
   set B : ℝ := (Real.sqrt ((N + 1 : ℕ) : ℝ))⁻¹ * (d * (Real.sqrt d * Real.sqrt d)) with hB
   have hXb : ∀ (p : FinPairs (N + 1)) (σ : Fin (N + 1) → α),
       |skVectorPairFeature ξ (N + 1) p σ| ≤ B := fun p σ => by
-    simp only [skVectorPairFeature_def]
+    simp only [funext (skVectorPairFeature_def ξ _ p)]
     rw [abs_mul, abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
     refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (Real.sqrt_nonneg _))
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_

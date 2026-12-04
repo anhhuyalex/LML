@@ -34,7 +34,8 @@ noncomputable def cascadePoint {r : ℕ}
     e ⟨p, Fin.take (p.val + 1) p.isLt α⟩
 
 /-- The defining formula of `cascadePoint`, for rewriting. -/
-theorem cascadePoint_def {r : ℕ} (e : (Σ p : Fin r, Fin (p.val + 1) → ℕ) → H) (q : Fin (r + 1) → ℝ) (α : Fin r → ℕ) :
+theorem cascadePoint_def {r : ℕ} (e : (Σ p : Fin r, Fin (p.val + 1) → ℕ) → H) (q : Fin (r + 1) → ℝ)
+    (α : Fin r → ℕ) :
     cascadePoint e q α =
       ∑ p : Fin r, (Real.sqrt (q ⟨p.val + 1, Nat.succ_lt_succ p.isLt⟩ -
       q ⟨p.val, Nat.lt_succ_of_lt p.isLt⟩)) •

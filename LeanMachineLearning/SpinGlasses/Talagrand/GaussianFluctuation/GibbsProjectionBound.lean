@@ -50,9 +50,10 @@ noncomputable def gibbsProjSum {m : ℕ} (V : ℝ → ℝ) (f : α → ℝ) (v :
   ∫ σ : Fin m → α, projSum V (fun l => u (σ l)) v r s
     ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f)
 
+omit [Nonempty α] in
 /-- The defining formula of `gibbsProjSum`, for rewriting. -/
 theorem gibbsProjSum_def {m : ℕ} (V : ℝ → ℝ) (f : α → ℝ) (v : ℝ) (r : ℕ) (s : ℝ) :
-    gibbsProjSum V f v r s =
+    gibbsProjSum (m := m) u V f v r s =
       ∫ σ : Fin m → α, projSum V (fun l => u (σ l)) v r s
       ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) := rfl
 

@@ -41,7 +41,8 @@ noncomputable def skCavityPathEnergy (N : ℕ) (β q h u : ℝ) (g' : FinPairs N
     h * ∑ i : Fin (N + 1), (a i : ℝ))
 
 /-- The defining formula of `skCavityPathEnergy`, for rewriting. -/
-theorem skCavityPathEnergy_def (N : ℕ) (β q h u : ℝ) (g' : FinPairs N → ℝ) (ω : (Fin N → ℝ) × ℝ) (a : Fin (N + 1) → ℤˣ) :
+theorem skCavityPathEnergy_def (N : ℕ) (β q h u : ℝ) (g' : FinPairs N → ℝ) (ω : (Fin N → ℝ) × ℝ)
+    (a : Fin (N + 1) → ℤˣ) :
     skCavityPathEnergy N β q h u g' ω a =
       Real.cos (Real.arccos (Real.sqrt u)) * ((Real.sqrt (N + 1))⁻¹ * β *
       (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +

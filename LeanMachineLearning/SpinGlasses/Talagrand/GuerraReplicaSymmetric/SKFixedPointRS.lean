@@ -96,7 +96,7 @@ theorem continuousOn_rsFunctional (β h R : ℝ) : ContinuousOn (rsFunctional β
       exact hy.2
     · exact (Real.continuous_cosh.comp (by fun_prop : Continuous fun y : ℝ =>
         β * Real.sqrt y * z + h)).log (fun x => (Real.cosh_pos _).ne') |>.continuousOn
-  simp only [rsFunctional_def]
+  simp only [funext (rsFunctional_def β h)]
   exact ((continuousOn_const.add hint).add (by fun_prop))
 
 /-- `RS(y) ≥ log 2 + β² (1 - y)² / 4`, since `log cosh ≥ 0`. -/

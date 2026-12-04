@@ -36,7 +36,8 @@ noncomputable def cascadeMarkedSum (r : ℕ) (X : (Fin r → Ξ) → ℝ)
     ENNReal.ofReal (Real.exp (X fun i : Fin r => (d ⟨i, Fin.take i i.isLt.le α⟩).2 (α i)))
 
 /-- The defining formula of `cascadeMarkedSum`, for rewriting. -/
-theorem cascadeMarkedSum_def (r : ℕ) (X : (Fin r → Ξ) → ℝ) (g : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) → ℝ≥0∞) (d : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) :
+theorem cascadeMarkedSum_def (r : ℕ) (X : (Fin r → Ξ) → ℝ) (g : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) → ℝ≥0∞)
+    (d : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) :
     cascadeMarkedSum r X g d =
       ∑' α : Fin r → ℕ, cascadeBranchWeight (fun p γ m => nthLargestAtom m (poissonCountingMeasure
         (fun k => ((d ⟨p, γ⟩).1 k).1) (fun k l => ((d ⟨p, γ⟩).1 k).2 l))) α * g (d ⟨r, α⟩) *

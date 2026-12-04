@@ -76,6 +76,12 @@ private noncomputable def quadForm (R : ℕ → ℕ → ℝ) (p : Σ s : Finset 
   R 0 0 - 2 * ∑ j : p.1, (p.2 j : ℝ) * R 0 (j + 1) +
     ∑ j : p.1, ∑ k : p.1, (p.2 j : ℝ) * (p.2 k : ℝ) * R (j + 1) (k + 1)
 
+/-- The defining formula of `quadForm`, for rewriting. -/
+private theorem quadForm_def (R : ℕ → ℕ → ℝ) (p : Σ s : Finset ℕ, s → ℚ) :
+    quadForm R p =
+      R 0 0 - 2 * ∑ j : p.1, (p.2 j : ℝ) * R 0 (j + 1) +
+      ∑ j : p.1, ∑ k : p.1, (p.2 j : ℝ) * (p.2 k : ℝ) * R (j + 1) (k + 1) := rfl
+
 /-- For the Gram array of the vectors `g_l = (h_l, √(a_l) e_l)` (`e_l` orthonormal), the form
 `quadForm` is `a₀ + ‖h₀ - ∑ c_j h_{j+1}‖² + ∑ c_j² a_{j+1}`: the orthonormal jitter contributes
 the last term. -/

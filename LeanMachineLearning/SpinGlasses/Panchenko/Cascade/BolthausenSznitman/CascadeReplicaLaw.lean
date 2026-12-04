@@ -34,7 +34,8 @@ noncomputable def cascadeReplicaSum (r : ℕ) {ι : Type*} [Fintype ι] (P : ι 
     (fun p γ n => (d ⟨p, γ⟩).2 n)
 
 /-- The defining formula of `cascadeReplicaSum`, for rewriting. -/
-theorem cascadeReplicaSum_def (r : ℕ) {ι : Type*} [Fintype ι] (P : ι → ι → ℕ) (a : ι → ℕ → ℝ → ℝ≥0∞) (d : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) :
+theorem cascadeReplicaSum_def (r : ℕ) {ι : Type*} [Fintype ι] (P : ι → ι → ℕ) (a : ι → ℕ → ℝ → ℝ≥0∞)
+    (d : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) :
     cascadeReplicaSum r P a d =
       replicaSum r P a (fun p γ m => nthLargestAtom m (poissonCountingMeasure
       (fun k => ((d ⟨p, γ⟩).1 k).1) (fun k l => ((d ⟨p, γ⟩).1 k).2 l)))
@@ -65,7 +66,8 @@ noncomputable def replicaTheta {ι W : Type*} [Fintype ι] [LinearOrder ι] (P :
   else 0
 
 /-- The defining formula of `replicaTheta`, for rewriting. -/
-theorem replicaTheta_def {ι W : Type*} [Fintype ι] [LinearOrder ι] (P : ι → ι → ℕ) (a₀ : ι → ℝ → ℝ≥0∞) (v : ι → W → ℝ≥0∞) (z : ι → ℝ≥0∞ × (ℝ × W)) :
+theorem replicaTheta_def {ι W : Type*} [Fintype ι] [LinearOrder ι] (P : ι → ι → ℕ)
+    (a₀ : ι → ℝ → ℝ≥0∞) (v : ι → W → ℝ≥0∞) (z : ι → ℝ≥0∞ × (ℝ × W)) :
     replicaTheta P a₀ v z =
       if ∀ l l', ((z l).1 = (z l').1 ∧ (z l).2.1 = (z l').2.1) ↔ 0 < P l l' then
       (∏ l, ((z l).1 * a₀ l (z l).2.1)) *
@@ -178,7 +180,7 @@ theorem replicaTheta_tilt {ι W : Type*} [Fintype ι] [LinearOrder ι] (c ζ : �
 theorem measurable_replicaTheta {ι W : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace W]
     (P : ι → ι → ℕ) (a₀ : ι → ℝ → ℝ≥0∞) (v : ι → W → ℝ≥0∞) (ha₀ : ∀ l, Measurable (a₀ l))
     (hv : ∀ l, Measurable (v l)) : Measurable (replicaTheta P a₀ v) := by
-  simp only [replicaTheta_def]
+  simp only [funext (replicaTheta_def P a₀ v)]
   refine Measurable.ite ?_ ?_ measurable_const
   · have hz : ∀ l, Measurable fun z : ι → ℝ≥0∞ × (ℝ × W) => z l := measurable_pi_apply
     have hA : ∀ l l', MeasurableSet {z : ι → ℝ≥0∞ × (ℝ × W) |

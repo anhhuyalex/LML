@@ -36,7 +36,8 @@ noncomputable def skVectorFieldAverage {d : ℕ} {R : Type*} [Fintype R] (μ : M
   ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted (skVectorFieldExponent ξ β ρ q y))
 
 /-- The defining formula of `skVectorFieldAverage`, for rewriting. -/
-theorem skVectorFieldAverage_def {d : ℕ} {R : Type*} [Fintype R] (μ : Measure α) (ξ : α → Fin d → ℝ) (β : ℝ) (ρ q : Fin d → Fin d → ℝ) (F : (R → α) → ℝ) (y : Fin d → ℝ) :
+theorem skVectorFieldAverage_def {d : ℕ} {R : Type*} [Fintype R] (μ : Measure α) (ξ : α → Fin d → ℝ)
+    (β : ℝ) (ρ q : Fin d → Fin d → ℝ) (F : (R → α) → ℝ) (y : Fin d → ℝ) :
     skVectorFieldAverage μ ξ β ρ q F y =
       ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted (skVectorFieldExponent ξ β ρ q y)) := rfl
 

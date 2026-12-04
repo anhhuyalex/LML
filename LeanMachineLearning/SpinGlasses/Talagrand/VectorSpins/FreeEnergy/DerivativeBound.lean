@@ -100,7 +100,8 @@ noncomputable def skVectorFreeEnergyDerivIntegrand {d : ℕ} (ξ : α → Fin d 
       ((∑ i, ξ (σ 0 i) u * ξ (σ 1 i) v) ^ 2 - ∑ i, (ξ (σ 0 i) u * ξ (σ 1 i) v) ^ 2))
 
 /-- The defining formula of `skVectorFreeEnergyDerivIntegrand`, for rewriting. -/
-theorem skVectorFreeEnergyDerivIntegrand_def {d : ℕ} (ξ : α → Fin d → ℝ) (N : ℕ) (σ : Fin 2 → Fin (N + 1) → α) :
+theorem skVectorFreeEnergyDerivIntegrand_def {d : ℕ} (ξ : α → Fin d → ℝ) (N : ℕ)
+    (σ : Fin 2 → Fin (N + 1) → α) :
     skVectorFreeEnergyDerivIntegrand ξ N σ =
       (2 * ((N : ℝ) + 1))⁻¹ * ∑ u, ∑ v,
       (((∑ i, ξ (σ 0 i) u * ξ (σ 0 i) v) ^ 2 - ∑ i, (ξ (σ 0 i) u * ξ (σ 0 i) v) ^ 2) -

@@ -32,13 +32,20 @@ noncomputable def skVectorOverlapDeviation {d : ℕ} (ξ : α → Fin d → ℝ)
     (T : Fin d → Fin d → ℝ) (u v : Fin d) (σ : Fin 2 → Fin (N + 1) → α) : ℝ :=
   ((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T u v
 
+/-- The defining formula of `skVectorOverlapDeviation`, for rewriting. -/
+theorem skVectorOverlapDeviation_def {d : ℕ} (ξ : α → Fin d → ℝ) (N : ℕ) (a b : Fin 2)
+    (T : Fin d → Fin d → ℝ) (u v : Fin d) (σ : Fin 2 → Fin (N + 1) → α) :
+    skVectorOverlapDeviation ξ N a b T u v σ =
+      ((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T u v := rfl
+
 /-- The centered product `ε^a_u ε^b_v - T_{u,v}` of the last spins of the replicas `a`, `b`. -/
 noncomputable def skVectorLastSpinDeviation {d : ℕ} (ξ : α → Fin d → ℝ) (N : ℕ) (a b : Fin 2)
     (T : Fin d → Fin d → ℝ) (u v : Fin d) (σ : Fin 2 → Fin (N + 1) → α) : ℝ :=
   ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T u v
 
 /-- The defining formula of `skVectorLastSpinDeviation`, for rewriting. -/
-theorem skVectorLastSpinDeviation_def {d : ℕ} (ξ : α → Fin d → ℝ) (N : ℕ) (a b : Fin 2) (T : Fin d → Fin d → ℝ) (u v : Fin d) (σ : Fin 2 → Fin (N + 1) → α) :
+theorem skVectorLastSpinDeviation_def {d : ℕ} (ξ : α → Fin d → ℝ) (N : ℕ) (a b : Fin 2)
+    (T : Fin d → Fin d → ℝ) (u v : Fin d) (σ : Fin 2 → Fin (N + 1) → α) :
     skVectorLastSpinDeviation ξ N a b T u v σ =
       ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T u v := rfl
 

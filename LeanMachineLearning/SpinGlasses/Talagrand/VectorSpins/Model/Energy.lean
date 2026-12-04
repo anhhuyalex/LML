@@ -33,7 +33,8 @@ noncomputable def skVectorEnergy {D : Type*} [Fintype D] (N : ℕ) (β : ℝ)
   (Real.sqrt N)⁻¹ * β * ∑ p : FinPairs N, g p * ∑ u, σ p.val.1 u * σ p.val.2 u
 
 /-- The defining formula of `skVectorEnergy`, for rewriting. -/
-theorem skVectorEnergy_def {D : Type*} [Fintype D] (N : ℕ) (β : ℝ) (g : FinPairs N → ℝ) (σ : Fin N → D → ℝ) :
+theorem skVectorEnergy_def {D : Type*} [Fintype D] (N : ℕ) (β : ℝ) (g : FinPairs N → ℝ)
+    (σ : Fin N → D → ℝ) :
     skVectorEnergy N β g σ =
       (Real.sqrt N)⁻¹ * β * ∑ p : FinPairs N, g p * ∑ u, σ p.val.1 u * σ p.val.2 u := rfl
 
@@ -274,7 +275,8 @@ noncomputable def skVectorFieldExponent {α D : Type*} [Fintype D] (ξ : α → 
   ∑ u, y u * ξ a u + β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v)
 
 /-- The defining formula of `skVectorFieldExponent`, for rewriting. -/
-theorem skVectorFieldExponent_def {α D : Type*} [Fintype D] (ξ : α → D → ℝ) (β : ℝ) (ρ q : D → D → ℝ) (y : D → ℝ) (a : α) :
+theorem skVectorFieldExponent_def {α D : Type*} [Fintype D] (ξ : α → D → ℝ) (β : ℝ)
+    (ρ q : D → D → ℝ) (y : D → ℝ) (a : α) :
     skVectorFieldExponent ξ β ρ q y a =
       ∑ u, y u * ξ a u + β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v) := rfl
 

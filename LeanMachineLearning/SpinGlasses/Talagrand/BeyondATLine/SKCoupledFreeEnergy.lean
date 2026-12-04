@@ -93,6 +93,12 @@ noncomputable def skCoupledPartition (M : ℕ) (β h lam : ℝ) (g : FinPairs M 
   ∑ σ : Fin M → ℤˣ, ∑ τ : Fin M → ℤˣ, Real.exp (skGibbsEnergy M β h g σ +
     skGibbsEnergy M β h g τ + lam * ∑ i, ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ))
 
+/-- The defining formula of `skCoupledPartition`, for rewriting. -/
+theorem skCoupledPartition_def (M : ℕ) (β h lam : ℝ) (g : FinPairs M → ℝ) :
+    skCoupledPartition M β h lam g =
+      ∑ σ : Fin M → ℤˣ, ∑ τ : Fin M → ℤˣ, Real.exp (skGibbsEnergy M β h g σ +
+      skGibbsEnergy M β h g τ + lam * ∑ i, ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)) := rfl
+
 /-- **The coupled free energy** `ψ_M(λ) = M⁻¹ 𝔼 log Z_{M,λ} - M⁻¹ 𝔼 log Z_{M,0}`
 (Talagrand, Eq. (1.285)). -/
 noncomputable def skCoupledFreeEnergy (M : ℕ) (β h lam : ℝ) : ℝ :=

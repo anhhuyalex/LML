@@ -61,7 +61,8 @@ noncomputable def shcherbinaTirozziCavityHamiltonian (κ h r rBar t y : ℝ) (u 
     (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2
 
 /-- The defining formula of `shcherbinaTirozziCavityHamiltonian`, for rewriting. -/
-theorem shcherbinaTirozziCavityHamiltonian_def (κ h r rBar t y : ℝ) (u : ℝ → ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (σ : ℝ^(N + 1)) :
+theorem shcherbinaTirozziCavityHamiltonian_def (κ h r rBar t y : ℝ) (u : ℝ → ℝ)
+    (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (σ : ℝ^(N + 1)) :
     shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ =
       κ * ‖σ‖ ^ 2 -
       ∑ k, u ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +

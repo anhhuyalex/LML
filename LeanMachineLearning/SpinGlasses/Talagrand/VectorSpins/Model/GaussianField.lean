@@ -50,8 +50,8 @@ noncomputable def skVectorGaussianPairLaw : Measure (EuclideanSpace ℝ (Fin d) 
     (multivariateGaussian 0 (β ^ 2 • Matrix.of Q'))
 
 /-- The defining formula of `skVectorGaussianPairLaw`, for rewriting. -/
-theorem skVectorGaussianPairLaw_def  :
-    skVectorGaussianPairLaw  =
+theorem skVectorGaussianPairLaw_def :
+    skVectorGaussianPairLaw β Q Q' =
       (multivariateGaussian 0 (β ^ 2 • Matrix.of Q)).prod
       (multivariateGaussian 0 (β ^ 2 • Matrix.of Q')) := rfl
 
@@ -61,7 +61,8 @@ def skVectorGaussianPairField (k : Fin d ⊕ Fin d)
   Sum.elim (fun x => ω.1 x) (fun x => ω.2 x) k
 
 /-- The defining formula of `skVectorGaussianPairField`, for rewriting. -/
-theorem skVectorGaussianPairField_def (k : Fin d ⊕ Fin d) (ω : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) :
+theorem skVectorGaussianPairField_def (k : Fin d ⊕ Fin d)
+    (ω : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) :
     skVectorGaussianPairField k ω =
       Sum.elim (fun x => ω.1 x) (fun x => ω.2 x) k := rfl
 
@@ -77,7 +78,7 @@ theorem hasGaussianLaw_skVectorGaussianPairField :
 
 theorem measurable_skVectorGaussianPairField (k : Fin d ⊕ Fin d) :
     Measurable (skVectorGaussianPairField k) := by
-  simp only [skVectorGaussianPairField_def]
+  simp only [funext (skVectorGaussianPairField_def k)]
   rcases k with x | x <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> fun_prop
 
 theorem integral_skVectorGaussianPairField_fst (f : EuclideanSpace ℝ (Fin d) → ℝ) :

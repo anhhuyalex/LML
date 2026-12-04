@@ -43,7 +43,8 @@ noncomputable def skCavityOldEnergy (N : ℕ) (β h : ℝ) (g' : FinPairs N → 
 theorem skCavityOldEnergy_def (N : ℕ) (β h : ℝ) (g' : FinPairs N → ℝ) (r : Fin N → ℤˣ) :
     skCavityOldEnergy N β h g' r =
       (Real.sqrt (N + 1))⁻¹ * β *
-      (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) + h * ∑ i : Fin N, (r i : ℝ) := rfl
+      (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) + h * ∑ i : Fin N, (r i : ℝ) :=
+        rfl
 
 /-- **The decoupled endpoint of the cavity path** (Talagrand, Lemma 1.6.2): at `u = 0` the
 `R`-replica Gibbs average is the average over old spins and independent last spins with
