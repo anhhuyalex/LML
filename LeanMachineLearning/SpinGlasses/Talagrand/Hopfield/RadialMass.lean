@@ -290,15 +290,8 @@ theorem exists_const_integral_measureReal_far_mass_le :
   have htail := hL k₀ hpiv hind hlaw hβ hh hm hroot hN hload
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ | 2 * m ≤ ‖z‖} :=
     (isClosed_le continuous_const continuous_norm).measurableSet
-  -- the mass depends on `ω` only through the finitely many signs `ζ p ω`
-  have hG : Measurable fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β (fun _ => h)
-      (fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real
-        {z | 2 * m ≤ ‖z‖} := measurable_of_finite _
-  have h1 := integral_le_measureReal_lt_add (P := P)
-    (hG.comp (measurable_pi_iff.2 hζ : Measurable fun ω (p : ι × κ) => ζ p ω))
-    (fun ω => ⟨measureReal_nonneg, measureReal_hopfieldSmoothedGibbs_le_one _ hβ0 hN _ hmeas⟩)
-    (Real.exp_pos (-(Fintype.card ι * m ^ 4 / 24))).le
-  simp only [Function.comp_apply] at h1
+  have h1 := integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P) hζ hβ0 hN
+    (fun _ => h) hmeas (Real.exp_pos (-(Fintype.card ι * m ^ 4 / 24))).le
   linarith [htail]
 
 end SpinGlasses

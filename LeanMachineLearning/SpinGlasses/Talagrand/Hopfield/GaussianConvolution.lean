@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFiniteAtoms
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
@@ -28,6 +29,9 @@ Hopfield energy pushed to `E` by `m` is the atomic measure `∑ σ, w σ • δ_
 * `SpinGlasses.hopfield_gibbs_conv_gaussian_eq_withDensity`: the density (4.33)--(4.34).
 * `SpinGlasses.integrable_exp_and_sum_exp_eq_integral`: the partition function as a Gaussian
   integral.
+* `SpinGlasses.integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add`: the mean over
+  random sign patterns of the smoothed mass of a set is at most a tail probability plus the
+  threshold; this is the step from "with overwhelming probability" to `E Ḡ A` (Definition 4.3.1).
 -/
 
 @[expose] public section
@@ -298,5 +302,29 @@ theorem measureReal_hopfieldSmoothedGibbs_le_one (η : ι → E) {β : ℝ} (hβ
   have hint := (integrable_exp_and_sum_exp_eq_integral η hβ hN h).1
   rw [measureReal_hopfield_gibbs_map_conv_gaussian η hβ hN h hA, div_le_one (integral_exp_pos hint)]
   exact setIntegral_le_integral hint (ae_of_all _ fun z => (Real.exp_pos _).le)
+
+/-- **From a tail to a mean, for the smoothed Gibbs mass.** Let `ζ : ι × κ → Ω → ℤˣ` be measurable
+sign patterns on a probability space with rows `η i ω = (ζ (i, k) ω)ₖ`, `β > 0` and `A` measurable.
+The mass `ω ↦ Ḡ_ω A` is measurable (it depends on `ω` only through finitely many signs) and lies in
+`[0, 1]`, so for every `δ ≥ 0`, `E Ḡ A ≤ P {δ < Ḡ A} + δ`. -/
+theorem integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add {Ω κ : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype κ]
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : ∀ p, Measurable (ζ p)) {β : ℝ} (hβ : 0 < β)
+    (hN : 0 < Fintype.card ι) (h : ι → ℝ) {A : Set (EuclideanSpace ℝ κ)} (hA : MeasurableSet A)
+    {δ : ℝ} (hδ : 0 ≤ δ) :
+    ∫ ω, (hopfieldSmoothedGibbs β h
+        (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A
+        ∂P ≤
+      P.real {ω | δ < (hopfieldSmoothedGibbs β h
+        (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A} +
+        δ := by
+  classical
+  -- the mass depends on `ω` only through the finitely many signs `ζ p ω`
+  have hG : Measurable fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β h
+      (fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A :=
+    measurable_of_finite _
+  exact integral_le_measureReal_lt_add (P := P)
+    (hG.comp (measurable_pi_iff.2 hζ : Measurable fun ω (p : ι × κ) => ζ p ω))
+    (fun ω => ⟨measureReal_nonneg, measureReal_hopfieldSmoothedGibbs_le_one _ hβ hN _ hA⟩) hδ
 
 end SpinGlasses
