@@ -66,7 +66,6 @@ theorem integral_inner_row_sq [IsProbabilityMeasure P] {ε : κ → Ω → ℝ}
     (hb : ∀ k, ∀ᵐ ω ∂P, ε k ω ∈ Set.Icc (-1 : ℝ) 1) (h0 : ∀ k, ∫ ω, ε k ω ∂P = 0)
     (h2 : ∀ k, ∫ ω, ε k ω ^ 2 ∂P = 1) (x : EuclideanSpace ℝ κ) :
     ∫ ω, ⟪(WithLp.toLp 2 fun k => ε k ω : EuclideanSpace ℝ κ), x⟫ ^ 2 ∂P = ‖x‖ ^ 2 := by
-  classical
   have hbd : ∀ k l, ∀ᵐ ω ∂P, |ε k ω * ε l ω| ≤ 1 := fun k l => by
     filter_upwards [hb k, hb l] with ω h1 h2
     rw [abs_mul]

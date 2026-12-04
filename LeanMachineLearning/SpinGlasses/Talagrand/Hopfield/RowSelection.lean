@@ -37,7 +37,6 @@ theorem sum_sq_inner_filter_le_of_good {E ι : Type*} [NormedAddCommGroup E] [In
     (hjb : t < j * (b ^ 2 - 1)) {w : E} (hw : w ≠ 0) (v : E) :
     ∑ i ∈ Finset.univ.filter (fun i => b * ‖w‖ ≤ |⟪r i, w⟫|), ⟪r i, v⟫ ^ 2 ≤
       (j + t) * ‖v‖ ^ 2 := by
-  -- classical
   set S := Finset.univ.filter (fun i => b * ‖w‖ ≤ |⟪r i, w⟫|) with hS
   have hw2 : 0 < ‖w‖ ^ 2 := by positivity
   by_cases hcard : j ≤ S.card
@@ -97,7 +96,9 @@ private theorem selection_failure_bound {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) {N
     refine (Nat.cast_choose_le_exp_one_mul_div_pow N hjpos).trans ?_
     have hpos : 0 < Real.exp 1 * N / j := by positivity
     have hle1 : 1 ≤ Real.exp 1 * N / j := by
-      have : (j : ℝ) ≤ N := hjA.trans (by nlinarith [sq_nonneg a, mul_pos hN (sq_pos_of_pos ha0)])
+      have : (j : ℝ) ≤ N := hjA.trans (by
+        have : a ^ 2 ≤ 1 := by nlinarith
+        rw [hAdef]; nlinarith)
       rw [le_div_iff₀ hjpos']
       have := Real.add_one_le_exp (1 : ℝ)
       nlinarith

@@ -236,7 +236,6 @@ theorem measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot [Finite
           ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖} ≤
       I.card.choose j *
         (4 * 25 ^ Fintype.card κ * Real.exp (-min (s ^ 2 / (1600 * j)) (s / 16))) := by
-  classical
   have := Fintype.ofFinite ι
   set E : Set (ι × κ → ℤˣ) := {a | ∃ J ⊆ I, J.card = j ∧ 8 * s < ‖∑ i ∈ J,
         ((innerSL ℝ (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).smulRight

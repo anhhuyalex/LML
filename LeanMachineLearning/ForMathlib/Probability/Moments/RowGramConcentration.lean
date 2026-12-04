@@ -142,7 +142,6 @@ theorem measureReal_exists_card_opNorm_sum_rankOne_sub_gt_le [IsProbabilityMeasu
         8 * s < ‖∑ i ∈ J, ((innerSL ℝ (X i ω)).smulRight (X i ω) - C i)‖} ≤
       I.card.choose j * (4 * 25 ^ finrank ℝ E *
         Real.exp (-min (s ^ 2 / (2 * (j * (800 * (c : ℝ) ^ 2)))) (s / (2 * (8 * (c : ℝ)))))) := by
-  classical
   have hsub : {ω | ∃ J ⊆ I, J.card = j ∧
         8 * s < ‖∑ i ∈ J, ((innerSL ℝ (X i ω)).smulRight (X i ω) - C i)‖} ⊆
       ⋃ J ∈ Finset.powersetCard j I,

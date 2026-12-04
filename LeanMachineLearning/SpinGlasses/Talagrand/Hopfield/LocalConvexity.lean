@@ -112,7 +112,6 @@ theorem measureReal_not_concaveOn_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ
             EuclideanSpace ℝ κ), z⟫ + h i)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2 +
           β * (1 - β) ^ 2 / 2 * Fintype.card ι * ‖z‖ ^ 2} ≤
       204800 / (1 - β) ^ 2 * Real.exp (-((Fintype.card ι : ℝ) * (1 - β) ^ 2 / 204800)) := by
-  classical
   set N : ℝ := (Fintype.card ι : ℝ) with hN
   set ρ : ℝ := 1 - β with hρ
   have hρ0 : 0 < ρ := by linarith
