@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianConvexC
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrixNorm
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
 
 /-!
 # The Shcherbina--Tirozzi model: uniform-in-`t` overlap concentration along the cavity path
@@ -534,28 +535,6 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le
         div_le_div_of_nonneg_left hnum hκ₀ hκ
     _ = 128 * K₉ / κ₀ * k * B / ((N : ℝ) + 1) ^ 2 := by ring
 
-/-- The recombination `2^{2k-1} (4 x^k + (4 y)^k) ≤ (8 x + 16 y)^k`. -/
-private theorem two_pow_mul_four_mul_pow_add_le' {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) {k : ℕ}
-    (hk : k ≠ 0) : (2 : ℝ) ^ (2 * k - 1) * (4 * x ^ k + (4 * y) ^ k) ≤ (8 * x + 16 * y) ^ k := by
-  have h8 : (2 : ℝ) ^ (2 * k - 1) * (4 * x ^ k) ≤ (8 * x) ^ k := by
-    have h4 : (2 : ℝ) ^ (2 * k - 1) * 4 = 4 ^ k * 2 := by
-      have : (2 : ℝ) ^ (2 * k - 1) * 2 = 4 ^ k := by
-        rw [← pow_succ, show 2 * k - 1 + 1 = 2 * k by omega, pow_mul]; norm_num
-      linear_combination 2 * this
-    have h2 : (2 : ℝ) ≤ 2 ^ k := le_self_pow₀ (by norm_num) hk
-    rw [← mul_assoc, h4, mul_pow]
-    refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg hx _)
-    calc (4 : ℝ) ^ k * 2 ≤ 4 ^ k * 2 ^ k := mul_le_mul_of_nonneg_left h2 (by positivity)
-      _ = 8 ^ k := by rw [← mul_pow]; norm_num
-  have h16 : (2 : ℝ) ^ (2 * k - 1) * (4 * y) ^ k ≤ (16 * y) ^ k := by
-    have h2 : (2 : ℝ) ^ (2 * k - 1) ≤ 4 ^ k := by
-      rw [show (4 : ℝ) ^ k = 2 ^ (2 * k) by rw [pow_mul]; norm_num]
-      exact pow_le_pow_right₀ one_le_two (by omega)
-    refine (mul_le_mul_of_nonneg_right h2 (pow_nonneg (by linarith) _)).trans_eq ?_
-    rw [← mul_pow]; congr 1; ring
-  rw [mul_add]
-  exact (add_le_add h8 h16).trans (pow_add_pow_le (by linarith) (by linarith) hk)
-
 /-- **Quenched self-overlap concentration for `R_{1,1}` along the cavity path (uniform in `t`):**
 for `k ≤ N + 1`, `⟨(R_{1,1} - ⟨R_{1,1}⟩_t) ^ (2 k)⟩_t ≤ (K k B_cav / (N + 1)²) ^ k`. -/
 theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le
@@ -723,7 +702,7 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le
         ∫ σ, (φ σ - ∫ τ, φ τ ∂G) ^ (2 * k) ∂G)
       ≤ 2 ^ (2 * k - 1) * (4 * x ^ k + (4 * y') ^ k) :=
         mul_le_mul_of_nonneg_left (add_le_add hX hY) (by positivity)
-    _ ≤ (8 * x + 16 * y') ^ k := two_pow_mul_four_mul_pow_add_le' hx0 hy0 hk0
+    _ ≤ (8 * x + 16 * y') ^ k := two_pow_mul_four_mul_pow_add_le hx0 hy0 hk0
     _ ≤ ((512 * (K₁ + 2) / κ₀ ^ 2 + 16 * K₉ ^ 2) * k * B / ((N : ℝ) + 1) ^ 2) ^ k := by
         refine pow_le_pow_left₀ (by linarith) ?_ k
         have e1 : (512 * (K₁ + 2) / κ₀ ^ 2 + 16 * K₉ ^ 2) * k * B / ((N : ℝ) + 1) ^ 2 =

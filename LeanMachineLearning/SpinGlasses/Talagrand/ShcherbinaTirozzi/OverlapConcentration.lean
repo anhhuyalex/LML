@@ -167,7 +167,7 @@ theorem _root_.Real.exp_neg_le_natCast_div_pow {B : ℝ} (hB : 0 < B) (k : ℕ) 
 
 /-- The recombination `2^{2k-1} (4 x^k + (4 y)^k) ≤ (8 x + 16 y)^k` of the truncated part and
 the tail in the proof of Theorem 3.1.11. -/
-private theorem two_pow_mul_four_mul_pow_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) {k : ℕ}
+theorem two_pow_mul_four_mul_pow_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) {k : ℕ}
     (hk : k ≠ 0) : (2 : ℝ) ^ (2 * k - 1) * (4 * x ^ k + (4 * y) ^ k) ≤ (8 * x + 16 * y) ^ k := by
   have h8 : (2 : ℝ) ^ (2 * k - 1) * (4 * x ^ k) ≤ (8 * x) ^ k := by
     have h4 : (2 : ℝ) ^ (2 * k - 1) * 4 = 4 ^ k * 2 := by

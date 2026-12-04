@@ -16,13 +16,6 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 open scoped ContDiff
 
-/-- A function is `C^k` as soon as its iterated derivatives of order at most `k` are
-differentiable. -/
-theorem contDiff_of_forall_differentiable_iteratedDeriv {𝕜 F : Type*}
-    [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {k : ℕ} {f : 𝕜 → F}
-    (h : ∀ j ≤ k, Differentiable 𝕜 (iteratedDeriv j f)) : ContDiff 𝕜 k f :=
-  contDiff_nat_iff_iteratedDeriv.2 ⟨fun j hj => (h j hj).continuous, fun j hj => h j hj.le⟩
-
 /-- Bounded positive-order derivatives of a real function give relative bounds on the
 derivatives of its exponential. The highest derivative can be discontinuous. -/
 theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ) :
@@ -72,11 +65,14 @@ theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ
           (by simpa only [iteratedDeriv_one] using hD 1 le_rfl le_rfl x) (hW x).le
       | succ k =>
         have hcu : ContDiff ℝ k (deriv u) :=
-          contDiff_of_forall_differentiable_iteratedDeriv fun j hj => by
+          contDiff_of_differentiable_iteratedDeriv (n := (k : ℕ∞)) fun j hj => by
             rw [← iteratedDeriv_succ']
-            exact hd _ (by omega)
+            exact hd _ (by have : j ≤ k := by exact_mod_cast hj
+                           omega)
         have hcW : ContDiff ℝ k W :=
-          contDiff_of_forall_differentiable_iteratedDeriv fun j hj => hprev j (by omega)
+          contDiff_of_differentiable_iteratedDeriv (n := (k : ℕ∞)) fun j hj =>
+            hprev j (by have : j ≤ k := by exact_mod_cast hj
+                        omega)
         have hprod (x : ℝ) : iteratedDeriv (k + 1) W x =
             ∑ i ∈ Finset.range (k + 1),
               (k.choose i : ℝ) * (iteratedDeriv (i + 1) u x * iteratedDeriv (k - i) W x) := by

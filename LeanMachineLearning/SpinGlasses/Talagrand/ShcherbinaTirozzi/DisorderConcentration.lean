@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEstimates
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianConvexConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrixNorm
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.GradientBound
 
 /-!
@@ -237,54 +238,19 @@ private theorem integral_sub_pow_four_mul_le_of_disorder_growth {K₉ : ℝ} (hK
           gaussianReal 0 1).prod (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤
         ((2 * (K₉ * (40 + 768)) + 1) ^ (2 * k)) ^ 2 := by
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-  set L : ℝ := 768 with hL
-  set Q : ℝ := 2 * (K₉ * (40 + L)) + 1 with hQ
-  set B : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → ℝ := fun d =>
-    N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2 with hB
-  have hB0 : ∀ d, 0 ≤ B d := fun d =>
-    add_nonneg (by positivity) (Finset.sum_nonneg fun i _ => sq_nonneg _)
-  set P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1) with hP
-  have hKL : 0 ≤ K₉ * L := mul_nonneg hK₉ (by rw [hL]; norm_num)
   have hrad := integral_shcherbinaTirozzi_radius_pow_le (N := N) (M := M) hM hk
-  have heven4 : Even (4 * k) := ⟨2 * k, by ring⟩
-  have hpt4 : ∀ d, (f d - m) ^ (4 * k) ≤
-      2 ^ (4 * k - 1) * ((K₉ / N) ^ (4 * k) * B d ^ (4 * k) + (K₉ * L) ^ (4 * k)) := fun d => by
-    rw [← heven4.pow_abs]
-    have h1 : |f d - m| ≤ K₉ / N * B d + K₉ * L := by
-      refine (abs_sub _ _).trans (add_le_add ((hgrowth d).trans_eq ?_) hmb)
-      rw [hB]; ring
-    refine (pow_le_pow_left₀ (abs_nonneg _) h1 _).trans ?_
-    rw [← mul_pow]
-    exact add_pow_le (mul_nonneg (div_nonneg hK₉ hN0.le) (hB0 d)) hKL _
-  have hdom4 : Integrable (fun d => 2 ^ (4 * k - 1) *
-      ((K₉ / N) ^ (4 * k) * B d ^ (4 * k) + (K₉ * L) ^ (4 * k))) P :=
-    ((hrad.1.const_mul _).add (integrable_const _)).const_mul _
-  have hi4 : Integrable (fun d => (f d - m) ^ (4 * k)) P :=
-    Integrable.mono' hdom4 ((hf.sub_const m).pow_const _).aestronglyMeasurable
-      (ae_of_all _ fun d => by
-        rw [Real.norm_of_nonneg (heven4.pow_nonneg _)]
-        exact hpt4 d)
-  refine ⟨hi4, ?_⟩
-  refine (integral_mono hi4 hdom4 hpt4).trans ?_
-  rw [integral_const_mul, integral_add (hrad.1.const_mul _) (integrable_const _),
-    integral_const_mul, integral_const, probReal_univ, one_smul, ← pow_mul,
-    show 2 * k * 2 = 4 * k by ring]
-  have h1 : (K₉ / N) ^ (4 * k) * ∫ d, B d ^ (4 * k) ∂P ≤ (40 * K₉) ^ (4 * k) := by
-    refine (mul_le_mul_of_nonneg_left hrad.2 (pow_nonneg (div_nonneg hK₉ hN0.le) _)).trans_eq ?_
+  refine (integrable_and_integral_sub_pow_le_of_abs_le_mul (a := K₉ / N) (b := K₉ * 768)
+    (c := 40 * K₉) ⟨2 * k, by ring⟩ (by omega) (div_nonneg hK₉ hN0.le) (by positivity)
+    (by positivity) hf (fun d => add_nonneg (add_nonneg (by positivity) (Real.sqrt_nonneg _))
+      (Finset.sum_nonneg fun i _ => sq_nonneg _)) (fun d => (hgrowth d).trans_eq ?_) hrad.1 ?_
+    hmb).imp_right fun h => h.trans ?_
+  · ring
+  · refine (mul_le_mul_of_nonneg_left hrad.2 (pow_nonneg (div_nonneg hK₉ hN0.le) _)).trans_eq ?_
     rw [← mul_pow]
     congr 1
     field_simp
-  have h2 : (40 * K₉) ^ (4 * k) + (K₉ * L) ^ (4 * k) ≤ (K₉ * (40 + L)) ^ (4 * k) := by
-    refine (pow_add_pow_le (mul_nonneg (by norm_num) hK₉) hKL (by omega)).trans_eq ?_
-    ring
-  refine (mul_le_mul_of_nonneg_left ((add_le_add h1 le_rfl).trans h2) (by positivity)).trans ?_
-  have h3 : (2 : ℝ) ^ (4 * k - 1) ≤ 2 ^ (4 * k) := pow_le_pow_right₀ one_le_two (by omega)
-  refine (mul_le_mul_of_nonneg_right h3
-    (pow_nonneg (mul_nonneg hK₉ (by rw [hL]; norm_num)) _)).trans ?_
-  rw [← mul_pow]
-  refine pow_le_pow_left₀ (mul_nonneg zero_le_two (mul_nonneg hK₉ (by rw [hL]; norm_num))) ?_ _
-  rw [hQ]; linarith
+  · rw [← pow_mul, show 2 * k * 2 = 4 * k by ring]
+    exact pow_le_pow_left₀ (by positivity) (by linarith) _
 
 
 /-- **Concentration of a function of the disorder.** Suppose `|f| ≤ K₉ B^* / N` and that along
