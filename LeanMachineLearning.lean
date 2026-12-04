@@ -52,6 +52,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.FiniteExponentialPenalty
@@ -711,7 +712,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GroupedBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.PartitionBounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SpinCounts
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTContractions

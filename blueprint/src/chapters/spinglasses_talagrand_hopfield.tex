@@ -41,47 +41,55 @@ which is (4.1) and (4.2) for $h=0$ and (4.15) in general. For $k\in\mathbb Z$ pu
 $A_k=\operatorname{card}\{\sigma\in\Sigma_N:\sum_i\sigma_i=k\}$.
 
 \begin{lemma}[Spin counts]\label{lem:sg-tal:hop-spin-counts}
-\talsource{Section~4.1, definition of $A_k$ before (4.3)}
-For a finite index type with $N$ elements and every $j\in\mathbb N$, the number of configurations with exactly $j$
-spins equal to $+1$ is $\binom Nj$. Hence for every $k\in\mathbb Z$,
+  \lean{SpinGlasses.sum_apply_card_plus_spins, SpinGlasses.sum_spins_eq,
+        SpinGlasses.sum_apply_sum_spins, SpinGlasses.sum_exp_sq_add_eq_sum_choose}
+  \leanok
+\talsource{Section~4.1, definition of $A_k$ before (4.3), and (4.2)}
+For a finite index type with $N$ elements and every function $f:\mathbb N\to\mathbb R$,
+$\sum_\sigma f\bigl(\#\{i:\sigma_i=+1\}\bigr)=\sum_{j=0}^N\binom Nj f(j)$. The sum of the spins of a configuration with $j$ spins equal to
+$+1$ is $2j-N$ in $\mathbb Z$. Hence for every function $\varphi:\mathbb Z\to\mathbb R$,
 \[
-A_k=\binom{N}{(N+k)/2}\ \text{ if }N+k\text{ is even and }|k|\le N,\qquad A_k=0\ \text{ otherwise},
+\sum_{\sigma}\varphi\bigl(\textstyle\sum_i\sigma_i\bigr)=\sum_{j=0}^N\binom Nj\varphi(2j-N),
 \]
-and for every function $\varphi:\mathbb Z\to\mathbb R$,
-$\sum_{\sigma}\varphi\bigl(\sum_i\sigma_i\bigr)=\sum_{j=0}^N\binom Nj\varphi(2j-N)$.
+and in particular, for the Curie--Weiss energy, with $k=2j-N$,
+$\sum_\sigma\exp\bigl(c(\sum_i\sigma_i)^2+h\sum_i\sigma_i\bigr)=\sum_{j=0}^N\binom Nj\exp(ck^2+hk)$.
+The number $A_k$ of configurations with $\sum_i\sigma_i=k$ is $\binom N{(N+k)/2}$ if $N+k$ is even and $|k|\le N$, and $0$ otherwise.
 \end{lemma}
 \begin{proof}
 Step 1 (spins and subsets). The map $\sigma\mapsto\{i:\sigma_i=+1\}$ is a bijection from $\Sigma_N$ to the subsets
 of the index type, with inverse $S\mapsto(\,i\mapsto+1\text{ on }S,\ -1\text{ off }S)$.
-Step 2 (the fibres). Restricting to subsets of size $j$ and using $|\{S:|S|=j\}|=\binom Nj$
-(\texttt{Finset.card\_powersetCard}) gives the first claim. The sum of the spins of such a configuration is
+Step 2 (the fibres). Grouping the subsets by their size $j$ and using $|\{S:|S|=j\}|=\binom Nj$
+gives the first claim. The sum of the spins of such a configuration is
 $j-(N-j)=2j-N$, computed in $\mathbb Z$ so that negative magnetizations need no truncated subtraction.
-Step 3 (regrouping). Grouping the sum over $\sigma$ by $j$ gives the last formula, and $2j-N=k$ forces
-$j=(N+k)/2$, which exists exactly when $N+k$ is even and $|k|\le N$.
+Step 3 (regrouping). Applying the first claim to $f(j)=\varphi(2j-N)$ gives the last formula, and $2j-N=k$ forces
+$j=(N+k)/2$, which exists exactly when $N+k$ is even and $|k|\le N$; this gives $A_k$ (the formula for $A_k$ itself is not
+stated in Lean, only the regrouped sums).
 \end{proof}
 
 \begin{lemma}[Binomial coefficients and the binary entropy]\label{lem:sg-tal:hop-binomial-entropy}
+  \lean{Nat.exp_mul_binEntropy_eq_inv, Nat.cast_choose_le_exp_mul_binEntropy,
+        Nat.exp_mul_binEntropy_le_mul_sqrt_mul_choose}
+  \leanok
 \talsource{Section~4.1, (4.4) and (4.6), via (A.29)--(A.30)}
-There is a universal $L\ge1$ such that for all $N\ge1$ and $0\le j\le N$, with $p=j/N$,
+Let $L=e^2/(2\sqrt{2\pi})\ (\approx1.47)$. For all $N\ge1$ and $0\le j\le N$, with $p=j/N$,
 \[
 \frac{e^{N\operatorname{binEntropy}(p)}}{L\sqrt N}\le\binom Nj\le e^{N\operatorname{binEntropy}(p)}.
 \]
 Equivalently, with $k=2j-N$ and $t=k/N$, $\dfrac{2^N}{L\sqrt N}e^{-N\mathcal I(t)}\le A_k\le2^Ne^{-N\mathcal I(t)}$ for $N+k$
-even and $|k|\le N$.
+even and $|k|\le N$ (this restatement uses $\log2-\mathcal I(t)=\operatorname{binEntropy}(p)$, which is the definition of $\mathcal I$).
 \end{lemma}
 \begin{proof}
-Step 1 (upper bound). For $0<p<1$ the term of index $j$ in the binomial expansion of $(p+(1-p))^N=1$ is
-$\binom Nj p^j(1-p)^{N-j}=\binom Nj e^{-N\operatorname{binEntropy}(p)}$, which is at most $1$. For $j=0,N$ both sides
-equal $1$.
-Step 2 (lower bound). Write $N!=\mathrm{stirling}(N)\,r_N$ with $r_N\to1$ (Mathlib's
-\texttt{Stirling.factorial\_isEquivalent\_stirling}); since $r_N\to1$ and $r_N>0$, there are universal
-constants $0<c\le r_N\le C$ for all $N\ge1$. Apply the lower bound to $N!$ and the upper bound to $j!$ and $(N-j)!$:
+Step 1 (upper bound). For $0<p<1$, $e^{N\operatorname{binEntropy}(p)}=\bigl(p^j(1-p)^{N-j}\bigr)^{-1}$, because $Np=j$. The term of index $j$
+in the binomial expansion of $(p+(1-p))^N=1$ is $\binom Nj p^j(1-p)^{N-j}\le1$. For $j=0,N$ both sides equal $1$.
+Step 2 (lower bound). Write $N!=s_N\sqrt{2N}(N/e)^N$ with Mathlib's Stirling sequence $s_n$, which satisfies
+$\sqrt\pi\le s_n\le e/\sqrt2$ for $n\ge1$ (the sequence is antitone from $s_1=e/\sqrt2$ and bounded below by $\sqrt\pi$).
+Apply the lower bound to $N!$ and the upper bound to $j!$ and $k!$, $k=N-j$, for $0<j<N$:
 \[
-\binom Nj=\frac{N!}{j!(N-j)!}\ge\frac{c}{C^2}\cdot\frac{\sqrt{2\pi N}\,(N/e)^N}{2\pi\sqrt{j(N-j)}\,(j/e)^j((N-j)/e)^{N-j}}
-\ge\frac{c}{C^2\sqrt{2\pi}}\cdot\frac{e^{N\operatorname{binEntropy}(p)}}{\sqrt N},
+\binom Nj=\frac{N!}{j!\,k!}\ge\frac{\sqrt\pi}{(e/\sqrt2)^2}\cdot\frac{\sqrt{2N}}{\sqrt{2j}\sqrt{2k}}\cdot\frac{N^N}{j^jk^k}
+\ge\frac{\sqrt\pi\,\sqrt2}{(e^2/2)\sqrt N}\,e^{N\operatorname{binEntropy}(p)}=\frac{e^{N\operatorname{binEntropy}(p)}}{L\sqrt N},
 \]
-using $\sqrt{j(N-j)}\le N/2\le N$ and $\dfrac{N^N}{j^j(N-j)^{N-j}}=e^{N\operatorname{binEntropy}(p)}$. The cases
-$j=0,N$ are direct.
+using $\sqrt{2j}\sqrt{2k}\le N$ (that is $4jk\le(j+k)^2$), $\sqrt{2N}\sqrt N=\sqrt2\,N$ and
+$N^N/(j^jk^k)=e^{N\operatorname{binEntropy}(p)}$. For $j=0,N$ the binomial coefficient is $1$ and $L\sqrt N\ge1$.
 \end{proof}
 
 \begin{lemma}[Tail bound for sums of spins]\label{lem:sg-tal:hop-tail-bound}
@@ -95,23 +103,31 @@ $k$ and needs no optimization in the Markov parameter.)
 \end{proof}
 
 \begin{proposition}[Grouping the partition sum]\label{prop:sg-tal:hop-partition-grouping}
+  \lean{SpinGlasses.sum_exp_sq_add_eq_sum_choose,
+        SpinGlasses.sum_exp_sq_add_le_card_add_one_mul_exp,
+        SpinGlasses.exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add}
+  \leanok
+  \uses{lem:sg-tal:hop-spin-counts, lem:sg-tal:hop-binomial-entropy}
 \talsource{Section~4.1, (4.2), (4.5) and the display after (4.6)}
-For $N\ge1$ and all $\beta,h\in\mathbb R$,
+Let $N\ge1$, $c,h\in\mathbb R$, $k_j=2j-N$, $t_j=k_j/N$, and $Z=\sum_\sigma\exp\bigl(c(\sum_i\sigma_i)^2+h\sum_i\sigma_i\bigr)$
+(the Curie--Weiss case is $c=\beta/(2N)$). Then
 \[
-Z_N(\beta,h)=\sum_{j=0}^N\binom Nj\exp\Bigl(N\bigl(\tfrac\beta2t_j^2+ht_j\bigr)\Bigr),\qquad t_j=\frac{2j}N-1,
+Z=\sum_{j=0}^N\binom Nj\exp\bigl(ck_j^2+hk_j\bigr),
 \]
+and, with $E_j=ck_j^2+hk_j+N\operatorname{binEntropy}(j/N)$ (for $c=\beta/(2N)$ this is $N(\log2+F_{\beta,h}(t_j))$),
 \[
-Z_N(\beta,h)\le(N+1)\,2^N\exp\Bigl(N\max_{t\in[-1,1]}F_{\beta,h}(t)\Bigr),
+Z\le(N+1)\,e^{b}\ \text{ if }E_j\le b\text{ for all }0\le j\le N,\qquad
+e^{E_j}\le L\sqrt N\,Z\ \text{ for each }0\le j\le N .
 \]
-\[
-Z_N(\beta,h)\ge\frac{2^N}{L\sqrt N}\exp\bigl(NF_{\beta,h}(t_j)\bigr)\ \text{ for each }0\le j\le N.
-\]
+In particular $Z_N(\beta,h)\le(N+1)\,2^N\exp\bigl(N\max_{t\in[-1,1]}F_{\beta,h}(t)\bigr)$ and
+$Z_N(\beta,h)\ge\frac{2^N}{L\sqrt N}\exp\bigl(NF_{\beta,h}(t_j)\bigr)$ for each $j$.
 \end{proposition}
 \begin{proof}
-The first identity is Lemma~\ref{lem:sg-tal:hop-spin-counts} with
-$\varphi(k)=\exp(\frac\beta{2N}k^2+hk)$. The two bounds follow from Lemma~\ref{lem:sg-tal:hop-binomial-entropy}
-because $\binom Nj e^{N(\beta t^2/2+ht)}$ lies between $\frac{2^N}{L\sqrt N}e^{NF(t)}$ and $2^Ne^{NF(t)}$; the upper bound
-has $N+1$ terms, which implies the printed factor $2N+1$ of (4.5). The statement is for $N\ge1$, where $k/N$ is defined.
+The first identity is Lemma~\ref{lem:sg-tal:hop-spin-counts} with $\varphi(k)=\exp(ck^2+hk)$. By
+Lemma~\ref{lem:sg-tal:hop-binomial-entropy}, $\binom Nj\exp(ck_j^2+hk_j)\le e^{E_j}$, so the sum of $N+1$ terms is at most
+$(N+1)e^b$; this implies the printed factor $2N+1$ of (4.5). For the lower bound keep the single term of index $j$, which is at least
+$e^{E_j}/(L\sqrt N)$. The statement is for $N\ge1$, where $k/N$ is defined. The two displays for $F$ are the case
+$c=\beta/(2N)$, because $\log2-\mathcal I(t_j)=\operatorname{binEntropy}(j/N)$ and $ck_j^2+hk_j=N(\beta t_j^2/2+ht_j)$.
 \end{proof}
 
 \section{The scalar maximization problem (Section~4.1)}\label{sec:sg-tal:hop-scalar}
