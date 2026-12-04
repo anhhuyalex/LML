@@ -107,6 +107,76 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_penalty :
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hpow hE0) hK0
     _ = _ := by ring
 
+/-- **The truncated penalty is uniformly large on `A` (Proposition 4.3.8 with Lemma 4.3.11).**
+Let `ζ : ι × κ → Ω → ℤˣ` have the first pattern `k₀` identically one and the other entries
+independent uniform signs, with rows `η i ω = (ζ (i, k))ₖ`. Let `0 < m ≤ 1`, `0 < ξ ≤ 1`, and `A` a set
+inside a ball `closedBall z₀ ρ` of points of norm at most `2 m`, all of whose points are at distance
+at least `ξ m` from every `± m eₖ`. Then, with probability at most `exp (-N ξ² m⁴ / 3317760)`, the row
+Gram bound `∑ i, ⟪η i, w⟫² ≤ 2 N ‖w‖²` holds and some `z ∈ A` has
+`∑ i, min 1 ((⟪η i, z⟫² - m²)²) < N ξ² m⁴ / 3317760 - M log (1 + 3317760 ρ / (ξ m))`. -/
+theorem measureReal_gram_and_exists_penalty_lt_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
+    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {m ξ ρ : ℝ} (hm : 0 < m) (hm1 : m ≤ 1) (hξ0 : 0 < ξ) (hξ1 : ξ ≤ 1) (hρ : 0 ≤ ρ)
+    (z₀ : EuclideanSpace ℝ κ) (hr : ∀ z ∈ Metric.closedBall z₀ ρ, ‖z‖ ≤ 2 * m)
+    {A : Set (EuclideanSpace ℝ κ)} (hAB : A ⊆ Metric.closedBall z₀ ρ)
+    (hAz : ∀ z ∈ A, ∀ k, ξ * m ≤ ‖z - m • EuclideanSpace.single k (1 : ℝ)‖ ∧
+      ξ * m ≤ ‖z + m • EuclideanSpace.single k (1 : ℝ)‖) :
+    P.real {ω | (∀ w : EuclideanSpace ℝ κ, ∑ i, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
+          EuclideanSpace ℝ κ), w⟫ ^ 2 ≤ 2 * Fintype.card ι * ‖w‖ ^ 2) ∧
+        ∃ z ∈ A, ∑ i, min 1 ((⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
+            EuclideanSpace ℝ κ), z⟫ ^ 2 - m ^ 2) ^ 2) <
+          Fintype.card ι * (ξ ^ 2 * m ^ 4) / 3317760 -
+            Fintype.card κ * Real.log (1 + 3317760 * ρ / (ξ * m))} ≤
+      Real.exp (-(Fintype.card ι * (ξ ^ 2 * m ^ 4) / 3317760)) := by
+  classical
+  set N : ℝ := (Fintype.card ι : ℝ) with hNdef
+  set M : ℝ := (Fintype.card κ : ℝ) with hMdef
+  have hM0 : 0 ≤ M := Nat.cast_nonneg _
+  have hN0 : 0 ≤ N := Nat.cast_nonneg _
+  have hd0 : 0 ≤ ξ ^ 2 * m ^ 4 := by positivity
+  have hd1 : ξ ^ 2 * m ^ 4 ≤ 1 := by
+    have : m ^ 4 ≤ 1 := pow_le_one₀ hm.le hm1
+    nlinarith [pow_le_one₀ hξ0.le hξ1 (n := 2), pow_nonneg hm.le 4]
+  set ε : ℝ := ξ * m / 3317760 with hε
+  have hε0 : 0 < ε := by positivity
+  set U : ℝ := N * (ξ ^ 2 * m ^ 4) with hU
+  have hU0 : 0 ≤ U := by positivity
+  have hB := measureReal_exists_ball_sum_min_sq_lt_le_exp_of_pivot k₀ hpiv hind hlaw
+    (d := ξ ^ 2 * m ^ 4) (Λ := 2 * N) (r := 2 * m) (ρ := ρ) (ε := ε) (c := m ^ 2)
+    (t := U / 82944) z₀ hd0 hd1 (by positivity) hρ hε0 hr
+  refine le_trans (measureReal_mono ?_ (measure_ne_top _ _))
+    (hB.trans (Real.exp_le_exp.2 (neg_le_neg (by
+      rw [div_le_div_iff₀ (by norm_num) (by norm_num)]
+      nlinarith))))
+  rintro ω ⟨hgram, z, hz, hlt⟩
+  set rows : ι → EuclideanSpace ℝ κ := fun i =>
+    WithLp.toLp 2 fun k => (((ζ (i, k) ω : ℤˣ) : ℤ) : ℝ) with hrows
+  refine ⟨hgram, z, hAB hz, ?_⟩
+  have hsqrt : Real.sqrt (ξ ^ 2 * m ^ 4) = ξ * m ^ 2 := by
+    rw [show ξ ^ 2 * m ^ 4 = (ξ * m ^ 2) ^ 2 by ring, Real.sqrt_sq (by positivity)]
+  have hR := sq_mul_pow_four_div_le_integral_min_inner_sq_sub_sq hm.le hξ0.le hξ1 (hAz z hz)
+  have hlog : Real.log (1 + ρ / ε) = Real.log (1 + 3317760 * ρ / (ξ * m)) := by
+    congr 2
+    rw [hε]
+    field_simp
+  rw [hsqrt, hlog]
+  have herr : 8 * (ξ * m ^ 2) * ε * (2 * m) * (2 * N) + 4 * (ξ * m ^ 2) * ε * (2 * m) * N =
+      U / 82944 := by rw [hε, hU]; field_simp; ring
+  have e1 : N * (ξ ^ 2 * m ^ 4 / 10368) = U / 10368 := by rw [hU]; ring
+  have hU1 : U / 3317760 ≤ U / 41472 := div_le_div_of_nonneg_left hU0 (by norm_num) (by norm_num)
+  have hmid := mul_le_mul_of_nonneg_left hR hN0
+  have hsum : ∑ i, min (ξ ^ 2 * m ^ 4) ((⟪rows i, z⟫ ^ 2 - m ^ 2) ^ 2) ≤
+      ∑ i, min 1 ((⟪rows i, z⟫ ^ 2 - m ^ 2) ^ 2) :=
+    Finset.sum_le_sum fun i _ => min_le_min_right _ hd1
+  have hmean : N * (∫ u : κ → ℤˣ, min (ξ ^ 2 * m ^ 4) ((⟪(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) :
+      EuclideanSpace ℝ κ), z⟫ ^ 2 - m ^ 2) ^ 2) ∂(Measure.pi fun _ : κ =>
+        uniformOn (Set.univ : Set ℤˣ))) ≥ U / 10368 := by linarith
+  simp only [Finset.card_univ, finrank_euclideanSpace] at *
+  linarith
+
 /-- **Proposition 4.3.13, (4.108).** There is a universal `L ≥ 1` such that the following holds. Let
 `ζ : ι × κ → Ω → ℤˣ` have the first pattern `k₀` identically one and the other entries independent
 uniform signs, with rows `η i ω = (ζ (i, k))ₖ`, `N = |ι|`, `M = |κ|`. Let `β ≥ 1`, `h ≥ 0`,
@@ -242,5 +312,133 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
   have := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hbase (Real.exp_pos
     (-(β * T / 512))).le) hK0
   exact absurd hω (not_lt.2 (hmain.trans this))
+
+/-- **The Gaussian step of (4.108)--(4.115), fixed rows.** There is a universal `L > 0` such that for
+rows `η` satisfying the hypotheses of `exists_const_measureReal_smoothedGibbs_le_of_penalty`, a
+centre `c` with `∑ i, ⟪η i, c⟫² ≤ N ‖c‖²` (for `c = τ m eₖ` this is an equality, since every
+`⟪η i, eₖ⟫² = 1`), the operator bound `‖∑ i, (η i ⊗ η i - id)‖ ≤ θ`, a measurable set `A` inside
+`closedBall c ρ` on which `∑ i, min 1 ((⟪η i, z⟫² - m²)²) ≥ T > 0`, and
+`θ (2 ‖c‖ ρ + ρ²) ≤ T / 512`, we have
+`Ḡ A ≤ (1024 L a N ρ² / T) ^ (d / 2) exp (-β T / 2048)`, `a = 1 - β (1 - m²)`. -/
+theorem exists_const_measureReal_smoothedGibbs_le_of_opNorm_le :
+    ∃ L : ℝ, 0 < L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι] [DecidableEq ι]
+      [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+      [MeasurableSpace E] [BorelSpace E] (η : ι → E) {β : ℝ}, 1 ≤ β → 0 < Fintype.card ι →
+      ∀ {h m : ℝ}, 0 ≤ h → 0 < m → ∀ {e : E}, ‖e‖ = 1 → (∀ i, ⟪η i, e⟫ = 1) →
+      Real.tanh (β * m + h) = m →
+      Fintype.card ι * (finrank ℝ E : ℝ) ≤ ∑ i, ‖η i‖ ^ 2 →
+      ∑ i, ‖η i‖ ^ 4 ≤ Fintype.card ι * (finrank ℝ E : ℝ) ^ 2 →
+      (finrank ℝ E : ℝ) ≤ Fintype.card ι * m ^ 4 →
+      ∀ {c : E} {ρ θ T : ℝ} {A : Set E}, MeasurableSet A → A ⊆ Metric.closedBall c ρ → 0 < ρ →
+      0 < T → ∑ i, ⟪η i, c⟫ ^ 2 ≤ Fintype.card ι * ‖c‖ ^ 2 →
+      ‖∑ i, ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ E)‖ ≤ θ →
+      θ * (2 * ‖c‖ * ρ + ρ ^ 2) ≤ T / 512 →
+      (∀ z ∈ A, T ≤ ∑ i, min 1 ((⟪η i, z⟫ ^ 2 - m ^ 2) ^ 2)) →
+      (hopfieldSmoothedGibbs β (fun _ => h) η).real A ≤
+        (1024 * L * (1 - β * (1 - m ^ 2)) * Fintype.card ι * ρ ^ 2 / T) ^
+            ((finrank ℝ E : ℝ) / 2) * Real.exp (-(β * T / 2048)) := by
+  obtain ⟨L, hL0, hL⟩ := exists_const_measureReal_smoothedGibbs_le_of_penalty.{u, v}
+  refine ⟨L, hL0, ?_⟩
+  intro ι E _ _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hrow2 hrow4 hα c ρ θ T A hA hAB hρ hT
+    hc hop hθ hTz
+  classical
+  have hβ0 : 0 < β := by linarith
+  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
+  set N : ℝ := (Fintype.card ι : ℝ) with hNdef
+  set d₀ : ℝ := (finrank ℝ E : ℝ) with hd₀
+  set a : ℝ := 1 - β * (1 - m ^ 2) with ha
+  have ha0 : 0 < a := lt_of_lt_of_le (by positivity)
+    (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ0 hh hm hroot)
+  set Tm : E →L[ℝ] E := ∑ i, ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ E)
+    with hTm
+  have hq : ∀ x : E, ⟪x, Tm x⟫ = ∑ i, ⟪η i, x⟫ ^ 2 - N * ‖x‖ ^ 2 := fun x => by
+    have := inner_apply_sum_rankOne_sub η (fun _ => ContinuousLinearMap.id ℝ E) Finset.univ x
+    simp only [ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq] at this
+    rw [hTm]
+    simpa [Finset.sum_sub_distrib, hNdef] using this
+  have hcT : ⟪c, Tm c⟫ ≤ 0 := by rw [hq]; linarith
+  -- the quadratic form on the ball
+  have hQ : ∀ z ∈ A, β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2) ≤ β * T / 1024 := fun z hz => by
+    have hv : ‖z - c‖ ≤ ρ := by simpa [dist_eq_norm] using hAB hz
+    have hv0 := norm_nonneg (z - c)
+    have hc0 := norm_nonneg c
+    have hθ0 : 0 ≤ θ := (norm_nonneg _).trans hop
+    have hzc : z = c + (z - c) := by abel
+    have hexp : ⟪z, Tm z⟫ = ⟪c, Tm c⟫ + ⟪c, Tm (z - c)⟫ + ⟪z - c, Tm c⟫ + ⟪z - c, Tm (z - c)⟫ := by
+      conv_lhs => rw [hzc]
+      simp only [map_add, inner_add_left, inner_add_right]
+      ring
+    have hb : ∀ x y : E, ⟪x, Tm y⟫ ≤ θ * ‖x‖ * ‖y‖ := fun x y =>
+      (real_inner_le_norm _ _).trans (by
+        calc ‖x‖ * ‖Tm y‖ ≤ ‖x‖ * (θ * ‖y‖) :=
+              mul_le_mul_of_nonneg_left ((Tm.le_opNorm y).trans
+                (mul_le_mul_of_nonneg_right hop (norm_nonneg _))) (norm_nonneg _)
+          _ = θ * ‖x‖ * ‖y‖ := by ring)
+    have h1 := hb c (z - c)
+    have h2 := hb (z - c) c
+    have h3 := hb (z - c) (z - c)
+    have hQz : ⟪z, Tm z⟫ ≤ θ * (2 * ‖c‖ * ρ + ρ ^ 2) := by
+      rw [hexp]
+      nlinarith [mul_le_mul_of_nonneg_left hv hθ0, mul_nonneg hθ0 hv0, mul_nonneg hθ0 hc0,
+        mul_le_mul_of_nonneg_left (mul_le_mul hv hv hv0 hρ.le) hθ0,
+        mul_le_mul_of_nonneg_left hv (mul_nonneg hθ0 hc0)]
+    rw [hq] at hQz
+    nlinarith [mul_le_mul_of_nonneg_left (hQz.trans hθ) hβ0.le]
+  have hcont : Continuous fun z : E => Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) := by
+    fun_prop
+  have hint : IntegrableOn (fun z : E => Real.exp (β / 2 *
+      (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2))) A :=
+    (hcont.continuousOn.integrableOn_compact (isCompact_closedBall c ρ)).mono_set hAB
+  have h1 := hL η hβ hN hh hm he hηe hroot hrow2 hrow4 hα hA hint hTz
+  rw [← hd₀, ← ha] at h1
+  refine h1.trans ?_
+  -- the Gaussian bound on the integral
+  set s : ℝ := β * T / (2048 * ρ ^ 2) with hs
+  have hs0 : 0 < s := by positivity
+  have hI : ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) ≤
+      Real.exp (β * T / 512) * Real.exp (-(β * T / 2048)) * (Real.pi / s) ^ (d₀ / 2) := by
+    have hgint : Integrable (fun z : E => Real.exp (-s * ‖z - c‖ ^ 2)) := by
+      have := (integrable_exp_neg_mul_sq_norm_add_inner (E := E) hs0 0).comp_sub_right c
+      simpa using this
+    have hpt : ∀ z ∈ A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) ≤
+        Real.exp (β * T / 512) * Real.exp (-(β * T / 2048)) * Real.exp (-s * ‖z - c‖ ^ 2) :=
+      fun z hz => by
+      rw [← Real.exp_add, ← Real.exp_add]
+      refine Real.exp_le_exp.2 ?_
+      have hv : ‖z - c‖ ≤ ρ := by simpa [dist_eq_norm] using hAB hz
+      have hv2 : s * ‖z - c‖ ^ 2 ≤ s * ρ ^ 2 :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hv 2) hs0.le
+      have hsρ : s * ρ ^ 2 = β * T / 2048 := by rw [hs]; field_simp
+      nlinarith [hQ z hz]
+    calc _ ≤ ∫ z in A, Real.exp (β * T / 512) * Real.exp (-(β * T / 2048)) *
+          Real.exp (-s * ‖z - c‖ ^ 2) :=
+          setIntegral_mono_on hint ((hgint.const_mul _).integrableOn) hA hpt
+      _ ≤ ∫ z, Real.exp (β * T / 512) * Real.exp (-(β * T / 2048)) *
+          Real.exp (-s * ‖z - c‖ ^ 2) :=
+          setIntegral_le_integral (hgint.const_mul _) (ae_of_all _ fun z => by positivity)
+      _ = _ := by
+          rw [integral_const_mul, integral_sub_right_eq_self (fun z => Real.exp (-s * ‖z‖ ^ 2)) c,
+            GaussianFourier.integral_rexp_neg_mul_sq_norm hs0]
+  have hpref : 0 ≤ β * N / (2 * Real.pi) * (L * a) := by positivity
+  calc (β * N / (2 * Real.pi) * (L * a)) ^ (d₀ / 2) * Real.exp (-(β * T / 512)) *
+        ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2))
+      ≤ (β * N / (2 * Real.pi) * (L * a)) ^ (d₀ / 2) * Real.exp (-(β * T / 512)) *
+          (Real.exp (β * T / 512) * Real.exp (-(β * T / 2048)) * (Real.pi / s) ^ (d₀ / 2)) :=
+        mul_le_mul_of_nonneg_left hI (by positivity)
+    _ = ((β * N / (2 * Real.pi) * (L * a)) * (Real.pi / s)) ^ (d₀ / 2) *
+          Real.exp (-(β * T / 2048)) := by
+        have hE : Real.exp (-(β * T / 512)) * (Real.exp (β * T / 512) *
+            Real.exp (-(β * T / 2048))) = Real.exp (-(β * T / 2048)) := by
+          rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
+        rw [Real.mul_rpow hpref (by positivity)]
+        calc _ = (β * N / (2 * Real.pi) * (L * a)) ^ (d₀ / 2) * (Real.pi / s) ^ (d₀ / 2) *
+              (Real.exp (-(β * T / 512)) * (Real.exp (β * T / 512) *
+                Real.exp (-(β * T / 2048)))) := by ring
+          _ = _ := by rw [hE]
+    _ = _ := by
+        congr 2
+        rw [hs]
+        field_simp
+        ring
 
 end SpinGlasses

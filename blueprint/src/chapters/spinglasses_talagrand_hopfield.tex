@@ -1614,3 +1614,18 @@ Let $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)>0$, $a=1-\beta(1-m^2)$, $N=|\iota|
 \begin{remark}[Comparison with the book, Proposition~4.3.13]\label{rem:sg-tal:hop-integral-estimate}
 The book states (4.108) ``with overwhelming probability'' under $\alpha\le m^{*4}/L$ with unspecified constants and the factor $(La^*)^{M/2}W$; Lean writes $W$ explicitly ($\bigl(\frac{\beta N}{2\pi}\bigr)^{M/2}$ is the Gaussian normalization of $\gamma$), uses $\beta/512$ from Lemma~4.3.7, keeps the Gram event as a separate failure probability $4e^{-6N/1280^2}$ (part (2) fixes $\Lambda=2N$; the book's $\xi<1$ is $\xi\le1$ here), and records explicit probabilities. The fixed-row part (1) holds for any rows in any finite-dimensional inner product space, with truncation level $1$ (a smaller level $d'\le1$ only decreases the sum, so it is covered), and needs integrability of $\exp(\beta Q/2)$ on $A$, which part (2) derives from boundedness of $A$.
 \end{remark}
+
+\begin{theorem}[The Gaussian step of (4.110)--(4.115), fixed rows]\label{thm:sg-tal:hop-region-estimate}
+  \lean{SpinGlasses.exists_const_measureReal_smoothedGibbs_le_of_opNorm_le}
+  \leanok
+  \uses{thm:sg-tal:hop-integral-estimate}
+\talsource{Section~4.3, proof of Theorem~4.3.2, (4.110)--(4.111), (4.113)--(4.115)}
+In the setting of Theorem~\ref{thm:sg-tal:hop-integral-estimate}(1) let $T^\eta=\sum_i(\eta_i\otimes\eta_i-\mathrm{id})$, $c\in E$ with $\sum_i\langle\eta_i,c\rangle^2\le N\|c\|^2$, $\|T^\eta\|\le\theta$, and let $A\subset\bar B(c,\rho)$ be measurable with $\sum_i\min(1,(\langle\eta_i,z\rangle^2-m^2)^2)\ge T>0$ on $A$ and $\theta(2\|c\|\rho+\rho^2)\le T/512$. Then there is a universal $L>0$ with
+\[
+\bar G(A)\le\Bigl(\frac{1024\,L\,a\,N\rho^2}{T}\Bigr)^{d/2}e^{-\beta T/2048}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $z=c+v$, $\|v\|\le\rho$. Since $\langle z,T^\eta z\rangle=\sum_i\langle\eta_i,z\rangle^2-N\|z\|^2$, expanding gives $\langle z,T^\eta z\rangle\le\langle c,T^\eta c\rangle+\theta(2\|c\|\|v\|+\|v\|^2)\le T/512$ (the first term is $\le0$). Hence $\frac\beta2\langle z,T^\eta z\rangle-\frac{\beta T}{512}\le-\frac{\beta T}{1024}\le-\frac{\beta T}{2048}-s\|v\|^2$ with $s=\beta T/(2048\rho^2)$. Insert this in Theorem~\ref{thm:sg-tal:hop-integral-estimate}(1) and integrate the Gaussian: $\int e^{-s\|z-c\|^2}dz=(\pi/s)^{d/2}$; finally $\frac{\beta N}{2\pi}La\cdot\frac\pi s=\frac{1024LaN\rho^2}{T}$.
+\end{proof}
