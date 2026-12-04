@@ -37,6 +37,13 @@ theorem Real.pow_le_natCast_pow_mul_exp {x : ℝ} (hx : 0 ≤ x) (k : ℕ) :
   exact h.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.factorial_le_pow k)
     (Real.exp_pos _).le)
 
+/-- `exp (-B) ≤ (k / B) ^ k` for `B > 0` (Talagrand, Eq. (3.41)). -/
+theorem Real.exp_neg_le_natCast_div_pow {B : ℝ} (hB : 0 < B) (k : ℕ) :
+    Real.exp (-B) ≤ ((k : ℝ) / B) ^ k := by
+  have h := Real.pow_le_natCast_pow_mul_exp hB.le k
+  rw [div_pow, le_div_iff₀ (pow_pos hB k), Real.exp_neg]
+  rwa [inv_mul_le_iff₀ (Real.exp_pos _), mul_comm]
+
 namespace MeasureTheory
 
 /-- If `1 + c * Y ≤ Z` almost everywhere on a probability space, then

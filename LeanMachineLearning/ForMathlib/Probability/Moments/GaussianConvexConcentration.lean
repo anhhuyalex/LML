@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcaveConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussianSymmetrization
 
 /-!
 # Gaussian concentration from a convex set of large measure
@@ -18,6 +20,9 @@ complement is controlled by the Cauchy--Schwarz inequality.
 ## Main statements
 
 * `ProbabilityTheory.exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn`.
+* `ProbabilityTheory.integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp`: the same
+  for a function of a random variable which is a Gaussian vector pushed forward by a map `T`,
+  centred at its mean.
 -/
 
 @[expose] public section
@@ -102,5 +107,82 @@ theorem exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn {E : Type*}
       (by simpa only [Real.norm_eq_abs, sq_abs, hpow] using hI4))
   rw [← integral_add_compl hCm hi2]
   exact add_le_add hgood hfar
+
+/-- **Concentration of a function of a Gaussian image, centred at its mean.** Let `T` push the
+standard Gaussian `γ` of `E` forward to the probability measure `μ`, and let `C ⊆ E` be convex
+measurable with `0 < γ C` and `γ Cᶜ ≤ 3 e ^ (-2 n)`. If `f ∘ T` is `A`-Lipschitz on `C` with
+`A ^ 2 = K / n` and `|f ∘ T| ≤ B` there, and `∫ (f - m) ^ (4 k) dμ ≤ (Q ^ (2 k)) ^ 2` whenever
+`|m| ≤ B`, then `∫ (f - ∫ f) ^ (2 k) dμ ≤ (4 (64 K + 2 Q ^ 2) k / n) ^ k`. -/
+theorem integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp {E X : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ] {T : E → X}
+    (hmp : MeasurePreserving T (stdGaussian E) μ) {f : X → ℝ} (hf : Measurable f) {C : Set E}
+    (hC : Convex ℝ C) (hCm : MeasurableSet C) (hCpos : 0 < (stdGaussian E).real C)
+    {n K Q A B : ℝ} {k : ℕ} (hk : k ≠ 0) (hn : 0 < n) (hQ : 1 ≤ Q) (hA : 0 ≤ A)
+    (hA2 : A ^ 2 = K / n) (hbad : (stdGaussian E).real Cᶜ ≤ 3 * Real.exp (-(2 * n)))
+    (hlip : ∀ x ∈ C, ∀ y ∈ C, |f (T x) - f (T y)| ≤ A * ‖x - y‖) (hB : ∀ x ∈ C, |f (T x)| ≤ B)
+    (h4 : ∀ m : ℝ, |m| ≤ B → Integrable (fun d => (f d - m) ^ (4 * k)) μ ∧
+      ∫ d, (f d - m) ^ (4 * k) ∂μ ≤ (Q ^ (2 * k)) ^ 2) :
+    Integrable (fun d => (f d - ∫ e, f e ∂μ) ^ (2 * k)) μ ∧
+      ∫ d, (f d - ∫ e, f e ∂μ) ^ (2 * k) ∂μ ≤ (4 * (64 * K + 2 * Q ^ 2) * k / n) ^ k := by
+  have hQ0 : 0 ≤ Q := zero_le_one.trans hQ
+  have htrans : ∀ F : X → ℝ, Measurable F → ∫ ω, F (T ω) ∂(stdGaussian E) = ∫ d, F d ∂μ :=
+    fun F hF => by
+      rw [← hmp.map_eq, integral_map hmp.measurable.aemeasurable hF.aestronglyMeasurable]
+  have hmeas : ∀ (m : ℝ) (j : ℕ), Measurable fun d => (f d - m) ^ j := fun m j =>
+    (hf.sub_const m).pow_const _
+  have h4mom : ∀ m : ℝ, |m| ≤ B →
+      Integrable (fun ω => (f (T ω) - m) ^ (4 * k)) (stdGaussian E) ∧
+        ∫ ω, (f (T ω) - m) ^ (4 * k) ∂(stdGaussian E) ≤ (Q ^ (2 * k)) ^ 2 := fun m hmb => by
+    obtain ⟨hi4, hI4⟩ := h4 m hmb
+    refine ⟨(hmp.integrable_comp (hmeas m _).aestronglyMeasurable).2 hi4, ?_⟩
+    rwa [htrans _ (hmeas m _)]
+  have hbad2 : (stdGaussian E).real Cᶜ ≤ (2 * Real.exp (-n)) ^ 2 := by
+    refine hbad.trans ?_
+    have e : Real.exp (-(2 * n)) = Real.exp (-n) ^ 2 := by
+      rw [← Real.exp_nat_mul]
+      congr 1
+      push_cast
+      ring
+    rw [mul_pow, e]
+    exact mul_le_mul_of_nonneg_right (by norm_num) (sq_nonneg _)
+  obtain ⟨m, -, hiγ, hγle⟩ := exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn hC hCm
+    hCpos (hf.comp hmp.measurable) hA hlip hB (by positivity) (pow_nonneg hQ0 _) hbad2 h4mom
+  have hi2 : Integrable (fun d => (f d - m) ^ (2 * k)) μ :=
+    (hmp.integrable_comp (hmeas m _).aestronglyMeasurable).1 hiγ
+  have hmed : ∫ d, (f d - m) ^ (2 * k) ∂μ ≤ ((64 * K + 2 * Q ^ 2) * k / n) ^ k := by
+    rw [← htrans _ (hmeas m _)]
+    refine hγle.trans ?_
+    set x : ℝ := 16 * k * A ^ 2 with hx
+    set y : ℝ := Q ^ 2 * k / n with hy
+    have hx0 : 0 ≤ x := by positivity
+    have hy0 : 0 ≤ y := by positivity
+    have h1 : 2 * Real.exp (-n) * Q ^ (2 * k) ≤ 2 * y ^ k := by
+      rw [mul_assoc]
+      refine mul_le_mul_of_nonneg_left ?_ zero_le_two
+      refine (mul_le_mul_of_nonneg_right (Real.exp_neg_le_natCast_div_pow hn k)
+        (pow_nonneg hQ0 _)).trans_eq ?_
+      rw [pow_mul, ← mul_pow, hy]
+      congr 1
+      ring
+    have h4 : 4 * x ^ k ≤ (4 * x) ^ k := by
+      rw [mul_pow (4 : ℝ) x]
+      exact mul_le_mul_of_nonneg_right (le_self_pow₀ (by norm_num : (1 : ℝ) ≤ 4) hk)
+        (pow_nonneg hx0 _)
+    have h2 : 2 * y ^ k ≤ (2 * y) ^ k := by
+      rw [mul_pow (2 : ℝ) y]
+      exact mul_le_mul_of_nonneg_right (le_self_pow₀ one_le_two hk) (pow_nonneg hy0 _)
+    refine (add_le_add h4 (h1.trans h2)).trans ?_
+    refine (pow_add_pow_le (by positivity) (by positivity) hk).trans_eq ?_
+    rw [hx, hy, hA2]
+    congr 1
+    ring
+  have hsym := integral_sub_integral_pow_two_mul_le (μ := μ) (f := f) (m := m) (k := k)
+    hf.aestronglyMeasurable hi2
+  refine ⟨hsym.1, hsym.2.trans ?_⟩
+  refine (mul_le_mul_of_nonneg_left hmed (by positivity)).trans_eq ?_
+  rw [pow_mul, ← mul_pow]
+  congr 1
+  ring
 
 end ProbabilityTheory

@@ -158,13 +158,6 @@ theorem exists_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le (κ₀ h₀ D 
         have : 0 ≤ 128 * K₉ * k * B / (N : ℝ) ^ 2 := by positivity
         exact div_le_div_of_nonneg_left this hκ₀ hκ
 
-/-- `exp (-B) ≤ (k / B) ^ k` for `B > 0` (Talagrand, Eq. (3.41)). -/
-theorem _root_.Real.exp_neg_le_natCast_div_pow {B : ℝ} (hB : 0 < B) (k : ℕ) :
-    Real.exp (-B) ≤ ((k : ℝ) / B) ^ k := by
-  have h := Real.pow_le_natCast_pow_mul_exp hB.le k
-  rw [div_pow, le_div_iff₀ (pow_pos hB k), Real.exp_neg]
-  rwa [inv_mul_le_iff₀ (Real.exp_pos _), mul_comm]
-
 /-- The recombination `2^{2k-1} (4 x^k + (4 y)^k) ≤ (8 x + 16 y)^k` of the truncated part and
 the tail in the proof of Theorem 3.1.11. -/
 theorem two_pow_mul_four_mul_pow_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) {k : ℕ}

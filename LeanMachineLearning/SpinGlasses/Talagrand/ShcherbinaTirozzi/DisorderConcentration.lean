@@ -299,24 +299,12 @@ theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ :
       (stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N))) P := by
     rw [hP]; exact measurePreserving_stdGaussian_shcherbinaTirozziDisorder N M
   set γ := stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)) with hγ
-  have htrans : ∀ F : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → ℝ, Measurable F →
-      ∫ ω, F (T ω) ∂γ = ∫ d, F d ∂P := fun F hF => by
-    rw [← hmp.map_eq, integral_map hmp.measurable.aemeasurable hF.aestronglyMeasurable]
   -- the good set of the disorder
   set C : Set (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)) :=
     {ω | B (T ω) ≤ L * N ∧ ‖Matrix.of (T ω).1‖ ≤ Real.sqrt (L * N)} with hC
   obtain ⟨hCconv, hCm, hbad, hCpos⟩ : Convex ℝ C ∧ MeasurableSet C ∧
       γ.real Cᶜ ≤ 3 * Real.exp (-(2 * N)) ∧ 0 < γ.real C :=
     goodDisorderSet_props hM hN C rfl
-  have hbad2 : γ.real Cᶜ ≤ (2 * Real.exp (-N)) ^ 2 := by
-    refine hbad.trans ?_
-    have e : (2 * Real.exp (-N)) ^ 2 = 4 * Real.exp (-(2 * N)) := by
-      rw [mul_pow, ← Real.exp_nat_mul]
-      congr 1
-      · norm_num
-      · congr 1; push_cast; ring
-    rw [e]
-    exact mul_le_mul_of_nonneg_right (by norm_num) (Real.exp_pos _).le
   -- Lipschitz continuity on the good set
   set A : ℝ := Real.sqrt (Kg / N) with hA
   have hA2 : A ^ 2 = Kg / N := by rw [hA, Real.sq_sqrt (div_nonneg hKg0 hN0.le)]
@@ -354,63 +342,15 @@ theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ :
       exact add_le_add h3 h4
     refine (mul_le_mul_of_nonneg_left h2 hK₁₆).trans_eq ?_
     rw [hKg]; ring
-  have hfT : Measurable fun ω => f (T ω) := hf.comp hmp.measurable
-  have hfC : ∀ ω ∈ C, |f (T ω)| ≤ K₉ * L := fun ω hω => by
-    refine (hgrowth (T ω)).trans ?_
+  refine integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp (K := Kg) (B := K₉ * L)
+    hmp hf hCconv hCm hCpos hk0 hN0 hQ1 (Real.sqrt_nonneg _) hA2 hbad hlip (fun ω hω => ?_)
+    fun m hmb => ?_
+  · refine (hgrowth (T ω)).trans ?_
     rw [div_le_iff₀ hN0, mul_assoc]
     exact mul_le_mul_of_nonneg_left hω.1 hK₉
-  -- fourth-order moments from Lemma 3.1.10
-  have h4mom : ∀ m : ℝ, |m| ≤ K₉ * L →
-      Integrable (fun ω => (f (T ω) - m) ^ (4 * k)) γ ∧
-        ∫ ω, (f (T ω) - m) ^ (4 * k) ∂γ ≤ (Q ^ (2 * k)) ^ 2 := fun m hmb => by
-    obtain ⟨hi4, hI4⟩ : Integrable (fun d => (f d - m) ^ (4 * k)) P ∧
-        ∫ d, (f d - m) ^ (4 * k) ∂P ≤ (Q ^ (2 * k)) ^ 2 := by
-      rw [hP, hQ, hL]
-      exact integral_sub_pow_four_mul_le_of_disorder_growth hK₉ hM hN hk0 hk hf hgrowth
-        (by rw [← hL]; exact hmb)
-    refine ⟨(hmp.integrable_comp ((hf.sub_const m).pow_const _).aestronglyMeasurable).2 hi4, ?_⟩
-    rwa [htrans (fun d => (f d - m) ^ (4 * k)) ((hf.sub_const m).pow_const _)]
-  -- concentration from the good set
-  obtain ⟨m, -, hiγ, hγle⟩ := exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn hCconv hCm
-    hCpos hfT (Real.sqrt_nonneg _) hlip hfC (by positivity)
-    (pow_nonneg (zero_le_one.trans hQ1) _) hbad2 h4mom
-  rw [← hA] at hγle
-  have hi2 : Integrable (fun d => (f d - m) ^ (2 * k)) P :=
-    (hmp.integrable_comp ((hf.sub_const m).pow_const _).aestronglyMeasurable).1 hiγ
-  have hmed : ∫ d, (f d - m) ^ (2 * k) ∂P ≤ ((64 * Kg + 2 * Q ^ 2) * k / N) ^ k := by
-    rw [← htrans (fun d => (f d - m) ^ (2 * k)) ((hf.sub_const m).pow_const _)]
-    refine hγle.trans ?_
-    set x : ℝ := 16 * k * A ^ 2 with hx
-    set y : ℝ := Q ^ 2 * k / N with hy
-    have hx0 : 0 ≤ x := by positivity
-    have hy0 : 0 ≤ y := by positivity
-    have h1 : 2 * Real.exp (-N) * Q ^ (2 * k) ≤ 2 * y ^ k := by
-      rw [mul_assoc]
-      refine mul_le_mul_of_nonneg_left ?_ zero_le_two
-      refine (mul_le_mul_of_nonneg_right (Real.exp_neg_le_natCast_div_pow hN0 k)
-        (pow_nonneg (zero_le_one.trans hQ1) _)).trans_eq ?_
-      rw [pow_mul, ← mul_pow, hy]
-      congr 1
-      ring
-    have h4 : 4 * x ^ k ≤ (4 * x) ^ k := by
-      rw [mul_pow (4 : ℝ) x]
-      exact mul_le_mul_of_nonneg_right (le_self_pow₀ (by norm_num : (1 : ℝ) ≤ 4) hk0)
-        (pow_nonneg hx0 _)
-    have h2 : 2 * y ^ k ≤ (2 * y) ^ k := by
-      rw [mul_pow (2 : ℝ) y]
-      exact mul_le_mul_of_nonneg_right (le_self_pow₀ one_le_two hk0) (pow_nonneg hy0 _)
-    refine (add_le_add h4 (h1.trans h2)).trans ?_
-    refine (pow_add_pow_le (by positivity) (by positivity) hk0).trans_eq ?_
-    rw [hx, hy, hA2]
-    congr 1
-    ring
-  have hsym := integral_sub_integral_pow_two_mul_le (μ := P) (f := f) (m := m) (k := k)
-    hf.aestronglyMeasurable hi2
-  refine ⟨hsym.1, hsym.2.trans ?_⟩
-  refine (mul_le_mul_of_nonneg_left hmed (by positivity)).trans_eq ?_
-  rw [pow_mul, ← mul_pow]
-  congr 1
-  ring
+  · rw [hP, hQ, hL]
+    exact integral_sub_pow_four_mul_le_of_disorder_growth hK₉ hM hN hk0 hk hf hgrowth
+      (by rw [← hL]; exact hmb)
 
 
 /-- **Theorem 3.1.18 (Theorem 3.1.1) for `R_{1,1}`, Eqs. (3.8), (3.57):** for `4 k ≤ N`,

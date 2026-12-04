@@ -437,17 +437,25 @@ identity for one definition.
 \begin{lemma}[Change of signs]\label{lem:sg-tal:hop-pattern-flip}
 \lean{SpinGlasses.sum_mul_spin_eq_of_pattern_flip, SpinGlasses.hopfieldHamiltonian_pattern_flip,
       SpinGlasses.sum_exp_neg_hopfieldHamiltonian_pattern_flip}
+\leanok
 \talsource{Section~4.1, (4.17) and the substitution $\sigma_i'=\eta_i\sigma_i$}
-Fix $k_0\in\kappa$ and put $a_i=\eta_{ik_0}$. Define $\sigma'_i=a_i\sigma_i$ and $\eta'_{ik}=a_i\eta_{ik}$. Then $\sigma\mapsto\sigma'$ is a
-bijection of $\Sigma_N$, $\sum_i\eta'_{ik}\sigma'_i=\sum_i\eta_{ik}\sigma_i$ for every $k$, and $\eta'_{ik_0}=1$. Consequently the pattern
-term of the energy is unchanged, the partition sum and the Gibbs measure of $\eta$ with zero field are mapped to those of $\eta'$, and
-the field term $h\sum_i\sigma_i=h\sum_ia_i\sigma'_i$ becomes pattern-aligned; a field $h\sum_i\eta_{ik_0}\sigma_i$ along $k_0$ becomes the uniform field
-$h\sum_i\sigma'_i=Nh\,m_{k_0}(\sigma)$ of (4.25).
+Let $a_i\in\{\pm1\}$ be signs (in the book $a_i=\eta_{ik_0}$ for a fixed $k_0\in\kappa$). Put $\sigma'_i=a_i\sigma_i$ and $\eta'_{ik}=a_i\eta_{ik}$. Then
+$\sum_i\eta'_{ik}\sigma'_i=\sum_i\eta_{ik}\sigma_i$ for every $k$. Consequently, for every field $h\in\mathbb R^N$ the energy of $(\eta',\sigma')$ with field $h$ equals the
+energy of $(\eta,\sigma)$ with the field $(h_ia_i)_i$, and the partition sums satisfy
+$\sum_\sigma e^{-H(\eta',\sigma)}=\sum_\sigma e^{-H_{(h_ia_i)}(\eta,\sigma)}$. For $a_i=\eta_{ik_0}$ one has $\eta'_{ik_0}=1$, and a field
+$h\sum_i\eta_{ik_0}\sigma_i$ along $k_0$ becomes the uniform field $h\sum_i\sigma'_i=Nh\,m_{k_0}(\sigma)$ of (4.25).
 \end{lemma}
 \begin{proof}
-Since $a_i^2=1$ the map $\sigma'\mapsto(a_i\sigma'_i)_i$ is its own inverse, and
-$\eta'_{ik}\sigma'_i=a_i^2\eta_{ik}\sigma_i=\eta_{ik}\sigma_i$. The remaining claims are substitutions in the finite sum over $\sigma$.
+Since $a_i^2=1$, $\eta'_{ik}\sigma'_i=a_i^2\eta_{ik}\sigma_i=\eta_{ik}\sigma_i$, so the pattern term of the energy is unchanged and the field term
+$\sum_ih_i\sigma'_i=\sum_ih_ia_i\sigma_i$ changes as stated. The map $\sigma\mapsto(a_i\sigma_i)_i$ is a bijection of $\Sigma_N$ (it is its own inverse),
+which gives the equality of the partition sums.
 \end{proof}
+
+\begin{remark}[Gibbs measure under the change of signs]\label{rem:sg-tal:hop-pattern-flip-gibbs}
+\talsource{Section~4.1, (4.17)}
+The book also says that the Gibbs measure of $\eta$ is carried to that of $\eta'$. The Lean file states only the identity of energies and of partition sums above, which is
+what the later uses need: the pushforward of the Gibbs measure under $\sigma\mapsto(a_i\sigma_i)_i$ is not stated, because nothing downstream uses it.
+\end{remark}
 
 \begin{lemma}[The first pattern is deterministic]\label{lem:sg-tal:hop-first-pattern-law}
   \lean{SpinGlasses.iIndepFun_hasLaw_uniform_inv_mul_pivot_column,
