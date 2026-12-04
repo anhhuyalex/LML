@@ -114,7 +114,8 @@ Let $N\ge1$, $c,h\in\mathbb R$, $k_j=2j-N$, $t_j=k_j/N$, and $Z=\sum_\sigma\exp\
 \[
 Z=\sum_{j=0}^N\binom Nj\exp\bigl(ck_j^2+hk_j\bigr),
 \]
-and, with $E_j=ck_j^2+hk_j+N\operatorname{binEntropy}(j/N)$ (for $c=\beta/(2N)$ this is $N(\log2+F_{\beta,h}(t_j))$),
+and, with $E_j=ck_j^2+hk_j+N\operatorname{binEntropy}(j/N)$
+(for $c=\beta/(2N)$ this is $N(\log2+F_{\beta,h}(t_j))$),
 \[
 Z\le(N+1)\,e^{b}\ \text{ if }E_j\le b\text{ for all }0\le j\le N,\qquad
 e^{E_j}\le L\sqrt N\,Z\ \text{ for each }0\le j\le N .
@@ -183,10 +184,17 @@ full root set is $\{-m,0,m\}$.
 \end{proof}
 
 \begin{lemma}[Legendre identity for the entropy]\label{lem:sg-tal:hop-legendre}
-  \lean{Real.log_two_sub_binEntropy_tanh}
+  \lean{Real.log_two_sub_binEntropy_tanh,
+        Real.mul_sub_log_cosh_le_log_two_sub_binEntropy,
+        Real.eq_tanh_of_mul_sub_log_cosh_eq}
+  \leanok
 \talsource{Section~4.1, after (4.28), using (A.26)}
-For $|x|<1$, $\mathcal I(x)=\max_\lambda\bigl(\lambda x-\log\cosh\lambda\bigr)$, and the maximum is attained exactly at
-$\lambda=\operatorname{artanh}x$, that is $\tanh\lambda=x$. In particular, if $m=\tanh(\beta m+h)$ then
+For $|t|\le1$ and every $\lambda\in\mathbb R$,
+\[
+\lambda t-\log\cosh\lambda\le\mathcal I(t),
+\]
+equality at some $\lambda$ forces $t=\tanh\lambda$, and for $t=\tanh\lambda$ equality holds. In particular, if
+$m=\tanh(\beta m+h)$ then
 \[
 \mathcal I(m)=m(\beta m+h)-\log\cosh(\beta m+h),
 \]
@@ -196,34 +204,64 @@ b^*=\log\cosh(\beta m+h)-\frac\beta2m^2=\frac\beta2m^2+hm-\mathcal I(m).
 \]
 \end{lemma}
 \begin{proof}
-The function $\lambda\mapsto\lambda x-\log\cosh\lambda$ is concave with derivative $x-\tanh\lambda$, which changes sign
-from positive to negative at $\lambda=\operatorname{artanh}x$. With $\lambda=\frac12\log\frac{1+x}{1-x}$ we have $\tanh\lambda=x$ and $\cosh\lambda=(1-x^2)^{-1/2}$, so
+Step 1 (inequality). Write $p=(1+t)/2\in[0,1]$, $q=e^\lambda/(2\cosh\lambda)$, so $1-q=e^{-\lambda}/(2\cosh\lambda)$. From
+$\log u\le u-1$ one gets $p\log q-p\log p\le q-p$ and $(1-p)\log(1-q)-(1-p)\log(1-p)\le(1-q)-(1-p)$ (trivially when
+$p\in\{0,1\}$). Adding these and using $\log q=\lambda-\log(2\cosh\lambda)$, $\log(1-q)=-\lambda-\log(2\cosh\lambda)$,
 \[
-\lambda x-\log\cosh\lambda=\tfrac x2\log\tfrac{1+x}{1-x}+\tfrac12\log(1-x^2)
-=\tfrac12\bigl((1+x)\log(1+x)+(1-x)\log(1-x)\bigr)=\mathcal I(x).
+(2p-1)\lambda-\log2-\log\cosh\lambda+\operatorname{binEntropy}(p)\le0,
 \]
-At $x=m$ the maximizer is $\lambda=\beta m+h$.
+which is the claim since $2p-1=t$ and $\mathcal I(t)=\log2-\operatorname{binEntropy}(p)$.
+Step 2 (equality at $\tanh$). For $t=\tanh\lambda$ one has $\frac{1+t}2=\frac{e^\lambda}{2\cosh\lambda}$ and
+$\frac{1-t}2=\frac{e^{-\lambda}}{2\cosh\lambda}$, so
+\[
+\operatorname{binEntropy}(p)=-p\log p-(1-p)\log(1-p)=c-(2p-1)\lambda,\qquad c=\log2+\log\cosh\lambda,
+\]
+because $\log p=\lambda-c$ and $\log(1-p)=-\lambda-c$; with $2p-1=t$ this is $\mathcal I(t)=\lambda t-\log\cosh\lambda$.
+Step 3 (uniqueness). If equality holds at $\lambda$, then by Step~1 the function $\mu\mapsto\mu t-\log\cosh\mu$ is maximal at $\lambda$ on
+$\mathbb R$; its derivative $t-\tanh\mu$ vanishes there, so $t=\tanh\lambda$.
 \end{proof}
 
 \begin{proposition}[Maximizers of $F_{\beta,h}$]\label{prop:sg-tal:hop-maximizers}
-\talsource{Section~4.1, (4.7)--(4.9), (4.16) and the sentence before (4.15)}
-For every $\beta,h\ge0$ the continuous function $F_{\beta,h}$ attains its maximum on $[-1,1]$, only at interior points,
-and these points are the maximizers of $F_{\beta,h}$ over $[-1,1]$:
+  \lean{SpinGlasses.sq_add_mul_add_binEntropy_le,
+        SpinGlasses.sq_add_mul_add_binEntropy_tanh,
+        SpinGlasses.sq_add_mul_add_binEntropy_neg,
+        SpinGlasses.continuous_sq_add_binEntropy,
+        SpinGlasses.exists_isMaxOn_sq_add_binEntropy,
+        SpinGlasses.tanh_mul_add_eq_of_isMaxOn,
+        SpinGlasses.exists_pos_log_cosh_mul_sub_sq,
+        SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_pos,
+        SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_le_one,
+        SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_one_lt,
+        Real.one_add_sq_div_two_le_cosh}
+  \leanok
+  \uses{lem:sg-tal:hop-legendre, prop:sg-tal:hop-positive-root}
+\talsource{Section~4.1, (4.7)--(4.9), (4.16), (A.26) and the sentence before (4.15)}
+Write $\varphi=\log2+F_{\beta,h}$, that is $\varphi(t)=\frac{\beta t^2}2+ht+\operatorname{binEntropy}(\frac{1+t}2)$, and
+$\psi(s)=\log\cosh(\beta s+h)-\frac\beta2s^2$. The continuous function $\varphi$ attains its maximum on $[-1,1]$.
 \begin{enumerate}
-\item if $h>0$, the unique positive root $m$ of Proposition~\ref{prop:sg-tal:hop-positive-root}(1), and no other point;
-\item if $h=0$ and $\beta>1$, exactly $\{-m,m\}$;
-\item if $h=0$ and $\beta\le1$, exactly $\{0\}$.
+\item (All real $\beta,h$.) For $|t|\le1$ and every $s$,
+$\varphi(t)\le\log2+\psi(s)+\frac\beta2(t-s)^2$, with equality at $t=\tanh(\beta s+h)$.
+\item (Maximization form of (A.26).) If $\beta\ge0$ and $t\in[-1,1]$ maximizes $\varphi$ on $[-1,1]$, then $t=\tanh(\beta t+h)$,
+$\max\varphi=\log2+\psi(t)$ and $t$ maximizes $\psi$ over all of $\mathbb R$.
+\item (Selection, $\beta\ge0$.) If $h>0$ and $m>0$ is a root, the only maximizer is $m$. If $h=0$ and $\beta\le1$ the only maximizer is $0$.
+If $h=0$, $\beta>1$ and $m>0$ is a root, the maximizers are exactly $m$ and $-m$.
 \end{enumerate}
 \end{proposition}
 \begin{proof}
-Step 1 (attainment and interiority). $F$ is continuous on the compact interval $[-1,1]$, so a maximum exists. On
-$(-1,1)$, $\mathcal I'(t)=\frac12\log\frac{1+t}{1-t}$ (\texttt{Real.hasDerivAt\_binEntropy}), which tends to $\pm\infty$ at
-$\pm1$; so $F'(t)\to-\infty$ as $t\to1^-$ and $+\infty$ as $t\to-1^+$, and the endpoints are not maximizers.
-Step 2 (the stationarity equation). At an interior maximizer $F'(t)=\beta t+h-\mathcal I'(t)=0$, that is
-$\frac{1+t}{1-t}=e^{2(\beta t+h)}$, i.e.\ $t=\tanh(\beta t+h)$ (4.8)--(4.9), (4.16).
-Step 3 (selection). For $h>0$ and $t>0$ we have $F(t)>F(-t)$ since $\mathcal I$ is even, so a maximizer is positive, hence equals the unique
-positive root. For $h=0$, $F$ is even, so the maximizers are symmetric. For $\beta\le1$ the only root is $0$. For $\beta>1$, $F''(0)=\beta-1>0$
-(using $\mathcal I''(0)=1$), so $0$ is a local minimum and not a maximizer, leaving $\{-m,m\}$.
+Step 1 (the upper bound). Apply Lemma~\ref{lem:sg-tal:hop-legendre} with $\lambda=\beta s+h$:
+$\operatorname{binEntropy}(\frac{1+t}2)\le\log2+\log\cosh\lambda-\lambda t$. Substituting into $\varphi(t)$ and using
+$\beta t^2/2-\beta st=\beta(t-s)^2/2-\beta s^2/2$ gives (1); at $t=\tanh\lambda$ the Legendre inequality is an equality.
+Step 2 (maximizers are roots). Let $t$ maximize $\varphi$, $\lambda=\beta t+h$ and $u=\tanh\lambda\in(-1,1)$. By (1) with $s=t$,
+$\varphi(t)\le\log2+\psi(t)$, and by the equality case with $s=t$, $\varphi(u)=\log2+\psi(t)+\frac\beta2(u-t)^2\ge\log2+\psi(t)$. Maximality gives
+$\varphi(u)\le\varphi(t)$, so $\varphi(t)=\log2+\psi(t)$. This is equality in Lemma~\ref{lem:sg-tal:hop-legendre} at $t$, so $t=\tanh\lambda$. For any
+$s$, the same two facts give $\log2+\psi(s)\le\varphi(\tanh(\beta s+h))\le\varphi(t)=\log2+\psi(t)$, so $t$ maximizes $\psi$. No derivative at the
+endpoints $\pm1$ is needed: a maximizer is a root, hence interior.
+Step 3 (selection). Since $\varphi(-t)=\varphi(t)-2ht$ ($\operatorname{binEntropy}(1-p)=\operatorname{binEntropy}(p)$), for $h>0$ a maximizer
+$t<0$ would be beaten by $-t$, and $t=0$ would give $\tanh h=0$; so $t>0$ and Proposition~\ref{prop:sg-tal:hop-positive-root}(1) gives $t=m$
+(for $\beta=0$ the root is $\tanh h$ itself). Conversely a maximizer exists, so $m$ is one. For $h=0$ and $\beta\le1$ the only root is $0$. For
+$h=0$ and $\beta>1$ the roots are $-m,0,m$. The point $0$ is excluded because $\psi(0)=0$ while $\psi(s)>0$ for $s=\sqrt{\beta-1}/\beta$:
+$\cosh(\beta s)\ge1+\beta^2s^2/2=\frac{\beta+1}2$, so $\log\cosh(\beta s)\ge1-\frac2{\beta+1}=\frac{\beta-1}{\beta+1}>\frac{\beta-1}{2\beta}=\frac\beta2s^2$.
+Finally $\varphi$ is even when $h=0$, so $m$ and $-m$ are both maximizers.
 \end{proof}
 
 \begin{proposition}[Critical behaviour]\label{prop:sg-tal:hop-critical-asymptotic}

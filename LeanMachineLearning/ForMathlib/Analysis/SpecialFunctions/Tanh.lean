@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
 # Continuity and derivatives of `Real.tanh`
@@ -224,5 +225,12 @@ theorem log_cosh_add_tanh_mul_sub_le_log_cosh (x y : ℝ) :
       exact monotone_tanh (interior_Iic (a := x) ▸ ht).le
   simp only [hu] at key
   linarith
+
+/-- `1 + x² / 2 ≤ cosh x`. -/
+theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ Real.cosh x := by
+  have h := sum_le_hasSum (Finset.range 2)
+    (fun n _ => div_nonneg ((even_two_mul n).pow_nonneg x) (Nat.cast_nonneg _))
+    (Real.hasSum_cosh x)
+  simpa [Finset.sum_range_succ, Nat.factorial] using h
 
 end Real

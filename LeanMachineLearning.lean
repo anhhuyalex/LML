@@ -287,6 +287,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSmoothi
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSteinRatio
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcaveConcentration
@@ -714,6 +715,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GroupedBounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Maximizers
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.PartitionBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SpinCounts

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GroupedBounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Maximizers
 
 /-!
 # The pressure of the Curie--Weiss model
@@ -80,9 +81,7 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn (β h : ℝ) {t₀ : ℝ}
         Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))))
       atTop (𝓝 (β * t₀ ^ 2 / 2 + h * t₀ + Real.binEntropy ((1 + t₀) / 2))) := by
   set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) with hφ
-  have hcont : Continuous φ := by
-    have := Real.binEntropy_continuous
-    fun_prop
+  have hcont : Continuous φ := continuous_sq_add_binEntropy β h
   have hgrid : ∀ N j : ℕ, 0 < N → j ≤ N → (2 * (j : ℝ) - N) / N ∈ Icc (-1 : ℝ) 1 := by
     intro N j hN hj
     have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
@@ -111,11 +110,7 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add (β h : ℝ) :
         Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))))
       atTop (𝓝 (sSup ((fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) ''
         Icc (-1 : ℝ) 1))) := by
-  have hcont : Continuous fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) := by
-    have := Real.binEntropy_continuous
-    fun_prop
-  obtain ⟨t₀, ht₀, hmax⟩ := isCompact_Icc.exists_isMaxOn
-    (nonempty_Icc.2 (by norm_num : (-1 : ℝ) ≤ 1)) hcont.continuousOn
+  obtain ⟨t₀, ht₀, hmax⟩ := exists_isMaxOn_sq_add_binEntropy β h
   have hsup : sSup ((fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) ''
       Icc (-1 : ℝ) 1) = β * t₀ ^ 2 / 2 + h * t₀ + Real.binEntropy ((1 + t₀) / 2) :=
     IsGreatest.csSup_eq ⟨⟨t₀, ht₀, rfl⟩, by
@@ -138,5 +133,36 @@ theorem tendsto_inv_card_mul_log_sum_exp_sq_add {κ : Type*} {l : Filter κ} {ι
   simp only [Function.comp]
   congr 2
   rw [sum_exp_sq_add_eq_sum_choose, sum_exp_sq_add_eq_sum_choose, Fintype.card_fin]
+
+/-- **The value of the pressure** (Talagrand, Section 4.1, (4.12), (4.27)): for `β ≥ 0`, if
+`t₀ ∈ [-1, 1]` maximizes `φ` on `[-1, 1]`, then
+`N⁻¹ log Z_N → log 2 + (log cosh (β t₀ + h) - β t₀² / 2)`, the value `log 2 + b*` of the book. -/
+theorem tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn_of_nonneg {β h t₀ : ℝ} (hβ : 0 ≤ β)
+    (ht₀ : t₀ ∈ Icc (-1 : ℝ) 1)
+    (hmax : IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
+      (Icc (-1 : ℝ) 1) t₀) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+        Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))))
+      atTop (𝓝 (Real.log 2 + (Real.log (Real.cosh (β * t₀ + h)) - β * t₀ ^ 2 / 2))) := by
+  have := tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn β h ht₀ hmax
+  rwa [(tanh_mul_add_eq_of_isMaxOn hβ ht₀ hmax).2.1] at this
+
+/-- **The pressure at a positive root** (Talagrand, Section 4.1, (4.12), (4.27)): for `β ≥ 0`, a
+field `h > 0`, or `h = 0` with `β > 1`, and a positive root `m = tanh (β m + h)`,
+`N⁻¹ log Z_N → log 2 + (log cosh (β m + h) - β m² / 2)`. -/
+theorem tendsto_inv_mul_log_sum_exp_sq_add_of_root {β h m : ℝ} (hβ : 0 ≤ β)
+    (hcase : 0 < h ∨ (h = 0 ∧ 1 < β)) (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+        Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))))
+      atTop (𝓝 (Real.log 2 + (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2))) := by
+  have hmem : m ∈ Icc (-1 : ℝ) 1 := by
+    have := (abs_le.1 (Real.abs_tanh_lt_one (β * m + h)).le)
+    rw [hroot] at this
+    exact ⟨this.1, this.2⟩
+  refine tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn_of_nonneg hβ hmem ?_
+  rcases hcase with hh | ⟨rfl, hβ1⟩
+  · exact (isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh hm hroot hmem).2 rfl
+  · exact (isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ1 hm (by simpa using hroot) hmem).2
+      (Or.inl rfl)
 
 end SpinGlasses
