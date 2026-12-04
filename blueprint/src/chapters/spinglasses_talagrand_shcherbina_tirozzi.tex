@@ -187,7 +187,9 @@ Lemma~\ref{lem:sg-tal:st-centering}(4). Now $X^k\le(Y+C)^k\le2^{k-1}(Y^k+C^k)$.
 \end{proof}
 
 \begin{lemma}[Operator norm of a Gaussian matrix]\label{lem:sg-tal:st-gaussian-norm}
-  \lean{exists_finset_unitBall_net,
+  \lean{card_le_of_pairwise_two_mul_le_norm_sub,
+        exists_finset_closedBall_net,
+        exists_finset_unitBall_net,
         ContinuousLinearMap.opNorm_le_four_mul_of_net,
         ProbabilityTheory.measureReal_abs_ge_le_of_hasSubgaussianMGF_one,
         ProbabilityTheory.measureReal_opNorm_gt_le_of_hasSubgaussianMGF,
@@ -210,8 +212,7 @@ $\mathbb P(\|G\|>t)\le2\cdot5^{\dim E+\dim F}e^{-t^2/32}$.
 \end{lemma}
 \begin{proof}
   \leanok
-The unit ball of a $d$-dimensional space has a $1/2$-net with at most $5^d$ points (a separated set of
-maximal cardinality). If $|\langle b,Ga\rangle|\le S$ on two such nets then $\|G\|\le4S$ (apply the
+A $2\varepsilon$-separated subset of $\bar B(0,\rho)$ in a $d$-dimensional space has at most $(1+\rho/\varepsilon)^d$ points (the balls of radius $\varepsilon$ around its points are disjoint and lie in $\bar B(0,\rho+\varepsilon)$, so compare Haar measures), and a separated set of maximal cardinality is a $2\varepsilon$-net. With $\rho=1$, $\varepsilon=1/4$ the unit ball has a $1/2$-net with at most $5^d$ points. If $|\langle b,Ga\rangle|\le S$ on two such nets then $\|G\|\le4S$ (apply the
 approximation once in each argument). Each $\langle b,Ga\rangle$ is sub-Gaussian with parameter $1$ (for the Gaussian
 matrix it is a centered Gaussian of variance at most $1$), and the union bound gives the bound with $S=t/4$. The second follows by taking
 $L^2\ge32(1+(1+|a|)\log5)$.

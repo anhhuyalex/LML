@@ -189,25 +189,34 @@ theorem integrable_exp_and_sum_exp_eq_integral (η : ι → E) {β : ℝ} (hβ :
       (Finset.sum_nonneg fun σ _ => (Real.exp_pos _).le)] at h2
   rw [← h2, integral_const_mul]
 
-/-- **The smoothed Gibbs probability has density `exp ψ / ∫ exp ψ` (Talagrand (4.58)).** For
-`β > 0`, the convolution of the normalized pushforward of the Gibbs weights by the magnetization
-with the Gaussian of variance `1 / (β N)` has Lebesgue density `exp ψ / ∫ exp ψ`, where
+omit [DecidableEq ι] in
+/-- **The smoothed Hopfield Gibbs measure (Talagrand (4.57)).** For rows `η i` in a finite
+dimensional inner product space `E`, the Gibbs measure `count.tilted (-H)` with
+`-H σ = β N ‖m σ‖² / 2 + ∑ h i σ i` (`neg_hopfieldHamiltonian_eq_magnetization` for sign
+patterns), pushed forward by the magnetization `m σ = N⁻¹ ∑ σ i • η i` and convolved with the
+Gaussian of variance `1 / (β N)`. -/
+noncomputable def hopfieldSmoothedGibbs (β : ℝ) (h : ι → ℝ) (η : ι → E) : Measure E :=
+  ((Measure.count.tilted fun σ : ι → ℤˣ => β * Fintype.card ι / 2 *
+        ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
+        ∑ i, h i * ((σ i : ℤ) : ℝ)).map fun σ =>
+      (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i) ∗
+    (stdGaussian E).map (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g)
+
+omit [DecidableEq ι] in
+/-- **The smoothed Gibbs measure has density `exp ψ / ∫ exp ψ` (Talagrand (4.58)).** For
+`β > 0`, `hopfieldSmoothedGibbs β h η` has Lebesgue density `exp ψ / ∫ exp ψ`, where
 `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - β N ‖z‖² / 2`. -/
-theorem hopfield_gibbs_prob_conv_gaussian_eq_withDensity (η : ι → E) {β : ℝ} (hβ : 0 < β)
+theorem hopfield_gibbs_map_conv_gaussian_eq_withDensity (η : ι → E) {β : ℝ} (hβ : 0 < β)
     (hN : 0 < Fintype.card ι) (h : ι → ℝ) :
-    ((ENNReal.ofReal (∑ σ : ι → ℤˣ, Real.exp (β * Fintype.card ι / 2 *
-        ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
-        ∑ i, h i * ((σ i : ℤ) : ℝ))))⁻¹ •
-      ∑ σ : ι → ℤˣ, ENNReal.ofReal (Real.exp (β * Fintype.card ι / 2 *
-        ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
-        ∑ i, h i * ((σ i : ℤ) : ℝ))) •
-        Measure.dirac ((Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i)) ∗
-      (stdGaussian E).map (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g) =
+    hopfieldSmoothedGibbs β h η =
     (volume : Measure E).withDensity fun z => ENNReal.ofReal
       (Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
         β * Fintype.card ι * ‖z‖ ^ 2 / 2) /
         ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
           β * Fintype.card ι * ‖z‖ ^ 2 / 2)) := by
+  classical
+  unfold hopfieldSmoothedGibbs
+  rw [Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac (measurable_of_finite _)]
   obtain ⟨-, hZ⟩ := integrable_exp_and_sum_exp_eq_integral η hβ hN h
   set I : ℝ := ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
     β * Fintype.card ι * ‖z‖ ^ 2 / 2) with hI
@@ -228,42 +237,6 @@ theorem hopfield_gibbs_prob_conv_gaussian_eq_withDensity (η : ι → E) {β : �
   congr 1
   rw [hK]
   field_simp
-
-omit [DecidableEq ι] in
-/-- **The smoothed Hopfield Gibbs measure (Talagrand (4.57)).** The Gibbs measure
-`count.tilted (-H)` of the Hopfield Hamiltonian with sign patterns `η i k`, pushed forward to
-`EuclideanSpace ℝ κ` by the magnetization vector `N⁻¹ ∑ i, σ i • η i`, and convolved with the
-Gaussian of variance `1 / (β N)`. -/
-noncomputable def hopfieldSmoothedGibbs {κ : Type*} [Fintype κ] (β : ℝ) (h : ι → ℝ)
-    (η : ι → κ → ℤˣ) : Measure (EuclideanSpace ℝ κ) :=
-  ((Measure.count.tilted fun σ : ι → ℤˣ => -hopfieldHamiltonian β h η σ).map fun σ =>
-        (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-          (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∗
-      (stdGaussian (EuclideanSpace ℝ κ)).map
-        (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g)
-
-omit [DecidableEq ι] in
-/-- **The smoothed Hopfield Gibbs measure, as in the book (Talagrand (4.57)--(4.58)).** For sign
-patterns `η i k`, `β > 0`, `N > 0` and any site field `h`, the Gibbs measure
-`count.tilted (-H)` of the Hopfield Hamiltonian, pushed forward to `EuclideanSpace ℝ κ` by the
-magnetization vector `m σ = N⁻¹ ∑ σ i • η i`, convolved with the Gaussian of variance `1 / (β N)`,
-has Lebesgue density `exp ψ / ∫ exp ψ`, `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - β N ‖z‖² / 2`. -/
-theorem hopfield_gibbs_map_conv_gaussian_eq_withDensity {κ : Type*} [Fintype κ] (η : ι → κ → ℤˣ)
-    {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι) (h : ι → ℝ) :
-    hopfieldSmoothedGibbs β h η =
-    (volume : Measure (EuclideanSpace ℝ κ)).withDensity fun z => ENNReal.ofReal
-      (Real.exp (∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k =>
-          (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h i)) -
-        β * Fintype.card ι * ‖z‖ ^ 2 / 2) /
-        ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k =>
-            (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h i)) -
-          β * Fintype.card ι * ‖z‖ ^ 2 / 2)) := by
-  classical
-  unfold hopfieldSmoothedGibbs
-  rw [Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac (measurable_of_finite _)]
-  simp_rw [neg_hopfieldHamiltonian_eq_magnetization β h η _ hN]
-  exact hopfield_gibbs_prob_conv_gaussian_eq_withDensity
-    (fun i => (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hβ hN h
 
 /-- **One-pattern specialization after (4.34).** Taking `E = ℝ` and unit rows `η i = 1` in
 `integrable_exp_and_sum_exp_eq_integral` recovers Talagrand's one-dimensional representation
@@ -301,19 +274,15 @@ omit [DecidableEq ι] in
 /-- **The mass of a measurable set under the smoothed Hopfield Gibbs measure.** In the setting of
 `hopfield_gibbs_map_conv_gaussian_eq_withDensity`, the mass of a measurable set `A` is
 `∫_A exp ψ / ∫ exp ψ`. -/
-theorem measureReal_hopfield_gibbs_map_conv_gaussian {κ : Type*} [Fintype κ] (η : ι → κ → ℤˣ)
-    {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι) (h : ι → ℝ)
-    {A : Set (EuclideanSpace ℝ κ)} (hA : MeasurableSet A) :
+theorem measureReal_hopfield_gibbs_map_conv_gaussian (η : ι → E) {β : ℝ} (hβ : 0 < β)
+    (hN : 0 < Fintype.card ι) (h : ι → ℝ) {A : Set E} (hA : MeasurableSet A) :
     (hopfieldSmoothedGibbs β h η).real A =
-      (∫ z in A, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k =>
-          (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h i)) -
+      (∫ z in A, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
         β * Fintype.card ι * ‖z‖ ^ 2 / 2)) /
-        ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k =>
-            (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h i)) -
+        ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
           β * Fintype.card ι * ‖z‖ ^ 2 / 2) := by
   classical
-  have hint := (integrable_exp_and_sum_exp_eq_integral (fun i => (WithLp.toLp 2 fun k =>
-    (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hβ hN h).1
+  have hint := (integrable_exp_and_sum_exp_eq_integral η hβ hN h).1
   have hI0 := integral_exp_pos hint
   rw [measureReal_def, hopfield_gibbs_map_conv_gaussian_eq_withDensity η hβ hN h,
     withDensity_apply _ hA, ← integral_eq_lintegral_of_nonneg_ae
@@ -322,26 +291,12 @@ theorem measureReal_hopfield_gibbs_map_conv_gaussian {κ : Type*} [Fintype κ] (
 
 omit [DecidableEq ι] in
 /-- The smoothed Hopfield Gibbs mass of a measurable set is at most one. -/
-theorem measureReal_hopfieldSmoothedGibbs_le_one {κ : Type*} [Fintype κ] (η : ι → κ → ℤˣ)
-    {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι) (h : ι → ℝ)
-    {A : Set (EuclideanSpace ℝ κ)} (hA : MeasurableSet A) :
+theorem measureReal_hopfieldSmoothedGibbs_le_one (η : ι → E) {β : ℝ} (hβ : 0 < β)
+    (hN : 0 < Fintype.card ι) (h : ι → ℝ) {A : Set E} (hA : MeasurableSet A) :
     (hopfieldSmoothedGibbs β h η).real A ≤ 1 := by
   classical
-  have hint := (integrable_exp_and_sum_exp_eq_integral (fun i => (WithLp.toLp 2 fun k =>
-    (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hβ hN h).1
+  have hint := (integrable_exp_and_sum_exp_eq_integral η hβ hN h).1
   rw [measureReal_hopfield_gibbs_map_conv_gaussian η hβ hN h hA, div_le_one (integral_exp_pos hint)]
   exact setIntegral_le_integral hint (ae_of_all _ fun z => (Real.exp_pos _).le)
-
-omit [DecidableEq ι] in
-/-- The smoothed Hopfield Gibbs mass of a fixed set is a measurable function of measurable sign
-patterns `ζ (i, k)` (it depends on them through a finite space). -/
-theorem measurable_measureReal_hopfieldSmoothedGibbs {Ω κ : Type*} [MeasurableSpace Ω]
-    [Fintype κ] {ζ : ι × κ → Ω → ℤˣ} (hζ : ∀ p, Measurable (ζ p)) (β : ℝ) (h : ι → ℝ)
-    (A : Set (EuclideanSpace ℝ κ)) :
-    Measurable fun ω => (hopfieldSmoothedGibbs β h (fun i k => ζ (i, k) ω)).real A := by
-  have hG : Measurable fun a : ι × κ → ℤˣ =>
-      (hopfieldSmoothedGibbs β h (fun i k => a (i, k))).real A := measurable_of_finite _
-  have hc := hG.comp (measurable_pi_iff.2 hζ : Measurable fun ω (p : ι × κ) => ζ p ω)
-  exact hc
 
 end SpinGlasses

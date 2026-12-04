@@ -80,7 +80,7 @@ theorem sum_log_cosh_sub_le_of_root_of_two_mul_le_norm {E ι : Type*} [NormedAdd
   have hmono := Real.monotoneOn_log_cosh_mul_sqrt_add hβ.le hh
     (Set.mem_Ici.2 (by positivity : 0 ≤ (Fintype.card ι : ℝ)⁻¹ * ∑ i, ⟪η i, z⟫ ^ 2))
     (Set.mem_Ici.2 hY0) hmean
-  have hf := Real.log_cosh_sub_sq_sub_le_of_root_of_le hβ hh hm hroot
+  have hf := Real.log_cosh_sub_sq_sub_le_of_root_of_le hβ hh hm.le hroot
     (z := t) (by linarith)
   have hq : ‖z‖ ^ 2 / 4 ≤ (t - m) ^ 2 := by nlinarith
   have hkey : Real.log (Real.cosh (β * t + h)) ≤

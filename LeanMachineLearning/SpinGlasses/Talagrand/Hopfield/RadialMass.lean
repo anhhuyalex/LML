@@ -75,7 +75,7 @@ theorem integral_exp_far_le_of_gram (η : ι → E) {β h m : ℝ} (hβ : 0 < β
       have hz' : 2 * m ≤ ‖z‖ := hz
       have hp := sum_log_cosh_sub_le_of_root_of_two_mul_le_norm η hβ hh hm hroot hN hz'
         (hgram z)
-      show _ ≤ C * Real.exp (-c * ‖z‖ ^ 2)
+      change _ ≤ C * Real.exp (-c * ‖z‖ ^ 2)
       rw [← Real.exp_add]
       refine Real.exp_le_exp.2 ?_
       have h4m : 4 * m ^ 2 ≤ ‖z‖ ^ 2 := by nlinarith
@@ -107,7 +107,7 @@ common unit direction `e` (`⟪η i, e⟫ = 1`), `N d ≤ ∑ ‖η i‖²`, `�
 `d ≤ N m⁴ / L`, and the Gram bound (4.76) `∑ i, ⟪η i, z⟫² ≤ (1 + a / 8) N ‖z‖²` for all `z`,
 `∫_{‖z‖ ≥ 2 m} exp ψ ≤ exp (-N m⁴ / 24) ∫ exp ψ`, where `a = 1 - β (1 - m²)`. -/
 theorem exists_const_integral_exp_far_le :
-    ∃ L : ℝ, 1 ≤ L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι] [DecidableEq ι]
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι]
       [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
       [MeasurableSpace E] [BorelSpace E] (η : ι → E) {β : ℝ}, 1 ≤ β → 0 < Fintype.card ι →
       ∀ {h m : ℝ}, 0 ≤ h → 0 < m → ∀ {e : E}, ‖e‖ = 1 → (∀ i, ⟪η i, e⟫ = 1) →
@@ -125,7 +125,8 @@ theorem exists_const_integral_exp_far_le :
   obtain ⟨L₀, hL₀, hL₀h⟩ := exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp
   set ℓ : ℝ := max 0 (Real.log (16 * L₀)) with hℓ
   refine ⟨max 1 (12 * ℓ), le_max_left _ _, ?_⟩
-  intro ι E _ _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hrow2 hrow4 hα hgram
+  intro ι E _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hrow2 hrow4 hα hgram
+  classical
   have hβ0 : 0 < β := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
@@ -200,7 +201,7 @@ independent uniform signs, with rows `η i ω = (ζ (i, k))ₖ`. Let `β ≥ 1`,
 measure of `{z | 2 m ≤ ‖z‖}` exceeds `exp (-N m⁴ / 24)` with probability at most
 `4 exp (-6 N (m² / 15360)²)`. -/
 theorem exists_const_measureReal_far_mass_gt_le :
-    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {mΩ : MeasurableSpace Ω}
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
@@ -208,7 +209,8 @@ theorem exists_const_measureReal_far_mass_gt_le :
       ∀ {β h m : ℝ}, 1 ≤ β → 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / L →
       P.real {ω | Real.exp (-(Fintype.card ι * m ^ 4 / 24)) <
-        (hopfieldSmoothedGibbs β (fun _ => h) (fun i k => ζ (i, k) ω)).real
+        (hopfieldSmoothedGibbs β (fun _ => h)
+          (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real
           {z | 2 * m ≤ ‖z‖}} ≤
         4 * Real.exp (-(6 * (Fintype.card ι * (m ^ 2 / 15360) ^ 2))) := by
   obtain ⟨L₁, hL₁1, hL₁⟩ := exists_const_integral_exp_far_le.{u, v}
@@ -233,7 +235,7 @@ theorem exists_const_measureReal_far_mass_gt_le :
   refine le_trans (measureReal_mono ?_) hA55
   intro ω hω
   by_contra hnot
-  simp only [Set.mem_setOf_eq, not_lt] at hnot
+  simp only [Set.mem_ofPred_eq, not_lt] at hnot
   set rows : ι → EuclideanSpace ℝ κ := fun i => WithLp.toLp 2 fun k => (((ζ (i, k) ω : ℤˣ) : ℤ) : ℝ)
     with hrows
   have ha23 : 2 / 3 * m ^ 2 ≤ 1 - β * (1 - m ^ 2) :=
@@ -265,8 +267,7 @@ theorem exists_const_measureReal_far_mass_gt_le :
     (isClosed_le continuous_const continuous_norm).measurableSet
   have hint := (integrable_exp_and_sum_exp_eq_integral rows hβ0 hN (fun _ => h)).1
   have hIpos := integral_exp_pos hint
-  have hmassEq := measureReal_hopfield_gibbs_map_conv_gaussian (fun i k => ζ (i, k) ω) hβ0 hN
-    (fun _ => h) hmeas
+  have hmassEq := measureReal_hopfield_gibbs_map_conv_gaussian rows hβ0 hN (fun _ => h) hmeas
   have hω' : _ < _ := hω
   rw [hmassEq] at hω'
   exact absurd hω' (not_lt.2 ((div_le_iff₀ hIpos).2 hfar))
@@ -276,14 +277,15 @@ theorem exists_const_measureReal_far_mass_gt_le :
 smoothed Gibbs mass of `{z | 2 m ≤ ‖z‖}` is at most
 `4 exp (-6 N (m² / 15360)²) + exp (-N m⁴ / 24)`. -/
 theorem exists_const_integral_measureReal_far_mass_le :
-    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {mΩ : MeasurableSpace Ω}
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       ∀ {β h m : ℝ}, 1 ≤ β → 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / L →
-      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) (fun i k => ζ (i, k) ω)).real
+      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h)
+          (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real
           {z | 2 * m ≤ ‖z‖} ∂P ≤
         4 * Real.exp (-(6 * (Fintype.card ι * (m ^ 2 / 15360) ^ 2))) +
           Real.exp (-(Fintype.card ι * m ^ 4 / 24)) := by
@@ -295,10 +297,15 @@ theorem exists_const_integral_measureReal_far_mass_le :
   have htail := hL k₀ hpiv hind hlaw hβ hh hm hroot hN hload
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ | 2 * m ≤ ‖z‖} :=
     (isClosed_le continuous_const continuous_norm).measurableSet
+  -- the mass depends on `ω` only through the finitely many signs `ζ p ω`
+  have hG : Measurable fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β (fun _ => h)
+      (fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real
+        {z | 2 * m ≤ ‖z‖} := measurable_of_finite _
   have h1 := integral_le_measureReal_lt_add (P := P)
-    (measurable_measureReal_hopfieldSmoothedGibbs hζ β (fun _ => h) {z | 2 * m ≤ ‖z‖})
+    (hG.comp (measurable_pi_iff.2 hζ : Measurable fun ω (p : ι × κ) => ζ p ω))
     (fun ω => ⟨measureReal_nonneg, measureReal_hopfieldSmoothedGibbs_le_one _ hβ0 hN _ hmeas⟩)
     (Real.exp_pos (-(Fintype.card ι * m ^ 4 / 24))).le
+  simp only [Function.comp_apply] at h1
   linarith [htail]
 
 end SpinGlasses

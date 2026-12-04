@@ -1167,20 +1167,17 @@ The book asserts concavity of $\varphi$ and $\varphi''\le-\beta/L$ for $x\le2$ w
 
 \begin{theorem}[The smoothed Gibbs probability has density $\exp\psi/\!\int\!\exp\psi$]\label{thm:sg-tal:hop-hs-density-prob}
   \lean{MeasureTheory.Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac,
-        SpinGlasses.hopfield_gibbs_prob_conv_gaussian_eq_withDensity,
         SpinGlasses.hopfieldSmoothedGibbs,
         SpinGlasses.hopfield_gibbs_map_conv_gaussian_eq_withDensity,
         SpinGlasses.measureReal_hopfield_gibbs_map_conv_gaussian,
-        SpinGlasses.measureReal_hopfieldSmoothedGibbs_le_one,
-        SpinGlasses.measurable_measureReal_hopfieldSmoothedGibbs}
+        SpinGlasses.measureReal_hopfieldSmoothedGibbs_le_one}
   \leanok
   \uses{thm:sg-tal:hop-hs-density}
 \talsource{Section~4.3, (4.57)--(4.58); Section~4.2, Lemma~4.2.1}
-Let $\beta>0$, $N>0$, $h_i\in\mathbb R$, sign patterns $\eta_{ik}$ with rows $\eta_i\in\mathbb R^\kappa$, $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i$, $G'$ the image of the Gibbs measure $\mathrm{count.tilted}(-H)$ under $m$, and $\gamma$ the Gaussian of variance $1/(\beta N)$. Then $\bar G=G'*\gamma$ has Lebesgue density $\exp\psi(z)/\int\exp\psi$, $\psi(z)=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,z\rangle+h_i)-\frac{\beta N}2\|z\|^2$. In particular $\bar G(A)=\int_A\exp\psi/\int\exp\psi\le1$ for measurable $A$, which is (4.58); the Lean name \texttt{hopfieldSmoothedGibbs} abbreviates $\bar G=G'*\gamma$, and for measurable sign patterns $\omega\mapsto\bar G_\omega(A)$ is measurable because it depends on the patterns only through a finite space.
-\end{theorem}
+Let $\beta>0$, $N>0$, $h_i\in\mathbb R$ and rows $\eta_i$ in a finite dimensional real inner product space $E$ (the Hopfield model is $E=\mathbb R^\kappa$ with sign rows $\eta_{ik}$). Put $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i$, let $G'$ be the image under $m$ of the Gibbs measure $\mathrm{count.tilted}(f)$ with $f(\sigma)=\frac{\beta N}2\|m(\sigma)\|^2+\sum_ih_i\sigma_i$ (this is $-H(\sigma)$ for sign rows, by \texttt{neg\_hopfieldHamiltonian\_eq\_magnetization}), and $\gamma$ the Gaussian of variance $1/(\beta N)$. Then $\bar G=G'*\gamma$ has Lebesgue density $\exp\psi(z)/\int\exp\psi$, $\psi(z)=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,z\rangle+h_i)-\frac{\beta N}2\|z\|^2$. In particular $\bar G(A)=\int_A\exp\psi/\int\exp\psi\le1$ for measurable $A$, which is (4.58). The Lean name \texttt{hopfieldSmoothedGibbs} abbreviates $\bar G=G'*\gamma$.
 \begin{proof}
   \leanok
-The image of a tilted counting measure is $(\sum_b e^{f(b)})^{-1}\sum_a e^{f(a)}\delta_{m(a)}$ (compare the two sides on $\int\varphi$). By Theorem~\ref{thm:sg-tal:hop-hs-density} the unnormalized convolution has density $K\exp\psi$ with $K=(\beta N/2\pi)^{d/2}2^N$ and total mass $\sum_\sigma w(\sigma)=K\int\exp\psi$; dividing by the total mass gives the density $\exp\psi/\int\exp\psi$. The weights are $w(\sigma)=\exp(-H(\sigma))$ by \texttt{neg\_hopfieldHamiltonian\_eq\_magnetization}.
+The image of a tilted counting measure is $(\sum_b e^{f(b)})^{-1}\sum_a e^{f(a)}\delta_{m(a)}$ (compare the two sides on $\int\varphi$). By Theorem~\ref{thm:sg-tal:hop-hs-density} the unnormalized convolution has density $K\exp\psi$ with $K=(\beta N/2\pi)^{d/2}2^N$ and total mass $\sum_\sigma w(\sigma)=K\int\exp\psi$; dividing by the total mass gives the density $\exp\psi/\int\exp\psi$. The weights are $w(\sigma)=e^{f(\sigma)}$, and the measurability of $\omega\mapsto\bar G_\omega(A)$ for measurable sign patterns follows because it depends on the patterns only through a finite space.
 \end{proof}
 
 \begin{theorem}[Gaussian radius tail and the perturbation bound]\label{thm:sg-tal:hop-gaussian-radius}
