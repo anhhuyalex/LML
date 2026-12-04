@@ -44,6 +44,20 @@ theorem integral_map_inv_sqrt_smul_stdGaussian {s : ℝ} (hs : 0 < s) (f : E →
   simp_rw [smul_eq_mul, h]
   exact integral_const_mul _ _
 
+/-- **`ν`-integrability from Lebesgue integrability against the Gaussian density.** -/
+theorem integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_mul {s : ℝ} (hs : 0 < s)
+    {f : E → ℝ} (hf : Integrable (fun z => Real.exp (-(s * ‖z‖ ^ 2 / 2)) * f z)) :
+    Integrable f ((stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g)) := by
+  rw [map_inv_sqrt_smul_stdGaussian_eq_withDensity hs,
+    integrable_withDensity_iff_integrable_smul' (by fun_prop)
+      (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
+  have h : ∀ z : E, (ENNReal.ofReal ((s / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) *
+      Real.exp (-(s * ‖z‖ ^ 2 / 2)))).toReal • f z =
+      (s / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) * (Real.exp (-(s * ‖z‖ ^ 2 / 2)) * f z) :=
+    fun z => by rw [ENNReal.toReal_ofReal (by positivity), smul_eq_mul, mul_assoc]
+  simp_rw [h]
+  exact hf.const_mul _
+
 /-- `ν`-integrals of continuous functions are integrals of `f (c • g)` under `stdGaussian E`. -/
 theorem integral_map_inv_sqrt_smul_stdGaussian_comp (s : ℝ) {f : E → ℝ} (hf : Continuous f) :
     ∫ v, f v ∂(stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g) =
