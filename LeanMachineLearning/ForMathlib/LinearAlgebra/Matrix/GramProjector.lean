@@ -30,12 +30,16 @@ noncomputable def gramProjector {n m : Type*} [Fintype n] [Fintype m] [Decidable
     (Φ : Matrix n m ℝ) : Matrix n n ℝ :=
   Φ * (Φᵀ * Φ)⁻¹ * Φᵀ
 
+/-- The defining formula of `gramProjector`, for rewriting. -/
+theorem gramProjector_def {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m]
+    (Φ : Matrix n m ℝ) : gramProjector Φ = Φ * (Φᵀ * Φ)⁻¹ * Φᵀ := rfl
+
 /-- The Gram projector is symmetric, `P_Φᵀ = P_Φ`, for every `Φ` (as `(ΦᵀΦ)⁻¹` is symmetric). -/
 theorem gramProjector_transpose {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m]
     (Φ : Matrix n m ℝ) : (gramProjector Φ)ᵀ = gramProjector Φ := by
   have hsymm : ((Φᵀ * Φ)⁻¹)ᵀ = (Φᵀ * Φ)⁻¹ := by
     rw [Matrix.transpose_nonsing_inv, Matrix.transpose_mul, Matrix.transpose_transpose]
-  unfold gramProjector
+  rw [gramProjector_def]
   rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, hsymm,
     Matrix.mul_assoc]
 
@@ -45,7 +49,7 @@ theorem isOrthogonalProjection_gramProjector {n m : Type*} [Fintype n] [Fintype 
     [DecidableEq m] (Φ : Matrix n m ℝ) (h : IsUnit (Φᵀ * Φ).det) :
     IsStarProjection (gramProjector Φ) := by
   refine (isStarProjection_matrix_real_iff _).2 ⟨gramProjector_transpose Φ, ?_⟩
-  · unfold gramProjector
+  · rw [gramProjector_def]
     have hinv : (Φᵀ * Φ) * (Φᵀ * Φ)⁻¹ = 1 := Matrix.mul_nonsing_inv _ h
     calc Φ * (Φᵀ * Φ)⁻¹ * Φᵀ * (Φ * (Φᵀ * Φ)⁻¹ * Φᵀ)
         = Φ * (Φᵀ * Φ)⁻¹ * ((Φᵀ * Φ) * (Φᵀ * Φ)⁻¹) * Φᵀ := by
@@ -56,7 +60,7 @@ theorem isOrthogonalProjection_gramProjector {n m : Type*} [Fintype n] [Fintype 
 theorem gramProjector_mul_self {n m : Type*} [Fintype n] [Fintype m]
     [DecidableEq m] (Φ : Matrix n m ℝ) (h : IsUnit (Φᵀ * Φ).det) :
     gramProjector Φ * Φ = Φ := by
-  unfold gramProjector
+  rw [gramProjector_def]
   have hinv : (Φᵀ * Φ)⁻¹ * (Φᵀ * Φ) = 1 := Matrix.nonsing_inv_mul _ h
   calc Φ * (Φᵀ * Φ)⁻¹ * Φᵀ * Φ = Φ * ((Φᵀ * Φ)⁻¹ * (Φᵀ * Φ)) := by
         simp only [Matrix.mul_assoc]
@@ -70,7 +74,7 @@ theorem isOrthogonalProjection_gramProjector_all {n m : Type*} [Fintype n] [Fint
   by_cases h : IsUnit (Φᵀ * Φ).det
   · exact isOrthogonalProjection_gramProjector Φ h
   · have hz : gramProjector Φ = 0 := by
-      unfold gramProjector
+      rw [gramProjector_def]
       rw [Matrix.nonsing_inv_apply_not_isUnit _ h]
       simp
     rw [hz]
@@ -99,7 +103,7 @@ theorem transpose_mulVec_eq_gramProjector_add {k n m : Type*} [Fintype k] [Finty
     simp only [Matrix.transpose_sub, Matrix.transpose_one, hP,
       Matrix.sub_mul, Matrix.one_mul, Matrix.sub_mulVec]
   have h2 : gramProjector Φ *ᵥ (Vᵀ *ᵥ u) = Φ *ᵥ ((Φᵀ * Φ)⁻¹ *ᵥ ((V * Φ)ᵀ *ᵥ u)) := by
-    unfold gramProjector
+    rw [gramProjector_def]
     rw [Matrix.transpose_mul, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
       ← Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
   rw [h1, h2]
@@ -159,8 +163,7 @@ theorem gramProjector_orthonormal_mul {n n' m : Type*} [Fintype n] [Fintype n'] 
     gramProjector (U * Φ) = U * gramProjector Φ * Uᵀ := by
   have hG : (U * Φ)ᵀ * (U * Φ) = Φᵀ * Φ := by
     rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Uᵀ, hU, Matrix.one_mul]
-  unfold gramProjector
-  rw [hG]
+  rw [gramProjector_def, gramProjector_def, hG]
   simp only [Matrix.transpose_mul, Matrix.mul_assoc]
 
 universe u

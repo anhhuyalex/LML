@@ -36,9 +36,6 @@ theorem measureReal_le_inv_mul_measureReal_conv {M : Type*} [AddMonoid M] [Measu
     [MeasurableAdd₂ M] (μ ν : Measure M) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     {A B C : Set M} (h : ∀ a ∈ A, ∀ b ∈ B, a + b ∈ C) {c : ℝ} (hc : 0 < c)
     (hB : c ≤ ν.real B) : μ.real A ≤ c⁻¹ * (μ ∗ ν).real C := by
-  have hfin : IsFiniteMeasure (μ ∗ ν) := by
-    unfold Measure.conv
-    infer_instance
   have h1 : μ.real A * ν.real B ≤ (μ ∗ ν).real C := by
     have := ENNReal.toReal_mono (measure_ne_top _ _) (measure_mul_measure_le_conv μ ν h)
     simpa [Measure.real, ENNReal.toReal_mul] using this

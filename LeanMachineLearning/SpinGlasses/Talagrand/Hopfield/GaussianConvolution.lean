@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
 
@@ -194,17 +195,41 @@ theorem integrable_exp_and_sum_exp_eq_integral (η : ι → E) {β : ℝ} (hβ :
   rw [← h2, integral_const_mul]
 
 omit [DecidableEq ι] in
-/-- **The smoothed Hopfield Gibbs measure (Talagrand (4.57)).** For rows `η i` in a finite
-dimensional inner product space `E`, the Gibbs measure `count.tilted (-H)` with
+/-- **The Gibbs measure of the magnetization, `G'` (Talagrand (4.57)).** For rows `η i` in a finite
+dimensional inner product space `E`, the Gibbs measure `count.tilted (-H)` on `ι → ℤˣ` with
 `-H σ = β N ‖m σ‖² / 2 + ∑ h i σ i` (`neg_hopfieldHamiltonian_eq_magnetization` for sign
-patterns), pushed forward by the magnetization `m σ = N⁻¹ ∑ σ i • η i` and convolved with the
-Gaussian of variance `1 / (β N)`. -/
-noncomputable def hopfieldSmoothedGibbs (β : ℝ) (h : ι → ℝ) (η : ι → E) : Measure E :=
-  ((Measure.count.tilted fun σ : ι → ℤˣ => β * Fintype.card ι / 2 *
+patterns), pushed forward by the magnetization `m σ = N⁻¹ ∑ σ i • η i`. -/
+noncomputable def hopfieldMagnetizationGibbs (β : ℝ) (h : ι → ℝ) (η : ι → E) : Measure E :=
+  (Measure.count.tilted fun σ : ι → ℤˣ => β * Fintype.card ι / 2 *
         ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
         ∑ i, h i * ((σ i : ℤ) : ℝ)).map fun σ =>
-      (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i) ∗
+      (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i
+
+omit [DecidableEq ι] [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- The defining formula of `hopfieldMagnetizationGibbs`, for rewriting. -/
+theorem hopfieldMagnetizationGibbs_def (β : ℝ) (h : ι → ℝ) (η : ι → E) :
+    hopfieldMagnetizationGibbs β h η =
+      (Measure.count.tilted fun σ : ι → ℤˣ => β * Fintype.card ι / 2 *
+        ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
+        ∑ i, h i * ((σ i : ℤ) : ℝ)).map fun σ =>
+      (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i := rfl
+
+instance (β : ℝ) (h : ι → ℝ) (η : ι → E) : IsFiniteMeasure (hopfieldMagnetizationGibbs β h η) := by
+  rw [hopfieldMagnetizationGibbs_def]; infer_instance
+
+omit [DecidableEq ι] in
+/-- **The smoothed Hopfield Gibbs measure `Ḡ = G' ∗ γ` (Talagrand (4.57)).** The magnetization
+Gibbs measure `G'` (`hopfieldMagnetizationGibbs`) convolved with the Gaussian of variance
+`1 / (β N)`. -/
+noncomputable def hopfieldSmoothedGibbs (β : ℝ) (h : ι → ℝ) (η : ι → E) : Measure E :=
+  hopfieldMagnetizationGibbs β h η ∗
     (stdGaussian E).map (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g)
+
+omit [DecidableEq ι] [BorelSpace E] in
+/-- The defining formula of `hopfieldSmoothedGibbs`, for rewriting. -/
+theorem hopfieldSmoothedGibbs_def (β : ℝ) (h : ι → ℝ) (η : ι → E) :
+    hopfieldSmoothedGibbs β h η = hopfieldMagnetizationGibbs β h η ∗
+      (stdGaussian E).map (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g) := rfl
 
 omit [DecidableEq ι] in
 /-- **The smoothed Gibbs measure has density `exp ψ / ∫ exp ψ` (Talagrand (4.58)).** For
@@ -219,7 +244,7 @@ theorem hopfield_gibbs_map_conv_gaussian_eq_withDensity (η : ι → E) {β : �
         ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
           β * Fintype.card ι * ‖z‖ ^ 2 / 2)) := by
   classical
-  unfold hopfieldSmoothedGibbs
+  rw [hopfieldSmoothedGibbs_def, hopfieldMagnetizationGibbs_def]
   rw [Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac (measurable_of_finite _)]
   obtain ⟨-, hZ⟩ := integrable_exp_and_sum_exp_eq_integral η hβ hN h
   set I : ℝ := ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
@@ -324,5 +349,18 @@ theorem integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add {Ω κ 
     (G := fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β h
       (fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A)
     (fun _ => ⟨measureReal_nonneg, measureReal_hopfieldSmoothedGibbs_le_one _ hβ hN _ hA⟩) hδ
+
+omit [DecidableEq ι] in
+/-- **Transfer from the smoothed measure to the magnetization measure (Talagrand (4.57)).** If
+`β N > 0`, `d = dim E ≥ 1`, `r ≥ 2 √(d / (β N))` and `A + closedBall 0 r ⊆ C`, then
+`G' A ≤ (5 / 2) Ḡ C`. -/
+theorem measureReal_hopfieldMagnetizationGibbs_le_five_halves_mul (η : ι → E) {β : ℝ} (hβ : 0 < β)
+    (hN : 0 < Fintype.card ι) (h : ι → ℝ) (hd : 1 ≤ finrank ℝ E) {A C : Set E} {r : ℝ}
+    (hr : 2 * Real.sqrt (finrank ℝ E / (β * Fintype.card ι)) ≤ r)
+    (hAC : ∀ x ∈ A, ∀ y ∈ Metric.closedBall (0 : E) r, x + y ∈ C) :
+    (hopfieldMagnetizationGibbs β h η).real A ≤ 5 / 2 * (hopfieldSmoothedGibbs β h η).real C := by
+  exact ProbabilityTheory.measureReal_le_five_halves_mul_measureReal_conv_scaled_stdGaussian
+    (mul_pos hβ (by exact_mod_cast hN)) hd _ fun x hx y hy =>
+      hAC x hx y (Metric.closedBall_subset_closedBall hr hy)
 
 end SpinGlasses

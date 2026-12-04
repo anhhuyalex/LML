@@ -42,6 +42,11 @@ noncomputable def hopfieldHamiltonian (β : ℝ) (h : ι → ℝ) (η : ι → �
       ∑ k, (∑ i, ((η i k : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 -
     ∑ i, h i * ((σ i : ℤ) : ℝ)
 
+/-- The defining formula of `hopfieldHamiltonian`, for rewriting. -/
+theorem hopfieldHamiltonian_def (β : ℝ) (h : ι → ℝ) (η : ι → κ → ℤˣ) (σ : ι → ℤˣ) :
+    hopfieldHamiltonian β h η σ = -(β / (2 * Fintype.card ι)) *
+      ∑ k, (∑ i, ((η i k : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 - ∑ i, h i * ((σ i : ℤ) : ℝ) := rfl
+
 /-- A sign squares to one, as a real number. -/
 theorem intCast_units_mul_self (u : ℤˣ) : ((u : ℤ) : ℝ) * ((u : ℤ) : ℝ) = 1 := by
   rcases Int.units_eq_one_or u with rfl | rfl <;> norm_num
@@ -62,7 +67,7 @@ leaves the interaction of the Hopfield Hamiltonian unchanged and replaces the fi
 theorem hopfieldHamiltonian_pattern_flip (β : ℝ) (h : ι → ℝ) (η : ι → κ → ℤˣ) (a σ : ι → ℤˣ) :
     hopfieldHamiltonian β h (fun i k => η i k * a i) (fun i => a i * σ i) =
       hopfieldHamiltonian β (fun i => h i * ((a i : ℤ) : ℝ)) η σ := by
-  unfold hopfieldHamiltonian
+  rw [hopfieldHamiltonian_def, hopfieldHamiltonian_def]
   congr 1
   · congr 1
     refine Finset.sum_congr rfl fun k _ => ?_

@@ -46,6 +46,10 @@ namespace MeasureTheory
 noncomputable def signedToReal (a b : ℝ≥0∞) : ℝ :=
   if a ≠ ∞ ∧ b ≠ ∞ then a.toReal - b.toReal else 0
 
+/-- The defining formula of `signedToReal`, for rewriting. -/
+theorem signedToReal_def (a b : ℝ≥0∞) :
+    signedToReal a b = if a ≠ ∞ ∧ b ≠ ∞ then a.toReal - b.toReal else 0 := rfl
+
 /-- An a.e. measurable real function is integrable iff its positive and negative parts have
 finite lower integrals. -/
 theorem integrable_iff_lintegral_ofReal_lt_top_of_aemeasurable {β : Type*} [MeasurableSpace β]
@@ -91,7 +95,7 @@ theorem integral_eq_signedToReal_lintegral {β : Type*} [MeasurableSpace β] (μ
 
 /-- `signedToReal` is measurable. -/
 theorem measurable_signedToReal : Measurable fun p : ℝ≥0∞ × ℝ≥0∞ => signedToReal p.1 p.2 := by
-  unfold signedToReal
+  simp_rw [signedToReal_def]
   refine Measurable.ite ?_ (by fun_prop) measurable_const
   exact ((measurableSet_singleton ∞).compl.preimage measurable_fst).inter
     ((measurableSet_singleton ∞).compl.preimage measurable_snd)

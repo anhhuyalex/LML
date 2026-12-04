@@ -21,11 +21,18 @@ open MeasureTheory
 
 namespace MeasureTheory
 
+/-- The defining formula of `Measure.tilted`, for rewriting: the density is
+`ENNReal.ofReal (exp (f x) / ∫ exp f)`. -/
+theorem Measure.tilted_eq_withDensity_ofReal {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    (f : α → ℝ) :
+    μ.tilted f = μ.withDensity fun x => ENNReal.ofReal (Real.exp (f x) / ∫ x, Real.exp (f x) ∂μ) :=
+  rfl
+
 /-- Tilting is invariant under rescaling the base measure by a finite nonzero constant. -/
 theorem tilted_smul {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : α → ℝ) {c : ENNReal}
     (hc0 : c ≠ 0) (hc : c ≠ ⊤) : (c • μ).tilted f = μ.tilted f := by
-  unfold Measure.tilted
-  rw [withDensity_smul_measure, integral_smul_measure, ← withDensity_smul' c _ hc]
+  rw [Measure.tilted_eq_withDensity_ofReal, Measure.tilted_eq_withDensity_ofReal,
+    withDensity_smul_measure, integral_smul_measure, ← withDensity_smul' c _ hc]
   congr 1
   funext x
   have hct : (c.toReal : ℝ) ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hc0, hc⟩

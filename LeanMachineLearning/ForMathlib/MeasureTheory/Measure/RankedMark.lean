@@ -33,6 +33,12 @@ def IsRankedMark (l : ℕ) (b : Γ) (μ : Measure (ℝ × Γ)) : Prop :=
   ∃ q q' : ℚ, (q : ℝ) < q' ∧ μ (Ioi (q : ℝ) ×ˢ univ) = l + 1 ∧ μ (Ioi (q' : ℝ) ×ˢ univ) = l ∧
     μ (Ioi (q : ℝ) ×ˢ {b}) = μ (Ioi (q' : ℝ) ×ˢ {b}) + 1
 
+/-- The defining formula of `IsRankedMark`, for rewriting. -/
+theorem isRankedMark_iff (l : ℕ) (b : Γ) (μ : Measure (ℝ × Γ)) :
+    IsRankedMark l b μ ↔ ∃ q q' : ℚ, (q : ℝ) < q' ∧ μ (Ioi (q : ℝ) ×ˢ univ) = l + 1 ∧
+      μ (Ioi (q' : ℝ) ×ˢ univ) = l ∧ μ (Ioi (q : ℝ) ×ˢ {b}) = μ (Ioi (q' : ℝ) ×ˢ {b}) + 1 :=
+  Iff.rfl
+
 /-- `IsRankedMark l b` is a measurable condition on the counting measure. -/
 theorem measurableSet_isRankedMark [MeasurableSingletonClass Γ] (l : ℕ) (b : Γ) :
     MeasurableSet {μ : Measure (ℝ × Γ) | IsRankedMark l b μ} := by
@@ -44,7 +50,7 @@ theorem measurableSet_isRankedMark [MeasurableSingletonClass Γ] (l : ℕ) (b : 
         {μ : Measure (ℝ × Γ) | μ (Ioi (q' : ℝ) ×ˢ univ) = l} ∩
         {μ : Measure (ℝ × Γ) | μ (Ioi (q : ℝ) ×ˢ {b}) = μ (Ioi (q' : ℝ) ×ˢ {b}) + 1} := by
     ext μ
-    simp only [mem_ofPred_eq, mem_iUnion, mem_inter_iff, IsRankedMark]
+    simp only [mem_ofPred_eq, mem_iUnion, mem_inter_iff, isRankedMark_iff]
     constructor
     · rintro ⟨q, q', h1, h2, h3, h4⟩
       exact ⟨q, q', h1, ⟨h2, h3⟩, h4⟩
@@ -83,6 +89,12 @@ noncomputable def rankedMark (l : ℕ) (μ : Measure (ℝ × Γ)) : Γ :=
   (Encodable.decode (sInf {n | ∃ b : Γ, Encodable.encode b = n ∧ IsRankedMark l b μ})).getD
     default
 
+/-- The defining formula of `rankedMark`, for rewriting. -/
+theorem rankedMark_def (l : ℕ) (μ : Measure (ℝ × Γ)) [Encodable Γ] [Inhabited Γ] :
+    rankedMark l μ =
+      (Encodable.decode (sInf {n | ∃ b : Γ, Encodable.encode b = n ∧ IsRankedMark l b μ})).getD
+        default := rfl
+
 /-- If exactly one mark satisfies `IsRankedMark l`, it is the ranked mark. -/
 theorem rankedMark_eq_of_unique {l : ℕ} {μ : Measure (ℝ × Γ)} {b : Γ}
     (hb : IsRankedMark l b μ) (hu : ∀ b', IsRankedMark l b' μ → b' = b) :
@@ -96,8 +108,7 @@ theorem rankedMark_eq_of_unique {l : ℕ} {μ : Measure (ℝ × Γ)} {b : Γ}
       rw [hu b' hb']
     · rintro rfl
       exact ⟨b, rfl, hb⟩
-  unfold rankedMark
-  rw [hS, csInf_singleton, Encodable.encodek]
+  rw [rankedMark_def, hS, csInf_singleton, Encodable.encodek]
   rfl
 
 /-- The ranked mark is a measurable function of the counting measure. -/
@@ -168,8 +179,7 @@ theorem isRankedMark_sum_dirac_iff_encard (l : ℕ) (b : Γ) :
       (({q | s < x q ∧ a q = b}.encard : ℕ∞) : ℝ≥0∞) := fun s => by
     rw [sum_dirac_Ioi_prod_apply x a s (measurableSet_singleton b)]
     simp
-  unfold IsRankedMark
-  simp_rw [h1, h2]
+  simp_rw [isRankedMark_iff, h1, h2]
   refine exists_congr fun q => exists_congr fun q' => and_congr_right fun _ => ?_
   have c1 : ∀ (e : ℕ∞) (n : ℕ), (e : ℝ≥0∞) = n + 1 ↔ e = n + 1 := fun e n => by
     rw [← ENat.toENNReal_inj]; simp

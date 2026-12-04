@@ -76,7 +76,7 @@ theorem map_tilted_comp_of_aemeasurable {A B : Type*} [MeasurableSpace A] [Measu
     have hZ := integral_map (μ := μ) hT.aemeasurable he.exp.aestronglyMeasurable
     have hf : Measurable (fun y => ENNReal.ofReal (Real.exp (e y) /
         ∫ z, Real.exp (e z) ∂(μ.map T))) := (he.exp.div_const _).ennreal_ofReal
-    unfold Measure.tilted
+    rw [Measure.tilted_eq_withDensity_ofReal, Measure.tilted_eq_withDensity_ofReal]
     simp only [Function.comp_apply]
     rw [← hZ]
     let D (y : B) := ENNReal.ofReal (Real.exp (e y) /
