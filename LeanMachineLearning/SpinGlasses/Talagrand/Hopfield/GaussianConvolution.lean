@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFiniteAtoms
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
 
 /-!
 # The Hubbard--Stratonovitch transform: the density of the smoothed Gibbs measure
@@ -21,7 +22,11 @@ Hopfield energy pushed to `E` by `m` is the atomic measure `∑ σ, w σ • δ_
 `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - β N ‖z‖² / 2`.
 
 * `SpinGlasses.neg_hamiltonian_sub_eq_exponent`: the algebra behind the completion of squares.
+* `SpinGlasses.neg_hopfieldHamiltonian_eq_magnetization`: the Hopfield energy in terms of the
+  magnetization vector in `EuclideanSpace ℝ κ` (4.31).
 * `SpinGlasses.hopfield_gibbs_conv_gaussian_eq_withDensity`: the density (4.33)--(4.34).
+* `SpinGlasses.integrable_exp_and_sum_exp_eq_integral`: the partition function as a Gaussian
+  integral.
 -/
 
 @[expose] public section
@@ -62,6 +67,31 @@ theorem neg_hamiltonian_sub_eq_exponent (η : ι → E) (β : ℝ) (h : ι → �
   rw [norm_sub_sq_real z m, hsum]
   linear_combination hlin
 
+/-- **The Hopfield energy through the magnetization vector (4.31).** For sign patterns
+`η i k`, the rows `η i = (η i k)_k` of `EuclideanSpace ℝ κ` and `N > 0` sites,
+`-H(σ) = β N ‖m σ‖² / 2 + ∑ h i σ i` with `m σ = N⁻¹ ∑ σ i • η i`. -/
+theorem neg_hopfieldHamiltonian_eq_magnetization {κ : Type*} [Fintype κ] (β : ℝ) (h : ι → ℝ)
+    (η : ι → κ → ℤˣ) (σ : ι → ℤˣ) (hN : 0 < Fintype.card ι) :
+    -hopfieldHamiltonian β h η σ = β * Fintype.card ι / 2 *
+      ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
+        (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2 +
+      ∑ i, h i * ((σ i : ℤ) : ℝ) := by
+  have hN' : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
+  rw [EuclideanSpace.norm_sq_eq]
+  simp only [hopfieldHamiltonian, Real.norm_eq_abs, sq_abs, WithLp.ofLp_smul, WithLp.ofLp_sum,
+    Pi.smul_apply, Finset.sum_apply, smul_eq_mul]
+  have hk : ∀ k : κ,
+      ((Fintype.card ι : ℝ)⁻¹ * ∑ i, ((σ i : ℤ) : ℝ) * (((η i k : ℤˣ) : ℤ) : ℝ)) ^ 2 =
+      ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (∑ i, (((η i k : ℤˣ) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 :=
+    fun k => by
+      rw [mul_pow]
+      congr 2
+      exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+  simp_rw [hk]
+  rw [← Finset.mul_sum]
+  field_simp
+  ring
+
 variable [DecidableEq ι] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- **The smoothed Gibbs measure has an explicit density (Talagrand (4.33)--(4.34), Lemma 4.2.1).**
@@ -100,7 +130,6 @@ theorem hopfield_gibbs_conv_gaussian_eq_withDensity (η : ι → E) {β : ℝ} (
     have := neg_hamiltonian_sub_eq_exponent η β h σ z
     rw [mul_left_comm, ← Real.exp_add, mul_assoc C, ← Real.exp_add]
     congr 2
-    linear_combination this
   simp_rw [hterm]
   rw [← Finset.mul_sum, decoupled_partition_function_eq]
   have hcosh : ∏ i, Real.cosh (β * ⟪η i, z⟫ + h i) =
@@ -109,5 +138,54 @@ theorem hopfield_gibbs_conv_gaussian_eq_withDensity (η : ι → E) {β : ℝ} (
     exact Finset.prod_congr rfl fun i _ => (Real.exp_log (Real.cosh_pos _)).symm
   rw [hcosh, sub_eq_add_neg, Real.exp_add, ← neg_div]
   ring
+
+/-- **The partition function as a Gaussian integral (Talagrand (4.33)--(4.34)).** For `β > 0`
+the Hopfield partition sum equals `(β N / (2 π)) ^ (d / 2) 2 ^ N ∫ exp ψ`, where
+`ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - β N ‖z‖² / 2`, and `exp ψ` is integrable. The total mass
+of the two sides of `hopfield_gibbs_conv_gaussian_eq_withDensity` gives this identity. -/
+theorem integrable_exp_and_sum_exp_eq_integral (η : ι → E) {β : ℝ} (hβ : 0 < β)
+    (hN : 0 < Fintype.card ι) (h : ι → ℝ) :
+    Integrable (fun z : E => Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
+      β * Fintype.card ι * ‖z‖ ^ 2 / 2)) ∧
+    ∑ σ : ι → ℤˣ, Real.exp (β * Fintype.card ι / 2 *
+        ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
+        ∑ i, h i * ((σ i : ℤ) : ℝ)) =
+      (β * Fintype.card ι / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) * 2 ^ Fintype.card ι *
+        ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
+          β * Fintype.card ι * ‖z‖ ^ 2 / 2) := by
+  have ha : 0 < β * Fintype.card ι := by positivity
+  set ψ : E → ℝ := fun z => ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
+    β * Fintype.card ι * ‖z‖ ^ 2 / 2 with hψ
+  set K : ℝ := (β * Fintype.card ι / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) *
+    2 ^ Fintype.card ι with hK
+  have hK0 : 0 < K := by positivity
+  set w : (ι → ℤˣ) → ℝ := fun σ => Real.exp (β * Fintype.card ι / 2 *
+        ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
+        ∑ i, h i * ((σ i : ℤ) : ℝ)) with hw
+  have hmain := congrArg (fun μ : Measure E => μ Set.univ)
+    (hopfield_gibbs_conv_gaussian_eq_withDensity η hβ hN h)
+  have hprob : IsProbabilityMeasure ((stdGaussian E).map
+      (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g)) := inferInstance
+  rw [Measure.conv, Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ,
+    ← Set.univ_prod_univ, Measure.prod_prod, withDensity_apply _ MeasurableSet.univ,
+    Measure.restrict_univ] at hmain
+  simp only [measure_univ, mul_one] at hmain
+  have hU : ((∑ σ : ι → ℤˣ, ENNReal.ofReal (w σ) •
+      Measure.dirac ((Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i)) : Measure E)
+      Set.univ = ∑ σ, ENNReal.ofReal (w σ) := by simp
+  rw [hU] at hmain
+  have hfm : Measurable fun z : E => K * Real.exp (ψ z) := by fun_prop
+  have hfint : ∫⁻ z, ENNReal.ofReal (K * Real.exp (ψ z)) = ∑ σ, ENNReal.ofReal (w σ) :=
+    hmain.symm
+  have hI : Integrable (fun z : E => K * Real.exp (ψ z)) := by
+    refine ⟨hfm.aestronglyMeasurable, ?_⟩
+    rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun z => by positivity), hfint]
+    exact ENNReal.sum_lt_top.2 fun σ _ => ENNReal.ofReal_lt_top
+  refine ⟨by simpa [hK0.ne'] using hI.div_const K, ?_⟩
+  have h2 := ofReal_integral_eq_lintegral_ofReal hI (ae_of_all _ fun z => by positivity)
+  rw [hfint, ← ENNReal.ofReal_sum_of_nonneg (fun σ _ => (Real.exp_pos _).le),
+    ENNReal.ofReal_eq_ofReal_iff (integral_nonneg fun z => by positivity)
+      (Finset.sum_nonneg fun σ _ => (Real.exp_pos _).le)] at h2
+  rw [← h2, integral_const_mul]
 
 end SpinGlasses

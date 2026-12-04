@@ -125,7 +125,7 @@ real `β`, `h` and `ε > 0`, if every point of `S` is at distance at least `ε` 
 of `φ` on `[-1, 1]`, then the Gibbs probability of `{N⁻¹ ∑ σ i ∈ S}` tends to `0`. -/
 theorem tendsto_gibbs_mass_of_dist_ge {β h ε : ℝ} (hε : 0 < ε) {S : Set ℝ}
     [DecidablePred (· ∈ S)]
-    (hS : ∀ t ∈ S, ∀ t₀ ∈ Icc (-1 : ℝ) 1,
+    (hS : ∀ t ∈ S ∩ Icc (-1 : ℝ) 1, ∀ t₀ ∈ Icc (-1 : ℝ) 1,
       IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
         (Icc (-1 : ℝ) 1) t₀ → ε ≤ |t - t₀|) :
     Tendsto (fun N : ℕ =>
@@ -142,7 +142,7 @@ theorem tendsto_gibbs_mass_of_dist_ge {β h ε : ℝ} (hε : 0 < ε) {S : Set �
   have hKc : IsCompact K := isCompact_Icc.inter_right
     (isClosed_biInter fun t₁ _ => isClosed_le continuous_const (by fun_prop))
   have hSK : ∀ t ∈ S ∩ Icc (-1 : ℝ) 1, t ∈ K := fun t ⟨ht, ht1⟩ =>
-    ⟨ht1, mem_iInter₂.2 fun t₁ h₁ => hS t ht t₁ h₁.1 h₁.2⟩
+    ⟨ht1, mem_iInter₂.2 fun t₁ h₁ => hS t ⟨ht, ht1⟩ t₁ h₁.1 h₁.2⟩
   by_cases hne : K.Nonempty
   · obtain ⟨t₁, ht₁K, ht₁⟩ := hKc.exists_isMaxOn hne hcont.continuousOn
     have hlt : φ t₁ < φ t₀ := by
@@ -171,7 +171,7 @@ theorem tendsto_gibbs_mass_ball_of_unique_maximizer {β h m ε : ℝ} (hε : 0 <
         h * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 1) := by
   have h0 := tendsto_gibbs_mass_of_dist_ge (β := β) (h := h) (ε := ε) hε
     (S := {t : ℝ | ε ≤ |t - m|}) fun t ht t₀ ht₀ hmax => by
-      rw [hm t₀ ht₀ hmax]; exact ht
+      rw [hm t₀ ht₀ hmax]; exact ht.1
   have h1 := (tendsto_const_nhds (x := (1 : ℝ))).sub h0
   rw [sub_zero] at h1
   refine h1.congr fun N => ?_
@@ -218,8 +218,8 @@ theorem tendsto_gibbs_mass_ball_of_two_maximizers {β m ε : ℝ} (hε : 0 < ε)
   have h0 := tendsto_gibbs_mass_of_dist_ge (β := β) (h := 0) (ε := ε) hε
     (S := {t : ℝ | ε ≤ |t - m| ∧ ε ≤ |t - -m|}) fun t ht t₀ ht₀ hmax => by
       rcases hm t₀ ht₀ hmax with rfl | rfl
-      · exact ht.1
-      · exact ht.2
+      · exact ht.1.1
+      · exact ht.1.2
   have h1 := ((tendsto_const_nhds (x := (1 : ℝ))).sub h0).div_const 2
   rw [sub_zero] at h1
   refine h1.congr fun N => ?_

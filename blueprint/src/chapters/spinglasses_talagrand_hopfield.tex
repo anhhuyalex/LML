@@ -392,7 +392,7 @@ configurations with $m_N\in S$ divided by $Z_N$. Write $\varphi$ for the objecti
 \begin{enumerate}
 \item For every $S\subseteq\mathbb R$ and $b\in\mathbb R$ with $\varphi\le b$ on $S\cap[-1,1]$, the unnormalized mass of $\{m_N\in S\}$ is at most
 $(N+1)e^{Nb}$. If moreover $b<\varphi(t_0)$ for some $t_0\in[-1,1]$, then $G_N\{m_N\in S\}\to0$.
-\item (All real $\beta,h$.) If $\varepsilon>0$ and every point of $S$ is at distance at least $\varepsilon$ from every maximizer of $\varphi$ on $[-1,1]$,
+\item (All real $\beta,h$.) If $\varepsilon>0$ and every point of $S\cap[-1,1]$ is at distance at least $\varepsilon$ from every maximizer of $\varphi$ on $[-1,1]$,
 then $G_N\{m_N\in S\}\to0$.
 \item If $m$ is the only maximizer, then $G_N\{|m_N-m|<\varepsilon\}\to1$ for every $\varepsilon>0$. This holds for $h>0$ (with $m$ the positive root),
 and for $h=0$, $\beta\le1$ (with $m=0$).
@@ -632,4 +632,156 @@ $\Phi'(m)=0$; $h\ge0$ gives the concavity of the residual on $[0,\infty)$ used f
 Coverage of the printed statements: the lemma ($\beta>1$, standing assumption $h\ge0$) is covered, including $h=0$; the exercise ($\beta<1$) is covered for $0\le\beta<1$ and the same fields.
 A literal real $\beta<0$ would need the comparison with independent spins, since the Gaussian transform needs a nonnegative quadratic coefficient. The pressure limit at $\beta=1$, $h=0$ is proved
 (Proposition~\ref{prop:sg-tal:hop-pressure-value}), but a uniform error bound there would need different asymptotics because the quadratic curvature vanishes.
+\end{remark}
+
+\section{Section 4.2: the Hubbard--Stratonovitch transform (Talagrand Section~4.2, (4.31)--(4.34))}\label{sec:sg-tal:hop-hs-transform}
+
+Throughout $\iota$ is a finite set of $N>0$ sites, $E$ a finite-dimensional real inner product space of dimension $d$, $\eta_i\in E$ are rows,
+$h_i\in\mathbb R$ a site-dependent field and $\beta>0$. Put $a=\beta N$, $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i\in E$ and
+\[
+\psi(z)=\sum_{i}\log\cosh\bigl(\beta\langle\eta_i,z\rangle+h_i\bigr)-\frac{\beta N}2\|z\|^2 .
+\]
+
+\begin{lemma}[Convolution of finitely many atoms with a density]\label{lem:sg-tal:hop-atoms-conv}
+  \lean{MeasureTheory.Measure.sum_smul_dirac_conv_withDensity}
+  \leanok
+\talsource{Section~4.2, the convolution in (4.32)}
+Let $G$ be a commutative group with a translation-invariant $\sigma$-finite measure $\mu$, $x_\omega\in G$, $c_\omega\in[0,\infty]$ for $\omega$ in a finite
+set and $g\ge0$ measurable. Then
+\[
+\Bigl(\sum_\omega c_\omega\delta_{x_\omega}\Bigr)*(g\mu)=\Bigl(z\mapsto\sum_\omega c_\omega\,g(z-x_\omega)\Bigr)\mu .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For a measurable $\varphi\ge0$, $\int\varphi\,d(\nu*\rho)=\int\!\!\int\varphi(x+y)\,d\rho(y)\,d\nu(x)$. For $\nu=\delta_{x_\omega}$ and $\rho=g\mu$ the inner integral is
+$\int\varphi(x_\omega+y)g(y)\,d\mu(y)=\int\varphi(z)g(z-x_\omega)\,d\mu(z)$ by translation invariance. Sum over $\omega$ with the weights $c_\omega$.
+\end{proof}
+
+\begin{lemma}[Density of a rescaled standard Gaussian]\label{lem:sg-tal:hop-scaled-gaussian}
+  \lean{ProbabilityTheory.map_inv_sqrt_smul_stdGaussian_eq_withDensity}
+  \leanok
+  \uses{lem:sg-tal:st-quadratic}
+\talsource{Section~4.2, (4.33)}
+For $a>0$ the law of $g/\sqrt a$, $g$ a standard Gaussian of $E$, has Lebesgue density $(a/2\pi)^{d/2}e^{-a\|z\|^2/2}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $c=a^{-1/2}$. The standard Gaussian has density $(2\pi)^{-d/2}e^{-\|x\|^2/2}$. For a measurable $\varphi\ge0$, $\int\varphi(cx)\,d\gamma(x)$ is, by the
+scaling $\operatorname{map}(c\cdot)\lambda=|c^{-d}|\lambda$ of Lebesgue measure, equal to $c^{d}$ times $\int\varphi(w)(2\pi)^{-d/2}e^{-\|w\|^2/(2c^2)}dw$, and
+$c^{-d}=a^{d/2}$, $c^{-2}=a$.
+\end{proof}
+
+\begin{theorem}[The smoothed Gibbs measure has a density]\label{thm:sg-tal:hop-hs-density}
+  \lean{SpinGlasses.neg_hamiltonian_sub_eq_exponent,
+        SpinGlasses.neg_hopfieldHamiltonian_eq_magnetization,
+        SpinGlasses.hopfield_gibbs_conv_gaussian_eq_withDensity,
+        SpinGlasses.integrable_exp_and_sum_exp_eq_integral}
+  \leanok
+  \uses{lem:sg-tal:hop-atoms-conv, lem:sg-tal:hop-scaled-gaussian, lem:sg-tal:hop-gaussian-identity}
+\talsource{Section~4.2, (4.31)--(4.34), Lemma~4.2.1}
+Let $w(\sigma)=\exp\bigl(\tfrac{\beta N}2\|m(\sigma)\|^2+\sum_ih_i\sigma_i\bigr)$. The measure $\sum_\sigma w(\sigma)\delta_{m(\sigma)}$ convolved with the Gaussian of
+variance $1/(\beta N)$ has Lebesgue density
+\[
+z\mapsto\Bigl(\frac{\beta N}{2\pi}\Bigr)^{d/2}2^N e^{\psi(z)} .
+\]
+In particular $e^{\psi}$ is integrable and $Z=\sum_\sigma w(\sigma)=(\beta N/2\pi)^{d/2}2^N\int e^{\psi}$. For sign patterns $\eta:\iota\to\kappa\to\mathbb Z^\times$ and rows
+$\eta_i=(\eta_{ik})_k\in\mathbb R^\kappa$ one has $-H(\sigma)=\tfrac{\beta N}2\|m(\sigma)\|^2+\sum_ih_i\sigma_i$, so $Z$ is the Hopfield partition sum.
+\end{theorem}
+\begin{proof}
+  \leanok
+Step 1 (identity of the energy). $\sum_k\bigl(\sum_i\eta_{ik}\sigma_i\bigr)^2=N^2\|m(\sigma)\|^2$, so $\tfrac\beta{2N}\sum_k(\sum_i\eta_{ik}\sigma_i)^2=\tfrac{\beta N}2\|m(\sigma)\|^2$.
+Step 2 (the density). By Lemmas~\ref{lem:sg-tal:hop-atoms-conv} and~\ref{lem:sg-tal:hop-scaled-gaussian} the density at $z$ is
+$(a/2\pi)^{d/2}\sum_\sigma w(\sigma)e^{-a\|z-m(\sigma)\|^2/2}$.
+Step 3 (completing the square). With $a=\beta N$ and $a\langle z,m(\sigma)\rangle=\beta\sum_i\sigma_i\langle\eta_i,z\rangle$,
+\[
+\tfrac a2\|m\|^2+\sum_ih_i\sigma_i-\tfrac a2\|z-m\|^2=-\tfrac a2\|z\|^2+\sum_i\sigma_i\bigl(\beta\langle\eta_i,z\rangle+h_i\bigr).
+\]
+Step 4 (the sum over spins). The partition function of non-interacting spins in the fields $Y_i=\beta\langle\eta_i,z\rangle+h_i$ is $2^N\prod_i\cosh Y_i$, and
+$\prod_i\cosh Y_i=e^{\sum_i\log\cosh Y_i}$.
+Step 5 (total mass). The total mass of the convolution is $\sum_\sigma w(\sigma)$ (the Gaussian has mass one), and that of the density is its integral, which gives the integrability of $e^\psi$ and the formula for $Z$.
+\end{proof}
+
+\begin{remark}[Comparison with the book: Section~4.2, (4.31)--(4.34)]\label{rem:sg-tal:hop-hs-comparison}
+\talsource{Section~4.2, (4.31)--(4.34), Lemma~4.2.1}
+The Lean statement holds for arbitrary finite sites, rows in any finite-dimensional real inner product space and site-dependent fields; the book's coordinates $\mathbb R^M$, the distinguished first pattern
+and the constant field are the special case of the bridge \texttt{neg\_hopfieldHamiltonian\_eq\_magnetization}. The hypotheses $N>0$ and $\beta>0$ are those of the real change of variables; they are used for the Gaussian of
+variance $1/(\beta N)$. The density is stated against Lebesgue measure; a general additive Haar measure would change the normalizing constant. Atoms with equal magnetization are summed, so the finite mixture needs
+no injectivity of $\sigma\mapsto m(\sigma)$. Not yet proved here: the one-pattern comparison after (4.34), whose coefficient in the book's prose reads $\beta^2$ where the quadratic coefficient of Lemma~4.1.2 is $\beta/2$.
+\end{remark}
+
+\begin{lemma}[Concavity along lines]\label{lem:sg-tal:hop-concave-line}
+  \lean{concaveOn_of_hasDerivAt_line_nonpos}
+  \leanok
+\talsource{Section~4.2, the passage from (4.36) to concavity of $\psi$}
+Let $C$ be a convex subset of a real vector space and $f$ a real function on the whole space. Suppose that along every line $s\mapsto z+sv$ the function $f$ has a derivative
+$d_1(z+tv,v)$ at $s=t$, the map $s\mapsto d_1(z+sv,v)$ has a derivative $d_2(z+tv,v)$ at $s=t$, and $d_2(z,v)\le0$ for $z\in C$ and every $v$. Then $f$ is concave on $C$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $x,y\in C$ restrict $f$ to the segment $s\mapsto x+s(y-x)$, $s\in[0,1]$. All points of the segment lie in $C$, so the one-variable function has a second derivative that is $\le0$ on $(0,1)$ and is therefore
+concave on $[0,1]$ by the one-variable criterion. Evaluating at the endpoints $0$ and $1$ gives the concavity inequality for the pair $x,y$.
+\end{proof}
+
+\begin{theorem}[Directional derivatives of $\psi$ and its concavity]\label{thm:sg-tal:hop-curvature}
+  \lean{SpinGlasses.hasDerivAt_sum_log_cosh_sub_sq_norm_line,
+        SpinGlasses.hasDerivAt_deriv_sum_log_cosh_sub_sq_norm_line,
+        SpinGlasses.concaveOn_sum_log_cosh_sub_sq_norm}
+  \leanok
+  \uses{lem:sg-tal:hop-concave-line}
+\talsource{Section~4.2, (4.36) and (4.42)}
+Let $\eta_i\in E$ be finitely many rows in a real inner product space, $h_i\in\mathbb R$, and $\beta,a\in\mathbb R$. Put
+$\psi_a(z)=\sum_i\log\cosh(\beta\langle\eta_i,z\rangle+h_i)-\frac a2\|z\|^2$ and $q=1-\tanh^2$. Then
+\[
+\frac{d}{dt}\psi_a(z+tv)=\sum_i\beta\langle\eta_i,v\rangle\tanh(\beta\langle\eta_i,z+tv\rangle+h_i)-a\langle z+tv,v\rangle,\qquad
+\frac{d^2}{dt^2}\psi_a(z+tv)=\beta^2\sum_i q\bigl(\beta\langle\eta_i,z+tv\rangle+h_i\bigr)\langle\eta_i,v\rangle^2-a\|v\|^2 .
+\]
+Hence if $\beta^2\sum_i q(\beta\langle\eta_i,z\rangle+h_i)\langle\eta_i,v\rangle^2\le a\|v\|^2$ for all $z$ in a convex set $C$ and all $v$, then $\psi_a$ is concave on $C$. Because
+$\psi_a+\frac D2\|z\|^2=\psi_{a-D}$, the same statement with $a-D$ gives concavity of $\psi_a+\frac D2\|z\|^2$, that is, concavity with a margin $D$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative of $x\mapsto\log\cosh x$ is $\tanh$, and that of $\tanh$ is $q$. The map $s\mapsto\langle\eta_i,z+sv\rangle$ is affine with slope $\langle\eta_i,v\rangle$ and
+$\frac{d}{ds}\|z+sv\|^2=2\langle z+sv,v\rangle$. The chain rule gives the first formula, and differentiating it once more gives the second. The concavity claim is
+Lemma~\ref{lem:sg-tal:hop-concave-line} with $d_2$ the second derivative.
+\end{proof}
+
+\begin{remark}[Scope of the curvature statements]\label{rem:sg-tal:hop-curvature-scope}
+The three statements hold for any finite family of rows in any real inner product space (finite dimension is not used), any real $\beta$ and $a$ and any fields. The sign pattern, the
+distribution of the rows and $N$ enter only through the hypothesis of the concavity statement; in the Hopfield model $a=\beta N$. The probabilistic input, namely that the quadratic form in the
+hypothesis is bounded with high probability uniformly over $z$ in the relevant set, is Proposition~4.2.6 and is not yet formalized.
+\end{remark}
+
+\begin{lemma}[Scalar bounds for the positive root, Lemma~4.2.5]\label{lem:sg-tal:hop-root-bounds}
+  \lean{Real.one_sub_tanh_sq_le_four_mul_exp_neg,
+        Real.le_of_tanh_root_of_le,
+        Real.mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root,
+        Real.mul_one_sub_sq_le_of_root,
+        Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_tanh_sq,
+        Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root}
+  \leanok
+  \uses{lem:sg-tal:hop-residual-concave}
+\talsource{Section~4.2, Lemma~4.2.5, (4.37)--(4.39)}
+Let $h\ge0$ and let $m>0$ solve $m=\tanh(\beta m+h)$.
+\begin{enumerate}
+\item (monotonicity, (4.39)) If $0<\beta\le\beta'$, $0\le h\le h'$ and $m'>0$ solves $m'=\tanh(\beta'm'+h')$, then $m\le m'$.
+\item ((4.37)) Let $m_2>0$ solve $m_2=\tanh(2m_2)$. If $\beta\ge2$ then $\beta(1-m^2)\le4\beta e^{-2\beta m_2}\le\dfrac4{e\,m_2}e^{-\beta m_2}$.
+\item ((4.38), lower bound) If $\beta>0$, then $1-\beta(1-m^2)\ge\frac23m^2$. If $\beta\ge1$ then trivially $1-\beta(1-m^2)\le m^2$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) If $m'<m$ then the residual $t\mapsto\tanh(\beta't+h')-t$ is negative at $m$ (it is negative to the right of its positive root $m'$), while monotonicity of $\tanh$ gives
+$\tanh(\beta'm+h')\ge\tanh(\beta m+h)=m$, a contradiction.
+(2) Put $y=\beta m+h$. By (1), $m\ge m_2$. Since $1-\tanh^2y=\cosh^{-2}y\le4e^{-2y}$ and $y\ge\beta m_2$, we get the first bound. For the second, $x e^{-x}\le e^{-1}$ with $x=\beta m_2$ gives
+$\beta e^{-2\beta m_2}\le(e\,m_2)^{-1}e^{-\beta m_2}$.
+(3) Put $y=\beta m+h>0$ and $T=\tanh y=m$. The function $k(y)=T-\frac23T^3-y(1-T^2)$ has $k(0)=0$ and $k'(y)=2T(1-T^2)(y-T)\ge0$ for $y\ge0$, because $\tanh y\le y$. Hence
+$y(1-T^2)\le T-\frac23T^3$. Since $\beta T=\beta m\le y$, dividing by $T>0$ yields $\beta(1-T^2)\le1-\frac23T^2$.
+\end{proof}
+
+\begin{remark}[Comparison with the book: Lemma~4.2.5]\label{rem:sg-tal:hop-root-bounds-comparison}
+\talsource{Section~4.2, Lemma~4.2.5}
+The statements are scalar and do not use the model. The constants are explicit: the exponential rate in (2) is $m_2>0$, the positive root at $(\beta,h)=(2,0)$, which exists by Section~4.1, instead of a
+universal unspecified $L$. The lower bound (3) is proved by monotonicity of the explicit function $k$ and avoids the inverse hyperbolic tangent; it needs only $\beta>0$, $h\ge0$ and positivity of the
+root, not $\beta>1$. The book's denominator rewrite through $\tanh x\cosh^2x$ is not used.
 \end{remark}
