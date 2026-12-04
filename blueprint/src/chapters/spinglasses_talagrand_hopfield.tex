@@ -261,16 +261,34 @@ $\log2+F(t_{N,j_N})-\log(L\sqrt N)/N$. Both error terms tend to $0$.
 \end{proof}
 
 \begin{theorem}[Pressure of the Curie--Weiss model]\label{thm:sg-tal:hop-pressure}
+  \lean{tendsto_inv_mul_log_of_le_of_le_sqrt_mul,
+        SpinGlasses.sum_exp_sq_add_exponent_eq,
+        SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn,
+        SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add}
+  \leanok
+  \uses{prop:sg-tal:hop-partition-grouping}
 \talsource{Section~4.1, (4.7), (4.12), (4.13)}
-For every real $\beta,h$, $\dfrac1N\log Z_N(\beta,h)\to\log2+\max_{t\in[-1,1]}F_{\beta,h}(t)$ as $N\to\infty$. If $h\ge0$ and a
-maximizer $m$ is as in Proposition~\ref{prop:sg-tal:hop-maximizers}, the limit equals $\log2+b^*$ with $b^*$ from
-Lemma~\ref{lem:sg-tal:hop-legendre}.
+For every real $\beta,h$, $\dfrac1N\log Z_N(\beta,h)\to\log2+\max_{t\in[-1,1]}F_{\beta,h}(t)$ as $N\to\infty$, that is,
+the supremum over $[-1,1]$ of $\varphi(t)=\beta t^2/2+ht+\operatorname{binEntropy}\bigl(\frac{1+t}2\bigr)=\log2+F_{\beta,h}(t)$.
 \end{theorem}
 \begin{proof}
-By Proposition~\ref{prop:sg-tal:hop-partition-grouping}, $Z_N=\sum_j\binom Nj\exp(N(F+\mathcal I)(t_{N,j}))$, since
-$F+\mathcal I=\beta t^2/2+ht$. Apply Theorem~\ref{thm:sg-tal:hop-log-sum-limit} with a maximizer from compactness.
-Lemma~\ref{lem:sg-tal:hop-legendre} identifies the value. Only $N\ge1$ is used, which avoids the empty system.
+Let $t_0$ maximize the continuous function $\varphi$ on the compact interval. By Proposition~\ref{prop:sg-tal:hop-partition-grouping}
+with $c=\beta/(2N)$, $E_j=N\varphi(t_j)\le N\varphi(t_0)$ for $t_j=(2j-N)/N\in[-1,1]$, so $Z_N\le(N+1)e^{N\varphi(t_0)}$ and
+$e^{N\varphi(t_j)}\le L\sqrt N\,Z_N$ for every $j$. Take $j=j_N=\lfloor N(1+t_0)/2\rfloor$, so that $t_{j_N}\in[t_0-2/N,t_0]$ and
+$\varphi(t_{j_N})\to\varphi(t_0)$. Then, for $N\ge1$,
+\[
+\varphi(t_{j_N})-\frac{\log L+\frac12\log N}N\le\frac{\log Z_N}N\le\frac{\log2+\log N}N+\varphi(t_0),
+\]
+(using $N+1\le2N$), and both sides tend to $\varphi(t_0)$ because $\log N/N\to0$. Only $N\ge1$ is used, which avoids the empty system.
 \end{proof}
+
+\begin{proposition}[The value of the pressure]\label{prop:sg-tal:hop-pressure-value}
+\talsource{Section~4.1, (4.12), (4.13), (4.27)}
+If $h\ge0$ and $m$ is a maximizer as in Proposition~\ref{prop:sg-tal:hop-maximizers}, the limit of Theorem~\ref{thm:sg-tal:hop-pressure}
+equals $\log2+b^*$ with $b^*$ from Lemma~\ref{lem:sg-tal:hop-legendre}. (For a positive root $m$ this is
+Corollary~\ref{cor:sg-tal:hop-pressure-from-412}, which uses Lemma~4.1.2 instead; the identification of the maximizers of $F$ with the roots is
+not yet formalized.)
+\end{proposition}
 
 \begin{theorem}[Concentration of the Gibbs measure]\label{thm:sg-tal:hop-concentration}
 \talsource{Section~4.1, (4.14) and the discussion after it}
@@ -481,7 +499,7 @@ $0\le\log A_N\le\log(2\sqrt{\beta/(2c)})=:K$, and $\log Z_N-N(\log2+\Phi(m))=\lo
 \end{proof}
 
 \begin{corollary}[Pressure from Lemma~4.1.2]\label{cor:sg-tal:hop-pressure-from-412}
-  \lean{SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add}
+  \lean{SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_root}
   \leanok
   \uses{thm:sg-tal:hop-lemma-412}
 \talsource{Section~4.1, (4.7) and (4.27)}

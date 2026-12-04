@@ -124,7 +124,7 @@ theorem abs_log_sum_exp_sq_add_sub_le {β h m : ℝ} (hβ : 0 < β) (hh : 0 ≤ 
 /-- **The pressure limit (4.7) from Lemma 4.1.2** for `β > 0`, `h ≥ 0` and a positive root `m` of
 `m = tanh (β m + h)`: `N⁻¹ log Z_N → log 2 + b*`, where `b* = log cosh (β m + h) - β m² / 2` and
 `Z_N` is the Curie--Weiss partition function of `N` spins. -/
-theorem tendsto_inv_mul_log_sum_exp_sq_add {β h m : ℝ} (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
+theorem tendsto_inv_mul_log_sum_exp_sq_add_of_root {β h m : ℝ} (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
     (hroot : Real.tanh (β * m + h) = m) :
     Filter.Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
         Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))))
