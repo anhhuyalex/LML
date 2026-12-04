@@ -235,7 +235,8 @@ theorem measureReal_exists_card_le_sum_sq_inner_gt_le_of_load {Ω ι κ : Type*}
   · refine le_trans (measureReal_mono (s₂ := ∅) ?_ (measure_ne_top _ _))
       (by rw [measureReal_empty]; positivity)
     rintro ω ⟨J, -, v, hv⟩
-    have hM0 : Fintype.card κ = 0 := by exact_mod_cast (by simpa using hload : (Fintype.card κ : ℝ) ≤ 0)
+    have hM0 : Fintype.card κ = 0 :=
+      Nat.le_zero.1 (by exact_mod_cast (by simpa using hload : (Fintype.card κ : ℝ) ≤ 0))
     have : IsEmpty κ := Fintype.card_eq_zero_iff.1 hM0
     have hv0 : v = 0 := Subsingleton.elim v 0
     simp [hv0] at hv
@@ -245,8 +246,8 @@ theorem measureReal_exists_card_le_sum_sq_inner_gt_le_of_load {Ω ι κ : Type*}
       rintro ω ⟨J, hJ, v, hv⟩
       rw [Nat.le_zero, Finset.card_eq_zero] at hJ
       subst hJ
-      simp only [Finset.sum_empty, Nat.cast_zero, mul_zero, Real.sqrt_zero, zero_mul, max_self,
-        add_zero] at hv
+      simp only [Finset.sum_empty, Nat.cast_zero, mul_zero, Real.sqrt_zero, zero_mul] at hv
+      have : 0 ≤ (0 + 1280 * max (Fintype.card ι * a ^ 2) 0) * ‖v‖ ^ 2 := by positivity
       linarith
     · have hNpos : 0 < Fintype.card ι := hN₀pos.trans_le hN₀N
       set N : ℝ := (Fintype.card ι : ℝ) with hNdef
@@ -298,7 +299,11 @@ theorem measureReal_exists_card_le_sum_sq_inner_gt_le_of_load {Ω ι κ : Type*}
         (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))
         J' hJ'norm v
       rw [hJ'c] at hsq
-      have hsub := Finset.sum_le_sum_of_subset_of_nonneg hJJ' fun i _ _ => sq_nonneg _
+      have hsub : ∑ i ∈ J, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
+            EuclideanSpace ℝ κ), v⟫ ^ 2 ≤
+          ∑ i ∈ J', ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
+            EuclideanSpace ℝ κ), v⟫ ^ 2 :=
+        Finset.sum_le_sum_of_subset_of_nonneg hJJ' fun i _ _ => sq_nonneg _
       have h8s : 8 * s = 1280 * max A B := by rw [hsdef]; ring
       rw [h8s] at hsq
       linarith

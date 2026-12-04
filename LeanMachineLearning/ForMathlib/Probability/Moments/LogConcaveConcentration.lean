@@ -104,10 +104,9 @@ theorem ConcaveOn.add_mul_norm_sq_linear_contractive {E F : Type*} [NormedAddCom
     ConcaveOn ℝ C fun z => g z + t * ‖L z‖ ^ 2 + (κ - δ) * ‖z‖ ^ 2 := by
   have hadd := hg.add ((concaveOn_mul_norm_sq_linear_sub_mul_norm_sq L hL ht htδ).subset
     (Set.subset_univ C) hg.1)
-  refine ⟨hadd.1, fun x hx y hy a b ha hb hab => ?_⟩
-  have h := hadd.2 hx hy ha hb hab
-  simp only [Pi.add_apply, smul_eq_mul] at h
-  linarith
+  convert hadd using 2 with z
+  simp only [Pi.add_apply]
+  ring
 
 namespace MeasureTheory
 

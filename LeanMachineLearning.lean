@@ -743,6 +743,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Part
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SpinCounts
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Curvature
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavity

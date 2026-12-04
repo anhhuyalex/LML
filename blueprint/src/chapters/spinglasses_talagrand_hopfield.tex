@@ -676,7 +676,8 @@ $c^{-d}=a^{d/2}$, $c^{-2}=a$.
   \lean{SpinGlasses.neg_hamiltonian_sub_eq_exponent,
         SpinGlasses.neg_hopfieldHamiltonian_eq_magnetization,
         SpinGlasses.hopfield_gibbs_conv_gaussian_eq_withDensity,
-        SpinGlasses.integrable_exp_and_sum_exp_eq_integral}
+        SpinGlasses.integrable_exp_and_sum_exp_eq_integral,
+        SpinGlasses.sum_exp_sq_add_eq_sqrt_mul_integral_exp_of_convolution}
   \leanok
   \uses{lem:sg-tal:hop-atoms-conv, lem:sg-tal:hop-scaled-gaussian, lem:sg-tal:hop-gaussian-identity}
 \talsource{Section~4.2, (4.31)--(4.34), Lemma~4.2.1}
@@ -686,7 +687,7 @@ variance $1/(\beta N)$ has Lebesgue density
 z\mapsto\Bigl(\frac{\beta N}{2\pi}\Bigr)^{d/2}2^N e^{\psi(z)} .
 \]
 In particular $e^{\psi}$ is integrable and $Z=\sum_\sigma w(\sigma)=(\beta N/2\pi)^{d/2}2^N\int e^{\psi}$. For sign patterns $\eta:\iota\to\kappa\to\mathbb Z^\times$ and rows
-$\eta_i=(\eta_{ik})_k\in\mathbb R^\kappa$ one has $-H(\sigma)=\tfrac{\beta N}2\|m(\sigma)\|^2+\sum_ih_i\sigma_i$, so $Z$ is the Hopfield partition sum.
+$\eta_i=(\eta_{ik})_k\in\mathbb R^\kappa$ one has $-H(\sigma)=\tfrac{\beta N}2\|m(\sigma)\|^2+\sum_ih_i\sigma_i$, so $Z$ is the Hopfield partition sum; at $E=\mathbb R$, $\eta_i=1$, $h_i=h$ this recovers (4.29).
 \end{theorem}
 \begin{proof}
   \leanok
@@ -699,7 +700,7 @@ Step 3 (completing the square). With $a=\beta N$ and $a\langle z,m(\sigma)\rangl
 \]
 Step 4 (the sum over spins). The partition function of non-interacting spins in the fields $Y_i=\beta\langle\eta_i,z\rangle+h_i$ is $2^N\prod_i\cosh Y_i$, and
 $\prod_i\cosh Y_i=e^{\sum_i\log\cosh Y_i}$.
-Step 5 (total mass). The total mass of the convolution is $\sum_\sigma w(\sigma)$ (the Gaussian has mass one), and that of the density is its integral, which gives the integrability of $e^\psi$ and the formula for $Z$.
+Step 5 (total mass and one-pattern check). The total mass of the convolution is $\sum_\sigma w(\sigma)$ (the Gaussian has mass one), and that of the density is its integral, which gives the integrability of $e^\psi$ and the formula for $Z$. Specializing $Z$ to $E=\mathbb R$, $\eta_i=1$, $h_i=h$ gives (4.29).
 \end{proof}
 
 \begin{remark}[Comparison with the book: Section~4.2, (4.31)--(4.34)]\label{rem:sg-tal:hop-hs-comparison}
@@ -709,7 +710,7 @@ and the constant field are the special case of the bridge \texttt{neg\_hopfieldH
 variance $1/(\beta N)$. The density is stated against Lebesgue measure; a general additive Haar measure would change the normalizing constant. Atoms with equal magnetization are summed, so the finite mixture needs
 no injectivity of $\sigma\mapsto m(\sigma)$. The density of Theorem~\ref{thm:sg-tal:hop-hs-density} is for the unnormalized image of the spin weights.
 The book divides it by $Z$ to obtain the probability density; that normalized statement is Theorem~\ref{thm:sg-tal:hop-hs-density-prob}, which is stated for the Gibbs measure \texttt{count.tilted} of the Hopfield Hamiltonian pushed forward by the magnetization map.
-Also open: the one-pattern comparison after (4.34), whose coefficient in the book's prose reads $\beta^2$ where the quadratic coefficient of Lemma~4.1.2 is $\beta/2$.
+In the one-pattern comparison after (4.34), the book's prose writes $\beta^2 z^2/2$ where Lemma~4.1.2 and \texttt{sum\_exp\_sq\_add\_eq\_sqrt\_mul\_integral\_exp\_of\_convolution} have $\beta z^2/2$.
 \end{remark}
 
 \begin{lemma}[Concavity along lines]\label{lem:sg-tal:hop-concave-line}
@@ -917,7 +918,7 @@ On the canonical space of fully independent uniform arrays $\eta$, the array $\e
         SpinGlasses.measureReal_not_concaveOn_univ_le_of_beta_lt_one,
         ProbabilityTheory.inner_apply_sum_rankOne_sub}
   \leanok
-  \uses{thm:sg-tal:hop-sign-gram-pivot, cor:sg-tal:hop-concave}
+  \uses{thm:sg-tal:hop-sign-gram-pivot, thm:sg-tal:hop-curvature}
 \talsource{Section~4.2, Theorem~4.2.4}
 Let $\psi(z)=\sum_{i\le N}\log\cosh(\beta\langle\eta_i,z\rangle+h_i)-\frac{\beta N}2\|z\|^2$.
 \emph{Deterministic part.} If $\sum_i\langle\eta_i,v\rangle^2\le N(1+\rho)\|v\|^2$ for all $v$ and $2\kappa\le\beta(1-\beta(1+\rho))$, then $\psi+\kappa N\|\cdot\|^2$ is concave.
@@ -925,7 +926,7 @@ Let $\psi(z)=\sum_{i\le N}\log\cosh(\beta\langle\eta_i,z\rangle+h_i)-\frac{\beta
 \end{theorem}
 \begin{proof}
   \leanok
-By Corollary~\ref{cor:sg-tal:hop-concave} with $a=N(\beta-2\kappa)$ it is enough that $\beta^2\sum_i\langle\eta_i,v\rangle^2(1-\tanh^2)\le a\|v\|^2$. Since $1-\tanh^2\le1$ and $\sum_i\langle\eta_i,v\rangle^2\le N(1+\rho)\|v\|^2$, this holds when $\beta^2(1+\rho)\le\beta-2\kappa$. For the probability take $\rho=1-\beta$, so that $\kappa=\beta\rho^2/2$ satisfies the condition with equality. By Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} with $J$ all rows and $s=N\rho/8$, $\|\sum_i(R_i\otimes R_i-\mathrm{id})\|\le N\rho$ fails with probability at most $4\cdot25^M\exp(-\min(N\rho^2/102400,N\rho/128))$. On the complement $\sum_i\langle R_i,v\rangle^2=\langle v,Tv\rangle+N\|v\|^2\le N(1+\rho)\|v\|^2$. Since $25\le e^4$, the load condition gives $25^M\le\exp(N\rho^2/204800)$, hence the bound $4\exp(-N\rho^2/204800)\le K\exp(-N/K)$.
+By Theorem~\ref{thm:sg-tal:hop-curvature} with $a=N(\beta-2\kappa)$ it is enough that $\beta^2\sum_i\langle\eta_i,v\rangle^2(1-\tanh^2)\le a\|v\|^2$. Since $1-\tanh^2\le1$ and $\sum_i\langle\eta_i,v\rangle^2\le N(1+\rho)\|v\|^2$, this holds when $\beta^2(1+\rho)\le\beta-2\kappa$. For the probability take $\rho=1-\beta$, so that $\kappa=\beta\rho^2/2$ satisfies the condition with equality. By Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} with $J$ all rows and $s=N\rho/8$, $\|\sum_i(R_i\otimes R_i-\mathrm{id})\|\le N\rho$ fails with probability at most $4\cdot25^M\exp(-\min(N\rho^2/102400,N\rho/128))$. On the complement $\sum_i\langle R_i,v\rangle^2=\langle v,Tv\rangle+N\|v\|^2\le N(1+\rho)\|v\|^2$. Since $25\le e^4$, the load condition gives $25^M\le\exp(N\rho^2/204800)$, hence the bound $4\exp(-N\rho^2/204800)\le K\exp(-N/K)$.
 \end{proof}
 \begin{remark}[Comparison with the book, Theorem~4.2.4]\label{rem:sg-tal:hop-concave-beta-lt-one}
 The book writes $\kappa=\beta(1-\beta)^2$, but $D^2\psi\le-\beta(1-\beta)^2N\|v\|^2$ only gives concavity of $\psi+\kappa N\|z\|^2$ for $\kappa\le\beta(1-\beta)^2/2$, because the second derivative of $\kappa N\|z\|^2$ is $2\kappa N\|v\|^2$. The Lean statement uses $\kappa=\beta(1-\beta)^2/2$. The universal constant $L=819200$ and $K$ are explicit; the book's ``$\alpha\le(\beta-1)^2/L$'' is the load hypothesis. No scalar root is needed since $1-\tanh^2\le1$.
@@ -1012,7 +1013,7 @@ Then $z\mapsto\sum_i\log\cosh(\beta\langle\eta_i,z\rangle+h)-\frac{\beta N}2\|z\
 \end{theorem}
 \begin{proof}
   \leanok
-Let $z$ be in the ball, $w=z-me$, so $\|w\|\le r$ and $\langle\eta_i,z\rangle=m+\langle\eta_i,w\rangle$. Rows with $|\langle\eta_i,w\rangle|<s$ have $q_i\le d$, all rows have $q_i\le d+e'$, hence $\sum_iq_i\langle\eta_i,v\rangle^2\le d\sum_i\langle\eta_i,v\rangle^2+e'\sum_{i\in B}\langle\eta_i,v\rangle^2$ with $B=\{i:s\le|\langle\eta_i,w\rangle|\}$. Since $b\|w\|\le br\le s$, $B$ is contained in $\{i:b\|w\|\le|\langle\eta_i,w\rangle|\}$ (if $w=0$, $B=\emptyset$), so the second sum is at most $A\|v\|^2$. Thus $\beta^2\sum_iq_i\langle\eta_i,v\rangle^2\le\beta^2(d(1+\rho)N+e'A)\|v\|^2\le N(\beta-2\kappa)\|v\|^2$, and Corollary~\ref{cor:sg-tal:hop-concave} gives concavity on the convex ball.
+Let $z$ be in the ball, $w=z-me$, so $\|w\|\le r$ and $\langle\eta_i,z\rangle=m+\langle\eta_i,w\rangle$. Rows with $|\langle\eta_i,w\rangle|<s$ have $q_i\le d$, all rows have $q_i\le d+e'$, hence $\sum_iq_i\langle\eta_i,v\rangle^2\le d\sum_i\langle\eta_i,v\rangle^2+e'\sum_{i\in B}\langle\eta_i,v\rangle^2$ with $B=\{i:s\le|\langle\eta_i,w\rangle|\}$. Since $b\|w\|\le br\le s$, $B$ is contained in $\{i:b\|w\|\le|\langle\eta_i,w\rangle|\}$ (if $w=0$, $B=\emptyset$), so the second sum is at most $A\|v\|^2$. Thus $\beta^2\sum_iq_i\langle\eta_i,v\rangle^2\le\beta^2(d(1+\rho)N+e'A)\|v\|^2\le N(\beta-2\kappa)\|v\|^2$, and Theorem~\ref{thm:sg-tal:hop-curvature} gives concavity on the convex ball.
 \end{proof}
 
 \begin{theorem}[Local concavity with failure probability]\label{thm:sg-tal:hop-local-concave-prob}
@@ -1071,6 +1072,38 @@ Let $m_2>0$ solve $m_2=\tanh(2m_2)$ and $\beta_0=\max(2,64/m_2^2)$. Take $a^2=1/
 \end{proof}
 \begin{remark}[Comparison with the book, Theorem~4.2.2]\label{rem:sg-tal:hop-local-concave}
 \emph{Book hypotheses.} The book assumes $\beta>1$, $h\ge0$, a root $m>0$, the first pattern equal to $1$, $M\le\alpha N$ with $\alpha$ small, and obtains concavity on the ball of radius $m/(L(1+\log\beta))$ around $m e_1$ for $\psi+\kappa N\|\cdot\|^2$, with probability $1-K\exp(-N/K)$. \emph{Lean.} The statement above has the same shape, with $\alpha=m^4/(L\beta)$ explicit, $L$ universal, $\kappa$ depending on $\beta$ alone (through $m_0$, the root at $h=0$, which is $\le m$ for every $h\ge0$ by monotonicity) and $K$ depending on $\beta$ and $m$ (hence on $h$). The first pattern being deterministic is a hypothesis of the transport lemma (the book obtains it from the sign-change symmetry, Lemma~\ref{lem:sg-tal:hop-first-pattern-law}). \emph{Choices.} The book's two regimes are the two cases $\beta\ge\beta_0=\max(2,64/m_2^2)$ and $\beta<\beta_0$; all constants ($800\,A$ in Proposition~4.2.6, $819200$, $9612$, $3204$) are explicit and are not optimized. The radius is the minimum of the two regime radii, using that concavity on a ball implies concavity on any smaller ball (Lean: \verb|measureReal_not_concaveOn_mono| for any convex subset of any real vector space). The deterministic Lean statements hold in any real inner product space with finitely many rows; only the probabilistic part uses sign entries and $\mathbb R^M=\mathrm{EuclideanSpace}\ \mathbb R\ \kappa$. The $m^4$ in the load is where the book writes $\alpha$ small depending on $m$; $h\ge0$ is needed for the root bounds. Large $\beta$: no hypothesis $\beta\ge2$ is assumed; it follows from $\beta\ge64/m_2^2$ and $m_2<1$.
+\end{remark}
+
+\begin{theorem}[Tilted curvature and Maurey overlap moments for Theorems~4.2.2 and~4.2.4]\label{thm:sg-tal:hop-curvature-concentration}
+  \lean{ConcaveOn.midpoint_gap_le_neg,
+        concaveOn_mul_norm_sq_linear_sub_mul_norm_sq,
+        ConcaveOn.add_mul_norm_sq_linear_contractive,
+        ConcaveOn.integral_sub_integral_pow_le_of_lipschitz,
+        SpinGlasses.abs_norm_sq_linear_sub_le,
+        SpinGlasses.integrable_exp_sum_log_cosh_add_linear_norm_sq,
+        SpinGlasses.integrableOn_exp_sum_log_cosh_add_linear_norm_sq_of_subset_closedBall,
+        SpinGlasses.concaveOn_sum_log_cosh_add_norm_sq_tilted_of_le,
+        SpinGlasses.integral_sub_integral_pow_le_tilted_of_concaveOn,
+        SpinGlasses.exists_const_not_concaveOn_closedBall_sqrt_le,
+        SpinGlasses.exists_const_measureReal_not_maurey_closedBall_sqrt_le,
+        SpinGlasses.abs_sum_filter_ne_sq_sub_le_of_mem_closedBall,
+        SpinGlasses.measureReal_not_maurey_univ_le_of_beta_lt_one}
+  \leanok
+  \uses{thm:sg-tal:hop-local-concave, thm:sg-tal:hop-concave-beta-lt-one}
+\talsource{Section~4.5, (4.125), (4.128)--(4.129), and Exercise~4.1.3}
+In any real inner product space $E$, if $z\mapsto g(z)+\kappa\|z\|^2$ is concave on a convex measurable set $C$, then $-g$ satisfies the midpoint gap $\kappa\|(x-y)/2\|^2\le(-g(x)-g(y))/2+g((x+y)/2)$ and the measure $(\mu_0|_C).\mathrm{tilted}(g)$ satisfies Maurey's $2k$-moment bound for Lipschitz observables. Adding $t\|Tz\|^2+\langle u,z\rangle$ for a linear contraction $T$ and $0\le t\le\delta$ preserves concavity with margin $\kappa-\delta$. Consequently:
+\begin{enumerate}
+\item For $\beta>1$, Theorem~\ref{thm:sg-tal:hop-local-concave} restricts via $1+\log\beta\le2\sqrt\beta$ to the Section~4.5 ball $B=\bar B(me_{k_0},m/(L\sqrt\beta))$ of (4.125). Outside probability $K\exp(-N/K)$ ($N>0$), for every $0\le t\le\kappa'/2$ and every $A$-Lipschitz $f$ on $B$, the tilted law $(\mathrm{vol}|_B).\mathrm{tilted}(\psi+tNU_{1,1})$ satisfies $\int(f-\int f)^{2k}\le4(16kA^2/(\kappa' N))^k$; on $B$, $U_{1,1}(z)=\sum_{k\ne k_0}z_k^2$ is $4$-Lipschitz.
+\item For $0<\beta<1$ (Exercise~4.1.3) and $M\le(1-\beta)^2N/819200$ ($N>0$), outside probability $K\exp(-N/K)$, for every $0\le t\le\beta(1-\beta)^2/4$, $u\in\mathbb R^M$, and $A$-Lipschitz $f$ on $\mathbb R^M$, $\exp(\psi+tNU_{1,1}+\langle u,\cdot\rangle)$ is integrable and $\mathrm{vol}.\mathrm{tilted}(\psi+tNU_{1,1}+\langle u,\cdot\rangle)$ satisfies $\int(f-\int f)^{2k}\le4(8kA^2/(\frac14\beta(1-\beta)^2 N))^k$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Strong concavity gives the midpoint gap of $-g$ via \texttt{strongConcaveOn\_iff\_convex}. For a linear contraction $T$ and $0\le t\le\delta$, $\delta\|z\|^2-t\|Tz\|^2\ge0$ is a nonnegative quadratic form, hence convex by the parallelogram identity, so $t\|Tz\|^2-\delta\|z\|^2$ is concave on the whole space; adding it and the affine functional $\langle u,\cdot\rangle$ gives margin $\kappa-\delta$. Applying Maurey's inequality on $C$ with $\delta=\kappa/2$ bounds the $2k$-moment. For $\beta>1$, $\log\beta=2\log\sqrt\beta\le2(\sqrt\beta-1)$ shrinks the ball of Theorem~\ref{thm:sg-tal:hop-local-concave} to (4.125), where continuity yields integrability on compact balls and $|U_{1,1}(x)-U_{1,1}(y)|\le(\|x\|+\|y\|)\|x-y\|\le4\|x-y\|$. For $0<\beta<1$, $t<\beta/2$ ensures whole-space integrability against a confining Gaussian polynomial bound, and Theorem~\ref{thm:sg-tal:hop-concave-beta-lt-one} supplies concavity on $\mathbb R^M$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, (4.125), (4.128)--(4.129) and Exercise~4.1.3]\label{rem:sg-tal:hop-curvature-concentration}
+The midpoint gap, contractive-tilt stability, Lipschitz norm-square difference and Maurey bridge are proved for general real inner product spaces, arbitrary finite rows, arbitrary Haar measures $\mu_0$, and arbitrary linear contractions $T$. Restricting Theorem~\ref{thm:sg-tal:hop-local-concave} to the $\sqrt\beta$-ball doubles the universal constant $L$ (with $L\ge2$ so the radius is at most $1$ and $U_{1,1}$ is $4$-Lipschitz). In the high-temperature case $0<\beta<1$, $(1-\beta)^2\le1$ automatically places $0\le t\le\beta(1-\beta)^2/4$ below $\beta/2$, giving global integrability on $\mathbb R^M$ without restricting to a ball.
 \end{remark}
 
 \section{Section 4.3: the Bovier--Gayrard localization theorem (Talagrand Section~4.3)}\label{sec:sg-tal:hop-bovier-gayrard}
@@ -1291,3 +1324,35 @@ Let the first pattern be identically $1$ and the other sign entries independent 
   \leanok
 Apply the pivot-one bound of Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} with $J$ the set of all $M$ columns and tolerance $t=160Na$, so $8t=1280Na$; the failure probability is at most $4\cdot25^M\exp(-\min(t^2/(1600N),t/16))$. For $a\le1$ one has $\min(t^2/(1600N),t/16)\ge10Na^2$, and $25^M\le e^{4M}\le e^{4Na^2}$ by the load assumption, so the bound is at most $4\exp(4Na^2-10Na^2)=4\exp(-6Na^2)$.
 \end{proof}
+
+\begin{theorem}[Cardinality-bounded row-subset bound, Proposition~A.9.5 and (A.60)]\label{thm:sg-tal:hop-sign-gram-card-le}
+  \lean{SpinGlasses.measureReal_exists_card_le_sum_sq_inner_gt_le_of_load}
+  \leanok
+  \uses{thm:sg-tal:hop-sign-gram-pivot, lem:sg-tal:hop-selection-estimates}
+\talsource{Appendix~A.9, Proposition~A.9.5, (A.60)}
+Let the first pattern be identically $1$ and the other entries independent uniform signs. Suppose $a\ge0$, $N_0\le N$, $N_0\log(eN/N_0)\le Na^2$ (when $N_0>0$), and $M\le Na^2$. Then outside probability at most $4\exp(-Na^2)$, for every subset $J\subseteq\iota$ with $|J|\le N_0$ and every $v\in\mathbb R^M$,
+\[
+\sum_{i\in J}\langle\eta_i,v\rangle^2\le\bigl(N_0+1280\max(Na^2,\sqrt{NN_0}\,a)\bigr)\|v\|^2.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The cases $a=0$ (forcing $M=0$) and $N_0=0$ (forcing $J=\emptyset$) give empty failure events. For $a>0$ and $N_0>0$, set $A=Na^2$, $B=\sqrt{NN_0}\,a$, and $s=160\max(A,B)$. Then $\binom{N}{N_0}\le(eN/N_0)^{N_0}\le e^A$, $25^M\le e^{4A}$, and $\min(s^2/(1600N_0),s/16)\ge10A$, so Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} at size $N_0$ bounds the failure probability by $4\exp(A+4A-10A)\le4\exp(-A)$. Extending any $J$ with $|J|\le N_0$ to a subset $J'$ of size $N_0$ and using nonnegativity of $\langle\eta_i,v\rangle^2$ gives the stated quadratic bound.
+\end{proof}
+
+\begin{theorem}[Uniform bound on the magnetization norm at load $M\le N$]\label{thm:sg-tal:hop-magnetization-norm}
+  \lean{ProbabilityTheory.norm_sum_smul_sq_le_of_sum_sq_inner_le,
+        SpinGlasses.measureReal_exists_norm_sq_magnetization_gt_le}
+  \leanok
+  \uses{thm:sg-tal:hop-sign-gram-load}
+\talsource{Section~4.5, proof of Proposition~4.5.12}
+If $\sum_i c_i^2\le B$ and $\sum_i\langle X_i,x\rangle^2\le A\|x\|^2$ for all $x$ ($A\ge0$) in a real inner product space, then $\|\sum_ic_iX_i\|^2\le BA$. Consequently, in the first-pattern model with $M\le N$, outside probability at most $4\exp(-6N)$, every spin configuration $\sigma\in\Sigma_N$ satisfies $\|m(\sigma)\|^2=\sum_km_k(\sigma)^2\le1281$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $w=\sum_ic_iX_i$. By Cauchy--Schwarz, $\|w\|^4=(\sum_ic_i\langle X_i,w\rangle)^2\le(\sum_ic_i^2)(\sum_i\langle X_i,w\rangle^2)\le BA\|w\|^2$, giving $\|w\|^2\le BA$. Apply this with $c_i=\sigma_i/N$ ($\sum_ic_i^2=1/N$ for $N>0$, and the $N=0$ case is vacuous) and Theorem~\ref{thm:sg-tal:hop-sign-gram-load} at $a=1$, where $A=1281\,N$.
+\end{proof}
+
+\begin{remark}[Scope of Appendix~A.9 and Proposition~4.5.12 bounds]\label{rem:sg-tal:hop-appendix-scope}
+Proposition~A.9.5 in the book assumes $0<a<1$; the Lean proof holds for all $a\ge0$ using $s=160\max(Na^2,\sqrt{NN_0}\,a)$, and handles $a=0$ and $N_0=0$ directly. For Proposition~4.5.12, the book's printed inequality $T=\max_\sigma\|m(\sigma)\|^2\le LM/N$ cannot hold uniformly in small $\alpha=M/N$, since choosing $\sigma$ aligned with the first pattern gives $m_1(\sigma)=1$ and hence $T\ge1$; the $a=1$ operator bound gives the true high-probability bound $T\le 1281$ (used with $M\le N$) for \texttt{norm\_sum\_smul\_sq\_le\_of\_sum\_sq\_inner\_le}, which holds in any real inner product space.
+\end{remark}
