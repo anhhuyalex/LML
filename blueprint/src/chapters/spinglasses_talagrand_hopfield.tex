@@ -93,13 +93,16 @@ $N^N/(j^jk^k)=e^{N\operatorname{binEntropy}(p)}$. For $j=0,N$ the binomial coeff
 \end{proof}
 
 \begin{lemma}[Tail bound for sums of spins]\label{lem:sg-tal:hop-tail-bound}
+  \uses{lem:sg-tal:hop-binomial-entropy}
 \talsource{Appendix~A, (A.29), used in (4.4)}
 For every $k$ with $|k|\le N$, $A_k\le2^N\exp(-N\mathcal I(k/N))$, including the case $N+k$ odd.
 \end{lemma}
 \begin{proof}
 For $N+k$ even this is the upper bound of Lemma~\ref{lem:sg-tal:hop-binomial-entropy}; for $N+k$ odd,
 $A_k=0$. (The book proves (A.29) by the exponential Markov inequality; the direct count also covers negative
-$k$ and needs no optimization in the Markov parameter.)
+$k$ and needs no optimization in the Markov parameter. This node has no Lean declaration of its own: $A_k$ is
+not a definition in Lean, and the statement is the upper half of the formalized Lemma~\ref{lem:sg-tal:hop-binomial-entropy}
+combined with the regrouping of Lemma~\ref{lem:sg-tal:hop-spin-counts}.)
 \end{proof}
 
 \begin{proposition}[Grouping the partition sum]\label{prop:sg-tal:hop-partition-grouping}

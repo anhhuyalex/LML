@@ -573,6 +573,22 @@ for some $m$ with $|m|\le B$,
 \int(f-m)^{2k}\,d\gamma\le4(16kA^2)^k+\alpha\beta .
 \]
 \end{lemma}
+
+\begin{lemma}[Concentration of a function of a Gaussian image, centred at its mean]\label{lem:sg-tal:st-convex-set-comp}
+  \lean{ProbabilityTheory.integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp}
+  \leanok
+  \uses{lem:sg-tal:st-convex-set}
+\talsource{the end of the proof of Proposition~3.1.17}
+Let $T$ map the standard Gaussian measure $\gamma$ of a finite-dimensional real inner product space $E$ onto a
+probability measure $\mu$ on a measurable space $X$, and let $f:X\to\mathbb R$ be measurable. Let $C\subseteq E$ be
+convex and measurable with $\gamma(C)>0$ and $\gamma(C^c)\le3e^{-2n}$ for some $n>0$. Suppose $f\circ T$ is
+$A$-Lipschitz on $C$ with $A^2=K/n$ and $|f\circ T|\le B$ there, and that for every $|m|\le B$,
+$\int(f-m)^{4k}\,d\mu\le(Q^{2k})^2$ (with integrability), where $Q\ge1$ and $k\ne0$. Then
+$f-\int f\,d\mu$ has an integrable $2k$-th power and
+\[
+\int\Bigl(f-\int f\,d\mu\Bigr)^{2k}d\mu\le\Bigl(\frac{4(64K+2Q^2)\,k}{n}\Bigr)^k .
+\]
+\end{lemma}
 \begin{proof}
   \leanok
   \uses{thm:sg-tal:st-maurey, lem:sg-tal:st-quadratic}
