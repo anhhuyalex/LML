@@ -28,6 +28,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.NegQuadraticBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SaddleEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.BrascampLieb
@@ -282,6 +283,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Tr
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableSpace
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Sigma
+public import LeanMachineLearning.ForMathlib.Probability.LaplaceLogLimit
 public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
 public import LeanMachineLearning.ForMathlib.Probability.Median
 public import LeanMachineLearning.ForMathlib.Probability.Moments.AffineTiltedVariance
@@ -745,8 +747,10 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.FiberMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GroupedBounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Magnetization
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Maximizers
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.PartitionBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure

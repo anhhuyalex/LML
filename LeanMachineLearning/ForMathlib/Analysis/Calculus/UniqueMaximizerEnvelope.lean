@@ -120,7 +120,7 @@ theorem hasDerivAt_sSup_image_add_mul_of_unique_isMaxOn {T : Type*} [Topological
   rw [Real.dist_eq, slope_def_field]
   set D := sSup ((fun t => G t + h * ℓ t) '' K) - sSup ((fun t => G t + h₀ * ℓ t) '' K)
   rcases lt_or_gt_of_ne (sub_ne_zero.2 hne') with hd | hd
-    have h1 : D / (h - h₀) ≤ ℓ t₀ := by rw [div_le_iff_of_neg hd]; linarith
+  · have h1 : D / (h - h₀) ≤ ℓ t₀ := by rw [div_le_iff_of_neg hd]; linarith
     have h2 : ℓ t ≤ D / (h - h₀) := by rw [le_div_iff_of_neg hd]; linarith
     rw [abs_lt] at hclose ⊢
     constructor <;> linarith [hclose.1, hclose.2]
