@@ -146,6 +146,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHold
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSemidef
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiDisjointSupports

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LogWeightUpperBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PartitionLowerBounds
@@ -292,33 +293,10 @@ theorem exists_const_integral_measureReal_far_mass_le :
   have htail := hL k₀ hpiv hind hlaw hβ hh hm hroot hN hload
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ | 2 * m ≤ ‖z‖} :=
     (isClosed_le continuous_const continuous_norm).measurableSet
-  set f : Ω → ℝ := fun ω => (hopfieldSmoothedGibbs β (fun _ => h) (fun i k => ζ (i, k) ω)).real
-    {z | 2 * m ≤ ‖z‖} with hf
-  have hfm : Measurable f := by
-    have hF : Measurable fun a : ι × κ → ℤˣ =>
-        (hopfieldSmoothedGibbs β (fun _ => h) (fun i k => a (i, k))).real
-          {z : EuclideanSpace ℝ κ | 2 * m ≤ ‖z‖} := measurable_of_finite _
-    exact hF.comp (measurable_pi_lambda _ hζ)
-  have hf01 : ∀ ω, 0 ≤ f ω ∧ f ω ≤ 1 := fun ω => by
-    have hint := (integrable_exp_and_sum_exp_eq_integral (fun i => (WithLp.toLp 2 fun k =>
-      (((ζ (i, k) ω : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hβ0 hN (fun _ => h)).1
-    have hI0 := integral_exp_pos hint
-    have hmass := measureReal_hopfield_gibbs_map_conv_gaussian (fun i k => ζ (i, k) ω) hβ0 hN
-      (fun _ => h) hmeas
-    refine ⟨measureReal_nonneg, ?_⟩
-    change (hopfieldSmoothedGibbs β (fun _ => h) (fun i k => ζ (i, k) ω)).real _ ≤ 1
-    rw [hmass, div_le_one hI0]
-    exact setIntegral_le_integral hint (ae_of_all _ fun z => (Real.exp_pos _).le)
-  have hfi : Integrable f P :=
-    (integrable_const (1 : ℝ)).mono' hfm.aestronglyMeasurable (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (hf01 ω).1]; exact (hf01 ω).2)
-  have hδ : (0 : ℝ) ≤ Real.exp (-(Fintype.card ι * m ^ 4 / 24)) := (Real.exp_pos _).le
-  have := (measureReal_le_integral_le_measureReal_add hfi (ae_of_all _ fun ω => (hf01 ω).1)
-    (ae_of_all _ fun ω => (hf01 ω).2) (s := ∅)
-    (t := {ω | Real.exp (-(Fintype.card ι * m ^ 4 / 24)) < f ω})
-    (measurableSet_lt measurable_const hfm) (fun x hx => absurd hx (Set.notMem_empty x)) hδ
-    (fun x hx => not_lt.1 hx)).2.2
-  rw [probReal_univ, mul_one] at this
-  exact this.trans (add_le_add_left (by exact htail) _ |>.trans' le_rfl |> fun h => by linarith)
+  have h1 := integral_le_measureReal_lt_add (P := P)
+    (measurable_measureReal_hopfieldSmoothedGibbs hζ β (fun _ => h) {z | 2 * m ≤ ‖z‖})
+    (fun ω => ⟨measureReal_nonneg, measureReal_hopfieldSmoothedGibbs_le_one _ hβ0 hN _ hmeas⟩)
+    (Real.exp_pos (-(Fintype.card ι * m ^ 4 / 24))).le
+  linarith [htail]
 
 end SpinGlasses

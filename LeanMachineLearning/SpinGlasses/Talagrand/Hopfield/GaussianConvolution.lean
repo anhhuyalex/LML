@@ -320,4 +320,28 @@ theorem measureReal_hopfield_gibbs_map_conv_gaussian {κ : Type*} [Fintype κ] (
       (ae_of_all _ fun z => div_nonneg (Real.exp_pos _).le hI0.le)
       ((hint.div_const _).aestronglyMeasurable.restrict), integral_div]
 
+omit [DecidableEq ι] in
+/-- The smoothed Hopfield Gibbs mass of a measurable set is at most one. -/
+theorem measureReal_hopfieldSmoothedGibbs_le_one {κ : Type*} [Fintype κ] (η : ι → κ → ℤˣ)
+    {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι) (h : ι → ℝ)
+    {A : Set (EuclideanSpace ℝ κ)} (hA : MeasurableSet A) :
+    (hopfieldSmoothedGibbs β h η).real A ≤ 1 := by
+  classical
+  have hint := (integrable_exp_and_sum_exp_eq_integral (fun i => (WithLp.toLp 2 fun k =>
+    (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hβ hN h).1
+  rw [measureReal_hopfield_gibbs_map_conv_gaussian η hβ hN h hA, div_le_one (integral_exp_pos hint)]
+  exact setIntegral_le_integral hint (ae_of_all _ fun z => (Real.exp_pos _).le)
+
+omit [DecidableEq ι] in
+/-- The smoothed Hopfield Gibbs mass of a fixed set is a measurable function of measurable sign
+patterns `ζ (i, k)` (it depends on them through a finite space). -/
+theorem measurable_measureReal_hopfieldSmoothedGibbs {Ω κ : Type*} [MeasurableSpace Ω]
+    [Fintype κ] {ζ : ι × κ → Ω → ℤˣ} (hζ : ∀ p, Measurable (ζ p)) (β : ℝ) (h : ι → ℝ)
+    (A : Set (EuclideanSpace ℝ κ)) :
+    Measurable fun ω => (hopfieldSmoothedGibbs β h (fun i k => ζ (i, k) ω)).real A := by
+  have hG : Measurable fun a : ι × κ → ℤˣ =>
+      (hopfieldSmoothedGibbs β h (fun i k => a (i, k))).real A := measurable_of_finite _
+  have hc := hG.comp (measurable_pi_iff.2 hζ : Measurable fun ω (p : ι × κ) => ζ p ω)
+  exact hc
+
 end SpinGlasses
