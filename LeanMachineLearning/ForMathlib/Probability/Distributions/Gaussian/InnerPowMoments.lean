@@ -34,11 +34,6 @@ theorem integral_pow_four_gaussianReal_zero_one : ∫ y : ℝ, y ^ 4 ∂gaussian
   norm_num at this
   exact this
 
-/-- Odd moments of `N(0, 1)` vanish. -/
-theorem integral_odd_pow_gaussianReal_zero_one {k : ℕ} (hk : Odd k) :
-    ∫ y : ℝ, y ^ k ∂gaussianReal 0 1 = 0 := by
-  simpa using integral_pow_scaled_gaussianReal_of_odd 1 hk
-
 section Inner
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]

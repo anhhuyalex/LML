@@ -58,24 +58,11 @@ theorem integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_mul {s : ℝ} (hs
   simp_rw [h]
   exact hf.const_mul _
 
-/-- `ν`-integrals of continuous functions are integrals of `f (c • g)` under `stdGaussian E`. -/
-theorem integral_map_inv_sqrt_smul_stdGaussian_comp (s : ℝ) {f : E → ℝ} (hf : Continuous f) :
-    ∫ v, f v ∂(stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g) =
-      ∫ g, f ((Real.sqrt s)⁻¹ • g) ∂stdGaussian E :=
-  integral_map (by fun_prop) hf.aestronglyMeasurable
-
-/-- `⟪w, c • g⟫ ^ k` is integrable under `stdGaussian E`. -/
-theorem integrable_inner_pow_smul_stdGaussian (c : ℝ) (w : E) (k : ℕ) :
-    Integrable (fun g => ⟪w, c • g⟫ ^ k) (stdGaussian E) := by
-  simp_rw [inner_smul_right, mul_pow]
-  exact (integrable_inner_pow_stdGaussian w k).const_mul _
-
 /-- **Moments of the marginals of `ν`.** `E ⟪w, v⟫ ^ k = ((√s)⁻¹ ‖w‖) ^ k E y ^ k`, `y ∼ N(0,1)`. -/
 theorem integral_inner_pow_map_inv_sqrt_smul_stdGaussian (s : ℝ) (w : E) (k : ℕ) :
     ∫ v, ⟪w, v⟫ ^ k ∂(stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g) =
       ((Real.sqrt s)⁻¹ * ‖w‖) ^ k * ∫ y : ℝ, y ^ k ∂gaussianReal 0 1 := by
-  rw [integral_map_inv_sqrt_smul_stdGaussian_comp s
-    (by fun_prop : Continuous fun v : E => ⟪w, v⟫ ^ k)]
+  rw [integral_map (by fun_prop) (by fun_prop : Continuous fun v : E => ⟪w, v⟫ ^ k).aestronglyMeasurable]
   simp_rw [inner_smul_right, mul_pow]
   rw [integral_const_mul, integral_inner_pow_stdGaussian]
   ring
@@ -84,7 +71,8 @@ theorem integral_inner_pow_map_inv_sqrt_smul_stdGaussian (s : ℝ) (w : E) (k : 
 theorem integrable_inner_pow_map_inv_sqrt_smul_stdGaussian (s : ℝ) (w : E) (k : ℕ) :
     Integrable (fun v => ⟪w, v⟫ ^ k) ((stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g)) := by
   rw [integrable_map_measure (by fun_prop) (by fun_prop)]
-  exact integrable_inner_pow_smul_stdGaussian _ w k
+  simp_rw [inner_smul_right, mul_pow]
+  exact (integrable_inner_pow_stdGaussian w k).const_mul _
 
 /-- `‖v‖² = ∑ j, ⟪b j, v⟫²` for an orthonormal basis, so its `ν`-mean is `dim E / s`. -/
 theorem integral_norm_sq_map_inv_sqrt_smul_stdGaussian {s : ℝ} (hs : 0 < s) :

@@ -156,11 +156,9 @@ theorem comp (hf : BoundedC2 f) {h : ℝ → ℝ} (hcomp : ContDiff ℝ 2 (fun x
       ((deriv (deriv h) (f x) • fderiv ℝ f x).smulRight (fderiv ℝ f x))
     nlinarith [mul_nonneg hM0 hC0, mul_nonneg hM0 (mul_nonneg hC0 hC0)]
 
-theorem deriv_inv_real : deriv (fun x : ℝ => x⁻¹) = fun x => -(x ^ 2)⁻¹ := deriv_inv'
-
-theorem deriv_deriv_inv_real {x : ℝ} (hx : x ≠ 0) :
+theorem deriv_deriv_inv' {x : ℝ} (hx : x ≠ 0) :
     deriv (deriv fun x : ℝ => x⁻¹) x = 2 * (x⁻¹) ^ 3 := by
-  rw [deriv_inv_real]
+  rw [deriv_inv']
   have h : HasDerivAt (fun x : ℝ => -(x ^ 2)⁻¹) (2 * (x⁻¹) ^ 3) x := by
     have h3 := ((hasDerivAt_pow 2 x).fun_inv (pow_ne_zero 2 hx)).neg
     refine h3.congr_deriv ?_
@@ -178,16 +176,16 @@ theorem inv (hf : BoundedC2 f) {c : ℝ} (hc : 0 < c) (hfc : ∀ x, c ≤ f x) :
   have hcc : 0 < c⁻¹ := inv_pos.2 hc
   refine hf.comp (h := fun x : ℝ => x⁻¹) (M := c⁻¹ + c⁻¹ ^ 2 + 2 * c⁻¹ ^ 3)
     (hf.1.inv hne) (fun x => differentiableAt_inv (hne x)) (fun x => ?_) (fun x => ⟨?_, ?_, ?_⟩)
-  · rw [deriv_inv_real]
+  · rw [deriv_inv']
     exact (by fun_prop (disch := exact pow_ne_zero 2 (hne x)) : DifferentiableAt ℝ
       (fun x : ℝ => -(x ^ 2)⁻¹) (f x))
   · rw [abs_of_pos (hr0 x)]
     nlinarith [pow_pos hcc 2, pow_pos hcc 3, hr x]
-  · rw [deriv_inv_real, abs_neg, abs_of_pos (inv_pos.2 (pow_pos (hc.trans_le (hfc x)) 2)),
+  · rw [deriv_inv', abs_neg, abs_of_pos (inv_pos.2 (pow_pos (hc.trans_le (hfc x)) 2)),
       ← inv_pow]
     have : (f x)⁻¹ ^ 2 ≤ c⁻¹ ^ 2 := pow_le_pow_left₀ (hr0 x).le (hr x) 2
     nlinarith [pow_pos hcc 3, hr x, hcc]
-  · rw [deriv_deriv_inv_real (hne x), abs_of_pos (by positivity [hr0 x])]
+  · rw [deriv_deriv_inv' (hne x), abs_of_pos (by positivity [hr0 x])]
     have : (f x)⁻¹ ^ 3 ≤ c⁻¹ ^ 3 := pow_le_pow_left₀ (hr0 x).le (hr x) 3
     nlinarith [pow_pos hcc 2, hr x, hcc]
 

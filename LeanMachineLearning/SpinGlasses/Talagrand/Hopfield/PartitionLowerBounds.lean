@@ -200,7 +200,7 @@ theorem rpow_mul_exp_sub_le_mul_integral_exp_of_gaussian_average (η : ι → E)
   have hmean : ψ z₀ - β ^ 4 * ∑ i, ‖η i‖ ^ 4 / (4 * s ^ 2) ≤ ∫ v, P v ∂ν := by
     have e1 : ∫ v, ⟪w, v⟫ ∂ν = 0 := by
       have := integral_inner_pow_map_inv_sqrt_smul_stdGaussian s w 1
-      rw [integral_odd_pow_gaussianReal_zero_one odd_one, mul_zero] at this
+      rw [pow_one, integral_id_gaussianReal, mul_zero] at this
       simpa using this
     have e2 : ∫ v, ∑ i, (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 2 / 2 ∂ν =
         β ^ 2 / (2 * s) * ∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2 := by
@@ -212,9 +212,9 @@ theorem rpow_mul_exp_sub_le_mul_integral_exp_of_gaussian_average (η : ι → E)
     have e3 : ∫ v, ∑ i, t i * (1 - t i ^ 2) * (β * ⟪η i, v⟫) ^ 3 / 3 ∂ν = 0 := by
       rw [integral_finsetSum _ fun i _ => ((hxi i 3).const_mul _).div_const _]
       refine Finset.sum_eq_zero fun i _ => ?_
-      rw [integral_div, integral_const_mul, hx,
-        integral_odd_pow_gaussianReal_zero_one (by decide)]
-      simp
+      rw [integral_div, integral_const_mul, hx]
+      simp [show ∫ y : ℝ, y ^ 3 ∂gaussianReal 0 1 = 0 by
+        simpa using integral_pow_scaled_gaussianReal_of_odd 1 (m := 3) (by decide)]
     have e4 : ∫ v, ∑ i, (β * ⟪η i, v⟫) ^ 4 / 12 ∂ν = β ^ 4 / (4 * s ^ 2) * ∑ i, ‖η i‖ ^ 4 := by
       rw [integral_finsetSum _ fun i _ => (hxi i 4).div_const _, Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ => ?_
