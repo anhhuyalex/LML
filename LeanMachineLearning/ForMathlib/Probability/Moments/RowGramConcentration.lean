@@ -29,6 +29,18 @@ open scoped RealInnerProductSpace NNReal
 
 namespace ProbabilityTheory
 
+/-- **Quadratic form of a sum of centered rank-one operators.** For rows `X i`, operators `C i`
+and a finite set `J`,
+`⟪x, (∑ i ∈ J, (rankOne (X i) - C i)) x⟫ = ∑ i ∈ J, (⟪X i, x⟫ ^ 2 - ⟪x, C i x⟫)`. -/
+theorem inner_apply_sum_rankOne_sub {ι E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (X : ι → E) (C : ι → E →L[ℝ] E) (J : Finset ι) (x : E) :
+    ⟪x, (∑ i ∈ J, ((innerSL ℝ (X i)).smulRight (X i) - C i)) x⟫ =
+      ∑ i ∈ J, (⟪X i, x⟫ ^ 2 - ⟪x, C i x⟫) := by
+  simp only [sum_apply, sub_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply,
+    inner_sum, inner_sub_right, inner_smul_right]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [real_inner_comm x (X i), sq]
+
 variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -50,12 +62,8 @@ theorem measureReal_opNorm_sum_rankOne_sub_gt_le [IsProbabilityMeasure μ] {X : 
   obtain ⟨A, hA1, hAc, hAn⟩ := exists_finset_unitBall_net E
   set T : Ω → E →L[ℝ] E := fun ω =>
     ∑ i ∈ J, ((innerSL ℝ (X i ω)).smulRight (X i ω) - C i) with hT
-  have hQ : ∀ ω x, ⟪x, T ω x⟫ = ∑ i ∈ J, (⟪X i ω, x⟫ ^ 2 - ⟪x, C i x⟫) := fun ω x => by
-    simp only [hT, sum_apply, sub_apply,
-      ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_sum, inner_sub_right,
-      inner_smul_right]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [real_inner_comm x (X i ω), sq]
+  have hQ : ∀ ω x, ⟪x, T ω x⟫ = ∑ i ∈ J, (⟪X i ω, x⟫ ^ 2 - ⟪x, C i x⟫) := fun ω x =>
+    inner_apply_sum_rankOne_sub (fun i => X i ω) C J x
   have hsymm : ∀ ω x y, ⟪x, T ω y⟫ = ⟪T ω x, y⟫ := fun ω x y => by
     simp only [hT, sum_apply, sub_apply,
       ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_sum, sum_inner,

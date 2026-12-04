@@ -181,7 +181,7 @@ private theorem rankOne_row_flip [Fintype κ] (k₀ : κ) (a : ι × κ → ℤ�
 `k₀` identically `1` and the other entries independent uniform signs (Talagrand, Section 4.1,
 (4.20)). For every set `E` of arrays that is unchanged when each row is multiplied by its entry in
 column `k₀`, `ℙ(ζ ∈ E)` is the probability of `E` for a fully independent uniform array. -/
-theorem measureReal_array_mem_eq_of_pivot [Fintype ι] [Fintype κ] [IsProbabilityMeasure P]
+theorem measureReal_array_mem_eq_of_pivot [Fintype ι] [Fintype κ]
     (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
