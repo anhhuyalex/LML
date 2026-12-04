@@ -170,4 +170,17 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_root {β h m : ℝ} (hβ : 0 ≤ �
       (by simpa using hroot)) hm (by simpa using hroot) hmem).2 (Or.inl rfl)
   · exact (isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh' hm hroot hmem).2 rfl
 
+/-- **The pressure without field up to the critical point** (Talagrand, Section 4.1, (4.12) for
+`β ≤ 1`): for `0 ≤ β ≤ 1` and `h = 0`, `N⁻¹ log Z_N → log 2` (the maximizer of `φ` is `0`). -/
+theorem tendsto_inv_mul_log_sum_exp_sq_add_of_le_one {β h : ℝ} (hβ : 0 ≤ β) (hβ1 : β ≤ 1)
+    (hh : h = 0) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+        Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))))
+      atTop (𝓝 (Real.log 2)) := by
+  subst hh
+  have h0 : (0 : ℝ) ∈ Icc (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
+  have := tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn_of_nonneg hβ h0
+    ((isMaxOn_sq_add_binEntropy_iff_of_le_one hβ hβ1 h0).2 rfl)
+  simpa using this
+
 end SpinGlasses

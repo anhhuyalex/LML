@@ -51,4 +51,72 @@ theorem tendsto_sub_tanh_div_pow_three :
     filter_upwards [self_mem_nhdsWithin] with x hx
     field_simp
 
+/-- **Roots tend to zero at the critical point.** Positive roots `m β` of `m = tanh (β m)` tend to
+`0` as `β → 1⁺`. -/
+theorem tendsto_pos_tanh_fixedPoint_near_one {m : ℝ → ℝ}
+    (hroot : ∀ᶠ β in 𝓝[>] (1 : ℝ), 0 < m β ∧ Real.tanh (β * m β) = m β) :
+    Tendsto m (𝓝[>] (1 : ℝ)) (𝓝 0) := by
+  have hq : ∀ᶠ x in 𝓝[>] (0 : ℝ), 0 < x - Real.tanh x := by
+    have h := tendsto_sub_tanh_div_pow_three.eventually_const_lt
+      (show (0 : ℝ) < 1 / 3 by norm_num)
+    filter_upwards [nhdsGT_le_nhdsNE 0 h, self_mem_nhdsWithin] with x hx hx0
+    have hx3 : 0 < x ^ 3 := pow_pos hx0 3
+    exact (div_pos_iff_of_pos_right hx3).1 hx
+  refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩
+  · filter_upwards [hroot] with β h using ha.trans h.1
+  · have hIoo : ∀ᶠ x in 𝓝[>] (0 : ℝ), x ∈ Ioo 0 a := Ioo_mem_nhdsGT ha
+    obtain ⟨ε, ⟨hε0, hεa⟩, hε⟩ := (hIoo.and hq).exists
+    have hlt : ∀ᶠ β in 𝓝 (1 : ℝ), Real.tanh (β * ε) < ε := by
+      refine ContinuousAt.eventually_lt
+        (continuous_tanh.comp (continuous_id.mul continuous_const)).continuousAt
+        continuousAt_const ?_
+      simpa using sub_pos.1 hε
+    filter_upwards [hroot, nhdsWithin_le_nhds hlt, self_mem_nhdsWithin] with β hβ hβε hβ1
+    have hβ0 : 0 < β := lt_trans one_pos hβ1
+    refine lt_trans ?_ hεa
+    by_contra hcon
+    rw [not_lt] at hcon
+    rcases hcon.eq_or_lt with heq | hlt'
+    · rw [heq, hβ.2] at hβε
+      exact lt_irrefl _ hβε
+    · have := tanh_mul_add_sub_self_pos_of_lt_of_root hβ0 le_rfl hβ.1 (by simpa using hβ.2)
+        hε0 hlt'
+      rw [add_zero] at this
+      linarith
+
+/-- **Critical asymptotics of the root** (Talagrand, Section 4.1, (4.11)): if `m β > 0` solves
+`m β = tanh (β m β)` for `β` close to `1` from the right, then `m β ~ √(3 (β - 1))` as `β → 1⁺`. -/
+theorem isEquivalent_pos_tanh_fixedPoint_near_one {m : ℝ → ℝ}
+    (hroot : ∀ᶠ β in 𝓝[>] (1 : ℝ), 0 < m β ∧ Real.tanh (β * m β) = m β) :
+    m ~[𝓝[>] (1 : ℝ)] fun β => √(3 * (β - 1)) := by
+  have hm0 := tendsto_pos_tanh_fixedPoint_near_one hroot
+  have hX : Tendsto (fun β => β * m β) (𝓝[>] (1 : ℝ)) (𝓝[≠] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · simpa using (tendsto_nhdsWithin_of_tendsto_nhds (f := id) tendsto_id).mul hm0
+    · filter_upwards [hroot, self_mem_nhdsWithin] with β hβ hβ1
+      exact (mul_pos (lt_trans one_pos hβ1) hβ.1).ne'
+  have hq := tendsto_sub_tanh_div_pow_three.comp hX
+  have hr : Tendsto (fun β => (β - 1) / m β ^ 2) (𝓝[>] (1 : ℝ)) (𝓝 (1 / 3)) := by
+    have h3 : Tendsto (fun β : ℝ => β ^ 3) (𝓝[>] (1 : ℝ)) (𝓝 1) := by
+      simpa using ((continuous_pow 3).tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
+    simpa using h3.mul hq |>.congr' (by
+      filter_upwards [hroot, self_mem_nhdsWithin] with β hβ hβ1
+      have hβ0 : 0 < β := lt_trans one_pos hβ1
+      have := hβ.1
+      simp only [Function.comp]
+      rw [hβ.2]
+      field_simp)
+  have hr3 : Tendsto (fun β => (3 * ((β - 1) / m β ^ 2))⁻¹) (𝓝[>] (1 : ℝ)) (𝓝 1) := by
+    have := (hr.const_mul 3).inv₀ (by norm_num)
+    simpa using this
+  have hsq : Tendsto (fun β => √((3 * ((β - 1) / m β ^ 2))⁻¹)) (𝓝[>] (1 : ℝ)) (𝓝 1) := by
+    simpa using hr3.sqrt
+  refine isEquivalent_of_tendsto_one (hsq.congr' ?_)
+  filter_upwards [hroot, self_mem_nhdsWithin] with β hβ hβ1
+  have hβ0 : 0 < β - 1 := sub_pos.2 hβ1
+  have hm := hβ.1
+  simp only [Pi.div_apply]
+  rw [show (3 * ((β - 1) / m β ^ 2))⁻¹ = m β ^ 2 / (3 * (β - 1)) by field_simp,
+    Real.sqrt_div (by positivity), Real.sqrt_sq hm.le]
+
 end Real

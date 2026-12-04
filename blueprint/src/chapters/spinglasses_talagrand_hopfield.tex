@@ -276,6 +276,11 @@ $\varphi$ also maximize $\psi$, and $\max\varphi=\log2+\max\psi$ at those points
 \end{remark}
 
 \begin{proposition}[Critical behaviour]\label{prop:sg-tal:hop-critical-asymptotic}
+  \lean{Real.tendsto_sub_tanh_div_pow_three,
+        Real.tendsto_pos_tanh_fixedPoint_near_one,
+        Real.isEquivalent_pos_tanh_fixedPoint_near_one}
+  \leanok
+  \uses{lem:sg-tal:hop-residual-concave}
 \talsource{Section~4.1, (4.11)}
 Let $m^*(\beta)>0$ be the positive root of $t=\tanh(\beta t)$ for $\beta>1$. Then $m^*(\beta)\to0$ as $\beta\to1^+$ and
 $m^*(\beta)\sim\sqrt{3(\beta-1)}$ as $\beta\to1^+$.
@@ -285,7 +290,7 @@ Step 1 (convergence). Fix $0<\varepsilon<1$. Since $\tanh(\varepsilon)<\varepsil
 continuous, $\tanh(\beta\varepsilon)<\varepsilon$ for $\beta$ close enough to $1$. So $g(\varepsilon)<0$ and
 Lemma~\ref{lem:sg-tal:hop-residual-concave} puts the root below $\varepsilon$. The convergence is a conclusion, not a
 hypothesis of the asymptotic statement.
-Step 2 (expansion). $x-\tanh x=\int_0^x\tanh^2$, and $\tanh x/x\to1$ gives $x-\tanh x=\frac{x^3}3(1+o(1))$ as $x\to0$.
+Step 2 (expansion). By L'H\^opital's rule, $(x-\tanh x)/x^3\to\frac13$ as $x\to0$: the derivatives are $\tanh^2x$ and $3x^2$, and $\tanh x/x\to1$.
 With $x=\beta m$ and $\tanh x=m$ this reads $\beta m-m=\frac{\beta^3m^3}3(1+o(1))$, so
 $(\beta-1)/m^2=\frac{\beta^3}3(1+o(1))\to\frac13$, and (4.11) follows by taking positive square roots.
 \end{proof}
@@ -338,7 +343,8 @@ any sequence of finite spin index types whose cardinalities tend to infinity.
 
 \begin{proposition}[The value of the pressure]\label{prop:sg-tal:hop-pressure-value}
   \lean{SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn_of_nonneg,
-        SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_root}
+        SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_root,
+        SpinGlasses.tendsto_inv_mul_log_sum_exp_sq_add_of_le_one}
   \leanok
   \uses{thm:sg-tal:hop-pressure, prop:sg-tal:hop-maximizers}
 \talsource{Section~4.1, (4.12), (4.13), (4.27)}
@@ -347,11 +353,12 @@ $\log2+b^*$ with $b^*=\log\cosh(\beta t_0+h)-\frac\beta2t_0^2$. In particular, f
 \[
 \frac1N\log Z_N(\beta,h)\longrightarrow\log2+\log\cosh(\beta m+h)-\frac\beta2m^2 .
 \]
+For $h=0$ and $0\le\beta\le1$, including the critical value $\beta=1$, the limit is $\log2$.
 \end{proposition}
 \begin{proof}
 By Proposition~\ref{prop:sg-tal:hop-maximizers}(2), $\max\varphi=\log2+\log\cosh(\beta t_0+h)-\frac\beta2t_0^2$, and Theorem~\ref{thm:sg-tal:hop-pressure}
 gives the limit $\max\varphi$. For a positive root $m$ with $h>0$ it is the maximizer by Proposition~\ref{prop:sg-tal:hop-maximizers}(3); for $h=0$ a positive
-root forces $\beta>1$ (Proposition~\ref{prop:sg-tal:hop-positive-root}), and again $m$ is a maximizer. This route does not use Lemma~4.1.2; that lemma
+root forces $\beta>1$ (Proposition~\ref{prop:sg-tal:hop-positive-root}), and again $m$ is a maximizer; for $h=0$, $\beta\le1$ the maximizer is $0$ and $b^*=0$. This route does not use Lemma~4.1.2; that lemma
 gives the same limit together with the bound $|\log Z_N-N(\log2+b^*)|\le K$, which is stronger.
 \end{proof}
 
