@@ -250,15 +250,8 @@ theorem exists_const_measureReal_far_mass_gt_le :
     rw [Finset.card_univ] at h1
     refine h1.trans ?_
     nlinarith [mul_le_mul_of_nonneg_right hcoef (sq_nonneg ‖z‖)]
-  have hnorm : ∀ i, ‖rows i‖ ^ 2 = Fintype.card κ := fun i => norm_sq_sign_row _
-  have hrow2 : N * (finrank ℝ (EuclideanSpace ℝ κ) : ℝ) ≤ ∑ i, ‖rows i‖ ^ 2 := by
-    simp only [finrank_euclideanSpace, hnorm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    exact le_rfl
-  have hrow4 : ∑ i, ‖rows i‖ ^ 4 ≤ N * (finrank ℝ (EuclideanSpace ℝ κ) : ℝ) ^ 2 := by
-    have : ∀ i, ‖rows i‖ ^ 4 = (Fintype.card κ : ℝ) ^ 2 := fun i => by
-      rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hnorm i]
-    simp only [finrank_euclideanSpace, this, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    exact le_rfl
+  obtain ⟨hrow2, hrow4⟩ := row_norm_conditions_of_norm_sq_eq_finrank rows fun i => by
+    rw [finrank_euclideanSpace]; exact norm_sq_sign_row _
   have hηe : ∀ i, ⟪rows i, EuclideanSpace.single k₀ (1 : ℝ)⟫ = 1 := fun i => by
     simp [hrows, EuclideanSpace.inner_single_right, hpiv]
   have hfar := hL₁ rows hβ hN hh hm (e := EuclideanSpace.single k₀ (1 : ℝ))

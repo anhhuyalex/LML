@@ -601,10 +601,31 @@ $\frac1N\log\mathbb P(\bar S=m)\to\phi(m)-\phi(m^*)$, is proved along any sequen
 only makes sense along a sequence $m_N\to m$; this is what the Lean theorem says), and (1.12) in
 Theorem~\ref{thm:inference-zk:cw-mean-magnetization}. Lemma~1 and the two sides of Lemma~2 appear as bounds on the grouped weights, with the
 sharper $L\sqrt N$ in place of $N+1$ (Lemma~\ref{lem:inference-zk:cw-binomial}); the explicit
-$\log(N(N+1))/N$ error in (1.6) is replaced by a limit statement. Every new statement is for an arbitrary family of finite
-spin types along an arbitrary filter, not for $\{-1,1\}^N$ with $N\to\infty$.
-\emph{Not formalized:} the large deviation principle as a statement about the rate function (it follows from Theorem~\ref{thm:inference-zk:cw-fibre}
-for lattice points $m_N$ but the upper and lower bounds for open and closed sets are not written), the Legendre relation (1.14) between $\Phi(\beta,h)$ and the rate function at zero field (it assumes the large
-deviation principle as a hypothesis), the notation of the free energy $f=-\Phi/\beta$ (a renaming of $\Phi$),
-and the figures.
+$\log(N(N+1))/N$ error in (1.6) is replaced by a limit statement. Every statement of this section, the older Talagrand-derived
+Lemmas~1 and~2 (Proposition~\ref{prop:inference-zk:cw-grouped}, stated for any finite index type with $N$ elements) included, is for
+an arbitrary family of finite spin types along an arbitrary filter, not for $\{-1,1\}^N$ with $N\to\infty$.
+\emph{The Hamiltonian.} The notes work with the model Hamiltonian $H_N(S)=\frac{1}{2N}(\sum_i S_i)^2+h\sum_i S_i$. Lean never needs the
+Hamiltonian itself: the Curie--Weiss weight depends on a configuration only through its magnetization $M(S)=\sum_iS_i$, so the
+proofs group configurations by $M$ and work with the weight $\exp(cM^2+h'M)$ for real $c$ (Step~1 of
+Proposition~\ref{prop:inference-zk:cw-grouped}); the notes' model is the case $c=\beta/(2N)$.
+\emph{Not formalized, and why.}
+(a) The large deviation principle for open and closed sets. Mathlib has no definition of a large deviation principle, and the
+only caller in the notes is (1.14). The content is Theorem~\ref{thm:inference-zk:cw-fibre} at lattice points; the open/closed
+bounds need in addition a covering argument over the $N+1$ lattice points, with the limit (1.8) uniform in $m$. This is routine
+but was not written because nothing downstream uses it.
+(b) The Legendre relation (1.14) between $\Phi(\beta,h)$ and the rate function. It is derived from (a), and it also needs a
+Legendre transform of the rate function; Mathlib has none (the only file named \texttt{Conjugate} concerns conjugacy of
+self-maps, not convex conjugates). It would be formalized after (a).
+(c) The ratio form (1.13), $\int g\,e^{nf}/\int e^{nf}\to g(x_0)$. It needs a compact space and a unique maximizer, and no
+Curie--Weiss statement uses it: (1.12) is obtained through convexity and the envelope theorem instead, which is why Theorem~2 of the notes is
+not needed. The Gibbs-concentration estimates (Theorem~\ref{thm:inference-zk:cw-concentration}) give concentration of the whole
+law of $\bar S$, from which (1.12) also follows (the mean statement is not stated in Lean).
+(d) The sharp Laplace prefactor $\sqrt{2\pi/(n(-f''(x_0)))}$. It needs $f''(x_0)<0$ and a Taylor expansion with a remainder
+estimate, and no statement in the chapter depends on it. It is a
+genuine gap in the formalization of Theorem~2, not a simplification.
+(e) The variance formula (1.11) for the Curie--Weiss law. The general lemma (variance of $M$ equals the second derivative of the
+log partition function in the field) exists; stating its Curie--Weiss instance would be a short application, but it has no caller
+yet, so by the repository's rule that a lemma needs a user it is left out.
+(f) The notation $f=-\Phi/\beta$ is a renaming of $\Phi$ and is not given a definition, and the figures are illustrations
+(plots of $\phi$ and of $m^*(\beta)$), not statements; the blueprint contains no figures for this chapter.
 \end{remark}

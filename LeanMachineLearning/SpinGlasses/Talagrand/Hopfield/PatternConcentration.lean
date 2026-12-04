@@ -56,6 +56,18 @@ theorem norm_sq_sign_row {κ : Type*} [Fintype κ] (u : κ → ℤˣ) :
     rcases Int.units_eq_one_or (u k) with h | h <;> simp [h]
   simp [h1]
 
+/-- **Rows of constant squared norm `dim E`** satisfy the two row-norm conditions of the partition
+lower bound (4.71): `N d ≤ ∑ ‖η i‖²` and `∑ ‖η i‖⁴ ≤ N d²`. For sign rows (`norm_sq_sign_row`)
+the constant is the number of columns. -/
+theorem row_norm_conditions_of_norm_sq_eq_finrank {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (η : ι → E) (h : ∀ i, ‖η i‖ ^ 2 = Module.finrank ℝ E) :
+    Fintype.card ι * (Module.finrank ℝ E : ℝ) ≤ ∑ i, ‖η i‖ ^ 2 ∧
+      ∑ i, ‖η i‖ ^ 4 ≤ Fintype.card ι * (Module.finrank ℝ E : ℝ) ^ 2 := by
+  have h4 : ∀ i, ‖η i‖ ^ 4 = (Module.finrank ℝ E : ℝ) ^ 2 := fun i => by
+    rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, h i]
+  simp only [h, h4, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  exact ⟨le_rfl, le_rfl⟩
+
 /-- **The hypotheses of the row estimate hold for independent uniform signs.** Each sign
 `ε p = (η p : ℝ)` is measurable, in `[-1, 1]`, centered, with second moment one. -/
 private theorem sign_row_hypotheses [IsProbabilityMeasure P] {η : ι × κ → Ω → ℤˣ}

@@ -109,10 +109,11 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_penalty :
 
 /-- **The truncated penalty is uniformly large on `A` (Proposition 4.3.8 with Lemma 4.3.11).**
 Let `ζ : ι × κ → Ω → ℤˣ` have the first pattern `k₀` identically one and the other entries
-independent uniform signs, with rows `η i ω = (ζ (i, k))ₖ`. Let `0 < m ≤ 1`, `0 < ξ ≤ 1`, and `A` a set
-inside a ball `closedBall z₀ ρ` of points of norm at most `2 m`, all of whose points are at distance
-at least `ξ m` from every `± m eₖ`. Then, with probability at most `exp (-N ξ² m⁴ / 3317760)`, the row
-Gram bound `∑ i, ⟪η i, w⟫² ≤ 2 N ‖w‖²` holds and some `z ∈ A` has
+independent uniform signs, with rows `η i ω = (ζ (i, k))ₖ`. Let `0 < m ≤ 1`, `0 < ξ ≤ 1`, and `A`
+a set inside a ball `closedBall z₀ ρ` of points of norm at most `2 m`, all of whose points are at
+distance at least `ξ m` from every `± m eₖ`. Then, with probability at most
+`exp (-N ξ² m⁴ / 3317760)`, the row Gram bound `∑ i, ⟪η i, w⟫² ≤ 2 N ‖w‖²` holds and some
+`z ∈ A` has
 `∑ i, min 1 ((⟪η i, z⟫² - m²)²) < N ξ² m⁴ / 3317760 - M log (1 + 3317760 ρ / (ξ m))`. -/
 theorem measureReal_gram_and_exists_penalty_lt_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
@@ -174,7 +175,7 @@ theorem measureReal_gram_and_exists_penalty_lt_le {Ω ι κ : Type*} {mΩ : Meas
   have hmean : N * (∫ u : κ → ℤˣ, min (ξ ^ 2 * m ^ 4) ((⟪(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) :
       EuclideanSpace ℝ κ), z⟫ ^ 2 - m ^ 2) ^ 2) ∂(Measure.pi fun _ : κ =>
         uniformOn (Set.univ : Set ℤˣ))) ≥ U / 10368 := by linarith
-  simp only [Finset.card_univ, finrank_euclideanSpace] at *
+  simp only [Finset.card_univ] at *
   linarith
 
 /-- **Proposition 4.3.13, (4.108).** There is a universal `L ≥ 1` such that the following holds. Let
@@ -283,15 +284,8 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
     have e1 : N * (ξ ^ 2 * m ^ 4 / 10368) = U / 10368 := by rw [hU]; ring
     linarith [mul_le_mul_of_nonneg_left hR hNr.le, mul_le_mul_of_nonneg_left hlog hM0]
   -- the rows satisfy the hypotheses of (4.71)
-  have hnorm : ∀ i, ‖rows i‖ ^ 2 = M := fun i => norm_sq_sign_row _
-  have hrow2 : N * (finrank ℝ (EuclideanSpace ℝ κ) : ℝ) ≤ ∑ i, ‖rows i‖ ^ 2 := by
-    simp only [finrank_euclideanSpace, hnorm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    exact le_rfl
-  have hrow4 : ∑ i, ‖rows i‖ ^ 4 ≤ N * (finrank ℝ (EuclideanSpace ℝ κ) : ℝ) ^ 2 := by
-    have : ∀ i, ‖rows i‖ ^ 4 = M ^ 2 := fun i => by
-      rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hnorm i]
-    simp only [finrank_euclideanSpace, this, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    exact le_rfl
+  obtain ⟨hrow2, hrow4⟩ := row_norm_conditions_of_norm_sq_eq_finrank rows fun i => by
+    rw [finrank_euclideanSpace]; exact norm_sq_sign_row _
   have hηe : ∀ i, ⟪rows i, EuclideanSpace.single k₀ (1 : ℝ)⟫ = 1 := fun i => by
     simp [hrows, EuclideanSpace.inner_single_right, hpiv]
   have hcont : Continuous fun z : EuclideanSpace ℝ κ =>
@@ -313,8 +307,8 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
     (-(β * T / 512))).le) hK0
   exact absurd hω (not_lt.2 (hmain.trans this))
 
-/-- **The Gaussian step of (4.108)--(4.115), fixed rows.** There is a universal `L > 0` such that for
-rows `η` satisfying the hypotheses of `exists_const_measureReal_smoothedGibbs_le_of_penalty`, a
+/-- **The Gaussian step of (4.108)--(4.115), fixed rows.** There is a universal `L > 0` such that
+for rows `η` satisfying the hypotheses of `exists_const_measureReal_smoothedGibbs_le_of_penalty`, a
 centre `c` with `∑ i, ⟪η i, c⟫² ≤ N ‖c‖²` (for `c = τ m eₖ` this is an equality, since every
 `⟪η i, eₖ⟫² = 1`), the operator bound `‖∑ i, (η i ⊗ η i - id)‖ ≤ θ`, a measurable set `A` inside
 `closedBall c ρ` on which `∑ i, min 1 ((⟪η i, z⟫² - m²)²) ≥ T > 0`, and
