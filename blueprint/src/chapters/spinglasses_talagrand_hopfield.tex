@@ -3095,6 +3095,41 @@ The off-pivot entries of the cavity array and those of the last row form two dis
 \emph{Hypotheses not in the book.} None; the independence and law of the pattern entries are the book's assumptions.
 \end{remark}
 
+\begin{lemma}[The cavity overlaps concentrate at rate $N^{-1/4}$]\label{lem:sg-tal:hop-cavity-overlap-bounds}
+  \lean{SpinGlasses.exists_const_integral_cavityOverlap_sub_le,
+        SpinGlasses.abs_cavity_sub_hopfieldMagnetization_apply,
+        SpinGlasses.abs_hopfieldMagnetization_apply_le_one,
+        SpinGlasses.norm_sum_mul_sub_sum_mul_le,
+        SpinGlasses.integral_integral_norm_le_of_norm_sub_le_of_sq_le}
+  \leanok
+  \uses{thm:sg-tal:hop-spin-overlap, lem:sg-tal:hop-max-magnetization-moments, lem:sg-tal:hop-parameter-signs}
+\talsource{Section~4.6, the estimates after Corollary~4.6.6}
+Let $L$ be the constant of Proposition~4.6.1. For $\beta>1$, $h>0$ and $m>0$ with $m=\tanh(\beta m+h)$ there is $K$ such that the following holds. Consider the sites $\{0\}\cup I$ (the cavity site is $0$), $N=|I|+1$, patterns $\eta_{i,k}$, $k\in\kappa$, with the column $k_0$ equal to $1$ and the other entries independent uniform signs, and $M=|\kappa|\le m^4N/(L\beta)$. Write $\nu(f)=\mathbb E\langle f\rangle$ for the Gibbs measure of (4.25) with constant field $h$ on the $N$ sites, $m_j(\sigma)$ for the magnetization, $n_k(\sigma)=N^{-1}\sum_{i\in I}\eta_{i,k}\sigma_i$ for the cavity overlaps (4.172), $s=\kappa\setminus\{k_0\}$, and
+\[
+\mu=\nu(m_{k_0}),\qquad\rho=\nu\Big(\sum_{j\in s}m_j^2\Big),\qquad r=\nu\Big(\sum_{j\in s}m_j(\sigma^1)m_j(\sigma^2)\Big).
+\]
+Then each of
+\[
+\nu\Big(\Big|\sum_{k\in s}n_k^2-\rho\Big|\Big),\quad\nu\Big(\Big|\sum_{k\in s}n_k(\sigma^1)n_k(\sigma^2)-r\Big|\Big),\quad\nu(|n_{k_0}-\mu|),\quad\nu\Big(\sum_{k\in s}n_k^4\Big)
+\]
+is at most $KN^{-1/4}$, and $0\le r\le\rho\le K$, $|\mu|\le1$.
+\end{lemma}
+\begin{proof}
+Write $e=N^{-1/4}$ and $T=\max_\sigma\|m(\sigma)\|^2$, so that $\mathbb ET\le32$ by (4.149) ($M\le N$ because $m<1$ and $L\beta\ge1$). The cavity overlap differs from the magnetization by the contribution of the cavity site: $|n_k-m_k|=1/N=e^4$. If each coordinate moves by at most $d$, then $|\sum_kx_kx'_k-\sum_ky_ky'_k|\le\sum_k(d(|y_k|+|y'_k|)+d^2)$; with $d=e^4$, $2e^4|y|\le e^2y^2+e^6$ and $|s|\le N$ this gives
+\[
+\Big|\sum_{k\in s}n_k(\sigma)n_k(\sigma')-\sum_{k\in s}m_k(\sigma)m_k(\sigma')\Big|\le(T+2)e^2.
+\]
+For a random variable $X$ within $b$ of $Y$, $\nu|X|\le\mathbb Eb+\varepsilon$ whenever $\nu(Y^2)\le\varepsilon^2$, by $2\varepsilon|Y|\le\varepsilon^2+Y^2$. Proposition~4.6.1 at $k=1$ gives $\nu(Y^2)\le\sqrt{K_0/N}=(K_0^{1/4}e)^2$ for $Y=\sum_{j\in s}m_j^2-\rho$, for $Y=\sum_{j\in s}m_j(\sigma^1)m_j(\sigma^2)-r$ and for $Y=m_{k_0}-\mu$, which yields the first three bounds with $K=34+K_0^{1/4}$. For the fourth, $2en^4\le e^2n^2+n^6$, $n^2\le2m^2+2e^8$ and $n^6\le32(m^6+e^{24})$ give $\sum_{k\in s}n_k^4\le e(T+17)+16e^{-1}\sum_{k\in s}m_k^6$. Proposition~4.6.1 at $k=3$ gives $\nu(m_k^6)\le(3K_0)^{3/2}e^6$ for $k\ne k_0$ when $N\ge3$; when $N\le2$, $\nu(m_k^6)\le1\le4e^6$. Summing over at most $N=e^{-4}$ indices, $\nu(\sum_{k\in s}n_k^4)\le(49+16B)e$ with $B=(3K_0)^{3/2}+4$. Finally $0\le r\le\rho$ is Lemma~\ref{lem:sg-tal:hop-parameter-signs}, $\rho\le\mathbb ET\le32$, and $|m_{k_0}|\le1$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, the bounds after Corollary~4.6.6]\label{rem:sg-tal:hop-cavity-overlap-bounds}
+\emph{What the book states.} After Corollary~4.6.6 the book shows $\nu(|S_{1,2}-r|)\le KN^{-1/4}$ ("we then proceed similarly for the other terms") and, at the end of the section, $\nu(\sum_{2\le k\le M}n_k^4)\le KN^{-1/4}$.
+
+\emph{How the proof differs.} The book uses the Cauchy--Schwarz inequality for $\nu$ twice, and bounds $\nu(\sum_kn_k^2)$ by $\mathbb ET^-$ through (4.149) for the system with $N-1$ sites. Here the Cauchy--Schwarz steps are replaced by $2\varepsilon|x|\le\varepsilon^2+x^2$ with $\varepsilon$ a multiple of $N^{-1/4}$, which needs no integrability or square roots; and $\sum_kn_k^2$ is compared with $\sum_km_k^2\le T$ of the full system, with an error $2/N$, so (4.149) is used only at $N$. The pivot term $\nu(|n_{k_0}-\mu|)$, which the book leaves to "similarly", comes from the centred coordinate bound of Proposition~4.6.1 at the pivot column. The case $N\le2$, where (4.171) at $k=3$ is not available, is handled directly by $|m_k|\le1$. The two elementary steps are stated in general: the product perturbation bound in any normed ring, and the first-moment bound for nested integrals of functions with values in any normed group.
+
+\emph{Hypotheses not in the book.} None beyond those of Proposition~4.6.1; the field is the constant $h$ as in the book.
+\end{remark}
+
 \begin{lemma}[From the cavity relations to the replica-symmetric equations]\label{lem:sg-tal:hop-rs-algebra}
   \lean{SpinGlasses.abs_replicaSymmetric_sub_le}
   \leanok

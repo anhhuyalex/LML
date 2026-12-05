@@ -199,14 +199,7 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le (k₀ : κ)
         β * a ^ 2 * (1 - I₂) - β * (ρ₀ - a ^ 2) * I₂| ≤ (1 + |β * (ρ₀ - a ^ 2)|) * ε := by
   intro N G n s x T Y I₂ D n₁ n₂ C₀ C₁ K₁ Γ ε
   have hN : (Fintype.card ι : ℝ) ≤ N := by simp only [N]; linarith
-  have hZ : AEMeasurable (fun ω (p : Option ι × κ) => ζ p ω) P := by
-    refine aemeasurable_pi_iff.2 fun p => ?_
-    by_cases hp : p.2 = k₀
-    · have hc : (fun ω => ζ p ω) = fun _ => 1 := funext fun ω => by
-        rw [← hpiv p.1 ω, ← hp]
-      rw [hc]
-      exact aemeasurable_const
-    · exact (hlaw ⟨p, hp⟩).aemeasurable
+  have hZ := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
   -- the four relations at fixed disorder `Z`
   have rel := fun Z : Option ι × κ → ℤˣ =>
     abs_integral_pi_hopfieldCavityPath_one_sub_le
@@ -299,8 +292,6 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
     let s : Finset κ := Finset.univ.filter (· ≠ k₀)
     let x : Ω → (Option ι → ℤˣ) → ℝ := fun ω σ =>
       ∑ k ∈ s, ((ζ (none, k) ω : ℤ) : ℝ) * n ω σ k
-    let T : Ω → ℝ := fun ω =>
-      ⨆ ρ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (some i, k) ω) ρ‖ ^ 2
     let Y : ℝ → ℝ := fun z => β * a * z + (β * μ + h none)
     let I₂ : ℝ := ∫ z, Real.tanh (Y z) ^ 2 ∂(gaussianReal 0 1)
     let D : Ω → (Option (Option (Fin 2)) → Option ι → ℤˣ) → ℝ := fun ω σ =>
@@ -326,17 +317,10 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
         β * a ^ 2 * (1 - I₂) - β * (ρ₀ - a ^ 2)| ≤ ε ∧
       |(∫ ω, ∫ σ, ((σ 0 none : ℤ) : ℝ) * x ω (σ 1) ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P) -
         β * a ^ 2 * (1 - I₂) - β * (ρ₀ - a ^ 2) * I₂| ≤ (1 + |β * (ρ₀ - a ^ 2)|) * ε := by
-  intro N G n s x T Y I₂ D n₁ n₂ C₀ C₁ K₁ Γ ε
+  intro N G n s x Y I₂ D n₁ n₂ C₀ C₁ K₁ Γ ε
   obtain ⟨ha, hb, hc, hd⟩ :=
     abs_integral_integral_pi_hopfieldGibbs_option_sub_le k₀ hpiv hind hlaw β h μ a ρ₀
-  have hZ : AEMeasurable (fun ω (p : Option ι × κ) => ζ p ω) P := by
-    refine aemeasurable_pi_iff.2 fun p => ?_
-    by_cases hp : p.2 = k₀
-    · have hc : (fun ω => ζ p ω) = fun _ => 1 := funext fun ω => by
-        rw [← hpiv p.1 ω, ← hp]
-      rw [hc]
-      exact aemeasurable_const
-    · exact (hlaw ⟨p, hp⟩).aemeasurable
+  have hZ := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
   -- `Γ` as a function of the pattern array
   let Γa : (Option ι × κ → ℤˣ) → ℝ := fun Z =>
     let m : (Option ι → ℤˣ) → κ → ℝ := fun σ k =>
@@ -344,7 +328,7 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
     ∫ σ, (4 * |β| * (|β| + 1) * (Fintype.card (Fin 2) + 1) ^ 2 *
       (∑ o, ∑ o', |∑ k ∈ s, m (σ o) k * m (σ o') k - if o = o' then ρ₀ else a ^ 2| +
         ∑ o, |m (σ o) k₀ - μ|) + K₁ / 6 * ∑ k ∈ s, ∑ o, m (σ o) k ^ 4)
-      ∂(Measure.pi fun _ => Measure.count.tilted fun σ =>
+      ∂(Measure.pi fun _ : Option (Option (Fin 2)) => Measure.count.tilted fun σ =>
         -hopfieldHamiltonian β h (fun i k => Z (i, k)) σ)
   have hΓa : Γ = fun ω => Γa fun p => ζ p ω := rfl
   have hK₁ : 0 ≤ K₁ := by simp only [K₁, n₁]; positivity
@@ -358,11 +342,18 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
     simp only [Subtype.mk.injEq, Prod.mk.injEq, Option.some.injEq] at hq
     exact Subtype.ext (Prod.ext hq.1 hq.2)
   obtain ⟨-, hle⟩ := integral_le_of_le_exp_mul_iSup_norm_sq_hopfieldMagnetization k₀
-    (ζ := fun q ω => ζ (some q.1, q.2) ω) (Fintype.card_pos_iff.2 sorry)
+    (ζ := fun q ω => ζ (some q.1, q.2) ω) ((Fintype.card_pos_iff.2 ⟨k₀⟩).trans_le hM)
     (fun i ω => hpiv (some i) ω) (hind.precomp hinj) (fun q => hlaw ⟨_, q.2⟩) hM hC₁
-    (Φ := fun ω => Real.exp (C₀ + C₁ * T ω) * Γ ω) (Γ := Γ) (Γ₂ := fun ω => Γ ω ^ 2)
-    (fun ω => mul_nonneg (Real.exp_pos _).le (hΓ0 ω)) sorry (fun ω => le_rfl) hΓ0 sorry
-    (fun ω => le_rfl) sorry
-  sorry
+    (Φ := fun ω => Real.exp (C₀ + C₁ *
+      ⨆ ρ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (some i, k) ω) ρ‖ ^ 2) * Γ ω) (Γ := Γ) (Γ₂ := fun ω => Γ ω ^ 2)
+    (fun ω => mul_nonneg (Real.exp_pos _).le (hΓ0 ω))
+    (integrable_comp_of_finite hZ fun Z => Real.exp (C₀ + C₁ *
+      ⨆ ρ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => Z (some i, k)) ρ‖ ^ 2) *
+        Γa Z).aestronglyMeasurable
+    (fun ω => le_rfl) hΓ0 (integrable_comp_of_finite hZ Γa).aestronglyMeasurable
+    (fun ω => le_rfl) (integrable_comp_of_finite hZ fun Z => Γa Z ^ 2)
+  have hε1 : 0 ≤ 1 + |β * (ρ₀ - a ^ 2)| := by positivity
+  exact ⟨ha.trans hle, hb.trans hle, hc.trans hle,
+    hd.trans (mul_le_mul_of_nonneg_left hle hε1)⟩
 
 end SpinGlasses

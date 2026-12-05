@@ -244,19 +244,20 @@ theorem exists_de_finetti_representation [StandardBorelSpace E] [Nonempty E]
   rfl
 
 /-- **The converse of de Finetti's theorem.** Every sequence of the form `(g (w, u_l))_l` with
-`w, (u_l)` independent uniform is exchangeable: it is a mixture of i.i.d. sequences
-(`MeasureTheory.Measure.bind_infinitePi_map_comp_equiv`). -/
-theorem identDistrib_deFinetti_comp_equiv {g : I × I → E} (hg : Measurable g) (e : ℕ ≃ ℕ) :
-    IdentDistrib (fun (p : I × (ℕ → I)) l => g (p.1, p.2 (e l)))
-      (fun (p : I × (ℕ → I)) l => g (p.1, p.2 l))
-      ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I)))
-      ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))) := by
-  have hG := Measure.measurable_pi_curry (ι := ℕ) (γ := I) hg
-  have hν : Measurable fun w : I => (volume : Measure I).map fun c => g (w, c) :=
-    Measure.measurable_map_curry hg _
-  have hT : Measurable fun ξ : ℕ → E => ξ ∘ e := measurable_pi_iff.2 fun l => measurable_pi_apply _
+`w ∼ μ` and `(u_l)` i.i.d. with law `ν`, independent of `w`, is exchangeable: it is a mixture of
+i.i.d. sequences (`MeasureTheory.Measure.bind_infinitePi_map_comp_equiv`). The index type and the
+two laws are arbitrary; Panchenko's statement is the case of `ℕ` and uniform `w, u_l`. -/
+theorem identDistrib_deFinetti_comp_equiv {α γ ι : Type*} [MeasurableSpace α] [MeasurableSpace γ]
+    {μ : Measure α} [SFinite μ] {ν : Measure γ} [IsProbabilityMeasure ν] {g : α × γ → E}
+    (hg : Measurable g) (e : ι ≃ ι) :
+    IdentDistrib (fun (p : α × (ι → γ)) l => g (p.1, p.2 (e l)))
+      (fun (p : α × (ι → γ)) l => g (p.1, p.2 l))
+      (μ.prod (Measure.infinitePi fun _ : ι => ν)) (μ.prod (Measure.infinitePi fun _ : ι => ν)) := by
+  have hG := Measure.measurable_pi_curry (ι := ι) (γ := γ) hg
+  have hν : Measurable fun w : α => ν.map fun c => g (w, c) := Measure.measurable_map_curry hg _
+  have hT : Measurable fun ξ : ι → E => ξ ∘ e := measurable_pi_iff.2 fun l => measurable_pi_apply _
   refine ⟨(hT.comp hG).aemeasurable, hG.aemeasurable, ?_⟩
-  change Measure.map ((fun ξ : ℕ → E => ξ ∘ e) ∘ fun (p : I × (ℕ → I)) l => g (p.1, p.2 l)) _ = _
+  change Measure.map ((fun ξ : ι → E => ξ ∘ e) ∘ fun (p : α × (ι → γ)) l => g (p.1, p.2 l)) _ = _
   rw [← Measure.map_map hT hG, Measure.map_prod_infinitePi_eq_bind hg]
   exact Measure.bind_infinitePi_map_comp_equiv hν e
 
