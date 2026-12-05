@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+public import Mathlib.MeasureTheory.Measure.Real
 
 /-!
 # Bounds on product measures from sections
@@ -15,6 +16,8 @@ Two small tools for conditioning arguments on a product `μ ⊗ ν` of probabili
 
 * `MeasureTheory.measure_prod_le_of_ae_section_le`: if every `ν`-section `{b | (a, b) ∈ s}` of a
   measurable event `s` has measure at most `c`, then `(μ ⊗ ν) s ≤ c`;
+* `MeasureTheory.measureReal_prod_compl_le`: the complement of a rectangle `s ×ˢ t` has
+  `(μ ⊗ ν)`-probability at most `μ sᶜ + ν tᶜ`;
 * `MeasureTheory.measure_prod_swap_le`: swapping the two factors of a product only decreases the
   measure of an event pulled back along `Prod.swap`;
 * `MeasureTheory.lintegral_min_one_ofReal_le`: a truncated integrand `min 1 (ofReal (f x))` that
@@ -66,6 +69,15 @@ theorem lintegral_min_one_ofReal_le {α : Type*} [MeasurableSpace α] (μ : Meas
     _ = μ E + ENNReal.ofReal c := by
         rw [lintegral_add_right _ measurable_const, lintegral_indicator_one hE, lintegral_const,
           measure_univ, mul_one]
+
+/-- **Union bound for the complement of a rectangle.** For probability measures `μ` and `ν`,
+`(μ ⊗ ν) (s ×ˢ t)ᶜ ≤ μ sᶜ + ν tᶜ`, since `(s ×ˢ t)ᶜ = sᶜ ×ˢ univ ∪ univ ×ˢ tᶜ`. -/
+theorem measureReal_prod_compl_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) [IsProbabilityMeasure μ] (ν : Measure β) [IsProbabilityMeasure ν]
+    (s : Set α) (t : Set β) : (μ.prod ν).real (s ×ˢ t)ᶜ ≤ μ.real sᶜ + ν.real tᶜ := by
+  rw [Set.compl_prod_eq_union]
+  refine (measureReal_union_le _ _).trans_eq ?_
+  simp only [measureReal_prod_prod, probReal_univ, mul_one, one_mul]
 
 /-- **Swapping the factors of a product measure.** -/
 theorem measure_prod_swap_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]

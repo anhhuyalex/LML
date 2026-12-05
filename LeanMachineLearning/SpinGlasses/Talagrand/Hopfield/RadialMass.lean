@@ -64,28 +64,16 @@ theorem integral_exp_far_le_of_gram (η : ι → E) {β h m : ℝ} (hβ : 0 < β
     β * a * m ^ 2 / 8)) with hC
   have hmeas : MeasurableSet {z : E | 2 * m ≤ ‖z‖} := isClosed_le continuous_const
     continuous_norm |>.measurableSet
-  have hint : Integrable (fun z : E => C * Real.exp (-c * ‖z‖ ^ 2)) := by
-    have := integrable_exp_neg_mul_sq_norm_add_inner (E := E) hc0 0
-    simpa using this.const_mul C
-  rw [← integral_indicator hmeas]
-  refine (integral_mono_of_nonneg (ae_of_all _ fun z => ?_) hint (ae_of_all _ fun z => ?_)).trans ?_
-  · exact Set.indicator_nonneg (fun _ _ => (Real.exp_pos _).le) z
-  · by_cases hz : z ∈ {z : E | 2 * m ≤ ‖z‖}
-    · rw [Set.indicator_of_mem hz]
-      have hz' : 2 * m ≤ ‖z‖ := hz
-      have hp := sum_log_cosh_sub_le_of_root_of_two_mul_le_norm η hβ hh hm hroot hN hz'
-        (hgram z)
-      change _ ≤ C * Real.exp (-c * ‖z‖ ^ 2)
-      rw [← Real.exp_add]
-      refine Real.exp_le_exp.2 ?_
-      have h4m : 4 * m ^ 2 ≤ ‖z‖ ^ 2 := by nlinarith
-      have hNba : 0 ≤ Fintype.card ι * β * a := by positivity
-      nlinarith [mul_le_mul_of_nonneg_left h4m hNba]
-    · rw [Set.indicator_of_notMem hz]
-      positivity
-  · rw [integral_const_mul, GaussianFourier.integral_rexp_neg_mul_sq_norm hc0, hC]
-    refine le_of_eq ?_
-    congr 2
+  refine (setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub hmeas hc0 (C := C)
+    (by rw [hC]; positivity) 0
+    (fun z _ => (Real.exp_pos _).le) fun z hz => ?_).trans_eq ?_
+  · have hp := sum_log_cosh_sub_le_of_root_of_two_mul_le_norm η hβ hh hm hroot hN hz (hgram z)
+    rw [sub_zero, ← Real.exp_add]
+    refine Real.exp_le_exp.2 ?_
+    have h4m : 4 * m ^ 2 ≤ ‖z‖ ^ 2 := by nlinarith [show 2 * m ≤ ‖z‖ from hz]
+    have hNba : 0 ≤ Fintype.card ι * β * a := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left h4m hNba]
+  · congr 2
     rw [hc]
     field_simp
 

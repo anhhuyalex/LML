@@ -152,13 +152,9 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   set M : ℝ := (Fintype.card κ : ℝ) with hMdef
   have hMN : M ≤ N := by
-    refine hload.trans ?_
-    rw [div_le_iff₀ hL0]
-    have h1 : ρ₀ ^ 2 * m ^ 2 ≤ 1 := by
-      have : ρ₀ ≤ 1 := by linarith
-      have h2 : ρ₀ ^ 2 ≤ 1 := by nlinarith
-      have h3 : m ^ 2 ≤ 1 := by nlinarith
-      nlinarith [sq_nonneg ρ₀, sq_nonneg m]
+    refine hload.trans ((div_le_iff₀ hL0).2 ?_)
+    have h1 : ρ₀ ^ 2 * m ^ 2 ≤ 1 * 1 := mul_le_mul (pow_le_one₀ hρ₀.le (by linarith))
+      (pow_le_one₀ hm.le hm1.le) (sq_nonneg _) zero_le_one
     nlinarith
   -- the mass function
   let g : Set (EuclideanSpace ℝ κ) → Ω → ℝ := fun A ω => (hopfieldSmoothedGibbs β (fun _ => h)

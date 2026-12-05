@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LogWeightUpperBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PartitionLowerBounds
@@ -331,28 +332,11 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_opNorm_le :
   -- the quadratic form on the ball
   have hQ : ∀ z ∈ A, β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2) ≤ β * T / 1024 := fun z hz => by
     have hv : ‖z - c‖ ≤ ρ := by simpa [dist_eq_norm] using hAB hz
-    have hv0 := norm_nonneg (z - c)
-    have hc0 := norm_nonneg c
     have hθ0 : 0 ≤ θ := (norm_nonneg _).trans hop
-    have hzc : z = c + (z - c) := by abel
-    have hexp : ⟪z, Tm z⟫ = ⟪c, Tm c⟫ + ⟪c, Tm (z - c)⟫ + ⟪z - c, Tm c⟫ + ⟪z - c, Tm (z - c)⟫ := by
-      conv_lhs => rw [hzc]
-      simp only [map_add, inner_add_left, inner_add_right]
-      ring
-    have hb : ∀ x y : E, ⟪x, Tm y⟫ ≤ θ * ‖x‖ * ‖y‖ := fun x y =>
-      (real_inner_le_norm _ _).trans (by
-        calc ‖x‖ * ‖Tm y‖ ≤ ‖x‖ * (θ * ‖y‖) :=
-              mul_le_mul_of_nonneg_left ((Tm.le_opNorm y).trans
-                (mul_le_mul_of_nonneg_right hop (norm_nonneg _))) (norm_nonneg _)
-          _ = θ * ‖x‖ * ‖y‖ := by ring)
-    have h1 := hb c (z - c)
-    have h2 := hb (z - c) c
-    have h3 := hb (z - c) (z - c)
     have hQz : ⟪z, Tm z⟫ ≤ θ * (2 * ‖c‖ * ρ + ρ ^ 2) := by
-      rw [hexp]
-      nlinarith [mul_le_mul_of_nonneg_left hv hθ0, mul_nonneg hθ0 hv0, mul_nonneg hθ0 hc0,
-        mul_le_mul_of_nonneg_left (mul_le_mul hv hv hv0 hρ.le) hθ0,
-        mul_le_mul_of_nonneg_left hv (mul_nonneg hθ0 hc0)]
+      refine (real_inner_apply_self_le_of_opNorm_le Tm hop c z).trans ?_
+      have : 2 * ‖c‖ * ‖z - c‖ + ‖z - c‖ ^ 2 ≤ 2 * ‖c‖ * ρ + ρ ^ 2 := by gcongr
+      linarith [mul_le_mul_of_nonneg_left this hθ0]
     rw [hq] at hQz
     nlinarith [mul_le_mul_of_nonneg_left (hQz.trans hθ) hβ0.le]
   have hcont : Continuous fun z : E => Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) := by
@@ -367,13 +351,9 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_opNorm_le :
   set s : ℝ := β * T / (2048 * ρ ^ 2) with hs
   have hs0 : 0 < s := by positivity
   have hI : ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) ≤
-      Real.exp (β * T / 512) * Real.exp (-(β * T / 2048)) * (Real.pi / s) ^ (d₀ / 2) := by
-    have hgint : Integrable (fun z : E => Real.exp (-s * ‖z - c‖ ^ 2)) := by
-      have := (integrable_exp_neg_mul_sq_norm_add_inner (E := E) hs0 0).comp_sub_right c
-      simpa using this
-    have hpt : ∀ z ∈ A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) ≤
-        Real.exp (β * T / 512) * Real.exp (-(β * T / 2048)) * Real.exp (-s * ‖z - c‖ ^ 2) :=
-      fun z hz => by
+      Real.exp (β * T / 512) * Real.exp (-(β * T / 2048)) * (Real.pi / s) ^ (d₀ / 2) :=
+    setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub hA hs0 (by positivity) c
+      (fun z _ => (Real.exp_pos _).le) fun z hz => by
       rw [← Real.exp_add, ← Real.exp_add]
       refine Real.exp_le_exp.2 ?_
       have hv : ‖z - c‖ ≤ ρ := by simpa [dist_eq_norm] using hAB hz
@@ -381,15 +361,6 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_opNorm_le :
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hv 2) hs0.le
       have hsρ : s * ρ ^ 2 = β * T / 2048 := by rw [hs]; field_simp
       nlinarith [hQ z hz]
-    calc _ ≤ ∫ z in A, Real.exp (β * T / 512) * Real.exp (-(β * T / 2048)) *
-          Real.exp (-s * ‖z - c‖ ^ 2) :=
-          setIntegral_mono_on hint ((hgint.const_mul _).integrableOn) hA hpt
-      _ ≤ ∫ z, Real.exp (β * T / 512) * Real.exp (-(β * T / 2048)) *
-          Real.exp (-s * ‖z - c‖ ^ 2) :=
-          setIntegral_le_integral (hgint.const_mul _) (ae_of_all _ fun z => by positivity)
-      _ = _ := by
-          rw [integral_const_mul, integral_sub_right_eq_self (fun z => Real.exp (-s * ‖z‖ ^ 2)) c,
-            GaussianFourier.integral_rexp_neg_mul_sq_norm hs0]
   have hpref : 0 ≤ β * N / (2 * Real.pi) * (L * a) := by positivity
   calc (β * N / (2 * Real.pi) * (L * a)) ^ (d₀ / 2) * Real.exp (-(β * T / 512)) *
         ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2))

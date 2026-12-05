@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedOverlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.TwoReplicaOverlap
@@ -126,21 +127,11 @@ theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add
   -- the mass outside `B × B` is at most twice the mass outside `B`
   have hcompl : ∀ a, (μ₂ a).real (B ×ˢ B)ᶜ ≤
       2 * (hopfieldSmoothedGibbs β (fun _ => h) (rows a)).real {z | r ≤ dist z c} := fun a => by
-    set μ := hopfieldSmoothedGibbs β (fun _ => h) (rows a)
-    have hsub : (B ×ˢ B)ᶜ ⊆ ({z | r ≤ dist z c} ×ˢ univ) ∪ (univ ×ˢ {z | r ≤ dist z c}) := by
-      intro p hp
-      simp only [mem_compl_iff, mem_prod, not_and_or, B, mem_closedBall, not_le] at hp
-      rcases hp with hp | hp
-      · exact Or.inl ⟨hp.le, mem_univ _⟩
-      · exact Or.inr ⟨mem_univ _, hp.le⟩
-    calc (μ₂ a).real (B ×ˢ B)ᶜ
-        ≤ (μ₂ a).real (({z | r ≤ dist z c} ×ˢ univ) ∪ (univ ×ˢ {z | r ≤ dist z c})) :=
-          measureReal_mono hsub
-      _ ≤ (μ₂ a).real ({z | r ≤ dist z c} ×ˢ univ) + (μ₂ a).real (univ ×ˢ {z | r ≤ dist z c}) :=
-          measureReal_union_le _ _
-      _ = 2 * μ.real {z | r ≤ dist z c} := by
-          simp only [μ₂, μ, measureReal_prod_prod, probReal_univ, mul_one, one_mul]
-          ring
+    have hB : Bᶜ ⊆ {z | r ≤ dist z c} := fun z hz => by
+      simp only [mem_compl_iff, B, mem_closedBall, not_le] at hz
+      exact hz.le
+    refine (measureReal_prod_compl_le _ _ B B).trans ?_
+    linarith [measureReal_mono (μ := hopfieldSmoothedGibbs β (fun _ => h) (rows a)) hB]
   have hout : ∫ ω, (μ₂ (A ω)).real (B ×ˢ B)ᶜ ∂P ≤ 2 * (K₀ * Real.exp (-(N / K₀))) := by
     refine (integral_mono (hfin fun a => (μ₂ a).real (B ×ˢ B)ᶜ)
       ((hfin fun a => (hopfieldSmoothedGibbs β (fun _ => h) (rows a)).real
