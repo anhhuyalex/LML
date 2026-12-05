@@ -57,6 +57,20 @@ namespace MeasureTheory
 
 open ProbabilityTheory
 
+/-- For a square integrable `X` under a probability measure, `E (1 + |X|)² ≤ 2 (1 + E X²)`. -/
+theorem integral_one_add_abs_sq_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) :
+    ∫ ω, (1 + |X ω|) ^ 2 ∂μ ≤ 2 * (1 + ∫ ω, X ω ^ 2 ∂μ) := by
+  have hX2 : Integrable (fun ω => X ω ^ 2) μ := hX.integrable_sq
+  have hq : Integrable (fun ω => 2 * (1 + X ω ^ 2)) μ :=
+    ((integrable_const 1).add hX2).const_mul 2
+  have hpt : ∀ ω, (1 + |X ω|) ^ 2 ≤ 2 * (1 + X ω ^ 2) := fun ω => by
+    nlinarith [sq_abs (X ω), sq_nonneg (1 - |X ω|)]
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) hq (ae_of_all _ hpt)).trans
+    (le_of_eq ?_)
+  rw [integral_const_mul, integral_add (integrable_const 1) hX2, integral_const]
+  simp
+
 /-- The average conditional variance is the mean second moment minus the mean squared
 conditional mean. Only almost everywhere square integrability of the sections is needed. -/
 theorem integral_integral_sq_sub_integral_sq_eq_integral_variance

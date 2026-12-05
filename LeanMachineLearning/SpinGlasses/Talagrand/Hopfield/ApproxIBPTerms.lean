@@ -445,12 +445,20 @@ theorem integral_integral_integral_pi_one_add_abs_mul_le_gibbs [Fintype κ]
   -- the second moment of `1 + |g|`
   have hE₀ : ∀ y : α, ∫ e, ∫ z, (1 + |G e z y|) ^ 2 ∂(gaussianReal 0 1) ∂L ≤
       2 * (1 + T + a ^ 2) := fun y => by
-    have hz := fun e : κ → ℤˣ => integral_one_add_abs_add_mul_sq_gaussianReal_le
-      (√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) (√(1 - t) * a)
+    have hz : ∀ e : κ → ℤˣ, ∫ z, (1 + |G e z y|) ^ 2 ∂(gaussianReal 0 1) ≤
+        2 * (1 + ((√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) ^ 2 + (√(1 - t) * a) ^ 2)) :=
+      fun e => by
+        have hm : MemLp (fun z => G e z y) 2 (gaussianReal 0 1) :=
+          (memLp_const _).add ((memLp_id_gaussianReal 2).const_mul _)
+        have h := integral_add_mul_sq_gaussianReal (√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y)
+          (√(1 - t) * a) 0 1
+        simp only [mul_zero, add_zero, NNReal.coe_one, mul_one] at h
+        refine (integral_one_add_abs_sq_le hm).trans_eq ?_
+        simp only [hG, mul_assoc] at h ⊢
+        rw [h]
     have hmono : ∫ e, ∫ z, (1 + |G e z y|) ^ 2 ∂(gaussianReal 0 1) ∂L ≤
         ∫ e, 2 * (1 + (√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) ^ 2 + (√(1 - t) * a) ^ 2) ∂L :=
-      integral_mono Integrable.of_finite Integrable.of_finite fun e => by
-        simpa only [hG, mul_assoc] using hz e
+      integral_mono Integrable.of_finite Integrable.of_finite fun e => (hz e).trans_eq (by ring)
     refine hmono.trans ?_
     have hsq : ∀ e : κ → ℤˣ, (√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) ^ 2 =
         t * (∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) ^ 2 := fun e => by
@@ -461,8 +469,10 @@ theorem integral_integral_integral_pi_one_add_abs_mul_le_gibbs [Fintype κ]
     have i2 : Integrable (fun e : κ → ℤˣ => t * (∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) ^ 2) L :=
       Integrable.of_finite
     rw [integral_const_mul, integral_add i1 (integrable_const _),
-      integral_add (integrable_const _) i2, integral_const_mul,
-      integral_pi_uniformOn_units_sum_mul_sq, integral_const, integral_const]
+      integral_add (integrable_const _) i2, integral_const_mul]
+    have hsign := integral_pi_uniformOn_units_norm_sum_smul_sq s fun k => u k y
+    simp only [Real.norm_eq_abs, sq_abs, smul_eq_mul] at hsign
+    rw [hsign, integral_const, integral_const]
     simp only [probReal_univ, one_smul]
     rw [mul_pow, Real.sq_sqrt (by linarith [ht.2])]
     have h1 : t * ∑ k ∈ s, u k y ^ 2 ≤ T := by

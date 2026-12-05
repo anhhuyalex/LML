@@ -13,8 +13,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianClassRe
 
 For `g ∼ stdGaussian E` and `a : E`, the variable `⟪a, g⟫` is a centered real Gaussian of variance
 `‖a‖²`. We record its first four moments (all integrable), together with the real moments
-`E y² = 1`, `E y⁴ = 3` of the standard normal law and the bound
-`E (1 + |b + c y|)² ≤ 2 (1 + b² + c²)`.
+`E y² = 1`, `E y⁴ = 3` of the standard normal law and the second moment
+`E (b + c y)² = (b + c m)² + c² v` for `y ∼ N(m, v)`.
 -/
 
 @[expose] public section
@@ -35,33 +35,27 @@ theorem integral_pow_four_gaussianReal_zero_one : ∫ y : ℝ, y ^ 4 ∂gaussian
   norm_num at this
   exact this
 
-/-- `E (1 + |b + c z|)² ≤ 2 (1 + b² + c²)` for a standard Gaussian `z`. -/
-theorem integral_one_add_abs_add_mul_sq_gaussianReal_le (b c : ℝ) :
-    ∫ z, (1 + |b + c * z|) ^ 2 ∂(gaussianReal 0 1) ≤ 2 * (1 + b ^ 2 + c ^ 2) := by
-  have hz : Integrable (fun z : ℝ => z) (gaussianReal 0 1) := (memLp_id_gaussianReal 1).integrable
-    le_rfl
-  have hz2 : Integrable (fun z : ℝ => z ^ 2) (gaussianReal 0 1) :=
+/-- The second moment of an affine function of a Gaussian: for `z ∼ N(m, v)`,
+`E (b + c z)² = (b + c m)² + c² v`. -/
+theorem integral_add_mul_sq_gaussianReal (b c m : ℝ) (v : ℝ≥0) :
+    ∫ z, (b + c * z) ^ 2 ∂(gaussianReal m v) = (b + c * m) ^ 2 + c ^ 2 * v := by
+  have hz : Integrable (fun z : ℝ => z) (gaussianReal m v) :=
+    (memLp_id_gaussianReal 1).integrable le_rfl
+  have hz2 : Integrable (fun z : ℝ => z ^ 2) (gaussianReal m v) :=
     (memLp_id_gaussianReal 2).integrable_sq
-  have hq : Integrable (fun z => 2 * (1 + (b + c * z) ^ 2)) (gaussianReal 0 1) := by
-    have : (fun z : ℝ => 2 * (1 + (b + c * z) ^ 2)) =
-        fun z => (2 + 2 * b ^ 2) + (4 * b * c) * z + (2 * c ^ 2) * z ^ 2 := by
-      funext z; ring
-    rw [this]
-    exact ((integrable_const _).add (hz.const_mul _)).add (hz2.const_mul _)
-  have hpt : ∀ z : ℝ, (1 + |b + c * z|) ^ 2 ≤ 2 * (1 + (b + c * z) ^ 2) := fun z => by
-    nlinarith [sq_abs (b + c * z), sq_nonneg (1 - |b + c * z|)]
-  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) hq (ae_of_all _ hpt)).trans
-    (le_of_eq ?_)
-  have : (fun z : ℝ => 2 * (1 + (b + c * z) ^ 2)) =
-      fun z => (2 + 2 * b ^ 2) + (4 * b * c) * z + (2 * c ^ 2) * z ^ 2 := by
-    funext z; ring
-  have h1 : Integrable (fun z : ℝ => (2 + 2 * b ^ 2) + 4 * b * c * z) (gaussianReal 0 1) :=
+  have hvar : ∫ z, z ^ 2 ∂(gaussianReal m v) = v + m ^ 2 := by
+    have h := variance_eq_sub (memLp_id_gaussianReal (μ := m) (v := v) 2)
+    rw [variance_id_gaussianReal] at h
+    simp only [id, Pi.pow_apply, integral_id_gaussianReal] at h
+    linarith
+  have h1 : Integrable (fun z : ℝ => b ^ 2 + 2 * b * c * z) (gaussianReal m v) :=
     (integrable_const _).add (hz.const_mul _)
-  have h2 : Integrable (fun z : ℝ => 2 * c ^ 2 * z ^ 2) (gaussianReal 0 1) := hz2.const_mul _
-  have h3 : Integrable (fun z : ℝ => 4 * b * c * z) (gaussianReal 0 1) := hz.const_mul _
-  rw [this, integral_add h1 h2, integral_add (integrable_const _) h3, integral_const_mul,
-    integral_const_mul, integral_const, integral_id_gaussianReal,
-    integral_sq_gaussianReal_zero_one]
+  have h2 : Integrable (fun z : ℝ => c ^ 2 * z ^ 2) (gaussianReal m v) := hz2.const_mul _
+  have h3 : Integrable (fun z : ℝ => 2 * b * c * z) (gaussianReal m v) := hz.const_mul _
+  have e : (fun z : ℝ => (b + c * z) ^ 2) = fun z => b ^ 2 + 2 * b * c * z + c ^ 2 * z ^ 2 := by
+    funext z; ring
+  rw [e, integral_add h1 h2, integral_add (integrable_const _) h3, integral_const_mul,
+    integral_const_mul, integral_const, integral_id_gaussianReal, hvar]
   simp only [probReal_univ, one_smul]
   ring
 

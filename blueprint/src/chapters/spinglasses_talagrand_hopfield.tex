@@ -2989,20 +2989,21 @@ Write $D=\sum_o|u_k(\rho^o)|+(\mathbb E u_k^4)^{1/4}$. Every factor of the integ
 \end{remark}
 
 \begin{lemma}[The error weight under the Gibbs measure, (4.210)]\label{lem:sg-tal:hop-sign-error-transfer}
-  \lean{ProbabilityTheory.integral_pi_uniformOn_units_sum_mul_sq,
-        ProbabilityTheory.integral_one_add_abs_add_mul_sq_gaussianReal_le,
+  \lean{ProbabilityTheory.integral_pi_uniformOn_units_norm_sum_smul_sq,
+        MeasureTheory.integral_one_add_abs_sq_le,
+        ProbabilityTheory.integral_add_mul_sq_gaussianReal,
         SpinGlasses.integral_integral_integral_pi_one_add_abs_mul_le_gibbs}
   \leanok
   \uses{lem:sg-tal:hop-cavity-domination, lem:sg-tal:hop-sign-error-bound}
 \talsource{Section~4.6, (4.210)}
-For uniform signs $u$ and weights $c$, $\mathbb E(\sum_{k\in s}u_kc_k)^2=\sum_{k\in s}c_k^2$; for a standard Gaussian $z$, $\mathbb E(1+|b+cz|)^2\le2(1+b^2+c^2)$. Let $D\ge0$ depend only on the spins $\rho^1,\dots,\rho^n$ of $n$ replicas, $|w|\le C_w$, $\sum_{k\in s}u_k^2\le T$, $t\in[0,1]$, and $g=\sqrt t\sum_{k\in s}e_ku_k+\sqrt{1-t}\,az$. Then
+For uniform signs $u$ and vectors $v_k$ in a real inner product space, $\mathbb E\|\sum_{k\in s}u_kv_k\|^2=\sum_{k\in s}\|v_k\|^2$. For a square integrable $X$ under a probability measure, $\mathbb E(1+|X|)^2\le2(1+\mathbb EX^2)$, and for $z\sim N(m,v)$, $\mathbb E(b+cz)^2=(b+cm)^2+c^2v$. Let $D\ge0$ depend only on the spins $\rho^1,\dots,\rho^n$ of $n$ replicas, $|w|\le C_w$, $\sum_{k\in s}u_k^2\le T$, $t\in[0,1]$, and $g=\sqrt t\sum_{k\in s}e_ku_k+\sqrt{1-t}\,az$. Then
 \[
 \mathbb E_{e,z}\big\langle(1+|g(\rho^j)|)D\big\rangle_t\le\exp\Big(2n+\tfrac12+2n\big(|\beta|(C_w+|\mu|)+|h|\big)+\tfrac{3\beta^2n^2+1}{2}(T+a^2)\Big)\,\mathbb E_{e'}\langle D\rangle_{1},
 \]
 where $\langle\cdot\rangle_1$ is the Gibbs measure of the cavity system (the path at $t=1$, $z=0$).
 \end{lemma}
 \begin{proof}
-The first identity is the orthonormality of the Walsh characters $u_k$ on the sign cube. For the second, $(1+|y|)^2\le2(1+y^2)$, $\mathbb Ez=0$ and $\mathbb Ez^2=1$. For the main bound apply Lemma~\ref{lem:sg-tal:hop-cavity-domination} with no frozen signs to $f=(1+|g(\rho^j)|)D$. Since $f$ does not depend on the replica signs $\varepsilon$, the sum over $\varepsilon$ is $2^nf$, and $(\mathbb E_0(2^nf)^2)^{1/2}=2^nD(\mathbb E_0(1+|g|)^2)^{1/2}$. By the two identities, $\mathbb E_0(1+|g|)^2\le2(1+t\sum_ku_k^2+(1-t)a^2)\le2(1+T+a^2)\le e^{1+T+a^2}$; and $2^n\le e^n$.
+The first identity is the orthonormality of the Walsh characters $u_k$ on the sign cube. For the second, $(1+|y|)^2\le2(1+y^2)$; for the third, $\mathbb Ez=m$ and $\mathbb Ez^2=v+m^2$. For the main bound apply Lemma~\ref{lem:sg-tal:hop-cavity-domination} with no frozen signs to $f=(1+|g(\rho^j)|)D$. Since $f$ does not depend on the replica signs $\varepsilon$, the sum over $\varepsilon$ is $2^nf$, and $(\mathbb E_0(2^nf)^2)^{1/2}=2^nD(\mathbb E_0(1+|g|)^2)^{1/2}$. By these three facts, $\mathbb E_0(1+|g|)^2\le2(1+t\sum_ku_k^2+(1-t)a^2)\le2(1+T+a^2)\le e^{1+T+a^2}$; and $2^n\le e^n$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, (4.210)]\label{rem:sg-tal:hop-sign-error-transfer}

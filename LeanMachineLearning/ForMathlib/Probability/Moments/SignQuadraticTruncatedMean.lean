@@ -65,20 +65,24 @@ theorem integral_pi_uniformOn_units_eq_expect (f : (κ → ℤˣ) → ℝ) :
   rw [integral_pi_uniformOn_univ, Fintype.expect_eq_sum_div_card, smul_eq_mul, inv_mul_eq_div]
 
 omit [DecidableEq κ] in
-/-- **Orthogonality of uniform signs.** For uniform signs `u` and weights `c`,
-`E (∑_{k ∈ s} u_k c_k)² = ∑_{k ∈ s} c_k²`. -/
-theorem integral_pi_uniformOn_units_sum_mul_sq (s : Finset κ) (c : κ → ℝ) :
-    ∫ u, (∑ k ∈ s, ((u k : ℤ) : ℝ) * c k) ^ 2
-        ∂(Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) = ∑ k ∈ s, c k ^ 2 := by
+/-- **Orthogonality of uniform signs.** For uniform signs `u` and vectors `v_k` in a real inner
+product space, `E ‖∑_{k ∈ s} u_k v_k‖² = ∑_{k ∈ s} ‖v_k‖²`. -/
+theorem integral_pi_uniformOn_units_norm_sum_smul_sq {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (s : Finset κ) (v : κ → E) :
+    ∫ u, ‖∑ k ∈ s, ((u k : ℤ) : ℝ) • v k‖ ^ 2
+        ∂(Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) = ∑ k ∈ s, ‖v k‖ ^ 2 := by
   classical
-  have hinj : Set.InjOn (singleton : κ → Finset κ) s := fun _ _ _ _ h => singleton_injective h
-  have h := expect_sq_sum_walsh (s.image singleton) fun S => ∑ k ∈ S, c k
-  have hu : ∀ u : κ → ℤˣ, ∑ S ∈ s.image singleton, (∑ k ∈ S, c k) * walsh S u =
-      ∑ k ∈ s, ((u k : ℤ) : ℝ) * c k := fun u => by
-    rw [sum_image hinj]
-    simp [walsh, mul_comm]
-  simp_rw [hu, sum_image hinj, sum_singleton] at h
-  rw [integral_pi_uniformOn_units_eq_expect, h]
+  have hu : ∀ u : κ → ℤˣ, ‖∑ k ∈ s, ((u k : ℤ) : ℝ) • v k‖ ^ 2 =
+      ∑ k ∈ s, ∑ l ∈ s, ⟪v k, v l⟫ * (walsh {k} u * walsh {l} u) := fun u => by
+    rw [← real_inner_self_eq_norm_sq, sum_inner]
+    refine sum_congr rfl fun k _ => ?_
+    rw [inner_sum]
+    refine sum_congr rfl fun l _ => ?_
+    simp only [real_inner_smul_left, real_inner_smul_right, walsh, prod_singleton]
+    ring
+  simp_rw [integral_pi_uniformOn_units_eq_expect, hu, Finset.expect_sum_comm, ← mul_expect,
+    expect_walsh_mul_walsh, singleton_inj, mul_ite, mul_one, mul_zero, sum_ite_eq]
+  exact sum_congr rfl fun k hk => by simp only [hk, ↓reduceIte, real_inner_self_eq_norm_sq]
 
 /-- Coefficients of the sign polynomial `⟪u, z⟫² - c`: the constant `a = ‖z‖² - c` at `∅`, and
 `2 ∏_{k ∈ S} zₖ` at the pairs `S`. -/
