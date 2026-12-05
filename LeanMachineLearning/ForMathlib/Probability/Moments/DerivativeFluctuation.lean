@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 
@@ -24,7 +25,6 @@ values fluctuate by `C₂^{1/2}` around `φ̄`, has a derivative at `0` that flu
 `(C₁ C₂^{1/2})^{1/2}` around `φ̄' 0`. The proof compares each derivative with a secant slope.
 
 * `abs_sub_slope_le_of_abs_deriv_sub_le`: the deterministic comparison of `f' 0` with the slope.
-* `add_add_pow_le`: the three-term power bound `(a + b + c)^n ≤ 3^(n-1) (a^n + b^n + c^n)`.
 * `integral_abs_pow_le_of_abs_le_on`: the moment bound for a random variable `D` that is controlled
   by `C t + (|X₀| + |Xₜ|) / t` on a good event and bounded by `2 C₀` everywhere.
 * `integral_abs_pow_sub_deriv_le`: the moment bound for `φ' 0 - φ̄' 0`, for a random function `φ`
@@ -94,18 +94,6 @@ theorem abs_sub_slope_le_of_abs_deriv_sub_le {f f' : ℝ → ℝ} {t C : ℝ} (h
     have h2 : 0 ≤ (f t - f 0 - t * f' 0 + C * t ^ 2 / 2) / t :=
       div_nonneg (by simp at e2; nlinarith) ht.le
     linarith
-
-/-- **A three-term power bound.** For nonnegative `a, b, c` and `n ≥ 1`,
-`(a + b + c)^n ≤ 3^(n-1) (a^n + b^n + c^n)`. -/
-theorem add_add_pow_le {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) {n : ℕ} (hn : 1 ≤ n) :
-    (a + b + c) ^ n ≤ 3 ^ (n - 1) * (a ^ n + b ^ n + c ^ n) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have h := pow_sum_div_card_le_sum_pow (s := (Finset.univ : Finset (Fin 3)))
-    (f := ![a, b, c]) (fun i _ => by fin_cases i <;> simpa) m
-  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two, Finset.card_univ, Fintype.card_fin, Nat.cast_ofNat] at h
-  rw [div_le_iff₀ (by positivity)] at h
-  simpa [mul_comm] using h
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 

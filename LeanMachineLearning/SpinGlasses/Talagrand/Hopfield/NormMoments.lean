@@ -192,8 +192,9 @@ private theorem one_add_pow_le_two_pow_mul {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
 /-- A function of quadratic growth, `|g z| ≤ c₀ (1 + ‖z‖²)`, satisfies
 `|(g z - a)^n| ≤ (2 (c₀ + |a|))^n (1 + ‖z‖^(2n))`. -/
 theorem abs_sub_pow_le_of_abs_le_one_add_sq {E : Type*} [NormedAddCommGroup E] {g : E → ℝ}
-    {c₀ : ℝ} (hc₀ : 0 ≤ c₀) (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) (a : ℝ) (n : ℕ) (z : E) :
+    {c₀ : ℝ} (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) (a : ℝ) (n : ℕ) (z : E) :
     |(g z - a) ^ n| ≤ (2 * (c₀ + |a|)) ^ n * (1 + ‖z‖ ^ (2 * n)) := by
+  have hc₀ : 0 ≤ c₀ := by simpa using (abs_nonneg _).trans (hg 0)
   have h1 : |g z - a| ≤ (c₀ + |a|) * (1 + ‖z‖ ^ 2) := by
     have := abs_sub (g z) a
     nlinarith [hg z, abs_nonneg a, sq_nonneg ‖z‖]
@@ -245,12 +246,13 @@ theorem integrable_sub_pow_hopfieldSmoothedGibbs {ι E : Type*} [Fintype ι]
 theorem integral_integral_sub_pow_le_of_integral_integral_norm_pow_le {Ω F : Type*}
     {_ : MeasurableSpace Ω} [NormedAddCommGroup F] [MeasurableSpace F] {P : Measure Ω}
     [IsProbabilityMeasure P] (ν : Ω → Measure F) [∀ ω, IsProbabilityMeasure (ν ω)] {g : F → ℝ}
-    {c₀ : ℝ} (hc₀ : 0 ≤ c₀) (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) (a : ℝ) {j : ℕ} (hj : 1 ≤ j)
+    {c₀ : ℝ} (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) (a : ℝ) {j : ℕ} (hj : 1 ≤ j)
     (hgi : ∀ ω, Integrable (fun z => (g z - a) ^ (4 * j)) (ν ω))
     (hzi : ∀ ω, Integrable (fun z => ‖z‖ ^ (2 * (4 * j))) (ν ω))
     (hzI : Integrable (fun ω => ∫ z, ‖z‖ ^ (2 * (4 * j)) ∂ν ω) P)
     (hz : ∫ ω, ∫ z, ‖z‖ ^ (2 * (4 * j)) ∂ν ω ∂P ≤ 2 * (96 ^ (4 * j) * (1 + 4 ^ (4 * j)))) :
     ∫ ω, ∫ z, (g z - a) ^ (4 * j) ∂ν ω ∂P ≤ (1536 * (c₀ + |a|)) ^ (4 * j) := by
+  have hc₀ : 0 ≤ c₀ := by simpa using (abs_nonneg _).trans (hg 0)
   set n := 4 * j with hn
   set C : ℝ := (2 * (c₀ + |a|)) ^ n with hC
   have hC0 : 0 ≤ C := by positivity
@@ -259,7 +261,7 @@ theorem integral_integral_sub_pow_le_of_integral_integral_norm_pow_le {Ω F : Ty
     calc ∫ z, (g z - a) ^ n ∂ν ω
         ≤ ∫ z, C * (1 + ‖z‖ ^ (2 * n)) ∂ν ω :=
           integral_mono (hgi ω) (((integrable_const 1).add (hzi ω)).const_mul C) fun z =>
-            (le_abs_self _).trans (abs_sub_pow_le_of_abs_le_one_add_sq hc₀ hg a n z)
+            (le_abs_self _).trans (abs_sub_pow_le_of_abs_le_one_add_sq hg a n z)
       _ = C * (1 + ∫ z, ‖z‖ ^ (2 * n) ∂ν ω) := by
           rw [integral_const_mul, integral_add (integrable_const 1) (hzi ω)]; simp
   have h5 : (5 : ℝ) ≤ 2 ^ n := by
@@ -303,7 +305,7 @@ theorem integral_integral_sub_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [F
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
-    {g : EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g) {c₀ : ℝ} (hc₀ : 0 ≤ c₀)
+    {g : EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g) {c₀ : ℝ}
     (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) (a : ℝ) {j : ℕ} (hj : j ≤ Fintype.card ι) :
     Integrable (fun ω => ∫ z, (g z - a) ^ (4 * j) ∂hopfieldSmoothedGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) P ∧
@@ -319,7 +321,7 @@ theorem integral_integral_sub_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [F
   · simp
   obtain ⟨hzI, hz, -⟩ := integral_integral_norm_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw
     hM hβ h (4 * j)
-  refine integral_integral_sub_pow_le_of_integral_integral_norm_pow_le _ hc₀ hg a hj0
+  refine integral_integral_sub_pow_le_of_integral_integral_norm_pow_le _ hg a hj0
     (fun ω => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ0 hN h hgc hg a _)
     (fun ω => (integral_norm_pow_hopfieldSmoothedGibbs_le _ hβ0 hN h _).1) hzI (hz.trans ?_)
   have h1 := div_pow_le_four_pow hN hj
@@ -365,7 +367,7 @@ theorem integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le {Ω ι κ : Type
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
-    {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g) {c₀ : ℝ} (hc₀ : 0 ≤ c₀)
+    {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g) {c₀ : ℝ}
     (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) (a : ℝ) {j : ℕ} (hj : j ≤ Fintype.card ι) :
     Integrable (fun ω => ∫ p, (g p - a) ^ (4 * j) ∂(hopfieldSmoothedGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
@@ -388,7 +390,7 @@ theorem integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le {Ω ι κ : Type
   obtain ⟨hzI, hz, -⟩ := integral_integral_norm_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw
     hM hβ h (4 * j)
   refine integral_integral_sub_pow_le_of_integral_integral_norm_pow_le
-    (fun ω => (G fun p => ζ p ω).prod (G fun p => ζ p ω)) hc₀ hg a hj0
+    (fun ω => (G fun p => ζ p ω).prod (G fun p => ζ p ω)) hg a hj0
     (fun ω => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ0 hN h hgc hg a _)
     (fun ω => (integral_norm_pow_prod_hopfieldSmoothedGibbs_le _ hβ0 hN h _).1)
     (hint fun b => ∫ p, ‖p‖ ^ (2 * (4 * j)) ∂(G b).prod (G b)) ?_

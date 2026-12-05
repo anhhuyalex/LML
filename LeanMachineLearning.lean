@@ -222,7 +222,6 @@ public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalTransfer
 public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSqLinear
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExponentialTilt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing

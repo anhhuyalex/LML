@@ -1873,12 +1873,14 @@ By the layer-cake formula, $\mathbb E|Z|^{2k}=\int_0^\infty 2k\,u^{2k-1}\mathbb 
         MeasureTheory.log_integral_exp_le_log_integral_exp_add,
         MeasureTheory.abs_log_integral_exp_sub_le,
         Real.convexOn_log_cosh,
+        Real.continuous_log_cosh,
+        Continuous.log_cosh,
         Real.abs_log_cosh_sub_log_cosh_le,
         MeasureTheory.convexOn_log_integral_exp_sum_log_cosh,
         MeasureTheory.abs_log_integral_exp_sum_log_cosh_sub_le}
   \leanok
 \talsource{Section~4.5, proof of Lemma~4.5.1}
-Let $\nu$ be a nonzero measure. (1) H\"older: for $a,b>0$ with $a+b=1$, $\int e^{af+bg}\,d\nu\le(\int e^f\,d\nu)^a(\int e^g\,d\nu)^b$. (2) If $X\mapsto\Phi(X,z)$ is convex on a convex set for every $z$ and every $e^{\Phi(X,\cdot)}$ is integrable, then $X\mapsto\log\int e^{\Phi(X,z)}\,d\nu(z)$ is convex there. (3) If $|f-g|\le M$ almost everywhere, then $|\log\int e^f\,d\nu-\log\int e^g\,d\nu|\le M$. (4) $\log\cosh$ is convex and $1$-Lipschitz. (5) Consequently, if the rows $X\mapsto\eta_i(X)$ are affine and $\nu$ is supported in the ball of radius $R$, the function $X\mapsto\log\int\exp(\sum_i\log\cosh(\beta\langle\eta_i(X),z\rangle+h_i)+V_0(z))\,d\nu(z)$ is convex and changes by at most $|\beta|R\sum_i\|\eta_i(X)-\eta_i(Y)\|$ between $X$ and $Y$.
+Let $\nu$ be a nonzero measure. (1) H\"older: for $a,b>0$ with $a+b=1$, $\int e^{af+bg}\,d\nu\le(\int e^f\,d\nu)^a(\int e^g\,d\nu)^b$. (2) If $X\mapsto\Phi(X,z)$ is convex on a convex set for every $z$ and every $e^{\Phi(X,\cdot)}$ is integrable, then $X\mapsto\log\int e^{\Phi(X,z)}\,d\nu(z)$ is convex there. (3) If $|f-g|\le M$ almost everywhere, then $|\log\int e^f\,d\nu-\log\int e^g\,d\nu|\le M$. (4) $\log\cosh$ is continuous, convex and $1$-Lipschitz. (5) Consequently, if the rows $X\mapsto\eta_i(X)$ are affine and $\nu$ is supported in the ball of radius $R$, the function $X\mapsto\log\int\exp(\sum_i\log\cosh(\beta\langle\eta_i(X),z\rangle+h_i)+V_0(z))\,d\nu(z)$ is convex and changes by at most $|\beta|R\sum_i\|\eta_i(X)-\eta_i(Y)\|$ between $X$ and $Y$.
 \end{lemma}
 \begin{proof}
   \leanok

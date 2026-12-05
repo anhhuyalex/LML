@@ -256,9 +256,6 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
   have hB₂cpt : IsCompact B₂ := (isCompact_closedBall _ _).of_isClosed_subset hB₂cl
     (setOf_forall_replicaProj_mem_subset_closedBall (by positivity) hRc)
   have hgc : Continuous g := by
-    have hlog : ∀ i (r : Fin 2), Continuous fun z : EuclideanSpace ℝ (Fin 2 × κ) =>
-        Real.log (Real.cosh (β * ⟪η i, replicaProj r z⟫ + h)) := fun i r =>
-      (Real.continuous_cosh.comp (by fun_prop)).log fun _ => (Real.cosh_pos _).ne'
     have hU : Continuous fun z : EuclideanSpace ℝ (Fin 2 × κ) =>
         ∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j) := by fun_prop
     fun_prop

@@ -143,9 +143,6 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
   have : NeZero (μ₀.restrict B) := ⟨by rwa [Ne, Measure.restrict_eq_zero]⟩
   have hcont : ∀ X, Continuous fun z : E =>
       ∑ p, Real.log (Real.cosh (β * ⟪rowE p X, z⟫ + h p.1)) + V₀ z := fun X => by
-    have hlog : ∀ p, Continuous fun z : E =>
-        Real.log (Real.cosh (β * ⟪rowE p X, z⟫ + h p.1)) := fun p =>
-      (Real.continuous_cosh.comp (by fun_prop)).log fun _ => (Real.cosh_pos _).ne'
     fun_prop
   have hint : ∀ X, Integrable (fun z => Real.exp
       (∑ p, Real.log (Real.cosh (β * ⟪rowE p X, z⟫ + h p.1)) + V₀ z)) (μ₀.restrict B) :=

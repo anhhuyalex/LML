@@ -63,7 +63,7 @@ theorem integral_integral_smoothedGibbs_sub_pow_le_of_transfer {Ω ι κ : Type*
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
     (G : Ω → Measure (EuclideanSpace ℝ κ)) {g : EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g)
-    {c₀ : ℝ} (hc₀ : 0 ≤ c₀) (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) {a A : ℝ} (ha : |a| ≤ A)
+    {c₀ : ℝ} (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) {a A : ℝ} (ha : |a| ≤ A)
     {K D : ℝ} (hK : 0 ≤ K) (hD : 1 ≤ D)
     (htrans : ∀ f : EuclideanSpace ℝ κ → ℝ, (∀ z, 0 ≤ f z) →
       (∀ ω, MemLp f 2 (hopfieldSmoothedGibbs β h
@@ -83,6 +83,7 @@ theorem integral_integral_smoothedGibbs_sub_pow_le_of_transfer {Ω ι κ : Type*
       √(64 * (K + (1536 * (c₀ + A)) ^ 4 * D ^ 3) * k / Fintype.card ι) ^ k := by
   have : Nonempty κ := ⟨k₀⟩
   have hβ0 : (0 : ℝ) < β := by linarith
+  have hc₀ : 0 ≤ c₀ := by simpa using (abs_nonneg _).trans (hg 0)
   have hNpos : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hint : ∀ ω n, Integrable (fun z => (g z - a) ^ n) (hopfieldSmoothedGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) :=
@@ -104,7 +105,7 @@ theorem integral_integral_smoothedGibbs_sub_pow_le_of_transfer {Ω ι κ : Type*
     simpa only [hsq] using hint ω (4 * j)
   · simp only [hsq]
     refine (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hM hβ h hgc
-      hc₀ hg a (hjk.trans hkN)).2.trans ?_
+      hg a (hjk.trans hkN)).2.trans ?_
     rw [← pow_mul, ← pow_mul, show 2 * (j * 2) = 4 * j by ring]
     gcongr
 
@@ -207,7 +208,7 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
     have hl := hload_le L₁ (by linarith) (hcube L₁ hL₁ hL₁₃).1
     refine (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN
       hβ.le (fun _ => h) _ (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2)
-      (by fun_prop) zero_le_one (fun z => ?_) (A := 5) (hcenter L₁ hL₁ _ fun z hz => ?_)
+      (by fun_prop) (c₀ := 1) (fun z => ?_) (A := 5) (hcenter L₁ hL₁ _ fun z hz => ?_)
       hK₁.le hD₁ (fun f hf0 hf2 => htr₁ k₀ hmeas hpiv hind hlaw hN (hloadT L₁ hL₁ hL₁₃) f hf0 hf2)
       (fun j hj => by
         have hUj := hU' Ω P ι κ k₀ ζ hN hpiv hind hlaw hl j hj
@@ -221,7 +222,7 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
   · -- (4.155), from Proposition 4.5.5
     have hl := hload_le L₂ (by linarith) (hcube L₂ hL₂ hL₂₃).1
     refine (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN
-      hβ.le (fun _ => h) _ (g := fun z => z j) (by fun_prop) zero_le_one
+      hβ.le (fun _ => h) _ (g := fun z => z j) (by fun_prop) (c₀ := 1)
       (fun z => (PiLp.norm_apply_le z j).trans (hgrow z)) (A := 5)
       (hcenter L₂ hL₂ _ fun z hz => ((PiLp.norm_apply_le z j).trans hz).trans (by norm_num))
       hK₂.le hD₂ (fun f hf0 hf2 => htr₂ k₀ hmeas hpiv hind hlaw hN (hloadT L₂ hL₂ hL₂₃) f hf0 hf2)

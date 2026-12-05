@@ -18,7 +18,7 @@ public import Mathlib.Algebra.Order.Chebyshev
 # Elementary estimates for powers of a sum
 
 * `Finset.sum_pow_le_card_pow_mul_sum_pow`: `(∑ i ∈ s, f i)^m ≤ |s|^(m-1) ∑ i ∈ s, f i^m` for
-  nonnegative `f`, the natural-exponent power-mean bound.
+  nonnegative `f`, the natural-exponent power-mean bound, and its three-term case `add_add_pow_le`.
 * `add_pow_le_mul_pow_add_mul_pow`: a weighted (Young type) form of `add_pow_le`,
   `(a + b)^n ≤ (1 + θ)^(n-1) a^n + (1 + θ⁻¹)^(n-1) b^n`.
 * `pow_add_sub_pow_sub_le`: for an odd exponent the symmetric difference of `a ± x` is controlled
@@ -476,3 +476,11 @@ theorem Finset.sum_pow_le_card_pow_mul_sum_pow {ι : Type*} (s : Finset ι) {f :
   have h := pow_sum_div_card_le_sum_pow hf n
   rw [div_le_iff₀ hc] at h
   simpa [mul_comm] using h
+
+/-- **A three-term power bound**, the case `|s| = 3` of
+`Finset.sum_pow_le_card_pow_mul_sum_pow`: for nonnegative `a, b, c` and `n ≥ 1`,
+`(a + b + c)^n ≤ 3^(n-1) (a^n + b^n + c^n)`. -/
+theorem add_add_pow_le {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) {n : ℕ} (hn : 1 ≤ n) :
+    (a + b + c) ^ n ≤ 3 ^ (n - 1) * (a ^ n + b ^ n + c ^ n) := by
+  simpa [Fin.sum_univ_three] using Finset.sum_pow_le_card_pow_mul_sum_pow Finset.univ
+    (f := ![a, b, c]) (fun i _ => by fin_cases i <;> simpa) hn

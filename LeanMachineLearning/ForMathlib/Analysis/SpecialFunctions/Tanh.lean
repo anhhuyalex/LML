@@ -36,6 +36,17 @@ theorem continuous_tanh : Continuous Real.tanh := by
     funext Real.tanh_eq_sinh_div_cosh]
   exact Real.continuous_sinh.div Real.continuous_cosh fun x => (Real.cosh_pos x).ne'
 
+/-- `x ↦ log (cosh x)` is continuous, since `cosh` is positive. -/
+@[fun_prop]
+theorem continuous_log_cosh : Continuous fun x => Real.log (Real.cosh x) :=
+  continuous_cosh.log fun x => (cosh_pos x).ne'
+
+/-- Composition form of `Real.continuous_log_cosh`, for `fun_prop`. -/
+@[fun_prop]
+theorem _root_.Continuous.log_cosh {α : Type*} [TopologicalSpace α] {f : α → ℝ}
+    (hf : Continuous f) : Continuous fun x => Real.log (Real.cosh (f x)) :=
+  continuous_log_cosh.comp hf
+
 /-- The derivative of `Real.tanh` is `1 - tanh² x`. -/
 theorem hasDerivAt_tanh (x : ℝ) : HasDerivAt Real.tanh (1 - Real.tanh x ^ 2) x := by
   have h := (Real.hasDerivAt_sinh x).div (Real.hasDerivAt_cosh x) (Real.cosh_pos x).ne'

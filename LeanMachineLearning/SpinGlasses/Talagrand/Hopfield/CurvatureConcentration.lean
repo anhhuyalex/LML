@@ -65,8 +65,6 @@ private theorem continuous_hopfield_tilted_exponent {ι E F : Type*} [Fintype ι
     Continuous fun z : E => ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
       a / 2 * ‖z‖ ^ 2 + t * ‖T z‖ ^ 2 + ⟪u, z⟫ := by
   have hTc : Continuous T := AddMonoidHomClass.continuous_of_bound T 1 fun z => by simpa using hT z
-  have hlog : ∀ i, Continuous fun z : E => Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) := fun i =>
-    (Real.continuous_cosh.comp (by fun_prop)).log fun _ => (Real.cosh_pos _).ne'
   fun_prop
 
 /-- **Global integrability of the tilted Hopfield density** when the quadratic tilt `t ‖T z‖²` has

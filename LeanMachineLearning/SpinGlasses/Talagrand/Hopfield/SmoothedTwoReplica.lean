@@ -174,7 +174,7 @@ theorem integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer {Ω ι κ : 
     (hM : Fintype.card κ ≤ Fintype.card ι) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
     (G : Ω → Measure (EuclideanSpace ℝ κ × EuclideanSpace ℝ κ))
     {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g)
-    {c₀ : ℝ} (hc₀ : 0 ≤ c₀) (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) {a A : ℝ} (ha : |a| ≤ A)
+    {c₀ : ℝ} (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) {a A : ℝ} (ha : |a| ≤ A)
     {K D : ℝ} (hK : 0 ≤ K) (hD : 1 ≤ D)
     (htrans : ∀ f : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ, (∀ p, 0 ≤ f p) →
       (∀ ω, MemLp f 2 ((hopfieldSmoothedGibbs β h
@@ -204,6 +204,7 @@ theorem integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer {Ω ι κ : 
       √(64 * (K + (1536 * (c₀ + A)) ^ 4 * D ^ 3) * k / Fintype.card ι) ^ k := by
   have : Nonempty κ := ⟨k₀⟩
   have hβ0 : (0 : ℝ) < β := by linarith
+  have hc₀ : 0 ≤ c₀ := by simpa using (abs_nonneg _).trans (hg 0)
   have hNpos : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   let Gb : (ι × κ → ℤˣ) → Measure (EuclideanSpace ℝ κ) := fun b => hopfieldSmoothedGibbs β h
     (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))
@@ -227,7 +228,7 @@ theorem integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer {Ω ι κ : 
     simpa only [hsq] using hint ω (4 * j)
   · simp only [hsq]
     refine (integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hM hβ h
-      hgc hc₀ hg a (hjk.trans hkN)).2.trans ?_
+      hgc hg a (hjk.trans hkN)).2.trans ?_
     rw [← pow_mul, ← pow_mul, show 2 * (j * 2) = 4 * j by ring]
     gcongr
 
@@ -302,9 +303,6 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
     ⟪(WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h)) -
     β * Fintype.card ι / 2 * ‖z‖ ^ 2
   have hψ : ∀ ω, Measurable (ψ ω) := fun ω => by
-    have hlog : ∀ i : ι, Continuous fun z : EuclideanSpace ℝ κ => Real.log (Real.cosh (β *
-        ⟪(WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h)) :=
-      fun i => (Real.continuous_cosh.comp (by fun_prop)).log fun _ => (Real.cosh_pos _).ne'
     exact (show Continuous (ψ ω) by fun_prop).measurable
   -- the two-replica law of Proposition 4.5.6 is `G* ⊗ G*`
   have hbr : ∀ ω (Φ : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ),
@@ -358,7 +356,7 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
   refine integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN hβ1
     (fun _ => h) (fun ω => ((volume.restrict B).tilted (ψ ω)).prod ((volume.restrict B).tilted
       (ψ ω))) (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j) (by fun_prop)
-    zero_le_one hgrow hcenter hK₆.le hD
+    (c₀ := 1) hgrow hcenter hK₆.le hD
     (fun f hf0 hf2 => htr' k₀ hmeas hpiv hind hlaw hN hlT f hf0 hf2) (fun j hj => ?_) hk hkN
   have h2 := (hP' j hj).2
   dsimp only at h2

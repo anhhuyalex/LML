@@ -95,7 +95,7 @@ theorem div_three_le_tanh {s : ℝ} (hs : 0 ≤ s) (hs2 : s ^ 2 ≤ 2) : s / 3 �
 /-- `x ↦ log cosh (β √x + h)` is continuous on `ℝ`. -/
 theorem continuous_log_cosh_mul_sqrt_add {β h : ℝ} :
     Continuous fun x : ℝ => Real.log (Real.cosh (β * Real.sqrt x + h)) :=
-  (Real.continuous_cosh.comp (by fun_prop)).log fun _ => (Real.cosh_pos _).ne'
+  by fun_prop
 
 /-- **(4.72)** The function `x ↦ log cosh (β √x + h)` is concave on `[0, ∞)` for `β, h ≥ 0`. -/
 theorem concaveOn_log_cosh_mul_sqrt_add {β h : ℝ} (hβ : 0 ≤ β) (hh : 0 ≤ h) :

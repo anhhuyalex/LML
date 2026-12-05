@@ -115,9 +115,6 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
   let X : E → ℝ := fun z => N * g z
   let ν : (ι × κ → ℤˣ) → Measure E := fun a => (μ₀.restrict B).tilted (ψ a)
   have hψc : ∀ a, Continuous (ψ a) := fun a => by
-    have hlog : ∀ i r, Continuous fun z : E =>
-        Real.log (Real.cosh (β * ⟪η a i, π r z⟫ + h)) := fun i r =>
-      (Real.continuous_cosh.comp (by fun_prop)).log fun _ => (Real.cosh_pos _).ne'
     fun_prop
   have hint : ∀ a (t : ℝ), Integrable (fun z => Real.exp (ψ a z + t * X z))
       (μ₀.restrict B) := fun a t =>

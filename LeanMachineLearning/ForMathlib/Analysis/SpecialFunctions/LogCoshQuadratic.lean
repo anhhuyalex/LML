@@ -233,8 +233,6 @@ theorem exists_forall_one_le_and_le_sqrt_mul_integral_exp_mul {β h m : ℝ} (h�
       (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2))) with hqdef
   have hqc : Continuous q := by
     simp only [hqdef]
-    have : Continuous fun z : ℝ => Real.log (Real.cosh (β * z + h)) := by
-      refine Continuous.log (by fun_prop) fun z => (Real.cosh_pos _).ne'
     fun_prop
   have hlo : ∀ z, Real.exp (-(N * β / 2) * (z - m) ^ 2) ≤ q z := fun z => by
     simp only [hqdef]

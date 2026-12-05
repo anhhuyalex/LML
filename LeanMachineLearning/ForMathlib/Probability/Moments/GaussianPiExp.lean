@@ -45,9 +45,7 @@ theorem integrable_pow_log_cosh_affine_gaussianReal (a b : ℝ) (j : ℕ) {m : �
     Integrable (fun x : ℝ => Real.log (Real.cosh (a * x + b)) ^ j) (gaussianReal m v) := by
   have hx : Integrable (fun x : ℝ => |x| ^ j) (gaussianReal m v) := by
     simpa only [abs_pow] using (integrable_pow_gaussianReal m v j).abs
-  have hcont : Continuous fun x : ℝ => Real.log (Real.cosh (a * x + b)) :=
-    (Real.continuous_cosh.comp (by fun_prop : Continuous fun x : ℝ => a * x + b)).log
-      fun x => (Real.cosh_pos _).ne'
+  have hcont : Continuous fun x : ℝ => Real.log (Real.cosh (a * x + b)) := by fun_prop
   refine Integrable.mono' (((hx.const_mul (|a| ^ j)).add (integrable_const (|b| ^ j))).const_mul
     (2 ^ (j - 1))) (hcont.pow j).aestronglyMeasurable (Filter.Eventually.of_forall fun x => ?_)
   have h0 := Real.log_cosh_nonneg (a * x + b)
