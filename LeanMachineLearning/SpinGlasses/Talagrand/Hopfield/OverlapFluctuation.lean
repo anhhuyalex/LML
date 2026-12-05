@@ -219,29 +219,16 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
     have hyx : 0 ≤ y - x := sub_nonneg.2 hxy
     rw [← integral_sub (hfin fun a => w * ∫ z, X z ∂(ν a).tilted (fun z => y * X z))
       (hfin fun a => w * ∫ z, X z ∂(ν a).tilted (fun z => x * X z))]
-    have hpt : ∀ ω, w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => y * X z) -
-        w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => x * X z) ≤
-        4 * c₀ * (y - x) + 4 * N * M ^ 2 * (y - x) * Gᶜ.indicator 1 ω := by
-      intro ω
-      by_cases hω : ω ∈ G
-      · have := hon ω hω x hx y hy hxy
-        have h0 : Gᶜ.indicator (1 : Ω → ℝ) ω = 0 := indicator_of_notMem (by simpa using hω) _
-        rw [h0, mul_zero, add_zero]; exact this
-      · have h1 : Gᶜ.indicator (1 : Ω → ℝ) ω = 1 := indicator_of_mem hω _
-        rw [h1, mul_one]
-        have : 0 ≤ 4 * c₀ * (y - x) := by positivity
-        linarith [hoff ω x y hxy]
-    have hind1 : Integrable (fun ω => 4 * N * M ^ 2 * (y - x) * Gᶜ.indicator (1 : Ω → ℝ) ω) P :=
-      ((integrable_const (1 : ℝ)).indicator hGm.compl).const_mul _
-    have hgi : Integrable (fun ω => 4 * c₀ * (y - x) +
-        4 * N * M ^ 2 * (y - x) * Gᶜ.indicator (1 : Ω → ℝ) ω) P := (integrable_const _).add hind1
-    have hfi : Integrable (fun ω => w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => y * X z) -
-        w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => x * X z)) P :=
-      hfin fun a => w * ∫ z, X z ∂(ν a).tilted (fun z => y * X z) -
-        w * ∫ z, X z ∂(ν a).tilted (fun z => x * X z)
-    refine (integral_mono hfi hgi hpt).trans ?_
-    rw [integral_add (integrable_const _) hind1, integral_const, integral_const_mul,
-      integral_indicator_one hGm.compl, probReal_univ, one_smul]
+    -- good event `G` and bad event `Gᶜ`
+    have hE := integral_le_integral_add_mul_measureReal_of_integrable (P := P)
+      (Y := fun _ => (0 : ℝ)) hGm.compl.nullMeasurableSet (c := 4 * c₀ * (y - x))
+      (M := 4 * N * M ^ 2 * (y - x))
+      (hfin fun a => w * ∫ z, X z ∂(ν a).tilted (fun z => y * X z) -
+        w * ∫ z, X z ∂(ν a).tilted (fun z => x * X z)) (integrable_const _)
+      (fun ω hω => by rw [zero_add]; exact hon ω (by simpa using hω) x hx y hy hxy)
+      (fun ω _ => hoff ω x y hxy) (fun ω _ => by positivity)
+    simp only [integral_zero, zero_add] at hE
+    refine hE.trans ?_
     have h2 : 4 * N * M ^ 2 * (y - x) * P.real Gᶜ ≤ 4 * M ^ 2 * K₀ ^ 2 * (y - x) := by
       calc 4 * N * M ^ 2 * (y - x) * P.real Gᶜ
           ≤ 4 * N * M ^ 2 * (y - x) * (K₀ * Real.exp (-(N / K₀))) :=
@@ -290,22 +277,19 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
       simp only [a, b]; ring
     have hb : Integrable (fun ω => b ω ^ (2 * k)) P := by
       simpa only [b, (even_two_mul k).neg_pow] using (hF 0).1
-    have hsplit := (integral_add_pow_two_mul_le (X := a) (Y := b)
-      ((hFi x).1.sub aestronglyMeasurable_const)
-      ((hFi 0).1.sub aestronglyMeasurable_const).neg (hF x).1 hb).2
+    have hb2 : ∫ ω, b ω ^ (2 * k) ∂P ≤
+        (256 * β ^ 2 * (Fintype.card ρ : ℝ) ^ 2 * R ^ 2 * k / N) ^ k := by
+      rw [show (∫ ω, b ω ^ (2 * k) ∂P) = ∫ ω, (F 0 ω - ∫ ω', F 0 ω' ∂P) ^ (2 * k) ∂P from
+        integral_congr_ae (ae_of_all _ fun ω => (even_two_mul k).neg_pow _)]
+      exact (hF 0).2
+    have hsplit := integral_add_pow_two_mul_le_four_pow_mul (X := a) (Y := b)
+      ((hFi x).1.sub aestronglyMeasurable_const) ((hFi 0).1.sub aestronglyMeasurable_const).neg
+      (by omega) (hF x).1 hb (hF x).2 hb2
     simp only [e]
-    refine hsplit.trans ?_
-    rw [show (∫ ω, b ω ^ (2 * k) ∂P) = ∫ ω, (F 0 ω - ∫ ω', F 0 ω' ∂P) ^ (2 * k) ∂P from
-      integral_congr_ae (ae_of_all _ fun ω => (even_two_mul k).neg_pow _)]
-    have h2 : (2 : ℝ) ^ (2 * k - 1) * 2 = 4 ^ k := by
-      rw [← pow_succ, show 2 * k - 1 + 1 = 2 * k by omega, pow_mul]; norm_num
-    calc (2 : ℝ) ^ (2 * k - 1) * (∫ ω, a ω ^ (2 * k) ∂P +
-          ∫ ω, (F 0 ω - ∫ ω', F 0 ω' ∂P) ^ (2 * k) ∂P)
-        ≤ 2 ^ (2 * k - 1) * ((256 * β ^ 2 * (Fintype.card ρ : ℝ) ^ 2 * R ^ 2 * k / N) ^ k +
-            (256 * β ^ 2 * (Fintype.card ρ : ℝ) ^ 2 * R ^ 2 * k / N) ^ k) := by
-          gcongr <;> [exact (hF x).2; exact (hF 0).2]
-      _ = (c * k / N) ^ k := by
-          rw [← two_mul, ← mul_assoc, h2, ← mul_pow, hc]; congr 1; ring
+    refine hsplit.2.trans_eq ?_
+    rw [← mul_pow, hc]
+    congr 1
+    ring
   -- Lemma 4.5.2 in the form `√(K k / N) ^ k`
   have hKD : K₀ ≤ D := le_max_right _ _
   have hδ : P.real Gᶜ ≤ D * Real.exp (-(N / D)) := by

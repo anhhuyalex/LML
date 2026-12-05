@@ -42,7 +42,8 @@ For a random vector `x : Ω → p → ℝ` with square-integrable coordinates an
 * `ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors`: the corresponding
   mean-square bound.
 
-* `ProbabilityTheory.integral_add_pow_two_mul_le`: even moments of a sum.
+* `ProbabilityTheory.integral_add_pow_two_mul_le`: even moments of a sum
+  (`integral_add_pow_two_mul_le_four_pow_mul`: `E (X + Y)^{2k} ≤ 4^k C` from a common bound `C`).
 * `ProbabilityTheory.integral_smul_apply_eq_apply_integral_smul_sub_add`: centring a weighted
   integral of a linear image of a square-integrable vector.
 * `ProbabilityTheory.norm_integral_smul_sub_le_of_integral_dual_sq_le`: if every continuous
@@ -537,6 +538,20 @@ theorem integral_add_pow_two_mul_le {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
   simp only [Pi.add_apply]
   rw [integral_const_mul, integral_add hXi hYi]
 
+/-- **Even moments of a sum, with a common bound.** If `E X^{2k} ≤ C` and `E Y^{2k} ≤ C` with
+`k ≥ 1`, then `E (X + Y)^{2k} ≤ 4^k C`. -/
+theorem integral_add_pow_two_mul_le_four_pow_mul {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {X Y : Ω → ℝ} (hX : AEStronglyMeasurable X μ) (hY : AEStronglyMeasurable Y μ)
+    {k : ℕ} (hk : k ≠ 0) (hXi : Integrable (fun ω => X ω ^ (2 * k)) μ)
+    (hYi : Integrable (fun ω => Y ω ^ (2 * k)) μ) {C : ℝ} (hXC : ∫ ω, X ω ^ (2 * k) ∂μ ≤ C)
+    (hYC : ∫ ω, Y ω ^ (2 * k) ∂μ ≤ C) :
+    Integrable (fun ω => (X ω + Y ω) ^ (2 * k)) μ ∧ ∫ ω, (X ω + Y ω) ^ (2 * k) ∂μ ≤ 4 ^ k * C := by
+  have h := integral_add_pow_two_mul_le hX hY hXi hYi
+  refine ⟨h.1, h.2.trans ((mul_le_mul_of_nonneg_left (add_le_add hXC hYC)
+    (by positivity)).trans_eq ?_)⟩
+  rw [← two_mul, ← mul_assoc, ← pow_succ, show 2 * k - 1 + 1 = 2 * k by omega, pow_mul]
+  norm_num
+
 /-- **Centring a weighted integral.** For `a, X ∈ L²`, a continuous linear map `ℓ` and any
 vector `b`, `∫ a • ℓ X = ℓ (∫ a • (X - b)) + (∫ a) • ℓ b`, with integrability of the left-hand
 side. -/
@@ -935,18 +950,15 @@ theorem integral_prod_inner_sub_mean_pow_le (μ : Measure E) [IsProbabilityMeasu
   have hYI : ∫ p : E × E, Y p.1 ^ (2 * k) ∂(μ.prod μ) ≤ A * B := by
     rw [integral_fun_fst (fun x => Y x ^ (2 * k)), probReal_univ, one_smul]
     exact (hproj b).2.trans (mul_le_mul_of_nonneg_left hb hA)
-  have hsum := integral_add_pow_two_mul_le (μ := μ.prod μ) (X := X) (Y := fun p => Y p.1)
-    hXm.aestronglyMeasurable (hYm.comp measurable_fst).aestronglyMeasurable hXi hYi
+  have hsum := integral_add_pow_two_mul_le_four_pow_mul (μ := μ.prod μ) (X := X)
+    (Y := fun p => Y p.1) hXm.aestronglyMeasurable (hYm.comp measurable_fst).aestronglyMeasurable
+    (by omega) hXi hYi hXI hYI
   have e (p : E × E) : s * ⟪p.1, p.2⟫ - s * ⟪b, b⟫ = X p + Y p.1 := by
     dsimp [X, Y]
     rw [real_inner_comm p.1 b]
     ring
   simp_rw [hmean, e]
-  refine ⟨hsum.1, hsum.2.trans ?_⟩
-  refine (mul_le_mul_of_nonneg_left (add_le_add hXI hYI) (by positivity)).trans_eq ?_
-  rw [← two_mul, ← mul_assoc, ← pow_succ,
-    show 2 * k - 1 + 1 = 2 * k by omega, pow_mul]
-  norm_num
+  exact hsum
 
 end
 

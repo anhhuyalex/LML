@@ -152,6 +152,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedUnits
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InnerProd
@@ -774,6 +775,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDecomposi
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDisorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDomination
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityEndpoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityGibbsRelations
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMainTermBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityOverlapBounds
@@ -808,6 +810,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentr
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PressureFluctuation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricAlgebra
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricEquations
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw

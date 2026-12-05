@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedTransfer
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MagnetizationOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 
@@ -141,51 +142,19 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
   obtain ⟨hU, hZ, hV⟩ := hS
   refine ⟨?_, fun j => ?_, ?_, fun j hj => ?_⟩
   · -- (4.169)
-    have c : ∫ ω', ∫ τ, ∑ j ∈ Finset.univ.filter (· ≠ k₀), mag ω' τ j ^ 2 ∂G ω' ∂P =
-        ∫ ω', ∫ y, ∑ j ∈ Finset.univ.filter (· ≠ k₀), y j ^ 2
-          ∂hopfieldMagnetizationGibbs β (fun _ => h)
-          (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∂P :=
-      integral_congr_ae (ae_of_all _ fun ω' => (t1 ω' (g := fun y : EuclideanSpace ℝ κ =>
-        ∑ j ∈ Finset.univ.filter (· ≠ k₀), y j ^ 2) (by fun_prop)).symm)
-    rw [c]
-    refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => (t1 ω (g := fun y =>
-      (∑ j ∈ Finset.univ.filter (· ≠ k₀), y j ^ 2 -
-        ∫ ω', ∫ y, ∑ j ∈ Finset.univ.filter (· ≠ k₀), y j ^ 2
-          ∂hopfieldMagnetizationGibbs β (fun _ => h)
-          (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∂P) ^
-        (2 * k)) (by fun_prop)).symm))) (hU.trans (hK K₁ (le_max_left _ _) hK₁))
+    exact (integral_integral_sub_pow_eq_of_forall_integral_eq mag (fun ω g hg => t1 ω hg)
+      (φ := fun y : EuclideanSpace ℝ κ => ∑ j ∈ Finset.univ.filter (· ≠ k₀), y j ^ 2)
+      (by fun_prop) (2 * k)).trans_le (hU.trans (hK K₁ (le_max_left _ _) hK₁))
   · -- (4.158) at every column
-    have c : ∫ ω', ∫ τ, mag ω' τ j ∂G ω' ∂P = ∫ ω', ∫ y, y j
-        ∂hopfieldMagnetizationGibbs β (fun _ => h)
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∂P :=
-      integral_congr_ae (ae_of_all _ fun ω' =>
-        (t1 ω' (g := fun y : EuclideanSpace ℝ κ => y j) (by fun_prop)).symm)
-    rw [c]
-    refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => (t1 ω (g := fun y =>
-      (y j - ∫ ω', ∫ y, y j ∂hopfieldMagnetizationGibbs β (fun _ => h)
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∂P) ^
-        (2 * k)) (by fun_prop)).symm))) ((hZ j).trans (hK K₁ (le_max_left _ _) hK₁))
+    exact (integral_integral_sub_pow_eq_of_forall_integral_eq mag (fun ω g hg => t1 ω hg)
+      (φ := fun y : EuclideanSpace ℝ κ => y j) (by fun_prop) (2 * k)).trans_le
+      ((hZ j).trans (hK K₁ (le_max_left _ _) hK₁))
   · -- (4.170)
-    have c : ∫ ω', ∫ t, ∑ j ∈ Finset.univ.filter (· ≠ k₀), mag ω' t.1 j * mag ω' t.2 j
-          ∂(G ω').prod (G ω') ∂P =
-        ∫ ω', ∫ q, ∑ j ∈ Finset.univ.filter (· ≠ k₀), q.1 j * q.2 j
-          ∂(hopfieldMagnetizationGibbs β (fun _ => h)
-          (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
-          (hopfieldMagnetizationGibbs β (fun _ => h)
-          (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ)))
-          ∂P :=
-      integral_congr_ae (ae_of_all _ fun ω' => (t2 ω'
-        (g := fun q : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ =>
-          ∑ j ∈ Finset.univ.filter (· ≠ k₀), q.1 j * q.2 j) (by fun_prop)).symm)
-    rw [c]
-    refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => (t2 ω (g := fun p =>
-      (∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j -
-        ∫ ω', ∫ q, ∑ j ∈ Finset.univ.filter (· ≠ k₀), q.1 j * q.2 j
-          ∂(hopfieldMagnetizationGibbs β (fun _ => h)
-          (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
-          (hopfieldMagnetizationGibbs β (fun _ => h)
-          (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ)))
-          ∂P) ^ (2 * k)) (by fun_prop)).symm))) (hV.trans (hK K₁ (le_max_left _ _) hK₁))
+    exact (integral_integral_sub_pow_eq_of_forall_integral_eq (G := fun ω => (G ω).prod (G ω))
+      (fun ω s => (mag ω s.1, mag ω s.2)) (fun ω g hg => t2 ω hg)
+      (φ := fun q : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ =>
+        ∑ j ∈ Finset.univ.filter (· ≠ k₀), q.1 j * q.2 j) (by fun_prop) (2 * k)).trans_le
+      (hV.trans (hK K₁ (le_max_left _ _) hK₁))
   · -- (4.171)
     have hC := h2' k₀ hpiv hind hlaw hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN j hj
     refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => (t1 ω

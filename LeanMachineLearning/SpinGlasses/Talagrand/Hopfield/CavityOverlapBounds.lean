@@ -134,6 +134,10 @@ theorem exists_const_integral_cavityOverlap_sub_le :
     fun q => (hlaw q).aemeasurable
   have hI : ∀ Φ : (Option ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
     fun Φ => integrable_comp_pivot_array k₀ hpiv hmeas Φ
+  have hIG : ∀ F : (Option ι × κ → ℤˣ) → (Option ι → ℤˣ) → ℝ,
+      Integrable (fun ω => ∫ σ, F (fun p => ζ p ω) σ ∂G ω) P := fun F =>
+    hI fun a => ∫ σ, F a σ ∂(Measure.count.tilted fun σ =>
+      -hopfieldHamiltonian β (fun _ => h) (fun i l => a (i, l)) σ)
   -- the largest squared magnetization `T` and (4.149)
   let T : Ω → ℝ := fun ω => ⨆ σ, ‖mag ω σ‖ ^ 2
   have hT : ∀ ω σ, ∑ j ∈ s, mag ω σ j ^ 2 ≤ T ω := fun ω σ => by
@@ -194,9 +198,7 @@ theorem exists_const_integral_cavityOverlap_sub_le :
         rw [Real.norm_eq_abs, sub_sub_sub_cancel_right]
         simpa only [← sq] using happrox ω σ σ)
       (fun ω => Integrable.of_finite)
-      (hI fun a => ∫ σ, ‖∑ j ∈ s, hopfieldMagnetization (fun i l => a (i, l)) σ j ^ 2 - ρ‖ ^ 2
-        ∂(Measure.count.tilted fun σ =>
-          -hopfieldHamiltonian β (fun _ => h) (fun i l => a (i, l)) σ))
+      (hIG fun a σ => ‖∑ j ∈ s, hopfieldMagnetization (fun i l => a (i, l)) σ j ^ 2 - ρ‖ ^ 2)
       hbi (by simpa only [Real.norm_eq_abs, sq_abs, mul_one] using hρ1)
     simp only [Real.norm_eq_abs] at key
     exact key.trans (by linarith)
@@ -227,9 +229,7 @@ theorem exists_const_integral_cavityOverlap_sub_le :
         rw [Real.norm_eq_abs, sub_sub_sub_cancel_right]
         exact hd ω σ k₀)
       (fun ω => Integrable.of_finite)
-      (hI fun a => ∫ σ, ‖hopfieldMagnetization (fun i l => a (i, l)) σ k₀ - μ‖ ^ 2
-        ∂(Measure.count.tilted fun σ =>
-          -hopfieldHamiltonian β (fun _ => h) (fun i l => a (i, l)) σ))
+      (hIG fun a σ => ‖hopfieldMagnetization (fun i l => a (i, l)) σ k₀ - μ‖ ^ 2)
       (integrable_const _) (by simpa only [Real.norm_eq_abs, sq_abs, mul_one] using hμ1')
     simp only [Real.norm_eq_abs] at key
     refine key.trans ?_
@@ -302,9 +302,7 @@ theorem exists_const_integral_cavityOverlap_sub_le :
               integral_const_mul, integral_finsetSum _ fun _ _ => Integrable.of_finite]
             simp
     have hi6 : ∀ k, Integrable (fun ω => ∫ σ, mag ω σ k ^ 6 ∂G ω) P := fun k =>
-      hI fun a => ∫ σ, hopfieldMagnetization (fun i l => a (i, l)) σ k ^ 6
-        ∂(Measure.count.tilted fun σ =>
-          -hopfieldHamiltonian β (fun _ => h) (fun i l => a (i, l)) σ)
+      hIG fun a σ => hopfieldMagnetization (fun i l => a (i, l)) σ k ^ 6
     have hA : Integrable (fun ω => e * (T ω + 17)) P := (hTi.add (integrable_const _)).const_mul _
     have hS : Integrable (fun ω => 16 / e * ∑ k ∈ s, ∫ σ, mag ω σ k ^ 6 ∂G ω) P :=
       (integrable_finsetSum s fun k _ => hi6 k).const_mul _

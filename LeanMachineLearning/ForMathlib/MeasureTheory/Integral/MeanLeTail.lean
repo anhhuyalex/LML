@@ -15,7 +15,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 Talagrand, Section 4.3, before Proposition 4.3.6: `E G ≤ P (G ≥ ε) + ε` since `G ≤ 1`.
 
 * `integral_le_integral_add_mul_measureReal`: the good-event/bad-event split
-  `E X ≤ E Y + c + M P(B)` when `X ≤ Y + c` off `B` and `X ≤ M` on `B`.
+  `E X ≤ E Y + c + M P(B)` when `X ≤ Y + c` off `B` and `X ≤ M` on `B`, for `X ≥ 0`
+  (`integral_le_integral_add_mul_measureReal_of_integrable`: for integrable `X` of any sign).
 -/
 
 @[expose] public section
@@ -72,6 +73,26 @@ theorem integral_le_integral_add_mul_measureReal {Ω : Type*} [MeasurableSpace �
   refine (integral_mono_of_nonneg (ae_of_all _ hX0) (i1.add i2) (ae_of_all _ hpt)).trans_eq ?_
   rw [integral_add' i1 i2]
   rw [integral_add hY (integrable_const c), integral_const_mul,
+    integral_indicator₀ hB, setIntegral_const]
+  simp [Measure.real]
+
+/-- **Good-event/bad-event split for an integrable variable.** The form of
+`integral_le_integral_add_mul_measureReal` for a variable of any sign: if `X` is integrable,
+`X ≤ Y + c` off `B`, `X ≤ M` on `B` and `Y + c ≥ 0` on `B`, then `E X ≤ E Y + c + M P(B)`. -/
+theorem integral_le_integral_add_mul_measureReal_of_integrable {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X Y : Ω → ℝ} {B : Set Ω} (hB : NullMeasurableSet B P)
+    {c M : ℝ} (hX : Integrable X P) (hY : Integrable Y P) (hgood : ∀ ω ∉ B, X ω ≤ Y ω + c)
+    (hbad : ∀ ω ∈ B, X ω ≤ M) (hYc : ∀ ω ∈ B, 0 ≤ Y ω + c) :
+    ∫ ω, X ω ∂P ≤ ∫ ω, Y ω ∂P + c + M * P.real B := by
+  have i1 : Integrable (fun ω => Y ω + c) P := hY.add (integrable_const c)
+  have i2 : Integrable (fun ω => M * B.indicator (fun _ => (1 : ℝ)) ω) P :=
+    ((integrable_const (1 : ℝ) : Integrable (fun _ : Ω => (1 : ℝ)) P).indicator₀ hB).const_mul M
+  have hpt : ∀ ω, X ω ≤ Y ω + c + M * B.indicator (fun _ => (1 : ℝ)) ω := fun ω => by
+    by_cases hω : ω ∈ B
+    · rw [indicator_of_mem hω, mul_one]; linarith [hbad ω hω, hYc ω hω]
+    · rw [indicator_of_notMem hω, mul_zero, add_zero]; exact hgood ω hω
+  refine (integral_mono hX (i1.add i2) hpt).trans_eq ?_
+  rw [integral_add' i1 i2, integral_add hY (integrable_const c), integral_const_mul,
     integral_indicator₀ hB, setIntegral_const]
   simp [Measure.real]
 

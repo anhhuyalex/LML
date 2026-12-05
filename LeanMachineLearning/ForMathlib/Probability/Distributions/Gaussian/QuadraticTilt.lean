@@ -21,6 +21,8 @@ Integrals against `exp (-b ‖v‖² + ⟪a, v⟫)` on a finite-dimensional real
 
 * `integrable_exp_neg_mul_sq_norm_add_inner`, `integral_exp_neg_mul_sq_norm_add_inner`:
   the Gaussian integral with a linear term.
+* `setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub`: a set integral dominated by
+  `C exp (-s ‖z - c‖²)` is at most `C (π / s) ^ (d / 2)`.
 * `integrable_one_add_norm_pow_mul_exp`: polynomials are integrable against a confining weight,
   on any finite-dimensional real normed space.
 * `integral_mul_exp_neg_mul_sq_norm`: the weight `exp (-b ‖v‖²)` is a rescaled standard Gaussian.
@@ -113,6 +115,26 @@ theorem integral_exp_neg_mul_sq_norm_add_inner {b : ℝ} (hb : 0 < b) (a : E) :
     ring_nf
   rw [hpow, hexp, ← Complex.ofReal_mul] at h
   exact_mod_cast h
+
+/-- **A set integral dominated by a Gaussian bump.** If `0 ≤ f ≤ C exp (-s ‖z - c‖²)` on a
+measurable set `A`, with `s > 0` and `C ≥ 0`, then `∫_A f ≤ C (π / s) ^ (d / 2)`, `d = dim E`. -/
+theorem setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub {A : Set E}
+    (hA : MeasurableSet A) {f : E → ℝ} {s C : ℝ} (hs : 0 < s) (hC : 0 ≤ C) (c : E)
+    (hf0 : ∀ z ∈ A, 0 ≤ f z) (hf : ∀ z ∈ A, f z ≤ C * Real.exp (-s * ‖z - c‖ ^ 2)) :
+    ∫ z in A, f z ≤ C * (π / s) ^ ((finrank ℝ E : ℝ) / 2) := by
+  have hg : Integrable (fun z : E => C * Real.exp (-s * ‖z - c‖ ^ 2)) := by
+    have := (integrable_exp_neg_mul_sq_norm_add_inner hs (0 : E)).comp_sub_right c
+    simpa using this.const_mul C
+  rw [← integral_indicator hA]
+  refine (integral_mono_of_nonneg (ae_of_all _ fun z => Set.indicator_nonneg hf0 z) hg
+    (ae_of_all _ fun z => ?_)).trans_eq ?_
+  · by_cases hz : z ∈ A
+    · rw [Set.indicator_of_mem hz]
+      exact hf z hz
+    · rw [Set.indicator_of_notMem hz]
+      positivity
+  · rw [integral_const_mul, integral_sub_right_eq_self (fun z => Real.exp (-s * ‖z‖ ^ 2)) c,
+      GaussianFourier.integral_rexp_neg_mul_sq_norm hs]
 
 /-- **The quadratic weight is a rescaled standard Gaussian:**
 `∫ f v exp (-b ‖v‖²) dv = (π / b) ^ (d / 2) 𝔼 f (z / √(2 b))`. -/
