@@ -772,6 +772,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDecomposi
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDomination
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityInterpolation
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMainTermBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.FiberMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral

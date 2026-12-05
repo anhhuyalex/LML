@@ -636,6 +636,26 @@ theorem integrable_hopfieldCavityBracket {R : Type*} [Fintype R] (A : α → ℝ
   exact ⟨integrable_integral_pi_count_tilted_of_affine E Ψ' hE hΨ,
     integrable_mul_integral_pi_count_tilted_of_affine E Ψ' hE hΨ⟩
 
+/-- **Gaussian integrability of path averages.** A replica average along the cavity path of an
+observable continuous in `z` with linear growth `c₀ + c₁ |z|` is integrable against the standard
+Gaussian in `z`. -/
+theorem integrable_integral_pi_hopfieldCavityPath {R : Type*} [Fintype R] (A : α → ℝ)
+    (u : κ → α → ℝ) (w : α → ℝ) (s : Finset κ) (β h μ a t : ℝ) (η : κ → ℝ)
+    (Ξ : ℝ → (R → α × ℤˣ) → ℝ) (hΞ : ∀ τ, Continuous fun z => Ξ z τ) {c₀ c₁ : ℝ}
+    (hb : ∀ z τ, |Ξ z τ| ≤ c₀ + c₁ * |z|) :
+    Integrable (fun z => ∫ τ, Ξ z τ
+      ∂(Measure.pi fun _ : R => hopfieldCavityPath A u w s β h μ a t η z)) (gaussianReal 0 1) := by
+  have hz1 : Integrable (fun z : ℝ => |z|) (gaussianReal 0 1) :=
+    ((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable le_rfl).abs
+  let E : ℝ → α × ℤˣ → ℝ := fun z x => A x.1 + ((x.2 : ℤ) : ℝ) *
+    (β * (√t * ∑ k ∈ s, η k * u k x.1 + √(1 - t) * a * z + t * w x.1 + (1 - t) * μ) + h)
+  have hE : ∀ x, AEMeasurable (fun z => E z x) (gaussianReal 0 1) := fun x =>
+    (by fun_prop : Continuous fun z => E z x).measurable.aemeasurable
+  exact memLp_one_iff_integrable.1 (memLp_integral_pi_count_tilted_of_dominated E hE Ξ
+    (fun τ => (hΞ τ).measurable.aemeasurable)
+    (memLp_one_iff_integrable.2 ((integrable_const c₀).add (hz1.const_mul c₁)))
+    (ae_of_all _ fun z τ => hb z τ))
+
 /-- A replica difference along the cavity path, with an observable affine in `z`, is integrable
 against the standard Gaussian in `z`. -/
 theorem integrable_replicaDiff_hopfieldCavityPath {R : Type*} [Fintype R] (A : α → ℝ)
@@ -1116,19 +1136,22 @@ theorem hasDerivAt_integral_gaussianReal_integral_pi_hopfieldCavityPath {R : Typ
   exact hopfieldCavityPath_deriv_eq_sum_directions A u w s β h μ a t η z Φ Θ j
 
 /-- **The cavity interpolation in mean-value form** (Talagrand, Lemma 4.6.4 combined with the
-integration by parts (4.199)–(4.203)). For uniform signs `e`, a standard Gaussian `z` and
-`F(t) = E_{e,z} ⟨Φ + Θ ĝ_t(σ^j)⟩_t`, there is `t ∈ (0, 1)` with
-`|F(1) - F(0) - E[∑_{k ∈ s} M(u_k) / 2 - a² / 2 M(1)] - E[β D[Ψ_t; ε (w - μ)]]|` at most
-`∑_{k ∈ s} E C_k(t) / (6√t)`, where `C_k(t)` bounds the sign error integrand of `η_k` at time `t`.
-This is the mean value theorem applied to the continuous function `F` on `[0, 1]`, differentiable
-on `(0, 1)` (`hasDerivAt_integral_gaussianReal_integral_pi_hopfieldCavityPath`), with the
-derivative integrated by parts (`abs_integral_pi_hopfieldCavity_directions_sub_le`). -/
+integration by parts (4.199)–(4.203)). For uniform signs `e`, a standard Gaussian `z`,
+`F(t) = E_{e,z} ⟨Φ + Θ ĝ_t(σ^j)⟩_t` and `0 ≤ t₀ < t₁ ≤ 1`, there is `t ∈ (t₀, t₁)` with
+`|F(t₁) - F(t₀) - (t₁ - t₀) (E[∑_{k ∈ s} M(u_k) / 2 - a² / 2 M(1)] + E[β D[Ψ_t; ε (w - μ)]])|`
+at most `(t₁ - t₀) ∑_{k ∈ s} E C_k(t) / (6√t)`, where `C_k(t)` bounds the sign error integrand of
+`η_k` at time `t`. This is the mean value theorem applied to the function `F`, continuous on
+`[0, 1]` and differentiable on `(0, 1)`
+(`hasDerivAt_integral_gaussianReal_integral_pi_hopfieldCavityPath`), with the derivative
+integrated by parts (`abs_integral_pi_hopfieldCavity_directions_sub_le`).
+The book uses `[t₀, t₁] = [0, 1]`; subintervals are needed to compare the remainder at the
+intermediate time with its value at `t = 0`. -/
 theorem exists_abs_integral_pi_hopfieldCavityPath_sub_le [Fintype κ] [DecidableEq κ]
     {R : Type*} [Fintype R] [LinearOrder R] (A : α → ℝ) (u : κ → α → ℝ) (w : α → ℝ)
-    (s : Finset κ) (β h μ a : ℝ) (Φ Θ : (R → α × ℤˣ) → ℝ) (j : R)
-    (C : ℝ → κ → (κ → ℤˣ) → ℝ → ℝ)
-    (hCi : ∀ t ∈ Set.Ioo (0 : ℝ) 1, ∀ k ∈ s, ∀ e, Integrable (C t k e) (gaussianReal 0 1))
-    (hC : ∀ t ∈ Set.Ioo (0 : ℝ) 1, ∀ k ∈ s, ∀ e z, ∀ x ∈ Set.Icc (-1 : ℝ) 1,
+    (s : Finset κ) (β h μ a : ℝ) (Φ Θ : (R → α × ℤˣ) → ℝ) (j : R) {t₀ t₁ : ℝ}
+    (h₀ : 0 ≤ t₀) (h₀₁ : t₀ < t₁) (h₁ : t₁ ≤ 1) (C : ℝ → κ → (κ → ℤˣ) → ℝ → ℝ)
+    (hCi : ∀ t ∈ Set.Ioo t₀ t₁, ∀ k ∈ s, ∀ e, Integrable (C t k e) (gaussianReal 0 1))
+    (hC : ∀ t ∈ Set.Ioo t₀ t₁, ∀ k ∈ s, ∀ e z, ∀ x ∈ Set.Icc (-1 : ℝ) 1,
       hopfieldCavitySignError A u w s β h μ a t (fun k' => ((e k' : ℤ) : ℝ)) z Φ Θ j k x ≤
         C t k e z) :
     let P : ℝ → (κ → ℤˣ) → ℝ → Measure (α × ℤˣ) := fun t e z =>
@@ -1138,13 +1161,13 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_le [Fintype κ] [Decidable
     let L : Measure (κ → ℤˣ) := Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ)
     let F : ℝ → ℝ := fun t =>
       ∫ e, ∫ z, ∫ y, Ψ t e z y ∂(Measure.pi fun _ => P t e z) ∂(gaussianReal 0 1) ∂L
-    ∃ t ∈ Set.Ioo (0 : ℝ) 1, |F 1 - F 0 -
-        (∫ e, ∫ z, ∑ k ∈ s, hopfieldCavityMainTerm (P t e z) β (Ψ t e z) Θ j (u k) / 2 -
+    ∃ t ∈ Set.Ioo t₀ t₁, |F t₁ - F t₀ - (t₁ - t₀) *
+        ((∫ e, ∫ z, ∑ k ∈ s, hopfieldCavityMainTerm (P t e z) β (Ψ t e z) Θ j (u k) / 2 -
           a ^ 2 / 2 * hopfieldCavityMainTerm (P t e z) β (Ψ t e z) Θ j (fun _ => 1)
-          ∂(gaussianReal 0 1) ∂L) -
+          ∂(gaussianReal 0 1) ∂L) +
         ∫ e, ∫ z, β * replicaDiff (P t e z) (Ψ t e z) (fun x => ((x.2 : ℤ) : ℝ) * (w x.1 - μ))
-          ∂(gaussianReal 0 1) ∂L| ≤
-      ∑ k ∈ s, (∫ e, ∫ z, C t k e z ∂(gaussianReal 0 1) ∂L) / (6 * √t) := by
+          ∂(gaussianReal 0 1) ∂L)| ≤
+      (t₁ - t₀) * ∑ k ∈ s, (∫ e, ∫ z, C t k e z ∂(gaussianReal 0 1) ∂L) / (6 * √t) := by
   intro P Ψ L F
   let Dir : ℝ → (κ → ℤˣ) → ℝ → ℝ := fun t e z =>
     ∑ k ∈ s, ((e k : ℤ) : ℝ) / (2 * √t) * hopfieldCavityBracket (P t e z) β (Ψ t e z) Θ j (u k) -
@@ -1159,14 +1182,17 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_le [Fintype κ] [Decidable
     exact continuousOn_finsetSum _ fun e _ => continuousOn_const.mul
       (continuousOn_integral_gaussianReal_integral_pi_hopfieldCavityPath A u w s β h μ a
         (fun k' => ((e k' : ℤ) : ℝ)) Φ Θ j)
-  have hFd : ∀ t ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt F (F' t) t := fun t ht => by
+  have hFd : ∀ t ∈ Set.Ioo t₀ t₁, HasDerivAt F (F' t) t := fun t ht => by
     simp only [F, F', hfin, smul_eq_mul]
     exact HasDerivAt.fun_sum fun e _ =>
       (hasDerivAt_integral_gaussianReal_integral_pi_hopfieldCavityPath A u w s β h μ a
-        (fun k' => ((e k' : ℤ) : ℝ)) Φ Θ j ht.1 ht.2).const_mul _
-  obtain ⟨t, ht, hF'⟩ := exists_hasDerivAt_eq_slope F F' zero_lt_one hFc hFd
+        (fun k' => ((e k' : ℤ) : ℝ)) Φ Θ j (h₀.trans_lt ht.1) (ht.2.trans_le h₁)).const_mul _
+  obtain ⟨t, ht, hF'⟩ := exists_hasDerivAt_eq_slope F F' h₀₁
+    (hFc.mono (Set.Icc_subset_Icc h₀ h₁)) hFd
+  have ht' : t ∈ Set.Ioo (0 : ℝ) 1 := ⟨h₀.trans_lt ht.1, ht.2.trans_le h₁⟩
   refine ⟨t, ht, ?_⟩
-  rw [sub_zero, div_one] at hF'
+  have hd : 0 < t₁ - t₀ := sub_pos.2 h₀₁
+  rw [eq_div_iff hd.ne'] at hF'
   have hDir : ∀ e, Integrable (Dir t e) (gaussianReal 0 1) := fun e => by
     refine Integrable.sub (integrable_finsetSum _ fun k _ => ?_) ?_
     · exact (integrable_hopfieldCavityBracket A u w s β h μ a t (fun k' => ((e k' : ℤ) : ℝ))
@@ -1184,10 +1210,12 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_le [Fintype κ] [Decidable
     simp only [F']
     rw [← integral_add Integrable.of_finite Integrable.of_finite]
     exact integral_congr_ae (ae_of_all _ fun e => integral_add (hDir e) (hD₃ e))
-  rw [← hF', hsplit]
-  have hb := abs_integral_pi_hopfieldCavity_directions_sub_le A u w s β h μ a ht.1 ht.2 Φ Θ j
+  rw [← hF', mul_comm _ (t₁ - t₀), ← mul_sub, abs_mul, abs_of_pos hd]
+  refine mul_le_mul_of_nonneg_left ?_ hd.le
+  rw [hsplit]
+  have hb := abs_integral_pi_hopfieldCavity_directions_sub_le A u w s β h μ a ht'.1 ht'.2 Φ Θ j
     (C t) (hCi t ht) (hC t ht)
-  have e : ∀ x y z : ℝ, x + y - z - y = x - z := fun _ _ _ => by ring
+  have e : ∀ x y z : ℝ, x + y - (z + y) = x - z := fun _ _ _ => by ring
   rw [e]
   exact hb
 
