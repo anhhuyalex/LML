@@ -83,7 +83,8 @@ theorem infDist_valVec_le (v : J → Ω → ℝ) {D : ℝ} (hD : 0 ≤ D)
   set Q : (J → Ω) → EuclideanSpace ℝ J × EuclideanSpace ℝ J :=
     fun y => (mismatchVec x y, valVec v y) with hQ
   have h1 : (LinearMap.fst ℝ (EuclideanSpace ℝ J) (EuclideanSpace ℝ J)) ''
-      convexHull ℝ (Q '' (A : Set (J → Ω))) = convexHull ℝ (mismatchVec x '' (A : Set (J → Ω))) := by
+      convexHull ℝ (Q '' (A : Set (J → Ω))) =
+        convexHull ℝ (mismatchVec x '' (A : Set (J → Ω))) := by
     rw [LinearMap.image_convexHull, ← Set.image_comp]; rfl
   have h2 : (LinearMap.snd ℝ (EuclideanSpace ℝ J) (EuclideanSpace ℝ J)) ''
       convexHull ℝ (Q '' (A : Set (J → Ω))) = convexHull ℝ (valVec v '' (A : Set (J → Ω))) := by
@@ -113,6 +114,7 @@ section Separation
 
 variable [Fintype Ω] [DecidableEq J]
 
+omit [DecidableEq Ω] [DecidableEq J] in
 /-- **Separation inequality** (Talagrand, *A new look at independence*, Theorem 6.8). For
 product weights `p`, coordinate values of oscillation at most `D`, and finite sets `A, B` of the
 product such that `B` stays at Euclidean distance at least `s` from the convex hull of the values
@@ -123,6 +125,7 @@ theorem prodMass_mul_prodMass_le (p : J → Ω → ℝ) (hp0 : ∀ j ω, 0 ≤ p
     (hsep : ∀ y ∈ B, s ≤
       Metric.infDist (valVec v y) (convexHull ℝ (valVec v '' (A : Set (J → Ω))))) :
     prodMass p A * prodMass p B ≤ Real.exp (-(s ^ 2 / (4 * D ^ 2))) := by
+  classical
   have hAne : A.Nonempty := by
     by_contra h
     rw [Finset.not_nonempty_iff_eq_empty] at h

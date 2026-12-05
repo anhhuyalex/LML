@@ -31,14 +31,14 @@ namespace SpinGlasses
 
 universe u v w
 
-variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- **The deterministic step of Theorems 4.4.3 and 4.4.4.** Let the first pattern be one. If
 `S (k, τ) ≤ exp (N h m / 4) S (k₀, 1)` for every `(k, τ)` (the two concentration bounds of
 Lemma 4.4.5 with `u = h m / 8`), then for `0 < ρ₀ ≤ m` the Gibbs mass of the spins whose
 magnetization is at distance `≥ ρ₀` from `m e_{k₀}` is at most the mass of those at distance
 `> ρ₀ / 4` from every `± m eₖ`, plus `2 M exp (-N h m / 4)`. -/
-theorem measureReal_spin_notNear_le_of_selection (β h m ρ₀ : ℝ) (η : ι → κ → ℤˣ) (k₀ : κ)
+theorem measureReal_spin_notNear_le_of_selection [DecidableEq κ] (β h m ρ₀ : ℝ) (η : ι → κ → ℤˣ) (k₀ : κ)
     (hη : ∀ i, η i k₀ = 1) (hN : 0 < Fintype.card ι) (hh : 0 ≤ h) (hρ₀ : 0 < ρ₀) (hρm : ρ₀ ≤ m)
     (hS : ∀ q : κ × ℤˣ, ∑ σ ∈ hopfieldCoordinateSet η (3 * m / 4) q.1 q.2,
         Real.exp (-hopfieldHamiltonian β (fun _ => 0) η σ) ≤
@@ -96,7 +96,6 @@ theorem measureReal_spin_notNear_le_of_selection (β h m ρ₀ : ℝ) (η : ι �
         have : (Q.card : ℝ) ≤ 2 * Fintype.card κ := by exact_mod_cast this.trans_eq h2
         exact this
 
-omit [DecidableEq ι] [DecidableEq κ] [Fintype κ] in
 /-- **The restricted set `C_{k,τ}` is never empty for `t ≤ 1`.** The spins `σ i = τ η i k` have
 `τ m_k σ = 1`. -/
 theorem hopfieldCoordinateSet_nonempty (η : ι → κ → ℤˣ) (hN : 0 < Fintype.card ι) (k : κ)
@@ -117,7 +116,6 @@ theorem hopfieldCoordinateSet_nonempty (η : ι → κ → ℤˣ) (hN : 0 < Fint
     exact this
   linarith
 
-omit [DecidableEq ι] [DecidableEq κ] in
 /-- The restricted partition sum `S (k, τ)` is positive for `t ≤ 1`. -/
 theorem sum_coordinateSet_exp_pos (β : ℝ) (η : ι → κ → ℤˣ) (hN : 0 < Fintype.card ι) (k : κ)
     (τ : ℤˣ) {t : ℝ} (ht : t ≤ 1) :
@@ -125,7 +123,6 @@ theorem sum_coordinateSet_exp_pos (β : ℝ) (η : ι → κ → ℤˣ) (hN : 0 
       Real.exp (-hopfieldHamiltonian β (fun _ => 0) η σ) :=
   Finset.sum_pos (fun _ _ => Real.exp_pos _) (hopfieldCoordinateSet_nonempty η hN k τ ht)
 
-omit [DecidableEq ι] [DecidableEq κ] in
 /-- **Recentering the restricted pressures.** If the pressures of all `(k, τ)` are within `u` of a
 common center `a`, with `2 u ≤ h m / 4`, then every `S (k, τ) ≤ exp (N h m / 4) S (k₀, 1)`. -/
 theorem sum_coordinateSet_le_of_abs_pressure_sub_lt (β h m u a : ℝ) (η : ι → κ → ℤˣ) (k₀ : κ)
@@ -323,7 +320,7 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
         simp only [Pi.add_apply] at e1 e2
         rw [e1, e2, integral_const, integral_indicator_const (1 : ℝ) hBadm]
         simp
-      _ ≤ _ := by gcongr
+      _ ≤ _ := by gcongr; exact hfar
   refine hcalc.trans ?_
   have hn : (Fintype.card ι : ℝ) = ((Fintype.card ι : ℕ) : ℝ) := rfl
   have hbd := hK (Fintype.card ι)

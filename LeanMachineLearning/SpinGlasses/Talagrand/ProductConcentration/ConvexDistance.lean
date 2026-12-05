@@ -143,13 +143,13 @@ end Cons
 
 section Geometry
 
-variable {n : ℕ} [Fintype Ω]
+variable {n : ℕ}
 
 /-- **The geometric step of Talagrand's induction.** Split off the first coordinate `t` of
 `x = (t, x')`. Let `A_t` be the slice of `A` at `t` and `B` the projection of `A`. For `λ ∈ [0, 1]`
 (`λ = 0` unless `A_t` is nonempty),
 `d(A, x)² ≤ λ d(A_t, x')² + (1 - λ) d(B, x')² + (1 - λ)²`. -/
-theorem convexDist_cons_sq_le {A : Set (Fin (n + 1) → Ω)} (x' : Fin n → Ω) (t : Ω)
+theorem convexDist_cons_sq_le [Finite Ω] {A : Set (Fin (n + 1) → Ω)} (x' : Fin n → Ω) (t : Ω)
     {B At : Set (Fin n → Ω)}
     (hAt : ∀ y', y' ∈ At ↔ (Fin.cons t y' : Fin (n + 1) → Ω) ∈ A)
     (hB : ∀ y', y' ∈ B ↔ ∃ s, (Fin.cons s y' : Fin (n + 1) → Ω) ∈ A) (hBne : B.Nonempty)
@@ -157,6 +157,7 @@ theorem convexDist_cons_sq_le {A : Set (Fin (n + 1) → Ω)} (x' : Fin n → Ω)
     convexDist A (Fin.cons t x' : Fin (n + 1) → Ω) ^ 2 ≤
       lam * convexDist At x' ^ 2 + (1 - lam) * convexDist B x' ^ 2 + (1 - lam) ^ 2 := by
   classical
+  have := Fintype.ofFinite Ω
   set M := mismatchVec (Fin.cons t x' : Fin (n + 1) → Ω) '' A with hM
   set ωl : (Fin n → Ω) → Ω := fun y' =>
     if h : ∃ s, (Fin.cons s y' : Fin (n + 1) → Ω) ∈ A then h.choose else t with hωl_def
@@ -183,7 +184,8 @@ theorem convexDist_cons_sq_le {A : Set (Fin (n + 1) → Ω)} (x' : Fin n → Ω)
       (convex_Icc (0 : ℝ) 1).linear_preimage headVec
     have hsub : g '' B ⊆ {w : EuclideanSpace ℝ (Fin (n + 1)) | headVec w ∈ Set.Icc (0 : ℝ) 1} := by
       rintro _ ⟨y', -, rfl⟩
-      simp only [Set.mem_ofPred_eq, headVec, LinearMap.coe_mk, AddHom.coe_mk, hg, consVec_apply_zero]
+      simp only [Set.mem_ofPred_eq, headVec, LinearMap.coe_mk, AddHom.coe_mk, hg,
+        consVec_apply_zero]
       split_ifs <;> simp
     exact convexHull_min hsub hconv hw
   have hwM : w ∈ convexHull ℝ M := convexHull_mono hgM hw

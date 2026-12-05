@@ -37,7 +37,7 @@ theorem sum_measureReal_singleton_eq_one (μ : Measure Ω) [IsProbabilityMeasure
     ∑ a, μ.real {a} = 1 := by
   rw [sum_measureReal_singleton, Finset.coe_univ, probReal_univ]
 
-omit [DecidableEq J] [DecidableEq Ω] in
+omit [DecidableEq J] [DecidableEq Ω] [Fintype Ω] in
 /-- **The product measure of a finite set is its product mass** for the weights
 `p j a = (ν j).real {a}`. -/
 theorem measureReal_pi_eq_prodMass (S : Finset (J → Ω)) :
@@ -51,10 +51,11 @@ section Pair
 
 variable (v : J → Ω → ℝ) {D : ℝ}
 
+omit [DecidableEq J] [DecidableEq Ω] [Fintype Ω] in
 /-- **Product of the masses of a low sublevel set and a distant high set.** For `a ≤ b`, the sets
 `{x ∈ C | G x ≤ a}` and `{x ∈ C | b ≤ G x}` satisfy
 `P (·) * P (·) ≤ exp (-(b - a)² / (4 D² L²))`. -/
-theorem measureReal_mul_measureReal_le (hD : 0 < D) (hv : ∀ j a b, |v j a - v j b| ≤ D)
+theorem measureReal_mul_measureReal_le [Finite Ω] (hD : 0 < D) (hv : ∀ j a b, |v j a - v j b| ≤ D)
     {Ct : Set (EuclideanSpace ℝ J)} (hCt : Convex ℝ Ct) {G : EuclideanSpace ℝ J → ℝ}
     (hG : ∀ a, Convex ℝ {q | G q ≤ a}) {L : ℝ} (hL : 0 < L)
     (hlip : ∀ q ∈ Ct, ∀ q' ∈ Ct, G q - G q' ≤ L * ‖q - q'‖) {a b : ℝ} (hab : a ≤ b) :
@@ -62,6 +63,7 @@ theorem measureReal_mul_measureReal_le (hD : 0 < D) (hv : ∀ j a b, |v j a - v 
         (Measure.pi ν).real {x | valVec v x ∈ Ct ∧ b ≤ G (valVec v x)} ≤
       Real.exp (-((b - a) ^ 2 / (4 * D ^ 2 * L ^ 2))) := by
   classical
+  have := Fintype.ofFinite Ω
   set A : Finset (J → Ω) := Finset.univ.filter fun x => valVec v x ∈ Ct ∧ G (valVec v x) ≤ a
     with hA
   set B : Finset (J → Ω) := Finset.univ.filter fun x => valVec v x ∈ Ct ∧ b ≤ G (valVec v x)
@@ -111,13 +113,13 @@ section Median
 
 variable {v : J → Ω → ℝ} {D : ℝ}
 
-omit [Fintype Ω] [DecidableEq J] [DecidableEq Ω] [∀ j, IsProbabilityMeasure (ν j)] in
+omit [Fintype J] [Fintype Ω] [DecidableEq J] [DecidableEq Ω] [∀ j, IsProbabilityMeasure (ν j)] in
 /-- Every set of a finite product of finite measurable spaces with measurable singletons is
 measurable. -/
-theorem measurableSet_pi_of_finite (S : Set (J → Ω)) [Finite Ω] : MeasurableSet S :=
+theorem measurableSet_pi_of_finite [Finite J] [Finite Ω] (S : Set (J → Ω)) : MeasurableSet S :=
   (Set.toFinite S).measurableSet
 
-omit [DecidableEq J] [DecidableEq Ω] in
+omit [DecidableEq J] [DecidableEq Ω] [Fintype Ω] in
 /-- **Concentration around a median of a convex-sublevel Lipschitz function of independent
 coordinates** (Talagrand, *A new look at independence*, Theorem 6.8, in the form used for
 Lemma 4.4.5 of *Spin Glasses*). Let `G : ℝ^J → ℝ` have convex sublevel sets and be
@@ -125,7 +127,7 @@ Lemma 4.4.5 of *Spin Glasses*). Let `G : ℝ^J → ℝ` have convex sublevel set
 `valVec v x ∈ Ct` with probability `c > 0` under the product measure, then `G ∘ valVec v` has a
 median `m` such that, for every `u ≥ 0`,
 `P (u ≤ |G (valVec v x) - m|) ≤ (1 - c) + (4 / c) exp (-u² / (4 D² L²))`. -/
-theorem exists_median_measureReal_abs_sub_ge_le (hD : 0 < D)
+theorem exists_median_measureReal_abs_sub_ge_le [Finite Ω] (hD : 0 < D)
     (hv : ∀ j a b, |v j a - v j b| ≤ D)
     {Ct : Set (EuclideanSpace ℝ J)} (hCt : Convex ℝ Ct) {G : EuclideanSpace ℝ J → ℝ}
     (hG : ∀ a, Convex ℝ {q | G q ≤ a}) {L : ℝ} (hL : 0 < L)
@@ -137,6 +139,7 @@ theorem exists_median_measureReal_abs_sub_ge_le (hD : 0 < D)
           4 / (Measure.pi ν).real {x | valVec v x ∈ Ct} *
             Real.exp (-(u ^ 2 / (4 * D ^ 2 * L ^ 2))) := by
   classical
+  have := Fintype.ofFinite Ω
   set P := Measure.pi ν with hP
   set C : Set (J → Ω) := {x | valVec v x ∈ Ct} with hC
   set c := P.real C with hcdef
@@ -153,13 +156,13 @@ theorem exists_median_measureReal_abs_sub_ge_le (hD : 0 < D)
     rfl
   rw [hcond] at hlo hhi
   have hlo' : c / 2 ≤ P.real {x | valVec v x ∈ Ct ∧ G (valVec v x) ≤ m} := by
-    show c / 2 ≤ P.real (C ∩ {ω | G (valVec v ω) ≤ m})
+    change c / 2 ≤ P.real (C ∩ {ω | G (valVec v ω) ≤ m})
     have : c * (1 / 2) ≤ c * (c⁻¹ * P.real (C ∩ {ω | G (valVec v ω) ≤ m})) :=
       mul_le_mul_of_nonneg_left hlo hc.le
     rw [← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul] at this
     linarith
   have hhi' : c / 2 ≤ P.real {x | valVec v x ∈ Ct ∧ m ≤ G (valVec v x)} := by
-    show c / 2 ≤ P.real (C ∩ {ω | m ≤ G (valVec v ω)})
+    change c / 2 ≤ P.real (C ∩ {ω | m ≤ G (valVec v ω)})
     have : c * (1 / 2) ≤ c * (c⁻¹ * P.real (C ∩ {ω | m ≤ G (valVec v ω)})) :=
       mul_le_mul_of_nonneg_left hhi hc.le
     rw [← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul] at this

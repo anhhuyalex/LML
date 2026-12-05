@@ -202,6 +202,7 @@ theorem sum_ballSet_exp_neg_hopfieldHamiltonian_le (β h m : ℝ) (η : ι → �
         (Finset.sum_le_sum_of_subset_of_nonneg (hopfieldBallSet_subset_coordinateSet η m k τ)
           fun σ _ _ => (Real.exp_pos _).le) (Real.exp_pos _).le
 
+omit [DecidableEq ι] in
 /-- **The selection step of the proof of Theorem 4.4.3.** If
 `S (k, τ) ≤ exp (N h m / 4) S (k₀, 1)` (the two concentration bounds of Lemma 4.4.5 with
 `u = h m / 8`), then for `(k, τ) ≠ (k₀, 1)` the Gibbs mass of `B_{k,τ}` is at most
@@ -217,6 +218,7 @@ theorem measureReal_ballSet_le_exp_neg (β h m : ℝ) (η : ι → κ → ℤˣ)
     (Measure.count.tilted fun σ : ι → ℤˣ => -hopfieldHamiltonian β (fun _ => h) η σ).real
         (hopfieldBallSet η m (m / 4) k τ : Set (ι → ℤˣ)) ≤
       Real.exp (-(1 / 4 * (Fintype.card ι * h * m))) := by
+  classical
   rw [real_count_tilted_finset]
   set a : ℝ := Fintype.card ι * h * m
   set Z : ℝ := ∑ σ, Real.exp (-hopfieldHamiltonian β (fun _ => h) η σ) with hZ
