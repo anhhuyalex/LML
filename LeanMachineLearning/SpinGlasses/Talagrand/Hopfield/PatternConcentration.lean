@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedCoordinateRows
@@ -289,14 +290,14 @@ theorem aemeasurable_pivot_array {γ : Type*} [MeasurableSpace γ] [Countable ι
 /-- **Every function of the pivot array is integrable.** Let `ζ : ι × κ → Ω → γ` take values in a
 finite type, with the column `k₀` constant and the other entries a.e.-measurable (e.g. uniform
 signs). The array `ω ↦ (ζ p ω)ₚ` takes finitely many values, so every function of it is integrable
-under a finite measure; this is how disorder averages of Gibbs quantities are shown integrable. -/
+under a finite measure (`integrable_comp_of_finite`); this is how disorder averages of Gibbs
+quantities are shown integrable. -/
 theorem integrable_comp_pivot_array {γ : Type*} [MeasurableSpace γ] [Finite γ]
     [MeasurableSingletonClass γ] [Finite ι] [Finite κ] [IsFiniteMeasure P] {F : Type*}
     [NormedAddCommGroup F] (k₀ : κ) {c : γ} {ζ : ι × κ → Ω → γ} (hpiv : ∀ i ω, ζ (i, k₀) ω = c)
     (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.1) P) (Φ : (ι × κ → γ) → F) :
     Integrable (fun ω => Φ fun p => ζ p ω) P :=
-  (Integrable.of_finite (μ := P.map fun ω p => ζ p ω)).comp_aemeasurable
-    (aemeasurable_pivot_array k₀ hpiv hm)
+  integrable_comp_of_finite (aemeasurable_pivot_array k₀ hpiv hm) Φ
 
 /-- **(A.60) for the array with first pattern equal to one** (Talagrand, Section 4.1 (4.20) and
 Appendix A.9). Let `ζ : ι × κ → Ω → ℤˣ` have the column `k₀` identically `1` and the other entries

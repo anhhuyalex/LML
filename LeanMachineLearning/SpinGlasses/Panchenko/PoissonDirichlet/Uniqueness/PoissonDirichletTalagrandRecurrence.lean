@@ -266,10 +266,10 @@ theorem integral_prod_powerSums_eq_of_ghirlanda_guerra (k : ℕ) (s : Fin k → 
   simpa only [hcard] using this
 
 include hv hv' hGG hGG' in
-/-- **Theorem 2.8** (uniqueness of the Poisson-Dirichlet law). Two measurable random
+/-- **Theorem 2.8** (uniqueness of the Poisson-Dirichlet law). Two a.e.-measurable random
 nonincreasing nonnegative weight sequences with total mass one that satisfy the
 Ghirlanda-Guerra relations of Theorem 2.7 with the same parameter `ζ` have the same law. -/
-theorem identDistrib_of_ghirlanda_guerra (hvm : Measurable v) (hv'm : Measurable v')
+theorem identDistrib_of_ghirlanda_guerra (hvm : AEMeasurable v P) (hv'm : AEMeasurable v' P')
     (hanti : ∀ᵐ ω ∂P, Antitone (v ω)) (hanti' : ∀ᵐ ω ∂P', Antitone (v' ω)) :
     IdentDistrib v v' P P' := by
   refine identDistrib_of_poissonDirichlet_powerSum_products P P' v v' hvm hv'm ?_ ?_ ?_
@@ -316,7 +316,8 @@ theorem identDistrib_poissonDirichlet_of_ghirlanda_guerra
     (fun n r₀ f hf => ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
       hζ hζ1 ν r hBm hB hlaw hμ n r₀ f hf) hGG'
     ((measurable_pi_iff.2 measurable_poissonDirichletWeight).comp
-      (measurable_poissonCountingMeasure_of_blocks hBm (fun ω => rfl))) hv'm
+      (measurable_poissonCountingMeasure_of_blocks hBm (fun ω => rfl))).aemeasurable
+    hv'm.aemeasurable
     (hae.mono fun ω h => h.2.2.2.2) hanti'
 
 end Uniqueness

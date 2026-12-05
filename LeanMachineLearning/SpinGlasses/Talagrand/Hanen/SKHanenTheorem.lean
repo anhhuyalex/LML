@@ -12,7 +12,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenReducedEval
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenLeadingShift
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenProductTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCovarianceSiteSymmetry
-public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.DeFinetti
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.Optimization.Renormalization.Gaussian
@@ -98,7 +97,7 @@ theorem sk_hanen_theorem_odd (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m : ℕ
       · exact False.elim (hij hxy)
       · exact False.elim (hij hxy.symm)
       · rfl
-    obtain ⟨perm, hperm⟩ := exists_equiv_comp_eq ha hb
+    obtain ⟨perm, hperm⟩ := Equiv.Perm.exists_extending_pair _ _ ha hb
     have hpermi : perm i0 = i₁ := hperm 0
     have hpermj : perm j0 = i₂ := hperm 1
     have hsym := sk_covariance_pow_site_perm (N + 1) (2 * m + 1) β h perm i0 j0
@@ -180,7 +179,7 @@ theorem sk_hanen_theorem_even (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p : �
       · exact False.elim (hij hxy)
       · exact False.elim (hij hxy.symm)
       · rfl
-    obtain ⟨perm, hperm⟩ := exists_equiv_comp_eq ha hb
+    obtain ⟨perm, hperm⟩ := Equiv.Perm.exists_extending_pair _ _ ha hb
     have hpermi : perm i0 = i₁ := hperm 0
     have hpermj : perm j0 = i₂ := hperm 1
     have hsym := sk_covariance_pow_site_perm (N + 1) (2 * p) β h perm i0 j0

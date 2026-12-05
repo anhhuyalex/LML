@@ -77,7 +77,7 @@ data `D` consist of independent Poisson blocks of intensity `μ_{ζ_p}` and i.i.
 labels, then the data `D'` obtained by raising every point of every block at level `p` to the
 power `e p > 0` are independent, with blocks of the same rates and the sample laws
 `νₚₖ.map (· ^ e p)`, whose intensity is `μ_{ζ_p / e p}`; the labels are unchanged. -/
-theorem cascade_power_model (hζ0 : ∀ p, 0 < ζ p) (he : ∀ p, 0 < e p)
+theorem cascade_power_model (he : ∀ p, 0 < e p)
     (hmu : ∀ p, zetaPoissonMeasure (ζ p) = Measure.sum fun k => (rate p k : ℝ≥0∞) • nu p k)
     (h𝔡 : ∀ p, 𝔡 p = (Measure.infinitePi fun k =>
       Po(rate p k).prod (Measure.infinitePi fun _ : ℕ => nu p k)).prod
@@ -125,7 +125,7 @@ theorem cascade_power_model (hζ0 : ∀ p, 0 < ζ p) (he : ∀ p, 0 < e p)
     rw [hmap] at h
     exact h
   · intro p
-    rw [← zetaPoissonMeasure_map_rpow (hζ0 p) (he p), hmu p,
+    rw [← zetaPoissonMeasure_map_rpow (he p), hmu p,
       poissonIntensity_map _ _ (by fun_prop : Measurable fun x : ℝ => x ^ e p)]
 
 /-- The blocks of a vertex have the product law (the first marginal of the vertex law). -/
@@ -155,7 +155,7 @@ theorem ae_cascade_power_atoms (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
         (fun k l => ((D' v ω).1 k).2 l)) =
       nthLargestAtom m (poissonCountingMeasure (fun k => ((D v ω).1 k).1)
         (fun k l => ((D v ω).1 k).2 l)) ^ e v.1 := by
-  obtain ⟨hD'm, hD'i, hD'law, hmu'⟩ := cascade_power_model ζ nu rate 𝔡 D D' e hζ0 he hmu h𝔡 hDm hD
+  obtain ⟨hD'm, hD'i, hD'law, hmu'⟩ := cascade_power_model ζ nu rate 𝔡 D D' e he hmu h𝔡 hDm hD
     hDlaw hD'
   subst hD'
   refine ae_all_iff.2 fun v => ?_

@@ -71,7 +71,7 @@ theorem lintegral_rankedRoot_marked_sum_rpow_lt_top
     (ENNReal.rpow_pos (pos_iff_ne_zero.2 hm0) hmom).ne'
   have hcfin : c ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 hζ.le) hmom
   have hmoment : ∫⁻ t, t ^ ζ ∂τ = c ^ ζ := (ENNReal.rpow_inv_rpow hζ.ne' _).symm
-  have two := lintegral_rankedRoot_normalized_two_tests hζ ha0 haζ hζ1 nu rate B hBm hB hlaw
+  have two := lintegral_rankedRoot_normalized_two_tests hζ ha0.le haζ hζ1 nu rate B hBm hB hlaw
     hmu T hTm hind τ hTlaw hfinite c hc0 hcfin hmoment
   let M (ω : Ω) : Measure ℝ := poissonCountingMeasure (fun _ => 1)
     (fun n _ => (U ω n * T ω n / c).toReal)
@@ -84,7 +84,7 @@ theorem lintegral_rankedRoot_marked_sum_rpow_lt_top
       fun _ => (U ω n * T ω n / c).toReal))
       fun n => measurable_const.prodMk (measurable_pi_iff.2 fun _ =>
         ENNReal.measurable_toReal.comp (((hUm n).mul (hTmn n)).div_const c))
-  have bound := lintegral_poisson_sum_rpow_le_of_two_tests (M := M) ha0 haζ hζ1 hMm
+  have bound := lintegral_poisson_sum_rpow_le_of_two_tests (M := M) ha0 (by linarith) hMm
     (fun ω => ⟨_, _, rfl⟩) two.1 two.2
   have hTfin : ∀ᵐ ω ∂P, ∀ n, T ω n ≠ ∞ := by
     refine ae_all_iff.2 fun n => ?_

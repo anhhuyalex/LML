@@ -20,12 +20,6 @@ imposes exactly the corresponding equality constraint on sampled labels.
 
 namespace SpinGlasses
 
-/-- The product of two zero-one indicators is the indicator of the conjunction. -/
-theorem ite_one_zero_mul {R : Type*} [MulZeroOneClass R] (p q : Prop) [Decidable p]
-    [Decidable q] :
-    (if p then (1 : R) else 0) * (if q then 1 else 0) = if p ∧ q then 1 else 0 := by
-  split_ifs <;> simp_all
-
 /-- The product of overlap indicators for pairs of replicas in the same block
 is the indicator that every block has a single sampled label. -/
 theorem partition_overlap_indicator_eq {I K α : Type*} [Fintype I]
@@ -74,7 +68,7 @@ theorem partition_overlap_merge_indicator {I K α : Type*} [Fintype I]
       (if σ i = σ j then (1 : ℝ) else 0) else 1) *
         (if σ r = σ l then 1 else 0) =
       if (∀ i j, b i = b j → σ i = σ j) ∧ σ r = σ l then 1 else 0 := by
-  rw [partition_overlap_indicator_eq, ite_one_zero_mul]
+  rw [partition_overlap_indicator_eq, ite_zero_mul_ite_zero, mul_one]
 
 /-- If the two replicas are already in one block, their extra overlap factor
 has no effect on the constrained replica observable. -/
@@ -125,7 +119,7 @@ theorem partition_overlap_fresh_indicator {I K α : Type*} [Fintype I]
     · intro h
       refine ⟨fun i j hij => h (some i) (some j) hij, ?_⟩
       exact h (some r) none rfl
-  rw [ite_one_zero_mul]
+  rw [ite_zero_mul_ite_zero, mul_one]
   exact ite_congr (propext hiff) (fun _ => rfl) (fun _ => rfl)
 
 /-- The fresh-replica overlap series is the product of power sums with
@@ -242,13 +236,13 @@ theorem tsum_partition_overlap_merged_eq_powerSums {I K α : Type*}
 measurable simplex-valued version, preserving its law and integrals of observables. -/
 theorem exists_measurable_poissonDirichletSimplex_version
     {Ω : Type*} [MeasurableSpace Ω] (P : MeasureTheory.Measure Ω)
-    (v : Ω → ℕ → ℝ) (hv : Measurable v)
+    (v : Ω → ℕ → ℝ) (hv : AEMeasurable v P)
     (hV : ∀ᵐ ω ∂P, v ω ∈ 𝕍) :
     ∃ u : Ω → 𝕍,
       Measurable u ∧ (fun ω => (u ω : ℕ → ℝ)) =ᵐ[P] v := by
   have hne : Set.Nonempty 𝕍 := ⟨_, zero_mem_poissonDirichletSimplex⟩
   obtain ⟨g, hg, hmem, hvg⟩ :=
-    hv.aemeasurable.exists_ae_eq_range_subset hV hne
+    hv.exists_ae_eq_range_subset hV hne
   refine ⟨fun ω => ⟨g ω, hmem (Set.mem_range_self ω)⟩, hg.subtype_mk, ?_⟩
   exact hvg.symm
 
@@ -260,7 +254,7 @@ theorem identDistrib_of_poissonDirichlet_powerSum_products
     (P : MeasureTheory.Measure Ω) (P' : MeasureTheory.Measure Ω')
     [MeasureTheory.IsProbabilityMeasure P] [MeasureTheory.IsProbabilityMeasure P']
     (v : Ω → ℕ → ℝ) (v' : Ω' → ℕ → ℝ)
-    (hv : Measurable v) (hv' : Measurable v')
+    (hv : AEMeasurable v P) (hv' : AEMeasurable v' P')
     (hV : ∀ᵐ ω ∂P, v ω ∈ 𝕍)
     (hV' : ∀ᵐ ω ∂P', v' ω ∈ 𝕍)
     (h : ∀ (k : ℕ) (s : Fin k → ℕ) (_hs : ∀ i, 2 ≤ s i),
@@ -296,7 +290,7 @@ theorem identDistrib_of_poissonDirichlet_powerSum_products
       _ = (P'.map u').map Subtype.val := by rw [heq]
       _ = _ := MeasureTheory.Measure.map_map
         measurable_subtype_coe hu'
-  refine ⟨hv.aemeasurable, hv'.aemeasurable, ?_⟩
+  refine ⟨hv, hv', ?_⟩
   calc
     P.map v = P.map (fun ω => (u ω : ℕ → ℝ)) :=
       MeasureTheory.Measure.map_congr hvee.symm

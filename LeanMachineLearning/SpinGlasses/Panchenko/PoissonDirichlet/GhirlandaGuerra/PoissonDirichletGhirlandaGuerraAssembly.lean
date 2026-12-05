@@ -82,9 +82,8 @@ theorem ae_poissonDirichlet_gaussian_old_overlap_split
     simpa only [one_mul] using h
   have hmass := ae_poissonDirichlet_gaussian_ibp_environment hζ hζ1
     (fun m => (ν m).prod (gaussianReal 0 1)) r hBm hB hlaw hμ
-  filter_upwards [htilt, hmass] with ω ht ⟨hn, hp, hs⟩
+  filter_upwards [htilt, hmass] with ω ht ⟨_, hp, hs⟩
   let α := {p : ℕ × ℕ // p.2 < (B p.1 ω).1}
-  let _ : Nonempty α := hn
   let v : α → ℝ := fun a =>
     ((B a.1.1 ω).2 a.1.2).1 * Real.exp (((B a.1.1 ω).2 a.1.2).2)
   have hv (a : α) : 0 ≤ v a := mul_nonneg (hp a).le (Real.exp_pos _).le

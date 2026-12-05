@@ -83,23 +83,6 @@ variable {ι : Type*} [Countable ι] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P 
   {w : ι → ℝ} {g : ι → Ω → ℝ} {v : ℝ≥0} {φ : ℝ → ℝ} {A B : ℝ} {s : ℕ → Finset ι}
 
 omit [Countable ι] in
-/-- Along an increasing exhaustion of the index set by finite sets, partial sums of a summable
-family converge to its sum. -/
-theorem tendsto_finset_sum_exhaust {f : ι → ℝ} {a : ℝ} (hf : HasSum f a) (hs : Monotone s)
-    (hsU : ∀ i, ∃ n, i ∈ s n) : Tendsto (fun n => ∑ i ∈ s n, f i) atTop (𝓝 a) :=
-  hf.comp (tendsto_atTop_finset_of_monotone hs hsU)
-
-omit [Countable ι] in
-/-- **Jensen for the inverse on a finite subset:** `(∑_{i ∈ t} uᵢ xᵢ)⁻¹ ≤ ∑_{i ∈ t} uᵢ xᵢ⁻¹` for
-weights `u ≥ 0` summing to `1` over `t` and `x > 0`. -/
-theorem inv_finset_sum_mul_le (t : Finset ι) {u x : ι → ℝ} (hu0 : ∀ i, 0 ≤ u i)
-    (hu1 : ∑ i ∈ t, u i = 1) (hx : ∀ i, 0 < x i) :
-    (∑ i ∈ t, u i * x i)⁻¹ ≤ ∑ i ∈ t, u i * (x i)⁻¹ := by
-  have := (convexOn_zpow (𝕜 := ℝ) (-1)).map_sum_le (t := t) (w := u) (p := x)
-    (fun i _ => hu0 i) hu1 (fun i _ => hx i)
-  simpa [smul_eq_mul] using this
-
-omit [Countable ι] in
 /-- A renormalized finite piece of a probability vector has a positive Gibbs average. -/
 theorem sum_div_mul_pos (t : Finset ι) {w x : ι → ℝ} (hw0 : ∀ i, 0 ≤ w i)
     (ht : 0 < ∑ i ∈ t, w i) (hx : ∀ i, 0 < x i) : 0 < ∑ i ∈ t, w i / (∑ j ∈ t, w j) * x i := by
@@ -125,7 +108,7 @@ theorem tendsto_integral_log_trunc (hw0 : ∀ i, 0 ≤ w i) (hw : HasSum w 1) (h
     (fun x => (hφ x).le) hA
   obtain ⟨hYs, hYi⟩ := integrable_tsum_mul_comp hw0 hw.summable hm hsub hφc.measurable.inv
     (fun x => (inv_pos.2 (hφ x)).le) hB
-  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) := tendsto_finset_sum_exhaust hw hs hsU
+  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) := hw.comp (tendsto_atTop_finset_of_monotone hs hsU)
   have hWev : ∀ᶠ n in atTop, 1 / 2 < ∑ i ∈ s n, w i :=
     hW.eventually (lt_mem_nhds (by norm_num))
   have hrew : ∀ (n : ℕ) (f : ι → ℝ), ∑ i ∈ s n, w i / (∑ j ∈ s n, w j) * f i =
@@ -169,7 +152,7 @@ theorem tendsto_integral_log_trunc (hw0 : ∀ i, 0 ≤ w i) (hw : HasSum w 1) (h
       exact one_ne_zero (hw.unique hasSum_zero)
     have hXpos : 0 < ∑' i, w i * φ (g i ω) :=
       hX.tsum_pos (fun i => mul_nonneg (hw0 i) (hφ _).le) i0 (mul_pos hi0 (hφ _))
-    have h1 := tendsto_finset_sum_exhaust (s := s) hX.hasSum hs hsU
+    have h1 := hX.hasSum.comp (tendsto_atTop_finset_of_monotone hs hsU)
     have h2 : Tendsto (fun n => ∑ i ∈ s n, w i / (∑ j ∈ s n, w j) * φ (g i ω)) atTop
         (𝓝 (∑' i, w i * φ (g i ω))) := by
       simp_rw [hrew]
@@ -224,9 +207,9 @@ theorem tendsto_sum_pi_trunc (hw0 : ∀ i, 0 ≤ w i) (hw : HasSum w 1) (hs : Mo
       ⟨(hsU (j l)).choose, fun n hn => hs hn (hsU (j l)).choose_spec⟩
     obtain ⟨n, hn⟩ := (Filter.eventually_all.2 this).exists
     exact ⟨n, Fintype.mem_piFinset.2 hn⟩
-  have h1 := tendsto_finset_sum_exhaust (s := fun n => Fintype.piFinset (fun _ : Fin m => s n))
-    hsum.hasSum hmono hex
-  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) := tendsto_finset_sum_exhaust hw hs hsU
+  have h1 := hsum.hasSum.comp (tendsto_atTop_finset_of_monotone
+    (f := fun n => Fintype.piFinset (fun _ : Fin m => s n)) hmono hex)
+  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) := hw.comp (tendsto_atTop_finset_of_monotone hs hsU)
   have h2 := h1.div (hW.pow m) (by simp)
   simp only [one_pow, div_one] at h2
   exact h2
@@ -300,7 +283,7 @@ theorem exists_continuousOn_gram_approx_countable {Cz Cy : ℝ → ℝ} (hCz : C
   have hysub : ∀ i, HasSubgaussianMGF (y i) vy P' := fun i => by
     simpa using ((hyg {i}).eval ⟨i, Finset.mem_singleton_self i⟩
       ).hasSubgaussianMGF_of_integral_sq_le (hy0 i) (hyv i)
-  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) := tendsto_finset_sum_exhaust hw hs hsU
+  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) := hw.comp (tendsto_atTop_finset_of_monotone hs hsU)
   have hWev : ∀ᶠ n in atTop, 0 < ∑ i ∈ s n, w i := hW.eventually (lt_mem_nhds one_pos)
   have hA := tendsto_integral_log_trunc (φ := fun x => 2 * Real.cosh x) (A := 2) (B := 1) hw0 hw
     hs hsU hzm hzsub (by fun_prop) (fun x => by positivity) two_cosh_le_exp_abs_mul

@@ -141,13 +141,6 @@ theorem ae_infinitePi_blocks_atoms_injective {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : 
   simp only [hn] at h
   exact e.symm.injective (hinj ((ENNReal.ofReal_eq_ofReal_iff (hpos _).le (hpos _).le).1 h))
 
-/-- Cancelling a nonzero finite factor in `ℝ≥0∞`. -/
-theorem ennreal_eq_of_mul_right_eq {a b c : ℝ≥0∞} (h0 : c ≠ 0) (ht : c ≠ ∞) (h : a * c = b * c) :
-    a = b := by
-  calc a = a * c * c⁻¹ := by rw [mul_assoc, ENNReal.mul_inv_cancel h0 ht, mul_one]
-    _ = b * c * c⁻¹ := by rw [h]
-    _ = b := by rw [mul_assoc, ENNReal.mul_inv_cancel h0 ht, mul_one]
-
 /-- Applying the tilt to the points of the root step is the tilt of the root tests. -/
 theorem replicaTheta_tilt {ι W : Type*} [Fintype ι] [LinearOrder ι] (c ζ : ℝ) (P : ι → ι → ℕ)
     (a₀ : ι → ℝ → ℝ≥0∞) (v : ι → W → ℝ≥0∞) (z : ι → ℝ≥0∞ × (ℝ × W)) :
@@ -167,7 +160,7 @@ theorem replicaTheta_tilt {ι W : Type*} [Fintype ι] [LinearOrder ι] (c ζ : �
       refine ⟨fun ⟨h1, h2⟩ => ⟨by rw [h1, h2], by rw [h2]⟩, fun ⟨h1, h2⟩ => ?_⟩
       have h2' : (z l).2.1 = (z l').2.1 := sub_left_inj.1 h2
       rw [h2'] at h1
-      exact ⟨ennreal_eq_of_mul_right_eq (by simp [Real.exp_pos]) ENNReal.ofReal_ne_top h1, h2'⟩
+      exact ⟨(ENNReal.mul_left_inj (by simp [Real.exp_pos]) ENNReal.ofReal_ne_top).1 h1, h2'⟩
     rw [this]
   rw [if_congr (forall_congr' fun l => forall_congr' fun l' => hiff l l') rfl rfl]
   refine ite_congr rfl (fun _ => ?_) fun _ => rfl

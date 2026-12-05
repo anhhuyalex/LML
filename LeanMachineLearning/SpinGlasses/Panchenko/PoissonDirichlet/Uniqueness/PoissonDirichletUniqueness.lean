@@ -336,17 +336,11 @@ theorem poissonDirichletPowerSumAlgebra_separatesPoints :
       ⟨s, hs, rfl⟩)
   exact hxy (poissonDirichletSimplex_eq_of_powerSums_eq x y heq)
 
-/-- Stone--Weierstrass for an arbitrary point-separating algebra on `V`. -/
-theorem poissonDirichlet_stoneWeierstrass
-    (A : Subalgebra ℝ C(𝕍, ℝ))
-    (hsep : A.SeparatesPoints) : A.topologicalClosure = ⊤ :=
-  ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints A hsep
-
 /-- Polynomial expressions in higher power sums are uniformly dense in
 continuous functions on the compact decreasing subprobability simplex. -/
 theorem poissonDirichletPowerSumAlgebra_dense :
     poissonDirichletPowerSumAlgebra.topologicalClosure = ⊤ :=
-  poissonDirichlet_stoneWeierstrass poissonDirichletPowerSumAlgebra
+  ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints _
     poissonDirichletPowerSumAlgebra_separatesPoints
 
 end SpinGlasses

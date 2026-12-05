@@ -93,6 +93,7 @@ The notation $\xi\sim\gamma_K$ means that $\xi\in\mathbb R^K$ has i.i.d.\ standa
 
 \begin{lemma}[Overlap Properties]\label{lem:sg:overlap}
   \lean{SpinGlasses.card_inv_mul_dotProduct_self_eq_one, SpinGlasses.abs_card_inv_mul_dotProduct_le_one,
+        SpinGlasses.abs_inv_mul_dotProduct_le_one,
         SpinGlasses.card_spin_configurations, Matrix.mulVec_dotProduct_mulVec_of_transpose_mul_self}
   \leanok
 Let $\iota$ be a nonempty finite type. 
@@ -196,8 +197,8 @@ by the bound $|\log Z|\le\beta|\max H|+\log|\alpha|$. The same lemma is a hypoth
 \end{remark}
 
 \begin{lemma}[Log-sum-exp sandwich]\label{lem:sg:lse}
-  \lean{SpinGlasses.max_le_inv_mul_log_sum_exp, SpinGlasses.inv_mul_log_sum_exp_le,
-        SpinGlasses.abs_inv_mul_log_sum_exp_sub_max_le}
+  \lean{max_le_inv_mul_log_sum_exp, inv_mul_log_sum_exp_le,
+        abs_inv_mul_log_sum_exp_sub_max_le}
   \leanok
 For a finite nonempty set $\alpha$, $f:\alpha\to\mathbb R$ and $\beta>0$,
 \[\max_a f(a)\le\frac1\beta\log\sum_a e^{\beta f(a)}\le\frac{\log|\alpha|}{\beta}+\max_a f(a).\]
@@ -210,7 +211,7 @@ by $\beta>0$.
 \end{proof}
 
 \begin{lemma}[Integrability of the random landscape]\label{lem:sg:integrable}
-  \lean{SpinGlasses.integrable_max, MeasureTheory.measurable_log_sum_exp, SpinGlasses.integrable_log_sum_exp}
+  \lean{MeasureTheory.integrable_max, MeasureTheory.measurable_log_sum_exp, MeasureTheory.integrable_log_sum_exp}
   \leanok
 Let $H:\Omega\to\mathbb R^\alpha$ have measurable, integrable coordinates $\omega\mapsto H(\omega)_a$ on a finite
 measure space, $\alpha$ finite nonempty and $\beta>0$. Then $\omega\mapsto\max_aH(\omega)_a$ and
@@ -226,9 +227,9 @@ finite composition.
 \end{proof}
 
 \begin{theorem}[Smooth approximation, Panchenko Eq.~(1.7)]\label{thm:sg:smooth}
-  \lean{SpinGlasses.integral_max_le_inv_mul_integral_log_sum_exp,
-        SpinGlasses.inv_mul_integral_log_sum_exp_le,
-        SpinGlasses.abs_inv_mul_integral_log_sum_exp_sub_integral_max_le,
+  \lean{MeasureTheory.integral_max_le_inv_mul_integral_log_sum_exp,
+        MeasureTheory.inv_mul_integral_log_sum_exp_le,
+        MeasureTheory.abs_inv_mul_integral_log_sum_exp_sub_integral_max_le,
         SpinGlasses.log_card_spin_configurations, SpinGlasses.smooth_approximation_sandwich,
         SpinGlasses.smooth_approximation_error_bound}
   \leanok
@@ -1762,7 +1763,7 @@ $(w|x|)^k\le k!\,e^{w|x|}$; the case $w=0=k$ is the bound of the total mass by $
 \begin{lemma}[Elementary inequalities for the truncation]\label{lem:sg:clamp}
   \lean{SpinGlasses.abs_log_le_add_inv, SpinGlasses.abs_log_sub_log_clamp_le, SpinGlasses.abs_clamp_sub_clamp_le,
         SpinGlasses.abs_log_sub_log_le, SpinGlasses.abs_log_clamp_sub_le, SpinGlasses.abs_log_clamp_le,
-        SpinGlasses.abs_sub_comp_clamp_le, SpinGlasses.inv_sum_mul_le, SpinGlasses.sum_mul_pos,
+        SpinGlasses.abs_sub_comp_clamp_le, SpinGlasses.inv_finset_sum_mul_le, SpinGlasses.sum_mul_pos,
         SpinGlasses.abs_clamp_le, SpinGlasses.abs_two_cosh_clamp_le, SpinGlasses.abs_exp_clamp_le}
   \leanok
 Let $a\ge0$. (i) $|\log x|\le x+x^{-1}$ for $x>0$. (ii) $|\log x-\log T_a(x)|\le e^{-a}(x+x^{-1})$ for $x>0$. (iii) $T_a$ is $1$-Lipschitz, $\log T_a\in[-a,a]$,
@@ -2601,7 +2602,6 @@ This is the cell version of Theorem~\ref{thm:sg:seq-decoupling}: for $K\subseteq
         SpinGlasses.condExp_vertexData_ae_eq_integral,
         SpinGlasses.map_vertexData_eq_compProd,
         SpinGlasses.measurable_reindex,
-        SpinGlasses.range_two_mul,
         SpinGlasses.infinite_even,
         Equiv.sym2Congr, Equiv.sym2Congr_apply, Equiv.sym2Congr_symm,
         SpinGlasses.exists_equiv_fix_even, SpinGlasses.mem_range_vertexMap,
@@ -2941,8 +2941,7 @@ The variable $w$ is the randomness of the random measure: conditionally on $w$, 
 
 \begin{theorem}[Dovbysh--Sudakov representation of a Gram-type law]\label{thm:sg:dovbysh-sudakov-gram}
   \lean{SpinGlasses.exists_dovbysh_sudakov_representation_of_gram,
-        SpinGlasses.exists_dovbysh_sudakov_representation_of_gram_set,
-        SpinGlasses.map_map_curry_array}
+        SpinGlasses.exists_dovbysh_sudakov_representation_of_gram_set}
   \leanok
 Let $\Lambda$ be a probability measure on $\mathbb R^{\mathbb N\times\mathbb N}$ concentrated on arrays with unit diagonal and positive semidefinite finite principal submatrices, and invariant under $A\mapsto(A_{e(l),e(l')})$. Then there is a measurable $h:[0,1]^3\to\mathbb R$ with $\int_0^1h(w,u,v)^2\,dv\le1$ for every $(w,u)$ such that $\Lambda$ is the law of
 \[\Big(\mathbf 1_{l=l'}+\mathbf 1_{l\ne l'}\int_0^1h(w,u_l,v)\,h(w,u_{l'},v)\,dv\Big)_{l,l'},\]
@@ -3807,10 +3806,6 @@ Part~(a) is the finiteness of $\{0,1\}^{n\times n}$ and the bound $\sum_j\mathbf
   \lean{SpinGlasses.indepFun_poissonBlocks_snd_marks,
         SpinGlasses.map_poissonBlock_split,
         SpinGlasses.isGaussianProcess_pi_gaussianReal,
-        SpinGlasses.isGaussianProcess_pi_gaussianReal_sum_elim,
-        SpinGlasses.integral_pi_gaussianReal_eval,
-        SpinGlasses.integral_pi_gaussianReal_eval_sq,
-        SpinGlasses.integral_pi_gaussianReal_eval_mul_scaled,
         SpinGlasses.exists_bound_index_overlap_observable,
         SpinGlasses.exists_bound_index_overlap_ibp_observable}
   \leanok
@@ -3820,7 +3815,7 @@ Part~(a) is the finiteness of $\{0,1\}^{n\times n}$ and the bound $\sum_j\mathbf
 
 \begin{proof}
   \leanok
-(a) Separate the two marks of a block, $\mathrm{Po}\otimes(\nu\otimes\gamma)^{\otimes\mathbb N}\mapsto(\mathrm{Po}\otimes\nu^{\otimes\mathbb N})\otimes\gamma^{\otimes\mathbb N}$ (pairing coordinates of two infinite products and associativity of the product); the joint law of the independent blocks is the infinite product of these, which separates as the product of the infinite product of the first factors and of the second factors. (b) Independence of coordinates and the Gaussian law of each coordinate; the covariance of distinct coordinates vanishes by independence. (c) A function on the finite set $\{0,1\}^{n\times n}$ is bounded; the correction is a difference of two numbers in $[0,n]$.
+(a) Separate the two marks of a block, $\mathrm{Po}\otimes(\nu\otimes\gamma)^{\otimes\mathbb N}\mapsto(\mathrm{Po}\otimes\nu^{\otimes\mathbb N})\otimes\gamma^{\otimes\mathbb N}$ (pairing coordinates of two infinite products and associativity of the product); the joint law of the independent blocks is the infinite product of these, which separates as the product of the infinite product of the first factors and of the second factors. (b) Independence of coordinates and the Gaussian law of each coordinate; the covariance of distinct coordinates vanishes by independence. The moment and covariance identities, and the joint Gaussianity of the field with its $t$-multiple, are the general statements of Lemma~\ref{lem:sg:pd-gaussian-array} applied to the coordinate maps of the product measure. (c) A function on the finite set $\{0,1\}^{n\times n}$ is bounded; the correction is a difference of two numbers in $[0,n]$.
 \end{proof}
 
 \begin{lemma}[Extra-replica correction and transfer of independent Gaussian marks]\label{lem:sg:pd-extra-replica-transfer}
@@ -4023,7 +4018,6 @@ Part~(a) is the finiteness of $\{0,1\}^{n\times n}$ and the bound $\sum_j\mathbf
 
 \begin{lemma}[The expected Gaussian overlap correction on split Poisson blocks]\label{lem:sg:pd-ibp-expectation}
   \lean{SpinGlasses.integral_poissonDirichlet_gaussian_overlap_correction,
-        SpinGlasses.integral_gibbs_centered_mark_add_constant,
         SpinGlasses.integral_gibbs_centered_mark_add_constant_dep}
   \leanok
   \uses{lem:sg:pd-ibp-blocks}
@@ -4167,8 +4161,7 @@ Only the constant tuples $\sigma\equiv a$ survive in the guarded sum; they are i
         SpinGlasses.poissonDirichletSimplex_powerSum_le_first_pow,
         SpinGlasses.poissonDirichletSimplex_first_eq_of_powerSums_eq,
         SpinGlasses.poissonDirichletSimplex_tail,
-        SpinGlasses.poissonDirichletSimplex_tail_powerSums_eq,
-        SpinGlasses.poissonDirichlet_stoneWeierstrass}
+        SpinGlasses.poissonDirichletSimplex_tail_powerSums_eq}
   \leanok
 Let $V$ be the decreasing nonnegative sequences $x=(x_j)$ with $\sum_jx_j\le1$, endowed with the product topology (in Lean this is the explicit set $\{x:\mathbb N\to\mathbb R\mid\forall j,\,0\le x_j,\ x\text{ antitone},\ \sum_j\mathrm{ofReal}(x_j)\le1\}$, abbreviated by a notation, not a definition; the lemma names keep the prefix \texttt{poissonDirichletSimplex}). Then $V$ is compact, every power sum $p_s(x)=\sum_jx_j^s$ for integer $s\ge2$ is continuous on $V$, and the real subalgebra of $C(V,\mathbb R)$ generated by these power sums separates points and is dense (Mathlib Stone--Weierstrass). The power sums are packaged as the continuous functions $p_s\in C(V,\mathbb R)$ (Lean \texttt{poissonDirichletPowerSum}, a bundled continuous function rather than a bare formula, because the Stone--Weierstrass argument is carried out in the algebra $C(V,\mathbb R)$). The first power sum is not asserted continuous: total mass may escape to the origin under coordinatewise convergence. The distributional uniqueness conclusion of Theorem~2.8 is Theorem~\ref{thm:sg:pd-uniqueness}.
 \end{lemma}
@@ -4188,7 +4181,6 @@ The simplex is the intersection of closed coordinate nonnegativity, antitonicity
         SpinGlasses.partition_overlap_fresh_indicator,
         SpinGlasses.tsum_partition_overlap_eq_powerSums,
         SpinGlasses.tsum_partition_overlap_fresh_eq_powerSums,
-        SpinGlasses.ite_one_zero_mul,
         SpinGlasses.partition_merge_surjective,
         SpinGlasses.tsum_partition_overlap_merged_eq_powerSums,
         SpinGlasses.partition_overlap_old_exists}
@@ -5354,8 +5346,7 @@ Replicas indexed by $\mathrm{Option}(\mathrm{Fin}\,n)$ are identified with repli
 \subsection*{The Ghirlanda--Guerra identities and the functional order parameter}
 
 \begin{lemma}[The Gibbs series as a linear functional]\label{lem:sg:gibbs-linear}
-  \lean{SpinGlasses.exists_abs_le_pattern,
-        SpinGlasses.ae_cascadeWeights_good,
+  \lean{SpinGlasses.ae_cascadeWeights_good,
         SpinGlasses.measurable_gibbs,
         SpinGlasses.abs_gibbs_le,
         SpinGlasses.integrable_gibbs,
@@ -5603,8 +5594,7 @@ Countable unions over pairs of rational numbers $(q, q') \in \mathbb Q^2$ preser
 \subsection*{The linear functional Gibbs framework}
 
 \begin{theorem}[Linear functional representation of the cascade Gibbs average]\label{thm:sg:gibbs-linear-framework}
-  \lean{SpinGlasses.exists_abs_le_pattern,
-        SpinGlasses.ae_cascadeWeights_good,
+  \lean{SpinGlasses.ae_cascadeWeights_good,
         SpinGlasses.measurable_gibbs,
         SpinGlasses.abs_gibbs_le,
         SpinGlasses.integrable_gibbs,
@@ -5688,8 +5678,7 @@ and of countable sums of measurable $[0,\infty]$-valued functions. The equality 
 
 \begin{lemma}[Elementary facts used in the moment inductions]\label{lem:sg:moment-facts}
   \lean{SpinGlasses.ae_lt_top_of_lintegral_rpow_lt_top,
-        SpinGlasses.rpow_le_one_add_rpow,
-        SpinGlasses.ennreal_eq_of_mul_right_eq}
+        SpinGlasses.rpow_le_one_add_rpow}
   \leanok
 (a) If $S\ge0$ is measurable, $a>0$ and $\mathbb E S^a<\infty$ then $S<\infty$ almost surely.
 (b) For $0<a\le b$ and $x\in[0,\infty]$: $x^a\le1+x^b$.

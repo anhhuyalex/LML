@@ -338,7 +338,7 @@ overlap pattern bounded by `C`, the expected positive and negative parts of the 
 Summing over the levels, `E⟨f (g(σ^{l₀}) - t b)⟩_t = 0` with `b = ∑ᵢ σᵢ² ζᵢ`. -/
 theorem lintegral_cascadeGibbsAt_tilt_symm {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] (r : ℕ) (ζ σ : ℕ → ℝ) (t : ℝ) (hζ0 : ∀ p, 0 < ζ p)
-    (hζ1 : ∀ p, ζ p < 1) (hmono : StrictMono ζ) (nu : (p : ℕ) → ℕ → Measure ℝ)
+    (hζ1 : ∀ p, ζ p < 1) (nu : (p : ℕ) → ℕ → Measure ℝ)
     [∀ p k, IsProbabilityMeasure (nu p k)] (rate : (p : ℕ) → ℕ → ℝ≥0)
     (hmu : ∀ p, zetaPoissonMeasure (ζ p) = Measure.sum fun k => (rate p k : ℝ≥0∞) • nu p k)
     (𝔡 : ℕ → Measure ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)))
@@ -375,15 +375,8 @@ theorem lintegral_cascadeGibbsAt_tilt_symm {Ω : Type*} [MeasurableSpace Ω] {P 
   have hz2 := lintegral_cascadeGibbsAt_zero r σ nu rate 𝔡 h𝔡 D hDm hD hDlaw u hu lab hlab n F l₀ i _
     hmeas'
   have hbound : ∫⁻ ω, replicaGibbs r n σ 0 F (u ω) (lab ω) ∂P ≤ C := by
-    have hae := ae_cascadeMass_pos_finite (P := P) r ζ hζ0 hζ1 hmono nu rate hmu 𝔡 h𝔡 D hDm hD
-      hDlaw
     calc ∫⁻ ω, replicaGibbs r n σ 0 F (u ω) (lab ω) ∂P ≤ ∫⁻ _, C ∂P :=
-          lintegral_mono_ae (by
-            filter_upwards [hae] with ω hω
-            obtain ⟨h1, h2⟩ := hω
-            subst hu hlab
-            simpa using replicaGibbs_le r n σ 0 F C hf _ _ (by simpa using h1)
-              (by simpa using h2.ne))
+          lintegral_mono fun ω => replicaGibbs_le r n σ 0 F C hf _ _
       _ = C := by simp
   refine ⟨?_, ?_⟩
   · rw [hp, hn, hz1, hz2, lintegral_ofReal_mul_gaussian_symm (σ i)]

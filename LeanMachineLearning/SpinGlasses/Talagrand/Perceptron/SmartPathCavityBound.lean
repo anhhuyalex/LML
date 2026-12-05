@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCav
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
+public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEstimates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 
 /-!
@@ -39,8 +40,9 @@ The expansion and `2 |R|²` bound for averaged `replicaPairAverage` expressions 
   `SpinGlasses.exists_hasDerivAt_smartPath_abs_le_first_moment`,
   `SpinGlasses.exists_hasDerivAt_smartPath_abs_le_of_ae_abs_le`: Proposition 2.3.6, Eq. (2.66),
   for interior conjugate exponents and both `(1, ∞)` and `(∞, 1)` endpoints.
-* `SpinGlasses.continuousOn_integral_integral_pi_perceptron_smart_path`: continuity of `t ↦ ν_t(f)`
-  on `[0, 1]`.
+* `SpinGlasses.continuousOn_integral_integral_pi_smartPathFieldEnergy`: continuity of
+  `t ↦ ν_t(f)` on `[0, 1]` for a general field energy `V` (the perceptron case
+  `continuousOn_integral_integral_pi_perceptron_smart_path` is its instance).
 * `SpinGlasses.integral_integral_pi_perceptron_smart_path_one_eq`: quenched equality `ν_1 = ν`
   with the Section 2.1 perceptron Gibbs average.
 * `SpinGlasses.integral_smartPath_le_two_mul_endpoint`,
@@ -636,12 +638,37 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_ae_abs_le
 
 /-! ### Continuity on `[0, 1]`, endpoint identity `ν_1 = ν`, and Lemma 2.3.7, Eq. (2.67) -/
 
+/-- **Continuity of `t ↦ ν_t(f)` on `[0, 1]` for a general field energy.** For a continuous
+bounded `V`, any finite law `Pold` of the old couplings, any variance `v` and any spin-only `f`.
+At fixed disorder the replica average is continuous in `t` by `continuousOn_integral_pi_tilted`
+(the energy is continuous in `t`, and bounded by `B + |y|` on `[0, 1]`); dominated convergence over
+the finite disorder law concludes. -/
+theorem continuousOn_integral_integral_pi_smartPathFieldEnergy {N M : ℕ} {R : Type uR}
+    [Fintype R]
+    {V : (Fin M → ℝ) → ℝ} (hV : Continuous V) {B : ℝ} (hB : ∀ S, |V S| ≤ B)
+    {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold] (v : ℝ≥0)
+    (f : (R → PerceptronSpin N) → ℝ) :
+    ContinuousOn (fun t => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
+        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+        ∂smartPathDisorder Pold v) (Set.Icc 0 1) := by
+  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  refine continuousOn_of_dominated (bound := fun _ => |C|) (fun t _ => ?_)
+    (fun t _ => ae_of_all _ fun ω => ?_) (integrable_const _) (ae_of_all _ fun ω => ?_)
+  · exact (measurable_integral_pi_tilted (measurable_smartPathFieldEnergy hV.measurable t)
+      ((measurable_spin_only f).comp measurable_snd)).aestronglyMeasurable
+  · have := isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartPathBase N M)
+      hV.measurable (fun S => le_of_abs_le (hB S)) ω t
+    rw [Real.norm_eq_abs]
+    exact abs_integral_le_of_forall_abs_le _ fun σ => (hC _).trans (le_abs_self _)
+  · refine continuousOn_integral_pi_tilted (μ := smartPathBase N M) (s := Set.Icc (0 : ℝ) 1)
+      (fun t _ => measurable_smartPathFieldEnergy_slice hV.measurable t ω) (fun x => ?_)
+      (fun t ht x => abs_smartPathFieldEnergy_le_of_nonneg hB t ht.1 ω x)
+      (measurable_spin_only f) fun σ => hC _
+    simp only [smartPathFieldEnergy_eq, smartPathField_eq, smartPathFieldNoAux_eq]
+    exact Continuous.continuousOn (by fun_prop)
+
 /-- **Continuity of the disorder-averaged smart-path Gibbs expectation on `[0, 1]`.**
-Integrating out the auxiliary coordinates via Exercise 2.2.1
-(`integral_pi_perceptron_smart_path_auxiliary`) writes the fixed-disorder replica average as a
-finite rational expression in Gaussian integrals of `exp ∘ u`, continuous at both endpoints `t = 0`
-and `t = 1` where `√t` and `√(1 - t)` are continuous; dominated convergence over the finite
-disorder measure gives continuity of `t ↦ ν_t(f)`. -/
+The case `V(S) = ∑_k u(S_k)` of `continuousOn_integral_integral_pi_smartPathFieldEnergy`. -/
 theorem continuousOn_integral_integral_pi_perceptron_smart_path
     {N M : ℕ} {R : Type uR} [Fintype R]
     {u : ℝ → ℝ} (hu : Continuous u) {B : ℝ} (hB : ∀ x, |u x| ≤ B)
@@ -651,72 +678,10 @@ theorem continuousOn_integral_integral_pi_perceptron_smart_path
       (fun t => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
         ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω))
         ∂smartPathDisorder Pold v)
-      (Set.Icc (0 : ℝ) 1) := by
-  classical
-  obtain ⟨C_f, hCf⟩ := exists_abs_le_of_finite f
-  let P := smartPathDisorder Pold v
-  have hB_le : ∀ x, u x ≤ B := fun x => le_of_abs_le (hB x)
-  let Φ (t : ℝ) (ω : SmartPathDisorder N M) : ℝ :=
-    ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-      ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω))
-  have hΦm (t : ℝ) : AEStronglyMeasurable (Φ t) P :=
-    (measurable_integral_pi_tilted (measurable_smartPathEnergy hu.measurable t)
-      ((measurable_spin_only f).comp measurable_snd)).aestronglyMeasurable
-  have hΦb (t : ℝ) (ω : SmartPathDisorder N M) : ‖Φ t ω‖ ≤ |C_f| := by
-    have : IsProbabilityMeasure ((smartPathBase N M).tilted (smartPathEnergy u t ω)) :=
-      isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable hB_le ω t
-    rw [Real.norm_eq_abs]
-    exact abs_integral_le_of_forall_abs_le _ fun σ => (hCf _).trans (le_abs_self _)
-  have hΦ_cont (ω : SmartPathDisorder N M) : Continuous (fun t => Φ t ω) := by
-    let γ : Measure ℝ := gaussianReal 0 1
-    let g_pot (t : ℝ) (a : PerceptronSpin N) (k : Fin M) : ℝ :=
-      ∫ z, Real.exp (u (smartPathFieldNoAux t ω (a, 0) k +
-        Real.sqrt ((1 - t) / (N + 1)) * z)) ∂γ
-    have hg_pos (t : ℝ) (a : PerceptronSpin N) (k : Fin M) : 0 < g_pot t a k := by
-      have hm : Measurable fun z : ℝ =>
-          u (smartPathFieldNoAux t ω (a, 0) k + Real.sqrt ((1 - t) / (N + 1)) * z) :=
-        hu.measurable.comp (by fun_prop)
-      exact integral_exp_pos_of_ae_le hm.aemeasurable (ae_of_all _ fun _ => hB_le _)
-    have hg_cont (a : PerceptronSpin N) (k : Fin M) : Continuous (fun t => g_pot t a k) := by
-      refine continuous_of_dominated (bound := fun _ => Real.exp B)
-        (fun t => ?_) (fun t => ae_of_all _ fun z => ?_) (integrable_const _)
-        (ae_of_all _ fun z => ?_)
-      · exact (Real.continuous_exp.comp (hu.comp (by fun_prop))).measurable.aestronglyMeasurable
-      · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact Real.exp_le_exp.2 (hB_le _)
-      · simp only [smartPathFieldNoAux_eq]
-        fun_prop
-    let w_spin (t : ℝ) (a : PerceptronSpin N) : ℝ :=
-      Real.exp (((a.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2)
-    have hw_cont (a : PerceptronSpin N) : Continuous (fun t => w_spin t a) := by
-      dsimp only [w_spin]; fun_prop
-    let ψ_spin (t : ℝ) (a : PerceptronSpin N) : ℝ := ∏ k : Fin M, g_pot t a k
-    have hψ_cont (a : PerceptronSpin N) : Continuous (fun t => ψ_spin t a) := by
-      dsimp only [ψ_spin]; fun_prop
-    have hw_pos (t : ℝ) (a : PerceptronSpin N) : 0 < w_spin t a := Real.exp_pos _
-    have hψ_pos (t : ℝ) (a : PerceptronSpin N) : 0 < ψ_spin t a :=
-      Finset.prod_pos fun k _ => hg_pos t a k
-    have hden_ne (t : ℝ) : (∑ a : PerceptronSpin N, w_spin t a * ψ_spin t a) ^ Fintype.card R ≠ 0 :=
-      pow_ne_zero _ (Finset.sum_pos (fun a _ => mul_pos (hw_pos t a) (hψ_pos t a))
-        Finset.univ_nonempty).ne'
-    have hΦ_eq (t : ℝ) : Φ t ω =
-        (∑ σ : R → PerceptronSpin N, f σ * ∏ r, (w_spin t (σ r) * ψ_spin t (σ r))) /
-          (∑ a : PerceptronSpin N, w_spin t a * ψ_spin t a) ^ Fintype.card R := by
-      dsimp only [Φ]
-      rw [integral_pi_perceptron_smart_path_auxiliary hu.measurable hB_le ω t f]
-      refine integral_pi_count_tilted_eq_sum_div (fun a => ?_) f
-      rw [Real.exp_add]
-      congr 1
-      rw [Real.exp_sum]
-      exact Finset.prod_congr rfl fun k _ => Real.exp_log (hg_pos t a k)
-    simp_rw [hΦ_eq]
-    have hnum_cont : Continuous (fun t =>
-        ∑ σ : R → PerceptronSpin N, f σ * ∏ r, (w_spin t (σ r) * ψ_spin t (σ r))) := by fun_prop
-    have hden_cont : Continuous (fun t =>
-        (∑ a : PerceptronSpin N, w_spin t a * ψ_spin t a) ^ Fintype.card R) := by fun_prop
-    exact hnum_cont.div hden_cont hden_ne
-  exact (continuous_of_dominated (bound := fun _ => |C_f|) hΦm
-    (fun t => ae_of_all _ (hΦb t)) (integrable_const _) (ae_of_all _ hΦ_cont)).continuousOn
+      (Set.Icc (0 : ℝ) 1) :=
+  continuousOn_integral_integral_pi_smartPathFieldEnergy (V := fun S => ∑ k, u (S k))
+    (continuous_finsetSum _ fun k _ => hu.comp (continuous_apply k)) (abs_sum_comp_apply_le hB)
+    v f
 
 /-- **Disorder-averaged terminal identity `ν_1(F) = ν(F)`.** At `t = 1` the last field `y` and
 auxiliary spins drop out (`integral_pi_perceptron_smart_path_one`), and

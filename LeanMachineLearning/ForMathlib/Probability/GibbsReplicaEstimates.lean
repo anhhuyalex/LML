@@ -15,11 +15,17 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 Cauchy–Schwarz bounds for `replicaDiff` and `replicaPairAverage` under a probability measure,
 when the extra observable is controlled by a function with a finite fourth moment. These are
 the estimates behind the `L²` control of a derivative along a Gibbs path.
+
+The section `Bounds` adds the uniform and first-moment versions: continuity of a replica Gibbs
+average in a parameter of the energy (`continuousOn_integral_pi_tilted`), and the bound of a pair
+average by `2 |R|²` times the kernel bound times the first moment of the observable
+(`abs_replicaPairAverage_le_integral_abs`, `abs_integral_replicaPairAverage_tilted_le`).
 -/
 
 @[expose] public section
 
 open Function ProbabilityTheory
+open scoped Topology
 
 namespace MeasureTheory
 
@@ -339,5 +345,88 @@ theorem abs_scaled_inner_sub_le_prod_one_add_norm {Γ E R : Type*}
     (le_mul_of_one_le_right (abs_nonneg _) (by simpa using pow_le_pow_left₀ zero_le_one hP 2))
 
 end OverlapMoments
+
+section Bounds
+
+variable {α ι : Type*} [MeasurableSpace α] [Fintype ι] {μ : Measure α} [IsFiniteMeasure μ]
+
+/-- **Continuity of a replica Gibbs average in a parameter.** If the energies `E t` are
+measurable, continuous in `t ∈ s` at every point and uniformly bounded for `t ∈ s`, the replica
+average of a bounded measurable `Y` under `μ.tilted (E t)` is continuous on `s`. -/
+theorem continuousOn_integral_pi_tilted [NeZero μ] {T : Type*} [TopologicalSpace T]
+    [FirstCountableTopology T] {s : Set T} {E : T → α → ℝ} (hEm : ∀ t ∈ s, Measurable (E t))
+    (hEc : ∀ a, ContinuousOn (fun t => E t a) s) {C : ℝ} (hEb : ∀ t ∈ s, ∀ a, |E t a| ≤ C)
+    {Y : (ι → α) → ℝ} (hY : Measurable Y) {K : ℝ} (hYb : ∀ σ, |Y σ| ≤ K) :
+    ContinuousOn (fun t => ∫ σ, Y σ ∂(Measure.pi fun _ : ι => μ.tilted (E t))) s := by
+  simp_rw [integral_pi_tilted_eq_div]
+  have hcont (Z : (ι → α) → ℝ) (hZ : Measurable Z) (hZb : ∀ σ, |Z σ| ≤ |K| + 1) :
+      ContinuousOn (fun t => ∫ σ, Z σ * Real.exp (∑ i, E t (σ i))
+        ∂(Measure.pi fun _ : ι => μ)) s := by
+    refine continuousOn_of_dominated (bound := fun _ => (|K| + 1) * Real.exp (Fintype.card ι * C))
+      (fun t ht => ?_) (fun t ht => ae_of_all _ fun σ => ?_) (integrable_const _)
+      (ae_of_all _ fun σ => ?_)
+    · exact (hZ.mul (Real.measurable_exp.comp (Finset.measurable_fun_sum _ fun i _ =>
+        (hEm t ht).comp (measurable_pi_apply i)))).aestronglyMeasurable
+    · rw [Real.norm_eq_abs, abs_mul, Real.abs_exp]
+      refine mul_le_mul (hZb σ) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (by positivity)
+      refine (Finset.sum_le_sum fun i _ => le_of_abs_le (hEb t ht (σ i))).trans_eq ?_
+      simp
+    · exact continuousOn_const.mul (Real.continuous_exp.comp_continuousOn
+        (continuousOn_finsetSum _ fun i _ => hEc (σ i)))
+  refine (hcont Y hY fun σ => (hYb σ).trans ((le_abs_self K).trans (le_add_of_nonneg_right
+    zero_le_one))).div ((hcont (fun _ => 1) measurable_const fun _ => by
+      simp only [abs_one]; linarith [abs_nonneg K]).congr fun t _ => by simp) fun t ht => ?_
+  have := neZero_measure_pi (J := ι) μ
+  refine (integral_exp_pos_of_ae_le (C := Fintype.card ι * C) ?_ (ae_of_all _ fun σ => ?_)).ne'
+  · exact (Finset.measurable_fun_sum _ fun i _ =>
+      (hEm t ht).comp (measurable_pi_apply i)).aemeasurable
+  · refine (Finset.sum_le_sum fun i _ => le_of_abs_le (hEb t ht (σ i))).trans_eq ?_
+    simp
+
+
+/-- **First-moment bound for `replicaPairAverage`.** A kernel bounded by `c` gives a pair average
+bounded by `2 |R|² c` times the first absolute moment of the observable under the replica law. -/
+theorem abs_replicaPairAverage_le_integral_abs {α R : Type*} [MeasurableSpace α] [Fintype R]
+    [LinearOrder R] (ν : Measure α) [IsProbabilityMeasure ν]
+    {F : (R → α) → ℝ} (hF : Integrable F (Measure.pi fun _ : R => ν)) {U : α → α → ℝ} {c : ℝ}
+    (hU : ∀ a b, |U a b| ≤ c) :
+    |replicaPairAverage ν F U| ≤
+      2 * (Fintype.card R : ℝ) ^ 2 * c * ∫ σ, |F σ| ∂(Measure.pi fun _ : R => ν) := by
+  have hinj : Function.Injective fun r : R => (some (some r) : Option (Option R)) :=
+    (Option.some_injective _).comp (Option.some_injective R)
+  have hFi : Integrable (fun τ : Option (Option R) → α => F (fun r => τ (some (some r))))
+      (Measure.pi fun _ => ν) :=
+    (measurePreserving_pi_comp_injective ν hinj).integrable_comp_of_integrable hF
+  rw [replicaPairAverage_eq, ← integral_pi_comp_injective ν hinj _ hF.abs.aestronglyMeasurable,
+    ← integral_const_mul]
+  refine abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
+    (ae_of_all _ fun _ => abs_nonneg _) (hFi.abs.const_mul _) (ae_of_all _ fun τ => ?_))
+  simp only [abs_mul]
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_right (abs_replicaPairCombination_le hU τ) (abs_nonneg _)
+
+/-- **Environment-averaged first-moment bound for `replicaPairAverage`.** For Gibbs measures
+`μ.tilted (E ω)`, a kernel bounded by `K` and a nonnegative bounded observable `F`,
+`|∫ ⟨F pd(U ω)⟩ dP| ≤ 2 |R|² K ∫ ⟨F⟩ dP`. -/
+theorem abs_integral_replicaPairAverage_tilted_le {α Ω R : Type*} [MeasurableSpace α]
+    [MeasurableSpace Ω] [Fintype R] [LinearOrder R] {μ : Measure α} [IsFiniteMeasure μ]
+    {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {U : Ω → α → α → ℝ} {K : ℝ} (hKb : ∀ ω a b, |U ω a b| ≤ K) {F : (R → α) → ℝ}
+    (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) (hF0 : ∀ σ, 0 ≤ F σ) :
+    |∫ ω, replicaPairAverage (μ.tilted (E ω)) F (U ω) ∂P| ≤
+      2 * (Fintype.card R : ℝ) ^ 2 * K *
+        ∫ ω, ∫ σ, F σ ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P := by
+  rw [← integral_const_mul]
+  refine abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
+    (ae_of_all _ fun _ => abs_nonneg _) ((integrable_integral_pi_tilted hE hprob
+      (G := fun _ σ => F σ) (hF.comp measurable_snd) fun _ σ => hFb σ).const_mul _)
+    (ae_of_all _ fun ω => ?_))
+  have := hprob ω
+  refine (abs_replicaPairAverage_le_integral_abs _ (integrable_of_measurable_bound hF hFb)
+    (hKb ω)).trans_eq ?_
+  simp_rw [abs_of_nonneg (hF0 _)]
+
+end Bounds
 
 end MeasureTheory

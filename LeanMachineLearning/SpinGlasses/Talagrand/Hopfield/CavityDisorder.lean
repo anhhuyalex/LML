@@ -37,7 +37,7 @@ variable {Ω ι κ γ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [Meas
 entries independent with law `ν`. If `G a e` does not depend on the entry `e k₀`, then the
 expectation of `G` at the cavity array `(ζ (some i, k))_{i,k}` and the last row `(ζ (none, k))_k`
 equals the expectation over the cavity array of the average of `G` over `e ∼ ν^{⊗κ}`. -/
-theorem integral_comp_cavity_row_eq [Fintype ι] [Fintype κ] [DecidableEq κ] [Finite γ]
+theorem integral_comp_cavity_row_eq [Finite ι] [Fintype κ] [DecidableEq κ] [Finite γ]
     [MeasurableSingletonClass γ] [IsProbabilityMeasure P] (k₀ : κ) {c : γ} {ν : Measure γ}
     [IsProbabilityMeasure ν]
     {ζ : Option ι × κ → Ω → γ} (hpiv : ∀ i ω, ζ (i, k₀) ω = c)
@@ -47,6 +47,7 @@ theorem integral_comp_cavity_row_eq [Fintype ι] [Fintype κ] [DecidableEq κ] [
     (hG : ∀ a e, G a (Function.update e k₀ c) = G a e) :
     ∫ ω, G (fun q => ζ (some q.1, q.2) ω) (fun k => ζ (none, k) ω) ∂P =
       ∫ ω, ∫ e, G (fun q => ζ (some q.1, q.2) ω) e ∂(Measure.pi fun _ : κ => ν) ∂P := by
+  have := Fintype.ofFinite ι
   let S : Finset {p : Option ι × κ // p.2 ≠ k₀} := Finset.univ.filter fun q => q.1.1.isSome
   let T : Finset {p : Option ι × κ // p.2 ≠ k₀} := Finset.univ.filter fun q => q.1.1 = none
   have hST : Disjoint S T := by

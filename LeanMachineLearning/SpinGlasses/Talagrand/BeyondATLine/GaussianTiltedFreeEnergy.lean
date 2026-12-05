@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration
+public import LeanMachineLearning.SpinGlasses.Gaussian.LogSumExpConcentration
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import Mathlib.Analysis.Convex.Deriv

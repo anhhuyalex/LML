@@ -2454,6 +2454,8 @@ By Lemma~\ref{lem:sg-tal:hop-column-symmetry}(3), $\mathbb E\langle z_j\rangle'=
 
 Throughout this section $\nu(f)=\mathbb E\langle f\rangle$, where $\langle\cdot\rangle$ is the Gibbs average for the Hopfield Hamiltonian (4.25) with the pivot pattern array (column $k_0$, the book's column $1$, equal to $1$, other entries independent uniform signs) and constant field $h$.
 
+The main result of the section, that the quantities (4.163)--(4.166) satisfy the replica-symmetric equations (4.167)--(4.168) with error $KN^{-1/4}$, is Theorem~\ref{thm:sg-tal:hop-rs-equations}.
+
 \begin{theorem}[Proposition~4.6.1]\label{thm:sg-tal:hop-spin-overlap}
   \lean{SpinGlasses.hopfieldMagnetizationGibbs_eq_map_spin,
         SpinGlasses.integral_hopfieldMagnetizationGibbs_eq_spin,
@@ -2682,7 +2684,7 @@ The shifts follow from $\mathbb Ee^{a\xi}=e^{a^2/2}$. Integration by parts gives
 \begin{remark}[Comparison with the book, Lemma~4.6.3]\label{rem:sg-tal:hop-cavity-endpoint}
 \emph{What the book states.} $\nu_0(f_0)$ equals the four right-hand sides for $f=\sigma^1_N$, $\sigma^1_N\sigma^2_N$, $\sigma^1_Nx_1$ and $\sigma^1_Nx_2$, where $\nu_0$ is the endpoint of the interpolation (4.181); the $q$ in (4.187) is $\mathbb E\tanh^2Y$.
 
-\emph{How the proof differs.} Lean proves the Gaussian identities to which the book reduces $\nu_0(f_0)$ by averaging over the last spin ($\operatorname{Av}_\varepsilon\varepsilon e^{\varepsilon Y'}=\sinh Y'$, $\operatorname{Av}_\varepsilon e^{\varepsilon Y'}=\cosh Y'$) and observing that at $t=0$ nothing depends on the other spins. That reduction is part of the interpolation (4.181), which is not yet formalized.
+\emph{How the proof differs.} Lean proves the Gaussian identities to which the book reduces $\nu_0(f_0)$ by averaging over the last spin ($\operatorname{Av}_\varepsilon\varepsilon e^{\varepsilon Y'}=\sinh Y'$, $\operatorname{Av}_\varepsilon e^{\varepsilon Y'}=\cosh Y'$) and observing that at $t=0$ nothing depends on the other spins. That reduction is part of the interpolation (4.181), formalized with $\xi$ integrated out in Definition~\ref{def:sg-tal:hop-cavity-path} and Lemma~\ref{lem:sg-tal:hop-cavity-path-zero}.
 
 \emph{Hypotheses not in the book.} None: the identities hold for all real $u,v,c,\beta$.
 \end{remark}

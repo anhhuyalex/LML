@@ -108,15 +108,6 @@ theorem exists_aldousHoover_representation_of_curried [IsProbabilityMeasure P]
     funext p
     exact (hΦs _ h p.1 p.2).symm
 
-/-- A law on curried arrays `ℕ → ℕ → E` is recovered from the law of the same array viewed as a
-function on `ℕ × ℕ`. -/
-theorem map_map_curry_array {E : Type*} [MeasurableSpace E] (Λ : Measure (ℕ → ℕ → E)) :
-    (Λ.map fun A (p : ℕ × ℕ) => A p.1 p.2).map (fun x l l' => x (l, l')) = Λ := by
-  have hc : Measurable fun (x : ℕ × ℕ → E) (l l' : ℕ) => x (l, l') := by fun_prop
-  have hX : Measurable fun (A : ℕ → ℕ → E) (p : ℕ × ℕ) => A p.1 p.2 := by fun_prop
-  rw [Measure.map_map hc hX]
-  exact Measure.map_id
-
 /-- **Aldous–Hoover representation of an exchangeable law on symmetric arrays with unit diagonal**
 (the form needed for the Dovbysh–Sudakov theorem).  Let `Λ` be a probability measure on
 `ℕ → ℕ → ℝ`, concentrated on symmetric arrays with `A l l = 1`, and invariant under
@@ -151,7 +142,7 @@ theorem exists_aldousHoover_representation_of_gram {Λ : Measure (ℕ → ℕ �
       measurable_const
   have hdiag := hid.ae_snd hD (by filter_upwards [hK] with A hA l using hA.2 l)
   calc Λ = (Λ.map fun A p => A p.1 p.2).map fun x l l' => x (l, l') :=
-        (map_map_curry_array Λ).symm
+        ((MeasurableEquiv.curry ℕ ℕ ℝ).map_map_symm (ν := Λ)).symm
     _ = _ := by
         rw [hid.map_eq, AEMeasurable.map_map_of_aemeasurable hc.aemeasurable
           hid.aemeasurable_snd]

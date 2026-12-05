@@ -1,0 +1,321 @@
+\chapter{The V-statistics Model (Talagrand, Chapter~5)}\label{chap:sg-talagrand-vstatistics}
+
+This chapter follows Chapter~5 of Michel Talagrand's \emph{Spin Glasses: A Challenge for Mathematicians}
+(Volume~I, Springer, 2010). For standard Gaussian $g_{i,k}$ and $\sigma\in\Sigma_N$ let
+$S_k=N^{-1/2}\sum_{i\le N}g_{i,k}\sigma_i$ (5.1). For a symmetric $u:\mathbb R^2\to\mathbb R$ (5.2) whose
+partial derivatives of order at most $6$ are bounded by $D\ge1$ (5.4)--(5.5), the Hamiltonian is
+$-H_{N,M}(\sigma)=N^{-1}\sum_{1\le k_1<k_2\le M}u(S_{k_1},S_{k_2})$ (5.3), and $\alpha=M/N$.
+
+The Lean development reuses the smart path of Chapter~\ref{chap:sg-talagrand-perceptron}. There the system has
+$N+1$ spins, the old spins and the cavity spin, and the fields are normalized by $\sqrt{N+1}$; the book's
+$N$ is the Lean $N+1$. The only change is the energy: the perceptron energy $\sum_k u(S_{k,t})$ is replaced by
+a general function $V$ of the field vector $(S_{k,t})_k$, and the V-statistics model is the case
+$V(S)=N^{-1}\sum_{k_1<k_2}u(S_{k_1},S_{k_2})$.
+
+\begin{remark}[Status of this chapter]\label{rem:sg-tal:vstat-status}
+\talsource{Chapter~5}
+The formalization plan is \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_formalization\_plan.md}. A node
+carries a ``leanok'' mark only after its Lean declaration compiles. Done so far: the smart path with a general
+field energy, the decoupling at $t=0$ (Lemma~5.2.1), the derivative (Proposition~5.2.2) and the domination
+(Corollary~5.2.3), and the functional fixed point $\gamma$ (Lemma~5.4.2). Not formalized, by design: Exercises~5.3.1, 5.3.4,
+5.4.1, 5.5.7, 5.5.9 and Research Problem~5.5.5.
+\end{remark}
+
+\section{The smart path (Talagrand Section~5.2)}\label{sec:sg-tal:vstat-smart-path}
+
+\begin{definition}[The smart path with a general field energy]\label{def:sg-tal:vstat-field-energy}
+  \lean{SpinGlasses.smartPathFieldEnergy, SpinGlasses.smartPathEnergy_eq_smartPathFieldEnergy}
+  \leanok
+\talsource{Section~5.2, (5.10)--(5.11)}
+For $V:\mathbb R^M\to\mathbb R$, the smart-path energy is
+$-H_t(\sigma,\xi)=\varepsilon\sqrt{1-t}\,y+V\big((S_{k,t}(\sigma,\xi))_{k\le M}\big)$, where $S_{k,t}$ is the
+field (5.10) (the same as (2.15)) and $\varepsilon$ is the cavity spin. The perceptron energy of (2.16) is the
+case $V(S)=\sum_ku(S_k)$, by definition. The average $\langle\cdot\rangle_t$ of (5.13) is the replica average for
+the counting-times-Gaussian base measure tilted by $-H_t$, so $\mathrm E_\xi$ sits inside the Gibbs average as
+in the book.
+\end{definition}
+
+\begin{lemma}[Integrating the auxiliary spins, general field energy]\label{lem:sg-tal:vstat-auxiliary}
+  \lean{SpinGlasses.integral_pi_smartPathFieldEnergy_auxiliary}
+  \leanok
+  \uses{def:sg-tal:vstat-field-energy, lem:sg-tal:perceptron-auxiliary-marginal}
+\talsource{Section~5.2, (5.13); the analogue of Exercise~2.2.1}
+If $V$ is measurable and bounded above, a spin-only replica observable has the same average for $-H_t$ as for
+the counting measure tilted by
+$\varepsilon\sqrt{1-t}\,y+\log\int\exp V\big(S^\circ_{\cdot,t}(\sigma)+\sqrt{(1-t)/(N+1)}\,z\big)\,d\gamma^{\otimes M}(z)$,
+where $S^\circ$ is the field without auxiliary spins.
+\end{lemma}
+\begin{proof}
+The base measure is a product of the counting measure on spins and $\gamma^{\otimes M}$, and the energy is a
+function of the spins plus a function of the spins and the auxiliary coordinates. Integrate the auxiliary
+coordinates out (Lemma~\ref{lem:sg-tal:perceptron-auxiliary-marginal}, the general form
+\texttt{integral\_pi\_tilted\_prod\_add}).
+\end{proof}
+
+\begin{lemma}[Lemma~5.2.1]\label{lem:sg-tal:vstat-decoupled-endpoint}
+  \lean{SpinGlasses.integral_smartPathFieldEnergy_decoupled_endpoint}
+  \leanok
+  \uses{lem:sg-tal:vstat-auxiliary, lem:sg-tal:perceptron-decoupled-disorder}
+\talsource{Lemma~5.2.1}
+Let $V$ be measurable and bounded above, $Y\sim\mathcal N(0,r)$ with $r\ge0$, and let $\nu_0$ be the
+disorder-averaged replica average at $t=0$. For a function $F$ of the old spins of $n$ replicas and
+$I\subset\{1,\dots,n\}$,
+$\nu_0(F\prod_{\ell\in I}\varepsilon_\ell)=\mathrm E(\operatorname{th}Y)^{|I|}\,\nu_0(F)=\nu_0(\prod_{\ell\in I}\varepsilon_\ell)\,\nu_0(F)$.
+\end{lemma}
+\begin{proof}
+At $t=0$ the field $S_{k,0}$ does not involve the cavity spin, so after integrating the auxiliary spins
+(Lemma~\ref{lem:sg-tal:vstat-auxiliary}) the energy is a function of the old spins plus $\varepsilon y$.
+Lemma~\ref{lem:sg-tal:perceptron-decoupled-disorder} then factors the average.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Lemma~5.2.1]\label{rem:sg-tal:vstat-decoupled-endpoint}
+\emph{What the book states.} Lemma~5.2.1 is stated for the Hamiltonian (5.11) and ``is proved as
+Lemma~1.6.2''.
+
+\emph{How the proof differs.} Lean proves it once for every field energy $V$; the perceptron's Lemma~2.2.2 is
+now the case $V(S)=\sum_ku(S_k)$ of the same theorem. The auxiliary Gaussians are integrated out jointly, so
+no product structure of $V$ is used.
+
+\emph{Hypotheses not in the book.} $V$ measurable and bounded above. For the V-statistics energy this follows
+from $|u|\le D$ (5.4). No smoothness and no sign of $r$ beyond $r\ge0$ are used.
+\end{remark}
+
+\begin{definition}[The V-statistics energy and its partials]\label{def:sg-tal:vstat-pair-energy}
+  \lean{SpinGlasses.PairPotential, SpinGlasses.pairFieldEnergy, SpinGlasses.pairFieldPartial}
+  \leanok
+  \uses{def:sg-tal:vstat-field-energy}
+\talsource{Section~5.1, (5.3)--(5.8); Section~5.2, (5.11)}
+A two-body potential $u:\mathbb R^2\to\mathbb R$ satisfies the hypotheses \texttt{PairPotential} with constant
+$D$ if there are functions $w,w_1$ such that $u$ is (Fréchet) differentiable with
+$du(x,y)=w(x,y)\,dx+w(y,x)\,dy$, $x\mapsto w(x,y)$ is differentiable with derivative $w_1(x,y)$, the three
+functions are bounded by $D$, and $w,w_1$ are measurable. Thus $w=\partial u/\partial x$ is the book's (5.7),
+and $\partial u/\partial y(x,y)=w(y,x)$ is (5.8). For $c\in\mathbb R$ let
+\[
+ V(S)=\frac c2\sum_{k_1\ne k_2}u(S_{k_1},S_{k_2}),\qquad
+ \partial_kV(S)=c\sum_{k'\ne k}w(S_k,S_{k'}).
+\]
+For a symmetric $u$ and $c=1/N$, $V$ is the book's $N^{-1}\sum_{k_1<k_2}u(S_{k_1},S_{k_2})$ of (5.11).
+\end{definition}
+
+\begin{lemma}[The V-statistics energy satisfies the smart-path hypotheses]\label{lem:sg-tal:vstat-pair-field}
+  \lean{SpinGlasses.PairPotential.toField, SpinGlasses.PairPotential.hasFDerivAt_comp_apply,
+        sum_sum_erase_comm, abs_sum_erase_le, sum_erase_eq_sum_ite,
+        SpinGlasses.pairFieldEnergy_eq_sum_lt,
+        SpinGlasses.measurable_pairFieldPartial, SpinGlasses.smartPathFieldKernel_pairFieldPartial}
+  \leanok
+  \uses{def:sg-tal:vstat-pair-energy}
+\talsource{Proof of Proposition~5.2.2, the formula for $\partial H/\partial S_{k,t}$}
+Under \texttt{PairPotential}, $V$ is differentiable on $\mathbb R^M$ with partials
+$\partial_kV(S)=c\sum_{k'\ne k}w(S_k,S_{k'})$, the partial $\partial_kV$ is differentiable in the coordinate
+$k$ with derivative $c\sum_{k'\ne k}w_1(S_k,S_{k'})$, and $|V|\le |c|M^2D/2$,
+$|\partial_kV|\le|c|MD$, $|\partial_k\partial_kV|\le|c|MD$. The kernel
+$U_k(x,y)=\varepsilon_x\varepsilon_y\,\partial_kV(S(x))\,\partial_kV(S(y))$ equals
+$\varepsilon_x\varepsilon_y\,c^2\sum_{k_2\ne k}\sum_{k_3\ne k}w(S_k(x),S_{k_2}(x))\,w(S_k(y),S_{k_3}(y))$.
+If $u$ is symmetric, $V(S)=c\sum_{k_1<k_2}u(S_{k_1},S_{k_2})$.
+\end{lemma}
+\begin{proof}
+The derivative of $S\mapsto u(S_{k_1},S_{k_2})$ is $w(S_{k_1},S_{k_2})\,dS_{k_1}+w(S_{k_2},S_{k_1})\,dS_{k_2}$
+(chain rule). Summing over ordered pairs $k_1\ne k_2$ and exchanging the names of $k_1$ and $k_2$ in the
+second half, every pair contributes $w(S_k,S_{k'})$ twice to the coefficient of $dS_k$, which the factor
+$c/2$ turns into $c\sum_{k'\ne k}w(S_k,S_{k'})$. Moving only $S_k$ leaves every $S_{k'}$ with $k'\ne k$ fixed,
+which gives the second partial. Each sum over $k'\ne k$ has at most $M$ terms bounded by $D$.
+\end{proof}
+
+\begin{proposition}[Proposition~5.2.2]\label{prop:sg-tal:vstat-derivative}
+  \lean{SpinGlasses.hasDerivAt_integral_integral_pi_pairFieldEnergy,
+        SpinGlasses.hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp}
+  \leanok
+  \uses{lem:sg-tal:vstat-pair-field, prop:sg-tal:perceptron-smart-path-derivative}
+\talsource{Proposition~5.2.2, (5.14)--(5.17)}
+Let $0<t<1$, let $u$ satisfy \texttt{PairPotential}, let $Y\sim\mathcal N(0,r)$, and let the energy be the smart
+path of Definition~\ref{def:sg-tal:vstat-field-energy} with $V$ as in
+Definition~\ref{def:sg-tal:vstat-pair-energy}, $c=1/N$. For a function $f$ of the spins of $n$ replicas,
+\[
+ \nu_t'(f)=\frac1N\sum_{k\le M}\nu_t\big(f\,\operatorname{pd}(U_k)\big)
+   -r\,\nu_t\big(f\,\operatorname{pd}(\varepsilon_\sigma\varepsilon_\tau)\big),
+\]
+with $\operatorname{pd}$ the two-replica combination of Proposition~\ref{prop:sg-tal:perceptron-smart-path-derivative}
+and $U_k$ as in Lemma~\ref{lem:sg-tal:vstat-pair-field}. Expanding $U_k$, the first term is the book's
+$\mathrm I=\sum_{\ell<\ell'}A_{\ell,\ell'}-n\sum_{\ell\le n}A_{\ell,n+1}+\frac{n(n+1)}2A_{n+1,n+2}$ of (5.15)--(5.16),
+and the second is $\mathrm{II}$ of (5.17).
+\end{proposition}
+\begin{proof}
+  \leanok
+The derivative of the smart path is computed once for every field energy $V$ with partials $\partial_kV$
+and second partials $\partial_k\partial_kV$, bounded and measurable
+(\texttt{hasDerivAt\_integral\_integral\_pi\_smartPathFieldEnergy\_ibp}). The proof is the one of
+Proposition~\ref{prop:sg-tal:perceptron-smart-path-derivative} with $u'(S_k)$ replaced by $\partial_kV(S)$ and
+$u''(S_k)$ by $\partial_k\partial_kV(S)$: differentiating $t\mapsto\nu_t(f)$ gives three terms; the Gaussian
+integration by parts in the coupling $a_k$ moves only the coordinate $k$ of the field vector and produces
+$\partial_k\partial_kV+(\partial_kV)^2$ (same replica) and the kernel $U_k$ (two replicas); the integration by
+parts in $\xi_k$ produces the same diagonal term with the opposite sign, so the diagonal cancels; the last
+field gives $\mathrm{II}$. Lemma~\ref{lem:sg-tal:vstat-pair-field} supplies the hypotheses for the
+V-statistics energy.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Proposition~5.2.2]\label{rem:sg-tal:vstat-derivative}
+\emph{What the book states.} (5.14)--(5.17) for the Hamiltonian (5.11), $f$ a function on $\Sigma_N^n$; the
+proof refers to Chapter~2 and Exercise~2.3.3.
+
+\emph{How the proof differs.} The Chapter~2 derivative was generalized from $\sum_ku(S_k)$ to an arbitrary
+field energy $V$, and the V-statistics case is an instance; the perceptron's Proposition~2.2.3 is now the case
+$V(S)=\sum_ku(S_k)$ of the same theorem. The book thinks of $(S'_{k,t},S_{k,t})$ as a jointly Gaussian family;
+Lean integrates by parts in the individual Gaussian coordinates $a_k$ and $\xi_k$. The book's $A_{\ell,\ell'}$
+are not named: the Lean statement keeps the kernel $U_k$ and the combination $\operatorname{pd}$, and
+\texttt{smartPathFieldKernel\_pairFieldPartial} gives the triple sum.
+
+\emph{Hypotheses not in the book.} None of substance. The book's (5.4) bounds all derivatives of order at
+most $6$; only $u$, $w$ and $\partial w/\partial x$ are used, and they are bounded by the same $D$. $u$ need not
+be symmetric: (5.8) is assumed in the form $\partial u/\partial y(x,y)=w(y,x)$. The coefficient $c$ is
+arbitrary and the law of the old couplings is any finite measure (the book's are Gaussian).
+\end{remark}
+
+\begin{lemma}[Grönwall along the smart path]\label{lem:sg-tal:vstat-gronwall}
+  \lean{SpinGlasses.integral_integral_pi_smartPathFieldEnergy_le_exp_mul,
+        SpinGlasses.continuousOn_integral_integral_pi_smartPathFieldEnergy,
+        MeasureTheory.continuousOn_integral_pi_tilted,
+        MeasureTheory.abs_replicaPairAverage_le_integral_abs,
+        MeasureTheory.abs_integral_replicaPairAverage_tilted_le}
+  \leanok
+  \uses{prop:sg-tal:vstat-derivative}
+\talsource{Proof of Corollary~5.2.3}
+Let $V$ be a field energy as in the proof of Proposition~\ref{prop:sg-tal:vstat-derivative} with
+$|\partial_kV|\le D$, let $Y\sim\mathcal N(0,r)$, and let $f\ge0$ be a function of the spins of $n$ replicas. For
+$t\in[0,1]$, $\nu_t(f)\le\exp\big(2n^2(MD^2/N+r)(1-t)\big)\,\nu_1(f)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For a kernel bounded by $K$, $|\operatorname{pd}(U)|\le 2n^2K$ pointwise, so
+$|\nu_s(f\operatorname{pd}(U))|\le 2n^2K\,\nu_s(f)$ for $f\ge0$. With $|U_k|\le D^2$ and
+$|\varepsilon_\sigma\varepsilon_\tau|\le1$, Proposition~\ref{prop:sg-tal:vstat-derivative} gives
+$|\nu_s'(f)|\le 2n^2(MD^2/N+r)\,\nu_s(f)$ for $0<s<1$. The map $s\mapsto\nu_s(f)$ is continuous on $[0,1]$: at fixed
+disorder the energy is continuous in $s$ and bounded by $\sup|V|+|y|$, so the replica average (a ratio of two
+integrals against the finite base measure) is continuous by dominated convergence, and so is its average over
+the disorder. Integrating the differential inequality backwards from $s=1$ gives the claim.
+\end{proof}
+
+\begin{corollary}[Corollary~5.2.3]\label{cor:sg-tal:vstat-domination}
+  \lean{SpinGlasses.integral_integral_pi_pairFieldEnergy_le_exp_mul}
+  \leanok
+  \uses{lem:sg-tal:vstat-gronwall, lem:sg-tal:vstat-pair-field}
+\talsource{Corollary~5.2.3, (5.19)}
+Assume $D^2\alpha^3\le1$ and $r\le1$, with $\alpha=M/N$ and the V-statistics energy with $c=1/N$. Then for every
+function $f\ge0$ of the spins of $n$ replicas and $t\in[0,1]$, $\nu_t(f)\le e^{4n^2}\,\nu_1(f)$.
+\end{corollary}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:sg-tal:vstat-pair-field}, $|\partial_kV|\le MD/N=\alpha D$, so $MD^2/N$ in
+Lemma~\ref{lem:sg-tal:vstat-gronwall} becomes $\alpha^3D^2\le1$; with $r\le1$ the exponent is at most $4n^2$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Corollary~5.2.3]\label{rem:sg-tal:vstat-domination}
+\emph{What the book states.} $\nu_t(f)\le L^{n^2}\nu(f)$ for $f\ge0$ under $D^2\alpha^3\le1$ and $|r|\le1$, from
+$|\nu_t'(f)|\le 2n^2\nu_t(f)$.
+
+\emph{How the proof differs.} The explicit constant is $L=e^4$; the derivative bound is $4n^2\nu_t(f)$, since the
+two terms $\mathrm I$ and $\mathrm{II}$ are each bounded by $2n^2\nu_t(f)$. The general form
+(Lemma~\ref{lem:sg-tal:vstat-gronwall}) holds for any field energy and keeps the dependence on $D$, $M/N$ and $r$.
+
+\emph{Hypotheses not in the book.} None. The right side is $\nu_1(f)$, the smart-path average at $t=1$; at
+$t=1$ the last field and the auxiliary spins drop out, so it is the Gibbs average $\nu(f)$ of (5.3) (for the
+perceptron this identification is \texttt{integral\_integral\_pi\_perceptron\_smart\_path\_one\_eq}; for the
+V-statistics energy it is not yet stated separately). The condition $r\le1$ is only used as an upper bound, as
+$r\ge0$ is a variance.
+\end{remark}
+
+\section{The functional fixed point (Talagrand Section~5.4)}\label{sec:sg-tal:vstat-fixed-point}
+
+\begin{lemma}[Nearby tilts give nearby averages]\label{lem:sg-tal:vstat-tilt-perturbation}
+  \lean{MeasureTheory.abs_integral_tilted_sub_integral_le,
+    MeasureTheory.abs_integral_tilted_sub_integral_tilted_le}
+  \leanok
+\talsource{Section~5.4, proof of (5.48)}
+Let $\nu$ be a probability measure, $Y$ an observable with $|Y|\le D$, and $\psi_1,\psi_2$ measurable with
+$\int e^{\psi_2}\,d\nu<\infty$ and $|\psi_1-\psi_2|\le\delta$. Write $\langle Y\rangle_{\psi}$ for the average of
+$Y$ under $\nu$ tilted by $\psi$, i.e.\ $\int Ye^{\psi}\,d\nu/\int e^{\psi}\,d\nu$. Then
+$|\langle Y\rangle_{\psi_1}-\langle Y\rangle_{\psi_2}|\le 2D(e^{2\delta}-1)$.
+\end{lemma}
+\begin{proof}
+Tilting by $\psi_1$ is tilting by $\psi_2$ and then by $e=\psi_1-\psi_2$, so it suffices to treat
+$\psi_2=0$ and $|e|\le\delta$. With $Z=\int e^{e}\,d\nu\in[e^{-\delta},e^{\delta}]$ and $c=\int Y\,d\nu$,
+$\langle Y\rangle_e-c=Z^{-1}\int(e^{e}-Z)(Y-c)\,d\nu$. The integrand is at most
+$(e^{\delta}-e^{-\delta})\cdot2D$ in absolute value, and dividing by $Z\ge e^{-\delta}$ gives
+$2D(e^{2\delta}-1)$.
+\end{proof}
+
+\begin{definition}[The operator $U$]\label{def:sg-tal:vstat-field-operator}
+  \lean{SpinGlasses.tiltedFieldOperator, SpinGlasses.tiltedFieldOperator_eq_integral_div}
+  \leanok
+\talsource{Section~5.4, (5.46) and the proof of Lemma~5.4.2}
+Let $z\sim\mu$ and $\xi\sim\nu$ be independent with laws given by probability measures, let $\theta=\theta(z,\xi)$
+be a measurable map into a space $T$, and let $u:T\times T\to\mathbb R$. For $\psi:T\to\mathbb R$ set
+\[U(\psi)(x)=\alpha\,\mathrm E\,\frac{u(\theta,x)\exp\psi(\theta)}{\mathrm E_\xi\exp\psi(\theta)},\]
+where $\mathrm E_\xi$ integrates in $\xi$ only. In Lean the inner quotient is the average of
+$u(\theta(z,\cdot),x)$ for $\nu$ tilted by $\psi(\theta(z,\cdot))$. The book's case is $T=\mathbb R$, $\mu,\nu$
+standard Gaussian and $\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$.
+\end{definition}
+
+\begin{lemma}[The contraction estimate (5.48)]\label{lem:sg-tal:vstat-field-contraction}
+  \lean{SpinGlasses.abs_tiltedFieldOperator_le, SpinGlasses.abs_tiltedFieldOperator_sub_le,
+    SpinGlasses.abs_tiltedFieldOperator_sub_le_half, SpinGlasses.continuous_tiltedFieldOperator}
+  \leanok
+  \uses{def:sg-tal:vstat-field-operator, lem:sg-tal:vstat-tilt-perturbation}
+\talsource{Section~5.4, (5.48)}
+Assume $\theta$ is measurable, $u(\cdot,x)$ is measurable for each $x$, $|u|\le D$ and $\alpha\ge0$. Then
+$|U(\psi)|\le\alpha D$. If $\psi_1,\psi_2$ are measurable and $|\psi_1-\psi_2|\le\delta$ (with $\psi_2$ bounded
+above), then $|U(\psi_1)-U(\psi_2)|\le 2\alpha D(e^{2\delta}-1)$. If moreover $|\psi_1|,|\psi_2|\le1$ and
+$8e^4\alpha D\le1$, then $|U(\psi_1)-U(\psi_2)|\le\delta/2$. If $T$ is a first countable space and each
+$u(t,\cdot)$ is continuous, then $U(\psi)$ is continuous.
+\end{lemma}
+\begin{proof}
+The first bound holds because averages of $u$ are bounded by $D$. For the second, apply
+Lemma~\ref{lem:sg-tal:vstat-tilt-perturbation} for each $z$ and integrate in $z$. For the third, replace
+$\delta$ by $\min(\delta,2)$, which is allowed since $|\psi_1-\psi_2|\le2$. Then use
+$e^{2\delta}-1\le2\delta e^{2\delta}\le2e^4\delta$ for $0\le\delta\le2$. Continuity follows from dominated
+convergence, applied twice with the constant bound $D$.
+\end{proof}
+
+\begin{lemma}[Lemma~5.4.2]\label{lem:sg-tal:vstat-field-fixed-point}
+  \lean{SpinGlasses.exists_tiltedFieldOperator_fixedPoint,
+    SpinGlasses.abs_sub_le_two_mul_of_tiltedFieldOperator,
+    SpinGlasses.eq_of_tiltedFieldOperator_fixedPoint}
+  \leanok
+  \uses{lem:sg-tal:vstat-field-contraction}
+\talsource{Lemma~5.4.2, (5.46)--(5.47)}
+Assume, in addition to the hypotheses of Lemma~\ref{lem:sg-tal:vstat-field-contraction}, that $T$ is first
+countable with an opens-measurable $\sigma$-algebra, that each $u(t,\cdot)$ is continuous, and that
+$8e^4\alpha D\le1$. Then there is a bounded continuous $\gamma:T\to[-1,1]$ with $\gamma=U(\gamma)$ (5.46).
+If $\gamma_*:T\to[-1,1]$ is measurable and $|\gamma_*-U(\gamma_*)|\le\varepsilon$ everywhere, then
+$|\gamma-\gamma_*|\le2\varepsilon$ everywhere (5.47). In particular $\gamma$ is the only measurable fixed point
+of $U$ with values in $[-1,1]$.
+\end{lemma}
+\begin{proof}
+The closed unit ball of the bounded continuous functions $T\to\mathbb R$ is complete, and $U$ maps it into
+itself because $\alpha D\le1$. By Lemma~\ref{lem:sg-tal:vstat-field-contraction}, $U$ is a contraction with
+constant $1/2$ there. Banach's fixed point theorem gives $\gamma$. For (5.47), let
+$s=\sup_y|\gamma(y)-\gamma_*(y)|\le2$. For every $y$,
+$|\gamma(y)-\gamma_*(y)|\le|U(\gamma)(y)-U(\gamma_*)(y)|+|U(\gamma_*)(y)-\gamma_*(y)|\le s/2+\varepsilon$.
+Hence $s\le s/2+\varepsilon$, that is $s\le2\varepsilon$. Uniqueness is the case $\varepsilon=0$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Lemma~5.4.2]\label{rem:sg-tal:vstat-field-fixed-point}
+\emph{What the book states.} If $LD\alpha\le1$ for a universal $L$, then for each $q$ there is a unique
+$\gamma:\mathbb R\to[0,1]$ satisfying (5.46). Moreover,
+$\sup_x|\gamma(x)-\gamma_*(x)|\le2\sup_y|\gamma(y)-U(\gamma_*)(y)|$ for every $\gamma_*:\mathbb R\to[0,1]$
+(5.47).
+
+\emph{How the proof differs.} Two points are typos in the book, and Lean follows the proof instead.
+First, the range is $[-1,1]$, not $[0,1]$: the proof works on functions with values in $[-1,1]$, and $u$ has
+no sign. Second, in (5.47) the right-hand side should read $\gamma_*(y)$, not $\gamma(y)$. As printed it
+equals $2\|U(\gamma)-U(\gamma_*)\|$, and the inequality would force $\gamma_*=\gamma$. The proof's last
+display should likewise read $\le\|\gamma_*-U(\gamma_*)\|$. The derivative-in-$t$ argument for (5.48) is
+replaced by the tilted-average comparison of Lemma~\ref{lem:sg-tal:vstat-tilt-perturbation}. Banach's theorem
+is applied on bounded continuous functions rather than on all functions; uniqueness and (5.47) are still
+proved among all measurable functions with values in $[-1,1]$. The constant is $L=8e^4$.
+
+\emph{Hypotheses not in the book.} The Gaussian structure of $\theta$ is not used: $\mu$ and $\nu$ are any
+probability measures and $\theta$ is any measurable map into a first countable space $T$. Only
+$|u|\le D$, measurability of $u(\cdot,x)$ and continuity of $u(t,\cdot)$ are used, not the derivative bounds
+(5.5). Measurability of $\gamma_*$ is needed for the integrals in $U(\gamma_*)$ to make sense; the book leaves
+it implicit.
+\end{remark}

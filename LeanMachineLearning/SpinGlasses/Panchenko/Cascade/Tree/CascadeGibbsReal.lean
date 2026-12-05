@@ -57,8 +57,11 @@ section GibbsSeries
 variable {α K : Type*} [Fintype K] {W : α → ℝ}
 
 /-- The Gibbs weights `∏_k W(σ_k) / ∑ W` of `K` replicas are a probability on `K → α`. -/
-theorem hasSum_prod_div (hW : ∀ a, 0 ≤ W a) (hs : Summable W) (h0 : ∑' b, W b ≠ 0) :
+theorem hasSum_prod_div (hW : ∀ a, 0 ≤ W a) (h0 : ∑' b, W b ≠ 0) :
     HasSum (fun σ : K → α => ∏ k, W (σ k) / ∑' b, W b) 1 := by
+  have hs : Summable W := by
+    by_contra h
+    exact h0 (tsum_eq_zero_of_not_summable h)
   have hZ : 0 < ∑' b, W b := lt_of_le_of_ne (tsum_nonneg hW) (Ne.symm h0)
   have hnn : ∀ σ : K → α, 0 ≤ ∏ k, W (σ k) / ∑' b, W b := fun σ =>
     Finset.prod_nonneg fun k _ => div_nonneg (hW _) hZ.le
@@ -77,27 +80,27 @@ theorem hasSum_prod_div (hW : ∀ a, 0 ≤ W a) (hs : Summable W) (h0 : ∑' b, 
   exact ENNReal.ofReal_eq_one.1 h
 
 /-- A bounded observable is summable against the Gibbs weights. -/
-theorem summable_prod_div_mul (hW : ∀ a, 0 ≤ W a) (hs : Summable W) (h0 : ∑' b, W b ≠ 0)
+theorem summable_prod_div_mul (hW : ∀ a, 0 ≤ W a) (h0 : ∑' b, W b ≠ 0)
     {Φ : (K → α) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
     Summable fun σ : K → α => (∏ k, W (σ k) / ∑' b, W b) * Φ σ := by
   have hZ : 0 < ∑' b, W b := lt_of_le_of_ne (tsum_nonneg hW) (Ne.symm h0)
-  refine Summable.of_norm_bounded ((hasSum_prod_div hW hs h0).summable.mul_right M) fun σ => ?_
+  refine Summable.of_norm_bounded ((hasSum_prod_div hW h0).summable.mul_right M) fun σ => ?_
   rw [norm_mul, Real.norm_of_nonneg (Finset.prod_nonneg fun k _ => div_nonneg (hW _) hZ.le)]
   exact mul_le_mul_of_nonneg_left (hΦ σ) (Finset.prod_nonneg fun k _ => div_nonneg (hW _) hZ.le)
 
 /-- The Gibbs series of a bounded observable is bounded by the same constant. -/
-theorem abs_tsum_prod_div_mul_le (hW : ∀ a, 0 ≤ W a) (hs : Summable W) (h0 : ∑' b, W b ≠ 0)
+theorem abs_tsum_prod_div_mul_le (hW : ∀ a, 0 ≤ W a) (h0 : ∑' b, W b ≠ 0)
     {Φ : (K → α) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
     |∑' σ : K → α, (∏ k, W (σ k) / ∑' b, W b) * Φ σ| ≤ M := by
   have hZ : 0 < ∑' b, W b := lt_of_le_of_ne (tsum_nonneg hW) (Ne.symm h0)
   have hnn : ∀ σ : K → α, 0 ≤ ∏ k, W (σ k) / ∑' b, W b := fun σ =>
     Finset.prod_nonneg fun k _ => div_nonneg (hW _) hZ.le
-  have h1 := (hasSum_prod_div (K := K) hW hs h0)
+  have h1 := (hasSum_prod_div (K := K) hW h0)
   calc |∑' σ : K → α, (∏ k, W (σ k) / ∑' b, W b) * Φ σ|
       ≤ ∑' σ : K → α, ‖(∏ k, W (σ k) / ∑' b, W b) * Φ σ‖ :=
-        norm_tsum_le_tsum_norm (summable_prod_div_mul hW hs h0 hΦ).norm
+        norm_tsum_le_tsum_norm (summable_prod_div_mul hW h0 hΦ).norm
     _ ≤ ∑' σ : K → α, (∏ k, W (σ k) / ∑' b, W b) * M := by
-        refine Summable.tsum_le_tsum (fun σ => ?_) (summable_prod_div_mul hW hs h0 hΦ).norm
+        refine Summable.tsum_le_tsum (fun σ => ?_) (summable_prod_div_mul hW h0 hΦ).norm
           (h1.summable.mul_right M)
         rw [norm_mul, Real.norm_of_nonneg (hnn σ)]
         exact mul_le_mul_of_nonneg_left (hΦ σ) (hnn σ)
@@ -105,7 +108,7 @@ theorem abs_tsum_prod_div_mul_le (hW : ∀ a, 0 ≤ W a) (hs : Summable W) (h0 :
 
 /-- **Marginalizing the last replica.** The Gibbs series of an observable of the first `n`
 replicas does not change when a further replica is added. -/
-theorem tsum_prod_div_mul_castSucc {n : ℕ} (hW : ∀ a, 0 ≤ W a) (hs : Summable W)
+theorem tsum_prod_div_mul_castSucc {n : ℕ} (hW : ∀ a, 0 ≤ W a)
     (h0 : ∑' b, W b ≠ 0) {Φ : (Fin n → α) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
     ∑' τ : Fin (n + 1) → α, (∏ k, W (τ k) / ∑' b, W b) * Φ (fun k => τ k.castSucc) =
       ∑' σ : Fin n → α, (∏ k, W (σ k) / ∑' b, W b) * Φ σ := by
@@ -119,7 +122,10 @@ theorem tsum_prod_div_mul_castSucc {n : ℕ} (hW : ∀ a, 0 ≤ W a) (hs : Summa
     simp [Fin.snocEquiv, Fin.snoc_castSucc, Fin.snoc_last]
     ring
   simp_rw [e]
-  have hg := summable_prod_div_mul (K := Fin n) hW hs h0 hΦ
+  have hg := summable_prod_div_mul (K := Fin n) hW h0 hΦ
+  have hs : Summable W := by
+    by_contra h
+    exact h0 (tsum_eq_zero_of_not_summable h)
   have hf : Summable fun a => W a / ∑' b, W b := hs.div_const _
   rw [← tsum_mul_tsum_of_summable_norm (hf.norm) (hg.norm), tsum_div_const, div_self h0,
     one_mul]
@@ -221,7 +227,7 @@ theorem tsum_cascadeSeries_eq_toReal_sub (Ξ : (Fin n → Fin n → Fin (r + 1))
         Ξ (fun l l' => prefixOverlap (τ l) (τ l')) =
       (replicaGibbs r n σ t (fun P => ENNReal.ofReal (Ξ P)) u lab).toReal -
         (replicaGibbs r n σ t (fun P => ENNReal.ofReal (-Ξ P)) u lab).toReal := by
-  obtain ⟨hs, hne⟩ := summable_tsum_ne_zero_cascadeWeight r σ t u lab hu h0 ht
+  obtain ⟨-, hne⟩ := summable_tsum_ne_zero_cascadeWeight r σ t u lab hu h0 ht
   have hW : ∀ α : Fin r → ℕ, 0 ≤ (cascadeBranchWeight u α).toReal *
       Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i) := fun α =>
     mul_nonneg ENNReal.toReal_nonneg (Real.exp_pos _).le
@@ -230,12 +236,12 @@ theorem tsum_cascadeSeries_eq_toReal_sub (Ξ : (Fin n → Fin n → Fin (r + 1))
     ← Summable.tsum_sub]
   · refine tsum_congr fun τ => ?_
     rw [← mul_sub, Real.toReal_ofReal_sub_toReal_ofReal_neg]
-  · refine summable_prod_div_mul hW hs hne (Φ := fun τ => (ENNReal.ofReal
+  · refine summable_prod_div_mul hW hne (Φ := fun τ => (ENNReal.ofReal
       (Ξ fun l l' => prefixOverlap (τ l) (τ l'))).toReal) (M := M) fun τ => ?_
     rw [ENNReal.toReal_ofReal', abs_of_nonneg (le_max_right _ _)]
     have hb := hΞ fun l l' => prefixOverlap (τ l) (τ l')
     exact max_le ((le_abs_self _).trans hb) ((abs_nonneg _).trans hb)
-  · refine summable_prod_div_mul hW hs hne (Φ := fun τ => (ENNReal.ofReal
+  · refine summable_prod_div_mul hW hne (Φ := fun τ => (ENNReal.ofReal
       (-Ξ fun l l' => prefixOverlap (τ l) (τ l'))).toReal) (M := M) fun τ => ?_
     rw [ENNReal.toReal_ofReal', abs_of_nonneg (le_max_right _ _)]
     have hb := hΞ fun l l' => prefixOverlap (τ l) (τ l')

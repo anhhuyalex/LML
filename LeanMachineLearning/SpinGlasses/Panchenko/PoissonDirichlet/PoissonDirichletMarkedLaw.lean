@@ -214,17 +214,17 @@ theorem integral_log_marked_sum_eq
   simp [hc, Real.log_rpow hmpos]
   ring
 
-/-- The ζ-moment of a product of independent random variables, the first of them positive,
+/-- The ζ-moment of a product of independent random variables, the first of them nonnegative,
 factors. -/
-theorem lintegral_prod_rpow_mul {ζ : ℝ} (hζ : 0 < ζ) (τX τZ : Measure ℝ)
-    [SFinite τZ] (hX : ∀ᵐ x ∂τX, 0 < x) :
+theorem lintegral_prod_rpow_mul {ζ : ℝ} (hζ : 0 ≤ ζ) (τX τZ : Measure ℝ)
+    [SFinite τZ] (hX : ∀ᵐ x ∂τX, 0 ≤ x) :
     (∫⁻ p : ℝ × ℝ, ENNReal.ofReal (p.1 * p.2) ^ ζ ∂τX.prod τZ) =
       (∫⁻ x, ENNReal.ofReal x ^ ζ ∂τX) * (∫⁻ z, ENNReal.ofReal z ^ ζ ∂τZ) := by
   rw [← lintegral_prod_mul (ENNReal.measurable_ofReal.pow_const ζ).aemeasurable
     (ENNReal.measurable_ofReal.pow_const ζ).aemeasurable]
   refine lintegral_congr_ae ?_
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hX] with p hp
-  rw [ENNReal.ofReal_mul hp.le, ENNReal.mul_rpow_of_nonneg _ _ hζ.le]
+  rw [ENNReal.ofReal_mul hp, ENNReal.mul_rpow_of_nonneg _ _ hζ]
 
 /-- **Equation (2.22) (Panchenko).** Let `Π = {uₙ}` be a ζ-Poisson process marked by i.i.d. pairs
 `(Xₙ, Zₙ)` with independent positive coordinates (law `τX ⊗ τZ`, finite positive ζ-moments). Then
@@ -256,7 +256,7 @@ theorem integral_log_marked_sum_mul_eq
   have _ := hν₀
   have hfst := Measure.quasiMeasurePreserving_fst (μ := τX) (ν := τZ)
   have hsnd := Measure.quasiMeasurePreserving_snd (μ := τX) (ν := τZ)
-  have hmul := lintegral_prod_rpow_mul hζ0 τX τZ hX
+  have hmul := lintegral_prod_rpow_mul hζ0.le τX τZ (hX.mono fun _ hx => hx.le)
   have hmZ : ∫⁻ q : ℝ × ℝ, ENNReal.ofReal q.2 ^ ζ ∂τX.prod τZ =
       ∫⁻ z, ENNReal.ofReal z ^ ζ ∂τZ := by
     rw [lintegral_prod _ (by fun_prop : Measurable fun q : ℝ × ℝ =>

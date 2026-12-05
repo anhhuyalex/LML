@@ -220,11 +220,13 @@ theorem integrable_integral_le_of_le_sum_exp_abs (hw0 : ∀ i, 0 ≤ w i) (hw1 :
       _ ≤ K * (2 * Real.exp (v * s ^ 2 / 2)) := mul_le_mul_of_nonneg_left hint hK
       _ = _ := by ring
 
-/-- **Jensen for the inverse:** `(∑ wᵢ xᵢ)⁻¹ ≤ ∑ wᵢ xᵢ⁻¹` for a probability vector `w`, `x > 0`. -/
-theorem inv_sum_mul_le (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) {x : ι → ℝ}
-    (hx : ∀ i, 0 < x i) : (∑ i, w i * x i)⁻¹ ≤ ∑ i, w i * (x i)⁻¹ := by
-  have := (convexOn_zpow (𝕜 := ℝ) (-1)).map_sum_le (t := Finset.univ) (w := w) (p := x)
-    (fun i _ => hw0 i) hw1 (fun i _ => hx i)
+/-- **Jensen for the inverse on a finite set:** `(∑_{i ∈ t} uᵢ xᵢ)⁻¹ ≤ ∑_{i ∈ t} uᵢ xᵢ⁻¹` for
+weights `u ≥ 0` summing to `1` over `t` and `x > 0`. -/
+theorem inv_finset_sum_mul_le {κ : Type*} (t : Finset κ) {u x : κ → ℝ} (hu0 : ∀ i, 0 ≤ u i)
+    (hu1 : ∑ i ∈ t, u i = 1) (hx : ∀ i, 0 < x i) :
+    (∑ i ∈ t, u i * x i)⁻¹ ≤ ∑ i ∈ t, u i * (x i)⁻¹ := by
+  have := (convexOn_zpow (𝕜 := ℝ) (-1)).map_sum_le (t := t) (w := u) (p := x)
+    (fun i _ => hu0 i) hu1 (fun i _ => hx i)
   simpa [smul_eq_mul] using this
 
 /-- A probability vector has a positive sum against a positive function. -/
@@ -268,7 +270,7 @@ theorem integrable_sum_mul_comp
   · calc _ ≤ ∑ i, w i * (A * Real.exp (1 * |g i ω|)) := Finset.sum_le_sum fun i _ =>
           mul_le_mul_of_nonneg_left (by simpa using hA (g i ω)) (hw0 i)
       _ = _ := by rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
-  · calc _ ≤ ∑ i, w i * (φ (g i ω))⁻¹ := inv_sum_mul_le hw0 hw1 fun i => hφ _
+  · calc _ ≤ ∑ i, w i * (φ (g i ω))⁻¹ := inv_finset_sum_mul_le Finset.univ hw0 hw1 fun i => hφ _
       _ ≤ ∑ i, w i * (B * Real.exp (1 * |g i ω|)) := Finset.sum_le_sum fun i _ =>
           mul_le_mul_of_nonneg_left (by simpa using hB (g i ω)) (hw0 i)
       _ = _ := by rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring

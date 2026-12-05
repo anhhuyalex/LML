@@ -119,7 +119,7 @@ theorem leafLabel_cons_succ {r : ℕ} (lab : (p : ℕ) → (Fin p → ℕ) → �
       leafLabel (fun p γ k => lab (p + 1) (Fin.cons n γ) k) β i := by
   simp only [leafLabel_def]
   simp only [Fin.cons_succ, Fin.val_succ]
-  rw [take_succ_cons n β i _ i.isLt.le]
+  rw [take_succ_cons n β i i.isLt.le]
 
 /-- Reindexing the replicas does not change the replica sum. -/
 theorem replicaSum_congr_equiv (r : ℕ) {ι ι' : Type*} [Fintype ι] [Fintype ι'] (e : ι' ≃ ι)
@@ -444,7 +444,6 @@ theorem sum_replicaSum_tilt_pattern (r n : ℕ) (σ ζ : ℕ → ℝ) (t : ℝ)
         (fun l l' => prefixOverlap (α l) (α l')) = P := by
       refine ⟨fun h => funext fun l => funext fun l' => Fin.ext (h l l'), fun h l l' => ?_⟩
       rw [← h]
-    beta_reduce
     rw [Finset.prod_congr rfl fun l _ => hweight l (α l), Finset.prod_mul_distrib,
       Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     by_cases h : (fun l l' => prefixOverlap (α l) (α l')) = P
@@ -518,20 +517,17 @@ theorem replicaGibbs_eq_div (r n : ℕ) (σ ζ : ℕ → ℝ) (t : ℝ)
   rw [ENNReal.mul_div_mul_left _ _ (pow_ne_zero n hc0) (ENNReal.pow_ne_top hct)]
   rfl
 
-/-- A Gibbs average of a function of the overlap pattern bounded by `C` is bounded by `C` when
-the total mass is positive and finite. -/
+/-- A Gibbs average of a function of the overlap pattern bounded by `C` is bounded by `C`. No
+assumption on the total mass is needed: in `ℝ≥0∞`, `a ≤ C Zⁿ` gives `a / Zⁿ ≤ C` also when `Z` is
+`0` or `∞`. -/
 theorem replicaGibbs_le (r n : ℕ) (σ : ℕ → ℝ) (t : ℝ)
     (F : (Fin n → Fin n → Fin (r + 1)) → ℝ≥0∞) (C : ℝ≥0∞) (hf : ∀ P, F P ≤ C)
-    (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ)
-    (h0 : ∑' α : Fin r → ℕ, cascadeBranchWeight u α *
-      ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i)) ≠ 0)
-    (ht : ∑' α : Fin r → ℕ, cascadeBranchWeight u α *
-      ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i)) ≠ ∞) :
+    (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (lab : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ) :
     replicaGibbs r n σ t F u lab ≤ C := by
   simp only [replicaGibbs_def]
   set Z := ∑' α : Fin r → ℕ, cascadeBranchWeight u α *
     ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab α i)) with hZ
-  rw [ENNReal.div_le_iff (pow_ne_zero n h0) (ENNReal.pow_ne_top ht)]
+  refine ENNReal.div_le_of_le_mul ?_
   calc ∑' α : Fin n → Fin r → ℕ, (∏ l, cascadeBranchWeight u (α l) *
         ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel lab (α l) i))) *
         F (fun l l' => prefixOverlap (α l) (α l'))

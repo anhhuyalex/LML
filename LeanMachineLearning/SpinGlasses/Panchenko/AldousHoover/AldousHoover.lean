@@ -64,20 +64,22 @@ theorem measurable_reindex {ι κ : Type*} {X : κ → Ω → E} (hX : ∀ c, Me
 
 section Subarray
 
-/-- **Eq. (1.89).** Along any injection `ι : ℕ → ℕ` of the vertices a weakly exchangeable array has
-the same law: `(s (c.map ι))_c =_d (s c)_c`. -/
-theorem identDistrib_map_of_weakly_exchangeable [IsFiniteMeasure P] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
-    {ι : ℕ → ℕ} (hι : Injective ι) :
+/-- **Eq. (1.89).** Along any injection `ι : T → T` of the vertices a weakly exchangeable array has
+the same law: `(s (c.map ι))_c =_d (s c)_c`. The vertex type `T` is arbitrary. -/
+theorem identDistrib_map_of_weakly_exchangeable {T : Type*} {s : Sym2 T → Ω → E} [IsFiniteMeasure P]
+    (hs : ∀ c, Measurable (s c))
+    (hexch : ∀ e : T ≃ T, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
+    {ι : T → T} (hι : Injective ι) :
     IdentDistrib (fun ω c => s (Sym2.map ι c) ω) (fun ω c => s c ω) P P := by
-  have hm : ∀ ι : ℕ → ℕ, AEMeasurable (fun ω (c : Sym2 ℕ) => s (c.map ι) ω) P := fun ι =>
-    (measurable_pi_iff.2 fun c : Sym2 ℕ => hs (c.map ι)).aemeasurable
-  refine (identDistrib_iff_forall_finset_identDistrib (X := fun (c : Sym2 ℕ) ω => s (c.map ι) ω)
+  classical
+  have hm : ∀ ι : T → T, AEMeasurable (fun ω (c : Sym2 T) => s (c.map ι) ω) P := fun ι =>
+    (measurable_pi_iff.2 fun c : Sym2 T => hs (c.map ι)).aemeasurable
+  refine (identDistrib_iff_forall_finset_identDistrib (X := fun (c : Sym2 T) ω => s (c.map ι) ω)
     (Y := s) (hm ι) (measurable_pi_iff.2 hs).aemeasurable).2 fun J => ?_
-  obtain ⟨e, he⟩ := exists_equiv_comp_eq (T := ℕ) (ι := J.biUnion Sym2.toFinset)
-    (a := fun v => ι v) (b := fun v => (v : ℕ)) (hι.comp Subtype.val_injective)
+  obtain ⟨e, he⟩ := Equiv.Perm.exists_extending_pair (β := T) (α := J.biUnion Sym2.toFinset)
+    (f := fun v => ι v) (g := fun v => (v : T)) (hι.comp Subtype.val_injective)
     Subtype.val_injective
-  have hu : Measurable fun (ξ : Sym2 ℕ → E) (c : J) => ξ (c.1.map ι) :=
+  have hu : Measurable fun (ξ : Sym2 T → E) (c : J) => ξ (c.1.map ι) :=
     measurable_pi_iff.2 fun c => measurable_pi_apply _
   have h := (hexch e).comp hu
   have hc : ∀ c : J, (c.1.map ι).map e = c.1 := fun c => by
@@ -132,7 +134,7 @@ theorem exists_enum_of_infinite {V : Set ℕ} (hV : V.Infinite) {j j' : ℕ} (hj
 /-- Exhaustion of the cells with both vertices in `range W` (other than `{W 0, W 1}`) by the cells
 of the first `n + 2` vertices.  Comparing two enumerations `W`, `W'` that agree at `0, 1` gives the
 core of Lemma 1.6. -/
-private theorem condExp_cells_ae_eq [IsProbabilityMeasure P] [StandardBorelSpace E] [Nonempty E]
+private theorem condExp_cells_ae_eq [IsFiniteMeasure P] [StandardBorelSpace E] [Nonempty E]
     (hs : ∀ c, Measurable (s c))
     (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     {W W' : ℕ → ℕ} (hW : Injective W) (hW' : Injective W') (h0 : W 0 = W' 0) (h1 : W 1 = W' 1)
@@ -167,8 +169,8 @@ private theorem condExp_cells_ae_eq [IsProbabilityMeasure P] [StandardBorelSpace
     (by rw [hU W hW _ rfl, hU W' hW' s(W 0, W 1) (by rw [h0, h1])]
         exact fun c ⟨h1, h2⟩ => ⟨h1, fun v hv => hsub (h2 v hv)⟩)
     hf hfb (t := s(W 0, W 1)) fun n => by
-      obtain ⟨e, he⟩ := exists_equiv_comp_eq (T := ℕ) (ι := Fin (n + 2))
-        (a := fun i => W i) (b := fun i => W' i) (hW.comp Fin.val_injective)
+      obtain ⟨e, he⟩ := Equiv.Perm.exists_extending_pair (β := ℕ) (α := Fin (n + 2))
+        (f := fun i => W i) (g := fun i => W' i) (hW.comp Fin.val_injective)
         (hW'.comp Fin.val_injective)
       have h := (hexch e).comp
         (u := fun ξ : Sym2 ℕ → E => (fun p : κ n => ξ (p.1.map W), ξ s(W 0, W 1)))
@@ -191,7 +193,7 @@ cells with both vertices in `V` except `{j, j'}`, but not `{j, j'}` itself, know
 `C` is as good as knowing all the other entries for predicting `s {j, j'}`:
 `P[f (s {j, j'}) | F_C] = P[f (s {j, j'}) | F_{c ≠ {j, j'}}]` almost surely, for every bounded
 measurable `f`. -/
-theorem condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable [IsProbabilityMeasure P]
+theorem condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable [IsFiniteMeasure P]
     [StandardBorelSpace E] [Nonempty E] (hs : ∀ c, Measurable (s c))
     (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     {V : Set ℕ} (hV : V.Infinite) {j j' : ℕ} (hjj' : j ≠ j') (hj : j ∈ V) (hj' : j' ∈ V)
@@ -220,7 +222,7 @@ pair `{j, j'}` of vertices of an infinite vertex set `V` all of whose other cell
 weakly exchangeable array the entries `s (l i)` are conditionally independent given
 `F_K = σ(s c : c ∈ K)`: `P[∏ f i (s (l i)) | F_K] = ∏ P[f i (s (l i)) | F_K]` almost surely, for
 bounded measurable `f i`. -/
-theorem condExp_prod_comp_eq_prod_condExp_of_weakly_exchangeable [IsProbabilityMeasure P]
+theorem condExp_prod_comp_eq_prod_condExp_of_weakly_exchangeable [IsFiniteMeasure P]
     [StandardBorelSpace E] [Nonempty E] (hs : ∀ c, Measurable (s c))
     (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     {K : Set (Sym2 ℕ)} {ι : Type*} (t : Finset ι) (l : ι → Sym2 ℕ) (hl : InjOn l t)
@@ -326,7 +328,8 @@ theorem identDistrib_vertexPair {κ : ℕ → ℕ → ℕ}
     {a b : ℕ} (hab : a ≠ b) :
     IdentDistrib (fun ω => ((S a ω, S b ω), Z s(a, b) ω))
       (fun ω => ((S 0 ω, S 1 ω), Z s(0, 1) ω)) P P := by
-  obtain ⟨π, hπ⟩ := exists_equiv_comp_eq (T := ℕ) (ι := Fin 2) (a := ![0, 1]) (b := ![a, b])
+  obtain ⟨π, hπ⟩ := Equiv.Perm.exists_extending_pair (β := ℕ) (α := Fin 2) (f := ![0, 1])
+    (g := ![a, b])
     (fun i j h => by fin_cases i <;> fin_cases j <;> simp_all)
     (fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [hab.symm])
   have hπ0 : π 0 = a := by simpa using hπ 0
@@ -336,15 +339,11 @@ theorem identDistrib_vertexPair {κ : ℕ → ℕ → ℕ}
     (by fun_prop)
   simpa [Function.comp_def, Sym2.map_mk, hπ0, hπ1] using h
 
-/-- The even numbers are the range of `m ↦ 2 * m`. -/
-theorem range_two_mul : range (fun m : ℕ => 2 * m) = {x : ℕ | x % 2 = 0} := by
-  ext x
-  exact ⟨fun ⟨m, hm⟩ => by have : 2 * m = x := hm; simp only [mem_ofPred_eq]; omega,
-    fun h => ⟨x / 2, show 2 * (x / 2) = x by simp only [mem_ofPred_eq] at h; omega⟩⟩
-
 /-- The even numbers form an infinite set. -/
-theorem infinite_even : Set.Infinite {x : ℕ | x % 2 = 0} :=
-  range_two_mul ▸ infinite_range_of_injective fun m n h => by simpa using h
+theorem infinite_even : Set.Infinite {x : ℕ | x % 2 = 0} := by
+  have h := infinite_range_of_injective (f := fun m : ℕ => 2 * m) fun m n h => by simpa using h
+  rw [range_two_mul] at h
+  simpa only [Nat.even_iff] using h
 
 /-- The even numbers together with two odd ones form an infinite set. -/
 theorem infinite_vertexSet (a b : ℕ) :
@@ -389,7 +388,7 @@ theorem cells_vertexData_subset {κ : ℕ → ℕ → ℕ} (hκ0 : ∀ a, κ a 0
 /-- **The entry of a pair of odd vertices, given all the vertex arrays.**  For distinct `a, b`,
 the conditional law of the entry `{2 a + 1, 2 b + 1}` given all the vertex arrays `S` depends only
 on `(S a, S b)`, through the same kernel `ν` for every pair (second half of Eq. (1.94)). -/
-theorem condExp_vertexData_ae_eq_integral [IsProbabilityMeasure P] [StandardBorelSpace E]
+theorem condExp_vertexData_ae_eq_integral [IsFiniteMeasure P] [StandardBorelSpace E]
     [Nonempty E] (hs : ∀ c, Measurable (s c))
     (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     {κ : ℕ → ℕ → ℕ} (hκ0 : ∀ a, κ a 0 = 2 * a + 1) (hκ1 : ∀ a m, κ a (m + 1) = 2 * m)
@@ -441,7 +440,7 @@ theorem condExp_vertexData_ae_eq_integral [IsProbabilityMeasure P] [StandardBore
   exact h1.trans h2
 
 /-- An orientation of an off-diagonal cell has distinct endpoints. -/
-lemma ne_of_mk_eq {c : Sym2 ℕ} (hc : ¬ c.IsDiag) {p : ℕ × ℕ} (hp : s(p.1, p.2) = c) :
+lemma ne_of_mk_eq {α : Type*} {c : Sym2 α} (hc : ¬ c.IsDiag) {p : α × α} (hp : s(p.1, p.2) = c) :
     p.1 ≠ p.2 := fun h => hc (by rw [← hp, h]; exact Sym2.mk_isDiag_iff.2 rfl)
 
 /-- **Eq. (1.94) for the vertex arrays.**  Given all the vertex arrays `S`, the entries `Z c`
@@ -505,7 +504,7 @@ omit [Countable D] in
 coordinate law of a Markov kernel `K (Θ q)` (the product over `c` of these laws), then the vertex
 data and the coded cells have the joint law `μ.map Θ ⊗ₘ K`. -/
 theorem map_codedCells_eq_compProd {α γ Ξ : Type*} [MeasurableSpace α] [MeasurableSpace γ]
-    [MeasurableSpace Ξ] {μ : Measure α} [IsProbabilityMeasure μ] {ν : Measure γ}
+    [MeasurableSpace Ξ] {μ : Measure α} [SFinite μ] {ν : Measure γ}
     [IsProbabilityMeasure ν] (Θ : α → Ξ) (hΘ : Measurable Θ) (g : D → α × γ → F)
     (hg : ∀ c, Measurable (g c)) (K : Kernel Ξ (D → F)) [IsMarkovKernel K]
     (hae : ∀ᵐ q ∂μ, Measure.infinitePi (fun c => ν.map fun y => g c (q, y)) = K (Θ q)) :
@@ -769,19 +768,23 @@ theorem exists_aldousHoover_representation [IsProbabilityMeasure P] [StandardBor
   exact hodd.trans key
 
 /-- **The converse of the Aldous–Hoover theorem.**  Every array of the form
-`T η (l, l') = if l = l' then g (w, u_l) else f (w, u_l, u_{l'}, x_{l, l'})`, with `f` symmetric in
-its middle arguments and `w`, `(u_l)`, `(x_{l, l'})` independent and uniform, is weakly
-exchangeable: relabelling the vertices by `e` relabels the noise `(u_l)` and `(x_c)`, whose law is
-invariant (`MeasureTheory.Measure.infinitePi_map_comp_equiv`). -/
-theorem identDistrib_aldousHoover_comp_equiv {g : I × I → E} {f : I × I × I × I → E}
-    (hg : Measurable g) (hf : Measurable f) (T : (I × (ℕ → I)) × (Sym2 ℕ → I) → ℕ × ℕ → E)
+`T η (l, l') = if l = l' then g (w, u_l) else f (w, u_l, u_{l'}, x_{l, l'})`, with
+`w ∼ μ`, `u_l ∼ ν` and `x_c ∼ ρ` all independent, is weakly exchangeable: relabelling the vertices
+by `e` relabels the noise `(u_l)` and `(x_c)`, whose law is invariant
+(`MeasureTheory.Measure.infinitePi_map_comp_equiv`). The vertex type and the three laws are
+arbitrary (`μ` s-finite, `ν` and `ρ` probability measures), and `f` need not be symmetric;
+Panchenko's statement is the case of `ℕ` and uniform noise. -/
+theorem identDistrib_aldousHoover_comp_equiv {α γ δ ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace γ] [MeasurableSpace δ] [DecidableEq ι] {μ : Measure α} [SFinite μ]
+    {ν : Measure γ} [IsProbabilityMeasure ν] {ρ : Measure δ} [IsProbabilityMeasure ρ]
+    {g : α × γ → E} {f : α × γ × γ × δ → E} (hg : Measurable g) (hf : Measurable f)
+    (T : (α × (ι → γ)) × (Sym2 ι → δ) → ι × ι → E)
     (hT : ∀ η p, T η p = if p.1 = p.2 then g (η.1.1, η.1.2 p.1)
-      else f (η.1.1, η.1.2 p.1, η.1.2 p.2, η.2 s(p.1, p.2))) (e : ℕ ≃ ℕ) :
-    IdentDistrib (fun η (p : ℕ × ℕ) => T η (e p.1, e p.2)) T
-      (((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))).prod
-        (Measure.infinitePi fun _ : Sym2 ℕ => (volume : Measure I)))
-      (((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))).prod
-        (Measure.infinitePi fun _ : Sym2 ℕ => (volume : Measure I))) := by
+      else f (η.1.1, η.1.2 p.1, η.1.2 p.2, η.2 s(p.1, p.2))) (e : ι ≃ ι) :
+    IdentDistrib (fun η (p : ι × ι) => T η (e p.1, e p.2)) T
+      ((μ.prod (Measure.infinitePi fun _ : ι => ν)).prod (Measure.infinitePi fun _ : Sym2 ι => ρ))
+      ((μ.prod (Measure.infinitePi fun _ : ι => ν)).prod
+        (Measure.infinitePi fun _ : Sym2 ι => ρ)) := by
   have hTm : Measurable T := measurable_pi_iff.2 fun p => by
     simp_rw [hT]
     by_cases h : p.1 = p.2
@@ -793,10 +796,10 @@ theorem identDistrib_aldousHoover_comp_equiv {g : I × I → E} {f : I × I × I
         (((measurable_pi_apply p.1).comp (measurable_snd.comp measurable_fst)).prodMk
         (((measurable_pi_apply p.2).comp (measurable_snd.comp measurable_fst)).prodMk
         ((measurable_pi_apply s(p.1, p.2)).comp measurable_snd))))
-  have hρ := ((MeasurePreserving.id (volume : Measure I)).prod
-    (Measure.measurePreserving_comp_equiv_infinitePi (volume : Measure I) e)).prod
-    (Measure.measurePreserving_comp_equiv_infinitePi (volume : Measure I) (Equiv.sym2Congr e))
-  have hcomp : (fun η (p : ℕ × ℕ) => T η (e p.1, e p.2)) =
+  have hρ := ((MeasurePreserving.id μ).prod
+    (Measure.measurePreserving_comp_equiv_infinitePi ν e)).prod
+    (Measure.measurePreserving_comp_equiv_infinitePi ρ (Equiv.sym2Congr e))
+  have hcomp : (fun η (p : ι × ι) => T η (e p.1, e p.2)) =
       T ∘ Prod.map (Prod.map id (· ∘ e)) (· ∘ Equiv.sym2Congr e) := by
     funext η p
     simp only [hT, comp_apply, Prod.map_fst, Prod.map_snd, id_eq, e.apply_eq_iff_eq,

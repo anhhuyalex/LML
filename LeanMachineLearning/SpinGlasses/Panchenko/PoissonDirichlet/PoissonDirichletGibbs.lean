@@ -534,7 +534,7 @@ theorem measurable_gaussian_gibbs_replica_guard_of_index
 /-- The fixed-index Gaussian-marked Gibbs replica observable is jointly measurable in
 block counts, masses and Gaussian marks. The guard avoids dependent active index types. -/
 theorem measurable_gaussian_gibbs_replica_guard
-    {J : Type*} [Fintype J] [DecidableEq (ℕ × ℕ)]
+    {J : Type*} [Fintype J]
     (t : ℝ) (r₀ : J) (f : (J → J → ℝ) → ℝ) :
     Measurable fun zg : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℕ → ℝ) =>
       ∑' σ : J → ℕ × ℕ,

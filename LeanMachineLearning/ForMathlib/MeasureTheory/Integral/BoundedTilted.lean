@@ -828,6 +828,93 @@ theorem abs_integral_tilted_le {α : Type*} [MeasurableSpace α] {μ : Measure �
   simpa only [Real.norm_eq_abs] using norm_integral_tilted_le_of_ae_norm_le (Y := Y) (M := M)
     he (ae_of_all _ fun a => by simpa only [Real.norm_eq_abs] using hY a)
 
+/-- **A bounded change of the potential moves a tilted average little.** For a probability
+measure `ν`, a measurable `e` with `|e| ≤ δ` and an observable with `|Y| ≤ D`,
+`|∫ Y d(ν.tilted e) - ∫ Y dν| ≤ 2 D (exp (2δ) - 1)`. The proof writes the difference as
+`(∫ (exp e - Z) (Y - ∫ Y dν) dν) / Z` with `Z = ∫ exp e dν ≥ exp (-δ)`. -/
+theorem abs_integral_tilted_sub_integral_le {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    [IsProbabilityMeasure ν] {e Y : α → ℝ} (he : Measurable e) (hY : AEStronglyMeasurable Y ν)
+    {δ D : ℝ} (heδ : ∀ a, |e a| ≤ δ) (hYD : ∀ a, |Y a| ≤ D) :
+    |∫ a, Y a ∂(ν.tilted e) - ∫ a, Y a ∂ν| ≤ 2 * D * (Real.exp (2 * δ) - 1) := by
+  have := nonempty_of_isProbabilityMeasure ν
+  have hYi : Integrable Y ν := Integrable.of_bound hY D (ae_of_all _ fun a => (hYD a))
+  have hexi : Integrable (fun a => Real.exp (e a)) ν :=
+    integrable_exp_of_ae_le he.aemeasurable (ae_of_all _ fun a => le_of_abs_le (heδ a))
+  set Z := ∫ a, Real.exp (e a) ∂ν with hZdef
+  set c := ∫ a, Y a ∂ν with hcdef
+  have hlo : ∀ a, Real.exp (-δ) ≤ Real.exp (e a) := fun a =>
+    Real.exp_le_exp.2 (neg_le_of_abs_le (heδ a))
+  have hhi : ∀ a, Real.exp (e a) ≤ Real.exp δ := fun a => Real.exp_le_exp.2 (le_of_abs_le (heδ a))
+  have hZlo : Real.exp (-δ) ≤ Z := by
+    calc Real.exp (-δ) = ∫ _a, Real.exp (-δ) ∂ν := by simp
+      _ ≤ Z := integral_mono (integrable_const _) hexi hlo
+  have hZhi : Z ≤ Real.exp δ := by
+    calc Z ≤ ∫ _a, Real.exp δ ∂ν := integral_mono hexi (integrable_const _) hhi
+      _ = Real.exp δ := by simp
+  have hZ0 : 0 < Z := (Real.exp_pos _).trans_le hZlo
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hYD (Classical.arbitrary α))
+  have hc : |c| ≤ D := by
+    simpa using norm_integral_le_of_norm_le_const (μ := ν) (f := Y)
+      (ae_of_all _ fun a => (Real.norm_eq_abs _).trans_le (hYD a))
+  have hbd : ∀ a, |(Real.exp (e a) - Z) * (Y a - c)| ≤ (Real.exp δ - Real.exp (-δ)) * (2 * D) :=
+    fun a => by
+      rw [abs_mul]
+      refine mul_le_mul ?_ ?_ (abs_nonneg _) (by linarith [hlo a, hhi a])
+      · exact abs_sub_le_iff.2 ⟨by linarith [hhi a], by linarith [hlo a]⟩
+      · exact (abs_sub _ _).trans (by linarith [hYD a])
+  have hprod : Integrable (fun a => (Real.exp (e a) - Z) * (Y a - c)) ν :=
+    Integrable.of_bound ((he.exp.sub_const Z).aestronglyMeasurable.mul
+      (hY.sub aestronglyMeasurable_const)) _ (ae_of_all _ hbd)
+  have hdiff : ∫ a, Y a ∂(ν.tilted e) - c = (∫ a, (Real.exp (e a) - Z) * (Y a - c) ∂ν) / Z := by
+    have hYe : Integrable (fun a => Y a * Real.exp (e a)) ν :=
+      Integrable.of_bound (hY.mul he.exp.aestronglyMeasurable) (D * Real.exp δ)
+        (ae_of_all _ fun a => by
+          rw [Real.norm_eq_abs, abs_mul, Real.abs_exp]
+          exact mul_le_mul (hYD a) (hhi a) (Real.exp_pos _).le hD0)
+    have : ∫ a, (Real.exp (e a) - Z) * (Y a - c) ∂ν = ∫ a, Y a * Real.exp (e a) ∂ν - c * Z := by
+      have h1 : ∀ a, (Real.exp (e a) - Z) * (Y a - c) =
+          Y a * Real.exp (e a) - (c * Real.exp (e a) + Z * Y a - Z * c) := fun a => by ring
+      have h2 : Integrable (fun a => c * Real.exp (e a) + Z * Y a) ν :=
+        (hexi.const_mul c).add (hYi.const_mul Z)
+      have h3 : Integrable (fun a => c * Real.exp (e a) + Z * Y a - Z * c) ν :=
+        h2.sub (integrable_const _)
+      simp_rw [h1]
+      rw [integral_sub hYe h3, integral_sub h2 (integrable_const _),
+        integral_add (hexi.const_mul c) (hYi.const_mul Z), integral_const_mul,
+        integral_const_mul, integral_const]
+      simp only [probReal_univ, smul_eq_mul, one_mul, ← hZdef, ← hcdef]
+      ring
+    rw [integral_tilted_eq_div, this, ← hZdef]
+    field_simp
+  rw [hdiff, abs_div, abs_of_pos hZ0, div_le_iff₀ hZ0]
+  calc |∫ a, (Real.exp (e a) - Z) * (Y a - c) ∂ν|
+      ≤ (Real.exp δ - Real.exp (-δ)) * (2 * D) := by
+        simpa using norm_integral_le_of_norm_le_const (μ := ν)
+          (ae_of_all _ fun a => (Real.norm_eq_abs (_ : ℝ)).trans_le (hbd a))
+    _ = 2 * D * (Real.exp (2 * δ) - 1) * Real.exp (-δ) := by
+        rw [show 2 * δ = δ + δ by ring, Real.exp_add, Real.exp_neg]
+        field_simp
+    _ ≤ 2 * D * (Real.exp (2 * δ) - 1) * Z := by
+        have hδ : 0 ≤ δ := (abs_nonneg _).trans (heδ (Classical.arbitrary α))
+        refine mul_le_mul_of_nonneg_left hZlo (mul_nonneg (by linarith) ?_)
+        linarith [Real.add_one_le_exp (2 * δ)]
+
+/-- **Two tilts of a probability measure by nearby potentials give nearby averages.** If
+`|ψ₁ - ψ₂| ≤ δ` and `|Y| ≤ D`, then the `ν.tilted ψ₁`- and `ν.tilted ψ₂`-averages of `Y` differ
+by at most `2 D (exp (2δ) - 1)`. -/
+theorem abs_integral_tilted_sub_integral_tilted_le {α : Type*} [MeasurableSpace α]
+    {ν : Measure α} [IsProbabilityMeasure ν] {ψ₁ ψ₂ Y : α → ℝ} (hψ₁ : Measurable ψ₁)
+    (hψ₂ : Measurable ψ₂) (hint : Integrable (fun a => Real.exp (ψ₂ a)) ν)
+    (hY : AEStronglyMeasurable Y ν) {δ D : ℝ} (hψ : ∀ a, |ψ₁ a - ψ₂ a| ≤ δ)
+    (hYD : ∀ a, |Y a| ≤ D) :
+    |∫ a, Y a ∂(ν.tilted ψ₁) - ∫ a, Y a ∂(ν.tilted ψ₂)| ≤ 2 * D * (Real.exp (2 * δ) - 1) := by
+  have := isProbabilityMeasure_tilted hint
+  have h : ν.tilted ψ₁ = (ν.tilted ψ₂).tilted (ψ₁ - ψ₂) := by
+    rw [tilted_tilted hint, add_sub_cancel]
+  rw [h]
+  exact abs_integral_tilted_sub_integral_le (hψ₁.sub hψ₂)
+    (hY.mono_ac (tilted_absolutelyContinuous ν ψ₂)) hψ hYD
+
 /-- Jensen's inequality for a family of square integrable vector-valued observables under a
 tilted probability measure. -/
 theorem sum_sq_norm_integral_tilted_le {α ι V : Type*} [MeasurableSpace α] [Fintype ι]

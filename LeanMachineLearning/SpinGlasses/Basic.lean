@@ -38,8 +38,9 @@ and proves the elementary properties of the central order parameter, the *overla
 ## Main declarations
 
 * `SpinGlasses.card_inv_mul_dotProduct_self_eq_one`: the self-overlap is `1` on the hypercube.
-* `SpinGlasses.abs_card_inv_mul_dotProduct_le_one`: the overlap is at most `1` in absolute value
-  when the coordinates lie in `[-1, 1]`.
+* `SpinGlasses.abs_inv_mul_dotProduct_le_one`, `SpinGlasses.abs_card_inv_mul_dotProduct_le_one`:
+  the overlap (normalized by any `c ≥ N`, or by `N`) is at most `1` in absolute value when the
+  coordinates lie in `[-1, 1]`.
 * `SpinGlasses.card_spin_configurations`: the hypercube has `2 ^ N` points.
 * `SpinGlasses.log_card_spin_configurations`: its entropy is `N * log 2`.
 
@@ -65,23 +66,33 @@ theorem card_inv_mul_dotProduct_self_eq_one [Nonempty ι] (σ : ι → ℝ) (hσ
   simp only [dotProduct, ← sq, hσ, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
   exact inv_mul_cancel₀ hN
 
-/-- **The overlap is at most one:** if all coordinates lie in `[-1, 1]` then
-`|N⁻¹ (σ ⬝ τ)| ≤ 1`. Each term `|σᵢ τᵢ|` is at most `1`, so no Cauchy-Schwarz is needed. -/
-theorem abs_card_inv_mul_dotProduct_le_one [Nonempty ι] (σ τ : ι → ℝ) (hσ : ∀ i, |σ i| ≤ 1)
-    (hτ : ∀ i, |τ i| ≤ 1) : |(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ)| ≤ 1 := by
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+/-- **A normalized dot product of vectors in the unit cube is at most one:** if all coordinates
+lie in `[-1, 1]` and `c ≥ N`, then `|c⁻¹ (σ ⬝ τ)| ≤ 1`. Each term `|σᵢ τᵢ|` is at most `1`, so no
+Cauchy-Schwarz is needed; `ι` may be empty. -/
+theorem abs_inv_mul_dotProduct_le_one {c : ℝ} (hc : (Fintype.card ι : ℝ) ≤ c) (σ τ : ι → ℝ)
+    (hσ : ∀ i, |σ i| ≤ 1) (hτ : ∀ i, |τ i| ≤ 1) : |c⁻¹ * (σ ⬝ᵥ τ)| ≤ 1 := by
   have hsum : |σ ⬝ᵥ τ| ≤ Fintype.card ι :=
     calc |σ ⬝ᵥ τ| ≤ ∑ i, |σ i * τ i| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _i : ι, (1 : ℝ) := Finset.sum_le_sum fun i _ => by
         rw [abs_mul]
         exact (mul_le_mul (hσ i) (hτ i) (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
       _ = Fintype.card ι := by simp
-  rw [abs_mul, abs_inv, Nat.abs_cast]
-  exact (inv_mul_le_iff₀ hN).2 (by simpa using hsum)
+  rcases (Nat.cast_nonneg (α := ℝ) (Fintype.card ι)).eq_or_lt with h0 | h0
+  · have : σ ⬝ᵥ τ = 0 := abs_nonpos_iff.1 (hsum.trans h0.symm.le)
+    simp [this]
+  · have hc0 : 0 < c := h0.trans_le hc
+    rw [abs_mul, abs_inv, abs_of_pos hc0]
+    exact (inv_mul_le_iff₀ hc0).2 (by simpa using hsum.trans hc)
+
+/-- **The overlap is at most one:** if all coordinates lie in `[-1, 1]` then
+`|N⁻¹ (σ ⬝ τ)| ≤ 1`; the case `c = N` of `abs_inv_mul_dotProduct_le_one`. -/
+theorem abs_card_inv_mul_dotProduct_le_one (σ τ : ι → ℝ) (hσ : ∀ i, |σ i| ≤ 1)
+    (hτ : ∀ i, |τ i| ≤ 1) : |(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ)| ≤ 1 :=
+  abs_inv_mul_dotProduct_le_one le_rfl σ τ hσ hτ
 
 /-- A normalized overlap of vectors in the unit cube differs from any `q ∈ [0,1]` by at most
 two.  This dimension-free form is reusable beyond Ising configurations. -/
-theorem abs_card_inv_mul_dotProduct_sub_le_two [Nonempty ι]
+theorem abs_card_inv_mul_dotProduct_sub_le_two
     (σ τ : ι → ℝ) (hσ : ∀ i, |σ i| ≤ 1) (hτ : ∀ i, |τ i| ≤ 1)
     (q : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
     |(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ) - q| ≤ 2 := by

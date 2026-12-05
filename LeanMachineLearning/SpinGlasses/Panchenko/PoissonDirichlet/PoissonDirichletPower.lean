@@ -23,7 +23,7 @@ open scoped ENNReal
 namespace SpinGlasses
 
 /-- **Power maps of the `ζ`-Poisson intensity.** -/
-theorem zetaPoissonMeasure_map_rpow {ζ e : ℝ} (hζ : 0 < ζ) (he : 0 < e) :
+theorem zetaPoissonMeasure_map_rpow {ζ e : ℝ} (he : 0 < e) :
     (zetaPoissonMeasure ζ).map (fun x : ℝ => x ^ e) = zetaPoissonMeasure (ζ / e) := by
   have hmeas : Measurable fun x : ℝ => x ^ e := measurable_id.pow_const e
   ext A hA

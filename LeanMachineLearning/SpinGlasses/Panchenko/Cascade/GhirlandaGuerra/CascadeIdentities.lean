@@ -178,7 +178,7 @@ theorem integral_cascadeSeries_eq (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p <
     hDlaw hu hlab t
   have hle : ∀ (F : (Fin n → Fin n → Fin (r + 1)) → ℝ≥0∞), (∀ P, F P ≤ ENNReal.ofReal M) →
       ∀ᵐ ω ∂P, replicaGibbs r n σ t F (u ω) (lab ω) ≤ ENNReal.ofReal M := fun F hF =>
-    ht.mono fun ω h => replicaGibbs_le r n σ t F _ hF _ _ h.1 h.2
+    ae_of_all _ fun ω => replicaGibbs_le r n σ t F _ hF _ _
   have hint : ∀ (F : (Fin n → Fin n → Fin (r + 1)) → ℝ≥0∞), (∀ P, F P ≤ ENNReal.ofReal M) →
       Integrable (fun ω => (replicaGibbs r n σ t F (u ω) (lab ω)).toReal) P := fun F hF => by
     refine integrable_toReal_of_lintegral_ne_top
@@ -271,7 +271,7 @@ theorem integral_cascadeEnergy (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
   have h0 := ae_cascadeMass_pos_finite_omega r ζ nu rate 𝔡 D u hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu
   have ht := ae_tiltedMass_pos_finite (P := P) r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD
     hDlaw hu hlab t
-  have hsym := fun i : Fin r => lintegral_cascadeGibbsAt_tilt_symm (P := P) r ζ σ t hζ0 hζ1 hmono
+  have hsym := fun i : Fin r => lintegral_cascadeGibbsAt_tilt_symm (P := P) r ζ σ t hζ0 hζ1
     nu rate hmu 𝔡 h𝔡 D hDm hD hDlaw u hu lab hlab n F C hC hf l₀ i
   have hid := identDistrib_cascadeGibbsAt_tilt (P := P) r ζ σ t hζ0 hζ1 nu rate hmu 𝔡 h𝔡 D hDm hD
     hDlaw u hu lab hlab n F l₀
@@ -556,7 +556,7 @@ theorem integral_cascade_ibp (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
     filter_upwards [hWgood] with ω ⟨h1, h2, h3⟩
     rw [Real.norm_eq_abs, hH0]
     exact abs_tsum_prod_div_mul_le (W := fun α => G (fun v => (D v ω).1) α *
-      Real.exp (g α (fun v => (D v ω).2))) h1 h2 h3 hM
+      Real.exp (g α (fun v => (D v ω).2))) h1 h3 hM
   have hQ0 : ∀ m, 0 ≤ Q m := fun m => by
     rw [hQ]
     refine Finset.sum_nonneg fun i _ => ?_
@@ -582,7 +582,7 @@ theorem integral_cascade_ibp (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
     filter_upwards [hWgood] with ω ⟨h1, h2, h3⟩
     rw [Real.norm_eq_abs, hH2]
     refine abs_tsum_prod_div_mul_le (W := fun α => G (fun v => (D v ω).1) α *
-      Real.exp (g α (fun v => (D v ω).2))) h1 h2 h3 fun τ => ?_
+      Real.exp (g α (fun v => (D v ω).2))) h1 h3 fun τ => ?_
     rw [abs_mul]
     exact mul_le_mul (hM _) (hb2 τ) (abs_nonneg _) ENNReal.toReal_nonneg
   obtain ⟨hsumE, hintE, hzeroE⟩ := integral_cascadeEnergy r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono
@@ -604,7 +604,7 @@ theorem integral_cascade_ibp (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
     filter_upwards [hWgood, hsumE] with ω ⟨h1, h2, h3⟩ hs
     rw [← hp1 ω, hH0]
     simp only [hGω, hgω, hΦ]
-    have hsb := summable_prod_div_mul (K := Fin n) h1 h2 h3 (Φ := fun τ => (F fun l l' =>
+    have hsb := summable_prod_div_mul (K := Fin n) h1 h3 (Φ := fun τ => (F fun l l' =>
       prefixOverlap (τ l) (τ l')).toReal) (M := C.toReal) fun τ => by
       have := hM τ
       rwa [hΦ] at this

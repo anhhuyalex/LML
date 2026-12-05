@@ -12,6 +12,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Ring
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Symmetric off-diagonal finite sums
@@ -42,6 +43,27 @@ theorem sum_sum_offDiag_eq_two_sum_lt {ι : Type*} [Fintype ι] [LinearOrder ι]
   rw [two_mul]
   congr 1
   exact Finset.sum_equiv (Equiv.prodComm ι ι) (by simp) fun p _ => hU _ _
+
+/-- Summing a function of the ordered pairs `a ≠ b` in either order. -/
+theorem sum_sum_erase_comm {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid M]
+    (g : ι → ι → M) :
+    ∑ a, ∑ b ∈ Finset.univ.erase a, g a b = ∑ b, ∑ a ∈ Finset.univ.erase b, g a b :=
+  Finset.sum_comm' fun _ _ => by simp [ne_comm]
+
+/-- A sum over all indices but one is bounded by the number of indices times a uniform bound. -/
+theorem abs_sum_erase_le {ι : Type*} [Fintype ι] [DecidableEq ι] {g : ι → ℝ} {D : ℝ}
+    (hg : ∀ a, |g a| ≤ D) (a : ι) :
+    |∑ b ∈ Finset.univ.erase a, g b| ≤ Fintype.card ι * D := by
+  refine ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.erase_subset a _) fun _ _ _ => abs_nonneg _)).trans ?_
+  simpa using Finset.sum_le_sum fun b (_ : b ∈ Finset.univ) => hg b
+
+/-- A sum over all indices but one, as a sum with the excluded index set to zero. -/
+theorem sum_erase_eq_sum_ite {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid M]
+    (g : ι → M) (a : ι) :
+    ∑ b ∈ Finset.univ.erase a, g b = ∑ b, if a = b then 0 else g b := by
+  rw [Finset.sum_ite, Finset.sum_const_zero, zero_add]
+  exact Finset.sum_congr (by ext; simp [eq_comm]) fun _ _ => rfl
 
 /-- Strictly ordered pairs, as a filtered finite sum or a sum over the subtype. -/
 theorem sum_filter_lt_eq_sum_subtype {ι M : Type*} [Fintype ι] [LinearOrder ι] [AddCommMonoid M]

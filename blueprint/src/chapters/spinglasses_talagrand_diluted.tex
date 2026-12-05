@@ -1,0 +1,648 @@
+\chapter{The Diluted SK Model (Talagrand, Chapter~6)}\label{chap:sg-talagrand-diluted}
+
+This chapter follows Chapter~6 of Michel Talagrand's \emph{Mean Field Models for Spin Glasses},
+Volume~I (Springer, 2011). In the diluted SK model each spin interacts with only a bounded number of
+other spins on average. The Hamiltonian (6.4) is a sum of a Poisson number of random functions
+$\theta_k$ of $p$ spins chosen at random, with $\gamma=\alpha p$ the mean number of terms containing a
+given spin. At high temperature, $16p\gamma\,\mathrm E S e^{4S}\le1$ (6.6), the Gibbs averages
+$\langle\sigma_i\rangle$ are asymptotically independent with a law $\mu_\gamma$ on $[-1,1]$. This law
+is the fixed point of a map $T$ that is a contraction for the Monge--Kantorovich transportation-cost
+distance (Theorem~6.3.1). The order parameter is therefore a probability measure, not a number as in
+Chapters~1--5.
+
+\begin{remark}[Status of this chapter]\label{rem:sg-tal:diluted-status}
+\talsource{Chapter~6}
+The formalization plan is \texttt{docs/SpinGlasses\_Talagrand\_DilutedSK\_formalization\_plan.md}.
+A node carries a ``leanok'' mark only after its Lean declaration compiles. Done so far: the
+model-free tools of the chapter. These are the transportation-cost distance with the properties
+Chapter~6 uses, including tensorization (Section~\ref{sec:sg-tal:diluted-transport}), the Poisson
+moments (A.64) (Section~\ref{sec:sg-tal:diluted-poisson}), and Lemmas~6.3.2, 6.3.3 and
+Exercise~6.3.5 on averages with prescribed means and bounded tilts
+(Section~\ref{sec:sg-tal:diluted-averages}). The model in per-clause form and the cavity identity
+(Section~\ref{sec:sg-tal:diluted-model}), and the deterministic Lemmas~6.2.4 and~6.2.5 with the
+decomposition (6.31)--(6.33) (Section~\ref{sec:sg-tal:diluted-pure-state}). Next: the rare event
+(6.25), Proposition~6.2.6 and Theorem~6.2.2. Not formalized, by design: Research
+Problems~6.4.2, 6.6.9, 6.7.1 and~6.7.2.
+\end{remark}
+
+\section{The transportation-cost distance (Talagrand (A.66))}\label{sec:sg-tal:diluted-transport}
+
+The book defines the distance in the appendix, (A.66), and uses it from Section~6.3 on. The Lean
+statements are model-free and live in
+\texttt{ForMathlib/MeasureTheory/Measure/TransportCost.lean}.
+
+\begin{definition}[Transport cost]\label{def:sg-tal:diluted-transport-cost}
+  \lean{MeasureTheory.transportCost, MeasureTheory.transportCost_le}
+  \leanok
+\talsource{Appendix, (A.66); Section~6.3}
+Let $c:\mathcal X\times\mathcal Y\to[0,\infty]$ be a cost, $\mu$ a measure on $\mathcal X$ and $\nu$
+a measure on $\mathcal Y$. A coupling of $\mu$ and $\nu$ is a measure $\pi$ on
+$\mathcal X\times\mathcal Y$ with marginals $\mu$ and $\nu$. The transport cost is
+\[
+  d_c(\mu,\nu)=\inf\Big\{\int c\,\mathrm d\pi : \pi\text{ a coupling of }\mu\text{ and }\nu\Big\}
+  \in[0,\infty].
+\]
+In particular $d_c(\mu,\nu)\le\int c\,\mathrm d\pi$ for every coupling $\pi$. When $c$ is the
+distance of a metric space this is the book's $d(\mu,\nu)=\inf\mathrm E\,d(X,Y)$.
+\end{definition}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-transport-cost-general}
+The book takes a compact metric space and probability measures. The Lean definition allows any
+measurable spaces, any cost with values in $[0,\infty]$ and any measures. If $\mu$ and $\nu$ have
+different total masses, there is no coupling and the cost is $+\infty$. Generality is kept on
+purpose: Section~6.4 uses the $\ell^1$ cost on $[-1,1]^k$ (6.68), and Section~6.6 uses an $L^1$
+cost on a space of densities (6.138).
+\end{remark}
+
+\begin{lemma}[Couplings from random variables]\label{lem:sg-tal:diluted-transport-coupling}
+  \lean{MeasureTheory.transportCost_le_lintegral}
+  \leanok
+  \uses{def:sg-tal:diluted-transport-cost}
+\talsource{Section~6.3, after (6.33)}
+If $X$ has law $\mu$ and $Y$ has law $\nu$ on the same probability space, and $c$ is jointly
+measurable, then $d_c(\mu,\nu)\le\mathrm E\,c(X,Y)$.
+\end{lemma}
+
+\begin{proof}
+The law of the pair $(X,Y)$ is a coupling of $\mu$ and $\nu$, and $\mathrm E\,c(X,Y)$ is the
+integral of $c$ against it.
+\end{proof}
+
+\begin{lemma}[Symmetry]\label{lem:sg-tal:diluted-transport-swap}
+  \lean{MeasureTheory.transportCost_swap, MeasureTheory.transportCost_le_swap}
+  \leanok
+  \uses{def:sg-tal:diluted-transport-cost}
+\talsource{Appendix, (A.66)}
+$d_{c'}(\nu,\mu)=d_c(\mu,\nu)$, where $c'(y,x)=c(x,y)$.
+\end{lemma}
+
+\begin{proof}
+The image of a coupling of $\mu$ and $\nu$ under $(x,y)\mapsto(y,x)$ is a coupling of $\nu$ and
+$\mu$ with the same cost. This gives one inequality; the other is the same argument with the roles
+exchanged.
+\end{proof}
+
+\begin{lemma}[Lipschitz test functions]\label{lem:sg-tal:diluted-transport-lipschitz}
+  \lean{MeasureTheory.ofReal_abs_integral_sub_le_of_coupling,
+    MeasureTheory.ofReal_abs_integral_sub_le_transportCost}
+  \leanok
+  \uses{def:sg-tal:diluted-transport-cost}
+\talsource{Appendix, (A.67), the easy inequality}
+Let $\mathcal X$ be a (pseudo-extended) metric space and $g:\mathcal X\to\mathbb R$ a
+$K$-Lipschitz function, integrable for $\mu$ and $\nu$. For every coupling $\pi$ of $\mu$ and $\nu$,
+\[
+  \Big|\int g\,\mathrm d\mu-\int g\,\mathrm d\nu\Big|\le K\int d(x,y)\,\mathrm d\pi(x,y).
+\]
+If $K\ne0$, then $|\int g\,\mathrm d\mu-\int g\,\mathrm d\nu|\le K\,d(\mu,\nu)$.
+\end{lemma}
+
+\begin{proof}
+Write both integrals against $\pi$: $\int g\,\mathrm d\mu-\int g\,\mathrm d\nu=\int(g(x)-g(y))\,
+\mathrm d\pi(x,y)$, and $|g(x)-g(y)|\le K d(x,y)$. Taking the infimum over $\pi$ gives the second
+statement.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-transport-lipschitz}
+The book's duality formula (A.67) says that $d(\mu,\nu)$ is the supremum of
+$\int f\,\mathrm d\mu-\int f\,\mathrm d\nu$ over $1$-Lipschitz $f$. Only the inequality ``$\ge$'' is
+formalized. The book says it does not use (A.67) ``in any essential way'', and Chapter~6 only needs
+this half. The hypothesis $K\ne0$ in the second statement is needed because the Lean statement
+allows measures of different masses. Take $g=1$, which is $0$-Lipschitz, and finite measures with
+$\mu(\mathcal X)\ne\nu(\mathcal X)$. The left side is $|\mu(\mathcal X)-\nu(\mathcal X)|>0$. There
+is no coupling, so the cost is $+\infty$, but in $[0,\infty]$ the product $0\cdot\infty$ is $0$.
+\end{remark}
+
+\begin{lemma}[Zero cost forces equality]\label{lem:sg-tal:diluted-transport-eq}
+  \lean{MeasureTheory.eq_of_transportCost_edist_eq_zero}
+  \leanok
+  \uses{lem:sg-tal:diluted-transport-lipschitz}
+\talsource{Appendix, after (A.67)}
+Let $\mu$ and $\nu$ be finite Borel measures on a (pseudo-extended) metric space. If
+$d(\mu,\nu)=0$, then $\mu=\nu$.
+\end{lemma}
+
+\begin{proof}
+For a closed set $F$ and $\delta>0$, the thickened indicator
+$x\mapsto\max(0,1-d(x,F)/\delta)$ is $\delta^{-1}$-Lipschitz and bounded by $1$, so by
+Lemma~\ref{lem:sg-tal:diluted-transport-lipschitz} it has the same integral for $\mu$ and $\nu$. As
+$\delta\downarrow0$ these functions decrease to the indicator of $F$, so by dominated convergence
+$\mu(F)=\nu(F)$. Closed sets form a $\pi$-system generating the Borel $\sigma$-algebra, and
+$\mu(\mathcal X)=\nu(\mathcal X)$, so $\mu=\nu$.
+\end{proof}
+
+\begin{lemma}[Gluing along the middle coordinate]\label{lem:sg-tal:diluted-transport-gluing}
+  \lean{MeasureTheory.map_compProd_prodMkLeft_snd, MeasureTheory.lintegral_compProd_prodMkLeft_snd}
+  \leanok
+\talsource{Appendix, (A.68)--(A.70)}
+Let $\pi$ be an s-finite measure on $\mathcal X\times\mathcal Y$ and $\kappa$ an s-finite kernel from
+$\mathcal Y$ to $\mathcal Z$. Let $\Gamma$ be the measure on $(\mathcal X\times\mathcal Y)\times
+\mathcal Z$ obtained by drawing $(x,y)$ from $\pi$ and then $z$ from $\kappa(y)$. The law of $(y,z)$
+under $\Gamma$ is $\pi_2\otimes\kappa$, where $\pi_2$ is the second marginal of $\pi$.
+\end{lemma}
+
+\begin{proof}
+For measurable $f\ge0$ on $\mathcal Y\times\mathcal Z$, both
+$\int f(y,z)\,\mathrm d\Gamma$ and $\int f\,\mathrm d(\pi_2\otimes\kappa)$ equal
+$\int\!\int f(y,z)\,\kappa(y,\mathrm dz)\,\mathrm d\pi(x,y)$. Apply this to indicators.
+\end{proof}
+
+\begin{theorem}[Triangle inequality]\label{thm:sg-tal:diluted-transport-triangle}
+  \lean{MeasureTheory.transportCost_edist_triangle}
+  \leanok
+  \uses{def:sg-tal:diluted-transport-cost, lem:sg-tal:diluted-transport-gluing}
+\talsource{Appendix, after (A.70); used in the proof of Theorem~6.4.1}
+On a second-countable standard Borel (pseudo-extended) metric space, for measures $\mu,\nu,\rho$
+with $\nu$ finite,
+\[
+  d(\mu,\rho)\le d(\mu,\nu)+d(\nu,\rho).
+\]
+\end{theorem}
+
+\begin{proof}
+Let $\pi_1$ couple $\mu$ and $\nu$, and $\pi_2$ couple $\nu$ and $\rho$. Both are finite, since
+their marginal $\nu$ is. Disintegrate $\pi_2=\nu\otimes\kappa$ with respect to its first
+coordinate; this needs a standard Borel space. Glue: draw $(x,y)$ from $\pi_1$ and then $z$ from
+$\kappa(y)$. By Lemma~\ref{lem:sg-tal:diluted-transport-gluing} the law of $(y,z)$ is $\pi_2$, and
+the law of $(x,y)$ is $\pi_1$. So the law of $(x,z)$ is a coupling of $\mu$ and $\rho$, and
+$d(x,z)\le d(x,y)+d(y,z)$ gives cost at most $\int d\,\mathrm d\pi_1+\int d\,\mathrm d\pi_2$. Take
+the infimum over $\pi_1$ and $\pi_2$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-transport-triangle}
+The book disintegrates both couplings with respect to the shared marginal $\mu_1$ and proves
+$d(\mu_2,\mu_3)\le d(\mu_1,\mu_2)+d(\mu_1,\mu_3)$, testing against continuous functions on a compact
+space. The Lean proof disintegrates one coupling with respect to the middle marginal, using
+Mathlib's conditional kernel on a standard Borel space, and needs no compactness. Only the measure
+in the middle has to be finite. The cost is the distance here; the same proof works for any cost
+satisfying a triangle inequality, but Chapter~6 has no such caller.
+\end{remark}
+
+\begin{theorem}[Tensorization]\label{thm:sg-tal:diluted-transport-pi}
+  \lean{MeasureTheory.transportCost_pi_le, MeasureTheory.transportCost_pi_le_sum_lintegral}
+  \leanok
+  \uses{def:sg-tal:diluted-transport-cost}
+\talsource{Section~6.4, (6.68)--(6.69)}
+Let $I$ be finite, and for each $i\in I$ let $\mu_i,\nu_i$ be probability measures and $c_i$ a
+measurable cost. For the additive cost $c(x,y)=\sum_ic_i(x_i,y_i)$ on the products,
+\[
+  d_c\Big(\bigotimes_i\mu_i,\bigotimes_i\nu_i\Big)\le\sum_id_{c_i}(\mu_i,\nu_i).
+\]
+\end{theorem}
+
+\begin{proof}
+For couplings $\pi_i$ of $\mu_i$ and $\nu_i$, the product $\bigotimes_i\pi_i$, rearranged as a
+measure on $\prod_i\mathcal X_i\times\prod_i\mathcal Y_i$, is a coupling of the products: the image
+of a product measure under coordinatewise maps is the product of the images. The integral of
+$\sum_ic_i$ against it is $\sum_i\int c_i\,\mathrm d\pi_i$, because each $\pi_j$ is a probability
+measure. Take the infimum over each $\pi_i$ separately; the infimum of the sum is the sum of the
+infima since the choices for different $i$ are independent.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-transport-pi}
+The book uses this for $\mu_\gamma^{\otimes k}$ on $[-1,1]^k$ with the $\ell^1$ distance (6.68),
+without stating it. The Lean statement allows different spaces, costs and measures in each
+coordinate. The probability hypothesis is needed: for finite measures of other masses, the integral
+of $c_i$ against the product coupling picks up the masses of the other factors.
+\end{remark}
+
+\section{Moments of the Poisson distribution (Talagrand (A.64))}\label{sec:sg-tal:diluted-poisson}
+
+The number of interaction terms containing a given spin is a Poisson random variable, and
+Chapter~6 uses its first three moments and its generating function. The Lean statements are in
+\texttt{ForMathlib/Probability/Distributions/Poisson/Moments.lean}, for the Poisson law
+$\mathrm{Po}(\lambda)$ on $\mathbb N$ with $\lambda\ge0$.
+
+\begin{lemma}[Chen--Stein identity]\label{lem:sg-tal:diluted-chen-stein}
+  \lean{ProbabilityTheory.lintegral_mul_poissonMeasure,
+    ProbabilityTheory.integrable_smul_poissonMeasure,
+    ProbabilityTheory.integral_smul_poissonMeasure, ProbabilityTheory.poissonWeight_succ_mul}
+  \leanok
+\talsource{Appendix, (A.64), used in Sections~6.2--6.5}
+Let $r$ have law $\mathrm{Po}(\lambda)$. For every $f:\mathbb N\to[0,\infty]$,
+$\mathrm E[r f(r)]=\lambda\,\mathrm E[f(r+1)]$. If $f$ takes values in a real Banach space and
+$f(r+1)$ is integrable, then $rf(r)$ is integrable and the same identity holds.
+\end{lemma}
+
+\begin{proof}
+With $p_n=e^{-\lambda}\lambda^n/n!$ one has $(n+1)p_{n+1}=\lambda p_n$. So
+$\sum_n n p_n f(n)=\sum_n (n+1)p_{n+1}f(n+1)=\lambda\sum_n p_nf(n+1)$, because the term $n=0$
+vanishes. In the Banach-space case the same computation is done with summable series, and the
+first equality also gives the summability of $n p_n\|f(n)\|$.
+\end{proof}
+
+\begin{corollary}[Moments]\label{cor:sg-tal:diluted-poisson-moments}
+  \lean{ProbabilityTheory.integral_id_poissonMeasure, ProbabilityTheory.integrable_id_poissonMeasure,
+    ProbabilityTheory.integral_descFactorial_two_poissonMeasure,
+    ProbabilityTheory.integrable_pow_natCast_poissonMeasure,
+    ProbabilityTheory.integral_sq_poissonMeasure, ProbabilityTheory.integral_cube_poissonMeasure,
+    ProbabilityTheory.poissonMeasure_ne_zero_le}
+  \leanok
+  \uses{lem:sg-tal:diluted-chen-stein}
+\talsource{Appendix, (A.64); Section~6.2, proof of Theorem~6.2.2; Section~6.4, (6.79) and (6.102)}
+Let $r$ have law $\mathrm{Po}(\lambda)$. All moments of $r$ are finite, and
+\[
+  \mathrm Er=\lambda,\quad \mathrm E\,r(r-1)=\lambda^2,\quad \mathrm Er^2=\lambda+\lambda^2,\quad
+  \mathrm Er^3=\lambda+3\lambda^2+\lambda^3,\quad \mathrm P(r\ne0)\le\lambda.
+\]
+\end{corollary}
+
+\begin{proof}
+Apply Lemma~\ref{lem:sg-tal:diluted-chen-stein} with $f=1$, then $f(n)=n-1$, then $f(n)=n$, then
+$f(n)=n^2$, expanding $(n+1)^2$ in the last case. For the last claim,
+$\mathbf 1_{\{r\ne0\}}\le r$. Finiteness of the moments follows by induction from the
+Banach-space form and $(n+1)^k\le2^{k-1}(n^k+1)$.
+\end{proof}
+
+\begin{corollary}[Generating function]\label{cor:sg-tal:diluted-poisson-pgf}
+  \lean{ProbabilityTheory.hasSum_pow_poissonMeasure, ProbabilityTheory.integrable_pow_poissonMeasure,
+    ProbabilityTheory.integral_pow_poissonMeasure,
+    ProbabilityTheory.integral_mul_pow_sub_one_poissonMeasure}
+  \leanok
+  \uses{lem:sg-tal:diluted-chen-stein}
+\talsource{Not stated in the book; planned for the Poisson-mean derivatives of Section~6.5}
+Let $r$ have law $\mathrm{Po}(\lambda)$ and $x\in\mathbb R$. Then
+$\mathrm Ex^r=e^{\lambda(x-1)}$ and $\mathrm E\,rx^{r-1}=\lambda e^{\lambda(x-1)}$.
+\end{corollary}
+
+\begin{proof}
+$\sum_n e^{-\lambda}(\lambda x)^n/n!=e^{-\lambda}e^{\lambda x}$. The second identity is
+Lemma~\ref{lem:sg-tal:diluted-chen-stein} with $f(n)=x^{n-1}$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-poisson}
+The book quotes (A.64) without proof. The Lean development derives everything from the
+Chen--Stein identity, which is also what Section~6.5 uses directly. The statements are for the
+Poisson law on $\mathbb N$. Mathlib's cast version $\mathrm{Po}(R,\lambda)$ on a semiring $R$ is
+not used, because no caller needs it.
+\end{remark}
+
+\section{Averages with prescribed means (Talagrand Lemmas 6.3.2 and 6.3.3)}\label{sec:sg-tal:diluted-averages}
+
+For $\mathbf x\in[-1,1]^I$ let $\lambda_{\mathbf x}$ be the product measure on $\{-1,1\}^I$ with
+$\int\eta_i\,\mathrm d\lambda_{\mathbf x}=x_i$. It gives $\eta$ the weight
+$\prod_i(1+x_i\eta_i)/2$. For $f:\{-1,1\}^I\to\mathbb R$ write
+$\langle f\rangle_{\mathbf x}=\sum_\eta\prod_i\frac{1+x_i\eta_i}2\,f(\eta)$ and
+$\Delta_if(\eta)=(f(\eta_i^+)-f(\eta_i^-))/2$, where $\eta_i^\pm$ replaces $\eta_i$ by $\pm1$. The
+Lean statements are model-free, for any finite index type $I$, in
+\texttt{ForMathlib/Algebra/BigOperators/HypercubeAverage.lean}. They write the sums explicitly and
+introduce no definition.
+
+\begin{lemma}[Talagrand Lemma~6.3.2]\label{lem:sg-tal:diluted-average-affine}
+  \lean{sum_prod_update_mul_eq, sum_prod_update_zero_mul_coord, prod_update_one_add_mul,
+    prod_update_sign, two_mul_sum_eq_sum_update_add, sum_prod_one_add_mul_div_two,
+    prod_one_add_mul_div_two_nonneg, abs_sum_prod_mul_le, sum_prod_mul_pos, abs_le_one_update}
+  \leanok
+\talsource{Section~6.3, Lemma~6.3.2, (6.53)--(6.54)}
+The weights are nonnegative and sum to $1$. The function $t\mapsto\langle f\rangle_{\mathbf x[i\mapsto t]}$
+is affine, with slope $\langle\Delta_if\rangle_{\mathbf x}$ for any $\mathbf x$:
+\[
+  \langle f\rangle_{\mathbf x[i\mapsto t]}=\langle f\rangle_{\mathbf x[i\mapsto0]}
+  +t\,\langle\eta_if\rangle_{\mathbf x[i\mapsto0]},\qquad
+  \langle\eta_if\rangle_{\mathbf x[i\mapsto0]}=\langle\Delta_if\rangle_{\mathbf x}.
+\]
+In particular $\partial_{x_i}\langle f\rangle_{\mathbf x}=\langle\Delta_if\rangle_{\mathbf x}$. If
+$|u|\le v$ pointwise then $|\langle u\rangle_{\mathbf x}|\le\langle v\rangle_{\mathbf x}$, and
+$\langle h\rangle_{\mathbf x}>0$ if $h>0$.
+\end{lemma}
+
+\begin{proof}
+The weight with $x_i$ replaced by $t$ is $(1+t\eta_i)$ times the weight with $x_i$ replaced by $0$,
+which gives the first identity. For the second, pair each $\eta$ with $\eta$ flipped at $i$: then
+$2\sum_\eta F(\eta)=\sum_\eta(F(\eta_i^+)+F(\eta_i^-))$. The weight at $\mathbf x[i\mapsto0]$ does not
+depend on $\eta_i$, and the weights at $\mathbf x$ of $\eta_i^+$ and $\eta_i^-$ add up to twice it,
+while $\Delta_if$ does not depend on $\eta_i$. The sum of the weights is
+$\prod_i\big(\frac{1+x_i}2+\frac{1-x_i}2\big)=1$ by the hypercube factorization.
+\end{proof}
+
+\begin{theorem}[Talagrand Lemma~6.3.3]\label{thm:sg-tal:diluted-ratio-lipschitz}
+  \lean{abs_div_sum_prod_sub_le, abs_div_sum_prod_update_sub_le, abs_div_sub_div_le_of_affine}
+  \leanok
+  \uses{lem:sg-tal:diluted-average-affine}
+\talsource{Section~6.3, Lemma~6.3.3 and (6.57)}
+Let $h>0$ and $g$ be functions on $\{-1,1\}^I$ with $|g|\le h$, and let $c_i\in\mathbb R$ with
+$|\Delta_ig|\le c_ih$ and $|\Delta_ih|\le c_ih$ for every $i$. Then for
+$\mathbf x,\mathbf y\in[-1,1]^I$,
+\[
+  \left|\frac{\langle g\rangle_{\mathbf x}}{\langle h\rangle_{\mathbf x}}
+  -\frac{\langle g\rangle_{\mathbf y}}{\langle h\rangle_{\mathbf y}}\right|
+  \le\sum_i2c_i|x_i-y_i|.
+\]
+\end{theorem}
+
+\begin{proof}
+First let $\mathbf x$ and $\mathbf y$ differ only in coordinate $i$, with values $t$ and $s$. By
+Lemma~\ref{lem:sg-tal:diluted-average-affine}, $\langle g\rangle=a+ub$ and $\langle h\rangle=c+ud$ as
+functions of the $i$-th mean $u$, where $b=\langle\Delta_ig\rangle$ and $d=\langle\Delta_ih\rangle$
+at any means, so $|b|,|d|\le c_i(c+sd)$. Also $|a+tb|\le c+td$. The identity
+\[
+  \frac{a+tb}{c+td}-\frac{a+sb}{c+sd}=\frac{(t-s)\big(b(c+td)-(a+tb)d\big)}{(c+td)(c+sd)}
+\]
+gives the bound $2c_i|t-s|$. In general, change the coordinates from $\mathbf x$ to $\mathbf y$ one
+at a time and use the triangle inequality.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-ratio-lipschitz}
+The book states Lemma~6.3.3 for the specific functions $g=\mathrm{Av}\,\varepsilon\mathcal E_r$ and
+$h=\mathrm{Av}\,\mathcal E_r$ of (6.49), as a bound $2S_je^{2S_j}$ on the partial derivatives, and
+integrates it in (6.57). The Lean statement is the integrated form for any $g,h$ satisfying the
+three hypotheses. These hypotheses hold for (6.49) with $c_i=S_je^{2S_j}$, by the argument in the
+book's proof, and that verification is done with the model (Milestone~D of the plan). The proof
+avoids derivatives: on one coordinate the ratio is a quotient of affine functions.
+\end{remark}
+
+\begin{lemma}[Talagrand Exercise~6.3.5]\label{lem:sg-tal:diluted-ratio-tilt}
+  \lean{MeasureTheory.abs_integral_mul_exp_div_sub_le,
+    MeasureTheory.abs_integral_mul_exp_div_sub_le_mul_exp,
+    MeasureTheory.abs_integral_tilted_sub_integral_le_mul, MeasureTheory.nonneg_of_ae_abs_le_mul,
+    MeasureTheory.nonneg_of_ae_abs_le}
+  \leanok
+\talsource{Section~6.3, Exercise~6.3.5}
+Let $\mu$ be any measure, $V\ge0$ integrable with $\int V\,\mathrm d\mu>0$, $|U|\le QV$ and
+$|W|\le S$ almost everywhere. Then
+\[
+  \left|\frac{\int Ue^W\,\mathrm d\mu}{\int Ve^W\,\mathrm d\mu}
+  -\frac{\int U\,\mathrm d\mu}{\int V\,\mathrm d\mu}\right|
+  \le Q\big(e^{2S}-1\big)\le 2QSe^{2S}.
+\]
+In particular, if $\mu$ is a probability measure and $|Y|\le Q$, the average of $Y$ under $\mu$
+tilted by $W$ differs from its $\mu$-average by at most $Q(e^{2S}-1)$.
+\end{lemma}
+
+\begin{proof}
+Write $A=\int Ve^W$ and $B=\int V$. Then
+$\frac{\int Ue^W}{A}-\frac{\int U}{B}=\frac{1}{AB}\int U\,(Be^W-A)$. Both $Be^{W(x)}$ and $A$ lie in
+$[e^{-S}B,e^SB]$, so $|Be^W-A|\le(e^S-e^{-S})B$ and the integral is at most $Q(e^S-e^{-S})B^2$ in
+absolute value. Since $A\ge e^{-S}B$, the ratio is at most $Q(e^S-e^{-S})e^S=Q(e^{2S}-1)$. Finally
+$e^{2S}-1\le2Se^{2S}$. The hypothesis $\int V>0$ gives $Q\ge0$ and $S\ge0$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-ratio-tilt}
+The book states the exercise for a Gibbs measure on $\Sigma_N^n$ and $W$ bounded by
+$S^*=\sup|W|$. The Lean statement allows any measure, almost-everywhere bounds and an unbounded
+integrable $V$, and gives the sharper bound $Q(e^{2S}-1)$. The tilted-measure form improves the
+bound $2Q(e^{2S}-1)$ of \texttt{MeasureTheory.abs\_integral\_tilted\_sub\_integral\_le} by a factor
+$2$. The proof does not center the observable.
+\end{remark}
+
+\section{The model and the cavity decomposition (Talagrand Sections~6.1--6.2)}\label{sec:sg-tal:diluted-model}
+
+The Lean development is in \texttt{SpinGlasses/Talagrand/DilutedSK/}. The sites form any finite
+linearly ordered type $I$. A \emph{clause} is a subset of $I$ with $p$ elements, enumerated in
+increasing order as $I(1)<\dots<I(p)$. The random function $\theta$ of the book is a fixed jointly
+measurable $\theta:T\times X^p\to\mathbb R$ evaluated at a random parameter $t\in T$ with law $\nu$.
+This covers the book's examples: $T=\mathbb R$ and $\theta(g;\sigma_1,\sigma_2)=\beta g\sigma_1\sigma_2$
+for the diluted SK model (6.1), and $T=\{-1,1\}^p$ for K-sat (6.3). The spin space $X$ is
+arbitrary in Section~6.2.
+
+\begin{definition}[Hamiltonian, per-clause form]\label{def:sg-tal:diluted-energy}
+  \lean{SpinGlasses.dilutedEnergy}
+  \leanok
+\talsource{Section~6.1, (6.4); Exercise~6.2.3}
+Given counts $r_C\in\mathbb N$ and parameters $t_{C,j}\in T$ for each clause $C$ and $j\in\mathbb N$,
+\[
+  -H(\sigma)=\sum_{C}\sum_{j<r_C}\theta\big(t_{C,j};\sigma_{C(1)},\dots,\sigma_{C(p)}\big).
+\]
+In the model the counts are independent Poisson variables of mean $\lambda$ and the parameters are
+independent with law $\nu$.
+\end{definition}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-energy}
+The book's Hamiltonian (6.4) has a Poisson number $M$ of terms of mean $\alpha N$, each on a clause
+chosen uniformly at random. By Poisson thinning this has the same law as the per-clause form with
+$\lambda=\alpha N/\binom Np$ (Exercise~6.2.3). The book's exercise writes
+$\alpha M/\binom Mp$; this is a typo for $\alpha N/\binom Np$. The mean number of terms containing a
+given site is $\gamma=\lambda\binom{N-1}{p-1}=\alpha p$. The per-clause form is used throughout:
+it makes the cavity decomposition an identity rather than an identity in law, and it lets the
+sites be any finite ordered type, so that removing a site gives a system of the same kind.
+\end{remark}
+
+\begin{lemma}[Cavity decomposition]\label{lem:sg-tal:diluted-cavity-decomposition}
+  \lean{SpinGlasses.dilutedEnergy_eq_restrict_add, SpinGlasses.restrictClause,
+    SpinGlasses.restrictClause_injective, SpinGlasses.disjoint_iff_exists_restrictClause,
+    SpinGlasses.orderEmbOfFin_restrictClause}
+  \leanok
+  \uses{def:sg-tal:diluted-energy}
+\talsource{Section~6.2, (6.13)--(6.17) and (6.20)}
+Let $A$ be a set of sites. The clauses of the sites outside $A$ are exactly the clauses of $I$
+that avoid $A$, with the same increasing enumeration. Hence
+\[
+  -H(\sigma)=-H^{I\setminus A}(\sigma|_{I\setminus A})
+  +\sum_{C\cap A\ne\emptyset}\sum_{j<r_C}\theta\big(t_{C,j};\sigma_{C(1)},\dots,\sigma_{C(p)}\big),
+\]
+where $H^{I\setminus A}$ is the Hamiltonian of the sites outside $A$, with the counts and
+parameters of the clauses avoiding $A$. The last sum is the Hamiltonian $-H_A(\sigma)$ with the
+counts $r_C$ replaced by $0$ for the clauses avoiding $A$ (the \emph{cavity energy}).
+\end{lemma}
+
+\begin{proof}
+Split the sum over clauses according to whether they meet $A$. A clause avoiding $A$ is the image
+of a unique clause of $I\setminus A$ under the inclusion, and the inclusion is increasing, so it
+preserves the enumeration.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-cavity-decomposition}
+The book removes the last site $N$ and states (6.15)--(6.17) as an identity in law, after Poisson
+thinning. Here any set $A$ can be removed, and the identity is exact. The smaller system has the
+same rate $\lambda$, so $\gamma_-=\lambda\binom{N-2}{p-1}=\gamma\frac{N-p}{N-1}\le\gamma$, which is
+(6.18)--(6.19). The book reduces to $i=N$ ``without loss of generality'', which uses the symmetry
+of the model. That reduction is not needed here, since any site can be removed directly.
+\end{remark}
+
+\begin{lemma}[Cavity identity for Gibbs integrals]\label{lem:sg-tal:diluted-cavity-identity}
+  \lean{SpinGlasses.integral_mul_exp_dilutedEnergy_eq_cavity,
+    MeasureTheory.integral_pi_eq_integral_integral_piEquivPiSubtypeProd_symm,
+    MeasureTheory.piEquivPiSubtypeProd_symm_comp_val}
+  \leanok
+  \uses{lem:sg-tal:diluted-cavity-decomposition}
+\talsource{Section~6.2, (6.20)--(6.21)}
+Let $\eta$ be a probability measure on $X$, and write a configuration of replicas, indexed by any
+finite set $R$, as $\sigma=(\sigma_i^\ell)_{i\in I,\ell\in R}$, drawn from $\eta^{\otimes I\times R}$.
+Let $A$ be a set of sites and let $H_A$ be the \emph{cavity energy}, the Hamiltonian with the counts
+$r_C$ for the clauses meeting $A$ and $0$ for the others, so that the second sum in
+Lemma~\ref{lem:sg-tal:diluted-cavity-decomposition} is $-H_A(\sigma)$. Let
+$\mathcal E=\exp\big(\sum_{\ell\in R}-H_A(\sigma^\ell)\big)$. For $f$ such that
+$f\,e^{\sum_\ell-H(\sigma^\ell)}$ is integrable,
+\[
+  \int f\,e^{\sum_\ell-H(\sigma^\ell)}=\int\mathrm{Av}(f\mathcal E)\,
+  e^{\sum_\ell-H^{I\setminus A}(\rho^\ell)},
+\]
+where $\rho$ is the configuration outside $A$, $\mathrm{Av}$ integrates the spins of $A$ against
+$\eta$, and the outer integral is over $\rho$. Dividing two such identities gives
+$\langle f'\rangle/\langle f\rangle=\langle\mathrm{Av}f'\mathcal E\rangle_-/
+\langle\mathrm{Av}f\mathcal E\rangle_-$, which is the form of (6.20) used in Section~6.2.
+\end{lemma}
+
+\begin{proof}
+Fubini's theorem over the two groups of sites (the product measure is the product of its
+restrictions to $A$ and to $I\setminus A$), and Lemma~\ref{lem:sg-tal:diluted-cavity-decomposition}
+inside the exponential.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-cavity-identity}
+The book states (6.20) with normalized Gibbs averages for Ising spins and $A=\{N\}$. Since
+Section~6.2 only uses ratios $\langle f'\rangle/\langle f\rangle$, in which the partition functions
+cancel, the Lean statement uses unnormalized integrals. It allows any set $A$ and any spin space
+with a probability measure $\eta$; Ising spins are $X=\{-1,1\}$ with the uniform measure.
+\end{remark}
+
+\section{The pure-state lemmas (Talagrand Lemmas~6.2.4 and~6.2.5)}\label{sec:sg-tal:diluted-pure-state}
+
+Fix two replicas $a,b\in R$. For a finite set $S$ of sites, $T_S$ exchanges $\sigma^a_i$ and
+$\sigma^b_i$ for every $i\in S$ and leaves the other spins unchanged. The book's $T_i$ is
+$T_{\{i\}}$, and $\prod_{i\in J}T_i=T_J$. In Lean, $T_S\sigma$ is written with Mathlib's
+\texttt{Finset.piecewise}, as \texttt{S.piecewise (fun i => σ i ∘ Equiv.swap a b) σ}, without a new
+definition. The lemmas below are deterministic: they hold for every value of the disorder. They
+also hold for any spin space $X$ with a probability measure $\eta$, any finite set of replicas, and
+any counts.
+
+\begin{lemma}[Algebra of the swaps]\label{lem:sg-tal:diluted-swap-algebra}
+  \lean{SpinGlasses.piecewise_swap_apply_of_ne, SpinGlasses.piecewise_swap_piecewise_swap,
+    SpinGlasses.piecewise_swap_insert, SpinGlasses.piecewise_swap_update,
+    SpinGlasses.piecewise_swap_union, SpinGlasses.measurable_piecewise_swap,
+    SpinGlasses.piEquivPiSubtypeProd_symm_piecewise_swap_fst,
+    SpinGlasses.piEquivPiSubtypeProd_symm_swap_snd}
+  \leanok
+\talsource{Section~6.2, before Lemma~6.2.4}
+$T_S$ fixes the replicas other than $a,b$; $T_S^2=\mathrm{id}$; $T_{S\cup\{j\}}=T_{\{j\}}\circ T_S$
+for $j\notin S$; $T_S$ commutes with changing the spins of a site outside $S$; and
+$T_{S\cup S'}\circ T_{S'}=T_S$ for disjoint $S,S'$. With the sites split into $A$ and its complement,
+$T_J$ for $J\cap A=\emptyset$ acts only on the configuration $\rho$ outside $A$ (it is the book's
+$\prod_{i\in J}U_i$), and $T_A$ acts only on the spins $\tau$ of $A$.
+\end{lemma}
+
+\begin{proof}
+Coordinatewise case analysis.
+\end{proof}
+
+\begin{lemma}[Swapping at all active sites]\label{lem:sg-tal:diluted-swap-energy}
+  \lean{SpinGlasses.sum_dilutedEnergy_piecewise_swap}
+  \leanok
+  \uses{def:sg-tal:diluted-energy, lem:sg-tal:diluted-swap-algebra}
+\talsource{Section~6.2, proof of Lemma~6.2.4}
+If every clause $C$ with $r_C\ne0$ is contained in $S$, then
+$\sum_{\ell\in R}-H\big((T_S\sigma)^\ell\big)=\sum_{\ell\in R}-H(\sigma^\ell)$.
+\end{lemma}
+
+\begin{proof}
+Every term of $-H((T_S\sigma)^\ell)$ only involves sites of $S$, where $(T_S\sigma)^\ell$ is
+$\sigma^{\pi(\ell)}$ with $\pi$ the transposition of $a$ and $b$. Hence
+$-H((T_S\sigma)^\ell)=-H(\sigma^{\pi(\ell)})$, and the sum over $\ell$ is invariant under $\pi$.
+\end{proof}
+
+\begin{lemma}[Talagrand Lemma~6.2.4]\label{lem:sg-tal:diluted-lemma-6-2-4}
+  \lean{SpinGlasses.integral_mul_exp_dilutedEnergy_piecewise_swap_eq_neg,
+    SpinGlasses.integral_piecewise_swap_eq_neg}
+  \leanok
+  \uses{lem:sg-tal:diluted-swap-energy, lem:sg-tal:diluted-cavity-identity}
+\talsource{Section~6.2, Lemma~6.2.4, (6.28)--(6.30)}
+Let $A$ be a set of sites and $J$ a set of sites disjoint from $A$. Let $f'$ satisfy
+$f'\circ T_A=-f'$ and $f'\circ T_J=f'$, and assume that every clause carrying a term of the energy
+$H'$ is contained in $J\cup A$. With $\mathcal E=\exp\big(\sum_\ell-H'(\sigma^\ell)\big)$ and
+$\mathrm{Av}$ the integral over the spins of $A$,
+\[
+  \big(\mathrm{Av}\,f'\mathcal E\big)\circ T_J=-\mathrm{Av}\,f'\mathcal E .
+\]
+In Section~6.2, $H'$ is the cavity energy $H_A$ of Lemma~\ref{lem:sg-tal:diluted-cavity-identity}.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:sg-tal:diluted-swap-algebra}, $T_J=T_{J\cup A}\circ T_A$. By
+Lemma~\ref{lem:sg-tal:diluted-swap-energy} with $S=J\cup A$, $\mathcal E\circ T_J=\mathcal E\circ T_A$,
+and $f'\circ T_J=f'=-f'\circ T_A$. Hence $(f'\mathcal E)\circ T_J=-(f'\mathcal E)\circ T_A$, which is
+(6.30). Integrating over the spins of $A$: $T_J$ acts only on the spins outside $A$, so
+$\mathrm{Av}((f'\mathcal E)\circ T_J)=(\mathrm{Av}f'\mathcal E)\circ T_J$. And $T_A$ acts on the
+spins of $A$ by permuting replicas, which preserves the product measure $\eta^{\otimes A\times R}$, so
+$\mathrm{Av}((f'\mathcal E)\circ T_A)=\mathrm{Av}f'\mathcal E$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-lemma-6-2-4}
+The book takes $A=\{N\}$, and $J$ is the set of sites of the active clauses other than $N$, on the
+event $\Omega^c$ where these sites are distinct and avoid the coordinates of $f'$. The Lean statement
+replaces the event by its two consequences that the proof uses: $f'\circ T_J=f'$, and every active
+clause lies in $J\cup A$. Distinctness of the sites is not needed for Lemma~6.2.4; it is needed for
+the induction (the number of terms in (6.31) and the coordinates of the new functions). The abstract
+form \texttt{integral\_piecewise\_swap\_eq\_neg} holds for any function $G$ with
+$G\circ T_J=-G\circ T_A$.
+\end{remark}
+
+\begin{lemma}[Decomposition (6.31)--(6.33)]\label{lem:sg-tal:diluted-decomposition}
+  \lean{SpinGlasses.eq_sum_piecewise_swap_sub_div_two, SpinGlasses.piecewise_swap_filter_sub_update,
+    Finset.sum_filter_lt_sub_filter_le}
+  \leanok
+  \uses{lem:sg-tal:diluted-swap-algebra}
+\talsource{Section~6.2, (6.31)--(6.33)}
+Let $J$ be a finite set of sites (linearly ordered) and $F$ a function with $F\circ T_J=-F$. For
+$j\in J$ put $J_{<j}=\{x\in J: x<j\}$, $J_{\le j}=\{x\in J:x\le j\}$ and
+$f_j=F\circ T_{J_{<j}}-F\circ T_{J_{\le j}}$. Then
+\[
+  F=\frac12\sum_{j\in J}f_j,\qquad f_j\circ T_{\{j\}}=-f_j\quad(j\in J).
+\]
+\end{lemma}
+
+\begin{proof}
+The increments telescope: $\sum_{j\in J}\big(g(J_{<j})-g(J_{\le j})\big)=g(\emptyset)-g(J)$ for any
+function $g$ of the subsets of $J$ (induction on $J$, adding its largest element). With
+$g(S)=F\circ T_S$ this gives $\sum_jf_j=F-F\circ T_J=2F$. For the antisymmetry,
+$J_{\le j}=J_{<j}\cup\{j\}$ with $j\notin J_{<j}$, so $T_{J_{<j}}\circ T_{\{j\}}=T_{J_{\le j}}$ and
+$T_{J_{\le j}}\circ T_{\{j\}}=T_{J_{<j}}$ (Lemma~\ref{lem:sg-tal:diluted-swap-algebra}).
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-decomposition}
+The book enumerates $J$ as $i_1,\dots,i_{k'}$ in an arbitrary order. Here the order is the order of
+the sites, which avoids choosing an enumeration. The telescoping identity over a finite linearly
+ordered set is model-free and lives in
+\texttt{ForMathlib/Algebra/BigOperators/FinsetTelescope.lean}.
+\end{remark}
+
+\begin{lemma}[Talagrand Lemma~6.2.5]\label{lem:sg-tal:diluted-lemma-6-2-5}
+  \lean{SpinGlasses.abs_integral_mul_exp_dilutedEnergy_piecewise_swap_sub_le,
+    SpinGlasses.abs_exp_sum_dilutedEnergy_piecewise_swap_sub_le, SpinGlasses.abs_dilutedEnergy_le,
+    SpinGlasses.measurable_dilutedEnergy, SpinGlasses.measurable_exp_sum_dilutedEnergy}
+  \leanok
+  \uses{lem:sg-tal:diluted-swap-algebra, lem:sg-tal:diluted-cavity-identity}
+\talsource{Section~6.2, Lemma~6.2.5, (6.34)--(6.38)}
+Let $|\theta(t;\cdot)|\le S(t)$, and put
+$S_{\mathrm{tot}}=\sum_C\sum_{k<r_C}S(t_{C,k})$ and $S_j=\sum_{C\ni j}\sum_{k<r_C}S(t_{C,k})$ for a
+site $j$. Let $\mathcal E=\exp\big(\sum_{\ell\in R}-H(\sigma^\ell)\big)$.
+\begin{enumerate}
+\item (Pointwise.) For a set $S$ of sites and $j\notin S$,
+  $\big|\mathcal E(T_S\sigma)-\mathcal E(T_{S\cup\{j\}}\sigma)\big|\le
+  4S_j\,e^{4S_{\mathrm{tot}}}\,\mathcal E(\sigma)$.
+\item (Cavity average.) Let $A$ be a set of sites, $S$ a set of sites outside $A$ and $j\notin S$
+  outside $A$. Let $f,f'$ be measurable with $|f'|\le Qf$, $f'\circ T_S=f'$ and
+  $f'\circ T_{S\cup\{j\}}=f'$, and let $f(\rho,\cdot)$ be integrable. Then
+  \[
+    \big|(\mathrm{Av}f'\mathcal E)(T_S\rho)-(\mathrm{Av}f'\mathcal E)(T_{S\cup\{j\}}\rho)\big|
+    \le 4QS_j\,e^{4S_{\mathrm{tot}}}\,(\mathrm{Av}f\mathcal E)(\rho).
+  \]
+\end{enumerate}
+Neither bound depends on the number of replicas.
+\end{lemma}
+
+\begin{proof}
+(1) Split $\sum_\ell-H(\sigma^\ell)$ into the replicas $\ell\notin\{a,b\}$, which the swaps do not
+move, and the pair $\{a,b\}$, whose energy is at least $-2S_{\mathrm{tot}}$; so
+$\exp(\sum_{\ell\notin\{a,b\}}-H(\sigma^\ell))\le e^{2S_{\mathrm{tot}}}\mathcal E(\sigma)$ (6.35). For
+the pair, split each energy into the clauses avoiding $j$, which agree for $T_S\sigma$ and
+$T_{S\cup\{j\}}\sigma$ and sum to at most $2(S_{\mathrm{tot}}-S_j)$ over the pair, and the clauses
+through $j$, which sum to $d,d'$ with $|d|,|d'|\le2S_j$. Then
+$|e^d-e^{d'}|\le e^{2S_j}|d-d'|\le4S_je^{2S_j}$, and the factors combine to
+$4S_je^{4S_{\mathrm{tot}}}\mathcal E(\sigma)$.
+
+(2) By Lemma~\ref{lem:sg-tal:diluted-swap-algebra}, $(\mathrm{Av}f'\mathcal E)(T_S\rho)$ is the
+average of $f'(\sigma)\mathcal E(T_S\sigma)$, using $f'\circ T_S=f'$; similarly for $S\cup\{j\}$ (6.37).
+Bound the difference under the integral by $|f'|\cdot4S_je^{4S_{\mathrm{tot}}}\mathcal E
+\le4QS_je^{4S_{\mathrm{tot}}}f\mathcal E$ using (1). The integrands are integrable because $\mathcal E$
+is bounded and $|f'|\le Qf$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-lemma-6-2-5}
+The book states the bound for the increments $f'_s$ of (6.32) on the event $\Omega^c$, with
+$i_s\in I_v$ for a unique term $v$, and the bound $4QS_v\exp(4\sum_uS_u)$. Here $S$ is any set of
+sites and $S_j$ collects all terms through $j$, so neither the event $\Omega^c$ nor the uniqueness of
+$v$ is needed; on $\Omega^c$, $S_j=S_v$. The bound $S(t)$ on $|\theta(t;\cdot)|$ is any function,
+for instance $\sup|\theta(t;\cdot)|$ as in the book (a general spin space need not attain the
+supremum). Lemma~6.2.5 holds for any energy, so it is stated for a general count; in Section~6.2 it
+is applied to the cavity energy.
+\end{remark}
+

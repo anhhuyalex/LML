@@ -252,7 +252,7 @@ theorem exists_dovbysh_sudakov_representation_of_gram {Λ : Measure (ℕ → ℕ
     · simp [hh', hq]
   · have hc : Measurable fun (x : ℕ × ℕ → ℝ) (l l' : ℕ) => x (l, l') := by fun_prop
     calc Λ = (Λ.map fun A p => A p.1 p.2).map fun x l l' => x (l, l') :=
-          (map_map_curry_array Λ).symm
+          ((MeasurableEquiv.curry ℕ ℕ ℝ).map_map_symm (ν := Λ)).symm
       _ = _ := by
           rw [hid.map_eq, AEMeasurable.map_map_of_aemeasurable hc.aemeasurable
             hid.aemeasurable_snd]

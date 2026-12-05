@@ -1,0 +1,252 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+public import Mathlib.Topology.MetricSpace.Contracting
+
+/-!
+# The functional fixed point of the V-statistics model
+
+Talagrand, *Spin Glasses* Vol. I, Lemma 5.4.2.  For a bounded kernel `u`, the operator
+`U(ψ)(x) = α E[u(θ, x) exp ψ(θ) / E_ξ exp ψ(θ)]`, with `θ = θ(z, ξ)` and the expectation `E_ξ`
+in `ξ` only, is a contraction of the functions with values in `[-1, 1]` when `L α D ≤ 1`.  It has a
+unique fixed point `γ`, and every approximate fixed point `γ*` is close to `γ` (5.47).
+
+The book takes `θ = √q z + √(1-q) ξ` with independent standard Gaussians `z, ξ`.  Here `z ∼ μ`,
+`ξ ∼ ν` are arbitrary probability measures and `θ : Z × Ξ → T` is any measurable map into a
+topological measurable space `T`; the inner average is the tilted measure `ν.tilted (ψ ∘ θ(z, ·))`.
+
+## Main declarations
+
+* `SpinGlasses.tiltedFieldOperator`: the operator `U`.
+* `SpinGlasses.abs_tiltedFieldOperator_sub_le_half`: the contraction estimate (5.48).
+* `SpinGlasses.exists_tiltedFieldOperator_fixedPoint`: Lemma 5.4.2, existence of a continuous
+  fixed point `γ` with `|γ| ≤ 1`, the stability bound (5.47) and uniqueness.
+-/
+
+@[expose] public section
+
+open MeasureTheory
+open scoped NNReal BoundedContinuousFunction
+
+namespace SpinGlasses
+
+variable {T Z Ξ : Type*} [MeasurableSpace Z] [MeasurableSpace Ξ]
+
+/-- **The operator `U` of Lemma 5.4.2.**  `U(ψ)(x) = α ∫ z, ⟨u(θ(z, ·), x)⟩_z dμ`, where
+`⟨·⟩_z` is the average for the law `ν` of `ξ` tilted by `ψ(θ(z, ξ))`; this is
+`α E[u(θ, x) exp ψ(θ) / E_ξ exp ψ(θ)]` (`tiltedFieldOperator_eq_integral_div`). -/
+noncomputable def tiltedFieldOperator (μ : Measure Z) (ν : Measure Ξ) (θ : Z × Ξ → T) (α : ℝ)
+    (u : T → T → ℝ) (ψ : T → ℝ) (x : T) : ℝ :=
+  α * ∫ z, ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ
+
+theorem tiltedFieldOperator_def (μ : Measure Z) (ν : Measure Ξ) (θ : Z × Ξ → T) (α : ℝ)
+    (u : T → T → ℝ) (ψ : T → ℝ) (x : T) :
+    tiltedFieldOperator μ ν θ α u ψ x =
+      α * ∫ z, ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ := rfl
+
+/-- The operator `U` in the book's form (5.46): `α E[u(θ, x) exp ψ(θ) / E_ξ exp ψ(θ)]`. -/
+theorem tiltedFieldOperator_eq_integral_div (μ : Measure Z) (ν : Measure Ξ) (θ : Z × Ξ → T)
+    (α : ℝ) (u : T → T → ℝ) (ψ : T → ℝ) (x : T) :
+    tiltedFieldOperator μ ν θ α u ψ x = α * ∫ z, (∫ ξ, u (θ (z, ξ)) x * Real.exp (ψ (θ (z, ξ))) ∂ν)
+      / ∫ ξ, Real.exp (ψ (θ (z, ξ))) ∂ν ∂μ := by
+  simp only [tiltedFieldOperator_def, integral_tilted_eq_div]
+
+variable {μ : Measure Z} {ν : Measure Ξ} {θ : Z × Ξ → T} {α D : ℝ} {u : T → T → ℝ}
+
+omit [MeasurableSpace Z] in
+/-- The inner tilted average of a kernel bounded by `D` is bounded by `D`. -/
+private theorem abs_integral_tilted_kernel_le (hu : ∀ t x, |u t x| ≤ D) (ψ : T → ℝ) (z : Z)
+    (x : T) : |∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))| ≤ D :=
+  (norm_integral_le_of_norm_le_const (ae_of_all _ fun ξ =>
+    (Real.norm_eq_abs (u (θ (z, ξ)) x)).trans_le (hu _ x))).trans
+    (mul_le_of_le_one_right ((abs_nonneg _).trans (hu x x)) measureReal_le_one)
+
+/-- `|U(ψ)(x)| ≤ α D` for a kernel bounded by `D`. -/
+theorem abs_tiltedFieldOperator_le [IsProbabilityMeasure μ] (hα : 0 ≤ α)
+    (hu : ∀ t x, |u t x| ≤ D) (ψ : T → ℝ) (x : T) :
+    |tiltedFieldOperator μ ν θ α u ψ x| ≤ α * D := by
+  rw [tiltedFieldOperator_def, abs_mul, abs_of_nonneg hα]
+  refine mul_le_mul_of_nonneg_left ?_ hα
+  simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z =>
+    (Real.norm_eq_abs _).trans_le (abs_integral_tilted_kernel_le hu ψ z x))
+
+variable [MeasurableSpace T]
+
+/-- The inner tilted average is measurable in the outer variable `z`. -/
+private theorem measurable_integral_tilted_kernel [SFinite ν] (hθ : Measurable θ)
+    (hum : ∀ x, Measurable (u · x)) {ψ : T → ℝ} (hψ : Measurable ψ) (x : T) :
+    Measurable fun z => ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) :=
+  measurable_integral_tilted_dep (e := fun z ξ => ψ (θ (z, ξ)))
+    (Y := fun z ξ => u (θ (z, ξ)) x) (hψ.comp hθ) ((hum x).comp hθ)
+
+/-- **Perturbation of `U`.**  If `|ψ₁ - ψ₂| ≤ δ` then
+`|U(ψ₁)(x) - U(ψ₂)(x)| ≤ α · 2D (exp (2δ) - 1)`. -/
+theorem abs_tiltedFieldOperator_sub_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x)) (hα : 0 ≤ α)
+    {ψ₁ ψ₂ : T → ℝ} (hψ₁ : Measurable ψ₁) (hψ₂ : Measurable ψ₂) {B : ℝ} (hψ₂B : ∀ t, ψ₂ t ≤ B)
+    {δ : ℝ} (hψ : ∀ t, |ψ₁ t - ψ₂ t| ≤ δ) (x : T) :
+    |tiltedFieldOperator μ ν θ α u ψ₁ x - tiltedFieldOperator μ ν θ α u ψ₂ x| ≤
+      α * (2 * D * (Real.exp (2 * δ) - 1)) := by
+  rw [tiltedFieldOperator_def, tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg hα]
+  refine mul_le_mul_of_nonneg_left ?_ hα
+  have hint : ∀ {ψ : T → ℝ}, Measurable ψ →
+      Integrable (fun z => ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) μ :=
+    fun hψ => Integrable.of_bound
+      (measurable_integral_tilted_kernel hθ hum hψ x).aestronglyMeasurable D
+      (ae_of_all _ fun z => abs_integral_tilted_kernel_le hu _ z x)
+  rw [← integral_sub (hint hψ₁) (hint hψ₂)]
+  have hz : ∀ z, |∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ₁ (θ (z, ξ))) -
+      ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ₂ (θ (z, ξ)))| ≤
+        2 * D * (Real.exp (2 * δ) - 1) := fun z => by
+    have hθz : Measurable fun ξ => θ (z, ξ) := hθ.comp measurable_prodMk_left
+    exact abs_integral_tilted_sub_integral_tilted_le (hψ₁.comp hθz) (hψ₂.comp hθz)
+      (integrable_exp_of_ae_le (hψ₂.comp hθz).aemeasurable (ae_of_all _ fun ξ => hψ₂B _))
+      ((hum x).comp hθz).aestronglyMeasurable (fun ξ => hψ _) (fun ξ => hu _ x)
+  simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z =>
+    (Real.norm_eq_abs _).trans_le (hz z))
+
+/-- `exp (2δ) - 1 ≤ 2 e⁴ δ` for `0 ≤ δ ≤ 2`. -/
+private theorem exp_two_mul_sub_one_le {δ : ℝ} (h0 : 0 ≤ δ) (h2 : δ ≤ 2) :
+    Real.exp (2 * δ) - 1 ≤ 2 * Real.exp 4 * δ := by
+  have h1 := Real.add_one_le_exp (-(2 * δ))
+  have h3 : Real.exp (2 * δ) ≤ Real.exp 4 := Real.exp_le_exp.2 (by linarith)
+  have h4 : Real.exp (2 * δ) * Real.exp (-(2 * δ)) = 1 := by rw [← Real.exp_add]; simp
+  have h5 := mul_le_mul_of_nonneg_left h1 (Real.exp_pos (2 * δ)).le
+  nlinarith [mul_le_mul_of_nonneg_left h3 h0]
+
+/-- **The contraction estimate (5.48).**  If `8 e⁴ α D ≤ 1`, `|ψ₁|, |ψ₂| ≤ 1` and
+`|ψ₁ - ψ₂| ≤ δ`, then `|U(ψ₁)(x) - U(ψ₂)(x)| ≤ δ / 2`. -/
+theorem abs_tiltedFieldOperator_sub_le_half [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x)) (hα : 0 ≤ α)
+    (hαD : 8 * Real.exp 4 * α * D ≤ 1) {ψ₁ ψ₂ : T → ℝ} (hψ₁ : Measurable ψ₁)
+    (hψ₂ : Measurable ψ₂) (hψ₁1 : ∀ t, |ψ₁ t| ≤ 1) (hψ₂1 : ∀ t, |ψ₂ t| ≤ 1) {δ : ℝ}
+    (hψ : ∀ t, |ψ₁ t - ψ₂ t| ≤ δ) (x : T) :
+    |tiltedFieldOperator μ ν θ α u ψ₁ x - tiltedFieldOperator μ ν θ α u ψ₂ x| ≤ δ / 2 := by
+  have hD : 0 ≤ D := (abs_nonneg _).trans (hu x x)
+  have hδ' : ∀ t, |ψ₁ t - ψ₂ t| ≤ min δ 2 := fun t =>
+    le_min (hψ t) ((abs_sub _ _).trans (by linarith [hψ₁1 t, hψ₂1 t]))
+  have h0 : 0 ≤ min δ 2 := (abs_nonneg _).trans (hδ' x)
+  refine (abs_tiltedFieldOperator_sub_le hθ hu hum hα hψ₁ hψ₂ (fun t => le_of_abs_le (hψ₂1 t))
+    hδ' x).trans ?_
+  have hE := exp_two_mul_sub_one_le h0 (min_le_right δ 2)
+  have hαD0 : 0 ≤ α * D := mul_nonneg hα hD
+  calc α * (2 * D * (Real.exp (2 * min δ 2) - 1))
+      ≤ α * (2 * D * (2 * Real.exp 4 * min δ 2)) := by gcongr
+    _ = (8 * Real.exp 4 * α * D) * (min δ 2 / 2) := by ring
+    _ ≤ 1 * (min δ 2 / 2) := by gcongr
+    _ ≤ δ / 2 := by linarith [min_le_left δ 2]
+
+/-- `U(ψ)` is continuous when the kernel `u(t, ·)` is continuous for each `t`. -/
+theorem continuous_tiltedFieldOperator [TopologicalSpace T] [FirstCountableTopology T]
+    [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
+    (hum : ∀ x, Measurable (u · x)) (huc : ∀ t, Continuous (u t)) {ψ : T → ℝ}
+    (hψ : Measurable ψ) : Continuous (tiltedFieldOperator μ ν θ α u ψ) := by
+  refine continuous_const.mul (continuous_of_dominated
+    (fun x => (measurable_integral_tilted_kernel hθ hum hψ x).aestronglyMeasurable)
+    (fun x => ae_of_all _ fun z => abs_integral_tilted_kernel_le hu ψ z x)
+    (integrable_const D) (ae_of_all _ fun z => ?_))
+  have hθz : Measurable fun ξ => θ (z, ξ) := hθ.comp measurable_prodMk_left
+  exact continuous_of_dominated (fun x => ((hum x).comp hθz).aestronglyMeasurable)
+    (fun x => ae_of_all _ fun ξ => hu _ x) (integrable_const D)
+    (ae_of_all _ fun ξ => huc _)
+
+/-- **Stability of the fixed point (5.47).**  If `γ = U(γ)` and `γ*` is an `ε`-approximate fixed
+point, `|γ* - U(γ*)| ≤ ε`, both measurable with values in `[-1, 1]`, then `|γ - γ*| ≤ 2ε`. -/
+theorem abs_sub_le_two_mul_of_tiltedFieldOperator [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
+    (hum : ∀ x, Measurable (u · x)) (hα : 0 ≤ α) (hαD : 8 * Real.exp 4 * α * D ≤ 1)
+    {γ γ' : T → ℝ} (hγm : Measurable γ) (hγ'm : Measurable γ') (hγ1 : ∀ t, |γ t| ≤ 1)
+    (hγ'1 : ∀ t, |γ' t| ≤ 1) (hγ : ∀ t, γ t = tiltedFieldOperator μ ν θ α u γ t) {ε : ℝ}
+    (hε : ∀ t, |γ' t - tiltedFieldOperator μ ν θ α u γ' t| ≤ ε) (x : T) :
+    |γ x - γ' x| ≤ 2 * ε := by
+  have : Nonempty T := ⟨x⟩
+  have hbdd : BddAbove (Set.range fun y => |γ y - γ' y|) :=
+    ⟨2, by
+      rintro _ ⟨y, rfl⟩
+      exact (abs_sub _ _).trans (by linarith [hγ1 y, hγ'1 y])⟩
+  set s := ⨆ y, |γ y - γ' y|
+  have hle : ∀ y, |γ y - γ' y| ≤ s := fun y => le_ciSup hbdd y
+  have hstep : ∀ y, |γ y - γ' y| ≤ s / 2 + ε := fun y => by
+    have hc := abs_tiltedFieldOperator_sub_le_half (μ := μ) (ν := ν) hθ hu hum hα hαD
+      hγm hγ'm hγ1 hγ'1 hle y
+    have he := hε y
+    rw [hγ y]
+    calc |tiltedFieldOperator μ ν θ α u γ y - γ' y|
+        = |(tiltedFieldOperator μ ν θ α u γ y - tiltedFieldOperator μ ν θ α u γ' y) -
+            (γ' y - tiltedFieldOperator μ ν θ α u γ' y)| := by ring_nf
+      _ ≤ _ := (abs_sub _ _).trans (add_le_add hc he)
+  have hs2 : s ≤ s / 2 + ε := ciSup_le hstep
+  linarith [hle x]
+
+/-- **Uniqueness in Lemma 5.4.2.**  Two measurable fixed points of `U` with values in `[-1, 1]`
+coincide. -/
+theorem eq_of_tiltedFieldOperator_fixedPoint [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x)) (hα : 0 ≤ α)
+    (hαD : 8 * Real.exp 4 * α * D ≤ 1) {γ γ' : T → ℝ} (hγm : Measurable γ)
+    (hγ'm : Measurable γ') (hγ1 : ∀ t, |γ t| ≤ 1) (hγ'1 : ∀ t, |γ' t| ≤ 1)
+    (hγ : ∀ t, γ t = tiltedFieldOperator μ ν θ α u γ t)
+    (hγ' : ∀ t, γ' t = tiltedFieldOperator μ ν θ α u γ' t) : γ = γ' := by
+  funext x
+  have h := abs_sub_le_two_mul_of_tiltedFieldOperator (μ := μ) (ν := ν) hθ hu hum hα hαD
+    hγm hγ'm hγ1 hγ'1 hγ
+    (ε := 0) (fun t => by rw [← hγ' t, sub_self, abs_zero]) x
+  rw [mul_zero] at h
+  exact sub_eq_zero.1 (abs_nonpos_iff.1 h)
+
+/-- **Lemma 5.4.2.**  If `8 e⁴ α D ≤ 1`, the operator `U` has a continuous fixed point `γ` with
+values in `[-1, 1]`; it is the unique measurable fixed point with values in `[-1, 1]`
+(`eq_of_tiltedFieldOperator_fixedPoint`), and every `ε`-approximate fixed point is within `2ε`
+of it (5.47).  The book's `θ = √q z + √(1-q) ξ` is the case of standard Gaussian `μ`, `ν`. -/
+theorem exists_tiltedFieldOperator_fixedPoint [TopologicalSpace T] [FirstCountableTopology T]
+    [OpensMeasurableSpace T]
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hθ : Measurable θ)
+    (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x)) (huc : ∀ t, Continuous (u t))
+    (hα : 0 ≤ α) (hαD : 8 * Real.exp 4 * α * D ≤ 1) :
+    ∃ γ : T →ᵇ ℝ, ‖γ‖ ≤ 1 ∧ (∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) ∧
+      ∀ γ' : T → ℝ, Measurable γ' → (∀ x, |γ' x| ≤ 1) → ∀ ε : ℝ,
+        (∀ x, |γ' x - tiltedFieldOperator μ ν θ α u γ' x| ≤ ε) → ∀ x, |γ x - γ' x| ≤ 2 * ε := by
+  set S := Metric.closedBall (0 : T →ᵇ ℝ) 1
+  have : CompleteSpace S := Metric.isClosed_closedBall.completeSpace_coe
+  have : Nonempty S := ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
+  have hS1 : ∀ (f : S) t, |(f : T →ᵇ ℝ) t| ≤ 1 := fun f t =>
+    ((f : T →ᵇ ℝ).norm_coe_le_norm t).trans (mem_closedBall_zero_iff.1 f.2)
+  have hαD1 : ∀ t : T, α * D ≤ 1 := fun t => by
+    have hD : 0 ≤ D := (abs_nonneg _).trans (hu t t)
+    nlinarith [Real.add_one_le_exp 4, mul_nonneg hα hD]
+  let F : S → S := fun f =>
+    ⟨BoundedContinuousFunction.mkOfBound
+      ⟨tiltedFieldOperator μ ν θ α u f,
+        continuous_tiltedFieldOperator hθ hu hum huc (f : T →ᵇ ℝ).continuous.measurable⟩
+      (2 * (α * D)) fun x y => by
+        rw [Real.dist_eq]
+        exact (abs_sub _ _).trans ((add_le_add (abs_tiltedFieldOperator_le hα hu _ x)
+          (abs_tiltedFieldOperator_le hα hu _ y)).trans_eq (by ring)),
+      mem_closedBall_zero_iff.2 ((BoundedContinuousFunction.norm_le zero_le_one).2 fun x =>
+        (Real.norm_eq_abs _).trans_le ((abs_tiltedFieldOperator_le hα hu _ x).trans (hαD1 x)))⟩
+  have hF : ContractingWith (1 / 2) F := by
+    refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun f g => ?_⟩
+    rw [Subtype.dist_eq, Subtype.dist_eq]
+    refine (BoundedContinuousFunction.dist_le (by positivity)).2 fun x => ?_
+    rw [Real.dist_eq]
+    refine (abs_tiltedFieldOperator_sub_le_half hθ hu hum hα hαD
+      (f : T →ᵇ ℝ).continuous.measurable (g : T →ᵇ ℝ).continuous.measurable (hS1 f) (hS1 g)
+      (fun t => (Real.dist_eq _ _).symm.trans_le (BoundedContinuousFunction.dist_coe_le_dist t))
+      x).trans_eq ?_
+    simp only [NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat]
+    ring
+  set γ := ContractingWith.fixedPoint F hF
+  have hγ : F γ = γ := ContractingWith.fixedPoint_isFixedPt hF
+  have hγx : ∀ x, (γ : T →ᵇ ℝ) x = tiltedFieldOperator μ ν θ α u (γ : T →ᵇ ℝ) x := fun x =>
+    (congrArg (fun f : S => (f : T →ᵇ ℝ) x) hγ).symm
+  refine ⟨γ, mem_closedBall_zero_iff.1 γ.2, hγx, fun γ' hγ'm hγ'1 ε hε x => ?_⟩
+  exact abs_sub_le_two_mul_of_tiltedFieldOperator hθ hu hum hα hαD
+    (γ : T →ᵇ ℝ).continuous.measurable hγ'm (hS1 γ) hγ'1 hγx hε x
+
+end SpinGlasses

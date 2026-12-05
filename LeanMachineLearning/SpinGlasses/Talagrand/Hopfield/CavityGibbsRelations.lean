@@ -41,16 +41,9 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 old sites this bounds the cavity overlaps `n_k` (4.172). -/
 theorem abs_inv_mul_sum_units_mul_le_one (η ρ : ι → ℤˣ) {c : ℝ}
     (hc : (Fintype.card ι : ℝ) ≤ c) :
-    |c⁻¹ * ∑ i, (((η i : ℤˣ) : ℤ) : ℝ) * ((ρ i : ℤ) : ℝ)| ≤ 1 := by
-  rcases Nat.eq_zero_or_pos (Fintype.card ι) with h0 | h0
-  · have := Fintype.card_eq_zero_iff.1 h0
-    simp
-  have hc0 : 0 < c := (Nat.cast_pos.2 h0).trans_le hc
-  have hS : |∑ i, (((η i : ℤˣ) : ℤ) : ℝ) * ((ρ i : ℤ) : ℝ)| ≤ Fintype.card ι := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq ?_)
-    simp [abs_mul, abs_units_cast_eq_one]
-  rw [abs_mul, abs_inv, abs_of_pos hc0, inv_mul_le_iff₀ hc0, mul_one]
-  exact hS.trans hc
+    |c⁻¹ * ∑ i, (((η i : ℤˣ) : ℤ) : ℝ) * ((ρ i : ℤ) : ℝ)| ≤ 1 :=
+  abs_inv_mul_dotProduct_le_one hc (fun i => ((η i : ℤ) : ℝ)) (fun i => ((ρ i : ℤ) : ℝ))
+    (fun i => (abs_units_cast_eq_one (η i)).le) (fun i => (abs_units_cast_eq_one (ρ i)).le)
 
 /-- The squared cavity overlaps are dominated by the largest squared magnetization: for
 `c ≥ card ι` and any set `s` of patterns, `∑_{k ∈ s} (c⁻¹ ∑_i η_{i,k} ρ_i)² ≤ max_σ ‖m(σ)‖²`. For

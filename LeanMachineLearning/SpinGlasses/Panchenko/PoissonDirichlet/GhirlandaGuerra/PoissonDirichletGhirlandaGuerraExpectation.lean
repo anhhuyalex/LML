@@ -21,41 +21,6 @@ open scoped NNReal ENNReal
 
 namespace SpinGlasses
 
-/-- Add back a deterministic centering constant to a marked replica average.
-The summability hypotheses are separate: neither equality of expectations nor
-convergence of the unmarked series alone implies convergence of the marked one. -/
-theorem integral_gibbs_centered_mark_add_constant
-    {Ω α J : Type*} [MeasurableSpace Ω] [Fintype J]
-    (P : Measure Ω) (w : Ω → α → ℝ)
-    (Φ : (J → α) → ℝ) (x : Ω → (J → α) → ℝ) (c : ℝ)
-    (hs : ∀ᵐ ω ∂P, Summable (fun σ : J → α =>
-      (∏ j, w ω (σ j)) * (Φ σ * (x ω σ - c))) ∧
-      Summable (fun σ : J → α => (∏ j, w ω (σ j)) * Φ σ))
-    (hcenter : Integrable (fun ω => ∑' σ : J → α,
-      (∏ j, w ω (σ j)) * (Φ σ * (x ω σ - c))) P)
-    (hplain : Integrable (fun ω => ∑' σ : J → α,
-      (∏ j, w ω (σ j)) * Φ σ) P) :
-    (∫ ω, ∑' σ : J → α,
-      (∏ j, w ω (σ j)) * (Φ σ * x ω σ) ∂P) =
-      (∫ ω, ∑' σ : J → α,
-        (∏ j, w ω (σ j)) * (Φ σ * (x ω σ - c)) ∂P) +
-        c * ∫ ω, ∑' σ : J → α,
-          (∏ j, w ω (σ j)) * Φ σ ∂P := by
-  have hpoint : ∀ᵐ ω ∂P,
-      (∑' σ : J → α, (∏ j, w ω (σ j)) * (Φ σ * x ω σ)) =
-        (∑' σ : J → α,
-          (∏ j, w ω (σ j)) * (Φ σ * (x ω σ - c))) +
-          c * ∑' σ : J → α, (∏ j, w ω (σ j)) * Φ σ := by
-    filter_upwards [hs] with ω ⟨hmark, hbase⟩
-    have hterm (σ : J → α) :
-        (∏ j, w ω (σ j)) * (Φ σ * x ω σ) =
-          (∏ j, w ω (σ j)) * (Φ σ * (x ω σ - c)) +
-            c * ((∏ j, w ω (σ j)) * Φ σ) := by ring
-    simp_rw [hterm]
-    rw [hmark.tsum_add (hbase.mul_left c), tsum_mul_left]
-  rw [integral_congr_ae hpoint, integral_add hcenter (hplain.const_mul c),
-    integral_const_mul]
-
 /-- Gaussian integration by parts for the split Poisson blocks, with its extra
 replica expressed as a difference of two expected overlap averages. -/
 theorem integral_poissonDirichlet_gaussian_overlap_correction

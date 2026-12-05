@@ -236,8 +236,8 @@ theorem exists_const_replicaSymmetric_equations :
   have hε : ε' ≤ Kε * N ^ (-(1 / 4 : ℝ)) := by
     have hA₂ : A₂ ≤ K₅ * N ^ (-(1 / 4 : ℝ)) := by simp only [A₂, hsq]; exact hii
     have hC₀ : C₀' ≤ C₀ := by
-      show 2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (1 + |μ|) + |h|) + (3 * β ^ 2 * n₂ ^ 2 + 1) * √r ^ 2 / 2
-        ≤ C₀
+      change 2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (1 + |μ|) + |h|) +
+        (3 * β ^ 2 * n₂ ^ 2 + 1) * √r ^ 2 / 2 ≤ C₀
       rw [abs_of_nonneg hβ0, abs_of_pos hh, hsq, hC₀]
       gcongr
       exact hrρ.trans hρK

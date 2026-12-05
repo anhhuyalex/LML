@@ -82,14 +82,9 @@ theorem dotProduct_cast_append (ρ ρ' : Fin N → ℤˣ) (τ τ' : Fin M → �
   simp [dotProduct, Fin.sum_univ_add]
 
 /-- A hypercube configuration has self-overlap `1`: `σ ⬝ σ = K`. -/
-theorem dotProduct_units_cast_self {K : ℕ} [Nonempty (Fin K)] (σ : Fin K → ℤˣ) :
+theorem dotProduct_units_cast_self {K : ℕ} (σ : Fin K → ℤˣ) :
     (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((σ i : ℤ) : ℝ)) = K := by
-  have h := card_inv_mul_dotProduct_self_eq_one (ι := Fin K) (fun i => ((σ i : ℤ) : ℝ))
-    fun i => units_cast_sq (σ i)
-  rw [Fintype.card_fin] at h
-  have hK : (K : ℝ) ≠ 0 := (Nat.cast_pos.2 (Fin.pos_iff_nonempty.2 inferInstance)).ne'
-  field_simp at h
-  exact h
+  simp [dotProduct, ← sq, units_cast_sq]
 
 end Overlap
 

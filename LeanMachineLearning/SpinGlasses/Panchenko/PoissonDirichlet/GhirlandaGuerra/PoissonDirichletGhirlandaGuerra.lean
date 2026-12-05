@@ -264,7 +264,7 @@ Its conditional bound is independent of the environment law. -/
 theorem integrable_gaussian_gibbs_tilt_correction_prod
     {J : Type*} [Fintype J] (t : ℝ) (r₀ : J)
     (Φ : (J → ℕ × ℕ) → ℝ) (M : ℝ) (hΦ : ∀ σ, |Φ σ| ≤ M)
-    (ρ : Measure (ℕ → ℕ × (ℕ → ℝ))) [IsProbabilityMeasure ρ]
+    (ρ : Measure (ℕ → ℕ × (ℕ → ℝ))) [IsFiniteMeasure ρ]
     (henv : ∀ᵐ z ∂ρ,
       (∃ p : ℕ × ℕ, p.2 < (z p.1).1) ∧
       (∀ p : ℕ × ℕ, p.2 < (z p.1).1 → 0 < (z p.1).2 p.2) ∧
@@ -388,7 +388,7 @@ active masses have a finite sum. The bound uses positivity only on active indice
 theorem ae_gaussian_gibbs_tilt_summable_prod (t : ℝ)
     (ρ : Measure (ℕ → ℕ × (ℕ → ℝ)))
     (henv : ∀ᵐ z ∂ρ,
-      (∀ p : ℕ × ℕ, p.2 < (z p.1).1 → 0 < (z p.1).2 p.2) ∧
+      (∀ p : ℕ × ℕ, p.2 < (z p.1).1 → 0 ≤ (z p.1).2 p.2) ∧
       Summable (fun p : ℕ × ℕ =>
         if p.2 < (z p.1).1 then (z p.1).2 p.2 else 0)) :
     let μ : Measure (ℕ → ℕ → ℝ) :=
@@ -403,7 +403,7 @@ theorem ae_gaussian_gibbs_tilt_summable_prod (t : ℝ)
   filter_upwards [henv] with z ⟨hp, hs⟩
   let α := {p : ℕ × ℕ // p.2 < (z p.1).1}
   let u : α → ℝ := fun p => (z p.1.1).2 p.1.2
-  have hu (p : α) : 0 ≤ u p := (hp p.1 p.2).le
+  have hu (p : α) : 0 ≤ u p := hp p.1 p.2
   have hus : Summable u :=
     (summable_subtype_guard_iff (fun p : ℕ × ℕ => p.2 < (z p.1).1)
       (fun p : ℕ × ℕ => (z p.1).2 p.2)).2 hs
@@ -423,7 +423,7 @@ for an arbitrary law of positive summable mass environments. -/
 theorem integrable_gaussian_gibbs_tilt_bounded_prod
     {J : Type*} [Fintype J] (t : ℝ)
     (F : (J → ℕ × ℕ) → ℝ) (M : ℝ) (hF : ∀ σ, |F σ| ≤ M)
-    (ρ : Measure (ℕ → ℕ × (ℕ → ℝ))) [IsProbabilityMeasure ρ]
+    (ρ : Measure (ℕ → ℕ × (ℕ → ℝ))) [IsFiniteMeasure ρ]
     (henv : ∀ᵐ z ∂ρ,
       (∃ p : ℕ × ℕ, p.2 < (z p.1).1) ∧
       (∀ p : ℕ × ℕ, p.2 < (z p.1).1 → 0 < (z p.1).2 p.2) ∧
@@ -457,7 +457,7 @@ theorem integrable_gaussian_gibbs_tilt_bounded_prod
         (zg.1 p.1).2 p.2 * Real.exp (t * zg.2 p.1 p.2))
       (fun p => by fun_prop) (fun _ σ => F σ) (fun _ => measurable_const)
   have ha := ae_gaussian_gibbs_tilt_summable_prod t ρ
-    (henv.mono fun z hz => ⟨hz.2.1, hz.2.2⟩)
+    (henv.mono fun z hz => ⟨fun p hp => (hz.2.1 p hp).le, hz.2.2⟩)
   have hb : ∀ᵐ zg ∂ρ.prod μ, |H zg| ≤ M := by
     filter_upwards [Measure.quasiMeasurePreserving_fst.ae henv, ha] with zg ⟨hn, hp, hs⟩ ht
     have hnonneg (p : ℕ × ℕ) :
@@ -488,7 +488,7 @@ must be integrable; the extra-replica right side is integrable automatically. -/
 theorem integral_gaussian_gibbs_replica_guard_tilt_ibp_prod
     {J : Type*} [Fintype J] (t : ℝ) (r₀ : J)
     (Φ : (J → ℕ × ℕ) → ℝ) (M : ℝ) (hΦ : ∀ σ, |Φ σ| ≤ M)
-    (ρ : Measure (ℕ → ℕ × (ℕ → ℝ))) [IsProbabilityMeasure ρ]
+    (ρ : Measure (ℕ → ℕ × (ℕ → ℝ))) [IsFiniteMeasure ρ]
     (henv : ∀ᵐ z ∂ρ,
       (∃ p : ℕ × ℕ, p.2 < (z p.1).1) ∧
       (∀ p : ℕ × ℕ, p.2 < (z p.1).1 → 0 < (z p.1).2 p.2) ∧

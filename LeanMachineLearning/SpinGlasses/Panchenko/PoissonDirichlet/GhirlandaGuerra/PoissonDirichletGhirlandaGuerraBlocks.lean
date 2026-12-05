@@ -178,9 +178,6 @@ theorem ae_poissonDirichlet_gaussian_overlap_correction
   obtain ⟨M, hM⟩ := exists_bound_index_overlap_observable (α := ℕ × ℕ) f
   have henv := ae_poissonDirichlet_gaussian_ibp_environment hζ hζ1
     (fun m => (ν m).prod (gaussianReal 0 1)) r hBm hB hlaw hμ
-  have hZm : Measurable Z := measurable_poissonBlocks_counts_fst hBm
-  have hρ : IsProbabilityMeasure (P.map Z) :=
-    (Measure.isProbabilityMeasure_map_iff hZm.aemeasurable).2 inferInstance
   have hmass : ∀ᵐ ω ∂P,
       Summable (fun a : {p : ℕ × ℕ // p.2 < (B p.1 ω).1} =>
         ((B a.1.1 ω).2 a.1.2).1 *

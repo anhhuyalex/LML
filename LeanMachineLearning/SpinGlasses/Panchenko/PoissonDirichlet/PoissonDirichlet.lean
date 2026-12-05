@@ -53,7 +53,7 @@ instance sigmaFinite_zetaPoissonMeasure (ζ : ℝ) :
 
 /-- The `a`-th moment of the power-law density above one,
 `∫_{(1,∞)} ζ x ^ (a - 1 - ζ) dx = ζ / (ζ - a)` for `a < ζ`. -/
-theorem integral_Ioi_zeta_rpow_add {ζ a : ℝ} (hζ : 0 < ζ) (haζ : a < ζ) :
+theorem integral_Ioi_zeta_rpow_add {ζ a : ℝ} (haζ : a < ζ) :
     ∫ x in Ioi (1 : ℝ), ζ * x ^ (a - 1 - ζ) = ζ / (ζ - a) := by
   rw [integral_const_mul, integral_Ioi_rpow_of_lt (by linarith : a - 1 - ζ < -1)
     (by norm_num : (0 : ℝ) < 1)]
@@ -66,7 +66,7 @@ theorem integral_Ioi_zeta_rpow_add {ζ a : ℝ} (hζ : 0 < ζ) (haζ : a < ζ) :
 /-- The power-law density has unit mass above one. -/
 theorem integral_Ioi_zeta_rpow {ζ : ℝ} (hζ : 0 < ζ) :
     ∫ x in Ioi (1 : ℝ), ζ * x ^ (-1 - ζ) = 1 := by
-  simpa [zero_sub, div_self hζ.ne'] using integral_Ioi_zeta_rpow_add hζ (a := 0) hζ
+  simpa [zero_sub, div_self hζ.ne'] using integral_Ioi_zeta_rpow_add (a := 0) hζ
 
 /-- The first moment of points below one, evaluated at the intensity measure. -/
 theorem integral_Ioo_zeta_rpow {ζ : ℝ} (hζ1 : ζ < 1) :
@@ -150,7 +150,7 @@ theorem lintegral_zetaPoissonMeasure_Ici_rpow {ζ a : ℝ} (hζ : 0 < ζ) (ha : 
   have hint : IntegrableOn (fun x : ℝ => ζ * x ^ (a - 1 - ζ)) (Ioi 1) :=
     (integrableOn_Ioi_rpow_of_lt (by linarith : a - 1 - ζ < -1)
       (by norm_num : (0 : ℝ) < 1)).const_mul ζ
-  rw [← ofReal_integral_eq_lintegral_ofReal hint, integral_Ioi_zeta_rpow_add hζ haζ]
+  rw [← ofReal_integral_eq_lintegral_ofReal hint, integral_Ioi_zeta_rpow_add haζ]
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
   exact mul_nonneg hζ.le (Real.rpow_nonneg (lt_trans zero_lt_one hx).le _)
 
@@ -184,10 +184,11 @@ theorem expected_poisson_sum_lt_one {Ω : Type*} [MeasurableSpace Ω]
     (lintegral_zetaPoissonMeasure_Ioo_one hζ0 hζ1)
 
 /-- The fractional-moment argument only uses Campbell for the small-mass and
-large-mass test functions. In particular it does not require Campbell at zero. -/
+large-mass test functions. In particular it does not require Campbell at zero. The parameter `ζ`
+enters only through the values of the two tests; the exponent needs `0 < a ≤ 1`. -/
 theorem lintegral_poisson_sum_rpow_le_of_two_tests {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] {ζ a : ℝ}
-    (ha0 : 0 < a) (haζ : a < ζ) (hζ1 : ζ < 1)
+    (ha0 : 0 < a) (ha1 : a ≤ 1)
     {M : Ω → Measure ℝ} (hMm : Measurable M)
     (hatom : ∀ ω, ∃ (N : ℕ → ℕ) (X : ℕ → ℕ → ℝ), M ω = poissonCountingMeasure N X)
     (hsmall : ∫⁻ ω, ∫⁻ x in Ioo (0 : ℝ) 1, ENNReal.ofReal x ∂(M ω) ∂P =
@@ -197,7 +198,6 @@ theorem lintegral_poisson_sum_rpow_le_of_two_tests {Ω : Type*} [MeasurableSpace
       ENNReal.ofReal (ζ / (ζ - a))) :
     ∫⁻ ω, (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)) ^ a ∂P ≤
       1 + ENNReal.ofReal (ζ / (1 - ζ)) + ENNReal.ofReal (ζ / (ζ - a)) := by
-  have ha1 : a ≤ 1 := by linarith
   set g₂ : ℝ → ℝ≥0∞ := (Ici (1 : ℝ)).indicator fun x => ENNReal.ofReal x ^ a with hg₂
   have hg₂m : Measurable g₂ := (ENNReal.measurable_ofReal.pow_const a).indicator measurableSet_Ici
   have hA : Measurable fun ω => ∫⁻ x in Ioo (0 : ℝ) 1, ENNReal.ofReal x ∂(M ω) :=
@@ -249,7 +249,7 @@ theorem lintegral_poisson_sum_rpow_le {Ω : Type*} [MeasurableSpace Ω] {P : Mea
     (ENNReal.measurable_ofReal.pow_const a).indicator measurableSet_Ici
   have hlarge := (hCamp _ hg).trans (lintegral_zetaPoissonMeasure_Ici_rpow
     hζ0 ha0.le haζ)
-  exact lintegral_poisson_sum_rpow_le_of_two_tests ha0 haζ hζ1 hMm hatom hsmall hlarge
+  exact lintegral_poisson_sum_rpow_le_of_two_tests ha0 (by linarith) hMm hatom hsmall hlarge
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {ζ : ℝ}
   {M : Ω → Measure ℝ}

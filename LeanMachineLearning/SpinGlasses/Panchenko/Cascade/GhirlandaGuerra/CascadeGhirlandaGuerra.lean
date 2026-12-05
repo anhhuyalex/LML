@@ -36,12 +36,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
   (lab : Ω → (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ)
   (gibbs : (m : ℕ) → ℝ → ((Fin m → Fin m → Fin (r + 1)) → ℝ) → Ω → ℝ)
 
-/-- Every real function of the overlap pattern of `m` replicas is bounded. -/
-theorem exists_abs_le_pattern {m : ℕ} (Ξ : (Fin m → Fin m → Fin (r + 1)) → ℝ) :
-    ∃ M : ℝ, ∀ P, |Ξ P| ≤ M := by
-  obtain ⟨M, hM⟩ := Set.Finite.bddAbove (Set.finite_range fun P => |Ξ P|)
-  exact ⟨M, fun P => hM ⟨P, rfl⟩⟩
-
 variable (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1) (hmono : StrictMono ζ)
   (hmu : ∀ p, zetaPoissonMeasure (ζ p) = Measure.sum fun k => (rate p k : ℝ≥0∞) • nu p k)
   (h𝔡 : ∀ p, 𝔡 p = (Measure.infinitePi fun k =>
@@ -110,13 +104,13 @@ theorem abs_gibbs_le (t : ℝ) {m : ℕ} (Ξ : (Fin m → Fin m → Fin (r + 1))
   filter_upwards [ae_cascadeWeights_good r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD
     hDlaw hu hlab t] with ω ⟨h1, h2, h3⟩
   rw [hgibbs]
-  exact abs_tsum_prod_div_mul_le h1 h2 h3 fun τ => hΞ _
+  exact abs_tsum_prod_div_mul_le h1 h3 fun τ => hΞ _
 
 include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs in
 /-- The Gibbs series of a function of the overlap pattern is integrable. -/
 theorem integrable_gibbs (t : ℝ) {m : ℕ} (Ξ : (Fin m → Fin m → Fin (r + 1)) → ℝ) :
     Integrable (gibbs m t Ξ) P := by
-  obtain ⟨M, hM⟩ := exists_abs_le_pattern r Ξ
+  obtain ⟨M, hM⟩ := Finite.exists_le fun P => |Ξ P|
   refine Integrable.of_bound (measurable_gibbs r σ D u lab gibbs hDm hu hlab hgibbs m t
     Ξ).aestronglyMeasurable M ?_
   exact (abs_gibbs_le r ζ σ nu rate 𝔡 D u lab gibbs hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab
@@ -135,8 +129,8 @@ theorem gibbs_finset_sum (t : ℝ) {m : ℕ} {ι : Type*} (s : Finset ι)
         ∑' b : Fin r → ℕ, (cascadeBranchWeight (u ω) b).toReal *
           Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) b i)) *
         Ξ i (fun l l' => prefixOverlap (τ l) (τ l')) := fun i _ => by
-    obtain ⟨M, hM⟩ := exists_abs_le_pattern r (Ξ i)
-    exact summable_prod_div_mul h1 h2 h3 (Φ := fun τ => Ξ i (fun l l' => prefixOverlap (τ l)
+    obtain ⟨M, hM⟩ := Finite.exists_le fun P => |Ξ i P|
+    exact summable_prod_div_mul h1 h3 (Φ := fun τ => Ξ i (fun l l' => prefixOverlap (τ l)
       (τ l'))) (M := M) fun τ => hM _
   simp only [hgibbs]
   rw [← Summable.tsum_finsetSum hs]
@@ -159,11 +153,11 @@ replicas. -/
 theorem gibbs_castSucc (t : ℝ) {n : ℕ} (Ξ : (Fin n → Fin n → Fin (r + 1)) → ℝ) :
     ∀ᵐ ω ∂P, gibbs (n + 1) t (fun P => Ξ fun l l' => P l.castSucc l'.castSucc) ω =
       gibbs n t Ξ ω := by
-  obtain ⟨M, hM⟩ := exists_abs_le_pattern r Ξ
+  obtain ⟨M, hM⟩ := Finite.exists_le fun P => |Ξ P|
   filter_upwards [ae_cascadeWeights_good r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD
     hDlaw hu hlab t] with ω ⟨h1, h2, h3⟩
   simp only [hgibbs]
-  exact tsum_prod_div_mul_castSucc h1 h2 h3 (Φ := fun τ => Ξ (fun l l' =>
+  exact tsum_prod_div_mul_castSucc h1 h3 (Φ := fun τ => Ξ (fun l l' =>
     prefixOverlap (τ l) (τ l'))) (M := M) fun τ => hM _
 
 include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs in
@@ -171,7 +165,7 @@ include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs in
 does not depend on the tilt. -/
 theorem integral_gibbs_tilt (t : ℝ) {m : ℕ} (Ξ : (Fin m → Fin m → Fin (r + 1)) → ℝ) :
     ∫ ω, gibbs m t Ξ ω ∂P = ∫ ω, gibbs m 0 Ξ ω ∂P := by
-  obtain ⟨M, hM⟩ := exists_abs_le_pattern r Ξ
+  obtain ⟨M, hM⟩ := Finite.exists_le fun P => |Ξ P|
   simp_rw [hgibbs]
   exact integral_cascadeSeries_tilt r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu
     hlab m t Ξ hM
@@ -213,7 +207,7 @@ theorem ghirlandaGuerra_Q (n : ℕ) (f : (Fin n → Fin n → Fin (r + 1)) → �
         Q (P l₀.castSucc (Fin.last n))) ω ∂P =
       (Q (Fin.last r) - ∑ i : Fin r, σ i ^ 2 * ζ i) * ∫ ω, gibbs n 0 f ω ∂P +
         ∑ l ∈ Finset.univ.erase l₀, ∫ ω, gibbs n 0 (fun P => f P * Q (P l₀ l)) ω ∂P := by
-  obtain ⟨M, hM⟩ := exists_abs_le_pattern r f
+  obtain ⟨M, hM⟩ := Finite.exists_le fun P => |f P|
   have hF : ∀ P, ENNReal.ofReal (f P) ≤ ENNReal.ofReal M := fun P =>
     ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (hM P))
   obtain ⟨-, h2, h3⟩ := integral_cascade_ibp r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD
@@ -378,7 +372,7 @@ theorem integral_gibbs0_one (m : ℕ) : ∫ ω, gibbs0 m (fun _ => 1) ω ∂P = 
     simp only [Pi.zero_apply, zero_mul, Real.exp_zero, mul_one] at h1 h2 h3
     rw [hgibbs0]
     simp only [mul_one]
-    exact (hasSum_prod_div (K := Fin m) h1 h2 h3).tsum_eq
+    exact (hasSum_prod_div (K := Fin m) h1 h3).tsum_eq
   rw [integral_congr_ae e]
   simp
 

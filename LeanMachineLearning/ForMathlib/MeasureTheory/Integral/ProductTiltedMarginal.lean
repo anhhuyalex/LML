@@ -169,10 +169,36 @@ theorem integral_pi_tilted_prod_comp_fst [IsProbabilityMeasure ν] {E₁ : A →
       ∫ a, f a ∂(Measure.pi fun _ : R => μ.tilted E₁) :=
   integral_pi_tilted_prod_comp_fst_of_aestronglyMeasurable hi hf.aestronglyMeasurable
 
-/-- Integrating independent auxiliary coordinates in a Gibbs law replaces each coordinate
-potential by its log exponential integral. The base is any finite measure, the energy `D` and
-the potentials need only be measurable and bounded above, and the observable may be
-vector-valued. -/
+/-- **Integrating out an auxiliary coordinate.** For an energy `D(a) + W(a, b)` on `A × B` with
+`ν` a probability measure, bounded above, the replica average of an observable of the first
+coordinates is the replica average for the tilt of `μ₀` by `D(a) + log ∫ exp W(a, b) dν(b)`. -/
+theorem integral_pi_tilted_prod_add (μ₀ : Measure A) [IsFiniteMeasure μ₀] (ν : Measure B)
+    [IsProbabilityMeasure ν] {D : A → ℝ} (hD : Measurable D) {M : ℝ} (hDM : ∀ a, D a ≤ M)
+    {W : A → B → ℝ} (hW : Measurable fun p : A × B => W p.1 p.2) {C : ℝ} (hC : ∀ a b, W a b ≤ C)
+    {R F : Type*} [Fintype R] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : (R → A) → F}
+    (hf : AEStronglyMeasurable f (Measure.pi fun _ : R => μ₀.tilted
+      (fun a => D a + Real.log (∫ b, Real.exp (W a b) ∂ν)))) :
+    (∫ x : R → A × B, f (fun r => (x r).1)
+      ∂(Measure.pi fun _ : R => (μ₀.prod ν).tilted (fun p : A × B => D p.1 + W p.1 p.2))) =
+      ∫ a, f a ∂(Measure.pi fun _ : R => μ₀.tilted
+        (fun a => D a + Real.log (∫ b, Real.exp (W a b) ∂ν))) := by
+  have hE : Measurable (fun p : A × B => D p.1 + W p.1 p.2) := (hD.comp measurable_fst).add hW
+  have hi := integrable_exp_of_ae_le (μ := μ₀.prod ν) hE.aemeasurable
+    (ae_of_all _ fun p => add_le_add (hDM p.1) (hC p.1 p.2))
+  have hWa : ∀ a, Measurable (W a) := fun a => hW.comp measurable_prodMk_left
+  have hlog (a : A) : Real.log (∫ b, Real.exp (D a + W a b) ∂ν) =
+      D a + Real.log (∫ b, Real.exp (W a b) ∂ν) := by
+    simp_rw [Real.exp_add]
+    rw [integral_const_mul, Real.log_mul (Real.exp_pos _).ne'
+      (integral_exp_pos_of_ae_le (hWa a).aemeasurable (ae_of_all _ fun b => hC a b)).ne',
+      Real.log_exp]
+  have h := integral_pi_tilted_prod_fst_of_aestronglyMeasurable (μ := μ₀) (ν := ν)
+    (E := fun p : A × B => D p.1 + W p.1 p.2) hi (R := R) (f := f) (by simpa only [hlog] using hf)
+  simpa only [hlog] using h
+
+/-- Integrating independent auxiliary coordinates replaces each coordinate potential by its log
+exponential integral: the case `W(a, b) = ∑_k V(a, k, b_k)` of `integral_pi_tilted_prod_add`, with
+`ν = ⊗_k ν_k`. -/
 theorem integral_pi_tilted_prod_sum {K : Type*} [Fintype K] (μ₀ : Measure A)
     [IsFiniteMeasure μ₀] (νs : K → Measure B) [∀ k, IsProbabilityMeasure (νs k)]
     {D : A → ℝ} (hD : Measurable D) {M : ℝ} (hDM : ∀ a, D a ≤ M)
@@ -186,28 +212,20 @@ theorem integral_pi_tilted_prod_sum {K : Type*} [Fintype K] (μ₀ : Measure A)
         (fun p : A × (K → B) => D p.1 + ∑ k, V p.1 k (p.2 k)))) =
       ∫ a, f a ∂(Measure.pi fun _ : R => μ₀.tilted
         (fun a => D a + ∑ k, Real.log (∫ b, Real.exp (V a k b) ∂νs k))) := by
-  have hE : Measurable (fun p : A × (K → B) => D p.1 + ∑ k, V p.1 k (p.2 k)) :=
-    (hD.comp measurable_fst).add <| Finset.measurable_sum Finset.univ fun k _ =>
-      (hV k).comp (measurable_fst.prodMk ((measurable_pi_apply k).comp measurable_snd))
-  have hb : ∀ p : A × (K → B), D p.1 + ∑ k, V p.1 k (p.2 k) ≤ M + ∑ k, C k := fun p =>
-    add_le_add (hDM _) (Finset.sum_le_sum fun k _ => hC p.1 k (p.2 k))
-  have hi := integrable_exp_of_ae_le (μ := μ₀.prod (Measure.pi νs))
-    hE.aemeasurable (ae_of_all _ hb)
   have hVa : ∀ a k, Measurable (V a k) := fun a k => (hV k).comp measurable_prodMk_left
-  have hz (a : A) (k : K) : 0 < ∫ b, Real.exp (V a k b) ∂νs k :=
-    integral_exp_pos_of_ae_le (hVa a k).aemeasurable (ae_of_all _ fun b => hC a k b)
-  have hlog (a : A) :
-      Real.log (∫ b : K → B, Real.exp (D a + ∑ k, V a k (b k)) ∂Measure.pi νs) =
-        D a + ∑ k, Real.log (∫ b, Real.exp (V a k b) ∂νs k) := by
-    simp_rw [Real.exp_add, Real.exp_sum]
-    rw [integral_const_mul,
-      integral_fintype_prod_eq_prod (μ := νs) (fun k b => Real.exp (V a k b)),
-      Real.log_mul (Real.exp_pos _).ne' (Finset.prod_pos fun k _ => hz a k).ne', Real.log_exp,
-      Real.log_prod (fun k _ => (hz a k).ne')]
-  have h := integral_pi_tilted_prod_fst_of_aestronglyMeasurable (μ := μ₀)
-    (ν := Measure.pi νs) (E := fun p : A × (K → B) => D p.1 + ∑ k, V p.1 k (p.2 k)) hi
-    (R := R) (f := f) (by simpa only [hlog] using hf)
-  simpa only [hlog] using h
+  have hprod (a : A) : Real.log (∫ b : K → B, Real.exp (∑ k, V a k (b k)) ∂Measure.pi νs) =
+      ∑ k, Real.log (∫ b, Real.exp (V a k b) ∂νs k) := by
+    simp_rw [Real.exp_sum]
+    rw [integral_fintype_prod_eq_prod (μ := νs) (fun k b => Real.exp (V a k b)),
+      Real.log_prod (fun k _ => (integral_exp_pos_of_ae_le (hVa a k).aemeasurable
+        (ae_of_all _ fun b => hC a k b)).ne')]
+  have h := integral_pi_tilted_prod_add μ₀ (Measure.pi νs) hD hDM
+    (W := fun a b => ∑ k, V a k (b k)) (C := ∑ k, C k)
+    (Finset.measurable_sum Finset.univ fun k _ =>
+      (hV k).comp (measurable_fst.prodMk ((measurable_pi_apply k).comp measurable_snd)))
+    (fun a b => Finset.sum_le_sum fun k _ => hC a k (b k)) (R := R) (f := f)
+    (by simpa only [hprod] using hf)
+  simpa only [hprod] using h
 
 /-- Integrating independent auxiliary coordinates in a finite-state Gibbs law replaces each
 coordinate potential by its log exponential integral. The auxiliary laws and potentials may

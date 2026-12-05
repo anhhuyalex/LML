@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GibbsAverages
+public import Mathlib.Analysis.Calculus.Deriv.Pi
 
 /-!
 # The perceptron smart path: the named objects
@@ -69,6 +70,14 @@ noncomputable def smartPathEnergy {N M : ℕ} (u : ℝ → ℝ) (s : ℝ) (ω : 
     (x : SmartPathState N M) : ℝ :=
   ((x.1.2 : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 + ∑ k, u (smartPathField s ω x k)
 
+/-- The smart-path energy for a general function `V` of the field vector `(S_{k,s})_k`:
+`ε √(1 - s) y + V(S_{·,s})`. Chapter 2 has `V(S) = ∑_k u(S_k)` (`smartPathEnergy`,
+`smartPathEnergy_eq_smartPathFieldEnergy`); the V-statistics model of Chapter 5 (5.11) has
+`V(S) = N⁻¹ ∑_{k₁ < k₂} u(S_{k₁}, S_{k₂})`. -/
+noncomputable def smartPathFieldEnergy {N M : ℕ} (V : (Fin M → ℝ) → ℝ) (s : ℝ)
+    (ω : SmartPathDisorder N M) (x : SmartPathState N M) : ℝ :=
+  ((x.1.2 : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 + V fun k => smartPathField s ω x k
+
 /-- The energy of the path without auxiliary spins (Talagrand (2.14)). -/
 noncomputable def smartPathEnergyNoAux {N M : ℕ} (u : ℝ → ℝ) (s : ℝ)
     (ω : SmartPathDisorder N M) (x : SmartPathState N M) : ℝ :=
@@ -113,6 +122,14 @@ theorem smartPathEnergy_eq (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDisorder N
     (x : SmartPathState N M) : smartPathEnergy u s ω x =
       ((x.1.2 : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 + ∑ k, u (smartPathField s ω x k) := rfl
 
+theorem smartPathFieldEnergy_eq (V : (Fin M → ℝ) → ℝ) (s : ℝ) (ω : SmartPathDisorder N M)
+    (x : SmartPathState N M) : smartPathFieldEnergy V s ω x =
+      ((x.1.2 : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 + V (fun k => smartPathField s ω x k) := rfl
+
+/-- The Chapter 2 energy is the general field energy of `V(S) = ∑_k u(S_k)`. -/
+theorem smartPathEnergy_eq_smartPathFieldEnergy (u : ℝ → ℝ) :
+    smartPathEnergy (N := N) (M := M) u = smartPathFieldEnergy fun S => ∑ k, u (S k) := rfl
+
 theorem smartPathEnergyNoAux_eq (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDisorder N M)
     (x : SmartPathState N M) : smartPathEnergyNoAux u s ω x =
       ((x.1.2 : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 + ∑ k, u (smartPathFieldNoAux s ω x k) := rfl
@@ -131,6 +148,66 @@ theorem smartPathEnergyDerivY_def (s : ℝ) (ω : SmartPathDisorder N M) (x : Sm
     smartPathEnergyDerivY s ω x = -((x.1.2 : ℤ) : ℝ) * ω.2 / (2 * Real.sqrt (1 - s)) := rfl
 
 end Equations
+
+/-! ### General field energies (Talagrand Chapter 5)
+
+For the energy `ε √(1 - s) y + V(S_{·,s})` of `smartPathFieldEnergy V`, the derivative of the
+energy involves the partial derivatives `V' k = ∂_k V`, and the integrations by parts involve the
+second partials `V'' k = ∂_k ∂_k V`. The perceptron energy `∑_k u(S_k)` is the case
+`V' k S = u'(S_k)`, `V'' k S = u''(S_k)` (`SmartPathPotential₂.toField`), and the perceptron
+objects below are the general ones at these partials, by definition. -/
+
+/-- The quenched-disorder (`a`) component of the energy derivative for a general field energy:
+`∑_k ∂_kV(S_s) · a_k ε / (2 √(N+1) √s)`. -/
+noncomputable def smartPathFieldEnergyDerivA {N M : ℕ} (V' : Fin M → (Fin M → ℝ) → ℝ) (s : ℝ)
+    (ω : SmartPathDisorder N M) (x : SmartPathState N M) : ℝ :=
+  ∑ k, V' k (smartPathField s ω x) * ((1 / (2 * Real.sqrt (N + 1 : ℕ))) *
+    (ω.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt s))
+
+/-- The auxiliary-coordinate (`ξ`) component of the energy derivative for a general field energy:
+`∑_k ∂_kV(S_s) · (-ξ_k) / (2 √(N+1) √(1-s))`. -/
+noncomputable def smartPathFieldEnergyDerivXi {N M : ℕ} (V' : Fin M → (Fin M → ℝ) → ℝ) (s : ℝ)
+    (ω : SmartPathDisorder N M) (x : SmartPathState N M) : ℝ :=
+  ∑ k, V' k (smartPathField s ω x) * ((1 / (2 * Real.sqrt (N + 1 : ℕ))) *
+    (- x.2 k / Real.sqrt (1 - s)))
+
+/-- Cross-replica interaction kernel for a general field energy, (5.15):
+`ε_x ε_y ∂_kV(S_t(x)) ∂_kV(S_t(y))`. -/
+noncomputable def smartPathFieldKernel {N M : ℕ} (V' : Fin M → (Fin M → ℝ) → ℝ) (t : ℝ)
+    (ω : SmartPathDisorder N M) (k : Fin M) (x y : SmartPathState N M) : ℝ :=
+  ((x.1.2 : ℤ) : ℝ) * ((y.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x) *
+    V' k (smartPathField t ω y)
+
+section FieldEquations
+
+variable {N M : ℕ}
+
+theorem smartPathFieldEnergyDerivA_def (V' : Fin M → (Fin M → ℝ) → ℝ) (s : ℝ)
+    (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
+    smartPathFieldEnergyDerivA V' s ω x = ∑ k, V' k (smartPathField s ω x) *
+      ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (ω.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt s)) := rfl
+
+theorem smartPathFieldEnergyDerivXi_def (V' : Fin M → (Fin M → ℝ) → ℝ) (s : ℝ)
+    (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
+    smartPathFieldEnergyDerivXi V' s ω x = ∑ k, V' k (smartPathField s ω x) *
+      ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (- x.2 k / Real.sqrt (1 - s))) := rfl
+
+theorem smartPathFieldKernel_eq (V' : Fin M → (Fin M → ℝ) → ℝ) (t : ℝ)
+    (ω : SmartPathDisorder N M) (k : Fin M) (x y : SmartPathState N M) :
+    smartPathFieldKernel V' t ω k x y = ((x.1.2 : ℤ) : ℝ) * ((y.1.2 : ℤ) : ℝ) *
+      V' k (smartPathField t ω x) * V' k (smartPathField t ω y) := rfl
+
+/-- The perceptron `a`-part is the general one at the partials `u'(S_k)`. -/
+theorem smartPathEnergyDerivA_eq_field (u : ℝ → ℝ) :
+    smartPathEnergyDerivA (N := N) (M := M) u =
+      smartPathFieldEnergyDerivA fun k S => deriv u (S k) := rfl
+
+/-- The perceptron `ξ`-part is the general one at the partials `u'(S_k)`. -/
+theorem smartPathEnergyDerivXi_eq_field (u : ℝ → ℝ) :
+    smartPathEnergyDerivXi (N := N) (M := M) u =
+      smartPathFieldEnergyDerivXi fun k S => deriv u (S k) := rfl
+
+end FieldEquations
 
 /-! ### Measurability -/
 
@@ -160,27 +237,55 @@ theorem measurable_smartPathEnergy {u : ℝ → ℝ} (hu : Measurable u) (s : �
   fun_prop
 
 @[fun_prop]
+theorem measurable_smartPathFieldEnergy {V : (Fin M → ℝ) → ℝ} (hV : Measurable V) (s : ℝ) :
+    Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
+      smartPathFieldEnergy V s p.1 p.2 := by
+  simp only [smartPathFieldEnergy_eq]
+  exact (by fun_prop : Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
+    ((p.2.1.2 : ℤ) : ℝ) * Real.sqrt (1 - s) * p.1.2).add
+    (hV.comp (Measurable.of_eval fun k => measurable_smartPathField s k))
+
+@[fun_prop]
 theorem measurable_smartPathEnergyNoAux {u : ℝ → ℝ} (hu : Measurable u) (s : ℝ) :
     Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
       smartPathEnergyNoAux u s p.1 p.2 := by
   simp only [smartPathEnergyNoAux_eq, smartPathFieldNoAux_eq]
   fun_prop
 
+/-- The field vector is jointly measurable in the disorder and the configuration. -/
+theorem measurable_smartPathField_vec (s : ℝ) :
+    Measurable fun p : SmartPathDisorder N M × SmartPathState N M => smartPathField s p.1 p.2 :=
+  Measurable.of_eval fun k => measurable_smartPathField s k
+
+theorem measurable_smartPathFieldEnergyDerivA {V' : Fin M → (Fin M → ℝ) → ℝ}
+    (hV' : ∀ k, Measurable (V' k)) (s : ℝ) :
+    Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
+      smartPathFieldEnergyDerivA V' s p.1 p.2 := by
+  simp only [smartPathFieldEnergyDerivA_def]
+  exact Finset.measurable_sum _ fun k _ =>
+    ((hV' k).comp (measurable_smartPathField_vec s)).mul (by fun_prop)
+
+theorem measurable_smartPathFieldEnergyDerivXi {V' : Fin M → (Fin M → ℝ) → ℝ}
+    (hV' : ∀ k, Measurable (V' k)) (s : ℝ) :
+    Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
+      smartPathFieldEnergyDerivXi V' s p.1 p.2 := by
+  simp only [smartPathFieldEnergyDerivXi_def]
+  exact Finset.measurable_sum _ fun k _ =>
+    ((hV' k).comp (measurable_smartPathField_vec s)).mul (by fun_prop)
+
 @[fun_prop]
 theorem measurable_smartPathEnergyDerivA (u : ℝ → ℝ) (s : ℝ) :
     Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
-      smartPathEnergyDerivA u s p.1 p.2 := by
-  have hdu := measurable_deriv u
-  simp only [smartPathEnergyDerivA_def, smartPathField_eq, smartPathFieldNoAux_eq]
-  fun_prop
+      smartPathEnergyDerivA u s p.1 p.2 :=
+  measurable_smartPathFieldEnergyDerivA
+    (fun k => (measurable_deriv u).comp (measurable_pi_apply k)) s
 
 @[fun_prop]
 theorem measurable_smartPathEnergyDerivXi (u : ℝ → ℝ) (s : ℝ) :
     Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
-      smartPathEnergyDerivXi u s p.1 p.2 := by
-  have hdu := measurable_deriv u
-  simp only [smartPathEnergyDerivXi_def, smartPathField_eq, smartPathFieldNoAux_eq]
-  fun_prop
+      smartPathEnergyDerivXi u s p.1 p.2 :=
+  measurable_smartPathFieldEnergyDerivXi
+    (fun k => (measurable_deriv u).comp (measurable_pi_apply k)) s
 
 @[fun_prop]
 theorem measurable_smartPathEnergyDerivY (s : ℝ) :
@@ -194,6 +299,11 @@ theorem measurable_smartPathEnergy_slice {u : ℝ → ℝ} (hu : Measurable u) (
     (ω : SmartPathDisorder N M) :
     Measurable (smartPathEnergy u s ω) :=
   (measurable_smartPathEnergy hu s).comp (measurable_const.prodMk measurable_id)
+
+theorem measurable_smartPathFieldEnergy_slice {V : (Fin M → ℝ) → ℝ} (hV : Measurable V) (s : ℝ)
+    (ω : SmartPathDisorder N M) :
+    Measurable (smartPathFieldEnergy V s ω) :=
+  (measurable_smartPathFieldEnergy hV s).comp (measurable_const.prodMk measurable_id)
 
 /-- The energy derivative `E'_a + E'_ξ + E'_Y` is jointly measurable in the disorder and the
 configuration. -/
@@ -227,6 +337,26 @@ theorem measurable_smartPathEnergyDeriv_slice (u : ℝ → ℝ) (s : ℝ) (ω : 
   ((measurable_smartPathEnergyDerivA_slice u s ω).add
     (measurable_smartPathEnergyDerivXi_slice u s ω)).add
     (measurable_smartPathEnergyDerivY_slice s ω)
+
+/-- The energy derivative `E'_a + E'_ξ + E'_Y` of a field energy with measurable partials, for a
+fixed disorder, is measurable in the configuration. -/
+theorem measurable_smartPathFieldEnergyDeriv_slice {V' : Fin M → (Fin M → ℝ) → ℝ}
+    (hV' : ∀ k, Measurable (V' k)) (s : ℝ) (ω : SmartPathDisorder N M) :
+    Measurable fun x : SmartPathState N M => smartPathFieldEnergyDerivA V' s ω x +
+      smartPathFieldEnergyDerivXi V' s ω x + smartPathEnergyDerivY s ω x :=
+  ((Measurable.of_uncurry_left (f := smartPathFieldEnergyDerivA V' s)
+    (measurable_smartPathFieldEnergyDerivA hV' s)).add
+    (Measurable.of_uncurry_left (f := smartPathFieldEnergyDerivXi V' s)
+      (measurable_smartPathFieldEnergyDerivXi hV' s))).add
+    (measurable_smartPathEnergyDerivY_slice s ω)
+
+theorem measurable_smartPathFieldEnergyDeriv {V' : Fin M → (Fin M → ℝ) → ℝ}
+    (hV' : ∀ k, Measurable (V' k)) (s : ℝ) :
+    Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
+      smartPathFieldEnergyDerivA V' s p.1 p.2 + smartPathFieldEnergyDerivXi V' s p.1 p.2 +
+        smartPathEnergyDerivY s p.1 p.2 :=
+  ((measurable_smartPathFieldEnergyDerivA hV' s).add
+    (measurable_smartPathFieldEnergyDerivXi hV' s)).add (measurable_smartPathEnergyDerivY s)
 
 end Measurability
 
@@ -358,6 +488,96 @@ theorem hasDerivAt_deriv_mul_exp {u : ℝ → ℝ} {B D D₂ : ℝ} (hu : SmartP
 
 end SmartPathPotential₂
 
+/-- **Hypotheses on a general field energy** `V : ℝ^M → ℝ` for the smart-path derivative:
+`V` has the Fréchet derivative `∑_k V' k S · dS_k`, the partial `V' k` has the partial derivative
+`V'' k` in the coordinate `k`, and `V ≤ B`, `|V' k| ≤ D`, `|V'' k| ≤ D₂`. The partials are
+assumed measurable (they are pointwise limits of difference quotients of a continuous `V`, but
+naming them is more convenient than deriving them). -/
+structure SmartPathFieldPotential {M : ℕ} (V : (Fin M → ℝ) → ℝ)
+    (V' V'' : Fin M → (Fin M → ℝ) → ℝ) (B D D₂ : ℝ) : Prop where
+  hasFDerivAt : ∀ S, HasFDerivAt V
+    (∑ k, V' k S • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) S
+  hasDerivAt_partial : ∀ k S,
+    HasDerivAt (fun r => V' k (Function.update S k r)) (V'' k S) (S k)
+  abs_le : ∀ S, |V S| ≤ B
+  abs_partial_le : ∀ k S, |V' k S| ≤ D
+  abs_partial₂_le : ∀ k S, |V'' k S| ≤ D₂
+  measurable_partial : ∀ k, Measurable (V' k)
+  measurable_partial₂ : ∀ k, Measurable (V'' k)
+
+namespace SmartPathFieldPotential
+
+variable {M : ℕ} {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
+
+theorem continuous (h : SmartPathFieldPotential V V' V'' B D D₂) : Continuous V :=
+  continuous_iff_continuousAt.2 fun S => (h.hasFDerivAt S).continuousAt
+
+theorem measurable (h : SmartPathFieldPotential V V' V'' B D D₂) : Measurable V :=
+  h.continuous.measurable
+
+theorem le (h : SmartPathFieldPotential V V' V'' B D D₂) (S : Fin M → ℝ) : V S ≤ B :=
+  le_of_abs_le (h.abs_le S)
+
+/-- The partial derivative of `V` in the coordinate `k`, at any point of the coordinate line. -/
+theorem hasDerivAt_comp_update (h : SmartPathFieldPotential V V' V'' B D D₂) (S : Fin M → ℝ)
+    (k : Fin M) (r : ℝ) :
+    HasDerivAt (fun r => V (Function.update S k r)) (V' k (Function.update S k r)) r := by
+  refine ((h.hasFDerivAt _).comp_hasDerivAt r (hasDerivAt_update S k r)).congr_deriv ?_
+  simp [Pi.single_apply]
+
+/-- The second partial in the coordinate `k`, at any point of the coordinate line. -/
+theorem hasDerivAt_partial_comp_update (h : SmartPathFieldPotential V V' V'' B D D₂)
+    (S : Fin M → ℝ) (k : Fin M) (r : ℝ) :
+    HasDerivAt (fun r => V' k (Function.update S k r)) (V'' k (Function.update S k r)) r := by
+  have := h.hasDerivAt_partial k (Function.update S k r)
+  simpa only [Function.update_idem, Function.update_self] using this
+
+theorem D_nonneg (h : SmartPathFieldPotential V V' V'' B D D₂) (k : Fin M) : 0 ≤ D :=
+  (abs_nonneg _).trans (h.abs_partial_le k 0)
+
+theorem D₂_nonneg (h : SmartPathFieldPotential V V' V'' B D D₂) (k : Fin M) : 0 ≤ D₂ :=
+  (abs_nonneg _).trans (h.abs_partial₂_le k 0)
+
+end SmartPathFieldPotential
+
+/-- The Fréchet derivative of `S ↦ ∑_k u(S_k)` for a differentiable `u` is
+`∑_k u'(S_k) · dS_k`. -/
+theorem hasFDerivAt_sum_comp_apply {M : ℕ} {u : ℝ → ℝ} (hu : Differentiable ℝ u)
+    (S : Fin M → ℝ) :
+    HasFDerivAt (fun S : Fin M → ℝ => ∑ k, u (S k))
+      (∑ k, deriv u (S k) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) S :=
+  HasFDerivAt.fun_sum fun k _ => (hu (S k)).hasDerivAt.comp_hasFDerivAt S
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k).hasFDerivAt
+
+/-- `|∑_k u(S_k)| ≤ M B` for `|u| ≤ B`. -/
+theorem abs_sum_comp_apply_le {M : ℕ} {u : ℝ → ℝ} {B : ℝ} (hB : ∀ z, |u z| ≤ B)
+    (S : Fin M → ℝ) : |∑ k, u (S k)| ≤ M * B :=
+  (Finset.abs_sum_le_sum_abs _ _).trans
+    ((Finset.sum_le_sum fun k _ => hB (S k)).trans_eq (by simp))
+
+theorem SmartPathPotential.measurable_sum_comp_apply {M : ℕ} {u : ℝ → ℝ} {B D : ℝ}
+    (hu : SmartPathPotential u B D) : Measurable fun S : Fin M → ℝ => ∑ k, u (S k) :=
+  Finset.measurable_sum _ fun k _ => hu.measurable.comp (measurable_pi_apply k)
+
+theorem SmartPathPotential.sum_comp_apply_le {M : ℕ} {u : ℝ → ℝ} {B D : ℝ}
+    (hu : SmartPathPotential u B D) (S : Fin M → ℝ) : ∑ k, u (S k) ≤ M * B :=
+  le_of_abs_le (abs_sum_comp_apply_le hu.abs_le S)
+
+/-- The perceptron potential `∑_k u(S_k)` satisfies the general field-energy hypotheses, with
+partials `u'(S_k)`, second partials `u''(S_k)` and the bound `M B`. -/
+theorem SmartPathPotential₂.toField {M : ℕ} {u : ℝ → ℝ} {B D D₂ : ℝ}
+    (hu : SmartPathPotential₂ u B D D₂) :
+    SmartPathFieldPotential (fun S : Fin M → ℝ => ∑ k, u (S k)) (fun k S => deriv u (S k))
+      (fun k S => deriv (deriv u) (S k)) (M * B) D D₂ where
+  hasFDerivAt := hasFDerivAt_sum_comp_apply hu.differentiable
+  hasDerivAt_partial k S := by
+    simpa only [Function.update_self] using (hu.differentiable_deriv (S k)).hasDerivAt
+  abs_le := abs_sum_comp_apply_le hu.abs_le
+  abs_partial_le k S := hu.abs_deriv_le _
+  abs_partial₂_le k S := hu.abs_deriv₂_le _
+  measurable_partial k := (measurable_deriv u).comp (measurable_pi_apply k)
+  measurable_partial₂ k := (measurable_deriv (deriv u)).comp (measurable_pi_apply k)
+
 /-! ### Interaction kernels of Proposition 2.2.3 -/
 
 /-- Cross-replica interaction kernel of potential derivatives, (2.24):
@@ -379,6 +599,11 @@ theorem smartPathPotentialKernel_eq {N M : ℕ} (u : ℝ → ℝ) (t : ℝ) (ω 
       ((x.1.2 : ℤ) : ℝ) * ((y.1.2 : ℤ) : ℝ) * deriv u (smartPathField t ω x k) *
         deriv u (smartPathField t ω y k) := rfl
 
+/-- The perceptron kernel is the general one at the partials `u'(S_k)`. -/
+theorem smartPathPotentialKernel_eq_field {N M : ℕ} (u : ℝ → ℝ) :
+    smartPathPotentialKernel (N := N) (M := M) u =
+      smartPathFieldKernel fun k S => deriv u (S k) := rfl
+
 theorem lastSpinKernel_self {N M : ℕ} (x : SmartPathState N M) : lastSpinKernel x x = 1 := by
   rw [lastSpinKernel_eq]
   rw [← sq]
@@ -395,21 +620,39 @@ section API
 
 variable {N M : ℕ}
 
+/-- The `ξ`-part of the energy derivative of a field energy as a sum over constraints of
+`ξ_k ∂_kV(S)`. -/
+theorem smartPathFieldEnergyDerivXi_eq_sum (V' : Fin M → (Fin M → ℝ) → ℝ) (s : ℝ)
+    (ω : SmartPathDisorder N M) :
+    smartPathFieldEnergyDerivXi V' s ω = fun x => ∑ k : Fin M,
+      ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (-(1 / Real.sqrt (1 - s)))) *
+        (x.2 k * V' k (smartPathField s ω x)) := by
+  funext x
+  exact Finset.sum_congr rfl fun k _ => by ring
+
+/-- The `a`-part of the energy derivative of a field energy as a sum over constraints of
+`ε ∂_kV(S)`. -/
+theorem smartPathFieldEnergyDerivA_eq_sum (V' : Fin M → (Fin M → ℝ) → ℝ) (s : ℝ)
+    (ω : SmartPathDisorder N M) :
+    smartPathFieldEnergyDerivA V' s ω = fun x => ∑ k : Fin M,
+      ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (ω.1.2 k / Real.sqrt s)) *
+        (((x.1.2 : ℤ) : ℝ) * V' k (smartPathField s ω x)) := by
+  funext x
+  exact Finset.sum_congr rfl fun k _ => by ring
+
 /-- The `a`-part of the energy derivative as a sum over constraints of `ε u'(S_k)`. -/
 theorem smartPathEnergyDerivA_eq_sum (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDisorder N M) :
     smartPathEnergyDerivA u s ω = fun x => ∑ k : Fin M,
       ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (ω.1.2 k / Real.sqrt s)) *
-        (((x.1.2 : ℤ) : ℝ) * deriv u (smartPathField s ω x k)) := by
-  funext x
-  exact Finset.sum_congr rfl fun k _ => by ring
+        (((x.1.2 : ℤ) : ℝ) * deriv u (smartPathField s ω x k)) :=
+  smartPathFieldEnergyDerivA_eq_sum (fun k S => deriv u (S k)) s ω
 
 /-- The `ξ`-part of the energy derivative as a sum over constraints of `ξ_k u'(S_k)`. -/
 theorem smartPathEnergyDerivXi_eq_sum (u : ℝ → ℝ) (s : ℝ) (ω : SmartPathDisorder N M) :
     smartPathEnergyDerivXi u s ω = fun x => ∑ k : Fin M,
       ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (-(1 / Real.sqrt (1 - s)))) *
-        (x.2 k * deriv u (smartPathField s ω x k)) := by
-  funext x
-  exact Finset.sum_congr rfl fun k _ => by ring
+        (x.2 k * deriv u (smartPathField s ω x k)) :=
+  smartPathFieldEnergyDerivXi_eq_sum (fun k S => deriv u (S k)) s ω
 
 /-- The `y`-part of the energy derivative is a multiple of the last spin. -/
 theorem smartPathEnergyDerivY_eq_mul (s : ℝ) (ω : SmartPathDisorder N M) :
@@ -426,13 +669,26 @@ theorem measurable_smartPathField_slice (s : ℝ) (ω : SmartPathDisorder N M) (
   Measurable.of_uncurry_left (f := fun ω x => smartPathField s ω x k)
     (measurable_smartPathField s k)
 
+/-- The field vector at a fixed disorder is measurable in the configuration. -/
+@[fun_prop]
+theorem measurable_smartPathField_vec_slice (s : ℝ) (ω : SmartPathDisorder N M) :
+    Measurable fun x : SmartPathState N M => smartPathField s ω x :=
+  measurable_pi_iff.2 fun k => measurable_smartPathField_slice s ω k
+
+theorem smartPathFieldKernel_eq_mul (V' : Fin M → (Fin M → ℝ) → ℝ) (t : ℝ)
+    (ω : SmartPathDisorder N M) (k : Fin M) (x y : SmartPathState N M) :
+    smartPathFieldKernel V' t ω k x y =
+      (((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x)) *
+        (((y.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω y)) := by
+  rw [smartPathFieldKernel_eq]
+  ring
+
 theorem smartPathPotentialKernel_eq_mul (u : ℝ → ℝ) (t : ℝ) (ω : SmartPathDisorder N M)
     (k : Fin M) (x y : SmartPathState N M) :
     smartPathPotentialKernel u t ω k x y =
       (((x.1.2 : ℤ) : ℝ) * deriv u (smartPathField t ω x k)) *
-        (((y.1.2 : ℤ) : ℝ) * deriv u (smartPathField t ω y k)) := by
-  rw [smartPathPotentialKernel_eq]
-  ring
+        (((y.1.2 : ℤ) : ℝ) * deriv u (smartPathField t ω y k)) :=
+  smartPathFieldKernel_eq_mul (fun k S => deriv u (S k)) t ω k x y
 
 @[fun_prop]
 theorem measurable_lastSpinKernel :

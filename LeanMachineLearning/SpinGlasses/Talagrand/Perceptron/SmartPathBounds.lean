@@ -31,52 +31,73 @@ namespace SpinGlasses
 
 variable {N M : ℕ}
 
-/-- An upper bound on the potential gives an upper bound on the smart-path energy. -/
-theorem perceptron_smart_path_energy_le {u : ℝ → ℝ} {D : ℝ} (hD : ∀ x, u x ≤ D) (t : ℝ)
+/-- An upper bound on a field energy gives an upper bound on the smart-path energy. -/
+theorem smartPathFieldEnergy_le {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : ∀ S, V S ≤ B) (t : ℝ)
     (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
-    smartPathEnergy u t ω x ≤ M * D + Real.sqrt (1 - t) * |ω.2| := by
+    smartPathFieldEnergy V t ω x ≤ B + Real.sqrt (1 - t) * |ω.2| := by
   have hb : |((x.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| =
       Real.sqrt (1 - t) * |ω.2| := by
     simp only [abs_mul, abs_units_cast_eq_one, abs_of_nonneg (Real.sqrt_nonneg _), one_mul]
-  rw [smartPathEnergy_eq]
-  calc
-    _ ≤ Real.sqrt (1 - t) * |ω.2| + ∑ _k : Fin M, D :=
-      add_le_add ((le_abs_self _).trans hb.le) (Finset.sum_le_sum fun k _ => hD _)
-    _ = _ := by simp [add_comm]
+  rw [smartPathFieldEnergy_eq, add_comm B]
+  exact add_le_add ((le_abs_self _).trans hb.le) (hB _)
+
+/-- An upper bound on the potential gives an upper bound on the smart-path energy. -/
+theorem perceptron_smart_path_energy_le {u : ℝ → ℝ} {D : ℝ} (hD : ∀ x, u x ≤ D) (t : ℝ)
+    (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
+    smartPathEnergy u t ω x ≤ M * D + Real.sqrt (1 - t) * |ω.2| :=
+  smartPathFieldEnergy_le (V := fun S => ∑ k, u (S k)) (fun S =>
+    (Finset.sum_le_sum fun k _ => hD (S k)).trans_eq (by simp)) t ω x
 
 /-- For a nonnegative path parameter the last-field coefficient is at most one. This bound
 is uniform over the auxiliary coordinates and does not require `t ≤ 1`. -/
-theorem perceptron_smart_path_energy_le_of_nonneg {u : ℝ → ℝ} {D : ℝ} (hD : ∀ x, u x ≤ D)
+theorem smartPathFieldEnergy_le_of_nonneg {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : ∀ S, V S ≤ B)
     (t : ℝ) (ht : 0 ≤ t) (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
-    smartPathEnergy u t ω x ≤ M * D + |ω.2| := by
+    smartPathFieldEnergy V t ω x ≤ B + |ω.2| := by
   have hsq : Real.sqrt (1 - t) ≤ 1 := Real.sqrt_le_one.mpr (by linarith)
-  exact (perceptron_smart_path_energy_le hD t ω x).trans
+  exact (smartPathFieldEnergy_le hB t ω x).trans
     (add_le_add le_rfl (by simpa only [one_mul] using
       mul_le_mul_of_nonneg_right hsq (abs_nonneg ω.2)))
+
+/-- The perceptron case of `smartPathFieldEnergy_le_of_nonneg`. -/
+theorem perceptron_smart_path_energy_le_of_nonneg {u : ℝ → ℝ} {D : ℝ} (hD : ∀ x, u x ≤ D)
+    (t : ℝ) (ht : 0 ≤ t) (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
+    smartPathEnergy u t ω x ≤ M * D + |ω.2| :=
+  smartPathFieldEnergy_le_of_nonneg (V := fun S => ∑ k, u (S k)) (fun S =>
+    (Finset.sum_le_sum fun k _ => hD (S k)).trans_eq (by simp)) t ht ω x
+
+/-- The two-sided bound on a field energy gives a two-sided bound on the smart-path energy. -/
+theorem abs_smartPathFieldEnergy_le {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : ∀ S, |V S| ≤ B)
+    (t : ℝ) (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
+    |smartPathFieldEnergy V t ω x| ≤ B + Real.sqrt (1 - t) * |ω.2| := by
+  have hb : |((x.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| =
+      Real.sqrt (1 - t) * |ω.2| := by
+    simp only [abs_mul, abs_units_cast_eq_one, abs_of_nonneg (Real.sqrt_nonneg _), one_mul]
+  rw [smartPathFieldEnergy_eq, add_comm B]
+  exact (abs_add_le _ _).trans (add_le_add hb.le (hB _))
+
+/-- The two-sided bound for a nonnegative path parameter, with the `|y|` bound. -/
+theorem abs_smartPathFieldEnergy_le_of_nonneg {V : (Fin M → ℝ) → ℝ} {B : ℝ}
+    (hB : ∀ S, |V S| ≤ B) (t : ℝ) (ht : 0 ≤ t) (ω : SmartPathDisorder N M)
+    (x : SmartPathState N M) :
+    |smartPathFieldEnergy V t ω x| ≤ B + |ω.2| := by
+  have hsq : Real.sqrt (1 - t) ≤ 1 := Real.sqrt_le_one.mpr (by linarith)
+  have := mul_le_mul_of_nonneg_right hsq (abs_nonneg ω.2)
+  exact (abs_smartPathFieldEnergy_le hB t ω x).trans
+    (add_le_add le_rfl (by simpa only [one_mul] using this))
 
 /-- The auxiliary coordinates do not affect the bound for a bounded potential. -/
 theorem abs_perceptron_smart_path_energy_le {u : ℝ → ℝ} {D : ℝ} (hD : ∀ x, |u x| ≤ D)
     (t : ℝ) (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
-    |smartPathEnergy u t ω x| ≤ M * D + Real.sqrt (1 - t) * |ω.2| := by
-  refine abs_le.mpr ⟨?_, perceptron_smart_path_energy_le
-    (fun z => le_of_abs_le (hD z)) t ω x⟩
-  have hn := perceptron_smart_path_energy_le (u := fun z => -u z)
-    (fun z => by linarith [neg_le_of_abs_le (hD z)]) t (ω.1, -ω.2) x
-  have hfield (k : Fin M) : smartPathField t (ω.1, -ω.2) x k = smartPathField t ω x k := rfl
-  have hneg : -smartPathEnergy u t ω x ≤ M * D + Real.sqrt (1 - t) * |ω.2| := by
-    simpa only [smartPathEnergy, hfield, abs_neg, mul_neg, Finset.sum_neg_distrib,
-      ← neg_add] using hn
-  exact neg_le.mp hneg
+    |smartPathEnergy u t ω x| ≤ M * D + Real.sqrt (1 - t) * |ω.2| :=
+  abs_smartPathFieldEnergy_le (V := fun S => ∑ k, u (S k)) (abs_sum_comp_apply_le hD) t ω x
 
 /-- The two-sided bound for a nonnegative path parameter, with the `|y|` bound. -/
 theorem abs_perceptron_smart_path_energy_le_of_nonneg {u : ℝ → ℝ} {D : ℝ}
     (hD : ∀ x, |u x| ≤ D) (t : ℝ) (ht : 0 ≤ t) (ω : SmartPathDisorder N M)
     (x : SmartPathState N M) :
-    |smartPathEnergy u t ω x| ≤ M * D + |ω.2| := by
-  have hsq : Real.sqrt (1 - t) ≤ 1 := Real.sqrt_le_one.mpr (by linarith)
-  have := mul_le_mul_of_nonneg_right hsq (abs_nonneg ω.2)
-  exact (abs_perceptron_smart_path_energy_le hD t ω x).trans
-    (add_le_add le_rfl (by simpa only [one_mul] using this))
+    |smartPathEnergy u t ω x| ≤ M * D + |ω.2| :=
+  abs_smartPathFieldEnergy_le_of_nonneg (V := fun S => ∑ k, u (S k))
+    (abs_sum_comp_apply_le hD) t ht ω x
 
 /-- A coordinate is bounded by the exponential of the sum of absolute coordinates. -/
 theorem abs_apply_le_exp_sum_abs {ι : Type*} [Fintype ι] (x : ι → ℝ) (k : ι) :
@@ -105,6 +126,14 @@ theorem integral_exp_perceptron_smart_path_energy_pos {u : ℝ → ℝ} (hu : Me
   integral_exp_pos_of_ae_le (C := M * D + Real.sqrt (1 - t) * |ω.2|)
     (measurable_smartPathEnergy_slice hu t ω).aemeasurable
     (Filter.Eventually.of_forall (perceptron_smart_path_energy_le hD t ω))
+
+/-- For a measurable field energy bounded above the Gibbs law is a probability measure. -/
+theorem isProbabilityMeasure_tilted_smartPathFieldEnergy {V : (Fin M → ℝ) → ℝ}
+    (hV : Measurable V) {B : ℝ} (hB : ∀ S, V S ≤ B) (ω : SmartPathDisorder N M) (t : ℝ) :
+    IsProbabilityMeasure (μ.tilted (smartPathFieldEnergy V t ω)) :=
+  isProbabilityMeasure_tilted_of_ae_le (C := B + Real.sqrt (1 - t) * |ω.2|)
+    (measurable_smartPathFieldEnergy_slice hV t ω).aemeasurable
+    (Filter.Eventually.of_forall (smartPathFieldEnergy_le hB t ω))
 
 /-- The counting-times-Gaussian tilt defines a probability measure along the entire path. -/
 theorem isProbabilityMeasure_tilted_perceptron_smart_path_energy {u : ℝ → ℝ} (hu : Measurable u)

@@ -78,7 +78,7 @@ theorem cascadeMarkedSum_succ (r : ℕ) (X : (Fin (r + 1) → Ξ) → ℝ)
       rw [h0 (Nat.zero_le _)]
     | succ k =>
       simp only [Fin.cons_succ, Fin.val_succ]
-      rw [take_succ_cons n β k _ k.isLt.le]
+      rw [take_succ_cons n β k k.isLt.le]
   simp only [hpath]
   ring
 

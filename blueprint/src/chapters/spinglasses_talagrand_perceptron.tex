@@ -602,6 +602,8 @@ Averages $\nu_t(f)=\mathbb E\langle f\rangle_t$ include the expectation over $\o
   \lean{MeasureTheory.integral_tilted_prod_fst,
         MeasureTheory.map_fst_tilted_prod,
         MeasureTheory.integral_pi_tilted_prod_fst,
+        MeasureTheory.integral_pi_tilted_prod_add,
+        MeasureTheory.integral_pi_tilted_prod_sum,
         MeasureTheory.integral_pi_tilted_count_prod_sum}
   \leanok
 \talsource{Measure argument used in Exercise~2.2.1}
@@ -1110,11 +1112,11 @@ Formalized in \texttt{ForMathlib/Probability/GibbsReplicaProduct.lean}.
 
 \begin{lemma}[Pointwise path derivatives and their envelope]\label{lem:sg-tal:perceptron-path-derivatives}
   \lean{SpinGlasses.hasDerivAt_perceptron_smart_path_field,
-        SpinGlasses.hasDerivAt_smartPathEnergy,
-        SpinGlasses.abs_smartPathEnergyDerivA_le,
-        SpinGlasses.abs_smartPathEnergyDerivXi_le,
+        SpinGlasses.hasDerivAt_smartPathFieldEnergy,
+        SpinGlasses.abs_smartPathFieldEnergyDerivA_le,
+        SpinGlasses.abs_smartPathFieldEnergyDerivXi_le,
         SpinGlasses.abs_smartPathEnergyDerivY_le,
-        SpinGlasses.abs_deriv_perceptron_smart_path_energy_le}
+        SpinGlasses.abs_deriv_smartPathFieldEnergy_le}
   \leanok
 \talsource{Eqs.~(2.15), (2.22), (2.27)}
 For fixed disorder and configuration, $L=N+1$ and $0<t<1$, write
@@ -1164,7 +1166,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/SmartPathDifferentiation.
 \end{proof}
 
 \begin{theorem}[Derivative of the fixed-disorder replica average]\label{thm:sg-tal:perceptron-gibbs-derivative}
-  \lean{SpinGlasses.hasDerivAt_integral_pi_perceptron_smart_path}
+  \lean{SpinGlasses.hasDerivAt_integral_pi_smartPathFieldEnergy}
   \leanok
   \uses{lem:sg-tal:perceptron-replica-response,lem:sg-tal:perceptron-path-derivatives,
         thm:sg-tal:perceptron-path-bounds}
@@ -1337,7 +1339,7 @@ Formalized in \texttt{ForMathlib/MeasureTheory/Integral/ExpectedTilted.lean}.
 \end{proof}
 
 \begin{theorem}[Averaging the perceptron derivative over shared disorder]\label{thm:sg-tal:perceptron-disorder-derivative}
-  \lean{SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path}
+  \lean{SpinGlasses.hasDerivAt_integral_integral_pi_smartPathFieldEnergy}
   \leanok
   \uses{thm:sg-tal:perceptron-expected-tilt-response,
         thm:sg-tal:perceptron-gibbs-derivative,lem:sg-tal:perceptron-path-derivatives}
@@ -1413,10 +1415,10 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/SmartPathDisorderDerivati
 \end{proof}
 
 \begin{theorem}[Three-term expansion of the smart-path derivative]\label{thm:sg-tal:perceptron-derivative-three-terms}
-  \lean{SpinGlasses.hasDerivAt_smartPathEnergy,
-        SpinGlasses.perceptron_smart_path_diff_eq_three_terms,
+  \lean{SpinGlasses.hasDerivAt_smartPathFieldEnergy,
+        SpinGlasses.smartPathFieldEnergy_diff_eq_three_terms,
         SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path_three_terms,
-        SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path_three_terms_spin_only}
+        SpinGlasses.hasDerivAt_integral_integral_pi_smartPathFieldEnergy_three_terms_spin_only}
   \leanok
   \uses{thm:sg-tal:perceptron-disorder-derivative}
 \talsource{Eq.~(2.28) (before constraint symmetry)}
@@ -1467,7 +1469,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/SmartPathDisorderDerivati
 \end{proof}
 
 \begin{theorem}[Integration by parts in the last field]\label{thm:sg-tal:perceptron-last-field-ibp}
-  \lean{SpinGlasses.hasDerivAt_smartPathEnergy_lastField,
+  \lean{SpinGlasses.hasDerivAt_smartPathFieldEnergy_lastField,
         MeasureTheory.replicaDiffWith_replicaDiff_eq_two_mul_replicaPairAverage,
         SpinGlasses.hasDerivAt_replicaDiff_lastSpin_lastField,
         SpinGlasses.integral_replicaDiff_smartPathEnergyDerivY}
@@ -1537,7 +1539,9 @@ book's $N$, and the constraints $k<M$ are the book's $M$ constraints, with the s
 disorder are exchangeable (swapping any constraint $j_0$ with any other preserves the law), all $k$ contribute equally and $\mathrm{I}$ is
 $\alpha=M/(N+1)$ times the term of $j_0$, which is the form (2.24) of the book, where $j_0$ plays the role of the last constraint $S_{M,t}$
 (it needs $M\ge1$ to exist; for $M=0$ the sum form applies and $\mathrm I=0$). The Gaussian-row
-corollary derives the swap invariance of the product law.
+corollary derives the swap invariance of the product law. The sum form is proved in Lean for a general field
+energy $V$ in place of $\sum_ku(S_k)$ (Proposition~\ref{prop:sg-tal:vstat-derivative}), with $u'(S_k)$ replaced
+by the partial $\partial_kV(S)$; the statement above is its case $V(S)=\sum_ku(S_k)$.
 \end{proposition}
 \begin{proof}
   \leanok

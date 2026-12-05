@@ -57,25 +57,27 @@ section Subarray
 
 /-- **Sub-arrays of a separately exchangeable array.**  Along injections `ι₁, ι₂` of the row and
 column indices a separately exchangeable array has the same law:
-`(s (ι₁ l, ι₂ l'))_{l, l'} =_d (s (l, l'))_{l, l'}`. -/
-theorem identDistrib_map_of_separately_exchangeable [IsFiniteMeasure P]
-    (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e₁ e₂ : ℕ ≃ ℕ,
-      IdentDistrib (fun ω (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
-    {ι₁ ι₂ : ℕ → ℕ} (h₁ : Injective ι₁) (h₂ : Injective ι₂) :
-    IdentDistrib (fun ω (p : ℕ × ℕ) => s (ι₁ p.1, ι₂ p.2) ω) (fun ω p => s p ω) P P := by
-  have hm : AEMeasurable (fun ω (p : ℕ × ℕ) => s (ι₁ p.1, ι₂ p.2) ω) P :=
-    (measurable_pi_iff.2 fun p : ℕ × ℕ => hs (ι₁ p.1, ι₂ p.2)).aemeasurable
+`(s (ι₁ l, ι₂ l'))_{l, l'} =_d (s (l, l'))_{l, l'}`. The row and column index types are
+arbitrary. -/
+theorem identDistrib_map_of_separately_exchangeable {T₁ T₂ : Type*} {s : T₁ × T₂ → Ω → E}
+    [IsFiniteMeasure P] (hs : ∀ c, Measurable (s c))
+    (hexch : ∀ (e₁ : T₁ ≃ T₁) (e₂ : T₂ ≃ T₂),
+      IdentDistrib (fun ω (p : T₁ × T₂) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
+    {ι₁ : T₁ → T₁} {ι₂ : T₂ → T₂} (h₁ : Injective ι₁) (h₂ : Injective ι₂) :
+    IdentDistrib (fun ω (p : T₁ × T₂) => s (ι₁ p.1, ι₂ p.2) ω) (fun ω p => s p ω) P P := by
+  classical
+  have hm : AEMeasurable (fun ω (p : T₁ × T₂) => s (ι₁ p.1, ι₂ p.2) ω) P :=
+    (measurable_pi_iff.2 fun p : T₁ × T₂ => hs (ι₁ p.1, ι₂ p.2)).aemeasurable
   refine (identDistrib_iff_forall_finset_identDistrib
-    (X := fun (p : ℕ × ℕ) ω => s (ι₁ p.1, ι₂ p.2) ω) (Y := s) hm
+    (X := fun (p : T₁ × T₂) ω => s (ι₁ p.1, ι₂ p.2) ω) (Y := s) hm
     (measurable_pi_iff.2 hs).aemeasurable).2 fun J => ?_
-  obtain ⟨e₁, he₁⟩ := exists_equiv_comp_eq (T := ℕ) (ι := J.image Prod.fst)
-    (a := fun v => ι₁ v) (b := fun v => (v : ℕ)) (h₁.comp Subtype.val_injective)
+  obtain ⟨e₁, he₁⟩ := Equiv.Perm.exists_extending_pair (β := T₁) (α := J.image Prod.fst)
+    (f := fun v => ι₁ v) (g := fun v => (v : T₁)) (h₁.comp Subtype.val_injective)
     Subtype.val_injective
-  obtain ⟨e₂, he₂⟩ := exists_equiv_comp_eq (T := ℕ) (ι := J.image Prod.snd)
-    (a := fun v => ι₂ v) (b := fun v => (v : ℕ)) (h₂.comp Subtype.val_injective)
+  obtain ⟨e₂, he₂⟩ := Equiv.Perm.exists_extending_pair (β := T₂) (α := J.image Prod.snd)
+    (f := fun v => ι₂ v) (g := fun v => (v : T₂)) (h₂.comp Subtype.val_injective)
     Subtype.val_injective
-  have hu : Measurable fun (ξ : ℕ × ℕ → E) (p : J) => ξ (ι₁ p.1.1, ι₂ p.1.2) :=
+  have hu : Measurable fun (ξ : T₁ × T₂ → E) (p : J) => ξ (ι₁ p.1.1, ι₂ p.1.2) :=
     measurable_pi_iff.2 fun p => measurable_pi_apply _
   have h := (hexch e₁ e₂).comp hu
   have hc : ∀ p : J, (e₁ (ι₁ p.1.1), e₂ (ι₂ p.1.2)) = p.1 := fun p =>
@@ -98,7 +100,7 @@ theorem exists_enum_of_infinite_first {V : Set ℕ} (hV : V.Infinite) {j : ℕ} 
 /-- Exhaustion of the cells in the rectangle `range W₁ × range W₂` (other than the corner
 `(W₁ 0, W₂ 0)`) by the cells of the first `n + 1` rows and columns.  Comparing two pairs of
 enumerations that agree at `0` gives the core of the analogue of Lemma 1.6. -/
-private theorem condExp_cells_ae_eq [IsProbabilityMeasure P] [StandardBorelSpace E] [Nonempty E]
+private theorem condExp_cells_ae_eq [IsFiniteMeasure P] [StandardBorelSpace E] [Nonempty E]
     (hs : ∀ c, Measurable (s c))
     (hexch : ∀ e₁ e₂ : ℕ ≃ ℕ,
       IdentDistrib (fun ω (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
@@ -134,11 +136,11 @@ private theorem condExp_cells_ae_eq [IsProbabilityMeasure P] [StandardBorelSpace
     (by rw [hU W₁ W₂ hW₁ hW₂, hU W₁' W₂' hW₁' hW₂']
         exact fun c ⟨h1, h2, h3⟩ => ⟨by rwa [← h₁, ← h₂], hsub₁ h2, hsub₂ h3⟩)
     hf hfb (t := (W₁ 0, W₂ 0)) fun n => by
-      obtain ⟨e₁, he₁⟩ := exists_equiv_comp_eq (T := ℕ) (ι := Fin (n + 1))
-        (a := fun i => W₁ i) (b := fun i => W₁' i) (hW₁.comp Fin.val_injective)
+      obtain ⟨e₁, he₁⟩ := Equiv.Perm.exists_extending_pair (β := ℕ) (α := Fin (n + 1))
+        (f := fun i => W₁ i) (g := fun i => W₁' i) (hW₁.comp Fin.val_injective)
         (hW₁'.comp Fin.val_injective)
-      obtain ⟨e₂, he₂⟩ := exists_equiv_comp_eq (T := ℕ) (ι := Fin (n + 1))
-        (a := fun i => W₂ i) (b := fun i => W₂' i) (hW₂.comp Fin.val_injective)
+      obtain ⟨e₂, he₂⟩ := Equiv.Perm.exists_extending_pair (β := ℕ) (α := Fin (n + 1))
+        (f := fun i => W₂ i) (g := fun i => W₂' i) (hW₂.comp Fin.val_injective)
         (hW₂'.comp Fin.val_injective)
       have h := (hexch e₁ e₂).comp
         (u := fun ξ : ℕ × ℕ → E => (fun p : κ n => ξ (W₁ p.1.1, W₂ p.1.2), ξ (W₁ 0, W₂ 0)))
@@ -158,7 +160,7 @@ cells of `V₁ × V₂` other than `(j, j')` but not `(j, j')` itself.  Then kno
 is as good as knowing all the other entries for predicting `s (j, j')`:
 `P[f (s (j, j')) | F_C] = P[f (s (j, j')) | F_{c ≠ (j, j')}]` almost surely, for every bounded
 measurable `f`. -/
-theorem condExp_comp_ae_eq_condExp_compl_of_separately_exchangeable [IsProbabilityMeasure P]
+theorem condExp_comp_ae_eq_condExp_compl_of_separately_exchangeable [IsFiniteMeasure P]
     [StandardBorelSpace E] [Nonempty E] (hs : ∀ c, Measurable (s c))
     (hexch : ∀ e₁ e₂ : ℕ ≃ ℕ,
       IdentDistrib (fun ω (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
@@ -191,7 +193,7 @@ with infinite sides all of whose other cells lie in `K`.  Then the entries `s (l
 conditionally independent given `F_K = σ(s c : c ∈ K)`:
 `P[∏ f i (s (l i)) | F_K] = ∏ P[f i (s (l i)) | F_K]` almost surely, for bounded measurable
 `f i`. -/
-theorem condExp_prod_comp_eq_prod_condExp_of_separately_exchangeable [IsProbabilityMeasure P]
+theorem condExp_prod_comp_eq_prod_condExp_of_separately_exchangeable [IsFiniteMeasure P]
     [StandardBorelSpace E] [Nonempty E] (hs : ∀ c, Measurable (s c))
     (hexch : ∀ e₁ e₂ : ℕ ≃ ℕ,
       IdentDistrib (fun ω (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
@@ -293,7 +295,7 @@ theorem range_vertexRow {κ : ℕ → ℕ → ℕ} (hκ0 : ∀ a, κ a 0 = 2 * a
   have : (fun p : ℕ × ℕ => (κ a p.1, 2 * p.2)) = Prod.map (κ a) (fun m => 2 * m) := rfl
   rw [this, range_prodMap, range_two_mul]
   ext ⟨x, y⟩
-  simp only [mem_prod, mem_ofPred_eq, mem_range_vertexMap hκ0 hκ1]
+  simp only [mem_prod, mem_ofPred_eq, Nat.even_iff, mem_range_vertexMap hκ0 hκ1]
 
 /-- The cells of the column vertex array `T b`. -/
 theorem range_vertexCol {κ : ℕ → ℕ → ℕ} (hκ0 : ∀ a, κ a 0 = 2 * a + 1)
@@ -303,7 +305,7 @@ theorem range_vertexCol {κ : ℕ → ℕ → ℕ} (hκ0 : ∀ a, κ a 0 = 2 * a
   have : (fun p : ℕ × ℕ => (2 * p.1, κ b p.2)) = Prod.map (fun m => 2 * m) (κ b) := rfl
   rw [this, range_prodMap, range_two_mul]
   ext ⟨x, y⟩
-  simp only [mem_prod, mem_ofPred_eq, mem_range_vertexMap hκ0 hκ1]
+  simp only [mem_prod, mem_ofPred_eq, Nat.even_iff, mem_range_vertexMap hκ0 hκ1]
 
 /-- The σ-algebra of a row vertex array is generated by its cells. -/
 theorem comap_rowData {κ : ℕ → ℕ → ℕ} (hκ0 : ∀ a, κ a 0 = 2 * a + 1)
@@ -399,7 +401,7 @@ theorem cells_rowColData (a b : ℕ) :
 law of the entry `(2 a + 1, 2 b + 1)` given all the vertex arrays depends only on `(S a, T b)`,
 through the same kernel `ν` for every pair `(a, b)` (second half of the analogue of
 Eq. (1.94)). -/
-theorem condExp_rowColData_ae_eq_integral [IsProbabilityMeasure P] [StandardBorelSpace E]
+theorem condExp_rowColData_ae_eq_integral [IsFiniteMeasure P] [StandardBorelSpace E]
     [Nonempty E] (hs : ∀ c, Measurable (s c))
     (hexch : ∀ e₁ e₂ : ℕ ≃ ℕ,
       IdentDistrib (fun ω (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
@@ -497,36 +499,39 @@ section Representation
 such that the sequence of pairs `(S k, T k)` is represented by `G (w, u_k)` (de Finetti) and such
 that the sub-families `(S (2 a))_a`, `(T (2 b + 1))_b` have the law of `((S a)_a, (T b)_b)`.  Then
 `((S a)_a, (T b)_b)` has the law of `((X (w, u_a))_a, (Y (w, v_b))_b)`, where `G = (X, Y)` and
-`w, (u_a), (v_b)` are independent and uniform: the row and column vertex variables are driven by
-independent noise (the two sub-sequences use disjoint sets of the i.i.d. variables). -/
+`w ∼ μ` and `u_a, v_b ∼ ν` are independent: the row and column vertex variables are driven by
+independent noise (the two sub-sequences use disjoint sets of the i.i.d. variables). The laws are
+arbitrary, `ν` a probability measure; the application uses uniform noise. -/
 theorem map_rowColData_eq_coded {F : Type*} [MeasurableSpace F] {S T : ℕ → Ω → F}
-    (hS : ∀ a, Measurable (S a)) (hT : ∀ b, Measurable (T b)) {G : I × I → F × F}
+    (hS : ∀ a, Measurable (S a)) (hT : ∀ b, Measurable (T b)) {α γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace γ] {μ : Measure α} {ν : Measure γ} [IsProbabilityMeasure ν]
+    {G : α × γ → F × F}
     (hG : Measurable G)
     (hinj : IdentDistrib (fun ω => (fun a => S (2 * a) ω, fun b => T (2 * b + 1) ω))
       (fun ω => (fun a => S a ω, fun b => T b ω)) P P)
-    (hid : IdentDistrib (fun ω k => (S k ω, T k ω)) (fun (p : I × (ℕ → I)) k => G (p.1, p.2 k))
-      P ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I)))) :
+    (hid : IdentDistrib (fun ω k => (S k ω, T k ω)) (fun (p : α × (ℕ → γ)) k => G (p.1, p.2 k))
+      P (μ.prod (Measure.infinitePi fun _ : ℕ => ν))) :
     P.map (fun ω => (fun a => S a ω, fun b => T b ω)) =
-      ((volume : Measure I).prod ((Measure.infinitePi fun _ : ℕ => (volume : Measure I)).prod
-        (Measure.infinitePi fun _ : ℕ => (volume : Measure I)))).map
+      (μ.prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+        (Measure.infinitePi fun _ : ℕ => ν))).map
         (fun q => (fun a => (G (q.1, q.2.1 a)).1, fun b => (G (q.1, q.2.2 b)).2)) := by
   have hφ : Measurable fun z : ℕ → F × F => (fun a => (z (2 * a)).1, fun b => (z (2 * b + 1)).2) :=
     (measurable_pi_iff.2 fun a => measurable_fst.comp (measurable_pi_apply _)).prodMk
       (measurable_pi_iff.2 fun b => measurable_snd.comp (measurable_pi_apply _))
-  have hΘ : Measurable fun q : I × ((ℕ → I) × (ℕ → I)) =>
+  have hΘ : Measurable fun q : α × ((ℕ → γ) × (ℕ → γ)) =>
       (fun a => (G (q.1, q.2.1 a)).1, fun b => (G (q.1, q.2.2 b)).2) :=
     (measurable_pi_iff.2 fun a => measurable_fst.comp (hG.comp (measurable_fst.prodMk
       ((measurable_pi_apply a).comp (measurable_fst.comp measurable_snd))))).prodMk
       (measurable_pi_iff.2 fun b => measurable_snd.comp (hG.comp (measurable_fst.prodMk
       ((measurable_pi_apply b).comp (measurable_snd.comp measurable_snd)))))
-  have hsplit := Measure.map_prod_infinitePi_pair_of_disjoint (volume : Measure I)
-    (volume : Measure I) (f := fun a : ℕ => 2 * a) (g := fun b : ℕ => 2 * b + 1)
+  have hsplit := Measure.map_prod_infinitePi_pair_of_disjoint μ ν
+    (f := fun a : ℕ => 2 * a) (g := fun b : ℕ => 2 * b + 1)
     (fun a b h => by simpa using h) (fun a b h => by simpa using h)
     (Set.disjoint_left.2 fun x ⟨a, ha⟩ ⟨b, hb⟩ => by
       have h1 : 2 * a = x := ha
       have h2 : 2 * b + 1 = x := hb
       omega)
-  have hsm : Measurable fun p : I × (ℕ → I) =>
+  have hsm : Measurable fun p : α × (ℕ → γ) =>
       (p.1, (fun a => p.2 (2 * a), fun b => p.2 (2 * b + 1))) :=
     measurable_fst.prodMk ((measurable_pi_iff.2 fun a => (measurable_pi_apply _).comp
       measurable_snd).prodMk (measurable_pi_iff.2 fun b => (measurable_pi_apply _).comp
@@ -536,13 +541,13 @@ theorem map_rowColData_eq_coded {F : Type*} [MeasurableSpace F] {S T : ℕ → �
     _ = (P.map (fun ω k => (S k ω, T k ω))).map
           (fun z : ℕ → F × F => (fun a => (z (2 * a)).1, fun b => (z (2 * b + 1)).2)) :=
         (Measure.map_map hφ (measurable_pi_iff.2 fun k => (hS k).prodMk (hT k))).symm
-    _ = (((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))).map
-          (fun (p : I × (ℕ → I)) k => G (p.1, p.2 k))).map
+    _ = ((μ.prod (Measure.infinitePi fun _ : ℕ => ν)).map
+          (fun (p : α × (ℕ → γ)) k => G (p.1, p.2 k))).map
           (fun z : ℕ → F × F => (fun a => (z (2 * a)).1, fun b => (z (2 * b + 1)).2)) := by
         rw [hid.map_eq]
-    _ = (((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))).map
-          (fun p : I × (ℕ → I) => (p.1, (fun a => p.2 (2 * a), fun b => p.2 (2 * b + 1))))).map
-          (fun q : I × ((ℕ → I) × (ℕ → I)) =>
+    _ = ((μ.prod (Measure.infinitePi fun _ : ℕ => ν)).map
+          (fun p : α × (ℕ → γ) => (p.1, (fun a => p.2 (2 * a), fun b => p.2 (2 * b + 1))))).map
+          (fun q : α × ((ℕ → γ) × (ℕ → γ)) =>
             (fun a => (G (q.1, q.2.1 a)).1, fun b => (G (q.1, q.2.2 b)).2)) := by
         rw [Measure.map_map hφ (Measure.measurable_pi_curry hG), Measure.map_map hΘ hsm]
         rfl
@@ -673,19 +678,24 @@ theorem exists_aldousHoover_representation_separately [IsProbabilityMeasure P]
 
 /-- **The converse of the Aldous–Hoover theorem for separately exchangeable arrays**
 [Panchenko, 2013, Eq. (1.77)].  Every array `T η (l, l') = τ (w, u_l, v_{l'}, x_{l, l'})`, with
-`w`, `(u_l)`, `(v_{l'})`, `(x_{l, l'})` independent and uniform, is separately exchangeable:
-permuting the rows and columns by `e₁, e₂` permutes the noise `(u_l)`, `(v_{l'})` and
-`(x_{l, l'})`, whose law is invariant (`MeasureTheory.Measure.infinitePi_map_comp_equiv`). -/
-theorem identDistrib_aldousHoover_separately_comp_equiv {τ : I × I × I × I → E}
-    (hτ : Measurable τ) (T : (I × ((ℕ → I) × (ℕ → I))) × (ℕ × ℕ → I) → ℕ × ℕ → E)
-    (hT : ∀ η p, T η p = τ (η.1.1, η.1.2.1 p.1, η.1.2.2 p.2, η.2 p)) (e₁ e₂ : ℕ ≃ ℕ) :
-    IdentDistrib (fun η (p : ℕ × ℕ) => T η (e₁ p.1, e₂ p.2)) T
-      (((volume : Measure I).prod ((Measure.infinitePi fun _ : ℕ => (volume : Measure I)).prod
-        (Measure.infinitePi fun _ : ℕ => (volume : Measure I)))).prod
-        (Measure.infinitePi fun _ : ℕ × ℕ => (volume : Measure I)))
-      (((volume : Measure I).prod ((Measure.infinitePi fun _ : ℕ => (volume : Measure I)).prod
-        (Measure.infinitePi fun _ : ℕ => (volume : Measure I)))).prod
-        (Measure.infinitePi fun _ : ℕ × ℕ => (volume : Measure I))) := by
+`w ∼ μ`, `u_l ∼ ν₁`, `v_{l'} ∼ ν₂` and `x_{l, l'} ∼ ρ` all independent, is separately
+exchangeable: permuting the rows and columns by `e₁, e₂` permutes the noise `(u_l)`, `(v_{l'})`
+and `(x_{l, l'})`, whose law is invariant (`MeasureTheory.Measure.infinitePi_map_comp_equiv`). The
+row and column index types and the four laws are arbitrary (`μ` s-finite, the others probability
+measures); Panchenko's statement is the case of `ℕ` and uniform noise. -/
+theorem identDistrib_aldousHoover_separately_comp_equiv {α γ₁ γ₂ δ ι₁ ι₂ : Type*}
+    [MeasurableSpace α] [MeasurableSpace γ₁] [MeasurableSpace γ₂] [MeasurableSpace δ]
+    {μ : Measure α} [SFinite μ] {ν₁ : Measure γ₁} [IsProbabilityMeasure ν₁] {ν₂ : Measure γ₂}
+    [IsProbabilityMeasure ν₂] {ρ : Measure δ} [IsProbabilityMeasure ρ] {τ : α × γ₁ × γ₂ × δ → E}
+    (hτ : Measurable τ) (T : (α × ((ι₁ → γ₁) × (ι₂ → γ₂))) × (ι₁ × ι₂ → δ) → ι₁ × ι₂ → E)
+    (hT : ∀ η p, T η p = τ (η.1.1, η.1.2.1 p.1, η.1.2.2 p.2, η.2 p)) (e₁ : ι₁ ≃ ι₁)
+    (e₂ : ι₂ ≃ ι₂) :
+    IdentDistrib (fun η (p : ι₁ × ι₂) => T η (e₁ p.1, e₂ p.2)) T
+      ((μ.prod ((Measure.infinitePi fun _ : ι₁ => ν₁).prod
+        (Measure.infinitePi fun _ : ι₂ => ν₂))).prod (Measure.infinitePi fun _ : ι₁ × ι₂ => ρ))
+      ((μ.prod ((Measure.infinitePi fun _ : ι₁ => ν₁).prod
+        (Measure.infinitePi fun _ : ι₂ => ν₂))).prod
+        (Measure.infinitePi fun _ : ι₁ × ι₂ => ρ)) := by
   have hTm : Measurable T := measurable_pi_iff.2 fun p => by
     simp_rw [hT]
     exact hτ.comp ((measurable_fst.comp measurable_fst).prodMk
@@ -693,11 +703,11 @@ theorem identDistrib_aldousHoover_separately_comp_equiv {τ : I × I × I × I �
         measurable_fst))).prodMk
       (((measurable_pi_apply p.2).comp (measurable_snd.comp (measurable_snd.comp
         measurable_fst))).prodMk ((measurable_pi_apply p).comp measurable_snd))))
-  have hρ := ((MeasurePreserving.id (volume : Measure I)).prod
-    ((Measure.measurePreserving_comp_equiv_infinitePi (volume : Measure I) e₁).prod
-      (Measure.measurePreserving_comp_equiv_infinitePi (volume : Measure I) e₂))).prod
-    (Measure.measurePreserving_comp_equiv_infinitePi (volume : Measure I) (Equiv.prodCongr e₁ e₂))
-  have hcomp : (fun η (p : ℕ × ℕ) => T η (e₁ p.1, e₂ p.2)) = T ∘
+  have hρ := ((MeasurePreserving.id μ).prod
+    ((Measure.measurePreserving_comp_equiv_infinitePi ν₁ e₁).prod
+      (Measure.measurePreserving_comp_equiv_infinitePi ν₂ e₂))).prod
+    (Measure.measurePreserving_comp_equiv_infinitePi ρ (Equiv.prodCongr e₁ e₂))
+  have hcomp : (fun η (p : ι₁ × ι₂) => T η (e₁ p.1, e₂ p.2)) = T ∘
       Prod.map (Prod.map id (Prod.map (· ∘ e₁) (· ∘ e₂))) (· ∘ Equiv.prodCongr e₁ e₂) := by
     funext η p
     simp only [hT, comp_apply, Prod.map_fst, Prod.map_snd, id_eq, Equiv.prodCongr_apply]

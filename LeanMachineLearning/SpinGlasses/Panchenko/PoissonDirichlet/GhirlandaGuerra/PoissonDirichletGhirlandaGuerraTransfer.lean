@@ -59,8 +59,8 @@ theorem gaussian_gibbs_mark_centering_identity
 /-- Centering a marked Gibbs series does not affect its convergence, and its
 uncentered value is the centered value plus the bounded unmarked average. -/
 theorem gaussian_gibbs_mark_centering_identity_of_masses
-    {J α : Type*} [Fintype J] [Nonempty α]
-    (u : α → ℝ) (hu : ∀ a, 0 < u a) (hs : Summable u)
+    {J α : Type*} [Fintype J]
+    (u : α → ℝ) (hu : ∀ a, 0 ≤ u a) (hs : Summable u)
     (Φ : (J → α) → ℝ) {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M)
     (x : (J → α) → ℝ) (c : ℝ)
     (hx : Summable (fun σ : J → α =>
@@ -72,11 +72,9 @@ theorem gaussian_gibbs_mark_centering_identity_of_masses
         (∏ j, u (σ j) / ∑' a, u a) * (Φ σ * (x σ - c))) +
         c * ∑' σ : J → α,
           (∏ j, u (σ j) / ∑' a, u a) * Φ σ := by
-  have hpos : 0 < ∑' a, u a :=
-    hs.tsum_pos (fun a => (hu a).le) (Classical.choice inferInstance) (hu _)
   exact gaussian_gibbs_mark_centering_identity
     (fun a => u a / ∑' b, u b)
-    (fun a => div_nonneg (hu a).le hpos.le) (hs.div_const _) Φ hΦ x c hx
+    (fun a => div_nonneg (hu a) (tsum_nonneg hu)) (hs.div_const _) Φ hΦ x c hx
 
 /-- Gaussian exponential weights remain absolutely summable when multiplied by
 one Gaussian coordinate (and a fixed centering constant). This holds for any
@@ -113,12 +111,12 @@ theorem ae_summable_gaussian_tilted_mark
   filter_upwards [h.1] with g hg
   simpa only [mul_assoc, mul_comm, mul_left_comm] using hg
 
-/-- For positive summable masses, Gaussian-tilted replica series with a centered
+/-- For nonnegative summable masses, Gaussian-tilted replica series with a centered
 mark converge absolutely for almost every Gaussian array. Both the tilted mass
 sum and its marked variant are needed: one alone does not imply the other. -/
 theorem ae_summable_gaussian_gibbs_centered_replica
-    {α J : Type*} [Countable α] [Fintype J] [Nonempty α]
-    (u : α → ℝ) (hu : ∀ a, 0 < u a) (hs : Summable u)
+    {α J : Type*} [Countable α] [Fintype J]
+    (u : α → ℝ) (hu : ∀ a, 0 ≤ u a) (hs : Summable u)
     (iota : α → ℕ × ℕ) (t c : ℝ) (r₀ : J)
     (Φ : (J → α) → ℝ) {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
     ∀ᵐ g ∂(Measure.infinitePi fun _ : ℕ =>
@@ -127,18 +125,14 @@ theorem ae_summable_gaussian_gibbs_centered_replica
         (∏ j, u (σ j) * Real.exp (t * g (iota (σ j)).1 (iota (σ j)).2) /
           ∑' a, u a * Real.exp (t * g (iota a).1 (iota a).2)) *
           (Φ σ * (g (iota (σ r₀)).1 (iota (σ r₀)).2 - c))) := by
-  have hm := ae_summable_gaussian_tilted_mark u (fun a => (hu a).le)
-    hs iota t c
-  have ht := ae_summable_active_gaussian_tilt u (fun a => (hu a).le)
-    hs iota t
+  have hm := ae_summable_gaussian_tilted_mark u hu hs iota t c
+  have ht := ae_summable_active_gaussian_tilt u hu hs iota t
   filter_upwards [hm, ht] with g hmark htilt
   let v : α → ℝ := fun a =>
     u a * Real.exp (t * g (iota a).1 (iota a).2)
-  have hv (a : α) : 0 < v a := mul_pos (hu a) (Real.exp_pos _)
-  have hV : 0 < ∑' a, v a :=
-    htilt.tsum_pos (fun a => (hv a).le) (Classical.choice inferInstance) (hv _)
+  have hv (a : α) : 0 ≤ v a := mul_nonneg (hu a) (Real.exp_pos _).le
   let w : α → ℝ := fun a => v a / ∑' b, v b
-  have hw (a : α) : 0 ≤ w a := div_nonneg (hv a).le hV.le
+  have hw (a : α) : 0 ≤ w a := div_nonneg (hv a) (tsum_nonneg hv)
   have hws : Summable w := htilt.div_const _
   have hχ : Summable (fun a => w a *
       |g (iota a).1 (iota a).2 - c|) := by
@@ -172,12 +166,12 @@ theorem measurableSet_gaussian_gibbs_tilt_mark_summable (t c : ℝ) :
     (fun zg p => (zg.1 p.1).2 p.2 * Real.exp (t * zg.2 p.1 p.2) *
       abs (zg.2 p.1 p.2 - c)) (fun p => by fun_prop)
 
-/-- An a.s. positive and summable mass environment has a.s. summable
+/-- An a.s. nonnegative and summable mass environment has a.s. summable
 Gaussian-tilted masses weighted by an absolute centered mark on the product law. -/
 theorem ae_gaussian_gibbs_tilt_mark_summable_prod (t c : ℝ)
     (ρ : Measure (ℕ → ℕ × (ℕ → ℝ)))
     (henv : ∀ᵐ z ∂ρ,
-      (∀ p : ℕ × ℕ, p.2 < (z p.1).1 → 0 < (z p.1).2 p.2) ∧
+      (∀ p : ℕ × ℕ, p.2 < (z p.1).1 → 0 ≤ (z p.1).2 p.2) ∧
       Summable (fun p : ℕ × ℕ =>
         if p.2 < (z p.1).1 then (z p.1).2 p.2 else 0)) :
     let μ : Measure (ℕ → ℕ → ℝ) :=
@@ -193,7 +187,7 @@ theorem ae_gaussian_gibbs_tilt_mark_summable_prod (t c : ℝ)
   filter_upwards [henv] with z ⟨hp, hs⟩
   let α := {p : ℕ × ℕ // p.2 < (z p.1).1}
   let u : α → ℝ := fun p => (z p.1.1).2 p.1.2
-  have hu (p : α) : 0 ≤ u p := (hp p.1 p.2).le
+  have hu (p : α) : 0 ≤ u p := hp p.1 p.2
   have hus : Summable u :=
     (summable_subtype_guard_iff (fun p : ℕ × ℕ => p.2 < (z p.1).1)
       (fun p : ℕ × ℕ => (z p.1).2 p.2)).2 hs
@@ -261,7 +255,7 @@ theorem ae_poissonDirichlet_gaussian_tilt_summable_blocks
     (fun _ => gaussianReal 0 1) r hBm hB hlaw
   have henv := ae_poissonDirichlet_environment_map hζ hζ1 ν r hBm hB hlaw hμ
   have hprod := ae_gaussian_gibbs_tilt_summable_prod t (P.map Z)
-    (henv.mono fun z hz => ⟨hz.2.1, hz.2.2⟩)
+    (henv.mono fun z hz => ⟨fun p hp => (hz.2.1 p hp).le, hz.2.2⟩)
   have hpair : P.map (fun ω => (Z ω, G ω)) =
       (P.map Z).prod (P.map G) :=
     hsplit.1.map_prod_eq_prod_map_map hZm.aemeasurable hGm.aemeasurable
@@ -394,9 +388,9 @@ theorem ae_gaussian_gibbs_tilt_mark_centering_prod
   let μ : Measure (ℕ → ℕ → ℝ) :=
     Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
   have ht := ae_gaussian_gibbs_tilt_summable_prod t ρ
-    (henv.mono fun z hz => ⟨hz.2.1, hz.2.2⟩)
+    (henv.mono fun z hz => ⟨fun p hp => (hz.2.1 p hp).le, hz.2.2⟩)
   have hm := ae_gaussian_gibbs_tilt_mark_summable_prod t c ρ
-    (henv.mono fun z hz => ⟨hz.2.1, hz.2.2⟩)
+    (henv.mono fun z hz => ⟨fun p hp => (hz.2.1 p hp).le, hz.2.2⟩)
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae henv, ht, hm]
     with zg ⟨hn, hp, hs⟩ htilt hmark
   let α := {p : ℕ × ℕ // p.2 < (zg.1 p.1).1}

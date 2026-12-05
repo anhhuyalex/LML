@@ -451,7 +451,7 @@ theorem lintegral_rankedRoot_normalized_counting_positive
 independently marked ranked root with normalized mark moment. -/
 theorem lintegral_rankedRoot_normalized_two_tests
     [IsProbabilityMeasure P] {ζ a : ℝ}
-    (hζ : 0 < ζ) (ha0 : 0 < a) (haζ : a < ζ) (hζ1 : ζ < 1)
+    (hζ : 0 < ζ) (ha0 : 0 ≤ a) (haζ : a < ζ) (hζ1 : ζ < 1)
     (nu : ℕ → Measure ℝ) [∀ k, IsProbabilityMeasure (nu k)]
     (rate : ℕ → NNReal) (B : ℕ → Ω → ℕ × (ℕ → ℝ))
     (hBm : ∀ k, Measurable (B k)) (hB : iIndepFun B P)
@@ -490,6 +490,6 @@ theorem lintegral_rankedRoot_normalized_two_tests
   · have h := lintegral_rankedRoot_normalized_counting_positive hζ hζ1 nu rate B
       hBm hB hlaw hmu T hTm hind τ hTlaw hfinite c hc0 hcfin hmoment
       _ hl (by simp [Set.indicator])
-    exact h.trans (lintegral_zetaPoissonMeasure_Ici_rpow hζ ha0.le haζ)
+    exact h.trans (lintegral_zetaPoissonMeasure_Ici_rpow hζ ha0 haζ)
 
 end SpinGlasses
