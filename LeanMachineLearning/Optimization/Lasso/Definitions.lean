@@ -54,6 +54,7 @@ noncomputable def scaledPrimalPath (x : ℝ → EuclideanSpace ℝ ι) :
     ℝ → EuclideanSpace ℝ ι :=
   fun μ => μ • x μ
 
+omit [Fintype ι] in
 /-- The defining formula of `scaledPrimalPath`, for rewriting. -/
 theorem scaledPrimalPath_def (x : ℝ → EuclideanSpace ℝ ι) :
     scaledPrimalPath x =

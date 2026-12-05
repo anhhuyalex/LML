@@ -49,20 +49,20 @@ private lemma sup_pair_compl (B : Finset (Fin 6)) :
   exact Finset.union_sdiff_of_subset (Finset.subset_univ B)
 
 -- The `(4,2)`-partition of `Fin 6` whose two-element block is `B`.
-private noncomputable def pairPartition (B : Finset (Fin 6)) (hB : B.card = 2) :
+private noncomputable def pairPartition (B : Finset (Fin 6)) :
     Finpartition (Finset.univ : Finset (Fin 6)) :=
   Finpartition.ofErase ({B, Finset.univ \ B} : Finset (Finset (Fin 6)))
     (Finset.supIndep_iff_pairwiseDisjoint.mpr (pairwiseDisjoint_pair_compl B)) (sup_pair_compl B)
 
 -- The defining formula of `pairPartition`, for rewriting.
-private lemma pairPartition_def (B : Finset (Fin 6)) (hB : B.card = 2) :
-    pairPartition B hB =
+private lemma pairPartition_def (B : Finset (Fin 6)) :
+    pairPartition B =
       Finpartition.ofErase ({B, Finset.univ \ B} : Finset (Finset (Fin 6)))
         (Finset.supIndep_iff_pairwiseDisjoint.mpr (pairwiseDisjoint_pair_compl B))
         (sup_pair_compl B) := rfl
 
 private lemma pairPartition_parts (B : Finset (Fin 6)) (hB : B.card = 2) :
-    (pairPartition B hB).parts = {B, Finset.univ \ B} := by
+    (pairPartition B).parts = {B, Finset.univ \ B} := by
   rw [pairPartition_def, Finpartition.ofErase_parts]
   apply Finset.erase_eq_of_notMem
   simp only [Finset.mem_insert, Finset.mem_singleton]
@@ -74,8 +74,8 @@ private lemma pairPartition_parts (B : Finset (Fin 6)) (hB : B.card = 2) :
     simp at hcard
 
 private lemma isFourTwoPartition_pairPartition (B : Finset (Fin 6)) (hB : B.card = 2) :
-    IsFourTwoPartition (pairPartition B hB) := by
-  rw [IsFourTwoPartition, pairPartition_parts]
+    IsFourTwoPartition (pairPartition B) := by
+  rw [IsFourTwoPartition, pairPartition_parts B hB]
   have hne : B ≠ Finset.univ \ B := by
     intro h
     have hcard : (Finset.univ \ B).card = 4 := by simp [Finset.card_sdiff, hB]
@@ -90,7 +90,7 @@ private lemma isFourTwoPartition_pairPartition (B : Finset (Fin 6)) (hB : B.card
     rw [hC]
     simp [Finset.card_sdiff, hB]
 
--- Every `(4,2)`-partition of `Fin 6` is `pairPartition B _` for its (unique) two-element block.
+-- Every `(4,2)`-partition of `Fin 6` is `pairPartition B` for its (unique) two-element block.
 private lemma exists_twoBlock_of_isFourTwoPartition
     (P : Finpartition (Finset.univ : Finset (Fin 6))) (hP : IsFourTwoPartition P) :
     ∃ B, B.card = 2 ∧ P.parts = {B, Finset.univ \ B} := by
@@ -134,10 +134,10 @@ terms in equation `eq:C6` of `docs/Renormalization.md`.
 theorem card_fourTwoPartition_fin_six :
     fourTwoPartitions.card = 15 := by
   have hbij : ((Finset.univ : Finset (Fin 6)).powersetCard 2).card = fourTwoPartitions.card := by
-    apply Finset.card_bij (fun B hB => pairPartition B (Finset.mem_powersetCard.mp hB).2)
+    apply Finset.card_bij (fun B _ => pairPartition B)
     · intro B hB
       simp only [fourTwoPartitions, Finset.mem_filter, Finset.mem_univ, true_and]
-      exact isFourTwoPartition_pairPartition B _
+      exact isFourTwoPartition_pairPartition B (Finset.mem_powersetCard.mp hB).2
     · intro B1 hB1 B2 hB2 heq
       have h1 := (Finset.mem_powersetCard.mp hB1).2
       have h2 := (Finset.mem_powersetCard.mp hB2).2
