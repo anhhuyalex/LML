@@ -299,6 +299,23 @@ theorem integral_pi_fresh_replica_mul {I J : Type*} [Fintype I] [Fintype J] (ν 
   have := integral_fintype_prod_eq_prod (ι := Unit) (fun _ => h) (μ := fun _ => ν)
   simpa using this
 
+/-- **An extra average as a fresh replica.** For `|R|` i.i.d. replicas, the average of
+`G(σ) (∑_r f(σ_r) + E f)` is the average over `|R| + 1` replicas of `G(τ ∘ some) ∑_o f(τ_o)`. -/
+theorem integral_pi_option_comp_some_mul_sum_eq {R X : Type*} [Fintype R] [MeasurableSpace X]
+    [Finite X] [MeasurableSingletonClass X] (ν : Measure X) [IsProbabilityMeasure ν]
+    (G : (R → X) → ℝ) (f : X → ℝ) :
+    ∫ τ : Option R → X, G (fun r => τ (some r)) * ∑ o, f (τ o)
+        ∂(Measure.pi fun _ : Option R => ν) =
+      ∫ σ, G σ * (∑ r, f (σ r) + ∫ x, f x ∂ν) ∂(Measure.pi fun _ : R => ν) := by
+  have hfresh := integral_pi_fresh_replica_mul ν (e := some) (Option.some_injective R)
+    (r := none) (fun i => Option.some_ne_none i) G f (measurable_of_finite G).aestronglyMeasurable
+    (measurable_of_finite f).aestronglyMeasurable
+  have hsome := integral_pi_comp_injective ν (Option.some_injective R)
+    (fun σ => G σ * ∑ r, f (σ r)) (measurable_of_finite _).aestronglyMeasurable
+  simp only [Fintype.sum_option, mul_add]
+  rw [integral_add Integrable.of_finite Integrable.of_finite, hfresh, hsome,
+    integral_add Integrable.of_finite Integrable.of_finite, integral_mul_const, add_comm]
+
 /-- **One-replica marginal.** A function of a single replica of the product law has the average
 of the replica law. -/
 theorem integral_pi_eval (ν : Measure α) [IsProbabilityMeasure ν] {J : Type*} [Fintype J]

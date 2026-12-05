@@ -361,6 +361,7 @@ public import LeanMachineLearning.ForMathlib.Probability.StdGaussianChiSqTails
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianDirection
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProdENNReal
@@ -765,6 +766,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenSpinContrac
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ApproxIBPTerms
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDecomposition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDomination

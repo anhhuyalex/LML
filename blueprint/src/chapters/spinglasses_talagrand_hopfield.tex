@@ -2352,7 +2352,7 @@ where $U_{1,2}(z^1,z^2)=\sum_{j\ne k_0}z^1_jz^2_j$ and $\langle\cdot\rangle^-$ i
   \lean{MeasureTheory.integral_comp_add_le_integral_conv,
         MeasureTheory.integral_conv_eq_integral_add,
         MeasureTheory.integral_integral_sub_pow_le_integral_integral_conv,
-        MeasureTheory.Measure.conv_prod_conv,
+        MeasureTheory.Measure.conv_prod_conv, MeasureTheory.Measure.mconv_prod_mconv,
         ProbabilityTheory.integrable_and_integral_strongDual_map_smul_stdGaussian,
         SpinGlasses.integrable_and_integral_coord_map_smul_stdGaussian,
         SpinGlasses.integrable_and_integral_coord_add_map_smul_stdGaussian,
@@ -2951,6 +2951,36 @@ Apply Lemma~\ref{lem:sg-tal:rare-event-split} with $F=e^{C_0}\Gamma$, $X=e^{C_1T
 \emph{How the proof differs.} The H\"older step is two Cauchy--Schwarz inequalities (Lemma~\ref{lem:sg-tal:rare-event-split}), and the indicator of $\{T\ge L\}$ is replaced by $\min(1,e^{N(T-L)/4})$, which bounds it and avoids measurability of the event. $L=28$ is explicit; the tail term keeps the constant $e^{C_0+4C_1(3+4C_1)}$, which the book absorbs by taking $L$ larger. The lemma is stated for abstract $\Phi,\Gamma,\Gamma_2$, so it applies to any observable once (4.202) holds at fixed disorder; $N$ is the number of cavity sites.
 
 \emph{Hypotheses not in the book.} Measurability of $\Phi$ and $\Gamma$ and integrability of $\Gamma_2$.
+\end{remark}
+\begin{lemma}[The sign error, before (4.210)]\label{lem:sg-tal:hop-sign-error-bound}
+  \lean{integral_rpow_le_integral_rpow_rpow,
+        MeasureTheory.integral_pi_option_comp_some_mul_sum_eq,
+        SpinGlasses.sign_error_integrand_le, SpinGlasses.hopfieldCavitySignError_le,
+        SpinGlasses.abs_sum_update_mul_sub_sum_mul_le,
+        SpinGlasses.hopfieldCavitySignError_le_integral_pi_option}
+  \leanok
+  \uses{lem:sg-tal:hop-cavity-averaged, lem:sg-tal:hop-approx-ibp}
+\talsource{Section~4.6, before (4.210)}
+Let $|\Phi|\le C_\Phi$, $|\Theta|\le C_\Theta$, $0\le t$, and let $n=|R|+1$ be the number of replicas of the sign error $v'''$ of Lemma~\ref{lem:sg-tal:hop-cavity-averaged}. At a frozen value $x$ of $\eta_k$,
+\[
+|v'''(x)|\le K t^{3/2}\Big\langle\big(1+|g(\rho^j)|\big)\Big(\sum_{o}u_k(\rho^o)^4+\langle u_k^4\rangle\Big)\Big\rangle_{t,x},
+\]
+with $K$ depending only on $\beta$, $C_\Phi$, $C_\Theta$ and $n$. If moreover $|u_k|\le1$, $t\le1$ and $x\in[-1,1]$, then for signs $e$
+\[
+|v'''(x)|\le 3e^{4(n+1)|\beta|}K t^{3/2}\Big\langle\big(1+|g(\rho^j)|\big)\sum_{o}u_k(\rho^o)^4\Big\rangle_{t,e},
+\]
+an average over $n+2$ replicas of the path with $\eta=e$, uniformly in $x$.
+\end{lemma}
+\begin{proof}
+Write $D=\sum_o|u_k(\rho^o)|+(\mathbb E u_k^4)^{1/4}$. Every factor of the integrand of $v'''$ is bounded by a power of $D$: the observable by $K D(1+|g|)$, the centred replica sum by $|\beta|\sqrt t\,nD$, and the second and third cumulants by $(|\beta|\sqrt t)^2D^2$ and $8(|\beta|\sqrt t)^3D^3$, the moments below the fourth by Lyapunov's inequality $\mathbb E|u|^p\le(\mathbb E|u|^4)^{p/4}$ and the cube of a sum by $(a+b)^3\le4(a^3+b^3)$. Hence the integrand is at most $Kt^{3/2}(1+|g|)D^4$, and $D^4\le(n+1)^3(\sum_ou_k^4+\mathbb Eu_k^4)$ by the power-mean inequality. The average $\langle u_k^4\rangle$ is a fresh replica. For uniformity, the energies of the frozen and unfrozen paths differ by $\varepsilon\beta\sqrt t(x-e_k)u_k$, at most $2|\beta|$, so averages of nonnegative observables over $n+2$ replicas change by at most $e^{4(n+1)|\beta|}$; and $1+|g_x|\le3(1+|g_e|)$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, before (4.210)]\label{rem:sg-tal:hop-sign-error-bound}
+\emph{What the book states.} $|v'''(x)|\le K\,\mathbb E\langle\sum_{\ell\le n+3}(n_k^\ell)^4(1+|g^1_{t,x}|)\rangle_{t,x}$, obtained from the explicit form of $v'''$ by H\"older's inequality.
+
+\emph{How the proof differs.} The moments are bounded by Lyapunov's inequality and the power-mean inequality instead of H\"older's inequality, which gives the extra factor $t^{3/2}$ and an explicit constant. The book's uniformity in $x$ is made explicit by the comparison of the frozen and unfrozen paths, at the cost of the factor $3e^{4(n+1)|\beta|}$, absorbed in $K$.
+
+\emph{Hypotheses not in the book.} The pointwise bound needs only bounded $\Phi,\Theta$; the uniform bound uses $|u_k|\le1$, which holds for $u_k=n_k$.
 \end{remark}
 
 \begin{lemma}[From the cavity relations to the replica-symmetric equations]\label{lem:sg-tal:hop-rs-algebra}

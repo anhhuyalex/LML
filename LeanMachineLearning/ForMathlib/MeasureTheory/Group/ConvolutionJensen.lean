@@ -21,8 +21,9 @@ centred moments of `g` under `μ` are at most those under `ν`, by Jensen's ineq
   convex, continuous `φ ≥ 0`.
 * `MeasureTheory.integral_integral_sub_pow_le_integral_integral_conv`: for random measures `μ ω`,
   `E ∫ (g - E ∫ g dμ)^(2k) dμ ≤ E ∫ (g - E ∫ g d(μ ∗ γ))^(2k) d(μ ∗ γ)`.
-* `MeasureTheory.Measure.conv_prod_conv`: `(μ₁ ∗ ν₁) ⊗ (μ₂ ∗ ν₂) = (μ₁ ⊗ μ₂) ∗ (ν₁ ⊗ ν₂)`, so two
-  independent smoothed replicas are one smoothed pair.
+* `MeasureTheory.Measure.conv_prod_conv` (additive form of `Measure.mconv_prod_mconv`):
+  `(μ₁ ∗ ν₁) ⊗ (μ₂ ∗ ν₂) = (μ₁ ⊗ μ₂) ∗ (ν₁ ⊗ ν₂)` for measures on two monoids, so two independent
+  smoothed replicas are one smoothed pair.
 -/
 
 @[expose] public section
@@ -31,17 +32,22 @@ open MeasureTheory Set
 
 namespace MeasureTheory
 
-variable {M : Type*} [AddMonoid M] {mM : MeasurableSpace M} [MeasurableAdd₂ M]
-
-/-- **The convolution of products is the product of convolutions:**
-`(μ₁ ∗ ν₁) ⊗ (μ₂ ∗ ν₂) = (μ₁ ⊗ μ₂) ∗ (ν₁ ⊗ ν₂)`. -/
-theorem Measure.conv_prod_conv (μ₁ μ₂ ν₁ ν₂ : Measure M) [SFinite μ₁] [SFinite μ₂] [SFinite ν₁]
-    [SFinite ν₂] : (μ₁ ∗ ν₁).prod (μ₂ ∗ ν₂) = (μ₁.prod μ₂) ∗ (ν₁.prod ν₂) := by
+/-- **The convolution of products is the product of convolutions:** for measures on two monoids,
+`(μ₁ ∗ₘ ν₁) ⊗ (μ₂ ∗ₘ ν₂) = (μ₁ ⊗ μ₂) ∗ₘ (ν₁ ⊗ ν₂)` on the product monoid. -/
+@[to_additive conv_prod_conv
+/-- **The convolution of products is the product of convolutions:** for measures
+on two additive monoids, `(μ₁ ∗ ν₁) ⊗ (μ₂ ∗ ν₂) = (μ₁ ⊗ μ₂) ∗ (ν₁ ⊗ ν₂)` on the product. -/]
+theorem Measure.mconv_prod_mconv {M N : Type*} [Monoid M] [Monoid N] {mM : MeasurableSpace M}
+    {mN : MeasurableSpace N} [MeasurableMul₂ M] [MeasurableMul₂ N] (μ₁ ν₁ : Measure M)
+    (μ₂ ν₂ : Measure N) [SFinite μ₁] [SFinite μ₂] [SFinite ν₁] [SFinite ν₂] :
+    (μ₁ ∗ₘ ν₁).prod (μ₂ ∗ₘ ν₂) = (μ₁.prod μ₂) ∗ₘ (ν₁.prod ν₂) := by
   have he := measurePreserving_prodProdProdComm μ₁ μ₂ ν₁ ν₂
-  simp only [Measure.conv]
-  rw [Measure.map_prod_map _ _ measurable_add measurable_add, ← he.map_eq,
+  simp only [Measure.mconv]
+  rw [Measure.map_prod_map _ _ measurable_mul measurable_mul, ← he.map_eq,
     Measure.map_map (by fun_prop) he.measurable]
   rfl
+
+variable {M : Type*} [AddMonoid M] {mM : MeasurableSpace M} [MeasurableAdd₂ M]
 
 /-- **Convolution spreads out the measure (Jensen's inequality in the noise).** Let `μ, γ` be
 probability measures, `g` with `y ↦ g (x + y)` `γ`-integrable and `∫ g (x + y) dγ(y) = g x + C` for
