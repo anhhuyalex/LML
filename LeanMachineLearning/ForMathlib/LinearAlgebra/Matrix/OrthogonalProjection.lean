@@ -82,6 +82,12 @@ theorem orthogonalDecomposition_mul {R : Type*} [Semiring R] {n p q : Type*} [Fi
     W * X = (W * P) * X := by
   rw [Matrix.mul_assoc, hX]
 
+/-- Trace of a matrix compressed by an idempotent matrix (e.g. an orthogonal projector):
+`tr(Q A Q) = tr(A Q)`, over any commutative semiring. -/
+lemma trace_compress_projector {R : Type*} [CommSemiring R] {p : Type*} [Fintype p]
+    (Q A : Matrix p p R) (hQ : IsIdempotentElem Q) : (Q * A * Q).trace = (A * Q).trace := by
+  rw [Matrix.trace_mul_cycle, hQ.eq, Matrix.trace_mul_comm]
+
 section TrivialStar
 
 variable {R : Type*} [CommRing R] [StarRing R] [TrivialStar R]
@@ -95,12 +101,6 @@ lemma mulVec_dot_self_eq {p : Type*} [Fintype p]
     hQ.isIdempotentElem.eq,
     dotProduct_comm]
 
-omit [TrivialStar R] in
-/-- Trace of a matrix compressed by an orthogonal projector: `tr(Q A Q) = tr(A Q)` (over any
-commutative ring with trivial star; only idempotence is used). -/
-lemma trace_compress_projector {p : Type*} [Fintype p] (Q A : Matrix p p R)
-    (hQ : IsStarProjection Q) : (Q * A * Q).trace = (A * Q).trace := by
-  rw [Matrix.trace_mul_cycle, hQ.isIdempotentElem.eq, Matrix.trace_mul_comm]
 
 omit [TrivialStar R] in
 /-- `tr(Pᗮ A Pᗮ) = tr A - tr(A P)`: the mean of the residual Gaussian quadratic form (over any
@@ -108,7 +108,7 @@ commutative ring with trivial star). -/
 lemma trace_compress_orthogonalComplement {p : Type*} [Fintype p] [DecidableEq p]
     (P A : Matrix p p R) (hP : IsStarProjection P) :
     ((1 - P) * A * (1 - P)).trace = A.trace - (A * P).trace := by
-  rw [trace_compress_projector _ _ (orthogonalComplement_isOrthogonalProjection P hP)]
+  rw [trace_compress_projector _ _ hP.isIdempotentElem.one_sub]
   simp only [Matrix.mul_sub, Matrix.mul_one, Matrix.trace_sub]
 
 variable [PartialOrder R] [StarOrderedRing R]

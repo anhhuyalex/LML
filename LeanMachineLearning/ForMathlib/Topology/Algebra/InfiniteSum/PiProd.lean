@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
 # Series over a finite power of a countable set
@@ -398,8 +399,10 @@ theorem abs_tsum_prod_pi_mul_le_bound
     {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a) (hws : Summable w)
     (hw : ∑' a, w a = 1) {Ψ : (J → α) → ℝ} {M : ℝ}
     (hΨ : ∀ σ, |Ψ σ| ≤ M) :
-    |∑' σ : J → α, (∏ j, w (σ j)) * Ψ σ| ≤ M :=
-  norm_tsum_prod_pi_smul_le_bound hw0 hws hw hΨ
+    |∑' σ : J → α, (∏ j, w (σ j)) * Ψ σ| ≤ M := by
+  simpa only [Real.norm_eq_abs, smul_eq_mul] using
+    norm_tsum_prod_pi_smul_le_bound (J := J) hw0 hws hw (Ψ := Ψ)
+      fun σ => (Real.norm_eq_abs _).trans_le (hΨ σ)
 
 /-- For normalized nonnegative weights, the weighted absolute value of an observable
 at one replica is bounded by its one-coordinate marginal. -/

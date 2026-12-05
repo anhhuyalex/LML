@@ -325,8 +325,45 @@ end MeasureTheory
 
 namespace Finset
 
+/-- The norm bound for the four groups with zero, one and two fresh replicas, for terms valued
+in a real seminormed space. The original pairs are ordered and the diagonal is omitted. -/
+theorem norm_replica_groups_le
+    {E R : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype R] [DecidableEq R]
+    (A : R → R → E) (B C : R → E) (D : E) {a b c d : ℝ}
+    (ha0 : 0 ≤ a) (hA : ∀ i j, i ≠ j → ‖A i j‖ ≤ a)
+    (hB : ∀ i, ‖B i‖ ≤ b) (hC : ∀ i, ‖C i‖ ≤ c) (hD : ‖D‖ ≤ d) :
+    let n : ℝ := Fintype.card R
+    ‖(∑ i, ∑ j ∈ univ.erase i, A i j) - n • ∑ i, B i - n • ∑ i, C i +
+        (n * (n + 1)) • D‖ ≤ n ^ 2 * a + n ^ 2 * b + n ^ 2 * c + n * (n + 1) * d := by
+  intro n
+  have hn : 0 ≤ n := Nat.cast_nonneg _
+  have hinner (i : R) : ‖∑ j ∈ univ.erase i, A i j‖ ≤ n * a := by
+    refine (norm_sum_le_of_le _ fun j hj => hA i j (ne_of_mem_erase hj).symm).trans ?_
+    rw [sum_const, nsmul_eq_mul]
+    have h : ((univ.erase i).card : ℝ) ≤ (Fintype.card R : ℝ) := by
+      exact_mod_cast card_le_univ (univ.erase i)
+    exact mul_le_mul_of_nonneg_right h ha0
+  have hA' : ‖∑ i, ∑ j ∈ univ.erase i, A i j‖ ≤ n ^ 2 * a := by
+    refine (norm_sum_le_of_le _ fun i _ => hinner i).trans ?_
+    simp [n, sq, mul_assoc]
+  have hBC (G : R → E) (k : ℝ) (hG : ∀ i, ‖G i‖ ≤ k) :
+      ‖n • ∑ i, G i‖ ≤ n ^ 2 * k := by
+    rw [norm_smul, Real.norm_of_nonneg hn]
+    have : ‖∑ i, G i‖ ≤ n * k := by
+      refine (norm_sum_le_of_le _ fun i _ => hG i).trans ?_
+      simp [n]
+    simpa only [sq, mul_assoc] using mul_le_mul_of_nonneg_left this hn
+  have hn' : 0 ≤ n * (n + 1) := mul_nonneg hn (by positivity)
+  have hD' : ‖(n * (n + 1)) • D‖ ≤ n * (n + 1) * d := by
+    rw [norm_smul, Real.norm_of_nonneg hn']
+    exact mul_le_mul_of_nonneg_left hD hn'
+  exact (norm_add_le _ _).trans (add_le_add
+    ((norm_sub_le _ _).trans (add_le_add
+      ((norm_sub_le _ _).trans (add_le_add hA' (hBC B b hB))) (hBC C c hC))) hD')
+
 /-- The absolute bound for the four groups with zero, one and two fresh replicas.
-The original pairs are ordered and the diagonal is omitted. -/
+The original pairs are ordered and the diagonal is omitted. See `norm_replica_groups_le` for
+terms valued in a normed space. -/
 theorem abs_replica_groups_le
     {R : Type*} [Fintype R] [DecidableEq R]
     (A : R → R → ℝ) (B C : R → ℝ) (D : ℝ) {a b c d : ℝ}
@@ -335,28 +372,7 @@ theorem abs_replica_groups_le
     let n : ℝ := Fintype.card R
     |(∑ i, ∑ j ∈ univ.erase i, A i j) - n * ∑ i, B i - n * ∑ i, C i +
         n * (n + 1) * D| ≤ n ^ 2 * a + n ^ 2 * b + n ^ 2 * c + n * (n + 1) * d := by
-  intro n
-  have hn : 0 ≤ n := Nat.cast_nonneg _
-  have hinner (i : R) : |∑ j ∈ univ.erase i, A i j| ≤ n * a := by
-    refine (abs_sum_le_sum_of_abs_le _ fun j hj => hA i j (ne_of_mem_erase hj).symm).trans ?_
-    rw [sum_const, nsmul_eq_mul]
-    have h : ((univ.erase i).card : ℝ) ≤ (Fintype.card R : ℝ) := by
-      exact_mod_cast card_le_univ (univ.erase i)
-    exact mul_le_mul_of_nonneg_right h ha0
-  have hA' : |∑ i, ∑ j ∈ univ.erase i, A i j| ≤ n ^ 2 * a := by
-    simpa only [sq, mul_assoc] using abs_sum_le_card_mul_of_abs_le _ hinner
-  have hBC (G : R → ℝ) (k : ℝ) (hG : ∀ i, |G i| ≤ k) :
-      |n * ∑ i, G i| ≤ n ^ 2 * k := by
-    rw [abs_mul, abs_of_nonneg hn]
-    simpa only [sq, mul_assoc] using
-      mul_le_mul_of_nonneg_left (abs_sum_le_card_mul_of_abs_le G hG) hn
-  have hn' : 0 ≤ n * (n + 1) := mul_nonneg hn (by positivity)
-  have hD' : |n * (n + 1) * D| ≤ n * (n + 1) * d := by
-    rw [abs_mul, abs_of_nonneg hn']
-    exact mul_le_mul_of_nonneg_left hD hn'
-  exact (abs_add_le _ _).trans (add_le_add
-    ((abs_sub _ _).trans (add_le_add
-      ((abs_sub _ _).trans (add_le_add hA' (hBC B b hB))) (hBC C c hC))) hD')
+  simpa only [Real.norm_eq_abs, smul_eq_mul] using norm_replica_groups_le A B C D ha0 hA hB hC hD
 
 end Finset
 
