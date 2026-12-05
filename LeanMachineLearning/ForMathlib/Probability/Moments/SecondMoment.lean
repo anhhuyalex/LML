@@ -386,10 +386,10 @@ theorem sq_integral_mul_le_integral_sq_mul_integral_sq {X Y : Ω → ℝ} (hX : 
     pow_le_pow_left₀ (abs_nonneg _) h 2
 
 /-- **Splitting off a rare event by Cauchy–Schwarz twice.** Let `F, X ≥ 0` with `F` square
-integrable and `X` in `L⁴` under a probability measure, and let `0 ≤ χ ≤ 1` (typically the
+integrable and `X` in `L⁴` under a finite measure, and let `0 ≤ χ ≤ 1` (typically the
 indicator of a rare event) be such that `X ≤ K₀` wherever `χ < 1`. Then
 `E[F X] ≤ K₀ E F + (E χ)^{1/4} (E X⁴)^{1/4} (E F²)^{1/2}`. -/
-theorem integral_mul_le_mul_integral_add_sqrt_sqrt_mul [IsProbabilityMeasure μ] {F X χ : Ω → ℝ}
+theorem integral_mul_le_mul_integral_add_sqrt_sqrt_mul [IsFiniteMeasure μ] {F X χ : Ω → ℝ}
     (hF0 : ∀ ω, 0 ≤ F ω) (hX0 : ∀ ω, 0 ≤ X ω) (hχ0 : ∀ ω, 0 ≤ χ ω) (hχ1 : ∀ ω, χ ω ≤ 1)
     {K₀ : ℝ} (hK₀ : 0 ≤ K₀) (hXχ : ∀ ω, χ ω < 1 → X ω ≤ K₀) (hF : MemLp F 2 μ)
     (hX : MemLp X 4 μ) (hχ : AEStronglyMeasurable χ μ) :

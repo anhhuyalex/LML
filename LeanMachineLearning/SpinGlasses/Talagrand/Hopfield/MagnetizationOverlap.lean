@@ -193,7 +193,7 @@ theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fint
       Integrable (fun z => (g z - a) ^ (2 * k)) (hopfieldMagnetizationGibbs β h η ∗ γ) :=
     fun η a => by
       rw [← e]
-      exact integrable_sub_pow_hopfieldSmoothedGibbs _ hβ hN h hgc hc₀ hg a _
+      exact integrable_sub_pow_hopfieldSmoothedGibbs _ hβ hN h hgc hg a _
   simp only [e]
   exact integral_integral_sub_pow_le_integral_integral_conv
     (fun ω => hopfieldMagnetizationGibbs β h
@@ -254,12 +254,12 @@ theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} 
       (((hopfieldMagnetizationGibbs β h η).prod (hopfieldMagnetizationGibbs β h η)) ∗
         (γ.prod γ)) := fun η => by
     rw [← e]
-    simpa using integrable_sub_pow_prod_hopfieldSmoothedGibbs η hβ hN h hgc hc₀ hg 0 1
+    simpa using integrable_sub_pow_prod_hopfieldSmoothedGibbs η hβ hN h hgc hg 0 1
   have hgk : ∀ (η : ι → EuclideanSpace ℝ κ) (a : ℝ), Integrable (fun z => (g z - a) ^ (2 * k))
       (((hopfieldMagnetizationGibbs β h η).prod (hopfieldMagnetizationGibbs β h η)) ∗
         (γ.prod γ)) := fun η a => by
     rw [← e]
-    exact integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ hN h hgc hc₀ hg a _
+    exact integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ hN h hgc hg a _
   simp only [e]
   exact integral_integral_sub_pow_le_integral_integral_conv
     (fun ω => (hopfieldMagnetizationGibbs β h

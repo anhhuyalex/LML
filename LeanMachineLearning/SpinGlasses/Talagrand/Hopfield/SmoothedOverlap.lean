@@ -86,7 +86,7 @@ theorem integral_integral_smoothedGibbs_sub_pow_le_of_transfer {Ω ι κ : Type*
   have hNpos : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hint : ∀ ω n, Integrable (fun z => (g z - a) ^ n) (hopfieldSmoothedGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) :=
-    fun ω n => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ0 hN h hgc hc₀ hg a n
+    fun ω n => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ0 hN h hgc hg a n
   have hsq : ∀ j (z : EuclideanSpace ℝ κ), ((g z - a) ^ (2 * j)) ^ 2 = (g z - a) ^ (4 * j) :=
     fun j z => by rw [← pow_mul]; ring_nf
   refine integral_integral_sub_pow_le_of_transfer (b := 1536 * (c₀ + A)) _ G hK hD hNpos hk

@@ -16,6 +16,8 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 * `norm_integral_rpow_le_integral_norm_rpow`: for a probability measure `μ` and `1 ≤ p < ∞`,
   `‖∫ x, f x ∂μ‖ ^ p ≤ ∫ x, ‖f x‖ ^ p ∂μ`.
 * `sq_norm_integral_le_integral_sq_norm`: the case `p = 2`.
+* `integral_rpow_le_integral_rpow_rpow`: Lyapunov, `∫ f ^ p ≤ (∫ f ^ q) ^ (p / q)` for
+  `0 ≤ p ≤ q`.
 -/
 
 @[expose] public section
@@ -65,6 +67,26 @@ lemma integral_rpow_le_rpow_integral
   refine ⟨hfp, ?_⟩
   exact ConcaveOn.le_map_integral (Real.concaveOn_rpow hp0 hp1)
     (Real.continuous_rpow_const hp0).continuousOn isClosed_Ici hf0 hf hfp
+
+/-- **Monotonicity of `L^p` norms under a probability measure (Lyapunov's inequality):** for an
+a.e. nonnegative `f` with `f ^ q` integrable and `0 ≤ p ≤ q`, `f ^ p` is integrable and
+`∫ x, f x ^ p ∂μ ≤ (∫ x, f x ^ q ∂μ) ^ (p / q)`. This is `integral_rpow_le_rpow_integral` applied
+to `f ^ q` with exponent `p / q`. -/
+lemma integral_rpow_le_integral_rpow_rpow
+    {α : Type*} {mα : MeasurableSpace α} {μ : Measure α} [IsProbabilityMeasure μ]
+    {f : α → ℝ} {p q : ℝ} (hp0 : 0 ≤ p) (hpq : p ≤ q) (hf0 : 0 ≤ᵐ[μ] f)
+    (hf : Integrable (fun x => f x ^ q) μ) :
+    Integrable (fun x => f x ^ p) μ ∧ ∫ x, f x ^ p ∂μ ≤ (∫ x, f x ^ q ∂μ) ^ (p / q) := by
+  rcases (hp0.trans hpq).eq_or_lt with hq | hq
+  · have hp : p = 0 := le_antisymm (hq ▸ hpq) hp0
+    subst hp
+    simp [← hq]
+  have h := integral_rpow_le_rpow_integral (div_nonneg hp0 hq.le) ((div_le_one hq).2 hpq)
+    (hf0.mono fun x hx => Real.rpow_nonneg hx q) hf
+  have heq : (fun x => (f x ^ q) ^ (p / q)) =ᵐ[μ] fun x => f x ^ p :=
+    hf0.mono fun x (hx : 0 ≤ f x) => by
+      simp only [← Real.rpow_mul hx, mul_div_cancel₀ _ hq.ne']
+  exact ⟨h.1.congr heq, (integral_congr_ae heq).symm.trans_le h.2⟩
 
 namespace MeasureTheory
 

@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvNormMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMoment
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MaxMagnetization
 
@@ -202,18 +204,37 @@ theorem abs_sub_pow_le_of_abs_le_one_add_sq {E : Type*} [NormedAddCommGroup E] {
         gcongr; exact one_add_pow_le_two_pow_mul (sq_nonneg _) n
     _ = (2 * (c₀ + |a|)) ^ n * (1 + ‖z‖ ^ (2 * n)) := by rw [← pow_mul, mul_pow]; ring
 
+private theorem integrable_sub_pow_of_integrable_norm_sq_pow {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsFiniteMeasure μ] {g : E → ℝ}
+    (hg : AEStronglyMeasurable g μ) {c : ℝ}
+    (hbound : ∀ᵐ z ∂μ, |g z| ≤ c * (1 + ‖z‖ ^ 2)) (a : ℝ) {n : ℕ}
+    (hnorm : Integrable (fun z : E => ‖z‖ ^ (2 * n)) μ) :
+    Integrable (fun z => (g z - a) ^ n) μ := by
+  have hbase : Integrable (fun z : E => ‖‖z‖ ^ 2 - (0 : ℝ)‖ ^ n) μ := by
+    simpa only [sub_zero, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← pow_mul] using hnorm
+  have hcenter :=
+    integrable_norm_sub_pow_of_integrable_norm_sub_pow
+      (X := fun z : E => ‖z‖ ^ 2) (continuous_norm.pow 2).aestronglyMeasurable hbase (-1)
+  have henv : Integrable (fun z : E => (1 + ‖z‖ ^ 2) ^ n) μ := by
+    have heq (z : E) : ‖‖z‖ ^ 2 - (-1 : ℝ)‖ = 1 + ‖z‖ ^ 2 := by
+      rw [sub_neg_eq_add, Real.norm_of_nonneg (by positivity), add_comm]
+    simpa only [heq] using hcenter
+  have h := (integrable_and_integral_norm_sub_pow_le_of_ae_norm_le_mul hg
+    (B := fun z => 1 + ‖z‖ ^ 2) (by simpa only [Real.norm_eq_abs] using hbound) henv a).1
+  exact (integrable_norm_iff ((hg.sub aestronglyMeasurable_const).pow n)).1
+    (by simpa only [norm_pow] using h)
+
 /-- **Functions of quadratic growth have all moments under `Ḡ`.** For rows `η i` in a
 finite-dimensional space of dimension `≥ 1`, `β > 0`, `N > 0`, a continuous `g` with
 `|g z| ≤ c₀ (1 + ‖z‖²)` and any `a`, every power `(g - a)^n` is `Ḡ`-integrable. -/
 theorem integrable_sub_pow_hopfieldSmoothedGibbs {ι E : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] [Nontrivial E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
-    (h : ι → ℝ) {g : E → ℝ} (hgc : Continuous g) {c₀ : ℝ} (hc₀ : 0 ≤ c₀)
+    (h : ι → ℝ) {g : E → ℝ} (hgc : Continuous g) {c₀ : ℝ}
     (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) (a : ℝ) (n : ℕ) :
     Integrable (fun z => (g z - a) ^ n) (hopfieldSmoothedGibbs β h η) :=
-  integrable_hopfieldSmoothedGibbs_of_abs_le η hβ hN h
-    ((hgc.sub continuous_const).pow n).aestronglyMeasurable n
-    (abs_sub_pow_le_of_abs_le_one_add_sq hc₀ hg a n)
+  integrable_sub_pow_of_integrable_norm_sq_pow hgc.aestronglyMeasurable (ae_of_all _ hg) a
+    (integral_norm_pow_hopfieldSmoothedGibbs_le η hβ hN h n).1
 
 /-- **Crude moments from norm moments.** For random probability measures `ν ω` on a normed group,
 `g` of quadratic growth `|g z| ≤ c₀ (1 + ‖z‖²)`, any `a` and `j ≥ 1`: if
@@ -296,7 +317,7 @@ theorem integral_integral_sub_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [F
   obtain ⟨hzI, hz, -⟩ := integral_integral_norm_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw
     hM hβ h (4 * j)
   refine integral_integral_sub_pow_le_of_integral_integral_norm_pow_le _ hc₀ hg a hj0
-    (fun ω => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ0 hN h hgc hc₀ hg a _)
+    (fun ω => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ0 hN h hgc hg a _)
     (fun ω => (integral_norm_pow_hopfieldSmoothedGibbs_le _ hβ0 hN h _).1) hzI (hz.trans ?_)
   have h1 := div_pow_le_four_pow hN hj
   have h2 : (0 : ℝ) ≤ 96 ^ (4 * j) * (1 + 4 ^ (4 * j)) := by positivity
@@ -324,14 +345,12 @@ theorem integral_norm_pow_prod_hopfieldSmoothedGibbs_le {ι E : Type*} [Fintype 
 theorem integrable_sub_pow_prod_hopfieldSmoothedGibbs {ι E : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] [Nontrivial E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
-    (h : ι → ℝ) {g : E × E → ℝ} (hgc : Continuous g) {c₀ : ℝ} (hc₀ : 0 ≤ c₀)
+    (h : ι → ℝ) {g : E × E → ℝ} (hgc : Continuous g) {c₀ : ℝ}
     (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) (a : ℝ) (n : ℕ) :
     Integrable (fun p => (g p - a) ^ n)
       ((hopfieldSmoothedGibbs β h η).prod (hopfieldSmoothedGibbs β h η)) :=
-  (((integrable_const 1).add
-    (integral_norm_pow_prod_hopfieldSmoothedGibbs_le η hβ hN h n).1).const_mul _).mono'
-    ((hgc.sub continuous_const).pow n).aestronglyMeasurable (ae_of_all _ fun p => by
-      rw [Real.norm_eq_abs]; exact abs_sub_pow_le_of_abs_le_one_add_sq hc₀ hg a n p)
+  integrable_sub_pow_of_integrable_norm_sq_pow hgc.aestronglyMeasurable (ae_of_all _ hg) a
+    (integral_norm_pow_prod_hopfieldSmoothedGibbs_le η hβ hN h n).1
 
 /-- **Crude moments under `Ḡ ⊗ Ḡ` (the bound behind the two-replica (4.146) for (4.156)).** For the
 pivot pattern array, `M ≤ N`, `β ≥ 1`, a continuous `g` on pairs with `|g p| ≤ c₀ (1 + ‖p‖²)`, any
@@ -367,7 +386,7 @@ theorem integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le {Ω ι κ : Type
     hM hβ h (4 * j)
   refine integral_integral_sub_pow_le_of_integral_integral_norm_pow_le
     (fun ω => (G fun p => ζ p ω).prod (G fun p => ζ p ω)) hc₀ hg a hj0
-    (fun ω => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ0 hN h hgc hc₀ hg a _)
+    (fun ω => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ0 hN h hgc hg a _)
     (fun ω => (integral_norm_pow_prod_hopfieldSmoothedGibbs_le _ hβ0 hN h _).1)
     (hint fun b => ∫ p, ‖p‖ ^ (2 * (4 * j)) ∂(G b).prod (G b)) ?_
   calc ∫ ω, ∫ p, ‖p‖ ^ (2 * (4 * j)) ∂(G fun p => ζ p ω).prod (G fun p => ζ p ω) ∂P

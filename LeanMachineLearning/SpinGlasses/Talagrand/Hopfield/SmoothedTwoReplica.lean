@@ -211,7 +211,7 @@ theorem integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer {Ω ι κ : 
     integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
   have hint : ∀ ω n, Integrable (fun p => (g p - a) ^ n)
       ((Gb fun p => ζ p ω).prod (Gb fun p => ζ p ω)) :=
-    fun ω n => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ0 hN h hgc hc₀ hg a n
+    fun ω n => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ0 hN h hgc hg a n
   have hsq : ∀ j (p : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ),
       ((g p - a) ^ (2 * j)) ^ 2 = (g p - a) ^ (4 * j) :=
     fun j p => by rw [← pow_mul]; ring_nf

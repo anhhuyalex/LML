@@ -24,6 +24,35 @@ If `|f| ≤ a B` pointwise and the `n`-th moment of `B` is under control, then t
 
 open MeasureTheory
 
+namespace MeasureTheory
+
+/-- A bound on the norm by a function with an integrable power controls the same power of the
+distance to any fixed point. The constant term in the bound is scaled by the measure's mass. -/
+theorem integrable_and_integral_norm_sub_pow_le_of_ae_norm_le_mul {Ω E : Type*}
+    [MeasurableSpace Ω] [NormedAddCommGroup E] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {f : Ω → E} {B : Ω → ℝ} {a : ℝ} {n : ℕ} (hf : AEStronglyMeasurable f μ)
+    (hfB : ∀ᵐ x ∂μ, ‖f x‖ ≤ a * B x) (hB : Integrable (fun x => B x ^ n) μ) (m : E) :
+    Integrable (fun x => ‖f x - m‖ ^ n) μ ∧
+      ∫ x, ‖f x - m‖ ^ n ∂μ ≤
+        2 ^ (n - 1) * (a ^ n * (∫ x, B x ^ n ∂μ) + μ.real Set.univ * ‖m‖ ^ n) := by
+  have hbound : ∀ᵐ x ∂μ,
+      ‖f x - m‖ ^ n ≤ 2 ^ (n - 1) * (a ^ n * B x ^ n + ‖m‖ ^ n) := by
+    filter_upwards [hfB] with x hx
+    have hle := (norm_sub_le (f x) m).trans (add_le_add hx le_rfl)
+    refine (pow_le_pow_left₀ (norm_nonneg _) hle n).trans ?_
+    rw [← mul_pow]
+    exact add_pow_le ((norm_nonneg _).trans hx) (norm_nonneg _) n
+  have hdom : Integrable (fun x => 2 ^ (n - 1) * (a ^ n * B x ^ n + ‖m‖ ^ n)) μ :=
+    ((hB.const_mul _).add (integrable_const _)).const_mul _
+  have hi : Integrable (fun x => ‖f x - m‖ ^ n) μ :=
+    hdom.mono' ((hf.sub aestronglyMeasurable_const).norm.pow n)
+      (hbound.mono fun x hx => by rwa [Real.norm_of_nonneg (pow_nonneg (norm_nonneg _) _)])
+  refine ⟨hi, (integral_mono_ae hi hdom hbound).trans_eq ?_⟩
+  rw [integral_const_mul, integral_add (hB.const_mul _) (integrable_const _), integral_const_mul,
+    integral_const, smul_eq_mul]
+
+end MeasureTheory
+
 namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
@@ -39,22 +68,16 @@ theorem integrable_and_integral_sub_pow_le_of_abs_le_mul {f B : Ω → ℝ} {a b
     Integrable (fun ω => (f ω - m) ^ n) P ∧
       ∫ ω, (f ω - m) ^ n ∂P ≤ (2 * (c + b)) ^ n := by
   have hb : 0 ≤ b := (abs_nonneg m).trans hm
-  have hpt : ∀ᵐ ω ∂P, (f ω - m) ^ n ≤ 2 ^ (n - 1) * (a ^ n * B ω ^ n + b ^ n) := by
-    filter_upwards [hfB] with ω hfB
-    rw [← hn.pow_abs]
-    have h1 : |f ω - m| ≤ a * B ω + b := (abs_sub _ _).trans (add_le_add hfB hm)
-    refine (pow_le_pow_left₀ (abs_nonneg _) h1 _).trans ?_
-    rw [← mul_pow]
-    exact add_pow_le ((abs_nonneg _).trans hfB) hb _
-  have hdom : Integrable (fun ω => 2 ^ (n - 1) * (a ^ n * B ω ^ n + b ^ n)) P :=
-    (((hBi.const_mul _).add (integrable_const _))).const_mul _
-  have hi : Integrable (fun ω => (f ω - m) ^ n) P :=
-    Integrable.mono' hdom ((hf.sub aestronglyMeasurable_const).pow _)
-      (hpt.mono fun ω h => by rwa [Real.norm_of_nonneg (hn.pow_nonneg _)])
-  refine ⟨hi, (integral_mono_ae hi hdom hpt).trans ?_⟩
-  rw [integral_const_mul, integral_add (hBi.const_mul _) (integrable_const _), integral_const_mul,
-    integral_const, probReal_univ, one_smul]
-  refine (mul_le_mul_of_nonneg_left (add_le_add hBc le_rfl) (by positivity)).trans ?_
+  obtain ⟨hi, hle⟩ := integrable_and_integral_norm_sub_pow_le_of_ae_norm_le_mul hf
+    (by simpa only [Real.norm_eq_abs] using hfB) hBi m
+  have he : (fun x => ‖f x - m‖ ^ n) = fun x => (f x - m) ^ n := by
+    funext x
+    rw [Real.norm_eq_abs, hn.pow_abs]
+  rw [he] at hi hle
+  rw [Real.norm_eq_abs, probReal_univ, one_mul] at hle
+  refine ⟨hi, hle.trans ?_⟩
+  have hm' := pow_le_pow_left₀ (abs_nonneg _) hm n
+  refine (mul_le_mul_of_nonneg_left (add_le_add hBc hm') (by positivity)).trans ?_
   refine (mul_le_mul_of_nonneg_left (pow_add_pow_le hc hb hn0) (by positivity)).trans ?_
   rw [mul_pow]
   exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (Nat.sub_le _ _))
