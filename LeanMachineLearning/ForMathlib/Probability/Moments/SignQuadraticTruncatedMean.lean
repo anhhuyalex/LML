@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedCoordinateRows
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignCubeChaos
@@ -62,17 +62,7 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 /-- Integration against the uniform product measure on `{±1}^κ` is the finite average. -/
 theorem integral_pi_uniformOn_units_eq_expect (f : (κ → ℤˣ) → ℝ) :
     ∫ u, f u ∂(Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) = univ.expect f := by
-  rw [integral_fintype Integrable.of_finite, Fintype.expect_eq_sum_div_card, Finset.sum_div]
-  refine sum_congr rfl fun u _ => ?_
-  have hs : ∀ x : ℤˣ, (uniformOn (Set.univ : Set ℤˣ)) {x} = 2⁻¹ := fun x => by
-    rw [uniformOn_univ]
-    simp [Fintype.card_units_int]
-  rw [measureReal_def, Measure.pi_singleton]
-  simp only [hs, Finset.prod_const, Finset.card_univ, Fintype.card_fun, Fintype.card_units_int]
-  rw [smul_eq_mul, mul_comm, div_eq_mul_inv]
-  congr 1
-  rw [ENNReal.toReal_pow, ENNReal.toReal_inv]
-  simp
+  rw [integral_pi_uniformOn_univ, Fintype.expect_eq_sum_div_card, smul_eq_mul, inv_mul_eq_div]
 
 /-- Coefficients of the sign polynomial `⟪u, z⟫² - c`: the constant `a = ‖z‖² - c` at `∅`, and
 `2 ∏_{k ∈ S} zₖ` at the pairs `S`. -/

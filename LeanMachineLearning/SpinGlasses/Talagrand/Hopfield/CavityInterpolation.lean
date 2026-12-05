@@ -701,8 +701,8 @@ theorem abs_integral_units_mul_integral_hopfieldCavityBracket_sub_le [DecidableE
   intro P Ψ
   have hz := fun z => abs_integral_units_mul_hopfieldCavityBracket_sub_le A u w β h μ a t η z hk
     Φ Θ j (C := C z) (hC z)
-  simp only [integral_units_uniformOn_eq] at hz
-  rw [integral_units_uniformOn_eq, integral_units_uniformOn_eq]
+  simp only [integral_units_uniformOn_eq, smul_eq_mul, inv_mul_eq_div] at hz
+  simp only [integral_units_uniformOn_eq, smul_eq_mul, inv_mul_eq_div]
   have hT : ∀ x, Integrable (fun z => hopfieldCavityBracket (P x z) β (Ψ x z) Θ j (u k))
       (gaussianReal 0 1) := fun x =>
     (integrable_hopfieldCavityBracket A u w s β h μ a t (Function.update η k x) Φ Θ j (u k)).1

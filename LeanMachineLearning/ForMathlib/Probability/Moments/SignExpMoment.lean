@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproxSignIBP
+public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
@@ -54,7 +54,7 @@ theorem integral_pi_uniformOn_exp_sum_mul_le {κ : Type*} [Fintype κ] [Decidabl
   have key : ∀ k, ∫ s, Real.exp ((if k ∈ J then x k else ((s : ℤ) : ℝ)) * b k)
       ∂(uniformOn (Set.univ : Set ℤˣ)) ≤
         Real.exp ((if k ∈ J then |b k| else 0) + b k ^ 2 / 2) := fun k => by
-    rw [integral_units_uniformOn_eq]
+    rw [integral_units_uniformOn_eq, smul_eq_mul, inv_mul_eq_div]
     by_cases hk : k ∈ J
     · simp only [hk, ↓reduceIte, add_self_div_two]
       refine Real.exp_le_exp.2 ?_

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedCoordinateRows
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RowGramConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
@@ -38,14 +39,7 @@ variable {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 /-- The mean of a uniform sign is zero. -/
 theorem integral_cast_units_uniform :
     ∫ u : ℤˣ, ((u : ℤ) : ℝ) ∂(uniformOn (Set.univ : Set ℤˣ)) = 0 := by
-  have hs : ∀ u : ℤˣ, (uniformOn (Set.univ : Set ℤˣ)).real {u} = 1 / 2 := fun u => by
-    rw [Measure.real, uniformOn_univ]
-    simp [Fintype.card_units_int]
-  have huniv : (Finset.univ : Finset ℤˣ) = {1, -1} := by
-    ext u; simp [Int.units_eq_one_or]
-  rw [integral_fintype Integrable.of_finite]
-  simp only [hs, huniv]
-  norm_num
+  simp [integral_units_uniformOn_eq]
 
 /-- A row of signs has squared norm the number of columns. -/
 theorem norm_sq_sign_row {κ : Type*} [Fintype κ] (u : κ → ℤˣ) :

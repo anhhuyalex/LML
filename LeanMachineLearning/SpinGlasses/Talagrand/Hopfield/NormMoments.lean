@@ -211,7 +211,9 @@ private theorem integrable_sub_pow_of_integrable_norm_sq_pow {E : Type*} [Normed
     (hnorm : Integrable (fun z : E => ‖z‖ ^ (2 * n)) μ) :
     Integrable (fun z => (g z - a) ^ n) μ := by
   have hbase : Integrable (fun z : E => ‖‖z‖ ^ 2 - (0 : ℝ)‖ ^ n) μ := by
-    simpa only [sub_zero, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← pow_mul] using hnorm
+    convert hnorm using 1
+    funext z
+    rw [sub_zero, Real.norm_of_nonneg (sq_nonneg ‖z‖), pow_mul]
   have hcenter :=
     integrable_norm_sub_pow_of_integrable_norm_sub_pow
       (X := fun z : E => ‖z‖ ^ 2) (continuous_norm.pow 2).aestronglyMeasurable hbase (-1)
@@ -221,8 +223,9 @@ private theorem integrable_sub_pow_of_integrable_norm_sq_pow {E : Type*} [Normed
     simpa only [heq] using hcenter
   have h := (integrable_and_integral_norm_sub_pow_le_of_ae_norm_le_mul hg
     (B := fun z => 1 + ‖z‖ ^ 2) (by simpa only [Real.norm_eq_abs] using hbound) henv a).1
-  exact (integrable_norm_iff ((hg.sub aestronglyMeasurable_const).pow n)).1
-    (by simpa only [norm_pow] using h)
+  refine (integrable_norm_iff ((hg.sub aestronglyMeasurable_const).pow n)).1 ?_
+  change Integrable (fun z => ‖(g z - a) ^ n‖) μ
+  simpa only [norm_pow] using h
 
 /-- **Functions of quadratic growth have all moments under `Ḡ`.** For rows `η i` in a
 finite-dimensional space of dimension `≥ 1`, `β > 0`, `N > 0`, a continuous `g` with

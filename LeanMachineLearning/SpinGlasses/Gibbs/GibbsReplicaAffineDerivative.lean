@@ -25,7 +25,7 @@ On a finite configuration space `α`, let `⟨·⟩_x` be the `R`-replica averag
 where `Q(x) = ⟨Ψ_x⟩_x`. This is the cumulant calculus behind the error term (4.210) of
 Talagrand's approximate integration by parts in a sign variable (Section 4.6):
 `abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le` combines it with
-`abs_integral_units_mul_sub_integral_deriv_le`. For a standard Gaussian parameter the same first
+`norm_integral_units_smul_sub_integral_le`. For a standard Gaussian parameter the same first
 derivative gives exact integration by parts,
 `integral_gaussianReal_mul_integral_pi_count_tilted_affine` (`E z Q(z) = E Q'(z)`).
 
@@ -180,8 +180,12 @@ theorem abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le (f₀ U : 
   intro ν m c V hC
   have hd := fun x => hasDerivAt_integral_pi_count_tilted_affine f₀ U Ψ₀ Ψ₁ x
   have hc2 : ∀ x, 0 ≤ c 2 x := fun x => integral_nonneg fun a => sq_nonneg _
-  refine abs_integral_units_mul_sub_integral_deriv_le (fun x _ => (hd x).1)
-    (fun x _ => (hd x).2.1) (fun x _ => (hd x).2.2) fun x hx => ?_
+  have h := norm_integral_units_smul_sub_integral_le (C := C)
+    (fun x _ => (hd x).1.hasDerivWithinAt) (fun x _ => (hd x).2.1.hasDerivWithinAt)
+    (fun x _ => (hd x).2.2.hasDerivWithinAt) ?_
+  · simpa only [Real.norm_eq_abs, smul_eq_mul] using h
+  intro x hx
+  rw [Real.norm_eq_abs]
   refine (abs_integral_le_integral_abs).trans (le_trans (integral_mono Integrable.of_finite
     Integrable.of_finite fun σ => ?_) (hC x hx))
   have hR : (0 : ℝ) ≤ Fintype.card R := Nat.cast_nonneg _

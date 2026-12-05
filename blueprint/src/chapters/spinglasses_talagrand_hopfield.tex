@@ -1851,7 +1851,7 @@ $\mathbb E\,\bar G\{z:\ \|z-me_1\|\ge m/(L\sqrt\beta)\}\le Ke^{-N/K}$ whenever $
 \end{proof}
 
 \begin{remark}[Comparison with the book, (4.125)]\label{rem:sg-tal:hop-smoothed-localization}
-The book recalls Theorem~4.4.4 for $\rho_0\le m^*/2$ and $\alpha\le m^{*2}\rho_0^2/L_8$, notes that $\gamma$ is essentially supported by the ball of radius $\rho_0$ ``assuming $L_8\ge4$'', concludes that $\bar G$ is essentially supported by the ball of radius $2\rho_0$, and then takes $\rho_0=m^*/(L\sqrt\beta)$ and $\alpha\le m^{*4}/(L\beta)$, with the same letter $L$ in both places. Lean proves the radius-$2\rho_0$ step as its own theorem for every $0<\rho_0\le m$ (weaker than $\rho_0\le m^*/2$) and bounds the closed complement $\{\|z-me_1\|\ge2\rho_0\}$, which is slightly larger than the complement of the book's closed ball. For (4.125) Lean keeps the radius denominator $L$ arbitrary ($\ge1$) and chooses a separate universal load denominator $L_0L^2$; the book's single $L$ hides this dependence, and Section~4.5 needs $L$ chosen first, large enough for the curvature theorem. ``Essentially supported'' is made precise as an expected mass at most $Ke^{-N/K}$ with $K$ depending on $\beta,h,m$ and $\rho_0$ (respectively $L$), not on $N$ or $M$. Hypotheses not in this passage of the book: $\beta\ge1$ (the book's standing $\beta>1$ of Section~4.4, relaxed to $\beta\ge1$), $N\ge1$, and the frozen first pattern with independent uniform other entries, which is the book's (4.20); the positive root $m=\tanh(\beta m+h)$ is the book's $m^*$. The generic lemmas (1) and (2) hold for any seminormed abelian group and any finite-dimensional inner product space.
+The book recalls Theorem~4.4.4 for $\rho_0\le m^*/2$ and $\alpha\le m^{*2}\rho_0^2/L_8$, notes that $\gamma$ is essentially supported by the ball of radius $\rho_0$ ``assuming $L_8\ge4$'', concludes that $\bar G$ is essentially supported by the ball of radius $2\rho_0$, and then takes $\rho_0=m^*/(L\sqrt\beta)$ and $\alpha\le m^{*4}/(L\beta)$, with the same letter $L$ in both places. Lean proves the radius-$2\rho_0$ step as its own theorem for every $0<\rho_0\le m$ (weaker than $\rho_0\le m^*/2$) and bounds the closed set $\{\|z-me_1\|\ge2\rho_0\}$, which is slightly larger than the complement of the book's closed ball. For (4.125) Lean keeps the radius denominator $L$ arbitrary ($\ge1$) and chooses a separate universal load denominator $L_0L^2$; the book's single $L$ hides this dependence, and Section~4.5 needs $L$ chosen first, large enough for the curvature theorem. ``Essentially supported'' is made precise as an expected mass at most $Ke^{-N/K}$ with $K$ depending on $\beta,h,m$ and $\rho_0$ (respectively $L$), not on $N$ or $M$. Hypotheses not in this passage of the book: $\beta\ge1$ (the book's standing $\beta>1$ of Section~4.4, relaxed to $\beta\ge1$), $N\ge1$, and the frozen first pattern with independent uniform other entries, which is the book's (4.20); the positive root $m=\tanh(\beta m+h)$ is the book's $m^*$. The generic lemmas (1) and (2) hold for any seminormed abelian group and any finite-dimensional inner product space.
 \end{remark}
 
 \begin{lemma}[Moments from a Gaussian tail, (A.35) and (3.22)]\label{lem:sg-tal:hop-tail-moment}
@@ -2070,7 +2070,7 @@ Write a pair of configurations as $z=(z^1,z^2)\in\mathbb R^{2\times M}$, with $\
 \end{proof}
 
 \begin{remark}[Comparison with the book, Proposition~4.5.6]\label{rem:sg-tal:hop-two-replica-overlap}
-\emph{What the book states.} The book states (4.144) for the product law $G^*\otimes G^*$ and the overlap $U_{1,2}=\sum_{k\ne1}z^1_kz^2_k$, and says the proof is that of Proposition~4.5.4 with the argument (4.145) for the concavity of the two-replica Hamiltonian. Lean states it on $B\times B\subseteq\mathbb R^{2\times M}$ (written as $\{z:\pi_rz\in B\ \forall r\}$ in $\mathrm{EuclideanSpace}\ \mathbb R\ (\mathrm{Fin}\ 2\times M)$) for the law with density proportional to $\exp(\psi(z^1)+\psi(z^2))$. This is $G^*\otimes G^*$ up to the identification of $\mathbb R^{2\times M}$ with $\mathbb R^M\times\mathbb R^M$; the explicit bridge to the product measure is not formalized. The same hypotheses as Proposition~4.5.4 are used ($h\ge0$, load $M\le m^4N/(L\beta)$, $\beta>1$).
+\emph{What the book states.} The book states (4.144) for the product law $G^*\otimes G^*$ and the overlap $U_{1,2}=\sum_{k\ne1}z^1_kz^2_k$, and says the proof is that of Proposition~4.5.4 with the argument (4.145) for the concavity of the two-replica Hamiltonian. Lean states it on $B\times B\subseteq\mathbb R^{2\times M}$ (written as $\{z:\pi_rz\in B\ \forall r\}$ in $\mathrm{EuclideanSpace}\ \mathbb R\ (\mathrm{Fin}\ 2\times M)$) for the law with density proportional to $\exp(\psi(z^1)+\psi(z^2))$. This is $G^*\otimes G^*$ up to the identification of $\mathbb R^{2\times M}$ with $\mathbb R^M\times\mathbb R^M$; the bridge is proved in Lemma~\ref{lem:sg-tal:hop-tilted-prod}. The same hypotheses as Proposition~4.5.4 are used ($h\ge0$, load $M\le m^4N/(L\beta)$, $\beta>1$).
 
 \emph{How the proof differs.} The book's (4.145) bounds $|U_{1,2}|\le(\|z^1\|^2+\|z^2\|^2)/2$ to see that $tNU_{1,2}$ does not destroy concavity when $t\le\kappa/2$. Lean writes this as the concavity of the quadratic form $tU_{1,2}-c\|z\|^2$ for $t\le2c$ (Lemma~\ref{lem:sg-tal:hop-quadratic-concave}). Lemma~4.5.1 and the generic form of Theorem~\ref{thm:sg-tal:hop-overlap-mean-fluctuation} were stated once for replicas (any finite set $\rho$ of contractions $\pi_r$ on a finite-dimensional space), so Propositions~4.5.4--4.5.6 share one proof. In the replica version of Lemma~4.5.1, each row $\eta_i$ is paired with every replica through the adjoints $\pi_r^\dagger\eta_i$, and the Lipschitz constant is multiplied by $|\rho|$; the constant $K$ of Proposition~4.5.6 therefore differs from that of Proposition~4.5.4.
 \end{remark}
@@ -2206,6 +2206,7 @@ $\int f\,d\nu\le\int f\,d\nu[\,\cdot\mid B]+\nu(B^c)^{1/2}\bigl(\int f^2d\nu\big
         SpinGlasses.integral_integral_norm_pow_hopfieldSmoothedGibbs_le,
         SpinGlasses.integrable_hopfieldSmoothedGibbs_of_abs_le,
         SpinGlasses.abs_sub_pow_le_of_abs_le_one_add_sq,
+        MeasureTheory.integrable_and_integral_norm_sub_pow_le_of_ae_norm_le_mul,
         SpinGlasses.integrable_sub_pow_hopfieldSmoothedGibbs,
         SpinGlasses.integral_integral_sub_pow_le_of_integral_integral_norm_pow_le,
         SpinGlasses.integral_integral_sub_pow_hopfieldSmoothedGibbs_le,
@@ -2227,7 +2228,7 @@ Let $\bar G=G'*\gamma$ be the smoothed Gibbs measure, where $G'$ is the image of
 \begin{proof}
 (1) $G'$ is carried by the finitely many points $m(\sigma)$, all with $\|m(\sigma)\|\le\sqrt T$ (4.153). Apply Lemma~\ref{lem:sg-tal:hop-conv-gaussian-moments}(1) with $R=\sqrt T$ and $n=2k$, then (2) with $c=(\beta N)^{-1/2}$.
 (2) For $k=0$ the bounds hold since the left side is $1$. Let $k\ge1$. By (1), $\mathbb E\langle\|z\|^{2k}\rangle^-\le2^{2k-1}(\mathbb ET^k+c^k)$ with $c=(M+2k)/(\beta N)\le1+2k/N$. Then $c^k\le2^{k-1}(1+(2k/N)^k)\le4^k(1+(k/N)^k)$, and Lemma~\ref{lem:sg-tal:hop-max-magnetization-moments}(4) gives $\mathbb ET^k\le24^k(1+(k/N)^k)$; hence the bound $2^{2k-1}\cdot2\cdot24^k(1+(k/N)^k)=96^k(1+(k/N)^k)$. For $k\le N$, $c\le3N/N=3$ and $\mathbb ET^k\le32^k$ give $2^{2k-1}\cdot2\cdot32^k=128^k$. The function of the disorder is a function of the finite sign array, hence integrable.
-(3) The first claim is domination by the integrable $C(1+\|z\|^{2n})$ from (1). Next, $|g(z)-a|\le(c_0+|a|)(1+\|z\|^2)$ and $(1+x)^n\le2^n(1+x^n)$. For the general statement, with $n=4j$, $\int(g-a)^n\,d\nu\le(2(c_0+|a|))^n(1+\int\|z\|^{2n}d\nu)$ pointwise in $\omega$, so $\mathbb E\int(g-a)^n\,d\nu\le(2(c_0+|a|))^n(1+2\cdot96^n(1+4^n))\le(2(c_0+|a|))^n\,2^n\,384^n$, using $1\le384^n$, $96^n\le384^n$ and $5\le2^n$. For $\bar G$ and $n=4j\le4N$, (2) gives $\mathbb E\langle\|z\|^{8j}\rangle^-\le96^n(1+4^n)$, which is below the required bound.
+(3) The first claim is domination by the integrable $C(1+\|z\|^{2n})$ from (1). To obtain integrability of $(g-a)^n$, the Lean proof first obtains the integrable $n$-th power of $1+\|z\|^2$ by changing the center of the integrable norm moment. It then applies the bound for a norm dominated by a function with an integrable power, valid for any finite measure. For the quantitative statement, $|g(z)-a|\le(c_0+|a|)(1+\|z\|^2)$ and $(1+x)^n\le2^n(1+x^n)$ give the following estimate. With $n=4j$, $\int(g-a)^n\,d\nu\le(2(c_0+|a|))^n(1+\int\|z\|^{2n}d\nu)$ pointwise in $\omega$, so $\mathbb E\int(g-a)^n\,d\nu\le(2(c_0+|a|))^n(1+2\cdot96^n(1+4^n))\le(2(c_0+|a|))^n\,2^n\,384^n$, using $1\le384^n$, $96^n\le384^n$ and $5\le2^n$. For $\bar G$ and $n=4j\le4N$, (2) gives $\mathbb E\langle\|z\|^{8j}\rangle^-\le96^n(1+4^n)$, which is below the required bound.
 (4) The first claim is Lemma~\ref{lem:sg-tal:hop-conv-gaussian-moments}(3) with (1). The second is domination by $C(1+\|p\|^{2n})$, as in (3). For the third, the first claim and (2) give $\mathbb E\langle\|p\|^{8j}\rangle_{\bar G\otimes\bar G}\le2\cdot96^n(1+4^n)$, and the general statement of (3) applies.
 \end{proof}
 
@@ -2236,7 +2237,7 @@ Let $\bar G=G'*\gamma$ be the smoothed Gibbs measure, where $G'$ is the image of
 
 \emph{How the proof differs.} The book writes $2^{2k}$ in (4.152); Lean uses the sharper convexity constant $2^{2k-1}$. The book bounds the Gaussian moment through $\int e^{\beta N\|y\|^2/4}\,d\gamma=2^{M/2}$, the inequality $e^{x^2}\ge x^{2N}/N!$ and H\"older's inequality; Lean computes it exactly from the $\chi^2$ moments, which gives $((M+2k)/(\beta N))^k\le3^k$ directly. The step $\int\|x\|^{2k}dG'\le T^k$ and the use of (4.149) are as in the book.
 
-\emph{Hypotheses not in the book.} $N\ge1$ and $\beta\ge1$ (the book's standing assumption in this section); $M\ge1$ through the frozen pattern $k_0$.
+\emph{Hypotheses not in the book.} $N\ge1$ and $M\ge1$ are part of the model with a designated pattern. Lean weakens the book's $\beta>1$ to $\beta\ge1$ for the uniform norm moments. The integrability argument uses the growth bound and needs no separate sign assumption on $c_0$.
 \end{remark}
 
 \begin{lemma}[Moments of a random measure from a transfer inequality]\label{lem:sg-tal:hop-transfer-moments}
@@ -2438,9 +2439,9 @@ By Lemma~\ref{lem:sg-tal:hop-column-symmetry}(3), $\mathbb E\langle z_j\rangle'=
 \end{proof}
 
 \begin{remark}[Comparison with the book, Proposition~4.5.12]\label{rem:sg-tal:hop-magnetization-coord}
-\emph{What the book states.} (4.162) for $2\le j\le M$ and $k\le N$. The book reduces it to $|\mathbb E\langle z_j\rangle'|\le K/\sqrt N$. It proves this by symmetry between sites, $(\mathbb E\langle z_j\rangle')^2\le(M-1)^{-1}\mathbb E\langle\sum_{j\ge2}z_j^2\rangle'$, together with $\mathbb ET\le LM/N$ from (A.56), (4.149) and Cauchy--Schwarz.
+\emph{What the book states.} (4.162) for $2\le j\le M$ and $k\le N$. The book reduces it to $|\mathbb E\langle z_j\rangle'|\le K/\sqrt N$. It uses symmetry among the off-pivot coordinates, $(\mathbb E\langle z_j\rangle')^2\le(M-1)^{-1}\mathbb E\langle\sum_{j\ge2}z_j^2\rangle'$, together with $\mathbb ET\le LM/N$ from (A.56), (4.149) and Cauchy--Schwarz.
 
-\emph{How the proof differs.} Lean uses the sign symmetry of a non-pivot column instead of the permutation symmetry between sites. It gives $\mathbb E\langle z_j\rangle'=0$ exactly, so neither (A.56) nor the bound on $\mathbb ET$ is needed. The constants $L$ and $K$ are those of Proposition~4.5.11.
+\emph{How the proof differs.} Lean uses the sign symmetry of a non-pivot column instead of the permutation symmetry between sites. It gives $\mathbb E\langle z_j\rangle'=0$ exactly, so neither (A.56) nor the bound on $\mathbb ET$ is needed. Indeed, the printed $\mathbb ET\le LM/N$ cannot hold for the all-column maximum at arbitrarily small load: the stored pivot pattern itself gives $T\ge1$. The constants $L$ and $K$ are those of Proposition~4.5.11.
 
 \emph{Hypotheses not in the book.} Measurability of the pattern entries; $N\ge1$, $k\ge1$; the pivot column $k_0$ plays the role of the book's column $1$.
 \end{remark}
@@ -2479,27 +2480,37 @@ Throughout this section $\nu(f)=\mathbb E\langle f\rangle$, where $\langle\cdot\
 \emph{Hypotheses not in the book.} Those of Propositions~4.5.11--4.5.12: measurable pattern entries, $N\ge1$, $k\ge1$.
 \end{remark}
 
-\begin{lemma}[Approximate integration by parts, (4.198)--(4.200)]\label{lem:sg-tal:hop-approx-ibp}
-  \lean{abs_sub_sub_add_le_of_hasDerivAt_three, integral_units_uniformOn_eq,
-        abs_integral_units_mul_sub_integral_deriv_le}
+\begin{lemma}[Averaging against a uniform law]\label{lem:sg-tal:uniform-average}
+  \lean{ProbabilityTheory.integral_uniformOn_univ, ProbabilityTheory.integral_pi_uniformOn_univ,
+        ProbabilityTheory.integral_units_uniformOn_eq}
   \leanok
-\talsource{Section~4.6, (4.198)--(4.200)}
-Let $v$, $v'$, $v''$ have derivatives $v'$, $v''$, $v'''$ at every point of $[-1,1]$, with $|v'''|\le C$ there. Then
-\[
-|v(1)-v(-1)-(v'(1)+v'(-1))|\le\frac{2C}3,
-\]
-and for a uniform random sign $\eta$, $|\mathbb E\,\eta v(\eta)-\mathbb Ev'(\eta)|\le C/3$.
+Let $\Omega$ be a finite set and $f:\Omega\to E$ a function with values in a real Banach space. Under the uniform law on $\Omega$, $\mathbb Ef=|\Omega|^{-1}\sum_{x\in\Omega}f(x)$. The same holds for a product of uniform laws, which is the uniform law on the product set. In particular, for a uniform random sign $\eta$, $\mathbb Ef(\eta)=\frac12(f(1)+f(-1))$.
 \end{lemma}
 \begin{proof}
-Let $\varphi(x)=v(x)-v(-x)-x(v'(x)+v'(-x))$ for $x\in[0,1]$. Then $\varphi(0)=0$ and $\varphi'(x)=-x(v''(x)-v''(-x))$. By the mean value inequality $|v''(x)-v''(-x)|\le2Cx$, so $|\varphi'(x)|\le2Cx^2$; comparing $\pm\varphi$ with $2Cx^3/3$ gives $|\varphi(1)|\le2C/3$. For the second claim, $\mathbb E\,\eta v(\eta)=(v(1)-v(-1))/2$ and $\mathbb Ev'(\eta)=(v'(1)+v'(-1))/2$.
+Every point has mass $|\Omega|^{-1}$; the product of uniform laws is uniform on the product (Mathlib's \texttt{uniformOn\_pi}).
+\end{proof}
+
+\begin{lemma}[Approximate integration by parts, (4.198)--(4.200)]\label{lem:sg-tal:hop-approx-ibp}
+  \lean{norm_sub_sub_smul_add_le_of_hasDerivWithinAt, norm_integral_units_smul_sub_integral_le}
+  \leanok
+  \uses{lem:sg-tal:uniform-average}
+\talsource{Section~4.6, (4.198)--(4.200)}
+Let $E$ be a real normed space, $a\ge0$, and let $v,v',v'':\mathbb R\to E$ have derivatives $v'$, $v''$, $v'''$ relative to $[-a,a]$ at every point of $[-a,a]$ (one-sided at the endpoints), with $\|v'''\|\le C$ there. Then
+\[
+\|v(a)-v(-a)-a(v'(a)+v'(-a))\|\le\frac{2Ca^3}3 .
+\]
+If $E$ is complete and $a=1$, then for a uniform random sign $\eta$, $\|\mathbb E\,\eta v(\eta)-\mathbb Ev'(\eta)\|\le C/3$.
+\end{lemma}
+\begin{proof}
+Let $\varphi(x)=v(x)-v(-x)-x(v'(x)+v'(-x))$ for $x\in[0,a]$. Then $\varphi(0)=0$ and $\varphi'(x)=-x(v''(x)-v''(-x))$. By the mean value inequality $\|v''(x)-v''(-x)\|\le2Cx$, so $\|\varphi'(x)\|\le2Cx^2$, which is the derivative of $B(x)=2Cx^3/3$. Since $\|\varphi(0)\|\le B(0)$, the fencing lemma for norms (Mathlib's \texttt{image\_norm\_le\_of\_norm\_deriv\_right\_le\_deriv\_boundary}) gives $\|\varphi(a)\|\le B(a)$. For the second claim, $\mathbb E\,\eta v(\eta)=\frac12(v(1)-v(-1))$ and $\mathbb Ev'(\eta)=\frac12(v'(1)+v'(-1))$ by Lemma~\ref{lem:sg-tal:uniform-average}.
 \end{proof}
 
 \begin{remark}[Comparison with the book, (4.198)--(4.200)]\label{rem:sg-tal:hop-approx-ibp}
-\emph{What the book states.} The identity $v(1)-v(-1)=v'(1)+v'(-1)+\frac12\int_{-1}^1(x^2-1)v'''(x)\,dx$ for three times differentiable $v$ (4.198), its probabilistic form (4.199), and the bound of the error term by $\sup_{|x|\le1}|v'''(x)|$ (4.200).
+\emph{What the book states.} The identity $v(1)-v(-1)=v'(1)+v'(-1)+\frac12\int_{-1}^1(x^2-1)v'''(x)\,dx$ for a real three times differentiable $v$ (4.198), its probabilistic form (4.199), and the bound of the error term by $\sup_{|x|\le1}|v'''(x)|$ (4.200).
 
-\emph{How the proof differs.} Lean proves the error bound directly by a comparison argument and does not state the integral identity; the bound obtained, $C/3$, is the book's error term evaluated with $\frac14\int_{-1}^1(1-x^2)\,dx=\frac13$, sharper than (4.200) by the factor $1/3$.
+\emph{How the proof differs.} Lean proves the error bound directly with the fencing lemma and does not state the integral identity; the bound obtained, $C/3$, is the book's error term evaluated with $\frac14\int_{-1}^1(1-x^2)\,dx=\frac13$, sharper than (4.200) by the factor $1/3$. The statement is more general than the book's: $v$ may take values in any real normed space (Banach for the probabilistic form), and the interval is any $[-a,a]$, with error $2Ca^3/3$.
 
-\emph{Hypotheses not in the book.} None beyond the derivatives existing on $[-1,1]$; continuity of $v'''$ is not needed.
+\emph{Hypotheses not in the book.} None; the derivatives are only required relative to $[-a,a]$ (one-sided at the endpoints), and continuity of $v'''$ is not needed.
 \end{remark}
 
 \begin{lemma}[Three derivatives along an affine tilt]\label{lem:sg-tal:hop-affine-third-derivative}

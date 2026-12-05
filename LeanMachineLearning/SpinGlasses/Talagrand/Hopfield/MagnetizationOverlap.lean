@@ -163,7 +163,7 @@ theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fint
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     {β : ℝ} (hβ : 0 < β) (h : ι → ℝ) {g : EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g) {c₀ : ℝ}
-    (hc₀ : 0 ≤ c₀) (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) {C : ℝ}
+    (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) {C : ℝ}
     (hgi : ∀ x, Integrable (fun y => g (x + y))
       ((stdGaussian (EuclideanSpace ℝ κ)).map fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y))
     (hmean : ∀ x, ∫ y, g (x + y) ∂(stdGaussian (EuclideanSpace ℝ κ)).map
@@ -215,7 +215,7 @@ theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} 
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     {β : ℝ} (hβ : 0 < β) (h : ι → ℝ) {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ}
-    (hgc : Continuous g) {c₀ : ℝ} (hc₀ : 0 ≤ c₀) (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) {C : ℝ}
+    (hgc : Continuous g) {c₀ : ℝ} (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) {C : ℝ}
     (hgi : ∀ x, Integrable (fun y => g (x + y))
       (((stdGaussian (EuclideanSpace ℝ κ)).map
         fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y).prod
@@ -337,7 +337,8 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   refine ⟨?_, fun j => ?_, ?_⟩
   · -- (4.157)
     refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
-      (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2) (by fun_prop) zero_le_one
+      (c₀ := 1)
+      (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2) (by fun_prop)
       (fun z => ?_)
       (fun x => (integrable_and_integral_offPivotSq_add_map_smul_stdGaussian c k₀ x).1)
       (fun x => (integrable_and_integral_offPivotSq_add_map_smul_stdGaussian c k₀ x).2) k).trans
@@ -346,7 +347,8 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
     exact (sum_filter_ne_sq_le_norm_sq k₀ z).trans (by nlinarith [norm_nonneg z])
   · -- (4.158)
     refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
-      (g := fun z => z j) (by fun_prop) zero_le_one (fun z => ?_)
+      (c₀ := 1)
+      (g := fun z => z j) (by fun_prop) (fun z => ?_)
       (fun x => (integrable_and_integral_coord_add_map_smul_stdGaussian c j x).1)
       (fun x => (integrable_and_integral_coord_add_map_smul_stdGaussian c j x).2) k).trans
       ((hZ j).trans (hK K₁ (le_max_left _ _) hK₁))
@@ -354,7 +356,8 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
     nlinarith [sq_nonneg (‖z‖ - 1), norm_nonneg z]
   · -- (4.159)
     refine (integral_integral_magnetizationGibbs_prod_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
-      (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j) (by fun_prop) zero_le_one
+      (c₀ := 1)
+      (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j) (by fun_prop)
       (fun p => ?_)
       (fun x => (integrable_and_integral_overlap_add_prod_map_smul_stdGaussian c k₀ x).1)
       (fun x => (integrable_and_integral_overlap_add_prod_map_smul_stdGaussian c k₀ x).2) k).trans
