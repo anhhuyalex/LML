@@ -296,6 +296,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedCoordina
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFQuotient
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluctuation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluctuationCGF
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DiscreteLyapunov
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrence
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
@@ -781,6 +782,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedParti
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RowSelection
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedLocalization
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.TruncatedPenaltyAwayFromAxes
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.TruncatedPenaltyLowerTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison

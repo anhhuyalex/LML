@@ -217,6 +217,10 @@ theorem hopfieldMagnetizationGibbs_def (β : ℝ) (h : ι → ℝ) (η : ι → 
 instance (β : ℝ) (h : ι → ℝ) (η : ι → E) : IsFiniteMeasure (hopfieldMagnetizationGibbs β h η) := by
   rw [hopfieldMagnetizationGibbs_def]; infer_instance
 
+instance (β : ℝ) (h : ι → ℝ) (η : ι → E) :
+    IsProbabilityMeasure (hopfieldMagnetizationGibbs β h η) := by
+  rw [hopfieldMagnetizationGibbs_def]; infer_instance
+
 omit [DecidableEq ι] [FiniteDimensional ℝ E] in
 /-- **`G'` is the Hopfield Gibbs measure pushed forward by the magnetization.** For sign patterns
 `η i k`, `N > 0` sites and a measurable set `A` of magnetization vectors, the mass of `A` under
@@ -250,6 +254,10 @@ theorem hopfieldSmoothedGibbs_def (β : ℝ) (h : ι → ℝ) (η : ι → E) :
       (stdGaussian E).map (fun g => (Real.sqrt (β * Fintype.card ι))⁻¹ • g) := rfl
 
 instance (β : ℝ) (h : ι → ℝ) (η : ι → E) : IsFiniteMeasure (hopfieldSmoothedGibbs β h η) := by
+  rw [hopfieldSmoothedGibbs_def]; infer_instance
+
+instance (β : ℝ) (h : ι → ℝ) (η : ι → E) :
+    IsProbabilityMeasure (hopfieldSmoothedGibbs β h η) := by
   rw [hopfieldSmoothedGibbs_def]; infer_instance
 
 omit [DecidableEq ι] in
