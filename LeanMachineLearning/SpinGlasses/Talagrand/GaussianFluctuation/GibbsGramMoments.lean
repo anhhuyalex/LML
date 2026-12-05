@@ -100,7 +100,7 @@ theorem integral_pi_doubleCentered_pow_le {m : ℕ} (f : α → ℝ) (K : α →
       4 ^ (2 * k - 1) * (x1 σ ^ (2 * k) + x2 σ ^ (2 * k) + x3 σ ^ (2 * k) + x4 σ ^ (2 * k)) :=
     fun σ => by
       rw [hT σ]
-      have := add_pow_four_two_mul_le hk (x1 σ) (-x2 σ) (-x3 σ) (x4 σ)
+      have := add_pow_four_two_mul_le (k := k) (x1 σ) (-x2 σ) (-x3 σ) (x4 σ)
       rw [Even.neg_pow ⟨k, by ring⟩, Even.neg_pow ⟨k, by ring⟩] at this
       simpa [sub_eq_add_neg, add_assoc, x1, x2, x3, x4] using this
   have h1 : ∫ σ : Fin m → α, x1 σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => μ) ≤ J := by

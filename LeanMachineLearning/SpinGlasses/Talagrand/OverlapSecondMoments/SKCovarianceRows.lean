@@ -977,7 +977,7 @@ theorem sk_row_Vf_bound (n : ℕ)
       simpa only [sq_abs, show (2 : ℝ) ^ 2 = 4 by norm_num] using
         pow_le_pow_left₀ (abs_nonneg _) (abs_units_cast_mul_sub_le_two _ _ hq) 2
     rw [e1, mul_pow]
-    have := sub_pow_two_mul_le (k := 1) le_rfl X δ
+    have := sub_pow_two_mul_le (k := 1) X δ
     norm_num at this
     have hp := mul_le_mul_of_nonneg_left hs (sq_nonneg (X - δ))
     have e8 : 8 / ((N : ℝ) + 1) ^ 2 = 8 * (1 / ((N : ℝ) + 1) ^ 2) := by ring
@@ -1041,8 +1041,8 @@ theorem sk_row_Gb_bound (m : ℕ)
       rw [hY, hδ', sk_overlap_succ_eq_cavity]; ring
     rw [e1, e2]
     have h1 := mul_sq_le_half_pow_four (X - δ) (Y - δ')
-    have h2 := sub_pow_two_mul_le (k := 2) (by norm_num) X δ
-    have h3 := sub_pow_two_mul_le (k := 2) (by norm_num) Y δ'
+    have h2 := sub_pow_two_mul_le (k := 2) X δ
+    have h3 := sub_pow_two_mul_le (k := 2) Y δ'
     norm_num at h2 h3
     have h4 := hdelta σ p₁ p₂
     have h5 := hdelta σ r₁ r₂

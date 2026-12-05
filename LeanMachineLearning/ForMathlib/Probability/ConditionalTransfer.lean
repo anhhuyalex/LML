@@ -228,7 +228,7 @@ theorem integral_integral_sub_pow_le_of_transfer {Ω E : Type*} [MeasurableSpace
             (ae_of_all _ fun z => (even_two_mul k).pow_nonneg _) hmaj (ae_of_all _ fun z => ?_)
           have e : g z - ∫ ω', ∫ y, g y ∂ν ω' ∂P = g z - a + -δ := by rw [hδ]; ring
           simp only [e]
-          exact add_pow_two_mul_le hk _ _
+          exact add_pow_two_mul_le _ _
       _ = _ := by
           rw [integral_const_mul, integral_add (hgi ω k le_rfl) (integrable_const _),
             integral_const, probReal_univ, one_smul, Even.neg_pow (even_two_mul k)]

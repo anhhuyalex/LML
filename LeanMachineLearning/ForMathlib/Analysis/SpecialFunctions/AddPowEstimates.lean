@@ -210,30 +210,30 @@ theorem mul_le_half_mul_add_inv_mul {t a b : 𝕜} (ht : 0 < t) :
         field_simp; ring
     _ ≤ (t * a ^ 2 + t⁻¹ * b ^ 2) / 2 := by linarith
 
-/-- `(x + y)^(2k) ≤ 2^(2k-1) (x^(2k) + y^(2k))`, in any linearly ordered commutative ring.
-The hypothesis `1 ≤ k` is not needed. -/
-theorem add_pow_two_mul_le {k : ℕ} (_hk : 1 ≤ k) (x y : R) :
+/-- `(x + y)^(2k) ≤ 2^(2k-1) (x^(2k) + y^(2k))`, in any linearly ordered commutative ring
+and for every `k` (for `k = 0` both sides are `1` and `2`). -/
+theorem add_pow_two_mul_le {k : ℕ} (x y : R) :
     (x + y) ^ (2 * k) ≤ 2 ^ (2 * k - 1) * (x ^ (2 * k) + y ^ (2 * k)) := by
   have h_even : Even (2 * k) := ⟨k, by ring⟩
   rw [← Even.pow_abs h_even (x + y), ← Even.pow_abs h_even x, ← Even.pow_abs h_even y]
   exact abs_add_pow_le x y _
 
 /-- `(x - y)^(2k) ≤ 2^(2k-1) (x^(2k) + y^(2k))`, in any linearly ordered commutative ring. -/
-theorem sub_pow_two_mul_le {k : ℕ} (hk : 1 ≤ k) (x y : R) :
+theorem sub_pow_two_mul_le {k : ℕ} (x y : R) :
     (x - y) ^ (2 * k) ≤ 2 ^ (2 * k - 1) * (x ^ (2 * k) + y ^ (2 * k)) := by
-  have h := add_pow_two_mul_le hk x (-y)
+  have h := add_pow_two_mul_le (k := k) x (-y)
   rwa [Even.neg_pow ⟨k, by ring⟩, ← sub_eq_add_neg] at h
 
 /-- `(x₁ + x₂ + x₃ + x₄)^(2k) ≤ 4^(2k-1) (x₁^(2k) + x₂^(2k) + x₃^(2k) + x₄^(2k))`, in any linearly
 ordered commutative ring. -/
-theorem add_pow_four_two_mul_le {k : ℕ} (hk : 1 ≤ k) (x₁ x₂ x₃ x₄ : R) :
+theorem add_pow_four_two_mul_le {k : ℕ} (x₁ x₂ x₃ x₄ : R) :
     (x₁ + x₂ + x₃ + x₄) ^ (2 * k) ≤
       4 ^ (2 * k - 1) * (x₁ ^ (2 * k) + x₂ ^ (2 * k) + x₃ ^ (2 * k) + x₄ ^ (2 * k)) := by
   have h1 : (x₁ + x₂ + x₃ + x₄) = (x₁ + x₂) + (x₃ + x₄) := by ring
   rw [h1]
-  refine (add_pow_two_mul_le hk (x₁ + x₂) (x₃ + x₄)).trans ?_
-  have h2 := add_pow_two_mul_le hk x₁ x₂
-  have h3 := add_pow_two_mul_le hk x₃ x₄
+  refine (add_pow_two_mul_le (k := k) (x₁ + x₂) (x₃ + x₄)).trans ?_
+  have h2 := add_pow_two_mul_le (k := k) x₁ x₂
+  have h3 := add_pow_two_mul_le (k := k) x₃ x₄
   have h22 : (2 : R) ^ (2 * k - 1) * 2 ^ (2 * k - 1) = 4 ^ (2 * k - 1) := by
     rw [← mul_pow, show (2 : R) * 2 = 4 by norm_num]
   calc 2 ^ (2 * k - 1) * ((x₁ + x₂) ^ (2 * k) + (x₃ + x₄) ^ (2 * k))

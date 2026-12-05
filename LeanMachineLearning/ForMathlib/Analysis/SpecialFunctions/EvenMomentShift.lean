@@ -32,7 +32,7 @@ theorem positive_linear_even_moment_add_le {α : Type*} (E : (α → ℝ) →ₗ
     exact h.trans (div_le_div_of_nonneg_left (pow_nonneg hL _) (by positivity) hden)
   have hpoint (x : α) : (f x + δ) ^ (2 * k) ≤
       (2 : ℝ) ^ (2 * k - 1) * (f x ^ (2 * k) + δ ^ (2 * k)) :=
-    add_pow_two_mul_le hk _ _
+    add_pow_two_mul_le _ _
   calc
     _ ≤ E (fun x => (2 : ℝ) ^ (2 * k - 1) *
         (f x ^ (2 * k) + δ ^ (2 * k))) := hmono _ _ hpoint

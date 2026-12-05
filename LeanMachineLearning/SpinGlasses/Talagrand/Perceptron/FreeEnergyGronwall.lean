@@ -360,7 +360,7 @@ private lemma integral_interpolating_zero_even_pow_le (D : ℝ) (p : ℕ) :
     have hpt (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
         (A_0 ω - RS_0) ^ (2 * (p + 1)) ≤
           2 ^ (2 * (p + 1) - 1) * (S_X ω ^ (2 * (p + 1)) + S_Y ω ^ (2 * (p + 1))) := by
-      rw [hpt_V ω]; exact add_pow_two_mul_le (Nat.succ_pos p) (S_X ω) (S_Y ω)
+      rw [hpt_V ω]; exact add_pow_two_mul_le (S_X ω) (S_Y ω)
     have hVm : AEStronglyMeasurable (fun ω => (A_0 ω - RS_0) ^ (2 * (p + 1))) P := by
       have heq_V : (fun ω => (A_0 ω - RS_0) ^ (2 * (p + 1))) =
           fun ω => (S_X ω + S_Y ω) ^ (2 * (p + 1)) := funext fun ω => by rw [hpt_V ω]

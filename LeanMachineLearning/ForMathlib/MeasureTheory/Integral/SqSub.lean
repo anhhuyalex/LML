@@ -188,8 +188,8 @@ theorem integral_norm_pow_le_of_ae_norm_le_add_add {Ω E : Type*} {mΩ : Measura
             beta_reduce
             refine (pow_le_pow_left₀ (norm_nonneg _) h _).trans ?_
             rw [add_assoc]
-            refine (add_pow_two_mul_le hk _ _).trans ?_
-            have := add_pow_two_mul_le hk (b ω) (c ω)
+            refine (add_pow_two_mul_le (k := k) _ _).trans ?_
+            have := add_pow_two_mul_le (k := k) (b ω) (c ω)
             nlinarith [pow_pos (two_pos : (0:ℝ) < 2) (2 * k - 1), this,
               he.pow_nonneg (a ω)])
     _ = _ := by

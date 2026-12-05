@@ -736,7 +736,7 @@ theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀
           pow_le_pow_left₀ (abs_nonneg _) h_abs_le (2 * k)
         _ = (2 * Real.cosh h) ^ (2 * k) * (|D₁| + |D₂|) ^ (2 * k) := mul_pow _ _ _
         _ ≤ (2 * Real.cosh h) ^ (2 * k) * (2 ^ (2 * k - 1) * (|D₁| ^ (2 * k) + |D₂| ^ (2 * k))) :=
-          mul_le_mul_of_nonneg_left (add_pow_two_mul_le hk |D₁| |D₂|) (by positivity)
+          mul_le_mul_of_nonneg_left (add_pow_two_mul_le (k := k) |D₁| |D₂|) (by positivity)
         _ = (2 * Real.cosh h) ^ (2 * k) * 2 ^ (2 * k - 1) * (D₁ ^ (2 * k) + D₂ ^ (2 * k)) := by
           rw [Even.pow_abs ⟨k, by ring⟩ D₁, Even.pow_abs ⟨k, by ring⟩ D₂]
           ring
@@ -1085,7 +1085,7 @@ theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (h�
             (4 ^ (2 * k - 1) *
               (|D₁'| ^ (2 * k) + |D₂'| ^ (2 * k) + |D₁| ^ (2 * k) + |D₂| ^ (2 * k))) :=
           mul_le_mul_of_nonneg_left
-            (add_pow_four_two_mul_le hk |D₁'| |D₂'| |D₁| |D₂|) (by positivity)
+            (add_pow_four_two_mul_le (k := k) |D₁'| |D₂'| |D₁| |D₂|) (by positivity)
         _ = (3 * Real.cosh h) ^ (2 * k) * 4 ^ (2 * k - 1) *
             (D₁' ^ (2 * k) + D₂' ^ (2 * k) + D₁ ^ (2 * k) + D₂ ^ (2 * k)) := by
           rw [Even.pow_abs ⟨k, by ring⟩ D₁', Even.pow_abs ⟨k, by ring⟩ D₂',
