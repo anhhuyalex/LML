@@ -27,16 +27,11 @@ namespace MeasureTheory
 
 variable {α : Type*} [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α]
 
-/-- The counting measure on a finite type integrates a function to the sum of its values. -/
-lemma integral_count_eq_sum (g : α → ℝ) : ∫ a, g a ∂Measure.count = ∑ a, g a := by
-  rw [integral_fintype Integrable.of_finite]
-  simp [Measure.real]
-
 /-- The partition function is the moment-generating function of the energy for the counting
 measure: `Z(β) = ∑ₐ exp (β H a)`. -/
 lemma mgf_count (H : α → ℝ) (β : ℝ) :
     mgf H Measure.count β = ∑ a, Real.exp (β * H a) :=
-  integral_count_eq_sum _
+  integral_count _
 
 /-- **The Gibbs average:** the expectation of `g` under the tilt of the counting measure by `f`
 is `∑ₐ (exp (f a) / ∑ᵦ exp (f b)) g(a)`.  For `f = β H` this is the Gibbs average at inverse
@@ -45,7 +40,7 @@ bias `h`. -/
 theorem integral_count_tilted (f g : α → ℝ) :
     ∫ a, g a ∂(Measure.count.tilted f) =
       ∑ a, Real.exp (f a) / (∑ b, Real.exp (f b)) * g a := by
-  rw [integral_tilted, integral_count_eq_sum, integral_count_eq_sum]
+  rw [integral_tilted, integral_count, integral_count]
   simp only [smul_eq_mul]
 
 omit [Fintype α] [MeasurableSingletonClass α] in
@@ -145,8 +140,8 @@ theorem measurable_count_tilted [Finite α] {Ω : Type*} [MeasurableSpace Ω] (f
   refine ENNReal.measurable_ofReal.comp ?_
   have h : ∀ ω, ∫ a in s, Real.exp (f ω a) / ∫ x, Real.exp (f ω x) ∂Measure.count ∂Measure.count =
       ∑ a, s.indicator (fun a => Real.exp (f ω a) / ∑ b, Real.exp (f ω b)) a := fun ω => by
-    rw [← integral_indicator hs, integral_count_eq_sum]
-    simp_rw [integral_count_eq_sum]
+    rw [← integral_indicator hs, integral_count]
+    simp_rw [integral_count]
   simp_rw [h]
   refine Finset.measurable_sum _ fun a _ => ?_
   by_cases ha : a ∈ s
@@ -156,10 +151,11 @@ theorem measurable_count_tilted [Finite α] {Ω : Type*} [MeasurableSpace Ω] (f
   · simp [ha]
 
 omit [Fintype α] in
-/-- **A Gibbs average over a countable space is measurable in the parameter** if the energies and
-the observables are measurable in the parameter for each state. No integrability is needed. -/
-theorem measurable_integral_count_tilted_dep_of_countable [Countable α] {Ω : Type*}
-    [MeasurableSpace Ω] (f : Ω → α → ℝ) (hf : ∀ a, Measurable fun ω => f ω a) (φ : Ω → α → ℝ)
+/-- **A Gibbs average of a parameter-dependent observable is measurable in the parameter:** on a
+countable space, if the energies `f ω a` and the observables `φ ω a` are measurable in `ω` for each
+state `a`, so is `ω ↦ ∫ φ ω d(count.tilted (f ω))`. No integrability is needed. -/
+theorem measurable_integral_count_tilted_dep [Countable α] {Ω : Type*} [MeasurableSpace Ω]
+    (f : Ω → α → ℝ) (hf : ∀ a, Measurable fun ω => f ω a) (φ : Ω → α → ℝ)
     (hφ : ∀ a, Measurable fun ω => φ ω a) :
     Measurable fun ω => ∫ a, φ ω a ∂(Measure.count.tilted (f ω)) := by
   have hf' : Measurable fun z : Ω × α => f z.1 z.2 := measurable_from_prod_countable_left hf
@@ -171,19 +167,9 @@ theorem measurable_integral_count_tilted_dep_of_countable [Countable α] {Ω : T
     hφ').stronglyMeasurable.integral_prod_right').measurable
 
 omit [Fintype α] in
-/-- **A Gibbs average of a parameter-dependent observable is measurable in the parameter:** if
-the energies `f ω a` and the observables `φ ω a` are measurable in `ω` for each state `a`, so is
-`ω ↦ ∫ φ ω d(count.tilted (f ω))`. -/
-theorem measurable_integral_count_tilted_dep [Finite α] {Ω : Type*} [MeasurableSpace Ω]
-    (f : Ω → α → ℝ) (hf : ∀ a, Measurable fun ω => f ω a) (φ : Ω → α → ℝ)
-    (hφ : ∀ a, Measurable fun ω => φ ω a) :
-    Measurable fun ω => ∫ a, φ ω a ∂(Measure.count.tilted (f ω)) :=
-  measurable_integral_count_tilted_dep_of_countable f hf φ hφ
-
-omit [Fintype α] in
-/-- **A Gibbs average is measurable in the disorder:** if the energies `f ω a` are measurable in
-`ω`, so is `ω ↦ ∫ φ d(count.tilted (f ω))` for every observable `φ`. -/
-theorem measurable_integral_count_tilted [Finite α] {Ω : Type*} [MeasurableSpace Ω]
+/-- **A Gibbs average is measurable in the disorder:** on a countable space, if the energies
+`f ω a` are measurable in `ω`, so is `ω ↦ ∫ φ d(count.tilted (f ω))` for every observable `φ`. -/
+theorem measurable_integral_count_tilted [Countable α] {Ω : Type*} [MeasurableSpace Ω]
     (f : Ω → α → ℝ) (hf : ∀ a, Measurable fun ω => f ω a) (φ : α → ℝ) :
     Measurable fun ω => ∫ a, φ a ∂(Measure.count.tilted (f ω)) :=
   measurable_integral_count_tilted_dep f hf (fun _ => φ) fun _ => measurable_const

@@ -146,9 +146,9 @@ theorem sum_coordinateSet_le_of_abs_pressure_sub_lt (β h m u a : ℝ) (η : ι 
   intro q
   have ht : 3 * m / 4 ≤ 1 := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
-  have h := Real.le_exp_mul_of_abs_inv_mul_log_sub_lt hNr
+  have h := Real.le_exp_mul_of_abs_inv_mul_log_sub_le hNr
     (sum_coordinateSet_exp_pos β η hN q.1 q.2 ht) (sum_coordinateSet_exp_pos β η hN k₀ 1 ht)
-    (hp q) (hp (k₀, 1))
+    (hp q).le (hp (k₀, 1)).le
   refine h.trans (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_)
     (sum_coordinateSet_exp_pos β η hN k₀ 1 ht).le)
   nlinarith

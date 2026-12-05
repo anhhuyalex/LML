@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 /-!
 # Positive numbers whose normalized logarithms are close
 
-* `Real.le_exp_mul_of_abs_inv_mul_log_sub_lt`: if `N⁻¹ log a` and `N⁻¹ log b` are both within `u`
+* `Real.le_exp_mul_of_abs_inv_mul_log_sub_le`: if `N⁻¹ log a` and `N⁻¹ log b` are both within `u`
   of a common center, then `a ≤ exp (2 N u) * b`.
 -/
 
@@ -20,14 +20,14 @@ namespace Real
 
 /-- **Two positive numbers with a common center for `N⁻¹ log`.** If `N > 0` and both `N⁻¹ log a`
 and `N⁻¹ log b` are within `u` of a number `c`, then `a ≤ exp (2 N u) * b`. -/
-theorem le_exp_mul_of_abs_inv_mul_log_sub_lt {N a b c u : ℝ} (hN : 0 < N) (ha : 0 < a)
-    (hb : 0 < b) (hau : |N⁻¹ * Real.log a - c| < u) (hbu : |N⁻¹ * Real.log b - c| < u) :
+theorem le_exp_mul_of_abs_inv_mul_log_sub_le {N a b c u : ℝ} (hN : 0 < N) (ha : 0 < a)
+    (hb : 0 < b) (hau : |N⁻¹ * Real.log a - c| ≤ u) (hbu : |N⁻¹ * Real.log b - c| ≤ u) :
     a ≤ Real.exp (2 * N * u) * b := by
   have h1 : Real.log a ≤ N * (c + u) := by
-    have := (abs_lt.1 hau).2
+    have := (abs_le.1 hau).2
     rw [← inv_mul_le_iff₀ hN]; linarith
   have h2 : N * (c - u) ≤ Real.log b := by
-    have := (abs_lt.1 hbu).1
+    have := (abs_le.1 hbu).1
     rw [← le_inv_mul_iff₀ hN]; linarith
   calc a = Real.exp (Real.log a) := (Real.exp_log ha).symm
     _ ≤ Real.exp (2 * N * u + Real.log b) := Real.exp_le_exp.2 (by nlinarith)

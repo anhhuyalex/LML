@@ -122,10 +122,10 @@ theorem integral_exp_pi_count_tilted_eq_div [DecidableEq I] (f : A → ℝ) (E :
       (∑ σ : I → A, Real.exp ((∑ i, f (σ i)) + E σ)) /
         (∑ a, Real.exp (f a)) ^ Fintype.card I := by
   rw [pi_tilted_eq_tilted_pi, Measure.pi_count, integral_exp_tilted,
-    integral_count_eq_sum]
+    integral_count]
   congr 1
   rw [← Measure.pi_count]
-  simpa only [integral_count_eq_sum] using
+  simpa only [integral_count] using
     integral_pi_exp_sum (μ := Measure.count) (ι := I) f
 
 /-- Logarithmic form of the product-law partition normalization. The one-site normalizing
