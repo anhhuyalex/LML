@@ -14,19 +14,24 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.Holder
 
 /-!
-# Exact replica integration for the global stage of Theorem 1.10.1
+# Integrating out replicas in products of overlaps
 
-For a fixed disorder the replicas are independent with a common law `μ` and each replica carries
-an a.e. bounded vector `v` of a real Hilbert space, with Gibbs mean `b = ∫ v dμ`. If a function
-of the replicas does not depend on a coordinate `d`, integrating that replica out is an exact
-identity. The statements with the suffix `_inner` are in this generality; those for coordinate
-vectors on a finite space are special cases. This file records the three instances used in the
-proof of Theorem 1.10.1 (Talagrand, Section 1.10, the computation after Eq. (1.328)):
+Let replicas `σ¹, …, σⁿ` be independent with a common law `μ` (the product measure
+`Measure.pi fun _ => μ`), and let each replica carry an a.e. bounded vector `v σ` of a real Hilbert
+space, with mean `b = ∫ v dμ`. Overlaps are the scaled inner products `c ⟪v σˣ, v σᵈ⟫`. If a function of the
+replicas does not depend on a coordinate `d`, integrating that replica out is an exact identity.
+The statements with the suffix `_inner` are in this generality; those without it are the special
+case of coordinate vectors on a finite space, where the overlap is `N⁻¹ ∑ᵢ σᵢˣ σᵢᵈ`.
 
-* a block `R_{x d} - q` with both replicas absent from the rest becomes the global factor
-  `N⁻¹ ∑ b² - q`;
-* a pendant replica `d` of `R_{x d} - q` is replaced by the mean;
+The three basic identities are:
+* a block `c ⟪v σˣ, v σᵈ⟫ - q` whose two replicas appear nowhere else becomes the constant
+  `c ⟪b, b⟫ - q`;
+* a pendant replica `d` of such a block (appearing nowhere else) is replaced by the mean `b`;
 * a factor that is centered in an absent replica integrates to zero.
+
+These are model-free. They are used for the global stage of the overlap central limit theorem
+(Talagrand, Theorem 1.10.1, the computation after Eq. (1.328)) and in the Shcherbina–Tirozzi
+replica-symmetric accuracy estimates.
 -/
 
 @[expose] public section

@@ -213,17 +213,19 @@ by $\beta>0$.
 \begin{lemma}[Integrability of the random landscape]\label{lem:sg:integrable}
   \lean{MeasureTheory.integrable_max, MeasureTheory.measurable_log_sum_exp, MeasureTheory.integrable_log_sum_exp}
   \leanok
-Let $H:\Omega\to\mathbb R^\alpha$ have measurable, integrable coordinates $\omega\mapsto H(\omega)_a$ on a finite
+Let $H:\Omega\to\mathbb R^\alpha$ have integrable coordinates $\omega\mapsto H(\omega)_a$ on a finite
 measure space, $\alpha$ finite nonempty and $\beta>0$. Then $\omega\mapsto\max_aH(\omega)_a$ and
-$\omega\mapsto\log\sum_ae^{\beta H(\omega)_a}$ are integrable.
+$\omega\mapsto\log\sum_ae^{\beta H(\omega)_a}$ are integrable. (No separate measurability hypothesis is needed:
+integrable functions are almost-everywhere measurable. The measurability statement
+\texttt{measurable\_log\_sum\_exp} is for measurable coordinates.)
 \end{lemma}
 
 \begin{proof}
   \leanok
   \uses{lem:sg:lse}
 $|\max_aH_a|\le\sum_a|H_a|$, which is integrable. By Lemma~\ref{lem:sg:lse},
-$|\log Z|\le\beta|\max H|+\log|\alpha|$, again integrable on a finite measure space; measurability is that of a
-finite composition.
+$|\log Z|\le\beta|\max H|+\log|\alpha|$, again integrable on a finite measure space; almost-everywhere
+measurability is that of a finite composition of almost-everywhere measurable maps.
 \end{proof}
 
 \begin{theorem}[Smooth approximation, Panchenko Eq.~(1.7)]\label{thm:sg:smooth}
@@ -233,7 +235,7 @@ finite composition.
         SpinGlasses.log_card_spin_configurations, SpinGlasses.smooth_approximation_sandwich,
         SpinGlasses.smooth_approximation_error_bound}
   \leanok
-Let $H$ be a random energy on $\Sigma_\iota$ with measurable integrable coordinates under a probability measure, and
+Let $H$ be a random energy on $\Sigma_\iota$ with integrable coordinates under a probability measure, and
 $\beta>0$. Then
 \[\frac1N\mathbb E[\max_\sigma H(\sigma)]\le\frac{1}{N\beta}\mathbb E[\log Z(\beta)]\le
 \frac{\log2}{\beta}+\frac1N\mathbb E[\max_\sigma H(\sigma)],\]
@@ -257,7 +259,7 @@ Let $\iota$ be a finite index set with $N=|\iota|$ and let $G=(g_{ij})_{i,j\in\i
 \[H_N(G,\sigma)=N^{-1/2}\sum_{i,j\in\iota}g_{ij}\sigma_i\sigma_j,\qquad\sigma\in\Sigma_\iota=\{-1,+1\}^\iota,\]
 be the SK Hamiltonian, and for $\beta>0$ put $Z_N(\beta)=\sum_{\sigma\in\Sigma_\iota}e^{\beta H_N(G,\sigma)}$ and $\max_\sigma H_N=\max_{\sigma\in\Sigma_\iota}H_N(G,\sigma)$. Then:
 \begin{enumerate}
-\item[(a)] \emph{(the hypotheses of Theorem~\ref{thm:sg:smooth} hold)} for every $\sigma$ the map $G\mapsto H_N(G,\sigma)$ is measurable and $\mathbb P$-integrable, and $\mathbb P$ is a probability measure;
+\item[(a)] \emph{(the hypotheses of Theorem~\ref{thm:sg:smooth} hold)} for every $\sigma$ the map $G\mapsto H_N(G,\sigma)$ is $\mathbb P$-integrable (and measurable), and $\mathbb P$ is a probability measure;
 \item[(b)] \emph{(the conclusion of Theorem~\ref{thm:sg:smooth})} for every $\beta>0$,
 \[\frac1N\mathbb E[\max_\sigma H_N]\ \le\ \frac1{N\beta}\mathbb E[\log Z_N(\beta)]\ \le\ \frac{\log2}{\beta}+\frac1N\mathbb E[\max_\sigma H_N],\]
 and hence $\Big|\frac1{N\beta}\mathbb E[\log Z_N(\beta)]-\frac1N\mathbb E[\max_\sigma H_N]\Big|\le\frac{\log2}{\beta}$, an error bound which does not depend on $N$.
@@ -280,13 +282,15 @@ measurable, and it is integrable because it is square-integrable (Lemma~\ref{lem
         SpinGlasses.monotoneOn_inv_mul_integral_log_sum_exp_sub_log_card,
         SpinGlasses.monotoneOn_inv_mul_free_energy_sub_log_two}
   \leanok
-For a finite nonempty set $\alpha$ and $f:\alpha\to\mathbb R$, the function
+For a finite set $\alpha$ and $f:\alpha\to\mathbb R$, the function
 $\beta\mapsto\beta^{-1}\big(\log\sum_ae^{\beta f(a)}-\log|\alpha|\big)$ is non-decreasing on $(0,\infty)$. The same
 holds for $\beta\mapsto\beta^{-1}\big(\mathbb E\big[\log\sum_ae^{\beta H_a}\big]-\log|\alpha|\big)$ for a random energy as in
 Lemma~\ref{lem:sg:integrable}, and for a random energy on the hypercube the function
 $\beta\mapsto\beta^{-1}\big(F_N(\beta)-\log2\big)$ is non-decreasing on $(0,\infty)$. More generally, for nonnegative weights
-$w_a$ with $\sum_aw_a>0$ the function $\beta\mapsto\beta^{-1}\big(\log\sum_aw_ae^{\beta f(a)}-\log\sum_aw_a\big)$ is
-non-decreasing on $(0,\infty)$; the uniform statement is the case $w\equiv1$.
+$w_a$ the function $\beta\mapsto\beta^{-1}\big(\log\sum_aw_ae^{\beta f(a)}-\log\sum_aw_a\big)$ is
+non-decreasing on $(0,\infty)$; the uniform statement is the case $w\equiv1$. (If all weights vanish, or $\alpha$ is empty,
+both logarithms are $\log0=0$ by convention and the function is identically $0$; so no positivity or nonemptiness
+hypothesis is needed.)
 \end{lemma}
 
 \begin{proof}
@@ -307,7 +311,7 @@ $\log|\Sigma_\iota|=N\log2$.
         SpinGlasses.sk_exists_tendsto_ground_state_energy}
   \leanok
 Consider a family of hypercube models indexed by $k\to\infty$ (for SK, $k=N$ and $\iota=\mathrm{Fin}\,N$), with
-measurable, integrable coordinates, and suppose that for every $\beta>0$ the free energy converges,
+integrable coordinates, and suppose that for every $\beta>0$ the free energy converges,
 $F_k(\beta)\to F(\beta)$. Then:
 (1) $\beta\mapsto\beta^{-1}(F(\beta)-\log2)$ is non-decreasing on $(0,\infty)$;
 (2) the normalized ground-state energies $E_k=|\iota_k|^{-1}\mathbb E[\max_\sigma H_k(\sigma)]$ converge to some $E_0$, and
@@ -1284,25 +1288,61 @@ The sequence $-u$ is subadditive; apply Mathlib's Fekete lemma (\texttt{Subaddit
 No definition of superadditivity is introduced.
 \end{proof}
 
-\begin{theorem}[Superadditivity of the free energy, Guerra--Toninelli, Panchenko Eq.~(1.36)]\label{thm:sg:superadd}
-  \lean{SpinGlasses.add_mul_apply_le_of_convexOn, SpinGlasses.dotProduct_cast_append,
-        SpinGlasses.dotProduct_units_cast_self, SpinGlasses.integrable_log_sum_exp_of_hasGaussianLaw,
-        SpinGlasses.integral_log_sum_exp_add_le, ProbabilityTheory.HasGaussianLaw.prodMk_prod}
+\begin{theorem}[Superadditivity from Gaussian comparison]\label{thm:sg:superadd-abstract}
+  \lean{SpinGlasses.integral_log_sum_exp_add_le_of_covariance_le, ProbabilityTheory.HasGaussianLaw.prodMk_prod}
   \leanok
   \uses{thm:sg:comparison}
-Let $H_N$ be centered Gaussian Hamiltonians on $\{\pm1\}^N$ (disorders on arbitrary probability spaces $\Omega_N$) with
-$\mathbb E[H_N(\sigma)H_N(\tau)]=N\xi(R(\sigma,\tau))$ for a function $\xi$ that is convex on $[-1,1]$. Then for $N,M>0$,
-\[\mathbb E[\log Z_N]+\mathbb E[\log Z_M]\le\mathbb E[\log Z_{N+M}],\qquad\text{i.e.}\quad NF_N+MF_M\le(N+M)F_{N+M}.\]
+Let $\alpha,\beta$ be finite nonempty sets. Let $Y_1=(Y_1(a))_{a\in\alpha}$ on $(\Omega_1,P_1)$ and $Y_2=(Y_2(b))_{b\in\beta}$ on $(\Omega_2,P_2)$
+be centered Gaussian fields, and let $X=(X(a,b))_{(a,b)\in\alpha\times\beta}$ on $(\Omega,P)$ be a centered Gaussian field with
+\[\mathbb E[X(p)X(q)]\le\mathbb E[Y_1(p_1)Y_1(q_1)]+\mathbb E[Y_2(p_2)Y_2(q_2)]\quad\text{for all }p,q,\qquad\text{with equality when }p=q.\]
+Then
+\[\mathbb E\Big[\log\sum_{a}e^{Y_1(a)}\Big]+\mathbb E\Big[\log\sum_{b}e^{Y_2(b)}\Big]\le\mathbb E\Big[\log\sum_{(a,b)}e^{X(a,b)}\Big].\]
+No measurability hypotheses are needed.
 \end{theorem}
 
 \begin{proof}
   \leanok
-On $\Omega_{N+M}\times(\Omega_N\times\Omega_M)$ put $X(\rho,\tau)=H_{N+M}(\rho\frown\tau)$ (concatenation of the configurations) and
-$Y(\rho,\tau)=H_N(\rho)+H_M(\tau)$. The triple of Hamiltonians is jointly Gaussian (a product of Gaussian measures), and $X$ is independent of $Y$, so
-$\mathbb E[XY]=0$. The overlap splits, $R(\rho\frown\tau,\rho'\frown\tau')=\frac{N}{N+M}R(\rho,\rho')+\frac{M}{N+M}R(\tau,\tau')$, hence
-$\mathbb E[X(\rho,\tau)X(\rho',\tau')]=(N+M)\xi\big(\frac{NR+MR'}{N+M}\big)\le N\xi(R)+M\xi(R')=\mathbb E[Y(\rho,\tau)Y(\rho',\tau')]$ by convexity of $\xi$,
-and both variances equal $(N+M)\xi(1)$. Theorem~\ref{thm:sg:comparison} gives $\mathbb E\big[\log\sum e^Y\big]\le\mathbb E\big[\log\sum e^X\big]$; the right side is
-$\mathbb E[\log Z_{N+M}]$ and the left side is $\mathbb E[\log(Z_NZ_M)]=\mathbb E[\log Z_N]+\mathbb E[\log Z_M]$.
+Realize the three fields independently on $\Omega\times(\Omega_1\times\Omega_2)$ with the product measure. There the triple is jointly Gaussian
+(a product of Gaussian measures). Put $X'(p)=X(p)$ and $Y'(p)=Y_1(p_1)+Y_2(p_2)$. The pair $(X',Y')$ is jointly Gaussian and centered, and
+$\mathbb E[X'Y']=0$ by independence. The covariance of $Y'$ is the sum of the covariances of $Y_1$ and $Y_2$, because the cross terms
+vanish by independence. So Theorem~\ref{thm:sg:comparison} applies and gives $\mathbb E\big[\log\sum e^{Y'}\big]\le\mathbb E\big[\log\sum e^{X'}\big]$.
+The right side is $\mathbb E[\log\sum e^X]$. On the left, $\sum_{(a,b)}e^{Y_1(a)+Y_2(b)}=\sum_ae^{Y_1(a)}\cdot\sum_be^{Y_2(b)}$, so the
+logarithm splits into the two log-partition functions, whose expectations are the two marginal integrals.
+\end{proof}
+
+\begin{lemma}[Covariance comparison for the Guerra--Toninelli split]\label{lem:sg:gt-covariance}
+  \lean{SpinGlasses.add_mul_apply_le_of_convexOn, SpinGlasses.dotProduct_cast_append,
+        SpinGlasses.dotProduct_units_cast_self, SpinGlasses.add_mul_apply_overlap_append_le}
+  \leanok
+Let $\xi$ be convex on $[-1,1]$ and $N,M>0$. For configurations $\rho,\rho'\in\{\pm1\}^N$ and $\tau,\tau'\in\{\pm1\}^M$, with $\rho\frown\tau$ the
+concatenation,
+\[(N+M)\,\xi\big(R(\rho\frown\tau,\rho'\frown\tau')\big)\le N\,\xi\big(R(\rho,\rho')\big)+M\,\xi\big(R(\tau,\tau')\big).\]
+Moreover every self-overlap equals $1$, so for $\rho=\rho'$, $\tau=\tau'$ both sides equal $(N+M)\xi(1)$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+The dot product of concatenations is the sum of the dot products, so the overlap splits as the convex combination
+$R(\rho\frown\tau,\rho'\frown\tau')=\frac{N}{N+M}R(\rho,\rho')+\frac{M}{N+M}R(\tau,\tau')$, and both overlaps lie in $[-1,1]$. The weighted convexity
+inequality $(a+b)\xi\big(\frac{ax+by}{a+b}\big)\le a\xi(x)+b\xi(y)$ with $a=N$, $b=M$ finishes.
+\end{proof}
+
+\begin{theorem}[Superadditivity of the free energy, Guerra--Toninelli, Panchenko Eq.~(1.36)]\label{thm:sg:superadd}
+  \lean{SpinGlasses.integrable_log_sum_exp_of_hasGaussianLaw, SpinGlasses.integral_log_sum_exp_add_le}
+  \leanok
+  \uses{thm:sg:superadd-abstract, lem:sg:gt-covariance}
+Let $H_N$ be centered Gaussian Hamiltonians on $\{\pm1\}^N$ (disorders on arbitrary probability spaces $\Omega_N$) with
+$\mathbb E[H_N(\sigma)H_N(\tau)]=N\xi(R(\sigma,\tau))$ for a function $\xi$ that is convex on $[-1,1]$. Then for $N,M>0$,
+\[\mathbb E[\log Z_N]+\mathbb E[\log Z_M]\le\mathbb E[\log Z_{N+M}],\qquad\text{i.e.}\quad NF_N+MF_M\le(N+M)F_{N+M}.\]
+No measurability hypothesis on $H_N$ is needed (the Gaussian law already makes each $H_N(\sigma)$ a random variable).
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:sg:superadd-abstract} with $\alpha=\{\pm1\}^N$, $\beta=\{\pm1\}^M$, $Y_1=H_N$, $Y_2=H_M$ and
+$X(\rho,\tau)=H_{N+M}(\rho\frown\tau)$, which is again a centered Gaussian field (a reindexing of $H_{N+M}$). By the covariance hypothesis
+the required covariance comparison and the equality of variances are exactly Lemma~\ref{lem:sg:gt-covariance}. Finally
+$\sum_{(\rho,\tau)}e^{H_{N+M}(\rho\frown\tau)}=Z_{N+M}$ because concatenation is a bijection $\{\pm1\}^N\times\{\pm1\}^M\to\{\pm1\}^{N+M}$.
 \end{proof}
 
 \begin{lemma}[Convexity of $\xi$]\label{lem:sg:convexxi}
@@ -1328,13 +1368,13 @@ $\xi(ax+by)\le a\xi(x)+b\xi(y)$ passes to the sum of the convergent series.
 Let $\xi:[-1,1]\to\mathbb R$ be convex. For every $N\ge1$ let $(\Omega_N,\mathbb P_N)$ be a probability space (the disorder; the spaces for different $N$ are unrelated) and
 $H_N:\Omega_N\times\{-1,+1\}^N\to\mathbb R$ a Hamiltonian such that, for every $N\ge1$:
 \begin{enumerate}
-\item[(i)] \emph{measurability:} $\omega\mapsto H_N(\omega,\sigma)$ is measurable for every configuration $\sigma$;
-\item[(ii)] \emph{Gaussianity:} the vector $(H_N(\cdot,\sigma))_{\sigma\in\{-1,+1\}^N}$ is jointly Gaussian under $\mathbb P_N$ (in Lean, \texttt{HasGaussianLaw}, which in particular makes $\mathbb P_N$ a probability measure);
-\item[(iii)] \emph{centering:} $\mathbb E[H_N(\sigma)]=0$ for every $\sigma$;
-\item[(iv)] \emph{covariance structure:} $\mathbb E[H_N(\sigma)H_N(\tau)]=N\,\xi\big(R(\sigma,\tau)\big)$ for all $\sigma,\tau$, where $R(\sigma,\tau)=N^{-1}\sigma\cdot\tau$ is the overlap.
+\item[(i)] \emph{Gaussianity:} the vector $(H_N(\cdot,\sigma))_{\sigma\in\{-1,+1\}^N}$ is jointly Gaussian under $\mathbb P_N$ (in Lean, \texttt{HasGaussianLaw}, which in particular makes $\mathbb P_N$ a probability measure);
+\item[(ii)] \emph{centering:} $\mathbb E[H_N(\sigma)]=0$ for every $\sigma$;
+\item[(iii)] \emph{covariance structure:} $\mathbb E[H_N(\sigma)H_N(\tau)]=N\,\xi\big(R(\sigma,\tau)\big)$ for all $\sigma,\tau$, where $R(\sigma,\tau)=N^{-1}\sigma\cdot\tau$ is the overlap.
 \end{enumerate}
-(These are exactly the hypotheses of Theorem~\ref{thm:sg:superadd}.) Then for every inverse temperature $t\in\mathbb R$, writing $Z_N(t)=\sum_\sigma e^{tH_N(\sigma)}$, the free energy
-$F_N(t)=N^{-1}\mathbb E[\log Z_N(t)]$ exists for each $N$ and converges as $N\to\infty$, with limit $\sup_{N\ge1}F_N(t)$. (The Hamiltonian $tH_N$ satisfies (i)--(iv) with $\xi$ replaced by the convex function $t^2\xi$,
+(These are exactly the hypotheses of Theorem~\ref{thm:sg:superadd}; no separate measurability hypothesis is needed, since
+the Gaussian law already makes each $H_N(\sigma)$ a random variable.) Then for every inverse temperature $t\in\mathbb R$, writing $Z_N(t)=\sum_\sigma e^{tH_N(\sigma)}$, the free energy
+$F_N(t)=N^{-1}\mathbb E[\log Z_N(t)]$ exists for each $N$ and converges as $N\to\infty$, with limit $\sup_{N\ge1}F_N(t)$. (The Hamiltonian $tH_N$ satisfies (i)--(iii) with $\xi$ replaced by the convex function $t^2\xi$,
 so it is enough to treat $t=1$; that is how the Lean statement is phrased.) This applies to the SK model
 (covariance function $\xi(x)=x^2$) and to the mixed $p$-spin models with $\beta_0=0$, $\sum_p|\beta_p|<\infty$ and $\beta_p=0$ for odd
 $p\ge3$ ($\xi(x)=\sum_p\beta_p^2x^p$). Consequently the hypothesis \texttt{h\_lim} of Theorem~\ref{thm:sg:zerotemp} holds: for these models

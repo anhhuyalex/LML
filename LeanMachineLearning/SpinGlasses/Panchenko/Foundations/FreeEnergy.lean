@@ -64,7 +64,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Ω : Type*} [MeasurableSpac
 `H : Ω → (ι → ℤˣ) → ℝ` on the hypercube with integrable coordinates and `β > 0`,
 `N⁻¹ 𝔼 max_σ H(σ) ≤ (N β)⁻¹ 𝔼 log Z(β) ≤ log 2 / β + N⁻¹ 𝔼 max_σ H(σ)`, where
 `Z(β) = ∑_σ exp (β H(σ))`, `N = |ι|` and `|{-1, 1}^ι| = 2 ^ N`. -/
-theorem smooth_approximation_sandwich (hβ : 0 < β) (hmeas : ∀ σ, Measurable fun ω => H ω σ)
+theorem smooth_approximation_sandwich (hβ : 0 < β)
     (hint : ∀ σ, Integrable (fun ω => H ω σ) μ) :
     (Fintype.card ι : ℝ)⁻¹ * ∫ ω, (H ω).max ∂μ ≤
         ((Fintype.card ι : ℝ) * β)⁻¹ * ∫ ω, Real.log (∑ σ, Real.exp (β * H ω σ)) ∂μ ∧
@@ -90,11 +90,11 @@ theorem smooth_approximation_sandwich (hβ : 0 < β) (hmeas : ∀ σ, Measurable
 /-- **Smooth approximation error bound:** the normalized free energy at inverse temperature `β`
 approximates the normalized ground-state energy up to `log 2 / β`,
 `|(N β)⁻¹ 𝔼 log Z(β) - N⁻¹ 𝔼 max_σ H(σ)| ≤ log 2 / β`. -/
-theorem smooth_approximation_error_bound (hβ : 0 < β) (hmeas : ∀ σ, Measurable fun ω => H ω σ)
+theorem smooth_approximation_error_bound (hβ : 0 < β)
     (hint : ∀ σ, Integrable (fun ω => H ω σ) μ) :
     |((Fintype.card ι : ℝ) * β)⁻¹ * ∫ ω, Real.log (∑ σ, Real.exp (β * H ω σ)) ∂μ -
         (Fintype.card ι : ℝ)⁻¹ * ∫ ω, (H ω).max ∂μ| ≤ Real.log 2 / β := by
-  obtain ⟨h1, h2⟩ := smooth_approximation_sandwich hβ hmeas hint
+  obtain ⟨h1, h2⟩ := smooth_approximation_sandwich hβ hint
   exact abs_le.2 ⟨by linarith [div_nonneg (Real.log_pos one_lt_two).le hβ.le], by linarith⟩
 
 end Hypercube
@@ -135,8 +135,7 @@ theorem sk_smooth_approximation_sandwich (H : (ι → ι → ℝ) → (ι → �
   obtain rfl : H = fun G σ => (Real.sqrt (Fintype.card ι))⁻¹ *
     ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ))) :=
     funext fun G => funext (hH G)
-  exact smooth_approximation_sandwich hβ (fun σ => (sk_measurable_integrable σ).1)
-    (fun σ => (sk_measurable_integrable σ).2)
+  exact smooth_approximation_sandwich hβ fun σ => (sk_measurable_integrable σ).2
 
 /-- **Smooth approximation error bound for the SK model:**
 `|(N β)⁻¹ 𝔼 log Z_N(β) - N⁻¹ 𝔼 max_σ H_N(σ)| ≤ log 2 / β`. -/
@@ -151,8 +150,7 @@ theorem sk_smooth_approximation_error_bound (H : (ι → ι → ℝ) → (ι →
   obtain rfl : H = fun G σ => (Real.sqrt (Fintype.card ι))⁻¹ *
     ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ))) :=
     funext fun G => funext (hH G)
-  exact smooth_approximation_error_bound hβ (fun σ => (sk_measurable_integrable σ).1)
-    (fun σ => (sk_measurable_integrable σ).2)
+  exact smooth_approximation_error_bound hβ fun σ => (sk_measurable_integrable σ).2
 
 end SK
 

@@ -220,7 +220,7 @@ theorem min_div_le_integral_min_inner_sq_sub_sq {d : ℝ} (hd : 0 ≤ d) (z : Eu
     rw [hμ, integral_pi_uniformOn_units_eq_expect, integral_pi_uniformOn_units_eq_expect]
     simpa only [hX, ← pow_mul] using expect_inner_sq_sub_pow_four_le z c
   have hpz := min_div_le_integral_min_of_integral_sq_le (P := μ) (X := X)
-    (measurable_of_finite _) (fun u => sq_nonneg _) MemLp.of_discrete hd (by norm_num) h4
+    (ae_of_all _ fun u => sq_nonneg _) MemLp.of_discrete hd (by norm_num) h4
   have hb : 0 ≤ ‖z‖ ^ 4 - ∑ k, z k ^ 4 := by
     rw [← two_mul_sum_powersetCard_two_prod_sq]
     exact mul_nonneg two_pos.le (sum_nonneg fun S _ => prod_nonneg fun k _ => sq_nonneg _)

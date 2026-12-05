@@ -34,6 +34,8 @@ over `s ∈ [0, π/2]` gives the Lipschitz dependence of Gaussian expectations o
   Hessian ([Talagrand, Prop. 1.3.3]).
 * `SpinGlasses.integral_log_sum_exp_le_of_covariance_le`: the instance `F = - log ∑ₐ exp (· + h)`,
   the Gaussian comparison for the free energy used by the Guerra–Toninelli theorem.
+* `SpinGlasses.integral_log_sum_exp_add_le_of_covariance_le`: its superadditive form, comparing a
+  field on `α × β` with the independent sum of fields on `α` and on `β`.
 
 ## References
 
@@ -572,5 +574,118 @@ theorem integral_log_sum_exp_le_of_covariance_le [Nonempty κ]
   exact neg_le_neg_iff.1 key
 
 end LogSumExp
+
+section Superadditivity
+
+/-- **Superadditivity of the expected log-partition function from Gaussian comparison.**  Let `Y₁`
+(indexed by `α`, on `(Ω₁, P₁)`) and `Y₂` (indexed by `β`, on `(Ω₂, P₂)`) be centered Gaussian
+fields, and let `X` (indexed by `α × β`, on `(Ω, P)`) be a centered Gaussian field with the same
+variances as the independent sum `Y₁(a) + Y₂(b)` and a smaller covariance:
+`𝔼 X(p) X(q) ≤ 𝔼 Y₁(p₁) Y₁(q₁) + 𝔼 Y₂(p₂) Y₂(q₂)`.  Then
+`𝔼 log ∑ₐ exp Y₁(a) + 𝔼 log ∑_b exp Y₂(b) ≤ 𝔼 log ∑_{(a, b)} exp X(a, b)`.
+The proof realizes the three fields independently on `Ω × (Ω₁ × Ω₂)`, where
+`log ∑_{(a, b)} exp (Y₁(a) + Y₂(b)) = log ∑ₐ exp Y₁(a) + log ∑_b exp Y₂(b)`, and applies the
+Gaussian comparison `integral_log_sum_exp_le_of_covariance_le`. -/
+theorem integral_log_sum_exp_add_le_of_covariance_le {α β Ω Ω₁ Ω₂ : Type*} [Fintype α]
+    [Fintype β] [Nonempty α] [Nonempty β] [MeasurableSpace Ω] [MeasurableSpace Ω₁]
+    [MeasurableSpace Ω₂] {P : Measure Ω} {P₁ : Measure Ω₁} {P₂ : Measure Ω₂}
+    {X : α × β → Ω → ℝ} {Y₁ : α → Ω₁ → ℝ} {Y₂ : β → Ω₂ → ℝ}
+    (hX : HasGaussianLaw (fun ω p => X p ω) P) (hY₁ : HasGaussianLaw (fun ω a => Y₁ a ω) P₁)
+    (hY₂ : HasGaussianLaw (fun ω b => Y₂ b ω) P₂) (hX0 : ∀ p, ∫ ω, X p ω ∂P = 0)
+    (hY₁0 : ∀ a, ∫ ω, Y₁ a ω ∂P₁ = 0) (hY₂0 : ∀ b, ∫ ω, Y₂ b ω ∂P₂ = 0)
+    (hdiag : ∀ p, ∫ ω, X p ω * X p ω ∂P =
+      ∫ ω, Y₁ p.1 ω * Y₁ p.1 ω ∂P₁ + ∫ ω, Y₂ p.2 ω * Y₂ p.2 ω ∂P₂)
+    (hle : ∀ p q, ∫ ω, X p ω * X q ω ∂P ≤
+      ∫ ω, Y₁ p.1 ω * Y₁ q.1 ω ∂P₁ + ∫ ω, Y₂ p.2 ω * Y₂ q.2 ω ∂P₂) :
+    ∫ ω, Real.log (∑ a, Real.exp (Y₁ a ω)) ∂P₁ + ∫ ω, Real.log (∑ b, Real.exp (Y₂ b ω)) ∂P₂ ≤
+      ∫ ω, Real.log (∑ p, Real.exp (X p ω)) ∂P := by
+  have := hX.isProbabilityMeasure
+  have := hY₁.isProbabilityMeasure
+  have := hY₂.isProbabilityMeasure
+  -- the three fields, independent on the product space
+  have hW := hX.prodMk_prod (hY₁.prodMk_prod hY₂)
+  set μ : Measure (Ω × (Ω₁ × Ω₂)) := P.prod (P₁.prod P₂) with hμ
+  have hfst : ∀ f : Ω → ℝ, ∫ ω, f ω.1 ∂μ = ∫ ω, f ω ∂P := fun f => by
+    simp [hμ, integral_fun_fst]
+  have hsnd1 : ∀ f : Ω₁ → ℝ, ∫ ω, f ω.2.1 ∂μ = ∫ ω, f ω ∂P₁ := fun f => by
+    simpa [hμ, integral_fun_fst] using
+      integral_fun_snd (μ := P) (ν := P₁.prod P₂) (fun w : Ω₁ × Ω₂ => f w.1)
+  have hsnd2 : ∀ f : Ω₂ → ℝ, ∫ ω, f ω.2.2 ∂μ = ∫ ω, f ω ∂P₂ := fun f => by
+    simpa [hμ, integral_fun_snd] using
+      integral_fun_snd (μ := P) (ν := P₁.prod P₂) (fun w : Ω₁ × Ω₂ => f w.2)
+  set X' : α × β → Ω × (Ω₁ × Ω₂) → ℝ := fun p ω => X p ω.1 with hX'
+  set Y' : α × β → Ω × (Ω₁ × Ω₂) → ℝ := fun p ω => Y₁ p.1 ω.2.1 + Y₂ p.2 ω.2.2 with hY'
+  set Y₁' : α × β → Ω × (Ω₁ × Ω₂) → ℝ := fun p ω => Y₁ p.1 ω.2.1 with hY₁'
+  set Y₂' : α × β → Ω × (Ω₁ × Ω₂) → ℝ := fun p ω => Y₂ p.2 ω.2.2 with hY₂'
+  have hXY : HasGaussianLaw (fun ω s => Sum.elim X' Y' s ω) μ := by
+    let L : ((α × β → ℝ) × ((α → ℝ) × (β → ℝ))) →L[ℝ] ((α × β) ⊕ (α × β) → ℝ) :=
+      ContinuousLinearMap.pi (Sum.elim
+        (fun p => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α × β => ℝ) p).comp
+          (ContinuousLinearMap.fst ℝ _ _))
+        (fun p => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α => ℝ) p.1).comp
+            ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)) +
+          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : β => ℝ) p.2).comp
+            ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))))
+    convert hW.map_fun L using 1
+    ext ω (p | p) <;> simp [L, hX', hY']
+  have hY12 : HasGaussianLaw (fun ω s => Sum.elim Y₁' Y₂' s ω) μ := by
+    let L : ((α × β → ℝ) × ((α → ℝ) × (β → ℝ))) →L[ℝ] ((α × β) ⊕ (α × β) → ℝ) :=
+      ContinuousLinearMap.pi (Sum.elim
+        (fun p => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α => ℝ) p.1).comp
+          ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)))
+        (fun p => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : β => ℝ) p.2).comp
+          ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))))
+    convert hW.map_fun L using 1
+    ext ω (p | p) <;> simp [L, hY₁', hY₂']
+  -- centering, independence and covariances on the product space
+  have hX'0 : ∀ p, ∫ ω, X' p ω ∂μ = 0 := fun p => (hfst (X p)).trans (hX0 p)
+  have hY'0 : ∀ p, ∫ ω, Y' p ω ∂μ = 0 := fun p => by
+    rw [integral_add ((hY₁.eval p.1).integrable.comp_fst P₂ |>.comp_snd P)
+      ((hY₂.eval p.2).integrable.comp_snd P₁ |>.comp_snd P), hsnd1 (Y₁ p.1), hsnd2 (Y₂ p.2),
+      hY₁0, hY₂0, add_zero]
+  have h0XY : ∀ p q, ∫ ω, X' p ω * Y' q ω ∂μ = 0 := fun p q => by
+    rw [hμ, integral_prod_mul (μ := P) (ν := P₁.prod P₂) (X p)
+      (fun w : Ω₁ × Ω₂ => Y₁ q.1 w.1 + Y₂ q.2 w.2), hX0, zero_mul]
+  have h012 : ∀ p q, ∫ ω, Y₁' p ω * Y₂' q ω ∂μ = 0 := fun p q => by
+    have h1 := integral_fun_snd (μ := P) (ν := P₁.prod P₂)
+      (fun w : Ω₁ × Ω₂ => Y₁ p.1 w.1 * Y₂ q.2 w.2)
+    have h2 := integral_prod_mul (μ := P₁) (ν := P₂) (Y₁ p.1) (Y₂ q.2)
+    simp only [hμ, hY₁', hY₂']
+    rw [h1]
+    simp [h2, hY₁0]
+  have hXX : ∀ p q, ∫ ω, X' p ω * X' q ω ∂μ = ∫ ω, X p ω * X q ω ∂P := fun p q =>
+    hfst fun ω => X p ω * X q ω
+  have hYY : ∀ p q, ∫ ω, Y' p ω * Y' q ω ∂μ =
+      ∫ ω, Y₁ p.1 ω * Y₁ q.1 ω ∂P₁ + ∫ ω, Y₂ p.2 ω * Y₂ q.2 ω ∂P₂ := fun p q => by
+    have := integral_lincomb_mul_lincomb hY12 h012 1 1 1 1 p q
+    simp only [one_mul] at this
+    rw [this, hsnd1 fun ω => Y₁ p.1 ω * Y₁ q.1 ω, hsnd2 fun ω => Y₂ p.2 ω * Y₂ q.2 ω]
+  have key := integral_log_sum_exp_le_of_covariance_le hXY hX'0 hY'0 h0XY
+    (fun p => by rw [hYY, hXX, hdiag]) (fun p q => by rw [hXX, hYY]; exact hle p q)
+    (fun _ => (0 : ℝ))
+  -- back to the three fields
+  have hZ₁ : ∀ ω, 0 < ∑ a, Real.exp (Y₁ a ω) := fun ω =>
+    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hZ₂ : ∀ ω, 0 < ∑ b, Real.exp (Y₂ b ω) := fun ω =>
+    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hint₁ : Integrable (fun ω => Real.log (∑ a, Real.exp (Y₁ a ω))) P₁ := by
+    simpa only [one_mul] using integrable_log_sum_exp one_pos fun a => (hY₁.eval a).integrable
+  have hint₂ : Integrable (fun ω => Real.log (∑ b, Real.exp (Y₂ b ω))) P₂ := by
+    simpa only [one_mul] using integrable_log_sum_exp one_pos fun b => (hY₂.eval b).integrable
+  calc ∫ ω, Real.log (∑ a, Real.exp (Y₁ a ω)) ∂P₁ + ∫ ω, Real.log (∑ b, Real.exp (Y₂ b ω)) ∂P₂
+      = ∫ ω, (Real.log (∑ a, Real.exp (Y₁ a ω.2.1)) +
+          Real.log (∑ b, Real.exp (Y₂ b ω.2.2))) ∂μ := by
+        rw [integral_add ((hint₁.comp_fst P₂).comp_snd P) ((hint₂.comp_snd P₁).comp_snd P),
+          hsnd1 fun ω => Real.log (∑ a, Real.exp (Y₁ a ω)),
+          hsnd2 fun ω => Real.log (∑ b, Real.exp (Y₂ b ω))]
+    _ = ∫ ω, Real.log (∑ p, Real.exp (Y' p ω + (fun _ => (0 : ℝ)) p)) ∂μ := by
+        refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+        simp only [add_zero, hY', Real.exp_add, Fintype.sum_prod_type, ← Finset.sum_mul_sum]
+        rw [Real.log_mul (hZ₁ ω.2.1).ne' (hZ₂ ω.2.2).ne']
+    _ ≤ ∫ ω, Real.log (∑ p, Real.exp (X' p ω + (fun _ => (0 : ℝ)) p)) ∂μ := key
+    _ = ∫ ω, Real.log (∑ p, Real.exp (X p ω)) ∂P := by
+        simpa only [add_zero, hX'] using hfst fun ω => Real.log (∑ p, Real.exp (X p ω))
+
+end Superadditivity
 
 end SpinGlasses

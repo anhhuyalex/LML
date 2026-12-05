@@ -35,6 +35,8 @@ SK model with the pure `p = 2` model (a nested versus flat disorder equivalence)
 ## Main declarations
 
 * `SpinGlasses.add_mul_apply_le_of_convexOn`: the convexity inequality for weights `N, M`.
+* `SpinGlasses.add_mul_apply_overlap_append_le`: the resulting covariance comparison between
+  `H_{N+M}` and `H_N + H_M`.
 * `SpinGlasses.integral_log_sum_exp_add_le`: superadditivity of `N ↦ 𝔼 log Z_N`.
 
 ## References
@@ -86,6 +88,30 @@ theorem dotProduct_units_cast_self {K : ℕ} (σ : Fin K → ℤˣ) :
     (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((σ i : ℤ) : ℝ)) = K := by
   simp [dotProduct, ← sq, units_cast_sq]
 
+/-- **Covariance comparison for the Guerra–Toninelli split.**  For `ξ` convex on `[-1, 1]` and
+configurations `ρ, ρ'` of `N > 0` spins and `τ, τ'` of `M > 0` spins, the overlap of the
+concatenations is the convex combination `(N R(ρ, ρ') + M R(τ, τ')) / (N + M)`, so
+`(N + M) ξ(R(ρ ⌢ τ, ρ' ⌢ τ')) ≤ N ξ(R(ρ, ρ')) + M ξ(R(τ, τ'))`. -/
+theorem add_mul_apply_overlap_append_le {ξ : ℝ → ℝ} (hξ : ConvexOn ℝ (Set.Icc (-1) 1) ξ)
+    {N M : ℕ} (hN : 0 < N) (hM : 0 < M) (ρ ρ' : Fin N → ℤˣ) (τ τ' : Fin M → ℤˣ) :
+    ((N + M : ℕ) : ℝ) * ξ (((N + M : ℕ) : ℝ)⁻¹ *
+        ((fun i => (((Fin.append ρ τ i : ℤˣ) : ℤ) : ℝ)) ⬝ᵥ
+          (fun i => (((Fin.append ρ' τ' i : ℤˣ) : ℤ) : ℝ)))) ≤
+      N * ξ ((N : ℝ)⁻¹ * ((fun i => ((ρ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((ρ' i : ℤ) : ℝ)))) +
+        M * ξ ((M : ℝ)⁻¹ * ((fun i => ((τ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((τ' i : ℤ) : ℝ)))) := by
+  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have hMr : (0 : ℝ) < M := Nat.cast_pos.2 hM
+  have hx := abs_card_inv_mul_dotProduct_le_one (ι := Fin N) (fun i => ((ρ i : ℤ) : ℝ))
+    (fun i => ((ρ' i : ℤ) : ℝ)) (fun i => abs_units_cast_le_one _) fun i => abs_units_cast_le_one _
+  have hy := abs_card_inv_mul_dotProduct_le_one (ι := Fin M) (fun i => ((τ i : ℤ) : ℝ))
+    (fun i => ((τ' i : ℤ) : ℝ)) (fun i => abs_units_cast_le_one _) fun i => abs_units_cast_le_one _
+  rw [Fintype.card_fin] at hx hy
+  have h := add_mul_apply_le_of_convexOn hξ hNr hMr (abs_le.1 hx) (abs_le.1 hy)
+  rw [dotProduct_cast_append]
+  convert h using 3 <;> push_cast
+  · ring
+  · field_simp
+
 end Overlap
 
 section Superadditivity
@@ -95,7 +121,6 @@ variable {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)] {μ : ∀ N, Measu
 
 /-- **Integrability of the log-partition function of a Gaussian field on the hypercube.** -/
 theorem integrable_log_sum_exp_of_hasGaussianLaw {K : ℕ} [IsProbabilityMeasure (μ K)]
-    (hm : ∀ σ, Measurable fun ω => H K ω σ)
     (hG : HasGaussianLaw (fun ω σ => H K ω σ) (μ K)) :
     Integrable (fun ω => Real.log (∑ σ, Real.exp (H K ω σ))) (μ K) := by
   simpa using integrable_log_sum_exp (μ := μ K) (H := H K) one_pos
@@ -106,11 +131,11 @@ theorem integrable_log_sum_exp_of_hasGaussianLaw {K : ℕ} [IsProbabilityMeasure
 `Fin N → ℤˣ`, each with covariance `𝔼 H_N(σ) H_N(τ) = N ξ(N⁻¹ σ ⬝ τ)` for the same function `ξ`
 convex on `[-1, 1]`.  Then for `N, M > 0`,
 `𝔼 log Z_N + 𝔼 log Z_M ≤ 𝔼 log Z_{N+M}` with `Z_N = ∑_σ exp (H_N(σ))`.
-(The disorders for different sizes live on different probability spaces `Ω N`.)  The proof is the
-Gaussian comparison `integral_log_sum_exp_le_of_covariance_le` on `Ω (N+M) × (Ω N × Ω M)` between
-`X(ρ, τ) = H_{N+M}(ρ ⌢ τ)` and the independent sum `Y(ρ, τ) = H_N(ρ) + H_M(τ)`. -/
+(The disorders for different sizes live on different probability spaces `Ω N`.)  This is the
+abstract `integral_log_sum_exp_add_le_of_covariance_le` for `X(ρ, τ) = H_{N+M}(ρ ⌢ τ)`,
+`Y₁ = H_N` and `Y₂ = H_M`; the covariance comparison is `add_mul_apply_overlap_append_le`, and
+the variances agree because every self-overlap is `1`. -/
 theorem integral_log_sum_exp_add_le (hξ : ConvexOn ℝ (Set.Icc (-1) 1) ξ)
-    (hm : ∀ N, 0 < N → ∀ σ, Measurable fun ω => H N ω σ)
     (hG : ∀ N, 0 < N → HasGaussianLaw (fun ω σ => H N ω σ) (μ N))
     (h0 : ∀ N, 0 < N → ∀ σ, ∫ ω, H N ω σ ∂μ N = 0)
     (hcov : ∀ N, 0 < N → ∀ σ τ, ∫ ω, H N ω σ * H N ω τ ∂μ N =
@@ -120,179 +145,33 @@ theorem integral_log_sum_exp_add_le (hξ : ConvexOn ℝ (Set.Icc (-1) 1) ξ)
         ∫ ω, Real.log (∑ σ, Real.exp (H M ω σ)) ∂μ M ≤
       ∫ ω, Real.log (∑ σ, Real.exp (H (N + M) ω σ)) ∂μ (N + M) := by
   have hNM : 0 < N + M := add_pos hN hM
-  have := (hG N hN).isProbabilityMeasure
-  have := (hG M hM).isProbabilityMeasure
-  have := (hG (N + M) hNM).isProbabilityMeasure
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hMr : (0 : ℝ) < M := Nat.cast_pos.2 hM
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   have : Nonempty (Fin M) := ⟨⟨0, hM⟩⟩
-  -- the product probability space and the Gaussian vector of the three Hamiltonians
-  have hW := (hG (N + M) hNM).prodMk_prod ((hG N hN).prodMk_prod (hG M hM))
-  set μ' : Measure (Ω (N + M) × (Ω N × Ω M)) := (μ (N + M)).prod ((μ N).prod (μ M)) with hμ'
-  have hF1 : ∀ σ, HasGaussianLaw (fun ω : Ω (N + M) × (Ω N × Ω M) => H (N + M) ω.1 σ) μ' :=
-    fun σ => hW.fst.eval σ
-  have hF2 : ∀ ρ, HasGaussianLaw (fun ω : Ω (N + M) × (Ω N × Ω M) => H N ω.2.1 ρ) μ' :=
-    fun ρ => hW.snd.fst.eval ρ
-  have hF3 : ∀ τ, HasGaussianLaw (fun ω : Ω (N + M) × (Ω N × Ω M) => H M ω.2.2 τ) μ' :=
-    fun τ => hW.snd.snd.eval τ
-  -- marginals of the product measure
-  have hfst : ∀ f : Ω (N + M) → ℝ, ∫ ω, f ω.1 ∂μ' = ∫ ω, f ω ∂μ (N + M) := fun f => by
-    simp [hμ', integral_fun_fst]
-  have hsnd1 : ∀ f : Ω N → ℝ, ∫ ω, f ω.2.1 ∂μ' = ∫ ω, f ω ∂μ N := fun f => by
-    have := integral_fun_snd (μ := μ (N + M)) (ν := (μ N).prod (μ M))
-      (fun w : Ω N × Ω M => f w.1)
-    simpa [hμ', integral_fun_fst] using this
-  have hsnd2 : ∀ f : Ω M → ℝ, ∫ ω, f ω.2.2 ∂μ' = ∫ ω, f ω ∂μ M := fun f => by
-    have := integral_fun_snd (μ := μ (N + M)) (ν := (μ N).prod (μ M))
-      (fun w : Ω N × Ω M => f w.2)
-    simpa [hμ', integral_fun_snd] using this
-  -- the two fields: `X` of size `N + M`, and the independent sum `Y`
-  set X : (Fin N → ℤˣ) × (Fin M → ℤˣ) → Ω (N + M) × (Ω N × Ω M) → ℝ :=
-    fun a ω => H (N + M) ω.1 (Fin.appendEquiv N M a) with hX
-  set Y : (Fin N → ℤˣ) × (Fin M → ℤˣ) → Ω (N + M) × (Ω N × Ω M) → ℝ :=
-    fun a ω => H N ω.2.1 a.1 + H M ω.2.2 a.2 with hY
-  have hXm : ∀ a, Measurable (X a) := fun a => (hm _ hNM _).comp measurable_fst
-  have hYm : ∀ a, Measurable (Y a) := fun a =>
-    ((hm _ hN _).comp (measurable_fst.comp measurable_snd)).add
-      ((hm _ hM _).comp (measurable_snd.comp measurable_snd))
-  have hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) μ' := by
-    let L : ((Fin (N + M) → ℤˣ) → ℝ) × (((Fin N → ℤˣ) → ℝ) × ((Fin M → ℤˣ) → ℝ)) →L[ℝ]
-        (((Fin N → ℤˣ) × (Fin M → ℤˣ)) ⊕ ((Fin N → ℤˣ) × (Fin M → ℤˣ)) → ℝ) :=
-      ContinuousLinearMap.pi (Sum.elim
-        (fun a => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (N + M) → ℤˣ => ℝ)
-          (Fin.appendEquiv N M a)).comp (ContinuousLinearMap.fst ℝ _ _))
-        (fun a => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N → ℤˣ => ℝ) a.1).comp
-            ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)) +
-          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M → ℤˣ => ℝ) a.2).comp
-            ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))))
-    convert hW.map_fun L using 1
-    ext ω (a | a) <;> simp [L, hX, hY]
-  -- centering and cross-covariance
-  have hX0 : ∀ a, ∫ ω, X a ω ∂μ' = 0 := fun a => by
-    simp only [hX]
-    rw [hfst (fun ω => H (N + M) ω (Fin.appendEquiv N M a))]
-    exact h0 _ hNM _
-  have hY0 : ∀ a, ∫ ω, Y a ω ∂μ' = 0 := fun a => by
-    simp only [hY]
-    rw [integral_add (hF2 a.1).integrable (hF3 a.2).integrable,
-      hsnd1 (fun ω => H N ω a.1), hsnd2 (fun ω => H M ω a.2), h0 N hN, h0 M hM, add_zero]
-  have h0XY : ∀ a b, ∫ ω, X a ω * Y b ω ∂μ' = 0 := fun a b => by
-    have := integral_prod_mul (μ := μ (N + M)) (ν := (μ N).prod (μ M))
-      (fun x => H (N + M) x (Fin.appendEquiv N M a))
-      (fun w : Ω N × Ω M => H N w.1 b.1 + H M w.2 b.2)
-    simp only [hX, hY, hμ']
-    rw [this, h0 (N + M) hNM, zero_mul]
-  -- covariances
-  have hAA : ∀ a b, ∫ ω, X a ω * X b ω ∂μ' = ((N + M : ℕ) : ℝ) *
-      ξ (((N + M : ℕ) : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((b.1 i : ℤ) : ℝ)) +
-        (fun i => ((a.2 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((b.2 i : ℤ) : ℝ)))) := fun a b => by
-    simp only [hX]
-    rw [hfst (fun ω => H (N + M) ω (Fin.appendEquiv N M a) * H (N + M) ω (Fin.appendEquiv N M b)),
-      hcov _ hNM]
-    simp only [Fin.appendEquiv_apply, dotProduct_cast_append]
-  have hBB : ∀ a b, ∫ ω, Y a ω * Y b ω ∂μ' =
-      N * ξ ((N : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((b.1 i : ℤ) : ℝ)))) +
-      M * ξ ((M : ℝ)⁻¹ * ((fun i => ((a.2 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((b.2 i : ℤ) : ℝ)))) :=
-    fun a b => by
-    set Y1 : (Fin N → ℤˣ) × (Fin M → ℤˣ) → Ω (N + M) × (Ω N × Ω M) → ℝ :=
-      fun a ω => H N ω.2.1 a.1 with hY1
-    set Y2 : (Fin N → ℤˣ) × (Fin M → ℤˣ) → Ω (N + M) × (Ω N × Ω M) → ℝ :=
-      fun a ω => H M ω.2.2 a.2 with hY2
-    have hY12 : HasGaussianLaw (fun ω s => Sum.elim Y1 Y2 s ω) μ' := by
-      let L : ((Fin (N + M) → ℤˣ) → ℝ) × (((Fin N → ℤˣ) → ℝ) × ((Fin M → ℤˣ) → ℝ)) →L[ℝ]
-          (((Fin N → ℤˣ) × (Fin M → ℤˣ)) ⊕ ((Fin N → ℤˣ) × (Fin M → ℤˣ)) → ℝ) :=
-        ContinuousLinearMap.pi (Sum.elim
-          (fun a => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N → ℤˣ => ℝ) a.1).comp
-            ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)))
-          (fun a => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M → ℤˣ => ℝ) a.2).comp
-            ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))))
-      convert hW.map_fun L using 1
-      ext ω (a | a) <;> simp [L, hY1, hY2]
-    have h012 : ∀ a b : (Fin N → ℤˣ) × (Fin M → ℤˣ),
-        ∫ ω, Y1 a ω * Y2 b ω ∂μ' = 0 := fun a b => by
-      have h1 := integral_fun_snd (μ := μ (N + M)) (ν := (μ N).prod (μ M))
-        (fun w : Ω N × Ω M => H N w.1 a.1 * H M w.2 b.2)
-      have h2 := integral_prod_mul (μ := μ N) (ν := μ M) (fun x => H N x a.1)
-        (fun y => H M y b.2)
-      simp only [hμ']
-      rw [h1]
-      simp [h2, h0 N hN]
-    have := integral_lincomb_mul_lincomb hY12 h012 1 1 1 1 a b
-    simp only [one_mul] at this
-    simp only [hY]
-    rw [this, hsnd1 (fun ω => H N ω a.1 * H N ω b.1), hsnd2 (fun ω => H M ω a.2 * H M ω b.2),
-      hcov _ hN, hcov _ hM]
-  -- equal variances (every self-overlap is `1`) and the covariance comparison (convexity of `ξ`)
-  have hdiag : ∀ a, ∫ ω, Y a ω * Y a ω ∂μ' = ∫ ω, X a ω * X a ω ∂μ' := fun a => by
-    rw [hAA, hBB, dotProduct_units_cast_self a.1, dotProduct_units_cast_self a.2]
-    have e1 : (N : ℝ)⁻¹ * N = 1 := inv_mul_cancel₀ hNr.ne'
-    have e2 : (M : ℝ)⁻¹ * M = 1 := inv_mul_cancel₀ hMr.ne'
-    have e3 : ((N + M : ℕ) : ℝ)⁻¹ * ((N : ℝ) + M) = 1 := by
-      push_cast
-      exact inv_mul_cancel₀ (add_pos hNr hMr).ne'
-    rw [e1, e2, e3]
+  have h := integral_log_sum_exp_add_le_of_covariance_le
+    (X := fun p ω => H (N + M) ω (Fin.appendEquiv N M p)) (Y₁ := fun ρ ω => H N ω ρ)
+    (Y₂ := fun τ ω => H M ω τ)
+    (HasGaussianLaw.reindex (X := fun σ ω => H (N + M) ω σ) (hG _ hNM) (Fin.appendEquiv N M))
+    (hG N hN) (hG M hM) (fun p => h0 _ hNM _) (h0 N hN) (h0 M hM) (fun p => ?_) (fun p q => ?_)
+  · refine h.trans_eq (integral_congr_ae (ae_of_all _ fun ω => ?_))
+    exact congrArg Real.log (Equiv.sum_comp (Fin.appendEquiv N M) fun σ => Real.exp (H (N + M) ω σ))
+  · have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
+    have hMr : (0 : ℝ) < M := Nat.cast_pos.2 hM
+    rw [hcov _ hNM, hcov _ hN, hcov _ hM]
+    simp only [Fin.appendEquiv_apply, dotProduct_units_cast_self]
+    rw [inv_mul_cancel₀ hNr.ne', inv_mul_cancel₀ hMr.ne']
     push_cast
+    rw [inv_mul_cancel₀ (add_pos hNr hMr).ne']
     ring
-  have hle : ∀ a b, ∫ ω, X a ω * X b ω ∂μ' ≤ ∫ ω, Y a ω * Y b ω ∂μ' := fun a b => by
-    rw [hAA, hBB]
-    have hx := abs_card_inv_mul_dotProduct_le_one (ι := Fin N) (fun i => ((a.1 i : ℤ) : ℝ))
-      (fun i => ((b.1 i : ℤ) : ℝ)) (fun i => abs_units_cast_le_one _)
-      fun i => abs_units_cast_le_one _
-    have hy := abs_card_inv_mul_dotProduct_le_one (ι := Fin M) (fun i => ((a.2 i : ℤ) : ℝ))
-      (fun i => ((b.2 i : ℤ) : ℝ)) (fun i => abs_units_cast_le_one _)
-      fun i => abs_units_cast_le_one _
-    rw [Fintype.card_fin] at hx hy
-    have h := add_mul_apply_le_of_convexOn hξ hNr hMr (abs_le.1 hx |> fun h => ⟨h.1, h.2⟩)
-      (abs_le.1 hy |> fun h => ⟨h.1, h.2⟩)
-    have e : ((N + M : ℕ) : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((b.1 i : ℤ) : ℝ)) +
-        (fun i => ((a.2 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((b.2 i : ℤ) : ℝ))) =
-        (N * ((N : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((b.1 i : ℤ) : ℝ)))) +
-          M * ((M : ℝ)⁻¹ * ((fun i => ((a.2 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((b.2 i : ℤ) : ℝ))))) /
-          (N + M) := by
-      push_cast
-      field_simp
-    rw [e]
-    push_cast
-    exact h
-  -- Gaussian comparison and translation back to the three Hamiltonians
-  have key := integral_log_sum_exp_le_of_covariance_le hXY hX0 hY0 h0XY hdiag hle
-    (fun _ => (0 : ℝ))
-  have hZ : ∀ K, ∀ ω, 0 < ∑ σ : Fin K → ℤˣ, Real.exp (H K ω σ) := fun K ω =>
-    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hZY : ∀ ω, ∑ a, Real.exp (Y a ω + 0) =
-      (∑ ρ, Real.exp (H N ω.2.1 ρ)) * ∑ τ, Real.exp (H M ω.2.2 τ) := fun ω => by
-    simp only [add_zero, hY, Real.exp_add]
-    rw [Fintype.sum_prod_type, Finset.sum_mul_sum]
-  have hZX : ∀ ω, ∑ a, Real.exp (X a ω + 0) = ∑ σ, Real.exp (H (N + M) ω.1 σ) := fun ω => by
-    simp only [add_zero, hX]
-    exact Equiv.sum_comp (Fin.appendEquiv N M) fun σ => Real.exp (H (N + M) ω.1 σ)
-  have hintN := integrable_log_sum_exp_of_hasGaussianLaw (hm N hN) (hG N hN)
-  have hintM := integrable_log_sum_exp_of_hasGaussianLaw (hm M hM) (hG M hM)
-  calc ∫ ω, Real.log (∑ σ, Real.exp (H N ω σ)) ∂μ N +
-        ∫ ω, Real.log (∑ σ, Real.exp (H M ω σ)) ∂μ M
-      = ∫ ω, (Real.log (∑ ρ, Real.exp (H N ω.2.1 ρ)) +
-          Real.log (∑ τ, Real.exp (H M ω.2.2 τ))) ∂μ' := by
-        rw [integral_add ((hintN.comp_fst (μ M)).comp_snd (μ (N + M)))
-          ((hintM.comp_snd (μ N)).comp_snd (μ (N + M))),
-          hsnd1 (fun ω => Real.log (∑ ρ, Real.exp (H N ω ρ))),
-          hsnd2 (fun ω => Real.log (∑ τ, Real.exp (H M ω τ)))]
-    _ = ∫ ω, Real.log (∑ a, Real.exp (Y a ω + (fun _ => (0 : ℝ)) a)) ∂μ' :=
-        integral_congr_ae (ae_of_all _ fun ω => by
-          simp only [hZY, ← Real.log_mul (hZ N ω.2.1).ne' (hZ M ω.2.2).ne'])
-    _ ≤ ∫ ω, Real.log (∑ a, Real.exp (X a ω + (fun _ => (0 : ℝ)) a)) ∂μ' := key
-    _ = ∫ ω, Real.log (∑ σ, Real.exp (H (N + M) ω.1 σ)) ∂μ' :=
-        integral_congr_ae (ae_of_all _ fun ω => by simp only [hZX])
-    _ = ∫ ω, Real.log (∑ σ, Real.exp (H (N + M) ω σ)) ∂μ (N + M) :=
-        hfst (fun ω => Real.log (∑ σ, Real.exp (H (N + M) ω σ)))
+  · rw [hcov _ hNM, hcov _ hN, hcov _ hM]
+    simpa only [Fin.appendEquiv_apply] using
+      add_mul_apply_overlap_append_le hξ hN hM p.1 q.1 p.2 q.2
 
-variable (hm : ∀ N, 0 < N → ∀ σ, Measurable fun ω => H N ω σ)
-  (hG : ∀ N, 0 < N → HasGaussianLaw (fun ω σ => H N ω σ) (μ N))
+variable (hG : ∀ N, 0 < N → HasGaussianLaw (fun ω σ => H N ω σ) (μ N))
   (h0 : ∀ N, 0 < N → ∀ σ, ∫ ω, H N ω σ ∂μ N = 0)
   (hcov : ∀ N, 0 < N → ∀ σ τ, ∫ ω, H N ω σ * H N ω τ ∂μ N =
     N * ξ ((N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))))
 
-include hm hG h0 hcov
+include hG h0 hcov
 
 /-- **A priori bound on the free energy:** `𝔼 log Z_N ≤ N (log 2 + ξ(1) / 2)`.  By Jensen,
 `𝔼 log Z_N ≤ log 𝔼 Z_N = log ∑_σ exp (Var H_N(σ) / 2)`, and `Var H_N(σ) = N ξ(1)`. -/
@@ -314,7 +193,7 @@ theorem integral_log_sum_exp_le {N : ℕ} (hN : 0 < N) :
       rw [hcov N hN σ σ, dotProduct_units_cast_self, inv_mul_cancel₀ (Nat.cast_pos.2 hN).ne']
     simpa [h0 N hN σ, hvar] using h
   refine (integral_log_le_log_integral hZ hint
-    (integrable_log_sum_exp_of_hasGaussianLaw (hm N hN) (hG N hN))).trans ?_
+    (integrable_log_sum_exp_of_hasGaussianLaw (hG N hN))).trans ?_
   rw [integral_finsetSum _ fun σ _ => hexp σ]
   simp only [hE, Finset.sum_const, Finset.card_univ, card_spin_configurations, Fintype.card_fin,
     nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
@@ -349,7 +228,7 @@ theorem tendsto_free_energy (hξ : ConvexOn ℝ (Set.Icc (-1) 1) ξ) :
     rcases n.eq_zero_or_pos with rfl | hn'
     · simp [hu0]
     rw [hu1 m hm', hu1 n hn', hu1 (m + n) (add_pos hm' hn')]
-    exact integral_log_sum_exp_add_le hξ hm hG h0 hcov hm' hn'
+    exact integral_log_sum_exp_add_le hξ hG h0 hcov hm' hn'
   have hbdd : BddAbove (Set.range fun N : ℕ => u N / N) := by
     refine ⟨max (Real.log 2 + ξ 1 / 2) 0, ?_⟩
     rintro _ ⟨N, rfl⟩
@@ -357,7 +236,7 @@ theorem tendsto_free_energy (hξ : ConvexOn ℝ (Set.Icc (-1) 1) ξ) :
     rw [hq]
     rcases N.eq_zero_or_pos with rfl | hN
     · simp
-    · have h := integral_log_sum_exp_le hm hG h0 hcov hN
+    · have h := integral_log_sum_exp_le hG h0 hcov hN
       have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
       refine le_max_of_le_left ?_
       rw [← div_eq_inv_mul, div_le_iff₀ hNr]
@@ -366,10 +245,10 @@ theorem tendsto_free_energy (hξ : ConvexOn ℝ (Set.Icc (-1) 1) ξ) :
   simp only [hq] at this
   exact this
 
-omit hm hG h0 hcov in
+omit hG h0 hcov in
 /-- **The thermodynamic limit at inverse temperature `β`:** the Hamiltonian `β H_N` has
 covariance `N (β² ξ)(R)` with `β² ξ` again convex, so `tendsto_free_energy` applies. -/
-theorem tendsto_free_energy_mul (hm : ∀ N, 0 < N → ∀ σ, Measurable fun ω => H N ω σ)
+theorem tendsto_free_energy_mul
     (hG : ∀ N, 0 < N → HasGaussianLaw (fun ω σ => H N ω σ) (μ N))
     (h0 : ∀ N, 0 < N → ∀ σ, ∫ ω, H N ω σ ∂μ N = 0)
     (hcov : ∀ N, 0 < N → ∀ σ τ, ∫ ω, H N ω σ * H N ω τ ∂μ N =
@@ -379,7 +258,7 @@ theorem tendsto_free_energy_mul (hm : ∀ N, 0 < N → ∀ σ, Measurable fun ω
       (𝓝 (sSup ((fun N : ℕ => (N : ℝ)⁻¹ *
         ∫ ω, Real.log (∑ σ, Real.exp (β * H N ω σ)) ∂μ N) '' Set.Ici 1))) := by
   refine tendsto_free_energy (H := fun N ω σ => β * H N ω σ) (ξ := fun x => β ^ 2 * ξ x)
-    (fun N hN σ => (hm N hN σ).const_mul β) (fun N hN => ?_) (fun N hN σ => ?_)
+    (fun N hN => ?_) (fun N hN σ => ?_)
     (fun N hN σ τ => ?_) (by simpa using hξ.smul (sq_nonneg β))
   · simpa [Pi.smul_def] using (hG N hN).fun_smul β
   · rw [integral_const_mul, h0 N hN σ, mul_zero]
@@ -412,10 +291,8 @@ theorem sk_tendsto_free_energy (β : ℝ) :
           Set.Ici 1))) := by
   refine tendsto_free_energy_mul (Ω := fun N : ℕ => Fin N → Fin N → ℝ)
     (μ := fun N : ℕ => Measure.pi fun _ : Fin N => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    (H := H) (ξ := fun x => x ^ 2) (fun N hN σ => ?_) (fun N hN => ?_) (fun N hN σ => ?_)
-    (fun N hN σ τ => ?_)
+    (H := H) (ξ := fun x => x ^ 2) (fun N hN => ?_) (fun N hN σ => ?_) (fun N hN σ τ => ?_)
     (Even.convexOn_pow even_two |>.subset (Set.subset_univ _) (convex_Icc _ _)) β
-  · simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable σ).1
   · exact hasGaussianLaw_skHamiltonian (H N) fun G σ => by
       simpa only [Fintype.card_fin] using hH N G σ
   · exact integral_skHamiltonian_eq_zero (H N) (fun G σ => by
@@ -534,10 +411,8 @@ theorem mixedPSpin_tendsto_free_energy (t : ℝ) :
     (Ω := fun N : ℕ => ∀ p : ℕ, (Fin p → Fin N) → ℝ)
     (μ := fun N : ℕ => Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → Fin N =>
       gaussianReal 0 1)
-    (H := H) (ξ := fun x => ∑' p, β p ^ 2 * x ^ p) (fun N hN σ => ?_) (fun N hN => ?_)
-    (fun N hN σ => ?_) (fun N hN σ τ => ?_) (convexOn_sum_sq_mul_pow hβ hodd) t
-  · have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-    exact (mixedPSpin_hypercube_hyps (H N) (mixedPSpin_hH' H hH N) hβ0 hβ σ).1
+    (H := H) (ξ := fun x => ∑' p, β p ^ 2 * x ^ p) (fun N hN => ?_) (fun N hN σ => ?_)
+    (fun N hN σ τ => ?_) (convexOn_sum_sq_mul_pow hβ hodd) t
   · have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
     exact mixedPSpin_hasGaussianLaw (H N) (mixedPSpin_hH' H hH N) hβ0 hβ
   · have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
@@ -558,12 +433,6 @@ theorem mixedPSpin_tendsto_ground_state_energy :
     (μ := fun N : ℕ => Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → Fin N =>
       gaussianReal 0 1)
     (H := H)
-    (fun N σ => by
-      rcases N.eq_zero_or_pos with rfl | hN
-      · simp only [mixedPSpin_zero hβ0 H hH]
-        exact measurable_const
-      · have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-        exact (mixedPSpin_hypercube_hyps (H N) (mixedPSpin_hH' H hH N) hβ0 hβ σ).1)
     (fun N σ => by
       rcases N.eq_zero_or_pos with rfl | hN
       · simp only [mixedPSpin_zero hβ0 H hH]

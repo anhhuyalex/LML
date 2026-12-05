@@ -318,13 +318,12 @@ theorem integral_mixedPSpin_hypercube_mul_mixedPSpin_hypercube (σ τ : ι → �
 
 /-- **Smooth approximation for the mixed `p`-spin model** ([Panchenko, 2013, Eq. (1.7)]): for
 `t > 0`, `|(N t)⁻¹ 𝔼 log Z_N(t) - N⁻¹ 𝔼 max_σ H_N(σ)| ≤ log 2 / t`.  This is
-`smooth_approximation_error_bound` once measurability and integrability of the coordinates are
-known (`mixedPSpin_measurable`, `mixedPSpin_integrable`). -/
+`smooth_approximation_error_bound` once integrability of the coordinates is known
+(`mixedPSpin_integrable`). -/
 theorem mixedPSpin_smooth_approximation_error_bound (ht : 0 < t) :
     |((Fintype.card ι : ℝ) * t)⁻¹ * ∫ g, Real.log (∑ σ, Real.exp (t * H g σ)) ∂gaussianDisorder -
         (Fintype.card ι : ℝ)⁻¹ * ∫ g, (H g).max ∂gaussianDisorder| ≤ Real.log 2 / t :=
-  smooth_approximation_error_bound ht (fun σ => (mixedPSpin_hypercube_hyps H hH hβ0 hβ σ).1)
-    (fun σ => (mixedPSpin_hypercube_hyps H hH hβ0 hβ σ).2)
+  smooth_approximation_error_bound ht fun σ => (mixedPSpin_hypercube_hyps H hH hβ0 hβ σ).2
 
 /-- **Temperature derivative of the mixed `p`-spin free energy:** for `t > 0`,
 `(d/dt) N⁻¹ 𝔼 log Z_N(t) = N⁻¹ 𝔼 ⟨H_N⟩_t`, where `⟨·⟩_t` is the Gibbs average

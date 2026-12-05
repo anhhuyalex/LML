@@ -67,16 +67,18 @@ section Deterministic
 
 variable {α : Type*} [Fintype α] [Nonempty α]
 
+omit [Nonempty α] in
 /-- **Lyapunov monotonicity of the log-partition function.** For any `f : α → ℝ` on a finite
-nonempty type, `β ↦ β⁻¹ (log ∑ₐ exp (β f a) - log |α|)` is non-decreasing on `(0, ∞)`.  It is the
-logarithm of the `L^β` norm of `exp f` for the uniform probability measure on `α`, and the claim
+type, `β ↦ β⁻¹ (log ∑ₐ exp (β f a) - log |α|)` is non-decreasing on `(0, ∞)` (for empty `α`
+the function is identically `0`).  It is the logarithm of the `L^β` norm of `exp f` for the
+uniform probability measure on `α`, and the claim
 is the power-mean inequality `(∑ₐ |α|⁻¹ z a)^p ≤ ∑ₐ |α|⁻¹ (z a)^p` with `z = exp (β₁ f)` and
 `p = β₂ / β₁ ≥ 1`. -/
 theorem monotoneOn_inv_mul_log_sum_exp_sub_log_card (f : α → ℝ) :
     MonotoneOn (fun β => β⁻¹ * (Real.log (∑ a, Real.exp (β * f a)) -
       Real.log (Fintype.card α))) (Set.Ioi 0) := by
   simpa using monotoneOn_inv_mul_log_sum_mul_exp_sub_log_sum f (fun _ => (1 : ℝ))
-    (fun _ => zero_le_one) (by simpa using Fintype.card_pos (α := α))
+    fun _ => zero_le_one
 
 end Deterministic
 
@@ -88,7 +90,7 @@ variable {α : Type*} [Fintype α] [Nonempty α] {Ω : Type*} [MeasurableSpace �
 /-- **Lyapunov monotonicity in expectation:** for a random energy with integrable coordinates,
 `β ↦ β⁻¹ (𝔼 log ∑ₐ exp (β H a) - log |α|)` is non-decreasing on `(0, ∞)`. -/
 theorem monotoneOn_inv_mul_integral_log_sum_exp_sub_log_card
-    (hmeas : ∀ a, Measurable fun ω => H ω a) (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
+    (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
     MonotoneOn (fun β => β⁻¹ * (∫ ω, Real.log (∑ a, Real.exp (β * H ω a)) ∂μ -
       Real.log (Fintype.card α))) (Set.Ioi 0) := by
   have key : ∀ β : ℝ, 0 < β → β⁻¹ * (∫ ω, Real.log (∑ a, Real.exp (β * H ω a)) ∂μ -
@@ -115,7 +117,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Ω : Type*} [MeasurableSpac
 /-- **Monotonicity of the free energy in the temperature** ([Panchenko, 2013, §1.1]): for a
 random energy on the hypercube with integrable coordinates, with `F_N(β) = N⁻¹ 𝔼 log Z(β)`,
 `β ↦ β⁻¹ (F_N(β) - log 2)` is non-decreasing on `(0, ∞)`. -/
-theorem monotoneOn_inv_mul_free_energy_sub_log_two (hmeas : ∀ σ, Measurable fun ω => H ω σ)
+theorem monotoneOn_inv_mul_free_energy_sub_log_two
     (hint : ∀ σ, Integrable (fun ω => H ω σ) μ) :
     MonotoneOn (fun β => β⁻¹ * ((Fintype.card ι : ℝ)⁻¹ *
       ∫ ω, Real.log (∑ σ, Real.exp (β * H ω σ)) ∂μ - Real.log 2)) (Set.Ioi 0) := by
@@ -134,7 +136,7 @@ theorem monotoneOn_inv_mul_free_energy_sub_log_two (hmeas : ∀ σ, Measurable f
   change _ * _ ≤ _ * _
   rw [key β₁ hβ₁, key β₂ hβ₂]
   exact mul_le_mul_of_nonneg_left
-    (monotoneOn_inv_mul_integral_log_sum_exp_sub_log_card hmeas hint hβ₁ hβ₂ hle)
+    (monotoneOn_inv_mul_integral_log_sum_exp_sub_log_card hint hβ₁ hβ₂ hle)
     (inv_nonneg.2 hN.le)
 
 end Hypercube
@@ -144,10 +146,9 @@ section Limit
 variable {κ : Type*} {l : Filter κ} [l.NeBot] {ι : κ → Type*} [∀ k, Fintype (ι k)]
   [∀ k, DecidableEq (ι k)] {Ω : κ → Type*} [∀ k, MeasurableSpace (Ω k)]
   {μ : ∀ k, Measure (Ω k)} [∀ k, IsProbabilityMeasure (μ k)] {H : ∀ k, Ω k → (ι k → ℤˣ) → ℝ}
-  (hmeas : ∀ k σ, Measurable fun ω => H k ω σ)
   (hint : ∀ k σ, Integrable (fun ω => H k ω σ) (μ k))
 
-include hmeas hint
+include hint
 
 /-- **Monotonicity survives the thermodynamic limit.** For a family of hypercube models `H k`
 (e.g. `k = N → ∞` along `atTop`, `ι N = Fin N`), if the free energies
@@ -161,7 +162,7 @@ theorem monotoneOn_inv_mul_limit_sub_log_two {F : ℝ → ℝ}
     (F := fun k β => β⁻¹ * ((Fintype.card (ι k) : ℝ)⁻¹ *
       ∫ ω, Real.log (∑ σ, Real.exp (β * H k ω σ)) ∂(μ k) - Real.log 2))
     (Eventually.of_forall fun k =>
-      monotoneOn_inv_mul_free_energy_sub_log_two (hmeas k) (hint k)).frequently
+      monotoneOn_inv_mul_free_energy_sub_log_two (hint k)).frequently
     fun β hβ => ((h_lim β hβ).sub_const _).const_mul _
 
 /-- **The zero-temperature limit** ([Panchenko, 2013, Eq. (1.10)]). For a family of hypercube
@@ -179,7 +180,7 @@ theorem exists_tendsto_ground_state_energy {F : ℝ → ℝ}
     (ε := fun β => Real.log 2 / β) (tendsto_const_nhds.div_atTop tendsto_id) ?_ ?_
   · filter_upwards [eventually_gt_atTop (0 : ℝ)] with β hβ k
     rw [Real.dist_eq]
-    exact smooth_approximation_error_bound hβ (hmeas k) (hint k)
+    exact smooth_approximation_error_bound hβ (hint k)
   · filter_upwards [eventually_gt_atTop (0 : ℝ)] with β hβ
     exact ((h_lim β hβ).const_mul β⁻¹).congr fun k => by ring
 
@@ -204,7 +205,6 @@ theorem sk_monotoneOn_inv_mul_limit_sub_log_two
     MonotoneOn (fun β => β⁻¹ * (F β - Real.log 2)) (Set.Ioi 0) :=
   monotoneOn_inv_mul_limit_sub_log_two (ι := fun N : ℕ => Fin N) (l := atTop) (H := H)
     (μ := fun N : ℕ => Measure.pi fun _ : Fin N => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    (fun N σ => by simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable σ).1)
     (fun N σ => by simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable σ).2)
     (fun β hβ => by simpa only [Fintype.card_fin] using h_lim β hβ)
 
@@ -222,7 +222,6 @@ theorem sk_exists_tendsto_ground_state_energy
     exists_tendsto_ground_state_energy (ι := fun N : ℕ => Fin N) (l := atTop)
       (μ := fun N : ℕ => Measure.pi fun _ : Fin N => Measure.pi fun _ : Fin N => gaussianReal 0 1)
       (H := H)
-      (fun N σ => by simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable σ).1)
       (fun N σ => by simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable σ).2)
       (F := F) (fun β hβ => by simpa only [Fintype.card_fin] using h_lim β hβ)
 

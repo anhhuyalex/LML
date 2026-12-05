@@ -63,25 +63,27 @@ theorem integral_sq_le_four_mul_integral_sq_mul_measureReal_ge {X : Ω → ℝ}
   set I := ∫ ω, X ω * A.indicator (fun _ => (1 : ℝ)) ω ∂P
   nlinarith [mul_self_le_mul_self (by linarith : 0 ≤ m / 2) (by linarith : m / 2 ≤ I)]
 
-/-- **Truncated mean from the second moment method.** If `X ≥ 0` is measurable with
+/-- **Truncated mean from the second moment method.** If `X ∈ L²` is a.e. nonnegative with
 `E X² ≤ C (E X)²`, then for every `d ≥ 0`, `E min d X ≥ min d (E X / 2) / (4 C)`. -/
-theorem min_div_le_integral_min_of_integral_sq_le {X : Ω → ℝ} (hX : Measurable X)
-    (h0 : ∀ ω, 0 ≤ X ω) (hL2 : MemLp X 2 P) {C d : ℝ} (hd : 0 ≤ d) (hC : 0 < C)
+theorem min_div_le_integral_min_of_integral_sq_le {X : Ω → ℝ}
+    (h0 : ∀ᵐ ω ∂P, 0 ≤ X ω) (hL2 : MemLp X 2 P) {C d : ℝ} (hd : 0 ≤ d) (hC : 0 < C)
     (hCX : ∫ ω, X ω ^ 2 ∂P ≤ C * (∫ ω, X ω ∂P) ^ 2) :
     min d ((∫ ω, X ω ∂P) / 2) / (4 * C) ≤ ∫ ω, min d (X ω) ∂P := by
   set m : ℝ := ∫ ω, X ω ∂P with hm
-  have hm0 : 0 ≤ m := integral_nonneg h0
+  have hm0 : 0 ≤ m := integral_nonneg_of_ae h0
   have hint : Integrable X P := hL2.integrable one_le_two
   have hminint : Integrable (fun ω => min d (X ω)) P :=
-    (integrable_const d).mono' (by fun_prop) (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (le_min hd (h0 ω))]
-      exact min_le_left _ _)
+    (integrable_const d).mono' (aestronglyMeasurable_const.inf hL2.aestronglyMeasurable)
+      (h0.mono fun ω hω => by
+        rw [Real.norm_eq_abs, abs_of_nonneg (le_min hd hω)]
+        exact min_le_left _ _)
   rcases hm0.eq_or_lt with h | hpos
   · rw [← h, zero_div, min_eq_right hd, zero_div]
-    exact integral_nonneg fun ω => le_min hd (h0 ω)
+    exact integral_nonneg_of_ae (h0.mono fun ω hω => le_min hd hω)
   set A : Set Ω := {ω | m / 2 ≤ X ω} with hA
-  have hAm : MeasurableSet A := measurableSet_le measurable_const hX
-  have hPZ := integral_sq_le_four_mul_integral_sq_mul_measureReal_ge (ae_of_all _ h0) hL2
+  have hAm : NullMeasurableSet A P :=
+    nullMeasurableSet_le aemeasurable_const hL2.aestronglyMeasurable.aemeasurable
+  have hPZ := integral_sq_le_four_mul_integral_sq_mul_measureReal_ge h0 hL2
   have hPA : 1 / (4 * C) ≤ P.real A := by
     rw [div_le_iff₀ (by positivity)]
     have h1 : m ^ 2 ≤ 4 * (C * m ^ 2) * P.real A :=
@@ -91,14 +93,15 @@ theorem min_div_le_integral_min_of_integral_sq_le {X : Ω → ℝ} (hX : Measura
     exact le_of_mul_le_mul_left h2 (by positivity)
   have hlow : min d (m / 2) * P.real A ≤ ∫ ω, min d (X ω) ∂P := by
     have hI : ∫ ω, A.indicator (fun _ => min d (m / 2)) ω ∂P = min d (m / 2) * P.real A := by
-      rw [integral_indicator_const _ hAm, smul_eq_mul, mul_comm]
+      rw [integral_indicator₀ hAm, integral_const, smul_eq_mul, mul_comm,
+        measureReal_restrict_apply_univ]
     rw [← hI]
-    refine integral_mono ((integrable_const _).indicator hAm) hminint fun ω => ?_
+    refine integral_mono_ae ((integrable_const _).indicator₀ hAm) hminint (h0.mono fun ω h0ω => ?_)
     by_cases hω : ω ∈ A
     · rw [Set.indicator_of_mem hω]
       exact min_le_min_left d hω
     · rw [Set.indicator_of_notMem hω]
-      exact le_min hd (h0 ω)
+      exact le_min hd h0ω
   calc min d (m / 2) / (4 * C) = min d (m / 2) * (1 / (4 * C)) := by ring
     _ ≤ min d (m / 2) * P.real A :=
         mul_le_mul_of_nonneg_left hPA (le_min hd (by positivity))

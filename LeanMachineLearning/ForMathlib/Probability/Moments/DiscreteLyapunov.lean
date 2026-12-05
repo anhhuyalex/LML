@@ -12,7 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 /-!
 # Lyapunov monotonicity of a finite weighted log-partition function
 
-For a finite family of nonnegative weights `w a` (not all zero) and a function `f`, the normalized
+For a finite family of nonnegative weights `w a` and a function `f`, the normalized
 log-moment-generating function
 `β ↦ β⁻¹ (log ∑ₐ w a exp (β f a) - log ∑ₐ w a)` is non-decreasing on `(0, ∞)`
 (`monotoneOn_inv_mul_log_sum_mul_exp_sub_log_sum`).  With `p = w / ∑ w` it is
@@ -27,12 +27,18 @@ measures such as the weights `G` of `SpinGlasses/Gaussian/GaussianIBP.lean`.
 
 open Finset
 
-/-- **Lyapunov monotonicity for nonnegative weights:** for `w ≥ 0` with positive total mass,
-`β ↦ β⁻¹ (log ∑ₐ w a exp (β f a) - log ∑ₐ w a)` is non-decreasing on `(0, ∞)`. -/
+/-- **Lyapunov monotonicity for nonnegative weights:** for `w ≥ 0`,
+`β ↦ β⁻¹ (log ∑ₐ w a exp (β f a) - log ∑ₐ w a)` is non-decreasing on `(0, ∞)`. (If all weights
+vanish the function is identically `0`.) -/
 theorem monotoneOn_inv_mul_log_sum_mul_exp_sub_log_sum {α : Type*} [Fintype α] (f w : α → ℝ)
-    (hw0 : ∀ a, 0 ≤ w a) (hw : 0 < ∑ a, w a) :
+    (hw0 : ∀ a, 0 ≤ w a) :
     MonotoneOn (fun β => β⁻¹ * (Real.log (∑ a, w a * Real.exp (β * f a)) -
       Real.log (∑ a, w a))) (Set.Ioi 0) := by
+  rcases (Finset.sum_nonneg fun a _ => hw0 a : 0 ≤ ∑ a, w a).eq_or_lt with h | hw
+  · have hw' : ∀ a, w a = 0 := fun a =>
+      (Finset.sum_eq_zero_iff_of_nonneg fun a _ => hw0 a).1 h.symm a (mem_univ a)
+    simp only [hw', zero_mul, Finset.sum_const_zero, Real.log_zero, sub_self, mul_zero]
+    exact monotoneOn_const
   have hex : ∃ a, 0 < w a := by
     by_contra h
     push Not at h

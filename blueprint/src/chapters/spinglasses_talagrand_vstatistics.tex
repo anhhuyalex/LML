@@ -362,6 +362,112 @@ second inequality $\mathrm E\langle|h|\rangle_{t,\sim}\le L^n\nu_t(|h|)$ (the sy
 constraints) is not stated separately.
 \end{remark}
 
+
+\begin{lemma}[Gaussian integration by parts in one coordinate]\label{lem:sg-tal:vstat-std-gaussian-coord}
+  \lean{ProbabilityTheory.IsStdGaussianCoord, ProbabilityTheory.isStdGaussianCoord_gaussianReal,
+        ProbabilityTheory.IsStdGaussianCoord.pi, ProbabilityTheory.IsStdGaussianCoord.prod_left,
+        ProbabilityTheory.IsStdGaussianCoord.prod_right,
+        ProbabilityTheory.IsStdGaussianCoord.smul_measure,
+        ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_tilted,
+        ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq,
+        ProbabilityTheory.IsStdGaussianCoord.replicaDiff_tilted_mul_eq,
+        ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_tilted_update,
+        ProbabilityTheory.IsStdGaussianCoord.replicaDiff_tilted_mul_update}
+  \leanok
+\talsource{the integration by parts of Lemma~2.3.2 and Lemma~5.3.2, one coordinate at a time}
+A real function $c$ on a measure space $(\Omega,P)$, with lines $\tau\mapsto\omega_\tau$ through each point
+($\omega_{c(\omega)}=\omega$), is a \emph{standard Gaussian coordinate} if
+$\int c\,\Phi\,dP=\int\Phi'\,dP$ whenever $\Phi'(\omega)$ is the derivative of $\tau\mapsto\Phi(\omega_\tau)$
+at $\tau=c(\omega)$ and both integrands are integrable. The identity of $\mathcal N(0,1)$ is one (Stein's
+lemma), and the property passes to a factor of a finite product of probability laws, to a factor of a
+product of two s-finite laws, and to finite multiples of the law. Consequences, for bounded observables
+$F$ of the replicas and one-replica observables $h$ with bounded derivative $h'$ along the lines:
+\begin{enumerate}
+\item (\emph{quenched coordinate}) if $c$ is an integrable standard Gaussian coordinate of the disorder law
+  and the energies $E_\omega$ are bounded above along each line with bounded derivative $E'$, then
+  $\mathrm E[c\cdot\operatorname{rd}_{\nu_\omega}(F,h_\omega)]
+  =\mathrm E[\operatorname{rd}_{\nu_\omega}(F,h'_\omega)
+  +\operatorname{rd}_{\nu_\omega}\text{-covariance}(F,h_\omega;E'_\omega)]$;
+\item (\emph{base coordinate}) if $c$ is an integrable standard Gaussian coordinate of the finite base law
+  $\mu$ and $F$ does not move along its lines, then under $\nu=\mu.\mathrm{tilted}(E)$,
+  $\operatorname{rd}_\nu(F,c\,h)=\operatorname{rd}_\nu(F,h'+hE')$: the normalizer does not move.
+\end{enumerate}
+For an energy $e+V(Y)$ whose lines move one coordinate $k$ of the field vector $Y$ with slope $b$, these
+read: $\mathrm E[c\,\operatorname{rd}(F,X\,\partial_kV(Y))]=\mathrm E[\operatorname{rd}(F,Xb\,\partial^2_kV(Y))
++\operatorname{rd}\text{-cov}(F,X\partial_kV(Y);b\,\partial_kV(Y))]$, and
+$\operatorname{rd}(F,c\,X\partial_kV(Y))=\operatorname{rd}(F,Xb(\partial_k^2V+(\partial_kV)^2)(Y))$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Fubini reduces a product to its factor; Stein's lemma on $\mathcal N(0,1)$. For (1), the replica difference
+$\tau\mapsto\operatorname{rd}_{\nu_{\omega_\tau}}(F,h_{\omega_\tau})$ is differentiable with bounded
+derivative (the moving-measure derivative of a replica difference). For (2), write the replica average as
+a ratio of base integrals; only the numerator depends on the coordinate of the replica $i$, and the
+derivative of its Boltzmann weight is $E'$ times the weight.
+\end{proof}
+
+\begin{lemma}[Lemma~5.3.2, the derivative identity]\label{lem:sg-tal:vstat-cavity-derivative}
+  \lean{SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq,
+        SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_gaussianRows,
+        SpinGlasses.integral_replicaDiff_cavityFieldEnergyDeriv_eq,
+        SpinGlasses.integral_replicaDiff_mul_cavityFieldDeriv_eq,
+        SpinGlasses.replicaDiff_mul_cavityFieldDeriv_eq,
+        SpinGlasses.integral_mul_replicaDiff_cavity_quenched, SpinGlasses.replicaDiff_cavity_base,
+        SpinGlasses.smartPathField_eq_dotProduct}
+  \leanok
+  \uses{def:sg-tal:vstat-cavity-path, lem:sg-tal:vstat-std-gaussian-coord}
+\talsource{Lemma~5.3.2 (the computation before (5.35))}
+Let $V$ have partial derivatives with $|\partial_kV|\le D$ and diagonal second partials
+$|\partial_k^2V|\le D_2$, let $V$ be bounded, $t,q\in[0,1]$, and let the entries $g_{k,i}$, $k\in J$, of the
+old rows be integrable standard Gaussian coordinates of their law. For a bounded function $f$ of the spins
+of $n$ replicas, $s\mapsto\nu_{t,s}(f)$ is differentiable, and
+\[
+  \frac{d}{ds}\nu_{t,s}(f)=2\sin s\cos s\;\mathrm E\Big\langle f\cdot
+  \operatorname{pd}\Big((q-R^t)\sum_{k\in J}\partial_kV(\tilde S)\otimes\partial_kV(\tilde S)\Big)\Big\rangle_s,
+\]
+where $R^t(x,y)=\big(\sum_{i<N}\sigma_i\sigma'_i+t\,\varepsilon\varepsilon'\big)/(N+1)$ and $\operatorname{pd}$
+is the replica pair combination of $n+2$ replicas.
+\end{lemma}
+\begin{proof}
+  \leanok
+Differentiating under the integral gives the replica difference of the energy speed
+$\sum_{k\in J}\partial_kV(\tilde S)(-\sin s\,S_{k,t}+\cos s\,\theta_k)$. For $k\in J$ write
+$S_{k,t}=\sum_j c_j(\sigma)g_{k,j}+c_2\xi_k$ (with $g_{k,N}=a_k$ and $\sum_jc_j^2+c_2^2=1$) and
+$\theta_k=\sqrt q z_k+\sqrt{1-q}\,\hat\xi_k$. Integrate by parts in each coordinate: the field $\tilde S_k$
+moves along $g_{k,j}$ with slope $\cos s\,c_j$, along $z_k$ with slope $\sin s\sqrt q$, along $\xi_k$ with
+slope $\cos s\,c_2$ and along $\hat\xi_k$ with slope $\sin s\sqrt{1-q}$. Each coordinate contributes
+$\pm\sin s\cos s$ times a one-replica term $X^2(\partial_k^2V+(\partial_kV)^2)$ and, for the quenched
+coordinates, twice a pair term $X\partial_kV\otimes X\partial_kV$. The one-replica terms cancel because
+$\sum_jc_j^2+c_2^2=1=q+(1-q)$; the pair terms give $(q-\sum_jc_j(x)c_j(y))=q-R^t(x,y)$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Lemma~5.3.2]\label{rem:sg-tal:vstat-cavity-derivative-comparison}
+\emph{What the book states.} Lemma~5.3.2 is the bound (5.35),
+$|\frac{d}{dv}\nu_{t,v}(f)|\le Ln^2\alpha^2D^2\nu_{t,v}(f^2)^{1/2}\nu_{t,v}((R_{1,2}-q)^2)^{1/2}+\frac KN\nu_{t,v}(|f|)$,
+and the companion bound (5.37) for $\nu_{t,v}(B_vf)$. The proof says the computation is ``as in
+Lemma~2.3.2'': differentiate, integrate by parts using the covariances
+$\mathrm ES'_{j,v}S_{j',v}$ (zero unless $j=j'$ and the replicas differ, where it is $\frac12(R^t_{\ell,\ell'}-q)$),
+count the $\le Ln^2M^2$ resulting terms, and apply Cauchy--Schwarz.
+
+\emph{How the proof differs.} The lemma above is the exact identity behind (5.35), before any bound: the
+derivative is $2\sin s\cos s$ times one pair term with the kernel
+$(q-R^t)\sum_{k\in J}\partial_kV\otimes\partial_kV$. The interpolation is parametrized by the angle $s$
+($v=\cos^2s$, as in Chapter~2), so $\frac{d}{ds}=-2\sin s\cos s\frac{d}{dv}$. Instead of the book's covariance
+bookkeeping, Lean integrates by parts in one standard Gaussian coordinate at a time (the abstract notion of
+Lemma~\ref{lem:sg-tal:vstat-std-gaussian-coord}): the row entries $g_{k,i}$ and the couplings $a_k$ and $z_k$
+are quenched, $\xi_k$ and $\hat\xi_k$ are coordinates of the base law. The one-replica terms cancel exactly
+because $\sum_jc_j(\sigma)^2+c_2^2=1$ and $q+(1-q)=1$; no term counting is needed. The identity holds for a
+general field energy $V$ of the $M$ fields (not only $\frac1N\sum u(S_{k_1},S_{k_2})$) and every set $J$ of
+removed constraints. The bound (5.35) itself, which follows by Cauchy--Schwarz and the comparison of $R^t$
+with $R_{1,2}$, and (5.37) are not yet formalized.
+
+\emph{Hypotheses not in the book.} $V$ is bounded above with bounded first and diagonal second partial
+derivatives in the removed coordinates (the book has $|u|,|\partial u|,|\partial^2u|\le D$), $t,q\in[0,1]$, and
+for $k\in J$ the old row entries are integrable standard Gaussian coordinates of their law; this holds for the
+book's i.i.d.\ $\mathcal N(0,1)$ rows (\texttt{\_gaussianRows}). The entries of the rows outside $J$ may have any
+law.
+\end{remark}
+
 \section{The functional fixed point (Talagrand Section~5.4)}\label{sec:sg-tal:vstat-fixed-point}
 
 \begin{lemma}[Nearby tilts give nearby averages]\label{lem:sg-tal:vstat-tilt-perturbation}
