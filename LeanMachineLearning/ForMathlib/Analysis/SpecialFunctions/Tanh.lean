@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
@@ -18,7 +19,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 This file provides continuity and derivative identities for `Real.tanh` and `Real.tanh ^ 2`,
 together with second derivative bounds for the fixed-point analysis of the Sherrington-Kirkpatrick
-model (Talagrand Section 1.7).
+model (Talagrand Section 1.7). `Real.convexOn_log_cosh` and `Real.abs_log_cosh_sub_log_cosh_le`
+(convexity and the Lipschitz constant `1` of `log cosh`) are used for Lemma 4.5.1.
 -/
 
 @[expose] public section
@@ -225,6 +227,30 @@ theorem log_cosh_add_tanh_mul_sub_le_log_cosh (x y : ℝ) :
       exact monotone_tanh (interior_Iic (a := x) ▸ ht).le
   simp only [hu] at key
   linarith
+
+/-- **`log cosh` is convex** (its derivative `tanh` is increasing). -/
+theorem convexOn_log_cosh : ConvexOn ℝ univ fun x => Real.log (Real.cosh x) := by
+  refine Monotone.convexOn_univ_of_deriv (fun x => (hasDerivAt_log_cosh x).differentiableAt) ?_
+  rw [show deriv (fun x => Real.log (Real.cosh x)) = Real.tanh from
+    funext fun x => (hasDerivAt_log_cosh x).deriv]
+  exact monotone_tanh
+
+/-- **`log cosh` is `1`-Lipschitz:** `|log cosh x - log cosh y| ≤ |x - y|`, from the tangent lines
+and `|tanh| ≤ 1`. -/
+theorem abs_log_cosh_sub_log_cosh_le (x y : ℝ) :
+    |Real.log (Real.cosh x) - Real.log (Real.cosh y)| ≤ |x - y| := by
+  have h1 := log_cosh_add_tanh_mul_sub_le_log_cosh x y
+  have h2 := log_cosh_add_tanh_mul_sub_le_log_cosh y x
+  have hx : Real.tanh x * (x - y) ≤ |x - y| := by
+    refine (le_abs_self _).trans ?_
+    rw [abs_mul]
+    exact mul_le_of_le_one_left (abs_nonneg _) (Real.abs_tanh_lt_one x).le
+  have hy : Real.tanh y * (y - x) ≤ |x - y| := by
+    refine (le_abs_self _).trans ?_
+    rw [abs_mul, abs_sub_comm y]
+    exact mul_le_of_le_one_left (abs_nonneg _) (Real.abs_tanh_lt_one y).le
+  rw [abs_sub_le_iff]
+  constructor <;> nlinarith
 
 /-- `1 + x² / 2 ≤ cosh x`. -/
 theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ Real.cosh x := by

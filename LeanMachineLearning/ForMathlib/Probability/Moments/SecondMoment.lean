@@ -34,6 +34,8 @@ For a random vector `x : Ω → p → ℝ` with square-integrable coordinates an
 * `ProbabilityTheory.integral_mul_le_half_add`: AM-GM, `E[X Y] ≤ (E[X²] + E[Y²]) / 2`;
 * `ProbabilityTheory.abs_integral_mul_le_of_integral_sq_le`: Cauchy-Schwarz with explicit scales.
 * `ProbabilityTheory.norm_setIntegral_le_mul_of_integral_sq_le`: Cauchy-Schwarz on a small set.
+* `ProbabilityTheory.integral_mul_le_mul_integral_add_sqrt_sqrt_mul`: splitting off a rare event,
+  `E[F X] ≤ K₀ E F + (E χ)^{1/4} (E X⁴)^{1/4} (E F²)^{1/2}` when `X ≤ K₀` off `{χ = 1}`.
 * `ProbabilityTheory.variance_le_of_moment_errors`: control of variance from two moment errors.
 * `ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors`: the corresponding
   mean-square bound.
@@ -75,6 +77,33 @@ theorem integral_integral_sq_sub_integral_sq_eq_integral_variance
   refine ⟨(hsq.sub hmean).congr he, ?_⟩
   rw [← integral_sub hsq hmean]
   exact integral_congr_ae he
+
+section FiniteTwoReplica
+
+variable {α κ : Type*} [Finite α] [MeasurableSpace α] [MeasurableSingletonClass α]
+
+/-- **Two independent replicas of a finite probability.** The two-replica average of the overlap
+`∑_{k ∈ s} f_k(x¹) f_k(x²)` is the sum of the squared one-replica means. -/
+theorem integral_prod_sum_mul_eq_sum_sq_integral (μ : Measure α) [IsFiniteMeasure μ]
+    (s : Finset κ) (f : κ → α → ℝ) :
+    ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) = ∑ k ∈ s, (∫ a, f k a ∂μ) ^ 2 := by
+  rw [integral_finsetSum _ fun k _ => Integrable.of_finite]
+  exact Finset.sum_congr rfl fun k _ => by rw [integral_prod_mul, sq]
+
+/-- **Two-replica overlap bounds.** For a finite probability, the two-replica average of
+`∑_{k ∈ s} f_k(x¹) f_k(x²)` lies between `0` and the one-replica average of `∑_{k ∈ s} f_k²`
+(the difference is a sum of variances). -/
+theorem integral_prod_sum_mul_nonneg_and_le (μ : Measure α) [IsProbabilityMeasure μ]
+    (s : Finset κ) (f : κ → α → ℝ) :
+    0 ≤ ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) ∧
+      ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) ≤ ∫ a, ∑ k ∈ s, f k a ^ 2 ∂μ := by
+  rw [integral_prod_sum_mul_eq_sum_sq_integral,
+    integral_finsetSum _ fun k _ => Integrable.of_finite]
+  refine ⟨Finset.sum_nonneg fun k _ => sq_nonneg _, Finset.sum_le_sum fun k _ => ?_⟩
+  simpa only [Real.norm_eq_abs, sq_abs] using
+    sq_norm_integral_le_integral_sq_norm (MemLp.of_discrete (μ := μ) (p := 2) (f := f k))
+
+end FiniteTwoReplica
 
 end MeasureTheory
 
@@ -355,6 +384,70 @@ theorem sq_integral_mul_le_integral_sq_mul_integral_sq {X Y : Ω → ℝ} (hX : 
     (Real.sqrt_nonneg _) (Real.sq_sqrt hXi).ge (Real.sq_sqrt hYi).ge
   simpa only [sq_abs, mul_pow, Real.sq_sqrt hXi, Real.sq_sqrt hYi] using
     pow_le_pow_left₀ (abs_nonneg _) h 2
+
+/-- **Splitting off a rare event by Cauchy–Schwarz twice.** Let `F, X ≥ 0` with `F` square
+integrable and `X` in `L⁴` under a probability measure, and let `0 ≤ χ ≤ 1` (typically the
+indicator of a rare event) be such that `X ≤ K₀` wherever `χ < 1`. Then
+`E[F X] ≤ K₀ E F + (E χ)^{1/4} (E X⁴)^{1/4} (E F²)^{1/2}`. -/
+theorem integral_mul_le_mul_integral_add_sqrt_sqrt_mul [IsProbabilityMeasure μ] {F X χ : Ω → ℝ}
+    (hF0 : ∀ ω, 0 ≤ F ω) (hX0 : ∀ ω, 0 ≤ X ω) (hχ0 : ∀ ω, 0 ≤ χ ω) (hχ1 : ∀ ω, χ ω ≤ 1)
+    {K₀ : ℝ} (hK₀ : 0 ≤ K₀) (hXχ : ∀ ω, χ ω < 1 → X ω ≤ K₀) (hF : MemLp F 2 μ)
+    (hX : MemLp X 4 μ) (hχ : AEStronglyMeasurable χ μ) :
+    ∫ ω, F ω * X ω ∂μ ≤ K₀ * ∫ ω, F ω ∂μ +
+      √(√(∫ ω, χ ω ∂μ)) * √(√(∫ ω, X ω ^ 4 ∂μ)) * √(∫ ω, F ω ^ 2 ∂μ) := by
+  have hX2 : MemLp X 2 μ := hX.mono_exponent (by norm_num)
+  have hχX : MemLp (fun ω => χ ω * X ω) 2 μ :=
+    hX2.of_le (hχ.mul hX.aestronglyMeasurable) (ae_of_all _ fun ω => by
+      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_of_nonneg (hχ0 ω)]
+      exact mul_le_of_le_one_left (abs_nonneg _) (hχ1 ω))
+  have hχ2 : MemLp (fun ω => χ ω ^ 2) 2 μ :=
+    (memLp_const (1 : ℝ)).of_le (hχ.pow 2) (ae_of_all _ fun ω => by
+      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_one, abs_of_nonneg (sq_nonneg _)]
+      exact pow_le_one₀ (hχ0 ω) (hχ1 ω))
+  have hXsq : MemLp (fun ω => X ω ^ 2) 2 μ := by
+    refine (memLp_two_iff_integrable_sq (hX.aestronglyMeasurable.pow 2)).2 ?_
+    refine (hX.integrable_norm_pow (by norm_num)).congr (ae_of_all _ fun ω => ?_)
+    simp only [Real.norm_eq_abs, abs_of_nonneg (hX0 ω), Pi.pow_apply]
+    ring
+  have hFi : Integrable F μ := hF.integrable one_le_two
+  have hχi : Integrable χ μ := (memLp_const (1 : ℝ)).integrable one_le_two |>.mono' hχ
+    (ae_of_all _ fun ω => by rw [Real.norm_eq_abs, abs_of_nonneg (hχ0 ω)]; exact hχ1 ω)
+  have hpt : ∀ ω, F ω * X ω ≤ K₀ * F ω + F ω * (χ ω * X ω) := fun ω => by
+    by_cases h : χ ω < 1
+    · have h1 : F ω * X ω ≤ K₀ * F ω := by
+        rw [mul_comm K₀]; exact mul_le_mul_of_nonneg_left (hXχ ω h) (hF0 ω)
+      have h2 : 0 ≤ F ω * (χ ω * X ω) := mul_nonneg (hF0 ω) (mul_nonneg (hχ0 ω) (hX0 ω))
+      linarith
+    · have : χ ω = 1 := le_antisymm (hχ1 ω) (not_lt.1 h)
+      rw [this, one_mul]
+      nlinarith [hF0 ω]
+  have hsplit : ∫ ω, F ω * X ω ∂μ ≤ K₀ * ∫ ω, F ω ∂μ + ∫ ω, F ω * (χ ω * X ω) ∂μ := by
+    rw [← integral_const_mul K₀, ← integral_add (g := fun ω => F ω * (χ ω * X ω))
+      (hFi.const_mul K₀) (hF.integrable_mul hχX)]
+    exact integral_mono (hF.integrable_mul hX2) ((hFi.const_mul K₀).add
+      (hF.integrable_mul hχX)) hpt
+  have hI0 : 0 ≤ ∫ ω, χ ω ∂μ := integral_nonneg hχ0
+  have hX40 : 0 ≤ ∫ ω, X ω ^ 4 ∂μ := integral_nonneg fun ω => by positivity
+  -- `E (χ X)² ≤ (E χ)^{1/2} (E X⁴)^{1/2}`
+  have hχX2 : ∫ ω, (χ ω * X ω) ^ 2 ∂μ ≤ (√(√(∫ ω, χ ω ∂μ)) * √(√(∫ ω, X ω ^ 4 ∂μ))) ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt (Real.sqrt_nonneg _), Real.sq_sqrt (Real.sqrt_nonneg _)]
+    have h := abs_integral_mul_le_of_integral_sq_le hχ2 hXsq (Real.sqrt_nonneg _)
+      (Real.sqrt_nonneg _) (α := √(∫ ω, χ ω ∂μ)) (γ := √(∫ ω, X ω ^ 4 ∂μ)) ?_ ?_
+    · refine le_trans (le_of_eq ?_) ((le_abs_self _).trans h)
+      exact integral_congr_ae (ae_of_all _ fun ω => by ring)
+    · rw [Real.sq_sqrt hI0]
+      refine integral_mono (hχ2.integrable_sq) hχi fun ω => ?_
+      have h0 := hχ0 ω
+      have h1 := hχ1 ω
+      calc (χ ω ^ 2) ^ 2 = χ ω * χ ω ^ 3 := by ring
+        _ ≤ χ ω * 1 := mul_le_mul_of_nonneg_left (pow_le_one₀ h0 h1) h0
+        _ = χ ω := mul_one _
+    · rw [Real.sq_sqrt hX40]
+      exact le_of_eq (integral_congr_ae (ae_of_all _ fun ω => by ring))
+  have hCS := abs_integral_mul_le_of_integral_sq_le hF hχX (Real.sqrt_nonneg _)
+    (by positivity) (Real.sq_sqrt (integral_nonneg fun ω => sq_nonneg (F ω))).ge hχX2
+  refine hsplit.trans (add_le_add_right ((le_abs_self _).trans (hCS.trans_eq ?_)) _)
+  ring
 
 /-- **Cauchy-Schwarz on a small set:** if `μ S ≤ α²` and `E[‖X‖²] ≤ γ²`, then
 `‖∫_S X‖ ≤ α γ`. -/

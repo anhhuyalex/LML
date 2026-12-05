@@ -11,7 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOf
 /-!
 # Finite replica averages of a random tilted counting measure
 
-Measurability, bounded Lp membership and finite-sum linearity for parameter-dependent
+Measurability, continuity, bounded Lp membership and finite-sum linearity for parameter-dependent
 finite Gibbs expectations. Neither the energy nor the observable is required to
 be Gaussian. Replica types may be empty. No model-specific definition is introduced.
 -/
@@ -86,6 +86,21 @@ theorem measurable_integral_pi_count_tilted [Finite α] [Fintype R] {g : Ω → 
       (hg (σ r)).exp.div (Finset.measurable_fun_sum _ fun a _ => (hg a).exp)).mul (hΘ σ)
 
 end Parameter
+
+/-- **A finite replica average is continuous in a parameter** when the energy and the observable
+are: by `integral_pi_count_tilted` it is a finite sum of products of Gibbs weights and values of the
+observable. -/
+theorem continuous_integral_pi_count_tilted {T : Type*} [TopologicalSpace T] [Finite α]
+    [Nonempty α] [Fintype R] {g : T → α → ℝ} (hg : ∀ a, Continuous fun p => g p a)
+    {Θ : T → (R → α) → ℝ} (hΘ : ∀ σ, Continuous fun p => Θ p σ) :
+    Continuous fun p => ∫ σ, Θ p σ ∂(Measure.pi fun _ : R => Measure.count.tilted (g p)) := by
+  have := Fintype.ofFinite α
+  classical
+  simp_rw [integral_pi_count_tilted]
+  exact continuous_finsetSum _ fun σ _ => (continuous_finsetProd _ fun r _ =>
+    (Real.continuous_exp.comp (hg (σ r))).div
+      (continuous_finsetSum _ fun a _ => Real.continuous_exp.comp (hg a)) fun p =>
+      (Finset.sum_pos (fun a _ => Real.exp_pos _) Finset.univ_nonempty).ne').mul (hΘ σ)
 
 /-- An `L^p` envelope for a random finite Gibbs observable also dominates its replica
 average. The disorder measure need not be finite and the envelope need not be constant. -/

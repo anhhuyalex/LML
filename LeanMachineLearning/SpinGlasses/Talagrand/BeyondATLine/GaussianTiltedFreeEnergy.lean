@@ -40,41 +40,16 @@ section Finite
 variable {α : Type*} [Fintype α] [Nonempty α]
 
 /-- **Convexity of the log-partition function in a tilt parameter.**  For weights `exp (d x)` and
-an observable `b`, `s ↦ log ∑ₓ exp (d x + s b x)` is convex (Hölder's inequality, here in the form
-of `Real.inner_le_Lp_mul_Lq` for the conjugate exponents `θ₁⁻¹, θ₂⁻¹`; the measure-theoretic
-version is `ProbabilityTheory.convexOn_cgf`). -/
+an observable `b`, `s ↦ log ∑ₓ exp (d x + s b x)` is convex: the counting-measure case of
+`MeasureTheory.convexOn_log_integral_exp` (Hölder's inequality). -/
 theorem convexOn_log_sum_exp_add_mul (d b : α → ℝ) :
     ConvexOn ℝ Set.univ (fun s => Real.log (∑ x, Real.exp (d x + s * b x))) := by
-  refine ⟨convex_univ, fun s _ t _ θ₁ θ₂ h₁ h₂ h12 => ?_⟩
-  have hZ : ∀ r : ℝ, 0 < ∑ x, Real.exp (d x + r * b x) := fun r =>
-    Finset.sum_pos (fun x _ => Real.exp_pos _) Finset.univ_nonempty
-  simp only [smul_eq_mul]
-  rcases h₁.eq_or_lt with rfl | h₁'
-  · obtain rfl : θ₂ = 1 := by linarith
-    simp
-  rcases h₂.eq_or_lt with rfl | h₂'
-  · obtain rfl : θ₁ = 1 := by linarith
-    simp
-  have hp := Real.HolderConjugate.inv_inv h₁' h₂' h12
-  have key := Real.inner_le_Lp_mul_Lq (univ : Finset α)
-    (fun x => Real.exp (θ₁ * (d x + s * b x))) (fun x => Real.exp (θ₂ * (d x + t * b x))) hp
-  have e1 : ∀ x, Real.exp (θ₁ * (d x + s * b x)) * Real.exp (θ₂ * (d x + t * b x)) =
-      Real.exp (d x + (θ₁ * s + θ₂ * t) * b x) := fun x => by
-    rw [← Real.exp_add]; congr 1
-    have : θ₂ = 1 - θ₁ := by linarith
-    subst this; ring
-  have e2 : ∀ x, |Real.exp (θ₁ * (d x + s * b x))| ^ θ₁⁻¹ = Real.exp (d x + s * b x) := fun x => by
-    rw [abs_of_pos (Real.exp_pos _), ← Real.exp_mul]; congr 1; field_simp
-  have e3 : ∀ x, |Real.exp (θ₂ * (d x + t * b x))| ^ θ₂⁻¹ = Real.exp (d x + t * b x) := fun x => by
-    rw [abs_of_pos (Real.exp_pos _), ← Real.exp_mul]; congr 1; field_simp
-  simp only [e1, e2, e3, one_div, inv_inv] at key
-  calc Real.log (∑ x, Real.exp (d x + (θ₁ * s + θ₂ * t) * b x))
-      ≤ Real.log ((∑ x, Real.exp (d x + s * b x)) ^ θ₁ * (∑ x, Real.exp (d x + t * b x)) ^ θ₂) :=
-        Real.log_le_log (sum_pos (fun x _ => Real.exp_pos _) univ_nonempty) key
-    _ = θ₁ * Real.log (∑ x, Real.exp (d x + s * b x)) +
-          θ₂ * Real.log (∑ x, Real.exp (d x + t * b x)) := by
-        rw [Real.log_mul (Real.rpow_pos_of_pos (hZ s) _).ne' (Real.rpow_pos_of_pos (hZ t) _).ne',
-          Real.log_rpow (hZ s), Real.log_rpow (hZ t)]
+  let _ : MeasurableSpace α := ⊤
+  have := convexOn_log_integral_exp (μ := Measure.count) (Φ := fun s x => d x + s * b x)
+    convex_univ (fun x => (convexOn_const (d x) convex_univ).add
+      ((LinearMap.lsmul ℝ ℝ).flip (b x) |>.convexOn convex_univ))
+    (fun _ _ => .of_discrete) (fun _ _ => .of_finite)
+  simpa using this
 
 /-- **Lower bound by a set where the tilt is large.**  If `m ≤ s b x` on a nonempty set `T`, the
 log-partition function of the tilted energy exceeds that of `f` by at least `m` plus the log of the

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.HasLaw
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Independent uniform group elements multiplied by a pivot
@@ -31,11 +32,6 @@ multiplies by `x (c j)`, so it preserves the product measure `Measure.pi fun _ =
 open MeasureTheory ProbabilityTheory
 
 namespace MeasureTheory
-
-/-- Points of the group of units are measurable when points of the monoid are. -/
-instance Units.instMeasurableSingletonClass {M : Type*} [Monoid M] [MeasurableSpace M]
-    [MeasurableSingletonClass M] : MeasurableSingletonClass Mˣ :=
-  ⟨fun g => ⟨{(g : M)}, measurableSet_singleton _, by ext x; simp [Units.ext_iff]⟩⟩
 
 /-- A bijection of a countable space with measurable singletons preserves every measure that is
 constant on points. -/

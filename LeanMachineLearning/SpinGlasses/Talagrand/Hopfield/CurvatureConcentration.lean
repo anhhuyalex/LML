@@ -28,6 +28,8 @@ Section 4.5 and Exercise 4.1.3.
   radius `m / (L (1 + log β))` in `(4.35)` to `m / (L √β)` in `(4.125)`.
 * `SpinGlasses.exists_const_measureReal_not_maurey_closedBall_sqrt_le`: the Section 4.5 `(4.129)`
   Maurey moment bound on the tilted measure over the `(4.125)` ball.
+* `SpinGlasses.sum_filter_ne_sq_le_norm_sq`, `SpinGlasses.abs_sum_filter_ne_sq_sub_le_of_norm_le`:
+  `U_{1,1} ≤ ‖z‖²`, and `U_{1,1}` is `2 R`-Lipschitz on the ball of radius `R`.
 * `SpinGlasses.measureReal_not_maurey_univ_le_of_beta_lt_one`: the Exercise 4.1.3 global
   concavity and Maurey moment bound on `Set.univ` for `0 < β < 1`.
 -/
@@ -195,7 +197,7 @@ universe u v w
 
 /-- **Theorem 4.2.2 restricted to the Section 4.5 ball `(4.125)`** (`closedBall (m e_{k₀})
 (m / (L √β))`), using `1 + log β ≤ 2 √β`. -/
-theorem exists_const_not_concaveOn_closedBall_sqrt_le : ∃ L : ℝ, 0 < L ∧ ∀ β : ℝ, 1 < β →
+theorem exists_const_not_concaveOn_closedBall_sqrt_le : ∃ L : ℝ, 1 ≤ L ∧ ∀ β : ℝ, 1 < β →
     ∃ κ' : ℝ, 0 < κ' ∧ ∀ h m : ℝ, 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
     ∃ K : ℝ, 0 < K ∧ ∀ (Ω : Type u) [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
       (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
@@ -210,7 +212,7 @@ theorem exists_const_not_concaveOn_closedBall_sqrt_le : ∃ L : ℝ, 0 < L ∧ �
                 EuclideanSpace ℝ κ), z⟫ + h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2 +
               κ' * Fintype.card ι * ‖z‖ ^ 2} ≤ K * Real.exp (-((Fintype.card ι : ℝ) / K)) := by
   obtain ⟨L, hL0, hThm⟩ := exists_const_not_concaveOn_closedBall_le
-  refine ⟨max 2 (2 * L), by positivity, fun β hβ => ?_⟩
+  refine ⟨max 2 (2 * L), le_max_of_le_left one_le_two, fun β hβ => ?_⟩
   obtain ⟨κ', hκ', hrest⟩ := hThm β hβ
   refine ⟨κ', hκ', fun h m hh hm hroot => ?_⟩
   obtain ⟨K, hK0, hprob⟩ := hrest h m hh hm hroot
@@ -274,11 +276,12 @@ private theorem norm_sq_offPivotProj_eq {κ : Type*} [Fintype κ] [DecidableEq �
 `(4.125), (4.128)--(4.129)`.**
 For `β > 1` and `M ≤ m⁴ N / (L β)` (`N > 0`), with overwhelming probability `1 - K exp (-N / K)`,
 on the `(4.125)` ball `B = closedBall (m e_{k₀}) (m / (L √β))`, every tilt
-`ψ z + λ N ∑_{k ≠ k₀} z_k²` with `0 ≤ λ ≤ κ' / 2` satisfies the `(4.129)` `2 k`-moment bound
+`ψ z + λ N ∑_{k ≠ k₀} z_k² + ⟪u, z⟫` with `0 ≤ λ ≤ κ' / 2` and any `u` satisfies the `(4.129)`
+`2 k`-moment bound
 `∫ (f - ∫ f) ^ (2 k) ≤ 4 (16 k A² / (κ' N)) ^ k` for all `A`-Lipschitz `f` on `B` (in particular
 for `U_{1,1}(z) = ∑_{k ≠ k₀} z_k²` with `A = 4`, giving `4 (256 k / (κ' N)) ^ k`). -/
 theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
-    ∃ L : ℝ, 0 < L ∧ ∀ β : ℝ, 1 < β → ∃ κ' : ℝ, 0 < κ' ∧ ∀ h m : ℝ, 0 ≤ h → 0 < m →
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ β : ℝ, 1 < β → ∃ κ' : ℝ, 0 < κ' ∧ ∀ h m : ℝ, 0 ≤ h → 0 < m →
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧ ∀ (Ω : Type u) [MeasurableSpace Ω]
       (P : Measure Ω) [IsProbabilityMeasure P] (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ]
       [DecidableEq κ] (k₀ : κ) (ζ : ι × κ → Ω → ℤˣ),
@@ -287,7 +290,7 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       P.real {ω | ¬ ∀ (t : ℝ), 0 ≤ t → t ≤ κ' / 2 →
-        ∀ (f : EuclideanSpace ℝ κ → ℝ) (A : ℝ), 0 ≤ A →
+        ∀ (u : EuclideanSpace ℝ κ) (f : EuclideanSpace ℝ κ → ℝ) (A : ℝ), 0 ≤ A →
         (∀ x ∈ Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β)),
           ∀ y ∈ Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β)),
             |f x - f y| ≤ A * ‖x - y‖) →
@@ -297,7 +300,7 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
           Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β))
         let μ : Measure (EuclideanSpace ℝ κ) := (volume.restrict B).tilted fun z =>
           ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2 +
-            t * Fintype.card ι * ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2
+            t * Fintype.card ι * ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 + ⟪u, z⟫
         Integrable (fun x => (f x - ∫ y, f y ∂μ) ^ (2 * k)) μ ∧
           ∫ x, (f x - ∫ y, f y ∂μ) ^ (2 * k) ∂μ ≤
             4 * (16 * k * A ^ 2 / (κ' * Fintype.card ι)) ^ k} ≤
@@ -313,7 +316,7 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
   intro ω hω
   by_contra hgood
   rw [Set.mem_ofPred_eq, not_not] at hgood
-  refine hω fun t ht htκ f A hA hlip k => ?_
+  refine hω fun t ht htκ u f A hA hlip k => ?_
   set η : ι → EuclideanSpace ℝ κ := fun i => WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ)
   set r : ℝ := m / (L * Real.sqrt β)
   set B : Set (EuclideanSpace ℝ κ) :=
@@ -325,22 +328,47 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
   have hNpos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have hκN : 0 < κ' * Fintype.card ι := mul_pos hκ' hNpos
   have hint := integrableOn_exp_sum_log_cosh_add_linear_norm_sq_of_subset_closedBall
-    (μ₀ := volume) η β (fun _ => h) (offPivotProj k₀) (norm_offPivotProj_le k₀) 0
+    (μ₀ := volume) η β (fun _ => h) (offPivotProj k₀) (norm_offPivotProj_le k₀) u
     (β * Fintype.card ι) (t * Fintype.card ι) (c := m • EuclideanSpace.single k₀ (1 : ℝ)) (R := r)
     Set.Subset.rfl
   have hkey := integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume) hBmeas hBvol η
-    (fun _ => h) (offPivotProj k₀) (norm_offPivotProj_le k₀) 0
+    (fun _ => h) (offPivotProj k₀) (norm_offPivotProj_le k₀) u
     (mul_nonneg ht (Nat.cast_nonneg _))
     (mul_le_mul_of_nonneg_right htκ (Nat.cast_nonneg _))
     (show κ' / 2 * Fintype.card ι < κ' * Fintype.card ι by nlinarith)
     (by simpa [mul_assoc] using hgood) hint hA hlip k
-  simp only [norm_sq_offPivotProj_eq k₀, inner_zero_left, add_zero] at hkey
+  simp only [norm_sq_offPivotProj_eq k₀] at hkey
   refine ⟨hkey.1, hkey.2.trans_eq ?_⟩
   congr 2
   have : κ' * (Fintype.card ι : ℝ) - κ' / 2 * Fintype.card ι = κ' * Fintype.card ι / 2 := by ring
   rw [this]
   field_simp
   ring
+
+/-- `U_{1,1}(z) = ∑_{k ≠ k₀} z_k² ≤ ‖z‖²`. -/
+theorem sum_filter_ne_sq_le_norm_sq {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
+    (z : EuclideanSpace ℝ κ) : ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 ≤ ‖z‖ ^ 2 := by
+  rw [← norm_sq_offPivotProj_eq k₀]
+  exact pow_le_pow_left₀ (norm_nonneg _) (norm_offPivotProj_le k₀ z) 2
+
+/-- **`U_{1,1}` is `2 R`-Lipschitz on the ball of radius `R`:** if `‖x‖, ‖y‖ ≤ R` then
+`|U_{1,1}(x) - U_{1,1}(y)| ≤ 2 R ‖x - y‖`, where `U_{1,1}(z) = ∑_{k ≠ k₀} z_k²`. -/
+theorem abs_sum_filter_ne_sq_sub_le_of_norm_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (k₀ : κ) {R : ℝ} {x y : EuclideanSpace ℝ κ} (hx : ‖x‖ ≤ R) (hy : ‖y‖ ≤ R) :
+    |∑ j ∈ Finset.univ.filter (· ≠ k₀), x j ^ 2 -
+        ∑ j ∈ Finset.univ.filter (· ≠ k₀), y j ^ 2| ≤ 2 * R * ‖x - y‖ := by
+  have hlin := abs_norm_sq_linear_sub_le (offPivotProj k₀) (norm_offPivotProj_le k₀) x y
+  rw [norm_sq_offPivotProj_eq k₀, norm_sq_offPivotProj_eq k₀] at hlin
+  exact hlin.trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _))
+
+/-- The ball `closedBall (m e_{k₀}) r` (the ball `(4.125)` for `r = m / (L √β)`) lies in
+`closedBall 0 (|m| + r)`. -/
+theorem closedBall_smul_single_subset_closedBall_zero {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (k₀ : κ) (m r : ℝ) :
+    Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r ⊆ Metric.closedBall 0 (|m| + r) :=
+  Metric.closedBall_subset_closedBall' (by
+    rw [dist_zero_right, norm_smul, PiLp.norm_single, norm_one, mul_one, Real.norm_eq_abs,
+      add_comm])
 
 /-- On a closed ball `closedBall (m e_{k₀}) r` with `|m| ≤ 1` and `r ≤ 1` (in particular the
 `(4.125)` ball when `m < 1` and `L ≥ 2`, `β > 1`), `U_{1,1}(z) = ∑_{k ≠ k₀} z_k²` is `4`-Lipschitz
@@ -353,23 +381,10 @@ theorem abs_sum_filter_ne_sq_sub_le_of_mem_closedBall {κ : Type*} [Fintype κ] 
     |∑ j ∈ Finset.univ.filter (· ≠ k₀), x j ^ 2 -
         ∑ j ∈ Finset.univ.filter (· ≠ k₀), y j ^ 2| ≤ 4 * ‖x - y‖ := by
   have hbound : ∀ z ∈ Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r, ‖z‖ ≤ 2 :=
-    fun z hz => by
-      have hdist : ‖z - m • EuclideanSpace.single k₀ (1 : ℝ)‖ ≤ r := by
-        simpa [Metric.mem_closedBall, dist_eq_norm] using hz
-      have hsingle : ‖(EuclideanSpace.single k₀ (1 : ℝ) : EuclideanSpace ℝ κ)‖ = 1 := by
-        rw [PiLp.norm_single, norm_one]
-      have hcenter : ‖m • EuclideanSpace.single k₀ (1 : ℝ)‖ = |m| := by
-        rw [norm_smul, Real.norm_eq_abs, hsingle, mul_one]
-      calc ‖z‖ = ‖(z - m • EuclideanSpace.single k₀ (1 : ℝ)) +
-            m • EuclideanSpace.single k₀ (1 : ℝ)‖ := by abel_nf
-        _ ≤ ‖z - m • EuclideanSpace.single k₀ (1 : ℝ)‖ +
-            ‖m • EuclideanSpace.single k₀ (1 : ℝ)‖ := norm_add_le _ _
-        _ ≤ r + |m| := add_le_add hdist hcenter.le
-        _ ≤ 2 := by linarith
-  have hlin := abs_norm_sq_linear_sub_le (offPivotProj k₀) (norm_offPivotProj_le k₀) x y
-  rw [norm_sq_offPivotProj_eq k₀, norm_sq_offPivotProj_eq k₀] at hlin
-  exact hlin.trans (mul_le_mul_of_nonneg_right (by linarith [hbound x hx, hbound y hy])
-    (norm_nonneg _))
+    fun z hz => (mem_closedBall_zero_iff.1
+      (closedBall_smul_single_subset_closedBall_zero k₀ m r hz)).trans (by linarith)
+  simpa [show (2 : ℝ) * 2 = 4 by norm_num] using
+    abs_sum_filter_ne_sq_sub_le_of_norm_le k₀ (hbound x hx) (hbound y hy)
 
 /-- **Exercise 4.1.3 curvature and Maurey moment consumer of Theorem 4.2.4 (`0 < β < 1`).**
 For `0 < β < 1`, `M ≤ (1 - β)² N / 819200` and `N > 0`, except with probability at most

@@ -106,6 +106,24 @@ theorem integral_count_tilted_fin_snoc_cavity_units (N : ℕ)
     ∂(Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1) = _
   exact integral_count_tilted_cavity_units A L fun ρ ε => f (Fin.snoc ρ ε)
 
+/-- **Distinguished-site form of the finite Gibbs cavity identity.** The same identity as
+`integral_count_tilted_fin_snoc_cavity_units` for configurations on `Option ι`, the extra site being
+`none`; `fun o => o.elim ε ρ` is the configuration equal to `ρ` on the old sites and to `ε` at the
+new one. -/
+theorem integral_count_tilted_option_cavity_units {ι : Type*} [Finite ι]
+    (A L : (ι → ℤˣ) → ℝ) (f : (Option ι → ℤˣ) → ℝ) :
+    ∫ σ, f σ ∂(Measure.count.tilted fun σ : Option ι → ℤˣ =>
+      A (fun i => σ (some i)) + (σ none : ℝ) * L (fun i => σ (some i))) =
+      (∫ ρ, (f (fun o => o.elim 1 ρ) * Real.exp (L ρ) +
+          f (fun o => o.elim (-1) ρ) * Real.exp (-L ρ)) / 2 ∂(Measure.count.tilted A)) /
+        (∫ ρ, Real.cosh (L ρ) ∂(Measure.count.tilted A)) := by
+  let e : ((ι → ℤˣ) × ℤˣ) ≃ (Option ι → ℤˣ) :=
+    (Equiv.prodComm _ _).trans (Equiv.piOptionEquivProd (β := fun _ => ℤˣ)).symm
+  have he : ∀ x, e x = fun o => o.elim x.2 x.1 := fun x => funext fun o => by cases o <;> rfl
+  rw [integral_count_tilted_equiv e _ f]
+  simp only [he, Option.elim_none, Option.elim_some]
+  exact integral_count_tilted_cavity_units A L fun ρ ε => f fun o => o.elim ε ρ
+
 /-- **Cavity formula for an observable of the old spins.**  The Gibbs average of a function of the
 first `N` spins in the `(N+1)`-spin system with last-spin field `L` is the `cosh L`-weighted average
 over the old Gibbs measure, divided by `⟨cosh L⟩`.  For `φ = 1` it is trivial, for

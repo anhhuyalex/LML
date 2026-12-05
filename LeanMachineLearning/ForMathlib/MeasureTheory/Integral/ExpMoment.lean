@@ -44,6 +44,82 @@ theorem Real.exp_neg_le_natCast_div_pow {B : ℝ} (hB : 0 < B) (k : ℕ) :
   rw [div_pow, le_div_iff₀ (pow_pos hB k), Real.exp_neg]
   rwa [inv_mul_le_iff₀ (Real.exp_pos _), mul_comm]
 
+/-- `exp (-B) ≤ √(k / B) ^ k` for `B > 0`: from `exp (-B) ≤ (k / B) ^ k` when `k / B ≤ 1`, and
+`exp (-B) ≤ 1` otherwise. This puts an exponentially small error in the form
+`(K k / N) ^ (k / 2)`. -/
+theorem Real.exp_neg_le_sqrt_natCast_div_pow {B : ℝ} (hB : 0 < B) (k : ℕ) :
+    Real.exp (-B) ≤ √((k : ℝ) / B) ^ k := by
+  rcases le_or_gt ((k : ℝ) / B) 1 with h | h
+  · refine (Real.exp_neg_le_natCast_div_pow hB k).trans (pow_le_pow_left₀ (by positivity) ?_ k)
+    have h0 : 0 ≤ (k : ℝ) / B := by positivity
+    calc (k : ℝ) / B = √((k : ℝ) / B) * √((k : ℝ) / B) := (Real.mul_self_sqrt h0).symm
+      _ ≤ √((k : ℝ) / B) * 1 := by gcongr; exact Real.sqrt_le_one.2 h
+      _ = _ := mul_one _
+  · calc Real.exp (-B) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+      _ ≤ √((k : ℝ) / B) ^ k := one_le_pow₀ (Real.one_le_sqrt.2 h.le)
+
+/-- **An exponentially rare bad event in the form `(K k / N) ^ (k / 2)`:** for `D ≥ 1`, `N > 0` and
+`k ≥ 1`, `(b²) ^ k * (D * exp (-(N / D))) ≤ √(b⁴ D³ k / N) ^ k`. -/
+theorem Real.sq_pow_mul_exp_neg_le_sqrt_pow (b : ℝ) {D N : ℝ} (hD : 1 ≤ D) (hN : 0 < N) {k : ℕ}
+    (hk : 1 ≤ k) : (b ^ 2) ^ k * (D * Real.exp (-(N / D))) ≤ √(b ^ 4 * D ^ 3 * k / N) ^ k := by
+  have hD0 : 0 < D := zero_lt_one.trans_le hD
+  have hexp := Real.exp_neg_le_sqrt_natCast_div_pow (div_pos hN hD0) k
+  rw [show (k : ℝ) / (N / D) = D * k / N by field_simp] at hexp
+  calc (b ^ 2) ^ k * (D * Real.exp (-(N / D))) ≤ (b ^ 2) ^ k * (D ^ k * √(D * k / N) ^ k) := by
+        gcongr
+        exact le_self_pow₀ hD (by omega)
+    _ = √(b ^ 4 * D ^ 3 * k / N) ^ k := by
+        rw [← mul_pow, ← mul_pow]
+        congr 1
+        rw [show b ^ 4 * D ^ 3 * k / N = (b ^ 2 * D) ^ 2 * (D * k / N) by ring,
+          Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)]
+        ring
+
+/-- **A moment bound in the form `(K k / N) ^ (k / 2)`** from a bound `(a k / N) ^ k` off an
+exponentially rare event of probability `≤ D exp (-(N / D))` and the deterministic bound `(b²) ^ k`.
+If `E ≤ (a k / N) ^ k + (b²) ^ k * (D exp (-(N / D)))` and `E ≤ (b²) ^ k` then
+`E ≤ √((2 (a b² + b⁴ D³) + a b²) k / N) ^ k`: the first bound is used when `a k / N ≤ b²`, the
+second otherwise. -/
+theorem Real.le_sqrt_pow_of_le_pow_add_sq_pow_mul_exp {E a b D N : ℝ} (ha : 0 ≤ a) (hD : 1 ≤ D)
+    (hN : 0 < N) {k : ℕ} (hk : 1 ≤ k)
+    (h₁ : E ≤ (a * k / N) ^ k + (b ^ 2) ^ k * (D * Real.exp (-(N / D))))
+    (h₂ : E ≤ (b ^ 2) ^ k) : E ≤ √((2 * (a * b ^ 2 + b ^ 4 * D ^ 3) + a * b ^ 2) * k / N) ^ k := by
+  have hD0 : 0 ≤ D := zero_le_one.trans hD
+  have hkN : 0 ≤ (k : ℝ) / N := by positivity
+  set K := 2 * (a * b ^ 2 + b ^ 4 * D ^ 3) + a * b ^ 2 with hK
+  rcases le_or_gt (a * k / N) (b ^ 2) with hsmall | hlarge
+  · have hfirst : (a * k / N) ^ k ≤ √(a * b ^ 2 * k / N) ^ k := by
+      gcongr
+      rw [Real.le_sqrt (by positivity) (by positivity)]
+      calc (a * k / N) ^ 2 = (a * k / N) * (a * k / N) := sq _
+        _ ≤ (a * k / N) * b ^ 2 := mul_le_mul_of_nonneg_left hsmall (by positivity)
+        _ = a * b ^ 2 * k / N := by ring
+    refine h₁.trans ((add_le_add hfirst (Real.sq_pow_mul_exp_neg_le_sqrt_pow b hD hN hk)).trans
+      ((pow_add_pow_le (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (by omega)).trans ?_))
+    gcongr
+    rw [Real.le_sqrt (by positivity) (by positivity)]
+    have e1 := Real.sq_sqrt (show 0 ≤ a * b ^ 2 * k / N by positivity)
+    have e2 := Real.sq_sqrt (show 0 ≤ b ^ 4 * D ^ 3 * k / N by positivity)
+    have hlin : 2 * (a * b ^ 2 * k / N + b ^ 4 * D ^ 3 * k / N) ≤ K * k / N := by
+      rw [hK, show 2 * (a * b ^ 2 * k / N + b ^ 4 * D ^ 3 * k / N) =
+        2 * (a * b ^ 2 + b ^ 4 * D ^ 3) * (k / N) by ring, mul_div_assoc]
+      exact mul_le_mul_of_nonneg_right (by nlinarith [sq_nonneg b]) hkN
+    refine le_trans ?_ hlin
+    nlinarith [sq_nonneg (√(a * b ^ 2 * k / N) - √(b ^ 4 * D ^ 3 * k / N))]
+  · refine h₂.trans ?_
+    calc (b ^ 2) ^ k = √(b ^ 4) ^ k := by
+          rw [show b ^ 4 = (b ^ 2) ^ 2 by ring, Real.sqrt_sq (sq_nonneg _)]
+      _ ≤ √(b ^ 2 * (a * k / N)) ^ k := by
+          gcongr
+          rw [show b ^ 4 = b ^ 2 * b ^ 2 by ring]
+          exact mul_le_mul_of_nonneg_left hlarge.le (sq_nonneg _)
+      _ ≤ √(K * k / N) ^ k := by
+          gcongr
+          rw [show b ^ 2 * (a * k / N) = a * b ^ 2 * (k / N) by ring, mul_div_assoc]
+          refine mul_le_mul_of_nonneg_right ?_ hkN
+          rw [hK]; nlinarith [sq_nonneg b, show 0 ≤ b ^ 4 * D ^ 3 by positivity,
+            show 0 ≤ a * b ^ 2 by positivity]
+
 /-- `exp (-B) * z ^ (2 k) ≤ (z ^ 2 * k / B) ^ k` for `B > 0` and every real `z`: the exponential
 decay absorbs an even power. -/
 theorem Real.exp_neg_mul_pow_two_mul_le {B : ℝ} (hB : 0 < B) (z : ℝ) (k : ℕ) :

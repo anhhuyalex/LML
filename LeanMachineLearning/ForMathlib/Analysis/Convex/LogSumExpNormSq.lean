@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.Convex.Mul
 public import Mathlib.Analysis.Normed.Module.Convex
 
@@ -17,7 +16,9 @@ For a finite family of maps `M s : V → E` between real normed spaces, preservi
 combinations (e.g. affine maps), and `γ ≥ 0`, the
 function `X ↦ log ∑ s, exp (γ ‖M s X‖²)` (the restricted pressure of the Hopfield model) has
 
-* convex sublevel sets (`convex_setOf_log_sum_exp_norm_sq_le`), and
+* convexity (`convexOn_log_sum_exp_norm_sq`, a case of `MeasureTheory.convexOn_log_integral_exp`
+  for the counting measure) and hence convex sublevel sets (`convex_setOf_log_sum_exp_norm_sq_le`),
+  and
 * Lipschitz dependence on the vectors `M s X` on the set where they are bounded by `R`
   (`abs_log_sum_exp_norm_sq_sub_le`): the constant is `2 γ R δ` when the vectors move by `δ`.
 
@@ -37,46 +38,31 @@ theorem norm_add_smul_sq_le (a b : E) {l : ℝ} (h0 : 0 ≤ l) (h1 : l ≤ 1) :
   simpa using ((convexOn_univ_norm (E := E)).pow (fun _ _ => norm_nonneg _) 2).2
     (Set.mem_univ a) (Set.mem_univ b) h0 (sub_nonneg.2 h1) (by ring)
 
-/-- `exp (γ ‖·‖²)` is convex along segments. -/
-theorem exp_mul_norm_sq_add_smul_le (a b : E) {γ l : ℝ} (hγ : 0 ≤ γ) (h0 : 0 ≤ l) (h1 : l ≤ 1) :
-    Real.exp (γ * ‖l • a + (1 - l) • b‖ ^ 2) ≤
-      l * Real.exp (γ * ‖a‖ ^ 2) + (1 - l) * Real.exp (γ * ‖b‖ ^ 2) := by
-  calc Real.exp (γ * ‖l • a + (1 - l) • b‖ ^ 2)
-      ≤ Real.exp (l * (γ * ‖a‖ ^ 2) + (1 - l) * (γ * ‖b‖ ^ 2)) := by
-        refine Real.exp_le_exp.2 ?_
-        have := mul_le_mul_of_nonneg_left (norm_add_smul_sq_le a b h0 h1) hγ
-        linarith
-    _ ≤ l * Real.exp (γ * ‖a‖ ^ 2) + (1 - l) * Real.exp (γ * ‖b‖ ^ 2) := by
-        simpa using convexOn_exp.2 (Set.mem_univ (γ * ‖a‖ ^ 2)) (Set.mem_univ (γ * ‖b‖ ^ 2)) h0
-          (sub_nonneg.2 h1) (by ring)
+/-- **Convexity of the restricted pressure.** Let each `M s` preserve convex combinations (for
+instance an affine map) and `γ ≥ 0`. Then `X ↦ log ∑ s, exp (γ ‖M s X‖²)` is convex: the
+counting-measure case of `MeasureTheory.convexOn_log_integral_exp`, since each exponent is a convex
+function of `X`. -/
+theorem convexOn_log_sum_exp_norm_sq [Fintype α] [Nonempty α] (M : α → V → E)
+    (hM : ∀ s X Y (p : ℝ), M s (p • X + (1 - p) • Y) = p • M s X + (1 - p) • M s Y)
+    {γ : ℝ} (hγ : 0 ≤ γ) :
+    ConvexOn ℝ Set.univ fun X => Real.log (∑ s, Real.exp (γ * ‖M s X‖ ^ 2)) := by
+  let _ : MeasurableSpace α := ⊤
+  have := MeasureTheory.convexOn_log_integral_exp (μ := .count)
+    (Φ := fun X s => γ * ‖M s X‖ ^ 2) convex_univ (fun s => ⟨convex_univ,
+      fun X _ Y _ p q hp hq hpq => by
+        obtain rfl : q = 1 - p := by linarith
+        simp only [smul_eq_mul, hM]
+        nlinarith [mul_le_mul_of_nonneg_left (norm_add_smul_sq_le (M s X) (M s Y) hp
+          (by linarith)) hγ]⟩)
+    (fun _ _ => .of_discrete) (fun _ _ => .of_finite)
+  simpa using this
 
-/-- **Convex sublevel sets of the restricted pressure.** Let each `M s` preserve convex
-combinations (for instance an affine map) and `γ ≥ 0`. Then each sublevel set of
-`X ↦ log ∑ s, exp (γ ‖M s X‖²)` is convex. -/
+/-- **Convex sublevel sets of the restricted pressure** (`convexOn_log_sum_exp_norm_sq`). -/
 theorem convex_setOf_log_sum_exp_norm_sq_le [Fintype α] [Nonempty α] (M : α → V → E)
     (hM : ∀ s X Y (p : ℝ), M s (p • X + (1 - p) • Y) = p • M s X + (1 - p) • M s Y)
     {γ : ℝ} (hγ : 0 ≤ γ) (a : ℝ) :
     Convex ℝ {X : V | Real.log (∑ s, Real.exp (γ * ‖M s X‖ ^ 2)) ≤ a} := by
-  have hpos : ∀ X : V, 0 < ∑ s, Real.exp (γ * ‖M s X‖ ^ 2) := fun X =>
-    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hset : {X : V | Real.log (∑ s, Real.exp (γ * ‖M s X‖ ^ 2)) ≤ a} =
-      {X : V | ∑ s, Real.exp (γ * ‖M s X‖ ^ 2) ≤ Real.exp a} := by
-    ext X
-    exact Real.log_le_iff_le_exp (hpos X)
-  rw [hset]
-  intro X hX Y hY p q hp hq hpq
-  have hq' : q = 1 - p := by linarith
-  subst hq'
-  simp only [Set.mem_ofPred_eq] at hX hY ⊢
-  calc ∑ s, Real.exp (γ * ‖M s (p • X + (1 - p) • Y)‖ ^ 2)
-      ≤ ∑ s, (p * Real.exp (γ * ‖M s X‖ ^ 2) + (1 - p) * Real.exp (γ * ‖M s Y‖ ^ 2)) := by
-        refine Finset.sum_le_sum fun s _ => ?_
-        rw [hM]
-        exact exp_mul_norm_sq_add_smul_le _ _ hγ hp (by linarith)
-    _ = p * ∑ s, Real.exp (γ * ‖M s X‖ ^ 2) + (1 - p) * ∑ s, Real.exp (γ * ‖M s Y‖ ^ 2) := by
-        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-    _ ≤ p * Real.exp a + (1 - p) * Real.exp a := by gcongr
-    _ = Real.exp a := by ring
+  simpa only [Set.mem_univ, true_and] using (convexOn_log_sum_exp_norm_sq M hM hγ).convex_le a
 
 omit [NormedSpace ℝ E] in
 /-- **The restricted pressure is Lipschitz where the vectors are bounded.** If the vectors

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.MemLpExp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralExp
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -56,30 +56,9 @@ theorem mgf_add_le_rpow_mul_rpow (hX : AEMeasurable X μ) {a b s t : ℝ}
     (hs : Integrable (fun ω => Real.exp (s * X ω)) μ)
     (ht : Integrable (fun ω => Real.exp (t * X ω)) μ) :
     mgf X μ (a * s + b * t) ≤ mgf X μ s ^ a * mgf X μ t ^ b := by
-  have hpq := Real.HolderConjugate.inv_inv ha hb hab
-  set f : Ω → ℝ := fun ω => Real.exp ((a * s) * X ω) with hf
-  set g : Ω → ℝ := fun ω => Real.exp ((b * t) * X ω) with hg
-  have hfp : ∀ ω, f ω ^ a⁻¹ = Real.exp (s * X ω) := fun ω => by
-    rw [hf, ← Real.exp_mul]; congr 1; field_simp
-  have hgq : ∀ ω, g ω ^ b⁻¹ = Real.exp (t * X ω) := fun ω => by
-    rw [hg, ← Real.exp_mul]; congr 1; field_simp
-  have hfL : MemLp f (ENNReal.ofReal a⁻¹) μ :=
-    memLp_exp_mul_of_integrable_exp_mul hX.aestronglyMeasurable (inv_pos.2 ha)
-      (by simpa only [inv_mul_cancel_left₀ ha.ne'] using hs)
-  have hgL : MemLp g (ENNReal.ofReal b⁻¹) μ :=
-    memLp_exp_mul_of_integrable_exp_mul hX.aestronglyMeasurable (inv_pos.2 hb)
-      (by simpa only [inv_mul_cancel_left₀ hb.ne'] using ht)
-  have key := integral_mul_le_Lp_mul_Lq_of_nonneg hpq
-    (Filter.Eventually.of_forall fun ω => (Real.exp_pos _).le)
-    (Filter.Eventually.of_forall fun ω => (Real.exp_pos _).le) hfL hgL
-  have hfg : ∀ ω, f ω * g ω = Real.exp ((a * s + b * t) * X ω) := fun ω => by
-    rw [hf, hg, ← Real.exp_add]; congr 1; ring
-  have e1 : (∫ ω, f ω * g ω ∂μ) = mgf X μ (a * s + b * t) :=
-    integral_congr_ae (Filter.Eventually.of_forall hfg)
-  have e2 : (∫ ω, f ω ^ a⁻¹ ∂μ) = mgf X μ s := integral_congr_ae (Filter.Eventually.of_forall hfp)
-  have e3 : (∫ ω, g ω ^ b⁻¹ ∂μ) = mgf X μ t := integral_congr_ae (Filter.Eventually.of_forall hgq)
-  rw [e1, e2, e3, one_div, one_div, inv_inv, inv_inv] at key
-  exact key
+  have h := integral_exp_add_le_rpow_mul_rpow (hX.const_mul s) (hX.const_mul t) ha hb hab hs ht
+  simp only [mgf, add_mul, mul_assoc]
+  exact h
 
 /-- **Convexity of the cumulant-generating function** on the interval where the exponential moments
 are finite. -/
@@ -88,24 +67,10 @@ theorem convexOn_cgf (hX : AEMeasurable X μ) :
   rcases eq_zero_or_neZero μ with rfl | _
   · refine (convexOn_const (0 : ℝ) convex_integrableExpSet).congr fun t _ => ?_
     simp [cgf, mgf]
-  refine ⟨convex_integrableExpSet, fun s hs t ht a b ha hb hab => ?_⟩
-  rcases ha.eq_or_lt with rfl | ha'
-  · obtain rfl : b = 1 := by linarith
-    simp
-  rcases hb.eq_or_lt with rfl | hb'
-  · obtain rfl : a = 1 := by linarith
-    simp
-  have hmem := convex_integrableExpSet hs ht ha hb hab
-  have hH := mgf_add_le_rpow_mul_rpow hX ha' hb' hab hs ht
-  have hp0 := mgf_pos' (NeZero.ne μ) hs
-  have hp1 := mgf_pos' (NeZero.ne μ) ht
-  have hp2 := mgf_pos' (NeZero.ne μ) hmem
-  simp only [cgf, smul_eq_mul]
-  calc Real.log (mgf X μ (a * s + b * t)) ≤ Real.log (mgf X μ s ^ a * mgf X μ t ^ b) :=
-        Real.log_le_log hp2 hH
-    _ = a * Real.log (mgf X μ s) + b * Real.log (mgf X μ t) := by
-        rw [Real.log_mul (Real.rpow_pos_of_pos hp0 a).ne' (Real.rpow_pos_of_pos hp1 b).ne',
-          Real.log_rpow hp0, Real.log_rpow hp1]
+  exact convexOn_log_integral_exp convex_integrableExpSet
+    (fun ω => ⟨convex_integrableExpSet, fun x _ y _ a b _ _ _ =>
+      le_of_eq (by simp only [smul_eq_mul]; ring)⟩)
+    (fun t _ => hX.const_mul t) fun t ht => ht
 
 /-- The real moment `∫ Z^t` of a positive random variable is the moment-generating function of
 `log Z` at `t`. -/

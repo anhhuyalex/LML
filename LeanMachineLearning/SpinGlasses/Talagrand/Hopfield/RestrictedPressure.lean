@@ -22,6 +22,8 @@ With the pivot column `k₀` equal to `1`, the magnetization
 * `SpinGlasses.pivotMagnetization`: this affine function.
 * `SpinGlasses.pivotMagnetization_add_smul`: it preserves convex combinations.
 * `SpinGlasses.norm_pivotMagnetization_sub_le`: it is `N^{-1/2}`-Lipschitz.
+* `SpinGlasses.sum_norm_sq_offPivot_sub_eq`: the rows of `X - Y` have total squared norm
+  `‖X - Y‖²` (shared with Lemma 4.5.1).
 -/
 
 @[expose] public section
@@ -78,6 +80,16 @@ theorem sum_dite_eq_sum_subtype {α : Type*} [Fintype α] (P : α → Prop) [Dec
   rw [h2, add_zero]
   exact Finset.sum_congr rfl fun x _ => by simp [x.2]
 
+/-- **The off-pivot rows of the difference of two arrays** have total squared norm `‖X - Y‖²`. -/
+theorem sum_norm_sq_offPivot_sub_eq (k₀ : κ)
+    (X Y : EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀}) :
+    ∑ i, ‖(WithLp.toLp 2 fun k => if h : k = k₀ then (0 : ℝ) else X ⟨(i, k), h⟩ - Y ⟨(i, k), h⟩ :
+      EuclideanSpace ℝ κ)‖ ^ 2 = ‖X - Y‖ ^ 2 := by
+  simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs]
+  rw [← Fintype.sum_prod_type']
+  have := sum_dite_eq_sum_subtype (fun p : ι × κ => p.2 ≠ k₀) (fun q => (X q - Y q) ^ 2)
+  simpa [apply_dite (fun t : ℝ => t ^ 2)] using this
+
 /-- **`pivotMagnetization` is `N^{-1/2}`-Lipschitz** in the off-pivot entries, for the Euclidean
 norm: `‖m_X σ - m_Y σ‖ ≤ N^{-1/2} ‖X - Y‖`. -/
 theorem norm_pivotMagnetization_sub_le (k₀ : κ) (σ : ι → ℤˣ)
@@ -98,12 +110,7 @@ theorem norm_pivotMagnetization_sub_le (k₀ : κ) (σ : ι → ℤˣ)
       rw [← mul_sub, ← Finset.sum_sub_distrib]
       congr 1
       exact Finset.sum_congr rfl fun i _ => by ring
-  have hsum : ∑ i, ‖w i‖ ^ 2 = ‖X - Y‖ ^ 2 := by
-    simp only [hw, EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs]
-    rw [← Fintype.sum_prod_type']
-    have := sum_dite_eq_sum_subtype (fun p : ι × κ => p.2 ≠ k₀)
-      (fun q => (X q - Y q) ^ 2)
-    simpa [apply_dite (fun t : ℝ => t ^ 2)] using this
+  have hsum : ∑ i, ‖w i‖ ^ 2 = ‖X - Y‖ ^ 2 := sum_norm_sq_offPivot_sub_eq k₀ X Y
   have hc : ∑ i, ((σ i : ℤ) : ℝ) ^ 2 ≤ N := by
     simp [hN, intCast_units_mul_self, sq]
   have hX : ∀ x : EuclideanSpace ℝ κ, ∑ i, inner ℝ (w i) x ^ 2 ≤ (∑ i, ‖w i‖ ^ 2) * ‖x‖ ^ 2 := by

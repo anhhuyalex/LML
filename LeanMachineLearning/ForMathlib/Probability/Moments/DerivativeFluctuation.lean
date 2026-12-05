@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 
 /-!
 # Fluctuations of the derivative at zero of a random convex function
@@ -369,6 +370,82 @@ theorem integral_pow_sub_le [IsProbabilityMeasure μ]
       (Et := ∫ ω, |φ ω t - φb t| ^ (2 * k) ∂μ) ht hk hσt (by rw [hσ2]; exact hmom' 0 h0)
       (by rw [hσ2]; exact hmom' t ⟨ht.le, htl⟩)
     linarith
+
+/-- **Lemma 4.5.2 in the form `(K k / N) ^ (k / 2)`, for every `k ≥ 1`** (the argument of
+Talagrand's Corollary 4.5.3). If the moments of `φ - φb` are at most `(c k / N) ^ k` and the
+bad event has probability at most `D exp (-N / D)` with `D ≥ 1`, then
+`E (φ' 0 - φb' 0) ^ (2 k) ≤ √(K k / N) ^ k` with `K` depending only on `c, C₀, C₁, λ₀, D`. When
+`c k / N ≤ λ₀⁴ C₁²` this is `integral_pow_sub_le`, the bad-event term being absorbed by
+`Real.exp_neg_le_sqrt_natCast_div_pow`; otherwise `|φ' 0 - φb' 0| ≤ 2 C₀` suffices. -/
+theorem integral_pow_sub_le_sqrt_pow [IsProbabilityMeasure μ]
+    (h : DerivativeFluctuationData μ φ φb φb' lam₀ C₀ C₁ G) (hlam : 0 < lam₀) (hC₁ : 0 < C₁)
+    {c D N : ℝ} (hc : 0 ≤ c) (hD : 1 ≤ D) (hN : 0 < N)
+    (hδ : μ.real Gᶜ ≤ D * Real.exp (-(N / D))) {k : ℕ} (hk : 1 ≤ k)
+    (hint : ∀ x ∈ Icc 0 lam₀, Integrable (fun ω => (φ ω x - φb x) ^ (2 * k)) μ)
+    (hmom : ∀ x ∈ Icc 0 lam₀, ∫ ω, (φ ω x - φb x) ^ (2 * k) ∂μ ≤ (c * k / N) ^ k) :
+    ∫ ω, (derivWithin (φ ω) (Icc 0 lam₀) 0 - φb' 0) ^ (2 * k) ∂μ ≤
+      √((2 * (81 * C₁ ^ 2 * c + 16 * C₀ ^ 4 * D ^ 3) + 16 * C₀ ^ 4 * c / (lam₀ ^ 4 * C₁ ^ 2)) *
+        k / N) ^ k := by
+  have h0 : (0 : ℝ) ∈ Icc 0 lam₀ := ⟨le_rfl, hlam.le⟩
+  have hC₀ : 0 ≤ C₀ := (abs_nonneg _).trans (h.abs_mean_deriv_le h0)
+  have hkpos : (0 : ℝ) < k := by exact_mod_cast hk
+  have hkN : 0 ≤ (k : ℝ) / N := by positivity
+  set K := 2 * (81 * C₁ ^ 2 * c + 16 * C₀ ^ 4 * D ^ 3) + 16 * C₀ ^ 4 * c / (lam₀ ^ 4 * C₁ ^ 2)
+    with hK
+  have hsq : ∀ a, 0 ≤ a → √(a ^ 2 * (k / N)) = a * √(k / N) := fun a ha => by
+    rw [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq ha]
+  rcases le_or_gt (c * k / N) (lam₀ ^ 4 * C₁ ^ 2) with hC₂ | hC₂
+  · have hb := h.integral_pow_sub_le hlam hC₁.le (C₂ := c * k / N) (by positivity) hk hδ hint hmom
+      hC₂
+    refine hb.trans ?_
+    -- the main term
+    have h1 : 3 ^ (2 * k) * (C₁ * √(c * k / N)) ^ k = √(81 * C₁ ^ 2 * c * k / N) ^ k := by
+      rw [pow_mul, ← mul_pow]
+      congr 1
+      rw [show 81 * C₁ ^ 2 * c * k / N = (9 * C₁) ^ 2 * (c * k / N) by ring,
+        Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)]
+      ring
+    -- the bad event
+    have h2 : (2 * C₀) ^ (2 * k) * (D * Real.exp (-(N / D))) ≤
+        √(16 * C₀ ^ 4 * D ^ 3 * k / N) ^ k := by
+      have := Real.sq_pow_mul_exp_neg_le_sqrt_pow (2 * C₀) hD hN hk
+      rwa [← pow_mul, show (2 * C₀) ^ 4 = 16 * C₀ ^ 4 by ring] at this
+    rw [h1]
+    refine (add_le_add le_rfl h2).trans ((pow_add_pow_le (Real.sqrt_nonneg _)
+      (Real.sqrt_nonneg _) (by omega)).trans ?_)
+    gcongr
+    rw [Real.le_sqrt (by positivity) (by positivity)]
+    have e1 := Real.sq_sqrt (show 0 ≤ 81 * C₁ ^ 2 * c * k / N by positivity)
+    have e2 := Real.sq_sqrt (show 0 ≤ 16 * C₀ ^ 4 * D ^ 3 * k / N by positivity)
+    have hlin : (2 * (81 * C₁ ^ 2 * c + 16 * C₀ ^ 4 * D ^ 3)) * k / N ≤ K * k / N := by
+      gcongr; rw [hK]; linarith [show 0 ≤ 16 * C₀ ^ 4 * c / (lam₀ ^ 4 * C₁ ^ 2) by positivity]
+    refine le_trans ?_ hlin
+    rw [show 2 * (81 * C₁ ^ 2 * c + 16 * C₀ ^ 4 * D ^ 3) * k / N =
+      2 * (81 * C₁ ^ 2 * c * k / N + 16 * C₀ ^ 4 * D ^ 3 * k / N) by ring]
+    nlinarith [sq_nonneg (√(81 * C₁ ^ 2 * c * k / N) - √(16 * C₀ ^ 4 * D ^ 3 * k / N))]
+  · -- large `k`: the deterministic bound `|φ' 0 - φb' 0| ≤ 2 C₀`
+    have hpt : ∀ ω, ‖(derivWithin (φ ω) (Icc 0 lam₀) 0 - φb' 0) ^ (2 * k)‖ ≤ (4 * C₀ ^ 2) ^ k :=
+      fun ω => by
+        rw [Real.norm_eq_abs, abs_pow, pow_mul]
+        refine pow_le_pow_left₀ (sq_nonneg _) ?_ k
+        have := (abs_sub _ _).trans (add_le_add (h.abs_deriv_le ω 0 h0) (h.abs_mean_deriv_le h0))
+        calc _ ≤ (C₀ + C₀) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) this 2
+          _ = 4 * C₀ ^ 2 := by ring
+    have hI := norm_integral_le_of_norm_le_const (μ := μ) (Filter.Eventually.of_forall hpt)
+    rw [probReal_univ, mul_one, Real.norm_eq_abs] at hI
+    refine (le_abs_self _).trans (hI.trans ?_)
+    have hr : 1 ≤ c * k / N / (lam₀ ^ 4 * C₁ ^ 2) := by
+      rw [le_div_iff₀ (by positivity)]; linarith
+    calc (4 * C₀ ^ 2) ^ k = √(16 * C₀ ^ 4 * 1) ^ k := by
+          congr 1
+          rw [mul_one, show 16 * C₀ ^ 4 = (4 * C₀ ^ 2) ^ 2 by ring, Real.sqrt_sq (by positivity)]
+      _ ≤ √(16 * C₀ ^ 4 * (c * k / N / (lam₀ ^ 4 * C₁ ^ 2))) ^ k := by gcongr
+      _ ≤ √(K * k / N) ^ k := by
+          gcongr
+          rw [show 16 * C₀ ^ 4 * (c * k / N / (lam₀ ^ 4 * C₁ ^ 2)) =
+            16 * C₀ ^ 4 * c / (lam₀ ^ 4 * C₁ ^ 2) * k / N by field_simp]
+          gcongr
+          rw [hK]; linarith [show 0 ≤ 2 * (81 * C₁ ^ 2 * c + 16 * C₀ ^ 4 * D ^ 3) by positivity]
 
 end DerivativeFluctuationData
 

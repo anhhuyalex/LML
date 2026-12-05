@@ -695,6 +695,18 @@ theorem replicaPairCombination_sum {R α ι : Type*} [Fintype R] [LinearOrder R]
   congr 1
   rw [Finset.sum_comm (s := (Finset.univ : Finset R)) (t := Finset.univ)]
 
+/-- The pair combination is additive over a finite set of kernels. -/
+theorem replicaPairCombination_finset_sum {R α ι : Type*} [Fintype R] [LinearOrder R]
+    (s : Finset ι) (U : ι → α → α → ℝ) (τ : Option (Option R) → α) :
+    replicaPairCombination (fun a b => ∑ k ∈ s, U k a b) τ =
+      ∑ k ∈ s, replicaPairCombination (U k) τ := by
+  dsimp only [replicaPairCombination]
+  simp only [Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_add_distrib]
+  rw [Finset.sum_comm (s := Finset.filter (fun p : R × R => p.1 < p.2) Finset.univ) (t := s)]
+  congr 1
+  congr 1
+  rw [Finset.sum_comm (s := (Finset.univ : Finset R)) (t := s)]
+
 /-- The replica average of `F` against the pair combination of the kernel `U`; the two-fresh-replica
 analogue of `replicaDiff`. -/
 noncomputable def replicaPairAverage {R α : Type*} [MeasurableSpace α] [Fintype R]

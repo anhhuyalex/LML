@@ -22,7 +22,8 @@ For the standard Gaussian measure `stdGaussian E` on a finite-dimensional real i
   `∫ f ‖x‖ = K ∫₀^∞ r^(k-1) f r e^(-r²/2)` with a constant `K` that never needs to be evaluated;
 * `integral_norm_rpow_stdGaussian`: the radial moment formula
   `E ‖x‖^a = 2^(a/2) Γ ((k + a)/2) / Γ (k/2)` for every real `a > -k`, together with integrability;
-* `integral_norm_sq_pow_stdGaussian`: the `χ²_k` moments `E (‖x‖²)^j = ∏_{i<j} (k + 2 i)`;
+* `integral_norm_sq_pow_stdGaussian`: the `χ²_k` moments `E (‖x‖²)^j = ∏_{i<j} (k + 2 i)`, and
+  `integral_norm_pow_map_smul_stdGaussian_le`: `E ‖c x‖^(2j) ≤ (c² (k + 2j))^j`;
 * `integral_sumSq_pow_pi_gaussianReal`: the same moments for `∑ g_i²` under
   `Measure.pi fun _ => gaussianReal 0 1`;
 * `stdGaussian_submodule_eq_zero`, `pi_gaussianReal_submodule_eq_zero`: proper subspaces are
@@ -262,6 +263,45 @@ theorem integral_norm_sq_pow_stdGaussian [Nontrivial E] (j : ℕ) :
       ∏ i ∈ Finset.range j, (2 * ((Module.finrank ℝ E : ℝ) / 2 + (i : ℝ))) :=
     Finset.prod_congr rfl fun i _ => by ring
   rw [e3, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
+
+/-- **Even norm moments of a scaled standard Gaussian.** For `y = c g` with `g ~ stdGaussian E`
+and `dim E = d ≥ 1`, `‖y‖^(2k)` is integrable and `E ‖y‖^(2k) ≤ (c² (d + 2k))^k`.
+
+Proof: `integral_norm_sq_pow_stdGaussian`, bounding each factor `d + 2i` (`i < k`) by `d + 2k`. -/
+theorem integral_norm_pow_map_smul_stdGaussian_le [Nontrivial E] (c : ℝ) (k : ℕ) :
+    Integrable (fun y : E => ‖y‖ ^ (2 * k)) ((stdGaussian E).map (c • ·)) ∧
+      ∫ y, ‖y‖ ^ (2 * k) ∂(stdGaussian E).map (c • ·) ≤
+        (c ^ 2 * (Module.finrank ℝ E + 2 * k)) ^ k := by
+  have hm : Measurable fun g : E => c • g := measurable_const_smul c
+  have heq : ∀ g : E, ‖c • g‖ ^ (2 * k) = (c ^ 2) ^ k * (‖g‖ ^ 2) ^ k := fun g => by
+    rw [norm_smul, mul_pow, pow_mul, pow_mul, Real.norm_eq_abs, sq_abs]
+  refine ⟨(integrable_map_measure (by fun_prop) hm.aemeasurable).2 ?_, ?_⟩
+  · simpa only [Function.comp_def, heq] using
+      (integrable_norm_sq_pow_stdGaussian (E := E) k).const_mul ((c ^ 2) ^ k)
+  · rw [integral_map hm.aemeasurable (by fun_prop)]
+    simp only [heq, integral_const_mul, integral_norm_sq_pow_stdGaussian]
+    rw [mul_pow]
+    gcongr
+    calc ∏ i ∈ Finset.range k, ((Module.finrank ℝ E : ℝ) + 2 * i)
+        ≤ ∏ _i ∈ Finset.range k, ((Module.finrank ℝ E : ℝ) + 2 * k) :=
+          Finset.prod_le_prod₀ (fun i _ => by positivity) fun i hi => by
+            have := Finset.mem_range.1 hi
+            gcongr
+      _ = _ := by rw [Finset.prod_const, Finset.card_range]
+
+/-- **A scaled standard Gaussian is centred.** Every continuous linear functional `L` is integrable
+under `(stdGaussian E).map (c • ·)`, with mean `0`. -/
+theorem integrable_and_integral_strongDual_map_smul_stdGaussian (c : ℝ) (L : StrongDual ℝ E) :
+    Integrable (fun y => L y) ((stdGaussian E).map (c • ·)) ∧
+      ∫ y, L y ∂(stdGaussian E).map (c • ·) = 0 := by
+  have hm : Measurable fun g : E => c • g := measurable_const_smul c
+  refine ⟨(integrable_map_measure L.continuous.aestronglyMeasurable hm.aemeasurable).2 ?_, ?_⟩
+  · exact ((IsGaussian.integrable_dual _ L).const_mul c).congr
+      (ae_of_all _ fun y => by simp [map_smul])
+  · rw [integral_map hm.aemeasurable L.continuous.aestronglyMeasurable]
+    simp only [map_smul, smul_eq_mul, integral_const_mul]
+    have h0 : ∫ y, L y ∂stdGaussian E = 0 := integral_strongDual_stdGaussian L
+    rw [h0, mul_zero]
 
 /-- **`χ²` moments in coordinates.** For `g` with i.i.d. standard normal coordinates indexed by a
 nonempty finite type `ι`, `E (∑ᵢ gᵢ²)^j = ∏_{i<j} (|ι| + 2 i)`.

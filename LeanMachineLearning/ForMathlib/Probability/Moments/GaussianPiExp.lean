@@ -25,6 +25,9 @@ coefficients `c : E → ℝ`, `m : ℝ`:
   finite Gaussian blocks;
 * `integral_cosh_sum_mul_add_mul_gaussianReal`: the product-space formula for a finite block
   and one independent scalar Gaussian.
+* `integral_sinh_mul_add_gaussianReal`: `𝔼 sinh (w z + h) = exp (w² / 2) sinh h`;
+  `integral_id_mul_sinh_cosh_mul_add_gaussianReal`: `𝔼 [z sinh (a z + y)] = a exp (a²/2) cosh y`
+  and `𝔼 [z cosh (a z + y)] = a exp (a²/2) sinh y` (Talagrand, proof of Lemma 4.6.3).
 
 Both come with their integrability statements.  The one-dimensional case is
 `integral_exp_mul_gaussianReal_zero_one`.
@@ -158,6 +161,22 @@ theorem integral_cosh_mul_add_gaussianReal (w h : ℝ) :
     (fun z => Real.cosh (w * z + h))
   simpa [mul_comm, ← e] using integral_cosh_sum_mul_gaussianReal (E := Unit) (fun _ => w) h
 
+/-- **Gaussian shift for `sinh`:** `𝔼 sinh (w z + h) = exp (w ^ 2 / 2) * sinh h` for
+`z ~ N(0, 1)`. -/
+theorem integral_sinh_mul_add_gaussianReal (w h : ℝ) :
+    ∫ z : ℝ, Real.sinh (w * z + h) ∂(gaussianReal 0 1) =
+      Real.exp (w ^ 2 / 2) * Real.sinh h := by
+  have hp := ProbabilityTheory.integrable_exp_mul_gaussianReal (μ := 0) (v := 1) w
+  have hm := ProbabilityTheory.integrable_exp_mul_gaussianReal (μ := 0) (v := 1) (-w)
+  have e : ∀ z : ℝ, Real.sinh (w * z + h) =
+      (Real.exp h * Real.exp (w * z) - Real.exp (-h) * Real.exp (-w * z)) / 2 := fun z => by
+    rw [Real.sinh_add_eq_exp, neg_mul]
+  simp_rw [e]
+  rw [integral_div, integral_sub (hp.const_mul _) (hm.const_mul _), integral_const_mul,
+    integral_const_mul, integral_exp_mul_gaussianReal_zero_one,
+    integral_exp_mul_gaussianReal_zero_one, neg_sq, Real.sinh_eq]
+  ring
+
 /-- `cosh` of affine forms in two independent finite Gaussian blocks is the average of the
 corresponding positive and negative exponential products. -/
 theorem cosh_two_sum_mul_add_eq {K L : Type*} [Fintype K] [Fintype L]
@@ -268,6 +287,18 @@ theorem integral_cosh_sum_mul_add_mul_gaussianReal {K : Type*} [Fintype K]
   rw [hv, Real.cosh_eq]
   ring
 
+/-- `Z exp (c Z)` is integrable for `Z ~ 𝒩(0, 1)`. -/
+theorem integrable_id_mul_exp_mul_gaussianReal (c : ℝ) :
+    Integrable (fun x => x * Real.exp (c * x)) (gaussianReal 0 1) := by
+  refine Integrable.mono' (integrable_exp_mul_abs_gaussianReal (1 + |c|)) (by fun_prop)
+    (Filter.Eventually.of_forall fun x => ?_)
+  rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+  calc |x| * Real.exp (c * x) ≤ Real.exp |x| * Real.exp (|c| * |x|) :=
+        mul_le_mul (by linarith [Real.add_one_le_exp |x|])
+          (Real.exp_le_exp.2 ((le_abs_self _).trans_eq (abs_mul c x)))
+          (Real.exp_pos _).le (Real.exp_pos _).le
+    _ = Real.exp ((1 + |c|) * |x|) := by rw [← Real.exp_add]; congr 1; ring
+
 /-- Gaussian integration by parts for the exponential: `𝔼[Z exp (c Z)] = c exp (c² / 2)` for
 `Z ~ 𝒩(0, 1)`. -/
 theorem integral_id_mul_exp_mul_gaussianReal_zero_one (c : ℝ) :
@@ -276,20 +307,50 @@ theorem integral_id_mul_exp_mul_gaussianReal_zero_one (c : ℝ) :
     have h := ((hasDerivAt_id' x).const_mul c).exp
     convert h using 1
     ring
-  have hxF : Integrable (fun x => x * Real.exp (c * x)) (gaussianReal 0 1) := by
-    refine Integrable.mono' (integrable_exp_mul_abs_gaussianReal (1 + |c|)) (by fun_prop)
-      (Filter.Eventually.of_forall fun x => ?_)
-    rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    calc |x| * Real.exp (c * x) ≤ Real.exp |x| * Real.exp (|c| * |x|) :=
-          mul_le_mul (by linarith [Real.add_one_le_exp |x|])
-            (Real.exp_le_exp.2 ((le_abs_self _).trans_eq (abs_mul c x)))
-            (Real.exp_pos _).le (Real.exp_pos _).le
-      _ = Real.exp ((1 + |c|) * |x|) := by rw [← Real.exp_add]; congr 1; ring
   have hF' : Integrable (fun x => c * Real.exp (c * x)) (gaussianReal 0 1) :=
     (integrable_exp_mul_gaussianReal (μ := 0) (v := 1) c).const_mul c
-  have h := integral_id_mul_gaussianReal_eq (v := 1) hF hxF hF'
+  have h := integral_id_mul_gaussianReal_eq (v := 1) hF (integrable_id_mul_exp_mul_gaussianReal c)
+    hF'
   simp only [NNReal.coe_one, one_mul] at h
   rw [h, integral_const_mul, integral_exp_mul_gaussianReal_zero_one]
+
+/-- **Gaussian integration by parts for `sinh` and `cosh` of an affine argument:**
+for `Z ~ 𝒩(0, 1)`, `𝔼[Z sinh (a Z + y)] = a exp (a² / 2) cosh y` and
+`𝔼[Z cosh (a Z + y)] = a exp (a² / 2) sinh y`. -/
+theorem integral_id_mul_sinh_cosh_mul_add_gaussianReal (a y : ℝ) :
+    ∫ z, z * Real.sinh (a * z + y) ∂(gaussianReal 0 1) =
+        a * Real.exp (a ^ 2 / 2) * Real.cosh y ∧
+    ∫ z, z * Real.cosh (a * z + y) ∂(gaussianReal 0 1) =
+        a * Real.exp (a ^ 2 / 2) * Real.sinh y := by
+  have hp := integrable_id_mul_exp_mul_gaussianReal a
+  have hm := integrable_id_mul_exp_mul_gaussianReal (-a)
+  have ep : ∫ z, z * (Real.exp y * Real.exp (a * z)) ∂(gaussianReal 0 1) =
+      Real.exp y * (a * Real.exp (a ^ 2 / 2)) := by
+    simp_rw [mul_left_comm _ (Real.exp y)]
+    rw [integral_const_mul, integral_id_mul_exp_mul_gaussianReal_zero_one]
+  have em : ∫ z, z * (Real.exp (-y) * Real.exp (-a * z)) ∂(gaussianReal 0 1) =
+      Real.exp (-y) * (-a * Real.exp (a ^ 2 / 2)) := by
+    simp_rw [mul_left_comm _ (Real.exp (-y))]
+    rw [integral_const_mul, integral_id_mul_exp_mul_gaussianReal_zero_one, neg_sq]
+  have hp' : Integrable (fun z => z * (Real.exp y * Real.exp (a * z))) (gaussianReal 0 1) := by
+    simpa only [mul_left_comm _ (Real.exp y)] using hp.const_mul (Real.exp y)
+  have hm' : Integrable (fun z => z * (Real.exp (-y) * Real.exp (-a * z)))
+      (gaussianReal 0 1) := by
+    simpa only [mul_left_comm _ (Real.exp (-y))] using hm.const_mul (Real.exp (-y))
+  have es : ∀ z, z * Real.sinh (a * z + y) = (z * (Real.exp y * Real.exp (a * z)) -
+      z * (Real.exp (-y) * Real.exp (-a * z))) / 2 := fun z => by
+    rw [Real.sinh_add_eq_exp, neg_mul]; ring
+  have ec : ∀ z, z * Real.cosh (a * z + y) = (z * (Real.exp y * Real.exp (a * z)) +
+      z * (Real.exp (-y) * Real.exp (-a * z))) / 2 := fun z => by
+    rw [Real.cosh_eq, Real.exp_add, show -(a * z + y) = -y + -a * z by ring, Real.exp_add]
+    ring
+  constructor
+  · simp_rw [es]
+    rw [integral_div, integral_sub hp' hm', ep, em, Real.cosh_eq]
+    ring
+  · simp_rw [ec]
+    rw [integral_div, integral_add hp' hm', ep, em, Real.sinh_eq]
+    ring
 
 /-- Integrability of `exp (u ⬝ y)` against i.i.d. standard Gaussians. -/
 theorem integrable_exp_dotProduct_gaussianReal {ι : Type*} [Fintype ι] (u : ι → ℝ) :
