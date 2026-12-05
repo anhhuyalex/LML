@@ -1187,6 +1187,7 @@ The image of a tilted counting measure is $(\sum_b e^{f(b)})^{-1}\sum_a e^{f(a)}
   \lean{ProbabilityTheory.measureReal_scaled_stdGaussian_norm_ge_le,
         ProbabilityTheory.two_fifths_le_measureReal_scaled_stdGaussian_closedBall,
         MeasureTheory.Measure.measure_mul_measure_le_conv,
+        MeasureTheory.Measure.measureReal_mul_measureReal_le_conv,
         MeasureTheory.Measure.measureReal_le_inv_mul_measureReal_conv,
         ProbabilityTheory.measureReal_le_five_halves_mul_measureReal_conv_scaled_stdGaussian}
   \leanok
@@ -1822,7 +1823,34 @@ Take $u=\min(1,hm/8)$ and apply Lemma~\ref{lem:sg-tal:hop-restricted-pressure} w
 The book proves Theorem~4.4.4 for $\beta>1$, $\rho_0\le m/2$ and $\alpha\le m^2\rho_0^2/L$, derives it from Theorem~4.3.2 and from Theorem~4.4.3 as a union of two sets, and proves Theorem~4.4.3 for $\alpha\le m^4/L$. Lean states Theorem~4.4.4 first, for $\beta\ge1$ and $0<\rho_0\le m$ (stronger; the range of Theorem~4.3.2 is the same), with the load $M\le N\rho_0^2m^2/L$ where $L=16L_0$ (the book's $L$ is unspecified), and obtains Theorem~4.4.3 from it at $\rho_0=m/4$, with the load $M\le Nm^4/(16L)$; this is the book's range up to the value of the universal constant. The book's displayed equality between (4.118) and the union of the two sets (4.117) and ``distance $\ge\rho_0$ from every $\pm me_k$'' is not used: the radii in the proof differ (the Lean proof uses the inclusion of the set (4.118) in the union of the far set at radius $\rho_0/4$ and the wrong balls $B_{k,\tau}$). The book's statement of Lemma~4.4.5 asserts one number $a$ for ``each $k\le M$, each $\tau$'' and proves only $k=\tau=1$ by equality of laws; Lean proves the equality of laws (column permutation with sign changes, preserving the uniform array law, together with the row flip) rather than assuming it, and states Lemma~4.4.5 for every threshold $t$ (the book uses $t=3m^*/4$). The constant $K$ depends only on $\beta$ in Lemma~4.4.5, and on $\beta,h,m,\rho_0$ in Theorems~4.4.3--4.4.4, but not on $N$ or $M$. Lemma~4.4.5 proves $\mathbb P(|N^{-1}\log S-a|\ge u)\le K\exp(-Nu^2/K)$ for $0\le u\le1$ and $N\ge1$, $M\le N$; the median of the pressure under the conditional law on $\|\mathbf m\|\le\sqrt{1281}$ serves as the number $a$ (the book asks only for the existence of a number). Hypotheses not in the book: independence and uniform law of the off-pivot entries are the book's (4.20) with the first pattern frozen; the load $M\le N$ is used in Lemma~4.4.5 for the Gram-matrix bound. The book's reference~[140] is cited for the convex-distance inequality, which Lean proves in Theorem~\ref{thm:sg-tal:hop-convex-distance} for finite product spaces (any finite $J$ and any finite $\Omega$ with unequal marginals).
 \end{remark}
 
-\section{Section 4.5: fluctuations of the derivative of a random convex function (Talagrand Section~4.5)}\label{sec:sg-tal:hop-overlap-control}
+\section{Section 4.5: the smoothed Gibbs measure and fluctuations of a random convex function (Talagrand Section~4.5)}\label{sec:sg-tal:hop-overlap-control}
+
+\begin{theorem}[(4.125): the smoothed Gibbs measure near the selected state]\label{thm:sg-tal:hop-smoothed-localization}
+  \lean{MeasureTheory.Measure.measureReal_conv_compl_le,
+        MeasureTheory.Measure.measureReal_conv_dist_ge_le,
+        ProbabilityTheory.measureReal_scaled_stdGaussian_norm_ge_le_exp,
+        SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_notNear_le,
+        SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le}
+  \leanok
+  \uses{thm:sg-tal:hop-selection, thm:sg-tal:hop-gaussian-radius}
+\talsource{Section~4.5, opening paragraph and (4.125)}
+Let $h>0$, $\beta\ge1$ and $m=\tanh(\beta m+h)$ the positive root, freeze the first pattern to $1$ and let the other entries be independent uniform signs, $N\ge1$.
+(1) For probability measures $\mu,\nu$ on a seminormed abelian group, $(\mu*\nu)\{z:\ r+s\le d(z,c)\}\le\mu\{z:\ r\le d(z,c)\}+\nu\{y:\ s\le\|y\|\}$.
+(2) If $d\le a\rho^2/4$, the Gaussian of variance $1/a$ in dimension $d$ satisfies $\gamma\{\|z\|\ge\rho\}\le e^{-a\rho^2/8}$.
+(3) There is a universal $L\ge1$ such that for $0<\rho_0\le m$ there is $K$ with
+$\mathbb E\,\bar G\{z:\ \|z-me_1\|\ge2\rho_0\}\le Ke^{-N/K}$ whenever $M\le N\rho_0^2m^2/L$.
+(4) (4.125) There is a universal $L_0\ge1$ such that for every $L\ge1$ there is $K$ with
+$\mathbb E\,\bar G\{z:\ \|z-me_1\|\ge m/(L\sqrt\beta)\}\le Ke^{-N/K}$ whenever $M\le Nm^4/(L_0L^2\beta)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The sum of the open balls $B(c,r)$ and $B(0,s)$ lies in $B(c,r+s)$ by the triangle inequality, and $\mu(A)\nu(B)\le(\mu*\nu)(C)$ for $A+B\subseteq C$; for probability measures $1-(1-x)(1-y)\le x+y$ gives the complements. (2) In the tail $2^{d/2}e^{-a\rho^2/4}$ of Theorem~\ref{thm:sg-tal:hop-gaussian-radius}, $2^{d/2}\le e^{d/2}\le e^{a\rho^2/8}$. (3) $\bar G=G'*\gamma$ with $\gamma$ of variance $1/(\beta N)$, so by (1) with $r=s=\rho_0$, $\bar G\{\|z-me_1\|\ge2\rho_0\}\le G'\{\|z-me_1\|\ge\rho_0\}+\gamma\{\|y\|\ge\rho_0\}$. Theorem~4.4.4 (Theorem~\ref{thm:sg-tal:hop-selection}) bounds the expectation of the first term by $K_1e^{-N/K_1}$. Taking $L=\max(L_8,4)$ gives $M\le N\rho_0^2/4\le\beta N\rho_0^2/4$, so (2) bounds the second term by $e^{-N\rho_0^2/8}$, and the sum of two exponentials is at most $Ke^{-N/K}$. (4) Apply (3) with $\rho_0=m/(2L\sqrt\beta)\le m$ and $L_0=4L_{(3)}$: then $N\rho_0^2m^2/L_{(3)}=Nm^4/(L_0L^2\beta)$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, (4.125)]\label{rem:sg-tal:hop-smoothed-localization}
+The book recalls Theorem~4.4.4 for $\rho_0\le m^*/2$ and $\alpha\le m^{*2}\rho_0^2/L_8$, notes that $\gamma$ is essentially supported by the ball of radius $\rho_0$ ``assuming $L_8\ge4$'', concludes that $\bar G$ is essentially supported by the ball of radius $2\rho_0$, and then takes $\rho_0=m^*/(L\sqrt\beta)$ and $\alpha\le m^{*4}/(L\beta)$, with the same letter $L$ in both places. Lean proves the radius-$2\rho_0$ step as its own theorem for every $0<\rho_0\le m$ (weaker than $\rho_0\le m^*/2$) and bounds the closed complement $\{\|z-me_1\|\ge2\rho_0\}$, which is slightly larger than the complement of the book's closed ball. For (4.125) Lean keeps the radius denominator $L$ arbitrary ($\ge1$) and chooses a separate universal load denominator $L_0L^2$; the book's single $L$ hides this dependence, and Section~4.5 needs $L$ chosen first, large enough for the curvature theorem. ``Essentially supported'' is made precise as an expected mass at most $Ke^{-N/K}$ with $K$ depending on $\beta,h,m$ and $\rho_0$ (respectively $L$), not on $N$ or $M$. Hypotheses not in this passage of the book: $\beta\ge1$ (the book's standing $\beta>1$ of Section~4.4, relaxed to $\beta\ge1$), $N\ge1$, and the frozen first pattern with independent uniform other entries, which is the book's (4.20); the positive root $m=\tanh(\beta m+h)$ is the book's $m^*$. The generic lemmas (1) and (2) hold for any seminormed abelian group and any finite-dimensional inner product space.
+\end{remark}
+
 
 \begin{lemma}[Lemma~4.5.2: fluctuations of the derivative at zero]\label{lem:sg-tal:hop-derivative-fluctuation}
   \lean{ProbabilityTheory.abs_sub_slope_le_of_abs_deriv_sub_le,

@@ -5,8 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSetBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ExternalFieldSelection
 
 /-!
@@ -17,7 +15,10 @@ the magnetization law `G'` in the ball of radius `ρ₀` around `m e₁`, and (4
 `γ` of variance `1 / (β N)` in the ball of radius `ρ₀` around `0`. So `Ḡ = G' ∗ γ` lies in the ball
 of radius `2 ρ₀` around `m e₁`, outside an exponentially small expected mass.
 
-* `SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_notNear_le`: (4.125).
+* `SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_notNear_le`: the step before (4.125),
+  for any radius `2 ρ₀` with `0 < ρ₀ ≤ m` and load `M ≤ N ρ₀² m² / L`.
+* `SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le`: (4.125), the
+  radius `m / (L √β)` for any given `L ≥ 1`, under the load `M ≤ N m⁴ / (L₀ L² β)`.
 -/
 
 @[expose] public section
@@ -29,7 +30,8 @@ namespace SpinGlasses
 
 universe u v w
 
-/-- **Talagrand (4.125).** There is a universal `L ≥ 1` such that for `0 < ρ₀ ≤ m`, `β ≥ 1`,
+/-- **The smoothed Gibbs measure near `m e_{k₀}` (Talagrand, the step before (4.125)).** There is a
+universal `L ≥ 1` such that for `0 < ρ₀ ≤ m`, `β ≥ 1`,
 `h > 0` and the positive root `m = tanh (β m + h)` there is `K > 0` with the following property.
 With the first pattern identically one, the other entries independent uniform signs, `N ≥ 1` and
 the load `M ≤ N ρ₀² m² / L`, the smoothed Gibbs measure `Ḡ = G' ∗ γ` gives expected mass at most
@@ -55,7 +57,6 @@ theorem exists_const_integral_measureReal_smoothedGibbs_notNear_le :
     (θ₁ := 1 / K₁) (θ₂ := ρ₀ ^ 2 / 8) hK₁0.le zero_le_one (by positivity) (by positivity)
   refine ⟨K, hK0, ?_⟩
   intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw hN hload
-  -- classical
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   set M : ℝ := (Fintype.card κ : ℝ) with hMdef
   have hNr : 0 < N := Nat.cast_pos.2 hN
@@ -65,49 +66,30 @@ theorem exists_const_integral_measureReal_smoothedGibbs_notNear_le :
   have hLpos : 0 < max L₀ 4 := by linarith
   have hload₀ : M ≤ N * ρ₀ ^ 2 * m ^ 2 / L₀ :=
     hload.trans (div_le_div_of_nonneg_left (by positivity) (by linarith) hL₀)
-  have hMρ : M ≤ N * ρ₀ ^ 2 / 4 := by
+  have hA : 0 ≤ N * ρ₀ ^ 2 := by positivity
+  have hMρ : M ≤ β * N * ρ₀ ^ 2 / 4 := by
     refine hload.trans ?_
     rw [div_le_div_iff₀ hLpos (by norm_num)]
     have hm2 : m ^ 2 ≤ 1 := pow_le_one₀ hm.le hm1
-    have hA : 0 ≤ N * ρ₀ ^ 2 := by positivity
     calc N * ρ₀ ^ 2 * m ^ 2 * 4 ≤ N * ρ₀ ^ 2 * 1 * 4 := by gcongr
-      _ ≤ N * ρ₀ ^ 2 * max L₀ 4 := by rw [mul_one]; exact mul_le_mul_of_nonneg_left hL4 hA
-  -- the Gaussian tail
+      _ ≤ β * N * ρ₀ ^ 2 * max L₀ 4 := by
+        nlinarith [mul_le_mul hβ hL4 (by norm_num) (by linarith)]
+  -- the Gaussian tail (4.55), and `Ḡ = G' ∗ γ` concentrates on the sum of the two balls
   set c : EuclideanSpace ℝ κ := m • EuclideanSpace.single k₀ (1 : ℝ) with hc
   set γ : Measure (EuclideanSpace ℝ κ) :=
     (stdGaussian (EuclideanSpace ℝ κ)).map fun g => (Real.sqrt (β * N))⁻¹ • g with hγ
   have hγtail : γ.real {y | ρ₀ ≤ ‖y‖} ≤ Real.exp (-(N * (ρ₀ ^ 2 / 8))) := by
-    refine (measureReal_scaled_stdGaussian_norm_ge_le (by positivity) hρ₀.le).trans ?_
-    rw [finrank_euclideanSpace, Real.rpow_def_of_pos (by norm_num), ← Real.exp_add]
-    refine Real.exp_le_exp.2 ?_
-    have hlog : Real.log 2 ≤ 1 := by
-      have := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2); linarith
-    have hM0 : 0 ≤ M := Nat.cast_nonneg _
-    have hβN : N * ρ₀ ^ 2 ≤ β * N * ρ₀ ^ 2 := by nlinarith [sq_nonneg ρ₀]
-    nlinarith [mul_le_mul_of_nonneg_right hlog hM0]
-  -- the pointwise convolution bound
+    refine (measureReal_scaled_stdGaussian_norm_ge_le_exp (by positivity) hρ₀.le
+      (by rwa [finrank_euclideanSpace])).trans (Real.exp_le_exp.2 ?_)
+    nlinarith [mul_le_mul_of_nonneg_right hβ hA]
   have hpt : ∀ ω, (hopfieldSmoothedGibbs β (fun _ => h)
       (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real
         {z | 2 * ρ₀ ≤ dist z c} ≤
       (hopfieldMagnetizationGibbs β (fun _ => h)
         (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real
-          {z | ρ₀ ≤ dist z c} + γ.real {y | ρ₀ ≤ ‖y‖} := by
-    intro ω
-    have h := Measure.measureReal_conv_compl_le
-      (hopfieldMagnetizationGibbs β (fun _ => h)
-        (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) γ
-      (A := {z | dist z c < ρ₀}) (B := {y | ‖y‖ < ρ₀}) (C := {z | dist z c < 2 * ρ₀})
-      (measurableSet_lt (by fun_prop) measurable_const)
-      (measurableSet_lt (by fun_prop) measurable_const)
-      (measurableSet_lt (by fun_prop) measurable_const)
-      (fun a ha b hb => by
-        simp only [Set.mem_ofPred_eq] at ha hb ⊢
-        calc dist (a + b) c ≤ dist a c + ‖b‖ := by
-              rw [dist_eq_norm, dist_eq_norm, add_sub_right_comm]; exact norm_add_le _ _
-          _ < ρ₀ + ρ₀ := add_lt_add ha hb
-          _ = 2 * ρ₀ := by ring)
-    simp only [Set.compl_ofPred, not_lt] at h
-    exact h
+          {z | ρ₀ ≤ dist z c} + γ.real {y | ρ₀ ≤ ‖y‖} := fun ω => by
+    rw [hopfieldSmoothedGibbs_def, two_mul]
+    exact Measure.measureReal_conv_dist_ge_le _ γ c ρ₀ ρ₀
   -- integrate over the disorder
   have hint : ∀ (S : Set (EuclideanSpace ℝ κ)), Integrable (fun ω =>
       (hopfieldMagnetizationGibbs β (fun _ => h) (fun i =>
@@ -129,5 +111,44 @@ theorem exists_const_integral_measureReal_smoothedGibbs_notNear_le :
         have e : N * (1 / K₁) = N / K₁ := by ring
         rw [e, one_mul]; exact add_le_add hfar hγtail
     _ ≤ _ := hK N hNr.le
+
+/-- **Talagrand (4.125).** There is a universal `L₀ ≥ 1` such that for every `L ≥ 1`, `β ≥ 1`,
+`h > 0` and the positive root `m = tanh (β m + h)` there is `K > 0` with the following property.
+With the first pattern identically one, the other entries independent uniform signs, `N ≥ 1` and
+the load `M ≤ N m⁴ / (L₀ L² β)`, the smoothed Gibbs measure `Ḡ` gives expected mass at most
+`K exp (-N / K)` to the set at distance at least `m / (L √β)` from `m e_{k₀}`. The radius
+denominator `L` is chosen first, as Section 4.5 needs it small enough for the curvature theorem. -/
+theorem exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le :
+    ∃ L₀ : ℝ, 1 ≤ L₀ ∧ ∀ {L : ℝ}, 1 ≤ L → ∀ {β h m : ℝ}, 1 ≤ β → 0 < h → 0 < m →
+      Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
+      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h)
+          (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real
+          {z | m / (L * Real.sqrt β) ≤ dist z (m • EuclideanSpace.single k₀ (1 : ℝ))} ∂P ≤
+        K * Real.exp (-(Fintype.card ι / K)) := by
+  obtain ⟨L₁, hL₁1, hL₁⟩ := exists_const_integral_measureReal_smoothedGibbs_notNear_le.{u, v, w}
+  refine ⟨4 * L₁, by linarith, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
+  have hsβ : 1 ≤ Real.sqrt β := Real.one_le_sqrt.2 hβ
+  have hLs : 0 < L * Real.sqrt β := by positivity
+  set ρ₀ : ℝ := m / (2 * (L * Real.sqrt β)) with hρ₀
+  have hρ₀0 : 0 < ρ₀ := by positivity
+  have hρm : ρ₀ ≤ m := by
+    rw [hρ₀, div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul hL hsβ zero_le_one (by linarith)]
+  obtain ⟨K, hK0, hK⟩ := hL₁ hm hρ₀0 hρm hβ hh hroot
+  refine ⟨K, hK0, ?_⟩
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw hN hload
+  have h2ρ : 2 * ρ₀ = m / (L * Real.sqrt β) := by rw [hρ₀]; field_simp
+  rw [← h2ρ]
+  refine hK k₀ hζ hpiv hind hlaw hN (hload.trans (le_of_eq ?_))
+  have hsq : Real.sqrt β ^ 2 = β := Real.sq_sqrt (by linarith)
+  rw [hρ₀, div_pow, mul_pow, mul_pow, hsq]
+  field_simp
+  ring
 
 end SpinGlasses

@@ -18,6 +18,8 @@ For `a > 0`, the Gaussian `γ` of variance `1 / a` on a finite-dimensional real 
 `γ {‖z‖ ≥ ρ} ≤ 2 ^ (d / 2) exp (-a ρ² / 4)`.
 
 * `ProbabilityTheory.measureReal_scaled_stdGaussian_norm_ge_le`.
+* `ProbabilityTheory.measureReal_scaled_stdGaussian_norm_ge_le_exp`: when `d ≤ a ρ² / 4` the
+  dimension factor is absorbed, `γ {‖z‖ ≥ ρ} ≤ exp (-a ρ² / 8)`.
 -/
 
 @[expose] public section
@@ -79,6 +81,20 @@ theorem measureReal_scaled_stdGaussian_norm_ge_le {a ρ : ℝ} (ha : 0 < a) (hρ
           (ofReal_integral_eq_lintegral_ofReal hgint (ae_of_all _ hg0)).symm
       _ = _ := by rw [hconst]
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) key
+
+/-- **Radius tail, dimension absorbed.** If the dimension satisfies `d ≤ a ρ² / 4`, the Gaussian of
+variance `1 / a` gives mass at most `exp (-a ρ² / 8)` to `{z | ρ ≤ ‖z‖}`, as
+`2 ^ (d / 2) ≤ e ^ (d / 2)` and `d / 2 ≤ a ρ² / 8`. -/
+theorem measureReal_scaled_stdGaussian_norm_ge_le_exp {a ρ : ℝ} (ha : 0 < a) (hρ : 0 ≤ ρ)
+    (hd : (finrank ℝ E : ℝ) ≤ a * ρ ^ 2 / 4) :
+    ((stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g).real {z | ρ ≤ ‖z‖} ≤
+      Real.exp (-(a * ρ ^ 2 / 8)) := by
+  refine (measureReal_scaled_stdGaussian_norm_ge_le ha hρ).trans ?_
+  rw [Real.rpow_def_of_pos (by norm_num), ← Real.exp_add]
+  refine Real.exp_le_exp.2 ?_
+  have hlog : Real.log 2 ≤ 1 := by
+    have := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2); linarith
+  nlinarith [mul_le_mul_of_nonneg_right hlog (Nat.cast_nonneg (finrank ℝ E) : (0 : ℝ) ≤ _)]
 
 /-- **The Gaussian of variance `1 / a` charges the ball of radius `2 √(d / a)`** (Talagrand
 (4.56)): if `d = dim E ≥ 1`, the mass of the closed ball of radius `2 √(d / a)` is at least `2 / 5`.
