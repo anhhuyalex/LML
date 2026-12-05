@@ -107,17 +107,15 @@ theorem ofReal_mul_volume_add_ofReal_mul_volume_le {s : ℝ} (hs0 : 0 ≤ s) (hs
 
 /-! ### The inequality on the real line -/
 
-/-- **Weighted arithmetic-geometric mean inequality in `ℝ≥0∞`.** -/
-theorem _root_.ENNReal.rpow_mul_rpow_le_ofReal_mul_add {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
+/-- **Weighted arithmetic-geometric mean inequality in `ℝ≥0∞`**, for any weight `s ∈ [0, 1]`;
+a restatement of Mathlib's `ENNReal.geom_mean_le_arith_mean2_weighted`. -/
+theorem _root_.ENNReal.rpow_mul_rpow_le_ofReal_mul_add {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1)
     (a b : ℝ≥0∞) :
     a ^ s * b ^ (1 - s) ≤ ENNReal.ofReal s * a + ENNReal.ofReal (1 - s) * b := by
-  have h1s : 0 < 1 - s := sub_pos.2 hs1
-  have hpq : s⁻¹.HolderConjugate (1 - s)⁻¹ :=
-    Real.holderConjugate_iff.2 ⟨(one_lt_inv₀ hs0).2 hs1, by rw [inv_inv, inv_inv]; ring⟩
-  refine (ENNReal.young_inequality (a ^ s) (b ^ (1 - s)) hpq).trans_eq ?_
-  rw [ENNReal.rpow_rpow_inv hs0.ne', ENNReal.rpow_rpow_inv h1s.ne', ENNReal.ofReal_inv_of_pos hs0,
-    ENNReal.ofReal_inv_of_pos h1s, div_eq_mul_inv, div_eq_mul_inv, inv_inv, inv_inv, mul_comm a,
-    mul_comm b]
+  rw [ENNReal.ofReal, ENNReal.ofReal, Real.toNNReal_of_nonneg hs0,
+    Real.toNNReal_of_nonneg (sub_nonneg.2 hs1)]
+  exact ENNReal.geom_mean_le_arith_mean2_weighted ⟨s, hs0⟩ ⟨1 - s, sub_nonneg.2 hs1⟩ a b
+    (NNReal.eq (add_sub_cancel s 1))
 
 /-- Layer-cake formula for a function with values in `[0, 1]`. -/
 private theorem lintegral_eq_setLIntegral_Ioo_meas_lt {α : Type*} [MeasurableSpace α]
@@ -211,7 +209,7 @@ private theorem lintegral_prekopa_leindler_real_of_iSup_ne_top {s : ℝ} (hs0 : 
       rw [ENNReal.mul_rpow_of_nonneg _ _ hs0.le, ENNReal.mul_rpow_of_nonneg _ _ h1s.le,
         mul_mul_mul_comm, ← hcinv]
       exact mul_le_mul_left (h x y) _)
-  have key' := le_trans (ENNReal.rpow_mul_rpow_le_ofReal_mul_add hs0 hs1
+  have key' := le_trans (ENNReal.rpow_mul_rpow_le_ofReal_mul_add hs0.le hs1.le
     (∫⁻ x, U x * a⁻¹) (∫⁻ y, V y * b⁻¹)) key
   rw [lintegral_mul_const _ hU, lintegral_mul_const _ hV, lintegral_mul_const _ hW,
     ENNReal.mul_rpow_of_nonneg _ _ hs0.le, ENNReal.mul_rpow_of_nonneg _ _ h1s.le,

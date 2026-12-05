@@ -34,7 +34,8 @@ nondecreasing, and its second derivative is nonpositive when `u` is concave (Tal
   for `u ≤ 0`, or for `u` with bounded derivative.
 * `ProbabilityTheory.measurable_integral_mul_exp_comp_add_gaussianReal`,
   `ProbabilityTheory.abs_integral_mul_exp_comp_add_div_le`: measurability and bounds for the
-  ratios `A / Z`, `K / Z`.
+  ratios `A / Z`, `K / Z`; `ProbabilityTheory.norm_inv_smul_integral_exp_smul_comp_add_le` is the
+  bound for observables valued in a normed space.
 * `ProbabilityTheory.exists_sq_mul_integral_deriv_mul_exp_div_le`: Lemma 3.3.8 for the smoothing,
   `(c A / Z)² ≤ (max ((τ - y) / c) 0)² + L`.
 -/
@@ -99,14 +100,26 @@ theorem integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le (hu : Different
   rw [add_mul, Real.exp_add, Real.exp_add]
   ring
 
+/-- The weighted average `(𝔼 e^{u})⁻¹ • 𝔼 [e^{u} • f]` at `y + c ξ` is bounded in norm by any
+bound of `‖f‖`, as soon as the weight is integrable; `f` is valued in any real normed space. -/
+theorem norm_inv_smul_integral_exp_smul_comp_add_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → F} {B : ℝ} (hB : ∀ x, ‖f x‖ ≤ B)
+    {y c : ℝ} (hexpi : Integrable (fun ξ => Real.exp (u (y + c * ξ))) (gaussianReal 0 1)) :
+    ‖(∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1))⁻¹ •
+      ∫ ξ, Real.exp (u (y + c * ξ)) • f (y + c * ξ) ∂(gaussianReal 0 1)‖ ≤ B := by
+  rw [← integral_tilted_eq_inv_smul (fun ξ => u (y + c * ξ)) fun ξ => f (y + c * ξ)]
+  exact norm_integral_tilted_le_of_ae_norm_le hexpi (ae_of_all _ fun _ => hB _)
+
 /-- The ratio `𝔼 [f e^{u}] / 𝔼 e^{u}` at `y + c ξ` is bounded by any bound of `|f|`, as soon as
 the weight is integrable. -/
 theorem abs_integral_mul_exp_comp_add_div_le {f : ℝ → ℝ} {B : ℝ} (hB : ∀ x, |f x| ≤ B)
     {y c : ℝ} (hexpi : Integrable (fun ξ => Real.exp (u (y + c * ξ))) (gaussianReal 0 1)) :
     |(∫ ξ, f (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) /
       ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)| ≤ B := by
-  rw [← integral_tilted_eq_div (fun ξ => u (y + c * ξ)) fun ξ => f (y + c * ξ)]
-  exact abs_integral_tilted_le hexpi fun _ => hB _
+  have h := norm_inv_smul_integral_exp_smul_comp_add_le (f := f)
+    (fun x => (Real.norm_eq_abs _).trans_le (hB x)) hexpi
+  simp only [smul_eq_mul, Real.norm_eq_abs] at h
+  simpa only [div_eq_inv_mul, mul_comm (f _)] using h
 
 /-- Measurability in `ω` of `∫ f (a ω + c ξ) e^{u (a ω + c ξ)}`. -/
 theorem measurable_integral_mul_exp_comp_add_gaussianReal {Ω : Type*} [MeasurableSpace Ω]
@@ -129,6 +142,23 @@ theorem measurable_integral_mul_exp_comp_add_div {Ω : Type*} [MeasurableSpace �
   simpa only [one_mul] using
     measurable_integral_mul_exp_comp_add_gaussianReal hu (f := fun _ => 1) measurable_const ha c
 
+/-- A bounded observable valued in a real normed space, averaged with the translated Boltzmann
+weight, belongs to every `Lᵖ` of the finite measure on the shifts. -/
+theorem memLp_inv_smul_integral_exp_smul_comp_add_of_norm_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {u : ℝ → ℝ} {f : ℝ → F} (hu : Measurable u) (hf : StronglyMeasurable f)
+    {a : Ω → ℝ} (ha : Measurable a) (c : ℝ) {B : ℝ} (hB : ∀ x, ‖f x‖ ≤ B)
+    (hZ : ∀ᵐ ω ∂μ, Integrable (fun ξ => Real.exp (u (a ω + c * ξ))) (gaussianReal 0 1))
+    (p : ℝ≥0∞) :
+    MemLp (fun ω => (∫ ξ, Real.exp (u (a ω + c * ξ)) ∂gaussianReal 0 1)⁻¹ •
+      ∫ ξ, Real.exp (u (a ω + c * ξ)) • f (a ω + c * ξ) ∂gaussianReal 0 1) p μ := by
+  have hshift : Measurable (fun p : Ω × ℝ => a p.1 + c * p.2) :=
+    (ha.comp measurable_fst).add (measurable_snd.const_mul c)
+  have hm := memLp_integral_tilted_dep_of_ae_norm_le (Y := fun ω ξ => f (a ω + c * ξ))
+    (e := fun ω ξ => u (a ω + c * ξ)) (hu.comp hshift) (hf.comp_measurable hshift)
+    hZ (ae_of_all _ fun ω => ae_of_all _ fun ξ => hB (a ω + c * ξ)) p
+  simpa only [integral_tilted_eq_inv_smul] using hm
+
 /-- A bounded observable averaged with the translated Boltzmann weight belongs to every
 `Lᵖ` of the finite measure on the shifts. -/
 theorem memLp_integral_mul_exp_comp_add_div_of_abs_le {Ω : Type*} [MeasurableSpace Ω]
@@ -138,12 +168,9 @@ theorem memLp_integral_mul_exp_comp_add_div_of_abs_le {Ω : Type*} [MeasurableSp
     (p : ℝ≥0∞) :
     MemLp (fun ω => (∫ ξ, f (a ω + c * ξ) * Real.exp (u (a ω + c * ξ)) ∂gaussianReal 0 1) /
       ∫ ξ, Real.exp (u (a ω + c * ξ)) ∂gaussianReal 0 1) p μ := by
-  have hshift : Measurable (fun p : Ω × ℝ => a p.1 + c * p.2) :=
-    (ha.comp measurable_fst).add (measurable_snd.const_mul c)
-  have hm := memLp_integral_tilted_dep_of_ae_norm_le (Y := fun ω ξ => f (a ω + c * ξ))
-    (e := fun ω ξ => u (a ω + c * ξ)) (hu.comp hshift) (hf.comp hshift).stronglyMeasurable
-    hZ (ae_of_all _ fun ω => ae_of_all _ fun ξ => hB (a ω + c * ξ)) p
-  simpa only [integral_tilted_eq_div] using hm
+  have hm := memLp_inv_smul_integral_exp_smul_comp_add_of_norm_le (μ := μ) hu hf.stronglyMeasurable
+    ha c (fun x => (Real.norm_eq_abs _).trans_le (hB x)) hZ p
+  simpa only [smul_eq_mul, div_eq_inv_mul, mul_comm (f _)] using hm
 
 /-- Bounds `|u'| ≤ D` and `|u''| ≤ D₂` bound `u'' + u'²`. -/
 theorem abs_deriv_deriv_add_sq_deriv_le {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)

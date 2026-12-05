@@ -29,9 +29,10 @@ namespace ProbabilityTheory
 
 section
 
-variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] (ℓ A B : P →L[ℝ] ℝ) {g : ℝ → ℝ}
-
-theorem norm_add_smul_add_smul_le (a b : ℝ) :
+/-- The norm of `ℓ + a • A + b • B` is at most `(‖ℓ‖ + ‖A‖ + ‖B‖) (1 + |a| + |b|)`, in any real
+seminormed space. -/
+theorem norm_add_smul_add_smul_le {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
+    (ℓ A B : W) (a b : ℝ) :
     ‖ℓ + a • A + b • B‖ ≤ (‖ℓ‖ + ‖A‖ + ‖B‖) * (1 + |a| + |b|) := by
   have h1 : ‖a • A‖ ≤ |a| * ‖A‖ := by rw [norm_smul, Real.norm_eq_abs]
   have h2 : ‖b • B‖ ≤ |b| * ‖B‖ := by rw [norm_smul, Real.norm_eq_abs]
@@ -44,6 +45,8 @@ theorem norm_add_smul_add_smul_le (a b : ℝ) :
     mul_nonneg (abs_nonneg b) hB, mul_nonneg (abs_nonneg a) hB,
     mul_nonneg (abs_nonneg b) hA, mul_nonneg (abs_nonneg a) hℓ,
     mul_nonneg (abs_nonneg b) hℓ]
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] (ℓ A B : P →L[ℝ] ℝ) {g : ℝ → ℝ}
 
 theorem hasFDerivAt_affine_forms (a b : ℝ) (p : P) :
     HasFDerivAt (fun p => ℓ p + a * A p + b * B p) (ℓ + a • A + b • B) p := by

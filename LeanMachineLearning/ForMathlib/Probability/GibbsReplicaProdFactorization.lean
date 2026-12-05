@@ -15,12 +15,14 @@ import Mathlib.MeasureTheory.Group.Convolution
 
 Replicas of a configuration `(a, b) ∈ A × B` split into replicas of `a` and of `b`.
 
-* `integral_pi_prod_mul`: for the product law, the average of `F(first coordinates) G(second
-  coordinates)` is the product of the two replica averages;
+* `integral_pi_prod_smul`, `integral_pi_prod_mul`: for the product law, the average of
+  `F(first coordinates) • G(second coordinates)` is the product of the two replica averages
+  (`F` valued in an `RCLike` field, `G` in a normed space);
 * `integral_pi_tilted_prod_add_mul`: if the energy is a sum `E₁(a) + E₂(b)`, the Gibbs replica
   average of such a product is the product of the replica averages of the two Gibbs laws
-  (the base laws only need to be finite);
-* `integral_pi_mul_of_ne`: two distinct replicas of a probability law are independent.
+  (the base laws only need to be σ-finite, the observables are `RCLike`-valued);
+* `integral_pi_mul_of_ne_of_aestronglyMeasurable`, `integral_pi_mul_of_ne`: two distinct replicas
+  of a probability law are independent.
 
 These are the model-free steps behind the factorization (2.39) of Talagrand's Lemma 2.3.1.
 -/
@@ -35,39 +37,54 @@ section
 
 variable {A B ι : Type*} [MeasurableSpace A] [MeasurableSpace B] [Fintype ι]
 
-/-- **Replicas of a product law.** -/
-theorem integral_pi_prod_mul (μ : Measure A) (ν : Measure B) [SigmaFinite μ] [SigmaFinite ν]
-    (F : (ι → A) → ℝ) (G : (ι → B) → ℝ) :
-    ∫ σ : ι → A × B, F (fun i => (σ i).1) * G (fun i => (σ i).2)
+/-- **Replicas of a product law**, for a scalar observable valued in an `RCLike` field acting on
+an observable valued in a normed space. -/
+theorem integral_pi_prod_smul {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedSpace ℝ E] (μ : Measure A) (ν : Measure B) [SigmaFinite μ] [SigmaFinite ν]
+    (F : (ι → A) → 𝕜) (G : (ι → B) → E) :
+    ∫ σ : ι → A × B, F (fun i => (σ i).1) • G (fun i => (σ i).2)
         ∂(Measure.pi fun _ : ι => μ.prod ν) =
-      (∫ a, F a ∂(Measure.pi fun _ : ι => μ)) * ∫ b, G b ∂(Measure.pi fun _ : ι => ν) := by
+      (∫ a, F a ∂(Measure.pi fun _ : ι => μ)) • ∫ b, G b ∂(Measure.pi fun _ : ι => ν) := by
   have h := (measurePreserving_arrowProdEquivProdArrow A B ι (fun _ => μ)
-    (fun _ => ν)).integral_comp' (g := fun p => F p.1 * G p.2)
-  rw [integral_prod_mul] at h
+    (fun _ => ν)).integral_comp' (g := fun p => F p.1 • G p.2)
+  rw [integral_prod_smul] at h
   exact h
 
-/-- **Gibbs replicas of an additively split energy.** -/
-theorem integral_pi_tilted_prod_add_mul {μ : Measure A} {ν : Measure B} [SigmaFinite μ]
-    [SigmaFinite ν] (E₁ : A → ℝ) (E₂ : B → ℝ) (F : (ι → A) → ℝ) (G : (ι → B) → ℝ) :
+/-- **Replicas of a product law.** The observables may take values in any `RCLike` field. -/
+theorem integral_pi_prod_mul {𝕜 : Type*} [RCLike 𝕜] (μ : Measure A) (ν : Measure B)
+    [SigmaFinite μ] [SigmaFinite ν] (F : (ι → A) → 𝕜) (G : (ι → B) → 𝕜) :
+    ∫ σ : ι → A × B, F (fun i => (σ i).1) * G (fun i => (σ i).2)
+        ∂(Measure.pi fun _ : ι => μ.prod ν) =
+      (∫ a, F a ∂(Measure.pi fun _ : ι => μ)) * ∫ b, G b ∂(Measure.pi fun _ : ι => ν) :=
+  integral_pi_prod_smul μ ν F G
+
+/-- **Gibbs replicas of an additively split energy.** The observables may take values in any
+`RCLike` field. -/
+theorem integral_pi_tilted_prod_add_mul {𝕜 : Type*} [RCLike 𝕜] {μ : Measure A} {ν : Measure B}
+    [SigmaFinite μ] [SigmaFinite ν] (E₁ : A → ℝ) (E₂ : B → ℝ) (F : (ι → A) → 𝕜)
+    (G : (ι → B) → 𝕜) :
     ∫ σ : ι → A × B, F (fun i => (σ i).1) * G (fun i => (σ i).2)
         ∂(Measure.pi fun _ : ι => (μ.prod ν).tilted fun p => E₁ p.1 + E₂ p.2) =
       (∫ a, F a ∂(Measure.pi fun _ : ι => μ.tilted E₁)) *
         ∫ b, G b ∂(Measure.pi fun _ : ι => ν.tilted E₂) := by
-  rw [integral_pi_tilted_eq_div, integral_pi_tilted_eq_div (μ := μ),
-    integral_pi_tilted_eq_div (μ := ν)]
-  have key (F' : (ι → A) → ℝ) (G' : (ι → B) → ℝ) :
-      ∫ σ : ι → A × B, F' (fun i => (σ i).1) * G' (fun i => (σ i).2) *
-        Real.exp (∑ i, (E₁ (σ i).1 + E₂ (σ i).2)) ∂(Measure.pi fun _ : ι => μ.prod ν) =
-      (∫ a, F' a * Real.exp (∑ i, E₁ (a i)) ∂(Measure.pi fun _ : ι => μ)) *
-        ∫ b, G' b * Real.exp (∑ i, E₂ (b i)) ∂(Measure.pi fun _ : ι => ν) := by
-    rw [← integral_pi_prod_mul (ι := ι) μ ν (fun a => F' a * Real.exp (∑ i, E₁ (a i)))
-      (fun b => G' b * Real.exp (∑ i, E₂ (b i)))]
+  simp only [pi_tilted_eq_tilted_pi, integral_tilted_eq_inv_smul]
+  have key (F' : (ι → A) → 𝕜) (G' : (ι → B) → 𝕜) :
+      ∫ σ : ι → A × B, Real.exp (∑ i, (E₁ (σ i).1 + E₂ (σ i).2)) •
+        (F' (fun i => (σ i).1) * G' (fun i => (σ i).2)) ∂(Measure.pi fun _ : ι => μ.prod ν) =
+      (∫ a, Real.exp (∑ i, E₁ (a i)) • F' a ∂(Measure.pi fun _ : ι => μ)) *
+        ∫ b, Real.exp (∑ i, E₂ (b i)) • G' b ∂(Measure.pi fun _ : ι => ν) := by
+    rw [← integral_pi_prod_mul (ι := ι) μ ν (fun a => Real.exp (∑ i, E₁ (a i)) • F' a)
+      (fun b => Real.exp (∑ i, E₂ (b i)) • G' b)]
     refine integral_congr_ae (Filter.Eventually.of_forall fun σ => ?_)
+    simp only [Finset.sum_add_distrib, Real.exp_add, smul_mul_smul_comm]
+  have hden : ∫ σ : ι → A × B, Real.exp (∑ i, (E₁ (σ i).1 + E₂ (σ i).2))
+      ∂(Measure.pi fun _ : ι => μ.prod ν) =
+      (∫ a, Real.exp (∑ i, E₁ (a i)) ∂(Measure.pi fun _ : ι => μ)) *
+        ∫ b, Real.exp (∑ i, E₂ (b i)) ∂(Measure.pi fun _ : ι => ν) := by
+    rw [← integral_pi_prod_mul (ι := ι) μ ν (fun a => Real.exp (∑ i, E₁ (a i)))
+      (fun b => Real.exp (∑ i, E₂ (b i)))]
     simp only [Finset.sum_add_distrib, Real.exp_add]
-    ring
-  have hden := key (fun _ => 1) (fun _ => 1)
-  simp only [one_mul] at hden
-  rw [key F G, hden, mul_div_mul_comm]
+  rw [key F G, hden, mul_inv, smul_mul_smul_comm]
 
 end
 
@@ -93,17 +110,18 @@ theorem measurePreserving_prodProd_split {Y G G' H Z H' : Type*} [MeasurableSpac
 
 /-- A random replica average factors when the disorder splits into two independent parts, the
 state space is a product, and the energy is the sum of a function of the first part and first
-coordinate and a function of the second part and second coordinate. -/
+coordinate and a function of the second part and second coordinate. The observables may take
+values in any `RCLike` field. -/
 theorem integral_integral_pi_tilted_eq_mul_of_measurePreserving
-    {Ω Z₁ Z₂ α β γ I : Type*} [MeasurableSpace Ω] [MeasurableSpace Z₁] [MeasurableSpace Z₂]
-    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] [Fintype I]
+    {𝕜 Ω Z₁ Z₂ α β γ I : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [MeasurableSpace Z₁]
+    [MeasurableSpace Z₂] [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] [Fintype I]
     (P : Measure Ω) (η₁ : Measure Z₁) (η₂ : Measure Z₂) [SFinite η₁] [SFinite η₂]
     {Φ : Ω → Z₁ × Z₂} (hΦ : MeasurePreserving Φ P (η₁.prod η₂))
     (μ : Measure α) (μ₁ : Measure β) (μ₂ : Measure γ) [SigmaFinite μ₁] [SigmaFinite μ₂]
     (e : α ≃ᵐ β × γ) (he : MeasurePreserving e μ (μ₁.prod μ₂))
     (E : Ω → α → ℝ) (E₁ : Z₁ → β → ℝ) (E₂ : Z₂ → γ → ℝ)
     (hE : ∀ ω x, E ω x = E₁ (Φ ω).1 (e x).1 + E₂ (Φ ω).2 (e x).2)
-    (F : (I → β) → ℝ) (G : (I → γ) → ℝ)
+    (F : (I → β) → 𝕜) (G : (I → γ) → 𝕜)
     (hF : AEStronglyMeasurable
       (fun z => ∫ b, F b ∂(Measure.pi fun _ : I => μ₁.tilted (E₁ z))) η₁)
     (hG : AEStronglyMeasurable
@@ -130,13 +148,14 @@ theorem integral_integral_pi_tilted_eq_mul_of_measurePreserving
   exact hΦ.integral_comp_of_aestronglyMeasurable (hF.comp_fst.mul hG.comp_snd)
 
 /-- An additively split replica average factors after averaging two independent disorder laws.
-The second disorder variable can be sampled through a measure-preserving map. -/
+The second disorder variable can be sampled through a measure-preserving map. The observables
+may take values in any `RCLike` field. -/
 theorem integral_integral_integral_pi_tilted_prod_add_comp_mul
-    {Ω W Z α β I : Type*} [MeasurableSpace Ω] [MeasurableSpace W] [MeasurableSpace Z]
+    {𝕜 Ω W Z α β I : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [MeasurableSpace W] [MeasurableSpace Z]
     [MeasurableSpace α] [MeasurableSpace β] [Fintype I] (P : Measure Ω)
     (μ : Measure α) [SigmaFinite μ] (ν : Measure β) [SigmaFinite ν]
     {γ : Measure W} {η : Measure Z} {g : W → Z} (hg : MeasurePreserving g γ η)
-    (E : Ω → α → ℝ) (V : Z → β → ℝ) (F : (I → α) → ℝ) (G : Z → (I → β) → ℝ)
+    (E : Ω → α → ℝ) (V : Z → β → ℝ) (F : (I → α) → 𝕜) (G : Z → (I → β) → 𝕜)
     (hG : AEStronglyMeasurable
       (fun z => ∫ b, G z b ∂(Measure.pi fun _ : I => ν.tilted (V z))) η) :
     (∫ ω, ∫ w, ∫ σ : I → α × β, F (fun i => (σ i).1) * G (g w) (fun i => (σ i).2)
@@ -232,14 +251,26 @@ theorem integral_pi_tilted_prod_mul_prod_eq_integral_fst
       rw [Real.exp_log (ha r), mul_comm (Z (a r))]
       exact (div_mul_cancel₀ _ (ha r).ne').symm
 
-/-- **Two distinct replicas are independent.** -/
+/-- **Two distinct replicas are independent**, for almost everywhere strongly measurable
+observables valued in an `RCLike` field. -/
+theorem integral_pi_mul_of_ne_of_aestronglyMeasurable {𝕜 X R : Type*} [RCLike 𝕜]
+    [MeasurableSpace X] [Fintype R] (ν : Measure X) [IsProbabilityMeasure ν] {i j : R}
+    (hij : i ≠ j) {h h' : X → 𝕜} (hh : AEStronglyMeasurable h ν)
+    (hh' : AEStronglyMeasurable h' ν) :
+    ∫ τ : R → X, h (τ i) * h' (τ j) ∂(Measure.pi fun _ : R => ν) =
+      (∫ x, h x ∂ν) * ∫ x, h' x ∂ν := by
+  rw [(measurePreserving_eval_pair (fun _ : R => ν) hij).integral_comp_of_aestronglyMeasurable
+    (g := fun p : X × X => h p.1 * h' p.2) (hh.comp_fst.mul hh'.comp_snd), integral_prod_mul]
+
+/-- **Two distinct replicas are independent.** See
+`integral_pi_mul_of_ne_of_aestronglyMeasurable` for `RCLike`-valued observables. -/
 theorem integral_pi_mul_of_ne {X R : Type*} [MeasurableSpace X] [Fintype R] (ν : Measure X)
     [IsProbabilityMeasure ν] {i j : R} (hij : i ≠ j) {h h' : X → ℝ} (hh : Measurable h)
     (hh' : Measurable h') :
     ∫ τ : R → X, h (τ i) * h' (τ j) ∂(Measure.pi fun _ : R => ν) =
-      (∫ x, h x ∂ν) * ∫ x, h' x ∂ν := by
-  rw [integral_pi_pair_eq_prod ν hij (fun a b => h a * h' b)
-    ((hh.comp measurable_fst).mul (hh'.comp measurable_snd)), integral_prod_mul]
+      (∫ x, h x ∂ν) * ∫ x, h' x ∂ν :=
+  integral_pi_mul_of_ne_of_aestronglyMeasurable ν hij hh.aestronglyMeasurable
+    hh'.aestronglyMeasurable
 
 /-- An integrable Boltzmann weight stays integrable after adding a correction bounded from above
 which also depends on a second, finite, factor. -/

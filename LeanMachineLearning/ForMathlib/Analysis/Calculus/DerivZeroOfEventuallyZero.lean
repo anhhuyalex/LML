@@ -19,8 +19,10 @@ If `g` is differentiable at `0` with `g 0 = 0` and `g μ = 0` for all small `μ 
 open Filter
 open scoped Topology
 
-/-- **A one-sided eventually-zero function has zero derivative.** -/
-theorem eq_zero_of_hasDerivAt_of_eventually_eq_zero_nhdsGT {g : ℝ → ℝ} {d : ℝ}
+/-- **A one-sided eventually-zero function has zero derivative**, for `g` valued in any real
+normed space. -/
+theorem eq_zero_of_hasDerivAt_of_eventually_eq_zero_nhdsGT {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ → E} {d : E}
     (hg : HasDerivAt g d 0) (hg0 : g 0 = 0) (h : ∀ᶠ μ in 𝓝[>] (0 : ℝ), g μ = 0) : d = 0 := by
   have hslope : Tendsto (slope g 0) (𝓝[>] 0) (𝓝 d) :=
     hg.tendsto_slope.mono_left (nhdsWithin_mono 0 fun x hx => ne_of_gt hx)

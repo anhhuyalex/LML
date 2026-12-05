@@ -254,9 +254,10 @@ theorem integral_pi_prod_fresh_pairs_of_integrable (μ : Measure X) [SigmaFinite
   exact integral_fintype_prod_eq_prod (μ := fun _ : J => μ)
     (fun j x => ∫ y, K j ρ x y ∂μ)
 
-/-- Integrating a distinct fresh pair for every factor, on a finite configuration space. -/
+/-- Integrating a distinct fresh pair for every factor, on a finite configuration space. The
+factors may take values in any `RCLike` field. -/
 theorem integral_pi_prod_fresh_pairs [Finite X] [MeasurableSingletonClass X]
-    (μ : Measure X) [IsFiniteMeasure μ] (K : J → (R → X) → X → X → ℝ) :
+    (μ : Measure X) [IsFiniteMeasure μ] (K : J → (R → X) → X → X → 𝕜) :
     (∫ σ : R ⊕ (J ⊕ J) → X,
       ∏ j, K j (fun r => σ (.inl r)) (σ (.inr (.inl j))) (σ (.inr (.inr j)))
       ∂(Measure.pi fun _ => μ)) =
@@ -288,10 +289,11 @@ theorem integral_pi_finset_prod_fresh_pairs_of_integrable (μ : Measure X)
     by_cases hj : j ∈ s <;> simp [hj]
   simpa only [havg, hprod] using hh
 
-/-- Integrate any finite subfamily of fresh-pair factors on a finite configuration space. -/
+/-- Integrate any finite subfamily of fresh-pair factors on a finite configuration space. The
+factors may take values in any `RCLike` field. -/
 theorem integral_pi_finset_prod_fresh_pairs [Finite X] [MeasurableSingletonClass X]
     (μ : Measure X) [IsProbabilityMeasure μ] (s : Finset J)
-    (K : J → (R → X) → X → X → ℝ) :
+    (K : J → (R → X) → X → X → 𝕜) :
     (∫ σ : R ⊕ (J ⊕ J) → X,
       ∏ j ∈ s, K j (fun r => σ (.inl r)) (σ (.inr (.inl j))) (σ (.inr (.inr j)))
       ∂(Measure.pi fun _ => μ)) =
@@ -325,11 +327,12 @@ theorem integral_pi_prod_fresh_pairs_erase_eq_of_integrable [DecidableEq J] (μ 
 
 /-- If two fresh-pair factors have the same conditional average, deleting either has
 the same expectation. This identifies the surviving moments in Talagrand's Eq. (1.312)
-without constructing replica permutations. -/
+without constructing replica permutations. The factors may take values in any `RCLike`
+field. -/
 theorem integral_pi_prod_fresh_pairs_erase_eq [DecidableEq J]
     [Finite X] [MeasurableSingletonClass X]
     (μ : Measure X) [IsProbabilityMeasure μ] (s : Finset J)
-    (K : J → (R → X) → X → X → ℝ) {u v : J} (hu : u ∈ s) (hv : v ∈ s)
+    (K : J → (R → X) → X → X → 𝕜) {u v : J} (hu : u ∈ s) (hv : v ∈ s)
     (he : ∀ ρ, (∫ x, ∫ y, K u ρ x y ∂μ ∂μ) = ∫ x, ∫ y, K v ρ x y ∂μ ∂μ) :
     (∫ σ : R ⊕ (J ⊕ J) → X,
       ∏ j ∈ s.erase u, K j (fun r => σ (.inl r))

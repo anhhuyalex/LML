@@ -21,7 +21,8 @@ mean `∫ Ψ a c dν` (`ProbabilityTheory.ae_tendsto_mean_prod_infinitePi`): Ete
 exchangeable arrays whose rows are conditionally independent given a random environment.
 
 For an i.i.d. sequence and a fixed observable this is the classical law
-(`ProbabilityTheory.ae_tendsto_mean_infinitePi`).  For an i.i.d. family indexed by a general set
+(`ProbabilityTheory.ae_tendsto_mean_infinitePi`;
+`ProbabilityTheory.ae_tendsto_inv_smul_sum_infinitePi` for observables valued in a Banach space).  For an i.i.d. family indexed by a general set
 `J`, the analogous conclusion holds for the averages of a fixed function of *blocks* `σ ∘ f i` of
 the family along pairwise disjoint blocks `f i : F → J`
 (`ProbabilityTheory.ae_tendsto_mean_infinitePi_blocks`).
@@ -36,25 +37,34 @@ namespace ProbabilityTheory
 
 variable {A C : Type*} [MeasurableSpace A] [MeasurableSpace C]
 
-/-- **Strong law of large numbers for an i.i.d. sequence.**  For `σ ~ ν^{⊗ℕ}` and an integrable
-observable `g`, the averages `n⁻¹ ∑_{i<n} g (σ i)` converge to `∫ g dν` almost surely. -/
-theorem ae_tendsto_mean_infinitePi (ν : Measure C) [IsProbabilityMeasure ν] {g : C → ℝ}
-    (hg : Measurable g) (hint : Integrable g ν) :
+/-- **Strong law of large numbers for an i.i.d. sequence**, for an observable valued in a real
+Banach space.  For `σ ~ ν^{⊗ℕ}` and an integrable observable `g`, the averages
+`n⁻¹ • ∑_{i<n} g (σ i)` converge to `∫ g dν` almost surely. -/
+theorem ae_tendsto_inv_smul_sum_infinitePi {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] (ν : Measure C) [IsProbabilityMeasure ν]
+    {g : C → E} (hg : Measurable g) (hint : Integrable g ν) :
     ∀ᵐ σ ∂(Measure.infinitePi fun _ : ℕ => ν),
-      Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n, g (σ i)) atTop (𝓝 (∫ c, g c ∂ν)) := by
+      Tendsto (fun n : ℕ => (n : ℝ)⁻¹ • ∑ i ∈ range n, g (σ i)) atTop (𝓝 (∫ c, g c ∂ν)) := by
   have hlaw : ∀ i : ℕ, HasLaw (fun σ : ℕ → C => g (σ i)) (ν.map g)
       (Measure.infinitePi fun _ : ℕ => ν) := fun i =>
     (hasLaw_map hg.aemeasurable).comp (hasLaw_eval_infinitePi (fun _ : ℕ => ν) i)
   have hindep := iIndepFun_infinitePi (P := fun _ : ℕ => ν) (X := fun _ c => g c) fun _ => hg
   have hev := hasLaw_eval_infinitePi (fun _ : ℕ => ν) 0
-  have h := strong_law_ae_real (μ := Measure.infinitePi fun _ : ℕ => ν)
+  have h := strong_law_ae (μ := Measure.infinitePi fun _ : ℕ => ν)
     (fun i (σ : ℕ → C) => g (σ i)) (hev.integrable_comp hint)
     (fun i j hij => hindep.indepFun hij) fun i => (hlaw i).identDistrib (hlaw 0)
   have hint0 : ∫ σ : ℕ → C, g (σ 0) ∂(Measure.infinitePi fun _ : ℕ => ν) = ∫ c, g c ∂ν :=
     hev.integral_comp hint.1
-  rw [hint0] at h
-  filter_upwards [h] with σ hσ
-  simpa [div_eq_inv_mul] using hσ
+  rwa [hint0] at h
+
+/-- **Strong law of large numbers for an i.i.d. sequence.**  For `σ ~ ν^{⊗ℕ}` and an integrable
+observable `g`, the averages `n⁻¹ ∑_{i<n} g (σ i)` converge to `∫ g dν` almost surely. See
+`ae_tendsto_inv_smul_sum_infinitePi` for observables valued in a Banach space. -/
+theorem ae_tendsto_mean_infinitePi (ν : Measure C) [IsProbabilityMeasure ν] {g : C → ℝ}
+    (hg : Measurable g) (hint : Integrable g ν) :
+    ∀ᵐ σ ∂(Measure.infinitePi fun _ : ℕ => ν),
+      Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n, g (σ i)) atTop (𝓝 (∫ c, g c ∂ν)) := by
+  simpa only [smul_eq_mul] using ae_tendsto_inv_smul_sum_infinitePi ν hg hint
 
 /-- **Strong law of large numbers, mixture form.**  If `Ψ a` is `ν`-integrable for almost every
 `a ~ μ`, then for `(a, c) ~ μ ⊗ ν^{⊗ℕ}` the averages `n⁻¹ ∑_{i<n} Ψ a (c i)` converge to

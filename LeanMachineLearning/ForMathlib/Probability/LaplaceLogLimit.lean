@@ -37,10 +37,14 @@ namespace MeasureTheory
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {f : X → ℝ} {s₀ β₀ : ℝ}
 
-omit [MeasurableSpace X] in
-theorem setOf_lt_neg_add_eq_setOf_sub_lt (ε : ℝ) :
+/-- Negating a superlevel set condition, for functions valued in any ordered additive
+commutative group. -/
+theorem setOf_lt_neg_add_eq_setOf_sub_lt {Y G : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] {f : Y → G} {s₀ : G} (ε : G) :
     {x | -f x < -s₀ + ε} = {x | s₀ - ε < f x} := by
-  ext x; simp only [Set.mem_ofPred_eq]; constructor <;> intro h <;> linarith
+  ext x
+  change -f x < -s₀ + ε ↔ s₀ - ε < f x
+  rw [neg_add_eq_sub, ← neg_sub, neg_lt_neg_iff]
 
 /-- **Logarithmic Laplace principle.** Let `f` be measurable with `f ≤ s₀` almost everywhere, such
 that every set `{s₀ - ε < f}` has positive measure (so `s₀` is the essential supremum of `f`) and

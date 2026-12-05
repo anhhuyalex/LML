@@ -101,12 +101,13 @@ theorem integral_integral_finset_sum {Ω α ι E : Type*} [MeasurableSpace Ω] [
       ∑ i ∈ s, ∫ ω, ∫ x, f i x ∂κ ω ∂P :=
   integral_integral_finset_sum_dep P κ s (fun i _ x => f i x) hinner houter
 
-/-- A finite sum with real coefficients, of vector-valued functions, can be moved through an
+/-- A finite sum with scalar coefficients, of vector-valued functions, can be moved through an
 inner integral against a measure depending on the outer variable, then through the outer
-integral. -/
-theorem integral_integral_finset_sum_smul {Ω α ι E : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (P : Measure Ω) (κ : Ω → Measure α) (s : Finset ι) (c : ι → ℝ) (f : ι → α → E)
+integral. The coefficients lie in any normed field `𝕜` acting on `E` compatibly with `ℝ`. -/
+theorem integral_integral_finset_sum_smul {Ω α ι 𝕜 E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    (P : Measure Ω) (κ : Ω → Measure α) (s : Finset ι) (c : ι → 𝕜) (f : ι → α → E)
     (hinner : ∀ i ∈ s, ∀ ω, Integrable (f i) (κ ω))
     (houter : ∀ i ∈ s, Integrable (fun ω => ∫ x, f i x ∂κ ω) P) :
     ∫ ω, ∫ x, ∑ i ∈ s, c i • f i x ∂κ ω ∂P =
@@ -119,9 +120,11 @@ theorem integral_integral_finset_sum_smul {Ω α ι E : Type*} [MeasurableSpace 
   simpa only [integral_smul] using hlin
 
 /-- A finite sum with scalar coefficients can be moved through an inner integral against a
-measure depending on the outer variable, then through the outer integral. -/
-theorem integral_integral_finset_sum_mul {Ω α ι : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
-    (P : Measure Ω) (κ : Ω → Measure α) (s : Finset ι) (c : ι → ℝ) (f : ι → α → ℝ)
+measure depending on the outer variable, then through the outer integral. The functions and
+coefficients take values in any `RCLike` field. -/
+theorem integral_integral_finset_sum_mul {Ω α ι 𝕜 : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [RCLike 𝕜]
+    (P : Measure Ω) (κ : Ω → Measure α) (s : Finset ι) (c : ι → 𝕜) (f : ι → α → 𝕜)
     (hinner : ∀ i ∈ s, ∀ ω, Integrable (f i) (κ ω))
     (houter : ∀ i ∈ s, Integrable (fun ω => ∫ x, f i x ∂κ ω) P) :
     ∫ ω, ∫ x, ∑ i ∈ s, c i * f i x ∂κ ω ∂P =

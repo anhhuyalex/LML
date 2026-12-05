@@ -391,17 +391,27 @@ theorem integral_exp_const_mul_sqrt_inv_dotProduct_gaussianReal_le {ι : Type*} 
   · rw [inv_mul_le_iff₀ hN0, mul_one]
     exact hm
 
-/-- `𝔼 exp (c N^{-1/2} ∑ mᵢ yᵢ) ≤ exp (c² / 2)` for `y` standard Gaussian and `|mᵢ| ≤ 1`. -/
+/-- `𝔼 exp (c N^{-1/2} ∑ mᵢ yᵢ) ≤ exp (c² / 2)` for `y` a standard Gaussian vector indexed by any
+finite type of cardinality `N` and `|mᵢ| ≤ 1`. -/
+theorem integral_exp_sum_ising_moment_le_fintype {ι : Type*} [Fintype ι] (c : ℝ)
+    (m : ι → ℝ) (hm : ∀ i, |m i| ≤ 1) :
+    ∫ y : ι → ℝ, Real.exp (c * ((fun i => (Real.sqrt (Fintype.card ι))⁻¹ * m i) ⬝ᵥ y))
+      ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤
+    Real.exp (c ^ 2 / 2) := by
+  refine integral_exp_const_mul_sqrt_inv_dotProduct_gaussianReal_le (Nat.cast_nonneg _) c ?_
+  refine (Finset.sum_le_sum fun i _ => ?_).trans_eq
+    (show ∑ _ : ι, (1 : ℝ) = Fintype.card ι by simp)
+  rw [← sq_abs]
+  exact pow_le_one₀ (abs_nonneg _) (hm i)
+
+/-- `𝔼 exp (c N^{-1/2} ∑ mᵢ yᵢ) ≤ exp (c² / 2)` for `y` standard Gaussian and `|mᵢ| ≤ 1`. The case
+`ι = Fin N` of `integral_exp_sum_ising_moment_le_fintype`. -/
 theorem integral_exp_sum_ising_moment_le {N : ℕ} (c : ℝ)
     (m : Fin N → ℝ) (hm : ∀ i, |m i| ≤ 1) :
     ∫ y : Fin N → ℝ, Real.exp (c * ((fun i => (Real.sqrt N)⁻¹ * m i) ⬝ᵥ y))
       ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤
     Real.exp (c ^ 2 / 2) := by
-  refine integral_exp_const_mul_sqrt_inv_dotProduct_gaussianReal_le (Nat.cast_nonneg N) c ?_
-  refine (Finset.sum_le_sum fun i _ => ?_).trans_eq
-    (show ∑ _ : Fin N, (1 : ℝ) = N by simp)
-  rw [← sq_abs]
-  exact pow_le_one₀ (abs_nonneg _) (hm i)
+  simpa only [Fintype.card_fin] using integral_exp_sum_ising_moment_le_fintype c m hm
 
 /-- The product of two `cosh`s of linear forms in the same Gaussian vector `w`, with a common
 coefficient `c` and offset `h`, is the average of the `cosh` of the sum and of the difference. -/

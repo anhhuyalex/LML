@@ -16,7 +16,8 @@ For `w : E` and `v ∼ ν`:
 
 * `E ⟪w, v⟫ = E ⟪w, v⟫ ^ 3 = 0`, `E ⟪w, v⟫ ^ 2 = ‖w‖² / s`, `E ⟪w, v⟫ ^ 4 = 3 ‖w‖⁴ / s²`;
 * `E ‖v‖² = dim E / s`;
-* `∫ f dν = (s / 2 π) ^ (d / 2) ∫ f z exp (-s ‖z‖² / 2) dz`.
+* `∫ f dν = (s / 2 π) ^ (d / 2) ∫ f z exp (-s ‖z‖² / 2) dz`, also for `f` valued in a normed
+  space (`ProbabilityTheory.integral_map_inv_sqrt_smul_stdGaussian_eq_smul`).
 -/
 
 @[expose] public section
@@ -29,34 +30,46 @@ namespace ProbabilityTheory
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
+/-- **`ν`-integrals as Lebesgue integrals against the Gaussian density,** for functions valued in
+any real normed space. -/
+theorem integral_map_inv_sqrt_smul_stdGaussian_eq_smul {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {s : ℝ} (hs : 0 < s) (f : E → V) :
+    ∫ v, f v ∂(stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g) =
+      (s / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) •
+        ∫ z, Real.exp (-(s * ‖z‖ ^ 2 / 2)) • f z := by
+  rw [map_inv_sqrt_smul_stdGaussian_eq_withDensity hs,
+    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top), ← integral_smul]
+  refine integral_congr_ae (ae_of_all _ fun z => ?_)
+  dsimp only
+  rw [ENNReal.toReal_ofReal (by positivity), smul_smul]
+
 /-- **`ν`-integrals as Lebesgue integrals against the Gaussian density.** -/
 theorem integral_map_inv_sqrt_smul_stdGaussian {s : ℝ} (hs : 0 < s) (f : E → ℝ) :
     ∫ v, f v ∂(stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g) =
       (s / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) *
         ∫ z, Real.exp (-(s * ‖z‖ ^ 2 / 2)) * f z := by
-  rw [map_inv_sqrt_smul_stdGaussian_eq_withDensity hs,
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
-  have h : ∀ z : E, (ENNReal.ofReal ((s / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) *
-      Real.exp (-(s * ‖z‖ ^ 2 / 2)))).toReal * f z =
-      (s / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) * (Real.exp (-(s * ‖z‖ ^ 2 / 2)) * f z) :=
-    fun z => by rw [ENNReal.toReal_ofReal (by positivity), mul_assoc]
-  simp_rw [smul_eq_mul, h]
-  exact integral_const_mul _ _
+  simpa only [smul_eq_mul] using integral_map_inv_sqrt_smul_stdGaussian_eq_smul hs f
 
-/-- **`ν`-integrability from Lebesgue integrability against the Gaussian density.** -/
-theorem integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_mul {s : ℝ} (hs : 0 < s)
-    {f : E → ℝ} (hf : Integrable (fun z => Real.exp (-(s * ‖z‖ ^ 2 / 2)) * f z)) :
+/-- **`ν`-integrability from Lebesgue integrability against the Gaussian density,** for functions
+valued in any real normed space. -/
+theorem integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_smul {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {s : ℝ} (hs : 0 < s)
+    {f : E → V} (hf : Integrable (fun z => Real.exp (-(s * ‖z‖ ^ 2 / 2)) • f z)) :
     Integrable f ((stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g)) := by
   rw [map_inv_sqrt_smul_stdGaussian_eq_withDensity hs,
     integrable_withDensity_iff_integrable_smul' (by fun_prop)
       (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
-  have h : ∀ z : E, (ENNReal.ofReal ((s / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) *
-      Real.exp (-(s * ‖z‖ ^ 2 / 2)))).toReal • f z =
-      (s / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) * (Real.exp (-(s * ‖z‖ ^ 2 / 2)) * f z) :=
-    fun z => by rw [ENNReal.toReal_ofReal (by positivity), smul_eq_mul, mul_assoc]
-  simp_rw [h]
-  exact hf.const_mul _
+  refine (hf.smul ((s / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2))).congr
+    (ae_of_all _ fun z => ?_)
+  simp only [Pi.smul_apply]
+  rw [ENNReal.toReal_ofReal (by positivity), smul_smul]
+
+/-- **`ν`-integrability from Lebesgue integrability against the Gaussian density.** -/
+theorem integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_mul {s : ℝ} (hs : 0 < s)
+    {f : E → ℝ} (hf : Integrable (fun z => Real.exp (-(s * ‖z‖ ^ 2 / 2)) * f z)) :
+    Integrable f ((stdGaussian E).map (fun g => (Real.sqrt s)⁻¹ • g)) :=
+  integrable_map_inv_sqrt_smul_stdGaussian_of_integrable_smul hs (by simpa only [smul_eq_mul])
 
 /-- **Moments of the marginals of `ν`.** `E ⟪w, v⟫ ^ k = ((√s)⁻¹ ‖w‖) ^ k E y ^ k`, `y ∼ N(0,1)`. -/
 theorem integral_inner_pow_map_inv_sqrt_smul_stdGaussian (s : ℝ) (w : E) (k : ℕ) :

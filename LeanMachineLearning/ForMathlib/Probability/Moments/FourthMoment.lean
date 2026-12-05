@@ -16,8 +16,10 @@ Let `f` be a real random variable with a finite fourth moment under a probabilit
 write `ℓ = (E |f|⁴)^{1/4}` for its `L⁴` norm. Lyapunov's inequality bounds every lower absolute
 moment by the corresponding power of `ℓ`, and the first three central moments follow:
 
-* `integral_abs_pow_le_rpow_integral_abs_pow_four`: `E |f|^p ≤ ℓ^p` for `p ≤ 4`;
-* `abs_integral_le_rpow_integral_abs_pow_four`: `|E f| ≤ ℓ`;
+* `integral_abs_pow_le_rpow_integral_abs_pow_four`: `E |f|^p ≤ ℓ^p` for `p ≤ 4`
+  (`integral_norm_pow_le_rpow_integral_norm_pow_four`: the same for `f` in a normed group);
+* `abs_integral_le_rpow_integral_abs_pow_four`: `|E f| ≤ ℓ`
+  (`norm_integral_le_rpow_integral_norm_pow_four`: the same for `f` in a normed space);
 * `integral_sub_integral_sq_le_rpow_integral_abs_pow_four`: `E (f − E f)² ≤ ℓ²`;
 * `abs_integral_sub_integral_pow_three_le_rpow_integral_abs_pow_four`:
   `|E (f − E f)³| ≤ 8 ℓ³`.
@@ -34,26 +36,43 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {f : Ω → ℝ}
 
-/-- **Lyapunov's inequality with natural exponents up to four:** `E |f|^p ≤ ((E |f|⁴)^{1/4})^p`
-for `p ≤ 4`. -/
-theorem integral_abs_pow_le_rpow_integral_abs_pow_four
-    (hf : Integrable (fun x => |f x| ^ 4) P) {p : ℕ} (hp : p ≤ 4) :
-    ∫ x, |f x| ^ p ∂P ≤ ((∫ x, |f x| ^ 4 ∂P) ^ (4⁻¹ : ℝ)) ^ p := by
-  have hI0 : 0 ≤ ∫ x, |f x| ^ 4 ∂P := integral_nonneg fun _ => by positivity
-  have h := (integral_rpow_le_integral_rpow_rpow (f := fun x => |f x|) (p := p) (q := 4)
-    (μ := P) (Nat.cast_nonneg p) (by exact_mod_cast hp) (ae_of_all _ fun _ => abs_nonneg _)
-    (by simpa only [Real.rpow_ofNat] using hf)).2
+/-- **Lyapunov's inequality with natural exponents up to four**, for `g` valued in any normed
+group: `E ‖g‖^p ≤ ((E ‖g‖⁴)^{1/4})^p` for `p ≤ 4`. -/
+theorem integral_norm_pow_le_rpow_integral_norm_pow_four {E : Type*} [NormedAddCommGroup E]
+    {g : Ω → E} (hg : Integrable (fun x => ‖g x‖ ^ 4) P) {p : ℕ} (hp : p ≤ 4) :
+    ∫ x, ‖g x‖ ^ p ∂P ≤ ((∫ x, ‖g x‖ ^ 4 ∂P) ^ (4⁻¹ : ℝ)) ^ p := by
+  have hI0 : 0 ≤ ∫ x, ‖g x‖ ^ 4 ∂P := integral_nonneg fun _ => by positivity
+  have h := (integral_rpow_le_integral_rpow_rpow (f := fun x => ‖g x‖) (p := p) (q := 4)
+    (μ := P) (Nat.cast_nonneg p) (by exact_mod_cast hp) (ae_of_all _ fun _ => norm_nonneg _)
+    (by simpa only [Real.rpow_ofNat] using hg)).2
   simp only [Real.rpow_natCast, Real.rpow_ofNat] at h
   rw [← Real.rpow_natCast _ p, ← Real.rpow_mul hI0, inv_mul_eq_div]
   exact h
 
-/-- **The mean is at most the `L⁴` norm:** `|E f| ≤ (E |f|⁴)^{1/4}`. -/
+/-- **Lyapunov's inequality with natural exponents up to four:** `E |f|^p ≤ ((E |f|⁴)^{1/4})^p`
+for `p ≤ 4`. The real case of `integral_norm_pow_le_rpow_integral_norm_pow_four`. -/
+theorem integral_abs_pow_le_rpow_integral_abs_pow_four
+    (hf : Integrable (fun x => |f x| ^ 4) P) {p : ℕ} (hp : p ≤ 4) :
+    ∫ x, |f x| ^ p ∂P ≤ ((∫ x, |f x| ^ 4 ∂P) ^ (4⁻¹ : ℝ)) ^ p := by
+  simpa only [Real.norm_eq_abs] using integral_norm_pow_le_rpow_integral_norm_pow_four (g := f)
+    (by simpa only [Real.norm_eq_abs] using hf) hp
+
+/-- **The mean is at most the `L⁴` norm**, for `g` valued in any real normed space:
+`‖E g‖ ≤ (E ‖g‖⁴)^{1/4}`. -/
+theorem norm_integral_le_rpow_integral_norm_pow_four {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : Ω → E} (hg : Integrable (fun x => ‖g x‖ ^ 4) P) :
+    ‖∫ x, g x ∂P‖ ≤ (∫ x, ‖g x‖ ^ 4 ∂P) ^ (4⁻¹ : ℝ) := by
+  calc ‖∫ x, g x ∂P‖ ≤ ∫ x, ‖g x‖ ^ 1 ∂P := by simpa using norm_integral_le_integral_norm g
+    _ ≤ ((∫ x, ‖g x‖ ^ 4 ∂P) ^ (4⁻¹ : ℝ)) ^ 1 :=
+        integral_norm_pow_le_rpow_integral_norm_pow_four hg (by norm_num)
+    _ = _ := pow_one _
+
+/-- **The mean is at most the `L⁴` norm:** `|E f| ≤ (E |f|⁴)^{1/4}`. The real case of
+`norm_integral_le_rpow_integral_norm_pow_four`. -/
 theorem abs_integral_le_rpow_integral_abs_pow_four (hf : Integrable (fun x => |f x| ^ 4) P) :
     |∫ x, f x ∂P| ≤ (∫ x, |f x| ^ 4 ∂P) ^ (4⁻¹ : ℝ) := by
-  calc |∫ x, f x ∂P| ≤ ∫ x, |f x| ^ 1 ∂P := by simpa using abs_integral_le_integral_abs
-    _ ≤ ((∫ x, |f x| ^ 4 ∂P) ^ (4⁻¹ : ℝ)) ^ 1 :=
-        integral_abs_pow_le_rpow_integral_abs_pow_four hf (by norm_num)
-    _ = _ := pow_one _
+  simpa only [Real.norm_eq_abs] using norm_integral_le_rpow_integral_norm_pow_four (g := f)
+    (by simpa only [Real.norm_eq_abs] using hf)
 
 /-- **The variance is at most the squared `L⁴` norm:** `E (f − E f)² ≤ ((E |f|⁴)^{1/4})²`. -/
 theorem integral_sub_integral_sq_le_rpow_integral_abs_pow_four (hf : MemLp f 4 P) :

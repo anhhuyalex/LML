@@ -72,10 +72,11 @@ theorem integrable_exp_neg_mul_of_le (hd0 : ∀ᵐ x ∂μ, 0 ≤ d x) (hdm : AE
 
 /-- `d e^{-β d}` is integrable for `β ≥ β₀ + 1`: it is at most
 `e^{-β d} + e^{-(β - β₀ - 1)} e^{-β₀ d}`. -/
-theorem integrable_mul_exp_neg_mul_of_add_one_le (hd0 : ∀ᵐ x ∂μ, 0 ≤ d x) (hdm : Measurable d)
-    (hint : Integrable (fun x => Real.exp (-(β₀ * d x))) μ) {β : ℝ} (hβ : β₀ + 1 ≤ β) :
+theorem integrable_mul_exp_neg_mul_of_add_one_le (hd0 : ∀ᵐ x ∂μ, 0 ≤ d x)
+    (hdm : AEMeasurable d μ) (hint : Integrable (fun x => Real.exp (-(β₀ * d x))) μ) {β : ℝ}
+    (hβ : β₀ + 1 ≤ β) :
     Integrable (fun x => d x * Real.exp (-(β * d x))) μ := by
-  have hZ := integrable_exp_neg_mul_of_le hd0 hdm.aemeasurable hint (by linarith : β₀ ≤ β)
+  have hZ := integrable_exp_neg_mul_of_le hd0 hdm hint (by linarith : β₀ ≤ β)
   refine (((hZ.const_mul 1).add (hint.const_mul (Real.exp (-((β - β₀ - 1) * 1)))))).mono'
     (by fun_prop) ?_
   filter_upwards [hd0] with x hx
@@ -271,7 +272,7 @@ theorem tendsto_integral_tilted_neg_mul_atTop (hEm : Measurable E) (hE : ∀ᵐ 
   filter_upwards [eventually_ge_atTop (max (β₀ + 1) β₀)] with β hβ
   have hβ1 : β₀ + 1 ≤ β := le_trans (le_max_left _ _) hβ
   have hZd := integrable_exp_neg_mul_of_le hd0 hdm.aemeasurable hintd (by linarith : β₀ ≤ β)
-  have hNd := integrable_mul_exp_neg_mul_of_add_one_le hd0 hdm hintd hβ1
+  have hNd := integrable_mul_exp_neg_mul_of_add_one_le hd0 hdm.aemeasurable hintd hβ1
   have hZdpos : 0 < ∫ x, Real.exp (-(β * d x)) ∂μ := integral_exp_pos hZd
   have hexp : ∀ x, Real.exp (-(β * E x)) = Real.exp (-(β * e₀)) * Real.exp (-(β * d x)) :=
     fun x => by rw [← Real.exp_add]; congr 1; simp only [hd]; ring
@@ -314,11 +315,11 @@ theorem tendsto_inv_mul_log_integral_exp_neg_mul_atTop (hEm : Measurable E)
 
 /-- The partition function of `E` is integrable at every `β ≥ β₀` when it is at `β₀` and `E ≥ e₀`
 almost everywhere. -/
-theorem integrable_exp_neg_mul_of_le_of_ae_ge (hEm : Measurable E) (hE : ∀ᵐ x ∂μ, e₀ ≤ E x)
+theorem integrable_exp_neg_mul_of_le_of_ae_ge (hEm : AEMeasurable E μ) (hE : ∀ᵐ x ∂μ, e₀ ≤ E x)
     (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ) {β : ℝ} (hβ : β₀ ≤ β) :
     Integrable (fun x => Real.exp (-(β * E x))) μ := by
   have hd0 : ∀ᵐ x ∂μ, 0 ≤ E x - e₀ := by filter_upwards [hE] with x hx; linarith
-  refine ((integrable_exp_neg_mul_of_le hd0 (hEm.sub_const e₀).aemeasurable
+  refine ((integrable_exp_neg_mul_of_le hd0 (hEm.sub_const e₀)
     (integrable_exp_neg_mul_shift (e₀ := e₀) hint) hβ).const_mul (Real.exp (-(β * e₀)))).congr
     (ae_of_all _ fun x => ?_)
   change Real.exp (-(β * e₀)) * Real.exp (-(β * (E x - e₀))) = Real.exp (-(β * E x))
@@ -389,7 +390,7 @@ theorem hasDerivAt_log_integral_exp_neg_mul [NeZero μ] (hEm : Measurable E)
   have key := MeasureTheory.hasDerivAt_log_integral_exp_of_dominated (μ := μ)
     (E := fun r x => -(r * E x)) (E' := fun _ x => -E x) (t := β) hs
     (Filter.Eventually.of_forall fun r => (hEm.const_mul r).neg.exp.aestronglyMeasurable)
-    (integrable_exp_neg_mul_of_le_of_ae_ge hEm hE hint hβ.le)
+    (integrable_exp_neg_mul_of_le_of_ae_ge hEm.aemeasurable hE hint hβ.le)
     ((hEm.neg.mul (hEm.const_mul β).neg.exp).aestronglyMeasurable)
     (b := fun x => K * Real.exp (-(β₀ * E x))) (hint.const_mul K) ?_ ?_
   · simpa [integral_neg] using key

@@ -24,7 +24,8 @@ by at most `C₁ x` (convexity and `φ'' ≤ C₁`), whose mean `φ̄` has the s
 values fluctuate by `C₂^{1/2}` around `φ̄`, has a derivative at `0` that fluctuates by about
 `(C₁ C₂^{1/2})^{1/2}` around `φ̄' 0`. The proof compares each derivative with a secant slope.
 
-* `abs_sub_slope_le_of_abs_deriv_sub_le`: the deterministic comparison of `f' 0` with the slope.
+* `norm_sub_slope_le_of_norm_deriv_sub_le`: the deterministic comparison of `f' 0` with the slope,
+  for `f` valued in a normed space (`abs_sub_slope_le_of_abs_deriv_sub_le`: the real case).
 * `integral_abs_pow_le_of_abs_le_on`: the moment bound for a random variable `D` that is controlled
   by `C t + (|X₀| + |Xₜ|) / t` on a good event and bounded by `2 C₀` everywhere.
 * `integral_abs_pow_sub_deriv_le`: the moment bound for `φ' 0 - φ̄' 0`, for a random function `φ`
@@ -41,59 +42,47 @@ open Set MeasureTheory
 
 namespace ProbabilityTheory
 
+/-- **Derivative at `0` versus the secant slope**, for a function valued in any real normed
+space. If `f` has derivative `f'` on `[0, t]` and `‖f' x - f' 0‖ ≤ C x` there, then
+`‖f' 0 - t⁻¹ • (f t - f 0)‖ ≤ C t / 2`. -/
+theorem norm_sub_slope_le_of_norm_deriv_sub_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f f' : ℝ → E} {t C : ℝ} (ht : 0 < t)
+    (hf : ∀ x ∈ Icc 0 t, HasDerivWithinAt f (f' x) (Icc 0 t) x)
+    (h : ∀ x ∈ Icc 0 t, ‖f' x - f' 0‖ ≤ C * x) :
+    ‖f' 0 - t⁻¹ • (f t - f 0)‖ ≤ C * t / 2 := by
+  set g : ℝ → E := fun x => f x - f 0 - x • f' 0 with hg
+  have hgc : ContinuousOn g (Icc 0 t) := by
+    have hc : ContinuousOn f (Icc 0 t) := fun x hx => (hf x hx).continuousWithinAt
+    exact ((hc.sub continuousOn_const).sub (continuousOn_id.smul continuousOn_const))
+  have hgd : ∀ x ∈ Ico 0 t, HasDerivWithinAt g (f' x - f' 0) (Ici x) x := fun x hx => by
+    have h1 : HasDerivWithinAt f (f' x) (Ici x) x :=
+      (hf x (Ico_subset_Icc_self hx)).mono_of_mem_nhdsWithin
+        (Filter.mem_of_superset (Icc_mem_nhdsGE hx.2) (Icc_subset_Icc hx.1 le_rfl))
+    have h2 := (h1.sub_const (f 0)).sub ((hasDerivWithinAt_id x (Ici x)).smul_const (f' 0))
+    exact h2.congr_of_mem (fun y _ => by simp [hg]) self_mem_Ici |>.congr_deriv (by simp)
+  have hB : ∀ x, HasDerivAt (fun x : ℝ => C * x ^ 2 / 2) (C * x) x :=
+    fun x => by
+      have := ((hasDerivAt_pow 2 x).const_mul C).div_const 2
+      convert this using 1; simp; ring
+  have key := image_norm_le_of_norm_deriv_right_le_deriv_boundary (a := 0) (b := t) (f := g)
+    (f' := fun x => f' x - f' 0) (B := fun x => C * x ^ 2 / 2) (B' := fun x => C * x) hgc hgd
+    (by simp [hg]) hB (fun x hx => h x (Ico_subset_Icc_self hx))
+    (right_mem_Icc.2 ht.le)
+  have e : f' 0 - t⁻¹ • (f t - f 0) = -(t⁻¹ • g t) := by
+    simp only [hg, smul_sub, smul_smul, inv_mul_cancel₀ ht.ne', one_smul]; abel
+  rw [e, norm_neg, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos ht]
+  calc t⁻¹ * ‖g t‖ ≤ t⁻¹ * (C * t ^ 2 / 2) := mul_le_mul_of_nonneg_left key (by positivity)
+    _ = C * t / 2 := by field_simp
+
 /-- **Derivative at `0` versus the secant slope.** If `f` has derivative `f'` on `[0, t]` and
-`|f' x - f' 0| ≤ C x` there, then `|f' 0 - (f t - f 0) / t| ≤ C t / 2`. -/
+`|f' x - f' 0| ≤ C x` there, then `|f' 0 - (f t - f 0) / t| ≤ C t / 2`. The real case of
+`norm_sub_slope_le_of_norm_deriv_sub_le`. -/
 theorem abs_sub_slope_le_of_abs_deriv_sub_le {f f' : ℝ → ℝ} {t C : ℝ} (ht : 0 < t)
     (hf : ∀ x ∈ Icc 0 t, HasDerivWithinAt f (f' x) (Icc 0 t) x)
     (h : ∀ x ∈ Icc 0 t, |f' x - f' 0| ≤ C * x) :
     |f' 0 - (f t - f 0) / t| ≤ C * t / 2 := by
-  have hcont : ContinuousOn f (Icc 0 t) := fun x hx => (hf x hx).continuousWithinAt
-  have hder : ∀ x ∈ interior (Icc 0 t), HasDerivAt f (f' x) x := fun x hx => by
-    rw [interior_Icc] at hx
-    exact (hf x (Ioo_subset_Icc_self hx)).hasDerivAt (Icc_mem_nhds hx.1 hx.2)
-  set g : ℝ → ℝ := fun x => f x - f 0 - x * f' 0 - C * x ^ 2 / 2 with hg
-  set g' : ℝ → ℝ := fun x => f x - f 0 - x * f' 0 + C * x ^ 2 / 2 with hg'
-  have hgd : ∀ x ∈ interior (Icc 0 t), HasDerivAt g (f' x - f' 0 - C * x) x := fun x hx => by
-    have := (((hder x hx).sub_const (f 0)).sub ((hasDerivAt_id x).mul_const (f' 0))).sub
-      (((hasDerivAt_pow 2 x).const_mul C).div_const 2)
-    exact HasDerivAt.congr_deriv this (by simp; ring)
-  have hgd' : ∀ x ∈ interior (Icc 0 t), HasDerivAt g' (f' x - f' 0 + C * x) x := fun x hx => by
-    have := (((hder x hx).sub_const (f 0)).sub ((hasDerivAt_id x).mul_const (f' 0))).add
-      (((hasDerivAt_pow 2 x).const_mul C).div_const 2)
-    exact HasDerivAt.congr_deriv this (by simp; ring)
-  have hgc : ContinuousOn g (Icc 0 t) := by
-    simp only [hg]; fun_prop (disch := exact hcont)
-  have hgc' : ContinuousOn g' (Icc 0 t) := by
-    simp only [hg']; fun_prop (disch := exact hcont)
-  have hanti : AntitoneOn g (Icc 0 t) := antitoneOn_of_deriv_nonpos (convex_Icc 0 t) hgc
-    (fun x hx => (hgd x hx).differentiableAt.differentiableWithinAt) (fun x hx => by
-      rw [(hgd x hx).deriv]
-      have hx' : x ∈ Icc 0 t := interior_subset hx
-      have := (le_abs_self _).trans (h x hx')
-      linarith)
-  have hmono : MonotoneOn g' (Icc 0 t) := monotoneOn_of_deriv_nonneg (convex_Icc 0 t) hgc'
-    (fun x hx => (hgd' x hx).differentiableAt.differentiableWithinAt) (fun x hx => by
-      rw [(hgd' x hx).deriv]
-      have hx' : x ∈ Icc 0 t := interior_subset hx
-      have := (abs_le.1 (h x hx')).1
-      linarith)
-  have h0 : (0 : ℝ) ∈ Icc 0 t := ⟨le_rfl, ht.le⟩
-  have h1 : t ∈ Icc 0 t := ⟨ht.le, le_rfl⟩
-  have e1 := hanti h0 h1 ht.le
-  have e2 := hmono h0 h1 ht.le
-  simp only [hg, hg'] at e1 e2
-  rw [abs_le]
-  constructor
-  · have : f' 0 - (f t - f 0) / t + C * t / 2 = (-(f t - f 0 - t * f' 0 - C * t ^ 2 / 2)) / t := by
-      field_simp; ring
-    have h2 : 0 ≤ (-(f t - f 0 - t * f' 0 - C * t ^ 2 / 2)) / t :=
-      div_nonneg (by simp at e1; nlinarith) ht.le
-    linarith
-  · have : (f t - f 0 - t * f' 0 + C * t ^ 2 / 2) / t = (f t - f 0) / t - f' 0 + C * t / 2 := by
-      field_simp
-    have h2 : 0 ≤ (f t - f 0 - t * f' 0 + C * t ^ 2 / 2) / t :=
-      div_nonneg (by simp at e2; nlinarith) ht.le
-    linarith
+  have := norm_sub_slope_le_of_norm_deriv_sub_le ht hf h
+  rwa [Real.norm_eq_abs, smul_eq_mul, inv_mul_eq_div] at this
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
@@ -173,19 +162,21 @@ theorem integral_abs_pow_sub_deriv_le [IsProbabilityMeasure μ] {φ φ' : Ω →
 
 omit [MeasurableSpace Ω] in
 /-- The algebra of the optimal step: if `C₁ t² = σ` and the two endpoint moments are at most
-`σ^(2k)`, then `3^(2k-1) ((C₁ t)^(2k) + (E₀ + Eₜ) / t^(2k)) ≤ 3^(2k) (C₁ σ)^k`. -/
-theorem three_pow_mul_le_of_optimal_step {t C₁ σ E₀ Et : ℝ} (ht : 0 < t) {k : ℕ} (hk : 1 ≤ k)
+`σ^(2k)`, then `3^(2k-1) ((C₁ t)^(2k) + (E₀ + Eₜ) / t^(2k)) ≤ 3^(2k) (C₁ σ)^k`. This holds in
+any linearly ordered field. -/
+theorem three_pow_mul_le_of_optimal_step {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {t C₁ σ E₀ Et : K} (ht : 0 < t) {k : ℕ} (hk : 1 ≤ k)
     (hσ : C₁ * t ^ 2 = σ) (h₀ : E₀ ≤ σ ^ (2 * k)) (hT : Et ≤ σ ^ (2 * k)) :
     3 ^ (2 * k - 1) * ((C₁ * t) ^ (2 * k) + (E₀ + Et) / t ^ (2 * k)) ≤
       3 ^ (2 * k) * (C₁ * σ) ^ k := by
   have hσt : σ = C₁ * t * t := by rw [← hσ]; ring
-  have htp : (0 : ℝ) < t ^ (2 * k) := by positivity
+  have htp : (0 : K) < t ^ (2 * k) := by positivity
   have h1 : (E₀ + Et) / t ^ (2 * k) ≤ 2 * (C₁ * t) ^ (2 * k) := by
     rw [div_le_iff₀ htp]
     have e : (C₁ * t) ^ (2 * k) * t ^ (2 * k) = σ ^ (2 * k) := by
       rw [← mul_pow, hσt]
     nlinarith
-  have e2 : (3 : ℝ) ^ (2 * k - 1) * 3 = 3 ^ (2 * k) := by
+  have e2 : (3 : K) ^ (2 * k - 1) * 3 = 3 ^ (2 * k) := by
     rw [← pow_succ]; congr 1; omega
   have e3 : (C₁ * t) ^ (2 * k) = (C₁ * σ) ^ k := by
     rw [pow_mul, mul_pow, ← hσ]; ring_nf

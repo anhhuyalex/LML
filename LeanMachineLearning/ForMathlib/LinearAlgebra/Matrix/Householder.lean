@@ -30,24 +30,26 @@ namespace Matrix
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 omit [Fintype n] in
-/-- A Householder matrix `1 - c • w wᵀ` is symmetric. -/
-theorem transpose_one_sub_smul_vecMulVec (w : n → ℝ) (c : ℝ) :
+/-- A Householder matrix `1 - c • w wᵀ` is symmetric (over any commutative ring). -/
+theorem transpose_one_sub_smul_vecMulVec {R : Type*} [CommRing R] (w : n → R) (c : R) :
     (1 - c • vecMulVec w w)ᵀ = 1 - c • vecMulVec w w := by
   simp [transpose_sub, transpose_smul, transpose_vecMulVec]
 
 /-- **Orthogonal matrices act transitively on spheres.** If `x ⬝ x = y ⬝ y` there is an orthogonal
-matrix `U` (`U Uᵀ = Uᵀ U = 1`) with `U x = y`: the Householder reflection in `x - y`. -/
-theorem exists_orthogonal_mulVec_eq (x y : n → ℝ) (h : x ⬝ᵥ x = y ⬝ᵥ y) :
-    ∃ U : Matrix n n ℝ, U * Uᵀ = 1 ∧ Uᵀ * U = 1 ∧ U *ᵥ x = y := by
+matrix `U` (`U Uᵀ = Uᵀ U = 1`) with `U x = y`: the Householder reflection in `x - y`. Valid over
+any linearly ordered field. -/
+theorem exists_orthogonal_mulVec_eq {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (x y : n → K) (h : x ⬝ᵥ x = y ⬝ᵥ y) :
+    ∃ U : Matrix n n K, U * Uᵀ = 1 ∧ Uᵀ * U = 1 ∧ U *ᵥ x = y := by
   by_cases hxy : x = y
   · exact ⟨1, by simp, by simp, by simp [hxy]⟩
-  set w : n → ℝ := x - y with hw
+  set w : n → K := x - y with hw
   have hww : 0 < w ⬝ᵥ w := by
     rcases (Finset.sum_nonneg fun i _ => mul_self_nonneg (w i) : 0 ≤ w ⬝ᵥ w).lt_or_eq with h' | h'
     · exact h'
     · exact absurd (sub_eq_zero.mp (dotProduct_self_eq_zero.mp h'.symm)) hxy
-  set c : ℝ := 2 / (w ⬝ᵥ w) with hc
-  set U : Matrix n n ℝ := 1 - c • vecMulVec w w with hU
+  set c : K := 2 / (w ⬝ᵥ w) with hc
+  set U : Matrix n n K := 1 - c • vecMulVec w w with hU
   have hUT : Uᵀ = U := transpose_one_sub_smul_vecMulVec w c
   have hcw : c * (w ⬝ᵥ w) = 2 := div_mul_cancel₀ _ hww.ne'
   have hUU : U * U = 1 := by

@@ -30,19 +30,18 @@ open scoped Topology
 
 namespace MeasureTheory
 
-/-- Any real-valued function on a finite type is bounded. -/
-theorem exists_abs_le_of_finite {X : Type*} [Finite X] (f : X → ℝ) :
-    ∃ C : ℝ, ∀ x : X, |f x| ≤ C := by
-  rcases isEmpty_or_nonempty X with h | h
-  · exact ⟨0, fun x => (IsEmpty.false x).elim⟩
-  · obtain ⟨C, hC⟩ := Finite.bddAbove_range fun x => |f x|
-    exact ⟨C, fun x => hC ⟨x, rfl⟩⟩
+/-- Any function on a finite type with values in a lattice-ordered additive group (for
+instance `ℝ`) is bounded in absolute value. -/
+theorem exists_abs_le_of_finite {X G : Type*} [Finite X] [Lattice G] [AddGroup G] (f : X → G) :
+    ∃ C : G, ∀ x : X, |f x| ≤ C :=
+  Finite.exists_le fun x => |f x|
 
 variable {α ι : Type*} [MeasurableSpace α] [Fintype ι] {μ : Measure α} [IsFiniteMeasure μ]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- The finite replica base measure is nonzero whenever its common finite base measure is. -/
+/-- The finite replica base measure is nonzero whenever its common σ-finite base measure is. -/
 theorem neZero_measure_pi {α J : Type*} [MeasurableSpace α] [Fintype J] (μ : Measure α)
-    [IsFiniteMeasure μ] [NeZero μ] : NeZero (Measure.pi fun _ : J => μ) :=
+    [SigmaFinite μ] [NeZero μ] : NeZero (Measure.pi fun _ : J => μ) :=
   ⟨fun h => by
     have := congrArg (fun m : Measure (J → α) => m Set.univ) h
     simp only [Measure.pi_univ, FunLike.coe_zero, Pi.zero_apply] at this
@@ -141,12 +140,22 @@ theorem log_integral_exp_pi_count_tilted [DecidableEq I] [Nonempty A]
 end Counting
 
 omit [IsFiniteMeasure μ] in
-/-- The `ι`-replica Gibbs average of `Y` as a ratio of integrals against the product base law. -/
+/-- The `ι`-replica Gibbs average of an observable `Y` valued in any real normed space, as the
+inverse partition function times the Boltzmann-weighted integral against the product base law. -/
+theorem integral_pi_tilted_eq_inv_smul [SigmaFinite μ] (E : α → ℝ) (Y : (ι → α) → V) :
+    ∫ σ, Y σ ∂(Measure.pi fun _ : ι => μ.tilted E) =
+      (∫ σ, Real.exp (∑ i, E (σ i)) ∂(Measure.pi fun _ : ι => μ))⁻¹ •
+        ∫ σ, Real.exp (∑ i, E (σ i)) • Y σ ∂(Measure.pi fun _ : ι => μ) := by
+  rw [pi_tilted_eq_tilted_pi, integral_tilted_eq_inv_smul]
+
+omit [IsFiniteMeasure μ] in
+/-- The `ι`-replica Gibbs average of `Y` as a ratio of integrals against the product base law.
+See `integral_pi_tilted_eq_inv_smul` for observables valued in a normed space. -/
 theorem integral_pi_tilted_eq_div [SigmaFinite μ] (E : α → ℝ) (Y : (ι → α) → ℝ) :
     ∫ σ, Y σ ∂(Measure.pi fun _ : ι => μ.tilted E) =
       (∫ σ, Y σ * Real.exp (∑ i, E (σ i)) ∂(Measure.pi fun _ : ι => μ)) /
         ∫ σ, Real.exp (∑ i, E (σ i)) ∂(Measure.pi fun _ : ι => μ) := by
-  rw [pi_tilted_eq_tilted_pi, integral_tilted_eq_div]
+  simp only [integral_pi_tilted_eq_inv_smul, smul_eq_mul, mul_comm (Real.exp _), inv_mul_eq_div]
 
 /-- **Numerator and normalizer of a split energy.** Under the base measure `μ`, the replica
 numerator of the energy `E + V` is the `|ι|`-th power of the base normalizer times the base-`E`
@@ -272,10 +281,11 @@ theorem hasDerivAt_integral_pi_tilted_of_dominated {α R : Type*} [MeasurableSpa
   simpa using this
 
 /-- **Fresh replicas factorize.** A function of the replicas `e i` (`e` injective) times a function
-of one further replica `r` has the product of the two averages. -/
-theorem integral_pi_fresh_replica_mul {I J : Type*} [Fintype I] [Fintype J] (ν : Measure α)
-    [IsProbabilityMeasure ν] {e : I → J} (he : Function.Injective e) {r : J}
-    (hr : ∀ i, e i ≠ r) (H : (I → α) → ℝ) (h : α → ℝ)
+of one further replica `r` has the product of the two averages. The functions may take values in
+any `RCLike` field. -/
+theorem integral_pi_fresh_replica_mul {𝕜 I J : Type*} [RCLike 𝕜] [Fintype I] [Fintype J]
+    (ν : Measure α) [IsProbabilityMeasure ν] {e : I → J} (he : Function.Injective e) {r : J}
+    (hr : ∀ i, e i ≠ r) (H : (I → α) → 𝕜) (h : α → 𝕜)
     (hH : AEStronglyMeasurable H (Measure.pi fun _ : I => ν)) (hh : AEStronglyMeasurable h ν) :
     ∫ σ : J → α, H (fun i => σ (e i)) * h (σ r) ∂(Measure.pi fun _ : J => ν) =
       (∫ ρ : I → α, H ρ ∂(Measure.pi fun _ : I => ν)) * ∫ a, h a ∂ν := by
@@ -300,10 +310,11 @@ theorem integral_pi_fresh_replica_mul {I J : Type*} [Fintype I] [Fintype J] (ν 
   simpa using this
 
 /-- **An extra average as a fresh replica.** For `|R|` i.i.d. replicas, the average of
-`G(σ) (∑_r f(σ_r) + E f)` is the average over `|R| + 1` replicas of `G(τ ∘ some) ∑_o f(τ_o)`. -/
-theorem integral_pi_option_comp_some_mul_sum_eq {R X : Type*} [Fintype R] [MeasurableSpace X]
-    [Finite X] [MeasurableSingletonClass X] (ν : Measure X) [IsProbabilityMeasure ν]
-    (G : (R → X) → ℝ) (f : X → ℝ) :
+`G(σ) (∑_r f(σ_r) + E f)` is the average over `|R| + 1` replicas of `G(τ ∘ some) ∑_o f(τ_o)`.
+The functions may take values in any `RCLike` field. -/
+theorem integral_pi_option_comp_some_mul_sum_eq {𝕜 R X : Type*} [RCLike 𝕜] [Fintype R]
+    [MeasurableSpace X] [Finite X] [MeasurableSingletonClass X] (ν : Measure X)
+    [IsProbabilityMeasure ν] (G : (R → X) → 𝕜) (f : X → 𝕜) :
     ∫ τ : Option R → X, G (fun r => τ (some r)) * ∑ o, f (τ o)
         ∂(Measure.pi fun _ : Option R => ν) =
       ∫ σ, G σ * (∑ r, f (σ r) + ∫ x, f x ∂ν) ∂(Measure.pi fun _ : R => ν) := by
@@ -316,22 +327,30 @@ theorem integral_pi_option_comp_some_mul_sum_eq {R X : Type*} [Fintype R] [Measu
   rw [integral_add Integrable.of_finite Integrable.of_finite, hfresh, hsome,
     integral_add Integrable.of_finite Integrable.of_finite, integral_mul_const, add_comm]
 
-/-- **One-replica marginal.** A function of a single replica of the product law has the average
-of the replica law. -/
+/-- **One-replica marginal.** A function of a single replica of the product law, valued in any
+real normed space, has the average of the replica law. -/
 theorem integral_pi_eval (ν : Measure α) [IsProbabilityMeasure ν] {J : Type*} [Fintype J]
-    (i : J) (h : α → ℝ) (hh : AEStronglyMeasurable h ν) :
+    (i : J) (h : α → V) (hh : AEStronglyMeasurable h ν) :
     ∫ σ : J → α, h (σ i) ∂(Measure.pi fun _ : J => ν) = ∫ a, h a ∂ν :=
   integral_comp_eval hh
+
+/-- The mean of a sum of copies of an integrable observable valued in a real normed space is
+the number of copies times its one-state mean. No boundedness of the observable is required. -/
+theorem integral_pi_sum_eval_eq_card_smul (ν : Measure α) [IsProbabilityMeasure ν] {J : Type*}
+    [Fintype J] (h : α → V) (hh : Integrable h ν) :
+    ∫ σ : J → α, (∑ i, h (σ i)) ∂(Measure.pi fun _ : J => ν) =
+      (Fintype.card J : ℝ) • ∫ a, h a ∂ν := by
+  rw [integral_finsetSum _ fun i _ => integrable_comp_eval hh]
+  simp_rw [integral_pi_eval ν _ h hh.aestronglyMeasurable]
+  simp [Nat.cast_smul_eq_nsmul]
 
 /-- The mean of a sum of copies of an integrable observable is the number of copies times
 its one-state mean. No boundedness of the observable is required. -/
 theorem integral_pi_sum_eval (ν : Measure α) [IsProbabilityMeasure ν] {J : Type*} [Fintype J]
     (h : α → ℝ) (hh : Integrable h ν) :
     ∫ σ : J → α, (∑ i, h (σ i)) ∂(Measure.pi fun _ : J => ν) =
-      (Fintype.card J : ℝ) * ∫ a, h a ∂ν := by
-  rw [integral_finsetSum _ fun i _ => integrable_comp_eval hh]
-  simp_rw [integral_pi_eval ν _ h hh.aestronglyMeasurable]
-  simp
+      (Fintype.card J : ℝ) * ∫ a, h a ∂ν :=
+  integral_pi_sum_eval_eq_card_smul ν h hh
 
 /-- The replica difference shape `∑_i L(F h(σ_i)) - |R| L(F h(σ_*))` for a functional `L` on
 observables of the `|R| + 1` replicas `Option R` (`some i` observed, `none` fresh). The replica
@@ -766,48 +785,80 @@ theorem abs_replicaPairAverage_le {α R : Type*} [MeasurableSpace α] [Fintype R
   exact mul_le_mul (hFb _) (hK τ) (abs_nonneg _)
     ((abs_nonneg _).trans (hFb fun j => τ (some (some j))))
 
+/-- If a finite family of functions `f k`, valued in a real normed space, are integrable under
+`P` and all have identical integrals, the integral of their sum equals the cardinality of the
+index set times the integral of any fixed component `k₀`. -/
+theorem integral_sum_eq_card_smul_of_forall_eq {Ω ι : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [Fintype ι] (f : ι → Ω → V) (k₀ : ι) (hf : ∀ k, Integrable (f k) P)
+    (h : ∀ k, ∫ ω, f k ω ∂P = ∫ ω, f k₀ ω ∂P) :
+    ∫ ω, ∑ k, f k ω ∂P = (Fintype.card ι : ℝ) • ∫ ω, f k₀ ω ∂P := by
+  rw [integral_finsetSum _ fun k _ => hf k]
+  simp_rw [h]
+  simp only [Finset.sum_const, Finset.card_univ, Nat.cast_smul_eq_nsmul]
+
 /-- If a finite family of functions `f k` are integrable under `P` and all have identical
 integrals, the integral of their sum equals the cardinality of the index set times the
 integral of any fixed component `k₀`. -/
 theorem integral_sum_eq_card_mul_of_forall_eq {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [Fintype ι] (f : ι → Ω → ℝ) (k₀ : ι) (hf : ∀ k, Integrable (f k) P)
     (h : ∀ k, ∫ ω, f k ω ∂P = ∫ ω, f k₀ ω ∂P) :
-    ∫ ω, ∑ k, f k ω ∂P = (Fintype.card ι : ℝ) * ∫ ω, f k₀ ω ∂P := by
-  rw [integral_finsetSum _ fun k _ => hf k]
-  simp_rw [h]
-  simp only [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
+    ∫ ω, ∑ k, f k ω ∂P = (Fintype.card ι : ℝ) * ∫ ω, f k₀ ω ∂P :=
+  integral_sum_eq_card_smul_of_forall_eq f k₀ hf h
 
-/-- **Measurability of a replica Gibbs average in the random environment.** The energy and
-observable may both depend jointly measurably on the environment. -/
-theorem measurable_integral_pi_tilted {Ω α ι : Type*}
+/-- **Strong measurability of a replica Gibbs average in the random environment**, for an
+observable valued in any real normed space. The energy and observable may both depend jointly
+measurably on the environment. -/
+theorem stronglyMeasurable_integral_pi_tilted {Ω α ι : Type*}
     [MeasurableSpace Ω] [MeasurableSpace α] [Fintype ι] {μ : Measure α} [SigmaFinite μ]
     {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    {G : Ω → (ι → α) → ℝ} (hG : Measurable fun p : Ω × (ι → α) => G p.1 p.2) :
-    Measurable fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) := by
+    {G : Ω → (ι → α) → V} (hG : StronglyMeasurable fun p : Ω × (ι → α) => G p.1 p.2) :
+    StronglyMeasurable fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) := by
   simp_rw [pi_tilted_eq_tilted_pi]
   have hJ : Measurable fun p : Ω × (ι → α) => ∑ i, E p.1 (p.2 i) :=
     Finset.measurable_sum _ fun i _ => hE.comp (measurable_fst.prodMk
       ((measurable_pi_apply i).comp measurable_snd))
-  exact measurable_integral_tilted_dep hJ hG
+  exact stronglyMeasurable_integral_tilted_dep hJ hG
+
+/-- **Measurability of a replica Gibbs average in the random environment.** The energy and
+observable may both depend jointly measurably on the environment. See
+`stronglyMeasurable_integral_pi_tilted` for observables valued in a normed space. -/
+theorem measurable_integral_pi_tilted {Ω α ι : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [Fintype ι] {μ : Measure α} [SigmaFinite μ]
+    {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    {G : Ω → (ι → α) → ℝ} (hG : Measurable fun p : Ω × (ι → α) => G p.1 p.2) :
+    Measurable fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) :=
+  (stronglyMeasurable_integral_pi_tilted hE hG.stronglyMeasurable).measurable
 
 section Measurability
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
+/-- A uniformly norm-bounded, jointly strongly measurable replica observable valued in a real
+normed space has an integrable Gibbs average in the environment. Its dependence on the
+environment may be shared with the energy. -/
+theorem integrable_integral_pi_tilted_of_norm_le {E : Ω → α → ℝ}
+    (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {G : Ω → (ι → α) → V} (hG : StronglyMeasurable fun p : Ω × (ι → α) => G p.1 p.2)
+    {M : ℝ} (hGb : ∀ ω σ, ‖G ω σ‖ ≤ M) :
+    Integrable (fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P := by
+  refine (integrable_const M).mono'
+    (stronglyMeasurable_integral_pi_tilted hE hG).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun ω => ?_)
+  have := hprob ω
+  simpa using norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : ι => μ.tilted (E ω))
+    (f := G ω) (C := M) (Filter.Eventually.of_forall fun σ => hGb ω σ)
+
 /-- A uniformly bounded, jointly measurable replica observable has an integrable Gibbs average
-in the environment. Its dependence on the environment may be shared with the energy. -/
+in the environment. Its dependence on the environment may be shared with the energy. See
+`integrable_integral_pi_tilted_of_norm_le` for observables valued in a normed space. -/
 theorem integrable_integral_pi_tilted {E : Ω → α → ℝ}
     (hE : Measurable fun p : Ω × α => E p.1 p.2)
     (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
     {G : Ω → (ι → α) → ℝ} (hG : Measurable fun p : Ω × (ι → α) => G p.1 p.2)
     {M : ℝ} (hGb : ∀ ω σ, |G ω σ| ≤ M) :
-    Integrable (fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P := by
-  refine (integrable_const M).mono' (measurable_integral_pi_tilted hE hG).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun ω => ?_)
-  have := hprob ω
-  have := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : ι => μ.tilted (E ω))
-    (f := G ω) (C := M) (Filter.Eventually.of_forall fun σ => by simpa using hGb ω σ)
-  simpa using this
+    Integrable (fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P :=
+  integrable_integral_pi_tilted_of_norm_le hE hprob hG.stronglyMeasurable hGb
 
 /-- An essential bound on the replica sections gives both section integrability and
 integrability of the absolute section moment over the environment. -/
@@ -837,15 +888,27 @@ theorem integrable_pi_tilted_and_integrable_integral_abs_of_ae_abs_le
         (f := fun a => |G ω a|) (by simpa only [Real.norm_eq_abs, abs_abs] using hb)
 
 omit [IsFiniteMeasure μ] in
+/-- A uniform norm bound on a function of the disorder and replicas, valued in a real normed
+space, bounds the norm of its disorder-averaged Gibbs average. The observable may depend on the
+same disorder as the energy. -/
+theorem norm_integral_integral_pi_tilted_le {E : Ω → α → ℝ}
+    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsProbabilityMeasure P]
+    {G : Ω → (ι → α) → V} {C : ℝ} (hG : ∀ ω σ, ‖G ω σ‖ ≤ C) :
+    ‖∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P‖ ≤ C := by
+  have := hprob
+  exact norm_integral_integral_le_of_ae_norm_le P
+    (fun ω => Measure.pi fun _ : ι => μ.tilted (E ω)) G
+    (ae_of_all _ fun ω => ae_of_all _ fun σ => hG ω σ)
+
+omit [IsFiniteMeasure μ] in
 /-- A uniform bound on a function of the disorder and replicas bounds its disorder-averaged
 Gibbs average. The observable may depend on the same disorder as the energy. -/
 theorem abs_integral_integral_pi_tilted_le {E : Ω → α → ℝ}
     (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsProbabilityMeasure P]
     {G : Ω → (ι → α) → ℝ} {C : ℝ} (hG : ∀ ω σ, |G ω σ| ≤ C) :
     |∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P| ≤ C := by
-  have := hprob
-  exact abs_integral_integral_le_of_forall_abs_le P
-    (fun ω => Measure.pi fun _ : ι => μ.tilted (E ω)) G hG
+  simpa only [Real.norm_eq_abs] using norm_integral_integral_pi_tilted_le (P := P) hprob
+    fun ω σ => (Real.norm_eq_abs (G ω σ)).trans_le (hG ω σ)
 
 omit [IsFiniteMeasure μ] in
 /-- **Measurability of the replica difference in the environment.** For a jointly measurable energy
@@ -964,9 +1027,10 @@ theorem integral_nine_combination {β : Type*} [MeasurableSpace β] {m : Measure
     integral_const_mul, integral_const_mul, integral_const_mul, integral_const_mul,
     integral_const_mul]
 
-/-- Integral of a four-term linear combination of integrable functions. -/
+/-- Integral of a four-term linear combination of integrable functions valued in a real normed
+space. -/
 theorem integral_four_combination {β : Type*} [MeasurableSpace β] {m : Measure β}
-    {g₁ g₂ g₃ g₄ : β → ℝ} (h₁ : Integrable g₁ m) (h₂ : Integrable g₂ m) (h₃ : Integrable g₃ m)
+    {g₁ g₂ g₃ g₄ : β → V} (h₁ : Integrable g₁ m) (h₂ : Integrable g₂ m) (h₃ : Integrable g₃ m)
     (h₄ : Integrable g₄ m) :
     ∫ x, (g₁ x - g₂ x - g₃ x + g₄ x) ∂m =
       (∫ x, g₁ x ∂m) - (∫ x, g₂ x ∂m) - (∫ x, g₃ x ∂m) + ∫ x, g₄ x ∂m := by
@@ -986,24 +1050,40 @@ theorem integral_pi_pair_eq_prod {x y : J} (hxy : x ≠ y) (φ : α → α → �
       ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) :=
   integral_pi_pair_eq_prod_of_aestronglyMeasurable ν hxy φ hφ.aestronglyMeasurable
 
+/-- **Exchangeability of pairs of replicas**, for a function valued in a real normed space that
+is only almost everywhere strongly measurable for `ν ⊗ ν`. A function of two distinct replicas of
+an i.i.d. family has the same average for every choice of the two replicas. -/
+theorem integral_pi_pair_eq_of_aestronglyMeasurable {x y x' y' : J} (hxy : x ≠ y)
+    (hxy' : x' ≠ y') (φ : α → α → V)
+    (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
+    ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
+      ∫ σ : J → α, φ (σ x') (σ y') ∂(Measure.pi fun _ : J => ν) := by
+  rw [(measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ,
+    (measurePreserving_eval_pair (fun _ : J => ν) hxy').integral_comp_of_aestronglyMeasurable hφ]
+
 /-- **Exchangeability of pairs of replicas.** A function of two distinct replicas of an i.i.d.
 family has the same average for every choice of the two replicas. -/
 theorem integral_pi_pair_eq {x y x' y' : J} (hxy : x ≠ y) (hxy' : x' ≠ y') (φ : α → α → ℝ)
     (hφ : Measurable fun p : α × α => φ p.1 p.2) :
     ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ σ : J → α, φ (σ x') (σ y') ∂(Measure.pi fun _ : J => ν) := by
-  rw [integral_pi_pair_eq_prod ν hxy φ hφ, integral_pi_pair_eq_prod ν hxy' φ hφ]
+      ∫ σ : J → α, φ (σ x') (σ y') ∂(Measure.pi fun _ : J => ν) :=
+  integral_pi_pair_eq_of_aestronglyMeasurable ν hxy hxy' φ hφ.aestronglyMeasurable
+
+/-- **Exchangeability of single replicas**, for a function valued in a real normed space whose
+diagonal is almost everywhere strongly measurable. -/
+theorem integral_pi_diag_eq_of_aestronglyMeasurable {x x' : J} (φ : α → α → V)
+    (hφ : AEStronglyMeasurable (fun a : α => φ a a) ν) :
+    ∫ σ : J → α, φ (σ x) (σ x) ∂(Measure.pi fun _ : J => ν) =
+      ∫ σ : J → α, φ (σ x') (σ x') ∂(Measure.pi fun _ : J => ν) := by
+  rw [integral_pi_eval ν x (fun a => φ a a) hφ, integral_pi_eval ν x' (fun a => φ a a) hφ]
 
 /-- **Exchangeability of single replicas.** -/
 theorem integral_pi_diag_eq {x x' : J} (φ : α → α → ℝ)
     (hφ : Measurable fun p : α × α => φ p.1 p.2) :
     ∫ σ : J → α, φ (σ x) (σ x) ∂(Measure.pi fun _ : J => ν) =
-      ∫ σ : J → α, φ (σ x') (σ x') ∂(Measure.pi fun _ : J => ν) := by
-  have hm : Measurable fun a : α => φ a a :=
-    Measurable.comp (g := fun p : α × α => φ p.1 p.2) (f := fun a : α => (a, a)) hφ
-      (measurable_id.prodMk measurable_id)
-  rw [integral_pi_eval ν x (fun a => φ a a) hm.aestronglyMeasurable,
-    integral_pi_eval ν x' (fun a => φ a a) hm.aestronglyMeasurable]
+      ∫ σ : J → α, φ (σ x') (σ x') ∂(Measure.pi fun _ : J => ν) :=
+  integral_pi_diag_eq_of_aestronglyMeasurable ν φ
+    (hφ.comp (measurable_id.prodMk measurable_id)).aestronglyMeasurable
 
 end Exchangeability
 
@@ -1166,20 +1246,28 @@ section Bounded
 variable {β : Type*}
 
 /-- The class of uniformly bounded functions is closed under the operations used to build
-observables (sums, differences, products, constants); a bound is only claimed to exist. -/
-theorem exists_abs_le_add {f g : β → ℝ} (hf : ∃ B, ∀ x, |f x| ≤ B) (hg : ∃ B, ∀ x, |g x| ≤ B) :
+observables (sums, differences, products, constants); a bound is only claimed to exist. The
+additive closure properties hold in any linearly ordered additive commutative group. -/
+theorem exists_abs_le_add {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
+    {f g : β → G} (hf : ∃ B, ∀ x, |f x| ≤ B) (hg : ∃ B, ∀ x, |g x| ≤ B) :
     ∃ B, ∀ x, |f x + g x| ≤ B := by
   obtain ⟨B₁, h₁⟩ := hf
   obtain ⟨B₂, h₂⟩ := hg
   exact ⟨B₁ + B₂, fun x => (abs_add_le _ _).trans (add_le_add (h₁ x) (h₂ x))⟩
 
-theorem exists_abs_le_sub {f g : β → ℝ} (hf : ∃ B, ∀ x, |f x| ≤ B) (hg : ∃ B, ∀ x, |g x| ≤ B) :
+/-- Differences of uniformly bounded functions valued in a linearly ordered additive commutative
+group are uniformly bounded. -/
+theorem exists_abs_le_sub {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
+    {f g : β → G} (hf : ∃ B, ∀ x, |f x| ≤ B) (hg : ∃ B, ∀ x, |g x| ≤ B) :
     ∃ B, ∀ x, |f x - g x| ≤ B := by
   obtain ⟨B₁, h₁⟩ := hf
   obtain ⟨B₂, h₂⟩ := hg
   exact ⟨B₁ + B₂, fun x => (abs_sub _ _).trans (add_le_add (h₁ x) (h₂ x))⟩
 
-theorem exists_abs_le_mul {f g : β → ℝ} (hf : ∃ B, ∀ x, |f x| ≤ B) (hg : ∃ B, ∀ x, |g x| ≤ B) :
+/-- Products of uniformly bounded functions valued in a linearly ordered ring are uniformly
+bounded. -/
+theorem exists_abs_le_mul {G : Type*} [Ring G] [LinearOrder G] [IsStrictOrderedRing G]
+    {f g : β → G} (hf : ∃ B, ∀ x, |f x| ≤ B) (hg : ∃ B, ∀ x, |g x| ≤ B) :
     ∃ B, ∀ x, |f x * g x| ≤ B := by
   obtain ⟨B₁, h₁⟩ := hf
   obtain ⟨B₂, h₂⟩ := hg
@@ -1187,9 +1275,15 @@ theorem exists_abs_le_mul {f g : β → ℝ} (hf : ∃ B, ∀ x, |f x| ≤ B) (h
     rw [abs_mul]
     exact mul_le_mul (h₁ x) (h₂ x) (abs_nonneg _) ((abs_nonneg _).trans (h₁ x))⟩
 
-theorem exists_abs_le_const (c : ℝ) : ∃ B, ∀ _ : β, |c| ≤ B := ⟨|c|, fun _ => le_rfl⟩
+/-- A constant function valued in a lattice-ordered additive group is uniformly bounded. -/
+theorem exists_abs_le_const {G : Type*} [Lattice G] [AddGroup G] (c : G) :
+    ∃ B, ∀ _ : β, |c| ≤ B :=
+  ⟨|c|, fun _ => le_rfl⟩
 
-theorem exists_abs_le_sum {ι : Type*} (s : Finset ι) {f : ι → β → ℝ}
+/-- Finite sums of uniformly bounded functions valued in a linearly ordered additive commutative
+group are uniformly bounded. -/
+theorem exists_abs_le_sum {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
+    {ι : Type*} (s : Finset ι) {f : ι → β → G}
     (hf : ∀ i ∈ s, ∃ B, ∀ x, |f i x| ≤ B) : ∃ B, ∀ x, |∑ i ∈ s, f i x| ≤ B := by
   classical
   induction s using Finset.induction_on with

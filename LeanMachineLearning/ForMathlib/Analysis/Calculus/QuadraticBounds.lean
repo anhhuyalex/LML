@@ -31,8 +31,9 @@ open Filter
 open scoped Topology
 
 /-- **The difference quotient of a quadratically sandwiched value:** if `t * a ≤ x ≤ t * a + C * t²`
-and `t ≠ 0`, then `|x / t - a| ≤ |C| * |t|`. -/
-theorem abs_inv_mul_sub_le_of_quadratic_bounds {x a C t : ℝ}
+and `t ≠ 0`, then `|x / t - a| ≤ |C| * |t|`. Valid in any linearly ordered field. -/
+theorem abs_inv_mul_sub_le_of_quadratic_bounds {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {x a C t : K}
     (hl : t * a ≤ x) (hu : x ≤ t * a + C * t ^ 2) (ht : t ≠ 0) :
     |t⁻¹ * x - a| ≤ |C| * |t| := by
   have heq : t⁻¹ * x - a = (x - t * a) / t := by field_simp

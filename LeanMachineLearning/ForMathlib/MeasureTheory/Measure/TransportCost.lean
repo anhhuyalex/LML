@@ -26,7 +26,8 @@ Talagrand's Chapter 6 (the order parameter of the diluted SK model).
 * `MeasureTheory.transportCost_le_lintegral`: any pair of random variables with laws `μ` and `ν`
   bounds the cost.
 * `MeasureTheory.transportCost_swap`: symmetry.
-* `MeasureTheory.ofReal_abs_integral_sub_le_transportCost`: Lipschitz test functions.
+* `MeasureTheory.enorm_integral_sub_le_transportCost`: Lipschitz test functions valued in a
+  normed space; `MeasureTheory.ofReal_abs_integral_sub_le_transportCost` is the real case.
 * `MeasureTheory.eq_of_transportCost_edist_eq_zero`: zero cost forces equal measures.
 * `MeasureTheory.transportCost_edist_triangle`: the triangle inequality, by gluing two couplings
   along the middle measure (`map_compProd_prodMkLeft_snd`).
@@ -87,33 +88,57 @@ section Lipschitz
 
 variable [PseudoEMetricSpace α] {μ ν : Measure α}
 
-/-- **Lipschitz test functions against a coupling.** For a `K`-Lipschitz `g` integrable against
-`μ` and `ν`, and a coupling `π` of `μ` and `ν`, `|∫ g dμ - ∫ g dν| ≤ K ∫ d(x, y) dπ`. -/
-theorem ofReal_abs_integral_sub_le_of_coupling {g : α → ℝ} {K : NNReal} (hg : LipschitzWith K g)
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Lipschitz test functions against a coupling.** For a `K`-Lipschitz `g` valued in a real
+normed space, integrable against `μ` and `ν`, and a coupling `π` of `μ` and `ν`,
+`‖∫ g dμ - ∫ g dν‖ₑ ≤ K ∫ d(x, y) dπ`. -/
+theorem enorm_integral_sub_le_of_coupling {g : α → E} {K : NNReal} (hg : LipschitzWith K g)
     (hμ : Integrable g μ) (hν : Integrable g ν) {π : Measure (α × α)} (h₁ : π.fst = μ)
     (h₂ : π.snd = ν) :
-    ENNReal.ofReal |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ K * ∫⁻ p, edist p.1 p.2 ∂π := by
+    ‖∫ x, g x ∂μ - ∫ x, g x ∂ν‖ₑ ≤ K * ∫⁻ p, edist p.1 p.2 ∂π := by
   subst h₁ h₂
   have i₁ : Integrable (fun p : α × α => g p.1) π := hμ.comp_measurable measurable_fst
   have i₂ : Integrable (fun p : α × α => g p.2) π := hν.comp_measurable measurable_snd
   rw [Measure.fst, Measure.snd, integral_map measurable_fst.aemeasurable hμ.aestronglyMeasurable,
     integral_map measurable_snd.aemeasurable hν.aestronglyMeasurable, ← integral_sub i₁ i₂,
-    ← Real.enorm_eq_ofReal_abs, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+    ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   refine (enorm_integral_le_lintegral_enorm _).trans (lintegral_mono fun p => ?_)
   rw [← edist_eq_enorm_sub]
   exact hg p.1 p.2
 
-/-- **Lipschitz test functions.** For a `K`-Lipschitz `g` with `K ≠ 0`, integrable against `μ`
-and `ν`, `|∫ g dμ - ∫ g dν|` is at most `K` times the transport cost for the distance. (For
-`K = 0` the statement fails when `μ` and `ν` have different masses, as there is no coupling.) -/
-theorem ofReal_abs_integral_sub_le_transportCost {g : α → ℝ} {K : NNReal} (hK : K ≠ 0)
+/-- **Lipschitz test functions against a coupling.** For a `K`-Lipschitz `g` integrable against
+`μ` and `ν`, and a coupling `π` of `μ` and `ν`, `|∫ g dμ - ∫ g dν| ≤ K ∫ d(x, y) dπ`. The real
+case of `enorm_integral_sub_le_of_coupling`. -/
+theorem ofReal_abs_integral_sub_le_of_coupling {g : α → ℝ} {K : NNReal} (hg : LipschitzWith K g)
+    (hμ : Integrable g μ) (hν : Integrable g ν) {π : Measure (α × α)} (h₁ : π.fst = μ)
+    (h₂ : π.snd = ν) :
+    ENNReal.ofReal |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ K * ∫⁻ p, edist p.1 p.2 ∂π := by
+  rw [← Real.enorm_eq_ofReal_abs]
+  exact enorm_integral_sub_le_of_coupling hg hμ hν h₁ h₂
+
+/-- **Lipschitz test functions.** For a `K`-Lipschitz `g` with `K ≠ 0`, valued in a real normed
+space and integrable against `μ` and `ν`, `‖∫ g dμ - ∫ g dν‖ₑ` is at most `K` times the transport
+cost for the distance. (For `K = 0` the statement fails when `μ` and `ν` have different masses,
+as there is no coupling.) -/
+theorem enorm_integral_sub_le_transportCost {g : α → E} {K : NNReal} (hK : K ≠ 0)
     (hg : LipschitzWith K g) (hμ : Integrable g μ) (hν : Integrable g ν) :
-    ENNReal.ofReal |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ K * transportCost (fun x y => edist x y) μ ν := by
+    ‖∫ x, g x ∂μ - ∫ x, g x ∂ν‖ₑ ≤ K * transportCost (fun x y => edist x y) μ ν := by
   have h0 : (K : ℝ≥0∞) ≠ 0 := by simpa using hK
   rw [mul_comm, ← ENNReal.div_le_iff_le_mul (Or.inl h0) (Or.inl ENNReal.coe_ne_top)]
   refine le_iInf₂ fun π hπ => ?_
   rw [ENNReal.div_le_iff_le_mul (Or.inl h0) (Or.inl ENNReal.coe_ne_top), mul_comm]
-  exact ofReal_abs_integral_sub_le_of_coupling hg hμ hν hπ.1 hπ.2
+  exact enorm_integral_sub_le_of_coupling hg hμ hν hπ.1 hπ.2
+
+/-- **Lipschitz test functions.** For a `K`-Lipschitz `g` with `K ≠ 0`, integrable against `μ`
+and `ν`, `|∫ g dμ - ∫ g dν|` is at most `K` times the transport cost for the distance. (For
+`K = 0` the statement fails when `μ` and `ν` have different masses, as there is no coupling.) The
+real case of `enorm_integral_sub_le_transportCost`. -/
+theorem ofReal_abs_integral_sub_le_transportCost {g : α → ℝ} {K : NNReal} (hK : K ≠ 0)
+    (hg : LipschitzWith K g) (hμ : Integrable g μ) (hν : Integrable g ν) :
+    ENNReal.ofReal |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ K * transportCost (fun x y => edist x y) μ ν := by
+  rw [← Real.enorm_eq_ofReal_abs]
+  exact enorm_integral_sub_le_transportCost hK hg hμ hν
 
 /-- **Zero transport cost forces equality.** Two finite Borel measures on a pseudo-emetric space
 at transport cost zero for the distance are equal: they agree on the thickened indicators of every

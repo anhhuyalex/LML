@@ -22,7 +22,8 @@ measurable in `a` (Fubini) for every `d ∈ Lᵖ(ν, E)`, and `measurable_of_mea
 
 ## Main declarations
 
-* `MeasureTheory.inner_toLp_two`: `⟪[f], [g]⟫ = ∫ f g` for the `L²` classes of `f, g`.
+* `MeasureTheory.inner_toLp_two_eq_integral_inner`: `⟪[f], [g]⟫ = ∫ ⟪f, g⟫` for the `L²` classes
+  of `f, g` valued in a real inner product space; `MeasureTheory.inner_toLp_two` is the real case.
 * `MeasureTheory.measurable_toLp_section`: the `Lᵖ` class of a section is measurable in the
   parameter (`1 ≤ p < ∞`, values in a second countable normed group).
 -/
@@ -35,19 +36,37 @@ namespace MeasureTheory
 
 variable {β : Type*} [MeasurableSpace β] {ν : Measure β}
 
-/-- The inner product of the `L²` classes of two functions is the integral of their product. -/
-theorem inner_toLp_two {f g : β → ℝ} (hf : MemLp f 2 ν) (hg : MemLp g 2 ν) :
-    ⟪hf.toLp f, hg.toLp g⟫ = ∫ b, f b * g b ∂ν := by
+/-- The inner product of the `L²` classes of two functions valued in a real inner product space
+is the integral of their pointwise inner product. -/
+theorem inner_toLp_two_eq_integral_inner {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {f g : β → E} (hf : MemLp f 2 ν) (hg : MemLp g 2 ν) :
+    ⟪hf.toLp f, hg.toLp g⟫ = ∫ b, ⟪f b, g b⟫ ∂ν := by
   rw [L2.inner_def]
   refine integral_congr_ae ?_
   filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with b hb1 hb2
-  simp [hb1, hb2, mul_comm]
+  simp [hb1, hb2]
 
-/-- The squared `L²` norm of the class of a function is the integral of its square. -/
+/-- The inner product of the `L²` classes of two functions is the integral of their product. The
+real case of `inner_toLp_two_eq_integral_inner`. -/
+theorem inner_toLp_two {f g : β → ℝ} (hf : MemLp f 2 ν) (hg : MemLp g 2 ν) :
+    ⟪hf.toLp f, hg.toLp g⟫ = ∫ b, f b * g b ∂ν := by
+  rw [inner_toLp_two_eq_integral_inner]
+  simp [mul_comm]
+
+/-- The squared `L²` norm of the class of a function valued in a real inner product space is the
+integral of its squared norm. -/
+theorem norm_sq_toLp_two_eq_integral_norm_sq {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {f : β → E} (hf : MemLp f 2 ν) :
+    ‖hf.toLp f‖ ^ 2 = ∫ b, ‖f b‖ ^ 2 ∂ν := by
+  rw [← real_inner_self_eq_norm_sq, inner_toLp_two_eq_integral_inner]
+  simp only [real_inner_self_eq_norm_sq]
+
+/-- The squared `L²` norm of the class of a function is the integral of its square. The real case
+of `norm_sq_toLp_two_eq_integral_norm_sq`. -/
 theorem norm_sq_toLp_two {f : β → ℝ} (hf : MemLp f 2 ν) :
     ‖hf.toLp f‖ ^ 2 = ∫ b, f b ^ 2 ∂ν := by
-  rw [← real_inner_self_eq_norm_sq, inner_toLp_two]
-  simp only [sq]
+  rw [norm_sq_toLp_two_eq_integral_norm_sq]
+  simp only [Real.norm_eq_abs, sq_abs]
 
 /-- **The `Lᵖ` class of a measurable family of `Lᵖ` sections is measurable** in the parameter,
 for `1 ≤ p < ∞`, values in a second countable normed group, and any Borel σ-algebra on the

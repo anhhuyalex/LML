@@ -17,6 +17,8 @@ public import Mathlib.Algebra.Order.Chebyshev
 /-!
 # Elementary estimates for powers of a sum
 
+Most of the polynomial estimates hold in any linearly ordered commutative ring or field.
+
 * `Finset.sum_pow_le_card_pow_mul_sum_pow`: `(∑ i ∈ s, f i)^m ≤ |s|^(m-1) ∑ i ∈ s, f i^m` for
   nonnegative `f`, the natural-exponent power-mean bound, and its three-term case `add_add_pow_le`.
 * `add_pow_le_mul_pow_add_mul_pow`: a weighted (Young type) form of `add_pow_le`,
@@ -37,6 +39,9 @@ public import Mathlib.Algebra.Order.Chebyshev
 -/
 
 @[expose] public section
+
+variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- Weighted AM-GM for a natural power and its complementary real exponent. -/
 theorem Real.pow_mul_rpow_sub_div_le_add {x y : ℝ} {m n : ℕ}
@@ -75,11 +80,12 @@ theorem Real.sqrt_div_pow_le {x v B : ℝ} (hx : 0 < x) (hv : 0 ≤ v) (hB : v �
 
 /-- **Weighted power inequality.** For `a, b ≥ 0`, `θ > 0` and `n ≥ 1`,
 `(a + b)^n ≤ (1 + θ)^(n-1) a^n + (1 + θ⁻¹)^(n-1) b^n`. Convexity of `t ↦ t^n` applied with the
-weights `1/(1+θ)` and `θ/(1+θ)`; `θ = 1` recovers `add_pow_le`. -/
-theorem add_pow_le_mul_pow_add_mul_pow {a b θ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hθ : 0 < θ)
+weights `1/(1+θ)` and `θ/(1+θ)`; `θ = 1` recovers `add_pow_le`. Valid in any linearly ordered
+field. -/
+theorem add_pow_le_mul_pow_add_mul_pow {a b θ : 𝕜} (ha : 0 ≤ a) (hb : 0 ≤ b) (hθ : 0 < θ)
     {n : ℕ} (hn : 1 ≤ n) :
     (a + b) ^ n ≤ (1 + θ) ^ (n - 1) * a ^ n + (1 + θ⁻¹) ^ (n - 1) * b ^ n := by
-  have h1 : (0 : ℝ) < 1 + θ := by linarith
+  have h1 : (0 : 𝕜) < 1 + θ := by linarith
   have hw1 : 0 ≤ 1 / (1 + θ) := by positivity
   have hw2 : 0 ≤ θ / (1 + θ) := by positivity
   have hw : 1 / (1 + θ) + θ / (1 + θ) = 1 := by field_simp
@@ -102,16 +108,16 @@ theorem add_pow_le_mul_pow_add_mul_pow {a b θ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤
   ring_nf
 
 /-- **Power of absolute sum bounded by sum of powers:**
-`|x + y|^n ≤ 2^(n-1) (|x|^n + |y|^n)`. -/
-theorem abs_add_pow_le (x y : ℝ) (n : ℕ) :
+`|x + y|^n ≤ 2^(n-1) (|x|^n + |y|^n)`, in any linearly ordered commutative ring. -/
+theorem abs_add_pow_le (x y : R) (n : ℕ) :
     |x + y| ^ n ≤ 2 ^ (n - 1) * (|x| ^ n + |y| ^ n) :=
   (pow_le_pow_left₀ (abs_nonneg _) (abs_add_le x y) n).trans
     (add_pow_le (abs_nonneg x) (abs_nonneg y) n)
 
 
 /-- For an odd exponent `n` and `x ≥ 0`, half the difference `(a + x)^n - (a - x)^n` is
-nonnegative and at most `n x (|a| + x)^(n-1)`. -/
-theorem pow_add_sub_pow_sub_le {n : ℕ} (hn : Odd n) (a : ℝ) {x : ℝ} (hx : 0 ≤ x) :
+nonnegative and at most `n x (|a| + x)^(n-1)`. Valid in any linearly ordered field. -/
+theorem pow_add_sub_pow_sub_le {n : ℕ} (hn : Odd n) (a : 𝕜) {x : 𝕜} (hx : 0 ≤ x) :
     0 ≤ ((a + x) ^ n - (a - x) ^ n) / 2 ∧
       ((a + x) ^ n - (a - x) ^ n) / 2 ≤ n * x * (|a| + x) ^ (n - 1) := by
   refine ⟨?_, ?_⟩
@@ -194,8 +200,8 @@ theorem Real.add_le_add_one_mul_exp {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) :
     A + B ≤ (A + 1) * Real.exp B := by
   nlinarith [mul_le_mul_of_nonneg_left (Real.one_le_exp hB) hA, Real.add_one_le_exp B]
 
-/-- Weighted AM-GM: `a * b ≤ (t a² + t⁻¹ b²) / 2` for `t > 0`. -/
-theorem mul_le_half_mul_add_inv_mul {t a b : ℝ} (ht : 0 < t) :
+/-- Weighted AM-GM: `a * b ≤ (t a² + t⁻¹ b²) / 2` for `t > 0`, in any linearly ordered field. -/
+theorem mul_le_half_mul_add_inv_mul {t a b : 𝕜} (ht : 0 < t) :
     a * b ≤ (t * a ^ 2 + t⁻¹ * b ^ 2) / 2 := by
   have hsq : 0 ≤ (t * a - b) ^ 2 := sq_nonneg _
   have ht2 : 0 < 2 * t := by linarith
@@ -204,30 +210,23 @@ theorem mul_le_half_mul_add_inv_mul {t a b : ℝ} (ht : 0 < t) :
         field_simp; ring
     _ ≤ (t * a ^ 2 + t⁻¹ * b ^ 2) / 2 := by linarith
 
-/-- `(x + y)^(2k) ≤ 2^(2k-1) (x^(2k) + y^(2k))`. -/
-theorem add_pow_two_mul_le {k : ℕ} (hk : 1 ≤ k) (x y : ℝ) :
+/-- `(x + y)^(2k) ≤ 2^(2k-1) (x^(2k) + y^(2k))`, in any linearly ordered commutative ring.
+The hypothesis `1 ≤ k` is not needed. -/
+theorem add_pow_two_mul_le {k : ℕ} (_hk : 1 ≤ k) (x y : R) :
     (x + y) ^ (2 * k) ≤ 2 ^ (2 * k - 1) * (x ^ (2 * k) + y ^ (2 * k)) := by
   have h_even : Even (2 * k) := ⟨k, by ring⟩
-  rw [← Even.pow_abs h_even (x + y)]
-  have h_le : |x + y| ≤ |x| + |y| := abs_add_le x y
-  have h_pow := pow_le_pow_left₀ (abs_nonneg _) h_le (2 * k)
-  refine h_pow.trans ?_
-  have h_add := add_pow_le_mul_pow_add_mul_pow (abs_nonneg x) (abs_nonneg y)
-    zero_lt_one (n := 2 * k) (by omega)
-  have h1 : (1 : ℝ) + 1 = 2 := by norm_num
-  have h2 : (1 : ℝ) + 1⁻¹ = 2 := by norm_num
-  rw [h1, h2] at h_add
-  rw [Even.pow_abs h_even x, Even.pow_abs h_even y] at h_add
-  linarith
+  rw [← Even.pow_abs h_even (x + y), ← Even.pow_abs h_even x, ← Even.pow_abs h_even y]
+  exact abs_add_pow_le x y _
 
-/-- `(x - y)^(2k) ≤ 2^(2k-1) (x^(2k) + y^(2k))`. -/
-theorem sub_pow_two_mul_le {k : ℕ} (hk : 1 ≤ k) (x y : ℝ) :
+/-- `(x - y)^(2k) ≤ 2^(2k-1) (x^(2k) + y^(2k))`, in any linearly ordered commutative ring. -/
+theorem sub_pow_two_mul_le {k : ℕ} (hk : 1 ≤ k) (x y : R) :
     (x - y) ^ (2 * k) ≤ 2 ^ (2 * k - 1) * (x ^ (2 * k) + y ^ (2 * k)) := by
   have h := add_pow_two_mul_le hk x (-y)
   rwa [Even.neg_pow ⟨k, by ring⟩, ← sub_eq_add_neg] at h
 
-/-- `(x₁ + x₂ + x₃ + x₄)^(2k) ≤ 4^(2k-1) (x₁^(2k) + x₂^(2k) + x₃^(2k) + x₄^(2k))`. -/
-theorem add_pow_four_two_mul_le {k : ℕ} (hk : 1 ≤ k) (x₁ x₂ x₃ x₄ : ℝ) :
+/-- `(x₁ + x₂ + x₃ + x₄)^(2k) ≤ 4^(2k-1) (x₁^(2k) + x₂^(2k) + x₃^(2k) + x₄^(2k))`, in any linearly
+ordered commutative ring. -/
+theorem add_pow_four_two_mul_le {k : ℕ} (hk : 1 ≤ k) (x₁ x₂ x₃ x₄ : R) :
     (x₁ + x₂ + x₃ + x₄) ^ (2 * k) ≤
       4 ^ (2 * k - 1) * (x₁ ^ (2 * k) + x₂ ^ (2 * k) + x₃ ^ (2 * k) + x₄ ^ (2 * k)) := by
   have h1 : (x₁ + x₂ + x₃ + x₄) = (x₁ + x₂) + (x₃ + x₄) := by ring
@@ -235,8 +234,8 @@ theorem add_pow_four_two_mul_le {k : ℕ} (hk : 1 ≤ k) (x₁ x₂ x₃ x₄ : 
   refine (add_pow_two_mul_le hk (x₁ + x₂) (x₃ + x₄)).trans ?_
   have h2 := add_pow_two_mul_le hk x₁ x₂
   have h3 := add_pow_two_mul_le hk x₃ x₄
-  have h22 : (2 : ℝ) ^ (2 * k - 1) * 2 ^ (2 * k - 1) = 4 ^ (2 * k - 1) := by
-    rw [← mul_pow, show (2 : ℝ) * 2 = 4 by norm_num]
+  have h22 : (2 : R) ^ (2 * k - 1) * 2 ^ (2 * k - 1) = 4 ^ (2 * k - 1) := by
+    rw [← mul_pow, show (2 : R) * 2 = 4 by norm_num]
   calc 2 ^ (2 * k - 1) * ((x₁ + x₂) ^ (2 * k) + (x₃ + x₄) ^ (2 * k))
     _ ≤ 2 ^ (2 * k - 1) * (2 ^ (2 * k - 1) * (x₁ ^ (2 * k) + x₂ ^ (2 * k)) +
         2 ^ (2 * k - 1) * (x₃ ^ (2 * k) + x₄ ^ (2 * k))) :=
@@ -246,19 +245,20 @@ theorem add_pow_four_two_mul_le {k : ℕ} (hk : 1 ≤ k) (x₁ x₂ x₃ x₄ : 
     _ = 4 ^ (2 * k - 1) * (x₁ ^ (2 * k) + x₂ ^ (2 * k) + x₃ ^ (2 * k) + x₄ ^ (2 * k)) := by rw [h22]
 
 /-- Passing from `N` to `N + 1` costs at most a factor `2 ^ k`:
-`K / N ^ k ≤ 2 ^ k * K / (N + 1) ^ k` for `N ≥ 1` and `K ≥ 0`. -/
-theorem div_pow_le_two_pow_mul_div_succ_pow {N : ℕ} (hN : 0 < N) (k : ℕ) {K : ℝ} (hK : 0 ≤ K) :
-    K / (N : ℝ) ^ k ≤ 2 ^ k * K / ((N : ℝ) + 1) ^ k := by
-  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
+`K / N ^ k ≤ 2 ^ k * K / (N + 1) ^ k` for `N ≥ 1` and `K ≥ 0`, in any linearly ordered field. -/
+theorem div_pow_le_two_pow_mul_div_succ_pow {N : ℕ} (hN : 0 < N) (k : ℕ) {K : 𝕜} (hK : 0 ≤ K) :
+    K / (N : 𝕜) ^ k ≤ 2 ^ k * K / ((N : 𝕜) + 1) ^ k := by
+  have hN1 : (1 : 𝕜) ≤ N := by exact_mod_cast hN
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
-  have h2 : ((N : ℝ) + 1) ^ k ≤ 2 ^ k * (N : ℝ) ^ k := by
+  have h2 : ((N : 𝕜) + 1) ^ k ≤ 2 ^ k * (N : 𝕜) ^ k := by
     rw [← mul_pow]; exact pow_le_pow_left₀ (by positivity) (by linarith) k
-  calc K * ((N : ℝ) + 1) ^ k ≤ K * (2 ^ k * (N : ℝ) ^ k) := mul_le_mul_of_nonneg_left h2 hK
-    _ = 2 ^ k * K * (N : ℝ) ^ k := by ring
+  calc K * ((N : 𝕜) + 1) ^ k ≤ K * (2 ^ k * (N : 𝕜) ^ k) := mul_le_mul_of_nonneg_left h2 hK
+    _ = 2 ^ k * K * (N : 𝕜) ^ k := by ring
 
 /-- Crude arithmetic-geometric mean inequality: the product of `n = |s|` absolute values is at most
-the sum of their `n`-th powers (each factor is at most the largest one). -/
-theorem prod_abs_le_sum_pow {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (a : ι → ℝ) :
+the sum of their `n`-th powers (each factor is at most the largest one). Valid in any linearly
+ordered commutative ring. -/
+theorem prod_abs_le_sum_pow {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (a : ι → R) :
     ∏ j ∈ s, |a j| ≤ ∑ j ∈ s, |a j| ^ s.card := by
   obtain ⟨j₀, hj₀s, hj₀⟩ := Finset.exists_max_image s (fun j => |a j|) hs
   calc ∏ j ∈ s, |a j| ≤ ∏ _j ∈ s, |a j₀| :=
@@ -296,14 +296,15 @@ theorem rpow_mul_rpow_le_of_le {A D D' c s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t
         calc c ^ s ≤ c ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hc (by linarith)
           _ = c := Real.rpow_one c
 
-/-- `t m² ≤ t³/3 + 2 m³/3` for `t, m ≥ 0` (Young's inequality with exponents `3`, `3/2`). -/
-theorem mul_sq_le_cube_third {t m : ℝ} (ht : 0 ≤ t) (hm : 0 ≤ m) :
+/-- `t m² ≤ t³/3 + 2 m³/3` for `t, m ≥ 0` (Young's inequality with exponents `3`, `3/2`), in any
+linearly ordered field. -/
+theorem mul_sq_le_cube_third {t m : 𝕜} (ht : 0 ≤ t) (hm : 0 ≤ m) :
     t * m ^ 2 ≤ t ^ 3 / 3 + 2 * m ^ 3 / 3 := by
-  nlinarith only [mul_nonneg (sq_nonneg (t - m)) (add_nonneg ht (mul_nonneg (by norm_num : (0 : ℝ)
+  nlinarith only [mul_nonneg (sq_nonneg (t - m)) (add_nonneg ht (mul_nonneg (by norm_num : (0 : 𝕜)
     ≤ 2) hm))]
 
-/-- `(x + y)³ ≤ 4 (x³ + y³)` for `x, y ≥ 0`. -/
-theorem add_pow_three_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+/-- `(x + y)³ ≤ 4 (x³ + y³)` for `x, y ≥ 0`, in any linearly ordered commutative ring. -/
+theorem add_pow_three_le {x y : R} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     (x + y) ^ 3 ≤ 4 * (x ^ 3 + y ^ 3) := by
   nlinarith only [mul_nonneg (sq_nonneg (x - y)) (add_nonneg hx hy)]
 
@@ -327,35 +328,36 @@ theorem Real.pow_le_factorial_mul_exp {y : ℝ} (hy : 0 ≤ y) (r : ℕ) :
   rwa [mul_comm] at this
 
 /-- **Second order Taylor remainder of a power:** for `u ≥ 0` and `p ≥ 0`,
-`0 ≤ (u + 1)^{p+2} - u^{p+2} - (p + 2) u^{p+1} ≤ (p + 2) (p + 1) (u + 1)^p`. -/
-theorem pow_succ_sub_pow_sub_mul_le {u : ℝ} (hu : 0 ≤ u) (p : ℕ) :
-    0 ≤ (u + 1) ^ (p + 2) - u ^ (p + 2) - (p + 2 : ℝ) * u ^ (p + 1) ∧
-      (u + 1) ^ (p + 2) - u ^ (p + 2) - (p + 2 : ℝ) * u ^ (p + 1) ≤
-        (p + 2 : ℝ) * (p + 1 : ℝ) * (u + 1) ^ p := by
+`0 ≤ (u + 1)^{p+2} - u^{p+2} - (p + 2) u^{p+1} ≤ (p + 2) (p + 1) (u + 1)^p`, in any linearly
+ordered commutative ring. -/
+theorem pow_succ_sub_pow_sub_mul_le {u : R} (hu : 0 ≤ u) (p : ℕ) :
+    0 ≤ (u + 1) ^ (p + 2) - u ^ (p + 2) - (p + 2 : R) * u ^ (p + 1) ∧
+      (u + 1) ^ (p + 2) - u ^ (p + 2) - (p + 2 : R) * u ^ (p + 1) ≤
+        (p + 2 : R) * (p + 1 : R) * (u + 1) ^ p := by
   induction p with
   | zero => constructor <;> simp <;> nlinarith
   | succ p ih =>
     obtain ⟨h0, h1⟩ := ih
-    have e : (u + 1) ^ (p + 1 + 2) - u ^ (p + 1 + 2) - ((p + 1 : ℕ) + 2 : ℝ) * u ^ (p + 1 + 1) =
-        (u + 1) * ((u + 1) ^ (p + 2) - u ^ (p + 2) - (p + 2 : ℝ) * u ^ (p + 1)) +
-          (p + 2 : ℝ) * u ^ (p + 1) := by
+    have e : (u + 1) ^ (p + 1 + 2) - u ^ (p + 1 + 2) - ((p + 1 : ℕ) + 2 : R) * u ^ (p + 1 + 1) =
+        (u + 1) * ((u + 1) ^ (p + 2) - u ^ (p + 2) - (p + 2 : R) * u ^ (p + 1)) +
+          (p + 2 : R) * u ^ (p + 1) := by
       push_cast
       ring
     rw [e]
     have hu1 : 0 ≤ u + 1 := by linarith
     have hup : u ^ (p + 1) ≤ (u + 1) ^ (p + 1) := pow_le_pow_left₀ hu (by linarith) _
     refine ⟨by positivity, ?_⟩
-    calc (u + 1) * ((u + 1) ^ (p + 2) - u ^ (p + 2) - (p + 2 : ℝ) * u ^ (p + 1)) +
-          (p + 2 : ℝ) * u ^ (p + 1)
-        ≤ (u + 1) * ((p + 2 : ℝ) * (p + 1 : ℝ) * (u + 1) ^ p) + (p + 2 : ℝ) * (u + 1) ^ (p + 1) :=
+    calc (u + 1) * ((u + 1) ^ (p + 2) - u ^ (p + 2) - (p + 2 : R) * u ^ (p + 1)) +
+          (p + 2 : R) * u ^ (p + 1)
+        ≤ (u + 1) * ((p + 2 : R) * (p + 1 : R) * (u + 1) ^ p) + (p + 2 : R) * (u + 1) ^ (p + 1) :=
           add_le_add (mul_le_mul_of_nonneg_left h1 hu1)
             (mul_le_mul_of_nonneg_left hup (by positivity))
-      _ ≤ ((p + 1 : ℕ) + 2 : ℝ) * ((p + 1 : ℕ) + 1 : ℝ) * (u + 1) ^ (p + 1) := by
+      _ ≤ ((p + 1 : ℕ) + 2 : R) * ((p + 1 : ℕ) + 1 : R) * (u + 1) ^ (p + 1) := by
           push_cast
-          have key : (u + 1) * ((p + 2 : ℝ) * (p + 1 : ℝ) * (u + 1) ^ p) =
-              (p + 2 : ℝ) * (p + 1 : ℝ) * (u + 1) ^ (p + 1) := by ring
+          have key : (u + 1) * ((p + 2 : R) * (p + 1 : R) * (u + 1) ^ p) =
+              (p + 2 : R) * (p + 1 : R) * (u + 1) ^ (p + 1) := by ring
           rw [key]
-          nlinarith [mul_nonneg (by positivity : (0 : ℝ) ≤ p + 2) (pow_nonneg hu1 (p + 1))]
+          nlinarith [mul_nonneg (by positivity : (0 : R) ≤ p + 2) (pow_nonneg hu1 (p + 1))]
 
 /-- Averaging errors of order `(N+1)^(-(k+1)/2)` over a finite index set and multiplying by
 `(N+1)⁻¹` gives an error of order `(N+1)^(-(k+3)/2)`, with the summed constants. -/
@@ -382,9 +384,10 @@ theorem abs_inv_succ_mul_sum_sub_le {U : Type*} [Fintype U] (X Y C : U → ℝ) 
       ring
 
 /-- **Power difference bounded by difference times sum of powers:**
-`|x^{n+1} - y^{n+1}| ≤ (n + 1) |x - y| (|x|^n + |y|^n)`, a corollary of `abs_pow_sub_pow_le`. -/
-theorem abs_pow_sub_pow_le_mul_add (n : ℕ) (x y : ℝ) :
-    |x ^ (n + 1) - y ^ (n + 1)| ≤ ((n : ℝ) + 1) * |x - y| * (|x| ^ n + |y| ^ n) := by
+`|x^{n+1} - y^{n+1}| ≤ (n + 1) |x - y| (|x|^n + |y|^n)`, a corollary of `abs_pow_sub_pow_le`, in any
+linearly ordered commutative ring. -/
+theorem abs_pow_sub_pow_le_mul_add (n : ℕ) (x y : R) :
+    |x ^ (n + 1) - y ^ (n + 1)| ≤ ((n : R) + 1) * |x - y| * (|x| ^ n + |y| ^ n) := by
   have h := abs_pow_sub_pow_le x y (n + 1)
   have hmax : max |x| |y| ^ n ≤ |x| ^ n + |y| ^ n := by
     rcases max_cases |x| |y| with ⟨heq, _⟩ | ⟨heq, _⟩
@@ -392,25 +395,27 @@ theorem abs_pow_sub_pow_le_mul_add (n : ℕ) (x y : ℝ) :
     · rw [heq]; exact le_add_of_nonneg_left (pow_nonneg (abs_nonneg x) n)
   calc |x ^ (n + 1) - y ^ (n + 1)|
       ≤ |x - y| * ↑(n + 1) * max |x| |y| ^ n := by simpa using h
-    _ = ((n : ℝ) + 1) * |x - y| * max |x| |y| ^ n := by push_cast; ring
-    _ ≤ ((n : ℝ) + 1) * |x - y| * (|x| ^ n + |y| ^ n) :=
+    _ = ((n : R) + 1) * |x - y| * max |x| |y| ^ n := by push_cast; ring
+    _ ≤ ((n : R) + 1) * |x - y| * (|x| ^ n + |y| ^ n) :=
         mul_le_mul_of_nonneg_left hmax (by positivity)
 
 /-- **Odd-power difference inequality (Talagrand Section 2.5, Eq. (2.102)):**
-`|x^{2k+1} - y^{2k+1}| ≤ (2k + 1) |x - y| (x^{2k} + y^{2k})`. -/
-theorem abs_pow_odd_sub_pow_odd_le (k : ℕ) (x y : ℝ) :
+`|x^{2k+1} - y^{2k+1}| ≤ (2k + 1) |x - y| (x^{2k} + y^{2k})`, in any linearly ordered commutative
+ring. -/
+theorem abs_pow_odd_sub_pow_odd_le (k : ℕ) (x y : R) :
     |x ^ (2 * k + 1) - y ^ (2 * k + 1)| ≤
-      (2 * (k : ℝ) + 1) * |x - y| * (x ^ (2 * k) + y ^ (2 * k)) := by
+      (2 * (k : R) + 1) * |x - y| * (x ^ (2 * k) + y ^ (2 * k)) := by
   have h := abs_pow_sub_pow_le_mul_add (2 * k) x y
   have he : Even (2 * k) := ⟨k, by ring⟩
   rw [he.pow_abs x, he.pow_abs y] at h
   exact h.trans_eq (by push_cast; ring)
 
 /-- **Even-power difference inequality:**
-`|x^{2k+2} - y^{2k+2}| ≤ (2k + 2) |x - y| (|x|^{2k+1} + |y|^{2k+1})`. -/
-theorem abs_pow_even_sub_pow_even_le (k : ℕ) (x y : ℝ) :
+`|x^{2k+2} - y^{2k+2}| ≤ (2k + 2) |x - y| (|x|^{2k+1} + |y|^{2k+1})`, in any linearly ordered
+commutative ring. -/
+theorem abs_pow_even_sub_pow_even_le (k : ℕ) (x y : R) :
     |x ^ (2 * k + 2) - y ^ (2 * k + 2)| ≤
-      (2 * (k : ℝ) + 2) * |x - y| * (|x| ^ (2 * k + 1) + |y| ^ (2 * k + 1)) :=
+      (2 * (k : R) + 2) * |x - y| * (|x| ^ (2 * k + 1) + |y| ^ (2 * k + 1)) :=
   (abs_pow_sub_pow_le_mul_add (2 * k + 1) x y).trans_eq (by push_cast; ring)
 
 /-- **Young's inequality without denominators:** for conjugate exponents `(p, q)` and `x, y ≥ 0`,
@@ -448,8 +453,9 @@ theorem rpow_inv_mul_rpow_inv_le_div_add_mul {p q : ℝ} (hpq : p.HolderConjugat
 
 /-- If `0 ≤ B ≤ L s` and `G ≤ L s` for `s > 0`, then
 `B / s ^ 2 + B ^ 2 G / s ^ 4 ≤ (L + L ^ 3) / s`. This is the scalar estimate behind the Lipschitz
-constant of a function of the disorder on the set where the radius is at most `L s`. -/
-theorem div_sq_add_sq_mul_div_pow_four_le {s B G L : ℝ} (hs : 0 < s) (hB : 0 ≤ B)
+constant of a function of the disorder on the set where the radius is at most `L s`. Valid in any
+linearly ordered field. -/
+theorem div_sq_add_sq_mul_div_pow_four_le {s B G L : 𝕜} (hs : 0 < s) (hB : 0 ≤ B)
     (hBL : B ≤ L * s) (hGL : G ≤ L * s) : B / s ^ 2 + B ^ 2 * G / s ^ 4 ≤ (L + L ^ 3) / s := by
   have hLs : 0 ≤ L * s := hB.trans hBL
   have h3 : B / s ^ 2 ≤ L / s := by
@@ -463,24 +469,21 @@ theorem div_sq_add_sq_mul_div_pow_four_le {s B G L : ℝ} (hs : 0 < s) (hB : 0 �
   exact add_le_add h3 h4
 
 /-- **Power-mean bound for a natural exponent.** For nonnegative `f` and `1 ≤ m`,
-`(∑ i ∈ s, f i)^m ≤ |s|^(m-1) ∑ i ∈ s, f i^m` (Jensen, `pow_sum_div_card_le_sum_pow`). -/
-theorem Finset.sum_pow_le_card_pow_mul_sum_pow {ι : Type*} (s : Finset ι) {f : ι → ℝ}
+`(∑ i ∈ s, f i)^m ≤ |s|^(m-1) ∑ i ∈ s, f i^m`, in any linearly ordered semiring with
+`ExistsAddOfLE`; a restatement of Mathlib's `pow_sum_le_card_mul_sum_pow`. -/
+theorem Finset.sum_pow_le_card_pow_mul_sum_pow {ι S : Type*} [Semiring S] [LinearOrder S]
+    [IsStrictOrderedRing S] [ExistsAddOfLE S] (s : Finset ι) {f : ι → S}
     (hf : ∀ i ∈ s, 0 ≤ f i) {m : ℕ} (hm : 1 ≤ m) :
-    (∑ i ∈ s, f i) ^ m ≤ (s.card : ℝ) ^ (m - 1) * ∑ i ∈ s, f i ^ m := by
+    (∑ i ∈ s, f i) ^ m ≤ (s.card : S) ^ (m - 1) * ∑ i ∈ s, f i ^ m := by
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
-  rcases s.eq_empty_or_nonempty with rfl | hne
-  · simp
-  have hc : (0 : ℝ) < (s.card : ℝ) ^ n := by
-    have : (0 : ℝ) < s.card := by exact_mod_cast hne.card_pos
-    positivity
-  have h := pow_sum_div_card_le_sum_pow hf n
-  rw [div_le_iff₀ hc] at h
-  simpa [mul_comm] using h
+  simpa using pow_sum_le_card_mul_sum_pow hf n
 
 /-- **A three-term power bound**, the case `|s| = 3` of
 `Finset.sum_pow_le_card_pow_mul_sum_pow`: for nonnegative `a, b, c` and `n ≥ 1`,
-`(a + b + c)^n ≤ 3^(n-1) (a^n + b^n + c^n)`. -/
-theorem add_add_pow_le {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) {n : ℕ} (hn : 1 ≤ n) :
+`(a + b + c)^n ≤ 3^(n-1) (a^n + b^n + c^n)`, in any linearly ordered semiring with
+`ExistsAddOfLE`. -/
+theorem add_add_pow_le {S : Type*} [Semiring S] [LinearOrder S] [IsStrictOrderedRing S]
+    [ExistsAddOfLE S] {a b c : S} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) {n : ℕ} (hn : 1 ≤ n) :
     (a + b + c) ^ n ≤ 3 ^ (n - 1) * (a ^ n + b ^ n + c ^ n) := by
   simpa [Fin.sum_univ_three] using Finset.sum_pow_le_card_pow_mul_sum_pow Finset.univ
     (f := ![a, b, c]) (fun i _ => by fin_cases i <;> simpa) hn

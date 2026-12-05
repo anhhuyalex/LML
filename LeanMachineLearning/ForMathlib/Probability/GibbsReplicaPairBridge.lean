@@ -33,21 +33,22 @@ namespace MeasureTheory
 
 /-- The diagonal terms of the replica covariance combination cancel whenever the
 covariance has a constant diagonal. This is the algebraic step from the general
-Gaussian replica derivative to its cavity form; it does not assume symmetry of `U`. -/
+Gaussian replica derivative to its cavity form; it does not assume symmetry of `U`, and the
+kernel may take values in any commutative ring. -/
 theorem replica_covariance_combination_cancel_diagonal
-    {R α : Type*} [Fintype R] [DecidableEq R] (U : α → α → ℝ) (C : ℝ)
+    {K R α : Type*} [CommRing K] [Fintype R] [DecidableEq R] (U : α → α → K) (C : K)
     (hdiag : ∀ a, U a a = C) (τ : Option (Option R) → α) :
     (∑ r : R, ∑ r' : R, U (τ (some (some r))) (τ (some (some r')))) -
-        2 * (Fintype.card R : ℝ) *
+        2 * (Fintype.card R : K) *
           (∑ r : R, U (τ (some (some r))) (τ (some none))) -
-        (Fintype.card R : ℝ) * U (τ (some none)) (τ (some none)) +
-        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) *
+        (Fintype.card R : K) * U (τ (some none)) (τ (some none)) +
+        (Fintype.card R : K) * ((Fintype.card R : K) + 1) *
           U (τ (some none)) (τ none) =
       (∑ r : R, ∑ r' : R, if r = r' then 0 else
           U (τ (some (some r))) (τ (some (some r')))) -
-        2 * (Fintype.card R : ℝ) *
+        2 * (Fintype.card R : K) *
           (∑ r : R, U (τ (some (some r))) (τ (some none))) +
-        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) *
+        (Fintype.card R : K) * ((Fintype.card R : K) + 1) *
           U (τ (some none)) (τ none) := by
   have hs (r : R) :
       (∑ r' : R, U (τ (some (some r))) (τ (some (some r')))) =
@@ -93,21 +94,22 @@ theorem replica_covariance_combination_eq_two_sum_lt
 
 /-- The square-parameter chain rule multiplies the clean angle bracket by
 `-1 / 2`. This algebraic form reverses the covariance kernel and gives the
-three coefficients used by Talagrand's cavity derivative. -/
+three coefficients used by Talagrand's cavity derivative. The kernel may take values in any
+field of characteristic zero. -/
 theorem neg_half_replica_covariance_offDiag
-    {R α : Type*} [Fintype R] [LinearOrder R] (U : α → α → ℝ)
+    {K R α : Type*} [Field K] [CharZero K] [Fintype R] [LinearOrder R] (U : α → α → K)
     (τ : Option (Option R) → α) :
     -(2 * ∑ p : R × R with p.1 < p.2,
         U (τ (some (some p.1))) (τ (some (some p.2))) -
-      2 * (Fintype.card R : ℝ) * ∑ r : R,
+      2 * (Fintype.card R : K) * ∑ r : R,
         U (τ (some (some r))) (τ (some none)) +
-      (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) *
+      (Fintype.card R : K) * ((Fintype.card R : K) + 1) *
         U (τ (some none)) (τ none)) / 2 =
     (∑ p : R × R with p.1 < p.2,
         -U (τ (some (some p.1))) (τ (some (some p.2)))) -
-      (Fintype.card R : ℝ) * ∑ r : R,
+      (Fintype.card R : K) * ∑ r : R,
         -U (τ (some (some r))) (τ (some none)) +
-      (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) / 2 *
+      (Fintype.card R : K) * ((Fintype.card R : K) + 1) / 2 *
         (-U (τ (some none)) (τ none)) := by
   simp only [Finset.sum_neg_distrib]
   ring

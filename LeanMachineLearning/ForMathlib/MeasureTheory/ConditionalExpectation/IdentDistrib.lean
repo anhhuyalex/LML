@@ -36,8 +36,10 @@ into equality of the `L²` norms of conditional expectations.
 
 ## Main declarations
 
-* `ProbabilityTheory.condExp_comp_ae_eq_of_map_eq`
-* `ProbabilityTheory.integral_sq_condExp_comp_eq_integral_condDistrib`
+* `ProbabilityTheory.condExp_comp_ae_eq_of_map_eq_of_integrable` (Banach-valued `F`, integrable)
+  and its bounded real case `ProbabilityTheory.condExp_comp_ae_eq_of_map_eq`
+* `ProbabilityTheory.integral_sq_condExp_comp_eq_integral_condDistrib_of_integrable` and its
+  bounded case `ProbabilityTheory.integral_sq_condExp_comp_eq_integral_condDistrib`
 * `ProbabilityTheory.integral_sq_condExp_comp_eq_of_map_eq`
 * `ProbabilityTheory.condDistrib_swap_ae_eq`: the conditional law given an exchangeable pair is
   symmetric in the pair.
@@ -67,15 +69,12 @@ theorem condDistrib_eq_of_map_eq [IsFiniteMeasure P] [IsFiniteMeasure P'] {B' : 
   exact key _ _ h
 
 /-- The `L²` norm of `P[F ∘ A | σ(B)]` is the `L²(P.map B)` norm of
-`y ↦ ∫ F d(condDistrib A B P y)`. -/
-theorem integral_sq_condExp_comp_eq_integral_condDistrib [IsFiniteMeasure P] (hB : Measurable B)
-    (hA : AEMeasurable A P) (hF : Measurable F) (hFb : ∃ C, ∀ x, |F x| ≤ C) :
+`y ↦ ∫ F d(condDistrib A B P y)`, for any `F` with `F ∘ A` integrable. -/
+theorem integral_sq_condExp_comp_eq_integral_condDistrib_of_integrable [IsFiniteMeasure P]
+    (hB : Measurable B) (hA : AEMeasurable A P) (hF : Measurable F)
+    (hint : Integrable (fun ω => F (A ω)) P) :
     ∫ ω, P[fun ω => F (A ω) | mβ.comap B] ω ^ 2 ∂P =
       ∫ y, (∫ x, F x ∂condDistrib A B P y) ^ 2 ∂P.map B := by
-  obtain ⟨C, hC⟩ := hFb
-  have hint : Integrable (fun ω => F (A ω)) P :=
-    Integrable.of_bound (hF.comp_aemeasurable hA).aestronglyMeasurable C
-      (.of_forall fun ω => by simpa using hC (A ω))
   have hψ : StronglyMeasurable fun y => ∫ x, F x ∂condDistrib A B P y :=
     hF.stronglyMeasurable.integral_kernel
   have hψ2 : StronglyMeasurable fun y => (∫ x, F x ∂condDistrib A B P y) ^ 2 := hψ.pow 2
@@ -83,6 +82,18 @@ theorem integral_sq_condExp_comp_eq_integral_condDistrib [IsFiniteMeasure P] (hB
   refine integral_congr_ae ?_
   filter_upwards [condExp_ae_eq_integral_condDistrib hB hA hF.stronglyMeasurable hint] with ω hω
   rw [hω]
+
+/-- The `L²` norm of `P[F ∘ A | σ(B)]` is the `L²(P.map B)` norm of
+`y ↦ ∫ F d(condDistrib A B P y)`, for bounded `F`
+(see `integral_sq_condExp_comp_eq_integral_condDistrib_of_integrable`). -/
+theorem integral_sq_condExp_comp_eq_integral_condDistrib [IsFiniteMeasure P] (hB : Measurable B)
+    (hA : AEMeasurable A P) (hF : Measurable F) (hFb : ∃ C, ∀ x, |F x| ≤ C) :
+    ∫ ω, P[fun ω => F (A ω) | mβ.comap B] ω ^ 2 ∂P =
+      ∫ y, (∫ x, F x ∂condDistrib A B P y) ^ 2 ∂P.map B := by
+  obtain ⟨C, hC⟩ := hFb
+  exact integral_sq_condExp_comp_eq_integral_condDistrib_of_integrable hB hA hF
+    (Integrable.of_bound (hF.comp_aemeasurable hA).aestronglyMeasurable C
+      (.of_forall fun ω => by simpa using hC (A ω)))
 
 /-- If `(B, A)` and `(B', A')` have the same law, then `P[F ∘ A | σ(B)]` and `P'[F ∘ A' | σ(B')]`
 have the same `L²` norm (even though they live on different probability spaces). -/
@@ -100,8 +111,23 @@ theorem integral_sq_condExp_comp_eq_of_map_eq [IsFiniteMeasure P] [IsFiniteMeasu
   rw [condDistrib_eq_of_map_eq h, hm]
 
 /-- If `(B, A)` and `(B, A')` have the same law under `P`, then `P[F ∘ A | σ(B)]` and
-`P[F ∘ A' | σ(B)]` coincide almost surely: the conditional expectation is the same function of
-`B`. -/
+`P[F ∘ A' | σ(B)]` coincide almost surely, for any strongly measurable `F` valued in a real
+Banach space with `F ∘ A`, `F ∘ A'` integrable: the conditional expectation is the same function
+of `B`. -/
+theorem condExp_comp_ae_eq_of_map_eq_of_integrable [IsFiniteMeasure P] {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] {F : E → G} {A' : Ω → E}
+    (hB : Measurable B) (hA : AEMeasurable A P) (hA' : AEMeasurable A' P)
+    (hF : StronglyMeasurable F) (hint : Integrable (fun ω => F (A ω)) P)
+    (hint' : Integrable (fun ω => F (A' ω)) P)
+    (h : P.map (fun ω => (B ω, A ω)) = P.map (fun ω => (B ω, A' ω))) :
+    P[fun ω => F (A ω) | mβ.comap B] =ᵐ[P] P[fun ω => F (A' ω) | mβ.comap B] := by
+  filter_upwards [condExp_ae_eq_integral_condDistrib hB hA hF hint,
+    condExp_ae_eq_integral_condDistrib hB hA' hF hint'] with ω h1 h2
+  rw [h1, h2, condDistrib_eq_of_map_eq h]
+
+/-- If `(B, A)` and `(B, A')` have the same law under `P`, then `P[F ∘ A | σ(B)]` and
+`P[F ∘ A' | σ(B)]` coincide almost surely for bounded real `F`: the conditional expectation is the
+same function of `B` (see `condExp_comp_ae_eq_of_map_eq_of_integrable`). -/
 theorem condExp_comp_ae_eq_of_map_eq [IsFiniteMeasure P] {A' : Ω → E} (hB : Measurable B)
     (hA : AEMeasurable A P) (hA' : AEMeasurable A' P) (hF : Measurable F)
     (hFb : ∃ C, ∀ x, |F x| ≤ C)
@@ -111,9 +137,8 @@ theorem condExp_comp_ae_eq_of_map_eq [IsFiniteMeasure P] {A' : Ω → E} (hB : M
   have hint : ∀ {A : Ω → E}, AEMeasurable A P → Integrable (fun ω => F (A ω)) P := fun hA =>
     Integrable.of_bound (hF.comp_aemeasurable hA).aestronglyMeasurable C
       (.of_forall fun ω => by simpa using hC _)
-  filter_upwards [condExp_ae_eq_integral_condDistrib hB hA hF.stronglyMeasurable (hint hA),
-    condExp_ae_eq_integral_condDistrib hB hA' hF.stronglyMeasurable (hint hA')] with ω h1 h2
-  rw [h1, h2, condDistrib_eq_of_map_eq h]
+  exact condExp_comp_ae_eq_of_map_eq_of_integrable hB hA hA' hF.stronglyMeasurable (hint hA)
+    (hint hA') h
 
 /-- **Exhaustion principle (the core of Lemmas 1.5 and 1.6 of [Panchenko, 2013, §1.4]).**
 Let `s : T → Ω → E` be a family of random variables, `t : T` a target, and let two sets of cells be

@@ -44,12 +44,19 @@ theorem exists_ge_neg_mul_one_add_abs_of_abs_deriv_le {u : ℝ → ℝ} {D : ℝ
   rw [neg_mul]
   exact neg_le_of_abs_le h
 
-/-- A bounded derivative gives a Lipschitz bound in absolute value form. -/
-theorem abs_sub_le_mul_abs_sub_of_abs_deriv_le {f : ℝ → ℝ} {D : ℝ} (hf : Differentiable ℝ f)
-    (hD : ∀ x, |deriv f x| ≤ D) (a b : ℝ) : |f a - f b| ≤ D * |a - b| := by
-  simpa only [Real.norm_eq_abs] using convex_univ.norm_image_sub_le_of_norm_deriv_le
-    (f := f) (C := D) (fun z _ => hf z) (fun z _ => by simpa only [Real.norm_eq_abs] using hD z)
+/-- A bounded derivative gives a Lipschitz bound, for `f : 𝕜 → G` with `𝕜` an `RCLike` field
+and `G` a normed space over it. -/
+theorem norm_sub_le_mul_norm_sub_of_norm_deriv_le {𝕜 G : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : 𝕜 → G} {D : ℝ} (hf : Differentiable 𝕜 f)
+    (hD : ∀ x, ‖deriv f x‖ ≤ D) (a b : 𝕜) : ‖f a - f b‖ ≤ D * ‖a - b‖ :=
+  convex_univ.norm_image_sub_le_of_norm_deriv_le (fun z _ => hf z) (fun z _ => hD z)
     (Set.mem_univ b) (Set.mem_univ a)
+
+/-- A bounded derivative gives a Lipschitz bound in absolute value form. Real case of
+`norm_sub_le_mul_norm_sub_of_norm_deriv_le`. -/
+theorem abs_sub_le_mul_abs_sub_of_abs_deriv_le {f : ℝ → ℝ} {D : ℝ} (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (a b : ℝ) : |f a - f b| ≤ D * |a - b| :=
+  norm_sub_le_mul_norm_sub_of_norm_deriv_le hf hD a b
 
 /-- A bound `|f x - f 0| ≤ D * ‖x‖` and the lower bound `-D` at zero give the linear lower bound
 `-D * (1 + ‖x‖)` with the same constant. No regularity of `f` is used. -/

@@ -41,6 +41,9 @@ open scoped Matrix
 
 namespace ProbabilityTheory
 
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [SecondCountableTopology E]
+
 section Law
 
 variable {A Ω Ω' : Type*} [Finite A] {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'}
@@ -79,12 +82,12 @@ theorem hasGaussianLaw_comp_index [Finite κ] {X : ι → Ω → ℝ}
   exact hX.map_fun (LinearMap.funLeft ℝ ℝ j).toContinuousLinearMap
 
 /-- **Expectations of a subfamily of a centered Gaussian family are Gaussian integrals.**
-For `j : κ → ι` and measurable `f`,
+For `j : κ → ι` and measurable `f`, valued in any real Banach space,
 `𝔼 f ((X (j l))_l) = ∫ f d(multivariateGaussian 0 (𝔼 X (j l) X (j l')))`. -/
 theorem integral_comp_comp_eq_integral_multivariateGaussian [Fintype κ] [DecidableEq κ]
     {X : ι → Ω → ℝ}
     (hX : HasGaussianLaw (fun ω i => X i ω) P) (h0 : ∀ i, ∫ ω, X i ω ∂P = 0) (j : κ → ι)
-    {f : (κ → ℝ) → ℝ} (hf : Measurable f) :
+    {f : (κ → ℝ) → E} (hf : Measurable f) :
     ∫ ω, f (fun l => X (j l) ω) ∂P =
       ∫ x : EuclideanSpace ℝ κ, f x.ofLp ∂(multivariateGaussian 0
         (Matrix.of fun l l' => ∫ ω, X (j l) ω * X (j l') ω ∂P)) := by
@@ -164,11 +167,12 @@ theorem map_eq_map_dotProduct_family {X : A → Ω → ℝ} (a : A → K → ℝ
     hX0 (fun _ => integral_dotProduct_pi_gaussianReal _)
     fun r s => (hcov r s).trans (integral_dotProduct_mul_dotProduct_pi_gaussianReal _ _).symm
 
-/-- **Gram transfer, integrals:** for measurable `f`, `𝔼 f (X) = 𝔼 f (r ↦ a r ⬝ᵥ ξ)` whenever `X`
-is a centered Gaussian family with Gram matrix `a r ⬝ᵥ a s`. -/
+/-- **Gram transfer, integrals:** for measurable `f`, valued in any real Banach space,
+`𝔼 f (X) = 𝔼 f (r ↦ a r ⬝ᵥ ξ)` whenever `X` is a centered Gaussian family with Gram matrix
+`a r ⬝ᵥ a s`. -/
 theorem integral_comp_eq_integral_dotProduct {X : A → Ω → ℝ} (a : A → K → ℝ)
     (hX : HasGaussianLaw (fun ω r => X r ω) P) (hX0 : ∀ r, ∫ ω, X r ω ∂P = 0)
-    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a r ⬝ᵥ a s) {f : (A → ℝ) → ℝ} (hf : Measurable f) :
+    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a r ⬝ᵥ a s) {f : (A → ℝ) → E} (hf : Measurable f) :
     ∫ ω, f (fun r => X r ω) ∂P =
       ∫ ξ, f (fun r => a r ⬝ᵥ ξ) ∂(Measure.pi fun _ : K => gaussianReal 0 1) := by
   have h := map_eq_map_dotProduct_family a hX hX0 hcov
@@ -176,10 +180,11 @@ theorem integral_comp_eq_integral_dotProduct {X : A → Ω → ℝ} (a : A → K
   rw [← h1, h, integral_map (hasGaussianLaw_dotProduct_family a).aemeasurable
     hf.aestronglyMeasurable]
 
-/-- **Gram transfer, integrability.** -/
+omit [NormedSpace ℝ E] in
+/-- **Gram transfer, integrability**, for `f` valued in any second-countable normed group. -/
 theorem integrable_comp_iff_dotProduct {X : A → Ω → ℝ} (a : A → K → ℝ)
     (hX : HasGaussianLaw (fun ω r => X r ω) P) (hX0 : ∀ r, ∫ ω, X r ω ∂P = 0)
-    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a r ⬝ᵥ a s) {f : (A → ℝ) → ℝ} (hf : Measurable f) :
+    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a r ⬝ᵥ a s) {f : (A → ℝ) → E} (hf : Measurable f) :
     Integrable (fun ω => f (fun r => X r ω)) P ↔
       Integrable (fun ξ => f (fun r => a r ⬝ᵥ ξ)) (Measure.pi fun _ : K => gaussianReal 0 1) := by
   have h := map_eq_map_dotProduct_family a hX hX0 hcov
@@ -275,12 +280,12 @@ theorem map_pi_gaussianReal_scale_eq_prod_linear_combo
     hX hX0 hcov
   simpa only [X, hdot] using hmap
 
-/-- **Finite Gaussian two-block rotation, integral form.**  Any measurable observable of a
-scaled standard Gaussian vector has the same expectation after replacing that vector by two
-independent standard Gaussian blocks with matching total variance. -/
+/-- **Finite Gaussian two-block rotation, integral form.**  Any measurable observable, valued in
+any real Banach space, of a scaled standard Gaussian vector has the same expectation after
+replacing that vector by two independent standard Gaussian blocks with matching total variance. -/
 theorem integral_pi_gaussianReal_scale_eq_prod_linear_combo
     {ι : Type*} [Fintype ι] (a b c : ℝ) (h : c ^ 2 = a ^ 2 + b ^ 2)
-    {f : (ι → ℝ) → ℝ} (hf : Measurable f) :
+    {f : (ι → ℝ) → E} (hf : Measurable f) :
     ∫ x, f (fun i => c * x i) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
       ∫ q, f (fun i => a * q.1 i + b * q.2 i)
         ∂((Measure.pi fun _ : ι => gaussianReal 0 1).prod
@@ -296,12 +301,12 @@ theorem integral_pi_gaussianReal_scale_eq_prod_linear_combo
     map_pi_gaussianReal_scale_eq_prod_linear_combo a b c h,
     integral_map hcombo.aemeasurable hf.aestronglyMeasurable]
 
-/-- **Gram transfer, integrals, two independent blocks:** for measurable `f`,
-`𝔼 f (X) = 𝔼 f (r ↦ a₁ r ⬝ᵥ u + a₂ r ⬝ᵥ v)`. -/
+/-- **Gram transfer, integrals, two independent blocks:** for measurable `f`, valued in any real
+Banach space, `𝔼 f (X) = 𝔼 f (r ↦ a₁ r ⬝ᵥ u + a₂ r ⬝ᵥ v)`. -/
 theorem integral_comp_eq_integral_dotProduct_prod {X : A → Ω → ℝ} (a₁ : A → K₁ → ℝ)
     (a₂ : A → K₂ → ℝ) (hX : HasGaussianLaw (fun ω r => X r ω) P)
     (hX0 : ∀ r, ∫ ω, X r ω ∂P = 0)
-    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a₁ r ⬝ᵥ a₁ s + a₂ r ⬝ᵥ a₂ s) {f : (A → ℝ) → ℝ}
+    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a₁ r ⬝ᵥ a₁ s + a₂ r ⬝ᵥ a₂ s) {f : (A → ℝ) → E}
     (hf : Measurable f) :
     ∫ ω, f (fun r => X r ω) ∂P =
       ∫ q, f (fun r => a₁ r ⬝ᵥ q.1 + a₂ r ⬝ᵥ q.2)
@@ -311,11 +316,13 @@ theorem integral_comp_eq_integral_dotProduct_prod {X : A → Ω → ℝ} (a₁ :
     map_eq_map_dotProduct_prod a₁ a₂ hX hX0 hcov,
     integral_map (measurable_dotProduct_prod a₁ a₂).aemeasurable hf.aestronglyMeasurable]
 
-/-- **Gram transfer, integrability, two independent blocks.** -/
+omit [NormedSpace ℝ E] in
+/-- **Gram transfer, integrability, two independent blocks**, for `f` valued in any
+second-countable normed group. -/
 theorem integrable_comp_iff_dotProduct_prod {X : A → Ω → ℝ} (a₁ : A → K₁ → ℝ)
     (a₂ : A → K₂ → ℝ) (hX : HasGaussianLaw (fun ω r => X r ω) P)
     (hX0 : ∀ r, ∫ ω, X r ω ∂P = 0)
-    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a₁ r ⬝ᵥ a₁ s + a₂ r ⬝ᵥ a₂ s) {f : (A → ℝ) → ℝ}
+    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a₁ r ⬝ᵥ a₁ s + a₂ r ⬝ᵥ a₂ s) {f : (A → ℝ) → E}
     (hf : Measurable f) :
     Integrable (fun ω => f (fun r => X r ω)) P ↔
       Integrable (fun q => f (fun r => a₁ r ⬝ᵥ q.1 + a₂ r ⬝ᵥ q.2))

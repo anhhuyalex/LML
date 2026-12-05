@@ -39,49 +39,54 @@ open scoped ENNReal Topology
 
 namespace MeasureTheory
 
-/-- **Cauchy--Schwarz with a weight** in `ℝ≥0∞`: if `w > 0` almost everywhere,
-`(∫ ‖f‖)² ≤ (∫ f² / w) (∫ w)`. -/
-theorem lintegral_enorm_sq_le_lintegral_div_mul_lintegral {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {f w : α → ℝ} (hf : AEMeasurable f μ) (hw : AEMeasurable w μ)
-    (hw0 : ∀ᵐ x ∂μ, 0 < w x) :
+/-- **Cauchy--Schwarz with a weight** in `ℝ≥0∞`, for `f` valued in any normed group: if `w > 0`
+almost everywhere, `(∫ ‖f‖)² ≤ (∫ ‖f‖² / w) (∫ w)`. -/
+theorem lintegral_enorm_sq_le_lintegral_norm_sq_div_mul_lintegral {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {f : α → E} {w : α → ℝ} (hf : AEStronglyMeasurable f μ)
+    (hw : AEMeasurable w μ) (hw0 : ∀ᵐ x ∂μ, 0 < w x) :
     (∫⁻ x, ‖f x‖ₑ ∂μ) ^ 2 ≤
-      (∫⁻ x, ENNReal.ofReal (f x ^ 2 / w x) ∂μ) * ∫⁻ x, ENNReal.ofReal (w x) ∂μ := by
-  have hu : AEMeasurable (fun x => ENNReal.ofReal (|f x| / √(w x))) μ :=
-    ((hf.norm.div hw.sqrt)).ennreal_ofReal
+      (∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2 / w x) ∂μ) * ∫⁻ x, ENNReal.ofReal (w x) ∂μ := by
+  have hu : AEMeasurable (fun x => ENNReal.ofReal (‖f x‖ / √(w x))) μ :=
+    ((hf.norm.aemeasurable.div hw.sqrt)).ennreal_ofReal
   have hv : AEMeasurable (fun x => ENNReal.ofReal (√(w x))) μ := hw.sqrt.ennreal_ofReal
   have h1 : ∀ᵐ x ∂μ, ‖f x‖ₑ =
-      ENNReal.ofReal (|f x| / √(w x)) * ENNReal.ofReal (√(w x)) := by
+      ENNReal.ofReal (‖f x‖ / √(w x)) * ENNReal.ofReal (√(w x)) := by
     filter_upwards [hw0] with x hx
-    rw [← ENNReal.ofReal_mul (div_nonneg (abs_nonneg _) (Real.sqrt_nonneg _)),
-      div_mul_cancel₀ _ (Real.sqrt_pos.2 hx).ne', Real.enorm_eq_ofReal_abs]
-  have h2 : ∀ᵐ x ∂μ, ENNReal.ofReal (|f x| / √(w x)) ^ (2 : ℝ) =
-      ENNReal.ofReal (f x ^ 2 / w x) := by
+    rw [← ENNReal.ofReal_mul (div_nonneg (norm_nonneg _) (Real.sqrt_nonneg _)),
+      div_mul_cancel₀ _ (Real.sqrt_pos.2 hx).ne', ofReal_norm]
+  have h2 : ∀ᵐ x ∂μ, ENNReal.ofReal (‖f x‖ / √(w x)) ^ (2 : ℝ) =
+      ENNReal.ofReal (‖f x‖ ^ 2 / w x) := by
     filter_upwards [hw0] with x hx
-    rw [ENNReal.ofReal_rpow_of_nonneg (div_nonneg (abs_nonneg _) (Real.sqrt_nonneg _))
-      (by norm_num), Real.rpow_two, div_pow, sq_abs, Real.sq_sqrt hx.le]
-  have h3 : ∀ x, ENNReal.ofReal (√(w x)) ^ (2 : ℝ) = ENNReal.ofReal (w x) ∨ w x < 0 := by
-    intro x
-    rcases le_or_gt 0 (w x) with h | h
-    · left
-      rw [ENNReal.ofReal_rpow_of_nonneg (Real.sqrt_nonneg _) (by norm_num), Real.rpow_two,
-        Real.sq_sqrt h]
-    · right; exact h
+    rw [ENNReal.ofReal_rpow_of_nonneg (div_nonneg (norm_nonneg _) (Real.sqrt_nonneg _))
+      (by norm_num), Real.rpow_two, div_pow, Real.sq_sqrt hx.le]
   have h3' : ∀ᵐ x ∂μ, ENNReal.ofReal (√(w x)) ^ (2 : ℝ) = ENNReal.ofReal (w x) := by
     filter_upwards [hw0] with x hx
-    exact (h3 x).resolve_right (not_lt.2 hx.le)
+    rw [ENNReal.ofReal_rpow_of_nonneg (Real.sqrt_nonneg _) (by norm_num), Real.rpow_two,
+      Real.sq_sqrt hx.le]
   have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two hu hv
   rw [lintegral_congr_ae h1]
-  have e1 : ∫⁻ x, ENNReal.ofReal (|f x| / √(w x)) ^ (2 : ℝ) ∂μ =
-      ∫⁻ x, ENNReal.ofReal (f x ^ 2 / w x) ∂μ := lintegral_congr_ae h2
+  have e1 : ∫⁻ x, ENNReal.ofReal (‖f x‖ / √(w x)) ^ (2 : ℝ) ∂μ =
+      ∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2 / w x) ∂μ := lintegral_congr_ae h2
   have e2 : ∫⁻ x, ENNReal.ofReal (√(w x)) ^ (2 : ℝ) ∂μ = ∫⁻ x, ENNReal.ofReal (w x) ∂μ :=
     lintegral_congr_ae h3'
   simp only [Pi.mul_apply, e1, e2] at hH
-  calc _ ≤ ((∫⁻ x, ENNReal.ofReal (f x ^ 2 / w x) ∂μ) ^ (1 / (2 : ℝ)) *
+  calc _ ≤ ((∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2 / w x) ∂μ) ^ (1 / (2 : ℝ)) *
         (∫⁻ x, ENNReal.ofReal (w x) ∂μ) ^ (1 / (2 : ℝ))) ^ 2 := by gcongr
     _ = _ := by
       rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast (_ ^ _), ← ENNReal.rpow_mul,
         ← ENNReal.rpow_mul]
       norm_num
+
+/-- **Cauchy--Schwarz with a weight** in `ℝ≥0∞`: if `w > 0` almost everywhere,
+`(∫ ‖f‖)² ≤ (∫ f² / w) (∫ w)`. Real case of
+`lintegral_enorm_sq_le_lintegral_norm_sq_div_mul_lintegral`. -/
+theorem lintegral_enorm_sq_le_lintegral_div_mul_lintegral {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f w : α → ℝ} (hf : AEMeasurable f μ) (hw : AEMeasurable w μ)
+    (hw0 : ∀ᵐ x ∂μ, 0 < w x) :
+    (∫⁻ x, ‖f x‖ₑ ∂μ) ^ 2 ≤
+      (∫⁻ x, ENNReal.ofReal (f x ^ 2 / w x) ∂μ) * ∫⁻ x, ENNReal.ofReal (w x) ∂μ := by
+  simpa only [Real.norm_eq_abs, sq_abs] using
+    lintegral_enorm_sq_le_lintegral_norm_sq_div_mul_lintegral hf.aestronglyMeasurable hw hw0
 
 /-- The coefficient of `G t` in the Tonelli exchange. Suppose `q ≥ 0` is continuous on
 `[α, β]` with `q' = -H' q` off a countable set and `H'` is monotone there. Then, for `t` in
@@ -489,15 +494,17 @@ theorem intervalIntegrable_of_lintegral_div_lt_top {y x : ℝ} {f' w : ℝ → �
   exact (ENNReal.pow_lt_top_iff.1 h2).resolve_right (by norm_num)
 
 /-- On a compact set where `q` is continuous and positive, finiteness of `∫ G q` gives finiteness
-of `∫ G`. -/
-theorem lintegral_lt_top_of_lintegral_mul_lt_top {K : Set ℝ} {q : ℝ → ℝ} {G : ℝ → ℝ≥0∞}
+of `∫ G`. Valid for any measure on a Hausdorff space with measurable open sets. -/
+theorem lintegral_lt_top_of_lintegral_mul_lt_top {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [T2Space X] {μ : Measure X}
+    {K : Set X} {q : X → ℝ} {G : X → ℝ≥0∞}
     (hK : IsCompact K) (hqc : ContinuousOn q K) (hq : ∀ x ∈ K, 0 < q x)
-    (h : ∫⁻ t in K, G t * ENNReal.ofReal (q t) < ∞) : ∫⁻ t in K, G t < ∞ := by
+    (h : ∫⁻ t in K, G t * ENNReal.ofReal (q t) ∂μ < ∞) : ∫⁻ t in K, G t ∂μ < ∞ := by
   rcases K.eq_empty_or_nonempty with rfl | hne
   · simp
   obtain ⟨x₀, hx₀, hmin⟩ := hK.exists_isMinOn hne hqc
-  have h1 : ENNReal.ofReal (q x₀) * ∫⁻ t in K, G t ≤
-      ∫⁻ t in K, G t * ENNReal.ofReal (q t) := by
+  have h1 : ENNReal.ofReal (q x₀) * ∫⁻ t in K, G t ∂μ ≤
+      ∫⁻ t in K, G t * ENNReal.ofReal (q t) ∂μ := by
     rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     refine setLIntegral_mono' hK.measurableSet fun t ht => ?_
     rw [mul_comm]

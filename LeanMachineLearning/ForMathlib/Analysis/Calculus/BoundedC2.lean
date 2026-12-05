@@ -156,10 +156,12 @@ theorem comp (hf : BoundedC2 f) {h : ℝ → ℝ} (hcomp : ContDiff ℝ 2 (fun x
       ((deriv (deriv h) (f x) • fderiv ℝ f x).smulRight (fderiv ℝ f x))
     nlinarith [mul_nonneg hM0 hC0, mul_nonneg hM0 (mul_nonneg hC0 hC0)]
 
-theorem deriv_deriv_inv' {x : ℝ} (hx : x ≠ 0) :
-    deriv (deriv fun x : ℝ => x⁻¹) x = 2 * (x⁻¹) ^ 3 := by
+/-- The second derivative of `x ↦ x⁻¹` on any nontrivially normed field is `2 x⁻³` away from
+`0`. -/
+theorem deriv_deriv_inv' {𝕜 : Type*} [NontriviallyNormedField 𝕜] {x : 𝕜} (hx : x ≠ 0) :
+    deriv (deriv fun x : 𝕜 => x⁻¹) x = 2 * (x⁻¹) ^ 3 := by
   rw [deriv_inv']
-  have h : HasDerivAt (fun x : ℝ => -(x ^ 2)⁻¹) (2 * (x⁻¹) ^ 3) x := by
+  have h : HasDerivAt (fun x : 𝕜 => -(x ^ 2)⁻¹) (2 * (x⁻¹) ^ 3) x := by
     have h3 := ((hasDerivAt_pow 2 x).fun_inv (pow_ne_zero 2 hx)).neg
     refine h3.congr_deriv ?_
     field_simp

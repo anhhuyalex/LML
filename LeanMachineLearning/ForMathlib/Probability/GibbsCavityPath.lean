@@ -145,6 +145,41 @@ theorem integral_mul_cavity_path_ibp {Ω : Type*} [MeasurableSpace Ω]
         rw [hZZ l]
         field_simp
 
+/-- **Splitting the cavity-path derivative,** for observables valued in a real normed space.
+For bounded a.e.-strongly measurable observables `g l` and integrable `Z k`, the integral of
+`∑ₗ ż ₗ(ω) • g ₗ(ω)`, where `ż = (aₖ Zₖ)ₖ ⊕ (bⱼ)ⱼ`, splits into the `K` part (carrying the
+Gaussian `Zₖ`) and the `Ks` part (deterministic coefficients). -/
+theorem integral_sum_elim_smul_eq {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
+    {Z : K → Ω → ℝ} (hint : ∀ k, Integrable (Z k) P) (a : K → ℝ) (b : Ks → ℝ)
+    {g : K ⊕ Ks → Ω → V} (hgm : ∀ l, AEStronglyMeasurable (g l) P) {G : ℝ}
+    (hgb : ∀ l ω, ‖g l ω‖ ≤ G) :
+    ∫ ω, ∑ l : K ⊕ Ks, Sum.elim (fun k => a k * Z k ω) (fun j => b j) l • g l ω ∂P =
+      ∑ k, ∫ ω, (a k * Z k ω) • g (Sum.inl k) ω ∂P + ∑ j, ∫ ω, b j • g (Sum.inr j) ω ∂P := by
+  have hintk : ∀ k, Integrable (fun ω => (a k * Z k ω) • g (Sum.inl k) ω) P := by
+    intro k
+    refine ((hint k).norm.const_mul (|a k| * G)).mono'
+      (((hint k).aestronglyMeasurable.const_mul (a k)).smul (hgm _)) (ae_of_all _ fun ω => ?_)
+    rw [norm_smul, norm_mul, Real.norm_eq_abs (a k)]
+    calc |a k| * ‖Z k ω‖ * ‖g (Sum.inl k) ω‖ ≤ |a k| * ‖Z k ω‖ * G :=
+          mul_le_mul_of_nonneg_left (hgb _ _) (by positivity)
+      _ = |a k| * G * ‖Z k ω‖ := by ring
+  have hintj : ∀ j, Integrable (fun ω => b j • g (Sum.inr j) ω) P := by
+    intro j
+    refine (integrable_const (|b j| * G)).mono' ((hgm _).const_smul (b j))
+      (ae_of_all _ fun ω => ?_)
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left (hgb _ _) (abs_nonneg _)
+  have hsplit : ∀ ω, ∑ l : K ⊕ Ks, Sum.elim (fun k => a k * Z k ω) (fun j => b j) l • g l ω =
+      ∑ k, (a k * Z k ω) • g (Sum.inl k) ω + ∑ j, b j • g (Sum.inr j) ω := by
+    intro ω
+    rw [Fintype.sum_sum_type]
+    rfl
+  rw [integral_congr_ae (ae_of_all _ hsplit),
+    integral_add (integrable_finsetSum _ fun k _ => hintk k)
+      (integrable_finsetSum _ fun j _ => hintj j),
+    integral_finsetSum _ fun k _ => hintk k, integral_finsetSum _ fun j _ => hintj j]
+
 /-- **Splitting the cavity-path derivative.** For bounded measurable observables `g l` and
 integrable `|Z k|`, the integral of `∑ₗ ż ₗ(ω) g ₗ(ω)`, where `ż = (aₖ Zₖ)ₖ ⊕ (bⱼ)ⱼ`, splits into
 the `K` part (carrying the Gaussian `Zₖ`) and the `Ks` part (deterministic coefficients). -/
@@ -154,29 +189,10 @@ theorem integral_sum_elim_mul_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure 
     (hgb : ∀ l ω, |g l ω| ≤ G) [IsFiniteMeasure P] :
     ∫ ω, ∑ l : K ⊕ Ks, Sum.elim (fun k => a k * Z k ω) (fun j => b j) l * g l ω ∂P =
       ∑ k, ∫ ω, a k * Z k ω * g (Sum.inl k) ω ∂P + ∑ j, ∫ ω, b j * g (Sum.inr j) ω ∂P := by
-  have hintk : ∀ k, Integrable (fun ω => a k * Z k ω * g (Sum.inl k) ω) P := by
-    intro k
-    refine ((hint k).const_mul (|a k| * G)).mono'
-      (((hZm k).const_mul _).mul (hgm _)).aestronglyMeasurable (ae_of_all _ fun ω => ?_)
-    rw [Real.norm_eq_abs, abs_mul, abs_mul]
-    calc |a k| * |Z k ω| * |g (Sum.inl k) ω| ≤ |a k| * |Z k ω| * G :=
-          mul_le_mul_of_nonneg_left (hgb _ _) (mul_nonneg (abs_nonneg _) (abs_nonneg _))
-      _ = |a k| * G * |Z k ω| := by ring
-  have hintj : ∀ j, Integrable (fun ω => b j * g (Sum.inr j) ω) P := by
-    intro j
-    refine (integrable_const (|b j| * G)).mono'
-      ((hgm _).const_mul _).aestronglyMeasurable (ae_of_all _ fun ω => ?_)
-    rw [Real.norm_eq_abs, abs_mul]
-    exact mul_le_mul_of_nonneg_left (hgb _ _) (abs_nonneg _)
-  have hsplit : ∀ ω, ∑ l : K ⊕ Ks, Sum.elim (fun k => a k * Z k ω) (fun j => b j) l * g l ω =
-      ∑ k, a k * Z k ω * g (Sum.inl k) ω + ∑ j, b j * g (Sum.inr j) ω := by
-    intro ω
-    rw [Fintype.sum_sum_type]
-    rfl
-  rw [integral_congr_ae (ae_of_all _ hsplit),
-    integral_add (integrable_finsetSum _ fun k _ => hintk k)
-      (integrable_finsetSum _ fun j _ => hintj j),
-    integral_finsetSum _ fun k _ => hintk k, integral_finsetSum _ fun j _ => hintj j]
+  have h := integral_sum_elim_smul_eq (P := P) (fun k => (integrable_norm_iff
+      (hZm k).aestronglyMeasurable).1 (by simpa only [Real.norm_eq_abs] using hint k)) a b
+    (fun l => (hgm l).aestronglyMeasurable) (G := G) (by simpa only [Real.norm_eq_abs] using hgb)
+  simpa only [smul_eq_mul] using h
 
 /-- **The abstract cavity derivative** (the shape of Proposition 1.12.4 before the replica
 bookkeeping). `R Y z` is the Gibbs average of `Y` for the parameters `z : K ⊕ Ks → ℝ`. -/

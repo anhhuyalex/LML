@@ -485,15 +485,19 @@ theorem memLp_two_of_norm_sub_le {V : Type*} [NormedAddCommGroup V] (hκ : 0 < �
     (add_le_add le_rfl (hlip x hx x₀ hx₀))
 
 /-- **Maurey's inequality for covariances with a Lipschitz vector function:** if `F`, with
-values in a real Banach space, is `A`-Lipschitz on `C`, then every `f ∈ L²` satisfies
-`‖∫ f (F - ∫ F) dμ‖ ≤ A √(32 ∫ f² dμ / κ)`. -/
+values in a real normed space (completeness is not needed), is `A`-Lipschitz on `C`, then every
+`f ∈ L²` satisfies `‖∫ f (F - ∫ F) dμ‖ ≤ A √(32 ∫ f² dμ / κ)`. -/
 theorem norm_integral_smul_sub_integral_le_of_lipschitz {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [CompleteSpace V] (hκ : 0 < κ) {F : E → V} {A : ℝ} (hA : 0 ≤ A)
+    [NormedSpace ℝ V] (hκ : 0 < κ) {F : E → V} {A : ℝ} (hA : 0 ≤ A)
     (hlip : ∀ x ∈ C, ∀ y ∈ C, ‖F x - F y‖ ≤ A * ‖x - y‖) {f : E → ℝ}
     (hf : MemLp f 2 ((μ₀.restrict C).tilted fun x => -H x)) :
     ‖∫ x, f x • (F x - ∫ y, F y ∂((μ₀.restrict C).tilted fun x => -H x))
         ∂((μ₀.restrict C).tilted fun x => -H x)‖ ≤
       A * Real.sqrt (32 / κ * ∫ x, f x ^ 2 ∂((μ₀.restrict C).tilted fun x => -H x)) := by
+  by_cases hV : CompleteSpace V
+  swap
+  · rw [integral_of_not_completeSpace hV, norm_zero]
+    positivity
   have := isProbabilityMeasure_tilted_restrict hC0 hint
   have hF : MemLp F 2 ((μ₀.restrict C).tilted fun x => -H x) :=
     memLp_two_of_norm_sub_le hC hCm hC0 hH hint hconv hκ hlip

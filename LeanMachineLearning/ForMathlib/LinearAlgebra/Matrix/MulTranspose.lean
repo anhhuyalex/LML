@@ -35,11 +35,15 @@ theorem mul_mul_transpose_apply (M : Matrix p n R) (Γ : Matrix n n R) (j k : p)
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
   exact mul_assoc _ _ _
 
+section Ordered
+
+variable [LinearOrder R] [IsStrictOrderedRing R] [ExistsAddOfLE R]
 
 /-- The squared Frobenius norm of a cross-Gram matrix is bounded by the product of the
-total squared norms of its two families. The families may have different index types. -/
+total squared norms of its two families. The families may have different index types. Valid over
+any linearly ordered commutative semiring with `ExistsAddOfLE` (e.g. `ℕ`, `ℚ`, `ℝ`). -/
 theorem sum_sq_mul_transpose_le_sum_sq_mul_sum_sq {p q n : Type*}
-    [Fintype p] [Fintype q] [Fintype n] (A : Matrix p n ℝ) (B : Matrix q n ℝ) :
+    [Fintype p] [Fintype q] [Fintype n] (A : Matrix p n R) (B : Matrix q n R) :
     ∑ i, ∑ j, ((A * Bᵀ) i j) ^ 2 ≤
       (∑ i, ∑ k, A i k ^ 2) * ∑ j, ∑ k, B j k ^ 2 := by
   calc
@@ -53,9 +57,10 @@ theorem sum_sq_mul_transpose_le_sum_sq_mul_sum_sq {p q n : Type*}
     _ = _ := by rw [Finset.sum_mul_sum]
 
 /-- Cauchy--Schwarz for contraction of a matrix against a rank-one tensor.
-This form separates the two vector radii from the matrix's squared Frobenius norm. -/
+This form separates the two vector radii from the matrix's squared Frobenius norm. Valid over any
+linearly ordered commutative semiring with `ExistsAddOfLE`. -/
 theorem sq_sum_mul_mul_le {p q : Type*} [Fintype p] [Fintype q]
-    (x : p → ℝ) (y : q → ℝ) (A : Matrix p q ℝ) :
+    (x : p → R) (y : q → R) (A : Matrix p q R) :
     (∑ i, ∑ j, x i * y j * A i j) ^ 2 ≤
       (∑ i, x i ^ 2) * (∑ j, y j ^ 2) * ∑ i, ∑ j, A i j ^ 2 := by
   have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (p × q))
@@ -64,29 +69,33 @@ theorem sq_sum_mul_mul_le {p q : Type*} [Fintype p] [Fintype q]
   simpa only [Finset.sum_mul_sum] using hcs
 
 /-- **A Gram matrix has Frobenius norm at most its trace.** For `B = K Kᵀ`,
-`∑ᵢⱼ Bᵢⱼ² ≤ (tr B)²`: by Cauchy–Schwarz `Bᵢⱼ² ≤ Bᵢᵢ Bⱼⱼ`. -/
+`∑ᵢⱼ Bᵢⱼ² ≤ (tr B)²`: by Cauchy–Schwarz `Bᵢⱼ² ≤ Bᵢᵢ Bⱼⱼ`. Valid over any linearly ordered
+commutative semiring with `ExistsAddOfLE`. -/
 theorem sum_sq_mul_transpose_le_trace_sq {p n : Type*} [Fintype p] [Fintype n]
-    (K : Matrix p n ℝ) :
+    (K : Matrix p n R) :
     ∑ i, ∑ j, ((K * Kᵀ) i j) ^ 2 ≤ ((K * Kᵀ).trace) ^ 2 := by
   simpa only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.transpose_apply, sq] using
     sum_sq_mul_transpose_le_sum_sq_mul_sum_sq K K
 
+end Ordered
+
 /-- The dot product of `A x` and `A y` is the bilinear form of the Gram matrix:
-`(A x) ⬝ (A y) = x ⬝ (Aᵀ A) y`. -/
-theorem mulVec_dotProduct_mulVec {p n : Type*} [Fintype p] [Fintype n] (A : Matrix p n ℝ)
-    (x y : n → ℝ) : (A *ᵥ x) ⬝ᵥ (A *ᵥ y) = x ⬝ᵥ ((Aᵀ * A) *ᵥ y) := by
+`(A x) ⬝ (A y) = x ⬝ (Aᵀ A) y` (over any commutative semiring). -/
+theorem mulVec_dotProduct_mulVec {p n : Type*} [Fintype p] [Fintype n] (A : Matrix p n R)
+    (x y : n → R) : (A *ᵥ x) ⬝ᵥ (A *ᵥ y) = x ⬝ᵥ ((Aᵀ * A) *ᵥ y) := by
   rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec x Aᵀ, Matrix.vecMul_transpose]
 
 /-- A matrix with `Aᵀ A = 1` (an isometry, e.g. an orthogonal matrix) preserves dot products:
-`(A x) ⬝ (A y) = x ⬝ y`. -/
+`(A x) ⬝ (A y) = x ⬝ y` (over any commutative semiring). -/
 theorem mulVec_dotProduct_mulVec_of_transpose_mul_self {p n : Type*} [Fintype p] [Fintype n]
-    [DecidableEq n] (A : Matrix p n ℝ) (hA : Aᵀ * A = 1) (x y : n → ℝ) :
+    [DecidableEq n] (A : Matrix p n R) (hA : Aᵀ * A = 1) (x y : n → R) :
     (A *ᵥ x) ⬝ᵥ (A *ᵥ y) = x ⬝ᵥ y := by
   rw [mulVec_dotProduct_mulVec, hA, one_mulVec]
 
-/-- The squared norm of `A x` is the quadratic form of the Gram matrix: `‖A x‖² = x ⬝ (Aᵀ A) x`. -/
-theorem mulVec_dotProduct_mulVec_self {p n : Type*} [Fintype p] [Fintype n] (A : Matrix p n ℝ)
-    (x : n → ℝ) : (A *ᵥ x) ⬝ᵥ (A *ᵥ x) = x ⬝ᵥ ((Aᵀ * A) *ᵥ x) :=
+/-- The squared norm of `A x` is the quadratic form of the Gram matrix: `‖A x‖² = x ⬝ (Aᵀ A) x`
+(over any commutative semiring). -/
+theorem mulVec_dotProduct_mulVec_self {p n : Type*} [Fintype p] [Fintype n] (A : Matrix p n R)
+    (x : n → R) : (A *ᵥ x) ⬝ᵥ (A *ᵥ x) = x ⬝ᵥ ((Aᵀ * A) *ᵥ x) :=
   mulVec_dotProduct_mulVec A x x
 
 end Matrix

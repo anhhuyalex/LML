@@ -25,16 +25,18 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-/-- A family of positive masses that is summable has only finitely many masses
-above any fixed positive threshold. -/
-theorem finite_superlevel_of_summable {α : Type*} {u : α → ℝ}
-    (hs : Summable u) {t : ℝ} (ht : 0 < t) :
+/-- A summable family in a linearly ordered topological additive group (e.g. a family of positive
+masses) has only finitely many terms above any fixed positive threshold. -/
+theorem finite_superlevel_of_summable {α R : Type*} [AddCommGroup R] [TopologicalSpace R]
+    [IsTopologicalAddGroup R] [LinearOrder R] [OrderTopology R] {u : α → R}
+    (hs : Summable u) {t : R} (ht : 0 < t) :
     {a | t ≤ u a}.Finite := by
   simpa only [Set.mem_ofPred_eq, not_lt] using Filter.eventually_cofinite.mp
     (hs.tendsto_cofinite_zero.eventually (gt_mem_nhds ht))
 
-/-- A point with smaller mass has strictly more larger masses above it. -/
-theorem ncard_superlevel_lt_of_lt {α : Type*} {u : α → ℝ}
+/-- A point with smaller mass has strictly more larger masses above it (for masses in any
+linear order). -/
+theorem ncard_superlevel_lt_of_lt {α β : Type*} [LinearOrder β] {u : α → β}
     (hfin : ∀ a, {b | u a ≤ u b}.Finite) {a b : α} (hab : u a < u b) :
     {c | u b < u c}.ncard < {c | u a < u c}.ncard := by
   have hsubset : {c | u b < u c} ⊂ {c | u a < u c} := by
@@ -46,8 +48,8 @@ theorem ncard_superlevel_lt_of_lt {α : Type*} {u : α → ℝ}
   let _ : Finite {c | u a < u c} := hf.to_subtype
   exact Set.ncard_lt_ncard hsubset
 
-/-- Distinct masses are distinguished by their number of larger masses. -/
-theorem injective_ncard_superlevel_lt {α : Type*} {u : α → ℝ}
+/-- Distinct masses (in any linear order) are distinguished by their number of larger masses. -/
+theorem injective_ncard_superlevel_lt {α β : Type*} [LinearOrder β] {u : α → β}
     (hu : Function.Injective u)
     (hfin : ∀ a, {b | u a ≤ u b}.Finite) :
     Function.Injective fun a => {b | u a < u b}.ncard := by
@@ -58,8 +60,9 @@ theorem injective_ncard_superlevel_lt {α : Type*} {u : α → ℝ}
   · exact False.elim ((ncard_superlevel_lt_of_lt hfin hab).ne h)
 
 /-- Every natural rank occurs when there are infinitely many distinct masses:
-otherwise the finitely many masses above a fixed one would exhaust the family. -/
-theorem surjective_ncard_superlevel_lt {α : Type*} [Infinite α] {u : α → ℝ}
+otherwise the finitely many masses above a fixed one would exhaust the family. The masses may lie
+in any linear order. -/
+theorem surjective_ncard_superlevel_lt {α β : Type*} [Infinite α] [LinearOrder β] {u : α → β}
     (hu : Function.Injective u)
     (hfin : ∀ a, {b | u a ≤ u b}.Finite) :
     Function.Surjective fun a => {b | u a < u b}.ncard := by

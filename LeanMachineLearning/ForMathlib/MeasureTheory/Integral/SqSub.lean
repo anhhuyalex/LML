@@ -14,7 +14,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 /-!
 # Expanding the integral of a squared difference
 
-For real functions `f`, `g` with `f²`, `g²` and `f g` integrable,
+For `RCLike`-valued functions `f`, `g` with `f²`, `g²` and `f g` integrable,
 `∫ (f - g)² = ∫ f² - 2 ∫ f g + ∫ g²`.
 -/
 
@@ -61,16 +61,17 @@ theorem integral_norm_sub_sq {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Mea
   simp_rw [norm_sub_sq_real]
   rw [integral_add h1 hg, integral_sub hf (hfg.const_mul 2), integral_const_mul]
 
-/-- The integral of a squared difference expands as `∫ f² - 2 ∫ f g + ∫ g²`. -/
-theorem integral_sq_sub {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {f g : Ω → ℝ}
+/-- The integral of a squared difference expands as `∫ f² - 2 ∫ f g + ∫ g²`. The functions may
+take values in any `RCLike` field. -/
+theorem integral_sq_sub {Ω 𝕜 : Type*} [RCLike 𝕜] {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {f g : Ω → 𝕜}
     (hf : Integrable (fun ω => f ω ^ 2) μ) (hg : Integrable (fun ω => g ω ^ 2) μ)
     (hfg : Integrable (fun ω => f ω * g ω) μ) :
     ∫ ω, (f ω - g ω) ^ 2 ∂μ = ∫ ω, f ω ^ 2 ∂μ - 2 * ∫ ω, f ω * g ω ∂μ + ∫ ω, g ω ^ 2 ∂μ := by
-  have h := integral_norm_sub_sq (μ := μ) (f := f) (g := g)
-    (by simpa only [Real.norm_eq_abs, sq_abs] using hf)
-    (by simpa only [Real.norm_eq_abs, sq_abs] using hg)
-    (by simpa only [RCLike.inner_apply, conj_trivial, mul_comm] using hfg)
-  simpa only [Real.norm_eq_abs, sq_abs, RCLike.inner_apply, conj_trivial, mul_comm] using h
+  have e : ∀ ω, (f ω - g ω) ^ 2 = (f ω ^ 2 - 2 * (f ω * g ω)) + g ω ^ 2 := fun ω => by ring
+  simp_rw [e]
+  have h1 : Integrable (fun ω => f ω ^ 2 - 2 * (f ω * g ω)) μ := hf.sub (hfg.const_mul 2)
+  rw [integral_add h1 hg, integral_sub hf (hfg.const_mul 2), integral_const_mul]
 
 /-- Every power of an a.e. bounded function with values in a normed ring is integrable for a
 finite measure. -/

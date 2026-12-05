@@ -37,26 +37,48 @@ open scoped ENNReal
 namespace ProbabilityTheory
 
 variable {Ω κ : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] [Countable κ]
+variable {E : Type*} [NormedAddCommGroup E]
 
 omit [IsProbabilityMeasure μ] [Countable κ] in
-/-- The `L²` norm of a square-integrable function is at most `C` when `∫ f² ≤ C²`. -/
-theorem eLpNorm_two_le_ofReal_of_integral_sq_le {f : Ω → ℝ} {C : ℝ} (hf : MemLp f 2 μ)
-    (hC : 0 ≤ C) (h : ∫ ω, f ω ^ 2 ∂μ ≤ C ^ 2) : eLpNorm f 2 μ ≤ ENNReal.ofReal C := by
+/-- The `L²` norm of a square-integrable function valued in a normed group is at most `C` when
+`∫ ‖f‖² ≤ C²`. -/
+theorem eLpNorm_two_le_ofReal_of_integral_norm_sq_le {f : Ω → E} {C : ℝ} (hf : MemLp f 2 μ)
+    (hC : 0 ≤ C) (h : ∫ ω, ‖f ω‖ ^ 2 ∂μ ≤ C ^ 2) : eLpNorm f 2 μ ≤ ENNReal.ofReal C := by
   rw [hf.eLpNorm_eq_integral_rpow_norm (by norm_num) (by norm_num)]
   refine ENNReal.ofReal_le_ofReal ?_
-  simp only [ENNReal.toReal_ofNat, Real.norm_eq_abs, Real.rpow_two, sq_abs]
-  calc (∫ ω, f ω ^ 2 ∂μ) ^ (2 : ℝ)⁻¹ ≤ (C ^ 2) ^ (2 : ℝ)⁻¹ :=
+  simp only [ENNReal.toReal_ofNat, Real.rpow_two]
+  calc (∫ ω, ‖f ω‖ ^ 2 ∂μ) ^ (2 : ℝ)⁻¹ ≤ (C ^ 2) ^ (2 : ℝ)⁻¹ :=
         Real.rpow_le_rpow (integral_nonneg fun _ => sq_nonneg _) h (by norm_num)
     _ = C := by
         rw [← Real.rpow_natCast, ← Real.rpow_mul hC]
         norm_num
 
+omit [IsProbabilityMeasure μ] [Countable κ] in
+/-- The `L²` norm of a square-integrable function is at most `C` when `∫ f² ≤ C²`. See
+`eLpNorm_two_le_ofReal_of_integral_norm_sq_le` for functions valued in a normed group. -/
+theorem eLpNorm_two_le_ofReal_of_integral_sq_le {f : Ω → ℝ} {C : ℝ} (hf : MemLp f 2 μ)
+    (hC : 0 ≤ C) (h : ∫ ω, f ω ^ 2 ∂μ ≤ C ^ 2) : eLpNorm f 2 μ ≤ ENNReal.ofReal C :=
+  eLpNorm_two_le_ofReal_of_integral_norm_sq_le hf hC (by simpa only [Real.norm_eq_abs, sq_abs])
+
 omit [IsProbabilityMeasure μ] in
-/-- **A series with summable `L¹` norms is integrable,** for any measure. -/
-theorem integrable_tsum_of_tsum_eLpNorm_one_ne_top {f : κ → Ω → ℝ}
+/-- **A series with summable `L¹` norms converges absolutely almost surely,** for functions
+valued in a complete normed group. The measurability hypothesis is not needed. -/
+theorem ae_summable_of_tsum_eLpNorm_ne_top [CompleteSpace E] {f : κ → Ω → E}
+    (_hf : ∀ n, AEStronglyMeasurable (f n) μ) (h : ∑' n, eLpNorm (f n) 1 μ ≠ ∞) :
+    ∀ᵐ ω ∂μ, Summable fun n => f n ω :=
+  (summable_norm_of_tsum_eLpNorm_ne_top le_rfl h).mono fun _ hω => hω.of_norm
+
+omit [IsProbabilityMeasure μ] in
+/-- **A series with summable `L¹` norms is integrable,** for any measure and functions valued in
+a complete normed group. -/
+theorem integrable_tsum_of_tsum_eLpNorm_one_ne_top [CompleteSpace E] {f : κ → Ω → E}
     (hf : ∀ n, AEStronglyMeasurable (f n) μ) (h : ∑' n, eLpNorm (f n) 1 μ ≠ ∞) :
     Integrable (fun ω => ∑' n, f n ω) μ := by
-  refine ⟨(AEMeasurable.tsum fun n => (hf n).aemeasurable).aestronglyMeasurable, ?_⟩
+  refine ⟨?_, ?_⟩
+  · refine aestronglyMeasurable_of_tendsto_ae (u := Filter.atTop)
+      (f := fun (s : Finset κ) ω => ∑ n ∈ s, f n ω)
+      (fun s => Finset.aestronglyMeasurable_fun_sum _ fun n _ => hf n) ?_
+    filter_upwards [ae_summable_of_tsum_eLpNorm_ne_top hf h] with ω hω using hω.hasSum
   calc ∫⁻ ω, ‖∑' n, f n ω‖ₑ ∂μ ≤ ∫⁻ ω, ∑' n, ‖f n ω‖ₑ ∂μ :=
         lintegral_mono fun ω => enorm_tsum_le_tsum_enorm
     _ = ∑' n, eLpNorm (f n) 1 μ := by
@@ -64,36 +86,22 @@ theorem integrable_tsum_of_tsum_eLpNorm_one_ne_top {f : κ → Ω → ℝ}
         simp only [eLpNorm_one_eq_lintegral_enorm (hf _)]
     _ < ∞ := h.lt_top
 
-/-- **A series with summable `Lᵖ` norms is integrable** (`p ≥ 1`, probability space). -/
-theorem integrable_tsum_of_tsum_eLpNorm_ne_top {p : ℝ≥0∞} (hp : 1 ≤ p) {f : κ → Ω → ℝ}
+/-- **A series with summable `Lᵖ` norms is integrable** (`p ≥ 1`, probability space), for
+functions valued in a complete normed group. -/
+theorem integrable_tsum_of_tsum_eLpNorm_ne_top [CompleteSpace E] {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {f : κ → Ω → E}
     (hf : ∀ n, AEStronglyMeasurable (f n) μ) (h : ∑' n, eLpNorm (f n) p μ ≠ ∞) :
     Integrable (fun ω => ∑' n, f n ω) μ :=
   integrable_tsum_of_tsum_eLpNorm_one_ne_top hf (ne_top_of_le_ne_top h
     (tsum_le_tsum fun _ => eLpNorm_le_eLpNorm_of_exponent_le hp))
 
 omit [IsProbabilityMeasure μ] in
-/-- **A series with summable `L¹` norms converges absolutely almost surely.** -/
-theorem ae_summable_of_tsum_eLpNorm_ne_top {f : κ → Ω → ℝ}
-    (hf : ∀ n, AEStronglyMeasurable (f n) μ) (h : ∑' n, eLpNorm (f n) 1 μ ≠ ∞) :
-    ∀ᵐ ω ∂μ, Summable fun n => f n ω := by
-  have hlint : ∫⁻ ω, ∑' n, ‖f n ω‖ₑ ∂μ ≠ ∞ := by
-    rw [lintegral_tsum fun n => (hf n).enorm]
-    have he : (∑' n, eLpNorm (f n) 1 μ) = ∑' n, ∫⁻ ω, ‖f n ω‖ₑ ∂μ :=
-      tsum_congr fun n => eLpNorm_one_eq_lintegral_enorm (hf n)
-    exact fun htop => h (he.trans htop)
-  have hae : ∀ᵐ ω ∂μ, ∑' n, ‖f n ω‖ₑ < ∞ :=
-    ae_lt_top' (AEMeasurable.tsum fun n => (hf n).enorm) hlint
-  filter_upwards [hae] with ω hω
-  refine Summable.of_norm ?_
-  have : ∑' n, (‖f n ω‖₊ : ℝ≥0∞) ≠ ∞ := by
-    simpa [enorm_eq_nnnorm] using hω.ne
-  exact (NNReal.summable_coe.2 (ENNReal.tsum_coe_ne_top_iff_summable.1 this))
-
-omit [IsProbabilityMeasure μ] in
 /-- **Covariance of two series of independent random variables.** If `∑ₚ ‖X p‖_{L²}` and
 `∑_q ‖Y q‖_{L²}` are finite, `X p` is centered and independent of `Y q` for `p ≠ q`, then
-`𝔼[(∑ₚ X p)(∑_q Y q)] = ∑ₚ 𝔼[X p Y p]`. -/
-theorem integral_tsum_mul_tsum_of_indepFun {X Y : κ → Ω → ℝ} (hX : ∀ p, MemLp (X p) 2 μ)
+`𝔼[(∑ₚ X p)(∑_q Y q)] = ∑ₚ 𝔼[X p Y p]`. The random variables may take values in any `RCLike`
+field. -/
+theorem integral_tsum_mul_tsum_of_indepFun {𝕜 : Type*} [RCLike 𝕜] {X Y : κ → Ω → 𝕜}
+    (hX : ∀ p, MemLp (X p) 2 μ)
     (hY : ∀ p, MemLp (Y p) 2 μ) (hXs : ∑' p, eLpNorm (X p) 2 μ ≠ ∞)
     (hYs : ∑' p, eLpNorm (Y p) 2 μ ≠ ∞) (hind : ∀ p q, p ≠ q → IndepFun (X p) (Y q) μ)
     (hX0 : ∀ p, ∫ ω, X p ω ∂μ = 0) :
@@ -108,7 +116,7 @@ theorem integral_tsum_mul_tsum_of_indepFun {X Y : κ → Ω → ℝ} (hX : ∀ p
       rw [← eLpNorm_one_eq_lintegral_enorm (hmeas z)]
       simpa only [ENNReal.coe_one, one_mul] using
         eLpNorm_le_eLpNorm_mul_eLpNorm (μ := μ) (p := 2) (q := 2) (r := 1)
-          (fun x y : ℝ => x * y) 1 continuous_mul
+          (fun x y : 𝕜 => x * y) 1 continuous_mul
           (hX z.1).aestronglyMeasurable (hY z.2).aestronglyMeasurable
           (Filter.Eventually.of_forall fun _ => by simp [nnnorm_mul])
           (hpqr := ⟨by simp [ENNReal.inv_two_add_inv_two]⟩)

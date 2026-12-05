@@ -45,18 +45,30 @@ theorem iteratedDeriv_comp_mul_left {𝕜 F : Type*} [NontriviallyNormedField �
     funext x
     rw [deriv_fun_const_smul_field, deriv_comp_mul_left, smul_smul, pow_succ, iteratedDeriv_succ]
 
+/-- If derivatives through order `n` exist and have norm at most `D`, then `D` is nonnegative
+and every derivative of order less than `n` is `D`-Lipschitz. Here `u : 𝕜 → F` with `𝕜` an
+`RCLike` field and `F` a normed space over it. The order-zero bound is included; the statement
+also covers `n = 0`, when there is no differentiability assumption. -/
+theorem lipschitzWith_iteratedDeriv_of_forall_norm_le {𝕜 F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {u : 𝕜 → F} {n : ℕ} {D : ℝ}
+    (hd : ∀ j < n, Differentiable 𝕜 (iteratedDeriv j u))
+    (hb : ∀ j ≤ n, ∀ x, ‖iteratedDeriv j u x‖ ≤ D) :
+    0 ≤ D ∧ ∀ j < n, LipschitzWith D.toNNReal (iteratedDeriv j u) := by
+  have hD : 0 ≤ D := (norm_nonneg _).trans (hb 0 (Nat.zero_le n) 0)
+  refine ⟨hD, fun j hj => lipschitzWith_of_nnnorm_deriv_le (hd j hj) fun x => ?_⟩
+  change ‖deriv (iteratedDeriv j u) x‖ ≤ (D.toNNReal : ℝ)
+  rw [Real.coe_toNNReal D hD, ← iteratedDeriv_succ]
+  exact hb (j + 1) (by omega) x
+
 /-- If derivatives through order `n` exist and have modulus at most `D`, then `D` is nonnegative
 and every derivative of order less than `n` is `D`-Lipschitz. The order-zero bound is included;
-the statement also covers `n = 0`, when there is no differentiability assumption. -/
+the statement also covers `n = 0`, when there is no differentiability assumption. Real case of
+`lipschitzWith_iteratedDeriv_of_forall_norm_le`. -/
 theorem lipschitzWith_iteratedDeriv_of_forall_abs_le {u : ℝ → ℝ} {n : ℕ} {D : ℝ}
     (hd : ∀ j < n, Differentiable ℝ (iteratedDeriv j u))
     (hb : ∀ j ≤ n, ∀ x, |iteratedDeriv j u x| ≤ D) :
-    0 ≤ D ∧ ∀ j < n, LipschitzWith D.toNNReal (iteratedDeriv j u) := by
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hb 0 (Nat.zero_le n) 0)
-  refine ⟨hD, fun j hj => lipschitzWith_of_nnnorm_deriv_le (hd j hj) fun x => ?_⟩
-  change ‖deriv (iteratedDeriv j u) x‖ ≤ (D.toNNReal : ℝ)
-  rw [Real.coe_toNNReal D hD, Real.norm_eq_abs, ← iteratedDeriv_succ]
-  exact hb (j + 1) (by omega) x
+    0 ≤ D ∧ ∀ j < n, LipschitzWith D.toNNReal (iteratedDeriv j u) :=
+  lipschitzWith_iteratedDeriv_of_forall_norm_le hd hb
 
 /-- Select a function or the constant one using a predicate on a separate index. -/
 theorem differentiable_and_abs_deriv_le_ite_one {R : Type*} {p : R → Prop} [DecidablePred p]

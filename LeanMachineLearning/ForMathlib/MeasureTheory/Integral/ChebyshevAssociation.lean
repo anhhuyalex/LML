@@ -87,9 +87,11 @@ theorem integral_comp_mul_integral_comp_le_of_monotoneOn {Ω β : Type*} [Linear
       · exact mul_nonneg (sub_nonneg.2 (hf hy hx h)) (sub_nonneg.2 (hg hy hx h)))
 
 /-- **Chebyshev's association inequality for monotone functions of a common variable**:
-`∫ f (X x) * ∫ g (X x) ≤ ∫ f (X x) * g (X x)` for monotone `f, g`. -/
-theorem integral_comp_mul_integral_comp_le {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {X : Ω → ℝ} {f g : ℝ → ℝ} (hf : Monotone f) (hg : Monotone g)
+`∫ f (X x) * ∫ g (X x) ≤ ∫ f (X x) * g (X x)` for monotone `f, g`. The variable `X` may take
+values in any linear order. -/
+theorem integral_comp_mul_integral_comp_le {Ω β : Type*} [LinearOrder β] {m : MeasurableSpace Ω}
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → β} {f g : β → ℝ} (hf : Monotone f)
+    (hg : Monotone g)
     (ha : Integrable (fun x => f (X x)) μ) (hb : Integrable (fun x => g (X x)) μ)
     (hab : Integrable (fun x => f (X x) * g (X x)) μ) :
     (∫ x, f (X x) ∂μ) * ∫ x, g (X x) ∂μ ≤ ∫ x, f (X x) * g (X x) ∂μ := by

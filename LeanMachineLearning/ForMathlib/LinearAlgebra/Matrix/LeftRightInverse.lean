@@ -13,7 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 For `Z : Matrix m n ℝ` with invertible Gram matrix, `(Zᵀ Z)⁻¹ Zᵀ` is a left inverse (full column
 rank), and with `Z Zᵀ` invertible, `Zᵀ (Z Zᵀ)⁻¹` is a right inverse (full row rank). Stated for
-arbitrary finite index types.
+arbitrary finite index types; the algebraic identities hold over any commutative ring.
 
 * `Matrix.leftInverse_mul_self`, `Matrix.leftInverse_mul_transpose`;
 * `Matrix.self_mul_rightInverse`, `Matrix.rightInverse_interpolates`;
@@ -28,24 +28,28 @@ open scoped Matrix RealInnerProductSpace
 
 namespace Matrix
 
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
 /-- A matrix whose inverse has nonzero trace is invertible: a singular matrix has inverse `0` in
 Mathlib's convention. -/
-theorem isUnit_det_of_trace_inv_ne_zero {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℝ)
-    (h : A⁻¹.trace ≠ 0) : IsUnit A.det := by
+theorem isUnit_det_of_trace_inv_ne_zero {n : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix n n R) (h : A⁻¹.trace ≠ 0) : IsUnit A.det := by
   by_contra hA
   exact h (by rw [Matrix.nonsing_inv_apply_not_isUnit A hA]; simp)
 
 /-- **Left inverse.** If the Gram matrix `Zᵀ Z` is invertible (full column rank, `n ≤ m`), then
 `(Zᵀ Z)⁻¹ Zᵀ` is a left inverse of `Z`. -/
 theorem leftInverse_mul_self {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    (Z : Matrix m n ℝ) (h : IsUnit (Zᵀ * Z).det) : ((Zᵀ * Z)⁻¹ * Zᵀ) * Z = 1 := by
+    (Z : Matrix m n R) (h : IsUnit (Zᵀ * Z).det) : ((Zᵀ * Z)⁻¹ * Zᵀ) * Z = 1 := by
   rw [Matrix.mul_assoc, Matrix.nonsing_inv_mul _ h]
 
 /-- The left-inverse operator `(Zᵀ Z)⁻¹ Zᵀ` has "covariance" `(Zᵀ Z)⁻¹`: with `A = (Zᵀ Z)⁻¹ Zᵀ`,
 `A Aᵀ = (Zᵀ Z)⁻¹` (the inverse is symmetric). This is the matrix behind the OLS variance
 `σ² Tr ((Zᵀ Z)⁻¹ Σ)`. -/
 theorem leftInverse_mul_transpose {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    (Z : Matrix m n ℝ) (h : IsUnit (Zᵀ * Z).det) :
+    (Z : Matrix m n R) (h : IsUnit (Zᵀ * Z).det) :
     ((Zᵀ * Z)⁻¹ * Zᵀ) * ((Zᵀ * Z)⁻¹ * Zᵀ)ᵀ = (Zᵀ * Z)⁻¹ := by
   rw [Matrix.transpose_mul, Matrix.transpose_nonsing_inv, Matrix.transpose_mul,
     Matrix.transpose_transpose, Matrix.mul_assoc, ← Matrix.mul_assoc Zᵀ, Matrix.mul_nonsing_inv _ h,
@@ -54,12 +58,12 @@ theorem leftInverse_mul_transpose {m n : Type*} [Fintype m] [Fintype n] [Decidab
 /-- **Right inverse.** If `Z Zᵀ` is invertible (full row rank, `m ≤ n`), then `Zᵀ (Z Zᵀ)⁻¹` is a
 right inverse of `Z`. -/
 theorem self_mul_rightInverse {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
-    (Z : Matrix m n ℝ) (h : IsUnit (Z * Zᵀ).det) : Z * (Zᵀ * (Z * Zᵀ)⁻¹) = 1 := by
+    (Z : Matrix m n R) (h : IsUnit (Z * Zᵀ).det) : Z * (Zᵀ * (Z * Zᵀ)⁻¹) = 1 := by
   rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ h]
 
 /-- The right inverse `Z† = Zᵀ (Z Zᵀ)⁻¹` has Gram matrix `Z†ᵀ Z† = (Z Zᵀ)⁻¹`. -/
 theorem rightInverse_transpose_mul_self {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
-    (Z : Matrix m n ℝ) (h : IsUnit (Z * Zᵀ).det) :
+    (Z : Matrix m n R) (h : IsUnit (Z * Zᵀ).det) :
     (Zᵀ * (Z * Zᵀ)⁻¹)ᵀ * (Zᵀ * (Z * Zᵀ)⁻¹) = (Z * Zᵀ)⁻¹ := by
   have hsymm : ((Z * Zᵀ)⁻¹)ᵀ = (Z * Zᵀ)⁻¹ := by
     rw [Matrix.transpose_nonsing_inv, Matrix.transpose_mul, Matrix.transpose_transpose]
@@ -72,9 +76,11 @@ theorem rightInverse_transpose_mul_self {m n : Type*} [Fintype m] [Fintype n] [D
 `Zᵀ (Z Zᵀ)⁻¹ y` fit any target exactly: `Z (Zᵀ (Z Zᵀ)⁻¹ y) = y`. Stated for arbitrary index types
 and plain vectors, so that it also serves as the surjectivity of a full-row-rank `S`. -/
 theorem rightInverse_interpolates {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
-    (Z : Matrix m n ℝ) (hZ : IsUnit (Z * Zᵀ).det) (y : m → ℝ) :
+    (Z : Matrix m n R) (hZ : IsUnit (Z * Zᵀ).det) (y : m → R) :
     Z *ᵥ ((Zᵀ * (Z * Zᵀ)⁻¹) *ᵥ y) = y := by
   rw [Matrix.mulVec_mulVec, self_mul_rightInverse Z hZ, Matrix.one_mulVec]
+
+end CommRing
 
 /-- **Pythagoras for the right-inverse interpolator.** If `Z Zᵀ` is invertible, every interpolator
 `Z η = y` satisfies `‖η‖² = ‖η̂‖² + ‖η - η̂‖²` with `η̂ = Zᵀ (Z Zᵀ)⁻¹ y`: the difference

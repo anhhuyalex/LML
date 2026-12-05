@@ -17,6 +17,10 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 A bound for a linear functional on each monomial extends to a product of finite linear
 combinations. The loss is the product of the sums of the absolute coefficients. The factor
 index and each summand index may be different finite types, including empty types.
+
+All statements hold for linear functionals over any linearly ordered commutative ring `R`; the
+domination `|L f| ≤ L |f|` only uses additivity and holds for values in any linearly ordered
+additive group.
 -/
 
 @[expose] public section
@@ -25,24 +29,29 @@ open scoped BigOperators
 
 namespace LinearMap
 
-/-- A positive linear functional is dominated by its value on the pointwise absolute value. -/
-theorem abs_apply_le_apply_abs {Ω : Type*} (L : (Ω → ℝ) →ₗ[ℝ] ℝ)
-    (hmono : ∀ f g : Ω → ℝ, (∀ x, f x ≤ g x) → L f ≤ L g) (f : Ω → ℝ) :
+/-- A positive linear functional is dominated by its value on the pointwise absolute value.
+Only additivity is used: `L` may be linear over any semiring `S`, with values in any linearly
+ordered additive group `G`. -/
+theorem abs_apply_le_apply_abs {Ω S G : Type*} [Semiring S] [AddCommGroup G] [LinearOrder G]
+    [IsOrderedAddMonoid G] [Module S G] (L : (Ω → G) →ₗ[S] G)
+    (hmono : ∀ f g : Ω → G, (∀ x, f x ≤ g x) → L f ≤ L g) (f : Ω → G) :
     |L f| ≤ L (fun x => |f x|) := by
   refine abs_le.mpr ⟨?_, hmono _ _ fun x => le_abs_self (f x)⟩
   have hn := hmono (-f) (fun x => |f x|) fun x => neg_le_abs (f x)
   rw [map_neg] at hn
-  linarith only [hn]
+  exact neg_le.mp hn
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- Jensen's square inequality for a normalized positive linear functional.
 Neither a measure nor finiteness of the underlying space is needed. -/
-theorem sq_apply_le_apply_sq {Ω : Type*} (L : (Ω → ℝ) →ₗ[ℝ] ℝ)
-    (hmono : ∀ f g : Ω → ℝ, (∀ x, f x ≤ g x) → L f ≤ L g)
-    (h1 : L (fun _ => 1) = 1) (f : Ω → ℝ) :
+theorem sq_apply_le_apply_sq {Ω : Type*} (L : (Ω → R) →ₗ[R] R)
+    (hmono : ∀ f g : Ω → R, (∀ x, f x ≤ g x) → L f ≤ L g)
+    (h1 : L (fun _ => 1) = 1) (f : Ω → R) :
     (L f) ^ 2 ≤ L (fun x => f x ^ 2) := by
-  have hc (c : ℝ) : L (fun _ => c) = c := by
+  have hc (c : R) : L (fun _ => c) = c := by
     calc
-      _ = L (c • (fun _ => (1 : ℝ))) := by congr 1; funext x; simp
+      _ = L (c • (fun _ => (1 : R))) := by congr 1; funext x; simp
       _ = c * L (fun _ => 1) := L.map_smul c _
       _ = c := by rw [h1, mul_one]
   have hp := hmono (fun _ => 0) (fun x => (f x - L f) ^ 2) (fun _ => sq_nonneg _)
@@ -55,12 +64,13 @@ theorem sq_apply_le_apply_sq {Ω : Type*} (L : (Ω → ℝ) →ₗ[ℝ] ℝ)
   change 0 ≤ L (fun x => f x ^ 2) + (-2 * L f) * L f + (L f) ^ 2 at hp
   nlinarith only [hp]
 
-/-- **Cauchy-Schwarz for a positive linear functional:** `L(f g)² ≤ L(f²) L(g²)`.
-Neither a measure nor normalization is needed. -/
-theorem apply_mul_sq_le {Ω : Type*} (L : (Ω → ℝ) →ₗ[ℝ] ℝ)
-    (hmono : ∀ f g : Ω → ℝ, (∀ x, f x ≤ g x) → L f ≤ L g) (f g : Ω → ℝ) :
+/-- **Cauchy-Schwarz for a positive linear functional:** `L(f g)² ≤ L(f²) L(g²)`, over any
+linearly ordered field. Neither a measure nor normalization is needed. -/
+theorem apply_mul_sq_le {Ω K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (L : (Ω → K) →ₗ[K] K)
+    (hmono : ∀ f g : Ω → K, (∀ x, f x ≤ g x) → L f ≤ L g) (f g : Ω → K) :
     (L fun x => f x * g x) ^ 2 ≤ (L fun x => f x ^ 2) * L fun x => g x ^ 2 := by
-  have hnn : ∀ c : ℝ, 0 ≤ (L fun x => f x ^ 2) * (c * c) + 2 * (L fun x => f x * g x) * c +
+  have hnn : ∀ c : K, 0 ≤ (L fun x => f x ^ 2) * (c * c) + 2 * (L fun x => f x * g x) * c +
       L fun x => g x ^ 2 := fun c => by
     have hp := hmono (fun _ => 0) (fun x => (c * f x + g x) ^ 2) fun x => sq_nonneg _
     have he : (fun x => (c * f x + g x) ^ 2) = (c * c) • (fun x => f x ^ 2) +
@@ -68,7 +78,7 @@ theorem apply_mul_sq_le {Ω : Type*} (L : (Ω → ℝ) →ₗ[ℝ] ℝ)
       funext x
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       ring
-    have h0 : L (fun _ : Ω => (0 : ℝ)) = 0 := L.map_zero
+    have h0 : L (fun _ : Ω => (0 : K)) = 0 := L.map_zero
     rw [h0, he, map_add, map_add, map_smul, map_smul] at hp
     simp only [smul_eq_mul] at hp
     linarith only [hp]
@@ -79,8 +89,8 @@ theorem apply_mul_sq_le {Ω : Type*} (L : (Ω → ℝ) →ₗ[ℝ] ℝ)
 /-- A uniform monomial bound extends to products of finite linear combinations. No
 independence, positivity of the coefficients, or nonemptiness of the index types is needed. -/
 theorem abs_apply_prod_sum_le {Ω J : Type*} [Fintype J]
-    {ι : J → Type*} [∀ j, Fintype (ι j)] (L : (Ω → ℝ) →ₗ[ℝ] ℝ)
-    (c : ∀ j, ι j → ℝ) (f : ∀ j, ι j → Ω → ℝ) {E : ℝ}
+    {ι : J → Type*} [∀ j, Fintype (ι j)] (L : (Ω → R) →ₗ[R] R)
+    (c : ∀ j, ι j → R) (f : ∀ j, ι j → Ω → R) {E : R}
     (h : ∀ t : ∀ j, ι j, |L (fun ω => ∏ j, f j (t j) ω)| ≤ E) :
     |L (fun ω => ∏ j, ∑ i, c j i * f j i ω)| ≤ (∏ j, ∑ i, |c j i|) * E := by
   classical
@@ -99,9 +109,9 @@ theorem abs_apply_prod_sum_le {Ω J : Type*} [Fintype J]
 
 /-- A positive linear functional transfers a uniform square bound to any signed finite
 linear combination. The coefficient loss is the square of the total absolute mass. -/
-theorem apply_sq_sum_le {Ω I : Type*} [Fintype I] (L : (Ω → ℝ) →ₗ[ℝ] ℝ)
-    (hmono : ∀ f g : Ω → ℝ, (∀ ω, f ω ≤ g ω) → L f ≤ L g)
-    (c : I → ℝ) (f : I → Ω → ℝ) {E : ℝ}
+theorem apply_sq_sum_le {Ω I : Type*} [Fintype I] (L : (Ω → R) →ₗ[R] R)
+    (hmono : ∀ f g : Ω → R, (∀ ω, f ω ≤ g ω) → L f ≤ L g)
+    (c : I → R) (f : I → Ω → R) {E : R}
     (h : ∀ i, L (fun ω => f i ω ^ 2) ≤ E) :
     L (fun ω => (∑ i, c i * f i ω) ^ 2) ≤ (∑ i, |c i|) ^ 2 * E := by
   have hcross (i j : I) : |L (fun ω => f i ω * f j ω)| ≤ E := by
@@ -117,7 +127,7 @@ theorem apply_sq_sum_le {Ω I : Type*} [Fintype I] (L : (Ω → ℝ) →ₗ[ℝ]
     have hn : -2 * L (fun ω => f i ω * f j ω) ≤
         L (fun ω => f i ω ^ 2) + L (fun ω => f j ω ^ 2) := by
       calc
-        _ = L ((-2 : ℝ) • (fun ω => f i ω * f j ω)) := (L.map_smul (-2) _).symm
+        _ = L ((-2 : R) • (fun ω => f i ω * f j ω)) := (L.map_smul (-2) _).symm
         _ ≤ L ((fun ω => f i ω ^ 2) + (fun ω => f j ω ^ 2)) :=
           hmono _ _ fun ω => by
             change -2 * (f i ω * f j ω) ≤ f i ω ^ 2 + f j ω ^ 2
@@ -144,9 +154,9 @@ theorem apply_sq_sum_le {Ω I : Type*} [Fintype I] (L : (Ω → ℝ) →ₗ[ℝ]
 
 /-- The square-bound extension for a product of finite linear combinations. -/
 theorem apply_sq_prod_sum_le {Ω J : Type*} [Fintype J]
-    {ι : J → Type*} [∀ j, Fintype (ι j)] (L : (Ω → ℝ) →ₗ[ℝ] ℝ)
-    (hmono : ∀ f g : Ω → ℝ, (∀ ω, f ω ≤ g ω) → L f ≤ L g)
-    (c : ∀ j, ι j → ℝ) (f : ∀ j, ι j → Ω → ℝ) {E : ℝ}
+    {ι : J → Type*} [∀ j, Fintype (ι j)] (L : (Ω → R) →ₗ[R] R)
+    (hmono : ∀ f g : Ω → R, (∀ ω, f ω ≤ g ω) → L f ≤ L g)
+    (c : ∀ j, ι j → R) (f : ∀ j, ι j → Ω → R) {E : R}
     (h : ∀ t : ∀ j, ι j, L (fun ω => (∏ j, f j (t j) ω) ^ 2) ≤ E) :
     L (fun ω => (∏ j, ∑ i, c j i * f j i ω) ^ 2) ≤
       (∏ j, ∑ i, |c j i|) ^ 2 * E := by

@@ -32,8 +32,9 @@ theorem lintegral_pi_fin_zero (μ : Measure α) {Φ : (Fin 0 → α) → ℝ≥0
     (∫⁻ q, Φ q ∂Measure.pi fun _ : Fin 0 => μ) = Φ isEmptyElim := by
   rw [Measure.pi_of_empty, lintegral_dirac' _ hΦ]
 
-/-- A series over empty tuples has the single term at the empty tuple. -/
-theorem tsum_fin_zero {β : Type*} (f : (Fin 0 → β) → ℝ≥0∞) :
+/-- A series over empty tuples, valued in any topological additive monoid, has the single term
+at the empty tuple. -/
+theorem tsum_fin_zero {β M : Type*} [AddCommMonoid M] [TopologicalSpace M] (f : (Fin 0 → β) → M) :
     (∑' q : Fin 0 → β, f q) = f isEmptyElim := by
   let _ : Unique (Fin 0 → β) := uniqueOfSubsingleton (fun i : Fin 0 => i.elim0)
   rw [tsum_fintype, Fintype.sum_unique]

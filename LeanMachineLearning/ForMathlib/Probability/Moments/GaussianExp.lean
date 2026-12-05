@@ -17,7 +17,8 @@ A random variable `Z` with `HasGaussianLaw` has `exp (t Z)` integrable with
 Hölder's inequality this gives the Cauchy--Schwarz bound
 `‖X exp Z‖₁ ≤ √a exp v` for a centered Gaussian `Z` with `𝔼 Z² ≤ v` and `𝔼 X² ≤ a`
 (`eLpNorm_one_mul_exp_le`; more generally for a sub-Gaussian `Z`,
-`eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF`), which controls the Gibbs weights of a Gaussian
+`eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF`; for vector-valued `X`,
+`eLpNorm_one_exp_smul_le` and `eLpNorm_one_exp_smul_le_of_hasSubgaussianMGF`), which controls the Gibbs weights of a Gaussian
 energy in `SpinGlasses/Gaussian/GaussianIBPCountable.lean`.  A centered Gaussian with second
 moment at most `v` is sub-Gaussian with parameter `v`
 (`HasGaussianLaw.hasSubgaussianMGF_of_integral_sq_le`).
@@ -99,6 +100,18 @@ theorem eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF {X Z : Ω → ℝ} {v : ℝ�
     _ ≤ ENNReal.ofReal (√a) * ENNReal.ofReal (Real.exp v) := mul_le_mul' hXn hEn
     _ = ENNReal.ofReal (√a * Real.exp v) := (ENNReal.ofReal_mul (Real.sqrt_nonneg _)).symm
 
+/-- **Cauchy–Schwarz bound for a vector-valued variable times the exponential of a sub-Gaussian
+variable:** if `Z` is sub-Gaussian with parameter `v`, `X` is valued in a real normed space and
+`𝔼 ‖X‖² ≤ a`, then `‖exp Z • X‖₁ ≤ √a exp v`. -/
+theorem eLpNorm_one_exp_smul_le_of_hasSubgaussianMGF {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {X : Ω → E} {Z : Ω → ℝ} {v : ℝ≥0}
+    (hZ : HasSubgaussianMGF Z v P) (hX : MemLp X 2 P) {a : ℝ} (ha : ∫ ω, ‖X ω‖ ^ 2 ∂P ≤ a) :
+    eLpNorm (fun ω => Real.exp (Z ω) • X ω) 1 P ≤ ENNReal.ofReal (√a * Real.exp v) := by
+  have h := eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF hZ hX.norm ha
+  refine le_trans (eLpNorm_mono ((Real.measurable_exp.comp_aemeasurable
+    hZ.aemeasurable).aestronglyMeasurable.smul hX.aestronglyMeasurable) fun ω => le_of_eq ?_) h
+  rw [norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_norm, mul_comm]
+
 /-- **Cauchy–Schwarz bound for a variable times the exponential of a Gaussian:**
 if `Z` is a centered Gaussian with `𝔼 Z² ≤ v` and `𝔼 X² ≤ a`, then
 `‖X exp Z‖₁ ≤ √a exp v`. -/
@@ -107,6 +120,18 @@ theorem eLpNorm_one_mul_exp_le {X Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) (hZ0
     eLpNorm (fun ω => X ω * Real.exp (Z ω)) 1 P ≤ ENNReal.ofReal (√a * Real.exp v) := by
   have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans hv
   have h := eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF
+    (HasGaussianLaw.hasSubgaussianMGF_of_integral_sq_le hZ hZ0 hv) hX ha
+  rwa [Real.coe_toNNReal v hv0] at h
+
+/-- **Cauchy–Schwarz bound for a vector-valued variable times the exponential of a Gaussian:**
+if `Z` is a centered Gaussian with `𝔼 Z² ≤ v`, `X` is valued in a real normed space and
+`𝔼 ‖X‖² ≤ a`, then `‖exp Z • X‖₁ ≤ √a exp v`. -/
+theorem eLpNorm_one_exp_smul_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {X : Ω → E}
+    {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) (hZ0 : ∫ ω, Z ω ∂P = 0)
+    (hX : MemLp X 2 P) {a v : ℝ} (ha : ∫ ω, ‖X ω‖ ^ 2 ∂P ≤ a) (hv : ∫ ω, Z ω ^ 2 ∂P ≤ v) :
+    eLpNorm (fun ω => Real.exp (Z ω) • X ω) 1 P ≤ ENNReal.ofReal (√a * Real.exp v) := by
+  have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans hv
+  have h := eLpNorm_one_exp_smul_le_of_hasSubgaussianMGF
     (HasGaussianLaw.hasSubgaussianMGF_of_integral_sq_le hZ hZ0 hv) hX ha
   rwa [Real.coe_toNNReal v hv0] at h
 

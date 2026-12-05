@@ -89,11 +89,12 @@ theorem integral_pi_prod_of_disjoint_supports_dep {D V 𝕜 : Type*} [RCLike �
     exact hI'.integral_fun_mul_eq_mul_integral (hYm w hwmem).aestronglyMeasurable
       (Finset.measurable_prod _ fun v hv => hYm v (hsub v hv)).aestronglyMeasurable
 
-/-- **Product of functions of disjoint coordinate groups**, for a power of one measure and real
-functions: the homogeneous case of `integral_pi_prod_of_disjoint_supports_dep`. -/
-theorem integral_pi_prod_of_disjoint_supports {α D V : Type*} [MeasurableSpace α] [Fintype D]
-    (μ : Measure α) [IsProbabilityMeasure μ]
-    (S : V → Finset D) (hS : ∀ v w, v ≠ w → Disjoint (S v) (S w)) (Y : V → (D → α) → ℝ)
+/-- **Product of functions of disjoint coordinate groups**, for a power of one measure and
+functions valued in any `RCLike` field: the homogeneous case of
+`integral_pi_prod_of_disjoint_supports_dep`. -/
+theorem integral_pi_prod_of_disjoint_supports {α D V 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace α]
+    [Fintype D] (μ : Measure α) [IsProbabilityMeasure μ]
+    (S : V → Finset D) (hS : ∀ v w, v ≠ w → Disjoint (S v) (S w)) (Y : V → (D → α) → 𝕜)
     (hYm : ∀ v, Measurable (Y v))
     (hY : ∀ v (z z' : D → α), (∀ d ∈ S v, z d = z' d) → Y v z = Y v z') (W : Finset V) :
     ∫ z, ∏ v ∈ W, Y v z ∂(Measure.pi fun _ : D => μ) =

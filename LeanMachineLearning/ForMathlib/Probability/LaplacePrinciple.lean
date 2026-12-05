@@ -28,12 +28,13 @@ namespace ProbabilityTheory
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The scaling algebra behind the pointwise bound of the Laplace integral. -/
-theorem laplace_scaling_aux (N s t B K S L : ℝ) (hs : s ≠ 0) (hsq : s ^ 2 = N) :
+/-- The scaling algebra behind the pointwise bound of the Laplace integral, valid in any
+field. -/
+theorem laplace_scaling_aux {𝕜 : Type*} [Field 𝕜] (N s t B K S L : 𝕜) (hs : s ≠ 0)
+    (hsq : s ^ 2 = N) :
     N * (t * (B + S / N / 2) + (1 - t) * (K * (1 + L / s))) =
       N * (t * B + (1 - t) * K) + (t / 2 * S + s * ((1 - t) * K) * L) := by
   subst hsq
-  have hs2 : s ^ 2 ≠ 0 := pow_ne_zero 2 hs
   field_simp
   ring
 
@@ -94,7 +95,7 @@ theorem laplace_pointwise_bound (A : (ι → ℝ) → ℝ) (K : ℝ)
     nlinarith
   have h4 := mul_le_mul_of_nonneg_left h3 hNpos.le
   rw [hS, hL] at h4
-  have e := laplace_scaling_aux N (Real.sqrt N) t B K (∑ i, x i ^ 2) (∑ i, |x i|) hsN.ne' hsq
+  have e := laplace_scaling_aux (N : ℝ) (Real.sqrt N) t B K (∑ i, x i ^ 2) (∑ i, |x i|) hsN.ne' hsq
   rw [e] at h4
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
   exact h4

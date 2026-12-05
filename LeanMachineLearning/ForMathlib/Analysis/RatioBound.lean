@@ -57,8 +57,10 @@ theorem one_sub_mul_div_bounds {K : Type*} [Field K] [LinearOrder K]
     (div_le_div_of_nonneg_right ha.2 hp.le)
 
 /-- **Talagrand Lemma 1.7.14 (Ratio comparison lemma).**
-If `|A'| ≤ B'`, `0 < B'` and `1 ≤ B`, then `|A' / B' - A / B| ≤ |A - A'| + |B - B'|`. -/
-theorem abs_div_sub_div_le {A A' B B' : ℝ} (hA' : |A'| ≤ B') (hB' : 0 < B') (hB : 1 ≤ B) :
+If `|A'| ≤ B'`, `0 < B'` and `1 ≤ B`, then `|A' / B' - A / B| ≤ |A - A'| + |B - B'|`.
+Valid in any linearly ordered field. -/
+theorem abs_div_sub_div_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {A A' B B' : K} (hA' : |A'| ≤ B') (hB' : 0 < B') (hB : 1 ≤ B) :
     |A' / B' - A / B| ≤ |A - A'| + |B - B'| := by
   have hB_pos : 0 < B := by linarith
   have hB_ne : B ≠ 0 := hB_pos.ne'
@@ -86,8 +88,9 @@ theorem abs_div_sub_div_le {A A' B B' : ℝ} (hA' : |A'| ≤ B') (hB' : 0 < B') 
 
 /-- A generalized ratio comparison bound:
 if `0 < B'`, `0 < B` and `|A / B| ≤ C`, then
-`|A' / B' - A / B| ≤ (B')⁻¹ * (|A' - A| + C * |B' - B|)`. -/
-theorem abs_div_sub_div_le_of_denom_ge {A A' B B' C : ℝ}
+`|A' / B' - A / B| ≤ (B')⁻¹ * (|A' - A| + C * |B' - B|)`. Valid in any linearly ordered field. -/
+theorem abs_div_sub_div_le_of_denom_ge {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {A A' B B' C : K}
     (hB' : 0 < B') (hB : 0 < B) (hAB : |A / B| ≤ C) :
     |A' / B' - A / B| ≤ (B')⁻¹ * (|A' - A| + C * |B' - B|) := by
   have hB_ne : B ≠ 0 := hB.ne'

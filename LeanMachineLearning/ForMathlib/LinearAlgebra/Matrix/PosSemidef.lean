@@ -34,43 +34,46 @@ namespace Matrix
 
 variable {n : Type*} [Finite n]
 
-/-- The cone of real positive semidefinite matrices is closed. -/
+/-- The cone of real positive semidefinite matrices is closed. This is the real case of
+Mathlib's `Matrix.isClosed_setOfPred_posSemidef`, which holds over any topological star ring. -/
 theorem isClosed_setOf_posSemidef : IsClosed {M : Matrix n n ℝ | M.PosSemidef} := by
   have := Fintype.ofFinite n
-  simp_rw [posSemidef_iff_dotProduct_mulVec, Set.ofPred_and, Set.ofPred_forall]
-  refine IsClosed.inter ?_ (isClosed_iInter fun x => isClosed_le continuous_const ?_)
-  · exact isClosed_eq (by fun_prop) continuous_id
-  · fun_prop
+  exact isClosed_setOfPred_posSemidef
 
 omit [Finite n] in
-/-- A positive semidefinite real matrix has a nonnegative quadratic form in the double-sum shape
-`∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ`. -/
-theorem PosSemidef.sum_mul_mul_nonneg [Fintype n] {M : Matrix n n ℝ} (hM : M.PosSemidef)
-    (v : n → ℝ) : 0 ≤ ∑ i, ∑ j, v i * v j * M i j := by
+/-- A positive semidefinite matrix over a commutative ring with trivial star (e.g. `ℝ`) has a
+nonnegative quadratic form in the double-sum shape `∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ`. -/
+theorem PosSemidef.sum_mul_mul_nonneg {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
+    [TrivialStar R] [Fintype n] {M : Matrix n n R} (hM : M.PosSemidef)
+    (v : n → R) : 0 ≤ ∑ i, ∑ j, v i * v j * M i j := by
   have h := hM.dotProduct_mulVec_nonneg v
   simp only [star_trivial, dotProduct, Matrix.mulVec, Finset.mul_sum] at h
   refine le_of_le_of_eq h (Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_)
   ring
 
 /-- **Dot-product Gram matrices are positive semidefinite:** the matrix with entries
-`c * (v l ⬝ᵥ v l')` is positive semidefinite whenever `0 ≤ c`. -/
-theorem posSemidef_of_const_mul_dotProduct {κ : Type*} [Fintype κ] (v : n → κ → ℝ) {c : ℝ}
-    (hc : 0 ≤ c) : (Matrix.of fun l l' => c * (v l ⬝ᵥ v l')).PosSemidef := by
+`c * (v l ⬝ᵥ v l')` is positive semidefinite whenever `0 ≤ c` (over any star-ordered commutative
+ring with trivial star, e.g. `ℝ` or `ℚ`). -/
+theorem posSemidef_of_const_mul_dotProduct {R : Type*} [CommRing R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] [TrivialStar R] {κ : Type*} [Fintype κ] (v : n → κ → R)
+    {c : R} (hc : 0 ≤ c) : (Matrix.of fun l l' => c * (v l ⬝ᵥ v l')).PosSemidef := by
   have h := (posSemidef_self_mul_conjTranspose (Matrix.of v)).smul hc
   convert h using 1
   ext l l'
   simp [Matrix.mul_apply, dotProduct]
 
 /-- An infinite array all of whose finite principal submatrices are positive semidefinite is
-symmetric. -/
-theorem posSemidef_symm {A : ℕ → ℕ → ℝ}
+symmetric (over any commutative ring with trivial star). -/
+theorem posSemidef_symm {R : Type*} [CommRing R] [PartialOrder R] [StarRing R] [TrivialStar R]
+    {A : ℕ → ℕ → R}
     (hA : ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef) (a b : ℕ) :
     A a b = A b a := by
   simpa using (hA (max a b + 1)).isHermitian.apply ⟨b, by omega⟩ ⟨a, by omega⟩
 
 /-- **Reindexing an infinite array** along any `f : ℕ → ℕ` (e.g. a permutation) preserves the
-positive semidefiniteness of all finite principal submatrices. -/
-theorem posSemidef_comp {A : ℕ → ℕ → ℝ}
+positive semidefiniteness of all finite principal submatrices (over any star ring). -/
+theorem posSemidef_comp {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
+    {A : ℕ → ℕ → R}
     (hA : ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef) (f : ℕ → ℕ) (k : ℕ) :
     (Matrix.of fun l l' : Fin k => A (f l) (f l')).PosSemidef := by
   set N := (Finset.univ.sup fun l : Fin k => f l) + 1 with hN

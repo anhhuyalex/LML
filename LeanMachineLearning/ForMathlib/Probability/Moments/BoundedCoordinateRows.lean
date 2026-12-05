@@ -20,7 +20,8 @@ second moment one (for instance independent uniform signs). The random vector
 
 * `ProbabilityTheory.hasSubgaussianMGF_inner_row_one`: `⟪row, x⟫` is sub-Gaussian with parameter
   `1` when `‖x‖ ≤ 1`.
-* `ProbabilityTheory.integral_inner_row_sq`: `𝔼 ⟪row, x⟫ ^ 2 = ‖x‖ ^ 2`.
+* `ProbabilityTheory.integral_inner_row_sq`: `𝔼 ⟪row, x⟫ ^ 2 = ‖x‖ ^ 2`
+  (`ProbabilityTheory.integral_inner_row_sq_of_memLp`: for square-integrable coordinates).
 -/
 
 @[expose] public section
@@ -59,26 +60,19 @@ theorem hasSubgaussianMGF_inner_row_one [IsProbabilityMeasure P] {ε : κ → Ω
     simpa [h2] using h3
   · simp [inner_row_eq_sum]
 
-/-- **Second moment of a projection.** If moreover `𝔼 ε k ^ 2 = 1`, then
+/-- **Second moment of a projection, square-integrable coordinates.** If the coordinates `ε k`
+are independent, square-integrable, centered and of second moment `1`, then
 `𝔼 ⟪row, x⟫ ^ 2 = ‖x‖ ^ 2`: the covariance of the row is the identity. -/
-theorem integral_inner_row_sq [IsProbabilityMeasure P] {ε : κ → Ω → ℝ}
-    (hind : iIndepFun ε P) (hm : ∀ k, AEMeasurable (ε k) P)
-    (hb : ∀ k, ∀ᵐ ω ∂P, ε k ω ∈ Set.Icc (-1 : ℝ) 1) (h0 : ∀ k, ∫ ω, ε k ω ∂P = 0)
+theorem integral_inner_row_sq_of_memLp [IsProbabilityMeasure P] {ε : κ → Ω → ℝ}
+    (hind : iIndepFun ε P) (hL2 : ∀ k, MemLp (ε k) 2 P) (h0 : ∀ k, ∫ ω, ε k ω ∂P = 0)
     (h2 : ∀ k, ∫ ω, ε k ω ^ 2 ∂P = 1) (x : EuclideanSpace ℝ κ) :
     ∫ ω, ⟪(WithLp.toLp 2 fun k => ε k ω : EuclideanSpace ℝ κ), x⟫ ^ 2 ∂P = ‖x‖ ^ 2 := by
-  have hbd : ∀ k l, ∀ᵐ ω ∂P, |ε k ω * ε l ω| ≤ 1 := fun k l => by
-    filter_upwards [hb k, hb l] with ω h1 h2
-    rw [abs_mul]
-    calc |ε k ω| * |ε l ω| ≤ 1 * 1 :=
-          mul_le_mul (abs_le.2 ⟨h1.1, h1.2⟩) (abs_le.2 ⟨h2.1, h2.2⟩) (abs_nonneg _) zero_le_one
-      _ = 1 := one_mul 1
   have hint : ∀ k l, Integrable (fun ω => ε k ω * ε l ω) P := fun k l =>
-    Integrable.mono' (integrable_const (1 : ℝ)) ((hm k).mul (hm l)).aestronglyMeasurable
-      ((hbd k l).mono fun ω h => by rwa [Real.norm_eq_abs])
+    (hL2 k).integrable_mul (hL2 l)
   have hcross : ∀ k l, k ≠ l → ∫ ω, ε k ω * ε l ω ∂P = 0 := fun k l hkl => by
     have hi : IndepFun (ε k) (ε l) P := hind.indepFun hkl
-    rw [IndepFun.integral_fun_mul_eq_mul_integral hi (hm k).aestronglyMeasurable
-      (hm l).aestronglyMeasurable, h0 k, zero_mul]
+    rw [IndepFun.integral_fun_mul_eq_mul_integral hi (hL2 k).aestronglyMeasurable
+      (hL2 l).aestronglyMeasurable, h0 k, zero_mul]
   have hexp : ∀ ω, (∑ k, x k * ε k ω) ^ 2 =
       ∑ k, ∑ l, (x k * x l) * (ε k ω * ε l ω) := fun ω => by
     rw [sq, Finset.sum_mul_sum]
@@ -97,5 +91,16 @@ theorem integral_inner_row_sq [IsProbabilityMeasure P] {ε : κ → Ω → ℝ}
     · simp
   rw [Finset.sum_congr rfl fun k _ => hk k, EuclideanSpace.norm_sq_eq]
   simp [sq_abs]
+
+/-- **Second moment of a projection.** If moreover `𝔼 ε k ^ 2 = 1`, then
+`𝔼 ⟪row, x⟫ ^ 2 = ‖x‖ ^ 2`: the covariance of the row is the identity. The bounded case of
+`integral_inner_row_sq_of_memLp`. -/
+theorem integral_inner_row_sq [IsProbabilityMeasure P] {ε : κ → Ω → ℝ}
+    (hind : iIndepFun ε P) (hm : ∀ k, AEMeasurable (ε k) P)
+    (hb : ∀ k, ∀ᵐ ω ∂P, ε k ω ∈ Set.Icc (-1 : ℝ) 1) (h0 : ∀ k, ∫ ω, ε k ω ∂P = 0)
+    (h2 : ∀ k, ∫ ω, ε k ω ^ 2 ∂P = 1) (x : EuclideanSpace ℝ κ) :
+    ∫ ω, ⟪(WithLp.toLp 2 fun k => ε k ω : EuclideanSpace ℝ κ), x⟫ ^ 2 ∂P = ‖x‖ ^ 2 :=
+  integral_inner_row_sq_of_memLp hind (fun k => MemLp.of_bound (hm k).aestronglyMeasurable 1
+    ((hb k).mono fun ω h => by rw [Real.norm_eq_abs]; exact abs_le.2 h)) h0 h2 x
 
 end ProbabilityTheory

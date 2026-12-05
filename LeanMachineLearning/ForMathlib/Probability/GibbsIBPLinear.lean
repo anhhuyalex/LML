@@ -180,14 +180,29 @@ theorem hasFDerivAt_gibbs_ratio_linear [NeZero μ]
   ring
 
 omit [DecidableEq K] in
+/-- The Gibbs average of a function bounded in norm by `M` is bounded in norm by `M`; the
+observable is valued in any real normed space. -/
+theorem norm_gibbs_ratio_le [NeZero μ] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {Y : α → V} (hD : Measurable D) (hX : ∀ k, Measurable (X k))
+    (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B)
+    (hYb : ∀ a, ‖Y a‖ ≤ M) (z : K → ℝ) :
+    ‖(∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ)⁻¹ •
+      ∫ a, Real.exp (D a + ∑ k, z k * X k a) • Y a ∂μ‖ ≤ M := by
+  rw [← integral_tilted_eq_inv_smul]
+  exact norm_integral_tilted_le_of_ae_norm_le (integrable_exp_linear hD hX hDb hXb z)
+    (ae_of_all _ hYb)
+
+omit [DecidableEq K] in
 /-- The Gibbs average of a function bounded by `M` is bounded by `M`. -/
 theorem abs_gibbs_ratio_le [NeZero μ] (hD : Measurable D) (hX : ∀ k, Measurable (X k))
     (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B)
     (hYb : ∀ a, |Y a| ≤ M) (z : K → ℝ) :
     |(∫ a, Y a * Real.exp (D a + ∑ k, z k * X k a) ∂μ) /
       ∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ| ≤ M := by
-  rw [← integral_tilted_eq_div]
-  exact abs_integral_tilted_le (integrable_exp_linear hD hX hDb hXb z) hYb
+  have h := norm_gibbs_ratio_le (μ := μ) hD hX hDb hXb (fun a => (Real.norm_eq_abs _).trans_le
+    (hYb a)) z
+  simp only [smul_eq_mul, Real.norm_eq_abs] at h
+  simpa only [div_eq_inv_mul, mul_comm (Y _)] using h
 
 omit [DecidableEq K] in
 /-- **Gaussian integration by parts for a Gibbs average with a linear Gaussian energy.**

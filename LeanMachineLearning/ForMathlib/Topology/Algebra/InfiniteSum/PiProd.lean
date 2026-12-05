@@ -22,6 +22,10 @@ Tannery's theorem this gives dominated convergence for averages of an observable
 `J`-fold product of weights `w i : α → ℝ` that converge pointwise and are dominated by a summable
 function (`tendsto_tsum_prod_pi`).  This is how a Gibbs average over `J` replicas of a countable
 configuration space is approximated by finite truncations.
+
+The product formula `tsum_prod_pi_of_summable` holds in any Hausdorff topological commutative
+semiring once the product family is summable; `norm_tsum_prod_pi_smul_le_bound` is the bound for
+observables valued in a real normed space.
 -/
 
 @[expose] public section
@@ -30,14 +34,23 @@ open Filter Topology
 
 variable {α J : Type*} [Fintype J]
 
+/-- Normalizing a family by its (nonzero) total gives a family with total `1`, in any Hausdorff
+topological division ring. -/
+theorem tsum_div_tsum_eq_one_of_ne_zero {β K : Type*} [DivisionRing K] [TopologicalSpace K]
+    [IsTopologicalSemiring K] [T2Space K] {v : β → K} (hV : ∑' a, v a ≠ 0) :
+    ∑' a, v a / ∑' b, v b = 1 := by
+  rw [tsum_div_const, div_self hV]
+
 /-- Normalizing a family by its (positive) total gives a family with total `1`. -/
 theorem tsum_div_tsum_eq_one {β : Type*} {v : β → ℝ} (hV : 0 < ∑' a, v a) :
-    ∑' a, v a / ∑' b, v b = 1 := by
-  rw [tsum_div_const, div_self hV.ne']
+    ∑' a, v a / ∑' b, v b = 1 :=
+  tsum_div_tsum_eq_one_of_ne_zero hV.ne'
 
 /-- Summability of a function over the subtype cut out by a predicate is summability of the
-guarded function `if p x then f x else 0` over the ambient type. -/
-theorem summable_subtype_guard_iff {β : Type*} (p : β → Prop) [DecidablePred p] (f : β → ℝ) :
+guarded function `if p x then f x else 0` over the ambient type (for values in any topological
+additive monoid). -/
+theorem summable_subtype_guard_iff {β M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    (p : β → Prop) [DecidablePred p] (f : β → M) :
     Summable (fun a : {x : β // p x} => f a.1) ↔
       Summable (fun x : β => if p x then f x else 0) := by
   have heq : Set.indicator {x | p x} f = fun x => if p x then f x else 0 := by
@@ -66,13 +79,24 @@ theorem summable_prod_pi {f : J → α → ℝ} (hf0 : ∀ j a, 0 ≤ f j a) (hf
         Finset.prod_le_prod₀ (fun j _ => Finset.sum_nonneg fun a _ => hf0 j a)
           (fun j _ => (hf j).sum_le_tsum _ fun a _ => hf0 j a)
 
-/-- A countable product of nonnegative summable series over a finite coordinate set.
-This is the infinite-series counterpart of `Finset.prod_univ_sum`. -/
-theorem tsum_prod_pi {f : J → α → ℝ} (hf0 : ∀ j a, 0 ≤ f j a)
-    (hf : ∀ j, Summable (f j)) :
+/-- Summability of the product family `σ ↦ ∏ⱼ f j (σ j)` in a complete normed commutative ring,
+from summability of the norms of the factors. -/
+theorem summable_prod_pi_of_summable_norm {R : Type*} [NormedCommRing R] [NormOneClass R]
+    [CompleteSpace R] {f : J → α → R} (hf : ∀ j, Summable fun a => ‖f j a‖) :
+    Summable fun σ : J → α => ∏ j, f j (σ j) := by
+  have h := summable_prod_pi (f := fun j a => ‖f j a‖) (fun _ _ => norm_nonneg _) hf
+  exact Summable.of_norm_bounded h fun σ => Finset.norm_prod_le _ _
+
+/-- A countable product of summable series over a finite coordinate set, in any Hausdorff
+topological commutative semiring with continuous multiplication, provided the product family is
+summable (automatic for nonnegative reals, `summable_prod_pi`, and for absolutely summable
+factors in a complete normed ring, `summable_prod_pi_of_summable_norm`). This is the
+infinite-series counterpart of `Finset.prod_univ_sum`. -/
+theorem tsum_prod_pi_of_summable {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    [ContinuousMul R] [T2Space R] {f : J → α → R}
+    (hs : Summable fun σ : J → α => ∏ j, f j (σ j)) (hf : ∀ j, Summable (f j)) :
     (∑' σ : J → α, ∏ j, f j (σ j)) = ∏ j, ∑' a, f j a := by
   classical
-  have hs := summable_prod_pi hf0 hf
   have hnet : Tendsto
       (fun s : Finset α => ∑ σ ∈ Fintype.piFinset (fun _ : J => s), ∏ j, f j (σ j))
       atTop (𝓝 (∑' σ : J → α, ∏ j, f j (σ j))) := by
@@ -94,6 +118,13 @@ theorem tsum_prod_pi {f : J → α → ℝ} (hf0 : ∀ j a, 0 ≤ f j a)
   convert hright using 1
   ext s
   exact (Finset.prod_univ_sum (fun _ : J => s) (fun j a => f j a)).symm
+
+/-- A countable product of nonnegative summable series over a finite coordinate set.
+This is the infinite-series counterpart of `Finset.prod_univ_sum`. -/
+theorem tsum_prod_pi {f : J → α → ℝ} (hf0 : ∀ j a, 0 ≤ f j a)
+    (hf : ∀ j, Summable (f j)) :
+    (∑' σ : J → α, ∏ j, f j (σ j)) = ∏ j, ∑' a, f j a :=
+  tsum_prod_pi_of_summable (summable_prod_pi hf0 hf) hf
 
 /-- For a nonnegative summable family, every positive power is summable: the terms are
 bounded by the total sum, so `w a ^ (k + 1) ≤ w a * (∑' b, w b) ^ k`. -/
@@ -178,10 +209,11 @@ theorem tsum_prod_pi_all_eq {I : Type*} [Fintype I] [Nonempty I]
     hw0 hws
 
 /-- Reindex a finite tuple of elements of a subset as a tuple of elements of the ambient
-set satisfying the coordinatewise membership guard. This also applies to `Option J` for the
-extra replica in Gaussian integration by parts. -/
-theorem tsum_pi_subtype_eq_tsum_ite {s : Set α} [DecidablePred (· ∈ s)]
-    (f : (J → s) → ℝ) :
+set satisfying the coordinatewise membership guard (for values in any topological additive
+monoid). This also applies to `Option J` for the extra replica in Gaussian integration by
+parts. -/
+theorem tsum_pi_subtype_eq_tsum_ite {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    {s : Set α} [DecidablePred (· ∈ s)] (f : (J → s) → M) :
     (∑' σ : J → s, f σ) =
       ∑' σ : J → α, if h : ∀ j, σ j ∈ s then f (fun j => ⟨σ j, h j⟩) else 0 := by
   classical
@@ -199,7 +231,7 @@ theorem tsum_pi_subtype_eq_tsum_ite {s : Set α} [DecidablePred (· ∈ s)]
         rfl)
     _ = ∑' σ : J → α,
         if h : σ ∈ t then f (e.symm ⟨σ, h⟩) else 0 := by
-      let F : (J → α) → ℝ := fun σ =>
+      let F : (J → α) → M := fun σ =>
         if h : σ ∈ t then f (e.symm ⟨σ, h⟩) else 0
       have h := tsum_subtype t F
       calc
@@ -222,8 +254,9 @@ theorem tsum_pi_subtype_eq_tsum_ite {s : Set α} [DecidablePred (· ∈ s)]
       · simp only [dite_eq_right (fun ht => h (hmem.mp ht)), dite_eq_right h]
 
 /-- Replacing the factor at one coordinate `j₀` of a product `∏ⱼ a (σ j)` by `a (σ j₀) * b (σ j₀)`
-multiplies the product by `b (σ j₀)`. -/
-theorem prod_ite_mul_eval [DecidableEq J] (a b : α → ℝ) (σ : J → α) (j₀ : J) :
+multiplies the product by `b (σ j₀)` (in any commutative monoid). -/
+theorem prod_ite_mul_eval {M : Type*} [CommMonoid M] [DecidableEq J] (a b : α → M) (σ : J → α)
+    (j₀ : J) :
     ∏ j, (if j = j₀ then a (σ j) * b (σ j) else a (σ j)) = (∏ j, a (σ j)) * b (σ j₀) := by
   have h : ∀ j, (if j = j₀ then a (σ j) * b (σ j) else a (σ j)) =
       a (σ j) * (if j = j₀ then b (σ j) else 1) := fun j => by split_ifs <;> simp
@@ -338,34 +371,35 @@ theorem abs_tsum_prod_pi_mul_le {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a) {Ψ : 
     _ ≤ ∑' σ : J → α, ‖(∏ j, w (σ j)) * Ψ σ‖ := norm_tsum_le_tsum_norm hs
     _ = _ := tsum_congr habs
 
+/-- A bounded function of finitely many independent samples, valued in a real normed space, has
+its original norm bound when averaged against normalized nonnegative, summable weights. -/
+theorem norm_tsum_prod_pi_smul_le_bound {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a) (hws : Summable w)
+    (hw : ∑' a, w a = 1) {Ψ : (J → α) → E} {M : ℝ}
+    (hΨ : ∀ σ, ‖Ψ σ‖ ≤ M) :
+    ‖∑' σ : J → α, (∏ j, w (σ j)) • Ψ σ‖ ≤ M := by
+  have hbase := summable_prod_pi (J := J) (f := fun _ => w) (fun _ a => hw0 a) (fun _ => hws)
+  have hn : ∀ σ : J → α, ‖(∏ j, w (σ j)) • Ψ σ‖ ≤ M * ∏ j, w (σ j) := fun σ => by
+    rw [norm_smul, Real.norm_of_nonneg (Finset.prod_nonneg fun j _ => hw0 _), mul_comm]
+    exact mul_le_mul_of_nonneg_right (hΨ σ) (Finset.prod_nonneg fun j _ => hw0 _)
+  have hs : Summable fun σ : J → α => ‖(∏ j, w (σ j)) • Ψ σ‖ :=
+    (hbase.mul_left M).of_nonneg_of_le (fun _ => norm_nonneg _) hn
+  calc ‖∑' σ : J → α, (∏ j, w (σ j)) • Ψ σ‖
+      ≤ ∑' σ : J → α, ‖(∏ j, w (σ j)) • Ψ σ‖ := norm_tsum_le_tsum_norm hs
+    _ ≤ ∑' σ : J → α, M * ∏ j, w (σ j) := hs.tsum_le_tsum hn (hbase.mul_left M)
+    _ = M := by
+      rw [tsum_mul_left, tsum_prod_pi (J := J) (f := fun _ => w)
+        (fun _ a => hw0 a) (fun _ => hws)]
+      simp [hw]
+
 /-- A bounded function of finitely many independent samples has its original bound
 when averaged against normalized nonnegative, summable weights. -/
 theorem abs_tsum_prod_pi_mul_le_bound
     {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a) (hws : Summable w)
     (hw : ∑' a, w a = 1) {Ψ : (J → α) → ℝ} {M : ℝ}
     (hΨ : ∀ σ, |Ψ σ| ≤ M) :
-    |∑' σ : J → α, (∏ j, w (σ j)) * Ψ σ| ≤ M := by
-  have hs : Summable (fun σ : J → α => (∏ j, w (σ j)) * |Ψ σ|) := by
-    have hbase := summable_prod_pi (J := J) (f := fun _ => w)
-      (fun _ a => hw0 a) (fun _ => hws)
-    exact (hbase.mul_right M).of_nonneg_of_le
-      (fun σ => mul_nonneg (Finset.prod_nonneg fun j _ => hw0 _) (abs_nonneg _))
-      (fun σ => mul_le_mul_of_nonneg_left (hΨ σ)
-        (Finset.prod_nonneg fun j _ => hw0 _))
-  calc
-    |∑' σ : J → α, (∏ j, w (σ j)) * Ψ σ|
-        ≤ ∑' σ : J → α, (∏ j, w (σ j)) * |Ψ σ| :=
-          abs_tsum_prod_pi_mul_le hw0 hs
-    _ ≤ ∑' σ : J → α, M * (∏ j, w (σ j)) :=
-      hs.tsum_le_tsum (fun σ => by
-        simpa only [mul_comm] using mul_le_mul_of_nonneg_left (hΨ σ)
-          (Finset.prod_nonneg fun j _ => hw0 _))
-        ((summable_prod_pi (J := J) (f := fun _ => w)
-          (fun _ a => hw0 a) (fun _ => hws)).mul_left M)
-    _ = M := by
-      rw [tsum_mul_left, tsum_prod_pi (J := J) (f := fun _ => w)
-        (fun _ a => hw0 a) (fun _ => hws)]
-      simp [hw]
+    |∑' σ : J → α, (∏ j, w (σ j)) * Ψ σ| ≤ M :=
+  norm_tsum_prod_pi_smul_le_bound hw0 hws hw hΨ
 
 /-- For normalized nonnegative weights, the weighted absolute value of an observable
 at one replica is bounded by its one-coordinate marginal. -/
@@ -397,9 +431,9 @@ theorem abs_tsum_prod_pi_mul_eval_le
     _ = _ := by rw [hbase]
 
 /-- Reindex a replica series from `Option (Fin n)` to `Fin (n + 1)`: the fresh replica `none`
-occupies the last coordinate. -/
-theorem tsum_option_fin_replica_eq {α : Type*} (n : ℕ) (w : α → ℝ)
-    (Φ : (Option (Fin n) → α) → ℝ) :
+occupies the last coordinate (for values in any topological commutative semiring). -/
+theorem tsum_option_fin_replica_eq {α R : Type*} [CommSemiring R] [TopologicalSpace R] (n : ℕ)
+    (w : α → R) (Φ : (Option (Fin n) → α) → R) :
     (∑' τ : Option (Fin n) → α, (∏ o, w (τ o)) * Φ τ) =
       ∑' σ : Fin (n + 1) → α, (∏ j, w (σ j)) * Φ (σ ∘ finSuccEquivLast.symm) := by
   let e : (Option (Fin n) → α) ≃ (Fin (n + 1) → α) :=

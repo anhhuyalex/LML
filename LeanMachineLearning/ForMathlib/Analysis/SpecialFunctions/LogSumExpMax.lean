@@ -82,13 +82,14 @@ variable {α : Type*} [Fintype α] [Nonempty α] {Ω : Type*} [MeasurableSpace �
   {H : Ω → α → ℝ} {β : ℝ}
 
 /-- The maximum of a random energy landscape with integrable coordinates is integrable, since
-`|max_a H a| ≤ ∑ₐ |H a|`. -/
-theorem integrable_max (hmeas : ∀ a, Measurable fun ω => H ω a)
-    (hint : ∀ a, Integrable (fun ω => H ω a) μ) : Integrable (fun ω => (H ω).max) μ := by
-  have hm : Measurable fun ω => (H ω).max :=
-    measurable_max.comp (measurable_pi_iff.2 hmeas)
+`|max_a H a| ≤ ∑ₐ |H a|`. No separate measurability hypothesis is needed. -/
+theorem integrable_max (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
+    Integrable (fun ω => (H ω).max) μ := by
+  have hm : AEStronglyMeasurable (fun ω => (H ω).max) μ :=
+    (measurable_max.comp_aemeasurable
+      (AEMeasurable.of_eval fun a => (hint a).aemeasurable)).aestronglyMeasurable
   refine Integrable.mono' (g := fun ω => ∑ b, |H ω b|)
-    (integrable_finsetSum univ fun a _ => (hint a).abs) hm.aestronglyMeasurable
+    (integrable_finsetSum univ fun a _ => (hint a).abs) hm
     (ae_of_all _ fun ω => ?_)
   obtain ⟨a₀⟩ := ‹Nonempty α›
   have hle : ∀ a, |H ω a| ≤ ∑ b, |H ω b| := fun a =>
@@ -118,7 +119,7 @@ theorem integral_max_le_inv_mul_integral_log_sum_exp (hβ : 0 < β)
     (hmeas : ∀ a, Measurable fun ω => H ω a) (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
     ∫ ω, (H ω).max ∂μ ≤ β⁻¹ * ∫ ω, Real.log (∑ a, Real.exp (β * H ω a)) ∂μ := by
   rw [← integral_const_mul]
-  exact integral_mono (integrable_max hmeas hint)
+  exact integral_mono (integrable_max hint)
     ((integrable_log_sum_exp hβ hmeas hint).const_mul _)
     fun ω => max_le_inv_mul_log_sum_exp hβ (H ω)
 
@@ -131,9 +132,9 @@ theorem inv_mul_integral_log_sum_exp_le (hβ : 0 < β)
   rw [← integral_const_mul]
   calc _ ≤ ∫ ω, (β⁻¹ * Real.log (Fintype.card α) + (H ω).max) ∂μ :=
         integral_mono ((integrable_log_sum_exp hβ hmeas hint).const_mul _)
-          ((integrable_const _).add (integrable_max hmeas hint))
+          ((integrable_const _).add (integrable_max hint))
           fun ω => inv_mul_log_sum_exp_le hβ (H ω)
-    _ = _ := by rw [integral_add (integrable_const _) (integrable_max hmeas hint)]; simp
+    _ = _ := by rw [integral_add (integrable_const _) (integrable_max hint)]; simp
 
 /-- **Smooth approximation error in expectation:**
 `|β⁻¹ 𝔼 log ∑ₐ exp (β H a) - 𝔼 max_a H a| ≤ β⁻¹ log |α|`. -/

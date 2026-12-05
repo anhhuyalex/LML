@@ -55,26 +55,41 @@ open scoped Topology NNReal
 
 namespace ProbabilityTheory
 
-/-- A function integrable against the standard Gaussian is integrable against its density. -/
-theorem integrable_mul_gaussianPDFReal_of_integrable {f : ℝ → ℝ}
-    (hf : Integrable f (gaussianReal 0 1)) :
-    Integrable fun t => f t * gaussianPDFReal 0 1 t := by
+/-- A function valued in a real normed space and integrable against the standard Gaussian is
+integrable against its density. -/
+theorem integrable_gaussianPDFReal_smul_of_integrable {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → F} (hf : Integrable f (gaussianReal 0 1)) :
+    Integrable fun t => gaussianPDFReal 0 1 t • f t := by
   rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
     integrable_withDensity_iff_integrable_smul' (measurable_gaussianPDF 0 1)
       (ae_of_all _ fun _ => gaussianPDF_lt_top)] at hf
   refine hf.congr (ae_of_all _ fun t => ?_)
-  simp only [gaussianPDF, ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _), smul_eq_mul]
-  rw [mul_comm]
+  simp only [gaussianPDF, ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _)]
 
-/-- The standard Gaussian integral over `[v, ∞)` as an integral against the density. -/
-theorem setIntegral_Ici_gaussianReal (f : ℝ → ℝ) (v : ℝ) :
-    ∫ t in Ici v, f t ∂(gaussianReal 0 1) = ∫ t in Ioi v, f t * gaussianPDFReal 0 1 t := by
+/-- A function integrable against the standard Gaussian is integrable against its density. -/
+theorem integrable_mul_gaussianPDFReal_of_integrable {f : ℝ → ℝ}
+    (hf : Integrable f (gaussianReal 0 1)) :
+    Integrable fun t => f t * gaussianPDFReal 0 1 t := by
+  simpa only [smul_eq_mul, mul_comm (gaussianPDFReal 0 1 _)] using
+    integrable_gaussianPDFReal_smul_of_integrable hf
+
+/-- The standard Gaussian integral over `[v, ∞)` of a function valued in a real normed space,
+as an integral against the density. -/
+theorem setIntegral_Ici_gaussianReal_eq_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (f : ℝ → F) (v : ℝ) :
+    ∫ t in Ici v, f t ∂(gaussianReal 0 1) = ∫ t in Ioi v, gaussianPDFReal 0 1 t • f t := by
   rw [← integral_indicator measurableSet_Ici, integral_gaussianReal_eq_integral_smul one_ne_zero,
     ← integral_Ici_eq_integral_Ioi, ← integral_indicator measurableSet_Ici]
   refine integral_congr_ae (ae_of_all _ fun t => ?_)
   by_cases ht : t ∈ Ici v
-  · simp only [indicator_of_mem ht, smul_eq_mul, mul_comm]
+  · simp only [indicator_of_mem ht]
   · simp only [indicator_of_notMem ht, smul_zero]
+
+/-- The standard Gaussian integral over `[v, ∞)` as an integral against the density. -/
+theorem setIntegral_Ici_gaussianReal (f : ℝ → ℝ) (v : ℝ) :
+    ∫ t in Ici v, f t ∂(gaussianReal 0 1) = ∫ t in Ioi v, f t * gaussianPDFReal 0 1 t := by
+  simpa only [smul_eq_mul, mul_comm (gaussianPDFReal 0 1 _)] using
+    setIntegral_Ici_gaussianReal_eq_smul f v
 
 /-- `ℙ (ξ ≥ v) = ∫_v^∞ p`. -/
 theorem measureReal_gaussianReal_Ici (v : ℝ) :

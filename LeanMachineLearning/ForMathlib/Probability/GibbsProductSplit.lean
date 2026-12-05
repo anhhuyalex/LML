@@ -24,10 +24,12 @@ open scoped BigOperators
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {N : ℕ}
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- Splitting off the last site of an i.i.d. configuration. -/
-theorem integral_pi_succ_last (μ : Measure α) [IsProbabilityMeasure μ]
-    (G : α × (Fin N → α) → ℝ) :
+/-- Splitting off the last site of an i.i.d. configuration, for a σ-finite site law and a
+function valued in any real normed space. -/
+theorem integral_pi_succ_last (μ : Measure α) [SigmaFinite μ]
+    (G : α × (Fin N → α) → V) :
     ∫ σ : Fin (N + 1) → α, G (σ (Fin.last N), fun j => σ j.castSucc)
         ∂(Measure.pi fun _ : Fin (N + 1) => μ) =
       ∫ p, G p ∂(μ.prod (Measure.pi fun _ : Fin N => μ)) := by
@@ -43,13 +45,13 @@ theorem integral_pi_succ_last (μ : Measure α) [IsProbabilityMeasure μ]
   exact h
 
 /-- **The Gibbs measure of an energy that splits over the last site is a product.**  A function of
-the first `N` sites and the last site integrates against the tilted measure as the iterated integral
-against the tilted measures of the two parts. -/
+the first `N` sites and the last site, valued in any real normed space, integrates against the
+tilted measure as the iterated integral against the tilted measures of the two parts. -/
 theorem integral_tilted_pi_succ_last (μ : Measure α) [IsProbabilityMeasure μ]
     (E₁ : (Fin N → α) → ℝ) (E₂ : α → ℝ) (hE₁ : Measurable E₁) (hE₂ : Measurable E₂)
     {b₁ b₂ : ℝ} (h₁ : ∀ τ, |E₁ τ| ≤ b₁) (h₂ : ∀ a, |E₂ a| ≤ b₂)
-    (Φ : (Fin N → α) → α → ℝ) (hΦ : Measurable fun p : (Fin N → α) × α => Φ p.1 p.2) {M : ℝ}
-    (hΦb : ∀ τ a, |Φ τ a| ≤ M) :
+    (Φ : (Fin N → α) → α → V) (hΦ : StronglyMeasurable fun p : (Fin N → α) × α => Φ p.1 p.2)
+    {M : ℝ} (hΦb : ∀ τ a, ‖Φ τ a‖ ≤ M) :
     ∫ σ : Fin (N + 1) → α, Φ (fun j => σ j.castSucc) (σ (Fin.last N))
         ∂((Measure.pi fun _ : Fin (N + 1) => μ).tilted
           (fun σ => E₁ (fun j => σ j.castSucc) + E₂ (σ (Fin.last N)))) =
@@ -81,32 +83,32 @@ theorem integral_tilted_pi_succ_last (μ : Measure α) [IsProbabilityMeasure μ]
   set Z₁ : ℝ := ∫ τ, Real.exp (E₁ τ) ∂ν with hZ₁def
   set Z₂ : ℝ := ∫ a, Real.exp (E₂ a) ∂μ with hZ₂def
   have hint : Integrable (fun p : α × (Fin N → α) =>
-      Real.exp (E₁ p.2 + E₂ p.1) / (Z₂ * Z₁) * Φ p.2 p.1) (μ.prod ν) := by
-    refine integrable_of_measurable_bound (M := Real.exp (b₁ + b₂) / (Z₂ * Z₁) * M) ?_ fun p => ?_
-    · exact ((Real.measurable_exp.comp ((hE₁.comp measurable_snd).add
-        (hE₂.comp measurable_fst))).div_const _).mul
-        (Measurable.comp (g := fun q : (Fin N → α) × α => Φ q.1 q.2) (f := Prod.swap) hΦ
-          measurable_swap)
-    · rw [abs_mul, abs_of_nonneg (by positivity)]
-      refine mul_le_mul (div_le_div_of_nonneg_right (Real.exp_le_exp.2 (by
-          have := (le_abs_self (E₁ p.2)).trans (h₁ p.2)
-          have := (le_abs_self (E₂ p.1)).trans (h₂ p.1)
-          linarith)) (by positivity)) (hΦb _ _) (abs_nonneg _) (by positivity)
+      (Real.exp (E₁ p.2 + E₂ p.1) / (Z₂ * Z₁)) • Φ p.2 p.1) (μ.prod ν) := by
+    refine Integrable.of_bound (((Real.measurable_exp.comp ((hE₁.comp measurable_snd).add
+        (hE₂.comp measurable_fst))).div_const _).aestronglyMeasurable.smul
+        (hΦ.comp_measurable measurable_swap).aestronglyMeasurable)
+      (Real.exp (b₁ + b₂) / (Z₂ * Z₁) * M) (ae_of_all _ fun p => ?_)
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    refine mul_le_mul (div_le_div_of_nonneg_right (Real.exp_le_exp.2 (by
+        have := (le_abs_self (E₁ p.2)).trans (h₁ p.2)
+        have := (le_abs_self (E₂ p.1)).trans (h₂ p.1)
+        linarith)) (by positivity)) (hΦb _ _) (norm_nonneg _) (by positivity)
   have hLHS : ∫ σ : Fin (N + 1) → α, Φ (fun j => σ j.castSucc) (σ (Fin.last N))
         ∂((Measure.pi fun _ : Fin (N + 1) => μ).tilted
           (fun σ => E₁ (fun j => σ j.castSucc) + E₂ (σ (Fin.last N)))) =
-      ∫ τ, ∫ a, Real.exp (E₁ τ + E₂ a) / (Z₂ * Z₁) * Φ τ a ∂μ ∂ν := by
+      ∫ τ, ∫ a, (Real.exp (E₁ τ + E₂ a) / (Z₂ * Z₁)) • Φ τ a ∂μ ∂ν := by
     rw [integral_tilted]
-    simp only [smul_eq_mul, hZ]
-    rw [integral_pi_succ_last μ (fun p => Real.exp (E₁ p.2 + E₂ p.1) / (Z₂ * Z₁) * Φ p.2 p.1)]
+    simp only [hZ]
+    rw [integral_pi_succ_last μ (fun p => (Real.exp (E₁ p.2 + E₂ p.1) / (Z₂ * Z₁)) • Φ p.2 p.1)]
     rw [integral_prod_symm _ hint]
   rw [hLHS, integral_tilted (μ := ν) E₁]
-  simp only [smul_eq_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun τ => ?_)
-  simp only [integral_tilted, smul_eq_mul]
-  rw [← integral_const_mul (Real.exp (E₁ τ) / Z₁)]
+  simp only [integral_tilted]
+  rw [← integral_smul (Real.exp (E₁ τ) / Z₁)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun a => ?_)
   beta_reduce
+  rw [smul_smul]
+  congr 1
   rw [Real.exp_add, ← hZ₂def]
   field_simp
 
@@ -147,9 +149,9 @@ theorem map_tilted_pi_succ_last (μ : Measure α) [IsProbabilityMeasure μ]
     ((measurable_one.indicator ht).comp measurable_fst).mul
       ((measurable_one.indicator hs).comp measurable_snd)
   have key := integral_tilted_pi_succ_last μ E₁ E₂ hE₁ hE₂ h₁ h₂
-    (fun τ a => t.indicator (1 : (Fin N → α) → ℝ) τ * s.indicator (1 : α → ℝ) a) hΦ (M := 1)
-    (fun τ a => by
-      rw [abs_mul]
+    (fun τ a => t.indicator (1 : (Fin N → α) → ℝ) τ * s.indicator (1 : α → ℝ) a)
+    hΦ.stronglyMeasurable (M := 1) (fun τ a => by
+      rw [Real.norm_eq_abs, abs_mul]
       have h1 : |t.indicator (1 : (Fin N → α) → ℝ) τ| ≤ 1 := by
         by_cases h : τ ∈ t <;> simp [h]
       have h2 : |s.indicator (1 : α → ℝ) a| ≤ 1 := by

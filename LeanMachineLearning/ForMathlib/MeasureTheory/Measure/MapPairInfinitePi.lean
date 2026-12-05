@@ -133,21 +133,6 @@ theorem identDistrib_map_replace {P : Measure Ω} [IsProbabilityMeasure P] (A : 
   rw [e1, e2, ← Measure.map_map (hG.comp hm1) hpm, ← Measure.map_map (hG.comp hm2) hpm, hpair,
     ← Measure.map_map hG hm1, ← Measure.map_map hG hm2, hrep]
 
-/-- Two functions factoring through a random element `pair` with law `M` are identically
-distributed when the two factors have the same image law under `M`. -/
-theorem identDistrib_of_hasLaw_map_eq {T : Type*} [MeasurableSpace T] {P : Measure Ω}
-    {pair : Ω → T} {M : Measure T} (hp : HasLaw pair M P) {F₁ F₂ : T → 𝒴}
-    (h₁ : Measurable F₁) (h₂ : Measurable F₂) (hmap : M.map F₁ = M.map F₂)
-    {f₁ f₂ : Ω → 𝒴} (hf₁ : ∀ ω, f₁ ω = F₁ (pair ω))
-    (hf₂ : f₂ =ᵐ[P] fun ω => F₂ (pair ω)) (hm₁ : AEMeasurable f₁ P)
-    (hm₂ : AEMeasurable f₂ P) : IdentDistrib f₁ f₂ P P := by
-  refine ⟨hm₁, hm₂, ?_⟩
-  have e₁ : f₁ = F₁ ∘ pair := funext hf₁
-  rw [e₁, ← AEMeasurable.map_map_of_aemeasurable h₁.aemeasurable hp.aemeasurable, hp.map_eq,
-    hmap, Measure.map_congr hf₂, ← hp.map_eq,
-    AEMeasurable.map_map_of_aemeasurable h₂.aemeasurable hp.aemeasurable]
-  rfl
-
 /-- Two functions factoring, up to null sets, through random elements with the same law `M` are
 identically distributed when the two factors have the same image law under `M`. -/
 theorem identDistrib_of_hasLaw_map_eq_two {β T : Type*} [MeasurableSpace β] [MeasurableSpace T]
@@ -163,5 +148,16 @@ theorem identDistrib_of_hasLaw_map_eq_two {β T : Type*} [MeasurableSpace β] [M
   rw [e₁, e₂, ← AEMeasurable.map_map_of_aemeasurable h₁.aemeasurable hp₁.aemeasurable,
     ← AEMeasurable.map_map_of_aemeasurable h₂.aemeasurable hp₂.aemeasurable, hp₁.map_eq,
     hp₂.map_eq, hmap]
+
+/-- Two functions factoring through a random element `pair` with law `M` are identically
+distributed when the two factors have the same image law under `M`. The case
+`pair₁ = pair₂` of `identDistrib_of_hasLaw_map_eq_two`. -/
+theorem identDistrib_of_hasLaw_map_eq {T : Type*} [MeasurableSpace T] {P : Measure Ω}
+    {pair : Ω → T} {M : Measure T} (hp : HasLaw pair M P) {F₁ F₂ : T → 𝒴}
+    (h₁ : Measurable F₁) (h₂ : Measurable F₂) (hmap : M.map F₁ = M.map F₂)
+    {f₁ f₂ : Ω → 𝒴} (hf₁ : ∀ ω, f₁ ω = F₁ (pair ω))
+    (hf₂ : f₂ =ᵐ[P] fun ω => F₂ (pair ω)) (hm₁ : AEMeasurable f₁ P)
+    (hm₂ : AEMeasurable f₂ P) : IdentDistrib f₁ f₂ P P :=
+  identDistrib_of_hasLaw_map_eq_two hp hp h₁ h₂ hmap (ae_of_all _ hf₁) hf₂ hm₁ hm₂
 
 end ProbabilityTheory

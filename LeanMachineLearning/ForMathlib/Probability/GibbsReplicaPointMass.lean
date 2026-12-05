@@ -15,7 +15,8 @@ For the base law `μ ⊗ δ_{b₀}` the second coordinate is `b₀` almost surel
 average of an observable that only depends on the first coordinates on `{b = b₀}` is the replica
 average against the `μ`-tilted measure with energy `E (·, b₀)`.
 
-* `integral_pi_tilted_prod_dirac`: the transfer of one replica integral;
+* `integral_pi_tilted_prod_dirac`: the transfer of one replica integral
+  (`integral_pi_tilted_prod_dirac_of_aestronglyMeasurable` for normed-space-valued observables);
 * `replicaDiff_tilted_prod_dirac`, `replicaPairAverage_tilted_prod_dirac`: the replica difference
   and the two-fresh-replica average (finite first factor).
 -/
@@ -29,14 +30,17 @@ namespace MeasureTheory
 variable {A B : Type*} [MeasurableSpace A] [MeasurableSpace B] [MeasurableSingletonClass B]
   {μ : Measure A} [SFinite μ] [NeZero μ]
 
-/-- **A point-mass auxiliary coordinate disappears from the replica average.** If the second
-coordinate has the point law `δ_{b₀}`, an observable of the replicas that only depends on the
-first coordinates there (`G τ = g (τ.1)` whenever all second coordinates equal `b₀`) has the same
-average under the replica product of `(μ ⊗ δ_{b₀})`-tilted measures as `g` under the replica
+/-- **A point-mass auxiliary coordinate disappears from the replica average**, for observables
+valued in a real normed space `F`, with `g` only almost everywhere strongly measurable. If the
+second coordinate has the point law `δ_{b₀}`, an observable of the replicas that only depends on
+the first coordinates there (`G τ = g (τ.1)` whenever all second coordinates equal `b₀`) has the
+same average under the replica product of `(μ ⊗ δ_{b₀})`-tilted measures as `g` under the replica
 product of the `μ`-tilted measures with energy `E (·, b₀)`. -/
-theorem integral_pi_tilted_prod_dirac (b₀ : B) {E : A × B → ℝ}
+theorem integral_pi_tilted_prod_dirac_of_aestronglyMeasurable {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (b₀ : B) {E : A × B → ℝ}
     (hi : Integrable (fun x => Real.exp (E x)) (μ.prod (Measure.dirac b₀)))
-    {R : Type*} [Fintype R] {G : (R → A × B) → ℝ} {g : (R → A) → ℝ} (hg : Measurable g)
+    {R : Type*} [Fintype R] {G : (R → A × B) → F} {g : (R → A) → F}
+    (hg : AEStronglyMeasurable g (Measure.pi fun _ : R => μ.tilted fun a => E (a, b₀)))
     (hG : ∀ τ : R → A × B, (∀ r, (τ r).2 = b₀) → G τ = g (fun r => (τ r).1)) :
     ∫ τ, G τ ∂(Measure.pi fun _ : R => (μ.prod (Measure.dirac b₀)).tilted E) =
       ∫ σ, g σ ∂(Measure.pi fun _ : R => μ.tilted fun a => E (a, b₀)) := by
@@ -57,7 +61,22 @@ theorem integral_pi_tilted_prod_dirac (b₀ : B) {E : A × B → ℝ}
   have he : (fun a => Real.log (∫ b, Real.exp (E (a, b)) ∂(Measure.dirac b₀))) =
       fun a => E (a, b₀) := funext fun a => by
     rw [integral_dirac, Real.log_exp]
-  rw [h1, integral_pi_tilted_prod_fst hi hg, he]
+  rw [h1, integral_pi_tilted_prod_fst_of_aestronglyMeasurable hi (by rwa [he]), he]
+
+/-- **A point-mass auxiliary coordinate disappears from the replica average.** If the second
+coordinate has the point law `δ_{b₀}`, an observable of the replicas that only depends on the
+first coordinates there (`G τ = g (τ.1)` whenever all second coordinates equal `b₀`) has the same
+average under the replica product of `(μ ⊗ δ_{b₀})`-tilted measures as `g` under the replica
+product of the `μ`-tilted measures with energy `E (·, b₀)`. See
+`integral_pi_tilted_prod_dirac_of_aestronglyMeasurable` for observables valued in a normed
+space. -/
+theorem integral_pi_tilted_prod_dirac (b₀ : B) {E : A × B → ℝ}
+    (hi : Integrable (fun x => Real.exp (E x)) (μ.prod (Measure.dirac b₀)))
+    {R : Type*} [Fintype R] {G : (R → A × B) → ℝ} {g : (R → A) → ℝ} (hg : Measurable g)
+    (hG : ∀ τ : R → A × B, (∀ r, (τ r).2 = b₀) → G τ = g (fun r => (τ r).1)) :
+    ∫ τ, G τ ∂(Measure.pi fun _ : R => (μ.prod (Measure.dirac b₀)).tilted E) =
+      ∫ σ, g σ ∂(Measure.pi fun _ : R => μ.tilted fun a => E (a, b₀)) :=
+  integral_pi_tilted_prod_dirac_of_aestronglyMeasurable b₀ hi hg.aestronglyMeasurable hG
 
 section Finite
 

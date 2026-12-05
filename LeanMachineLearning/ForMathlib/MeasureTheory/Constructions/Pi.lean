@@ -120,9 +120,11 @@ theorem measurePreserving_curry_symm {ι κ X : Type*} [Fintype ι] [Fintype κ]
   rw [Fintype.prod_prod_type]
 
 /-- **Fubini for two i.i.d. coordinates:** an integrable function of the two coordinates of a point
-of `Fin 2 → α` integrates against the product measure as an iterated integral. -/
-theorem integral_pi_fin_two_of_integrable {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    [SigmaFinite μ] {g : α → α → ℝ} (hg : Integrable (fun p : α × α => g p.1 p.2) (μ.prod μ)) :
+of `Fin 2 → α`, valued in any real normed space, integrates against the product measure as an
+iterated integral. -/
+theorem integral_pi_fin_two_of_integrable {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure α)
+    [SigmaFinite μ] {g : α → α → E} (hg : Integrable (fun p : α × α => g p.1 p.2) (μ.prod μ)) :
     ∫ σ, g (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ) = ∫ x, ∫ y, g x y ∂μ ∂μ := by
   have hmp := measurePreserving_piFinTwo (fun _ : Fin 2 => μ)
   have := hmp.integral_comp' (g := fun p : α × α => g p.1 p.2)
@@ -130,10 +132,12 @@ theorem integral_pi_fin_two_of_integrable {α : Type*} [MeasurableSpace α] (μ 
   rw [this]
   exact integral_prod (fun p : α × α => g p.1 p.2) hg
 
-/-- **Fubini for two replicas:** a function of the two coordinates of a point of `Fin 2 → α`
-integrates against the product measure as an iterated integral. -/
-theorem integral_pi_fin_two {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
-    [Finite α] (μ : Measure α) [IsFiniteMeasure μ] (g : α → α → ℝ) :
+/-- **Fubini for two replicas:** a function of the two coordinates of a point of `Fin 2 → α`,
+valued in any real normed space, integrates against the product measure as an iterated
+integral. -/
+theorem integral_pi_fin_two {α E : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [Finite α] (μ : Measure α) [IsFiniteMeasure μ] (g : α → α → E) :
     ∫ σ, g (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ) = ∫ x, ∫ y, g x y ∂μ ∂μ :=
   integral_pi_fin_two_of_integrable μ Integrable.of_finite
 

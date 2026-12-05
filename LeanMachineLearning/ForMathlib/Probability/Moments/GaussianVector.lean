@@ -285,12 +285,14 @@ theorem integral_smul_comp_eq_integral_fderiv_apply {E V : Type*} [NormedAddComm
   exact hstein
 
 omit [DecidableEq κ] in
-/-- **Integrability of exponentially bounded functions of a Gaussian vector:** if `X` is a centered
-Gaussian vector and `F` is measurable with `|F y| ≤ C exp (c ‖y‖₁)`, then `F(X)` is integrable. -/
-theorem integrable_comp_of_exp_growth {X : κ → Ω → ℝ}
+/-- **Integrability of exponentially bounded functions of a Gaussian vector**, valued in any
+second-countable normed group: if `X` is a centered Gaussian vector and `F` is measurable with
+`‖F y‖ ≤ C exp (c ‖y‖₁)`, then `F(X)` is integrable. -/
+theorem integrable_comp_of_norm_le_exp_growth {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {X : κ → Ω → ℝ}
     (hX : HasGaussianLaw (fun ω k => X k ω) P) (hmean : ∀ k, ∫ ω, X k ω ∂P = 0)
-    {F : (κ → ℝ) → ℝ} (hFm : Measurable F) {C c : ℝ}
-    (hF : ∀ y, |F y| ≤ C * Real.exp (c * ∑ l, |y l|)) :
+    {F : (κ → ℝ) → E} (hFm : Measurable F) {C c : ℝ}
+    (hF : ∀ y, ‖F y‖ ≤ C * Real.exp (c * ∑ l, |y l|)) :
     Integrable (fun ω => F fun k => X k ω) P := by
   obtain ⟨A, hlaw, -⟩ := exists_matrix_map_eq_pi_gaussianReal hX hmean
   have hAm : Measurable fun ξ : κ → ℝ => A *ᵥ ξ := by fun_prop
@@ -298,6 +300,17 @@ theorem integrable_comp_of_exp_growth {X : κ → Ω → ℝ}
     rw [hlaw, integrable_map_measure hFm.aestronglyMeasurable hAm.aemeasurable]
     exact integrable_comp_mulVec_of_exp_l1_growth A hFm hF
   exact (integrable_map_measure hFm.aestronglyMeasurable hX.aemeasurable).1 h2
+
+omit [DecidableEq κ] in
+/-- **Integrability of exponentially bounded functions of a Gaussian vector:** if `X` is a centered
+Gaussian vector and `F` is measurable with `|F y| ≤ C exp (c ‖y‖₁)`, then `F(X)` is integrable.
+The real case of `integrable_comp_of_norm_le_exp_growth`. -/
+theorem integrable_comp_of_exp_growth {X : κ → Ω → ℝ}
+    (hX : HasGaussianLaw (fun ω k => X k ω) P) (hmean : ∀ k, ∫ ω, X k ω ∂P = 0)
+    {F : (κ → ℝ) → ℝ} (hFm : Measurable F) {C c : ℝ}
+    (hF : ∀ y, |F y| ≤ C * Real.exp (c * ∑ l, |y l|)) :
+    Integrable (fun ω => F fun k => X k ω) P :=
+  integrable_comp_of_norm_le_exp_growth hX hmean hFm hF
 
 omit [DecidableEq κ] in
 /-- **Differentiation under the integral against a Gaussian vector**, locally in the parameter.

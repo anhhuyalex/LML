@@ -28,8 +28,9 @@ open scoped Topology
 
 /-- **FTC for an integrand that is locally equal to a continuous function.**  If `g` is interval
 integrable on `[0, τ]` and equals a continuous function `h` near `τ`, then `μ ↦ ∫₀^μ g` has
-derivative `g τ` at `τ`. -/
-theorem hasDerivAt_intervalIntegral_of_eventuallyEq {g h : ℝ → ℝ} {τ : ℝ}
+derivative `g τ` at `τ`. The integrand may take values in any real Banach space. -/
+theorem hasDerivAt_intervalIntegral_of_eventuallyEq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {g h : ℝ → E} {τ : ℝ}
     (hint : IntervalIntegrable g volume 0 τ) (hev : g =ᶠ[𝓝 τ] h) (hh : Continuous h) :
     HasDerivAt (fun μ => ∫ u in (0 : ℝ)..μ, g u) (g τ) τ := by
   have hcont : ContinuousAt g τ := (continuousAt_congr hev).mpr hh.continuousAt

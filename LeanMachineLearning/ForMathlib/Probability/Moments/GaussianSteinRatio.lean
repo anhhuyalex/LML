@@ -271,9 +271,9 @@ theorem integral_mul_mul_comp_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → �
   refine Eq.trans (integral_congr_ae (ae_of_all _ fun ω => ?_)) h
   ring
 
-/-- The derivative of `t ↦ (t ^ n)⁻¹` away from zero. -/
-theorem hasDerivAt_inv_pow {t : ℝ} (ht : t ≠ 0) (n : ℕ) :
-    HasDerivAt (fun t : ℝ => (t ^ n)⁻¹) (-(n * (t ^ (n + 1))⁻¹)) t := by
+/-- The derivative of `t ↦ (t ^ n)⁻¹` away from zero, over any nontrivially normed field. -/
+theorem hasDerivAt_inv_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] {t : 𝕜} (ht : t ≠ 0)
+    (n : ℕ) : HasDerivAt (fun t : 𝕜 => (t ^ n)⁻¹) (-(n * (t ^ (n + 1))⁻¹)) t := by
   refine ((hasDerivAt_pow n t).fun_inv (pow_ne_zero _ ht)).congr_deriv ?_
   rcases n with _ | k
   · simp

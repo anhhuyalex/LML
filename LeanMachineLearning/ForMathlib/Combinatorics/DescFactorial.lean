@@ -21,8 +21,9 @@ The number of injective `p`-tuples in `Fin N` is the falling factorial `N.descFa
 all tuples:
 
 * `Nat.pow_le_pow_mul_descFactorial`: `n ^ p ≤ p ^ p * n.descFactorial p` for `p ≤ n`.
-* `Fin.descFactorial_mul_le_sum`: a nonnegative function of `p`-tuples that is invariant under
-  relabelling `Fin N` satisfies `N.descFactorial p * T u ≤ ∑ T` for an injective tuple `u`.
+* `Fin.descFactorial_mul_le_sum`: a nonnegative function of `p`-tuples (valued in any ordered
+  semiring) that is invariant under relabelling `Fin N` satisfies
+  `N.descFactorial p * T u ≤ ∑ T` for an injective tuple `u`.
 -/
 
 @[expose] public section
@@ -54,18 +55,20 @@ namespace Fin
 
 /-- A nonnegative function of `p`-tuples of sites that is invariant under relabelling the sites
 satisfies `n^{\underline p} T(u) ≤ ∑ T` for an injective tuple `u`: the falling factorial counts the
-injective tuples, and all of them carry the same value. -/
-theorem descFactorial_mul_le_sum {N p : ℕ} {T : (Fin p → Fin N) → ℝ} (hT0 : ∀ u, 0 ≤ T u)
+injective tuples, and all of them carry the same value. Valid with values in any ordered
+semiring. -/
+theorem descFactorial_mul_le_sum {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+    {N p : ℕ} {T : (Fin p → Fin N) → R} (hT0 : ∀ u, 0 ≤ T u)
     (hT : ∀ (π : Equiv.Perm (Fin N)) u, T (π ∘ u) = T u) {u : Fin p → Fin N}
-    (hu : Function.Injective u) : (N.descFactorial p : ℝ) * T u ≤ ∑ u', T u' := by
+    (hu : Function.Injective u) : (N.descFactorial p : R) * T u ≤ ∑ u', T u' := by
   have hconst : ∀ e : Fin p ↪ Fin N, T e = T u := fun e => by
     obtain ⟨π, hπ⟩ := Equiv.Perm.exists_extending_pair u e hu e.injective
     rw [← hT π u]
     exact congrArg T (funext fun a => (hπ a).symm)
-  have h1 : ∑ e : Fin p ↪ Fin N, T e = (N.descFactorial p : ℝ) * T u := by
+  have h1 : ∑ e : Fin p ↪ Fin N, T e = (N.descFactorial p : R) * T u := by
     rw [Finset.sum_congr rfl fun e _ => hconst e, Finset.sum_const, Finset.card_univ,
       Fintype.card_embedding_eq]
-    simp
+    simp [nsmul_eq_mul]
   rw [← h1]
   calc ∑ e : Fin p ↪ Fin N, T e
       = ∑ u' ∈ Finset.univ.image (fun e : Fin p ↪ Fin N => (e : Fin p → Fin N)), T u' :=

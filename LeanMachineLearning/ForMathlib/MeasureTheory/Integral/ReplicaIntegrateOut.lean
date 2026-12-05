@@ -36,11 +36,12 @@ theorem integral_pi_integrate_out_coordinate {R E : Type*} [Fintype R] [Decidabl
   rw [integral_pi_eq_integral_update μ d hf]
   simp only [Function.update_self, hΦ]
 
-/-- Resampling integrates out a coordinate when the remaining observable is unchanged by
-updates there. The sample space need not be finite; integrability is the only analytic input. -/
-theorem integral_pi_integrate_out_replica_of_integrable {α R : Type*}
-    [MeasurableSpace α] [Fintype R] [DecidableEq R]
-    (μ : Measure α) [IsProbabilityMeasure μ] (d : R) (Φ : (R → α) → α → ℝ)
+/-- Resampling integrates out a coordinate when the remaining observable, valued in any real
+normed space, is unchanged by updates there. The sample space need not be finite; integrability is
+the only analytic input. -/
+theorem integral_pi_integrate_out_replica_of_integrable {α R E : Type*}
+    [MeasurableSpace α] [Fintype R] [DecidableEq R] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (μ : Measure α) [IsProbabilityMeasure μ] (d : R) (Φ : (R → α) → α → E)
     (hΦ : ∀ ρ s t, Φ (Function.update ρ d s) t = Φ ρ t)
     (hf : Integrable (fun ρ => Φ ρ (ρ d)) (Measure.pi fun _ : R => μ)) :
     ∫ ρ, Φ ρ (ρ d) ∂(Measure.pi fun _ : R => μ) =
@@ -51,9 +52,11 @@ variable {α R : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] [Fini
   [Fintype R] [DecidableEq R]
 
 /-- **Integrating out one replica.** If `Φ ρ t` does not depend on the coordinate `d` of `ρ`, then
-averaging `Φ ρ (ρ d)` over an i.i.d. family equals averaging `ρ ↦ ∫ t, Φ ρ t ∂μ`. -/
-theorem integral_pi_integrate_out_replica (μ : Measure α) [IsProbabilityMeasure μ] (d : R)
-    (Φ : (R → α) → α → ℝ) (hΦ : ∀ ρ s t, Φ (Function.update ρ d s) t = Φ ρ t) :
+averaging `Φ ρ (ρ d)` over an i.i.d. family equals averaging `ρ ↦ ∫ t, Φ ρ t ∂μ`. The observable
+may take values in any real normed space. -/
+theorem integral_pi_integrate_out_replica {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (μ : Measure α) [IsProbabilityMeasure μ] (d : R) (Φ : (R → α) → α → E)
+    (hΦ : ∀ ρ s t, Φ (Function.update ρ d s) t = Φ ρ t) :
     ∫ ρ, Φ ρ (ρ d) ∂(Measure.pi fun _ : R => μ) =
       ∫ ρ, (∫ t, Φ ρ t ∂μ) ∂(Measure.pi fun _ : R => μ) :=
   integral_pi_integrate_out_replica_of_integrable μ d Φ hΦ Integrable.of_finite

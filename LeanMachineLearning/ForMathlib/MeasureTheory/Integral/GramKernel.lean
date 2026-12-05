@@ -17,7 +17,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearMap
 # The mean of a Gram kernel
 
 The double average of the Gram kernel `⟪f a, f b⟫` of an integrable function with values in a
-Hilbert space is `‖∫ f‖²`; for a finite family of real functions, the double average of
+Hilbert space is `‖∫ f‖²`; for a finite family of `RCLike`-valued functions, the double average of
 `∑ i, f i a * f i b` is the sum of the squared means.
 -/
 
@@ -37,20 +37,17 @@ theorem integral_integral_inner_eq_norm_integral_sq {α 𝕜 E : Type*} [Measura
   rw [h, inner_self_eq_norm_sq_to_K]
 
 /-- **The mean of a Gram kernel:**
-`∬ ∑_{i ∈ s} f_i(a) f_i(b) dμ(b) dμ(a) = ∑_{i ∈ s} (∫ f_i dμ)²`. -/
-theorem integral_integral_finset_sum_mul {α ι : Type*} [MeasurableSpace α] (μ : Measure α)
-    (s : Finset ι) (f : ι → α → ℝ) (hf : ∀ i ∈ s, Integrable (f i) μ) :
+`∬ ∑_{i ∈ s} f_i(a) f_i(b) dμ(b) dμ(a) = ∑_{i ∈ s} (∫ f_i dμ)²`, for functions valued in any
+`RCLike` field. -/
+theorem integral_integral_finset_sum_mul {α ι 𝕜 : Type*} [MeasurableSpace α] [RCLike 𝕜]
+    (μ : Measure α) (s : Finset ι) (f : ι → α → 𝕜) (hf : ∀ i ∈ s, Integrable (f i) μ) :
     ∫ a, ∫ b, ∑ i ∈ s, f i a * f i b ∂μ ∂μ = ∑ i ∈ s, (∫ a, f i a ∂μ) ^ 2 := by
-  have h : ∀ i ∈ s, ∫ a, ∫ b, f i a * f i b ∂μ ∂μ = (∫ a, f i a ∂μ) ^ 2 := fun i hi => by
-    have h := integral_integral_inner_eq_norm_integral_sq (𝕜 := ℝ) (hf i hi)
-    simpa [mul_comm] using h
-  have hin : ∀ a, ∫ b, ∑ i ∈ s, f i a * f i b ∂μ = ∑ i ∈ s, ∫ b, f i a * f i b ∂μ := fun a =>
-    integral_finsetSum _ fun i hi => (hf i hi).const_mul _
-  simp_rw [hin]
-  rw [integral_finsetSum _ fun i hi => by
+  have hin : ∀ a, ∫ b, ∑ i ∈ s, f i a * f i b ∂μ = ∑ i ∈ s, f i a * ∫ b, f i b ∂μ := fun a => by
+    rw [integral_finsetSum _ fun i hi => (hf i hi).const_mul _]
     simp_rw [integral_const_mul]
-    exact (hf i hi).mul_const _]
-  exact Finset.sum_congr rfl h
+  simp_rw [hin]
+  rw [integral_finsetSum _ fun i hi => (hf i hi).mul_const _]
+  simp_rw [integral_mul_const, sq]
 
 namespace MeasureTheory
 

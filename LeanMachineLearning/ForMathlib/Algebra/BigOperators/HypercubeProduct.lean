@@ -28,7 +28,7 @@ The identity holds for an arbitrary finite index type `ι` and an arbitrary comm
 * `hypercube_sum_prod_eq_prod_add`: the hypercube sum-product factorization.
 * `hypercube_sum_prod_erase_eq_prod_add`: singles out a coordinate `j : ι`.
 * `prod_one_add_mul_eq`: `∏ᵢ (1 + xᵢ eᵢ) = 2^|ι|` if all signs agree and `0` otherwise, the
-  Walsh expansion of the indicator of a point of the hypercube.
+  Walsh expansion of the indicator of a point of the hypercube (in any commutative ring).
 
 ## References
 
@@ -70,13 +70,27 @@ theorem hypercube_sum_prod_erase_eq_prod_add {R : Type*} [CommSemiring R]
   rw [hypercube_sum_prod_eq_prod_add, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
 
 omit [DecidableEq ι] in
-/-- **Walsh expansion of a point of the hypercube.**  For signs `x, e : ι → ℝ` (each `±1`) the
-product `∏ᵢ (1 + xᵢ eᵢ)` is `2 ^ |ι|` times the indicator that all signs agree. -/
-theorem prod_one_add_mul_eq {x e : ι → ℝ} (hx : ∀ i, x i = 1 ∨ x i = -1)
+/-- **Walsh expansion of a point of the hypercube.**  For signs `x, e : ι → R` (each `±1`) in any
+commutative ring `R`, the product `∏ᵢ (1 + xᵢ eᵢ)` is `2 ^ |ι|` times the indicator that all
+signs agree. -/
+theorem prod_one_add_mul_eq {R : Type*} [CommRing R] {x e : ι → R}
+    (hx : ∀ i, x i = 1 ∨ x i = -1)
     (he : ∀ i, e i = 1 ∨ e i = -1) [Decidable (∀ i, x i = e i)] :
     ∏ i, (1 + x i * e i) = 2 ^ Fintype.card ι * (if ∀ i, x i = e i then 1 else 0) := by
-  have key : ∀ a b : ℝ, (a = 1 ∨ a = -1) → (b = 1 ∨ b = -1) →
+  classical
+  -- if `1 = -1` then `2 = 0`, so both branches below agree
+  have h2 : (1 : R) = -1 → (2 : R) = 0 := fun h => by
+    rw [← one_add_one_eq_two]; nth_rewrite 2 [h]; exact add_neg_cancel 1
+  have key : ∀ a b : R, (a = 1 ∨ a = -1) → (b = 1 ∨ b = -1) →
       1 + a * b = if a = b then 2 else 0 := by
-    rintro a b (rfl | rfl) (rfl | rfl) <;> norm_num
+    rintro a b (rfl | rfl) (rfl | rfl)
+    · rw [ite_eq_left rfl, mul_one, one_add_one_eq_two]
+    · split_ifs with h
+      · rw [h2 h, mul_neg, mul_one, add_neg_cancel]
+      · rw [mul_neg, mul_one, add_neg_cancel]
+    · split_ifs with h
+      · rw [h2 h.symm, neg_mul, one_mul, add_neg_cancel]
+      · rw [neg_mul, one_mul, add_neg_cancel]
+    · rw [ite_eq_left rfl, neg_mul_neg, mul_one, one_add_one_eq_two]
   rw [Finset.prod_congr rfl fun i _ => key _ _ (hx i) (he i), Finset.prod_ite_zero]
   by_cases hall : ∀ i, x i = e i <;> simp [hall]

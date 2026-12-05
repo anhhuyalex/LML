@@ -330,6 +330,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianClassMo
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianClassRecurrence
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianConvexConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoord
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp

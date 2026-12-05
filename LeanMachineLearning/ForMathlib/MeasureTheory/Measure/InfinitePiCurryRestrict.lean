@@ -11,8 +11,9 @@ public import Mathlib.Probability.ProductMeasure
 /-!
 # Restricting an iterated i.i.d. array to a set of positions
 
-An array `y' k l` of i.i.d. variables, restricted to a set `A ⊆ ℕ × ℕ` of positions and
-re-enumerated by a bijection `A ≃ ℕ`, is again an i.i.d. sequence with the same law.
+An array `y' k l` of i.i.d. variables, restricted to a set `A ⊆ ι × κ` of positions and
+re-enumerated by a bijection `A ≃ ι'` (e.g. `A ⊆ ℕ × ℕ`, `A ≃ ℕ`), is again an i.i.d. family with
+the same law.
 -/
 
 @[expose] public section
@@ -47,25 +48,25 @@ theorem map_infinitePi_infinitePi_restrict {ι κ : Type*} (τ : Measure T) [IsP
         rfl
     _ = infinitePi fun _ : A => τ := by rw [hcur]; exact hres
 
-/-- Re-enumerating the restriction of an iterated i.i.d. array by a bijection gives an i.i.d.
-sequence. -/
-theorem map_infinitePi_infinitePi_restrict_equiv (τ : Measure T) [IsProbabilityMeasure τ]
-    (A : Set (ℕ × ℕ)) (e : A ≃ ℕ) :
-    (infinitePi fun _ : ℕ => infinitePi fun _ : ℕ => τ).map
-        (fun y' n => y' (e.symm n).1.1 (e.symm n).1.2) = infinitePi fun _ : ℕ => τ := by
+/-- Re-enumerating the restriction of an iterated i.i.d. array (indexed by any `ι × κ`) by a
+bijection `A ≃ ι'` gives an i.i.d. family indexed by `ι'`. -/
+theorem map_infinitePi_infinitePi_restrict_equiv {ι κ ι' : Type*} (τ : Measure T)
+    [IsProbabilityMeasure τ] (A : Set (ι × κ)) (e : A ≃ ι') :
+    (infinitePi fun _ : ι => infinitePi fun _ : κ => τ).map
+        (fun y' n => y' (e.symm n).1.1 (e.symm n).1.2) = infinitePi fun _ : ι' => τ := by
   have h1 := map_infinitePi_infinitePi_restrict τ A
-  have h2 := infinitePi_map_piCongrLeft (X := fun _ : ℕ => T) (fun _ => τ) e
-  have hm1 : Measurable (fun y' : ℕ → ℕ → T => fun a : A => y' a.1.1 a.1.2) :=
+  have h2 := infinitePi_map_piCongrLeft (X := fun _ : ι' => T) (fun _ => τ) e
+  have hm1 : Measurable (fun y' : ι → κ → T => fun a : A => y' a.1.1 a.1.2) :=
     measurable_pi_iff.2 fun a => (measurable_pi_apply _).comp (measurable_pi_apply _)
-  calc (infinitePi fun _ : ℕ => infinitePi fun _ : ℕ => τ).map
+  calc (infinitePi fun _ : ι => infinitePi fun _ : κ => τ).map
         (fun y' n => y' (e.symm n).1.1 (e.symm n).1.2)
-      = (Measure.map (MeasurableEquiv.piCongrLeft (fun _ : ℕ => T) e)
-          ((infinitePi fun _ : ℕ => infinitePi fun _ : ℕ => τ).map
+      = (Measure.map (MeasurableEquiv.piCongrLeft (fun _ : ι' => T) e)
+          ((infinitePi fun _ : ι => infinitePi fun _ : κ => τ).map
             (fun y' (a : A) => y' a.1.1 a.1.2))) := by
-        rw [Measure.map_map (MeasurableEquiv.piCongrLeft (fun _ : ℕ => T) e).measurable hm1]
+        rw [Measure.map_map (MeasurableEquiv.piCongrLeft (fun _ : ι' => T) e).measurable hm1]
         congr 1
         funext y' n
         simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
-    _ = infinitePi fun _ : ℕ => τ := by rw [h1]; exact h2
+    _ = infinitePi fun _ : ι' => τ := by rw [h1]; exact h2
 
 end MeasureTheory.Measure

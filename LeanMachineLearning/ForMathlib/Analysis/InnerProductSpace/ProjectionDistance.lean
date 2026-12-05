@@ -35,11 +35,11 @@ parameter, so is the distance, being a countable infimum.
 open MeasureTheory Set
 open scoped RealInnerProductSpace
 
+/-- An infimum over the range of `f` is the infimum over the domain; a restatement of Mathlib's
+`iInf_range'`. -/
 theorem ciInf_range_subtype {α β γ : Type*} [ConditionallyCompleteLattice γ] (f : α → β)
-    (g : β → γ) : ⨅ y : range f, g y = ⨅ a, g (f a) := by
-  rw [← sInf_range, ← sInf_range]
-  congr 1
-  exact Set.ext fun z => ⟨fun ⟨⟨_, a, rfl⟩, h⟩ => ⟨a, h⟩, fun ⟨a, h⟩ => ⟨⟨f a, a, rfl⟩, h⟩⟩
+    (g : β → γ) : ⨅ y : range f, g y = ⨅ a, g (f a) :=
+  iInf_range' g f
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*} [Fintype ι]
 

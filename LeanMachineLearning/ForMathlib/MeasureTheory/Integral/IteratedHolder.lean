@@ -102,9 +102,10 @@ theorem integral_integral_mul_le_Lp_mul_Lq_of_memLp {Ω Z : Type*} [MeasurableSp
           (hb0.mono fun g h => by simp only [one_div, Real.rpow_inv_rpow h hr.ne'])
         rw [e1, e2]
 
-/-- **Hölder's inequality for an iterated average** over a finite state space. -/
+/-- **Hölder's inequality for an iterated average** over a finite state space. The outer measure
+need only be finite. -/
 theorem integral_integral_mul_le_Lp_mul_Lq {Ω Z : Type*} [MeasurableSpace Ω] [MeasurableSpace Z]
-    [Finite Z] [DiscreteMeasurableSpace Z] (μ : Measure Ω) [IsProbabilityMeasure μ]
+    [Finite Z] [DiscreteMeasurableSpace Z] (μ : Measure Ω) [IsFiniteMeasure μ]
     (κ : Ω → Measure Z) [∀ g, IsProbabilityMeasure (κ g)] {p r : ℝ} (hpr : p.HolderConjugate r)
     {A B : Z → ℝ} (hA : ∀ z, 0 ≤ A z) (hB : ∀ z, 0 ≤ B z)
     (hmA : AEStronglyMeasurable (fun g => ∫ z, A z ^ p ∂κ g) μ)

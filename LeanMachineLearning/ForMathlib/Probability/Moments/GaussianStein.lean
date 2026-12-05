@@ -541,26 +541,29 @@ theorem exp_sum_mul_abs_mulVec_le (A : Matrix κ ι ℝ) (c : κ → ℝ) (ξ : 
       (sum_mul_abs_mulVec_le A (fun l => abs_nonneg (c l)) ξ)
 
 omit [DecidableEq ι] in
-/-- A function with `|F y| ≤ C exp (∑ l, c l |y l|)`, composed with a linear map, is integrable
-against i.i.d. standard Gaussians. -/
-theorem integrable_comp_mulVec_of_exp_sum_growth (A : Matrix κ ι ℝ) {F : (κ → ℝ) → ℝ}
+/-- A function with `‖F y‖ ≤ C exp (∑ l, c l |y l|)`, composed with a linear map, is integrable
+against i.i.d. standard Gaussians. `F` may take values in any normed group. -/
+theorem integrable_comp_mulVec_of_exp_sum_growth {E : Type*} [NormedAddCommGroup E]
+    (A : Matrix κ ι ℝ) {F : (κ → ℝ) → E}
     (hFm : AEStronglyMeasurable (fun ξ => F (A *ᵥ ξ))
       (Measure.pi fun _ : ι => gaussianReal 0 1))
-    {C : ℝ} {c : κ → ℝ} (hF : ∀ y, |F y| ≤ C * Real.exp (∑ l, c l * |y l|)) :
+    {C : ℝ} {c : κ → ℝ} (hF : ∀ y, ‖F y‖ ≤ C * Real.exp (∑ l, c l * |y l|)) :
     Integrable (fun ξ => F (A *ᵥ ξ)) (Measure.pi fun _ : ι => gaussianReal 0 1) := by
   have hC : 0 ≤ C := by
-    have := (abs_nonneg (F 0)).trans (hF 0)
+    have := (norm_nonneg (F 0)).trans (hF 0)
     exact nonneg_of_mul_nonneg_left this (Real.exp_pos _)
   refine Integrable.mono' ((integrable_exp_sum_mul_abs_pi_stdGaussian
     fun k => ∑ l, |c l| * |A l k|).const_mul C) hFm (Eventually.of_forall fun ξ => ?_)
-  rw [Real.norm_eq_abs]
   exact (hF _).trans (mul_le_mul_of_nonneg_left (exp_sum_mul_abs_mulVec_le A c ξ) hC)
 
 omit [DecidableEq ι] in
 /-- A measurable function of exponential growth in `‖y‖₁`, composed with a linear map, is
-integrable against i.i.d. standard Gaussians. -/
-theorem integrable_comp_mulVec_of_exp_l1_growth (A : Matrix κ ι ℝ) {F : (κ → ℝ) → ℝ}
-    (hFm : Measurable F) {C c : ℝ} (hF : ∀ y, |F y| ≤ C * Real.exp (c * ∑ l, |y l|)) :
+integrable against i.i.d. standard Gaussians. `F` may take values in any second-countable
+normed group. -/
+theorem integrable_comp_mulVec_of_exp_l1_growth {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] (A : Matrix κ ι ℝ)
+    {F : (κ → ℝ) → E}
+    (hFm : Measurable F) {C c : ℝ} (hF : ∀ y, ‖F y‖ ≤ C * Real.exp (c * ∑ l, |y l|)) :
     Integrable (fun ξ => F (A *ᵥ ξ)) (Measure.pi fun _ : ι => gaussianReal 0 1) :=
   integrable_comp_mulVec_of_exp_sum_growth A (c := fun _ => c)
     (hFm.comp (by fun_prop)).aestronglyMeasurable
@@ -659,7 +662,7 @@ theorem integral_mulVec_mul_comp_mulVec_eq_sum_of_exp_sum_growth (A : Matrix κ 
   have hFm : AEStronglyMeasurable (fun ξ => F (A *ᵥ ξ)) π :=
     (hF.continuous.comp L.continuous).aestronglyMeasurable
   have hint' : ∀ l, Integrable (fun ξ => fderiv ℝ F (A *ᵥ ξ) (Pi.single l 1)) π := fun l =>
-    integrable_comp_mulVec_of_exp_sum_growth A
+    integrable_comp_mulVec_of_exp_sum_growth A (F := fun y => fderiv ℝ F y (Pi.single l 1))
       ((measurable_fderiv_apply_const ℝ F _).comp L.continuous.measurable).aestronglyMeasurable
       (hFg' l)
   have hsum : ∀ (w : κ → ℝ) (y : κ → ℝ),

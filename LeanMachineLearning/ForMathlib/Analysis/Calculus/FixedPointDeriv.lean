@@ -27,11 +27,13 @@ open Filter Set
 open scoped Topology
 
 /-- **Squeeze into `[0, ∞)`:** if `0 ≤ f ≤ g` eventually along `l` and `g → 0`, then `f` tends
-to `0` within `[0, ∞)`. -/
-theorem tendsto_nhdsGE_zero_of_le {α : Type*} {l : Filter α} {f g : α → ℝ}
+to `0` within `[0, ∞)`. Valid in any linearly ordered space with the order topology. -/
+theorem tendsto_nhdsGE_zero_of_le {α R : Type*} [TopologicalSpace R] [LinearOrder R]
+    [OrderTopology R] [Zero R] {l : Filter α} {f g : α → R}
     (h0 : ∀ᶠ x in l, 0 ≤ f x) (hle : ∀ᶠ x in l, f x ≤ g x) (hg : Tendsto g l (𝓝 0)) :
     Tendsto f l (𝓝[≥] 0) :=
-  tendsto_nhdsWithin_iff.2 ⟨squeeze_zero' h0 hle hg, h0⟩
+  tendsto_nhdsWithin_iff.2
+    ⟨tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hg h0 hle, h0⟩
 
 /-- **Right-hand limit at `0` within `[0, ∞)` from a linear upper bound:** if `0 ≤ f a` and
 `f a ≤ C * a` on `[0, δ)` (`δ > 0`), then `f` tends to `0` in `𝓝[≥] 0` as `a → 0⁺`. -/

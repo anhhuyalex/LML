@@ -28,9 +28,10 @@ open scoped RealInnerProductSpace
 
 namespace ProbabilityTheory
 
-/-- **Square of a sum.** `(∑ xₖ)² = ∑ xₖ² + 2 ∑_{|S| = 2} ∏_{k ∈ S} xₖ`. -/
-theorem sq_sum_eq_sum_sq_add_two_mul_sum_powersetCard_two {ι : Type*} (s : Finset ι)
-    (x : ι → ℝ) :
+/-- **Square of a sum.** `(∑ xₖ)² = ∑ xₖ² + 2 ∑_{|S| = 2} ∏_{k ∈ S} xₖ`, in any commutative
+semiring. -/
+theorem sq_sum_eq_sum_sq_add_two_mul_sum_powersetCard_two {ι R : Type*} [CommSemiring R]
+    (s : Finset ι) (x : ι → R) :
     (∑ k ∈ s, x k) ^ 2 = ∑ k ∈ s, x k ^ 2 + 2 * ∑ S ∈ powersetCard 2 s, ∏ k ∈ S, x k := by
   classical
   induction s using Finset.induction_on with
@@ -53,16 +54,19 @@ theorem sq_sum_eq_sum_sq_add_two_mul_sum_powersetCard_two {ι : Type*} (s : Fins
         simpa [erase_insert haS, erase_insert haT] using congrArg (fun U => U.erase a) hST
     rw [show (2 : ℕ) = 1 + 1 from rfl, powersetCard_succ_insert ha, sum_union hdisj, himg,
       sum_insert ha, sum_insert ha]
-    have := ih
     rw [show (1 + 1 : ℕ) = 2 from rfl] at *
-    nlinarith [this]
+    rw [add_sq, ih]
+    ring
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-/-- Integration against the uniform product measure on `{±1}^κ` is the finite average. -/
-theorem integral_pi_uniformOn_units_eq_expect (f : (κ → ℤˣ) → ℝ) :
+/-- Integration against the uniform product measure on `{±1}^κ` is the finite average, for
+functions valued in any `RCLike` field. -/
+theorem integral_pi_uniformOn_units_eq_expect {𝕜 : Type*} [RCLike 𝕜] (f : (κ → ℤˣ) → 𝕜) :
     ∫ u, f u ∂(Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) = univ.expect f := by
-  rw [integral_pi_uniformOn_univ, Fintype.expect_eq_sum_div_card, smul_eq_mul, inv_mul_eq_div]
+  rw [integral_pi_uniformOn_univ, Fintype.expect_eq_sum_div_card, RCLike.real_smul_eq_coe_mul]
+  push_cast
+  rw [inv_mul_eq_div]
 
 omit [DecidableEq κ] in
 /-- **Orthogonality of uniform signs.** For uniform signs `u` and vectors `v_k` in a real inner

@@ -74,8 +74,10 @@ theorem map_inner_stdGaussian_eq_map_mul (a : E) :
   · ext
     simp
 
-/-- Integrals of functions of `⟪a, g⟫` under `stdGaussian E` reduce to the real law. -/
-theorem integral_comp_inner_stdGaussian (a : E) {f : ℝ → ℝ} (hf : AEStronglyMeasurable f
+/-- Integrals of functions of `⟪a, g⟫` under `stdGaussian E` reduce to the real law; the
+function is valued in any real normed space. -/
+theorem integral_comp_inner_stdGaussian {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (a : E) {f : ℝ → F} (hf : AEStronglyMeasurable f
     ((gaussianReal 0 1).map (fun y => ‖a‖ * y))) :
     ∫ g, f ⟪a, g⟫ ∂stdGaussian E = ∫ y, f (‖a‖ * y) ∂gaussianReal 0 1 := by
   rw [← integral_map (φ := fun y : ℝ => ‖a‖ * y) (by fun_prop) hf,

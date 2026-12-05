@@ -19,6 +19,8 @@ parameter of the energy.
 ## Main statements
 
 * `MeasureTheory.replicaDiff_finsetSum_of_confining`: additivity in the one-replica observable.
+* `MeasureTheory.norm_integral_pi_tilted_le_of_confining`: a replica average of polynomial growth
+  is bounded by a power of one moment of the Gibbs measure.
 * `MeasureTheory.abs_replicaDiff_le_of_confining`,
   `MeasureTheory.abs_replicaPairAverage_le_of_confining`: bounds by one moment of the Gibbs
   measure.
@@ -81,12 +83,14 @@ theorem replicaDiff_finsetSum_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → 
     Finset.sum_sub_distrib]
   rw [Finset.sum_comm]
 
-/-- A replica observable of polynomial growth is bounded in mean by a power of the corresponding
-one-replica moment. No measurability of the observable is needed. -/
-theorem abs_integral_pi_tilted_le_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ}
+/-- A replica observable of polynomial growth, valued in any real normed space, is bounded in
+mean by a power of the corresponding one-replica moment. No measurability of the observable is
+needed. -/
+theorem norm_integral_pi_tilted_le_of_confining {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ}
     (he : Measurable e) {A B : ℝ} (hconf : ∀ x, e x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
-    {Ψ : (R → E) → ℝ} {C : ℝ} {m : ℕ} (hΨb : ∀ σ, |Ψ σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) :
-    |∫ σ, Ψ σ ∂(Measure.pi fun _ : R => μ.tilted e)| ≤
+    {Ψ : (R → E) → V} {C : ℝ} {m : ℕ} (hΨb : ∀ σ, ‖Ψ σ‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) :
+    ‖∫ σ, Ψ σ ∂(Measure.pi fun _ : R => μ.tilted e)‖ ≤
       C * (∫ x, (1 + ‖x‖) ^ m ∂(μ.tilted e)) ^ Fintype.card R := by
   have : IsProbabilityMeasure (μ.tilted e) :=
     isProbabilityMeasure_tilted (integrable_exp_of_confining (μ := μ) hκ he hconf)
@@ -99,10 +103,18 @@ theorem abs_integral_pi_tilted_le_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E 
       rw [one_mul, Real.norm_of_nonneg (Finset.prod_nonneg fun _ _ => by positivity)]
   have hpow := integral_fintype_prod_eq_pow (ι := R) (μ := μ.tilted e)
     (fun x : E => (1 + ‖x‖) ^ m)
-  rw [← hpow, ← integral_const_mul, ← Real.norm_eq_abs]
-  exact norm_integral_le_of_norm_le (hprod.const_mul C) (ae_of_all _ fun σ => by
-    rw [Real.norm_eq_abs]
-    exact hΨb σ)
+  rw [← hpow, ← integral_const_mul]
+  exact norm_integral_le_of_norm_le (hprod.const_mul C) (ae_of_all _ hΨb)
+
+/-- A replica observable of polynomial growth is bounded in mean by a power of the corresponding
+one-replica moment. No measurability of the observable is needed. -/
+theorem abs_integral_pi_tilted_le_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ}
+    (he : Measurable e) {A B : ℝ} (hconf : ∀ x, e x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
+    {Ψ : (R → E) → ℝ} {C : ℝ} {m : ℕ} (hΨb : ∀ σ, |Ψ σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) :
+    |∫ σ, Ψ σ ∂(Measure.pi fun _ : R => μ.tilted e)| ≤
+      C * (∫ x, (1 + ‖x‖) ^ m ∂(μ.tilted e)) ^ Fintype.card R := by
+  simpa only [Real.norm_eq_abs] using norm_integral_pi_tilted_le_of_confining (μ := μ) hκ he
+    hconf (Ψ := Ψ) (by simpa only [Real.norm_eq_abs] using hΨb)
 
 /-- The replica difference of polynomially growing observables is controlled by one moment of
 the Gibbs measure. -/

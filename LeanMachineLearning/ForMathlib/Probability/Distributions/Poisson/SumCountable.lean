@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 
 /-!
 # Sums of Poisson random variables
@@ -38,17 +39,17 @@ theorem hasSum_natCast_poissonMeasure (r : ℝ≥0) :
     ring
   · simp
 
-/-- The mean of a Poisson random variable with rate `r` is `r`. -/
+/-- The mean of a Poisson random variable with rate `r` is `r` (a restatement of
+`ProbabilityTheory.integral_id_poissonMeasure`). -/
 theorem integral_natCast_poissonMeasure (r : ℝ≥0) :
-    ∫ n : ℕ, (n : ℝ) ∂Po(r) = r := by
-  rw [integral_poissonMeasure]
-  exact (hasSum_natCast_poissonMeasure r).tsum_eq
+    ∫ n : ℕ, (n : ℝ) ∂Po(r) = r :=
+  integral_id_poissonMeasure r
 
-/-- The natural-number embedding is integrable under every Poisson law. -/
+/-- The natural-number embedding is integrable under every Poisson law (a restatement of
+`ProbabilityTheory.integrable_id_poissonMeasure`). -/
 theorem integrable_natCast_poissonMeasure (r : ℝ≥0) :
-    Integrable (fun n : ℕ => (n : ℝ)) Po(r) := by
-  rw [integrable_poissonMeasure_iff]
-  simpa only [Real.norm_natCast] using (hasSum_natCast_poissonMeasure r).summable
+    Integrable (fun n : ℕ => (n : ℝ)) Po(r) :=
+  integrable_id_poissonMeasure r
 
 /-- The mean of a Poisson law with rate `r`, as an extended nonnegative integral. -/
 theorem lintegral_natCast_poissonMeasure (r : ℝ≥0) :
@@ -95,23 +96,16 @@ theorem ae_summable_natCast_of_hasLaw_poissonMeasure [Countable ι] {X : ι → 
   rw [show (fun i => ∫ ω, (X i ω : ℝ) ∂P) = fun i => (r i : ℝ) by ext i; exact hmean i]
   exact_mod_cast hr
 
-/-- A natural-number series that is summable in `ℝ` is summable in `ℕ`: its terms eventually
-vanish. -/
-theorem summable_of_summable_natCast {f : ℕ → ℕ} (hf : Summable fun i => (f i : ℝ)) :
+/-- A natural-number family, over any index type, that is summable in `ℝ` is summable in `ℕ`:
+all but finitely many of its terms vanish. -/
+theorem summable_of_summable_natCast {f : ι → ℕ} (hf : Summable fun i => (f i : ℝ)) :
     Summable f := by
-  have hlim := hf.tendsto_atTop_zero
-  rw [Metric.tendsto_atTop] at hlim
-  obtain ⟨N, hN⟩ := hlim 1 zero_lt_one
-  have hzero : ∀ i ≥ N, f i = 0 := by
-    intro i hi
-    have hlt : (f i : ℝ) < 1 := by simpa [Real.dist_eq] using hN i hi
-    by_contra hne
-    exact (not_lt_of_ge (show (1 : ℝ) ≤ f i by
-      exact_mod_cast Nat.one_le_iff_ne_zero.2 hne)) hlt
   apply summable_of_hasFiniteSupport
-  exact Set.Finite.subset (Set.finite_Iio N) fun i hi => by
-    by_contra hnot
-    exact hi (hzero i (Nat.le_of_not_gt hnot))
+  have h := hf.tendsto_cofinite_zero.eventually (Metric.ball_mem_nhds (0 : ℝ) one_pos)
+  refine (Filter.eventually_cofinite.1 h).subset fun i hi => ?_
+  simp only [Set.mem_ofPred_eq, Real.dist_eq, sub_zero, not_lt]
+  rw [abs_of_nonneg (Nat.cast_nonneg _)]
+  exact_mod_cast Nat.one_le_iff_ne_zero.2 hi
 
 /-- A natural-number series is bounded by `k` exactly when all its partial sums are. -/
 private lemma tsum_le_iff_forall_sum_range_le {f : ℕ → ℕ} (hf : Summable fun i => (f i : ℝ))

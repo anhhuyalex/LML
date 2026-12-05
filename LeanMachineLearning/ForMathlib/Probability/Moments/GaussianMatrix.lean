@@ -127,15 +127,17 @@ theorem integral_gaussianInit_entry_mul_entry [DecidableEq ι] [DecidableEq κ] 
         integral_gaussianInit_entry i k, zero_mul]
 
 /-- The rank-one weight `u vᵀ` turns the trace form into the bilinear form `u ⬝ᵥ (M v)`:
-`u ⬝ᵥ (M v) = ∑ᵢⱼ (u vᵀ)ᵢⱼ Mᵢⱼ`. -/
-lemma dotProduct_mulVec_eq_sum_vecMulVec (u : ι → ℝ) (v : κ → ℝ) (M : Matrix ι κ ℝ) :
+`u ⬝ᵥ (M v) = ∑ᵢⱼ (u vᵀ)ᵢⱼ Mᵢⱼ`, over any commutative semiring. -/
+lemma dotProduct_mulVec_eq_sum_vecMulVec {R : Type*} [CommSemiring R] (u : ι → R) (v : κ → R)
+    (M : Matrix ι κ R) :
     u ⬝ᵥ (M *ᵥ v) = ∑ i, ∑ j, Matrix.vecMulVec u v i j * M i j := by
   simp only [dotProduct, mulVec, vecMulVec_apply, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
-/-- A linear form `u ⬝ᵥ (G v)` of a standard Gaussian matrix `G` is the finite combination
-`∑ᵢⱼ uᵢ vⱼ Gᵢⱼ` of its coordinates. -/
-lemma dotProduct_mulVec_of_eq_sum (u : ι → ℝ) (v : κ → ℝ) (G : ι → κ → ℝ) :
+/-- A linear form `u ⬝ᵥ (G v)` of a matrix `G` is the finite combination `∑ᵢⱼ uᵢ vⱼ Gᵢⱼ` of its
+coordinates, over any commutative semiring. -/
+lemma dotProduct_mulVec_of_eq_sum {R : Type*} [CommSemiring R] (u : ι → R) (v : κ → R)
+    (G : ι → κ → R) :
     u ⬝ᵥ (Matrix.of G *ᵥ v) = ∑ i, ∑ j, (u i * v j) * G i j := by
   simpa only [vecMulVec_apply, Matrix.of_apply] using
     dotProduct_mulVec_eq_sum_vecMulVec u v (Matrix.of G)

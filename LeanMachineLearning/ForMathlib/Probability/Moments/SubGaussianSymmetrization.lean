@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -28,6 +30,7 @@ variance bound.
 Two centering bounds go the other way: from a bound around an arbitrary number `m` (for instance a
 median) to a bound around the mean.
 
+* `integral_norm_sub_integral_pow_le`: `𝔼 ‖f - 𝔼 f‖ ^ p ≤ 2 ^ p 𝔼 ‖f - m‖ ^ p` in a Banach space;
 * `integral_sub_integral_pow_two_mul_le`:
   `𝔼 (f - 𝔼 f) ^ (2 k) ≤ 2 ^ (2 k) 𝔼 (f - m) ^ (2 k)`.
 * `integral_exp_mul_sq_sub_integral_le`:
@@ -43,18 +46,7 @@ namespace ProbabilityTheory
 
 /-- `u² ≤ exp u + exp (-u) - 2`, i.e. `cosh u - 1 ≥ u² / 2`. -/
 theorem sq_le_exp_add_exp_neg_sub_two (u : ℝ) : u ^ 2 ≤ Real.exp u + Real.exp (-u) - 2 := by
-  have h : Real.cosh u = 1 + 2 * Real.sinh (u / 2) ^ 2 := by
-    have := Real.cosh_two_mul (u / 2)
-    have h2 := Real.cosh_sq (u / 2)
-    rw [show 2 * (u / 2) = u by ring] at this
-    nlinarith
-  have hs : (u / 2) ^ 2 ≤ Real.sinh (u / 2) ^ 2 := by
-    rcases le_total 0 u with hu | hu
-    · exact pow_le_pow_left₀ (by linarith) (Real.self_le_sinh_iff.2 (by linarith)) 2
-    · have := Real.sinh_le_self_iff.2 (show u / 2 ≤ 0 by linarith)
-      nlinarith
-  have h3 := Real.cosh_eq u
-  nlinarith
+  linarith [Real.one_add_sq_div_two_le_cosh u, Real.cosh_eq u]
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
 
@@ -158,24 +150,21 @@ theorem hasSubgaussianMGF_sub_integral_of_integral_exp_sub_le {F : Ω → ℝ}
             (fun ω => Real.exp (-t * F ω))).symm
       _ ≤ Real.exp (c * t ^ 2 / 2) := h t
 
-/-- **Centering at the mean costs a factor `2 ^ (2 k)`** (Talagrand, Eq. (3.22)):
-`𝔼 (f - 𝔼 f) ^ (2 k) ≤ 2 ^ (2 k) 𝔼 (f - m) ^ (2 k)` for every number `m`. -/
-theorem integral_sub_integral_pow_two_mul_le {f : Ω → ℝ} (hf : AEStronglyMeasurable f μ) {m : ℝ}
-    {k : ℕ} (hint : Integrable (fun ω => (f ω - m) ^ (2 * k)) μ) :
-    Integrable (fun ω => (f ω - ∫ ω', f ω' ∂μ) ^ (2 * k)) μ ∧
-      ∫ ω, (f ω - ∫ ω', f ω' ∂μ) ^ (2 * k) ∂μ ≤
-        2 ^ (2 * k) * ∫ ω, (f ω - m) ^ (2 * k) ∂μ := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
+/-- **Centering at the mean costs a factor `2 ^ p`**, for `f` valued in a real Banach space:
+`𝔼 ‖f - 𝔼 f‖ ^ p ≤ 2 ^ p 𝔼 ‖f - m‖ ^ p` for every vector `m` and every `p : ℕ`. -/
+theorem integral_norm_sub_integral_pow_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f : Ω → E} (hf : AEStronglyMeasurable f μ) {m : E} {p : ℕ}
+    (hint : Integrable (fun ω => ‖f ω - m‖ ^ p) μ) :
+    Integrable (fun ω => ‖f ω - ∫ ω', f ω' ∂μ‖ ^ p) μ ∧
+      ∫ ω, ‖f ω - ∫ ω', f ω' ∂μ‖ ^ p ∂μ ≤ 2 ^ p * ∫ ω, ‖f ω - m‖ ^ p ∂μ := by
+  rcases eq_or_ne p 0 with rfl | hp
   · simp
-  have heven : Even (2 * k) := even_two_mul k
-  set g : Ω → ℝ := fun ω => f ω - m with hg
+  set g : Ω → E := fun ω => f ω - m with hg
   have hgm : AEStronglyMeasurable g μ := hf.sub aestronglyMeasurable_const
-  have hgi : Integrable g μ := by
-    refine Integrable.mono' (hint.add (integrable_const 1)) hgm (ae_of_all _ fun ω => ?_)
-    rw [Real.norm_eq_abs, Pi.add_apply, ← heven.pow_abs]
-    rcases le_total |g ω| 1 with h | h
-    · linarith [pow_nonneg (abs_nonneg (g ω)) (2 * k)]
-    · linarith [le_self_pow₀ h (show 2 * k ≠ 0 by omega)]
+  have hgmem : MemLp g p μ :=
+    (integrable_norm_rpow_iff hgm (by exact_mod_cast hp) (by simp)).1
+      (by simpa only [ENNReal.toReal_natCast, Real.rpow_natCast] using hint)
+  have hgi : Integrable g μ := hgmem.integrable (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hp)
   have hfi : Integrable f μ :=
     (hgi.add (integrable_const m)).congr (ae_of_all _ fun ω => by simp [hg])
   set e := ∫ ω, g ω ∂μ with he
@@ -183,30 +172,41 @@ theorem integral_sub_integral_pow_two_mul_le {f : Ω → ℝ} (hf : AEStronglyMe
     have : e = (∫ ω', f ω' ∂μ) - m := by
       rw [he, integral_sub hfi (integrable_const m), integral_const, probReal_univ, one_smul]
     simp only [hg, this]
-    ring
-  have hJ : e ^ (2 * k) ≤ ∫ ω, g ω ^ (2 * k) ∂μ :=
-    ConvexOn.map_integral_le (heven.convexOn_pow (𝕜 := ℝ)) (continuous_pow _).continuousOn
-      isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _) hgi hint
-  have hpt : ∀ ω, (g ω - e) ^ (2 * k) ≤ 2 ^ (2 * k - 1) * (g ω ^ (2 * k) + e ^ (2 * k)) :=
-    fun ω => by
-      rw [← heven.pow_abs (g ω - e), ← heven.pow_abs (g ω), ← heven.pow_abs e]
-      exact (pow_le_pow_left₀ (abs_nonneg _) (abs_sub _ _) _).trans
-        (add_pow_le (abs_nonneg _) (abs_nonneg _) _)
-  have hdom : Integrable (fun ω => 2 ^ (2 * k - 1) * (g ω ^ (2 * k) + e ^ (2 * k))) μ :=
+    abel
+  have hJ : ‖e‖ ^ p ≤ ∫ ω, ‖g ω‖ ^ p ∂μ := by
+    have h := norm_integral_rpow_le_integral_norm_rpow (μ := μ)
+      (p := (p : ENNReal)) (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hp) (by simp) hgmem
+    simpa only [ENNReal.toReal_natCast, Real.rpow_natCast] using h
+  have hpt : ∀ ω, ‖g ω - e‖ ^ p ≤ 2 ^ (p - 1) * (‖g ω‖ ^ p + ‖e‖ ^ p) := fun ω =>
+    (pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le _ _) _).trans
+      (add_pow_le (norm_nonneg _) (norm_nonneg _) _)
+  have hdom : Integrable (fun ω => 2 ^ (p - 1) * (‖g ω‖ ^ p + ‖e‖ ^ p)) μ :=
     (hint.add (integrable_const _)).const_mul _
-  have hi : Integrable (fun ω => (g ω - e) ^ (2 * k)) μ := by
-    refine Integrable.mono' hdom ((continuous_pow _).comp_aestronglyMeasurable
-      (hgm.sub aestronglyMeasurable_const)) (ae_of_all _ fun ω => ?_)
-    rw [Real.norm_of_nonneg (heven.pow_nonneg _)]
+  have hi : Integrable (fun ω => ‖g ω - e‖ ^ p) μ := by
+    refine Integrable.mono' hdom ((hgm.sub aestronglyMeasurable_const).norm.pow p)
+      (ae_of_all _ fun ω => ?_)
+    rw [Real.norm_of_nonneg (by positivity)]
     exact hpt ω
   simp only [hmean]
   refine ⟨hi, (integral_mono hi hdom hpt).trans ?_⟩
   rw [integral_const_mul, integral_add hint (integrable_const _), integral_const, probReal_univ,
     one_smul]
-  have h2 : (2 : ℝ) ^ (2 * k) = 2 ^ (2 * k - 1) * 2 := by
+  have h2 : (2 : ℝ) ^ p = 2 ^ (p - 1) * 2 := by
     rw [← pow_succ]; congr 1; omega
   rw [h2, mul_assoc]
   exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+
+/-- **Centering at the mean costs a factor `2 ^ (2 k)`** (Talagrand, Eq. (3.22)):
+`𝔼 (f - 𝔼 f) ^ (2 k) ≤ 2 ^ (2 k) 𝔼 (f - m) ^ (2 k)` for every number `m`. Real even-power case
+of `integral_norm_sub_integral_pow_le`. -/
+theorem integral_sub_integral_pow_two_mul_le {f : Ω → ℝ} (hf : AEStronglyMeasurable f μ) {m : ℝ}
+    {k : ℕ} (hint : Integrable (fun ω => (f ω - m) ^ (2 * k)) μ) :
+    Integrable (fun ω => (f ω - ∫ ω', f ω' ∂μ) ^ (2 * k)) μ ∧
+      ∫ ω, (f ω - ∫ ω', f ω' ∂μ) ^ (2 * k) ∂μ ≤
+        2 ^ (2 * k) * ∫ ω, (f ω - m) ^ (2 * k) ∂μ := by
+  have heven : Even (2 * k) := even_two_mul k
+  simpa only [Real.norm_eq_abs, heven.pow_abs] using integral_norm_sub_integral_pow_le hf
+    (p := 2 * k) (by simpa only [Real.norm_eq_abs, heven.pow_abs] using hint)
 
 /-- **Exponential square integrability centered at the mean**: if `exp (c (f - m)²)` is
 integrable for some number `m` and `c > 0`, then

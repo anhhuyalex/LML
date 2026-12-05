@@ -14,7 +14,8 @@ import Mathlib.Probability.Independence.Basic
 
 * `MeasurePreserving.integral_comp_of_aestronglyMeasurable`: `∫ g (f x) dμ = ∫ g dν` for a
   measure preserving `f`, without a measurable embedding.
-* `integral_comp_eq_of_perm_equivariant`: if every permutation of the index set is implemented by
+* `integral_comp_eq_of_perm_equivariant_of_stronglyMeasurable`,
+  `integral_comp_eq_of_perm_equivariant`: if every permutation of the index set is implemented by
   a measure preserving map of the base space, `F_i ∘ φ = F_{π i}`, then `𝔼 G(F_i)` does not
   depend on `i` (the "symmetry between sites" step of Talagrand's Corollary 1.7.8).
 -/
@@ -64,18 +65,34 @@ theorem integral_integral_pi_comp_eq_of_measurePreserving
   exact (hp.integral_comp (MeasurableEquiv.piCongrRight π).measurableEmbedding F).symm
 
 /-- **Exchangeability.**  If for every permutation `π` of the index type there is a measure
-preserving `φ` with `F i (φ ω) = F (π i) ω`, then `∫ G (F i)` is the same for all `i`. -/
-theorem integral_comp_eq_of_perm_equivariant {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    (F : ι → Ω → ℝ) (hF : ∀ i, Measurable (F i)) {G : ℝ → ℝ}
-    (hG : Measurable G)
+preserving `φ` with `F i (φ ω) = F (π i) ω`, then `∫ G (F i)` is the same for all `i`. The
+observables `F i` take values in any measurable space and `G` is a strongly measurable function
+into any real normed space. -/
+theorem integral_comp_eq_of_perm_equivariant_of_stronglyMeasurable {Ω ι β E : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace β] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {P : Measure Ω} (F : ι → Ω → β) (hF : ∀ i, Measurable (F i)) {G : β → E}
+    (hG : StronglyMeasurable G)
     (hsymm : ∀ π : Equiv.Perm ι, ∃ φ : Ω → Ω, MeasurePreserving φ P P ∧
       ∀ i ω, F i (φ ω) = F (π i) ω) (i j : ι) :
     ∫ ω, G (F i ω) ∂P = ∫ ω, G (F j ω) ∂P := by
   classical
   obtain ⟨φ, hφ, hφF⟩ := hsymm (Equiv.swap j i)
   refine (integral_comp_eq_of_measurePreserving_ae_eq (X := F j) (Y := F i) (G := G) hφ
-    (ae_of_all _ fun ω => ?_) (hG.comp (hF j)).aestronglyMeasurable).symm
+    (ae_of_all _ fun ω => ?_) (hG.comp_measurable (hF j)).aestronglyMeasurable).symm
   rw [hφF, Equiv.swap_apply_left]
+
+/-- **Exchangeability.**  If for every permutation `π` of the index type there is a measure
+preserving `φ` with `F i (φ ω) = F (π i) ω`, then `∫ G (F i)` is the same for all `i`. The
+observables `F i` take values in any measurable space; see
+`integral_comp_eq_of_perm_equivariant_of_stronglyMeasurable` for vector-valued `G`. -/
+theorem integral_comp_eq_of_perm_equivariant {Ω ι β : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace β] {P : Measure Ω}
+    (F : ι → Ω → β) (hF : ∀ i, Measurable (F i)) {G : β → ℝ}
+    (hG : Measurable G)
+    (hsymm : ∀ π : Equiv.Perm ι, ∃ φ : Ω → Ω, MeasurePreserving φ P P ∧
+      ∀ i ω, F i (φ ω) = F (π i) ω) (i j : ι) :
+    ∫ ω, G (F i ω) ∂P = ∫ ω, G (F j ω) ∂P :=
+  integral_comp_eq_of_perm_equivariant_of_stronglyMeasurable F hF hG.stronglyMeasurable hsymm i j
 
 /-- Two distinct coordinates of a product probability measure have the product law. The
 measures and the state spaces can depend on the coordinate. -/
@@ -93,10 +110,11 @@ theorem measurePreserving_eval_pair {ι : Type*} [Fintype ι] {X : ι → Type*}
     (measurePreserving_eval μ i).map_eq, (measurePreserving_eval μ j).map_eq]
 
 /-- The integral of an almost everywhere strongly measurable function of two distinct
-replicas agrees with its integral under the product law. -/
-theorem integral_pi_pair_eq_prod_of_aestronglyMeasurable {α J : Type*}
-    [MeasurableSpace α] [Fintype J] (ν : Measure α) [IsProbabilityMeasure ν] {x y : J} (hxy : x ≠ y)
-    (φ : α → α → ℝ) (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
+replicas, valued in any real normed space, agrees with its integral under the product law. -/
+theorem integral_pi_pair_eq_prod_of_aestronglyMeasurable {α J E : Type*}
+    [MeasurableSpace α] [Fintype J] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (ν : Measure α) [IsProbabilityMeasure ν] {x y : J} (hxy : x ≠ y)
+    (φ : α → α → E) (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
     ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
       ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
   exact (measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ

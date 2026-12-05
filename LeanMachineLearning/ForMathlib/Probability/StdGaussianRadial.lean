@@ -19,7 +19,8 @@ For the standard Gaussian measure `stdGaussian E` on a finite-dimensional real i
 * `stdGaussian_eq_withDensity`: `stdGaussian E` has Lebesgue density `(2π)^(-k/2) exp (-‖x‖²/2)`
   (by matching characteristic functions with Mathlib's Gaussian Fourier integral);
 * `integral_comp_norm_stdGaussian`: polar-coordinate reduction
-  `∫ f ‖x‖ = K ∫₀^∞ r^(k-1) f r e^(-r²/2)` with a constant `K` that never needs to be evaluated;
+  `∫ f ‖x‖ = K ∫₀^∞ r^(k-1) f r e^(-r²/2)` with a constant `K` that never needs to be evaluated
+  (`integral_comp_norm_stdGaussian_smul` for `f` valued in a normed space);
 * `integral_norm_rpow_stdGaussian`: the radial moment formula
   `E ‖x‖^a = 2^(a/2) Γ ((k + a)/2) / Γ (k/2)` for every real `a > -k`, together with integrability;
 * `integral_norm_sq_pow_stdGaussian`: the `χ²_k` moments `E (‖x‖²)^j = ∏_{i<j} (k + 2 i)`, and
@@ -102,31 +103,48 @@ theorem stdGaussian_eq_withDensity :
   push_cast
   ring
 
-/-- **Polar-coordinate reduction.** For `x ~ stdGaussian E` with `E` nontrivial of dimension `k`,
-`E f ‖x‖ = K ∫₀^∞ r^(k-1) (f r e^(-r²/2)) dr` with the explicit constant
-`K = (2π)^(-k/2) · k · vol (B(0,1))`. The constant is never evaluated: it is eliminated by the
-normalization `E 1 = 1` (see `integral_norm_rpow_stdGaussian`).
+/-- **Polar-coordinate reduction**, for an integrand `f` valued in a real normed space `F`. For
+`x ~ stdGaussian E` with `E` nontrivial of dimension `k`,
+`E f ‖x‖ = K • ∫₀^∞ (r^(k-1) e^(-r²/2)) • f r dr` with the explicit constant
+`K = (2π)^(-k/2) · k · vol (B(0,1))`.
 
 Proof: `stdGaussian_eq_withDensity` followed by Mathlib's `integral_fun_norm_addHaar`. -/
-theorem integral_comp_norm_stdGaussian [Nontrivial E] (f : ℝ → ℝ) :
+theorem integral_comp_norm_stdGaussian_smul [Nontrivial E] {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (f : ℝ → F) :
     ∫ x, f ‖x‖ ∂stdGaussian E =
       ((2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) *
-          (Module.finrank ℝ E * (volume : Measure E).real (Metric.ball 0 1))) *
-        ∫ y in Ioi (0 : ℝ), y ^ (Module.finrank ℝ E - 1) * (f y * Real.exp (-y ^ 2 / 2)) := by
+          (Module.finrank ℝ E * (volume : Measure E).real (Metric.ball 0 1))) •
+        ∫ y in Ioi (0 : ℝ), (y ^ (Module.finrank ℝ E - 1) * Real.exp (-y ^ 2 / 2)) • f y := by
   set c : ℝ := (2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) with hc
   have hnn : ∀ x : E, 0 ≤ c * Real.exp (-‖x‖ ^ 2 / 2) := fun x => by positivity
   have hmeas : Measurable (fun x : E => ENNReal.ofReal (c * Real.exp (-‖x‖ ^ 2 / 2))) := by
     fun_prop
   rw [stdGaussian_eq_withDensity, integral_withDensity_eq_integral_toReal_smul hmeas
     (Filter.Eventually.of_forall fun x => ENNReal.ofReal_lt_top)]
-  simp_rw [ENNReal.toReal_ofReal (hnn _), smul_eq_mul]
-  have := integral_fun_norm_addHaar (volume : Measure E)
-    (fun y => c * Real.exp (-y ^ 2 / 2) * f y)
-  simp only [nsmul_eq_mul, smul_eq_mul] at this
-  rw [this]
-  have e : ∀ y : ℝ, y ^ (Module.finrank ℝ E - 1) * (c * Real.exp (-y ^ 2 / 2) * f y) =
-      c * (y ^ (Module.finrank ℝ E - 1) * (f y * Real.exp (-y ^ 2 / 2))) := fun y => by ring
-  simp_rw [e, integral_const_mul]
+  simp_rw [ENNReal.toReal_ofReal (hnn _)]
+  rw [integral_fun_norm_addHaar (volume : Measure E) (fun y => (c * Real.exp (-y ^ 2 / 2)) • f y)]
+  have e : ∀ y : ℝ, y ^ (Module.finrank ℝ E - 1) • ((c * Real.exp (-y ^ 2 / 2)) • f y) =
+      c • ((y ^ (Module.finrank ℝ E - 1) * Real.exp (-y ^ 2 / 2)) • f y) := fun y => by
+    rw [smul_smul, smul_smul]; ring_nf
+  simp_rw [e]
+  rw [integral_smul, smul_smul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+  congr 1
+  ring
+
+/-- **Polar-coordinate reduction.** For `x ~ stdGaussian E` with `E` nontrivial of dimension `k`,
+`E f ‖x‖ = K ∫₀^∞ r^(k-1) (f r e^(-r²/2)) dr` with the explicit constant
+`K = (2π)^(-k/2) · k · vol (B(0,1))`. The constant is never evaluated: it is eliminated by the
+normalization `E 1 = 1` (see `integral_norm_rpow_stdGaussian`). See
+`integral_comp_norm_stdGaussian_smul` for integrands valued in a normed space. -/
+theorem integral_comp_norm_stdGaussian [Nontrivial E] (f : ℝ → ℝ) :
+    ∫ x, f ‖x‖ ∂stdGaussian E =
+      ((2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) *
+          (Module.finrank ℝ E * (volume : Measure E).real (Metric.ball 0 1))) *
+        ∫ y in Ioi (0 : ℝ), y ^ (Module.finrank ℝ E - 1) * (f y * Real.exp (-y ^ 2 / 2)) := by
+  rw [integral_comp_norm_stdGaussian_smul, smul_eq_mul]
+  congr 1
+  refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
+  simp only [smul_eq_mul]
   ring
 
 /-- **Radial Gaussian integral.** For `k > 0` and real `a > -k`,

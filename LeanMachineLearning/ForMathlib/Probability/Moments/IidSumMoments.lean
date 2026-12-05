@@ -16,8 +16,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 /-!
 # Moments of a sum of i.i.d. variables: the recurrence in the number of summands
 
-Let `ν` be a probability measure on a measurable space `Ω` and `f : Ω → ℝ` with all powers
-`f^j` `ν`-integrable.
+Let `ν` be a probability measure on a measurable space `Ω` and `f : Ω → 𝕜` (valued in `ℝ`, `ℂ`
+or any `RCLike` field) with all powers `f^j` `ν`-integrable.
 For the product measure `ν^{⊗n}` on `Fin n → Ω` put `S_n(y) = ∑ᵢ f (yᵢ)`.
 Splitting off the first coordinate (`measurePreserving_piFinSuccAbove`) gives
 
@@ -42,13 +42,14 @@ open MeasureTheory Finset
 
 namespace ProbabilityTheory
 
-variable {Ω : Type*} [MeasurableSpace Ω]
-  {ν : Measure Ω} [IsProbabilityMeasure ν] {f : Ω → ℝ}
+variable {Ω 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
+  {ν : Measure Ω} [IsProbabilityMeasure ν] {f : Ω → 𝕜}
 
 /-- Every power of a finite sum of variables with integrable powers is integrable; no
-independence is needed. -/
-theorem integrable_pow_finsetSum {Ω' ι : Type*} {mΩ' : MeasurableSpace Ω'} {μ : Measure Ω'}
-    [IsFiniteMeasure μ] (s : Finset ι) {X : ι → Ω' → ℝ} (k : ℕ)
+independence is needed. The variables take values in any normed division ring. -/
+theorem integrable_pow_finsetSum {Ω' ι R : Type*} [NormedDivisionRing R]
+    {mΩ' : MeasurableSpace Ω'} {μ : Measure Ω'}
+    [IsFiniteMeasure μ] (s : Finset ι) {X : ι → Ω' → R} (k : ℕ)
     (hint : ∀ i ∈ s, ∀ j ≤ k, Integrable (fun ω => X i ω ^ j) μ) :
     Integrable (fun ω => (∑ i ∈ s, X i ω) ^ k) μ := by
   rcases eq_or_ne k 0 with rfl | hk
@@ -64,20 +65,21 @@ theorem integrable_pow_finsetSum {Ω' ι : Type*} {mΩ' : MeasurableSpace Ω'} {
   exact hs.aestronglyMeasurable.pow k
 
 /-- **Moments of a sum of two independent variables:**
-`𝔼 (X + Y)^k = ∑_{j ≤ k} C(k, j) 𝔼 X^j 𝔼 Y^{k-j}`. -/
+`𝔼 (X + Y)^k = ∑_{j ≤ k} C(k, j) 𝔼 X^j 𝔼 Y^{k-j}`, for variables valued in any `RCLike`
+field. -/
 theorem integral_add_pow_of_indepFun {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {μ : Measure Ω'}
-    {X Y : Ω' → ℝ} (h : IndepFun X Y μ) (k : ℕ)
+    {X Y : Ω' → 𝕜} (h : IndepFun X Y μ) (k : ℕ)
     (hX : ∀ j ≤ k, Integrable (fun ω => X ω ^ j) μ)
     (hY : ∀ j ≤ k, Integrable (fun ω => Y ω ^ j) μ) :
     ∫ ω, (X ω + Y ω) ^ k ∂μ =
-      ∑ j ∈ range (k + 1), (k.choose j : ℝ) * (∫ ω, X ω ^ j ∂μ) *
+      ∑ j ∈ range (k + 1), (k.choose j : 𝕜) * (∫ ω, X ω ^ j ∂μ) *
         ∫ ω, Y ω ^ (k - j) ∂μ := by
   have hind : ∀ i j : ℕ, IndepFun (fun ω => X ω ^ i) (fun ω => Y ω ^ j) μ := fun i j =>
-    h.comp (φ := fun x : ℝ => x ^ i) (ψ := fun y : ℝ => y ^ j) (by fun_prop) (by fun_prop)
+    h.comp (φ := fun x : 𝕜 => x ^ i) (ψ := fun y : 𝕜 => y ^ j) (by fun_prop) (by fun_prop)
   simp_rw [add_pow]
   have hle : ∀ j ∈ range (k + 1), j ≤ k := fun j hj => Nat.lt_succ_iff.1 (mem_range.1 hj)
   have hi : ∀ j ∈ range (k + 1),
-      Integrable (fun ω => X ω ^ j * Y ω ^ (k - j) * (k.choose j : ℝ)) μ := fun j hj =>
+      Integrable (fun ω => X ω ^ j * Y ω ^ (k - j) * (k.choose j : 𝕜)) μ := fun j hj =>
     ((hind j (k - j)).integrable_mul (hX j (hle j hj)) (hY _ (Nat.sub_le _ _))).mul_const _
   rw [integral_finsetSum _ hi]
   refine Finset.sum_congr rfl fun j hj => ?_
@@ -86,7 +88,7 @@ theorem integral_add_pow_of_indepFun {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} 
   ring
 
 /-- The `k`-th power of the i.i.d. sum `S_n` is integrable if the powers of `f` up to order `k`
-are. -/
+are (`f` valued in any `RCLike` field). -/
 theorem integrable_pow_sum_pi {k : ℕ} (hint : ∀ j ≤ k, Integrable (fun x => f x ^ j) ν)
     (n : ℕ) :
     Integrable (fun y : Fin n → Ω => (∑ i, f (y i)) ^ k) (Measure.pi fun _ : Fin n => ν) :=
@@ -95,11 +97,12 @@ theorem integrable_pow_sum_pi {k : ℕ} (hint : ∀ j ≤ k, Integrable (fun x =
       (hint j hj).aestronglyMeasurable).2 (hint j hj)
 
 /-- **The recurrence for the moments of an i.i.d. sum:**
-`𝔼 S_{n+1}^k = ∑_{j ≤ k} C(k, j) (∫ f^j dν) 𝔼 S_n^{k-j}`. -/
+`𝔼 S_{n+1}^k = ∑_{j ≤ k} C(k, j) (∫ f^j dν) 𝔼 S_n^{k-j}`, for `f` valued in any `RCLike`
+field. -/
 theorem integral_pow_sum_pi_succ {k : ℕ} (hint : ∀ j ≤ k, Integrable (fun x => f x ^ j) ν)
     (n : ℕ) :
     ∫ y : Fin (n + 1) → Ω, (∑ i, f (y i)) ^ k ∂(Measure.pi fun _ : Fin (n + 1) => ν) =
-      ∑ j ∈ range (k + 1), (k.choose j : ℝ) * (∫ x, f x ^ j ∂ν) *
+      ∑ j ∈ range (k + 1), (k.choose j : 𝕜) * (∫ x, f x ^ j ∂ν) *
         ∫ y : Fin n → Ω, (∑ i, f (y i)) ^ (k - j) ∂(Measure.pi fun _ : Fin n => ν) := by
   rcases eq_or_ne k 0 with rfl | hk
   · simp

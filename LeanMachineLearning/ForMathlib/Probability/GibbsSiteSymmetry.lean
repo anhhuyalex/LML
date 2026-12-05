@@ -24,9 +24,9 @@ namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- Permuting the sites of every replica preserves the product of the site laws. -/
+/-- Permuting the sites of every replica preserves the product of the σ-finite site laws. -/
 theorem measurePreserving_replica_perm {R M : Type*} [Fintype R] [Fintype M] (μ : Measure α)
-    [IsProbabilityMeasure μ] (π : Equiv.Perm M) :
+    [SigmaFinite μ] (π : Equiv.Perm M) :
     MeasurePreserving (MeasurableEquiv.arrowCongr' (Equiv.refl R)
       (MeasurableEquiv.arrowCongr' π (MeasurableEquiv.refl α)))
       (Measure.pi fun _ : R => Measure.pi fun _ : M => μ)
@@ -34,26 +34,28 @@ theorem measurePreserving_replica_perm {R M : Type*} [Fintype R] [Fintype M] (μ
   measurePreserving_pi_pi_comp_perm (fun _ : R => μ) π.symm
 
 /-- **Site relabelling of a replica Gibbs average.**  Relabelling the sites of all `R` replicas by
-`π` is the same as relabelling the energy by `π⁻¹`. -/
-theorem integral_pi_tilted_comp_perm {R M : Type*} [Fintype R] [Fintype M] (μ : Measure α)
-    [IsProbabilityMeasure μ] (π : Equiv.Perm M) (E : (M → α) → ℝ) (Θ : (R → M → α) → ℝ) :
+`π` is the same as relabelling the energy by `π⁻¹`. The site law only needs to be σ-finite and the
+observable may take values in any real normed space. -/
+theorem integral_pi_tilted_comp_perm {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {R M : Type*} [Fintype R] [Fintype M] (μ : Measure α) [SigmaFinite μ] (π : Equiv.Perm M)
+    (E : (M → α) → ℝ) (Θ : (R → M → α) → V) :
     ∫ σ, Θ (fun r i => σ r (π i)) ∂(Measure.pi fun _ : R =>
         (Measure.pi fun _ : M => μ).tilted E) =
       ∫ σ, Θ σ ∂(Measure.pi fun _ : R => (Measure.pi fun _ : M => μ).tilted
         (fun a => E (fun i => a (π.symm i)))) := by
-  have hF := fun G : (R → M → α) → ℝ =>
-    (measurePreserving_replica_perm (R := R) μ π.symm).integral_comp' G
-  have key : ∀ G : (R → M → α) → ℝ, ∫ σ : R → M → α, G (fun r i => σ r (π i)) ∂(Measure.pi
+  have hmp := measurePreserving_replica_perm (R := R) μ π.symm
+  have keyR : ∀ G : (R → M → α) → ℝ, ∫ σ : R → M → α, G (fun r i => σ r (π i)) ∂(Measure.pi
       fun _ : R => Measure.pi fun _ : M => μ) = ∫ τ, G τ ∂(Measure.pi
-      fun _ : R => Measure.pi fun _ : M => μ) := fun G => by
-    refine Eq.trans ?_ (hF G)
-    rfl
-  rw [integral_pi_tilted_eq_div, integral_pi_tilted_eq_div]
-  congr 1
-  · rw [← key fun τ => Θ τ * Real.exp (∑ r, E (fun i => τ r (π.symm i)))]
+      fun _ : R => Measure.pi fun _ : M => μ) := fun G => Eq.trans rfl (hmp.integral_comp' G)
+  have keyV : ∀ G : (R → M → α) → V, ∫ σ : R → M → α, G (fun r i => σ r (π i)) ∂(Measure.pi
+      fun _ : R => Measure.pi fun _ : M => μ) = ∫ τ, G τ ∂(Measure.pi
+      fun _ : R => Measure.pi fun _ : M => μ) := fun G => Eq.trans rfl (hmp.integral_comp' G)
+  simp only [pi_tilted_eq_tilted_pi, integral_tilted_eq_inv_smul]
+  refine congrArg₂ (fun (c : ℝ) (v : V) => c⁻¹ • v) ?_ ?_
+  · rw [← keyR fun τ => Real.exp (∑ r, E (fun i => τ r (π.symm i)))]
     refine integral_congr_ae (Filter.Eventually.of_forall fun σ => ?_)
     simp
-  · rw [← key fun τ => Real.exp (∑ r, E (fun i => τ r (π.symm i)))]
+  · rw [← keyV fun τ => Real.exp (∑ r, E (fun i => τ r (π.symm i))) • Θ τ]
     refine integral_congr_ae (Filter.Eventually.of_forall fun σ => ?_)
     simp
 

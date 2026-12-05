@@ -26,8 +26,8 @@ and `integral_condExp`), not with `condExpL2`.
 
 ## Main declarations
 
-* `MeasureTheory.integral_mul_condExp_of_stronglyMeasurable`: for `h` `m`-measurable,
-  `∫ h * μ[g | m] = ∫ h * g`.
+* `MeasureTheory.integral_mul_condExp_of_aestronglyMeasurable`: for `h` a.e. `m`-measurable,
+  `∫ h * μ[g | m] = ∫ h * g` (`integral_mul_condExp_of_stronglyMeasurable` is the measurable case).
 * `MeasureTheory.integral_condExp_mul_condExp_of_le`:
   `∫ μ[f | m₁] * μ[f | m₂] = ∫ (μ[f | m₁])²` for `m₁ ≤ m₂`.
 * `MeasureTheory.integral_sq_condExp_sub_condExp_of_le`: the Pythagorean identity.
@@ -36,9 +36,10 @@ and `integral_condExp`), not with `condExpL2`.
   expectations almost everywhere.
 * `MeasureTheory.condExp_ae_eq_of_le_of_le`: if two conditional expectations agree, so does every
   one in between.
-* `MeasureTheory.tendsto_integral_sq_condExp`: along an increasing sequence of σ-algebras the `L²`
-  norms of `μ[f | 𝒢 n]` converge to that of `μ[f | ⨆ n, 𝒢 n]` (Lévy's upward theorem).  This lets
-  one compute the norm for an infinite conditioning family from finite sub-families.
+* `MeasureTheory.tendsto_integral_sq_condExp_of_ae_abs_le`: along an increasing sequence of
+  σ-algebras the `L²` norms of `μ[f | 𝒢 n]` converge to that of `μ[f | ⨆ n, 𝒢 n]` for a.e. bounded
+  `f` (Lévy's upward theorem); `MeasureTheory.tendsto_integral_sq_condExp` is the bounded case.
+  This lets one compute the norm for an infinite conditioning family from finite sub-families.
 
 ## References
 
@@ -55,15 +56,24 @@ namespace MeasureTheory
 variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
   {m m₁ m₂ : MeasurableSpace Ω} {f g h : Ω → ℝ}
 
-/-- **Self-adjointness of the conditional expectation:** if `h` is `m`-measurable and the products
-are integrable then `∫ h * μ[g | m] = ∫ h * g`. -/
-theorem integral_mul_condExp_of_stronglyMeasurable (hm : m ≤ m₀) (hh : StronglyMeasurable[m] h)
-    (hhg : Integrable (h * g) μ) (hg : Integrable g μ) :
+omit [IsFiniteMeasure μ] in
+/-- **Self-adjointness of the conditional expectation:** if `h` is a.e. `m`-strongly measurable,
+`μ.trim hm` is σ-finite and the products are integrable then `∫ h * μ[g | m] = ∫ h * g`. -/
+theorem integral_mul_condExp_of_aestronglyMeasurable (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
+    (hh : AEStronglyMeasurable[m] h μ) (hhg : Integrable (h * g) μ) (hg : Integrable g μ) :
     ∫ ω, h ω * μ[g | m] ω ∂μ = ∫ ω, h ω * g ω ∂μ := by
-  have h1 : μ[h * g | m] =ᵐ[μ] h * μ[g | m] := condExp_mul_of_stronglyMeasurable_left hh hhg hg
+  have h1 : μ[h * g | m] =ᵐ[μ] h * μ[g | m] := condExp_mul_of_aestronglyMeasurable_left hh hhg hg
   calc ∫ ω, h ω * μ[g | m] ω ∂μ = ∫ ω, μ[h * g | m] ω ∂μ :=
         integral_congr_ae (h1.mono fun ω hω => hω.symm)
     _ = ∫ ω, h ω * g ω ∂μ := integral_condExp hm
+
+/-- **Self-adjointness of the conditional expectation:** if `h` is `m`-measurable and the products
+are integrable then `∫ h * μ[g | m] = ∫ h * g`. A special case of
+`integral_mul_condExp_of_aestronglyMeasurable`. -/
+theorem integral_mul_condExp_of_stronglyMeasurable (hm : m ≤ m₀) (hh : StronglyMeasurable[m] h)
+    (hhg : Integrable (h * g) μ) (hg : Integrable g μ) :
+    ∫ ω, h ω * μ[g | m] ω ∂μ = ∫ ω, h ω * g ω ∂μ :=
+  integral_mul_condExp_of_aestronglyMeasurable hm hh.aestronglyMeasurable hhg hg
 
 /-- For `m₁ ≤ m₂ ≤ m₀` and `f ∈ L²`: `∫ μ[f | m₁] * μ[f | m₂] = ∫ (μ[f | m₁])²`; the finer
 projection has the same inner product with `μ[f | m₁]` as `μ[f | m₁]` itself. -/
@@ -139,21 +149,30 @@ theorem condExp_ae_eq_of_le_of_le {m₃ : MeasurableSpace Ω} (hm₁₂ : m₁ �
     _ =ᵐ[μ] μ[f | m₃] := h
 
 /-- **Convergence of `L²` norms along an increasing sequence of σ-algebras** (Lévy's upward
-theorem plus bounded convergence): if `f` is bounded then
+theorem plus bounded convergence): if `f` is almost everywhere bounded then
 `∫ (μ[f | 𝒢 n])² → ∫ (μ[f | ⨆ n, 𝒢 n])²`. -/
-theorem tendsto_integral_sq_condExp (𝒢 : ℕ → MeasurableSpace Ω) (hmono : Monotone 𝒢)
-    (h𝒢 : ∀ n, 𝒢 n ≤ m₀) {C : ℝ} (hf : ∀ ω, |f ω| ≤ C) :
+theorem tendsto_integral_sq_condExp_of_ae_abs_le (𝒢 : ℕ → MeasurableSpace Ω)
+    (hmono : Monotone 𝒢) (h𝒢 : ∀ n, 𝒢 n ≤ m₀) {C : ℝ} (hf : ∀ᵐ ω ∂μ, |f ω| ≤ C) :
     Tendsto (fun n => ∫ ω, μ[f | 𝒢 n] ω ^ 2 ∂μ) atTop
       (𝓝 (∫ ω, μ[f | ⨆ n, 𝒢 n] ω ^ 2 ∂μ)) := by
   let ℱ : Filtration ℕ m₀ := ⟨𝒢, hmono, h𝒢⟩
   refine tendsto_integral_of_dominated_convergence (fun _ => C ^ 2) (fun n => ?_)
     (integrable_const _) (fun n => ?_) ?_
   · exact ((stronglyMeasurable_condExp (m := 𝒢 n)).mono (h𝒢 n)).aestronglyMeasurable.pow 2
-  · filter_upwards [ae_bdd_abs_condExp_of_ae_bdd_abs (μ := μ) (m := 𝒢 n) (R := C)
-      (Filter.Eventually.of_forall hf)] with ω hω
+  · filter_upwards [ae_bdd_abs_condExp_of_ae_bdd_abs (μ := μ) (m := 𝒢 n) (R := C) hf] with ω hω
     rw [norm_pow, Real.norm_eq_abs]
     exact pow_le_pow_left₀ (abs_nonneg _) hω 2
   · filter_upwards [tendsto_ae_condExp (μ := μ) (ℱ := ℱ) f] with ω hω
     exact hω.pow 2
+
+/-- **Convergence of `L²` norms along an increasing sequence of σ-algebras** (Lévy's upward
+theorem plus bounded convergence): if `f` is bounded then
+`∫ (μ[f | 𝒢 n])² → ∫ (μ[f | ⨆ n, 𝒢 n])²`. A special case of
+`tendsto_integral_sq_condExp_of_ae_abs_le`. -/
+theorem tendsto_integral_sq_condExp (𝒢 : ℕ → MeasurableSpace Ω) (hmono : Monotone 𝒢)
+    (h𝒢 : ∀ n, 𝒢 n ≤ m₀) {C : ℝ} (hf : ∀ ω, |f ω| ≤ C) :
+    Tendsto (fun n => ∫ ω, μ[f | 𝒢 n] ω ^ 2 ∂μ) atTop
+      (𝓝 (∫ ω, μ[f | ⨆ n, 𝒢 n] ω ^ 2 ∂μ)) :=
+  tendsto_integral_sq_condExp_of_ae_abs_le 𝒢 hmono h𝒢 (ae_of_all _ hf)
 
 end MeasureTheory

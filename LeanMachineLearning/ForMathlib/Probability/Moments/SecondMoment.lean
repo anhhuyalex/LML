@@ -33,6 +33,12 @@ For a random vector `x : Ω → p → ℝ` with square-integrable coordinates an
   `|E[X Y]| ≤ (l E[X²] + l⁻¹ E[Y²]) / 2`;
 * `ProbabilityTheory.integral_mul_le_half_add`: AM-GM, `E[X Y] ≤ (E[X²] + E[Y²]) / 2`;
 * `ProbabilityTheory.abs_integral_mul_le_of_integral_sq_le`: Cauchy-Schwarz with explicit scales.
+* `ProbabilityTheory.abs_integral_inner_le_weighted_add`,
+  `ProbabilityTheory.integral_inner_le_half_add`,
+  `ProbabilityTheory.abs_integral_inner_le_of_integral_norm_sq_le`,
+  `ProbabilityTheory.sq_integral_inner_le_integral_norm_sq_mul_integral_norm_sq`,
+  `ProbabilityTheory.abs_integral_integral_inner_le_of_integral_norm_sq_le`: the same bounds for
+  vectors in a real inner product space (the real lemmas are their special cases).
 * `ProbabilityTheory.norm_setIntegral_le_mul_of_integral_sq_le`: Cauchy-Schwarz on a small set.
 * `ProbabilityTheory.integral_mul_le_mul_integral_add_sqrt_sqrt_mul`: splitting off a rare event,
   `E[F X] ≤ K₀ E F + (E χ)^{1/4} (E X⁴)^{1/4} (E F²)^{1/2}` when `X ≤ K₀` off `{χ = 1}`.
@@ -42,6 +48,8 @@ For a random vector `x : Ω → p → ℝ` with square-integrable coordinates an
 * `ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors`: the corresponding
   mean-square bound.
 
+* `ProbabilityTheory.integral_norm_add_pow_le`: `E ‖X + Y‖^p ≤ 2^{p-1} (E ‖X‖^p + E ‖Y‖^p)` in
+  any normed group.
 * `ProbabilityTheory.integral_add_pow_two_mul_le`: even moments of a sum
   (`integral_add_pow_two_mul_le_four_pow_mul`: `E (X + Y)^{2k} ≤ 4^k C` from a common bound `C`).
 * `ProbabilityTheory.integral_smul_apply_eq_apply_integral_smul_sub_add`: centring a weighted
@@ -60,19 +68,27 @@ namespace MeasureTheory
 
 open ProbabilityTheory
 
-/-- For a square integrable `X` under a probability measure, `E (1 + |X|)² ≤ 2 (1 + E X²)`. -/
-theorem integral_one_add_abs_sq_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) :
-    ∫ ω, (1 + |X ω|) ^ 2 ∂μ ≤ 2 * (1 + ∫ ω, X ω ^ 2 ∂μ) := by
-  have hX2 : Integrable (fun ω => X ω ^ 2) μ := hX.integrable_sq
-  have hq : Integrable (fun ω => 2 * (1 + X ω ^ 2)) μ :=
+/-- For a square integrable `X` valued in a normed group, under a probability measure,
+`E (1 + ‖X‖)² ≤ 2 (1 + E ‖X‖²)`. -/
+theorem integral_one_add_norm_sq_le {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → E} (hX : MemLp X 2 μ) :
+    ∫ ω, (1 + ‖X ω‖) ^ 2 ∂μ ≤ 2 * (1 + ∫ ω, ‖X ω‖ ^ 2 ∂μ) := by
+  have hX2 : Integrable (fun ω => ‖X ω‖ ^ 2) μ := hX.norm.integrable_sq
+  have hq : Integrable (fun ω => 2 * (1 + ‖X ω‖ ^ 2)) μ :=
     ((integrable_const 1).add hX2).const_mul 2
-  have hpt : ∀ ω, (1 + |X ω|) ^ 2 ≤ 2 * (1 + X ω ^ 2) := fun ω => by
-    nlinarith [sq_abs (X ω), sq_nonneg (1 - |X ω|)]
+  have hpt : ∀ ω, (1 + ‖X ω‖) ^ 2 ≤ 2 * (1 + ‖X ω‖ ^ 2) := fun ω => by
+    nlinarith [sq_nonneg (1 - ‖X ω‖)]
   refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) hq (ae_of_all _ hpt)).trans
     (le_of_eq ?_)
   rw [integral_const_mul, integral_add (integrable_const 1) hX2, integral_const]
   simp
+
+/-- For a square integrable `X` under a probability measure, `E (1 + |X|)² ≤ 2 (1 + E X²)`.
+Real case of `integral_one_add_norm_sq_le`. -/
+theorem integral_one_add_abs_sq_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) :
+    ∫ ω, (1 + |X ω|) ^ 2 ∂μ ≤ 2 * (1 + ∫ ω, X ω ^ 2 ∂μ) := by
+  simpa only [Real.norm_eq_abs, sq_abs] using integral_one_add_norm_sq_le hX
 
 /-- The average conditional variance is the mean second moment minus the mean squared
 conditional mean. Only almost everywhere square integrability of the sections is needed. -/
@@ -95,17 +111,27 @@ theorem integral_integral_sq_sub_integral_sq_eq_integral_variance
   rw [← integral_sub hsq hmean]
   exact integral_congr_ae he
 
+/-- **Two independent replicas.** For an s-finite measure and integrable `f_k` valued in any
+`RCLike` field, the two-replica average of the overlap `∑_{k ∈ s} f_k(x¹) f_k(x²)` is the sum of
+the squared one-replica means. -/
+theorem integral_prod_sum_mul_eq_sum_sq_integral_of_integrable {α κ 𝕜 : Type*} [RCLike 𝕜]
+    [MeasurableSpace α] (μ : Measure α) [SFinite μ] (s : Finset κ) (f : κ → α → 𝕜)
+    (hf : ∀ k ∈ s, Integrable (f k) μ) :
+    ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) = ∑ k ∈ s, (∫ a, f k a ∂μ) ^ 2 := by
+  rw [integral_finsetSum _ fun k hk => (hf k hk).mul_prod (hf k hk)]
+  exact Finset.sum_congr rfl fun k _ => by rw [integral_prod_mul, sq]
+
 section FiniteTwoReplica
 
 variable {α κ : Type*} [Finite α] [MeasurableSpace α] [MeasurableSingletonClass α]
 
 /-- **Two independent replicas of a finite probability.** The two-replica average of the overlap
-`∑_{k ∈ s} f_k(x¹) f_k(x²)` is the sum of the squared one-replica means. -/
-theorem integral_prod_sum_mul_eq_sum_sq_integral (μ : Measure α) [IsFiniteMeasure μ]
-    (s : Finset κ) (f : κ → α → ℝ) :
-    ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) = ∑ k ∈ s, (∫ a, f k a ∂μ) ^ 2 := by
-  rw [integral_finsetSum _ fun k _ => Integrable.of_finite]
-  exact Finset.sum_congr rfl fun k _ => by rw [integral_prod_mul, sq]
+`∑_{k ∈ s} f_k(x¹) f_k(x²)` is the sum of the squared one-replica means; the `f_k` take values in
+any `RCLike` field. -/
+theorem integral_prod_sum_mul_eq_sum_sq_integral {𝕜 : Type*} [RCLike 𝕜] (μ : Measure α)
+    [IsFiniteMeasure μ] (s : Finset κ) (f : κ → α → 𝕜) :
+    ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) = ∑ k ∈ s, (∫ a, f k a ∂μ) ^ 2 :=
+  integral_prod_sum_mul_eq_sum_sq_integral_of_integrable μ s f fun _ _ => Integrable.of_finite
 
 /-- **Two-replica overlap bounds.** For a finite probability, the two-replica average of
 `∑_{k ∈ s} f_k(x¹) f_k(x²)` lies between `0` and the one-replica average of `∑_{k ∈ s} f_k²`
@@ -129,29 +155,45 @@ namespace ProbabilityTheory
 open MeasureTheory
 open scoped Matrix Topology
 
-/-- The square integral of a weighted finite sum is bounded by the sum of absolute weights
-times the weighted sum of square integrals. No probability or independence assumption is needed. -/
-theorem integral_sq_weighted_sum_le {Ω I : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    (s : Finset I) (c : I → ℝ) (X : I → Ω → ℝ) (hX : ∀ i ∈ s, MemLp (X i) 2 μ) :
-    (∫ ω, (∑ i ∈ s, c i * X i ω) ^ 2 ∂μ) ≤
-      (∑ i ∈ s, |c i|) * ∑ i ∈ s, |c i| * ∫ ω, X i ω ^ 2 ∂μ := by
-  have hs : MemLp (fun ω => ∑ i ∈ s, c i * X i ω) 2 μ :=
-    memLp_finsetSum s fun i hi => (hX i hi).const_mul _
+/-- The square-norm integral of a weighted finite sum of vectors in a real normed space is
+bounded by the sum of absolute weights times the weighted sum of square-norm integrals. No
+probability or independence assumption is needed. -/
+theorem integral_norm_weighted_sum_sq_le {Ω I E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (s : Finset I) (c : I → ℝ) (X : I → Ω → E) (hX : ∀ i ∈ s, MemLp (X i) 2 μ) :
+    (∫ ω, ‖∑ i ∈ s, c i • X i ω‖ ^ 2 ∂μ) ≤
+      (∑ i ∈ s, |c i|) * ∑ i ∈ s, |c i| * ∫ ω, ‖X i ω‖ ^ 2 ∂μ := by
+  have hs : MemLp (fun ω => ∑ i ∈ s, c i • X i ω) 2 μ :=
+    memLp_finsetSum s fun i hi => (hX i hi).const_smul _
   calc
-    (∫ ω, (∑ i ∈ s, c i * X i ω) ^ 2 ∂μ) ≤
-        ∫ ω, (∑ i ∈ s, |c i|) * ∑ i ∈ s, |c i| * X i ω ^ 2 ∂μ := by
-      refine integral_mono hs.integrable_sq
-        ((integrable_finsetSum s fun i hi => (hX i hi).integrable_sq.const_mul _).const_mul _)
-        (fun ω => ?_)
+    (∫ ω, ‖∑ i ∈ s, c i • X i ω‖ ^ 2 ∂μ) ≤
+        ∫ ω, (∑ i ∈ s, |c i|) * ∑ i ∈ s, |c i| * ‖X i ω‖ ^ 2 ∂μ := by
+      refine integral_mono hs.norm.integrable_sq
+        ((integrable_finsetSum s fun i hi =>
+          (hX i hi).norm.integrable_sq.const_mul _).const_mul _) (fun ω => ?_)
+      have h1 : ‖∑ i ∈ s, c i • X i ω‖ ≤ ∑ i ∈ s, |c i| * ‖X i ω‖ :=
+        (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ => by
+          rw [norm_smul, Real.norm_eq_abs])
+      refine (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans ?_
       apply Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul s
         (fun i _ => abs_nonneg (c i)) (fun i _ => mul_nonneg (abs_nonneg _) (sq_nonneg _))
       intro i _
       apply le_of_eq
-      rw [mul_pow, ← mul_assoc, ← sq, sq_abs]
+      rw [mul_pow, ← mul_assoc, ← sq]
     _ = _ := by
       rw [integral_const_mul, integral_finsetSum s fun i hi =>
-        (hX i hi).integrable_sq.const_mul _]
+        (hX i hi).norm.integrable_sq.const_mul _]
       simp_rw [integral_const_mul]
+
+/-- The square integral of a weighted finite sum is bounded by the sum of absolute weights
+times the weighted sum of square integrals. No probability or independence assumption is needed.
+Real case of `integral_norm_weighted_sum_sq_le`. -/
+theorem integral_sq_weighted_sum_le {Ω I : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    (s : Finset I) (c : I → ℝ) (X : I → Ω → ℝ) (hX : ∀ i ∈ s, MemLp (X i) 2 μ) :
+    (∫ ω, (∑ i ∈ s, c i * X i ω) ^ 2 ∂μ) ≤
+      (∑ i ∈ s, |c i|) * ∑ i ∈ s, |c i| * ∫ ω, X i ω ^ 2 ∂μ := by
+  simpa only [smul_eq_mul, Real.norm_eq_abs, sq_abs] using
+    integral_norm_weighted_sum_sq_le s c X hX
 
 /-- The square integral of a finite sum over a `Finset` is bounded by the number of terms times
 the sum of their square integrals. No probability or independence assumption is needed. -/
@@ -345,34 +387,43 @@ theorem integral_dotProduct_mul_dotProduct (x : Ω → p → ℝ) (hx : ∀ j, M
   simp_rw [hpt] at h
   rw [h, Matrix.vecMulVec_mul, Matrix.trace_vecMulVec, Matrix.dotProduct_mulVec, dotProduct_comm]
 
-/-- Weighted AM-GM for square-integrable variables:
-`|E[X Y]| ≤ (l E[X²] + l⁻¹ E[Y²]) / 2` for every `l > 0`. -/
-theorem abs_integral_mul_le_weighted_add {X Y : Ω → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ)
+section InnerCauchySchwarz
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- Weighted AM-GM for square-integrable vectors in a real inner product space:
+`|E⟪X, Y⟫| ≤ (l E‖X‖² + l⁻¹ E‖Y‖²) / 2` for every `l > 0`. -/
+theorem abs_integral_inner_le_weighted_add {X Y : Ω → E} (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ)
     {l : ℝ} (hl : 0 < l) :
-    |∫ ω, X ω * Y ω ∂μ| ≤ (l * ∫ ω, X ω ^ 2 ∂μ + l⁻¹ * ∫ ω, Y ω ^ 2 ∂μ) / 2 := by
-  have hXi := hX.integrable_sq
-  have hYi := hY.integrable_sq
-  have hXY := hX.integrable_mul hY
+    |∫ ω, inner ℝ (X ω) (Y ω) ∂μ| ≤
+      (l * ∫ ω, ‖X ω‖ ^ 2 ∂μ + l⁻¹ * ∫ ω, ‖Y ω‖ ^ 2 ∂μ) / 2 := by
+  have hXi := hX.norm.integrable_sq
+  have hYi := hY.norm.integrable_sq
+  have hXY : Integrable (fun ω => inner ℝ (X ω) (Y ω)) μ :=
+    (hX.norm.integrable_mul hY.norm).mono'
+      (hX.aestronglyMeasurable.inner hY.aestronglyMeasurable)
+      (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact abs_real_inner_le_norm _ _)
   rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hXi.const_mul l)
     (hYi.const_mul l⁻¹), ← integral_div]
   refine (abs_integral_le_integral_abs).trans (integral_mono hXY.abs
     (((hXi.const_mul l).add (hYi.const_mul l⁻¹)).div_const 2) fun ω => ?_)
-  simpa only [abs_mul, sq_abs] using
-    (mul_le_half_mul_add_inv_mul (a := |X ω|) (b := |Y ω|) hl)
+  exact (abs_real_inner_le_norm _ _).trans
+    (mul_le_half_mul_add_inv_mul (a := ‖X ω‖) (b := ‖Y ω‖) hl)
 
-/-- AM-GM for square-integrable variables: `E[X Y] ≤ (E[X²] + E[Y²]) / 2`. -/
-theorem integral_mul_le_half_add {X Y : Ω → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) :
-    ∫ ω, X ω * Y ω ∂μ ≤ (∫ ω, X ω ^ 2 ∂μ + ∫ ω, Y ω ^ 2 ∂μ) / 2 := by
-  simpa using (le_abs_self _).trans (abs_integral_mul_le_weighted_add hX hY one_pos)
+/-- AM-GM for square-integrable vectors in a real inner product space:
+`E⟪X, Y⟫ ≤ (E‖X‖² + E‖Y‖²) / 2`. -/
+theorem integral_inner_le_half_add {X Y : Ω → E} (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) :
+    ∫ ω, inner ℝ (X ω) (Y ω) ∂μ ≤ (∫ ω, ‖X ω‖ ^ 2 ∂μ + ∫ ω, ‖Y ω‖ ^ 2 ∂μ) / 2 := by
+  simpa using (le_abs_self _).trans (abs_integral_inner_le_weighted_add hX hY one_pos)
 
-/-- **Cauchy-Schwarz with explicit scales:** if `E[X²] ≤ α²` and `E[Y²] ≤ γ²` with `α, γ ≥ 0`,
-then `|E[X Y]| ≤ α γ`. -/
-theorem abs_integral_mul_le_of_integral_sq_le {X Y : Ω → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ)
-    {α γ : ℝ} (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hXb : ∫ ω, X ω ^ 2 ∂μ ≤ α ^ 2)
-    (hYb : ∫ ω, Y ω ^ 2 ∂μ ≤ γ ^ 2) : |∫ ω, X ω * Y ω ∂μ| ≤ α * γ := by
+/-- **Cauchy-Schwarz with explicit scales** in a real inner product space: if `E‖X‖² ≤ α²` and
+`E‖Y‖² ≤ γ²` with `α, γ ≥ 0`, then `|E⟪X, Y⟫| ≤ α γ`. -/
+theorem abs_integral_inner_le_of_integral_norm_sq_le {X Y : Ω → E} (hX : MemLp X 2 μ)
+    (hY : MemLp Y 2 μ) {α γ : ℝ} (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hXb : ∫ ω, ‖X ω‖ ^ 2 ∂μ ≤ α ^ 2)
+    (hYb : ∫ ω, ‖Y ω‖ ^ 2 ∂μ ≤ γ ^ 2) : |∫ ω, inner ℝ (X ω) (Y ω) ∂μ| ≤ α * γ := by
   -- prove the bound for positive scales, then let the slack tend to zero
-  suffices h : ∀ α γ : ℝ, 0 < α → 0 < γ → ∫ ω, X ω ^ 2 ∂μ ≤ α ^ 2 →
-      ∫ ω, Y ω ^ 2 ∂μ ≤ γ ^ 2 → |∫ ω, X ω * Y ω ∂μ| ≤ α * γ by
+  suffices h : ∀ α γ : ℝ, 0 < α → 0 < γ → ∫ ω, ‖X ω‖ ^ 2 ∂μ ≤ α ^ 2 →
+      ∫ ω, ‖Y ω‖ ^ 2 ∂μ ≤ γ ^ 2 → |∫ ω, inner ℝ (X ω) (Y ω) ∂μ| ≤ α * γ by
     have hlim : Filter.Tendsto (fun δ : ℝ => (α + δ) * (γ + δ)) (𝓝[>] 0) (𝓝 (α * γ)) := by
       have : Continuous fun δ : ℝ => (α + δ) * (γ + δ) := by fun_prop
       simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
@@ -382,25 +433,65 @@ theorem abs_integral_mul_le_of_integral_sq_le {X Y : Ω → ℝ} (hX : MemLp X 2
       (hYb.trans (pow_le_pow_left₀ hγ (le_add_of_nonneg_right hδ.le) 2))
   clear hα hγ hXb hYb α γ
   intro α γ hα hγ hXb hYb
-  refine (abs_integral_mul_le_weighted_add hX hY (div_pos hγ hα)).trans ?_
-  have h1 : γ / α * ∫ ω, X ω ^ 2 ∂μ ≤ γ / α * α ^ 2 :=
+  refine (abs_integral_inner_le_weighted_add hX hY (div_pos hγ hα)).trans ?_
+  have h1 : γ / α * ∫ ω, ‖X ω‖ ^ 2 ∂μ ≤ γ / α * α ^ 2 :=
     mul_le_mul_of_nonneg_left hXb (div_pos hγ hα).le
-  have h2 : (γ / α)⁻¹ * ∫ ω, Y ω ^ 2 ∂μ ≤ (γ / α)⁻¹ * γ ^ 2 :=
+  have h2 : (γ / α)⁻¹ * ∫ ω, ‖Y ω‖ ^ 2 ∂μ ≤ (γ / α)⁻¹ * γ ^ 2 :=
     mul_le_mul_of_nonneg_left hYb (inv_pos.2 (div_pos hγ hα)).le
   have h3 : γ / α * α ^ 2 = α * γ := by field_simp
   have h4 : (γ / α)⁻¹ * γ ^ 2 = α * γ := by field_simp
   linarith
 
-/-- **Cauchy–Schwarz, squared form.** -/
-theorem sq_integral_mul_le_integral_sq_mul_integral_sq {X Y : Ω → ℝ} (hX : MemLp X 2 μ)
-    (hY : MemLp Y 2 μ) :
-    (∫ ω, X ω * Y ω ∂μ) ^ 2 ≤ (∫ ω, X ω ^ 2 ∂μ) * ∫ ω, Y ω ^ 2 ∂μ := by
-  have hXi : 0 ≤ ∫ ω, X ω ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
-  have hYi : 0 ≤ ∫ ω, Y ω ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
-  have h := abs_integral_mul_le_of_integral_sq_le hX hY (Real.sqrt_nonneg _)
+/-- **Cauchy–Schwarz, squared form**, in a real inner product space:
+`(E⟪X, Y⟫)² ≤ E‖X‖² E‖Y‖²`. -/
+theorem sq_integral_inner_le_integral_norm_sq_mul_integral_norm_sq {X Y : Ω → E}
+    (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) :
+    (∫ ω, inner ℝ (X ω) (Y ω) ∂μ) ^ 2 ≤ (∫ ω, ‖X ω‖ ^ 2 ∂μ) * ∫ ω, ‖Y ω‖ ^ 2 ∂μ := by
+  have hXi : 0 ≤ ∫ ω, ‖X ω‖ ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
+  have hYi : 0 ≤ ∫ ω, ‖Y ω‖ ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
+  have h := abs_integral_inner_le_of_integral_norm_sq_le hX hY (Real.sqrt_nonneg _)
     (Real.sqrt_nonneg _) (Real.sq_sqrt hXi).ge (Real.sq_sqrt hYi).ge
   simpa only [sq_abs, mul_pow, Real.sq_sqrt hXi, Real.sq_sqrt hYi] using
     pow_le_pow_left₀ (abs_nonneg _) h 2
+
+end InnerCauchySchwarz
+
+/-- On `ℝ`, the real inner product is multiplication; used to deduce the real Cauchy–Schwarz
+lemmas from the inner-product ones. -/
+private lemma real_inner_eq_mul' (x y : ℝ) : inner ℝ x y = x * y := by simp [mul_comm]
+
+/-- Weighted AM-GM for square-integrable variables:
+`|E[X Y]| ≤ (l E[X²] + l⁻¹ E[Y²]) / 2` for every `l > 0`. Real case of
+`abs_integral_inner_le_weighted_add`. -/
+theorem abs_integral_mul_le_weighted_add {X Y : Ω → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ)
+    {l : ℝ} (hl : 0 < l) :
+    |∫ ω, X ω * Y ω ∂μ| ≤ (l * ∫ ω, X ω ^ 2 ∂μ + l⁻¹ * ∫ ω, Y ω ^ 2 ∂μ) / 2 := by
+  simpa only [real_inner_eq_mul', Real.norm_eq_abs, sq_abs] using
+    abs_integral_inner_le_weighted_add hX hY hl
+
+/-- AM-GM for square-integrable variables: `E[X Y] ≤ (E[X²] + E[Y²]) / 2`. Real case of
+`integral_inner_le_half_add`. -/
+theorem integral_mul_le_half_add {X Y : Ω → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) :
+    ∫ ω, X ω * Y ω ∂μ ≤ (∫ ω, X ω ^ 2 ∂μ + ∫ ω, Y ω ^ 2 ∂μ) / 2 := by
+  simpa only [real_inner_eq_mul', Real.norm_eq_abs, sq_abs] using integral_inner_le_half_add hX hY
+
+/-- **Cauchy-Schwarz with explicit scales:** if `E[X²] ≤ α²` and `E[Y²] ≤ γ²` with `α, γ ≥ 0`,
+then `|E[X Y]| ≤ α γ`. Real case of `abs_integral_inner_le_of_integral_norm_sq_le`. -/
+theorem abs_integral_mul_le_of_integral_sq_le {X Y : Ω → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ)
+    {α γ : ℝ} (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hXb : ∫ ω, X ω ^ 2 ∂μ ≤ α ^ 2)
+    (hYb : ∫ ω, Y ω ^ 2 ∂μ ≤ γ ^ 2) : |∫ ω, X ω * Y ω ∂μ| ≤ α * γ := by
+  simpa only [real_inner_eq_mul', Real.norm_eq_abs, sq_abs] using
+    abs_integral_inner_le_of_integral_norm_sq_le hX hY hα hγ
+    (by simpa only [real_inner_eq_mul', Real.norm_eq_abs, sq_abs] using hXb)
+    (by simpa only [real_inner_eq_mul', Real.norm_eq_abs, sq_abs] using hYb)
+
+/-- **Cauchy–Schwarz, squared form.** Real case of
+`sq_integral_inner_le_integral_norm_sq_mul_integral_norm_sq`. -/
+theorem sq_integral_mul_le_integral_sq_mul_integral_sq {X Y : Ω → ℝ} (hX : MemLp X 2 μ)
+    (hY : MemLp Y 2 μ) :
+    (∫ ω, X ω * Y ω ∂μ) ^ 2 ≤ (∫ ω, X ω ^ 2 ∂μ) * ∫ ω, Y ω ^ 2 ∂μ := by
+  simpa only [real_inner_eq_mul', Real.norm_eq_abs, sq_abs] using
+    sq_integral_inner_le_integral_norm_sq_mul_integral_norm_sq hX hY
 
 /-- **Splitting off a rare event by Cauchy–Schwarz twice.** Let `F, X ≥ 0` with `F` square
 integrable and `X` in `L⁴` under a finite measure, and let `0 ≤ χ ≤ 1` (typically the
@@ -514,8 +605,31 @@ theorem abs_integral_pow_mul_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure �
   rw [Real.sqrt_mul hK]
   ring
 
+/-- **Moments of the norm of a sum:** `∫ ‖X + Y‖^p ≤ 2^{p-1} (∫ ‖X‖^p + ∫ ‖Y‖^p)` for `X, Y`
+valued in any normed group, on an arbitrary measure space, with integrability of the left-hand
+side. -/
+theorem integral_norm_add_pow_le {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [NormedAddCommGroup E] {X Y : Ω → E} (hX : AEStronglyMeasurable X μ)
+    (hY : AEStronglyMeasurable Y μ) {p : ℕ}
+    (hXi : Integrable (fun ω => ‖X ω‖ ^ p) μ) (hYi : Integrable (fun ω => ‖Y ω‖ ^ p) μ) :
+    Integrable (fun ω => ‖X ω + Y ω‖ ^ p) μ ∧
+      ∫ ω, ‖X ω + Y ω‖ ^ p ∂μ ≤
+        2 ^ (p - 1) * ((∫ ω, ‖X ω‖ ^ p ∂μ) + ∫ ω, ‖Y ω‖ ^ p ∂μ) := by
+  have hpt : ∀ ω, ‖X ω + Y ω‖ ^ p ≤ 2 ^ (p - 1) * (‖X ω‖ ^ p + ‖Y ω‖ ^ p) := fun ω =>
+    (pow_le_pow_left₀ (norm_nonneg _) (norm_add_le _ _) _).trans
+      (add_pow_le (norm_nonneg _) (norm_nonneg _) _)
+  have hdom := (hXi.add hYi).const_mul (2 ^ (p - 1) : ℝ)
+  have hi : Integrable (fun ω => ‖X ω + Y ω‖ ^ p) μ := by
+    refine Integrable.mono' hdom ((hX.add hY).norm.pow p) (ae_of_all _ fun ω => ?_)
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact hpt ω
+  refine ⟨hi, (integral_mono hi hdom hpt).trans_eq ?_⟩
+  simp only [Pi.add_apply]
+  rw [integral_const_mul, integral_add hXi hYi]
+
 /-- **Even moments of a sum:** `∫ (X + Y)^{2k} ≤ 2^{2k-1} (∫ X^{2k} + ∫ Y^{2k})` on an arbitrary
-measure space, with integrability of the left-hand side. -/
+measure space, with integrability of the left-hand side. Real even-power case of
+`integral_norm_add_pow_le`. -/
 theorem integral_add_pow_two_mul_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {X Y : Ω → ℝ} (hX : AEStronglyMeasurable X μ) (hY : AEStronglyMeasurable Y μ) {k : ℕ}
     (hXi : Integrable (fun ω => X ω ^ (2 * k)) μ) (hYi : Integrable (fun ω => Y ω ^ (2 * k)) μ) :
@@ -523,20 +637,9 @@ theorem integral_add_pow_two_mul_le {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
       ∫ ω, (X ω + Y ω) ^ (2 * k) ∂μ ≤
         2 ^ (2 * k - 1) * ((∫ ω, X ω ^ (2 * k) ∂μ) + ∫ ω, Y ω ^ (2 * k) ∂μ) := by
   have heven : Even (2 * k) := even_two_mul k
-  have hpt : ∀ ω, (X ω + Y ω) ^ (2 * k) ≤
-      2 ^ (2 * k - 1) * (X ω ^ (2 * k) + Y ω ^ (2 * k)) := fun ω => by
-    rw [← heven.pow_abs (X ω + Y ω), ← heven.pow_abs (X ω), ← heven.pow_abs (Y ω)]
-    exact (pow_le_pow_left₀ (abs_nonneg _) (abs_add_le _ _) _).trans
-      (add_pow_le (abs_nonneg _) (abs_nonneg _) _)
-  have hdom := (hXi.add hYi).const_mul (2 ^ (2 * k - 1) : ℝ)
-  have hi : Integrable (fun ω => (X ω + Y ω) ^ (2 * k)) μ := by
-    refine Integrable.mono' hdom ((continuous_pow _).comp_aestronglyMeasurable (hX.add hY))
-      (ae_of_all _ fun ω => ?_)
-    rw [Real.norm_of_nonneg (heven.pow_nonneg _)]
-    exact hpt ω
-  refine ⟨hi, (integral_mono hi hdom hpt).trans_eq ?_⟩
-  simp only [Pi.add_apply]
-  rw [integral_const_mul, integral_add hXi hYi]
+  simpa only [Real.norm_eq_abs, heven.pow_abs] using integral_norm_add_pow_le hX hY (p := 2 * k)
+    (by simpa only [Real.norm_eq_abs, heven.pow_abs] using hXi)
+    (by simpa only [Real.norm_eq_abs, heven.pow_abs] using hYi)
 
 /-- **Even moments of a sum, with a common bound.** If `E X^{2k} ≤ C` and `E Y^{2k} ≤ C` with
 `k ≥ 1`, then `E (X + Y)^{2k} ≤ 4^k C`. -/
@@ -576,12 +679,17 @@ theorem integral_smul_apply_eq_apply_integral_smul_sub_add {Ω V W : Type*} [Mea
 
 /-- **Covariance control in norm.** Let `F` take values in a real Banach space and `m` be a
 vector. If `∫ φ (F - m)² ≤ C ‖φ‖²` for every continuous linear form `φ`, then every `f ∈ L²`
-satisfies `‖∫ f • (F - m)‖ ≤ √(C ∫ f²)`. No finiteness of the measure is needed. -/
+satisfies `‖∫ f • (F - m)‖ ≤ √(C ∫ f²)`. No finiteness of the measure and no completeness of the
+normed space is needed (the Bochner integral vanishes in an incomplete space). -/
 theorem norm_integral_smul_sub_le_of_integral_dual_sq_le {Ω V : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+    {μ : Measure Ω} [NormedAddCommGroup V] [NormedSpace ℝ V]
     {F : Ω → V} {m : V} {f : Ω → ℝ} (hf : MemLp f 2 μ) (hF : MemLp (fun ω => F ω - m) 2 μ)
     {C : ℝ} (hC : ∀ φ : StrongDual ℝ V, ∫ ω, φ (F ω - m) ^ 2 ∂μ ≤ C * ‖φ‖ ^ 2) :
     ‖∫ ω, f ω • (F ω - m) ∂μ‖ ≤ Real.sqrt (C * ∫ ω, f ω ^ 2 ∂μ) := by
+  by_cases hV : CompleteSpace V
+  swap
+  · simp only [integral_of_not_completeSpace hV, norm_zero]
+    exact Real.sqrt_nonneg _
   have hint : Integrable (fun ω => f ω • (F ω - m)) μ :=
     memLp_one_iff_integrable.1 (hf.smul hF (p := 2) (q := 2) (r := 1))
   refine NormedSpace.norm_le_dual_bound ℝ _ (Real.sqrt_nonneg _) fun φ => ?_
@@ -599,10 +707,53 @@ theorem norm_integral_smul_sub_le_of_integral_dual_sq_le {Ω V : Type*} [Measura
   rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg _), Real.sqrt_mul' C hf0]
   ring
 
+/-- **Iterated Cauchy-Schwarz for a two-level expectation**, for vectors in a real inner product
+space: if `U ω, V ω ∈ L²(μ ω)` for every `ω` and `ω ↦ ∫ ‖U‖² ∂(μ ω)` and `ω ↦ ∫ ‖V‖² ∂(μ ω)` are
+integrable under `P` with expectations `≤ α²` and `≤ γ²` (`α, γ ≥ 0`), and
+`ω ↦ ∫ ⟪U, V⟫ ∂(μ ω)` is a.e. strongly measurable, then `ω ↦ ∫ ⟪U, V⟫ ∂(μ ω)` is integrable and
+`|∫ ω, ∫ ⟪U, V⟫ ∂(μ ω) ∂P| ≤ α * γ`. -/
+theorem abs_integral_integral_inner_le_of_integral_norm_sq_le {Ω Γ E : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace Γ] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {P : Measure Ω} {μ : Ω → Measure Γ}
+    {U V : Ω → Γ → E} (hU2 : ∀ ω, MemLp (U ω) 2 (μ ω)) (hV2 : ∀ ω, MemLp (V ω) 2 (μ ω))
+    (hUVm : AEStronglyMeasurable (fun ω => ∫ x, inner ℝ (U ω x) (V ω x) ∂(μ ω)) P)
+    (hUi : Integrable (fun ω => ∫ x, ‖U ω x‖ ^ 2 ∂(μ ω)) P)
+    (hVi : Integrable (fun ω => ∫ x, ‖V ω x‖ ^ 2 ∂(μ ω)) P)
+    {α γ : ℝ} (hα : 0 ≤ α) (hγ : 0 ≤ γ)
+    (hUb : ∫ ω, ∫ x, ‖U ω x‖ ^ 2 ∂(μ ω) ∂P ≤ α ^ 2)
+    (hVb : ∫ ω, ∫ x, ‖V ω x‖ ^ 2 ∂(μ ω) ∂P ≤ γ ^ 2) :
+    Integrable (fun ω => ∫ x, inner ℝ (U ω x) (V ω x) ∂(μ ω)) P ∧
+      |∫ ω, ∫ x, inner ℝ (U ω x) (V ω x) ∂(μ ω) ∂P| ≤ α * γ := by
+  have hsq {W : Ω → Γ → E} (hWi : Integrable (fun ω => ∫ x, ‖W ω x‖ ^ 2 ∂(μ ω)) P) :
+      MemLp (fun ω => Real.sqrt (∫ x, ‖W ω x‖ ^ 2 ∂(μ ω))) 2 P := by
+    refine (memLp_two_iff_integrable_sq (Continuous.comp_aestronglyMeasurable Real.continuous_sqrt
+      hWi.aestronglyMeasurable)).2 ?_
+    exact hWi.congr (ae_of_all _ fun ω =>
+      (Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)).symm)
+  set sU : Ω → ℝ := fun ω => Real.sqrt (∫ x, ‖U ω x‖ ^ 2 ∂(μ ω))
+  set sV : Ω → ℝ := fun ω => Real.sqrt (∫ x, ‖V ω x‖ ^ 2 ∂(μ ω))
+  have hsU2 : MemLp sU 2 P := hsq hUi
+  have hsV2 : MemLp sV 2 P := hsq hVi
+  have hpt : ∀ ω, |∫ x, inner ℝ (U ω x) (V ω x) ∂(μ ω)| ≤ sU ω * sV ω := fun ω =>
+    abs_integral_inner_le_of_integral_norm_sq_le (hU2 ω) (hV2 ω) (Real.sqrt_nonneg _)
+      (Real.sqrt_nonneg _) (Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)).ge
+      (Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)).ge
+  have hdom : Integrable (fun ω => sU ω * sV ω) P := hsU2.integrable_mul hsV2
+  have hint : Integrable (fun ω => ∫ x, inner ℝ (U ω x) (V ω x) ∂(μ ω)) P :=
+    hdom.mono' hUVm (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le (hpt ω))
+  refine ⟨hint, (abs_integral_le_integral_abs.trans
+    (integral_mono hint.abs hdom hpt)).trans ?_⟩
+  refine (le_abs_self _).trans (abs_integral_mul_le_of_integral_sq_le hsU2 hsV2 hα hγ ?_ ?_)
+  · refine (integral_congr_ae (ae_of_all _ fun ω => ?_)).trans_le hUb
+    exact Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)
+  · refine (integral_congr_ae (ae_of_all _ fun ω => ?_)).trans_le hVb
+    exact Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)
+
 /-- **Iterated Cauchy-Schwarz for a two-level expectation:** if `U ω, V ω ∈ L²(μ ω)` for every `ω`
 and `ω ↦ ∫ U² ∂(μ ω)` and `ω ↦ ∫ V² ∂(μ ω)` are integrable under `P` with expectations `≤ α²`
 and `≤ γ²` (`α, γ ≥ 0`), and `ω ↦ ∫ U V ∂(μ ω)` is a.e. strongly measurable, then
-`ω ↦ ∫ U V ∂(μ ω)` is integrable and `|∫ ω, ∫ U V ∂(μ ω) ∂P| ≤ α * γ`. -/
+`ω ↦ ∫ U V ∂(μ ω)` is integrable and `|∫ ω, ∫ U V ∂(μ ω) ∂P| ≤ α * γ`. Real case of
+`abs_integral_integral_inner_le_of_integral_norm_sq_le`. -/
 theorem abs_integral_integral_mul_le_of_integral_sq_le {Ω Γ : Type*} [MeasurableSpace Ω]
     [MeasurableSpace Γ] {P : Measure Ω} {μ : Ω → Measure Γ}
     {U V : Ω → Γ → ℝ} (hU2 : ∀ ω, MemLp (U ω) 2 (μ ω)) (hV2 : ∀ ω, MemLp (V ω) 2 (μ ω))
@@ -614,32 +765,13 @@ theorem abs_integral_integral_mul_le_of_integral_sq_le {Ω Γ : Type*} [Measurab
     (hVb : ∫ ω, ∫ x, V ω x ^ 2 ∂(μ ω) ∂P ≤ γ ^ 2) :
     Integrable (fun ω => ∫ x, U ω x * V ω x ∂(μ ω)) P ∧
       |∫ ω, ∫ x, U ω x * V ω x ∂(μ ω) ∂P| ≤ α * γ := by
-  set sU : Ω → ℝ := fun ω => Real.sqrt (∫ x, U ω x ^ 2 ∂(μ ω))
-  set sV : Ω → ℝ := fun ω => Real.sqrt (∫ x, V ω x ^ 2 ∂(μ ω))
-  have hsU2 : MemLp sU 2 P := by
-    refine (memLp_two_iff_integrable_sq (Continuous.comp_aestronglyMeasurable Real.continuous_sqrt
-      hUi.aestronglyMeasurable)).2 ?_
-    exact hUi.congr (ae_of_all _ fun ω =>
-      (Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)).symm)
-  have hsV2 : MemLp sV 2 P := by
-    refine (memLp_two_iff_integrable_sq (Continuous.comp_aestronglyMeasurable Real.continuous_sqrt
-      hVi.aestronglyMeasurable)).2 ?_
-    exact hVi.congr (ae_of_all _ fun ω =>
-      (Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)).symm)
-  have hpt : ∀ ω, |∫ x, U ω x * V ω x ∂(μ ω)| ≤ sU ω * sV ω := fun ω =>
-    abs_integral_mul_le_of_integral_sq_le (hU2 ω) (hV2 ω) (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-      (Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)).ge
-      (Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)).ge
-  have hdom : Integrable (fun ω => sU ω * sV ω) P := hsU2.integrable_mul hsV2
-  have hint : Integrable (fun ω => ∫ x, U ω x * V ω x ∂(μ ω)) P :=
-    hdom.mono' hUVm (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le (hpt ω))
-  refine ⟨hint, (abs_integral_le_integral_abs.trans
-    (integral_mono hint.abs hdom hpt)).trans ?_⟩
-  refine (le_abs_self _).trans (abs_integral_mul_le_of_integral_sq_le hsU2 hsV2 hα hγ ?_ ?_)
-  · refine (integral_congr_ae (ae_of_all _ fun ω => ?_)).trans_le hUb
-    exact Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)
-  · refine (integral_congr_ae (ae_of_all _ fun ω => ?_)).trans_le hVb
-    exact Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)
+  simpa only [real_inner_eq_mul', Real.norm_eq_abs, sq_abs] using
+    abs_integral_integral_inner_le_of_integral_norm_sq_le hU2 hV2
+      (by simpa only [real_inner_eq_mul'] using hUVm)
+      (by simpa only [Real.norm_eq_abs, sq_abs] using hUi)
+      (by simpa only [Real.norm_eq_abs, sq_abs] using hVi) hα hγ
+      (by simpa only [Real.norm_eq_abs, sq_abs] using hUb)
+      (by simpa only [Real.norm_eq_abs, sq_abs] using hVb)
 
 /-- Two applications of Cauchy--Schwarz bound an iterated absolute product
 by one second moment and two fourth moments. -/
@@ -706,18 +838,19 @@ theorem integral_integral_abs_mul_mul_le_of_memLp
   exact ⟨h'.1, (le_abs_self _).trans h'.2⟩
 
 /-- A bounded multiplier times a nonnegative integrand is controlled by the iterated
-second moment of the integrand under probability laws. -/
-theorem abs_integral_integral_le_mul_sqrt_of_abs_le {Ω Γ : Type*}
-    [MeasurableSpace Ω] [MeasurableSpace Γ]
+second moment of the integrand under probability laws; the integrand `F` takes values in any real
+normed space. -/
+theorem norm_integral_integral_le_mul_sqrt_of_norm_le {Ω Γ E : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace Γ] [NormedAddCommGroup E] [NormedSpace ℝ E]
     {P : Measure Ω} [IsProbabilityMeasure P] {μ : Ω → Measure Γ}
-    [∀ w, IsProbabilityMeasure (μ w)] {F U : Ω → Γ → ℝ}
+    [∀ w, IsProbabilityMeasure (μ w)] {F : Ω → Γ → E} {U : Ω → Γ → ℝ}
     (hU2 : ∀ w, MemLp (U w) 2 (μ w))
     (hUm : AEStronglyMeasurable (fun w => ∫ x, U w x ∂μ w) P)
     (hUi : Integrable (fun w => ∫ x, U w x ^ 2 ∂μ w) P)
     {B A : ℝ} (hB : 0 ≤ B)
     (hUb : ∫ w, ∫ x, U w x ^ 2 ∂μ w ∂P ≤ A)
-    (hF : ∀ w x, |F w x| ≤ B * U w x) :
-    |∫ w, ∫ x, F w x ∂μ w ∂P| ≤ B * Real.sqrt A := by
+    (hF : ∀ w x, ‖F w x‖ ≤ B * U w x) :
+    ‖∫ w, ∫ x, F w x ∂μ w ∂P‖ ≤ B * Real.sqrt A := by
   have hA : 0 ≤ A := (integral_nonneg fun _ => integral_nonneg fun _ =>
     sq_nonneg _).trans hUb
   have hV2 (w : Ω) : MemLp (fun _ : Γ => (1 : ℝ)) 2 (μ w) := memLp_const _
@@ -732,11 +865,27 @@ theorem abs_integral_integral_le_mul_sqrt_of_abs_le {Ω Γ : Type*}
     intro w
     rw [← integral_const_mul]
     exact norm_integral_le_of_norm_le ((hU2 w).integrable one_le_two |>.const_mul B)
-      (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hF w x))
-  rw [← Real.norm_eq_abs]
+      (ae_of_all _ fun x => hF w x)
   refine (norm_integral_le_of_norm_le (hCS.1.const_mul B) (ae_of_all _ hd)).trans ?_
   rw [integral_const_mul]
   exact mul_le_mul_of_nonneg_left ((le_abs_self _).trans hCS.2) hB
+
+/-- A bounded multiplier times a nonnegative integrand is controlled by the iterated
+second moment of the integrand under probability laws. Real case of
+`norm_integral_integral_le_mul_sqrt_of_norm_le`. -/
+theorem abs_integral_integral_le_mul_sqrt_of_abs_le {Ω Γ : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace Γ]
+    {P : Measure Ω} [IsProbabilityMeasure P] {μ : Ω → Measure Γ}
+    [∀ w, IsProbabilityMeasure (μ w)] {F U : Ω → Γ → ℝ}
+    (hU2 : ∀ w, MemLp (U w) 2 (μ w))
+    (hUm : AEStronglyMeasurable (fun w => ∫ x, U w x ∂μ w) P)
+    (hUi : Integrable (fun w => ∫ x, U w x ^ 2 ∂μ w) P)
+    {B A : ℝ} (hB : 0 ≤ B)
+    (hUb : ∫ w, ∫ x, U w x ^ 2 ∂μ w ∂P ≤ A)
+    (hF : ∀ w x, |F w x| ≤ B * U w x) :
+    |∫ w, ∫ x, F w x ∂μ w ∂P| ≤ B * Real.sqrt A := by
+  simpa only [Real.norm_eq_abs] using norm_integral_integral_le_mul_sqrt_of_norm_le hU2 hUm hUi
+    hB hUb (F := F) (by simpa only [Real.norm_eq_abs] using hF)
 
 /-- **A first moment from a second moment, for nested integrals.** For `f, g` with values in a
 normed group, if `‖f − g‖ ≤ b ω` pointwise and `E ∫ ‖g‖² ∂(μ ω) ≤ ε²` with `ε > 0`, then

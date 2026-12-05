@@ -25,9 +25,11 @@ Integrals against `exp (-b ‖v‖² + ⟪a, v⟫)` on a finite-dimensional real
   `C exp (-s ‖z - c‖²)` is at most `C (π / s) ^ (d / 2)`.
 * `integrable_one_add_norm_pow_mul_exp`: polynomials are integrable against a confining weight,
   on any finite-dimensional real normed space.
-* `integral_mul_exp_neg_mul_sq_norm`: the weight `exp (-b ‖v‖²)` is a rescaled standard Gaussian.
+* `integral_mul_exp_neg_mul_sq_norm`, `integral_smul_exp_neg_mul_sq_norm`: the weight
+  `exp (-b ‖v‖²)` is a rescaled standard Gaussian (the latter for Banach-space-valued integrands).
 * `integral_abs_inner_stdGaussian_le`: `𝔼 |⟪a, z⟫| ≤ ‖a‖`.
-* `integral_tilted_restrict_neg_half_sq_norm`: conditioning a standard Gaussian on a set.
+* `integral_tilted_restrict_neg_half_sq_norm`, `integral_tilted_restrict_neg_half_sq_norm_eq_smul`:
+  conditioning a standard Gaussian on a set.
 * `hasDerivAt_integral_tilted_sum_comp_inner_line`: differentiation of `⟨F⟩` along a line of the
   vectors defining the density proportional to
   `exp (∑ k, u ⟪v k, σ⟫ - κ ‖σ‖² + ⟪a, σ⟫)`.
@@ -137,10 +139,12 @@ theorem setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub {A : Set E}
       GaussianFourier.integral_rexp_neg_mul_sq_norm hs]
 
 /-- **The quadratic weight is a rescaled standard Gaussian:**
-`∫ f v exp (-b ‖v‖²) dv = (π / b) ^ (d / 2) 𝔼 f (z / √(2 b))`. -/
-theorem integral_mul_exp_neg_mul_sq_norm {b : ℝ} (hb : 0 < b) (f : E → ℝ) :
-    ∫ v : E, f v * Real.exp (-b * ‖v‖ ^ 2) =
-      (π / b) ^ ((finrank ℝ E : ℝ) / 2) *
+`∫ exp (-b ‖v‖²) • f v dv = (π / b) ^ (d / 2) • 𝔼 f (z / √(2 b))`, for `f` valued in any real
+Banach space. -/
+theorem integral_smul_exp_neg_mul_sq_norm {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [CompleteSpace V] {b : ℝ} (hb : 0 < b) (f : E → V) :
+    ∫ v : E, Real.exp (-b * ‖v‖ ^ 2) • f v =
+      (π / b) ^ ((finrank ℝ E : ℝ) / 2) •
         ∫ z, f ((Real.sqrt (2 * b))⁻¹ • z) ∂stdGaussian E := by
   set c : ℝ := (Real.sqrt (2 * b))⁻¹ with hc
   have h2b : 0 < 2 * b := by positivity
@@ -148,19 +152,17 @@ theorem integral_mul_exp_neg_mul_sq_norm {b : ℝ} (hb : 0 < b) (f : E → ℝ) 
   set d : ℝ := (finrank ℝ E : ℝ) with hd
   have hsq : c ^ 2 = (2 * b)⁻¹ := by rw [hc, inv_pow, Real.sq_sqrt h2b.le]
   have hstd : ∫ z, f (c • z) ∂stdGaussian E =
-      (2 * π) ^ (-d / 2) * ∫ z : E, f (c • z) * Real.exp (-b * ‖c • z‖ ^ 2) := by
+      (2 * π) ^ (-d / 2) • ∫ z : E, Real.exp (-b * ‖c • z‖ ^ 2) • f (c • z) := by
     rw [stdGaussian_eq_withDensity, integral_withDensity_eq_integral_toReal_smul
-      (by fun_prop) (ae_of_all _ fun _ => ENNReal.ofReal_lt_top), ← integral_const_mul]
+      (by fun_prop) (ae_of_all _ fun _ => ENNReal.ofReal_lt_top), ← integral_smul]
     refine integral_congr_ae (ae_of_all _ fun z => ?_)
     have he : -b * ‖c • z‖ ^ 2 = -‖z‖ ^ 2 / 2 := by
       rw [norm_smul, Real.norm_of_nonneg hc0.le, mul_pow, hsq]
       field_simp
-    change (ENNReal.ofReal ((2 * π) ^ (-d / 2) * Real.exp (-‖z‖ ^ 2 / 2))).toReal • f (c • z) =
-      (2 * π) ^ (-d / 2) * (f (c • z) * Real.exp (-b * ‖c • z‖ ^ 2))
-    rw [ENNReal.toReal_ofReal (by positivity), smul_eq_mul, he]
-    ring
+    dsimp only
+    rw [ENNReal.toReal_ofReal (by positivity), smul_smul, he]
   rw [hstd, Measure.integral_comp_smul_of_nonneg volume
-    (fun v : E => f v * Real.exp (-b * ‖v‖ ^ 2)) c (hR := hc0.le), smul_eq_mul]
+    (fun v : E => Real.exp (-b * ‖v‖ ^ 2) • f v) c (hR := hc0.le), smul_smul, smul_smul]
   have hconst : (π / b) ^ (d / 2) * ((2 * π) ^ (-d / 2) * (c ^ finrank ℝ E)⁻¹) = 1 := by
     have h1 : (c ^ finrank ℝ E)⁻¹ = (2 * b) ^ (d / 2) := by
       rw [hc, inv_pow, inv_inv, Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul h2b.le,
@@ -170,7 +172,15 @@ theorem integral_mul_exp_neg_mul_sq_norm {b : ℝ} (hb : 0 < b) (f : E → ℝ) 
       ← Real.mul_rpow (by positivity) h2b.le,
       show π / b * (2 * b) = 2 * π by field_simp,
       inv_mul_cancel₀ (Real.rpow_pos_of_pos (by positivity) _).ne']
-  rw [← mul_assoc ((2 * π) ^ (-d / 2)), ← mul_assoc, hconst, one_mul]
+  rw [mul_assoc ((π / b) ^ (d / 2)), hconst, one_smul]
+
+/-- **The quadratic weight is a rescaled standard Gaussian:**
+`∫ f v exp (-b ‖v‖²) dv = (π / b) ^ (d / 2) 𝔼 f (z / √(2 b))`. -/
+theorem integral_mul_exp_neg_mul_sq_norm {b : ℝ} (hb : 0 < b) (f : E → ℝ) :
+    ∫ v : E, f v * Real.exp (-b * ‖v‖ ^ 2) =
+      (π / b) ^ ((finrank ℝ E : ℝ) / 2) *
+        ∫ z, f ((Real.sqrt (2 * b))⁻¹ • z) ∂stdGaussian E := by
+  simpa only [smul_eq_mul, mul_comm (Real.exp _)] using integral_smul_exp_neg_mul_sq_norm hb f
 
 /-- The mean absolute value of a linear form of a standard Gaussian is at most the norm of its
 coefficient vector. -/
@@ -208,34 +218,50 @@ theorem integrable_and_norm_integral_stdGaussian_le_of_le_abs_inner {G : Type*}
     one_smul, integral_const_mul]
   exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (integral_abs_inner_stdGaussian_le a) hB)
 
+/-- The standard Gaussian integral over a measurable set, of a function valued in a real Banach
+space, as a Lebesgue integral against `exp (-‖v‖² / 2)`. -/
+theorem setIntegral_smul_exp_neg_half_sq_norm {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [CompleteSpace V] {C : Set E} (hC : MeasurableSet C) (g : E → V) :
+    ∫ v in C, Real.exp (-(‖v‖ ^ 2 / 2)) • g v =
+      (π / (1 / 2)) ^ ((finrank ℝ E : ℝ) / 2) • ∫ v in C, g v ∂stdGaussian E := by
+  have h := integral_smul_exp_neg_mul_sq_norm (E := E) (by norm_num : (0 : ℝ) < 1 / 2)
+    (C.indicator g)
+  rw [show Real.sqrt (2 * (1 / 2)) = 1 by norm_num, inv_one] at h
+  simp only [one_smul] at h
+  rw [← integral_indicator hC, ← integral_indicator hC, ← h]
+  refine integral_congr_ae (ae_of_all _ fun v => ?_)
+  have e : -(1 / 2 : ℝ) * ‖v‖ ^ 2 = -(‖v‖ ^ 2 / 2) := by ring
+  by_cases hv : v ∈ C
+  · simp only [Set.indicator_of_mem hv, e]
+  · simp [hv]
+
+/-- **Conditioning a standard Gaussian on a measurable set** is the probability measure with
+density proportional to `exp (-‖v‖² / 2)` on that set; the observable is valued in any real
+Banach space. -/
+theorem integral_tilted_restrict_neg_half_sq_norm_eq_smul {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [CompleteSpace V] {C : Set E} (hC : MeasurableSet C) (f : E → V) :
+    ∫ v, f v ∂((volume.restrict C).tilted fun v => -(‖v‖ ^ 2 / 2)) =
+      ((stdGaussian E).real C)⁻¹ • ∫ v in C, f v ∂stdGaussian E := by
+  have h1 := setIntegral_smul_exp_neg_half_sq_norm hC (fun _ : E => (1 : ℝ))
+  simp only [smul_eq_mul, mul_one, setIntegral_const] at h1
+  have h2 : ∀ Z : ℝ, ∫ v in C, (Real.exp (-(‖v‖ ^ 2 / 2)) / Z) • f v =
+      Z⁻¹ • ∫ v in C, Real.exp (-(‖v‖ ^ 2 / 2)) • f v := fun Z => by
+    rw [← integral_smul]
+    refine integral_congr_ae (ae_of_all _ fun v => ?_)
+    simp only [smul_smul, div_eq_inv_mul]
+  rw [integral_tilted, h2, setIntegral_smul_exp_neg_half_sq_norm hC f, h1, smul_smul]
+  have hK : (π / (1 / 2)) ^ ((finrank ℝ E : ℝ) / 2) ≠ 0 :=
+    (Real.rpow_pos_of_pos (by positivity) _).ne'
+  congr 1
+  rw [mul_inv, mul_comm, ← mul_assoc, mul_inv_cancel₀ hK, one_mul]
+
 /-- **Conditioning a standard Gaussian on a measurable set** is the probability measure with
 density proportional to `exp (-‖v‖² / 2)` on that set. -/
 theorem integral_tilted_restrict_neg_half_sq_norm {C : Set E} (hC : MeasurableSet C)
     (f : E → ℝ) :
     ∫ v, f v ∂((volume.restrict C).tilted fun v => -(‖v‖ ^ 2 / 2)) =
       (∫ v in C, f v ∂stdGaussian E) / (stdGaussian E).real C := by
-  have key : ∀ g : E → ℝ, ∫ v in C, g v * Real.exp (-(‖v‖ ^ 2 / 2)) =
-      (π / (1 / 2)) ^ ((finrank ℝ E : ℝ) / 2) * ∫ v in C, g v ∂stdGaussian E := fun g => by
-    have h := integral_mul_exp_neg_mul_sq_norm (E := E) (by norm_num : (0 : ℝ) < 1 / 2)
-      (C.indicator g)
-    rw [show Real.sqrt (2 * (1 / 2)) = 1 by norm_num, inv_one] at h
-    simp only [one_smul] at h
-    rw [← integral_indicator hC, ← integral_indicator hC, ← h]
-    refine integral_congr_ae (ae_of_all _ fun v => ?_)
-    have e : -(1 / 2 : ℝ) * ‖v‖ ^ 2 = -(‖v‖ ^ 2 / 2) := by ring
-    by_cases hv : v ∈ C
-    · simp only [Set.indicator_of_mem hv, e]
-    · simp [hv]
-  have h1 := key fun _ => 1
-  simp only [one_mul, setIntegral_const, smul_eq_mul, mul_one] at h1
-  have h2 : ∀ Z : ℝ, ∫ v in C, (Real.exp (-(‖v‖ ^ 2 / 2)) / Z) • f v =
-      (∫ v in C, f v * Real.exp (-(‖v‖ ^ 2 / 2))) / Z := fun Z => by
-    rw [← integral_div]
-    refine integral_congr_ae (ae_of_all _ fun v => ?_)
-    simp only [smul_eq_mul]
-    ring
-  rw [integral_tilted, h2, key f, h1]
-  exact mul_div_mul_left _ _ (Real.rpow_pos_of_pos (by positivity) _).ne'
+  rw [integral_tilted_restrict_neg_half_sq_norm_eq_smul hC f, smul_eq_mul, inv_mul_eq_div]
 
 section NonpositivePerturbation
 

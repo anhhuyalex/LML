@@ -25,7 +25,7 @@ Cauchy–Schwarz inequality, so that the moments of `y` enter linearly.
   normed ring.
 * `norm_sum_mul_sub_sum_mul_le_sum_sq`: the same error is at most
   `ε/2 ∑ (‖y_k‖² + ‖y'_k‖²) + card s (d²/ε + d²)` for every `ε > 0`.
-* `pow_four_le_of_abs_sub_le`, `sum_pow_four_le_of_abs_sub_le`: for real numbers,
+* `pow_four_le_of_abs_sub_le`, `sum_pow_four_le_of_abs_sub_le`: in any linearly ordered field,
   `x⁴ ≤ ε y² + 16/ε y⁶ + ε d² + 16/ε d⁶`, from `2 ε x⁴ ≤ ε² x² + x⁶`.
 -/
 
@@ -73,8 +73,10 @@ theorem norm_sum_mul_sub_sum_mul_le_sum_sq {R : Type*} [NonUnitalSeminormedRing 
 
 /-- **A fourth power controlled by a nearby second and sixth power.** If `|x − y| ≤ d` and
 `ε > 0`, then `x⁴ ≤ ε y² + 16/ε y⁶ + (ε d² + 16/ε d⁶)`. The proof combines
-`2 ε x⁴ ≤ ε² x² + x⁶` with `x² ≤ 2 y² + 2 d²` and `x⁶ ≤ 32 y⁶ + 32 d⁶`. -/
-theorem pow_four_le_of_abs_sub_le {x y d ε : ℝ} (hε : 0 < ε) (hxy : |x - y| ≤ d) :
+`2 ε x⁴ ≤ ε² x² + x⁶` with `x² ≤ 2 y² + 2 d²` and `x⁶ ≤ 32 y⁶ + 32 d⁶`. Valid in any linearly
+ordered field. -/
+theorem pow_four_le_of_abs_sub_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {x y d ε : K} (hε : 0 < ε) (hxy : |x - y| ≤ d) :
     x ^ 4 ≤ ε * y ^ 2 + 16 / ε * y ^ 6 + (ε * d ^ 2 + 16 / ε * d ^ 6) := by
   have h2 : (x - y) ^ 2 ≤ d ^ 2 := by
     simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hxy 2
@@ -95,8 +97,9 @@ theorem pow_four_le_of_abs_sub_le {x y d ε : ℝ} (hε : 0 < ε) (hxy : |x - y|
 
 /-- **Sum of fourth powers under coordinatewise perturbation.** If `|x_k − y_k| ≤ d` for every
 `k` and `ε > 0`, then
-`∑ x_k⁴ ≤ ε ∑ y_k² + 16/ε ∑ y_k⁶ + card s (ε d² + 16/ε d⁶)`. -/
-theorem sum_pow_four_le_of_abs_sub_le (s : Finset κ) {x y : κ → ℝ} {d ε : ℝ} (hε : 0 < ε)
+`∑ x_k⁴ ≤ ε ∑ y_k² + 16/ε ∑ y_k⁶ + card s (ε d² + 16/ε d⁶)`, in any linearly ordered field. -/
+theorem sum_pow_four_le_of_abs_sub_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (s : Finset κ) {x y : κ → K} {d ε : K} (hε : 0 < ε)
     (hxy : ∀ k, |x k - y k| ≤ d) :
     ∑ k ∈ s, x k ^ 4 ≤ ε * ∑ k ∈ s, y k ^ 2 + 16 / ε * ∑ k ∈ s, y k ^ 6 +
       s.card * (ε * d ^ 2 + 16 / ε * d ^ 6) := by

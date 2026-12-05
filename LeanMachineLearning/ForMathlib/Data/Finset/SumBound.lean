@@ -11,6 +11,7 @@ public import Mathlib.Data.Fintype.Card
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Positivity
+public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
 # Bounds on finite sums and products
@@ -44,8 +45,21 @@ theorem abs_sum_le_card_mul_of_abs_le [Fintype ι] [Ring R] [LinearOrder R] [IsO
     (f : ι → R) {C : R} (h : ∀ i, |f i| ≤ C) : |∑ i, f i| ≤ (Fintype.card ι : R) * C := by
   simpa using abs_sum_sub_card_mul_le_of_abs_sub_le f 0 C (by simpa using h)
 
+/-- **Normalized partial sums of bounded vectors.** If `#S ≤ n` and the terms on `S`, valued in a
+real seminormed space, have norm at most `c ≥ 0`, the `n⁻¹`-normalized sum over `S` has norm at
+most `c`. -/
+theorem norm_inv_natCast_smul_sum_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {S : Finset ι} {n : ℕ} (hS : S.card ≤ n) {f : ι → E} {c : ℝ} (hc : 0 ≤ c)
+    (hf : ∀ i ∈ S, ‖f i‖ ≤ c) : ‖(n : ℝ)⁻¹ • ∑ i ∈ S, f i‖ ≤ c := by
+  rw [norm_smul, norm_inv, Real.norm_natCast]
+  refine inv_mul_le_of_le_mul₀ (Nat.cast_nonneg n) hc ?_
+  calc ‖∑ i ∈ S, f i‖ ≤ ∑ _i ∈ S, c := norm_sum_le_of_le S hf
+    _ = (S.card : ℝ) * c := by rw [sum_const, nsmul_eq_mul]
+    _ ≤ (n : ℝ) * c := mul_le_mul_of_nonneg_right (Nat.cast_le.2 hS) hc
+
 /-- **Normalized partial sums of bounded terms.** If `#S ≤ n` and the terms on `S` are bounded
-by `c ≥ 0`, the `n⁻¹`-normalized sum over `S` is bounded by `c`. -/
+by `c ≥ 0`, the `n⁻¹`-normalized sum over `S` is bounded by `c` (in any linearly ordered field;
+see `norm_inv_natCast_smul_sum_le` for vector-valued terms). -/
 theorem abs_inv_natCast_mul_sum_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     {S : Finset ι} {n : ℕ} (hS : S.card ≤ n) {f : ι → K} {c : K} (hc : 0 ≤ c)
     (hf : ∀ i ∈ S, |f i| ≤ c) : |(n : K)⁻¹ * ∑ i ∈ S, f i| ≤ c := by

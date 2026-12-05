@@ -18,15 +18,17 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
 * `hasDerivWithinAt_Icc_of_continuous_derivative`: extends an interior derivative formula with a
   continuous derivative to `[a, b]`.
-* `abs_sub_sub_deriv_zero_le_half_of_Ioo`: second-order Taylor remainder
-  `|φ 1 - φ 0 - φ' 0| ≤ C / 2` from continuity of `φ, φ'` on `[0, 1]` and an interior bound
-  `|φ''| ≤ C` on `(0, 1)`.
+* `norm_sub_sub_deriv_zero_le_half_of_Ioo`: second-order Taylor remainder
+  `‖φ 1 - φ 0 - φ' 0‖ ≤ C / 2` from continuity of `φ, φ'` on `[0, 1]` and an interior bound
+  `‖φ''‖ ≤ C` on `(0, 1)`, for `φ` valued in a real normed space; the real case is
+  `abs_sub_sub_deriv_zero_le_half_of_Ioo`.
 * `norm_sub_sub_smul_le_of_weighted_hasDerivAt`: Taylor remainder with a bound on
   `(b - x) * ‖f''(x)‖`, allowing a singular second derivative at the right endpoint.
 * `norm_sub_sub_le_of_tendsto_deriv_of_weighted_iteratedDeriv_two`: the same with the
   derivative at the left end given as a limit from the interior.
-* `abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`: mean-value Lipschitz bound on `[a, b]` from
-  continuity on `[a, b]` and a bounded derivative on `(a, b)`.
+* `norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`: mean-value Lipschitz bound on `[a, b]`
+  from continuity on `[a, b]` and a bounded derivative on `(a, b)`, for a function valued in a
+  real normed space; the real case is `abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`.
 * `Convex.norm_sub_le_of_forall_hasDerivAt_line`: the analogue for a vector-valued function on a
   convex set, from bounds on directional derivatives.
 * `norm_le_norm_zero_add_of_norm_deriv_le`: `‖f x‖ ≤ ‖f 0‖ + D ‖x‖` when `‖f'‖ ≤ D`.
@@ -76,24 +78,24 @@ theorem hasDerivWithinAt_Icc_of_continuous_derivative {E : Type*}
         (Ioo_mem_nhdsLT hab) hlim).mono Icc_subset_Iic_self
     · exact (hd x ⟨hax, hxb⟩).hasDerivWithinAt
 
-/-- **Second-order Taylor remainder on `[0, 1]` from an interior second-derivative bound:**
-if `φ` and `φ'` are continuous on `[0, 1]`, `HasDerivAt φ (φ' v) v` on `(0, 1)`, and `φ'` has
-derivative bounded in modulus by `C` at every `v ∈ (0, 1)`, then
-`|φ 1 - φ 0 - φ' 0| ≤ C / 2`. -/
-theorem abs_sub_sub_deriv_zero_le_half_of_Ioo
-    {φ φ' : ℝ → ℝ} {C : ℝ}
+/-- **Second-order Taylor remainder on `[0, 1]` from an interior second-derivative bound**,
+for `φ` valued in any real normed space: if `φ` and `φ'` are continuous on `[0, 1]`,
+`HasDerivAt φ (φ' v) v` on `(0, 1)`, and `φ'` has derivative of norm at most `C` at every
+`v ∈ (0, 1)`, then `‖φ 1 - φ 0 - φ' 0‖ ≤ C / 2`. -/
+theorem norm_sub_sub_deriv_zero_le_half_of_Ioo {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {φ φ' : ℝ → E} {C : ℝ}
     (hφ_cont : ContinuousOn φ (Icc 0 1))
     (hφ'_cont : ContinuousOn φ' (Icc 0 1))
     (hφ_der : ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt φ (φ' v) v)
-    (hφ'_der : ∀ v ∈ Ioo (0 : ℝ) 1, ∃ d, HasDerivAt φ' d v ∧ |d| ≤ C) :
-    |φ 1 - φ 0 - φ' 0| ≤ C / 2 := by
-  let g (v : ℝ) : ℝ := φ v - φ 0 - v * φ' 0
+    (hφ'_der : ∀ v ∈ Ioo (0 : ℝ) 1, ∃ d, HasDerivAt φ' d v ∧ ‖d‖ ≤ C) :
+    ‖φ 1 - φ 0 - φ' 0‖ ≤ C / 2 := by
+  let g (v : ℝ) : E := φ v - φ 0 - v • φ' 0
   have hg_cont : ContinuousOn g (Icc 0 1) :=
-    (hφ_cont.sub continuousOn_const).sub (continuousOn_id.mul continuousOn_const)
+    (hφ_cont.sub continuousOn_const).sub (continuousOn_id.smul continuousOn_const)
   have hg_der_oo : ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt g (φ' v - φ' 0) v := fun v hv => by
     have h1 := (hφ_der v hv).sub_const (φ 0)
-    have h2 := h1.sub ((hasDerivAt_id v).mul_const (φ' 0))
-    exact h2.congr_deriv (by ring)
+    have h2 := h1.sub ((hasDerivAt_id v).smul_const (φ' 0))
+    exact h2.congr_deriv (by simp)
   have hg_right : ∀ v ∈ Ico (0 : ℝ) 1, HasDerivWithinAt g (φ' v - φ' 0) (Ici v) v := by
     intro v hv
     rcases hv.1.eq_or_lt with rfl | hv_pos
@@ -114,17 +116,24 @@ theorem abs_sub_sub_deriv_zero_le_half_of_Ioo
   choose! φ'' hφ''_d hφ''_b using hφ'_der
   have hlip_φ' : ∀ v ∈ Ico (0 : ℝ) 1, ‖φ' v - φ' 0‖ ≤ C * v := by
     intro v hv
-    rw [Real.norm_eq_abs]
     rcases hv.1.eq_or_lt with rfl | hv_pos
     · simp
-    · obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope φ' φ'' hv_pos
-        (hφ'_cont.mono (Icc_subset_Icc le_rfl hv.2.le))
-        (fun t ht => hφ''_d t ⟨ht.1, ht.2.trans_le hv.2.le⟩)
-      have heq : φ' v - φ' 0 = φ'' c * v := by
-        rw [sub_zero] at hslope
-        exact ((eq_div_iff hv_pos.ne').1 hslope).symm
-      rw [heq, abs_mul, abs_of_pos hv_pos]
-      exact mul_le_mul_of_nonneg_right (hφ''_b c ⟨hc.1, hc.2.trans_le hv.2.le⟩) hv_pos.le
+    · have key : ∀ ε ∈ Ioo 0 v, ‖φ' v - φ' ε‖ ≤ C * (v - ε) := fun ε hε => by
+        have := (convex_Ioo (0 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
+          (f := φ') (f' := φ'') (fun t ht => (hφ''_d t ht).hasDerivWithinAt)
+          (fun t ht => hφ''_b t ht) ⟨hε.1, hε.2.trans_le hv.2.le⟩ ⟨hv_pos, hv.2⟩
+        rwa [Real.norm_eq_abs, abs_of_pos (sub_pos.2 hε.2)] at this
+      have hlim : Tendsto φ' (𝓝[>] (0 : ℝ)) (𝓝 (φ' 0)) :=
+        (hφ'_cont 0 ⟨le_rfl, zero_le_one⟩).tendsto.mono_left
+          (nhdsWithin_le_of_mem (Icc_mem_nhdsGT zero_lt_one))
+      have h1 : Tendsto (fun ε => ‖φ' v - φ' ε‖) (𝓝[>] (0 : ℝ)) (𝓝 ‖φ' v - φ' 0‖) :=
+        (tendsto_const_nhds.sub hlim).norm
+      have h2 : Tendsto (fun ε : ℝ => C * (v - ε)) (𝓝[>] (0 : ℝ)) (𝓝 (C * (v - 0))) :=
+        ((continuous_const.mul (continuous_const.sub continuous_id)).tendsto 0).mono_left
+          nhdsWithin_le_nhds
+      have := le_of_tendsto_of_tendsto h1 h2
+        (Filter.mem_of_superset (Ioo_mem_nhdsGT hv_pos) fun ε hε => key ε hε)
+      simpa using this
   have hbound := image_norm_le_of_norm_deriv_right_le_deriv_boundary
     (f := g) (a := 0) (b := 1)
     (B := fun v => C * v ^ 2 / 2)
@@ -134,31 +143,57 @@ theorem abs_sub_sub_deriv_zero_le_half_of_Ioo
       have h := ((hasDerivAt_pow 2 v).const_mul C).div_const 2
       exact h.congr_deriv (by push_cast; ring))
     hlip_φ' (x := 1) ⟨zero_le_one, le_rfl⟩
-  rw [Real.norm_eq_abs] at hbound
   dsimp only [g] at hbound
   simpa using hbound
+/-- **Second-order Taylor remainder on `[0, 1]` from an interior second-derivative bound:**
+if `φ` and `φ'` are continuous on `[0, 1]`, `HasDerivAt φ (φ' v) v` on `(0, 1)`, and `φ'` has
+derivative bounded in modulus by `C` at every `v ∈ (0, 1)`, then
+`|φ 1 - φ 0 - φ' 0| ≤ C / 2`. Real case of `norm_sub_sub_deriv_zero_le_half_of_Ioo`. -/
+theorem abs_sub_sub_deriv_zero_le_half_of_Ioo
+    {φ φ' : ℝ → ℝ} {C : ℝ}
+    (hφ_cont : ContinuousOn φ (Icc 0 1))
+    (hφ'_cont : ContinuousOn φ' (Icc 0 1))
+    (hφ_der : ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt φ (φ' v) v)
+    (hφ'_der : ∀ v ∈ Ioo (0 : ℝ) 1, ∃ d, HasDerivAt φ' d v ∧ |d| ≤ C) :
+    |φ 1 - φ 0 - φ' 0| ≤ C / 2 :=
+  norm_sub_sub_deriv_zero_le_half_of_Ioo hφ_cont hφ'_cont hφ_der hφ'_der
+
+/-- If `f : ℝ → E` (valued in any real normed space) is continuous on `[a, b]` and has
+derivative of norm at most `C` on `(a, b)`, then `‖f y - f x‖ ≤ C * |y - x|` for all
+`x, y ∈ [a, b]`. -/
+theorem norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {a b C : ℝ} (hfc : ContinuousOn f (Icc a b))
+    (hfd : ∀ x ∈ Ioo a b, ∃ d, HasDerivAt f d x ∧ ‖d‖ ≤ C)
+    {x y : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc a b) :
+    ‖f y - f x‖ ≤ C * |y - x| := by
+  rcases eq_or_lt_of_le (hx.1.trans hx.2) with hab | hab
+  · have h1 : x = a := le_antisymm (hab ▸ hx.2) hx.1
+    have h2 : y = a := le_antisymm (hab ▸ hy.2) hy.1
+    simp [h1, h2]
+  choose! f' hf' hfb using hfd
+  have hin : ∀ p ∈ Ioo a b ×ˢ Ioo a b, ‖f p.2 - f p.1‖ ≤ C * |p.2 - p.1| := fun p hp => by
+    have := (convex_Ioo a b).norm_image_sub_le_of_norm_hasDerivWithin_le (f := f) (f' := f')
+      (fun t ht => (hf' t ht).hasDerivWithinAt) (fun t ht => hfb t ht) hp.1 hp.2
+    rwa [Real.norm_eq_abs] at this
+  have hcl : closure (Ioo a b ×ˢ Ioo a b) = Icc a b ×ˢ Icc a b := by
+    rw [closure_prod_eq, closure_Ioo hab.ne]
+  have hcont : ContinuousOn (fun p : ℝ × ℝ => f p.2 - f p.1) (Icc a b ×ˢ Icc a b) :=
+    (hfc.comp continuousOn_snd fun p (hp : p ∈ Icc a b ×ˢ Icc a b) => hp.2).sub
+      (hfc.comp continuousOn_fst fun p (hp : p ∈ Icc a b ×ˢ Icc a b) => hp.1)
+  have hxy : (x, y) ∈ closure (Ioo a b ×ˢ Ioo a b) := by rw [hcl]; exact ⟨hx, hy⟩
+  refine le_on_closure hin ?_ ?_ hxy
+  · rw [hcl]; exact hcont.norm
+  · rw [hcl]; exact (continuous_const.mul (continuous_snd.sub continuous_fst).abs).continuousOn
 
 /-- If `f : ℝ → ℝ` is continuous on `[a, b]` and has derivative bounded by `C` on `(a, b)`,
-then `|f y - f x| ≤ C * |y - x|` for all `x, y ∈ [a, b]`. -/
+then `|f y - f x| ≤ C * |y - x|` for all `x, y ∈ [a, b]`. Real case of
+`norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`. -/
 theorem abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo
     {f : ℝ → ℝ} {a b C : ℝ} (hfc : ContinuousOn f (Icc a b))
     (hfd : ∀ x ∈ Ioo a b, ∃ d, HasDerivAt f d x ∧ |d| ≤ C)
     {x y : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc a b) :
-    |f y - f x| ≤ C * |y - x| := by
-  wlog hxy : x ≤ y generalizing x y
-  · rw [abs_sub_comm (f y) (f x), abs_sub_comm y x]
-    exact this hy hx (le_of_not_ge hxy)
-  rcases eq_or_lt_of_le hxy with rfl | hlt
-  · simp
-  have hsub : Icc x y ⊆ Icc a b := Icc_subset_Icc hx.1 hy.2
-  have hsub_oo : Ioo x y ⊆ Ioo a b := Ioo_subset_Ioo hx.1 hy.2
-  choose! f' hf' hfb using hfd
-  obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope f f' hlt (hfc.mono hsub)
-    (fun t ht => hf' t (hsub_oo ht))
-  have hpos : 0 < y - x := sub_pos.2 hlt
-  have heq : f y - f x = f' c * (y - x) := ((eq_div_iff hpos.ne').1 hslope).symm
-  rw [heq, abs_mul, abs_of_pos hpos]
-  exact mul_le_mul_of_nonneg_right (hfb c (hsub_oo hc)) hpos.le
+    |f y - f x| ≤ C * |y - x| :=
+  norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hfc hfd hx hy
 
 /-- A weighted bound on the second derivative controls the remainder based at the left end.
 The second derivative may grow as the reciprocal of the distance to the right end. -/
@@ -274,11 +309,13 @@ theorem Convex.norm_sub_le_of_forall_hasDerivAt_line {E F : Type*} [AddCommGroup
     (fun t ht => hdb t (Ico_subset_Icc_self ht))
   simpa using h01
 
-/-- A concave function on `ℝ` which is constant on a half-line `[τ, ∞)` is nondecreasing. -/
-theorem ConcaveOn.monotone_of_forall_ge_eq {u : ℝ → ℝ} (huc : ConcaveOn ℝ univ u) {τ b : ℝ}
+/-- A concave function on a linearly ordered field `𝕜` which is constant on a half-line
+`[τ, ∞)` is nondecreasing. -/
+theorem ConcaveOn.monotone_of_forall_ge_eq {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {u : 𝕜 → 𝕜} (huc : ConcaveOn 𝕜 univ u) {τ b : 𝕜}
     (h : ∀ x, τ ≤ x → u x = b) : Monotone u := by
   refine monotone_iff_forall_lt.2 fun x y hxy => ?_
-  set z : ℝ := max y τ + 1 with hz
+  set z : 𝕜 := max y τ + 1 with hz
   have hyz : y < z := (le_max_left y τ).trans_lt (lt_add_one _)
   have hτz : τ ≤ z := (le_max_right y τ).trans (le_add_of_nonneg_right zero_le_one)
   -- the slope vanishes far to the right and slopes decrease

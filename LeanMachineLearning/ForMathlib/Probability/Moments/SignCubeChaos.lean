@@ -32,8 +32,9 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 /-- The Walsh character `∏ k ∈ S, u k` of a sign vector. -/
 def walsh (S : Finset κ) (u : κ → ℤˣ) : ℝ := ∏ k ∈ S, ((u k : ℤ) : ℝ)
 
-/-- The square of a sign is one. -/
-theorem cast_units_mul_self (x : ℤˣ) : ((x : ℤ) : ℝ) * ((x : ℤ) : ℝ) = 1 := by
+/-- The square of a sign is one, in any ring. -/
+theorem cast_units_mul_self {R : Type*} [Ring R] (x : ℤˣ) :
+    ((x : ℤ) : R) * ((x : ℤ) : R) = 1 := by
   rcases Int.units_eq_one_or x with h | h <;> simp [h]
 
 omit [Fintype κ] [DecidableEq κ] in
@@ -57,8 +58,10 @@ theorem walsh_update_neg_of_notMem {S : Finset κ} {a : κ} (ha : a ∉ S) (u : 
     walsh S (Function.update u a (-(u a))) = walsh S u := by
   simp [walsh_update_neg, ha]
 
-/-- A function that is odd under flipping coordinate `a` has mean zero. -/
-theorem expect_eq_zero_of_update_neg {h : (κ → ℤˣ) → ℝ} (a : κ)
+/-- A function that is odd under flipping coordinate `a` has mean zero; it may take values in any
+`ℚ≥0`-module that is an additive group. -/
+theorem expect_eq_zero_of_update_neg {M : Type*} [AddCommGroup M] [Module ℚ≥0 M]
+    {h : (κ → ℤˣ) → M} (a : κ)
     (hodd : ∀ u, h (Function.update u a (-(u a))) = -h u) : univ.expect h = 0 := by
   have hinv : Function.Involutive fun u : κ → ℤˣ => Function.update u a (-(u a)) := fun u => by
     funext k
@@ -70,7 +73,9 @@ theorem expect_eq_zero_of_update_neg {h : (κ → ℤˣ) → ℝ} (a : κ)
   have h2 : (univ.expect fun u => h (Function.update u a (-(u a)))) = -univ.expect h := by
     simp_rw [hodd, Finset.expect_neg_distrib]
   rw [h1] at h2
-  linarith
+  have h3 : (2 : ℚ≥0) • univ.expect h = 0 := by
+    rw [two_smul]; nth_rewrite 1 [h2]; exact neg_add_cancel _
+  rw [← inv_smul_smul₀ (two_ne_zero : (2 : ℚ≥0) ≠ 0) (univ.expect h), h3, smul_zero]
 
 /-- **Orthonormality of Walsh characters.** -/
 theorem expect_walsh_mul_walsh (S T : Finset κ) :

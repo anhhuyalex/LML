@@ -11,14 +11,18 @@ public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Tactic.Ring
+public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
 # Weighted sums against a probability vector on a finite type
 
-A probability vector `w : α → ℝ` (`w ≥ 0`, `∑ w = 1`) on a finite type `α` defines the average
+A probability vector `w : α → R` (`w ≥ 0`, `∑ w = 1`) on a finite type `α` defines the average
 `∑ₐ wₐ fₐ`.  This file collects the elementary facts about such averages used for finite Gibbs
 states: Jensen's inequality, the average of a constant or centred function, the square of an
 average as a double sum over two independent replicas, and the triangle inequality.
+
+The order-theoretic statements hold in any linearly ordered commutative ring `R`, the algebraic
+identities in the weakest ring class their proofs need.
 
 ## Main declarations
 
@@ -27,6 +31,8 @@ average as a double sum over two independent replicas, and the triangle inequali
 * `Weights.sum_sum_mul_centered`: two replicas of a centred function average to zero.
 * `Weights.abs_sum_mul_le`, `Weights.abs_sum_mul_le_sum_mul_abs`, `Weights.abs_sum_sum_mul_le`:
   absolute values of averages.
+* `Weights.sum_smul_sub_avg`, `Weights.norm_weighted_sum_le`: module- and normed-space-valued
+  versions.
 -/
 
 @[expose] public section
@@ -37,48 +43,72 @@ namespace Weights
 
 variable {α : Type*} [Fintype α]
 
-/-- **Jensen for a probability vector:** `(∑ₐ wₐ fₐ)² ≤ ∑ₐ wₐ fₐ²` when `w ≥ 0` and `∑ w = 1`. -/
-theorem sq_sum_mul_le_sum_mul_sq {w f : α → ℝ} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a = 1) :
-    (∑ a, w a * f a) ^ 2 ≤ ∑ a, w a * f a ^ 2 := by
-  have := (Even.convexOn_pow (𝕜 := ℝ) even_two).map_sum_le (t := Finset.univ) (w := w)
-    (p := f) (fun i _ => hw i) hw1 (fun _ _ => Set.mem_univ _)
-  simpa [smul_eq_mul] using this
+section LinearOrderedCommRing
 
-/-- **Jensen for two independent replicas:** `(∑ₐ ∑ᵦ wₐ wᵦ fₐᵦ)² ≤ ∑ₐ ∑ᵦ wₐ wᵦ fₐᵦ²`. -/
-theorem sq_sum_sum_mul_le {w : α → ℝ} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a = 1)
-    (f : α → α → ℝ) :
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- **Jensen for a probability vector:** `(∑ₐ wₐ fₐ)² ≤ ∑ₐ wₐ fₐ²` when `w ≥ 0` and `∑ w = 1`,
+in any linearly ordered commutative ring. -/
+theorem sq_sum_mul_le_sum_mul_sq {w f : α → R} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a = 1) :
+    (∑ a, w a * f a) ^ 2 ≤ ∑ a, w a * f a ^ 2 := by
+  have := Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul Finset.univ (r := fun a => w a * f a)
+    (f := w) (g := fun a => w a * f a ^ 2) (fun i _ => hw i)
+    (fun i _ => mul_nonneg (hw i) (sq_nonneg _)) (fun i _ => le_of_eq (by ring))
+  simpa [hw1] using this
+
+/-- **Jensen for two independent replicas:** `(∑ₐ ∑ᵦ wₐ wᵦ fₐᵦ)² ≤ ∑ₐ ∑ᵦ wₐ wᵦ fₐᵦ²`, in any
+linearly ordered commutative ring. -/
+theorem sq_sum_sum_mul_le {w : α → R} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a = 1)
+    (f : α → α → R) :
     (∑ a, ∑ b, w a * w b * f a b) ^ 2 ≤ ∑ a, ∑ b, w a * w b * f a b ^ 2 := by
-  have hd : ∀ g : α → α → ℝ, ∑ a, ∑ b, w a * w b * g a b = ∑ a, w a * ∑ b, w b * g a b :=
+  have hd : ∀ g : α → α → R, ∑ a, ∑ b, w a * w b * g a b = ∑ a, w a * ∑ b, w b * g a b :=
     fun g => by simp_rw [Finset.mul_sum, mul_assoc]
   rw [hd, hd]
   calc _ ≤ ∑ a, w a * (∑ b, w b * f a b) ^ 2 := sq_sum_mul_le_sum_mul_sq hw hw1
     _ ≤ _ := Finset.sum_le_sum fun a _ =>
         mul_le_mul_of_nonneg_left (sq_sum_mul_le_sum_mul_sq hw hw1) (hw a)
 
-/-- A probability vector averages a constant to the constant. -/
-theorem sum_mul_const_of_sum_eq_one {w : α → ℝ} (hw1 : ∑ a, w a = 1) (c : ℝ) :
-    ∑ a, w a * c = c := by
+end LinearOrderedCommRing
+
+/-- A probability vector averages a constant to the constant (in any non-associative
+semiring). -/
+theorem sum_mul_const_of_sum_eq_one {R : Type*} [NonAssocSemiring R] {w : α → R}
+    (hw1 : ∑ a, w a = 1) (c : R) : ∑ a, w a * c = c := by
   rw [← Finset.sum_mul, hw1, one_mul]
 
-/-- The square of a weighted sum is the double weighted sum of the product. -/
-theorem sq_sum_mul_eq (w f : α → ℝ) :
+/-- The square of a weighted sum is the double weighted sum of the product (in any commutative
+semiring). -/
+theorem sq_sum_mul_eq {R : Type*} [CommSemiring R] (w f : α → R) :
     (∑ a, w a * f a) ^ 2 = ∑ a, ∑ b, w a * w b * (f a * f b) := by
   rw [sq, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
   ring
 
-/-- A centred function has zero Gibbs average. -/
-theorem sum_mul_sub_avg {w : α → ℝ} (hw1 : ∑ a, w a = 1) (f : α → ℝ) :
-    ∑ a, w a * (f a - ∑ b, w b * f b) = 0 := by
-  simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hw1, one_mul, sub_self]
+/-- A centred observable valued in any `R`-module has zero average against weights summing
+to one. -/
+theorem sum_smul_sub_avg {R E : Type*} [Ring R] [AddCommGroup E] [Module R E] {w : α → R}
+    (hw1 : ∑ a, w a = 1) (f : α → E) : ∑ a, w a • (f a - ∑ b, w b • f b) = 0 := by
+  simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw1, one_smul, sub_self]
 
-/-- Two independent replicas of a centred function average to zero. -/
-theorem sum_sum_mul_centered {w : α → ℝ} (hw1 : ∑ a, w a = 1) (f : α → ℝ) :
+/-- A centred function has zero Gibbs average (in any ring). -/
+theorem sum_mul_sub_avg {R : Type*} [Ring R] {w : α → R} (hw1 : ∑ a, w a = 1) (f : α → R) :
+    ∑ a, w a * (f a - ∑ b, w b * f b) = 0 :=
+  sum_smul_sub_avg hw1 f
+
+/-- Two independent replicas of a centred function average to zero (in any commutative ring). -/
+theorem sum_sum_mul_centered {R : Type*} [CommRing R] {w : α → R} (hw1 : ∑ a, w a = 1)
+    (f : α → R) :
     ∑ a, ∑ b, w a * w b * ((f a - ∑ c, w c * f c) * (f b - ∑ c, w c * f c)) = 0 := by
   rw [← sq_sum_mul_eq, sum_mul_sub_avg hw1, zero_pow two_ne_zero]
 
-/-- A probability vector averages a function bounded by `M` to a number bounded by `M`. -/
-theorem abs_sum_mul_le {w f : α → ℝ} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a = 1) {M : ℝ}
+section LinearOrderedCommRing
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- A probability vector averages a function bounded by `M` to a number bounded by `M`, in any
+linearly ordered commutative ring. For vector-valued observables see Mathlib's
+`norm_sum_smul_le`. -/
+theorem abs_sum_mul_le {w f : α → R} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a = 1) {M : R}
     (hf : ∀ a, |f a| ≤ M) : |∑ a, w a * f a| ≤ M := by
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
   calc ∑ a, |w a * f a| ≤ ∑ a, w a * M := Finset.sum_le_sum fun a _ => by
@@ -86,15 +116,28 @@ theorem abs_sum_mul_le {w f : α → ℝ} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, 
         exact mul_le_mul_of_nonneg_left (hf a) (hw a)
     _ = M := sum_mul_const_of_sum_eq_one hw1 M
 
-/-- A weighted average of `c` is at most the weighted average of `|c|` in absolute value. -/
-theorem abs_sum_mul_le_sum_mul_abs {w c : α → ℝ} (hw : ∀ a, 0 ≤ w a) :
+/-- A weighted average of `c` is at most the weighted average of `|c|` in absolute value, in any
+linearly ordered commutative ring. -/
+theorem abs_sum_mul_le_sum_mul_abs {w c : α → R} (hw : ∀ a, 0 ≤ w a) :
     |∑ a, w a * c a| ≤ ∑ a, w a * |c a| :=
   (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun a _ => by
     rw [abs_mul, abs_of_nonneg (hw a)])
 
-/-- **Signed weighted sum:** if `|z i| ≤ E` then `|∑ w i z i| ≤ (∑ |w i|) E`, for arbitrary real
-weights. -/
-theorem abs_weighted_sum_le {ι : Type*} [Fintype ι] (w z : ι → ℝ) {E : ℝ}
+/-- **Signed weighted sum, normed version:** if `‖z i‖ ≤ B` then `‖∑ w i • z i‖ ≤ (∑ ‖w i‖) B`,
+for arbitrary weights in a normed field `𝕜` and vectors in a seminormed `𝕜`-space. -/
+theorem norm_weighted_sum_le {ι 𝕜 E : Type*} [Fintype ι] [NormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (w : ι → 𝕜) (z : ι → E) {B : ℝ}
+    (hz : ∀ i, ‖z i‖ ≤ B) : ‖∑ i, w i • z i‖ ≤ (∑ i, ‖w i‖) * B := by
+  refine (norm_sum_le _ _).trans ?_
+  rw [Finset.sum_mul]
+  exact Finset.sum_le_sum fun i _ => by
+    rw [norm_smul]
+    exact mul_le_mul_of_nonneg_left (hz i) (norm_nonneg _)
+
+/-- **Signed weighted sum:** if `|z i| ≤ E` then `|∑ w i z i| ≤ (∑ |w i|) E`, for arbitrary
+weights in any linearly ordered commutative ring. See `norm_weighted_sum_le` for the normed-space
+version. -/
+theorem abs_weighted_sum_le {ι : Type*} [Fintype ι] (w z : ι → R) {E : R}
     (hz : ∀ i, |z i| ≤ E) : |∑ i, w i * z i| ≤ (∑ i, |w i|) * E := by
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
   rw [Finset.sum_mul]
@@ -102,21 +145,25 @@ theorem abs_weighted_sum_le {ι : Type*} [Fintype ι] (w z : ι → ℝ) {E : �
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left (hz i) (abs_nonneg _)
 
-/-- The same for a weighted average over two independent replicas. -/
-theorem abs_sum_sum_mul_le {w : α → ℝ} (hw : ∀ a, 0 ≤ w a) (c : α → α → ℝ) :
+/-- The same for a weighted average over two independent replicas, in any linearly ordered
+commutative ring. -/
+theorem abs_sum_sum_mul_le {w : α → R} (hw : ∀ a, 0 ≤ w a) (c : α → α → R) :
     |∑ a, ∑ a', w a * w a' * c a a'| ≤ ∑ a, ∑ a', w a * w a' * |c a a'| :=
   (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun a _ =>
     (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun a' _ => by
       rw [abs_mul, abs_of_nonneg (mul_nonneg (hw a) (hw a'))]))
 
-/-- Bounding a scaled inner product against variables bounded by 1. -/
-theorem abs_mul_sum_mul_le_mul_sum_abs (c : ℝ) (hc : 0 ≤ c)
-    (x : α → ℝ) (a : α → ℝ) (ha : ∀ i, |a i| ≤ 1) :
+/-- Bounding a scaled inner product against variables bounded by 1, in any linearly ordered
+commutative ring. -/
+theorem abs_mul_sum_mul_le_mul_sum_abs (c : R) (hc : 0 ≤ c)
+    (x : α → R) (a : α → R) (ha : ∀ i, |a i| ≤ 1) :
     |c * ∑ i, x i * a i| ≤ c * ∑ i, |x i| := by
   rw [abs_mul, abs_of_nonneg hc]
   refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
     (Finset.sum_le_sum fun i _ => ?_)) hc
   rw [abs_mul]
   exact mul_le_of_le_one_right (abs_nonneg _) (ha i)
+
+end LinearOrderedCommRing
 
 end Weights

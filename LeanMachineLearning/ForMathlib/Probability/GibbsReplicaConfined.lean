@@ -24,7 +24,11 @@ in each replica, which covers the unbounded spins of continuous spin glass model
 * `MeasureTheory.exists_integral_one_add_norm_pow_tilted_le`: a moment bound which is polynomial
   in the linear growth of the energy and in its lower bound on the unit ball.
 * `MeasureTheory.integrable_pi_mul_exp_of_confining`: integrability of replica observables of
-  polynomial growth against the product weight.
+  polynomial growth against the product weight; `MeasureTheory.integrable_pi_exp_smul_of_confining`
+  for observables valued in a normed space.
+* `MeasureTheory.norm_sum_le_mul_prod_one_add_norm_pow`,
+  `MeasureTheory.norm_mul_le_mul_prod_one_add_norm_pow`: polynomial growth bounds for replica
+  observables valued in seminormed groups and rings.
 * `MeasureTheory.hasDerivAt_integral_pi_tilted_of_confining`: the derivative of a replica average
   whose energy and observable depend on a parameter, and its replica-difference form
   `MeasureTheory.hasDerivAt_integral_pi_tilted_of_confining_replicaDiff`.
@@ -40,6 +44,7 @@ namespace MeasureTheory
 section ReplicaSum
 
 variable {E : Type*} [SeminormedAddCommGroup E] {R : Type*} [Fintype R]
+  {G : Type*} [SeminormedAddCommGroup G]
 
 /-- The product weight of confined energies is bounded replica by replica. -/
 theorem exp_sum_le_prod_of_confining {κ A B : ℝ} {e : E → ℝ}
@@ -60,33 +65,59 @@ theorem one_add_norm_pow_le_prod (σ : R → E) (n : ℕ) (i : R) :
   exact le_mul_of_one_le_right (zero_le_one.trans (h1le i))
     (Finset.one_le_prod₀ (s := Finset.univ.erase i) fun j _ => h1le j)
 
-/-- A sum over replicas of terms of polynomial growth grows at most polynomially in each
-replica. -/
-theorem abs_sum_le_mul_prod_one_add_norm_pow {f : E → ℝ} {L : ℝ} {n : ℕ}
-    (hf : ∀ x, |f x| ≤ L * (1 + ‖x‖) ^ n) (σ : R → E) :
-    |∑ i, f (σ i)| ≤ L * Fintype.card R * ∏ i, (1 + ‖σ i‖) ^ n := by
-  have hL : 0 ≤ L := by simpa using (abs_nonneg _).trans (hf 0)
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+/-- A sum over replicas of terms of polynomial growth, valued in any seminormed group, grows at
+most polynomially in each replica. -/
+theorem norm_sum_le_mul_prod_one_add_norm_pow {f : E → G} {L : ℝ} {n : ℕ}
+    (hf : ∀ x, ‖f x‖ ≤ L * (1 + ‖x‖) ^ n) (σ : R → E) :
+    ‖∑ i, f (σ i)‖ ≤ L * Fintype.card R * ∏ i, (1 + ‖σ i‖) ^ n := by
+  have hL : 0 ≤ L := by simpa using (norm_nonneg _).trans (hf 0)
+  refine (norm_sum_le _ _).trans ?_
   refine (Finset.sum_le_sum fun i _ => (hf (σ i)).trans
     (mul_le_mul_of_nonneg_left (one_add_norm_pow_le_prod σ n i) hL)).trans_eq ?_
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   ring
 
+/-- A sum over replicas of terms of polynomial growth grows at most polynomially in each
+replica. -/
+theorem abs_sum_le_mul_prod_one_add_norm_pow {f : E → ℝ} {L : ℝ} {n : ℕ}
+    (hf : ∀ x, |f x| ≤ L * (1 + ‖x‖) ^ n) (σ : R → E) :
+    |∑ i, f (σ i)| ≤ L * Fintype.card R * ∏ i, (1 + ‖σ i‖) ^ n :=
+  by simpa only [Real.norm_eq_abs] using
+    norm_sum_le_mul_prod_one_add_norm_pow (f := f) (by simpa only [Real.norm_eq_abs] using hf) σ
+
+/-- A one-replica observable of polynomial growth, valued in any seminormed group, evaluated at
+one replica, grows polynomially in the replicas. -/
+theorem norm_comp_eval_le_prod {f : E → G} {L : ℝ} {n : ℕ}
+    (hf : ∀ x, ‖f x‖ ≤ L * (1 + ‖x‖) ^ n) (σ : R → E) (i : R) :
+    ‖f (σ i)‖ ≤ L * ∏ j, (1 + ‖σ j‖) ^ n := by
+  have hL : 0 ≤ L := by simpa using (norm_nonneg _).trans (hf 0)
+  exact (hf (σ i)).trans (mul_le_mul_of_nonneg_left (one_add_norm_pow_le_prod σ n i) hL)
+
 /-- A one-replica observable of polynomial growth, evaluated at one replica, grows polynomially
 in the replicas. -/
 theorem abs_comp_eval_le_prod {f : E → ℝ} {L : ℝ} {n : ℕ}
     (hf : ∀ x, |f x| ≤ L * (1 + ‖x‖) ^ n) (σ : R → E) (i : R) :
-    |f (σ i)| ≤ L * ∏ j, (1 + ‖σ j‖) ^ n := by
-  have hL : 0 ≤ L := by simpa using (abs_nonneg _).trans (hf 0)
-  exact (hf (σ i)).trans (mul_le_mul_of_nonneg_left (one_add_norm_pow_le_prod σ n i) hL)
+    |f (σ i)| ≤ L * ∏ j, (1 + ‖σ j‖) ^ n :=
+  by simpa only [Real.norm_eq_abs] using
+    norm_comp_eval_le_prod (f := f) (by simpa only [Real.norm_eq_abs] using hf) σ i
+
+/-- The growth bounds of two replica observables multiply; the observables take values in any
+non-unital seminormed ring. -/
+theorem norm_mul_le_mul_prod_one_add_norm_pow {A : Type*} [NonUnitalSeminormedRing A]
+    {σ : R → E} {a b : A} {C D : ℝ} {m n : ℕ}
+    (ha : ‖a‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) (hb : ‖b‖ ≤ D * ∏ i, (1 + ‖σ i‖) ^ n) :
+    ‖a * b‖ ≤ C * D * ∏ i, (1 + ‖σ i‖) ^ (m + n) := by
+  simp only [pow_add, Finset.prod_mul_distrib]
+  rw [mul_mul_mul_comm]
+  exact (norm_mul_le _ _).trans (mul_le_mul ha hb (norm_nonneg _) ((norm_nonneg _).trans ha))
 
 /-- The growth bounds of two replica observables multiply. -/
 theorem abs_mul_le_mul_prod_one_add_norm_pow {σ : R → E} {a b C D : ℝ} {m n : ℕ}
     (ha : |a| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) (hb : |b| ≤ D * ∏ i, (1 + ‖σ i‖) ^ n) :
-    |a * b| ≤ C * D * ∏ i, (1 + ‖σ i‖) ^ (m + n) := by
-  simp only [pow_add, Finset.prod_mul_distrib]
-  rw [abs_mul, mul_mul_mul_comm]
-  exact mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
+    |a * b| ≤ C * D * ∏ i, (1 + ‖σ i‖) ^ (m + n) :=
+  by simpa only [Real.norm_eq_abs] using
+    norm_mul_le_mul_prod_one_add_norm_pow (a := a) (b := b)
+      (by simpa only [Real.norm_eq_abs] using ha) (by simpa only [Real.norm_eq_abs] using hb)
 
 /-- A product of continuous linear functionals read on any finite family of replicas, possibly
 with repetitions, grows polynomially in the replicas. -/
@@ -103,6 +134,20 @@ theorem norm_prod_apply_le_prod_one_add_norm_pow {𝕜 F I : Type*} [Nontriviall
   simp only [pow_one, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
     Finset.prod_pow]
 
+/-- A replica observable of polynomial growth, valued in any real normed space, scaled by the
+product weight of confined energies is dominated by a product of one-replica functions. -/
+theorem norm_exp_sum_smul_le_of_confining {V : Type*} [SeminormedAddCommGroup V]
+    [NormedSpace ℝ V] {κ A B : ℝ} {e : E → ℝ}
+    (hconf : ∀ x, e x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2) {σ : R → E} {a : V} {C : ℝ} {m : ℕ}
+    (ha : ‖a‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) :
+    ‖Real.exp (∑ i, e (σ i)) • a‖ ≤
+      C * ∏ i, Real.exp A * ((1 + ‖σ i‖) ^ m * Real.exp (B * ‖σ i‖ - κ * ‖σ i‖ ^ 2)) := by
+  rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm]
+  refine (mul_le_mul ha (exp_sum_le_prod_of_confining hconf σ) (Real.exp_pos _).le
+    ((norm_nonneg _).trans ha)).trans_eq ?_
+  rw [mul_assoc, ← Finset.prod_mul_distrib]
+  exact congrArg _ (Finset.prod_congr rfl fun i _ => by ring)
+
 /-- A replica observable of polynomial growth times the product weight of confined energies is
 dominated by a product of one-replica functions. -/
 theorem abs_mul_exp_sum_le_of_confining {κ A B : ℝ} {e : E → ℝ}
@@ -110,18 +155,15 @@ theorem abs_mul_exp_sum_le_of_confining {κ A B : ℝ} {e : E → ℝ}
     (ha : |a| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) :
     |a * Real.exp (∑ i, e (σ i))| ≤
       C * ∏ i, Real.exp A * ((1 + ‖σ i‖) ^ m * Real.exp (B * ‖σ i‖ - κ * ‖σ i‖ ^ 2)) := by
-  rw [abs_mul, abs_of_pos (Real.exp_pos _)]
-  refine (mul_le_mul ha (exp_sum_le_prod_of_confining hconf σ) (Real.exp_pos _).le
-    ((abs_nonneg _).trans ha)).trans_eq ?_
-  rw [mul_assoc, ← Finset.prod_mul_distrib]
-  exact congrArg _ (Finset.prod_congr rfl fun i _ => by ring)
+  simpa only [smul_eq_mul, mul_comm (Real.exp _), Real.norm_eq_abs] using
+    norm_exp_sum_smul_le_of_confining (a := a) hconf (by simpa only [Real.norm_eq_abs] using ha)
 
-/-- A replica observable of polynomial growth, read on distinct replicas of a larger system
-through a norm-nonincreasing map, keeps its growth bound. -/
-theorem abs_comp_le_prod_of_injective {E' R' : Type*} [SeminormedAddCommGroup E'] [Fintype R']
-    {F : (R → E) → ℝ} {C : ℝ} {m : ℕ} (hF : ∀ σ, |F σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
+/-- A replica observable of polynomial growth, valued in any seminormed group, read on distinct
+replicas of a larger system through a norm-nonincreasing map, keeps its growth bound. -/
+theorem norm_comp_le_prod_of_injective {E' R' : Type*} [SeminormedAddCommGroup E'] [Fintype R']
+    {F : (R → E) → G} {C : ℝ} {m : ℕ} (hF : ∀ σ, ‖F σ‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
     {g : E' → E} (hg : ∀ y, ‖g y‖ ≤ ‖y‖) {e : R → R'} (he : Function.Injective e) (σ : R' → E') :
-    |F fun i => g (σ (e i))| ≤ |C| * ∏ j, (1 + ‖σ j‖) ^ m := by
+    ‖F fun i => g (σ (e i))‖ ≤ |C| * ∏ j, (1 + ‖σ j‖) ^ m := by
   classical
   refine (hF _).trans (mul_le_mul (le_abs_self C) ?_
     (Finset.prod_nonneg fun _ _ => by positivity) (abs_nonneg C))
@@ -129,19 +171,55 @@ theorem abs_comp_le_prod_of_injective {E' R' : Type*} [SeminormedAddCommGroup E'
     (fun i _ => pow_le_pow_left₀ (by positivity) (add_le_add_right (hg _) 1) _)
     (fun _ _ => by positivity) fun _ _ _ => one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg _))
 
+/-- A replica observable of polynomial growth, read on distinct replicas of a larger system
+through a norm-nonincreasing map, keeps its growth bound. -/
+theorem abs_comp_le_prod_of_injective {E' R' : Type*} [SeminormedAddCommGroup E'] [Fintype R']
+    {F : (R → E) → ℝ} {C : ℝ} {m : ℕ} (hF : ∀ σ, |F σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
+    {g : E' → E} (hg : ∀ y, ‖g y‖ ≤ ‖y‖) {e : R → R'} (he : Function.Injective e) (σ : R' → E') :
+    |F fun i => g (σ (e i))| ≤ |C| * ∏ j, (1 + ‖σ j‖) ^ m :=
+  by simpa only [Real.norm_eq_abs] using
+    norm_comp_le_prod_of_injective (F := F) (by simpa only [Real.norm_eq_abs] using hF) hg he σ
+
+/-- A replica observable valued in any seminormed group, pulled back along `some` to `|R| + 1`
+replicas, keeps its growth bound. -/
+theorem norm_comp_some_le_prod {F : (R → E) → G} {C : ℝ} {m : ℕ}
+    (hF : ∀ σ, ‖F σ‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) (σ : Option R → E) :
+    ‖F fun j => σ (some j)‖ ≤ C * ∏ o, (1 + ‖σ o‖) ^ m := by
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hF 0))
+    (Finset.prod_pos fun _ _ => by positivity)
+  simpa only [abs_of_nonneg hC, id] using
+    norm_comp_le_prod_of_injective hF (g := id) (fun _ => le_rfl) (Option.some_injective R) σ
+
 /-- A replica observable pulled back along `some` to `|R| + 1` replicas keeps its growth bound. -/
 theorem abs_comp_some_le_prod {F : (R → E) → ℝ} {C : ℝ} {m : ℕ}
     (hF : ∀ σ, |F σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) (σ : Option R → E) :
-    |F fun j => σ (some j)| ≤ C * ∏ o, (1 + ‖σ o‖) ^ m := by
-  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hF 0))
-    (Finset.prod_pos fun _ _ => by positivity)
-  simpa only [abs_of_nonneg hC, id] using
-    abs_comp_le_prod_of_injective hF (g := id) (fun _ => le_rfl) (Option.some_injective R) σ
+    |F fun j => σ (some j)| ≤ C * ∏ o, (1 + ‖σ o‖) ^ m :=
+  by simpa only [Real.norm_eq_abs] using
+    norm_comp_some_le_prod (F := F) (by simpa only [Real.norm_eq_abs] using hF) σ
 
 end ReplicaSum
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {R : Type*} [Fintype R]
+
+/-- Replica observables of polynomial growth, valued in any real normed space, are integrable
+against the confined product weight. -/
+theorem integrable_pi_exp_smul_of_confining {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ} (he : Measurable e)
+    {A B : ℝ} (hconf : ∀ x, e x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2) {Ψ : (R → E) → V}
+    (hΨ : AEStronglyMeasurable Ψ (Measure.pi fun _ : R => μ)) {C : ℝ} {m : ℕ}
+    (hΨb : ∀ σ, ‖Ψ σ‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) :
+    Integrable (fun σ => Real.exp (∑ i, e (σ i)) • Ψ σ) (Measure.pi fun _ : R => μ) := by
+  have hprod : Integrable (fun σ : R → E => ∏ i,
+      Real.exp A * ((1 + ‖σ i‖) ^ m * Real.exp (B * ‖σ i‖ - κ * ‖σ i‖ ^ 2)))
+      (Measure.pi fun _ : R => μ) :=
+    Integrable.fintype_prod (f := fun _ : R => fun x : E =>
+      Real.exp A * ((1 + ‖x‖) ^ m * Real.exp (B * ‖x‖ - κ * ‖x‖ ^ 2)))
+      fun _ => (integrable_one_add_norm_pow_mul_exp (μ := μ) hκ B m).const_mul _
+  exact (hprod.const_mul C).mono' (AEStronglyMeasurable.smul
+    (Finset.measurable_sum _ fun i _ => he.comp (measurable_pi_apply i)).exp.aestronglyMeasurable
+    hΨ)
+    (ae_of_all _ fun σ => norm_exp_sum_smul_le_of_confining hconf (hΨb σ))
 
 /-- Replica observables of polynomial growth are integrable against the confined product
 weight. -/
@@ -149,14 +227,8 @@ theorem integrable_pi_mul_exp_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → 
     {A B : ℝ} (hconf : ∀ x, e x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2) {Ψ : (R → E) → ℝ}
     (hΨ : Measurable Ψ) {C : ℝ} {m : ℕ} (hΨb : ∀ σ, |Ψ σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) :
     Integrable (fun σ => Ψ σ * Real.exp (∑ i, e (σ i))) (Measure.pi fun _ : R => μ) := by
-  have hprod : Integrable (fun σ : R → E => ∏ i,
-      Real.exp A * ((1 + ‖σ i‖) ^ m * Real.exp (B * ‖σ i‖ - κ * ‖σ i‖ ^ 2)))
-      (Measure.pi fun _ : R => μ) :=
-    Integrable.fintype_prod (f := fun _ : R => fun x : E =>
-      Real.exp A * ((1 + ‖x‖) ^ m * Real.exp (B * ‖x‖ - κ * ‖x‖ ^ 2)))
-      fun _ => (integrable_one_add_norm_pow_mul_exp (μ := μ) hκ B m).const_mul _
-  exact (hprod.const_mul C).mono' (hΨ.mul (by fun_prop)).aestronglyMeasurable
-    (ae_of_all _ fun σ => abs_mul_exp_sum_le_of_confining hconf (hΨb σ))
+  simpa only [smul_eq_mul, mul_comm (Real.exp _)] using
+    integrable_pi_exp_smul_of_confining (μ := μ) hκ he hconf hΨ.aestronglyMeasurable hΨb
 
 /-- The Gibbs weight of a confined energy is integrable. -/
 theorem integrable_exp_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ} (he : Measurable e)

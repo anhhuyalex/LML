@@ -66,10 +66,11 @@ theorem IndepFun.integral_comp_pair_eq_integral_integral_map [MeasurableSpace E]
 /-- **Expectation of a product of functions of disjoint blocks.** Let `(X i)` be mutually
 independent and group the indices into the fibers of `b : ι → κ`. For measurable functions
 `F j` of the blocks `(X i)_{b i = j}`, the expectation of `∏_{j ∈ s} F j (block j)` is the product
-of the expectations. Integrability is not needed. -/
-theorem iIndepFun.integral_finset_prod_fiber {Ω ι κ β : Type*} [Countable ι] [MeasurableSpace Ω]
-    {μ : Measure Ω} [MeasurableSpace β] {X : ι → Ω → β} (hX : iIndepFun X μ)
-    (hm : ∀ i, AEMeasurable (X i) μ) (b : ι → κ) (F : (j : κ) → ({i // b i = j} → β) → ℝ)
+of the expectations. Integrability is not needed, and the `F j` may take values in any `RCLike`
+field. -/
+theorem iIndepFun.integral_finset_prod_fiber {𝕜 Ω ι κ β : Type*} [RCLike 𝕜] [Countable ι]
+    [MeasurableSpace Ω] {μ : Measure Ω} [MeasurableSpace β] {X : ι → Ω → β} (hX : iIndepFun X μ)
+    (hm : ∀ i, AEMeasurable (X i) μ) (b : ι → κ) (F : (j : κ) → ({i // b i = j} → β) → 𝕜)
     (hF : ∀ j, Measurable (F j)) (s : Finset κ) :
     ∫ ω, ∏ j ∈ s, F j (fun i => X i ω) ∂μ = ∏ j ∈ s, ∫ ω, F j (fun i => X i ω) ∂μ := by
   classical
@@ -85,8 +86,8 @@ theorem iIndepFun.integral_finset_prod_fiber {Ω ι κ β : Type*} [Countable ι
       AEMeasurable.of_eval fun i => hm i
     have hV : AEMeasurable (fun ω (i : {i | b i ∈ s}) => X i ω) μ :=
       AEMeasurable.of_eval fun i => hm i
-    let φ : ({i | b i = a} → β) → ℝ := fun u => F a fun i => u ⟨i.1, i.2⟩
-    let ψ : ({i | b i ∈ s} → β) → ℝ := fun v =>
+    let φ : ({i | b i = a} → β) → 𝕜 := fun u => F a fun i => u ⟨i.1, i.2⟩
+    let ψ : ({i | b i ∈ s} → β) → 𝕜 := fun v =>
       ∏ j ∈ s.attach, F j.1 fun i => v ⟨i.1, show b i.1 ∈ s by rw [i.2]; exact j.2⟩
     have hφ : Measurable φ := (hF a).comp (Measurable.of_eval fun i => measurable_pi_apply _)
     have hψ : Measurable ψ := Finset.measurable_prod _ fun j _ =>

@@ -33,15 +33,23 @@ lemma mgf_count (H : α → ℝ) (β : ℝ) :
     mgf H Measure.count β = ∑ a, Real.exp (β * H a) :=
   integral_count _
 
-/-- **The Gibbs average:** the expectation of `g` under the tilt of the counting measure by `f`
-is `∑ₐ (exp (f a) / ∑ᵦ exp (f b)) g(a)`.  For `f = β H` this is the Gibbs average at inverse
-temperature `β`; for `f = y + h` it is the average under a random field `y` and a deterministic
-bias `h`. -/
+/-- **The Gibbs average:** the expectation of an observable `g`, valued in any real Banach space,
+under the tilt of the counting measure by `f` is `∑ₐ (exp (f a) / ∑ᵦ exp (f b)) • g(a)`. -/
+theorem integral_count_tilted_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (f : α → ℝ) (g : α → E) :
+    ∫ a, g a ∂(Measure.count.tilted f) =
+      ∑ a, (Real.exp (f a) / (∑ b, Real.exp (f b))) • g a := by
+  rw [integral_tilted, integral_count, integral_count]
+
+/-- **The Gibbs average** of a real observable: the expectation of `g` under the tilt of the
+counting measure by `f` is `∑ₐ (exp (f a) / ∑ᵦ exp (f b)) g(a)`.  For `f = β H` this is the Gibbs
+average at inverse temperature `β`; for `f = y + h` it is the average under a random field `y` and
+a deterministic bias `h`.  See `integral_count_tilted_smul` for observables valued in a normed
+space. -/
 theorem integral_count_tilted (f g : α → ℝ) :
     ∫ a, g a ∂(Measure.count.tilted f) =
-      ∑ a, Real.exp (f a) / (∑ b, Real.exp (f b)) * g a := by
-  rw [integral_tilted, integral_count, integral_count]
-  simp only [smul_eq_mul]
+      ∑ a, Real.exp (f a) / (∑ b, Real.exp (f b)) * g a :=
+  integral_count_tilted_smul f g
 
 omit [Fintype α] [MeasurableSingletonClass α] in
 /-- **Equivariance of tilted averages:** a measure preserving measurable equivalence transports
@@ -158,24 +166,30 @@ theorem measurable_count_tilted [Finite α] {Ω : Type*} [MeasurableSpace Ω] (f
 omit [Fintype α] in
 /-- **A Gibbs average of a parameter-dependent observable is measurable in the parameter:** on a
 countable space, if the energies `f ω a` and the observables `φ ω a` are measurable in `ω` for each
-state `a`, so is `ω ↦ ∫ φ ω d(count.tilted (f ω))`. No integrability is needed. -/
-theorem measurable_integral_count_tilted_dep [Countable α] {Ω : Type*} [MeasurableSpace Ω]
-    (f : Ω → α → ℝ) (hf : ∀ a, Measurable fun ω => f ω a) (φ : Ω → α → ℝ)
+state `a`, so is `ω ↦ ∫ φ ω d(count.tilted (f ω))`. No integrability is needed. The observables
+may take values in any second-countable real normed space with its Borel σ-algebra. -/
+theorem measurable_integral_count_tilted_dep [Countable α] {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E]
+    (f : Ω → α → ℝ) (hf : ∀ a, Measurable fun ω => f ω a) (φ : Ω → α → E)
     (hφ : ∀ a, Measurable fun ω => φ ω a) :
     Measurable fun ω => ∫ a, φ ω a ∂(Measure.count.tilted (f ω)) := by
   have hf' : Measurable fun z : Ω × α => f z.1 z.2 := measurable_from_prod_countable_left hf
   have hφ' : Measurable fun z : Ω × α => φ z.1 z.2 := measurable_from_prod_countable_left hφ
   have hZ : Measurable fun ω => ∫ a, Real.exp (f ω a) ∂(Measure.count : Measure α) :=
     hf'.exp.stronglyMeasurable.integral_prod_right'.measurable
-  simp_rw [integral_tilted, smul_eq_mul]
-  exact (((hf'.exp.div (hZ.comp measurable_fst)).mul
+  simp_rw [integral_tilted]
+  exact (((hf'.exp.div (hZ.comp measurable_fst)).smul
     hφ').stronglyMeasurable.integral_prod_right').measurable
 
 omit [Fintype α] in
 /-- **A Gibbs average is measurable in the disorder:** on a countable space, if the energies
-`f ω a` are measurable in `ω`, so is `ω ↦ ∫ φ d(count.tilted (f ω))` for every observable `φ`. -/
-theorem measurable_integral_count_tilted [Countable α] {Ω : Type*} [MeasurableSpace Ω]
-    (f : Ω → α → ℝ) (hf : ∀ a, Measurable fun ω => f ω a) (φ : α → ℝ) :
+`f ω a` are measurable in `ω`, so is `ω ↦ ∫ φ d(count.tilted (f ω))` for every observable `φ`,
+valued in any second-countable real normed space with its Borel σ-algebra. -/
+theorem measurable_integral_count_tilted [Countable α] {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E]
+    (f : Ω → α → ℝ) (hf : ∀ a, Measurable fun ω => f ω a) (φ : α → E) :
     Measurable fun ω => ∫ a, φ a ∂(Measure.count.tilted (f ω)) :=
   measurable_integral_count_tilted_dep f hf (fun _ => φ) fun _ => measurable_const
 

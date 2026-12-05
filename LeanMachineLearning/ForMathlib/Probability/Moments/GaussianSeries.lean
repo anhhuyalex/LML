@@ -46,8 +46,10 @@ lemma measurable_dotProduct (p : τ) (c : κ p → ℝ) :
   fun_prop
 
 omit [Countable τ] in
-/-- A function of a single coordinate block integrates as under the marginal law. -/
-lemma integral_comp_eval (p : τ) {F : (κ p → ℝ) → ℝ}
+/-- A function of a single coordinate block, valued in any real Banach space, integrates as under
+the marginal law. -/
+lemma integral_comp_eval {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (p : τ)
+    {F : (κ p → ℝ) → E}
     (hF : AEStronglyMeasurable F (Measure.pi fun _ : κ p => gaussianReal 0 1)) :
     ∫ g : ∀ p, κ p → ℝ, F (g p) ∂gaussianField =
       ∫ g, F g ∂(Measure.pi fun _ : κ p => gaussianReal 0 1) := by

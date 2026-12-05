@@ -12,8 +12,9 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
 @[expose] public section
 
 /-- A deterministic shift of size at most `L / s` preserves an even-moment bound of
-order `s⁻ᵏ`, for any positive normalized linear expectation and `s ≥ 1`. -/
-theorem positive_linear_even_moment_add_le {α : Type} (E : (α → ℝ) →ₗ[ℝ] ℝ)
+order `s⁻ᵏ`, for any positive normalized linear expectation (on functions on a type in any
+universe) and `s ≥ 1`. -/
+theorem positive_linear_even_moment_add_le {α : Type*} (E : (α → ℝ) →ₗ[ℝ] ℝ)
     (hmono : ∀ f g, (∀ x, f x ≤ g x) → E f ≤ E g)
     (hone : E (fun _ => 1) = 1) (f : α → ℝ) (k : ℕ) (hk : 1 ≤ k)
     (s C L δ : ℝ) (hs : 1 ≤ s) (hL : 0 ≤ L)

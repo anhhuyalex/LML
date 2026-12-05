@@ -183,9 +183,10 @@ theorem integrable_mul_pow_sub_one_poissonMeasure (r : ℝ≥0) (x : ℝ) :
   simpa using integrable_smul_poissonMeasure (r := r) (f := fun n => x ^ (n - 1))
     (by simpa using integrable_pow_poissonMeasure r x)
 
-/-- The shift identity `(n + 1) x^n = x (n x^(n-1)) + x^n` behind the second moment. -/
-theorem natCast_add_one_mul_pow (x : ℝ) (n : ℕ) :
-    ((n + 1 : ℕ) : ℝ) * x ^ (n + 1 - 1) = x * ((n : ℝ) * x ^ (n - 1)) + x ^ n := by
+/-- The shift identity `(n + 1) x^n = x (n x^(n-1)) + x^n` behind the second moment, in any
+commutative semiring. -/
+theorem natCast_add_one_mul_pow {S : Type*} [CommSemiring S] (x : S) (n : ℕ) :
+    ((n + 1 : ℕ) : S) * x ^ (n + 1 - 1) = x * ((n : S) * x ^ (n - 1)) + x ^ n := by
   rcases n with _ | n
   · simp
   · simp only [Nat.cast_add, Nat.cast_one, Nat.add_sub_cancel, pow_succ]; ring

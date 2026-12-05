@@ -273,25 +273,35 @@ theorem memLp_two_mul_of_integrable_exp_sq_norm {Γ E : Type*} [MeasurableSpace 
   rw [Real.norm_of_nonneg (by positivity)]
   exact Real.pow_two_mul_le_factorial_mul_exp_sq_div _ hK n
 
-/-- An exponential moment of a square controls shifted even moments of its absolute value. -/
+/-- An exponential moment of the squared norm controls shifted even moments of the norm. The
+variable may take values in any normed group. -/
+theorem integrable_one_add_norm_pow_of_integrable_exp_sq {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] {μ : Measure Ω} {X : Ω → E} (hX : AEStronglyMeasurable X μ) {K : ℝ}
+    (hK : 0 < K) (h : Integrable (fun x => Real.exp (‖X x‖ ^ 2 / K)) μ) (m : ℕ) :
+    Integrable (fun x => (1 + ‖X x‖) ^ (2 * m)) μ := by
+  let A : ℝ := K ^ m * (m.factorial : ℝ)
+  have hA : 0 ≤ A := by dsimp [A]; positivity
+  refine (h.const_mul (2 ^ (2 * m - 1) * (1 + A))).mono'
+    ((by fun_prop : Continuous fun x : ℝ => (1 + x) ^ (2 * m)).comp_aestronglyMeasurable hX.norm)
+    (ae_of_all _ fun x => ?_)
+  have hpow : ‖X x‖ ^ (2 * m) ≤ A * Real.exp (‖X x‖ ^ 2 / K) := by
+    simpa only [A, mul_comm (K ^ m)] using
+      Real.pow_two_mul_le_factorial_mul_exp_sq_div ‖X x‖ hK m
+  rw [Real.norm_of_nonneg (by positivity)]
+  calc
+    (1 + ‖X x‖) ^ (2 * m) ≤ 2 ^ (2 * m - 1) * (1 + ‖X x‖ ^ (2 * m)) := by
+      simpa only [one_pow] using add_pow_le zero_le_one (norm_nonneg (X x)) (2 * m)
+    _ ≤ 2 ^ (2 * m - 1) * (Real.exp (‖X x‖ ^ 2 / K) + A * Real.exp (‖X x‖ ^ 2 / K)) :=
+      mul_le_mul_of_nonneg_left (add_le_add (Real.one_le_exp (by positivity)) hpow) (by positivity)
+    _ = _ := by ring
+
+/-- An exponential moment of a square controls shifted even moments of its absolute value. The
+real case of `integrable_one_add_norm_pow_of_integrable_exp_sq`. -/
 theorem integrable_one_add_abs_pow_of_integrable_exp_sq {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) {K : ℝ} (hK : 0 < K)
     (h : Integrable (fun x => Real.exp (X x ^ 2 / K)) μ) (m : ℕ) :
     Integrable (fun x => (1 + |X x|) ^ (2 * m)) μ := by
-  let A : ℝ := K ^ m * (m.factorial : ℝ)
-  have hA : 0 ≤ A := by dsimp [A]; positivity
-  refine (h.const_mul (2 ^ (2 * m - 1) * (1 + A))).mono'
-    ((by fun_prop : Continuous fun x : ℝ => (1 + |x|) ^ (2 * m)).comp_aestronglyMeasurable hX)
-    (ae_of_all _ fun x => ?_)
-  have hpow : |X x| ^ (2 * m) ≤ A * Real.exp (X x ^ 2 / K) := by
-    simpa only [A, sq_abs, mul_comm (K ^ m)] using
-      Real.pow_two_mul_le_factorial_mul_exp_sq_div |X x| hK m
-  rw [Real.norm_of_nonneg (by positivity)]
-  calc
-    (1 + |X x|) ^ (2 * m) ≤ 2 ^ (2 * m - 1) * (1 + |X x| ^ (2 * m)) := by
-      simpa only [one_pow] using add_pow_le zero_le_one (abs_nonneg (X x)) (2 * m)
-    _ ≤ 2 ^ (2 * m - 1) * (Real.exp (X x ^ 2 / K) + A * Real.exp (X x ^ 2 / K)) :=
-      mul_le_mul_of_nonneg_left (add_le_add (Real.one_le_exp (by positivity)) hpow) (by positivity)
-    _ = _ := by ring
+  simpa only [Real.norm_eq_abs] using integrable_one_add_norm_pow_of_integrable_exp_sq hX hK
+    (by simpa only [Real.norm_eq_abs, sq_abs] using h) m
 
 end MeasureTheory
