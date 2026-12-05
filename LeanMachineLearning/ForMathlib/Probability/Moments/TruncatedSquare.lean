@@ -125,7 +125,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 /-- **Variation of the expected truncated penalty (Talagrand (4.86)).** Let `Y` be a random vector
 with `E ⟪Y, w⟫² ≤ q ‖w‖²` for all `w`, and `R z = E min d ((⟪Y, z⟫² - c)²)`. Then
 `|R z₁ - R z₂| ≤ 2 √d q ‖z₁ - z₂‖ (‖z₁‖ + ‖z₂‖)`. -/
-theorem abs_integral_min_sq_sub_sq_sub_le [IsProbabilityMeasure P] {Y : Ω → E} {d q : ℝ}
+theorem abs_integral_min_sq_sub_sq_sub_le [IsFiniteMeasure P] {Y : Ω → E} {d q : ℝ}
     (hd : 0 ≤ d) (hq : 0 ≤ q) (hY : ∀ w : E, MemLp (fun ω => ⟪Y ω, w⟫) 2 P)
     (hq2 : ∀ w : E, ∫ ω, ⟪Y ω, w⟫ ^ 2 ∂P ≤ q * ‖w‖ ^ 2) (c : ℝ) (z₁ z₂ : E) :
     |∫ ω, min d ((⟪Y ω, z₁⟫ ^ 2 - c) ^ 2) ∂P - ∫ ω, min d ((⟪Y ω, z₂⟫ ^ 2 - c) ^ 2) ∂P| ≤

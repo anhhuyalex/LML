@@ -12,10 +12,13 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.MeanInequalities
+public import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Elementary estimates for powers of a sum
 
+* `Finset.sum_pow_le_card_pow_mul_sum_pow`: `(∑ i ∈ s, f i)^m ≤ |s|^(m-1) ∑ i ∈ s, f i^m` for
+  nonnegative `f`, the natural-exponent power-mean bound.
 * `add_pow_le_mul_pow_add_mul_pow`: a weighted (Young type) form of `add_pow_le`,
   `(a + b)^n ≤ (1 + θ)^(n-1) a^n + (1 + θ⁻¹)^(n-1) b^n`.
 * `pow_add_sub_pow_sub_le`: for an odd exponent the symmetric difference of `a ± x` is controlled
@@ -458,3 +461,18 @@ theorem div_sq_add_sq_mul_div_pow_four_le {s B G L : ℝ} (hs : 0 < s) (hB : 0 �
     field_simp
   rw [add_div L]
   exact add_le_add h3 h4
+
+/-- **Power-mean bound for a natural exponent.** For nonnegative `f` and `1 ≤ m`,
+`(∑ i ∈ s, f i)^m ≤ |s|^(m-1) ∑ i ∈ s, f i^m` (Jensen, `pow_sum_div_card_le_sum_pow`). -/
+theorem Finset.sum_pow_le_card_pow_mul_sum_pow {ι : Type*} (s : Finset ι) {f : ι → ℝ}
+    (hf : ∀ i ∈ s, 0 ≤ f i) {m : ℕ} (hm : 1 ≤ m) :
+    (∑ i ∈ s, f i) ^ m ≤ (s.card : ℝ) ^ (m - 1) * ∑ i ∈ s, f i ^ m := by
+  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simp
+  have hc : (0 : ℝ) < (s.card : ℝ) ^ n := by
+    have : (0 : ℝ) < s.card := by exact_mod_cast hne.card_pos
+    positivity
+  have h := pow_sum_div_card_le_sum_pow hf n
+  rw [div_le_iff₀ hc] at h
+  simpa [mul_comm] using h

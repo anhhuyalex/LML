@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
@@ -503,8 +504,8 @@ private lemma integrable_monomial_outputLaw_even {dIn dOut : ℕ}
             rw [pow_mul, Real.sq_sqrt (Finset.sum_nonneg (fun j _ => sq_nonneg (z j)))]
       have hpm' : (∑ j : Fin dOut, z j ^ 2) ^ m ≤ C * ∑ j : Fin dOut, z j ^ (2 * m) := by
         simpa [C, Fintype.card_fin, pow_mul] using
-          (sum_pow_le_card_pow_mul_sum_pow_nat (fun j : Fin dOut => z j ^ 2) m hmpos
-            (fun j => sq_nonneg (z j)))
+          (Finset.sum_pow_le_card_pow_mul_sum_pow Finset.univ
+            (f := fun j : Fin dOut => z j ^ 2) (fun j _ => sq_nonneg (z j)) hmpos)
       calc
         ‖∏ r : Fin (2 * m), z (a r)‖ = |∏ r : Fin (2 * m), z (a r)| := by
           rw [Real.norm_eq_abs]
@@ -1156,9 +1157,9 @@ private lemma jointMoment_outputLaw_hidden_even_of_tail {dIn k dOut : ℕ}
               (Fintype.card (Fin k) : ℝ) ^ (m - 1) *
                 ∑ p : Fin k, (DenseLayer.ofParams q).preactivation x p ^ (2 * m) := by
             simpa [Fintype.card_fin, pow_mul] using
-              (sum_pow_le_card_pow_mul_sum_pow_nat
-                (fun p : Fin k => (DenseLayer.ofParams q).preactivation x p ^ 2) m hmpos
-                (fun p => sq_nonneg _))
+              (Finset.sum_pow_le_card_pow_mul_sum_pow Finset.univ
+                (f := fun p : Fin k => (DenseLayer.ofParams q).preactivation x p ^ 2)
+                (fun p _ => sq_nonneg _) hmpos)
           have hnormE : NeuralNetwork.normalizedEnergy (f q) ^ m =
               ((Fintype.card (Fin k) : ℝ)⁻¹) ^ m * (∑ p : Fin k,
                 (DenseLayer.ofParams q).preactivation x p ^ 2) ^ m := by

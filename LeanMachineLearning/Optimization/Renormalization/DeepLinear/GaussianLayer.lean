@@ -54,26 +54,6 @@ theorem widthMomentFactor_three (n : ℕ) :
     widthMomentFactor 3 n = (1 + 2 / (n : ℝ)) * (1 + 4 / (n : ℝ)) := by
   norm_num [widthMomentFactor, Finset.prod_range_succ]
 
-/-- The natural-power form of the finite power-mean bound.  This packages the recurring
-conversion from Mathlib's real-exponent inequality to the integer exponents used for Gaussian
-moment bounds. -/
-theorem sum_pow_le_card_pow_mul_sum_pow_nat {ι : Type*} [Fintype ι]
-    (f : ι → ℝ) (m : ℕ) (hm : 1 ≤ m) (hf : ∀ i, 0 ≤ f i) :
-    (∑ i, f i) ^ m ≤ (Fintype.card ι : ℝ) ^ (m - 1) * ∑ i, f i ^ m := by
-  have hpm := Real.rpow_sum_le_const_mul_sum_rpow_of_nonneg
-    (s := (Finset.univ : Finset ι)) (f := f) (p := (m : ℝ))
-    (hp := by exact_mod_cast hm) (hf := fun i _ => hf i)
-  calc
-    (∑ i, f i) ^ m = (∑ i, f i) ^ (m : ℝ) := by rw [Real.rpow_natCast]
-    _ ≤ (Fintype.card ι : ℝ) ^ ((m : ℝ) - 1) * ∑ i, f i ^ (m : ℝ) := by
-      simpa [Finset.card_univ] using hpm
-    _ = (Fintype.card ι : ℝ) ^ (m - 1) * ∑ i, f i ^ m := by
-      have hsub : (m : ℝ) - 1 = ((m - 1 : ℕ) : ℝ) := by
-        rw [Nat.cast_sub hm]
-        norm_num
-      rw [hsub, Real.rpow_natCast]
-      simp_rw [Real.rpow_natCast]
-
 /-- Output law of one freshly initialized bias-free linear layer. -/
 def oneLayerOutputLaw {ι : Type uI} {κ : Type uJ} [Fintype ι] [Fintype κ]
     (Cw : ℝ≥0) (x : ι → ℝ) : Measure (κ → ℝ) :=

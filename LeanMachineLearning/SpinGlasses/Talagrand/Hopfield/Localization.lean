@@ -237,18 +237,14 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
     refine hload.trans ?_
     rw [div_le_iff₀ hLpos]
     nlinarith [mul_le_mul_of_nonneg_left hm4 hNr.le]
-  set ε : ℝ := ξ * m / 3317760 with hε
-  have hε0 : 0 < ε := by positivity
   set U : ℝ := N * (ξ ^ 2 * m ^ 4) with hU
   have hU0 : 0 ≤ U := by positivity
-  have hB := measureReal_exists_ball_sum_min_sq_lt_le_exp_of_pivot k₀ hpiv hind hlaw
-    (d := ξ ^ 2 * m ^ 4) (Λ := 2 * N) (r := 2 * m) (ρ := ρ) (ε := ε) (c := m ^ 2)
-    (t := U / 82944) z₀ hd0 hd1 (by positivity) hρ hε0 hr
+  have hB := measureReal_gram_and_exists_penalty_lt_le k₀ hpiv hind hlaw hm hm1.le hξ0 hξ1 hρ z₀ hr
+    hAB hAz
   have hG := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hpiv hind hlaw
     (a := 1 / 1280) (by norm_num) (by norm_num) hload2
-  have hB' := hB.trans (Real.exp_le_exp.2 (neg_le_neg (by
-    rw [div_le_div_iff₀ hLpos (by norm_num)]
-    nlinarith)))
+  have hB' := hB.trans (Real.exp_le_exp.2 (neg_le_neg
+    (div_le_div_of_nonneg_left hU0 (by norm_num) hL1)))
   refine le_trans ?_ (add_le_add hG hB')
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) (measureReal_union_le _ _)
   intro ω hω
@@ -259,25 +255,13 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
     WithLp.toLp 2 fun k => (((ζ (i, k) ω : ℤˣ) : ℤ) : ℝ) with hrows
   have hgram := ProbabilityTheory.sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le rows
     (by convert hop using 1; ring)
-  have hlow' := hlow hgram
   set T : ℝ := N * (ξ ^ 2 * m ^ 4) / L - M * Real.log (1 + L * ρ / (ξ * m)) with hT
-  have hsqrt : Real.sqrt (ξ ^ 2 * m ^ 4) = ξ * m ^ 2 := by
-    rw [show ξ ^ 2 * m ^ 4 = (ξ * m ^ 2) ^ 2 by ring, Real.sqrt_sq (by positivity)]
-  have hTz' : ∀ z ∈ A, T ≤ ∑ i, min 1 ((⟪rows i, z⟫ ^ 2 - m ^ 2) ^ 2) := fun z hz => by
-    refine le_trans ?_ (Finset.sum_le_sum fun i _ => min_le_min_right _ hd1)
-    have h1 := hlow' z (hAB hz)
-    have hR := sq_mul_pow_four_div_le_integral_min_inner_sq_sub_sq hm.le hξ0.le hξ1 (hAz z hz)
-    have hlog : Real.log (1 + ρ / ε) ≤ Real.log (1 + L * ρ / (ξ * m)) := by
-      refine Real.log_le_log (by positivity) ?_
-      have : ρ / ε = 3317760 * ρ / (ξ * m) := by rw [hε]; field_simp
-      rw [this]
-      gcongr
-    have hU1 : U / L ≤ U / 41472 := div_le_div_of_nonneg_left hU0 (by norm_num) (by linarith)
-    rw [hsqrt] at h1
-    have herr : 8 * (ξ * m ^ 2) * ε * (2 * m) * (2 * N) + 4 * (ξ * m ^ 2) * ε * (2 * m) * N =
-        U / 82944 := by rw [hε, hU]; field_simp; ring
-    have e1 : N * (ξ ^ 2 * m ^ 4 / 10368) = U / 10368 := by rw [hU]; ring
-    linarith [mul_le_mul_of_nonneg_left hR hNr.le, mul_le_mul_of_nonneg_left hlog hM0]
+  have hTT : T ≤ N * (ξ ^ 2 * m ^ 4) / 3317760 -
+      M * Real.log (1 + 3317760 * ρ / (ξ * m)) :=
+    sub_le_sub (div_le_div_of_nonneg_left hU0 (by norm_num) hL1)
+      (mul_le_mul_of_nonneg_left (Real.log_le_log (by positivity) (by gcongr)) hM0)
+  have hTz' : ∀ z ∈ A, T ≤ ∑ i, min 1 ((⟪rows i, z⟫ ^ 2 - m ^ 2) ^ 2) := fun z hz =>
+    hTT.trans (hlow hgram z hz)
   -- the rows satisfy the hypotheses of (4.71)
   obtain ⟨-, hrow2, hrow4, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (fun i => hpiv i ω)
     rows fun i => rfl
