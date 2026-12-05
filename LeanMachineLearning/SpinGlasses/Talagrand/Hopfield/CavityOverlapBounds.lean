@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MaxMagnetization
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Perturbation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 
 /-!
 # Cavity overlaps under the Gibbs measure (Talagrand, Section 4.6)
@@ -16,11 +18,7 @@ terms of the cavity method into `K N^{-1/4}`. The sites are `Option ι` with the
 and `N = card ι + 1`. The cavity overlaps (4.172) are `n_k(σ) = N⁻¹ ∑_{i ∈ ι} η_{i,k} σ_i`, the
 magnetization of the old sites only, and differ from the magnetization `m_k(σ)` by `1/N`.
 
-* `integral_integral_norm_le_of_norm_sub_le_of_sq_le`: a first absolute moment of nested integrals
-  from a second moment of an approximation, by `2 ε |x| ≤ ε² + x²`.
-* `abs_sum_mul_sub_sum_mul_le`: the error in `∑ x_k x'_k` when each coordinate moves by `d`.
-* `abs_hopfieldMagnetization_apply_le_one`, `abs_cavity_sub_hopfieldMagnetization_apply`:
-  `|m_k| ≤ 1` and `|n_k − m_k| = 1/N`.
+* `abs_cavity_sub_hopfieldMagnetization_apply`: `|n_k − m_k| = 1/N`.
 * `exists_const_integral_cavityOverlap_sub_le`: with `ν = E ⟨·⟩` and `μ, ρ, r` the means of
   Proposition 4.6.1, `ν|∑_{k ≠ k₀} n_k² − ρ|`, `ν|∑_{k ≠ k₀} n_k(σ¹) n_k(σ²) − r|`,
   `ν|n_{k₀} − μ|` and `ν(∑_{k ≠ k₀} n_k⁴)` are at most `K N^{-1/4}`, and `0 ≤ r ≤ ρ ≤ K`,
@@ -35,83 +33,7 @@ namespace SpinGlasses
 
 universe u v w
 
-/-- **A first moment from a second moment, for nested integrals.** For `f, g` with values in a
-normed group, if `‖f − g‖ ≤ b ω` pointwise and `E ∫ ‖g‖² ∂(μ ω) ≤ ε²` with `ε > 0`, then
-`E ∫ ‖f‖ ∂(μ ω) ≤ E b + ε`. The proof uses `2 ε ‖g‖ ≤ ε² + ‖g‖²` instead of the Cauchy–Schwarz
-inequality, so no integrability of `f` is needed. -/
-theorem integral_integral_norm_le_of_norm_sub_le_of_sq_le {Ω Γ E : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace Γ] [NormedAddCommGroup E] {P : Measure Ω} [IsProbabilityMeasure P]
-    {μ : Ω → Measure Γ} [∀ ω, IsProbabilityMeasure (μ ω)] {f g : Ω → Γ → E} {b : Ω → ℝ} {ε : ℝ}
-    (hε : 0 < ε) (hfg : ∀ ω x, ‖f ω x - g ω x‖ ≤ b ω)
-    (hg : ∀ ω, Integrable (fun x => ‖g ω x‖ ^ 2) (μ ω))
-    (hgi : Integrable (fun ω => ∫ x, ‖g ω x‖ ^ 2 ∂μ ω) P) (hb : Integrable b P)
-    (hsq : ∫ ω, ∫ x, ‖g ω x‖ ^ 2 ∂μ ω ∂P ≤ ε ^ 2) :
-    ∫ ω, ∫ x, ‖f ω x‖ ∂μ ω ∂P ≤ ∫ ω, b ω ∂P + ε := by
-  have hpt : ∀ ω x, ‖f ω x‖ ≤ b ω + ε / 2 + (2 * ε)⁻¹ * ‖g ω x‖ ^ 2 := fun ω x => by
-    have h1 : ‖f ω x‖ ≤ b ω + ‖g ω x‖ := by
-      have := norm_sub_norm_le (f ω x) (g ω x)
-      linarith [hfg ω x]
-    have h2 : ‖g ω x‖ ≤ ε / 2 + (2 * ε)⁻¹ * ‖g ω x‖ ^ 2 := by
-      rw [← sub_nonneg]
-      have : ε / 2 + (2 * ε)⁻¹ * ‖g ω x‖ ^ 2 - ‖g ω x‖ = (2 * ε)⁻¹ * (‖g ω x‖ - ε) ^ 2 := by
-        field_simp
-        ring
-      rw [this]
-      positivity
-    linarith
-  have hin : ∀ ω, ∫ x, ‖f ω x‖ ∂μ ω ≤ b ω + ε / 2 + (2 * ε)⁻¹ * ∫ x, ‖g ω x‖ ^ 2 ∂μ ω :=
-    fun ω => by
-      calc ∫ x, ‖f ω x‖ ∂μ ω ≤ ∫ x, (b ω + ε / 2 + (2 * ε)⁻¹ * ‖g ω x‖ ^ 2) ∂μ ω :=
-            integral_mono_of_nonneg (ae_of_all _ fun _ => norm_nonneg _)
-              ((integrable_const _).add ((hg ω).const_mul _)) (ae_of_all _ (hpt ω))
-        _ = _ := by
-            rw [integral_add (integrable_const _) ((hg ω).const_mul _), integral_const,
-              integral_const_mul]
-            simp
-  have h1 : Integrable (fun ω => b ω + ε / 2) P := hb.add (integrable_const _)
-  have h2 : Integrable (fun ω => (2 * ε)⁻¹ * ∫ x, ‖g ω x‖ ^ 2 ∂μ ω) P := hgi.const_mul _
-  calc ∫ ω, ∫ x, ‖f ω x‖ ∂μ ω ∂P
-      ≤ ∫ ω, (b ω + ε / 2 + (2 * ε)⁻¹ * ∫ x, ‖g ω x‖ ^ 2 ∂μ ω) ∂P :=
-        integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun _ => norm_nonneg _)
-          (h1.add h2) (ae_of_all _ hin)
-    _ = ∫ ω, b ω ∂P + ε / 2 + (2 * ε)⁻¹ * ∫ ω, ∫ x, ‖g ω x‖ ^ 2 ∂μ ω ∂P := by
-        rw [integral_add h1 h2, integral_add hb (integrable_const _), integral_const,
-          integral_const_mul]
-        simp
-    _ ≤ ∫ ω, b ω ∂P + ε / 2 + (2 * ε)⁻¹ * ε ^ 2 := by gcongr
-    _ = ∫ ω, b ω ∂P + ε := by
-        field_simp
-        ring
-
-/-- **Moving each coordinate by at most `d` moves `∑ x_k x'_k` by at most
-`∑ (d (‖y_k‖ + ‖y'_k‖) + d²)`**, in any normed ring (commutativity is not needed). -/
-theorem norm_sum_mul_sub_sum_mul_le {κ R : Type*} [NonUnitalSeminormedRing R] (s : Finset κ)
-    {x x' y y' : κ → R} {d : ℝ} (hx : ∀ k, ‖x k - y k‖ ≤ d) (hx' : ∀ k, ‖x' k - y' k‖ ≤ d) :
-    ‖∑ k ∈ s, x k * x' k - ∑ k ∈ s, y k * y' k‖ ≤ ∑ k ∈ s, (d * (‖y k‖ + ‖y' k‖) + d ^ 2) := by
-  rw [← Finset.sum_sub_distrib]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
-  have hd : 0 ≤ d := (norm_nonneg _).trans (hx k)
-  calc ‖x k * x' k - y k * y' k‖
-      = ‖(x k - y k) * (x' k - y' k) + (x k - y k) * y' k + y k * (x' k - y' k)‖ := by
-        congr 1
-        noncomm_ring
-    _ ≤ ‖x k - y k‖ * ‖x' k - y' k‖ + ‖x k - y k‖ * ‖y' k‖ + ‖y k‖ * ‖x' k - y' k‖ :=
-        (norm_add₃_le).trans (add_le_add_three (norm_mul_le _ _) (norm_mul_le _ _)
-          (norm_mul_le _ _))
-    _ ≤ d * d + d * ‖y' k‖ + ‖y k‖ * d := by gcongr <;> simp [hx, hx']
-    _ = d * (‖y k‖ + ‖y' k‖) + d ^ 2 := by ring
-
 variable {ι κ : Type*} [Fintype ι]
-
-/-- **Each coordinate of the magnetization lies in `[-1, 1]`.** -/
-theorem abs_hopfieldMagnetization_apply_le_one (η : ι → κ → ℤˣ) (σ : ι → ℤˣ) (k : κ) :
-    |hopfieldMagnetization η σ k| ≤ 1 := by
-  rw [hopfieldMagnetization_apply]
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simp
-  rw [abs_mul, abs_inv, Nat.abs_cast, inv_mul_le_iff₀ (by positivity), mul_one]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq ?_)
-  simp [abs_mul, abs_units_cast_eq_one]
 
 /-- **The cavity overlap differs from the magnetization by `1/N`** (Talagrand, (4.172)). For sites
 `Option ι` and `N = card ι + 1`, `n_k(σ) = N⁻¹ ∑_{i ∈ ι} η_{some i, k} σ_{some i}` satisfies
@@ -171,33 +93,6 @@ theorem exists_const_integral_cavityOverlap_sub_le :
   have hc0 : 0 < c := Real.sqrt_pos.2 (Real.sqrt_pos.2 hK₀)
   have hB0 : 0 ≤ B := by positivity
   refine ⟨50 + c + 16 * B, by positivity, ?_⟩
-  -- elementary inequalities, proved before the context grows
-  have amgm : ∀ e a : ℝ, e ^ 4 * |a| ≤ e ^ 2 / 2 * a ^ 2 + e ^ 6 / 2 := fun e a => by
-    nlinarith [sq_nonneg (e * |a| - e ^ 3), sq_abs a]
-  have hfin : ∀ e T : ℝ, 0 < e → e ≤ 1 → e ^ 4 ≤ e ^ 2 → 0 ≤ T →
-      e ^ 2 / 2 * (T + T) + (e ^ 2 + e ^ 4) ≤ (T + 2) * e ^ 2 := fun e T _ _ h _ => by
-    nlinarith
-  -- `n⁴ ≤ e m² + e⁹ + 16 m⁶ / e + 16 e²³` when `|n − m| ≤ e⁴`, from `2 e n⁴ ≤ e² n² + n⁶`
-  have quart : ∀ e x y : ℝ, 0 < e → |x - y| ≤ e ^ 4 →
-      x ^ 4 ≤ e * y ^ 2 + e ^ 9 + 16 / e * y ^ 6 + 16 * e ^ 23 := fun e x y he hxy => by
-    have h2 : (x - y) ^ 2 ≤ e ^ 8 := by
-      have := pow_le_pow_left₀ (abs_nonneg _) hxy 2
-      rwa [sq_abs, ← pow_mul] at this
-    have h6 : (x - y) ^ 6 ≤ e ^ 24 := by
-      have := pow_le_pow_left₀ (abs_nonneg _) hxy 6
-      rwa [Even.pow_abs ⟨3, rfl⟩, ← pow_mul] at this
-    have hx2 : x ^ 2 ≤ 2 * y ^ 2 + 2 * e ^ 8 := by nlinarith [sq_nonneg (x - 2 * y)]
-    have hx6 : x ^ 6 ≤ 32 * y ^ 6 + 32 * e ^ 24 := by
-      have := Even.add_pow_le (a := y) (b := x - y) (show Even 6 by decide)
-      rw [add_sub_cancel] at this
-      norm_num at this
-      linarith
-    have hq : 2 * e * x ^ 4 ≤ e ^ 2 * x ^ 2 + x ^ 6 := by nlinarith [sq_nonneg (e * x - x ^ 3)]
-    have : x ^ 4 ≤ (e ^ 2 * (2 * y ^ 2 + 2 * e ^ 8) + (32 * y ^ 6 + 32 * e ^ 24)) / (2 * e) := by
-      rw [le_div_iff₀ (by positivity)]
-      nlinarith [mul_le_mul_of_nonneg_left hx2 (sq_nonneg e)]
-    calc x ^ 4 ≤ _ := this
-      _ = _ := by field_simp; ring
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hload N G mag n s μ ρ r
   -- the size `N` and `e = N^{-1/4}`
   have hN' : ((Fintype.card (Option ι) : ℕ) : ℝ) = N := by
@@ -268,28 +163,18 @@ theorem exists_const_integral_cavityOverlap_sub_le :
     exact (abs_cavity_sub_hopfieldMagnetization_apply (fun i l => ζ (i, l) ω) σ k).le
   have happrox : ∀ ω x y, |∑ k ∈ s, n ω x k * n ω y k - ∑ k ∈ s, mag ω x k * mag ω y k| ≤
       (T ω + 2) * e ^ 2 := fun ω x y => by
-    have h := norm_sum_mul_sub_sum_mul_le s (fun k => (Real.norm_eq_abs _).trans_le (hd ω x k))
+    have h := norm_sum_mul_sub_sum_mul_le_sum_sq s (ε := e ^ 2) (by positivity)
+      (fun k => (Real.norm_eq_abs _).trans_le (hd ω x k))
       (fun k => (Real.norm_eq_abs _).trans_le (hd ω y k))
-    simp only [Real.norm_eq_abs] at h
-    refine h.trans ?_
-    have h1 : ∀ k, e ^ 4 * (|mag ω x k| + |mag ω y k|) + (e ^ 4) ^ 2 ≤
-        e ^ 2 / 2 * (mag ω x k ^ 2 + mag ω y k ^ 2) + (e ^ 6 + e ^ 8) := fun k => by
-      have h₁ := amgm e (mag ω x k)
-      have h₂ := amgm e (mag ω y k)
-      linear_combination h₁ + h₂
+    simp only [Real.norm_eq_abs, sq_abs, Finset.sum_add_distrib] at h
+    have hd6 : (e ^ 4) ^ 2 / e ^ 2 + (e ^ 4) ^ 2 = e ^ 6 + e ^ 8 := by field_simp
     have hNe' : N * (e ^ 6 + e ^ 8) = e ^ 2 + e ^ 4 := by
       linear_combination (e ^ 2 + e ^ 4) * hNe
-    calc ∑ k ∈ s, (e ^ 4 * (|mag ω x k| + |mag ω y k|) + (e ^ 4) ^ 2)
-        ≤ ∑ k ∈ s, (e ^ 2 / 2 * (mag ω x k ^ 2 + mag ω y k ^ 2) + (e ^ 6 + e ^ 8)) :=
-          Finset.sum_le_sum fun k _ => h1 k
-      _ = e ^ 2 / 2 * (∑ k ∈ s, mag ω x k ^ 2 + ∑ k ∈ s, mag ω y k ^ 2) +
-          s.card * (e ^ 6 + e ^ 8) := by
-          rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum,
-            Finset.sum_add_distrib]
-      _ ≤ e ^ 2 / 2 * (T ω + T ω) + N * (e ^ 6 + e ^ 8) := by
+    calc _ ≤ _ := h
+      _ ≤ e ^ 2 / 2 * (T ω + T ω) + N * ((e ^ 4) ^ 2 / e ^ 2 + (e ^ 4) ^ 2) := by
           gcongr
           exacts [hT ω x, hT ω y]
-      _ ≤ (T ω + 2) * e ^ 2 := by rw [hNe']; exact hfin e (T ω) he0 he1 he42 (hT0 ω)
+      _ ≤ (T ω + 2) * e ^ 2 := by rw [hd6, hNe']; linarith
   have hEb : ∫ ω, (T ω + 2) * e ^ 2 ∂P ≤ 34 * e ^ 2 := by
     rw [integral_mul_const, integral_add hTi (integrable_const _), integral_const]
     simp only [probReal_univ, smul_eq_mul, one_mul]
@@ -357,20 +242,17 @@ theorem exists_const_integral_cavityOverlap_sub_le :
         e * (T ω + 17) + 16 / e * ∑ k ∈ s, mag ω σ k ^ 6 := fun ω σ => by
       have h5 : e ^ 5 ≤ e := pow_le_of_le_one he0.le he1 (by norm_num)
       have h19 : e ^ 19 ≤ e := pow_le_of_le_one he0.le he1 (by norm_num)
+      have hd9 : e * (e ^ 4) ^ 2 + 16 / e * (e ^ 4) ^ 6 = e ^ 9 + 16 * e ^ 23 := by
+        field_simp
       have hNe' : N * (e ^ 9 + 16 * e ^ 23) = e ^ 5 + 16 * e ^ 19 := by
         linear_combination (e ^ 5 + 16 * e ^ 19) * hNe
-      calc ∑ k ∈ s, n ω σ k ^ 4
-          ≤ ∑ k ∈ s, (e * mag ω σ k ^ 2 + e ^ 9 + 16 / e * mag ω σ k ^ 6 + 16 * e ^ 23) :=
-            Finset.sum_le_sum fun k _ => quart e _ _ he0 (hd ω σ k)
-        _ = e * ∑ k ∈ s, mag ω σ k ^ 2 + s.card * (e ^ 9 + 16 * e ^ 23) +
-            16 / e * ∑ k ∈ s, mag ω σ k ^ 6 := by
-            simp only [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum]
-            ring
-        _ ≤ e * T ω + N * (e ^ 9 + 16 * e ^ 23) + 16 / e * ∑ k ∈ s, mag ω σ k ^ 6 := by
+      calc _ ≤ _ := sum_pow_four_le_of_abs_sub_le s he0 (hd ω σ)
+        _ ≤ e * T ω + 16 / e * ∑ k ∈ s, mag ω σ k ^ 6 +
+            N * (e * (e ^ 4) ^ 2 + 16 / e * (e ^ 4) ^ 6) := by
             gcongr
             exact hT ω σ
         _ ≤ e * (T ω + 17) + 16 / e * ∑ k ∈ s, mag ω σ k ^ 6 := by
-            rw [hNe']
+            rw [hd9, hNe']
             linarith
     have h6le : ∀ ω σ k, mag ω σ k ^ 6 ≤ 1 := fun ω σ k => by
       rw [← Even.pow_abs ⟨3, rfl⟩]

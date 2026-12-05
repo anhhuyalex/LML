@@ -112,14 +112,8 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
       (∀ τ o, |f τ o| ≤ D (fun o => (τ o).1)) →
       ∀ τ, |F τ * (∑ i, f τ (some i) - n * f τ none)| ≤ 2 * n * c * W τ := fun F f c hF hf τ => by
     have hc : 0 ≤ c * (1 + |G (τ (some (some j))).1|) := (abs_nonneg _).trans (hF τ)
-    have hs : |∑ i, f τ (some i) - n * f τ none| ≤ 2 * n * D (fun o => (τ o).1) := by
-      refine (abs_sub _ _).trans ?_
-      rw [abs_mul, abs_of_nonneg hn0]
-      have h1 : |∑ i, f τ (some i)| ≤ n * D (fun o => (τ o).1) := by
-        refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ =>
-          hf τ (some i)).trans ?_)
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hn]
-      nlinarith [hf τ none, hD0 (fun o => (τ o).1)]
+    have hs : |∑ i, f τ (some i) - n * f τ none| ≤ 2 * n * D (fun o => (τ o).1) :=
+      Finset.abs_sum_sub_card_mul_le_of_abs_le _ _ _ (fun i => hf τ (some i)) (hf τ none)
     rw [abs_mul, hW]
     calc |F τ| * |∑ i, f τ (some i) - n * f τ none|
         ≤ c * (1 + |G (τ (some (some j))).1|) * (2 * n * D (fun o => (τ o).1)) :=
@@ -130,46 +124,21 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
       (S x.1 y.1 - q₀))| ≤ 3 * (n + 1) ^ 2 * C * X := by
     rw [replicaPairAverage_eq]
     refine hbound _ _ fun τ => ?_
-    have hU : ∀ a b, a ≠ b → |((τ a).2 : ℤ) * (((τ b).2 : ℤ) : ℝ) * (S (τ a).1 (τ b).1 - q₀)| ≤
-        D (fun o => (τ o).1) := fun a b h => by
-      rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul, one_mul]
-      exact hoff (fun o => (τ o).1) a b h
-    set d := D (fun o => (τ o).1)
-    have hd := hD0 (fun o => (τ o).1)
-    have h1 : |∑ p : R × R with p.1 < p.2, ((τ (some (some p.1))).2 : ℤ) *
-        (((τ (some (some p.2))).2 : ℤ) : ℝ) *
-          (S (τ (some (some p.1))).1 (τ (some (some p.2))).1 - q₀)| ≤ n ^ 2 * d := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun p hp =>
-        hU _ _ ?_).trans ?_)
-      · simp only [ne_eq, Option.some.injEq]
-        exact (Finset.mem_filter.1 hp).2.ne
-      · rw [Finset.sum_const, nsmul_eq_mul, hn]
-        refine mul_le_mul_of_nonneg_right ?_ hd
-        exact_mod_cast (Finset.card_filter_le _ _).trans (by simp [sq])
-    have h2 : |∑ r : R, ((τ (some (some r))).2 : ℤ) * (((τ (some none)).2 : ℤ) : ℝ) *
-        (S (τ (some (some r))).1 (τ (some none)).1 - q₀)| ≤ n * d := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun r _ =>
-        hU _ _ (by simp)).trans ?_)
-      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hn]
-    have h3 := hU (some none) none (by simp)
-    have hcomb : |replicaPairCombination (fun x y : α × ℤˣ => ((x.2 : ℤ) : ℝ) *
-        ((y.2 : ℤ) : ℝ) * (S x.1 y.1 - q₀)) τ| ≤ 3 * (n + 1) ^ 2 * d := by
-      rw [replicaPairCombination_eq, ← hn]
-      have e1 : |n * ∑ r : R, ((τ (some (some r))).2 : ℤ) * (((τ (some none)).2 : ℤ) : ℝ) *
-          (S (τ (some (some r))).1 (τ (some none)).1 - q₀)| ≤ n * (n * d) := by
-        rw [abs_mul, abs_of_nonneg hn0]
-        exact mul_le_mul_of_nonneg_left h2 hn0
-      have e2 : |n * (n + 1) / 2 * (((τ (some none)).2 : ℤ) * (((τ none).2 : ℤ) : ℝ) *
-          (S (τ (some none)).1 (τ none).1 - q₀))| ≤ n * (n + 1) / 2 * d := by
-        rw [abs_mul, abs_of_nonneg (by positivity)]
-        exact mul_le_mul_of_nonneg_left h3 (by positivity)
-      refine (abs_add_le _ _).trans ((add_le_add ((abs_sub _ _).trans (add_le_add h1 e1))
-        e2).trans ?_)
-      nlinarith
+    have hcomb := abs_replicaPairCombination_le_of_ne (U := fun x y : α × ℤˣ =>
+      ((x.2 : ℤ) : ℝ) * ((y.2 : ℤ) : ℝ) * (S x.1 y.1 - q₀)) τ fun a b h => by
+        rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul, one_mul]
+        exact hoff (fun o => (τ o).1) a b h
+    have hc : 0 ≤ C * (1 + |G (τ (some (some j))).1|) :=
+      (abs_nonneg _).trans (hΨ fun r => τ (some (some r)))
+    have hn2 : 2 * n ^ 2 ≤ 3 * (n + 1) ^ 2 := by linarith [sq_nonneg n]
+    rw [← hn] at hcomb
     rw [abs_mul]
-    refine (mul_le_mul (hΨ _) hcomb (abs_nonneg _) ((abs_nonneg _).trans (hΨ _))).trans_eq ?_
-    simp only [hW, d]
-    ring
+    calc _ ≤ C * (1 + |G (τ (some (some j))).1|) * (2 * n ^ 2 * D (fun o => (τ o).1)) :=
+          mul_le_mul (hΨ _) hcomb (abs_nonneg _) hc
+      _ ≤ C * (1 + |G (τ (some (some j))).1|) * (3 * (n + 1) ^ 2 * D (fun o => (τ o).1)) := by
+          gcongr
+          exact hD0 _
+      _ = _ := by simp only [hW]; ring
   -- the diagonal term
   have hRD : |replicaDiff P Ψ (fun x : α × ℤˣ => S x.1 x.1 - ρ₀)| ≤ 2 * n * C * X := by
     rw [replicaDiff_eq_integral_of_integrable P _ _ fun _ => Integrable.of_finite, lift, ← hn]
@@ -464,12 +433,9 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
       |M₁ + M₂ - Rm| ≤ E₂ → |X - (t₁ - t₀) * Rm| ≤ (t₁ - t₀) * (E₁ + E₂) := by
     intro X M₁ M₂ Rm E₁ E₂ h1 h2
     have hd : 0 < t₁ - t₀ := sub_pos.2 h₀₁
-    calc |X - (t₁ - t₀) * Rm| = |(X - (t₁ - t₀) * (M₁ + M₂)) + (t₁ - t₀) * (M₁ + M₂ - Rm)| := by
-          ring_nf
-      _ ≤ |X - (t₁ - t₀) * (M₁ + M₂)| + (t₁ - t₀) * |M₁ + M₂ - Rm| := by
-          exact (abs_add_le _ _).trans_eq (by rw [abs_mul, abs_of_pos hd])
-      _ ≤ (t₁ - t₀) * E₁ + (t₁ - t₀) * E₂ := by gcongr
-      _ = _ := by ring
+    refine (abs_sub_le _ ((t₁ - t₀) * (M₁ + M₂)) _).trans ?_
+    rw [← mul_sub, abs_mul, abs_of_pos hd, mul_add]
+    exact add_le_add h1 (mul_le_mul_of_nonneg_left h2 hd.le)
   have hKA : 0 ≤ KA := by positivity
   refine (key _ _ _ _ _ _ hmv hE).trans ?_
   have hd : 0 ≤ t₁ - t₀ := (sub_pos.2 h₀₁).le
@@ -563,11 +529,9 @@ theorem abs_integral_pi_hopfieldCavityPath_one_sub_le [Fintype κ] (A : α → �
       |X - c * I| ≤ (1 + |c|) * B := by
     intro X H I c B t h1 h2 ht
     have hB : 0 ≤ B := (abs_nonneg _).trans h1
-    calc |X - c * I| = |(X - c * H) + c * (H - I)| := by ring_nf
-      _ ≤ |X - c * H| + |c| * |H - I| := (abs_add_le _ _).trans_eq (by rw [abs_mul])
-      _ ≤ B + |c| * (t * B) := by gcongr
-      _ ≤ B + |c| * (1 * B) := by gcongr
-      _ = _ := by ring
+    refine (abs_sub_le _ (c * H) _).trans ?_
+    rw [← mul_sub, abs_mul]
+    linarith [mul_le_mul_of_nonneg_left (h2.trans (mul_le_of_le_one_left hB ht)) (abs_nonneg c)]
   rw [mul_assoc t] at hb'
   exact key _ _ _ _ _ _ hd hb' ht.2.le
 

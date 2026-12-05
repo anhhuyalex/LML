@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDomination
+public import LeanMachineLearning.ForMathlib.Probability.Moments.FourthMoment
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaComparison
@@ -37,7 +38,8 @@ powers of `u_k`, uniformly in `x`. This is the estimate before (4.210).
 
 * The book writes `|v'''(x)| ≤ K E⟨∑_{ℓ ≤ n+3} (n_k^ℓ)⁴ (1 + |g^1_{t,x}|)⟩_{t,x}`, absorbing the
   centred cumulants by Hölder's inequality. Here the moments below the fourth are bounded by
-  Lyapunov's inequality (`integral_rpow_le_integral_rpow_rpow`) and the fourth power of a sum by
+  Lyapunov's inequality (`ProbabilityTheory.abs_integral_le_rpow_integral_abs_pow_four` and the
+  central-moment bounds next to it) and the fourth power of a sum by
   the power-mean inequality, and the averages `⟨u_k⁴⟩` become a fresh replica
   (`integral_pi_option_comp_some_mul_sum_eq`).
 * Uniformity in `x` is proved by comparing the frozen and unfrozen paths, whose energies differ by
@@ -153,51 +155,28 @@ theorem hopfieldCavitySignError_le [DecidableEq κ] {R : Type*} [Fintype R] (A :
   have hI0 : 0 ≤ ∫ y, |u k y.1| ^ 4 ∂P := integral_nonneg fun _ => by positivity
   set ℓ : ℝ := (∫ y, |u k y.1| ^ 4 ∂P) ^ (4⁻¹ : ℝ) with hℓ
   have hℓ0 : 0 ≤ ℓ := Real.rpow_nonneg hI0 _
-  -- Lyapunov's inequality `E |u|^p ≤ (E |u|⁴)^{p/4}`
-  have hmom : ∀ p : ℕ, p ≤ 4 → ∫ y, |u k y.1| ^ p ∂P ≤ ℓ ^ p := fun p hp => by
-    have h := (integral_rpow_le_integral_rpow_rpow (f := fun y : α × ℤˣ => |u k y.1|)
-      (p := p) (q := 4) (μ := P) (Nat.cast_nonneg p) (by exact_mod_cast hp)
-      (ae_of_all _ fun _ => abs_nonneg _) Integrable.of_finite).2
-    simp only [Real.rpow_natCast, Real.rpow_ofNat] at h
-    rw [hℓ, ← Real.rpow_natCast _ p, ← Real.rpow_mul hI0, inv_mul_eq_div]
-    exact h
   have hunit : ∀ y : α × ℤˣ, |((y.2 : ℤ) : ℝ)| = 1 := fun y => by
     rcases Int.units_eq_one_or y.2 with h' | h' <;> simp [h']
   have hU : ∀ y, |U y| = L * |u k y.1| := fun y => by
     simp only [U, abs_mul, hunit, one_mul, hL, abs_of_nonneg (Real.sqrt_nonneg t)]
   have hUi : ∀ p : ℕ, ∫ y, |U y| ^ p ∂P = L ^ p * ∫ y, |u k y.1| ^ p ∂P := fun p => by
     simp only [hU, mul_pow]; exact integral_const_mul _ _
-  have hm : |m| ≤ L * ℓ := by
-    calc |m| ≤ ∫ y, |U y| ∂P := abs_integral_le_integral_abs
-      _ = L * ∫ y, |u k y.1| ^ 1 ∂P := by simpa using hUi 1
-      _ ≤ L * ℓ ^ 1 := mul_le_mul_of_nonneg_left (hmom 1 (by norm_num)) hL0
-      _ = L * ℓ := by rw [pow_one]
+  -- the moments of `U` from its fourth moment (`ProbabilityTheory.FourthMoment`)
+  have hℓU : (∫ y, |U y| ^ 4 ∂P) ^ (4⁻¹ : ℝ) = L * ℓ := by
+    rw [hUi 4, Real.mul_rpow (by positivity) hI0, ← Real.rpow_natCast, ← Real.rpow_mul hL0]
+    norm_num
+  have hm : |m| ≤ L * ℓ := hℓU ▸ abs_integral_le_rpow_integral_abs_pow_four Integrable.of_finite
   have hc2 : c 2 ≤ L ^ 2 * ℓ ^ 2 := by
-    calc c 2 = ∫ y, (U y - ∫ y', U y' ∂P) ^ 2 ∂P := rfl
-      _ ≤ ∫ y, (U y - 0) ^ 2 ∂P :=
-          integral_sub_integral_sq_le_integral_sub_const_sq MemLp.of_discrete 0
-      _ = ∫ y, |U y| ^ 2 ∂P := by simp only [sub_zero, sq_abs]
-      _ ≤ L ^ 2 * ℓ ^ 2 := by
-          rw [hUi 2]; exact mul_le_mul_of_nonneg_left (hmom 2 (by norm_num)) (by positivity)
+    have h := integral_sub_integral_sq_le_rpow_integral_abs_pow_four (f := U) (P := P)
+      MemLp.of_discrete
+    rw [hℓU, mul_pow] at h
+    exact h
   have hc20 : 0 ≤ c 2 := integral_nonneg fun y => by positivity
   have hc3 : |c 3| ≤ 8 * L ^ 3 * ℓ ^ 3 := by
-    have hpt : ∀ y, |(U y - m) ^ 3| ≤ 4 * (|U y| ^ 3 + |m| ^ 3) := fun y => by
-      rw [abs_pow]
-      have h1 : |U y - m| ≤ |U y| + |m| := abs_sub _ _
-      exact (pow_le_pow_left₀ (abs_nonneg _) h1 3).trans
-        (add_pow_three_le (abs_nonneg _) (abs_nonneg _))
-    have hm3 : |m| ^ 3 ≤ L ^ 3 * ℓ ^ 3 := by
-      rw [← mul_pow]; exact pow_le_pow_left₀ (abs_nonneg _) hm 3
-    calc |c 3| ≤ ∫ y, |(U y - m) ^ 3| ∂P := abs_integral_le_integral_abs
-      _ ≤ ∫ y, 4 * (|U y| ^ 3 + |m| ^ 3) ∂P :=
-          integral_mono Integrable.of_finite Integrable.of_finite hpt
-      _ = 4 * (L ^ 3 * ∫ y, |u k y.1| ^ 3 ∂P + |m| ^ 3) := by
-          rw [integral_const_mul, integral_add Integrable.of_finite (integrable_const _),
-            integral_const, probReal_univ, one_smul, hUi 3]
-      _ ≤ 4 * (L ^ 3 * ℓ ^ 3 + L ^ 3 * ℓ ^ 3) := by
-          gcongr
-          exact hmom 3 (by norm_num)
-      _ = 8 * L ^ 3 * ℓ ^ 3 := by ring
+    have h := abs_integral_sub_integral_pow_three_le_rpow_integral_abs_pow_four (f := U) (P := P)
+      MemLp.of_discrete
+    rw [hℓU, mul_pow, ← mul_assoc] at h
+    exact h
   -- the pointwise bound
   set K₀ : ℝ := (|β| * CΦ * n + CΘ + |β| * CΘ * n) * |β| ^ 3 * (n ^ 3 + 3 * n ^ 2 + 8 * n) +
     3 * |β| ^ 3 * CΘ * (n ^ 3 + n ^ 2) with hK₀

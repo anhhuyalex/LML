@@ -4,6 +4,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Binomial
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.InvolutiveProduct
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Perturbation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiFinSucc
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.QuarticSignProd
@@ -309,6 +310,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluctuationCGF
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DiscreteLyapunov
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrence
+public import LeanMachineLearning.ForMathlib.Probability.Moments.FourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCholesky
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianClassMoments

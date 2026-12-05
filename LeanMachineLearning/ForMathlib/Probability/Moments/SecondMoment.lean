@@ -36,6 +36,8 @@ For a random vector `x : Ω → p → ℝ` with square-integrable coordinates an
 * `ProbabilityTheory.norm_setIntegral_le_mul_of_integral_sq_le`: Cauchy-Schwarz on a small set.
 * `ProbabilityTheory.integral_mul_le_mul_integral_add_sqrt_sqrt_mul`: splitting off a rare event,
   `E[F X] ≤ K₀ E F + (E χ)^{1/4} (E X⁴)^{1/4} (E F²)^{1/2}` when `X ≤ K₀` off `{χ = 1}`.
+* `ProbabilityTheory.integral_integral_norm_le_of_norm_sub_le_of_sq_le`: a first absolute moment
+  of nested integrals from a second moment of an approximation, by `2 ε |x| ≤ ε² + x²`.
 * `ProbabilityTheory.variance_le_of_moment_errors`: control of variance from two moment errors.
 * `ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors`: the corresponding
   mean-square bound.
@@ -720,6 +722,54 @@ theorem abs_integral_integral_le_mul_sqrt_of_abs_le {Ω Γ : Type*}
   refine (norm_integral_le_of_norm_le (hCS.1.const_mul B) (ae_of_all _ hd)).trans ?_
   rw [integral_const_mul]
   exact mul_le_mul_of_nonneg_left ((le_abs_self _).trans hCS.2) hB
+
+/-- **A first moment from a second moment, for nested integrals.** For `f, g` with values in a
+normed group, if `‖f − g‖ ≤ b ω` pointwise and `E ∫ ‖g‖² ∂(μ ω) ≤ ε²` with `ε > 0`, then
+`E ∫ ‖f‖ ∂(μ ω) ≤ E b + ε`. The proof uses `2 ε ‖g‖ ≤ ε² + ‖g‖²` instead of the Cauchy–Schwarz
+inequality, so no integrability of `f` is needed. -/
+theorem integral_integral_norm_le_of_norm_sub_le_of_sq_le {Ω Γ E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Γ] [NormedAddCommGroup E] {P : Measure Ω} [IsProbabilityMeasure P]
+    {μ : Ω → Measure Γ} [∀ ω, IsProbabilityMeasure (μ ω)] {f g : Ω → Γ → E} {b : Ω → ℝ} {ε : ℝ}
+    (hε : 0 < ε) (hfg : ∀ ω x, ‖f ω x - g ω x‖ ≤ b ω)
+    (hg : ∀ ω, Integrable (fun x => ‖g ω x‖ ^ 2) (μ ω))
+    (hgi : Integrable (fun ω => ∫ x, ‖g ω x‖ ^ 2 ∂μ ω) P) (hb : Integrable b P)
+    (hsq : ∫ ω, ∫ x, ‖g ω x‖ ^ 2 ∂μ ω ∂P ≤ ε ^ 2) :
+    ∫ ω, ∫ x, ‖f ω x‖ ∂μ ω ∂P ≤ ∫ ω, b ω ∂P + ε := by
+  have hpt : ∀ ω x, ‖f ω x‖ ≤ b ω + ε / 2 + (2 * ε)⁻¹ * ‖g ω x‖ ^ 2 := fun ω x => by
+    have h1 : ‖f ω x‖ ≤ b ω + ‖g ω x‖ := by
+      have := norm_sub_norm_le (f ω x) (g ω x)
+      linarith [hfg ω x]
+    have h2 : ‖g ω x‖ ≤ ε / 2 + (2 * ε)⁻¹ * ‖g ω x‖ ^ 2 := by
+      rw [← sub_nonneg]
+      have : ε / 2 + (2 * ε)⁻¹ * ‖g ω x‖ ^ 2 - ‖g ω x‖ = (2 * ε)⁻¹ * (‖g ω x‖ - ε) ^ 2 := by
+        field_simp
+        ring
+      rw [this]
+      positivity
+    linarith
+  have hin : ∀ ω, ∫ x, ‖f ω x‖ ∂μ ω ≤ b ω + ε / 2 + (2 * ε)⁻¹ * ∫ x, ‖g ω x‖ ^ 2 ∂μ ω :=
+    fun ω => by
+      calc ∫ x, ‖f ω x‖ ∂μ ω ≤ ∫ x, (b ω + ε / 2 + (2 * ε)⁻¹ * ‖g ω x‖ ^ 2) ∂μ ω :=
+            integral_mono_of_nonneg (ae_of_all _ fun _ => norm_nonneg _)
+              ((integrable_const _).add ((hg ω).const_mul _)) (ae_of_all _ (hpt ω))
+        _ = _ := by
+            rw [integral_add (integrable_const _) ((hg ω).const_mul _), integral_const,
+              integral_const_mul]
+            simp
+  have h1 : Integrable (fun ω => b ω + ε / 2) P := hb.add (integrable_const _)
+  have h2 : Integrable (fun ω => (2 * ε)⁻¹ * ∫ x, ‖g ω x‖ ^ 2 ∂μ ω) P := hgi.const_mul _
+  calc ∫ ω, ∫ x, ‖f ω x‖ ∂μ ω ∂P
+      ≤ ∫ ω, (b ω + ε / 2 + (2 * ε)⁻¹ * ∫ x, ‖g ω x‖ ^ 2 ∂μ ω) ∂P :=
+        integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun _ => norm_nonneg _)
+          (h1.add h2) (ae_of_all _ hin)
+    _ = ∫ ω, b ω ∂P + ε / 2 + (2 * ε)⁻¹ * ∫ ω, ∫ x, ‖g ω x‖ ^ 2 ∂μ ω ∂P := by
+        rw [integral_add h1 h2, integral_add hb (integrable_const _), integral_const,
+          integral_const_mul]
+        simp
+    _ ≤ ∫ ω, b ω ∂P + ε / 2 + (2 * ε)⁻¹ * ε ^ 2 := by gcongr
+    _ = ∫ ω, b ω ∂P + ε := by
+        field_simp
+        ring
 
 /-- **Bounded-part and tail split for a two-level expectation** (model-free core of the calculation
 before Eq. (3.105) in Talagrand): for `F, X ≥ 0` with `𝔼 ⟨X^4⟩ ≤ C_X`, `𝔼 ⟨1_{K₀ ≤ X}⟩ ≤ δ^4` and
