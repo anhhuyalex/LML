@@ -295,6 +295,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.AffineTiltedVar
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedCoordinateRows
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFQuotient
+public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DiscreteLyapunov
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrence
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
