@@ -46,6 +46,16 @@ theorem isStdGaussianCoord_gaussianReal :
   intro Φ Φ' h1 h2 hd
   simpa using integral_id_mul_gaussianReal_eq 1 hd h1 h2
 
+/-- Rescaling the law by a finite constant keeps a standard Gaussian coordinate. -/
+theorem IsStdGaussianCoord.smul_measure {P : Measure Ω} {c : Ω → ℝ} {upd : Ω → ℝ → Ω}
+    (h : IsStdGaussianCoord P c upd) {r : ENNReal} (hr : r ≠ ⊤) :
+    IsStdGaussianCoord (r • P) c upd := by
+  intro Φ Φ' h1 h2 hd
+  rcases eq_or_ne r 0 with rfl | hr0
+  · simp
+  rw [integral_smul_measure, integral_smul_measure,
+    h Φ Φ' ((integrable_smul_measure hr0 hr).1 h1) ((integrable_smul_measure hr0 hr).1 h2) hd]
+
 /-- A standard Gaussian coordinate of one factor `μ j` of a finite product is a standard Gaussian
 coordinate of the product, along the lines that move the factor `j` only. -/
 theorem IsStdGaussianCoord.pi {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*}
