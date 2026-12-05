@@ -205,17 +205,17 @@ private theorem inner_sq_sign_row_smul_single {κ : Type*} [Fintype κ] [Decidab
 
 /-- **The expected smoothed Gibbs mass of a region around a signed center, (4.109)--(4.115).**
 There is a universal `L ≥ 1` such that the following holds. Let `ζ : ι × κ → Ω → ℤˣ` have
-measurable entries, the first pattern `k₀` identically one and the other entries independent
-uniform signs, with rows `η i ω = (ζ (i, k))ₖ`, `N = |ι|`, `M = |κ|`. Let `β ≥ 1`, `h ≥ 0`,
+the first pattern `k₀` identically one and the other entries independent uniform signs, with
+rows `η i ω = (ζ (i, k))ₖ`, `N = |ι|`, `M = |κ|`. Let `β ≥ 1`, `h ≥ 0`,
 `m = tanh (β m + h) > 0`. Let `c = t eₖ` with `|t| + ρ ≤ 2 m`, `0 < ρ ≤ 4 ξ m`, `0 < ξ ≤ 1`, and
 `A ⊆ closedBall c ρ` measurable, all of whose points are at distance at least `ξ m` from every
 `± m eₖ'`. If `M ≤ N ρ² m² / L`, then `E Ḡ A ≤ 6 exp (-N ρ² m² / L)`. The large ball (4.109) is
 `t = 0`, `ρ = 2 m`, `ξ = 1 / 2`; the
 annulus (4.112) around `τ m eₖ` is `t = τ m`, `ρ = 2⁻ˡ m`, `ξ m = ρ / 2`. -/
 theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
-    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       ∀ {β h m : ℝ}, 1 ≤ β → 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
@@ -232,7 +232,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
   refine ⟨1280 ^ 2 * LD ^ 4, ?_, ?_⟩
   · have h1 : (1 : ℝ) ≤ LD ^ 4 := one_le_pow₀ (le_trans (by norm_num) hLD34)
     nlinarith
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw β h m hβ hh hm hroot hN ξ ρ t k hcρ hρ hξ0 hξ1 hρξ
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h m hβ hh hm hroot hN ξ ρ t k hcρ hρ hξ0 hξ1 hρξ
     hload A hA hAB hAz
   classical
   have hβ0 : 0 < β := by linarith
@@ -288,7 +288,8 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
   have hMu : M ≤ N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) := hload
   have hTbound := penalty_threshold_ge hLD34 hNr hm hξ0 hρ hρξ hM0 hMu
   -- the measurable mass, the two bad events and the good event
-  have hmean := integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P) hζ hβ0
+  have hmean := integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P)
+    (aemeasurable_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)) hβ0
     hN (fun _ => h) hA (Real.exp_pos (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD)))).le
   have hevent : P.real {ω | Real.exp (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD))) <
       (hopfieldSmoothedGibbs β (fun _ => h)

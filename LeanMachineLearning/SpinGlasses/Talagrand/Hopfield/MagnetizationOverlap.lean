@@ -159,7 +159,7 @@ array, `β > 0`, a continuous `g` with `|g z| ≤ c₀ (1 + ‖z‖²)` whose me
 constant `C` (`∫ g (x + y) dγ(y) = g x + C`), and every `k`,
 `E ⟨(g - E ⟨g⟩')^(2k)⟩' ≤ E ⟨(g - E ⟨g⟩⁻)^(2k)⟩⁻`. -/
 theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fintype ι] [Fintype κ]
-    {_ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
+    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     {β : ℝ} (hβ : 0 < β) (h : ι → ℝ) {g : EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g) {c₀ : ℝ}
@@ -211,7 +211,7 @@ pattern array, `β > 0`, a continuous `g` on pairs with `|g p| ≤ c₀ (1 + ‖
 mean the noise `γ ⊗ γ` moves by a constant `C`, and every `k`,
 `E ⟨(g - E ⟨g⟩')^(2k)⟩' ≤ E ⟨(g - E ⟨g⟩⁻)^(2k)⟩⁻`, the averages being over two replicas. -/
 theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} [Fintype ι]
-    [Fintype κ] {_ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
+    [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     {β : ℝ} (hβ : 0 < β) (h : ι → ℝ) {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ}
@@ -295,9 +295,9 @@ average is over two replicas, `G' ⊗ G'`. -/
 theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h m : ℝ}, 1 < β → 0 < h → 0 < m → Real.tanh (β * m + h) = m →
       ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
@@ -319,7 +319,7 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   obtain ⟨K₁, hK₁, h1'⟩ := h1 hβ hh hm hroot
   obtain ⟨K₂, hK₂, h2'⟩ := h2 hβ hh hm hroot
   refine ⟨max K₁ K₂, lt_max_of_lt_left hK₁, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hmeas hpiv hind hlaw hN hload k hk hkN G
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN G
   have : Nonempty κ := ⟨k₀⟩
   have hβ0 : 0 < β := zero_lt_one.trans hβ
   have hLβ : ∀ L', 1 ≤ L' → L' ≤ max L₁ L₂ →
@@ -329,8 +329,8 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   have hK : ∀ K', K' ≤ max K₁ K₂ → 0 < K' →
       √(K' * k / Fintype.card ι) ^ k ≤ √(max K₁ K₂ * k / Fintype.card ι) ^ k := fun K' hle hK' => by
     gcongr
-  have hS := h1' k₀ hmeas hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
-  have hT := h2' k₀ hmeas hpiv hind hlaw hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN
+  have hS := h1' k₀ hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
+  have hT := h2' k₀ hpiv hind hlaw hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN
   dsimp only at hS hT
   obtain ⟨hU, hZ⟩ := hS
   set c : ℝ := (Real.sqrt (β * Fintype.card ι))⁻¹
@@ -382,13 +382,12 @@ theorem hopfieldMagnetizationGibbs_map_linearIsometryEquiv {ι E : Type*} [Finty
   rw [Measure.map_map L.continuous.measurable (measurable_of_finite _)]
   rfl
 
-/-- **Sign symmetry: `E ⟨z_j⟩' = 0` off the pivot.** For the pivot pattern array (measurable
-entries), any `β` and field `h`, and a column `j ≠ k₀`, flipping the signs of column `j` preserves
+/-- **Sign symmetry: `E ⟨z_j⟩' = 0` off the pivot.** For the pivot pattern array,
+any `β` and field `h`, and a column `j ≠ k₀`, flipping the signs of column `j` preserves
 the law of the array and reflects `G'` in the coordinate `z_j`, so `E ⟨z_j⟩' = 0`. -/
 theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [Fintype ι]
-    [Fintype κ] {_ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
-    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hmeas : ∀ p, Measurable (ζ p))
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β : ℝ) (h : ι → ℝ) {j : κ} (hj : j ≠ k₀) :
@@ -418,22 +417,22 @@ theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [F
     rw [hrows, hopfieldMagnetizationGibbs_map_linearIsometryEquiv,
       integral_map R.continuous.measurable.aemeasurable (by fun_prop)]
     simp only [hRj, integral_neg]
-  have key := integral_comp_arrayColumnEquiv_eq_of_pivot k₀ hmeas hpiv hind hlaw (Equiv.refl κ) s
+  have key := integral_comp_arrayColumnEquiv_eq_of_pivot k₀ hpiv hind hlaw (Equiv.refl κ) s
     rfl hs Φ
   simp only [hflip, integral_neg] at key
   change ∫ ω, Φ (fun p => ζ p ω) ∂P = 0
   linarith
 
 /-- **Talagrand, Proposition 4.5.12 (4.162).** With `L` and `K` from Proposition 4.5.11: for
-`β > 1`, `h > 0`, the positive root `m = tanh (β m + h)`, the pivot pattern array (measurable
-entries), `N ≥ 1`, `M ≤ m⁴ N / (L β)`, `1 ≤ k ≤ N` and every column `j ≠ k₀`,
+`β > 1`, `h > 0`, the positive root `m = tanh (β m + h)`, the pivot pattern array,
+`N ≥ 1`, `M ≤ m⁴ N / (L β)`, `1 ≤ k ≤ N` and every column `j ≠ k₀`,
 `E ⟨z_j^(2k)⟩' ≤ √(K k / N)^k`. -/
 theorem exists_const_integral_magnetizationGibbs_coord_pow_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h m : ℝ}, 1 < β → 0 < h → 0 < m → Real.tanh (β * m + h) = m →
       ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
@@ -445,11 +444,11 @@ theorem exists_const_integral_magnetizationGibbs_coord_pow_le :
   refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, hK'⟩ := hprop hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hmeas hpiv hind hlaw hN hload k hk hkN j hj
-  have h1 := hK' k₀ hmeas hpiv hind hlaw hN hload k hk hkN
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN j hj
+  have h1 := hK' k₀ hpiv hind hlaw hN hload k hk hkN
   dsimp only at h1
   have h2 := h1.2.1 j
-  rw [integral_integral_coord_magnetizationGibbs_eq_zero k₀ hmeas hpiv hind hlaw β _ hj] at h2
+  rw [integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw β _ hj] at h2
   simpa only [sub_zero] using h2
 
 end SpinGlasses

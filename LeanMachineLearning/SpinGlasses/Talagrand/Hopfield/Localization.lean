@@ -187,7 +187,7 @@ distance at least `ξ m` from every `± m eₖ`. Then, outside an event of proba
 `Ḡ A ≤ (β N / 2π * (L a)) ^ (M / 2) exp (-β (N ξ² m⁴ / L - M log (1 + L ρ / (ξ m))) / 512) ·
   ∫_A exp (β / 2 * (∑ i, ⟪η i, z⟫² - N ‖z‖²))`. -/
 theorem exists_const_measureReal_smoothedGibbs_gt_le :
-    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →

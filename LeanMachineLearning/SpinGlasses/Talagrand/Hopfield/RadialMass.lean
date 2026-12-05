@@ -201,7 +201,7 @@ independent uniform signs, with rows `η i ω = (ζ (i, k))ₖ`. Let `β ≥ 1`,
 measure of `{z | 2 m ≤ ‖z‖}` exceeds `exp (-N m⁴ / 24)` with probability at most
 `4 exp (-6 N (m² / 15360)²)`. -/
 theorem exists_const_measureReal_far_mass_gt_le :
-    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
@@ -268,9 +268,9 @@ theorem exists_const_measureReal_far_mass_gt_le :
 smoothed Gibbs mass of `{z | 2 m ≤ ‖z‖}` is at most
 `4 exp (-6 N (m² / 15360)²) + exp (-N m⁴ / 24)`. -/
 theorem exists_const_integral_measureReal_far_mass_le :
-    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       ∀ {β h m : ℝ}, 1 ≤ β → 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
@@ -282,13 +282,14 @@ theorem exists_const_integral_measureReal_far_mass_le :
           Real.exp (-(Fintype.card ι * m ^ 4 / 24)) := by
   obtain ⟨L, hL1, hL⟩ := exists_const_measureReal_far_mass_gt_le.{u, v, w}
   refine ⟨L, hL1, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ k₀ ζ hζ hpiv hind hlaw β h m hβ hh hm hroot hN hload
+  intro Ω ι κ mΩ P _ _ _ k₀ ζ hpiv hind hlaw β h m hβ hh hm hroot hN hload
   classical
   have hβ0 : 0 < β := by linarith
   have htail := hL k₀ hpiv hind hlaw hβ hh hm hroot hN hload
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ | 2 * m ≤ ‖z‖} :=
     (isClosed_le continuous_const continuous_norm).measurableSet
-  have h1 := integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P) hζ hβ0 hN
+  have h1 := integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P)
+    (aemeasurable_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)) hβ0 hN
     (fun _ => h) hmeas (Real.exp_pos (-(Fintype.card ι * m ^ 4 / 24))).le
   linarith [htail]
 

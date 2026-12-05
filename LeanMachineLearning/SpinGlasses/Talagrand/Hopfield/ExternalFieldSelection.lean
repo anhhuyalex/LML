@@ -159,7 +159,7 @@ is `K` such that, with the pivot array and `M ≤ N`, the probability that some 
 `S (k, τ)` exceeds `exp (N h m / 4) S (k₀, 1)` is at most `2 N K exp (-N u² / K)`. -/
 theorem exists_const_measureReal_not_selection_le {β : ℝ} (hβ : 0 < β) {h m : ℝ} (hh : 0 < h)
     (hm : 0 < m) (hm1 : m ≤ 1) :
-    ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
+    ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
@@ -217,9 +217,9 @@ load `M ≤ N ρ₀² m² / L`, the expected Gibbs mass of the spins whose magne
 theorem exists_const_integral_measureReal_spin_notNear_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {m ρ₀ : ℝ}, 0 < m → 0 < ρ₀ → ρ₀ ≤ m → ∀ {β h : ℝ}, 1 ≤ β → 0 < h →
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
@@ -242,7 +242,7 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
   obtain ⟨K, hK0, hK⟩ := Real.exists_add_mul_mul_exp_neg_le hc0 hK₁0.le
     (by positivity : 0 ≤ 2 + 2 * K₂)
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw hN hload
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload
   classical
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hload' : (Fintype.card κ : ℝ) ≤ Fintype.card ι * (ρ₀ / 4) ^ 2 * m ^ 2 / L₀ :=
@@ -257,7 +257,7 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
         nlinarith [sq_nonneg ρ₀, sq_nonneg m]
       nlinarith [mul_le_mul_of_nonneg_left this hNr.le]
     exact_mod_cast h1
-  have hfar := hK₁ k₀ hζ hpiv hind hlaw hβ hh.le hroot hN hload'
+  have hfar := hK₁ k₀ hpiv hind hlaw hβ hh.le hroot hN hload'
   have hsel := hK₂ k₀ hpiv hind hlaw hMN hN
   set E : Real := Real.exp (-(1 / 4 * (Fintype.card ι * h * m))) with hE
   set Bad : Set Ω := {ω | ¬ ∀ q : κ × ℤˣ,
@@ -266,16 +266,15 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
         Real.exp (1 / 4 * (Fintype.card ι * h * m)) *
           ∑ σ ∈ hopfieldCoordinateSet (fun i k => ζ (i, k) ω) (3 * m / 4) k₀ 1,
             Real.exp (-hopfieldHamiltonian β (fun _ => 0) (fun i k => ζ (i, k) ω) σ)} with hBad
-  have hBadm : MeasurableSet Bad :=
-    (measurable_pi_iff.2 hζ : Measurable fun ω (p : ι × κ) => ζ p ω)
+  have hBadm : NullMeasurableSet Bad P :=
+    (aemeasurable_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)).nullMeasurable
       (MeasurableSet.of_discrete (s := {a : ι × κ → ℤˣ | ¬ ∀ q : κ × ℤˣ,
         ∑ σ ∈ hopfieldCoordinateSet (fun i k => a (i, k)) (3 * m / 4) q.1 q.2,
           Real.exp (-hopfieldHamiltonian β (fun _ => 0) (fun i k => a (i, k)) σ) ≤
         Real.exp (1 / 4 * (Fintype.card ι * h * m)) *
           ∑ σ ∈ hopfieldCoordinateSet (fun i k => a (i, k)) (3 * m / 4) k₀ 1,
             Real.exp (-hopfieldHamiltonian β (fun _ => 0) (fun i k => a (i, k)) σ)}))
-  have hint_far := integrable_comp_of_finite_discrete (P := P)
-    (ζ := fun ω (p : ι × κ) => ζ p ω) (measurable_pi_iff.2 hζ)
+  have hint_far := integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
     (fun a : ι × κ → ℤˣ => (Measure.count.tilted fun σ : ι → ℤˣ =>
           -hopfieldHamiltonian β (fun _ => h) (fun i k => a (i, k)) σ).real
           {σ | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (hopfieldMagnetization (fun i k => a (i, k)) σ)
@@ -331,9 +330,9 @@ around `m e_{k₀}` in `ℝ^κ`. -/
 theorem exists_const_integral_measureReal_magnetizationGibbs_notNear_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {m ρ₀ : ℝ}, 0 < m → 0 < ρ₀ → ρ₀ ≤ m → ∀ {β h : ℝ}, 1 ≤ β → 0 < h →
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
@@ -345,12 +344,12 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_notNear_le :
   refine ⟨L, hL1, fun {m ρ₀} hm hρ₀ hρm {β h} hβ hh hroot => ?_⟩
   obtain ⟨K, hK0, hK⟩ := hL hm hρ₀ hρm hβ hh hroot
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw hN hload
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload
   classical
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ |
       ρ₀ ≤ dist z (m • EuclideanSpace.single k₀ (1 : ℝ))} :=
     (isClosed_le continuous_const (continuous_id.dist continuous_const)).measurableSet
-  refine le_of_eq_of_le ?_ (hK k₀ hζ hpiv hind hlaw hN hload)
+  refine le_of_eq_of_le ?_ (hK k₀ hpiv hind hlaw hN hload)
   congr 1
   funext ω
   exact measureReal_hopfieldMagnetizationGibbs_eq_spin β (fun _ => h) (fun i k => ζ (i, k) ω) hN
@@ -362,9 +361,9 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_notNear_le :
 theorem exists_const_integral_measureReal_spin_notNear_quarter_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h m : ℝ}, 1 ≤ β → 0 < h → 0 < m → Real.tanh (β * m + h) = m →
       ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / L →
@@ -377,8 +376,8 @@ theorem exists_const_integral_measureReal_spin_notNear_quarter_le :
   refine ⟨16 * L, by linarith, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK0, hK⟩ := hL hm (by linarith : 0 < m / 4) (by linarith) hβ hh hroot
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw hN hload
-  refine hK k₀ hζ hpiv hind hlaw hN (hload.trans (le_of_eq ?_))
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload
+  refine hK k₀ hpiv hind hlaw hN (hload.trans (le_of_eq ?_))
   have : (0 : ℝ) < L := by linarith
   field_simp
   ring

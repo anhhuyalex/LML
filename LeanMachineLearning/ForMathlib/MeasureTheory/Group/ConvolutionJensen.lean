@@ -96,7 +96,7 @@ probability measure `γ` with `y ↦ g (x + y)` integrable and `∫ g (x + y) d�
 `x`, and `k : ℕ`:
 `E ∫ (g - E ∫ g dμ)^(2k) dμ ≤ E ∫ (g - E ∫ g d(μ ∗ γ))^(2k) d(μ ∗ γ)`,
 provided `g` and the power are `μ ω ∗ γ`-integrable and their disorder averages are integrable. -/
-theorem integral_integral_sub_pow_le_integral_integral_conv {Ω : Type*} {_ : MeasurableSpace Ω}
+theorem integral_integral_sub_pow_le_integral_integral_conv {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] (μ : Ω → Measure M) [∀ ω, IsProbabilityMeasure (μ ω)]
     (γ : Measure M) [IsProbabilityMeasure γ] {g : M → ℝ} {C : ℝ}
     (hgi : ∀ x, Integrable (fun y => g (x + y)) γ) (hmean : ∀ x, ∫ y, g (x + y) ∂γ = g x + C)

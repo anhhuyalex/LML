@@ -138,16 +138,6 @@ theorem neg_hopfieldHamiltonian_const_field_eq (β h : ℝ) (η : ι → κ → 
   field_simp
   ring
 
-/-- **The Gibbs mass of a finite set is a ratio of sums.** For a finite type `α` with the
-counting measure, `(count.tilted f).real A = (∑ a ∈ A, exp (f a)) / ∑ b, exp (f b)`. -/
-theorem real_count_tilted_finset {α : Type*} [Fintype α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] (f : α → ℝ) (A : Finset α) :
-    (Measure.count.tilted f).real (A : Set α) =
-      (∑ a ∈ A, Real.exp (f a)) / ∑ b, Real.exp (f b) := by
-  classical
-  rw [← sum_measureReal_singleton A, Finset.sum_div]
-  exact Finset.sum_congr rfl fun a _ => real_count_tilted_singleton f a
-
 variable [DecidableEq ι]
 
 omit [DecidableEq κ] in

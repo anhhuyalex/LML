@@ -139,7 +139,7 @@ measures and `ν' ω` random measures, `g` a function and `a` a number, and supp
 * `E ∫ (g - a)^(4j) dν ≤ ((b²)^j)²` (a crude higher moment under `ν`).
 Then, recentered at the mean `E ∫ g dν`,
 `E ∫ (g - E ∫ g dν)^(2k) dν ≤ √(64 (K + b⁴ D³) k / N)^k`. -/
-theorem integral_integral_sub_pow_le_of_transfer {Ω E : Type*} {_ : MeasurableSpace Ω}
+theorem integral_integral_sub_pow_le_of_transfer {Ω E : Type*} [MeasurableSpace Ω]
     [MeasurableSpace E] {P : Measure Ω} [IsProbabilityMeasure P] (ν ν' : Ω → Measure E)
     [∀ ω, IsProbabilityMeasure (ν ω)] {g : E → ℝ} {a K D b N : ℝ} (hK : 0 ≤ K) (hD : 1 ≤ D)
     (hN : 0 < N) {k : ℕ} (hk : 1 ≤ k) (hgm : ∀ ω, AEStronglyMeasurable g (ν ω))

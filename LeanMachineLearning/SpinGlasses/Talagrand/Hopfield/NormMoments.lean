@@ -77,7 +77,7 @@ and independent uniform signs elsewhere, `M = |κ| ≤ N = |ι|` and `β ≥ 1`,
 `⟨‖z‖^(2k)⟩⁻` under the smoothed Gibbs measure `Ḡ` is integrable, at most `96^k (1 + (k/N)^k)` for
 every `k` (the analogue of (4.148)), and at most `128^k` for `k ≤ N` ((4.151)). -/
 theorem integral_integral_norm_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [Fintype ι]
-    [Fintype κ] {_ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
+    [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
@@ -244,7 +244,7 @@ theorem integrable_sub_pow_hopfieldSmoothedGibbs {ι E : Type*} [Fintype ι]
 `g` of quadratic growth `|g z| ≤ c₀ (1 + ‖z‖²)`, any `a` and `j ≥ 1`: if
 `E ⟨‖z‖^(8j)⟩ ≤ 2 · 96^(4j) (1 + 4^(4j))`, then `E ⟨(g - a)^(4j)⟩ ≤ (1536 (c₀ + |a|))^(4j)`. -/
 theorem integral_integral_sub_pow_le_of_integral_integral_norm_pow_le {Ω F : Type*}
-    {_ : MeasurableSpace Ω} [NormedAddCommGroup F] [MeasurableSpace F] {P : Measure Ω}
+    [MeasurableSpace Ω] [NormedAddCommGroup F] [MeasurableSpace F] {P : Measure Ω}
     [IsProbabilityMeasure P] (ν : Ω → Measure F) [∀ ω, IsProbabilityMeasure (ν ω)] {g : F → ℝ}
     {c₀ : ℝ} (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) (a : ℝ) {j : ℕ} (hj : 1 ≤ j)
     (hgi : ∀ ω, Integrable (fun z => (g z - a) ^ (4 * j)) (ν ω))
@@ -300,7 +300,7 @@ Proposition 4.5.10).** For the pivot pattern array, `M ≤ N`, `β ≥ 1`, a con
 `|g z| ≤ c₀ (1 + ‖z‖²)`, any `a` and `j ≤ N`, `E ⟨(g - a)^(4j)⟩⁻ ≤ (1536 (c₀ + |a|))^(4j)`, and the
 disorder average is integrable. -/
 theorem integral_integral_sub_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [Fintype ι]
-    [Fintype κ] {_ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
+    [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
@@ -362,7 +362,7 @@ pivot pattern array, `M ≤ N`, `β ≥ 1`, a continuous `g` on pairs with `|g p
 `a` and `j ≤ N`, `E ⟨(g - a)^(4j)⟩_{Ḡ⊗Ḡ} ≤ (1536 (c₀ + |a|))^(4j)`, and the disorder average is
 integrable. -/
 theorem integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [Fintype ι]
-    [Fintype κ] {_ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
+    [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)

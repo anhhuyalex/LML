@@ -360,7 +360,8 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
   -- the expected Gibbs moment: good event, bad event, and the deterministic bound
   have hEY : ∫ ω, Y (A ω) ∂P ≤ √(K₂ * k / N) ^ k := by
     have hE1 := integral_le_integral_add_mul_measureReal (P := P) (X := fun ω => Y (A ω))
-      (c := (a * k / N) ^ k) hGm.compl (integrable_const (0 : ℝ)) (fun ω => hY0 (A ω))
+      (c := (a * k / N) ^ k) hGm.compl.nullMeasurableSet (integrable_const (0 : ℝ))
+      (fun ω => hY0 (A ω))
       (fun ω hω => by simpa using hYgood ω (hGS ω (not_not.1 hω))) (fun ω _ => hYle (A ω))
       (fun ω _ => by positivity)
     have hE2 : ∫ ω, Y (A ω) ∂P ≤ ((2 * M) ^ 2) ^ k :=

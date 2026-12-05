@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RowGramConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
@@ -70,16 +71,6 @@ theorem pivotMagnetization_add_smul (k₀ : κ) (σ : ι → ℤˣ)
     simp only [this, Finset.sum_add_distrib, ← Finset.mul_sum]
     ring
 
-omit [Fintype κ] in
-/-- A sum over a type of a `dite` that vanishes outside a subtype is the sum over the subtype. -/
-theorem sum_dite_eq_sum_subtype {α : Type*} [Fintype α] (P : α → Prop) [DecidablePred P]
-    (g : {a // P a} → ℝ) : ∑ a : α, (if h : P a then g ⟨a, h⟩ else 0) = ∑ q : {a // P a}, g q := by
-  rw [← Fintype.sum_subtype_add_sum_subtype P]
-  have h2 : ∑ x : {x // ¬P x}, (if h : P x.1 then g ⟨x.1, h⟩ else 0) = 0 :=
-    Finset.sum_eq_zero fun x _ => by simp [x.2]
-  rw [h2, add_zero]
-  exact Finset.sum_congr rfl fun x _ => by simp [x.2]
-
 /-- **The off-pivot rows of the difference of two arrays** have total squared norm `‖X - Y‖²`. -/
 theorem sum_norm_sq_offPivot_sub_eq (k₀ : κ)
     (X Y : EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀}) :
@@ -87,7 +78,7 @@ theorem sum_norm_sq_offPivot_sub_eq (k₀ : κ)
       EuclideanSpace ℝ κ)‖ ^ 2 = ‖X - Y‖ ^ 2 := by
   simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs]
   rw [← Fintype.sum_prod_type']
-  have := sum_dite_eq_sum_subtype (fun p : ι × κ => p.2 ≠ k₀) (fun q => (X q - Y q) ^ 2)
+  have := Fintype.sum_dite_eq_sum_subtype (fun p : ι × κ => p.2 ≠ k₀) (fun q => (X q - Y q) ^ 2)
   simpa [apply_dite (fun t : ℝ => t ^ 2)] using this
 
 /-- **`pivotMagnetization` is `N^{-1/2}`-Lipschitz** in the off-pivot entries, for the Euclidean
@@ -229,6 +220,14 @@ theorem abs_units_cast_sub_le (a b : ℤˣ) : |((a : ℤ) : ℝ) - ((b : ℤ) : 
   rcases Int.units_eq_one_or a with rfl | rfl <;> rcases Int.units_eq_one_or b with rfl | rfl <;>
     norm_num
 
+/-- For `N ≥ 1`, `exp (-6 N) ≤ 1 / 7`, since `exp 6 ≥ 7`. -/
+private theorem exp_neg_six_mul_le_one_seventh {N : ℝ} (hN : 1 ≤ N) :
+    Real.exp (-(6 * N)) ≤ 1 / 7 := by
+  have h7 : (7 : ℝ) ≤ Real.exp 6 := by linarith [Real.add_one_le_exp (6 : ℝ)]
+  calc Real.exp (-(6 * N)) ≤ Real.exp (-6) := Real.exp_le_exp.2 (by linarith)
+    _ = (Real.exp 6)⁻¹ := Real.exp_neg 6
+    _ ≤ 1 / 7 := by rw [inv_eq_one_div]; exact one_div_le_one_div_of_le (by norm_num) h7
+
 omit [DecidableEq κ] in
 /-- **Lemma 4.4.5 for the pivot state (Talagrand, Section 4.4).** Let `ζ` have the pivot column
 `k₀` equal to `1` and independent uniform signs elsewhere, with `M ≤ N`. For every nonempty finite
@@ -290,13 +289,7 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le
     have h6 : (1 : ℝ) ≤ N := by
       have h : 1 ≤ Fintype.card ι := hι
       rw [hN]; exact_mod_cast h
-    have : Real.exp (-(6 * N)) ≤ Real.exp (-6) := Real.exp_le_exp.2 (by linarith)
-    have h7 : (7 : ℝ) ≤ Real.exp 6 := by
-      have := Real.add_one_le_exp (6 : ℝ); linarith
-    have : Real.exp (-6) = (Real.exp 6)⁻¹ := Real.exp_neg 6
-    have h8 : (Real.exp 6)⁻¹ ≤ 1 / 7 := by
-      rw [inv_eq_one_div]; exact one_div_le_one_div_of_le (by norm_num) h7
-    linarith [Real.exp_le_exp.2 (show -(6 * N) ≤ -6 by linarith)]
+    linarith [exp_neg_six_mul_le_one_seventh h6]
   have hcpos : 0 < (Measure.pi ν).real {x | valVec v x ∈ Ct} := by linarith
   -- median tail
   have hLpos : 0 < β * R * (Real.sqrt N)⁻¹ := by positivity
@@ -336,7 +329,7 @@ the sizes `N, M ≤ N`, the spin set `A` and the probability space, such that th
 pressure `N⁻¹ log ∑ σ ∈ A, exp (β N ‖m_ζ σ‖² / 2)` has a center `m` with
 `ℙ (u ≤ |pressure - m|) ≤ K exp (-N u² / K)` for all `0 ≤ u ≤ 1`. -/
 theorem exists_const_measureReal_abs_pressure_sub_ge_le {β : ℝ} (hβ : 0 < β) :
-    ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
+    ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ]
       (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
@@ -382,14 +375,7 @@ theorem exists_const_measureReal_abs_pressure_sub_ge_le {β : ℝ} (hβ : 0 < β
     rw [div_le_iff₀ hKpos]
     nlinarith
   have hden : 1 / 3 ≤ 1 - 4 * Real.exp (-(6 * N)) := by
-    have h7 : (7 : ℝ) ≤ Real.exp 6 := by
-      have := Real.add_one_le_exp (6 : ℝ); linarith
-    have h8 : Real.exp (-(6 * N)) ≤ 1 / 7 := by
-      calc Real.exp (-(6 * N)) ≤ Real.exp (-6) :=
-            Real.exp_le_exp.2 (by linarith)
-        _ = (Real.exp 6)⁻¹ := Real.exp_neg 6
-        _ ≤ 1 / 7 := by rw [inv_eq_one_div]; exact one_div_le_one_div_of_le (by norm_num) h7
-    linarith
+    linarith [exp_neg_six_mul_le_one_seventh (N := N) (by linarith)]
   have hcoef : 4 / (1 - 4 * Real.exp (-(6 * N))) ≤ 12 := by
     rw [div_le_iff₀ (by linarith)]; linarith
   have hE := Real.exp_pos (-(N * u ^ 2 / K))

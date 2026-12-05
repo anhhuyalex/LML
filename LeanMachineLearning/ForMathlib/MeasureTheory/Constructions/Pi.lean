@@ -9,13 +9,39 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Count
 
-/-! # Regrouping products and triples of coordinates -/
+/-! # Measure-preserving bijections; regrouping products and triples of coordinates
+
+* `measurePreserving_of_forall_measure_singleton_eq`: on countable discrete spaces, a bijection
+  that matches point masses is measure preserving; `measurePreserving_count_equiv` is the case of
+  counting measures.
+-/
 
 @[expose] public section
 
 open MeasureTheory
 
 namespace MeasureTheory
+
+/-- **A bijection matching point masses is measure preserving.** On countable spaces with
+measurable singletons, if `ν {e x} = μ {x}` for every `x`, then `e` maps `μ` to `ν`. -/
+theorem measurePreserving_of_forall_measure_singleton_eq {α β : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] [Countable α] [MeasurableSpace β] [MeasurableSingletonClass β]
+    [Countable β] (e : α ≃ β) (μ : Measure α) (ν : Measure β) (h : ∀ x, ν {e x} = μ {x}) :
+    MeasurePreserving e μ ν := by
+  have he : Measurable e := measurable_of_countable e
+  refine ⟨he, Measure.ext_of_singleton fun b => ?_⟩
+  rw [Measure.map_apply he (measurableSet_singleton b)]
+  have : e ⁻¹' {b} = {e.symm b} := by
+    ext x
+    simp [Equiv.eq_symm_apply]
+  rw [this, ← h (e.symm b), Equiv.apply_symm_apply]
+
+/-- **Bijections preserve the counting measure** on a countable space with measurable
+singletons. -/
+theorem measurePreserving_count_equiv {α β : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] [Countable α] [MeasurableSpace β] [MeasurableSingletonClass β]
+    [Countable β] (e : α ≃ β) : MeasurePreserving e Measure.count Measure.count :=
+  measurePreserving_of_forall_measure_singleton_eq e _ _ fun x => by simp
 
 /-- A finite product of counting measures is the counting measure on the product space. -/
 theorem Measure.pi_count {ι : Type*} [Fintype ι] {X : ι → Type*}

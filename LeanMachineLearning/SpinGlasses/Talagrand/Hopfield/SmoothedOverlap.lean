@@ -57,7 +57,7 @@ center `a` with `|a| ≤ A`, assume
 * the moments `E ⟨(g - a)^(2j)⟩* ≤ √(K j / N)^j` for every `j ≥ 1` (Propositions 4.5.4–4.5.5).
 Then for `1 ≤ k ≤ N`, `E ⟨(g - E ⟨g⟩⁻)^(2k)⟩⁻ ≤ √(64 (K + (1536 (c₀ + A))⁴ D³) k / N)^k`. -/
 theorem integral_integral_smoothedGibbs_sub_pow_le_of_transfer {Ω ι κ : Type*} [Fintype ι]
-    [Fintype κ] {_ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
+    [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
@@ -118,9 +118,9 @@ and `E ⟨(z_j - E ⟨z_j⟩⁻)^(2k)⟩⁻ ≤ √(K k / N)^k` for every coordi
 theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h m : ℝ}, 1 < β → 0 < h → 0 < m → Real.tanh (β * m + h) = m →
       ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
@@ -146,7 +146,7 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
   set K : ℝ := max (64 * (K₁ + (1536 * (1 + 5)) ^ 4 * D₁ ^ 3))
     (64 * (K₂ + (1536 * (1 + 5)) ^ 4 * D₂ ^ 3)) with hK
   refine ⟨K, lt_max_of_lt_left (by positivity), ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hmeas hpiv hind hlaw hN hload k hk hkN G
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN G
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hm4 : m ^ 4 ≤ 1 := pow_le_one₀ hm.le hm1.le
   -- the loads needed by Propositions 4.5.4–4.5.5 and by (4.146)
@@ -209,7 +209,7 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
     refine (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN
       hβ.le (fun _ => h) _ (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2)
       (by fun_prop) (c₀ := 1) (fun z => ?_) (A := 5) (hcenter L₁ hL₁ _ fun z hz => ?_)
-      hK₁.le hD₁ (fun f hf0 hf2 => htr₁ k₀ hmeas hpiv hind hlaw hN (hloadT L₁ hL₁ hL₁₃) f hf0 hf2)
+      hK₁.le hD₁ (fun f hf0 hf2 => htr₁ k₀ hpiv hind hlaw hN (hloadT L₁ hL₁ hL₁₃) f hf0 hf2)
       (fun j hj => by
         have hUj := hU' Ω P ι κ k₀ ζ hN hpiv hind hlaw hl j hj
         dsimp only at hUj
@@ -225,7 +225,7 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
       hβ.le (fun _ => h) _ (g := fun z => z j) (by fun_prop) (c₀ := 1)
       (fun z => (PiLp.norm_apply_le z j).trans (hgrow z)) (A := 5)
       (hcenter L₂ hL₂ _ fun z hz => ((PiLp.norm_apply_le z j).trans hz).trans (by norm_num))
-      hK₂.le hD₂ (fun f hf0 hf2 => htr₂ k₀ hmeas hpiv hind hlaw hN (hloadT L₂ hL₂ hL₂₃) f hf0 hf2)
+      hK₂.le hD₂ (fun f hf0 hf2 => htr₂ k₀ hpiv hind hlaw hN (hloadT L₂ hL₂ hL₂₃) f hf0 hf2)
       (fun i hi => by
         have hZj := hZ' Ω P ι κ k₀ ζ hN hpiv hind hlaw hl j i hi
         dsimp only at hZj

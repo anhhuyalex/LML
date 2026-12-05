@@ -122,7 +122,8 @@ theorem integral_abs_pow_le_of_abs_le_on [IsProbabilityMeasure μ] {D X₀ Xt : 
     rw [e] at h1
     calc |D ω| ^ p ≤ _ := h1.trans h2
       _ = _ := by rw [add_zero, ← e2]; ring
-  have h := integral_le_integral_add_mul_measureReal hG.compl hY (fun ω => by positivity) hgood
+  have h := integral_le_integral_add_mul_measureReal hG.compl.nullMeasurableSet hY
+    (fun ω => by positivity) hgood
     (fun ω _ => pow_le_pow_left₀ (abs_nonneg _) (hD' ω) p) (fun ω _ => by positivity)
   rw [integral_const_mul, integral_add (integrable_const _) i3, integral_const, integral_div,
     integral_add h₀ hT] at h

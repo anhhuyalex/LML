@@ -64,6 +64,22 @@ theorem integral_pi_uniformOn_units_eq_expect (f : (κ → ℤˣ) → ℝ) :
     ∫ u, f u ∂(Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) = univ.expect f := by
   rw [integral_pi_uniformOn_univ, Fintype.expect_eq_sum_div_card, smul_eq_mul, inv_mul_eq_div]
 
+omit [DecidableEq κ] in
+/-- **Orthogonality of uniform signs.** For uniform signs `u` and weights `c`,
+`E (∑_{k ∈ s} u_k c_k)² = ∑_{k ∈ s} c_k²`. -/
+theorem integral_pi_uniformOn_units_sum_mul_sq (s : Finset κ) (c : κ → ℝ) :
+    ∫ u, (∑ k ∈ s, ((u k : ℤ) : ℝ) * c k) ^ 2
+        ∂(Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) = ∑ k ∈ s, c k ^ 2 := by
+  classical
+  have hinj : Set.InjOn (singleton : κ → Finset κ) s := fun _ _ _ _ h => singleton_injective h
+  have h := expect_sq_sum_walsh (s.image singleton) fun S => ∑ k ∈ S, c k
+  have hu : ∀ u : κ → ℤˣ, ∑ S ∈ s.image singleton, (∑ k ∈ S, c k) * walsh S u =
+      ∑ k ∈ s, ((u k : ℤ) : ℝ) * c k := fun u => by
+    rw [sum_image hinj]
+    simp [walsh, mul_comm]
+  simp_rw [hu, sum_image hinj, sum_singleton] at h
+  rw [integral_pi_uniformOn_units_eq_expect, h]
+
 /-- Coefficients of the sign polynomial `⟪u, z⟫² - c`: the constant `a = ‖z‖² - c` at `∅`, and
 `2 ∏_{k ∈ S} zₖ` at the pairs `S`. -/
 private def quadCoeff (z : κ → ℝ) (a : ℝ) (S : Finset κ) : ℝ :=

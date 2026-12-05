@@ -57,6 +57,12 @@ theorem antitoneOn_exp_sub_sq_add_exp_neg :
   have := Real.exp_pos (s - s ^ 2)
   nlinarith [mul_le_mul_of_nonneg_left h1 this.le]
 
+/-- `exp (1 / 4) ≤ 4 / 3`, from `exp x ≤ 1 / (1 - x)` for `x < 1`. -/
+theorem exp_quarter_le_four_thirds : Real.exp (1 / 4 : ℝ) ≤ 4 / 3 := by
+  have := Real.exp_bound_div_one_sub_of_interval' (x := 1 / 4) (by norm_num) (by norm_num)
+  norm_num at this ⊢
+  linarith
+
 /-- **The scalar step of Talagrand's convex-distance induction.** For `0 < r ≤ 1` there is
 `λ ∈ [0, 1]` with `r ^ (-λ) exp ((1 - λ)² / 4) ≤ 2 - r`. -/
 theorem exists_lambda_rpow_mul_exp_le_two_sub {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
@@ -66,10 +72,7 @@ theorem exists_lambda_rpow_mul_exp_le_two_sub {r : ℝ} (hr0 : 0 < r) (hr1 : r �
   have hr : r = Real.exp (-s) := by rw [hs, neg_neg, Real.exp_log hr0]
   by_cases hs1 : 1 / 2 ≤ s
   · refine ⟨0, le_rfl, zero_le_one, ?_⟩
-    have h1 : Real.exp (1 / 4 : ℝ) ≤ 4 / 3 := by
-      have := Real.exp_bound_div_one_sub_of_interval' (x := 1 / 4) (by norm_num) (by norm_num)
-      norm_num at this ⊢
-      linarith
+    have h1 := exp_quarter_le_four_thirds
     have h2 : r ≤ 2 / 3 := by
       have h3 : Real.exp (-s) ≤ Real.exp (-(1 / 2)) := Real.exp_le_exp.2 (by linarith)
       have h4 : (1 : ℝ) + 1 / 2 ≤ Real.exp (1 / 2) := by

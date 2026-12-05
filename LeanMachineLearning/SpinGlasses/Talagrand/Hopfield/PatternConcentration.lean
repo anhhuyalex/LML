@@ -268,6 +268,24 @@ theorem measureReal_array_mem_eq_of_pivot [Fintype ι] [Fintype κ]
     congr 1; ext a; simp only [Set.mem_ofPred_eq, hΦv]
   rw [h1, e1, ← e2, h2]
 
+/-- **The pivot array is a.e.-measurable.** If the column `k₀` of `ζ : ι × κ → Ω → ℤˣ` is
+identically `1` and the other entries are a.e.-measurable (e.g. uniform signs, by
+`HasLaw.aemeasurable`), then so is the array `ω ↦ (ζ p ω)ₚ`. -/
+theorem aemeasurable_pivot_array [Finite ι] [Finite κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
+    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.1) P) :
+    AEMeasurable (fun ω p => ζ p ω) P := by
+  refine aemeasurable_pi_iff.2 fun p => ?_
+  by_cases hp : p.2 = k₀
+  · have : (fun ω => ζ p ω) = fun _ => 1 := funext fun ω => by
+      obtain ⟨i, j⟩ := p
+      simp only at hp
+      subst hp
+      exact hpiv i ω
+    rw [this]
+    exact aemeasurable_const
+  · exact hm ⟨p, hp⟩
+
 /-- **Every function of the pivot array is integrable.** Let `ζ : ι × κ → Ω → ℤˣ` have the column
 `k₀` identically `1` and the other entries a.e.-measurable (e.g. uniform signs). The array
 `ω ↦ (ζ p ω)ₚ` takes finitely many values, so every function of it is integrable under a finite
@@ -275,19 +293,9 @@ measure; this is how disorder averages of Gibbs quantities are shown integrable.
 theorem integrable_comp_pivot_array [Finite ι] [Finite κ] [IsFiniteMeasure P] {F : Type*}
     [NormedAddCommGroup F] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.1) P) (Φ : (ι × κ → ℤˣ) → F) :
-    Integrable (fun ω => Φ fun p => ζ p ω) P := by
-  have hA : AEMeasurable (fun ω p => ζ p ω) P := by
-    refine aemeasurable_pi_iff.2 fun p => ?_
-    by_cases hp : p.2 = k₀
-    · have : (fun ω => ζ p ω) = fun _ => 1 := funext fun ω => by
-        obtain ⟨i, j⟩ := p
-        simp only at hp
-        subst hp
-        exact hpiv i ω
-      rw [this]
-      exact aemeasurable_const
-    · exact hm ⟨p, hp⟩
-  exact (Integrable.of_finite (μ := P.map fun ω p => ζ p ω)).comp_aemeasurable hA
+    Integrable (fun ω => Φ fun p => ζ p ω) P :=
+  (Integrable.of_finite (μ := P.map fun ω p => ζ p ω)).comp_aemeasurable
+    (aemeasurable_pivot_array k₀ hpiv hm)
 
 /-- **(A.60) for the array with first pattern equal to one** (Talagrand, Section 4.1 (4.20) and
 Appendix A.9). Let `ζ : ι × κ → Ω → ℤˣ` have the column `k₀` identically `1` and the other entries

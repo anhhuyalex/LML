@@ -334,17 +334,18 @@ $G_\beta(a)=e^{\beta H(a)}/Z(\beta)$ is the exponential tilt of the counting mea
 $\langle g\rangle_\beta=\int g\,dG_\beta$.
 
 \begin{lemma}[Gibbs averages]\label{lem:sg:gibbsavg}
-  \lean{MeasureTheory.integral_count_eq_sum, MeasureTheory.mgf_count, MeasureTheory.integral_count_tilted,
-        MeasureTheory.real_count_tilted_singleton, MeasureTheory.norm_integral_count_tilted_le}
+  \lean{MeasureTheory.mgf_count, MeasureTheory.integral_count_tilted,
+        MeasureTheory.real_count_tilted_singleton, MeasureTheory.real_count_tilted_finset,
+        MeasureTheory.norm_integral_count_tilted_le}
   \leanok
 (1) $Z(\beta)=\sum_ae^{\beta H(a)}$ is the moment-generating function of $H$ for the counting measure.
-(2) $\langle g\rangle_\beta=\sum_a\frac{e^{\beta H(a)}}{Z(\beta)}\,g(a)$ and $G_\beta(\{a\})=e^{\beta H(a)}/Z(\beta)$.
+(2) $\langle g\rangle_\beta=\sum_a\frac{e^{\beta H(a)}}{Z(\beta)}\,g(a)$ and $G_\beta(\{a\})=e^{\beta H(a)}/Z(\beta)$, so $G_\beta(A)=\sum_{a\in A}e^{\beta H(a)}/Z(\beta)$ for every finite set $A$.
 (3) $|\langle g\rangle_\beta|\le\sum_a|g(a)|$.
 \end{lemma}
 
 \begin{proof}
   \leanok
-(1) The integral against counting measure on a finite set is the sum. (2) Mathlib's
+(1) The integral against counting measure on a finite set is the sum (Mathlib's \texttt{integral\_count}). (2) Mathlib's
 \texttt{integral\_tilted\_mul\_eq\_mgf}, and the indicator of $\{a\}$ for the mass of the singleton.
 (3) $G_\beta$ is a probability measure and $|g|\le\sum_a|g(a)|$ pointwise.
 \end{proof}

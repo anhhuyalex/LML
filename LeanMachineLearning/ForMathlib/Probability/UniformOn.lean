@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.UniformOn
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
@@ -19,6 +20,9 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
   the product (`uniformOn_pi`).
 * `integral_units_uniformOn_eq`: the uniform random sign, `∫ f ∂(uniformOn univ) =
   2⁻¹ • (f 1 + f (-1))` on `ℤˣ`.
+* `measurePreserving_uniformOn_univ_equiv`, `measurePreserving_pi_uniformOn_univ_equiv`: every
+  bijection between finite types preserves the uniform law, in particular every bijection of
+  `J → Ω` preserves the product of uniform laws.
 -/
 
 @[expose] public section
@@ -52,5 +56,25 @@ theorem integral_units_uniformOn_eq (f : ℤˣ → E) :
     ext u; simp [Int.units_eq_one_or]
   rw [integral_uniformOn_univ, Fintype.card_units_int, huniv, Finset.sum_pair (by decide)]
   norm_num
+
+/-- **Every bijection between finite types preserves the uniform law.** -/
+theorem measurePreserving_uniformOn_univ_equiv {α β : Type*} [Finite α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] [Finite β] [MeasurableSpace β] [MeasurableSingletonClass β]
+    (e : α ≃ β) :
+    MeasurePreserving e (uniformOn (univ : Set α)) (uniformOn (univ : Set β)) := by
+  have := Fintype.ofFinite α
+  have := Fintype.ofFinite β
+  exact measurePreserving_of_forall_measure_singleton_eq e _ _ fun x => by
+    simp [uniformOn_univ, Fintype.card_congr e]
+
+/-- **Every bijection of `J → Ω` preserves the product of uniform laws** (`uniformOn_pi`). -/
+theorem measurePreserving_pi_uniformOn_univ_equiv {J Ω : Type*} [Fintype J] [Finite Ω]
+    [MeasurableSpace Ω] [MeasurableSingletonClass Ω] (e : (J → Ω) ≃ (J → Ω)) :
+    MeasurePreserving e (Measure.pi fun _ : J => uniformOn (univ : Set Ω))
+      (Measure.pi fun _ : J => uniformOn (univ : Set Ω)) := by
+  classical
+  have := Fintype.ofFinite Ω
+  rw [← uniformOn_pi, pi_univ]
+  exact measurePreserving_uniformOn_univ_equiv e
 
 end ProbabilityTheory

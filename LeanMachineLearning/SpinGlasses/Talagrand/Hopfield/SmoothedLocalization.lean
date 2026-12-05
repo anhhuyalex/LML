@@ -39,9 +39,9 @@ the load `M ≤ N ρ₀² m² / L`, the smoothed Gibbs measure `Ḡ = G' ∗ γ`
 theorem exists_const_integral_measureReal_smoothedGibbs_notNear_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {m ρ₀ : ℝ}, 0 < m → 0 < ρ₀ → ρ₀ ≤ m → ∀ {β h : ℝ}, 1 ≤ β → 0 < h →
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
@@ -56,7 +56,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_notNear_le :
   obtain ⟨K, hK0, hK⟩ := Real.exists_mul_exp_neg_div_ge_add (C₁ := K₁) (C₂ := 1)
     (θ₁ := 1 / K₁) (θ₂ := ρ₀ ^ 2 / 8) hK₁0.le zero_le_one (by positivity) (by positivity)
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw hN hload
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   set M : ℝ := (Fintype.card κ : ℝ) with hMdef
   have hNr : 0 < N := Nat.cast_pos.2 hN
@@ -94,10 +94,10 @@ theorem exists_const_integral_measureReal_smoothedGibbs_notNear_le :
   have hint : ∀ (S : Set (EuclideanSpace ℝ κ)), Integrable (fun ω =>
       (hopfieldMagnetizationGibbs β (fun _ => h) (fun i =>
         (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real S) P :=
-    fun S => integrable_comp_of_finite_discrete (P := P) (ζ := fun ω (p : ι × κ) => ζ p ω)
-      (measurable_pi_iff.2 hζ) (fun a : ι × κ → ℤˣ => (hopfieldMagnetizationGibbs β (fun _ => h)
+    fun S => integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
+      (fun a : ι × κ → ℤˣ => (hopfieldMagnetizationGibbs β (fun _ => h)
         (fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real S)
-  have hfar := hK₁ k₀ hζ hpiv hind hlaw hN hload₀
+  have hfar := hK₁ k₀ hpiv hind hlaw hN hload₀
   calc _ ≤ ∫ ω, ((hopfieldMagnetizationGibbs β (fun _ => h)
         (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real
           {z | ρ₀ ≤ dist z c} + γ.real {y | ρ₀ ≤ ‖y‖}) ∂P :=
@@ -121,9 +121,9 @@ denominator `L` is chosen first, as Section 4.5 needs it small enough for the cu
 theorem exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le :
     ∃ L₀ : ℝ, 1 ≤ L₀ ∧ ∀ {L : ℝ}, 1 ≤ L → ∀ {β h m : ℝ}, 1 ≤ β → 0 < h → 0 < m →
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
@@ -142,10 +142,10 @@ theorem exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le :
     nlinarith [mul_le_mul hL hsβ zero_le_one (by linarith)]
   obtain ⟨K, hK0, hK⟩ := hL₁ hm hρ₀0 hρm hβ hh hroot
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw hN hload
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload
   have h2ρ : 2 * ρ₀ = m / (L * Real.sqrt β) := by rw [hρ₀]; field_simp
   rw [← h2ρ]
-  refine hK k₀ hζ hpiv hind hlaw hN (hload.trans (le_of_eq ?_))
+  refine hK k₀ hpiv hind hlaw hN (hload.trans (le_of_eq ?_))
   have hsq : Real.sqrt β ^ 2 = β := Real.sq_sqrt (by linarith)
   rw [hρ₀, div_pow, mul_pow, mul_pow, hsq]
   field_simp

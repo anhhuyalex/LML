@@ -52,9 +52,9 @@ law of Section 4.5). For every `f ≥ 0` in `L²(Ḡ)`,
 theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
     ∃ L₀ : ℝ, 1 ≤ L₀ ∧ ∀ {L : ℝ}, 1 ≤ L → ∀ {β h m : ℝ}, 1 ≤ β → 0 < h → 0 < m →
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 1 ≤ K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
@@ -73,7 +73,7 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K₀, hK₀, hK⟩ := hloc hL hβ hh hm hroot
   refine ⟨2 * K₀ + 1, by linarith, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hmeas hpiv hind hlaw hN hload f hf0 η B hf2
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload f hf0 η B hf2
   have hβ0 : 0 < β := zero_lt_one.trans_le hβ
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   have hNpos : 0 < N := Nat.cast_pos.2 hN
@@ -82,9 +82,8 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
   have hBm : MeasurableSet B := isClosed_closedBall.measurableSet
   -- every disorder function is a function of the finite sign array
   let A : Ω → (ι × κ → ℤˣ) := fun ω p => ζ p ω
-  have hA : Measurable A := Measurable.of_eval hmeas
-  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ (A ω)) P := fun Φ =>
-    (Integrable.of_finite (μ := P.map A)).comp_measurable hA
+  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ (A ω)) P :=
+    integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
   let rows : (ι × κ → ℤˣ) → ι → EuclideanSpace ℝ κ := fun a i =>
     WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ)
   have key := integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt
@@ -100,7 +99,7 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
     refine (integral_mono (hfin fun a => (hopfieldSmoothedGibbs β (fun _ => h) (rows a)).real Bᶜ)
       (hfin fun a => (hopfieldSmoothedGibbs β (fun _ => h) (rows a)).real
         {z | r ≤ dist z c}) fun ω => measureReal_mono (fun z hz => ?_)).trans
-      (hK k₀ hmeas hpiv hind hlaw hN hload)
+      (hK k₀ hpiv hind hlaw hN hload)
     simp only [B, mem_compl_iff, mem_closedBall, not_le] at hz
     exact hz.le
   calc √(∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) (η ω)).real Bᶜ ∂P)

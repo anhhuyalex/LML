@@ -76,8 +76,8 @@ theorem integral_prod_hopfieldMagnetizationGibbs_eq_spin (β : ℝ) (h : ι → 
 end Bridge
 
 /-- **Talagrand, Proposition 4.6.1 (4.169)–(4.171).** With `L` and `K` from Proposition 4.5.11:
-for `β > 1`, `h > 0`, the positive root `m = tanh (β m + h)`, the pivot pattern array (measurable
-entries), `N ≥ 1`, `M ≤ m⁴ N / (L β)` and `1 ≤ k ≤ N`, writing `ν(f) = E ⟨f⟩` for the spin Gibbs
+for `β > 1`, `h > 0`, the positive root `m = tanh (β m + h)`, the pivot pattern array,
+`N ≥ 1`, `M ≤ m⁴ N / (L β)` and `1 ≤ k ≤ N`, writing `ν(f) = E ⟨f⟩` for the spin Gibbs
 measure `count.tilted (-H)` and `m_j(σ)` for the magnetization,
 `ν((∑_{j ≠ k₀} m_j² - ρ)^(2k)) ≤ √(K k / N)^k` with `ρ = ν(∑_{j ≠ k₀} m_j²)` (4.169),
 `ν((m_j - ν(m_j))^(2k)) ≤ √(K k / N)^k` for every column `j` ((4.158) restated),
@@ -86,9 +86,9 @@ measure `count.tilted (-H)` and `m_j(σ)` for the magnetization,
 theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h m : ℝ}, 1 < β → 0 < h → 0 < m → Real.tanh (β * m + h) = m →
       ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
@@ -114,7 +114,7 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
   obtain ⟨K₁, hK₁, h1'⟩ := h1 hβ hh hm hroot
   obtain ⟨K₂, hK₂, h2'⟩ := h2 hβ hh hm hroot
   refine ⟨max K₁ K₂, lt_max_of_lt_left hK₁, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hmeas hpiv hind hlaw hN hload k hk hkN G mag
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN G mag
   have hβ0 : 0 < β := zero_lt_one.trans hβ
   have hLβ : ∀ L', 1 ≤ L' → L' ≤ max L₁ L₂ →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L' * β) * Fintype.card ι := fun L' h1L h2L => by
@@ -136,7 +136,7 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
         (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) =
       ∫ s, g (mag ω s.1, mag ω s.2) ∂(G ω).prod (G ω) := fun ω g hg =>
     integral_prod_hopfieldMagnetizationGibbs_eq_spin β _ (fun i l => ζ (i, l) ω) hN hg
-  have hS := h1' k₀ hmeas hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
+  have hS := h1' k₀ hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
   dsimp only at hS
   obtain ⟨hU, hZ, hV⟩ := hS
   refine ⟨?_, fun j => ?_, ?_, fun j hj => ?_⟩
@@ -187,7 +187,7 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
           (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ)))
           ∂P) ^ (2 * k)) (by fun_prop)).symm))) (hV.trans (hK K₁ (le_max_left _ _) hK₁))
   · -- (4.171)
-    have hC := h2' k₀ hmeas hpiv hind hlaw hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN j hj
+    have hC := h2' k₀ hpiv hind hlaw hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN j hj
     refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => (t1 ω
       (g := fun y : EuclideanSpace ℝ κ => y j ^ (2 * k)) (by fun_prop)).symm)))
       (hC.trans (hK K₂ (le_max_right _ _) hK₂))

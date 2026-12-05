@@ -76,9 +76,9 @@ radius `m / (L √β)` about `m e_{k₀}`, `Ḡ` the smoothed Gibbs measure and 
 theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add :
     ∃ L₀ : ℝ, 1 ≤ L₀ ∧ ∀ {L : ℝ}, 1 ≤ L → ∀ {β h m : ℝ}, 1 ≤ β → 0 < h → 0 < m →
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 1 ≤ K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
@@ -101,7 +101,7 @@ theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K₀, hK₀, hK⟩ := hloc hL hβ hh hm hroot
   refine ⟨2 * K₀ + 2, by linarith, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hmeas hpiv hind hlaw hN hload f hf0 η B G hf2
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload f hf0 η B G hf2
   have hβ0 : 0 < β := zero_lt_one.trans_le hβ
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   set c : EuclideanSpace ℝ κ := m • EuclideanSpace.single k₀ (1 : ℝ)
@@ -109,9 +109,8 @@ theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add
   have hBm : MeasurableSet B := isClosed_closedBall.measurableSet
   -- every disorder function is a function of the finite sign array
   let A : Ω → (ι × κ → ℤˣ) := fun ω p => ζ p ω
-  have hA : Measurable A := Measurable.of_eval hmeas
-  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ (A ω)) P := fun Φ =>
-    (Integrable.of_finite (μ := P.map A)).comp_measurable hA
+  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ (A ω)) P :=
+    integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
   let rows : (ι × κ → ℤˣ) → ι → EuclideanSpace ℝ κ := fun a i =>
     WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ)
   let μ₂ : (ι × κ → ℤˣ) → Measure (EuclideanSpace ℝ κ × EuclideanSpace ℝ κ) := fun a =>
@@ -147,7 +146,7 @@ theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add
       ((hfin fun a => (hopfieldSmoothedGibbs β (fun _ => h) (rows a)).real
         {z | r ≤ dist z c}).const_mul 2) fun ω => hcompl (A ω)).trans ?_
     rw [integral_const_mul]
-    exact mul_le_mul_of_nonneg_left (hK k₀ hmeas hpiv hind hlaw hN hload) zero_le_two
+    exact mul_le_mul_of_nonneg_left (hK k₀ hpiv hind hlaw hN hload) zero_le_two
   calc √(∫ ω, (μ₂ (A ω)).real (B ×ˢ B)ᶜ ∂P)
       ≤ √(2 * (K₀ * Real.exp (-(N / K₀)))) := Real.sqrt_le_sqrt hout
     _ = √(2 * K₀) * Real.exp (-(N / (2 * K₀))) := by
@@ -167,7 +166,7 @@ with `|g p| ≤ c₀ (1 + ‖p‖²)` (sup norm) and a center `a` with `|a| ≤ 
 Then for `1 ≤ k ≤ N`, `E ⟨(g - E ⟨g⟩⁻)^(2k)⟩⁻ ≤ √(64 (K + (1536 (c₀ + A))⁴ D³) k / N)^k`, the
 averages `⟨·⟩⁻` being over `Ḡ ⊗ Ḡ`. -/
 theorem integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer {Ω ι κ : Type*} [Fintype ι]
-    [Fintype κ] {_ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
+    [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
@@ -241,9 +240,9 @@ and `⟨·⟩⁻` is the average over two independent replicas, `Ḡ ⊗ Ḡ`. -
 theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h m : ℝ}, 1 < β → 0 < h → 0 < m → Real.tanh (β * m + h) = m →
       ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
@@ -262,7 +261,7 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
   obtain ⟨K₆, hK₆, hP⟩ := hP6 β hβ h m hh.le hm hroot
   obtain ⟨D, hD, htr'⟩ := htr hL₆ hβ.le hh hm hroot
   refine ⟨64 * (K₆ + (1536 * (1 + 4)) ^ 4 * D ^ 3), by positivity, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hmeas hpiv hind hlaw hN hload k hk hkN G
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN G
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hm4 : m ^ 4 ≤ 1 := pow_le_one₀ hm.le hm1.le
   have hβ1 : 1 ≤ β := hβ.le
@@ -357,7 +356,7 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
     (fun _ => h) (fun ω => ((volume.restrict B).tilted (ψ ω)).prod ((volume.restrict B).tilted
       (ψ ω))) (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j) (by fun_prop)
     (c₀ := 1) hgrow hcenter hK₆.le hD
-    (fun f hf0 hf2 => htr' k₀ hmeas hpiv hind hlaw hN hlT f hf0 hf2) (fun j hj => ?_) hk hkN
+    (fun f hf0 hf2 => htr' k₀ hpiv hind hlaw hN hlT f hf0 hf2) (fun j hj => ?_) hk hkN
   have h2 := (hP' j hj).2
   dsimp only at h2
   refine (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => ?_))).trans h2

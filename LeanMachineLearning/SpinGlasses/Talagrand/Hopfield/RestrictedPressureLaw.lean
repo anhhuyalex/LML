@@ -105,6 +105,15 @@ section ColumnSymmetry
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
 
+/-- A sign `s` common to every term factors out of `∑ i, (s η i) σ i`. -/
+private theorem sum_units_mul_mul_eq_mul_sum (s : ℤˣ) (η σ : ι → ℤˣ) :
+    ∑ i, (((s * η i : ℤˣ) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) =
+      ((s : ℤ) : ℝ) * ∑ i, (((η i : ℤˣ) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) := by
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Units.val_mul, Int.cast_mul]
+  ring
+
 omit [Fintype κ] in
 /-- Permuting the columns by `e` and multiplying column `k` by the sign `s k` multiplies the
 `k`-th magnetization by `s k` and moves it to the column `e k`. -/
@@ -113,12 +122,7 @@ theorem hopfieldMagnetization_columnMap (e : κ ≃ κ) (s : κ → ℤˣ) (η :
     hopfieldMagnetization (fun i k => s k * η i (e k)) σ k =
       ((s k : ℤ) : ℝ) * hopfieldMagnetization η σ (e k) := by
   rw [hopfieldMagnetization_apply, hopfieldMagnetization_apply]
-  have : ∑ i, (((s k * η i (e k) : ℤˣ) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) =
-      ((s k : ℤ) : ℝ) * ∑ i, (((η i (e k) : ℤˣ) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [Units.val_mul, Int.cast_mul]
-    ring
+  have := sum_units_mul_mul_eq_mul_sum (s k) (fun i => η i (e k)) σ
   rw [this]
   ring
 
@@ -130,12 +134,7 @@ theorem hopfieldHamiltonian_columnMap (β : ℝ) (h : ι → ℝ) (e : κ ≃ κ
   congr 2
   rw [← Equiv.sum_comp e (fun k => (∑ i, (((η i k : ℤˣ) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2)]
   refine Finset.sum_congr rfl fun k _ => ?_
-  have : ∑ i, (((s k * η i (e k) : ℤˣ) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) =
-      ((s k : ℤ) : ℝ) * ∑ i, (((η i (e k) : ℤˣ) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [Units.val_mul, Int.cast_mul]
-    ring
+  have := sum_units_mul_mul_eq_mul_sum (s k) (fun i => η i (e k)) σ
   rw [this, mul_pow, sq (((s k : ℤ) : ℝ)), intCast_units_mul_self, one_mul]
 
 omit [Fintype κ] in
@@ -175,15 +174,6 @@ omit [Fintype ι] [Fintype κ] in
 theorem arrayColumnEquiv_apply (e : κ ≃ κ) (s : κ → ℤˣ) (a : ι × κ → ℤˣ) (p : ι × κ) :
     arrayColumnEquiv e s a p = s p.2 * a (p.1, e p.2) := rfl
 
-/-- The column bijection preserves the uniform law on sign arrays. -/
-theorem measurePreserving_arrayColumnEquiv (e : κ ≃ κ) (s : κ → ℤˣ) :
-    MeasurePreserving (arrayColumnEquiv e s)
-      (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))
-      (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)) := by
-  refine measurePreserving_of_forall_measure_singleton_eq _ _ fun x => ?_
-  simp only [Measure.pi_singleton, uniformOn_univ]
-  simp
-
 omit [Fintype ι] [Fintype κ] in
 /-- Multiplying the rows by signs commutes with the column bijection. -/
 theorem arrayColumnEquiv_rowFlip (e : κ ≃ κ) (s : κ → ℤˣ) (a : ι × κ → ℤˣ) (r : ι → ℤˣ) :
@@ -221,25 +211,26 @@ theorem measureReal_pivot_mem_eq_of_columnEquiv [Finite ι] [Finite κ] (k₀ : 
   rw [hflip'] at h2
   rw [h1]
   refine Eq.trans ?_ h2.symm
-  exact (measurePreserving_arrayColumnEquiv e s).measureReal_preimage
+  exact (measurePreserving_pi_uniformOn_univ_equiv (arrayColumnEquiv e s)).measureReal_preimage
     (MeasurableSet.of_discrete.nullMeasurableSet) |>.symm
 
-omit [IsProbabilityMeasure P] in
+omit [Fintype ι] [Fintype κ] [IsProbabilityMeasure P] in
 /-- **Symmetries of the pivot array.** Let `ζ` have the pivot column `k₀` equal to `1` and
-independent uniform signs elsewhere. If a bijection `T` of sign arrays preserves the uniform law
-and commutes with multiplying each row by its pivot entry, then `T ζ` has the law of `ζ`:
+independent uniform signs elsewhere. If a bijection `T` of sign arrays (which automatically
+preserves the uniform law) commutes with multiplying each row by its pivot entry, then `T ζ` has
+the law of `ζ`:
 `ℙ(T ζ ∈ E) = ℙ(ζ ∈ E)` for every set `E`. Column maps fixing the pivot column and row
 permutations are such bijections. -/
-theorem measureReal_pivot_mem_eq_of_equiv (k₀ : κ)
+theorem measureReal_pivot_mem_eq_of_equiv [Finite ι] [Finite κ] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     (T : (ι × κ → ℤˣ) ≃ (ι × κ → ℤˣ))
-    (hT : MeasurePreserving T (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))
-      (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)))
     (hcomm : ∀ a, T (fun p => a (p.1, k₀) * a p) = fun p => T a (p.1, k₀) * T a p)
     (E : Set (ι × κ → ℤˣ)) :
     P.real {ω | T (fun p => ζ p ω) ∈ E} = P.real {ω | (fun p => ζ p ω) ∈ E} := by
+  have := Fintype.ofFinite ι
+  have := Fintype.ofFinite κ
   have h1 := measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw (T ⁻¹' E)
   have h2 := measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw E
   have hc : {a : ι × κ → ℤˣ | (fun p => a (p.1, k₀) * a p) ∈ T ⁻¹' E} =
@@ -249,30 +240,31 @@ theorem measureReal_pivot_mem_eq_of_equiv (k₀ : κ)
     rw [hcomm]
   change P.real {ω | (fun p => ζ p ω) ∈ T ⁻¹' E} = _
   rw [h1, h2, hc]
-  exact hT.measureReal_preimage (MeasurableSet.of_discrete.nullMeasurableSet)
+  exact (measurePreserving_pi_uniformOn_univ_equiv T).measureReal_preimage
+    (MeasurableSet.of_discrete.nullMeasurableSet)
 
+omit [Fintype ι] [Fintype κ] in
 /-- **Symmetries of the pivot array, for expectations.** Under the hypotheses of
-`measureReal_pivot_mem_eq_of_equiv` and measurable entries, `E Φ(T ζ) = E Φ(ζ)` for every function
+`measureReal_pivot_mem_eq_of_equiv`, `E Φ(T ζ) = E Φ(ζ)` for every function
 `Φ` of the array. -/
-theorem integral_comp_equiv_eq_of_pivot (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hmeas : ∀ p, Measurable (ζ p)) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+theorem integral_comp_equiv_eq_of_pivot [Finite ι] [Finite κ] (k₀ : κ)
+    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     (T : (ι × κ → ℤˣ) ≃ (ι × κ → ℤˣ))
-    (hT : MeasurePreserving T (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))
-      (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)))
     (hcomm : ∀ a, T (fun p => a (p.1, k₀) * a p) = fun p => T a (p.1, k₀) * T a p)
-    (Φ : (ι × κ → ℤˣ) → ℝ) :
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (Φ : (ι × κ → ℤˣ) → E) :
     ∫ ω, Φ (T (fun p => ζ p ω)) ∂P = ∫ ω, Φ (fun p => ζ p ω) ∂P := by
-  have hA : Measurable fun ω p => ζ p ω := Measurable.of_eval hmeas
-  have hcA : Measurable fun ω => T (fun p => ζ p ω) := Measurable.of_discrete.comp hA
+  have hA := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+  have hcA : AEMeasurable (fun ω => T (fun p => ζ p ω)) P :=
+    Measurable.of_discrete.comp_aemeasurable hA
   have hmap : P.map (fun ω => T (fun p => ζ p ω)) = P.map fun ω p => ζ p ω := by
-    ext E hE
-    rw [Measure.map_apply hcA hE, Measure.map_apply hA hE]
-    have h := measureReal_pivot_mem_eq_of_equiv k₀ hpiv hind hlaw T hT hcomm E
+    ext S hS
+    rw [Measure.map_apply_of_aemeasurable hcA hS, Measure.map_apply_of_aemeasurable hA hS]
+    have h := measureReal_pivot_mem_eq_of_equiv k₀ hpiv hind hlaw T hcomm S
     exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1 h
-  rw [← integral_map hcA.aemeasurable Measurable.of_discrete.aestronglyMeasurable,
-    ← integral_map hA.aemeasurable Measurable.of_discrete.aestronglyMeasurable, hmap]
+  rw [← integral_map hcA AEStronglyMeasurable.of_discrete,
+    ← integral_map hA AEStronglyMeasurable.of_discrete, hmap]
 
 omit [Fintype ι] [Fintype κ] in
 /-- Multiplying the rows by their pivot entry commutes with a column map fixing the pivot
@@ -300,44 +292,41 @@ theorem measureReal_pivot_mem_eq_of_columnEquiv_of_fix [Finite ι] [Finite κ] (
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
   exact measureReal_pivot_mem_eq_of_equiv k₀ hpiv hind hlaw (arrayColumnEquiv e s)
-    (measurePreserving_arrayColumnEquiv e s) (arrayColumnEquiv_pivotFlip k₀ e s he hs) E
+    (arrayColumnEquiv_pivotFlip k₀ e s he hs) E
 
 omit [Fintype ι] [Fintype κ] in
 /-- **Column symmetry of the pivot array, for expectations.** Under the hypotheses of
-`measureReal_pivot_mem_eq_of_columnEquiv_of_fix` (measurable entries, a column map fixing the pivot
-column), `E Φ(arrayColumnEquiv e s ζ) = E Φ(ζ)` for every function `Φ` of the array. -/
+`measureReal_pivot_mem_eq_of_columnEquiv_of_fix` (a column map fixing the pivot column),
+`E Φ(arrayColumnEquiv e s ζ) = E Φ(ζ)` for every function `Φ` of the array. -/
 theorem integral_comp_arrayColumnEquiv_eq_of_pivot [Finite ι] [Finite κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hmeas : ∀ p, Measurable (ζ p)) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
-    (e : κ ≃ κ) (s : κ → ℤˣ) (he : e k₀ = k₀) (hs : s k₀ = 1) (Φ : (ι × κ → ℤˣ) → ℝ) :
+    (e : κ ≃ κ) (s : κ → ℤˣ) (he : e k₀ = k₀) (hs : s k₀ = 1) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (Φ : (ι × κ → ℤˣ) → E) :
     ∫ ω, Φ (arrayColumnEquiv e s (fun p => ζ p ω)) ∂P = ∫ ω, Φ (fun p => ζ p ω) ∂P := by
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
-  exact integral_comp_equiv_eq_of_pivot k₀ hmeas hpiv hind hlaw (arrayColumnEquiv e s)
-    (measurePreserving_arrayColumnEquiv e s) (arrayColumnEquiv_pivotFlip k₀ e s he hs) Φ
+  exact integral_comp_equiv_eq_of_pivot k₀ hpiv hind hlaw (arrayColumnEquiv e s)
+    (arrayColumnEquiv_pivotFlip k₀ e s he hs) Φ
 
 omit [Fintype ι] [Fintype κ] in
-/-- **Row (site) symmetry of the pivot array.** For measurable entries and a permutation `π` of the
+/-- **Row (site) symmetry of the pivot array.** For a permutation `π` of the
 rows, `E Φ(ζ (π ·, ·)) = E Φ(ζ)` for every function `Φ` of the array: the pivot column is constant
 and the other entries are independent and identically distributed. -/
 theorem integral_comp_rowPerm_eq_of_pivot [Finite ι] [Finite κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hmeas : ∀ p, Measurable (ζ p)) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
-    (π : Equiv.Perm ι) (Φ : (ι × κ → ℤˣ) → ℝ) :
+    (π : Equiv.Perm ι) {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (Φ : (ι × κ → ℤˣ) → E) :
     ∫ ω, Φ (fun p => ζ (π p.1, p.2) ω) ∂P = ∫ ω, Φ (fun p => ζ p ω) ∂P := by
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
   let T : (ι × κ → ℤˣ) ≃ (ι × κ → ℤˣ) :=
     (Equiv.prodCongr π (Equiv.refl κ)).symm.arrowCongr (Equiv.refl ℤˣ)
   have hT : ∀ a p, T a p = a (π p.1, p.2) := fun a p => rfl
-  have hmp : MeasurePreserving T (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ))
-      (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)) := by
-    refine measurePreserving_of_forall_measure_singleton_eq _ _ fun x => ?_
-    simp only [Measure.pi_singleton, uniformOn_univ]
-    simp
-  exact integral_comp_equiv_eq_of_pivot k₀ hmeas hpiv hind hlaw T hmp
+  exact integral_comp_equiv_eq_of_pivot k₀ hpiv hind hlaw T
     (fun a => funext fun p => by simp only [hT]) Φ
 
 omit [IsProbabilityMeasure P] in
@@ -400,7 +389,7 @@ constant `K`, depending on `β` only, such that for every `t` the restricted pre
 `N⁻¹ log ∑_{σ ∈ C_{k,τ}} exp (-H⁰ σ)` with `M ≤ N` share one center `m` and satisfy
 `ℙ (u ≤ |S(k, τ) - m|) ≤ K exp (-N u² / K)` for `0 ≤ u ≤ 1`. -/
 theorem exists_const_measureReal_abs_hopfieldRestrictedPressure_sub_ge_le {β : ℝ} (hβ : 0 < β) :
-    ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
+    ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →

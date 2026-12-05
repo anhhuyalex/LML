@@ -358,13 +358,14 @@ theorem measureReal_hopfieldSmoothedGibbs_le_one (η : ι → E) {β : ℝ} (hβ
   exact setIntegral_le_integral hint (ae_of_all _ fun z => (Real.exp_pos _).le)
 
 omit [DecidableEq ι] in
-/-- **From a tail to a mean, for the smoothed Gibbs mass.** Let `ζ : ι × κ → Ω → ℤˣ` be measurable
-sign patterns on a probability space with rows `η i ω = (ζ (i, k) ω)ₖ`, `β > 0` and `A` measurable.
+/-- **From a tail to a mean, for the smoothed Gibbs mass.** Let `ζ : ι × κ → Ω → ℤˣ` be sign
+patterns on a probability space forming an a.e.-measurable array, with rows
+`η i ω = (ζ (i, k) ω)ₖ`, and let `β > 0` and `A` be measurable.
 The mass `ω ↦ Ḡ_ω A` lies in `[0, 1]` and depends on `ω` only through finitely many signs, so for
 every `δ ≥ 0`, `E Ḡ A ≤ P {δ < Ḡ A} + δ`. -/
 theorem integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add {Ω κ : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype κ]
-    {ζ : ι × κ → Ω → ℤˣ} (hζ : ∀ p, Measurable (ζ p)) {β : ℝ} (hβ : 0 < β)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : AEMeasurable (fun ω p => ζ p ω) P) {β : ℝ} (hβ : 0 < β)
     (hN : 0 < Fintype.card ι) (h : ι → ℝ) {A : Set (EuclideanSpace ℝ κ)} (hA : MeasurableSet A)
     {δ : ℝ} (hδ : 0 ≤ δ) :
     ∫ ω, (hopfieldSmoothedGibbs β h
@@ -374,7 +375,7 @@ theorem integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add {Ω κ 
         (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A} +
         δ :=
   integral_comp_le_measureReal_lt_add (P := P)
-    (ζ := fun ω (p : ι × κ) => ζ p ω) (measurable_pi_iff.2 hζ)
+    (ζ := fun ω (p : ι × κ) => ζ p ω) hζ
     (G := fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β h
       (fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A)
     (fun _ => ⟨measureReal_nonneg, measureReal_hopfieldSmoothedGibbs_le_one _ hβ hN _ hA⟩) hδ

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.HasLaw
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
@@ -20,8 +21,6 @@ finite group), and let `c : J → J` be idempotent (`c (c j) = c j`). The map
 `x ↦ (j ↦ if c j = j then x j else (x (c j))⁻¹ * x j)` is a bijection of `J → G` whose inverse
 multiplies by `x (c j)`, so it preserves the product measure `Measure.pi fun _ => u`.
 
-* `measurePreserving_of_forall_measure_singleton_eq`: a bijection of a countable discrete space
-  preserves a measure that is constant on points.
 * `measurePreserving_pivotMul`: the pivot map preserves the product of equal-mass measures.
 * `iIndepFun.hasLaw_pivotMul`: independent uniform variables stay independent and uniform after
   being multiplied by the inverse of the pivot variable `X (c j)`; pivot variables are unchanged.
@@ -32,19 +31,6 @@ multiplies by `x (c j)`, so it preserves the product measure `Measure.pi fun _ =
 open MeasureTheory ProbabilityTheory
 
 namespace MeasureTheory
-
-/-- A bijection of a countable space with measurable singletons preserves every measure that is
-constant on points. -/
-theorem measurePreserving_of_forall_measure_singleton_eq {α : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] [Countable α] (e : α ≃ α) (μ : Measure α)
-    (h : ∀ x, μ {e x} = μ {x}) : MeasurePreserving e μ μ := by
-  have he : Measurable e := measurable_of_countable e
-  refine ⟨he, Measure.ext_of_singleton fun a => ?_⟩
-  rw [Measure.map_apply he (measurableSet_singleton a)]
-  have : e ⁻¹' {a} = {e.symm a} := by
-    ext x
-    simp [Equiv.eq_symm_apply]
-  rw [this, ← h (e.symm a), Equiv.apply_symm_apply]
 
 variable {G J : Type*} [Group G] [MeasurableSpace G] [MeasurableSingletonClass G] [Fintype J]
   [DecidableEq J]
@@ -69,7 +55,7 @@ theorem measurePreserving_pivotMul [Countable G] (u : Measure G) [SigmaFinite u]
         by_cases hj : c j = j
         · simp [hj]
         · simp [hj, hc j] }
-  exact measurePreserving_of_forall_measure_singleton_eq e _ fun x => by
+  exact measurePreserving_of_forall_measure_singleton_eq e _ _ fun x => by
     simp only [Measure.pi_singleton, hu]
 
 end MeasureTheory

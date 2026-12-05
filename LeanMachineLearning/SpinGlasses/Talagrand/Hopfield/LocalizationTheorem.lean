@@ -75,14 +75,6 @@ private theorem load_le {N M ρ₀ ρ m L Lr : ℝ} (hN : 0 ≤ N) (hLr : 0 < Lr
   refine hM.trans ?_
   gcongr
 
-/-- Integrability of a function of the sign array: finite discrete range. -/
-theorem integrable_comp_of_finite_discrete {Ω γ : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsFiniteMeasure P] [MeasurableSpace γ] [Finite γ]
-    [MeasurableSingletonClass γ] {ζ : Ω → γ} (hζ : Measurable ζ) (G : γ → ℝ) :
-    Integrable (fun ω => G (ζ ω)) P :=
-  (integrable_map_measure (Integrable.of_finite (f := G)).aestronglyMeasurable
-    hζ.aemeasurable).1 Integrable.of_finite
-
 /-- A closed ball intersected with the set of points at distance `≥ a` from every center is
 closed. -/
 private theorem isClosed_closedBall_inter_far {E P : Type*} [PseudoMetricSpace E] (c : P → E)
@@ -120,9 +112,9 @@ there is `K > 0` with the following property. With sign rows as in
 set of points at distance `> ρ₀` from every signed center `τ m eₖ` is at most `K exp (-N / K)`. -/
 theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {m ρ₀ : ℝ}, 0 < m → 0 < ρ₀ → ρ₀ ≤ m → ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       ∀ {β h : ℝ}, 1 ≤ β → 0 ≤ h → Real.tanh (β * m + h) = m → 0 < Fintype.card ι →
@@ -152,7 +144,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
   obtain ⟨K, hK0, hK⟩ := Real.exists_add_mul_mul_exp_neg_le hθ0 (A := 11) (B := 12 * l)
     (by norm_num) (by positivity)
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw β h hβ hh hroot hN hload
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h hβ hh hroot hN hload
   classical
   have hβ0 : 0 < β := by linarith
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
@@ -172,8 +164,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
   let g : Set (EuclideanSpace ℝ κ) → Ω → ℝ := fun A ω => (hopfieldSmoothedGibbs β (fun _ => h)
     (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A
   have hint : ∀ A, Integrable (g A) P := fun A =>
-    integrable_comp_of_finite_discrete (P := P) (ζ := fun ω (p : ι × κ) => ζ p ω)
-      (measurable_pi_iff.2 hζ)
+    integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
       (fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β (fun _ => h)
         (fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A)
   -- the covering sets
@@ -218,7 +209,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
       have := load_le (m := m) hNr.le (by linarith) hLfL hρ₀.le hρm hload
       calc M ≤ N * m ^ 2 * m ^ 2 / Lf := this
         _ = N * m ^ 4 / Lf := by ring
-    have h1 := hLf k₀ hζ hpiv hind hlaw hβ hh hm hroot hN hload'
+    have h1 := hLf k₀ hpiv hind hlaw hβ hh hm hroot hN hload'
     have e1 : Real.exp (-(6 * (N * (m ^ 2 / 15360) ^ 2))) ≤ Real.exp (-(θ * N)) :=
       Real.exp_le_exp.2 (by
         have : θ ≤ θ₁ := min_le_left _ _
@@ -233,7 +224,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
   have hBigB : ∫ ω, g Big ω ∂P ≤ 6 * Real.exp (-(θ * N)) := by
     have hmeas : MeasurableSet Big :=
       (isClosed_closedBall_inter_far cc 0 (2 * m) (m / 2)).measurableSet
-    have h1 := hLr k₀ hζ hpiv hind hlaw hβ hh hm hroot hN (ξ := 1 / 2) (ρ := 2 * m) (t := 0) k₀
+    have h1 := hLr k₀ hpiv hind hlaw hβ hh hm hroot hN (ξ := 1 / 2) (ρ := 2 * m) (t := 0) k₀
       (by simp) (by linarith) (by norm_num) (by norm_num) (by linarith)
       (load_le (m := m) hNr.le (by linarith) hLrL hρ₀.le (by linarith : ρ₀ ≤ 2 * m) hload)
       hmeas (by
@@ -262,7 +253,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
     have hξ : (1 : ℝ) / 2 ^ (j + 1) * m = m / 2 ^ (j + 1) := by ring
     have hmeas : MeasurableSet (Ann p j) :=
       (isClosed_closedBall_inter_far cc (cc p) (m / 2 ^ j) (m / 2 ^ (j + 1))).measurableSet
-    have h1 := hLr k₀ hζ hpiv hind hlaw hβ hh hm hroot hN (ξ := 1 / 2 ^ (j + 1))
+    have h1 := hLr k₀ hpiv hind hlaw hβ hh hm hroot hN (ξ := 1 / 2 ^ (j + 1))
       (ρ := m / 2 ^ j) (t := ((p.2 : ℤ) : ℝ) * m) p.1
       (by rw [habs]; linarith) (by positivity) (by positivity)
       (by rw [div_le_one (by positivity)]; exact one_le_pow₀ (by norm_num))
@@ -312,19 +303,6 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
         rw [hsum]; exact final_arith hFarB hBigB hAnnSum
     _ ≤ K * Real.exp (-(N / K)) := hK (Fintype.card ι) (Nat.cast_nonneg _)
 
-/-- Integrability of the mass of a fixed set under the smoothed Gibbs measure of random sign
-rows. -/
-private theorem integrable_measureReal_hopfieldSmoothedGibbs {Ω ι κ : Type*}
-    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P] [Fintype ι] [Fintype κ]
-    {ζ : ι × κ → Ω → ℤˣ} (hζ : ∀ p, Measurable (ζ p)) (β : ℝ) (h : ι → ℝ)
-    (A : Set (EuclideanSpace ℝ κ)) :
-    Integrable (fun ω => (hopfieldSmoothedGibbs β h
-      (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A) P :=
-  integrable_comp_of_finite_discrete (P := P) (ζ := fun ω (p : ι × κ) => ζ p ω)
-    (measurable_pi_iff.2 hζ)
-    (fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β h
-      (fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A)
-
 /-- Square-root load bookkeeping for the transfer radius: `2 √(M / (β N)) ≤ ρ₀ / 2`. -/
 private theorem two_mul_sqrt_le {M N β ρ₀ m L : ℝ} (hN : 0 < N) (hβ : 1 ≤ β) (hL : 1 ≤ L)
     (hρ₀ : 0 < ρ₀) (hm0 : 0 < m) (hm : m ≤ 1) (hM : M ≤ N * ρ₀ ^ 2 * m ^ 2 / (16 * L)) :
@@ -350,9 +328,9 @@ that for `0 < ρ₀ ≤ m` there is `K > 0` with the following property. With ra
 `E G' {z | ∀ (k, τ), ρ₀ < ‖z - τ m eₖ‖} ≤ K exp (-N / K)`. -/
 theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {m ρ₀ : ℝ}, 0 < m → 0 < ρ₀ → ρ₀ ≤ m → ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       ∀ {β h : ℝ}, 1 ≤ β → 0 ≤ h → Real.tanh (β * m + h) = m → 0 < Fintype.card ι →
@@ -367,7 +345,7 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
   intro m ρ₀ hm hρ₀ hρm
   obtain ⟨K, hK0, hK⟩ := hL hm (half_pos hρ₀) (by linarith)
   refine ⟨5 / 2 * K, by positivity, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw β h hβ hh hroot hN hload
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h hβ hh hroot hN hload
   classical
   have hβ0 : 0 < β := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
@@ -381,7 +359,7 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
         (Fintype.card ι : ℝ) * ρ₀ ^ 2 * m ^ 2 / 4 := by ring
     rw [div_le_div_iff₀ (by positivity) hL0, e]
     nlinarith [mul_nonneg hX hL0.le]
-  have hS := hK k₀ hζ hpiv hind hlaw hβ hh hroot hN hload'
+  have hS := hK k₀ hpiv hind hlaw hβ hh hroot hN hload'
   have hd : 1 ≤ finrank ℝ (EuclideanSpace ℝ κ) := by
     rw [finrank_euclideanSpace]; exact Fintype.card_pos_iff.2 ⟨k₀⟩
   have hr : 2 * Real.sqrt (finrank ℝ (EuclideanSpace ℝ κ) / (β * Fintype.card ι)) ≤ ρ₀ / 2 := by
@@ -409,7 +387,10 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
         {z | ∀ q : κ × ℤˣ, ρ₀ / 2 < dist z
           ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} ∂P :=
         integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω => measureReal_nonneg)
-          ((integrable_measureReal_hopfieldSmoothedGibbs hζ β _ _).const_mul _)
+          ((integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
+            fun a => (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
+              (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).real _).const_mul
+            _)
           (Filter.Eventually.of_forall hpt)
     _ = 5 / 2 * ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h)
         (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real
@@ -431,9 +412,9 @@ mass of the spin configurations whose magnetization `N⁻¹ ∑ σ i • η i` i
 every `± m eₖ` is at most `K exp (-N / K)`. -/
 theorem exists_const_integral_measureReal_spin_away_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {m ρ₀ : ℝ}, 0 < m → 0 < ρ₀ → ρ₀ ≤ m → ∃ K : ℝ, 0 < K ∧
-      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
       ∀ {β h : ℝ}, 1 ≤ β → 0 ≤ h → Real.tanh (β * m + h) = m → 0 < Fintype.card ι →
@@ -448,14 +429,14 @@ theorem exists_const_integral_measureReal_spin_away_le :
   refine ⟨L, hL1, fun {m ρ₀} hm hρ₀ hρm => ?_⟩
   obtain ⟨K, hK0, hK⟩ := hL hm hρ₀ hρm
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw β h hβ hh hroot hN hload
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h hβ hh hroot hN hload
   classical
   have hopen : MeasurableSet {z : EuclideanSpace ℝ κ | ∀ q : κ × ℤˣ, ρ₀ < dist z
       ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} := by
     simp only [Set.ofPred_forall]
     exact (isOpen_iInter_of_finite fun q =>
       isOpen_lt continuous_const (continuous_id.dist continuous_const)).measurableSet
-  refine le_of_eq_of_le ?_ (hK k₀ hζ hpiv hind hlaw hβ hh hroot hN hload)
+  refine le_of_eq_of_le ?_ (hK k₀ hpiv hind hlaw hβ hh hroot hN hload)
   congr 1
   funext ω
   exact (measureReal_hopfieldMagnetizationGibbs_eq_spin β (fun _ => h)

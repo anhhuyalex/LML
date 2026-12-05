@@ -210,7 +210,7 @@ lemma measurable_uncurry_empMean' [MeasurableEq 𝓐] (n : ℕ) :
 
 variable [MeasurableSingletonClass 𝓐]
 
-lemma IsAlgEnvSeq.isStronglyPredictable_sumRewards {𝓨 : Type*} {_ : MeasurableSpace 𝓨}
+lemma IsAlgEnvSeq.isStronglyPredictable_sumRewards {𝓨 : Type*} [MeasurableSpace 𝓨]
     [NormedAddCommGroup 𝓨] [OpensMeasurableSpace 𝓨] [SecondCountableTopology 𝓨]
     {R : ℕ → Ω → 𝓨} {alg : Algorithm 𝓞 𝓐 𝓨} {env : Environment 𝓞 𝓐 𝓨}
     (h : IsAlgEnvSeq O A R alg env P) (a : 𝓐) :
@@ -229,7 +229,7 @@ lemma IsAlgEnvSeq.isStronglyPredictable_sumRewards {𝓨 : Type*} {_ : Measurabl
     simp only [mem_range] at hi
     exact h_meas_i.mono (h.filtration.mono (by lia)) le_rfl
 
-lemma IsAlgEnvSeq.stronglyAdapted_sumRewards_add_one {𝓨 : Type*} {_ : MeasurableSpace 𝓨}
+lemma IsAlgEnvSeq.stronglyAdapted_sumRewards_add_one {𝓨 : Type*} [MeasurableSpace 𝓨]
     [NormedAddCommGroup 𝓨] [OpensMeasurableSpace 𝓨] [SecondCountableTopology 𝓨]
     {R : ℕ → Ω → 𝓨} {alg : Algorithm 𝓞 𝓐 𝓨} {env : Environment 𝓞 𝓐 𝓨}
     (h : IsAlgEnvSeq O A R alg env P) (a : 𝓐) :

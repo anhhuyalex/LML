@@ -9,6 +9,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDominatio
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaComparison
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignQuadraticTruncatedMean
 
 /-!
 # Talagrand, Section 4.6: the error term of the approximate integration by parts
@@ -27,6 +29,9 @@ powers of `u_k`, uniformly in `x`. This is the estimate before (4.210).
   `|v'''(x)| ≤ K t^{3/2} ⟨(1 + |g(ρ^j)|)(∑_o u_k(ρ^o)⁴ + ⟨u_k⁴⟩)⟩_{t,x}`.
 * `hopfieldCavitySignError_le_integral_pi_option`: the same bound, uniform in `x ∈ [-1, 1]`, as one
   average of `(1 + |g(ρ^j)|) ∑_o u_k(ρ^o)⁴` over `n + 2` replicas of the unfrozen path.
+* `integral_integral_integral_pi_one_add_abs_mul_le_gibbs`: the transfer to the Gibbs measure
+  of the cavity system, `E_{e,z} ⟨(1 + |g(ρ^j)|) D⟩_t ≤ e^{C₀ + C₁ T} E ⟨D⟩_1` (Lemma 4.6.5 with
+  `E₀ (1 + |g|)² ≤ 2 (1 + T + a²)`).
 
 ## Differences with the book
 
@@ -392,5 +397,124 @@ theorem hopfieldCavitySignError_le_integral_pi_option [DecidableEq κ] {R : Type
         ∑ o, u k (τ o).1 ^ 4 ∂(Measure.pi fun _ : Option (Option R) => P)) :=
         mul_le_mul_of_nonneg_left hcmp (by norm_num)
     _ = _ := by ring
+
+/-- **The sign error weight under the Gibbs measure** (Talagrand, Section 4.6, the transfer of the
+error terms (4.210) by Lemma 4.6.5). Let `D ≥ 0` depend only on the spins of `|R|` replicas, and
+let `g = √t ∑_{k ∈ s} e_k u_k + √(1-t) a z` be the cavity field. Then the average of
+`(1 + |g(ρ^j)|) D` under the cavity path at time `t ∈ [0, 1]` (uniform signs `e`, standard
+Gaussian `z`) is at most `exp(C₀ + C₁ T)` times the Gibbs average (the path at `t = 1`) of `D`,
+where `T` bounds `∑_{k ∈ s} u_k²` and `|w| ≤ C_w`. This is
+`integral_integral_integral_pi_hopfieldCavityPath_le_gibbs` with no frozen signs, and
+`E₀ (1 + |g|)² ≤ 2 (1 + T + a²)` by the orthogonality of the signs. -/
+theorem integral_integral_integral_pi_one_add_abs_mul_le_gibbs [Fintype κ]
+    {R : Type*} [Fintype R] (A : α → ℝ) (u : κ → α → ℝ) (w : α → ℝ)
+    (s : Finset κ) (β h μ a : ℝ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) {Cw T : ℝ}
+    (hw : ∀ y, |w y| ≤ Cw) (hT : ∀ y, ∑ k ∈ s, u k y ^ 2 ≤ T) (j : R) {D : (R → α) → ℝ}
+    (hD : ∀ σ, 0 ≤ D σ) :
+    let L : Measure (κ → ℤˣ) := Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)
+    ∫ e, ∫ z, ∫ τ, (1 + |√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k (τ j).1 + √(1 - t) * a * z|) *
+        D (fun r => (τ r).1)
+        ∂(Measure.pi fun _ : R =>
+          hopfieldCavityPath A u w s β h μ a t (fun k => ((e k : ℤ) : ℝ)) z)
+        ∂(gaussianReal 0 1) ∂L ≤
+      Real.exp (2 * Fintype.card R + 1 / 2 + 2 * Fintype.card R * (|β| * (Cw + |μ|) + |h|) +
+          (3 * β ^ 2 * Fintype.card R ^ 2 + 1) * (T + a ^ 2) / 2) *
+      ∫ e', ∫ σ, D (fun r => (σ r).1)
+        ∂(Measure.pi fun _ : R =>
+          hopfieldCavityPath A u w s β h μ a 1 (fun k => ((e' k : ℤ) : ℝ)) 0) ∂L := by
+  intro L
+  classical
+  set n : ℝ := (Fintype.card R : ℝ) with hn
+  set G : (κ → ℤˣ) → ℝ → α → ℝ := fun e z y =>
+    √t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y + √(1 - t) * a * z with hG
+  have hT0 : 0 ≤ T := (Finset.sum_nonneg fun k _ => sq_nonneg _).trans
+    (hT (Classical.arbitrary α))
+  have hf2 : ∀ (e : κ → ℤˣ) (σ : R → α × ℤˣ),
+      MemLp (fun z => (1 + |G e z (σ j).1|) * D (fun r => (σ r).1)) 2 (gaussianReal 0 1) :=
+    fun e σ => by
+      refine MemLp.mul_const ((memLp_const 1).add ?_) _
+      exact ((memLp_const _).add ((memLp_id_gaussianReal 2).const_mul _)).abs
+  have key := integral_integral_integral_pi_hopfieldCavityPath_le_gibbs (R := R) A u w s β h μ a
+    ht ∅ (fun _ => 0) (by simp) hw hT
+    (f := fun e z σ => (1 + |G e z (σ j).1|) * D (fun r => (σ r).1))
+    (fun e z σ => mul_nonneg (by positivity) (hD _)) hf2
+  dsimp only at key
+  simp only [Finset.notMem_empty, ite_false, Finset.card_empty, Nat.cast_zero, zero_div,
+    add_zero, zero_add] at key
+  refine key.trans ?_
+  -- the second moment of `1 + |g|`
+  have hE₀ : ∀ y : α, ∫ e, ∫ z, (1 + |G e z y|) ^ 2 ∂(gaussianReal 0 1) ∂L ≤
+      2 * (1 + T + a ^ 2) := fun y => by
+    have hz := fun e : κ → ℤˣ => integral_one_add_abs_add_mul_sq_gaussianReal_le
+      (√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) (√(1 - t) * a)
+    have hmono : ∫ e, ∫ z, (1 + |G e z y|) ^ 2 ∂(gaussianReal 0 1) ∂L ≤
+        ∫ e, 2 * (1 + (√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) ^ 2 + (√(1 - t) * a) ^ 2) ∂L :=
+      integral_mono Integrable.of_finite Integrable.of_finite fun e => by
+        simpa only [hG, mul_assoc] using hz e
+    refine hmono.trans ?_
+    have hsq : ∀ e : κ → ℤˣ, (√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) ^ 2 =
+        t * (∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) ^ 2 := fun e => by
+      rw [mul_pow, Real.sq_sqrt ht.1]
+    simp_rw [hsq]
+    have i1 : Integrable (fun e : κ → ℤˣ => 1 + t * (∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) ^ 2) L :=
+      Integrable.of_finite
+    have i2 : Integrable (fun e : κ → ℤˣ => t * (∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y) ^ 2) L :=
+      Integrable.of_finite
+    rw [integral_const_mul, integral_add i1 (integrable_const _),
+      integral_add (integrable_const _) i2, integral_const_mul,
+      integral_pi_uniformOn_units_sum_mul_sq, integral_const, integral_const]
+    simp only [probReal_univ, one_smul]
+    rw [mul_pow, Real.sq_sqrt (by linarith [ht.2])]
+    have h1 : t * ∑ k ∈ s, u k y ^ 2 ≤ T := by
+      have := hT y
+      have h0 : 0 ≤ ∑ k ∈ s, u k y ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+      nlinarith [ht.1, ht.2]
+    have h2 : (1 - t) * a ^ 2 ≤ a ^ 2 := by nlinarith [ht.1, sq_nonneg a]
+    linarith
+  -- the pointwise bound on the Gibbs side
+  have hpt : ∀ σ : R → α × ℤˣ,
+      √(∫ e, ∫ z, (∑ ε : R → ℤˣ, (1 + |G e z (σ j).1|) * D (fun r => (σ r).1)) ^ 2
+          ∂(gaussianReal 0 1) ∂L) ≤
+        Real.exp (n + (1 + T + a ^ 2) / 2) * D (fun r => (σ r).1) := fun σ => by
+    have hcard : (Fintype.card (R → ℤˣ) : ℝ) = 2 ^ Fintype.card R := by
+      simp [Fintype.card_units_int]
+    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard]
+    have hsplit : ∀ e z, (2 ^ Fintype.card R * ((1 + |G e z (σ j).1|) *
+        D (fun r => (σ r).1))) ^ 2 = (2 ^ Fintype.card R * D (fun r => (σ r).1)) ^ 2 *
+          (1 + |G e z (σ j).1|) ^ 2 := fun e z => by ring
+    simp_rw [hsplit, integral_const_mul]
+    rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity [hD (fun r => (σ r).1)])]
+    have hs : √(∫ e, ∫ z, (1 + |G e z (σ j).1|) ^ 2 ∂(gaussianReal 0 1) ∂L) ≤
+        Real.exp ((1 + T + a ^ 2) / 2) := by
+      rw [Real.exp_half]
+      refine Real.sqrt_le_sqrt ((hE₀ _).trans ?_)
+      rw [show 1 + T + a ^ 2 = 1 + (T + a ^ 2) by ring, Real.exp_add]
+      have h1 := Real.add_one_le_exp (T + a ^ 2)
+      have h2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
+      have h3 := Real.exp_pos (T + a ^ 2)
+      nlinarith [mul_le_mul_of_nonneg_right h2 h3.le]
+    have h2n : (2 : ℝ) ^ Fintype.card R ≤ Real.exp n := by
+      rw [hn, ← Real.exp_one_pow]
+      exact pow_le_pow_left₀ zero_le_two (by linarith [Real.add_one_le_exp (1 : ℝ)]) _
+    calc 2 ^ Fintype.card R * D (fun r => (σ r).1) *
+          √(∫ e, ∫ z, (1 + |G e z (σ j).1|) ^ 2 ∂(gaussianReal 0 1) ∂L)
+        ≤ Real.exp n * D (fun r => (σ r).1) * Real.exp ((1 + T + a ^ 2) / 2) :=
+          mul_le_mul (mul_le_mul_of_nonneg_right h2n (hD _)) hs (Real.sqrt_nonneg _)
+            (mul_nonneg (Real.exp_pos _).le (hD _))
+      _ = Real.exp (n + (1 + T + a ^ 2) / 2) * D (fun r => (σ r).1) := by
+          rw [Real.exp_add]; ring
+  calc _ ≤ Real.exp (n + 2 * n * (|β| * (Cw + |μ|) + |h|) + 3 * β ^ 2 * a ^ 2 * n ^ 2 / 2 +
+          3 / 2 * β ^ 2 * n ^ 2 * T) * ∫ e', ∫ σ, Real.exp (n + (1 + T + a ^ 2) / 2) *
+            D (fun r => (σ r).1)
+          ∂(Measure.pi fun _ : R =>
+            hopfieldCavityPath A u w s β h μ a 1 (fun k => ((e' k : ℤ) : ℝ)) 0) ∂L := by
+        refine mul_le_mul_of_nonneg_left (integral_mono Integrable.of_finite Integrable.of_finite
+          fun e' => integral_mono Integrable.of_finite Integrable.of_finite fun σ => hpt σ)
+          (Real.exp_pos _).le
+    _ = _ := by
+        simp_rw [integral_const_mul]
+        rw [← mul_assoc, ← Real.exp_add]
+        congr 2
+        ring
 
 end SpinGlasses

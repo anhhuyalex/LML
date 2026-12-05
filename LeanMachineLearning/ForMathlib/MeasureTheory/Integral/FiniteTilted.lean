@@ -60,19 +60,16 @@ omit [Fintype α] in
 equivalence transports both the energy and the observable.  This packages the algebra needed to
 move a distinguished coordinate to or from a product type, without introducing a model-specific
 Gibbs measure. -/
-theorem integral_count_tilted_equiv {β : Type*} [Finite α] [Finite β] [MeasurableSpace β]
-    [MeasurableSingletonClass β] (e : α ≃ β) (f g : β → ℝ) :
+theorem integral_count_tilted_equiv {β E : Type*} [Finite α] [Finite β] [MeasurableSpace β]
+    [MeasurableSingletonClass β] [NormedAddCommGroup E] [NormedSpace ℝ E] (e : α ≃ β)
+    (f : β → ℝ) (g : β → E) :
     ∫ b, g b ∂(Measure.count.tilted f) =
       ∫ a, g (e a) ∂(Measure.count.tilted fun a => f (e a)) := by
   let ψ : α ≃ᵐ β :=
     { toEquiv := e
       measurable_toFun := measurable_of_finite _
       measurable_invFun := measurable_of_finite _ }
-  have hψ : MeasurePreserving ψ Measure.count Measure.count := by
-    refine ⟨ψ.measurable, Measure.ext fun s _ => ?_⟩
-    rw [ψ.map_apply, ← ψ.image_symm]
-    exact Measure.count_injective_image ψ.symm.injective s
-  exact integral_tilted_comp_measurePreserving_equiv ψ hψ f g
+  exact integral_tilted_comp_measurePreserving_equiv ψ (measurePreserving_count_equiv e) f g
 
 /-- **Disintegrating a finite Gibbs average over a finite fibre.**  If the energy on
 `α × ε` is `A a + B a e`, its Gibbs average is the quotient of the corresponding fibrewise
@@ -126,6 +123,14 @@ theorem real_count_tilted_singleton (f : α → ℝ) (a : α) :
   rw [Measure.real, tilted_apply_eq_ofReal_integral' _ (measurableSet_singleton a),
     ENNReal.toReal_ofReal (by positivity), integral_singleton]
   simp
+
+/-- **The Gibbs mass of a finite set is a ratio of sums:**
+`(count.tilted f).real A = (∑ a ∈ A, exp (f a)) / ∑ b, exp (f b)`. -/
+theorem real_count_tilted_finset (f : α → ℝ) (A : Finset α) :
+    (Measure.count.tilted f).real (A : Set α) =
+      (∑ a ∈ A, Real.exp (f a)) / ∑ b, Real.exp (f b) := by
+  rw [← sum_measureReal_singleton A, Finset.sum_div]
+  exact Finset.sum_congr rfl fun a _ => real_count_tilted_singleton f a
 
 omit [Fintype α] in
 /-- **The Gibbs measure depends measurably on the disorder:** if the energies `f ω a` are

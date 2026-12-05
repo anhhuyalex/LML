@@ -295,13 +295,6 @@ section SliceBound
 
 variable {n : ℕ} [Fintype Ω]
 
-omit [Fintype ι] in
-/-- `exp (1 / 4) ≤ 2`. -/
-theorem exp_quarter_le_two : Real.exp (1 / 4 : ℝ) ≤ 2 := by
-  have := Real.exp_bound_div_one_sub_of_interval' (x := 1 / 4) (by norm_num) (by norm_num)
-  norm_num at this ⊢
-  linarith
-
 /-- **The slice bound of Talagrand's induction.** If the claim holds for products of `n`
 coordinates, then for `A ⊆ Ω ^ (n + 1)`, any first coordinate `t` and `b = P' (B) > 0`,
 `∫ exp (d (A, (t, x'))² / 4) dP' (x') ≤ (2 - P' (A_t) / b) / b`. -/
@@ -365,8 +358,8 @@ theorem slice_bound (p : Fin n → Ω → ℝ) (hp0 : ∀ i ω, 0 ≤ p i ω) (h
       linarith
     have hJ₁ : 0 < ∑ x, (∏ i, p i (x i)) * Real.exp (f x) := lt_of_lt_of_le one_pos (hone f hf0)
     have hJ₂ : 0 < ∑ x, (∏ i, p i (x i)) * Real.exp (g x) := lt_of_lt_of_le one_pos (hone g hg0)
-    have hH := Finset.sum_mul_exp_add_le Finset.univ (fun x : Fin n → Ω => ∏ i, p i (x i)) f g hw0
-      hJ₁ hJ₂ hl0 hl1
+    have hH := Finset.sum_mul_exp_add_le Finset.univ (fun x : Fin n → Ω => ∏ i, p i (x i)) f g
+      (fun x _ => hw0 x) hl0 hl1
     have hr1' : (∑ x, (∏ i, p i (x i)) * Real.exp (f x)) ^ lam ≤ a⁻¹ ^ lam :=
       Real.rpow_le_rpow hJ₁.le hI₁ hl0
     have hr2' : (∑ x, (∏ i, p i (x i)) * Real.exp (g x)) ^ (1 - lam) ≤ b⁻¹ ^ (1 - lam) :=
@@ -408,7 +401,7 @@ theorem slice_bound (p : Fin n → Ω → ℝ) (hp0 : ∀ i ω, 0 ≤ p i ω) (h
       _ = Real.exp (1 / 4) * ∑ x, (∏ i, p i (x i)) *
             Real.exp (convexDist (↑(prodProj A) : Set (Fin n → Ω)) x ^ 2 / 4) := by
           rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun x _ => by ring
-      _ ≤ 2 * b⁻¹ := mul_le_mul exp_quarter_le_two hI₂
+      _ ≤ 2 * b⁻¹ := mul_le_mul (exp_quarter_le_four_thirds.trans (by norm_num)) hI₂
           (Finset.sum_nonneg fun x _ => mul_nonneg (hw0 x) (Real.exp_pos _).le) (by norm_num)
       _ = (2 - a / b) / b := by rw [ha00]; simp [div_eq_inv_mul]; ring
 

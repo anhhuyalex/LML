@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistanceReindex
 
 /-!
@@ -40,14 +41,10 @@ omit [DecidableEq Ω] in
 /-- A vector with coordinates bounded by `D` times those of `z` has norm at most `D ‖z‖`. -/
 theorem norm_le_mul_norm_of_abs_le {D : ℝ} (hD : 0 ≤ D) {a z : EuclideanSpace ℝ J}
     (h : ∀ j, |a j| ≤ D * z j) : ‖a‖ ≤ D * ‖z‖ := by
-  have h2 : ‖a‖ ^ 2 ≤ (D * ‖z‖) ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, mul_pow, EuclideanSpace.norm_sq_eq, Finset.mul_sum]
-    refine Finset.sum_le_sum fun j _ => ?_
-    have h3 : |a j| ≤ D * |z j| := (h j).trans (mul_le_mul_of_nonneg_left (le_abs_self _) hD)
-    have := pow_le_pow_left₀ (abs_nonneg _) h3 2
-    rw [sq_abs, mul_pow, sq_abs] at this
-    simpa only [Real.norm_eq_abs, sq_abs] using this
-  exact le_of_sq_le_sq h2 (by positivity)
+  rw [← abs_of_nonneg hD, ← Real.norm_eq_abs, ← norm_smul]
+  refine PiLp.norm_le_norm_of_forall_norm_le fun j => ?_
+  simpa [Real.norm_eq_abs, abs_mul, abs_of_nonneg hD] using
+    (h j).trans (mul_le_mul_of_nonneg_left (le_abs_self _) hD)
 
 
 omit [Fintype J] [DecidableEq Ω] in

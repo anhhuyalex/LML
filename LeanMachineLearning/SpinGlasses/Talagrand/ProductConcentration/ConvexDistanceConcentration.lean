@@ -145,16 +145,10 @@ theorem exists_median_measureReal_abs_sub_ge_le [Finite Ω] (hD : 0 < D)
   rw [hcond] at hlo hhi
   have hlo' : c / 2 ≤ P.real {x | valVec v x ∈ Ct ∧ G (valVec v x) ≤ m} := by
     change c / 2 ≤ P.real (C ∩ {ω | G (valVec v ω) ≤ m})
-    have : c * (1 / 2) ≤ c * (c⁻¹ * P.real (C ∩ {ω | G (valVec v ω) ≤ m})) :=
-      mul_le_mul_of_nonneg_left hlo hc.le
-    rw [← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul] at this
-    linarith
+    linarith [(le_inv_mul_iff₀ hc).1 hlo]
   have hhi' : c / 2 ≤ P.real {x | valVec v x ∈ Ct ∧ m ≤ G (valVec v x)} := by
     change c / 2 ≤ P.real (C ∩ {ω | m ≤ G (valVec v ω)})
-    have : c * (1 / 2) ≤ c * (c⁻¹ * P.real (C ∩ {ω | m ≤ G (valVec v ω)})) :=
-      mul_le_mul_of_nonneg_left hhi hc.le
-    rw [← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul] at this
-    linarith
+    linarith [(le_inv_mul_iff₀ hc).1 hhi]
   refine ⟨m, fun u hu => ?_⟩
   set E := Real.exp (-(u ^ 2 / (4 * D ^ 2 * L ^ 2))) with hE
   have hup := measureReal_mul_measureReal_le ν v hD hv hCt hG hL hlip (a := m) (b := m + u)
