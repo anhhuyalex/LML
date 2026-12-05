@@ -176,7 +176,7 @@ theorem sk_overlap_moment_step (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 :
     linarith
   have hGY : ∀ σ, Gf σ ≤ (2 * n * x) * Ab σ ^ (2 * k) +
       n * x * ((1 + 4 * (k : ℝ)) ^ (2 * k - 1) * (2 * x) ^ (2 * k)) := fun σ => by
-    have := abs_add_pow_two_mul_le hk (Ab σ) (b := 2 * x) (by positivity)
+    have := abs_add_pow_two_mul_le (k := k) (Ab σ) (b := 2 * x) (by positivity)
     have := mul_le_mul_of_nonneg_left this (by positivity : 0 ≤ n * x)
     simp only [Gf]
     linarith

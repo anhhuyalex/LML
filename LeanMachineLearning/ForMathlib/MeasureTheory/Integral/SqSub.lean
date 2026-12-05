@@ -168,7 +168,7 @@ theorem integral_sq_add_add_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Mea
 everywhere and `a^{2k}, b^{2k}, c^{2k}` are integrable then
 `∫ ‖Δ‖^{2k} ≤ 2^{2k-1} ∫ a^{2k} + 2^{2k-1} (2^{2k-1} ∫ b^{2k} + 2^{2k-1} ∫ c^{2k})`. -/
 theorem integral_norm_pow_le_of_ae_norm_le_add_add {Ω E : Type*} {mΩ : MeasurableSpace Ω}
-    {μ : Measure Ω} [NormedAddCommGroup E] {k : ℕ} (hk : 1 ≤ k) {Δ : Ω → E} {a b c : Ω → ℝ}
+    {μ : Measure Ω} [NormedAddCommGroup E] {k : ℕ} {Δ : Ω → E} {a b c : Ω → ℝ}
     (hΔ : ∀ᵐ ω ∂μ, ‖Δ ω‖ ≤ a ω + b ω + c ω)
     (ha : Integrable (fun ω => a ω ^ (2 * k)) μ) (hb : Integrable (fun ω => b ω ^ (2 * k)) μ)
     (hc : Integrable (fun ω => c ω ^ (2 * k)) μ) :
@@ -201,7 +201,7 @@ theorem integral_norm_pow_le_of_ae_norm_le_add_add {Ω E : Type*} {mΩ : Measura
 `a^{2k}, b^{2k}, c^{2k}` are integrable then
 `∫ Δ^{2k} ≤ 2^{2k-1} ∫ a^{2k} + 2^{2k-1} (2^{2k-1} ∫ b^{2k} + 2^{2k-1} ∫ c^{2k})`. -/
 theorem integral_pow_le_of_abs_le_add_add {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    {k : ℕ} (hk : 1 ≤ k) {Δ a b c : Ω → ℝ} (hΔ : ∀ ω, |Δ ω| ≤ a ω + b ω + c ω)
+    {k : ℕ} {Δ a b c : Ω → ℝ} (hΔ : ∀ ω, |Δ ω| ≤ a ω + b ω + c ω)
     (ha : Integrable (fun ω => a ω ^ (2 * k)) μ) (hb : Integrable (fun ω => b ω ^ (2 * k)) μ)
     (hc : Integrable (fun ω => c ω ^ (2 * k)) μ) :
     ∫ ω, Δ ω ^ (2 * k) ∂μ ≤ 2 ^ (2 * k - 1) * ∫ ω, a ω ^ (2 * k) ∂μ +
@@ -209,7 +209,7 @@ theorem integral_pow_le_of_abs_le_add_add {Ω : Type*} {mΩ : MeasurableSpace Ω
         2 ^ (2 * k - 1) * ∫ ω, c ω ^ (2 * k) ∂μ) := by
   have he : Even (2 * k) := ⟨k, by ring⟩
   simpa only [Real.norm_eq_abs, he.pow_abs] using
-    integral_norm_pow_le_of_ae_norm_le_add_add hk (Δ := Δ)
+    integral_norm_pow_le_of_ae_norm_le_add_add (k := k) (Δ := Δ)
       (ae_of_all μ fun ω => by simpa only [Real.norm_eq_abs] using hΔ ω) ha hb hc
 
 end MeasureTheory

@@ -2980,18 +2980,19 @@ bounds the endpoint average, and $|\varphi(\pi/2)-\varphi(0)|\le K/2$ for $|\var
   \lean{add_pow_le_mul_pow_add_mul_pow,
         pow_add_sub_pow_sub_le,
         abs_add_pow_two_mul_le,
+        one_add_inv_four_mul_pow_le_two,
         rpow_mul_rpow_le_mul_of_le_rpow_mul,
         Real.exp_half_le_two,
         Real.HolderConjugate.succ_div_self}
   \leanok
 \talsource{no counterpart in the book (elementary inequalities used in the proof of Proposition~1.6.7)}
 For $a,b\ge0$, $\theta>0$ and $n\ge1$, $(a+b)^n\le(1+\theta)^{n-1}a^n+(1+\theta^{-1})^{n-1}b^n$; in particular
-$(|a|+b)^{2k}\le2a^{2k}+(1+4k)^{2k-1}b^{2k}$. For odd $n$ and $x\ge0$, $0\le\frac12((a+x)^n-(a-x)^n)\le
+$(|a|+b)^{2k}\le2a^{2k}+(1+4k)^{2k-1}b^{2k}$ (both stated in any linearly ordered field). For odd $n$ and $x\ge0$, $0\le\frac12((a+x)^n-(a-x)^n)\le
 n\,x\,(|a|+x)^{n-1}$. If $Z\le c^pV$ for a conjugate pair $(p,r)$ then $Z^{1/p}V^{1/r}\le cV$. Finally $e^{1/2}\le2$.
 \end{lemma}
 \begin{proof}
   \leanok
-Convexity of $t\mapsto t^n$ with the weights $1/(1+\theta)$ and $\theta/(1+\theta)$, and $(1+\frac1{4k})^{2k-1}\le e^{1/2}$;
+Convexity of $t\mapsto t^n$ with the weights $1/(1+\theta)$ and $\theta/(1+\theta)$, and $(1+\frac1{4k})^{2k-1}\le2$, which follows from Bernoulli's inequality $(1-\frac1{4k})^{2k-1}\ge1-\frac{2k-1}{4k}\ge\frac12$ and $(1+x)(1-x)\le1$ (so it holds in any ordered field, without the exponential);
 the mean value inequality for $t\mapsto t^n$ (Mathlib's \texttt{abs\_pow\_sub\_pow\_le}) and monotonicity of odd
 powers; the exponents of $V$ add up to $1/p+1/r=1$.
 \end{proof}

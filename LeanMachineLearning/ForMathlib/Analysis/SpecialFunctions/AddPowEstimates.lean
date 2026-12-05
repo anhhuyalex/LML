@@ -163,30 +163,44 @@ theorem Real.exp_half_le_two : Real.exp (1 / 2) ≤ 2 := by
   have h1 := Real.exp_one_lt_d9
   nlinarith [Real.exp_pos (1 / 2)]
 
-/-- **Even power of a perturbed absolute value.** For `k ≥ 1` and `b ≥ 0`,
-`(|a| + b)^(2k) ≤ 2 a^(2k) + (1 + 4k)^(2k-1) b^(2k)`, the case `θ = 1/(4k)` of
-`add_pow_le_mul_pow_add_mul_pow`. -/
-theorem abs_add_pow_two_mul_le {k : ℕ} (hk : 1 ≤ k) (a : ℝ) {b : ℝ} (hb : 0 ≤ b) :
-    (|a| + b) ^ (2 * k) ≤ 2 * a ^ (2 * k) + (1 + 4 * (k : ℝ)) ^ (2 * k - 1) * b ^ (2 * k) := by
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+/-- `(1 + 1/(4k))^(2k-1) ≤ 2` in any linearly ordered field, by Bernoulli's inequality for
+`1 - 1/(4k)`. -/
+theorem one_add_inv_four_mul_pow_le_two {k : ℕ} (hk : 1 ≤ k) :
+    (1 + 1 / (4 * (k : 𝕜))) ^ (2 * k - 1) ≤ 2 := by
+  set x : 𝕜 := 1 / (4 * (k : 𝕜)) with hx
+  have hk0 : (0 : 𝕜) < k := by exact_mod_cast hk
+  have hx0 : 0 ≤ x := by positivity
+  have hx1 : x ≤ 1 := by
+    rw [hx, div_le_one (by positivity)]
+    have : (1 : 𝕜) ≤ k := by exact_mod_cast hk
+    linarith
+  have hnx : ((2 * k - 1 : ℕ) : 𝕜) * x ≤ 1 / 2 := by
+    rw [Nat.cast_sub (by omega), hx]
+    push_cast
+    rw [mul_one_div, div_le_div_iff₀ (by positivity) (by norm_num)]
+    linarith
+  have hb := one_add_mul_le_pow (a := -x) (by linarith) (2 * k - 1)
+  have hprod : (1 + x) ^ (2 * k - 1) * (1 + -x) ^ (2 * k - 1) ≤ 1 := by
+    rw [← mul_pow]
+    exact pow_le_one₀ (by nlinarith) (by nlinarith)
+  have hp : 0 ≤ (1 + x) ^ (2 * k - 1) := by positivity
+  nlinarith [mul_le_mul_of_nonneg_left hb hp]
+
+/-- **Even power of a perturbed absolute value.** For `b ≥ 0`,
+`(|a| + b)^(2k) ≤ 2 a^(2k) + (1 + 4k)^(2k-1) b^(2k)` in any linearly ordered field, the case
+`θ = 1/(4k)` of `add_pow_le_mul_pow_add_mul_pow` (for `k = 0` both sides are `1` and `3`). -/
+theorem abs_add_pow_two_mul_le {k : ℕ} (a : 𝕜) {b : 𝕜} (hb : 0 ≤ b) :
+    (|a| + b) ^ (2 * k) ≤ 2 * a ^ (2 * k) + (1 + 4 * (k : 𝕜)) ^ (2 * k - 1) * b ^ (2 * k) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · norm_num
+  have hk0 : (0 : 𝕜) < k := by exact_mod_cast hk
   have h := add_pow_le_mul_pow_add_mul_pow (abs_nonneg a) hb
-    (θ := 1 / (4 * (k : ℝ))) (by positivity) (n := 2 * k) (by omega)
-  have hinv : (1 / (4 * (k : ℝ)))⁻¹ = 4 * k := by field_simp
+    (θ := 1 / (4 * (k : 𝕜))) (by positivity) (n := 2 * k) (by omega)
+  have hinv : (1 / (4 * (k : 𝕜)))⁻¹ = 4 * k := by field_simp
   have hpow : 0 ≤ a ^ (2 * k) := Even.pow_nonneg ⟨k, by ring⟩ _
   rw [hinv, Even.pow_abs ⟨k, by ring⟩] at h
   refine h.trans ?_
-  have hc : (1 + 1 / (4 * (k : ℝ))) ^ (2 * k - 1) ≤ 2 := by
-    calc (1 + 1 / (4 * (k : ℝ))) ^ (2 * k - 1) ≤ Real.exp (1 / (4 * k)) ^ (2 * k - 1) :=
-          pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (1 / (4 * (k : ℝ)))]) _
-      _ = Real.exp (((2 * k - 1 : ℕ) : ℝ) * (1 / (4 * k))) := by rw [← Real.exp_nat_mul]
-      _ ≤ Real.exp (1 / 2) := by
-          refine Real.exp_le_exp.2 ?_
-          rw [Nat.cast_sub (by omega)]
-          push_cast
-          rw [mul_one_div, div_le_div_iff₀ (by positivity) (by norm_num)]
-          nlinarith
-      _ ≤ 2 := Real.exp_half_le_two
-  nlinarith [mul_le_mul_of_nonneg_right hc hpow]
+  nlinarith [mul_le_mul_of_nonneg_right (one_add_inv_four_mul_pow_le_two (𝕜 := 𝕜) hk) hpow]
 
 /-- The pair `((m + 1) / m, m + 1)` is Hölder conjugate for `m > 0`. -/
 theorem Real.HolderConjugate.succ_div_self {m : ℝ} (hm : 0 < m) :
