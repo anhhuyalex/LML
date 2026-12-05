@@ -769,6 +769,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ApproxIBPTerms
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDecomposition
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDisorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDomination
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityInterpolation

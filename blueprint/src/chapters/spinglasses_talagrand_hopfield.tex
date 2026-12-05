@@ -3075,6 +3075,26 @@ Apply Lemma~\ref{lem:sg-tal:hop-cavity-interpolation-bound} on $[0,1]$ to $(\Phi
 \emph{Hypotheses not in the book.} $|u_k|\le1$ (true for $u_k=n_k$), a bound $C_w$ on $w=n_1$ and a bound $T$ on $\sum_ku_k^2$, all of which hold for the Hopfield model.
 \end{remark}
 
+\begin{lemma}[Splitting off the last pattern row]\label{lem:sg-tal:hop-cavity-row}
+  \lean{SpinGlasses.integral_comp_cavity_row_eq}
+  \leanok
+Let $\zeta=(\zeta_{i,k})$, $i\in\{0\}\cup I$, $k\in\kappa$, be random variables with values in a finite set $\Gamma$, such that the column $k_0$ is constant equal to $c$ and the entries with $k\ne k_0$ are independent with law $\nu$. Let $G(a,e)$ be a function of an array $a\in\Gamma^{I\times\kappa}$ and a row $e\in\Gamma^\kappa$, with values in a real Banach space, that does not depend on $e_{k_0}$. Then
+\[
+\mathbb E\,G\big((\zeta_{i,k})_{i\in I,k},(\zeta_{0,k})_k\big)=\mathbb E\int G\big((\zeta_{i,k})_{i\in I,k},e\big)\,d\nu^{\otimes\kappa}(e).
+\]
+\end{lemma}
+\begin{proof}
+The off-pivot entries of the cavity array and those of the last row form two disjoint blocks of an independent family, so the two blocks are independent; the cavity array and the row are functions of these blocks (the pivot entries are the constant $c$), hence are independent. Integrating the row out first, the expectation becomes $\mathbb E_\omega\,\mathbb E\,G(a(\omega),\zeta_{0,\cdot})$. The off-pivot entries of the row are independent with law $\nu$, so their joint law is $\nu^{\otimes(\kappa\setminus k_0)}$, which is the image of $\nu^{\otimes\kappa}$ under restriction. Since $G$ ignores $e_{k_0}$, replacing $e_{k_0}$ by $c$ does not change the integral.
+\end{proof}
+
+\begin{remark}[Comparison with the book, the average over $\eta_k$]\label{rem:sg-tal:hop-cavity-row}
+\emph{What the book states.} In (4.181) and below, the book averages over the last row $\eta_k=\eta_{N,k}$ at fixed cavity disorder, treating $\eta$ as a sign vector independent of the rest, without comment.
+
+\emph{How the proof differs.} The statement is for any finite value set and any law $\nu$, and the pivot column is a general constant $c$ (the book's $\eta_{i,1}=1$). The row average is over all of $\nu^{\otimes\kappa}$, including the pivot coordinate, which is harmless because $G$ ignores it; this matches the form of Lemmas~\ref{lem:sg-tal:hop-cavity-interpolation-bound} and \ref{lem:sg-tal:hop-rs-fixed-data}, whose average is over $e\in\{\pm1\}^\kappa$.
+
+\emph{Hypotheses not in the book.} None; the independence and law of the pattern entries are the book's assumptions.
+\end{remark}
+
 \begin{lemma}[From the cavity relations to the replica-symmetric equations]\label{lem:sg-tal:hop-rs-algebra}
   \lean{SpinGlasses.abs_replicaSymmetric_sub_le}
   \leanok

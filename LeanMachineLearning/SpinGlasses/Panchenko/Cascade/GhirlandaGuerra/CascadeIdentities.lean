@@ -612,8 +612,10 @@ theorem integral_cascade_ibp (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
     rw [← tsum_mul_left, ← Summable.tsum_add hs (hsb.mul_left _)]
     refine tsum_congr fun τ => ?_
     ring)
-  have hF1 := IndepFun.integral_comp_pair_eq_integral_integral_map hBm hLm hind hH1m hI1
-  have hF2 := IndepFun.integral_comp_pair_eq_integral_integral_map hBm hLm hind hH2m hI2
+  have hF1 := IndepFun.integral_comp_pair_eq_integral_integral_map hBm.aemeasurable
+    hLm.aemeasurable hind hH1m hI1
+  have hF2 := IndepFun.integral_comp_pair_eq_integral_integral_map hBm.aemeasurable
+    hLm.aemeasurable hind hH2m hI2
   rw [hLmap] at hF1 hF2
   have hcalc : ∫ ω, H1 (fun v => (D v ω).1) (fun v => (D v ω).2) ∂P =
       ∫ ω, H2 (fun v => (D v ω).1) (fun v => (D v ω).2) ∂P :=
