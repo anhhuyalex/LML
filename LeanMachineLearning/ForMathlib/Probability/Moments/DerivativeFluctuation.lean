@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 
 /-!
 # Fluctuations of the derivative at zero of a random convex function
@@ -111,56 +112,32 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 on a measurable event `G`, and `|D| ≤ 2 C₀` everywhere, then
 `E|D|^p ≤ 3^(p-1) (a^p + (E|X₀|^p + E|Xₜ|^p) / t^p) + (2 C₀)^p P(Gᶜ)`. -/
 theorem integral_abs_pow_le_of_abs_le_on [IsProbabilityMeasure μ] {D X₀ Xt : Ω → ℝ} {G : Set Ω}
-    (hG : MeasurableSet G) {a t C₀ : ℝ} (ha : 0 ≤ a) (ht : 0 < t) (hC₀ : 0 ≤ C₀) {p : ℕ}
+    (hG : MeasurableSet G) {a t C₀ : ℝ} (ha : 0 ≤ a) (ht : 0 < t) {p : ℕ}
     (hp : 1 ≤ p) (hD : ∀ ω ∈ G, |D ω| ≤ a + (|X₀ ω| + |Xt ω|) / t)
     (hD' : ∀ ω, |D ω| ≤ 2 * C₀) (h₀ : Integrable (fun ω => |X₀ ω| ^ p) μ)
     (hT : Integrable (fun ω => |Xt ω| ^ p) μ) :
     ∫ ω, |D ω| ^ p ∂μ ≤ 3 ^ (p - 1) * (a ^ p + ((∫ ω, |X₀ ω| ^ p ∂μ) +
       ∫ ω, |Xt ω| ^ p ∂μ) / t ^ p) + (2 * C₀) ^ p * μ.real Gᶜ := by
-  set g : Ω → ℝ := fun ω => 3 ^ (p - 1) * (a ^ p + (|X₀ ω| ^ p + |Xt ω| ^ p) / t ^ p) +
-    (2 * C₀) ^ p * Gᶜ.indicator (fun _ => (1 : ℝ)) ω with hg
-  have hpt : ∀ ω, |D ω| ^ p ≤ g ω := by
-    intro ω
-    have hC : 0 ≤ (2 * C₀) ^ p := by positivity
-    have hrest : 0 ≤ 3 ^ (p - 1) * (a ^ p + (|X₀ ω| ^ p + |Xt ω| ^ p) / t ^ p) := by positivity
-    have hind : 0 ≤ Gᶜ.indicator (fun _ => (1 : ℝ)) ω :=
-      Set.indicator_nonneg (fun _ _ => zero_le_one) _
-    by_cases hω : ω ∈ G
-    · have h1 := pow_le_pow_left₀ (abs_nonneg _) (hD ω hω) p
-      have h2 := add_add_pow_le ha (div_nonneg (abs_nonneg (X₀ ω)) ht.le)
-        (div_nonneg (abs_nonneg (Xt ω)) ht.le) hp
-      have e : (a + (|X₀ ω| + |Xt ω|) / t) = a + |X₀ ω| / t + |Xt ω| / t := by ring
-      rw [e] at h1
-      have e2 : (|X₀ ω| / t) ^ p + (|Xt ω| / t) ^ p = (|X₀ ω| ^ p + |Xt ω| ^ p) / t ^ p := by
-        rw [div_pow, div_pow]; ring
-      calc |D ω| ^ p ≤ _ := h1
-        _ ≤ 3 ^ (p - 1) * (a ^ p + (|X₀ ω| / t) ^ p + (|Xt ω| / t) ^ p) := h2
-        _ = 3 ^ (p - 1) * (a ^ p + (|X₀ ω| ^ p + |Xt ω| ^ p) / t ^ p) := by rw [← e2]; ring
-        _ ≤ g ω := by simp only [hg]; linarith [mul_nonneg hC hind]
-    · have h1 := pow_le_pow_left₀ (abs_nonneg _) (hD' ω) p
-      have : Gᶜ.indicator (fun _ => (1 : ℝ)) ω = 1 := Set.indicator_of_mem hω _
-      simp only [hg, this]
-      linarith
-  have hgi : Integrable g μ := by
-    refine Integrable.add (Integrable.const_mul ?_ _) (Integrable.const_mul ?_ _)
-    · exact (integrable_const _).add ((h₀.add hT).div_const _)
-    · exact (integrable_const (1 : ℝ)).indicator hG.compl
-  calc ∫ ω, |D ω| ^ p ∂μ ≤ ∫ ω, g ω ∂μ :=
-        integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω => by positivity) hgi
-          (Filter.Eventually.of_forall hpt)
-    _ = _ := by
-        have i1 : Integrable (fun ω => 3 ^ (p - 1) * (a ^ p +
-            (|X₀ ω| ^ p + |Xt ω| ^ p) / t ^ p)) μ :=
-          ((integrable_const (a ^ p)).add ((h₀.add hT).div_const _)).const_mul _
-        have i2 : Integrable (fun ω => (2 * C₀) ^ p * Gᶜ.indicator (fun _ => (1 : ℝ)) ω) μ :=
-          ((integrable_const (1 : ℝ)).indicator hG.compl).const_mul _
-        have i3 : Integrable (fun ω => (|X₀ ω| ^ p + |Xt ω| ^ p) / t ^ p) μ :=
-          (h₀.add hT).div_const _
-        simp only [hg]
-        rw [integral_add i1 i2, integral_const_mul, integral_const_mul,
-          integral_add (integrable_const _) i3, integral_const, integral_div, integral_add h₀ hT,
-          integral_indicator_const (1 : ℝ) hG.compl]
-        simp [Measure.real]
+  have i3 : Integrable (fun ω => (|X₀ ω| ^ p + |Xt ω| ^ p) / t ^ p) μ := (h₀.add hT).div_const _
+  have hY : Integrable (fun ω => 3 ^ (p - 1) * (a ^ p + (|X₀ ω| ^ p + |Xt ω| ^ p) / t ^ p)) μ :=
+    ((integrable_const (a ^ p)).add i3).const_mul _
+  have hgood : ∀ ω ∉ Gᶜ, |D ω| ^ p ≤
+      3 ^ (p - 1) * (a ^ p + (|X₀ ω| ^ p + |Xt ω| ^ p) / t ^ p) + 0 := fun ω hω => by
+    rw [Set.notMem_compl_iff] at hω
+    have h1 := pow_le_pow_left₀ (abs_nonneg _) (hD ω hω) p
+    have h2 := add_add_pow_le ha (div_nonneg (abs_nonneg (X₀ ω)) ht.le)
+      (div_nonneg (abs_nonneg (Xt ω)) ht.le) hp
+    have e : a + (|X₀ ω| + |Xt ω|) / t = a + |X₀ ω| / t + |Xt ω| / t := by ring
+    have e2 : (|X₀ ω| / t) ^ p + (|Xt ω| / t) ^ p = (|X₀ ω| ^ p + |Xt ω| ^ p) / t ^ p := by
+      rw [div_pow, div_pow, add_div]
+    rw [e] at h1
+    calc |D ω| ^ p ≤ _ := h1.trans h2
+      _ = _ := by rw [add_zero, ← e2]; ring
+  have h := integral_le_integral_add_mul_measureReal hG.compl hY (fun ω => by positivity) hgood
+    (fun ω _ => pow_le_pow_left₀ (abs_nonneg _) (hD' ω) p) (fun ω _ => by positivity)
+  rw [integral_const_mul, integral_add (integrable_const _) i3, integral_const, integral_div,
+    integral_add h₀ hT] at h
+  simpa [Measure.real] using h
 
 /-- **Lemma 4.5.2 (explicit step).** Let `φ ω` be random functions with derivatives `φ' ω` on
 `[0, t]`, and `φb` a deterministic function with derivative `φb'`. On a measurable event `G` the
@@ -171,7 +148,7 @@ derivative of `φ ω` moves by at most `C₁ x` on `[0, t]`, as does that of `φ
   + (2 C₀)^p P(Gᶜ)`. -/
 theorem integral_abs_pow_sub_deriv_le [IsProbabilityMeasure μ] {φ φ' : Ω → ℝ → ℝ}
     {φb φb' : ℝ → ℝ} {G : Set Ω} (hG : MeasurableSet G) {t C₁ C₀ : ℝ} (ht : 0 < t)
-    (hC₁ : 0 ≤ C₁) (hC₀ : 0 ≤ C₀) {p : ℕ} (hp : 1 ≤ p)
+    (hC₁ : 0 ≤ C₁) {p : ℕ} (hp : 1 ≤ p)
     (hφ : ∀ ω ∈ G, ∀ x ∈ Icc 0 t, HasDerivWithinAt (φ ω) (φ' ω x) (Icc 0 t) x)
     (hφ' : ∀ ω ∈ G, ∀ x ∈ Icc 0 t, |φ' ω x - φ' ω 0| ≤ C₁ * x)
     (hφb : ∀ x ∈ Icc 0 t, HasDerivWithinAt φb (φb' x) (Icc 0 t) x)
@@ -184,7 +161,7 @@ theorem integral_abs_pow_sub_deriv_le [IsProbabilityMeasure μ] {φ φ' : Ω →
       (2 * C₀) ^ p * μ.real Gᶜ := by
   have hb := abs_sub_slope_le_of_abs_deriv_sub_le ht hφb hφb'
   refine integral_abs_pow_le_of_abs_le_on (X₀ := fun ω => φ ω 0 - φb 0)
-    (Xt := fun ω => φ ω t - φb t) hG (by positivity) ht hC₀ hp ?_ hbd h₀ hT
+    (Xt := fun ω => φ ω t - φb t) hG (by positivity) ht hp ?_ hbd h₀ hT
   intro ω hω
   have ha := abs_sub_slope_le_of_abs_deriv_sub_le ht (hφ ω hω) (hφ' ω hω)
   have e : φ' ω 0 - φb' 0 = (φ' ω 0 - (φ ω t - φ ω 0) / t) -
@@ -292,9 +269,8 @@ theorem integral_abs_pow_sub_le [IsProbabilityMeasure μ]
         ∫ ω, |φ ω t - φb t| ^ p ∂μ) / t ^ p) + (2 * (C₀)) ^ p * μ.real Gᶜ := by
   have hsub : Icc 0 t ⊆ Icc 0 lam₀ := Icc_subset_Icc_right htl
   have h0 : (0 : ℝ) ∈ Icc 0 lam₀ := ⟨le_rfl, ht.le.trans htl⟩
-  have hC₀ : 0 ≤ C₀ := (abs_nonneg _).trans (h.abs_mean_deriv_le h0)
   refine integral_abs_pow_sub_deriv_le (φ' := fun ω x => derivWithin (φ ω) (Icc 0 lam₀) x)
-    (φb' := φb') h.measurableSet ht hC₁ hC₀ hp ?_ ?_ ?_ ?_ ?_ h₀ hT
+    (φb' := φb') h.measurableSet ht hC₁ hp ?_ ?_ ?_ ?_ ?_ h₀ hT
   · exact fun ω _ x hx => ((h.differentiable ω x (hsub hx)).hasDerivWithinAt).mono hsub
   · intro ω hω x hx
     refine _root_.abs_le.2 ⟨?_, ?_⟩

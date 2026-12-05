@@ -279,58 +279,18 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
           -hopfieldHamiltonian β (fun _ => h) (fun i k => a (i, k)) σ).real
           {σ | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (hopfieldMagnetization (fun i k => a (i, k)) σ)
             ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))})
-  have hint_bad : Integrable (Bad.indicator (fun _ => (1 : ℝ))) P :=
-    (integrable_const (1 : ℝ)).indicator hBadm
-  have hpt : ∀ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
-          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
-          {σ | ρ₀ ≤ dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
-            (m • EuclideanSpace.single k₀ (1 : ℝ))} ≤
-      (Measure.count.tilted fun σ : ι → ℤˣ =>
-          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
-          {σ | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
-            ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} +
-        2 * Fintype.card κ * E + Bad.indicator (fun _ => (1 : ℝ)) ω := by
-    intro ω
-    have hE0 : 0 ≤ 2 * (Fintype.card κ : ℝ) * E := by positivity
-    by_cases hω : ω ∈ Bad
-    · rw [Set.indicator_of_mem hω]
-      have := measureReal_le_one (μ := Measure.count.tilted fun σ : ι → ℤˣ =>
-        -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ)
-        (s := {σ | ρ₀ ≤ dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
-          (m • EuclideanSpace.single k₀ (1 : ℝ))})
-      have h0 := measureReal_nonneg (μ := Measure.count.tilted fun σ : ι → ℤˣ =>
-          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ)
-          (s := {σ | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
-            ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))})
-      linarith
-    · rw [Set.indicator_of_notMem hω, add_zero]
-      exact measureReal_spin_notNear_le_of_selection β h m ρ₀ (fun i k => ζ (i, k) ω) k₀
-        (fun i => hpiv i ω) hN hh.le hρ₀ hρm (not_not.1 hω)
   have hcalc : ∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
           -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
           {σ | ρ₀ ≤ dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
             (m • EuclideanSpace.single k₀ (1 : ℝ))} ∂P ≤
-      K₁ * Real.exp (-(Fintype.card ι / K₁)) + 2 * Fintype.card κ * E +
-        P.real Bad := by
-    calc _ ≤ ∫ ω, ((Measure.count.tilted fun σ : ι → ℤˣ =>
-          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
-          {σ | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
-            ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} +
-        2 * Fintype.card κ * E + Bad.indicator (fun _ => (1 : ℝ)) ω) ∂P :=
-        integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω => measureReal_nonneg)
-          ((hint_far.add (integrable_const _)).add hint_bad) (Filter.Eventually.of_forall hpt)
-      _ = (∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
-          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
-          {σ | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
-            ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} ∂P) +
-          2 * Fintype.card κ * E + P.real Bad := by
-        have hc : Integrable (fun _ : Ω => 2 * (Fintype.card κ : ℝ) * E) P := integrable_const _
-        have e1 := integral_add (hint_far.add hc) hint_bad
-        have e2 := integral_add hint_far hc
-        simp only [Pi.add_apply] at e1 e2
-        rw [e1, e2, integral_const, integral_indicator_const (1 : ℝ) hBadm]
-        simp
-      _ ≤ _ := by gcongr; exact hfar
+      K₁ * Real.exp (-(Fintype.card ι / K₁)) + 2 * Fintype.card κ * E + P.real Bad := by
+    have h := integral_le_integral_add_mul_measureReal hBadm hint_far
+      (c := 2 * Fintype.card κ * E) (M := 1) (fun ω => measureReal_nonneg)
+      (fun ω hω => measureReal_spin_notNear_le_of_selection β h m ρ₀ (fun i k => ζ (i, k) ω) k₀
+        (fun i => hpiv i ω) hN hh.le hρ₀ hρm (not_not.1 hω))
+      (fun ω _ => measureReal_le_one) (fun ω _ => add_nonneg measureReal_nonneg (by positivity))
+    rw [one_mul] at h
+    exact h.trans (by gcongr; exact hfar)
   refine hcalc.trans ?_
   have hn : (Fintype.card ι : ℝ) = ((Fintype.card ι : ℕ) : ℝ) := rfl
   have hbd := hK (Fintype.card ι)

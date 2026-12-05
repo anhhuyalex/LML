@@ -7,11 +7,15 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogApproximation
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # The mean of a variable in `[0, 1]` is at most `δ` plus its tail
 
 Talagrand, Section 4.3, before Proposition 4.3.6: `E G ≤ P (G ≥ ε) + ε` since `G ≤ 1`.
+
+* `integral_le_integral_add_mul_measureReal`: the good-event/bad-event split
+  `E X ≤ E Y + c + M P(B)` when `X ≤ Y + c` off `B` and `X ≤ M` on `B`.
 -/
 
 @[expose] public section
@@ -42,5 +46,25 @@ theorem integral_comp_le_measureReal_lt_add {Ω γ : Type*} [MeasurableSpace Ω]
     {ζ : Ω → γ} (hζ : Measurable ζ) {G : γ → ℝ} (hG : ∀ a, 0 ≤ G a ∧ G a ≤ 1) {δ : ℝ}
     (hδ : 0 ≤ δ) : ∫ ω, G (ζ ω) ∂P ≤ P.real {ω | δ < G (ζ ω)} + δ :=
   integral_le_measureReal_lt_add ((measurable_of_finite G).comp hζ) (fun ω => hG (ζ ω)) hδ
+
+/-- **Good event and bad event.** If `0 ≤ X`, `X ≤ Y + c` off a measurable set `B`, `X ≤ M` on `B`
+and `0 ≤ Y + c` on `B`, then `∫ X ≤ ∫ Y + c + M P(B)` for a probability measure `P`. -/
+theorem integral_le_integral_add_mul_measureReal {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {X Y : Ω → ℝ} {B : Set Ω} (hB : MeasurableSet B) {c M : ℝ}
+    (hY : Integrable Y P) (hX0 : ∀ ω, 0 ≤ X ω) (hgood : ∀ ω ∉ B, X ω ≤ Y ω + c)
+    (hbad : ∀ ω ∈ B, X ω ≤ M) (hYc : ∀ ω ∈ B, 0 ≤ Y ω + c) :
+    ∫ ω, X ω ∂P ≤ ∫ ω, Y ω ∂P + c + M * P.real B := by
+  have i1 : Integrable (fun ω => Y ω + c) P := hY.add (integrable_const c)
+  have i2 : Integrable (fun ω => M * B.indicator (fun _ => (1 : ℝ)) ω) P :=
+    ((integrable_const (1 : ℝ) : Integrable (fun _ : Ω => (1 : ℝ)) P).indicator hB).const_mul M
+  have hpt : ∀ ω, X ω ≤ Y ω + c + M * B.indicator (fun _ => (1 : ℝ)) ω := fun ω => by
+    by_cases hω : ω ∈ B
+    · rw [indicator_of_mem hω, mul_one]; linarith [hbad ω hω, hYc ω hω]
+    · rw [indicator_of_notMem hω, mul_zero, add_zero]; exact hgood ω hω
+  refine (integral_mono_of_nonneg (ae_of_all _ hX0) (i1.add i2) (ae_of_all _ hpt)).trans_eq ?_
+  rw [integral_add' i1 i2]
+  rw [integral_add hY (integrable_const c), integral_const_mul,
+    integral_indicator_const (1 : ℝ) hB]
+  simp [Measure.real]
 
 end MeasureTheory
