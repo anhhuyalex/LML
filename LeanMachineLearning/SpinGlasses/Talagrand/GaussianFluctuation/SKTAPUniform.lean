@@ -122,7 +122,7 @@ theorem sk_tap_uniform (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀
       ∑ j, skSymmCoupling g i j * m g j + h - β ^ 2 * (1 - q) * m g i)).le
     exact (abs_sub _ _).trans (by linarith)
   have hint : ∀ i, Integrable (fun g => Δ i g ^ (2 * k)) P := fun i =>
-    integrable_pow_of_abs_le (hmeas i) (2 * k) (hbdd i)
+    integrable_pow_of_abs_le (hmeas i).aestronglyMeasurable (2 * k) (hbdd i)
   have hsymm : ∀ π : Equiv.Perm (Fin (N + 1)), ∃ φ : (FinPairs (N + 1) → ℝ) → _,
       MeasurePreserving φ P P ∧ ∀ i g, Δ i (φ g) = Δ (π i) g := fun π =>
     ⟨fun g => g ∘ (pairPerm π.symm).symm, measurePreserving_comp_pairPerm (gaussianReal 0 1) π.symm,

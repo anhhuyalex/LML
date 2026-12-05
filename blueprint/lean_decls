@@ -3758,6 +3758,7 @@ SpinGlasses.exists_fixedPoint_cavity
 SpinGlasses.sq_cavity_param_le
 SpinGlasses.sk_local_magnetizations_step
 MeasureTheory.integral_sq_add_add_le
+MeasureTheory.integral_norm_add_add_sq_le
 MeasureTheory.integrable_sq_of_abs_le
 SpinGlasses.sk_local_magnetizations_uniform
 SpinGlasses.sk_local_magnetizations_gaussian
@@ -3766,6 +3767,7 @@ SpinGlasses.abs_sub_tanh_tap_le
 SpinGlasses.abs_tap_coef_le
 SpinGlasses.integrable_pow_tap_field
 MeasureTheory.integral_pow_le_of_abs_le_add_add
+MeasureTheory.integral_norm_pow_le_of_ae_norm_le_add_add
 SpinGlasses.sk_tap_equation
 SpinGlasses.skSymmCoupling_comp_pairPerm
 SpinGlasses.tap_defect_comp_pairPerm

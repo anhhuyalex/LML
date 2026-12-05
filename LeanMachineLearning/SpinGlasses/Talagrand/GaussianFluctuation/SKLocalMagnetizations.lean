@@ -260,18 +260,21 @@ theorem sk_local_magnetizations_step (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ�
       rw [hF, hpi_old, hzp_cs, hT]
       congr 1; ring
     have ha : Integrable (fun g => (X (Fin.castSucc c) g - Xo c (skCavityDisorderEquiv N g).1) ^ 2)
-        P := integrable_sq_of_abs_le ((hXm _).sub ((hXom c).comp hfst.measurable)) (C := 2)
+        P := integrable_sq_of_abs_le
+          ((hXm _).sub ((hXom c).comp hfst.measurable)).aestronglyMeasurable (C := 2)
           fun g => by
             have := abs_sub (X (Fin.castSucc c) g) (Xo c (skCavityDisorderEquiv N g).1)
             linarith [hXb (Fin.castSucc c) g, hXob c (skCavityDisorderEquiv N g).1]
     have hb : Integrable (fun g => (Xo c (skCavityDisorderEquiv N g).1 -
         Tm (skCavityDisorderEquiv N g).1) ^ 2) P :=
-      integrable_sq_of_abs_le (((hXom c).sub hTmm).comp hfst.measurable) (C := 2) fun g => by
+      integrable_sq_of_abs_le (((hXom c).sub hTmm).comp hfst.measurable).aestronglyMeasurable
+        (C := 2) fun g => by
         have := abs_sub (Xo c (skCavityDisorderEquiv N g).1) (Tm (skCavityDisorderEquiv N g).1)
         linarith [hXob c (skCavityDisorderEquiv N g).1, hTmb (skCavityDisorderEquiv N g).1]
     have hcc : Integrable (fun g => (Tm (skCavityDisorderEquiv N g).1 -
         T (skCavityDisorderEquiv N g).1) ^ 2) P :=
-      integrable_sq_of_abs_le (((hTmm.sub hTmeas)).comp hfst.measurable) (C := 2) fun g => by
+      integrable_sq_of_abs_le ((hTmm.sub hTmeas).comp hfst.measurable).aestronglyMeasurable
+        (C := 2) fun g => by
         have := abs_sub (Tm (skCavityDisorderEquiv N g).1) (T (skCavityDisorderEquiv N g).1)
         linarith [hTmb (skCavityDisorderEquiv N g).1, hTb (skCavityDisorderEquiv N g).1]
     simp_rw [hfe]

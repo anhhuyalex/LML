@@ -214,7 +214,7 @@ theorem sk_tap_equation (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β�
       ((measurable_pi_apply i).comp measurable_snd).mul (hmW i))).add_const _
   have hU_int : Integrable (fun w => |Uf w| ^ (2 * k)) (P.prod Q) :=
     integrable_pow_of_abs_le (f := fun w => |Uf w|)
-      (continuous_abs.measurable.comp hUmeas) (2 * k) (C := 2) fun w => by
+      (continuous_abs.measurable.comp hUmeas).aestronglyMeasurable (2 * k) (C := 2) fun w => by
       rw [abs_abs]
       exact (abs_sub _ _).trans
         (by linarith [hs1' w, (Real.abs_tanh_lt_one (c * ∑ i, w.2 i * mW w i + h)).le])
@@ -234,7 +234,8 @@ theorem sk_tap_equation (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β�
     have : (fun w => (β₀ * |Xf w|) ^ (2 * k)) = fun w => β₀ ^ (2 * k) * Xf w ^ (2 * k) := by
       ext w; rw [mul_pow, he.pow_abs]
     rw [this]; exact hX_int.const_mul _
-  have hmain := integral_pow_le_of_abs_le_add_add (k := k) (μ := P.prod Q) hpt hU_int hb_int
+  have hmain := integral_pow_le_of_abs_le_add_add (k := k) (μ := P.prod Q) (ae_of_all _ hpt)
+    hU_int hb_int
     (integrable_const (((1 : ℝ) / ((N : ℝ) + 1)) ^ (2 * k)))
   set Ptot : Measure (FinPairs (N + 1) → ℝ) := Measure.pi fun _ => gaussianReal 0 1 with hPtot
   have hmp := measurePreserving_skCavityDisorderEquiv N

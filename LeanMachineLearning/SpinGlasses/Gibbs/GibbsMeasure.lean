@@ -732,7 +732,7 @@ theorem hasDerivAt_integral_log_sum_exp {β : ℝ} (hβ : 0 < β)
       (∫ ω, ∫ a, H ω a ∂(Measure.count.tilted fun a => β * H ω a) ∂μ) β :=
   hasDerivAt_integral_log_sum_exp_path (f := fun b ω a => b * H ω a) (f' := fun _ ω a => H ω a)
     (S := Set.Ioi 0) (Ioi_mem_nhds hβ) (fun s a => ((hmeas a).const_mul s).aemeasurable)
-    (fun a => (hmeas a).aemeasurable) (integrable_log_sum_exp hβ hmeas hint)
+    (fun a => (hmeas a).aemeasurable) (integrable_log_sum_exp hβ hint)
     (fun ω s _ a => (hasDerivAt_id s).mul_const (H ω a) |>.congr_deriv (one_mul _))
     (integrable_finsetSum univ fun a _ => (hint a).abs)
     fun ω _ _ a => Finset.single_le_sum (f := fun b => |H ω b|) (fun _ _ => abs_nonneg _)

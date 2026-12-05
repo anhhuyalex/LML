@@ -235,7 +235,7 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_selfOverlap_sub_one
   have hX_int (d : Dis[N, M]) : Integrable (fun x : ℝ^(N + 1) =>
       (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ_t) ^ 2) (G t d) :=
     integrable_sub_pow_of_integrable_abs_pow
-      ((measurable_norm.pow_const 2).const_mul _) (c := 0)
+      ((measurable_norm.pow_const 2).const_mul _).aestronglyMeasurable (c := 0)
       (by simpa only [sub_zero, abs_mul, abs_pow, abs_norm, mul_pow, ← pow_mul] using
         (integrable_norm_pow_shcherbinaTirozziCavity (h := h) hκ0 hrr ⟨ht0, ht1⟩ hum hu0 4
           d).const_mul (|((N : ℝ) + 1)⁻¹| ^ 2))

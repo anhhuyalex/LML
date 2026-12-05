@@ -267,7 +267,7 @@ theorem sk_var_gibbs_overlap_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
         Measure.count.tilted (E g))) 2 (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
     memLp_integral_pi_count_tilted_of_bound 2 (fun g a => E g a) hE_ae
       (fun _ σ => Φ σ) (fun _ => aemeasurable_const) 1 (ae_of_all _ fun _ σ => hΦ_bound σ)
-  have hvar := variance_le_integral_sub_const_sq hY_mem q
+  have hvar := variance_le_integral_sub_const_sq hY_mem.aestronglyMeasurable q
   have hov := sk_expected_gibbs_overlap_sub_sq_le hN β h q hfix hβ
   simp only [← hE, ← hΦ] at hov
   exact hvar.trans hov

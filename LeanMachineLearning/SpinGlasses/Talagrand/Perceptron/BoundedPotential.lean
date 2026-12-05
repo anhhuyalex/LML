@@ -95,7 +95,7 @@ theorem integrable_log_sum_exp_potential {u : ℝ → ℝ} {D : ℝ} (hu : Measu
         Real.exp (∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * ((σ i : ℤ) : ℝ)))))
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) := by
   exact integrable_log_sum_exp_of_abs_le
-    (fun σ => Finset.measurable_sum _ fun k _ => hu.comp (by fun_prop))
+    (fun σ => (Finset.measurable_sum _ fun k _ => hu.comp (by fun_prop)).aemeasurable)
     (integrable_const (M * D)) (ae_of_all _ fun g σ => abs_sum_potential_le hD g σ)
 
 /-- **Expected pressure bound** (the normalization behind (2.11)).  For `N ≥ 1`, a measurable
@@ -112,7 +112,7 @@ theorem abs_inv_mul_integral_log_sum_exp_potential_sub_log_two_le (hN : 0 < N) {
     (μ := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
     (E := fun (g : Fin M → Fin N → ℝ) (σ : Fin N → ℤˣ) =>
       ∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * ((σ i : ℤ) : ℝ))) (B := M * D)
-    (fun σ => Finset.measurable_sum _ fun k _ => hu.comp (by fun_prop))
+    (fun σ => (Finset.measurable_sum _ fun k _ => hu.comp (by fun_prop)).aemeasurable)
     (fun g σ => abs_sum_potential_le (N := N) (M := M) hD g σ)
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
   rw [← inv_mul_log_card_spin_configurations hN, ← mul_sub, abs_mul,

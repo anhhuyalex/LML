@@ -76,7 +76,7 @@ theorem sk_free_energy_clt (β h q : ℝ)
   have ha : ∀ k, a (k + 2) = (k + 1) * a k := fun k => integral_pow_add_two_gaussianReal k
   -- the centered variable
   have hint : ∀ j, Integrable (fun x => (L x - c0) ^ j) (gaussianReal 0 1) := fun j =>
-    integrable_sub_pow_of_integrable_abs_pow hLm (c := 0)
+    integrable_sub_pow_of_integrable_abs_pow hLm.aestronglyMeasurable (c := 0)
       (by simpa only [sub_zero, abs_pow] using (hLi j).abs) c0
   have h1 : Integrable L (gaussianReal 0 1) := by simpa using hLi 1
   have h0 : ∫ x, (L x - c0) ∂(gaussianReal 0 1) = 0 := by

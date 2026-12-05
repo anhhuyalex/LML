@@ -270,7 +270,8 @@ lemma centered_log_integral_exp_cavityPath_moments
     rw [integral_sub hψ_int (integrable_const _), integral_const, probReal_univ, one_smul,
       sub_self]
   exact ⟨(memLp_two_iff_integrable_sq hψ_m.aestronglyMeasurable).2
-    (integrable_sq_of_abs_le hψ_m hψ_bd), hf_0, fun j => integrable_pow_of_abs_le hf_m j hf_bd,
+    (integrable_sq_of_abs_le hψ_m.aestronglyMeasurable hψ_bd), hf_0,
+    fun j => integrable_pow_of_abs_le hf_m.aestronglyMeasurable j hf_bd,
     fun j => abs_integral_le_of_forall_abs_le _ fun z => by
       rw [abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _) (hf_bd z) j⟩

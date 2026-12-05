@@ -145,7 +145,6 @@ theorem hasDerivAt_integral_log_sum_exp_trig [Fintype α] [Nonempty α] [Measura
     (fun a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).aemeasurable)
     (integrable_log_sum_exp (β := 1) one_pos
       (H := fun ω a => Real.cos t * X a ω + Real.sin t * Y a ω + h a)
-      (fun a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).add_const _)
       (fun a => (((hXi a).const_mul _).add ((hYi a).const_mul _)).add (integrable_const _))
       |>.congr (ae_of_all _ fun ω => by simp))
     (fun ω s _ a => hasDerivAt_cos_mul_add_sin_mul (X a ω) (Y a ω) (h a) s)
@@ -238,7 +237,6 @@ theorem hasDerivAt_integral_log_integral_cosh_trig [Finite α] [Nonempty α]
       Real.exp (Real.cos s * Xs x ω + Real.sin s * Ys x ω + B x))) P := by
     simpa only [one_mul] using integrable_log_sum_exp (μ := P) (β := 1) one_pos
       (H := fun ω x => Real.cos s * Xs x ω + Real.sin s * Ys x ω + B x)
-      (fun x => (((hXsm x).const_mul _).add ((hYsm x).const_mul _)).add_const _)
       (fun x => ((((hXi x.1).const_mul (x.2 : ℝ)).const_mul _).add
         (((hYi x.1).const_mul (x.2 : ℝ)).const_mul _)).add (integrable_const _))
   have hphi (s : ℝ) : Integrable (fun ω =>

@@ -72,18 +72,18 @@ theorem measurable_log_sum_exp {H : Ω → α → ℝ}
 /-- An integrable envelope for a finite random energy gives an integrable log-partition
 function. The envelope may depend on the environment, for example through a Gaussian field. -/
 theorem integrable_log_sum_exp_of_abs_le [IsFiniteMeasure μ] {E : Ω → α → ℝ}
-    (hE : ∀ a, Measurable fun ω => E ω a) {B : Ω → ℝ} (hB : Integrable B μ)
+    (hE : ∀ a, AEMeasurable (fun ω => E ω a) μ) {B : Ω → ℝ} (hB : Integrable B μ)
     (hb : ∀ᵐ ω ∂μ, ∀ a, |E ω a| ≤ B ω) :
     Integrable (fun ω => Real.log (∑ a, Real.exp (E ω a))) μ := by
   refine ((integrable_const (Real.log (Fintype.card α))).add hB).mono'
-    (by simpa only [one_mul] using (measurable_log_sum_exp hE 1).aestronglyMeasurable) ?_
+    (Finset.aemeasurable_fun_sum _ fun a _ => (hE a).exp).log.aestronglyMeasurable ?_
   filter_upwards [hb] with ω hω
   simpa only [Real.norm_eq_abs, Pi.add_apply] using abs_log_sum_exp_le_of_forall (E ω) hω
 
 /-- The expected log-partition function is within the expected energy envelope of `log card`.
 This keeps an environment-dependent envelope rather than requiring a uniform constant. -/
 theorem abs_integral_log_sum_exp_sub_log_card_le [IsProbabilityMeasure μ] {E : Ω → α → ℝ}
-    (hE : ∀ a, Measurable fun ω => E ω a) {B : Ω → ℝ} (hB : Integrable B μ)
+    (hE : ∀ a, AEMeasurable (fun ω => E ω a) μ) {B : Ω → ℝ} (hB : Integrable B μ)
     (hb : ∀ᵐ ω ∂μ, ∀ a, |E ω a| ≤ B ω) :
     |(∫ ω, Real.log (∑ a, Real.exp (E ω a)) ∂μ) - Real.log (Fintype.card α)| ≤ ∫ ω, B ω ∂μ := by
   have hi := integrable_log_sum_exp_of_abs_le hE hB hb
@@ -98,7 +98,7 @@ theorem abs_integral_log_sum_exp_sub_log_card_le [IsProbabilityMeasure μ] {E : 
 /-- A uniform energy bound bounds the expected log-partition function's difference from
 `log card` by the same constant. -/
 theorem abs_integral_log_sum_exp_sub_log_card_le_const [IsProbabilityMeasure μ]
-    {E : Ω → α → ℝ} (hE : ∀ a, Measurable fun ω => E ω a) {B : ℝ}
+    {E : Ω → α → ℝ} (hE : ∀ a, AEMeasurable (fun ω => E ω a) μ) {B : ℝ}
     (hb : ∀ ω a, |E ω a| ≤ B) :
     |(∫ ω, Real.log (∑ a, Real.exp (E ω a)) ∂μ) - Real.log (Fintype.card α)| ≤ B := by
   simpa using abs_integral_log_sum_exp_sub_log_card_le (μ := μ) hE (B := fun _ => B)

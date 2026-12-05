@@ -138,7 +138,7 @@ theorem exists_hasDerivAt_sk_pair_perturb_path
       Real.log (∑ a, Real.exp (Real.cos t * X a ω + Real.sin t * Y a ω + B η a)) ∂P) P₀ := by
     have hint := integrable_log_sum_exp (μ := P₀.prod P) (β := 1)
       (H := fun (x : Ω₀ × ((FinPairs (N + 1) → ℝ) × ℝ)) a => E t x.1 x.2 a) (by norm_num)
-      (hEm t) (fun a => ((((hXi a).comp_snd P₀).const_mul _).add
+      (fun a => ((((hXi a).comp_snd P₀).const_mul _).add
         (((hYi a).comp_snd P₀).const_mul _)).add ((hBi a).comp_fst P))
     simp only [one_mul] at hint
     exact hint.integral_prod_left

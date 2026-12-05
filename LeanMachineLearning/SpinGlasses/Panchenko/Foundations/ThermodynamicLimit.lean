@@ -94,15 +94,15 @@ theorem monotoneOn_inv_mul_integral_log_sum_exp_sub_log_card
   have key : ∀ β : ℝ, 0 < β → β⁻¹ * (∫ ω, Real.log (∑ a, Real.exp (β * H ω a)) ∂μ -
       Real.log (Fintype.card α)) = ∫ ω, β⁻¹ * (Real.log (∑ a, Real.exp (β * H ω a)) -
         Real.log (Fintype.card α)) ∂μ := fun β hβ => by
-    rw [integral_const_mul, integral_sub (integrable_log_sum_exp hβ hmeas hint)
+    rw [integral_const_mul, integral_sub (integrable_log_sum_exp hβ hint)
       (integrable_const _), integral_const]
     simp
   intro β₁ (hβ₁ : 0 < β₁) β₂ (hβ₂ : 0 < β₂) hle
   change β₁⁻¹ * _ ≤ β₂⁻¹ * _
   rw [key β₁ hβ₁, key β₂ hβ₂]
   exact integral_mono
-    (((integrable_log_sum_exp hβ₁ hmeas hint).sub (integrable_const _)).const_mul _)
-    (((integrable_log_sum_exp hβ₂ hmeas hint).sub (integrable_const _)).const_mul _)
+    (((integrable_log_sum_exp hβ₁ hint).sub (integrable_const _)).const_mul _)
+    (((integrable_log_sum_exp hβ₂ hint).sub (integrable_const _)).const_mul _)
     fun ω => monotoneOn_inv_mul_log_sum_exp_sub_log_card (H ω) hβ₁ hβ₂ hle
 
 end Random

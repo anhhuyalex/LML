@@ -390,8 +390,7 @@ theorem integral_integral_sub_integral_sq_pi_count_tilted_le_of_bound {α R Ω :
           ((abs_sub _ _).trans (add_le_add (h σ) le_rfl)) 2)).integrable le_rfl)
     (ae_of_all _ fun ω => ?_)
   exact integral_sub_integral_sq_le_integral_sub_const_sq
-    ((memLp_two_iff_integrable_sq (measurable_of_finite _).aestronglyMeasurable).2
-      Integrable.of_finite) q
+    (measurable_of_finite _).aestronglyMeasurable q
 
 /-- **Integrated Gibbs variance for a finite random Gibbs state.** For the product Gibbs measure
 `G_ω` of any a.e. measurable energy `E`, the expected Gibbs variance of a deterministic replica

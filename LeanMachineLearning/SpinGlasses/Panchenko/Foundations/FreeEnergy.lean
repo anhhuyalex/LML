@@ -74,8 +74,8 @@ theorem smooth_approximation_sandwich (hβ : 0 < β) (hmeas : ∀ σ, Measurable
   · simp only [h0, Nat.cast_zero, inv_zero, zero_mul]
     exact ⟨le_rfl, by rw [add_zero]; exact div_nonneg (Real.log_pos one_lt_two).le hβ.le⟩
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hpos
-  have h1 := integral_max_le_inv_mul_integral_log_sum_exp hβ hmeas hint
-  have h2 := inv_mul_integral_log_sum_exp_le hβ hmeas hint
+  have h1 := integral_max_le_inv_mul_integral_log_sum_exp hβ hint
+  have h2 := inv_mul_integral_log_sum_exp_le hβ hint
   rw [log_card_spin_configurations] at h2
   rw [mul_inv]
   refine ⟨?_, ?_⟩

@@ -313,7 +313,7 @@ theorem perceptron_var_gibbs_overlap_le (D : ℝ) :
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) :=
     memLp_integral_pi_count_tilted_of_bound 2 (fun g a => E g a) hE_ae
       (fun _ σ => Φ σ) (fun _ => aemeasurable_const) 1 (ae_of_all _ fun _ σ => hΦ_bound σ)
-  have hvar := variance_le_integral_sub_const_sq hY_mem q
+  have hvar := variance_le_integral_sub_const_sq hY_mem.aestronglyMeasurable q
   have hov_step := hov N M hd hb hα hq hr
   simp only [← hE, ← hΦ] at hov_step
   exact hvar.trans hov_step
@@ -441,7 +441,8 @@ theorem perceptron_var_gibbs_empirical_variance_le (D : ℝ) :
     (fun σ => (measurable_perceptron_derivProduct u _ (σ 0) (σ 1)).aemeasurable) _
     (ae_of_all _ fun g σ =>
       abs_perceptron_derivProduct_le hu.abs_deriv_le_abs g (σ 0) (σ 1))
-  exact (variance_le_integral_sub_const_sq hY_mem r).trans (hemp N M hd hb hα hq hr)
+  exact (variance_le_integral_sub_const_sq hY_mem.aestronglyMeasurable r).trans
+    (hemp N M hd hb hα hq hr)
 
 /-- **Expected Gibbs variance of the empirical derivative product `C(g, σ¹, σ²)`:**
 under the standing hypotheses of Theorem 2.5.2, `𝔼 ⟨(C - ⟨C⟩_g)²⟩_g ≤ α L / (N + 1)`. -/

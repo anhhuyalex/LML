@@ -221,7 +221,7 @@ theorem integrable_sq_sub_of_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
     [IsFiniteMeasure μ] {a b : Ω → ℝ} (ha : Measurable a) (hb : Measurable b)
     (ha1 : ∀ ω, |a ω| ≤ 1) (hb1 : ∀ ω, |b ω| ≤ 1) :
     Integrable (fun ω => (a ω - b ω) ^ 2) μ :=
-  integrable_sq_of_abs_le (ha.sub hb) (C := 2) fun ω =>
+  integrable_sq_of_abs_le (ha.sub hb).aestronglyMeasurable (C := 2) fun ω =>
     (abs_sub _ _).trans (by linarith [ha1 ω, hb1 ω])
 
 /-- **The cavity field against the renormalized Gaussian** (Eq. (1.188) and what follows).

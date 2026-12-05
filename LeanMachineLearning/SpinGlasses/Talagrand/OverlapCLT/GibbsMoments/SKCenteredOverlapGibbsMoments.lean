@@ -139,7 +139,7 @@ theorem sk_centered_overlap_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β
     rfl
   rw [← hW, hG] at hs
   have hv : variance W P ≤ C / Real.sqrt ((N : ℝ) + 1) :=
-    (variance_le_integral_sub_const_sq hs.1 G).trans hs.2.2
+    (variance_le_integral_sub_const_sq hs.1.aestronglyMeasurable G).trans hs.2.2
   refine ⟨hs.1, hs.2.1, hs.2.2, ?_⟩
   simpa only [variance_eq_integral hs.1.aemeasurable] using hv
 

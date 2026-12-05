@@ -407,7 +407,7 @@ theorem integral_log_partition_succ_eq {β : ℝ} (hβ : 0 < β) (N : ℕ) :
   have hHm := measurable_skHamiltonian_pi H hH (N + 1)
   -- the log-partition function is integrable, hence so is its image under the cavity law
   have hint : Integrable (fun G => Real.log (∑ ρ, Real.exp (β * H (N + 1) G ρ))) 𝒢[N + 1] :=
-    integrable_log_sum_exp hβ (H := fun G ρ => H (N + 1) G ρ) (fun ρ => measurable_pi_iff.1 hHm ρ)
+    integrable_log_sum_exp hβ (H := fun G ρ => H (N + 1) G ρ)
       fun ρ => by simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable ρ).2
   have hint' := hid.integrable_snd hint
   rw [Function.comp_def] at hid
@@ -479,7 +479,7 @@ theorem integral_log_partition_eq_aux {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 
   have hid := (map_skHamiltonian_eq_add H hH hN).comp (measurable_log_sum_exp_pi (M := N) β)
   have hHm := measurable_skHamiltonian_pi H hH N
   have hint : Integrable (fun G => Real.log (∑ σ, Real.exp (β * H N G σ))) 𝒢[N] :=
-    integrable_log_sum_exp hβ (H := fun G σ => H N G σ) (fun σ => measurable_pi_iff.1 hHm σ)
+    integrable_log_sum_exp hβ (H := fun G σ => H N G σ)
       fun σ => by simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable σ).2
   rw [Function.comp_def] at hid
   exact ⟨hid.integrable_snd hint, hid.integral_eq⟩

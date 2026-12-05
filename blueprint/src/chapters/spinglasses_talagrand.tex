@@ -5393,6 +5393,7 @@ The law of the pair is $\mu^{\otimes n}\otimes\mu$ by independence, and the meas
   \uses{thm:sg-tal:lemma-174-b, thm:sg-tal:lemma-176, lem:sg-tal:append-coordinate, lem:sg-tal:site-exchange}
   \lean{SpinGlasses.sk_local_magnetizations_step,
         MeasureTheory.integral_sq_add_add_le,
+        MeasureTheory.integral_norm_add_add_sq_le,
         MeasureTheory.integrable_sq_of_abs_le}
   \leanok
 \talsource{Section~1.7, proof of Theorem~1.7.1 (induction step from $n$ to $n+1$)}
@@ -5461,7 +5462,8 @@ By the cavity formula for an old magnetization, $\langle\sigma_i\rangle-\langle\
   \lean{SpinGlasses.abs_sub_tanh_tap_le,
         SpinGlasses.abs_tap_coef_le,
         SpinGlasses.integrable_pow_tap_field,
-        MeasureTheory.integral_pow_le_of_abs_le_add_add}
+        MeasureTheory.integral_pow_le_of_abs_le_add_add,
+        MeasureTheory.integral_norm_pow_le_of_ae_norm_le_add_add}
   \leanok
 \talsource{Section~1.7, proof of Theorem~1.7.7 (steps 3 and 4)}
 (a) If $c\sqrt N=b$ and $|s|\le1$, then for all reals $q,q_-,\beta,h$ and vectors $y,m,f$,

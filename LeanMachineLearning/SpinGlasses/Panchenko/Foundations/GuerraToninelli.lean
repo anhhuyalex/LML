@@ -98,7 +98,7 @@ theorem integrable_log_sum_exp_of_hasGaussianLaw {K : ℕ} [IsProbabilityMeasure
     (hm : ∀ σ, Measurable fun ω => H K ω σ)
     (hG : HasGaussianLaw (fun ω σ => H K ω σ) (μ K)) :
     Integrable (fun ω => Real.log (∑ σ, Real.exp (H K ω σ))) (μ K) := by
-  simpa using integrable_log_sum_exp (μ := μ K) (H := H K) one_pos hm
+  simpa using integrable_log_sum_exp (μ := μ K) (H := H K) one_pos
     fun σ => (hG.eval σ).integrable
 
 /-- **Superadditivity of the expected log-partition function** (Guerra–Toninelli,

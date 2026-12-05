@@ -15,7 +15,9 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 # Expanding the integral of a squared difference
 
 For `RCLike`-valued functions `f`, `g` with `f²`, `g²` and `f g` integrable,
-`∫ (f - g)² = ∫ f² - 2 ∫ f g + ∫ g²`.
+`∫ (f - g)² = ∫ f² - 2 ∫ f g + ∫ g²`, and the analogue for squared distances in an inner product
+space. Also: integrability of powers of bounded functions, and three-term triangle inequalities in
+`L²` and `L^{2k}`, stated for functions in a normed group with real corollaries.
 -/
 
 @[expose] public section
@@ -36,21 +38,34 @@ theorem integrable_norm_sub_pow_of_integrable_norm_sub_pow {Ω E : Type*} [Measu
   refine (pow_le_pow_left₀ (norm_nonneg _) h1 m).trans ?_
   exact add_pow_le (norm_nonneg _) (norm_nonneg _) m
 
-/-- A measurable function whose centered `m`-th power is integrable has integrable `m`-th power
-about every other center. -/
+/-- A function whose centered `m`-th power is integrable has integrable `m`-th power about every
+other center (real-valued form of `integrable_norm_sub_pow_of_integrable_norm_sub_pow`). -/
 theorem integrable_sub_pow_of_integrable_abs_pow {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → ℝ} (hX : Measurable X) {c : ℝ} {m : ℕ}
-    (h : Integrable (fun ω => |X ω - c| ^ m) P) (a : ℝ) :
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → ℝ} (hX : AEStronglyMeasurable X P) {c : ℝ}
+    {m : ℕ} (h : Integrable (fun ω => |X ω - c| ^ m) P) (a : ℝ) :
     Integrable (fun ω => (X ω - a) ^ m) P := by
-  have h' := integrable_norm_sub_pow_of_integrable_norm_sub_pow hX.aestronglyMeasurable
+  have h' := integrable_norm_sub_pow_of_integrable_norm_sub_pow hX
     (c := c) (m := m) (by simpa only [Real.norm_eq_abs] using h) a
-  exact (integrable_norm_iff ((hX.sub_const a).pow_const m).aestronglyMeasurable).1
-    (by simpa only [norm_pow] using h')
+  exact (integrable_norm_iff ((hX.sub aestronglyMeasurable_const).pow m)).1
+    (by simpa only [Pi.sub_apply, Pi.pow_apply, norm_pow] using h')
 
 
-/-- The integral of a squared distance in an inner product space expands as
+/-- The integral of a squared distance in an inner product space over `𝕜 = ℝ` or `ℂ` expands as
+`∫ ‖f‖² - 2 ∫ re ⟪f, g⟫ + ∫ ‖g‖²`. -/
+theorem integral_norm_sub_sq {Ω 𝕜 E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {f g : Ω → E}
+    (hf : Integrable (fun ω => ‖f ω‖ ^ 2) μ) (hg : Integrable (fun ω => ‖g ω‖ ^ 2) μ)
+    (hfg : Integrable (fun ω => RCLike.re (inner 𝕜 (f ω) (g ω))) μ) :
+    ∫ ω, ‖f ω - g ω‖ ^ 2 ∂μ = ∫ ω, ‖f ω‖ ^ 2 ∂μ -
+      2 * ∫ ω, RCLike.re (inner 𝕜 (f ω) (g ω)) ∂μ + ∫ ω, ‖g ω‖ ^ 2 ∂μ := by
+  have h1 : Integrable (fun ω => ‖f ω‖ ^ 2 - 2 * RCLike.re (inner 𝕜 (f ω) (g ω))) μ :=
+    hf.sub (hfg.const_mul 2)
+  simp_rw [@norm_sub_sq 𝕜]
+  rw [integral_add h1 hg, integral_sub hf (hfg.const_mul 2), integral_const_mul]
+
+/-- The integral of a squared distance in a real inner product space expands as
 `∫ ‖f‖² - 2 ∫ ⟪f, g⟫ + ∫ ‖g‖²`. -/
-theorem integral_norm_sub_sq {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+theorem integral_norm_sub_sq_real {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {f g : Ω → E}
     (hf : Integrable (fun ω => ‖f ω‖ ^ 2) μ) (hg : Integrable (fun ω => ‖g ω‖ ^ 2) μ)
     (hfg : Integrable (fun ω => inner ℝ (f ω) (g ω)) μ) :
@@ -63,7 +78,7 @@ theorem integral_norm_sub_sq {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Mea
 
 /-- The integral of a squared difference expands as `∫ f² - 2 ∫ f g + ∫ g²`. The functions may
 take values in any `RCLike` field. -/
-theorem integral_sq_sub {Ω 𝕜 : Type*} [RCLike 𝕜] {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+theorem integral_sq_sub {Ω 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] {μ : Measure Ω}
     {f g : Ω → 𝕜}
     (hf : Integrable (fun ω => f ω ^ 2) μ) (hg : Integrable (fun ω => g ω ^ 2) μ)
     (hfg : Integrable (fun ω => f ω * g ω) μ) :
@@ -75,29 +90,30 @@ theorem integral_sq_sub {Ω 𝕜 : Type*} [RCLike 𝕜] {mΩ : MeasurableSpace �
 
 /-- Every power of an a.e. bounded function with values in a normed ring is integrable for a
 finite measure. -/
-theorem integrable_pow_of_ae_norm_le {Ω R : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+theorem integrable_pow_of_ae_norm_le {Ω R : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [NormedRing R] [NormOneClass R] [IsFiniteMeasure μ] {f : Ω → R}
     (hf : AEStronglyMeasurable f μ) (n : ℕ) {C : ℝ} (hC : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ C) :
     Integrable (fun ω => f ω ^ n) μ :=
   Integrable.of_bound (hf.pow n) (C ^ n)
     (hC.mono fun _ h => (norm_pow_le _ n).trans (pow_le_pow_left₀ (norm_nonneg _) h n))
 
-/-- Every power of a bounded measurable function is integrable for a finite measure. -/
-theorem integrable_pow_of_abs_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : Measurable f) (n : ℕ) {C : ℝ}
+/-- Every power of a bounded real function is integrable for a finite measure (real form of
+`integrable_pow_of_ae_norm_le`). -/
+theorem integrable_pow_of_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : AEStronglyMeasurable f μ) (n : ℕ) {C : ℝ}
     (hC : ∀ ω, |f ω| ≤ C) : Integrable (fun ω => f ω ^ n) μ :=
-  integrable_pow_of_ae_norm_le hf.aestronglyMeasurable n
+  integrable_pow_of_ae_norm_le hf n
     (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using hC ω)
 
-/-- The square of a bounded measurable function is integrable for a finite measure. -/
-theorem integrable_sq_of_abs_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ ω, |f ω| ≤ C) :
+/-- The square of a bounded real function is integrable for a finite measure. -/
+theorem integrable_sq_of_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : AEStronglyMeasurable f μ) {C : ℝ} (hC : ∀ ω, |f ω| ≤ C) :
     Integrable (fun ω => f ω ^ 2) μ :=
   integrable_pow_of_abs_le hf 2 hC
 
 /-- Powers of `tanh ∘ Y` are integrable for any finite measure and
 almost-everywhere measurable `Y`. -/
-theorem integrable_tanh_pow {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+theorem integrable_tanh_pow {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsFiniteMeasure μ] (Y : Ω → ℝ) (hY : AEMeasurable Y μ) (k : ℕ) :
     Integrable (fun ω => Real.tanh (Y ω) ^ k) μ := by
   refine Integrable.of_bound ?_ 1 (Filter.Eventually.of_forall fun ω => ?_)
@@ -106,13 +122,13 @@ theorem integrable_tanh_pow {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measur
     exact pow_le_one₀ (abs_nonneg _) (Real.abs_tanh_lt_one (Y ω)).le
 
 /-- `tanh² ∘ Y` is integrable for any finite measure and almost-everywhere measurable `Y`. -/
-theorem integrable_tanh_sq {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+theorem integrable_tanh_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsFiniteMeasure μ] (Y : Ω → ℝ) (hY : AEMeasurable Y μ) :
     Integrable (fun ω => Real.tanh (Y ω) ^ 2) μ :=
   integrable_tanh_pow Y hY 2
 
 /-- `𝔼 tanh⁴ Y ≤ 𝔼 tanh² Y` for any finite measure. -/
-theorem integral_tanh_pow_four_le_sq {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+theorem integral_tanh_pow_four_le_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsFiniteMeasure μ] (Y : Ω → ℝ) (hY : AEMeasurable Y μ) :
     ∫ ω, Real.tanh (Y ω) ^ 4 ∂μ ≤ ∫ ω, Real.tanh (Y ω) ^ 2 ∂μ := by
   refine integral_mono (integrable_tanh_pow Y hY 4) (integrable_tanh_pow Y hY 2) fun ω => ?_
@@ -121,7 +137,7 @@ theorem integral_tanh_pow_four_le_sq {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ
 
 /-- **Quartic expansion:** if `X²` and `X⁴` are integrable for a finite measure `μ`, then
 `𝔼 X⁴ - 2 𝔼 X² + μ(univ) = 𝔼 (1 - X²)²`. -/
-theorem integral_pow_four_sub_two_mul_add_eq {Ω : Type*} {mΩ : MeasurableSpace Ω}
+theorem integral_pow_four_sub_two_mul_add_eq {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → ℝ} (h2 : Integrable (fun ω => X ω ^ 2) μ)
     (h4 : Integrable (fun ω => X ω ^ 4) μ) :
     (∫ ω, X ω ^ 4 ∂μ) - 2 * (∫ ω, X ω ^ 2 ∂μ) + μ.real Set.univ =
@@ -135,7 +151,7 @@ theorem integral_pow_four_sub_two_mul_add_eq {Ω : Type*} {mΩ : MeasurableSpace
 
 /-- **Reciprocal-cosh identity:** `𝔼 tanh⁴ Y - 2 𝔼 tanh² Y + μ(univ) = 𝔼 (cosh Y)⁻⁴` for any
 finite measure. -/
-theorem integral_tanh_pow_four_sub_two_mul_add_eq {Ω : Type*} {mΩ : MeasurableSpace Ω}
+theorem integral_tanh_pow_four_sub_two_mul_add_eq {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsFiniteMeasure μ] (Y : Ω → ℝ) (hY : AEMeasurable Y μ) :
     (∫ ω, Real.tanh (Y ω) ^ 4 ∂μ) - 2 * (∫ ω, Real.tanh (Y ω) ^ 2 ∂μ) + μ.real Set.univ =
       ∫ ω, ((Real.cosh (Y ω))⁻¹) ^ 4 ∂μ := by
@@ -145,29 +161,48 @@ theorem integral_tanh_pow_four_sub_two_mul_add_eq {Ω : Type*} {mΩ : Measurable
   simp only [Real.one_sub_tanh_sq_eq_inv_cosh_sq]
   ring
 
-/-- **Three-term triangle inequality in `L²`:**
-`∫ (a + b + c)² ≤ 3 ∫ a² + 3 ∫ b² + 3 ∫ c²` for square-integrable `a, b, c`. -/
-theorem integral_sq_add_add_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    {a b c : Ω → ℝ} (ha : Integrable (fun ω => a ω ^ 2) μ) (hb : Integrable (fun ω => b ω ^ 2) μ)
-    (hc : Integrable (fun ω => c ω ^ 2) μ) :
-    ∫ ω, (a ω + b ω + c ω) ^ 2 ∂μ ≤
-      3 * ∫ ω, a ω ^ 2 ∂μ + 3 * ∫ ω, b ω ^ 2 ∂μ + 3 * ∫ ω, c ω ^ 2 ∂μ := by
-  have hab : Integrable (fun ω => 3 * a ω ^ 2 + 3 * b ω ^ 2) μ :=
+/-- **Three-term triangle inequality in `L²`**, in any normed group:
+`∫ ‖a + b + c‖² ≤ 3 ∫ ‖a‖² + 3 ∫ ‖b‖² + 3 ∫ ‖c‖²` when `‖a‖², ‖b‖², ‖c‖²` are integrable. No
+measurability of `a + b + c` is needed. -/
+theorem integral_norm_add_add_sq_le {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [NormedAddCommGroup E] {a b c : Ω → E} (ha : Integrable (fun ω => ‖a ω‖ ^ 2) μ)
+    (hb : Integrable (fun ω => ‖b ω‖ ^ 2) μ) (hc : Integrable (fun ω => ‖c ω‖ ^ 2) μ) :
+    ∫ ω, ‖a ω + b ω + c ω‖ ^ 2 ∂μ ≤
+      3 * ∫ ω, ‖a ω‖ ^ 2 ∂μ + 3 * ∫ ω, ‖b ω‖ ^ 2 ∂μ + 3 * ∫ ω, ‖c ω‖ ^ 2 ∂μ := by
+  have hab : Integrable (fun ω => 3 * ‖a ω‖ ^ 2 + 3 * ‖b ω‖ ^ 2) μ :=
     (ha.const_mul 3).add (hb.const_mul 3)
-  have hint : Integrable (fun ω => 3 * a ω ^ 2 + 3 * b ω ^ 2 + 3 * c ω ^ 2) μ :=
+  have hint : Integrable (fun ω => 3 * ‖a ω‖ ^ 2 + 3 * ‖b ω‖ ^ 2 + 3 * ‖c ω‖ ^ 2) μ :=
     hab.add (hc.const_mul 3)
-  calc ∫ ω, (a ω + b ω + c ω) ^ 2 ∂μ ≤ ∫ ω, (3 * a ω ^ 2 + 3 * b ω ^ 2 + 3 * c ω ^ 2) ∂μ :=
+  calc ∫ ω, ‖a ω + b ω + c ω‖ ^ 2 ∂μ
+        ≤ ∫ ω, (3 * ‖a ω‖ ^ 2 + 3 * ‖b ω‖ ^ 2 + 3 * ‖c ω‖ ^ 2) ∂μ :=
         integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω => sq_nonneg _) hint
           (Filter.Eventually.of_forall fun ω => by
-            nlinarith [sq_nonneg (a ω - b ω), sq_nonneg (a ω - c ω), sq_nonneg (b ω - c ω)])
+            have h := norm_add₃_le (a := a ω) (b := b ω) (c := c ω)
+            have h0 := norm_nonneg (a ω + b ω + c ω)
+            nlinarith [sq_nonneg (‖a ω‖ - ‖b ω‖), sq_nonneg (‖a ω‖ - ‖c ω‖),
+              sq_nonneg (‖b ω‖ - ‖c ω‖), norm_nonneg (a ω), norm_nonneg (b ω),
+              norm_nonneg (c ω)])
     _ = _ := by
         rw [integral_add hab (hc.const_mul 3), integral_add (ha.const_mul 3) (hb.const_mul 3),
           integral_const_mul, integral_const_mul, integral_const_mul]
 
+/-- **Three-term triangle inequality in `L²`:**
+`∫ (a + b + c)² ≤ 3 ∫ a² + 3 ∫ b² + 3 ∫ c²` for square-integrable real `a, b, c` (real form of
+`integral_norm_add_add_sq_le`). -/
+theorem integral_sq_add_add_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {a b c : Ω → ℝ} (ha : Integrable (fun ω => a ω ^ 2) μ) (hb : Integrable (fun ω => b ω ^ 2) μ)
+    (hc : Integrable (fun ω => c ω ^ 2) μ) :
+    ∫ ω, (a ω + b ω + c ω) ^ 2 ∂μ ≤
+      3 * ∫ ω, a ω ^ 2 ∂μ + 3 * ∫ ω, b ω ^ 2 ∂μ + 3 * ∫ ω, c ω ^ 2 ∂μ := by
+  simpa only [Real.norm_eq_abs, sq_abs] using integral_norm_add_add_sq_le (μ := μ)
+    (a := a) (b := b) (c := c) (by simpa only [Real.norm_eq_abs, sq_abs] using ha)
+    (by simpa only [Real.norm_eq_abs, sq_abs] using hb)
+    (by simpa only [Real.norm_eq_abs, sq_abs] using hc)
+
 /-- **Three-term triangle inequality in `L^{2k}`**, vector-valued: if `‖Δ‖ ≤ a + b + c` almost
 everywhere and `a^{2k}, b^{2k}, c^{2k}` are integrable then
 `∫ ‖Δ‖^{2k} ≤ 2^{2k-1} ∫ a^{2k} + 2^{2k-1} (2^{2k-1} ∫ b^{2k} + 2^{2k-1} ∫ c^{2k})`. -/
-theorem integral_norm_pow_le_of_ae_norm_le_add_add {Ω E : Type*} {mΩ : MeasurableSpace Ω}
+theorem integral_norm_pow_le_of_ae_norm_le_add_add {Ω E : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [NormedAddCommGroup E] {k : ℕ} {Δ : Ω → E} {a b c : Ω → ℝ}
     (hΔ : ∀ᵐ ω ∂μ, ‖Δ ω‖ ≤ a ω + b ω + c ω)
     (ha : Integrable (fun ω => a ω ^ (2 * k)) μ) (hb : Integrable (fun ω => b ω ^ (2 * k)) μ)
@@ -197,11 +232,12 @@ theorem integral_norm_pow_le_of_ae_norm_le_add_add {Ω E : Type*} {mΩ : Measura
           integral_const_mul, integral_add (hb.const_mul _) (hc.const_mul _),
           integral_const_mul, integral_const_mul]
 
-/-- **Three-term triangle inequality in `L^{2k}`:** if `|Δ| ≤ a + b + c` pointwise and
-`a^{2k}, b^{2k}, c^{2k}` are integrable then
+/-- **Three-term triangle inequality in `L^{2k}`:** if `|Δ| ≤ a + b + c` almost everywhere and
+`a^{2k}, b^{2k}, c^{2k}` are integrable then (real form of
+`integral_norm_pow_le_of_ae_norm_le_add_add`)
 `∫ Δ^{2k} ≤ 2^{2k-1} ∫ a^{2k} + 2^{2k-1} (2^{2k-1} ∫ b^{2k} + 2^{2k-1} ∫ c^{2k})`. -/
-theorem integral_pow_le_of_abs_le_add_add {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    {k : ℕ} {Δ a b c : Ω → ℝ} (hΔ : ∀ ω, |Δ ω| ≤ a ω + b ω + c ω)
+theorem integral_pow_le_of_abs_le_add_add {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {k : ℕ} {Δ a b c : Ω → ℝ} (hΔ : ∀ᵐ ω ∂μ, |Δ ω| ≤ a ω + b ω + c ω)
     (ha : Integrable (fun ω => a ω ^ (2 * k)) μ) (hb : Integrable (fun ω => b ω ^ (2 * k)) μ)
     (hc : Integrable (fun ω => c ω ^ (2 * k)) μ) :
     ∫ ω, Δ ω ^ (2 * k) ∂μ ≤ 2 ^ (2 * k - 1) * ∫ ω, a ω ^ (2 * k) ∂μ +
@@ -210,6 +246,6 @@ theorem integral_pow_le_of_abs_le_add_add {Ω : Type*} {mΩ : MeasurableSpace Ω
   have he : Even (2 * k) := ⟨k, by ring⟩
   simpa only [Real.norm_eq_abs, he.pow_abs] using
     integral_norm_pow_le_of_ae_norm_le_add_add (k := k) (Δ := Δ)
-      (ae_of_all μ fun ω => by simpa only [Real.norm_eq_abs] using hΔ ω) ha hb hc
+      (by simpa only [Real.norm_eq_abs] using hΔ) ha hb hc
 
 end MeasureTheory

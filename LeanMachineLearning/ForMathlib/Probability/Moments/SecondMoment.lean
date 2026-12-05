@@ -240,19 +240,19 @@ theorem integral_sub_const_sq_le_of_moment_errors {Ω : Type*} [MeasurableSpace 
     (∫ ω, (X ω - G) ^ 2 ∂μ) ≤ ε₂ + 2 * |G| * ε₁ :=
   integral_sub_const_sq_le_of_moment_errors_of_measureReal_le_one (by simp) hX h₁ h₂
 
-/-- The variance of `X` is bounded by the mean-square distance to any constant `G`. -/
+/-- The variance of `X` is bounded by the mean-square distance to any constant `G`. No square
+integrability is needed: without it both sides are `0` by the junk-value conventions. -/
 theorem variance_le_integral_sub_const_sq {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) (G : ℝ) :
-    variance X μ ≤ ∫ ω, (X ω - G) ^ 2 ∂μ := by
-  calc variance X μ = variance (fun ω => X ω - G) μ :=
-        (variance_sub_const hX.aestronglyMeasurable G).symm
-    _ ≤ ∫ ω, (X ω - G) ^ 2 ∂μ :=
-        variance_le_expectation_sq (hX.sub (memLp_const G)).aestronglyMeasurable
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ)
+    (G : ℝ) : variance X μ ≤ ∫ ω, (X ω - G) ^ 2 ∂μ := by
+  calc variance X μ = variance (fun ω => X ω - G) μ := (variance_sub_const hX G).symm
+    _ ≤ ∫ ω, (X ω - G) ^ 2 ∂μ := variance_le_expectation_sq (hX.sub aestronglyMeasurable_const)
 
-/-- The mean-square distance to the mean is bounded by the mean-square distance to any constant. -/
+/-- The mean-square distance to the mean is bounded by the mean-square distance to any constant
+(only a.e. strong measurability is needed). -/
 theorem integral_sub_integral_sq_le_integral_sub_const_sq
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-    {X : Ω → ℝ} (hX : MemLp X 2 μ) (G : ℝ) :
+    {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) (G : ℝ) :
     ∫ ω, (X ω - ∫ y, X y ∂μ) ^ 2 ∂μ ≤ ∫ ω, (X ω - G) ^ 2 ∂μ := by
   rw [← variance_eq_integral hX.aemeasurable]
   exact variance_le_integral_sub_const_sq hX G
@@ -307,7 +307,7 @@ theorem variance_le_of_moment_errors {Ω : Type*} [MeasurableSpace Ω]
     {G ε₁ ε₂ : ℝ} (h₁ : |(∫ ω, X ω ∂μ) - G| ≤ ε₁)
     (h₂ : |(∫ ω, X ω ^ 2 ∂μ) - G ^ 2| ≤ ε₂) :
     variance X μ ≤ ε₂ + 2 * |G| * ε₁ :=
-  (variance_le_integral_sub_const_sq hX G).trans
+  (variance_le_integral_sub_const_sq hX.aestronglyMeasurable G).trans
     (integral_sub_const_sq_le_of_moment_errors hX h₁ h₂)
 
 /-- **Quadratic forms of a square-integrable random vector integrate against its second-moment
