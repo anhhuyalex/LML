@@ -2961,6 +2961,10 @@ Apply Lemma~\ref{lem:sg-tal:rare-event-split} with $F=e^{C_0}\Gamma$, $X=e^{C_1T
 \end{remark}
 \begin{lemma}[The sign error, before (4.210)]\label{lem:sg-tal:hop-sign-error-bound}
   \lean{integral_rpow_le_integral_rpow_rpow,
+        ProbabilityTheory.integral_abs_pow_le_rpow_integral_abs_pow_four,
+        ProbabilityTheory.abs_integral_le_rpow_integral_abs_pow_four,
+        ProbabilityTheory.integral_sub_integral_sq_le_rpow_integral_abs_pow_four,
+        ProbabilityTheory.abs_integral_sub_integral_pow_three_le_rpow_integral_abs_pow_four,
         MeasureTheory.integral_pi_option_comp_some_mul_sum_eq,
         SpinGlasses.sign_error_integrand_le, SpinGlasses.hopfieldCavitySignError_le,
         SpinGlasses.abs_sum_update_mul_sub_sum_mul_le,
@@ -3095,6 +3099,58 @@ The off-pivot entries of the cavity array and those of the last row form two dis
 \emph{Hypotheses not in the book.} None; the independence and law of the pattern entries are the book's assumptions.
 \end{remark}
 
+\begin{lemma}[The Gibbs measure is the cavity path at $t=1$]\label{lem:sg-tal:hop-gibbs-cavity-path}
+  \lean{SpinGlasses.integral_pi_hopfieldGibbs_option_eq_hopfieldCavityPath,
+        SpinGlasses.integral_integral_pi_hopfieldGibbs_option_eq}
+  \leanok
+  \uses{lem:sg-tal:hop-cavity-row, lem:sg-tal:hop-cavity-mvt}
+\talsource{Section~4.6, $\nu(f_1)=\nu_1(f_1)$ after Lemma~4.6.3}
+Consider the sites $\{0\}\cup I$, $N=|I|+1$, and let $n_k(\rho)=N^{-1}\sum_{i\in I}\eta_{i,k}\rho_i$, $-H^-(\rho)=\frac{\beta N}2\sum_kn_k(\rho)^2+\sum_{i\in I}h_i\rho_i$ as in (4.178).
+(1) For fixed patterns with $\eta_{0,k_0}=1$, the replicas of the Gibbs measure on $\{0\}\cup I$ are, under $\sigma\mapsto(\sigma|_I,\sigma_0)$, the replicas of the cavity path $\langle\cdot\rangle_t$ at $t=1$ with $A=-H^-$, $u_k=n_k$ for $k\ne k_0$, $w=n_{k_0}$, last row $(\eta_{0,k})_k$ and field $h_0$.
+(2) For the pivot pattern array, if an observable $\Psi(c,e,\sigma)$ of the cavity rows $c$, the last row $e$ and the replicas does not depend on $e_{k_0}$, then $\mathbb E\langle\Psi(c,\eta_0,\cdot)\rangle=\mathbb E_c\int\langle\Psi(c,e,\cdot)\rangle_{1,e}\,d\nu^{\otimes\kappa}(e)$, where $\nu$ is the uniform law on $\{\pm1\}$ and $\langle\cdot\rangle_{1,e}$ is the path at $t=1$ with last row $e$.
+\end{lemma}
+\begin{proof}
+(1) By (4.178) the Gibbs measure is the tilt by $-H^-(\rho)+\sigma_0(\beta\sum_k\eta_{0,k}n_k(\rho)+h_0)$; split off $k=k_0$ in the sum and use $\eta_{0,k_0}=1$. (2) For fixed cavity rows the Gibbs average is, by (1), a function $G(c,e)$ of the cavity rows and the last row that ignores $e_{k_0}$, since the path only uses $e_k$ for $k\ne k_0$. Apply Lemma~\ref{lem:sg-tal:hop-cavity-row}.
+\end{proof}
+
+\begin{lemma}[The four cavity relations under the disorder average]\label{lem:sg-tal:hop-rs-disorder}
+  \lean{SpinGlasses.abs_integral_integral_pi_hopfieldGibbs_option_sub_le,
+        SpinGlasses.abs_inv_mul_sum_units_mul_le_one,
+        SpinGlasses.sum_sq_inv_mul_sum_le_iSup_norm_sq_hopfieldMagnetization,
+        MeasureTheory.integrable_comp_of_finite,
+        MeasureTheory.abs_integral_comp_sub_le_integral_comp}
+  \leanok
+  \uses{lem:sg-tal:hop-gibbs-cavity-path, lem:sg-tal:hop-rs-fixed-data}
+\talsource{Section~4.6, $\nu(f_1)\simeq\nu_0(f_0)$ for the functions of Lemma~4.6.3, before (4.204)}
+In the setting of Lemma~\ref{lem:sg-tal:hop-gibbs-cavity-path}(2), with any site field and any constants $\mu$, $a$, $\rho_0$, let $\varepsilon=\sigma_0$, $x(\sigma)=\sum_{k\ne k_0}\eta_{0,k}n_k(\sigma)$, $Y=\beta az+\beta\mu+h_0$ and $I_2=\mathbb E\tanh^2Y$. Let $T=\max_\rho\|m^-(\rho)\|^2$ be the largest squared magnetization of the cavity patterns, and let $\Gamma=\langle c_1D+\frac{K_1}6\sum_{k\ne k_0}\sum_on_k(\sigma^o)^4\rangle$ be the Gibbs average over four replicas, with $D$ the deviation function of Lemma~\ref{lem:sg-tal:hop-main-term-bound} (with $q_0=a^2$) and $c_1$, $K_1$ as in Lemma~\ref{lem:sg-tal:hop-rs-fixed-data}. Then $\nu(\varepsilon^1)$, $\nu(\varepsilon^1\varepsilon^2)$, $\nu(\varepsilon^1x(\sigma^1))$ and $\nu(\varepsilon^1x(\sigma^2))$ are within $\mathbb E\,e^{C_0+C_1T}\Gamma$ of $\mathbb E\tanh Y$, $I_2$, $\beta a^2(1-I_2)+\beta(\rho_0-a^2)$ and $\beta a^2(1-I_2)+\beta(\rho_0-a^2)I_2$; for the last one the error is multiplied by $1+|\beta(\rho_0-a^2)|$.
+\end{lemma}
+\begin{proof}
+For a fixed pattern array $Z$, Lemma~\ref{lem:sg-tal:hop-rs-fixed-data} applies to the cavity data of $Z$: $|n_k|\le1$ because $|\sum_{i\in I}\eta_{i,k}\rho_i|\le|I|\le N$, and $\sum_{k\ne k_0}n_k^2\le\|m^-(\rho)\|^2\le T$ because $n_k=\frac{|I|}Nm^-_k$. The pattern array takes finitely many values and is a.e. measurable, so every function of it is integrable, and the pointwise bounds $|F(Z)-c|\le B(Z)$ give $|\mathbb EF-c|\le\mathbb EB$. By Lemma~\ref{lem:sg-tal:hop-gibbs-cavity-path}(2) the averages $\mathbb EF$ are the Gibbs averages $\nu(\cdot)$, and $\mathbb EB=\mathbb E\,e^{C_0+C_1T}\Gamma$: the weight $e^{C_0+C_1T}$ depends only on the cavity rows, so the same lemma applies to $e^{C_0+C_1T}(c_1D+\cdots)$, and the integrals split by linearity.
+\end{proof}
+
+\begin{lemma}[The four cavity relations with error $K\nu(|S-r|+|S-\rho|+|n_{k_0}-\mu|+\sum n_k^4)$]\label{lem:sg-tal:hop-rs-disorder-truncated}
+  \lean{SpinGlasses.abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le}
+  \leanok
+  \uses{lem:sg-tal:hop-rs-disorder, lem:sg-tal:hop-cavity-truncation}
+\talsource{Section~4.6, Lemma~4.6.5 (4.204), Corollary~4.6.6 and (4.210)}
+If moreover $M\le|I|$, the four relations of Lemma~\ref{lem:sg-tal:hop-rs-disorder} hold with error
+\[
+e^{C_0+28C_1}\Big(c_1\big(16(A_1+A_2)+4A_3\big)+\tfrac{4K_1}6A_4\Big)+e^{C_0+4C_1(3+4C_1)-|I|}B,
+\]
+where $A_1=\nu(|\sum_{k\ne k_0}n_k^2-\rho_0|)$, $A_2=\nu(|\sum_{k\ne k_0}n_k(\sigma^1)n_k(\sigma^2)-a^2|)$, $A_3=\nu(|n_{k_0}-\mu|)$, $A_4=\nu(\sum_{k\ne k_0}n_k^4)$ and $B=c_1(16(M+|\rho_0|+a^2)+4(1+|\mu|))+\frac{4K_1}6M$.
+\end{lemma}
+\begin{proof}
+The cavity patterns $(\eta_{i,k})_{i\in I}$ form a pivot array on $I\times\kappa$. Apply (4.204) (Lemma~\ref{lem:sg-tal:hop-cavity-truncation}) with $\Phi=e^{C_0+C_1T}\Gamma$ and $\Gamma_2=\Gamma^2$. Each of the sixteen terms of $\langle D\rangle$ over four replicas is a one-replica average (when $o=o'$) or a two-replica average (when $o\ne o'$), so it is at most $\langle|\sum n_k^2-\rho_0|\rangle+\langle|\sum n_k(\sigma^1)n_k(\sigma^2)-a^2|\rangle$; the pivot terms and the fourth powers are one-replica averages. Pointwise $\Gamma\le B$, because $|n_k|\le1$, so $\mathbb E\Gamma^2\le B^2$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Lemma~4.6.5 and Corollary~4.6.6 under the disorder]\label{rem:sg-tal:hop-rs-disorder}
+\emph{What the book states.} The term IV and the error terms are bounded by $K\nu(|S_{1,2}-r|+|S_{1,1}-\rho|)+K\exp(-N/K)$ and $K\nu(\sum_kn_k^4)+K\exp(-N/K)$, term by term, ``proceeding in the same manner for the other terms''.
+
+\emph{How the proof differs.} The book's $\nu$ in these bounds is the Gibbs measure of the full system. Here this identification is a lemma (Lemma~\ref{lem:sg-tal:hop-gibbs-cavity-path}), which also averages the last pattern row $\eta_0$ at fixed cavity disorder by its independence from the cavity rows. All error terms are collected into one four-replica average before (4.204) is applied once. Replica symmetry reduces the result to the four one- or two-replica averages $A_1,\dots,A_4$. The tail term $\exp(-|I|)$ times a bound polynomial in $M$ replaces the book's $K\exp(-N/K)$. The steps from a fixed disorder to its average rest on the fact that the pattern array takes finitely many values, so no measurability of Gibbs averages has to be checked by hand.
+
+\emph{Hypotheses not in the book.} $M\le|I|$ (used by (4.204)); it follows from the load condition of the main theorem.
+\end{remark}
+
 \begin{lemma}[The cavity overlaps concentrate at rate $N^{-1/4}$]\label{lem:sg-tal:hop-cavity-overlap-bounds}
   \lean{SpinGlasses.exists_const_integral_cavityOverlap_sub_le,
         SpinGlasses.abs_cavity_sub_hopfieldMagnetization_apply,
@@ -3151,4 +3207,38 @@ Let $D=1-\beta(1-q)$, $e_1=(\rho-r)D-\alpha(1-q)$ and $e_2=rD-\alpha q-\beta(\rh
 \emph{How the proof differs.} The same computation, organized as the identity $rD^2-\alpha q=\beta qe_1+De_2$; this shows that no bounds on $\rho$, $r$ or $\alpha$ are needed, only $|q|\le1$.
 
 \emph{Hypotheses not in the book.} None beyond $\beta\ge0$ and $|q|\le1$, which hold in the book's setting.
+\end{remark}
+
+\begin{lemma}[The replica-symmetric equations from the cavity relations]\label{lem:sg-tal:hop-rs-from-cavity}
+  \lean{SpinGlasses.abs_replicaSymmetric_sub_le_of_cavity}
+  \leanok
+  \uses{lem:sg-tal:hop-rs-algebra}
+\talsource{Section~4.6, Lemma~4.6.2 with (4.186)--(4.187) $\Rightarrow$ (4.189)--(4.192)}
+Let $\beta\ge0$, $|q|\le1$, $0\le r\le\rho\le K$ and $|\delta|\le d$. Suppose $\rho=\alpha-\delta+X_1$, $r=(\alpha-\delta)q+X_2$, $|X_1-\beta r(1-I)-\beta(\rho-r)|\le\varepsilon$, $|X_2-\beta r(1-I)-\beta(\rho-r)I|\le(1+|\beta(\rho-r)|)\varepsilon$ and $|q-I|\le\varepsilon$. Then (4.191) holds with error $2E$ and (4.192) with error $(1+4\beta)E$, where $E=d+(1+3\beta K)\varepsilon$.
+\end{lemma}
+\begin{proof}
+$\rho-(\alpha+\beta r(1-q)+\beta(\rho-r))$ is the first cavity error minus $\delta$ plus $\beta r(q-I)$. $r-(\alpha q+\beta(\rho-r)q+\beta r(1-q))$ is the second cavity error minus $\delta q$ plus $\beta r(q-I)+\beta(\rho-r)(I-q)$. So (4.189) and (4.190) hold with error $E$; apply Lemma~\ref{lem:sg-tal:hop-rs-algebra}.
+\end{proof}
+
+\begin{theorem}[The replica-symmetric equations hold with error $KN^{-1/4}$]\label{thm:sg-tal:hop-rs-equations}
+  \lean{SpinGlasses.exists_const_replicaSymmetric_equations}
+  \leanok
+  \uses{lem:sg-tal:hop-rs-disorder-truncated, lem:sg-tal:hop-cavity-overlap-bounds, lem:sg-tal:hop-cavity-parameters, lem:sg-tal:hop-rs-from-cavity}
+\talsource{Section~4.6, the claim before Proposition~4.6.1 and its proof at the end of the section}
+There is $L\ge1$ such that for $\beta>1$, $h>0$ and $m>0$ with $m=\tanh(\beta m+h)$ there is $K$ with the following property. Consider the sites $\{0\}\cup I$, $N=|I|+1$, the pivot pattern array with $M\le m^4N/(L\beta)$, the Gibbs measure of (4.25) with constant field $h$, and $\mu$, $\rho$, $r$, $q$ as in (4.163)--(4.166). With $\alpha=M/N$ and $Y=\beta z\sqrt r+\beta\mu+h$,
+\[
+|\mu-\mathbb E\tanh Y|,\quad|q-\mathbb E\tanh^2Y|,\quad|(\rho-r)(1-\beta(1-q))-\alpha(1-q)|,\quad|r(1-\beta(1-q))^2-\alpha q|
+\]
+are all at most $KN^{-1/4}$.
+\end{theorem}
+\begin{proof}
+The load condition gives $M\le|I|$, since $m<1$ and $L\beta\ge1$. Apply Lemma~\ref{lem:sg-tal:hop-rs-disorder-truncated} with $a=\sqrt r$ and $\rho_0=\rho$. By Lemma~\ref{lem:sg-tal:hop-cavity-overlap-bounds}, $A_1,\dots,A_4\le K_5N^{-1/4}$; also $r\le\rho\le K_5$ and $|\mu|\le1$, so $C_0$ is bounded by a constant. The tail is at most a constant times $e^{-N}N\le2N^{-1/4}$. Lemma~\ref{lem:sg-tal:hop-cavity-parameters} at the cavity site gives $\mu=\nu(\sigma_0)$, $q=\nu(\sigma_0^1\sigma_0^2)$, $\rho=\frac{M-1}N+\nu(\sigma_0x(\sigma))$ and $r=\frac{M-1}Nq+\nu(\sigma_0^1x(\sigma^2))$. The first two relations are then (4.188). Lemma~\ref{lem:sg-tal:hop-rs-from-cavity} with $\delta=d=1/N\le N^{-1/4}$ gives (4.191) and (4.192).
+\end{proof}
+
+\begin{remark}[Comparison with the book, the main result of Section~4.6]\label{rem:sg-tal:hop-rs-equations}
+\emph{What the book states.} The quantities (4.163)--(4.165) satisfy the replica-symmetric equations (4.167) and (4.168) with error $KN^{-1/4}$, under the hypotheses of Section~4.5. The book has no theorem number for this claim.
+
+\emph{How the proof differs.} The cavity site is the distinguished site of the site type $\{0\}\cup I$ rather than the site $N$ of $\{1,\dots,N\}$; by Lemma~\ref{lem:sg-tal:hop-site-symmetry} the choice is immaterial. The interpolation keeps no Gaussian $\xi$ (it is integrated out), which is why the relation for $\varepsilon^1x(\sigma^2)$ carries the factor $1+|\beta(\rho-r)|$. The book replaces $(M-1)/N$ by $\alpha$ silently; here the difference $1/N\le N^{-1/4}$ is part of the error. The constant $K$ depends only on $\beta$, $h$ and $m$, as in Section~4.5.
+
+\emph{Hypotheses not in the book.} None: the pattern law, the load condition and $\beta>1$, $h>0$, $m=\tanh(\beta m+h)$ are those of Section~4.5. The uniqueness of solutions of (4.167), which the book defers to Volume~II, is not addressed.
 \end{remark}

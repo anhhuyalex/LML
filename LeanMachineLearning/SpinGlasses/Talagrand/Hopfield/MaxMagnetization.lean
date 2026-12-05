@@ -56,15 +56,13 @@ theorem integral_exp_sq_sum_sign_mul_div_le [Fintype ι] [IsProbabilityMeasure P
       √2 := by
   set N : ℝ := (Fintype.card ι : ℝ)
   have hNpos : 0 < N := Nat.cast_pos.2 hN
-  have hsq : ∀ u : ℤˣ, ((u : ℤ) : ℝ) ^ 2 = 1 := fun u => by
-    rcases Int.units_eq_one_or u with h | h <;> simp [h]
+  have hsq : ∀ u : ℤˣ, ((u : ℤ) : ℝ) ^ 2 = 1 := units_cast_sq
   have hindR : iIndepFun (fun i ω => ((ε i ω : ℤ) : ℝ)) P :=
     hind.comp (fun _ u => ((u : ℤ) : ℝ)) fun _ => measurable_of_countable _
   have hm : ∀ i, AEMeasurable (fun ω => ((ε i ω : ℤ) : ℝ)) P := fun i =>
     (measurable_of_countable fun u : ℤˣ => ((u : ℤ) : ℝ)).comp_aemeasurable (hlaw i).aemeasurable
   have hb : ∀ i, ∀ᵐ ω ∂P, ((ε i ω : ℤ) : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := fun i =>
-    Filter.Eventually.of_forall fun ω => by
-      rcases Int.units_eq_one_or (ε i ω) with h | h <;> simp [h]
+    Filter.Eventually.of_forall fun ω => abs_le.1 (abs_units_cast_eq_one _).le
   have h0 : ∀ i, ∫ ω, ((ε i ω : ℤ) : ℝ) ∂P = 0 := fun i => by
     rw [show (fun ω => ((ε i ω : ℤ) : ℝ)) = (fun u : ℤˣ => ((u : ℤ) : ℝ)) ∘ ε i from rfl,
       (hlaw i).integral_comp (measurable_of_countable _).aestronglyMeasurable]
@@ -130,7 +128,7 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fin
       have hs : |∑ i, ((ζ (i, k₀) ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)| ≤ N := by
         refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
         have : ∀ i, |((ζ (i, k₀) ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)| = 1 := fun i => by
-          rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h, hpiv]
+          rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul]
         simp [this, hNdef]
       have h2 : (∑ i, ((ζ (i, k₀) ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 ≤ N ^ 2 :=
         sq_le_sq' (abs_le.1 hs).1 (abs_le.1 hs).2
@@ -317,8 +315,7 @@ theorem norm_sq_hopfieldMagnetization_le {κ : Type*} [Fintype ι] [Fintype κ]
   have hrow : ∀ i, ‖((σ i : ℤ) : ℝ) • (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) :
       EuclideanSpace ℝ κ)‖ = √(Fintype.card κ) := fun i => by
     rw [norm_smul, ← Real.sqrt_sq (norm_nonneg (WithLp.toLp 2 _ : EuclideanSpace ℝ κ)),
-      norm_sq_sign_row]
-    rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
+      norm_sq_sign_row, Real.norm_eq_abs, abs_units_cast_eq_one, one_mul]
   have hle : ‖hopfieldMagnetization η σ‖ ≤ √(Fintype.card κ) := by
     rw [hopfieldMagnetization_def, norm_smul, Real.norm_eq_abs,
       abs_of_nonneg (by positivity)]

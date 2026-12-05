@@ -90,8 +90,7 @@ theorem integral_integral_prod_exp_abs_hopfieldCavityField_le [Fintype κ] [Deci
   set B : ℝ := c ^ 2 * β ^ 2 * n ^ 2 * T with hB
   set E : ℝ := c * n * (|β| * (Cw + |μ|) + |h|) + J.card / 2 + (J.card + 1) * B / 2 +
     c ^ 2 * β ^ 2 * a ^ 2 * n ^ 2 / 2 with hE
-  have hsq : ∀ σ : R → ℤˣ, ∀ r, ((σ r : ℤ) : ℝ) ^ 2 = 1 := fun σ r => by
-    rcases Int.units_eq_one_or (σ r) with h' | h' <;> simp [h']
+  have hsq : ∀ σ : R → ℤˣ, ∀ r, ((σ r : ℤ) : ℝ) ^ 2 = 1 := fun σ r => units_cast_sq _
   -- the exponent splits into a sign part, a Gaussian part and a constant
   have hdec : ∀ σ e z, ∑ r, ((σ r : ℤ) : ℝ) * (c * Y e z r) =
       (∑ k, η e k * b σ k) + l σ * z + D σ := by

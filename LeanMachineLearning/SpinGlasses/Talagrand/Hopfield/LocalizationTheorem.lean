@@ -248,8 +248,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
       (div_le_div_of_nonneg_left hm.le hpow (pow_le_pow_right₀ (by norm_num) hj.2))
     have hmj : m / 2 ^ j ≤ m := div_le_self hm.le (one_le_pow₀ (by norm_num))
     have habs : |((p.2 : ℤ) : ℝ) * m| = m := by
-      rw [abs_mul, abs_of_pos hm]
-      rcases Int.units_eq_one_or p.2 with h' | h' <;> simp [h']
+      rw [abs_mul, abs_of_pos hm, abs_units_cast_eq_one, one_mul]
     have hξ : (1 : ℝ) / 2 ^ (j + 1) * m = m / 2 ^ (j + 1) := by ring
     have hmeas : MeasurableSet (Ann p j) :=
       (isClosed_closedBall_inter_far cc (cc p) (m / 2 ^ j) (m / 2 ^ (j + 1))).measurableSet

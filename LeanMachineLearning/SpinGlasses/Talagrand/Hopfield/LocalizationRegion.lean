@@ -199,7 +199,7 @@ private theorem inner_sq_sign_row_smul_single {κ : Type*} [Fintype κ] [Decidab
     (u : κ → ℤˣ) (t : ℝ) (k : κ) :
     ⟪(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) : EuclideanSpace ℝ κ),
       t • EuclideanSpace.single k (1 : ℝ)⟫ ^ 2 = t ^ 2 := by
-  have : ((u k : ℤ) : ℝ) ^ 2 = 1 := by rcases Int.units_eq_one_or (u k) with h | h <;> simp [h]
+  have : ((u k : ℤ) : ℝ) ^ 2 = 1 := units_cast_sq _
   simp only [inner_smul_right, EuclideanSpace.inner_single_right, conj_trivial, one_mul]
   rw [mul_pow, this, mul_one]
 

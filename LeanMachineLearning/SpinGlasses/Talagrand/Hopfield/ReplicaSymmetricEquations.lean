@@ -238,8 +238,8 @@ theorem exists_const_replicaSymmetric_equations :
     exact hb
   have hc' := hc
   have hd' := hd
-  rw [hsq, ← hev fun ω σ => ((σ none : ℤ) : ℝ) * xx ω σ] at hc'
-  rw [hsq, ← hpr fun ω σ τ => ((σ none : ℤ) : ℝ) * xx ω τ] at hd'
+  rw [hsq, hev fun ω σ => ((σ none : ℤ) : ℝ) * xx ω σ] at hc'
+  rw [hsq, hpr fun ω σ τ => ((σ none : ℤ) : ℝ) * xx ω τ] at hd'
   -- the replica-symmetric algebra
   have hNinv : |1 / N| ≤ 1 / N := (abs_of_pos (by positivity)).le
   obtain ⟨h191, h192⟩ := abs_replicaSymmetric_sub_le_of_cavity (α := α) (δ := 1 / N)

@@ -137,7 +137,6 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
           mul_le_mul (hΨ _) hcomb (abs_nonneg _) hc
       _ ≤ C * (1 + |G (τ (some (some j))).1|) * (3 * (n + 1) ^ 2 * D (fun o => (τ o).1)) := by
           gcongr
-          exact hD0 _
       _ = _ := by simp only [hW]; ring
   -- the diagonal term
   have hRD : |replicaDiff P Ψ (fun x : α × ℤˣ => S x.1 x.1 - ρ₀)| ≤ 2 * n * C * X := by
@@ -434,8 +433,8 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
     intro X M₁ M₂ Rm E₁ E₂ h1 h2
     have hd : 0 < t₁ - t₀ := sub_pos.2 h₀₁
     refine (abs_sub_le _ ((t₁ - t₀) * (M₁ + M₂)) _).trans ?_
-    rw [← mul_sub, abs_mul, abs_of_pos hd, mul_add]
-    exact add_le_add h1 (mul_le_mul_of_nonneg_left h2 hd.le)
+    rw [← mul_sub, abs_mul, abs_of_pos hd]
+    exact (add_le_add h1 (mul_le_mul_of_nonneg_left h2 hd.le)).trans_eq (mul_add _ _ _).symm
   have hKA : 0 ≤ KA := by positivity
   refine (key _ _ _ _ _ _ hmv hE).trans ?_
   have hd : 0 ≤ t₁ - t₀ := (sub_pos.2 h₀₁).le
@@ -498,7 +497,7 @@ theorem abs_integral_pi_hopfieldCavityPath_one_sub_le [Fintype κ] (A : α → �
         ∂(gaussianReal 0 1)) := fun η => by
     linarith [(h0 η).2.2.1]
   have hsq : ∀ e : ℤˣ, ((e : ℤ) : ℝ) * ((e : ℤ) : ℝ) = 1 := fun e => by
-    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
+    rw [← sq, units_cast_sq]
   have h1 : ∀ y : Fin 2 → α × ℤˣ, ∀ r, |(((y r).2 : ℤ) : ℝ)| ≤ 1 := fun y r =>
     (abs_units_cast_eq_one _).le
   have h11 : ∀ y : Fin 2 → α × ℤˣ, |(((y 0).2 : ℤ) : ℝ) * (((y 1).2 : ℤ) : ℝ)| ≤ 1 := fun y => by
