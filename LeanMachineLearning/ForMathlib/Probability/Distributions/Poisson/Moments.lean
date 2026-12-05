@@ -178,6 +178,48 @@ theorem integral_mul_pow_sub_one_poissonMeasure (r : ℝ≥0) (x : ℝ) :
   simp only [smul_eq_mul, Nat.add_sub_cancel] at this
   rw [this, integral_pow_poissonMeasure]
 
+theorem integrable_mul_pow_sub_one_poissonMeasure (r : ℝ≥0) (x : ℝ) :
+    Integrable (fun n : ℕ => (n : ℝ) * x ^ (n - 1)) (poissonMeasure r) := by
+  simpa using integrable_smul_poissonMeasure (r := r) (f := fun n => x ^ (n - 1))
+    (by simpa using integrable_pow_poissonMeasure r x)
+
+/-- The shift identity `(n + 1) x^n = x (n x^(n-1)) + x^n` behind the second moment. -/
+theorem natCast_add_one_mul_pow (x : ℝ) (n : ℕ) :
+    ((n + 1 : ℕ) : ℝ) * x ^ (n + 1 - 1) = x * ((n : ℝ) * x ^ (n - 1)) + x ^ n := by
+  rcases n with _ | n
+  · simp
+  · simp only [Nat.cast_add, Nat.cast_one, Nat.add_sub_cancel, pow_succ]; ring
+
+theorem integrable_natCast_add_one_mul_pow_poissonMeasure (r : ℝ≥0) (x : ℝ) :
+    Integrable (fun n : ℕ => ((n + 1 : ℕ) : ℝ) * x ^ (n + 1 - 1)) (poissonMeasure r) :=
+  (((integrable_mul_pow_sub_one_poissonMeasure r x).const_mul x).add
+    (integrable_pow_poissonMeasure r x)).congr
+      (ae_of_all _ fun n => (natCast_add_one_mul_pow x n).symm)
+
+/-- Integrability of `n ↦ n² x^(n-1)` under `Po(λ)`. -/
+theorem integrable_sq_mul_pow_sub_one_poissonMeasure (r : ℝ≥0) (x : ℝ) :
+    Integrable (fun n : ℕ => (n : ℝ) ^ 2 * x ^ (n - 1)) (poissonMeasure r) := by
+  have := integrable_smul_poissonMeasure (r := r) (f := fun n => (n : ℝ) * x ^ (n - 1))
+    (integrable_natCast_add_one_mul_pow_poissonMeasure r x)
+  simp only [smul_eq_mul] at this
+  exact this.congr (ae_of_all _ fun n => by simp only; ring)
+
+/-- `∫ n² x^{n - 1} dPo(λ) = λ (1 + λ x) e^{λ(x - 1)}`. -/
+theorem integral_sq_mul_pow_sub_one_poissonMeasure (r : ℝ≥0) (x : ℝ) :
+    ∫ n, (n : ℝ) ^ 2 * x ^ (n - 1) ∂poissonMeasure r =
+      r * (1 + r * x) * exp (r * (x - 1)) := by
+  have := integral_smul_poissonMeasure (r := r) (f := fun n => (n : ℝ) * x ^ (n - 1))
+    (integrable_natCast_add_one_mul_pow_poissonMeasure r x)
+  simp only [smul_eq_mul] at this
+  have hsq : ∀ n : ℕ, (n : ℝ) ^ 2 * x ^ (n - 1) = n * (n * x ^ (n - 1)) := fun n => by ring
+  simp_rw [hsq]
+  rw [this]
+  simp_rw [natCast_add_one_mul_pow]
+  rw [integral_add ((integrable_mul_pow_sub_one_poissonMeasure r x).const_mul x)
+    (integrable_pow_poissonMeasure r x), integral_const_mul,
+    integral_mul_pow_sub_one_poissonMeasure, integral_pow_poissonMeasure]
+  ring
+
 /-- `P(r ≠ 0) ≤ λ`. -/
 theorem poissonMeasure_ne_zero_le (r : ℝ≥0) : poissonMeasure r {0}ᶜ ≤ r := by
   calc poissonMeasure r {0}ᶜ = ∫⁻ n, ({0}ᶜ : Set ℕ).indicator 1 n ∂poissonMeasure r :=

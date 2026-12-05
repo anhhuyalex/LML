@@ -226,21 +226,21 @@ $r\ge0$ is a variance.
 \section{The functional fixed point (Talagrand Section~5.4)}\label{sec:sg-tal:vstat-fixed-point}
 
 \begin{lemma}[Nearby tilts give nearby averages]\label{lem:sg-tal:vstat-tilt-perturbation}
-  \lean{MeasureTheory.abs_integral_tilted_sub_integral_le,
-    MeasureTheory.abs_integral_tilted_sub_integral_tilted_le}
+  \lean{MeasureTheory.abs_integral_tilted_sub_integral_tilted_le,
+    MeasureTheory.abs_integral_tilted_sub_integral_le_mul}
   \leanok
 \talsource{Section~5.4, proof of (5.48)}
 Let $\nu$ be a probability measure, $Y$ an observable with $|Y|\le D$, and $\psi_1,\psi_2$ measurable with
 $\int e^{\psi_2}\,d\nu<\infty$ and $|\psi_1-\psi_2|\le\delta$. Write $\langle Y\rangle_{\psi}$ for the average of
 $Y$ under $\nu$ tilted by $\psi$, i.e.\ $\int Ye^{\psi}\,d\nu/\int e^{\psi}\,d\nu$. Then
-$|\langle Y\rangle_{\psi_1}-\langle Y\rangle_{\psi_2}|\le 2D(e^{2\delta}-1)$.
+$|\langle Y\rangle_{\psi_1}-\langle Y\rangle_{\psi_2}|\le D(e^{2\delta}-1)$.
 \end{lemma}
 \begin{proof}
-Tilting by $\psi_1$ is tilting by $\psi_2$ and then by $e=\psi_1-\psi_2$, so it suffices to treat
-$\psi_2=0$ and $|e|\le\delta$. With $Z=\int e^{e}\,d\nu\in[e^{-\delta},e^{\delta}]$ and $c=\int Y\,d\nu$,
-$\langle Y\rangle_e-c=Z^{-1}\int(e^{e}-Z)(Y-c)\,d\nu$. The integrand is at most
-$(e^{\delta}-e^{-\delta})\cdot2D$ in absolute value, and dividing by $Z\ge e^{-\delta}$ gives
-$2D(e^{2\delta}-1)$.
+Tilting by $\psi_1$ is tilting by $\psi_2$ and then by $W=\psi_1-\psi_2$, so it suffices to treat
+$\psi_2=0$ and $|W|\le\delta$. With $Z=\int e^{W}\,d\nu$,
+$\langle Y\rangle_W-\int Y\,d\nu=Z^{-1}\int Y\,(e^{W}-Z)\,d\nu$. Since $e^{W}/Z\in[e^{-2\delta},e^{2\delta}]$,
+$|e^{W}/Z-1|\le e^{2\delta}-1$, and the bound $|Y|\le D$ gives $D(e^{2\delta}-1)$
+(\texttt{abs\_integral\_tilted\_sub\_integral\_le\_mul}, shared with the diluted model of Chapter~6).
 \end{proof}
 
 \begin{definition}[The operator $U$]\label{def:sg-tal:vstat-field-operator}
@@ -263,8 +263,8 @@ standard Gaussian and $\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$.
 \talsource{Section~5.4, (5.48)}
 Assume $\theta$ is measurable, $u(\cdot,x)$ is measurable for each $x$, $|u|\le D$ and $\alpha\ge0$. Then
 $|U(\psi)|\le\alpha D$. If $\psi_1,\psi_2$ are measurable and $|\psi_1-\psi_2|\le\delta$ (with $\psi_2$ bounded
-above), then $|U(\psi_1)-U(\psi_2)|\le 2\alpha D(e^{2\delta}-1)$. If moreover $|\psi_1|,|\psi_2|\le1$ and
-$8e^4\alpha D\le1$, then $|U(\psi_1)-U(\psi_2)|\le\delta/2$. If $T$ is a first countable space and each
+above), then $|U(\psi_1)-U(\psi_2)|\le \alpha D(e^{2\delta}-1)$. If moreover $|\psi_1|,|\psi_2|\le1$ and
+$4e^4\alpha D\le1$, then $|U(\psi_1)-U(\psi_2)|\le\delta/2$. If $T$ is a first countable space and each
 $u(t,\cdot)$ is continuous, then $U(\psi)$ is continuous.
 \end{lemma}
 \begin{proof}
@@ -284,7 +284,7 @@ convergence, applied twice with the constant bound $D$.
 \talsource{Lemma~5.4.2, (5.46)--(5.47)}
 Assume, in addition to the hypotheses of Lemma~\ref{lem:sg-tal:vstat-field-contraction}, that $T$ is first
 countable with an opens-measurable $\sigma$-algebra, that each $u(t,\cdot)$ is continuous, and that
-$8e^4\alpha D\le1$. Then there is a bounded continuous $\gamma:T\to[-1,1]$ with $\gamma=U(\gamma)$ (5.46).
+$4e^4\alpha D\le1$. Then there is a bounded continuous $\gamma:T\to[-1,1]$ with $\gamma=U(\gamma)$ (5.46).
 If $\gamma_*:T\to[-1,1]$ is measurable and $|\gamma_*-U(\gamma_*)|\le\varepsilon$ everywhere, then
 $|\gamma-\gamma_*|\le2\varepsilon$ everywhere (5.47). In particular $\gamma$ is the only measurable fixed point
 of $U$ with values in $[-1,1]$.
@@ -311,7 +311,7 @@ equals $2\|U(\gamma)-U(\gamma_*)\|$, and the inequality would force $\gamma_*=\g
 display should likewise read $\le\|\gamma_*-U(\gamma_*)\|$. The derivative-in-$t$ argument for (5.48) is
 replaced by the tilted-average comparison of Lemma~\ref{lem:sg-tal:vstat-tilt-perturbation}. Banach's theorem
 is applied on bounded continuous functions rather than on all functions; uniqueness and (5.47) are still
-proved among all measurable functions with values in $[-1,1]$. The constant is $L=8e^4$.
+proved among all measurable functions with values in $[-1,1]$. The constant is $L=4e^4$.
 
 \emph{Hypotheses not in the book.} The Gaussian structure of $\theta$ is not used: $\mu$ and $\nu$ are any
 probability measures and $\theta$ is any measurable map into a first countable space $T$. Only

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
 
 /-!
 # The smart path of the V-statistics model (Proposition 5.2.2, Corollary 5.2.3)
@@ -88,6 +89,21 @@ theorem measurable_pairFieldPartial {M : ℕ} {w : ℝ → ℝ → ℝ} (hw : Me
       ((measurable_pi_apply k).prodMk (measurable_pi_apply k'))
   exact (Finset.measurable_fun_sum (Finset.univ.erase k) fun k' _ => h k').const_mul c
 
+/-- The V-statistics energy is invariant under permutations of its arguments. -/
+theorem pairFieldEnergy_comp_perm {M : ℕ} (c : ℝ) (u : ℝ → ℝ → ℝ) (π : Equiv.Perm (Fin M))
+    (S : Fin M → ℝ) : pairFieldEnergy c u (S ∘ π) = pairFieldEnergy c u S := by
+  simp only [pairFieldEnergy_def, Function.comp_apply]
+  rw [← Equiv.sum_comp π fun k₁ => ∑ k₂ ∈ Finset.univ.erase k₁, u (S k₁) (S k₂)]
+  exact congrArg _ (Finset.sum_congr rfl fun k₁ _ =>
+    sum_erase_comp_equiv π (fun k₂ => u (S (π k₁)) (S k₂)) k₁)
+
+/-- The partials of the V-statistics energy are equivariant: `∂_k V(S ∘ π) = ∂_{π k} V(S)`. -/
+theorem pairFieldPartial_comp_perm {M : ℕ} (c : ℝ) (w : ℝ → ℝ → ℝ) (π : Equiv.Perm (Fin M))
+    (k : Fin M) (S : Fin M → ℝ) :
+    pairFieldPartial c w k (S ∘ π) = pairFieldPartial c w (π k) S := by
+  simp only [pairFieldPartial_def, Function.comp_apply]
+  rw [sum_erase_comp_equiv π (fun k' => w (S (π k)) (S k')) k]
+
 namespace PairPotential
 
 variable {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
@@ -152,23 +168,70 @@ theorem toField {M : ℕ} (hu : PairPotential u w w₁ D) (c : ℝ) :
 
 end PairPotential
 
-/-- The kernel `U_k` of the pairwise energy: `ε ε' c² ∑_{k₂ ≠ k} ∑_{k₃ ≠ k} w(S_k, S_{k₂})
-w(S'_k, S'_{k₃})`, the summand of the book's `A_{ℓ,ℓ'}` (5.15). -/
+/-- **The triple term** of the book's `A_{ℓ,ℓ'}` (5.15):
+`ε_x ε_y w(S_{k₁}(x), S_{k₂}(x)) w(S_{k₁}(y), S_{k₃}(y))`, the fields taken at time `t`. -/
+noncomputable def pairTripleKernel {N M : ℕ} (w : ℝ → ℝ → ℝ) (t : ℝ) (ω : SmartPathDisorder N M)
+    (k₁ k₂ k₃ : Fin M) (x y : SmartPathState N M) : ℝ :=
+  ((x.1.2 : ℤ) : ℝ) * ((y.1.2 : ℤ) : ℝ) *
+    (w (smartPathField t ω x k₁) (smartPathField t ω x k₂) *
+      w (smartPathField t ω y k₁) (smartPathField t ω y k₃))
+
+theorem pairTripleKernel_def {N M : ℕ} (w : ℝ → ℝ → ℝ) (t : ℝ) (ω : SmartPathDisorder N M)
+    (k₁ k₂ k₃ : Fin M) (x y : SmartPathState N M) :
+    pairTripleKernel w t ω k₁ k₂ k₃ x y = ((x.1.2 : ℤ) : ℝ) * ((y.1.2 : ℤ) : ℝ) *
+      (w (smartPathField t ω x k₁) (smartPathField t ω x k₂) *
+        w (smartPathField t ω y k₁) (smartPathField t ω y k₃)) := rfl
+
+/-- The kernel `U_k` of the pairwise energy is `c² ∑_{k₂ ≠ k} ∑_{k₃ ≠ k}` of the triple terms,
+the summand of the book's `A_{ℓ,ℓ'}` (5.15). -/
 theorem smartPathFieldKernel_pairFieldPartial {N M : ℕ} (c : ℝ) (w : ℝ → ℝ → ℝ) (t : ℝ)
     (ω : SmartPathDisorder N M) (k : Fin M) (x y : SmartPathState N M) :
     smartPathFieldKernel (pairFieldPartial c w) t ω k x y =
-      ((x.1.2 : ℤ) : ℝ) * ((y.1.2 : ℤ) : ℝ) * c ^ 2 *
-        ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k,
-          w (smartPathField t ω x k) (smartPathField t ω x k₂) *
-            w (smartPathField t ω y k) (smartPathField t ω y k₃) := by
+      c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k,
+        pairTripleKernel w t ω k k₂ k₃ x y := by
   calc smartPathFieldKernel (pairFieldPartial c w) t ω k x y
-      = ((x.1.2 : ℤ) : ℝ) * ((y.1.2 : ℤ) : ℝ) * c ^ 2 *
+      = c ^ 2 * (((x.1.2 : ℤ) : ℝ) * ((y.1.2 : ℤ) : ℝ) *
           ((∑ k₂ ∈ Finset.univ.erase k, w (smartPathField t ω x k) (smartPathField t ω x k₂)) *
             ∑ k₃ ∈ Finset.univ.erase k,
-              w (smartPathField t ω y k) (smartPathField t ω y k₃)) := by
+              w (smartPathField t ω y k) (smartPathField t ω y k₃))) := by
         rw [smartPathFieldKernel_eq_mul, pairFieldPartial_def, pairFieldPartial_def]
         ring
-    _ = _ := by rw [Finset.sum_mul_sum]
+    _ = _ := by
+        rw [Finset.sum_mul_sum]
+        simp only [Finset.mul_sum, pairTripleKernel_def]
+
+theorem abs_pairTripleKernel_le {N M : ℕ} {w : ℝ → ℝ → ℝ} {D : ℝ} (hw : ∀ x y, |w x y| ≤ D)
+    (t : ℝ) (ω : SmartPathDisorder N M) (k₁ k₂ k₃ : Fin M) (x y : SmartPathState N M) :
+    |pairTripleKernel w t ω k₁ k₂ k₃ x y| ≤ D ^ 2 := by
+  rw [pairTripleKernel_def, abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one,
+    one_mul, one_mul, abs_mul, sq]
+  exact mul_le_mul (hw _ _) (hw _ _) (abs_nonneg _) ((abs_nonneg _).trans (hw 0 0))
+
+theorem measurable_pairTripleKernel_joint {N M : ℕ} {w : ℝ → ℝ → ℝ} (hw : Measurable (uncurry w))
+    (t : ℝ) (k₁ k₂ k₃ : Fin M) :
+    Measurable fun p : SmartPathDisorder N M × (SmartPathState N M × SmartPathState N M) =>
+      pairTripleKernel w t p.1 k₁ k₂ k₃ p.2.1 p.2.2 := by
+  have hg (k : Fin M) := measurable_lastSpin_mul_partial (N := N) (k := k₁)
+    (V' := fun _ S => w (S k₁) (S k)) (hw.comp (f := fun S : Fin M → ℝ => (S k₁, S k))
+      ((measurable_pi_apply k₁).prodMk (measurable_pi_apply k))) t
+  have h1 := (hg k₂).comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd) :
+    Measurable fun p : SmartPathDisorder N M × (SmartPathState N M × SmartPathState N M) =>
+      (p.1, p.2.1))
+  have h2 := (hg k₃).comp (measurable_fst.prodMk (measurable_snd.comp measurable_snd) :
+    Measurable fun p : SmartPathDisorder N M × (SmartPathState N M × SmartPathState N M) =>
+      (p.1, p.2.2))
+  convert h1.mul h2 using 1
+  funext p
+  simp only [pairTripleKernel_def, Pi.mul_apply, Function.comp_apply]
+  ring
+
+/-- A permutation of the constraints permutes the indices of the triple term. -/
+theorem pairTripleKernel_perm {N M : ℕ} (w : ℝ → ℝ → ℝ) (t : ℝ) (π : Equiv.Perm (Fin M))
+    (ω : SmartPathDisorder N M) (k₁ k₂ k₃ : Fin M) (a b : SmartPathState N M) :
+    pairTripleKernel w t (smartPathDisorderPerm π ω) k₁ k₂ k₃ (smartPathStatePerm π a)
+        (smartPathStatePerm π b) = pairTripleKernel w t ω (π k₁) (π k₂) (π k₃) a b := by
+  simp only [pairTripleKernel_def, smartPathField_perm]
+  rfl
 
 /-- **Proposition 5.2.2.** For `0 < t < 1`, a two-body potential satisfying `PairPotential`, any
 coefficient `c` (the book's `1/N`), any finite law `Pold` of the old couplings, any variance `v` of
@@ -227,10 +290,10 @@ theorem integral_integral_pi_smartPathFieldEnergy_le_exp_mul {N M : ℕ} {R : Ty
   have hk (k : Fin M) := abs_integral_replicaPairAverage_tilted_le (E := smartPathFieldEnergy V s)
     hE hprob (P := smartPathDisorder Pold v) (U := fun ω => smartPathFieldKernel V' s ω k)
     (fun ω a b => abs_smartPathFieldKernel_le hu.abs_partial_le s ω k a b) hFm hFb
-    fun σ => hf0 _
   have hl := abs_integral_replicaPairAverage_tilted_le (E := smartPathFieldEnergy V s)
     hE hprob (P := smartPathDisorder Pold v) (U := fun _ => lastSpinKernel)
-    (fun _ a b => abs_lastSpinKernel_le a b) hFm hFb fun σ => hf0 _
+    (fun _ a b => abs_lastSpinKernel_le a b) hFm hFb
+  simp only [abs_of_nonneg (hf0 _)] at hk hl
   set g := ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
     ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V s ω))
     ∂smartPathDisorder Pold v

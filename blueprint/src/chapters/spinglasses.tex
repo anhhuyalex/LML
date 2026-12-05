@@ -1887,7 +1887,7 @@ uses that a principal submatrix of a positive semidefinite matrix is positive se
         SpinGlasses.tendsto_sum_pi_trunc,
         SpinGlasses.hasSum_prod_pi,
         SpinGlasses.sum_pi_subtype,
-        SpinGlasses.tendsto_finset_sum_exhaust,
+        Filter.tendsto_atTop_finset_of_monotone,
         SpinGlasses.inv_finset_sum_mul_le,
         SpinGlasses.sum_div_mul_pos,
         MeasureTheory.ae_summable_and_integrable_tsum_of_nonneg}
@@ -2479,7 +2479,7 @@ This is the hypothesis \texttt{hexch} of all statements below; no structure or d
 This is the form produced by mixtures of i.i.d.\ sequences (Lemma~\ref{lem:sg:mixture}) and used for the overlap array in Theorem~\ref{thm:sg:annealed-gram}.
 
 \begin{lemma}[Invariance along injections, Eq.~(1.84)]\label{lem:sg:subseq}
-  \lean{SpinGlasses.exists_equiv_comp_eq,
+  \lean{Equiv.Perm.exists_extending_pair,
         SpinGlasses.identDistrib_comp_of_exchangeable,
         SpinGlasses.identDistrib_subsequence_of_exchangeable}
   \leanok

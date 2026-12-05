@@ -129,4 +129,24 @@ theorem dilutedEnergy_eq_restrict_add [Fintype ι] (p : ℕ) (θ : T → (Fin p 
   · simp only [Function.comp_apply, orderEmbOfFin_restrictClause]
     rfl
 
+/-- The energy only sees the parameters `t I k` with `k < r I`. -/
+theorem dilutedEnergy_congr_param [Fintype ι] (p : ℕ) (θ : T → (Fin p → X) → ℝ)
+    (r : {I : Finset ι // I.card = p} → ℕ) {t t' : {I : Finset ι // I.card = p} → ℕ → T}
+    (h : ∀ I, ∀ k < r I, t I k = t' I k) (σ : ι → X) :
+    dilutedEnergy p θ r t σ = dilutedEnergy p θ r t' σ :=
+  sum_congr rfl fun I _ => sum_congr rfl fun k hk => by rw [h I k (mem_range.1 hk)]
+
+/-- The energy only sees the spins of the clauses that carry a term. -/
+theorem dilutedEnergy_congr_spin [Fintype ι] (p : ℕ) (θ : T → (Fin p → X) → ℝ)
+    (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
+    {σ σ' : ι → X} (h : ∀ I : {I : Finset ι // I.card = p}, r I ≠ 0 → ∀ j ∈ I.1, σ j = σ' j) :
+    dilutedEnergy p θ r t σ = dilutedEnergy p θ r t σ' := by
+  refine sum_congr rfl fun I _ => ?_
+  by_cases hI : r I = 0
+  · simp [hI]
+  refine sum_congr rfl fun k _ => ?_
+  congr 1
+  funext m
+  exact h I hI _ (orderEmbOfFin_mem _ _ m)
+
 end SpinGlasses

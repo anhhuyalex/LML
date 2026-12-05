@@ -1,0 +1,155 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.ProductMeasure
+
+/-!
+# The diluted SK model: the disorder
+
+The disorder of the diluted model is a family of i.i.d. random variables indexed by the clauses
+(the `p`-subsets of the sites); in Section 6.2 the variable of a clause is its count and the
+sequence of its parameters. This file provides the two facts about the disorder used by the cavity
+method.
+
+* Removing a set `A` of sites, the clauses that avoid `A` are the clauses of the remaining sites
+  (`restrictClauseEquiv`), so the expectation over the disorder splits into the expectation over
+  the clauses of the remaining sites and the expectation over the clauses that meet `A`
+  (`integral_pi_clause_eq_integral_integral`).
+* Unnormalized Gibbs integrals are measurable functions of the disorder
+  (`measurable_integral_mul_exp_dilutedEnergy`).
+
+## Main declarations
+
+* `SpinGlasses.restrictClauseEquiv`
+* `SpinGlasses.integral_pi_clause_eq_integral_integral`
+* `SpinGlasses.measurable_dilutedEnergy_uncurry`
+* `SpinGlasses.measurable_integral_mul_exp_dilutedEnergy`
+
+## References
+
+* [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Section 6.2.
+-/
+
+@[expose] public section
+
+open Finset MeasureTheory
+
+namespace SpinGlasses
+
+variable {ι : Type*} [LinearOrder ι]
+
+/-- The clauses of the sites outside `A` are the clauses of all sites that avoid `A`. -/
+noncomputable def restrictClauseEquiv (p : ℕ) (A : Finset ι) :
+    {J : Finset {j // j ∉ A} // J.card = p} ≃
+      {I : {I : Finset ι // I.card = p} // Disjoint I.1 A} :=
+  Equiv.ofBijective
+    (fun J => ⟨restrictClause A J, (disjoint_iff_exists_restrictClause A _).2 ⟨J, rfl⟩⟩)
+    ⟨fun _ _ h => restrictClause_injective A (congrArg Subtype.val h), fun I => by
+      obtain ⟨J, hJ⟩ := (disjoint_iff_exists_restrictClause A I.1).1 I.2
+      exact ⟨J, Subtype.ext hJ⟩⟩
+
+theorem restrictClauseEquiv_apply (p : ℕ) (A : Finset ι)
+    (J : {J : Finset {j // j ∉ A} // J.card = p}) :
+    (restrictClauseEquiv p A J).1 = restrictClause A J := rfl
+
+/-- The inverse of `restrictClauseEquiv` on a restricted clause. -/
+theorem restrictClauseEquiv_symm_apply (p : ℕ) (A : Finset ι)
+    (J : {J : Finset {j // j ∉ A} // J.card = p}) (h : Disjoint (restrictClause A J).1 A) :
+    (restrictClauseEquiv p A).symm ⟨restrictClause A J, h⟩ = J := by
+  rw [Equiv.symm_apply_eq]; rfl
+
+/-- Gluing two disorders and restricting to the clauses avoiding `A` recovers the first. -/
+theorem dite_disjoint_restrictClause (p : ℕ) (A : Finset ι) {B : Type*}
+    (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → B)
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B)
+    (J : {J : Finset {j // j ∉ A} // J.card = p}) :
+    (fun I : {I : Finset ι // I.card = p} => if h : Disjoint I.1 A then
+      ω₀ ((restrictClauseEquiv p A).symm ⟨I, h⟩) else ω₁ ⟨I, h⟩) (restrictClause A J) = ω₀ J := by
+  have h := (disjoint_iff_exists_restrictClause A (restrictClause A J)).2 ⟨J, rfl⟩
+  simp only [h, ↓reduceDIte, restrictClauseEquiv_symm_apply]
+
+/-- **Splitting the disorder along a set `A` of sites.** For a family of i.i.d. random variables
+indexed by the clauses, integrate first over the clauses that avoid `A`, relabelled as the clauses
+of the sites outside `A`, and then over the clauses that meet `A`. -/
+theorem integral_pi_clause_eq_integral_integral [Fintype ι] (p : ℕ) (A : Finset ι) {B : Type*}
+    [MeasurableSpace B] (μ : Measure B) [IsProbabilityMeasure μ] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {G : ({I : Finset ι // I.card = p} → B) → E}
+    (hG : Integrable G (Measure.pi fun _ => μ)) :
+    ∫ ω, G ω ∂Measure.pi (fun _ => μ) =
+      ∫ ω₁, ∫ ω₀, G (fun I => if h : Disjoint I.1 A then
+          ω₀ ((restrictClauseEquiv p A).symm ⟨I, h⟩) else ω₁ ⟨I, h⟩)
+        ∂Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ)
+        ∂Measure.pi (fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} => μ) := by
+  set e₁ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : {I : Finset ι // I.card = p} => B)
+    (fun I => Disjoint I.1 A)
+  have h₁ := measurePreserving_piEquivPiSubtypeProd (fun _ : {I : Finset ι // I.card = p} => μ)
+    (fun I => Disjoint I.1 A)
+  set e₂ := MeasurableEquiv.piCongrLeft (fun _ : {I : {I : Finset ι // I.card = p} //
+    Disjoint I.1 A} => B) (restrictClauseEquiv p A)
+  have h₂ := measurePreserving_piCongrLeft (fun _ : {I : {I : Finset ι // I.card = p} //
+    Disjoint I.1 A} => μ) (restrictClauseEquiv p A)
+  rw [← h₁.symm.integral_comp' (g := G)]
+  have hint : Integrable (fun z => G (e₁.symm z)) _ :=
+    (h₁.symm.integrable_comp_emb e₁.symm.measurableEmbedding).2 hG
+  rw [integral_prod_symm _ hint]
+  refine integral_congr_ae (ae_of_all _ fun ω₁ => ?_)
+  simp only
+  rw [← h₂.integral_comp' (g := fun x => G (e₁.symm (x, ω₁)))]
+  refine integral_congr_ae (ae_of_all _ fun ω₀ => ?_)
+  simp only
+  congr 1
+  funext I
+  by_cases h : Disjoint I.1 A
+  · simp [e₁, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, h,
+      MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
+  · simp [e₁, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, h]
+
+/-- The energy is jointly measurable in the counts, the parameters and the configuration. -/
+theorem measurable_dilutedEnergy_uncurry [Fintype ι] {T X : Type*} [MeasurableSpace T]
+    [MeasurableSpace X] (p : ℕ) {θ : T → (Fin p → X) → ℝ} (hθ : Measurable (Function.uncurry θ)) :
+    Measurable fun z : ({I : Finset ι // I.card = p} → ℕ) ×
+        (({I : Finset ι // I.card = p} → ℕ → T) × (ι → X)) =>
+      dilutedEnergy p θ z.1 z.2.1 z.2.2 := by
+  refine measurable_from_prod_countable_right fun r => ?_
+  simp only [dilutedEnergy]
+  refine Finset.measurable_sum _ fun I _ => Finset.measurable_sum _ fun k _ => ?_
+  have hf : Measurable fun y : ({I : Finset ι // I.card = p} → ℕ → T) × (ι → X) =>
+      (y.1 I k, y.2 ∘ I.1.orderEmbOfFin I.2) :=
+    ((measurable_pi_apply k).comp ((measurable_pi_apply I).comp measurable_fst)).prodMk
+      (measurable_pi_iff.2 fun m => (measurable_pi_apply _).comp measurable_snd)
+  exact hθ.comp hf
+
+/-- The unnormalized replica Gibbs integral is a measurable function of the disorder. -/
+theorem measurable_integral_mul_exp_dilutedEnergy [Fintype ι] {T X κ : Type*}
+    [MeasurableSpace T] [MeasurableSpace X] [Fintype κ] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (hθ : Measurable (Function.uncurry θ)) {F : (ι → κ → X) → ℝ} (hF : Measurable F)
+    (μ : Measure (ι → κ → X)) [SFinite μ] :
+    Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+      ∫ σ, F σ * Real.exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
+        fun j => σ j l) ∂μ := by
+  set Ω := {I : Finset ι // I.card = p} → ℕ × (ℕ → T)
+  have hz : ∀ l : κ, Measurable fun z : Ω × (ι → κ → X) =>
+      ((fun I => (z.1 I).1, (fun I => (z.1 I).2, fun j => z.2 j l)) :
+        ({I : Finset ι // I.card = p} → ℕ) ×
+          (({I : Finset ι // I.card = p} → ℕ → T) × (ι → X))) := fun l => by
+    refine Measurable.prodMk ?_ (Measurable.prodMk ?_ ?_)
+    · exact measurable_pi_iff.2 fun I => measurable_fst.comp ((measurable_pi_apply I).comp
+        measurable_fst)
+    · exact measurable_pi_iff.2 fun I => measurable_snd.comp ((measurable_pi_apply I).comp
+        measurable_fst)
+    · exact measurable_pi_iff.2 fun j => (measurable_pi_apply l).comp
+        ((measurable_pi_apply j).comp measurable_snd)
+  have hE : Measurable fun z : Ω × (ι → κ → X) => F z.2 * Real.exp (∑ l, dilutedEnergy p θ
+      (fun I => (z.1 I).1) (fun I => (z.1 I).2) fun j => z.2 j l) :=
+    (hF.comp measurable_snd).mul (Real.measurable_exp.comp (Finset.measurable_sum _
+      fun l _ => (measurable_dilutedEnergy_uncurry p hθ).comp (hz l)))
+  exact (hE.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable
+
+end SpinGlasses

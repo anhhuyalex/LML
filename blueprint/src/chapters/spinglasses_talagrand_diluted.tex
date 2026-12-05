@@ -256,24 +256,68 @@ Banach-space form and $(n+1)^k\le2^{k-1}(n^k+1)$.
 \begin{corollary}[Generating function]\label{cor:sg-tal:diluted-poisson-pgf}
   \lean{ProbabilityTheory.hasSum_pow_poissonMeasure, ProbabilityTheory.integrable_pow_poissonMeasure,
     ProbabilityTheory.integral_pow_poissonMeasure,
-    ProbabilityTheory.integral_mul_pow_sub_one_poissonMeasure}
+    ProbabilityTheory.integral_mul_pow_sub_one_poissonMeasure,
+    ProbabilityTheory.integrable_mul_pow_sub_one_poissonMeasure,
+    ProbabilityTheory.integral_sq_mul_pow_sub_one_poissonMeasure}
   \leanok
   \uses{lem:sg-tal:diluted-chen-stein}
 \talsource{Not stated in the book; planned for the Poisson-mean derivatives of Section~6.5}
 Let $r$ have law $\mathrm{Po}(\lambda)$ and $x\in\mathbb R$. Then
-$\mathrm Ex^r=e^{\lambda(x-1)}$ and $\mathrm E\,rx^{r-1}=\lambda e^{\lambda(x-1)}$.
+$\mathrm Ex^r=e^{\lambda(x-1)}$, $\mathrm E\,rx^{r-1}=\lambda e^{\lambda(x-1)}$ and
+$\mathrm E\,r^2x^{r-1}=\lambda(1+\lambda x)e^{\lambda(x-1)}$.
 \end{corollary}
 
 \begin{proof}
 $\sum_n e^{-\lambda}(\lambda x)^n/n!=e^{-\lambda}e^{\lambda x}$. The second identity is
-Lemma~\ref{lem:sg-tal:diluted-chen-stein} with $f(n)=x^{n-1}$.
+Lemma~\ref{lem:sg-tal:diluted-chen-stein} with $f(n)=x^{n-1}$. For the third, the same lemma with
+$f(n)=nx^{n-1}$ gives $\mathrm E\,r^2x^{r-1}=\lambda\mathrm E(r+1)x^r
+=\lambda(x\,\mathrm E\,rx^{r-1}+\mathrm Ex^r)$.
+\end{proof}
+
+\begin{lemma}[Compound Poisson expectations]\label{lem:sg-tal:diluted-compound-poisson}
+  \lean{ProbabilityTheory.lintegral_prod_infinitePi, ProbabilityTheory.lintegral_fintype_prod_pi,
+    ProbabilityTheory.lintegral_prod_infinitePi_const,
+    ProbabilityTheory.lintegral_prod_mul_sum_infinitePi_const,
+    ProbabilityTheory.lintegral_comp_sum_pi_poissonMeasure,
+    ProbabilityTheory.lintegral_mul_prod_pi_poisson_infinitePi,
+    ProbabilityTheory.lintegral_mul_prod_mul_sum_pi_poisson_infinitePi,
+    ProbabilityTheory.measure_exists_count_ne_zero_le}
+  \leanok
+  \uses{cor:sg-tal:diluted-poisson-pgf}
+\talsource{Used without comment in the proof of Proposition~6.2.6, (6.37)--(6.40)}
+Let $M$ be a finite set and, for each $C\in M$, let $(r_C,(t_{C,k})_{k\ge0})$ be independent, with
+$r_C$ of law $\mathrm{Po}(\lambda_C)$ and the $t_{C,k}$ i.i.d.\ of law $\nu$, independent of $r_C$.
+Write $\Lambda=\sum_C\lambda_C$ and $R=\sum_Cr_C$. For measurable $F:\mathbb N\to[0,\infty]$ and
+$h,g\ge0$,
+\[
+  \mathrm E\Big[F(R)\prod_C\prod_{k<r_C}h(t_{C,k})\Big]=\mathrm E_{m\sim\mathrm{Po}(\Lambda)}
+    \Big[F(m)\Big(\int h\,\mathrm d\nu\Big)^m\Big],
+\]
+\[
+  \mathrm E\Big[F(R)\prod_C\prod_{k<r_C}h(t_{C,k})\sum_C\sum_{k<r_C}g(t_{C,k})\Big]
+  =\mathrm E_{m\sim\mathrm{Po}(\Lambda)}\Big[F(m)\,m\int hg\,\mathrm d\nu
+    \Big(\int h\,\mathrm d\nu\Big)^{m-1}\Big].
+\]
+Moreover, for any $\mathcal C\subseteq M$, $\mathrm P(\exists C\in\mathcal C,\ r_C\neq0)\le
+\sum_{C\in\mathcal C}\lambda_C$.
+\end{lemma}
+
+\begin{proof}
+Condition on the counts. Given $r$, the products over the independent marks factor (Tonelli and
+independence of the coordinates of a product measure), giving $(\int h)^{R}$, and in the second
+identity $R\int hg(\int h)^{R-1}$. A function of $R$ alone is then integrated against the law of
+$R$, which is $\mathrm{Po}(\Lambda)$ because a finite sum of independent Poisson variables is
+Poisson. The last claim is a union bound with $\mathrm P(r_C\neq0)\le\mathrm Er_C=\lambda_C$.
 \end{proof}
 
 \begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-poisson}
 The book quotes (A.64) without proof. The Lean development derives everything from the
 Chen--Stein identity, which is also what Section~6.5 uses directly. The statements are for the
 Poisson law on $\mathbb N$. Mathlib's cast version $\mathrm{Po}(R,\lambda)$ on a semiring $R$ is
-not used, because no caller needs it.
+not used, because no caller needs it. The compound Poisson identities are stated in
+$[0,\infty]$ (lower Lebesgue integrals), so they need no integrability hypotheses; the product
+identities hold for any family of probability spaces (\texttt{Measure.pi} and
+\texttt{Measure.infinitePi}).
 \end{remark}
 
 \section{Averages with prescribed means (Talagrand Lemmas 6.3.2 and 6.3.3)}\label{sec:sg-tal:diluted-averages}
@@ -646,3 +690,60 @@ supremum). Lemma~6.2.5 holds for any energy, so it is stated for a general count
 is applied to the cavity energy.
 \end{remark}
 
+\begin{lemma}[Splitting the disorder]\label{lem:sg-tal:diluted-disorder-split}
+  \lean{SpinGlasses.restrictClauseEquiv, SpinGlasses.restrictClauseEquiv_apply,
+    SpinGlasses.integral_pi_clause_eq_integral_integral,
+    SpinGlasses.measurable_dilutedEnergy_uncurry,
+    SpinGlasses.measurable_integral_mul_exp_dilutedEnergy}
+  \leanok
+  \uses{lem:sg-tal:diluted-cavity-decomposition}
+\talsource{Section~6.2, the independence used in (6.21) and (6.37)}
+Let $A$ be a set of sites. The clauses (the $p$-subsets of the sites) that avoid $A$ are in
+bijection with the clauses of the sites outside $A$. Consequently, for i.i.d.\ variables
+$(\omega_I)$ indexed by the clauses and an integrable $G$,
+\[
+  \mathrm EG(\omega)=\mathrm E_{\omega_1}\mathrm E_{\omega_0}\,G(\omega_0\sqcup\omega_1),
+\]
+where $\omega_0$ is indexed by the clauses of the sites outside $A$ and $\omega_1$ by the clauses
+that meet $A$. When $\omega_I=(r_I,(t_{I,k})_k)$ is the disorder of the diluted model, the
+unnormalized Gibbs integral $\int f\exp(\sum_\ell-H(\sigma^\ell))$ is a measurable function of
+$\omega$, for measurable $f$ and jointly measurable $\theta$.
+\end{lemma}
+
+\begin{proof}
+Split the index set of the product measure into the two groups of clauses and apply Fubini; the
+first group is relabelled by the bijection, which preserves the product measure. Measurability:
+the energy is a finite sum of measurable functions of finitely many coordinates of
+$(r,t,\sigma)$ (with $r$ in a countable space), and the integral of a jointly measurable function
+in a product is measurable in the remaining variable.
+\end{proof}
+
+\begin{lemma}[The rare event (6.25)]\label{lem:sg-tal:diluted-rare-event}
+  \lean{SpinGlasses.card_filter_subset_clause_le,
+    SpinGlasses.measure_exists_clause_ne_zero_not_disjoint_le}
+  \leanok
+  \uses{lem:sg-tal:diluted-compound-poisson}
+\talsource{Section~6.2, (6.25)}
+Among the $p$-subsets of $N$ sites, at most $\binom{N-|t|}{p-|t|}$ contain a given set $t$. Let
+the counts $r_I$ of the clauses $I\ni i$ be independent with law $\mathrm{Po}(\lambda)$. Then the
+probability that some clause $I\ni i$ with $r_I\neq0$ meets $K\setminus\{i\}$ is at most
+$\lambda\,|K\setminus\{i\}|\binom{N-2}{p-2}$.
+\end{lemma}
+
+\begin{proof}
+By the union bound of Lemma~\ref{lem:sg-tal:diluted-compound-poisson}, the probability is at most
+$\lambda$ times the number of clauses through $i$ that meet $K\setminus\{i\}$. Each such clause
+contains $\{i,j\}$ for some $j\in K\setminus\{i\}$, and at most $\binom{N-2}{p-2}$ clauses contain
+a given pair.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-rare-event}
+The book uses two exceptional events: $\Omega_1$ (two terms through $i$ share a further site, or
+a term through $i$ meets $K$) and $\Omega_2$ (some site appears in two terms through $i$). In the
+per-clause formulation, Lemma~\ref{lem:sg-tal:diluted-lemma-6-2-5} is stated for any set of
+sites, with $S_j$ collecting all the terms through $j$, so overlapping terms cause no difficulty:
+$\sum_{j\in J}S_j\le(p-1)\sum_uS_u$ and $|J|\le(p-1)r$ hold regardless. Only the event that a term
+through $i$ meets $K\setminus\{i\}$ is removed, because on it the observable is not
+decoupled from the new spins. With $\gamma=\lambda\binom{N-1}{p-1}$, the bound reads
+$|K\setminus\{i\}|(p-1)\gamma/(N-1)$.
+\end{remark}

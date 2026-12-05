@@ -1090,39 +1090,21 @@ theorem integral_smartPathFieldDeriv_mul_deriv_constraint
       measurable_fst.comp ((measurable_pi_apply r).comp measurable_snd))
   have hlast := integral_smartPathFieldDeriv_mul_deriv_last ht hu v ℓ hfJ_m (fun _ a => hCf _)
   dsimp only [fJ] at hlast
-  -- Relate row `k` to `Fin.last M` via `smartPathDisorderSwap` and `smartPathStateSwap`.
-  have hP_swap : MeasurePreserving (smartPathDisorderSwap (N := N) k (Fin.last M)) P P :=
-    measurePreserving_smartPathDisorderSwap v k (Fin.last M)
-      (measurePreserving_pi_comp_injective
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-        (Equiv.swap k (Fin.last M)).injective).map_eq
-  have hμ_prob (ω : SmartPathDisorder N (M + 1)) : IsProbabilityMeasure (μ ω) :=
-    isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable (fun x => hu.le x) ω t
-  have hμ_swap (ω : SmartPathDisorder N (M + 1)) :
-      μ (smartPathDisorderSwap k (Fin.last M) ω) =
-        (μ ω).map (smartPathStateSwap k (Fin.last M)) :=
-    tilted_swap t k (Fin.last M)
-      (measurePreserving_smartPathStateSwap k (Fin.last M)) ω
-  -- Helper to swap any replica integral!
+  -- Relate row `k` to `Fin.last M` by the constraint swap `k ↔ Fin.last M`.
   have hswap_int {ι : Type uJ} [Fintype ι]
-      (H : SmartPathDisorder N (M + 1) → (ι → SmartPathState N (M + 1)) → ℝ)
-      (hHm : Measurable fun p : SmartPathDisorder N (M + 1) × (ι → SmartPathState N (M + 1)) =>
-        H p.1 p.2)
-      (H' : SmartPathDisorder N (M + 1) → (ι → SmartPathState N (M + 1)) → ℝ)
-      (hH_eq : ∀ ω σ, H (smartPathDisorderSwap k (Fin.last M) ω)
-        (fun r => smartPathStateSwap k (Fin.last M) (σ r)) = H' ω σ) :
+      {H H' : SmartPathDisorder N (M + 1) → (ι → SmartPathState N (M + 1)) → ℝ}
+      (hH_eq : ∀ ω σ, H (smartPathDisorderPerm (Equiv.swap k (Fin.last M)) ω)
+        (fun r => smartPathStatePerm (Equiv.swap k (Fin.last M)) (σ r)) = H' ω σ) :
       ∫ ω, ∫ σ : ι → SmartPathState N (M + 1), H ω σ ∂(Measure.pi fun _ : ι => μ ω) ∂P =
-      ∫ ω, ∫ σ : ι → SmartPathState N (M + 1), H' ω σ ∂(Measure.pi fun _ : ι => μ ω) ∂P := by
-    let I (ω : SmartPathDisorder N (M + 1)) :=
-      ∫ σ : ι → SmartPathState N (M + 1), H ω σ ∂(Measure.pi fun _ : ι => μ ω)
-    have hIm : Measurable I := measurable_integral_pi_tilted
-      (measurable_smartPathEnergy hu.measurable t) hHm
-    rw [← hP_swap.integral_comp_of_aestronglyMeasurable hIm.aestronglyMeasurable]
-    refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    dsimp only [I]
-    rw [hμ_swap ω, integral_pi_map_equiv (μ ω) (smartPathStateSwap k (Fin.last M))]
-    exact integral_congr_ae (ae_of_all _ fun σ => hH_eq ω σ)
-  -- Apply hswap_int to LHS, RHS j, and RHS fresh of `hlast`!
+      ∫ ω, ∫ σ : ι → SmartPathState N (M + 1), H' ω σ ∂(Measure.pi fun _ : ι => μ ω) ∂P :=
+    integral_integral_pi_tilted_smartPathPerm _
+      (measurePreserving_smartPathDisorderPerm v _ (map_comp_perm_pi_eq _ _))
+      (measurePreserving_smartPathStatePerm _) (smartPathEnergy_perm u t _) hH_eq
+  have hfl (x : SmartPathState N (M + 1)) (ω : SmartPathDisorder N (M + 1)) :
+      smartPathField t (smartPathDisorderPerm (Equiv.swap k (Fin.last M)) ω)
+        (smartPathStatePerm (Equiv.swap k (Fin.last M)) x) (Fin.last M) =
+        smartPathField t ω x k := by
+    rw [smartPathField_perm, Equiv.swap_apply_right]
   have h1 :
       (∫ ω, ∫ σ : J → SmartPathState N (M + 1),
         f (fun r => (σ r).1) *
@@ -1134,26 +1116,10 @@ theorem integral_smartPathFieldDeriv_mul_deriv_constraint
       ∫ ω, ∫ σ : J → SmartPathState N (M + 1),
         f (fun r => (σ r).1) * S' ω (σ ℓ) * deriv u (smartPathField t ω (σ ℓ) k)
         ∂(Measure.pi fun _ : J => μ ω) ∂P := by
-    refine hswap_int _ ?_ _ fun ω σ => ?_
-    · have hf1 : Measurable fun p : SmartPathDisorder N (M + 1) × (J → SmartPathState N (M + 1)) =>
-          f (fun r => (p.2 r).1) :=
-        (measurable_of_finite f).comp (measurable_pi_iff.2 fun r =>
-          measurable_fst.comp ((measurable_pi_apply r).comp measurable_snd))
-      have hpℓ : Measurable fun p : SmartPathDisorder N (M + 1) × (J → SmartPathState N (M + 1)) =>
-          (p.1, p.2 ℓ) :=
-        measurable_fst.prodMk ((measurable_pi_apply ℓ).comp measurable_snd)
-      have hfl := (measurable_smartPathField (N := N) (M := M + 1) t (Fin.last M)).comp hpℓ
-      have hS'm : Measurable fun p : SmartPathDisorder N (M + 1) × (J → SmartPathState N (M + 1)) =>
-          (1 / (2 * Real.sqrt (N + 1 : ℕ))) *
-            (p.1.1.2 (Fin.last M) * (((p.2 ℓ).1.2 : ℤ) : ℝ) / Real.sqrt t -
-              (p.2 ℓ).2 (Fin.last M) / Real.sqrt (1 - t)) := by fun_prop
-      exact (hf1.mul hS'm).mul ((measurable_deriv u).comp hfl)
-    · have hfl := smartPathField_swap t k (Fin.last M) ω
-        (smartPathStateSwap k (Fin.last M) (σ ℓ)) (Fin.last M)
-      rw [smartPathStateSwap_swap, Equiv.swap_apply_right] at hfl
-      dsimp only
-      rw [hfl]
-      simp [S', smartPathDisorderSwap, smartPathStateSwap_apply]
+    refine hswap_int fun ω σ => ?_
+    dsimp only
+    rw [hfl]
+    simp [S', smartPathDisorderPerm_apply, smartPathStatePerm_apply]
   have h2 (j : J) :
       (∫ ω, ∫ σ : J → SmartPathState N (M + 1),
         f (fun r => (σ r).1) * (((σ ℓ).1.2 : ℤ) : ℝ) * (((σ j).1.2 : ℤ) : ℝ) *
@@ -1164,29 +1130,10 @@ theorem integral_smartPathFieldDeriv_mul_deriv_constraint
         f (fun r => (σ r).1) * (((σ ℓ).1.2 : ℤ) : ℝ) * (((σ j).1.2 : ℤ) : ℝ) *
           deriv u (smartPathField t ω (σ ℓ) k) * deriv u (smartPathField t ω (σ j) k)
         ∂(Measure.pi fun _ : J => μ ω) ∂P := by
-    refine hswap_int _ ?_ _ fun ω σ => ?_
-    · have hf1 : Measurable fun p : SmartPathDisorder N (M + 1) × (J → SmartPathState N (M + 1)) =>
-          f (fun r => (p.2 r).1) :=
-        (measurable_of_finite f).comp (measurable_pi_iff.2 fun r =>
-          measurable_fst.comp ((measurable_pi_apply r).comp measurable_snd))
-      have hp (r : J) :
-          Measurable fun p : SmartPathDisorder N (M + 1) × (J → SmartPathState N (M + 1)) =>
-            (p.1, p.2 r) :=
-        measurable_fst.prodMk ((measurable_pi_apply r).comp measurable_snd)
-      have hfl (r : J) := (measurable_smartPathField (N := N) (M := M + 1) t (Fin.last M)).comp
-        (hp r)
-      have hdu := measurable_deriv u
-      fun_prop
-    · have hfl (r : J) : smartPathField t (smartPathDisorderSwap k (Fin.last M) ω)
-          (smartPathStateSwap k (Fin.last M) (σ r)) (Fin.last M) =
-          smartPathField t ω (σ r) k := by
-        have h := smartPathField_swap t k (Fin.last M) ω
-          (smartPathStateSwap k (Fin.last M) (σ r)) (Fin.last M)
-        rw [smartPathStateSwap_swap, Equiv.swap_apply_right] at h
-        exact h
-      dsimp only
-      rw [hfl ℓ, hfl j]
-      simp [smartPathStateSwap_apply]
+    refine hswap_int fun ω σ => ?_
+    dsimp only
+    rw [hfl, hfl]
+    rfl
   have h3 :
       (∫ ω, ∫ σ : Option J → SmartPathState N (M + 1),
         f (fun r => (σ (some r)).1) *
@@ -1200,30 +1147,10 @@ theorem integral_smartPathFieldDeriv_mul_deriv_constraint
           deriv u (smartPathField t ω (σ (some ℓ)) k) *
           deriv u (smartPathField t ω (σ none) k)
         ∂(Measure.pi fun _ : Option J => μ ω) ∂P := by
-    refine hswap_int _ ?_ _ fun ω σ => ?_
-    · have hf1 :
-          Measurable fun p : SmartPathDisorder N (M + 1) × (Option J → SmartPathState N (M + 1)) =>
-            f (fun r => (p.2 (some r)).1) :=
-        (measurable_of_finite f).comp (measurable_pi_iff.2 fun r =>
-          measurable_fst.comp ((measurable_pi_apply (some r)).comp measurable_snd))
-      have hp (r : Option J) :
-          Measurable fun p : SmartPathDisorder N (M + 1) × (Option J → SmartPathState N (M + 1)) =>
-            (p.1, p.2 r) :=
-        measurable_fst.prodMk ((measurable_pi_apply r).comp measurable_snd)
-      have hfl (r : Option J) :=
-        (measurable_smartPathField (N := N) (M := M + 1) t (Fin.last M)).comp (hp r)
-      have hdu := measurable_deriv u
-      fun_prop
-    · have hfl (r : Option J) : smartPathField t (smartPathDisorderSwap k (Fin.last M) ω)
-          (smartPathStateSwap k (Fin.last M) (σ r)) (Fin.last M) =
-          smartPathField t ω (σ r) k := by
-        have h := smartPathField_swap t k (Fin.last M) ω
-          (smartPathStateSwap k (Fin.last M) (σ r)) (Fin.last M)
-        rw [smartPathStateSwap_swap, Equiv.swap_apply_right] at h
-        exact h
-      dsimp only
-      rw [hfl (some ℓ), hfl none]
-      simp [smartPathStateSwap_apply]
+    refine hswap_int fun ω σ => ?_
+    dsimp only
+    rw [hfl, hfl]
+    rfl
   rw [← h1, ← Finset.sum_congr rfl fun j _ => h2 j, ← h3]
   exact hlast
 

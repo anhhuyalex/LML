@@ -65,6 +65,14 @@ theorem sum_erase_eq_sum_ite {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCo
   rw [Finset.sum_ite, Finset.sum_const_zero, zero_add]
   exact Finset.sum_congr (by ext; simp [eq_comm]) fun _ _ => rfl
 
+/-- Reindexing a sum over all indices but one by a permutation. -/
+theorem sum_erase_comp_equiv {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid M]
+    (e : ι ≃ ι) (g : ι → M) (a : ι) :
+    ∑ b ∈ Finset.univ.erase a, g (e b) = ∑ b ∈ Finset.univ.erase (e a), g b := by
+  simp only [sum_erase_eq_sum_ite]
+  rw [← Equiv.sum_comp e fun b => if e a = b then 0 else g b]
+  simp only [e.apply_eq_iff_eq]
+
 /-- Strictly ordered pairs, as a filtered finite sum or a sum over the subtype. -/
 theorem sum_filter_lt_eq_sum_subtype {ι M : Type*} [Fintype ι] [LinearOrder ι] [AddCommMonoid M]
     (f : ι × ι → M) :

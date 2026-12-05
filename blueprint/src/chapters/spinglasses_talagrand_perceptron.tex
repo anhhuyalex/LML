@@ -1516,7 +1516,14 @@ $-\frac1{2\sqrt{1-t}}\cdot 2\sqrt{1-t}=-1$ gives the claim.
         SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path_ibp,
         SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path_exchangeable,
         SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path_gaussian_rows,
-        SpinGlasses.integral_replicaPairAverage_swap}
+        SpinGlasses.integral_replicaPairAverage_swap,
+        SpinGlasses.smartPathStatePerm,
+        SpinGlasses.smartPathDisorderPerm,
+        SpinGlasses.smartPathField_perm,
+        SpinGlasses.smartPathFieldEnergy_perm,
+        SpinGlasses.integral_integral_pi_tilted_smartPathPerm,
+        SpinGlasses.integral_replicaPairAverage_smartPathPerm,
+        SpinGlasses.integral_replicaDiff_smartPathPerm}
   \leanok
   \uses{thm:sg-tal:perceptron-derivative-three-terms,thm:sg-tal:perceptron-last-field-ibp}
 \talsource{Proposition~2.2.3, Eqs.~(2.23)--(2.25)}
@@ -3049,8 +3056,9 @@ $\varepsilon_\ell\varepsilon_j/(2(N+1))$ (\texttt{stein\_cavity\_last\_constrain
 Gaussian first moments of $|a_M|$ and $|\xi_M^\ell|$) yields~(1) (\texttt{integral\_smartPathFieldDeriv\_mul\_deriv\_last}).
 
 \emph{Step 3 (arbitrary row $k$ and recovery of term I).} For spin-only $f$ ($|f|\le C_f$ automatic by finiteness), swapping row $k$ with
-\texttt{Fin.last M} via \texttt{smartPathDisorderSwap} and \texttt{smartPathStateSwap} preserves the Gaussian product law and transports~(1)
-to row $k$ (\texttt{integral\_smartPathFieldDeriv\_mul\_deriv\_constraint}). Finally, substituting~(1) for $J=R$ and for $(J,\ell)=(\mathrm{Option}\,R,\mathrm{none})$,
+\texttt{Fin.last M} (the permutation actions \texttt{smartPathDisorderPerm} and \texttt{smartPathStatePerm} at
+\texttt{Equiv.swap k (Fin.last M)}) preserves the Gaussian product law and transports~(1) to row $k$
+(\texttt{integral\_integral\_pi\_tilted\_smartPathPerm}) (\texttt{integral\_smartPathFieldDeriv\_mul\_deriv\_constraint}). Finally, substituting~(1) for $J=R$ and for $(J,\ell)=(\mathrm{Option}\,R,\mathrm{none})$,
 lifting all terms to $\mathrm{Option}(\mathrm{Option}\,R)$ by \texttt{integral\_pi\_comp\_injective}, and rewriting the off-diagonal sum over ordered
 pairs $p_1<p_2$ by symmetry of $U_M$ (\texttt{sum\_sum\_offDiag\_eq\_two\_sum\_lt}) gives~(3) (\texttt{smartPath\_one\_step\_recovery\_last});
 multiplying by $M+1$ produces $\alpha=(M+1)/(N+1)$ times the expected pair average, i.e.\ term~$\mathrm{I}$ of (2.23)--(2.24).

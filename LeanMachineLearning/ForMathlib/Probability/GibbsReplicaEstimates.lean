@@ -406,26 +406,64 @@ theorem abs_replicaPairAverage_le_integral_abs {α R : Type*} [MeasurableSpace �
   exact mul_le_mul_of_nonneg_right (abs_replicaPairCombination_le hU τ) (abs_nonneg _)
 
 /-- **Environment-averaged first-moment bound for `replicaPairAverage`.** For Gibbs measures
-`μ.tilted (E ω)`, a kernel bounded by `K` and a nonnegative bounded observable `F`,
-`|∫ ⟨F pd(U ω)⟩ dP| ≤ 2 |R|² K ∫ ⟨F⟩ dP`. -/
+`μ.tilted (E ω)`, a kernel bounded by `K` and a bounded observable `F`,
+`|∫ ⟨F pd(U ω)⟩ dP| ≤ 2 |R|² K ∫ ⟨|F|⟩ dP`. -/
 theorem abs_integral_replicaPairAverage_tilted_le {α Ω R : Type*} [MeasurableSpace α]
     [MeasurableSpace Ω] [Fintype R] [LinearOrder R] {μ : Measure α} [IsFiniteMeasure μ]
     {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
     (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
     {U : Ω → α → α → ℝ} {K : ℝ} (hKb : ∀ ω a b, |U ω a b| ≤ K) {F : (R → α) → ℝ}
-    (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) (hF0 : ∀ σ, 0 ≤ F σ) :
+    (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) :
     |∫ ω, replicaPairAverage (μ.tilted (E ω)) F (U ω) ∂P| ≤
       2 * (Fintype.card R : ℝ) ^ 2 * K *
-        ∫ ω, ∫ σ, F σ ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P := by
+        ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P := by
   rw [← integral_const_mul]
   refine abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
     (ae_of_all _ fun _ => abs_nonneg _) ((integrable_integral_pi_tilted hE hprob
-      (G := fun _ σ => F σ) (hF.comp measurable_snd) fun _ σ => hFb σ).const_mul _)
+      (G := fun _ σ => |F σ|) ((continuous_abs.measurable.comp hF).comp measurable_snd)
+      fun _ σ => by simpa using hFb σ).const_mul _)
     (ae_of_all _ fun ω => ?_))
   have := hprob ω
-  refine (abs_replicaPairAverage_le_integral_abs _ (integrable_of_measurable_bound hF hFb)
-    (hKb ω)).trans_eq ?_
-  simp_rw [abs_of_nonneg (hF0 _)]
+  exact abs_replicaPairAverage_le_integral_abs _ (integrable_of_measurable_bound hF hFb) (hKb ω)
+
+/-- The pair combination of a jointly measurable kernel is measurable. -/
+theorem measurable_replicaPairCombination {α R : Type*} [MeasurableSpace α] [Fintype R]
+    [LinearOrder R] {U : α → α → ℝ} (hU : Measurable (Function.uncurry U)) :
+    Measurable (replicaPairCombination (R := R) U) := by
+  have hu (i j : Option (Option R)) : Measurable fun τ : Option (Option R) → α => U (τ i) (τ j) :=
+    hU.comp (f := fun τ : Option (Option R) → α => (τ i, τ j))
+      ((measurable_pi_apply i).prodMk (measurable_pi_apply j))
+  change Measurable fun τ => replicaPairCombination U τ
+  simp only [replicaPairCombination_eq]
+  exact ((Finset.measurable_sum _ fun p _ => hu _ _).sub
+    ((Finset.measurable_sum _ fun r _ => hu _ _).const_mul _)).add ((hu _ _).const_mul _)
+
+/-- The pair average is homogeneous in the kernel. -/
+theorem replicaPairAverage_const_mul {α R : Type*} [MeasurableSpace α] [Fintype R]
+    [LinearOrder R] (ν : Measure α) (F : (R → α) → ℝ) (c : ℝ) (U : α → α → ℝ) :
+    replicaPairAverage ν F (fun a b => c * U a b) = c * replicaPairAverage ν F U := by
+  simp only [replicaPairAverage_eq, replicaPairCombination_const_mul, ← integral_const_mul]
+  congr 1
+  funext τ
+  ring
+
+/-- The pair average is additive over a finite family of bounded measurable kernels, for a
+bounded measurable observable under a probability law. -/
+theorem replicaPairAverage_finset_sum {α R ι : Type*} [MeasurableSpace α] [Fintype R]
+    [LinearOrder R] (ν : Measure α) [IsProbabilityMeasure ν] {F : (R → α) → ℝ}
+    (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) (s : Finset ι) {U : ι → α → α → ℝ}
+    (hU : ∀ k ∈ s, Measurable (Function.uncurry (U k))) {K : ℝ}
+    (hUb : ∀ k ∈ s, ∀ a b, |U k a b| ≤ K) :
+    replicaPairAverage ν F (fun a b => ∑ k ∈ s, U k a b) =
+      ∑ k ∈ s, replicaPairAverage ν F (U k) := by
+  simp only [replicaPairAverage_eq, replicaPairCombination_finset_sum, Finset.mul_sum]
+  refine integral_finsetSum _ fun k hk => integrable_of_measurable_bound
+    ((hF.comp (measurable_pi_iff.2 fun r => measurable_pi_apply _)).mul
+      (measurable_replicaPairCombination (hU k hk))) (M := C * (2 * (Fintype.card R) ^ 2 * K))
+    fun τ => ?_
+  rw [abs_mul]
+  exact mul_le_mul (hFb _) (abs_replicaPairCombination_le (hUb k hk) τ) (abs_nonneg _)
+    ((abs_nonneg _).trans (hFb fun r => τ (some (some r))))
 
 end Bounds
 

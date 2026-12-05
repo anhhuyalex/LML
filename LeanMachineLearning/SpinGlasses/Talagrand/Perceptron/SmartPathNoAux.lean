@@ -199,16 +199,15 @@ theorem replicaDiff_diag_noAux_eq_spin {R : Type*} [Fintype R] {u : ℝ → ℝ}
   simp only [smartPathEnergy_zero_aux, smartPathField_zero_aux] at this
   exact this
 
-/-- The swap of the auxiliary coordinates preserves the auxiliary-free base law. -/
-theorem measurePreserving_smartPathStateSwap_noAux (i j : Fin M) :
-    MeasurePreserving (smartPathStateSwap (N := N) i j) (smartPathBaseNoAux N M)
+/-- A permutation of the auxiliary coordinates preserves the auxiliary-free base law. -/
+theorem measurePreserving_smartPathStatePerm_noAux (π : Equiv.Perm (Fin M)) :
+    MeasurePreserving (smartPathStatePerm (N := N) π) (smartPathBaseNoAux N M)
       (smartPathBaseNoAux N M) := by
-  have hm : Measurable (fun ξ : Fin M → ℝ => fun l => ξ (Equiv.swap i j l)) :=
+  have hm : Measurable (fun ξ : Fin M → ℝ => fun l => ξ (π l)) :=
     measurable_pi_iff.2 fun l => measurable_pi_apply _
-  have h : MeasurePreserving (fun ξ : Fin M → ℝ => fun l => ξ (Equiv.swap i j l))
+  have h : MeasurePreserving (fun ξ : Fin M → ℝ => fun l => ξ (π l))
       (Measure.dirac (0 : Fin M → ℝ)) (Measure.dirac (0 : Fin M → ℝ)) :=
-    ⟨hm, Measure.map_dirac (f := fun ξ : Fin M → ℝ => fun l => ξ (Equiv.swap i j l))
-      (0 : Fin M → ℝ)⟩
+    ⟨hm, Measure.map_dirac (f := fun ξ : Fin M → ℝ => fun l => ξ (π l)) (0 : Fin M → ℝ)⟩
   exact (MeasurePreserving.id (Measure.count : Measure (PerceptronSpin N))).prod h
 
 /-- **Spin transfer for the `k`-th potential-kernel pair average.** -/
@@ -310,9 +309,8 @@ theorem hasDerivAt_integral_integral_pi_perceptron_smart_path_noAux_exchangeable
       ∫ ω, replicaPairAverage
       (Measure.count.tilted (fun a => smartPathEnergyNoAux u t ω (a, 0))) f
       (smartPathPotentialKernelNoAux u t ω j₀) ∂(smartPathDisorder Pold v) := by
-    have := integral_replicaPairAverage_swap (μ := smartPathBaseNoAux N M) (t := t)
-      hu.toSmartPathPotential v k j₀
-      (measurePreserving_smartPathStateSwap_noAux k j₀) (hPold k) f j₀
+    have := integral_replicaPairAverage_swap (μ := smartPathBaseNoAux N M) (t := t) (u := u)
+      v k j₀ (measurePreserving_smartPathStatePerm_noAux _) (hPold k) f j₀
     simpa only [Equiv.swap_apply_right, replicaPairAverage_potentialKernel_noAux_eq_spin hm hD t]
       using this
   have hd (k : Fin M) : ∫ ω, replicaDiff
@@ -322,8 +320,8 @@ theorem hasDerivAt_integral_integral_pi_perceptron_smart_path_noAux_exchangeable
       ∫ ω, replicaDiff (Measure.count.tilted (fun a => smartPathEnergyNoAux u t ω (a, 0))) f
       (fun a => deriv (deriv u) (smartPathFieldNoAux t ω (a, 0) j₀) +
         deriv u (smartPathFieldNoAux t ω (a, 0) j₀) ^ 2) ∂(smartPathDisorder Pold v) := by
-    have := integral_replicaDiff_diag_swap (μ := smartPathBaseNoAux N M) (t := t) hu v k j₀
-      (measurePreserving_smartPathStateSwap_noAux k j₀) (hPold k) f j₀
+    have := integral_replicaDiff_diag_swap (μ := smartPathBaseNoAux N M) (t := t)
+      hu.toSmartPathPotential v k j₀ (measurePreserving_smartPathStatePerm_noAux _) (hPold k) f j₀
     simpa only [Equiv.swap_apply_right, replicaDiff_diag_noAux_eq_spin hm hD t _ f] using
       this
   simp only [hk, hd, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]

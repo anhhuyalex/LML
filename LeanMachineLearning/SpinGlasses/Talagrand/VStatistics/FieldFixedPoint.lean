@@ -86,13 +86,13 @@ private theorem measurable_integral_tilted_kernel [SFinite ν] (hθ : Measurable
     (Y := fun z ξ => u (θ (z, ξ)) x) (hψ.comp hθ) ((hum x).comp hθ)
 
 /-- **Perturbation of `U`.**  If `|ψ₁ - ψ₂| ≤ δ` then
-`|U(ψ₁)(x) - U(ψ₂)(x)| ≤ α · 2D (exp (2δ) - 1)`. -/
+`|U(ψ₁)(x) - U(ψ₂)(x)| ≤ α D (exp (2δ) - 1)`. -/
 theorem abs_tiltedFieldOperator_sub_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x)) (hα : 0 ≤ α)
     {ψ₁ ψ₂ : T → ℝ} (hψ₁ : Measurable ψ₁) (hψ₂ : Measurable ψ₂) {B : ℝ} (hψ₂B : ∀ t, ψ₂ t ≤ B)
     {δ : ℝ} (hψ : ∀ t, |ψ₁ t - ψ₂ t| ≤ δ) (x : T) :
     |tiltedFieldOperator μ ν θ α u ψ₁ x - tiltedFieldOperator μ ν θ α u ψ₂ x| ≤
-      α * (2 * D * (Real.exp (2 * δ) - 1)) := by
+      α * (D * (Real.exp (2 * δ) - 1)) := by
   rw [tiltedFieldOperator_def, tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg hα]
   refine mul_le_mul_of_nonneg_left ?_ hα
   have hint : ∀ {ψ : T → ℝ}, Measurable ψ →
@@ -103,7 +103,7 @@ theorem abs_tiltedFieldOperator_sub_le [IsProbabilityMeasure μ] [IsProbabilityM
   rw [← integral_sub (hint hψ₁) (hint hψ₂)]
   have hz : ∀ z, |∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ₁ (θ (z, ξ))) -
       ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ₂ (θ (z, ξ)))| ≤
-        2 * D * (Real.exp (2 * δ) - 1) := fun z => by
+        D * (Real.exp (2 * δ) - 1) := fun z => by
     have hθz : Measurable fun ξ => θ (z, ξ) := hθ.comp measurable_prodMk_left
     exact abs_integral_tilted_sub_integral_tilted_le (hψ₁.comp hθz) (hψ₂.comp hθz)
       (integrable_exp_of_ae_le (hψ₂.comp hθz).aemeasurable (ae_of_all _ fun ξ => hψ₂B _))
@@ -120,11 +120,11 @@ private theorem exp_two_mul_sub_one_le {δ : ℝ} (h0 : 0 ≤ δ) (h2 : δ ≤ 2
   have h5 := mul_le_mul_of_nonneg_left h1 (Real.exp_pos (2 * δ)).le
   nlinarith [mul_le_mul_of_nonneg_left h3 h0]
 
-/-- **The contraction estimate (5.48).**  If `8 e⁴ α D ≤ 1`, `|ψ₁|, |ψ₂| ≤ 1` and
+/-- **The contraction estimate (5.48).**  If `4 e⁴ α D ≤ 1`, `|ψ₁|, |ψ₂| ≤ 1` and
 `|ψ₁ - ψ₂| ≤ δ`, then `|U(ψ₁)(x) - U(ψ₂)(x)| ≤ δ / 2`. -/
 theorem abs_tiltedFieldOperator_sub_le_half [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x)) (hα : 0 ≤ α)
-    (hαD : 8 * Real.exp 4 * α * D ≤ 1) {ψ₁ ψ₂ : T → ℝ} (hψ₁ : Measurable ψ₁)
+    (hαD : 4 * Real.exp 4 * α * D ≤ 1) {ψ₁ ψ₂ : T → ℝ} (hψ₁ : Measurable ψ₁)
     (hψ₂ : Measurable ψ₂) (hψ₁1 : ∀ t, |ψ₁ t| ≤ 1) (hψ₂1 : ∀ t, |ψ₂ t| ≤ 1) {δ : ℝ}
     (hψ : ∀ t, |ψ₁ t - ψ₂ t| ≤ δ) (x : T) :
     |tiltedFieldOperator μ ν θ α u ψ₁ x - tiltedFieldOperator μ ν θ α u ψ₂ x| ≤ δ / 2 := by
@@ -136,9 +136,9 @@ theorem abs_tiltedFieldOperator_sub_le_half [IsProbabilityMeasure μ] [IsProbabi
     hδ' x).trans ?_
   have hE := exp_two_mul_sub_one_le h0 (min_le_right δ 2)
   have hαD0 : 0 ≤ α * D := mul_nonneg hα hD
-  calc α * (2 * D * (Real.exp (2 * min δ 2) - 1))
-      ≤ α * (2 * D * (2 * Real.exp 4 * min δ 2)) := by gcongr
-    _ = (8 * Real.exp 4 * α * D) * (min δ 2 / 2) := by ring
+  calc α * (D * (Real.exp (2 * min δ 2) - 1))
+      ≤ α * (D * (2 * Real.exp 4 * min δ 2)) := by gcongr
+    _ = (4 * Real.exp 4 * α * D) * (min δ 2 / 2) := by ring
     _ ≤ 1 * (min δ 2 / 2) := by gcongr
     _ ≤ δ / 2 := by linarith [min_le_left δ 2]
 
@@ -161,7 +161,7 @@ theorem continuous_tiltedFieldOperator [TopologicalSpace T] [FirstCountableTopol
 point, `|γ* - U(γ*)| ≤ ε`, both measurable with values in `[-1, 1]`, then `|γ - γ*| ≤ 2ε`. -/
 theorem abs_sub_le_two_mul_of_tiltedFieldOperator [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
-    (hum : ∀ x, Measurable (u · x)) (hα : 0 ≤ α) (hαD : 8 * Real.exp 4 * α * D ≤ 1)
+    (hum : ∀ x, Measurable (u · x)) (hα : 0 ≤ α) (hαD : 4 * Real.exp 4 * α * D ≤ 1)
     {γ γ' : T → ℝ} (hγm : Measurable γ) (hγ'm : Measurable γ') (hγ1 : ∀ t, |γ t| ≤ 1)
     (hγ'1 : ∀ t, |γ' t| ≤ 1) (hγ : ∀ t, γ t = tiltedFieldOperator μ ν θ α u γ t) {ε : ℝ}
     (hε : ∀ t, |γ' t - tiltedFieldOperator μ ν θ α u γ' t| ≤ ε) (x : T) :
@@ -189,7 +189,7 @@ theorem abs_sub_le_two_mul_of_tiltedFieldOperator [IsProbabilityMeasure μ]
 coincide. -/
 theorem eq_of_tiltedFieldOperator_fixedPoint [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x)) (hα : 0 ≤ α)
-    (hαD : 8 * Real.exp 4 * α * D ≤ 1) {γ γ' : T → ℝ} (hγm : Measurable γ)
+    (hαD : 4 * Real.exp 4 * α * D ≤ 1) {γ γ' : T → ℝ} (hγm : Measurable γ)
     (hγ'm : Measurable γ') (hγ1 : ∀ t, |γ t| ≤ 1) (hγ'1 : ∀ t, |γ' t| ≤ 1)
     (hγ : ∀ t, γ t = tiltedFieldOperator μ ν θ α u γ t)
     (hγ' : ∀ t, γ' t = tiltedFieldOperator μ ν θ α u γ' t) : γ = γ' := by
@@ -200,7 +200,7 @@ theorem eq_of_tiltedFieldOperator_fixedPoint [IsProbabilityMeasure μ] [IsProbab
   rw [mul_zero] at h
   exact sub_eq_zero.1 (abs_nonpos_iff.1 h)
 
-/-- **Lemma 5.4.2.**  If `8 e⁴ α D ≤ 1`, the operator `U` has a continuous fixed point `γ` with
+/-- **Lemma 5.4.2.**  If `4 e⁴ α D ≤ 1`, the operator `U` has a continuous fixed point `γ` with
 values in `[-1, 1]`; it is the unique measurable fixed point with values in `[-1, 1]`
 (`eq_of_tiltedFieldOperator_fixedPoint`), and every `ε`-approximate fixed point is within `2ε`
 of it (5.47).  The book's `θ = √q z + √(1-q) ξ` is the case of standard Gaussian `μ`, `ν`. -/
@@ -208,7 +208,7 @@ theorem exists_tiltedFieldOperator_fixedPoint [TopologicalSpace T] [FirstCountab
     [OpensMeasurableSpace T]
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hθ : Measurable θ)
     (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x)) (huc : ∀ t, Continuous (u t))
-    (hα : 0 ≤ α) (hαD : 8 * Real.exp 4 * α * D ≤ 1) :
+    (hα : 0 ≤ α) (hαD : 4 * Real.exp 4 * α * D ≤ 1) :
     ∃ γ : T →ᵇ ℝ, ‖γ‖ ≤ 1 ∧ (∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) ∧
       ∀ γ' : T → ℝ, Measurable γ' → (∀ x, |γ' x| ≤ 1) → ∀ ε : ℝ,
         (∀ x, |γ' x - tiltedFieldOperator μ ν θ α u γ' x| ≤ ε) → ∀ x, |γ x - γ' x| ≤ 2 * ε := by
