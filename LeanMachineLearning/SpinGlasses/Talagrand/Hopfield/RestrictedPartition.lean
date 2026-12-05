@@ -152,16 +152,6 @@ theorem real_count_tilted_finset {α : Type*} [Fintype α] [MeasurableSpace α]
   rw [← sum_measureReal_singleton A, Finset.sum_div]
   exact Finset.sum_congr rfl fun a _ => real_count_tilted_singleton f a
 
-/-- **A Gibbs mass is at most one.** For a finite type `α` with the counting measure,
-`(count.tilted f).real S ≤ 1` for every set `S`. -/
-theorem real_count_tilted_le_one {α : Type*} [Fintype α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] (f : α → ℝ) (S : Set α) : (Measure.count.tilted f).real S ≤ 1 := by
-  classical
-  have hS : S = ↑S.toFinset := by simp
-  rw [hS, real_count_tilted_finset]
-  exact div_le_one_of_le₀ (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
-    fun _ _ _ => (Real.exp_pos _).le) (Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le)
-
 variable [DecidableEq ι]
 
 omit [DecidableEq κ] in

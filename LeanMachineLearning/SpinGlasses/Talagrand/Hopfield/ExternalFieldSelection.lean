@@ -5,6 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationCover
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
 
@@ -25,6 +28,8 @@ supported by the ball around `m e_{k₀}` alone, the ball around the first patte
 open Finset MeasureTheory ProbabilityTheory
 
 namespace SpinGlasses
+
+universe u v w
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
@@ -134,33 +139,12 @@ theorem sum_coordinateSet_le_of_abs_pressure_sub_lt (β h m u a : ℝ) (η : ι 
   intro q
   have ht : 3 * m / 4 ≤ 1 := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
-  have hq := hp q
-  have h0 := hp (k₀, 1)
-  rw [hopfieldRestrictedPressure_def] at hq h0
-  set Sq := ∑ σ ∈ hopfieldCoordinateSet η (3 * m / 4) q.1 q.2,
-    Real.exp (-hopfieldHamiltonian β (fun _ => 0) η σ)
-  set S₀ := ∑ σ ∈ hopfieldCoordinateSet η (3 * m / 4) k₀ 1,
-    Real.exp (-hopfieldHamiltonian β (fun _ => 0) η σ)
-  have hSq : 0 < Sq := sum_coordinateSet_exp_pos β η hN q.1 q.2 ht
-  have hS₀ : 0 < S₀ := sum_coordinateSet_exp_pos β η hN k₀ 1 ht
-  have h1 : Real.log Sq < Fintype.card ι * (a + u) := by
-    have := (abs_lt.1 hq).2
-    have h2 : (Fintype.card ι : ℝ)⁻¹ * Real.log Sq < a + u := by linarith
-    calc Real.log Sq = Fintype.card ι * ((Fintype.card ι : ℝ)⁻¹ * Real.log Sq) := by
-          field_simp
-      _ < _ := by gcongr
-  have h2 : Fintype.card ι * (a - u) < Real.log S₀ := by
-    have := (abs_lt.1 h0).1
-    have h3 : a - u < (Fintype.card ι : ℝ)⁻¹ * Real.log S₀ := by linarith
-    calc (Fintype.card ι : ℝ) * (a - u) < Fintype.card ι * ((Fintype.card ι : ℝ)⁻¹ *
-          Real.log S₀) := by gcongr
-      _ = Real.log S₀ := by field_simp
-  have h4 : Real.log Sq ≤ Real.log S₀ + 1 / 4 * (Fintype.card ι * h * m) := by
-    have : (Fintype.card ι : ℝ) * (2 * u) ≤ Fintype.card ι * (h * m / 4) := by gcongr
-    nlinarith
-  calc Sq = Real.exp (Real.log Sq) := (Real.exp_log hSq).symm
-    _ ≤ Real.exp (Real.log S₀ + 1 / 4 * (Fintype.card ι * h * m)) := Real.exp_le_exp.2 h4
-    _ = _ := by rw [Real.exp_add, Real.exp_log hS₀, mul_comm]
+  have h := Real.le_exp_mul_of_abs_inv_mul_log_sub_lt hNr
+    (sum_coordinateSet_exp_pos β η hN q.1 q.2 ht) (sum_coordinateSet_exp_pos β η hN k₀ 1 ht)
+    (hp q) (hp (k₀, 1))
+  refine h.trans (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_)
+    (sum_coordinateSet_exp_pos β η hN k₀ 1 ht).le)
+  nlinarith
 
 /-- **The selection event holds with overwhelming probability** (Lemma 4.4.5 with
 `u = min 1 (h m / 8)`, unioned over the `2 M` centers). For `β > 0`, `h, m > 0`, `m ≤ 1` there
@@ -217,5 +201,160 @@ theorem exists_const_measureReal_not_selection_le {β : ℝ} (hβ : 0 < β) {h m
         calc _ ≤ 2 * (Fintype.card ι : ℝ) * (K * Real.exp (-(Fintype.card ι * u ^ 2 / K))) :=
               mul_le_mul_of_nonneg_right this (by positivity)
           _ = _ := by ring
+
+/-- **Theorem 4.4.4 (Talagrand), spin-event form.** There is a universal `L ≥ 1` such that for
+`0 < ρ₀ ≤ m`, `β ≥ 1`, `h > 0` and `m = tanh (β m + h)` there is `K > 0` with the following
+property. With the first pattern identically one, the others independent uniform signs, and the
+load `M ≤ N ρ₀² m² / L`, the expected Gibbs mass of the spins whose magnetization is at distance
+`≥ ρ₀` from `m e_{k₀}` is at most `K exp (-N / K)`. (The book assumes `ρ₀ ≤ m / 2` and `β > 1`.) -/
+theorem exists_const_integral_measureReal_spin_notNear_le :
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ {m ρ₀ : ℝ}, 0 < m → 0 < ρ₀ → ρ₀ ≤ m → ∀ {β h : ℝ}, 1 ≤ β → 0 < h →
+      Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
+      ∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
+          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
+          {σ | ρ₀ ≤ dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
+            (m • EuclideanSpace.single k₀ (1 : ℝ))} ∂P ≤
+        K * Real.exp (-(Fintype.card ι / K)) := by
+  obtain ⟨L₀, hL₀1, hL₀⟩ := exists_const_integral_measureReal_spin_away_le.{u, v, w}
+  refine ⟨16 * L₀, by linarith, ?_⟩
+  intro m ρ₀ hm hρ₀ hρm β h hβ hh hroot
+  have hm1 : m ≤ 1 := (hroot ▸ Real.tanh_lt_one _).le
+  have hβ0 : 0 < β := by linarith
+  obtain ⟨K₁, hK₁0, hK₁⟩ := hL₀ hm (by linarith) (by linarith : ρ₀ / 4 ≤ m)
+  obtain ⟨K₂, hK₂0, hK₂⟩ := exists_const_measureReal_not_selection_le hβ0 hh hm hm1
+  set u : ℝ := min 1 (h * m / 8) with hu
+  have hu0 : 0 < u := lt_min one_pos (by positivity)
+  set c : ℝ := min (min (1 / K₁) (h * m / 4)) (u ^ 2 / K₂) with hc
+  have hc0 : 0 < c := lt_min (lt_min (by positivity) (by positivity)) (by positivity)
+  obtain ⟨K, hK0, hK⟩ := exists_mul_exp_neg_le hc0 hK₁0.le (by positivity : 0 ≤ 2 + 2 * K₂)
+  refine ⟨K, hK0, ?_⟩
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw hN hload
+  classical
+  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
+  have hload' : (Fintype.card κ : ℝ) ≤ Fintype.card ι * (ρ₀ / 4) ^ 2 * m ^ 2 / L₀ :=
+    hload.trans_eq (by field_simp; ring)
+  have hMN : Fintype.card κ ≤ Fintype.card ι := by
+    have h1 : (Fintype.card κ : ℝ) ≤ Fintype.card ι := by
+      refine hload.trans ?_
+      rw [div_le_iff₀ (by positivity)]
+      have : ρ₀ ^ 2 * m ^ 2 ≤ 1 := by
+        have h2 : ρ₀ ^ 2 ≤ 1 := by nlinarith
+        have h3 : m ^ 2 ≤ 1 := by nlinarith
+        nlinarith [sq_nonneg ρ₀, sq_nonneg m]
+      nlinarith [mul_le_mul_of_nonneg_left this hNr.le]
+    exact_mod_cast h1
+  have hfar := hK₁ k₀ hζ hpiv hind hlaw hβ hh.le hroot hN hload'
+  have hsel := hK₂ k₀ hpiv hind hlaw hMN hN
+  set E : Real := Real.exp (-(1 / 4 * (Fintype.card ι * h * m))) with hE
+  set Bad : Set Ω := {ω | ¬ ∀ q : κ × ℤˣ,
+        ∑ σ ∈ hopfieldCoordinateSet (fun i k => ζ (i, k) ω) (3 * m / 4) q.1 q.2,
+          Real.exp (-hopfieldHamiltonian β (fun _ => 0) (fun i k => ζ (i, k) ω) σ) ≤
+        Real.exp (1 / 4 * (Fintype.card ι * h * m)) *
+          ∑ σ ∈ hopfieldCoordinateSet (fun i k => ζ (i, k) ω) (3 * m / 4) k₀ 1,
+            Real.exp (-hopfieldHamiltonian β (fun _ => 0) (fun i k => ζ (i, k) ω) σ)} with hBad
+  have hBadm : MeasurableSet Bad :=
+    (measurable_pi_iff.2 hζ : Measurable fun ω (p : ι × κ) => ζ p ω)
+      (MeasurableSet.of_discrete (s := {a : ι × κ → ℤˣ | ¬ ∀ q : κ × ℤˣ,
+        ∑ σ ∈ hopfieldCoordinateSet (fun i k => a (i, k)) (3 * m / 4) q.1 q.2,
+          Real.exp (-hopfieldHamiltonian β (fun _ => 0) (fun i k => a (i, k)) σ) ≤
+        Real.exp (1 / 4 * (Fintype.card ι * h * m)) *
+          ∑ σ ∈ hopfieldCoordinateSet (fun i k => a (i, k)) (3 * m / 4) k₀ 1,
+            Real.exp (-hopfieldHamiltonian β (fun _ => 0) (fun i k => a (i, k)) σ)}))
+  have hint_far := integrable_comp_of_finite_discrete (P := P)
+    (ζ := fun ω (p : ι × κ) => ζ p ω) (measurable_pi_iff.2 hζ)
+    (fun a : ι × κ → ℤˣ => (Measure.count.tilted fun σ : ι → ℤˣ =>
+          -hopfieldHamiltonian β (fun _ => h) (fun i k => a (i, k)) σ).real
+          {σ | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (hopfieldMagnetization (fun i k => a (i, k)) σ)
+            ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))})
+  have hint_bad : Integrable (Bad.indicator (fun _ => (1 : ℝ))) P :=
+    (integrable_const (1 : ℝ)).indicator hBadm
+  have hpt : ∀ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
+          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
+          {σ | ρ₀ ≤ dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
+            (m • EuclideanSpace.single k₀ (1 : ℝ))} ≤
+      (Measure.count.tilted fun σ : ι → ℤˣ =>
+          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
+          {σ | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
+            ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} +
+        2 * Fintype.card κ * E + Bad.indicator (fun _ => (1 : ℝ)) ω := by
+    intro ω
+    have hE0 : 0 ≤ 2 * (Fintype.card κ : ℝ) * E := by positivity
+    by_cases hω : ω ∈ Bad
+    · rw [Set.indicator_of_mem hω]
+      have := measureReal_le_one (μ := Measure.count.tilted fun σ : ι → ℤˣ =>
+        -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ)
+        (s := {σ | ρ₀ ≤ dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
+          (m • EuclideanSpace.single k₀ (1 : ℝ))})
+      have h0 := measureReal_nonneg (μ := Measure.count.tilted fun σ : ι → ℤˣ =>
+          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ)
+          (s := {σ | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
+            ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))})
+      linarith
+    · rw [Set.indicator_of_notMem hω, add_zero]
+      exact measureReal_spin_notNear_le_of_selection β h m ρ₀ (fun i k => ζ (i, k) ω) k₀
+        (fun i => hpiv i ω) hN hh.le hρ₀ hρm (not_not.1 hω)
+  have hcalc : ∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
+          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
+          {σ | ρ₀ ≤ dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
+            (m • EuclideanSpace.single k₀ (1 : ℝ))} ∂P ≤
+      K₁ * Real.exp (-(Fintype.card ι / K₁)) + 2 * Fintype.card κ * E +
+        P.real Bad := by
+    calc _ ≤ ∫ ω, ((Measure.count.tilted fun σ : ι → ℤˣ =>
+          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
+          {σ | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
+            ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} +
+        2 * Fintype.card κ * E + Bad.indicator (fun _ => (1 : ℝ)) ω) ∂P :=
+        integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω => measureReal_nonneg)
+          ((hint_far.add (integrable_const _)).add hint_bad) (Filter.Eventually.of_forall hpt)
+      _ = (∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
+          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
+          {σ | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
+            ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} ∂P) +
+          2 * Fintype.card κ * E + P.real Bad := by
+        have hc : Integrable (fun _ : Ω => 2 * (Fintype.card κ : ℝ) * E) P := integrable_const _
+        have e1 := integral_add (hint_far.add hc) hint_bad
+        have e2 := integral_add hint_far hc
+        simp only [Pi.add_apply] at e1 e2
+        rw [e1, e2, integral_const, integral_indicator_const (1 : ℝ) hBadm]
+        simp
+      _ ≤ _ := by gcongr
+  refine hcalc.trans ?_
+  have hn : (Fintype.card ι : ℝ) = ((Fintype.card ι : ℕ) : ℝ) := rfl
+  have hbd := hK (Fintype.card ι)
+  have e1 : K₁ * Real.exp (-(Fintype.card ι / K₁)) ≤ K₁ * Real.exp (-(c * Fintype.card ι)) := by
+    gcongr
+    have : c ≤ 1 / K₁ := (min_le_left _ _).trans (min_le_left _ _)
+    calc c * (Fintype.card ι : ℝ) ≤ 1 / K₁ * Fintype.card ι := by gcongr
+      _ = _ := by ring
+  have e2 : 2 * (Fintype.card κ : ℝ) * E ≤
+      2 * Fintype.card ι * Real.exp (-(c * Fintype.card ι)) := by
+    have hMNr : (Fintype.card κ : ℝ) ≤ Fintype.card ι := by exact_mod_cast hMN
+    have : E ≤ Real.exp (-(c * Fintype.card ι)) := by
+      rw [hE]
+      refine Real.exp_le_exp.2 (neg_le_neg ?_)
+      have hc2 : c ≤ h * m / 4 := (min_le_left _ _).trans (min_le_right _ _)
+      calc c * (Fintype.card ι : ℝ) ≤ h * m / 4 * Fintype.card ι := by gcongr
+        _ = _ := by ring
+    calc 2 * (Fintype.card κ : ℝ) * E ≤ 2 * (Fintype.card ι : ℝ) * E := by gcongr
+      _ ≤ _ := by gcongr
+  have e3 : P.real Bad ≤ 2 * Fintype.card ι * K₂ * Real.exp (-(c * Fintype.card ι)) := by
+    refine hsel.trans ?_
+    have : Real.exp (-(Fintype.card ι * u ^ 2 / K₂)) ≤ Real.exp (-(c * Fintype.card ι)) := by
+      refine Real.exp_le_exp.2 (neg_le_neg ?_)
+      have hc3 : c ≤ u ^ 2 / K₂ := min_le_right _ _
+      calc c * (Fintype.card ι : ℝ) ≤ u ^ 2 / K₂ * Fintype.card ι := by gcongr
+        _ = _ := by ring
+    calc 2 * (Fintype.card ι : ℝ) * K₂ * Real.exp (-(Fintype.card ι * u ^ 2 / K₂))
+        ≤ 2 * (Fintype.card ι : ℝ) * K₂ * Real.exp (-(c * Fintype.card ι)) := by gcongr
+      _ = _ := rfl
+  calc _ ≤ (K₁ + (2 + 2 * K₂) * (Fintype.card ι : ℝ)) * Real.exp (-(c * Fintype.card ι)) := by
+        nlinarith [e1, e2, e3]
+    _ ≤ _ := hbd
 
 end SpinGlasses
