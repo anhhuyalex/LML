@@ -1818,7 +1818,7 @@ $|\mathbb E[\log T_a(X_a)]-\mathbb E[p(X_a)]|\le\varepsilon/2$. Combine with The
 \end{proof}
 
 \begin{theorem}[Replica expansion, Panchenko Eq.~(1.67)]\label{thm:sg:gibbs-replica}
-  \lean{ProbabilityTheory.hasGaussianLaw_comp_index, ProbabilityTheory.integral_comp_comp_eq_integral_multivariateGaussian,
+  \lean{ProbabilityTheory.HasGaussianLaw.reindex, ProbabilityTheory.integral_comp_comp_eq_integral_multivariateGaussian,
         ProbabilityTheory.map_toLp_dotProduct_pi_gaussianReal, SpinGlasses.integral_pow_sum_mul_comp_eq,
         SpinGlasses.integral_eval_sum_mul_comp_eq}
   \leanok
@@ -2890,7 +2890,7 @@ Jensen's inequality $\|\int f\|^2\le\int\|f\|^2$ on each section, integrated in 
 \begin{lemma}[Distance to a finite span as a rational infimum]\label{lem:sg:proj-distance}
   \lean{infDist_span_range_sq_eq_iInf_rat,
         measurable_infDist_span_range_sq,
-        ciInf_range_subtype}
+        iInf_range'}
   \leanok
 Let $v,w_1,\dots,w_n$ be vectors of a real inner product space. Then
 \[
@@ -3154,8 +3154,7 @@ For counts $N:\mathbb N\to\mathbb N$ and points $X:\mathbb N\to\mathbb N\to S$, 
         ProbabilityTheory.hasLaw_map_prod_infinitePi,
         ProbabilityTheory.hasLaw_counts_poisson_thinning_of_hasLaw_prod,
         ProbabilityTheory.multinomial_eq_card_words_zero,
-        ProbabilityTheory.multinomial_eq_factorial_div,
-        ProbabilityTheory.prod_factorial_mul_multinomial,
+        Nat.multinomial_spec,
         ProbabilityTheory.count_ofFn_eq_sum,
         ProbabilityTheory.measure_pi_counts_eq,
         ProbabilityTheory.measurable_categoryCounts,
@@ -5807,7 +5806,7 @@ Elementary.
 \end{proof}
 
 \begin{lemma}[Gaussian series and bilinear forms]\label{lem:sg:gaussian-support}
-  \lean{ProbabilityTheory.integral_comp_eval,
+  \lean{ProbabilityTheory.integral_comp_eval_infinitePi,
         SpinGlasses.integral_gaussianReal_coordinate_scaled_mul_scaled,
         ProbabilityTheory.tsum_eLpNorm_coord_ne_top,
         ProbabilityTheory.dotProduct_mulVec_eq_sum_vecMulVec}

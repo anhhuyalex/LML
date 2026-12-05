@@ -191,7 +191,7 @@ theorem integral_integral_overlap (f : α → ℝ) (q : ℝ) :
     simp
   simp_rw [hin]
   rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const_mul,
-    integral_integral_finset_sum_mul μ Finset.univ ξ fun i _ => Integrable.of_finite]
+    integral_integral_finset_sum_mul_eq_sum_sq μ Finset.univ ξ fun i _ => Integrable.of_finite]
   simp
 
 /-- **Jensen for the mean overlap:** `(N⁻¹ ∑_i ⟨ξ_i⟩² - q)² ≤ E (R_{1,2} - q)²`.  The left side is

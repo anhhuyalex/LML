@@ -19,8 +19,8 @@ Hölder's inequality this gives the Cauchy--Schwarz bound
 (`eLpNorm_one_mul_exp_le`; more generally for a sub-Gaussian `Z`,
 `eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF`; for vector-valued `X`,
 `eLpNorm_one_exp_smul_le` and `eLpNorm_one_exp_smul_le_of_hasSubgaussianMGF`), which controls
-the Gibbs weights of a Gaussian energy in `SpinGlasses/Gaussian/GaussianIBPCountable.lean`.  A centered Gaussian with second
-moment at most `v` is sub-Gaussian with parameter `v`
+the Gibbs weights of a Gaussian energy in `SpinGlasses/Gaussian/GaussianIBPCountable.lean`.  A
+centered Gaussian with second moment at most `v` is sub-Gaussian with parameter `v`
 (`HasGaussianLaw.hasSubgaussianMGF_of_integral_sq_le`).
 -/
 

@@ -92,7 +92,7 @@ theorem map_finsetSum_dotProduct (a : ∀ p, ρ p → ℝ) (s : Finset τ) :
   have hmean : ∫ g : ∀ p, ρ p → ℝ, ∑ p ∈ s, a p ⬝ᵥ g p ∂gaussianField = 0 := by
     rw [integral_finsetSum _ fun p _ => (memLp_coord p (a p)).integrable one_le_two]
     refine sum_eq_zero fun p _ => ?_
-    rw [integral_comp_eval p (F := fun g => a p ⬝ᵥ g)
+    rw [integral_comp_eval_infinitePi p (F := fun g => a p ⬝ᵥ g)
       (measurable_dotProduct p (a p)).aestronglyMeasurable, integral_dotProduct_pi_gaussianReal]
   have hvar : ∫ g : ∀ p, ρ p → ℝ, (∑ p ∈ s, a p ⬝ᵥ g p) ^ 2 ∂gaussianField =
       ∑ p ∈ s, a p ⬝ᵥ a p := by

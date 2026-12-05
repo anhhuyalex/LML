@@ -4464,7 +4464,7 @@ By convexity $(x_1-x_2-x_3+x_4)^{2k}\le4^{2k-1}(x_1^{2k}+x_2^{2k}+x_3^{2k}+x_4^{
   \lean{SpinGlasses.overlap_self,
         SpinGlasses.gram_centered_eq,
         SpinGlasses.integral_integral_overlap,
-        integral_integral_finset_sum_mul,
+        integral_integral_finset_sum_mul_eq_sum_sq,
         SpinGlasses.integral_projGram_pow_le}
   \leanok
 \talsource{Eq.~(1.201): $\mathbb E\langle T_{\ell,\ell'}^{2r}\rangle\le K/N^r$, and the identity displayed after it}
@@ -5285,7 +5285,7 @@ Let $s=\beta\sqrt q$, so $s^2\le\beta^2\le1/4$.  For $h>0$, $\tanh(h+x)+\tanh(h-
   \lean{SpinGlasses.sk_old_overlap_dev_bound,
         SpinGlasses.sq_sub_mul_le,
         SpinGlasses.integral_integral_overlap,
-        integral_integral_finset_sum_mul,
+        integral_integral_finset_sum_mul_eq_sum_sq,
         SpinGlasses.sq_meanOverlap_sub_le_overlapMoment}
   \leanok
 \talsource{Section~1.7, proof of Lemma~1.7.6, Eq.~(1.189) (with the normalization $N/(N+1)$ made explicit)}
@@ -8472,7 +8472,7 @@ error estimates with constant $K_2+2M K_1$. No new cavity induction is needed.
 \label{lem:sg-tal:gibbs-centered-overlap}
 \lean{MeasureTheory.integral_pi_overlap_eq_mean_sq_inner,
 MeasureTheory.integral_pi_overlap_centered_decomp_inner,
-MeasureTheory.integral_pi_overlap_centered_decomp, dotProduct_sub_mean_decomp}
+MeasureTheory.integral_pi_overlap_centered_decomp, dotProduct_centering}
 \leanok
 \talsource{Eq.~(1.295)}
 Let $\mu$ be a probability measure on a measurable space, $H$ a real Hilbert space, $v$ a measurable $\mu$-a.e.\

@@ -39,7 +39,7 @@ theorem integral_integral_inner_eq_norm_integral_sq {α 𝕜 E : Type*} [Measura
 /-- **The mean of a Gram kernel:**
 `∬ ∑_{i ∈ s} f_i(a) f_i(b) dμ(b) dμ(a) = ∑_{i ∈ s} (∫ f_i dμ)²`, for functions valued in any
 `RCLike` field. -/
-theorem integral_integral_finset_sum_mul {α ι 𝕜 : Type*} [MeasurableSpace α] [RCLike 𝕜]
+theorem integral_integral_finset_sum_mul_eq_sum_sq {α ι 𝕜 : Type*} [MeasurableSpace α] [RCLike 𝕜]
     (μ : Measure α) (s : Finset ι) (f : ι → α → 𝕜) (hf : ∀ i ∈ s, Integrable (f i) μ) :
     ∫ a, ∫ b, ∑ i ∈ s, f i a * f i b ∂μ ∂μ = ∑ i ∈ s, (∫ a, f i a ∂μ) ^ 2 := by
   have hin : ∀ a, ∫ b, ∑ i ∈ s, f i a * f i b ∂μ = ∑ i ∈ s, f i a * ∫ b, f i b ∂μ := fun a => by

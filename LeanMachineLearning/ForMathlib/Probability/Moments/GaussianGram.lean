@@ -73,14 +73,6 @@ section Restrict
 
 variable {ι κ : Type*} [Finite ι] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- **A subfamily of a Gaussian family is Gaussian:** `(X (j l))_l` for `j : κ → ι`. -/
-theorem hasGaussianLaw_comp_index [Finite κ] {X : ι → Ω → ℝ}
-    (hX : HasGaussianLaw (fun ω i => X i ω) P) (j : κ → ι) :
-    HasGaussianLaw (fun ω l => X (j l) ω) P := by
-  have := Fintype.ofFinite ι
-  have := Fintype.ofFinite κ
-  exact hX.map_fun (LinearMap.funLeft ℝ ℝ j).toContinuousLinearMap
-
 /-- **Expectations of a subfamily of a centered Gaussian family are Gaussian integrals.**
 For `j : κ → ι` and measurable `f`, valued in any real Banach space,
 `𝔼 f ((X (j l))_l) = ∫ f d(multivariateGaussian 0 (𝔼 X (j l) X (j l')))`. -/
@@ -91,7 +83,7 @@ theorem integral_comp_comp_eq_integral_multivariateGaussian [Fintype κ] [Decida
     ∫ ω, f (fun l => X (j l) ω) ∂P =
       ∫ x : EuclideanSpace ℝ κ, f x.ofLp ∂(multivariateGaussian 0
         (Matrix.of fun l l' => ∫ ω, X (j l) ω * X (j l') ω ∂P)) := by
-  have hY := hasGaussianLaw_comp_index hX j
+  have hY := hX.reindex j
   have hP := hX.isProbabilityMeasure
   have hmem : ∀ l, MemLp (fun ω => X (j l) ω) 2 P := fun l => (hY.eval l).memLp_two
   have hS : (Matrix.of fun l l' => cov[fun ω => X (j l) ω, fun ω => X (j l') ω; P]) =

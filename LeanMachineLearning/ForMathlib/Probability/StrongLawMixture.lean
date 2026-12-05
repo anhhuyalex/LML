@@ -22,7 +22,8 @@ exchangeable arrays whose rows are conditionally independent given a random envi
 
 For an i.i.d. sequence and a fixed observable this is the classical law
 (`ProbabilityTheory.ae_tendsto_mean_infinitePi`;
-`ProbabilityTheory.ae_tendsto_inv_smul_sum_infinitePi` for observables valued in a Banach space).  For an i.i.d. family indexed by a general set
+`ProbabilityTheory.ae_tendsto_inv_smul_sum_infinitePi` for observables valued in a Banach space).
+For an i.i.d. family indexed by a general set
 `J`, the analogous conclusion holds for the averages of a fixed function of *blocks* `σ ∘ f i` of
 the family along pairwise disjoint blocks `f i : F → J`
 (`ProbabilityTheory.ae_tendsto_mean_infinitePi_blocks`).

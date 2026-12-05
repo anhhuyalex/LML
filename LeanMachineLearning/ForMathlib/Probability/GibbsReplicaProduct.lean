@@ -796,15 +796,6 @@ theorem integral_sum_eq_card_smul_of_forall_eq {Ω ι : Type*} [MeasurableSpace 
   simp_rw [h]
   simp only [Finset.sum_const, Finset.card_univ, Nat.cast_smul_eq_nsmul]
 
-/-- If a finite family of functions `f k` are integrable under `P` and all have identical
-integrals, the integral of their sum equals the cardinality of the index set times the
-integral of any fixed component `k₀`. -/
-theorem integral_sum_eq_card_mul_of_forall_eq {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [Fintype ι] (f : ι → Ω → ℝ) (k₀ : ι) (hf : ∀ k, Integrable (f k) P)
-    (h : ∀ k, ∫ ω, f k ω ∂P = ∫ ω, f k₀ ω ∂P) :
-    ∫ ω, ∑ k, f k ω ∂P = (Fintype.card ι : ℝ) * ∫ ω, f k₀ ω ∂P :=
-  integral_sum_eq_card_smul_of_forall_eq f k₀ hf h
-
 /-- **Strong measurability of a replica Gibbs average in the random environment**, for an
 observable valued in any real normed space. The energy and observable may both depend jointly
 measurably on the environment. -/

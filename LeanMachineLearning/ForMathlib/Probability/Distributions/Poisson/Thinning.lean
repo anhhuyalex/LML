@@ -204,20 +204,6 @@ theorem multinomial_eq_card_words {ι : Type*} [Fintype ι] [DecidableEq ι] (m 
   symm
   exact card_wordFiber _ _ rfl
 
-/-- The multinomial coefficient is the factorial quotient attached to prescribed category counts.
-This formulation is useful when a finite categorical law is obtained by grouping words into count
-fibers: it avoids unfolding `Nat.multinomial` at every probabilistic consumer. -/
-theorem multinomial_eq_factorial_div {ι : Type*} [Fintype ι] (m : ι → ℕ) :
-    Nat.multinomial Finset.univ m =
-      (Finset.univ.sum m)! / Finset.univ.prod (fun i => (m i)!) := by
-  rfl
-
-/-- Multiplying the multinomial coefficient by the category factorials recovers the factorial of
-the total count. This is the cancellation boundary used by multinomial counting arguments. -/
-theorem prod_factorial_mul_multinomial {ι : Type*} [Fintype ι] (m : ι → ℕ) :
-    Finset.univ.prod (fun i => (m i)!) * Nat.multinomial Finset.univ m =
-      (Finset.univ.sum m)! := Nat.multinomial_spec Finset.univ m
-
 /-- The Poisson-weighted multinomial mass factors into independent Poisson masses. This is the
 algebraic core of finite Poisson thinning. -/
 theorem poisson_mul_multinomial_eq_prod_poisson {ι : Type*} [Fintype ι]
@@ -255,7 +241,7 @@ theorem poisson_mul_multinomial_eq_prod_poisson {ι : Type*} [Fintype ι]
   rw [← Nat.cast_prod]
   have hmult : ((∏ i, (m i)!) : ℝ) * Nat.multinomial Finset.univ m =
       (Finset.univ.sum m)! := by
-    exact_mod_cast prod_factorial_mul_multinomial m
+    exact_mod_cast Nat.multinomial_spec Finset.univ m
   rw [← hmult]
   have hmn : (Nat.multinomial Finset.univ m : ℝ) ≠ 0 := by
     exact_mod_cast (Nat.ne_of_gt (Nat.multinomial_pos Finset.univ m))

@@ -31,10 +31,3 @@ theorem dotProduct_centering {ι K : Type*} [Fintype ι] [CommRing K]
     ring
   rw [he]
   ring
-
-/-- Centering by the mean overlap removes the common mean term exactly. -/
-theorem dotProduct_sub_mean_decomp {ι K : Type*} [Fintype ι] [CommRing K]
-    (c : K) (x y b : ι → K) :
-    c * (x ⬝ᵥ y) - c * (b ⬝ᵥ b) = c * ((x - b) ⬝ᵥ (y - b)) +
-      c * ((x - b) ⬝ᵥ b) + c * ((y - b) ⬝ᵥ b) := by
-  simpa only [sub_self, add_zero] using dotProduct_centering c (c * (b ⬝ᵥ b)) x y b

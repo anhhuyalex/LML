@@ -35,12 +35,6 @@ parameter, so is the distance, being a countable infimum.
 open MeasureTheory Set
 open scoped RealInnerProductSpace
 
-/-- An infimum over the range of `f` is the infimum over the domain; a restatement of Mathlib's
-`iInf_range'`. -/
-theorem ciInf_range_subtype {α β γ : Type*} [ConditionallyCompleteLattice γ] (f : α → β)
-    (g : β → γ) : ⨅ y : range f, g y = ⨅ a, g (f a) :=
-  iInf_range' g f
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*} [Fintype ι]
 
 /-- The squared distance from `v` to the span of a finite family `w` is the infimum, over rational
@@ -70,7 +64,7 @@ theorem infDist_span_range_sq_eq_iInf_rat (v : E) (w : ι → E) :
   -- The distance to the span is the infimum over all real coefficients.
   have hdist : Metric.infDist v (Submodule.span ℝ (range w)) = ⨅ c, ‖v - T c‖ := by
     rw [← Fintype.range_linearCombination, Metric.infDist_eq_iInf]
-    exact (ciInf_range_subtype T fun y => dist v y).trans (by simp [dist_eq_norm])
+    exact (iInf_range' (fun y => dist v y) T).trans (by simp [dist_eq_norm])
   have hsq : Metric.infDist v (Submodule.span ℝ (range w)) ^ 2 = ⨅ c, Q c := by
     have hmono : Monotone Real.sqrt := Real.sqrt_monotone
     have h2 : ⨅ c, ‖v - T c‖ = Real.sqrt (⨅ c, Q c) := by
@@ -82,7 +76,7 @@ theorem infDist_span_range_sq_eq_iInf_rat (v : E) (w : ι → E) :
   have hdense : Dense (range (Pi.map fun _ : ι => ((↑) : ℚ → ℝ))) :=
     DenseRange.piMap fun _ => Rat.denseRange_cast
   rw [← hdense.ciInf hQc ⟨0, fun _ ⟨c, hc⟩ => hc ▸ hQ0 c⟩,
-    ciInf_range_subtype (Pi.map fun _ : ι => ((↑) : ℚ → ℝ)) Q]
+    iInf_range' Q (Pi.map fun _ : ι => ((↑) : ℚ → ℝ))]
   refine iInf_congr fun c => ?_
   simp [hQe]
 

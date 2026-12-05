@@ -110,10 +110,10 @@ theorem boundedC2_integral_gaussian_smoothing (hg : ContDiff ℝ 2 g) {B₀ B₁
   · exact Integrable.of_bound (C := B₀)
       ((hG.continuous.comp (Continuous.prodMk_right p)).aestronglyMeasurable)
       (ae_of_all _ fun η => by simpa using h0 _)
-  · show ‖fderiv ℝ (fun p => g (ℓ p + η.1 * A p + η.2 * B p)) p‖ ≤ _
+  · change ‖fderiv ℝ (fun p => g (ℓ p + η.1 * A p + η.2 * B p)) p‖ ≤ _
     rw [fderiv_comp_affine_forms ℓ A B hg1, norm_smul, Real.norm_eq_abs]
     exact mul_le_mul (h1 _) (norm_add_smul_add_smul_le ℓ A B _ _) (norm_nonneg _) hB₁
-  · show ‖fderiv ℝ (fun p' => fderiv ℝ (fun p => g (ℓ p + η.1 * A p + η.2 * B p)) p') p‖ ≤ _
+  · change ‖fderiv ℝ (fun p' => fderiv ℝ (fun p => g (ℓ p + η.1 * A p + η.2 * B p)) p') p‖ ≤ _
     refine (norm_fderiv_fderiv_comp_affine_forms_le ℓ A B hg η.1 η.2 p).trans ?_
     have hn : ‖ℓ + η.1 • A + η.2 • B‖ ^ 2 ≤ K ^ 2 * (3 * (1 + η.1 ^ 2 + η.2 ^ 2)) := by
       have h := norm_add_smul_add_smul_le ℓ A B η.1 η.2
