@@ -154,7 +154,7 @@ theorem DerivativeFluctuationData.of_cgf [IsProbabilityMeasure P] {ν : Ω → M
       (integrable_const _) (ae_of_all _ fun ω x _ => hd ω x)).2
   exact
     { convex := fun ω => by
-        have := ((convexOn_cgf (μ := ν ω) hX.aemeasurable).subset
+        have := ((convexOn_cgf (X := X) (μ := ν ω)).subset
           (by rw [integrableExpSet_eq_univ_of_ae_abs_le hX.aemeasurable (hC ω)]
               exact subset_univ _) (convex_Icc 0 lam₀)).smul hw
         simpa only [smul_eq_mul] using this

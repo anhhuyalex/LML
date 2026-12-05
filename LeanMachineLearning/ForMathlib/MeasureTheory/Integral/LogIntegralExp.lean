@@ -21,6 +21,9 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
   cumulant-generating function (`ProbabilityTheory.convexOn_cgf`).
 * `MeasureTheory.abs_log_integral_exp_sub_le`: `log ∫ exp` is `1`-Lipschitz for the uniform norm,
   the Lipschitz step of Lemma 4.5.1.
+
+No measurability hypothesis is needed: integrability of `exp f` gives a.e. measurability of
+`f = log ∘ exp ∘ f` (`Real.aemeasurable_of_aemeasurable_exp`).
 -/
 
 @[expose] public section
@@ -33,10 +36,12 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- If `exp f` and `exp g` are integrable, so is `exp (a f + b g)` for `a, b ≥ 0`, `a + b = 1`
 (convexity of `exp`). -/
-theorem integrable_exp_add_of_integrable_exp {f g : α → ℝ} (hf : AEMeasurable f μ)
-    (hg : AEMeasurable g μ) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
-    (hfi : Integrable (fun x => Real.exp (f x)) μ) (hgi : Integrable (fun x => Real.exp (g x)) μ) :
+theorem integrable_exp_add_of_integrable_exp {f g : α → ℝ} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hab : a + b = 1) (hfi : Integrable (fun x => Real.exp (f x)) μ)
+    (hgi : Integrable (fun x => Real.exp (g x)) μ) :
     Integrable (fun x => Real.exp (a * f x + b * g x)) μ := by
+  have hf := Real.aemeasurable_of_aemeasurable_exp hfi.1.aemeasurable
+  have hg := Real.aemeasurable_of_aemeasurable_exp hgi.1.aemeasurable
   have hm := Real.measurable_exp.comp_aemeasurable ((hf.const_mul a).add (hg.const_mul b))
   refine ((hfi.const_mul a).add (hgi.const_mul b)).mono' hm.aestronglyMeasurable
     (ae_of_all _ fun x => ?_)
@@ -46,11 +51,13 @@ theorem integrable_exp_add_of_integrable_exp {f g : α → ℝ} (hf : AEMeasurab
 
 /-- **Hölder's inequality for exponentials.** For `a, b > 0` with `a + b = 1`,
 `∫ exp (a f + b g) ≤ (∫ exp f) ^ a * (∫ exp g) ^ b`. -/
-theorem integral_exp_add_le_rpow_mul_rpow {f g : α → ℝ} (hf : AEMeasurable f μ)
-    (hg : AEMeasurable g μ) {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1)
-    (hfi : Integrable (fun x => Real.exp (f x)) μ) (hgi : Integrable (fun x => Real.exp (g x)) μ) :
+theorem integral_exp_add_le_rpow_mul_rpow {f g : α → ℝ} {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hab : a + b = 1) (hfi : Integrable (fun x => Real.exp (f x)) μ)
+    (hgi : Integrable (fun x => Real.exp (g x)) μ) :
     ∫ x, Real.exp (a * f x + b * g x) ∂μ ≤
       (∫ x, Real.exp (f x) ∂μ) ^ a * (∫ x, Real.exp (g x) ∂μ) ^ b := by
+  have hf := Real.aemeasurable_of_aemeasurable_exp hfi.1.aemeasurable
+  have hg := Real.aemeasurable_of_aemeasurable_exp hgi.1.aemeasurable
   have hpq := Real.HolderConjugate.inv_inv ha hb hab
   have hfL : MemLp (fun x => Real.exp (a * f x)) (ENNReal.ofReal a⁻¹) μ :=
     ProbabilityTheory.memLp_exp_mul_of_integrable_exp_mul (c := a) hf.aestronglyMeasurable
@@ -76,7 +83,6 @@ theorem integral_exp_add_le_rpow_mul_rpow {f g : α → ℝ} (hf : AEMeasurable 
 set `s` for every `x`, then `X ↦ log ∫ exp (Φ X x) dμ` is convex on `s` (Hölder's inequality). -/
 theorem convexOn_log_integral_exp [NeZero μ] {V : Type*} [AddCommGroup V] [Module ℝ V]
     {s : Set V} (hs : Convex ℝ s) {Φ : V → α → ℝ} (hΦ : ∀ x, ConvexOn ℝ s fun X => Φ X x)
-    (hm : ∀ X ∈ s, AEMeasurable (Φ X) μ)
     (hi : ∀ X ∈ s, Integrable (fun x => Real.exp (Φ X x)) μ) :
     ConvexOn ℝ s fun X => Real.log (∫ x, Real.exp (Φ X x) ∂μ) := by
   refine ⟨hs, fun X hX Y hY a b ha hb hab => ?_⟩
@@ -88,13 +94,12 @@ theorem convexOn_log_integral_exp [NeZero μ] {V : Type*} [AddCommGroup V] [Modu
     simp
   have hpos : ∀ Z ∈ s, 0 < ∫ x, Real.exp (Φ Z x) ∂μ := fun Z hZ =>
     integral_exp_pos (hi Z hZ)
-  have hcomb := integrable_exp_add_of_integrable_exp (hm X hX) (hm Y hY) ha hb hab (hi X hX)
-    (hi Y hY)
+  have hcomb := integrable_exp_add_of_integrable_exp ha hb hab (hi X hX) (hi Y hY)
   have hle : ∫ x, Real.exp (Φ (a • X + b • Y) x) ∂μ ≤
       ∫ x, Real.exp (a * Φ X x + b * Φ Y x) ∂μ :=
     integral_mono (hi _ (hs hX hY ha hb hab)) hcomb fun x =>
       Real.exp_le_exp.2 (by simpa [smul_eq_mul] using (hΦ x).2 hX hY ha hb hab)
-  have hH := integral_exp_add_le_rpow_mul_rpow (hm X hX) (hm Y hY) ha' hb' hab (hi X hX) (hi Y hY)
+  have hH := integral_exp_add_le_rpow_mul_rpow ha' hb' hab (hi X hX) (hi Y hY)
   simp only [smul_eq_mul]
   calc Real.log (∫ x, Real.exp (Φ (a • X + b • Y) x) ∂μ)
       ≤ Real.log ((∫ x, Real.exp (Φ X x) ∂μ) ^ a * (∫ x, Real.exp (Φ Y x) ∂μ) ^ b) :=

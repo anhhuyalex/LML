@@ -48,7 +48,7 @@ theorem convexOn_log_sum_exp_add_mul (d b : α → ℝ) :
   have := convexOn_log_integral_exp (μ := Measure.count) (Φ := fun s x => d x + s * b x)
     convex_univ (fun x => (convexOn_const (d x) convex_univ).add
       ((LinearMap.lsmul ℝ ℝ).flip (b x) |>.convexOn convex_univ))
-    (fun _ _ => .of_discrete) (fun _ _ => .of_finite)
+    (fun _ _ => .of_finite)
   simpa using this
 
 /-- **Lower bound by a set where the tilt is large.**  If `m ≤ s b x` on a nonempty set `T`, the

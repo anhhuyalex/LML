@@ -54,7 +54,7 @@ theorem convexOn_log_sum_exp_norm_sq [Fintype α] [Nonempty α] (M : α → V �
         simp only [smul_eq_mul, hM]
         nlinarith [mul_le_mul_of_nonneg_left (norm_add_smul_sq_le (M s X) (M s Y) hp
           (by linarith)) hγ]⟩)
-    (fun _ _ => .of_discrete) (fun _ _ => .of_finite)
+    (fun _ _ => .of_finite)
   simpa using this
 
 /-- **Convex sublevel sets of the restricted pressure** (`convexOn_log_sum_exp_norm_sq`). -/

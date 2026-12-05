@@ -32,14 +32,11 @@ theorem convexOn_log_integral_rpow_skPartition (N : ℕ) (β h : ℝ) :
   have hZ : ∀ᵐ g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1),
       0 < ∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ) :=
     Filter.Eventually.of_forall (skPartition_pos N β h)
-  have hm : AEMeasurable (fun g : FinPairs N → ℝ => ∑ σ : Fin N → ℤˣ,
-      Real.exp (skGibbsEnergy N β h g σ)) (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
-    (Finset.measurable_sum _ fun σ _ => (measurable_skGibbsEnergy N β h σ).exp).aemeasurable
   have huniv : integrableExpSet (fun g : FinPairs N → ℝ => Real.log (∑ σ : Fin N → ℤˣ,
       Real.exp (skGibbsEnergy N β h g σ))) (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
       Set.univ :=
     Set.eq_univ_of_forall fun t => integrable_exp_mul_log_skPartition N β h t
-  simpa only [huniv] using convexOn_log_integral_rpow hZ hm
+  simpa only [huniv] using convexOn_log_integral_rpow hZ
 
 /-- The rescaled real-moment pressure `t ↦ N⁻¹ log 𝔼 Z_N^t` is convex on `ℝ`. -/
 theorem convexOn_inv_mul_log_integral_rpow_skPartition (N : ℕ) (β h : ℝ) :

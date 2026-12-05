@@ -161,7 +161,7 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
         pivotRow_add_smul k₀ p.1 X Y a, map_add, map_smul, map_smul]
   have hconv : ConvexOn ℝ Set.univ G := by
     have := (convexOn_log_integral_exp_sum_log_cosh rowE hlinE β (fun p => h p.1) V₀
-      (fun X => (hcont X).aemeasurable) hint).smul (inv_nonneg.2 hNpos.le)
+      hint).smul (inv_nonneg.2 hNpos.le)
     simpa only [smul_eq_mul, henergy] using this
   have hGconv : ∀ a, Convex ℝ {q | G q ≤ a} := fun a => by
     simpa only [Set.mem_univ, true_and] using hconv.convex_le a

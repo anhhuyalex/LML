@@ -39,13 +39,11 @@ theorem convexOn_log_integral_exp_sum_log_cosh [AddCommGroup V] [Module ℝ V] [
     (row : ι → V → E)
     (hrow : ∀ i X Y (p : ℝ), row i (p • X + (1 - p) • Y) = p • row i X + (1 - p) • row i Y)
     (β : ℝ) (h : ι → ℝ) (V₀ : E → ℝ)
-    (hm : ∀ X, AEMeasurable (fun z => ∑ i, Real.log (Real.cosh (β * ⟪row i X, z⟫ + h i)) + V₀ z) ν)
     (hi : ∀ X, Integrable (fun z => Real.exp
       (∑ i, Real.log (Real.cosh (β * ⟪row i X, z⟫ + h i)) + V₀ z)) ν) :
     ConvexOn ℝ Set.univ fun X => Real.log (∫ z, Real.exp
       (∑ i, Real.log (Real.cosh (β * ⟪row i X, z⟫ + h i)) + V₀ z) ∂ν) := by
-  refine convexOn_log_integral_exp convex_univ (fun z => ⟨convex_univ, ?_⟩)
-    (fun X _ => hm X) fun X _ => hi X
+  refine convexOn_log_integral_exp convex_univ (fun z => ⟨convex_univ, ?_⟩) fun X _ => hi X
   intro X _ Y _ a b ha hb hab
   obtain rfl : b = 1 - a := by linarith
   simp only [smul_eq_mul]
