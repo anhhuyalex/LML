@@ -75,7 +75,7 @@ private theorem load_le {N M ρ₀ ρ m L Lr : ℝ} (hN : 0 ≤ N) (hLr : 0 < Lr
   gcongr
 
 /-- Integrability of a function of the sign array: finite discrete range. -/
-private theorem integrable_comp_of_finite_discrete {Ω γ : Type*} [MeasurableSpace Ω]
+theorem integrable_comp_of_finite_discrete {Ω γ : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsFiniteMeasure P] [MeasurableSpace γ] [Finite γ]
     [MeasurableSingletonClass γ] {ζ : Ω → γ} (hζ : Measurable ζ) (G : γ → ℝ) :
     Integrable (fun ω => G (ζ ω)) P :=

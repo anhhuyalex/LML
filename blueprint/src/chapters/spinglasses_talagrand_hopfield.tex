@@ -1496,7 +1496,15 @@ For the Hopfield sign array $\zeta$ (the first pattern identically $1$, the othe
 Take a $2\varepsilon$-net $A_0$ of $\bar B(0,\rho)$ with $|A_0|\le(1+\rho/\varepsilon)^{\dim E}$ (Lemma~\ref{lem:sg-tal:st-gaussian-norm}) and let $A=z_0+A_0\subset B$. The variables $X_{v,i}=\min(d,(\langle\eta_i,v\rangle^2-c)^2)\in[0,1]$, $v\in A$, are independent in $i$, so Lemma~\ref{lem:sg-tal:hop-truncated-lower-tail}(2) shows that with probability at least $1-e^{-t}$, for all $v\in A$, $\sum_iX_{v,i}>\frac12\sum_i\mathbb EX_{v,i}-\log|A|-t$ and $\log|A|\le\dim E\log(1+\rho/\varepsilon)$. Given $z\in B$ pick $v\in A$ with $\|z-v\|\le2\varepsilon$; both have norm at most $r$. On $G$, Lemma~\ref{lem:sg-tal:hop-truncated-variation}(3) bounds $\sum_iX_{z,i}-\sum_iX_{v,i}$ below by $-8\sqrt d\,\Lambda\varepsilon r$, and (4) bounds $\sum_i\mathbb EX_{z,i}-\sum_i\mathbb EX_{v,i}$ above by $8\sqrt d\,Nq\varepsilon r$; combine. For the sign array, the event and the sum of expectations depend on the rows only through the squared projections, which do not change when a row is multiplied by its pivot sign; hence by Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} the probability is that for a fully independent uniform array, where $\mathbb E\langle\xi,w\rangle^2=\|w\|^2$ and every $\mathbb E\min(d,(\langle\eta_i,z\rangle^2-c)^2)=R_d(z)$.
 \end{proof}
 \begin{remark}[Comparison with the book, Proposition~4.3.8]\label{rem:sg-tal:hop-truncated-ball}
-The book writes $\sum_i\ge\frac N4\bigl(R_d(z)-4\alpha\log(1+\rho/\varepsilon)-L\varepsilon m^*\sqrt d\bigr)$ for $z\in B\subset\{\|z\|\le2m^*\}$ with overwhelming probability, $C=\exp(N\varepsilon m^*\sqrt d)$ and $\alpha=M/N$. Lean states the bound with explicit remainder terms in the form above: with $t=N\varepsilon m^*\sqrt d$, $r=2m^*$ and $\Lambda\le LN$ the three error terms $\dim E\log(1+\rho/\varepsilon)$, $t$ and $(8\Lambda+4N)\sqrt d\varepsilon r$ are $M\log(1+\rho/\varepsilon)+L'N\varepsilon m^*\sqrt d$, and the main term is $\frac N2R_d$ instead of $\frac N4R_d$ (both are lower bounds up to the same error because $R_d\ge0$). The ball may be centred at any $z_0$, the independent rows need not be identically distributed, and $d\le1$ is used only for $X_{v,i}\le1$. The failure event for the Gram bound (4.44) is not part of the statement; it is intersected with $G$.
+The book gives a probability estimate for the unconditional failure of (4.84).
+Lean estimates the probability that the penalty bound fails while the Gram bound holds.
+For the sign model at $M\le N$, the operator estimate in
+Theorem~\ref{thm:sg-tal:hop-sign-gram-load} gives $\Lambda=1281N$ with failure
+probability at most $4\exp(-6N)$. Use $r=2m^*$ and $t=N\varepsilon m^*\sqrt d$
+in the theorem above. Its main term $NR_d/2$ bounds $NR_d/4$ from above since
+$R_d\ge0$, and the remainder has the form in (4.84). Add the Gram failure
+probability to $\exp(-t)$ to get the book's estimate in this load range. When
+$d=0$ the truncated sum is zero and (4.84) holds directly.
 \end{remark}
 
 \begin{theorem}[Paley--Zygmund inequality and the truncated mean, (A.80)]\label{thm:sg-tal:hop-paley-zygmund}
@@ -1706,5 +1714,19 @@ where $G$ is the Hopfield Gibbs measure. The same bound holds for $G'$, and for 
 \emph{Transfer.} Apply the smoothed form with $\rho_0/2$, which holds if $M\le N\rho_0^2m^2/(16L)$. For $x\in S_{\rho_0}$, $\|y\|\le\rho_0/2$ we have $x+y\in S_{\rho_0/2}$, and $2\sqrt{M/(\beta N)}\le\rho_0/2$ since $M/(\beta N)\le\rho_0^2/16$. Lemma~\ref{lem:sg-tal:hop-transfer} gives $G'(S_{\rho_0})\le\frac52\bar G(S_{\rho_0/2})$ pointwise in the disorder; integrate and replace $K$ by $\frac52K$ and $16L$ for $L$. The spin form is $G'(S)=G\{\sigma:m(\sigma)\in S\}$ (Lemma~\ref{lem:sg-tal:hop-transfer}).
 \end{proof}
 \begin{remark}[Comparison with the book, Theorem~4.3.2]\label{rem:sg-tal:hop-localization}
-The book assumes $\beta>1$, $\rho_0\le m/2$ and $\alpha\le m^{*2}\rho_0^2/L$, works with $\bar G$ and $G'$ at once and leaves the constants $K$, $L$ unspecified. Lean: $\beta\ge1$ (needed only for the curvature constant of Lemma~4.3.5); any $0<\rho_0\le m$ (for $\rho_0>m/2$ the annuli are empty and the big region suffices); the constant $L$ is universal and $K$ depends only on $m$ and $\rho_0$ through the number $l$ of dyadic scales and $\theta$; the three forms (smoothed, $G'$, spin events) are stated separately, the last two with load $16L$ in place of $L$. The central regions, the radial tail and the dyadic covering are separated into Theorems~\ref{thm:sg-tal:hop-region-expected} and~\ref{thm:sg-tal:hop-far-mass} and Lemma~\ref{lem:sg-tal:hop-dyadic-cover}, which are stated for arbitrary pseudo-metric spaces (the covering) and for rows in any finite-dimensional inner product space (the deterministic estimate). Concrete types kept: the sign array $\iota\times\kappa\to\{\pm1\}$ and $\mathbb R^\kappa$ (the probabilistic region estimate uses the pivot and Appendix~A.55 for sign rows), $\mathrm{DecidableEq}\,\kappa$ only for $e_k$.
+The book assumes $\beta>1$, $h\ge0$, $\rho_0\le m/2$ and
+$\alpha\le m^2\rho_0^2/L$. Lean allows $\beta\ge1$ with a positive root $m$ and
+$0<\rho_0\le m$. The bound $\beta\ge1$ is used in the curvature and scalar
+coefficient estimates. The constant $L$ is universal and $K$ depends only on
+$m$ and $\rho_0$. Lean states the three forms separately. The proof for $G'$
+and spin events increases the load denominator by a factor of $16$. The decay
+rate is $K\exp(-N/K)$ as in Definition~4.3.1.
+
+The covering lemma applies in any pseudo-metric space and the deterministic
+region estimate allows rows in any finite-dimensional real inner product space.
+The probabilistic statement keeps the signs and the coordinate basis, which
+determine the signed centers and the row estimates. Section~4.4 applies the
+spin form at $\rho_0=m/4$ for (4.116). For a later exterior event with a weak
+distance inequality at radius $\rho_0$, use the strict estimate at
+$\rho_0/2$ and increase the load denominator by a factor of four.
 \end{remark}

@@ -222,12 +222,13 @@ theorem abs_units_cast_sub_le (a b : ℤˣ) : |((a : ℤ) : ℝ) - ((b : ℤ) : 
   rcases Int.units_eq_one_or a with rfl | rfl <;> rcases Int.units_eq_one_or b with rfl | rfl <;>
     norm_num
 
+omit [DecidableEq κ] in
 /-- **Lemma 4.4.5 for the pivot state (Talagrand, Section 4.4).** Let `ζ` have the pivot column
 `k₀` equal to `1` and independent uniform signs elsewhere, with `M ≤ N`. For every nonempty finite
 set `A` of spin configurations and `β > 0` there is a center `m` such that the restricted pressure
 `N⁻¹ log ∑ σ ∈ A, exp (β N ‖m_ζ σ‖² / 2)` satisfies, for all `u ≥ 0`,
 `ℙ (u ≤ |pressure - m|) ≤ 4 e^{-6N} + 4 / (1 - 4 e^{-6N}) · exp (-N u² / (16 · 1281 β²))`. -/
-theorem exists_median_measureReal_abs_pressure_sub_ge_le [DecidableEq ι]
+theorem exists_median_measureReal_abs_pressure_sub_ge_le
     (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
@@ -322,5 +323,75 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le [DecidableEq ι]
   nlinarith [mul_le_mul_of_nonneg_right h1 hE0.le]
 
 end Assembly
+
+/-- **Lemma 4.4.5 in the form (4.122)** for the pivot state. For `β > 0` there is `K`, uniform in
+the sizes `N, M ≤ N`, the spin set `A` and the probability space, such that the restricted
+pressure `N⁻¹ log ∑ σ ∈ A, exp (β N ‖m_ζ σ‖² / 2)` has a center `m` with
+`ℙ (u ≤ |pressure - m|) ≤ K exp (-N u² / K)` for all `0 ≤ u ≤ 1`. -/
+theorem exists_const_measureReal_abs_pressure_sub_ge_le {β : ℝ} (hβ : 0 < β) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
+      [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ]
+      (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      Fintype.card κ ≤ Fintype.card ι → 0 < Fintype.card ι →
+      ∀ A : Finset (ι → ℤˣ), ∃ m : ℝ, ∀ u : ℝ, 0 ≤ u → u ≤ 1 →
+        P.real {ω | u ≤ |(Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ ∈ A, Real.exp
+          (β * Fintype.card ι / 2 * ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
+            (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2)) - m|} ≤
+          K * Real.exp (-(Fintype.card ι * u ^ 2 / K)) := by
+  set C₀ : ℝ := 16 * 1281 * β ^ 2 with hC₀
+  have hC₀pos : 0 < C₀ := by positivity
+  refine ⟨max 16 C₀, lt_max_of_lt_left (by norm_num), ?_⟩
+  intro Ω _ P _ ι κ _ _ k₀ ζ hpiv hind hlaw hload hι A
+  rcases A.eq_empty_or_nonempty with rfl | hA
+  · -- an empty spin set has pressure `0` identically
+    refine ⟨0, fun u hu _ => ?_⟩
+    simp only [Finset.sum_empty, Real.log_zero, mul_zero, zero_sub, abs_neg, abs_zero]
+    rcases hu.eq_or_lt with rfl | hpos
+    · simp
+    · rw [show {ω : Ω | u ≤ 0} = ∅ from Set.eq_empty_of_forall_notMem fun ω h => by
+        simp only [Set.mem_ofPred_eq] at h; linarith, measureReal_empty]
+      have hK : (0 : ℝ) < max 16 C₀ := lt_max_of_lt_left (by norm_num)
+      positivity
+  obtain ⟨m, hm⟩ :=
+    exists_median_measureReal_abs_pressure_sub_ge_le k₀ hpiv hind hlaw hload hι hβ A hA
+  refine ⟨m, fun u hu hu1 => (hm u hu).trans ?_⟩
+  set N : ℝ := (Fintype.card ι : ℝ) with hN
+  have hN1 : (1 : ℝ) ≤ N := by
+    have h : 1 ≤ Fintype.card ι := hι
+    rw [hN]; exact_mod_cast h
+  set K : ℝ := max 16 C₀ with hK
+  have hK16 : 16 ≤ K := le_max_left _ _
+  have hKC : C₀ ≤ K := le_max_right _ _
+  have hKpos : 0 < K := by linarith
+  have hu2 : u ^ 2 ≤ 1 := by nlinarith
+  -- the exponentials
+  have hexp : Real.exp (-(N * u ^ 2 / C₀)) ≤ Real.exp (-(N * u ^ 2 / K)) := by
+    refine Real.exp_le_exp.2 (neg_le_neg ?_)
+    exact div_le_div_of_nonneg_left (by positivity) hC₀pos hKC
+  have hexp6 : Real.exp (-(6 * N)) ≤ Real.exp (-(N * u ^ 2 / K)) := by
+    refine Real.exp_le_exp.2 (neg_le_neg ?_)
+    rw [div_le_iff₀ hKpos]
+    nlinarith
+  have hden : 1 / 3 ≤ 1 - 4 * Real.exp (-(6 * N)) := by
+    have h7 : (7 : ℝ) ≤ Real.exp 6 := by
+      have := Real.add_one_le_exp (6 : ℝ); linarith
+    have h8 : Real.exp (-(6 * N)) ≤ 1 / 7 := by
+      calc Real.exp (-(6 * N)) ≤ Real.exp (-6) :=
+            Real.exp_le_exp.2 (by linarith)
+        _ = (Real.exp 6)⁻¹ := Real.exp_neg 6
+        _ ≤ 1 / 7 := by rw [inv_eq_one_div]; exact one_div_le_one_div_of_le (by norm_num) h7
+    linarith
+  have hcoef : 4 / (1 - 4 * Real.exp (-(6 * N))) ≤ 12 := by
+    rw [div_le_iff₀ (by linarith)]; linarith
+  have hE := Real.exp_pos (-(N * u ^ 2 / K))
+  have hE0 := Real.exp_pos (-(N * u ^ 2 / C₀))
+  have e1 : 4 / (1 - 4 * Real.exp (-(6 * N))) * Real.exp (-(N * u ^ 2 / (16 * 1281 * β ^ 2))) ≤
+      12 * Real.exp (-(N * u ^ 2 / K)) := by
+    rw [← hC₀]
+    calc _ ≤ 12 * Real.exp (-(N * u ^ 2 / C₀)) := mul_le_mul hcoef le_rfl hE0.le (by norm_num)
+      _ ≤ 12 * Real.exp (-(N * u ^ 2 / K)) := by gcongr
+  nlinarith [mul_le_mul_of_nonneg_right hK16 hE.le]
 
 end SpinGlasses
