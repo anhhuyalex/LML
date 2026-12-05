@@ -105,7 +105,7 @@ theorem norm_pivotMagnetization_sub_le (k₀ : κ) (σ : ι → ℤˣ)
       (fun q => (X q - Y q) ^ 2)
     simpa [apply_dite (fun t : ℝ => t ^ 2)] using this
   have hc : ∑ i, ((σ i : ℤ) : ℝ) ^ 2 ≤ N := by
-    simp [hN, units_cast_mul_self, sq]
+    simp [hN, intCast_units_mul_self, sq]
   have hX : ∀ x : EuclideanSpace ℝ κ, ∑ i, inner ℝ (w i) x ^ 2 ≤ (∑ i, ‖w i‖ ^ 2) * ‖x‖ ^ 2 := by
     intro x
     rw [Finset.sum_mul]

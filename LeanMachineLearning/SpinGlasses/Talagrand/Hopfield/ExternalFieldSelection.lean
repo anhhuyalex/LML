@@ -21,6 +21,14 @@ supported by the ball around `m e_{k₀}` alone, the ball around the first patte
   restricted sum `S (k, τ)` is at most `exp (N h m / 4) S (k₀, 1)`, the Gibbs mass of the
   complement of the radius-`ρ₀` ball around `m e_{k₀}` is at most the mass away from every
   `± m eₖ` at radius `ρ₀ / 4`, plus `2 M exp (-N h m / 4)`.
+* `SpinGlasses.sum_coordinateSet_exp_pos`,
+  `SpinGlasses.sum_coordinateSet_le_of_abs_pressure_sub_lt`:
+  positivity of `S (k, τ)` and the recentering of the pressures around a common center.
+* `SpinGlasses.exists_const_measureReal_not_selection_le`: the selection event holds with
+  overwhelming probability (Lemma 4.4.5 with `u = min 1 (h m / 8)` and a union over `2 M` centers).
+* `SpinGlasses.exists_const_integral_measureReal_spin_notNear_le` (Theorem 4.4.4), its form for
+  `G'` (`..._magnetizationGibbs_notNear_le`) and Theorem 4.4.3
+  (`..._spin_notNear_quarter_le`).
 -/
 
 @[expose] public section
@@ -38,7 +46,8 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 Lemma 4.4.5 with `u = h m / 8`), then for `0 < ρ₀ ≤ m` the Gibbs mass of the spins whose
 magnetization is at distance `≥ ρ₀` from `m e_{k₀}` is at most the mass of those at distance
 `> ρ₀ / 4` from every `± m eₖ`, plus `2 M exp (-N h m / 4)`. -/
-theorem measureReal_spin_notNear_le_of_selection [DecidableEq κ] (β h m ρ₀ : ℝ) (η : ι → κ → ℤˣ) (k₀ : κ)
+theorem measureReal_spin_notNear_le_of_selection [DecidableEq κ] (β h m ρ₀ : ℝ)
+    (η : ι → κ → ℤˣ) (k₀ : κ)
     (hη : ∀ i, η i k₀ = 1) (hN : 0 < Fintype.card ι) (hh : 0 ≤ h) (hρ₀ : 0 < ρ₀) (hρm : ρ₀ ≤ m)
     (hS : ∀ q : κ × ℤˣ, ∑ σ ∈ hopfieldCoordinateSet η (3 * m / 4) q.1 q.2,
         Real.exp (-hopfieldHamiltonian β (fun _ => 0) η σ) ≤
@@ -96,6 +105,7 @@ theorem measureReal_spin_notNear_le_of_selection [DecidableEq κ] (β h m ρ₀ 
         have : (Q.card : ℝ) ≤ 2 * Fintype.card κ := by exact_mod_cast this.trans_eq h2
         exact this
 
+omit [Fintype κ] in
 /-- **The restricted set `C_{k,τ}` is never empty for `t ≤ 1`.** The spins `σ i = τ η i k` have
 `τ m_k σ = 1`. -/
 theorem hopfieldCoordinateSet_nonempty (η : ι → κ → ℤˣ) (hN : 0 < Fintype.card ι) (k : κ)
@@ -353,5 +363,63 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
   calc _ ≤ (K₁ + (2 + 2 * K₂) * (Fintype.card ι : ℝ)) * Real.exp (-(c * Fintype.card ι)) := by
         nlinarith [e1, e2, e3]
     _ ≤ _ := hbd
+
+/-- **Theorem 4.4.4 (Talagrand) for the magnetization Gibbs measure `G'`.** The same bound for the
+mass, under `hopfieldMagnetizationGibbs`, of the complement of the closed ball of radius `ρ₀`
+around `m e_{k₀}` in `ℝ^κ`. -/
+theorem exists_const_integral_measureReal_magnetizationGibbs_notNear_le :
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ {m ρ₀ : ℝ}, 0 < m → 0 < ρ₀ → ρ₀ ≤ m → ∀ {β h : ℝ}, 1 ≤ β → 0 < h →
+      Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
+      ∫ ω, (hopfieldMagnetizationGibbs β (fun _ => h)
+          (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real
+          {z | ρ₀ ≤ dist z (m • EuclideanSpace.single k₀ (1 : ℝ))} ∂P ≤
+        K * Real.exp (-(Fintype.card ι / K)) := by
+  obtain ⟨L, hL1, hL⟩ := exists_const_integral_measureReal_spin_notNear_le.{u, v, w}
+  refine ⟨L, hL1, fun {m ρ₀} hm hρ₀ hρm {β h} hβ hh hroot => ?_⟩
+  obtain ⟨K, hK0, hK⟩ := hL hm hρ₀ hρm hβ hh hroot
+  refine ⟨K, hK0, ?_⟩
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw hN hload
+  classical
+  have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ |
+      ρ₀ ≤ dist z (m • EuclideanSpace.single k₀ (1 : ℝ))} :=
+    (isClosed_le continuous_const (continuous_id.dist continuous_const)).measurableSet
+  refine le_of_eq_of_le ?_ (hK k₀ hζ hpiv hind hlaw hN hload)
+  congr 1
+  funext ω
+  exact measureReal_hopfieldMagnetizationGibbs_eq_spin β (fun _ => h) (fun i k => ζ (i, k) ω) hN
+    hmeas
+
+/-- **Theorem 4.4.3 (Talagrand), spin form.** For `β ≥ 1`, `h > 0`, the positive root
+`m = tanh (β m + h)` and the load `M ≤ N m⁴ / L`, the set
+`A = {σ | ‖m(σ) - m e_{k₀}‖ ≥ m / 4}` has `E G(A) ≤ K exp (-N / K)`. -/
+theorem exists_const_integral_measureReal_spin_notNear_quarter_le :
+    ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h m : ℝ}, 1 ≤ β → 0 < h → 0 < m → Real.tanh (β * m + h) = m →
+      ∃ K : ℝ, 0 < K ∧
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} {_ : MeasurableSpace Ω}
+      {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ p, Measurable (ζ p)) → (∀ i ω, ζ (i, k₀) ω = 1) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / L →
+      ∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
+          -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
+          {σ | m / 4 ≤ dist (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)
+            (m • EuclideanSpace.single k₀ (1 : ℝ))} ∂P ≤
+        K * Real.exp (-(Fintype.card ι / K)) := by
+  obtain ⟨L, hL1, hL⟩ := exists_const_integral_measureReal_spin_notNear_le.{u, v, w}
+  refine ⟨16 * L, by linarith, fun {β h m} hβ hh hm hroot => ?_⟩
+  obtain ⟨K, hK0, hK⟩ := hL hm (by linarith : 0 < m / 4) (by linarith) hβ hh hroot
+  refine ⟨K, hK0, ?_⟩
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw hN hload
+  refine hK k₀ hζ hpiv hind hlaw hN (hload.trans (le_of_eq ?_))
+  have : (0 : ℝ) < L := by linarith
+  field_simp
+  ring
 
 end SpinGlasses

@@ -85,10 +85,6 @@ theorem mem_hopfieldCoordinateSet (η : ι → κ → ℤˣ) (t : ℝ) (k : κ) 
   classical
   simp [hopfieldCoordinateSet]
 
-/-- A sign is `1` or `-1` as a real number. -/
-theorem units_cast_mul_self (τ : ℤˣ) : ((τ : ℤ) : ℝ) * ((τ : ℤ) : ℝ) = 1 := by
-  rcases Int.units_eq_one_or τ with h | h <;> simp [h]
-
 /-- A coordinate of `v - c eₖ` is at most its norm. -/
 theorem abs_coord_sub_le_norm [DecidableEq κ] (v : EuclideanSpace ℝ κ) (c : ℝ) (k j : κ) :
     |v j - if j = k then c else 0| ≤ ‖v - c • EuclideanSpace.single k (1 : ℝ)‖ := by

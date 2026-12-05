@@ -1730,3 +1730,93 @@ spin form at $\rho_0=m/4$ for (4.116). For a later exterior event with a weak
 distance inequality at radius $\rho_0$, use the strict estimate at
 $\rho_0/2$ and increase the load denominator by a factor of four.
 \end{remark}
+
+\section{Section 4.4: selecting a state with an external field (Talagrand Section~4.4)}\label{sec:sg-tal:hop-external-field}
+
+\begin{theorem}[Talagrand's convex-distance inequality on a finite product]\label{thm:sg-tal:hop-convex-distance}
+  \lean{SpinGlasses.convexDist,
+        SpinGlasses.sum_mul_exp_convexDist_sq_le,
+        SpinGlasses.sum_mul_exp_convexDist_sq_le_of_fintype,
+        Finset.sum_mul_exp_add_le}
+  \leanok
+\talsource{Section~4.4, Lemma~4.4.5, via Theorem~6.8 of reference~[140] (Talagrand, \emph{A new look at independence}, Section~6)}
+Let $\Omega$ be a finite set, $J$ a finite index set, $p_j$ probability weights on $\Omega$ and $P(S)=\sum_{y\in S}\prod_jp_j(y_j)$. For $A\subseteq\Omega^J$ and $x\in\Omega^J$ let $d(A,x)$ be the Euclidean distance from $0$ to the convex hull of the mismatch vectors $(\mathbf 1_{x_j\ne y_j})_j$, $y\in A$. If $P(A)>0$ then $\sum_xP(\{x\})\,e^{d(A,x)^2/4}\le1/P(A)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Induction on $|J|$, splitting off one coordinate $t$. Let $A_t$ be the slice of $A$ at $t$ and $B$ the projection of $A$. A convex combination with weight $\lambda$ of a mismatch vector of $A_t$ and weight $1-\lambda$ of one of $B$ (lifted to $A$, with a mismatch in the new coordinate) gives $d(A,(t,x'))^2\le\lambda d(A_t,x')^2+(1-\lambda)d(B,x')^2+(1-\lambda)^2$; minimizers exist because the hull of a finite set is compact. After Hölder's inequality with the exponents $1/\lambda$ and $1/(1-\lambda)$ (Lean: \texttt{Finset.sum\_mul\_exp\_add\_le}) and the induction hypotheses, the contribution of the slice $t$ is at most $P'(B)^{-1}r^{-\lambda}e^{(1-\lambda)^2/4}$ with $r=P'(A_t)/P'(B)$. The scalar inequality $\inf_\lambda r^{-\lambda}e^{(1-\lambda)^2/4}\le2-r$ (take $\lambda=\max(0,1+2\log r)$ and use $1-2s\le e^{-2s}$) gives the bound $P'(B)^{-1}(2-r)$, and summing over $t$ with $p(2-p)\le1$ closes the induction. The result for every finite index type follows by reindexing along an equivalence with $\operatorname{Fin}n$.
+\end{proof}
+
+\begin{theorem}[Concentration around a median for a convex-sublevel Lipschitz function of independent coordinates]\label{thm:sg-tal:hop-median-tail}
+  \lean{SpinGlasses.infDist_valVec_le,
+        SpinGlasses.prodMass_mul_prodMass_le,
+        SpinGlasses.measureReal_pi_eq_prodMass,
+        SpinGlasses.measureReal_mul_measureReal_le,
+        SpinGlasses.exists_median_measureReal_abs_sub_ge_le}
+  \leanok
+  \uses{thm:sg-tal:hop-convex-distance}
+\talsource{Section~4.4, Lemma~4.4.5, via Theorem~6.8 of reference~[140]}
+Let $\nu_j$ be probability measures on a finite measurable space $\Omega$ with measurable points, $v_j:\Omega\to\mathbb R$ with $|v_j(a)-v_j(b)|\le D$, $C\subseteq\mathbb R^J$ convex and $G:\mathbb R^J\to\mathbb R$ with convex sublevel sets and $G(q)-G(q')\le L\|q-q'\|$ on $C$. If $c=\mathbb P(\mathrm{val}(x)\in C)>0$ under $\bigotimes_j\nu_j$, there is $m$ with $\mathbb P(u\le|G(\mathrm{val}\,x)-m|)\le(1-c)+\frac4c\exp(-u^2/(4D^2L^2))$ for all $u\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The Euclidean distance from $\mathrm{val}(y)$ to the hull of $\mathrm{val}(A)$ is at most $D\,d(A,y)$ (use the same convex combination for both hulls and compare $|v_j(a)-v_j(b)|\le D\mathbf 1_{a\ne b}$). With Markov's inequality applied to Theorem~\ref{thm:sg-tal:hop-convex-distance} this gives $P(A)P(B)\le\exp(-s^2/(4D^2))$ when $B$ is at distance at least $s$ from the hull of $A$. Condition on $C$ (mass $c$) and take a median $m$ of $G$ there (Mathlib's \texttt{ProbabilityTheory.exists\_median}); both median sets have mass at least $c/2$. For the upper tail apply the separation to $A=\{G\le m\}\cap C$ and $B=\{G\ge m+u\}\cap C$ (their hulls are separated by $u/L$ since the sublevel set is convex and $G$ is Lipschitz on $C$); the lower tail is symmetric. Each tail inside $C$ is at most $\frac2c\exp(-u^2/(4D^2L^2))$, and the exterior of $C$ adds $1-c$. The product measure is the product mass by \texttt{Measure.pi\_singleton}.
+\end{proof}
+
+\begin{lemma}[The sets $B_{k,\tau}$, $C_{k,\tau}$ and the field comparison, (4.119)--(4.124)]\label{lem:sg-tal:hop-restricted-partition}
+  \lean{SpinGlasses.hopfieldBallSet,
+        SpinGlasses.hopfieldCoordinateSet,
+        SpinGlasses.exp_mul_sum_coordinateSet_le_sum_exp_neg_hopfieldHamiltonian,
+        SpinGlasses.sum_ballSet_exp_neg_hopfieldHamiltonian_le,
+        SpinGlasses.measureReal_ballSet_le_exp_neg}
+  \leanok
+\talsource{Section~4.4, (4.119)--(4.124)}
+Let the first pattern be $1$, $h\ge0$, $m\ge0$, $N\ge1$, and $S(k,\tau)=\sum_{\sigma\in C_{k,\tau}}\exp(-H^0(\sigma))$ with $C_{k,\tau}=\{\tau m_k(\sigma)\ge3m/4\}$. Then $\exp(3Nhm/4)S(k_0,1)\le Z$, and for $(k,\tau)\ne(k_0,1)$ the mass of $B_{k,\tau}=\{\|\mathbf m(\sigma)-\tau me_k\|\le m/4\}$ satisfies $\sum_{B_{k,\tau}}e^{-H}\le e^{Nhm/4}S(k,\tau)$. If moreover $S(k,\tau)\le e^{Nhm/4}S(k_0,1)$ then $G(B_{k,\tau})\le e^{-Nhm/4}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Since $\eta_{ik_0}=1$, $-H(\sigma)=-H^0(\sigma)+Nhm_{k_0}(\sigma)$. On $C_{k_0,1}$ we have $m_{k_0}\ge3m/4$, which gives the first inequality by dropping the terms outside $C_{k_0,1}$ from $Z$. On $B_{k,\tau}$ with $(k,\tau)\ne(k_0,1)$ the coordinate $m_{k_0}$ is at most $m/4$ (it is within $m/4$ of $\tau m\mathbf 1_{k=k_0}$ and $\tau=-1$ if $k=k_0$), and $B_{k,\tau}\subseteq C_{k,\tau}$ because a coordinate of $\mathbf m-\tau me_k$ is at most its norm. The last claim multiplies the two comparisons.
+\end{proof}
+
+\begin{lemma}[Lemma~4.4.5: concentration of the restricted pressure]\label{lem:sg-tal:hop-restricted-pressure}
+  \lean{SpinGlasses.exists_median_measureReal_abs_pressure_sub_ge_le,
+        SpinGlasses.exists_const_measureReal_abs_pressure_sub_ge_le,
+        SpinGlasses.measureReal_hopfieldRestrictedPressure_mem_eq,
+        SpinGlasses.exists_const_measureReal_abs_hopfieldRestrictedPressure_sub_ge_le,
+        convex_setOf_log_sum_exp_norm_sq_le,
+        abs_log_sum_exp_norm_sq_sub_le}
+  \leanok
+  \uses{thm:sg-tal:hop-median-tail, lem:sg-tal:hop-restricted-partition, thm:sg-tal:hop-sign-gram-pivot}
+\talsource{Section~4.4, Lemma~4.4.5, (4.121)--(4.122)}
+For $\beta>0$ there is $K$ depending only on $\beta$ such that the following holds for the pattern matrix $\zeta$ with the first column identically $1$, the other entries independent uniform signs, $M\le N$ and every $t$. There is a number $a$ with $\mathbb P(|N^{-1}\log S_t(k,\tau)-a|\ge u)\le K\exp(-Nu^2/K)$ for every column $k$, every sign $\tau$ and $0\le u\le1$, where $S_t(k,\tau)=\sum_{\sigma:\tau m_k(\sigma)\ge t}\exp(-H^0(\sigma))$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For a fixed set $A$ of spin configurations, $-H^0=(\beta N/2)\|\mathbf m\|^2$ and $\mathbf m(\sigma)$ is an affine function of the off-pivot entries $X$, with $\|\mathbf m_X(\sigma)-\mathbf m_Y(\sigma)\|\le\|X-Y\|/\sqrt N$ by Cauchy--Schwarz. The function $F(X)=N^{-1}\log\sum_{\sigma\in A}\exp(\beta N\|\mathbf m_X(\sigma)\|^2/2)$ has convex sublevel sets (a sum of exponentials of convex functions, then the increasing logarithm) and is $\beta R/\sqrt N$-Lipschitz on the convex set where $\|\mathbf m_X(\sigma)\|\le R$ for all $\sigma\in A$, because $|\|a\|^2-\|b\|^2|\le2R\|a-b\|$ there and $\log\sum\exp$ is $1$-Lipschitz for the sup norm. By Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} (with $M\le N$) the set has probability at least $1-4e^{-6N}$ for $R=\sqrt{1281}$, which is positive for $N\ge1$. Theorem~\ref{thm:sg-tal:hop-median-tail} with $D=2$ gives a center with the tail $4e^{-6N}+\frac4{1-4e^{-6N}}e^{-Nu^2/(16\cdot1281\beta^2)}$, and for $0\le u\le1$ and $N\ge1$ this is at most $K\exp(-Nu^2/K)$ (the empty set $A$ has pressure $0$ and the tail is $0$ for $u>0$). The sets $C_{k,\tau}$ for the array $\zeta$ are mapped to $C_{k_0,1}$ by a column permutation with sign changes, which preserves the uniform array law, and the pivot array has the law of the uniform array with each row multiplied by its first entry (Lean: \texttt{measureReal\_array\_mem\_eq\_of\_pivot}); a row flip with the same spin flip leaves $\mathbf m$ and $H^0$ unchanged. So all $S_t(k,\tau)$ have the law of $S_t(k_0,1)$, and the set of $C_{k_0,1}$ for the pivot is the fixed set $\{\sigma:N^{-1}\sum\sigma_i\ge t\}$.
+\end{proof}
+
+\begin{theorem}[Theorems~4.4.3 and 4.4.4: selecting the state of the first pattern]\label{thm:sg-tal:hop-selection}
+  \lean{SpinGlasses.measureReal_spin_notNear_le_of_selection,
+        SpinGlasses.sum_coordinateSet_le_of_abs_pressure_sub_lt,
+        SpinGlasses.exists_const_measureReal_not_selection_le,
+        SpinGlasses.exists_const_integral_measureReal_spin_notNear_le,
+        SpinGlasses.exists_const_integral_measureReal_magnetizationGibbs_notNear_le,
+        SpinGlasses.exists_const_integral_measureReal_spin_notNear_quarter_le,
+        Real.le_exp_mul_of_abs_inv_mul_log_sub_lt}
+  \leanok
+  \uses{lem:sg-tal:hop-restricted-pressure, lem:sg-tal:hop-restricted-partition, thm:sg-tal:hop-localization}
+\talsource{Section~4.4, Theorems~4.4.3 and 4.4.4}
+There is a universal $L\ge1$ such that for $\beta\ge1$, $h>0$, the positive root $m=\tanh(\beta m+h)$ and $0<\rho_0\le m$ there is $K>0$ with the following property. With the first pattern identically $1$, the others independent uniform signs, $N\ge1$ and $M\le N\rho_0^2m^2/L$,
+\[
+\mathbb E\,G\bigl\{\sigma:\|\mathbf m(\sigma)-me_{k_0}\|\ge\rho_0\bigr\}\le K\exp(-N/K),
+\]
+and the same holds for $G'$. For $\rho_0=m/4$ (the set (4.117), Theorem~4.4.3) the load is $M\le Nm^4/(16L)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take $u=\min(1,hm/8)$ and apply Lemma~\ref{lem:sg-tal:hop-restricted-pressure} with $t=3m/4$ to each of the $2M$ signed centers: off an event of probability at most $2MK\exp(-Nu^2/K)$ all $N^{-1}\log S(k,\tau)$ are within $u$ of the common center $a$ (a union bound; no independence between the sums is needed), hence $S(k,\tau)\le e^{2Nu}S(k_0,1)\le e^{Nhm/4}S(k_0,1)$ (Lean: \texttt{Real.le\_exp\_mul\_of\_abs\_inv\_mul\_log\_sub\_lt}, the sums are positive since $\sigma_i=\tau\eta_{ik}$ lies in $C_{k,\tau}$). On that event Lemma~\ref{lem:sg-tal:hop-restricted-partition} gives $G(B_{k,\tau})\le e^{-Nhm/4}$ for the $2M-1$ wrong centers. Every $\sigma$ with $\|\mathbf m(\sigma)-me_{k_0}\|\ge\rho_0$ is either at distance $>\rho_0/4$ from every $\pm me_k$ (mass controlled by Theorem~\ref{thm:sg-tal:hop-localization} at radius $\rho_0/4$, which needs the load $M\le N(\rho_0/4)^2m^2/L_0$, so $L=16L_0$) or in a wrong ball $B_{k,\tau}$ (at distance $\le m/4$ from a wrong center, using $\rho_0/4\le m/4$). Off the bad event $G\le\text{far mass}+2Me^{-Nhm/4}$, and on it $G\le1$, so $\mathbb EG\le K_1e^{-N/K_1}+2Me^{-Nhm/4}+\mathbb P(\text{bad})$. With $M\le N$ each term is bounded by a constant times $e^{-cN}$ for $c>0$, and Lean absorbs the prefactor $N$ with the linear-prefactor lemma of Theorem~\ref{thm:sg-tal:hop-localization} (\texttt{exists\_mul\_exp\_neg\_le}). The form for $G'$ is the spin form by \texttt{measureReal\_hopfieldMagnetizationGibbs\_eq\_spin}.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Section~4.4]\label{rem:sg-tal:hop-external-field}
+The book proves Theorem~4.4.4 for $\beta>1$, $\rho_0\le m/2$ and $\alpha\le m^2\rho_0^2/L$, derives it from Theorem~4.3.2 and from Theorem~4.4.3 as a union of two sets, and proves Theorem~4.4.3 for $\alpha\le m^4/L$. Lean states Theorem~4.4.4 first, for $\beta\ge1$ and $0<\rho_0\le m$ (stronger; the range of Theorem~4.3.2 is the same), with the load $M\le N\rho_0^2m^2/L$ where $L=16L_0$ (the book's $L$ is unspecified), and obtains Theorem~4.4.3 from it at $\rho_0=m/4$, with the load $M\le Nm^4/(16L)$; this is the book's range up to the value of the universal constant. The book's displayed equality between (4.118) and the union of the two sets (4.117) and ``distance $\ge\rho_0$ from every $\pm me_k$'' is not used: the radii in the proof differ (the Lean proof uses the inclusion of the set (4.118) in the union of the far set at radius $\rho_0/4$ and the wrong balls $B_{k,\tau}$). The book's statement of Lemma~4.4.5 asserts one number $a$ for ``each $k\le M$, each $\tau$'' and proves only $k=\tau=1$ by equality of laws; Lean proves the equality of laws (column permutation with sign changes, preserving the uniform array law, together with the row flip) rather than assuming it, and states Lemma~4.4.5 for every threshold $t$ (the book uses $t=3m^*/4$). The constant $K$ depends only on $\beta$ in Lemma~4.4.5, and on $\beta,h,m,\rho_0$ in Theorems~4.4.3--4.4.4, but not on $N$ or $M$. Lemma~4.4.5 proves $\mathbb P(|N^{-1}\log S-a|\ge u)\le K\exp(-Nu^2/K)$ for $0\le u\le1$ and $N\ge1$, $M\le N$; the median of the pressure under the conditional law on $\|\mathbf m\|\le\sqrt{1281}$ serves as the number $a$ (the book asks only for the existence of a number). Hypotheses not in the book: independence and uniform law of the off-pivot entries are the book's (4.20) with the first pattern frozen; the load $M\le N$ is used in Lemma~4.4.5 for the Gram-matrix bound. The book's reference~[140] is cited for the convex-distance inequality, which Lean proves in Theorem~\ref{thm:sg-tal:hop-convex-distance} for finite product spaces (any finite $J$ and any finite $\Omega$ with unequal marginals).
+\end{remark}
