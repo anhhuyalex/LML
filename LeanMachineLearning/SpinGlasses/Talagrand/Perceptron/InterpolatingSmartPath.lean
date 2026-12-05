@@ -1515,14 +1515,6 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
         (fun _ => (abs_units_cast_eq_one _).le) 1 q_t
         (fun x => by rw [← sq]; exact units_cast_sq _)
       exact hbr ▸ hbd
-    have hGc : Continuous Gf := continuous_iff_continuousAt.2 fun y => (hderiv y).continuousAt
-    have hPAm : Measurable fun y => 2 * q_t * PA y := by
-      have : (fun y => 2 * q_t * PA y) = deriv Gf := funext fun y => (hderiv y).deriv.symm
-      rw [this]; exact measurable_deriv Gf
-    have hGb (y : ℝ) : |Gf y| ≤ |C_f| * ((Fintype.card R : ℝ) * 1 + (Fintype.card R : ℝ) * 1) := by
-      have := hν y
-      exact abs_replicaDiff_le _ F_st hFm (fun _ => (hCf _).trans (le_abs_self _)) _ hεm
-        (fun _ => (abs_units_cast_eq_one _).le)
     obtain ⟨K₀, hK₀⟩ := exists_abs_replicaPairCombination_le (R := R)
       (U := fun a b : InterpSPState N M => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ))
       ⟨1, fun a b => by rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one]⟩
@@ -1532,13 +1524,7 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
       exact mul_le_mul_of_nonneg_left
         (abs_replicaPairAverage_le _ F_st (fun _ => (hCf _).trans (le_abs_self _)) hK₀)
         (by positivity)
-    have hxF : Integrable (fun y => y * Gf y) (gaussianReal 0 v) := by
-      have := (IsGaussian.integrable_id (μ := gaussianReal 0 v)).bdd_mul_of_abs_le
-        hGc.aestronglyMeasurable (ae_of_all _ hGb)
-      simpa only [mul_comm, id] using this
-    have hF' : Integrable (fun y => 2 * q_t * PA y) (gaussianReal 0 v) :=
-      integrable_of_measurable_bound hPAm hPAb
-    have hStein := integral_id_mul_gaussianReal_eq v hderiv hxF hF'
+    have hStein := integral_id_mul_gaussianReal_eq_of_abs_deriv_le v hderiv hPAb
     have hpt (y : ℝ) : replicaDiff (μ (mkΩ gaz z' zl y)) F_st
         (fun x => -((x.1.2 : ℤ) : ℝ) * y / (2 * q_t)) = (-(1 / (2 * q_t)) * y) * Gf y := by
       have hfun : (fun x : InterpSPState N M => -((x.1.2 : ℤ) : ℝ) * y / (2 * q_t)) =

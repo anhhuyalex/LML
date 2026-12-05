@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 
 /-!
 # Stein's lemma (Gaussian integration by parts)
@@ -275,6 +276,37 @@ theorem integrable_exp_of_linear_bound {m : ι → ℝ} {v : ι → ℝ≥0} {F 
   exact Real.exp_le_exp.mpr (hbound x)
 
 end Growth
+
+/-- **Stein's lemma for a function with a bounded derivative**, vector-valued: for
+`z ~ 𝒩(0, v)` and `F` differentiable with `‖F'‖ ≤ C'`, `𝔼[z • F(z)] = v • 𝔼[F'(z)]`. No bound on
+`F` is needed: by the mean value inequality `‖F x‖ ≤ ‖F 0‖ + C' |x|`, so `z • F(z)` is
+integrable. -/
+theorem integral_id_smul_gaussianReal_eq_of_norm_deriv_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (v : ℝ≥0) {F F' : ℝ → E} (hF : ∀ x, HasDerivAt F (F' x) x) {C' : ℝ}
+    (hF'b : ∀ x, ‖F' x‖ ≤ C') :
+    ∫ x, x • F x ∂gaussianReal 0 v = (v : ℝ) • ∫ x, F' x ∂gaussianReal 0 v := by
+  have hFc : Continuous F := continuous_iff_continuousAt.2 fun x => (hF x).continuousAt
+  have hlin : ∀ x, ‖F x‖ ≤ ‖F 0‖ + C' * |x| := fun x => by
+    have h := convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
+      (fun y _ => (hF y).hasDerivWithinAt) (fun y _ => hF'b y) (Set.mem_univ 0) (Set.mem_univ x)
+    rw [sub_zero, Real.norm_eq_abs] at h
+    linarith [norm_le_norm_add_norm_sub' (F x) (F 0), norm_sub_rev (F x) (F 0)]
+  refine integral_id_smul_gaussianReal_eq v hF ?_ ?_
+  · refine (((integrable_abs_id_gaussianReal (m := 0) (v := v)).mul_const ‖F 0‖).add
+      ((integrable_pow_gaussianReal 0 v 2).const_mul C')).mono'
+      (continuous_id.smul hFc).aestronglyMeasurable (ae_of_all _ fun x => ?_)
+    rw [norm_smul, Real.norm_eq_abs]
+    calc |x| * ‖F x‖ ≤ |x| * (‖F 0‖ + C' * |x|) := by gcongr; exact hlin x
+      _ = |x| * ‖F 0‖ + C' * x ^ 2 := by rw [← sq_abs x]; ring
+  · exact Integrable.of_bound (stronglyMeasurable_of_forall_hasDerivAt hF).aestronglyMeasurable C'
+      (ae_of_all _ hF'b)
+
+/-- **Stein's lemma for a function with a bounded derivative:** for `z ~ 𝒩(0, v)` and `F`
+differentiable with `|F'| ≤ C'`, `𝔼[z F(z)] = v 𝔼[F'(z)]`. -/
+theorem integral_id_mul_gaussianReal_eq_of_abs_deriv_le (v : ℝ≥0) {F F' : ℝ → ℝ}
+    (hF : ∀ x, HasDerivAt F (F' x) x) {C' : ℝ} (hF'b : ∀ x, |F' x| ≤ C') :
+    ∫ x, x * F x ∂gaussianReal 0 v = v * ∫ x, F' x ∂gaussianReal 0 v :=
+  integral_id_smul_gaussianReal_eq_of_norm_deriv_le v hF hF'b
 
 
 section Pi

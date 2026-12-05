@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
 public import LeanMachineLearning.ForMathlib.Probability.GibbsIBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaPairBridge
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaDiffDerivative
+public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaDiffStein
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
 
 /-!
@@ -152,16 +152,7 @@ theorem integral_replicaDiff_smartPathEnergyDerivY {N M : ℕ}
     (μ.tilted (smartPathFieldEnergy V t (ω₀, y))) F lastSpinKernel with hPA
   have hderiv (y : ℝ) : HasDerivAt Gf (2 * q * PA y) y :=
     hasDerivAt_replicaDiff_lastSpin_lastField hV hB ω₀ F hF hFb y
-  have hGc : Continuous Gf := continuous_iff_continuousAt.2 fun y => (hderiv y).continuousAt
-  have hPAm : Measurable fun y => 2 * q * PA y := by
-    have : (fun y => 2 * q * PA y) = deriv Gf := funext fun y => (hderiv y).deriv.symm
-    rw [this]
-    exact measurable_deriv Gf
   -- uniform bounds
-  have hεm : Measurable fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ) := by fun_prop
-  have hGb (y : ℝ) : |Gf y| ≤ C * ((Fintype.card R : ℝ) * 1 + (Fintype.card R : ℝ) * 1) := by
-    have := hν y
-    exact abs_replicaDiff_le _ F hF hFb _ hεm fun x => (abs_units_cast_eq_one _).le
   obtain ⟨K₀, hK₀⟩ := exists_abs_replicaPairCombination_le (R := R)
     (U := lastSpinKernel (N := N) (M := M)) ⟨1, abs_lastSpinKernel_le⟩
   have hPAb : ∃ K, ∀ y, |2 * q * PA y| ≤ K := by
@@ -170,13 +161,7 @@ theorem integral_replicaDiff_smartPathEnergyDerivY {N M : ℕ}
     rw [abs_mul, abs_of_nonneg (by positivity)]
     exact mul_le_mul_of_nonneg_left (abs_replicaPairAverage_le _ F hFb hK₀) (by positivity)
   obtain ⟨K, hK⟩ := hPAb
-  have hxF : Integrable (fun y => y * Gf y) (gaussianReal 0 v) := by
-    have := (IsGaussian.integrable_id (μ := gaussianReal 0 v)).bdd_mul_of_abs_le
-      (F := Gf) hGc.aestronglyMeasurable (ae_of_all _ hGb)
-    simpa only [mul_comm, id] using this
-  have hF' : Integrable (fun y => 2 * q * PA y) (gaussianReal 0 v) :=
-    integrable_of_measurable_bound hPAm hK
-  have hStein := integral_id_mul_gaussianReal_eq v hderiv hxF hF'
+  have hStein := integral_id_mul_gaussianReal_eq_of_abs_deriv_le v hderiv hK
   have hpt (y : ℝ) : replicaDiff (μ.tilted (smartPathFieldEnergy V t (ω₀, y))) F
       (smartPathEnergyDerivY t (ω₀, y)) = (-(1 / (2 * q)) * y) * Gf y := by
     have hfun : smartPathEnergyDerivY t (ω₀, y) =
@@ -389,25 +374,6 @@ theorem integral_mul_replicaDiff_update {N M : ℕ}
     abs_partial₂_add_sq_le hV t (smartPathDisorderUpdate ω k r) k x
   -- the derivative of `G`, its bound, and Stein
   have hderiv (r : ℝ) := hasDerivAt_replicaDiff_update (μ := μ) (t := t) hV ω k F hF hFb r
-  have hGc : Continuous fun r => replicaDiff (μ.tilted
-      (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) F
-      (fun x => ((x.1.2 : ℤ) : ℝ) *
-        V' k (smartPathField t (smartPathDisorderUpdate ω k r) x)) :=
-    continuous_iff_continuousAt.2 fun r => (hderiv r).continuousAt
-  have hGb (r : ℝ) : |replicaDiff (μ.tilted
-      (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) F
-      (fun x => ((x.1.2 : ℤ) : ℝ) *
-        V' k (smartPathField t (smartPathDisorderUpdate ω k r) x))| ≤
-      C * ((Fintype.card R : ℝ) * D + (Fintype.card R : ℝ) * D) := by
-    have := hν r
-    exact abs_replicaDiff_le _ F hF hFb _ (hXm r) (hXb r)
-  have hxF : Integrable (fun r => r * replicaDiff (μ.tilted
-      (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) F
-      (fun x => ((x.1.2 : ℤ) : ℝ) *
-        V' k (smartPathField t (smartPathDisorderUpdate ω k r) x))) (gaussianReal 0 1) := by
-    have := (IsGaussian.integrable_id (μ := gaussianReal 0 1)).bdd_mul_of_abs_le
-      hGc.aestronglyMeasurable (ae_of_all _ hGb)
-    simpa only [mul_comm, id] using this
   have hKb (r : ℝ) (a b : SmartPathState N M) :=
     abs_smartPathFieldKernel_le hV.abs_partial_le t (smartPathDisorderUpdate ω k r) k a b
   have hG'b (r : ℝ) : |Real.sqrt (t / (N + 1)) * replicaDiff (μ.tilted
@@ -428,29 +394,7 @@ theorem integral_mul_replicaDiff_update {N M : ℕ}
     · rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * Real.sqrt (t / (N + 1)))]
       exact mul_le_mul_of_nonneg_left (abs_replicaPairAverage_le _ F hFb
         (abs_replicaPairCombination_le (hKb r))) (by positivity)
-  have hG'm : Measurable fun r => Real.sqrt (t / (N + 1)) * replicaDiff
-      (μ.tilted (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) F
-      (fun x => V'' k (smartPathField t (smartPathDisorderUpdate ω k r) x) +
-        V' k (smartPathField t (smartPathDisorderUpdate ω k r) x) ^ 2) +
-      2 * Real.sqrt (t / (N + 1)) * replicaPairAverage (μ.tilted
-        (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) F
-        (smartPathFieldKernel V' t (smartPathDisorderUpdate ω k r) k) := by
-    have : (fun r => Real.sqrt (t / (N + 1)) * replicaDiff (μ.tilted
-        (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) F
-        (fun x => V'' k (smartPathField t (smartPathDisorderUpdate ω k r) x) +
-          V' k (smartPathField t (smartPathDisorderUpdate ω k r) x) ^ 2) +
-        2 * Real.sqrt (t / (N + 1)) * replicaPairAverage (μ.tilted
-          (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) F
-          (smartPathFieldKernel V' t (smartPathDisorderUpdate ω k r) k)) =
-        deriv fun r => replicaDiff (μ.tilted
-          (smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r))) F
-          (fun x => ((x.1.2 : ℤ) : ℝ) *
-            V' k (smartPathField t (smartPathDisorderUpdate ω k r) x)) :=
-      funext fun r => (hderiv r).deriv.symm
-    rw [this]
-    exact measurable_deriv _
-  have hF' := integrable_of_measurable_bound (m := gaussianReal 0 1) hG'm (hG'b ·)
-  have hStein := integral_id_mul_gaussianReal_eq 1 hderiv hxF hF'
+  have hStein := integral_id_mul_gaussianReal_eq_of_abs_deriv_le 1 hderiv hG'b
   simp only [NNReal.coe_one, one_mul] at hStein
   rw [hStein, ← integral_const_mul]
   exact integral_congr_ae (ae_of_all _ fun r => by ring)

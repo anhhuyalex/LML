@@ -268,6 +268,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedPai
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedStein
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedSteinBound
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaDiffDerivative
+public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaDiffStein
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEstimates
 public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaGaussianSplit
@@ -1042,6 +1043,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDe
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriples
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Bounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Comparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.DecoupledOverlap

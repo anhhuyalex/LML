@@ -17,7 +17,9 @@ $V(S)=N^{-1}\sum_{k_1<k_2}u(S_{k_1},S_{k_2})$.
 The formalization plan is \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_formalization\_plan.md}. A node
 carries a ``leanok'' mark only after its Lean declaration compiles. Done so far: the smart path with a general
 field energy, the decoupling at $t=0$ (Lemma~5.2.1), the derivative (Proposition~5.2.2) and the domination
-(Corollary~5.2.3), and the functional fixed point $\gamma$ (Lemma~5.4.2). Not formalized, by design: Exercises~5.3.1, 5.3.4,
+(Corollary~5.2.3), the reduction of the triple sum to the last three constraints (5.20)--(5.22), the second interpolation
+with (5.34) and Lemma~5.3.3, and the
+functional fixed point $\gamma$ (Lemma~5.4.2). Not formalized, by design: Exercises~5.3.1, 5.3.4,
 5.4.1, 5.5.7, 5.5.9 and Research Problem~5.5.5.
 \end{remark}
 
@@ -221,6 +223,143 @@ $t=1$ the last field and the auxiliary spins drop out, so it is the Gibbs averag
 perceptron this identification is \texttt{integral\_integral\_pi\_perceptron\_smart\_path\_one\_eq}; for the
 V-statistics energy it is not yet stated separately). The condition $r\le1$ is only used as an upper bound, as
 $r\ge0$ is a variance.
+\end{remark}
+
+\section{Cavity in $M$ (Talagrand Section~5.3)}\label{sec:sg-tal:vstat-cavity}
+
+\begin{lemma}[Exchangeable constraints]\label{lem:sg-tal:vstat-exchangeable}
+  \lean{SpinGlasses.smartPathFieldEnergy_perm,
+        SpinGlasses.integral_replicaPairAverage_smartPathPerm,
+        SpinGlasses.pairFieldEnergy_comp_perm,
+        SpinGlasses.pairFieldPartial_comp_perm,
+        SpinGlasses.pairTripleKernel,
+        SpinGlasses.pairTripleKernel_perm,
+        SpinGlasses.exists_perm_triple,
+        SpinGlasses.integral_replicaPairAverage_pairTripleKernel_perm}
+  \leanok
+  \uses{def:sg-tal:vstat-pair-energy, prop:sg-tal:perceptron-smart-path-derivative}
+\talsource{Section~5.3, before (5.21)}
+Let $\pi$ be a permutation of the constraints, acting on the disorder by moving row $\pi(l)$ and coupling
+$\pi(l)$ to position $l$, and on the auxiliary spins by $\xi\mapsto\xi\circ\pi$. If the field energy satisfies
+$V(S\circ\pi)=V(S)$ (the V-statistics energy does, for every $\pi$) and the law of the old rows is invariant
+under $\pi$, then for every function $f$ of the spins and all constraints $k_1,k_2,k_3$,
+\[
+ \mathbb E\big\langle f\operatorname{pd}(T_{k_1k_2k_3})\big\rangle_t
+ =\mathbb E\big\langle f\operatorname{pd}(T_{\pi(k_1)\pi(k_2)\pi(k_3)})\big\rangle_t,\qquad
+ T_{k_1k_2k_3}(\sigma,\tau)=\varepsilon_\sigma\varepsilon_\tau\,w(S_{k_1}(\sigma),S_{k_2}(\sigma))\,
+   w(S_{k_1}(\tau),S_{k_3}(\tau)).
+\]
+Any two triples of distinct constraints are related by a permutation.
+\end{lemma}
+\begin{proof}
+  \leanok
+The field of the permuted disorder at the permuted state is $S_l=S_{\pi(l)}$ of the original pair, so the
+energy is unchanged, $T$ has its indices permuted, and the Gibbs law of the permuted disorder is the image of
+the original one under the state permutation (which preserves the base law). Integrating over the disorder,
+whose law is preserved, gives the identity. The same argument with $\pi$ a swap is Step~6 of
+Proposition~\ref{prop:sg-tal:perceptron-smart-path-derivative}.
+\end{proof}
+
+\begin{proposition}[(5.20)--(5.22)]\label{prop:sg-tal:vstat-triple-term}
+  \lean{SpinGlasses.abs_sum_integral_replicaPairAverage_pairFieldPartial_sub_le,
+        SpinGlasses.abs_inv_mul_sum_integral_replicaPairAverage_pairFieldPartial_sub_le,
+        SpinGlasses.smartPathFieldKernel_pairFieldPartial,
+        MeasureTheory.replicaPairAverage_finset_sum,
+        MeasureTheory.replicaPairAverage_const_mul}
+  \leanok
+  \uses{lem:sg-tal:vstat-exchangeable, prop:sg-tal:vstat-derivative}
+\talsource{Section~5.3, (5.20)--(5.22)}
+Assume the law of the old rows is invariant under all permutations of the constraints (true for i.i.d.\
+rows), let $j_0,j_1,j_2$ be distinct constraints, $c=1/N$, $\alpha=M/N$, and let
+$C=\mathbb E\langle f\operatorname{pd}(T_{j_0j_1j_2})\rangle_t$ (the book's $C_{1,2}$ (5.21), for the replica
+combination $\operatorname{pd}$). Then the first term of the derivative in
+Proposition~\ref{prop:sg-tal:vstat-derivative} satisfies
+\[
+ \Big|\frac1N\sum_{k\le M}\nu_t\big(f\operatorname{pd}(U_k)\big)-\alpha^3C\Big|
+ \le\frac{8n^2D^2\alpha^2}{N}\,\nu_t(|f|).
+\]
+More precisely, for every coefficient $c$,
+$\big|\sum_k\nu_t(f\operatorname{pd}(U_k))-c^2M(M-1)(M-2)\,C\big|\le c^2M^2\cdot2n^2D^2\,\nu_t(|f|)$.
+\end{proposition}
+\begin{proof}
+  \leanok
+The kernel is $U_k=c^2\sum_{k_2\ne k}\sum_{k_3\ne k}T_{kk_2k_3}$, and the pair average is linear in the kernel
+(all kernels are bounded), so $\sum_k\nu_t(f\operatorname{pd}(U_k))=c^2\sum_k\sum_{k_2\ne k}\sum_{k_3\ne k}
+\nu_t(f\operatorname{pd}(T_{kk_2k_3}))$. For each $(k,k_2)$ split off the term $k_3=k_2$; the remaining $M-2$
+terms have three distinct indices and by Lemma~\ref{lem:sg-tal:vstat-exchangeable} equal $C$. This leaves
+$c^2M(M-1)(M-2)C$ plus the $M(M-1)\le M^2$ terms with $k_2=k_3$, each bounded by $2n^2D^2\nu_t(|f|)$ since
+$|T|\le D^2$ and $|\operatorname{pd}(T)|\le 2n^2D^2$. With $c=1/N$, $M^3-M(M-1)(M-2)=3M^2-2M\le3M^2$ and
+$|C|\le2n^2D^2\nu_t(|f|)$ give the first bound with $(1+3)\cdot2=8$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, (5.20)--(5.22)]\label{rem:sg-tal:vstat-triple-term}
+\emph{What the book states.} $|A_{1,2}-\alpha^3C_{1,2}|\le\frac KN\nu_t(|f|)$ with $K$ depending on $D$ and
+$\alpha$, from the count of the terms with $k_2=k_3$ and the symmetry of the constraints.
+
+\emph{How the proof differs.} Lean bounds the whole first term $\mathrm I$ of (5.14) at once, with the replica
+combination $\operatorname{pd}$ in place of the individual pairs $(\ell,\ell')$; the book's $A_{1,2}$ is one of
+its summands. The symmetry ``each triplet brings the same contribution'' is proved by an explicit permutation
+of the constraints acting on the disorder and the auxiliary spins. The constant is explicit,
+$K=8n^2D^2\alpha^2$; the factor $n^2$ comes from $\operatorname{pd}$.
+
+\emph{Hypotheses not in the book.} The law of the old rows is any finite law invariant under permutations of
+the constraints (the book's rows are i.i.d.\ Gaussian); the fixed triple $(j_0,j_1,j_2)$ is any triple of
+distinct constraints (the book's is $(M,M-1,M-2)$). The kernel bound uses only $|w|\le D$.
+\end{remark}
+
+\begin{definition}[The second interpolation (5.31)--(5.33)]\label{def:sg-tal:vstat-cavity-path}
+  \lean{SpinGlasses.cavityFieldVec, SpinGlasses.cavityFieldEnergy,
+        SpinGlasses.measurable_cavityFieldEnergy, SpinGlasses.cavityFieldEnergy_le}
+  \leanok
+  \uses{def:sg-tal:vstat-field-energy}
+\talsource{Section~5.3, (5.31)--(5.33)}
+Let $J$ be a set of constraints (the book's $J=\{M,M-1,M-2\}$), $q\in[0,1]$ and $s$ an angle (the book's
+$v=\cos^2s$). Each replica carries a smart-path state $x$ and Gaussian coordinates $\hat\xi_k$; the quenched
+randomness is the disorder and Gaussians $z_k$. With $\theta_k=\sqrt q\,z_k+\sqrt{1-q}\,\hat\xi_k$ the
+interpolated field is $\tilde S_k=\cos s\,S_{k,t}+\sin s\,\theta_k$ for $k\in J$ and $\tilde S_k=S_{k,t}$
+otherwise, and the energy is $\varepsilon\sqrt{1-t}\,y+V(\tilde S)$. The average $\nu_{t,v}$ is the replica
+average for this energy under the product of the base law and the Gaussian law of $\hat\xi$, averaged over
+the disorder and $z$.
+\end{definition}
+
+\begin{lemma}[(5.34) and Lemma~5.3.3]\label{lem:sg-tal:vstat-cavity-comparison}
+  \lean{SpinGlasses.integral_pi_tilted_cavityFieldEnergy_zero,
+        SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_le_exp_mul,
+        SpinGlasses.abs_pairFieldEnergy_sub_le,
+        SpinGlasses.integral_integral_pi_tilted_cavity_pairFieldEnergy_le_exp_mul}
+  \leanok
+  \uses{def:sg-tal:vstat-cavity-path}
+\talsource{(5.34), Lemma~5.3.3, (5.38)}
+At $s=0$ ($v=1$) the average of a function of the smart-path states is $\nu_t$ (5.34). If $V$ changes by at
+most $\delta$ when the fields in $J$ change, then $\nu_{t,v}(G)\le e^{2n\delta}\nu_{t,1}(G)$ for every bounded
+$G\ge0$ of the extended replicas. For the V-statistics energy $\delta=2|c|\,|J|\,MD$, so for $f\ge0$ a function
+of the spins, $\nu_{t,v}(f)\le e^{4n|c||J|MD}\nu_t(f)$; with $c=1/N$ and $|J|=3$ this is $e^{12n\alpha D}\nu_t(f)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+At $s=0$ the energy is the smart-path energy of $x$ and does not depend on $\hat\xi$, so the extended Gibbs law
+is the product of the smart-path Gibbs law and the Gaussian law of $\hat\xi$, and the $\hat\xi$ integrate out.
+The energies at $s$ and at $0$ differ only through $V$ evaluated at two field vectors that agree off $J$, hence
+by at most $\delta$, and a change of energy bounded by $\delta$ changes an $n$-replica average of a nonnegative
+function by a factor at most $e^{2n\delta}$. For the V-statistics energy only the ordered pairs $(k_1,k_2)$ with
+an index in $J$ change, at most $2|J|M$ of them, each by at most $2D$, with prefactor $|c|/2$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, (5.31)--(5.38)]\label{rem:sg-tal:vstat-cavity-comparison}
+\emph{What the book states.} (5.33) defines $\nu_{t,v}$ by a ratio $\mathrm E\langle h\mathcal E_v\rangle_{t,\sim}/
+\mathrm E_\xi\langle\mathcal E_v\rangle_{t,\sim}$; (5.34) is $\nu_{t,1}=\nu_t$; Lemma~5.3.3 is
+$\nu_{t,v}(|h|)\le L^n\nu_t(|h|)$ for $\alpha D\le1$, from $|{-H}|\le3\alpha D$.
+
+\emph{How the proof differs.} Lean defines $\nu_{t,v}$ directly as the Gibbs average of the extended system;
+the ratio (5.28)/(5.33) is the generic identity \texttt{integral\_pi\_tilted\_eq\_div} and is not needed for
+(5.34). The interpolation is parametrized by the angle $s$ as in Chapter~2 ($v=\cos^2s$). The comparison
+holds for every field energy with the bounded-change property, and every set $J$; the constant is explicit,
+$L=e^{12}$ under $\alpha D\le1$.
+
+\emph{Hypotheses not in the book.} None: $\alpha D\le1$ is not assumed (the factor keeps the dependence on
+$\alpha D$), $u$ is only assumed bounded by $D$, and the law of the old rows is any probability law. The book's
+second inequality $\mathrm E\langle|h|\rangle_{t,\sim}\le L^n\nu_t(|h|)$ (the system without the three
+constraints) is not stated separately.
 \end{remark}
 
 \section{The functional fixed point (Talagrand Section~5.4)}\label{sec:sg-tal:vstat-fixed-point}
