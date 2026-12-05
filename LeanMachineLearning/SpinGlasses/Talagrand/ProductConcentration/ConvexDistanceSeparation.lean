@@ -131,7 +131,8 @@ theorem prodMass_mul_prodMass_le (p : J → Ω → ℝ) (hp0 : ∀ j ω, 0 ≤ p
     rw [Finset.not_nonempty_iff_eq_empty] at h
     simp [prodMass_def, h] at hA
   set c := s ^ 2 / (4 * D ^ 2) with hc
-  have hw0 := prod_weight_nonneg p hp0
+  have hw0 : ∀ y : J → Ω, 0 ≤ ∏ j, p j (y j) := fun y =>
+    Finset.prod_nonneg fun j _ => hp0 j (y j)
   have hterm : ∀ y ∈ B, Real.exp c * ∏ j, p j (y j) ≤
       (∏ j, p j (y j)) * Real.exp (convexDist (A : Set (J → Ω)) y ^ 2 / 4) := by
     intro y hy

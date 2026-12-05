@@ -20,7 +20,6 @@ Generic helpers for Talagrand, Section 4.3, proof of Theorem 4.3.2.
   `≥ m / 2` from every center, or lies in a dyadic annulus
   `m / 2 ^ (j + 1) ≤ dist z (c p) ≤ m / 2 ^ j` with `1 ≤ j ≤ l`, and then it is at distance
   `≥ m / 2 ^ (j + 1)` from *every* center.
-* `SpinGlasses.exists_mul_exp_neg_le`: `(A + B n) exp (-c n) ≤ K exp (-n / K)` for all `n : ℕ`.
 -/
 
 @[expose] public section
@@ -102,46 +101,5 @@ theorem dyadic_cover {E P : Type*} [PseudoMetricSpace E] {c : P → E} {m ρ₀ 
       have h4 : m / 2 ^ (j + 1) ≤ m / 2 ^ j :=
         div_le_div_of_nonneg_left hm.le (by positivity) (pow_le_pow_right₀ (by norm_num) (by omega))
       linarith
-
-/-- **A linear prefactor is absorbed by an exponential.** For `c > 0` and `A, B ≥ 0` there is
-`K > 0` with `(A + B n) exp (-c n) ≤ K exp (-n / K)` for every `n : ℕ`. -/
-theorem exists_mul_exp_neg_le {c A B : ℝ} (hc : 0 < c) (hA : 0 ≤ A) (hB : 0 ≤ B) :
-    ∃ K : ℝ, 0 < K ∧ ∀ n : ℕ, (A + B * n) * Real.exp (-(c * n)) ≤ K * Real.exp (-(n / K)) := by
-  refine ⟨max (A + 2 * B / c) (2 / c), lt_max_of_lt_right (by positivity), fun n => ?_⟩
-  set K := max (A + 2 * B / c) (2 / c) with hK
-  have hK1 : A + 2 * B / c ≤ K := le_max_left _ _
-  have hK2 : 2 / c ≤ K := le_max_right _ _
-  have hKpos : 0 < K := lt_of_lt_of_le (by positivity) hK2
-  have hn : (n : ℝ) ≤ 2 / c * Real.exp (c * n / 2) := by
-    have := Real.add_one_le_exp (c * n / 2)
-    rw [div_mul_eq_mul_div, le_div_iff₀ hc]
-    nlinarith [Real.exp_pos (c * n / 2)]
-  have hexp : Real.exp (-(c * n)) = Real.exp (-(c * n / 2)) * Real.exp (-(c * n / 2)) := by
-    rw [← Real.exp_add]; ring_nf
-  have hmono : Real.exp (-(c * n / 2)) ≤ Real.exp (-(n / K)) := by
-    apply Real.exp_le_exp.2
-    have : (n : ℝ) / K ≤ c * n / 2 := by
-      rw [div_le_iff₀ hKpos]
-      have := mul_le_mul_of_nonneg_left hK2 (Nat.cast_nonneg n : (0 : ℝ) ≤ n)
-      have h2 : (2 / c) * c = 2 := by field_simp
-      nlinarith [Nat.cast_nonneg (α := ℝ) n]
-    linarith
-  have hE0 := Real.exp_pos (c * n / 2)
-  have hE1 : Real.exp (c * n / 2) * Real.exp (-(c * n / 2)) = 1 := by
-    rw [← Real.exp_add]; simp
-  calc (A + B * n) * Real.exp (-(c * n))
-      ≤ (A + B * (2 / c * Real.exp (c * n / 2))) * Real.exp (-(c * n)) := by
-        gcongr
-    _ = (A * Real.exp (-(c * n / 2)) + B * (2 / c)) * Real.exp (-(c * n / 2)) := by
-        rw [hexp]; linear_combination (B * (2 / c) * Real.exp (-(c * n / 2))) * hE1
-    _ ≤ (A + 2 * B / c) * Real.exp (-(c * n / 2)) := by
-        have : Real.exp (-(c * n / 2)) ≤ 1 := Real.exp_le_one_iff.2 (by
-          have := Nat.cast_nonneg (α := ℝ) n; nlinarith)
-        have h5 : 0 ≤ B * (2 / c) := by positivity
-        have h6 := Real.exp_pos (-(c * n / 2))
-        calc _ ≤ (A + B * (2 / c)) * Real.exp (-(c * n / 2)) := by
-              gcongr; nlinarith
-          _ = _ := by ring_nf
-    _ ≤ K * Real.exp (-(n / K)) := by gcongr
 
 end SpinGlasses

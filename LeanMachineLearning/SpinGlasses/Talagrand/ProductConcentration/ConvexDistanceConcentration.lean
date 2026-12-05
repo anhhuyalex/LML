@@ -31,12 +31,6 @@ variable {J Ω : Type*} [Fintype J] [DecidableEq J] [Fintype Ω] [DecidableEq Ω
   [MeasurableSpace Ω] [MeasurableSingletonClass Ω] (ν : J → Measure Ω)
   [∀ j, IsProbabilityMeasure (ν j)]
 
-omit [DecidableEq Ω] in
-/-- The point masses of a probability measure on a finite type sum to one. -/
-theorem sum_measureReal_singleton_eq_one (μ : Measure Ω) [IsProbabilityMeasure μ] :
-    ∑ a, μ.real {a} = 1 := by
-  rw [sum_measureReal_singleton, Finset.coe_univ, probReal_univ]
-
 omit [DecidableEq J] [DecidableEq Ω] [Fintype Ω] in
 /-- **The product measure of a finite set is its product mass** for the weights
 `p j a = (ν j).real {a}`. -/
@@ -74,10 +68,10 @@ theorem measureReal_mul_measureReal_le [Finite Ω] (hD : 0 < D) (hv : ∀ j a b,
     ext x; simp [hB]
   rw [hAset, hBset, measureReal_pi_eq_prodMass, measureReal_pi_eq_prodMass]
   have hp0 : ∀ j ω, 0 ≤ (fun j a => (ν j).real {a}) j ω := fun j ω => measureReal_nonneg
-  have hp1 : ∀ j, ∑ ω, (fun j a => (ν j).real {a}) j ω = 1 := fun j =>
-    sum_measureReal_singleton_eq_one (ν j)
+  have hp1 : ∀ j, ∑ ω, (fun j a => (ν j).real {a}) j ω = 1 := fun j => by
+    rw [sum_measureReal_singleton, Finset.coe_univ, probReal_univ]
   have hmass0 : 0 ≤ prodMass (fun j a => (ν j).real {a}) A :=
-    Finset.sum_nonneg fun y _ => prod_weight_nonneg _ hp0 y
+    Finset.sum_nonneg fun y _ => Finset.prod_nonneg fun j _ => hp0 j (y j)
   rcases hmass0.eq_or_lt with h0 | hApos
   · rw [← h0, zero_mul]; exact (Real.exp_pos _).le
   have hAne : A.Nonempty := by
@@ -113,12 +107,6 @@ section Median
 
 variable {v : J → Ω → ℝ} {D : ℝ}
 
-omit [Fintype J] [Fintype Ω] [DecidableEq J] [DecidableEq Ω] [∀ j, IsProbabilityMeasure (ν j)] in
-/-- Every set of a finite product of finite measurable spaces with measurable singletons is
-measurable. -/
-theorem measurableSet_pi_of_finite [Finite J] [Finite Ω] (S : Set (J → Ω)) : MeasurableSet S :=
-  (Set.toFinite S).measurableSet
-
 omit [DecidableEq J] [DecidableEq Ω] [Fintype Ω] in
 /-- **Concentration around a median of a convex-sublevel Lipschitz function of independent
 coordinates** (Talagrand, *A new look at independence*, Theorem 6.8, in the form used for
@@ -143,7 +131,7 @@ theorem exists_median_measureReal_abs_sub_ge_le [Finite Ω] (hD : 0 < D)
   set P := Measure.pi ν with hP
   set C : Set (J → Ω) := {x | valVec v x ∈ Ct} with hC
   set c := P.real C with hcdef
-  have hCm : MeasurableSet C := measurableSet_pi_of_finite C
+  have hCm : MeasurableSet C := (Set.toFinite C).measurableSet
   have hPC0 : P C ≠ 0 := fun h => hc.ne' (by simp [hcdef, measureReal_def, h])
   have : IsProbabilityMeasure (ProbabilityTheory.cond P C) :=
     ProbabilityTheory.cond_isProbabilityMeasure hPC0

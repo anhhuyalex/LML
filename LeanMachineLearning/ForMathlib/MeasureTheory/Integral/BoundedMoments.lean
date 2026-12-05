@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 
 /-!
@@ -34,12 +35,9 @@ variable {α : Type*} [MeasurableSpace α] {ν : Measure α} [IsProbabilityMeasu
 
 /-- The mean of a random variable with values in `[a, b]` lies in `[a, b]`. -/
 theorem integral_mem_Icc_of_ae_mem_Icc (hf : AEStronglyMeasurable f ν)
-    (hab : ∀ᵐ x ∂ν, f x ∈ Icc a b) : ∫ x, f x ∂ν ∈ Icc a b := by
-  have hi : Integrable f ν := Integrable.of_bound hf (max |a| |b|) (hab.mono fun x hx => by
-    rw [Real.norm_eq_abs]; exact abs_le_max_abs_abs hx.1 hx.2)
-  refine ⟨?_, ?_⟩
-  · simpa using integral_mono_ae (integrable_const a) hi (hab.mono fun x hx => hx.1)
-  · simpa using integral_mono_ae hi (integrable_const b) (hab.mono fun x hx => hx.2)
+    (hab : ∀ᵐ x ∂ν, f x ∈ Icc a b) : ∫ x, f x ∂ν ∈ Icc a b :=
+  Convex.integral_mem (convex_Icc a b) isClosed_Icc hab <| Integrable.of_bound hf (max |a| |b|)
+    (hab.mono fun x hx => by rw [Real.norm_eq_abs]; exact abs_le_max_abs_abs hx.1 hx.2)
 
 /-- Pointwise form of the centred-moment bound: if `f ∈ [a, b]` almost everywhere then
 `‖(f - ∫ f) ^ (2 k)‖ ≤ ((b - a) ^ 2) ^ k` almost everywhere. -/

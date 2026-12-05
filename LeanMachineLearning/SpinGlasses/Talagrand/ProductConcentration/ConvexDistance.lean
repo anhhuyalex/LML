@@ -239,21 +239,6 @@ section Induction
 
 variable [Fintype Ω]
 
-omit [DecidableEq Ω] in
-/-- Product weights sum to one. -/
-theorem sum_prod_weight_eq_one {κ : Type*} [Fintype κ] [DecidableEq κ] (p : κ → Ω → ℝ)
-    (hp1 : ∀ i, ∑ ω, p i ω = 1) : ∑ x : κ → Ω, ∏ i, p i (x i) = 1 := by
-  have := Finset.prod_univ_sum (fun i => (Finset.univ : Finset Ω)) p
-  rw [Fintype.piFinset_univ] at this
-  rw [← this]
-  exact Finset.prod_eq_one fun i _ => hp1 i
-
-omit [DecidableEq Ω] [Fintype Ω] in
-/-- Product weights are nonnegative. -/
-theorem prod_weight_nonneg {κ : Type*} [Fintype κ] (p : κ → Ω → ℝ) (hp0 : ∀ i ω, 0 ≤ p i ω)
-    (x : κ → Ω) : 0 ≤ ∏ i, p i (x i) :=
-  Finset.prod_nonneg fun i _ => hp0 i (x i)
-
 /-- Real-power algebra for the slice bound: `a⁻¹^λ b⁻¹^(1-λ) = b⁻¹ (a/b)^(-λ)`. -/
 theorem inv_rpow_mul_inv_rpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (l : ℝ) :
     a⁻¹ ^ l * b⁻¹ ^ (1 - l) = b⁻¹ * (a / b) ^ (-l) := by
@@ -331,7 +316,8 @@ theorem slice_bound (p : Fin n → Ω → ℝ) (hp0 : ∀ i ω, 0 ≤ p i ω) (h
   classical
   set b := prodMass p (prodProj A) with hb
   set a := prodMass p (prodSlice A t) with ha
-  have hw0 : ∀ x : Fin n → Ω, 0 ≤ ∏ i, p i (x i) := prod_weight_nonneg p hp0
+  have hw0 : ∀ x : Fin n → Ω, 0 ≤ ∏ i, p i (x i) := fun x =>
+    Finset.prod_nonneg fun i _ => hp0 i (x i)
   have ha0 : 0 ≤ a := Finset.sum_nonneg fun y _ => hw0 y
   have hab : a ≤ b :=
     Finset.sum_le_sum_of_subset_of_nonneg (prodSlice_subset_prodProj A t) fun y _ _ => hw0 y
@@ -349,7 +335,8 @@ theorem slice_bound (p : Fin n → Ω → ℝ) (hp0 : ∀ i ω, 0 ≤ p i ω) (h
   have hone : ∀ f : (Fin n → Ω) → ℝ, (∀ x, 0 ≤ f x) →
       1 ≤ ∑ x, (∏ i, p i (x i)) * Real.exp (f x) := by
     intro f hf
-    calc (1 : ℝ) = ∑ x : Fin n → Ω, ∏ i, p i (x i) := (sum_prod_weight_eq_one p hp1).symm
+    calc (1 : ℝ) = ∑ x : Fin n → Ω, ∏ i, p i (x i) := by
+          rw [← Fintype.prod_sum, Finset.prod_eq_one fun i _ => hp1 i]
       _ ≤ _ := Finset.sum_le_sum fun x _ => by
         calc ∏ i, p i (x i) = (∏ i, p i (x i)) * 1 := (mul_one _).symm
           _ ≤ _ := mul_le_mul_of_nonneg_left (Real.one_le_exp (hf x)) (hw0 x)
@@ -496,7 +483,8 @@ theorem sum_mul_exp_convexDist_sq_le :
             refine Finset.sum_congr rfl fun t _ => ?_
             rw [prodMass_def, Finset.mul_sum]
             simp only [prodSlice, Finset.sum_filter, hW]
-    have hw0 : ∀ x : Fin n → Ω, 0 ≤ ∏ i, p' i (x i) := prod_weight_nonneg p' fun i ω => hp0 _ _
+    have hw0 : ∀ x : Fin n → Ω, 0 ≤ ∏ i, p' i (x i) := fun x =>
+      Finset.prod_nonneg fun i _ => hp0 _ _
     have hslice_nonneg : ∀ t, 0 ≤ prodMass p' (prodSlice A t) := fun t =>
       Finset.sum_nonneg fun y _ => hw0 y
     -- positivity of the projection mass

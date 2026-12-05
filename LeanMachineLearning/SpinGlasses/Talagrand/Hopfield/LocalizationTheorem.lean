@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationCover
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationRegion
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
@@ -148,8 +149,8 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
   have hθ₁m : θ₁ ≤ m ^ 4 / 24 := by
     have : (m ^ 2 / 15360) ^ 2 = m ^ 4 / 15360 ^ 2 := by ring
     rw [hθ₁, this]; nlinarith [pow_pos hm 4]
-  obtain ⟨K, hK0, hK⟩ := exists_mul_exp_neg_le hθ0 (A := 11) (B := 12 * l) (by norm_num)
-    (by positivity)
+  obtain ⟨K, hK0, hK⟩ := Real.exists_add_mul_mul_exp_neg_le hθ0 (A := 11) (B := 12 * l)
+    (by norm_num) (by positivity)
   refine ⟨K, hK0, ?_⟩
   intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hpiv hind hlaw β h hβ hh hroot hN hload
   classical
@@ -309,7 +310,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
           (Filter.Eventually.of_forall hpt)
     _ ≤ (11 + 12 * l * N) * Real.exp (-(θ * N)) := by
         rw [hsum]; exact final_arith hFarB hBigB hAnnSum
-    _ ≤ K * Real.exp (-(N / K)) := hK (Fintype.card ι)
+    _ ≤ K * Real.exp (-(N / K)) := hK (Fintype.card ι) (Nat.cast_nonneg _)
 
 /-- Integrability of the mass of a fixed set under the smoothed Gibbs measure of random sign
 rows. -/
