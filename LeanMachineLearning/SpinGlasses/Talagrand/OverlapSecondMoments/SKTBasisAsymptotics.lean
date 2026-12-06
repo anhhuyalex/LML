@@ -14,8 +14,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKC
 With `b = ⟨σ⟩` the Gibbs mean, `T₁ = (σ¹ - b)·b/M` and `T = b·b/M - q`.  Averaged over the
 Gibbs measure, `⟨T₁²⟩ = M⁻² ∑_{ij} C_ij b_ib_j = V_G - W_G` and `T² = W_G`, where `V_G`, `W_G` are
 the Gibbs averages of `(R₁₂ - q)(R₁₃ - q)` and `(R₁₂ - q)(R₃₄ - q)`
-(`GibbsOverlapCovariances.lean`).  Averaging over the disorder, `ν(T₁²) = V - W` and `ν(T²) = W`, so
-Propositions 1.8.10 and 1.8.11 are corollaries of Theorem 1.8.12 (`SKCovarianceAsymptotics.lean`).
+(`SpinGlasses/Gibbs/GibbsOverlapCovariances.lean`).  Averaging over the disorder,
+`ν(T₁²) = V - W` and `ν(T²) = W`, so Propositions 1.8.10 and 1.8.11 are corollaries of
+Theorem 1.8.12 (`SKCovarianceAsymptotics.lean`).
 
 ## References
 

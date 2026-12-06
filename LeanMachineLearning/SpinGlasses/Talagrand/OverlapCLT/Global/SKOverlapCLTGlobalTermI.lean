@@ -45,7 +45,6 @@ theorem sk_global_termI_term_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       (qh - q ^ 2) * νF (fun σ => ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
           (σ (e (.inl w.1)) v : ℝ) * (σ (e (.inr w.1)) v : ℝ) - q))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V - 2 + 1 : ℕ) : ℝ) / 2) := by
-
   let κ := {u : V // u ≠ p}
   have hpu : u.1 ≠ p := u.2
   have hxy : e (.inl p) ≠ e (.inr p) := e.injective.ne (by simp)
@@ -211,7 +210,6 @@ theorem sk_global_blocks_moment {ι : Type*} {n : ℕ} (ca da : ι → Fin n)
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) =
       ∫ g, Tg g ^ W.card ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-
   intro Esk bmean Tg
   refine integral_congr_ae (Filter.Eventually.of_forall fun g => ?_)
   have := integral_pi_prod_overlap_blocks (Measure.count.tilted (Esk g))
@@ -243,7 +241,6 @@ theorem sk_global_termI_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       (((Fintype.card V - 1 : ℕ) : ℝ) * (qh - q ^ 2) / (N + 1 : ℝ)) *
         ∫ g, Tg g ^ (Fintype.card V - 2) ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)|
       ≤ C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
-
   by_cases hV : Fintype.card V ≤ 1
   · refine ⟨1, one_pos, fun β h q hfix hb N => ?_⟩
     intro Esk νF bmean Tg qh

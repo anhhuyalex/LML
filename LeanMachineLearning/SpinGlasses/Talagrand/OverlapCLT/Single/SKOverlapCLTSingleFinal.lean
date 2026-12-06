@@ -378,7 +378,7 @@ theorem sk_T_single_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
           (s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k).card ∂gaussianReal 0 1) *
       νT (s.filter fun j => ¬(L j = true ∧ S j = false))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-
+  classical
   let P : J → Prop := fun j => L j = true ∧ S j = false
   let valid : ℝ × ℝ × ℝ → Prop := fun θ =>
     (∫ t : ℝ, Real.tanh (θ.1 * Real.sqrt θ.2.2 * t + θ.2.1) ^ 2 ∂gaussianReal 0 1 = θ.2.2) ∧

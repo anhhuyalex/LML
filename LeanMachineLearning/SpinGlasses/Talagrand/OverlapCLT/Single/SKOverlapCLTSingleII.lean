@@ -105,7 +105,7 @@ theorem sum_sub_card_mul_le {ι : Type*} (L M : Finset ι) (hML : M ⊆ L)
     (Y X : ι → ℝ) (c D e : ℝ) (hYX : ∀ ℓ ∈ L, |Y ℓ - X ℓ| ≤ e)
     (hun : ∀ ℓ ∈ L, ℓ ∉ M → |X ℓ| ≤ e) (hma : ∀ ℓ ∈ M, |X ℓ - c * D| ≤ e) :
     |∑ ℓ ∈ L, Y ℓ - (M.card : ℝ) * (c * D)| ≤ 2 * L.card * e := by
-
+  classical
   have h1 : ∑ ℓ ∈ L, Y ℓ - (M.card : ℝ) * (c * D) =
       ∑ ℓ ∈ L, (Y ℓ - X ℓ) + (∑ ℓ ∈ L \ M, X ℓ + ∑ ℓ ∈ M, (X ℓ - c * D)) := by
     have hsplit : ∑ ℓ ∈ L, X ℓ = ∑ ℓ ∈ L \ M, X ℓ + ∑ ℓ ∈ M, X ℓ :=
@@ -747,7 +747,7 @@ theorem sk_single_Y_conv_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-
+  classical
   choose C hC0 hC using fun ℓ : {ℓ : R ⊕ (J ⊕ J) // ℓ ≠ .inl (a p) ∧ ℓ ≠ .inr (.inl p)} =>
     sk_single_Y_conv_uniform β₀ hβ₀ L S hnp p a b n e ℓ.1 ℓ.2.1 ℓ.2.2
   refine ⟨∑ ℓ, C ℓ + 1, by
@@ -780,7 +780,7 @@ theorem sk_single_Xfull_unmatched_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-
+  classical
   have := Fintype.ofFinite R
   choose C hC0 hC using fun ℓ : {ℓ : R ⊕ (J ⊕ J) // ℓ ≠ .inl (a p) ∧ ℓ ≠ .inr (.inl p) ∧
       ∀ u, u ≠ p → L u = true → a u = a p → ℓ ≠ .inr (.inr u)} =>
@@ -821,7 +821,7 @@ theorem sk_single_Xfull_matched_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-
+  classical
   choose C hC0 hC using fun u : {u : J // u ≠ p ∧ L u = true ∧ a u = a p} =>
     sk_single_Xfull_matched_uniform β₀ hβ₀ L S hnp p a b n e u.1 u.2.1 u.2.2.1 u.2.2.2
   refine ⟨∑ u, C u + 1, by
@@ -849,17 +849,6 @@ theorem sum_sub_card_mul_le_signed {ι : Type*} (L M : Finset ι) (hML : M ⊆ L
   calc _ = |(∑ ℓ ∈ L, Y ℓ - (M.card : ℝ) * (c * D)) +
         ((M.card : ℝ) * (c * D) - (M.card : ℝ) * (c * D'))| := congrArg abs (by ring)
     _ ≤ _ := (abs_add_le _ _).trans (add_le_add h1 h2)
-
-/-- **Assembling the term II.** Pure bookkeeping for the hard step (1.319): per-replica
-approximations, the matched value `c D` and the replacement of `D` by `D'` give the value
-`|M| c D'` of the sum, with an explicit error. -/
-theorem sum_sub_card_mul_le' {ι : Type*} (L M : Finset ι) (hML : M ⊆ L)
-    (Y X : ι → ℝ) (c D D' e δ : ℝ) (hc : 0 ≤ c) (hYX : ∀ ℓ ∈ L, |Y ℓ - X ℓ| ≤ e)
-    (hun : ∀ ℓ ∈ L, ℓ ∉ M → |X ℓ| ≤ e) (hma : ∀ ℓ ∈ M, |X ℓ - c * D| ≤ e)
-    (hD : |D - D'| ≤ δ) :
-    |∑ ℓ ∈ L, Y ℓ - (M.card : ℝ) * (c * D')| ≤ 2 * L.card * e + M.card * (c * δ) := by
-  have := sum_sub_card_mul_le_signed L M hML Y X c D D' e δ hYX hun hma hD
-  rwa [abs_of_nonneg hc] at this
 
 /-- The final numerical estimate of the hard step (1.319). -/
 theorem final_arith_term_II (l m E C1 c N' Dd κ : ℝ) (hm : 0 ≤ m)
@@ -1032,14 +1021,14 @@ theorem sk_cavity_single_II_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
     rw [hMcard]
     have : cls0.card = cls.card - 1 := Finset.card_erase_of_mem hpcls
     rw [this]
-  have hsum := sum_sub_card_mul_le' Lset M hMsub Yf Xf (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) Dfull
-    (ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, V j (fun r v => σ r v.castSucc)))
+  have hsum := sum_sub_card_mul_le_signed Lset M hMsub Yf Xf (α / (1 - β ^ 2 * α) / (N + 1 : ℝ))
+    Dfull (ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, V j (fun r v => σ r v.castSucc)))
     ((Ea + Eb + Ec) / Dd)
     (C1 / ((N : ℝ) + 1) ^ ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2))
-    hc2.1
     (fun l hl => (hYX l hl).trans (div_le_div_of_nonneg_right (by linarith) hDd.le))
     (fun l hl hlM => (hunX l hl hlM).trans (div_le_div_of_nonneg_right (by linarith) hDd.le))
     (fun l hl => (hmaX l hl).trans (div_le_div_of_nonneg_right (by linarith) hDd.le)) hDD
+  rw [abs_of_nonneg hc2.1] at hsum
   rw [hclscard]
   have hII : II = ∑ l ∈ Lset, Yf l := rfl
   rw [hII]

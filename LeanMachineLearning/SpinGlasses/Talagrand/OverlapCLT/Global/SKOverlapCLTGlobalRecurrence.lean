@@ -47,7 +47,7 @@ theorem sk_T_global_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
           β ^ 2 * (qh - q ^ 2) * A2 + 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2) *
           ν (Fintype.card V - 2)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
-
+  classical
   let n := Fintype.card (V ⊕ V)
   let e : V ⊕ V ≃ Fin n := Fintype.equivFin (V ⊕ V)
   obtain ⟨C₁, hC₁0, hC₁⟩ := sk_global_step_uniform β₀ hβ₀ e p
@@ -118,7 +118,8 @@ theorem sk_T_global_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
     simp only [T, Ix]
     ring
   rw [hkey]
-  have hsum := norm_add₄_le ((ν (Fintype.card V) - (Lead + I))) (Lead - S2) (S2 - T) (I - Ix)
+  have hsum := norm_add₄_le (a := ν (Fintype.card V) - (Lead + I)) (b := Lead - S2)
+    (c := S2 - T) (d := I - Ix)
   simp only [Real.norm_eq_abs] at hsum
   refine hsum.trans ?_
   have : (C₁ + C₂ + C₃ + C₄) / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) =

@@ -61,7 +61,7 @@ theorem sk_T_lincomb_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
     β₀ hβ₀ (fun j => S j (f j)) (fun j => a j (f j)) (fun j => b j (f j))
       (fun j => hord j (f j))
   let c : (K → M) → ℝ := fun f => ∏ j, γ j (f j)
-
+  classical
   let CM : ℝ := ∑ f, |c f| * C f
   let CS : ℝ := (Fintype.card (K → M) : ℝ) * ∑ f, c f ^ 2 * C f
   have hCM : 0 ≤ CM := sum_nonneg fun f _ => mul_nonneg (abs_nonneg _) (hCpos f).le

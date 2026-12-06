@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GaussianProjectionPath
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GibbsCentering
+public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsCentering
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
 
 /-!

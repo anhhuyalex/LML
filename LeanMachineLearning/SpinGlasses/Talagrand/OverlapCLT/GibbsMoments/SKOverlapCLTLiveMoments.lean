@@ -193,7 +193,6 @@ theorem sk_live_T_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
             ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := by
-
   choose C hC0 hC using fun f : K → M => sk_T_pair_gaussian_moment_uniform β₀ hβ₀ (R := R)
     (J := K) (fun k => l k (f k)) (fun k => s k (f k))
     (fun k => if l k (f k) = true ∧ s k (f k) = true then min (x k (f k)) (y k (f k))
@@ -318,7 +317,7 @@ theorem sk_live_T_drop_pair_terms_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := by
-
+  classical
   obtain ⟨C, hC0, hC⟩ := sk_live_T_expansion_uniform β₀ hβ₀ l s x y hxy γ
   refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
   intro E bmean Tp
@@ -428,9 +427,7 @@ theorem sk_live_T_square_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 2 + 1 : ℕ) : ℝ) / 2) := by
-
-
-
+  classical
   obtain ⟨m₀⟩ := (inferInstance : Nonempty M)
   let l' : Bool ⊕ K → M → Bool := fun k' m => Sum.elim (fun _ => true) (fun k => l k m) k'
   let s' : Bool ⊕ K → M → Bool := fun k' m => Sum.elim (fun _ => true) (fun k => s k m) k'
@@ -655,7 +652,6 @@ theorem sk_live_T_pair_only_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := by
-
   obtain ⟨C, hC0, hC⟩ := sk_live_T_drop_pair_terms_uniform β₀ hβ₀ l s x y hxy γ hinj
   refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
   intro E bmean Tp
@@ -769,7 +765,6 @@ theorem sk_live_inc_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := by
-
   let sg : Bool × Bool → ℝ := fun i => (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1)
   let γ : Option B → (Bool × Bool) × (Bool × Bool) → ℝ := fun k m =>
     Option.elim k (if m.2 = (true, true) then sg m.1 else 0) (fun b => c b m.1)
@@ -870,7 +865,6 @@ theorem sk_live_sp_pair_only_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := by
-
   obtain ⟨C, hC0, hC⟩ := sk_live_T_pair_only_factor_uniform β₀ hβ₀
     (fun _ m => m.2.1) (fun _ m => m.2.2) (fun k m => x k m.1) (fun k m => y k m.1)
     (fun k m _ _ => hxy k m.1) γ
@@ -911,7 +905,6 @@ theorem sk_live_sp_drop_pair_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := by
-
   obtain ⟨C, hC0, hC⟩ := sk_live_T_drop_pair_terms_uniform β₀ hβ₀
     (fun _ m => m.2.1) (fun _ m => m.2.2) (fun k m => x k m.1) (fun k m => y k m.1)
     (fun k m _ _ => hxy k m.1) γ
@@ -956,7 +949,6 @@ theorem sk_live_sp_square_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 2 + 1 : ℕ) : ℝ) / 2) := by
-
   obtain ⟨C, hC0, hC⟩ := sk_live_T_square_factor_uniform β₀ hβ₀
     (fun _ m => m.2.1) (fun _ m => m.2.2) (fun k m => x k m.1) (fun k m => y k m.1)
     (fun k m _ _ => hxy k m.1) γ u v huv
@@ -1036,7 +1028,6 @@ theorem sk_live_sp_two_special_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := by
-
   let G2 : Bool ⊕ B → (Bool × Bool) × (Bool × Bool) → ℝ :=
     Sum.elim (fun j => if j then γ1 else γ0) (fun b m => c b m.1)
   let X2 : Bool ⊕ B → Bool × Bool → R := Sum.elim (fun j => if j then x1 else x0) A
@@ -1193,7 +1184,6 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := by
-
   let sg : Bool × Bool → ℝ := fun i => (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1)
   let ms : (Bool × Bool) × (Bool × Bool) := ((true, true), (true, true))
   let δ : (Bool × Bool) × (Bool × Bool) → ℝ := fun m => if m = ms then 1 else 0

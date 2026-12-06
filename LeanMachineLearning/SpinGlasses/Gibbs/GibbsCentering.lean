@@ -14,8 +14,9 @@ For independent replicas `σ¹, …, σᵐ` of a Gibbs measure on a finite space
 coordinates `z_j(σˡ)` have Gibbs mean zero is orthogonal to everything that does not depend on
 `σˡ`: `E[H · ∑_j z_j(σˡ) c_j] = 0` whenever `H` and the `c_j` do not depend on the `ℓ`-th replica.
 This is the single elementary mechanism behind the parity vanishing of Theorem 1.7.11
-(`GibbsProjectionFluctuation.lean`) and the orthogonality relations of Propositions 1.8.8 and
-(1.257) (`GibbsTBasisOrthogonality.lean`); it needs neither Gaussian disorder nor any model.
+(`Talagrand/GaussianFluctuation/GibbsProjectionFluctuation.lean`) and the orthogonality
+relations of Propositions 1.8.8 and (1.257) (`GibbsTBasisOrthogonality.lean`); it needs neither
+Gaussian disorder nor any model.
 
 ## Main declarations
 

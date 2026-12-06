@@ -62,7 +62,7 @@ theorem sk_T_pair_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
           ∂gaussianReal 0 1) *
       νT (s.filter fun j => ¬(L j = true ∧ S j = true))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-
+  classical
   let P : J → Prop := fun j => L j = true ∧ S j = true
   have hcls : ∀ (s : Finset J) (p : J), (s.filter fun j => P j ∧ (a j, b j) = (a p, b p)) =
       s.filter fun u => L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p := fun s p =>
@@ -161,7 +161,6 @@ theorem sk_T_pair_odd_class_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
       ∏ j ∈ s, T j g ρ ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     |νT s| ≤ C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-
   obtain ⟨C, hC0, hC⟩ := sk_T_pair_gaussian_moment_uniform β₀ hβ₀ L S a b hord s
   refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
   intro E bmean T νT

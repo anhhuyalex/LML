@@ -47,7 +47,6 @@ theorem sk_global_step_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
               ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
                 (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q))))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
-
   obtain ⟨C, hC0, hC⟩ := sk_overlap_step_expansion β₀ hβ₀ (κ := {u : V // u ≠ p})
     (ι := fun _ => Unit) (fun _ _ => 1) 2
   refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
@@ -124,7 +123,6 @@ theorem sk_global_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
               (σ (skCavityReplicaPairMap j).1 v.castSucc : ℝ) *
                 (σ (skCavityReplicaPairMap j).2 v.castSucc : ℝ) - q)))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
-
   let κ := {u : V // u ≠ p}
   let f : κ ≃ Fin (Fintype.card κ) := Fintype.equivFin κ
   have hxy : e (.inl p) ≠ e (.inr p) := e.injective.ne (by simp)

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GibbsMeanTrick
+public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeanTrick
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
 
 /-!
@@ -19,8 +19,9 @@ The book proves it by repeating the proof of Proposition 1.8.5 with six replicas
 corollary of Proposition 1.8.5 itself: the rectangle `(σ¹-σ²)·(σ³-σ⁴)/M` equals
 `T_{13} - T_{14} - T_{23} + T_{24}`, and the four squares have the same average while the cross
 terms vanish, so `ν(rect²) = 4 ν(T_{1,2}²)` exactly (`integral_rect_sq_eq_four_mul_dev_dot_sq`).
-Together with the six-replica form of the Gibbs-mean trick (`GibbsMeanTrick.lean`), which is
-the book's route, both give the same value `M⁻² ∑_{ij} C_ij²`.
+Together with the six-replica form of the Gibbs-mean trick
+(`SpinGlasses/Gibbs/GibbsMeanTrick.lean`), which is the book's route, both give the same value
+`M⁻² ∑_{ij} C_ij²`.
 
 ## Main declaration
 
