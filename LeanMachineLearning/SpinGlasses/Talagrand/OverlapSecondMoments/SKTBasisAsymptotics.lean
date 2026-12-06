@@ -60,7 +60,8 @@ theorem integral_T1_sq {M : ℕ} (A : (Fin M → ℤˣ) → ℝ) (b : Fin M → 
   rw [integral_finsetSum _ fun j _ => Integrable.of_finite]
   refine Finset.sum_congr rfl fun j _ => ?_
   have := hone (fun x => (b i * b j) * ((((x i : ℤˣ) : ℝ) - b i) * (((x j : ℤˣ) : ℝ) - b j)))
-  rw [this, integral_const_mul, integral_dev_mul_dev A b hb i j, ← hm i j]
+  rw [this, integral_const_mul,
+    integral_dev_mul_dev μ (fun i y => ((y i : ℤˣ) : ℝ)) b hb .of_discrete .of_discrete, ← hm i j]
   ring
 
 /-- The overlap of the `(N+1)`-spin system written with a dot product equals the sum form. -/
@@ -124,8 +125,8 @@ theorem sk_T_basis_second_moments (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h 
       ((N + 1 : ℝ)⁻¹) ^ 2 * ∑ i, ∑ j, (m g i j - b g i * b g j) * (b g i * b g j) := fun g => by
     have := integral_T1_sq (Esk g) (b g) (hb g) (m g) (fun _ _ => rfl)
     rwa [hcast] at this
-  have gV : ∀ g, ∫ σ : Fin 3 → Fin (N + 1) → ℤˣ, ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i :
-    ℝ)) ⬝ᵥ
+  have gV : ∀ g, ∫ σ : Fin 3 → Fin (N + 1) → ℤˣ,
+        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 2 i : ℝ)) - q)
@@ -135,12 +136,12 @@ theorem sk_T_basis_second_moments (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h 
           h * ∑ i : Fin (N + 1), (a i : ℝ))) =
       ((N + 1 : ℝ)⁻¹) ^ 2 * ∑ i, ∑ j, (m g i j - b g i * b g j) * (b g i * b g j) +
         ((N + 1 : ℝ)⁻¹ * ∑ i, b g i * b g i - q) ^ 2 := fun g => by
-    have := integral_overlap_mul_overlap_eq (Esk g) q (b g) (hb g) (m g) (fun _ _ => rfl)
-    simp only [hcast] at this
+    have := integral_overlap_mul_overlap_eq (Measure.count.tilted (Esk g))
+      (fun i y => ((y i : ℤˣ) : ℝ)) ((N + 1 : ℝ)⁻¹) q (b g) (hb g) (m g) (fun _ _ => rfl)
     simp_rw [overlap_eq_sum N, hcast]
     exact this
-  have gW : ∀ g, ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ, ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i :
-    ℝ)) ⬝ᵥ
+  have gW : ∀ g, ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ,
+        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q)
@@ -149,8 +150,8 @@ theorem sk_T_basis_second_moments (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h 
             (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
           h * ∑ i : Fin (N + 1), (a i : ℝ))) =
       ((N + 1 : ℝ)⁻¹ * ∑ i, b g i * b g i - q) ^ 2 := fun g => by
-    have := integral_overlap_mul_overlap_disjoint_eq (Esk g) q (b g) (hb g)
-    simp only [hcast] at this
+    have := integral_overlap_mul_overlap_disjoint_eq (Measure.count.tilted (Esk g))
+      (fun i y => ((y i : ℤˣ) : ℝ)) ((N + 1 : ℝ)⁻¹) q (b g) (hb g)
     simp_rw [overlap_eq_sum N, hcast]
     exact this
   have hXint : (∫ g : FinPairs (N + 1) → ℝ, ∫ τ : Fin 1 → Fin (N + 1) → ℤˣ,

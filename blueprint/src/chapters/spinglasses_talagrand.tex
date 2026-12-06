@@ -4219,34 +4219,38 @@ For the SK model $\xi_i(\boldsymbol\sigma)=\sigma_i$, $\dot\xi_i=\dot\sigma_i$.
 
 \begin{lemma}[The centered observables have Gibbs mean zero]
 \label{lem:sg-tal:centered-mean}
-  \lean{SpinGlasses.integral_centered_eq_zero,
-        SpinGlasses.sum_weight_mul_eq_zero}
+  \lean{SpinGlasses.integral_centered_eq_zero}
   \leanok
 \talsource{$\langle\dot\sigma_i\rangle=0$, used in the proof of Theorem~1.7.11}
-Let $f$ be an energy on a nonempty finite set $\alpha$ with Gibbs weights $w(a)=e^{f(a)}/\sum_be^{f(b)}$ and let $u:\alpha\to\mathbb R^N$.  (a) If $\int u_j\,d\mu=0$ then $\sum_aw(a)u_j(a)=0$.
-(b) For observables $\xi_j$ and $u_j=N^{-1/2}\bigl(\xi_j-\langle\xi_j\rangle\bigr)$, where $\langle\xi_j\rangle=\int\xi_j\,d\mu$, one has $\int u_j\,d\mu=0$.
+Let $f$ be an energy on a nonempty finite set $\alpha$ with Gibbs measure $\mu$.
+For observables $\xi_j$ and $u_j=N^{-1/2}\bigl(\xi_j-\langle\xi_j\rangle\bigr)$, where $\langle\xi_j\rangle=\int\xi_j\,d\mu$, one has $\int u_j\,d\mu=0$.
 \end{lemma}
 \begin{proof}
   \leanok
-(a) A Gibbs integral over a finite set is the weighted sum.  (b) $\mu$ is a probability measure, so $\int u_j\,d\mu=N^{-1/2}(\langle\xi_j\rangle-\langle\xi_j\rangle)$.
+$\mu$ is a probability measure, so $\int u_j\,d\mu=N^{-1/2}(\langle\xi_j\rangle-\langle\xi_j\rangle)$.
 \end{proof}
 
 \begin{lemma}[A replica entering only linearly integrates to zero]
 \label{lem:sg-tal:linear-vanishing}
-  \lean{Fin.update_insertNth,
-        SpinGlasses.sum_prod_weight_mul_linear_eq_zero}
+  \lean{MeasureTheory.integral_pi_centered_replica_eq_zero}
   \leanok
 \talsource{``averaging $T_{\ell_1\ell_1'}\cdots T_{\ell_r\ell_r'}$ in $\boldsymbol\sigma^\ell$ would already be $0$''}
-Let $w$ be a weight function on a finite set $\alpha$, $z_j:\alpha\to\mathbb R$ with $\sum_aw(a)z_j(a)=0$ for all $j\le N$, and let $H,c_j$ be functions of $\sigma\in\alpha^{n+1}$ that do not
-depend on the coordinate $\ell$.  Then
+Let $\mu$ be a probability measure on a measurable space $\alpha$, $R$ a finite set of replicas
+and $\sigma=(\sigma_r)_{r\in R}$ distributed as $\mu^{\otimes R}$.  Let $z_j:\alpha\to\mathbb R$
+($j\in s$, a finite index set) satisfy $\int z_j\,d\mu=0$, and let $H,c_j$ be functions of $\sigma$
+that do not depend on $\sigma_\ell$, with every term $H\,z_j(\sigma_\ell)\,c_j$ integrable
+(automatic when $\alpha$ is finite).  Then
 \[
-\sum_{\sigma\in\alpha^{n+1}}\Bigl(\prod_{r}w(\sigma_r)\Bigr)\,H(\sigma)\sum_{j\le N}z_j(\sigma_\ell)\,c_j(\sigma)=0 .
+\int H(\sigma)\sum_{j\in s}z_j(\sigma_\ell)\,c_j(\sigma)\,d\mu^{\otimes R}(\sigma)=0 .
 \]
+\emph{Remark.} Earlier versions stated this as a finite weighted sum over $\alpha^{n+1}$ (a Gibbs
+measure on a finite set); the measure form above contains it and needs no finiteness.
 \end{lemma}
 \begin{proof}
   \leanok
-Split the sum over $\sigma$ into the coordinate $\sigma_\ell$ and the remaining coordinates (\texttt{Fin.insertNthEquiv}).  The weight factorizes, $H$ and $c_j$ do not depend on $\sigma_\ell$, and the sum over $\sigma_\ell$
-of $w(\sigma_\ell)z_j(\sigma_\ell)$ is $0$.
+Expand the sum over $j$ and integrate out the replica $\sigma_\ell$ first (Fubini on the product
+measure, \texttt{integral\_pi\_integrate\_out\_replica\_of\_integrable}).  Since $H$ and $c_j$ do not depend
+on $\sigma_\ell$, the inner integral is $H\,c_j\int z_j\,d\mu=0$.
 \end{proof}
 
 \begin{lemma}[A replica occurring once]
@@ -6165,10 +6169,15 @@ the left side over two independent replicas and the right side over six.  The le
 Both sides reduce, after expanding the squares of the sums over sites, to $M^{-2}\sum_{i,j}C_{ij}^2$.  For two replicas the average factorizes (Fubini for two coordinates) into $C_{ij}\cdot C_{ij}$.  For six replicas, the integrand is a product of a function of replicas $1,2,3$ and the same function of replicas $4,5,6$, so it factorizes by independence of the two blocks of an i.i.d.\ vector; each block is $\langle(\sigma^1_i-\sigma^2_i)(\sigma^1_j-\sigma^3_j)\rangle=\langle\sigma_i\sigma_j\rangle-b_ib_j$ by expanding into four terms of at most two replicas each.
 \end{proof}
 
+\begin{remark}[Generality of the Lean statements]
+The Lean statements do not use the spins or the Gibbs form of $\mu$: $\mu$ is any probability measure on a finite set $\Omega$, $\sigma_i$ is replaced by real coordinates $\varphi_i:\Omega\to\mathbb R$ indexed by any finite set, and $M^{-1}$ by an arbitrary scale $c$.  The disorder version allows any family of probability measures $\mu_\eta$.  The first identity, $\langle(\varphi_i-b_i)(\varphi_j-b_j)\rangle=C_{ij}$, is Mathlib's \texttt{covariance\_eq\_sub} and is stated for any probability measure and square-integrable $\varphi_i,\varphi_j$.  Finiteness of $\Omega$ is kept elsewhere because it makes every integral a finite sum; the identities hold for any probability measure with fourth moments, but all users are Gibbs measures on $\{\pm1\}^M$.  The book's case is $\Omega=\{\pm1\}^M$, $\varphi_i(\sigma)=\sigma_i$, $c=M^{-1}$.
+\end{remark}
+
 \begin{theorem}[Proposition~1.8.7: the second moment of $T_{1,2}$]
 \label{thm:sg-tal:prop-187}
   \uses{thm:sg-tal:prop-185, thm:sg-tal:gibbs-mean-trick}
   \lean{SpinGlasses.integral_rect_sq_eq_four_mul_dev_dot_sq,
+        SpinGlasses.integral_two_replicas_coord_cov,
         SpinGlasses.sk_dev_pair_second_moment}
   \leanok
 \talsource{Section~1.8, Proposition~1.8.7, Eqs.~(1.247)--(1.248)}
@@ -6202,11 +6211,16 @@ where $a=M^{-2}\sum_{ij}C_{ij}^2=\langle T_{1,2}^2\rangle$, $B=M^{-2}\sum_{ij}C_
 Expand the products of overlaps in coordinates; independent replicas make each monomial factor into moments $m_{ij}$, $b_i$ (average of a product over an i.i.d.\ vector), and $m_{ij}^2=C_{ij}^2+2C_{ij}b_ib_j+b_i^2b_j^2$.  The aggregate identities are equivalent to the vanishing cross terms of Proposition~1.8.8 and Eq.~(1.257), which are proved separately, one by one, in Theorem~\ref{thm:sg-tal:T-orthogonality}.
 \end{proof}
 
+\begin{remark}[Generality of the Lean statements]
+As in Theorem~\ref{thm:sg-tal:gibbs-mean-trick}, the Lean statements hold for any probability measure $\mu$ on a finite set, real coordinates $\varphi_i$ indexed by a finite set in place of the spins, and a scale $\kappa$ in place of $M^{-1}$, with $R_{\ell\ell'}=\kappa\sum_i\varphi_i(\sigma^\ell)\varphi_i(\sigma^{\ell'})$.  The book's case is $\varphi_i(\sigma)=\sigma_i$, $\kappa=M^{-1}$.  Variants for distinct replicas inside any finite family of replicas are also available.
+\end{remark}
+
 \begin{theorem}[Orthogonality of the $T$-basis (Proposition~1.8.8 and Eq.~(1.257))]
 \label{thm:sg-tal:T-orthogonality}
-  \lean{SpinGlasses.sum_prod_weight_mul_linear_eq_zero,
-        SpinGlasses.integral_pi_centered_replica_eq_zero,
-        SpinGlasses.integral_spin_sub_mean,
+  \lean{MeasureTheory.integral_pi_centered_replica_eq_zero,
+        SpinGlasses.memLp_top_coord_sub_mean,
+        SpinGlasses.memLp_top_dev_dot_dev,
+        SpinGlasses.memLp_top_dev_dot_mean,
         SpinGlasses.integral_dev_dot_dev_mul_eq_zero,
         SpinGlasses.integral_dev_dot_mean_mul_eq_zero,
         SpinGlasses.integral_T_pair_mul_T_pair_of_share,
@@ -6219,6 +6233,16 @@ Expand the products of overlaps in coordinates; independent replicas make each m
 \talsource{Section~1.8, Proposition~1.8.8 and Eq.~(1.257)}
 Let $\mu$ be a Gibbs measure on $\{\pm1\}^M$ with mean $\mathbf b$, and let $\boldsymbol\sigma^1,\boldsymbol\sigma^2,\dots$ be independent replicas.  Put $T_{st}=M^{-1}(\boldsymbol\sigma^s-\mathbf b)\cdot(\boldsymbol\sigma^t-\mathbf b)$, $T_s=M^{-1}(\boldsymbol\sigma^s-\mathbf b)\cdot\mathbf b$ and let $T$ be any constant (the book's $T=M^{-1}\mathbf b\cdot\mathbf b-q$ does not depend on the replicas).  Then
 $\langle T_{st}T_{su}\rangle=\langle T_{st}T_{uv}\rangle=\langle T_{st}T_u\rangle=\langle T_{st}T\rangle=0$ for $t\notin\{s,u,v\}$, and $\langle T_sT_t\rangle=\langle T_sT\rangle=0$ for $s\ne t$.
+
+\emph{Remark (generality of the Lean statements).} The Lean theorems are proved for any
+probability measure $\mu$ on a measurable space $\Omega$, any finite set of sites $\iota$ and any
+finite replica set $R$, real coordinates $\varphi_i:\Omega\to\mathbb R$ in place of the spins
+$\sigma_i$, means $b_i=\int\varphi_i\,d\mu$ and any scale $c$ in place of $M^{-1}$.  The only extra
+hypothesis is that each $\varphi_i$ is essentially bounded (\texttt{MemLp} $\infty$), which makes all
+products integrable; it is automatic for Talagrand's Gibbs measure on $\{\pm1\}^M$ (a finite
+space), recovered as an \texttt{example} in the Lean file.  Square integrability would suffice by
+independence of the replicas but is not used.  The book's hypotheses (a Gibbs measure with mean
+$\mathbf b$) are otherwise unchanged; nothing proved in the passage is assumed.
 \end{theorem}
 \begin{proof}
   \leanok

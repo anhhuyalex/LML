@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GaussianProjectionPath
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsCentering
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CenteredReplica
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
 
 /-!
@@ -21,8 +21,9 @@ mean zero gives replica data `u(σ_l)` whose Gram entries are
 ## Main declarations
 
 * `SpinGlasses.exists_of_pairCount_eq_one`: a replica occurring once in a list of pairs.
-* `SpinGlasses.integral_pairProd_centered_eq_zero`: **parity vanishing**: the Gibbs average of
-  a product of Gram entries in which some replica occurs exactly once is `0`.
+* `SpinGlasses.integral_pairProd_centered_eq_zero`: **parity vanishing**: the replica average
+  (for any probability measure on a finite set, in particular a Gibbs measure) of a product of
+  Gram entries in which some replica occurs exactly once is `0`.
 * `SpinGlasses.integral_projSum_centered_zero_eq_zero`: vanishing of the Gibbs average of the
   projection path functional at `s = 0` for `r < m`.
 
@@ -94,32 +95,22 @@ theorem integral_centered_eq_zero (ξ : Fin N → α → ℝ) (f : α → ℝ)
   rw [integral_const_mul, integral_sub Integrable.of_finite (integrable_const _)]
   simp
 
-omit [Nonempty α] in
-theorem sum_weight_mul_eq_zero (f : α → ℝ) {j : Fin N}
-    (hu : ∫ a, u a j ∂(Measure.count.tilted f) = 0) :
-    ∑ a, (Real.exp (f a) / ∑ b, Real.exp (f b)) * u a j = 0 := by
-  rw [integral_fintype Integrable.of_finite] at hu
-  rw [← hu]
-  exact Finset.sum_congr rfl fun a _ => by rw [real_count_tilted_singleton, smul_eq_mul]
-
 omit [Fintype α] [Nonempty α] in
 /-- **Parity vanishing (the replica-centering step of Theorem 1.7.11).**  If a replica occurs
-exactly once in a list of pairs, the Gibbs average of the product of the corresponding Gram
-entries vanishes, because every entry is linear in the replica data `u` and `⟨u⟩ = 0`. -/
-theorem integral_pairProd_centered_eq_zero [Finite α] (f : α → ℝ)
-    (hu : ∀ j, ∫ a, u a j ∂(Measure.count.tilted f) = 0) (v : ℝ) {m r : ℕ}
+exactly once in a list of pairs, the average of the product of the corresponding Gram entries
+under `m` independent replicas of a probability measure `μ` on a finite set vanishes, because
+every entry is linear in the replica data `u` and `∫ u dμ = 0`. -/
+theorem integral_pairProd_centered_eq_zero [Finite α] (μ : Measure α) [IsProbabilityMeasure μ]
+    (hu : ∀ j, ∫ a, u a j ∂μ = 0) (v : ℝ) {m r : ℕ}
     (p : Fin r → Fin m × Fin m) (ℓ : Fin m) (hℓ : pairCount p ℓ = 1) :
     ∫ σ : Fin m → α,
       ∏ i, (u (σ (p i).1) ⬝ᵥ u (σ (p i).2) - if (p i).1 = (p i).2 then v ^ 2 else 0)
-      ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) = 0 := by
-  have := Fintype.ofFinite α
-  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := Nat.exists_eq_succ_of_ne_zero (Fin.pos ℓ).ne'
+      ∂(Measure.pi fun _ : Fin m => μ) = 0 := by
   obtain ⟨i₀, ℓ', hne, hp, hrest⟩ := exists_of_pairCount_eq_one p ℓ hℓ
-  rw [integral_pi_count_tilted]
-  let H : (Fin (n + 1) → α) → ℝ := fun σ =>
+  let H : (Fin m → α) → ℝ := fun σ =>
     ∏ i ∈ Finset.univ.erase i₀,
       (u (σ (p i).1) ⬝ᵥ u (σ (p i).2) - if (p i).1 = (p i).2 then v ^ 2 else 0)
-  have hmain : ∀ σ : Fin (n + 1) → α,
+  have hmain : ∀ σ : Fin m → α,
       (∏ i, (u (σ (p i).1) ⬝ᵥ u (σ (p i).2) - if (p i).1 = (p i).2 then v ^ 2 else 0)) =
       H σ * ∑ j, u (σ ℓ) j * u (σ ℓ') j := fun σ => by
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i₀), mul_comm]
@@ -131,9 +122,9 @@ theorem integral_pairProd_centered_eq_zero [Finite α] (f : α → ℝ)
       simp only [dotProduct, ite_eq_right hne, sub_zero]
       exact Finset.sum_congr rfl fun j _ => mul_comm _ _
   simp_rw [hmain]
-  refine sum_prod_weight_mul_linear_eq_zero (fun a => Real.exp (f a) / ∑ b, Real.exp (f b)) ℓ
-    (fun j a => u a j) (fun j => sum_weight_mul_eq_zero u f (hu j)) H (fun j σ => u (σ ℓ') j)
-    (fun σ a => ?_) (fun j σ a => ?_)
+  refine integral_pi_centered_replica_eq_zero μ ℓ Finset.univ (fun j a => u a j)
+    (fun j _ => hu j) H (fun j σ => u (σ ℓ') j) (fun σ a => ?_) (fun j _ σ a => ?_)
+    (fun j _ => Integrable.of_finite)
   · refine Finset.prod_congr rfl fun i hi => ?_
     have hi' := hrest i (Finset.ne_of_mem_erase hi)
     simp only [dotProduct, Function.update_of_ne hi'.1, Function.update_of_ne hi'.2]
@@ -166,7 +157,10 @@ theorem integral_projSum_centered_zero_eq_zero [Finite α] {m r : ℕ} (V : ℝ 
       (fun (_ : Fin m) (_ : Fin N) => (0 : ℝ)) v (pairCount p) ℓ h0 hV0
     rw [integral_derivProd_projPath_zero] at hz
     rw [hz, mul_zero]
-  · rw [integral_pairProd_centered_eq_zero u f hu v p ℓ h1, zero_mul]
+  · rcases isEmpty_or_nonempty α with hα | hα
+    · have : IsEmpty (Fin m → α) := ⟨fun σ => hα.elim (σ ⟨0, hm⟩)⟩
+      rw [integral_of_isEmpty, zero_mul]
+    · rw [integral_pairProd_centered_eq_zero u _ hu v p ℓ h1, zero_mul]
 
 end CenteredObservable
 

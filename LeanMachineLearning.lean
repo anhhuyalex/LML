@@ -157,6 +157,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AffineTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedMoments
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CenteredReplica
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ContDiffParametric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinatePair
@@ -640,7 +641,6 @@ public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianReplicaTheta
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedRotationBound
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedSteinRatio
 public import LeanMachineLearning.SpinGlasses.Gaussian.LogSumExpConcentration
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsCentering
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeanTrick
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasureNested

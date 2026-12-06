@@ -85,10 +85,11 @@ theorem sk_dev_pair_second_moment (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h 
     rw [hTsq, ← integral_const_mul]
     refine integral_congr_ae (ae_of_all _ fun g => ?_)
     have := integral_rect_sq_eq_four_mul_dev_dot_sq
-      (M := N + 1) (fun a : Fin (N + 1) → ℤˣ =>
+      (Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
         (Real.sqrt (N + 1))⁻¹ * β *
           (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-        h * ∑ i : Fin (N + 1), (a i : ℝ)) (b g) (hb g)
+        h * ∑ i : Fin (N + 1), (a i : ℝ)) (fun i y => ((y i : ℤˣ) : ℝ)) (b g) (hb g)
+      ((N + 1 : ℝ)⁻¹)
     simpa [dotProduct, Nat.cast_add, Nat.cast_one] using this
   rw [hrect] at h5
   have hs : 0 < Real.sqrt ((N : ℝ) + 1) ^ 3 := by positivity

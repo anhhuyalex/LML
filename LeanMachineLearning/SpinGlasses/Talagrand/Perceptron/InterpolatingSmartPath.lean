@@ -514,7 +514,7 @@ theorem integral_interpSP_zero_decoupled_and_last_spin_eq {N M : ℕ}
       ∂((gaussianReal 0 v).prod γ₁) = q := by
     have hv_coe : (v : ℝ) = s * r := Real.coe_toNNReal _ (mul_nonneg hs.1 hr0)
     have hmap_v : gaussianReal 0 v = γ₁.map (fun z₁ : ℝ => Real.sqrt (s * r) * z₁) := by
-      rw [NeuralNetwork.DeepLinear.gaussianReal_scaling v, hv_coe]
+      rw [gaussianReal_zero_eq_map_sqrt_mul v, hv_coe]
     have hmp_prod : MeasurePreserving
         (fun p : ℝ × ℝ => (Real.sqrt (s * r) * p.1, p.2))
         (γ₁.prod γ₁) ((gaussianReal 0 v).prod γ₁) := by
