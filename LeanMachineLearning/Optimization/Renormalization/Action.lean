@@ -674,8 +674,7 @@ theorem integral_exp_neg_quadraticAction_inv_posDef {ι : Type uI} [Fintype ι] 
     (K : Matrix ι ι ℝ) (hK : K.PosDef) :
     (∫ z : EuclideanSpace ℝ ι, Real.exp (-(quadraticAction K⁻¹ z)) ∂volume) =
       Real.sqrt ((2 * Real.pi) ^ Fintype.card ι * K.det) :=
-  gaussianIntegral_exp_neg_quadraticAction_inv_of_posDef K hK hK.inv
-    (integrable_exp_neg_quadraticAction_of_posDef K⁻¹ hK.inv)
+  gaussianIntegral_exp_neg_quadraticAction_inv_of_posDef K hK
 
 /-- The probability measure canonically represented by a positive-definite quadratic action. -/
 def quadraticActionProbabilityMeasure {ι : Type uI} [Fintype ι] [DecidableEq ι]

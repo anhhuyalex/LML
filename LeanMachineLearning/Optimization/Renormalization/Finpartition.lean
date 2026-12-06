@@ -2270,7 +2270,7 @@ private lemma traceFiberToMatching_glue (π : Finpartition A) (σ : Finpartition
 -- (both are propositions, so the transported data is the same).  This makes the fiber reindexing
 -- well-defined even when the membership proof of the fiber is constructed in two different ways.
 private lemma traceFiberToMatching_congr (π : Finpartition A) (σ : Finpartition B)
-    (hAB : Disjoint A B) (T : Finpartition (A ∪ B))
+    (T : Finpartition (A ∪ B))
     (hπ : T.restrict (Finset.subset_union_left) = π)
     (hπ' : T.restrict (Finset.subset_union_left) = π)
     (hσ : T.restrict (Finset.subset_union_right) = σ)
@@ -2359,7 +2359,7 @@ private lemma sum_traceFiber_eq_sum_matching {R : Type*} [CommRing R] (hAB : Dis
         ⟨Matching.restrict_glue_left M hAB, Matching.restrict_glue_right M hAB⟩⟩
     -- the extracted matching differs from `M` only by the choice of the trace-equality proofs
     exact ⟨M.glue hAB, hmem,
-      (traceFiberToMatching_congr π σ hAB (M.glue hAB) (Finset.mem_filter.mp hmem).2.1
+      (traceFiberToMatching_congr π σ (M.glue hAB) (Finset.mem_filter.mp hmem).2.1
         (Matching.restrict_glue_left M hAB) (Finset.mem_filter.mp hmem).2.2
         (Matching.restrict_glue_right M hAB)).trans (traceFiberToMatching_glue π σ hAB M)⟩
   · intro T hT

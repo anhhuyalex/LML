@@ -972,11 +972,11 @@ theorem not_indepAcross_of_jointCumulant_ne_zero
     {Ω : Type uΩ} {ι : Type uI} [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι]
     (μ : Measure Ω) (X : ι → Ω → ℝ) (A : Finset ι)
     (hA : A.Nonempty) (hAc : (Finset.univ \ A).Nonempty)
-    (hX : HasFiniteJointMoments μ X) (hmeas : ∀ i, Measurable (X i))
+    (hmeas : ∀ i, Measurable (X i))
     (hne : jointCumulant μ X ≠ 0) :
     ¬ IndepAcross μ X A := by
   intro hindep
-  exact hne (jointCumulant_eq_zero_of_indepFun_split X A hA hAc hX hmeas hindep)
+  exact hne (jointCumulant_eq_zero_of_indepFun_split X A hA hAc hmeas hindep)
 
 /-- A nonzero mixed quartic contraction eventually obstructs factorization across every nontrivial
 split of its four external positions.
@@ -992,15 +992,9 @@ force it to vanish by `jointCumulant_eq_zero_of_indepFun_split`, a contradiction
 interaction/independence discussion after equation `eq:gaussian-statistical-independence-day` in
 `docs/Renormalization.md`.
 
-Unstated assumption made precise: `jointCumulant_eq_zero_of_indepFun_split` needs
-`HasFiniteJointMoments` for the *deformed* law, i.e. finiteness of every partial block moment of
-the four coordinates against `deform (multivariateGaussian 0 K) A.potential ε`.  The informal
-source proof is silent on this integrability point; `hV2`, `hV2two`, and `hV2four` only bound
-moments of the *undeformed* Gaussian law, so they do not by themselves supply it (that would need
-a further uniform-domination argument, extra to what is stated informally).  We record the needed
-finiteness as the explicit hypothesis `hfin`, holding eventually on the same right-neighborhood of
-zero as the conclusion, exactly mirroring how `hnorm` already externalizes normalizability instead
-of asserting it follows automatically.
+No moment hypothesis on the deformed law is needed: the vanishing of split cumulants
+(`jointCumulant_eq_zero_of_indepFun_split`) is purely algebraic once independence factors every
+block moment, with non-integrable blocks handled by the junk value of the integral.
 -/
 theorem QuarticCoupling.eventually_not_indepAcross_of_fourPointContraction_ne_zero
     {ι : Type uI} [Fintype ι] [DecidableEq ι]
@@ -1015,9 +1009,6 @@ theorem QuarticCoupling.eventually_not_indepAcross_of_fourPointContraction_ne_ze
     (hV2four : Integrable
       (fun z ↦ A.potential z ^ 2 * QuarticCoupling.coordinateProduct index z)
       (multivariateGaussian 0 K))
-    (hfin : ∀ᶠ ε in nhdsWithin 0 (Set.Ioi (0 : ℝ)),
-      HasFiniteJointMoments (deform (multivariateGaussian 0 K) A.potential ε)
-        (fun r : Fin 4 => fun z => z (index r)))
     (B : Finset (Fin 4)) (hB : B.Nonempty) (hBc : (Finset.univ \ B).Nonempty)
     (hcontract : A.fourPointContraction K index ≠ 0) :
     ∀ᶠ ε in nhdsWithin 0 (Set.Ioi 0),
@@ -1049,8 +1040,8 @@ theorem QuarticCoupling.eventually_not_indepAcross_of_fourPointContraction_ne_ze
   have hfne : ∀ᶠ ε in l, f ε ≠ 0 := by
     filter_upwards [hne] with ε hε
     exact fun h => hε (by rw [h, zero_div])
-  filter_upwards [hfne, hfin] with ε hεne hεfin
-  exact not_indepAcross_of_jointCumulant_ne_zero _ _ B hB hBc hεfin (fun r => by fun_prop) hεne
+  filter_upwards [hfne] with ε hεne
+  exact not_indepAcross_of_jointCumulant_ne_zero _ _ B hB hBc (fun r => by fun_prop) hεne
 
 end Renormalization
 

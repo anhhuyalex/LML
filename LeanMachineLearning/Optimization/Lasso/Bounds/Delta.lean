@@ -2964,7 +2964,7 @@ lemma scaledPrimalPath_deriv_locally_constant
     exact ((hasDerivAt_pi.1 h_hasDeriv) i').differentiableAt
   have h_aff := scaledPrimalPath_coord_affine_at_differentiable
     x_lasso h_local_affine i' τ' hτ' h_coord_diff
-  exact deriv_locally_constant_of_eventually_affine h_coord_diff h_aff
+  exact deriv_locally_constant_of_eventually_affine h_aff
 
 lemma pos_delta_alg_ineq {C1 C3 δ : ℝ} {ε : ℝ} (hε_pos : 0 < ε) (hε_lt : ε < 1)
     {A B : ℝ} (hA_nonneg : 0 ≤ A) (hB_nonneg : 0 ≤ B) :
@@ -3159,10 +3159,10 @@ private lemma positive_delta_complementarity_bound_core
           (1 / Real.log (1 / ε) *
               (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
-  obtain ⟨C1, hC1, h1⟩ := pos_delta_bound_1 M r lambda β u hdata hβ hu
+  obtain ⟨C1, hC1, h1⟩ := pos_delta_bound_1 M r lambda β u hu
   obtain ⟨C3, hC3, h3⟩ := h3_bound
   refine ⟨max C1 C3, lt_max_of_lt_left hC1, fun s hs δ hδ => ?_⟩
-  have h2 := pos_delta_bound_2 M r lambda β s hs u hdata hu x_lasso hx_lasso
+  have h2 := pos_delta_bound_2 M r lambda β s u hdata hu x_lasso hx_lasso
   have h4 := pos_delta_bound_4 M r lambda β s hs u hdata hβ hu x_lasso hx_lasso
     h_lipschitz δ hδ
   filter_upwards [h1 s hs, h2, h3 s hs, h4, by
@@ -3247,7 +3247,6 @@ lemma positive_delta_complementarity_bound
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
     (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ))
-    (Mdagger : Matrix ι ι ℝ) (w : ℝ → EuclideanSpace ℝ ι)
     (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso)
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
     (h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso)) :
@@ -3263,7 +3262,7 @@ lemma positive_delta_complementarity_bound
               (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
   exact positive_delta_complementarity_bound_core M r lambda β u hdata hβ hu x_lasso hx_lasso
-    (pos_delta_bound_3 M r lambda β u hdata hβ hu x_lasso hx_lasso h_regular
+    (pos_delta_bound_3 M r lambda β u hdata hβ hu x_lasso h_regular
       fun τ' i' hτ' h_diff =>
         scaledPrimalPath_deriv_locally_constant x_lasso h_local_affine τ' i' hτ' h_diff)
     h_regular h_lipschitz
@@ -3322,10 +3321,6 @@ theorem positive_delta_differential_inequality
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
     (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ))
-    (Mdagger : Matrix ι ι ℝ) (w : ℝ → EuclideanSpace ℝ ι)
-    (hdual : ParametricLCPDualRegular M Mdagger r lambda w)
-    (hdual_selected : ∀ μ, 0 ≤ μ →
-      isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) (w μ))
     (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso)
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
     (h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso)) :
@@ -3341,7 +3336,7 @@ theorem positive_delta_differential_inequality
               (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
   obtain ⟨C, hC, h⟩ := positive_delta_complementarity_bound M r lambda β u hdata hβ hu x_lasso
-    hx_lasso Mdagger w hdual hdual_selected h_local_affine h_regular h_lipschitz
+    hx_lasso h_local_affine h_regular h_lipschitz
   exact ⟨C, hC, h s hs⟩
 
 /--

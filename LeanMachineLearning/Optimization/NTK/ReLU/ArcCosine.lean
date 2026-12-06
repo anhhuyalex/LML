@@ -409,7 +409,7 @@ lemma expected_relu_mul_relu_eq_scale_mul_standardized
     ((continuous_relu.comp (EuclideanSpace.proj (0 : Fin 2)).continuous).mul
       (continuous_relu.comp (EuclideanSpace.proj (1 : Fin 2)).continuous)).measurable
     (Real.sqrt (Φαα * Φββ))
-    (relu_mul_relu_toEuclideanCLM_diagScale Φαα Φββ (le_of_lt hΦαα) (le_of_lt hΦββ))
+    (relu_mul_relu_toEuclideanCLM_diagScale Φαα Φββ (le_of_lt hΦαα))
 
 /--
 Informal proof of Step 1 for derivative products:

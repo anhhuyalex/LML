@@ -1931,11 +1931,13 @@ lemma cumulantTransform_eq_zero_of_split [Fintype ι] [DecidableEq ι]
 
 Informal proof: independence factors every mixed block moment into its two restrictions.  Insert
 those factorizations into the Möbius formula; Möbius inversion on the product of the two partition
-lattices makes the total coefficient zero. -/
+lattices makes the total coefficient zero.  No moment hypothesis is needed: the factorization of
+block moments under independence holds for all measurable variables (non-integrable products have
+integral zero on both sides). -/
 theorem jointCumulant_eq_zero_of_indepFun_split [Fintype ι] [DecidableEq ι]
     (X : ι → Ω → ℝ) (A : Finset ι)
     (hA : A.Nonempty) (hAc : (Finset.univ \ A).Nonempty)
-    (hX : HasFiniteJointMoments μ X) (hmeas : ∀ i, Measurable (X i))
+    (hmeas : ∀ i, Measurable (X i))
     (hindep : IndepAcross μ X A) :
     jointCumulant μ X = 0 :=
   cumulantTransform_eq_zero_of_split (blockMoment μ X) A hA hAc

@@ -331,7 +331,6 @@ private lemma integral_norm_smul_sum_centered_eq
     [MeasurableSpace H] [BorelSpace H]
     {μ : Measure Ω} [IsProbabilityMeasure μ]
     {k : ℕ} {V : Ω → H} {Vᵢ : Fin k → Ω → H}
-    (hV_L2 : MemLp V 2 μ)
     (hVi_L2 : ∀ i, MemLp (Vᵢ i) 2 μ)
     (hVi_mean : ∀ i, ∫ ω, Vᵢ i ω ∂μ = ∫ ω, V ω ∂μ)
     (hVi_indep : iIndepFun (m := fun _ => inferInstance) Vᵢ μ) :
@@ -480,7 +479,7 @@ theorem maureySampling
       ∫ ω, ‖(1 / k : ℝ) • ∑ i, Y i ω‖ ^ 2 ∂μ_prob =
         (1 / k : ℝ) ^ 2 *
           ∑ i, ∫ ω, ‖Y i ω‖ ^ 2 ∂μ_prob :=
-    integral_norm_smul_sum_centered_eq hV_L2 hVi_L2 hVi_mean hVi_indep
+    integral_norm_smul_sum_centered_eq hVi_L2 hVi_mean hVi_indep
   /-
   Step 3: compute each diagonal term.
 

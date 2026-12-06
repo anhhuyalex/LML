@@ -788,8 +788,8 @@ private lemma pathDelta_uniform_bound
           ≤ C * (1 / Real.log (1 / ε) * (s + positiveZUpward x_lasso s) +
               positiveZDownward x_lasso s) + C * δ := by
   exact pathDelta_uniform_bound_core M r lambda β u hu x_lasso
-    (positive_delta_complementarity_bound M r lambda β u hdata hβ hu x_lasso hx_lasso Mdagger w
-      hdual hdual_selected h_local_affine h_regular h_lipschitz)
+    (positive_delta_complementarity_bound M r lambda β u hdata hβ hu x_lasso hx_lasso
+      h_local_affine h_regular h_lipschitz)
     (fun s hs => positiveZ_ae_differentiable x_lasso s hs h_local_affine h_regular)
     h_regular
 
@@ -1178,8 +1178,7 @@ private lemma positive_energy_deriv_bound_core
     exact mul_nonneg (by nlinarith) (le_max_left 0 _)
   have h_alg := positive_energy_deriv_bound_algebraic s C_E C_D L K δ_E δ_D
     z_up' z_down' (pathDelta M zε z τ) (positiveZUpward x_lasso s) (positiveZDownward x_lasso s)
-    hL_pos hC_E_pos hC_D_nonneg (h_z_up_nn hτ_mem) (h_z_down_nn hτ_mem)
-    h_z_up_s_nn h_z_down_s_nn hK_bound (h_D τ hτ_mem)
+    hL_pos hC_E_pos hC_D_nonneg hK_bound (h_D τ hτ_mem)
   have hφE'_bound : φ τ * E' ≤ C_E * (Real.sqrt (2 * pathDelta M zε z τ) +
       1 / L * (1 + z_up') + z_down') + δ_E := by
     have hE_bound_τ := hE_bound hτ_mem
@@ -1262,7 +1261,7 @@ private lemma positive_energy_deriv_bound
       K * τ + C_E / L * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ
     ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
   exact positive_energy_deriv_bound_core w zε z s C_E C_D L K δ_E δ_D x_lasso h_lambda_nonneg
-    hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg hδ_D_nonneg
+    hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg
     hE_diff_ae h_E h_D hC_E_pos
     (positiveZ_ae_differentiable x_lasso s hs h_local_affine h_regular) hs
 
@@ -1317,7 +1316,7 @@ private lemma positive_energy_deriv_bound_of_monotone
       K * τ + C_E / L * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ
     ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
   exact positive_energy_deriv_bound_core w zε z s C_E C_D L K δ_E δ_D x_lasso h_lambda_nonneg
-    hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg hδ_D_nonneg
+    hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg
     hE_diff_ae h_E h_D hC_E_pos
     (positiveZ_ae_differentiable_of_monotone x_lasso s hs h_mono h_regular) hs
 
@@ -1618,7 +1617,7 @@ private lemma positive_energy_integrated_bound_core
     simp [h_up0, h_down0]
   -- Step 9: absolute continuity of F and G on [0,s]
   have hF_ac : AbsolutelyContinuousOnInterval F 0 s :=
-    positive_energy_F_ac (u ε) x_lasso w hdata hε_pos hs hL_ne h_regular
+    positive_energy_F_ac (u ε) x_lasso w hdata hs hL_ne h_regular
       hdual.absolutely_continuous h_cont_diff
   have hG_ac : AbsolutelyContinuousOnInterval G 0 s := by
     have h_id_ac : AbsolutelyContinuousOnInterval (fun τ : ℝ => τ) 0 s := by
@@ -1865,7 +1864,7 @@ lemma positive_energy_integrated_bound_of_monotone
     (positive_energy_differential_inequality_of_monotone M Mdagger r lambda β u hdata hβ hu
       x_lasso hx_lasso w hdual hdual_selected h_regular h_lipschitz h_mono)
     (pathDelta_uniform_bound_of_monotone M r lambda β u hdata hβ hu x_lasso hx_lasso Mdagger w
-      hdual hdual_selected h_mono h_regular h_lipschitz)
+      h_mono h_regular h_lipschitz)
     (fun s hs => positiveZ_ae_differentiable_of_monotone x_lasso s hs h_mono h_regular)
 
 /--
@@ -1949,7 +1948,7 @@ private theorem positive_path_energy_bound_core
       · dsimp [posTimeFromRescaled]; field_simp
     rw [heq]
     exact hgen _
-  have h_obj_gap := positiveLassoObjective_eq_energy M r lambda s hs
+  have h_obj_gap := positiveLassoObjective_eq_energy M r lambda s
     (scaledPrimalPath x_lasso s) (posIntegratedTrajectoryRescaled ε (u ε) s) (w s)
     hx_nonneg hxE_nonneg hw_eq hdata.psd.symm
   -- The definition of pathDelta is exactly the quadratic term with M

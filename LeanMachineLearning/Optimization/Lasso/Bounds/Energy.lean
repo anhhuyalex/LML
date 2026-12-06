@@ -389,7 +389,7 @@ private lemma energy_complementarity_bound_core
     simp [parametricLcpQ, ones, euclideanOf, matVec]
     ring
   have h_comp_zero := complementary_slackness_derivative M r lambda x_lasso w hdual_selected
-  obtain ⟨C1, hC1_pos, h1⟩ := pos_delta_bound_1 M r lambda β u hdata hβ hu
+  obtain ⟨C1, hC1_pos, h1⟩ := pos_delta_bound_1 M r lambda β u hu
   obtain ⟨C3, hC3_pos, h3⟩ := h3_bound
   set C := max (max C1 C3) (pseudoInverseSeminorm Mdagger r)
   have hC_pos : 0 < C := lt_max_of_lt_left (lt_max_of_lt_left hC1_pos)
@@ -584,7 +584,7 @@ lemma energy_complementarity_bound
             deriv (positiveZDownward x_lasso) τ) + δ := by
   exact energy_complementarity_bound_core M Mdagger r lambda β u hdata hβ hu x_lasso hx_lasso w
     hdual_selected h_regular h_lipschitz
-    (pos_delta_bound_3 M r lambda β u hdata hβ hu x_lasso hx_lasso h_regular
+    (pos_delta_bound_3 M r lambda β u hdata hβ hu x_lasso h_regular
       fun τ' i' hτ' h_diff =>
         scaledPrimalPath_deriv_locally_constant x_lasso h_local_affine τ' i' hτ' h_diff)
 
@@ -797,7 +797,7 @@ theorem positive_energy_differential_inequality_of_monotone
             deriv (positiveZDownward x_lasso) τ) + δ := by
   exact positive_energy_differential_inequality_core M Mdagger r lambda u hdata x_lasso w hdual
     (energy_complementarity_bound_of_monotone M Mdagger r lambda β u hdata hβ hu x_lasso hx_lasso
-      w hdual hdual_selected h_regular h_lipschitz h_mono)
+      w hdual_selected h_regular h_lipschitz h_mono)
 
 /--
 Helper lemma: The initial positive energy $E^\varepsilon(0)$ is exactly zero.

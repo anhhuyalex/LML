@@ -1742,7 +1742,6 @@ finite-sum equivalences.  The remaining orbit bijects the four external legs wit
 legs; its cardinality is `4!`, cancelling the potential's symmetry factor. -/
 theorem fourthCumulant_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (hA : A.Nonnegative)
-    (hnorm : ∀ ε ∈ Set.Ici (0 : ℝ), Normalizable (multivariateGaussian 0 K) A.potential ε)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
     (index : Fin 4 → ι)
     (hV2two : ∀ r s : Fin 4,
@@ -1808,7 +1807,7 @@ theorem fourthCumulant_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
   have hpair (r s : Fin 4) : Asymptotics.IsBigO l
       (fun ε ↦ P r s ε - (k r s + ε * (-(1 / 2 : ℝ) * t r s)))
       (fun ε : ℝ ↦ ε ^ 2) := by
-    have h := A.twoPoint_isBigO K hK hA (index r) (index s) hnorm hV2 (hV2two r s)
+    have h := A.twoPoint_isBigO K hK hA (index r) (index s) hV2 (hV2two r s)
     refine h.congr_left ?_
     intro ε
     dsimp [l, P, k, t, μ, V]
@@ -1902,7 +1901,6 @@ Informal proof: specialize `twoPoint_isBigO` to the unique coordinate `0 : Fin 1
 theorem oneDimensional_selfInteraction_isBigO
     (A : QuarticCoupling (Fin 1)) (K : Matrix (Fin 1) (Fin 1) ℝ)
     (hK : K.PosSemidef) (hA : A.Nonnegative)
-    (hnorm : ∀ ε ∈ Set.Ici (0 : ℝ), Normalizable (multivariateGaussian 0 K) A.potential ε)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
     (hV2O : Integrable (fun z ↦ A.potential z ^ 2 * (z 0 * z 0))
       (multivariateGaussian 0 K)) :
@@ -1911,7 +1909,7 @@ theorem oneDimensional_selfInteraction_isBigO
         (K 0 0 - (ε / 2) * A.twoPointContraction K 0 0))
       (fun ε : ℝ ↦ ε ^ 2) := by
   simpa only [deformedTwoPoint] using
-    A.twoPoint_isBigO K hK hA 0 0 hnorm hV2 hV2O
+    A.twoPoint_isBigO K hK hA 0 0 hV2 hV2O
 
 end QuarticCoupling
 

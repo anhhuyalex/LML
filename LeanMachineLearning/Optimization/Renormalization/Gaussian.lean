@@ -371,12 +371,6 @@ theorem dualCovariance_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
     dualCovariance μ L K =
       covariance (fun x ↦ L x) (fun x ↦ K x) μ := rfl
 
-/-- The covariance kernel of continuous linear functionals is symmetric. -/
-theorem dualCovariance_comm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [MeasurableSpace E] (μ : Measure E) (L K : StrongDual ℝ E) :
-    dualCovariance μ L K = dualCovariance μ K L := by
-  simpa [dualCovariance] using covariance_comm (fun x ↦ L x) (fun x ↦ K x)
-
 namespace IsGaussian
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -1444,10 +1438,10 @@ private lemma pairingSum_subtype_weight {α : Type*} [DecidableEq α] (s : Finse
 
 /-- Finite-dimensional centered Wick/Isserlis theorem for a jointly Gaussian real family.
 
-This is the analytic theorem missing from the current Mathlib/project API.  The Cramér-Wold
-hypothesis `h_joint` says that every real linear combination of the finite family `Z` is Gaussian;
-`h_centered` removes the linear term in the multivariate MGF; and `h_integrability` is the moment
-side-condition for the product over `s`.  The standard proof derives
+The Cramér-Wold hypothesis `h_joint` says that every real linear combination of the finite family
+`Z` is Gaussian, and `h_centered` removes the linear term in the multivariate MGF.  No separate
+integrability hypothesis on the product is needed: Gaussian variables have moments of all orders.
+The standard proof derives
 `exp ((1 / 2) * ∑ i, ∑ j, t i * t j * covariance (Z i) (Z j) ν)` as the multivariate MGF and
 extracts the squarefree coefficient indexed by `s`, which is exactly the Wick pairing sum. -/
 private lemma isserlis_centered_jointGaussian_finset {Ω ι : Type*} [MeasurableSpace Ω]
@@ -1464,9 +1458,8 @@ private lemma isserlis_centered_jointGaussian_finset {Ω ι : Type*} [Measurable
   -- the finite vector `(Z k)_{k : ι}` is jointly Gaussian.  Since `h_centered`
   -- makes all first moments vanish, its multivariate MGF is
   --   `exp ((1 / 2) * ∑ i, ∑ j, t i * t j * C i j)`.
-  -- Differentiating once in each squarefree direction indexed by `s` and using
-  -- `h_integrability` to justify the moment gives the pairing expansion below.
-  -- This is the missing finite-dimensional Wick/Isserlis theorem.
+  -- Differentiating once in each squarefree direction indexed by `s` gives the pairing
+  -- expansion below (Gaussian variables have all moments, which justifies the differentiation).
   have h_pairing_formula :
       ∫ ω, ∏ k ∈ s, Z k ω ∂ν =
         Finpartition.pairingSum (pairWeight C) s := by
@@ -1683,7 +1676,6 @@ theorem integral_prod_centered_dual_eq_wick (μ : Measure E) [ProbabilityTheory.
       (Finset.univ : Finset (Fin n)) h_joint
       (fun k ↦ centeredDual_aemeasurable μ (L k))
       (fun k ↦ integral_centeredDual_eq_zero μ (L k))
-      (integrable_finset_prod_centeredDual μ (Finset.univ : Finset (Fin n)) L)
   calc
     jointMoment μ (fun i ↦ centeredDual μ (L i)) =
         ∫ x, ∏ k ∈ (Finset.univ : Finset (Fin n)), centeredDual μ (L k) x ∂μ := by
@@ -2021,7 +2013,6 @@ theorem jointCumulant_centered_dual_eq_zero (μ : Measure E)
       isserlis_centered_jointGaussian_finset μ (fun k x ↦ centeredDual μ (L k) x) B
         h_joint (fun k ↦ centeredDual_aemeasurable μ (L k))
         (fun k ↦ integral_centeredDual_eq_zero μ (L k))
-        (integrable_finset_prod_centeredDual μ B L)
     calc
       blockMoment μ (fun i ↦ centeredDual μ (L i)) B =
           ∫ x, ∏ k ∈ B, centeredDual μ (L k) x ∂μ := rfl
@@ -2033,8 +2024,7 @@ theorem jointCumulant_centered_dual_eq_zero (μ : Measure E)
           exact covariance_centeredDual_eq_dualCovariance μ (L i) (L j)
   dsimp [jointCumulant, blockCumulant]
   rw [h_blocks]
-  exact cumulantTransform_wick_eq_zero C
-    (fun i j ↦ dualCovariance_comm μ (L i) (L j)) (by simpa using hn)
+  exact cumulantTransform_wick_eq_zero C (by simpa using hn)
 
 /-- Noncentered Gaussian linear observables have no cumulants above order two.
 
