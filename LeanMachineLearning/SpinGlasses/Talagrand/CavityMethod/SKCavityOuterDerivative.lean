@@ -79,7 +79,7 @@ theorem hasDerivAt_integral_cavity_outer
   have hq0 : 0 ≤ q := hq.1
   let P : Measure ((Fin N → ℝ) × ℝ) :=
     (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
-  let E : ℝ → Ω₀ → (Fin N → ℝ) × ℝ → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+  let E : ℝ → Ω₀ → (Fin N → ℝ) × ℝ → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
   let U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
     β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
       (q - (N + 1 : ℝ)⁻¹ *
@@ -215,7 +215,7 @@ theorem hasDerivAt_integral_sk_cavity_path_angle_offDiag (N n : ℕ) (β q h : �
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) (t : ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     let U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
       β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
         (q - (N + 1 : ℝ)⁻¹ *
@@ -263,7 +263,7 @@ theorem hasDerivAt_integral_sk_cavity_path_square (N n : ℕ) (β q h t : ℝ)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityKernel%
     HasDerivAt (fun u =>
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
@@ -309,7 +309,7 @@ theorem hasDerivAt_integral_sk_cavity_path_square_full (N n : ℕ) (β q h t : �
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
       β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
         ((N + 1 : ℝ)⁻¹ *
@@ -346,7 +346,6 @@ theorem hasDerivAt_integral_sk_cavity_path_square_full (N n : ℕ) (β q h t : �
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N =>
         (b i.castSucc : ℝ)) - q)) (β ^ 2 / (N + 1 : ℝ)) τ
   rw [MeasureTheory.replicaPairCombination_fin, MeasureTheory.replicaPairCombination_fin] at h
-  beta_reduce at h
   exact h.symm
 
 /-- The weighted replica-pair sum for two observed replicas expands into four kernel terms:
@@ -374,7 +373,7 @@ theorem hasDerivAt_integral_sk_cavity_path_square_full_two (N : ℕ) (β q h t :
     (f : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
       β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
         ((N + 1 : ℝ)⁻¹ *

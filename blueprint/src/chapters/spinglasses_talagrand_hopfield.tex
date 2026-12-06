@@ -2230,20 +2230,40 @@ Induction on $S$. For $S\cup\{a\}$ with $a\notin S$, the blocks $(X_i)_{b(i)=a}$
 \talsource{Section~4.5, Lemma~4.5.7, (4.147)--(4.150)}
 Freeze the first pattern to $1$ and let the other entries $\eta_{i,k}$ be independent uniform signs, with $N\ge1$. For $\sigma\in\{-1,1\}^N$ let $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i\in\mathbb R^M$, and let $T=\max_\sigma\|m(\sigma)\|^2=\max_\sigma\sum_{j\le M}m_j(\sigma)^2$ (4.147).
 (1) For independent uniform signs $\varepsilon_1,\dots,\varepsilon_N$ and any $\sigma$, $\mathbb E\exp\bigl((\sum_i\varepsilon_i\sigma_i)^2/(4N)\bigr)\le\sqrt2$.
-(2) (4.150) $\mathbb E\exp(NT/4)\le2^{2N+M}$.
+(2) (4.150) $\mathbb E\exp(NT/4)\le2^{N+M}$.
 (3) (4.148), any $M$: $\mathbb ET^k\le8^k\bigl((k/N)^k+((2N+M)/N)^k\bigr)$ for every $k$.
 (4) (4.148)--(4.149) for $M\le N$: $\mathbb ET^k\le24^k\bigl(1+(k/N)^k\bigr)$ for every $k$, and $\mathbb ET^k\le32^k$ for $k\le N$.
 \end{lemma}
 \begin{proof}
 (1) With $x=\sigma/\sqrt N$ (a unit vector), $Y=\langle\varepsilon,x\rangle$ is sub-Gaussian with parameter $1$ (the variables $\varepsilon_i$ are independent, centered and in $[-1,1]$), so $\mathbb E\exp(Y^2/4)\le\sqrt2$ by the linearization of the square; and $Y^2=(\sum_i\varepsilon_i\sigma_i)^2/N$. This is (A.24) for $m_j(\sigma)$, since $Nm_j(\sigma)^2/4=(\sum_i\eta_{i,j}\sigma_i)^2/(4N)$.
 
-(2) Since $T$ is a maximum of $2^N$ nonnegative terms, $e^{NT/4}\le\sum_\sigma e^{N\|m(\sigma)\|^2/4}$. Fix $\sigma$. The pivot coordinate is $m_{k_0}(\sigma)=N^{-1}\sum_i\sigma_i$, so $Nm_{k_0}(\sigma)^2/4\le N/4$. The other coordinates $m_j(\sigma)$, $j\ne k_0$, are functions of the distinct columns $(\eta_{i,j})_i$, which are independent blocks of the off-pivot entries. By Lemma~\ref{lem:sg-tal:hop-indep-block-product} and (1),
-\[
-\mathbb E e^{N\|m(\sigma)\|^2/4}\le e^{N/4}\prod_{j\ne k_0}\mathbb E e^{Nm_j(\sigma)^2/4}\le e^{N/4}\sqrt2^{\,M}.
-\]
-Summing over $\sigma$ and using $e^{1/4}\le2$, $\sqrt2\le2$ gives $2^N\cdot2^N\cdot2^M$.
+(2) Write $a_\sigma=\exp((\sum_i\sigma_i)^2/(4N))$ for the factor from the fixed column.
 
-(3) Apply Lemma~3.1.8 (Lemma~\ref{lem:sg-tal:st-exp-moment}; $\mathbb EX^k\le2^k(k^k+C^k)$ when $X\ge0$ and $\mathbb Ee^X\le e^C$) to $X=NT/4$ with $C=(2N+M)\log2\le2N+M$, and multiply by $(4/N)^k$.
+\emph{Step 1 (bound the average of the fixed-column factor).}
+The uniform law on the $2^N$ configurations is the product of the uniform sign laws.
+Apply (1) with weights all equal to $1$ to obtain
+\[
+2^{-N}\sum_\sigma a_\sigma\le\sqrt2.
+\]
+
+\emph{Step 2 (integrate the other columns at fixed spins).}
+The other coordinates use disjoint sets of independent signs. By
+Lemma~\ref{lem:sg-tal:hop-indep-block-product} and (1),
+\[
+\mathbb E e^{N\|m(\sigma)\|^2/4}
+= a_\sigma\prod_{j\ne k_0}\mathbb E e^{Nm_j(\sigma)^2/4}
+\le a_\sigma(\sqrt2)^{M-1}.
+\]
+
+\emph{Step 3 (bound the maximum by the sum).}
+\[
+\mathbb E e^{NT/4}
+\le \sum_\sigma\mathbb E e^{N\|m(\sigma)\|^2/4}
+\le 2^N(\sqrt2)^M
+\le 2^{N+M}.
+\]
+
+(3) Apply Lemma~3.1.8 (Lemma~\ref{lem:sg-tal:st-exp-moment}; $\mathbb EX^k\le2^k(k^k+C^k)$ when $X\ge0$ and $\mathbb Ee^X\le e^C$) to $X=NT/4$ with $C=(N+M)\log2\le2N+M$, and multiply by $(4/N)^k$.
 
 (4) For $M\le N$, $(2N+M)/N\le3$, so (3) gives $8^k((k/N)^k+3^k)\le24^k(1+(k/N)^k)$. For $1\le k\le N$, $(k/N)^k\le1$ and $1+3^k\le4^k$ give $32^k$; for $k=0$ both sides are $1$.
 \end{proof}
@@ -2263,7 +2283,7 @@ Summing over $\sigma$ and using $e^{1/4}\le2$, $\sqrt2\le2$ gives $2^N\cdot2^N\c
 \begin{proof}
 (1) Each row $\eta_i$ has norm $\sqrt M$, so $\|m(\sigma)\|\le N^{-1}\sum_i\|\eta_i\|=\sqrt M$.
 
-(2) If $4C\le N$, put $p=4C/N\in[0,1]$. Then $e^{CT}=(e^{NT/4})^p$, and Jensen's inequality for the concave function $y\mapsto y^p$ together with (4.150) gives $\mathbb Ee^{CT}\le(\mathbb Ee^{NT/4})^p\le2^{(2N+M)p}\le e^{3Np}=e^{12C}$, using $\log2<1$ and $M\le N$. If $N<4C$, then $T\le M\le N<4C$ by (1), so $e^{CT}\le e^{4C^2}$. Both bounds are at most $e^{4C(3+C)}$.
+(2) If $4C\le N$, put $p=4C/N\in[0,1]$. Then $e^{CT}=(e^{NT/4})^p$, and Jensen's inequality for the concave function $y\mapsto y^p$ together with (4.150) gives $\mathbb Ee^{CT}\le(\mathbb Ee^{NT/4})^p\le2^{(N+M)p}\le e^{3Np}=e^{12C}$, using $\log2<1$ and $M\le N$. If $N<4C$, then $T\le M\le N<4C$ by (1), so $e^{CT}\le e^{4C^2}$. Both bounds are at most $e^{4C(3+C)}$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Corollary~4.5.8]\label{rem:sg-tal:hop-max-magnetization-exp}
@@ -2277,7 +2297,11 @@ Summing over $\sigma$ and using $e^{1/4}\le2$, $\sqrt2\le2$ gives $2^N\cdot2^N\c
 \begin{remark}[Comparison with the book, Lemma~4.5.7]\label{rem:sg-tal:hop-max-magnetization-moments}
 \emph{What the book states.} The book states (4.148) as $\mathbb ET^k\le L^k(1+(k/N)^k)$ and (4.149) as $\mathbb ET^k\le L^k$ for $k\le N$, with all patterns random, under the standing assumption $M\le N$. Lean states them for the array with the first pattern frozen to $1$ (the book's (4.20), which Section~4.5 uses throughout), with the explicit constants $L=24$ and $L=32$, and also states the bound for any $M$ (part (3)).
 
-\emph{How the proof differs.} The book proves (4.150) as $\mathbb E e^{NT/4}\le2^{N+M}$, using independence of all the coordinates $m_j(\sigma)$. With the first pattern frozen, $m_{k_0}(\sigma)$ is not random; Lean bounds its contribution by $e^{N/4}\le2^N$, which gives $2^{2N+M}$; the constant in (4.148) absorbs this. The book's ``using independence'' is made precise by Lemma~\ref{lem:sg-tal:hop-indep-block-product}: the coordinates $m_j(\sigma)$ are functions of disjoint columns. The book's (A.24) for $\mathbb Ee^{Nm_j^2/4}\le2$ is replaced by the sub-Gaussian bound $\sqrt2$ already in the library. The step from (4.150) to (4.148) is Lemma~3.1.8, as in the book.
+\emph{How the proof differs.} The book averages all $M$ columns at fixed spins.
+Lean averages the fixed column over spins and the remaining columns over disorder.
+Both use the same exponential moment of a sum of independent uniform signs.
+Lean uses the bound $\sqrt2$ for each column and obtains the book's $2^{N+M}$ in (4.150).
+The step from (4.150) to (4.148) uses Lemma~3.1.8, as in the book.
 
 \emph{Hypotheses not in the book.} $N\ge1$. No measurability hypotheses: $T$ is a function of the finite sign array.
 \end{remark}
@@ -3167,7 +3191,7 @@ Write $F=e^{C_0}\Gamma$, $X=e^{C_1T}$ and $\chi=\min(1,e^{-7N}e^{NT/4})$.
 \emph{Step 1 (bound the cutoff and the moments).}
 Use (4.150), Corollary~4.5.8 at $4C_1$, and $\Gamma^2\le\Gamma_2$:
 \begin{align*}
-\mathbb E\chi&\le e^{-7N}2^{2N+M}\le e^{-4N},\\
+\mathbb E\chi&\le e^{-7N}2^{N+M}\le e^{-4N},\\
 \mathbb EX^4&\le e^{16C_1(3+4C_1)},&
 \mathbb EF^2&\le e^{2C_0}\mathbb E\Gamma_2.
 \end{align*}

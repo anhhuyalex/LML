@@ -561,15 +561,15 @@ theorem integral_le_of_le_exp_mul_iSup_norm_sq_hopfieldMagnetization {κ : Type*
       calc ∫ ω, χ ω ∂P ≤ ∫ ω, Real.exp (-(7 * N)) * Real.exp (N * T ω / 4) ∂P :=
             integral_mono_of_nonneg (ae_of_all _ fun ω => le_min zero_le_one (by positivity))
               (hYi.const_mul _) (ae_of_all _ fun ω => min_le_right _ _)
-        _ ≤ Real.exp (-(7 * N)) * 2 ^ (2 * Fintype.card ι + Fintype.card κ) := by
+        _ ≤ Real.exp (-(7 * N)) * 2 ^ (Fintype.card ι + Fintype.card κ) := by
             rw [integral_const_mul]
             exact mul_le_mul_of_nonneg_left hYb (Real.exp_pos _).le
         _ ≤ Real.exp (-(7 * N)) * Real.exp (3 * N) := by
             refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-            calc (2 : ℝ) ^ (2 * Fintype.card ι + Fintype.card κ)
-                ≤ Real.exp 1 ^ (2 * Fintype.card ι + Fintype.card κ) :=
+            calc (2 : ℝ) ^ (Fintype.card ι + Fintype.card κ)
+                ≤ Real.exp 1 ^ (Fintype.card ι + Fintype.card κ) :=
                   pow_le_pow_left₀ zero_le_two (by linarith [Real.add_one_le_exp (1 : ℝ)]) _
-              _ = Real.exp (2 * N + Fintype.card κ) := by
+              _ = Real.exp (N + Fintype.card κ) := by
                   rw [Real.exp_one_pow, hNdef]; push_cast; ring_nf
               _ ≤ Real.exp (3 * N) := Real.exp_le_exp.2 (by linarith)
         _ = Real.exp (-N) ^ 4 := by

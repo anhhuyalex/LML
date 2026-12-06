@@ -207,7 +207,7 @@ theorem sk_cavity_decoupled_rect_zero (N : ℕ) (β q h : ℝ)
     (F : (Fin 4 → Fin N → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) *
@@ -265,7 +265,7 @@ theorem sk_cavity_decoupled_rect_sq (N : ℕ) (β q h : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1) = q) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ,
           ((((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *

@@ -73,7 +73,7 @@ theorem sk_cavity_decoupled_rect_monomial (N : ℕ) (β q h : ℝ)
     (G : (R → Fin N → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           G (fun r i => σ r i.castSucc) *
@@ -177,7 +177,7 @@ theorem sk_cavity_deriv_zero_rect (N n : ℕ) (β q h : ℝ)
         (((σ j₁ (Fin.last N) : ℤˣ) : ℝ) - ((σ j₂ (Fin.last N) : ℤˣ) : ℝ)))) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityKernel%
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,

@@ -21,8 +21,9 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 * `EuclideanSpace.finTwoProdMeasurableEquiv`: `ℝ^{2 × κ} ≃ ℝ^κ × ℝ^κ`, volume preserving
   (`EuclideanSpace.volume_preserving_finTwoProdMeasurableEquiv`).
 
-Together with `MeasureTheory.MeasurePreserving.integral_tilted_comp` (in `TiltedSmul.lean`) they identify a two-replica Gibbs measure written on `EuclideanSpace ℝ (Fin 2 × κ)` (an
-inner product space, as the Gaussian-concentration arguments need) with the product of two
+Together with `MeasureTheory.MeasurePreserving.integral_tilted_comp` (in `TiltedSmul.lean`) they
+identify a two-replica Gibbs measure written on `EuclideanSpace ℝ (Fin 2 × κ)` (an inner product
+space, as the Gaussian-concentration arguments need) with the product of two
 one-replica Gibbs measures (Talagrand, *Spin Glasses*, Section 4.5, (4.156)).
 -/
 

@@ -27,7 +27,7 @@ ambient `N β h`:
 `∀ Φ, ν Φ = ∫ g, ∫ σ, Φ σ ∂(Measure.pi fun _ : Fin n => count.tilted (energy g))
   ∂(Gaussian disorder)`.
 -/
-macro "skReplicaAverage% " ν:term:max n:term:max : term =>
+macro "skReplicaAverage% " ν:term:max ppSpace n:term:max : term =>
   `(∀ Φ, $ν Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin $n → Fin (N + 1) → ℤˣ, Φ σ
       ∂(MeasureTheory.Measure.pi fun _ : Fin $n => MeasureTheory.Measure.count.tilted
         fun a : Fin (N + 1) → ℤˣ =>
@@ -58,15 +58,15 @@ macro "skCavityBase%" : term =>
         h * ∑ i : Fin (N + 1), (a i : ℝ))
 
 set_option hygiene false in
-/-- `skCavityEnergy%` is the cavity-path energy `E s g' ω a` of Eq. (1.151): the angle `s`
+/-- `skCavityEnergy% B` is the cavity-path energy `E s g' ω a` of Eq. (1.151): the angle `s`
 interpolates between the new-coupling term (`cos s`, Gaussian `ω.1`) and the field term
-(`sin s`, Gaussian `ω.2`) on top of the base `B g' a`. It refers to a surrounding `let B` and to
-the ambient `N β q`. -/
-macro "skCavityEnergy%" : term =>
+(`sin s`, Gaussian `ω.2`) on top of the base energy `B g' a` (usually `B := skCavityBase%`). It
+uses the ambient `N β q`. -/
+macro "skCavityEnergy% " B:term:max : term =>
   `(fun s g' ω a =>
       Real.cos s * ((Real.sqrt (N + 1))⁻¹ * β *
         (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
-      Real.sin s * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) + B g' a)
+      Real.sin s * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) + $B g' a)
 
 set_option hygiene false in
 /-- `skCavityKernel%` is the covariance kernel `K a b` of the cavity path (the `last`-spin

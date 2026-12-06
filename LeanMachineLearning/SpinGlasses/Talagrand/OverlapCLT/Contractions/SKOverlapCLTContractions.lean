@@ -36,7 +36,7 @@ theorem sk_cavity_decoupled_rect_lincomb (N : ℕ) (β q h : ℝ)
     (G : (R → Fin N → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           G (fun r i => σ r i.castSucc) *

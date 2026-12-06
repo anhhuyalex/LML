@@ -420,20 +420,20 @@ private theorem stein_coord_pi_tilted_prod_gaussianReal [Fintype K]
           f (fun r => (σ r).1) * A (σ j).1 k *
             (ψ_d j (S w (σ j)) * ∏ r ∈ Finset.univ.erase j, ψ r (S w (σ r)))
           ∂(Measure.pi fun _ : R => ν w)) γ_sh) ∧
-      Integrable (fun w => ∫ σ : Option R → E × ℝ,
+    Integrable (fun w => ∫ σ : Option R → E × ℝ,
+        f (fun r => (σ (some r)).1) * A (σ none).1 k *
+          (∏ r, ψ r (S w (σ (some r)))) * deriv u (S w (σ none))
+        ∂(Measure.pi fun _ : Option R => ν w)) γ_sh ∧
+    ∫ w, w k * (∫ σ : R → E × ℝ,
+        f (fun r => (σ r).1) * ∏ r, ψ r (S w (σ r)) ∂(Measure.pi fun _ : R => ν w)) ∂γ_sh =
+      (∑ j : R, ∫ w, ∫ σ : R → E × ℝ,
+          f (fun r => (σ r).1) * A (σ j).1 k *
+            (ψ_d j (S w (σ j)) * ∏ r ∈ Finset.univ.erase j, ψ r (S w (σ r)))
+          ∂(Measure.pi fun _ : R => ν w) ∂γ_sh) -
+        (Fintype.card R : ℝ) * ∫ w, ∫ σ : Option R → E × ℝ,
           f (fun r => (σ (some r)).1) * A (σ none).1 k *
             (∏ r, ψ r (S w (σ (some r)))) * deriv u (S w (σ none))
-          ∂(Measure.pi fun _ : Option R => ν w)) γ_sh ∧
-      ∫ w, w k * (∫ σ : R → E × ℝ,
-          f (fun r => (σ r).1) * ∏ r, ψ r (S w (σ r)) ∂(Measure.pi fun _ : R => ν w)) ∂γ_sh =
-        (∑ j : R, ∫ w, ∫ σ : R → E × ℝ,
-            f (fun r => (σ r).1) * A (σ j).1 k *
-              (ψ_d j (S w (σ j)) * ∏ r ∈ Finset.univ.erase j, ψ r (S w (σ r)))
-            ∂(Measure.pi fun _ : R => ν w) ∂γ_sh) -
-          (Fintype.card R : ℝ) * ∫ w, ∫ σ : Option R → E × ℝ,
-            f (fun r => (σ (some r)).1) * A (σ none).1 k *
-              (∏ r, ψ r (S w (σ (some r)))) * deriv u (S w (σ none))
-            ∂(Measure.pi fun _ : Option R => ν w) ∂γ_sh := by
+          ∂(Measure.pi fun _ : Option R => ν w) ∂γ_sh := by
   intro γ_sh S ν ψ_d
   set s_A : ℝ := |L_A| * 2 ^ n_A
   have hs_A : 0 ≤ s_A := by positivity
@@ -580,7 +580,8 @@ private theorem stein_coord_pi_tilted_prod_gaussianReal [Fintype K]
         f (fun r => (σ r).1) * (A (σ j).1 k * deriv (ψ j) (S w (σ j)) *
           ∏ r ∈ Finset.univ.erase j, ψ r (S w (σ r)))) (Measure.pi fun _ : R => ν w) := fun j => by
       rw [hν_eq]
-      refine integrable_pi_tilted_of_confining (μ := μ.prod volume) hκ' hem.aestronglyMeasurable hconf
+      refine integrable_pi_tilted_of_confining (μ := μ.prod volume) hκ'
+        hem.aestronglyMeasurable hconf
         ((hf.comp (measurable_pi_iff.2 fun r => measurable_fst.comp (measurable_pi_apply r))).mul
           ((((hAm k).comp (measurable_fst.comp (measurable_pi_apply j))).mul
             ((measurable_deriv (ψ j)).comp (hSm.comp (measurable_pi_apply j)))).mul
@@ -607,7 +608,8 @@ private theorem stein_coord_pi_tilted_prod_gaussianReal [Fintype K]
         (f (fun r => (σ r).1) * ∏ r, ψ r (S w (σ r))) *
           (A (σ j).1 k * deriv u (S w (σ j)))) (Measure.pi fun _ : R => ν w) := fun j => by
       rw [hν_eq]
-      refine integrable_pi_tilted_of_confining (μ := μ.prod volume) hκ' hem.aestronglyMeasurable hconf
+      refine integrable_pi_tilted_of_confining (μ := μ.prod volume) hκ'
+        hem.aestronglyMeasurable hconf
         (((hf.comp (measurable_pi_iff.2 fun r => measurable_fst.comp (measurable_pi_apply r))).mul
           (Finset.measurable_prod _ fun r _ =>
             (hψd r).continuous.measurable.comp (hSm.comp (measurable_pi_apply r)))).mul

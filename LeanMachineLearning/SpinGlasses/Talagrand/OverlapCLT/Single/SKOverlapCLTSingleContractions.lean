@@ -34,7 +34,7 @@ theorem sk_cavity_decoupled_single_monomial (N : ℕ) (β q h : ℝ)
     (G : (R → Fin N → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           G (fun r i => σ r i.castSucc) *
@@ -123,7 +123,7 @@ theorem sk_cavity_decoupled_single_lincomb (N : ℕ) (β q h : ℝ)
     (G : (R → Fin N → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           G (fun r i => σ r i.castSucc) *
@@ -219,7 +219,7 @@ theorem sk_cavity_decoupled_fresh_single (N : ℕ) (β q h : ℝ)
     (G : ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     let e0 : (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun ε =>
       ((ε (.inl x) : ℝ) - (ε (.inr (.inl p)) : ℝ)) * (ε (.inr (.inr p)) : ℝ)
     let eu : (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun ε =>

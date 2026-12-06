@@ -198,12 +198,9 @@ theorem hopfieldGibbs_overlap_parameters_le (k₀ : κ) {ζ : ι × κ → Ω �
           -hopfieldHamiltonian β (fun _ => h) (fun l k => a (l, k)) σ))
     fun ω => (hb ω).2, ?_⟩
   have hpt : ∀ x : (ι → ℤˣ) × (ι → ℤˣ),
-      |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)| ≤ 1 := fun x => by
-    rcases isEmpty_or_nonempty ι with hι | hι
-    · simp
-    rw [abs_mul, abs_inv, Nat.abs_cast, inv_mul_le_iff₀ (by positivity), mul_one]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq ?_)
-    simp [abs_mul, abs_units_cast_eq_one]
+      |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)| ≤ 1 := fun x =>
+    abs_card_inv_mul_dotProduct_le_one (fun i => ((x.1 i : ℤ) : ℝ)) (fun i => ((x.2 i : ℤ) : ℝ))
+      (fun i => abs_units_cast_le_one _) fun i => abs_units_cast_le_one _
   refine (abs_integral_le_integral_abs).trans ?_
   refine (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const 1)
     (ae_of_all _ fun ω => (abs_integral_le_integral_abs).trans ?_)).trans (by simp)

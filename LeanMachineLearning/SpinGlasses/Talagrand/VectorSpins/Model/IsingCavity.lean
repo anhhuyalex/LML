@@ -67,7 +67,7 @@ up to the configuration-independent constant `(1 - t) * (β² / 2 * (1 - q))`. -
 theorem skVectorCavityEnergy_ising_eq (N : ℕ) (β q h t : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     (g' : FinPairs N → ℝ) (ω : (Fin N → ℝ) × ℝ) (σ : Fin (N + 1) → ℤˣ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     skVectorCavityEnergy ξ₁ N β (fun _ _ => 1) (fun _ _ => q) g' ω.1
         (fun _ => β * Real.sqrt q * ω.2) t σ +
       ∑ i : Fin (N + 1), h * ((σ i : ℤ) : ℝ) =
@@ -110,7 +110,7 @@ theorem skVectorCavityGibbs_ising_eq {R : Type*} [Fintype R] (N : ℕ) (β q h t
     (g' : FinPairs N → ℝ) (ω : (Fin N → ℝ) × ℝ)
     (Ψ : (R → Fin (N + 1) → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     ∫ σ, Ψ σ ∂(Measure.pi fun _ : R =>
       (Measure.pi fun _ : Fin (N + 1) =>
         Measure.count.tilted (fun ε : ℤˣ => h * ((ε : ℤ) : ℝ))).tilted
@@ -257,7 +257,7 @@ integral on `[0, 1]`. -/
 theorem skVectorCavityAverage_ising_eq (N n : ℕ) (β q h t : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     (∫ ω : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ),
         ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ ∂(Measure.pi fun _ : Fin n =>
           (Measure.pi fun _ : Fin (N + 1) =>
@@ -323,7 +323,7 @@ theorem hasDerivAt_ising_cavity_path_of_vector (N n : ℕ) (β q h t : ℝ)
     (hq0 : 0 ≤ q) (ht : t ∈ Set.Ioo (0 : ℝ) 1)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     let P : Measure ((FinPairs N → ℝ) × (Fin N → ℝ) × ℝ) :=
       (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
         ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
@@ -393,7 +393,7 @@ theorem ising_cavity_path_deriv_eq_scalar (N n : ℕ) (β q h t : ℝ)
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (ht : t ∈ Set.Ioo (0 : ℝ) 1)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityKernel%
     let P : Measure ((FinPairs N → ℝ) × (Fin N → ℝ) × ℝ) :=
       (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
@@ -451,7 +451,7 @@ theorem hasDerivAt_integral_sk_cavity_path_square_of_vector (N n : ℕ) (β q h 
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityKernel%
     HasDerivAt (fun u =>
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,

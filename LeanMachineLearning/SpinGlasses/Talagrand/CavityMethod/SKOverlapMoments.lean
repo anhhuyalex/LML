@@ -101,7 +101,7 @@ theorem sk_overlap_moment_step (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 :
   intro Esk hVk
   let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
   let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-      (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+      (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
   have hEm (a : Fin (N + 1) → ℤˣ) :
       Measurable (fun p : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) p.1 p.2 a) := by
     dsimp [E, B]

@@ -286,8 +286,9 @@ theorem abs_integral_fieldCrossTerm_tilted_le {α Ω R : Type*} [MeasurableSpace
     rintro ((x | ((x | x) | (x | x)))) - <;> simp only [w, Sum.elim_inl, Sum.elim_inr] <;>
       positivity
   have hij : ∀ x ∈ s, i x ≠ j x := by
-    rintro (⟨r, r'⟩ | ((x | x) | (x | x))) hx <;> simp [i, j, ss, sn, s] at hx ⊢
-    exact hx
+    rintro (⟨r, r'⟩ | ((x | x) | (x | x))) hx
+    · simpa [i, j, ss, s] using hx
+    all_goals simp [i, j, ss, sn]
   have hsum : ∑ x ∈ s, w x = 2 * n * (2 * n + 1) * K := by
     have hc : ((#(univ.sigma fun r : R => univ.erase r) : ℕ) : ℝ) = n * (n - 1) := by
       have he (r : R) : ((#(univ.erase r) : ℕ) : ℝ) = n - 1 := by

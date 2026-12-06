@@ -22,10 +22,10 @@ pivot column `k₀` equal to `1` and independent uniform signs elsewhere (the bo
 
 * `integral_exp_sq_sum_sign_mul_div_le`: (A.24) for one coordinate, `E exp (N m_j(σ)² / 4) ≤ √2`
   for a column of independent uniform signs, from the sub-Gaussian bound of the sign sum.
-* `integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le` (4.150): `E exp (N T / 4) ≤ 2^(2N + M)`.
+* `integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le` (4.150): `E exp (N T / 4) ≤ 2^(N + M)`.
   The maximum is at most the sum over the `2^N` configurations; for each, the off-pivot coordinates
   are functions of distinct independent columns (`iIndepFun.integral_finset_prod_fiber`) and the
-  pivot coordinate is at most `1`.
+  pivot contribution is averaged over uniform spin configurations.
 * `integral_iSup_norm_sq_hopfieldMagnetization_pow_le` (4.148) for any load:
   `E T^k ≤ 8^k ((k / N)^k + ((2N + M) / N)^k)`, by Lemma 3.1.8 with `X = N T / 4`.
 * `integral_iSup_norm_sq_hopfieldMagnetization_pow_le_of_card_le` (4.148)–(4.149) for `M ≤ N`:
@@ -90,7 +90,7 @@ theorem integral_exp_sq_sum_sign_mul_div_le [Fintype ι] [IsProbabilityMeasure P
 
 /-- **Talagrand (4.150).** For the pattern array with pivot column `k₀` equal to `1` and
 independent uniform signs elsewhere, `N = |ι| > 0` and `M = |κ|`, the largest squared magnetization
-`T = max_σ ‖m(σ)‖² = max_σ ∑_{j ≤ M} m_j(σ)²` (4.147) satisfies `E exp (N T / 4) ≤ 2^(2N + M)`. -/
+`T = max_σ ‖m(σ)‖² = max_σ ∑_{j ≤ M} m_j(σ)²` (4.147) satisfies `E exp (N T / 4) ≤ 2^(N + M)`. -/
 theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fintype ι]
     [Fintype κ] [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
@@ -100,7 +100,7 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fin
       (⨆ σ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2) / 4)) P ∧
     ∫ ω, Real.exp (Fintype.card ι *
       (⨆ σ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2) / 4) ∂P ≤
-      2 ^ (2 * Fintype.card ι + Fintype.card κ) := by
+      2 ^ (Fintype.card ι + Fintype.card κ) := by
   classical
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   have hNpos : 0 < N := Nat.cast_pos.2 hN
@@ -110,9 +110,27 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fin
     integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
   refine ⟨hfin fun a => Real.exp (N * (⨆ σ : ι → ℤˣ,
     ‖hopfieldMagnetization (fun i k => a (i, k)) σ‖ ^ 2) / 4), ?_⟩
-  -- one configuration: the pivot coordinate is deterministic, the others are independent
+  -- The pivot factor is deterministic for fixed spins. Its spin average is a sign moment.
+  let pivotFactor (σ : ι → ℤˣ) : ℝ :=
+    Real.exp ((∑ i, ((σ i : ℤ) : ℝ)) ^ 2 / (4 * N))
+  have hpivotSum : ∑ σ, pivotFactor σ ≤ (2 : ℝ) ^ Fintype.card ι * √2 := by
+    obtain ⟨hindSpin, hlawSpin⟩ :=
+      iIndepFun_hasLaw_eval_pi (fun _ : ι => uniformOn (Set.univ : Set ℤˣ))
+    have hbound :=
+      (integral_exp_sq_sum_sign_mul_div_le hN hindSpin hlawSpin (fun _ => 1)).2
+    simp only [Units.val_one, Int.cast_one, mul_one] at hbound
+    change ∫ σ, pivotFactor σ ∂(Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)) ≤
+      √2 at hbound
+    rw [integral_pi_uniformOn_univ, smul_eq_mul, Fintype.card_fun, Fintype.card_units_int,
+      Nat.cast_pow, Nat.cast_ofNat] at hbound
+    exact (inv_mul_le_iff₀ (by positivity)).1 hbound
+  let offPivotCount := Fintype.card {j : κ // j ≠ k₀}
+  have hcard : offPivotCount + 1 = Fintype.card κ := by
+    dsimp only [offPivotCount]
+    rw [Fintype.card_subtype, Finset.filter_ne',
+      Finset.card_erase_add_one (Finset.mem_univ k₀), Finset.card_univ]
   have hone : ∀ σ : ι → ℤˣ, ∫ ω, Real.exp (N * ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2
-      / 4) ∂P ≤ Real.exp (N / 4) * √2 ^ Fintype.card κ := by
+      / 4) ∂P ≤ pivotFactor σ * √2 ^ offPivotCount := by
     intro σ
     set g : κ → Ω → ℝ := fun j ω =>
       (∑ i, ((ζ (i, j) ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 / (4 * N)
@@ -124,17 +142,8 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fin
       congr 1
       · field_simp
       · exact Finset.sum_congr rfl fun j _ => by field_simp
-    have hpivg : ∀ ω, g k₀ ω ≤ N / 4 := fun ω => by
-      have hs : |∑ i, ((ζ (i, k₀) ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)| ≤ N := by
-        refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-        have : ∀ i, |((ζ (i, k₀) ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)| = 1 := fun i => by
-          rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul]
-        simp [this, hNdef]
-      have h2 : (∑ i, ((ζ (i, k₀) ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 ≤ N ^ 2 :=
-        sq_le_sq' (abs_le.1 hs).1 (abs_le.1 hs).2
-      simp only [g]
-      rw [div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith
+    have hpivg : ∀ ω, Real.exp (g k₀ ω) = pivotFactor σ := fun ω => by
+      simp [g, pivotFactor, hpiv]
     -- the off-pivot columns are independent blocks
     have hcol : ∀ j : {j // j ≠ k₀}, ∫ ω, Real.exp (g j ω) ∂P ≤ √2 := fun j =>
       (integral_exp_sq_sum_sign_mul_div_le hN
@@ -146,27 +155,19 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fin
       (fun j c => Real.exp ((∑ i, ((c ⟨⟨(i, j.1), j.2⟩, rfl⟩ : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 /
         (4 * N))) (fun j => measurable_of_countable _) Finset.univ
     calc ∫ ω, Real.exp (N * ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2 / 4) ∂P
-        ≤ ∫ ω, Real.exp (N / 4) * ∏ j : {j // j ≠ k₀}, Real.exp (g j ω) ∂P := by
-          refine integral_mono (hfin fun a => Real.exp (N *
-            ‖hopfieldMagnetization (fun i k => a (i, k)) σ‖ ^ 2 / 4))
-            (hfin fun a => Real.exp (N / 4) * ∏ j : {j // j ≠ k₀}, Real.exp
-              ((∑ i, ((a (i, j.1) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 / (4 * N))) fun ω => ?_
-          rw [hsplit, Real.exp_add, Real.exp_sum]
-          exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (hpivg ω))
-            (Finset.prod_nonneg fun _ _ => (Real.exp_pos _).le)
-      _ = Real.exp (N / 4) * ∏ j : {j // j ≠ k₀}, ∫ ω, Real.exp (g j ω) ∂P := by
+        = ∫ ω, pivotFactor σ * ∏ j : {j // j ≠ k₀}, Real.exp (g j ω) ∂P := by
+          exact integral_congr_ae (ae_of_all _ fun ω => by
+            dsimp only
+            rw [hsplit, Real.exp_add, Real.exp_sum, hpivg])
+      _ = pivotFactor σ * ∏ j : {j // j ≠ k₀}, ∫ ω, Real.exp (g j ω) ∂P := by
           rw [integral_const_mul]
           exact congrArg _ hprod
-      _ ≤ Real.exp (N / 4) * √2 ^ Fintype.card κ := by
-          gcongr
-          calc ∏ j : {j // j ≠ k₀}, ∫ ω, Real.exp (g j ω) ∂P
-              ≤ ∏ _j : {j // j ≠ k₀}, √2 :=
-                Finset.prod_le_prod₀ (fun j _ => integral_nonneg fun _ => (Real.exp_pos _).le)
-                  fun j _ => hcol j
-            _ ≤ √2 ^ Fintype.card κ := by
-                rw [Finset.prod_const, Finset.card_univ]
-                exact pow_le_pow_right₀ (Real.one_le_sqrt.2 one_le_two)
-                  (Fintype.card_subtype_le _)
+      _ ≤ pivotFactor σ * √2 ^ offPivotCount := by
+          apply mul_le_mul_of_nonneg_left _ (Real.exp_pos _).le
+          dsimp only [offPivotCount]
+          rw [← Finset.card_univ, ← Finset.prod_const]
+          exact Finset.prod_le_prod₀ (fun j _ => integral_nonneg fun _ => (Real.exp_pos _).le)
+            fun j _ => hcol j
   -- the maximum is at most the sum over configurations
   have hmax : ∀ ω, Real.exp (N * (⨆ σ : ι → ℤˣ,
       ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2) / 4) ≤
@@ -178,12 +179,6 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fin
       exact Finset.single_le_sum (f := fun σ : ι → ℤˣ => Real.exp (N *
         ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2 / 4))
         (fun _ _ => (Real.exp_pos _).le) (Finset.mem_univ σ₀)
-  have hexp : Real.exp (N / 4) ≤ 2 ^ Fintype.card ι := by
-    rw [hNdef, div_eq_mul_one_div, Real.exp_nat_mul]
-    gcongr
-    calc Real.exp (1 / 4) ≤ Real.exp (Real.log 2) :=
-          Real.exp_le_exp.2 (by linarith [Real.log_two_gt_d9])
-      _ = 2 := Real.exp_log two_pos
   calc ∫ ω, Real.exp (N * (⨆ σ : ι → ℤˣ,
         ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2) / 4) ∂P
       ≤ ∫ ω, ∑ σ : ι → ℤˣ, Real.exp (N *
@@ -196,19 +191,15 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fin
           ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2 / 4) ∂P :=
         integral_finsetSum _ fun σ _ => hfin fun a => Real.exp (N *
           ‖hopfieldMagnetization (fun i k => a (i, k)) σ‖ ^ 2 / 4)
-    _ ≤ ∑ _σ : ι → ℤˣ, Real.exp (N / 4) * √2 ^ Fintype.card κ :=
+    _ ≤ ∑ σ : ι → ℤˣ, pivotFactor σ * √2 ^ offPivotCount :=
         Finset.sum_le_sum fun σ _ => hone σ
-    _ ≤ 2 ^ (2 * Fintype.card ι + Fintype.card κ) := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_units_int,
-          nsmul_eq_mul, pow_add, two_mul, pow_add]
-        push_cast
-        have h2 : √2 ^ Fintype.card κ ≤ 2 ^ Fintype.card κ :=
-          pow_le_pow_left₀ (Real.sqrt_nonneg _)
-            (Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩) _
-        have h0 : (0 : ℝ) ≤ 2 ^ Fintype.card ι := by positivity
-        calc (2 : ℝ) ^ Fintype.card ι * (Real.exp (N / 4) * √2 ^ Fintype.card κ)
-            ≤ 2 ^ Fintype.card ι * (2 ^ Fintype.card ι * 2 ^ Fintype.card κ) := by gcongr
-          _ = _ := by ring
+    _ ≤ (2 : ℝ) ^ Fintype.card ι * √2 ^ Fintype.card κ := by
+        rw [← Finset.sum_mul, ← hcard, pow_succ', ← mul_assoc]
+        exact mul_le_mul_of_nonneg_right hpivotSum (by positivity)
+    _ ≤ 2 ^ (Fintype.card ι + Fintype.card κ) := by
+        rw [pow_add]
+        gcongr
+        exact Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
 
 /-- **Talagrand (4.148), any load.** With `T = max_σ ‖m(σ)‖²` as in (4.150), for every `k`,
 `E T^k ≤ 8^k ((k / N)^k + ((2N + M) / N)^k)`. -/
@@ -231,9 +222,9 @@ theorem integral_iSup_norm_sq_hopfieldMagnetization_pow_le {κ : Type*} [Fintype
     (sq_nonneg _).trans (le_ciSup (f := fun σ : ι → ℤˣ =>
       ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2) (Finite.bddAbove_range _) fun _ => 1)
   obtain ⟨hint, hexp⟩ := integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le k₀ hN hpiv hind hlaw
-  set C : ℝ := (2 * N + Fintype.card κ) * Real.log 2
-  have hC : (2 : ℝ) ^ (2 * Fintype.card ι + Fintype.card κ) = Real.exp C := by
-    have hCn : C = ((2 * Fintype.card ι + Fintype.card κ : ℕ) : ℝ) * Real.log 2 := by
+  set C : ℝ := (N + Fintype.card κ) * Real.log 2
+  have hC : (2 : ℝ) ^ (Fintype.card ι + Fintype.card κ) = Real.exp C := by
+    have hCn : C = ((Fintype.card ι + Fintype.card κ : ℕ) : ℝ) * Real.log 2 := by
       simp only [C, hNdef]
       push_cast
       ring
@@ -247,9 +238,9 @@ theorem integral_iSup_norm_sq_hopfieldMagnetization_pow_le {κ : Type*} [Fintype
   have hC0 : 0 ≤ C := by positivity
   have hCle : C ≤ 2 * N + Fintype.card κ := by
     have := Real.log_two_lt_d9
-    have h0 : (0 : ℝ) ≤ 2 * N + Fintype.card κ := by positivity
-    calc C ≤ (2 * N + Fintype.card κ) * 1 := mul_le_mul_of_nonneg_left (by linarith) h0
-      _ = _ := mul_one _
+    have h0 : (0 : ℝ) ≤ N + Fintype.card κ := by positivity
+    calc C ≤ (N + Fintype.card κ) * 1 := mul_le_mul_of_nonneg_left (by linarith) h0
+      _ ≤ _ := by linarith
   refine ⟨(hmom.1.const_mul ((4 / N) ^ k)).congr (ae_of_all _ fun ω => (hTX ω).symm), ?_⟩
   calc ∫ ω, T ω ^ k ∂P = (4 / N) ^ k * ∫ ω, (N * T ω / 4) ^ k ∂P := by
         rw [← integral_const_mul]
@@ -377,16 +368,16 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le_of_card_le {κ : 
       simp only [p]
       field_simp
     simp only [hpow] at hJ
-    have hlog : (2 * N + Fintype.card κ) * Real.log 2 * p ≤ 12 * C := by
+    have hlog : (N + Fintype.card κ) * Real.log 2 * p ≤ 12 * C := by
       have := Real.log_two_lt_d9
-      have h3 : 2 * N + Fintype.card κ ≤ 3 * N := by linarith
-      calc (2 * N + Fintype.card κ) * Real.log 2 * p ≤ (3 * N) * 1 * p := by
+      have h3 : N + Fintype.card κ ≤ 3 * N := by linarith
+      calc (N + Fintype.card κ) * Real.log 2 * p ≤ (3 * N) * 1 * p := by
             gcongr; linarith
         _ = 12 * C := by simp only [p]; field_simp; ring
     calc ∫ ω, Real.exp (C * T ω) ∂P ≤ (∫ ω, Real.exp (N * T ω / 4) ∂P) ^ p := hJ.2
-      _ ≤ ((2 : ℝ) ^ (2 * Fintype.card ι + Fintype.card κ)) ^ p := by
+      _ ≤ ((2 : ℝ) ^ (Fintype.card ι + Fintype.card κ)) ^ p := by
           gcongr
-      _ = Real.exp ((2 * N + Fintype.card κ) * Real.log 2 * p) := by
+      _ = Real.exp ((N + Fintype.card κ) * Real.log 2 * p) := by
           rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), Real.rpow_def_of_pos two_pos]
           congr 1
           rw [hNdef]

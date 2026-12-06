@@ -36,7 +36,7 @@ theorem sk_cavity_lincomb_first_order_finset (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
       ∀ W : (R → Fin (N + 1) → ℤˣ) → ℝ, (∀ σ, |W σ| ≤ M) →
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy%
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
     let f : (R → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
       W σ * ∏ j ∈ s, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
