@@ -160,7 +160,6 @@ private lemma integral_centered_inner_eq_zero
     {k : ℕ}
     {V : Ω → H}
     {Vᵢ : Fin k → Ω → H}
-    (_hV_L2 : MemLp V 2 μ)
     (hVi_L2 : ∀ i, MemLp (Vᵢ i) 2 μ)
     (hVi_mean : ∀ i, ∫ ω, Vᵢ i ω ∂μ = ∫ ω, V ω ∂μ)
     (hVi_indep : iIndepFun (m := fun _ => inferInstance) Vᵢ μ)
@@ -412,7 +411,7 @@ private lemma integral_norm_smul_sum_centered_eq
           intro i _
           apply Finset.sum_eq_zero
           intro j hj
-          exact integral_centered_inner_eq_zero hV_L2 hVi_L2 hVi_mean hVi_indep
+          exact integral_centered_inner_eq_zero hVi_L2 hVi_mean hVi_indep
             (Finset.mem_erase.mp hj).1.symm, add_zero]
   rw [h_off_diag]
   -- Rewrite diagonal inner products back to squared norms

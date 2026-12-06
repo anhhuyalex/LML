@@ -820,7 +820,7 @@ private lemma isLCP_zero_of_forall_pos (M : Matrix ι ι ℝ) (q : EuclideanSpac
 
 -- `μ < 1 / max N 1` implies `μ * N < 1`, for `N ≥ 0`. Shared by the two "small `μ`"
 -- Lemma-4.10 theorems below, which each derive it from the same `max N 1` hypothesis.
-private lemma mul_lt_one_of_lt_one_div_max {μ N : ℝ} (hμ : 0 ≤ μ) (_hN : 0 ≤ N)
+private lemma mul_lt_one_of_lt_one_div_max {μ N : ℝ} (hμ : 0 ≤ μ)
     (hμ_small : μ < 1 / max N 1) : μ * N < 1 := by
   by_cases hNle : N ≤ 1
   · rw [max_eq_right hNle] at hμ_small
@@ -1279,7 +1279,7 @@ private lemma strict_convex_norm_midpoint_lt {V : Type*} [NormedAddCommGroup V]
 
 -- The feasible set of nonnegative solutions to ∑ z_i a_i = y is closed.
 omit [Fintype ι] in
-private lemma feasible_set_closed {κ : Type*} [Fintype κ] (_hι : Fintype ι)
+private lemma feasible_set_closed {κ : Type*} [Fintype κ] (hι : Fintype ι)
     (a : κ → EuclideanSpace ℝ ι) (y : EuclideanSpace ℝ ι) :
     IsClosed {z : κ → ℝ | (∀ i, 0 ≤ z i) ∧ (∑ i, z i • a i) = y} := by
   have h_closed_nonneg : IsClosed {z : κ → ℝ | ∀ i, 0 ≤ z i} := by
@@ -1292,7 +1292,7 @@ private lemma feasible_set_closed {κ : Type*} [Fintype κ] (_hι : Fintype ι)
 
 -- The feasible set of nonnegative solutions to ∑ z_i a_i = y is convex.
 omit [Fintype ι] in
-private lemma feasible_set_convex {κ : Type*} [Fintype κ] (_hι : Fintype ι)
+private lemma feasible_set_convex {κ : Type*} [Fintype κ]
     (a : κ → EuclideanSpace ℝ ι) (y : EuclideanSpace ℝ ι) :
     Convex ℝ {z : κ → ℝ | (∀ i, 0 ≤ z i) ∧ (∑ i, z i • a i) = y} := by
   intro z₁ hz₁ z₂ hz₂ s t hs ht hst
@@ -1333,7 +1333,7 @@ theorem nonnegative_minNorm_solution_norm_bound
     rcases hy with ⟨coeff, hcoeff_nonneg, hcoeff_sum⟩
     exact ⟨coeff, by rw [hS_def]; exact ⟨hcoeff_nonneg, hcoeff_sum⟩⟩
   have hS_closed : IsClosed S := hS_def ▸ feasible_set_closed (by infer_instance) a y
-  have hS_convex : Convex ℝ S := hS_def ▸ feasible_set_convex (by infer_instance) a y
+  have hS_convex : Convex ℝ S := hS_def ▸ feasible_set_convex a y
   set f : (κ → ℝ) → ℝ := fun z => ‖euclideanOf z‖
   have hf_cont : Continuous f := by
     dsimp [f]
@@ -1795,7 +1795,7 @@ theorem parametric_lcp_eq_iff_of_small_mu
         z = 0 ∧ w = parametricLcpQ r lambda μ := by
   -- Introduce notation N for the ℓ∞ norm of r - λ·𝟙, and derive μ·N < 1 from hμ_small
   set N := ‖(WithLp.equiv ∞ _).symm (fun i => r i - lambda)‖
-  have hμN_lt_one : μ * N < 1 := mul_lt_one_of_lt_one_div_max hμ (norm_nonneg _) hμ_small
+  have hμN_lt_one : μ * N < 1 := mul_lt_one_of_lt_one_div_max hμ hμ_small
   let q := parametricLcpQ r lambda μ
   have hq_pos : ∀ i, 0 < q i := parametricLcpQ_pos r lambda μ hμ hμN_lt_one
   intro z w
@@ -1909,7 +1909,7 @@ theorem lcp_eq_iff_of_small_mu
   have hμ_nonneg : 0 ≤ μ := hμ.le
   -- derive μ·N < 1 from hμ_small (same proof as parametric version)
   have hμN_lt_one : μ * N < 1 :=
-    mul_lt_one_of_lt_one_div_max hμ_nonneg (norm_nonneg _) hμ_small
+    mul_lt_one_of_lt_one_div_max hμ_nonneg hμ_small
   -- the parametric version, already proven
   have h_parametric := parametric_lcp_eq_iff_of_small_mu M r lambda μ hM_psd hμ_nonneg hμ_small
   intro x v
@@ -2355,8 +2355,8 @@ lemma derivative_properties_of_lipschitz
   exact ⟨h_span, h_bound⟩
 
 /--
-Lemma 4.11 from `docs/Lasso.md`: regularity of the unique dual solution of the
-parametric LCP.
+Lemma 4.11 from `docs/Lasso.md`: regularity of the dual solution of the parametric LCP.
+Uniqueness of the dual is not needed: every selection `μ ↦ (z μ, w μ)` of solutions works.
 
 Informal proof reference: `docs/Lasso.md`, Section 4.5, Lemma 4.11.
 Compare the LCP equations at two parameters `μ` and `μ'` after scaling by
@@ -2370,12 +2370,6 @@ theorem parametric_lcp_dual_regular
     (z w : ℝ → EuclideanSpace ℝ ι)
     (hdata : ProblemData M r lambda)
     (hsol : ∀ μ : ℝ, 0 ≤ μ → isParametricLCP M r lambda μ (z μ) (w μ))
-    (_hdual_unique :
-      ∀ ⦃μ : ℝ⦄, 0 ≤ μ →
-        ∀ ⦃z₁ z₂ w₁ w₂ : EuclideanSpace ℝ ι⦄,
-          isParametricLCP M r lambda μ z₁ w₁ →
-          isParametricLCP M r lambda μ z₂ w₂ →
-          w₁ = w₂)
     (hinverse : IsPSDRangeInverse M Mdagger) :
     ParametricLCPDualRegular M Mdagger r lambda w := by
   rcases hdata with ⟨hM_psd, hr_mem_span, hlambda_nonneg⟩

@@ -644,9 +644,7 @@ and the covariance form in PlanetMath's "multidimensional Gaussian integral",
 -/
 theorem gaussianIntegral_exp_neg_quadraticAction_inv_of_posDef {ι : Type uI}
     [Fintype ι] [DecidableEq ι]
-    (K : Matrix ι ι ℝ) (hK : K.PosDef) (_hPpos : (K⁻¹).PosDef)
-    (_h_integrable :
-      Integrable (fun z : EuclideanSpace ℝ ι => Real.exp (-(quadraticAction K⁻¹ z))) volume) :
+    (K : Matrix ι ι ℝ) (hK : K.PosDef) :
     (∫ z : EuclideanSpace ℝ ι, Real.exp (-(quadraticAction K⁻¹ z)) ∂volume) =
       Real.sqrt ((2 * Real.pi) ^ Fintype.card ι * K.det) := by
   -- The general integral identity applies to the positive-definite precision matrix `K⁻¹`.

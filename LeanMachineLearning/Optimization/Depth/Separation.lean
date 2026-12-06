@@ -53,7 +53,7 @@ noncomputable def triangleArea (L : ℕ) : ℝ := 2^(-(L^2 + 4 : ℤ) : ℤ)
   a network g with ≤ 2^{L²} pieces can kill at most 2 · 2^{L²} triangles by
   crossing the midline or by its piece boundaries.
   This leaves ≥ 2^{L²+1} − 1 surviving triangles. -/
-lemma surviving_triangles_bound (L : ℕ) (_hL : 2 ≤ L) (pieceBound : ℕ)
+lemma surviving_triangles_bound (L : ℕ) (pieceBound : ℕ)
     (h : pieceBound ≤ 2 ^ (L ^ 2)) :
     2 * pieceBound ≤ 2^(L^2 + 1) := by
   have : 2 * pieceBound ≤ 2 * 2^(L^2) := Nat.mul_le_mul_left 2 h

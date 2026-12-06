@@ -356,7 +356,7 @@ $$ P(|Z| \le a) = \int_{-a}^{a} f(z) dz \le \int_{-a}^{a} \frac{1}{\sqrt{2\pi v}
 \frac{2a}{\sqrt{2\pi v}} $$
 (Source: Rick Durrett, "Probability: Theory and Examples", Gaussian density bounds). -/
 -- Integral of a constant function over the symmetric interval [-a, a].
-private lemma setIntegral_const_abs_bound (a : ℝ) (_ha : 0 ≤ a) (c : ℝ) :
+private lemma setIntegral_const_abs_bound (a : ℝ) (ha : 0 ≤ a) (c : ℝ) :
     ∫ (_z : ℝ) in {z | |z| ≤ a}, c = 2 * a * c := by
   have h_set : {z : ℝ | |z| ≤ a} = Set.Icc (-a) a := by ext z; simp [abs_le]
   rw [h_set, setIntegral_const]
@@ -628,7 +628,7 @@ noncomputable def badSet (τ r : ℝ) (x : Fin d → ℝ) (W W₀ : Fin m → Fi
 This is the key geometric observation: if `|wⱼ₀ᵀx| > τ‖x‖` and `‖wⱼ − wⱼ₀‖ < τ`,
 then the sign cannot have flipped. -/
 lemma sign_preserved_outside_badSet
-    (τ : ℝ) (_hτ : 0 < τ)
+    (τ : ℝ)
     (x : Fin d → ℝ)
     (W W₀ : Fin m → Fin d → ℝ)
     (j : Fin m) (hj : j ∉ badSet τ τ x W W₀) :
@@ -682,11 +682,11 @@ lemma sign_preserved_outside_badSet
 /-- A neuron outside the bad set contributes no linearization error. -/
 lemma relu_error_eq_zero_outside_badSet
     {d m : ℕ} (a : Fin m → ℝ) (x : Fin d → ℝ) (W W₀ : Fin m → Fin d → ℝ)
-    (τ : ℝ) (hτ : 0 < τ)
+    (τ : ℝ)
     (j : Fin m) (hj : j ∉ badSet τ τ x W W₀) :
     a j * relu (∑ k, W j k * x k) -
     a j * threshold (∑ k, W₀ j k * x k) * (∑ k, W j k * x k) = 0 := by
-  have h_sign := sign_preserved_outside_badSet τ hτ x W W₀ j hj
+  have h_sign := sign_preserved_outside_badSet τ x W W₀ j hj
   dsimp [relu, threshold]
   rw [mul_assoc, ← mul_sub]
   split_ifs with h_W₀
@@ -919,13 +919,13 @@ lemma sqrt_B_pow (B : ℝ) (hB : 0 ≤ B) : Real.sqrt (B ^ (2/3 : ℝ)) = B ^ (1
   norm_num
 
 /-- `√(m^{-1/3}) = m^{-1/6}`. -/
-lemma sqrt_m_pow (m : ℕ) (_hm : 1 ≤ m) : Real.sqrt ((m : ℝ) ^ (-1/3 : ℝ)) = (m : ℝ) ^ (-1/6 : ℝ) :=
+lemma sqrt_m_pow (m : ℕ) : Real.sqrt ((m : ℝ) ^ (-1/3 : ℝ)) = (m : ℝ) ^ (-1/6 : ℝ) :=
     by
   rw [Real.sqrt_eq_rpow, ← Real.rpow_mul (Nat.cast_nonneg m)]
   congr 1; norm_num
 
 /-- `√(√(1 / (2m))) = (2m)^{-1/4}`. -/
-lemma sqrt_sqrt_m_pow (m : ℕ) (_hm : 1 ≤ m) : Real.sqrt (Real.sqrt (1 / (2 * (m : ℝ)))) =
+lemma sqrt_sqrt_m_pow (m : ℕ) (hm : 1 ≤ m) : Real.sqrt (Real.sqrt (1 / (2 * (m : ℝ)))) =
     (2 * (m : ℝ)) ^ (-1/4 : ℝ) := by
   have hm_pos : 0 ≤ 2 * (m : ℝ) := by positivity
   have h_inv : 1 / (2 * (m : ℝ)) = (2 * (m : ℝ)) ^ (-1 : ℝ) := by rw [one_div, ← Real.rpow_neg_one]
@@ -943,7 +943,7 @@ private lemma rpow_m_neg_quarter_bound
 
 -- Bound √2 * B^(4/3) * m^(-1/6) ≤ 2 * B^(4/3) * m^(-1/6)
 private lemma sqrt_two_mul_b_rpow_le
-    (m : ℕ) (_hm : 1 ≤ m) (B : ℝ) (_hB : 0 ≤ B) :
+    (m : ℕ) (hm : 1 ≤ m) (B : ℝ) (hB : 0 ≤ B) :
     Real.sqrt 2 * B ^ (4/3 : ℝ) * (m : ℝ) ^ (-1/6 : ℝ) ≤
       2 * B ^ (4/3 : ℝ) * (m : ℝ) ^ (-1/6 : ℝ) := by
   have h2 : Real.sqrt 2 ≤ 2 := by
@@ -1043,7 +1043,7 @@ lemma reluLinearization_algebraic_bound
   have h_term1 : Real.sqrt (2 * B ^ (2/3 : ℝ) * (m : ℝ) ^ (-1/3 : ℝ)) =
       Real.sqrt 2 * B ^ (1/3 : ℝ) * (m : ℝ) ^ (-1/6 : ℝ) := by
     rw [Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity)]
-    rw [sqrt_B_pow B hB, sqrt_m_pow m hm]
+    rw [sqrt_B_pow B hB, sqrt_m_pow m]
   have h_term2 : Real.sqrt (Real.sqrt (1 / (2 * (m : ℝ)) * Real.log (1 / δ))) =
       (2 * (m : ℝ)) ^ (-1/4 : ℝ) * Real.log (1 / δ) ^ (1/4 : ℝ) := by
     rw [Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity)]
@@ -1258,7 +1258,7 @@ theorem reluLinearizationBound
     have h_zero : ∀ j : Fin m, j ∉ S →
         a j * relu (∑ k, W j k * x k) -
         a j * threshold (∑ k, W₀ j k * x k) * ∑ k, W j k * x k = 0 :=
-      fun j hj => relu_error_eq_zero_outside_badSet a x W W₀ r hr j hj
+      fun j hj => relu_error_eq_zero_outside_badSet a x W W₀ r j hj
     have h_sum := sum_eq_sum_badSet a x W W₀ r h_zero
     rw [h_sum]
     rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
@@ -1506,8 +1506,8 @@ theorem reluLinearizationBound_secondOrder
         a j * relu (∑ k, V j k * x k) -
         a j * threshold (∑ k, W j k * x k) * ∑ k, V j k * x k = 0 := by
       intro j hj
-      have h_sign_W := sign_preserved_outside_badSet r hr x W W₀ j (hj_badW j hj)
-      have h_sign_V := sign_preserved_outside_badSet r hr x V W₀ j (hj_badV j hj)
+      have h_sign_W := sign_preserved_outside_badSet r x W W₀ j (hj_badW j hj)
+      have h_sign_V := sign_preserved_outside_badSet r x V W₀ j (hj_badV j hj)
       dsimp [relu, threshold]
       rw [mul_assoc, ← mul_sub]
       split_ifs with h_W

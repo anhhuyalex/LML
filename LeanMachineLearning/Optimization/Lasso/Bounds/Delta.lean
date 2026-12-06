@@ -239,7 +239,6 @@ lemma pos_delta_bound_1
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (β : EuclideanSpace ℝ ι)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
-    (_hdata : ProblemData M r lambda) (_hβ : NonzeroCoordinates β)
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε)) :
     ∃ C > 0, ∀ s : ℝ, 0 < s → ∀ᶠ ε in 𝓝[>] 0,
       ∀ τ ∈ Set.Icc (0 : ℝ) s,
@@ -326,7 +325,7 @@ Bounds the cross term $-<x^\varepsilon, w>$ by 0.
 -/
 lemma pos_delta_bound_2
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
-    (β : EuclideanSpace ℝ ι) (s : ℝ) (_hs : 0 < s)
+    (β : EuclideanSpace ℝ ι) (s : ℝ)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
     (hdata : ProblemData M r lambda)
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
@@ -1581,7 +1580,6 @@ lemma pos_delta_bound_3
     (hdata : ProblemData M r lambda) (hβ : NonzeroCoordinates β)
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (_hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ))
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
     (h_piecewise_deriv : ∀ (τ' : ℝ) (i' : ι), 0 ≤ τ' →
         DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ' →
@@ -1621,7 +1619,7 @@ lemma pos_delta_bound_3_of_monotone
     (hdata : ProblemData M r lambda) (hβ : NonzeroCoordinates β)
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (_hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ))
+    (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ))
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
     (h_mono : ∀ ν ν', 0 ≤ ν → ν ≤ ν' → ∀ i, ν * (x_lasso ν).ofLp i ≤ ν' * (x_lasso ν').ofLp i) :
     ∃ C > 0, ∀ s : ℝ, 0 < s → ∀ᶠ ε in 𝓝[>] 0,
@@ -1632,7 +1630,7 @@ lemma pos_delta_bound_3_of_monotone
           deriv (positiveZDownward x_lasso) τ) :=
   pos_delta_bound_3_core M r lambda β u hdata hβ hu x_lasso h_regular fun τ hτ => by
     rcases hτ.eq_or_lt with rfl | hτ_pos
-    · exact Or.inl (deriv_scaledPrimalPath_zero_eq_zero M r lambda hdata x_lasso _hx_lasso)
+    · exact Or.inl (deriv_scaledPrimalPath_zero_eq_zero M r lambda hdata x_lasso hx_lasso)
     · by_cases h_path_diff : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ
       · exact Or.inr (deriv_pos_z_identities_of_monotone x_lasso τ hτ_pos h_regular h_mono
           h_path_diff)
@@ -2859,7 +2857,6 @@ linear" into "coordinate derivatives are locally constant at differentiable
 points".
 -/
 lemma deriv_locally_constant_of_eventually_affine {f : ℝ → ℝ} {x : ℝ}
-    (_h_diff : DifferentiableAt ℝ f x)
     (h : ∃ a b, ∀ᶠ t in 𝓝 x, f t = a * t + b) :
     ∃ ε > 0, ∀ t, |t - x| < ε → deriv f t = deriv f x := by
   rcases h with ⟨a, b, h_aff⟩
@@ -3251,9 +3248,6 @@ lemma positive_delta_complementarity_bound
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
     (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ))
     (Mdagger : Matrix ι ι ℝ) (w : ℝ → EuclideanSpace ℝ ι)
-    (_hdual : ParametricLCPDualRegular M Mdagger r lambda w)
-    (_hdual_selected : ∀ μ, 0 ≤ μ →
-      isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) (w μ))
     (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso)
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
     (h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso)) :

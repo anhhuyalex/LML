@@ -223,9 +223,9 @@ theorem setIntegral_smul_exp_neg_half_sq_norm {V : Type*} [NormedAddCommGroup V]
 
 /-- **Conditioning a standard Gaussian on a measurable set** is the probability measure with
 density proportional to `exp (-‖v‖² / 2)` on that set; the observable is valued in any real
-Banach space. -/
+normed space. -/
 theorem integral_tilted_restrict_neg_half_sq_norm_eq_smul {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [CompleteSpace V] {C : Set E} (hC : MeasurableSet C) (f : E → V) :
+    [NormedSpace ℝ V] {C : Set E} (hC : MeasurableSet C) (f : E → V) :
     ∫ v, f v ∂((volume.restrict C).tilted fun v => -(‖v‖ ^ 2 / 2)) =
       ((stdGaussian E).real C)⁻¹ • ∫ v in C, f v ∂stdGaussian E := by
   have h1 := setIntegral_smul_exp_neg_half_sq_norm hC (fun _ : E => (1 : ℝ))

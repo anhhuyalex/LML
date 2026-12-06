@@ -1670,108 +1670,11 @@ private lemma indepFun_split_integral [DecidableEq ι]
   simpa [hφ_eval, hψ_eval] using hfactor
 
 lemma blockMoment_indepFun_split [DecidableEq ι]
-    (X : ι → Ω → ℝ) (A : Finset ι) (_hX : HasFiniteJointMoments μ X)
+    (X : ι → Ω → ℝ) (A : Finset ι)
     (hmeas : ∀ i, Measurable (X i)) (hindep : IndepAcross μ X A) (s : Finset ι) :
     blockMoment μ X s = blockMoment μ X (s ∩ A) * blockMoment μ X (s \ A) := by
   simpa [blockMoment, Finset.prod_inter_mul_prod_sdiff] using
     indepFun_split_integral X A hmeas hindep s
-
--- `f ∅` acts as an identity on the values of `f` at subsets of `A`: the split hypothesis applied
--- to such a subset `b` gives `f b = f b * f ∅`.  This is what absorbs the leftover `f ∅` factors
--- produced when a block of a partition lies entirely on one side of the cut.
-private lemma split_absorb_empty_left [DecidableEq ι] {R : Type*} [CommRing R]
-    (f : Finset ι → R) (A : Finset ι) (h_factor : ∀ s, f s = f (s ∩ A) * f (s \ A))
-    {b : Finset ι} (hb : b ⊆ A) : f ∅ * f b = f b :=
-  (mul_comm (f ∅) (f b)).trans (by
-    simpa [Finset.inter_eq_left.mpr hb, Finset.sdiff_eq_empty_iff_subset.mpr hb] using
-      (h_factor b).symm)
-
--- `f ∅` acts as an identity on the values of `f` at subsets of `univ \ A`: the mirror image of
--- `split_absorb_empty_left` for the other side of the cut.  A subset `b` of the complement misses
--- `A` entirely (`b ∩ A = ∅` and `b \ A = b`), so the split hypothesis gives `f b = f ∅ * f b`.
--- This absorbs the extra `f ∅` factors produced when a partition block lies entirely on the right
--- side of the cut.
-private lemma split_absorb_empty_right [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R]
-    (f : Finset ι → R) (A : Finset ι) (h_factor : ∀ s, f s = f (s ∩ A) * f (s \ A))
-    {b : Finset ι} (hb : b ⊆ Finset.univ \ A) : f ∅ * f b = f b := by
-  -- `b` avoids `A`, so intersecting with `A` erases `b` and subtracting `A` leaves `b` intact.
-  have hb_disj : Disjoint b A := Finset.disjoint_of_subset_left hb Finset.sdiff_disjoint
-  simpa [Finset.disjoint_iff_inter_eq_empty.mp hb_disj,
-    Finset.sdiff_eq_self_iff_disjoint.mpr hb_disj] using (h_factor b).symm
-
--- Multiplying a cumulant transform of a function restricted to `A`-side subsets by `f ∅` does
--- nothing: every block of every partition is a subset of `A`, so `split_absorb_empty_left`
--- applies block by block and the sum is unchanged.
-private lemma split_cumulantTransform_mul_empty [DecidableEq ι] {R : Type*} [CommRing R]
-    (f : Finset ι → R) (A : Finset ι) (h_factor : ∀ s, f s = f (s ∩ A) * f (s \ A))
-    (u : Finset ι) (hu : u ⊆ A) :
-    f ∅ * Finpartition.cumulantTransform f u = Finpartition.cumulantTransform f u := by
-  by_cases hu_empty : u = ∅
-  · simp [Finpartition.cumulantTransform, hu_empty]
-  · simp only [Finpartition.cumulantTransform, ite_eq_right hu_empty]
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro P hP
-    -- `f ∅` is absorbed by the block product because some block exists and every block is a
-    -- subset of `u ⊆ A`
-    calc
-      f ∅ * (Finpartition.cumulantCoefficient P * P.blockProduct f)
-          = Finpartition.cumulantCoefficient P * (f ∅ * P.blockProduct f) := by ring
-      _ = Finpartition.cumulantCoefficient P * P.blockProduct f := by
-        congr 1
-        have hprod : f ∅ * P.blockProduct f = P.blockProduct f := by
-          rcases P.parts_nonempty hu_empty with ⟨B0, hB0⟩
-          calc
-            f ∅ * P.blockProduct f
-                = f ∅ * (f B0 * ∏ B ∈ P.parts.erase B0, f B) := by
-                  congr 1
-                  exact (Finset.mul_prod_erase P.parts f hB0).symm
-            _ = (f ∅ * f B0) * ∏ B ∈ P.parts.erase B0, f B := by ring
-            _ = f B0 * ∏ B ∈ P.parts.erase B0, f B := by
-              congr 1
-              exact split_absorb_empty_left f A h_factor
-                (Finset.Subset.trans (P.subset hB0) hu)
-            _ = P.blockProduct f := Finset.mul_prod_erase P.parts f hB0
-        exact hprod
-
--- Deleting a block `B` from a partition `P` of `s`: the restricted partition `P.restrict
--- (s \ B ⊆ s)` (intersect every part with `s \ B`) has exactly the parts of `P` other than `B`.
--- This is the block-deletion step used when regrouping partitions by the block containing a
--- distinguished element.
-private lemma restrict_sdiff_parts {ι : Type*} [DecidableEq ι] {s : Finset ι}
-    (P : Finpartition s) (B : Finset ι) (hB : B ∈ P.parts) :
-    (P.restrict (Finset.sdiff_subset : s \ B ⊆ s)).parts = P.parts.erase B := by
-  ext C
-  by_cases hC : C = ∅
-  · -- the empty finset is neither a part of a finpartition nor in `P.parts.erase B`
-    simp [Finpartition.restrict, hC]
-  · -- a nonempty trace block comes from a unique original block different from `B`
-    simp only [Finpartition.restrict, Finset.bot_eq_empty, Finset.mem_erase,
-      ne_eq, hC, not_false_eq_true, Finset.mem_image, true_and]
-    constructor
-    · rintro ⟨D, hD, hDC⟩
-      have hD_ne_B : D ≠ B := by
-        intro hDB
-        rw [hDB] at hDC
-        have hB_inter : B ∩ (s \ B) = ∅ := by simp
-        rw [hB_inter] at hDC
-        exact hC hDC.symm
-      -- `D ∩ (s \ B) = D` because the part `D` is disjoint from the part `B`
-      have hD_sub : D ⊆ s \ B := by
-        intro x hx
-        exact Finset.mem_sdiff.mpr ⟨P.subset hD hx, fun hxB =>
-          hD_ne_B (P.eq_of_mem_parts hD hB hx hxB)⟩
-      have hD_eq : D = C := by
-        rw [← hDC]
-        exact (Finset.inter_eq_left.mpr hD_sub).symm
-      exact ⟨hD_eq ▸ hD_ne_B, hD_eq ▸ hD⟩
-    · rintro ⟨hCneB, hCparts⟩
-      -- `C` itself is the original block: `C ∩ (s \ B) = C` because `C` avoids `B`
-      have hC_sub : C ⊆ s \ B := by
-        intro x hx
-        exact Finset.mem_sdiff.mpr ⟨P.subset hCparts hx, fun hxB =>
-          hCneB (P.eq_of_mem_parts hCparts hB hx hxB)⟩
-      exact ⟨C, hCparts, Finset.inter_eq_left.mpr hC_sub⟩
 
 -- The alternating binomial sum `∑ m, (-1)^m * p.choose m * P(m)` vanishes, where
 -- `P(m) = ∏_{j < p-1} (q + (j + 1) - m)`.
@@ -1996,172 +1899,33 @@ private lemma partialMatching_mobius_coeff_sum_eq_zero {R : Type*} [CommRing R]
   -- `partialMatching_mobius_coeff_sum_eq_zero_int`.
   simpa using congrArg ((↑) : ℤ → R) (partialMatching_mobius_coeff_sum_eq_zero_int p q hp hq)
 
-/-- Trace-pair partial-matching regrouping for the cumulant transform.
+/-- **Vanishing of split cumulants.** If the block weights factor across a nonempty proper cut
+`A | univ \ A`, i.e. `f s = f (s ∩ A) * f (s \ A)` for every `s`, then the cumulant transform of
+`f` on `univ` vanishes.
 
-This lemma is the missing reusable `Finpartition` API needed by the split-cumulant proof below.
-It states that the defining sum over partitions of `univ` can be reindexed by the two trace
-partitions on the cut `A | univ \ A`; the fiber over traces `π, σ` is the finite set of partial
-matchings between `π.parts` and `σ.parts`, grouped by its size `m`.
-
-Informal proof.  Map `P : Finpartition univ` to its restrictions to `A` and to `univ \ A`.  For
-fixed traces `π, σ`, a partition in the fiber is uniquely obtained by choosing a partial matching
-between trace blocks and gluing each matched pair; unmatched blocks remain pure.  A matching of size
-`m` has `π.parts.card + σ.parts.card - m` blocks and there are
-`π.parts.card.choose m * σ.parts.card.choose m * m.factorial` such matchings.  The split hypothesis
-makes the block product of every element of the fiber equal to
-`π.blockProduct f * σ.blockProduct f`; the pure-block `f ∅` factors are absorbed by the two
-trace-identity hypotheses.  Expanding `Finpartition.cumulantTransform`, summing each fiber, and
-using `Finpartition.cumulantCoefficient` gives exactly the displayed inner coefficient sum.
-
-This is the classical partition-lattice regrouping used in T. P. Speed, "Cumulants and partition
-lattices", Austral. J. Statist. 25 (1983), 378--388.  Future work should move the trace map and
-partial-matching fiber equivalence into the `Finpartition` namespace. -/
-private lemma cumulantTransform_split_trace_fiber_regrouping [Fintype ι]
-    [DecidableEq ι] {R : Type*} [CommRing R] (f : Finset ι → R) (A : Finset ι)
-    (_hA : A.Nonempty) (_hAc : (Finset.univ \ A).Nonempty)
-    (_huniv_ne : (Finset.univ : Finset ι) ≠ ∅)
-    (_hcompl_ne : (Finset.univ \ A : Finset ι) ≠ ∅)
-    (_hcut_cover : A ∪ (Finset.univ \ A) = (Finset.univ : Finset ι))
-    (_hcut_disjoint : Disjoint A (Finset.univ \ A))
-    (_hcompl_subset_univ : Finset.univ \ A ⊆ (Finset.univ : Finset ι))
-    (_hblock_split_compl : ∀ B : Finset ι,
-      f B = f (B ∩ A) * f (B ∩ (Finset.univ \ A)))
-    (_hleft_id_on_trace : ∀ ⦃B : Finset ι⦄, B ⊆ A → f B = f ∅ * f B)
-    (_hright_id_on_trace : ∀ ⦃B : Finset ι⦄, B ⊆ Finset.univ \ A → f B = f ∅ * f B) :
-    Finpartition.cumulantTransform f Finset.univ =
-      ∑ π : Finpartition A,
-        ∑ σ : Finpartition (Finset.univ \ A),
-          (π.blockProduct f * σ.blockProduct f) *
-            (∑ m ∈ Finset.range (Nat.min π.parts.card σ.parts.card + 1),
-              ((((π.parts.card.choose m) * (σ.parts.card.choose m) * m.factorial : ℕ) : R) *
-                ((-1 : R) ^ (π.parts.card + σ.parts.card - m - 1) *
-                  ((π.parts.card + σ.parts.card - m - 1).factorial : R)))) := by
-  have hne' : A ∪ (Finset.univ \ A) ≠ ∅ := by rw [_hcut_cover]; exact _huniv_ne
-  have hkey := Finpartition.cumulantTransform_eq_sum_matching _hcut_disjoint hne' f
-    _hblock_split_compl
-  rwa [_hcut_cover] at hkey
-
--- For fixed trace partitions `π` of `A` and `σ` of `univ \ A`, the partial-matching coefficient
--- sum vanishes: both sides of the cut are nonempty, so `π.parts` and `σ.parts` have positive
--- cardinalities, and the supplied finite-difference cancellation `hfiber_coeff_cancel` applies
--- with `p = |π.parts|` and `q = |σ.parts|`.  `f` is deliberately not a parameter: the coefficient
--- sum is independent of the block weights.
-private lemma trace_fiber_coeff_cancel_eq_zero [Fintype ι] [DecidableEq ι] {R : Type*}
-    [CommRing R] (A : Finset ι) (π : Finpartition A) (σ : Finpartition (Finset.univ \ A))
-    (hA : A.Nonempty) (hAc : (Finset.univ \ A).Nonempty)
-    (hfiber_coeff_cancel : ∀ p q : ℕ, 0 < p → 0 < q →
-        (∑ m ∈ Finset.range (Nat.min p q + 1),
-          ((((p.choose m) * (q.choose m) * m.factorial : ℕ) : R) *
-            ((-1 : R) ^ (p + q - m - 1) * ((p + q - m - 1).factorial : R)))) = 0) :
-    (∑ m ∈ Finset.range (Nat.min π.parts.card σ.parts.card + 1),
-      ((((π.parts.card.choose m) * (σ.parts.card.choose m) * m.factorial : ℕ) : R) *
-        ((-1 : R) ^ (π.parts.card + σ.parts.card - m - 1) *
-          ((π.parts.card + σ.parts.card - m - 1).factorial : R)))) = 0 := by
-  -- Nonempty sides give nonempty trace partitions, hence positive block counts; with
-  -- `p = |π.parts|` and `q = |σ.parts|` both positive, the hypothesis cancels the sum.
-  exact hfiber_coeff_cancel π.parts.card σ.parts.card
-    (Finset.card_pos.mpr (π.parts_nonempty (Finset.ne_empty_of_mem hA.choose_spec)))
-    (Finset.card_pos.mpr (σ.parts_nonempty (Finset.ne_empty_of_mem hAc.choose_spec)))
-
-private lemma cumulantTransform_eq_zero_of_split_trace_fiber_cancel_aux [Fintype ι]
-    [DecidableEq ι] {R : Type*} [CommRing R] (f : Finset ι → R) (A : Finset ι)
-    (_hA : A.Nonempty) (_hAc : (Finset.univ \ A).Nonempty)
-    (_huniv_ne : (Finset.univ : Finset ι) ≠ ∅)
-    (_hcompl_ne : (Finset.univ \ A : Finset ι) ≠ ∅)
-    (_hcut_cover : A ∪ (Finset.univ \ A) = (Finset.univ : Finset ι))
-    (_hcut_disjoint : Disjoint A (Finset.univ \ A))
-    (_hcompl_subset_univ : Finset.univ \ A ⊆ (Finset.univ : Finset ι))
-    (_hblock_split_compl : ∀ B : Finset ι,
-      f B = f (B ∩ A) * f (B ∩ (Finset.univ \ A)))
-    (_hleft_id_on_trace : ∀ ⦃B : Finset ι⦄, B ⊆ A → f B = f ∅ * f B)
-    (_hright_id_on_trace : ∀ ⦃B : Finset ι⦄, B ⊆ Finset.univ \ A → f B = f ∅ * f B)
-    (_hfiber_coeff_cancel : ∀ p q : ℕ, 0 < p → 0 < q →
-        (∑ m ∈ Finset.range (Nat.min p q + 1),
-          ((((p.choose m) * (q.choose m) * m.factorial : ℕ) : R) *
-            ((-1 : R) ^ (p + q - m - 1) * ((p + q - m - 1).factorial : R)))) = 0) :
-    Finpartition.cumulantTransform f Finset.univ = 0 :=
-  -- First reindex the cumulant sum by the two trace partitions.  The hard combinatorial content
-  -- is isolated in `cumulantTransform_split_trace_fiber_regrouping`: after fixing traces `π, σ`,
-  -- all terms have the same block-product factor and the remaining fiber coefficient is the
-  -- partial-matching sum below.  Every trace partition of a nonempty side has a positive number of
-  -- blocks, so the supplied finite-difference cancellation applies fiber by fiber.
-  (cumulantTransform_split_trace_fiber_regrouping f A _hA _hAc _huniv_ne _hcompl_ne
-    _hcut_cover _hcut_disjoint _hcompl_subset_univ _hblock_split_compl _hleft_id_on_trace
-    _hright_id_on_trace).trans
-    (Finset.sum_eq_zero (fun π _ => Finset.sum_eq_zero (fun σ _ => by
-      rw [trace_fiber_coeff_cancel_eq_zero A π σ _hA _hAc _hfiber_coeff_cancel, mul_zero])))
-
--- The two sides `A` and `univ \ A` of a cut form a disjoint cover of `univ`, and the complement is
--- a subset of `univ`.  These three set-theoretic facts are always used together: they package the
--- "genuine cut" setup needed to form the trace partitions on both sides of the split.
-private lemma cut_cover_disjoint_subset [Fintype ι] [DecidableEq ι] (A : Finset ι) :
-    A ∪ (Finset.univ \ A) = (Finset.univ : Finset ι) ∧
-      Disjoint A (Finset.univ \ A) ∧
-      Finset.univ \ A ⊆ (Finset.univ : Finset ι) := by
-  -- The three facts are the Boolean-algebra identities `A ∪ Aᶜ = univ`, `Disjoint A Aᶜ`,
-  -- `Aᶜ ⊆ univ` (with `univ \ A = Aᶜ` by definition).
-  simp [Finset.disjoint_sdiff]
-
--- Rewrite the split hypothesis `f s = f (s ∩ A) * f (s \ A)` in terms of the named complement
--- `univ \ A`: for every block `B` we have `B \ A = B ∩ (univ \ A)`, so `f B` factors into its
--- `A`-restriction and its `(univ \ A)`-restriction.
-private lemma block_split_compl [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R]
-    (f : Finset ι → R) (A : Finset ι) (h_factor : ∀ s, f s = f (s ∩ A) * f (s \ A)) :
-    ∀ B : Finset ι, f B = f (B ∩ A) * f (B ∩ (Finset.univ \ A)) :=
-  -- `B \ A = B ∩ (univ \ A)` is the set-theoretic conversion between the two notations.
-  fun B => by simpa [Finset.sdiff_eq_inter_compl] using h_factor B
-
-private lemma cumulantTransform_eq_zero_of_split_trace_fiber_cancel [Fintype ι]
-    [DecidableEq ι] {R : Type*} [CommRing R] (f : Finset ι → R) (A : Finset ι)
-    (_hA : A.Nonempty) (_hAc : (Finset.univ \ A).Nonempty)
-    (_h_factor : ∀ s, f s = f (s ∩ A) * f (s \ A))
-    (_huniv_ne : (Finset.univ : Finset ι) ≠ ∅)
-    (_hcompl_ne : (Finset.univ \ A : Finset ι) ≠ ∅)
-    (_hleft_absorb : ∀ ⦃b : Finset ι⦄, b ⊆ A → f ∅ * f b = f b)
-    (_hright_absorb : ∀ ⦃b : Finset ι⦄, b ⊆ Finset.univ \ A → f ∅ * f b = f b) :
-    Finpartition.cumulantTransform f Finset.univ = 0 :=
-  -- The two sides form a genuine non-trivial cut of `univ`: they cover `univ`, are disjoint, and
-  -- the complement is a subset of `univ`.  `block_split_compl` rewrites the split hypothesis using
-  -- the named complement, and the absorption hypotheses remove the harmless `f ∅` factors from
-  -- pure-side trace blocks; the remaining fiber Möbius coefficients cancel by
-  -- `partialMatching_mobius_coeff_sum_eq_zero`.
-  let hcut := cut_cover_disjoint_subset A
-  cumulantTransform_eq_zero_of_split_trace_fiber_cancel_aux f A _hA _hAc _huniv_ne
-    _hcompl_ne hcut.1 hcut.2.1 hcut.2.2 (block_split_compl f A _h_factor)
-    (fun _ hB => (_hleft_absorb hB).symm) (fun _ hB => (_hright_absorb hB).symm)
-    partialMatching_mobius_coeff_sum_eq_zero
-
-/-- Trace-fiber cancellation for split block weights.
-
-This is the reusable combinatorial API missing from Mathlib/project `Finpartition` at the moment.
-It packages the three ingredients used below:
-
-1. Restrict a partition of `univ` to the two sides of the cut `A | univ \ A`, discarding empty
-   traces.  This gives a pair of nonempty trace partitions because both sides of the cut are
-   nonempty.
-2. For fixed trace partitions with `p` and `q` blocks, identify the fiber of the restriction map
-   with partial matchings between the two block sets.  A matching with `m` glued pairs contributes
-   `p + q - m` blocks.
-3. Use `h_factor` and `split_absorb_empty_left` to show that the block product is constant on each
-   trace fiber, and use the finite-difference identity
-   `∑ m, (p.choose m) * (q.choose m) * m! * (-1)^(p+q-m-1) * (p+q-m-1)! = 0`
-   for `p,q ≥ 1` to cancel the total Möbius coefficient of that fiber.
-
-Informal references: T. P. Speed, "Cumulants and partition lattices", Austral. J. Statist. 25
-(1983), 378--388; the standard partition-lattice proof of vanishing mixed cumulants under an
-independence split.  A formal proof should expose the trace restriction/fiber matching bijection as
-`Finpartition` API and prove the displayed coefficient identity from
-`fwdDiff_iter_sum_mul_pow_eq_zero`. -/
+Proof: `Finpartition.cumulantTransform_eq_sum_matching` regroups the partitions of `univ` by their
+two trace partitions `π` of `A` and `σ` of `univ \ A`; the coefficient of each trace pair is the
+partial-matching Möbius sum, which vanishes by `partialMatching_mobius_coeff_sum_eq_zero` because
+both trace partitions have at least one block (Speed, "Cumulants and partition lattices",
+Austral. J. Statist. 25 (1983), 378--388). -/
 lemma cumulantTransform_eq_zero_of_split [Fintype ι] [DecidableEq ι]
     {R : Type*} [CommRing R] (f : Finset ι → R) (A : Finset ι)
     (hA : A.Nonempty) (hAc : (Finset.univ \ A).Nonempty)
     (h_factor : ∀ s, f s = f (s ∩ A) * f (s \ A)) :
-    Finpartition.cumulantTransform f Finset.univ = 0 :=
-  cumulantTransform_eq_zero_of_split_trace_fiber_cancel f A hA hAc h_factor
-    (Finset.ne_empty_of_mem (Finset.mem_univ hA.choose))
-    (Finset.ne_empty_of_mem hAc.choose_spec)
-    (fun _ hb => split_absorb_empty_left f A h_factor hb)
-    (fun _ hb => split_absorb_empty_right f A h_factor hb)
+    Finpartition.cumulantTransform f Finset.univ = 0 := by
+  have hsplit (B : Finset ι) : f B = f (B ∩ A) * f (B ∩ (Finset.univ \ A)) := by
+    simpa [Finset.sdiff_eq_inter_compl] using h_factor B
+  have hcover : A ∪ (Finset.univ \ A) = Finset.univ :=
+    Finset.union_sdiff_of_subset (Finset.subset_univ A)
+  have hne : A ∪ (Finset.univ \ A) ≠ ∅ := by
+    rw [hcover]; exact Finset.ne_empty_of_mem (Finset.mem_univ hA.choose)
+  have hkey := Finpartition.cumulantTransform_eq_sum_matching Finset.disjoint_sdiff hne f hsplit
+  rw [hcover] at hkey
+  rw [hkey]
+  refine Finset.sum_eq_zero fun π _ => Finset.sum_eq_zero fun σ _ => ?_
+  rw [partialMatching_mobius_coeff_sum_eq_zero _ _
+    (Finset.card_pos.mpr (π.parts_nonempty (Finset.ne_empty_of_mem hA.choose_spec)))
+    (Finset.card_pos.mpr (σ.parts_nonempty (Finset.ne_empty_of_mem hAc.choose_spec))), mul_zero]
 
 /-- A joint cumulant vanishes when its positions split into two nonempty independent blocks.
 
@@ -2175,7 +1939,7 @@ theorem jointCumulant_eq_zero_of_indepFun_split [Fintype ι] [DecidableEq ι]
     (hindep : IndepAcross μ X A) :
     jointCumulant μ X = 0 :=
   cumulantTransform_eq_zero_of_split (blockMoment μ X) A hA hAc
-    (blockMoment_indepFun_split X A hX hmeas hindep)
+    (blockMoment_indepFun_split X A hmeas hindep)
 
 /-- The scalar cumulant is the derivative of the cumulant-generating function at zero. -/
 def cumulant (μ : Measure Ω) (X : Ω → ℝ) (n : ℕ) : ℝ :=

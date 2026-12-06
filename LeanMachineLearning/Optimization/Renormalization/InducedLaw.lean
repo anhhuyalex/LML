@@ -362,12 +362,13 @@ theorem gaussianPDFReal_eq_regularizedFourierIntegral (s z : ℝ) (K : ℝ≥0) 
             Complex.I * (Λ : ℂ) * ((z - s : ℝ) : ℂ))) := by
       rw [← hInt]
 
-/-- A randomized measurable map, represented as a Markov kernel.  The same random parameter is
-used throughout one evaluation. -/
+/-- A randomized map, represented as a kernel.  The same random parameter is used throughout one
+evaluation.  For a jointly measurable `F` the kernel at `x` is `ν.map (F · x)`
+(`randomMapKernel_apply`); otherwise `Kernel.map` returns the zero kernel, so no measurability
+argument is needed in the definition. -/
 def randomMapKernel {Θ : Type uΘ} {X : Type uX} {Y : Type uY}
     [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace Y]
-    (ν : Measure Θ) (F : Θ → X → Y)
-    (_hF : Measurable fun p : Θ × X => F p.1 p.2) : Kernel X Y :=
+    (ν : Measure Θ) (F : Θ → X → Y) : Kernel X Y :=
   (Kernel.id ×ₖ Kernel.const X ν).map fun p : X × Θ => F p.2 p.1
 
 /-- Pointwise description of `randomMapKernel`.
@@ -380,7 +381,7 @@ theorem randomMapKernel_apply {Θ : Type uΘ} {X : Type uX} {Y : Type uY}
     [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace Y]
     (ν : Measure Θ) [IsProbabilityMeasure ν] (F : Θ → X → Y)
     (hF : Measurable fun p : Θ × X => F p.1 p.2) (x : X) :
-    randomMapKernel ν F hF x = ν.map fun θ => F θ x := by
+    randomMapKernel ν F x = ν.map fun θ => F θ x := by
   have hswap : Measurable (fun p : X × Θ => F p.2 p.1) := hF.comp measurable_swap
   rw [randomMapKernel, Kernel.map_apply _ hswap, Kernel.prod_apply, Kernel.id_apply,
     Kernel.const_apply, Measure.dirac_prod, Measure.map_map hswap measurable_prodMk_left]
@@ -819,7 +820,7 @@ theorem map_evalBatch_layerGaussianInit [Fintype ι] [Fintype κ] [Fintype A] [D
 /-- Randomized dense-layer kernel under independent Gaussian initialization. -/
 def randomLayerKernel [Fintype ι] [Fintype κ] (p : InitHyperparams) :
     Kernel (A → ι → ℝ) (A → κ → ℝ) :=
-  randomMapKernel (layerGaussianInit p ι κ) batchPreactivation measurable_batchPreactivation
+  randomMapKernel (layerGaussianInit p ι κ) batchPreactivation
 
 /-- The conditional law of a deeper affine layer is the pushforward of a fresh independent
 parameter law, the rigorous measure-theoretic form of the source's product-of-Dirac display. -/
@@ -828,7 +829,7 @@ theorem randomLayerKernel_apply [Fintype ι] [Fintype κ] (p : InitHyperparams)
     randomLayerKernel p s =
       Measure.map (fun q : LayerParams ι κ => batchPreactivation q s)
         (layerGaussianInit p ι κ) := by
-  exact randomMapKernel_apply _ _ _ _
+  exact randomMapKernel_apply _ _ measurable_batchPreactivation _
 
 /-- A shape-safe list of independently initialized layer laws. -/
 inductive MLPEnsemble (σ : ℝ → ℝ) : ℕ → ℕ → Type where

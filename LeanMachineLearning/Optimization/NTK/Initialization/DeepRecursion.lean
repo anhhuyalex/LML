@@ -501,7 +501,7 @@ positive-semidefinite cone.  This is `continuousWithinAt_covarianceMap` applied 
 entries normalized back to the form used by the conditional Chebyshev estimate. -/
 theorem continuousWithinAt_activationProductSq
     (φ : ℝ → ℝ) (hφ_cont : Continuous φ)
-    (C : ℝ) (_hC : 0 ≤ C) (p : ℕ) (hp : 0 < p)
+    (C : ℝ) (p : ℕ) (hp : 0 < p)
     (hφ_growth : ∀ x : ℝ, |φ x| ≤ C * (1 + |x| ^ p))
     (m : ℕ) (K0 : Matrix (Fin m) (Fin m) ℝ) (hK0 : K0.PosSemidef) :
     ContinuousWithinAt (fun K : Matrix (Fin m) (Fin m) ℝ => fun α β : Fin m =>

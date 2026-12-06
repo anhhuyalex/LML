@@ -822,7 +822,7 @@ Taking the differential in the direction $v$:
 Thus, by the Riesz representation theorem, the gradient is $Mx - r + \lambda \mathbf{1}$.
 -/
 lemma isLittleO_inner_matVec
-    (M : Matrix ι ι ℝ) (_hM : M.IsSymm) :
+    (M : Matrix ι ι ℝ) :
     (fun (h : EuclideanSpace ℝ ι) => inner ℝ h (matVec M h)) =o[nhds 0] fun h => h := by
   apply Asymptotics.IsLittleO.of_isBigOWith
   intro c hc
@@ -882,7 +882,7 @@ lemma hasGradientAt_tiltedLoss
     intro x'
     simpa [show x + (x' - x) = x' by abel] using h_expansion (x' - x)
   exact Asymptotics.IsLittleO.congr_left
-    (((isLittleO_inner_matVec M hM).const_mul_left (1 / 2 : ℝ)).comp_tendsto h_tendsto)
+    (((isLittleO_inner_matVec M).const_mul_left (1 / 2 : ℝ)).comp_tendsto h_tendsto)
     (fun x' => (h_expansion_x' x').symm)
 
 /-- The gradient of the tilted loss `quadraticLoss M r + lambda * inner ones`. -/
@@ -1103,7 +1103,7 @@ bounds `‖M (xᵋ(t) - y)‖²` by the trace of `M` times that quadratic form.
 theorem pos_trajectory_matVec_uniform_bound
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (α : EuclideanSpace ℝ ι)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
-    (hdata : ProblemData M r 0) (_hα : NonzeroCoordinates α)
+    (hdata : ProblemData M r 0)
     (hu : ∀ ε > 0, posDlnGradientFlow M r 0 ε α (u ε)) :
     ∃ C : ℝ, 0 < C ∧
       ∀ ε : ℝ, 0 < ε → ε ≤ 1 → ∀ t : ℝ,
@@ -1872,8 +1872,8 @@ lemma norm_le_half_add_half_norm_sq {α : Type*} [SeminormedAddCommGroup α] (y 
 -- Bounds for β (the nonnegative minimum-norm solution) in terms of y.
 -- Uses ‖β‖ ≤ C₀ * ‖y‖ from Lemma 4.7.
 private lemma beta_norm_sq_and_linear_bound {ι : Type*} [Fintype ι]
-    (β y : EuclideanSpace ℝ ι) (C₀ : ℝ) (_hC₀0 : 0 ≤ C₀)
-    (_hones_nonneg : 0 ≤ ‖(ones : EuclideanSpace ℝ ι)‖) (hβ_norm : ‖β‖ ≤ C₀ * ‖y‖) :
+    (β y : EuclideanSpace ℝ ι) (C₀ : ℝ)
+    (hones_nonneg : 0 ≤ ‖(ones : EuclideanSpace ℝ ι)‖) (hβ_norm : ‖β‖ ≤ C₀ * ‖y‖) :
     ‖β‖ ^ 2 ≤ C₀ ^ 2 * ‖y‖ ^ 2 ∧
     (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ ≤
       (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ‖y‖) := by
@@ -1887,9 +1887,7 @@ private lemma beta_norm_sq_and_linear_bound {ι : Type*} [Fintype ι]
 
 -- The universal constant C (defined in the main theorem) is positive.
 private lemma universal_constant_pos {ι : Type*} [Fintype ι]
-    (C₀ : ℝ) (_hC₀0 : 0 ≤ C₀)
-    (_hones_nonneg : 0 ≤ ‖(ones : EuclideanSpace ℝ ι)‖)
-    (_hcard_nonneg : 0 ≤ (Fintype.card ι : ℝ)) :
+    (C₀ : ℝ) (hC₀0 : 0 ≤ C₀) :
     0 < max ((Fintype.card ι : ℝ) + 1/2 + ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2))
       (C₀ ^ 2 + ((2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) / 2)) + 1 := by
   have h_numer_nonneg : 0 ≤ 2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀ := by positivity
@@ -1923,7 +1921,7 @@ theorem bregman_projection_fiber_norm_bound (M : Matrix ι ι ℝ) :
     with hC_def
   have hCpos : 0 < C := by
     rw [hC_def]
-    exact universal_constant_pos C₀ hC₀0 hones_nonneg hcard_nonneg
+    exact universal_constant_pos C₀ hC₀0
   refine ⟨C, hCpos, ?_⟩
   intro α hα
   set ℓ := alphaLogSq α with hℓ_def
@@ -2000,7 +1998,7 @@ theorem bregman_projection_fiber_norm_bound (M : Matrix ι ι ℝ) :
     le_of_mul_le_mul_left hxle_mul hpos
   -- now substitute the β bounds from Lemma 4.7
   obtain ⟨hβsq, hβ_linear⟩ :=
-    beta_norm_sq_and_linear_bound β y C₀ hC₀0 hones_nonneg hβ_norm
+    beta_norm_sq_and_linear_bound β y C₀ hones_nonneg hβ_norm
   have hy_sq_bound : ‖y‖ ≤ (1 + ‖y‖ ^ 2) / 2 := norm_le_half_add_half_norm_sq y
   have h_intermediate : (Fintype.card ι : ℝ) + ‖β‖ ^ 2 +
       2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ + 1/2 ≤
@@ -2061,7 +2059,7 @@ theorem pos_trajectory_uniform_bound
     -- Lemma 4.4 (`bregman_projection_characterization`) and Lemma 4.5
     -- (`bregman_projection_fiber_norm_bound`) as in the proof of Prop. 4.1.
     subst hlam0
-    obtain ⟨C₃, hC₃0, hC₃⟩ := pos_trajectory_matVec_uniform_bound M r α u hdata hα hu
+    obtain ⟨C₃, hC₃0, hC₃⟩ := pos_trajectory_matVec_uniform_bound M r α u hdata hu
     obtain ⟨C₄, hC₄0, hC₄all⟩ := bregman_projection_fiber_norm_bound M
     obtain ⟨ε₀breg, hε₀breg0, hC₄⟩ := hC₄all α hα
     refine ⟨C₄ * (1 + C₃ ^ 2), min ε₀breg 1, by positivity, lt_min hε₀breg0 one_pos, ?_⟩

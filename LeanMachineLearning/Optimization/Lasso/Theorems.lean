@@ -814,9 +814,6 @@ private lemma pathDelta_uniform_bound_of_monotone
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
     (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ))
     (Mdagger : Matrix ι ι ℝ) (w : ℝ → EuclideanSpace ℝ ι)
-    (_hdual : ParametricLCPDualRegular M Mdagger r lambda w)
-    (_hdual_selected : ∀ μ, 0 ≤ μ →
-      isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) (w μ))
     (h_mono : ∀ ν ν', 0 ≤ ν → ν ≤ ν' → ∀ i, ν * (x_lasso ν).ofLp i ≤ ν' * (x_lasso ν').ofLp i)
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
     (h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso)) :
@@ -884,7 +881,7 @@ Informal proof: Derived from the inner product differential continuity and path 
 private lemma positive_energy_F_ac
     {ι : Type*} [Fintype ι] {M : Matrix ι ι ℝ} {r : EuclideanSpace ℝ ι} {lambda : ℝ}
     {s ε : ℝ} (u_eps : ℝ → EuclideanSpace ℝ ι) (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (w : ℝ → EuclideanSpace ℝ ι) (hdata : ProblemData M r lambda) (_hε_pos : 0 < ε) (hs : 0 < s)
+    (w : ℝ → EuclideanSpace ℝ ι) (hdata : ProblemData M r lambda) (hs : 0 < s)
     (hlog_ne : Real.log (1 / ε) ≠ 0)
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
     (hdual_ac : LocallyAbsolutelyContinuousOnNonnegativeCompacts w)
@@ -944,10 +941,6 @@ private lemma positive_energy_deriv_bound_algebraic
     (hL_pos : 0 < L)
     (hC_E_pos : 0 < C_E)
     (hC_D_nonneg : 0 ≤ C_D)
-    (_hz_up'_nn : 0 ≤ z_up')
-    (_hz_down'_nn : 0 ≤ z_down')
-    (_hz_up_s_nn : 0 ≤ z_up_s)
-    (_hz_down_s_nn : 0 ≤ z_down_s)
     (hK_bound : C_E * Real.sqrt (2 * C_D / L * (s + z_up_s)) +
       C_E * Real.sqrt (2 * C_D) * Real.sqrt (z_down_s) +
       C_E * Real.sqrt (2 * C_D * δ_D) + C_E / L + δ_E ≤ K)
@@ -1093,7 +1086,6 @@ private lemma positive_energy_deriv_bound_core
     (h_z_up_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZUpward x_lasso) t)
     (h_z_down_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZDownward x_lasso) t)
     (hδ_E_nonneg : 0 ≤ δ_E)
-    (_hδ_D_nonneg : 0 ≤ δ_D)
     (hE_diff_ae : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
       DifferentiableAt ℝ (fun τ => inner ℝ (w τ) (zε τ - z τ) + pathDelta M zε z τ) t)
     (h_E : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
@@ -1247,7 +1239,7 @@ private lemma positive_energy_deriv_bound
     (h_z_up_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZUpward x_lasso) t)
     (h_z_down_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZDownward x_lasso) t)
     (hδ_E_nonneg : 0 ≤ δ_E)
-    (_hδ_D_nonneg : 0 ≤ δ_D)
+    (hδ_D_nonneg : 0 ≤ δ_D)
     (hE_diff_ae : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
       DifferentiableAt ℝ (fun τ => inner ℝ (w τ) (zε τ - z τ) + pathDelta M zε z τ) t)
     (h_E : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
@@ -1270,7 +1262,7 @@ private lemma positive_energy_deriv_bound
       K * τ + C_E / L * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ
     ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
   exact positive_energy_deriv_bound_core w zε z s C_E C_D L K δ_E δ_D x_lasso h_lambda_nonneg
-    hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg _hδ_D_nonneg
+    hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg hδ_D_nonneg
     hE_diff_ae h_E h_D hC_E_pos
     (positiveZ_ae_differentiable x_lasso s hs h_local_affine h_regular) hs
 
@@ -1302,7 +1294,7 @@ private lemma positive_energy_deriv_bound_of_monotone
     (h_z_up_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZUpward x_lasso) t)
     (h_z_down_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZDownward x_lasso) t)
     (hδ_E_nonneg : 0 ≤ δ_E)
-    (_hδ_D_nonneg : 0 ≤ δ_D)
+    (hδ_D_nonneg : 0 ≤ δ_D)
     (hE_diff_ae : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
       DifferentiableAt ℝ (fun τ => inner ℝ (w τ) (zε τ - z τ) + pathDelta M zε z τ) t)
     (h_E : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
@@ -1325,7 +1317,7 @@ private lemma positive_energy_deriv_bound_of_monotone
       K * τ + C_E / L * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ
     ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
   exact positive_energy_deriv_bound_core w zε z s C_E C_D L K δ_E δ_D x_lasso h_lambda_nonneg
-    hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg _hδ_D_nonneg
+    hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg hδ_D_nonneg
     hE_diff_ae h_E h_D hC_E_pos
     (positiveZ_ae_differentiable_of_monotone x_lasso s hs h_mono h_regular) hs
 

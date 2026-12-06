@@ -630,17 +630,10 @@ theorem partitionTransform_bind [CommSemiring R] {s : Finset α} (P : Finpartiti
   simp_rw [blockProduct_bind, partitionTransform]
   exact Fintype.prod_sum (fun (B : P.parts) (q : Finpartition B.1) ↦ q.blockProduct f) |>.symm
 
-/-- Delete the block `B` from a partition of `s`, leaving a partition of `s \ B`.
-
-This is the inverse of `insertBlock`: the remaining parts are the original parts with `B` removed,
-and they cover exactly `s \ B` because `B` is a part. -/
-private def deleteBlock {s : Finset α} (P : Finpartition s) (B : Finset α)
-    (_hB : B ∈ P.parts) : Finpartition (s \ B) := P.avoid B
-
 /-- Insert a new block `B` into a partition of `s \ B`, giving a partition of `s`.
 
-This is the inverse of `deleteBlock`: the new part `B` is added to the parts of `Q`, and the
-resulting parts cover `s = B ∪ (s \ B)`. -/
+This is the inverse of `Finpartition.avoid B`: the new part `B` is added to the parts of `Q`, and
+the resulting parts cover `s = B ∪ (s \ B)`. -/
 private def insertBlock {s : Finset α} (B : Finset α) (hBne : B ≠ ∅)
     (hBsub : B ⊆ s) (Q : Finpartition (s \ B)) : Finpartition s :=
   Q.extend hBne disjoint_sdiff_self_left (Finset.sdiff_union_of_subset hBsub)
@@ -650,12 +643,11 @@ private lemma insertBlock_parts {s : Finset α} (B : Finset α) (hBne : B ≠ �
     (hBsub : B ⊆ s) (Q : Finpartition (s \ B)) :
     (Q.insertBlock B hBne hBsub).parts = insert B Q.parts := rfl
 
-/-- The parts of `deleteBlock` are the original parts with `B` removed. -/
-private lemma deleteBlock_parts {s : Finset α} (P : Finpartition s) (B : Finset α)
+/-- Avoiding a part `B` of a partition removes exactly that part. -/
+private lemma avoid_parts_of_mem {s : Finset α} (P : Finpartition s) (B : Finset α)
     (hB : B ∈ P.parts) :
-    (P.deleteBlock B hB).parts = P.parts.erase B := by
+    (P.avoid B).parts = P.parts.erase B := by
   ext C
-  dsimp [deleteBlock]
   rw [Finset.mem_erase, Finpartition.mem_avoid]
   constructor
   · rintro ⟨D, hD, hD_not_le, hD_eq⟩
@@ -672,13 +664,13 @@ private lemma deleteBlock_parts {s : Finset α} (P : Finpartition s) (B : Finset
     exact P.ne_empty hC hC_empty
 
 /-- Deleting the block containing `a` and then reinserting it recovers the partition. -/
-private lemma insertBlock_deleteBlock {s : Finset α} (P : Finpartition s)
+private lemma insertBlock_avoid_part {s : Finset α} (P : Finpartition s)
     (a : α) (ha : a ∈ s) :
-    (P.deleteBlock (P.part a) (P.part_mem.2 ha)).insertBlock (P.part a)
+    (P.avoid (P.part a)).insertBlock (P.part a)
       (P.ne_empty (P.part_mem.2 ha)) (P.part_subset a) = P := by
   apply Finpartition.ext
   ext B
-  rw [insertBlock_parts, deleteBlock_parts]
+  rw [insertBlock_parts, avoid_parts_of_mem _ _ (P.part_mem.2 ha)]
   by_cases h : B = P.part a
   · -- `B` is the distinguished block: present on both sides
     subst B
@@ -713,10 +705,9 @@ private lemma cast_congrArg_parts (t u : Finset α) (h : t = u) (Q : Finpartitio
 
 The residual carriers (`s \ B` versus `s \ (insertBlock ...).part a`) differ only by the equality
 `(insertBlock ...).part a = B`, so the two residual partitions are heterogeneously equal. -/
-private lemma deleteBlock_insertBlock {s : Finset α} (B : Finset α) (hBne : B ≠ ∅)
+private lemma avoid_part_insertBlock {s : Finset α} (B : Finset α) (hBne : B ≠ ∅)
     (hBsub : B ⊆ s) (Q : Finpartition (s \ B)) (a : α) (ha : a ∈ s) (hBa : a ∈ B) :
-    (Q.insertBlock B hBne hBsub).deleteBlock ((Q.insertBlock B hBne hBsub).part a)
-      ((Q.insertBlock B hBne hBsub).part_mem.2 ha) ≍ Q := by
+    (Q.insertBlock B hBne hBsub).avoid ((Q.insertBlock B hBne hBsub).part a) ≍ Q := by
   have hX1 : (Q.insertBlock B hBne hBsub).part a = B :=
     insertBlock_part_of_mem B hBne hBsub Q a hBa
   -- cast `Q` to the residual carrier and compare parts (the membership proof is not rewritten)
@@ -726,7 +717,7 @@ private lemma deleteBlock_insertBlock {s : Finset α} (B : Finset α) (hBne : B 
     ext C
     rw [cast_congrArg_parts (s \ B) (s \ (Q.insertBlock B hBne hBsub).part a)
       (congrArg (fun t : Finset α => s \ t) hX1).symm]
-    rw [deleteBlock_parts, insertBlock_parts]
+    rw [avoid_parts_of_mem _ _ ((Q.insertBlock B hBne hBsub).part_mem.2 ha), insertBlock_parts]
     rw [hX1]
     by_cases h : C = B
     · -- the new block is deleted, so it is absent from the residual parts
@@ -746,11 +737,13 @@ private lemma deleteBlock_insertBlock {s : Finset α} (B : Finset α) (hBne : B 
         exact Finset.mem_erase.mpr ⟨h, Finset.mem_insert.mpr (Or.inr hC)⟩
 
 /-- The block product factors over the block containing `a` and the remaining blocks. -/
-private lemma blockProduct_deleteBlock [CommMonoid R] {s : Finset α} (P : Finpartition s)
+private lemma blockProduct_eq_mul_blockProduct_avoid [CommMonoid R] {s : Finset α}
+    (P : Finpartition s)
     (g : Finset α → R) (a : α) (ha : a ∈ s) :
     P.blockProduct g =
-      g (P.part a) * (P.deleteBlock (P.part a) (P.part_mem.2 ha)).blockProduct g := by
-  rw [blockProduct, blockProduct, deleteBlock_parts, ← Finset.insert_erase (P.part_mem.2 ha),
+      g (P.part a) * (P.avoid (P.part a)).blockProduct g := by
+  rw [blockProduct, blockProduct, avoid_parts_of_mem _ _ (P.part_mem.2 ha),
+    ← Finset.insert_erase (P.part_mem.2 ha),
     Finset.prod_insert]
   · simp
   · simp
@@ -1123,7 +1116,7 @@ block `B` containing `a` and the induced partition of the complement `s \ B`, so
 the full block `B = s` (whose complement transform is `1`) yields the recursion used by
 `partitionTransform_cumulantTransform_of_nonempty_mobius`. -/
 private lemma partitionTransform_cumulantTransform_rec [CommRing R] (f : Finset α → R)
-    (s : Finset α) (_hs : s ≠ ∅) (a : α) (ha : a ∈ s) :
+    (s : Finset α) (a : α) (ha : a ∈ s) :
     partitionTransform (cumulantTransform f) s =
       cumulantTransform f s +
         ∑ B ∈ s.powerset.filter (fun B => a ∈ B ∧ B ≠ s),
@@ -1137,9 +1130,9 @@ private lemma partitionTransform_cumulantTransform_rec [CommRing R] (f : Finset 
           = ∑ P : Finpartition s, P.blockProduct (cumulantTransform f) := rfl
       _ = ∑ x ∈ t.sigma (fun B => (Finset.univ : Finset (Finpartition (s \ B)))),
             cumulantTransform f x.1 * x.2.blockProduct (cumulantTransform f) := by
-        -- reindex along the bijection `P ↦ (P.part a, deleteBlock ...)`
+        -- reindex along the bijection `P ↦ (P.part a, avoid ...)`
         rw [← Finset.sum_bij' (s := Finset.univ) (t := t.sigma (fun B => Finset.univ))
-          (i := fun P _ => ⟨P.part a, P.deleteBlock (P.part a) (P.part_mem.2 ha)⟩)
+          (i := fun P _ => ⟨P.part a, P.avoid (P.part a)⟩)
           (j := fun x hx => x.2.insertBlock x.1
             (Finset.nonempty_iff_ne_empty.1
               ⟨a, (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).2⟩)
@@ -1150,7 +1143,7 @@ private lemma partitionTransform_cumulantTransform_rec [CommRing R] (f : Finset 
         · -- membership of the backward image in the partition finset
           exact fun _ _ => Finset.mem_univ _
         · -- deleting then reinserting the block containing `a` recovers `P`
-          exact fun P _ => insertBlock_deleteBlock P a ha
+          exact fun P _ => insertBlock_avoid_part P a ha
         · -- inserting then deleting recovers `⟨B, Q⟩`
           intro x hx
           rcases x with ⟨B, Q⟩
@@ -1160,9 +1153,9 @@ private lemma partitionTransform_cumulantTransform_rec [CommRing R] (f : Finset 
             Finset.mem_powerset.mp (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).1
           have hBa : a ∈ B := (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).2
           exact Sigma.ext (insertBlock_part_of_mem B hBne hBsub Q a hBa)
-            (deleteBlock_insertBlock B hBne hBsub Q a (hBsub hBa) hBa)
+            (avoid_part_insertBlock B hBne hBsub Q a (hBsub hBa) hBa)
         · -- the block products match: `P.blockProduct = K f (P.part a) * residual product`
-          exact fun P _ => blockProduct_deleteBlock P (cumulantTransform f) a ha
+          exact fun P _ => blockProduct_eq_mul_blockProduct_avoid P (cumulantTransform f) a ha
       _ = ∑ B ∈ t, cumulantTransform f B * partitionTransform (cumulantTransform f) (s \ B) := by
         -- convert the sigma sum over `B ∈ t` into the double sum
         rw [Finset.sum_sigma]
@@ -1216,7 +1209,7 @@ private theorem partitionTransform_cumulantTransform_of_nonempty_mobius [CommRin
     intro n ih s hs_n hs_ne
     obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.2 hs_ne
     -- Step 1: decompose the transform by the block containing `a`
-    rw [partitionTransform_cumulantTransform_rec f s hs_ne a ha]
+    rw [partitionTransform_cumulantTransform_rec f s a ha]
     -- Step 2: apply the induction hypothesis to every proper subset `s \ B`
     trans cumulantTransform f s +
         ∑ B ∈ s.powerset.filter (fun B => a ∈ B ∧ B ≠ s),
@@ -1751,7 +1744,7 @@ variable {π : Finpartition A} {σ : Finpartition B}
 
 /-- The partial matching extracted from a finpartition of `A ∪ B`: the merged blocks, split into
 their `A`- and `B`-traces. -/
-noncomputable def ofFinpartition (T : Finpartition (A ∪ B)) (_hAB : Disjoint A B) :
+noncomputable def ofFinpartition (T : Finpartition (A ∪ B)) :
     Matching (T.restrict (Finset.subset_union_left)) (T.restrict (Finset.subset_union_right)) := by
   refine
     { S := (mergedOf T).image (· ∩ A)
@@ -1814,8 +1807,8 @@ private lemma not_mem_mergedOf_image_of_not_merged (T : Finpartition (A ∪ B)) 
     (Finset.mem_inter.mp (hDt ▸ hx)).1 hx) ▸ hDm)
 
 -- Forward inclusion of `glue_ofFinpartition`: every block of the glued parts is a block of `T`.
-private lemma glueParts_subset_parts (T : Finpartition (A ∪ B)) (hAB : Disjoint A B) :
-    (ofFinpartition T hAB).glueParts ⊆ T.parts := by
+private lemma glueParts_subset_parts (T : Finpartition (A ∪ B)) :
+    (ofFinpartition T).glueParts ⊆ T.parts := by
   intro t ht
   -- Every `T`-block is the union of its `A`- and `B`-traces.
   have hsplit : ∀ ⦃D : Finset α⦄, D ∈ T.parts → (D ∩ A) ∪ (D ∩ B) = D :=
@@ -1845,8 +1838,8 @@ private lemma glueParts_subset_parts (T : Finpartition (A ∪ B)) (hAB : Disjoin
     simpa [mergedOfLeft_inter T s.2] using hsplit hDmem
 
 -- Backward inclusion of `glue_ofFinpartition`: every block of `T` appears in the glued parts.
-private lemma parts_subset_glueParts (T : Finpartition (A ∪ B)) (hAB : Disjoint A B) :
-    T.parts ⊆ (ofFinpartition T hAB).glueParts := by
+private lemma parts_subset_glueParts (T : Finpartition (A ∪ B)) :
+    T.parts ⊆ (ofFinpartition T).glueParts := by
   intro t ht
   -- `t = (t ∩ A) ∪ (t ∩ B)`: `t` is a merged block iff it spans the cut, otherwise it is
   -- unmatched on exactly one side.
@@ -1883,7 +1876,7 @@ private lemma parts_subset_glueParts (T : Finpartition (A ∪ B)) (hAB : Disjoin
 
 /-- Gluing the matching extracted from `T` recovers `T`.
 
-Informal proof.  Write `M := ofFinpartition T hAB`, `π₀ := T.restrict subset_union_left`,
+Informal proof.  Write `M := ofFinpartition T`, `π₀ := T.restrict subset_union_left`,
 `σ₀ := T.restrict subset_union_right`.  We show `M.glueParts = T.parts` by double inclusion,
 using the elementary fact that every `D ⊆ A ∪ B` satisfies `(D ∩ A) ∪ (D ∩ B) = D`, and that a
 block `D ∈ T.parts` not in `mergedOf T` must satisfy `D ∩ A = ∅` or `D ∩ B = ∅` (it cannot meet
@@ -1910,10 +1903,10 @@ individually verified against `lake env lean`) but tripped on a parenthesisation
 occurrences with explicit parentheses `(T.restrict h).parts` and the proof goes through with the
 same case structure as `restrict_glue_left`/`restrict_glue_right` below. -/
 lemma glue_ofFinpartition (T : Finpartition (A ∪ B)) (hAB : Disjoint A B) :
-    (ofFinpartition T hAB).glue hAB = T := by
+    (ofFinpartition T).glue hAB = T := by
   apply Finpartition.ext
-  simp [glue_parts, Finset.Subset.antisymm (glueParts_subset_parts T hAB)
-    (parts_subset_glueParts T hAB)]
+  simp [glue_parts, Finset.Subset.antisymm (glueParts_subset_parts T)
+    (parts_subset_glueParts T)]
 
 /-- Matchings between the blocks of `π` and `σ` form a finite type: a matching is the same data as
 a pair of subsets of `π.parts`, `σ.parts` together with a bijection between their coercions. -/
@@ -2245,12 +2238,12 @@ end Matching
 -- Turn a fiber element into a matching: extract the merged blocks via `Matching.ofFinpartition`
 -- and transport the type along the two trace equalities `hπ`, `hσ`.
 private noncomputable def traceFiberToMatching (π : Finpartition A) (σ : Finpartition B)
-    (hAB : Disjoint A B) (T : Finpartition (A ∪ B))
+    (T : Finpartition (A ∪ B))
     (hπ : T.restrict (Finset.subset_union_left) = π)
     (hσ : T.restrict (Finset.subset_union_right) = σ) : Matching π σ := by
   cases hπ
   cases hσ
-  exact Matching.ofFinpartition T hAB
+  exact Matching.ofFinpartition T
 
 -- Round-trip 1: gluing the matching extracted from `T` recovers `T` (`Matching.glue_ofFinpartition`
 -- applied after the transport along the trace equalities collapses to `rfl`).
@@ -2258,7 +2251,7 @@ private lemma glue_traceFiberToMatching (π : Finpartition A) (σ : Finpartition
     (hAB : Disjoint A B) (T : Finpartition (A ∪ B))
     (hπ : T.restrict (Finset.subset_union_left) = π)
     (hσ : T.restrict (Finset.subset_union_right) = σ) :
-    (traceFiberToMatching π σ hAB T hπ hσ).glue hAB = T := by
+    (traceFiberToMatching π σ T hπ hσ).glue hAB = T := by
   cases hπ
   cases hσ
   exact Matching.glue_ofFinpartition T hAB
@@ -2267,7 +2260,7 @@ private lemma glue_traceFiberToMatching (π : Finpartition A) (σ : Finpartition
 -- (`Matching.glue_injective`) together with round-trip 1 applied to `M.glue hAB`.
 private lemma traceFiberToMatching_glue (π : Finpartition A) (σ : Finpartition B)
     (hAB : Disjoint A B) (M : Matching π σ) :
-    traceFiberToMatching π σ hAB (M.glue hAB) (Matching.restrict_glue_left M hAB)
+    traceFiberToMatching π σ (M.glue hAB) (Matching.restrict_glue_left M hAB)
         (Matching.restrict_glue_right M hAB) = M :=
   Matching.glue_injective hAB
     (glue_traceFiberToMatching π σ hAB (M.glue hAB) (Matching.restrict_glue_left M hAB)
@@ -2282,7 +2275,7 @@ private lemma traceFiberToMatching_congr (π : Finpartition A) (σ : Finpartitio
     (hπ' : T.restrict (Finset.subset_union_left) = π)
     (hσ : T.restrict (Finset.subset_union_right) = σ)
     (hσ' : T.restrict (Finset.subset_union_right) = σ) :
-    traceFiberToMatching π σ hAB T hπ hσ = traceFiberToMatching π σ hAB T hπ' hσ' := by
+    traceFiberToMatching π σ T hπ hσ = traceFiberToMatching π σ T hπ' hσ' := by
   cases hπ; cases hσ; cases hπ'; cases hσ'
   rfl
 
@@ -2345,10 +2338,10 @@ private lemma sum_traceFiber_eq_sum_matching {R : Type*} [CommRing R] (hAB : Dis
         T.restrict (Finset.subset_union_left) = π ∧ T.restrict (Finset.subset_union_right) = σ),
       cumulantCoefficient T * T.blockProduct f) =
       ∑ M : Matching π σ, cumulantCoefficient (M.glue hAB) * (M.glue hAB).blockProduct f := by
-  -- `Finset.sum_bij` with `T ↦ traceFiberToMatching π σ hAB T ...`; injectivity and surjectivity
+  -- `Finset.sum_bij` with `T ↦ traceFiberToMatching π σ T ...`; injectivity and surjectivity
   -- are the two round-trip lemmas, and the summand equality is round-trip 1 applied to `T`.
   apply Finset.sum_bij (fun T hT =>
-      traceFiberToMatching π σ hAB T (Finset.mem_filter.mp hT).2.1 (Finset.mem_filter.mp hT).2.2)
+      traceFiberToMatching π σ T (Finset.mem_filter.mp hT).2.1 (Finset.mem_filter.mp hT).2.2)
   · intro T _
     exact Finset.mem_univ _
   · intro T₁ hT₁ T₂ hT₂ h
@@ -2385,7 +2378,7 @@ of traces `(T.restrict subset_union_left, T.restrict subset_union_right)` using
 `Finset.sum_fiberwise` twice (first by the `A`-trace, then by the `B`-trace within each class).  For
 fixed traces `π, σ`, the fiber `{T // T.restrict_left = π ∧ T.restrict_right = σ}` is in bijection
 with `Matching π σ` via `M ↦ M.glue hAB`: injective by `Matching.glue_injective`, and surjective
-because for `T` in the fiber, `M := Matching.ofFinpartition T hAB` satisfies
+because for `T` in the fiber, `M := Matching.ofFinpartition T` satisfies
 `M.glue hAB = T` (`Matching.glue_ofFinpartition`) after transporting `M`'s type along
 `Matching.restrict_glue_left`/`Matching.restrict_glue_right`-style trace identities (here directly
 `T.restrict_left = π`, `T.restrict_right = σ` from fiber membership).  Reindexing the fiber sum

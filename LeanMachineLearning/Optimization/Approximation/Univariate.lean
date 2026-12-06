@@ -56,7 +56,7 @@ noncomputable def stepApprox (g : ℝ → ℝ) (ρ ε : ℝ) (x : ℝ) : ℝ :=
     coeff g ρ ε i * NeuralNetwork.threshold (x - breakpoint ρ ε i)
 
 /-- The step-function approximant lies in the threshold network function class. -/
-theorem stepApprox_mem_FunctionClass (_hρ : 0 < ρ) (_hε : 0 < ε) :
+theorem stepApprox_mem_FunctionClass :
     (fun (x : EuclideanSpace ℝ (Fin 1))
       => stepApprox g ρ ε (x 0)) ∈
         OneHiddenLayer.FunctionClass NeuralNetwork.threshold 1 (numSteps ρ ε) := by

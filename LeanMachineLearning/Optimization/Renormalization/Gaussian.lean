@@ -1456,8 +1456,7 @@ private lemma isserlis_centered_jointGaussian_finset {Ω ι : Type*} [Measurable
       ProbabilityTheory.IsGaussian
         (Measure.map (fun ω ↦ ∑ k, a k * Z k ω) ν))
     (hZ_ae : ∀ k : ι, AEMeasurable (fun ω ↦ Z k ω) ν)
-    (h_centered : ∀ k : ι, ∫ ω, Z k ω ∂ν = 0)
-    (_h_integrability : Integrable (fun ω ↦ ∏ k ∈ s, Z k ω) ν) :
+    (h_centered : ∀ k : ι, ∫ ω, Z k ω ∂ν = 0) :
     ∫ ω, ∏ k ∈ s, Z k ω ∂ν =
       wick (fun k l ↦ covariance (Z k) (Z l) ν) s := by
   let C : ι → ι → ℝ := fun k l ↦ covariance (Z k) (Z l) ν
@@ -1733,7 +1732,7 @@ two-element blocks (`partitionTransform_card_two_eq_pairingSum`).  By the Möbiu
 `Finpartition.cumulantTransform_partitionTransform`, the cumulant transform of this partition
 transform recovers that block weight, which vanishes at `s` because `s.card ≠ 2`.
 (Source: Cumulant, Wikipedia, https://en.wikipedia.org/wiki/Cumulant#Joint_cumulants) -/
-theorem cumulantTransform_wick_eq_zero (C : ι → ι → ℝ) (_hC : ∀ i j, C i j = C j i)
+theorem cumulantTransform_wick_eq_zero (C : ι → ι → ℝ)
     {s : Finset ι} (hs : s.card ≠ 2) :
     Finpartition.cumulantTransform (wick C) s = 0 := by
   let K : Finset ι → ℝ := pairWeight C

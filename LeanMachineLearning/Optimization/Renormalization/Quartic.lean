@@ -1608,7 +1608,6 @@ Informal proof: apply `partitionFunction_sub_linear_isBigO` and rewrite `∫ V_A
 than a manual list. -/
 theorem partitionFunction_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (hA : A.Nonnegative)
-    (_hnorm : ∀ ε ∈ Set.Ici (0 : ℝ), Normalizable (multivariateGaussian 0 K) A.potential ε)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K)) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
       (fun ε ↦ partitionFunction (multivariateGaussian 0 K) A.potential ε -
@@ -1646,7 +1645,6 @@ Informal proof: apply `integral_deform_sub_linear_isBigO` to `O(z)=z_i z_j`.  Su
 the covariance, leaving the twelve-element pairing orbit and hence the coefficient `1 / 2`. -/
 theorem twoPoint_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (hA : A.Nonnegative) (i j : ι)
-    (_hnorm : ∀ ε ∈ Set.Ici (0 : ℝ), Normalizable (multivariateGaussian 0 K) A.potential ε)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
     (hV2O : Integrable (fun z ↦ A.potential z ^ 2 * (z i * z j))
       (multivariateGaussian 0 K)) :

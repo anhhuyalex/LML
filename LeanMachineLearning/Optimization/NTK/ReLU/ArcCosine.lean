@@ -171,7 +171,7 @@ lemma toEuclideanCLM_diagScale_apply
 /-- Pullback of the ReLU product under diagonal scaling:
 `relu (D z)₀ * relu (D z)₁ = √(Φαα * Φββ) * (relu z₀ * relu z₁)`. -/
 lemma relu_mul_relu_toEuclideanCLM_diagScale
-    (Φαα Φββ : ℝ) (hΦαα : 0 ≤ Φαα) (_hΦββ : 0 ≤ Φββ)
+    (Φαα Φββ : ℝ) (hΦαα : 0 ≤ Φαα)
     (z : EuclideanSpace ℝ (Fin 2)) :
     relu ((toEuclideanCLM (𝕜 := ℝ) (!![Real.sqrt Φαα, 0; 0, Real.sqrt Φββ] : Matrix (Fin 2) (Fin 2)
         ℝ) z).ofLp 0) *

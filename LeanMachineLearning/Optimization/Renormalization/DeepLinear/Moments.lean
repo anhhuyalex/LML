@@ -231,8 +231,7 @@ base case is `Renormalization.integral_pow_gaussianReal_odd`.  Source:
 `docs/Renormalization.md`, final paragraphs of Section `sec:DLN`.
 -/
 theorem jointMoment_outputLaw_odd {dIn dOut : ℕ} (S : MLPShape dIn dOut)
-    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (m : ℕ) (a : Fin (2 * m + 1) → Fin dOut)
-    (_hIn : 0 < dIn) (_hWidths : ∀ n ∈ S.hiddenWidths, 0 < n) :
+    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (m : ℕ) (a : Fin (2 * m + 1) → Fin dOut) :
     ∫ z, (∏ r, z (a r)) ∂S.deepLinearOutputLaw Cw x = 0 := by
   let F : (Fin dOut → ℝ) → ℝ := fun z => ∏ r, z (a r)
   let : Measure.IsNegInvariant (S.deepLinearOutputLaw Cw x) :=
@@ -388,8 +387,7 @@ Source: Wick's theorem, <https://en.wikipedia.org/wiki/Isserlis%27s_theorem>, an
 law API in `GaussianLayer.lean`.
 -/
 private lemma jointMoment_outputLaw_output_even {dIn dOut : ℕ}
-    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (m : ℕ) (a : Fin (2 * m) → Fin dOut)
-    (_hIn : 0 < dIn) :
+    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (m : ℕ) (a : Fin (2 * m) → Fin dOut) :
     ∫ z, (∏ r, z (a r))
         ∂(MLPShape.output : MLPShape dIn dOut).deepLinearOutputLaw Cw x =
       pairingTensor a *
@@ -893,7 +891,6 @@ private lemma correlatorAmplitude_abs_bound (Cw : ℝ≥0) (q : ℝ) (m : ℕ) (
 private lemma jointMoment_outputLaw_hidden_even_of_tail {dIn k dOut : ℕ}
     (tail : MLPShape k dOut) (Cw : ℝ≥0) (x : Fin dIn → ℝ) (m : ℕ)
     (a : Fin (2 * m) → Fin dOut)
-    (_hIn : 0 < dIn)
     (hWidths : ∀ n ∈ (MLPShape.hidden tail : MLPShape dIn dOut).hiddenWidths, 0 < n)
     (ih : ∀ (y : Fin k → ℝ) (a : Fin (2 * m) → Fin dOut),
         0 < k → (∀ n ∈ tail.hiddenWidths, 0 < n) →
@@ -1461,8 +1458,7 @@ This is the standard symmetry argument behind `jointMoment_outputLaw_odd` above.
 -/
 lemma covariance_batchOutputLaw_eq_integral_mul {A : Type uA}
     {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw : ℝ≥0)
-    (D : A → Fin dIn → ℝ) (a b : A) (i j : Fin dOut)
-    (_hIn : 0 < dIn) (_hWidths : ∀ n ∈ S.hiddenWidths, 0 < n) :
+    (D : A → Fin dIn → ℝ) (a b : A) (i j : Fin dOut) :
     covariance (fun z => z a i) (fun z => z b j) (S.deepLinearBatchLaw Cw D) =
       ∫ z, z a i * z b j ∂S.deepLinearBatchLaw Cw D := by
   let μ : Measure (A → Fin dOut → ℝ) := S.deepLinearBatchLaw Cw D
@@ -2341,7 +2337,7 @@ variance is `Cw * normalizedEnergy x`.  Source: `docs/Renormalization.md`, equat
 `eq:deep-linear-gaussian-first-layer`.
 -/
 theorem firstLayerOutputLaw_eq_pi_gaussianReal {dIn dOut : ℕ} (Cw : ℝ≥0)
-    (x : Fin dIn → ℝ) (_hIn : 0 < dIn) :
+    (x : Fin dIn → ℝ) :
     (MLPShape.output : MLPShape dIn dOut).deepLinearOutputLaw Cw x =
       Measure.pi (fun _ : Fin dOut =>
         gaussianReal 0 (Cw * NeuralNetwork.normalizedEnergyNNReal x)) := by

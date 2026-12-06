@@ -466,7 +466,7 @@ private lemma barronCosineBump_threshold_repr {d : ℕ}
   simp [h_vol]
 
 -- Reduces an integral against a threshold activation over [0, W] to an integral over [0, c]
-private lemma setIntegral_thresholdActivation_eq_Icc {c W : ℝ} (_hc_nonneg : 0 ≤ c)
+private lemma setIntegral_thresholdActivation_eq_Icc {c W : ℝ}
     (hc_le : c ≤ W) (f : ℝ → ℝ) :
     (∫ b in Set.Icc (0 : ℝ) W, NeuralNetwork.threshold (c - b) * f b) =
     ∫ b in Set.Icc (0 : ℝ) c, f b := by
@@ -621,7 +621,7 @@ private lemma barronCosineBump_sin_repr_pos {d : ℕ}
   have h_int1 : (∫ b in Set.Icc (0 : ℝ) ‖w‖,
       NeuralNetwork.threshold (a - b) * (-Real.sin (2 * π * b + 2 * π * θ) / ‖w‖)) =
       ∫ b in Set.Icc (0 : ℝ) a, (-Real.sin (2 * π * b + 2 * π * θ) / ‖w‖) :=
-    setIntegral_thresholdActivation_eq_Icc ha_nonneg ha_le_norm _
+    setIntegral_thresholdActivation_eq_Icc ha_le_norm _
   have h_inner_neg : inner ℝ (-w) x = -a := by rw [inner_neg_left, ha_def]
   have h_int2 : (∫ b in Set.Icc (0 : ℝ) ‖w‖,
       NeuralNetwork.threshold (inner ℝ (-w) x - b) *
@@ -684,7 +684,7 @@ private lemma barronCosineBump_sin_repr_neg {d : ℕ}
       NeuralNetwork.threshold (inner ℝ (-w) x - b) * (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖)) =
       ∫ b in Set.Icc (0 : ℝ) (-a), (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖) := by
     rw [h_inner_neg]
-    exact setIntegral_thresholdActivation_eq_Icc h_neg_a_nonneg h_neg_a_le_norm _
+    exact setIntegral_thresholdActivation_eq_Icc h_neg_a_le_norm _
   have h_ftc : ∫ b in Set.Icc (0 : ℝ) (-a), (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖) =
       (Real.cos (2 * π * a + 2 * π * θ) - Real.cos (2 * π * θ)) / (2 * π * ‖w‖) := by
     have h_ftc_raw := integral_sin_bump_ftc (-a) (-(2 * π * θ)) ‖w‖ hw0 h_neg_a_nonneg

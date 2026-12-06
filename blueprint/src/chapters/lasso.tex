@@ -423,6 +423,8 @@ auxiliary matrix.
   \lean{Lasso.parametric_lcp_dual_regular}
 The unique dual solution of the parametric LCP satisfies the regularity package
 of Definition~\ref{def:parametricDualRegular}.
+The Lean statement does not assume uniqueness of the dual: every selection
+$\mu\mapsto(z(\mu),w(\mu))$ of solutions of the parametric LCP has this regularity.
 Formally, the derivative estimate should read
 \[
   \left\|
