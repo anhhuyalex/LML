@@ -1018,7 +1018,7 @@ theorem QuarticCoupling.eventually_not_indepAcross_of_fourPointContraction_ne_ze
   set c : ℝ := A.fourPointContraction K index with hc_def
   set f : ℝ → ℝ := fun ε => jointCumulant (deform (multivariateGaussian 0 K) A.potential ε)
     (fun r : Fin 4 => fun z => z (index r)) with hf_def
-  have hcore := A.fourthCumulant_isBigO K hK hA hnorm hV2 index hV2two hV2four
+  have hcore := A.fourthCumulant_isBigO K hK hA hV2 index hV2two hV2four
   have hsq : Asymptotics.IsLittleO l (fun ε : ℝ => ε ^ 2) (fun ε : ℝ => ε) := by
     have h0 : Asymptotics.IsLittleO (𝓝 (0 : ℝ)) (fun ε : ℝ => ε ^ 2) (fun ε : ℝ => ε) := by
       simpa using (Asymptotics.isLittleO_pow_id (n := 2) (𝕜 := ℝ) (by norm_num : 1 < (2 : ℕ)))

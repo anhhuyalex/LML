@@ -1319,7 +1319,7 @@ private theorem jointMoment_outputLaw_even_and_integrable {dIn dOut : ℕ} (S : 
   | output =>
       constructor
       · intro x m a
-        exact jointMoment_outputLaw_output_even Cw x m a hIn
+        exact jointMoment_outputLaw_output_even Cw x m a
       · intro x m a
         exact integrable_monomial_outputLaw_even Cw x m a
   | hidden tail ih =>
@@ -1348,7 +1348,7 @@ private theorem jointMoment_outputLaw_even_and_integrable {dIn dOut : ℕ} (S : 
             (∀ n₁ ∈ tail.hiddenWidths, 0 < n₁) →
             Integrable (fun z => ∏ r, z (a r)) (tail.deepLinearOutputLaw Cw y) :=
           fun y a' hk' hw => (ih hk' hw).2 y m a'
-        exact (jointMoment_outputLaw_hidden_even_of_tail tail Cw x m a hIn hWidths ihMoment ihInt).1
+        exact (jointMoment_outputLaw_hidden_even_of_tail tail Cw x m a hWidths ihMoment ihInt).1
       · intro x m a
         have ihMoment : ∀ (y : Fin k → ℝ) (a : Fin (2 * m) → Fin n), 0 < k →
             (∀ n₁ ∈ tail.hiddenWidths, 0 < n₁) →
@@ -1360,7 +1360,7 @@ private theorem jointMoment_outputLaw_even_and_integrable {dIn dOut : ℕ} (S : 
             (∀ n₁ ∈ tail.hiddenWidths, 0 < n₁) →
             Integrable (fun z => ∏ r, z (a r)) (tail.deepLinearOutputLaw Cw y) :=
           fun y a' hk' hw => (ih hk' hw).2 y m a'
-        exact (jointMoment_outputLaw_hidden_even_of_tail tail Cw x m a hIn hWidths ihMoment ihInt).2
+        exact (jointMoment_outputLaw_hidden_even_of_tail tail Cw x m a hWidths ihMoment ihInt).2
 
 /-- Exact even joint output moment at arbitrary finite positive widths.
 
@@ -2296,7 +2296,7 @@ theorem covariance_batchOutputLaw {A : Type uA}
   calc
     covariance (fun z => z a i) (fun z => z b j) (S.deepLinearBatchLaw Cw D)
         = ∫ z, z a i * z b j ∂S.deepLinearBatchLaw Cw D :=
-          covariance_batchOutputLaw_eq_integral_mul S Cw D a b i j hIn hWidths
+          covariance_batchOutputLaw_eq_integral_mul S Cw D a b i j
     _ = if i = j then (Cw : ℝ) ^ S.depth * NeuralNetwork.normalizedGram D a b else 0 :=
           integral_mul_batchOutputLaw S Cw D a b i j hIn hWidths
 

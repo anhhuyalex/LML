@@ -199,7 +199,7 @@ theorem tendsto_measure_conditional_activationProduct
   have hMmat : TendstoInMeasure (ν.prod μ₁) (fun n q => Mmat (K n q)) Filter.atTop
       (fun _ => Mmat Klim) :=
     tendstoInMeasure_comp_of_continuousWithinAt hK_tendsto (fun n q => hK_psd n q)
-      (continuousWithinAt_activationProductSq φ hφ_cont C hC p hp hφ_growth m Klim hKlim)
+      (continuousWithinAt_activationProductSq φ hφ_cont C p hp hφ_growth m Klim hKlim)
   let u : ℕ → ENNReal := fun n => (ν.prod μ₁)
     {q | (1 : ENNReal) ≤ edist (Mmat (K n q)) (Mmat Klim)}
   have hu : Filter.Tendsto u Filter.atTop (nhds 0) := hMmat 1 one_pos

@@ -1876,7 +1876,7 @@ theorem fullFourPoint_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
             A.deformedTwoPoint K ε (index 1) (index 2) -
           ε * A.fourPointContraction K index))
       (fun ε : ℝ ↦ ε ^ 2) := by
-  have hconnected := A.fourthCumulant_isBigO K hK hA hnorm hV2 index hV2two hV2four
+  have hconnected := A.fourthCumulant_isBigO K hK hA hV2 index hV2two hV2four
   refine hconnected.congr_left ?_
   intro ε
   have hcenter : ∀ r : Fin 4,

@@ -139,7 +139,7 @@ theorem twoPoint_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) (n : ℕ) (p :
         ε / 2 * (QuarticCouplingOfLayer ν n p σ).twoPointContraction (meanMetric ν p σ) a₁ a₂)) =O[
         nhdsWithin 0 (Set.Ici 0)] fun ε => ε ^ 2 :=
   QuarticCoupling.twoPoint_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ)
-    hK hNonneg a₁ a₂ hnorm hint2 hint4
+    hK hNonneg a₁ a₂ hint2 hint4
 
 /-- **Second-layer marginal law matches an even action to relative order `1/n_ℓ`: connected
 four-point part.** The connected four-point moment (joint cumulant) of the deformed law matches
@@ -167,6 +167,6 @@ theorem fourthCumulant_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) (n : ℕ
         ε * (QuarticCouplingOfLayer ν n p σ).fourPointContraction (meanMetric ν p σ) index) =O[
         nhdsWithin 0 (Set.Ici 0)] fun ε => ε ^ 2 :=
   QuarticCoupling.fourthCumulant_isBigO (QuarticCouplingOfLayer ν n p σ) (meanMetric ν p σ)
-    hK hNonneg hnorm hint2 index hint2' hint4
+    hK hNonneg hint2 index hint2' hint4
 
 end RGFlow

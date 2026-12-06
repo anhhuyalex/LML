@@ -3661,10 +3661,6 @@ theorem positive_path_delta_bound_full
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
     (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ))
-    (Mdagger : Matrix ι ι ℝ) (w : ℝ → EuclideanSpace ℝ ι)
-    (hdual : ParametricLCPDualRegular M Mdagger r lambda w)
-    (hdual_selected : ∀ μ, 0 ≤ μ →
-      isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) (w μ))
     (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso)
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
     (h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso)) :
@@ -3676,8 +3672,7 @@ theorem positive_path_delta_bound_full
           (deltaFullError ε s
             (positiveZUpward x_lasso s) (positiveZDownward x_lasso s) + δ) := by
   obtain ⟨C, hC_pos, h_bound⟩ := positive_delta_differential_inequality M r lambda β s hs
-    u hdata hβ hu x_lasso hx_lasso Mdagger w hdual hdual_selected h_local_affine h_regular
-      h_lipschitz
+    u hdata hβ hu x_lasso hx_lasso h_local_affine h_regular h_lipschitz
   use C, hC_pos
   intro δ hδ
   have h_delta_pos : 0 < C * δ / s := div_pos (mul_pos hC_pos hδ) hs
@@ -3793,8 +3788,7 @@ theorem positive_path_delta_bound
         (scaledPrimalPath x_lasso) s
       ≤ C * (positiveZDownward x_lasso s + δ) := by
   obtain ⟨C, hC_pos, h_full⟩ := positive_path_delta_bound_full M r lambda β s hs
-    u hdata hβ hu x_lasso hx_lasso Mdagger w hdual hdual_selected h_local_affine h_regular
-      h_lipschitz
+    u hdata hβ hu x_lasso hx_lasso h_local_affine h_regular h_lipschitz
   use C, hC_pos
   intro δ hδ
   have h_half_δ : 0 < δ / 2 := half_pos hδ
