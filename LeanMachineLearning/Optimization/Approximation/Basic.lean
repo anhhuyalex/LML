@@ -110,7 +110,8 @@ noncomputable def Network.eval (σ : ℝ → ℝ) {d m : ℕ} (net : Network σ 
   ∑ i : Fin m, net.coeffs i * σ (affineMap (net.weights i) (net.biases i) x)
 
 /-- The defining formula of `Network.eval`, for rewriting. -/
-theorem Network.eval_def (σ : ℝ → ℝ) {d m : ℕ} (net : Network σ d m) (x : EuclideanSpace ℝ (Fin d)) :
+theorem Network.eval_def (σ : ℝ → ℝ) {d m : ℕ} (net : Network σ d m)
+    (x : EuclideanSpace ℝ (Fin d)) :
     Network.eval σ net x =
       ∑ i : Fin m, net.coeffs i * σ (affineMap (net.weights i) (net.biases i) x) := rfl
 
@@ -243,7 +244,8 @@ noncomputable def Network.eval (σ : ℝ → ℝ) {d m₁ m₂ : ℕ} (net : Net
       + net.biases₂ j)
 
 /-- The defining formula of `Network.eval`, for rewriting. -/
-theorem Network.eval_def (σ : ℝ → ℝ) {d m₁ m₂ : ℕ} (net : Network σ d m₁ m₂) (x : EuclideanSpace ℝ (Fin d)) :
+theorem Network.eval_def (σ : ℝ → ℝ) {d m₁ m₂ : ℕ} (net : Network σ d m₁ m₂)
+    (x : EuclideanSpace ℝ (Fin d)) :
     Network.eval σ net x =
       ∑ j : Fin m₂,
       net.coeffs j * σ (∑ i : Fin m₁,

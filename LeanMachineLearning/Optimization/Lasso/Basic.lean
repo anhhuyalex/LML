@@ -256,8 +256,8 @@ lemma augmentedMatrix_matVec
   ext j
   dsimp [augmentedMatrix, matVec, euclideanOf]
   cases j with
-  | inl i => simp [Matrix.mulVec, dotProduct]; try ring
-  | inr i => simp [Matrix.mulVec, dotProduct]; try ring
+  | inl i => simp [Matrix.mulVec, dotProduct]; ring
+  | inr i => simp [Matrix.mulVec, dotProduct]
 
 /-- Inner product with augmented vector. -/
 lemma inner_augmentedVector_sumElim

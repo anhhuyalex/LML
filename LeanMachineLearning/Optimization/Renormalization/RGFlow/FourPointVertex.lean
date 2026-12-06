@@ -113,7 +113,7 @@ def EvenActionOfLayer (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyper
 /-- **Second-layer marginal law matches an even action to relative order `1/n_ℓ`: two-point part.**
 
 Provided the mean metric is positive semidefinite, the packaged quartic coupling is nonnegative
-(as a potential), and the layer's own normalizability/integrability side conditions hold, the
+(as a potential), and the layer's own integrability side conditions hold, the
 two-point function of the `QuarticCouplingOfLayer`-deformed Gaussian law matches the mean metric up
 to the displayed `O(ε²)` correction — this is *exactly*
 `Renormalization.QuarticCoupling.twoPoint_isBigO`, instantiated at `K := meanMetric ν p σ` and
@@ -124,9 +124,6 @@ Source: `eq:second-layer-quadratic-coupling`, general-layer restatement
 theorem twoPoint_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)
     (σ : ℝ → ℝ)
     (hK : (meanMetric ν p σ).PosSemidef) (hNonneg : (QuarticCouplingOfLayer ν n p σ).Nonnegative)
-    (hnorm : ∀ ε ∈ Set.Ici (0 : ℝ),
-      Normalizable (multivariateGaussian 0 (meanMetric ν p σ))
-        (QuarticCouplingOfLayer ν n p σ).potential ε)
     (hint2 : Integrable (fun z => (QuarticCouplingOfLayer ν n p σ).potential z ^ 2)
       (multivariateGaussian 0 (meanMetric ν p σ)))
     (a₁ a₂ : A)
@@ -151,9 +148,6 @@ Source: `eq:second-layer-quartic-coupling`, general-layer restatement
 theorem fourthCumulant_ofLayer_isBigO (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams)
     (σ : ℝ → ℝ)
     (hK : (meanMetric ν p σ).PosSemidef) (hNonneg : (QuarticCouplingOfLayer ν n p σ).Nonnegative)
-    (hnorm : ∀ ε ∈ Set.Ici (0 : ℝ),
-      Normalizable (multivariateGaussian 0 (meanMetric ν p σ))
-        (QuarticCouplingOfLayer ν n p σ).potential ε)
     (hint2 : Integrable (fun z => (QuarticCouplingOfLayer ν n p σ).potential z ^ 2)
       (multivariateGaussian 0 (meanMetric ν p σ)))
     (index : Fin 4 → A)

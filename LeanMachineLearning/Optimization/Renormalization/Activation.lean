@@ -410,8 +410,8 @@ private def erfSeries : FormalMultilinearSeries ℝ ℝ ℝ :=
   FormalMultilinearSeries.ofScalars ℝ erfSeriesCoeff
 
 /-- The defining formula of `erfSeries`, for rewriting. -/
-private theorem erfSeries_def  :
-    erfSeries  =
+private theorem erfSeries_def :
+    erfSeries =
       FormalMultilinearSeries.ofScalars ℝ erfSeriesCoeff := rfl
 
 -- `exp (-t^2)` expands as the alternating Maclaurin series `∑ n, (-1)^n * t^(2*n) / n!`.

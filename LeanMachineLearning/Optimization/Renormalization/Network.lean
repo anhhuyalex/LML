@@ -98,8 +98,7 @@ theorem preactivationFromParams_def [Fintype ι] (p : LayerParams ι κ × (ι �
 
 theorem continuous_preactivation [Fintype ι] :
     Continuous (preactivationFromParams : LayerParams ι κ × (ι → ℝ) → κ → ℝ) := by
-  simp only [funext preactivationFromParams_def, funext (preactivation_def _), ofParams_def,
-    Matrix.mulVec_apply]
+  simp only [funext preactivationFromParams_def, funext (preactivation_def _), ofParams_def]
   fun_prop
 
 theorem measurable_preactivation [Fintype ι] [Finite κ] :
@@ -126,7 +125,7 @@ theorem measurable_activate [Fintype ι] [Finite κ] {σ : ℝ → ℝ} (hσ : M
 
 theorem continuous_preactivation_fixed [Fintype ι] (L : DenseLayer ι κ) :
     Continuous L.preactivation := by
-  simp only [funext (preactivation_def L), Matrix.mulVec_apply]
+  simp only [funext (preactivation_def L)]
   fun_prop
 
 theorem measurable_preactivation_fixed [Fintype ι] [Finite κ] (L : DenseLayer ι κ) :

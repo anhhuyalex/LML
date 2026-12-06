@@ -513,8 +513,7 @@ terms displayed in Eq. (4.14) of \texttt{docs/Lasso.md}.
 
 \begin{lemma}[Delta estimate]\label{lem:positiveDeltaEstimate}
   \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.6 Eq. 4.15\\
-  \uses{lem:positiveDeltaDifferential, lem:parametricDualRegular,
-    def:positivePathQuantities}
+  \uses{lem:positiveDeltaDifferential, def:positivePathQuantities}
   \lean{Lasso.positive_path_delta_bound_full,
     Lasso.positive_path_delta_bound}
 The integrated DLN path and the parametric positive-lasso path satisfy the
@@ -528,6 +527,9 @@ estimate corresponding to Eq. (4.15):
 The formalization keeps both the full finite-\(\varepsilon\) estimate and the
 coarser eventual estimate obtained after absorbing the vanishing term into an
 arbitrary \(\delta>0\).
+Unlike the source, the Lean proof does not use the dual regularity of
+Lemma~\ref{lem:parametricDualRegular}: local affinity, absolute continuity and
+local Lipschitz continuity of the primal path \(z\) suffice.
 \end{lemma}
 
 \begin{lemma}[Energy differential inequality]\label{lem:positiveEnergyDifferential}

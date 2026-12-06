@@ -1000,7 +1000,6 @@ theorem QuarticCoupling.eventually_not_indepAcross_of_fourPointContraction_ne_ze
     {ι : Type uI} [Fintype ι] [DecidableEq ι]
     (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (hA : A.Nonnegative)
-    (hnorm : ∀ ε ∈ Set.Ici (0 : ℝ), Normalizable (multivariateGaussian 0 K) A.potential ε)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
     (index : Fin 4 → ι)
     (hV2two : ∀ r s : Fin 4,

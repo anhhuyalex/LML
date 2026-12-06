@@ -492,9 +492,7 @@ lemma dual_certificate_regularity
     (hinverse : IsPSDRangeInverse M Mdagger)
     (hsol : ∀ μ ≥ 0, isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) (w μ)) :
     ParametricLCPDualRegular M Mdagger r lambda w :=
-  parametric_lcp_dual_regular M Mdagger r lambda _ _ hdata hsol
-    (fun μ _ => psd_lcp_unique_dual M hdata.psd (parametricLcpQ r lambda μ))
-    hinverse
+  parametric_lcp_dual_regular M Mdagger r lambda _ _ hdata hsol hinverse
 /-- Construct the auxiliary Moore--Penrose/LCP data from the selected positive
 Lasso minimizer path.
 
@@ -774,10 +772,6 @@ private lemma pathDelta_uniform_bound
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
     (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ))
-    (Mdagger : Matrix ι ι ℝ) (w : ℝ → EuclideanSpace ℝ ι)
-    (hdual : ParametricLCPDualRegular M Mdagger r lambda w)
-    (hdual_selected : ∀ μ, 0 ≤ μ →
-      isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) (w μ))
     (h_local_affine : ScaledPrimalPathLocallyAffineAtDifferentiable x_lasso)
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
     (h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso)) :
@@ -813,7 +807,6 @@ private lemma pathDelta_uniform_bound_of_monotone
     (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
     (hx_lasso : ∀ μ > 0, IsPositiveLassoMinimizer M r lambda μ (x_lasso μ))
-    (Mdagger : Matrix ι ι ℝ) (w : ℝ → EuclideanSpace ℝ ι)
     (h_mono : ∀ ν ν', 0 ≤ ν → ν ≤ ν' → ∀ i, ν * (x_lasso ν).ofLp i ≤ ν' * (x_lasso ν').ofLp i)
     (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso))
     (h_lipschitz : LocallyLipschitzOnCompacts (scaledPrimalPath x_lasso)) :
@@ -1238,7 +1231,6 @@ private lemma positive_energy_deriv_bound
     (h_z_up_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZUpward x_lasso) t)
     (h_z_down_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZDownward x_lasso) t)
     (hδ_E_nonneg : 0 ≤ δ_E)
-    (hδ_D_nonneg : 0 ≤ δ_D)
     (hE_diff_ae : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
       DifferentiableAt ℝ (fun τ => inner ℝ (w τ) (zε τ - z τ) + pathDelta M zε z τ) t)
     (h_E : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
@@ -1293,7 +1285,6 @@ private lemma positive_energy_deriv_bound_of_monotone
     (h_z_up_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZUpward x_lasso) t)
     (h_z_down_nonneg : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s → 0 ≤ deriv (positiveZDownward x_lasso) t)
     (hδ_E_nonneg : 0 ≤ δ_E)
-    (hδ_D_nonneg : 0 ≤ δ_D)
     (hE_diff_ae : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
       DifferentiableAt ℝ (fun τ => inner ℝ (w τ) (zε τ - z τ) + pathDelta M zε z τ) t)
     (h_E : ∀ᵐ t ∂volume, t ∈ Set.Icc 0 s →
@@ -1820,8 +1811,8 @@ lemma positive_energy_integrated_bound
     h_regular
     (positive_energy_differential_inequality M Mdagger r lambda β u hdata hβ hu x_lasso hx_lasso w
       hdual hdual_selected h_regular h_lipschitz h_local_affine)
-    (pathDelta_uniform_bound M r lambda β u hdata hβ hu x_lasso hx_lasso Mdagger w hdual
-      hdual_selected h_local_affine h_regular h_lipschitz)
+    (pathDelta_uniform_bound M r lambda β u hdata hβ hu x_lasso hx_lasso
+      h_local_affine h_regular h_lipschitz)
     (fun s hs => positiveZ_ae_differentiable x_lasso s hs h_local_affine h_regular)
 
 /--
@@ -1863,7 +1854,7 @@ lemma positive_energy_integrated_bound_of_monotone
     h_regular
     (positive_energy_differential_inequality_of_monotone M Mdagger r lambda β u hdata hβ hu
       x_lasso hx_lasso w hdual hdual_selected h_regular h_lipschitz h_mono)
-    (pathDelta_uniform_bound_of_monotone M r lambda β u hdata hβ hu x_lasso hx_lasso Mdagger w
+    (pathDelta_uniform_bound_of_monotone M r lambda β u hdata hβ hu x_lasso hx_lasso
       h_mono h_regular h_lipschitz)
     (fun s hs => positiveZ_ae_differentiable_of_monotone x_lasso s hs h_mono h_regular)
 

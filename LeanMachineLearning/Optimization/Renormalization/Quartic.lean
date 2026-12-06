@@ -1600,8 +1600,8 @@ theorem covarianceWith_coordinateProduct_potential (A : QuarticCoupling ι)
 
 /-- First-order relative partition-function formula with a quadratic right-hand remainder.
 
-The explicit `hnorm` argument records that every nonnegative coupling gives a probability tilt;
-`hV2` is the second-moment hypothesis used by the generic remainder theorem.
+`hV2` is the second-moment hypothesis used by the generic remainder theorem.  No normalizability
+hypothesis is needed: a nonnegative coupling already makes every tilt a probability measure.
 
 Informal proof: apply `partitionFunction_sub_linear_isBigO` and rewrite `∫ V_A` using
 `integral_potential`.  The coefficient is `3 / 4! = 1 / 8`, obtained from the pairing orbit rather
@@ -1637,8 +1637,8 @@ theorem partitionFunction_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
 
 /-- First-order two-point function with a quadratic right-hand remainder.
 
-The hypotheses expose both normalizability and the exact second-moment integrability needed for
-the observable `z_i z_j`.
+The hypotheses state the exact second-moment integrability needed for the observable `z_i z_j`;
+normalizability is automatic for a nonnegative coupling.
 
 Informal proof: apply `integral_deform_sub_linear_isBigO` to `O(z)=z_i z_j`.  Substitute
 `integral_coord_mul_potential` and `integral_potential`; the disconnected `K i j` term cancels in
@@ -1731,9 +1731,9 @@ theorem twoPoint_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
 
 /-- First-order connected four-point function with a quadratic right-hand remainder.
 
-Nonnegativity and `hnorm` make every right-hand deformation a probability measure.  The hypotheses
-`hV2`, `hV2two`, and `hV2four` explicitly state the second-moment bounds needed for the partition,
-all two-point subtractions, and the four-point observable.
+Nonnegativity of the coupling makes every right-hand deformation a probability measure.  The
+hypotheses `hV2`, `hV2two`, and `hV2four` explicitly state the second-moment bounds needed for the
+partition, all two-point subtractions, and the four-point observable.
 
 Informal proof: expand the centered fourth cumulant with the generic low-order theorem, apply the
 quadratic response theorem to the four-point and each two-point observable, and rewrite all Gaussian
@@ -1857,7 +1857,6 @@ connected fourth cumulant plus the three products of two-point functions.  Apply
 -/
 theorem fullFourPoint_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (hA : A.Nonnegative)
-    (hnorm : ∀ ε ∈ Set.Ici (0 : ℝ), Normalizable (multivariateGaussian 0 K) A.potential ε)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K))
     (index : Fin 4 → ι)
     (hV2two : ∀ r s : Fin 4,
