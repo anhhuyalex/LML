@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Constructions
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # The sup norm on a finite product is at most the `ℓ²` norm

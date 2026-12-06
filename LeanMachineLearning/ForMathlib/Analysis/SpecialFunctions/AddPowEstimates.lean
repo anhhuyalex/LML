@@ -29,7 +29,7 @@ Most of the polynomial estimates hold in any linearly ordered commutative ring o
   numbers.
 * `rpow_mul_rpow_le_of_le`, `mul_sq_le_cube_third`, `add_pow_three_le`,
   `mul_rpow_three_halves_le`: weighted AM-GM and the cubic Young-type inequalities with exponents
-  `3` and `3/2`.
+  `3` and `3/2`; `abs_sub_pow_three_le`: `|x - δ|³ ≤ 4 (|x|³ + c³)` for `|δ| ≤ c`.
 * `pow_succ_sub_pow_sub_mul_le`: the second order Taylor remainder of a power,
   `0 ≤ (u+1)^{p+2} - u^{p+2} - (p+2) u^{p+1} ≤ (p+2)(p+1)(u+1)^p` for `u ≥ 0`.
 * `Real.pow_le_factorial_mul_exp`: `y^r ≤ r! exp y` for `y ≥ 0` (a one-line form of

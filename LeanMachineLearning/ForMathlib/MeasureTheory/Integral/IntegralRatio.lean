@@ -15,7 +15,7 @@ Two elementary bounds used for ratios of Gibbs integrals `⟨f'⟩ / ⟨f⟩`, s
 ## Main declarations
 
 * `MeasureTheory.norm_inv_integral_smul_integral_le`: if `‖u‖ ≤ Q v` with `u` valued in any real
-  normed space, `v` real and integrable, and `Q ≥ 0`, then `‖(∫ v)⁻¹ • ∫ u‖ ≤ Q`.
+  normed space, `v` real, and `Q ≥ 0`, then `‖(∫ v)⁻¹ • ∫ u‖ ≤ Q` (no integrability needed).
   `MeasureTheory.abs_integral_div_integral_le` is its real form `|∫ u / ∫ v| ≤ Q`.
 * `MeasureTheory.ofReal_integral_le_lintegral_ofReal`: `ofReal (∫ g) ≤ ∫⁻ ofReal g` for every
   real function `g`, with no sign, integrability or measurability hypothesis.
@@ -30,12 +30,15 @@ namespace MeasureTheory
 variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E]
   [NormedSpace ℝ E]
 
-/-- If `‖u‖ ≤ Q v` pointwise, with `u` valued in a real normed space, `v` integrable and `Q ≥ 0`,
-then `‖(∫ v)⁻¹ • ∫ u‖ ≤ Q`. Neither integrability of `u` (a non-integrable `u` has integral `0`)
-nor completeness of `E` is needed. -/
+/-- If `‖u‖ ≤ Q v` pointwise, with `u` valued in a real normed space and `Q ≥ 0`, then
+`‖(∫ v)⁻¹ • ∫ u‖ ≤ Q`. No integrability is needed (a non-integrable `v` has integral `0`, and a
+non-integrable `u` has integral `0`), nor completeness of `E`. -/
 theorem norm_inv_integral_smul_integral_le {u : α → E} {v : α → ℝ} {Q : ℝ} (hQ : 0 ≤ Q)
-    (hv : Integrable v μ) (huv : ∀ x, ‖u x‖ ≤ Q * v x) :
+    (huv : ∀ x, ‖u x‖ ≤ Q * v x) :
     ‖(∫ x, v x ∂μ)⁻¹ • ∫ x, u x ∂μ‖ ≤ Q := by
+  by_cases hv : ¬ Integrable v μ
+  · rw [integral_undef hv, inv_zero, zero_smul, norm_zero]; exact hQ
+  rw [not_not] at hv
   have h : ‖∫ x, u x ∂μ‖ ≤ Q * ∫ x, v x ∂μ := by
     rw [← integral_const_mul]
     exact norm_integral_le_of_norm_le (hv.const_mul Q) (ae_of_all _ huv)
@@ -45,11 +48,11 @@ theorem norm_inv_integral_smul_integral_le {u : α → E} {v : α → ℝ} {Q : 
   · rw [inv_mul_le_iff₀ h0, mul_comm]
     exact h.trans (mul_le_mul_of_nonneg_left (le_abs_self _) hQ)
 
-/-- The real form of `norm_inv_integral_smul_integral_le`: if `|u| ≤ Q v` pointwise with `v`
-integrable and `Q ≥ 0`, then `|∫ u / ∫ v| ≤ Q`. -/
-theorem abs_integral_div_integral_le {u v : α → ℝ} {Q : ℝ} (hQ : 0 ≤ Q) (hv : Integrable v μ)
+/-- The real form of `norm_inv_integral_smul_integral_le`: if `|u| ≤ Q v` pointwise and `Q ≥ 0`,
+then `|∫ u / ∫ v| ≤ Q`. -/
+theorem abs_integral_div_integral_le {u v : α → ℝ} {Q : ℝ} (hQ : 0 ≤ Q)
     (huv : ∀ x, |u x| ≤ Q * v x) : |(∫ x, u x ∂μ) / ∫ x, v x ∂μ| ≤ Q := by
-  have h := norm_inv_integral_smul_integral_le (μ := μ) (u := u) hQ hv huv
+  have h := norm_inv_integral_smul_integral_le (μ := μ) (u := u) hQ huv
   rwa [smul_eq_mul, Real.norm_eq_abs, inv_mul_eq_div] at h
 
 /-- `ofReal (∫ g) ≤ ∫⁻ ofReal g` for every real function `g`, without any sign, integrability or

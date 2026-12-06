@@ -42,7 +42,7 @@ lemma differentiable_fderiv_log_sum_exp_single (l : κ) :
     Differentiable ℝ (fun y : κ → ℝ =>
       fderiv ℝ (fun y : κ → ℝ => Real.log (∑ a, Real.exp (y a + h a))) y (Pi.single l 1)) := by
   have h1 : ContDiff ℝ 1 (fderiv ℝ (fun y : κ → ℝ => Real.log (∑ a, Real.exp (y a + h a)))) :=
-    (contDiff_log_sum_exp h).fderiv_right (by norm_num)
+    (contDiff_log_sum_exp (n := 2) h).fderiv_right (by norm_num)
   exact (h1.clm_apply contDiff_const).differentiable one_ne_zero
 
 /-- **Gradient of a smooth function of the free energy:**
@@ -56,7 +56,7 @@ theorem fderiv_comp_log_sum_exp_single {W : ℝ → ℝ} (hW : Differentiable �
       (deriv W (n * Real.log (∑ a, Real.exp (y a + h a))) •
         (n • fderiv ℝ (fun y : κ → ℝ => Real.log (∑ a, Real.exp (y a + h a))) y)) y :=
     (hW (n * Real.log (∑ a, Real.exp (y a + h a)))).hasDerivAt.comp_hasFDerivAt y
-      (((contDiff_log_sum_exp h).differentiable (by norm_num) y).hasFDerivAt.const_mul n)
+      (((contDiff_log_sum_exp (n := 1) h).differentiable one_ne_zero y).hasFDerivAt.const_mul n)
   rw [h2.fderiv]
   simp [fderiv_log_sum_exp_single]
 
@@ -86,7 +86,7 @@ theorem fderiv_fderiv_comp_log_sum_exp_single {W : ℝ → ℝ} (hW : ContDiff �
         (n • fderiv ℝ (fun y : κ → ℝ => Real.log (∑ a, Real.exp (y a + h a))) y)) y :=
     HasDerivAt.comp_hasFDerivAt (h₂ := deriv W) y
       (hW2 (n * Real.log (∑ a, Real.exp (y a + h a)))).hasDerivAt
-      (((contDiff_log_sum_exp h).differentiable (by norm_num) y).hasFDerivAt.const_mul n)
+      (((contDiff_log_sum_exp (n := 1) h).differentiable one_ne_zero y).hasFDerivAt.const_mul n)
   have hB : HasFDerivAt (fun y : κ → ℝ => n * fderiv ℝ (fun y : κ → ℝ =>
       Real.log (∑ a, Real.exp (y a + h a))) y (Pi.single l 1))
       (n • fderiv ℝ (fun y : κ → ℝ => fderiv ℝ (fun y : κ → ℝ =>
@@ -288,7 +288,8 @@ theorem integrable_comp_log_sum_exp_trig
     exacts [hX k, hY k]
   have hcont : Continuous (fun v : κ ⊕ κ → ℝ => W (n * Real.log (∑ a, Real.exp (
       Real.cos s * v (Sum.inl a) + Real.sin s * v (Sum.inr a) + h a)))) :=
-    hW.comp (continuous_const.mul ((contDiff_log_sum_exp h).continuous.comp (by fun_prop)))
+    hW.comp (continuous_const.mul
+      ((contDiff_log_sum_exp (n := 0) h).continuous.comp (by fun_prop)))
   exact integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY hmean
     (F := fun v : κ ⊕ κ → ℝ => W (n * Real.log (∑ a, Real.exp (
       Real.cos s * v (Sum.inl a) + Real.sin s * v (Sum.inr a) + h a))))

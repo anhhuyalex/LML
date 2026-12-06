@@ -41,9 +41,6 @@ open scoped BigOperators NNReal ENNReal
 
 namespace SpinGlasses
 
-/-- The model-free tilt identity is also available under its original name. -/
-alias tilted_prod_comp_fst := MeasureTheory.tilted_prod_comp_fst
-
 /-- **Exact state-space split of the extended cavity replica average.** At fixed disorder `(ω, z)`,
 splitting `(x, ξ) ∈ SmartPathState N (M + 1) × ℝ` into the old state `(x.1, Fin.init x.2)` and the
 two fresh auxiliary Gaussians `![x.2 (Fin.last M), ξ]` rewrites the extended replica average as a

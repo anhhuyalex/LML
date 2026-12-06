@@ -77,13 +77,10 @@ theorem integral_pi_doubleCentered_pow_le {m : ℕ} (f : α → ℝ) (K : α →
       (Measurable.of_discrete (f := fun a => (∫ b, K a b ∂μ) ^ (2 * k))).aestronglyMeasurable]
     exact integral_mono Integrable.of_finite Integrable.of_finite fun a =>
       pow_integral_le_integral_pow_of_even (even_two_mul k) Integrable.of_finite
-        Integrable.of_finite
   have hmean : (∫ a, ∫ b, K a b ∂μ ∂μ) ^ (2 * k) ≤ J :=
-    (pow_integral_le_integral_pow_of_even (even_two_mul k) Integrable.of_finite
-      Integrable.of_finite).trans
+    (pow_integral_le_integral_pow_of_even (even_two_mul k) Integrable.of_finite).trans
       (integral_mono Integrable.of_finite Integrable.of_finite fun a =>
-        pow_integral_le_integral_pow_of_even (even_two_mul k) Integrable.of_finite
-        Integrable.of_finite)
+        pow_integral_le_integral_pow_of_even (even_two_mul k) Integrable.of_finite)
   let x1 : (Fin m → α) → ℝ := fun σ => if ℓ = ℓ' then 0 else K (σ ℓ) (σ ℓ')
   let x2 : (Fin m → α) → ℝ := fun σ => ∫ b, K (σ ℓ) b ∂μ
   let x3 : (Fin m → α) → ℝ := fun σ => ∫ b, K (σ ℓ') b ∂μ

@@ -72,7 +72,7 @@ theorem sk_T_single_gaussian_moment_on (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
           (s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k).card ∂gaussianReal 0 1) *
       νT (s.filter fun j => ¬(L j = true ∧ S j = false))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  classical
+
   obtain ⟨C, hC0, hC⟩ := sk_T_single_gaussian_moment_uniform β₀ hβ₀ (R := R) (J := J) L
     (fun _ => false) (fun _ => rfl) a b s
   refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
@@ -152,7 +152,7 @@ theorem sk_T_mixed_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
         ∫ x : ℝ, (Real.sqrt (E0 / D / (N + 1 : ℝ)) * x) ^
           (s.filter fun j => L j = false ∧ S j = false).card ∂gaussianReal 0 1| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  classical
+
   let sn : Finset J := s.filter fun j => ¬(L j = true ∧ S j = true)
   let sg : Finset J := s.filter fun j => L j = false ∧ S j = false
   have hsn : ∀ j ∈ sn, S j = false := fun j hj => hnorm j (Finset.mem_filter.mp hj).2
@@ -169,7 +169,7 @@ theorem sk_T_mixed_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
   refine ⟨C₁ + MP * C₂ + MP * MS * C₃ + 1, by positivity, fun β h q hfix hb N => ?_⟩
   intro E bmean T νT qh α D B2 E0
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
-  obtain ⟨hdq, hD, hB0, hB2⟩ := single_coeff_facts β₀ hβ₀ β h q hfix hb
+  obtain ⟨hdq, hD, hB0, hB2⟩ := single_coeff_facts (by linarith) h q hfix
   have hα : 0 ≤ α ∧ α ≤ 1 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   have hβ4 : β ^ 2 ≤ 1 / 4 := by linarith
   have hDα := three_quarters_le_one_sub_sq_mul hα.2 hβ4

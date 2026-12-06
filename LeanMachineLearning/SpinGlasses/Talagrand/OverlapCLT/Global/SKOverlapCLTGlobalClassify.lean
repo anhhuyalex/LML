@@ -29,7 +29,8 @@ open scoped BigOperators Real
 namespace SpinGlasses
 
 /-- The integral of a sum of four integrable functions. -/
-theorem integral_add_four {α : Type*} [MeasurableSpace α] {μ : Measure α} {a b c d : α → ℝ}
+theorem integral_add_four {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure α} {a b c d : α → E}
     (ha : Integrable a μ) (hb : Integrable b μ) (hc : Integrable c μ) (hd : Integrable d μ) :
     ∫ x, (a x + b x + c x + d x) ∂μ = (∫ x, a x ∂μ) + (∫ x, b x ∂μ) + (∫ x, c x ∂μ) +
       ∫ x, d x ∂μ := by
@@ -51,7 +52,7 @@ theorem sk_global_integrable (N : ℕ) (β h q : ℝ)
     Integrable (fun g => Tg g ^ j * ∫ ρ : R → Fin (N + 1) → ℤˣ, F g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)))
       (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  classical
+
   intro E bmean Tg
   have hmeasE : ∀ σ, Measurable fun g : FinPairs (N + 1) → ℝ => E g σ := fun σ => by
     dsimp only [E]
@@ -107,7 +108,7 @@ theorem sk_global_integrable_monomials (N : ℕ) (β h q : ℝ)
     Integrable (fun g => Tg g ^ j * ∫ ρ : R → Fin (N + 1) → ℤˣ, P x y g ρ * A x g ρ * A y g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)))
       (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  classical
+
   intro E bmean Tg A P
   have hmeasE : ∀ σ, Measurable fun g : FinPairs (N + 1) → ℝ => E g σ := fun σ => by
     dsimp only [E]
@@ -195,7 +196,7 @@ theorem sk_overlap_blocks_one_touched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     |Φ x y - (ν (Fintype.card V + 1) + B2 * ν (Fintype.card V - 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
-  classical
+
   have hxy : x ≠ y := by
     rcases hx0 with ⟨h1, -⟩ | ⟨-, h2⟩
     · exact fun h => (hy u0).1 (h1 ▸ h.symm)
@@ -276,7 +277,7 @@ theorem sk_overlap_blocks_same_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     |Φ x y - (ν (Fintype.card V + 1) + (A2 + 2 * B2) * ν (Fintype.card V - 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
-  classical
+
   have hxy : x ≠ y := by
     rcases hx0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact h1 ▸ h2 ▸ (sum_elim_injective_facts hinj).2.2 u0 u0
@@ -412,7 +413,7 @@ theorem sk_overlap_blocks_two_touched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     |Φ x y - (ν (Fintype.card V + 1) + (2 * B2) * ν (Fintype.card V - 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
-  classical
+
   obtain ⟨hxx', hfx⟩ := block_facts hinj hx0
   have hxy : x ≠ y := by
     obtain ⟨h1, h2, h3, h4⟩ := hfx u1 hu01.symm
@@ -553,7 +554,7 @@ theorem sk_overlap_blocks_untouched_exact (N : ℕ) (β h q : ℝ)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     Φ x y = ν (Fintype.card V + 1) := by
-  classical
+
   intro E bmean Tg ν Φ
   refine integral_congr_ae (Filter.Eventually.of_forall fun g => ?_)
   have := integral_pi_overlap_blocks_untouched (Measure.count.tilted (E g))
@@ -604,7 +605,7 @@ theorem sk_overlap_blocks_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     |Φ x y - (ν (Fintype.card V + 1) +
         ((tch x + tch y) * B2 + blk * A2) * ν (Fintype.card V - 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
-  classical
+
   by_cases htx : ∃ u, x = ca u ∨ x = da u
   · obtain ⟨u0, hu0⟩ := htx
     obtain ⟨x', hx'⟩ := exists_block_partner ca da hu0

@@ -49,7 +49,7 @@ theorem sk_centered_overlap_gaussian_reference (β h q : ℝ) (hβ : 4 * β ^ 2 
     (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix)
     (by norm_num : (1 / 4 : ℝ) < 1)
   have ha : 0 ≤ A2 := hp.2.1
-  have hb : 0 ≤ B2 := (single_coeff_facts β hβ β h q hfix le_rfl).2.2.1
+  have hb : 0 ≤ B2 := (single_coeff_facts hβ h q hfix).2.2.1
   have hg := gaussian_overlap_reference (R := R) ha hb
   exact ⟨hg.1, hg.2.1, fun p q hp hq => gaussian_overlap_covariance_of_lt ha hb p q hp hq⟩
 

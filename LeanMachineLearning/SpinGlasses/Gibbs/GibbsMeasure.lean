@@ -70,10 +70,10 @@ theorem abs_integral_units_cast_le (μ : Measure α) [IsProbabilityMeasure μ] (
   simpa using norm_integral_le_of_norm_le_const (μ := μ) (C := 1)
     (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (abs_units_cast_le_one (f x)))
 
-/-- The Gibbs mean of a spin is at most `1` in absolute value. -/
-theorem abs_integral_spin_le_one {N : ℕ} (f : (Fin N → ℤˣ) → ℝ) (i : Fin N) :
-    |∫ σ : Fin N → ℤˣ, ((σ i : ℤ) : ℝ) ∂(Measure.count.tilted f)| ≤ 1 :=
-  abs_integral_units_cast_le _ fun σ : Fin N → ℤˣ => σ i
+/-- The Gibbs mean of a spin is at most `1` in absolute value, for any finite site set. -/
+theorem abs_integral_spin_le_one {ι : Type*} [Finite ι] (f : (ι → ℤˣ) → ℝ) (i : ι) :
+    |∫ σ : ι → ℤˣ, ((σ i : ℤ) : ℝ) ∂(Measure.count.tilted f)| ≤ 1 :=
+  abs_integral_units_cast_le _ fun σ : ι → ℤˣ => σ i
 
 omit [MeasurableSpace α] [MeasurableSingletonClass α] in
 /-- A weighted partition sum with positive weights is positive. -/

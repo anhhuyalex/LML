@@ -31,6 +31,11 @@ integration by parts of Panchenko, Eq. (1.25):
 Both it and the version with a separate test variable are the coordinate form of the identity
 `𝔼[W • F(X)] = 𝔼[DF(X) (𝔼[W • X])]` for vector-valued `X` and `F`
 (`integral_smul_comp_eq_integral_fderiv_apply`).
+
+For product test functions `y ↦ ∏ i, ϕ i (y i)` the partial derivatives are
+`fderiv_prod_comp_apply_pi_single`, which gives the multilinear Stein identity
+`integral_mul_prod_eq_sum_integral_prod_erase`. Linear images of a jointly Gaussian pair stay
+jointly Gaussian (`hasGaussianLaw_sumElim_lincomb`, `HasGaussianLaw.cos_sin_combination`).
 -/
 
 @[expose] public section

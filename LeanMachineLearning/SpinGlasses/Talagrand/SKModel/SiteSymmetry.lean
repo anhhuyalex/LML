@@ -23,7 +23,11 @@ invariance of the field term, this is the symmetry between sites used in Proposi
 * `SpinGlasses.pairPerm`: the permutation of the pairs `i < j` induced by a permutation of sites.
 * `SpinGlasses.sum_pairs_pairPerm`: the pair sum `∑_{i<j} gᵢⱼ sπ(i) sπ(j)` is the pair sum of
   the relabelled couplings.
-* `SpinGlasses.measurePreserving_pairPerm`: relabelling the couplings preserves the Gaussian law.
+* `SpinGlasses.skSymmCoupling`, `SpinGlasses.skSymmCoupling_comp_pairPerm`: the symmetric
+  extension `g_{ij} = g_{ji}` of the couplings and its relabelling.
+* `SpinGlasses.gibbsWeight_comp_pairPerm`, `SpinGlasses.exists_measurePreserving_sk_gibbsWeight`:
+  relabelling the couplings by `pairPerm π` (which preserves their Gaussian law) relabels the
+  Gibbs weights by `π`.
 * `SpinGlasses.sk_gibbsWeight_siteSymmetric`: the SK Gibbs weights form a site-symmetric random
   state.
 * `SpinGlasses.sk_replica_site_perm`: the disorder average of an observable of `R` replicas is
@@ -175,7 +179,7 @@ form, the Gibbs weights `exp (E g σ) / ∑_b exp (E g b)` are nonnegative, sum 
 measurably on the couplings `g`, and their law is invariant under every relabelling of the sites:
 exactly the hypotheses of `integral_sq_prod_sub_prod_le_finset` for the observables
 `ξᵢ(σ) = σᵢ`. -/
-theorem sk_gibbsWeight_siteSymmetric {N : ℕ} (β h : ℝ) (E : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ)
+theorem sk_gibbsWeight_siteSymmetric (β h : ℝ) (E : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ)
     (hE : ∀ g a, E g a = (Real.sqrt N)⁻¹ * β *
       (∑ p : FinPairs N, g p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
         h * ∑ i, ((a i : ℤ) : ℝ)) :

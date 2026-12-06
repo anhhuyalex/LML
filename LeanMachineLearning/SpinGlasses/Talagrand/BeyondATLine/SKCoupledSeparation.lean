@@ -57,11 +57,11 @@ theorem sum_filter_abs_sub_le {α M : Type*} [AddCommMonoid M] [PartialOrder M]
   have hFy : ∀ p : Prop, [Decidable p] → 0 ≤ if p then F y else 0 := fun _ _ =>
     ite_nonneg (hF y hy) le_rfl
   by_cases h3 : δ' ≤ |R y - x|
-  · rw [if_pos h3]
+  · rw [ite_eq_left h3]
     rcases le_abs'.1 h3 with h | h
-    · rw [if_pos (by linarith : R y ≤ x - δ')]; exact le_add_of_nonneg_left (hFy _)
-    · rw [if_pos (by linarith : x + δ' ≤ R y)]; exact le_add_of_nonneg_right (hFy _)
-  · rw [if_neg h3]; exact add_nonneg (hFy _) (hFy _)
+    · rw [ite_eq_left (by linarith : R y ≤ x - δ')]; exact le_add_of_nonneg_left (hFy _)
+    · rw [ite_eq_left (by linarith : x + δ' ≤ R y)]; exact le_add_of_nonneg_right (hFy _)
+  · rw [ite_eq_right h3]; exact add_nonneg (hFy _) (hFy _)
 
 /-- **One of the two tails carries half of the mass.**  If the averaged two-replica Gibbs mass of
 `{|R₁,₂ - x| ≥ δ'}` is at least `δ' / (N + 1)`, then the averaged Gibbs mass of

@@ -29,20 +29,10 @@ open MeasureTheory Finset
 
 namespace SpinGlasses
 
-/-- Inserting `a` at `ℓ` is updating the value inserted at `ℓ`. -/
-theorem insertNth_eq_update {α : Type*} {n : ℕ} (ℓ : Fin (n + 1)) (a b : α) (σ : Fin n → α) :
-    Fin.insertNth (α := fun _ => α) ℓ a σ =
-      Function.update (Fin.insertNth (α := fun _ => α) ℓ b σ) ℓ a := by
-  funext i
-  refine Fin.succAboveCases ℓ ?_ ?_ i
-  · simp
-  · intro j
-    simp
-
-/-- **Single centered replica, finite-sum form.** -/
-theorem sum_prod_weight_mul_linear_eq_zero {α : Type*} [Fintype α] {n N : ℕ} (w : α → ℝ)
-    (ℓ : Fin (n + 1)) (z : Fin N → α → ℝ) (hz : ∀ j, ∑ a, w a * z j a = 0)
-    (H : (Fin (n + 1) → α) → ℝ) (c : Fin N → (Fin (n + 1) → α) → ℝ)
+/-- **Single centered replica, finite-sum form**, with values in any commutative ring. -/
+theorem sum_prod_weight_mul_linear_eq_zero {α K : Type*} [Fintype α] [CommRing K] {n N : ℕ}
+    (w : α → K) (ℓ : Fin (n + 1)) (z : Fin N → α → K) (hz : ∀ j, ∑ a, w a * z j a = 0)
+    (H : (Fin (n + 1) → α) → K) (c : Fin N → (Fin (n + 1) → α) → K)
     (hH : ∀ σ a, H (Function.update σ ℓ a) = H σ)
     (hc : ∀ j σ a, c j (Function.update σ ℓ a) = c j σ) :
     ∑ σ : Fin (n + 1) → α, (∏ r, w (σ r)) * (H σ * ∑ j, z j (σ ℓ) * c j σ) = 0 := by
@@ -52,7 +42,7 @@ theorem sum_prod_weight_mul_linear_eq_zero {α : Type*} [Fintype α] {n N : ℕ}
   · simp
   have hins : ∀ x, (Fin.insertNthEquiv (fun _ => α) ℓ) (x, σ') =
       Function.update ((Fin.insertNthEquiv (fun _ => α) ℓ) (x₀, σ')) ℓ x := fun x =>
-    insertNth_eq_update ℓ x x₀ σ'
+    (Fin.update_insertNth (α := fun _ => α) ℓ x₀ x σ').symm
   have hH' : ∀ x, H ((Fin.insertNthEquiv (fun _ => α) ℓ) (x, σ')) =
       H ((Fin.insertNthEquiv (fun _ => α) ℓ) (x₀, σ')) := fun x => by rw [hins x, hH]
   have hc' : ∀ j x, c j ((Fin.insertNthEquiv (fun _ => α) ℓ) (x, σ')) =

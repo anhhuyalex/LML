@@ -19,6 +19,12 @@ let `valVec v x ∈ ℝ^J` be the vector of real values of a point `x`, with osc
 in each coordinate. Let `G : ℝ^J → ℝ` have convex sublevel sets and be `L`-Lipschitz on a convex
 set `Ct`, with `P {x | valVec v x ∈ Ct} = c > 0`. Then `G ∘ valVec v` has a median `m` such that
 `P (u ≤ |G (valVec v x) - m|) ≤ (1 - c) + (4 / c) * exp (-u² / (4 D² L²))`.
+
+## Main declarations
+
+* `ConvexDistance.measureReal_mul_measureReal_le`: the two-set form
+  `P {G ≤ a} P {b ≤ G} ≤ exp (-(b - a)² / (4 D² L²))` inside `Ct`.
+* `ConvexDistance.exists_median_measureReal_abs_sub_ge_le`: the concentration around a median.
 -/
 
 @[expose] public section
@@ -126,7 +132,6 @@ theorem exists_median_measureReal_abs_sub_ge_le [Finite Ω] (hD : 0 < D)
         (1 - (Measure.pi ν).real {x | valVec v x ∈ Ct}) +
           4 / (Measure.pi ν).real {x | valVec v x ∈ Ct} *
             Real.exp (-(u ^ 2 / (4 * D ^ 2 * L ^ 2))) := by
-  classical
   have := Fintype.ofFinite Ω
   set P := Measure.pi ν with hP
   set C : Set (J → Ω) := {x | valVec v x ∈ Ct} with hC

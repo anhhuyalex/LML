@@ -11,7 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDecoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # Overlap concentration under the perceptron Gibbs measure (Talagrand Section 2.4, Eq. (2.69))
@@ -232,7 +232,7 @@ theorem integral_smartPath_zero_last_spin_eq {N M : ℕ} {u : ℝ → ℝ} (hu :
       (1 - q ^ 2) / (N + 1) := by
   intro P R_spin
   have h_tanh_var : ∫ y : ℝ, Real.tanh y ^ 2 ∂gaussianReal 0 variance = q := by
-    rw [NeuralNetwork.DeepLinear.gaussianReal_scaling variance]
+    rw [gaussianReal_zero_eq_map_sqrt_mul variance]
     have hmap := integral_map (μ := gaussianReal 0 1)
       (φ := fun y : ℝ => Real.sqrt (variance : ℝ) * y) (by fun_prop)
       (f := fun y : ℝ => Real.tanh y ^ 2)

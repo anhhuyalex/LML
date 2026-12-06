@@ -50,7 +50,7 @@ theorem sk_cavity_lincomb_first_order_finset (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  classical
+
   let e : R ≃ Fin (Fintype.card R) := Fintype.equivFin R
   obtain ⟨H, hH0, hH⟩ := sk_cavity_lincomb_sq_le_finset β₀ hβ₀ s M c
   obtain ⟨C, hC0, hC⟩ := sk_cavity_expansion_of_sq_le_uniform β₀ hβ₀

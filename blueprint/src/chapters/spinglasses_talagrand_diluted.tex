@@ -20,8 +20,9 @@ moments (A.64) (Section~\ref{sec:sg-tal:diluted-poisson}), and Lemmas~6.3.2, 6.3
 Exercise~6.3.5 on averages with prescribed means and bounded tilts
 (Section~\ref{sec:sg-tal:diluted-averages}). The model in per-clause form and the cavity identity
 (Section~\ref{sec:sg-tal:diluted-model}), and the deterministic Lemmas~6.2.4 and~6.2.5 with the
-decomposition (6.31)--(6.33) (Section~\ref{sec:sg-tal:diluted-pure-state}). Next: the rare event
-(6.25), Proposition~6.2.6 and Theorem~6.2.2. Not formalized, by design: Research
+decomposition (6.31)--(6.33) (Section~\ref{sec:sg-tal:diluted-pure-state}). The rare event (6.25),
+Property~$C$, Proposition~6.2.6 and Theorem~6.2.2 (Section~\ref{sec:sg-tal:diluted-property-c}).
+Next: the corollary (6.7) and Proposition~6.2.7. Not formalized, by design: Research
 Problems~6.4.2, 6.6.9, 6.7.1 and~6.7.2.
 \end{remark}
 
@@ -720,6 +721,8 @@ in a product is measurable in the remaining variable.
 
 \begin{lemma}[The rare event (6.25)]\label{lem:sg-tal:diluted-rare-event}
   \lean{SpinGlasses.card_filter_subset_clause_le,
+    SpinGlasses.card_clause_not_disjoint_singleton_le,
+    SpinGlasses.card_mul_card_filter_pair_subset_clause_le,
     SpinGlasses.measure_exists_clause_ne_zero_not_disjoint_le}
   \leanok
   \uses{lem:sg-tal:diluted-compound-poisson}
@@ -746,4 +749,244 @@ $\sum_{j\in J}S_j\le(p-1)\sum_uS_u$ and $|J|\le(p-1)r$ hold regardless. Only the
 through $i$ meets $K\setminus\{i\}$ is removed, because on it the observable is not
 decoupled from the new spins. With $\gamma=\lambda\binom{N-1}{p-1}$, the bound reads
 $|K\setminus\{i\}|(p-1)\gamma/(N-1)$.
+\end{remark}
+
+\section{Property $C$ and the pure state (Talagrand Proposition~6.2.6 and Theorem~6.2.2)}
+\label{sec:sg-tal:diluted-property-c}
+
+Throughout, $\langle g\rangle$ denotes the \emph{unnormalized} replica Gibbs integral
+$\int g(\sigma)\exp\big(\sum_{\ell}-H(\sigma^\ell)\big)\,\mathrm d\eta^{\otimes}(\sigma)$ for a
+fixed disorder; Section~6.2 uses Gibbs averages only through ratios $\langle f'\rangle/\langle
+f\rangle$, in which the partition functions cancel. The disorder is the per-clause family of
+Section~\ref{sec:sg-tal:diluted-model}: every $p$-subset $I$ of the $N$ sites carries an
+independent count $r_I\sim\mathrm{Po}(\lambda)$ and i.i.d.\ parameters of law $\nu$, and
+$\gamma=\lambda\binom{N-1}{p-1}$ is the mean number of terms through a site. $S(t)$ is any
+measurable function with $|\theta(t;\cdot)|\le S(t)$, $U=\mathrm ES e^{4S}$ and
+$V=\mathrm Ee^{4S}$.
+
+\begin{definition}[Property $C(N,\gamma_0,B,B^*)$, Talagrand Definition~6.2.1]
+  \label{def:sg-tal:diluted-property-c}
+  \lean{SpinGlasses.DilutedPropertyC, SpinGlasses.DilutedPropertyC.mono,
+    SpinGlasses.DilutedPropertyC.integral_abs_gibbs_ratio_le_of_finite}
+  \leanok
+  \uses{def:sg-tal:diluted-energy}
+\talsource{Section~6.2, Definition~6.2.1, (6.8)--(6.9)}
+Property $C(N,\gamma_0,B,B^*)$ holds if for every finite linearly ordered site set of size $N$,
+every finite set of replicas, every rate $\lambda\ge0$ with $\lambda\binom{N-1}{p-1}\le\gamma_0$,
+every set $K$ of sites, every site $i$ and replicas $a,b$, and all functions $f,f'$ of the
+replicated configuration such that $f\ge0$ is measurable and bounded, $f'$ is measurable, both
+depend only on the spins in $K$, $f'\circ T_i=-f'$ (swap of $a,b$ at $i$), and $|f'|\le Qf$ with
+$Q\ge0$, we have
+\[
+  \mathrm E\Big|\frac{\langle f'\rangle}{\langle f\rangle}\Big|\le\frac{(|K|B+B^*)Q}{N}.
+\]
+The property is monotone in $B$ and $B^*$. On a finite spin space with measurable singletons
+(Ising spins), the measurability and boundedness requirements hold automatically.
+\end{definition}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-property-c}
+(1) The book's hypotheses are: $f,f'$ on $\Sigma_N^n$ depending on $k$ coordinates, $f\ge0$,
+$f'\circ T_i=-f'$, $|f'|\le Qf$, and $\gamma\le\gamma_0$. The Lean definition adds three
+hypotheses. Measurability and boundedness of $f$ and measurability of $f'$ are needed because the
+spin space is general (continuous spins in Section~6.6); on a finite spin space they are free, and
+the corollary \texttt{integral\_abs\_gibbs\_ratio\_le\_of\_finite} states the property without
+them, as the book does. $Q\ge0$ is needed because Lean's ratio $0/0$ is $0$: with $Q<0$ the
+hypotheses force $f=f'=0$ and the conclusion would be false; the book leaves the ratio undefined
+there. (2) Boundedness of $f$ is used in the induction for the integrability of the cavity averages
+for \emph{every} cavity configuration (Lemma~6.2.5 is pointwise); weakening it to integrability
+would require almost-everywhere versions of Lemmas~6.2.4--6.2.5, so it is kept. (3) The property is
+quantified over all site types of size $N$ and all replica types, so that the cavity system of
+$N-1$ sites, with arbitrary labels, is covered; the number of coordinates $k$ becomes the set
+$K$. (4) $\gamma$ is defined from the per-clause rate (Exercise~6.2.3), and $B,B^*$ may be any
+reals (the book takes them positive; nonnegativity is assumed where used).
+\end{remark}
+
+\begin{lemma}[The crude bound (6.23)]\label{lem:sg-tal:diluted-crude-bound}
+  \lean{SpinGlasses.abs_gibbs_ratio_le, SpinGlasses.integral_abs_gibbs_ratio_le,
+    SpinGlasses.integrable_abs_gibbs_ratio, SpinGlasses.integrable_mul_exp_sum_dilutedEnergy,
+    MeasureTheory.abs_integral_div_integral_le, MeasureTheory.norm_inv_integral_smul_integral_le}
+  \leanok
+  \uses{def:sg-tal:diluted-energy}
+\talsource{Section~6.2, (6.23)}
+If $|f'|\le Qf$ and $Q\ge0$, then $|\langle f'\rangle/\langle f\rangle|\le Q$ for every disorder and
+every measure on the configurations, and hence $\mathrm E|\langle f'\rangle/\langle f\rangle|\le Q$.
+For measurable $f,f'$ the ratio is a measurable function of the disorder.
+\end{lemma}
+
+\begin{proof}
+$|f'\mathcal E|\le Qf\mathcal E$ pointwise. If $f\mathcal E$ is integrable, integrate; otherwise its
+integral is $0$ (Lean convention) and so is the ratio.
+\end{proof}
+
+\begin{lemma}[The cavity form (6.22)]\label{lem:sg-tal:diluted-cavity-form}
+  \lean{SpinGlasses.integral_abs_gibbs_ratio_eq_cavity,
+    SpinGlasses.integral_mul_exp_dilutedEnergy_glue_eq_cavity}
+  \leanok
+  \uses{lem:sg-tal:diluted-cavity-identity, lem:sg-tal:diluted-disorder-split,
+    lem:sg-tal:diluted-crude-bound}
+\talsource{Section~6.2, (6.20)--(6.22)}
+Let $A$ be a set of sites and $f,f'$ measurable with $f$ bounded and $|f'|\le Qf$. Then
+\[
+  \mathrm E\Big|\frac{\langle f'\rangle}{\langle f\rangle}\Big|
+  =\mathrm E_{\omega_1}\mathrm E_{\omega_0}\Big|\frac{\langle\mathrm{Av}f'\mathcal E\rangle_-}
+    {\langle\mathrm{Av}f\mathcal E\rangle_-}\Big|,
+\]
+where $\omega_1$ is the disorder of the clauses meeting $A$, $\mathcal E$ is the exponential of their
+replica energy, $\mathrm{Av}$ integrates the spins of $A$, and $\langle\cdot\rangle_-$ is the
+unnormalized Gibbs integral of the system on the remaining sites with disorder $\omega_0$.
+\end{lemma}
+
+\begin{proof}
+Split the disorder (Lemma~\ref{lem:sg-tal:diluted-disorder-split}); the ratio is integrable by
+Lemma~\ref{lem:sg-tal:diluted-crude-bound}. For a glued disorder, the counts of the clauses avoiding
+$A$ restrict to $\omega_0$ and the cavity energy sees only $\omega_1$, so the cavity identity
+(Lemma~\ref{lem:sg-tal:diluted-cavity-identity}) applies to the numerator and the denominator.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-cavity-form}
+(1) The book's (6.22) is an identity in law obtained from (6.14); here it is an exact identity,
+because the per-clause disorder splits exactly. The hypotheses (measurability, boundedness of $f$)
+are the integrability the book leaves implicit. (2)--(3) The book writes $\mathrm E\mathrm E_-$ with
+$\mathrm E_-$ ``expectation given $\mathcal E$''; the Lean statement makes the two independent
+disorders explicit, the outer one being that of the clauses through $A$. (4) The parameters of the
+clauses avoiding $A$, which carry no cavity term, are replaced by an arbitrary $t_0$. The crude
+bound (6.23) holds without any measurability or integrability hypothesis.
+\end{remark}
+
+\begin{lemma}[Exponential moments]\label{lem:sg-tal:diluted-exp-moments}
+  \lean{MeasureTheory.integrable_exp_mul_of_integrable_mul_exp, MeasureTheory.one_le_integral_exp_mul,
+    MeasureTheory.integral_exp_mul_le_one_add_mul_integral_mul_exp}
+  \leanok
+\talsource{Section~6.2, proof of Proposition~6.2.6}
+Let $S\ge0$ be a random variable and $c\in\mathbb R$. If $\mathrm ESe^{cS}<\infty$ then
+$\mathrm Ee^{cS}<\infty$; if moreover $c\ge0$ then $1\le\mathrm Ee^{cS}$; and
+$\mathrm Ee^{cS}\le1+c\,\mathrm ESe^{cS}$.
+\end{lemma}
+
+\begin{proof}
+$e^{cS}\le e^{|c|}+Se^{cS}$, and $e^x\le1+xe^x$ for all real $x$.
+\end{proof}
+
+\begin{lemma}[The induction hypothesis off the rare event]
+  \label{lem:sg-tal:diluted-off-rare-event}
+  \lean{SpinGlasses.integral_abs_cavity_ratio_le_of_propertyC,
+    SpinGlasses.integral_abs_cavity_ratio_le_indicator_add,
+    SpinGlasses.sum_sum_filter_mem_clause_eq, SpinGlasses.card_filter_exists_mem_clause_le}
+  \leanok
+  \uses{def:sg-tal:diluted-property-c, lem:sg-tal:diluted-lemma-6-2-4,
+    lem:sg-tal:diluted-decomposition, lem:sg-tal:diluted-lemma-6-2-5,
+    lem:sg-tal:diluted-crude-bound}
+\talsource{Section~6.2, (6.26)--(6.34) and the proof of Proposition~6.2.6}
+Assume $C(N-1,\gamma_0,B,B^*)$ with $B,B^*\ge0$, let $\lambda\binom{N-2}{p-1}\le\gamma_0$, and let
+$f,f'$ be as in Definition~\ref{def:sg-tal:diluted-property-c} for the site $i$. Fix a cavity
+disorder of the clauses through $i$ with $r$ terms whose bounds sum to $S_{\mathrm{tot}}$. If no
+term meets $K\setminus\{i\}$, then
+\[
+  \mathrm E_-\Big|\frac{\langle\mathrm{Av}f'\mathcal E\rangle_-}{\langle\mathrm{Av}f\mathcal
+  E\rangle_-}\Big|\le\frac{2Q(p-1)}{N-1}\big((|K|+(p-1)r)B+B^*\big)
+  e^{4S_{\mathrm{tot}}}S_{\mathrm{tot}};
+\]
+otherwise the left side is at most $Q$.
+\end{lemma}
+
+\begin{proof}
+Let $J$ be the set of sites $\ne i$ of the terms. By Lemma~6.2.4,
+$\mathrm{Av}f'\mathcal E$ changes sign under the swap at all of $J$, so by (6.31) it is half the sum
+of the increments $f'_v$, $v\in J$, each antisymmetric under the swap at $v$ (6.33) and bounded by
+$4QS_ve^{4S_{\mathrm{tot}}}\mathrm{Av}f\mathcal E$ (Lemma~6.2.5), where $S_v$ collects the terms
+through $v$. All these functions depend only on $K\cup J$. Property $C$ for the $N-1$ remaining
+sites bounds each $\mathrm E_-|\langle f'_v\rangle_-/\langle\mathrm{Av}f\mathcal E\rangle_-|$ by
+$(|K\cup J|B+B^*)4QS_ve^{4S_{\mathrm{tot}}}/(N-1)$. Conclude with $|J|\le(p-1)r$ and
+$\sum_{v\in J}S_v\le(p-1)S_{\mathrm{tot}}$, both by double counting: each term through $i$ has
+$p-1$ further sites. On the rare event use (6.23).
+\end{proof}
+
+\begin{proposition}[Talagrand Proposition~6.2.6]\label{prop:sg-tal:diluted-prop-6-2-6}
+  \lean{SpinGlasses.integral_abs_gibbs_ratio_le_of_propertyC,
+    ProbabilityTheory.lintegral_ofReal_affine_mul_prod_mul_sum_pi_poisson_infinitePi,
+    MeasureTheory.ofReal_integral_le_lintegral_ofReal}
+  \leanok
+  \uses{lem:sg-tal:diluted-off-rare-event, lem:sg-tal:diluted-cavity-form,
+    lem:sg-tal:diluted-rare-event, lem:sg-tal:diluted-compound-poisson,
+    lem:sg-tal:diluted-exp-moments}
+\talsource{Section~6.2, Proposition~6.2.6, (6.39)}
+Let $\theta$ be jointly measurable, $S$ measurable with $|\theta(t;\cdot)|\le S(t)$ and
+$\mathrm ESe^{4S}<\infty$. Assume $N\ge2$, $C(N-1,\gamma_0,B,B^*)$ with $B,B^*\ge0$, and
+$\lambda\binom{N-1}{p-1}\le\gamma\le\gamma_0$. For $f,f'$ as in
+Definition~\ref{def:sg-tal:diluted-property-c},
+\[
+  \mathrm E\Big|\frac{\langle f'\rangle}{\langle f\rangle}\Big|\le\frac{Q(p-1)}{N-1}
+  \Big(|K|\gamma+2\big(|K|B+B^*+(p-1)B(1+\gamma V)\big)\gamma Ue^{\gamma(V-1)}\Big).
+\]
+\end{proposition}
+
+\begin{proof}
+Remove the site $i$ and use the cavity form (Lemma~\ref{lem:sg-tal:diluted-cavity-form}). The
+rare event that a term through $i$ meets $K\setminus\{i\}$ has probability at most
+$|K|(p-1)\gamma/(N-1)$ (Lemma~\ref{lem:sg-tal:diluted-rare-event}), and there the inner expectation
+is at most $Q$. Off it, Lemma~\ref{lem:sg-tal:diluted-off-rare-event} gives a bound of the form
+$(a+br)\prod e^{4S_j}\sum S_j$, whose expectation over the compound Poisson disorder of the clauses
+through $i$ (total rate $\Lambda\le\gamma$) is $(a+b(1+\Lambda V))\Lambda Ue^{\Lambda(V-1)}$
+(Lemma~\ref{lem:sg-tal:diluted-compound-poisson}); this is monotone in $\Lambda$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-prop-6-2-6}
+(1) The book assumes $N\ge p+1$, $C(N-1,\gamma_0,B,B^*)$, $f,f'$ as in Definition~6.2.1 and
+$\gamma\le\gamma_0$. The Lean hypotheses not in the book are: joint measurability of $\theta$,
+measurability of the bound $S$ (the book's $S=\sup|\theta|$ is automatically measurable on
+$\{-1,1\}^p$, but not on a general spin space), and integrability of $Se^{4S}$ (the book's $U$
+appears in the bound; without integrability Lean's integral would be $0$). The book's moment
+conditions are exactly $U<\infty$, from which $V<\infty$ follows
+(Lemma~\ref{lem:sg-tal:diluted-exp-moments}). (2) $N\ge2$ replaces $N\ge p+1$: the per-clause model
+is defined for every $N$. $\gamma$ may be any upper bound of the mean number of terms through a
+site. (3) The Lean bound is sharper than (6.39): the term $p\gamma^2$ from the book's second rare
+event $\Omega_2$ is absent, because Lemma~6.2.5 is proved with $S_v$ collecting \emph{all} terms
+through $v$, so overlapping terms need no special treatment
+(Remark~\ref{rem:sg-tal:diluted-rare-event}); the Poisson expectation $\mathrm Er^2V^{r-1}=
+\gamma(1+\gamma V)e^{\gamma(V-1)}$ is evaluated in closed form instead of being bounded by a
+constant $\tilde K$; the denominators are $N-1$ (the book uses $1/(N-1)\le2/N$); and the step
+$e^{\gamma(V-1)}\le e^{4D}$ is left to the proof of Theorem~6.2.2. (4) All differences are listed
+here; the theorem is unconditional given its hypotheses.
+\end{remark}
+
+\begin{theorem}[Talagrand Theorem~6.2.2]\label{thm:sg-tal:diluted-thm-6-2-2}
+  \lean{SpinGlasses.exists_dilutedPropertyC, SpinGlasses.dilutedPropertyC_of_sixteen_mul_le_one,
+    SpinGlasses.dilutedPropertyC_succ, SpinGlasses.propertyC_step_bound,
+    SpinGlasses.dilutedPropertyC_of_le, SpinGlasses.dilutedPropertyC_of_neg}
+  \leanok
+  \uses{prop:sg-tal:diluted-prop-6-2-6, lem:sg-tal:diluted-crude-bound}
+\talsource{Section~6.2, Theorem~6.2.2, (6.10), (6.12), (6.40)--(6.41)}
+There is a constant $K_0$ depending only on $p$ and $\gamma_0$, namely
+$K_0=\max\big(1,4p\gamma_0(p(1+\gamma_0)+1)\big)$, such that for every spin space, every jointly
+measurable $\theta$ with a measurable bound $S$ satisfying $\mathrm ESe^{4S}<\infty$, and
+\[
+  16\gamma_0p\,\mathrm ESe^{4S}\le1,\tag{6.10}
+\]
+Property $C(N,\gamma_0,K_0,K_0)$ holds for every $N$.
+\end{theorem}
+
+\begin{proof}
+Induction on $N$ with $B=4p\gamma_0$ and $B^*=K_0$. For $N\le1$ the crude bound suffices because
+$B^*\ge1\ge N$. For $N\ge2$, Proposition~6.2.6 and (6.10) give the contraction: with
+$q=p-1$, $V\le1+4U$ (Lemma~\ref{lem:sg-tal:diluted-exp-moments}) and $16\gamma p U\le1$ one gets
+$\gamma(V-1)\le1/4$, hence $q\gamma Ue^{\gamma(V-1)}\le1/8$; together with
+$q B(1+\gamma V)\le B^*$ and $N\le2(N-1)$ the bound of Proposition~6.2.6 is at most
+$(|K|B+B^*)Q/N$. Finally $p\cdot4p\gamma_0(1+\gamma_0V)\le4p^2\gamma_0(1+\gamma_0)+p\gamma_0\le
+K_0$ by (6.10), so $K_0$ does not depend on the law of $\theta$. If $\gamma_0<0$ the property is
+vacuous.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-thm-6-2-2}
+(1) The book assumes $\gamma\le\gamma_0$ and (6.10). The Lean hypotheses beyond these are the
+measurability and integrability conditions of Proposition~6.2.6 (needed for a general spin space
+and for Lean's integral); $\gamma\le\gamma_0$ is part of Property $C$. The book's $\gamma_0>0$ is
+not assumed. (2) The hypotheses are those the proof uses; (6.10) is kept in the book's form.
+(3) The base case is $N\le1$ instead of $N=p$, since the per-clause model is defined for all $N$,
+and it uses $B^*\ge1$. The induction constants are $B=4p\gamma_0$ and $B^*=K_0$ instead of the
+book's $K_1=2p\gamma_0$ and $K_1^*=8p^2K_1\tilde K+2p^2\gamma_0^2$: the factor 2 comes from the
+denominators $N-1$, and $B^*$ no longer contains $p^2\gamma_0^2$ because $\Omega_2$ is not used.
+The book states $K_0=K_0(p,\gamma_0)$ without making the dependence of $\tilde K$ on the law of
+$\theta$ explicit; the Lean constant is explicit and uses (6.10) to remove that dependence.
+(4) In \texttt{exists\_dilutedPropertyC} the constant is quantified before the spin space, the law
+of $\theta$ and $N$. Not yet formalized: the corollary (6.7) and Proposition~6.2.7.
 \end{remark}

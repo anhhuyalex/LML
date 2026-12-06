@@ -1594,7 +1594,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/S
         ProbabilityTheory.abs_integral_pow_mul_le,
         SpinGlasses.abs_remainder_combination_le,
         SpinGlasses.abs_integral_overlap_sq_le_four,
-        SpinGlasses.sq_integral_overlap_sq_le,
+        MeasureTheory.sq_integral_le_integral_sq,
         SpinGlasses.aemeasurable_gibbs_overlap_sq,
         SpinGlasses.integral_gibbs_overlap_sq_sq_le,
         SpinGlasses.integral_sq_integral_pi_count_tilted_le,
@@ -4233,7 +4233,7 @@ Let $f$ be an energy on a nonempty finite set $\alpha$ with Gibbs weights $w(a)=
 
 \begin{lemma}[A replica entering only linearly integrates to zero]
 \label{lem:sg-tal:linear-vanishing}
-  \lean{SpinGlasses.insertNth_eq_update,
+  \lean{Fin.update_insertNth,
         SpinGlasses.sum_prod_weight_mul_linear_eq_zero}
   \leanok
 \talsource{``averaging $T_{\ell_1\ell_1'}\cdots T_{\ell_r\ell_r'}$ in $\boldsymbol\sigma^\ell$ would already be $0$''}
@@ -4435,7 +4435,7 @@ For $\xi_i^2=1$ put $R(a,b)=N^{-1}\sum_i\xi_i(a)\xi_i(b)$ and $J_k=\int(R(\sigma
         SpinGlasses.integral_overlap_right}
   \leanok
 \talsource{``using Jensen's inequality (1.23) to average in $\boldsymbol\sigma^2$ outside the power $2r$''}
-For every probability measure $\mu=G_f$ on a finite set, $(\int h\,d\mu)^{2k}\le\int h^{2k}d\mu$.  For two distinct replicas $\ell\ne\ell'$ of $\mu^{\otimes m}$ and any $H$, $\int H(\sigma^\ell,\sigma^{\ell'})\,d\mu^{\otimes m}=\iint H(a,b)\,d\mu(a)\,d\mu(b)$.  For $K=R-q$ one has $J_k=\iint K(a,b)^{2k}\,d\mu\,d\mu$ and $\int R(a,b)\,d\mu(b)=N^{-1}\sum_i\xi_i(a)\langle\xi_i\rangle$.
+For every probability measure $\mu=G_f$ on a finite set, $(\int h\,d\mu)^{2k}\le\int h^{2k}d\mu$ (the Lean statement holds for any probability measure and assumes only that $h^{2k}$ is integrable; if $h$ is not integrable, Lean's integral of $h$ is $0$ and the inequality is trivial).  For two distinct replicas $\ell\ne\ell'$ of $\mu^{\otimes m}$ and any $H$, $\int H(\sigma^\ell,\sigma^{\ell'})\,d\mu^{\otimes m}=\iint H(a,b)\,d\mu(a)\,d\mu(b)$.  For $K=R-q$ one has $J_k=\iint K(a,b)^{2k}\,d\mu\,d\mu$ and $\int R(a,b)\,d\mu(b)=N^{-1}\sum_i\xi_i(a)\langle\xi_i\rangle$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -5273,7 +5273,7 @@ For the SK system $e=\mathrm{skCavityDisorderEquiv}$ and $m_i=\langle\sigma_i\ra
         SpinGlasses.fixedPoint_eq_zero_of_field_zero}
   \leanok
 \talsource{Section~1.7, proof of Lemma~1.7.6: ``we can and do assume $h\ne0$, for otherwise $q=0$'' and the division by $q$ in the last display (the book gives no lower bound)}
-Let $4\beta^2<1$ and $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$.  If $h\ne0$ then $q\ge\bigl(\sinh(2|h|)/(\cosh2h+e^{1/2})\bigr)^2>0$, independently of $\beta$.  If $h=0$ then $q=0$.  Moreover $\tanh$ is $1$-Lipschitz.
+Let $4\beta^2\le1$ and $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$.  Then $q\ge\bigl(\sinh(2|h|)/(\cosh2h+e^{1/2})\bigr)^2$, independently of $\beta$; the bound is positive when $h\ne0$ (for $h=0$ it is $q\ge0$, so the Lean statement needs no hypothesis $h\ne0$).  If $4\beta^2<1$ and $h=0$ then $q=0$.  Moreover $\tanh$ is $1$-Lipschitz.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -6121,7 +6121,7 @@ $b(2)-4b(1)+3b(0)=\beta^2(1-4q+3\hat q)$, $b(1)-b(0)=\beta^2(q-\hat q)$.
         MeasureTheory.integral_tanh_pow_four_le_sq,
         SpinGlasses.qhat_le_of_fixedPoint,
         SpinGlasses.three_quarters_le_one_sub_beta_sq_mul,
-        SpinGlasses.dotProduct_div_sub_decomp}
+        dotProduct_centering}
   \leanok
 \talsource{Section~1.8, Eqs.~(1.246), (1.254), (1.260), (1.264)}
 (a) If the term of replica $3$ equals the term of replica $n+1$, then
@@ -6575,7 +6575,7 @@ x^2\Psi'(x)=s\sqrt x\;\mathbb E[\varphi\varphi'(Y)z]-\mathbb E\varphi(Y)^2=w\,\m
 \]
 by (a), i.e.\ $\Psi$ is strictly decreasing. For $s=0$, $\Psi(x)=\varphi(h)^2/x$ with $\varphi(h)\ne0$.
 \emph{Step 5 (part (c)).} $0\le\mathbb E\varphi^2\le B^2$, so $0\le\Psi(x)\le B^2/x\to0$.
-Formalized in \texttt{SpinGlasses/Talagrand/ForMathlib/Probability/Distributions/Gaussian/LatalaGuerra.lean}. The book's statement allows a random $h$ and conditions on it; the Lean statement has a deterministic $h$.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/LatalaGuerra.lean}. The book's statement allows a random $h$ and conditions on it; the Lean statement has a deterministic $h$.
 \end{proof}
 
 \begin{theorem}[Proposition~A.14.1 for $\tanh$, and the fixed-point residual]
@@ -11654,8 +11654,9 @@ $\log Z_N$, then applies the derivative theorem for the cumulant generating func
 These estimates hold for every real $\beta,h$, with no small-temperature assumption.
 Throughout this argument $N$ is fixed: it proves no convergence as $N\to\infty$ and no
 estimate uniform in $N$ that would by itself exchange the two limits.
-The factor $N^{-1}$ in Eq.~(1.410) uses $N>0$ and the counting-measure partition sum,
-so its $N\log2$ contribution is retained.
+The factor $N^{-1}$ in Eq.~(1.410) uses the counting-measure partition sum, so its $N\log2$
+contribution is retained. The book takes $N\ge1$; the Lean statement of~(1.410) has no hypothesis on
+$N$, because at $N=0$ both sides are $0$ under Lean's convention $0^{-1}=0$.
 \end{remark}
 
 \begin{theorem}[Convexity of the real-moment pressure and convergence of derivatives]\label{thm:sg-tal:replica-convexity}

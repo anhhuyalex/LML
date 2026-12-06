@@ -66,7 +66,6 @@ theorem exists_abs_sub_sub_shcherbinaTirozziAuxCavity_prod_last_le
     let J := shcherbinaTirozziAuxCavityMarked N M κ h r rBar t q ρ u
       (fun σ => ∏ z, σ (a z) (Fin.last N)) d
     ∀ d₀ : ℝ, Tendsto (deriv J) (𝓝[>] 0) (𝓝 d₀) → |J 1 - J 0 - d₀| ≤ K / ((N : ℝ) + 1) := by
-  classical
   obtain ⟨K, hK, hw⟩ :=
     exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_prod_last_le (R := R)
       I κ₀ h₀ D B_r B_diff hκ₀ hδ₀

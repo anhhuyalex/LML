@@ -258,8 +258,8 @@ theorem sk_cavity_tanh_gaussian_sub_le (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   obtain ⟨B, hBint, hBle, hBpt⟩ := hK₂ β hβ0 hββ₀ q hq N hN
   have hβ2 : β ^ 2 ≤ β₀ ^ 2 := pow_le_pow_left₀ hβ0 hββ₀ 2
-  have hβ4 : 4 * β ^ 2 < 1 := by linarith
-  have hqle : qmin ≤ q := fixedPoint_lower_bound hβ4 hq hh
+  have hβ4 : 4 * β ^ 2 ≤ 1 := by linarith
+  have hqle : qmin ≤ q := fixedPoint_lower_bound hβ4 hq
   have hqpos : 0 < q := lt_of_lt_of_le hqminpos hqle
   set c : ℝ := (Real.sqrt ((N : ℝ) + 1))⁻¹ with hc
   have hc2 : c ^ 2 = 1 / ((N : ℝ) + 1) := by

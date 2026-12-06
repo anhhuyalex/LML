@@ -25,7 +25,12 @@ exponential integrability set.
 
 Applying the general cumulant-generating function derivative quotient theorem yields:
 * Eq. (1.409): `(1 / t) * log 𝔼 Z_N^t → 𝔼 log Z_N` as `t → 0+`.
-* Eq. (1.410): `(1 / (N * t)) * log 𝔼 Z_N^t → (1 / N) * 𝔼 log Z_N` as `t → 0+` for `N > 0`.
+* Eq. (1.410): `(1 / (N * t)) * log 𝔼 Z_N^t → (1 / N) * 𝔼 log Z_N` as `t → 0+`.  The book has
+  `N ≥ 1`; the Lean statement holds for every `N`, both sides being `0` at `N = 0` since `0⁻¹ = 0`.
+
+The same exponential integrability shows that `t ↦ log 𝔼 Z_N^t` and `t ↦ N⁻¹ log 𝔼 Z_N^t` are
+convex on `ℝ` (`SpinGlasses.convexOn_log_integral_rpow_skPartition`,
+`SpinGlasses.convexOn_inv_mul_log_integral_rpow_skPartition`).
 -/
 
 @[expose] public section

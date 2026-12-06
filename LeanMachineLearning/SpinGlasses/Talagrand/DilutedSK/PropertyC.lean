@@ -9,6 +9,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 
 /-!
 # The diluted SK model: Property `C` and the induction step (Proposition 6.2.6)
@@ -29,13 +31,24 @@ averages enter only through the ratio `⟨f'⟩ / ⟨f⟩` of unnormalized integ
 
 ## Main declarations
 
-* `SpinGlasses.DilutedPropertyC`: Property `C(N, γ₀, B, B*)`, Definition 6.2.1.
+* `SpinGlasses.DilutedPropertyC`: Property `C(N, γ₀, B, B*)`, Definition 6.2.1;
+  `DilutedPropertyC.integral_abs_gibbs_ratio_le_of_finite` drops the measurability and
+  boundedness hypotheses on a finite spin space.
+* `SpinGlasses.abs_gibbs_ratio_le`, `SpinGlasses.integral_abs_gibbs_ratio_le`: the crude bound
+  (6.23), for any measure and without integrability hypotheses.
 * `SpinGlasses.integral_abs_gibbs_ratio_eq_cavity`: the cavity form (6.22) of `E |⟨f'⟩ / ⟨f⟩|`.
+* `SpinGlasses.integral_abs_cavity_ratio_le_of_propertyC`: the induction hypothesis applied off the
+  rare event, through Lemmas 6.2.4, 6.2.5 and the decomposition (6.31).
+* `SpinGlasses.integral_abs_gibbs_ratio_le_of_propertyC`: Proposition 6.2.6, without the book's
+  second rare event `Ω₂` and with the Poisson expectation `E r² V^{r - 1}` in closed form.
+
+The moment facts `E e^{4S} < ∞`, `1 ≤ E e^{4S} ≤ 1 + 4 E S e^{4S}` are model-free and live in
+`ForMathlib/MeasureTheory/Integral/MulExpMoment.lean`.
 
 ## References
 
 * [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Section 6.2,
-  Definition 6.2.1, Proposition 6.2.6.
+  Definition 6.2.1, (6.22)–(6.27), Proposition 6.2.6.
 -/
 
 @[expose] public section
@@ -75,44 +88,29 @@ def DilutedPropertyC (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure 
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
       (K.card * B + B') * Q / N
 
-section Moments
-
-variable {T : Type*} [MeasurableSpace T] {ν : Measure T} {Sθ : T → ℝ}
-
-/-- If `E S e^{4S} < ∞` then `E e^{4S} < ∞`, for a measurable `S ≥ 0`. -/
-theorem integrable_exp_four_mul (hSm : Measurable Sθ) (hS0 : ∀ t, 0 ≤ Sθ t)
-    [IsFiniteMeasure ν] (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) :
-    Integrable (fun t => exp (4 * Sθ t)) ν := by
-  refine (hU.add (integrable_const (exp 4))).mono'
-    (measurable_exp.comp (hSm.const_mul 4)).aestronglyMeasurable (ae_of_all _ fun t => ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), Pi.add_apply]
-  rcases le_total 1 (Sθ t) with h | h
-  · have := mul_le_mul_of_nonneg_right h (exp_pos (4 * Sθ t)).le
-    linarith [exp_pos 4]
-  · have : exp (4 * Sθ t) ≤ exp 4 := exp_le_exp.2 (by linarith)
-    linarith [mul_nonneg (hS0 t) (exp_pos (4 * Sθ t)).le]
-
-/-- `V = E e^{4S} ≥ 1` for `S ≥ 0`. -/
-theorem one_le_integral_exp_four_mul (hS0 : ∀ t, 0 ≤ Sθ t) [IsProbabilityMeasure ν]
-    (hV : Integrable (fun t => exp (4 * Sθ t)) ν) : 1 ≤ ∫ t, exp (4 * Sθ t) ∂ν := by
-  have h := integral_mono (integrable_const (1 : ℝ)) hV fun t => one_le_exp (by linarith [hS0 t])
-  simpa using h
-
-/-- `V ≤ 1 + 4 U`, where `V = E e^{4S}` and `U = E S e^{4S}` (from `e^x ≤ 1 + x e^x`). -/
-theorem integral_exp_four_mul_le [IsProbabilityMeasure ν]
-    (hV : Integrable (fun t => exp (4 * Sθ t)) ν)
-    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) :
-    ∫ t, exp (4 * Sθ t) ∂ν ≤ 1 + 4 * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν := by
-  have h := integral_mono hV ((integrable_const 1).add (hU.const_mul 4)) fun t => by
-    have := Real.exp_sub_exp_le_exp_mul_sub (4 * Sθ t) 0
-    simp only [exp_zero, sub_zero] at this
-    simp only [Pi.add_apply]
-    linarith
-  simp only [Pi.add_apply] at h
-  rwa [integral_add (integrable_const 1) (hU.const_mul 4), integral_const_mul,
-    integral_const, probReal_univ, one_smul] at h
-
-end Moments
+/-- **Property `C` on a finite spin space.** For a finite spin space with measurable singletons
+(Talagrand's `Σ_N^n`: Ising spins), every function of the configurations is measurable and
+bounded, so Property `C` applies to every pair `f ≥ 0`, `f'` as in Definition 6.2.1. -/
+theorem DilutedPropertyC.integral_abs_gibbs_ratio_le_of_finite [Finite X]
+    [MeasurableSingletonClass X] {p : ℕ} {θ : T → (Fin p → X) → ℝ} {ν : Measure T}
+    {η : Measure X} {N : ℕ} {γ₀ B B' : ℝ} (h : DilutedPropertyC.{u, v} p θ ν η N γ₀ B B')
+    {ι : Type u} [Fintype ι] [LinearOrder ι] (hN : Fintype.card ι = N) {κ : Type v} [Fintype κ]
+    [DecidableEq κ] (lam : ℝ≥0) (hlam : (lam : ℝ) * (N - 1).choose (p - 1) ≤ γ₀) (K : Finset ι)
+    (i : ι) (a b : κ) {f f' : (ι → κ → X) → ℝ} {Q : ℝ} (hQ : 0 ≤ Q) (hf0 : ∀ σ, 0 ≤ f σ)
+    (hfK : ∀ σ σ', (∀ j ∈ K, σ j = σ' j) → f σ = f σ')
+    (hf'K : ∀ σ σ', (∀ j ∈ K, σ j = σ' j) → f' σ = f' σ')
+    (hf'i : ∀ σ, f' (Function.update σ i (σ i ∘ Equiv.swap a b)) = -f' σ)
+    (hf' : ∀ σ, |f' σ| ≤ Q * f σ) :
+    ∫ ω, |(∫ σ, f' σ * exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
+          fun j => σ j l) ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η) /
+        ∫ σ, f σ * exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
+          fun j => σ j l) ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η|
+      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
+        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      (K.card * B + B') * Q / N := by
+  obtain ⟨M, hM⟩ := (Set.finite_range f).bddAbove
+  exact h ι hN κ lam hlam K i a b hQ (measurable_of_countable f) ⟨M, fun σ => hM ⟨σ, rfl⟩⟩ hf0
+    (measurable_of_countable f') hfK hf'K hf'i hf'
 
 section Integrability
 
@@ -138,27 +136,24 @@ theorem integrable_mul_exp_sum_dilutedEnergy (p : ℕ) {θ : T → (Fin p → X)
     (by simp [s])
 
 omit [MeasurableSpace T] in
-/-- **The crude bound (6.23).** If `|f'| ≤ Q f` with `f ≥ 0` bounded, then `|⟨f'⟩ / ⟨f⟩| ≤ Q` for
-every disorder. -/
-theorem abs_gibbs_ratio_le (p : ℕ) {θ : T → (Fin p → X) → ℝ} (hθm : ∀ t, Measurable (θ t))
-    {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t) (μ : Measure (ι → κ → X)) [IsFiniteMeasure μ]
+/-- **The crude bound (6.23).** If `|f'| ≤ Q f` with `Q ≥ 0`, then `|⟨f'⟩ / ⟨f⟩| ≤ Q` for every
+disorder and every measure on the configurations. No measurability, boundedness or integrability
+is needed: if `f ℰ` is not integrable, its integral is `0` and so is the ratio. -/
+theorem abs_gibbs_ratio_le (p : ℕ) (θ : T → (Fin p → X) → ℝ) (μ : Measure (ι → κ → X))
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    {f f' : (ι → κ → X) → ℝ} {Q M : ℝ} (hQ : 0 ≤ Q) (hfm : Measurable f)
-    (hfb : ∀ σ, |f σ| ≤ M) (hf' : ∀ σ, |f' σ| ≤ Q * f σ) :
+    {f f' : (ι → κ → X) → ℝ} {Q : ℝ} (hQ : 0 ≤ Q) (hf' : ∀ σ, |f' σ| ≤ Q * f σ) :
     |(∫ σ, f' σ * exp (∑ l, dilutedEnergy p θ r t fun j => σ j l) ∂μ) /
-      ∫ σ, f σ * exp (∑ l, dilutedEnergy p θ r t fun j => σ j l) ∂μ| ≤ Q := by
-  refine abs_integral_div_integral_le hQ (integrable_mul_exp_sum_dilutedEnergy p hθm hθ _ _ μ
-    hfm.aestronglyMeasurable measurable_id hfb) fun σ => ?_
-  rw [abs_mul, abs_of_pos (exp_pos _), ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (hf' σ) (exp_pos _).le
+      ∫ σ, f σ * exp (∑ l, dilutedEnergy p θ r t fun j => σ j l) ∂μ| ≤ Q :=
+  abs_integral_div_integral_le hQ fun σ => by
+    rw [abs_mul, abs_of_pos (exp_pos _), ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (hf' σ) (exp_pos _).le
 
 /-- The ratio `|⟨f'⟩ / ⟨f⟩|` is an integrable function of the disorder, bounded by `Q`. -/
 theorem integrable_abs_gibbs_ratio (p : ℕ) {θ : T → (Fin p → X) → ℝ}
-    (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    (hθm : Measurable (Function.uncurry θ))
     (P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T))) [IsFiniteMeasure P]
-    (μ : Measure (ι → κ → X)) [IsFiniteMeasure μ] {f f' : (ι → κ → X) → ℝ} {Q M : ℝ}
-    (hQ : 0 ≤ Q) (hfm : Measurable f) (hf'm : Measurable f') (hfb : ∀ σ, |f σ| ≤ M)
-    (hf' : ∀ σ, |f' σ| ≤ Q * f σ) :
+    (μ : Measure (ι → κ → X)) [SFinite μ] {f f' : (ι → κ → X) → ℝ} {Q : ℝ}
+    (hQ : 0 ≤ Q) (hfm : Measurable f) (hf'm : Measurable f') (hf' : ∀ σ, |f' σ| ≤ Q * f σ) :
     Integrable (fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
       |(∫ σ, f' σ * exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
           fun j => σ j l) ∂μ) /
@@ -169,22 +164,19 @@ theorem integrable_abs_gibbs_ratio (p : ℕ) {θ : T → (Fin p → X) → ℝ}
       (measurable_integral_mul_exp_dilutedEnergy p hθm hfm μ))).aestronglyMeasurable)
     (ae_of_all _ fun ω => by
       rw [Real.norm_eq_abs, abs_abs]
-      exact abs_gibbs_ratio_le p (fun t => hθm.comp measurable_prodMk_left) hθ μ _ _ hQ hfm hfb
-        hf')
+      exact abs_gibbs_ratio_le p θ μ _ _ hQ hf')
 
 /-- **The crude bound (6.23) in expectation:** `E |⟨f'⟩ / ⟨f⟩| ≤ Q`. -/
-theorem integral_abs_gibbs_ratio_le (p : ℕ) {θ : T → (Fin p → X) → ℝ}
-    (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+theorem integral_abs_gibbs_ratio_le (p : ℕ) (θ : T → (Fin p → X) → ℝ)
     (P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T))) [IsProbabilityMeasure P]
-    (μ : Measure (ι → κ → X)) [IsFiniteMeasure μ] {f f' : (ι → κ → X) → ℝ} {Q M : ℝ}
-    (hQ : 0 ≤ Q) (hfm : Measurable f) (hfb : ∀ σ, |f σ| ≤ M) (hf' : ∀ σ, |f' σ| ≤ Q * f σ) :
+    (μ : Measure (ι → κ → X)) {f f' : (ι → κ → X) → ℝ} {Q : ℝ}
+    (hQ : 0 ≤ Q) (hf' : ∀ σ, |f' σ| ≤ Q * f σ) :
     ∫ ω, |(∫ σ, f' σ * exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
           fun j => σ j l) ∂μ) /
         ∫ σ, f σ * exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
           fun j => σ j l) ∂μ| ∂P ≤ Q :=
   (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const Q)
-    (ae_of_all _ fun ω => abs_gibbs_ratio_le p (fun t => hθm.comp measurable_prodMk_left) hθ μ _ _
-      hQ hfm hfb hf')).trans (by simp)
+    (ae_of_all _ fun ω => abs_gibbs_ratio_le p θ μ _ _ hQ hf')).trans (by simp)
 
 end Integrability
 
@@ -286,8 +278,8 @@ theorem integral_abs_gibbs_ratio_eq_cavity (p : ℕ) {θ : T → (Fin p → X) �
   have hf'b : ∀ σ, |f' σ| ≤ Q * M := fun σ =>
     (hf' σ).trans (mul_le_mul_of_nonneg_left ((le_abs_self _).trans (hfb σ)) hQ)
   set μ := Measure.pi fun _ : ι => Measure.pi fun _ : κ => η
-  have hint := integrable_abs_gibbs_ratio p hθm hθ (Measure.pi fun _ =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) μ hQ hfm hf'm hfb hf'
+  have hint := integrable_abs_gibbs_ratio p hθm (Measure.pi fun _ =>
+    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) μ hQ hfm hf'm hf'
   rw [integral_pi_clause_eq_integral_integral p A _ hint]
   refine integral_congr_ae (ae_of_all _ fun ω₁ => integral_congr_ae (ae_of_all _ fun ω₀ => ?_))
   simp only
@@ -300,24 +292,35 @@ section Combinatorics
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- A clause through `i` contains `p - 1` other sites, so summing over the sites `v ≠ i` the
-weights of the clauses through `v` counts each clause through `i` exactly `p - 1` times. -/
-theorem sum_sum_filter_mem_clause_le (p : ℕ) (i : ι) {x : {I : Finset ι // I.card = p} → ℝ}
-    (hx : ∀ I, x I ≠ 0 → i ∈ I.1) :
-    ∑ v : {j // j ∉ ({i} : Finset ι)}, ∑ I with v.1 ∈ I.1, x I ≤ (p - 1 : ℕ) * ∑ I, x I := by
+/-- **Double counting through the site `i`.** A clause through `i` contains `p - 1` other sites, so
+summing over the sites `v ≠ i` the weights of the clauses through `v` counts each clause through
+`i` exactly `p - 1` times. -/
+theorem sum_sum_filter_mem_clause_eq {M : Type*} [AddCommMonoid M] (p : ℕ) (i : ι)
+    {x : {I : Finset ι // I.card = p} → M} (hx : ∀ I, x I ≠ 0 → i ∈ I.1) :
+    ∑ v : {j // j ∉ ({i} : Finset ι)}, ∑ I with v.1 ∈ I.1, x I = (p - 1) • ∑ I, x I := by
   rw [sum_comm' (t' := univ) (s' := fun I => {v : {j // j ∉ ({i} : Finset ι)} | v.1 ∈ I.1})
-    (by intro v I; simp), mul_sum]
-  refine sum_le_sum fun I _ => ?_
-  rw [sum_const, nsmul_eq_mul]
+    (by intro v I; simp), smul_sum]
+  refine sum_congr rfl fun I _ => ?_
+  rw [sum_const]
   by_cases h : x I = 0
   · simp [h]
-  have hcard : #{v : {j // j ∉ ({i} : Finset ι)} | v.1 ∈ I.1} = p - 1 := by
-    rw [← card_map (Function.Embedding.subtype _)]
-    have hmap : ({v : {j // j ∉ ({i} : Finset ι)} | v.1 ∈ I.1} : Finset _).map
-        (Function.Embedding.subtype _) = I.1.erase i := by
-      ext j; simp [and_comm]
-    rw [hmap, card_erase_of_mem (hx I h), I.2]
-  rw [hcard]
+  congr 1
+  rw [← card_map (Function.Embedding.subtype _)]
+  have hmap : ({v : {j // j ∉ ({i} : Finset ι)} | v.1 ∈ I.1} : Finset _).map
+      (Function.Embedding.subtype _) = I.1.erase i := by
+    ext j; simp [and_comm]
+  rw [hmap, card_erase_of_mem (hx I h), I.2]
+
+/-- If every clause carrying a term passes through `i`, at most `(p - 1) r` sites `v ≠ i` lie in
+a clause carrying a term, where `r` is the number of terms. -/
+theorem card_filter_exists_mem_clause_le (p : ℕ) (i : ι) {r : {I : Finset ι // I.card = p} → ℕ}
+    (hr : ∀ I, r I ≠ 0 → i ∈ I.1) :
+    #{v : {j // j ∉ ({i} : Finset ι)} | ∃ I, r I ≠ 0 ∧ v.1 ∈ I.1} ≤ (p - 1) * ∑ I, r I := by
+  rw [← smul_eq_mul, ← sum_sum_filter_mem_clause_eq p i hr, card_eq_sum_ones]
+  refine (sum_le_sum fun v hv => ?_).trans (sum_le_sum_of_subset (subset_univ _))
+  obtain ⟨I, hI, hvI⟩ := (mem_filter.1 hv).2
+  exact (Nat.one_le_iff_ne_zero.2 hI).trans
+    (single_le_sum (fun _ _ => Nat.zero_le _) (mem_filter.2 ⟨mem_univ I, hvI⟩))
 
 end Combinatorics
 
@@ -386,12 +389,12 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   -- the cavity averages `Av (f' ℰ)` and `Av (f ℰ)`
   set F' : ({j // j ∉ A} → κ → X) → ℝ := fun ρ => ∫ τ, f' (e.symm (ρ, τ)) * Ec (e.symm (ρ, τ)) ∂μτ
   set F : ({j // j ∉ A} → κ → X) → ℝ := fun ρ => ∫ τ, f (e.symm (ρ, τ)) * Ec (e.symm (ρ, τ)) ∂μτ
-  have hFm : Measurable F := (StronglyMeasurable.integral_prod_right'
-    (f := fun z => f (e.symm z) * Ec (e.symm z)) ((hfm.comp he).mul
-      (hEcm.comp he)).stronglyMeasurable).measurable
-  have hF'm : Measurable F' := (StronglyMeasurable.integral_prod_right'
-    (f := fun z => f' (e.symm z) * Ec (e.symm z)) ((hf'm.comp he).mul
-      (hEcm.comp he)).stronglyMeasurable).measurable
+  have hAvm : ∀ {g : (ι → κ → X) → ℝ}, Measurable g →
+      Measurable fun ρ => ∫ τ, g (e.symm (ρ, τ)) * Ec (e.symm (ρ, τ)) ∂μτ := fun {g} hg =>
+    (StronglyMeasurable.integral_prod_right' (f := fun z => g (e.symm z) * Ec (e.symm z))
+      ((hg.comp he).mul (hEcm.comp he)).stronglyMeasurable).measurable
+  have hFm : Measurable F := hAvm hfm
+  have hF'm : Measurable F' := hAvm hf'm
   have hF0 : ∀ ρ, 0 ≤ F ρ := fun ρ => integral_nonneg fun τ => mul_nonneg (hf0 _) (hEc0 _).le
   have hFb : ∀ ρ, F ρ ≤ M * exp (Fintype.card κ * s) := fun ρ => by
     refine (integral_mono_of_nonneg (ae_of_all _ fun τ => mul_nonneg (hf0 _) (hEc0 _).le)
@@ -403,7 +406,7 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
       (ae_of_all _ fun τ => by rw [Real.norm_eq_abs, abs_of_nonneg (hf0 _)]; exact hfb _)
   -- the sites of the cavity clauses, other than `i`
   set J : Finset {j // j ∉ A} := {j | ∃ I, rc I ≠ 0 ∧ j.1 ∈ I.1}
-  set K' : Finset {j // j ∉ A} := {j | j.1 ∈ K}
+  set K' : Finset {j // j ∉ A} := K.subtype (· ∉ A)
   have hJK : ∀ j ∈ J, j.1 ∉ K := fun j hj hjK => by
     obtain ⟨I, hI, hjI⟩ := (mem_filter.1 hj).2
     exact disjoint_left.1 (hrc I hI).2 (mem_erase.2 ⟨fun h => j.2 (by simp [A, h]), hjI⟩) hjK
@@ -459,7 +462,7 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
         piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => κ → X) _ ρ' τ ⟨j, hjA⟩]
       refine hρ _ ?_
       rcases hj with hjK | ⟨I, hI, hjI⟩
-      · exact mem_union_left _ (mem_filter.2 ⟨mem_univ _, hjK⟩)
+      · exact mem_union_left _ (mem_subtype.2 hjK)
       · exact mem_union_right _ (mem_filter.2 ⟨mem_univ _, I, hI, hjI⟩)
     · simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, not_not.1 hjA]
   have hEcK : ∀ ρ ρ' τ, (∀ j ∈ K' ∪ J, ρ j = ρ' j) → Ec (e.symm (ρ, τ)) = Ec (e.symm (ρ', τ)) :=
@@ -469,14 +472,14 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
       funext l
       exact dilutedEnergy_congr_spin p θ rc tc fun I hI j hj =>
         congrFun (hglue ρ ρ' τ hρ j (Or.inr ⟨I, hI, hj⟩)) l
-  have hF'K : ∀ ρ ρ', (∀ j ∈ K' ∪ J, ρ j = ρ' j) → F' ρ = F' ρ' := fun ρ ρ' hρ =>
+  have hAvK : ∀ {g : (ι → κ → X) → ℝ}, (∀ σ σ', (∀ j ∈ K, σ j = σ' j) → g σ = g σ') →
+      ∀ ρ ρ', (∀ j ∈ K' ∪ J, ρ j = ρ' j) → ∫ τ, g (e.symm (ρ, τ)) * Ec (e.symm (ρ, τ)) ∂μτ =
+        ∫ τ, g (e.symm (ρ', τ)) * Ec (e.symm (ρ', τ)) ∂μτ := fun {g} hgK ρ ρ' hρ =>
     integral_congr_ae (ae_of_all _ fun τ => by
       simp only
-      rw [hf'K _ _ fun j hj => hglue ρ ρ' τ hρ j (Or.inl hj), hEcK ρ ρ' τ hρ])
-  have hFK : ∀ ρ ρ', (∀ j ∈ K' ∪ J, ρ j = ρ' j) → F ρ = F ρ' := fun ρ ρ' hρ =>
-    integral_congr_ae (ae_of_all _ fun τ => by
-      simp only
-      rw [hfK _ _ fun j hj => hglue ρ ρ' τ hρ j (Or.inl hj), hEcK ρ ρ' τ hρ])
+      rw [hgK _ _ fun j hj => hglue ρ ρ' τ hρ j (Or.inl hj), hEcK ρ ρ' τ hρ])
+  have hF'K : ∀ ρ ρ', (∀ j ∈ K' ∪ J, ρ j = ρ' j) → F' ρ = F' ρ' := hAvK hf'K
+  have hFK : ∀ ρ ρ', (∀ j ∈ K' ∪ J, ρ j = ρ' j) → F ρ = F ρ' := hAvK hfK
   have hpw : ∀ (S : Finset {j // j ∉ A}) (ρ ρ' : {j // j ∉ A} → κ → X),
       (∀ j ∈ K' ∪ J, ρ j = ρ' j) → ∀ j ∈ K' ∪ J,
       S.piecewise (fun j => ρ j ∘ Equiv.swap a b) ρ j =
@@ -501,8 +504,6 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
     simp only [hw]
     exact integrable_mul_exp_sum_dilutedEnergy p hθm' hθ _ _ μρ hg.aestronglyMeasurable
       measurable_id hgb
-  have hFabs : ∀ ρ, |F ρ| ≤ M * exp (Fintype.card κ * s) := fun ρ => by
-    rw [abs_of_nonneg (hF0 ρ)]; exact hFb ρ
   have hFvabs : ∀ v ∈ J, ∀ ρ, |Fv v ρ| ≤ 4 * Q * Sv v * exp (4 * s) *
       (M * exp (Fintype.card κ * s)) := fun v hv ρ =>
     (hFvb v hv ρ).trans (mul_le_mul_of_nonneg_left (hFb ρ) (hQv0 v))
@@ -512,7 +513,7 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   -- each ratio is bounded, hence integrable in the disorder
   have hratio : ∀ v ∈ J, ∀ ω₀, |(∫ ρ, Fv v ρ * w ω₀ ρ ∂μρ) / ∫ ρ, F ρ * w ω₀ ρ ∂μρ| ≤
       4 * Q * Sv v * exp (4 * s) := fun v hv ω₀ =>
-    abs_integral_div_integral_le (hQv0 v) (hwint ω₀ hFm hFabs) fun ρ => by
+    abs_integral_div_integral_le (hQv0 v) fun ρ => by
       have hw0 : 0 < w ω₀ ρ := by rw [hw]; exact exp_pos _
       rw [abs_mul, abs_of_pos hw0, ← mul_assoc]
       exact mul_le_mul_of_nonneg_right (hFvb v hv ρ) hw0.le
@@ -542,29 +543,14 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
       exact h
   -- counting
   have hsumS : ∑ v ∈ J, Sv v ≤ (p - 1 : ℕ) * s := by
-    refine (sum_le_univ_sum_of_nonneg fun v => hSv0 v).trans ?_
+    refine (sum_le_univ_sum_of_nonneg fun v => hSv0 v).trans_eq ?_
     simp only [hSv]
-    refine sum_sum_filter_mem_clause_le p i fun I hI => (hrc I fun h => hI ?_).1
+    rw [sum_sum_filter_mem_clause_eq p i fun I hI => (hrc I fun h => hI ?_).1, nsmul_eq_mul]
     simp [h]
-  have hcardJ : (J.card : ℝ) ≤ (p - 1 : ℕ) * ∑ I, (rc I : ℝ) := by
-    refine le_trans ?_ (sum_sum_filter_mem_clause_le p i (x := fun I => (rc I : ℝ))
-      fun I hI => (hrc I fun h => hI (by simp [h])).1)
-    rw [card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
-    refine (sum_le_sum fun v hv => ?_).trans (sum_le_univ_sum_of_nonneg fun v =>
-      sum_nonneg fun I _ => Nat.cast_nonneg _)
-    obtain ⟨I, hI, hvI⟩ := (mem_filter.1 hv).2
-    exact le_trans (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hI)
-      (single_le_sum (f := fun I => (rc I : ℝ)) (fun I _ => Nat.cast_nonneg _)
-        (mem_filter.2 ⟨mem_univ I, hvI⟩))
-  have hcardK' : K'.card ≤ K.card := by
-    rw [← card_map (Function.Embedding.subtype _)]
-    refine card_le_card fun j hj => ?_
-    obtain ⟨x, hx, rfl⟩ := mem_map.1 hj
-    exact (mem_filter.1 hx).2
   have hcardKJ : ((K' ∪ J).card : ℝ) ≤ K.card + (p - 1 : ℕ) * ∑ I, (rc I : ℝ) := by
-    have h : ((K' ∪ J).card : ℝ) ≤ K'.card + J.card := by exact_mod_cast card_union_le _ _
-    have h' : (K'.card : ℝ) ≤ K.card := by exact_mod_cast hcardK'
-    linarith
+    have hJ := card_filter_exists_mem_clause_le p i fun I hI => (hrc I hI).1
+    have hK' : K'.card ≤ K.card := by rw [card_subtype]; exact card_filter_le _ _
+    exact_mod_cast (card_union_le _ _).trans (add_le_add hK' hJ)
   set c := ((K.card + (p - 1 : ℕ) * ∑ I, (rc I : ℝ)) * B + B')
   have hc : 0 ≤ c := add_nonneg (mul_nonneg (add_nonneg (Nat.cast_nonneg _) (mul_nonneg
     (Nat.cast_nonneg _) (sum_nonneg fun I _ => Nat.cast_nonneg _))) hB) hB'
@@ -590,14 +576,6 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
           (mul_nonneg (mul_nonneg (mul_nonneg hc (by norm_num)) hQ) (exp_pos _).le) hD))
           two_pos.le
     _ = _ := by ring
-
-/-- Sums over the clauses meeting `A` of a function vanishing on the clauses avoiding `A`. -/
-theorem sum_dite_disjoint {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ} (A : Finset ι)
-    (φ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℝ) :
-    ∑ I, (if h : Disjoint I.1 A then 0 else φ ⟨I, h⟩) = ∑ C, φ C := by
-  rw [← Fintype.sum_subtype_add_sum_subtype (fun I : {I : Finset ι // I.card = p} =>
-    Disjoint I.1 A), sum_eq_zero fun I _ => dite_eq_left I.2, zero_add]
-  exact sum_congr rfl fun C _ => dite_eq_right C.2
 
 /-- **Proposition 6.2.6, for a fixed disorder of the clauses through `i`.** On Talagrand's rare
 event `Ω` (some cavity term meets another site of `K`) the inner expectation is at most `Q`; off
@@ -668,7 +646,7 @@ theorem integral_abs_cavity_ratio_le_indicator_add (p : ℕ) {θ : T → (Fin p 
     simp only
     rw [← integral_mul_exp_dilutedEnergy_glue_eq_cavity p hθm' hθ η {i} t₀ ω₀ ω₁ hf'm hf'b,
       ← integral_mul_exp_dilutedEnergy_glue_eq_cavity p hθm' hθ η {i} t₀ ω₀ ω₁ hfm hfabs]
-    exact abs_gibbs_ratio_le p hθm' hθ _ _ _ hQ hfm hfabs hf'
+    exact abs_gibbs_ratio_le p θ _ _ _ hQ hf'
   · -- off the rare event: Property `C` for the cavity system
     simp only [Set.indicator_apply, Set.mem_ofPred_eq, hΩ, ↓reduceIte, zero_add]
     have hrc : ∀ I, (if h : Disjoint I.1 {i} then 0 else (ω₁ ⟨I, h⟩).1) ≠ 0 →
@@ -683,13 +661,15 @@ theorem integral_abs_cavity_ratio_le_indicator_add (p : ℕ) {θ : T → (Fin p 
       hfm hfb hf0 hf'm hfK hf'K hf'i hf' _ _ hrc).trans_eq ?_
     have hR : ∑ I, (((if h : Disjoint I.1 {i} then 0 else (ω₁ ⟨I, h⟩).1 : ℕ)) : ℝ) =
         ∑ C, ((ω₁ C).1 : ℝ) := by
-      rw [← sum_dite_disjoint {i}]
-      exact sum_congr rfl fun I _ => by split_ifs <;> simp
+      rw [← Fintype.sum_dite_eq_sum_subtype (fun I : {I : Finset ι // I.card = p} =>
+        ¬ Disjoint I.1 {i}) fun C => ((ω₁ C).1 : ℝ)]
+      exact sum_congr rfl fun I _ => by split_ifs <;> simp_all
     have hS : ∑ I, ∑ k ∈ range (if h : Disjoint I.1 {i} then 0 else (ω₁ ⟨I, h⟩).1),
         Sθ ((if h : Disjoint I.1 {i} then t₀ else (ω₁ ⟨I, h⟩).2) k) =
         ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k) := by
-      rw [← sum_dite_disjoint {i}]
-      exact sum_congr rfl fun I _ => by split_ifs <;> simp
+      rw [← Fintype.sum_dite_eq_sum_subtype (fun I : {I : Finset ι // I.card = p} =>
+        ¬ Disjoint I.1 {i}) fun C => ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)]
+      exact sum_congr rfl fun I _ => by split_ifs <;> simp_all
     have hE : exp (4 * ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)) =
         ∏ C, ∏ k ∈ range (ω₁ C).1, exp (4 * Sθ ((ω₁ C).2 k)) := by
       rw [mul_sum, exp_sum]
@@ -738,7 +718,7 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   have hfabs : ∀ σ, |f σ| ≤ M := fun σ => by rw [abs_of_nonneg (hf0 σ)]; exact hfb σ
   have hγ0 : 0 ≤ γ := le_trans (by positivity) hγ
   have hhm : Measurable fun t => exp (4 * Sθ t) := measurable_exp.comp (hSm.const_mul 4)
-  have hVi := integrable_exp_four_mul hSm hS0 hU
+  have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 4 hU
   have hUi : Integrable (fun t => exp (4 * Sθ t) * Sθ t) ν := by
     simp_rw [mul_comm (exp _)]; exact hU
   set U := ∫ t, Sθ t * exp (4 * Sθ t) ∂ν with hUdef
@@ -746,7 +726,7 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   have hUU : ∫ t, exp (4 * Sθ t) * Sθ t ∂ν = U :=
     integral_congr_ae (ae_of_all _ fun t => mul_comm _ _)
   have hU0 : 0 ≤ U := integral_nonneg fun t => mul_nonneg (hS0 t) (exp_pos _).le
-  have hV1 : 1 ≤ V := one_le_integral_exp_four_mul hS0 hVi
+  have hV1 : 1 ≤ V := one_le_integral_exp_mul (by norm_num) (ae_of_all _ hS0) hVi
   have hlam' : (lam : ℝ) * (Fintype.card ι - 1 - 1).choose (p - 1) ≤ γ₀ :=
     le_trans (mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.choose_le_choose _ (Nat.sub_le _ _))
       lam.2) (hγ.trans hγ₀)
@@ -792,17 +772,10 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   set Λ : ℝ := ((∑ _C : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {i}}, lam : ℝ≥0) : ℝ)
   have hΛ : Λ ≤ γ := by
     refine le_trans ?_ hγ
-    have hcard : Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {i}} =
-        #{I : {I : Finset ι // I.card = p} | ({i} : Finset ι) ⊆ I.1} := by
-      rw [Fintype.card_subtype]
-      congr 1; ext I; simp [disjoint_singleton_right]
-    have h := card_filter_subset_clause_le p ({i} : Finset ι)
-    rw [card_singleton, ← hcard] at h
-    have h' : (Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {i}} : ℝ) ≤
-        ((Fintype.card ι - 1).choose (p - 1) : ℕ) := by exact_mod_cast h
     simp only [Λ, NNReal.coe_sum, sum_const, card_univ, nsmul_eq_mul]
     rw [mul_comm]
-    exact mul_le_mul_of_nonneg_left h' lam.2
+    exact mul_le_mul_of_nonneg_left (by exact_mod_cast card_clause_not_disjoint_singleton_le p i)
+      lam.2
   have hΛ0 : 0 ≤ Λ := NNReal.coe_nonneg _
   -- the rare event
   have hP : Pm Ω₁ ≤ ENNReal.ofReal (K.card * q * γ / D) := by

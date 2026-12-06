@@ -33,8 +33,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalIntegralD
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LinearODEScalar
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.NegQuadraticBound
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SaddleEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
@@ -81,6 +81,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBoun
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.FiniteExponentialPenalty
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HyperbolicCauchySchwarz
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshSqrt
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshTaylor
@@ -185,6 +186,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralE
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSemidef
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiDisjointSupports
@@ -257,6 +259,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LatalaGuerra
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
@@ -769,7 +772,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLo
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKOldSpinCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKTAPEquation
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKTAPUniform
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LatalaGuerra
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKGuerraBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
@@ -987,7 +989,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathGibb
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathIBP
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathNoAux
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HyperbolicCauchySchwarz
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Maximizers.Replacement
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Maximizers.Structure
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Algebra

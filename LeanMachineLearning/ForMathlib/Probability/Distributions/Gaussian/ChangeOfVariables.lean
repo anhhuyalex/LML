@@ -21,6 +21,8 @@ Affine substitutions and exponential tilts of the real Gaussian law `gaussianRea
 * **Rescaling.** The substitution `t = √a z` turns a standard Gaussian expectation into a Lebesgue
   integral (`integral_gaussianReal_eq_sqrt_mul_integral`); this is the change of variable in
   Talagrand's proof of Lemma 4.1.2.
+* **Centered rescaling.** `N(0, v)` is the image of `N(0, 1)` under `y ↦ √v * y`
+  (`ProbabilityTheory.gaussianReal_zero_eq_map_sqrt_mul`).
 * **Sign symmetry.** A centered Gaussian integral of `F (a z)` depends only on `|a|`
   (`ProbabilityTheory.integral_gaussianReal_abs_mul`), and a nondegenerate centered Gaussian gives
   the half-line `[0, ∞)` mass `1 / 2` (`ProbabilityTheory.gaussianReal_Ici_zero`).
@@ -136,6 +138,14 @@ theorem gaussianReal_Ici_zero {v : NNReal} (hv : v ≠ 0) :
       = 2⁻¹ * (2 * gaussianReal 0 v (Set.Ici 0)) := by
         rw [← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
     _ = 2⁻¹ := by rw [h1, mul_one]
+
+/-- **A centered Gaussian is a rescaled standard Gaussian:** `N(0, v)` is the image of `N(0, 1)`
+under `y ↦ √v * y`. -/
+theorem gaussianReal_zero_eq_map_sqrt_mul (v : ℝ≥0) :
+    gaussianReal 0 v = (gaussianReal 0 1).map (fun y : ℝ => Real.sqrt v * y) := by
+  rw [gaussianReal_map_const_mul, mul_zero, mul_one]
+  congr 1
+  exact NNReal.eq (Real.sq_sqrt v.coe_nonneg).symm
 
 end ProbabilityTheory
 

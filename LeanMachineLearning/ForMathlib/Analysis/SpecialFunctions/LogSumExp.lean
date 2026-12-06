@@ -52,11 +52,10 @@ theorem abs_log_sum_exp_sub_le (h u v : α → ℝ) :
 /-- `|log ∑ₐ exp (wₐ + hₐ)| ≤ |log ∑ₐ exp hₐ| + ∑ₐ |wₐ|`. -/
 theorem abs_log_sum_exp_le (h w : α → ℝ) :
     |Real.log (∑ a, Real.exp (w a + h a))| ≤ |Real.log (∑ a, Real.exp (h a))| + ∑ a, |w a| := by
-  have := abs_log_sum_exp_sub_le h w (fun _ => 0)
-  simp only [zero_add, sub_zero] at this
-  calc _ = |(Real.log (∑ a, Real.exp (w a + h a)) - Real.log (∑ a, Real.exp (h a))) +
-        Real.log (∑ a, Real.exp (h a))| := by ring_nf
-    _ ≤ _ := (abs_add_le _ _).trans (by linarith)
+  have h₁ := abs_log_sum_exp_sub_le h w (fun _ => 0)
+  simp only [zero_add, sub_zero] at h₁
+  linarith [abs_sub_abs_le_abs_sub (Real.log (∑ a, Real.exp (w a + h a)))
+    (Real.log (∑ a, Real.exp (h a)))]
 
 /-- **`log ∑ₐ exp (uₐ)` is within `M` of `log (card α)`** when `|uₐ| ≤ M` for all `a`. -/
 theorem abs_log_sum_exp_sub_log_card_le (u : α → ℝ) {M : ℝ} (hM : ∀ a, |u a| ≤ M) :

@@ -83,8 +83,10 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 /-- **A bounded variable with mean at least `e` is at least `e / 2` with probability at least
 `e / 2`:** `𝔼 X ≤ e / 2 + ℙ(X ≥ e / 2)` for `0 ≤ X ≤ 1`. -/
 theorem measureReal_ge_half_of_le_integral {X : Ω → ℝ} (hX : AEMeasurable X P)
-    (hX01 : ∀ ω, 0 ≤ X ω ∧ X ω ≤ 1) {e : ℝ} (he : 0 ≤ e) (hXe : e ≤ ∫ ω, X ω ∂P) :
+    (hX01 : ∀ ω, 0 ≤ X ω ∧ X ω ≤ 1) {e : ℝ} (hXe : e ≤ ∫ ω, X ω ∂P) :
     e / 2 ≤ P.real {ω | e / 2 ≤ X ω} := by
+  rcases lt_or_ge e 0 with he | he
+  · linarith [measureReal_nonneg (μ := P) (s := {ω | e / 2 ≤ X ω})]
   have h := integral_le_integral_add_mul_measureReal (B := {ω | e / 2 ≤ X ω})
     (Y := fun _ => (0 : ℝ)) (c := e / 2) (M := 1) (nullMeasurableSet_le aemeasurable_const hX)
     (integrable_const _) (fun ω => (hX01 ω).1)
@@ -95,16 +97,16 @@ theorem measureReal_ge_half_of_le_integral {X : Ω → ℝ} (hX : AEMeasurable X
 
 /-- **Concentration transfers a samplewise bound on the event of a non-negligible Gibbs mass to the
 mean.**  Let `A`, `B` have tails `ℙ(sA ≤ |A - 𝔼 A|) ≤ cA`, `ℙ(sB ≤ |B - 𝔼 B|) ≤ cB`, let
-`X ∈ [0, 1]` have mean at least `e > 0`, and suppose `m ≤ A - B` whenever `X ≥ e / 2`.  If
+`X ∈ [0, 1]` have mean at least `e`, and suppose `m ≤ A - B` whenever `X ≥ e / 2`.  If
 `cA + cB < e / 2` then `m - (sA + sB) < 𝔼 A - 𝔼 B`.  No integrability of `A`, `B` is used: the
 argument is a union bound on the event `{X ≥ e / 2}`. -/
 theorem lt_integral_sub_of_tail {A B X : Ω → ℝ} (hX : AEMeasurable X P)
-    (hX01 : ∀ ω, 0 ≤ X ω ∧ X ω ≤ 1) {e m sA sB cA cB : ℝ} (he : 0 ≤ e)
-    (hXe : e ≤ ∫ ω, X ω ∂P) (hAB : ∀ ω, e / 2 ≤ X ω → m ≤ A ω - B ω)
+    (hX01 : ∀ ω, 0 ≤ X ω ∧ X ω ≤ 1) {e m sA sB cA cB : ℝ} (hXe : e ≤ ∫ ω, X ω ∂P)
+    (hAB : ∀ ω, e / 2 ≤ X ω → m ≤ A ω - B ω)
     (hcA : P.real {ω | sA ≤ |A ω - ∫ ω', A ω' ∂P|} ≤ cA)
     (hcB : P.real {ω | sB ≤ |B ω - ∫ ω', B ω' ∂P|} ≤ cB) (hc : cA + cB < e / 2) :
     m - (sA + sB) < ∫ ω, A ω ∂P - ∫ ω, B ω ∂P := by
-  have hE := measureReal_ge_half_of_le_integral hX hX01 he hXe
+  have hE := measureReal_ge_half_of_le_integral hX hX01 hXe
   by_contra hcon
   have hsub : {ω | e / 2 ≤ X ω} ⊆ {ω | sA ≤ |A ω - ∫ ω', A ω' ∂P|} ∪
       {ω | sB ≤ |B ω - ∫ ω', B ω' ∂P|} := fun ω hω => by

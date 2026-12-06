@@ -96,7 +96,7 @@ theorem sum_fin_split {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoi
     Finset.add_sum_erase _ _ (mem_univ a)]
 
 /-- The quadratic form of a symmetric matrix with zero diagonal, split along two indices. -/
-theorem quad_split {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+theorem quad_split {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R]
     (a b : ι) (hab : a ≠ b) (G : ι → ι → R)
     (hs : ∀ l l', G l l' = G l' l) (hd : ∀ l, G l l = 0) (e : ι → R) :
     ∑ l, ∑ l', G l l' * e l * e l' =
@@ -118,9 +118,6 @@ theorem quad_split {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
       e b * ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, G b l.val * e l.val := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun l _ => by rw [hs l.val b]; ring
-  have h3 : ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, ∑ l' : {l : ι // l ≠ a ∧ l ≠ b},
-      G l.val l'.val * e l.val * e l'.val = ∑ l : {l : ι // l ≠ a ∧ l ≠ b},
-        ∑ l' : {l : ι // l ≠ a ∧ l ≠ b}, G l.val l'.val * e l.val * e l'.val := rfl
   have h4 : ∑ l' : {l : ι // l ≠ a ∧ l ≠ b}, G a l'.val * e a * e l'.val =
       e a * ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, G a l.val * e l.val := by
     rw [Finset.mul_sum]
@@ -260,7 +257,7 @@ theorem skReplicaCollapse_ab (hab : a ≠ b) (hd : ∀ l, G l l = 0) :
 end Collapse
 
 /-- The sum of squares of a symmetric matrix with zero diagonal, split along two indices. -/
-theorem sum_sq_split {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+theorem sum_sq_split {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R]
     (a b : ι) (hab : a ≠ b) (M : ι → ι → R)
     (hs : ∀ l l', M l l' = M l' l) (hd : ∀ l, M l l = 0) :
     ∑ l, ∑ l', M l l' ^ 2 =

@@ -78,6 +78,10 @@ theorem skVectorCavityGaussianData_disorderLaw (N : ℕ) {d : ℕ} (β : ℝ) (q
   have h2 : HasGaussianLaw (fun y : Fin d → ℝ => y) (skVectorGaussianLaw β q) :=
     IsGaussian.hasGaussianLaw_id
   have hjoint := HasGaussianLaw.sumElim_prod_of_independent h1 h2
+  have hel : ∀ (ω : (FinPairs (N + 1) → ℝ) × (Fin d → ℝ)) (k : FinPairs N ⊕ Fin N),
+      Sum.elim (fun p => ω.1 (finPairsSuccEquiv N (Sum.inl p)))
+        (fun i => ω.1 (finPairsSuccEquiv N (Sum.inr i))) k = ω.1 (finPairsSuccEquiv N k) :=
+    fun ω k => by rcases k with p | i <;> rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have := hjoint.reindex (Sum.map (finPairsSuccEquiv N) (id : Fin d → Fin d))
     have e : (fun (ω : (FinPairs (N + 1) → ℝ) × (Fin d → ℝ)) (k : (FinPairs N ⊕ Fin N) ⊕ Fin d) =>
@@ -93,14 +97,10 @@ theorem skVectorCavityGaussianData_disorderLaw (N : ℕ) {d : ℕ} (β : ℝ) (q
   · exact fun i => by fun_prop
   · exact fun u => by fun_prop
   · intro k l
-    have hel : ∀ (ω : (FinPairs (N + 1) → ℝ) × (Fin d → ℝ)) (k : FinPairs N ⊕ Fin N),
-        Sum.elim (fun p => ω.1 (finPairsSuccEquiv N (Sum.inl p)))
-          (fun i => ω.1 (finPairsSuccEquiv N (Sum.inr i))) k = ω.1 (finPairsSuccEquiv N k) :=
-      fun ω k => by rcases k with p | i <;> rfl
     simp only [hel]
     have := integral_prod_mul (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-      (ν := skVectorGaussianLaw β q) (fun g => g (finPairsSuccEquiv N k) * g (finPairsSuccEquiv N l))
-      (fun _ => (1 : ℝ))
+      (ν := skVectorGaussianLaw β q)
+      (fun g => g (finPairsSuccEquiv N k) * g (finPairsSuccEquiv N l)) (fun _ => (1 : ℝ))
     simp only [mul_one] at this
     simp only [skVectorDisorderLaw_def]
     rw [this, integral_pi_gaussianReal_coord_mul]
@@ -112,10 +112,6 @@ theorem skVectorCavityGaussianData_disorderLaw (N : ℕ) {d : ℕ} (β : ℝ) (q
     simp only [skVectorDisorderLaw_def]
     rw [this, integral_skVectorGaussianLaw_mul β q hq]
   · intro k u
-    have hel : ∀ (ω : (FinPairs (N + 1) → ℝ) × (Fin d → ℝ)) (k : FinPairs N ⊕ Fin N),
-        Sum.elim (fun p => ω.1 (finPairsSuccEquiv N (Sum.inl p)))
-          (fun i => ω.1 (finPairsSuccEquiv N (Sum.inr i))) k = ω.1 (finPairsSuccEquiv N k) :=
-      fun ω k => by rcases k with p | i <;> rfl
     simp only [hel]
     have := integral_prod_mul (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
       (ν := skVectorGaussianLaw β q) (fun g => g (finPairsSuccEquiv N k)) (fun y => y u)
@@ -123,13 +119,15 @@ theorem skVectorCavityGaussianData_disorderLaw (N : ℕ) {d : ℕ} (β : ℝ) (q
     rw [this, integral_pi_gaussianReal_coord, zero_mul]
   · intro p
     have := integral_prod_mul (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-      (ν := skVectorGaussianLaw β q) (fun g => g (finPairsSuccEquiv N (Sum.inl p))) (fun _ => (1 : ℝ))
+      (ν := skVectorGaussianLaw β q) (fun g => g (finPairsSuccEquiv N (Sum.inl p)))
+      (fun _ => (1 : ℝ))
     simp only [mul_one, integral_const, probReal_univ, smul_eq_mul] at this
     simp only [skVectorDisorderLaw_def]
     rw [this, integral_pi_gaussianReal_coord]
   · intro i
     have := integral_prod_mul (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-      (ν := skVectorGaussianLaw β q) (fun g => g (finPairsSuccEquiv N (Sum.inr i))) (fun _ => (1 : ℝ))
+      (ν := skVectorGaussianLaw β q) (fun g => g (finPairsSuccEquiv N (Sum.inr i)))
+      (fun _ => (1 : ℝ))
     simp only [mul_one, integral_const, probReal_univ, smul_eq_mul] at this
     simp only [skVectorDisorderLaw_def]
     rw [this, integral_pi_gaussianReal_coord]

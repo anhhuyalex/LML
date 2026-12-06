@@ -21,6 +21,7 @@ with `γ = λ binom(N-1, p-1)`.
 ## Main declarations
 
 * `SpinGlasses.card_filter_subset_clause_le`: counting the clauses that contain a given set.
+* `SpinGlasses.card_clause_not_disjoint_singleton_le`: counting the clauses through a site.
 * `SpinGlasses.card_mul_card_filter_pair_subset_clause_le`: counting the clauses through two sites.
 * `SpinGlasses.measure_exists_clause_ne_zero_not_disjoint_le`: the bound on `P(Ω₁)`.
 
@@ -56,6 +57,16 @@ theorem card_filter_subset_clause_le (p : ℕ) (t : Finset ι) :
   · rw [card_eq_zero.2 (filter_eq_empty_iff.2
       fun (I : {I : Finset ι // I.card = p}) _ hI => ht (I.2 ▸ card_le_card hI))]
     exact Nat.zero_le _
+
+/-- At most `binom(N - 1, p - 1)` clauses pass through a given site. -/
+theorem card_clause_not_disjoint_singleton_le (p : ℕ) (i : ι) :
+    Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {i}} ≤
+      (Fintype.card ι - 1).choose (p - 1) := by
+  have h := card_filter_subset_clause_le p ({i} : Finset ι)
+  rw [card_singleton] at h
+  refine le_of_eq_of_le ?_ h
+  rw [Fintype.card_subtype]
+  congr 1; ext I; simp [disjoint_singleton_right]
 
 /-- The number of clauses containing two given sites, times `N - 1`, is at most
 `(p - 1) binom(N - 1, p - 1)` (with equality when `2 ≤ p`). -/

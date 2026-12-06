@@ -22,7 +22,11 @@ stated for an arbitrary integrand `Z`, so that it also applies to conditional ex
 All moments of a nonnegative variable `X` are controlled by its exponential moment: if
 `∫ exp X ≤ exp C` then `∫ X ^ k ≤ 2 ^ k (k ^ k + C ^ k)`
 (`MeasureTheory.integral_pow_le_of_integral_exp_le`), from the pointwise bound
-`x ^ k ≤ k ^ k exp x` (`Real.pow_le_natCast_pow_mul_exp`).
+`x ^ k ≤ k ^ k exp x` (`Real.pow_le_natCast_pow_mul_exp`). Its reciprocal forms are
+`exp (-B) ≤ k! / B ^ k ≤ (k / B) ^ k` (`Real.exp_neg_le_factorial_div_pow`,
+`Real.exp_neg_le_natCast_div_pow`). An exponential moment of `X² / K` bounds the even moments,
+`∫ X ^ (2k) ≤ k! K ^ k ∫ exp (X² / K)`
+(`MeasureTheory.integral_pow_two_mul_le_of_integrable_exp_sq`).
 
 Conversely, `L^p` membership of `exp (c X)` follows from integrability of `exp (p c X)`, for any
 measure (`ProbabilityTheory.memLp_exp_mul_of_integrable_exp_mul`).

@@ -13,7 +13,8 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 # The diluted SK model: the cavity identity for replica Gibbs integrals
 
 A configuration of replicas is `σ : ι → κ → X` (site first, replica second), drawn from
-the product of a probability measure `η` on the spin space. Gibbs averages enter Section 6.2 only
+the product of a measure `η` on the spin space (a probability measure in Section 6.2; the cavity
+identity needs only σ-finiteness). Gibbs averages enter Section 6.2 only
 through ratios `⟨f'⟩ / ⟨f⟩`, in which the partition functions cancel, so we work with the
 unnormalized integrals `∫ f σ exp (∑_ℓ -H(σ^ℓ))`.
 
@@ -47,7 +48,7 @@ outside `A`, of the cavity average of `f ℰ`, where `ℰ` is the exponential of
 clauses that meet `A`. -/
 theorem integral_mul_exp_dilutedEnergy_eq_cavity (p : ℕ) (θ : T → (Fin p → X) → ℝ)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    (A : Finset ι) (η : Measure X) [IsProbabilityMeasure η] {f : (ι → κ → X) → ℝ}
+    (A : Finset ι) (η : Measure X) [SigmaFinite η] {f : (ι → κ → X) → ℝ}
     (hf : Integrable (fun σ => f σ * exp (∑ l, dilutedEnergy p θ r t fun j => σ j l))
       (Measure.pi fun _ : ι => Measure.pi fun _ => η)) :
     ∫ σ, f σ * exp (∑ l, dilutedEnergy p θ r t fun j => σ j l)

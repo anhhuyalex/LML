@@ -28,11 +28,11 @@ The algebra and elementary Gaussian-integral facts behind Propositions 1.8.7-1.8
   replica (the replica `k` is moved to the extra replica by
   `integral_pi_replace_replica`);
 * the coefficients of `ν(T²)`, `A²`, `B²` in Eq. (1.264) (`sk_t_coeff_T_sq`, `sk_t_coeff_B_sq`);
-* `qhat_le_of_fixedPoint`, `three_quarters_le_one_sub_beta_sq_mul`: `q̂ ≤ q` and
-  `1 - β²(1 - 4q + 3q̂) ≥ 3/4`;
-* `dotProduct_div_sub_decomp`: the decomposition (1.246),
-  `R_{ℓℓ'} - q = T_{ℓℓ'} + T_ℓ + T_ℓ' + T`;
-* `one_sub_two_mul_add_qhat_eq`: `1 - 2q + q̂ = 𝔼 ch⁻⁴(β √q z + h)`.
+* `three_quarters_le_one_sub_beta_sq_mul`: `1 - β²(1 - 4q + 3q̂) ≥ 3/4` (with `q̂ ≤ q` from
+  `qhat_le_of_fixedPoint` in `SKModel/FixedPoint.lean`).
+
+The decomposition (1.246), `R_{ℓℓ'} - q = T_{ℓℓ'} + T_ℓ + T_ℓ' + T`, is the ForMathlib identity
+`dotProduct_centering` with the scalar `N⁻¹`.
 
 ## References
 
@@ -268,14 +268,6 @@ theorem three_quarters_le_one_sub_beta_sq_mul {β q qhat : ℝ} (hβ : 4 * β ^ 
   have h2 : β ^ 2 * (1 - 4 * q + 3 * qhat) ≤ β ^ 2 * 1 :=
     mul_le_mul_of_nonneg_left h1 (sq_nonneg β)
   linarith
-
-/-- **The decomposition (1.246).**  For vectors `x, y, b` and the centered parts
-`T_{xy} = (x - b)·(y - b)/N`, `T_x = (x - b)·b/N`, `T = b·b/N - q`:
-`x·y/N - q = T_{xy} + T_x + T_y + T`. -/
-theorem dotProduct_div_sub_decomp {ι : Type*} [Fintype ι] (N q : ℝ) (x y b : ι → ℝ) :
-    x ⬝ᵥ y / N - q = (x - b) ⬝ᵥ (y - b) / N + (x - b) ⬝ᵥ b / N + (y - b) ⬝ᵥ b / N +
-      (b ⬝ᵥ b / N - q) := by
-  simpa only [div_eq_mul_inv, mul_comm] using dotProduct_centering N⁻¹ q x y b
 
 /-- **Talagrand, Lemma 1.8.9, first form (Eq. 1.253), as a sum over the replica families.**
 For distinct replicas `i₁, i₂, k` of `n` replicas and a function `F` of the old coordinates, the

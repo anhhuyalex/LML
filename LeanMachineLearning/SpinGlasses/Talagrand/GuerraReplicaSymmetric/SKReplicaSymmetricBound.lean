@@ -15,29 +15,33 @@ import Mathlib.Algebra.BigOperators.Sym
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
-# The Gaussian cavity field in Guerra's replica-symmetric interpolation
+# Covariances and endpoint calculus for Guerra's replica-symmetric interpolation
 
-This module begins the smart-path calculation from Talagrand, *Spin Glasses*,
-Section 1.3.  The independent cavity field has the explicit form
-`β √q ∑ i, z i * σ i`, where the `z i` are independent standard Gaussians.
-Its covariance is `β² q (σ ⬝ᵥ τ)`.  The result is deliberately stated for
-arbitrary finite real vectors, rather than only hypercube configurations, so it
-can be reused by spherical and relaxed spin models.
+This module supplies the pieces of the smart-path calculation of Talagrand, *Spin Glasses*,
+Section 1.3, that do not depend on the bundled smart path.  The independent cavity field has the
+explicit form `β √q ∑ i, z i * σ i`, where the `z i` are independent standard Gaussians, and its
+covariance is `β² q (σ ⬝ᵥ τ)`; this is stated for arbitrary finite real vectors, so it can be
+reused by spherical and relaxed spin models.  The SK pair field has covariance
+`N β² / 2 (R² - 1/N)`, and the two combine to the completed square of Eq. (1.64).  The
+derivative along the trigonometric interpolation and the calculus endpoint estimates then give
+the replica-symmetric bound, which is assembled in `SKGuerraBound.lean`.
 
-The remaining smart-path derivative and the replica-symmetric bound are not
-formalized in this module yet.
+## Main declarations
 
-## Main declaration
-
-* `SpinGlasses.integral_decoupled_gaussian_field_mul`: covariance of Guerra's
-  independent site-Gaussian field.
-* `SpinGlasses.integral_sk_pair_field_mul`: covariance of the pair-indexed SK
-  Gaussian field before its off-diagonal coefficient sum is simplified.
+* `SpinGlasses.integral_sk_pair_field_mul`, `SpinGlasses.integral_sk_pair_field_mul_eq_overlap`:
+  covariance of the pair-indexed SK Gaussian field.
+* `SpinGlasses.integral_decoupled_gaussian_field_mul`: covariance of Guerra's independent
+  site-Gaussian field.
+* `SpinGlasses.sk_smart_path_half_covariance_difference_eq`: Eq. (1.64).
+* `SpinGlasses.hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference`: the derivative
+  along the trigonometric path when the covariance difference is a completed square.
+* `SpinGlasses.le_endpoint_of_trig_square_deriv`, `SpinGlasses.ge_endpoint_of_trig_square_deriv`:
+  the calculus endpoint estimates.
 
 ## References
 
 * M. Talagrand, *Spin Glasses: A Challenge for Mathematicians*, Vol. I,
-  Section 1.3, Eq. (1.64).
+  Section 1.3, Eq. (1.64) and Theorem 1.3.7.
 -/
 
 @[expose] public section

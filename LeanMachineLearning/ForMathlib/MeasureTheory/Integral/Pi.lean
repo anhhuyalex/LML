@@ -17,8 +17,9 @@ public import Mathlib.MeasureTheory.Integral.Pi
 
 * `MeasureTheory.integral_pi_option`: for `Option ι` coordinates, the extra coordinate `none` can
   be integrated out first.
-* `MeasureTheory.integral_pi_comp_equiv`: relabelling the coordinates of an i.i.d. configuration
-  along an equivalence `ι ≃ ι'` of index types does not change the integral.
+* `MeasureTheory.measurePreserving_comp_equiv_symm`, `MeasureTheory.integral_pi_comp_equiv`:
+  relabelling the coordinates of an i.i.d. configuration along an equivalence `ι ≃ ι'` of index
+  types preserves its law and does not change the integral.
 
 These hold for σ-finite base measures and functions valued in any real normed space.
 

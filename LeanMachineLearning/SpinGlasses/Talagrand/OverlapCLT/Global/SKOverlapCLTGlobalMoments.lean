@@ -51,14 +51,14 @@ theorem sk_T_single_square_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
         (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) / (N + 1 : ℝ)) *
       ∫ g, Tg g ^ j ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((j + 3 : ℕ) : ℝ) / 2) := by
-  classical
+
   obtain ⟨C, hC0, hC⟩ := sk_T_single_gaussian_moment_uniform β₀ hβ₀ (R := R) (J := Fin (j + 2))
     (fun i => decide (i.val < 2)) (fun _ => false) (fun _ => rfl) (fun _ => x) (fun _ => x)
     Finset.univ
   refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
   intro E bmean Tg A qh α
   have h1 := hC β h q hfix hb N
-  obtain ⟨-, -, hX0, -⟩ := single_coeff_facts β₀ hβ₀ β h q hfix hb
+  obtain ⟨-, -, hX0, -⟩ := single_coeff_facts (by linarith) h q hfix
   let Tf : Fin (j + 2) → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
     fun i g ρ => ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
         (if decide (i.val < 2) = true then (ρ x v : ℝ) - bmean g v else bmean g v) *
@@ -182,7 +182,7 @@ theorem sk_T_pair_square_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
       (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) *
       ∫ g, Tg g ^ j ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((j + 3 : ℕ) : ℝ) / 2) := by
-  classical
+
   obtain ⟨C, hC0, hC⟩ := sk_T_pair_gaussian_moment_uniform β₀ hβ₀ (R := R) (J := Fin (j + 2))
     (fun i => decide (i.val < 2)) (fun i => decide (i.val < 2)) (fun _ => min x y)
     (fun _ => max x y) (fun _ _ _ => min_lt_max.mpr hxy) Finset.univ
@@ -322,7 +322,7 @@ theorem sk_T_pair_two_singles_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((j + 4 : ℕ) : ℝ) / 2) := by
-  classical
+
   have hodd : Odd (Finset.univ.filter fun i : Fin (j + 3) =>
       (decide (i.val < 3) = true ∧ decide (i.val = 0) = true) ∧
         ((if i.val = 0 then min x y else if i.val = 2 then y else x), max x y) =

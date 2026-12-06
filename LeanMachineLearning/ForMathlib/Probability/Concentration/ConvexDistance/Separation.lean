@@ -17,8 +17,8 @@ a real value `v j a` for each `a : Ω`, with oscillation at most `D`. For `x : J
 
 * `ConvexDistance.infDist_valVec_le`: the Euclidean distance from `valVec v x` to the convex hull of
   `valVec v '' A` is at most `D * d (A, x)`, where `d` is the convex distance.
-* `ConvexDistance.prodMass_mul_prodMass_le`: if `B` stays at Euclidean distance at least `s` from the
-  convex hull of the values of `A`, then `P (A) * P (B) ≤ exp (-s² / (4 D²))`.
+* `ConvexDistance.prodMass_mul_prodMass_le`: if `B` stays at Euclidean distance at least `s` from
+  the convex hull of the values of `A`, then `P (A) * P (B) ≤ exp (-s² / (4 D²))`.
 -/
 
 @[expose] public section

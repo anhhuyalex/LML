@@ -317,9 +317,8 @@ theorem div_recurrence_step (X Y D n K : ℝ) (hD : 3 / 4 ≤ D) (h : |D * X - n
 
 /-- The coefficients of Eq. (1.320) are bounded: `0 ≤ q - q̂ ≤ 1`, the denominator is at least
 `3/4`, `0 ≤ α ≤ 1`, and the variance coefficient `B²` lies in `[0, 2]`. -/
-theorem single_coeff_facts (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (β h q : ℝ)
-    (hfix : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hb : β ^ 2 ≤ β₀ ^ 2) :
+theorem single_coeff_facts {β : ℝ} (hβ4 : 4 * β ^ 2 < 1) (h q : ℝ)
+    (hfix : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) :
     let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
     let α : ℝ := qh - 2 * q + 1
     0 ≤ q - qh ∧ 3 / 4 ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qh) ∧
@@ -327,7 +326,6 @@ theorem single_coeff_facts (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (β h q : 
       (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ≤ 2 := by
   intro qh α
   have hα : 0 ≤ α ∧ α ≤ 1 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
-  have hβ4 : 4 * β ^ 2 < 1 := by linarith
   have hq : 0 ≤ q := (fixedPoint_mem_Icc hfix).1
   have hqh : qh ≤ q := by
     have := qhat_le_of_fixedPoint β q h _ hfix rfl
@@ -380,7 +378,7 @@ theorem sk_T_single_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
           (s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k).card ∂gaussianReal 0 1) *
       νT (s.filter fun j => ¬(L j = true ∧ S j = false))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  classical
+
   let P : J → Prop := fun j => L j = true ∧ S j = false
   let valid : ℝ × ℝ × ℝ → Prop := fun θ =>
     (∫ t : ℝ, Real.tanh (θ.1 * Real.sqrt θ.2.2 * t + θ.2.1) ^ 2 ∂gaussianReal 0 1 = θ.2.2) ∧
@@ -433,7 +431,7 @@ theorem sk_T_single_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
     refine ⟨4 / 3 * C, by positivity, ?_⟩
     rintro ⟨β, h, q⟩ ⟨hfix, hb⟩ N
     have h1 := hC β h q hfix hb N
-    obtain ⟨-, hD, -, -⟩ := single_coeff_facts β₀ hβ₀ β h q hfix hb
+    obtain ⟨-, hD, -, -⟩ := single_coeff_facts (by linarith) h q hfix
     have h2 := div_recurrence_step _ _ _ _ _ hD h1
     refine le_trans (le_of_eq ?_) (h2.trans (le_of_eq ?_))
     · congr 2
@@ -441,7 +439,7 @@ theorem sk_T_single_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
     · ring
   have hcf : ∀ θ, valid θ → 0 ≤ cf θ ∧ |cf θ| ≤ 2 := by
     rintro ⟨β, h, q⟩ ⟨hfix, hb⟩
-    obtain ⟨-, -, h0, h2⟩ := single_coeff_facts β₀ hβ₀ β h q hfix hb
+    obtain ⟨-, -, h0, h2⟩ := single_coeff_facts (by linarith) h q hfix
     exact ⟨h0, by rw [abs_of_nonneg h0]; exact h2⟩
   obtain ⟨K, hK0, hK⟩ := exists_gaussian_class_moment_error (J := J) (ι := R) P a valid F cf 2
     (fun θ hθ => (hcf θ hθ).1) (fun θ hθ => (hcf θ hθ).2) hF s

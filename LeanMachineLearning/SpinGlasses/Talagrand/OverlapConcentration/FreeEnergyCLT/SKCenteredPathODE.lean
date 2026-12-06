@@ -57,23 +57,6 @@ theorem abs_integral_overlap_sq_le_four {N : ℕ} (q : ℝ)
           nlinarith [hR σ, abs_nonneg (R σ)])
   exact key _ hf0
 
-/-- **Jensen for a Gibbs average of the squared overlap deviation:**
-`⟨(R_{1,2} - q)²⟩² ≤ ⟨(R_{1,2} - q)⁴⟩` for a probability measure on pairs of configurations. -/
-theorem sq_integral_overlap_sq_le {N : ℕ} (q : ℝ)
-    (ν : Measure (Fin 2 → (Fin N → ℤˣ))) [IsProbabilityMeasure ν] :
-    (∫ σ : Fin 2 → (Fin N → ℤˣ),
-      (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
-      ∂ν) ^ 2 ≤ ∫ σ : Fin 2 → (Fin N → ℤˣ),
-      (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ (2 * 2)
-      ∂ν := by
-  convert sq_integral_le_integral_sq (μX := ν)
-      (g := fun σ : Fin 2 → (Fin N → ℤˣ) => (((N : ℝ)⁻¹ *
-        ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2)
-      (measurable_of_finite _) Integrable.of_finite using 1
-  congr 1
-  funext σ
-  ring
-
 /-- The Gibbs average `⟨(R_{1,2} - q)²⟩_s` along the smart path is a measurable function of the
 disorder, for any family of energies `E a` that are measurable in the disorder. -/
 theorem aemeasurable_gibbs_overlap_sq {N : ℕ} (q : ℝ) {Ω : Type*} [MeasurableSpace Ω]

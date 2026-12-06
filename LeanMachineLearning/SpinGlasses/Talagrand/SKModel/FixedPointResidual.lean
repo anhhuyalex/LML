@@ -11,12 +11,22 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSecond
 # The fixed-point residual `|x - Φ(x)|` (Talagrand, proof of Proposition 1.9.5)
 
 Let `Φ(x) = 𝔼 tanh²(β √x z + h)`.  For `h ≠ 0` we show that `x ↦ Φ(x)/x` is strictly decreasing on
-`(0, ∞)` (Proposition A.14.1 for `tanh`, from `integral_tanh_core_lt`), and deduce that the fixed
-point `q` is the only zero of `x - Φ(x)` on `[0, 1]` and that `|x - Φ(x)| ≥ |x - q|/K` there.
+`(0, ∞)` (Proposition A.14.1 for `tanh`, the case `φ = tanh` of
+`LatalaGuerra.strictAntiOn_integral_sq_comp_sqrt_div`), and deduce that the fixed point `q` is the
+only zero of `x - Φ(x)` on `[0, 1]` and that `|x - Φ(x)| ≥ |x - q|/K` there.
+
+## Main declarations
+
+* `SpinGlasses.hasDerivAt_fixedPointMap_sqrt`: `Φ'(x) = β² 𝔼[(1 - tanh²)(1 - 3 tanh²)]`.
+* `SpinGlasses.strictAntiOn_fixedPointMap_div`: `Φ(x)/x` is strictly decreasing.
+* `SpinGlasses.fixedPoint_unique`, `SpinGlasses.existsUnique_fixedPoint`: uniqueness of the
+  fixed point for `h ≠ 0` (Proposition 1.3.8).
+* `SpinGlasses.exists_abs_sub_le_mul_abs_sub_fixedPointMap`: `|x - q| ≤ K |x - Φ(x)|`.
 
 ## References
 
-* M. Talagrand, *Spin Glasses: A Challenge for Mathematicians*, Vol. I, Proposition 1.9.5.
+* M. Talagrand, *Spin Glasses: A Challenge for Mathematicians*, Vol. I, Proposition 1.3.8,
+  Proposition 1.9.5 and Proposition A.14.1.
 -/
 
 @[expose] public section
@@ -78,14 +88,8 @@ theorem x_mul_deriv_fixedPointMap_lt {h : ℝ} (hh : h ≠ 0) (β : ℝ) {x : �
     simpa using hpos
   · have hw : β * Real.sqrt x ≠ 0 := mul_ne_zero hβ (Real.sqrt_pos.2 hx).ne'
     have key := integral_tanh_core_lt hw h
-    rw [integral_tanh_sq_deriv_mul_id_eq h (β * Real.sqrt x)] at key
-    have e : ∫ z : ℝ, 2 * (1 - Real.tanh (β * Real.sqrt x * z + h) ^ 2) *
-        (1 - 3 * Real.tanh (β * Real.sqrt x * z + h) ^ 2) ∂(gaussianReal 0 1) =
-        2 * ∫ z : ℝ, (1 - Real.tanh (β * Real.sqrt x * z + h) ^ 2) *
-          (1 - 3 * Real.tanh (β * Real.sqrt x * z + h) ^ 2) ∂(gaussianReal 0 1) := by
-      rw [← integral_const_mul]
-      exact integral_congr_ae (ae_of_all _ fun z => by ring)
-    rw [e] at key
+    rw [integral_tanh_sq_deriv_mul_id_eq h (β * Real.sqrt x),
+      integral_two_mul_tanh_sq_second_deriv] at key
     have hsq : (β * Real.sqrt x) * (β * Real.sqrt x) = β ^ 2 * x := by
       rw [← mul_mul_mul_comm, Real.mul_self_sqrt hx.le]; ring
     generalize (∫ z : ℝ, (1 - Real.tanh (β * Real.sqrt x * z + h) ^ 2) *
@@ -167,12 +171,7 @@ theorem exists_abs_sub_le_mul_abs_sub_fixedPointMap {β h q qhat : ℝ} (hh : h 
       (1 - 3 * Real.tanh (β * Real.sqrt q * z + h) ^ 2) ∂(gaussianReal 0 1) =
       1 - 4 * q + 3 * qhat := by
     have h2 := integral_tanh_sq_second_deriv_eq hfix hqhat
-    have e : ∫ z : ℝ, 2 * (1 - Real.tanh (β * Real.sqrt q * z + h) ^ 2) *
-        (1 - 3 * Real.tanh (β * Real.sqrt q * z + h) ^ 2) ∂(gaussianReal 0 1) =
-        2 * ∫ z : ℝ, (1 - Real.tanh (β * Real.sqrt q * z + h) ^ 2) *
-          (1 - 3 * Real.tanh (β * Real.sqrt q * z + h) ^ 2) ∂(gaussianReal 0 1) := by
-      rw [← integral_const_mul]
-      exact integral_congr_ae (ae_of_all _ fun z => by ring)
+    rw [integral_two_mul_tanh_sq_second_deriv] at h2
     linarith
   have hdΦ := hasDerivAt_fixedPointMap_sqrt β h hq0
   rw [hI] at hdΦ

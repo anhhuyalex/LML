@@ -67,9 +67,9 @@ theorem hasFDerivAt_log_sum_exp [Nonempty α] (u : α → ℝ) :
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [smul_smul, div_eq_inv_mul]
 
-/-- `y ↦ log ∑ₐ exp (y a + h a)` is `C²`. -/
-theorem contDiff_log_sum_exp [Nonempty α] :
-    ContDiff ℝ 2 (fun y : α → ℝ => Real.log (∑ a, Real.exp (y a + h a))) :=
+/-- `y ↦ log ∑ₐ exp (y a + h a)` is `C^n` for every `n` (including analytic, `n = ω`). -/
+theorem contDiff_log_sum_exp [Nonempty α] {n : WithTop ℕ∞} :
+    ContDiff ℝ n (fun y : α → ℝ => Real.log (∑ a, Real.exp (y a + h a))) :=
   ContDiff.log (ContDiff.sum fun a _ =>
     ((contDiff_apply ℝ (fun _ : α => ℝ) a).add contDiff_const).exp)
     fun y => (sum_exp_add_pos h y).ne'

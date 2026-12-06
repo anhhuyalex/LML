@@ -21,9 +21,18 @@ the derivative in `x` is not taken: the inequality is proved directly in terms o
 (`integral_tanh_sq_deriv_mul_id_eq`) is applied to the left-hand side.
 
 `integral_tanh_core_lt` is the case `φ = tanh` of the general Latała–Guerra argument
-(`integral_mul_deriv_mul_id_lt` in `LatalaGuerra.lean`): `w z = Y - h` splits the integral into
-`𝔼 [φ(Y)(Y φ'(Y) - φ(Y))] < 0` and `h 𝔼 [φ(Y) φ'(Y)] ≥ 0`, the latter by the Gaussian
-symmetrization of the book.  Here we only verify that `tanh` satisfies the hypotheses.
+(`LatalaGuerra.integral_mul_deriv_mul_id_lt` in
+`ForMathlib/Probability/Distributions/Gaussian/LatalaGuerra.lean`): `w z = Y - h` splits the
+integral into `𝔼 [φ(Y)(Y φ'(Y) - φ(Y))] < 0` and `h 𝔼 [φ(Y) φ'(Y)] ≥ 0`, the latter by the
+Gaussian symmetrization of the book.  Here we only verify that `tanh` satisfies the hypotheses.
+
+## Main declarations
+
+* `SpinGlasses.integral_tanh_core_lt`: `w 𝔼[2 tanh Y (1 - tanh² Y) z] < 2 𝔼 tanh² Y`.
+* `SpinGlasses.integral_tanh_sq_second_deriv_eq`: `𝔼 f''(Y) = 2 - 8 𝔼 tanh² Y + 6 𝔼 tanh⁴ Y`
+  for `f = tanh²`.
+* `SpinGlasses.sk_beta_sq_mul_one_sub_four_add_three_lt_one`: Lemma 1.9.3,
+  `β² (1 - 4q + 3q̂) < 1`.
 
 ## References
 

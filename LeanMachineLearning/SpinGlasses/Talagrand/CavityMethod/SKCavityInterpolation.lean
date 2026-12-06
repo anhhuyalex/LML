@@ -26,6 +26,10 @@ Gaussian replica derivative is already supplied by
 `SpinGlasses.hasDerivAt_integral_replica_trig` in `GaussianInterpolationReplica.lean`; the later
 path theorem should specialize that existing result rather than repeat Gaussian integration by
 parts.
+
+The module also holds the split of the overlap of `N + 1` spins into the truncated overlap of the
+first `N` spins and the last-spin term (Eq. (1.149)): `SpinGlasses.sk_overlap_succ_eq_cavity`,
+and the truncated self-overlap `N / (N + 1)`: `SpinGlasses.sk_cavity_self_overlap`.
 -/
 
 @[expose] public section

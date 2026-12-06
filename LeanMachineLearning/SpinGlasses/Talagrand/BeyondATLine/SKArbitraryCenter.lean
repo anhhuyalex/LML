@@ -16,7 +16,7 @@ For `x ∈ [0, 1]` the first-order cavity estimate centered at `x` (the cavity p
 replaced by `x`; no fixed-point property is used) compares `ν(ε₁ε₂)` with its decoupled value
 `Φ(x) = 𝔼 tanh²(β √x z + h)` up to `K ν(|R₁₂ - x|)`.  Site symmetry gives `ν(ε₁ε₂) = ν(R₁₂)`,
 and Jensen's inequality gives `|ν(R₁₂) - x| ≤ ν(|R₁₂ - x|)`.  With the residual bound
-`|x - q| ≤ K |x - Φ(x)|` of `SKFixedPointResidual` this proves `|x - q| ≤ K ν(|R₁₂ - x|)`
+`|x - q| ≤ K |x - Φ(x)|` of `SKModel/FixedPointResidual` this proves `|x - q| ≤ K ν(|R₁₂ - x|)`
 (Eq. (1.279)); here the cavity is exact in `ε` so the book's `1/N` correction does not appear.
 
 ## References

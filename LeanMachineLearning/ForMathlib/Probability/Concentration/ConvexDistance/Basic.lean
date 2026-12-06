@@ -21,7 +21,14 @@ Lemma 4.4.5 of *Spin Glasses*). For a finite family of coordinates `ι` with val
 set `A ⊆ ι → Ω` and a point `x`, the *convex distance* is the Euclidean distance from `0` to the
 convex hull of the mismatch vectors `i ↦ 1_{x i ≠ y i}`, `y ∈ A`.
 
+## Main declarations
+
 * `ConvexDistance.convexDist`: the convex distance `d (A, x)`.
+* `ConvexDistance.prodMass`: the product mass `P (A) = ∑_{y ∈ A} ∏ i, p i (y i)` of a finite set.
+* `ConvexDistance.convexDist_cons_sq_le`: the geometric step of the induction on the number of
+  coordinates.
+* `ConvexDistance.sum_mul_exp_convexDist_sq_le`: Talagrand's convex distance inequality
+  `∑ x, P {x} exp (d (A, x)² / 4) ≤ 1 / P (A)` on `Ω ^ n`.
 -/
 
 @[expose] public section
@@ -264,12 +271,10 @@ omit [DecidableEq Ω] [Fintype Ω] in
 theorem prodMass_def {κ : Type*} [Fintype κ] (p : κ → Ω → ℝ) (S : Finset (κ → Ω)) :
     prodMass p S = ∑ y ∈ S, ∏ i, p i (y i) := rfl
 
-open Classical in
 /-- The slice of `A` at the value `t` of the first coordinate. -/
 noncomputable def prodSlice (A : Finset (Fin (n + 1) → Ω)) (t : Ω) : Finset (Fin n → Ω) :=
   Finset.univ.filter fun y => (Fin.cons t y : Fin (n + 1) → Ω) ∈ A
 
-open Classical in
 /-- The projection of `A` that forgets the first coordinate. -/
 noncomputable def prodProj (A : Finset (Fin (n + 1) → Ω)) : Finset (Fin n → Ω) :=
   Finset.univ.filter fun y => ∃ s, (Fin.cons s y : Fin (n + 1) → Ω) ∈ A
@@ -277,13 +282,11 @@ noncomputable def prodProj (A : Finset (Fin (n + 1) → Ω)) : Finset (Fin n →
 /-- Membership in a slice. -/
 theorem mem_prodSlice {A : Finset (Fin (n + 1) → Ω)} {t : Ω} {y : Fin n → Ω} :
     y ∈ prodSlice A t ↔ (Fin.cons t y : Fin (n + 1) → Ω) ∈ A := by
-  classical
   simp [prodSlice]
 
 /-- Membership in the projection. -/
 theorem mem_prodProj {A : Finset (Fin (n + 1) → Ω)} {y : Fin n → Ω} :
     y ∈ prodProj A ↔ ∃ s, (Fin.cons s y : Fin (n + 1) → Ω) ∈ A := by
-  classical
   simp [prodProj]
 
 /-- A slice is contained in the projection. -/
@@ -307,7 +310,6 @@ theorem slice_bound (p : Fin n → Ω → ℝ) (hp0 : ∀ i ω, 0 ≤ p i ω) (h
     ∑ x, (∏ i, p i (x i)) * Real.exp (convexDist (A : Set (Fin (n + 1) → Ω))
         (Fin.cons t x : Fin (n + 1) → Ω) ^ 2 / 4) ≤
       (2 - prodMass p (prodSlice A t) / prodMass p (prodProj A)) / prodMass p (prodProj A) := by
-  classical
   set b := prodMass p (prodProj A) with hb
   set a := prodMass p (prodSlice A t) with ha
   have hw0 : ∀ x : Fin n → Ω, 0 ≤ ∏ i, p i (x i) := fun x =>
@@ -425,7 +427,6 @@ theorem sum_mul_exp_convexDist_sq_le :
   induction n with
   | zero =>
     intro p hp0 hp1 A hA
-    classical
     have hAne : A.Nonempty := by
       by_contra h
       rw [Finset.not_nonempty_iff_eq_empty] at h
@@ -446,7 +447,6 @@ theorem sum_mul_exp_convexDist_sq_le :
     simp [prodMass_def, hAu]
   | succ n ih =>
     intro p hp0 hp1 A hA
-    classical
     set p' : Fin n → Ω → ℝ := fun i => p i.succ with hp'
     have hIH := ih p' (fun i ω => hp0 _ _) (fun i => hp1 _)
     have hdecomp : ∀ F : (Fin (n + 1) → Ω) → ℝ,

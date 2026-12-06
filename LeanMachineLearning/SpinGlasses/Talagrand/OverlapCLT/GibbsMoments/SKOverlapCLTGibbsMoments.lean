@@ -243,7 +243,7 @@ theorem sk_T_gibbs_moment_variance_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
     (show β ^ 2 ≤ (1 / 4 : ℝ) by linarith) hα (by norm_num : (1 / 4 : ℝ) < 1)
   have hA12 : A2 ≤ 12 := by norm_num only at hp; linarith [hp.2.2]
   have hB12 : B2 ≤ 12 := by
-    have hs := single_coeff_facts β₀ hβ₀ β h q hfix hb
+    have hs := single_coeff_facts (by linarith) h q hfix
     linarith [hs.2.2.2]
   have hprod {ι : Type u} [Fintype ι] (c : ι → ℕ) (v : ℝ) (hv : v ≤ 12) :
       |∏ i, ∫ x : ℝ, (Real.sqrt v * x) ^ c i ∂gaussianReal 0 1| ≤

@@ -15,8 +15,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 /-!
 # The fixed point of the SK equation is bounded away from zero when `h ≠ 0`
 
-For `4 β² < 1`, every solution `q` of `q = 𝔼 tanh²(β √q z + h)` with `h ≠ 0` satisfies
-`q ≥ (sinh |2h| / (cosh 2h + e^{1/2}))²` (`SpinGlasses.fixedPoint_lower_bound`).  Talagrand
+For `4 β² ≤ 1`, every solution `q` of `q = 𝔼 tanh²(β √q z + h)` satisfies
+`q ≥ (sinh |2h| / (cosh 2h + e^{1/2}))²` (`SpinGlasses.fixedPoint_lower_bound`), which is
+positive when `h ≠ 0`.  Talagrand
 (proof of Lemma 1.7.6) uses `q > 0` for `h ≠ 0` and says that the constant degenerates as
 `h → 0`; here it is explicit and independent of `β`.
 
@@ -135,14 +136,15 @@ theorem integral_tanh_affine_lower {s h : ℝ} (hh : 0 < h) (hs : s ^ 2 ≤ 1 / 
     _ = _ := hL.symm
     _ ≤ _ := integral_mono hLint hRint hpt
 
-/-- **The fixed point is bounded away from zero when `h ≠ 0`.**  For `4 β² < 1` and
+/-- **The fixed point is bounded away from zero when `h ≠ 0`.**  For `4 β² ≤ 1` and
 `q = 𝔼 tanh²(β √q z + h)`, `q ≥ (sinh |2h| / (cosh 2h + e^{1/2}))²`; the bound does not depend
-on `β`. -/
-theorem fixedPoint_lower_bound {β h q : ℝ} (hβ : 4 * β ^ 2 < 1)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (hh : h ≠ 0) :
+on `β`, and it is positive exactly when `h ≠ 0` (for `h = 0` it reads `0 ≤ q`). -/
+theorem fixedPoint_lower_bound {β h q : ℝ} (hβ : 4 * β ^ 2 ≤ 1)
+    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q) :
     (Real.sinh (2 * |h|) / (Real.cosh (2 * h) + Real.exp (1 / 2))) ^ 2 ≤ q := by
   have hq := fixedPoint_mem_Icc hfix
+  rcases eq_or_ne h 0 with rfl | hh
+  · simpa using hq.1
   set s : ℝ := β * Real.sqrt q with hs
   have hs2 : s ^ 2 ≤ 1 / 4 := by
     have : s ^ 2 = β ^ 2 * q := by rw [hs, mul_pow, Real.sq_sqrt hq.1]

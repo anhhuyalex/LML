@@ -15,6 +15,13 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBoun
 Measurability, continuity, bounded Lp membership and finite-sum linearity for parameter-dependent
 finite Gibbs expectations. Neither the energy nor the observable is required to
 be Gaussian. Replica types may be empty. No model-specific definition is introduced.
+
+The last section treats observables that do not depend on the disorder: such a replica average is
+integrable in the disorder (`integrable_integral_pi_count_tilted_det`), and the two- and
+three-level averages `𝔼 ⟨·⟩` and `𝔼₀ 𝔼 ⟨·⟩` are linear (`integral_gibbs_finset_sum`,
+`integral_nested_gibbs_finset_sum`), monotone (`integral_gibbs_mono`,
+`integral_nested_gibbs_mono`) and dominated by the average of a pointwise bound
+(`abs_integral_nested_gibbs_le`).
 -/
 
 @[expose] public section

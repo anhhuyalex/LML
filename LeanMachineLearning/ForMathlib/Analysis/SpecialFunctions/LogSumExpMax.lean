@@ -109,7 +109,7 @@ theorem integrable_log_sum_exp [IsFiniteMeasure μ]
     (integrable_finsetSum _ fun a _ => (hint a).abs.const_mul |β|)
     (ae_of_all _ fun ω a => (abs_mul _ _).trans_le <|
       Finset.single_le_sum (f := fun a => |β| * |H ω a|)
-        (fun a _ => mul_nonneg (abs_nonneg _) (abs_nonneg _)) (Finset.mem_univ a))
+        (fun _ _ => mul_nonneg (abs_nonneg _) (abs_nonneg _)) (Finset.mem_univ a))
 
 variable [IsProbabilityMeasure μ]
 

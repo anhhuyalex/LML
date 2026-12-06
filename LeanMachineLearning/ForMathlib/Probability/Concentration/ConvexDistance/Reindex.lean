@@ -66,7 +66,6 @@ theorem sum_mul_exp_convexDist_sq_le_of_fintype [DecidableEq ι] (p : ι → Ω 
     (hA : 0 < prodMass p A) :
     ∑ x, (∏ i, p i (x i)) * Real.exp (convexDist (A : Set (ι → Ω)) x ^ 2 / 4) ≤
       (prodMass p A)⁻¹ := by
-  classical
   set e := Fintype.equivFin ι with he
   set Φ : (ι → Ω) ≃ (Fin (Fintype.card ι) → Ω) := Equiv.arrowCongr e (Equiv.refl Ω) with hΦ
   have hΦapp : ∀ y : ι → Ω, Φ y = y ∘ e.symm := fun y => rfl

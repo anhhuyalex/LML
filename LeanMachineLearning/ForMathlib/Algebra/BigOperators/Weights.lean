@@ -29,6 +29,9 @@ identities in the weakest ring class their proofs need.
 * `Weights.sq_sum_mul_le_sum_mul_sq`: Jensen, `(∑ₐ wₐ fₐ)² ≤ ∑ₐ wₐ fₐ²`.
 * `Weights.sq_sum_mul_eq`: `(∑ₐ wₐ fₐ)² = ∑ₐ ∑ᵦ wₐ wᵦ fₐ fᵦ`.
 * `Weights.sum_sum_mul_centered`: two replicas of a centred function average to zero.
+* `Weights.sum_mul_const_of_sum_eq_one`, `Weights.sum_mul_mul_const`,
+  `Weights.sum_mul_mul_const_left`: averaging a constant, or averaging over a replica the
+  observable does not depend on, changes nothing.
 * `Weights.abs_sum_mul_le`, `Weights.abs_sum_mul_le_sum_mul_abs`, `Weights.abs_sum_sum_mul_le`:
   absolute values of averages.
 * `Weights.sum_smul_sub_avg`, `Weights.norm_weighted_sum_le`: module- and normed-space-valued

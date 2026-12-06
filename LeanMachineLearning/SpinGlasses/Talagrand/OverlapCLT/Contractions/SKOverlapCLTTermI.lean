@@ -153,7 +153,7 @@ theorem sk_cavity_fresh_factor_product_compare (β₀ : ℝ) (hβ₀ : 4 * β₀
         (e0 (fun r => σ r (Fin.last N)) * eu (fun r => σ r (Fin.last N)))) -
       α * δ * ν (fun σ => G (fun r v => σ r v.castSucc))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  classical
+
   obtain ⟨C, hC0, hC⟩ := sk_cavity_prod_contraction_compare β₀ hβ₀ (R := R ⊕ (J ⊕ J)) s c
   refine ⟨C, hC0, ?_⟩
   intro β h q hfix hb N x y z w hxy p u hpu L S hzw A B hAB Esk G e0 eu ν α δ
@@ -229,7 +229,7 @@ theorem sk_cavity_fresh_term_sum_compare (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
         (e0 (fun r => σ r (Fin.last N)) * eu i (fun r => σ r (Fin.last N))))) -
       (α / (N + 1 : ℝ)) * ∑ i : U, δ i * ν (fun σ => G i (fun r v => σ r v.castSucc))| ≤
       C / ((N : ℝ) + 1) ^ (((k + 3 : ℕ) : ℝ) / 2) := by
-  classical
+
   choose C hC0 hC using fun i : U => sk_cavity_fresh_factor_product_compare β₀ hβ₀
     (R := R) (J := J) (s i) c
   refine ⟨(∑ i : U, C i) + 1, by

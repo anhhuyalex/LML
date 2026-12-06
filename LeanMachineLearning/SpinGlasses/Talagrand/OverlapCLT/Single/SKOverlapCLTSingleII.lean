@@ -105,7 +105,7 @@ theorem sum_sub_card_mul_le {ι : Type*} (L M : Finset ι) (hML : M ⊆ L)
     (Y X : ι → ℝ) (c D e : ℝ) (hYX : ∀ ℓ ∈ L, |Y ℓ - X ℓ| ≤ e)
     (hun : ∀ ℓ ∈ L, ℓ ∉ M → |X ℓ| ≤ e) (hma : ∀ ℓ ∈ M, |X ℓ - c * D| ≤ e) :
     |∑ ℓ ∈ L, Y ℓ - (M.card : ℝ) * (c * D)| ≤ 2 * L.card * e := by
-  classical
+
   have h1 : ∑ ℓ ∈ L, Y ℓ - (M.card : ℝ) * (c * D) =
       ∑ ℓ ∈ L, (Y ℓ - X ℓ) + (∑ ℓ ∈ L \ M, X ℓ + ∑ ℓ ∈ M, (X ℓ - c * D)) := by
     have hsplit : ∑ ℓ ∈ L, X ℓ = ∑ ℓ ∈ L \ M, X ℓ + ∑ ℓ ∈ M, X ℓ :=
@@ -747,7 +747,7 @@ theorem sk_single_Y_conv_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  classical
+
   choose C hC0 hC using fun ℓ : {ℓ : R ⊕ (J ⊕ J) // ℓ ≠ .inl (a p) ∧ ℓ ≠ .inr (.inl p)} =>
     sk_single_Y_conv_uniform β₀ hβ₀ L S hnp p a b n e ℓ.1 ℓ.2.1 ℓ.2.2
   refine ⟨∑ ℓ, C ℓ + 1, by
@@ -780,7 +780,7 @@ theorem sk_single_Xfull_unmatched_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  classical
+
   have := Fintype.ofFinite R
   choose C hC0 hC using fun ℓ : {ℓ : R ⊕ (J ⊕ J) // ℓ ≠ .inl (a p) ∧ ℓ ≠ .inr (.inl p) ∧
       ∀ u, u ≠ p → L u = true → a u = a p → ℓ ≠ .inr (.inr u)} =>
@@ -821,7 +821,7 @@ theorem sk_single_Xfull_matched_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  classical
+
   choose C hC0 hC using fun u : {u : J // u ≠ p ∧ L u = true ∧ a u = a p} =>
     sk_single_Xfull_matched_uniform β₀ hβ₀ L S hnp p a b n e u.1 u.2.1 u.2.2.1 u.2.2.2
   refine ⟨∑ u, C u + 1, by

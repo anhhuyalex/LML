@@ -92,12 +92,19 @@ lemma integral_rpow_le_integral_rpow_rpow
 namespace MeasureTheory
 
 /-- **Jensen's inequality for an even power:** `(∫ f)ⁿ ≤ ∫ fⁿ` for a probability measure and an
-even exponent `n`, given that `f` and `fⁿ` are integrable. -/
+even exponent `n`, given that `fⁿ` is integrable. No integrability of `f` is needed: otherwise
+`∫ f = 0` and `fⁿ ≥ 0`. -/
 theorem pow_integral_le_integral_pow_of_even {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {f : Ω → ℝ} {n : ℕ} (hn : Even n) (hf : Integrable f P)
+    [IsProbabilityMeasure P] {f : Ω → ℝ} {n : ℕ} (hn : Even n)
     (hfn : Integrable (fun w => f w ^ n) P) : (∫ w, f w ∂P) ^ n ≤ ∫ w, f w ^ n ∂P := by
-  simpa [average_eq_integral] using (hn.convexOn_pow (𝕜 := ℝ)).map_integral_le
-    (continuous_pow n).continuousOn isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _) hf hfn
+  by_cases hf : Integrable f P
+  · simpa [average_eq_integral] using (hn.convexOn_pow (𝕜 := ℝ)).map_integral_le
+      (continuous_pow n).continuousOn isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _) hf hfn
+  rw [integral_undef hf]
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp
+  rw [zero_pow hn0]
+  exact integral_nonneg fun w => hn.pow_nonneg _
 
 /-- Jensen's inequality for the reciprocal of an almost everywhere positive function. -/
 theorem inv_integral_le_integral_inv {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}

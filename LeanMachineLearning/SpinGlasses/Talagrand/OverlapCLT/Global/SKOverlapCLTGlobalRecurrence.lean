@@ -24,11 +24,6 @@ open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
 
-/-- The triangle inequality for four terms. -/
-theorem abs_add_four (a b c d : ℝ) : |a + b + c + d| ≤ |a| + |b| + |c| + |d| := by
-  refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans
-    (add_le_add (abs_add_le _ _) le_rfl)) le_rfl)
-
 /-- **The recurrence for `ν_k = 𝔼 T^k`** (Theorem 1.10.1, the induction step). -/
 theorem sk_T_global_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     {V : Type*} [Fintype V] (p : V) :
@@ -52,7 +47,7 @@ theorem sk_T_global_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
           β ^ 2 * (qh - q ^ 2) * A2 + 2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2) *
           ν (Fintype.card V - 2)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
-  classical
+
   let n := Fintype.card (V ⊕ V)
   let e : V ⊕ V ≃ Fin n := Fintype.equivFin (V ⊕ V)
   obtain ⟨C₁, hC₁0, hC₁⟩ := sk_global_step_uniform β₀ hβ₀ e p
@@ -123,7 +118,8 @@ theorem sk_T_global_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
     simp only [T, Ix]
     ring
   rw [hkey]
-  have hsum := abs_add_four ((ν (Fintype.card V) - (Lead + I))) (Lead - S2) (S2 - T) (I - Ix)
+  have hsum := norm_add₄_le ((ν (Fintype.card V) - (Lead + I))) (Lead - S2) (S2 - T) (I - Ix)
+  simp only [Real.norm_eq_abs] at hsum
   refine hsum.trans ?_
   have : (C₁ + C₂ + C₃ + C₄) / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) =
       C₁ / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) +

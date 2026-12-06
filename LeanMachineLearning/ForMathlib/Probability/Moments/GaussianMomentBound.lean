@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 
@@ -60,11 +61,7 @@ theorem abs_integral_pow_gaussianReal_le (n : ℕ) :
 /-- The moments of a centered Gaussian of variance `v` satisfy `|𝔼 g^n| ≤ n! (√v)^n`. -/
 theorem abs_integral_pow_gaussianReal_zero_le (v : ℝ≥0) (n : ℕ) :
     |∫ x : ℝ, x ^ n ∂(gaussianReal 0 v)| ≤ (n ! : ℝ) * Real.sqrt v ^ n := by
-  have hmap : gaussianReal 0 v = (gaussianReal 0 1).map (fun x => Real.sqrt v * x) := by
-    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
-    congr 1
-    exact NNReal.eq (Real.sq_sqrt v.coe_nonneg).symm
-  rw [hmap, integral_map (by fun_prop) (by fun_prop)]
+  rw [gaussianReal_zero_eq_map_sqrt_mul, integral_map (by fun_prop) (by fun_prop)]
   simp_rw [mul_pow]
   rw [integral_const_mul, abs_mul, abs_of_nonneg (pow_nonneg (Real.sqrt_nonneg _) _), mul_comm]
   exact mul_le_mul_of_nonneg_right (abs_integral_pow_gaussianReal_le n)

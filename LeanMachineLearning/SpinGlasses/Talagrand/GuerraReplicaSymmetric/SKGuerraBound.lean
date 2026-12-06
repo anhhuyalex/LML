@@ -18,13 +18,16 @@ It combines the free energy profile along the smart path
 (`exists_sk_smart_path_profile`) with the calculus endpoint estimate
 (`le_endpoint_of_trig_square_deriv`).
 
-## Main declaration
+## Main declarations
 
-* `SpinGlasses.sk_replica_symmetric_upper_bound`.
+* `SpinGlasses.sk_replica_symmetric_upper_bound`: the bound for every `q ≥ 0`.
+* `SpinGlasses.existsUnique_fixedPoint_replica_symmetric_upper_bound`: for `h ≠ 0`, the bound at
+  *the* solution `q` of Eq. (1.74), as the book states it.
 
 ## References
 
-* M. Talagrand, *Spin Glasses: A Challenge for Mathematicians*, Vol. I, Theorem 1.3.7.
+* M. Talagrand, *Spin Glasses: A Challenge for Mathematicians*, Vol. I, Eq. (1.74),
+  Theorem 1.3.7 and Proposition 1.3.8.
 -/
 
 @[expose] public section
@@ -54,18 +57,10 @@ section Unique
 /-! ### Guerra's bound at *the* solution of the self-consistency equation (Talagrand, Section 1.3)
 
 In the book, Theorem 1.3.7 is stated for `SK(β, h) := RS(q)` where `q` is *the* solution of
-Eq. (1.74); this is well defined by Proposition 1.3.8.  The statements of `SKGuerraBound.lean` and
-`SKFixedPoint.lean` quantify over an arbitrary `q` or an arbitrary solution.  For `h ≠ 0` the
-uniqueness theorem `existsUnique_fixedPoint` lets us state the book's version.
-
-## Main declarations
-
-* `SpinGlasses.existsUnique_fixedPoint_replica_symmetric_upper_bound`
-
-## References
-
-* M. Talagrand, *Spin Glasses: A Challenge for Mathematicians*, Vol. I, Eq. (1.74),
-  Theorem 1.3.7 and Proposition 1.3.8.
+Eq. (1.74); this is well defined by Proposition 1.3.8.  The theorem above and those of
+`SKModel/FixedPoint.lean` quantify over an arbitrary `q` or an arbitrary solution.  For `h ≠ 0`
+the uniqueness theorem `existsUnique_fixedPoint` (`SKModel/FixedPointResidual.lean`) lets us
+state the book's version.
 -/
 
 open MeasureTheory ProbabilityTheory Set

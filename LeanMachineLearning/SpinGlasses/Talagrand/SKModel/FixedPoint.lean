@@ -28,8 +28,13 @@ satisfies $|q - q_-| \le 1/N$ for all $4\beta^2 < 1$.
 
 * `SpinGlasses.continuous_fixedPointMap`: continuity of `ψ`.
 * `SpinGlasses.exists_fixedPoint`: the existence of a fixed point `q ∈ [0, 1]`.
+* `SpinGlasses.hasDerivAt_fixedPointMap_param`: the derivative of `H(w) = 𝔼 tanh²(w z + h)`
+  by Stein's lemma.
 * `SpinGlasses.abs_fixedPointMap_sub_le`: Lipschitz bound $|H(w_1) - H(w_2)| \le 2 |w_1^2 - w_2^2|$.
 * `SpinGlasses.sk_fixed_point_shift_le`: Lemma 1.7.5, $|q - q_-| \le 1/N$.
+* `SpinGlasses.qhat_le_of_fixedPoint`, `SpinGlasses.one_sub_two_mul_add_qhat_eq`,
+  `SpinGlasses.tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint`: the fourth moment
+  `q̂ = 𝔼 tanh⁴` at a fixed point, `q̂ ≤ q` and `1 - 2q + q̂ = 𝔼 ch⁻⁴ ∈ [0, 1]`.
 
 ## References
 
@@ -120,13 +125,6 @@ theorem integrable_tanh_sq_affine (w h : ℝ) :
     (∫ z : ℝ, Real.log (Real.cosh (β * z * Real.sqrt q + h)) ∂(gaussianReal 0 1)) =
       ∫ z : ℝ, Real.log (Real.cosh (β * Real.sqrt q * z + h)) ∂(gaussianReal 0 1) := by
   congr 1; ext z; congr 2; ring
-
-/-- The first derivative of the integrand `z ↦ 2 tanh(w z + h) (1 - tanh²(w z + h))` is
-continuous. -/
-theorem continuous_tanh_deriv_affine (w h : ℝ) :
-    Continuous fun z : ℝ => 2 * Real.tanh (w * z + h) * (1 - Real.tanh (w * z + h) ^ 2) :=
-  ((continuous_tanh_affine w h).const_mul 2).mul
-    (continuous_const.sub (continuous_tanh_sq_affine w h))
 
 /-- The second derivative of the integrand `z ↦ 2 (1 - tanh²)(1 - 3 tanh²)` is continuous. -/
 theorem continuous_tanh_second_deriv_affine (w h : ℝ) :

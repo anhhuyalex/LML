@@ -373,7 +373,8 @@ theorem sk_cavity_deriv_zero_rect (N n : ℕ) (β q h : ℝ)
     F ρ * (β ^ 2 * ((N + 1 : ℝ)⁻¹ *
       ((fun i : Fin N => (ρ (Iu j.1) i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ (Jv j.2) i : ℝ)) - q))
   have hlin := integral_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-    (R := Fin n) Eold (fun a => (hEold a).aemeasurable) (Finset.univ : Finset (Bool × Bool)) (fun j => sg j.1 * sg j.2) H
+    (R := Fin n) Eold (fun a => (hEold a).aemeasurable) (Finset.univ : Finset (Bool × Bool))
+    (fun j => sg j.1 * sg j.2) H
   have hcomb : (W i₁ j₁ - W i₁ j₂ - W i₂ j₁ + W i₂ j₂) = β ^ 2 *
       ∫ g', ∫ ρ : Fin n → Fin N → ℤˣ, F ρ *
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ i₁ i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ j₁ i : ℝ)) -

@@ -243,7 +243,6 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
     (by positivity : 0 ≤ 2 + 2 * K₂)
   refine ⟨K, hK0, ?_⟩
   intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload
-  classical
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hload' : (Fintype.card κ : ℝ) ≤ Fintype.card ι * (ρ₀ / 4) ^ 2 * m ^ 2 / L₀ :=
     hload.trans_eq (by field_simp; ring)
@@ -342,7 +341,6 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_notNear_le :
   obtain ⟨K, hK0, hK⟩ := hL hm hρ₀ hρm hβ hh hroot
   refine ⟨K, hK0, ?_⟩
   intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload
-  classical
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ |
       ρ₀ ≤ dist z (m • EuclideanSpace.single k₀ (1 : ℝ))} :=
     (isClosed_le continuous_const (continuous_id.dist continuous_const)).measurableSet

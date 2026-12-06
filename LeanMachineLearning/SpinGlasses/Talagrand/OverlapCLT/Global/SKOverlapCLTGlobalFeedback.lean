@@ -46,7 +46,7 @@ theorem sk_global_trunc_to_full_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
           (σ (ca u) v : ℝ) * (σ (da u) v : ℝ) - q)) *
         ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1), (σ x v : ℝ) * (σ y v : ℝ) - q))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := by
-  classical
+
   let n₂ := Fintype.card R
   let e₂ : R ≃ Fin n₂ := Fintype.equivFin R
   obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_sub_truncated_le β₀ hβ₀ (κ := B ⊕ Unit)
@@ -140,7 +140,7 @@ theorem sk_global_feedback_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
         ((Fintype.card V - 1 : ℕ) : ℝ) * (β ^ 2 * (qh - q ^ 2) * A2 +
           2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2) * ν (Fintype.card V - 2))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
-  classical
+
   let R₂ := Option (Option (Fin n))
   let f : R₂ → ℕ := fun z => match z with
     | none => 0
@@ -350,7 +350,7 @@ theorem sk_global_feedback_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     norm_num
     ring
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
-  obtain ⟨hdq, -, -, -⟩ := single_coeff_facts β₀ hβ₀ β h q hfix hb
+  obtain ⟨hdq, -, -, -⟩ := single_coeff_facts (by linarith) h q hfix
   have hqh0 : 0 ≤ qh := integral_nonneg fun t => by positivity
   have hqh : qh ∈ Set.Icc (0 : ℝ) 1 := ⟨hqh0, by linarith [hq.2]⟩
   have hbj : ∀ c : ℕ, |b c| ≤ β₀ ^ 2 := fun c => by

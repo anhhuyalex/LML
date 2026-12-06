@@ -75,11 +75,12 @@ theorem dite_disjoint_restrictClause (p : ℕ) (A : Finset ι) {B : Type*}
   have h := (disjoint_iff_exists_restrictClause A (restrictClause A J)).2 ⟨J, rfl⟩
   simp only [h, ↓reduceDIte, restrictClauseEquiv_symm_apply]
 
-/-- **Splitting the disorder along a set `A` of sites.** For a family of i.i.d. random variables
-indexed by the clauses, integrate first over the clauses that avoid `A`, relabelled as the clauses
-of the sites outside `A`, and then over the clauses that meet `A`. -/
+/-- **Splitting the disorder along a set `A` of sites.** For a product measure indexed by the
+clauses (i.i.d. random variables when `μ` is a probability measure), integrate first over the
+clauses that avoid `A`, relabelled as the clauses of the sites outside `A`, and then over the
+clauses that meet `A`. -/
 theorem integral_pi_clause_eq_integral_integral [Fintype ι] (p : ℕ) (A : Finset ι) {B : Type*}
-    [MeasurableSpace B] (μ : Measure B) [IsProbabilityMeasure μ] {E : Type*}
+    [MeasurableSpace B] (μ : Measure B) [SigmaFinite μ] {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {G : ({I : Finset ι // I.card = p} → B) → E}
     (hG : Integrable G (Measure.pi fun _ => μ)) :
     ∫ ω, G ω ∂Measure.pi (fun _ => μ) =

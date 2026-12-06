@@ -10,6 +10,17 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Relative bounds for the iterated derivatives of an exponential
+
+The derivatives of `exp ∘ u`, divided by `exp ∘ u`, are polynomials in the derivatives of `u`.
+
+## Main declarations
+
+* `iteratedDeriv_exp_comp_one_two_div`: the first two such ratios are `u'` and `u'' + u'²`.
+* `exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le`: if the derivatives of orders
+  `1, …, n` of `u` are bounded by `D`, then `|(exp ∘ u)⁽ʲ⁾| ≤ C exp ∘ u` for `j ≤ n`, with `C`
+  depending only on `n` and `D`.
+* `exists_norm_iteratedDeriv_exp_comp_le_of_forall_le`: if moreover `u ≤ U`, the derivatives of
+  `exp ∘ u` are bounded by `C exp U`.
 -/
 
 @[expose] public section

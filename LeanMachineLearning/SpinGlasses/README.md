@@ -35,9 +35,13 @@ Blueprint chapters: `blueprint/src/chapters/spinglasses.tex` (Panchenko) and
 
 ## `Talagrand/` (blueprint chapter `chap:sg-talagrand`, high-temperature SK model)
 
+* `SKModel/`: the shared SK layer used by every section: the coupling index set `FinPairs`, the
+  energy `skGibbsEnergy`, the notation macros (`skReplicaAverage%`, `skEnergy%`, cavity-path
+  macros), the calculus of replica averages, site symmetry, the matrix/pair Hamiltonian bridge,
+  and the replica-symmetric fixed point `q` (existence, bounds, uniqueness, Lemma 1.9.3).
 * `DecoupledSystems/`: decoupled systems and first moments.
-* `GuerraReplicaSymmetric/`: Guerra's smart path, the replica-symmetric bound, the fixed point
-  `q` and its uniqueness (including the Latala-Guerra lemma).
+* `GuerraReplicaSymmetric/`: Guerra's smart path and the replica-symmetric bound (the
+  Latala-Guerra lemma is `ForMathlib/Probability/Distributions/Gaussian/LatalaGuerra.lean`).
 * `OverlapConcentration/`: Latala's overlap concentration and the Aizenman-Lebowitz-Ruelle
   formula; `FreeEnergyCLT/` holds the central limit theorem for the free energy.
 * `SpinDecorrelation/`: spin decorrelation, asymptotic product measures, random projections.

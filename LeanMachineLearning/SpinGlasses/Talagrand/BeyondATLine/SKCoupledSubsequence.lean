@@ -10,12 +10,30 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledSe
 public import LeanMachineLearning.ForMathlib.Topology.LipschitzSubsequence
 
 /-!
-# Subsequential limits of the coupled free energy (Talagrand, after Theorem 1.9.6)
+# Limits of the coupled free energy beyond the AT line (Talagrand, Theorem 1.9.6)
 
-The existence of `lim ψ_N(λ)` is left to Guerra and Toninelli by the book. What can be proved
+The coupled free energies `ψ_M` are convex (`convexOn_skCoupledFreeEnergy`), differentiable with
+derivative `𝔼 ⟨R₁,₂⟩_λ` (`hasDerivAt_skCoupledFreeEnergy`), and beyond the AT line their
+derivatives at `λ` and `-λ` stay a fixed distance apart for large `M`
+(`sk_coupled_derivative_separation`).  Hence any pointwise limit of `ψ_{N+1}` is not
+differentiable at `0`.
+
+The existence of `lim ψ_N(λ)` is left to Guerra and Toninelli by the book and is **not** proved
+here: in the conditional form of Theorem 1.9.6 it is an explicit hypothesis.  What can be proved
 without it: the functions `ψ_M` are `1`-Lipschitz with `ψ_M(0) = 0` (because `|R₁,₂| ≤ 1`), so
 by the Arzelà-Ascoli theorem every sequence has a subsequence that converges on `[-r, r]`, and
 beyond the AT line every such subsequential limit is not differentiable at `0`.
+
+## Main declarations
+
+* `SpinGlasses.sk_coupled_limit_not_differentiableAt`: Theorem 1.9.6, conditional on the
+  existence of the limit.
+* `SpinGlasses.sk_coupled_subsequential_limit_not_differentiableAt`: the unconditional
+  statement for a subsequential limit.
+
+## References
+
+* M. Talagrand, *Spin Glasses: A Challenge for Mathematicians*, Vol. I, Theorem 1.9.6.
 -/
 
 @[expose] public section
@@ -27,26 +45,7 @@ namespace SpinGlasses
 
 section Limit
 
-/-! ### Conditional form of Talagrand's Theorem 1.9.6
-
-The coupled free energies `ψ_M` are convex (`convexOn_skCoupledFreeEnergy`), differentiable with
-derivative `𝔼 ⟨R₁,₂⟩_λ` (`hasDerivAt_skCoupledFreeEnergy`), and beyond the AT line their
-derivatives at `λ` and `-λ` stay a fixed distance apart for large `M`
-(`sk_coupled_derivative_separation`).  Hence any pointwise limit of `ψ_{N+1}` is not
-differentiable at `0`.  The existence of the limit is **not** proved here; it is an explicit
-hypothesis, as in the book, which takes it from the literature.
-
-## Main declaration
-
-* `SpinGlasses.sk_coupled_limit_not_differentiableAt`.
-
-## References
-
-* M. Talagrand, *Spin Glasses: A Challenge for Mathematicians*, Vol. I, Theorem 1.9.6.
--/
-
-open MeasureTheory ProbabilityTheory Filter Set
-open scoped Topology
+/-! ### Conditional form of Theorem 1.9.6 -/
 
 /-- **Theorem 1.9.6, conditional on the existence of the limit.**  Let `h ≠ 0`, let `q` be a fixed
 point (1.74) with the tanh-fourth-moment `q̂`, and assume `β² (1 - 2q + q̂) > 1`.  If

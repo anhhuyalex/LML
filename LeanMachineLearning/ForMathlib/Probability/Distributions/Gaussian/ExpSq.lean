@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
 /-!
 # The exponential of a Gaussian square
@@ -16,7 +17,9 @@ public import Mathlib.MeasureTheory.Integral.Pi
 `𝔼 exp (l g² + c g) = (1 - 2 l)^{-1/2} exp (c² / (2 (1 - 2 l)))` for a standard Gaussian `g` and
 `l < 1 / 2` (completing the square in the density), its case `c = 0`, and the bound
 `𝔼 exp (l g²) ≤ 2` for a centred Gaussian `g` of variance `v` with `l v ≤ 1 / 4`, also for
-`g = ∑ i, w i x i` a linear combination of independent standard Gaussians. For `n` independent
+`g = ∑ i, w i x i` a linear combination of independent standard Gaussians, including
+coefficients `w_b` drawn from an independent law
+(`integral_exp_mul_sq_sum_pi_gaussianReal_prod_le_two`). For `n` independent
 standard Gaussians, `𝔼 exp (t ∑ xᵢ²) ≤ exp (2 t n)` when `0 ≤ t ≤ 1/4`
 (`integrable_exp_mul_sum_sq_pi_gaussianReal_and_le`).
 -/
@@ -100,10 +103,8 @@ theorem integrable_exp_mul_sq_gaussianReal {l : ℝ} (hl : l < 1 / 2) :
 theorem integral_exp_mul_sq_gaussianReal_le_two {l : ℝ} {v : ℝ≥0} (hlv : l * v ≤ 1 / 4) :
     Integrable (fun x : ℝ => Real.exp (l * x ^ 2)) (gaussianReal 0 v) ∧
       ∫ x, Real.exp (l * x ^ 2) ∂(gaussianReal 0 v) ≤ 2 := by
-  have hmap : (gaussianReal 0 1).map (fun x => Real.sqrt v * x) = gaussianReal 0 v := by
-    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
-    congr 1
-    exact NNReal.eq (Real.sq_sqrt v.2)
+  have hmap : (gaussianReal 0 1).map (fun x => Real.sqrt v * x) = gaussianReal 0 v :=
+    (gaussianReal_zero_eq_map_sqrt_mul v).symm
   have hm : AEMeasurable (fun x : ℝ => Real.sqrt v * x) (gaussianReal 0 1) :=
     (measurable_id.const_mul _).aemeasurable
   have hg : Continuous fun x : ℝ => Real.exp (l * x ^ 2) := by fun_prop

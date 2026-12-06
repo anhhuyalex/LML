@@ -18,7 +18,8 @@ public import Mathlib.Tactic.Positivity
 This file formalizes the elementary ratio bound (Talagrand, Lemma 1.7.14):
 if `|A'| ≤ B'`, `0 < B'` and `1 ≤ B`, then `|A' / B' - A / B| ≤ |A - A'| + |B - B'|`,
 together with elementary quotient bounds in a linearly ordered field, among them the tangent-line
-bound `two_div_sub_div_sq_le_inv : 2/D - y/D² ≤ 1/y`.
+bound `two_div_sub_div_sq_le_inv : 2/D - y/D² ≤ 1/y` and `sq_div_le_sq_of_one_le :
+(x/d)² ≤ x²` for `d ≥ 1`.
 -/
 
 @[expose] public section
