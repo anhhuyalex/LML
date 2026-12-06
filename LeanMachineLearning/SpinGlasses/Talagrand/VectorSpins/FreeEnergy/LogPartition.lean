@@ -82,7 +82,7 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy (μ : Measure α) [IsProbabilityMe
   have hmain := hasDerivAt_integral_log_partition_cavity_path (μ := μ) (P := P)
     (D := fun _ => (0 : ℝ)) (X := Xf) (Xs := Xs) (Eb := 0) (B := B) R (fun _ _ => rfl)
     measurable_const hXfm hXsm hB0 (fun _ => by simp) hXfb hXsb
-    (Z := X) hX hXm hX0 (s := fun _ b => b) (s' := fun _ _ => (1 : ℝ))
+    (Z := X) hX hX0 (s := fun _ b => b) (s' := fun _ _ => (1 : ℝ))
     (c := fun _ b => b ^ 2 / 2) (c' := fun _ b => b) (t := β) (δ := 1) (C := |β| + 1) one_pos
     (fun _ r _ => hasDerivAt_id r)
     (fun _ r _ => by

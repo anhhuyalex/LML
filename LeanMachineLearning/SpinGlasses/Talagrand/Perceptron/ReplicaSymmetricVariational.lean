@@ -98,24 +98,29 @@ theorem hasDerivAt_integral_log_two_cosh_sqrt {r : ℝ} (hr : 0 < r) :
   rw [hfun]
   exact (hd_cosh.const_add (Real.log 2)).congr_deriv (by rw [hsub]; ring)
 
-/-- Continuity of `r ↦ 𝔼 log cosh(z √r)` on `[0, 1]`. -/
-theorem continuousOn_integral_log_cosh_sqrt :
-    ContinuousOn
+/-- Continuity of `r ↦ 𝔼 log cosh(z √r)` on all of `ℝ` (for `r ≤ 0` the integrand is `0`): on
+`r < r₀ + 1` the integrand is dominated by `|z| √(r₀ + 1)`. -/
+theorem continuous_integral_log_cosh_sqrt :
+    Continuous
+      (fun r : ℝ => ∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1) := by
+  refine continuous_iff_continuousAt.2 fun r₀ => ?_
+  have h : ContinuousOn
       (fun r : ℝ => ∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1)
-      (Icc 0 1) := by
-  refine continuousOn_of_dominated (bound := fun z => |z|)
-    (fun r _ => ?_) (fun r hr => ae_of_all _ fun z => ?_)
-    IsGaussian.integrable_id.abs (ae_of_all _ fun z => ?_)
-  · exact ((Real.continuous_cosh.comp (continuous_id.mul continuous_const)).log
-      fun _ => (Real.cosh_pos _).ne').aestronglyMeasurable
-  · rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_cosh_nonneg _)]
-    calc Real.log (Real.cosh (z * Real.sqrt r)) ≤ |z * Real.sqrt r| := Real.log_cosh_le_abs _
-      _ = |z| * Real.sqrt r := by rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      _ ≤ |z| * 1 := mul_le_mul_of_nonneg_left (Real.sqrt_le_one.2 hr.2) (abs_nonneg _)
-      _ = |z| := mul_one _
-  · exact ((Real.continuous_cosh.comp
-      (continuous_const.mul Real.continuous_sqrt)).log
-      fun _ => (Real.cosh_pos _).ne').continuousOn
+      (Iio (r₀ + 1)) := by
+    refine continuousOn_of_dominated (bound := fun z => |z| * Real.sqrt (r₀ + 1))
+      (fun r _ => ?_) (fun r hr => ae_of_all _ fun z => ?_)
+      (IsGaussian.integrable_id.abs.mul_const _) (ae_of_all _ fun z => ?_)
+    · exact ((Real.continuous_cosh.comp (continuous_id.mul continuous_const)).log
+        fun _ => (Real.cosh_pos _).ne').aestronglyMeasurable
+    · rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_cosh_nonneg _)]
+      calc Real.log (Real.cosh (z * Real.sqrt r)) ≤ |z * Real.sqrt r| := Real.log_cosh_le_abs _
+        _ = |z| * Real.sqrt r := by rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+        _ ≤ |z| * Real.sqrt (r₀ + 1) :=
+          mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (le_of_lt hr)) (abs_nonneg _)
+    · exact ((Real.continuous_cosh.comp
+        (continuous_const.mul Real.continuous_sqrt)).log
+        fun _ => (Real.cosh_pos _).ne').continuousOn
+  exact h.continuousAt (Iio_mem_nhds (by linarith))
 
 /-- **Partial derivative `∂F / ∂r` of `perceptronRSFunctional`:**
 for `r > 0`, `r' ↦ F(α, r', q)` has derivative `(1 / 2) * (q - 𝔼 tanh²(z √r))` at `r`. -/
@@ -471,7 +476,8 @@ private lemma hasDerivWithinAt_integral_log_two_cosh_sqrt_zero :
   let G (r : ℝ) : ℝ := (1 / 2) * (1 - ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
   have hF_cont : ContinuousOn F (Icc 0 1) :=
     ((continuousOn_const (s := Icc 0 1) (c := Real.log 2)).add
-      continuousOn_integral_log_cosh_sqrt).congr fun r _ => integral_log_two_cosh_sqrt_eq r
+      continuous_integral_log_cosh_sqrt.continuousOn).congr fun r _ =>
+        integral_log_two_cosh_sqrt_eq r
   have hG_cont : Continuous G :=
     continuous_const.mul (continuous_const.sub lipschitzWith_one_integral_tanh_sq_sqrt.continuous)
   have hd_oo : ∀ r ∈ Ioo (0 : ℝ) 1, HasDerivAt F (G r) r :=

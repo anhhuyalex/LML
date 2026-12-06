@@ -40,12 +40,12 @@ theorem partition_overlap_old_exists {I : Type*} {K : Type} [Fintype I] [Finite 
           ∏ m : K', ∑' a, w a ^ Fintype.card {i : I // g i = m} := by
   have := Fintype.ofFinite K
   by_cases h : b r = b l
-  · refine ⟨K, inferInstance, inferInstance, b, hb, fun {w} hw0 hws => ?_⟩
+  · refine ⟨K, inferInstance, inferInstance, b, hb, fun {w} _ hws => ?_⟩
     simp only [partition_overlap_same_block b _ r l h]
-    exact tsum_partition_overlap_eq_powerSums b hb hw0 hws
+    exact tsum_partition_overlap_eq_powerSums b hb hws
   · exact ⟨{m : K // m ≠ b l}, inferInstance, inferInstance, _,
       partition_merge_surjective b hb r l h,
-      fun {w} hw0 hws => tsum_partition_overlap_merged_eq_powerSums b hb r l h hw0 hws⟩
+      fun {w} _ hws => tsum_partition_overlap_merged_eq_powerSums b hb r l h hws⟩
 
 section Recurrence
 
@@ -89,14 +89,14 @@ theorem ghirlanda_guerra_partition_fresh {N : ℕ} {K : Type} [Fintype K] [Decid
         if τ (some r₀) = τ none then 1 else 0)) =
       ∏ m : K, ∑' a, v ω a ^
         Fintype.card {o : Option (Fin N) // o.elim (b r₀) b = m} := by
-    filter_upwards [hv] with ω ⟨hw0, hw⟩
-    exact tsum_partition_overlap_fresh_eq_powerSums b hb r₀ hw0 hw.summable
+    filter_upwards [hv] with ω ⟨-, hw⟩
+    exact tsum_partition_overlap_fresh_eq_powerSums b hb r₀ hw.summable
   have hplain : ∀ᵐ ω ∂P, (∑' σ : Fin N → ℕ, (∏ k, v ω (σ k)) *
       (∏ i : Fin N, ∏ j : Fin N, if b i = b j then
         (if σ i = σ j then (1 : ℝ) else 0) else 1)) =
       ∏ m : K, ∑' a, v ω a ^ Fintype.card {i : Fin N // b i = m} := by
-    filter_upwards [hv] with ω ⟨hw0, hw⟩
-    exact tsum_partition_overlap_eq_powerSums b hb hw0 hw.summable
+    filter_upwards [hv] with ω ⟨-, hw⟩
+    exact tsum_partition_overlap_eq_powerSums b hb hw.summable
   rw [integral_congr_ae hfresh, integral_congr_ae hplain] at h
   exact h
 

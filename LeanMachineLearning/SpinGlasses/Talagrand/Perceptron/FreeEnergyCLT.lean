@@ -102,7 +102,8 @@ private lemma abs_sub_linear_clt_ref_le
     have hb_lin : HasDerivAt (fun s' => b₀ + B * s') B t := by
       simpa using ((hasDerivAt_id t).const_mul B).const_add b₀
     have href_d : HasDerivAt ref d_ref t :=
-      (Real.hasDerivAt_clt_ref (ε := ε) ha1 ha hb_lin hm).congr_deriv (by dsimp only [d_ref, c]; ring)
+      (Real.hasDerivAt_clt_ref (ε := ε) ha1 ha hb_lin hm).congr_deriv
+        (by dsimp only [d_ref, c]; ring)
     refine ⟨(c * ε ^ 2 * B) * ψp t + D - d_ref, hD.sub href_d, ?_⟩
     have hrew : (c * ε ^ 2 * B) * ψp t + D - d_ref =
         D + (c * ε ^ 2 * B) *

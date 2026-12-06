@@ -59,14 +59,12 @@ namespace SpinGlasses
 
 section Tuples
 
-variable {N : ℕ}
-
-variable {α : Type*} [Fintype α]
+variable {ι α : Type*} [Fintype ι] [Fintype α] {c : ℝ}
 
 /-- **The replica identity of Proposition 1.4.14:** the sum over tuples of sites of the squared
 centred correlation is the two-replica average of `(∑ᵢ ξᵢ¹ ξᵢ²)^k ∑ⱼ ξ̇ⱼ¹ ξ̇ⱼ²`. -/
-theorem sum_sq_avg_tuple (ξ : Fin N → α → ℝ) (w : α → ℝ) (m : Fin N → ℝ) (k : ℕ) :
-    ∑ u : Fin (k + 1) → Fin N,
+theorem sum_sq_avg_tuple (ξ : ι → α → ℝ) (w : α → ℝ) (m : ι → ℝ) (k : ℕ) :
+    ∑ u : Fin (k + 1) → ι,
         (∑ a, w a * ((ξ (u 0) a - m (u 0)) * ∏ l : Fin k, ξ (u l.succ) a)) ^ 2 =
       ∑ a, ∑ b, w a * w b * ((∑ j, (ξ j a - m j) * (ξ j b - m j)) *
         (∑ i, ξ i a * ξ i b) ^ k) := by
@@ -75,7 +73,7 @@ theorem sum_sq_avg_tuple (ξ : Fin N → α → ℝ) (w : α → ℝ) (m : Fin N
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun b _ => ?_
-  have key : ∀ u : Fin (k + 1) → Fin N,
+  have key : ∀ u : Fin (k + 1) → ι,
       ((ξ (u 0) a - m (u 0)) * ∏ l : Fin k, ξ (u l.succ) a) *
         ((ξ (u 0) b - m (u 0)) * ∏ l : Fin k, ξ (u l.succ) b) =
       ((ξ (u 0) a - m (u 0)) * (ξ (u 0) b - m (u 0))) *
@@ -86,40 +84,41 @@ theorem sum_sq_avg_tuple (ξ : Fin N → α → ℝ) (w : α → ℝ) (m : Fin N
   rw [sum_piFinSucc_mul_prod k (fun j => (ξ j a - m j) * (ξ j b - m j)) (fun i => ξ i a * ξ i b)]
 
 /-- Pulling the weighted sum over one replica inside the overlap. -/
-theorem sum_mul_inv_mul_sum (w : α → ℝ) (f : Fin N → ℝ) (g : Fin N → α → ℝ) :
-    ∑ t, w t * ((N : ℝ)⁻¹ * ∑ i, f i * g i t) = (N : ℝ)⁻¹ * ∑ i, f i * ∑ t, w t * g i t := by
+theorem sum_mul_inv_mul_sum (w : α → ℝ) (f : ι → ℝ) (g : ι → α → ℝ) :
+    ∑ t, w t * (c * ∑ i, f i * g i t) = c * ∑ i, f i * ∑ t, w t * g i t := by
   simp_rw [Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun t _ => ?_
   ring
 
-/-- The Gibbs average of `R(z, ·) - q` against a fixed vector `f`, with `R = N⁻¹ ∑ᵢ ξᵢ ξᵢ`. -/
-theorem sum_mul_overlap_sub (ξ : Fin N → α → ℝ) {w : α → ℝ} (hw1 : ∑ a, w a = 1)
-    (f : Fin N → ℝ) (q : ℝ) :
-    ∑ z, w z * ((N : ℝ)⁻¹ * ∑ i, f i * ξ i z - q) =
-      (N : ℝ)⁻¹ * ∑ i, f i * ∑ z, w z * ξ i z - q := by
+/-- The Gibbs average of `R(z, ·) - q` against a fixed vector `f`, with `R = c ∑ᵢ ξᵢ ξᵢ` (in the
+book `c = N⁻¹`). -/
+theorem sum_mul_overlap_sub (ξ : ι → α → ℝ) {w : α → ℝ} (hw1 : ∑ a, w a = 1)
+    (f : ι → ℝ) (q : ℝ) :
+    ∑ z, w z * (c * ∑ i, f i * ξ i z - q) =
+      c * ∑ i, f i * ∑ z, w z * ξ i z - q := by
   simp only [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hw1]
   rw [sum_mul_inv_mul_sum]
 
-/-- **The centred overlap in terms of the plain overlap `R = N⁻¹ ∑ᵢ ξᵢ ξᵢ`:** for a probability
-vector `w` and every `q`, `ξ̇¹ ⋅ ξ̇² / N` is the signed sum
+/-- **The centred overlap in terms of the plain overlap `R = c ∑ᵢ ξᵢ ξᵢ`** (in the book
+`c = N⁻¹`): for a probability vector `w` and every `q`, `c ξ̇¹ ⋅ ξ̇²` is the signed sum
 `(R₁,₂ - q) - ⟨R₁,₃ - q⟩ - ⟨R₃,₂ - q⟩ + ⟨R₃,₄ - q⟩`, where `⟨⋅⟩` averages the extra replicas. -/
-theorem centered_overlap_eq (ξ : Fin N → α → ℝ) {w : α → ℝ} (hw1 : ∑ a, w a = 1) (q : ℝ)
+theorem centered_overlap_eq (ξ : ι → α → ℝ) {w : α → ℝ} (hw1 : ∑ a, w a = 1) (q : ℝ)
     (x y : α) :
-    (N : ℝ)⁻¹ * ∑ j, (ξ j x - ∑ b, w b * ξ j b) * (ξ j y - ∑ b, w b * ξ j b) =
-      ((N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i y - q)
-        - ∑ t, w t * ((N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i t - q)
-        - ∑ z, w z * ((N : ℝ)⁻¹ * ∑ i, ξ i z * ξ i y - q)
-        + ∑ z, ∑ t, w z * w t * ((N : ℝ)⁻¹ * ∑ i, ξ i z * ξ i t - q) := by
-  have h1 : ∀ x : α, ∑ t, w t * ((N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i t - q) =
-      (N : ℝ)⁻¹ * ∑ i, ξ i x * ∑ t, w t * ξ i t - q := fun x =>
+    c * ∑ j, (ξ j x - ∑ b, w b * ξ j b) * (ξ j y - ∑ b, w b * ξ j b) =
+      (c * ∑ i, ξ i x * ξ i y - q)
+        - ∑ t, w t * (c * ∑ i, ξ i x * ξ i t - q)
+        - ∑ z, w z * (c * ∑ i, ξ i z * ξ i y - q)
+        + ∑ z, ∑ t, w z * w t * (c * ∑ i, ξ i z * ξ i t - q) := by
+  have h1 : ∀ x : α, ∑ t, w t * (c * ∑ i, ξ i x * ξ i t - q) =
+      c * ∑ i, ξ i x * ∑ t, w t * ξ i t - q := fun x =>
     sum_mul_overlap_sub ξ hw1 (fun i => ξ i x) q
-  have h2 : ∀ y : α, ∑ z, w z * ((N : ℝ)⁻¹ * ∑ i, ξ i z * ξ i y - q) =
-      (N : ℝ)⁻¹ * ∑ i, ξ i y * ∑ z, w z * ξ i z - q := fun y => by
+  have h2 : ∀ y : α, ∑ z, w z * (c * ∑ i, ξ i z * ξ i y - q) =
+      c * ∑ i, ξ i y * ∑ z, w z * ξ i z - q := fun y => by
     simp_rw [mul_comm (ξ _ _) (ξ _ y)]
     exact sum_mul_overlap_sub ξ hw1 (fun i => ξ i y) q
-  have h3 : ∑ z, ∑ t, w z * w t * ((N : ℝ)⁻¹ * ∑ i, ξ i z * ξ i t - q) =
-      (N : ℝ)⁻¹ * ∑ i, (∑ z, w z * ξ i z) * ∑ t, w t * ξ i t - q := by
+  have h3 : ∑ z, ∑ t, w z * w t * (c * ∑ i, ξ i z * ξ i t - q) =
+      c * ∑ i, (∑ z, w z * ξ i z) * ∑ t, w t * ξ i t - q := by
     simp_rw [mul_assoc, ← Finset.mul_sum, h1]
     simp_rw [mul_comm (ξ _ _) (∑ t, w t * ξ _ t)]
     rw [sum_mul_overlap_sub ξ hw1 (fun i => ∑ t, w t * ξ i t) q]

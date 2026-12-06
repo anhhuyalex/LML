@@ -65,6 +65,7 @@ theorem hasDerivAt_exp_mul_log_sum_exp_trig (h u v : α → ℝ) (t s : ℝ) :
   have := ((hf.sub_const (Real.log (∑ a, Real.exp (v a + h a)))).const_mul t).exp
   rwa [integral_count_tilted] at this
 
+omit [Nonempty α] in
 /-- The ratio `exp (t (log Z(u_s) - log Z(v)))` is at most `exp (2 |t| (‖u‖₁ + ‖v‖₁))`. -/
 theorem exp_mul_log_sum_exp_trig_le (h u v : α → ℝ) (t s : ℝ) :
     Real.exp (t * (Real.log (∑ a, Real.exp (Real.cos s * u a + Real.sin s * v a + h a)) -
@@ -246,6 +247,7 @@ theorem fderiv_gibbs_exponent_apply_single [DecidableEq α] (σ : α) (y : α �
     ring
   · simp [Pi.single_apply]
 
+omit [Nonempty α] in
 include hA in
 /-- Linear growth of the Gibbs exponent in `‖y‖₁`. -/
 theorem abs_gibbs_exponent_le (σ : α) (y : α ⊕ α → ℝ) :

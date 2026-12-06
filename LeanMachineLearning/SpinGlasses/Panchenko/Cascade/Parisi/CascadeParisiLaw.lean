@@ -26,24 +26,18 @@ namespace SpinGlasses
 
 variable {Ξ : Type*} [MeasurableSpace Ξ]
 
-/-- A finite `a`-th moment, `a > 0`, forces almost sure finiteness. -/
+/-- A finite `a`-th moment, `a > 0`, forces almost sure finiteness (for an almost everywhere
+measurable `S`). -/
 theorem ae_lt_top_of_lintegral_rpow_lt_top {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {S : Ω → ℝ≥0∞} (hS : Measurable S) {a : ℝ} (ha : 0 < a)
+    {S : Ω → ℝ≥0∞} (hS : AEMeasurable S P) {a : ℝ} (ha : 0 < a)
     (h : ∫⁻ ω, S ω ^ a ∂P < ∞) : ∀ᵐ ω ∂P, S ω < ∞ := by
-  filter_upwards [ae_lt_top (hS.pow_const a) h.ne] with ω hω
+  filter_upwards [ae_lt_top' (hS.pow_const a) h.ne] with ω hω
   exact (ENNReal.rpow_lt_top_iff_of_pos ha).1 hω
 
-/-- Prepending a fixed element is measurable. -/
-theorem measurable_fin_cons_right {l : ℕ} (θ : Ξ) :
-    Measurable fun θ' : Fin l → Ξ => (Fin.cons θ θ' : Fin (l + 1) → Ξ) := by
-  refine measurable_pi_iff.2 fun i => ?_
-  cases i using Fin.cases with
-  | zero => simp
-  | succ j => simpa using measurable_pi_apply j
-
-/-- Prepending is jointly measurable. -/
-theorem measurable_fin_cons_pair {l : ℕ} :
-    Measurable fun p : Ξ × (Fin l → Ξ) => (Fin.cons p.1 p.2 : Fin (l + 1) → Ξ) := by
+/-- Prepending is jointly measurable, for dependent tuples. -/
+theorem measurable_fin_cons_pair {l : ℕ} {α : Fin (l + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] :
+    Measurable fun p : α 0 × (∀ i : Fin l, α i.succ) => (Fin.cons p.1 p.2 : ∀ i, α i) := by
   refine measurable_pi_iff.2 fun i => ?_
   cases i using Fin.cases with
   | zero => simp only [Fin.cons_zero]; exact measurable_fst
@@ -144,7 +138,7 @@ theorem cascadeSubtree_unmarked_facts {Ω : Type*} [MeasurableSpace Ω] {P : Mea
     rw [← hlawS.lintegral_comp (f := fun s => cascadeMarkedSum r (fun _ => (0 : ℝ)) g s ^ ζ 0)
       ((hL0m.pow_const (ζ 0)).aemeasurable)]
     exact hQ
-  refine ⟨ae_lt_top_of_lintegral_rpow_lt_top hL0m (hζ0 0) hmomσ, ?_, hmomσ⟩
+  refine ⟨ae_lt_top_of_lintegral_rpow_lt_top hL0m.aemeasurable (hζ0 0) hmomσ, ?_, hmomσ⟩
   have hatoms := ae_cascadeData_atoms_pos_finite ζ hζ0 hζ1 nu rate hmu ρ D hDm hDlaw'
   have hgpos : ∀ᵐ ω ∂P, ∀ γ : Fin (r + 1) → ℕ,
       g (D ⟨r + 1, γ⟩ ω) ≠ 0 ∧ g (D ⟨r + 1, γ⟩ ω) ≠ ∞ :=
@@ -254,7 +248,8 @@ theorem identDistrib_cascadeMarkedSum_parisi_succ {Ω : Type*} [MeasurableSpace 
   have hΦ : ∀ θ : Ξ, Measurable fun s : (Σ p : ℕ, Fin p → ℕ) →
       (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) =>
       cascadeMarkedSum r (fun θ' => Xf (r + 1) (Fin.cons θ θ')) g s := fun θ =>
-    measurable_cascadeMarkedSum r ((hXm (r + 1)).comp (measurable_fin_cons_right θ)) hg
+    measurable_cascadeMarkedSum r ((hXm (r + 1)).comp
+      (measurable_fin_cons_pair.comp (measurable_const.prodMk measurable_id))) hg
   have hΦlaw : ∀ θ, σ.map (fun s => cascadeMarkedSum r (fun θ' => Xf (r + 1) (Fin.cons θ θ'))
       g s) = σ.map (fun s => ENNReal.ofReal (Real.exp (h θ) * V s)) := by
     intro θ
@@ -351,7 +346,8 @@ theorem identDistrib_cascadeMarkedSum_parisi {Ω : Type*} [MeasurableSpace Ω] {
         subst hk'
         exact this)
       (fun l θ' => Xf (l + 1) (Fin.cons θ θ'))
-      (fun l => (hXm (l + 1)).comp (measurable_fin_cons_right θ))
+      (fun l => (hXm (l + 1)).comp
+        (measurable_fin_cons_pair.comp (measurable_const.prodMk measurable_id)))
       (fun l hl θ' => by
         have h := hXint (l + 1) (Nat.succ_lt_succ hl) (Fin.cons θ θ')
         simpa only [← Fin.cons_snoc_eq_snoc_cons] using h)

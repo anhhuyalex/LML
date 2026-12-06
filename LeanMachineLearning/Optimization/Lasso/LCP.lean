@@ -56,8 +56,10 @@ noncomputable def coordinateDeriv (f : ℝ → EuclideanSpace ℝ ι) (t : ℝ) 
     EuclideanSpace ℝ ι :=
   euclideanOf (fun i => deriv (fun u => f u i) t)
 
-/-- Local Lipschitz continuity on every compact interval `[a,b]` with `0 ≤ a`. -/
-structure LocallyLipschitzOnCompacts (f : ℝ → EuclideanSpace ℝ ι) : Prop where
+/-- Local Lipschitz continuity on every compact interval `[a,b]` with `0 ≤ a`, for a curve in any
+seminormed group (used for `EuclideanSpace ℝ ι`-valued and real-valued paths). -/
+structure LocallyLipschitzOnCompacts {E : Type*} [SeminormedAddCommGroup E] (f : ℝ → E) :
+    Prop where
   lipschitz_on_Icc :
     ∀ a b : ℝ, 0 ≤ a → a ≤ b →
       ∃ K : ℝ, 0 ≤ K ∧
@@ -85,8 +87,8 @@ This is the regularity hypothesis used for the selected Lasso path in
 Theorems 2.2 and 3.2.  It deliberately says `0 < a`: the source theorem only
 assumes regularity locally away from the singular endpoint `μ = 0`.
 -/
-structure LocallyAbsolutelyContinuousOnPositiveCompacts
-    (f : ℝ → EuclideanSpace ℝ ι) : Prop where
+structure LocallyAbsolutelyContinuousOnPositiveCompacts {X : Type*} [PseudoMetricSpace X]
+    (f : ℝ → X) : Prop where
   absolutelyContinuousOn_Icc :
     ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval f a b
 
@@ -95,8 +97,8 @@ structure LocallyAbsolutelyContinuousOnPositiveCompacts
 Lemma 4.12 supplies this stronger endpoint-inclusive property for the scaled
 path `z(μ) = μ x(μ)` under coordinatewise monotonicity.
 -/
-structure LocallyAbsolutelyContinuousOnNonnegativeCompacts
-    (f : ℝ → EuclideanSpace ℝ ι) : Prop where
+structure LocallyAbsolutelyContinuousOnNonnegativeCompacts {X : Type*} [PseudoMetricSpace X]
+    (f : ℝ → X) : Prop where
   absolutelyContinuousOn_Icc :
     ∀ a b : ℝ, 0 ≤ a → a ≤ b → AbsolutelyContinuousOnInterval f a b
 
@@ -106,8 +108,8 @@ Mathlib reference:
 `LipschitzOnWith.absolutelyContinuousOnInterval` in
 `Mathlib/MeasureTheory/Function/AbsolutelyContinuous.lean`.
 -/
-lemma LocallyLipschitzOnCompacts.absolutelyContinuous
-    {f : ℝ → EuclideanSpace ℝ ι} (hf : LocallyLipschitzOnCompacts f) :
+lemma LocallyLipschitzOnCompacts.absolutelyContinuous {E : Type*} [SeminormedAddCommGroup E]
+    {f : ℝ → E} (hf : LocallyLipschitzOnCompacts f) :
     LocallyAbsolutelyContinuousOnNonnegativeCompacts f := by
   constructor
   intro a b ha hab

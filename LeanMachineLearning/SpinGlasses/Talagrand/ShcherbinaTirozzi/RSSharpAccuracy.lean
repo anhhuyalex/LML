@@ -1208,7 +1208,7 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy_div (κ₀ h₀ D : ℝ) (
   have hA := h₁ N M κ h u ![0, 0] hκ hh hM hconc hu0 huD hud huDk
   have hB := h₂ N M κ h u ![0, 1] hκ hh hM hconc hu0 huD hud huDk
   refine ⟨?_, hB.trans (div_le_div_of_nonneg_right (le_max_right _ _) hn.le)⟩
-  obtain ⟨hr0, -, hrr, -⟩ := shcherbinaTirozzi_rsParameters_bounds hconc hu0 hu1 hu2 hD1 hD2
+  obtain ⟨hr0, -, hrr, -⟩ := shcherbinaTirozzi_rsParameters_bounds hconc hu1 hu2 hD1 hD2
     (show (0 : ℝ) ≤ M / (N + 1) by positivity) q (Real.sqrt (ρ - q))
   change 0 ≤ r at hr0
   change rBar ≤ r at hrr

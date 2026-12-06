@@ -100,7 +100,7 @@ theorem integral_integral_smoothedGibbs_sub_pow_le_of_transfer {Ω ι κ : Type*
     (fun j hj _ => hstar j hj) (fun j _ _ => ?_) (fun j _ hjk => ?_)
   · refine htrans _ (fun z => (even_two_mul j).pow_nonneg _) fun ω => ?_
     refine (memLp_two_iff_integrable_sq
-      (show Continuous fun z => (g z - a) ^ (2 * j) by fun_prop).aestronglyMeasurable).2 ?_
+      ((hgm.sub_const a).pow_const (2 * j)).aestronglyMeasurable).2 ?_
     simpa only [hsq] using hint ω (4 * j)
   · simp only [hsq]
     refine (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hM hβ h hgm
@@ -206,7 +206,8 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
     have hl := hload_le L₁ (by linarith) (hcube L₁ hL₁ hL₁₃).1
     refine (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN
       hβ.le (fun _ => h) _ (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2)
-      (Continuous.measurable (by fun_prop)) (c₀ := 1) (fun z => ?_) (A := 5) (hcenter L₁ hL₁ _ fun z hz => ?_)
+      (Continuous.measurable (by fun_prop)) (c₀ := 1) (fun z => ?_) (A := 5)
+      (hcenter L₁ hL₁ _ fun z hz => ?_)
       hK₁.le hD₁ (fun f hf0 hf2 => htr₁ k₀ hpiv hind hlaw hN (hloadT L₁ hL₁ hL₁₃) f hf0 hf2)
       (fun j hj => by
         have hUj := hU' Ω P ι κ k₀ ζ hN hpiv hind hlaw hl j hj

@@ -2518,9 +2518,9 @@ where $U_{1,2}(z^1,z^2)=\sum_{j\ne k_0}z^1_jz^2_j$ and $\langle\cdot\rangle^-$ i
         MeasureTheory.Measure.conv_prod_conv, MeasureTheory.Measure.mconv_prod_mconv,
         ProbabilityTheory.integrable_and_integral_strongDual_map_smul_stdGaussian,
         SpinGlasses.integrable_and_integral_coord_map_smul_stdGaussian,
-        SpinGlasses.integrable_and_integral_coord_add_map_smul_stdGaussian,
-        SpinGlasses.integrable_and_integral_offPivotSq_add_map_smul_stdGaussian,
-        SpinGlasses.integrable_and_integral_overlap_add_prod_map_smul_stdGaussian}
+        SpinGlasses.integrable_and_integral_coord_add_of_centered,
+        SpinGlasses.integrable_and_integral_offPivotSq_add_of_centered,
+        SpinGlasses.integrable_and_integral_overlap_add_prod_of_centered}
   \leanok
 Let $\mu,\gamma$ be probability measures on an additive group and $g$ a function with $y\mapsto g(x+y)$ $\gamma$-integrable and $\int g(x+y)\,d\gamma(y)=g(x)+C$ for every $x$.
 (1) For convex continuous $\varphi\ge0$ with $\varphi\circ g\in L^1(\mu*\gamma)$, $\int\varphi(g(x)+C)\,d\mu(x)\le\int\varphi\circ g\,d(\mu*\gamma)$.

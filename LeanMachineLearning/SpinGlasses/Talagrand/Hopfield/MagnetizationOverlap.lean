@@ -23,9 +23,9 @@ under `G'` are at most those under `Ḡ` (Proposition 4.5.10).
   `E ⟨(g - E ⟨g⟩')^(2k)⟩' ≤ E ⟨(g - E ⟨g⟩⁻)^(2k)⟩⁻` for one replica and for two
   (`Ḡ ⊗ Ḡ = (G' ⊗ G') ∗ (γ ⊗ γ)`), from
   `MeasureTheory.integral_integral_sub_pow_le_integral_integral_conv`.
-* `integrable_and_integral_coord_add_map_smul_stdGaussian`,
-  `integrable_and_integral_offPivotSq_add_map_smul_stdGaussian`,
-  `integrable_and_integral_overlap_add_prod_map_smul_stdGaussian`: the means of `z_j`, `U_{1,1}`,
+* `integrable_and_integral_coord_add_of_centered`,
+  `integrable_and_integral_offPivotSq_add_of_centered`,
+  `integrable_and_integral_overlap_add_prod_of_centered`: the means of `z_j`, `U_{1,1}`,
   `U_{1,2}` under the noise.
 * `exists_const_integral_magnetizationGibbs_overlap_sub_pow_le`: (4.157)–(4.159).
 * `hopfieldMagnetizationGibbs_map_linearIsometryEquiv`: `G'` of isometric rows is the image of `G'`.
@@ -63,42 +63,54 @@ theorem integrable_and_integral_coord_map_smul_stdGaussian (j : κ) :
   rw [← sq_abs]
   exact pow_le_pow_left₀ (abs_nonneg _) h 2
 
-/-- **The noise does not move `z_j`:** `∫ (x + y)_j dγ(y) = x_j`. -/
-theorem integrable_and_integral_coord_add_map_smul_stdGaussian (j : κ) (x : EuclideanSpace ℝ κ) :
-    Integrable (fun y => (x + y) j) ((stdGaussian _).map (c • ·)) ∧
-      ∫ y, (x + y) j ∂(stdGaussian _).map (c • ·) = x j + 0 := by
-  obtain ⟨h1, h0, -⟩ := integrable_and_integral_coord_map_smul_stdGaussian c j
+end Noise
+
+section CenteredNoise
+
+variable {κ : Type*} [Fintype κ] {γ : Measure (EuclideanSpace ℝ κ)} [IsProbabilityMeasure γ]
+  (hγ : ∀ j, Integrable (fun y : EuclideanSpace ℝ κ => y j) γ ∧ ∫ y, y j ∂γ = 0 ∧
+    Integrable (fun y : EuclideanSpace ℝ κ => y j ^ 2) γ)
+include hγ
+
+/-- **The noise does not move `z_j`:** `∫ (x + y)_j dγ(y) = x_j`, for any probability measure `γ`
+whose coordinates are integrable and centred (the scaled Gaussian noise by
+`integrable_and_integral_coord_map_smul_stdGaussian`). -/
+theorem integrable_and_integral_coord_add_of_centered (j : κ) (x : EuclideanSpace ℝ κ) :
+    Integrable (fun y => (x + y) j) γ ∧
+      ∫ y, (x + y) j ∂γ = x j + 0 := by
+  obtain ⟨h1, h0, -⟩ := hγ j
   simp only [PiLp.add_apply]
   refine ⟨(integrable_const _).add h1, ?_⟩
   rw [integral_add (integrable_const _) h1, h0]
   simp
 
 /-- **The noise moves `U_{1,1}` by a constant:**
-`∫ U_{1,1}(x + y) dγ(y) = U_{1,1}(x) + ∑_{j ≠ k₀} ∫ y_j² dγ`. -/
-theorem integrable_and_integral_offPivotSq_add_map_smul_stdGaussian [DecidableEq κ] (k₀ : κ)
+`∫ U_{1,1}(x + y) dγ(y) = U_{1,1}(x) + ∑_{j ≠ k₀} ∫ y_j² dγ`, for any probability measure `γ` with
+integrable, centred, square-integrable coordinates. -/
+theorem integrable_and_integral_offPivotSq_add_of_centered [DecidableEq κ] (k₀ : κ)
     (x : EuclideanSpace ℝ κ) :
     Integrable (fun y => ∑ j ∈ Finset.univ.filter (· ≠ k₀), (x + y) j ^ 2)
-        ((stdGaussian _).map (c • ·)) ∧
-      ∫ y, ∑ j ∈ Finset.univ.filter (· ≠ k₀), (x + y) j ^ 2 ∂(stdGaussian _).map (c • ·) =
+        γ ∧
+      ∫ y, ∑ j ∈ Finset.univ.filter (· ≠ k₀), (x + y) j ^ 2 ∂γ =
         ∑ j ∈ Finset.univ.filter (· ≠ k₀), x j ^ 2 +
           ∑ j ∈ Finset.univ.filter (· ≠ k₀),
-            ∫ y : EuclideanSpace ℝ κ, y j ^ 2 ∂(stdGaussian _).map (c • ·) := by
+            ∫ y : EuclideanSpace ℝ κ, y j ^ 2 ∂γ := by
   have hj : ∀ j, (fun y : EuclideanSpace ℝ κ => (x + y) j ^ 2) =
       fun y => x j ^ 2 + (2 * x j * y j + y j ^ 2) := fun j => funext fun y => by
     simp only [PiLp.add_apply]; ring
   have hI : ∀ j, Integrable (fun y : EuclideanSpace ℝ κ => 2 * x j * y j + y j ^ 2)
-      ((stdGaussian _).map (c • ·)) := fun j => by
-    obtain ⟨h1, -, h2⟩ := integrable_and_integral_coord_map_smul_stdGaussian c j
+      γ := fun j => by
+    obtain ⟨h1, -, h2⟩ := hγ j
     exact (h1.const_mul _).add h2
   have hij : ∀ j, Integrable (fun y : EuclideanSpace ℝ κ => (x + y) j ^ 2)
-      ((stdGaussian _).map (c • ·)) := fun j => by
+      γ := fun j => by
     rw [hj]
     exact (integrable_const _).add (hI j)
-  have hint : ∀ j, ∫ y : EuclideanSpace ℝ κ, (x + y) j ^ 2 ∂(stdGaussian _).map (c • ·) =
-      x j ^ 2 + ∫ y : EuclideanSpace ℝ κ, y j ^ 2 ∂(stdGaussian _).map (c • ·) := fun j => by
-    obtain ⟨h1, h0, h2⟩ := integrable_and_integral_coord_map_smul_stdGaussian c j
+  have hint : ∀ j, ∫ y : EuclideanSpace ℝ κ, (x + y) j ^ 2 ∂γ =
+      x j ^ 2 + ∫ y : EuclideanSpace ℝ κ, y j ^ 2 ∂γ := fun j => by
+    obtain ⟨h1, h0, h2⟩ := hγ j
     have h1' : Integrable (fun y : EuclideanSpace ℝ κ => 2 * x j * y j)
-        ((stdGaussian _).map (c • ·)) := h1.const_mul _
+        γ := h1.const_mul _
     rw [hj, integral_add (integrable_const _) (hI j), integral_add h1' h2, integral_const_mul, h0]
     simp
   refine ⟨integrable_finsetSum _ fun j _ => hij j, ?_⟩
@@ -107,27 +119,27 @@ theorem integrable_and_integral_offPivotSq_add_map_smul_stdGaussian [DecidableEq
   rw [Finset.sum_add_distrib]
 
 /-- **The noise does not move `U_{1,2}`:** for two independent noises,
-`∫ U_{1,2}(x + y) d(γ ⊗ γ)(y) = U_{1,2}(x)`. -/
-theorem integrable_and_integral_overlap_add_prod_map_smul_stdGaussian [DecidableEq κ] (k₀ : κ)
+`∫ U_{1,2}(x + y) d(γ ⊗ γ)(y) = U_{1,2}(x)`, for any probability measure `γ` with integrable,
+centred coordinates. -/
+theorem integrable_and_integral_overlap_add_prod_of_centered [DecidableEq κ] (k₀ : κ)
     (x : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ) :
     Integrable (fun y => ∑ j ∈ Finset.univ.filter (· ≠ k₀), (x + y).1 j * (x + y).2 j)
-        (((stdGaussian _).map (c • ·)).prod ((stdGaussian _).map (c • ·))) ∧
+        (γ.prod γ) ∧
       ∫ y, ∑ j ∈ Finset.univ.filter (· ≠ k₀), (x + y).1 j * (x + y).2 j
-          ∂((stdGaussian _).map (c • ·)).prod ((stdGaussian _).map (c • ·)) =
+          ∂γ.prod γ =
         ∑ j ∈ Finset.univ.filter (· ≠ k₀), x.1 j * x.2 j + 0 := by
-  set γ : Measure (EuclideanSpace ℝ κ) := (stdGaussian _).map (c • ·)
   have hj : ∀ j, (fun y : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ => (x + y).1 j * (x + y).2 j) =
       fun y => x.1 j * x.2 j + (x.1 j * y.2 j + (x.2 j * y.1 j + y.1 j * y.2 j)) :=
     fun j => funext fun y => by simp only [Prod.fst_add, Prod.snd_add, PiLp.add_apply]; ring
   have hI : ∀ j, Integrable (fun y : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ =>
       x.1 j * y.2 j + (x.2 j * y.1 j + y.1 j * y.2 j)) (γ.prod γ) := fun j => by
-    obtain ⟨h1, -, -⟩ := integrable_and_integral_coord_map_smul_stdGaussian c j
+    obtain ⟨h1, -, -⟩ := hγ j
     exact ((h1.comp_snd γ).const_mul _).add (((h1.comp_fst γ).const_mul _).add (h1.mul_prod h1))
   have hij : ∀ j, Integrable (fun y : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ =>
       (x + y).1 j * (x + y).2 j) (γ.prod γ) := fun j => by
     rw [hj]; exact (integrable_const _).add (hI j)
   have hint : ∀ j, ∫ y, (x + y).1 j * (x + y).2 j ∂γ.prod γ = x.1 j * x.2 j := fun j => by
-    obtain ⟨h1, h0, -⟩ := integrable_and_integral_coord_map_smul_stdGaussian c j
+    obtain ⟨h1, h0, -⟩ := hγ j
     have a1 : Integrable (fun y : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ => x.1 j * y.2 j)
         (γ.prod γ) := (h1.comp_snd γ).const_mul _
     have a2 : Integrable (fun y : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ => x.2 j * y.1 j)
@@ -152,7 +164,7 @@ theorem integrable_and_integral_overlap_add_prod_map_smul_stdGaussian [Decidable
   simp_rw [hint]
   simp
 
-end Noise
+end CenteredNoise
 
 /-- **Proposition 4.5.11, one replica: the comparison of `G'` with `Ḡ`.** For the pivot pattern
 array, `β > 0`, a measurable `g` with `|g z| ≤ c₀ (1 + ‖z‖²)` whose mean the noise `γ` moves by a
@@ -334,6 +346,7 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   dsimp only at hS hT
   obtain ⟨hU, hZ⟩ := hS
   set c : ℝ := (Real.sqrt (β * Fintype.card ι))⁻¹
+  have hγ := integrable_and_integral_coord_map_smul_stdGaussian (κ := κ) c
   refine ⟨?_, fun j => ?_, ?_⟩
   · -- (4.157)
     refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
@@ -341,8 +354,8 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
       (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2)
       (Continuous.measurable (by fun_prop))
       (fun z => ?_)
-      (fun x => (integrable_and_integral_offPivotSq_add_map_smul_stdGaussian c k₀ x).1)
-      (fun x => (integrable_and_integral_offPivotSq_add_map_smul_stdGaussian c k₀ x).2) k).trans
+      (fun x => (integrable_and_integral_offPivotSq_add_of_centered hγ k₀ x).1)
+      (fun x => (integrable_and_integral_offPivotSq_add_of_centered hγ k₀ x).2) k).trans
       (hU.trans (hK K₁ (le_max_left _ _) hK₁))
     rw [abs_of_nonneg (Finset.sum_nonneg fun j _ => sq_nonneg _)]
     exact (sum_filter_ne_sq_le_norm_sq k₀ z).trans (by nlinarith [norm_nonneg z])
@@ -350,8 +363,8 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
     refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
       (c₀ := 1)
       (g := fun z => z j) (Continuous.measurable (by fun_prop)) (fun z => ?_)
-      (fun x => (integrable_and_integral_coord_add_map_smul_stdGaussian c j x).1)
-      (fun x => (integrable_and_integral_coord_add_map_smul_stdGaussian c j x).2) k).trans
+      (fun x => (integrable_and_integral_coord_add_of_centered hγ j x).1)
+      (fun x => (integrable_and_integral_coord_add_of_centered hγ j x).2) k).trans
       ((hZ j).trans (hK K₁ (le_max_left _ _) hK₁))
     refine (PiLp.norm_apply_le z j).trans ?_
     nlinarith [sq_nonneg (‖z‖ - 1), norm_nonneg z]
@@ -361,8 +374,8 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
       (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j)
       (Continuous.measurable (by fun_prop))
       (fun p => ?_)
-      (fun x => (integrable_and_integral_overlap_add_prod_map_smul_stdGaussian c k₀ x).1)
-      (fun x => (integrable_and_integral_overlap_add_prod_map_smul_stdGaussian c k₀ x).2) k).trans
+      (fun x => (integrable_and_integral_overlap_add_prod_of_centered hγ k₀ x).1)
+      (fun x => (integrable_and_integral_overlap_add_prod_of_centered hγ k₀ x).2) k).trans
       (hT.trans (hK K₂ (le_max_right _ _) hK₂))
     refine (abs_sum_filter_ne_mul_le k₀ p.1 p.2).trans ?_
     have a1 := norm_fst_le p

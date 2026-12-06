@@ -523,7 +523,7 @@ theorem tendsto_measure_design_trace_inv_deviation {mm n0 : ℕ → ℕ} {γ : �
   rw [hc] at h7d
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h7d
     (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
-  exact measure_preimage_transpose_le _ _
+  exact measure_preimage_transpose_le (ι := Fin (mm k)) (κ := Fin (n0 k)) _
     {W | ε ≤ |((Matrix.of W)ᵀ * Matrix.of W)⁻¹.trace - (γ - 1)⁻¹|}
 
 
@@ -1118,7 +1118,7 @@ theorem tendsto_measure_sampleBias_deviation_transposed {mm nn n0 : ℕ → ℕ}
           (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)|}) atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h7e
       (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
-    exact measure_preimage_transpose_le _ _
+    exact measure_preimage_transpose_le (ι := Fin (mm k)) (κ := Fin (n0 k)) _
       {S | t ≤ |((1 - gramProjector (Matrix.of S)) *ᵥ θ k) ⬝ᵥ
         ((1 - gramProjector (Matrix.of S)) *ᵥ θ k) - (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)|}
   have hb2 : Tendsto (fun k => ENNReal.ofReal
@@ -1230,7 +1230,7 @@ theorem tendsto_measure_sampleVariance_deviation {mm nn n0 : ℕ → ℕ} {γ δ
     (fun k y => Var k (y.1, fun j i => y.2 i j)) (fun k y => by rw [hVar]; rfl) hε
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
     (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
-  exact measure_prod_preimage_transpose_le _ _ _
+  exact measure_prod_preimage_transpose_le _ (ι := Fin (n0 k)) (κ := Fin (nn k)) _
     {y | ε ≤ |Var k (y.1, fun j i => y.2 i j) - ((γ - 1)⁻¹ + (δ - 1)⁻¹)|}
 
 /-- **Bias in the sample-bottleneck regime, in probability (Milestone 7g).** With `S_k ∈
@@ -1261,7 +1261,7 @@ theorem tendsto_measure_sampleBias_deviation {mm nn n0 : ℕ → ℕ} {γ δ r :
     (fun k y => Rb k (y.1, fun j i => y.2 i j)) (fun k y => by rw [hRb]; rfl) hε
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
     (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
-  exact measure_prod_preimage_transpose_le _ _ _
+  exact measure_prod_preimage_transpose_le _ (ι := Fin (n0 k)) (κ := Fin (nn k)) _
     {y | ε ≤ |Rb k (y.1, fun j i => y.2 i j) - (1 - γ⁻¹) * (δ / (δ - 1)) * r|}
 
 end LinearRegression.DoubleDescent

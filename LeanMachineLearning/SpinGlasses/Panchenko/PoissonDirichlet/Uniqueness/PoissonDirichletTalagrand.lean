@@ -21,15 +21,16 @@ imposes exactly the corresponding equality constraint on sampled labels.
 namespace SpinGlasses
 
 /-- The product of overlap indicators for pairs of replicas in the same block
-is the indicator that every block has a single sampled label. -/
-theorem partition_overlap_indicator_eq {I K α : Type*} [Fintype I]
+is the indicator that every block has a single sampled label (with values in any commutative
+monoid with zero). -/
+theorem partition_overlap_indicator_eq {I K α R : Type*} [Fintype I] [CommMonoidWithZero R]
     [DecidableEq K] [DecidableEq α] (b : I → K) (σ : I → α) :
     (∏ i : I, ∏ j : I, if b i = b j then
-      (if σ i = σ j then (1 : ℝ) else 0) else 1) =
+      (if σ i = σ j then (1 : R) else 0) else 1) =
       if ∀ i j, b i = b j → σ i = σ j then 1 else 0 := by
   by_cases h : ∀ i j, b i = b j → σ i = σ j
   · have hterm (i j : I) :
-        (if b i = b j then (if σ i = σ j then (1 : ℝ) else 0) else 1) = 1 := by
+        (if b i = b j then (if σ i = σ j then (1 : R) else 0) else 1) = 1 := by
       split_ifs with hij heq
       · rfl
       · exact False.elim (heq (h i j hij))
@@ -40,17 +41,17 @@ theorem partition_overlap_indicator_eq {I K α : Type*} [Fintype I]
       exact h
     obtain ⟨i, j, hij, hne⟩ := hbad
     have hinner : (∏ q : I, if b i = b q then
-        (if σ i = σ q then (1 : ℝ) else 0) else 1) = 0 :=
+        (if σ i = σ q then (1 : R) else 0) else 1) = 0 :=
       Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hij, hne])
     rw [Finset.prod_eq_zero (Finset.mem_univ i) hinner]
     exact (ite_eq_right h).symm
 
-/-- For nonnegative summable weights, a block-overlap observable has the
+/-- For summable weights (no sign condition), a block-overlap observable has the
 product-of-power-sums value dictated by the sizes of its fibers. -/
 theorem tsum_partition_overlap_eq_powerSums {I K α : Type*}
     [Fintype I] [Fintype K] [DecidableEq K] [DecidableEq α]
     (b : I → K) (hb : Function.Surjective b)
-    {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a) (hws : Summable w) :
+    {w : α → ℝ} (hws : Summable w) :
     (∑' σ : I → α, (∏ i, w (σ i)) *
       (∏ i : I, ∏ j : I, if b i = b j then
         (if σ i = σ j then (1 : ℝ) else 0) else 1)) =
@@ -127,7 +128,7 @@ one extra replica in the block containing `r`. -/
 theorem tsum_partition_overlap_fresh_eq_powerSums {I K α : Type*}
     [Fintype I] [Fintype K] [DecidableEq K] [DecidableEq α]
     (b : I → K) (hb : Function.Surjective b) (r : I)
-    {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a) (hws : Summable w) :
+    {w : α → ℝ} (hws : Summable w) :
     (∑' τ : Option I → α, (∏ o, w (τ o)) *
       ((∏ i : I, ∏ j : I, if b i = b j then
         (if τ (some i) = τ (some j) then (1 : ℝ) else 0) else 1) *
@@ -211,7 +212,7 @@ power sums on the remaining block-label subtype. No renumbering of `Fin k` is ne
 theorem tsum_partition_overlap_merged_eq_powerSums {I K α : Type*}
     [Fintype I] [Fintype K] [DecidableEq K] [DecidableEq α]
     (b : I → K) (hb : Function.Surjective b) (r l : I) (hbl : b r ≠ b l)
-    {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a) (hws : Summable w) :
+    {w : α → ℝ} (hws : Summable w) :
     (∑' σ : I → α, (∏ i, w (σ i)) *
       ((∏ i : I, ∏ j : I, if b i = b j then
         (if σ i = σ j then (1 : ℝ) else 0) else 1) *

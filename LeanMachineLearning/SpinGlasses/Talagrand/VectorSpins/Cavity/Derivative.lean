@@ -1165,7 +1165,7 @@ theorem hasDerivAt_skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fi
     hF hBnn hM (fun _ => by simp)
     (abs_skVectorCavityFeature_le hr hbound N β ρ q)
     (fun _ => abs_skVectorCavityCompensation_le hr hbound N β ρ q) hFb
-    (Z := Z) hG (by rintro ((p | i) | u) <;> simp [hZdef, hgm, hg'm, hYm])
+    (Z := Z) hG
     (by rintro ((p | i) | u) <;> simp [hZdef, hg0, hg'0, hY0])
     (s := sc) (s' := sc') (c := fun _ r => 1 - r) (c' := fun _ _ => -1)
     (t := t) (δ := m) (C := 1 / (2 * Real.sqrt m) + 1) hm

@@ -36,7 +36,7 @@ $r \ge 0$.
 * `hasDerivAt_integral_tanh_sq_sqrt_and_abs_le`: on `(0, ∞)`, `r ↦ 𝔼 tanh²(z √r)` has derivative
   `𝔼[(1 - tanh²)(1 - 3 tanh²)]` bounded in absolute value by `1`.
 * `lipschitzWith_one_integral_tanh_sq_sqrt`: `r ↦ 𝔼 tanh²(z √r)` is `1`-Lipschitz on `ℝ`.
-* `SpinGlasses.continuousOn_rhat`: `q ↦ r̂(q)` is continuous on `[0, 1]`.
+* `SpinGlasses.continuous_rhat`: `q ↦ r̂(q)` is continuous.
 * `SpinGlasses.exists_hasDerivAt_rhat_abs_le`: under (2.7), `r̂` is differentiable on `(0, 1)` with
   `|r̂'(q)| ≤ K(D)` uniformly in `q ∈ (0, 1)`, proved by reparameterizing `q = cos² s` and applying
   `hasDerivAt_integral_gaussian_tilted_rotation_ibp` on two replicas (`R = Fin 2`).
@@ -176,13 +176,14 @@ theorem integral_tanh_sq_sqrt_le {r : ℝ} (hr : 0 ≤ r) :
 
 namespace SpinGlasses
 
-/-- **Continuity of `q ↦ r̂(q)` on `[0, 1]`** when `u` is `C¹` with bounded `|u|` and `|u'|`. -/
-theorem continuousOn_rhat {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hdu : Continuous (deriv u))
-    {B D₁ : ℝ} (hB : ∀ x, |u x| ≤ B) (hD₁ : ∀ x, |deriv u x| ≤ D₁) :
-    ContinuousOn (perceptronRhat u) (Icc 0 1) := by
+/-- **Continuity of `q ↦ r̂(q)`** on all of `ℝ` (only `q ∈ [0, 1]` is used later) when `u` and
+`u'` are continuous, `u` is bounded above and `u'` is bounded.  No differentiability of `u'` and no
+lower bound on `u` is needed. -/
+theorem continuous_rhat {u : ℝ → ℝ} (hu : Continuous u) (hdu : Continuous (deriv u))
+    {B D₁ : ℝ} (hB_le : ∀ x, u x ≤ B) (hD₁ : ∀ x, |deriv u x| ≤ D₁) :
+    Continuous (perceptronRhat u) := by
   let γ : Measure ℝ := gaussianReal 0 1
-  have hum : Measurable u := hu.continuous.measurable
-  have hB_le : ∀ x, u x ≤ B := fun x => le_of_abs_le (hB x)
+  have hum : Measurable u := hu.measurable
   let N_fn (q z : ℝ) : ℝ :=
     ∫ ξ, deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ) *
       Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ
@@ -195,21 +196,21 @@ theorem continuousOn_rhat {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hdu : C
       (ae_of_all _ fun ξ => ?_)
     · exact ((hdu.comp (by fun_prop)).mul
         (Real.continuous_exp.comp
-          (hu.continuous.comp (by fun_prop)))).measurable.aestronglyMeasurable
+          (hu.comp (by fun_prop)))).measurable.aestronglyMeasurable
     · rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
       exact mul_le_mul ((hD₁ _).trans (le_abs_self _)) (Real.exp_le_exp.2 (hB_le _))
         (Real.exp_pos _).le (abs_nonneg _)
     · exact (hdu.comp (by fun_prop)).mul
-        (Real.continuous_exp.comp (hu.continuous.comp (by fun_prop)))
+        (Real.continuous_exp.comp (hu.comp (by fun_prop)))
   have hZ_cont (z : ℝ) : Continuous fun q => Z_fn q z := by
     refine continuous_of_dominated (bound := fun _ => Real.exp B)
       (fun q => ?_) (fun q => ae_of_all _ fun ξ => ?_) (integrable_const _)
       (ae_of_all _ fun ξ => ?_)
     · exact (Real.continuous_exp.comp
-        (hu.continuous.comp (by fun_prop))).measurable.aestronglyMeasurable
+        (hu.comp (by fun_prop))).measurable.aestronglyMeasurable
     · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
       exact Real.exp_le_exp.2 (hB_le _)
-    · exact Real.continuous_exp.comp (hu.continuous.comp (by fun_prop))
+    · exact Real.continuous_exp.comp (hu.comp (by fun_prop))
   let ρ (q z : ℝ) : ℝ := (N_fn q z / Z_fn q z) ^ 2
   have hρ_cont (z : ℝ) : Continuous fun q => ρ q z :=
     ((hN_cont z).div (hZ_cont z) fun q => (hZ_pos q z).ne').pow 2
@@ -226,8 +227,8 @@ theorem continuousOn_rhat {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hdu : C
     dsimp only [ρ, N_fn, Z_fn]
     rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]
     exact pow_le_pow_left₀ (abs_nonneg _) h 2
-  exact (continuous_of_dominated (bound := fun _ => |D₁| ^ 2) hρ_meas
-    (fun q => ae_of_all _ (hρ_bd q)) (integrable_const _) (ae_of_all _ hρ_cont)).continuousOn
+  exact continuous_of_dominated (bound := fun _ => |D₁| ^ 2) hρ_meas
+    (fun q => ae_of_all _ (hρ_bd q)) (integrable_const _) (ae_of_all _ hρ_cont)
 
 /-- **Angle parametrization of `r̂(cos² s)`:** for `s ∈ [0, π / 2]`, `r̂(cos² s)` equals the
 two-replica tilted rotation integral with trivial old state `Unit`, `X_sh = 1`, `Y_aux = 1`, and
@@ -508,7 +509,8 @@ theorem exists_lipschitzOnWith_rhat (D : ℝ) :
   intro u hd hb
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
   have hc : ContinuousOn (perceptronRhat u) (Icc 0 1) :=
-    continuousOn_rhat hu.differentiable hu.differentiable_deriv.continuous hu.abs_le hu.abs_deriv_le
+    (continuous_rhat hu.continuous hu.differentiable_deriv.continuous hu.le
+      hu.abs_deriv_le).continuousOn
   refine LipschitzOnWith.of_dist_le_mul fun x hx y hy => ?_
   rw [Real.coe_toNNReal K hK0, Real.dist_eq, Real.dist_eq]
   exact abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hc

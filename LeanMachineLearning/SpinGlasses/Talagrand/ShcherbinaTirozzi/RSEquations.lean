@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
@@ -42,7 +43,7 @@ local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 /-- **The choice (3.69) of the parameters** satisfies `0 ≤ r ≤ α D²` and `r̄ ≤ r`, for every
 `q` and every smoothing scale `c` (the book takes `c = √(ρ - q)`). -/
 theorem shcherbinaTirozzi_rsParameters_bounds {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u)
-    (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u) (hu2 : Differentiable ℝ (deriv u))
+    (hu1 : Differentiable ℝ u) (hu2 : Differentiable ℝ (deriv u))
     {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) {α : ℝ}
     (hα : 0 ≤ α) (q c : ℝ) :
     let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
@@ -81,14 +82,14 @@ theorem shcherbinaTirozzi_rsParameters_bounds {u : ℝ → ℝ} (hu : ConcaveOn 
 /-- The parameters (3.69) under a load cap `α ≤ α₀`: all the bounds on `r, r̄` used along the
 cavity path. -/
 theorem shcherbinaTirozzi_rsParameters_uniform_bounds {u : ℝ → ℝ}
-    (huc : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u)
+    (huc : ConcaveOn ℝ Set.univ u) (hu1 : Differentiable ℝ u)
     (hu2 : Differentiable ℝ (deriv u)) {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
     (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) {α α₀ : ℝ} (hα : 0 ≤ α) (hα₀ : α ≤ α₀) (q c : ℝ) :
     let r : ℝ := shcherbinaTirozziR u α q c
     let rBar : ℝ := shcherbinaTirozziRBar u α q c
     0 ≤ r ∧ r ≤ α₀ * D ^ 2 ∧ rBar ≤ r ∧ r - rBar ≤ α₀ * (D₂ + 2 * D ^ 2) := by
   intro r rBar
-  obtain ⟨hr0, hrD, hrr, hlow⟩ := shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD hD₂
+  obtain ⟨hr0, hrD, hrr, hlow⟩ := shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD hD₂
     hα q c
   change 0 ≤ r at hr0
   change r ≤ α * D ^ 2 at hrD
@@ -135,7 +136,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le_of_rsParameters (
     exact_mod_cast hM
   obtain ⟨hr0, hrD, hrr, -⟩ :
       0 ≤ r ∧ r ≤ M / (N + 1) * D ^ 2 ∧ rBar ≤ r ∧ -(M / (N + 1) * (D₂ + D ^ 2)) ≤ rBar :=
-    shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD hD₂ hα q c
+    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD hD₂ hα q c
   have hr : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
   have h := hK N M κ h t rBar r.toNNReal u hκ hh ht0 ht1 (by rwa [hr])
     (by rw [hr]; exact hrD.trans (mul_le_mul_of_nonneg_right hα10 (sq_nonneg D))) hM huc hu0
@@ -183,7 +184,7 @@ theorem shcherbinaTirozzi_overlaps_sub_decoupled {N M : ℕ} {κ h D D₂ : ℝ}
   have hum : Measurable u := hu1.continuous.measurable
   obtain ⟨hr0, -, hrr, -⟩ :
       0 ≤ r ∧ r ≤ M / (N + 1) * D ^ 2 ∧ rBar ≤ r ∧ -(M / (N + 1) * (D₂ + D ^ 2)) ≤ rBar :=
-    shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD hD₂ (by positivity) q c
+    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD hD₂ (by positivity) q c
   have hr : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
   have ha : 0 < a := by
     change 0 < 2 * κ + r - rBar
@@ -256,7 +257,7 @@ theorem exists_shcherbinaTirozzi_physical_parameter_bounds (κ₀ h₀ D : ℝ) 
     exact_mod_cast hM
   obtain ⟨hr0, hrD, hrr, hrBar_low⟩ :
       0 ≤ r ∧ r ≤ M / (N + 1) * D ^ 2 ∧ rBar ≤ r ∧ -(M / (N + 1) * (D₂ + D ^ 2)) ≤ rBar :=
-    shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD hD₂ hα q c
+    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD hD₂ hα q c
   have hD₂0 : 0 ≤ D₂ := (abs_nonneg _).trans (hD₂ 0)
   have hrad := integral_shcherbinaTirozzi_radius_pow_le (N := N + 1) (M := M) hM (k := 1) (by omega)
   simp only [pow_one, Nat.cast_add, Nat.cast_one] at hrad

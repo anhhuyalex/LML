@@ -194,7 +194,7 @@ theorem hasDerivAt_skVectorFieldAverage_interpolation {d : ℕ} {Ω R : Type*} [
     (by positivity) hM (fun _ => by simp)
     (fun k a => by
       rcases k with x | x <;> exact (hxb a x).trans (by linarith))
-    (fun j a => (hxs a j.1 j.2).trans (by linarith)) hFb hZ hZm hmean
+    (fun j a => (hxs a j.1 j.2).trans (by linarith)) hFb hZ hmean
     (s := fun k r => Sum.elim (fun _ => Real.sqrt r) (fun _ => Real.sqrt (1 - r)) k)
     (c := fun j r => β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
         (r * q j.1 j.2 + (1 - r) * q' j.1 j.2)))

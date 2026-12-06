@@ -155,7 +155,7 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
   have hErr0 : 0 ≤ Err := by dsimp only [Err]; positivity
   -- Bounds on `|r_rs|` and `|rBar_rs|`
   obtain ⟨hr0, hrD, hrr_rs, hrBar_low⟩ :=
-    shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD1 hD2 hα0 q c
+    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2 hα0 q c
   have habs_r : |r_rs| ≤ 11 * (|D| + D ^ 2) := by
     rw [abs_of_nonneg hr0]
     have h1 : r_rs ≤ 11 * D ^ 2 :=
@@ -1197,7 +1197,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le
     have hprod : (0 : ℝ) < ∏ _l : R_rep, (1 + ‖(0 : ℝ^(N + 1))‖) ^ m := by simp
     exact nonneg_of_mul_nonneg_left h0 hprod
   obtain ⟨hr0, -, hrr, -⟩ :=
-    shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD1 hD2 hα0 q c
+    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2 hα0 q c
   have hr_coe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
   have hrr' : rBar ≤ (r.toNNReal : ℝ) := by rw [hr_coe]; exact hrr
   have hrR' : (r.toNNReal : ℝ) ≤ R := by rw [hr_coe]; exact hrR

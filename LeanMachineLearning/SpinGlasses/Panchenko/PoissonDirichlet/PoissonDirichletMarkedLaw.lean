@@ -215,15 +215,19 @@ theorem integral_log_marked_sum_eq
   ring
 
 /-- The ζ-moment of a product of independent random variables, the first of them nonnegative,
-factors. -/
-theorem lintegral_prod_rpow_mul {ζ : ℝ} (hζ : 0 ≤ ζ) (τX τZ : Measure ℝ)
-    [SFinite τZ] (hX : ∀ᵐ x ∂τX, 0 ≤ x) :
-    (∫⁻ p : ℝ × ℝ, ENNReal.ofReal (p.1 * p.2) ^ ζ ∂τX.prod τZ) =
-      (∫⁻ x, ENNReal.ofReal x ^ ζ ∂τX) * (∫⁻ z, ENNReal.ofReal z ^ ζ ∂τZ) := by
-  rw [← lintegral_prod_mul (ENNReal.measurable_ofReal.pow_const ζ).aemeasurable
-    (ENNReal.measurable_ofReal.pow_const ζ).aemeasurable]
+factors: `∫ (f x g y)₊^ζ d(μ ⊗ ν) = ∫ (f x)₊^ζ dμ ∫ (g y)₊^ζ dν`, for almost everywhere measurable
+real functions `f`, `g` on any two spaces, any measure `μ` and any s-finite `ν`. -/
+theorem lintegral_prod_rpow_mul {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {ζ : ℝ}
+    (hζ : 0 ≤ ζ) (μ : Measure X) (ν : Measure Y) [SFinite ν] {f : X → ℝ} {g : Y → ℝ}
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g ν) (hf0 : ∀ᵐ x ∂μ, 0 ≤ f x) :
+    (∫⁻ p : X × Y, ENNReal.ofReal (f p.1 * g p.2) ^ ζ ∂μ.prod ν) =
+      (∫⁻ x, ENNReal.ofReal (f x) ^ ζ ∂μ) * ∫⁻ y, ENNReal.ofReal (g y) ^ ζ ∂ν := by
+  rw [← lintegral_prod_mul (f := fun x => ENNReal.ofReal (f x) ^ ζ)
+    (g := fun y => ENNReal.ofReal (g y) ^ ζ)
+    ((ENNReal.measurable_ofReal.comp_aemeasurable hf).pow_const ζ)
+    ((ENNReal.measurable_ofReal.comp_aemeasurable hg).pow_const ζ)]
   refine lintegral_congr_ae ?_
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hX] with p hp
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hf0] with p hp
   rw [ENNReal.ofReal_mul hp, ENNReal.mul_rpow_of_nonneg _ _ hζ]
 
 /-- **Equation (2.22) (Panchenko).** Let `Π = {uₙ}` be a ζ-Poisson process marked by i.i.d. pairs
@@ -256,7 +260,8 @@ theorem integral_log_marked_sum_mul_eq
   have _ := hν₀
   have hfst := Measure.quasiMeasurePreserving_fst (μ := τX) (ν := τZ)
   have hsnd := Measure.quasiMeasurePreserving_snd (μ := τX) (ν := τZ)
-  have hmul := lintegral_prod_rpow_mul hζ0.le τX τZ (hX.mono fun _ hx => hx.le)
+  have hmul := lintegral_prod_rpow_mul (f := fun x => x) (g := fun z => z) hζ0.le τX τZ
+    aemeasurable_id aemeasurable_id (hX.mono fun _ hx => hx.le)
   have hmZ : ∫⁻ q : ℝ × ℝ, ENNReal.ofReal q.2 ^ ζ ∂τX.prod τZ =
       ∫⁻ z, ENNReal.ofReal z ^ ζ ∂τZ := by
     rw [lintegral_prod _ (by fun_prop : Measurable fun q : ℝ × ℝ =>

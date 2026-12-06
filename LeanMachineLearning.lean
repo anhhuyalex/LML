@@ -144,6 +144,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiag
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaMatrix3x3
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Multilinear.Polarization
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.L2Projection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.SequentialDecoupling
@@ -413,6 +414,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.WeightedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare

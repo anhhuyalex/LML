@@ -53,9 +53,6 @@ local notation "ξ₁" => fun (ε : ℤˣ) (_ : Fin 1) => ((ε : ℤ) : ℝ)
 
 /-! ### S1. Spin dictionary -/
 
-theorem measurable_ising_spin (u : Fin 1) : Measurable (fun ε : ℤˣ => ξ₁ ε u) :=
-  measurable_of_finite _
-
 theorem ising_spin_sq_sum_le_one (ε : ℤˣ) : ∑ u : Fin 1, (ξ₁ ε u) ^ 2 ≤ 1 := by
   simp only [Fin.sum_univ_one, units_cast_sq, le_refl]
 

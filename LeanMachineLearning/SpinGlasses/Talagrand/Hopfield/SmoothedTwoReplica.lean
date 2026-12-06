@@ -214,7 +214,7 @@ theorem integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer {Ω ι κ : 
     (fun j hj _ => hstar j hj) (fun j _ _ => ?_) (fun j _ hjk => ?_)
   · refine htrans _ (fun p => (even_two_mul j).pow_nonneg _) fun ω => ?_
     refine (memLp_two_iff_integrable_sq
-      (show Continuous fun p => (g p - a) ^ (2 * j) by fun_prop).aestronglyMeasurable).2 ?_
+      ((hgm.sub_const a).pow_const (2 * j)).aestronglyMeasurable).2 ?_
     simpa only [hsq] using hint ω (4 * j)
   · simp only [hsq]
     refine (integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hM hβ h

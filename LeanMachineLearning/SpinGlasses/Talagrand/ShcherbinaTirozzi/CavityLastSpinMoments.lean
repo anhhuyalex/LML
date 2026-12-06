@@ -234,7 +234,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le
   have hum : Measurable u := hu1.continuous.measurable
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
   obtain ⟨hr0, hrD, hrr, hrBar⟩ :=
-    shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD1 hD2 hα0 q c
+    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2 hα0 q c
   have hα_le : α ≤ 11 := by
     dsimp only [α]
     rw [div_le_iff₀ (by positivity)]
@@ -411,7 +411,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le
   have hum : Measurable u := hu1.continuous.measurable
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
   obtain ⟨hr0, hrD, hrr, hrBar⟩ :=
-    shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD1 hD2 hα0 q c
+    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2 hα0 q c
   have hα_le : α ≤ 11 := by
     dsimp only [α]
     rw [div_le_iff₀ (by positivity)]

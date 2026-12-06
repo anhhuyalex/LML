@@ -456,7 +456,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_one_le_div_of_rs
     dsimp only [n]
     exact_mod_cast hM
   obtain ⟨hr0, hrR, hrr, hdiff⟩ := shcherbinaTirozzi_rsParameters_uniform_bounds
-    hconc hu0 hu1 hu2 hD₁ hD₂ hα hα10 q (Real.sqrt (ρ - q))
+    hconc hu1 hu2 hD₁ hD₂ hα hα10 q (Real.sqrt (ρ - q))
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD₁ 0)
   have hdiff' : r - rBar ≤ Rdiff := by simpa only [Rdiff, abs_of_nonneg hD0] using hdiff
   have hcoe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0

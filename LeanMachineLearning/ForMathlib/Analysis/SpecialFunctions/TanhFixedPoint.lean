@@ -13,8 +13,9 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 # The residual `tanh (β t + h) - t` and its positive root
 
 For `β > 0` and `h ≥ 0` the residual `g t = tanh (β t + h) - t` is strictly concave on `[0, ∞)`
-with `g 0 ≥ 0`. Hence a positive root `m` of `g` (a solution of `m = tanh (β m + h)`) is the
-only positive root, `g > 0` on `(0, m)`, `g < 0` on `(m, ∞)` and `g' m < 0`.
+with `g 0 ≥ 0`; for `β ≤ 0` it is strictly decreasing on `ℝ`. Hence, for `h ≥ 0` and any `β`, a
+positive root `m` of `g` (a solution of `m = tanh (β m + h)`) is the only positive root, `g > 0`
+on `(0, m)`, `g < 0` on `(m, ∞)` and `g' m < 0`.
 This is the scalar calculus behind the Curie--Weiss fixed point equation
 (Talagrand, Section 4.1, (4.9), (4.16), (4.26)).
 -/

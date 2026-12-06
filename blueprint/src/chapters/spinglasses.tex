@@ -5730,10 +5730,10 @@ and of countable sums of measurable $[0,\infty]$-valued functions. The equality 
 \end{proof}
 
 \begin{lemma}[Measurability of prepending a coordinate]\label{lem:sg:cons-measurable}
-  \lean{SpinGlasses.measurable_fin_cons_right, SpinGlasses.measurable_fin_cons_pair}
+  \lean{SpinGlasses.measurable_fin_cons_pair}
   \leanok
 For a measurable space $\Xi$, the maps $\theta'\mapsto(\theta,\theta')\in\Xi^{l+1}$ (with $\theta$ fixed) and $(\theta,\theta')\mapsto(\theta,\theta')$ from
-$\Xi\times\Xi^l$ to $\Xi^{l+1}$ are measurable.
+$\Xi\times\Xi^l$ to $\Xi^{l+1}$ are measurable. In Lean the second map is stated for dependent tuples $\prod_{i\le l}\Xi_i$, and the first is its composition with $\theta'\mapsto(\theta,\theta')$.
 \end{lemma}
 \begin{proof}
   \leanok

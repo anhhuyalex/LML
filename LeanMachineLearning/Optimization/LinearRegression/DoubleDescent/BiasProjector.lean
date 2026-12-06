@@ -159,8 +159,7 @@ private lemma resid_dev_smul (c t a : ℝ) (ha : a ≠ 0) (S : Fin n₀ → Fin 
 
 /-- For a full-column-rank `S`, the deviation event for a single vector `g` forces `‖P_S g‖²` or
 `‖g‖²` to deviate from its mean `n`, resp. `n₀`, by the relative amount `ε`. -/
-private lemma resid_dev_subset {S : Fin n₀ → Fin n → ℝ}
-    (hS : IsUnit ((Matrix.of S)ᵀ * Matrix.of S).det) (hn : 0 < n) (hnn : n ≤ n₀) {ε : ℝ}
+private lemma resid_dev_subset {S : Fin n₀ → Fin n → ℝ} (hn : 0 < n) (hnn : n ≤ n₀) {ε : ℝ}
     (hε : 0 < ε) (hε2 : ε ≤ 1 / 2) :
     {g : Fin n₀ → ℝ | 4 * ε * (g ⬝ᵥ g) < |resid(S, g) - (1 - (n : ℝ) / n₀) * (g ⬝ᵥ g)|} ⊆
       {g | ε * (n : ℝ) ≤ |(gramProjector (Matrix.of S) *ᵥ g) ⬝ᵥ (gramProjector (Matrix.of S) *ᵥ g) -
@@ -286,7 +285,7 @@ theorem measure_resid_deviation_le (hn : 0 < n) (hnn : n ≤ n₀) {ε : ℝ} (h
               |(gramProjector (Matrix.of S) *ᵥ g) ⬝ᵥ (gramProjector (Matrix.of S) *ᵥ g) - n|} ∪
               {g | ε * (n₀ : ℝ) ≤ |((1 : Matrix (Fin n₀) (Fin n₀) ℝ) *ᵥ g) ⬝ᵥ
                 ((1 : Matrix (Fin n₀) (Fin n₀) ℝ) *ᵥ g) - n₀|}) :=
-              measure_mono (resid_dev_subset hS hn hnn hε hε2)
+              measure_mono (resid_dev_subset hn hnn hε hε2)
           _ ≤ _ := (measure_union_le _ _).trans (add_le_add hA₁ hA₂)
     _ = _ := by simp
 

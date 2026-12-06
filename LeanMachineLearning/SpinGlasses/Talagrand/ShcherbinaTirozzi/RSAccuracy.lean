@@ -389,7 +389,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le (κ₀ h
   obtain ⟨hr0, hrD, hrr, hdiff⟩ :
       0 ≤ r ∧ r ≤ 10 * D ^ 2 ∧ rBar ≤ r ∧ r - rBar ≤ 10 * (D + 2 * D ^ 2) := by
     rw [hr_def, hrBar_def]
-    exact shcherbinaTirozzi_rsParameters_uniform_bounds huc hu0 hu1 hu2 hD1 hD2 hα0 hα10 q c
+    exact shcherbinaTirozzi_rsParameters_uniform_bounds huc hu1 hu2 hD1 hD2 hα0 hα10 q c
   have hrR : r ≤ R := hrD
   have hrr_diff : r - rBar ≤ R_diff := by
     refine hdiff.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
@@ -503,7 +503,7 @@ theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_of_rsParameters
     hu1 hu2 hD1 hD2 => ?_⟩
   intro r rBar G
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
-  obtain ⟨hr0, hrR, hrr, hdiff⟩ := shcherbinaTirozzi_rsParameters_uniform_bounds huc hu0 hu1
+  obtain ⟨hr0, hrR, hrr, hdiff⟩ := shcherbinaTirozzi_rsParameters_uniform_bounds huc hu1
     hu2 hD1 hD2 hα hα1 q c
   change 0 ≤ r at hr0
   change r ≤ α₀ * D ^ 2 at hrR
@@ -578,7 +578,7 @@ theorem abs_sub_rsEquations_le_of_cavity_increment_le {N M : ℕ} {κ h D ε : �
   intro P G ρ q c r rBar a Gc₀ law₀ hinc
   have hum : Measurable u := hu1.continuous.measurable
   obtain ⟨hr0, -, hrr, -⟩ :=
-    shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD1 hD2
+    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2
       (show (0 : ℝ) ≤ M / (N + 1) by positivity) q c
   change 0 ≤ r at hr0
   change rBar ≤ r at hrr

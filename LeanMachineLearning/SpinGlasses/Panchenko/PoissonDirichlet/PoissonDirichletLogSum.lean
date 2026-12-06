@@ -24,9 +24,12 @@ open scoped ENNReal NNReal
 namespace SpinGlasses
 
 
-/-- If the total mass `∑ x` is below `s`, then no atom exceeds `s`: `M (Ioi s) < 1`. -/
-theorem measure_Ioi_lt_one_of_lintegral_lt {M : Measure ℝ} {s : ℝ} (hs : 0 < s)
+/-- If the total mass `∑ x` is below `s`, then no atom exceeds `s`: `M (Ioi s) < 1`.  No sign
+condition on `s` is needed: for `s ≤ 0` the hypothesis is false. -/
+theorem measure_Ioi_lt_one_of_lintegral_lt {M : Measure ℝ} {s : ℝ}
     (h : ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂M < ENNReal.ofReal s) : M (Ioi s) < 1 := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [ENNReal.ofReal_eq_zero.2 hs] at h
   by_contra hM
   push Not at hM
   have h1 : ENNReal.ofReal s * M (Ioi s) ≤ ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂M := by
@@ -42,9 +45,10 @@ theorem measure_Ioi_lt_one_of_lintegral_lt {M : Measure ℝ} {s : ℝ} (hs : 0 <
 
 
 /-- **Negative moment from a polynomial lower tail.** If `ℙ(T < s) ≤ s ^ ζ` for all `s > 0`, then
-`T ^ (-ζ/2)` is integrable (with `T` read as `0` where it is infinite). -/
+`T ^ (-ζ/2)` is integrable (with `T` read as `0` where it is infinite).  The measure need only be
+finite. -/
 theorem lintegral_ofReal_toReal_rpow_neg_lt_top {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {T : Ω → ℝ≥0∞} (hT : Measurable T) {ζ : ℝ} (hζ : 0 < ζ)
+    [IsFiniteMeasure P] {T : Ω → ℝ≥0∞} (hT : Measurable T) {ζ : ℝ} (hζ : 0 < ζ)
     (htail : ∀ s : ℝ, 0 < s → P {ω | T ω < ENNReal.ofReal s} ≤ ENNReal.ofReal (s ^ ζ)) :
     ∫⁻ ω, ENNReal.ofReal ((T ω).toReal ^ (-(ζ / 2))) ∂P < ∞ := by
   set a : ℝ := ζ / 2 with ha
@@ -74,9 +78,10 @@ theorem lintegral_ofReal_toReal_rpow_neg_lt_top {Ω : Type*} [MeasurableSpace Ω
     rw [← Real.rpow_mul ht.le]
     congr 1
     rw [ha]; field_simp
-  have hone : ∀ t : ℝ, P {ω | t < (T ω).toReal ^ (-a)} ≤ 1 := fun t => prob_le_one
+  have hone : ∀ t : ℝ, P {ω | t < (T ω).toReal ^ (-a)} ≤ P univ := fun t =>
+    measure_mono (subset_univ _)
   calc ∫⁻ t in Ioi (0 : ℝ), P {ω | t < (T ω).toReal ^ (-a)}
-      ≤ (∫⁻ t in Ioc (0 : ℝ) 1, (1 : ℝ≥0∞)) +
+      ≤ (∫⁻ t in Ioc (0 : ℝ) 1, P univ) +
           ∫⁻ t in Ioi (1 : ℝ), ENNReal.ofReal (t ^ (-2 : ℝ)) := by
         rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, lintegral_union measurableSet_Ioi
           (Ioc_disjoint_Ioi le_rfl)]
@@ -90,9 +95,9 @@ theorem lintegral_ofReal_toReal_rpow_neg_lt_top {Ω : Type*} [MeasurableSpace Ω
             zero_lt_one).lintegral_lt_top
 
 /-- **Integrability of the logarithm of the total mass.** If `ℙ(T < s) ≤ s ^ ζ` for all `s > 0` and
-`T ^ (ζ/2)` is integrable, then `log T` is integrable. -/
+`T ^ (ζ/2)` is integrable, then `log T` is integrable.  The measure need only be finite. -/
 theorem integrable_log_toReal_of_tail {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {T : Ω → ℝ≥0∞} (hT : Measurable T) {ζ : ℝ} (hζ : 0 < ζ)
+    [IsFiniteMeasure P] {T : Ω → ℝ≥0∞} (hT : Measurable T) {ζ : ℝ} (hζ : 0 < ζ)
     (htail : ∀ s : ℝ, 0 < s → P {ω | T ω < ENNReal.ofReal s} ≤ ENNReal.ofReal (s ^ ζ))
     (hpos : Integrable (fun ω => (T ω).toReal ^ (ζ / 2)) P) :
     Integrable (fun ω => Real.log (T ω).toReal) P := by
@@ -136,7 +141,7 @@ theorem measure_lintegral_lt_le_of_blocks (hζ0 : 0 < ζ) (hBm : ∀ n, Measurab
     rw [hlam, zetaPoissonMeasure_Ioi hζ0 hs]
     exact ENNReal.toReal_ofReal (Real.rpow_nonneg hs.le _)
   have hsub : {ω | ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω) < ENNReal.ofReal s} ⊆
-      {ω | M ω (Ioi s) < 1} := fun ω hω => measure_Ioi_lt_one_of_lintegral_lt hs hω
+      {ω | M ω (Ioi s) < 1} := fun ω hω => measure_Ioi_lt_one_of_lintegral_lt hω
   refine (measure_mono hsub).trans ?_
   have h0 := hL.measure_eq (p := fun y : ℝ≥0∞ => y < 1) measurableSet_Iio
   have hpre : (Nat.cast : ℕ → ℝ≥0∞) ⁻¹' Iio 1 = {0} := by

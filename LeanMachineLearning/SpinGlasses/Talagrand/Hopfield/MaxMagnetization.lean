@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.WeightedSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
@@ -21,7 +22,8 @@ pivot column `k₀` equal to `1` and independent uniform signs elsewhere (the bo
 `hopfieldMagnetization`.
 
 * `integral_exp_sq_sum_sign_mul_div_le`: (A.24) for one coordinate, `E exp (N m_j(σ)² / 4) ≤ √2`
-  for a column of independent uniform signs, from the sub-Gaussian bound of the sign sum.
+  for a column of independent uniform signs, from the sub-Gaussian bound of the sign sum (the
+  general weighted form is `integrable_exp_sq_sum_mul_div_and_integral_le` in ForMathlib).
 * `integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le` (4.150): `E exp (N T / 4) ≤ 2^(N + M)`.
   The maximum is at most the sum over the `2^N` configurations; for each, the off-pivot coordinates
   are functions of distinct independent columns (`iIndepFun.integral_finset_prod_fiber`) and the
@@ -45,18 +47,17 @@ namespace SpinGlasses
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- **(A.24) for a sign sum.** For independent uniform signs `ε i` and any spins `σ`, with
-`N = |ι| > 0`, `E exp ((∑ i, ε i σ i)² / (4 N)) ≤ √2`: the overlap `m = N⁻¹ ∑ ε i σ i` of a
-random pattern with a fixed configuration satisfies `E exp (N m² / 4) ≤ √2`. -/
+`N = |ι|`, `E exp ((∑ i, ε i σ i)² / (4 N)) ≤ √2`: the overlap `m = N⁻¹ ∑ ε i σ i` of a
+random pattern with a fixed configuration satisfies `E exp (N m² / 4) ≤ √2`. The general form,
+for any independent centred `[-1, 1]`-valued variables and weights with `∑ a i ^ 2 ≤ c`, is
+`ProbabilityTheory.integrable_exp_sq_sum_mul_div_and_integral_le`. -/
 theorem integral_exp_sq_sum_sign_mul_div_le [Fintype ι] [IsProbabilityMeasure P]
-    (hN : 0 < Fintype.card ι) {ε : ι → Ω → ℤˣ} (hind : iIndepFun ε P)
+    {ε : ι → Ω → ℤˣ} (hind : iIndepFun ε P)
     (hlaw : ∀ i, HasLaw (ε i) (uniformOn (Set.univ : Set ℤˣ)) P) (σ : ι → ℤˣ) :
     Integrable (fun ω => Real.exp ((∑ i, ((ε i ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 /
       (4 * Fintype.card ι))) P ∧
     ∫ ω, Real.exp ((∑ i, ((ε i ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 / (4 * Fintype.card ι)) ∂P ≤
       √2 := by
-  set N : ℝ := (Fintype.card ι : ℝ)
-  have hNpos : 0 < N := Nat.cast_pos.2 hN
-  have hsq : ∀ u : ℤˣ, ((u : ℤ) : ℝ) ^ 2 = 1 := units_cast_sq
   have hindR : iIndepFun (fun i ω => ((ε i ω : ℤ) : ℝ)) P :=
     hind.comp (fun _ u => ((u : ℤ) : ℝ)) fun _ => measurable_of_countable _
   have hm : ∀ i, AEMeasurable (fun ω => ((ε i ω : ℤ) : ℝ)) P := fun i =>
@@ -67,26 +68,9 @@ theorem integral_exp_sq_sum_sign_mul_div_le [Fintype ι] [IsProbabilityMeasure P
     rw [show (fun ω => ((ε i ω : ℤ) : ℝ)) = (fun u : ℤˣ => ((u : ℤ) : ℝ)) ∘ ε i from rfl,
       (hlaw i).integral_comp (measurable_of_countable _).aestronglyMeasurable]
     exact integral_cast_units_uniform
-  set x : EuclideanSpace ℝ ι := WithLp.toLp 2 fun i => ((σ i : ℤ) : ℝ) / √N
-  have hx : ‖x‖ ≤ 1 := by
-    rw [EuclideanSpace.norm_eq]
-    simp only [x, Real.norm_eq_abs, sq_abs, div_pow, hsq, Real.sq_sqrt hNpos.le,
-      Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    rw [mul_one_div_cancel hNpos.ne', Real.sqrt_one]
-  have hsub := hasSubgaussianMGF_inner_row_one hindR hm hb h0 x hx
-  have key := hsub.integrable_exp_sq_div_and_integral_le one_ne_zero
-  have heq : ∀ ω, ⟪(WithLp.toLp 2 fun i => ((ε i ω : ℤ) : ℝ) : EuclideanSpace ℝ ι), x⟫ ^ 2 /
-      (4 * ((1 : ℝ≥0) : ℝ)) =
-      (∑ i, ((ε i ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 / (4 * N) := fun ω => by
-    simp only [x, PiLp.inner_apply, RCLike.inner_apply, conj_trivial, NNReal.coe_one]
-    have hs : ∑ i, ((σ i : ℤ) : ℝ) / √N * ((ε i ω : ℤ) : ℝ) =
-        (∑ i, ((ε i ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) / √N := by
-      rw [Finset.sum_div]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    rw [hs, div_pow, Real.sq_sqrt hNpos.le]
-    field_simp
-  simp only [heq] at key
-  exact key
+  refine integrable_exp_sq_sum_mul_div_and_integral_le hindR hm hb h0 (fun i => ((σ i : ℤ) : ℝ))
+    (le_of_eq ?_)
+  simp only [units_cast_sq, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
 
 /-- **Talagrand (4.150).** For the pattern array with pivot column `k₀` equal to `1` and
 independent uniform signs elsewhere, `N = |ι| > 0` and `M = |κ|`, the largest squared magnetization
@@ -117,7 +101,7 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fin
     obtain ⟨hindSpin, hlawSpin⟩ :=
       iIndepFun_hasLaw_eval_pi (fun _ : ι => uniformOn (Set.univ : Set ℤˣ))
     have hbound :=
-      (integral_exp_sq_sum_sign_mul_div_le hN hindSpin hlawSpin (fun _ => 1)).2
+      (integral_exp_sq_sum_sign_mul_div_le hindSpin hlawSpin (fun _ => 1)).2
     simp only [Units.val_one, Int.cast_one, mul_one] at hbound
     change ∫ σ, pivotFactor σ ∂(Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)) ≤
       √2 at hbound
@@ -146,7 +130,7 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fin
       simp [g, pivotFactor, hpiv]
     -- the off-pivot columns are independent blocks
     have hcol : ∀ j : {j // j ≠ k₀}, ∫ ω, Real.exp (g j ω) ∂P ≤ √2 := fun j =>
-      (integral_exp_sq_sum_sign_mul_div_le hN
+      (integral_exp_sq_sum_sign_mul_div_le
         (hind.precomp (g := fun i => (⟨(i, j.1), j.2⟩ : {p : ι × κ // p.2 ≠ k₀}))
           fun a b h => (Prod.mk.inj (congrArg Subtype.val h)).1)
         (fun i => hlaw ⟨(i, j.1), j.2⟩) σ).2

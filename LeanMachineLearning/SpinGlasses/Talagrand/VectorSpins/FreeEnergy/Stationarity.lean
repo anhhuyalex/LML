@@ -95,7 +95,7 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy_rho (μ : Measure α) [IsProbabili
   have hmain := hasDerivAt_integral_log_partition_cavity_path (μ := μ) (P := P)
     (D := D0) (X := Xf) (Xs := Xs) (Eb := Eb) (B := B) R (fun _ _ => rfl)
     hD0m hXfm hXsm hB0 hD0b hXfb hXsb
-    (Z := X) hX hXm hX0 (s := fun _ _ => β) (s' := fun _ _ => (0 : ℝ))
+    (Z := X) hX hX0 (s := fun _ _ => β) (s' := fun _ _ => (0 : ℝ))
     (c := fun _ b => β ^ 2 / 2 * b) (c' := fun _ _ => β ^ 2 / 2) (t := s₀) (δ := 1)
     (C := β ^ 2 / 2) one_pos
     (fun _ r _ => hasDerivAt_const r β)
@@ -269,7 +269,7 @@ theorem hasDerivAt_skVectorSegment (μ : Measure α) [IsProbabilityMeasure μ]
   have hmain := hasDerivAt_integral_log_partition_cavity_path (μ := μ) (P := P)
     (D := D0) (X := Xf) (Xs := Xs) (Eb := Eb) (B := B) R (fun _ _ => rfl)
     hD0m hXfm hXsm hB0 hD0b hXfb hXsb
-    (Z := Z) hZ hZm hZ0
+    (Z := Z) hZ hZ0
     (s := Sum.elim (fun _ r => β * Real.sqrt r) (fun _ r => β * Real.sqrt (1 - r)))
     (s' := Sum.elim (fun _ r => β * (1 / (2 * Real.sqrt r)))
       (fun _ r => β * (-(1 / (2 * Real.sqrt (1 - r))))))

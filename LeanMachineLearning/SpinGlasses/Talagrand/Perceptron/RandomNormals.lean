@@ -34,19 +34,20 @@ namespace SpinGlasses
 variable {N M : ℕ}
 
 /-- **Normalizing the normals does not change the feasible spins.**  For every disorder
-`g : Fin M → Fin N → ℝ` and spin `σ`, all constraints `0 ≤ ∑ i, g k i * σ i` hold iff all hold for
-the unit normals `‖g k‖⁻¹ • g k` (a zero row stays zero and satisfies its constraint). -/
-theorem forall_nonneg_sum_mul_normalize_iff (g : Fin M → Fin N → ℝ) (σ : Fin N → ℤˣ) :
-    (∀ k, 0 ≤ ∑ i, g k i * ((σ i : ℤ) : ℝ)) ↔
+`g : Fin M → ι → ℝ` and every vector `x` (the spin `σ` in the book), all constraints
+`0 ≤ ∑ i, g k i * x i` hold iff all hold for the unit normals `‖g k‖⁻¹ • g k` (a zero row stays
+zero and satisfies its constraint).  The index type `ι` of the sites is any finite type. -/
+theorem forall_nonneg_sum_mul_normalize_iff {ι : Type*} [Fintype ι] (g : Fin M → ι → ℝ)
+    (x : ι → ℝ) :
+    (∀ k, 0 ≤ ∑ i, g k i * x i) ↔
       ∀ k, 0 ≤ ∑ i, (‖WithLp.toLp 2 (g k)‖⁻¹ • WithLp.toLp 2 (g k) :
-        EuclideanSpace ℝ (Fin N)) i * ((σ i : ℤ) : ℝ) := by
+        EuclideanSpace ℝ ι) i * x i := by
   refine forall_congr' fun k => ?_
-  have h : ∀ v : EuclideanSpace ℝ (Fin N),
-      inner ℝ (WithLp.toLp 2 fun i => ((σ i : ℤ) : ℝ) : EuclideanSpace ℝ (Fin N)) v =
-        ∑ i, v i * ((σ i : ℤ) : ℝ) := fun v => by
-    simp [PiLp.inner_apply]
-  have h1 : ∑ i, g k i * ((σ i : ℤ) : ℝ) = inner ℝ
-      (WithLp.toLp 2 fun i => ((σ i : ℤ) : ℝ) : EuclideanSpace ℝ (Fin N)) (WithLp.toLp 2 (g k)) :=
+  have h : ∀ v : EuclideanSpace ℝ ι,
+      inner ℝ (WithLp.toLp 2 x : EuclideanSpace ℝ ι) v = ∑ i, v i * x i := fun v => by
+    simp [PiLp.inner_apply, mul_comm]
+  have h1 : ∑ i, g k i * x i = inner ℝ (WithLp.toLp 2 x : EuclideanSpace ℝ ι)
+      (WithLp.toLp 2 (g k)) :=
     (h (WithLp.toLp 2 (g k))).symm
   rw [h1, ← h]
   exact (inner_nonneg_normalize_iff (WithLp.toLp 2 (g k)) _).symm

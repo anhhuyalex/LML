@@ -79,25 +79,22 @@ theorem map_root_sum_replace (nu : ℕ → Measure ℝ)
           (p.1, fun n => Ψ (p.1.2 n) (p.2 n))) from rfl,
     ← e1, ← e2, hrep]
 
-/-- The `ζ`-moment of `exp (h θ) V(s)` over independent `θ ~ ρ` and `s ~ σ` factors. -/
-theorem lintegral_prod_rpow_exp_mul {ζ : ℝ} (hζ : 0 < ζ) (ρ : Measure Ξ) (σ : Measure S)
-    [IsProbabilityMeasure σ] {h : Ξ → ℝ}
-    (hh : Measurable h) {V : S → ℝ} (hV : Measurable V)
+/-- The `ζ`-moment of `exp (h θ) V(s)` over independent `θ ~ ρ` and `s ~ σ` factors.  Only
+`0 ≤ ζ`, almost everywhere measurability and an s-finite `σ` are needed (the case `f = exp ∘ h` of
+`lintegral_prod_rpow_mul`). -/
+theorem lintegral_prod_rpow_exp_mul {ζ : ℝ} (hζ : 0 ≤ ζ) (ρ : Measure Ξ) (σ : Measure S)
+    [SFinite σ] {h : Ξ → ℝ}
+    (hh : AEMeasurable h ρ) {V : S → ℝ} (hV : AEMeasurable V σ)
     (hint : Integrable (fun θ => Real.exp (ζ * h θ)) ρ) :
     (∫⁻ y, ENNReal.ofReal (Real.exp (h y.1) * V y.2) ^ ζ ∂ρ.prod σ) =
       ENNReal.ofReal (∫ θ, Real.exp (ζ * h θ) ∂ρ) * ∫⁻ s, ENNReal.ofReal (V s) ^ ζ ∂σ := by
-  have hpt : ∀ y : Ξ × S, ENNReal.ofReal (Real.exp (h y.1) * V y.2) ^ ζ =
-      ENNReal.ofReal (Real.exp (ζ * h y.1)) * ENNReal.ofReal (V y.2) ^ ζ := by
-    intro y
-    rw [ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.mul_rpow_of_nonneg _ _ hζ.le,
-      ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le hζ.le, ← Real.exp_mul, mul_comm (h y.1) ζ]
-  simp_rw [hpt]
-  rw [lintegral_prod_mul
-    (f := fun θ => ENNReal.ofReal (Real.exp (ζ * h θ))) (g := fun s => ENNReal.ofReal (V s) ^ ζ)
-    (ENNReal.measurable_ofReal.comp (by fun_prop)).aemeasurable
-    (ENNReal.measurable_ofReal.pow_const ζ |>.comp hV).aemeasurable,
-    ← ofReal_integral_eq_lintegral_ofReal hint (Filter.Eventually.of_forall fun θ =>
+  rw [lintegral_prod_rpow_mul (f := fun θ => Real.exp (h θ)) hζ ρ σ hh.exp hV
+    (Filter.Eventually.of_forall fun θ => (Real.exp_pos _).le),
+    ofReal_integral_eq_lintegral_ofReal hint (Filter.Eventually.of_forall fun θ =>
       (Real.exp_pos _).le)]
+  congr 1
+  refine lintegral_congr fun θ => ?_
+  rw [ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le hζ, ← Real.exp_mul, mul_comm (h θ) ζ]
 
 /-- **The root step of Theorem 2.9.** Let the ranked masses `uₙ` of ζ-Poisson blocks be marked by
 i.i.d. labels `λₙ ~ ρ` and i.i.d. subtree data `sₙ ~ σ`. Suppose that for every label `θ` the
@@ -134,7 +131,7 @@ theorem map_root_sum_parisi {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
   have hXpos : ∀ᵐ y ∂ρ.prod σ, 0 < Real.exp (h y.1) * V y.2 := by
     filter_upwards [Measure.quasiMeasurePreserving_snd.ae hVpos] with y hy
     exact mul_pos (Real.exp_pos _) hy
-  have hm1 := lintegral_prod_rpow_exp_mul hζ0 ρ σ hh hV hint
+  have hm1 := lintegral_prod_rpow_exp_mul hζ0.le ρ σ hh.aemeasurable hV.aemeasurable hint
   rw [hh₀] at hm1
   have hVpos' : ∀ᵐ y ∂ρ.prod σ, 0 < V y.2 := Measure.quasiMeasurePreserving_snd.ae hVpos
   have hmV : ∫⁻ y, ENNReal.ofReal (V y.2) ^ ζ ∂ρ.prod σ = ∫⁻ s, ENNReal.ofReal (V s) ^ ζ ∂σ := by

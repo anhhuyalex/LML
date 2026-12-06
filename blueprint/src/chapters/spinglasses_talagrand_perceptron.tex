@@ -435,7 +435,8 @@ $0\mapsto0$, and $\gamma(\{0\})=0$.
 \item If $g=(g_{k,i})$ has i.i.d. standard Gaussian entries, the normalized rows
 $\|g_k\|^{-1}g_k\in\mathbb R^N$ ($N\ge1$) are independent and each has the law in (1) for $E=\mathbb R^N$.
 \item For every disorder $g$ and spin $\sigma\in\Sigma_N$, $\sigma\in A(g)$ iff all constraints hold with $g_k$
-replaced by $\|g_k\|^{-1}g_k$ (a zero row stays zero and its constraint holds).
+replaced by $\|g_k\|^{-1}g_k$ (a zero row stays zero and its constraint holds). In Lean (4) is stated for
+any real vector $x$ in place of $\sigma$ and any finite index set of sites.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -3276,7 +3277,7 @@ Sections~2.2--2.3) and $M$ constraints, with load $\alpha=M/(N+1)$.
   \lean{abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo,
         hasDerivAt_integral_tanh_sq_sqrt_and_abs_le,
         lipschitzWith_one_integral_tanh_sq_sqrt,
-        SpinGlasses.continuousOn_rhat,
+        SpinGlasses.continuous_rhat,
         SpinGlasses.exists_hasDerivAt_rhat_abs_le,
         SpinGlasses.exists_lipschitzOnWith_rhat,
         SpinGlasses.exists_unique_rs_fixed_point,

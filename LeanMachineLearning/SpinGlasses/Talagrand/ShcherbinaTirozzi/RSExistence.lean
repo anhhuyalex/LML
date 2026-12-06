@@ -182,7 +182,7 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
   let U : ℝ := 2 * κ₁ + 10 * (2 * D' ^ 2 + D')
   have hU_pos : 0 < U := by positivity
   have ha_bounds : ∀ k, 2 * κ₀ ≤ a_k k ∧ a_k k ≤ U := fun k => by
-    obtain ⟨-, -, hrr, -⟩ := shcherbinaTirozzi_rsParameters_bounds huc hu0 hu1 hu2 hD1 hD2
+    obtain ⟨-, -, hrr, -⟩ := shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2
       (hα_nonneg k) (q k) (Real.sqrt (ρ k - q k))
     have hrr' : rBar_k k ≤ r_k k := hrr
     have hdiff := (hbd k).2.2.2

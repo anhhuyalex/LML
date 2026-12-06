@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.Gibb
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import Mathlib.Algebra.Order.Chebyshev
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 
 /-!
@@ -16,8 +17,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
 
 Two ingredients.
 
-* **A general kernel lemma** (`integral_pi_doubleCentered_pow_le`).  For a Gibbs measure
-  `μ = count.tilted f` on a finite set and any kernel `K : α → α → ℝ`, the doubly centered
+* **A general kernel lemma** (`integral_pi_doubleCentered_pow_le`).  For any probability
+  measure `μ` on a finite set (in the application the Gibbs measure `count.tilted f`) and any kernel `K : α → α → ℝ`, the doubly centered
   quantity `K(σ_ℓ, σ_ℓ') - ∫ K(σ_ℓ, ·) dμ - ∫ K(σ_ℓ', ·) dμ + ∬ K dμ dμ` has `2k`-th moment at
   most `4^{2k} ∬ K^{2k} dμ dμ`.  The proof splits it into four terms and applies Jensen's
   inequality to each.
@@ -43,30 +44,27 @@ section Kernel
 
 attribute [local instance] Fintype.ofFinite
 
-variable {α : Type*} [Finite α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
+variable {α : Type*} [Finite α] [MeasurableSpace α] [MeasurableSingletonClass α]
 
-/-- Two distinct replicas of `m` have the product Gibbs law. -/
-theorem integral_pi_pair_count_tilted {m : ℕ} {ℓ ℓ' : Fin m} (hℓ : ℓ ≠ ℓ') (f : α → ℝ)
-    (H : α → α → ℝ) :
-    ∫ σ : Fin m → α, H (σ ℓ) (σ ℓ') ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) =
-      ∫ a, ∫ b, H a b ∂(Measure.count.tilted f) ∂(Measure.count.tilted f) := by
-  rw [integral_pi_count_tilted_pair hℓ f H, integral_pi_fin_two_count_tilted, integral_count_tilted]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [integral_count_tilted, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun b _ => by ring
+/-- Two distinct replicas of `m` independent copies of a probability measure `μ` on a finite
+set have the product law `μ ⊗ μ`. -/
+theorem integral_pi_pair_eq_integral_integral (μ : Measure α) [IsProbabilityMeasure μ] {m : ℕ}
+    {ℓ ℓ' : Fin m} (hℓ : ℓ ≠ ℓ') (H : α → α → ℝ) :
+    ∫ σ : Fin m → α, H (σ ℓ) (σ ℓ') ∂(Measure.pi fun _ : Fin m => μ) =
+      ∫ a, ∫ b, H a b ∂μ ∂μ := by
+  rw [integral_pi_pair_eq_prod_of_aestronglyMeasurable μ hℓ H
+    (measurable_of_finite _).aestronglyMeasurable, integral_prod _ Integrable.of_finite]
 
-/-- **Double centering costs at most a factor `4^{2k}` in the `2k`-th moment.**  If
+/-- **Double centering costs at most a factor `4^{2k}` in the `2k`-th moment.**  For any
+probability measure `μ` on a finite set, if
 `T σ = K(σ_ℓ, σ_ℓ') - ∫ K(σ_ℓ, ·) dμ - ∫ K(σ_ℓ', ·) dμ + ∬ K dμ dμ` (the first term replaced by `0`
 when `ℓ = ℓ'`), then `∫ T^{2k} dμ^{⊗m} ≤ 4^{2k} ∬ K^{2k} dμ dμ`. -/
-theorem integral_pi_doubleCentered_pow_le {m : ℕ} (f : α → ℝ) (K : α → α → ℝ) {k : ℕ}
-    (hk : 1 ≤ k) (ℓ ℓ' : Fin m) (T : (Fin m → α) → ℝ)
+theorem integral_pi_doubleCentered_pow_le {m : ℕ} (μ : Measure α) [IsProbabilityMeasure μ]
+    (K : α → α → ℝ) {k : ℕ} (hk : 1 ≤ k) (ℓ ℓ' : Fin m) (T : (Fin m → α) → ℝ)
     (hT : ∀ σ, T σ = (if ℓ = ℓ' then 0 else K (σ ℓ) (σ ℓ')) -
-      ∫ b, K (σ ℓ) b ∂(Measure.count.tilted f) - ∫ b, K (σ ℓ') b ∂(Measure.count.tilted f) +
-        ∫ a, ∫ b, K a b ∂(Measure.count.tilted f) ∂(Measure.count.tilted f)) :
-    ∫ σ : Fin m → α, T σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) ≤
-      4 ^ (2 * k) * ∫ a, ∫ b, K a b ^ (2 * k) ∂(Measure.count.tilted f)
-        ∂(Measure.count.tilted f) := by
-  set μ : Measure α := Measure.count.tilted f with hμ
+      ∫ b, K (σ ℓ) b ∂μ - ∫ b, K (σ ℓ') b ∂μ + ∫ a, ∫ b, K a b ∂μ ∂μ) :
+    ∫ σ : Fin m → α, T σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => μ) ≤
+      4 ^ (2 * k) * ∫ a, ∫ b, K a b ^ (2 * k) ∂μ ∂μ := by
   set J := ∫ a, ∫ b, K a b ^ (2 * k) ∂μ ∂μ with hJ
   have hJ0 : 0 ≤ J :=
     integral_nonneg fun a => integral_nonneg fun b => Even.pow_nonneg ⟨k, by ring⟩ _
@@ -98,7 +96,7 @@ theorem integral_pi_doubleCentered_pow_le {m : ℕ} (f : α → ℝ) (K : α →
       rw [zero_pow (by omega)]
       simpa using hJ0
     · simp only [x1, h, ite_false]
-      exact (integral_pi_pair_count_tilted h f (fun a b => K a b ^ (2 * k))).le
+      exact (integral_pi_pair_eq_integral_integral μ h (fun a b => K a b ^ (2 * k))).le
   have h4 : ∫ σ : Fin m → α, x4 σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => μ) ≤ J := by
     simpa [x4, integral_const, probReal_univ] using hmean
   calc ∫ σ : Fin m → α, T σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => μ)
@@ -270,7 +268,7 @@ theorem integral_projGram_pow_le (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 < N) {
         4 ^ (2 * k) * overlapMoment ξ f q k := by
   set K : α → α → ℝ := fun a b => (N : ℝ)⁻¹ * ∑ i, ξ i a * ξ i b - q with hKdef
   rw [overlapMoment_eq ξ f q k K fun a b => rfl]
-  exact integral_pi_doubleCentered_pow_le f K hk ℓ ℓ' _
+  exact integral_pi_doubleCentered_pow_le (Measure.count.tilted f) K hk ℓ ℓ' _
     fun σ => gram_centered_eq ξ hξ2 hN f u hu q v hv K (fun a b => rfl) σ ℓ ℓ'
 
 end Ising

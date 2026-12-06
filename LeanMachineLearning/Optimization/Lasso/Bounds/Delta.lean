@@ -1634,25 +1634,12 @@ lemma LocallyLipschitzOnCompacts.exists_deriv_bound_on_Icc
   linarith
 
 /--
-Real-valued analogue of `LocallyLipschitzOnCompacts`, for scalarizations
-(e.g. inner products against a fixed vector) of `EuclideanSpace`-valued Lipschitz
-paths. Kept as a separate structure rather than genericizing `LocallyLipschitzOnCompacts`
-itself, since the latter's companion `LocallyAbsolutelyContinuousOnNonnegativeCompacts`
-API is only ever used at the `EuclideanSpace ℝ ι` type in this file.
--/
-private structure LocallyLipschitzOnCompactsReal (f : ℝ → ℝ) : Prop where
-  lipschitz_on_Icc :
-    ∀ a b : ℝ, 0 ≤ a → a ≤ b →
-      ∃ K : ℝ, 0 ≤ K ∧
-        ∀ μ ∈ Set.Icc a b, ∀ ν ∈ Set.Icc a b, |f μ - f ν| ≤ K * |μ - ν|
-
-/--
 A locally-Lipschitz-on-compacts function is bounded on every compact subinterval of
 `[0, ∞)`, via the standard "endpoint value plus Lipschitz slack" estimate
 `‖f μ‖ ≤ ‖f a‖ + K * (b - a)`.
 -/
 private lemma LocallyLipschitzOnCompacts.bounded_on_Icc
-    {ι : Type*} [Fintype ι] {f : ℝ → EuclideanSpace ℝ ι} (hf : LocallyLipschitzOnCompacts f)
+    {E : Type*} [SeminormedAddCommGroup E] {f : ℝ → E} (hf : LocallyLipschitzOnCompacts f)
     (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) :
     ∃ Mb : ℝ, 0 ≤ Mb ∧ ∀ μ ∈ Set.Icc a b, ‖f μ‖ ≤ Mb := by
   obtain ⟨K, hK, hKbound⟩ := hf.lipschitz_on_Icc a b ha hab
@@ -1669,25 +1656,6 @@ private lemma LocallyLipschitzOnCompacts.bounded_on_Icc
     _ ≤ K * (b - a) := mul_le_mul_of_nonneg_left habs hK
   linarith
 
-/-- Real-valued analogue of `.bounded_on_Icc`, for `LocallyLipschitzOnCompactsReal`. -/
-private lemma LocallyLipschitzOnCompactsReal.bounded_on_Icc
-    {f : ℝ → ℝ} (hf : LocallyLipschitzOnCompactsReal f)
-    (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) :
-    ∃ Mb : ℝ, 0 ≤ Mb ∧ ∀ μ ∈ Set.Icc a b, |f μ| ≤ Mb := by
-  obtain ⟨K, hK, hKbound⟩ := hf.lipschitz_on_Icc a b ha hab
-  refine ⟨|f a| + K * (b - a), by positivity, fun μ hμ => ?_⟩
-  have h1 : |f μ| ≤ |f a| + |f μ - f a| := by
-    calc |f μ| = |(f μ - f a) + f a| := by ring_nf
-    _ ≤ |f μ - f a| + |f a| := abs_add_le _ _
-    _ = |f a| + |f μ - f a| := by ring
-  have h2 : |f μ - f a| ≤ K * (b - a) := by
-    have hb := hKbound μ hμ a ⟨le_refl a, hab⟩
-    have habs : |μ - a| ≤ b - a := by
-      rw [abs_of_nonneg (sub_nonneg.mpr hμ.1)]; linarith [hμ.2]
-    calc |f μ - f a| ≤ K * |μ - a| := hb
-    _ ≤ K * (b - a) := mul_le_mul_of_nonneg_left habs hK
-  linarith
-
 /--
 The (real-valued) inner product `μ ↦ ⟨f μ, g μ⟩` of two locally-Lipschitz-on-compacts
 `EuclideanSpace`-valued paths is itself locally Lipschitz on compacts.
@@ -1697,10 +1665,10 @@ Cauchy-Schwarz bounds each term by `‖f μ - f ν‖ * ‖g μ‖` and `‖f ν
 respectively; both `f`, `g` are bounded on the compact interval (`.bounded_on_Icc`), so
 these combine into a single Lipschitz estimate.
 -/
-private lemma inner_locallyLipschitzOnCompactsReal
+private lemma inner_locallyLipschitzOnCompacts_real
     {ι : Type*} [Fintype ι] {f g : ℝ → EuclideanSpace ℝ ι}
     (hf : LocallyLipschitzOnCompacts f) (hg : LocallyLipschitzOnCompacts g) :
-    LocallyLipschitzOnCompactsReal (fun μ => inner ℝ (f μ) (g μ)) := by
+    LocallyLipschitzOnCompacts (fun μ => inner ℝ (f μ) (g μ)) := by
   constructor
   intro a b ha hab
   obtain ⟨Kf, hKf, hKf_bound⟩ := hf.lipschitz_on_Icc a b ha hab
@@ -1717,6 +1685,7 @@ private lemma inner_locallyLipschitzOnCompactsReal
       (mul_nonneg hKf (abs_nonneg _))
   have h2 : ‖f ν‖ * ‖g μ - g ν‖ ≤ Mf * (Kg * |μ - ν|) :=
     mul_le_mul (hMf_bound ν hν) (hKg_bound μ hμ ν hν) (norm_nonneg _) (by positivity)
+  rw [Real.norm_eq_abs]
   calc |inner ℝ (f μ - f ν) (g μ) + inner ℝ (f ν) (g μ - g ν)|
       ≤ |inner ℝ (f μ - f ν) (g μ)| + |inner ℝ (f ν) (g μ - g ν)| := abs_add_le _ _
     _ ≤ ‖f μ - f ν‖ * ‖g μ‖ + ‖f ν‖ * ‖g μ - g ν‖ :=
@@ -1735,10 +1704,10 @@ Informal proof: write `Bμ = 1 + μλ`. For `μ, ν ∈ [a,b] ⊆ [0,∞)`, `Bμ
 Lipschitz constant of `f`, `Mf` a bound on `|f|`, using `|Bν - Bμ| = λ|μ-ν|`). Dividing
 by `Bμ Bν ≥ 1` and using `Bν ≤ Bμ Bν` gives the estimate `(Kf + Mf λ) |μ - ν|`.
 -/
-private lemma LocallyLipschitzOnCompactsReal.div_affine_denom
-    {f : ℝ → ℝ} (hf : LocallyLipschitzOnCompactsReal f)
+private lemma LocallyLipschitzOnCompacts.div_affine_denom
+    {f : ℝ → ℝ} (hf : LocallyLipschitzOnCompacts f)
     (lambda : ℝ) (hlambda_nonneg : 0 ≤ lambda) :
-    LocallyLipschitzOnCompactsReal (fun μ => f μ / (1 + μ * lambda)) := by
+    LocallyLipschitzOnCompacts (fun μ => f μ / (1 + μ * lambda)) := by
   constructor
   intro a b ha hab
   obtain ⟨Kf, hKf, hKf_bound⟩ := hf.lipschitz_on_Icc a b ha hab
@@ -1772,7 +1741,8 @@ private lemma LocallyLipschitzOnCompactsReal.div_affine_denom
             exact mul_le_mul_of_nonneg_right (hMf_bound ν hν)
               (mul_nonneg hlambda_nonneg (abs_nonneg _))
           linarith
-  rw [hdiv_eq, abs_div, abs_of_pos (mul_pos hBμ_pos hBν_pos), div_le_iff₀ (mul_pos hBμ_pos hBν_pos)]
+  rw [Real.norm_eq_abs, hdiv_eq, abs_div, abs_of_pos (mul_pos hBμ_pos hBν_pos),
+    div_le_iff₀ (mul_pos hBμ_pos hBν_pos)]
   have hle1 : Kf * |μ - ν| * (1 + ν * lambda) ≤
       Kf * |μ - ν| * ((1 + μ * lambda) * (1 + ν * lambda)) := by
     have : (1 + ν * lambda) * 1 ≤ (1 + ν * lambda) * (1 + μ * lambda) :=
@@ -1785,28 +1755,30 @@ private lemma LocallyLipschitzOnCompactsReal.div_affine_denom
   nlinarith [hnum_bound, hle1, hle2]
 
 /-- The constant path is trivially `LocallyLipschitzOnCompacts`, with Lipschitz constant `0`. -/
-private lemma locallyLipschitzOnCompacts_const {ι : Type*} [Fintype ι] (c : EuclideanSpace ℝ ι) :
+private lemma locallyLipschitzOnCompacts_const {E : Type*} [SeminormedAddCommGroup E] (c : E) :
     LocallyLipschitzOnCompacts (fun _ : ℝ => c) :=
   ⟨fun _ _ _ _ => ⟨0, le_refl 0, fun _ _ _ _ => by simp⟩⟩
 
-/-- Sum of two `LocallyLipschitzOnCompactsReal` functions is `LocallyLipschitzOnCompactsReal`. -/
-private lemma LocallyLipschitzOnCompactsReal.add
-    {f g : ℝ → ℝ} (hf : LocallyLipschitzOnCompactsReal f) (hg : LocallyLipschitzOnCompactsReal g) :
-    LocallyLipschitzOnCompactsReal (fun μ => f μ + g μ) := by
+/-- Sum of two `LocallyLipschitzOnCompacts` functions is `LocallyLipschitzOnCompacts`. -/
+private lemma LocallyLipschitzOnCompacts.add
+    {E : Type*} [SeminormedAddCommGroup E] {f g : ℝ → E} (hf : LocallyLipschitzOnCompacts f)
+    (hg : LocallyLipschitzOnCompacts g) :
+    LocallyLipschitzOnCompacts (fun μ => f μ + g μ) := by
   constructor
   intro a b ha hab
   obtain ⟨Kf, hKf, hKf_bound⟩ := hf.lipschitz_on_Icc a b ha hab
   obtain ⟨Kg, hKg, hKg_bound⟩ := hg.lipschitz_on_Icc a b ha hab
   refine ⟨Kf + Kg, add_nonneg hKf hKg, fun μ hμ ν hν => ?_⟩
-  calc |(f μ + g μ) - (f ν + g ν)| = |(f μ - f ν) + (g μ - g ν)| := by ring_nf
-    _ ≤ |f μ - f ν| + |g μ - g ν| := abs_add_le _ _
+  calc ‖(f μ + g μ) - (f ν + g ν)‖ = ‖(f μ - f ν) + (g μ - g ν)‖ := by abel_nf
+    _ ≤ ‖f μ - f ν‖ + ‖g μ - g ν‖ := norm_add_le _ _
     _ ≤ Kf * |μ - ν| + Kg * |μ - ν| := add_le_add (hKf_bound μ hμ ν hν) (hKg_bound μ hμ ν hν)
     _ = (Kf + Kg) * |μ - ν| := by ring
 
-/-- Transport `LocallyLipschitzOnCompactsReal` along a pointwise equality valid on `[0, ∞)`. -/
-private lemma LocallyLipschitzOnCompactsReal.congr
-    {f g : ℝ → ℝ} (hf : LocallyLipschitzOnCompactsReal f) (h : ∀ μ, 0 ≤ μ → f μ = g μ) :
-    LocallyLipschitzOnCompactsReal g := by
+/-- Transport `LocallyLipschitzOnCompacts` along a pointwise equality valid on `[0, ∞)`. -/
+private lemma LocallyLipschitzOnCompacts.congr
+    {E : Type*} [SeminormedAddCommGroup E] {f g : ℝ → E} (hf : LocallyLipschitzOnCompacts f)
+    (h : ∀ μ, 0 ≤ μ → f μ = g μ) :
+    LocallyLipschitzOnCompacts g := by
   constructor
   intro a b ha hab
   obtain ⟨K, hK, hKbound⟩ := hf.lipschitz_on_Icc a b ha hab
@@ -1816,24 +1788,24 @@ private lemma LocallyLipschitzOnCompactsReal.congr
 
 /--
 If `X(μ) = -⟨w(μ), y(μ)⟩ / (1+μλ)` for `EuclideanSpace`-valued `LocallyLipschitzOnCompacts`
-paths `w, y` and `λ ≥ 0`, then `X` is `LocallyLipschitzOnCompactsReal`. Combines
-`inner_locallyLipschitzOnCompactsReal` (Lipschitz numerator) with `.div_affine_denom`
+paths `w, y` and `λ ≥ 0`, then `X` is `LocallyLipschitzOnCompacts`. Combines
+`inner_locallyLipschitzOnCompacts_real` (Lipschitz numerator) with `.div_affine_denom`
 (division by `1 + μλ` preserves Lipschitz-on-compacts).
 -/
-private lemma inner_ones_kernel_locallyLipschitzOnCompactsReal
+private lemma inner_ones_kernel_locallyLipschitzOnCompacts_real
     {ι : Type*} [Fintype ι] {w y : ℝ → EuclideanSpace ℝ ι} {X : ℝ → ℝ} {lambda : ℝ}
     (hw_lip : LocallyLipschitzOnCompacts w) (hy_lip : LocallyLipschitzOnCompacts y)
     (hlambda_nonneg : 0 ≤ lambda)
     (h_eq : ∀ μ, 0 ≤ μ → X μ = (-inner ℝ (w μ) (y μ)) / (1 + μ * lambda)) :
-    LocallyLipschitzOnCompactsReal X := by
-  have hA_lip : LocallyLipschitzOnCompactsReal (fun μ => - inner ℝ (w μ) (y μ)) := by
-    have h := inner_locallyLipschitzOnCompactsReal hw_lip hy_lip
+    LocallyLipschitzOnCompacts X := by
+  have hA_lip : LocallyLipschitzOnCompacts (fun μ => - inner ℝ (w μ) (y μ)) := by
+    have h := inner_locallyLipschitzOnCompacts_real hw_lip hy_lip
     constructor
     intro a b ha hab
     obtain ⟨K, hK, hKbound⟩ := h.lipschitz_on_Icc a b ha hab
     refine ⟨K, hK, fun μ hμ ν hν => ?_⟩
     rw [show -inner ℝ (w μ) (y μ) - -inner ℝ (w ν) (y ν) =
-      -(inner ℝ (w μ) (y μ) - inner ℝ (w ν) (y ν)) by ring, abs_neg]
+      -(inner ℝ (w μ) (y μ) - inner ℝ (w ν) (y ν)) by ring, norm_neg]
     exact hKbound μ hμ ν hν
   exact (hA_lip.div_affine_denom lambda hlambda_nonneg).congr fun μ hμ => (h_eq μ hμ).symm
 
@@ -1924,7 +1896,7 @@ private lemma norm_le_inner_ones_of_nonneg {ι : Type*} [Fintype ι] (x : Euclid
 
 /--
 A coordinatewise-monotone path `z` whose `𝟙`-inner-product `μ ↦ ⟨𝟙, z μ⟩` is
-`LocallyLipschitzOnCompactsReal` is itself `LocallyLipschitzOnCompacts`.
+`LocallyLipschitzOnCompacts` is itself `LocallyLipschitzOnCompacts`.
 
 Informal proof: on `[a,b]`, monotonicity makes either `z ν - z μ ≥ 0` or `z μ - z ν ≥ 0`
 (coordinatewise), so `norm_le_inner_ones_of_nonneg` bounds `‖z μ - z ν‖` by
@@ -1932,7 +1904,7 @@ Informal proof: on `[a,b]`, monotonicity makes either `z ν - z μ ≥ 0` or `z 
 -/
 private lemma locallyLipschitz_of_inner_ones_lipschitz_and_mono
     {ι : Type*} [Fintype ι] {z : ℝ → EuclideanSpace ℝ ι}
-    (h_ones_lip : LocallyLipschitzOnCompactsReal (fun μ => inner ℝ (euclideanOf fun _ => 1) (z μ)))
+    (h_ones_lip : LocallyLipschitzOnCompacts (fun μ => inner ℝ (euclideanOf fun _ => 1) (z μ)))
     (h_mono : ∀ μ ν, 0 ≤ μ → μ ≤ ν → ∀ i, z μ i ≤ z ν i) :
     LocallyLipschitzOnCompacts z := by
   constructor
@@ -1975,8 +1947,8 @@ Lemma 4.12 of the Lasso blueprint. Orchestrates the reusable pieces above: decom
 `z = z_range + z_ker` via the Moore-Penrose pseudoinverse of `M` (`range_part_locallyLipschitz`
 gives `z_range` is Lipschitz); use LCP-orthogonality (`inner_dual_kernel_eq`) together with
 complementary slackness (`h_lcp`) to express `⟨𝟙,z_ker⟩` as a ratio of Lipschitz quantities
-(`inner_ones_kernel_locallyLipschitzOnCompactsReal`); sum with `⟨𝟙,z_range⟩` (trivially
-Lipschitz, via `locallyLipschitzOnCompacts_const` and `inner_locallyLipschitzOnCompactsReal`)
+(`inner_ones_kernel_locallyLipschitzOnCompacts_real`); sum with `⟨𝟙,z_range⟩` (trivially
+Lipschitz, via `locallyLipschitzOnCompacts_const` and `inner_locallyLipschitzOnCompacts_real`)
 to get `⟨𝟙,z⟩` Lipschitz; then monotonicity turns that into `z` itself being Lipschitz
 (`locallyLipschitz_of_inner_ones_lipschitz_and_mono`).
 
@@ -2030,16 +2002,16 @@ lemma locallyLipschitzOnCompacts_of_matVec_lipschitz
     rw [eq_div_iff hpos.ne']
     linarith
   have h_inner_ones_ker_lip :
-      LocallyLipschitzOnCompactsReal (fun μ => inner ℝ (euclideanOf fun _ => 1) (z_ker μ)) :=
-    inner_ones_kernel_locallyLipschitzOnCompactsReal hw_lip hz_range_lip hlambda_nonneg
+      LocallyLipschitzOnCompacts (fun μ => inner ℝ (euclideanOf fun _ => 1) (z_ker μ)) :=
+    inner_ones_kernel_locallyLipschitzOnCompacts_real hw_lip hz_range_lip hlambda_nonneg
       h_inner_ones_ker_eq
   -- ⟨𝟙, z_range⟩ is Lipschitz since `z_range` is and the constant path `𝟙` trivially is.
   have h_inner_ones_range_lip :
-      LocallyLipschitzOnCompactsReal (fun μ => inner ℝ (euclideanOf fun _ => 1) (z_range μ)) :=
-    inner_locallyLipschitzOnCompactsReal (locallyLipschitzOnCompacts_const _) hz_range_lip
+      LocallyLipschitzOnCompacts (fun μ => inner ℝ (euclideanOf fun _ => 1) (z_range μ)) :=
+    inner_locallyLipschitzOnCompacts_real (locallyLipschitzOnCompacts_const _) hz_range_lip
   -- ⟨𝟙, z⟩ = ⟨𝟙, z_range⟩ + ⟨𝟙, z_ker⟩ is Lipschitz as the sum of two Lipschitz functions.
   have h_inner_ones_lip :
-      LocallyLipschitzOnCompactsReal (fun μ => inner ℝ (euclideanOf fun _ => 1) (z μ)) :=
+      LocallyLipschitzOnCompacts (fun μ => inner ℝ (euclideanOf fun _ => 1) (z μ)) :=
     (h_inner_ones_range_lip.add h_inner_ones_ker_lip).congr fun μ _ => by
       simp only [hz_ker_def, inner_sub_right]; ring
   -- Monotonicity + Lipschitz `𝟙`-inner-product ⟹ `z` itself is Lipschitz on compacts.
@@ -2245,15 +2217,12 @@ lemma complementary_slackness_derivative
           cases mul_eq_zero.mp hprod with
           | inl h => exact (ne_of_gt hμ_pos h).elim
           | inr h => exact h
-        have hz0_i : (z 0) i = 0 := by
-          dsimp [z, scaledPrimalPath]
-          simp
         -- The derivative of a coordinate that vanishes on `(0, ε)` is zero
         have h_hasDeriv : HasDerivAt (fun μ => z μ i) ((deriv z 0).ofLp i) 0 := by
           have h_deriv_z : HasDerivAt z (deriv z 0) 0 := h_diff.hasDerivAt
           exact (EuclideanSpace.proj i).hasFDerivAt.comp_hasDerivAt 0 h_deriv_z
         have h_deriv_zi_zero : (deriv z 0).ofLp i = 0 :=
-          eq_zero_of_hasDerivAt_of_eventually_eq_zero_nhdsGT h_hasDeriv hz0_i h_zi_zero
+          eq_zero_of_hasDerivAt_of_eventually_eq_zero_nhdsGT h_hasDeriv h_zi_zero
         have h_eval : deriv (fun μ => z μ i) 0 = (deriv z 0).ofLp i := h_hasDeriv.deriv
         rw [h_eval, h_deriv_zi_zero]
         ring

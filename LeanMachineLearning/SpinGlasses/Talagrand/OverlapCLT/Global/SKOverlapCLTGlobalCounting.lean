@@ -71,9 +71,9 @@ theorem coef_poly {n : ℕ} {x y r s : Fin n} (hxy : x ≠ y) (hrs : r ≠ s) (b
   ring
 
 /-- The indicator of `{x, y}` sums to `2`. -/
-theorem sum_indicator_pair {n : ℕ} {x y : Fin n} (hxy : x ≠ y) :
-    ∑ r : Fin n, (if r = x ∨ r = y then (1 : ℝ) else 0) = 2 := by
-  have : (Finset.univ.filter fun r : Fin n => r = x ∨ r = y) = {x, y} := by
+theorem sum_indicator_pair {ι : Type*} [Fintype ι] [DecidableEq ι] {x y : ι} (hxy : x ≠ y) :
+    ∑ r : ι, (if r = x ∨ r = y then (1 : ℝ) else 0) = 2 := by
+  have : (Finset.univ.filter fun r : ι => r = x ∨ r = y) = {x, y} := by
     ext r
     simp
   rw [Finset.sum_boole, this, Finset.card_pair hxy]

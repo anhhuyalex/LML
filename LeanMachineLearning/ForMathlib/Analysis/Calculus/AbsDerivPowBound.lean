@@ -55,8 +55,9 @@ theorem norm_le_of_norm_deriv_le_pow {g g' : ℝ → E} (hg : ∀ t, HasDerivAt 
     have hg' : ∀ t, HasDerivAt (fun t => g (-t)) (-g' (-t)) t := fun t => by
       refine (HasDerivAt.scomp t (hg (-t)) (hasDerivAt_neg t)).congr_deriv ?_
       simp
-    have := norm_le_of_norm_deriv_le_pow_of_nonneg (fun t _ => hg' t) (by simpa using h0) (c := c) (k := k)
-      (fun t ht => by simpa [abs_of_nonneg ht] using hc (-t)) (u := -u) (by linarith)
+    have := norm_le_of_norm_deriv_le_pow_of_nonneg (fun t _ => hg' t) (by simpa using h0)
+      (c := c) (k := k) (fun t ht => by simpa [abs_of_nonneg ht] using hc (-t)) (u := -u)
+      (by linarith)
     simpa using this
 
 /-- One-sided version of `abs_le_of_abs_deriv_le_pow`: for `u ≥ 0` only the derivative and its
