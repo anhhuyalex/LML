@@ -561,8 +561,8 @@ theorem log_two_le_integral_log_sum_mul_two_cosh [IsProbabilityMeasure P]
     (hsub : ∀ i, HasSubgaussianMGF (g i) v P) :
     Real.log 2 ≤ ∫ ω, Real.log (∑ i, w i * (2 * Real.cosh (g i ω))) ∂P := by
   have hlog := integrable_log_sum_mul_comp (φ := fun x => 2 * Real.cosh x) (A := 2) (B := 1)
-    hw0 hw1 hm hsub (by fun_prop) (fun x => by positivity) (fun x => two_cosh_le_exp_abs_mul x)
-    (fun x => inv_two_cosh_le_exp_abs_mul x)
+    hw0 hw1 hm hsub (by fun_prop) (fun x => by positivity) (fun x => Real.two_cosh_le_exp_abs_mul x)
+    (fun x => Real.inv_two_cosh_le_exp_abs_mul x)
   have := integral_mono (integrable_const (Real.log 2)) hlog fun ω => by
     refine Real.log_le_log (by norm_num) ?_
     calc (2 : ℝ) = ∑ i, w i * 2 := by rw [← Finset.sum_mul, hw1, one_mul]
@@ -576,8 +576,8 @@ theorem integral_log_sum_mul_two_cosh_le [IsProbabilityMeasure P]
     (hsub : ∀ i, HasSubgaussianMGF (g i) v P) :
     ∫ ω, Real.log (∑ i, w i * (2 * Real.cosh (g i ω))) ∂P ≤ Real.log 2 + v / 2 := by
   have hlog := integrable_log_sum_mul_comp (φ := fun x => 2 * Real.cosh x) (A := 2) (B := 1)
-    hw0 hw1 hm hsub (by fun_prop) (fun x => by positivity) (fun x => two_cosh_le_exp_abs_mul x)
-    (fun x => inv_two_cosh_le_exp_abs_mul x)
+    hw0 hw1 hm hsub (by fun_prop) (fun x => by positivity) (fun x => Real.two_cosh_le_exp_abs_mul x)
+    (fun x => Real.inv_two_cosh_le_exp_abs_mul x)
   have hpos : ∀ ω, 0 < ∑ i, w i * (2 * Real.cosh (g i ω)) := fun ω =>
     sum_mul_pos hw0 hw1 fun i => by positivity
   have hint : Integrable (fun ω => ∑ i, w i * (2 * Real.cosh (g i ω))) P :=
@@ -640,7 +640,7 @@ theorem abs_clamp_le {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : |max (-a) (min x a)| �
 theorem abs_two_cosh_clamp_le {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
     |2 * Real.cosh (max (-a) (min x a))| ≤ 2 * Real.exp a := by
   rw [abs_of_pos (by positivity)]
-  exact (two_cosh_le_exp_abs_mul _).trans
+  exact (Real.two_cosh_le_exp_abs_mul _).trans
     (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (abs_clamp_le ha x)) two_pos.le)
 
 theorem abs_exp_clamp_le {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
@@ -803,7 +803,8 @@ theorem exists_gram_approx_free_energy (vz vy : ℝ≥0) {ε : ℝ} (hε : 0 < �
               ∏ l, Real.exp (max (-ay) (min (x.ofLp l) ay)) ∂(multivariateGaussian 0
                 (Matrix.of fun l l' => ∫ ω, y (j l) ω * y (j l') ω ∂P')))| ≤ ε := by
   obtain ⟨az, haz, pz, hpz⟩ := exists_gram_approx (φ := fun x => 2 * Real.cosh x) (A := 2) (B := 1)
-    vz (by fun_prop) (fun x => by positivity) two_cosh_le_exp_abs_mul inv_two_cosh_le_exp_abs_mul
+    vz (by fun_prop) (fun x => by positivity) Real.two_cosh_le_exp_abs_mul
+    Real.inv_two_cosh_le_exp_abs_mul
     (half_pos hε)
   obtain ⟨ay, hay, py, hpy⟩ := exists_gram_approx (φ := Real.exp) (A := 1) (B := 1) vy
     Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul (half_pos hε)

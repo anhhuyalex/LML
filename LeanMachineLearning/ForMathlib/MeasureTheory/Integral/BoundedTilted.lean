@@ -846,6 +846,155 @@ theorem abs_integral_tilted_sub_integral_tilted_le {α : Type*} [MeasurableSpace
   exact abs_integral_tilted_sub_integral_le_mul (hY.mono_ac (tilted_absolutelyContinuous ν ψ₂))
     (hψ₁.sub hψ₂).aemeasurable (ae_of_all _ hYD) (ae_of_all _ hψ)
 
+/-- The weighted arithmetic–geometric mean inequality `|x y| ≤ (l x² + l⁻¹ y²) / 2` for `l > 0`. -/
+private theorem abs_mul_le_weighted_add {x y l : ℝ} (hl : 0 < l) :
+    |x * y| ≤ (l * x ^ 2 + l⁻¹ * y ^ 2) / 2 := by
+  have e : (l * x ^ 2 + l⁻¹ * y ^ 2) / 2 - |x| * |y| = (l * |x| - |y|) ^ 2 / (2 * l) := by
+    rw [← sq_abs x, ← sq_abs y]
+    field_simp
+    ring
+  rw [abs_mul, ← sub_nonneg, e]
+  positivity
+
+/-- **A bounded change of tilt moves an average by a covariance.** For a probability measure `ν`,
+potentials with `|W₀|, |W₁| ≤ w`, a bounded observable `g` and any `l > 0`,
+`|⟨g⟩_{W₁} - ⟨g⟩_{W₀}| ≤ e^{2w} (l ν(g²) + l⁻¹ ν((W₁ - W₀)²)) / 2`, where `⟨·⟩_W` is the average
+under `ν.tilted W`. Along the path `W₀ + r (W₁ - W₀)` the derivative is the covariance of `g` and
+`W₁ - W₀`, bounded by Cauchy–Schwarz, and every tilted average of a nonnegative function is at most
+`e^{2w}` times its `ν`-average. -/
+theorem abs_integral_tilted_sub_integral_tilted_le_weighted {α : Type*} [MeasurableSpace α]
+    {ν : Measure α} [IsProbabilityMeasure ν] {W₀ W₁ g : α → ℝ} (hW₀ : Measurable W₀)
+    (hW₁ : Measurable W₁) (hg : Measurable g) {w G : ℝ} (hW₀b : ∀ a, |W₀ a| ≤ w)
+    (hW₁b : ∀ a, |W₁ a| ≤ w) (hgb : ∀ a, |g a| ≤ G) {l : ℝ} (hl : 0 < l) :
+    |∫ a, g a ∂ν.tilted W₁ - ∫ a, g a ∂ν.tilted W₀| ≤
+      Real.exp (2 * w) * ((l * ∫ a, g a ^ 2 ∂ν + l⁻¹ * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν) / 2) := by
+  obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure ν
+  have hw : 0 ≤ w := (abs_nonneg _).trans (hW₀b a₀)
+  have hhm : Measurable fun a => W₁ a - W₀ a := hW₁.sub hW₀
+  have hhb (a : α) : |W₁ a - W₀ a| ≤ 2 * w :=
+    (abs_sub _ _).trans ((add_le_add (hW₁b a) (hW₀b a)).trans_eq (by ring))
+  let E : ℝ → α → ℝ := fun r a => W₀ a + r * (W₁ a - W₀ a)
+  have hEm (r : ℝ) : Measurable (E r) := hW₀.add (measurable_const.mul hhm)
+  -- the derivative along the path
+  have hderiv (r : ℝ) : HasDerivAt (fun r => ∫ a, g a ∂ν.tilted (E r))
+      ((∫ a, g a * (W₁ a - W₀ a) ∂ν.tilted (E r)) -
+        (∫ a, g a ∂ν.tilted (E r)) * ∫ a, (W₁ a - W₀ a) ∂ν.tilted (E r)) r := by
+    refine hasDerivAt_integral_tilted_of_bounded (Metric.ball_mem_nhds r one_pos)
+      (fun r' _ => hEm r') hhm (A := w + (|r| + 1) * (2 * w)) (fun r' hr' a => ?_)
+      (integrable_const (2 * w)) (fun r' _ a => hhb a) (fun a r' _ => ?_) hg hgb
+    · have hr'' : |r'| ≤ |r| + 1 := by
+        have := (Metric.mem_ball.1 hr').le
+        rw [Real.dist_eq] at this
+        calc |r'| = |(r' - r) + r| := by ring_nf
+          _ ≤ |r' - r| + |r| := abs_add_le _ _
+          _ ≤ 1 + |r| := add_le_add this le_rfl
+          _ = |r| + 1 := add_comm _ _
+      calc E r' a ≤ |W₀ a| + |r'| * |W₁ a - W₀ a| :=
+            (le_abs_self _).trans ((abs_add_le _ _).trans_eq (by rw [abs_mul]))
+        _ ≤ w + (|r| + 1) * (2 * w) :=
+            add_le_add (hW₀b a) (mul_le_mul hr'' (hhb a) (abs_nonneg _) (by positivity))
+    · have h := ((hasDerivAt_id r').mul_const (W₁ a - W₀ a)).const_add (W₀ a)
+      rw [one_mul] at h
+      exact h
+  -- the covariance bound on `[0, 1]`
+  have hcov (r : ℝ) (hr : r ∈ Set.Icc (0 : ℝ) 1) :
+      |(∫ a, g a * (W₁ a - W₀ a) ∂ν.tilted (E r)) -
+        (∫ a, g a ∂ν.tilted (E r)) * ∫ a, (W₁ a - W₀ a) ∂ν.tilted (E r)| ≤
+      Real.exp (2 * w) * ((l * ∫ a, g a ^ 2 ∂ν + l⁻¹ * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν) / 2) := by
+    have hEb (a : α) : |E r a| ≤ w := by
+      have h1 : 0 ≤ 1 - r := sub_nonneg.2 hr.2
+      calc |E r a| = |(1 - r) * W₀ a + r * W₁ a| := by simp only [E]; ring_nf
+        _ ≤ (1 - r) * w + r * w := (abs_add_le _ _).trans (add_le_add
+            (by rw [abs_mul, abs_of_nonneg h1]; exact mul_le_mul_of_nonneg_left (hW₀b a) h1)
+            (by rw [abs_mul, abs_of_nonneg hr.1]; exact mul_le_mul_of_nonneg_left (hW₁b a) hr.1))
+        _ = w := by ring
+    have hint : Integrable (fun a => Real.exp (E r a)) ν :=
+      integrable_exp_of_ae_le (hEm r).aemeasurable (ae_of_all _ fun a => le_of_abs_le (hEb a))
+    have := isProbabilityMeasure_tilted hint
+    -- tilted averages of nonnegative functions
+    have hcmp {f : α → ℝ} (hf : Integrable f ν) (hf0 : ∀ a, 0 ≤ f a) :
+        ∫ a, f a ∂ν.tilted (E r) ≤ Real.exp (2 * w) * ∫ a, f a ∂ν := by
+      have h := abs_integral_tilted_le_exp_mul_integral_abs (μ := ν) (hEm r).aemeasurable
+        (ae_of_all _ hEb) hf
+      rw [probReal_univ, div_one] at h
+      simp only [abs_of_nonneg (hf0 _)] at h
+      exact (le_abs_self _).trans h
+    obtain ⟨m, hm⟩ : ∃ m, m = ∫ a, g a ∂ν.tilted (E r) := ⟨_, rfl⟩
+    rw [← hm]
+    have hgi : Integrable g (ν.tilted (E r)) := integrable_of_measurable_bound hg hgb
+    have hhi : Integrable (fun a => W₁ a - W₀ a) (ν.tilted (E r)) :=
+      integrable_of_measurable_bound hhm hhb
+    have hghi : Integrable (fun a => g a * (W₁ a - W₀ a)) (ν.tilted (E r)) :=
+      integrable_of_measurable_bound (hg.mul hhm) fun a => by
+        rw [abs_mul]
+        exact mul_le_mul (hgb a) (hhb a) (abs_nonneg _) ((abs_nonneg _).trans (hgb a))
+    have hcoveq : (∫ a, g a * (W₁ a - W₀ a) ∂ν.tilted (E r)) -
+        m * ∫ a, (W₁ a - W₀ a) ∂ν.tilted (E r) =
+        ∫ a, (g a - m) * (W₁ a - W₀ a) ∂ν.tilted (E r) := by
+      rw [← integral_const_mul, ← integral_sub hghi (hhi.const_mul m)]
+      exact integral_congr_ae (ae_of_all _ fun a => by ring)
+    have hgm : Measurable fun a => g a - m := hg.sub measurable_const
+    have hgmb (a : α) : |g a - m| ≤ G + |m| :=
+      (abs_sub _ _).trans (add_le_add (hgb a) le_rfl)
+    have hX2 : Integrable (fun a => (g a - m) ^ 2) (ν.tilted (E r)) :=
+      integrable_of_measurable_bound (hgm.pow_const 2) (M := (G + |m|) ^ 2) fun a => by
+        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hgmb a) 2
+    have hY2 : Integrable (fun a => (W₁ a - W₀ a) ^ 2) (ν.tilted (E r)) :=
+      integrable_of_measurable_bound (hhm.pow_const 2) (M := (2 * w) ^ 2) fun a => by
+        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hhb a) 2
+    have hXY : Integrable (fun a => (g a - m) * (W₁ a - W₀ a)) (ν.tilted (E r)) :=
+      integrable_of_measurable_bound (hgm.mul hhm) fun a => by
+        rw [abs_mul]
+        exact mul_le_mul (hgmb a) (hhb a) (abs_nonneg _) ((abs_nonneg _).trans (hgmb a))
+    have hws : |∫ a, (g a - m) * (W₁ a - W₀ a) ∂ν.tilted (E r)| ≤
+        (l * ∫ a, (g a - m) ^ 2 ∂ν.tilted (E r) +
+          l⁻¹ * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν.tilted (E r)) / 2 := by
+      rw [← integral_const_mul, ← integral_const_mul,
+        ← integral_add (hX2.const_mul l) (hY2.const_mul l⁻¹), ← integral_div]
+      exact (abs_integral_le_integral_abs).trans (integral_mono hXY.abs
+        (((hX2.const_mul l).add (hY2.const_mul l⁻¹)).div_const 2)
+        fun a => abs_mul_le_weighted_add hl)
+    -- the variance is at most the second moment
+    have hg2 : Integrable (fun a => g a ^ 2) (ν.tilted (E r)) :=
+      integrable_of_measurable_bound (hg.pow_const 2) (M := G ^ 2) fun a => by
+        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hgb a) 2
+    have hvar : ∫ a, (g a - m) ^ 2 ∂ν.tilted (E r) ≤ ∫ a, g a ^ 2 ∂ν.tilted (E r) := by
+      have he : ∫ a, (g a - m) ^ 2 ∂ν.tilted (E r) = ∫ a, g a ^ 2 ∂ν.tilted (E r) - m ^ 2 := by
+        have hexp : (fun a => (g a - m) ^ 2) = fun a => g a ^ 2 - (2 * m * g a - m ^ 2) := by
+          funext a; ring
+        have hI : Integrable (fun a => 2 * m * g a - m ^ 2) (ν.tilted (E r)) :=
+          (hgi.const_mul (2 * m)).sub (integrable_const _)
+        have hI' : Integrable (fun a => 2 * m * g a) (ν.tilted (E r)) := hgi.const_mul (2 * m)
+        rw [hexp, integral_sub hg2 hI, integral_sub hI' (integrable_const (m ^ 2)),
+          integral_const_mul,
+          integral_const, probReal_univ, one_smul, ← hm]
+        ring
+      rw [he]
+      linarith [sq_nonneg m]
+    have hg2ν : Integrable (fun a => g a ^ 2) ν :=
+      integrable_of_measurable_bound (hg.pow_const 2) (M := G ^ 2) fun a => by
+        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hgb a) 2
+    have hh2ν : Integrable (fun a => (W₁ a - W₀ a) ^ 2) ν :=
+      integrable_of_measurable_bound (hhm.pow_const 2) (M := (2 * w) ^ 2) fun a => by
+        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hhb a) 2
+    have h1 := hcmp hg2ν fun a => sq_nonneg _
+    have h2 := hcmp hh2ν fun a => sq_nonneg _
+    rw [hcoveq]
+    refine hws.trans ?_
+    have hl' : 0 ≤ l⁻¹ := inv_nonneg.2 hl.le
+    calc (l * ∫ a, (g a - m) ^ 2 ∂ν.tilted (E r) +
+          l⁻¹ * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν.tilted (E r)) / 2
+        ≤ (l * (Real.exp (2 * w) * ∫ a, g a ^ 2 ∂ν) +
+          l⁻¹ * (Real.exp (2 * w) * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν)) / 2 := by
+          gcongr
+          exact hvar.trans h1
+      _ = _ := by ring
+  have h := norm_image_sub_le_of_norm_deriv_le_segment_01'
+    (f := fun r => ∫ a, g a ∂ν.tilted (E r)) (fun r _ => (hderiv r).hasDerivWithinAt)
+    (fun r hr => by
+      rw [Real.norm_eq_abs]; exact hcov r (Set.Ico_subset_Icc_self hr))
+  simpa only [E, one_mul, zero_mul, add_zero, add_sub_cancel, Real.norm_eq_abs] using h
+
 /-- Jensen's inequality for a family of square integrable vector-valued observables under a
 tilted probability measure. -/
 theorem sum_sq_norm_integral_tilted_le {α ι V : Type*} [MeasurableSpace α] [Fintype ι]

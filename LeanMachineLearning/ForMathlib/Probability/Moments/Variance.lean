@@ -1,0 +1,323 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import Mathlib.MeasureTheory.Integral.Prod
+
+/-!
+# Variance and centered moments
+
+* `MeasureTheory.integral_integral_sq_sub_integral_sq_eq_integral_variance` and the two-replica
+  identities `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral(_of_integrable)` and the
+  bounds `MeasureTheory.integral_prod_sum_mul_nonneg_and_le(_of_memLp)` (general measure; finite
+  space);
+* `ProbabilityTheory.variance_le_integral_sub_const_sq`: the variance is the least mean square
+  deviation from a constant;
+* `ProbabilityTheory.variance_le_of_moment_errors`,
+  `ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors`: control of the variance and of
+  the mean square deviation from two moment errors;
+* `ProbabilityTheory.integral_prod_inner_sub_mean_pow_le`,
+  `ProbabilityTheory.integral_integral_sub_pow_le_of_center`: even moments around a moving center.
+-/
+
+@[expose] public section
+
+namespace MeasureTheory
+
+open ProbabilityTheory
+
+/-- The average conditional variance is the mean second moment minus the mean squared
+conditional mean. Only almost everywhere square integrability of the sections is needed. -/
+theorem integral_integral_sq_sub_integral_sq_eq_integral_variance
+    {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α] {P : Measure Ω}
+    {G : Ω → Measure α} [∀ d, IsProbabilityMeasure (G d)] {X : α → ℝ}
+    (hX : ∀ᵐ d ∂P, MemLp X 2 (G d))
+    (hm : AEStronglyMeasurable (fun d => ∫ x, X x ∂(G d)) P)
+    (hsq : Integrable (fun d => ∫ x, X x ^ 2 ∂(G d)) P) :
+    Integrable (fun d => Var[X; G d]) P ∧
+      (∫ d, ∫ x, X x ^ 2 ∂(G d) ∂P) - (∫ d, (∫ x, X x ∂(G d)) ^ 2 ∂P) =
+        ∫ d, Var[X; G d] ∂P := by
+  have hmean : Integrable (fun d => (∫ x, X x ∂(G d)) ^ 2) P :=
+    hsq.mono' (hm.pow 2) (hX.mono fun d hd => by
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+      simpa only [Real.norm_eq_abs, sq_abs] using sq_norm_integral_le_integral_sq_norm hd)
+  have he : (fun d => (∫ x, X x ^ 2 ∂(G d)) - (∫ x, X x ∂(G d)) ^ 2) =ᵐ[P]
+      fun d => Var[X; G d] := hX.mono fun _ hd => (variance_eq_sub hd).symm
+  refine ⟨(hsq.sub hmean).congr he, ?_⟩
+  rw [← integral_sub hsq hmean]
+  exact integral_congr_ae he
+
+/-- **Two independent replicas.** For an s-finite measure and integrable `f_k` valued in any
+`RCLike` field, the two-replica average of the overlap `∑_{k ∈ s} f_k(x¹) f_k(x²)` is the sum of
+the squared one-replica means. -/
+theorem integral_prod_sum_mul_eq_sum_sq_integral_of_integrable {α κ 𝕜 : Type*} [RCLike 𝕜]
+    [MeasurableSpace α] (μ : Measure α) [SFinite μ] (s : Finset κ) (f : κ → α → 𝕜)
+    (hf : ∀ k ∈ s, Integrable (f k) μ) :
+    ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) = ∑ k ∈ s, (∫ a, f k a ∂μ) ^ 2 := by
+  rw [integral_finsetSum _ fun k hk => (hf k hk).mul_prod (hf k hk)]
+  exact Finset.sum_congr rfl fun k _ => by rw [integral_prod_mul, sq]
+
+/-- **Two-replica overlap bounds.** For a probability measure and square-integrable `f_k`, the
+two-replica average of `∑_{k ∈ s} f_k(x¹) f_k(x²)` lies between `0` and the one-replica average of
+`∑_{k ∈ s} f_k²` (the difference is a sum of variances). -/
+theorem integral_prod_sum_mul_nonneg_and_le_of_memLp {α κ : Type*} [MeasurableSpace α]
+    (μ : Measure α) [IsProbabilityMeasure μ] (s : Finset κ) (f : κ → α → ℝ)
+    (hf : ∀ k ∈ s, MemLp (f k) 2 μ) :
+    0 ≤ ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) ∧
+      ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) ≤ ∫ a, ∑ k ∈ s, f k a ^ 2 ∂μ := by
+  rw [integral_prod_sum_mul_eq_sum_sq_integral_of_integrable μ s f
+      fun k hk => (hf k hk).integrable one_le_two,
+    integral_finsetSum _ fun k hk => (hf k hk).integrable_sq]
+  refine ⟨Finset.sum_nonneg fun k _ => sq_nonneg _, Finset.sum_le_sum fun k hk => ?_⟩
+  simpa only [Real.norm_eq_abs, sq_abs] using sq_norm_integral_le_integral_sq_norm (hf k hk)
+
+section FiniteTwoReplica
+
+variable {α κ : Type*} [Finite α] [MeasurableSpace α] [MeasurableSingletonClass α]
+
+/-- **Two independent replicas of a finite probability.** The two-replica average of the overlap
+`∑_{k ∈ s} f_k(x¹) f_k(x²)` is the sum of the squared one-replica means; the `f_k` take values in
+any `RCLike` field. -/
+theorem integral_prod_sum_mul_eq_sum_sq_integral {𝕜 : Type*} [RCLike 𝕜] (μ : Measure α)
+    [IsFiniteMeasure μ] (s : Finset κ) (f : κ → α → 𝕜) :
+    ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) = ∑ k ∈ s, (∫ a, f k a ∂μ) ^ 2 :=
+  integral_prod_sum_mul_eq_sum_sq_integral_of_integrable μ s f fun _ _ => Integrable.of_finite
+
+/-- **Two-replica overlap bounds** for a finite probability: the special case of
+`integral_prod_sum_mul_nonneg_and_le_of_memLp` where every `f_k` is square integrable. -/
+theorem integral_prod_sum_mul_nonneg_and_le (μ : Measure α) [IsProbabilityMeasure μ]
+    (s : Finset κ) (f : κ → α → ℝ) :
+    0 ≤ ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) ∧
+      ∫ x, ∑ k ∈ s, f k x.1 * f k x.2 ∂(μ.prod μ) ≤ ∫ a, ∑ k ∈ s, f k a ^ 2 ∂μ :=
+  integral_prod_sum_mul_nonneg_and_le_of_memLp μ s f fun _ _ => MemLp.of_discrete
+
+end FiniteTwoReplica
+
+end MeasureTheory
+
+namespace ProbabilityTheory
+
+open MeasureTheory
+
+/-- If the first two moments approximate those of a constant, the mean-square error is small.
+No sign hypotheses on the target or the stated error bounds are needed. -/
+theorem integral_sub_const_sq_le_of_moment_errors_of_measureReal_le_one {Ω : Type*}
+    [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] (hμ : μ.real Set.univ ≤ 1)
+    {X : Ω → ℝ} (hX : MemLp X 2 μ)
+    {G ε₁ ε₂ : ℝ} (h₁ : |(∫ ω, X ω ∂μ) - G| ≤ ε₁)
+    (h₂ : |(∫ ω, X ω ^ 2 ∂μ) - G ^ 2| ≤ ε₂) :
+    (∫ ω, (X ω - G) ^ 2 ∂μ) ≤ ε₂ + 2 * |G| * ε₁ := by
+  have hc : |2 * G * ((∫ ω, X ω ∂μ) - G)| ≤ 2 * |G| * ε₁ := by
+    rw [abs_mul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
+    exact mul_le_mul_of_nonneg_left h₁ (by positivity)
+  have hsecond := (le_abs_self _).trans h₂
+  have hcross := (abs_le.mp hc).1
+  have he := integral_sq_sub hX.integrable_sq (integrable_const (G ^ 2))
+    ((hX.integrable one_le_two).mul_const G)
+  simp only [integral_mul_const, integral_const, smul_eq_mul] at he
+  rw [he]
+  have hm := mul_le_mul_of_nonneg_right hμ (sq_nonneg G)
+  nlinarith only [hsecond, hcross, hm]
+
+/-- If the first two moments approximate those of a constant, the mean-square error is small,
+on a probability space. -/
+theorem integral_sub_const_sq_le_of_moment_errors {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ)
+    {G ε₁ ε₂ : ℝ} (h₁ : |(∫ ω, X ω ∂μ) - G| ≤ ε₁)
+    (h₂ : |(∫ ω, X ω ^ 2 ∂μ) - G ^ 2| ≤ ε₂) :
+    (∫ ω, (X ω - G) ^ 2 ∂μ) ≤ ε₂ + 2 * |G| * ε₁ :=
+  integral_sub_const_sq_le_of_moment_errors_of_measureReal_le_one (by simp) hX h₁ h₂
+
+/-- The variance of `X` is bounded by the mean-square distance to any constant `G`. No square
+integrability is needed: without it both sides are `0` by the junk-value conventions. -/
+theorem variance_le_integral_sub_const_sq {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ)
+    (G : ℝ) : variance X μ ≤ ∫ ω, (X ω - G) ^ 2 ∂μ := by
+  calc variance X μ = variance (fun ω => X ω - G) μ := (variance_sub_const hX G).symm
+    _ ≤ ∫ ω, (X ω - G) ^ 2 ∂μ := variance_le_expectation_sq (hX.sub aestronglyMeasurable_const)
+
+/-- The mean-square distance to the mean is bounded by the mean-square distance to any constant
+(only a.e. strong measurability is needed). -/
+theorem integral_sub_integral_sq_le_integral_sub_const_sq
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) (G : ℝ) :
+    ∫ ω, (X ω - ∫ y, X y ∂μ) ^ 2 ∂μ ≤ ∫ ω, (X ω - G) ^ 2 ∂μ := by
+  rw [← variance_eq_integral hX.aemeasurable]
+  exact variance_le_integral_sub_const_sq hX G
+
+open scoped RealInnerProductSpace in
+/-- The mean squared distance to the overall mean of a two-level law is at most its
+uncentered second moment. The state and disorder measures are probability laws. -/
+theorem integral_integral_norm_sub_mean_sq_le {Ω α H : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    {P : Measure Ω} [IsProbabilityMeasure P] {G : Ω → Measure α}
+    [∀ d, IsProbabilityMeasure (G d)] {X : Ω → α → H} (hX : ∀ᵐ d ∂P, MemLp (X d) 2 (G d))
+    (h1m : AEStronglyMeasurable (fun d => ∫ x, X d x ∂G d) P)
+    (h2 : Integrable (fun d => ∫ x, ‖X d x‖ ^ 2 ∂G d) P) :
+    let m := ∫ d, ∫ x, X d x ∂G d ∂P
+    Integrable (fun d => ∫ x, ‖X d x - m‖ ^ 2 ∂G d) P ∧
+      ∫ d, ∫ x, ‖X d x - m‖ ^ 2 ∂G d ∂P ≤ ∫ d, ∫ x, ‖X d x‖ ^ 2 ∂G d ∂P := by
+  intro m
+  by_cases hH : CompleteSpace H
+  swap
+  · have hm : m = 0 := integral_of_not_completeSpace hH
+    simp only [hm, sub_zero]
+    exact ⟨h2, le_rfl⟩
+  have h1 : Integrable (fun d => ∫ x, X d x ∂G d) P := by
+    refine ((integrable_const (1 : ℝ)).add h2).mono' h1m (hX.mono fun d hd => ?_)
+    have hj := sq_norm_integral_le_integral_sq_norm hd
+    simp only [Pi.add_apply]
+    nlinarith [sq_nonneg (‖∫ x, X d x ∂G d‖ - 1), norm_nonneg (∫ x, X d x ∂G d)]
+  have he : ∀ᵐ d ∂P, ∫ x, ‖X d x - m‖ ^ 2 ∂G d
+      = (∫ x, ‖X d x‖ ^ 2 ∂G d) - 2 * ⟪m, ∫ x, X d x ∂G d⟫ + ‖m‖ ^ 2 := by
+    refine hX.mono fun d hd => ?_
+    have hi := hd.integrable one_le_two
+    have hsq : Integrable (fun x => ‖X d x‖ ^ 2) (G d) := hd.norm.integrable_sq
+    have hin : Integrable (fun x => 2 * ⟪m, X d x⟫) (G d) := (hi.const_inner m).const_mul 2
+    simp only [norm_sub_sq_real, real_inner_comm m]
+    rw [integral_add (hsq.sub' hin) (integrable_const _), integral_sub hsq hin,
+      integral_const_mul, integral_inner hi, integral_const, probReal_univ, one_smul]
+  have hin : Integrable (fun d => 2 * ⟪m, ∫ x, X d x ∂G d⟫) P := (h1.const_inner m).const_mul 2
+  have h12 : Integrable (fun d => (∫ x, ‖X d x‖ ^ 2 ∂G d)
+      - 2 * ⟪m, ∫ x, X d x ∂G d⟫) P := h2.sub' hin
+  have hi : Integrable (fun d => (∫ x, ‖X d x‖ ^ 2 ∂G d)
+      - 2 * ⟪m, ∫ x, X d x ∂G d⟫ + ‖m‖ ^ 2) P := h12.add (integrable_const _)
+  refine ⟨hi.congr (he.mono fun d hd => hd.symm), ?_⟩
+  rw [integral_congr_ae he, integral_add h12 (integrable_const _), integral_sub h2 hin,
+    integral_const_mul, integral_inner h1, integral_const, probReal_univ, one_smul]
+  change _ - 2 * ⟪m, m⟫ + ‖m‖ ^ 2 ≤ _
+  rw [real_inner_self_eq_norm_sq]
+  nlinarith [sq_nonneg ‖m‖]
+
+/-- The variance bound follows from the stronger mean-square approximation to a constant. -/
+theorem variance_le_of_moment_errors {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ)
+    {G ε₁ ε₂ : ℝ} (h₁ : |(∫ ω, X ω ∂μ) - G| ≤ ε₁)
+    (h₂ : |(∫ ω, X ω ^ 2 ∂μ) - G ^ 2| ≤ ε₂) :
+    variance X μ ≤ ε₂ + 2 * |G| * ε₁ :=
+  (variance_le_integral_sub_const_sq hX.aestronglyMeasurable G).trans
+    (integral_sub_const_sq_le_of_moment_errors hX h₁ h₂)
+
+section
+
+open scoped RealInnerProductSpace ENNReal
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+
+/-- Common conditional-centering argument for a scaled inner product of two independent samples. -/
+theorem integral_prod_inner_sub_mean_pow_le (μ : Measure E) [IsProbabilityMeasure μ] (s : ℝ)
+    {k : ℕ} (hk : k ≠ 0) {A B : ℝ} (hA : 0 ≤ A)
+    (hnorm : Integrable (fun x : E => ‖x‖ ^ (2 * k)) μ)
+    (hB : ∫ x : E, ‖x‖ ^ (2 * k) ∂μ ≤ B)
+    (hproj : let b : E := ∫ x, x ∂μ
+      ∀ a : E, Integrable (fun x => (s * ⟪a, x⟫ - s * ⟪a, b⟫) ^ (2 * k)) μ ∧
+        ∫ x, (s * ⟪a, x⟫ - s * ⟪a, b⟫) ^ (2 * k) ∂μ ≤ A * ‖a‖ ^ (2 * k)) :
+    Integrable (fun p : E × E =>
+      (s * ⟪p.1, p.2⟫ - ∫ q : E × E, s * ⟪q.1, q.2⟫ ∂(μ.prod μ)) ^ (2 * k)) (μ.prod μ) ∧
+    ∫ p : E × E, (s * ⟪p.1, p.2⟫ - ∫ q : E × E, s * ⟪q.1, q.2⟫ ∂(μ.prod μ)) ^ (2 * k)
+      ∂(μ.prod μ) ≤ 4 ^ k * (A * B) := by
+  have hn : 1 ≤ 2 * k := by omega
+  let p : ℝ≥0∞ := Nat.cast (2 * k)
+  have hp1 : 1 ≤ p := by
+    dsimp only [p]
+    exact_mod_cast hn
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
+  have hpt : p ≠ ∞ := ENNReal.natCast_ne_top _
+  have hpow : p.toReal = ((2 * k : ℕ) : ℝ) := by simp [p]
+  have hmem : MemLp (fun x : E => x) p μ :=
+    (integrable_norm_rpow_iff aestronglyMeasurable_id hp0 hpt).1
+      (by simpa only [id_eq, hpow, Real.rpow_natCast] using hnorm)
+  let b : E := ∫ x, x ∂μ
+  have hid := hmem.integrable hp1
+  have hb : ‖b‖ ^ (2 * k) ≤ B := by
+    have hb' := norm_integral_rpow_le_integral_norm_rpow hp1 hpt hmem
+    have hj : ‖b‖ ^ (2 * k) ≤ ∫ x : E, ‖x‖ ^ (2 * k) ∂μ := by
+      simpa only [b, hpow, Real.rpow_natCast] using hb'
+    exact hj.trans hB
+  have hmean : ∫ q : E × E, s * ⟪q.1, q.2⟫ ∂(μ.prod μ) = s * ⟪b, b⟫ := by
+    rw [integral_const_mul]
+    exact congrArg (s * ·) (integral_prod_bilin (innerSL ℝ) hid hid)
+  let X : E × E → ℝ := fun p => s * ⟪p.1, p.2⟫ - s * ⟪p.1, b⟫
+  let Y : E → ℝ := fun x => s * ⟪b, x⟫ - s * ⟪b, b⟫
+  have hXm : Measurable X := by fun_prop
+  have hYm : Measurable Y := by fun_prop
+  have heven : Even (2 * k) := even_two_mul k
+  have hXsec : Integrable (fun x => ∫ y, ‖X (x, y) ^ (2 * k)‖ ∂μ) μ := by
+    refine (hnorm.const_mul A).mono'
+      (((hXm.pow_const _).norm.stronglyMeasurable.integral_prod_right').aestronglyMeasurable)
+      (ae_of_all _ fun x => ?_)
+    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+    simp_rw [Real.norm_of_nonneg (heven.pow_nonneg _)]
+    exact (hproj x).2
+  have hXi : Integrable (fun p => X p ^ (2 * k)) (μ.prod μ) :=
+    (integrable_prod_iff (hXm.pow_const _).aestronglyMeasurable).2
+      ⟨ae_of_all _ fun x => (hproj x).1, hXsec⟩
+  have hXI : ∫ p, X p ^ (2 * k) ∂(μ.prod μ) ≤ A * B := by
+    rw [integral_prod _ hXi]
+    refine (integral_mono hXi.integral_prod_left (hnorm.const_mul A) fun x => (hproj x).2).trans ?_
+    rw [integral_const_mul]
+    exact mul_le_mul_of_nonneg_left hB hA
+  have hYi : Integrable (fun p : E × E => Y p.1 ^ (2 * k)) (μ.prod μ) :=
+    (hproj b).1.comp_fst μ
+  have hYI : ∫ p : E × E, Y p.1 ^ (2 * k) ∂(μ.prod μ) ≤ A * B := by
+    rw [integral_fun_fst (fun x => Y x ^ (2 * k)), probReal_univ, one_smul]
+    exact (hproj b).2.trans (mul_le_mul_of_nonneg_left hb hA)
+  have hsum := integral_add_pow_two_mul_le_four_pow_mul (μ := μ.prod μ) (X := X)
+    (Y := fun p => Y p.1) hXm.aestronglyMeasurable (hYm.comp measurable_fst).aestronglyMeasurable
+    (by omega) hXi hYi hXI hYI
+  have e (p : E × E) : s * ⟪p.1, p.2⟫ - s * ⟪b, b⟫ = X p + Y p.1 := by
+    dsimp [X, Y]
+    rw [real_inner_comm p.1 b]
+    ring
+  simp_rw [hmean, e]
+  exact hsum
+
+end
+
+/-- Combine an even moment around an environment-dependent center with the moment of
+the displacement of that center from a fixed target. -/
+theorem integral_integral_sub_pow_le_of_center {Ω α : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] {P : Measure Ω} {G : Ω → Measure α}
+    [∀ d, IsProbabilityMeasure (G d)] {R : α → ℝ} (hR : Measurable R) {k : ℕ} (hk : k ≠ 0)
+    {center : Ω → ℝ}
+    (c : ℝ) (hm : Measurable fun d => ∫ σ, (R σ - c) ^ (2 * k) ∂(G d))
+    (hfix : ∀ d, Integrable (fun σ => (R σ - center d) ^ (2 * k)) (G d))
+    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (h1i : Integrable (fun d => ∫ σ, (R σ - center d) ^ (2 * k) ∂(G d)) P)
+    (h1 : ∫ d, ∫ σ, (R σ - center d) ^ (2 * k) ∂(G d) ∂P ≤ a ^ k)
+    (h2i : Integrable (fun d => (center d - c) ^ (2 * k)) P)
+    (h2 : ∫ d, (center d - c) ^ (2 * k) ∂P ≤ b ^ k) :
+    Integrable (fun d => ∫ σ, (R σ - c) ^ (2 * k) ∂(G d)) P ∧
+      ∫ d, ∫ σ, (R σ - c) ^ (2 * k) ∂(G d) ∂P ≤ (4 * (a + b)) ^ k := by
+  have heven : Even (2 * k) := even_two_mul k
+  have hpt : ∀ d, ∫ σ, (R σ - c) ^ (2 * k) ∂(G d) ≤ 2 ^ (2 * k - 1) *
+      ((∫ σ, (R σ - center d) ^ (2 * k) ∂(G d)) +
+        (center d - c) ^ (2 * k)) := fun d => by
+    have h := (integral_add_pow_two_mul_le (μ := G d)
+      (X := fun σ => R σ - center d) (Y := fun _ => center d - c)
+      (hR.sub_const _).aestronglyMeasurable aestronglyMeasurable_const (hfix d)
+      (integrable_const _)).2
+    simpa only [sub_add_sub_cancel, integral_const, probReal_univ, one_smul] using h
+  have hdom := (h1i.add h2i).const_mul (2 ^ (2 * k - 1) : ℝ)
+  have hi : Integrable (fun d => ∫ σ, (R σ - c) ^ (2 * k) ∂(G d)) P :=
+    Integrable.mono' hdom hm.aestronglyMeasurable (ae_of_all _ fun d => by
+      rw [Real.norm_of_nonneg (integral_nonneg fun σ => heven.pow_nonneg _)]
+      exact hpt d)
+  refine ⟨hi, (integral_mono hi hdom hpt).trans ?_⟩
+  simp only [Pi.add_apply]
+  rw [integral_const_mul, integral_add h1i h2i]
+  refine (mul_le_mul_of_nonneg_left (add_le_add h1 h2) (by positivity)).trans ?_
+  have h4 : (2 : ℝ) ^ (2 * k - 1) ≤ 4 ^ k := by
+    rw [show (4 : ℝ) ^ k = 2 ^ (2 * k) by rw [pow_mul]; norm_num]
+    exact pow_le_pow_right₀ one_le_two (by omega)
+  rw [mul_pow]
+  exact mul_le_mul h4 (pow_add_pow_le ha hb hk) (by positivity) (by positivity)
+
+end ProbabilityTheory

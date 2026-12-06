@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsLogPartitionCavity
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
 
 /-!
@@ -129,8 +129,7 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy (μ : Measure α) [IsProbabilityMe
       (D := fun _ => (0 : ℝ)) (Eb := 0) R (fun _ _ => rfl) measurable_const hXall hY hB0 hM
       (fun _ => by simp) hXallb hYb
   have hRb : ∀ (Y : α → ℝ) (M : ℝ), (∀ a, |Y a| ≤ M) → ∀ z, |R Y z| ≤ M := fun Y M hYb z =>
-    abs_gibbs_ratio_le (μ := μ) (K := D ⊕ Unit) (X := Sum.elim Xf Xs) (D := fun _ => (0 : ℝ))
-      (Eb := 0) measurable_const hXall (fun _ => by simp) hXallb hYb z
+    abs_gibbs_ratio_le (μ := μ) (K := D ⊕ Unit) (X := Sum.elim Xf Xs) (D := fun _ => (0 : ℝ)) hYb z
   have hRint : ∀ (Y : α → ℝ) (M : ℝ), 0 ≤ M → Measurable Y → (∀ a, |Y a| ≤ M) →
       Integrable (fun ω => R Y (zt ω)) P := fun Y M hM hY hYb =>
     (integrable_const M).mono' ((hRcont Y M hM hY hYb).measurable.comp hztm).aestronglyMeasurable

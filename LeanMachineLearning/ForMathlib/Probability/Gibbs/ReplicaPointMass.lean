@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProduct
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 
 /-!

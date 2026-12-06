@@ -83,7 +83,8 @@ private theorem memLp_id_shcherbinaTirozziCavityGibbs {N M : ℕ}
     rw [zero_add]
     exact neg_shcherbinaTirozziCavityHamiltonian_le κ h y hrr ht0 ht1 hu0 g g₀ σ
   exact_mod_cast memLp_of_poly_bound_of_confining hκ
-    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hu g g₀).neg hconf
+    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hu g
+      g₀).neg.aestronglyMeasurable hconf
     (f := fun σ : ℝ^(N + 1) => σ) aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
 
 /-- **Quenched exponential squared-norm bound along the cavity path (uniform in `t ∈ [0, 1]`):**

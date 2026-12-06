@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProduct
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
@@ -118,19 +119,6 @@ theorem integral_pi_tilted_comp_of_aemeasurable
     refine AEMeasurable.of_eval fun r => ?_
     exact hTν.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_eval (fun _ => ν) r)
   exact (integral_map h hf).symm
-
-/-- **Change of variables for a finite product measure.** Integrating against the product of
-`ν.map ψ` is integrating the coordinatewise `ψ`-image against the product of `ν`; the target type
-may differ from the source. The base measure only needs to be σ-finite (the instance on `ν.map ψ`
-is found automatically when `ν` is finite, and is `ψ.sigmaFinite_map` in general). -/
-theorem integral_pi_map_equiv {ι α β V : Type*} [Fintype ι] [MeasurableSpace α]
-    [MeasurableSpace β] [NormedAddCommGroup V] [NormedSpace ℝ V]
-    (ν : Measure α) [SigmaFinite ν] (ψ : α ≃ᵐ β) [SigmaFinite (ν.map ψ)] (G : (ι → β) → V) :
-    ∫ σ, G σ ∂(Measure.pi fun _ : ι => ν.map ψ) =
-      ∫ σ, G (fun i => ψ (σ i)) ∂(Measure.pi fun _ => ν) := by
-  rw [← Measure.pi_map_pi (μ := fun _ : ι => ν) (f := fun _ => ψ)
-    (fun _ => ψ.measurable.aemeasurable)]
-  exact integral_map_equiv (MeasurableEquiv.piCongrRight fun _ : ι => ψ) G
 
 /-- **The pair average is equivariant under a measurable equivalence of the base space.** -/
 theorem replicaPairAverage_map_equiv {α R : Type*} [MeasurableSpace α] [Fintype R]

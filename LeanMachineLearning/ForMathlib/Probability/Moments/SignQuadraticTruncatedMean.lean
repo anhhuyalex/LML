@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PowersetCard
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedCoordinateRows
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
@@ -28,45 +29,7 @@ open scoped RealInnerProductSpace
 
 namespace ProbabilityTheory
 
-/-- **Square of a sum.** `(∑ xₖ)² = ∑ xₖ² + 2 ∑_{|S| = 2} ∏_{k ∈ S} xₖ`, in any commutative
-semiring. -/
-theorem sq_sum_eq_sum_sq_add_two_mul_sum_powersetCard_two {ι R : Type*} [CommSemiring R]
-    (s : Finset ι) (x : ι → R) :
-    (∑ k ∈ s, x k) ^ 2 = ∑ k ∈ s, x k ^ 2 + 2 * ∑ S ∈ powersetCard 2 s, ∏ k ∈ S, x k := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [powersetCard_eq_empty.2 (by simp : (∅ : Finset ι).card < 2)]
-  | insert a s ha ih =>
-    have hdisj : Disjoint (powersetCard 2 s) ((powersetCard 1 s).image (insert a)) := by
-      rw [Finset.disjoint_left]
-      intro S hS hS'
-      obtain ⟨T, hT, rfl⟩ := mem_image.1 hS'
-      exact ha ((mem_powersetCard.1 hS).1 (mem_insert_self a T))
-    have himg : ∑ S ∈ (powersetCard 1 s).image (insert a), ∏ k ∈ S, x k =
-        x a * ∑ k ∈ s, x k := by
-      rw [sum_image, powersetCard_one, sum_map, Finset.mul_sum]
-      · refine sum_congr rfl fun k hk => ?_
-        have hak : a ≠ k := fun h => ha (h ▸ hk)
-        simp [prod_insert, hak]
-      · intro S hS T hT hST
-        have haS : a ∉ S := fun h => ha ((mem_powersetCard.1 hS).1 h)
-        have haT : a ∉ T := fun h => ha ((mem_powersetCard.1 hT).1 h)
-        simpa [erase_insert haS, erase_insert haT] using congrArg (fun U => U.erase a) hST
-    rw [show (2 : ℕ) = 1 + 1 from rfl, powersetCard_succ_insert ha, sum_union hdisj, himg,
-      sum_insert ha, sum_insert ha]
-    rw [show (1 + 1 : ℕ) = 2 from rfl] at *
-    rw [add_sq, ih]
-    ring
-
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-/-- Integration against the uniform product measure on `{±1}^κ` is the finite average, for
-functions valued in any `RCLike` field. -/
-theorem integral_pi_uniformOn_units_eq_expect {𝕜 : Type*} [RCLike 𝕜] (f : (κ → ℤˣ) → 𝕜) :
-    ∫ u, f u ∂(Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) = univ.expect f := by
-  rw [integral_pi_uniformOn_univ, Fintype.expect_eq_sum_div_card, RCLike.real_smul_eq_coe_mul]
-  push_cast
-  rw [inv_mul_eq_div]
 
 omit [DecidableEq κ] in
 /-- **Orthogonality of uniform signs.** For uniform signs `u` and vectors `v_k` in a real inner
@@ -84,7 +47,7 @@ theorem integral_pi_uniformOn_units_norm_sum_smul_sq {E : Type*} [NormedAddCommG
     refine sum_congr rfl fun l _ => ?_
     simp only [real_inner_smul_left, real_inner_smul_right, walsh, prod_singleton]
     ring
-  simp_rw [integral_pi_uniformOn_units_eq_expect, hu, Finset.expect_sum_comm, ← mul_expect,
+  simp_rw [integral_pi_uniformOn_univ_eq_expect, hu, Finset.expect_sum_comm, ← mul_expect,
     expect_walsh_mul_walsh, singleton_inj, mul_ite, mul_one, mul_zero, sum_ite_eq]
   exact sum_congr rfl fun k hk => by simp only [hk, ↓reduceIte, real_inner_self_eq_norm_sq]
 
@@ -214,10 +177,10 @@ theorem min_div_le_integral_min_inner_sq_sub_sq {d : ℝ} (hd : 0 ≤ d) (z : Eu
   set X : (κ → ℤˣ) → ℝ := fun u => (⟪(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) :
     EuclideanSpace ℝ κ), z⟫ ^ 2 - c) ^ 2 with hX
   have h2 : ∫ u, X u ∂μ = (‖z‖ ^ 2 - c) ^ 2 + 2 * (‖z‖ ^ 4 - ∑ k, z k ^ 4) := by
-    rw [hμ, integral_pi_uniformOn_units_eq_expect]
+    rw [hμ, integral_pi_uniformOn_univ_eq_expect]
     exact expect_inner_sq_sub_sq z c
   have h4 : ∫ u, X u ^ 2 ∂μ ≤ 81 * (∫ u, X u ∂μ) ^ 2 := by
-    rw [hμ, integral_pi_uniformOn_units_eq_expect, integral_pi_uniformOn_units_eq_expect]
+    rw [hμ, integral_pi_uniformOn_univ_eq_expect, integral_pi_uniformOn_univ_eq_expect]
     simpa only [hX, ← pow_mul] using expect_inner_sq_sub_pow_four_le z c
   have hpz := min_div_le_integral_min_of_integral_sq_le (P := μ) (X := X)
     (ae_of_all _ fun u => sq_nonneg _) MemLp.of_discrete hd (by norm_num) h4

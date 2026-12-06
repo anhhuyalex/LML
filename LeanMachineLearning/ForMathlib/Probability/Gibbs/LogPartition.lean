@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsIBPLinear
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 
 /-!
@@ -13,7 +13,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilte
 
 For bounded measurable data and a finite measure `μ ≠ 0`, `z ↦ log ∫ e^{D + ∑ zₖ Xₖ} dμ` is
 Fréchet differentiable with partial derivatives the Gibbs averages `⟨Xₗ⟩`.  This is the
-first-order companion of `GibbsIBPLinear.lean` and gives the `β`-derivative of the free energy
+first-order companion of `Gibbs/IBPLinear.lean` and gives the `β`-derivative of the free energy
 used in Eq. (1.393) of Talagrand's book.
 -/
 
@@ -107,7 +107,7 @@ theorem hasDerivAt_integral_log_partition_path [NeZero μ] {Ω : Type*} [Measura
   set Rx : K → (K → ℝ) → ℝ := fun l w => (∫ a, X l a * Real.exp (D a + ∑ k, w k * X k a) ∂μ) /
     ∫ a, Real.exp (D a + ∑ k, w k * X k a) ∂μ with hRx
   have hRxb : ∀ l w, |Rx l w| ≤ B := fun l w => by
-    have := abs_gibbs_ratio_le (μ := μ) (Y := X l) hD hX hDb hXb (hXb l) w
+    have := abs_gibbs_ratio_le (μ := μ) (D := D) (X := X) (Y := X l) (hXb l) w
     simpa [hRx] using this
   have hPfd : ∀ w₀, ∃ L : (K → ℝ) →L[ℝ] ℝ, HasFDerivAt Pf L w₀ ∧
       ∀ l, L (Pi.single l 1) = Rx l w₀ := fun w₀ =>

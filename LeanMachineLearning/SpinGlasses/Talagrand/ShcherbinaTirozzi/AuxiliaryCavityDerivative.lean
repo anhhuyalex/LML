@@ -11,8 +11,8 @@ import LeanMachineLearning.ForMathlib.Data.Matrix.DotProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingDerivatives
 import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaGaussianSplit
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedSteinBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGaussianSplit
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
 
 /-!
@@ -424,8 +424,9 @@ theorem integral_integral_pi_shcherbinaTirozziAuxCavity_eq_split
       0 + (|h| * (∑ i, |d.2.2 i|) + |d.1|) * ‖x‖ - κ * ‖x‖ ^ 2 := by
     simpa only [zero_add] using neg_shcherbinaTirozziCavityHamiltonian_le
       κ h d.1 hrr ht₀ ht₁ hu₀ d.2.1 d.2.2 x
-  have hE := integrable_exp_of_confining (μ := volume) hκ hEm hconf
-  have hfi := integrable_pi_mul_exp_of_confining (μ := volume) hκ hEm hconf hf hfb
+  have hE := integrable_exp_of_confining (μ := volume) hκ hEm.aestronglyMeasurable hconf
+  have hfi := integrable_pi_mul_exp_of_confining (μ := volume) hκ hEm.aestronglyMeasurable hconf hf
+    hfb
   have hfi' : Integrable (fun x : R → ℝ^(N + 1) => (∏ j, Real.exp (E d (x j))) * f x)
       (Measure.pi fun _ : R => volume) := by
     simpa only [Real.exp_sum, mul_comm] using hfi

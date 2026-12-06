@@ -33,17 +33,22 @@ theorem integrable_comp_of_finite [IsFiniteMeasure P] [NormedAddCommGroup E] (hZ
     (F : γ → E) : Integrable (fun ω => F (Z ω)) P :=
   (Integrable.of_finite (μ := P.map Z) (f := F)).comp_aemeasurable hZ
 
+/-- An almost-everywhere bound on the distance to `c` passes to the integral of a function of a
+finite random variable. The integral of the constant is scaled by the mass of the finite measure. -/
+theorem norm_integral_comp_sub_smul_le_integral_comp [IsFiniteMeasure P] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] (hZ : AEMeasurable Z P)
+    {F : γ → E} {B : γ → ℝ} {c : E} (h : ∀ᵐ ω ∂P, ‖F (Z ω) - c‖ ≤ B (Z ω)) :
+    ‖(∫ ω, F (Z ω) ∂P) - P.real Set.univ • c‖ ≤ ∫ ω, B (Z ω) ∂P := by
+  rw [← integral_const c, ← integral_sub (integrable_comp_of_finite hZ F) (integrable_const c)]
+  exact norm_integral_le_of_norm_le (integrable_comp_of_finite hZ B) h
+
 /-- A pointwise bound `|F z - c| ≤ B z` on the finite value set of `Z` gives
 `|E F(Z) - c| ≤ E B(Z)` for a probability measure. -/
 theorem abs_integral_comp_sub_le_integral_comp [IsProbabilityMeasure P] (hZ : AEMeasurable Z P)
     {F B : γ → ℝ} {c : ℝ} (h : ∀ z, |F z - c| ≤ B z) :
     |∫ ω, F (Z ω) ∂P - c| ≤ ∫ ω, B (Z ω) ∂P := by
-  have hF := integrable_comp_of_finite hZ F
-  have hc : ∫ ω, F (Z ω) ∂P - c = ∫ ω, (F (Z ω) - c) ∂P := by
-    rw [integral_sub hF (integrable_const c), integral_const, probReal_univ, one_smul]
-  rw [hc]
-  exact (abs_integral_le_integral_abs).trans
-    (integral_mono (hF.sub (integrable_const c)).abs (integrable_comp_of_finite hZ B)
-      fun ω => h (Z ω))
+  simpa only [Real.norm_eq_abs, probReal_univ, one_smul] using
+    norm_integral_comp_sub_smul_le_integral_comp hZ (F := F) (B := B) (c := c)
+      (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using h (Z ω))
 
 end MeasureTheory

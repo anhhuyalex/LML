@@ -177,7 +177,7 @@ theorem measureReal_exists_sum_sq_inner_filter_gt_le {Ω ι κ : Type*} {mΩ : M
     have hgood : ∀ J : Finset ι, J.card = j → ∀ x : EuclideanSpace ℝ κ,
         ∑ i ∈ J, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), x⟫ ^ 2 ≤
           (j + 8 * (100 * ((Fintype.card ι : ℝ) * a ^ 2))) * ‖x‖ ^ 2 := fun J hJ x => by
-      have := ProbabilityTheory.sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
+      have := sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
         (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) J
         (t := 8 * (100 * ((Fintype.card ι : ℝ) * a ^ 2)))
         (not_lt.1 fun hlt => hnot ⟨J, Finset.subset_univ _, hJ, hlt⟩) x
@@ -286,7 +286,7 @@ theorem measureReal_exists_card_le_sum_sq_inner_gt_le_of_load {Ω ι κ : Type*}
           (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) -
           ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖ ≤ 8 * s :=
         not_lt.1 fun hlt => hnot ⟨J', Finset.subset_univ _, hJ'c, hlt⟩
-      have hsq := ProbabilityTheory.sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
+      have hsq := sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
         (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))
         J' hJ'norm v
       rw [hJ'c] at hsq

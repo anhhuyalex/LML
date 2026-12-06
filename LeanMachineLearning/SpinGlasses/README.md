@@ -82,7 +82,7 @@ Blueprint chapters: `blueprint/src/chapters/spinglasses.tex` (Panchenko) and
   and proves the ratio identity (2.32); `ConstraintCavityPath.lean` is the interpolating system
   (2.35) and its `v = 1` endpoint; `ConstraintCavityEndpoint.lean` is Lemma 2.3.1 (the `v = 0`
   endpoint), using the replica factorizations of
-  `ForMathlib/Probability/GibbsReplicaProdFactorization.lean`; `ConstraintCavityCovariance.lean`
+  `ForMathlib/Probability/Gibbs/ReplicaProdFactorization.lean`; `ConstraintCavityCovariance.lean`
   gives the covariance relations (2.50)-(2.51) and the overlap `R^t` as dot products of
   coefficient vectors. `ConstraintCavityRotationDerivative.lean` and
   `ConstraintCavityOverlapBound.lean` give the disorder-averaged angle derivative and its four-group

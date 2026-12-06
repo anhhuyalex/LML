@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEstimates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianConvexConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrixNorm

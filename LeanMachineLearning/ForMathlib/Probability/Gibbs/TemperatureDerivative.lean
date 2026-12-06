@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsLogPartition
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
@@ -93,8 +93,7 @@ theorem hasDerivAt_integral_log_partition_temperature {Ω : Type*} [MeasurableSp
     refine Finset.sum_congr rfl fun l _ => ?_
     simp only [hR, hexp]
   have hRb : ∀ (Y : α → ℝ) (M : ℝ), (∀ a, |Y a| ≤ M) → ∀ z, |R Y z| ≤ M := fun Y M hY z => by
-    have := abs_gibbs_ratio_le (μ := μ) (D := fun _ => (0 : ℝ)) (X := fun k a => b * X k a)
-      (Eb := 0) (B := |b| * B) measurable_const hXm' (fun _ => by simp) hXb' hY z
+    have := abs_gibbs_ratio_le (μ := μ) (D := fun _ => (0 : ℝ)) (X := fun k a => b * X k a) hY z
     simpa [hR] using this
   have hRc : ∀ (Y : α → ℝ) (M : ℝ), Measurable Y → 0 ≤ M → (∀ a, |Y a| ≤ M) →
       Continuous (R Y) := fun Y M hY hM hYb =>

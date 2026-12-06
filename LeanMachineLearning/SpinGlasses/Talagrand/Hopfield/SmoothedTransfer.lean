@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ConditionalTransfer
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedLocalization
 
 /-!

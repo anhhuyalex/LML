@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaPointMass
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPointMass
 
 /-!
 # The perceptron path without auxiliary spins (Talagrand, Exercise 2.2.4)

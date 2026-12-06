@@ -5,8 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Tilted
-public import Mathlib.Probability.ConditionalProbability
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedCond
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
@@ -19,7 +18,6 @@ Talagrand, *Spin Glasses*, Section 4.5, the argument before (4.146). For a proba
 and a measurable set `B`, `⟨1_B f⟩ = ν(B) ⟨f⟩_{ν[|B]}`, so for `f ≥ 0` the Cauchy–Schwarz inequality
 on `Bᶜ` gives `∫ f dν ≤ ∫ f dν[|B] + √(ν Bᶜ) √(∫ f² dν)`.
 
-* `MeasureTheory.Measure.cond_tilted`: `(μ.tilted f)[|B] = (μ.restrict B).tilted f`.
 * `MeasureTheory.integral_le_integral_cond_add_sqrt_mul_sqrt`: the pointwise transfer.
 * `MeasureTheory.integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt`: the transfer for
   random measures, averaged with the Cauchy–Schwarz inequality in `ω`.
@@ -36,32 +34,6 @@ open MeasureTheory ProbabilityTheory Set
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
-
-/-- **Conditioning a tilted measure on a set** tilts the restricted measure: for `exp f`
-integrable and `B` measurable, `(μ.tilted f)[|B] = (μ.restrict B).tilted f`. -/
-theorem Measure.cond_tilted {f : α → ℝ} (hf : Integrable (fun x => Real.exp (f x)) μ)
-    {B : Set α} (hB : MeasurableSet B) : (μ.tilted f)[|B] = (μ.restrict B).tilted f := by
-  ext s hs
-  rw [cond_apply hB, tilted_apply_eq_ofReal_integral' _ hB,
-    tilted_apply_eq_ofReal_integral' _ (hB.inter hs),
-    tilted_apply_eq_ofReal_integral' _ hs, Measure.restrict_restrict hs, inter_comm s B]
-  simp only [integral_div]
-  have hpos0 : ∀ t, 0 ≤ ∫ x in t, Real.exp (f x) ∂μ := fun t =>
-    integral_nonneg fun _ => (Real.exp_pos _).le
-  have hIB : ∫ x in B ∩ s, Real.exp (f x) ∂μ ≤ ∫ x in B, Real.exp (f x) ∂μ :=
-    setIntegral_mono_set hf.integrableOn (ae_of_all _ fun _ => (Real.exp_pos _).le)
-      inter_subset_left.eventuallyLE
-  have hBZ : ∫ x in B, Real.exp (f x) ∂μ ≤ ∫ x, Real.exp (f x) ∂μ :=
-    setIntegral_le_integral hf (ae_of_all _ fun _ => (Real.exp_pos _).le)
-  rcases (hpos0 B).eq_or_lt with h0 | hpos
-  · have hI : ∫ x in B ∩ s, Real.exp (f x) ∂μ = 0 :=
-      le_antisymm (hIB.trans h0.ge) (hpos0 _)
-    rw [hI, ← h0]
-    simp
-  · have hZ : 0 < ∫ x, Real.exp (f x) ∂μ := hpos.trans_le hBZ
-    rw [← ENNReal.ofReal_inv_of_pos (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    field_simp
 
 /-- **Transfer from a conditioned measure** (Talagrand, before (4.146)). For a probability
 measure `ν`, a measurable set `B` and `f ≥ 0` in `L²(ν)`,

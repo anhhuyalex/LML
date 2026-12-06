@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Comparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
-public import LeanMachineLearning.ForMathlib.Probability.GibbsProductSplit
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductSplit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
 
 /-!
@@ -62,62 +62,12 @@ theorem skVectorCavityEnergy_zero (ξ : α → D → ℝ) (N : ℕ) (β : ℝ) (
   rw [h, ← skVectorCavityEnergy_old_eq_skVectorEnergy]
   ring
 
-section Bounds
-
-variable {r : ℝ} (ξ : α → D → ℝ) (hr : 0 ≤ r) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r)
-include hr hbound
-
-omit [MeasurableSpace α] in
-/-- A uniform bound for the rescaled old energy, for fixed couplings. -/
-theorem abs_skVectorEnergy_rescaled_le (N : ℕ) (β : ℝ) (g : FinPairs N → ℝ)
-    (τ : Fin N → α) :
-    |skVectorEnergy N (β * Real.sqrt ((N : ℝ) / ((N : ℝ) + 1))) g (fun j => ξ (τ j))| ≤
-      |β| * ∑ p : FinPairs N, |g p| * (Fintype.card D * r) := by
-  rw [← skVectorCavityEnergy_old_eq_skVectorEnergy]
-  have hc : |(Real.sqrt ((N : ℝ) + 1))⁻¹| ≤ 1 := by
-    rw [abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
-    exact inv_le_one_of_one_le₀
-      (Real.one_le_sqrt.2 (by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]))
-  rw [abs_mul, abs_mul]
-  calc |(Real.sqrt ((N : ℝ) + 1))⁻¹| * |β| * |∑ p : FinPairs N, g p *
-        ∑ u, ξ (τ p.val.1) u * ξ (τ p.val.2) u|
-      ≤ 1 * |β| * ∑ p : FinPairs N, |g p| * (Fintype.card D * r) := by
-        refine mul_le_mul (mul_le_mul hc le_rfl (abs_nonneg _) zero_le_one) ?_ (abs_nonneg _)
-          (by positivity)
-        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun p _ => ?_)
-        rw [abs_mul]
-        refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-        refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-        calc ∑ u, |ξ (τ p.val.1) u * ξ (τ p.val.2) u| ≤ ∑ _u : D, r :=
-              Finset.sum_le_sum fun u _ => abs_spin_mul_le ξ hr hbound _ _ u u
-          _ = Fintype.card D * r := by simp
-    _ = _ := by ring
-
-omit [MeasurableSpace α] in
-/-- A uniform bound for the energy of the decoupled last spin. -/
-theorem abs_skVectorFieldExponent_le (β : ℝ) (ρ q : D → D → ℝ) (y : D → ℝ)
-    (a : α) : |skVectorFieldExponent ξ β ρ q y a| ≤
-      ∑ u, |y u| * Real.sqrt r + β ^ 2 / 2 * ∑ u, ∑ v, r * |ρ u v - q u v| := by
-  have hξb : ∀ a u, |ξ a u| ≤ Real.sqrt r := abs_spin_le ξ hbound
-  simp only [skVectorFieldExponent_def]
-  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-  · refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun u _ => ?_)
-    rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hξb a u) (abs_nonneg _)
-  · rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ β ^ 2 / 2)]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun u _ => ?_)
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun v _ => ?_)
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_right (abs_spin_mul_le ξ hr hbound a a u v) (abs_nonneg _)
-
-end Bounds
-
 /-- **Decoupling at `t = 0`, abstract form.**  If `Y` is independent of the old couplings and the
 two-replica observable `Ψ₂` of the last spin has zero average against the Gibbs measure of the
 field `Y`, then `ν₀(Ψ(old sites) Ψ₂(last site)) = 0`. -/
 theorem skVectorCavityAverage_zero_centered_mul_eq_zero {d N : ℕ} {Ω : Type*} [MeasurableSpace Ω]
     (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
-    (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
+    (hξ : ∀ u, Measurable (fun a => ξ a u)) (β : ℝ)
     (ρ q : Fin d → Fin d → ℝ) {P : Measure Ω}
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hgm : ∀ p, Measurable (g p)) (hYm : ∀ u, Measurable (Y u))
@@ -131,24 +81,12 @@ theorem skVectorCavityAverage_zero_centered_mul_eq_zero {d N : ℕ} {Ω : Type*}
         ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
           (skVectorCavityEnergy ξ N β ρ q (fun p => g p ω) (fun i => g' i ω)
             (fun w => Y w ω) 0)) ∂P = 0 := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   set A : (FinPairs N → ℝ) → ℝ := fun x => ∫ τ, Ψ τ ∂(Measure.pi fun _ : Fin 2 =>
     (Measure.pi fun _ : Fin N => μ).tilted
       (fun τ : Fin N → α => skVectorEnergy N (β * Real.sqrt ((N : ℝ) / ((N : ℝ) + 1))) x
-        (fun j => ξ (τ j)))) with hA
+        (fun j => ξ (τ j))))
   set B : (Fin d → ℝ) → ℝ := fun y => ∫ a, Ψ₂ a ∂(Measure.pi fun _ : Fin 2 =>
-    μ.tilted (skVectorFieldExponent ξ β ρ q y)) with hB
-  have hE₁m : ∀ x, Measurable (fun τ : Fin N → α => skVectorEnergy N
-      (β * Real.sqrt ((N : ℝ) / ((N : ℝ) + 1))) x (fun j => ξ (τ j))) := fun x => by
-    simp_rw [← skVectorCavityEnergy_old_eq_skVectorEnergy]
-    refine measurable_const.mul (Finset.measurable_sum _ fun p _ => measurable_const.mul
-      (Finset.measurable_sum _ fun w _ => ?_))
-    exact ((hξ w).comp (measurable_pi_apply _)).mul ((hξ w).comp (measurable_pi_apply _))
-  have hE₂m : ∀ y, Measurable (skVectorFieldExponent ξ β ρ q y) := fun y => by
-    simp only [funext (skVectorFieldExponent_def ξ β ρ q y)]
-    exact (Finset.measurable_sum _ fun w _ => measurable_const.mul (hξ w)).add
-      (measurable_const.mul (Finset.measurable_sum _ fun w _ => Finset.measurable_sum _
-        fun w' _ => (measurable_spin_mul ξ hξ w w').mul measurable_const))
+    μ.tilted (skVectorFieldExponent ξ β ρ q y))
   -- step 1: the inner integral factorizes at every `ω`
   have hstep : ∀ ω, ∫ σ : Fin 2 → Fin (N + 1) → α, Ψ (fun i j => σ i j.castSucc) *
         Ψ₂ (fun i => σ i (Fin.last N))
@@ -166,10 +104,7 @@ theorem skVectorCavityAverage_zero_centered_mul_eq_zero {d N : ℕ} {Ω : Type*}
     exact integral_pi_tilted_split μ
       (fun τ => skVectorEnergy N (β * Real.sqrt ((N : ℝ) / ((N : ℝ) + 1))) (fun p => g p ω)
         (fun j => ξ (τ j)))
-      (skVectorFieldExponent ξ β ρ q (fun w => Y w ω)) (hE₁m _) (hE₂m _)
-      (abs_skVectorEnergy_rescaled_le ξ hr hbound N β _)
-      (abs_skVectorFieldExponent_le ξ hr hbound β ρ q _)
-      Ψ Ψ₂ hΨ hΨ₂m
+      (skVectorFieldExponent ξ β ρ q (fun w => Y w ω)) Ψ Ψ₂
   -- step 2: measurability of `A` and `B`
   have hEj₁ : Measurable fun p : (FinPairs N → ℝ) × (Fin N → α) =>
       skVectorEnergy N (β * Real.sqrt ((N : ℝ) / ((N : ℝ) + 1))) p.1 (fun j => ξ (p.2 j)) := by
@@ -239,12 +174,6 @@ theorem skVectorCavityAverage_zero_pair_mul_eq_zero {d N : ℕ} {Ω : Type*} [Me
     have hexpi := integrable_exp_skVectorFieldExponent μ ξ hξ hr hbound β ρ q y
     have : IsProbabilityMeasure (μ.tilted (skVectorFieldExponent ξ β ρ q y)) :=
       isProbabilityMeasure_tilted hexpi
-    have hξu := abs_spin_mul_le ξ hr hbound
-    have hint : ∀ w, Integrable (fun a => ξ a w) (μ.tilted (skVectorFieldExponent ξ β ρ q y)) :=
-      fun w => integrable_of_measurable_bound (hξ w) (M := Real.sqrt d) fun a => by
-        refine Real.abs_le_sqrt ?_
-        exact (Finset.single_le_sum (f := fun u => ξ a u ^ 2) (fun _ _ => sq_nonneg _)
-          (Finset.mem_univ w)).trans (hbound a)
     have hprod : ∫ a : Fin 2 → α, ξ (a 0) u * ξ (a 1) v ∂(Measure.pi fun _ : Fin 2 =>
         μ.tilted (skVectorFieldExponent ξ β ρ q y)) =
         (∫ a, ξ a u ∂(μ.tilted (skVectorFieldExponent ξ β ρ q y))) *
@@ -278,7 +207,7 @@ theorem skVectorCavityAverage_zero_pair_mul_eq_zero {d N : ℕ} {Ω : Type*} [Me
         _ = d := Real.mul_self_sqrt hr
     rw [integral_sub hi (integrable_const _), ← hq u v]
     simp
-  exact skVectorCavityAverage_zero_centered_mul_eq_zero μ ξ hξ hbound β ρ q hgm hYm hind Ψ hΨ Ψ₂
+  exact skVectorCavityAverage_zero_centered_mul_eq_zero μ ξ hξ β ρ q hgm hYm hind Ψ hΨ Ψ₂
     hΨ₂m hB0
 
 /-- **Decoupling at `t = 0` for the diagonal overlap** (Eq. (1.373)): with `Y` independent of the
@@ -343,7 +272,7 @@ theorem skVectorCavityAverage_zero_diag_mul_eq_zero {d N : ℕ} {Ω : Type*} [Me
           fun a => abs_spin_mul_le ξ hr hbound a a u v
     rw [integral_sub hi (integrable_const _), ← hρ u v]
     simp
-  exact skVectorCavityAverage_zero_centered_mul_eq_zero μ ξ hξ hbound β ρ q hgm hYm hind Ψ hΨ
+  exact skVectorCavityAverage_zero_centered_mul_eq_zero μ ξ hξ β ρ q hgm hYm hind Ψ hΨ
     (fun a => ξ (a 0) u * ξ (a 0) v - ρ u v) hΨ₂m hB0
 
 end SpinGlasses

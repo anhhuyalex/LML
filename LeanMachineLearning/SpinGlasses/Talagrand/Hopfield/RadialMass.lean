@@ -65,8 +65,7 @@ theorem integral_exp_far_le_of_gram (η : ι → E) {β h m : ℝ} (hβ : 0 < β
   have hmeas : MeasurableSet {z : E | 2 * m ≤ ‖z‖} := isClosed_le continuous_const
     continuous_norm |>.measurableSet
   refine (setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub hmeas hc0 (C := C)
-    (by rw [hC]; positivity) 0
-    (fun z _ => (Real.exp_pos _).le) fun z hz => ?_).trans_eq ?_
+    (by rw [hC]; positivity) 0 fun z hz => ?_).trans_eq ?_
   · have hp := sum_log_cosh_sub_le_of_root_of_two_mul_le_norm η hβ hh hm hroot hN hz (hgram z)
     rw [sub_zero, ← Real.exp_add]
     refine Real.exp_le_exp.2 ?_
@@ -233,7 +232,7 @@ theorem exists_const_measureReal_far_mass_gt_le :
     nlinarith [mul_le_mul_of_nonneg_left ha23 hNr.le]
   have hgram : ∀ z : EuclideanSpace ℝ κ, ∑ i, ⟪rows i, z⟫ ^ 2 ≤
       (1 + (1 - β * (1 - m ^ 2)) / 8) * N * ‖z‖ ^ 2 := fun z => by
-    have h1 := ProbabilityTheory.sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le rows Finset.univ
+    have h1 := sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le rows Finset.univ
       (t := 1280 * (N * a')) hnot z
     rw [Finset.card_univ] at h1
     refine h1.trans ?_

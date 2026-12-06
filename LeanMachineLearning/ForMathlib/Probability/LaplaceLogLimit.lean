@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.BoltzmannZeroTemperature
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
 public import Mathlib.MeasureTheory.Measure.Support
 
 /-!

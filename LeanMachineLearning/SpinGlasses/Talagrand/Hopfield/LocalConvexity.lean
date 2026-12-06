@@ -152,7 +152,7 @@ theorem measureReal_exists_sum_sq_inner_gt_le {Ω ι κ : Type*} {mΩ : Measurab
   rintro ω ⟨v, hv⟩
   by_contra hnot
   rw [Set.mem_ofPred_eq, not_lt] at hnot
-  have := ProbabilityTheory.sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
+  have := sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
     (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) Finset.univ
     (t := (Fintype.card ι : ℝ) * ρ) (by linarith) v
   rw [Finset.card_univ] at this
@@ -189,7 +189,7 @@ theorem measureReal_exists_norm_sq_magnetization_gt_le {Ω ι κ : Type*} {mΩ :
     have hrow : ∀ v : EuclideanSpace ℝ κ,
         ∑ i, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), v⟫ ^ 2 ≤
           (1281 * Fintype.card ι) * ‖v‖ ^ 2 := fun v => by
-      have h1 := ProbabilityTheory.sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
+      have h1 := sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
         (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))
         Finset.univ hnot v
       rw [Finset.card_univ] at h1
@@ -201,7 +201,7 @@ theorem measureReal_exists_norm_sq_magnetization_gt_le {Ω ι κ : Type*} {mΩ :
         rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
       simp_rw [h1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, sq]
       rw [mul_left_comm, mul_inv_cancel₀ hNr.ne', mul_one]
-    have key := ProbabilityTheory.norm_sum_smul_sq_le_of_sum_sq_inner_le
+    have key := norm_sum_smul_sq_le_of_sum_sq_inner_le
       (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))
       (fun i => (Fintype.card ι : ℝ)⁻¹ * ((σ i : ℤ) : ℝ)) (by positivity) hc hrow
     have hvec : (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •

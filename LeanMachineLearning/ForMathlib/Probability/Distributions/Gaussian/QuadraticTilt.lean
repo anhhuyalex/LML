@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 
 /-!
@@ -26,7 +27,7 @@ Integrals against `exp (-b ‖v‖² + ⟪a, v⟫)` on a finite-dimensional real
 * `integrable_one_add_norm_pow_mul_exp`: polynomials are integrable against a confining weight,
   on any finite-dimensional real normed space.
 * `integral_mul_exp_neg_mul_sq_norm`, `integral_smul_exp_neg_mul_sq_norm`: the weight
-  `exp (-b ‖v‖²)` is a rescaled standard Gaussian (the latter for Banach-space-valued integrands).
+  `exp (-b ‖v‖²)` is a rescaled standard Gaussian (the latter for integrands in any normed space).
 * `integral_abs_inner_stdGaussian_le`: `𝔼 |⟪a, z⟫| ≤ ‖a‖`.
 * `integral_tilted_restrict_neg_half_sq_norm`, `integral_tilted_restrict_neg_half_sq_norm_eq_smul`:
   conditioning a standard Gaussian on a set.
@@ -122,14 +123,18 @@ theorem integral_exp_neg_mul_sq_norm_add_inner {b : ℝ} (hb : 0 < b) (a : E) :
 measurable set `A`, with `s > 0` and `C ≥ 0`, then `∫_A f ≤ C (π / s) ^ (d / 2)`, `d = dim E`. -/
 theorem setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub {A : Set E}
     (hA : MeasurableSet A) {f : E → ℝ} {s C : ℝ} (hs : 0 < s) (hC : 0 ≤ C) (c : E)
-    (hf0 : ∀ z ∈ A, 0 ≤ f z) (hf : ∀ z ∈ A, f z ≤ C * Real.exp (-s * ‖z - c‖ ^ 2)) :
+    (hf : ∀ z ∈ A, f z ≤ C * Real.exp (-s * ‖z - c‖ ^ 2)) :
     ∫ z in A, f z ≤ C * (π / s) ^ ((finrank ℝ E : ℝ) / 2) := by
   have hg : Integrable (fun z : E => C * Real.exp (-s * ‖z - c‖ ^ 2)) := by
     have := (integrable_exp_neg_mul_sq_norm_add_inner hs (0 : E)).comp_sub_right c
     simpa using this.const_mul C
   rw [← integral_indicator hA]
-  refine (integral_mono_of_nonneg (ae_of_all _ fun z => Set.indicator_nonneg hf0 z) hg
-    (ae_of_all _ fun z => ?_)).trans_eq ?_
+  -- Without integrability the integral is `0`, below the nonnegative right-hand side.
+  by_cases hi : Integrable (A.indicator f)
+  swap
+  · rw [integral_undef hi]
+    positivity
+  refine (integral_mono hi hg fun z => ?_).trans_eq ?_
   · by_cases hz : z ∈ A
     · rw [Set.indicator_of_mem hz]
       exact hf z hz
@@ -140,39 +145,20 @@ theorem setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub {A : Set E}
 
 /-- **The quadratic weight is a rescaled standard Gaussian:**
 `∫ exp (-b ‖v‖²) • f v dv = (π / b) ^ (d / 2) • 𝔼 f (z / √(2 b))`, for `f` valued in any real
-Banach space. -/
+normed space. This is `integral_map_inv_sqrt_smul_stdGaussian_eq_smul` with `s = 2 b`. -/
 theorem integral_smul_exp_neg_mul_sq_norm {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [CompleteSpace V] {b : ℝ} (hb : 0 < b) (f : E → V) :
+    {b : ℝ} (hb : 0 < b) (f : E → V) :
     ∫ v : E, Real.exp (-b * ‖v‖ ^ 2) • f v =
       (π / b) ^ ((finrank ℝ E : ℝ) / 2) •
         ∫ z, f ((Real.sqrt (2 * b))⁻¹ • z) ∂stdGaussian E := by
-  set c : ℝ := (Real.sqrt (2 * b))⁻¹ with hc
   have h2b : 0 < 2 * b := by positivity
-  have hc0 : 0 < c := inv_pos.2 (Real.sqrt_pos.2 h2b)
-  set d : ℝ := (finrank ℝ E : ℝ) with hd
-  have hsq : c ^ 2 = (2 * b)⁻¹ := by rw [hc, inv_pow, Real.sq_sqrt h2b.le]
-  have hstd : ∫ z, f (c • z) ∂stdGaussian E =
-      (2 * π) ^ (-d / 2) • ∫ z : E, Real.exp (-b * ‖c • z‖ ^ 2) • f (c • z) := by
-    rw [stdGaussian_eq_withDensity, integral_withDensity_eq_integral_toReal_smul
-      (by fun_prop) (ae_of_all _ fun _ => ENNReal.ofReal_lt_top), ← integral_smul]
-    refine integral_congr_ae (ae_of_all _ fun z => ?_)
-    have he : -b * ‖c • z‖ ^ 2 = -‖z‖ ^ 2 / 2 := by
-      rw [norm_smul, Real.norm_of_nonneg hc0.le, mul_pow, hsq]
-      field_simp
-    dsimp only
-    rw [ENNReal.toReal_ofReal (by positivity), smul_smul, he]
-  rw [hstd, Measure.integral_comp_smul_of_nonneg volume
-    (fun v : E => Real.exp (-b * ‖v‖ ^ 2) • f v) c (hR := hc0.le), smul_smul, smul_smul]
-  have hconst : (π / b) ^ (d / 2) * ((2 * π) ^ (-d / 2) * (c ^ finrank ℝ E)⁻¹) = 1 := by
-    have h1 : (c ^ finrank ℝ E)⁻¹ = (2 * b) ^ (d / 2) := by
-      rw [hc, inv_pow, inv_inv, Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul h2b.le,
-        ← hd]
-      ring_nf
-    rw [h1, neg_div, Real.rpow_neg (by positivity), mul_left_comm,
-      ← Real.mul_rpow (by positivity) h2b.le,
-      show π / b * (2 * b) = 2 * π by field_simp,
-      inv_mul_cancel₀ (Real.rpow_pos_of_pos (by positivity) _).ne']
-  rw [mul_assoc ((π / b) ^ (d / 2)), hconst, one_smul]
+  rw [← (measurableEmbedding_const_smul₀ (inv_ne_zero (Real.sqrt_pos.2 h2b).ne')).integral_map,
+    integral_map_inv_sqrt_smul_stdGaussian_eq_smul h2b, smul_smul,
+    ← Real.mul_rpow (by positivity) (by positivity),
+    show π / b * (2 * b / (2 * π)) = 1 by field_simp, Real.one_rpow, one_smul]
+  refine integral_congr_ae (.of_forall fun v => ?_)
+  simp only [neg_mul]
+  ring_nf
 
 /-- **The quadratic weight is a rescaled standard Gaussian:**
 `∫ f v exp (-b ‖v‖²) dv = (π / b) ^ (d / 2) 𝔼 f (z / √(2 b))`. -/

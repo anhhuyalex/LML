@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingOverlap
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
-public import LeanMachineLearning.ForMathlib.Probability.GibbsIBPLinear
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 
 /-!
 # The `s`-interpolating free energy and derivative identity (Talagrand Section 2.4)

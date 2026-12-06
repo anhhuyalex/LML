@@ -6,10 +6,10 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
-import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedSteinBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaNormalizedMarksSecondDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksSecondDerivative
 
 /-!
 # Weighted bounds for second derivatives of marked Gaussian Gibbs paths

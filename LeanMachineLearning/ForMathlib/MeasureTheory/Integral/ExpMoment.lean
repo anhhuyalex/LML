@@ -23,6 +23,9 @@ All moments of a nonnegative variable `X` are controlled by its exponential mome
 `∫ exp X ≤ exp C` then `∫ X ^ k ≤ 2 ^ k (k ^ k + C ^ k)`
 (`MeasureTheory.integral_pow_le_of_integral_exp_le`), from the pointwise bound
 `x ^ k ≤ k ^ k exp x` (`Real.pow_le_natCast_pow_mul_exp`).
+
+Conversely, `L^p` membership of `exp (c X)` follows from integrability of `exp (p c X)`, for any
+measure (`ProbabilityTheory.memLp_exp_mul_of_integrable_exp_mul`).
 -/
 
 @[expose] public section
@@ -305,3 +308,28 @@ theorem integrable_one_add_abs_pow_of_integrable_exp_sq {Ω : Type*} [Measurable
     (by simpa only [Real.norm_eq_abs, sq_abs] using h) m
 
 end MeasureTheory
+
+namespace ProbabilityTheory
+
+/-- If `exp ((p * c) * X)` is integrable for some `p > 0`, then `exp (c * X)` lies in `L^p`, for
+any measure. No measurability of `X` is needed: `exp (c X) = exp (p c X) ^ (1 / p)` is a.e.
+strongly measurable because `exp (p c X)` is integrable. -/
+lemma memLp_exp_mul_of_integrable_exp_mul
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ} {p c : ℝ} (hp : 0 < p)
+    (hi : Integrable (fun ω => Real.exp ((p * c) * X ω)) μ) :
+    MemLp (fun ω => Real.exp (c * X ω)) (ENNReal.ofReal p) μ := by
+  have hm : AEStronglyMeasurable (fun ω => Real.exp (c * X ω)) μ := by
+    refine (hi.aestronglyMeasurable.aemeasurable.pow_const p⁻¹).aestronglyMeasurable.congr
+      (.of_forall fun ω => ?_)
+    simp only [← Real.exp_mul]
+    congr 1
+    field_simp
+  refine (integrable_norm_rpow_iff hm (by simpa using hp) ENNReal.ofReal_ne_top).1 ?_
+  convert hi using 1
+  funext ω
+  rw [ENNReal.toReal_ofReal hp.le, Real.norm_of_nonneg (Real.exp_pos _).le,
+    ← Real.exp_mul]
+  congr 1
+  ring
+
+end ProbabilityTheory

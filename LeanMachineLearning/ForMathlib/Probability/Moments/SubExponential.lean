@@ -6,7 +6,7 @@ Authors: Rémy Degenne
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
-public import LeanMachineLearning.ForMathlib.Probability.Moments.MemLpExp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Probability.Moments.MGFAnalytic
 
@@ -147,7 +147,7 @@ lemma ae_forall_memLp_exp_mul (h : HasSubexponentialMGF X V b κ ν) (p : ℝ≥
     continuous_exp.comp_aestronglyMeasurable (hm.const_mul t)
   by_cases hp : p = 0
   · simp [hp, hmeas]
-  simpa using memLp_exp_mul_of_integrable_exp_mul hm
+  simpa using memLp_exp_mul_of_integrable_exp_mul
     (p := p) (c := t) (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hp)) (hi (p * t) ht)
 
 lemma memLp_exp_mul (h : HasSubexponentialMGF X V b κ ν) {t : ℝ} (p : ℝ≥0)
@@ -157,7 +157,7 @@ lemma memLp_exp_mul (h : HasSubexponentialMGF X V b κ ν) {t : ℝ} (p : ℝ≥
     continuous_exp.comp_aestronglyMeasurable (h.aestronglyMeasurable.const_mul t)
   by_cases hp0 : p = 0
   · simp [hp0, hmeas]
-  simpa using memLp_exp_mul_of_integrable_exp_mul h.aestronglyMeasurable
+  simpa using memLp_exp_mul_of_integrable_exp_mul
     (p := p) (c := t) (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hp0)) (h.integrable_exp_mul (p * t) ht)
 
 lemma cgf_le (h : HasSubexponentialMGF X V b κ ν) (hV : 0 ≤ V) :

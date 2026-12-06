@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.FrobeniusBounds
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaCavity
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
 
 /-!
 # The interpolation behind the contraction (Talagrand, existence part of Theorem 1.12.2)

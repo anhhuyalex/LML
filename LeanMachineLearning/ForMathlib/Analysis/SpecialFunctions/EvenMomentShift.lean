@@ -16,7 +16,7 @@ order `s⁻ᵏ`, for any positive normalized linear expectation (on functions on
 universe) and `s ≥ 1`. -/
 theorem positive_linear_even_moment_add_le {α : Type*} (E : (α → ℝ) →ₗ[ℝ] ℝ)
     (hmono : ∀ f g, (∀ x, f x ≤ g x) → E f ≤ E g)
-    (hone : E (fun _ => 1) = 1) (f : α → ℝ) (k : ℕ) (hk : 1 ≤ k)
+    (hone : E (fun _ => 1) = 1) (f : α → ℝ) (k : ℕ)
     (s C L δ : ℝ) (hs : 1 ≤ s) (hL : 0 ≤ L)
     (hf : E (fun x => f x ^ (2 * k)) ≤ C / s ^ k)
     (hδ : |δ| ≤ L / s) :

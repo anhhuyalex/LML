@@ -25,7 +25,7 @@ Sections~\ref{sec:sg:serieslaw}--\ref{sec:sg:gt}, with the Lean files
 \texttt{ForMathlib/Analysis/Subadditive.lean}, \texttt{ForMathlib/Probability/Moments/GaussianSeriesLaw.lean},
 \texttt{SpinGlasses/Gaussian/GaussianComparison.lean} and \texttt{SpinGlasses/Panchenko/Foundations/GuerraToninelli.lean}. The Gaussian
 concentration inequality (Theorem~1.2 and Eq.~(1.42)) is Section~\ref{sec:sg:fe-conc}, with the Lean files
-\texttt{ForMathlib/Probability/Moments/SubGaussianSymmetrization.lean} and \texttt{SpinGlasses/Panchenko/Foundations/Concentration.lean}.
+\texttt{ForMathlib/Probability/Moments/SubGaussian/Symmetrization.lean} and \texttt{SpinGlasses/Panchenko/Foundations/Concentration.lean}.
 Section~\ref{sec:sg:ass} starts Section~1.3 of the book: the cavity decomposition of the SK Hamiltonian and the
 Aizenman--Sims--Starr representation of the free energy increments, with the Lean files
 \texttt{ForMathlib/Probability/Moments/GaussianGram.lean}, \texttt{ForMathlib/Analysis/Cesaro.lean} and
@@ -1954,8 +1954,8 @@ and the cavity fields $z,y$ with covariances $2\beta^2a_NR$ and $\beta^2a_NR^2$ 
   \lean{MeasureTheory.integral_log_le_log_integral, SpinGlasses.integral_sum_mul_le,
         SpinGlasses.log_two_le_integral_log_sum_mul_two_cosh, SpinGlasses.integral_log_sum_mul_two_cosh_le,
         SpinGlasses.zero_le_integral_log_sum_mul_exp, SpinGlasses.integral_log_sum_mul_exp_le,
-        SpinGlasses.exp_le_exp_abs_mul, SpinGlasses.inv_exp_le_exp_abs_mul, SpinGlasses.two_cosh_le_exp_abs_mul,
-        SpinGlasses.inv_two_cosh_le_exp_abs_mul}
+        SpinGlasses.exp_le_exp_abs_mul, SpinGlasses.inv_exp_le_exp_abs_mul, Real.two_cosh_le_exp_abs_mul,
+        Real.inv_two_cosh_le_exp_abs_mul}
   \leanok
   \uses{lem:sg:absmoment, thm:sg:gibbs-truncation}
 Let $g_i$ be measurable and sub-Gaussian with parameter $v$ and $w$ a probability vector. Then
@@ -3188,14 +3188,14 @@ For counts $N:\mathbb N\to\mathbb N$ and points $X:\mathbb N\to\mathbb N\to S$, 
 
 \begin{lemma}[Poisson splitting (multinomial thinning)]\label{lem:sg:poisson-thinning}
   \lean{ProbabilityTheory.poisson_mul_multinomial_eq_prod_poisson,
-        ProbabilityTheory.multinomial_eq_card_words,
+        Nat.multinomial_eq_card_words,
         ProbabilityTheory.hasLaw_counts_poisson_thinning,
         ProbabilityTheory.iIndepFun_hasLaw_counts_poisson_thinning,
         ProbabilityTheory.hasLaw_map_prod_infinitePi,
         ProbabilityTheory.hasLaw_counts_poisson_thinning_of_hasLaw_prod,
-        ProbabilityTheory.multinomial_eq_card_words_zero,
+        Nat.multinomial_eq_card_words_zero,
         Nat.multinomial_spec,
-        ProbabilityTheory.count_ofFn_eq_sum,
+        List.count_ofFn_eq_sum,
         ProbabilityTheory.measure_pi_counts_eq,
         ProbabilityTheory.measurable_categoryCounts,
         ProbabilityTheory.map_counts_prod_infinitePi,
@@ -3222,8 +3222,8 @@ Hence the count vector has law $\bigotimes_i\mathrm{Po}(rp_i)$, and independence
         ProbabilityTheory.iIndepFun.ae_tendsto_sum_range_poissonMeasure_atTop,
         ProbabilityTheory.hasSum_natCast_poissonMeasure,
         ProbabilityTheory.integrable_natCast_poissonMeasure,
-        ProbabilityTheory.summable_of_summable_natCast,
-        ProbabilityTheory.measure_finset_eq_sum_singleton,
+        Summable.of_natCast,
+        MeasureTheory.sum_measure_singleton,
         ProbabilityTheory.measure_Iic_eq_sum_singleton,
         ProbabilityTheory.poissonMeasure_zero,
         ProbabilityTheory.HasLaw.ae_eq_zero_of_poisson_zero,

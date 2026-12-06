@@ -111,7 +111,7 @@ theorem sk_cavity_dev_even_moment_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
     _ = _ := by ring
 
 /-- A change of centering by `L / (N+1)` preserves the even-moment scale. -/
-theorem sk_cavity_dev_even_moment_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k : ℕ) (hk : 1 ≤ k)
+theorem sk_cavity_dev_even_moment_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k : ℕ)
     (L : ℝ) (hL : 0 ≤ L) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
       (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
@@ -148,7 +148,7 @@ theorem sk_cavity_dev_even_moment_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
   have hE1 : E (fun _ => 1) = 1 := sk_replica_avg_const N n β h ν (fun _ => rfl) 1
   have hf : E (fun σ => f σ ^ (2 * k)) ≤ C / ((N : ℝ) + 1) ^ k :=
     hbound β h q hfix hb N x y hxy
-  have ht := positive_linear_even_moment_add_le E hm hE1 f k hk ((N : ℝ) + 1) C L (q - q')
+  have ht := positive_linear_even_moment_add_le E hm hE1 f k ((N : ℝ) + 1) C L (q - q')
     (by exact le_add_of_nonneg_left (Nat.cast_nonneg N)) hL hf hshift
   convert ht using 1
   change ν _ = ν _
@@ -187,7 +187,7 @@ theorem sk_cavity_prod_sq_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k
       rw [sq_abs] at this
       linarith
     exact (integral_integral_sk_replica_mono N n β h hpt).trans_eq (by simp)
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_dev_even_moment_shift_le β₀ hβ₀ k (Nat.pos_of_ne_zero hk) L hL
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_dev_even_moment_shift_le β₀ hβ₀ k L hL
   refine ⟨M ^ 2 * k * C + 1, by positivity, ?_⟩
   intro β h q q' hfix hb N n x y hxy hshift W hW
   let D : Fin k → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun j σ =>

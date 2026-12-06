@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Tilted
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Integral.Prod
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 
 /-!
 # Exponential tilts of counting measure on a finite space
@@ -51,18 +52,6 @@ theorem integral_count_tilted (f g : α → ℝ) :
       ∑ a, Real.exp (f a) / (∑ b, Real.exp (f b)) * g a :=
   integral_count_tilted_smul f g
 
-omit [Fintype α] [MeasurableSingletonClass α] in
-/-- **Equivariance of tilted averages:** a measure preserving measurable equivalence transports
-both the exponent and the observable. -/
-theorem integral_tilted_comp_measurePreserving_equiv {β E : Type*} [MeasurableSpace β]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α} {ν : Measure β} (e : α ≃ᵐ β)
-    (he : MeasurePreserving e μ ν) (f : β → ℝ) (g : β → E) :
-    ∫ b, g b ∂(ν.tilted f) = ∫ a, g (e a) ∂(μ.tilted fun a => f (e a)) := by
-  have hZ : ∫ a, Real.exp (f (e a)) ∂μ = ∫ b, Real.exp (f b) ∂ν :=
-    he.integral_comp' (g := fun b => Real.exp (f b))
-  rw [integral_tilted, integral_tilted, hZ]
-  exact (he.integral_comp' (g := fun b => (Real.exp (f b) / ∫ b, Real.exp (f b) ∂ν) • g b)).symm
-
 omit [Fintype α] in
 /-- **Equivariance of finite Gibbs averages.**  Reindexing a finite configuration space along an
 equivalence transports both the energy and the observable.  This packages the algebra needed to
@@ -77,7 +66,7 @@ theorem integral_count_tilted_equiv {β E : Type*} [Finite α] [Finite β] [Meas
     { toEquiv := e
       measurable_toFun := measurable_of_finite _
       measurable_invFun := measurable_of_finite _ }
-  exact integral_tilted_comp_measurePreserving_equiv ψ (measurePreserving_count_equiv e) f g
+  exact (MeasurePreserving.integral_tilted_comp (e := ψ) (measurePreserving_count_equiv e) f g).symm
 
 /-- **Disintegrating a finite Gibbs average over a finite fibre.**  If the energy on
 `α × ε` is `A a + B a e`, its Gibbs average is the quotient of the corresponding fibrewise

@@ -389,7 +389,7 @@ private theorem gaussianPDFReal_zero_mul_integrable {v : ℝ≥0} (hv : v ≠ 0)
     (by positivity)).const_mul ((Real.sqrt (2 * Real.pi * v))⁻¹ / v)
   refine hi.congr (ae_of_all _ fun x => ?_)
   simp only [gaussianPDFReal_def, sub_zero, div_eq_mul_inv]
-  ring
+  ring_nf
 
 /-- The derivative in the location of a Gaussian density integral. The bounded observable
 may be only almost everywhere strongly measurable. -/

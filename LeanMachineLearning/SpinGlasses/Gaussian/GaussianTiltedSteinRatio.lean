@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSteinRatio
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProdFactorization
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 
 /-!

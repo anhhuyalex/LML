@@ -1001,6 +1001,7 @@ theorem sum_hopfieldCavityMainTerm_sub_eq {R : Type*} [Fintype R] [LinearOrder R
   simp only [mul_add, Finset.sum_add_distrib, ← Finset.mul_sum]
   ring
 
+omit [Nonempty α] in
 /-- **Joint continuity of the cavity average** in `(t, z)`: the energy and the observable are
 continuous in `(t, z)` (`√` is continuous on `ℝ`). -/
 theorem continuous_integral_pi_hopfieldCavityPath {R : Type*} [Fintype R] (A : α → ℝ)

@@ -168,7 +168,7 @@ For the last item: for every $F$ and $m$ with $\int\varphi(F-m)^2\le C\|\varphi\
 $\varphi\in V^*$, the Cauchy--Schwarz inequality and duality give $\|\int f(F-m)\|^2\le C\int f^2$; here
 $\varphi\circ F$ is $A\|\varphi\|$-Lipschitz, so the moment bound with $k=1$ gives $C=32A^2/\kappa$.
 
-Formalized in \texttt{ForMathlib/Probability/Moments/LogConcaveConcentration.lean}.
+Formalized in \texttt{ForMathlib/Probability/Moments/LogConcave/Concentration.lean}.
 \end{proof}
 
 \begin{lemma}[Moments from an exponential moment]\label{lem:sg-tal:st-exp-moment}
@@ -282,9 +282,9 @@ $e^{-\kappa\|\sigma\|^2/2}$.
 
 \begin{lemma}[Replica averages under a confined energy]\label{lem:sg-tal:st-confined}
   \lean{MeasureTheory.integrable_pi_mul_exp_of_confining,
-        MeasureTheory.exp_sum_le_prod_of_confining,
-        MeasureTheory.one_add_norm_pow_le_prod,
-        MeasureTheory.abs_sum_le_mul_prod_one_add_norm_pow,
+        exp_sum_le_prod_of_confining,
+        one_add_norm_pow_le_prod,
+        abs_sum_le_mul_prod_one_add_norm_pow,
         MeasureTheory.integrable_exp_of_confining,
         MeasureTheory.integrable_pi_tilted_of_confining,
         MeasureTheory.hasDerivAt_integral_pi_tilted_of_confining,
@@ -292,9 +292,9 @@ $e^{-\kappa\|\sigma\|^2/2}$.
         MeasureTheory.integral_pi_cov_sum_eq_sum_sub_fresh_of_integrable,
         MeasureTheory.replicaDiff_eq_integral_of_integrable,
         integrable_one_add_norm_pow_mul_exp,
-        MeasureTheory.abs_comp_eval_le_prod,
-        MeasureTheory.abs_mul_le_mul_prod_one_add_norm_pow,
-        MeasureTheory.abs_mul_exp_sum_le_of_confining,
+        abs_comp_eval_le_prod,
+        abs_mul_le_mul_prod_one_add_norm_pow,
+        abs_mul_exp_sum_le_of_confining,
         MeasureTheory.memLp_of_poly_bound_of_confining,
         MeasureTheory.memLp_pi_tilted_of_confining}
   \leanok
@@ -334,7 +334,7 @@ sign with this domination. The last identity is the independence of the further 
   \lean{MeasureTheory.memLp_mul_of_forall_memLp,
         MeasureTheory.replicaDiffWith_replicaDiff_eq_of_memLp,
         MeasureTheory.exists_integral_one_add_norm_pow_tilted_le,
-        MeasureTheory.abs_comp_some_le_prod,
+        abs_comp_some_le_prod,
         MeasureTheory.integrable_replicaDiff_term_of_confining,
         MeasureTheory.replicaDiff_add_of_confining,
         MeasureTheory.replicaDiff_finsetSum_of_confining,
@@ -378,7 +378,7 @@ $\lambda(B_1)e^{-c}$, split $(1+\|x\|)^ke^{e(x)}$ at radius $T=2+2B/\kappa+c/\ka
 $e^{-c}\int(1+\|x\|)^ke^{-\kappa\|x\|^2/4}\,d\lambda$. (3) Factor the replica product of $(1+\|\sigma^\ell\|)^N$.
 (4) Differentiate each of the $|R|+1$ terms of $\mathrm{replicaDiff}$ via Lemma~\ref{lem:sg-tal:st-confined} and
 combine the resulting replica differences via (1). Formalized in
-\texttt{ForMathlib/Probability/GibbsReplicaConfined.lean} and \texttt{GibbsReplicaConfinedPair.lean}.
+\texttt{ForMathlib/Probability/Gibbs/ReplicaConfined.lean} and \texttt{Gibbs/ReplicaConfinedPair.lean}.
 \end{proof}
 
 \section{The model and its moment bounds (Talagrand Section~3.1)}\label{sec:sg-tal:st-model}
@@ -1453,7 +1453,7 @@ product of the functions $\psi_l,\psi_l',\psi_l'',u',u''$ evaluated at the repli
 
 \emph{Step 3 (bound).} Each product is at most $B^{n+2}$; view every average inside the system of $n+2$
 replicas and count the terms.
-The derivative is formalized in \texttt{GibbsReplicaConfinedStein}, and the bound in the file of the same
+The derivative is formalized in \texttt{Gibbs/ReplicaConfinedStein}, and the bound in the file of the same
 name with suffix \texttt{Bound}.
 \end{proof}
 
@@ -1604,7 +1604,7 @@ $\mathbb E\langle\mathbf 1_{\{X\ge K_0\}}\rangle\le\delta^4$ ($K_0,C_X,\delta,A\
   \leanok
 Split $F X\le K_0 F+F(X\mathbf 1_{\{X\ge K_0\}})$ and apply Cauchy--Schwarz twice, first to
 $F$ and $X\mathbf 1_{\{X\ge K_0\}}$, then to $X^2$ and $\mathbf 1_{\{X\ge K_0\}}$.
-Formalized in \texttt{SecondMoment}.
+Formalized in \texttt{ForMathlib/MeasureTheory/Integral/CauchySchwarz.lean}.
 \end{proof}
 
 \begin{lemma}[Exponential moments and overlap tails along $\nu_{t,v}$]\label{lem:sg-tal:st-aux-tails}
@@ -4100,15 +4100,17 @@ Take $L=\max(3,T(1)^{-2})$.
         ProbabilityTheory.neg_integral_id_mul_le_sqrt}
   \leanok
 \talsource{Lemma~3.3.9}
-Let $\mu$ be a finite measure on $\mathbb R$ with a finite second moment.
+Let $\mu$ be a measure on $\mathbb R$ with a finite second moment.
 \begin{enumerate}
-\item $b\mapsto\int\min(z-b,0)^2\,d\mu(z)$ is continuous.
+\item If $\mu$ is finite, $b\mapsto\int\min(z-b,0)^2\,d\mu(z)$ is continuous.
 \item If $\mu$ is symmetric, $\int\min(z,0)^2\,d\mu=\tfrac12\int z^2\,d\mu$; for the standard Gaussian the value
 is $\tfrac12$.
-\item For $V\ge0$ in $L^2(\mu)$,
-$-\int zV(z)\,d\mu\le\bigl(\int\min(z,0)^2d\mu\cdot\int V^2d\mu\bigr)^{1/2}$
-(here $\mu$ need not be finite).
+\item For $V\in L^2(\mu)$ with $V\ge0$ $\mu$-almost everywhere,
+$-\int zV(z)\,d\mu\le\bigl(\int\min(z,0)^2d\mu\cdot\int V^2d\mu\bigr)^{1/2}$.
 \end{enumerate}
+Items (1)--(3) hold for any such measure and are formalized in
+\texttt{ForMathlib/Probability/Moments/NegativePart.lean}; only the Gaussian value in (2) uses the
+Gaussian law.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -4838,7 +4840,7 @@ $E+u(S)$. Both normalizers are positive, and the definition of the tilt gives
 \]
 Take logarithms. Splitting off the last row preserves the product law.
 Fubini then gives the quenched identity.
-Formalized in \texttt{GibbsLogPartitionConfined} and \texttt{FreeEnergyIncrement}.
+Formalized in \texttt{Gibbs/LogPartitionConfined} and \texttt{FreeEnergyIncrement}.
 \end{proof}
 
 \begin{remark}[Hypotheses and normalization of the increment]
@@ -4911,7 +4913,7 @@ and in $\xi$. Differentiating the tilted numerator yields the single-replica
 $u''+(u')^2$ term. Differentiating the normalization yields the term with two
 conditionally independent replicas. The mixed terms vanish by $X\cdot Y=0$.
 The integration in $\xi$ contributes the $-c^2$ to the diagonal coefficient.
-Formalized in \texttt{GibbsLogPartitionConfined}.
+Formalized in \texttt{Gibbs/LogPartitionConfined}.
 \end{proof}
 
 \begin{remark}[Hypotheses of the log-partition step]
@@ -6112,7 +6114,7 @@ c(t)=\bigl(q(t)-q(\beta)\bigr)Y-\bigl(q(\alpha)-q(t)\bigr)U
 \begin{lemma}[Variance from a double integral]
   \label{lem:sg-tal:st-evariance-density-bound}
   \lean{ProbabilityTheory.evariance_withDensity_le_lintegral_of_lintegral_lintegral_le,
-    ProbabilityTheory.lintegral_withDensity_inv_mul_eq}
+    MeasureTheory.lintegral_withDensity_const_mul}
   \leanok
 \talsource{Proof of Eq.~(3.158)}
 Let $\nu$ be an s-finite measure, $Q\colon\Omega\to[0,\infty]$ measurable, and

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
 # Product and comparison identities for `Real.sinh` and `Real.cosh`
@@ -16,8 +17,9 @@ public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 * `Real.abs_sinh_le_cosh`: `|sinh x| ≤ cosh x`.
 * `Real.abs_sinh_mul_sinh_le_cosh_mul_cosh`: `|sinh x * sinh y| ≤ cosh x * cosh y`.
 * `Real.cosh_le_exp_abs`: `cosh x ≤ exp |x|`.
-* `two_cosh_le_exp_abs_mul`: `2 cosh x ≤ 2 exp |x|`.
-* `inv_two_cosh_le_exp_abs_mul`: `(2 cosh x)⁻¹ ≤ exp |x|`.
+* `Real.one_add_sq_div_two_le_cosh`: `1 + x² / 2 ≤ cosh x`.
+* `Real.two_cosh_le_exp_abs_mul`: `2 cosh x ≤ 2 exp |x|`.
+* `Real.inv_two_cosh_le_exp_abs_mul`: `(2 cosh x)⁻¹ ≤ exp |x|`.
 -/
 
 @[expose] public section
@@ -130,13 +132,16 @@ theorem abs_exp_sub_exp_le_of_abs_le {u v M : ℝ} (hu : |u| ≤ M) (hv : |v| �
     have := key h (le_trans (le_abs_self v) hv)
     linarith
 
-end Real
-
-namespace SpinGlasses
+/-- `1 + x² / 2 ≤ cosh x`. -/
+theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ Real.cosh x := by
+  have h := sum_le_hasSum (Finset.range 2)
+    (fun n _ => div_nonneg ((even_two_mul n).pow_nonneg x) (Nat.cast_nonneg _))
+    (Real.hasSum_cosh x)
+  simpa [Finset.sum_range_succ, Nat.factorial] using h
 
 /-- Twice the hyperbolic cosine is bounded by twice the exponential of the absolute value. -/
 theorem two_cosh_le_exp_abs_mul (x : ℝ) : 2 * Real.cosh x ≤ 2 * Real.exp |x| :=
-  mul_le_mul_of_nonneg_left (Real.cosh_le_exp_abs x) (by norm_num)
+  mul_le_mul_of_nonneg_left (cosh_le_exp_abs x) (by norm_num)
 
 /-- The reciprocal of twice the hyperbolic cosine is bounded by `exp |x|`. -/
 theorem inv_two_cosh_le_exp_abs_mul (x : ℝ) :
@@ -148,4 +153,4 @@ theorem inv_two_cosh_le_exp_abs_mul (x : ℝ) :
     (2 * Real.cosh x)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
     _ ≤ _ := h2
 
-end SpinGlasses
+end Real

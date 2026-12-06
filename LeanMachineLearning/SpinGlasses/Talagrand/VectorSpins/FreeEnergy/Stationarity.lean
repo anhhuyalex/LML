@@ -151,8 +151,7 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy_rho (μ : Measure α) [IsProbabili
     continuous_gibbs_ratio_linear (μ := μ) (K := D ⊕ Unit) (X := Sum.elim Xf Xs)
       (D := D0) (Eb := Eb) R (fun _ _ => rfl) hD0m hXall hY hB0 hM hD0b hXallb hYb
   have hRb : ∀ (Y : α → ℝ) (M : ℝ), (∀ a, |Y a| ≤ M) → ∀ z, |R Y z| ≤ M := fun Y M hYb z =>
-    abs_gibbs_ratio_le (μ := μ) (K := D ⊕ Unit) (X := Sum.elim Xf Xs) (D := D0)
-      (Eb := Eb) hD0m hXall hD0b hXallb hYb z
+    abs_gibbs_ratio_le (μ := μ) (K := D ⊕ Unit) (X := Sum.elim Xf Xs) (D := D0) hYb z
   have hRz : ∀ (Y : α → ℝ) ω, R Y (zt ω) = ∫ a, Y a ∂(μ.tilted (fun a => β * ∑ w, X w ω * ξ a w +
       β ^ 2 / 2 * ∑ w, ∑ w', ξ a w * ξ a w' * (ρ w w' + s₀ * E w w' - q w w'))) := by
     intro Y ω
@@ -359,8 +358,7 @@ theorem hasDerivAt_skVectorSegment (μ : Measure α) [IsProbabilityMeasure μ]
     continuous_gibbs_ratio_linear (μ := μ) (K := (D ⊕ D) ⊕ Unit) (X := Sum.elim Xf Xs)
       (D := D0) (Eb := Eb) R (fun _ _ => rfl) hD0m hXall hY hB0 hM hD0b hXallb hYb
   have hRb : ∀ (Y : α → ℝ) (M : ℝ), (∀ a, |Y a| ≤ M) → ∀ z, |R Y z| ≤ M := fun Y M hYb z =>
-    abs_gibbs_ratio_le (μ := μ) (K := (D ⊕ D) ⊕ Unit) (X := Sum.elim Xf Xs) (D := D0)
-      (Eb := Eb) hD0m hXall hD0b hXallb hYb z
+    abs_gibbs_ratio_le (μ := μ) (K := (D ⊕ D) ⊕ Unit) (X := Sum.elim Xf Xs) (D := D0) hYb z
   have hRz : ∀ (Y : α → ℝ) ω, R Y (zt ω) =
       ∫ a, Y a ∂(μ.tilted (skVectorFieldExponent ξ β ρ
         (fun u v => t * q₁ u v + (1 - t) * q₀ u v)

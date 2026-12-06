@@ -254,7 +254,7 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
   obtain ⟨hop, hlow⟩ := hnot
   set rows : ι → EuclideanSpace ℝ κ := fun i =>
     WithLp.toLp 2 fun k => (((ζ (i, k) ω : ℤˣ) : ℤ) : ℝ) with hrows
-  have hgram := ProbabilityTheory.sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le rows
+  have hgram := sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le rows
     (by convert hop using 1; ring)
   set T : ℝ := N * (ξ ^ 2 * m ^ 4) / L - M * Real.log (1 + L * ρ / (ξ * m)) with hT
   have hTT : T ≤ N * (ξ ^ 2 * m ^ 4) / 3317760 -
@@ -353,7 +353,7 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_opNorm_le :
   have hI : ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) ≤
       Real.exp (β * T / 512) * Real.exp (-(β * T / 2048)) * (Real.pi / s) ^ (d₀ / 2) :=
     setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub hA hs0 (by positivity) c
-      (fun z _ => (Real.exp_pos _).le) fun z hz => by
+      fun z hz => by
       rw [← Real.exp_add, ← Real.exp_add]
       refine Real.exp_le_exp.2 ?_
       have hv : ‖z - c‖ ≤ ρ := by simpa [dist_eq_norm] using hAB hz

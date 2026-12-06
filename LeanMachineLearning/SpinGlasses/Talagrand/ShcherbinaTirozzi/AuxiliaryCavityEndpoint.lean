@@ -7,9 +7,9 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
-import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProdFactorization
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaNormalizedMarksEndpoint
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityMarked
 
 /-!

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProduct
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 
@@ -464,6 +464,24 @@ theorem replicaPairAverage_finset_sum {α R ι : Type*} [MeasurableSpace α] [Fi
   rw [abs_mul]
   exact mul_le_mul (hFb _) (abs_replicaPairCombination_le (hUb k hk) τ) (abs_nonneg _)
     ((abs_nonneg _).trans (hFb fun r => τ (some (some r))))
+
+/-- The pair average of a difference of bounded measurable kernels is the difference of the pair
+averages. -/
+theorem replicaPairAverage_sub {α R : Type*} [MeasurableSpace α]
+    [Fintype R] [LinearOrder R] (ν : Measure α) [IsProbabilityMeasure ν] {F : (R → α) → ℝ}
+    (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) {U₁ U₂ : α → α → ℝ}
+    (hU₁ : Measurable (Function.uncurry U₁)) (hU₂ : Measurable (Function.uncurry U₂)) {K : ℝ}
+    (hU₁b : ∀ a b, |U₁ a b| ≤ K) (hU₂b : ∀ a b, |U₂ a b| ≤ K) :
+    replicaPairAverage ν F (fun a b => U₁ a b - U₂ a b) =
+      replicaPairAverage ν F U₁ - replicaPairAverage ν F U₂ := by
+  have h := replicaPairAverage_finset_sum ν hF hFb (Finset.univ : Finset (Fin 2))
+    (U := ![U₁, fun a b => -U₂ a b]) (K := K)
+    (fun k _ => by fin_cases k; exacts [hU₁, hU₂.neg])
+    (fun k _ a b => by fin_cases k; exacts [hU₁b a b, by simpa using hU₂b a b])
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
+  have hn : replicaPairAverage ν F (fun a b => -U₂ a b) = -replicaPairAverage ν F U₂ := by
+    simpa using replicaPairAverage_const_mul ν F (-1) U₂
+  simpa only [hn, sub_eq_add_neg] using h
 
 end Bounds
 

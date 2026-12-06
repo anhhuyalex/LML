@@ -9,7 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDominatio
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FourthMoment
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaComparison
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignQuadraticTruncatedMean
 

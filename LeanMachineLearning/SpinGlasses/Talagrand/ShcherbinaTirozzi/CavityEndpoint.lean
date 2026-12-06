@@ -10,8 +10,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProdFactorization
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEquivariance
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 
 /-!

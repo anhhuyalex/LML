@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
-public import LeanMachineLearning.ForMathlib.Probability.GibbsIBPPotential
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 
 /-!

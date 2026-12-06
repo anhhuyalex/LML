@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedSteinBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
 import Mathlib.Analysis.Calculus.FDeriv.Extend
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaNormalizedMarksSecondDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksSecondDerivative
 
 /-!
 # The right derivative of a Gaussian Gibbs path with normalized marks

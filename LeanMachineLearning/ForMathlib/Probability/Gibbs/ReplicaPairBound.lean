@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProduct
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -15,6 +15,9 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 
 A bounded multiplier of a covariance kernel contributes a mixed pair moment and a first-moment
 correction. The finite-sum estimate counts the ordered pairs in a replica derivative.
+`abs_integral_replicaPairAverage_tilted_mul_le` combines both with Hölder's inequality: an
+environment-averaged pair average whose kernel is a distance-dominated factor times a bounded
+factor is bounded by a Hölder product of moments plus a first-moment error.
 -/
 
 @[expose] public section
@@ -448,5 +451,134 @@ theorem abs_integral_replica_groups_le
     integral_finsetSum _ fun j hj => hAi i j (Finset.ne_of_mem_erase hj).symm
   simp_rw [eqAx]
   exact Finset.abs_replica_groups_le _ _ _ _ ha0 hA hB hC hD
+
+/-- **Hölder bound for an environment-averaged pair average.** Let the kernel be
+`C a b * W ω a b` with `|W| ≤ K` and `|C a b| ≤ d a b + ε` for a bounded nonnegative "distance"
+`d`. For a bounded observable `F` of the replicas and conjugate exponents `p`, `q`,
+`|𝔼 ⟨F · pd(C W)⟩| ≤ 2 n² K ((𝔼⟨|F|^p⟩)^{1/p} (𝔼⟨d^q⟩)^{1/q} + ε 𝔼⟨|F|⟩)`, where `d` is
+averaged over two replicas. -/
+theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [MeasurableSpace α]
+    [MeasurableSpace Ω] [Fintype R] [LinearOrder R] {μ : Measure α} [IsFiniteMeasure μ]
+    {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {F : (R → α) → ℝ} (hF : Measurable F) {B : ℝ} (hFb : ∀ σ, |F σ| ≤ B)
+    {C : α → α → ℝ} (hC : Measurable (Function.uncurry C)) {W : Ω → α → α → ℝ}
+    (hW : Measurable fun p : Ω × (α × α) => W p.1 p.2.1 p.2.2) {K : ℝ}
+    (hWb : ∀ ω a b, |W ω a b| ≤ K) {d : α → α → ℝ} (hd : Measurable (Function.uncurry d))
+    (hd0 : ∀ a b, 0 ≤ d a b) {L : ℝ} (hdL : ∀ a b, d a b ≤ L) {ε : ℝ} (hε : 0 ≤ ε)
+    (hCd : ∀ a b, |C a b| ≤ d a b + ε) (hK : 0 ≤ K) {p q : ℝ} (hpq : p.HolderConjugate q) :
+    |∫ ω, replicaPairAverage (μ.tilted (E ω)) F (fun a b => C a b * W ω a b) ∂P| ≤
+      2 * (Fintype.card R : ℝ) ^ 2 * K *
+        ((∫ ω, ∫ σ, |F σ| ^ p ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P) ^ (1 / p) *
+          (∫ ω, ∫ τ : Fin 2 → α, d (τ 0) (τ 1) ^ q
+            ∂(Measure.pi fun _ : Fin 2 => μ.tilted (E ω)) ∂P) ^ (1 / q) +
+          ε * ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P) := by
+  set ν : Ω → Measure α := fun ω => μ.tilted (E ω) with hν
+  set e : R → Option (Option R) := fun r => some (some r) with he_def
+  have he : Function.Injective e := (Option.some_injective _).comp (Option.some_injective R)
+  have hp := hpq.pos
+  have hq := hpq.symm.pos
+  have hpair (i j : Option (Option R)) :
+      Measurable fun z : Ω × (Option (Option R) → α) => (z.2 i, z.2 j) :=
+    ((measurable_pi_apply i).comp measurable_snd).prodMk
+      ((measurable_pi_apply j).comp measurable_snd)
+  have hFe : Measurable fun z : Ω × (Option (Option R) → α) => F (fun r => z.2 (e r)) :=
+    hF.comp (measurable_pi_iff.2 fun r => (measurable_pi_apply (e r)).comp measurable_snd)
+  have hG (i j : Option (Option R)) : Measurable fun z : Ω × (Option (Option R) → α) =>
+      F (fun r => z.2 (e r)) * (C (z.2 i) (z.2 j) * W z.1 (z.2 i) (z.2 j)) :=
+    hFe.mul ((hC.comp (hpair i j)).mul (hW.comp (measurable_fst.prodMk (hpair i j))))
+  have hGb (i j : Option (Option R)) (ω : Ω) (τ : Option (Option R) → α) :
+      |F (fun r => τ (e r)) * (C (τ i) (τ j) * W ω (τ i) (τ j))| ≤ B * ((L + ε) * K) := by
+    rw [abs_mul, abs_mul]
+    have hCb : |C (τ i) (τ j)| ≤ L + ε := (hCd _ _).trans (add_le_add (hdL _ _) le_rfl)
+    exact mul_le_mul (hFb _) (mul_le_mul hCb (hWb _ _ _) (abs_nonneg _)
+      ((abs_nonneg _).trans hCb)) (by positivity) ((abs_nonneg _).trans (hFb fun r => τ (e r)))
+  have h_in (i j : Option (Option R)) (ω : Ω) : Integrable (fun τ : Option (Option R) → α =>
+      F (fun r => τ (some (some r))) * (C (τ i) (τ j) * W ω (τ i) (τ j)))
+      (Measure.pi fun _ => ν ω) := by
+    have := hprob ω
+    have hGs : Measurable fun τ : Option (Option R) → α =>
+        F (fun r => τ (some (some r))) * (C (τ i) (τ j) * W ω (τ i) (τ j)) :=
+      (hG i j).comp (f := fun τ : Option (Option R) → α => (ω, τ))
+        (measurable_const.prodMk measurable_id)
+    exact integrable_of_measurable_bound hGs (hGb i j ω)
+  have h_out (i j : Option (Option R)) : Integrable (fun ω => ∫ τ : Option (Option R) → α,
+      F (fun r => τ (some (some r))) * (C (τ i) (τ j) * W ω (τ i) (τ j))
+        ∂(Measure.pi fun _ => ν ω)) P :=
+    integrable_integral_pi_tilted hE hprob (hG i j) (hGb i j)
+  have hcomb := integral_replicaPairAverage_eq_combination P ν F
+    (fun ω a b => C a b * W ω a b) h_in h_out
+  dsimp only at hcomb
+  rw [hcomb]
+  -- the moments
+  have hFabs : Measurable fun z : Ω × (R → α) => |F z.2| :=
+    continuous_abs.measurable.comp (hF.comp measurable_snd)
+  have hfi : ∀ᵐ ω ∂P, Integrable F (Measure.pi fun _ : R => ν ω) := ae_of_all _ fun ω => by
+    have := hprob ω
+    exact integrable_of_measurable_bound hF hFb
+  have hf₁ : Integrable (fun ω => ∫ a, |F a| ∂(Measure.pi fun _ : R => ν ω)) P :=
+    integrable_integral_pi_tilted hE hprob (G := fun _ a => |F a|) hFabs
+      fun _ a => by rw [abs_abs]; exact hFb a
+  have hfp_mem : ∀ᵐ ω ∂P, MemLp F (ENNReal.ofReal p) (Measure.pi fun _ : R => ν ω) :=
+    ae_of_all _ fun ω => by
+      have := hprob ω
+      exact MemLp.of_bound hF.aestronglyMeasurable B (ae_of_all _ fun σ => by
+        simpa only [Real.norm_eq_abs] using hFb σ)
+  have hfp_int : Integrable (fun ω => ∫ a, |F a| ^ p ∂(Measure.pi fun _ : R => ν ω)) P :=
+    integrable_integral_pi_tilted hE hprob (G := fun _ a => |F a| ^ p) (hFabs.pow_const p)
+      fun _ a => by
+        rw [abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
+        exact Real.rpow_le_rpow (abs_nonneg _) (hFb a) hp.le
+  have hd2 : Measurable fun z : Ω × (Fin 2 → α) => d (z.2 0) (z.2 1) :=
+    hd.comp (f := fun z : Ω × (Fin 2 → α) => (z.2 0, z.2 1))
+      (((measurable_pi_apply 0).comp measurable_snd).prodMk
+      ((measurable_pi_apply 1).comp measurable_snd))
+  have hdq_mem : ∀ᵐ ω ∂P, MemLp (fun τ : Fin 2 → α => d (τ 0) (τ 1)) (ENNReal.ofReal q)
+      (Measure.pi fun _ : Fin 2 => ν ω) := ae_of_all _ fun ω => by
+    have := hprob ω
+    have hdm : Measurable fun τ : Fin 2 → α => d (τ 0) (τ 1) :=
+      hd.comp (f := fun τ : Fin 2 → α => (τ 0, τ 1))
+        ((measurable_pi_apply 0).prodMk (measurable_pi_apply 1))
+    exact MemLp.of_bound hdm.aestronglyMeasurable L (ae_of_all _ fun τ => by
+        rw [Real.norm_eq_abs, abs_of_nonneg (hd0 _ _)]; exact hdL _ _)
+  have hdq_int : Integrable (fun ω => ∫ τ : Fin 2 → α, d (τ 0) (τ 1) ^ q
+      ∂(Measure.pi fun _ : Fin 2 => ν ω)) P :=
+    integrable_integral_pi_tilted hE hprob (G := fun _ τ => d (τ 0) (τ 1) ^ q) (hd2.pow_const q)
+      fun _ τ => by
+        rw [abs_of_nonneg (Real.rpow_nonneg (hd0 _ _) _)]
+        exact Real.rpow_le_rpow (hd0 _ _) (hdL _ _) hq.le
+  -- one pair term
+  have hT (i j : Option (Option R)) (hij : i ≠ j) :
+      |∫ ω, ∫ τ : Option (Option R) → α, F (fun r => τ (some (some r))) *
+          (C (τ i) (τ j) * W ω (τ i) (τ j)) ∂(Measure.pi fun _ => ν ω) ∂P| ≤
+        K * ((∫ ω, ∫ σ, |F σ| ^ p ∂(Measure.pi fun _ : R => ν ω) ∂P) ^ (1 / p) *
+          (∫ ω, ∫ τ : Fin 2 → α, d (τ 0) (τ 1) ^ q
+            ∂(Measure.pi fun _ : Fin 2 => ν ω) ∂P) ^ (1 / q) +
+          ε * ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => ν ω) ∂P) := by
+    have hM : AEStronglyMeasurable (fun ω => ∫ σ : Option (Option R) → α,
+        |F (σ ∘ e)| * d (σ i) (σ j) ∂(Measure.pi fun _ => ν ω)) P :=
+      (integrable_integral_pi_tilted hE hprob
+        (G := fun (_ : Ω) (σ : Option (Option R) → α) => |F (σ ∘ e)| * d (σ i) (σ j))
+        ((continuous_abs.measurable.comp hFe).mul (hd.comp (hpair i j))) (M := B * L) fun _ σ => by
+          rw [abs_mul, abs_abs, abs_of_nonneg (hd0 _ _)]
+          exact mul_le_mul (hFb _) (hdL _ _) (hd0 _ _) ((abs_nonneg _).trans (hFb (σ ∘ e)))
+        ).aestronglyMeasurable
+    have hb := (integral_pi_pair_mul_bound P ν he i j (f := fun _ => F) hfi hf₁ hd hd0 hdL hε C
+      hCd (fun ω σ => W ω (σ i) (σ j)) (fun ω σ => hWb ω _ _) hM).2
+    have hh := integral_integral_pair_holder_prob P ν he hij (f := fun _ => F) hd0 hpq hfp_mem
+      hfp_int hdq_mem hdq_int
+    have heq : (∫ ω, ∫ τ : Option (Option R) → α, F (fun r => τ (some (some r))) *
+        (C (τ i) (τ j) * W ω (τ i) (τ j)) ∂(Measure.pi fun _ => ν ω) ∂P) =
+        ∫ ω, ∫ σ : Option (Option R) → α, F (σ ∘ e) * C (σ i) (σ j) * W ω (σ i) (σ j)
+          ∂(Measure.pi fun _ => ν ω) ∂P :=
+      integral_congr_ae (ae_of_all _ fun ω =>
+        integral_congr_ae (ae_of_all _ fun σ => (mul_assoc _ _ _).symm))
+    rw [heq]
+    exact hb.trans (mul_le_mul_of_nonneg_left (add_le_add hh le_rfl) hK)
+  refine (abs_replicaPairCombination_le_of_ne (U := fun i j : Option (Option R) =>
+    ∫ ω, ∫ τ : Option (Option R) → α, F (fun r => τ (some (some r))) *
+      (C (τ i) (τ j) * W ω (τ i) (τ j)) ∂(Measure.pi fun _ => ν ω) ∂P) id
+    fun i j hij => hT i j hij).trans_eq ?_
+  ring
 
 end MeasureTheory

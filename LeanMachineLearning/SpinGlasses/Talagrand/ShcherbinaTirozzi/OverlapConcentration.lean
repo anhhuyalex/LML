@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.TruncatedNorm
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcaveConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
 

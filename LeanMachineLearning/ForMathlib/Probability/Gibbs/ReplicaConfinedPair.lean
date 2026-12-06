@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfined
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaPairBridge
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
 
 /-!
 # Replica differences under a confined energy
@@ -47,7 +47,7 @@ theorem integrable_replicaDiff_term_of_confining {κ : ℝ} (hκ : 0 < κ) {e : 
     {n : ℕ} (hfb : ∀ x, |f x| ≤ L * (1 + ‖x‖) ^ n) (o : Option R) :
     Integrable (fun σ : Option R → E => F (fun j => σ (some j)) * f (σ o))
       (Measure.pi fun _ : Option R => μ.tilted e) :=
-  integrable_pi_tilted_of_confining hκ he hconf
+  integrable_pi_tilted_of_confining hκ he.aestronglyMeasurable hconf
     ((hF.comp (measurable_pi_iff.2 fun j => measurable_pi_apply (some j))).mul
       (hf.comp (measurable_pi_apply o))).aestronglyMeasurable
     (fun σ => abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_some_le_prod hFb σ)
@@ -93,10 +93,11 @@ theorem norm_integral_pi_tilted_le_of_confining {V : Type*} [NormedAddCommGroup 
     ‖∫ σ, Ψ σ ∂(Measure.pi fun _ : R => μ.tilted e)‖ ≤
       C * (∫ x, (1 + ‖x‖) ^ m ∂(μ.tilted e)) ^ Fintype.card R := by
   have : IsProbabilityMeasure (μ.tilted e) :=
-    isProbabilityMeasure_tilted (integrable_exp_of_confining (μ := μ) hκ he hconf)
+    isProbabilityMeasure_tilted
+      (integrable_exp_of_confining (μ := μ) hκ he.aestronglyMeasurable hconf)
   have hprod : Integrable (fun σ : R → E => ∏ i, (1 + ‖σ i‖) ^ m)
       (Measure.pi fun _ : R => μ.tilted e) :=
-    integrable_pi_tilted_of_confining hκ he hconf
+    integrable_pi_tilted_of_confining hκ he.aestronglyMeasurable hconf
       (Finset.measurable_prod _ fun i _ =>
         ((measurable_pi_apply i).norm.const_add 1).pow_const m).aestronglyMeasurable
       (C := 1) (m := m) fun σ => by
@@ -239,7 +240,8 @@ theorem hasDerivAt_replicaDiff_tilted_of_confining [LinearOrder R] {κ : ℝ} (h
   have ht : t ∈ s := mem_of_mem_nhds hs
   set ν := μ.tilted (e t) with hν
   have : IsProbabilityMeasure ν :=
-    isProbabilityMeasure_tilted (integrable_exp_of_confining (μ := μ) hκ (he t ht) (hconf t ht))
+    isProbabilityMeasure_tilted (integrable_exp_of_confining (μ := μ) hκ
+      (he t ht).aestronglyMeasurable (hconf t ht))
   have hL : 0 ≤ L := by simpa using (abs_nonneg _).trans (hhb t ht 0)
   set G : (Option R → E) → ℝ := fun σ => F fun j => σ (some j) with hG
   have hGm : Measurable G := hF.comp (measurable_pi_iff.2 fun j => measurable_pi_apply (some j))
@@ -282,9 +284,10 @@ theorem hasDerivAt_replicaDiff_tilted_of_confining [LinearOrder R] {κ : ℝ} (h
   refine hsum.congr_deriv ?_
   -- recognise the two replica differences
   have hpair := replicaDiffWith_replicaDiff_eq_of_memLp ν F hF (fun p =>
-      memLp_pi_tilted_of_confining hκ (he t ht) (hconf t ht) hF.aestronglyMeasurable hFb p)
-    (h t) (hh t ht) (fun p => memLp_of_poly_bound_of_confining hκ (he t ht) (hconf t ht)
-      (hh t ht).aestronglyMeasurable (hhb t ht) p) 1
+      memLp_pi_tilted_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
+        hF.aestronglyMeasurable hFb p)
+    (h t) (hh t ht) (fun p => memLp_of_poly_bound_of_confining hκ
+      (he t ht).aestronglyMeasurable (hconf t ht) (hh t ht).aestronglyMeasurable (hhb t ht) p) 1
   simp only [one_mul, mul_one] at hpair
   have hh2sq : ∀ x, |h t x ^ 2| ≤ L ^ 2 * (1 + ‖x‖) ^ (n * 2) := fun x => by
     rw [abs_pow, pow_mul, ← mul_pow]

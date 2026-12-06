@@ -7,12 +7,12 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedStein
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
 
 /-!
 # A covariance bound for the square-root path of confined Gibbs states
 
-The derivative along `v ↦ √v X + √(1 - v) Y` computed in `GibbsReplicaConfinedStein` is a sum of
+The derivative along `v ↦ √v X + √(1 - v) Y` computed in `Gibbs/ReplicaConfinedStein` is a sum of
 six groups of replica averages, each against one covariance
 `E[S'(σᵃ) S(σᵇ)] = (X(xᵃ) ⬝ᵥ X(xᵇ) - Y ⬝ᵥ Y - 1_{a = b} c²) / 2`.
 Here the derivative is bounded by a constant, which depends only on the number of replicas and on

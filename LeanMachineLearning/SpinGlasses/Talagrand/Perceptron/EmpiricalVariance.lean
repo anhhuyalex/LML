@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPath
-import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaSecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSecondMoment
 
 /-!
 # Empirical variance of `u'` along the `s`-interpolating path (Talagrand Section 2.4, Lemma 2.4.3)

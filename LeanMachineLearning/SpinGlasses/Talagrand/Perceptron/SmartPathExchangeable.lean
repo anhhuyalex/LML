@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathAssembly
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEquivariance
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 
 /-!
 # Exchangeable constraints on the smart path

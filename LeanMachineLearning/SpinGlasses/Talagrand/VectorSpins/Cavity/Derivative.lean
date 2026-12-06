@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaCavity
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!

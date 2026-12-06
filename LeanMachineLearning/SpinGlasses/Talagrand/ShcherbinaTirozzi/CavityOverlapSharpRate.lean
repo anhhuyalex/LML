@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
-import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEstimates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSAccuracy
 
@@ -514,7 +514,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_one_le_div_of_rs
       have hXi : Integrable X (Measure.pi fun _ : J => G s d) :=
         integrable_pi_tilted_of_confining hκpos
           (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r.toNNReal rBar s d.1
-            hum d.2.1 d.2.2).neg
+            hum d.2.1 d.2.2).neg.aestronglyMeasurable
           (fun x => by
             rw [zero_add]
             exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr' hs.1 hs.2 hu0

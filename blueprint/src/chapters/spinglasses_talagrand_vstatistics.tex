@@ -441,6 +441,34 @@ coordinates, twice a pair term $X\partial_kV\otimes X\partial_kV$. The one-repli
 $\sum_jc_j^2+c_2^2=1=q+(1-q)$; the pair terms give $(q-\sum_jc_j(x)c_j(y))=q-R^t(x,y)$.
 \end{proof}
 
+\begin{lemma}[Lemma~5.3.2, the bound (5.35)]\label{lem:sg-tal:vstat-cavity-derivative-bound}
+  \lean{SpinGlasses.abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_le,
+        MeasureTheory.abs_integral_replicaPairAverage_tilted_mul_le}
+  \leanok
+  \uses{lem:sg-tal:vstat-cavity-derivative}
+\talsource{Lemma~5.3.2, Eq.~(5.35)}
+Under the hypotheses of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}, let $p_1,p_2>1$ be conjugate
+exponents ($1/p_1+1/p_2=1$). Write $R_{1,2}$ for the overlap of all $N+1$ spins of two replicas and $|J|$
+for the number of removed constraints. Then
+\[
+  \Big|\frac{d}{ds}\nu_{t,s}(f)\Big|\le 4|\sin s\cos s|\,n^2|J|D^2\Big(
+  \nu_{t,s}(|f|^{p_1})^{1/p_1}\,\nu_{t,s}(|R_{1,2}-q|^{p_2})^{1/p_2}+\frac{1}{N+1}\nu_{t,s}(|f|)\Big).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Bound the identity of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}. Write its kernel as $C(x,y)W(x,y)$ with
+$C=q-R^t$ and $W=\sum_{k\in J}\partial_kV(\tilde S)\otimes\partial_kV(\tilde S)$, so $|W|\le|J|D^2$. Since
+$R^t-R_{1,2}=(t-1)\varepsilon\varepsilon'/(N+1)$, $|C|\le|R_{1,2}-q|+\frac1{N+1}$. Expanding the pair
+combination of $n+2$ replicas gives at most $2n^2$ pair terms, counted with their coefficients. Each term is
+at most $|J|D^2$ times $\nu(|f|\,|R_{1,2}-q|)+\frac1{N+1}\nu(|f|)$. Hölder's inequality in the joint law
+of disorder and replicas bounds the mixed moment by
+$\nu(|f|^{p_1})^{1/p_1}\nu(|R_{1,2}-q|^{p_2})^{1/p_2}$. The general statement
+(\texttt{abs\_integral\_replicaPairAverage\_tilted\_mul\_le}) holds for any finite base measure, bounded
+observable $F$, kernel $C\cdot W$ with $|W|\le K$, and $|C|\le d+\varepsilon$ for a bounded nonnegative
+function $d$.
+\end{proof}
+
 \begin{remark}[Comparison with the book, Lemma~5.3.2]\label{rem:sg-tal:vstat-cavity-derivative-comparison}
 \emph{What the book states.} Lemma~5.3.2 is the bound (5.35),
 $|\frac{d}{dv}\nu_{t,v}(f)|\le Ln^2\alpha^2D^2\nu_{t,v}(f^2)^{1/2}\nu_{t,v}((R_{1,2}-q)^2)^{1/2}+\frac KN\nu_{t,v}(|f|)$,
@@ -449,8 +477,8 @@ Lemma~2.3.2'': differentiate, integrate by parts using the covariances
 $\mathrm ES'_{j,v}S_{j',v}$ (zero unless $j=j'$ and the replicas differ, where it is $\frac12(R^t_{\ell,\ell'}-q)$),
 count the $\le Ln^2M^2$ resulting terms, and apply Cauchy--Schwarz.
 
-\emph{How the proof differs.} The lemma above is the exact identity behind (5.35), before any bound: the
-derivative is $2\sin s\cos s$ times one pair term with the kernel
+\emph{How the proof differs.} Lean first proves the exact identity behind (5.35), before any bound
+(Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}): the derivative is $2\sin s\cos s$ times one pair term with the kernel
 $(q-R^t)\sum_{k\in J}\partial_kV\otimes\partial_kV$. The interpolation is parametrized by the angle $s$
 ($v=\cos^2s$, as in Chapter~2), so $\frac{d}{ds}=-2\sin s\cos s\frac{d}{dv}$. Instead of the book's covariance
 bookkeeping, Lean integrates by parts in one standard Gaussian coordinate at a time (the abstract notion of
@@ -458,14 +486,200 @@ Lemma~\ref{lem:sg-tal:vstat-std-gaussian-coord}): the row entries $g_{k,i}$ and 
 are quenched, $\xi_k$ and $\hat\xi_k$ are coordinates of the base law. The one-replica terms cancel exactly
 because $\sum_jc_j(\sigma)^2+c_2^2=1$ and $q+(1-q)=1$; no term counting is needed. The identity holds for a
 general field energy $V$ of the $M$ fields (not only $\frac1N\sum u(S_{k_1},S_{k_2})$) and every set $J$ of
-removed constraints. The bound (5.35) itself, which follows by Cauchy--Schwarz and the comparison of $R^t$
-with $R_{1,2}$, and (5.37) are not yet formalized.
+removed constraints. The bound (5.35) (Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-bound}) then follows from
+$|q-R^t|\le|R_{1,2}-q|+\frac1{N+1}$, the bound $2n^2$ on the coefficients of the pair combination, and
+Hölder's inequality with any conjugate exponents; Cauchy--Schwarz is the case $p_1=p_2=2$. The constants
+are explicit: $Ln^2\alpha^2D^2$ becomes $4n^2|J|D'^2$ with $D'$ a bound on the partials $\partial_kV$; for the
+book's energy $\frac1N\sum_{k_1<k_2}u(S_{k_1},S_{k_2})$ Lemma~\ref{lem:sg-tal:vstat-pair-field} gives
+$D'=\alpha D$, and $|J|=3$, so the constant is $\le 12n^2\alpha^2D^2$. The book's $K/N$
+error term is $\frac{4n^2|J|D'^2}{N+1}\nu(|f|)$. Since $|\frac d{ds}|=2|\sin s\cos s|\,|\frac d{dv}|$, the bound
+is the book's bound for $\frac d{dv}$ multiplied by $2|\sin s\cos s|$. The companion bound (5.37) is
+Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field-bound}.
 
 \emph{Hypotheses not in the book.} $V$ is bounded above with bounded first and diagonal second partial
 derivatives in the removed coordinates (the book has $|u|,|\partial u|,|\partial^2u|\le D$), $t,q\in[0,1]$, and
 for $k\in J$ the old row entries are integrable standard Gaussian coordinates of their law; this holds for the
 book's i.i.d.\ $\mathcal N(0,1)$ rows (\texttt{\_gaussianRows}). The entries of the rows outside $J$ may have any
 law.
+\end{remark}
+
+\begin{lemma}[Integration by parts for observables of the field]\label{lem:sg-tal:vstat-field-ibp}
+  \lean{MeasureTheory.fieldSameTerm, MeasureTheory.fieldCrossTerm,
+        MeasureTheory.integral_fieldDeriv_add_replicaDiff_eq,
+        ProbabilityTheory.IsStdGaussianCoord.integral_mul_integral_pi_tilted,
+        ProbabilityTheory.IsStdGaussianCoord.integral_mul_integral_fieldDeriv_eq,
+        ProbabilityTheory.IsStdGaussianCoord.base_field_eq_fieldSameTerm,
+        ProbabilityTheory.integral_fieldFirstDeriv_eq_integral_fieldCrossTerm,
+        MeasureTheory.hasDerivAt_integral_integral_pi_tilted_moving_of_dominated}
+  \leanok
+  \uses{lem:sg-tal:vstat-std-gaussian-coord}
+\talsource{Section~5.3, the integration by parts behind (5.37)}
+Let $\mu$ be a finite one-replica measure on a space of states $a$, let $P$ be a finite law of the disorder
+$\omega$, and let $\langle\cdot\rangle_\omega$ be the average over $n$ replicas
+$\sigma_1,\dots,\sigma_n$ drawn independently from $\mu$ tilted by an energy $E_\omega(a)$ that is bounded
+above. Let $F_\omega(\sigma)$ be a bounded observable of the replicas. Write $F'_{\omega,r}$ for its
+derivative in the field of the replica $r$ and $F''_{\omega,rr'}$ for the derivative of $F'_{\omega,r}$ in
+the field of the replica $r'$. Write $v_1=\partial E$ for the speed of the energy and $v_2=\partial v_1$.
+All of these are bounded and measurable. Suppose the field moves at the speed
+\[h_\omega(a)=\sum_i\beta_i(a)c_i(\omega)+\sum_l\beta'_l(a)d_l(a),\]
+where:
+\begin{itemize}
+  \item the $c_i$ are integrable standard Gaussian coordinates of $P$, and along the line of $c_i$ the field
+    of a state $a$ moves with slope $b_i(a)$;
+  \item the $d_l$ are integrable standard Gaussian coordinates of $\mu$, and along the line of $d_l$ the field
+    of $a$ moves with slope $b'_l(a)$;
+  \item the field and its speed are uncorrelated at each point: $\sum_ib_i\beta_i+\sum_lb'_l\beta'_l=0$.
+\end{itemize}
+Then the expected first field derivative of the Gibbs average in the direction $h$,
+\[\mathcal D_h=\Big\langle\sum_rF'_r\,h(\sigma_r)\Big\rangle+\Big\langle F\sum_rv_1h(\sigma_r)\Big\rangle
+  -n\,\langle F\rangle\,\langle v_1h\rangle,\]
+is integrable in $\omega$. Its expectation is the expected cross-replica part
+$\mathrm E\,\mathrm{Cross}(\Gamma)$, with the covariance kernel $\Gamma(a,a')=\sum_ib_i(a)\beta_i(a')$ of
+the field and its speed. Here $\mathrm{Cross}(U)$ collects all the terms of the second field
+derivative in which the two shifts sit at distinct replicas, over $n+2$ replicas (the $n$ observed ones
+and two fresh ones $\sigma_*,\sigma_{**}$):
+\begin{align*}
+\mathrm{Cross}(U)=\Big\langle&\sum_{r\ne r'}\big(F''_{rr'}+F'_{r'}v_1(\sigma_r)+F'_rv_1(\sigma_{r'})
+  +Fv_1(\sigma_r)v_1(\sigma_{r'})\big)U(\sigma_{r'},\sigma_r)\\
+&+\sum_r(F'_r+Fv_1(\sigma_r))v_1(\sigma_*)\big(U(\sigma_*,\sigma_r)-nU(\sigma_r,\sigma_*)\big)\\
+&-(n+1)\sum_r(F'_r+Fv_1(\sigma_r))v_1(\sigma_{**})U(\sigma_{**},\sigma_r)
+  +n(n+1)Fv_1(\sigma_*)v_1(\sigma_{**})U(\sigma_{**},\sigma_*)\Big\rangle .
+\end{align*}
+\end{lemma}
+\begin{proof}
+  \leanok
+Split $\mathcal D_h$ along the coordinates of the speed. For a quenched coordinate $c$, Stein's lemma
+$\mathrm E[c\,X(c)]=\mathrm E[X'(c)]$ applies to $X=\langle G\rangle$, where $G$ is the first field
+derivative written as one integrand over $n+1$ replicas. Both the energy and the observable move along
+the line of $c$. The derivative of the Gibbs average is $\langle G'\rangle$ plus a covariance with the
+energy derivative, written with one more fresh replica. A pointwise identity regroups the result into
+a same-replica part $\mathrm{Same}(b\beta)$ and the cross part $\mathrm{Cross}(b\otimes\beta)$. Here
+$\mathrm{Same}(w)=\langle\sum_r(F''_{rr}+2F'_rv_1(\sigma_r))w(\sigma_r)\rangle+\operatorname{rd}(F,(v_2+v_1^2)w)$
+is linear in the pointwise product $w$ of the two shifts. For a base coordinate $d$, Stein's lemma inside
+each replica gives $\mathrm{Same}(b'\beta')$ only. Both parts are linear, so the same-replica parts add up
+to $\mathrm{Same}(\sum b_i\beta_i+\sum b'_l\beta'_l)=\mathrm{Same}(0)=0$, and the cross parts add up to
+$\mathrm{Cross}(\Gamma)$.
+\end{proof}
+
+\begin{lemma}[Lemma~5.3.2 for observables of the interpolated fields]\label{lem:sg-tal:vstat-cavity-derivative-field}
+  \lean{SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field_eq,
+        SpinGlasses.integral_fieldFirstDeriv_cavity_eq,
+        SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field,
+        SpinGlasses.ReplicaFieldObservable, SpinGlasses.ReplicaFieldObservable.hasDerivAt_line,
+        hasDerivAt_comp_pi_update_const_add_mul, SpinGlasses.abs_cavityFieldDeriv_le,
+        SpinGlasses.integrable_exp_mul_cavityEnvelope}
+  \leanok
+  \uses{lem:sg-tal:vstat-cavity-derivative, lem:sg-tal:vstat-field-ibp}
+\talsource{Lemma~5.3.2, the computation behind (5.37)}
+Under the hypotheses of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative} on $V$, $t$, $q$ and the old rows,
+let $\Phi(\vec\sigma,\vec Y)$ be a function of the spins $\vec\sigma$ of $n$ replicas and of their
+field vectors $Y_r\in\mathbb R^M$. Assume that $\Phi$ is bounded and measurable, and differentiable in
+$\vec Y$ with bounded measurable partials $\Phi'_{k,r}$ (coordinate $k$ of $Y_r$). Assume also that
+along every line moving the coordinate $k$ of all the $Y_r$ at once, $\Phi'_{k,r_0}$ has the
+derivative $\sum_rc_r\Phi''_{k,r_0r}$, with bounded measurable $\Phi''$. Then
+$s\mapsto\nu_{t,s}\big(\Phi(\vec\sigma,\tilde S(\vec\sigma))\big)$ is differentiable, and
+\[
+  \frac{d}{ds}\nu_{t,s}\big(\Phi(\vec\sigma,\tilde S(\vec\sigma))\big)=\sum_{k\in J}\mathrm E\,
+  \mathrm{Cross}_k\Big(\sin s\cos s\,\big(q-R^t\big)\Big),
+\]
+where $\mathrm{Cross}_k$ is the cross part of Lemma~\ref{lem:sg-tal:vstat-field-ibp} for
+$F=\Phi(\vec\sigma,\tilde S)$, $F'_r=\Phi'_{k,r}$, $F''_{rr'}=\Phi''_{k,rr'}$ and $v_1=\partial_kV(\tilde S)$.
+For $\Phi$ independent of $\vec Y$ this is the identity of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}.
+\end{lemma}
+\begin{proof}
+  \leanok
+Differentiate under the integral, now with an observable that moves with $s$. The Gaussian envelope of
+the speed $d\tilde S_k/ds$ is integrable against $e^{2n\sqrt{1-t}|y|}$. The derivative is
+$\mathrm E\,\mathcal D_h$ with $h=\sum_{k\in J}d\tilde S_k/ds$, and the sum splits over $k\in J$. For each
+$k$, apply Lemma~\ref{lem:sg-tal:vstat-field-ibp}:
+\begin{itemize}
+  \item quenched coordinates $g_{k,j}$ with $b=\cos s\,c_j$, $\beta=-\sin s\,c_j$;
+  \item quenched coordinate $z_k$ with $b=\sin s\sqrt q$, $\beta=\cos s\sqrt q$;
+  \item base coordinate $\xi_k$ with $b'=\cos s\,c_2$, $\beta'=-\sin s\,c_2$;
+  \item base coordinate $\hat\xi_k$ with $b'=\sin s\sqrt{1-q}$, $\beta'=\cos s\sqrt{1-q}$.
+\end{itemize}
+The cancellation is $-\sin s\cos s(\sum_jc_j^2+c_2^2)+\sin s\cos s(q+1-q)=0$, and the kernel is
+$\sum_ib_i(a)\beta_i(a')=\sin s\cos s(q-R^t(a,a'))$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, observables of the fields]\label{rem:sg-tal:vstat-cavity-derivative-field-comparison}
+\emph{What the book states.} The proof of (5.37) differentiates $\nu_{t,v}(B_vf)$ with
+$B_v=w(S^1_{0},S^1_{1})w(S^2_{0},S^2_{2})$. It says that the computation is the same as for (5.35),
+with extra terms that come from differentiating $B_v$, and that the result is bounded in the same way.
+
+\emph{How the proof differs.} Lean proves an exact identity for any observable $\Phi$ of the spins and of
+the interpolated field vectors of the replicas, one removed constraint at a time. The computation is split
+into abstract steps that hold for any Gibbs measure, energy and observable
+(Lemma~\ref{lem:sg-tal:vstat-field-ibp}). The terms are not counted. Two linear operators,
+$\mathrm{Same}(w)$ and $\mathrm{Cross}(U)$, collect them, and the one-replica terms cancel exactly
+because the field has variance one at each point. The interpolation is parametrized by the angle $s$, as
+in Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}. The bound (5.37) itself is
+Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field-bound}.
+
+\emph{Hypotheses not in the book.} $\Phi$ must be bounded and differentiable in all the field coordinates,
+with bounded first partials and with bounded second partials in each removed coordinate $k$. For
+$B_v=w\otimes w$ this holds when $w$, $\partial w$ and $\partial^2 w$ are bounded, as the book assumes.
+The rows and $V$ satisfy the hypotheses of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}.
+\end{remark}
+
+\begin{lemma}[Lemma~5.3.2, the bound (5.37)]\label{lem:sg-tal:vstat-cavity-derivative-field-bound}
+  \lean{SpinGlasses.abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_field_le,
+        MeasureTheory.abs_integral_fieldCrossTerm_tilted_le,
+        MeasureTheory.abs_integral_integral_pi_tilted_le_of_pairs}
+  \leanok
+  \uses{lem:sg-tal:vstat-cavity-derivative-field, lem:sg-tal:vstat-cavity-derivative-bound}
+\talsource{Lemma~5.3.2, Eq.~(5.37)}
+Under the hypotheses of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field}, let $f(\vec\sigma)$ be a
+bounded measurable function of the spins of the $n$ replicas, and let $A\ge0$ be such that $|\Phi|$,
+$|\Phi'_{k,r}|$ and $|\Phi''_{k,rr'}|$ are all at most $A|f(\vec\sigma)|$. Let $D$ bound the partials
+$\partial_kV$, let $p_1,p_2>1$ be conjugate exponents, and write $R_{1,2}$ for the overlap of all $N+1$
+spins of two replicas. Then
+\[
+  \Big|\frac{d}{ds}\nu_{t,s}\big(\Phi(\vec\sigma,\tilde S)\big)\Big|\le 2n(2n+1)\,|J|\,A(1+D)^2\,
+  |\sin s\cos s|\Big(\nu_{t,s}(|f|^{p_1})^{1/p_1}\,\nu_{t,s}(|R_{1,2}-q|^{p_2})^{1/p_2}
+  +\frac1{N+1}\nu_{t,s}(|f|)\Big).
+\]
+For $\Phi=f\cdot w(S^1_0,S^1_1)\,w(S^2_0,S^2_2)$, with $|w|,|\partial w|,|\partial^2w|\le D_w$, one can take
+$A=D_w^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field}, the derivative is a sum over $k\in J$ of
+$\mathrm E\,\mathrm{Cross}_k(U)$ with $U=\sin s\cos s\,(q-R^t)$, so it suffices to bound one cross part.
+Each term of $\mathrm{Cross}(U)$ sits at two distinct replicas $\ell\neq\ell'$ among the $n+2$. Pointwise,
+its factor in $F$, $F'$, $F''$ and $v_1$ is at most $A|f|(1+D)^2$, because
+$|F''+F'v_1+F'v_1+Fv_1v_1|\le A|f|(1+2D+D^2)$. The kernel is at most
+$|\sin s\cos s|\,(|R_{1,2}-q|+\frac1{N+1})$ at the two replicas. Counted with their coefficients, the
+terms have total weight
+\[n(n-1)+n+n^2+n(n+1)+n(n+1)=2n(2n+1).\]
+A general Hölder bound (\texttt{abs\_integral\_integral\_pi\_tilted\_le\_of\_pairs}) finishes the
+proof. It applies to any average over replicas whose integrand is dominated by a nonnegative combination
+$\sum_xw_x|f(\vec\sigma)|(d(\sigma_{i_x},\sigma_{j_x})+\varepsilon)$ of terms at distinct replicas
+$i_x\ne j_x$, and bounds it by $(\sum_xw_x)(\nu(|f|^{p_1})^{1/p_1}\nu(d^{p_2})^{1/p_2}+\varepsilon\nu(|f|))$:
+each mixed moment $\nu(|f|\,d(\sigma_i,\sigma_j))$ is handled by Hölder's inequality in the joint law
+of disorder and replicas, and $d$ is averaged over two replicas.
+\end{proof}
+
+\begin{remark}[Comparison with the book, the bound (5.37)]\label{rem:sg-tal:vstat-cavity-derivative-field-bound-comparison}
+\emph{What the book states.} If $\alpha D\le1$, then
+$|\frac d{dv}\nu_{t,v}(B_vf)|\le Ln^2D^2\nu_{t,v}(f^2)^{1/2}\nu_{t,v}((R_{1,2}-q)^2)^{1/2}+\frac KN\nu_{t,v}(|f|)$.
+The proof notes that each term created by the integration by parts is at most
+$D^2\nu_{t,v}(|f|\,|R^t_{1,2}-q|)$ and applies Cauchy--Schwarz.
+
+\emph{How the proof differs.} The bound is stated for any observable $\Phi$ of the spins and the
+interpolated fields that is dominated, together with its first and second field partials, by $A|f|$.
+The book's $B_vf$ is the case $A=D_w^2$. The terms are bounded pointwise through the explicit cross part
+$\mathrm{Cross}(U)$, and the constant $2n(2n+1)|J|A(1+D)^2$ is explicit. The general Hölder step is
+proved once for any pair-dominated replica average and any conjugate exponents; Cauchy--Schwarz is the
+case $p_1=p_2=2$. As in Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-bound}, the derivative is in the
+angle $s$, so the bound carries the factor $|\sin s\cos s|$, and the $K/N$ error term is
+$\frac{1}{N+1}$ times the same constant times $\nu(|f|)$.
+
+\emph{Hypotheses not in the book.} The statement does not assume $\alpha D\le1$. In the book this
+assumption makes the constant universal: for the book's energy, Lemma~\ref{lem:sg-tal:vstat-pair-field}
+gives the bound $\alpha D$ on $\partial_kV$, so $(1+\alpha D)^2\le4$ and $|J|=3$. The hypotheses on $\Phi$ are those of
+Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field} together with the domination by $A|f|$; $f$ must be
+bounded.
 \end{remark}
 
 \section{The functional fixed point (Talagrand Section~5.4)}\label{sec:sg-tal:vstat-fixed-point}

@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcavePoincareApproximation
-public import LeanMachineLearning.ForMathlib.Probability.Moments.PoincareConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
 
 /-!
 # Herbst's iteration for uniformly log-concave laws
@@ -21,8 +21,7 @@ variance hypothesis in Herbst's iteration, including for observables defined on 
 open MeasureTheory ProbabilityTheory Set Filter
 open scoped NNReal Topology
 
-local notation "slope(" f ", " x ")" =>
-  limsup (fun y => max (f x - f y) 0 / ‖y - x‖) (𝓝 x)
+open scoped DescendingSlope
 
 /-- The descending slope of the exponential is bounded by the Lipschitz constant of its
 argument times its value at the point. -/

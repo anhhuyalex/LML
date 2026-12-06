@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
-import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEstimates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinMoments
@@ -59,7 +59,8 @@ private lemma integrable_last_pow_four_shcherbinaTirozziCavityGibbs {N M : ℕ}
       (volume.tilted fun σ =>
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ) := by
   refine (memLp_of_poly_bound_of_confining hκ
-    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 hum d.2.1 d.2.2).neg
+    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 hum d.2.1
+      d.2.2).neg.aestronglyMeasurable
     (fun σ => by
       rw [zero_add]
       exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 hu0 d.2.1 d.2.2 σ)
@@ -126,7 +127,7 @@ private lemma integrable_and_integral_cavity_last_pow_four_le
           (volume : Measure (ℝ^(N + 1))) := by
         refine integrable_exp_of_confining (μ := volume) hsub_pos
           (((((PiLp.continuous_apply (β := fun _ : Fin (N + 1) => ℝ) 2
-            (Fin.last N)).measurable).pow_const 2).div_const K).add hem)
+            (Fin.last N)).measurable).pow_const 2).div_const K).add hem).aestronglyMeasurable
           (A := 0) (B := |h| * ∑ i, |d.2.2 i| + |d.1|) fun σ => ?_
         have hcoord : σ (Fin.last N) ^ 2 ≤ ‖σ‖ ^ 2 := by
           rw [← sq_abs]
@@ -139,7 +140,8 @@ private lemma integrable_and_integral_cavity_last_pow_four_le
       have h1 : Integrable (fun σ : ℝ^(N + 1) => Real.exp (σ (Fin.last N) ^ 2 / K))
           ((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
             -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ) := by
-        rw [integrable_tilted_iff (integrable_exp_of_confining (μ := volume) hκ0 hem hconf)]
+        rw [integrable_tilted_iff (integrable_exp_of_confining (μ := volume) hκ0
+          hem.aestronglyMeasurable hconf)]
         exact hprod_i.congr (ae_of_all _ fun σ => by
           dsimp only; rw [Real.exp_add, smul_eq_mul, mul_comm])
       exact h1.const_mul (2 * K ^ 2)
@@ -179,7 +181,8 @@ private lemma hasDerivAt_shcherbinaTirozziCavity_of_sub_const {N M : ℕ}
     isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2.le hum hu0 d.2.1 d.2.2
   have hf_int : ∀ d, Integrable f (Measure.pi fun _ : R_rep => G d) := fun d =>
     integrable_pi_tilted_of_confining hκ0
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar s d.1 hum d.2.1 d.2.2).neg
+      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar s d.1 hum d.2.1
+        d.2.2).neg.aestronglyMeasurable
       (fun σ => by
         rw [zero_add]
         exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr hs.1.le hs.2.le hu0
@@ -310,7 +313,8 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
   have hfc2_d : ∀ d : Dis[N, M], Integrable (fun σ : R_rep → ℝ^(N + 1) => (f σ - c) ^ 2)
       (Measure.pi fun _ : R_rep => G t d) := fun d =>
     integrable_pi_tilted_of_confining hκ0
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 hum d.2.1 d.2.2).neg
+      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 hum d.2.1
+        d.2.2).neg.aestronglyMeasurable
       (fun σ => by
         rw [zero_add]
         exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0.le ht1.le hu0
@@ -880,7 +884,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le
     have hlp := memLp_pi_tilted_of_confining (μ := (volume : Measure (ℝ^(N + 1))))
       (hκ₀.trans_le hκ)
       (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1
-        hu1.continuous.measurable d.2.1 d.2.2).neg
+        hu1.continuous.measurable d.2.1 d.2.2).neg.aestronglyMeasurable
       (fun σ => by rw [zero_add]; exact
         neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht.1 ht.2 hu0 d.2.1 d.2.2 σ)
       (hf.sub_const m).aestronglyMeasurable hpoly (2 * k)

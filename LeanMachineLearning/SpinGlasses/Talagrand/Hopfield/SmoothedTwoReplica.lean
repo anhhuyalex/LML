@@ -43,13 +43,13 @@ theorem finTwoProdMeasurableEquiv_eq_replicaProj {κ : Type*} (z : EuclideanSpac
   rw [EuclideanSpace.finTwoProdMeasurableEquiv_apply]
   rfl
 
-/-- **The two-replica law is the product of the one-replica laws.** For a measurable set `B` and a
-measurable `ψ`, the law on `{z | ∀ r, replicaProj r z ∈ B}` with density proportional to
+/-- **The two-replica law is the product of the one-replica laws.** For a measurable set `B` and
+any `ψ`, the law on `{z | ∀ r, replicaProj r z ∈ B}` with density proportional to
 `exp (ψ(z¹) + ψ(z²))` (the two-replica law of Proposition 4.5.6) has the integrals of the product
 `G* ⊗ G*`, where `G* = (volume|_B)^ψ`. -/
 theorem integral_tilted_restrict_replicaProj_eq_integral_prod {κ : Type*} [Fintype κ]
     {B : Set (EuclideanSpace ℝ κ)} (hB : MeasurableSet B) {ψ : EuclideanSpace ℝ κ → ℝ}
-    (hψ : Measurable ψ) (Φ : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ) :
+    (Φ : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ) :
     ∫ z, Φ (replicaProj 0 z, replicaProj 1 z) ∂(volume.restrict
       {z : EuclideanSpace ℝ (Fin 2 × κ) | ∀ r, replicaProj r z ∈ B}).tilted
         (fun z => ψ (replicaProj 0 z) + ψ (replicaProj 1 z)) =
@@ -63,7 +63,7 @@ theorem integral_tilted_restrict_replicaProj_eq_integral_prod {κ : Type*} [Fint
       mem_ofPred_eq, Fin.forall_fin_two]
   have hre := he.restrict_preimage (hB.prod hB)
   rw [hpre] at hre
-  rw [Measure.tilted_prod_tilted hψ hψ, Measure.prod_restrict]
+  rw [Measure.tilted_prod_tilted, Measure.prod_restrict]
   have := hre.integral_tilted_comp (fun p => ψ p.1 + ψ p.2) Φ
   simp only [e, finTwoProdMeasurableEquiv_eq_replicaProj] at this
   exact this
@@ -311,7 +311,7 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
         rw [norm_sq_eq_sum_norm_sq_replicaProj z, Fin.sum_univ_two]
         ring
       rw [e]
-      exact integral_tilted_restrict_replicaProj_eq_integral_prod hBm (hψ ω) Φ
+      exact integral_tilted_restrict_replicaProj_eq_integral_prod hBm Φ
   -- Proposition 4.5.6 and the bound `|E ⟨U_{1,2}⟩*| ≤ 4` on its center
   have hP' := hP Ω P ι κ k₀ ζ hN hpiv hind hlaw hl6
   have hB2m : MeasurableSet {z : EuclideanSpace ℝ (Fin 2 × κ) | ∀ r, replicaProj r z ∈ B} :=

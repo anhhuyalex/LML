@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GaussianSmoothingRegularity
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingRegularity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSmoothingPath
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianReplicaRatioHessian
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationLinear

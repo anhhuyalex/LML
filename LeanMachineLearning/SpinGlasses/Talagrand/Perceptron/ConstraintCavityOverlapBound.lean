@@ -7,7 +7,7 @@ module
 
 public import
   LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityRotationDerivative
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaPairBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 
 /-!
 # Pair-moment bound for the split constraint cavity rotation

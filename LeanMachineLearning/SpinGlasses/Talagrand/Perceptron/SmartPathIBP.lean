@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
-public import LeanMachineLearning.ForMathlib.Probability.GibbsIBPPotential
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaPairBridge
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaDiffStein
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
 
 /-!
@@ -27,7 +27,7 @@ quenched-coupling term `E'_a`, and their assembly over the constraints.
 * `hasDerivAt_replicaDiff_lastSpin_lastField`, `integral_replicaDiff_smartPathEnergyDerivY`: the
   derivative in the last field of the last-spin replica difference and its Gaussian integration
   by parts, from the model-free `replicaDiffWith_replicaDiff_eq_two_mul_replicaPairAverage`
-  (`ForMathlib/Probability/GibbsReplicaPairBridge.lean`).
+  (`ForMathlib/Probability/Gibbs/ReplicaPairBridge.lean`).
 
 The objects of the path (`smartPathEnergy`, `smartPathBase`, ...) are in `SmartPathModel.lean`.
 -/

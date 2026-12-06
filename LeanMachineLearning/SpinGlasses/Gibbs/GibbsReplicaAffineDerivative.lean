@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationReplica
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproxSignIBP
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProduct
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaPairBridge
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
 
 /-!
 # Three derivatives of a replica average along an affine tilt
@@ -277,6 +277,7 @@ theorem integral_gaussianReal_mul_integral_pi_count_tilted_affine (f₀ U : α �
   simpa using h
 
 
+omit [Nonempty α] in
 /-- **Continuity in an affine parameter.** If the energy `E y` and the observable `Ψ y` are affine
 in `y`, the replica average `y ↦ ⟨Ψ y⟩_{E y}` is continuous. -/
 theorem continuous_integral_pi_count_tilted_of_affine (E : ℝ → α → ℝ) (Ψ : ℝ → (R → α) → ℝ)

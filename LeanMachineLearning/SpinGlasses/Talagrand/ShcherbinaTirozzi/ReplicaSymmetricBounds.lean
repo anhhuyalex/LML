@@ -92,7 +92,7 @@ theorem sub_le_sqrt_div_two_mul_inv {V W : ℝ → ℝ} {D B α q s r rBar : ℝ
     field_simp
     ring
   have hneg : -(∫ z, z * U z ∂γ) ≤ Real.sqrt (I / 2) := by
-    refine (neg_integral_id_mul_le_sqrt hL2 hUL fun z => hV0 _).trans_eq ?_
+    refine (neg_integral_id_mul_le_sqrt hL2 hUL (ae_of_all _ fun z => hV0 _)).trans_eq ?_
     rw [integral_min_zero_sq_gaussianReal, one_div_mul_eq_div]
   refine hdiff.trans_le ((mul_le_mul_of_nonneg_left hneg
     (div_nonneg hα hsq0.le)).trans ?_)

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # Extended variance under almost everywhere convergence
@@ -95,15 +96,6 @@ theorem evariance_le_liminf_of_ae_tendsto
   exact (ENNReal.mul_le_mul_iff_right (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num)).mp
     (h.trans_eq (by rw [ENNReal.liminf_const_mul_of_ne_top (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)]))
 
-/-- Integrating against `ν.withDensity (c⁻¹ Q)` is `c⁻¹` times integrating against `Q ν`. -/
-theorem lintegral_withDensity_inv_mul_eq {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
-    {Q G : Ω → ℝ≥0∞} {c : ℝ≥0∞} (hQ : AEMeasurable Q ν) (hG : AEMeasurable G ν) :
-    ∫⁻ t, G t ∂ν.withDensity (fun x => c⁻¹ * Q x) = c⁻¹ * ∫⁻ t, G t * Q t ∂ν := by
-  rw [lintegral_withDensity_eq_lintegral_mul₀ (hQ.const_mul _) hG,
-    show ∫⁻ a, ((fun x => c⁻¹ * Q x) * G) a ∂ν = ∫⁻ a, c⁻¹ * (G a * Q a) ∂ν from
-      lintegral_congr fun t => by simp only [Pi.mul_apply]; ring]
-  exact lintegral_const_mul'' _ (show AEMeasurable (fun t => G t * Q t) ν from hG.mul hQ)
-
 /-- A double-integral bound gives a bound on the extended variance of a density. Let
 `μ = ν.withDensity (c⁻¹ Q)` be a probability measure. If
 `∫∫ (f x - f y)² Q x Q y dν dν ≤ 2 c ∫ G Q dν`, then `eVar[f; μ] ≤ ∫ G dμ`. -/
@@ -159,7 +151,7 @@ theorem evariance_withDensity_le_lintegral_of_lintegral_lintegral_le
     rw [e2]
     ring
   have hG' : ∫⁻ t, G t ∂μ = c⁻¹ * ∫⁻ t, G t * Q t ∂ν :=
-    lintegral_withDensity_inv_mul_eq hQ hG
+    lintegral_withDensity_const_mul hQ hG
   rw [hout] at h2
   have hcc : c⁻¹ * c = 1 := ENNReal.inv_mul_cancel hc0 hc
   rw [hG']

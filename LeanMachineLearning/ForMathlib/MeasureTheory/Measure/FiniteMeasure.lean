@@ -16,8 +16,7 @@ measures, which makes it a canonically ordered additive monoid with ordered subt
 
 ## Main statements
 
-* `FiniteMeasure.ext_iff_coe`, `FiniteMeasure.le_iff_coe`: equality and order of finite measures
-  are those of the underlying measures.
+* `FiniteMeasure.le_iff_coe`: the order of finite measures is that of the underlying measures.
 * `FiniteMeasure.toMeasure_sub`: the subtraction of finite measures is that of the underlying
   measures.
 -/
@@ -27,9 +26,6 @@ measures, which makes it a canonically ordered additive monoid with ordered subt
 namespace MeasureTheory
 
 variable {α : Type*} {mα : MeasurableSpace α}
-
-lemma FiniteMeasure.ext_iff_coe {μ ν : FiniteMeasure α} :
-    μ = ν ↔ (μ : Measure α) = ν := Subtype.ext_iff
 
 instance FiniteMeasure.instPartialOrder : PartialOrder (FiniteMeasure α) :=
   PartialOrder.lift _ FiniteMeasure.toMeasure_injective
@@ -53,7 +49,7 @@ instance FiniteMeasure.instCanonicallyOrderedAdd : CanonicallyOrderedAdd (Finite
   le_add_self μ ν := fun s ↦ by simp
   exists_add_of_le {μ ν} hμν := by
     refine ⟨ν - μ, ?_⟩
-    rw [FiniteMeasure.ext_iff_coe]
+    apply FiniteMeasure.toMeasure_injective
     simp only [FiniteMeasure.toMeasure_add, FiniteMeasure.toMeasure_sub]
     rw [add_comm, Measure.sub_add_cancel_of_le hμν]
   le_self_add μ ν := by

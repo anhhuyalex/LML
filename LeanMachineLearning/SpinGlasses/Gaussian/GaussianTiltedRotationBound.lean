@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedSteinRatio
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaComparison
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaPairBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 
 /-!

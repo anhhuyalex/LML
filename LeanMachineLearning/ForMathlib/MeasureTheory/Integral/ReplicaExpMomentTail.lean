@@ -14,7 +14,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProduct
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!
 # Tails and moments of a two-replica observable from an exponential moment

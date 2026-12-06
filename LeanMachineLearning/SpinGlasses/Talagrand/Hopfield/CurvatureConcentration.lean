@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcaveConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavityRegimes
 

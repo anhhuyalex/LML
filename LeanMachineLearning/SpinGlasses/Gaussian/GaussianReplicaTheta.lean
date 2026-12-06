@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProduct
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianReplicaRatioHessian
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaComparison
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 
 /-!
 # Extra replicas for the kernel sums of the cavity derivative

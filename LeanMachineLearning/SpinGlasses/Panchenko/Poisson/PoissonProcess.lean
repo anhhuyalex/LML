@@ -318,7 +318,7 @@ theorem iIndepFun_hasLaw_poissonCountingMeasure_apply {Ω κ : Type*} [Measurabl
     have hs : Summable fun n => (Y n (some i) ω : ℝ≥0) :=
       ENNReal.tsum_coe_ne_top_iff_summable.mp htop
     exact (not_tendsto_nhds_of_tendsto_atTop hω _)
-      (summable_of_summable_natCast (NNReal.summable_coe.mpr hs)).hasSum.tendsto_sum_nat
+      (Summable.of_natCast (NNReal.summable_coe.mpr hs)).hasSum.tendsto_sum_nat
   simp only [hi, ↓reduceIte]
   have hsum : Summable fun n => r n * p n (some i) := by
     rw [hrate]
@@ -332,7 +332,7 @@ theorem iIndepFun_hasLaw_poissonCountingMeasure_apply {Ω κ : Type*} [Measurabl
     filter_upwards [ae_summable_natCast_of_hasLaw_poissonMeasure
       (fun n => hYo n (some i)) hsum] with ω hω
     rw [hMeq]
-    have hs : Summable fun n => Y n (some i) ω := summable_of_summable_natCast hω
+    have hs : Summable fun n => Y n (some i) ω := Summable.of_natCast hω
     have := hs.hasSum.map (Nat.castAddMonoidHom ℝ≥0∞) continuous_of_discreteTopology
     simpa [Function.comp_def] using this.tsum_eq
   have hcast : HasLaw (fun ω => ((∑' n, Y n (some i) ω : ℕ) : ℝ≥0∞))

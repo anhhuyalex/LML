@@ -779,8 +779,8 @@ theorem exists_bound_of_shcherbinaTirozziHardFunctional_critical (κ₀ κ₁ α
             (monotone_gaussianPDFReal_div_measureReal_Ici.measurable.comp
               (by fun_prop)).aestronglyMeasurable).2 hi2
         have hL2 : MemLp (id : ℝ → ℝ) 2 (gaussianReal 0 1) := memLp_id_gaussianReal' 2 (by simp)
-        refine (neg_integral_id_mul_le_sqrt hL2 hUL fun z =>
-          gaussianPDFReal_div_measureReal_Ici_nonneg _).trans_eq ?_
+        refine (neg_integral_id_mul_le_sqrt hL2 hUL (ae_of_all _ fun z =>
+          gaussianPDFReal_div_measureReal_Ici_nonneg _)).trans_eq ?_
         rw [integral_min_zero_sq_gaussianReal, one_div_mul_eq_div]
       rw [hdiff_eq]
       refine (mul_le_mul_of_nonneg_left hneg (by positivity)).trans ?_

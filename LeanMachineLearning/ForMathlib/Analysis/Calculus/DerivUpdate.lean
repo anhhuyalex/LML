@@ -1,0 +1,58 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Calculus.Deriv.Shift
+
+/-!
+# Derivatives along an affine path in one coordinate
+
+For a function `W` of a vector `S : K → ℝ` with a partial derivative `W'` in the coordinate `k`
+(stated along the coordinate lines `r ↦ update S k r`), the chain rule along the affine path
+`r ↦ update S k (S₀ + c r)` gives the derivative `c · W'`. Smart-path and cavity interpolations
+move one field at a time along such paths.
+-/
+
+@[expose] public section
+
+open Function
+
+/-- Chain rule along an affine path in one coordinate, for a function with a partial
+derivative `W'` in that coordinate. -/
+theorem hasDerivAt_comp_update_const_add_mul {K : Type*} [DecidableEq K] {W W' : (K → ℝ) → ℝ}
+    {k : K} (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r)
+    (S : K → ℝ) (S₀ c z : ℝ) :
+    HasDerivAt (fun r => W (update S k (S₀ + c * r))) (c * W' (update S k (S₀ + c * z))) z := by
+  have hl : HasDerivAt (fun r : ℝ => S₀ + c * r) c z := by
+    simpa using ((hasDerivAt_id z).const_mul c).const_add S₀
+  exact ((hW S (S₀ + c * z)).comp z hl).congr_deriv (mul_comm _ _)
+
+/-- Chain rule along affine paths in one coordinate of several vectors, for a function `W` of a
+family `S : R → K → ℝ` of vectors whose derivative along every such path through every point is
+linear in the slopes, with partials `W' r`. -/
+theorem hasDerivAt_comp_pi_update_const_add_mul {R K : Type*} [Fintype R] [DecidableEq K]
+    {W : (R → K → ℝ) → ℝ} {W' : R → (R → K → ℝ) → ℝ} {k : K}
+    (hW : ∀ S (c : R → ℝ), HasDerivAt (fun τ => W fun r => update (S r) k (S r k + c r * τ))
+      (∑ r, c r * W' r S) 0)
+    (S : R → K → ℝ) (S₀ c : R → ℝ) (z : ℝ) :
+    HasDerivAt (fun τ => W fun r => update (S r) k (S₀ r + c r * τ))
+      (∑ r, c r * W' r fun r => update (S r) k (S₀ r + c r * z)) z := by
+  set T : R → K → ℝ := fun r => update (S r) k (S₀ r + c r * z) with hT
+  have e : (fun τ => W fun r => update (S r) k (S₀ r + c r * τ)) =
+      fun τ => (fun h => W fun r => update (T r) k (T r k + c r * h)) (τ - z) := by
+    funext τ
+    congr 1
+    funext r
+    simp only [hT, update_idem, update_self]
+    congr 1
+    ring
+  rw [e]
+  have h := hW T c
+  rw [← sub_self z] at h
+  exact h.comp_sub_const z z

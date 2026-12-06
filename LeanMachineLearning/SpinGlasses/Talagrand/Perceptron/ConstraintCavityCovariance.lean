@@ -136,22 +136,31 @@ noncomputable def cavityCoef (N : ℕ) (t : ℝ) (σ : PerceptronSpin N) : Fin N
   Sum.elim (fun i => (Real.sqrt (N + 1 : ℕ))⁻¹ * ((σ.1 i : ℤ) : ℝ))
     (fun _ => Real.sqrt (t / (N + 1)) * ((σ.2 : ℤ) : ℝ))
 
+/-- A field `S_{k,t}` of the smart path is the linear form `cavityCoef · (g_k, a_k)` of the
+Gaussians of its row plus the auxiliary term `√((1-t)/(N+1)) ξ_k`. -/
+theorem smartPathField_eq_dotProduct (ω : SmartPathDisorder N M) (x : SmartPathState N M)
+    (k : Fin M) :
+    smartPathField t ω x k =
+      cavityCoef N t x.1 ⬝ᵥ Sum.elim (ω.1.1 k) (fun _ => ω.1.2 k) +
+        Real.sqrt ((1 - t) / (N + 1)) * x.2 k := by
+  simp only [smartPathField_eq, smartPathFieldNoAux_eq, dotProduct, cavityCoef,
+    Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_const,
+    Finset.card_singleton, one_smul]
+  have hs : (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((x.1.1 i : ℤ) : ℝ) =
+      ∑ i, (Real.sqrt (N + 1 : ℕ))⁻¹ * ((x.1.1 i : ℤ) : ℝ) * ω.1.1 k i := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  rw [hs]
+  ring
+
 /-- The field of the removed constraint is the linear form `cavityCoef · (g, a)` of its Gaussian
 couplings plus the auxiliary term `√((1-t)/(N+1)) ξ_M`. -/
 theorem smartPathField_last_eq_dotProduct (ω : SmartPathDisorder N (M + 1))
     (x : SmartPathState N (M + 1)) :
     smartPathField t ω x (Fin.last M) =
       cavityCoef N t x.1 ⬝ᵥ Sum.elim (ω.1.1 (Fin.last M)) (fun _ => ω.1.2 (Fin.last M)) +
-        Real.sqrt ((1 - t) / (N + 1)) * x.2 (Fin.last M) := by
-  simp only [smartPathField_eq, smartPathFieldNoAux_eq, dotProduct, cavityCoef,
-    Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_const,
-    Finset.card_singleton, one_smul]
-  have hs : (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 (Fin.last M) i * ((x.1.1 i : ℤ) : ℝ) =
-      ∑ i, (Real.sqrt (N + 1 : ℕ))⁻¹ * ((x.1.1 i : ℤ) : ℝ) * ω.1.1 (Fin.last M) i := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  rw [hs]
-  ring
+        Real.sqrt ((1 - t) / (N + 1)) * x.2 (Fin.last M) :=
+  smartPathField_eq_dotProduct ω x (Fin.last M)
 
 /-- **The covariance `R^t`.** `E S_{M,t}(σ) S_{M,t}(τ) = R^t(σ, τ)` is the dot product of the
 coefficient vectors: `(Σ_{i<N} σ_i τ_i + t σ_N τ_N) / (N + 1)`, for `0 ≤ t`. -/

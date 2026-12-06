@@ -13,7 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedStein
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
 
 /-!
 # Log-partition differentiation along a square-root cavity path under quadratic confinement
@@ -28,7 +28,7 @@ where `S_v(w, (x, ξ)) = √v (X x ⬝ᵥ w) + √(1 - v) (Y ⬝ᵥ w + c_ξ ξ)
 
 Differentiating `v ↦ log ∫ exp (u ∘ S_v)` inside the disorder expectations via
 `hasDerivAt_log_integral_exp_sqrt_path`, justifying dominated differentiation across `(P₀ × γ)`
-via the polynomial moment bounds of `GibbsReplicaConfinedStein`, and applying multivariate
+via the polynomial moment bounds of `Gibbs/ReplicaConfinedStein`, and applying multivariate
 Gaussian Stein integration by parts (`stein_pi_tilted_prod_gaussianReal`) with a single replica
 yields `ContinuousOn φ [0, 1]` and, for `v ∈ (0, 1)`,
 ```
@@ -67,7 +67,7 @@ theorem isProbabilityMeasure_tilted_of_confining {E : Type*} [NormedAddCommGroup
     (μ : Measure E) [μ.IsAddHaarMeasure] {κ A B : ℝ} (hκ : 0 < κ) {e : E → ℝ}
     (he : Measurable e) (hc : ∀ x, e x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2) :
     IsProbabilityMeasure (μ.tilted e) :=
-  isProbabilityMeasure_tilted (integrable_exp_of_confining hκ he hc)
+  isProbabilityMeasure_tilted (integrable_exp_of_confining hκ he.aestronglyMeasurable hc)
 
 private lemma integrable_one_add_norm_pow_tilted_prod_base
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -80,7 +80,8 @@ private lemma integrable_one_add_norm_pow_tilted_prod_base
   rw [tilted_prod_gaussianReal_zero_one μ]
   have hem : Measurable fun p : E × ℝ => E₀ p.1 + v₀ p - p.2 ^ 2 / 2 :=
     ((hE₀m.comp measurable_fst).add hv₀m).sub ((measurable_snd.pow_const 2).div_const 2)
-  refine (memLp_of_poly_bound_of_confining (μ := μ.prod volume) (lt_min hκ one_half_pos) hem
+  refine (memLp_of_poly_bound_of_confining (μ := μ.prod volume) (lt_min hκ one_half_pos)
+    hem.aestronglyMeasurable
     (A := 0) (B := B₀)
     (fun p => by
       simpa only [min_eq_left (hv₀ p)] using prod_gaussian_exponent_confining hκ hB₀ hE₀_conf
@@ -181,7 +182,7 @@ private lemma abs_log_integral_exp_sqrt_path_le
   have hum : Measurable u := hu.continuous.measurable
   have hD₁0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
   have hEi : Integrable (fun x => Real.exp (E₀ x)) μ :=
-    integrable_exp_of_confining (μ := μ) hκ hE₀m (A := 0) (B := B₀) fun x => by
+    integrable_exp_of_confining (μ := μ) hκ hE₀m.aestronglyMeasurable (A := 0) (B := B₀) fun x => by
       simpa only [zero_add] using hE₀_conf x
   have : IsProbabilityMeasure (μ.tilted E₀) := isProbabilityMeasure_tilted hEi
   have hpow_int : Integrable (fun p : E × ℝ => (1 + ‖p‖) ^ (n_X + 1))
@@ -748,7 +749,8 @@ private lemma exists_integrable_bound_log_integral_exp_sqrt_path
   have hum : Measurable u := hu.continuous.measurable
   have hEω_m : ∀ ω, Measurable (E₀ ω) := fun _ => hE₀m.of_uncurry_left
   have hEi : ∀ ω, Integrable (fun x => Real.exp (E₀ ω x)) μ := fun ω =>
-    integrable_exp_of_confining (μ := μ) hκ (hEω_m ω) (A := 0) (B := B₀ ω) fun x => by
+    integrable_exp_of_confining (μ := μ) hκ (hEω_m ω).aestronglyMeasurable (A := 0) (B := B₀ ω)
+      fun x => by
       simpa only [zero_add] using hE₀_conf ω x
   have hG₀_prob : ∀ ω, IsProbabilityMeasure (G₀ ω) := fun ω => isProbabilityMeasure_tilted (hEi ω)
   have hPhi_m : ∀ v : ℝ, Measurable fun q : Ω × (K → ℝ) =>
@@ -889,7 +891,8 @@ theorem hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sq
   have hc₀ : ∀ ω, 0 ≤ c₀ ω := fun ω => nonneg_of_confining_of_neg_le (hE₀_conf ω) (hE₀_low ω)
   have hEω_m : ∀ ω, Measurable (E₀ ω) := fun _ => hE₀m.of_uncurry_left
   have hEi : ∀ ω, Integrable (fun x => Real.exp (E₀ ω x)) μ := fun ω =>
-    integrable_exp_of_confining (μ := μ) hκ (hEω_m ω) (A := 0) (B := B₀ ω) fun x => by
+    integrable_exp_of_confining (μ := μ) hκ (hEω_m ω).aestronglyMeasurable (A := 0) (B := B₀ ω)
+      fun x => by
       simpa only [zero_add] using hE₀_conf ω x
   have hG₀_prob : ∀ ω, IsProbabilityMeasure (G₀ ω) := fun ω => isProbabilityMeasure_tilted (hEi ω)
   obtain ⟨C_G, hCG0, hCG_le⟩ :=
@@ -1023,7 +1026,7 @@ theorem integrable_log_integral_exp_of_confining
   let J := ∫ x, Real.exp (-(κ / 2) * ‖x‖ ^ 2) ∂μ
   have hJ : 0 < J := integral_exp_pos hGi
   have hZi ω : Integrable (fun x => Real.exp (e ω x)) μ :=
-    integrable_exp_of_confining hκ (hem.comp measurable_prodMk_left)
+    integrable_exp_of_confining hκ (hem.comp measurable_prodMk_left).aestronglyMeasurable
       (A := 0) (by simpa only [zero_add] using hu ω)
   have hZlo (ω : Ω) : Real.log V - c ω ≤ Real.log (∫ x, Real.exp (e ω x) ∂μ) := by
     have h := (setIntegral_ge_of_const_le_real (μ := μ) measurableSet_closedBall

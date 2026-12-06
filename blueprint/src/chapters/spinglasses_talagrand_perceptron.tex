@@ -150,7 +150,7 @@ The quotient is written with real powers; the natural-number difference $N-M$ wo
 The hypothesis $N\ge1$ is needed: for $N=0$ every field is zero and the single empty configuration satisfies all
 constraints, so $\mathbb P(\sigma\in A)=1\ne(1/2)^M$ when $M>0$. The case $M=0$ is allowed.
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/FirstMoment.lean}, with the half-line fact in
-\texttt{ForMathlib/Probability/Distributions/Gaussian/Symmetry.lean}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/ChangeOfVariables.lean}.
 \end{proof}
 
 \begin{theorem}[No feasible configuration above the first-moment threshold]\label{thm:sg-tal:perceptron-empty}
@@ -1107,7 +1107,7 @@ Adding the unused fresh coordinate to each observed-replica term yields the asse
 uniform bound on $h$. This distinction permits energy derivatives containing Gaussian
 coordinates. The existing finite-product nonzero lemma was moved from the cavity module
 without changing its name or proof.
-Formalized in \texttt{ForMathlib/Probability/GibbsReplicaProduct.lean}.
+Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaProduct.lean}.
 \end{proof}
 
 \begin{lemma}[Pointwise path derivatives and their envelope]\label{lem:sg-tal:perceptron-path-derivatives}
@@ -1749,7 +1749,7 @@ the base law $\mathrm{count}\otimes\delta_0$ (\texttt{smartPathBaseNoAux}): ther
 $\operatorname{diff}(E'_\xi)$ vanishes (\texttt{replicaDiff\_zero}, \texttt{smartPathEnergyDerivXi\_of\_snd\_eq\_zero}),
 and the statement \texttt{\ldots\_noAux\_base} is the derivative $\mathrm I+\mathrm{VI}+\mathrm{II}$ for that law. The
 spin-level statement \texttt{\ldots\_noAux}, on the counting measure on the spins tilted by \texttt{smartPathEnergyNoAux}, follows
-from the model-free transfer lemmas of \texttt{ForMathlib/Probability/GibbsReplicaPointMass.lean}
+from the model-free transfer lemmas of \texttt{ForMathlib/Probability/Gibbs/ReplicaPointMass.lean}
 (\texttt{integral\_pi\_tilted\_prod\_dirac}, \texttt{replicaPairAverage\_tilted\_prod\_dirac},
 \texttt{replicaDiff\_tilted\_prod\_dirac}) together with $S_k(a,0)=S^0_k(a)$. It is stated for a sum over the $M$ constraints
 of the model (the book's $M+1$ is the same statement with $M$ replaced by $M+1$); the exchangeable form
@@ -1850,7 +1850,7 @@ $((\mu_E)_V)^{\otimes\iota}$ is the numerator $\int Ye^{\sum V}d(\mu_E)^{\otimes
 and the latter is $(\int e^V d\mu_E)^{|\iota|}$ because the replicas are independent (\texttt{integral\_pi\_exp\_sum}).
 
 \emph{Step 3 (numerator).} The second identity is the same quotient formula for $\mu_E$, with the denominator $(\int e^E d\mu)^{|\iota|}$ moved
-to the left. Formalized in \texttt{ForMathlib/Probability/GibbsReplicaProduct.lean}.
+to the left. Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaProduct.lean}.
 \end{proof}
 
 \begin{proposition}[Cavity identity (2.32)]\label{prop:sg-tal:perceptron-cavity-ratio}
@@ -1981,7 +1981,7 @@ $(\int u'(\theta)\,d\gamma_{u(\theta)})^2=\rho(z)$, written as a quotient by \te
 \emph{Step 4 (averaging).} The disorder and $z$ are independent, so $\mathbb E[\langle f\rangle(\omega)\rho(z)]=\mathbb E\rho\cdot\mathbb E\langle f\rangle$ (\texttt{integral\_prod\_mul});
 the first statement integrates a quantity independent of $z$. Finally $|{\rm ratio}|\le D'$ because the ratio is a Gibbs average of $u'$, so $\rho\le D'^2$.
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityEndpoint.lean} and
-\texttt{ForMathlib/Probability/GibbsReplicaProdFactorization.lean}.
+\texttt{ForMathlib/Probability/Gibbs/ReplicaProdFactorization.lean}.
 \end{proof}
 
 \begin{lemma}[Covariance relations (2.50), (2.51), and (2.58)]\label{lem:sg-tal:perceptron-cavity-covariance}
@@ -2104,7 +2104,7 @@ hypothesis, $\theta$ is Gaussian), so $|\dot E_s|\le D_1(|X|+|Y|)$ is an integra
 
 \emph{Step 3 (differentiate).} The derivative of a replica average of a fixed bounded observable under a moving Gibbs law is the covariance of the observable with the sum of the replica
 energy derivatives (\texttt{hasDerivAt\_integral\_pi\_tilted\_moving}); \texttt{hasDerivAt\_integral\_pi\_tilted\_rotation} packages Steps 1--3 for any base measure.
-Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityDerivative.lean} and \texttt{ForMathlib/Probability/GibbsReplicaRotation.lean}.
+Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityDerivative.lean} and \texttt{ForMathlib/Probability/Gibbs/ReplicaRotation.lean}.
 \end{proof}
 
 \begin{lemma}[Gaussian integration by parts with a normalizer]\label{lem:sg-tal:perceptron-stein-ratio}
@@ -2229,7 +2229,7 @@ Let $g$ be $C^2$ with $g,g',g''$ bounded. Then $(\tau_1,\tau_2,y)\mapsto\mathbb 
 \begin{proof}
   \leanok
 The integrand is $g\circ\ell_\eta$ with $\ell_\eta(\tau,y)=y+\tau_1\eta_1+\tau_2\eta_2$ linear of norm at most $1+|\eta_1|+|\eta_2|$. Hence the first parameter derivative is $g'(\ell_\eta)\,\ell_\eta$ and the second is $g''(\ell_\eta)\,\ell_\eta\otimes\ell_\eta$, bounded by $\|g'\|_\infty(1+|\eta_1|+|\eta_2|)$ and $3\|g''\|_\infty(1+\eta_1^2+\eta_2^2)$, which are integrable for the Gaussian law. Apply the preceding lemma.
-Formalized in \texttt{ForMathlib/Probability/GaussianSmoothingRegularity.lean}.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/SmoothingRegularity.lean}.
 \end{proof}
 
 \begin{lemma}[Regularity of the cavity smoothing $\psi$]\label{lem:sg-tal:perceptron-cavity-regularity}
@@ -2281,7 +2281,7 @@ Call a real function on a normed space \emph{$C^2$-bounded} if it is $C^2$ and i
 \begin{proof}
   \leanok
 The algebra follows from the Leibniz rule and the chain rule $(h\circ f)'=h'(f)f'$, $(h\circ f)''=h'(f)f''+h''(f)f'\otimes f'$ with norm estimates $\|a\,T\|=|a|\|T\|$ and $\|c\otimes v\|=\|c\|\|v\|$; the inverse is the composition with $x\mapsto x^{-1}$ on $[c,\infty)$, where $|h|,|h'|,|h''|\le c^{-1}+c^{-2}+2c^{-3}$. The integral statement is the dominated differentiation of the $C^2$ regularity lemma with the three bounds integrated.
-Formalized in \texttt{ForMathlib/Analysis/Calculus/BoundedC2.lean}, \texttt{ForMathlib/MeasureTheory/Integral/ContDiffParametric.lean}, \texttt{ForMathlib/Probability/GaussianSmoothingRegularity.lean} and \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityRegularity.lean}.
+Formalized in \texttt{ForMathlib/Analysis/Calculus/BoundedC2.lean}, \texttt{ForMathlib/MeasureTheory/Integral/ContDiffParametric.lean}, \texttt{ForMathlib/Probability/Distributions/Gaussian/SmoothingRegularity.lean} and \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityRegularity.lean}.
 \end{proof}
 
 \begin{lemma}[Interpolation with a parameter for bounded derivatives]\label{lem:sg-tal:perceptron-interpolation-bounded}
@@ -2329,7 +2329,7 @@ Let $\mu$ be a finite nonzero measure, $E_0,E_1$ energies with $e^{E_0}$ integra
 \begin{proof}
   \leanok
 By \texttt{tilted\_tilted}, $\mu_{E_1}$ is the tilt of the probability measure $\mu_{E_0}$ by $E_1-E_0$; the $n$-fold product is the tilt of $(\mu_{E_0})^{\otimes n}$ by $\sum_i(E_1-E_0)(\sigma_i)$ (\texttt{pi\_tilted\_eq\_tilted\_pi}), which is bounded by $nC$. Apply the bounded-log-density estimate \texttt{abs\_integral\_tilted\_le\_exp\_mul\_integral\_abs}. In the cavity the perturbation is the new constraint's term $u(S_s)-u(S_0)$ with $|u|\le D$, so $C=2D$ and the factor is $e^{4nD}$.
-Formalized in \texttt{ForMathlib/Probability/GibbsReplicaComparison.lean}; the cavity instance (any two angles $s_1,s_2$, $|u|\le D$, nonnegative spin observable of $n$ replicas, factor $e^{4nD}$) is \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityComparison.lean}. Integrating over the disorder $(\omega,z)$ (any probability law, and an observable that may depend on the disorder, bounded and nonnegative) gives $\nu_{t,s_1}(f)\le e^{4nD}\nu_{t,s_2}(f)$, which is Lemma~2.3.4 with $K(n,D)=e^{4nD}$; the energies are jointly measurable in the disorder and the state (\texttt{measurable\_smartPathEnergy\_init\_joint}) and bounded above by $MD+\sqrt{1-t}|y|+D$, so every Gibbs law is a probability measure.
+Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaComparison.lean}; the cavity instance (any two angles $s_1,s_2$, $|u|\le D$, nonnegative spin observable of $n$ replicas, factor $e^{4nD}$) is \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityComparison.lean}. Integrating over the disorder $(\omega,z)$ (any probability law, and an observable that may depend on the disorder, bounded and nonnegative) gives $\nu_{t,s_1}(f)\le e^{4nD}\nu_{t,s_2}(f)$, which is Lemma~2.3.4 with $K(n,D)=e^{4nD}$; the energies are jointly measurable in the disorder and the state (\texttt{measurable\_smartPathEnergy\_init\_joint}) and bounded above by $MD+\sqrt{1-t}|y|+D$, so every Gibbs law is a probability measure.
 \emph{Formalization note (hypothesis audit and divergence from the proof of Lemma~2.3.4).} The book proves (2.61) by
 integrating the derivative bound (2.40) with $B_v\equiv1$ and $(\tau_1,\tau_2)=(1,\infty)$, which gives
 $|\tfrac{d}{dv}\nu_{t,v}(f)|\le K(n,D)\,\nu_{t,v}(f)$ and hence $\nu_{t,v}(f)\le e^{K(n,D)}\nu_{t,1}(f)$; this route
@@ -2690,9 +2690,9 @@ first moments from the power moment. Joint measurability of the energy and obser
 measurability of the section integral of $|f|$.
 An energy change bounded by $C$ preserves section integrability. The disorder integral of
 the absolute section moment transfers in either direction by the factor $e^{2|R|C}$.
-Formalized in \texttt{ForMathlib/Probability/GibbsReplicaPairBound.lean} and
+Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaPairBound.lean} and
 \texttt{ForMathlib/MeasureTheory/Integral/IteratedHolder.lean}. The two-sided transfer is in
-\texttt{ForMathlib/Probability/GibbsReplicaComparison.lean}.
+\texttt{ForMathlib/Probability/Gibbs/ReplicaComparison.lean}.
 \end{proof}
 
 \begin{lemma}[Splitting the extended cavity system at the last constraint]\label{lem:sg-tal:perceptron-cavity-split}
@@ -2715,7 +2715,7 @@ $S_s=\cos s\bigl(\mathrm{cavityCoef}\cdot(\text{old couplings, last row})+\sqrt{
 For the first claim, write the density $e^{E_0(a)}/Z$; the extra factor $\gamma$ is a probability measure so it does not change the normalizer (\texttt{integral\_prod\_fun\_fst\_of\_isProbabilityMeasure}), and a density depending on the first coordinate only commutes with the product. (If $e^{E_0}$ is not integrable then $Z=0$ and both sides vanish, so no measurability of $E_0$ is needed.)
 The second claim compares the density of the pushed-forward measure with the density of the tilted target, using that the normalizers agree because $\psi$ preserves the measures; it is a two-space version of the symmetry statement used for exchangeability in Proposition~\ref{prop:sg-tal:perceptron-smart-path-derivative}, and it replaces a private duplicate that previously existed in the cavity files.
 For the third claim split $(x,\xi)\in\mathrm{State}_{M+1}\times\mathbb R$ by the measurable equivalence $(\text{old state},\ x_{\mathrm{last}},\ \xi)$ and reassociate the product (\texttt{smartPathStateSplit}, \texttt{prodAssoc}, \texttt{piFinTwo}); the tilt energy $E_{\mathrm{old}}(x_{<M})+u(S_s)$ is a function of $(\text{old state},(x_{\mathrm{last}},\xi))$ through the formulas for the cavity coefficients, so the tilt of the product splits as the old tilt times the tilt by $u\circ S_s$ in the second factor.
-Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavitySpecialization.lean} and \texttt{ForMathlib/Probability/GibbsReplicaEquivariance.lean}.
+Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavitySpecialization.lean} and \texttt{ForMathlib/Probability/Gibbs/ReplicaEquivariance.lean}.
 \end{proof}
 
 \begin{theorem}[Concrete cavity average equals the abstract cavity ratio]\label{thm:sg-tal:perceptron-cavity-concrete-ratio}
@@ -2881,7 +2881,7 @@ taking the two-replica marginal gives the first moment of the overlap deviation.
 These estimates concern the angle derivative in split coordinates. The book's derivative is in $v=\cos^2s$ and its
 moments are written in the original cavity coordinates.
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityOverlapBound.lean}
-and \texttt{ForMathlib/Probability/GibbsReplicaPairBound.lean}.
+and \texttt{ForMathlib/Probability/Gibbs/ReplicaPairBound.lean}.
 \end{proof}
 
 \begin{theorem}[Transport of the split cavity average]\label{thm:sg-tal:perceptron-split-cavity-transport}

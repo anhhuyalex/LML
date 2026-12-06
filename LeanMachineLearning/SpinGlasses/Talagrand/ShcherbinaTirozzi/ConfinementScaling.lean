@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
-import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEquivariance
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 
 /-!
 # Rescaling the Shcherbina--Tirozzi confinement

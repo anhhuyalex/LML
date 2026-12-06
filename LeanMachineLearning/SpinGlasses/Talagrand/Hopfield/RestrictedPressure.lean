@@ -111,7 +111,7 @@ theorem norm_pivotMagnetization_sub_le (k₀ : κ) (σ : ι → ℤˣ)
     have := pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm (w i) x) 2
     rw [sq_abs, mul_pow] at this
     exact this
-  have key := ProbabilityTheory.norm_sum_smul_sq_le_of_sum_sq_inner_le w
+  have key := norm_sum_smul_sq_le_of_sum_sq_inner_le w
     (fun i => ((σ i : ℤ) : ℝ)) (Finset.sum_nonneg fun i _ => sq_nonneg _) hc hX
   rw [hsum] at key
   rw [hdiff, norm_smul, Real.norm_eq_abs]

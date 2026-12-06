@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Variance
-public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceApproximation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 
 /-!
 # The one-dimensional Brascamp--Lieb inequality
@@ -562,7 +562,7 @@ theorem memLp_and_variance_le_integral_sq_div_of_tilted
   have hQm : AEMeasurable Q ν := (hqc.aemeasurable hs.measurableSet).ennreal_ofReal
   have hGμ : ∫⁻ t, G t ∂μ < ∞ := hg.lintegral_lt_top
   have hGQ : ∫⁻ t, G t * Q t ∂ν < ∞ := by
-    have h1 := lintegral_withDensity_inv_mul_eq (c := c) hQm hGm
+    have h1 := lintegral_withDensity_const_mul (a := c⁻¹) hQm hGm
     have h2 : ∫⁻ t, G t * Q t ∂ν = c * ∫⁻ t, G t ∂μ := by
       rw [hμ, h1, ← mul_assoc, ENNReal.mul_inv_cancel hc0 ENNReal.ofReal_ne_top, one_mul]
     rw [h2]

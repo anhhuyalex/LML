@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
-import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEstimates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas

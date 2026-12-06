@@ -10,7 +10,8 @@ public import Mathlib.Analysis.Calculus.Rademacher
 public import Mathlib.Analysis.Convex.Measure
 public import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 public import Mathlib.Topology.Algebra.Order.LiminfLimsup
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcavePoincare
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Poincare
 
 /-!
 # The Brascamp--Lieb bound for locally Lipschitz functions
@@ -25,30 +26,7 @@ variance gives the bound for the original function.
 open MeasureTheory ProbabilityTheory Filter Set Metric
 open scoped ENNReal NNReal Topology
 
-local notation "slope(" f ", " x ")" =>
-  limsup (fun y => max (f x - f y) 0 / ‖y - x‖) (𝓝 x)
-
-/-- The descending slope at a differentiability point is bounded by the norm of the derivative. -/
-theorem HasFDerivAt.limsup_max_sub_div_norm_le
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ}
-    {L : E →L[ℝ] ℝ} {x : E} (hd : HasFDerivAt f L x) :
-    slope(f, x) ≤ ‖L‖ := by
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  have hc : IsCoboundedUnder (· ≤ ·) (𝓝 x) (fun y => max (f x - f y) 0 / ‖y - x‖) :=
-    IsCoboundedUnder.of_frequently_ge
-      (Eventually.of_forall fun _ => div_nonneg (le_max_right _ _) (norm_nonneg _)).frequently
-  apply limsup_le_of_le hc
-  filter_upwards [hd.isLittleO.def hε] with y hy
-  refine div_le_of_le_mul₀ (norm_nonneg _) (by positivity) (max_le ?_ (by positivity))
-  calc
-    f x - f y ≤ ‖f y - f x‖ := by
-      rw [norm_sub_rev, Real.norm_eq_abs]
-      exact le_abs_self _
-    _ ≤ ‖f y - f x - L (y - x)‖ + ‖L (y - x)‖ := by
-      simpa only [sub_add_cancel] using norm_add_le (f y - f x - L (y - x)) (L (y - x))
-    _ ≤ ε * ‖y - x‖ + ‖L‖ * ‖y - x‖ :=
-      add_le_add hy (L.le_opNorm _)
-    _ = _ := by ring
+open scoped DescendingSlope
 
 private theorem locallyLipschitz_of_eventually_nnnorm_fderiv_le
     {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -145,100 +123,6 @@ private theorem exists_lipschitzWith_cutoff_mul
       exact le_of_not_ge (fun hh => hx (by simpa [Metric.mem_closedBall, dist_zero_right] using hh))
     simp [min_eq_right (by linarith : R + 1 - ‖x‖ ≤ 1), max_eq_left (sub_nonpos.mpr h)]
 
-section Slope
-variable {E : Type*} [NormedAddCommGroup E] {f g : E → ℝ}
-
-local notation "decQuot(" f ", " x ", " y ")" => max (f x - f y) 0 / ‖y - x‖
-
-private theorem decQuot_nonneg (f : E → ℝ) (x y : E) :
-    0 ≤ decQuot(f, x, y) := div_nonneg (le_max_right _ _) (norm_nonneg _)
-
-private theorem isBoundedUnder_le_decQuot (hf : LocallyLipschitz f) (x : E) :
-    IsBoundedUnder (· ≤ ·) (𝓝 x) (fun y => decQuot(f, x, y)) := by
-  obtain ⟨K, s, hs, hK⟩ := hf x
-  apply isBoundedUnder_of_eventually_le (a := (K : ℝ))
-  filter_upwards [hs] with y hy
-  have hd := hK.dist_le_mul x (mem_of_mem_nhds hs) y hy
-  rw [show dist x y = ‖y - x‖ by rw [dist_comm, dist_eq_norm], Real.dist_eq] at hd
-  exact div_le_of_le_mul₀ (norm_nonneg _) K.coe_nonneg
-    (max_le ((le_abs_self _).trans hd) (mul_nonneg K.coe_nonneg (norm_nonneg _)))
-
-/-- The descending slope is nonnegative wherever the function is locally Lipschitz. -/
-theorem _root_.LocallyLipschitz.limsup_max_sub_div_norm_nonneg (hf : LocallyLipschitz f) (x : E) :
-    0 ≤ slope(f, x) :=
-  le_limsup_of_frequently_le (Eventually.of_forall (decQuot_nonneg f x)).frequently
-    (isBoundedUnder_le_decQuot hf x)
-
-private theorem slope_le_add_of_decQuot_le {x : E} {B : ℝ} (hf : LocallyLipschitz f)
-    (h : ∀ᶠ y in 𝓝 x, decQuot(g, x, y) ≤ decQuot(f, x, y) + B) :
-    slope(g, x) ≤ slope(f, x) + B := by
-  have hfco : IsCoboundedUnder (· ≤ ·) (𝓝 x) (fun y => decQuot(f, x, y)) :=
-    IsCoboundedUnder.of_frequently_ge (Eventually.of_forall (decQuot_nonneg f x)).frequently
-  have hgco : IsCoboundedUnder (· ≤ ·) (𝓝 x) (fun y => decQuot(g, x, y)) :=
-    IsCoboundedUnder.of_frequently_ge (Eventually.of_forall (decQuot_nonneg g x)).frequently
-  have hfb := isBoundedUnder_le_decQuot hf x
-  rw [← limsup_add_const (𝓝 x) (fun y => decQuot(f, x, y)) B hfb hfco]
-  exact limsup_le_limsup h hgco (isBoundedUnder_le_add hfb isBoundedUnder_const)
-
-private theorem slope_congr_of_eventuallyEq {x : E} (h : f =ᶠ[𝓝 x] g) :
-    slope(f, x) = slope(g, x) := by
-  have hx := h.eq_of_nhds
-  apply limsup_congr
-  filter_upwards [h] with y hy using by rw [hx, hy]
-
-private theorem max_sub_zero_le_of_monotone_of_lipschitzWith {F : ℝ → ℝ} (hF : Monotone F)
-    (hL : LipschitzWith 1 F) (x y : ℝ) :
-    max (F x - F y) 0 ≤ max (x - y) 0 := by
-  rcases le_total x y with hxy | hyx
-  · rw [max_eq_right (sub_nonpos.mpr (hF hxy))]
-    exact le_max_right _ _
-  · rw [max_eq_left (sub_nonneg.mpr (hF hyx)), max_eq_left (sub_nonneg.mpr hyx)]
-    have h := hL.dist_le_mul x y
-    simpa only [Real.dist_eq, NNReal.coe_one, one_mul,
-      abs_of_nonneg (sub_nonneg.mpr (hF hyx)), abs_of_nonneg (sub_nonneg.mpr hyx)] using h
-
-private theorem slope_truncate_le (hf : LocallyLipschitz f) (M : ℝ) (x : E) :
-    slope((fun y => truncate(M, f, y)), x) ≤ slope(f, x) := by
-  let F (t : ℝ) := max (-M) (min M t)
-  have hm : Monotone F := fun _ _ h => max_le_max le_rfl (min_le_min le_rfl h)
-  have hL : LipschitzWith 1 F := (LipschitzWith.id.const_min _).const_max _
-  simpa only [add_zero] using slope_le_add_of_decQuot_le (x := x) (B := 0)
-    (g := fun y => F (f y)) hf (Eventually.of_forall fun y => by
-      rw [add_zero]
-      exact div_le_div_of_nonneg_right (max_sub_zero_le_of_monotone_of_lipschitzWith hm hL _ _)
-        (norm_nonneg _))
-
-private theorem slope_mul_le_add {φ : E → ℝ} (hφ : LipschitzWith 1 φ)
-    (hφ₀ : ∀ x, 0 ≤ φ x) (hφ₁ : ∀ x, φ x ≤ 1) (hf : LocallyLipschitz f)
-    {B : ℝ} (hB : ∀ x, |f x| ≤ B) (x : E) :
-    slope((fun y => φ y * f y), x) ≤ slope(f, x) + B := by
-  have hB₀ : 0 ≤ B := (abs_nonneg (f x)).trans (hB x)
-  refine slope_le_add_of_decQuot_le (g := fun y : E => φ y * f y) (x := x)
-    (B := B) hf (Eventually.of_forall fun y => ?_)
-  by_cases hxy : y = x
-  · simp [hxy, hB₀]
-  have hnorm : 0 < ‖y - x‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hxy)
-  have hφd := hφ.dist_le_mul x y
-  rw [show dist x y = ‖y - x‖ by rw [dist_comm, dist_eq_norm],
-    Real.dist_eq, NNReal.coe_one, one_mul] at hφd
-  have h1 : φ x * (f x - f y) ≤ max (f x - f y) 0 :=
-    (mul_le_mul_of_nonneg_left (le_max_left _ _) (hφ₀ x)).trans
-      (mul_le_of_le_one_left (le_max_right _ _) (hφ₁ x))
-  have h2 : (φ x - φ y) * f y ≤ B * ‖y - x‖ := by
-    refine (le_abs_self _).trans ?_
-    rw [abs_mul, mul_comm B]
-    exact mul_le_mul hφd (hB y) (abs_nonneg _) hnorm.le
-  have hsub : φ x * f x - φ y * f y = φ x * (f x - f y) + (φ x - φ y) * f y := by
-    ring
-  have hmax : max (φ x * f x - φ y * f y) 0 ≤ max (f x - f y) 0 + B * ‖y - x‖ := by
-    rw [hsub]
-    exact max_le (add_le_add h1 h2) (add_nonneg (le_max_right _ _) (mul_nonneg hB₀ hnorm.le))
-  change max (φ x * f x - φ y * f y) 0 / ‖y - x‖ ≤ max (f x - f y) 0 / ‖y - x‖ + B
-  apply (div_le_iff₀ hnorm).mpr
-  rw [add_mul, div_mul_cancel₀ _ hnorm.ne']
-  exact hmax
-
-end Slope
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ₀ : Measure E} [μ₀.IsAddHaarMeasure]
@@ -286,12 +170,12 @@ private theorem tendsto_integral_slope_sq_of_cutoff_mul
   have hφ₁ (n : ℕ) (x : E) : cutoff((n : ℝ), x) ≤ 1 := max_le zero_le_one (min_le_left _ _)
   have hslopeLim (x : E) : Tendsto (fun n => slope(F n, x) ^ 2) atTop (𝓝 (slope(g, x) ^ 2)) :=
     tendsto_const_nhds.congr' ((heq x).mono fun _ hn => congrArg (fun z : ℝ => z ^ 2)
-      (slope_congr_of_eventuallyEq hn).symm)
+      hn.limsup_max_sub_div_norm_eq.symm)
   have hSqBound (n : ℕ) (x : E) : ‖slope(F n, x) ^ 2‖ ≤
       2 * slope(f, x) ^ 2 + 2 * M ^ 2 := by
     have hK := hF n
-    have hb := slope_mul_le_add (lipschitzWith_cutoff (E := E) (n : ℝ)) (hφ₀ n)
-      (hφ₁ n) hg hgM x
+    have hb := hg.limsup_max_sub_div_norm_mul_le_add (lipschitzWith_cutoff (E := E) (n : ℝ))
+      (hφ₀ n) (hφ₁ n) hgM x
     have hle : slope(F n, x) ≤ slope(f, x) + M := hb.trans (add_le_add (hslope x) le_rfl)
     rw [Real.norm_of_nonneg (sq_nonneg _)]
     exact (pow_le_pow_left₀ (hK.limsup_max_sub_div_norm_nonneg x) hle 2).trans
@@ -339,7 +223,7 @@ private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
     exact variance_le_integral_limsup_sq_of_midpoint_gap hC hCm hZ hC0 hmid hκ hK
       (ae_of_all _ (hFM n))
   have hSfin := tendsto_integral_slope_sq_of_cutoff_mul hg hgM
-    (slope_truncate_le hf (M : ℝ)) hs (fun n => by
+    (hf.limsup_max_sub_div_norm_truncate_le (M : ℝ)) hs (fun n => by
       obtain ⟨K, hK⟩ := hFn n
       exact hK.locallyLipschitz) (fun n => (hbound n).1.aestronglyMeasurable)
   have hlim : Tendsto (fun n => ENNReal.ofReal ((2 * κ)⁻¹ * ∫ x, slope(F n, x) ^ 2 ∂G)) atTop
@@ -361,7 +245,8 @@ private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
   refine hgl.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ (by positivity)))
   refine integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) hs ?_
   exact ae_of_all _ fun x =>
-    pow_le_pow_left₀ (hg.limsup_max_sub_div_norm_nonneg x) (slope_truncate_le hf _ x) 2
+    pow_le_pow_left₀ (hg.limsup_max_sub_div_norm_nonneg x)
+      (hf.limsup_max_sub_div_norm_truncate_le _ x) 2
 
 /-- **Brascamp--Lieb Poincaré inequality** for a locally Lipschitz function with square-integrable
 descending slope (Talagrand, Vol. I, (3.157)). -/
@@ -423,7 +308,7 @@ private theorem measurable_slope_of_locallyLipschitz
   apply tendsto_pi_nhds.mpr
   intro x
   apply tendsto_const_nhds.congr'
-  exact (hEq x).mono fun _ h => (slope_congr_of_eventuallyEq h).symm
+  exact (hEq x).mono fun _ h => h.limsup_max_sub_div_norm_eq.symm
 
 private theorem ae_differentiableAt_of_locallyLipschitz {f : E → ℝ}
     (hf : LocallyLipschitz f) : ∀ᵐ x ∂μ₀, DifferentiableAt ℝ f x := by
@@ -509,7 +394,7 @@ theorem memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_
     filter_upwards [hI] with x hx
     have hN : ∀ᶠ y in 𝓝 x, y ∈ C := mem_interior_iff_mem_nhds.mp hx
     have hnear : f =ᶠ[𝓝 x] g := hN.mono fun _ hy => hfg hy
-    rw [slope_congr_of_eventuallyEq hnear]
+    rw [hnear.limsup_max_sub_div_norm_eq]
   have hs : Integrable (fun x => slope(g, x) ^ 2) G :=
     hg.integrable_limsup_max_sub_div_norm_sq
   obtain ⟨hgL, hgv⟩ := memLp_and_variance_le_integral_limsup_sq_of_midpoint_gap

@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
-import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProdFactorization
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavitySecondDerivative
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
 
@@ -569,7 +569,7 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
         (f := fun _ => Φ) (fun _ σ => hΦb σ) (hΦ.comp measurable_snd)⟩
       exact integrable_pi_tilted_of_confining (μ := volume) hκpos
         (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r.toNNReal rBar 0 d.1 hum
-          d.2.1 d.2.2).neg
+          d.2.1 d.2.2).neg.aestronglyMeasurable
         (A := 0) (B := |h| * (∑ i, |d.2.2 i|) + |d.1|) (fun x => by
           rw [zero_add]
           exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr' le_rfl zero_le_one hu0

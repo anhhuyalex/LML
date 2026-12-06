@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaComparison
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProdFactorization
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 
 /-!
@@ -99,6 +99,16 @@ theorem measurable_cavityFieldVec (J : Finset (Fin M)) (t q s : ℝ) :
   split_ifs
   · exact (hS.const_mul _).add (((hz.const_mul _).add (hξ.const_mul _)).const_mul _)
   · exact hS
+
+/-- The interpolated fields are measurable along measurable families of disorders and states
+(proved coordinatewise: composing `measurable_cavityFieldVec` with a pairing times out). -/
+theorem measurable_cavityFieldVec_comp {β : Type*} [MeasurableSpace β] (J : Finset (Fin M))
+    (t q s : ℝ) {ω : β → SmartPathDisorder N M} {z : β → Fin M → ℝ}
+    {x : β → SmartPathState N M × (Fin M → ℝ)} (hω : Measurable ω) (hz : Measurable z)
+    (hx : Measurable x) : Measurable fun b => cavityFieldVec J t q s (ω b) (z b) (x b) := by
+  refine measurable_pi_iff.2 fun k => ?_
+  simp only [cavityFieldVec_def, smartPathField_eq, smartPathFieldNoAux_eq]
+  split_ifs <;> fun_prop
 
 theorem measurable_cavityFieldEnergy {V : (Fin M → ℝ) → ℝ} (hV : Measurable V)
     (J : Finset (Fin M)) (t q s : ℝ) :

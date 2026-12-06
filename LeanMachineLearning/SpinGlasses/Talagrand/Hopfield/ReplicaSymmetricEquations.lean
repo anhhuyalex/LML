@@ -89,12 +89,12 @@ private theorem cavity_relation_error_le {c₁ K₁ K₅ A₁ A₂ A₃ A₄ M I
           add_le_add (mul_le_mul_of_nonneg_left h1 hc₁) (mul_le_mul_of_nonneg_left h2 hK₁6)
       _ = _ := by ring
   have hexpN : Real.exp (-N) * N ≤ 2 * Nq := by
-    have hq := Real.quadratic_le_exp_of_nonneg hN0.le
+    have hq : N ^ 2 / 2 ≤ Real.exp N := by
+      simpa [Nat.factorial] using Real.pow_div_factorial_le_exp N hN0.le 2
     have h2 : Real.exp (-N) * N ≤ 2 * (1 / N) := by
       rw [Real.exp_neg, inv_mul_eq_div, div_le_iff₀ (Real.exp_pos N)]
       calc N = 2 * (1 / N) * (N ^ 2 / 2) := by field_simp
-        _ ≤ 2 * (1 / N) * (1 + N + N ^ 2 / 2) := by gcongr; linarith
-        _ ≤ 2 * (1 / N) * Real.exp N := by gcongr
+        _ ≤ 2 * (1 / N) * Real.exp N := mul_le_mul_of_nonneg_left hq (by positivity)
     have := one_div_le_rpow_neg_quarter hN1
     linarith
   have htail : Real.exp (C₀' + 4 * C₁ * (3 + 4 * C₁) - I) =

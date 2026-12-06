@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcavePoincareApproximation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 
 /-!

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Moments.Basic
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import Mathlib.MeasureTheory.Measure.Real
 
 /-!
@@ -26,16 +27,6 @@ open MeasureTheory Finset
 namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-
-/-- `exp (-x) ≤ 1 - x / 2` for `x ∈ [0, 1]`. -/
-theorem _root_.Real.exp_neg_le_one_sub_div_two {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1) :
-    Real.exp (-x) ≤ 1 - x / 2 := by
-  have h2 : Real.exp (-x) * (1 + x) ≤ 1 :=
-    calc Real.exp (-x) * (1 + x) ≤ Real.exp (-x) * Real.exp x := by
-          gcongr; linarith [Real.add_one_le_exp x]
-      _ = 1 := by rw [← Real.exp_add]; simp
-  refine le_of_mul_le_mul_right ?_ (by linarith : 0 < 1 + x)
-  nlinarith [mul_nonneg h0 (sub_nonneg.2 h1)]
 
 /-- `exp (-X)` is integrable for a nonnegative almost everywhere measurable `X`. -/
 theorem integrable_exp_neg_mul_of_nonneg {X : Ω → ℝ} [IsFiniteMeasure P] (hX : AEMeasurable X P)

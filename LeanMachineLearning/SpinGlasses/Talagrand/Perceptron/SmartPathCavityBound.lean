@@ -9,7 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCav
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaEstimates
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 
 /-!
@@ -32,7 +32,7 @@ and under the small-load condition `α K(D) ≤ 1` (`K(D) = K₁(D) / log 2`), `
 (Eq. (2.67)).
 
 The expansion and `2 |R|²` bound for averaged `replicaPairAverage` expressions are in
-`ForMathlib/Probability/GibbsReplicaProduct.lean`.
+`ForMathlib/Probability/Gibbs/ReplicaProduct.lean`.
 
 ## Main declarations
 

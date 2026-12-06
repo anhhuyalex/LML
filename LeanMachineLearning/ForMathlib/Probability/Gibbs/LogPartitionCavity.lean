@@ -5,13 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsLogPartition
-public import LeanMachineLearning.ForMathlib.Probability.GibbsCavityPath
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 
 /-!
 # The derivative of the expected log-partition function along an interpolation
 
-The log-partition companion of `GibbsCavityPath.lean`: for the energy
+The log-partition companion of `Gibbs/CavityPath.lean`: for the energy
 `D + ∑ₖ sₖ(r) Zₖ Xₖ + ∑ⱼ cⱼ(r) X'ⱼ` with `Z` centered jointly Gaussian,
 `d/dr 𝔼 log ∫ e^{energy} dμ = ∑ₖₗ sₖ' sₗ 𝔼[ZₖZₗ] 𝔼(⟨XₖXₗ⟩ - ⟨Xₖ⟩⟨Xₗ⟩) + ∑ⱼ cⱼ' 𝔼⟨X'ⱼ⟩`.
 This is the computation behind Eq. (1.393) of Talagrand's book.
@@ -60,9 +60,8 @@ theorem hasDerivAt_integral_log_partition_cavity_path {Ω : Type*} [MeasurableSp
     exact Sum.forall.2 ⟨hX, hXs⟩
   have hXallb : ∀ l a, |Xall l a| ≤ B := by
     exact Sum.forall.2 ⟨hXb, hXsb⟩
-  have hint : ∀ k, Integrable (fun ω => |Z k ω|) P := fun k => ((hZ.eval k).integrable).norm
   have hg : Integrable (fun ω => C * (1 + ∑ k, |Z k ω|)) P :=
-    integrable_cavity_path_bound hZ C
+    integrable_cavity_path_bound (fun k => (hZ.eval k).integrable) C
   have hstep1 := hasDerivAt_integral_log_partition_path (μ := μ) (P := P) (K := K ⊕ Ks)
     (X := Xall) (D := D) hD hXallm hB hDb hXallb
     (z := zp) (z' := fun r ω => Sum.elim (fun k => s' k r * Z k ω) (fun j => c' j r))
@@ -96,7 +95,7 @@ theorem hasDerivAt_integral_log_partition_cavity_path {Ω : Type*} [MeasurableSp
       (hXallm l) hB hB hDb hXallb (hXallb l)
   have hRb : ∀ l z, |R (Xall l) z| ≤ B := fun l z0 => by
     rw [hR]
-    exact abs_gibbs_ratio_le (K := K ⊕ Ks) (X := Xall) hD hXallm hDb hXallb (hXallb l) z0
+    exact abs_gibbs_ratio_le (K := K ⊕ Ks) (X := Xall) (hXallb l) z0
   have hRm : ∀ l, Measurable fun ω => R (Xall l) (zt ω) := fun l => (hcont l).measurable.comp hztm
   have hpt : ∀ ω, ∑ l : K ⊕ Ks, Sum.elim (fun k => s' k t * Z k ω) (fun j => c' j t) l *
         ((∫ a, Xall l a * Real.exp (D a + ∑ k, zp t ω k * Xall k a) ∂μ) /
@@ -105,8 +104,8 @@ theorem hasDerivAt_integral_log_partition_cavity_path {Ω : Type*} [MeasurableSp
         R (Xall l) (zt ω) := fun ω =>
     Finset.sum_congr rfl fun l _ => by rw [hR]
   rw [integral_congr_ae (ae_of_all _ hpt),
-    integral_sum_elim_mul_eq hZm hint (fun k => s' k t) (fun j => c' j t) hRm
-      (fun l ω => hRb l (zt ω))]
+    integral_sum_elim_mul_eq (fun k => (hZ.eval k).integrable) (fun k => s' k t)
+      (fun j => c' j t) (fun l => (hRm l).aestronglyMeasurable) (fun l ω => hRb l (zt ω))]
   congr 1
   · refine Finset.sum_congr rfl fun k _ =>
       integral_mul_cavity_path_ibp (μ := μ) R hR hD hX hXs hX hB hB hDb hXb hXsb

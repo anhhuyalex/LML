@@ -22,7 +22,9 @@ output="${1:-home_page/talagrand}"
 chapters=(blueprint/src/chapters/spinglasses_talagrand.tex
           blueprint/src/chapters/spinglasses_talagrand_perceptron.tex
           blueprint/src/chapters/spinglasses_talagrand_shcherbina_tirozzi.tex
-          blueprint/src/chapters/spinglasses_talagrand_hopfield.tex)
+          blueprint/src/chapters/spinglasses_talagrand_hopfield.tex
+          blueprint/src/chapters/spinglasses_talagrand_vstatistics.tex
+          blueprint/src/chapters/spinglasses_talagrand_diluted.tex)
 book=book/talagrand
 viewer=book/typstverso
 pdf_name=spin-glasses-talagrand.pdf

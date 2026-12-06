@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfined
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 
 /-!
@@ -200,7 +200,8 @@ theorem memLp_id_shcherbinaTirozziGibbs {κ h : ℝ} (hκ : 0 < κ) {u : ℝ →
     rw [neg_shcherbinaTirozziHamiltonian_eq]
     linarith
   exact_mod_cast memLp_of_poly_bound_of_confining hκ
-    (measurable_shcherbinaTirozziHamiltonian_apply κ h hu g g₀).neg hconf (f := fun σ => σ)
+    (measurable_shcherbinaTirozziHamiltonian_apply κ h hu g g₀).neg.aestronglyMeasurable
+    hconf (f := fun σ => σ)
     aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
 
 /-- **Lemma 3.1.6:** if `-D (1 + |x|) ≤ u x ≤ 0`, then

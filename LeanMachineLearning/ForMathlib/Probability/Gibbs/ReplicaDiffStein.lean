@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaDiffDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoord
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 
 /-!
 # Gaussian integration by parts for replica differences
@@ -37,6 +38,10 @@ energy may depend on the coordinate in any smooth way, not only through a scalar
 * `ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_tilted`: the identity above
   averaged over a structured disorder law in which `c` is a standard Gaussian coordinate
   (`ProbabilityTheory.IsStdGaussianCoord`), e.g. one entry of the Gaussian rows.
+* `ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_tilted_update`,
+  `ProbabilityTheory.IsStdGaussianCoord.replicaDiff_tilted_mul_update`: both identities for an
+  energy `e + V(Y)` of a field vector `Y` whose coordinate `k` moves affinely along the lines of
+  `c` (quenched and base coordinate respectively).
 -/
 
 @[expose] public section
@@ -334,3 +339,119 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_til
   simpa only [hupd] using hd
 
 end MeasureTheory
+
+namespace ProbabilityTheory
+
+section FieldVector
+
+variable {Ω α R K : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Fintype R] [DecidableEq K]
+
+/-- **Quenched Gaussian integration by parts for a field-vector energy.** Let the energy be
+`e ω a + V (Y ω a)` and let `c` be a standard Gaussian coordinate of the disorder law `P` whose
+lines leave `e` unchanged and move the field vector `Y ω a` in its coordinate `k` only, with slope
+`b a`.
+For a bounded one-replica coefficient `X`,
+`𝔼[c · replicaDiff F (X ∂_kV(Y))] =
+𝔼[replicaDiff F (X b ∂_k²V(Y)) + replicaDiffWith (replicaDiff · (b ∂_kV(Y))) F (X ∂_kV(Y))]`. -/
+theorem IsStdGaussianCoord.integral_mul_replicaDiff_tilted_update {μ : Measure α}
+    [IsFiniteMeasure μ] [NeZero μ] {P : Measure Ω} [IsFiniteMeasure P] {c : Ω → ℝ}
+    {upd : Ω → ℝ → Ω} (hP : IsStdGaussianCoord P c upd) (hc : Integrable c P)
+    (hupd : ∀ ω, upd ω (c ω) = ω) {V : (K → ℝ) → ℝ} {V' V'' : (K → ℝ) → ℝ} {k : K}
+    (hV : ∀ S r, HasDerivAt (fun r => V (update S k r)) (V' (update S k r)) r)
+    (hV' : ∀ S r, HasDerivAt (fun r => V' (update S k r)) (V'' (update S k r)) r)
+    (hVm : Measurable V) (hV'm : Measurable V') (hV''m : Measurable V'') {B D D₂ : ℝ}
+    (hB : ∀ S, V S ≤ B) (hD : ∀ S, |V' S| ≤ D) (hD₂ : ∀ S, |V'' S| ≤ D₂)
+    {e : Ω → α → ℝ} {Y : Ω → α → K → ℝ} (he : Measurable fun p : Ω × α => e p.1 p.2)
+    (hY : Measurable fun p : Ω × α => Y p.1 p.2) (heb : ∀ ω, ∃ B', ∀ a, e ω a ≤ B')
+    (he_upd : ∀ ω τ a, e (upd ω τ) a = e ω a) {b X : α → ℝ} (hb : Measurable b)
+    (hX : Measurable X) {Bb BX : ℝ} (hbb : ∀ a, |b a| ≤ Bb) (hXb : ∀ a, |X a| ≤ BX)
+    (hY_upd : ∀ ω a, ∃ A, ∀ τ, Y (upd ω τ) a = update (Y ω a) k (A + b a * τ))
+    {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) :
+    ∫ ω, c ω * replicaDiff (μ.tilted fun a => e ω a + V (Y ω a)) F
+        (fun a => X a * V' (Y ω a)) ∂P =
+      ∫ ω, (replicaDiff (μ.tilted fun a => e ω a + V (Y ω a)) F
+          (fun a => X a * b a * V'' (Y ω a)) +
+        replicaDiffWith (fun G => replicaDiff (μ.tilted fun a => e ω a + V (Y ω a)) G
+          (fun a => b a * V' (Y ω a))) F (fun a => X a * V' (Y ω a))) ∂P := by
+  have hline {W W' : (K → ℝ) → ℝ}
+      (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r) (ω : Ω) (a : α)
+      (r : ℝ) : HasDerivAt (fun τ => W (Y (upd ω τ) a)) (b a * W' (Y (upd ω r) a)) r := by
+    obtain ⟨A, hA⟩ := hY_upd ω a
+    simp only [hA]
+    exact hasDerivAt_comp_update_const_add_mul hW _ _ _ r
+  refine hP.integral_mul_replicaDiff_tilted hc hupd (E := fun ω a => e ω a + V (Y ω a))
+    (E' := fun ω a => b a * V' (Y ω a)) (he.add (hVm.comp hY))
+    ((hb.comp measurable_snd).mul (hV'm.comp hY)) (fun ω => ?_) (D := Bb * D) (fun ω a => ?_)
+    (fun ω a r => ?_) hF hFb (h := fun ω a => X a * V' (Y ω a))
+    (h' := fun ω a => X a * b a * V'' (Y ω a)) ((hX.comp measurable_snd).mul (hV'm.comp hY))
+    (((hX.comp measurable_snd).mul (hb.comp measurable_snd)).mul (hV''m.comp hY))
+    (H := BX * D) (H' := BX * Bb * D₂) (fun ω a => ?_) (fun ω a => ?_) (fun ω a r => ?_)
+  · obtain ⟨B', hB'⟩ := heb ω
+    exact ⟨B' + B, fun r a => by simp only [he_upd]; linarith [hB' a, hB (Y (upd ω r) a)]⟩
+  · rw [abs_mul]
+    exact mul_le_mul (hbb a) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hbb a))
+  · simp only [he_upd]
+    exact (hline hV ω a r).const_add _
+  · rw [abs_mul]
+    exact mul_le_mul (hXb a) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hXb a))
+  · rw [abs_mul, abs_mul]
+    exact mul_le_mul (mul_le_mul (hXb a) (hbb a) (abs_nonneg _) ((abs_nonneg _).trans (hXb a)))
+      (hD₂ _) (abs_nonneg _) (mul_nonneg ((abs_nonneg _).trans (hXb a))
+        ((abs_nonneg _).trans (hbb a)))
+  · exact ((hline hV' ω a r).const_mul (X a)).congr_deriv (by ring)
+
+/-- **Gaussian integration by parts in a coordinate of the base law, for a field-vector
+energy.** Let `c` be a standard Gaussian coordinate of the base law `μ` whose lines leave `e`,
+`b`, `X` and the observable `F` unchanged, and move `Y a` in its coordinate `k` only, with slope
+`b a`. Then `replicaDiff ν F (c X ∂_kV(Y)) = replicaDiff ν F (X b (∂_k²V(Y) + ∂_kV(Y)²))` under
+`ν = μ.tilted (e + V ∘ Y)`. -/
+theorem IsStdGaussianCoord.replicaDiff_tilted_mul_update [DecidableEq R] {μ : Measure α}
+    [IsFiniteMeasure μ] {c : α → ℝ} {upd : α → ℝ → α} (hμ : IsStdGaussianCoord μ c upd)
+    (hc : Integrable c μ) (hupd : ∀ a, upd a (c a) = a) {V : (K → ℝ) → ℝ}
+    {V' V'' : (K → ℝ) → ℝ} {k : K}
+    (hV : ∀ S r, HasDerivAt (fun r => V (update S k r)) (V' (update S k r)) r)
+    (hV' : ∀ S r, HasDerivAt (fun r => V' (update S k r)) (V'' (update S k r)) r)
+    (hVm : Measurable V) (hV'm : Measurable V') (hV''m : Measurable V'') {B D D₂ : ℝ}
+    (hB : ∀ S, V S ≤ B) (hD : ∀ S, |V' S| ≤ D) (hD₂ : ∀ S, |V'' S| ≤ D₂)
+    {e : α → ℝ} {Y : α → K → ℝ} (he : Measurable e) (hY : Measurable Y) {B' : ℝ}
+    (heb : ∀ a, e a ≤ B') (he_upd : ∀ a τ, e (upd a τ) = e a) {b X : α → ℝ}
+    (hb : Measurable b) (hX : Measurable X) {Bb BX : ℝ} (hbb : ∀ a, |b a| ≤ Bb)
+    (hXb : ∀ a, |X a| ≤ BX) (hX_upd : ∀ a τ, X (upd a τ) = X a)
+    (hY_upd : ∀ a, ∃ A, ∀ τ, Y (upd a τ) = update (Y a) k (A + b a * τ))
+    {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
+    (hFupd : ∀ σ r τ, F (update σ r (upd (σ r) τ)) = F σ) :
+    replicaDiff (μ.tilted fun a => e a + V (Y a)) F (fun a => c a * (X a * V' (Y a))) =
+      replicaDiff (μ.tilted fun a => e a + V (Y a)) F
+        (fun a => X a * b a * (V'' (Y a) + V' (Y a) * V' (Y a))) := by
+  have hderiv {W W' : (K → ℝ) → ℝ}
+      (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r) (a : α) :
+      HasDerivAt (fun τ => W (Y (upd a τ))) (b a * W' (Y a)) (c a) := by
+    obtain ⟨A, hA⟩ := hY_upd a
+    have h := hasDerivAt_comp_update_const_add_mul hW (Y a) A (b a) (c a)
+    simp only [← hA, hupd] at h
+    exact h
+  have h := hμ.replicaDiff_tilted_mul_eq hc hupd (E := fun a => e a + V (Y a))
+    (E' := fun a => b a * V' (Y a)) (he.add (hVm.comp hY)) (hb.mul (hV'm.comp hY))
+    (B := B' + B) (D := Bb * D) (fun a => add_le_add (heb a) (hB _)) (fun a => ?_)
+    (fun a => ?_) hF hFb hFupd (h := fun a => X a * V' (Y a))
+    (h' := fun a => X a * (b a * V'' (Y a))) (hX.mul (hV'm.comp hY))
+    (hX.mul (hb.mul (hV''m.comp hY))) (H := BX * D) (H' := BX * (Bb * D₂)) (fun a => ?_)
+    (fun a => ?_) (fun a => ?_)
+  · refine h.trans (congrArg _ (funext fun a => ?_))
+    ring
+  · rw [abs_mul]
+    exact mul_le_mul (hbb a) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hbb a))
+  · simp only [he_upd]
+    exact (hderiv hV a).const_add _
+  · rw [abs_mul]
+    exact mul_le_mul (hXb a) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hXb a))
+  · rw [abs_mul, abs_mul]
+    exact mul_le_mul (hXb a) (mul_le_mul (hbb a) (hD₂ _) (abs_nonneg _)
+      ((abs_nonneg _).trans (hbb a))) (mul_nonneg (abs_nonneg _) (abs_nonneg _))
+      ((abs_nonneg _).trans (hXb a))
+  · simp only [hX_upd]
+    exact (hderiv hV' a).const_mul _
+
+end FieldVector
+
+end ProbabilityTheory

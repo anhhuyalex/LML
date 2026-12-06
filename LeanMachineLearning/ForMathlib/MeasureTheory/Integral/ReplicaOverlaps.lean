@@ -18,8 +18,9 @@ public import Mathlib.MeasureTheory.Function.Holder
 
 Let replicas `σ¹, …, σⁿ` be independent with a common law `μ` (the product measure
 `Measure.pi fun _ => μ`), and let each replica carry an a.e. bounded vector `v σ` of a real Hilbert
-space, with mean `b = ∫ v dμ`. Overlaps are the scaled inner products `c ⟪v σˣ, v σᵈ⟫`. If a function of the
-replicas does not depend on a coordinate `d`, integrating that replica out is an exact identity.
+space, with mean `b = ∫ v dμ`. Overlaps are the scaled inner products `c ⟪v σˣ, v σᵈ⟫`. If a
+function of the replicas does not depend on a coordinate `d`, integrating that replica out is an
+exact identity.
 The statements with the suffix `_inner` are in this generality; those without it are the special
 case of coordinate vectors on a finite space, where the overlap is `N⁻¹ ∑ᵢ σᵢˣ σᵢᵈ`.
 

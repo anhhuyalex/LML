@@ -129,7 +129,8 @@ private lemma integrable_norm_pow_shcherbinaTirozziCavity {N M : ℕ} {κ h t rB
     Integrable (fun x : ℝ^(N + 1) => ‖x‖ ^ k) (volume.tilted fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ) :=
   (memLp_of_poly_bound_of_confining hκ
-    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 hu d.2.1 d.2.2).neg
+    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 hu d.2.1
+      d.2.2).neg.aestronglyMeasurable
     (fun σ => by
       rw [zero_add]
       exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht.1 ht.2 hu0 d.2.1 d.2.2 σ)

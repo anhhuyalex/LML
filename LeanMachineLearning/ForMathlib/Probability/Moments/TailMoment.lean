@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussianSymmetrization
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 
 /-!
 # Even moments from a Gaussian tail

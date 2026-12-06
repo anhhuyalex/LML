@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
@@ -231,18 +232,6 @@ theorem smartPathField_disorderUpdate_eq {N M : ℕ} (t : ℝ) (ω : SmartPathDi
   rcases eq_or_ne k' k with rfl | h
   · rw [Function.update_self, smartPathField_update_self]
   · rw [Function.update_of_ne h, smartPathField_update_of_ne t ω h]
-
-/-- Chain rule along an affine path in one coordinate, for a function with a partial
-derivative `W'` in that coordinate. -/
-theorem hasDerivAt_comp_update_const_add_mul {M : ℕ} {W : (Fin M → ℝ) → ℝ}
-    {W' : (Fin M → ℝ) → ℝ} {k : Fin M}
-    (hW : ∀ S r, HasDerivAt (fun r => W (Function.update S k r)) (W' (Function.update S k r)) r)
-    (S : Fin M → ℝ) (S₀ c z : ℝ) :
-    HasDerivAt (fun r => W (Function.update S k (S₀ + c * r)))
-      (c * W' (Function.update S k (S₀ + c * z))) z := by
-  have hl : HasDerivAt (fun r : ℝ => S₀ + c * r) c z := by
-    simpa using ((hasDerivAt_id z).const_mul c).const_add S₀
-  exact ((hW S (S₀ + c * z)).comp z hl).congr_deriv (mul_comm _ _)
 
 /-- The energy is differentiable in `a_k`, with derivative `√(t/(N+1)) ε ∂_kV(S)`. -/
 theorem hasDerivAt_smartPathFieldEnergy_update {N M : ℕ} {V : (Fin M → ℝ) → ℝ}

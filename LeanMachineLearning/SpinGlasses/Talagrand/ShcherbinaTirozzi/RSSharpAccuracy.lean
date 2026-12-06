@@ -549,7 +549,7 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_le
           (f := fun _ => Φ) (fun _ σ => hΦb σ) (hΦ.comp measurable_snd)⟩
         exact integrable_pi_tilted_of_confining (μ := volume) hκpos
           (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r.toNNReal rBar t d.1 hum
-            d.2.1 d.2.2).neg
+            d.2.1 d.2.2).neg.aestronglyMeasurable
           (A := 0) (B := |h| * (∑ i, |d.2.2 i|) + |d.1|) (fun x => by
             rw [zero_add]
             exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr' ht.1 ht.2 hu0
@@ -995,7 +995,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_pair_one_sub_zero_le_div_of_l
           (f := fun _ => Φ) (fun _ σ => hΦb σ) (hΦ.comp measurable_snd)⟩
         exact integrable_pi_tilted_of_confining (μ := volume) hκpos
           (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r.toNNReal rBar s d.1 hum
-            d.2.1 d.2.2).neg
+            d.2.1 d.2.2).neg.aestronglyMeasurable
           (A := 0) (B := |h| * (∑ i, |d.2.2 i|) + |d.1|) (fun x => by
             rw [zero_add]
             exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr' hs.1 hs.2 hu0

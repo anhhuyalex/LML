@@ -8,8 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
+public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
 
 /-!
 # Tail of the standard Gaussian, the inverse Mills ratio and truncated moments
@@ -31,11 +32,9 @@ Lemmas 3.3.7--3.3.9).
   `ProbabilityTheory.exists_gaussianPDFReal_div_measureReal_Ici_le`,
   `ProbabilityTheory.exists_abs_log_measureReal_gaussianReal_Ici_le`: monotonicity and growth of
   the inverse Mills ratio and of `log ℙ (ξ ≥ v)`.
-* `ProbabilityTheory.continuous_integral_min_sub_zero_sq` and
-  `ProbabilityTheory.integral_min_zero_sq_of_map_neg_eq`: Lemma 3.3.9 for any finite measure with
-  a second moment, respectively any symmetric one.
-* `ProbabilityTheory.integral_min_zero_sq_gaussianReal`: Eq. (3.143).
-* `ProbabilityTheory.neg_integral_id_mul_le_sqrt`: Cauchy--Schwarz on the negative half-line.
+* `ProbabilityTheory.integral_min_zero_sq_gaussianReal`: Eq. (3.143). The general-measure parts
+  of Lemma 3.3.9 are in `ForMathlib/Probability/Moments/NegativePart.lean`; the bounds from the
+  maximal density are in `Gaussian/DensityBounds.lean`.
 * `ProbabilityTheory.exists_sq_integral_id_mul_exp_div_le`: Lemma 3.3.8.
 * `ProbabilityTheory.integrable_gaussianPDFReal_div_measureReal_Ici_comp`,
   `ProbabilityTheory.integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp`,
@@ -318,61 +317,6 @@ theorem exists_abs_log_measureReal_gaussianReal_Ici_le :
   nlinarith [mul_nonneg h3 h2, mul_nonneg h3 (sq_nonneg |v|), mul_nonneg hC0 h2,
     mul_nonneg hC0 (sq_nonneg |v|)]
 
-/-- **Lemma 3.3.9:** `b ↦ ∫ (min (z - b) 0)² dμ`, that is `∫_{z ≤ b} (z - b)² dμ`, is continuous
-for every finite measure with a second moment. -/
-theorem continuous_integral_min_sub_zero_sq {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hμ : MemLp id 2 μ) : Continuous fun b => ∫ z, min (z - b) 0 ^ 2 ∂μ := by
-  refine continuous_iff_continuousAt.2 fun b₀ => ?_
-  have hdom : Integrable (fun z => (|z| + (|b₀| + 1)) ^ 2) μ :=
-    ((hμ.norm.add (memLp_const (|b₀| + 1))).integrable_sq).congr (ae_of_all _ fun z => rfl)
-  refine continuousAt_of_dominated (Eventually.of_forall fun b => ?_) ?_ hdom
-    (ae_of_all _ fun z => by fun_prop)
-  · exact (by fun_prop : Continuous fun z : ℝ => min (z - b) 0 ^ 2).aestronglyMeasurable
-  filter_upwards [Metric.ball_mem_nhds b₀ one_pos] with b hb
-  refine ae_of_all _ fun z => ?_
-  rw [Metric.mem_ball, Real.dist_eq] at hb
-  have hb' : |b| ≤ |b₀| + 1 := by
-    have := abs_sub_abs_le_abs_sub b b₀
-    linarith
-  have h1 : |min (z - b) 0| ≤ |z| + (|b₀| + 1) := by
-    have h2 : |min (z - b) 0| ≤ |z - b| := by
-      rcases le_total (z - b) 0 with h | h
-      · rw [min_eq_left h]
-      · rw [min_eq_right h, abs_zero]; exact abs_nonneg _
-    exact h2.trans ((abs_sub _ _).trans (add_le_add le_rfl hb'))
-  rw [norm_pow, Real.norm_eq_abs]
-  exact pow_le_pow_left₀ (abs_nonneg _) h1 2
-
-/-- For a symmetric measure with a second moment, `∫_{z ≤ 0} z² = (1/2) ∫ z²`; for a standard
-Gaussian the value is `1/2` (Talagrand, Eq. (3.143)). -/
-theorem integral_min_zero_sq_of_map_neg_eq {μ : Measure ℝ} (hμ : MemLp id 2 μ)
-    (hsym : μ.map Neg.neg = μ) :
-    ∫ z, min z 0 ^ 2 ∂μ = (∫ z, z ^ 2 ∂μ) / 2 := by
-  have hmin : ∀ f : ℝ → ℝ, (∀ z, |f z| ≤ |z|) → Continuous f →
-      Integrable (fun z => f z ^ 2) μ := fun f hf hfc => by
-    refine Integrable.mono' hμ.integrable_sq (hfc.pow 2).aestronglyMeasurable
-      (ae_of_all _ fun z => ?_)
-    rw [norm_pow, Real.norm_eq_abs, id_eq, ← sq_abs z]
-    exact pow_le_pow_left₀ (abs_nonneg _) (hf z) 2
-  have habs : ∀ z : ℝ, |min z 0| ≤ |z| := fun z => by
-    rcases le_total z 0 with h | h
-    · rw [min_eq_left h]
-    · rw [min_eq_right h, abs_zero]; exact abs_nonneg _
-  have h1 := hmin (fun z => min z 0) habs (by fun_prop)
-  have h2 := hmin (fun z => min (-z) 0) (fun z => (habs (-z)).trans_eq (abs_neg z)) (by fun_prop)
-  have hflip : ∫ z, min (-z) 0 ^ 2 ∂μ = ∫ z, min z 0 ^ 2 ∂μ := by
-    conv_rhs => rw [← hsym]
-    rw [integral_map measurable_neg.aemeasurable
-      (by fun_prop : Continuous fun z : ℝ => min z 0 ^ 2).aestronglyMeasurable]
-  have hsum : ∫ z, z ^ 2 ∂μ = (∫ z, min z 0 ^ 2 ∂μ) + ∫ z, min (-z) 0 ^ 2 ∂μ := by
-    rw [← integral_add h1 h2]
-    refine integral_congr_ae (ae_of_all _ fun z => ?_)
-    rcases le_total z 0 with h | h
-    · simp [min_eq_left h, min_eq_right (neg_nonneg.2 h)]
-    · simp [min_eq_right h, min_eq_left (neg_nonpos.2 h)]
-  rw [hsum, hflip]
-  ring
-
 /-- `𝔼 (min ξ 0)² = 1 / 2` for a standard Gaussian `ξ` (Talagrand, Eq. (3.143)). -/
 theorem integral_min_zero_sq_gaussianReal :
     ∫ z, min z 0 ^ 2 ∂(gaussianReal 0 1) = 1 / 2 := by
@@ -384,34 +328,6 @@ theorem integral_min_zero_sq_gaussianReal :
   have hsym : (gaussianReal 0 1).map Neg.neg = gaussianReal 0 1 := by
     rw [show (Neg.neg : ℝ → ℝ) = fun x => -x from rfl, gaussianReal_map_neg, neg_zero]
   rw [integral_min_zero_sq_of_map_neg_eq (memLp_id_gaussianReal' 2 (by simp)) hsym, hsq]
-
-/-- Cauchy--Schwarz on the negative half-line: for `V ≥ 0`,
-`-∫ x V x dμ ≤ (∫ (min x 0)² dμ · ∫ V² dμ)^(1/2)`. -/
-theorem neg_integral_id_mul_le_sqrt {μ : Measure ℝ} (hμ : MemLp id 2 μ) {V : ℝ → ℝ}
-    (hV : MemLp V 2 μ) (hV0 : ∀ x, 0 ≤ V x) :
-    -∫ x, x * V x ∂μ ≤ Real.sqrt ((∫ x, min x 0 ^ 2 ∂μ) * ∫ x, V x ^ 2 ∂μ) := by
-  have hm : MemLp (fun x : ℝ => -min x 0) 2 μ := by
-    refine hμ.mono (by fun_prop : Measurable fun x : ℝ => -min x 0).aestronglyMeasurable
-      (ae_of_all _ fun x => ?_)
-    rw [norm_neg, id_eq]
-    rcases le_total x 0 with h | h
-    · rw [min_eq_left h]
-    · rw [min_eq_right h, norm_zero]; exact norm_nonneg _
-  have hm0 : ∀ x : ℝ, 0 ≤ -min x 0 := fun x => neg_nonneg.2 (min_le_right _ _)
-  have hxV : Integrable (fun x => x * V x) μ := hμ.integrable_mul hV
-  have hle : -∫ x, x * V x ∂μ ≤ ∫ x, -min x 0 * V x ∂μ := by
-    rw [← integral_neg]
-    refine integral_mono hxV.neg (hm.integrable_mul hV) fun x => ?_
-    change -(x * V x) ≤ -min x 0 * V x
-    rw [neg_mul, neg_le_neg_iff]
-    exact mul_le_mul_of_nonneg_right (min_le_left _ _) (hV0 x)
-  refine hle.trans ?_
-  have hCS := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := μ) (p := 2) (q := 2)
-    (f := fun x => -min x 0) (g := V) Real.HolderConjugate.two_two (ae_of_all _ hm0)
-    (ae_of_all _ hV0) (by simpa using hm) (by simpa using hV)
-  simp only [Real.rpow_two, neg_sq] at hCS
-  rwa [← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow,
-    ← Real.sqrt_mul (integral_nonneg fun _ => sq_nonneg _)] at hCS
 
 /-- **Lemma 3.3.8:** there is a universal `L` such that for every nondecreasing `v ≤ 0` which
 vanishes on `[Y, ∞)`, `(𝔼 [ξ e^{v ξ}] / 𝔼 e^{v ξ})² ≤ (max Y 0)² + L` for a standard Gaussian
@@ -729,30 +645,6 @@ end AffineArgument
 section
 
 local notation "tail(" x ")" => Measure.real (gaussianReal 0 1) (Ici x)
-
-/-- The density of a real Gaussian is at most its value at the mean. -/
-theorem gaussianPDFReal_le_inv_sqrt (m : ℝ) (v : ℝ≥0) (x : ℝ) :
-    gaussianPDFReal m v x ≤ (Real.sqrt (2 * Real.pi * v))⁻¹ := by
-  rw [gaussianPDFReal_def]
-  refine mul_le_of_le_one_right (inv_nonneg.2 (Real.sqrt_nonneg _)) (Real.exp_le_one_iff.2 ?_)
-  exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg _)) (by positivity)
-
-/-- A nondegenerate real Gaussian is dominated by a constant multiple of Lebesgue measure. -/
-theorem gaussianReal_le_smul_volume (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
-    gaussianReal m v ≤ (Real.sqrt (2 * Real.pi * v))⁻¹.toNNReal • volume := by
-  rw [gaussianReal_of_var_ne_zero m hv]
-  refine (withDensity_mono (g := fun _ => ENNReal.ofReal (Real.sqrt (2 * Real.pi * v))⁻¹)
-    (ae_of_all _ fun x => ?_)).trans_eq ?_
-  · exact ENNReal.ofReal_le_ofReal (gaussianPDFReal_le_inv_sqrt m v x)
-  · rw [withDensity_const]
-    rfl
-
-/-- Upper tails of a nondegenerate real Gaussian are Lipschitz with the maximal density. -/
-theorem abs_gaussianReal_real_Ici_sub_le (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (s t : ℝ) :
-    |(gaussianReal m v).real (Ici s) - (gaussianReal m v).real (Ici t)| ≤
-      (Real.sqrt (2 * Real.pi * v))⁻¹ * |s - t| := by
-  have h := abs_measureReal_Ici_sub_le (gaussianReal_le_smul_volume m hv) s t
-  rwa [Real.coe_toNNReal _ (inv_nonneg.2 (Real.sqrt_nonneg _))] at h
 
 /-- Averaging the log of the standard Gaussian tail at affine thresholds is continuous in
 the two coefficients if the variable in the threshold has a second moment. -/

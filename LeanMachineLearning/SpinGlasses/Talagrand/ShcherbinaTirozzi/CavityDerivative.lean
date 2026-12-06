@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedPair
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedPair
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
 
 /-!
@@ -1262,7 +1262,7 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth
       simpa only [shcherbinaTirozziCavityHamiltonian_one, abs_zero, add_zero, zero_add]
         using this
     exact integrable_pi_tilted_of_confining (μ := volume) hκ
-      (measurable_shcherbinaTirozziHamiltonian_apply κ h hum d.1 d.2).neg hconf
+      (measurable_shcherbinaTirozziHamiltonian_apply κ h hum d.1 d.2).neg.aestronglyMeasurable hconf
       (hΦm i).aestronglyMeasurable (fun σ => (Real.norm_eq_abs _).trans_le (hΦb i σ))
   · have hcav := integrable_integral_pi_shcherbinaTirozziCavity (N := N) (M := M) (R := R)
       (h := h) hκ 0 (rBar := 0) le_rfl (t := 1) ⟨zero_le_one, le_rfl⟩ hu0 hu1 hD
@@ -1363,7 +1363,8 @@ theorem continuousOn_integral_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (
       rw [integral_pi_exp_sum (μ := (volume : Measure (ℝ^(N + 1))))
         (E := fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t₀ p.1 u p.2.1 p.2.2 σ)]
       exact pow_pos (integral_exp_pos (integrable_exp_of_confining (μ := volume)
-        hκ (measurable_cavity_exponent_apply (κ := κ) (h := h) (r := r) (rBar := rBar) hum t₀ p)
+        hκ (measurable_cavity_exponent_apply (κ := κ) (h := h) (r := r) (rBar := rBar) hum t₀
+          p).aestronglyMeasurable
         (cavity_exponent_le (κ := κ) (h := h) hrr hu0 ht₀.1 ht₀.2 p))) _
     have heq : (fun t => ∫ σ : R → ℝ^(N + 1), f σ ∂(Measure.pi fun _ : R => G t p)) =
         fun t => (∫ σ : R → ℝ^(N + 1), f σ * Real.exp (∑ l : R,

@@ -5,14 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsCavityPath
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProduct
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 
 /-!
 # The cavity derivative for a replica Gibbs average
 
-`GibbsCavityPath.lean` differentiates the expected Gibbs average of one observable `f` on a
+`Gibbs/CavityPath.lean` differentiates the expected Gibbs average of one observable `f` on a
 single base space. Here the observable is a function `F` of `|R|` replicas, and the replica
 bookkeeping of Eq. (1.376) is carried out: the base space is `Option (Option R) → α` (the old
 replicas `some (some a)` and two fresh ones `some none` and `none`), the energy is summed over
@@ -291,13 +291,7 @@ theorem continuous_integral_gibbs_replica_path {Ω : Type*} [MeasurableSpace Ω]
   · refine Filter.Eventually.of_forall fun ω => ?_
     rw [Real.norm_eq_abs]
     have := abs_gibbs_ratio_le (μ := μB) (K := K ⊕ Ks) (X := Sum.elim XB XsB) (D := DB)
-      (Eb := cR * Eb) (B := cR * B) (Y := F) (M := M) (hmeassum D hD) (by
-        rintro (k | j)
-        · exact hmeassum _ (hX k)
-        · exact hmeassum _ (hXs j)) (fun σ => hsumb D Eb hDb σ) (by
-        rintro (k | j) σ
-        · exact hsumb _ B (hXb k) σ
-        · exact hsumb _ B (hXsb j) σ) hFb (zp r ω)
+      (Y := F) (M := M) hFb (zp r ω)
     simpa [hRr] using this
   · refine hcont.comp ?_
     refine continuous_pi fun l => ?_

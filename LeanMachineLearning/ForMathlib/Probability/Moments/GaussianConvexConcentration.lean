@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcaveConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussianSymmetrization
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 
 /-!
 # Gaussian concentration from a convex set of large measure

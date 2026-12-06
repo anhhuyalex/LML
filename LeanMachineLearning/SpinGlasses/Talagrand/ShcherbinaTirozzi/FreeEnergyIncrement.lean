@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsLogPartitionConfined
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
 

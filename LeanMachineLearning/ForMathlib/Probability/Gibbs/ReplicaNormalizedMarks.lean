@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfinedStein
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
 
 /-!
 # Gaussian path derivatives with normalized replica marks

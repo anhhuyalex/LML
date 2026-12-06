@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.M
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Integration
+public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 
 /-!
 # Compound Poisson blocks
@@ -20,8 +21,6 @@ of independent blocks with rates `r_C` is the canonical representation of a comp
 (the same blocks as in Panchenko's construction of Poisson processes). This file computes the
 expectations used for the diluted spin glass models (Talagrand, Section 6.2):
 
-* `lintegral_prod_infinitePi`, `lintegral_fintype_prod_pi`: integrals of products of functions of
-  distinct coordinates, for infinite and finite products of probability measures;
 * `lintegral_prod_infinitePi_const`, `lintegral_prod_mul_sum_infinitePi_const`: for i.i.d.
   coordinates, `E ∏ h(x_i) = (E h)^{|s|}` and `E (∏ h(x_i)) ∑ g(x_i) = |s| E[h g] (E h)^{|s| - 1}`;
 * `lintegral_comp_sum_pi_poissonMeasure`: the total count of independent Poisson counts is Poisson;
@@ -39,30 +38,6 @@ open Finset MeasureTheory Real
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
-
-section Products
-
-variable {ι : Type*} {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
-
-/-- The integral of a product of functions of distinct coordinates under an infinite product of
-probability measures is the product of the integrals. -/
-theorem lintegral_prod_infinitePi (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
-    (s : Finset ι) {φ : ∀ i, X i → ℝ≥0∞} (hφ : ∀ i, Measurable (φ i)) :
-    ∫⁻ x, ∏ i ∈ s, φ i (x i) ∂Measure.infinitePi μ = ∏ i ∈ s, ∫⁻ y, φ i y ∂μ i := by
-  rw [lintegral_prod_eq_prod_lintegral_of_indepFun s _ (iIndepFun_infinitePi hφ)
-    fun i => (hφ i).comp (measurable_pi_apply i)]
-  exact prod_congr rfl fun i _ => (measurePreserving_eval_infinitePi μ i).lintegral_comp (hφ i)
-
-/-- The integral of a product of functions of distinct coordinates under a finite product of
-probability measures is the product of the integrals. -/
-theorem lintegral_fintype_prod_pi [Fintype ι] (μ : ∀ i, Measure (X i))
-    [∀ i, IsProbabilityMeasure (μ i)] {φ : ∀ i, X i → ℝ≥0∞} (hφ : ∀ i, Measurable (φ i)) :
-    ∫⁻ x, ∏ i, φ i (x i) ∂Measure.pi μ = ∏ i, ∫⁻ y, φ i y ∂μ i := by
-  rw [lintegral_prod_eq_prod_lintegral_of_indepFun univ _
-    (iIndepFun_pi fun i => (hφ i).aemeasurable) fun i => (hφ i).comp (measurable_pi_apply i)]
-  exact prod_congr rfl fun i _ => (measurePreserving_eval μ i).lintegral_comp (hφ i)
-
-end Products
 
 section IID
 
@@ -149,8 +124,8 @@ theorem lintegral_mul_prod_pi_poisson_infinitePi (F : ℕ → ℝ≥0∞) {h : T
   have hin : ∀ n : M → ℕ, ∫⁻ t, F (∑ C, n C) * ∏ C, ∏ k ∈ range (n C), h (t C k)
       ∂Measure.pi (fun _ : M => Measure.infinitePi fun _ : ℕ => ν) =
         F (∑ C, n C) * (∫⁻ y, h y ∂ν) ^ (∑ C, n C) := fun n => by
-    rw [lintegral_const_mul _ (hblock n), lintegral_fintype_prod_pi _
-      (φ := fun C (x : ℕ → T) => ∏ k ∈ range (n C), h (x k)) fun C =>
+    rw [lintegral_const_mul _ (hblock n), lintegral_fintype_prod_eq_prod
+      (f := fun C (x : ℕ → T) => ∏ k ∈ range (n C), h (x k)) fun C =>
         Finset.measurable_prod _ fun k _ => hh.comp (measurable_pi_apply k)]
     simp_rw [lintegral_prod_infinitePi_const ν _ hh, card_range, prod_pow_eq_pow_sum]
   exact (lintegral_congr fun n => hin n).trans
@@ -221,7 +196,7 @@ theorem lintegral_mul_prod_mul_sum_pi_poisson_infinitePi (F : ℕ → ℝ≥0∞
         by_cases hC' : C' = C
         · subst hC'; simp only [↓reduceIte]; exact (hmeas h hh C' (n C')).mul (hmeas' C' (n C'))
         · simpa [hC'] using hmeas h hh C' (n C')
-      rw [lintegral_fintype_prod_pi _ (φ := fun C' (x : ℕ → T) => (∏ k ∈ range (n C'), h (x k)) *
+      rw [lintegral_fintype_prod_eq_prod (f := fun C' (x : ℕ → T) => (∏ k ∈ range (n C'), h (x k)) *
         (if C' = C then ∑ k ∈ range (n C'), g (x k) else 1)) hψ]
       rw [← mul_prod_erase univ _ (mem_univ C)]
       simp only [↓reduceIte]

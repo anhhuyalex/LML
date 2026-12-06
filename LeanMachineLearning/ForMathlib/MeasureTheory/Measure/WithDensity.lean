@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 * `map_withDensity_comp`: the image by `g` of `μ.withDensity (f ∘ g)` is
   `(μ.map g).withDensity f`.
 * `map_equiv_withDensity`: the image of a measure with density by a measurable equivalence.
+* `lintegral_withDensity_const_mul`: integrating against `ν.withDensity (a Q)`.
 -/
 
 @[expose] public section
@@ -44,5 +45,15 @@ lemma map_swap_withDensity_comp_snd {μ : Measure (α × β)} {f : β → ℝ≥
       (μ.map Prod.swap).withDensity (fun ba ↦ f ba.1) := by
   rw [← map_withDensity_comp measurable_swap (by fun_prop)]
   rfl
+
+/-- Integrating against `ν.withDensity (a Q)` is `a` times integrating against `Q ν`, for any
+constant `a : ℝ≥0∞` (for instance a normalizing constant `a = c⁻¹`). -/
+theorem lintegral_withDensity_const_mul {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+    {Q G : Ω → ℝ≥0∞} {a : ℝ≥0∞} (hQ : AEMeasurable Q ν) (hG : AEMeasurable G ν) :
+    ∫⁻ t, G t ∂ν.withDensity (fun x => a * Q x) = a * ∫⁻ t, G t * Q t ∂ν := by
+  rw [lintegral_withDensity_eq_lintegral_mul₀ (hQ.const_mul _) hG,
+    show ∫⁻ x, ((fun x => a * Q x) * G) x ∂ν = ∫⁻ x, a * (G x * Q x) ∂ν from
+      lintegral_congr fun t => by simp only [Pi.mul_apply]; ring]
+  exact lintegral_const_mul'' _ (hG.mul hQ)
 
 end MeasureTheory

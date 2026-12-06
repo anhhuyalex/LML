@@ -10425,7 +10425,7 @@ No disorder-averaged differentiation or pressure limit is claimed here.
 \uses{lem:sg-tal:bounded-tilt}
 \talsource{Eqs.~(1.376)--(1.377); the Gaussian integration by parts inside the proof of Proposition~1.12.4}
 Let $\mu\ne0$ be a finite measure on a measurable space $\alpha$ (the base law of the spins; it may be continuous or singular). Let $K$ be finite, and $D$, $X_k$ ($k\in K$), $Y$ bounded measurable functions on $\alpha$, with $|X_k|\le B$ and $|Y|\le M$.
-For $z\in\mathbb R^K$ put $\langle Y\rangle_z=\int Y e^{D+\sum_k z_kX_k}\,d\mu\big/\int e^{D+\sum_k z_kX_k}\,d\mu$. Then $z\mapsto\langle Y\rangle_z$ is Fr\'echet differentiable, $|\langle Y\rangle_z|\le M$, and
+For $z\in\mathbb R^K$ put $\langle Y\rangle_z=\int Y e^{D+\sum_k z_kX_k}\,d\mu\big/\int e^{D+\sum_k z_kX_k}\,d\mu$. Then $z\mapsto\langle Y\rangle_z$ is Fr\'echet differentiable, $|\langle Y\rangle_z|\le M$ (this bound needs only $|Y|\le M$: it holds for any measure $\mu\ne0$, finite or not, with no measurability or boundedness of $D$ and $X_k$, because when $e^{D+\sum_kz_kX_k}$ is not integrable both integrals are $0$ by convention), and
 \[
 \partial_{z_l}\langle Y\rangle_z=\langle YX_l\rangle_z-\langle Y\rangle_z\langle X_l\rangle_z .
 \]
@@ -10690,10 +10690,11 @@ Continuity: the Gibbs average is a continuous function of the parameters and the
 \end{proof}
 
 \begin{lemma}[A Gibbs measure whose energy splits over the last site is a product]\label{lem:sg-tal:gibbs-product-split}
-\lean{MeasureTheory.integral_pi_succ_last, MeasureTheory.integral_tilted_pi_succ_last}
+\lean{MeasureTheory.Measure.tilted_prod_tilted, MeasureTheory.integral_pi_succ_last, MeasureTheory.map_tilted_pi_succ_last, MeasureTheory.integral_tilted_pi_succ_last}
 \leanok
+\uses{lem:sg-tal:hop-tilted-prod}
 \talsource{Proof of Theorem~1.12.1: the decoupling of the last spin at $t=0$ in Eq.~(1.375)}
-Let $\mu$ be a probability measure, $E_1$ a bounded measurable function of $N$ sites and $E_2$ a bounded measurable function of one site. For the i.i.d. law on $N+1$ sites tilted by $E_1(\sigma_1,\dots,\sigma_N)+E_2(\sigma_{N+1})$ and a bounded measurable $\Phi$,
+Let $\mu$ be a $\sigma$-finite measure, $E_1$ any real function of $N$ sites and $E_2$ any real function of one site (no measurability, boundedness or integrability is needed). The image of the i.i.d. law on $N+1$ sites tilted by $E_1(\sigma_1,\dots,\sigma_N)+E_2(\sigma_{N+1})$ under $\sigma\mapsto(\sigma_{N+1},\sigma_{\le N})$ is $\mu_{E_2}\otimes\mu^{\otimes N}_{E_1}$. Consequently, for $\Phi$ valued in a real normed space and integrable for this product,
 \[
 \int\Phi(\sigma_{\le N},\sigma_{N+1})\,d\mu^{\otimes(N+1)}_{E_1+E_2}=\int\!\!\int\Phi(\tau,a)\,d\mu_{E_2}(a)\,d\mu^{\otimes N}_{E_1}(\tau),
 \]
@@ -10701,11 +10702,11 @@ i.e. the Gibbs measure is the product of the Gibbs measures of the two parts.
 \end{lemma}
 \begin{proof}
 \leanok
-Transport along the measure preserving equivalence splitting off the last site, write the tilted measure through its density $e^{E_1+E_2}/Z$, factor the density and the partition function $Z=Z_1Z_2$ (product of integrals over a product measure) and use Fubini.
+Transport along the measure preserving equivalence splitting off the last site; tilting commutes with it, so the image is the tilt of $\mu\otimes\mu^{\otimes N}$ by $E_2(a)+E_1(\tau)$, which is $\mu_{E_2}\otimes\mu^{\otimes N}_{E_1}$ by Lemma~\ref{lem:sg-tal:hop-tilted-prod}~(1). The integral form is Fubini for this product. (When $e^{E_1}$ or $e^{E_2}$ is not integrable, both sides of the measure identity are $0$: Lean's tilted measure is $0$ then, and $e^{E_1+E_2}$ is not integrable on the product.)
 \end{proof}
 
 \begin{theorem}[The decoupled system at $t=0$]\label{thm:sg-tal:vector-decoupled}
-\lean{MeasureTheory.integrable_exp_of_ae_le, MeasureTheory.map_tilted_pi_succ_last, MeasureTheory.integral_pi_tilted_split, SpinGlasses.skVectorCavityEnergy_zero, SpinGlasses.abs_spin_mul_le, SpinGlasses.abs_skVectorEnergy_rescaled_le, SpinGlasses.abs_skVectorFieldExponent_le, SpinGlasses.skVectorCavityAverage_zero_pair_mul_eq_zero}
+\lean{MeasureTheory.integrable_exp_of_ae_le, MeasureTheory.integral_pi_tilted_split_smul, MeasureTheory.integral_pi_tilted_split, SpinGlasses.skVectorCavityEnergy_zero, SpinGlasses.abs_spin_mul_le, SpinGlasses.skVectorCavityAverage_zero_pair_mul_eq_zero}
 \leanok
 \uses{lem:sg-tal:gibbs-product-split, thm:sg-tal:vector-fixed-point-bounds}
 \talsource{Proof of Theorem~1.12.1: $\nu_0((\varepsilon^1_u\varepsilon^2_v-q_{u,v})f^-)=0$ by Eq.~(1.372)}

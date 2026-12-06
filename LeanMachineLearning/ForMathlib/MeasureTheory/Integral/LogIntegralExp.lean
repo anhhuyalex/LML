@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.MemLpExp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 public import Mathlib.MeasureTheory.Integral.MeanInequalities
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
@@ -56,15 +56,13 @@ theorem integral_exp_add_le_rpow_mul_rpow {f g : α → ℝ} {a b : ℝ} (ha : 0
     (hgi : Integrable (fun x => Real.exp (g x)) μ) :
     ∫ x, Real.exp (a * f x + b * g x) ∂μ ≤
       (∫ x, Real.exp (f x) ∂μ) ^ a * (∫ x, Real.exp (g x) ∂μ) ^ b := by
-  have hf := Real.aemeasurable_of_aemeasurable_exp hfi.1.aemeasurable
-  have hg := Real.aemeasurable_of_aemeasurable_exp hgi.1.aemeasurable
   have hpq := Real.HolderConjugate.inv_inv ha hb hab
   have hfL : MemLp (fun x => Real.exp (a * f x)) (ENNReal.ofReal a⁻¹) μ :=
-    ProbabilityTheory.memLp_exp_mul_of_integrable_exp_mul (c := a) hf.aestronglyMeasurable
-      (inv_pos.2 ha) (by simpa only [inv_mul_cancel₀ ha.ne', one_mul] using hfi)
+    ProbabilityTheory.memLp_exp_mul_of_integrable_exp_mul (c := a) (inv_pos.2 ha)
+      (by simpa only [inv_mul_cancel₀ ha.ne', one_mul] using hfi)
   have hgL : MemLp (fun x => Real.exp (b * g x)) (ENNReal.ofReal b⁻¹) μ :=
-    ProbabilityTheory.memLp_exp_mul_of_integrable_exp_mul (c := b) hg.aestronglyMeasurable
-      (inv_pos.2 hb) (by simpa only [inv_mul_cancel₀ hb.ne', one_mul] using hgi)
+    ProbabilityTheory.memLp_exp_mul_of_integrable_exp_mul (c := b) (inv_pos.2 hb)
+      (by simpa only [inv_mul_cancel₀ hb.ne', one_mul] using hgi)
   have key := integral_mul_le_Lp_mul_Lq_of_nonneg hpq
     (ae_of_all _ fun x => (Real.exp_pos _).le) (ae_of_all _ fun x => (Real.exp_pos _).le) hfL hgL
   have e1 : ∫ x, Real.exp (a * f x) * Real.exp (b * g x) ∂μ =

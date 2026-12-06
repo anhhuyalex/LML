@@ -10,18 +10,18 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.ConditionalProbability
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 
 /-!
 # Tilted measures on products, and two replicas in Euclidean space
 
-* `MeasureTheory.Measure.tilted_prod_tilted`: `μ^f ⊗ ν^g = (μ ⊗ ν)^{f ∘ fst + g ∘ snd}`.
+* `MeasureTheory.Measure.tilted_prod_tilted`: `μ^f ⊗ ν^g = (μ ⊗ ν)^{f ∘ fst + g ∘ snd}`, for
+  s-finite `μ, ν` and any `f, g` (no measurability needed).
 * `MeasureTheory.Measure.cond_prod`: `(μ ⊗ ν)[|s × t] = μ[|s] ⊗ ν[|t]`.
-* `MeasureTheory.MeasurePreserving.integral_tilted_comp`: integrals against tilted measures are
-  transported along measure-preserving equivalences.
 * `EuclideanSpace.finTwoProdMeasurableEquiv`: `ℝ^{2 × κ} ≃ ℝ^κ × ℝ^κ`, volume preserving
   (`EuclideanSpace.volume_preserving_finTwoProdMeasurableEquiv`).
 
-Together they identify a two-replica Gibbs measure written on `EuclideanSpace ℝ (Fin 2 × κ)` (an
+Together with `MeasureTheory.MeasurePreserving.integral_tilted_comp` (in `TiltedSmul.lean`) they identify a two-replica Gibbs measure written on `EuclideanSpace ℝ (Fin 2 × κ)` (an
 inner product space, as the Gaussian-concentration arguments need) with the product of two
 one-replica Gibbs measures (Talagrand, *Spin Glasses*, Section 4.5, (4.156)).
 -/
@@ -34,22 +34,46 @@ namespace MeasureTheory
 
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
 
-/-- **The product of tilted measures is the tilt of the product** by the sum of the tilts. -/
-theorem Measure.tilted_prod_tilted {μ : Measure α} {ν : Measure β} [SigmaFinite μ] [SigmaFinite ν]
-    {f : α → ℝ} {g : β → ℝ} (hf : Measurable f) (hg : Measurable g) :
+/-- If `p ↦ exp (f p.1 + g p.2)` is integrable for `μ.prod ν` and `ν ≠ 0`, then `exp f` is
+integrable for `μ` (evaluate at one good second coordinate). -/
+theorem integrable_exp_fst_of_integrable_exp_add_prod {μ : Measure α} {ν : Measure β} [SFinite μ]
+    [SFinite ν] [NeZero ν] {f : α → ℝ} {g : β → ℝ}
+    (h : Integrable (fun p : α × β => Real.exp (f p.1 + g p.2)) (μ.prod ν)) :
+    Integrable (fun x => Real.exp (f x)) μ := by
+  obtain ⟨y, hy⟩ := h.prod_left_ae.exists
+  refine (hy.mul_const (Real.exp (-g y))).congr (ae_of_all _ fun x => ?_)
+  simp only [← Real.exp_add, add_neg_cancel_right]
+
+/-- **The product of tilted measures is the tilt of the product** by the sum of the tilts. No
+measurability or integrability is needed: when one exponential is not integrable, both sides
+are `0`. -/
+theorem Measure.tilted_prod_tilted {μ : Measure α} {ν : Measure β} [SFinite μ] [SFinite ν]
+    {f : α → ℝ} {g : β → ℝ} :
     (μ.tilted f).prod (ν.tilted g) = (μ.prod ν).tilted fun p => f p.1 + g p.2 := by
-  simp only [Measure.tilted]
-  rw [prod_withDensity (by fun_prop) (by fun_prop)]
-  have hZ : ∫ p : α × β, Real.exp (f p.1 + g p.2) ∂μ.prod ν =
-      (∫ x, Real.exp (f x) ∂μ) * ∫ y, Real.exp (g y) ∂ν := by
-    simp_rw [Real.exp_add]
-    exact integral_prod_mul (fun x => Real.exp (f x)) fun y => Real.exp (g y)
-  rw [hZ]
-  congr 1
-  funext p
-  rw [← ENNReal.ofReal_mul (by positivity), Real.exp_add]
-  congr 1
-  ring
+  by_cases hf : Integrable (fun x => Real.exp (f x)) μ
+  · by_cases hg : Integrable (fun y => Real.exp (g y)) ν
+    · have hZ : ∫ p : α × β, Real.exp (f p.1 + g p.2) ∂μ.prod ν =
+          (∫ x, Real.exp (f x) ∂μ) * ∫ y, Real.exp (g y) ∂ν := by
+        simp_rw [Real.exp_add]
+        exact integral_prod_mul (fun x => Real.exp (f x)) fun y => Real.exp (g y)
+      rw [Measure.tilted, Measure.tilted, Measure.tilted, hZ,
+        prod_withDensity₀ (hf.aemeasurable.div_const _).ennreal_ofReal
+          (hg.aemeasurable.div_const _).ennreal_ofReal]
+      congr 1
+      funext p
+      rw [← ENNReal.ofReal_mul (by positivity), Real.exp_add, mul_div_mul_comm]
+    · rw [tilted_of_not_integrable hg, Measure.prod_zero]
+      rcases eq_zero_or_neZero μ with rfl | _
+      · simp
+      refine (tilted_of_not_integrable fun h => hg ?_).symm
+      exact integrable_exp_fst_of_integrable_exp_add_prod (f := g) (g := f)
+        (h.swap.congr (ae_of_all _ fun p => by
+          simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, add_comm]))
+  · rw [tilted_of_not_integrable hf, Measure.zero_prod]
+    rcases eq_zero_or_neZero ν with rfl | _
+    · simp
+    exact (tilted_of_not_integrable fun h => hf
+      (integrable_exp_fst_of_integrable_exp_add_prod h)).symm
 
 /-- **Conditioning a product on a rectangle** conditions each factor. -/
 theorem Measure.cond_prod {μ : Measure α} {ν : Measure β} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
@@ -59,16 +83,6 @@ theorem Measure.cond_prod {μ : Measure α} {ν : Measure β} [IsFiniteMeasure �
     Measure.prod_restrict, smul_smul]
   rw [Measure.prod_prod, ENNReal.mul_inv (Or.inr (measure_ne_top _ _))
     (Or.inl (measure_ne_top _ _)), mul_comm]
-
-/-- **Integrals against a tilted measure along a measure-preserving equivalence.** -/
-theorem MeasurePreserving.integral_tilted_comp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {μ : Measure α} {ν : Measure β} {e : α ≃ᵐ β} (he : MeasurePreserving e μ ν) (F : β → ℝ)
-    (Φ : β → E) : ∫ x, Φ (e x) ∂μ.tilted (fun x => F (e x)) = ∫ y, Φ y ∂ν.tilted F := by
-  rw [integral_tilted, integral_tilted]
-  have hZ : ∫ x, Real.exp (F (e x)) ∂μ = ∫ y, Real.exp (F y) ∂ν :=
-    he.integral_comp' (fun y => Real.exp (F y))
-  rw [hZ]
-  exact he.integral_comp' (fun y => (Real.exp (F y) / ∫ y, Real.exp (F y) ∂ν) • Φ y)
 
 end MeasureTheory
 

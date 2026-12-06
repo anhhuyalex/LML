@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaProdFactorization
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 
 /-!

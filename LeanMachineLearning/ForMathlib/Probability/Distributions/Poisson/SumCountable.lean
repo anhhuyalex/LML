@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.NatCast
 
 /-!
 # Sums of Poisson random variables
@@ -60,21 +61,11 @@ theorem lintegral_natCast_poissonMeasure (r : ℝ≥0) :
     integral_natCast_poissonMeasure]
   simp
 
-/-- On a countable discrete space, the measure of a finite set is the sum of its
-singleton masses. -/
-theorem measure_finset_eq_sum_singleton {α : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] (μ : Measure α) (s : Finset α) :
-    μ (s : Set α) = ∑ a ∈ s, μ {a} := by
-  rw [show (s : Set α) = ⋃ a ∈ s, ({a} : Set α) by ext a; simp]
-  exact measure_biUnion_finset
-    (fun a ha b hb hab => Set.disjoint_singleton.2 hab)
-    (fun _ _ => MeasurableSet.singleton _)
-
 /-- The cumulative mass of a natural-number-valued measure is the finite sum of its
 singleton masses. -/
 theorem measure_Iic_eq_sum_singleton (μ : Measure ℕ) (k : ℕ) :
     μ (Set.Iic k) = ∑ n ∈ Finset.range (k + 1), μ {n} := by
-  rw [← measure_finset_eq_sum_singleton]
+  rw [sum_measure_singleton]
   congr
   ext n
   simp
@@ -96,21 +87,10 @@ theorem ae_summable_natCast_of_hasLaw_poissonMeasure [Countable ι] {X : ι → 
   rw [show (fun i => ∫ ω, (X i ω : ℝ) ∂P) = fun i => (r i : ℝ) by ext i; exact hmean i]
   exact_mod_cast hr
 
-/-- A natural-number family, over any index type, that is summable in `ℝ` is summable in `ℕ`:
-all but finitely many of its terms vanish. -/
-theorem summable_of_summable_natCast {f : ι → ℕ} (hf : Summable fun i => (f i : ℝ)) :
-    Summable f := by
-  apply summable_of_hasFiniteSupport
-  have h := hf.tendsto_cofinite_zero.eventually (Metric.ball_mem_nhds (0 : ℝ) one_pos)
-  refine (Filter.eventually_cofinite.1 h).subset fun i hi => ?_
-  simp only [Set.mem_ofPred_eq, Real.dist_eq, sub_zero, not_lt]
-  rw [abs_of_nonneg (Nat.cast_nonneg _)]
-  exact_mod_cast Nat.one_le_iff_ne_zero.2 hi
-
 /-- A natural-number series is bounded by `k` exactly when all its partial sums are. -/
 private lemma tsum_le_iff_forall_sum_range_le {f : ℕ → ℕ} (hf : Summable fun i => (f i : ℝ))
     (k : ℕ) : (∑' i, f i) ≤ k ↔ ∀ n, (∑ i ∈ Finset.range n, f i) ≤ k := by
-  have hfs := summable_of_summable_natCast hf
+  have hfs := Summable.of_natCast hf
   constructor
   · intro hk n
     exact (hfs.sum_le_tsum (Finset.range n) fun _ _ => Nat.zero_le _).trans hk

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsReplicaConfined
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedIntegrationByParts
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -98,10 +98,11 @@ theorem sq_apply_le_variance_tilted_mul_of_affine_potential
     have hbx := (le_abs_self (b x)).trans (b.le_opNorm x)
     change -(κ * ‖x‖ ^ 2 - ∑ k, u (a k x + c k) - b x) ≤ _
     linarith
-  have hZ := integrable_exp_of_confining (μ := μ₀) hκ hHm hconf
+  have hZ := integrable_exp_of_confining (μ := μ₀) hκ hHm.aestronglyMeasurable hconf
   have : IsProbabilityMeasure μ := isProbabilityMeasure_tilted hZ
   have hlin (A : E →L[ℝ] ℝ) : MemLp (fun x => A x) 2 μ := by
-    exact memLp_of_poly_bound_of_confining hκ hHm hconf A.continuous.aestronglyMeasurable
+    exact memLp_of_poly_bound_of_confining hκ hHm.aestronglyMeasurable hconf
+      A.continuous.aestronglyMeasurable
       (C := ‖A‖) (m := 1) (fun x => by
         simpa only [pow_one] using (A.le_opNorm x).trans
           (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left zero_le_one) (norm_nonneg _))) 2

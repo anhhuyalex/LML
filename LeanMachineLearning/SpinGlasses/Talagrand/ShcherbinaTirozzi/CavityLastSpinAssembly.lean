@@ -968,7 +968,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates
         integral_const_mul, integral_finsetSum _ fun l _ => hKi_P (some (some l)) (some none),
         integral_const_mul]
     have hU_exp := hpair_expand (fun d a b => U (Fin.last M) d a * U (Fin.last M) d b)
-      (fun d a b => integrable_pi_tilted_of_confining hκ0 (hem d) (hconf d)
+      (fun d a b => integrable_pi_tilted_of_confining hκ0 (hem d).aestronglyMeasurable (hconf d)
         (((hf.comp (Measurable.of_eval fun l => measurable_pi_apply (some (some l)))).mul
           (((hUm (Fin.last M) d).comp (measurable_pi_apply a)).mul
             ((hUm (Fin.last M) d).comp (measurable_pi_apply b)))).aestronglyMeasurable)
@@ -981,7 +981,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates
           exact abs_mul_le_mul_prod_one_add_norm_pow h1 h23)
       hU_term_i
     have hε_exp := hpair_expand (fun _ a b => a (Fin.last N) * b (Fin.last N))
-      (fun d a b => integrable_pi_tilted_of_confining hκ0 (hem d) (hconf d)
+      (fun d a b => integrable_pi_tilted_of_confining hκ0 (hem d).aestronglyMeasurable (hconf d)
         (((hf.comp (Measurable.of_eval fun l => measurable_pi_apply (some (some l)))).mul
           ((hε_m.comp (measurable_pi_apply a)).mul
             (hε_m.comp (measurable_pi_apply b)))).aestronglyMeasurable)

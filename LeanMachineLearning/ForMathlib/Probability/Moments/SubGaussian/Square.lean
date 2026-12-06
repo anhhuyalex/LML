@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussianSymmetrization
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Probability.Distributions.Gaussian.Real
@@ -28,60 +29,6 @@ measure `μ`, then `X ^ 2 - 𝔼 X ^ 2` has a sub-exponential mgf with variance 
 
 open MeasureTheory ProbabilityTheory
 open scoped NNReal ENNReal
-
-namespace Real
-
-/-- A second-order Taylor bound with an exponential remainder:
-`exp u ≤ 1 + u + u² / 2 * exp |u|`. -/
-theorem exp_le_one_add_add_sq_div_two_mul_exp_abs (u : ℝ) :
-    Real.exp u ≤ 1 + u + u ^ 2 / 2 * Real.exp |u| := by
-  rcases le_total 0 u with hu | hu
-  · -- `h u = u² / 2 - 1 + exp (-u) * (1 + u)` is nondecreasing on `[0, ∞)`
-    have hd : ∀ x : ℝ, HasDerivAt (fun x => x ^ 2 / 2 - 1 + Real.exp (-x) * (1 + x))
-        (x - x * Real.exp (-x)) x := fun x => by
-      have h1 : HasDerivAt (fun x : ℝ => x ^ 2 / 2) x x := by
-        simpa using (hasDerivAt_pow 2 x).div_const 2
-      have h2 : HasDerivAt (fun x : ℝ => Real.exp (-x)) (-Real.exp (-x)) x := by
-        simpa using (hasDerivAt_neg x).exp
-      have h3 := h2.mul ((hasDerivAt_id x).const_add 1)
-      refine ((h1.sub_const 1).add h3).congr_deriv ?_
-      simp
-      ring
-    have hmono : MonotoneOn (fun x => x ^ 2 / 2 - 1 + Real.exp (-x) * (1 + x)) (Set.Ici 0) := by
-      refine monotoneOn_of_deriv_nonneg (convex_Ici 0)
-        (continuous_iff_continuousAt.2 fun x => (hd x).continuousAt).continuousOn
-        (fun x _ => (hd x).differentiableAt.differentiableWithinAt) fun x hx => ?_
-      rw [interior_Ici] at hx
-      rw [(hd x).deriv]
-      have : Real.exp (-x) ≤ 1 := Real.exp_le_one_iff.2 (by linarith [Set.mem_Ioi.1 hx])
-      nlinarith [Set.mem_Ioi.1 hx]
-    have h0 := hmono (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 hu) hu
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, zero_sub,
-      neg_zero, Real.exp_zero, add_zero, mul_one] at h0
-    rw [abs_of_nonneg hu]
-    have := mul_le_mul_of_nonneg_left h0 (Real.exp_pos u).le
-    have e1 : Real.exp u * Real.exp (-u) = 1 := by rw [← Real.exp_add]; simp
-    nlinarith
-  · -- for `u ≤ 0`, `exp u ≤ 1 + u + u² / 2`
-    have hd : ∀ x : ℝ, HasDerivAt (fun x => 1 + x + x ^ 2 / 2 - Real.exp x)
-        (1 + x - Real.exp x) x := fun x => by
-      have h1 : HasDerivAt (fun x : ℝ => x ^ 2 / 2) x x := by
-        simpa using (hasDerivAt_pow 2 x).div_const 2
-      exact ((((hasDerivAt_id x).const_add 1).add h1).sub (Real.hasDerivAt_exp x)).congr_deriv
-        (by simp)
-    have hanti : AntitoneOn (fun x => 1 + x + x ^ 2 / 2 - Real.exp x) (Set.Iic 0) := by
-      refine antitoneOn_of_deriv_nonpos (convex_Iic 0)
-        (continuous_iff_continuousAt.2 fun x => (hd x).continuousAt).continuousOn
-        (fun x _ => (hd x).differentiableAt.differentiableWithinAt) fun x _ => ?_
-      rw [(hd x).deriv]
-      linarith [Real.add_one_le_exp x]
-    have h0 := hanti (Set.mem_Iic.2 hu) (Set.mem_Iic.2 le_rfl) hu
-    simp only [add_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div,
-      Real.exp_zero] at h0
-    have h1 : 1 ≤ Real.exp |u| := Real.one_le_exp (abs_nonneg u)
-    nlinarith [sq_nonneg u]
-
-end Real
 
 /-- The pointwise estimates behind the sub-exponential bound for `x ^ 2 - m`, valid when
 `0 ≤ m ≤ c` and `8 c |t| ≤ 1`. -/

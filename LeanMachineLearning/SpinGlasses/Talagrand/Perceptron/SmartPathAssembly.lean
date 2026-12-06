@@ -199,26 +199,13 @@ theorem integrable_replicaDiff_partial₂_add_sq {N M : ℕ}
     (F : (R → SmartPathState N M) → ℝ) (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
     (k : Fin M) (P : Measure (SmartPathDisorder N M)) [IsFiniteMeasure P] :
     Integrable (fun ω => replicaDiff (μ.tilted (smartPathFieldEnergy V t ω)) F
-      (fun x => V'' k (smartPathField t ω x) + V' k (smartPathField t ω x) ^ 2)) P := by
-  have hprob (ω : SmartPathDisorder N M) : IsProbabilityMeasure
-      (μ.tilted (smartPathFieldEnergy V t ω)) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy hu.measurable hu.le ω t
-  have hE := measurable_smartPathFieldEnergy (N := N) hu.measurable t
-  have hd := measurable_partial₂_add_sq_joint (N := N) (hu.measurable_partial k)
-    (hu.measurable_partial₂ k) t
-  have hm : Measurable fun ω => replicaDiff (μ.tilted (smartPathFieldEnergy V t ω)) F
-      (fun x => V'' k (smartPathField t ω x) + V' k (smartPathField t ω x) ^ 2) :=
-    measurable_replicaDiff_tilted (E := fun ω x => smartPathFieldEnergy V t ω x) hE
-      (h := fun ω x => V'' k (smartPathField t ω x) + V' k (smartPathField t ω x) ^ 2) hd hF
-  have hb (ω : SmartPathDisorder N M) : |replicaDiff (μ.tilted (smartPathFieldEnergy V t ω)) F
-      (fun x => V'' k (smartPathField t ω x) + V' k (smartPathField t ω x) ^ 2)| ≤
-      C * ((Fintype.card R : ℝ) * (D₂ + D ^ 2) + (Fintype.card R : ℝ) * (D₂ + D ^ 2)) := by
-    have := hprob ω
-    exact abs_replicaDiff_le _ F hF hFb _
-      (Measurable.of_uncurry_left (f := fun ω x => V'' k (smartPathField t ω x) +
-        V' k (smartPathField t ω x) ^ 2) hd)
-      (fun x => abs_partial₂_add_sq_le hu t ω k x)
-  exact integrable_of_measurable_bound hm hb
+      (fun x => V'' k (smartPathField t ω x) + V' k (smartPathField t ω x) ^ 2)) P :=
+  integrable_replicaDiff_tilted_of_bound (E := fun ω x => smartPathFieldEnergy V t ω x)
+    (measurable_smartPathFieldEnergy hu.measurable t)
+    (fun ω => isProbabilityMeasure_tilted_smartPathFieldEnergy hu.measurable hu.le ω t)
+    (h := fun ω x => V'' k (smartPathField t ω x) + V' k (smartPathField t ω x) ^ 2)
+    (measurable_partial₂_add_sq_joint (hu.measurable_partial k) (hu.measurable_partial₂ k) t)
+    (fun ω x => abs_partial₂_add_sq_le hu t ω k x) hF hFb
 
 /-- The pair average of the kernel `U_k` is integrable in the disorder. -/
 theorem integrable_replicaPairAverage_smartPathFieldKernel {N M : ℕ}

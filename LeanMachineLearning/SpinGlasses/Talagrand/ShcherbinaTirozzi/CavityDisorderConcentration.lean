@@ -374,7 +374,8 @@ private theorem abs_integral_mul_cavityDisorderDerivative_le {N M : ℕ}
           0 + (|h| * ∑ i, |g₀ i| + |y|) * ‖σ‖ - κ * ‖σ‖ ^ 2 := fun σ => by
       rw [zero_add]; exact neg_shcherbinaTirozziCavityHamiltonian_le κ h y hrr ht0 ht1 hu0 g g₀ σ
     exact_mod_cast memLp_of_poly_bound_of_confining hκ
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hum g g₀).neg hconf
+      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hum g
+        g₀).neg.aestronglyMeasurable hconf
       (f := fun σ : ℝ^(N + 1) => σ) aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
@@ -727,7 +728,8 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
           0 + (|h| * ∑ i, |g₀ i| + |y|) * ‖σ‖ - κ * ‖σ‖ ^ 2 := fun σ => by
       rw [zero_add]; exact neg_shcherbinaTirozziCavityHamiltonian_le κ h y hrr ht0 ht1 hu0 g g₀ σ
     exact_mod_cast memLp_of_poly_bound_of_confining hκ0
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hum g g₀).neg hconf
+      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hum g
+        g₀).neg.aestronglyMeasurable hconf
       (f := fun σ : ℝ^(N + 1) => σ) aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
@@ -826,7 +828,8 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
       rw [zero_add]
       exact neg_shcherbinaTirozziCavityHamiltonian_le κ h (y + s * Δy) hrr ht0 ht1 hu0 _ _ σ
     exact_mod_cast memLp_of_poly_bound_of_confining hκ0
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t _ hum _ _).neg hconf
+      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t _ hum _
+        _).neg.aestronglyMeasurable hconf
       (f := fun σ : ℝ^(N + 1) => σ) aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
   have := hprob 0
   have hid := hidt 0

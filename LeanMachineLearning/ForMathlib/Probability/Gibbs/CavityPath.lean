@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GibbsIBPLinear
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
@@ -44,13 +44,12 @@ theorem hasDerivAt_cavity_path {K Ks : Type*}
   · simpa using (hs k r hr).mul_const (Z k)
   · simpa using hc j r hr
 
-/-- Integrable bound for the velocity of the Gaussian interpolation path. -/
+/-- Integrable bound for the velocity of the interpolation path: `C (1 + ∑ |Z_k|)` is integrable
+under a finite measure as soon as every `Z_k` is (for instance when `Z` is Gaussian). -/
 theorem integrable_cavity_path_bound {Ω K : Type*} [Fintype K] [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {Z : K → Ω → ℝ}
-    (hZ : HasGaussianLaw (fun ω k => Z k ω) P) (C : ℝ) :
-    Integrable (fun ω => C * (1 + ∑ k, |Z k ω|)) P := by
-  have hint : ∀ k, Integrable (fun ω => |Z k ω|) P := fun k => ((hZ.eval k).integrable).norm
-  exact ((integrable_const 1).add (integrable_finsetSum _ fun k _ => hint k)).const_mul C
+    {P : Measure Ω} [IsFiniteMeasure P] {Z : K → Ω → ℝ} (hZ : ∀ k, Integrable (Z k) P) (C : ℝ) :
+    Integrable (fun ω => C * (1 + ∑ k, |Z k ω|)) P :=
+  ((integrable_const 1).add (integrable_finsetSum _ fun k _ => (hZ k).abs)).const_mul C
 
 /-- Uniform bound on the velocity of the interpolation path by `C (1 + ∑ |Z_k|)`. -/
 theorem abs_cavity_path_deriv_le {K Ks : Type*} [Fintype K]
@@ -180,19 +179,15 @@ theorem integral_sum_elim_smul_eq {V : Type*} [NormedAddCommGroup V] [NormedSpac
       (integrable_finsetSum _ fun j _ => hintj j),
     integral_finsetSum _ fun k _ => hintk k, integral_finsetSum _ fun j _ => hintj j]
 
-/-- **Splitting the cavity-path derivative.** For bounded measurable observables `g l` and
-integrable `|Z k|`, the integral of `∑ₗ ż ₗ(ω) g ₗ(ω)`, where `ż = (aₖ Zₖ)ₖ ⊕ (bⱼ)ⱼ`, splits into
-the `K` part (carrying the Gaussian `Zₖ`) and the `Ks` part (deterministic coefficients). -/
+/-- **Splitting the cavity-path derivative** for real observables: the case `V = ℝ` of
+`integral_sum_elim_smul_eq`, written with products. -/
 theorem integral_sum_elim_mul_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {Z : K → Ω → ℝ} (hZm : ∀ k, Measurable (Z k)) (hint : ∀ k, Integrable (fun ω => |Z k ω|) P)
-    (a : K → ℝ) (b : Ks → ℝ) {g : K ⊕ Ks → Ω → ℝ} (hgm : ∀ l, Measurable (g l)) {G : ℝ}
-    (hgb : ∀ l ω, |g l ω| ≤ G) [IsFiniteMeasure P] :
+    [IsFiniteMeasure P] {Z : K → Ω → ℝ} (hint : ∀ k, Integrable (Z k) P) (a : K → ℝ)
+    (b : Ks → ℝ) {g : K ⊕ Ks → Ω → ℝ} (hgm : ∀ l, AEStronglyMeasurable (g l) P) {G : ℝ}
+    (hgb : ∀ l ω, |g l ω| ≤ G) :
     ∫ ω, ∑ l : K ⊕ Ks, Sum.elim (fun k => a k * Z k ω) (fun j => b j) l * g l ω ∂P =
       ∑ k, ∫ ω, a k * Z k ω * g (Sum.inl k) ω ∂P + ∑ j, ∫ ω, b j * g (Sum.inr j) ω ∂P := by
-  have h := integral_sum_elim_smul_eq (P := P) (fun k => (integrable_norm_iff
-      (hZm k).aestronglyMeasurable).1 (by simpa only [Real.norm_eq_abs] using hint k)) a b
-    (fun l => (hgm l).aestronglyMeasurable) (G := G) (by simpa only [Real.norm_eq_abs] using hgb)
-  simpa only [smul_eq_mul] using h
+  simpa only [smul_eq_mul] using integral_sum_elim_smul_eq hint a b hgm (G := G) hgb
 
 /-- **The abstract cavity derivative** (the shape of Proposition 1.12.4 before the replica
 bookkeeping). `R Y z` is the Gibbs average of `Y` for the parameters `z : K ⊕ Ks → ℝ`. -/
@@ -235,9 +230,8 @@ theorem hasDerivAt_integral_gibbs_cavity_path {Ω : Type*} [MeasurableSpace Ω]
   have hXallb : ∀ l a, |Xall l a| ≤ B := by
     exact Sum.forall.2 ⟨hXb, hXsb⟩
   -- Step 1: derivative of the expected Gibbs average along the path
-  have hint : ∀ k, Integrable (fun ω => |Z k ω|) P := fun k => ((hZ.eval k).integrable).norm
   have hg : Integrable (fun ω => C * (1 + ∑ k, |Z k ω|)) P :=
-    integrable_cavity_path_bound hZ C
+    integrable_cavity_path_bound (fun k => (hZ.eval k).integrable) C
   have hstep1 := hasDerivAt_integral_gibbs_ratio_path (μ := μ) (P := P) (K := K ⊕ Ks)
     (X := Xall) (Y := f) (D := D) R hR hD hXallm hf hB hM hDb hXallb hfb
     (z := zp) (z' := fun r ω => Sum.elim (fun k => s' k r * Z k ω) (fun j => c' j r))
@@ -274,7 +268,7 @@ theorem hasDerivAt_integral_gibbs_cavity_path {Ω : Type*} [MeasurableSpace Ω]
   have hRb : ∀ (Y' : α → ℝ) (M'' : ℝ), (∀ a, |Y' a| ≤ M'') → ∀ z, |R Y' z| ≤ M'' := by
     intro Y' M'' hY'b z0
     rw [hR]
-    exact abs_gibbs_ratio_le (K := K ⊕ Ks) (X := Xall) hD hXallm hDb hXallb hY'b z0
+    exact abs_gibbs_ratio_le (K := K ⊕ Ks) (X := Xall) hY'b z0
   have hmeasR : ∀ (Y' : α → ℝ) (M'' : ℝ), 0 ≤ M'' → Measurable Y' → (∀ a, |Y' a| ≤ M'') →
       Measurable fun ω => R Y' (zt ω) := fun Y' M'' hM'' hY' hY'b =>
     (hcont Y' M'' hM'' hY' hY'b).measurable.comp hztm
@@ -289,7 +283,8 @@ theorem hasDerivAt_integral_gibbs_cavity_path {Ω : Type*} [MeasurableSpace Ω]
       _ ≤ M * B + M * B := add_le_add (hRb _ _ (hfXb l) _)
           (mul_le_mul (hRb f M hfb _) (hRb (Xall l) B (hXallb l) _) (abs_nonneg _) hM)
       _ = 2 * M * B := by ring
-  rw [integral_sum_elim_mul_eq hZm hint (fun k => s' k t) (fun j => c' j t) hcovm hcovb]
+  rw [integral_sum_elim_mul_eq (fun k => (hZ.eval k).integrable) (fun k => s' k t)
+    (fun j => c' j t) (fun l => (hcovm l).aestronglyMeasurable) hcovb]
   congr 1
   · refine Finset.sum_congr rfl fun k _ => ?_
     have hcovk : ∀ ω, cov (Sum.inl k) ω =

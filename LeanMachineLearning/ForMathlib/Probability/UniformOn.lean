@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.UniformOn
+public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
@@ -18,6 +19,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
   space.
 * `integral_pi_uniformOn_univ`: the same for a product of uniform laws, which is the uniform law on
   the product (`uniformOn_pi`).
+* `integral_uniformOn_univ_eq_expect`, `integral_pi_uniformOn_univ_eq_expect`: the same as a finite
+  average `𝔼`, for functions valued in an `RCLike` field.
 * `integral_units_uniformOn_eq`: the uniform random sign, `∫ f ∂(uniformOn univ) =
   2⁻¹ • (f 1 + f (-1))` on `ℤˣ`.
 * `measurePreserving_uniformOn_univ_equiv`, `measurePreserving_pi_uniformOn_univ_equiv`: every
@@ -48,6 +51,22 @@ theorem integral_pi_uniformOn_univ {ι Ω : Type*} [Fintype ι] [DecidableEq ι]
     ∫ x, f x ∂(Measure.pi fun _ : ι => uniformOn (univ : Set Ω)) =
       (Fintype.card (ι → Ω) : ℝ)⁻¹ • ∑ x, f x := by
   rw [← uniformOn_pi, pi_univ, integral_uniformOn_univ]
+
+/-- **Integration against the uniform law is the finite average** `𝔼`, for functions valued in
+any `RCLike` field. -/
+theorem integral_uniformOn_univ_eq_expect {Ω 𝕜 : Type*} [Fintype Ω] [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] [RCLike 𝕜] (f : Ω → 𝕜) :
+    ∫ x, f x ∂(uniformOn (univ : Set Ω)) = Finset.univ.expect f := by
+  rw [integral_uniformOn_univ, Fintype.expect_eq_sum_div_card, RCLike.real_smul_eq_coe_mul]
+  push_cast
+  rw [inv_mul_eq_div]
+
+/-- **Integration against a product of uniform laws is the finite average** over the product,
+for functions valued in any `RCLike` field (for instance uniform signs, `Ω = ℤˣ`). -/
+theorem integral_pi_uniformOn_univ_eq_expect {ι Ω 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype Ω] [MeasurableSpace Ω] [MeasurableSingletonClass Ω] [RCLike 𝕜] (f : (ι → Ω) → 𝕜) :
+    ∫ x, f x ∂(Measure.pi fun _ : ι => uniformOn (univ : Set Ω)) = Finset.univ.expect f := by
+  rw [← uniformOn_pi, pi_univ, integral_uniformOn_univ_eq_expect]
 
 /-- **The uniform random sign** averages a function over `1` and `-1`. -/
 theorem integral_units_uniformOn_eq (f : ℤˣ → E) :

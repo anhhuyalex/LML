@@ -108,7 +108,8 @@ theorem tendsto_integral_log_trunc (hw0 : ∀ i, 0 ≤ w i) (hw : HasSum w 1) (h
     (fun x => (hφ x).le) hA
   obtain ⟨hYs, hYi⟩ := integrable_tsum_mul_comp hw0 hw.summable hm hsub hφc.measurable.inv
     (fun x => (inv_pos.2 (hφ x)).le) hB
-  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) := hw.comp (tendsto_atTop_finset_of_monotone hs hsU)
+  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) :=
+    hw.comp (tendsto_atTop_finset_of_monotone hs hsU)
   have hWev : ∀ᶠ n in atTop, 1 / 2 < ∑ i ∈ s n, w i :=
     hW.eventually (lt_mem_nhds (by norm_num))
   have hrew : ∀ (n : ℕ) (f : ι → ℝ), ∑ i ∈ s n, w i / (∑ j ∈ s n, w j) * f i =
@@ -209,7 +210,8 @@ theorem tendsto_sum_pi_trunc (hw0 : ∀ i, 0 ≤ w i) (hw : HasSum w 1) (hs : Mo
     exact ⟨n, Fintype.mem_piFinset.2 hn⟩
   have h1 := hsum.hasSum.comp (tendsto_atTop_finset_of_monotone
     (f := fun n => Fintype.piFinset (fun _ : Fin m => s n)) hmono hex)
-  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) := hw.comp (tendsto_atTop_finset_of_monotone hs hsU)
+  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) :=
+    hw.comp (tendsto_atTop_finset_of_monotone hs hsU)
   have h2 := h1.div (hW.pow m) (by simp)
   simp only [one_pow, div_one] at h2
   exact h2
@@ -283,11 +285,12 @@ theorem exists_continuousOn_gram_approx_countable {Cz Cy : ℝ → ℝ} (hCz : C
   have hysub : ∀ i, HasSubgaussianMGF (y i) vy P' := fun i => by
     simpa using ((hyg {i}).eval ⟨i, Finset.mem_singleton_self i⟩
       ).hasSubgaussianMGF_of_integral_sq_le (hy0 i) (hyv i)
-  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) := hw.comp (tendsto_atTop_finset_of_monotone hs hsU)
+  have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) :=
+    hw.comp (tendsto_atTop_finset_of_monotone hs hsU)
   have hWev : ∀ᶠ n in atTop, 0 < ∑ i ∈ s n, w i := hW.eventually (lt_mem_nhds one_pos)
   have hA := tendsto_integral_log_trunc (φ := fun x => 2 * Real.cosh x) (A := 2) (B := 1) hw0 hw
-    hs hsU hzm hzsub (by fun_prop) (fun x => by positivity) two_cosh_le_exp_abs_mul
-    inv_two_cosh_le_exp_abs_mul
+    hs hsU hzm hzsub (by fun_prop) (fun x => by positivity) Real.two_cosh_le_exp_abs_mul
+    Real.inv_two_cosh_le_exp_abs_mul
   have hB := tendsto_integral_log_trunc (φ := Real.exp) (A := 1) (B := 1) hw0 hw hs hsU hym
     hysub Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
   have hT := tendsto_sum_pi_trunc hw0 hw hs hsU

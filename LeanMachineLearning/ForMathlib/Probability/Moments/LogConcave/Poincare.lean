@@ -7,16 +7,19 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Topology.Semicontinuity.Basic
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcaveConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceApproximation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 
 /-!
 # Brascamp--Lieb Poincaré inequality
 
 For a uniformly log-concave probability measure, a bounded Lipschitz function has variance bounded
 by the integral of its squared descending slope. The proof applies Prékopa--Leindler to
-exponentials of the test function, with a penalty given by a finite-radius slope.
+exponentials of the test function, with a penalty given by a finite-radius slope. The slope, its
+finite-radius approximations and their measurability are in
+`ForMathlib/Analysis/Calculus/DescendingSlope.lean`.
 -/
 
 @[expose] public section
@@ -119,118 +122,11 @@ private theorem variance_le_mul_integral_of_integral_exp_sub_mul_le_one
       rw [show 2 * t * B = t * B + t * B by ring, Real.exp_add]
       ring
 
-
-
-local notation "descent(" g ", " x ", " h ")" => max (g x - g (x + h)) 0 / ‖h‖
 local notation "descentSup(" E ", " g ", " x ", " r ")" =>
-  ⨆ h : {h : E // ‖h‖ ≤ r}, descent(g, x, (Subtype.val h))
+  ⨆ h : {h : E // ‖h‖ ≤ r}, max (g x - g (x + (Subtype.val h))) 0 / ‖(Subtype.val h)‖
 local notation "radius(" n ")" => (1 / ((n : ℝ) + 1))
-local notation "slope(" g ", " x ")" =>
-  limsup (fun y => max (g x - g y) 0 / ‖y - x‖) (𝓝 x)
 
-section Slope
-
-variable {E : Type*} [NormedAddCommGroup E] {A : ℝ≥0} {g : E → ℝ}
-
-private theorem descent_le (hg : LipschitzWith A g) (x h : E) :
-    descent(g, x, h) ≤ A := by
-  have hbound : g x - g (x + h) ≤ (A : ℝ) * ‖h‖ := by
-    have hdist := hg.dist_le_mul x (x + h)
-    rw [show dist x (x + h) = ‖h‖ by
-      rw [dist_comm, dist_eq_norm, add_sub_cancel_left], Real.dist_eq] at hdist
-    exact (le_abs_self _).trans hdist
-  exact div_le_of_le_mul₀ (norm_nonneg _) A.coe_nonneg
-    (max_le hbound (mul_nonneg A.coe_nonneg (norm_nonneg _)))
-
-private theorem bddAbove_range_descent (hg : LipschitzWith A g) (x : E) (r : ℝ) :
-    BddAbove (range fun h : {h : E // ‖h‖ ≤ r} => descent(g, x, h.val)) :=
-  ⟨A, by rintro _ ⟨h, rfl⟩; exact descent_le hg x h.val⟩
-
-private theorem descentSup_nonneg (hg : LipschitzWith A g) (x : E) {r : ℝ} (hr : 0 ≤ r) :
-    0 ≤ descentSup(E, g, x, r) :=
-  (div_nonneg (le_max_right _ _) (norm_nonneg _)).trans
-    (le_ciSup (bddAbove_range_descent hg x r)
-      (⟨0, by simpa using hr⟩ : {h : E // ‖h‖ ≤ r}))
-
-private theorem descentSup_le (hg : LipschitzWith A g) (x : E) {r : ℝ} (hr : 0 ≤ r) :
-    descentSup(E, g, x, r) ≤ A := by
-  have : Nonempty {h : E // ‖h‖ ≤ r} := ⟨⟨0, by simpa using hr⟩⟩
-  exact ciSup_le fun h => descent_le hg x h.val
-
-private theorem measurable_descentSup [MeasurableSpace E] [OpensMeasurableSpace E]
-    (hg : LipschitzWith A g) (r : ℝ) :
-    Measurable (fun x => descentSup(E, g, x, r)) := by
-  apply LowerSemicontinuous.measurable
-  apply lowerSemicontinuous_ciSup
-    (f := fun (h : {h : E // ‖h‖ ≤ r}) (x : E) => descent(g, x, h.val))
-    (fun x => bddAbove_range_descent hg x r)
-  intro h
-  exact (((hg.continuous.sub (hg.continuous.comp (continuous_id.add continuous_const))).max
-    continuous_const).div_const _).lowerSemicontinuous
-
-private theorem tendsto_descentSup (hg : LipschitzWith A g) (x : E) :
-    Tendsto (fun n : ℕ => descentSup(E, g, x, radius(n))) atTop (𝓝 slope(g, x)) := by
-  have hr (n : ℕ) : 0 ≤ radius(n) := by positivity
-  have hbdd : BddBelow (range fun n : ℕ => descentSup(E, g, x, radius(n))) :=
-    ⟨0, fun _ ⟨n, hn⟩ => hn ▸ descentSup_nonneg hg x (hr n)⟩
-  have anti : Antitone (fun n : ℕ => descentSup(E, g, x, radius(n))) := by
-    intro n m hnm
-    have hnm' : radius(m) ≤ radius(n) :=
-      one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.succ_le_succ hnm)
-    have : Nonempty {h : E // ‖h‖ ≤ radius(m)} := ⟨⟨0, by simpa using hr m⟩⟩
-    refine ciSup_le fun h => le_ciSup (bddAbove_range_descent hg x (radius(n)))
-      ⟨h.val, h.property.trans hnm'⟩
-  have hle (y : E) : max (g x - g y) 0 / ‖y - x‖ ≤ A := by
-    simpa only [add_sub_cancel] using descent_le hg x (y - x)
-  -- Including the zero displacement makes the slope zero at an isolated point.
-  have hco : IsCoboundedUnder (· ≤ ·) (𝓝 x) (fun y => max (g x - g y) 0 / ‖y - x‖) :=
-    IsCoboundedUnder.of_frequently_ge
-      (Eventually.frequently (Eventually.of_forall fun _ =>
-        div_nonneg (le_max_right _ _) (norm_nonneg _)))
-  have heq : (⨅ n : ℕ, descentSup(E, g, x, radius(n))) = slope(g, x) := by
-    apply le_antisymm
-    · have hbounded := isBoundedUnder_of_eventually_le (f := 𝓝 x) (Eventually.of_forall hle)
-      refine le_limsup_of_le hbounded fun b hb => ?_
-      obtain ⟨n, -, hn⟩ := Metric.nhds_basis_closedBall_inv_nat_succ.mem_iff.mp hb
-      have : Nonempty {h : E // ‖h‖ ≤ radius(n)} := ⟨⟨0, by simpa using hr n⟩⟩
-      refine (ciInf_le hbdd n).trans (ciSup_le fun h => ?_)
-      have hx : x + h.val ∈ Metric.closedBall x (radius(n)) := by
-        rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left]
-        exact h.property
-      have hh := hn hx
-      change max (g x - g (x + h.val)) 0 / ‖x + h.val - x‖ ≤ b at hh
-      simpa only [add_sub_cancel_left] using hh
-    · refine le_ciInf fun n => limsup_le_of_le hco ?_
-      filter_upwards [Metric.closedBall_mem_nhds x (show 0 < radius(n) by positivity)] with y hy
-      have hy' : ‖y - x‖ ≤ radius(n) := by simpa [Metric.mem_closedBall, dist_eq_norm] using hy
-      have h := le_ciSup (bddAbove_range_descent hg x (radius(n)))
-        (⟨y - x, hy'⟩ : {h : E // ‖h‖ ≤ radius(n)})
-      simpa only [add_sub_cancel] using h
-  rw [← heq]
-  exact tendsto_atTop_ciInf anti hbdd
-
-/-- The nonnegative descending slope of a Lipschitz function is measurable. -/
-theorem _root_.LipschitzWith.measurable_limsup_max_sub_div_norm
-    [MeasurableSpace E] [OpensMeasurableSpace E] (hg : LipschitzWith A g) :
-    Measurable (fun x => slope(g, x)) :=
-  measurable_of_tendsto_metrizable (fun n => measurable_descentSup hg (radius(n)))
-    (tendsto_pi_nhds.mpr (tendsto_descentSup hg))
-
-/-- The squared descending slope of a Lipschitz function is integrable for any finite measure. -/
-theorem _root_.LipschitzWith.integrable_limsup_max_sub_div_norm_sq
-    [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ]
-    (hg : LipschitzWith A g) :
-    Integrable (fun x => slope(g, x) ^ 2) μ := by
-  have hm : Measurable (fun x => slope(g, x) ^ 2) :=
-    hg.measurable_limsup_max_sub_div_norm.pow_const 2
-  refine Integrable.of_bound hm.aestronglyMeasurable ((A : ℝ) ^ 2) (ae_of_all _ fun x => ?_)
-  exact le_of_tendsto ((tendsto_descentSup hg x).pow 2).norm (Eventually.of_forall fun n => by
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    exact pow_le_pow_left₀ (descentSup_nonneg hg x (by positivity))
-      (descentSup_le hg x (by positivity)) 2)
-
-end Slope
-
+open scoped DescendingSlope
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ₀ : Measure E} [μ₀.IsAddHaarMeasure]
@@ -324,14 +220,15 @@ private theorem variance_le_integral_descentSup_sq
   let G := (μ₀.restrict C).tilted fun x => -H x
   let k : E → ℝ := fun x => descentSup(E, g, x, r) ^ 2 / (2 * κ)
   have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
-  have hkm : Measurable k := ((measurable_descentSup hg r).pow_const 2).div_const _
+  have hkm : Measurable k := ((hg.measurable_iSup_max_sub_div_norm r).pow_const 2).div_const _
   have hk₀ (x : E) : 0 ≤ k x := div_nonneg (sq_nonneg _) (by positivity)
   have hk : Integrable k G := by
     refine Integrable.of_bound hkm.aestronglyMeasurable ((A : ℝ) ^ 2 / (2 * κ)) ?_
     refine ae_of_all _ fun x => ?_
     rw [Real.norm_eq_abs, abs_of_nonneg (hk₀ x)]
     exact div_le_div_of_nonneg_right
-      (pow_le_pow_left₀ (descentSup_nonneg hg x hr.le) (descentSup_le hg x hr.le) 2) (by positivity)
+      (pow_le_pow_left₀ (hg.iSup_max_sub_div_norm_nonneg x hr.le)
+        (hg.iSup_max_sub_div_norm_le x hr.le) 2) (by positivity)
   have hbound (x y : E) : g x - g y ≤ (A : ℝ) * ‖y - x‖ := by
     rw [← dist_eq_norm, dist_comm]
     exact (le_abs_self _).trans (by simpa only [Real.dist_eq] using hg.dist_le_mul x y)
@@ -339,7 +236,7 @@ private theorem variance_le_integral_descentSup_sq
     by_cases hxy : y = x
     · simp [hxy]
     have hd : 0 < ‖y - x‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hxy)
-    have h := le_ciSup (bddAbove_range_descent hg x r)
+    have h := le_ciSup (hg.bddAbove_range_max_sub_div_norm x r)
       (⟨y - x, hy⟩ : {h : E // ‖h‖ ≤ r})
     simp only [add_sub_cancel] at h
     exact (le_max_left _ _).trans ((div_le_iff₀ hd).mp h)
@@ -409,14 +306,14 @@ theorem variance_le_integral_limsup_sq_of_midpoint_gap
   let G := (μ₀.restrict C).tilted fun x => -H x
   have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
   have hm (n : ℕ) : Measurable (fun x => descentSup(E, g, x, radius(n)) ^ 2) :=
-    (measurable_descentSup hg _).pow_const 2
+    (hg.measurable_iSup_max_sub_div_norm _).pow_const 2
   have hlim (x : E) : Tendsto (fun n : ℕ => descentSup(E, g, x, radius(n)) ^ 2) atTop
       (𝓝 (slope(g, x) ^ 2)) :=
-    (tendsto_descentSup hg x).pow 2
+    (hg.tendsto_iSup_max_sub_div_norm x).pow 2
   have hb (n : ℕ) (x : E) : ‖descentSup(E, g, x, radius(n)) ^ 2‖ ≤ (A : ℝ) ^ 2 := by
     rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    exact pow_le_pow_left₀ (descentSup_nonneg hg x (by positivity))
-      (descentSup_le hg x (by positivity)) 2
+    exact pow_le_pow_left₀ (hg.iSup_max_sub_div_norm_nonneg x (by positivity))
+      (hg.iSup_max_sub_div_norm_le x (by positivity)) 2
   refine ⟨hg.integrable_limsup_max_sub_div_norm_sq, ?_⟩
   have hi := tendsto_integral_of_dominated_convergence (μ := G) (fun _ => (A : ℝ) ^ 2)
     (fun n => (hm n).aestronglyMeasurable) (integrable_const _)

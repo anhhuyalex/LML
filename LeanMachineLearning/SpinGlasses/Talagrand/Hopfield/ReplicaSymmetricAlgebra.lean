@@ -25,10 +25,12 @@ Talagrand, *Spin Glasses*, Section 4.6. If `ρ ≃ α + β r (1 - q) + β (ρ - 
 
 namespace SpinGlasses
 
-/-- **Talagrand (4.189)–(4.190) ⇒ (4.191)–(4.192).** For reals with `0 ≤ β`, `|q| ≤ 1`,
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- **Talagrand (4.189)–(4.190) ⇒ (4.191)–(4.192).** For `0 ≤ β`, `|q| ≤ 1`,
 `|ρ - (α + β r (1 - q) + β (ρ - r))| ≤ ε` and `|r - (α q + β (ρ - r) q + β r (1 - q))| ≤ ε`:
 `|(ρ - r)(1 - β (1 - q)) - α (1 - q)| ≤ 2 ε` and `|r (1 - β (1 - q))² - α q| ≤ (1 + 4 β) ε`. -/
-theorem abs_replicaSymmetric_sub_le {α β q ρ r ε : ℝ} (hβ : 0 ≤ β) (hq : |q| ≤ 1)
+theorem abs_replicaSymmetric_sub_le {α β q ρ r ε : R} (hβ : 0 ≤ β) (hq : |q| ≤ 1)
     (hρ : |ρ - (α + β * r * (1 - q) + β * (ρ - r))| ≤ ε)
     (hr : |r - (α * q + β * (ρ - r) * q + β * r * (1 - q))| ≤ ε) :
     |(ρ - r) * (1 - β * (1 - q)) - α * (1 - q)| ≤ 2 * ε ∧
@@ -51,10 +53,10 @@ theorem abs_replicaSymmetric_sub_le {α β q ρ r ε : ℝ} (hβ : 0 ≤ β) (hq
   have hid : r * D ^ 2 - α * q = β * q * e₁ + D * e₂ := by
     simp only [he₁, he₂, hD]; ring
   have hq1 : |1 - q| ≤ 2 := by
-    calc |1 - q| ≤ |(1 : ℝ)| + |q| := abs_sub _ _
+    calc |1 - q| ≤ |(1 : R)| + |q| := abs_sub _ _
       _ ≤ 2 := by rw [abs_one]; linarith
   have hDle : |D| ≤ 1 + 2 * β := by
-    calc |D| ≤ |(1 : ℝ)| + |β * (1 - q)| := abs_sub _ _
+    calc |D| ≤ |(1 : R)| + |β * (1 - q)| := abs_sub _ _
       _ = 1 + β * |1 - q| := by rw [abs_one, abs_mul, abs_of_nonneg hβ]
       _ ≤ 1 + 2 * β := by nlinarith
   have hε : 0 ≤ ε := (abs_nonneg _).trans he₂le
@@ -71,7 +73,7 @@ relations `|X₁ - β r (1 - I) - β (ρ - r)| ≤ ε`, `|X₂ - β r (1 - I) - 
 (1 + |β (ρ - r)|) ε` and `|q - I| ≤ ε` hold, where `I` stands for `E th² Y`. If `0 ≤ β`, `|q| ≤ 1`,
 `0 ≤ r ≤ ρ ≤ K` and `|δ| ≤ d`, then (4.191) holds with error `2 E` and (4.192) with error
 `(1 + 4β) E`, where `E = d + (1 + 3 β K) ε`. -/
-theorem abs_replicaSymmetric_sub_le_of_cavity {α β q ρ r I X₁ X₂ δ d ε K : ℝ} (hβ : 0 ≤ β)
+theorem abs_replicaSymmetric_sub_le_of_cavity {α β q ρ r I X₁ X₂ δ d ε K : R} (hβ : 0 ≤ β)
     (hq : |q| ≤ 1) (hr : 0 ≤ r) (hrρ : r ≤ ρ) (hρK : ρ ≤ K) (hδ : |δ| ≤ d)
     (hρ : ρ = α - δ + X₁) (hr' : r = (α - δ) * q + X₂)
     (h₁ : |X₁ - β * r * (1 - I) - β * (ρ - r)| ≤ ε)
@@ -92,7 +94,7 @@ theorem abs_replicaSymmetric_sub_le_of_cavity {α β q ρ r I X₁ X₂ δ d ε 
     exact mul_le_mul hρr hI (abs_nonneg _) (mul_nonneg hβ (hr.trans (hrρ.trans hρK)))
   have hδq : |δ * q| ≤ d := by
     rw [abs_mul]
-    nlinarith [abs_nonneg δ, abs_nonneg q]
+    exact (mul_le_of_le_one_right (abs_nonneg δ) hq).trans hδ
   have h₂' : |X₂ - β * r * (1 - I) - β * (ρ - r) * I| ≤ (1 + β * K) * ε :=
     h₂.trans (mul_le_mul_of_nonneg_right (by linarith) hε)
   refine abs_replicaSymmetric_sub_le hβ hq ?_ ?_

@@ -179,28 +179,29 @@ theorem hasFDerivAt_gibbs_ratio_linear [NeZero μ]
   field_simp
   ring
 
-omit [DecidableEq K] in
+omit [DecidableEq K] [IsFiniteMeasure μ] in
 /-- The Gibbs average of a function bounded in norm by `M` is bounded in norm by `M`; the
-observable is valued in any real normed space. -/
+observable is valued in any real normed space. No measurability or boundedness of the energy is
+needed: if the Boltzmann weight is not integrable, both sides of the ratio are junk values and the
+average is `0`. -/
 theorem norm_gibbs_ratio_le [NeZero μ] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {Y : α → V} (hD : Measurable D) (hX : ∀ k, Measurable (X k))
-    (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B)
-    (hYb : ∀ a, ‖Y a‖ ≤ M) (z : K → ℝ) :
+    {Y : α → V} (hYb : ∀ a, ‖Y a‖ ≤ M) (z : K → ℝ) :
     ‖(∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ)⁻¹ •
       ∫ a, Real.exp (D a + ∑ k, z k * X k a) • Y a ∂μ‖ ≤ M := by
-  rw [← integral_tilted_eq_inv_smul]
-  exact norm_integral_tilted_le_of_ae_norm_le (integrable_exp_linear hD hX hDb hXb z)
-    (ae_of_all _ hYb)
+  by_cases hi : Integrable (fun a => Real.exp (D a + ∑ k, z k * X k a)) μ
+  · rw [← integral_tilted_eq_inv_smul]
+    exact norm_integral_tilted_le_of_ae_norm_le hi (ae_of_all _ hYb)
+  · have : Nonempty α := Measure.nonempty_of_neZero μ
+    rw [integral_undef hi, inv_zero, zero_smul, norm_zero]
+    exact (norm_nonneg _).trans (hYb (Classical.arbitrary α))
 
-omit [DecidableEq K] in
+omit [DecidableEq K] [IsFiniteMeasure μ] in
 /-- The Gibbs average of a function bounded by `M` is bounded by `M`. -/
-theorem abs_gibbs_ratio_le [NeZero μ] (hD : Measurable D) (hX : ∀ k, Measurable (X k))
-    (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B)
-    (hYb : ∀ a, |Y a| ≤ M) (z : K → ℝ) :
+theorem abs_gibbs_ratio_le [NeZero μ] (hYb : ∀ a, |Y a| ≤ M) (z : K → ℝ) :
     |(∫ a, Y a * Real.exp (D a + ∑ k, z k * X k a) ∂μ) /
       ∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ| ≤ M := by
-  have h := norm_gibbs_ratio_le (μ := μ) hD hX hDb hXb (fun a => (Real.norm_eq_abs _).trans_le
-    (hYb a)) z
+  have h := norm_gibbs_ratio_le (μ := μ) (D := D) (X := X)
+    (fun a => (Real.norm_eq_abs _).trans_le (hYb a)) z
   simp only [smul_eq_mul, Real.norm_eq_abs] at h
   simpa only [div_eq_inv_mul, mul_comm (Y _)] using h
 
@@ -235,7 +236,7 @@ theorem integral_mul_gibbs_ratio_eq_sum [NeZero μ] {Ω : Type*} [MeasurableSpac
     exact hL.differentiableAt
   have hbound1 : ∀ y, |R Y y| ≤ M * Real.exp (0 * ∑ l, |y l|) := fun y => by
     rw [zero_mul, Real.exp_zero, mul_one, hR]
-    exact abs_gibbs_ratio_le hD hX hDb hXb hYb y
+    exact abs_gibbs_ratio_le hYb y
   have hbound2 : ∀ l y, |fderiv ℝ (R Y) y (Pi.single l 1)| ≤
       (2 * M * B) * Real.exp ((0 : ℝ) * ∑ l, |y l|) := by
     intro l y
@@ -243,11 +244,11 @@ theorem integral_mul_gibbs_ratio_eq_sum [NeZero μ] {Ω : Type*} [MeasurableSpac
     rw [hL.fderiv, hLl l, zero_mul, Real.exp_zero, mul_one]
     have h1 : |R (fun a => Y a * X l a) y| ≤ M * B := by
       rw [hR]
-      exact abs_gibbs_ratio_le hD hX hDb hXb (fun a => by
+      exact abs_gibbs_ratio_le (fun a => by
         rw [abs_mul]; exact mul_le_mul (hYb a) (hXb l a) (abs_nonneg _) hM) y
-    have h2 : |R Y y| ≤ M := by rw [hR]; exact abs_gibbs_ratio_le hD hX hDb hXb hYb y
+    have h2 : |R Y y| ≤ M := by rw [hR]; exact abs_gibbs_ratio_le hYb y
     have h3 : |R (X l) y| ≤ B := by
-      rw [hR]; exact abs_gibbs_ratio_le hD hX hDb hXb (hXb l) y
+      rw [hR]; exact abs_gibbs_ratio_le (hXb l) y
     calc |R (fun a => Y a * X l a) y - R Y y * R (X l) y|
         ≤ |R (fun a => Y a * X l a) y| + |R Y y| * |R (X l) y| :=
           (abs_sub _ _).trans (by rw [abs_mul])
@@ -406,7 +407,7 @@ theorem integral_mul_gibbs_ratio_mul_comp_log_eq_sum [NeZero μ] {Ω : Type*} [M
       (M * (CG * Real.exp (|cG| * A₀))) * Real.exp ((|cG| * B') * ∑ k, |z k|) := fun z => by
     dsimp only [Φ]
     rw [abs_mul]
-    have hRY : |R Y z| ≤ M := by rw [hR]; exact abs_gibbs_ratio_le hD hX hDb hXb' hYb z
+    have hRY : |R Y z| ≤ M := by rw [hR]; exact abs_gibbs_ratio_le hYb z
     calc |R Y z| * |G (Real.log (Z_part z))|
         ≤ M * ((CG * Real.exp (|cG| * A₀)) * Real.exp ((|cG| * B') * ∑ k, |z k|)) :=
           mul_le_mul hRY (hG_z_bd z) (abs_nonneg _) hM
@@ -419,10 +420,10 @@ theorem integral_mul_gibbs_ratio_mul_comp_log_eq_sum [NeZero μ] {Ω : Type*} [M
     obtain ⟨L, hL, hLl⟩ := hder z
     rw [hL.fderiv, hLl l]
     have h1 : |R (fun a => Y a * X l a) z| ≤ M * B' := by
-      rw [hR]; exact abs_gibbs_ratio_le hD hX hDb hXb' (fun a => by
+      rw [hR]; exact abs_gibbs_ratio_le (fun a => by
         rw [abs_mul]; exact mul_le_mul (hYb a) (hXb' l a) (abs_nonneg _) hM) z
-    have h2 : |R Y z| ≤ M := by rw [hR]; exact abs_gibbs_ratio_le hD hX hDb hXb' hYb z
-    have h3 : |R (X l) z| ≤ B' := by rw [hR]; exact abs_gibbs_ratio_le hD hX hDb hXb' (hXb' l) z
+    have h2 : |R Y z| ≤ M := by rw [hR]; exact abs_gibbs_ratio_le hYb z
+    have h3 : |R (X l) z| ≤ B' := by rw [hR]; exact abs_gibbs_ratio_le (hXb' l) z
     have hcov_bd : |R (fun a => Y a * X l a) z - R Y z * R (X l) z| ≤ 2 * M * B' := by
       calc |R (fun a => Y a * X l a) z - R Y z * R (X l) z|
           ≤ |R (fun a => Y a * X l a) z| + |R Y z| * |R (X l) z| :=
@@ -548,7 +549,7 @@ theorem hasDerivAt_integral_gibbs_ratio_path [NeZero μ] {Ω : Type*} [Measurabl
   have hRb : ∀ (Y' : α → ℝ) (M' : ℝ), (∀ a, |Y' a| ≤ M') → ∀ z, |R Y' z| ≤ M' := by
     intro Y' M' hY'b z0
     rw [hR]
-    exact abs_gibbs_ratio_le hD hX hDb hXb hY'b z0
+    exact abs_gibbs_ratio_le hY'b z0
   -- the integrand and its derivative
   have hF'b : ∀ ω, ∀ s ∈ Metric.ball t δ, ‖∑ l, z' s ω l * (R (fun a => Y a * X l a) (z s ω) -
         R Y (z s ω) * R (X l) (z s ω))‖ ≤ (Fintype.card K * (2 * M * B)) * g ω := by

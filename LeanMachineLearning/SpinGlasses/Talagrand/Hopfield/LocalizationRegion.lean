@@ -307,7 +307,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
       rw [h1280, div_le_iff₀ (by positivity)]
       calc N * ρ * m = N * (ρ * m) := by ring
         _ ≤ N * LD ^ 2 := mul_le_mul_of_nonneg_left (hρm.trans hLD22) hNr.le
-    have hgram := ProbabilityTheory.sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le rows
+    have hgram := sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le rows
       (hop.trans hNle)
     have hlow' := hlow hgram
     obtain ⟨hnorm, -, -, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (fun i => hpiv i ω)

@@ -12,7 +12,6 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
 # Continuity and derivatives of `Real.tanh`
@@ -262,12 +261,5 @@ theorem abs_log_cosh_sub_log_cosh_le (x y : ℝ) :
     exact mul_le_of_le_one_left (abs_nonneg _) (Real.abs_tanh_lt_one y).le
   rw [abs_sub_le_iff]
   constructor <;> nlinarith
-
-/-- `1 + x² / 2 ≤ cosh x`. -/
-theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ Real.cosh x := by
-  have h := sum_le_hasSum (Finset.range 2)
-    (fun n _ => div_nonneg ((even_two_mul n).pow_nonneg x) (Nat.cast_nonneg _))
-    (Real.hasSum_cosh x)
-  simpa [Finset.sum_range_succ, Nat.factorial] using h
 
 end Real

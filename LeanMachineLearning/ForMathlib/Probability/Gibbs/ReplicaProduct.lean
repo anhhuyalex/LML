@@ -1446,6 +1446,20 @@ theorem integrable_replicaPairAverage_tilted_of_bound {Ω R : Type*} [Measurable
     have := hprob ω
     exact abs_replicaPairAverage_le _ F hFb (abs_replicaPairCombination_le (hKb ω))
 
+/-- A replica difference of the Gibbs measures `μ.tilted (E ω)` with a bounded jointly measurable
+observable is integrable in the environment. -/
+theorem integrable_replicaDiff_tilted_of_bound {Ω R : Type*} [MeasurableSpace Ω] [Fintype R]
+    {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {h : Ω → α → ℝ} (hh : Measurable fun p : Ω × α => h p.1 p.2) {H : ℝ}
+    (hhb : ∀ ω a, |h ω a| ≤ H) {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ}
+    (hFb : ∀ σ, |F σ| ≤ C) :
+    Integrable (fun ω => replicaDiff (μ.tilted (E ω)) F (h ω)) P :=
+  integrable_of_measurable_bound (measurable_replicaDiff_tilted hE hh hF)
+    (M := C * ((Fintype.card R : ℝ) * H + (Fintype.card R : ℝ) * H)) fun ω =>
+      have := hprob ω
+      abs_replicaDiff_le _ F hF hFb _ hh.of_uncurry_left (hhb ω)
+
 end Bounded
 
 /-- Square integrability of a function of distinct replicas from a one-replica moment. -/
