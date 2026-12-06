@@ -179,6 +179,8 @@ class Parser:
             buffer.append(LETTER_SYMBOLS[name])
             if self.text.startswith("{}", after):
                 after += 2  # `Lata\l{}a`: the empty group only terminates the command
+            elif name == "textbackslash":
+                after = skip_space(self.text, after)  # TeX drops the space after a control word
             return after
         if name in ACCENTS:
             return self.parse_accent(ACCENTS[name], skip_space(self.text, after), buffer)

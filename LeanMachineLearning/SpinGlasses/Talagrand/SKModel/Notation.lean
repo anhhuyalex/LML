@@ -92,11 +92,12 @@ macro "skCavityKernel%" : term =>
           ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N =>
             (b i.castSucc : ℝ)) - q))
 
-/-- `skReplicaOverlapStat% K N q L S a b` is the centred overlap statistic of the pair
+/-- `skReplicaOverlapStat% k N q L S a b` is the centred overlap statistic of the pair
 `(a j, b j)` of replicas against the fresh replicas `j`:
-`fun j ρ => (N+1)⁻¹ ∑_{v : Fin K} X_L X_S - [¬ (L j ∨ S j)] q`, where
+`fun j ρ => (N+1)⁻¹ ∑_{v : Fin k} X_L X_S - [¬ (L j ∨ S j)] q`, where
 `X_L = ρ(a j) v - ρ(j₁) v` if `L j` and `ρ(j₁) v` otherwise (similarly `X_S` with `b j`,
-`j₂`). `K` is `N + 1` (all sites) or `N` (the first `N` sites). -/
+`j₂`). `k` is `N + 1` (all sites) or `N` (the first `N` sites). Unlike the other macros it uses
+no ambient variables. -/
 macro "skReplicaOverlapStat% " k:term:max ppSpace N:term:max ppSpace q:term:max ppSpace
     L:term:max ppSpace S:term:max ppSpace a:term:max ppSpace b:term:max : term =>
   `(fun j ρ =>

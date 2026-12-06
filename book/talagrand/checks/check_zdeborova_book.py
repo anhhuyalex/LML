@@ -44,7 +44,10 @@ class ChapterChecks(unittest.TestCase):
     def test_converts_with_the_book_settings(self):
         with tempfile.TemporaryDirectory() as directory:
             summary = convert_chapter(directory)
-            self.assertEqual(summary["labels"], 8)
+            # every `\label` of the chapter becomes a label of the book (no hard-coded count,
+            # which went stale as the chapter grew)
+            self.assertEqual(summary["labels"],
+                             CHAPTER.read_text(encoding="utf-8").count("\\label{"))
             body = (Path(directory) / "body" / "s01.typ").read_text(encoding="utf-8")
             self.assertIn('source-label: "Krzakala--Zdeborová"', body)
             self.assertNotIn("[Talagrand", body)

@@ -79,30 +79,30 @@ theorem integral_integral_sk_replica_affine (N n : ℕ) (β h a b : ℝ)
     (Φ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
     ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, (a * Φ σ + b)
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
+        (fun τ : Fin (N + 1) → ℤˣ =>
           (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ)))
+            (∑ p : FinPairs (N + 1), g p * (τ p.val.1 : ℝ) * (τ p.val.2 : ℝ)) +
+          h * ∑ i : Fin (N + 1), (τ i : ℝ)))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) =
     a * ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
+        (fun τ : Fin (N + 1) → ℤˣ =>
           (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ)))
+            (∑ p : FinPairs (N + 1), g p * (τ p.val.1 : ℝ) * (τ p.val.2 : ℝ)) +
+          h * ∑ i : Fin (N + 1), (τ i : ℝ)))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) + b := by
   have hin (g : FinPairs (N + 1) → ℝ) : ∫ σ : Fin n → Fin (N + 1) → ℤˣ, (a * Φ σ + b)
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
+        (fun τ : Fin (N + 1) → ℤˣ =>
           (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))) =
+            (∑ p : FinPairs (N + 1), g p * (τ p.val.1 : ℝ) * (τ p.val.2 : ℝ)) +
+          h * ∑ i : Fin (N + 1), (τ i : ℝ))) =
       a * ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
+        (fun τ : Fin (N + 1) → ℤˣ =>
           (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))) + b := by
+            (∑ p : FinPairs (N + 1), g p * (τ p.val.1 : ℝ) * (τ p.val.2 : ℝ)) +
+          h * ∑ i : Fin (N + 1), (τ i : ℝ))) + b := by
     rw [integral_add Integrable.of_finite Integrable.of_finite, integral_const_mul]
     simp
   simp only [hin]
@@ -213,7 +213,7 @@ theorem sk_nu_abs_le (m : ℕ)
     (Z : (Fin m → Fin (N + 1) → ℤˣ) → ℝ) : |ν Z| ≤ ν (fun σ => |Z σ|) := by
   obtain ⟨-, hsmul, hmono, -⟩ := sk_replica_avg_calculus N m β h ν hν
   rw [abs_le]
-  refine ⟨?_, hmono Z _ fun σ => le_abs_self _ |> fun h' => by simpa using h'⟩
+  refine ⟨?_, hmono Z _ fun σ => le_abs_self _⟩
   have h1 := hmono (fun σ => (-1 : ℝ) * Z σ) (fun σ => |Z σ|) fun σ => by
     rw [neg_one_mul]; exact neg_le_abs _
   rw [hsmul] at h1
