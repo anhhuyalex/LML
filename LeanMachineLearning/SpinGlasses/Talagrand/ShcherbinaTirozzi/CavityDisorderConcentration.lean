@@ -59,7 +59,7 @@ private theorem norm_integral_smul_sub_mean_cavity_le_of_lipschitz {N M : ℕ}
     {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (G : Measure (ℝ^(N + 1)))
     (hG : G = volume.tilted fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ)
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     {F : ℝ^(N + 1) → V} {A : ℝ} (hA : 0 ≤ A)
     (hlip : ∀ σ τ, ‖F σ - F τ‖ ≤ A * ‖σ - τ‖) {f : ℝ^(N + 1) → ℝ} (hf : MemLp f 2 G) :
     ‖∫ σ, f σ • (F σ - ∫ τ, F τ ∂G) ∂G‖ ≤ A * Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) := by

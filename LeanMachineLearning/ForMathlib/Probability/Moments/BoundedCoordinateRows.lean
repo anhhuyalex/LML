@@ -62,8 +62,9 @@ theorem hasSubgaussianMGF_inner_row_one [IsProbabilityMeasure P] {ε : κ → Ω
 
 /-- **Second moment of a projection, square-integrable coordinates.** If the coordinates `ε k`
 are independent, square-integrable, centered and of second moment `1`, then
-`𝔼 ⟪row, x⟫ ^ 2 = ‖x‖ ^ 2`: the covariance of the row is the identity. -/
-theorem integral_inner_row_sq_of_memLp [IsProbabilityMeasure P] {ε : κ → Ω → ℝ}
+`𝔼 ⟪row, x⟫ ^ 2 = ‖x‖ ^ 2`: the covariance of the row is the identity. No normalization of `P`
+is needed. -/
+theorem integral_inner_row_sq_of_memLp {ε : κ → Ω → ℝ}
     (hind : iIndepFun ε P) (hL2 : ∀ k, MemLp (ε k) 2 P) (h0 : ∀ k, ∫ ω, ε k ω ∂P = 0)
     (h2 : ∀ k, ∫ ω, ε k ω ^ 2 ∂P = 1) (x : EuclideanSpace ℝ κ) :
     ∫ ω, ⟪(WithLp.toLp 2 fun k => ε k ω : EuclideanSpace ℝ κ), x⟫ ^ 2 ∂P = ‖x‖ ^ 2 := by

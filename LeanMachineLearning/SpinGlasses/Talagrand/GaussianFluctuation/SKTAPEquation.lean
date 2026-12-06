@@ -74,7 +74,7 @@ theorem abs_sub_tanh_tap_le {N : ℕ} (c bm β q qm s h : ℝ) (hs : |s| ≤ 1) 
 /-- The integrand of (1.210) has integrable even powers: it is dominated by
 `(2 N^{-1/2} ∑ |yᵢ| + 1)^{2k}` when `|fᵢ|, |mᵢ|, |s|, |b| ≤ 1`. -/
 theorem integrable_pow_tap_field {Ω₀ : Type*} [MeasurableSpace Ω₀] (P : Measure Ω₀)
-    [IsProbabilityMeasure P] {N : ℕ} (_hN : 0 < N) (b : ℝ) (hb : |b| ≤ 1)
+    [IsProbabilityMeasure P] {N : ℕ} (b : ℝ) (hb : |b| ≤ 1)
     (F m : Ω₀ × (Fin N → ℝ) → Fin N → ℝ) (s : Ω₀ × (Fin N → ℝ) → ℝ)
     (hF : ∀ i, Measurable fun w => F w i) (hm : ∀ i, Measurable fun w => m w i)
     (hs : Measurable s) (hF1 : ∀ w i, |F w i| ≤ 1) (hm1 : ∀ w i, |m w i| ≤ 1)
@@ -205,7 +205,7 @@ theorem sk_tap_equation (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β�
   let Df : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ := fun w =>
     sW w - Real.tanh (c * ∑ i, w.2 i * FW w i + h - β ^ 2 * (1 - q) * sW w)
   have hX_int : Integrable (fun w => Xf w ^ (2 * k)) (P.prod Q) :=
-    integrable_pow_tap_field P hN (bm * (1 - qm)) hb1 FW mW sW hFW hmW hsW hF1 hm1 hs1'
+    integrable_pow_tap_field P (bm * (1 - qm)) hb1 FW mW sW hFW hmW hsW hF1 hm1 hs1'
   have hX_le : ∫ w, Xf w ^ (2 * k) ∂(P.prod Q) ≤ K2 / (N : ℝ) ^ k := by
     rw [integral_prod _ hX_int]; exact hKX
   have hUmeas : Measurable Uf := by

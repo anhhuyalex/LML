@@ -64,7 +64,7 @@ omit [IsProbabilityMeasure μ] in
 /-- **A series with summable `L¹` norms converges absolutely almost surely,** for functions
 valued in a complete normed group. The measurability hypothesis is not needed. -/
 theorem ae_summable_of_tsum_eLpNorm_ne_top [CompleteSpace E] {f : κ → Ω → E}
-    (_hf : ∀ n, AEStronglyMeasurable (f n) μ) (h : ∑' n, eLpNorm (f n) 1 μ ≠ ∞) :
+    (h : ∑' n, eLpNorm (f n) 1 μ ≠ ∞) :
     ∀ᵐ ω ∂μ, Summable fun n => f n ω :=
   (summable_norm_of_tsum_eLpNorm_ne_top le_rfl h).mono fun _ hω => hω.of_norm
 
@@ -78,7 +78,7 @@ theorem integrable_tsum_of_tsum_eLpNorm_one_ne_top [CompleteSpace E] {f : κ →
   · refine aestronglyMeasurable_of_tendsto_ae (u := Filter.atTop)
       (f := fun (s : Finset κ) ω => ∑ n ∈ s, f n ω)
       (fun s => Finset.aestronglyMeasurable_fun_sum _ fun n _ => hf n) ?_
-    filter_upwards [ae_summable_of_tsum_eLpNorm_ne_top hf h] with ω hω using hω.hasSum
+    filter_upwards [ae_summable_of_tsum_eLpNorm_ne_top h] with ω hω using hω.hasSum
   calc ∫⁻ ω, ‖∑' n, f n ω‖ₑ ∂μ ≤ ∫⁻ ω, ∑' n, ‖f n ω‖ₑ ∂μ :=
         lintegral_mono fun ω => enorm_tsum_le_tsum_enorm
     _ = ∑' n, eLpNorm (f n) 1 μ := by

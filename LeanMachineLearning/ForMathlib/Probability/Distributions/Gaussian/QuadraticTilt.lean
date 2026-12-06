@@ -204,10 +204,10 @@ theorem integrable_and_norm_integral_stdGaussian_le_of_le_abs_inner {G : Type*}
     one_smul, integral_const_mul]
   exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (integral_abs_inner_stdGaussian_le a) hB)
 
-/-- The standard Gaussian integral over a measurable set, of a function valued in a real Banach
+/-- The standard Gaussian integral over a measurable set, of a function valued in any real normed
 space, as a Lebesgue integral against `exp (-‖v‖² / 2)`. -/
 theorem setIntegral_smul_exp_neg_half_sq_norm {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [CompleteSpace V] {C : Set E} (hC : MeasurableSet C) (g : E → V) :
+    [NormedSpace ℝ V] {C : Set E} (hC : MeasurableSet C) (g : E → V) :
     ∫ v in C, Real.exp (-(‖v‖ ^ 2 / 2)) • g v =
       (π / (1 / 2)) ^ ((finrank ℝ E : ℝ) / 2) • ∫ v in C, g v ∂stdGaussian E := by
   have h := integral_smul_exp_neg_mul_sq_norm (E := E) (by norm_num : (0 : ℝ) < 1 / 2)

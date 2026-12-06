@@ -134,9 +134,9 @@ theorem skCavityCoincidences_def {R : Type*} [DecidableEq R] (x y a b : R) :
       (if x = a then 1 else 0) + (if x = b then 1 else 0) +
       (if y = a then 1 else 0) + (if y = b then 1 else 0) := rfl
 
-/-- For distinct pairs `x ≠ y` and `a ≠ b`, there are at most two coincidences. -/
-theorem sk_cavity_coincidences_le_two {R : Type*} [DecidableEq R] {x y a b : R}
-    (_hxy : x ≠ y) (hab : a ≠ b) :
+/-- For a pair `a ≠ b` of distinct replicas, any `x` and `y` have at most two coincidences with
+`a, b`: each of `x`, `y` equals at most one of them. -/
+theorem sk_cavity_coincidences_le_two {R : Type*} [DecidableEq R] {x y a b : R} (hab : a ≠ b) :
     skCavityCoincidences x y a b ≤ 2 := by
   dsimp [skCavityCoincidences]
   have hxa : (if x = a then 1 else 0) + (if x = b then 1 else 0) ≤ 1 := by
@@ -313,7 +313,7 @@ theorem sk_cavity_decoupled_endpoint_pair_cov (N : ℕ) (β q h : ℝ)
               (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
             h * ∑ i : Fin N, (r i : ℝ)))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-  have hc : skCavityCoincidences x y a b ≤ 2 := sk_cavity_coincidences_le_two hxy hab
+  have hc : skCavityCoincidences x y a b ≤ 2 := sk_cavity_coincidences_le_two hab
   have hdiff := sk_cavity_b_unscaled_eq β q h hfix qhat hqhat (skCavityCoincidences x y a b) hc
   calc (∫ z, Real.tanh (β * z * Real.sqrt q + h) ^ (4 - 2 * skCavityCoincidences x y a b)
           ∂(gaussianReal 0 1)) * O + -q * (q * O) =

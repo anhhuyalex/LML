@@ -759,13 +759,12 @@ theorem sk_cavity_constants_le (β h : ℝ) :
     nlinarith
 
 /-- **Talagrand's Proposition 1.6.8 (Eq. 1.170), the cavity free-energy increment bound.**
-For all `N > 0`, `β, h, q ∈ ℝ` with `0 ≤ q ≤ 1`, the difference between the expected free energy at
-`N + 1` spins and `N` spins satisfies
+For all `N > 0` and `β, h, q ∈ ℝ`, the difference between the expected free energy at `N + 1`
+spins and `N` spins satisfies
 `|(N + 1) p_{N+1}(β, h) - N p_N(β, h) - A(β, h, q)| ≤ K (1 / N + ν(|R_{1,2} - q|))`
 with explicit constant `K = 2 β² exp(12 β²) cosh(2h) + 1` and `ν` the N-spin two-replica overlap
 deviation at `β`, provided the two interpolation estimates (1.181) and (1.182) hold. -/
 theorem sk_cavity_free_energy_increment_le (N : ℕ) (β h q : ℝ) (hN : 0 < N)
-    (_hq : q ∈ Set.Icc (0 : ℝ) 1)
     (h_cosh : |(∫ w : (FinPairs N → ℝ) × (Fin N → ℝ),
       Real.log (∫ ρ : Fin N → ℤˣ,
         Real.cosh ((Real.sqrt (N : ℝ))⁻¹ * β *
