@@ -97,14 +97,21 @@ theorem measureReal_scaled_stdGaussian_norm_ge_le_exp {a ρ : ℝ} (ha : 0 < a) 
   nlinarith [mul_le_mul_of_nonneg_right hlog (Nat.cast_nonneg (finrank ℝ E) : (0 : ℝ) ≤ _)]
 
 /-- **The Gaussian of variance `1 / a` charges the ball of radius `2 √(d / a)`** (Talagrand
-(4.56)): if `d = dim E ≥ 1`, the mass of the closed ball of radius `2 √(d / a)` is at least `2 / 5`.
-The radius is the one with `a ρ² / 4 = d`. -/
-theorem two_fifths_le_measureReal_scaled_stdGaussian_closedBall {a : ℝ} (ha : 0 < a)
-    (hd : 1 ≤ finrank ℝ E) :
+(4.56)): the mass of the closed ball of radius `2 √(d / a)`, `d = dim E`, is at least `2 / 5`.
+The radius is the one with `a ρ² / 4 = d`. The book assumes `d ≥ 1`; for `d = 0` the ball is the
+whole space. -/
+theorem two_fifths_le_measureReal_scaled_stdGaussian_closedBall {a : ℝ} (ha : 0 < a) :
     2 / 5 ≤ ((stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g).real
       (Metric.closedBall 0 (2 * Real.sqrt (finrank ℝ E / a))) := by
   set γ := (stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g with hγ
   have hprob : IsProbabilityMeasure γ := inferInstance
+  rcases Nat.eq_zero_or_pos (finrank ℝ E) with hd | hd
+  · have : Subsingleton E := Module.finrank_zero_iff.1 hd
+    have huniv : Metric.closedBall (0 : E) (2 * Real.sqrt (finrank ℝ E / a)) = Set.univ :=
+      Set.eq_univ_of_forall fun z => by
+        rw [Subsingleton.elim z 0]; exact Metric.mem_closedBall_self (by positivity)
+    rw [huniv, probReal_univ]
+    norm_num
   set d : ℕ := finrank ℝ E with hd'
   set ρ : ℝ := 2 * Real.sqrt (d / a) with hρ
   have hρ0 : 0 ≤ ρ := by positivity
@@ -142,11 +149,11 @@ theorem two_fifths_le_measureReal_scaled_stdGaussian_closedBall {a : ℝ} (ha : 
   linarith
 
 /-- **A perturbation by a Gaussian of variance `1 / a` costs a factor `5 / 2`** (Talagrand (4.57)).
-For a finite measure `μ` on `E` (dimension `d ≥ 1`) and sets with
+For a finite measure `μ` on `E` (of any dimension `d`) and sets with
 `A + closedBall 0 (2 √(d / a)) ⊆ C`, `μ A ≤ (5 / 2) (μ ∗ γ) C`, where `γ` is the Gaussian of
 variance `1 / a`. -/
 theorem measureReal_le_five_halves_mul_measureReal_conv_scaled_stdGaussian {a : ℝ} (ha : 0 < a)
-    (hd : 1 ≤ finrank ℝ E) (μ : Measure E) [IsFiniteMeasure μ] {A C : Set E}
+    (μ : Measure E) [IsFiniteMeasure μ] {A C : Set E}
     (h : ∀ x ∈ A, ∀ y ∈ Metric.closedBall (0 : E) (2 * Real.sqrt (finrank ℝ E / a)), x + y ∈ C) :
     μ.real A ≤ 5 / 2 *
       (μ ∗ (stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g).real C := by
@@ -154,7 +161,7 @@ theorem measureReal_le_five_halves_mul_measureReal_conv_scaled_stdGaussian {a : 
     inferInstance
   have := Measure.measureReal_le_inv_mul_measureReal_conv μ
     ((stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g) h (by norm_num : (0 : ℝ) < 2 / 5)
-    (two_fifths_le_measureReal_scaled_stdGaussian_closedBall ha hd)
+    (two_fifths_le_measureReal_scaled_stdGaussian_closedBall ha)
   simpa using this
 
 end ProbabilityTheory

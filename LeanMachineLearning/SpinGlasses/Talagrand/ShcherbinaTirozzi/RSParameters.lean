@@ -131,15 +131,13 @@ theorem shcherbinaTirozziR_eq_integral_deriv_sq_and_RBar_sub_R
   have hK (y : ℝ) : deriv A y = K y - A y ^ 2 := (h y).2.2.deriv
   have hum := hu.continuous.measurable
   have ha : Measurable a := by fun_prop
-  have hi (y : ℝ) := integrable_exp_comp_add_gaussianReal hum hu0 y c
-  have hZi := ae_of_all G fun z => hi (a z)
   have hAi : Integrable (fun z => A (a z) ^ 2) G :=
     (memLp_integral_mul_exp_comp_add_div_of_abs_le hum (measurable_deriv u) ha c
-      hD hZi 2).integrable_sq
+      hD 2).integrable_sq
   have hKi : Integrable (fun z => K (a z)) G :=
     (memLp_integral_mul_exp_comp_add_div_of_abs_le hum
       ((measurable_deriv (deriv u)).add ((measurable_deriv u).pow_const 2)) ha c
-      (abs_deriv_deriv_add_sq_deriv_le hD hD₂) hZi 1).integrable le_rfl
+      (abs_deriv_deriv_add_sq_deriv_le hD hD₂) 1).integrable le_rfl
   constructor
   · rw [hA]
     rfl

@@ -64,9 +64,10 @@ theorem integral_sq_le_four_mul_integral_sq_mul_measureReal_ge {X : Ω → ℝ}
   nlinarith [mul_self_le_mul_self (by linarith : 0 ≤ m / 2) (by linarith : m / 2 ≤ I)]
 
 /-- **Truncated mean from the second moment method.** If `X ∈ L²` is a.e. nonnegative with
-`E X² ≤ C (E X)²`, then for every `d ≥ 0`, `E min d X ≥ min d (E X / 2) / (4 C)`. -/
+`E X² ≤ C (E X)²`, then for every `d ≥ 0`, `E min d X ≥ min d (E X / 2) / (4 C)`. No sign
+condition on `C` is needed: for `C ≤ 0` the left side is nonpositive. -/
 theorem min_div_le_integral_min_of_integral_sq_le {X : Ω → ℝ}
-    (h0 : ∀ᵐ ω ∂P, 0 ≤ X ω) (hL2 : MemLp X 2 P) {C d : ℝ} (hd : 0 ≤ d) (hC : 0 < C)
+    (h0 : ∀ᵐ ω ∂P, 0 ≤ X ω) (hL2 : MemLp X 2 P) {C d : ℝ} (hd : 0 ≤ d)
     (hCX : ∫ ω, X ω ^ 2 ∂P ≤ C * (∫ ω, X ω ∂P) ^ 2) :
     min d ((∫ ω, X ω ∂P) / 2) / (4 * C) ≤ ∫ ω, min d (X ω) ∂P := by
   set m : ℝ := ∫ ω, X ω ∂P with hm
@@ -77,9 +78,14 @@ theorem min_div_le_integral_min_of_integral_sq_le {X : Ω → ℝ}
       (h0.mono fun ω hω => by
         rw [Real.norm_eq_abs, abs_of_nonneg (le_min hd hω)]
         exact min_le_left _ _)
+  have hnonneg : 0 ≤ ∫ ω, min d (X ω) ∂P :=
+    integral_nonneg_of_ae (h0.mono fun ω hω => le_min hd hω)
+  rcases le_or_gt C 0 with hC | hC
+  · exact (div_nonpos_of_nonneg_of_nonpos (le_min hd (div_nonneg hm0 two_pos.le))
+      (by linarith)).trans hnonneg
   rcases hm0.eq_or_lt with h | hpos
   · rw [← h, zero_div, min_eq_right hd, zero_div]
-    exact integral_nonneg_of_ae (h0.mono fun ω hω => le_min hd hω)
+    exact hnonneg
   set A : Set Ω := {ω | m / 2 ≤ X ω} with hA
   have hAm : NullMeasurableSet A P :=
     nullMeasurableSet_le aemeasurable_const hL2.aestronglyMeasurable.aemeasurable

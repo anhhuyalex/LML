@@ -209,24 +209,18 @@ theorem EquivariantUpdate.fixedBy {G Θ : Type*} {act : G → Θ → Θ}
   intro g
   rw [← hstep, hθ]
 
-/-- Every iterate of an equivariant update preserves symmetric initialization. -/
+/-- Every iterate of an equivariant update preserves symmetric initialization.
+
+This is the formal optimizer-independent content of zero-initialization collapse: if zero/identical
+parameters are fixed by all neuron permutations and the learning update is equivariant, every
+training iterate remains in that fixed-point locus.  Concluding equality of particular weight rows
+then uses the concrete permutation action; concluding poor task loss needs an additional problem. -/
 theorem EquivariantUpdate.trajectory_fixedBy {G Θ : Type*} {act : G → Θ → Θ}
     {step : UpdateRule Θ} (hstep : EquivariantUpdate act step) {θ : Θ}
     (hθ : FixedBy act θ) (n : ℕ) : FixedBy act (step.trajectory θ n) := by
   induction n with
   | zero => exact hθ
   | succ n ih => exact hstep.fixedBy ih
-
-/-- Formal optimizer-independent content of zero-initialization collapse: if zero/identical
-parameters are fixed by all neuron permutations and the learning update is equivariant, every
-training iterate remains in that fixed-point locus.  Concluding equality of particular weight rows
-then uses the concrete permutation action; concluding poor task loss needs an additional problem.
--/
-theorem permutationSymmetricTraining_preservesCollapse {G Θ : Type*}
-    (act : G → Θ → Θ) (step : UpdateRule Θ) (θ₀ : Θ)
-    (hzero : FixedBy act θ₀) (hequiv : EquivariantUpdate act step) (n : ℕ) :
-    FixedBy act (step.trajectory θ₀ n) :=
-  hequiv.trajectory_fixedBy hzero n
 
 end NeuralNetwork
 

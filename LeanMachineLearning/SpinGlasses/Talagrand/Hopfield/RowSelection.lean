@@ -108,7 +108,7 @@ private theorem exists_selection_index {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) {N 
     rcases Nat.eq_zero_or_pos N with h | h
     · subst h; simp at hA0
     · exact_mod_cast h
-  refine Nat.cast_choose_le_exp_of_exp_one_mul_div_le N hjpos (l := l) ?_ ?_
+  refine Nat.cast_choose_le_exp_of_exp_one_mul_div_le N (l := l) ?_ ?_
   · refine le_trans ?_ (Real.two_mul_exp_one_mul_div_sq_le_exp ha0 ha1.le)
     rw [div_le_div_iff₀ hjpos' (by positivity)]
     have h2 := mul_le_mul_of_nonneg_right hj_ge (by positivity : (0 : ℝ) ≤ 2 * Real.exp 1 * l)
@@ -249,7 +249,7 @@ theorem measureReal_exists_card_le_sum_sq_inner_gt_le_of_load {Ω ι κ : Type*}
       have hB0 : 0 ≤ B := by positivity
       have hN₀' : (0 : ℝ) < N₀ := Nat.cast_pos.2 hN₀pos
       have hchoose : ((Fintype.card ι).choose N₀ : ℝ) ≤ Real.exp A :=
-        Nat.cast_choose_le_exp_of_exp_one_mul_div_le _ hN₀pos
+        Nat.cast_choose_le_exp_of_exp_one_mul_div_le _
           (Real.exp_log (by positivity)).symm.le (hN₀ent hN₀pos)
       have hpiv_bound := measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv
         hind hlaw Finset.univ N₀ s

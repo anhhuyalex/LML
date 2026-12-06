@@ -47,15 +47,14 @@ theorem one_sub_tanh_sq_le_four_mul_exp_neg (y : ℝ) :
         rw [mul_pow, ← Real.exp_nat_mul]; norm_num
 
 /-- **Monotonicity of the positive root in `(β, h)` (4.39).** If `m` and `m'` are positive roots
-of `m = tanh (β m + h)` and `m' = tanh (β' m' + h')` with `0 < β ≤ β'` and `0 ≤ h ≤ h'`, then
-`m ≤ m'`. -/
-theorem le_of_tanh_root_of_le {β β' h h' m m' : ℝ} (hβ : 0 < β) (hββ' : β ≤ β') (hh : 0 ≤ h)
+of `m = tanh (β m + h)` and `m' = tanh (β' m' + h')` with `β ≤ β'` and `0 ≤ h ≤ h'`, then
+`m ≤ m'` (no sign condition on `β`). -/
+theorem le_of_tanh_root_of_le {β β' h h' m m' : ℝ} (hββ' : β ≤ β') (hh : 0 ≤ h)
     (hhh' : h ≤ h') (hm : 0 < m) (hm' : 0 < m') (hroot : Real.tanh (β * m + h) = m)
     (hroot' : Real.tanh (β' * m' + h') = m') : m ≤ m' := by
   by_contra hlt
   rw [not_le] at hlt
-  have hneg := tanh_mul_add_sub_self_neg_of_root_lt (hβ.trans_le hββ') (hh.trans hhh') hm' hroot'
-    hlt
+  have hneg := tanh_mul_add_sub_self_neg_of_root_lt (hh.trans hhh') hm' hroot' hlt
   have hmono : Real.tanh (β * m + h) ≤ Real.tanh (β' * m + h') :=
     Real.monotone_tanh (by nlinarith)
   linarith
@@ -68,7 +67,7 @@ theorem mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root {β h m m₂ : ℝ} (hβ 
     (hroot : Real.tanh (β * m + h) = m) :
     β * (1 - m ^ 2) ≤ 4 * β * Real.exp (-(2 * β * m₂)) := by
   have hβ0 : 0 < β := by linarith
-  have hge : m₂ ≤ m := le_of_tanh_root_of_le (by norm_num) hβ le_rfl hh hm₂ hm hroot₂ hroot
+  have hge : m₂ ≤ m := le_of_tanh_root_of_le hβ le_rfl hh hm₂ hm hroot₂ hroot
   have hb := one_sub_tanh_sq_le_four_mul_exp_neg (β * m + h)
   rw [hroot] at hb
   have hexp : Real.exp (-(2 * (β * m + h))) ≤ Real.exp (-(2 * β * m₂)) :=

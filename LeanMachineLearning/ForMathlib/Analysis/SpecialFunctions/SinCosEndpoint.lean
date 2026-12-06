@@ -164,10 +164,13 @@ theorem abs_sub_sub_half_le_of_exists_hasDerivAt {φ : ℝ → ℝ} {C K : ℝ}
 /-- **Second-order expansion along the trigonometric path.** If `Ψ' = sin s cos s G` and
 `G' = sin s cos s D` with `|D| ≤ K` on `[0, π/2]`, then
 `|Ψ (π/2) - Ψ 0 - G (π/2) / 2| ≤ K / 4`. -/
-theorem abs_sub_sub_half_le_of_second_order {Ψ G : ℝ → ℝ} {K : ℝ} (hK : 0 ≤ K)
+theorem abs_sub_sub_half_le_of_second_order {Ψ G : ℝ → ℝ} {K : ℝ}
     (hΨ : ∀ s, HasDerivAt Ψ (sin s * cos s * G s) s)
     (hG : ∀ s, ∃ D, HasDerivAt G (sin s * cos s * D) s ∧ (s ∈ Icc 0 (π / 2) → |D| ≤ K)) :
     |Ψ (π / 2) - Ψ 0 - G (π / 2) / 2| ≤ K / 4 := by
+  have hK : 0 ≤ K := by
+    obtain ⟨D, -, hD⟩ := hG 0
+    exact (abs_nonneg D).trans (hD ⟨le_rfl, by positivity⟩)
   have key := abs_sub_sub_half_le_of_exists_hasDerivAt (φ := Ψ) (C := G (π / 2)) (K := K / 2)
     fun s => ⟨G s, hΨ s, fun hs => by
       have h := abs_sub_le_of_exists_hasDerivAt_Icc hG hs.1 hs.2 le_rfl

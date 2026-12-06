@@ -245,8 +245,8 @@ theorem hasDerivWithinAt_skCavityPathMean_fin_step (N n : ℕ) (β q h : ℝ)
   let g := skCavityPathStep N β q n f
   apply hasDerivWithinAt_Icc_of_continuous_derivative (by norm_num)
     (skCavityPathMean N n β q h · f) (skCavityPathMean N (n + 2) β q h · g)
-    (continuous_skCavityPathMean N n β q h hq f)
-    (continuous_skCavityPathMean N (n + 2) β q h hq g) ?_ u hu
+    (continuous_skCavityPathMean N n β q h hq f).continuousOn
+    (continuous_skCavityPathMean N (n + 2) β q h hq g).continuousOn ?_ u hu
   exact fun t ht => hasDerivAt_skCavityPathMean_fin_step N n β q h t hq ht f
 
 /-- All derivatives within the closed interval are means of the iterated cavity kernel. -/
@@ -306,60 +306,5 @@ theorem hasDerivAt_deriv_skCavityPathMean (N n : ℕ) (β q h t : ℝ)
     exact (hasDerivAt_skCavityPathMean_fin_step N n β q h u hq hu f).deriv
   exact (hasDerivAt_skCavityPathMean_fin_step N (n + 2) β q h t hq ht g).congr_of_eventuallyEq
     heq
-
-/-- Bound on the derivative kernel `skCavityPathDerivKernel` in terms of centered overlaps. -/
-theorem abs_skCavityPathDerivKernel_le (N n : ℕ) (β q : ℝ)
-    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
-    (τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) :
-    |skCavityPathDerivKernel N n β q f τ| ≤
-      β ^ 2 * |f (fun r => τ (some (some r)))| *
-        (∑ p : Fin n × Fin n with p.1 < p.2,
-            skCavityTruncDev N q (τ (some (some p.1))) (τ (some (some p.2))) +
-          (n : ℝ) * ∑ r : Fin n,
-            skCavityTruncDev N q (τ (some (some r))) (τ (some none)) +
-          (n : ℝ) * ((n : ℝ) + 1) / 2 *
-            skCavityTruncDev N q (τ (some none)) (τ none)) := by
-  let X := ∑ p : Fin n × Fin n with p.1 < p.2,
-    skCavityPathKernel N β q (τ (some (some p.1))) (τ (some (some p.2)))
-  let Y := (n : ℝ) * ∑ r : Fin n,
-    skCavityPathKernel N β q (τ (some (some r))) (τ (some none))
-  let Z := (n : ℝ) * ((n : ℝ) + 1) / 2 *
-    skCavityPathKernel N β q (τ (some none)) (τ none)
-  have h_inner : |X - Y + Z| ≤ β ^ 2 *
-      (∑ p : Fin n × Fin n with p.1 < p.2,
-          skCavityTruncDev N q (τ (some (some p.1))) (τ (some (some p.2))) +
-        (n : ℝ) * ∑ r : Fin n,
-          skCavityTruncDev N q (τ (some (some r))) (τ (some none)) +
-        (n : ℝ) * ((n : ℝ) + 1) / 2 *
-          skCavityTruncDev N q (τ (some none)) (τ none)) := by
-    have htri : |X - Y + Z| ≤ |X| + |Y| + |Z| := by
-      linarith [abs_add_le (X - Y) Z, abs_sub X Y]
-    refine htri.trans ?_
-    have hX : |X| ≤ β ^ 2 * ∑ p : Fin n × Fin n with p.1 < p.2,
-        skCavityTruncDev N q (τ (some (some p.1))) (τ (some (some p.2))) := by
-      refine (abs_sum_le_sum_abs _ _).trans ?_
-      refine (sum_le_sum fun p hp => abs_skCavityPathKernel_le N β q _ _).trans ?_
-      rw [← mul_sum]
-    have hY : |Y| ≤ (n : ℝ) * (β ^ 2 * ∑ r : Fin n,
-        skCavityTruncDev N q (τ (some (some r))) (τ (some none))) := by
-      rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg n)]
-      refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg n)
-      refine (abs_sum_le_sum_abs _ _).trans ?_
-      refine (sum_le_sum fun r hr => abs_skCavityPathKernel_le N β q _ _).trans ?_
-      rw [← mul_sum]
-    have hZ : |Z| ≤ (n : ℝ) * ((n : ℝ) + 1) / 2 *
-        (β ^ 2 * skCavityTruncDev N q (τ (some none)) (τ none)) := by
-      rw [abs_mul]
-      have hpos : 0 ≤ (n : ℝ) * ((n : ℝ) + 1) / 2 := by positivity
-      rw [abs_of_nonneg hpos]
-      exact mul_le_mul_of_nonneg_left (abs_skCavityPathKernel_le N β q _ _) hpos
-    linarith
-  dsimp only [skCavityPathDerivKernel]
-  rw [abs_mul]
-  have h_prod := mul_le_mul_of_nonneg_left h_inner
-    (abs_nonneg (f (fun r => τ (some (some r)))))
-  calc |f (fun r => τ (some (some r)))| * |X - Y + Z| ≤
-      |f (fun r => τ (some (some r)))| * (β ^ 2 * _) := h_prod
-  _ = β ^ 2 * |f (fun r => τ (some (some r)))| * _ := by ring
 
 end SpinGlasses

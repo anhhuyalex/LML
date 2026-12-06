@@ -75,9 +75,10 @@ theorem indepFun_pi_apply_Iio {ι X : Type*} [Fintype ι] [LinearOrder ι] [Loca
 
 section IIDAverageConcentration
 
-/-- Variance of an empirical average under an i.i.d. finite product probability measure. -/
+/-- Variance of an empirical average under an i.i.d. finite product probability measure. No
+`0 < n` is needed: for `n = 0` both sides vanish (`0⁻¹ = 0`). -/
 lemma variance_average_pi {Ω : Type*} [MeasurableSpace Ω] (ν : Measure Ω) [IsProbabilityMeasure ν]
-    {n : ℕ} (hn : 0 < n) (Y : Ω → ℝ) (hY : MemLp Y 2 ν) :
+    {n : ℕ} (Y : Ω → ℝ) (hY : MemLp Y 2 ν) :
     Var[fun ω : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i : Fin n, Y (ω i); Measure.pi fun _ : Fin n => ν] =
       (n : ℝ)⁻¹ * Var[Y; ν] := by
   have h_sum : Var[∑ i : Fin n, fun ω : Fin n → Ω => Y (ω i); Measure.pi fun _ : Fin n => ν] =
@@ -95,9 +96,10 @@ lemma variance_average_pi {Ω : Type*} [MeasurableSpace Ω] (ν : Measure Ω) [I
     ext ω
     rfl
   rw [h_scale, variance_smul, h_sum, sq, mul_assoc]
-  have hn_ne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (ne_of_gt hn)
-  congr 1
-  rw [← mul_assoc, inv_mul_cancel₀ hn_ne, one_mul]
+  rcases eq_or_ne (n : ℝ) 0 with hn | hn
+  · simp [hn]
+  · congr 1
+    rw [← mul_assoc, inv_mul_cancel₀ hn, one_mul]
 
 /-- Chebyshev inequality for empirical averages of an `ℒ²` observable under an i.i.d.
 finite product probability measure. -/

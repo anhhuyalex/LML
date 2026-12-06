@@ -31,23 +31,24 @@ maximizers (one or two points).
 
 open Set Filter Topology
 
-/-- **Local quadratic upper bound.** If `ψ` has derivative `ψ'` everywhere, `ψ' a = 0`, and `ψ'`
+/-- **Local quadratic upper bound.** If `ψ` has derivative `ψ'` near `a`, `ψ' a = 0`, and `ψ'`
 has negative derivative `ψ''` at `a`, then `ψ z ≤ ψ a - c (z - a)²` near `a`. -/
 theorem exists_pos_forall_abs_sub_lt_le_neg_mul_sq {ψ ψ' : ℝ → ℝ} {a ψ'' : ℝ}
-    (hψ : ∀ t, HasDerivAt ψ (ψ' t) t) (ha : ψ' a = 0) (hψ'' : HasDerivAt ψ' ψ'' a)
+    (hψ : ∀ᶠ t in 𝓝 a, HasDerivAt ψ (ψ' t) t) (ha : ψ' a = 0) (hψ'' : HasDerivAt ψ' ψ'' a)
     (hneg : ψ'' < 0) :
     ∃ c > 0, ∃ δ > 0, ∀ z, |z - a| < δ → ψ z ≤ ψ a - c * (z - a) ^ 2 := by
   set κ : ℝ := -ψ'' / 2 with hκ
   have hκ0 : 0 < κ := by rw [hκ]; linarith
-  have hev : ∀ᶠ z in 𝓝 a, |ψ' z - ψ' a - (z - a) * ψ''| ≤ κ * |z - a| := by
+  have hev : ∀ᶠ z in 𝓝 a,
+      HasDerivAt ψ (ψ' z) z ∧ |ψ' z - ψ' a - (z - a) * ψ''| ≤ κ * |z - a| := by
     have := (hasDerivAt_iff_isLittleO.1 hψ'').def hκ0
-    filter_upwards [this] with z hz
-    simpa [smul_eq_mul, Real.norm_eq_abs] using hz
+    filter_upwards [hψ, this] with z hd hz
+    exact ⟨hd, by simpa [smul_eq_mul, Real.norm_eq_abs] using hz⟩
   obtain ⟨δ, hδ0, hδ⟩ := Metric.eventually_nhds_iff.1 hev
   have hbound : ∀ z, |z - a| < δ → (a < z → ψ' z + κ * (z - a) ≤ 0) ∧
       (z < a → 0 ≤ ψ' z + κ * (z - a)) := by
     intro z hz
-    have h := hδ (by simpa [Real.dist_eq] using hz)
+    have h := (hδ (by simpa [Real.dist_eq] using hz)).2
     rw [ha, sub_zero] at h
     have h' := abs_le.1 h
     constructor
@@ -59,32 +60,39 @@ theorem exists_pos_forall_abs_sub_lt_le_neg_mul_sq {ψ ψ' : ℝ → ℝ} {a ψ'
       nlinarith [h'.1]
   refine ⟨κ / 2, by positivity, δ, hδ0, fun z hz => ?_⟩
   let u : ℝ → ℝ := fun t => ψ t + κ / 2 * (t - a) ^ 2
-  have hud : ∀ t, HasDerivAt u (ψ' t + κ * (t - a)) t := fun t => by
+  have hud : ∀ t, |t - a| < δ → HasDerivAt u (ψ' t + κ * (t - a)) t := fun t ht => by
     have h0 := (((hasDerivAt_id t).sub_const a).mul ((hasDerivAt_id t).sub_const a)).const_mul
       (κ / 2)
     have h1 : HasDerivAt (fun t => κ / 2 * (t - a) ^ 2) (κ * (t - a)) t := by
       convert h0 using 1
       · ext s; simp [pow_two]
       · simp; ring
-    exact (hψ t).add h1
-  have hucont : Continuous u := continuous_iff_continuousAt.2 fun t => (hud t).continuousAt
+    exact (hδ (by simpa [Real.dist_eq] using ht)).1.add h1
   have hua : u a = ψ a := by simp [u]
   have hz' := abs_lt.1 hz
   rcases lt_trichotomy z a with hza | rfl | hza
-  · have hmono : MonotoneOn u (Icc z a) := by
-      refine monotoneOn_of_deriv_nonneg (convex_Icc z a) hucont.continuousOn
-        (fun t _ => (hud t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
-      rw [(hud t).deriv]
+  · have hI : ∀ t ∈ Icc z a, |t - a| < δ := fun t ht =>
+      abs_lt.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    have hmono : MonotoneOn u (Icc z a) := by
+      refine monotoneOn_of_deriv_nonneg (convex_Icc z a)
+        (fun t ht => (hud t (hI t ht)).continuousAt.continuousWithinAt)
+        (fun t ht => (hud t (hI t (interior_subset ht))).differentiableAt.differentiableWithinAt)
+        (fun t ht => ?_)
+      rw [(hud t (hI t (interior_subset ht))).deriv]
       rw [interior_Icc] at ht
       exact (hbound t (abs_lt.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩)).2 ht.2
     have := hmono (mem_Icc.2 ⟨le_rfl, hza.le⟩) (mem_Icc.2 ⟨hza.le, le_rfl⟩) hza.le
     simp only [u] at this hua
     nlinarith [this]
   · simp
-  · have hanti : AntitoneOn u (Icc a z) := by
-      refine antitoneOn_of_deriv_nonpos (convex_Icc a z) hucont.continuousOn
-        (fun t _ => (hud t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
-      rw [(hud t).deriv]
+  · have hI : ∀ t ∈ Icc a z, |t - a| < δ := fun t ht =>
+      abs_lt.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    have hanti : AntitoneOn u (Icc a z) := by
+      refine antitoneOn_of_deriv_nonpos (convex_Icc a z)
+        (fun t ht => (hud t (hI t ht)).continuousAt.continuousWithinAt)
+        (fun t ht => (hud t (hI t (interior_subset ht))).differentiableAt.differentiableWithinAt)
+        (fun t ht => ?_)
+      rw [(hud t (hI t (interior_subset ht))).deriv]
       rw [interior_Icc] at ht
       exact (hbound t (abs_lt.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩)).1 ht.1
     have := hanti (mem_Icc.2 ⟨le_rfl, hza.le⟩) (mem_Icc.2 ⟨hza.le, le_rfl⟩) hza.le

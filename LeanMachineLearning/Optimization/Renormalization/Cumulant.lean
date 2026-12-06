@@ -52,14 +52,14 @@ def blockCumulant [DecidableEq ι] (μ : Measure Ω)
 def jointCumulant [Fintype ι] [DecidableEq ι] (μ : Measure Ω) (X : ι → Ω → ℝ) : ℝ :=
   blockCumulant μ X Finset.univ
 
-/-- The zeroth joint cumulant is zero.
+/-- The zeroth joint cumulant is zero; the index type is any empty finite type.
 
 Informal proof: `jointCumulant` evaluates `cumulantTransform` on the empty set, where its defining
 convention is zero. -/
 @[simp]
-theorem jointCumulant_zero (X : Fin 0 → Ω → ℝ) :
+theorem jointCumulant_zero [Fintype ι] [IsEmpty ι] [DecidableEq ι] (X : ι → Ω → ℝ) :
     jointCumulant μ X = 0 := by
-  simp [jointCumulant, blockCumulant, Finpartition.cumulantTransform]
+  simp [jointCumulant, blockCumulant, Finpartition.cumulantTransform, Finset.univ_eq_empty]
 
 /-- The canonical equivalence between partitions of a finset `B : Finset ι` and partitions of the
 full subtype `{x : ι // x ∈ B}`.  Each block is transported by the preimage/image correspondence
@@ -357,17 +357,16 @@ lemma cumulantCoefficient_top {α : Type*} [DecidableEq α] {s : Finset α} (hs 
   rw [Finpartition.top_parts_eq_singleton (Finset.nonempty_iff_ne_empty.mp hs)]
   simp
 
-/-- The first cumulant is the expectation.
+/-- The first cumulant is the expectation; the index type is any one-element type.
 
 Informal proof: the only partition of a singleton has one block, whose Möbius coefficient is one. -/
-theorem jointCumulant_one (X : Fin 1 → Ω → ℝ) :
-    jointCumulant μ X = ∫ ω, X 0 ω ∂μ := by
+theorem jointCumulant_one [Fintype ι] [Unique ι] [DecidableEq ι] (X : ι → Ω → ℝ) :
+    jointCumulant μ X = ∫ ω, X default ω ∂μ := by
   dsimp [jointCumulant, blockCumulant, Finpartition.cumulantTransform]
-  have h_univ : (Finset.univ : Finset (Fin 1)) = {0} := rfl
-  rw [h_univ]
-  rw [sum_Finpartition_singleton 0]
-  rw [cumulantCoefficient_top (Finset.singleton_nonempty 0)]
-  rw [Finpartition.blockProduct_top (Finset.singleton_nonempty 0)]
+  rw [Finset.univ_unique]
+  rw [sum_Finpartition_singleton default]
+  rw [cumulantCoefficient_top (Finset.singleton_nonempty default)]
+  rw [Finpartition.blockProduct_top (Finset.singleton_nonempty default)]
   dsimp [blockMoment]
   simp
 
@@ -1629,49 +1628,44 @@ def IndepAcross (μ : Measure Ω) (X : ι → Ω → ℝ)
   IndepFun (fun ω (i : A) ↦ X i.1 ω) (fun ω (i : {i : ι // i ∉ A}) ↦ X i.1 ω) μ
 
 -- Independence of the restrictions of `X` to `A` and to its complement factors the integral of
--- the product over `s` into the product of the integrals over `s ∩ A` and `s \ A`.  The
--- restriction maps and evaluation functionals are defined internally so the statement only
--- mentions integrals of plain products (no `let` leakage across definitional boundaries).
+-- the product over `s` into the product of the integrals over `s ∩ A` and `s \ A`.  The two
+-- products are measurable functions of the two independent families, so they are independent
+-- (`IndepFun.comp` needs no measurability of the families themselves); only a.e. strong
+-- measurability of the factors is used, for the integral of the product.
 private lemma indepFun_split_integral [DecidableEq ι]
-    (X : ι → Ω → ℝ) (A : Finset ι) (hmeas : ∀ i, Measurable (X i))
+    (X : ι → Ω → ℝ) (A : Finset ι) (hmeas : ∀ i, AEStronglyMeasurable (X i) μ)
     (hindep : IndepAcross μ X A) (s : Finset ι) :
     (∫ ω, (∏ i ∈ s ∩ A, X i ω) * (∏ i ∈ s \ A, X i ω) ∂μ) =
       (∫ ω, ∏ i ∈ s ∩ A, X i ω ∂μ) * (∫ ω, ∏ i ∈ s \ A, X i ω ∂μ) := by
-  -- `F` and `G` are the observables restricted to `A` and to its complement; independence of the
-  -- two families transfers to them.
-  let F : Ω → A → ℝ := fun ω i ↦ X i.1 ω
-  let G : Ω → {i : ι // i ∉ A} → ℝ := fun ω i ↦ X i.1 ω
   -- `φ` and `ψ` evaluate a tuple of observables into the product over the corresponding part.
   let φ : (A → ℝ) → ℝ :=
     fun y ↦ ∏ i : {i // i ∈ s ∩ A}, y ⟨i.1, (Finset.mem_inter.mp i.2).2⟩
   let ψ : ({i : ι // i ∉ A} → ℝ) → ℝ :=
     fun y ↦ ∏ i : {i // i ∈ s \ A}, y ⟨i.1, (Finset.mem_sdiff.mp i.2).2⟩
-  -- Coordinatewise measurability makes the restriction maps AEMeasurable.
-  have hF : AEMeasurable F μ :=
-    (Measurable.of_eval (f := F) fun i ↦ hmeas i.1).aemeasurable
-  have hG : AEMeasurable G μ :=
-    (Measurable.of_eval (f := G) fun i ↦ hmeas i.1).aemeasurable
-  -- The evaluation functionals are measurable products of coordinate projections.
   have hφ : Measurable φ :=
     Finset.measurable_prod Finset.univ fun i _ ↦
       measurable_pi_apply (⟨i.1, (Finset.mem_inter.mp i.2).2⟩ : A)
   have hψ : Measurable ψ :=
     Finset.measurable_prod Finset.univ fun i _ ↦
       measurable_pi_apply (⟨i.1, (Finset.mem_sdiff.mp i.2).2⟩ : {i : ι // i ∉ A})
-  have hindepFG : F ⟂ᵢ[μ] G := hindep
   -- Evaluating the functionals on the restrictions recovers the plain products.
-  have hφ_eval (ω : Ω) : φ (F ω) = ∏ i ∈ s ∩ A, X i ω := by
-    simpa [φ, F] using (Finset.prod_attach (s ∩ A) (fun i ↦ X i ω))
-  have hψ_eval (ω : Ω) : ψ (G ω) = ∏ i ∈ s \ A, X i ω := by
-    simpa [ψ, G] using (Finset.prod_attach (s \ A) (fun i ↦ X i ω))
-  -- Independence factors the integral of the product of the two functionals.
-  have hfactor := IndepFun.integral_fun_comp_mul_comp hindepFG hF hG
-    hφ.aestronglyMeasurable hψ.aestronglyMeasurable
-  simpa [hφ_eval, hψ_eval] using hfactor
+  have hφ_eval : (φ ∘ fun ω (i : A) ↦ X i.1 ω) = fun ω ↦ ∏ i ∈ s ∩ A, X i ω := by
+    funext ω
+    simpa [φ] using (Finset.prod_attach (s ∩ A) (fun i ↦ X i ω))
+  have hψ_eval : (ψ ∘ fun ω (i : {i : ι // i ∉ A}) ↦ X i.1 ω) =
+      fun ω ↦ ∏ i ∈ s \ A, X i ω := by
+    funext ω
+    simpa [ψ] using (Finset.prod_attach (s \ A) (fun i ↦ X i ω))
+  have hindep' := (show IndepFun (fun ω (i : A) ↦ X i.1 ω)
+    (fun ω (i : {i : ι // i ∉ A}) ↦ X i.1 ω) μ from hindep).comp hφ hψ
+  rw [hφ_eval, hψ_eval] at hindep'
+  exact hindep'.integral_mul_eq_mul_integral
+    (Finset.aestronglyMeasurable_fun_prod _ fun i _ ↦ hmeas i)
+    (Finset.aestronglyMeasurable_fun_prod _ fun i _ ↦ hmeas i)
 
 lemma blockMoment_indepFun_split [DecidableEq ι]
     (X : ι → Ω → ℝ) (A : Finset ι)
-    (hmeas : ∀ i, Measurable (X i)) (hindep : IndepAcross μ X A) (s : Finset ι) :
+    (hmeas : ∀ i, AEStronglyMeasurable (X i) μ) (hindep : IndepAcross μ X A) (s : Finset ι) :
     blockMoment μ X s = blockMoment μ X (s ∩ A) * blockMoment μ X (s \ A) := by
   simpa [blockMoment, Finset.prod_inter_mul_prod_sdiff] using
     indepFun_split_integral X A hmeas hindep s
@@ -1932,12 +1926,12 @@ lemma cumulantTransform_eq_zero_of_split [Fintype ι] [DecidableEq ι]
 Informal proof: independence factors every mixed block moment into its two restrictions.  Insert
 those factorizations into the Möbius formula; Möbius inversion on the product of the two partition
 lattices makes the total coefficient zero.  No moment hypothesis is needed: the factorization of
-block moments under independence holds for all measurable variables (non-integrable products have
-integral zero on both sides). -/
+block moments under independence holds for all a.e. strongly measurable variables (non-integrable
+products have integral zero on both sides). -/
 theorem jointCumulant_eq_zero_of_indepFun_split [Fintype ι] [DecidableEq ι]
     (X : ι → Ω → ℝ) (A : Finset ι)
     (hA : A.Nonempty) (hAc : (Finset.univ \ A).Nonempty)
-    (hmeas : ∀ i, Measurable (X i))
+    (hmeas : ∀ i, AEStronglyMeasurable (X i) μ)
     (hindep : IndepAcross μ X A) :
     jointCumulant μ X = 0 :=
   cumulantTransform_eq_zero_of_split (blockMoment μ X) A hA hAc

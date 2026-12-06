@@ -34,12 +34,24 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- **Variation of the expected truncated penalty (Talagrand (4.86)).** Let `Y` be a random vector
 with `E ⟪Y, w⟫² ≤ q ‖w‖²` for all `w`, and `R z = E min d ((⟪Y, z⟫² - c)²)`. Then
-`|R z₁ - R z₂| ≤ 2 √d q ‖z₁ - z₂‖ (‖z₁‖ + ‖z₂‖)`. -/
+`|R z₁ - R z₂| ≤ 2 √d q ‖z₁ - z₂‖ (‖z₁‖ + ‖z₂‖)`. No sign conditions on `d` and `q` are needed:
+for `d < 0` both sides vanish, and `q < 0` forces `E = 0`. -/
 theorem abs_integral_min_sq_sub_sq_sub_le [IsFiniteMeasure P] {Y : Ω → E} {d q : ℝ}
-    (hd : 0 ≤ d) (hq : 0 ≤ q) (hY : ∀ w : E, MemLp (fun ω => ⟪Y ω, w⟫) 2 P)
+    (hY : ∀ w : E, MemLp (fun ω => ⟪Y ω, w⟫) 2 P)
     (hq2 : ∀ w : E, ∫ ω, ⟪Y ω, w⟫ ^ 2 ∂P ≤ q * ‖w‖ ^ 2) (c : ℝ) (z₁ z₂ : E) :
     |∫ ω, min d ((⟪Y ω, z₁⟫ ^ 2 - c) ^ 2) ∂P - ∫ ω, min d ((⟪Y ω, z₂⟫ ^ 2 - c) ^ 2) ∂P| ≤
       2 * Real.sqrt d * q * ‖z₁ - z₂‖ * (‖z₁‖ + ‖z₂‖) := by
+  rcases lt_or_ge d 0 with hd | hd
+  · have hmin : ∀ x : ℝ, min d ((x ^ 2 - c) ^ 2) = d := fun x =>
+      min_eq_left (hd.le.trans (sq_nonneg _))
+    simp only [hmin, sub_self, abs_zero, Real.sqrt_eq_zero'.2 hd.le]
+    simp
+  rcases lt_or_ge q 0 with hq | hq
+  · have h0 : ∀ w : E, w = 0 := fun w => by
+      have h := (integral_nonneg fun ω => sq_nonneg ⟪Y ω, w⟫).trans (hq2 w)
+      have : ‖w‖ ^ 2 ≤ 0 := by nlinarith
+      exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm this (sq_nonneg _)))
+    simp [h0 z₁, h0 z₂]
   have hint : ∀ z : E, Integrable (fun ω => min d ((⟪Y ω, z⟫ ^ 2 - c) ^ 2)) P := fun z =>
     (integrable_const d).mono' (by
       have := (hY z).aestronglyMeasurable
@@ -59,7 +71,7 @@ theorem abs_integral_min_sq_sub_sq_sub_le [IsFiniteMeasure P] {Y : Ω → E} {d 
       2 * Real.sqrt d * (|⟪Y ω, z₁ - z₂⟫| * |⟪Y ω, z₁⟫| + |⟪Y ω, z₁ - z₂⟫| * |⟪Y ω, z₂⟫|) :=
     fun ω => by
       simpa only [mul_add, inner_sub_right] using
-        abs_min_sq_sub_sq_sub_min_sq_sub_sq_le hd ⟪Y ω, z₁⟫ ⟪Y ω, z₂⟫ c
+        abs_min_sq_sub_sq_sub_min_sq_sub_sq_le d ⟪Y ω, z₁⟫ ⟪Y ω, z₂⟫ c
   refine (abs_integral_le_integral_abs).trans ?_
   have hm1 : Integrable (fun ω => |⟪Y ω, z₁ - z₂⟫| * |⟪Y ω, z₁⟫|) P :=
     (habs (z₁ - z₂)).integrable_mul (habs z₁)

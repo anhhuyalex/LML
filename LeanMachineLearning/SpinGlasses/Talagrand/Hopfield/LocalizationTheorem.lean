@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationCover
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationRegion
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
 
@@ -74,14 +74,6 @@ private theorem load_le {N M ρ₀ ρ m L Lr : ℝ} (hN : 0 ≤ N) (hLr : 0 < Lr
   have hL : 0 < L := lt_of_lt_of_le hLr hLrL
   refine hM.trans ?_
   gcongr
-
-/-- A closed ball intersected with the set of points at distance `≥ a` from every center is
-closed. -/
-private theorem isClosed_closedBall_inter_far {E P : Type*} [PseudoMetricSpace E] (c : P → E)
-    (x : E) (r a : ℝ) : IsClosed (Metric.closedBall x r ∩ {z | ∀ q, a ≤ dist z (c q)}) := by
-  refine Metric.isClosed_closedBall.inter ?_
-  simp only [Set.ofPred_forall]
-  exact isClosed_iInter fun q => isClosed_le continuous_const (continuous_id.dist continuous_const)
 
 /-- Distance `≥ a` from every signed basis center gives distance `≥ a` from `± m eₖ'`. -/
 private theorem away_of_dist {κ : Type*} [Fintype κ] [DecidableEq κ] {m a : ℝ}
@@ -178,7 +170,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
     by_cases hf : 2 * m ≤ ‖z‖
     · exact Or.inl (Or.inl hf)
     · push Not at hf
-      rcases dyadic_cover hm (fun p q hpq => dist_signedBasis_ge hm hpq) hl2 hz with hfar |
+      rcases Metric.dyadic_cover (fun p q hpq => dist_signedBasis_ge hm hpq) hl2 hz with hfar |
           ⟨p, j, hj1, hjl, h1, h2, h3⟩
       · exact Or.inl (Or.inr ⟨by simpa using hf.le, hfar⟩)
       · refine Or.inr ?_
@@ -219,7 +211,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
   -- the big ball
   have hBigB : ∫ ω, g Big ω ∂P ≤ 6 * Real.exp (-(θ * N)) := by
     have hmeas : MeasurableSet Big :=
-      (isClosed_closedBall_inter_far cc 0 (2 * m) (m / 2)).measurableSet
+      (Metric.isClosed_closedBall_inter_far cc 0 (2 * m) (m / 2)).measurableSet
     have h1 := hLr k₀ hpiv hind hlaw hβ hh hm hroot hN (ξ := 1 / 2) (ρ := 2 * m) (t := 0) k₀
       (by simp) (by linarith) (by norm_num) (by norm_num) (by linarith)
       (load_le (m := m) hNr.le (by linarith) hLrL hρ₀.le (by linarith : ρ₀ ≤ 2 * m) hload)
@@ -247,7 +239,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
       rw [abs_mul, abs_of_pos hm, abs_units_cast_eq_one, one_mul]
     have hξ : (1 : ℝ) / 2 ^ (j + 1) * m = m / 2 ^ (j + 1) := by ring
     have hmeas : MeasurableSet (Ann p j) :=
-      (isClosed_closedBall_inter_far cc (cc p) (m / 2 ^ j) (m / 2 ^ (j + 1))).measurableSet
+      (Metric.isClosed_closedBall_inter_far cc (cc p) (m / 2 ^ j) (m / 2 ^ (j + 1))).measurableSet
     have h1 := hLr k₀ hpiv hind hlaw hβ hh hm hroot hN (ξ := 1 / 2 ^ (j + 1))
       (ρ := m / 2 ^ j) (t := ((p.2 : ℤ) : ℝ) * m) p.1
       (by rw [habs]; linarith) (by positivity) (by positivity)
@@ -355,8 +347,6 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
     rw [div_le_div_iff₀ (by positivity) hL0, e]
     nlinarith [mul_nonneg hX hL0.le]
   have hS := hK k₀ hpiv hind hlaw hβ hh hroot hN hload'
-  have hd : 1 ≤ finrank ℝ (EuclideanSpace ℝ κ) := by
-    rw [finrank_euclideanSpace]; exact Fintype.card_pos_iff.2 ⟨k₀⟩
   have hr : 2 * Real.sqrt (finrank ℝ (EuclideanSpace ℝ κ) / (β * Fintype.card ι)) ≤ ρ₀ / 2 := by
     rw [finrank_euclideanSpace]
     exact two_mul_sqrt_le hNr hβ (le_trans (le_refl _) hL1) hρ₀ hm hm1.le hload
@@ -369,7 +359,7 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
         {z | ∀ q : κ × ℤˣ, ρ₀ / 2 < dist z
           ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} := by
     intro ω
-    refine measureReal_hopfieldMagnetizationGibbs_le_five_halves_mul _ hβ0 hN _ hd hr ?_
+    refine measureReal_hopfieldMagnetizationGibbs_le_five_halves_mul _ hβ0 hN _ hr ?_
     intro x hx y hy q
     have hy' : ‖y‖ ≤ ρ₀ / 2 := by simpa using hy
     have h1 := dist_triangle x (x + y)

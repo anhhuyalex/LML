@@ -162,10 +162,10 @@ theorem integral_integral_finset_sum_of_norm_le {Ω α ι E : Type*} [Measurable
     (fun i hi ω => Integrable.of_bound (hf i hi ω) (hfb i hi).choose
       (ae_of_all _ (hfb i hi).choose_spec)) houter
 
-/-- For a probability kernel and bounded measurable functions, swapping a double integral
+/-- For a kernel of finite measures and bounded measurable functions, swapping a double integral
 with a finite sum requires only that the outer integrals are integrable. -/
 theorem integral_integral_finset_sum_of_bound {Ω α ι : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace α] (P : Measure Ω) (κ : Ω → Measure α) [∀ ω, IsProbabilityMeasure (κ ω)]
+    [MeasurableSpace α] (P : Measure Ω) (κ : Ω → Measure α) [∀ ω, IsFiniteMeasure (κ ω)]
     (s : Finset ι) (f : ι → α → ℝ) (hf : ∀ i ∈ s, Measurable (f i))
     (hfb : ∀ i ∈ s, ∃ M, ∀ x, |f i x| ≤ M)
     (houter : ∀ i ∈ s, Integrable (fun ω => ∫ x, f i x ∂κ ω) P) :
@@ -175,11 +175,11 @@ theorem integral_integral_finset_sum_of_bound {Ω α ι : Type*} [MeasurableSpac
     (fun i hi _ => (hf i hi).aestronglyMeasurable)
     (fun i hi => by simpa only [Real.norm_eq_abs] using hfb i hi) houter
 
-/-- A double finite sum can be moved through an inner integral against a probability kernel,
-then through the outer integral, for bounded measurable functions. -/
+/-- A double finite sum can be moved through an inner integral against a kernel of finite
+measures, then through the outer integral, for bounded measurable functions. -/
 theorem integral_integral_sum_sum_of_bound {Ω α ι κ : Type*} [MeasurableSpace Ω]
     [MeasurableSpace α] [Fintype ι] [Fintype κ] (P : Measure Ω) (Q : Ω → Measure α)
-    [∀ ω, IsProbabilityMeasure (Q ω)] (f : ι → κ → α → ℝ)
+    [∀ ω, IsFiniteMeasure (Q ω)] (f : ι → κ → α → ℝ)
     (hf : ∀ i j, Measurable (f i j)) (hfb : ∀ i j, ∃ M, ∀ x, |f i j x| ≤ M)
     (houter : ∀ i j, Integrable (fun ω => ∫ x, f i j x ∂Q ω) P) :
     ∫ ω, ∫ x, ∑ i, ∑ j, f i j x ∂Q ω ∂P =

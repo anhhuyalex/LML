@@ -689,7 +689,7 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_of_split_pair_bound
       (fun x => by dsimp [M₀w]; linarith [hu.abs_deriv_le x, le_abs_self D])
       (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
       (fun x => (hb3 x).trans (le_abs_self D))
-      (by dsimp [M₀w]; linarith only [abs_nonneg D]) (abs_nonneg _) (abs_nonneg _)
+      (by dsimp [M₀w]; linarith only [abs_nonneg D])
   let φ_w (s : ℝ) : ℝ :=
     ∫ ω₀, ∫ w, ∫ σ : R → SmartPathState N M × (Fin 2 → ℝ),
       f ω₀ (fun r => (σ r).1) * ∏ r, ψ_w r (S s w (σ r))
@@ -1235,7 +1235,7 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_of_ae_abs_le
     obtain ⟨a₀, ha₀⟩ := hω₀.exists
     exact (abs_nonneg _).trans ha₀
   obtain ⟨hfi, hfi₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_ae_abs_le
-    (measurable_smartPathEnergy hu.measurable t) (ae_of_all P₀ hμ₀) hf hOld
+    (measurable_smartPathEnergy hu.measurable t) hf hOld
   have hJ₀ : 0 ≤ J₀ := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
   have hI₁ : 0 ≤ I₁ := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
   let m : ℝ := Real.exp (8 * |D|) * (M_f * J₀)

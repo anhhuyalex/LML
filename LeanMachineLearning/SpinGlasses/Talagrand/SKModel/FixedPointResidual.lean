@@ -103,9 +103,10 @@ theorem x_mul_deriv_fixedPointMap_lt {h : ℝ} (hh : h ≠ 0) (β : ℝ) {x : �
 theorem strictAntiOn_fixedPointMap_div' {h β : ℝ} (hβh : β ≠ 0 ∨ h ≠ 0) :
     StrictAntiOn (fun y : ℝ =>
       (∫ z : ℝ, Real.tanh (β * Real.sqrt y * z + h) ^ 2 ∂(gaussianReal 0 1)) / y) (Ioi 0) :=
-  strictAntiOn_integral_sq_comp_sqrt_div Real.contDiff_one_tanh Real.tanh_neg Real.monotone_tanh
-    (fun y => (Real.abs_tanh_lt_one y).le) (fun y _ => Real.hasDerivAt_deriv_tanh y)
-    (fun _ hy => Real.neg_two_mul_tanh_mul_lt_zero hy) β h hβh
+  strictAntiOn_integral_sq_comp_sqrt_div Real.contDiff_one_tanh Real.tanh_neg
+    (fun y => (Real.abs_tanh_lt_one y).le) (strictAntiOn_deriv_Ici Real.contDiff_one_tanh
+      (fun y _ => Real.hasDerivAt_deriv_tanh y) fun _ hy => Real.neg_two_mul_tanh_mul_lt_zero hy)
+    β h hβh
 
 /-- The case `h ≠ 0` of `strictAntiOn_fixedPointMap_div'`. -/
 theorem strictAntiOn_fixedPointMap_div {h : ℝ} (hh : h ≠ 0) (β : ℝ) :

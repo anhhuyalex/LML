@@ -75,7 +75,7 @@ theorem sum_log_cosh_sub_le_of_root_of_two_mul_le_norm {E ι : Type*} [NormedAdd
   have hmean : (Fintype.card ι : ℝ)⁻¹ * ∑ i, ⟪η i, z⟫ ^ 2 ≤ Y := by
     rw [inv_mul_le_iff₀ hNr, hY]
     nlinarith [hgram]
-  have hJ := Real.sum_log_cosh_mul_add_le_mul_log_cosh_mul_sqrt_add hβ.le hh hN
+  have hJ := Real.sum_log_cosh_mul_add_le_mul_log_cosh_mul_sqrt_add hβ.le hh
     (fun i => ⟪η i, z⟫)
   have hmono := Real.monotoneOn_log_cosh_mul_sqrt_add hβ.le hh
     (Set.mem_Ici.2 (by positivity : 0 ≤ (Fintype.card ι : ℝ)⁻¹ * ∑ i, ⟪η i, z⟫ ^ 2))

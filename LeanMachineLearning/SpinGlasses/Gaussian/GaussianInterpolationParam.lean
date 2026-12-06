@@ -124,7 +124,7 @@ theorem hasDerivAt_integral_comp_trig_param
         (Finset.sum_nonneg fun _ _ => abs_nonneg _)).trans
         (mul_le_mul_of_nonneg_left (sum_abs_cos_mul_add_sin_mul_le s v) (abs_nonneg _)))) hCτ)
   have hFcont : Continuous (fderiv ℝ F) := hF.continuous_fderiv (by norm_num)
-  have hder := hasDerivAt_integral_comp_of_exp_growth (X := Sum.elim X Y) hXY hmean
+  have hder := hasDerivAt_integral_comp_of_exp_growth (X := Sum.elim X Y) hXY
     (G := fun s v => F (τ s, fun l => Real.cos s * v (Sum.inl l) + Real.sin s * v (Sum.inr l)))
     (G' := fun s v => (∑ l, (-Real.sin s * v (Sum.inl l) + Real.cos s * v (Sum.inr l)) *
       fderiv ℝ F (τ s, fun m => Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m))
@@ -181,8 +181,6 @@ theorem hasDerivAt_integral_comp_trig_param
     (Real.sin t)
   have hWmean : ∀ l, ∫ ω, (-Real.sin t * X l ω + Real.cos t * Y l ω) ∂P = 0 :=
     integral_lincomb_eq_zero hX hY hXi hYi _ _
-  have hZmean : ∀ l, ∫ ω, (Real.cos t * X l ω + Real.sin t * Y l ω) ∂P = 0 :=
-    integral_lincomb_eq_zero hX hY hXi hYi _ _
   have hstein : ∀ l, ∫ ω, (-Real.sin t * X l ω + Real.cos t * Y l ω) *
       fderiv ℝ F (τ t, fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (0, Pi.single l 1) ∂P =
       Real.sin t * Real.cos t * ∑ k, ((∫ ω, Y l ω * Y k ω ∂P) - ∫ ω, X l ω * X k ω ∂P) *
@@ -190,7 +188,7 @@ theorem hasDerivAt_integral_comp_trig_param
           (fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (Pi.single k 1) ∂P := fun l => by
     have h := integral_mul_comp_eq_sum_integral_mul_of_sum
       (W := fun a ω => -Real.sin t * X a ω + Real.cos t * Y a ω)
-      (X := fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω) hlin (i := l) (hWmean l) hZmean
+      (X := fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω) hlin (i := l) (hWmean l)
       (F := fun y => fderiv ℝ (fun y => F (τ t, y)) y (Pi.single l 1)) (hFl l) (C := D l)
       (c := c₁) (fun y => by rw [hsec]; exact hF1 _ l y) (D := fun k => D2 k l) (d := fun _ => c₂)
       (fun k y => hF2 k l y)
@@ -209,7 +207,7 @@ theorem hasDerivAt_integral_comp_trig_param
       Real.sin t * v (Sum.inr m)) : T × (κ → ℝ)) := continuous_const.prodMk (by fun_prop)
   have hint : ∀ l, Integrable (fun ω => (-Real.sin t * X l ω + Real.cos t * Y l ω) *
       fderiv ℝ F (τ t, fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (0, Pi.single l 1)) P :=
-    fun l => integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY hmean
+    fun l => integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY
       (F := fun v => (-Real.sin t * v (Sum.inl l) + Real.cos t * v (Sum.inr l)) *
         fderiv ℝ F (τ t, fun m => Real.cos t * v (Sum.inl m) + Real.sin t * v (Sum.inr m))
           (0, Pi.single l 1))
@@ -218,7 +216,7 @@ theorem hasDerivAt_integral_comp_trig_param
       (C := D l) (c := |c₁| + 1) (fun v => hbd t l v)
   have hintτ : Integrable (fun ω => fderiv ℝ F
       (τ t, fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (τ' t, 0)) P :=
-    integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY hmean
+    integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY
       (F := fun v => fderiv ℝ F (τ t, fun m => Real.cos t * v (Sum.inl m) +
         Real.sin t * v (Sum.inr m)) (τ' t, 0))
       (Continuous.measurable ((hFcont.comp hpt).clm_apply continuous_const))

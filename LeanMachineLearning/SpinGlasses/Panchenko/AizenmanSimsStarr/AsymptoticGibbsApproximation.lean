@@ -103,12 +103,12 @@ theorem abs_log_sub_log_clamp_le {a x : ℝ} (ha : 0 ≤ a) (hx : 0 < x) :
   · rw [min_eq_left h1, max_eq_left h2, sub_self, abs_zero]
     positivity
 
-/-- The map `x ↦ max (min x e^a) e^{-a}` is `1`-Lipschitz. -/
-theorem abs_clamp_sub_clamp_le (c₁ c₂ x y : ℝ) :
+/-- The map `x ↦ max (min x c₁) c₂` is `1`-Lipschitz, in any linearly ordered additive group. -/
+theorem abs_clamp_sub_clamp_le {α : Type*} [AddCommGroup α] [LinearOrder α]
+    [IsOrderedAddMonoid α] (c₁ c₂ x y : α) :
     |max (min x c₁) c₂ - max (min y c₁) c₂| ≤ |x - y| := by
-  refine (abs_max_sub_max_le_max _ _ _ _).trans ?_
-  refine max_le ((abs_min_sub_min_le_max _ _ _ _).trans ?_) (by simp)
-  simp
+  refine (abs_max_sub_max_le_abs _ _ _).trans ?_
+  simpa using abs_min_sub_min_le_max x c₁ y c₁
 
 /-- `log` is `e^a`-Lipschitz on `[e^{-a}, ∞)`. -/
 theorem abs_log_sub_log_le {a s t : ℝ} (hs : Real.exp (-a) ≤ s) (ht : Real.exp (-a) ≤ t) :
@@ -204,18 +204,15 @@ theorem integral_sum_mul_exp_abs_le (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i =
 /-- **Domination by a Gibbs average of `exp (s |g i|)`.** -/
 theorem integrable_integral_le_of_le_sum_exp_abs (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
     (hsub : ∀ i, HasSubgaussianMGF (g i) v P) {F : Ω → ℝ}
-    (hF : Measurable F) (hF0 : ∀ ω, 0 ≤ F ω) {K : ℝ} (hK : 0 ≤ K) (s : ℝ)
+    (hF : AEStronglyMeasurable F P) (hF0 : ∀ ω, 0 ≤ F ω) {K : ℝ} (hK : 0 ≤ K) (s : ℝ)
     (hFle : ∀ ω, F ω ≤ K * ∑ i, w i * Real.exp (s * |g i ω|)) :
     Integrable F P ∧ ∫ ω, F ω ∂P ≤ 2 * K * Real.exp (v * s ^ 2 / 2) := by
   obtain ⟨hi, hint⟩ := integral_sum_mul_exp_abs_le hw0 hw1 hsub s
-  refine ⟨(hi.const_mul K).mono' hF.aestronglyMeasurable (Filter.Eventually.of_forall fun ω => ?_),
-    ?_⟩
-  · rw [Real.norm_eq_abs, abs_of_nonneg (hF0 ω)]
-    exact hFle ω
-  · calc ∫ ω, F ω ∂P ≤ ∫ ω, K * ∑ i, w i * Real.exp (s * |g i ω|) ∂P :=
-          integral_mono ((hi.const_mul K).mono' hF.aestronglyMeasurable
-            (Filter.Eventually.of_forall fun ω => by
-              rw [Real.norm_eq_abs, abs_of_nonneg (hF0 ω)]; exact hFle ω)) (hi.const_mul K) hFle
+  have hFi : Integrable F P := (hi.const_mul K).mono' hF (Filter.Eventually.of_forall fun ω => by
+    rw [Real.norm_eq_abs, abs_of_nonneg (hF0 ω)]; exact hFle ω)
+  refine ⟨hFi, ?_⟩
+  calc ∫ ω, F ω ∂P ≤ ∫ ω, K * ∑ i, w i * Real.exp (s * |g i ω|) ∂P :=
+        integral_mono hFi (hi.const_mul K) hFle
       _ = K * ∫ ω, ∑ i, w i * Real.exp (s * |g i ω|) ∂P := integral_const_mul _ _
       _ ≤ K * (2 * Real.exp (v * s ^ 2 / 2)) := mul_le_mul_of_nonneg_left hint hK
       _ = _ := by ring
@@ -229,16 +226,18 @@ theorem inv_finset_sum_mul_le {κ : Type*} (t : Finset κ) {u x : κ → ℝ} (h
     (fun i _ => hu0 i) hu1 (fun i _ => hx i)
   simpa [smul_eq_mul] using this
 
-/-- A probability vector has a positive sum against a positive function. -/
-theorem sum_mul_pos (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) {x : ι → ℝ}
-    (hx : ∀ i, 0 < x i) : 0 < ∑ i, w i * x i := by
-  obtain ⟨i, hi⟩ : ∃ i, 0 < w i := by
+/-- A probability vector on a finite set has a positive sum against a positive function, in any
+ordered field. -/
+theorem sum_mul_pos {κ 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {t : Finset κ} {u x : κ → 𝕜} (hu0 : ∀ i ∈ t, 0 ≤ u i) (hu1 : ∑ i ∈ t, u i = 1)
+    (hx : ∀ i ∈ t, 0 < x i) : 0 < ∑ i ∈ t, u i * x i := by
+  obtain ⟨i, hit, hi⟩ : ∃ i ∈ t, 0 < u i := by
     by_contra h
     push Not at h
-    have : ∑ i, w i = 0 := Finset.sum_eq_zero fun i _ => le_antisymm (h i) (hw0 i)
-    linarith
-  exact Finset.sum_pos' (fun j _ => mul_nonneg (hw0 j) (hx j).le)
-    ⟨i, mem_univ _, mul_pos hi (hx i)⟩
+    have : ∑ i ∈ t, u i = 0 := Finset.sum_eq_zero fun i hi => le_antisymm (h i hi) (hu0 i hi)
+    exact one_ne_zero (hu1.symm.trans this)
+  exact Finset.sum_pos' (fun j hj => mul_nonneg (hu0 j hj) (hx j hj).le)
+    ⟨i, hit, mul_pos hi (hx i hit)⟩
 
 end Gibbs
 
@@ -249,10 +248,11 @@ variable {ι : Type*} [Fintype ι] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : 
 
 /-- **Integrability and size of a Gibbs average of a positive function of sub-Gaussian
 variables and of its inverse:** with `X = ∑ wᵢ φ (gᵢ)`, `𝔼 X ≤ 2 A e^{v/2}` and
-`𝔼 X⁻¹ ≤ 2 B e^{v/2}`. -/
+`𝔼 X⁻¹ ≤ 2 B e^{v/2}`.  Measurability of `gᵢ` is part of the sub-Gaussian hypothesis, and `φ` need
+only be measurable. -/
 theorem integrable_sum_mul_comp
-    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (hm : ∀ i, Measurable (g i))
-    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (hφc : Continuous φ) (hφ : ∀ x, 0 < φ x)
+    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
+    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (hφm : Measurable φ) (hφ : ∀ x, 0 < φ x)
     (hA : ∀ x, φ x ≤ A * Real.exp |x|) (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) :
     (Integrable (fun ω => ∑ i, w i * φ (g i ω)) P ∧
         ∫ ω, ∑ i, w i * φ (g i ω) ∂P ≤ 2 * A * Real.exp (v * 1 ^ 2 / 2)) ∧
@@ -260,12 +260,14 @@ theorem integrable_sum_mul_comp
         ∫ ω, (∑ i, w i * φ (g i ω))⁻¹ ∂P ≤ 2 * B * Real.exp (v * 1 ^ 2 / 2)) := by
   have hA0 : 0 ≤ A := by simpa using (hφ 0).le.trans (hA 0)
   have hB0 : 0 ≤ B := by simpa using (inv_pos.2 (hφ 0)).le.trans (hB 0)
-  have hXpos : ∀ ω, 0 < ∑ i, w i * φ (g i ω) := fun ω => sum_mul_pos hw0 hw1 fun i => hφ _
-  have hXm : Measurable fun ω => ∑ i, w i * φ (g i ω) :=
-    Finset.measurable_sum _ fun i _ => (hφc.measurable.comp (hm i)).const_mul _
-  refine ⟨integrable_integral_le_of_le_sum_exp_abs hw0 hw1 hsub hXm
+  have hXpos : ∀ ω, 0 < ∑ i, w i * φ (g i ω) := fun ω =>
+    sum_mul_pos (fun i _ => hw0 i) hw1 fun i _ => hφ _
+  have hXm : AEMeasurable (fun ω => ∑ i, w i * φ (g i ω)) P :=
+    Finset.aemeasurable_fun_sum _ fun i _ =>
+      (hφm.comp_aemeasurable (hsub i).aemeasurable).const_mul _
+  refine ⟨integrable_integral_le_of_le_sum_exp_abs hw0 hw1 hsub hXm.aestronglyMeasurable
     (fun ω => (hXpos ω).le) hA0 1 fun ω => ?_,
-    integrable_integral_le_of_le_sum_exp_abs hw0 hw1 hsub hXm.inv
+    integrable_integral_le_of_le_sum_exp_abs hw0 hw1 hsub hXm.inv.aestronglyMeasurable
     (fun ω => (inv_pos.2 (hXpos ω)).le) hB0 1 fun ω => ?_⟩
   · calc _ ≤ ∑ i, w i * (A * Real.exp (1 * |g i ω|)) := Finset.sum_le_sum fun i _ =>
           mul_le_mul_of_nonneg_left (by simpa using hA (g i ω)) (hw0 i)
@@ -277,17 +279,16 @@ theorem integrable_sum_mul_comp
 
 /-- The logarithm of a Gibbs average of a sub-Gaussian field is integrable. -/
 theorem integrable_log_sum_mul_comp
-    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (hm : ∀ i, Measurable (g i))
-    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (hφc : Continuous φ) (hφ : ∀ x, 0 < φ x)
+    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
+    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (hφm : Measurable φ) (hφ : ∀ x, 0 < φ x)
     (hA : ∀ x, φ x ≤ A * Real.exp |x|) (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) :
     Integrable (fun ω => Real.log (∑ i, w i * φ (g i ω))) P := by
-  obtain ⟨⟨hXi, -⟩, ⟨hXii, -⟩⟩ := integrable_sum_mul_comp hw0 hw1 hm hsub hφc hφ hA hB
-  exact (hXi.add hXii).mono' (Real.measurable_log.comp
-    (Finset.measurable_sum _ fun i _ =>
-      (hφc.measurable.comp (hm i)).const_mul _)).aestronglyMeasurable
+  obtain ⟨⟨hXi, -⟩, ⟨hXii, -⟩⟩ := integrable_sum_mul_comp hw0 hw1 hsub hφm hφ hA hB
+  exact (hXi.add hXii).mono' (Real.measurable_log.comp_aemeasurable
+    (hXi.aemeasurable)).aestronglyMeasurable
     (Filter.Eventually.of_forall fun ω => by
       simpa [Real.norm_eq_abs] using
-        abs_log_le_add_inv (sum_mul_pos hw0 hw1 fun i => hφ (g i ω)))
+        abs_log_le_add_inv (sum_mul_pos (fun i _ => hw0 i) hw1 fun i _ => hφ (g i ω)))
 
 /-- The truncated logarithm is bounded by `a`. -/
 theorem abs_log_clamp_le {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
@@ -307,10 +308,10 @@ Panchenko Eqs. (1.65), (1.68)–(1.72)).  Let `φ > 0` be continuous with `φ x 
 `φ x⁻¹ ≤ B e^{|x|}`, and let `g i` be sub-Gaussian with parameter `v`.  Then replacing
 `log ⟨φ (g)⟩` by `log` truncated to `[-a, a]` of `⟨φ (clamp g)⟩`, with `clamp` the projection to
 `[-a, a]`, changes the expectation by at most `C e^{-a}`, with `C` independent of the number of
-terms. -/
-theorem abs_integral_log_sub_integral_log_clamp_le [IsProbabilityMeasure P]
-    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (hm : ∀ i, Measurable (g i))
-    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (hφc : Continuous φ) (hφ : ∀ x, 0 < φ x)
+terms.  The measure need only be finite. -/
+theorem abs_integral_log_sub_integral_log_clamp_le [IsFiniteMeasure P]
+    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
+    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (hφm : Measurable φ) (hφ : ∀ x, 0 < φ x)
     (hA : ∀ x, φ x ≤ A * Real.exp |x|) (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) {a : ℝ}
     (ha : 0 ≤ a) :
     |∫ ω, Real.log (∑ i, w i * φ (g i ω)) ∂P -
@@ -319,22 +320,22 @@ theorem abs_integral_log_sub_integral_log_clamp_le [IsProbabilityMeasure P]
       ((2 * A + 2 * B) * Real.exp (v / 2) + 4 * A * Real.exp (9 * v / 2)) * Real.exp (-a) := by
   have hA0 : 0 ≤ A := by simpa using (hφ 0).le.trans (hA 0)
   have hB0 : 0 ≤ B := by simpa using (inv_pos.2 (hφ 0)).le.trans (hB 0)
-  have hφm : Measurable φ := hφc.measurable
+  have hm : ∀ i, AEMeasurable (g i) P := fun i => (hsub i).aemeasurable
   set X : Ω → ℝ := fun ω => ∑ i, w i * φ (g i ω) with hX
   set Xa : Ω → ℝ := fun ω => ∑ i, w i * φ (max (-a) (min (g i ω) a)) with hXa
   set D : Ω → ℝ := fun ω => ∑ i, w i * |φ (g i ω) - φ (max (-a) (min (g i ω) a))| with hD
-  have hXpos : ∀ ω, 0 < X ω := fun ω => sum_mul_pos hw0 hw1 fun i => hφ _
-  have hXm : Measurable X :=
-    Finset.measurable_sum _ fun i _ => (hφm.comp (hm i)).const_mul _
-  have hXam : Measurable Xa :=
-    Finset.measurable_sum _ fun i _ =>
-      (hφm.comp ((measurable_const.max ((hm i).min measurable_const)))).const_mul _
-  have hDm : Measurable D := Finset.measurable_sum _ fun i _ =>
-    (continuous_abs.measurable.comp ((hφm.comp (hm i)).sub (hφm.comp ((measurable_const.max
-      ((hm i).min measurable_const)))))).const_mul _
+  have hXpos : ∀ ω, 0 < X ω := fun ω => sum_mul_pos (fun i _ => hw0 i) hw1 fun i _ => hφ _
+  have hXam : AEMeasurable Xa P :=
+    Finset.aemeasurable_fun_sum _ fun i _ =>
+      (hφm.comp_aemeasurable ((aemeasurable_const.max ((hm i).min aemeasurable_const)))).const_mul _
+  have hDm : AEMeasurable D P := Finset.aemeasurable_fun_sum _ fun i _ =>
+    (continuous_abs.measurable.comp_aemeasurable ((hφm.comp_aemeasurable (hm i)).sub
+      (hφm.comp_aemeasurable ((aemeasurable_const.max
+        ((hm i).min aemeasurable_const)))))).const_mul _
   -- integrability and size of `X`, `X⁻¹` and `D`
-  obtain ⟨⟨hXi, hXint⟩, ⟨hXii, hXiint⟩⟩ := integrable_sum_mul_comp hw0 hw1 hm hsub hφc hφ hA hB
-  obtain ⟨hDi, hDint⟩ := integrable_integral_le_of_le_sum_exp_abs hw0 hw1 hsub hDm
+  obtain ⟨⟨hXi, hXint⟩, ⟨hXii, hXiint⟩⟩ := integrable_sum_mul_comp hw0 hw1 hsub hφm hφ hA hB
+  obtain ⟨hDi, hDint⟩ := integrable_integral_le_of_le_sum_exp_abs hw0 hw1 hsub
+    hDm.aestronglyMeasurable
     (fun ω => Finset.sum_nonneg fun i _ => mul_nonneg (hw0 i) (abs_nonneg _))
     (K := 2 * A * Real.exp (-(2 * a))) (by positivity) 3 fun ω => by
       calc D ω ≤ ∑ i, w i * (2 * A * Real.exp (-(2 * a)) * Real.exp (3 * |g i ω|)) :=
@@ -342,12 +343,12 @@ theorem abs_integral_log_sub_integral_log_clamp_le [IsProbabilityMeasure P]
               (abs_sub_comp_clamp_le hφ hA ha _) (hw0 i)
         _ = _ := by rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
   have hlogX : Integrable (fun ω => Real.log (X ω)) P :=
-    integrable_log_sum_mul_comp hw0 hw1 hm hsub hφc hφ hA hB
+    integrable_log_sum_mul_comp hw0 hw1 hsub hφm hφ hA hB
   have hlogT :
       Integrable (fun ω => Real.log (max (min (Xa ω) (Real.exp a)) (Real.exp (-a)))) P :=
     Integrable.of_bound (C := a)
-      (Real.measurable_log.comp
-        ((hXam.min measurable_const).max measurable_const)).aestronglyMeasurable
+      (Real.measurable_log.comp_aemeasurable
+        ((hXam.min aemeasurable_const).max aemeasurable_const)).aestronglyMeasurable
       (Filter.Eventually.of_forall fun ω => by
         rw [Real.norm_eq_abs]; exact abs_log_clamp_le ha _)
   have hU : Integrable (fun ω => Real.exp (-a) * (X ω + (X ω)⁻¹) + Real.exp a * D ω) P :=
@@ -392,14 +393,14 @@ universe u u'
 (Panchenko Eqs. (1.65)–(1.66)).  Given `ε > 0` there are a truncation level `a ≥ 0` and a
 polynomial `p`, depending only on `ε`, `v`, `φ`, `A`, `B`, such that for every finite family of
 sub-Gaussian variables `g i` (parameter `v`) and every probability vector `w`,
-`|𝔼 log ∑ wᵢ φ (gᵢ) - 𝔼 p (∑ wᵢ φ (clamp_a gᵢ))| ≤ ε`. -/
-theorem exists_polynomial_integral_log_approx (v : ℝ≥0) (hφc : Continuous φ)
+`|𝔼 log ∑ wᵢ φ (gᵢ) - 𝔼 p (∑ wᵢ φ (clamp_a gᵢ))| ≤ ε`.  `φ` need only be measurable. -/
+theorem exists_polynomial_integral_log_approx (v : ℝ≥0) (hφm : Measurable φ)
     (hφ : ∀ x, 0 < φ x) (hA : ∀ x, φ x ≤ A * Real.exp |x|)
     (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) {ε : ℝ} (hε : 0 < ε) :
     ∃ a : ℝ, 0 ≤ a ∧ ∃ p : Polynomial ℝ,
       ∀ (ι : Type u) [Fintype ι] (Ω : Type u') [MeasurableSpace Ω] (P : Measure Ω)
         [IsProbabilityMeasure P] (w : ι → ℝ) (g : ι → Ω → ℝ), (∀ i, 0 ≤ w i) → ∑ i, w i = 1 →
-        (∀ i, Measurable (g i)) → (∀ i, HasSubgaussianMGF (g i) v P) →
+        (∀ i, HasSubgaussianMGF (g i) v P) →
         |∫ ω, Real.log (∑ i, w i * φ (g i ω)) ∂P -
           ∫ ω, p.eval (∑ i, w i * φ (max (-a) (min (g i ω) a))) ∂P| ≤ ε := by
   have hA0 : 0 ≤ A := by simpa using (hφ 0).le.trans (hA 0)
@@ -423,12 +424,12 @@ theorem exists_polynomial_integral_log_approx (v : ℝ≥0) (hφc : Continuous �
       (Real.exp_pos _).trans_le (le_max_right _ _) |>.ne'
   obtain ⟨p, hp⟩ := exists_polynomial_near_of_continuousOn 0 (A * Real.exp a) _ hcont
     (ε / 2) (half_pos hε)
-  refine ⟨a, ha0, p, fun ι _ Ω _ P _ w g hw0 hw1 hm hsub => ?_⟩
-  have hφm : Measurable φ := hφc.measurable
+  refine ⟨a, ha0, p, fun ι _ Ω _ P _ w g hw0 hw1 hsub => ?_⟩
+  have hm : ∀ i, AEMeasurable (g i) P := fun i => (hsub i).aemeasurable
   set Xa : Ω → ℝ := fun ω => ∑ i, w i * φ (max (-a) (min (g i ω) a)) with hXa
-  have hXam : Measurable Xa :=
-    Finset.measurable_sum _ fun i _ =>
-      (hφm.comp ((measurable_const.max ((hm i).min measurable_const)))).const_mul _
+  have hXam : AEMeasurable Xa P :=
+    Finset.aemeasurable_fun_sum _ fun i _ =>
+      (hφm.comp_aemeasurable ((aemeasurable_const.max ((hm i).min aemeasurable_const)))).const_mul _
   have hmem : ∀ ω, Xa ω ∈ Set.Icc 0 (A * Real.exp a) := fun ω => by
     refine ⟨Finset.sum_nonneg fun i _ => mul_nonneg (hw0 i) (hφ _).le, ?_⟩
     calc Xa ω ≤ ∑ i, w i * (A * Real.exp a) := Finset.sum_le_sum fun i _ => by
@@ -438,14 +439,15 @@ theorem exists_polynomial_integral_log_approx (v : ℝ≥0) (hφc : Continuous �
           exact ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
       _ = A * Real.exp a := by rw [← Finset.sum_mul, hw1, one_mul]
   set ℓ : ℝ → ℝ := fun x => Real.log (max (min x (Real.exp a)) (Real.exp (-a))) with hℓ
-  have hℓm : Measurable (fun ω => ℓ (Xa ω)) :=
-    Real.measurable_log.comp ((hXam.min measurable_const).max measurable_const)
+  have hℓm : AEMeasurable (fun ω => ℓ (Xa ω)) P :=
+    Real.measurable_log.comp_aemeasurable ((hXam.min aemeasurable_const).max aemeasurable_const)
   have hℓi : Integrable (fun ω => ℓ (Xa ω)) P :=
     Integrable.of_bound (C := a) hℓm.aestronglyMeasurable
       (Filter.Eventually.of_forall fun ω => by
         rw [Real.norm_eq_abs]; exact abs_log_clamp_le ha0 _)
   have hpi : Integrable (fun ω => p.eval (Xa ω)) P :=
-    Integrable.of_bound (C := a + ε / 2) (p.continuous.measurable.comp hXam).aestronglyMeasurable
+    Integrable.of_bound (C := a + ε / 2)
+      (p.continuous.measurable.comp_aemeasurable hXam).aestronglyMeasurable
       (Filter.Eventually.of_forall fun ω => by
         have h1 := hp _ (hmem ω)
         have h2 := abs_log_clamp_le ha0 (Xa ω)
@@ -459,7 +461,7 @@ theorem exists_polynomial_integral_log_approx (v : ℝ≥0) (hφc : Continuous �
       (Filter.Eventually.of_forall fun ω => ?_)).trans (by simp)
     rw [Real.norm_eq_abs, abs_sub_comm]
     exact (hp _ (hmem ω)).le
-  have h1 := abs_integral_log_sub_integral_log_clamp_le hw0 hw1 hm hsub hφc hφ hA hB ha0
+  have h1 := abs_integral_log_sub_integral_log_clamp_le hw0 hw1 hsub hφm hφ hA hB ha0
   exact (abs_sub_le _ (∫ ω, ℓ (Xa ω) ∂P) _).trans (by linarith)
 
 end Truncation
@@ -470,18 +472,20 @@ variable {ι : Type*} [Fintype ι] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : 
   {w : ι → ℝ} {g : ι → Ω → ℝ} {ψ : ℝ → ℝ}
 
 /-- **Replica expansion (Panchenko Eq. (1.67)).**  For a centered Gaussian family `g`, a bounded
-measurable `ψ` and a probability vector `w`,
+measurable `ψ` and any real weights `w`,
 `𝔼 (∑ wᵢ ψ (gᵢ))^k = ∑_{j : Fin k → ι} (∏ₗ w_{jₗ}) ∫ ∏ₗ ψ (xₗ) d𝒩(0, (𝔼 g_{jₗ} g_{jₗ'})ₗₗ')`:
 the `k`-th moment of a Gibbs average is the Gibbs average of a Gaussian integral that depends only
-on the covariance matrix of `k` replicas. -/
-theorem integral_pow_sum_mul_comp_eq [IsProbabilityMeasure P]
+on the covariance matrix of `k` replicas.  The Gaussian law makes `P` a probability measure and
+the `gᵢ` almost everywhere measurable, so neither is assumed. -/
+theorem integral_pow_sum_mul_comp_eq
     (hg : HasGaussianLaw (fun ω i => g i ω) P) (h0 : ∀ i, ∫ ω, g i ω ∂P = 0)
-    (hm : ∀ i, Measurable (g i)) (hψm : Measurable ψ) {M : ℝ} (hψ : ∀ x, |ψ x| ≤ M) (k : ℕ) :
+    (hψm : Measurable ψ) {M : ℝ} (hψ : ∀ x, |ψ x| ≤ M) (k : ℕ) :
     ∫ ω, (∑ i, w i * ψ (g i ω)) ^ k ∂P =
       ∑ j : Fin k → ι, (∏ l, w (j l)) *
         ∫ x : EuclideanSpace ℝ (Fin k), ∏ l, ψ (x.ofLp l) ∂(multivariateGaussian 0
           (Matrix.of fun l l' => ∫ ω, g (j l) ω * g (j l') ω ∂P)) := by
-  have hM : 0 ≤ M := (abs_nonneg _).trans (hψ 0)
+  have hP := hg.isProbabilityMeasure
+  have hm : ∀ i, AEMeasurable (g i) P := fun i => (hg.eval i).aemeasurable
   have hprod : ∀ y : Fin k → ℝ, |∏ l, ψ (y l)| ≤ M ^ k := fun y => by
     rw [Finset.abs_prod]
     calc ∏ l, |ψ (y l)| ≤ ∏ _l : Fin k, M := by
@@ -497,38 +501,38 @@ theorem integral_pow_sum_mul_comp_eq [IsProbabilityMeasure P]
   · intro j _
     refine Integrable.of_bound (C := (∏ l, |w (j l)|) * M ^ k) ?_
       (Filter.Eventually.of_forall fun ω => ?_)
-    · exact (measurable_const.mul (Finset.measurable_prod _ fun l _ =>
-        hψm.comp (hm (j l)))).aestronglyMeasurable
+    · exact (aemeasurable_const.mul (Finset.aemeasurable_fun_prod _ fun l _ =>
+        hψm.comp_aemeasurable (hm (j l)))).aestronglyMeasurable
     · rw [Real.norm_eq_abs, abs_mul, Finset.abs_prod]
       exact mul_le_mul_of_nonneg_left (hprod (fun l => g (j l) ω))
         (Finset.prod_nonneg fun l _ => abs_nonneg _)
 
 /-- **Moment expansion of a polynomial of a Gibbs average.**  Summing `integral_pow_sum_mul_comp_eq`
-against the coefficients of `p`. -/
-theorem integral_eval_sum_mul_comp_eq [IsProbabilityMeasure P] (hw0 : ∀ i, 0 ≤ w i)
-    (hw1 : ∑ i, w i = 1) (hg : HasGaussianLaw (fun ω i => g i ω) P)
-    (h0 : ∀ i, ∫ ω, g i ω ∂P = 0) (hm : ∀ i, Measurable (g i)) (hψm : Measurable ψ) {M : ℝ}
+against the coefficients of `p`.  The weights `w` are arbitrary real numbers. -/
+theorem integral_eval_sum_mul_comp_eq (hg : HasGaussianLaw (fun ω i => g i ω) P)
+    (h0 : ∀ i, ∫ ω, g i ω ∂P = 0) (hψm : Measurable ψ) {M : ℝ}
     (hψ : ∀ x, |ψ x| ≤ M) (p : Polynomial ℝ) :
     ∫ ω, p.eval (∑ i, w i * ψ (g i ω)) ∂P =
       ∑ k ∈ range (p.natDegree + 1), p.coeff k * ∑ j : Fin k → ι, (∏ l, w (j l)) *
         ∫ x : EuclideanSpace ℝ (Fin k), ∏ l, ψ (x.ofLp l) ∂(multivariateGaussian 0
           (Matrix.of fun l l' => ∫ ω, g (j l) ω * g (j l') ω ∂P)) := by
-  have hM : 0 ≤ M := (abs_nonneg _).trans (hψ 0)
-  have hX : ∀ ω, |∑ i, w i * ψ (g i ω)| ≤ M := fun ω => by
+  have hP := hg.isProbabilityMeasure
+  have hm : ∀ i, AEMeasurable (g i) P := fun i => (hg.eval i).aemeasurable
+  have hX : ∀ ω, |∑ i, w i * ψ (g i ω)| ≤ (∑ i, |w i|) * M := fun ω => by
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    calc ∑ i, |w i * ψ (g i ω)| ≤ ∑ i, w i * M := Finset.sum_le_sum fun i _ => by
-          rw [abs_mul, abs_of_nonneg (hw0 i)]
-          exact mul_le_mul_of_nonneg_left (hψ _) (hw0 i)
-      _ = M := by rw [← Finset.sum_mul, hw1, one_mul]
+    rw [Finset.sum_mul]
+    exact Finset.sum_le_sum fun i _ => by
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (hψ _) (abs_nonneg _)
   simp_rw [Polynomial.eval_eq_sum_range]
   rw [integral_finsetSum]
   · refine Finset.sum_congr rfl fun k _ => ?_
-    rw [integral_const_mul, integral_pow_sum_mul_comp_eq hg h0 hm hψm hψ k]
+    rw [integral_const_mul, integral_pow_sum_mul_comp_eq hg h0 hψm hψ k]
   · intro k _
-    refine Integrable.const_mul (Integrable.of_bound (C := M ^ k) ?_
+    refine Integrable.const_mul (Integrable.of_bound (C := ((∑ i, |w i|) * M) ^ k) ?_
       (Filter.Eventually.of_forall fun ω => ?_)) _
-    · exact ((Finset.measurable_sum _ fun i _ => (hψm.comp (hm i)).const_mul _).pow_const
-        k).aestronglyMeasurable
+    · exact ((Finset.aemeasurable_fun_sum _ fun i _ =>
+        (hψm.comp_aemeasurable (hm i)).const_mul _).pow_const k).aestronglyMeasurable
     · rw [Real.norm_eq_abs, abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _) (hX ω) k
 
@@ -545,23 +549,25 @@ theorem exp_le_exp_abs_mul (x : ℝ) : Real.exp x ≤ 1 * Real.exp |x| := by
 theorem inv_exp_le_exp_abs_mul (x : ℝ) : (Real.exp x)⁻¹ ≤ 1 * Real.exp |x| := by
   rw [one_mul, ← Real.exp_neg]; exact Real.exp_le_exp.2 (neg_le_abs x)
 
-/-- The Gibbs average of expectations is bounded by the common bound of the expectations. -/
-theorem integral_sum_mul_le (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) {f : ι → Ω → ℝ}
-    (hf : ∀ i, Integrable (f i) P) {K : ℝ} (hK : ∀ i, ∫ ω, f i ω ∂P ≤ K) :
-    ∫ ω, ∑ i, w i * f i ω ∂P ≤ K := by
-  rw [integral_finsetSum _ fun i _ => (hf i).const_mul _]
-  calc ∑ i, ∫ ω, w i * f i ω ∂P ≤ ∑ i, w i * K := Finset.sum_le_sum fun i _ => by
+/-- The Gibbs average of expectations is bounded by the common bound of the expectations.  It holds
+for a probability vector on any finite set and any measure. -/
+theorem integral_sum_mul_le {κ : Type*} {t : Finset κ} {u : κ → ℝ} (hu0 : ∀ i ∈ t, 0 ≤ u i)
+    (hu1 : ∑ i ∈ t, u i = 1) {f : κ → Ω → ℝ} (hf : ∀ i ∈ t, Integrable (f i) P) {K : ℝ}
+    (hK : ∀ i ∈ t, ∫ ω, f i ω ∂P ≤ K) :
+    ∫ ω, ∑ i ∈ t, u i * f i ω ∂P ≤ K := by
+  rw [integral_finsetSum _ fun i hi => (hf i hi).const_mul _]
+  calc ∑ i ∈ t, ∫ ω, u i * f i ω ∂P ≤ ∑ i ∈ t, u i * K := Finset.sum_le_sum fun i hi => by
         rw [integral_const_mul]
-        exact mul_le_mul_of_nonneg_left (hK i) (hw0 i)
-    _ = K := by rw [← Finset.sum_mul, hw1, one_mul]
+        exact mul_le_mul_of_nonneg_left (hK i hi) (hu0 i hi)
+    _ = K := by rw [← Finset.sum_mul, hu1, one_mul]
 
 /-- **`log 2 ≤ 𝔼 log ⟨2 cosh g⟩`.** -/
 theorem log_two_le_integral_log_sum_mul_two_cosh [IsProbabilityMeasure P]
-    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (hm : ∀ i, Measurable (g i))
+    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
     (hsub : ∀ i, HasSubgaussianMGF (g i) v P) :
     Real.log 2 ≤ ∫ ω, Real.log (∑ i, w i * (2 * Real.cosh (g i ω))) ∂P := by
   have hlog := integrable_log_sum_mul_comp (φ := fun x => 2 * Real.cosh x) (A := 2) (B := 1)
-    hw0 hw1 hm hsub (by fun_prop) (fun x => by positivity) (fun x => Real.two_cosh_le_exp_abs_mul x)
+    hw0 hw1 hsub (by fun_prop) (fun x => by positivity) (fun x => Real.two_cosh_le_exp_abs_mul x)
     (fun x => Real.inv_two_cosh_le_exp_abs_mul x)
   have := integral_mono (integrable_const (Real.log 2)) hlog fun ω => by
     refine Real.log_le_log (by norm_num) ?_
@@ -572,19 +578,19 @@ theorem log_two_le_integral_log_sum_mul_two_cosh [IsProbabilityMeasure P]
 
 /-- **`𝔼 log ⟨2 cosh g⟩ ≤ log 2 + v / 2`** for sub-Gaussian `g i` with parameter `v`, by Jensen. -/
 theorem integral_log_sum_mul_two_cosh_le [IsProbabilityMeasure P]
-    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (hm : ∀ i, Measurable (g i))
+    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
     (hsub : ∀ i, HasSubgaussianMGF (g i) v P) :
     ∫ ω, Real.log (∑ i, w i * (2 * Real.cosh (g i ω))) ∂P ≤ Real.log 2 + v / 2 := by
   have hlog := integrable_log_sum_mul_comp (φ := fun x => 2 * Real.cosh x) (A := 2) (B := 1)
-    hw0 hw1 hm hsub (by fun_prop) (fun x => by positivity) (fun x => Real.two_cosh_le_exp_abs_mul x)
+    hw0 hw1 hsub (by fun_prop) (fun x => by positivity) (fun x => Real.two_cosh_le_exp_abs_mul x)
     (fun x => Real.inv_two_cosh_le_exp_abs_mul x)
   have hpos : ∀ ω, 0 < ∑ i, w i * (2 * Real.cosh (g i ω)) := fun ω =>
-    sum_mul_pos hw0 hw1 fun i => by positivity
+    sum_mul_pos (fun i _ => hw0 i) hw1 fun i _ => by positivity
   have hint : Integrable (fun ω => ∑ i, w i * (2 * Real.cosh (g i ω))) P :=
     integrable_finsetSum _ fun i _ => ((hsub i).integrable_two_cosh).const_mul _
   refine (integral_log_le_log_integral hpos hint hlog).trans ?_
-  have hle := integral_sum_mul_le hw0 hw1 (fun i => (hsub i).integrable_two_cosh)
-    fun i => (hsub i).integral_two_cosh_le
+  have hle := integral_sum_mul_le (fun i _ => hw0 i) hw1
+    (fun i _ => (hsub i).integrable_two_cosh) fun i _ => (hsub i).integral_two_cosh_le
   calc _ ≤ Real.log (2 * Real.exp (v / 2)) := Real.log_le_log
         (integral_pos_iff_support_of_nonneg (fun ω => (hpos ω).le) hint |>.2 (by
           rw [Set.eq_univ_of_forall (s := Function.support _) fun ω => (hpos ω).ne']
@@ -593,11 +599,11 @@ theorem integral_log_sum_mul_two_cosh_le [IsProbabilityMeasure P]
 
 /-- **`0 ≤ 𝔼 log ⟨exp g⟩`** for centered `g i`, by Jensen: `log ⟨exp g⟩ ≥ ⟨g⟩`. -/
 theorem zero_le_integral_log_sum_mul_exp
-    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (hm : ∀ i, Measurable (g i))
+    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
     (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (h0 : ∀ i, ∫ ω, g i ω ∂P = 0) :
     0 ≤ ∫ ω, Real.log (∑ i, w i * Real.exp (g i ω)) ∂P := by
   have hlog := integrable_log_sum_mul_comp (φ := Real.exp) (A := 1) (B := 1)
-    hw0 hw1 hm hsub Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
+    hw0 hw1 hsub Real.measurable_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
   have hgi : ∀ i, Integrable (g i) P := fun i => (hsub i).integrable
   have hlin : Integrable (fun ω => ∑ i, w i * g i ω) P :=
     integrable_finsetSum _ fun i _ => (hgi i).const_mul _
@@ -612,30 +618,32 @@ theorem zero_le_integral_log_sum_mul_exp
 
 /-- **`𝔼 log ⟨exp g⟩ ≤ v / 2`** for sub-Gaussian `g i` with parameter `v`, by Jensen. -/
 theorem integral_log_sum_mul_exp_le [IsProbabilityMeasure P]
-    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (hm : ∀ i, Measurable (g i))
+    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
     (hsub : ∀ i, HasSubgaussianMGF (g i) v P) :
     ∫ ω, Real.log (∑ i, w i * Real.exp (g i ω)) ∂P ≤ v / 2 := by
   have hlog := integrable_log_sum_mul_comp (φ := Real.exp) (A := 1) (B := 1)
-    hw0 hw1 hm hsub Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
+    hw0 hw1 hsub Real.measurable_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
   have hpos : ∀ ω, 0 < ∑ i, w i * Real.exp (g i ω) := fun ω =>
-    sum_mul_pos hw0 hw1 fun i => Real.exp_pos _
+    sum_mul_pos (fun i _ => hw0 i) hw1 fun i _ => Real.exp_pos _
   have hint : Integrable (fun ω => ∑ i, w i * Real.exp (g i ω)) P :=
     integrable_finsetSum _ fun i _ => ((hsub i).integrable_exp_mul 1 |>.congr
       (Filter.Eventually.of_forall fun ω => by simp)).const_mul _
   refine (integral_log_le_log_integral hpos hint hlog).trans ?_
-  have hle := integral_sum_mul_le hw0 hw1 (f := fun i ω => Real.exp (g i ω))
-    (fun i => (hsub i).integrable_exp_mul 1 |>.congr (Filter.Eventually.of_forall fun ω => by simp))
-    fun i => (hsub i).integral_exp_le
+  have hle := integral_sum_mul_le (fun i _ => hw0 i) hw1 (f := fun i ω => Real.exp (g i ω))
+    (fun i _ => (hsub i).integrable_exp_mul 1 |>.congr
+      (Filter.Eventually.of_forall fun ω => by simp))
+    fun i _ => (hsub i).integral_exp_le
   calc _ ≤ Real.log (Real.exp (v / 2)) := Real.log_le_log
         (integral_pos_iff_support_of_nonneg (fun ω => (hpos ω).le) hint |>.2 (by
           rw [Set.eq_univ_of_forall (s := Function.support _) fun ω => (hpos ω).ne']
           simp)) hle
     _ = _ := Real.log_exp _
 
-
-theorem abs_clamp_le {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : |max (-a) (min x a)| ≤ a := by
+/-- Clamping to `[-a, a]` lands in `[-a, a]`, in any linearly ordered additive group. -/
+theorem abs_clamp_le {α : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α] {a : α}
+    (ha : 0 ≤ a) (x : α) : |max (-a) (min x a)| ≤ a := by
   rw [abs_le]
-  exact ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
+  exact ⟨le_max_left _ _, max_le (by simpa using neg_le_self ha) (min_le_right _ _)⟩
 
 theorem abs_two_cosh_clamp_le {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
     |2 * Real.cosh (max (-a) (min x a))| ≤ 2 * Real.exp a := by
@@ -652,13 +660,13 @@ end Jensen
 
 section Marginal
 
-variable {ι : Type*} [Fintype ι] {w : ι → ℝ}
+variable {ι R : Type*} [Fintype ι] [CommSemiring R] {w : ι → R}
 
 /-- **Marginalization of i.i.d. replicas:** under the product weight `∏ₗ w_{jₗ}` on `m` replicas, a
 function of the first `k ≤ m` replicas has the same average as under the product weight on `k`
-replicas. -/
+replicas.  Only `∑ w = 1` is used, in any commutative semiring. -/
 theorem sum_prod_mul_comp_castLE (hw1 : ∑ i, w i = 1) {k m : ℕ} (hkm : k ≤ m)
-    (h : (Fin k → ι) → ℝ) :
+    (h : (Fin k → ι) → R) :
     ∑ j : Fin m → ι, (∏ l, w (j l)) * h (fun l => j (Fin.castLE hkm l)) =
       ∑ j : Fin k → ι, (∏ l, w (j l)) * h j := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hkm
@@ -680,12 +688,13 @@ theorem sum_prod_mul_comp_castLE (hw1 : ∑ i, w i = 1) {k m : ℕ} (hkm : k ≤
         ring
     _ = (∏ l, w (a l)) * h a := by rw [← Finset.mul_sum, hb, mul_one]
 
-theorem sum_mul_sum_comm {J K : Type*} [Fintype J] [Fintype K] (c : J → ℝ) (a : K → ℝ)
-    (Z : K → J → ℝ) :
+/-- Exchange of two weighted sums, in any commutative (possibly non-unital) semiring. -/
+theorem sum_mul_sum_comm {J K S : Type*} [Fintype J] [Fintype K] [NonUnitalCommSemiring S]
+    (c : J → S) (a : K → S) (Z : K → J → S) :
     ∑ j, c j * ∑ k, a k * Z k j = ∑ k, a k * ∑ j, c j * Z k j := by
   simp_rw [Finset.mul_sum]
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun j _ => by ring
+  exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun j _ => mul_left_comm _ _ _
 
 end Marginal
 
@@ -702,14 +711,15 @@ truncation level `a ≥ 0` and a polynomial `p` such that, for every finite cent
 `|𝔼 log ∑ wᵢ φ (gᵢ) - ∑_{k ≤ deg p} p_k ∑_{j : Fin k → ι} (∏ₗ w_{jₗ})
  F_k((𝔼 g_{jₗ} g_{jₗ'})ₗₗ')| ≤ ε`
 with `F_k(S) = ∫ ∏ₗ φ (clamp_a xₗ) d𝒩(0, S)`.  Only the covariance matrices of at most `deg p`
-replicas enter (Panchenko Eqs. (1.64)–(1.67)). -/
-theorem exists_gram_approx (v : ℝ≥0) (hφc : Continuous φ) (hφ : ∀ x, 0 < φ x)
+replicas enter (Panchenko Eqs. (1.64)–(1.67)).  `φ` need only be measurable; the Gaussian law
+makes `P` a probability measure and the `gᵢ` measurable, so neither is assumed. -/
+theorem exists_gram_approx (v : ℝ≥0) (hφm : Measurable φ) (hφ : ∀ x, 0 < φ x)
     (hA : ∀ x, φ x ≤ A * Real.exp |x|) (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ a : ℝ, 0 ≤ a ∧ ∃ p : Polynomial ℝ,
       ∀ (ι : Type u) [Fintype ι] (Ω : Type u') [MeasurableSpace Ω] (P : Measure Ω)
-        [IsProbabilityMeasure P] (w : ι → ℝ) (g : ι → Ω → ℝ), (∀ i, 0 ≤ w i) → ∑ i, w i = 1 →
-        (∀ i, Measurable (g i)) → HasGaussianLaw (fun ω i => g i ω) P →
+        (w : ι → ℝ) (g : ι → Ω → ℝ), (∀ i, 0 ≤ w i) → ∑ i, w i = 1 →
+        HasGaussianLaw (fun ω i => g i ω) P →
         (∀ i, ∫ ω, g i ω ∂P = 0) → (∀ i, ∫ ω, g i ω ^ 2 ∂P ≤ v) →
         |∫ ω, Real.log (∑ i, w i * φ (g i ω)) ∂P -
           ∑ k ∈ range (p.natDegree + 1), p.coeff k * ∑ j : Fin k → ι, (∏ l, w (j l)) *
@@ -717,20 +727,20 @@ theorem exists_gram_approx (v : ℝ≥0) (hφc : Continuous φ) (hφ : ∀ x, 0 
               multivariateGaussian 0
                 (Matrix.of fun l l' => ∫ ω, g (j l) ω * g (j l') ω ∂P))| ≤ ε := by
   have hA0 : 0 ≤ A := by simpa using (hφ 0).le.trans (hA 0)
-  obtain ⟨a, ha, p, hp⟩ := exists_polynomial_integral_log_approx v hφc hφ hA hB hε
-  refine ⟨a, ha, p, fun ι _ Ω _ P _ w g hw0 hw1 hm hg h0 hv => ?_⟩
+  obtain ⟨a, ha, p, hp⟩ := exists_polynomial_integral_log_approx v hφm hφ hA hB hε
+  refine ⟨a, ha, p, fun ι _ Ω _ P w g hw0 hw1 hg h0 hv => ?_⟩
+  have hP := hg.isProbabilityMeasure
   have hsub : ∀ i, HasSubgaussianMGF (g i) v P := fun i => by
     simpa using (hg.eval i).hasSubgaussianMGF_of_integral_sq_le (h0 i) (hv i)
   have hψm : Measurable fun x : ℝ => φ (max (-a) (min x a)) :=
-    hφc.measurable.comp (measurable_const.max (measurable_id.min measurable_const))
+    hφm.comp (measurable_const.max (measurable_id.min measurable_const))
   have hψ : ∀ x : ℝ, |φ (max (-a) (min x a))| ≤ A * Real.exp a := fun x => by
     rw [abs_of_pos (hφ _)]
     refine (hA _).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hA0)
     rw [abs_le]
     exact ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
-  have := hp ι Ω P w g hw0 hw1 hm hsub
-  rwa [integral_eval_sum_mul_comp_eq (ψ := fun x => φ (max (-a) (min x a))) hw0 hw1 hg h0 hm
-    hψm hψ p] at this
+  have := hp ι Ω P w g hw0 hw1 hsub
+  rwa [integral_eval_sum_mul_comp_eq (ψ := fun x => φ (max (-a) (min x a))) hg h0 hψm hψ p] at this
 
 /-- **Continuity and boundedness of the replica functionals `F_k` (Panchenko Eq. (1.67)).**  For a
 continuous bounded `ψ` and a continuous covariance function `C`, the Gaussian moment
@@ -785,12 +795,12 @@ replica functional of `continuousOn_integral_prod_multivariateGaussian`: the rig
 theorem exists_gram_approx_free_energy (vz vy : ℝ≥0) {ε : ℝ} (hε : 0 < ε) :
     ∃ (az ay : ℝ) (pz py : Polynomial ℝ), 0 ≤ az ∧ 0 ≤ ay ∧
       ∀ (ι : Type u) [Fintype ι] (w : ι → ℝ), (∀ i, 0 ≤ w i) → ∑ i, w i = 1 →
-        ∀ (Ω : Type u') [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+        ∀ (Ω : Type u') [MeasurableSpace Ω] (P : Measure Ω)
           (z : ι → Ω → ℝ) (Ω' : Type u') [MeasurableSpace Ω'] (P' : Measure Ω')
-          [IsProbabilityMeasure P'] (y : ι → Ω' → ℝ),
-        (∀ i, Measurable (z i)) → HasGaussianLaw (fun ω i => z i ω) P →
+          (y : ι → Ω' → ℝ),
+        HasGaussianLaw (fun ω i => z i ω) P →
         (∀ i, ∫ ω, z i ω ∂P = 0) → (∀ i, ∫ ω, z i ω ^ 2 ∂P ≤ vz) →
-        (∀ i, Measurable (y i)) → HasGaussianLaw (fun ω i => y i ω) P' →
+        HasGaussianLaw (fun ω i => y i ω) P' →
         (∀ i, ∫ ω, y i ω ∂P' = 0) → (∀ i, ∫ ω, y i ω ^ 2 ∂P' ≤ vy) →
         |((∫ ω, Real.log (∑ i, w i * (2 * Real.cosh (z i ω))) ∂P) -
             ∫ ω, Real.log (∑ i, w i * Real.exp (y i ω)) ∂P') -
@@ -807,11 +817,11 @@ theorem exists_gram_approx_free_energy (vz vy : ℝ≥0) {ε : ℝ} (hε : 0 < �
     Real.inv_two_cosh_le_exp_abs_mul
     (half_pos hε)
   obtain ⟨ay, hay, py, hpy⟩ := exists_gram_approx (φ := Real.exp) (A := 1) (B := 1) vy
-    Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul (half_pos hε)
-  refine ⟨az, ay, pz, py, haz, hay, fun ι _ w hw0 hw1 Ω _ P _ z Ω' _ P' _ y hzm hzg hz0 hzv hym hyg
+    Real.measurable_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul (half_pos hε)
+  refine ⟨az, ay, pz, py, haz, hay, fun ι _ w hw0 hw1 Ω _ P z Ω' _ P' y hzg hz0 hzv hyg
     hy0 hyv => ?_⟩
-  have h1 := hpz ι Ω P w z hw0 hw1 hzm hzg hz0 hzv
-  have h2 := hpy ι Ω' P' w y hw0 hw1 hym hyg hy0 hyv
+  have h1 := hpz ι Ω P w z hw0 hw1 hzg hz0 hzv
+  have h2 := hpy ι Ω' P' w y hw0 hw1 hyg hy0 hyv
   rw [abs_le] at h1 h2 ⊢
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
 
@@ -831,13 +841,13 @@ theorem exists_continuousOn_gram_approx {Cz Cy : ℝ → ℝ} (hCz : Continuous 
       ContinuousOn F {Q | (Matrix.of fun l l' => Cz (Q l l')).PosSemidef ∧
         (Matrix.of fun l l' => Cy (Q l l')).PosSemidef} ∧ (∃ M, ∀ Q, |F Q| ≤ M) ∧
       ∀ (ι : Type u) [Fintype ι] (w : ι → ℝ) (q : ι → ι → ℝ), (∀ i, 0 ≤ w i) → ∑ i, w i = 1 →
-        ∀ (Ω : Type u') [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+        ∀ (Ω : Type u') [MeasurableSpace Ω] (P : Measure Ω)
           (z : ι → Ω → ℝ) (Ω' : Type u') [MeasurableSpace Ω'] (P' : Measure Ω')
-          [IsProbabilityMeasure P'] (y : ι → Ω' → ℝ),
-        (∀ i, Measurable (z i)) → HasGaussianLaw (fun ω i => z i ω) P →
+          (y : ι → Ω' → ℝ),
+        HasGaussianLaw (fun ω i => z i ω) P →
         (∀ i, ∫ ω, z i ω ∂P = 0) → (∀ i, ∫ ω, z i ω ^ 2 ∂P ≤ vz) →
         (∀ i j, ∫ ω, z i ω * z j ω ∂P = Cz (q i j)) →
-        (∀ i, Measurable (y i)) → HasGaussianLaw (fun ω i => y i ω) P' →
+        HasGaussianLaw (fun ω i => y i ω) P' →
         (∀ i, ∫ ω, y i ω ∂P' = 0) → (∀ i, ∫ ω, y i ω ^ 2 ∂P' ≤ vy) →
         (∀ i j, ∫ ω, y i ω * y j ω ∂P' = Cy (q i j)) →
         |((∫ ω, Real.log (∑ i, w i * (2 * Real.cosh (z i ω))) ∂P) -
@@ -881,8 +891,8 @@ theorem exists_continuousOn_gram_approx {Cz Cy : ℝ → ℝ} (hCz : Continuous 
       rw [abs_mul]
       exact mul_le_mul_of_nonneg_left (abs_integral_prod_multivariateGaussian_le
         (fun x => abs_exp_clamp_le hay x) _) (abs_nonneg _)
-  · intro ι _ w q hw0 hw1 Ω _ P _ z Ω' _ P' _ y hzm hzg hz0 hzv hzc hym hyg hy0 hyv hyc
-    have h := h13 ι w hw0 hw1 Ω P z Ω' P' y hzm hzg hz0 hzv hym hyg hy0 hyv
+  · intro ι _ w q hw0 hw1 Ω _ P z Ω' _ P' y hzg hz0 hzv hzc hyg hy0 hyv hyc
+    have h := h13 ι w hw0 hw1 Ω P z Ω' P' y hzg hz0 hzv hyg hy0 hyv
     simp only [hzc, hyc, Finset.sum_range] at h
     have e1 : ∀ k : Fin (pz.natDegree + 1), ∑ j : Fin (max pz.natDegree py.natDegree) → ι,
         (∏ l, w (j l)) * ∫ x : EuclideanSpace ℝ (Fin k),

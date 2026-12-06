@@ -135,31 +135,10 @@ theorem integral_coordinate_deform_eq_zero (A : QuarticCoupling ι)
   let F : EuclideanSpace ℝ ι → ℝ := fun z ↦
     (Real.exp (-ε * A.potential z) /
       partitionFunction (multivariateGaussian 0 K) A.potential ε) * z i
-  have hF : AEStronglyMeasurable F (multivariateGaussian 0 K) := by
-    apply Continuous.aestronglyMeasurable
-    dsimp [F]
-    exact
-      (((Real.continuous_exp.comp (continuous_const.mul A.continuous_potential)).div_const _).mul
-        ((continuous_apply i).comp
-          (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toContinuousLinearEquiv.continuous))
-  have hodd : ∀ z, F (-z) = -F z := by
+  have hodd : Function.Odd F := by
     intro z
     simp [F, A.potential_neg]
-  simpa only [F, smul_eq_mul] using
-    (integral_eq_zero_of_odd_of_aestronglyMeasurable
-      (multivariateGaussian 0 K) hF hodd)
-
-omit [DecidableEq ι] in
-/-- Square-integrability of a nonnegative quartic potential implies integrability. -/
-theorem integrable_potential_of_sq (A : QuarticCoupling ι) (hA : A.Nonnegative)
-    {μ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ]
-    (hV2 : Integrable (fun z ↦ A.potential z ^ 2) μ) : Integrable A.potential μ := by
-  refine Integrable.mono' ((integrable_const (1 : ℝ)).add hV2)
-    A.continuous_potential.aestronglyMeasurable ?_
-  filter_upwards with z
-  dsimp
-  rw [abs_of_nonneg (hA z)]
-  nlinarith [sq_nonneg (A.potential z - (1 / 2 : ℝ))]
+  simpa only [F, smul_eq_mul] using integral_eq_zero_of_odd (multivariateGaussian 0 K) hodd
 
 /-! ## Pairing-orbit moment formulae -/
 
@@ -240,29 +219,6 @@ theorem integral_coordinateProduct_mul_potential_eq_sum_integral
           ∫ z, coordinateProduct index z * ∏ r, z (q r) ∂multivariateGaussian 0 K := by
       simp [μ, c, monomial, MeasureTheory.integral_const_mul]
 
-/-- Arbitrary-finite-position version of the coordinate Wick theorem.
-
-Informal proof: choose an equivalence `e : Fin (Fintype.card α) ≃ α`.  Apply
-`integral_prod_multivariateGaussian_centered_eq_wick` from `Gaussian.lean` to the finite sequence
-`index ∘ e`.  The left hand side is transported to the `α`-indexed joint moment by
-`jointMoment_perm`; the right hand side is transported along the same equivalence by reindexing
-`Finpartition.Pairing` in the definition of `wick`.  This is exactly Isserlis' theorem for an
-arbitrary finite set of positions; see L. Isserlis, Biometrika 12 (1918), 134--139,
-<https://doi.org/10.1093/biomet/12.1-2.134>. -/
-theorem integral_prod_multivariateGaussian_centered_eq_wick_fintype
-    {κ α : Type*} [Fintype κ] [DecidableEq κ] [Fintype α] [DecidableEq α]
-    (m : EuclideanSpace ℝ κ) (S : Matrix κ κ ℝ) (hS : S.PosSemidef)
-    (index : α → κ) :
-    jointMoment (multivariateGaussian m S)
-        (fun a z ↦ z (index a) - m (index a)) =
-      wick (fun a b ↦ S (index a) (index b)) Finset.univ := by
-  let e := Fintype.equivFin α
-  exact ((jointMoment_perm (μ := multivariateGaussian m S) e
-    (X := fun a z ↦ z (index a) - m (index a))).symm.trans
-    (integral_prod_multivariateGaussian_centered_eq_wick (m := m) (S := S) (hS := hS)
-      (fun r : Fin (Fintype.card α) ↦ index (e.symm r)))).trans
-    (wick_univ_equiv e.symm (fun a b : α ↦ S (index a) (index b)))
-
 /-- A finite product of coordinates of a centered multivariate Gaussian is its Wick sum. -/
 theorem integral_coordinateProduct_eq_wick {n : ℕ} (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (index : Fin n → ι) :
@@ -275,7 +231,7 @@ theorem integral_coordinateProduct_eq_wick {n : ℕ} (K : Matrix ι ι ℝ)
             (0 : EuclideanSpace ℝ ι) (index r)) := by
       simp [jointMoment, blockMoment, coordinateProduct]
     _ = wick (fun r s : Fin n ↦ K (index r) (index s)) Finset.univ :=
-      integral_prod_multivariateGaussian_centered_eq_wick_fintype
+      integral_prod_multivariateGaussian_centered_eq_wick
         (m := (0 : EuclideanSpace ℝ ι)) (S := K) hK index
 
 omit [Fintype ι] [DecidableEq ι] in
@@ -307,7 +263,7 @@ theorem integral_coordinateProduct_mul_quarticMonomial_eq_wick
       wick (fun r s : Sum (Fin n) (Fin 4) ↦
         K (Sum.elim index q r) (Sum.elim index q s)) Finset.univ :=
   (integral_coordinateProduct_mul_prod_eq_jointMoment (μ := multivariateGaussian 0 K) index q).trans
-    (integral_prod_multivariateGaussian_centered_eq_wick_fintype
+    (integral_prod_multivariateGaussian_centered_eq_wick
       (m := (0 : EuclideanSpace ℝ ι)) (S := K) hK (Sum.elim index q))
 
 /-- A coordinate product times the quartic potential reduces to one Wick sum per coefficient
@@ -1616,8 +1572,6 @@ theorem partitionFunction_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
   have hVnonneg : 0 ≤ A.potential := by
     intro z
     exact hA z
-  have hV : Integrable (fun z ↦ A.potential z) (multivariateGaussian 0 K) :=
-    A.integrable_potential_of_sq hA hV2
   -- The generic quadratic remainder of the partition function, with the linear term rewritten
   -- by `integral_potential`.
   have hbase : Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
@@ -1625,7 +1579,7 @@ theorem partitionFunction_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
         ε * ∫ z, A.potential z ∂multivariateGaussian 0 K)
       (fun ε : ℝ ↦ ε ^ 2) :=
     partitionFunction_sub_linear_isBigO (μ := multivariateGaussian 0 K)
-      (V := A.potential) hVnonneg hV hV2
+      (V := A.potential) hVnonneg A.continuous_potential.aestronglyMeasurable hV2
   have hint : (∫ z, A.potential z ∂multivariateGaussian 0 K) =
       (1 / 8 : ℝ) * A.quarticContraction K :=
     integral_potential A K hK
@@ -1660,8 +1614,6 @@ theorem twoPoint_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
   have hVnonneg : 0 ≤ A.potential := by
     intro z
     exact hA z
-  have hV : Integrable (fun z ↦ A.potential z) μ :=
-    A.integrable_potential_of_sq hA hV2
   -- `z i * z j` is a finite Gaussian coordinate product, hence integrable.
   have hO : Integrable O μ := by
     dsimp [O]
@@ -1669,18 +1621,11 @@ theorem twoPoint_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
       (integrable_finset_prod_gaussian_coordinate (μ := μ)
         (s := (Finset.univ : Finset (Fin 2)))
         (coord := fun t : Fin 2 ↦ if t = 0 then i else j))
-  have hVO' : Integrable (fun z : EuclideanSpace ℝ ι ↦ (z i * z j) * A.potential z) μ := by
-    simpa [coordinateProduct, Fin.prod_univ_two, index] using
-      A.integrable_coordinateProduct_mul_potential K index
-  have hVO : Integrable (fun z : EuclideanSpace ℝ ι ↦ A.potential z * (z i * z j)) μ := by
-    convert hVO' using 1
-    ext z
-    ring
   -- Gaussian two-point moment: `∫ z i * z j` is the covariance entry `K i j`.
   have hW : jointMoment μ
       (fun a : Fin 2 ↦ fun z ↦ z (index a) - (0 : EuclideanSpace ℝ ι) (index a)) =
       wick (fun a b : Fin 2 ↦ K (index a) (index b)) Finset.univ :=
-    integral_prod_multivariateGaussian_centered_eq_wick_fintype (m := (0 : EuclideanSpace ℝ ι))
+    integral_prod_multivariateGaussian_centered_eq_wick (m := (0 : EuclideanSpace ℝ ι))
       (S := K) hK index
   have hC : ∀ a b : Fin 2, K (index a) (index b) = K (index b) (index a) := fun a b =>
     hK.isHermitian.apply (index b) (index a)
@@ -1719,7 +1664,7 @@ theorem twoPoint_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
         ε • covarianceWith μ O A.potential)
       (fun ε : ℝ ↦ ε ^ 2) :=
     integral_deform_sub_linear_isBigO (μ := μ) (V := A.potential) (O := O)
-      hVnonneg hV hO hVO hV2 hV2O
+      hVnonneg A.continuous_potential.aestronglyMeasurable hO hV2 hV2O
   -- `1 - (ε/2) * T = ...`; the disconnected `K i j` term cancels in the covariance.
   refine hbase.congr_left ?_
   intro ε
@@ -1769,16 +1714,11 @@ theorem fourthCumulant_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
   have hVnonneg : 0 ≤ V := by
     intro z
     exact hA z
-  have hV : Integrable V μ := by
-    exact A.integrable_potential_of_sq hA hV2
   have hO₄ : Integrable O₄ μ := by
     change Integrable (fun z : EuclideanSpace ℝ ι ↦ ∏ r : Fin 4, z (index r)) μ
     simpa using
       (integrable_finset_prod_gaussian_coordinate (μ := μ)
         (s := (Finset.univ : Finset (Fin 4))) (coord := index))
-  have hVO₄ : Integrable (fun z ↦ V z • O₄ z) μ := by
-    have h := A.integrable_coordinateProduct_mul_potential K index
-    simpa only [V, O₄, smul_eq_mul, mul_comm] using h
   have hM₄ : (∫ z, O₄ z ∂μ) = M₄ := by
     rw [show (∫ z, O₄ z ∂μ) =
         ∫ z, coordinateProduct index z ∂multivariateGaussian 0 K by rfl,
@@ -1795,7 +1735,7 @@ theorem fourthCumulant_isBigO (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
       (fun ε ↦ (∫ z, O₄ z ∂deform μ V ε) - (∫ z, O₄ z ∂μ) + ε • C₄)
       (fun ε : ℝ ↦ ε ^ 2) :=
     integral_deform_sub_linear_isBigO (μ := μ) (V := V) (O := O₄)
-      hVnonneg hV hO₄ hVO₄ hV2 hV2four
+      hVnonneg A.continuous_potential.aestronglyMeasurable hO₄ hV2 hV2four
   have hfour : Asymptotics.IsBigO l
       (fun ε ↦ (∫ z, O₄ z ∂deform μ V ε) - (M₄ + ε * (-C₄)))
       (fun ε : ℝ ↦ ε ^ 2) := by

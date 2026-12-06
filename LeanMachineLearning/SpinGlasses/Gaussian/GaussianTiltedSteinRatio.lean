@@ -249,8 +249,6 @@ theorem stein_ratio_comp_log_fixed_spins
     (W := fun k ξ => cW k ⬝ᵥ ξ) (X := fun r ξ => cX r ⬝ᵥ ξ) (Y := fun m ξ => cY m ⬝ᵥ ξ)
     hgauss (i := ())
     (integral_dotProduct_pi_gaussianReal _)
-    (fun r => integral_dotProduct_pi_gaussianReal _)
-    (fun m => integral_dotProduct_pi_gaussianReal _)
     hFd hFb hFdb
     hZd (Real.exp_pos (-B)) hZb hZu hZdb
     (fun t _ => hG t) hGb' hGd'

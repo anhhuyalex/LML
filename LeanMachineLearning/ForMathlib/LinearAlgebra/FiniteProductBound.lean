@@ -43,26 +43,26 @@ theorem abs_apply_le_apply_abs {Ω S G : Type*} [Semiring S] [AddCommGroup G] [L
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
-/-- Jensen's square inequality for a normalized positive linear functional.
+/-- Jensen's square inequality for a positive linear functional of mass at most one
+(`L 1 ≤ 1`, for example a normalized or a sub-normalized average).
 Neither a measure nor finiteness of the underlying space is needed. -/
 theorem sq_apply_le_apply_sq {Ω : Type*} (L : (Ω → R) →ₗ[R] R)
     (hmono : ∀ f g : Ω → R, (∀ x, f x ≤ g x) → L f ≤ L g)
-    (h1 : L (fun _ => 1) = 1) (f : Ω → R) :
+    (h1 : L (fun _ => 1) ≤ 1) (f : Ω → R) :
     (L f) ^ 2 ≤ L (fun x => f x ^ 2) := by
-  have hc (c : R) : L (fun _ => c) = c := by
+  have hc (c : R) : L (fun _ => c) = c * L (fun _ => 1) := by
     calc
       _ = L (c • (fun _ => (1 : R))) := by congr 1; funext x; simp
       _ = c * L (fun _ => 1) := L.map_smul c _
-      _ = c := by rw [h1, mul_one]
   have hp := hmono (fun _ => 0) (fun x => (f x - L f) ^ 2) (fun _ => sq_nonneg _)
   have he : (fun x => (f x - L f) ^ 2) =
       (fun x => f x ^ 2) + (-2 * L f) • f + (fun _ => (L f) ^ 2) := by
     funext x
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     ring
-  rw [hc 0, he, map_add, map_add, map_smul, hc] at hp
-  change 0 ≤ L (fun x => f x ^ 2) + (-2 * L f) * L f + (L f) ^ 2 at hp
-  nlinarith only [hp]
+  rw [hc 0, zero_mul, he, map_add, map_add, map_smul, hc] at hp
+  change 0 ≤ L (fun x => f x ^ 2) + (-2 * L f) * L f + (L f) ^ 2 * L (fun _ => 1) at hp
+  nlinarith only [hp, mul_le_mul_of_nonneg_left h1 (sq_nonneg (L f))]
 
 /-- **Cauchy-Schwarz for a positive linear functional:** `L(f g)² ≤ L(f²) L(g²)`, over any
 linearly ordered field. Neither a measure nor normalization is needed. -/

@@ -1355,24 +1355,6 @@ theorem integral_perceptron_overlap_pow_le (D : ℝ) :
   simp only [integral_const, probReal_univ, one_smul]
   rfl
 
-/-- Elementary factorial domination `(k : ℝ)^k ≤ k! * e^k`. -/
-private lemma nat_pow_self_le_factorial_mul_exp (k : ℕ) :
-    (k : ℝ) ^ k ≤ (Nat.factorial k : ℝ) * (Real.exp 1) ^ k := by
-  have h := Real.pow_le_factorial_mul_exp (Nat.cast_nonneg k) k
-  have he : Real.exp (k : ℝ) = (Real.exp 1) ^ k := by
-    rw [← Real.exp_nat_mul, mul_one]
-  rwa [he] at h
-
-/-- Real exponential power series `HasSum (fun k => x^k / k!) (exp x)`. -/
-private lemma hasSum_pow_div_factorial_real (x : ℝ) :
-    HasSum (fun k : ℕ => x ^ k / (Nat.factorial k : ℝ)) (Real.exp x) := by
-  have hsum : Summable (fun k : ℕ => x ^ k / (Nat.factorial k : ℝ)) :=
-    Real.summable_pow_div_factorial x
-  have heq : Real.exp x = ∑' k : ℕ, x ^ k / (Nat.factorial k : ℝ) := by
-    rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
-  rw [heq]
-  exact hsum.hasSum
-
 /-- **Exponential square-moment corollary of Theorem 2.5.1 (addition beyond Section 2.5):**
 Given `D ∈ ℝ`, there exists `K ≥ 0` (the constant of Theorem 2.5.1) such that whenever `u` satisfies
 (2.7), `(M / (N + 1)) * K ≤ 1`, `(q, r)` solves (2.68), `s ∈ [0, 1]`, and `0 ≤ c ≤ 1 / 200`
@@ -1443,7 +1425,8 @@ theorem integral_interpolating_exp_overlap_sub_sq_le (D : ℝ) :
   have hS_le (m : ℕ) (τ : Fin 2 → Fin (N + 1) → ℤˣ) :
       ∑ k ∈ Finset.range m, term k τ ≤ Real.exp (c * L * d_pair τ) :=
     sum_le_hasSum (Finset.range m) (fun k _ => hterm_nn k τ)
-      (hasSum_pow_div_factorial_real (c * L * d_pair τ))
+      (by simpa [Real.exp_eq_exp_ℝ] using
+        NormedSpace.expSeries_div_hasSum_exp (c * L * d_pair τ))
   have hexp_le_M (τ : Fin 2 → Fin (N + 1) → ℤˣ) :
       Real.exp (c * L * d_pair τ) ≤ M_exp := by
     refine Real.exp_le_exp.2 ?_
@@ -1537,7 +1520,8 @@ theorem integral_interpolating_exp_overlap_sub_sq_le (D : ℝ) :
         field_simp
       rw [h1, mul_pow]
     rw [div_mul_eq_mul_div, hL_cancel]
-    have hkk := nat_pow_self_le_factorial_mul_exp k
+    have hkk : (k : ℝ) ^ k ≤ (Nat.factorial k : ℝ) * Real.exp 1 ^ k := by
+      simpa [← Real.exp_nat_mul] using Real.pow_le_factorial_mul_exp (Nat.cast_nonneg k) k
     have h64ce : 64 * c * Real.exp 1 ≤ 7 / 8 := by
       have he3 : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
       nlinarith [hc.1, hc.2, Real.exp_pos 1]
@@ -1612,7 +1596,10 @@ theorem integral_interpolating_exp_overlap_sub_sq_le (D : ℝ) :
         refine ae_of_all _ fun τ => ?_
         rw [Real.norm_of_nonneg (Finset.sum_nonneg fun k _ => hterm_nn k _)]
         exact (hS_le m τ).trans (hexp_le_M τ)
-      · exact (hasSum_pow_div_factorial_real (c * L * d_pair τ)).tendsto_sum_nat
+      · exact (by simpa [Real.exp_eq_exp_ℝ] using
+          NormedSpace.expSeries_div_hasSum_exp (c * L * d_pair τ) :
+          HasSum (fun k : ℕ => (c * L * d_pair τ) ^ k / (Nat.factorial k : ℝ))
+            (Real.exp (c * L * d_pair τ))).tendsto_sum_nat
   exact le_of_tendsto htendsto (Eventually.of_forall hpartial_le)
 
 end SpinGlasses

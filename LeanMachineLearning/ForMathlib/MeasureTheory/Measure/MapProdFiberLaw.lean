@@ -60,12 +60,23 @@ namespace ProbabilityTheory
 variable {α β γ Ω : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
   [MeasurableSpace Ω]
 
-/-- A function of `(a, b)` whose law in `b` is the same probability measure `lam` for a.e. `a` is
-independent of `a` under `A ⊗ B`, and has law `lam`. -/
+/-- If the fibre laws `B.map (F (a, ·))` equal `lam` for `A`-a.e. `a`, with `A` and `B` probability
+measures, then `lam` is a probability measure. -/
+theorem isProbabilityMeasure_of_ae_map_eq (A : Measure α) (B : Measure β) [IsProbabilityMeasure A]
+    [IsProbabilityMeasure B] {lam : Measure γ} {F : α × β → γ}
+    (h : ∀ᵐ a ∂A, B.map (fun b => F (a, b)) = lam) : IsProbabilityMeasure lam := by
+  obtain ⟨a, ha⟩ := h.exists
+  rw [← ha]
+  infer_instance
+
+/-- A function of `(a, b)` whose law in `b` is the same measure `lam` for a.e. `a` is
+independent of `a` under `A ⊗ B`, and has law `lam`. (`lam` is then automatically a probability
+measure, `isProbabilityMeasure_of_ae_map_eq`.) -/
 theorem indepFun_fst_of_ae_map_eq (A : Measure α) (B : Measure β) [IsProbabilityMeasure A]
-    [IsProbabilityMeasure B] {lam : Measure γ} [IsProbabilityMeasure lam] {F : α × β → γ}
+    [IsProbabilityMeasure B] {lam : Measure γ} {F : α × β → γ}
     (hF : Measurable F) (h : ∀ᵐ a ∂A, B.map (fun b => F (a, b)) = lam) :
     IndepFun (fun w : α × β => w.1) F (A.prod B) ∧ (A.prod B).map F = lam := by
+  have := isProbabilityMeasure_of_ae_map_eq A B h
   have hpair := Measure.map_prod_fst_eq_prod A B hF h
   have hmap : (A.prod B).map F = lam := by
     have : (A.prod B).map F = ((A.prod B).map (fun w => (w.1, F w))).map Prod.snd := by
@@ -78,13 +89,17 @@ theorem indepFun_fst_of_ae_map_eq (A : Measure α) (B : Measure β) [IsProbabili
 
 /-- **Transport along a measure preserving map.**  If `e : Ω → α × β` carries `P` to `A ⊗ B` and
 `b ↦ F (a, b)` has the law `lam` for a.e. `a`, then `F ∘ e` has law `lam` under `P` and is
-independent of the first component of `e`. -/
-theorem indepFun_fst_comp_of_measurePreserving {P : Measure Ω} [IsProbabilityMeasure P]
+independent of the first component of `e`. (`P` and `lam` are then automatically probability
+measures.) -/
+theorem indepFun_fst_comp_of_measurePreserving {P : Measure Ω}
     {A : Measure α} {B : Measure β} [IsProbabilityMeasure A] [IsProbabilityMeasure B]
-    {lam : Measure γ} [IsProbabilityMeasure lam] {e : Ω → α × β}
+    {lam : Measure γ} {e : Ω → α × β}
     (he : MeasurePreserving e P (A.prod B)) {F : α × β → γ} (hF : Measurable F)
     (h : ∀ᵐ a ∂A, B.map (fun b => F (a, b)) = lam) :
     IndepFun (fun ω => (e ω).1) (fun ω => F (e ω)) P ∧ P.map (fun ω => F (e ω)) = lam := by
+  have : IsProbabilityMeasure (P.map e) := by rw [he.map_eq]; infer_instance
+  have : IsProbabilityMeasure P := Measure.isProbabilityMeasure_of_map he.measurable.aemeasurable
+  have := isProbabilityMeasure_of_ae_map_eq A B h
   obtain ⟨hind, hlaw⟩ := indepFun_fst_of_ae_map_eq A B hF h
   have h1 : AEMeasurable (fun ω => (e ω).1) P := (measurable_fst.comp he.measurable).aemeasurable
   have h2 : AEMeasurable (fun ω => F (e ω)) P := (hF.comp he.measurable).aemeasurable

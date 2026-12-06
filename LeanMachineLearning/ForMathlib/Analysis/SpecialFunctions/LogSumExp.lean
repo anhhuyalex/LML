@@ -41,15 +41,20 @@ theorem abs_log_sum_exp_sub_le_of_forall (h u v : α → ℝ) {M : ℝ} (hM : �
     (MeasureTheory.ae_of_all _ fun a => by simpa using hM a)
   simpa using this
 
+omit [Nonempty α] in
 /-- **`log ∑ₐ exp (· + h)` is 1-Lipschitz** for the `ℓ¹` norm:
-`|log ∑ₐ exp (uₐ + hₐ) - log ∑ₐ exp (vₐ + hₐ)| ≤ ∑ₐ |uₐ - vₐ|`. -/
+`|log ∑ₐ exp (uₐ + hₐ) - log ∑ₐ exp (vₐ + hₐ)| ≤ ∑ₐ |uₐ - vₐ|`. For an empty `α` both sides
+are `0`. -/
 theorem abs_log_sum_exp_sub_le (h u v : α → ℝ) :
     |Real.log (∑ a, Real.exp (u a + h a)) - Real.log (∑ a, Real.exp (v a + h a))| ≤
-      ∑ a, |u a - v a| :=
-  abs_log_sum_exp_sub_le_of_forall h u v fun a => Finset.single_le_sum
+      ∑ a, |u a - v a| := by
+  cases isEmpty_or_nonempty α
+  · simp
+  exact abs_log_sum_exp_sub_le_of_forall h u v fun a => Finset.single_le_sum
     (f := fun b => |u b - v b|) (fun _ _ => abs_nonneg _) (Finset.mem_univ a)
 
-/-- `|log ∑ₐ exp (wₐ + hₐ)| ≤ |log ∑ₐ exp hₐ| + ∑ₐ |wₐ|`. -/
+omit [Nonempty α] in
+/-- `|log ∑ₐ exp (wₐ + hₐ)| ≤ |log ∑ₐ exp hₐ| + ∑ₐ |wₐ|`, for any finite `α`. -/
 theorem abs_log_sum_exp_le (h w : α → ℝ) :
     |Real.log (∑ a, Real.exp (w a + h a))| ≤ |Real.log (∑ a, Real.exp (h a))| + ∑ a, |w a| := by
   have h₁ := abs_log_sum_exp_sub_le h w (fun _ => 0)
@@ -87,12 +92,15 @@ theorem measurable_log_sum_exp {H : Ω → α → ℝ}
     Measurable fun ω => Real.log (∑ a, Real.exp (β * H ω a)) :=
   (Finset.measurable_sum _ fun a _ => ((hmeas a).const_mul β).exp).log
 
+omit [Nonempty α] in
 /-- An integrable envelope for a finite random energy gives an integrable log-partition
 function. The envelope may depend on the environment, for example through a Gaussian field. -/
 theorem integrable_log_sum_exp_of_abs_le [IsFiniteMeasure μ] {E : Ω → α → ℝ}
     (hE : ∀ a, AEMeasurable (fun ω => E ω a) μ) {B : Ω → ℝ} (hB : Integrable B μ)
     (hb : ∀ᵐ ω ∂μ, ∀ a, |E ω a| ≤ B ω) :
     Integrable (fun ω => Real.log (∑ a, Real.exp (E ω a))) μ := by
+  cases isEmpty_or_nonempty α
+  · simp
   refine ((integrable_const (Real.log (Fintype.card α))).add hB).mono'
     (Finset.aemeasurable_fun_sum _ fun a _ => (hE a).exp).log.aestronglyMeasurable ?_
   filter_upwards [hb] with ω hω

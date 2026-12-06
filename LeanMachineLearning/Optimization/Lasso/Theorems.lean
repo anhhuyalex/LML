@@ -167,12 +167,12 @@ At `μ = 0`, `z(0) = 0 * x(0) = 0`.
 private lemma positive_lasso_minimizer_eq_zero_of_small_mu
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
     (x : EuclideanSpace ℝ ι)
-    (hdata : ProblemData M r lambda)
+    (hM_psd : IsPositiveSemidefinite M)
     (hμ_pos : 0 < μ)
     (hμ_small : μ < 1 / max ‖(WithLp.equiv ∞ _).symm (fun i => r i - lambda)‖ 1)
     (hx_min : IsPositiveLassoMinimizer M r lambda μ x) : x = 0 := by
-  rcases (pos_lasso_is_lcp M r lambda μ x hdata.psd.symm hdata.psd).mp hx_min with ⟨v, hv⟩
-  exact ((lcp_eq_iff_of_small_mu M r lambda μ hdata.psd hμ_pos hμ_small x v).mp hv).1
+  rcases (pos_lasso_is_lcp M r lambda μ x hM_psd).mp hx_min with ⟨v, hv⟩
+  exact ((lcp_eq_iff_of_small_mu M r lambda μ hM_psd hμ_pos hμ_small x v).mp hv).1
 
 lemma scaled_path_zero_near_zero
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
@@ -198,7 +198,7 @@ lemma scaled_path_zero_near_zero
       have hpos : 0 < 1 / denom := div_pos (by norm_num) h_denom_pos
       have hμ_small : μ < 1 / denom := by linarith
       have hx_zero := positive_lasso_minimizer_eq_zero_of_small_mu
-        M r lambda μ (x_lasso μ) hdata hμ_pos hμ_small hx_min
+        M r lambda μ (x_lasso μ) hdata.psd hμ_pos hμ_small hx_min
       -- Therefore scaledPrimalPath x_lasso μ = μ • x_lasso(μ) = μ • 0 = 0
       dsimp [scaledPrimalPath]
       rw [hx_zero, smul_zero]
@@ -436,12 +436,12 @@ to the `parametricLcpQ` LCP. This corresponds to setting `w = μ v` where `v` is
 lemma exists_parametric_lcp_solution_for_positive_lasso
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda μ : ℝ)
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (hdata : ProblemData M r lambda)
+    (hM_psd : IsPositiveSemidefinite M)
     (hμ : 0 < μ)
     (hx_lasso : IsPositiveLassoMinimizer M r lambda μ (x_lasso μ)) :
     ∃ w : EuclideanSpace ℝ ι, isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) w := by
   -- Step 1: pos_lasso_is_lcp turns the positive Lasso minimizer into a standard LCP solution
-  rcases ((pos_lasso_is_lcp M r lambda μ (x_lasso μ) hdata.psd.symm hdata.psd).mp hx_lasso) with
+  rcases ((pos_lasso_is_lcp M r lambda μ (x_lasso μ) hM_psd).mp hx_lasso) with
     ⟨v, hv_eq, hv_nonneg, hx_nonneg, hvx_zero⟩
   -- Step 2: scale the dual variable by μ to obtain the parametric LCP witness
   use μ • v
@@ -525,13 +525,13 @@ theorem exists_dual_certificate_for_positive_path
       ParametricLCPDualRegular M Mdagger r lambda w ∧
         ∀ μ, 0 ≤ μ →
           isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) (w μ) := by
-  rcases exists_psd_range_inverse M hdata.psd.symm hdata.psd with ⟨Mdagger, hinverse⟩
+  rcases exists_psd_range_inverse M hdata.psd with ⟨Mdagger, hinverse⟩
   use Mdagger
   -- Construct w piecewise using Classical.choose
   have hw_pos : ∀ μ > 0, ∃ w, isParametricLCP M r lambda μ (scaledPrimalPath x_lasso μ) w :=
     fun μ hμ =>
       exists_parametric_lcp_solution_for_positive_lasso
-        M r lambda μ x_lasso hdata hμ (hx_lasso μ hμ)
+        M r lambda μ x_lasso hdata.psd hμ (hx_lasso μ hμ)
   have hw_zero : ∃ w, isParametricLCP M r lambda 0 (scaledPrimalPath x_lasso 0) w :=
     exists_parametric_lcp_solution_at_zero M r lambda x_lasso
   let w : ℝ → EuclideanSpace ℝ ι := fun μ =>
@@ -3047,7 +3047,9 @@ lemma signed_average_eq_split_positive_average
   ring
 
 /--
-Section 5.1.2: reduction of dynamics in the `u ∘ v` case to the `u ∘ u` case.
+Section 5.1.2: reduction of dynamics in the `u ∘ v` case to the `u ∘ u` case. Only the symmetry of
+`M` is used (no positive semidefiniteness, span condition or sign of `λ`), and the reduction holds
+for every `ε`, not only `ε > 0`.
 
 Informal proof reference: `docs/Lasso.md`, Section 5.1.2.  The positive
 trajectory is explicitly `τ ↦ signedToPositiveWeights (wᵋ(2τ))`.
@@ -3065,15 +3067,14 @@ initialization identity is the pointwise algebraic computation `signedToPositive
 -/
 lemma dln_dynamics_reduction
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
-    (hdata : ProblemData M r lambda)
+    (hM : M.IsSymm)
     (β γ : EuclideanSpace ℝ ι)
     (w : ℝ → ℝ → WithLp 2 (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) :
-    ∀ ε > 0, dlnGradientFlow M r lambda ε β γ (w ε) →
+    ∀ ε, dlnGradientFlow M r lambda ε β γ (w ε) →
       posDlnGradientFlow (augmentedMatrix M) (augmentedVector r) lambda ε
         (signedToPositiveInitialization β γ)
         (fun τ => signedToPositiveWeights ((w ε) (2 * τ))) := by
-  have hM : M.IsSymm := hdata.psd.symm
-  intro ε _hε hw
+  intro ε hw
   refine ⟨?_, ?_, ?_⟩
   · -- init
     have h0 := hw.init
@@ -3163,41 +3164,6 @@ theorem signedZDownward_def (x_lasso : ℝ → EuclideanSpace ℝ ι) (μ : ℝ)
         (1 + u) *
           (max 0 (-deriv (fun u' => max (u' * x_lasso u' i) 0) u) +
             max 0 (-deriv (fun u' => max (-(u' * x_lasso u' i)) 0) u)) := rfl
-
-/--
-If `f : ℝ → ℝ` is absolutely continuous on `[a,b]`, then `max 0 (-deriv f)` is interval
-integrable on `[a,b]`. General scalar-valued reusable version of the algebraic identity
-`max 0 (-x) = (|x| - x)/2` combined with `AbsolutelyContinuousOnInterval.intervalIntegrable_deriv`;
-deduplicates the argument used privately (and only for `x ↦ u' * x_lasso u' i`) in
-`Bounds/Delta.lean`'s `max_zero_neg_deriv_intervalIntegrable`.
--/
-lemma intervalIntegrable_max_zero_neg_deriv_of_ac
-    {f : ℝ → ℝ} {a b : ℝ} (hf : AbsolutelyContinuousOnInterval f a b) :
-    IntervalIntegrable (fun u => max 0 (-deriv f u)) volume a b := by
-  have h_int_deriv : IntervalIntegrable (deriv f) volume a b :=
-    AbsolutelyContinuousOnInterval.intervalIntegrable_deriv hf
-  have h_eq : (fun u => max 0 (-deriv f u)) = fun u => (|deriv f u| - deriv f u) / 2 := by
-    funext u
-    rcases le_total 0 (deriv f u) with hu | hu
-    · rw [abs_of_nonneg hu, max_eq_left (neg_nonpos.mpr hu)]; ring
-    · rw [abs_of_nonpos hu, max_eq_right (neg_nonneg.mpr hu)]; ring
-  rw [h_eq]
-  exact (h_int_deriv.abs.sub h_int_deriv).div_const 2
-
-/--
-A coordinate projection of an absolutely continuous `EuclideanSpace`-valued curve is
-absolutely continuous, since coordinate projection is `1`-Lipschitz. Reusable version of the
-coordinate-projection step used (inline, once per coordinate) throughout `Bounds/Delta.lean`,
-via the public composition lemma `LipschitzWith.comp_absolutelyContinuousOnInterval`.
--/
-lemma absolutelyContinuousOnInterval_apply
-    {n : Type*} [Fintype n] {F : ℝ → EuclideanSpace ℝ n} {a b : ℝ}
-    (hF : AbsolutelyContinuousOnInterval F a b) (j : n) :
-    AbsolutelyContinuousOnInterval (fun u => F u j) a b := by
-  have h_lip : LipschitzWith 1 (fun x : EuclideanSpace ℝ n => x j) :=
-    LipschitzWith.of_dist_le_mul (fun x y => by
-      simpa [dist_eq_norm] using PiLp.norm_apply_le (x - y) j)
-  exact h_lip.comp_absolutelyContinuousOnInterval hF
 
 /--
 The Eq. (2.3) deviation from monotonicity of the signed path equals the Eq. (3.6)
@@ -3382,7 +3348,7 @@ theorem lasso_connection_approx
     (signed_initialization_nondegenerate_iff β γ).mpr hβγ
   have hu_aug : ∀ ε > 0, posDlnGradientFlow (augmentedMatrix M) (augmentedVector r) lambda ε
       (signedToPositiveInitialization β γ) (u_pos ε) :=
-    fun ε hε => dln_dynamics_reduction M r lambda hdata β γ w ε hε (hw ε hε)
+    fun ε hε => dln_dynamics_reduction M r lambda hdata.psd.symm β γ w ε (hw ε hε)
   have hy_pos : ∀ μ > 0,
       IsPositiveLassoMinimizer (augmentedMatrix M) (augmentedVector r) lambda μ (y μ) :=
     fun μ hμ => lasso_minimizer_to_augmented_positive_minimizer M r lambda μ (x_lasso μ)
@@ -3485,7 +3451,7 @@ theorem lasso_connection_monotone
     (signed_initialization_nondegenerate_iff β γ).mpr hβγ
   have hu_aug : ∀ ε > 0, posDlnGradientFlow (augmentedMatrix M) (augmentedVector r) lambda ε
       (signedToPositiveInitialization β γ) (u_pos ε) :=
-    fun ε hε => dln_dynamics_reduction M r lambda hdata β γ w ε hε (hw ε hε)
+    fun ε hε => dln_dynamics_reduction M r lambda hdata.psd.symm β γ w ε (hw ε hε)
   have hy_pos : ∀ μ > 0,
       IsPositiveLassoMinimizer (augmentedMatrix M) (augmentedVector r) lambda μ (y μ) :=
     fun μ hμ => lasso_minimizer_to_augmented_positive_minimizer M r lambda μ (x_lasso μ)

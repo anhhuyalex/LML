@@ -296,7 +296,7 @@ theorem measure_sampleVariance_sandwich_le (hm : 0 < m) (hmn : m ≤ n) (hmn₀ 
   -- the conditional Chebyshev bound for the residual trace form
   set P : (Fin m → Fin n₀ → ℝ) → Matrix (Fin n₀) (Fin n₀) ℝ :=
     fun a => gramProjector (Matrix.of a)ᵀ with hP
-  have hPs : ∀ a, IsStarProjection (P a) := fun a => isOrthogonalProjection_gramProjector_all _
+  have hPs : ∀ a, IsStarProjection (P a) := fun a => isOrthogonalProjection_gramProjector _
   have hPm : Measurable P := measurable_gramProjector (Φ := fun a => (Matrix.of a)ᵀ) (by fun_prop)
   set Bf : Matrix (Fin n) (Fin n₀) ℝ × (Fin m → Fin n₀ → ℝ) → Matrix (Fin n) (Fin n) ℝ :=
     fun y => ((Matrix.of y.2 * y.1ᵀ)ᵀ * ((Matrix.of y.2 * y.1ᵀ) * (Matrix.of y.2 * y.1ᵀ)ᵀ)⁻¹) *
@@ -523,7 +523,7 @@ theorem tendsto_measure_design_trace_inv_deviation {mm n0 : ℕ → ℕ} {γ : �
   rw [hc] at h7d
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h7d
     (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
-  exact measure_preimage_transpose_le (mm k) (n0 k)
+  exact measure_preimage_transpose_le _ _
     {W | ε ≤ |((Matrix.of W)ᵀ * Matrix.of W)⁻¹.trace - (γ - 1)⁻¹|}
 
 
@@ -805,7 +805,7 @@ theorem measure_sampleBias_sandwich_le (hm : 0 < m) (hmn : m ≤ n) (hmn₀ : m 
   -- the conditional Chebyshev bounds
   set P : (Fin m → Fin n₀ → ℝ) → Matrix (Fin n₀) (Fin n₀) ℝ :=
     fun a => gramProjector (Matrix.of a)ᵀ with hP
-  have hPs : ∀ a, IsStarProjection (P a) := fun a => isOrthogonalProjection_gramProjector_all _
+  have hPs : ∀ a, IsStarProjection (P a) := fun a => isOrthogonalProjection_gramProjector _
   have hPm : Measurable P := measurable_gramProjector (Φ := fun a => (Matrix.of a)ᵀ) (by fun_prop)
   set bf : Matrix (Fin n) (Fin n₀) ℝ × (Fin m → Fin n₀ → ℝ) → Fin n → ℝ :=
     fun y => ((Matrix.of y.2 * y.1ᵀ)ᵀ * ((Matrix.of y.2 * y.1ᵀ) * (Matrix.of y.2 * y.1ᵀ)ᵀ)⁻¹) *ᵥ
@@ -891,7 +891,7 @@ theorem measure_sampleBias_sandwich_le (hm : 0 < m) (hmn : m ≤ n) (hmn₀ : m 
   have hsr : ∀ x : (Fin m → Fin n₀ → ℝ) × (Fin n → Fin n₀ → ℝ),
       IsUnit (Matrix.of x.1 * (Matrix.of x.1)ᵀ).det →
       (Matrix.of x.1 *ᵥ θ) ⬝ᵥ (((Matrix.of x.1 * (Matrix.of x.1)ᵀ)⁻¹) *ᵥ (Matrix.of x.1 *ᵥ θ)) =
-        r - dd x.1 := fun x hX => design_quadForm_inv_eq _ hX θ
+        r - dd x.1 := fun x _ => design_quadForm_inv_eq _ θ
   have hdd0 : ∀ a, 0 ≤ dd a := fun a => by
     simp only [hdd]; rw [← star_trivial ((1 - gramProjector (Matrix.of a)ᵀ) *ᵥ θ)]
     exact dotProduct_star_self_nonneg _
@@ -1118,7 +1118,7 @@ theorem tendsto_measure_sampleBias_deviation_transposed {mm nn n0 : ℕ → ℕ}
           (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)|}) atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h7e
       (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
-    exact measure_preimage_transpose_le (mm k) (n0 k)
+    exact measure_preimage_transpose_le _ _
       {S | t ≤ |((1 - gramProjector (Matrix.of S)) *ᵥ θ k) ⬝ᵥ
         ((1 - gramProjector (Matrix.of S)) *ᵥ θ k) - (1 - (mm k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)|}
   have hb2 : Tendsto (fun k => ENNReal.ofReal
@@ -1133,7 +1133,7 @@ theorem tendsto_measure_sampleBias_deviation_transposed {mm nn n0 : ℕ → ℕ}
     field_simp
   have hb4 : Tendsto (fun k => ENNReal.ofReal
       (60 / (t ^ 4 * ((nn k - mm k + 1 : ℕ) : ℝ) ^ 2))) atTop (𝓝 0) :=
-    ENNReal.tendsto_ofReal_div_mul_sq hνtop 60 (by positivity : 0 < t ^ 4)
+    ENNReal.tendsto_ofReal_div_mul_sq hνtop 60 (t ^ 4)
   have h1t : 0 < 1 - t := by linarith
   have hc6 : Tendsto (fun k => ENNReal.ofReal (2 * (n0 k : ℝ) *
       ((θ k ⬝ᵥ θ k) / (((nn k - mm k + 1 : ℕ) : ℝ) * (1 - t))) ^ 2 / t ^ 2)) atTop (𝓝 0) := by
@@ -1230,7 +1230,7 @@ theorem tendsto_measure_sampleVariance_deviation {mm nn n0 : ℕ → ℕ} {γ δ
     (fun k y => Var k (y.1, fun j i => y.2 i j)) (fun k y => by rw [hVar]; rfl) hε
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
     (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
-  exact measure_prod_preimage_transpose_le _ (n0 k) (nn k)
+  exact measure_prod_preimage_transpose_le _ _ _
     {y | ε ≤ |Var k (y.1, fun j i => y.2 i j) - ((γ - 1)⁻¹ + (δ - 1)⁻¹)|}
 
 /-- **Bias in the sample-bottleneck regime, in probability (Milestone 7g).** With `S_k ∈
@@ -1261,7 +1261,7 @@ theorem tendsto_measure_sampleBias_deviation {mm nn n0 : ℕ → ℕ} {γ δ r :
     (fun k y => Rb k (y.1, fun j i => y.2 i j)) (fun k y => by rw [hRb]; rfl) hε
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
     (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
-  exact measure_prod_preimage_transpose_le _ (n0 k) (nn k)
+  exact measure_prod_preimage_transpose_le _ _ _
     {y | ε ≤ |Rb k (y.1, fun j i => y.2 i j) - (1 - γ⁻¹) * (δ / (δ - 1)) * r|}
 
 end LinearRegression.DoubleDescent

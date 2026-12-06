@@ -1789,8 +1789,8 @@ $T_a(x)=\max(\min(x,e^a),e^{-a})$. A random variable $X$ is \emph{sub-Gaussian w
         ProbabilityTheory.HasSubgaussianMGF.integral_pow_abs_le}
   \leanok
 Let $X$ be sub-Gaussian with parameter $c$ (on an arbitrary measure space; no further measurability assumption). Then for every $t\in\mathbb R$, $e^{t|X|}$ is integrable and $\mathbb E[e^{t|X|}]\le2e^{ct^2/2}$; $X$ and
-$\cosh X$ are integrable, $\mathbb E[2\cosh X]\le2e^{c/2}$ and $\mathbb E[e^{X}]\le e^{c/2}$. Moreover for every $k\in\mathbb N$ and $w\ge0$,
-$|X|^k$ is integrable and $w^k\,\mathbb E|X|^k\le 2\,k!\,e^{cw^2/2}$.
+$\cosh X$ are integrable, $\mathbb E[2\cosh X]\le2e^{c/2}$ and $\mathbb E[e^{X}]\le e^{c/2}$. Moreover for every $k\in\mathbb N$ and $w\in\mathbb R$,
+$|X|^k$ is integrable and $w^k\,\mathbb E|X|^k\le 2\,k!\,e^{cw^2/2}$ (for $w<0$ apply the case $|w|$, since $w^k\le|w|^k$).
 \end{lemma}
 
 \begin{proof}
@@ -2255,7 +2255,7 @@ reindexing theorem for infinite product measures (both sides agree on cylinders)
 \end{proof}
 
 \begin{lemma}[Dot-product Gram matrices and the positive semidefinite cone]\label{lem:sg:gram-psd}
-  \lean{Matrix.posSemidef_of_const_mul_dotProduct, Matrix.isClosed_setOf_posSemidef,
+  \lean{Matrix.posSemidef_of_const_mul_dotProduct, isClosed_setOfPred_posSemidef,
         Matrix.PosSemidef.sum_mul_mul_nonneg}
   \leanok
 For vectors $v_l\in\mathbb R^\kappa$ and $c\ge0$ the matrix $(c\,v_l\cdot v_{l'})_{l,l'}$ is positive semidefinite (it is $c\,VV^\top$ for the matrix $V$ with rows $v_l$); in particular the overlap matrix
@@ -2841,7 +2841,7 @@ Deviations are listed in Remark~\ref{rem:sg:dovbysh-sudakov-deviation}.
         Matrix.posSemidef_symm,
         Matrix.posSemidef_comp}
   \leanok
-Let $A:\mathbb N\to\mathbb N\to\mathbb R$ be such that every finite principal submatrix is positive semidefinite. The lower triangular array $L=\operatorname{cholInf}(A)$, defined row by row, satisfies $\sum_{j<K}L_{l,j}L_{l',j}=A_{l,l'}$ for $K>\max(l,l')$, and every entry $L_{l,k}$ is a measurable function of $A$. If $f:\mathbb N\to\mathbb N$ is any map, the array $(A_{f(l),f(l')})$ again has positive semidefinite finite principal submatrices.
+Let $A:\mathbb N\to\mathbb N\to\mathbb R$ be such that every finite principal submatrix is positive semidefinite. The lower triangular array $L=\operatorname{cholInf}(A)$, defined row by row, satisfies $\sum_{j<K}L_{l,j}L_{l',j}=A_{l,l'}$ for $K>\min(l,l')$ (row $l$ of $L$ vanishes beyond $l$), and every entry $L_{l,k}$ is a measurable function of $A$. If $f:\mathbb N\to\mathbb N$ is any map, the array $(A_{f(l),f(l')})$ again has positive semidefinite finite principal submatrices.
 \end{lemma}
 
 \begin{proof}
@@ -3844,7 +3844,7 @@ Part~(a) is the finiteness of $\{0,1\}^{n\times n}$ and the bound $\sum_j\mathbf
 \begin{lemma}[Gaussian marks are independent of the counts and masses; fixed-index Gaussian inputs for integration by parts]\label{lem:sg:pd-gibbs-inputs}
   \lean{SpinGlasses.indepFun_poissonBlocks_snd_marks,
         SpinGlasses.map_poissonBlock_split,
-        SpinGlasses.isGaussianProcess_pi_gaussianReal,
+        ProbabilityTheory.isGaussianProcess_pi_gaussianReal,
         SpinGlasses.exists_bound_index_overlap_observable,
         SpinGlasses.exists_bound_index_overlap_ibp_observable}
   \leanok
@@ -4172,10 +4172,10 @@ These are the ingredients of Theorem~\ref{thm:sg:pd-gg-ranked}, stated separatel
 
 \begin{lemma}[A replica block with all indices equal is a power sum]\label{lem:sg:pd-power-sum-bridge}
   \lean{tsum_prod_pi_all_eq,
-        summable_pow_of_nonneg}
+        Summable.pow}
   \leanok
   \uses{thm:sg:pd-gg-ranked}
-Let $w:A\to[0,\infty)$ be summable and let $I$ be a finite nonempty replica set. Then $\sum_{\sigma:I\to A}\prod_{i\in I}w_{\sigma_i}\,\mathbf 1\{\sigma_i=\sigma_j\ \forall i,j\}=\sum_{a}w_a^{|I|}$. Every power $\sum_aw_a^n$, $n\ge1$, converges (no normalization is needed). With $I=\{1,2\}$ this is the diagonal identity $\sum_{a,b}w_aw_b\mathbf 1\{a=b\}=\sum_aw_a^2$ behind Equation~(2.34). The finite-block version, of which this is the one-block case, and its overlap-indicator interpretation are proved in Lemma~\ref{lem:sg:pd-partition-bridge}.
+Let $w:A\to[0,\infty)$ be summable and let $I$ be a finite nonempty replica set. Then $\sum_{\sigma:I\to A}\prod_{i\in I}w_{\sigma_i}\,\mathbf 1\{\sigma_i=\sigma_j\ \forall i,j\}=\sum_{a}w_a^{|I|}$. Every power $\sum_aw_a^n$, $n\ge1$, converges (no normalization is needed). In Lean both statements hold for any summable real $w$, without the sign condition $w\ge0$, since a summable real family is absolutely summable. With $I=\{1,2\}$ this is the diagonal identity $\sum_{a,b}w_aw_b\mathbf 1\{a=b\}=\sum_aw_a^2$ behind Equation~(2.34). The finite-block version, of which this is the one-block case, and its overlap-indicator interpretation are proved in Lemma~\ref{lem:sg:pd-partition-bridge}.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -4385,10 +4385,10 @@ Push the almost sure environment statement of Lemma~\ref{lem:sg:pd-split-env} th
 \end{proof}
 
 \begin{lemma}[Fubini for independent random variables]\label{lem:sg:pd-fubini}
-  \lean{SpinGlasses.IndepFun.integral_comp_prod,
-        SpinGlasses.IndepFun.integrable_comp_prod_iff}
+  \lean{ProbabilityTheory.IndepFun.integral_comp_prod,
+        ProbabilityTheory.IndepFun.integrable_comp_prod_iff}
   \leanok
-  Let $Z,G$ be independent measurable random variables on a probability space $(\Omega,P)$ and let $H$ be a function of the pair, which may couple the two arguments. Then $H(Z,G)$ is integrable on $P$ if and only if $H$ is integrable on the product $P_Z\otimes P_G$ of the laws, and in that case $\int H(Z,G)\,dP=\int\!\int H(z,g)\,dP_G(g)\,dP_Z(z)$.
+  Let $Z,G$ be independent measurable random variables on a probability space $(\Omega,P)$ and let $H$ be a function of the pair, which may couple the two arguments. Then $H(Z,G)$ is integrable on $P$ if and only if $H$ is integrable on the product $P_Z\otimes P_G$ of the laws, and in that case $\int H(Z,G)\,dP=\int\!\int H(z,g)\,dP_G(g)\,dP_Z(z)$. In Lean $H$ may take values in any real Banach space, $Z,G$ need only be almost everywhere measurable, and $P$ may be any finite measure.
 \end{lemma}
 
 \begin{proof}
@@ -4443,7 +4443,7 @@ Realize the tilted process by applying $(u,g)\mapsto(u,(e^{t(g-t\zeta/2)},g-t\ze
         prod_ite_mul_eval}
   \leanok
   \uses{lem:sg:pd-conditional-ibp, lem:sg:pd-ibp-product}
-  (a) For any nonempty, positive, summable environment and any real $t$, a normalized tilted Gibbs average of a bounded observable (including the extra-replica one over $\operatorname{Option}(J)$) is bounded by the same constant, and the Gaussian IBP correction over $\operatorname{Option}(J)$ is integrable on the product of the environment law and the Gaussian-array law. (b) For normalized weights $w\ge0$ with $\sum w=1$ and $|\Phi|\le M$, $|\sum_\sigma\prod_jw_{\sigma_j}\Phi(\sigma)\chi(\sigma_{j_0})|\le M\sum_aw_a|\chi(a)|$; the one-coordinate marginal is $\sum_\sigma\prod_jw_{\sigma_j}\chi(\sigma_{j_0})=\sum_aw_a\chi(a)$; an unused extra replica sums out. (c) The IBP overlap correction is $t$ times the difference of the old-replica sum and $|J|$ times the new-replica indicator; at $t=0$ it vanishes.
+  (a) For any nonempty, positive, summable environment and any real $t$, a normalized tilted Gibbs average of a bounded observable (including the extra-replica one over $\operatorname{Option}(J)$) is bounded by the same constant, and the Gaussian IBP correction over $\operatorname{Option}(J)$ is integrable on the product of the environment law and the Gaussian-array law. (b) For normalized weights $w\ge0$ with $\sum w=1$ and $|\Phi|\le M$, $|\sum_\sigma\prod_jw_{\sigma_j}\Phi(\sigma)\chi(\sigma_{j_0})|\le M\sum_aw_a|\chi(a)|$; the one-coordinate marginal is $\sum_\sigma\prod_jw_{\sigma_j}\chi(\sigma_{j_0})=\sum_aw_a\chi(a)$; an unused extra replica sums out. In Lean the last two identities need only $\sum w=1$ and summability of $w$ and $w\chi$, not $w\ge0$ or $\chi\ge0$. (c) The IBP overlap correction is $t$ times the difference of the old-replica sum and $|J|$ times the new-replica indicator; at $t=0$ it vanishes.
 \end{lemma}
 
 \begin{proof}
@@ -4452,18 +4452,19 @@ Realize the tilted process by applying $(u,g)\mapsto(u,(e^{t(g-t\zeta/2)},g-t\ze
 \end{proof}
 
 \begin{lemma}[Gaussian-field inputs for integration by parts over a doubly indexed array]\label{lem:sg:pd-gaussian-array}
-  \lean{SpinGlasses.isGaussianProcess_of_iIndepFun_gaussianReal,
-        SpinGlasses.IsGaussianProcess.sum_elim_scaled,
-        SpinGlasses.integral_gaussianReal_coordinate,
-        SpinGlasses.integral_gaussianReal_coordinate_sq,
-        SpinGlasses.integral_gaussianReal_sub_const_sq,
-        SpinGlasses.integral_gaussianReal_coordinate_mul_scaled,
+  \lean{ProbabilityTheory.isGaussianProcess_of_iIndepFun,
+        ProbabilityTheory.isGaussianProcess_of_iIndepFun_gaussianReal,
+        ProbabilityTheory.IsGaussianProcess.sum_elim_scaled,
+        ProbabilityTheory.integral_gaussianReal_coordinate,
+        ProbabilityTheory.integral_gaussianReal_coordinate_sq,
+        ProbabilityTheory.integral_gaussianReal_sub_const_sq,
+        ProbabilityTheory.integral_gaussianReal_coordinate_mul_scaled,
         SpinGlasses.gaussian_inputs_infinitePi_active,
         SpinGlasses.integral_gibbs_replica_average_gaussian_active,
         ProbabilityTheory.hasLaw_eval_infinitePi_infinitePi}
   \leanok
   \uses{thm:sg:lemma12}
-  (a) A family of independent standard Gaussian variables is a centered Gaussian process, and so is the pair (family, $t$ times the family). Each variable has mean $0$ and second moment $1$, and $\mathbb E(X-c)^2=1+c^2$. The covariance of $X_a$ and $tX_b$ is $t\mathbf1\{a=b\}$. (b) The $(n,l)$ coordinate of an infinite product of infinite products of $N(0,1)$ has law $N(0,1)$, and distinct coordinates are independent. (c) Countable Gaussian integration by parts (Theorem~\ref{thm:sg:lemma12}) therefore applies to any countable set $\alpha$ embedded injectively into $\mathbb N\times\mathbb N$ by $\iota$, with deterministic positive summable weights $G$ and the field $x_a=g_{\iota(a)}$, $y_a=tx_a$, covariance $t\mathbf1\{a=b\}$, and any bounded observable.
+  (a) A family of independent standard Gaussian variables is a centered Gaussian process, and so is the pair (family, $t$ times the family). Each variable has mean $0$ and second moment $1$, and $\mathbb E(X-c)^2=1+c^2$. The covariance of $X_a$ and $tX_b$ is $t\mathbf1\{a=b\}$. In Lean the first claim holds for independent variables with arbitrary Gaussian laws and values in any finite-dimensional real Banach space (\texttt{isGaussianProcess\_of\_iIndepFun}). (b) The $(n,l)$ coordinate of an infinite product of infinite products of $N(0,1)$ has law $N(0,1)$, and distinct coordinates are independent. (c) Countable Gaussian integration by parts (Theorem~\ref{thm:sg:lemma12}) therefore applies to any countable set $\alpha$ embedded injectively into $\mathbb N\times\mathbb N$ by $\iota$, with deterministic positive summable weights $G$ and the field $x_a=g_{\iota(a)}$, $y_a=tx_a$, covariance $t\mathbf1\{a=b\}$, and any bounded observable.
 \end{lemma}
 
 \begin{proof}
@@ -5847,7 +5848,7 @@ Elementary.
 
 \begin{lemma}[Gaussian series and bilinear forms]\label{lem:sg:gaussian-support}
   \lean{ProbabilityTheory.integral_comp_eval_infinitePi,
-        SpinGlasses.integral_gaussianReal_coordinate_scaled_mul_scaled,
+        ProbabilityTheory.integral_gaussianReal_coordinate_scaled_mul_scaled,
         ProbabilityTheory.tsum_eLpNorm_coord_ne_top,
         ProbabilityTheory.dotProduct_mulVec_eq_sum_vecMulVec}
   \leanok

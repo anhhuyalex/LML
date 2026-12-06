@@ -56,11 +56,9 @@ theorem shcherbinaTirozzi_rsParameters_bounds {u : ℝ → ℝ} (hu : ConcaveOn 
   intro Z V W r rBar
   have hum : Measurable u := hu1.continuous.measurable
   have hVD : ∀ y, |V y| ≤ D := fun y => abs_integral_mul_exp_comp_add_div_le hD
-    (integrable_exp_comp_add_gaussianReal hum hu0 y c)
   have hWD : ∀ y, |W y| ≤ D₂ + D ^ 2 := fun y =>
     abs_integral_mul_exp_comp_add_div_le (f := fun x => deriv (deriv u) x + deriv u x ^ 2)
       (abs_deriv_deriv_add_sq_deriv_le hD hD₂)
-      (integrable_exp_comp_add_gaussianReal hum hu0 y c)
   refine ⟨mul_nonneg hα (integral_nonneg fun _ => sq_nonneg _),
     mul_le_mul_of_nonneg_left ?_ hα, mul_le_mul_of_nonneg_left
       (integral_deriv_two_add_sq_div_le_integral_sq_div (μ := gaussianReal 0 1) hu hu1 hu2
@@ -148,10 +146,11 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le_of_rsParameters (
 /-- **Talagrand, Proposition 3.2.4**, for the model with `N + 1` spins at the choice (3.69) of
 the parameters, `ρ` and `q` being the quenched self-overlap and overlap. With
 `a = 2 κ + r - r̄ > 0`, the differences `ρ - (1 / a + (r + h²) / a²)` and `q - (r + h²) / a²`
-are the increments of `ν_t (ε²)` and `ν_t (⟨ε⟩²)` from `t = 0` to `t = 1`. -/
+are the increments of `ν_t (ε²)` and `ν_t (⟨ε⟩²)` from `t = 0` to `t = 1`. No growth bound
+`-D (1 + |x|) ≤ u x` is assumed: the bound on `u'` already gives one. -/
 theorem shcherbinaTirozzi_overlaps_sub_decoupled {N M : ℕ} {κ h D D₂ : ℝ} (hκ : 0 < κ)
     (hM : M ≤ 10 * (N + 1)) {u : ℝ → ℝ} (huc : ConcaveOn ℝ Set.univ u)
-    (hu0 : ∀ x, u x ≤ 0) (hgrow : ∀ x, -D * (1 + |x|) ≤ u x) (hu1 : Differentiable ℝ u)
+    (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u)
     (hu2 : Differentiable ℝ (deriv u)) (hD : ∀ x, |deriv u x| ≤ D)
     (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) :
     let P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
@@ -191,7 +190,8 @@ theorem shcherbinaTirozzi_overlaps_sub_decoupled {N M : ℕ} {κ h D D₂ : ℝ}
     linarith
   -- the quenched second moment is finite
   have hint : Integrable (fun d => ∫ σ, ‖σ‖ ^ 2 ∂(G d)) P := by
-    obtain ⟨K, hK0, hK⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ |h| D hκ
+    obtain ⟨D', -, hgrow⟩ := exists_ge_neg_mul_one_add_abs_of_abs_deriv_le hu1 hD
+    obtain ⟨K, hK0, hK⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ |h| D' hκ
     have hrad := (integral_shcherbinaTirozzi_radius_pow_le (N := N + 1) (M := M) hM
       (k := 1) (by omega)).1
     simp only [pow_one] at hrad

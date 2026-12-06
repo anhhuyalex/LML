@@ -17,7 +17,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 /-!
 # Series over a finite power of a countable set
 
-For a finite index type `J` and a family of summable nonnegative functions `f j : α → ℝ`, the
+For a finite index type `J` and a family of summable functions `f j : α → ℝ`, the
 product `σ ↦ ∏ j, f j (σ j)` is summable over `J → α` (`summable_prod_pi`).  Combined with
 Tannery's theorem this gives dominated convergence for averages of an observable `Ψ` against the
 `J`-fold product of weights `w i : α → ℝ` that converge pointwise and are dominated by a summable
@@ -60,37 +60,40 @@ theorem summable_subtype_guard_iff {β M : Type*} [AddCommMonoid M] [Topological
   rw [← heq]
   exact summable_subtype_iff_indicator (s := {x | p x}) (f := f)
 
-/-- A finite product of summable nonnegative functions is summable over the product space:
-`∑_{σ : J → α} ∏ⱼ f j (σ j) < ∞`. -/
-theorem summable_prod_pi {f : J → α → ℝ} (hf0 : ∀ j a, 0 ≤ f j a) (hf : ∀ j, Summable (f j)) :
-    Summable fun σ : J → α => ∏ j, f j (σ j) := by
-  classical
-  refine summable_of_sum_le (c := ∏ j, ∑' a, f j a)
-    (fun σ => Finset.prod_nonneg fun j _ => hf0 j (σ j)) fun T => ?_
-  have hT : T ⊆ Fintype.piFinset fun j => T.image fun σ => σ j := by
-    intro σ hσ
-    rw [Fintype.mem_piFinset]
-    exact fun j => Finset.mem_image_of_mem _ hσ
-  calc ∑ σ ∈ T, ∏ j, f j (σ j)
-      ≤ ∑ σ ∈ Fintype.piFinset fun j => T.image fun σ => σ j, ∏ j, f j (σ j) :=
-        Finset.sum_le_sum_of_subset_of_nonneg hT fun σ _ _ =>
-          Finset.prod_nonneg fun j _ => hf0 j (σ j)
-    _ = ∏ j, ∑ a ∈ T.image fun σ => σ j, f j a := (Finset.prod_univ_sum _ _).symm
-    _ ≤ ∏ j, ∑' a, f j a :=
-        Finset.prod_le_prod₀ (fun j _ => Finset.sum_nonneg fun a _ => hf0 j a)
-          (fun j _ => (hf j).sum_le_tsum _ fun a _ => hf0 j a)
-
 /-- Summability of the product family `σ ↦ ∏ⱼ f j (σ j)` in a complete normed commutative ring,
 from summability of the norms of the factors. -/
 theorem summable_prod_pi_of_summable_norm {R : Type*} [NormedCommRing R] [NormOneClass R]
     [CompleteSpace R] {f : J → α → R} (hf : ∀ j, Summable fun a => ‖f j a‖) :
     Summable fun σ : J → α => ∏ j, f j (σ j) := by
-  have h := summable_prod_pi (f := fun j a => ‖f j a‖) (fun _ _ => norm_nonneg _) hf
+  classical
+  have h : Summable fun σ : J → α => ∏ j, ‖f j (σ j)‖ := by
+    refine summable_of_sum_le (c := ∏ j, ∑' a, ‖f j a‖)
+      (fun σ => Finset.prod_nonneg fun j _ => norm_nonneg _) fun T => ?_
+    have hT : T ⊆ Fintype.piFinset fun j => T.image fun σ => σ j := by
+      intro σ hσ
+      rw [Fintype.mem_piFinset]
+      exact fun j => Finset.mem_image_of_mem _ hσ
+    calc ∑ σ ∈ T, ∏ j, ‖f j (σ j)‖
+        ≤ ∑ σ ∈ Fintype.piFinset fun j => T.image fun σ => σ j, ∏ j, ‖f j (σ j)‖ :=
+          Finset.sum_le_sum_of_subset_of_nonneg hT fun σ _ _ =>
+            Finset.prod_nonneg fun j _ => norm_nonneg _
+      _ = ∏ j, ∑ a ∈ T.image fun σ => σ j, ‖f j a‖ :=
+          (Finset.prod_univ_sum _ fun j a => ‖f j a‖).symm
+      _ ≤ ∏ j, ∑' a, ‖f j a‖ :=
+          Finset.prod_le_prod₀ (fun j _ => Finset.sum_nonneg fun a _ => norm_nonneg _)
+            (fun j _ => (hf j).sum_le_tsum _ fun a _ => norm_nonneg _)
   exact Summable.of_norm_bounded h fun σ => Finset.norm_prod_le _ _
+
+/-- A finite product of summable real functions is summable over the product space:
+`∑_{σ : J → α} ∏ⱼ f j (σ j)` converges. No sign condition is needed, since a summable real family
+is absolutely summable. -/
+theorem summable_prod_pi {f : J → α → ℝ} (hf : ∀ j, Summable (f j)) :
+    Summable fun σ : J → α => ∏ j, f j (σ j) :=
+  summable_prod_pi_of_summable_norm fun j => by simpa only [Real.norm_eq_abs] using (hf j).abs
 
 /-- A countable product of summable series over a finite coordinate set, in any Hausdorff
 topological commutative semiring with continuous multiplication, provided the product family is
-summable (automatic for nonnegative reals, `summable_prod_pi`, and for absolutely summable
+summable (automatic for real factors, `summable_prod_pi`, and for absolutely summable
 factors in a complete normed ring, `summable_prod_pi_of_summable_norm`). This is the
 infinite-series counterpart of `Finset.prod_univ_sum`. -/
 theorem tsum_prod_pi_of_summable {R : Type*} [CommSemiring R] [TopologicalSpace R]
@@ -120,31 +123,28 @@ theorem tsum_prod_pi_of_summable {R : Type*} [CommSemiring R] [TopologicalSpace 
   ext s
   exact (Finset.prod_univ_sum (fun _ : J => s) (fun j a => f j a)).symm
 
-/-- A countable product of nonnegative summable series over a finite coordinate set.
+/-- A countable product of summable real series over a finite coordinate set (no sign condition).
 This is the infinite-series counterpart of `Finset.prod_univ_sum`. -/
-theorem tsum_prod_pi {f : J → α → ℝ} (hf0 : ∀ j a, 0 ≤ f j a)
-    (hf : ∀ j, Summable (f j)) :
+theorem tsum_prod_pi {f : J → α → ℝ} (hf : ∀ j, Summable (f j)) :
     (∑' σ : J → α, ∏ j, f j (σ j)) = ∏ j, ∑' a, f j a :=
-  tsum_prod_pi_of_summable (summable_prod_pi hf0 hf) hf
+  tsum_prod_pi_of_summable (summable_prod_pi hf) hf
 
-/-- For a nonnegative summable family, every positive power is summable: the terms are
-bounded by the total sum, so `w a ^ (k + 1) ≤ w a * (∑' b, w b) ^ k`. -/
-theorem summable_pow_of_nonneg {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a)
-    (hws : Summable w) {n : ℕ} (hn : 0 < n) : Summable (fun a => w a ^ n) := by
+/-- Every positive power of a summable real family is summable (no sign condition): the terms
+are bounded by `∑' |w|`, so `|w a| ^ (k + 1) ≤ |w a| * (∑' b, |w b|) ^ k`. -/
+theorem Summable.pow {w : α → ℝ} (hws : Summable w) {n : ℕ} (hn : 0 < n) :
+    Summable (fun a => w a ^ n) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  refine Summable.of_nonneg_of_le (fun a => pow_nonneg (hw0 a) _) (fun a => ?_)
-    (hws.mul_right ((∑' b, w b) ^ k))
-  calc
-    w a ^ (k + 1) = w a * w a ^ k := by ring
-    _ ≤ w a * (∑' b, w b) ^ k :=
-      mul_le_mul_of_nonneg_left
-        (pow_le_pow_left₀ (hw0 a) (hws.le_tsum a fun j _ => hw0 j) k) (hw0 a)
+  have habs := hws.abs
+  refine Summable.of_norm_bounded (habs.mul_right ((∑' b, |w b|) ^ k)) fun a => ?_
+  rw [Real.norm_eq_abs, abs_pow, pow_succ']
+  exact mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ (abs_nonneg _) (habs.le_tsum a fun j _ => abs_nonneg _) k) (abs_nonneg _)
 
 /-- Replica assignments constant on the fibers of a surjective block map are precisely
 assignments of one label per block. The resulting series is a product of power sums. -/
 theorem tsum_prod_pi_fiber_eq {I K : Type*} [Fintype I] [Fintype K]
     (b : I → K) (hb : Function.Surjective b) [DecidableEq K] [DecidableEq α]
-    {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a) (hws : Summable w) :
+    {w : α → ℝ} (hws : Summable w) :
     (∑' σ : I → α, (∏ i, w (σ i)) *
       (if ∀ i j, b i = b j → σ i = σ j then 1 else 0)) =
       ∏ m : K, ∑' a, w a ^ Fintype.card {i : I // b i = m} := by
@@ -184,7 +184,7 @@ theorem tsum_prod_pi_fiber_eq {I K : Type*} [Fintype I] [Fintype K]
   rw [hguard, ← e.tsum_eq (fun σ : {σ : I → α // ∀ i j,
     b i = b j → σ i = σ j} => ∏ i, w (σ.1 i))]
   have hf (m : K) : Summable (fun a => w a ^ Fintype.card {i : I // b i = m}) :=
-    summable_pow_of_nonneg hw0 hws
+    hws.pow
       (Fintype.card_pos_iff.mpr (let ⟨i, hi⟩ := hb m; ⟨⟨i, hi⟩⟩))
   calc
     (∑' τ : K → α, ∏ i, w ((e τ).1 i)) =
@@ -196,18 +196,18 @@ theorem tsum_prod_pi_fiber_eq {I K : Type*} [Fintype I] [Fintype K]
       congr 1
       funext m
       simp only [Finset.prod_const, Finset.card_univ]
-    _ = _ := tsum_prod_pi (fun m a => pow_nonneg (hw0 a) _) hf
+    _ = _ := tsum_prod_pi hf
 
 /-- For a nonempty finite replica block, imposing equality of all sampled
 indices turns its Gibbs series into a power sum. This is the one-block case of
 `tsum_prod_pi_fiber_eq`. -/
 theorem tsum_prod_pi_all_eq {I : Type*} [Fintype I] [Nonempty I]
-    [DecidableEq α] {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a) (hws : Summable w) :
+    [DecidableEq α] {w : α → ℝ} (hws : Summable w) :
     (∑' σ : I → α, (∏ i, w (σ i)) *
       (if (∀ i j, σ i = σ j) then (1 : ℝ) else 0)) =
       ∑' a, w a ^ Fintype.card I := by
   simpa using tsum_prod_pi_fiber_eq (fun _ : I => ()) (fun _ => ⟨Classical.arbitrary I, rfl⟩)
-    hw0 hws
+    hws
 
 /-- Reindex a finite tuple of elements of a subset as a tuple of elements of the ambient
 set satisfying the coordinatewise membership guard (for values in any topological additive
@@ -266,21 +266,18 @@ theorem prod_ite_mul_eval {M : Type*} [CommMonoid M] [DecidableEq J] (a b : α �
   simp
 
 /-- A normalized product weight has the expected one-coordinate marginal at the replica
-`j₀` (so the replica set is nonempty). -/
+`j₀` (so the replica set is nonempty). No sign conditions on `w` or `χ` are needed. -/
 theorem tsum_prod_pi_mul_eval {w χ : α → ℝ}
-    (hw0 : ∀ a, 0 ≤ w a) (hws : Summable w) (hw : ∑' a, w a = 1)
-    (hχ0 : ∀ a, 0 ≤ χ a) (hχ : Summable fun a => w a * χ a) (j₀ : J) :
+    (hws : Summable w) (hw : ∑' a, w a = 1)
+    (hχ : Summable fun a => w a * χ a) (j₀ : J) :
     (∑' σ : J → α, (∏ j, w (σ j)) * χ (σ j₀)) = ∑' a, w a * χ a := by
   classical
   have hprod := tsum_prod_pi (J := J)
     (f := fun j a => if j = j₀ then w a * χ a else w a)
-  have hf0 : ∀ j a, 0 ≤ (if j = j₀ then w a * χ a else w a) := by
-    intro j a
-    split_ifs <;> [exact mul_nonneg (hw0 a) (hχ0 a); exact hw0 a]
   have hf : ∀ j, Summable (fun a => if j = j₀ then w a * χ a else w a) := by
     intro j
     split_ifs <;> assumption
-  have hp := hprod hf0 hf
+  have hp := hprod hf
   convert hp using 1
   · exact tsum_congr fun σ => (prod_ite_mul_eval w χ σ j₀).symm
   · simp_rw [show ∀ j, (∑' a, if j = j₀ then w a * χ a else w a) =
@@ -290,7 +287,7 @@ theorem tsum_prod_pi_mul_eval {w χ : α → ℝ}
 
 /-- Summing out a fresh independent replica leaves a normalized replica average unchanged.
 The extra coordinate is indexed by `none`, while the existing replicas use `some`. -/
-theorem tsum_prod_option_some {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a)
+theorem tsum_prod_option_some {w : α → ℝ}
     (hws : Summable w) (hw : ∑' a, w a = 1)
     (Φ : (J → α) → ℝ)
     (hΦ : Summable fun σ : J → α => (∏ j, w (σ j)) * Φ σ) :
@@ -302,7 +299,7 @@ theorem tsum_prod_option_some {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a)
     hΦ.abs.congr (fun σ => (Real.norm_eq_abs _).symm)
   have hs : Summable (fun p : α × (J → α) => w p.1 * F p.2) :=
     summable_mul_of_summable_norm
-      (by simpa only [Real.norm_eq_abs, abs_of_nonneg (hw0 _)] using hws) hFnorm
+      (by simpa only [Real.norm_eq_abs] using hws.abs) hFnorm
   have hfactor : ∀ τ : Option J → α,
       (∏ o, w (τ o)) * Φ (fun j => τ (some j)) =
         w (τ none) * ((∏ j, w (τ (some j))) * Φ (fun j => τ (some j))) := by
@@ -346,7 +343,6 @@ theorem summable_prod_pi_mul_abs_eval {B χ : α → ℝ}
     Summable fun σ : J → α => (∏ j, B (σ j)) * |Φ σ * χ (σ j₀)| := by
   classical
   have h := summable_prod_pi (J := J) (f := fun j a => if j = j₀ then B a * |χ a| else B a)
-    (fun j a => by split_ifs <;> [exact mul_nonneg (hB0 a) (abs_nonneg _); exact hB0 a])
     (fun j => by split_ifs <;> assumption)
   refine (h.mul_left M).of_nonneg_of_le (fun σ => ?_) fun σ => ?_
   · exact mul_nonneg (Finset.prod_nonneg fun j _ => hB0 _) (abs_nonneg _)
@@ -379,7 +375,7 @@ theorem norm_tsum_prod_pi_smul_le_bound {E : Type*} [SeminormedAddCommGroup E]
     (hw : ∑' a, w a = 1) {Ψ : (J → α) → E} {M : ℝ}
     (hΨ : ∀ σ, ‖Ψ σ‖ ≤ M) :
     ‖∑' σ : J → α, (∏ j, w (σ j)) • Ψ σ‖ ≤ M := by
-  have hbase := summable_prod_pi (J := J) (f := fun _ => w) (fun _ a => hw0 a) (fun _ => hws)
+  have hbase := summable_prod_pi (J := J) (f := fun _ => w) (fun _ => hws)
   have hn : ∀ σ : J → α, ‖(∏ j, w (σ j)) • Ψ σ‖ ≤ M * ∏ j, w (σ j) := fun σ => by
     rw [norm_smul, Real.norm_of_nonneg (Finset.prod_nonneg fun j _ => hw0 _), mul_comm]
     exact mul_le_mul_of_nonneg_right (hΨ σ) (Finset.prod_nonneg fun j _ => hw0 _)
@@ -389,8 +385,7 @@ theorem norm_tsum_prod_pi_smul_le_bound {E : Type*} [SeminormedAddCommGroup E]
       ≤ ∑' σ : J → α, ‖(∏ j, w (σ j)) • Ψ σ‖ := norm_tsum_le_tsum_norm hs
     _ ≤ ∑' σ : J → α, M * ∏ j, w (σ j) := hs.tsum_le_tsum hn (hbase.mul_left M)
     _ = M := by
-      rw [tsum_mul_left, tsum_prod_pi (J := J) (f := fun _ => w)
-        (fun _ a => hw0 a) (fun _ => hws)]
+      rw [tsum_mul_left, tsum_prod_pi (J := J) (f := fun _ => w) (fun _ => hws)]
       simp [hw]
 
 /-- A bounded function of finitely many independent samples has its original bound
@@ -417,7 +412,7 @@ theorem abs_tsum_prod_pi_mul_eval_le
   have hs0 : Summable fun σ : J → α => (∏ j, w (σ j)) * |χ (σ j₀)| := by
     simpa using summable_prod_pi_mul_abs_eval hw0 hws hχ j₀ (Φ := fun _ => (1 : ℝ)) (M := 1)
       fun _ => by simp
-  have hbase := tsum_prod_pi_mul_eval hw0 hws hw (fun a => abs_nonneg _) hχ j₀
+  have hbase := tsum_prod_pi_mul_eval hws hw hχ j₀
   have hle : ∑' σ : J → α, (∏ j, w (σ j)) * |Φ σ * χ (σ j₀)| ≤
       ∑' σ : J → α, M * ((∏ j, w (σ j)) * |χ (σ j₀)|) := by
     refine hs.tsum_le_tsum (fun σ => ?_) (hs0.mul_left M)

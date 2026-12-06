@@ -48,14 +48,20 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
 
-/-- **Hölder's inequality for the moment-generating function:** for `a, b > 0` with `a + b = 1`,
+/-- **Hölder's inequality for the moment-generating function:** for `a, b ≥ 0` with `a + b = 1`,
 `mgf X μ (a s + b t) ≤ (mgf X μ s) ^ a * (mgf X μ t) ^ b` when both exponential moments are
-finite. -/
+finite. (The endpoint cases `a = 0` and `b = 0` are equalities.) -/
 theorem mgf_add_le_rpow_mul_rpow {a b s t : ℝ}
-    (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
     (hs : Integrable (fun ω => Real.exp (s * X ω)) μ)
     (ht : Integrable (fun ω => Real.exp (t * X ω)) μ) :
     mgf X μ (a * s + b * t) ≤ mgf X μ s ^ a * mgf X μ t ^ b := by
+  rcases ha.eq_or_lt with rfl | ha
+  · obtain rfl : b = 1 := by linarith
+    simp
+  rcases hb.eq_or_lt with rfl | hb
+  · obtain rfl : a = 1 := by linarith
+    simp
   have h := integral_exp_add_le_rpow_mul_rpow ha hb hab hs ht
   simp only [mgf, add_mul, mul_assoc]
   exact h

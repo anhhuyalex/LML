@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Finset.ProdSubtype
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairFeedback
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTTermIMultiplicity
@@ -127,8 +126,8 @@ theorem sk_cavity_fresh_pair_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β�
   have hp (H : J → ℝ) : (∏ j : base, H j) = ∏ j ∈ base, H j :=
     Finset.prod_coe_sort base H
   have hpe (u : base) (H : J → ℝ) :
-      (∏ j ∈ (Finset.univ : Finset base).erase u, H j) = ∏ j ∈ base.erase (u : J), H j :=
-    Finset.prod_univ_erase_subtype base u H
+      (∏ j ∈ (Finset.univ : Finset base).erase u, H j) = ∏ j ∈ base.erase (u : J), H j := by
+    rw [Finset.univ_eq_attach]; exact Finset.prod_erase_attach H u
   let Uf : J → (Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ) → ℝ :=
     fun j σ => U j (fun r => σ (e r))
   let Um : J → (Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ) → ℝ :=

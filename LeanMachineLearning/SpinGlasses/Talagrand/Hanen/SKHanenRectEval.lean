@@ -278,17 +278,18 @@ theorem sk_hanen_full_pairings_gaussian_data (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
         rw [inv_pow]
         field_simp
 
-/-- A family of statements indexed by a finite type, each holding for some positive constant and
-monotone in the constant, holds for one common positive constant. -/
+/-- A family of statements indexed by a finite type, each holding for some constant and monotone
+in the constant, holds for one common positive constant (`1 + ∑ |C x|`). -/
 theorem exists_pos_forall_of_finite {X : Type*} [Finite X] (Q : X → ℝ → Prop)
-    (hmono : ∀ x C C', C ≤ C' → Q x C → Q x C') (hex : ∀ x, ∃ C : ℝ, 0 < C ∧ Q x C) :
+    (hmono : ∀ x C C', C ≤ C' → Q x C → Q x C') (hex : ∀ x, ∃ C : ℝ, Q x C) :
     ∃ K : ℝ, 0 < K ∧ ∀ x, Q x K := by
   have := Fintype.ofFinite X
-  choose C hC hQ using hex
-  have hs : 0 ≤ ∑ x, C x := Finset.sum_nonneg fun x _ => (hC x).le
-  refine ⟨1 + ∑ x, C x, by linarith, fun x => hmono x (C x) _ ?_ (hQ x)⟩
-  have := Finset.single_le_sum (f := C) (fun y _ => (hC y).le) (Finset.mem_univ x)
-  linarith
+  choose C hQ using hex
+  have hs : 0 ≤ ∑ x, |C x| := Finset.sum_nonneg fun x _ => abs_nonneg _
+  refine ⟨1 + ∑ x, |C x|, by linarith, fun x => hmono x (C x) _ ?_ (hQ x)⟩
+  have := Finset.single_le_sum (f := fun y => |C y|) (fun y _ => abs_nonneg _)
+    (Finset.mem_univ x)
+  linarith [le_abs_self (C x)]
 
 /-- The coupled cavity-path mean of a constant is the constant. -/
 theorem skCavityPathMean_one_const (N n : ℕ) (β q h c : ℝ) :
@@ -396,16 +397,16 @@ theorem sk_hanen_full_pairings_gaussian (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
       have h1 := hQ hxy hdisj β h q hfix hβ N
       dsimp only at h1
       exact h1.trans (div_le_div_of_nonneg_right hCC' (by positivity))
-    have hex : ∀ x, ∃ C : ℝ, 0 < C ∧ Q x C := by
+    have hex : ∀ x, ∃ C : ℝ, Q x C := by
       intro x
       by_cases hg : (∀ v, (x.2.2 v).1 ≠ (x.2.2 v).2) ∧
           (∀ u v : Fin (2 * m), u ≠ v →
             (x.2.2 u).1 ≠ (x.2.2 v).1 ∧ (x.2.2 u).1 ≠ (x.2.2 v).2 ∧
             (x.2.2 u).2 ≠ (x.2.2 v).1 ∧ (x.2.2 u).2 ≠ (x.2.2 v).2)
-      · obtain ⟨C, hC, hCb⟩ := sk_hanen_full_pairings_gaussian_data β₀ hβ₀ m n x.1 x.2.1 x.2.2
+      · obtain ⟨C, -, hCb⟩ := sk_hanen_full_pairings_gaussian_data β₀ hβ₀ m n x.1 x.2.1 x.2.2
           hg.1 hg.2 hn
-        exact ⟨C, hC, fun _ _ => hCb⟩
-      · exact ⟨1, one_pos, fun hxy hdisj => absurd ⟨hxy, hdisj⟩ hg⟩
+        exact ⟨C, fun _ _ => hCb⟩
+      · exact ⟨1, fun hxy hdisj => absurd ⟨hxy, hdisj⟩ hg⟩
     obtain ⟨K, hK, hKb⟩ := exists_pos_forall_of_finite Q hmono hex
     refine ⟨K, hK, ?_⟩
     intro β h q hfix hβ N P₀ P pairMap hxy hdisj

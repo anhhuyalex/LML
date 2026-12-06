@@ -185,7 +185,7 @@ theorem monotoneOn_compensated_functional
         Real.exp ((u₀ - 4 * κ * Real.cos s ^ 2) * A (σ 0) (σ 1))
           ∂(Measure.pi fun _ : Fin 2 =>
             Measure.count.tilted fun a => Real.cos s * X a ω + Real.sin s * Y a ω + h a) ∂P) _ t :=
-    fun t => hasDerivAt_integral_replica_trig_moving (R := Fin 2) hXm hYm hXY hX hY h0
+    fun t => hasDerivAt_integral_replica_trig_moving (R := Fin 2) hXY hX hY h0
       (fun a b => ∫ ω, Y a ω * Y b ω ∂P - ∫ ω, X a ω * X b ω ∂P) (fun _ _ => rfl) h
       (Φ := fun s σ => Real.exp ((u₀ - 4 * κ * Real.cos s ^ 2) * A (σ 0) (σ 1)))
       (Φ' := fun s σ => (8 * κ * Real.sin s * Real.cos s) *

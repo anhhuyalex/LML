@@ -98,6 +98,7 @@ theorem integrable_max (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
   exact ⟨by linarith [neg_abs_le (H ω a₀), (H ω).le_max a₀, hle a₀],
     Finset.sup'_le _ _ fun a _ => (le_abs_self _).trans (hle a)⟩
 
+omit [Nonempty α] in
 /-- The log-partition function of a random energy landscape with integrable coordinates is
 integrable at every inverse temperature `β`, using the integrable envelope `∑ a, |β| * |H ω a|`.
 No separate measurability hypothesis is needed. -/
@@ -111,17 +112,18 @@ theorem integrable_log_sum_exp [IsFiniteMeasure μ]
       Finset.single_le_sum (f := fun a => |β| * |H ω a|)
         (fun _ _ => mul_nonneg (abs_nonneg _) (abs_nonneg _)) (Finset.mem_univ a))
 
-variable [IsProbabilityMeasure μ]
-
 /-- **Smooth approximation, lower bound, in expectation:**
-`𝔼 max_a H a ≤ β⁻¹ 𝔼 log ∑ₐ exp (β H a)` for `β > 0`. -/
-theorem integral_max_le_inv_mul_integral_log_sum_exp (hβ : 0 < β)
+`𝔼 max_a H a ≤ β⁻¹ 𝔼 log ∑ₐ exp (β H a)` for `β > 0`. This is a pointwise comparison, so any
+finite measure works. -/
+theorem integral_max_le_inv_mul_integral_log_sum_exp [IsFiniteMeasure μ] (hβ : 0 < β)
     (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
     ∫ ω, (H ω).max ∂μ ≤ β⁻¹ * ∫ ω, Real.log (∑ a, Real.exp (β * H ω a)) ∂μ := by
   rw [← integral_const_mul]
   exact integral_mono (integrable_max hint)
     ((integrable_log_sum_exp (β := β) hint).const_mul _)
     fun ω => max_le_inv_mul_log_sum_exp hβ (H ω)
+
+variable [IsProbabilityMeasure μ]
 
 /-- **Smooth approximation, upper bound, in expectation:**
 `β⁻¹ 𝔼 log ∑ₐ exp (β H a) ≤ β⁻¹ log |α| + 𝔼 max_a H a` for `β > 0`. -/

@@ -25,25 +25,23 @@ namespace SpinGlasses
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- **A mean-zero part plus a bounded part.**  If the family of probability measures `Q ω` has
-integrable bounded-observable averages and `∫ A d(Q ω)` averages to zero, then the average of
-`A + c B` is at most `c M_B`, where `|B| ≤ M_B`. -/
+/-- **A mean-zero part plus a bounded part.**  Let `Q ω` be a family of probability measures and
+let `A`, `B` be integrable for every `Q ω`, with averages `ω ↦ ∫ A d(Q ω)`, `ω ↦ ∫ B d(Q ω)`
+integrable for `P`. If `∫ A d(Q ω)` averages to zero, then the average of `A + c B` is at most
+`c M_B`, where `|B| ≤ M_B`. -/
 theorem abs_integral_add_const_mul_le {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
     {P : Measure Ω} [IsProbabilityMeasure P] (Q : Ω → Measure X) [∀ ω, IsProbabilityMeasure (Q ω)]
-    (hI : ∀ G : X → ℝ, Measurable G → (∃ M, ∀ x, |G x| ≤ M) →
-      Integrable (fun ω => ∫ x, G x ∂(Q ω)) P)
-    {A B : X → ℝ} (hAm : Measurable A) (hBm : Measurable B) {MA MB : ℝ}
-    (hAb : ∀ x, |A x| ≤ MA) (hBb : ∀ x, |B x| ≤ MB) {c : ℝ} (hc : 0 ≤ c)
+    {A B : X → ℝ} (hA : ∀ ω, Integrable A (Q ω)) (hB : ∀ ω, Integrable B (Q ω))
+    (hAP : Integrable (fun ω => ∫ x, A x ∂(Q ω)) P)
+    (hBP : Integrable (fun ω => ∫ x, B x ∂(Q ω)) P) {MB : ℝ}
+    (hBb : ∀ x, |B x| ≤ MB) {c : ℝ} (hc : 0 ≤ c)
     (h0 : ∫ ω, ∫ x, A x ∂(Q ω) ∂P = 0) :
     |∫ ω, ∫ x, (A x + c * B x) ∂(Q ω) ∂P| ≤ c * MB := by
   have hint : ∀ ω, ∫ x, (A x + c * B x) ∂(Q ω) = ∫ x, A x ∂(Q ω) + c * ∫ x, B x ∂(Q ω) := by
     intro ω
-    rw [integral_add, integral_const_mul]
-    · exact integrable_of_measurable_bound hAm hAb
-    · exact (integrable_of_measurable_bound hBm hBb).const_mul c
+    rw [integral_add (hA ω) ((hB ω).const_mul c), integral_const_mul]
   simp_rw [hint]
-  rw [integral_add (hI A hAm ⟨MA, hAb⟩) ((hI B hBm ⟨MB, hBb⟩).const_mul c), h0, zero_add,
-    integral_const_mul]
+  rw [integral_add hAP (hBP.const_mul c), h0, zero_add, integral_const_mul]
   have hB : |∫ ω, ∫ x, B x ∂(Q ω) ∂P| ≤ MB := by
     have := norm_integral_le_of_norm_le_const (μ := P)
       (f := fun ω => ∫ x, B x ∂(Q ω)) (C := MB) (Filter.Eventually.of_forall fun ω => by
@@ -130,22 +128,31 @@ theorem abs_skVectorCavityAverage_zero_overlap_le {d N : ℕ} {Ω : Type*} [Meas
     rw [Fin.sum_univ_castSucc]
     ring
   simp_rw [hpt]
-  refine (abs_integral_add_const_mul_le (P := P) (fun ω => Measure.pi fun _ : Fin 2 =>
-    (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
-      (fun p => g p ω) (fun i => g' i ω) (fun w => Y w ω) 0)) ?_ ?_ ?_ (MA := (d + d) * (d + d))
-    (MB := d * (d + d)) ?_ ?_ hc0 ?_).trans ?_
-  · intro G hG hGb
-    exact integrable_integral_pi_tilted (ι := Fin 2) (P := P)
-      (μ := Measure.pi fun _ : Fin (N + 1) => μ) hEnm hprob (hG.comp measurable_snd)
-        (fun _ => hGb.choose_spec)
-  · exact (hΨm.comp hrestr).mul hWm
-  · exact hEm.mul hWm
-  · intro σ
+  have hAm := (hΨm.comp hrestr).mul hWm
+  have hBm := hEm.mul hWm
+  have hAb : ∀ σ : Fin 2 → Fin (N + 1) → α,
+      |(((N : ℝ) + 1)⁻¹ * ∑ i : Fin N, ξ (σ a i.castSucc) u * ξ (σ b i.castSucc) v - T) *
+        (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T)| ≤ (d + d) * (d + d) := by
+    intro σ
     rw [abs_mul]
     exact mul_le_mul (hΨb fun i j => σ i j.castSucc) (hWb σ) (abs_nonneg _) (add_nonneg hr hr)
-  · intro σ
+  have hBb : ∀ σ : Fin 2 → Fin (N + 1) → α,
+      |ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v *
+        (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T)| ≤ d * (d + d) := by
+    intro σ
     rw [abs_mul]
     exact mul_le_mul (hsp _ _ u v) (hWb σ) (abs_nonneg _) hr
+  refine (abs_integral_add_const_mul_le (P := P) (fun ω => Measure.pi fun _ : Fin 2 =>
+    (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
+      (fun p => g p ω) (fun i => g' i ω) (fun w => Y w ω) 0))
+    (fun _ => integrable_of_measurable_bound hAm hAb)
+    (fun _ => integrable_of_measurable_bound hBm hBb)
+    (integrable_integral_pi_tilted (ι := Fin 2) (P := P)
+      (μ := Measure.pi fun _ : Fin (N + 1) => μ) hEnm hprob (hAm.comp measurable_snd)
+        (fun _ => hAb))
+    (integrable_integral_pi_tilted (ι := Fin 2) (P := P)
+      (μ := Measure.pi fun _ : Fin (N + 1) => μ) hEnm hprob (hBm.comp measurable_snd)
+        (fun _ => hBb)) hBb hc0 ?_).trans ?_
   · exact hdec _ hΨm
   · rw [div_eq_inv_mul]
     nlinarith [hc0, sq_nonneg (d : ℝ)]

@@ -59,14 +59,25 @@ theorem strictConcaveOn_tanh_mul_add_sub_self {β h : ℝ} (hβ : 0 < β) (hh : 
     exact ((hasDerivAt_tanh_mul_add_sub_self β h x).deriv).symm
 
 
+/-- For `β ≤ 0` the residual `t ↦ tanh (β t + h) - t` is strictly decreasing on all of `ℝ`. -/
+theorem strictAnti_tanh_mul_add_sub_self_of_nonpos {β : ℝ} (hβ : β ≤ 0) (h : ℝ) :
+    StrictAnti (fun t => Real.tanh (β * t + h) - t) := fun a b hab => by
+  have : Real.tanh (β * b + h) ≤ Real.tanh (β * a + h) :=
+    strictMono_tanh.monotone (by nlinarith)
+  dsimp only
+  linarith
+
 section Root
 
 variable {β h m : ℝ}
 
-/-- The residual is positive strictly between `0` and a positive root. -/
-theorem tanh_mul_add_sub_self_pos_of_lt_of_root (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
+/-- The residual is positive strictly between `0` and a positive root (`h ≥ 0`, any `β`: for
+`β ≤ 0` the residual is strictly decreasing). -/
+theorem tanh_mul_add_sub_self_pos_of_lt_of_root (hh : 0 ≤ h) (hm : 0 < m)
     (hroot : Real.tanh (β * m + h) = m) {z : ℝ} (hz : 0 < z) (hzm : z < m) :
     0 < Real.tanh (β * z + h) - z := by
+  rcases le_or_gt β 0 with hβ | hβ
+  · simpa [hroot] using strictAnti_tanh_mul_add_sub_self_of_nonpos hβ h hzm
   have hc := strictConcaveOn_tanh_mul_add_sub_self hβ hh
   have hg0 : 0 ≤ Real.tanh h - 0 := by
     simpa using strictMono_tanh.monotone hh
@@ -79,10 +90,12 @@ theorem tanh_mul_add_sub_self_pos_of_lt_of_root (hβ : 0 < β) (hh : 0 ≤ h) (h
     mul_nonneg (by rw [sub_nonneg, div_le_one hm]; exact hzm.le) hg0
   linarith
 
-/-- The residual is negative to the right of a positive root. -/
-theorem tanh_mul_add_sub_self_neg_of_root_lt (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
+/-- The residual is negative to the right of a positive root (`h ≥ 0`, any `β`). -/
+theorem tanh_mul_add_sub_self_neg_of_root_lt (hh : 0 ≤ h) (hm : 0 < m)
     (hroot : Real.tanh (β * m + h) = m) {z : ℝ} (hmz : m < z) :
     Real.tanh (β * z + h) - z < 0 := by
+  rcases le_or_gt β 0 with hβ | hβ
+  · simpa [hroot] using strictAnti_tanh_mul_add_sub_self_of_nonpos hβ h hmz
   by_contra hcon
   rw [not_lt] at hcon
   have hz : 0 < z := hm.trans hmz
@@ -99,10 +112,15 @@ theorem tanh_mul_add_sub_self_neg_of_root_lt (hβ : 0 < β) (hh : 0 ≤ h) (hm :
   have h2 : 0 ≤ m / z * (Real.tanh (β * z + h) - z) := mul_nonneg (div_pos hm hz).le hcon
   linarith
 
-/-- The derivative of the residual is negative at a positive root, i.e. `β (1 - m²) < 1`. -/
-theorem mul_one_sub_tanh_sq_sub_one_neg_of_root (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
+/-- The derivative of the residual is negative at a positive root, i.e. `β (1 - m²) < 1`
+(`h ≥ 0`, any `β`: for `β ≤ 0` the left side is at most `-1`). -/
+theorem mul_one_sub_tanh_sq_sub_one_neg_of_root (hh : 0 ≤ h) (hm : 0 < m)
     (hroot : Real.tanh (β * m + h) = m) :
     β * (1 - Real.tanh (β * m + h) ^ 2) - 1 < 0 := by
+  rcases le_or_gt β 0 with hβ | hβ
+  · have h1 : 0 ≤ 1 - Real.tanh (β * m + h) ^ 2 := by
+      nlinarith [Real.tanh_lt_one (β * m + h), Real.neg_one_lt_tanh (β * m + h)]
+    nlinarith [mul_nonpos_of_nonpos_of_nonneg hβ h1]
   have hg0 : 0 ≤ Real.tanh h - 0 := by
     simpa using strictMono_tanh.monotone hh
   obtain ⟨c, hc, hcd⟩ := exists_hasDerivAt_eq_slope (fun t => Real.tanh (β * t + h) - t)
@@ -117,9 +135,15 @@ theorem mul_one_sub_tanh_sq_sub_one_neg_of_root (hβ : 0 < β) (hh : 0 ≤ h) (h
     (mem_Ici.2 hm.le) hc.2
   exact lt_of_lt_of_le this hle
 
-/-- With `h = 0`, a positive root of `m = tanh (β m)` forces `β > 1`. -/
-theorem one_lt_of_root_of_eq_zero (hβ : 0 < β) (hm : 0 < m)
+/-- With `h = 0`, a positive root of `m = tanh (β m)` forces `β > 1` (no sign assumption on
+`β`: for `β ≤ 0`, `tanh (β m) ≤ 0 < m`). -/
+theorem one_lt_of_root_of_eq_zero (hm : 0 < m)
     (hroot : Real.tanh (β * m) = m) : 1 < β := by
+  rcases le_or_gt β 0 with hβ | hβ
+  · have : Real.tanh (β * m) ≤ 0 := by
+      rw [← Real.tanh_zero]
+      exact strictMono_tanh.monotone (by nlinarith)
+    linarith
   rw [← add_zero (β * m)] at hroot
   obtain ⟨c, hc, hcd⟩ := exists_hasDerivAt_eq_slope (fun t => Real.tanh (β * t + 0) - t)
     (fun t => β * (1 - Real.tanh (β * t + 0) ^ 2) - 1) hm
@@ -177,15 +201,15 @@ theorem exists_tanh_mul_add_eq_self (β h : ℝ) : ∃ m : ℝ, Real.tanh (β * 
     hcont.continuousOn (show (0 : ℝ) ∈ Icc _ _ from ⟨h1, h2⟩)
   exact ⟨m, by linarith [hm]⟩
 
-/-- A positive root of `m = tanh (β m + h)` is the only positive root (`β > 0`, `h ≥ 0`). -/
-theorem eq_of_tanh_mul_add_eq_self_of_pos {m m' : ℝ} (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
+/-- A positive root of `m = tanh (β m + h)` is the only positive root (`h ≥ 0`, any `β`). -/
+theorem eq_of_tanh_mul_add_eq_self_of_pos {m m' : ℝ} (hh : 0 ≤ h) (hm : 0 < m)
     (hroot : Real.tanh (β * m + h) = m) (hm' : 0 < m')
     (hroot' : Real.tanh (β * m' + h) = m') : m' = m := by
   rcases lt_trichotomy m' m with hlt | heq | hgt
-  · have := tanh_mul_add_sub_self_pos_of_lt_of_root hβ hh hm hroot hm' hlt
+  · have := tanh_mul_add_sub_self_pos_of_lt_of_root hh hm hroot hm' hlt
     linarith
   · exact heq
-  · have := tanh_mul_add_sub_self_neg_of_root_lt hβ hh hm hroot hgt
+  · have := tanh_mul_add_sub_self_neg_of_root_lt hh hm hroot hgt
     linarith
 
 /-- **Subcritical roots without field** (Talagrand, Section 4.1, after (4.9)): for `β ≤ 1` the
@@ -193,32 +217,27 @@ only solution of `t = tanh (β t)` is `0`. -/
 theorem eq_zero_of_tanh_mul_eq_self_of_le_one (hβ : β ≤ 1) {t : ℝ}
     (hroot : Real.tanh (β * t) = t) : t = 0 := by
   have pos : ∀ {s : ℝ}, 0 < s → Real.tanh (β * s) = s → False := fun {s} hs hs' => by
-    rcases le_or_gt β 0 with hb | hb
-    · have : Real.tanh (β * s) ≤ 0 := by
-        rw [← Real.tanh_zero]
-        exact Real.strictMono_tanh.monotone (by nlinarith)
-      linarith
-    · linarith [one_lt_of_root_of_eq_zero hb hs hs']
+    linarith [one_lt_of_root_of_eq_zero hs hs']
   rcases lt_trichotomy t 0 with ht | ht | ht
   · exact (pos (s := -t) (by linarith) (by
       rw [show β * -t = -(β * t) by ring, Real.tanh_neg, hroot])).elim
   · exact ht
   · exact (pos ht hroot).elim
 
-/-- **Roots without field** (Talagrand, Section 4.1, (4.9)): for `β > 0` and a positive root `m`
-of `m = tanh (β m)`, the solutions of `t = tanh (β t)` are exactly `-m`, `0` and `m`. -/
-theorem eq_neg_or_eq_zero_or_eq_of_tanh_mul_eq_self (hβ : 0 < β) {m : ℝ} (hm : 0 < m)
+/-- **Roots without field** (Talagrand, Section 4.1, (4.9)): if `m > 0` solves `m = tanh (β m)`
+(which forces `β > 1`), the solutions of `t = tanh (β t)` are exactly `-m`, `0` and `m`. -/
+theorem eq_neg_or_eq_zero_or_eq_of_tanh_mul_eq_self {m : ℝ} (hm : 0 < m)
     (hroot : Real.tanh (β * m) = m) {t : ℝ} (ht : Real.tanh (β * t) = t) :
     t = -m ∨ t = 0 ∨ t = m := by
   rcases lt_trichotomy t 0 with h0 | h0 | h0
   · refine Or.inl ?_
     have h1 : Real.tanh (β * (-t) + 0) = -t := by
       rw [add_zero, show β * -t = -(β * t) by ring, Real.tanh_neg, ht]
-    have := eq_of_tanh_mul_add_eq_self_of_pos (h := 0) hβ le_rfl (by simpa using hm)
+    have := eq_of_tanh_mul_add_eq_self_of_pos (h := 0) le_rfl (by simpa using hm)
       (by simpa using hroot) (by linarith) h1
     linarith
   · exact Or.inr (Or.inl h0)
-  · exact Or.inr (Or.inr (eq_of_tanh_mul_add_eq_self_of_pos (h := 0) hβ le_rfl
+  · exact Or.inr (Or.inr (eq_of_tanh_mul_add_eq_self_of_pos (h := 0) le_rfl
       (by simpa using hm) (by simpa using hroot) h0 (by simpa using ht)))
 
 end Root

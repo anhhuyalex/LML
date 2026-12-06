@@ -108,6 +108,8 @@ noncomputable def univariateThresholdRep (g' : ℝ → ℝ) (x : ℝ) : ℝ :=
 /-- **Proposition 3.1** (Telgarsky 2021).
 If g : ℝ → ℝ is differentiable on [0, 1] with g(0) = 0, then for all x ∈ [0, 1]:
   `g(x) = ∫₀¹ 1[x ≥ b] * g'(b) db`.
+The Lean statement only asks for continuity of `g` on `[0, 1]`, a derivative `g'` (any function,
+not necessarily `deriv g`) on `(0, 1)`, and integrability of `g'`.
 
 This is an exact infinite-width threshold-network representation of g.
 **Proof:** Immediate from the fundamental theorem of calculus:
@@ -122,45 +124,42 @@ private lemma Icc_inter_Iic_eq_Icc {x : ℝ} (hx1 : x ≤ 1) :
   exact fun hyx hy0 => hyx.trans hx1
 
 theorem univariateIntegralRep
-    {g : ℝ → ℝ}
-    (hg_diff : ∀ x ∈ Icc (0 : ℝ) 1, HasDerivAt g (deriv g x) x)
+    {g g' : ℝ → ℝ}
+    (hg_cont : ContinuousOn g (Icc (0 : ℝ) 1))
+    (hg_deriv : ∀ x ∈ Ioo (0 : ℝ) 1, HasDerivAt g (g' x) x)
     (hg0 : g 0 = 0)
-    (hg'_int : IntervalIntegrable (deriv g) MeasureTheory.volume 0 1)
+    (hg'_int : IntervalIntegrable g' MeasureTheory.volume 0 1)
     {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
-    g x = univariateThresholdRep (deriv g) x := by
+    g x = univariateThresholdRep g' x := by
   simp only [univariateThresholdRep, thresholdUnit]
-  have eq1 : (fun b => if x ≥ b then deriv g b else 0) =
-      (fun b => (Set.Iic x).indicator (deriv g) b) := by
+  have eq1 : (fun b => if x ≥ b then g' b else 0) =
+      (fun b => (Set.Iic x).indicator g' b) := by
     ext b; simp only [Set.indicator, Set.mem_Iic, ge_iff_le]
   rw [eq1]
   -- Extract bounds from hx
   have hx0 : (0 : ℝ) ≤ x := hx.1
   have hx1 : x ≤ (1 : ℝ) := hx.2
-  -- Restrict differentiability hypothesis from [0,1] to [0,x]
-  have hderiv_sub : ∀ y ∈ Set.uIcc (0 : ℝ) x, HasDerivAt g (deriv g y) y := by
-    intro y hy
-    rw [Set.uIcc_of_le hx0] at hy
-    rcases hy with ⟨hy0, hyx⟩
-    exact hg_diff y ⟨hy0, hyx.trans hx1⟩
   -- Restrict integrability hypothesis from [0,1] to [0,x]
-  have hint_sub : IntervalIntegrable (deriv g) MeasureTheory.volume (0 : ℝ) x := by
+  have hint_sub : IntervalIntegrable g' MeasureTheory.volume (0 : ℝ) x := by
     apply hg'_int.mono_set
     rw [Set.uIcc_of_le hx0, Set.uIcc_of_le zero_le_one]
     exact Set.Icc_subset_Icc le_rfl hx1
-  -- Apply the Fundamental Theorem of Calculus (FTC-2) for the Lebesgue integral
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv_sub hint_sub
-  -- hftc : ∫ y in (0 : ℝ)..x, deriv g y = g x - g 0
+  -- Apply the Fundamental Theorem of Calculus on `[0, x]`: continuity on the closed interval and
+  -- a derivative on the open interval suffice.
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hx0
+    (hg_cont.mono (Set.Icc_subset_Icc le_rfl hx1))
+    (fun y hy => hg_deriv y ⟨hy.1, hy.2.trans_le hx1⟩) hint_sub
   rw [hg0, sub_zero] at hftc
-  -- hftc: ∫ y in (0 : ℝ)..x, deriv g y = g x
+  -- hftc: ∫ y in (0 : ℝ)..x, g' y = g x
   rw [intervalIntegral.integral_of_le hx0,
     ← MeasureTheory.integral_Icc_eq_integral_Ioc' (volume_singleton (a := 0))] at hftc
-  -- Now hftc: ∫ y in Icc 0 x, deriv g y = g x
+  -- Now hftc: ∫ y in Icc 0 x, g' y = g x
   -- Relate Icc 0 x to the indicator integral over Icc 0 1 via Iic x
   calc
-    g x = (∫ y in Set.Icc (0 : ℝ) x, deriv g y) := by rw [← hftc]
-    _ = (∫ y in Set.Icc (0 : ℝ) 1 ∩ Set.Iic x, deriv g y) := by
+    g x = (∫ y in Set.Icc (0 : ℝ) x, g' y) := by rw [← hftc]
+    _ = (∫ y in Set.Icc (0 : ℝ) 1 ∩ Set.Iic x, g' y) := by
       rw [Icc_inter_Iic_eq_Icc hx1]
-    _ = (∫ y in Set.Icc (0 : ℝ) 1, (Set.Iic x).indicator (deriv g) y) := by
+    _ = (∫ y in Set.Icc (0 : ℝ) 1, (Set.Iic x).indicator g' y) := by
       rw [← MeasureTheory.setIntegral_indicator measurableSet_Iic]
 
 /-- **Remark** (Remark 3.1): The error from sampling the univariate infinite-width

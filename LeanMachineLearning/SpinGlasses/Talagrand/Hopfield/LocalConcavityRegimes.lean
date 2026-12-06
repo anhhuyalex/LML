@@ -70,7 +70,7 @@ theorem measureReal_not_concaveOn_closedBall_le_of_large_beta {Ω ι κ : Type*}
   have ha1 : a < 1 := by
     rw [ha, div_lt_one hsqpos]; nlinarith
   have hmm₂ : m₂ ≤ m := Real.le_of_tanh_root_of_le (β := 2) (β' := β) (h := 0) (h' := h)
-    (by norm_num) hβ2 le_rfl hh hm₂ hm hroot₂ hroot
+    hβ2 le_rfl hh hm₂ hm hroot₂ hroot
   have hexp : 32 * β * Real.exp (-(β * m₂)) ≤ 1 :=
     Real.thirty_two_mul_mul_exp_neg_le_one hm₂ ((div_le_iff₀ (by positivity)).1 hβ)
   -- the constant `b` and the radius
@@ -211,7 +211,7 @@ theorem measureReal_not_concaveOn_closedBall_le_of_moderate_beta {Ω ι κ : Typ
         4 * Real.exp (-(Fintype.card ι * a ^ 2)) := by
   have hβ₀0 : 0 < β₀ := by linarith
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
-  have hmm₀ : m₀ ≤ m := Real.le_of_tanh_root_of_le hβ le_rfl le_rfl hh hm₀ hm hroot₀ hroot
+  have hmm₀ : m₀ ≤ m := Real.le_of_tanh_root_of_le le_rfl le_rfl hh hm₀ hm hroot₀ hroot
   have hρ0 : 0 < m ^ 2 / (12 * β₀) := by positivity
   have hρ1 : m ^ 2 / (12 * β₀) ≤ 1 := by
     rw [div_le_one (by positivity)]; nlinarith

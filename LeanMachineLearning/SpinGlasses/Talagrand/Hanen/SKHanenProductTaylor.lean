@@ -102,7 +102,7 @@ theorem sk_hanen_spin_product_taylor (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
   have hc := contDiffOn_skCavityPathMean (N + 1) n β q h hq f (s + 1)
   have hb := norm_sub_taylor_coefficient_le (f := φ) (s := s) (a := (s + 1) / 2)
     (by omega) hc (fun m => C m / t ^ (((s : ℝ) + 1) / 2))
-    (M := D * 4 ^ s / t ^ (((s : ℝ) + 1) / 2)) (by positivity) hterm
+    (M := D * 4 ^ s / t ^ (((s : ℝ) + 1) / 2)) hterm
     (fun u hu => by simpa only [Real.norm_eq_abs] using hder u hu)
   simp only [smul_eq_mul, Real.norm_eq_abs] at hb
   refine hb.trans ?_

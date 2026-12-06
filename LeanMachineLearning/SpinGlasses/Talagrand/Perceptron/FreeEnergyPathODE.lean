@@ -16,6 +16,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MomentHolder
 
 /-!
 # Log-weighted Stein identity and centered-moment ODE along `s`
@@ -331,33 +332,6 @@ private lemma memLp_interp_log_partition_and_deriv
     exact mul_le_mul_of_nonneg_left (hbd_log ω) (by positivity)
   exact ⟨hbω_mem, hdomA_mem, hA_mem⟩
 
-private lemma integrable_pow_of_memLp
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
-    {Y : Ω → ℝ} (m : ℕ) (hY : MemLp Y ((max m 1 : ℕ) : ℝ≥0) P) :
-    Integrable (fun ω => Y ω ^ m) P ∧ Integrable (fun ω => |Y ω| ^ m) P := by
-  have hm : MemLp Y (m : ℕ) P :=
-    hY.mono_exponent (by exact_mod_cast Nat.le_max_left m 1)
-  have hAbs : Integrable (fun ω => |Y ω| ^ m) P := by
-    simpa only [Real.norm_eq_abs] using hm.integrable_norm_pow'
-  refine ⟨?_, hAbs⟩
-  exact hAbs.mono' (hm.aestronglyMeasurable.pow m) (ae_of_all _ fun ω => by
-    rw [Real.norm_eq_abs, abs_pow])
-
-private lemma integrable_mul_pow_of_memLp
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
-    {X Y : Ω → ℝ} (hX : MemLp X 2 P) (m : ℕ) (hY : MemLp Y (((2 * m : ℕ) : ℝ≥0)) P) :
-    Integrable (fun ω => X ω * Y ω ^ m) P := by
-  rcases m with _ | m
-  · simpa using hX.integrable one_le_two
-  · have hY' : MemLp Y (2 * ((m + 1 : ℕ) : ℝ≥0∞)) P := by simpa using hY
-    have hpow := hY'.norm_rpow_div (m + 1 : ℕ)
-    rw [ENNReal.mul_div_cancel_right (by simp) (by simp)] at hpow
-    simp only [Real.norm_eq_abs, ENNReal.toReal_natCast, Real.rpow_natCast] at hpow
-    have hYm : MemLp (fun ω => Y ω ^ (m + 1)) 2 P :=
-      hpow.mono' (hY'.aestronglyMeasurable.pow _) (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs, abs_pow])
-    exact hX.integrable_mul hYm
-
 /-- Raw differentiation of `s' ↦ 𝔼[(A(s') - a)^m]` on `s ∈ (0, 1)` for a fixed center `a`. -/
 private theorem hasDerivAt_interpolating_fixed_center_pow_raw
     {N M : ℕ} {u : ℝ → ℝ} (hu : Differentiable ℝ u)
@@ -422,13 +396,13 @@ private theorem hasDerivAt_interpolating_fixed_center_pow_raw
   obtain ⟨-, hdomA_2m, -⟩ := memLp_interp_log_partition_and_deriv (N := N) (M := M)
     hu.continuous.measurable hB (D₁ := D₁) q r a δ hs.1.le ((2 * m : ℕ) : ℝ≥0)
   have hdom_int : Integrable dom_prod P :=
-    (integrable_mul_pow_of_memLp (hbω_2.add (memLp_const B_const)) m hdomA_2m).const_mul _
+    (MemLp.integrable_mul_pow (hbω_2.add (memLp_const B_const)) m hdomA_2m).const_mul _
   have hF_int {s' : ℝ} (hs' : s' ∈ U_nbhd) :
       Integrable (fun ω => (A s' ω - a) ^ (m + 1)) P := by
     have hs'0 : 0 ≤ s' := (hδ.trans_le (hδ_bd s' hs').1).le
     obtain ⟨-, -, hAmem⟩ := memLp_interp_log_partition_and_deriv (N := N) (M := M)
-      hu.continuous.measurable hB (D₁ := D₁) q r a δ hs'0 ((max (m + 1) 1 : ℕ) : ℝ≥0)
-    exact (integrable_pow_of_memLp (m + 1) hAmem).1
+      hu.continuous.measurable hB (D₁ := D₁) q r a δ hs'0 ((m + 1 : ℕ) : ℝ≥0)
+    exact MemLp.integrable_pow (m := m + 1) hAmem
   let F'_fn (t : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
     ((m + 1 : ℕ) : ℝ) * ((N : ℝ) + 1)⁻¹ *
       ((∫ x, ((∑ k : Fin M, S'_fn t ω x k * deriv u (S_fn t ω x k)) -
@@ -702,7 +676,7 @@ private theorem integral_interpolating_external_field_ibp_pow
     have hdom_i : Integrable
         (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) =>
           |ω.2 i| * (A ω - a) ^ m) P :=
-      integrable_mul_pow_of_memLp (memLp_abs_snd_interpDisorder N M i 2) m (hA_mem (2 * m))
+      MemLp.integrable_mul_pow (memLp_abs_snd_interpDisorder N M i 2) m (hA_mem (2 * m))
     have hdom_abs : Integrable
         (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) =>
           |ω.2 i| * |A ω - a| ^ m) P :=
@@ -755,13 +729,13 @@ private theorem integral_interpolating_external_field_ibp_pow
           (ae_of_all _ fun ω => by
             rw [Real.norm_eq_abs]
             exact (abs_sub _ _).trans (by rw [abs_one]; linarith [hQi_bd i ω]))
-      exact integrable_mul_pow_of_memLp hmem m (hA_mem (2 * m))
+      exact MemLp.integrable_mul_pow hmem m (hA_mem (2 * m))
     have h2 : Integrable
         (fun ω => ((m : ℝ) * ((N : ℝ) + 1)⁻¹ * Q_i i ω) * (A ω - a) ^ (m - 1)) P := by
       have hmem : MemLp (fun ω => (m : ℝ) * ((N : ℝ) + 1)⁻¹ * Q_i i ω) 2 P :=
         (MemLp.of_bound (hQi_m i).aestronglyMeasurable 1
           (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact hQi_bd i ω)).const_mul _
-      exact integrable_mul_pow_of_memLp hmem (m - 1) (hA_mem (2 * (m - 1)))
+      exact MemLp.integrable_mul_pow hmem (m - 1) (hA_mem (2 * (m - 1)))
     exact h1.add h2
   have hibp_full (i : Fin (N + 1)) :
       ∫ ω, L_i i ω ∂P = c * ∫ ω, R_i i ω ∂P := by
@@ -1662,7 +1636,7 @@ private theorem integral_interpolating_field_deriv_ibp_pow_last
       rw [hA_split ω]
       exact congrArg (· * (A ω - a) ^ m) hid1
     rw [hJL_pull]
-    exact integrable_mul_pow_of_memLp
+    exact MemLp.integrable_mul_pow
       (memLp_two_interp_field_deriv_gibbs (N := N) (M := M + 1) hu q r s (Fin.last M))
       m (hA_mem (2 * m))
   have hJR_int : Integrable J_R (P₀.prod γ_sh) := by
@@ -1705,9 +1679,9 @@ private theorem integral_interpolating_field_deriv_ibp_pow_last
           I_R (splitΩ ω) * (A ω - a) ^ m := by
       funext ω; dsimp only [Function.comp_apply, J_R]; rw [hA_split ω]; ring
     rw [hJR_pull]
-    exact (integrable_mul_pow_of_memLp (hIR_pull_L2.mul_const _) (m - 1)
+    exact (MemLp.integrable_mul_pow (hIR_pull_L2.mul_const _) (m - 1)
       (hA_mem (2 * (m - 1)))).sub
-      (integrable_mul_pow_of_memLp hIR_pull_L2 m (hA_mem (2 * m)))
+      (MemLp.integrable_mul_pow hIR_pull_L2 m (hA_mem (2 * m)))
   have hlhs_eq : (∫ ω, (∫ x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),
       S'_fn ω x (Fin.last M) * deriv u (S_fn ω x (Fin.last M)) ∂(μ_s.tilted (E_s ω))) *
       (A ω - a) ^ m ∂P) = ∫ p, J_L p ∂(P₀.prod γ_sh) := by
@@ -2023,7 +1997,7 @@ private theorem integral_interpolating_fixed_center_deriv_split
   have hS'_in_P (k : Fin M) :
       Integrable (fun ω =>
         (∫ x, S'_fn ω x k * deriv u (S_fn ω x k) ∂(μ_s.tilted (E_s ω))) * (A ω - a) ^ m) P :=
-    integrable_mul_pow_of_memLp
+    MemLp.integrable_mul_pow
       (memLp_two_interp_field_deriv_gibbs (N := N) (M := M) hu q r s k)
       m (hA_mem (2 * m))
   have hext_in_P :
@@ -2060,7 +2034,7 @@ private theorem integral_interpolating_fixed_center_deriv_split
             rw [abs_mul, abs_mul, abs_units_cast_eq_one, one_mul,
               abs_of_nonneg (Real.sqrt_nonneg _)]))
           (by positivity)
-    exact integrable_mul_pow_of_memLp hext_L2 m (hA_mem (2 * m))
+    exact MemLp.integrable_mul_pow hext_L2 m (hA_mem (2 * m))
   have hpt (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
       (∫ x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
         ((∑ k : Fin M, S'_fn ω x k * deriv u (S_fn ω x k)) -
@@ -2141,7 +2115,7 @@ private lemma regroup_fixed_center_ibp_terms
     (memLp_interp_log_partition_and_deriv (N := N) (M := M) hu.measurable hu.abs_le (D₁ := D₁)
       q r a 1 hs0 ((p : ℕ) : ℝ≥0)).2.2
   have hApow_int (p : ℕ) : Integrable (fun ω => (A ω - a) ^ p) P :=
-    (integrable_pow_of_memLp p (hA_mem (max p 1))).1
+    MemLp.integrable_pow (m := p) (hA_mem p)
   let R_obs (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
     ((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)
   have hR_obs_m : Measurable R_obs := by
@@ -2259,11 +2233,11 @@ private lemma regroup_fixed_center_ibp_terms
     exact ((memLp_finsetSum Finset.univ fun j _ => hQj_L2 j).const_mul _).sub
       ((hQov_L2.sub (memLp_const q)).const_mul r)
   have hint_Qj (j : Fin M) (p : ℕ) : Integrable (fun ω => Q_j j ω * (A ω - a) ^ p) P :=
-    integrable_mul_pow_of_memLp (hQj_L2 j) p (hA_mem (2 * p))
+    MemLp.integrable_mul_pow (hQj_L2 j) p (hA_mem (2 * p))
   have hint_Qov (p : ℕ) : Integrable (fun ω => Q_ov ω * (A ω - a) ^ p) P :=
-    integrable_mul_pow_of_memLp hQov_L2 p (hA_mem (2 * p))
+    MemLp.integrable_mul_pow hQov_L2 p (hA_mem (2 * p))
   have hint_Qab (p : ℕ) : Integrable (fun ω => Q_ab ω * (A ω - a) ^ p) P :=
-    integrable_mul_pow_of_memLp hQab_L2 p (hA_mem (2 * p))
+    MemLp.integrable_mul_pow hQab_L2 p (hA_mem (2 * p))
   have hsum_j :
       (∑ j : Fin M, (1 / 2) * ∫ ω, Q_j j ω *
         ((m : ℝ) * ((N : ℝ) + 1)⁻¹ * (A ω - a) ^ (m - 1) - (A ω - a) ^ m) ∂P) =
@@ -2482,9 +2456,9 @@ theorem hasDerivAt_interpolating_centered_moment_pow
     exact (hRS.const_sub a0).congr_deriv (by ring)
   have hzs : z s = 0 := sub_self _
   have hint {s' : ℝ} (hs'0 : 0 ≤ s') (m : ℕ) : Integrable (fun ω => (A s' ω - a0) ^ m) P :=
-    (integrable_pow_of_memLp m
-      ((memLp_interp_log_partition_and_deriv (N := N) (M := M) hu.measurable hu.abs_le (D₁ := D₁)
-        q r a0 1 hs'0 ((max m 1 : ℕ) : ℝ≥0)).2.2)).1
+    MemLp.integrable_pow (m := m)
+      (memLp_interp_log_partition_and_deriv (N := N) (M := M) hu.measurable hu.abs_le (D₁ := D₁)
+        q r a0 1 hs'0 ((m : ℕ) : ℝ≥0)).2.2
   have hsum_eq :
       (fun s' => ∫ ω, V s' ω ^ k ∂P) =ᶠ[𝓝 s]
       (fun s' => ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * (z s' ^ i * φ (k - i) s')) := by
@@ -2512,203 +2486,6 @@ theorem hasDerivAt_interpolating_centered_moment_pow
   ring
 
 /-! ### Section 4: A priori bounds on free-energy fluctuations via Grönwall (2.109)--(2.110) -/
-
-private lemma rpow_inv_integral_abs_pow_gibbs_mul_le
-    {Ω Z : Type*} [MeasurableSpace Ω] [MeasurableSpace Z]
-    {P : Measure Ω} [IsProbabilityMeasure P]
-    {ν : Ω → Measure Z} [∀ ω, IsProbabilityMeasure (ν ω)]
-    {A B : Ω → Z → ℝ}
-    {M_A M_B : ℝ} (hA_bd : ∀ ω z, |A ω z| ≤ M_A) (hB_bd : ∀ ω z, |B ω z| ≤ M_B)
-    (hQ_m : AEStronglyMeasurable (fun ω => ∫ z, A ω z * B ω z ∂ν ω) P)
-    {k : ℕ} (hk : 1 ≤ k)
-    (hA_m : ∀ ω, AEStronglyMeasurable (A ω) (ν ω))
-    (hB_m : ∀ ω, AEStronglyMeasurable (B ω) (ν ω))
-    (hA2k_P : Integrable (fun ω => ∫ z, A ω z ^ (2 * k) ∂ν ω) P)
-    (hB2k_P : Integrable (fun ω => ∫ z, B ω z ^ (2 * k) ∂ν ω) P) :
-    (∫ ω, |∫ z, A ω z * B ω z ∂ν ω| ^ k ∂P) ^ (1 / (k : ℝ)) ≤
-      (∫ ω, ∫ z, A ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 * (k : ℝ))) *
-        (∫ ω, ∫ z, B ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 * (k : ℝ))) := by
-  have hk_pos : (0 : ℝ) < k := Nat.cast_pos.2 hk
-  let MA := max M_A 0
-  let MB := max M_B 0
-  have hMA0 : 0 ≤ MA := le_max_right _ _
-  have hMB0 : 0 ≤ MB := le_max_right _ _
-  have hQ_bd (ω : Ω) : |∫ z, A ω z * B ω z ∂ν ω| ≤ MA * MB :=
-    abs_integral_le_of_forall_abs_le _ fun z => by
-      rw [abs_mul]
-      exact mul_le_mul ((hA_bd ω z).trans (le_max_left _ _))
-        ((hB_bd ω z).trans (le_max_left _ _)) (abs_nonneg _) hMA0
-  have hQk_int : Integrable (fun ω => |∫ z, A ω z * B ω z ∂ν ω| ^ k) P :=
-    Integrable.of_bound (hQ_m.norm.pow k) ((MA * MB) ^ k) (ae_of_all _ fun ω => by
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hQ_bd ω) k)
-  have hpt_ω (ω : Ω) :
-      |∫ z, A ω z * B ω z ∂ν ω| ^ k ≤
-        (∫ z, A ω z ^ (2 * k) ∂ν ω) ^ (1 / (2 : ℝ)) *
-          (∫ z, B ω z ^ (2 * k) ∂ν ω) ^ (1 / (2 : ℝ)) := by
-    have hAB : MemLp (fun z => A ω z * B ω z) (k : ℕ) (ν ω) :=
-      MemLp.of_bound ((hA_m ω).mul (hB_m ω)) (MA * MB) (ae_of_all _ fun z => by
-        rw [Real.norm_eq_abs, abs_mul]
-        exact mul_le_mul ((hA_bd ω z).trans (le_max_left _ _))
-          ((hB_bd ω z).trans (le_max_left _ _)) (abs_nonneg _) hMA0)
-    have hJ : |∫ z, A ω z * B ω z ∂ν ω| ^ k ≤ ∫ z, |A ω z| ^ k * |B ω z| ^ k ∂ν ω := by
-      simpa only [Real.norm_eq_abs, ENNReal.toReal_natCast, Real.rpow_natCast, abs_mul, mul_pow]
-        using norm_integral_rpow_le_integral_norm_rpow (p := (k : ℕ))
-          (by exact_mod_cast hk) (by simp) hAB
-    have hLp {f : Z → ℝ} (hf : AEStronglyMeasurable f (ν ω))
-        {C : ℝ} (hC : ∀ z, |f z| ≤ C) :
-        MemLp (fun z => |f z| ^ k) (ENNReal.ofReal 2) (ν ω) :=
-      MemLp.of_bound (hf.norm.pow k) (C ^ k) (ae_of_all _ fun z => by
-        rw [Real.norm_of_nonneg (pow_nonneg (abs_nonneg _) _)]
-        exact pow_le_pow_left₀ (abs_nonneg _) (hC z) k)
-    have hCS := integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two
-      (hLp (C := MA) (hA_m ω) fun z => (hA_bd ω z).trans (le_max_left _ _))
-      (hLp (C := MB) (hB_m ω) fun z => (hB_bd ω z).trans (le_max_left _ _))
-    have habs (x : ℝ) : ‖|x| ^ k‖ = |x| ^ k := Real.norm_of_nonneg (by positivity)
-    have hpow (x : ℝ) : (|x| ^ k) ^ (2 : ℝ) = x ^ (2 * k) := by
-      rw [Real.rpow_two, ← pow_mul, Nat.mul_comm k 2, pow_mul, sq_abs, ← pow_mul]
-    simp_rw [habs, hpow] at hCS
-    exact hJ.trans hCS
-  have hA2k_0 (ω : Ω) : 0 ≤ ∫ z, A ω z ^ (2 * k) ∂ν ω :=
-    integral_nonneg fun _ => Even.pow_nonneg ⟨k, by ring⟩ _
-  have hB2k_0 (ω : Ω) : 0 ≤ ∫ z, B ω z ^ (2 * k) ∂ν ω :=
-    integral_nonneg fun _ => Even.pow_nonneg ⟨k, by ring⟩ _
-  have hLA : MemLp (fun ω => (∫ z, A ω z ^ (2 * k) ∂ν ω) ^ (1 / (2 : ℝ))) (ENNReal.ofReal 2) P :=
-    MeasureTheory.memLp_rpow_inv_of_integrable zero_lt_two hA2k_0 hA2k_P
-  have hLB : MemLp (fun ω => (∫ z, B ω z ^ (2 * k) ∂ν ω) ^ (1 / (2 : ℝ))) (ENNReal.ofReal 2) P :=
-    MeasureTheory.memLp_rpow_inv_of_integrable zero_lt_two hB2k_0 hB2k_P
-  have hLP_prod : Integrable
-      (fun ω => (∫ z, A ω z ^ (2 * k) ∂ν ω) ^ (1 / (2 : ℝ)) *
-        (∫ z, B ω z ^ (2 * k) ∂ν ω) ^ (1 / (2 : ℝ))) P := by
-    have hLA2 : MemLp (fun ω => (∫ z, A ω z ^ (2 * k) ∂ν ω) ^ (1 / (2 : ℝ))) 2 P := by
-      simpa using hLA
-    have hLB2 : MemLp (fun ω => (∫ z, B ω z ^ (2 * k) ∂ν ω) ^ (1 / (2 : ℝ))) 2 P := by
-      simpa using hLB
-    exact hLA2.integrable_mul hLB2
-  have hP_cs : ∫ ω, |∫ z, A ω z * B ω z ∂ν ω| ^ k ∂P ≤
-      (∫ ω, ∫ z, A ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 : ℝ)) *
-        (∫ ω, ∫ z, B ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 : ℝ)) := by
-    refine (integral_mono hQk_int hLP_prod hpt_ω).trans ?_
-    refine (integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two
-      (ae_of_all _ fun ω => Real.rpow_nonneg (hA2k_0 ω) _)
-      (ae_of_all _ fun ω => Real.rpow_nonneg (hB2k_0 ω) _) hLA hLB).trans_eq ?_
-    congr 2 <;> refine integral_congr_ae (ae_of_all _ fun ω => ?_) <;> dsimp only
-    · rw [← Real.rpow_mul (hA2k_0 ω), one_div_mul_cancel two_ne_zero, Real.rpow_one]
-    · rw [← Real.rpow_mul (hB2k_0 ω), one_div_mul_cancel two_ne_zero, Real.rpow_one]
-  have hIA0 : 0 ≤ ∫ ω, ∫ z, A ω z ^ (2 * k) ∂ν ω ∂P := integral_nonneg hA2k_0
-  have hIB0 : 0 ≤ ∫ ω, ∫ z, B ω z ^ (2 * k) ∂ν ω ∂P := integral_nonneg hB2k_0
-  calc (∫ ω, |∫ z, A ω z * B ω z ∂ν ω| ^ k ∂P) ^ (1 / (k : ℝ))
-      ≤ ((∫ ω, ∫ z, A ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 : ℝ)) *
-          (∫ ω, ∫ z, B ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 : ℝ))) ^ (1 / (k : ℝ)) :=
-        Real.rpow_le_rpow (integral_nonneg fun _ => by positivity) hP_cs (by positivity)
-    _ = (∫ ω, ∫ z, A ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 * (k : ℝ))) *
-          (∫ ω, ∫ z, B ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 * (k : ℝ))) := by
-        rw [Real.mul_rpow (Real.rpow_nonneg hIA0 _) (Real.rpow_nonneg hIB0 _),
-          ← Real.rpow_mul hIA0, ← Real.rpow_mul hIB0]
-        congr 2 <;> field_simp
-
-private lemma abs_integral_mul_pow_le_rpow_inv_mul_rpow_div
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-    {Q V : Ω → ℝ} {M_Q : ℝ} (hQ_bd : ∀ ω, |Q ω| ≤ M_Q)
-    (hQ_m : AEStronglyMeasurable Q P) (hV_m : AEStronglyMeasurable V P)
-    {k m : ℕ} (hmk : m < k)
-    (hVk : Integrable (fun ω => |V ω| ^ k) P) :
-    |∫ ω, Q ω * V ω ^ m ∂P| ≤
-      (∫ ω, |Q ω| ^ k ∂P) ^ (1 / (k : ℝ)) *
-        (∫ ω, |V ω| ^ k ∂P) ^ ((m : ℝ) / (k : ℝ)) := by
-  have hk1 : 1 ≤ k := by omega
-  have hk_pos : (0 : ℝ) < k := Nat.cast_pos.2 hk1
-  let MQ := max M_Q 0
-  have hMQ0 : 0 ≤ MQ := le_max_right _ _
-  have hQ_le (ω : Ω) : |Q ω| ≤ MQ := (hQ_bd ω).trans (le_max_left _ _)
-  have hQk_int : Integrable (fun ω => |Q ω| ^ k) P :=
-    Integrable.of_bound (hQ_m.norm.pow k) (MQ ^ k) (ae_of_all _ fun ω => by
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hQ_le ω) k)
-  rcases Nat.eq_zero_or_pos m with rfl | hm_pos
-  · simp only [pow_zero, mul_one, Nat.cast_zero, zero_div, Real.rpow_zero, mul_one]
-    have hQ1_int : Integrable (fun ω => |Q ω|) P :=
-      Integrable.of_bound hQ_m.norm MQ (ae_of_all _ fun ω => by
-        rw [Real.norm_of_nonneg (abs_nonneg _)]; exact hQ_le ω)
-    have hjen : (∫ ω, |Q ω| ∂P) ^ k ≤ ∫ ω, |Q ω| ^ k ∂P :=
-      (convexOn_pow k).map_integral_le (continuous_pow k).continuousOn isClosed_Ici
-        (ae_of_all _ fun ω => (abs_nonneg (Q ω) : |Q ω| ∈ Ici (0 : ℝ))) hQ1_int hQk_int
-    have hI0 : 0 ≤ ∫ ω, |Q ω| ∂P := integral_nonneg fun _ => abs_nonneg _
-    calc |∫ ω, Q ω ∂P| ≤ ∫ ω, |Q ω| ∂P := abs_integral_le_integral_abs
-      _ = ((∫ ω, |Q ω| ∂P) ^ k) ^ (1 / (k : ℝ)) := by
-          rw [← Real.rpow_natCast, ← Real.rpow_mul hI0, mul_one_div_cancel hk_pos.ne',
-            Real.rpow_one]
-      _ ≤ (∫ ω, |Q ω| ^ k ∂P) ^ (1 / (k : ℝ)) :=
-          Real.rpow_le_rpow (pow_nonneg hI0 k) hjen (by positivity)
-  · let r : ℕ := k - m
-    have hr1 : 1 ≤ r := by omega
-    have hr_pos : (0 : ℝ) < r := Nat.cast_pos.2 hr1
-    have hm_pos_r : (0 : ℝ) < m := Nat.cast_pos.2 hm_pos
-    have hr_eq : (r : ℝ) = (k : ℝ) - (m : ℝ) := Nat.cast_sub hmk.le
-    let p : ℝ := (k : ℝ) / (r : ℝ)
-    let q_exp : ℝ := (k : ℝ) / (m : ℝ)
-    have hp1 : 1 < p := (one_lt_div hr_pos).2 (by rw [hr_eq]; linarith)
-    have hpq : p.HolderConjugate q_exp := by
-      rw [Real.holderConjugate_iff]
-      refine ⟨hp1, ?_⟩
-      dsimp only [p, q_exp]
-      rw [inv_div, inv_div, hr_eq]
-      field_simp; ring
-    have hLQ : MemLp Q (ENNReal.ofReal p) P :=
-      MemLp.of_bound hQ_m MQ (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact hQ_le ω)
-    have hLVm : MemLp (fun ω => |V ω| ^ m) (ENNReal.ofReal q_exp) P := by
-      have hm_vm : AEStronglyMeasurable (fun ω => |V ω| ^ m) P := hV_m.norm.pow m
-      refine (integrable_norm_rpow_iff hm_vm (by positivity) ENNReal.ofReal_ne_top).mp ?_
-      rw [ENNReal.toReal_ofReal hpq.symm.pos.le]
-      refine hVk.congr (ae_of_all _ fun ω => ?_)
-      dsimp only
-      rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_natCast (|V ω|) m,
-        ← Real.rpow_mul (abs_nonneg _)]
-      have hmq : (m : ℝ) * q_exp = (k : ℝ) := by dsimp only [q_exp]; field_simp
-      rw [hmq, Real.rpow_natCast]
-    have hhold := integral_mul_norm_le_Lp_mul_Lq hpq hLQ hLVm
-    have h1 : |∫ ω, Q ω * V ω ^ m ∂P| ≤
-        (∫ ω, |Q ω| ^ p ∂P) ^ (1 / p) * (∫ ω, |V ω| ^ k ∂P) ^ ((m : ℝ) / (k : ℝ)) := by
-      refine abs_integral_le_integral_abs.trans ?_
-      have heq : (fun ω => |Q ω * V ω ^ m|) = fun ω => ‖Q ω‖ * ‖|V ω| ^ m‖ :=
-        funext fun ω => by
-          rw [abs_mul, abs_pow, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
-      rw [heq]
-      refine hhold.trans_eq ?_
-      have heqQ : (fun ω => ‖Q ω‖ ^ p) = fun ω => |Q ω| ^ p :=
-        funext fun _ => by rw [Real.norm_eq_abs]
-      have heqV : (fun ω => ‖|V ω| ^ m‖ ^ q_exp) = fun ω => |V ω| ^ k :=
-        funext fun ω => by
-          rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_natCast (|V ω|) m,
-            ← Real.rpow_mul (abs_nonneg _)]
-          have hmq : (m : ℝ) * q_exp = (k : ℝ) := by dsimp only [q_exp]; field_simp
-          rw [hmq, Real.rpow_natCast]
-      have h1q : 1 / q_exp = (m : ℝ) / (k : ℝ) := by dsimp only [q_exp]; field_simp
-      simp_rw [heqQ, heqV, h1q]
-    refine h1.trans (mul_le_mul_of_nonneg_right ?_
-      (Real.rpow_nonneg (integral_nonneg fun _ => by positivity) _))
-    have hQp_int : Integrable (fun ω => |Q ω| ^ p) P := by
-      have h := hLQ.integrable_norm_rpow (by positivity) ENNReal.ofReal_ne_top
-      rw [ENNReal.toReal_ofReal hpq.pos.le] at h
-      simpa only [Real.norm_eq_abs] using h
-    have hpr_eq (ω : Ω) : (|Q ω| ^ p) ^ r = |Q ω| ^ k := by
-      rw [← Real.rpow_natCast (|Q ω| ^ p) r, ← Real.rpow_mul (abs_nonneg _)]
-      have hpr : p * (r : ℝ) = (k : ℝ) := by dsimp only [p]; field_simp
-      rw [hpr, Real.rpow_natCast]
-    have hjen : (∫ ω, |Q ω| ^ p ∂P) ^ r ≤ ∫ ω, |Q ω| ^ k ∂P := by
-      have hmap := (convexOn_pow r).map_integral_le (continuous_pow r).continuousOn isClosed_Ici
-        (ae_of_all _ fun _ => Real.rpow_nonneg (abs_nonneg _) _) hQp_int
-        (hQk_int.congr (ae_of_all _ fun ω => by
-          dsimp only [Function.comp_apply]; exact (hpr_eq ω).symm))
-      exact hmap.trans_eq (integral_congr_ae (ae_of_all _ fun ω => hpr_eq ω))
-    have hIQp0 : 0 ≤ ∫ ω, |Q ω| ^ p ∂P :=
-      integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
-    calc (∫ ω, |Q ω| ^ p ∂P) ^ (1 / p)
-        = ((∫ ω, |Q ω| ^ p ∂P) ^ r) ^ (1 / (k : ℝ)) := by
-          rw [← Real.rpow_natCast _ r, ← Real.rpow_mul hIQp0]
-          congr 1; dsimp only [p]; field_simp
-      _ ≤ (∫ ω, |Q ω| ^ k ∂P) ^ (1 / (k : ℝ)) :=
-          Real.rpow_le_rpow (pow_nonneg hIQp0 r) hjen (by positivity)
 
 private lemma rpow_inv_two_mul_product_le
     {I_ov I_emp α L_emp L : ℝ} {k : ℕ} (hk : 1 ≤ k)
@@ -2904,9 +2681,9 @@ private theorem abs_integral_interpolating_overlap_product_mul_pow_le (D : ℝ) 
     hu.measurable hu.abs_le q r hs.1
   have hVm : Measurable fun ω => A ω - RS := (hm_log.const_mul _).sub_const RS
   have hVk_int : Integrable (fun ω => |A ω - RS| ^ k) P :=
-    (integrable_pow_of_memLp k
-      ((memLp_interp_log_partition_and_deriv (N := N) (M := M) hu.measurable hu.abs_le (D₁ := D)
-        q r RS 1 hs.1 ((max k 1 : ℕ) : ℝ≥0)).2.2)).2
+    by simpa only [Real.norm_eq_abs] using MemLp.integrable_norm_pow' (p := k)
+      (memLp_interp_log_partition_and_deriv (N := N) (M := M) hu.measurable hu.abs_le (D₁ := D)
+        q r RS 1 hs.1 ((k : ℕ) : ℝ≥0)).2.2
   let MA : ℝ := 2
   let MB : ℝ := α * |D| ^ 2 + |r|
   have hQ_bd (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
@@ -2920,18 +2697,23 @@ private theorem abs_integral_interpolating_overlap_product_mul_pow_le (D : ℝ) 
       exact mul_le_mul (abs_spin_overlap_sub_le_two hq_mem (σ 0).1 (σ 1).1)
         (abs_empVar_obs_le (N := N) hu.abs_deriv_le r (S_fn ω (σ 0)) (S_fn ω (σ 1)))
         (abs_nonneg _) zero_le_two
-  have hstep2 := abs_integral_mul_pow_le_rpow_inv_mul_rpow_div hQ_bd hQ_m.aestronglyMeasurable
-    hVm.aestronglyMeasurable hm hVk_int
-  have hstep1 := rpow_inv_integral_abs_pow_gibbs_mul_le (P := P)
+  have hstep2 := abs_integral_mul_pow_le_rpow_inv_mul_rpow_div hQ_m.aestronglyMeasurable
+    hVm.aestronglyMeasurable hm
+    (Integrable.of_bound (hQ_m.aestronglyMeasurable.norm.pow k) ((MA * MB) ^ k)
+      (ae_of_all _ fun ω => by
+        rw [Real.norm_of_nonneg (by positivity)]
+        exact pow_le_pow_left₀ (abs_nonneg _) (hQ_bd ω) k)) hVk_int
+  have hstep1 := rpow_inv_integral_abs_integral_mul_pow_le (P := P)
     (ν := fun ω => Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))
     (A := fun _ σ => (((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q)
     (B := fun ω σ => (((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-      deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j)) - r)
-    (fun _ σ => abs_spin_overlap_sub_le_two hq_mem (σ 0).1 (σ 1).1)
-    (fun ω σ => abs_empVar_obs_le (N := N) hu.abs_deriv_le_abs r (S_fn ω (σ 0)) (S_fn ω (σ 1)))
-    hQ_m.aestronglyMeasurable hk_pos
-    (fun _ => hAm_obs.aestronglyMeasurable) (fun ω => (hBm_obs ω).aestronglyMeasurable)
-    hA2k_P hB2k_P
+      deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j)) - r) hk_pos
+    (fun _ => MemLp.of_bound hAm_obs.aestronglyMeasurable _ (ae_of_all _ fun σ => by
+      rw [Real.norm_eq_abs]; exact abs_spin_overlap_sub_le_two hq_mem (σ 0).1 (σ 1).1))
+    (fun ω => MemLp.of_bound (hBm_obs ω).aestronglyMeasurable _ (ae_of_all _ fun σ => by
+      rw [Real.norm_eq_abs]
+      exact abs_empVar_obs_le (N := N) hu.abs_deriv_le_abs r (S_fn ω (σ 0)) (S_fn ω (σ 1))))
+    hQ_m.aestronglyMeasurable hA2k_P hB2k_P
   have h_ov_k := h_ov N M hs hd hb hα_ov hq hr k
   have h_emp_k := h_emp N M hs hd hb hα_emp hq hr k
   dsimp only at h_ov_k h_emp_k

@@ -106,11 +106,11 @@ theorem isProbabilityMeasure_layerGaussianInit (p : InitHyperparams)
     IsProbabilityMeasure (layerGaussianInit p ι κ) := by
   infer_instance
 
-/-- An almost-everywhere measurable random variable with centered Gaussian pushforward law is in
-`L²`. -/
+/-- An almost-everywhere measurable random variable with a (not necessarily centered) Gaussian
+pushforward law is in `L²`. -/
 theorem memLp_two_of_map_eq_gaussianReal {Ω : Type*} [MeasurableSpace Ω]
-    (μ : Measure Ω) (X : Ω → ℝ) (hX : AEMeasurable X μ) (v : ℝ≥0)
-    (hmap : Measure.map X μ = gaussianReal 0 v) : MemLp X 2 μ := by
+    (μ : Measure Ω) (X : Ω → ℝ) (hX : AEMeasurable X μ) {m : ℝ} (v : ℝ≥0)
+    (hmap : Measure.map X μ = gaussianReal m v) : MemLp X 2 μ := by
   apply (memLp_map_measure_iff (g := (id : ℝ → ℝ)) (p := 2) (f := X)
     measurable_id.aestronglyMeasurable hX).1
   rw [hmap]

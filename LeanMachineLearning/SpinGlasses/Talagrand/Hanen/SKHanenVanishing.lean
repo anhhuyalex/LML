@@ -12,7 +12,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKC
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinatePair
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateDifference
+public import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Union
@@ -26,10 +27,12 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 This module formalizes the vanishing mechanisms for spin-difference observables at the decoupled
 endpoint of the cavity path:
-* Combinatorial pigeonhole principle for disjoint index sets
-  (`exists_disjoint_of_card_inter_biUnion_lt`).
-* General vanishing of coordinate differences under product measures
-  (`integral_spin_diff_eq_zero_of_indep`).
+* The model-free ingredients live in ForMathlib: the pigeonhole principle for disjoint index sets
+  (`Finset.exists_disjoint_of_card_inter_biUnion_lt`, in
+  `ForMathlib/Data/Finset/PairwiseDisjointPigeonhole.lean`) and the vanishing of coordinate
+  differences under product measures (`MeasureTheory.integral_pi_sub_smul_eq_zero_of_invariant`,
+  in `ForMathlib/MeasureTheory/Integral/CoordinateDifference.lean`, for any coordinate spaces and
+  a vector-valued observable).
 * Decoupled vanishing for spin-difference products, including extra spin-pair factors.
   The derivative version is proved in `SKHanenPathVanishing.lean`.
 -/
@@ -40,103 +43,6 @@ open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators Real
 
 namespace SpinGlasses
-
-/-- **Combinatorial pigeonhole principle for pairwise disjoint sets.**
-If a collection of pairwise disjoint sets `S v` for `v ∈ V` has an intersection with `J` of
-cardinality strictly less than `V.card`, then at least one set `S v` is disjoint from `J`. -/
-theorem exists_disjoint_of_card_inter_biUnion_lt {α β : Type*} [DecidableEq β]
-    (V : Finset α) (S : α → Finset β) (J : Finset β)
-    (hdisj : (V : Set α).PairwiseDisjoint S)
-    (hcard : (V.biUnion S ∩ J).card < V.card) :
-    ∃ v ∈ V, Disjoint (S v) J := by
-  by_contra! h
-  have hne' : ∀ v ∈ V, (S v ∩ J).Nonempty := by
-    intro v hv
-    rw [← Finset.not_disjoint_iff_nonempty_inter]
-    exact h v hv
-  have hle : ∀ v ∈ V, 1 ≤ (S v ∩ J).card := fun v hv =>
-    Finset.Nonempty.card_pos (hne' v hv)
-  have hsum : V.card ≤ ∑ v ∈ V, (S v ∩ J).card := by
-    rw [card_eq_sum_ones]
-    exact Finset.sum_le_sum fun v hv => hle v hv
-  have hdisj' : (V : Set α).PairwiseDisjoint (fun v => S v ∩ J) := by
-    intro u hu w hw huw
-    exact (hdisj hu hw huw).mono inter_subset_left inter_subset_left
-  have hcard_eq : (V.biUnion (fun v => S v ∩ J)).card = ∑ v ∈ V, (S v ∩ J).card :=
-    Finset.card_biUnion hdisj'
-  rw [Finset.biUnion_inter, hcard_eq] at hcard
-  omega
-
-/-- **General vanishing of coordinate differences under a product measure.**
-If `G` does not depend on coordinates `x` and `y`, and the coordinate functions `f_x` and `f_y` have
-equal expectation under their respective coordinate measures, then the integral of
-`(f_x(σ x) - f_y(σ y)) * G(σ)` vanishes identically under the product measure. -/
-theorem integral_spin_diff_eq_zero_of_indep {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {X : ι → Type*} [∀ i, Finite (X i)] [(i : ι) → MeasurableSpace (X i)]
-    [∀ i, MeasurableSingletonClass (X i)]
-    (μ : (i : ι) → Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
-    (x y : ι) (hxy : x ≠ y)
-    (f_x : X x → ℝ) (f_y : X y → ℝ)
-    (h_mean : (∫ t, f_x t ∂μ x) = (∫ t, f_y t ∂μ y))
-    (G : (∀ i, X i) → ℝ)
-    (hx : ∀ σ t, G (Function.update σ x t) = G σ)
-    (hy : ∀ σ t, G (Function.update σ y t) = G σ) :
-    ∫ σ, (f_x (σ x) - f_y (σ y)) * G σ ∂Measure.pi μ = 0 := by
-  rw [integral_pi_mul_pair_of_invariant μ x y hxy (fun a b => f_x a - f_y b) G hx hy]
-  have hm : (∫ a, ∫ b, f_x a - f_y b ∂μ y ∂μ x) =
-      (∫ a, f_x a ∂μ x) - ∫ b, f_y b ∂μ y := by
-    simp_rw [integral_sub Integrable.of_finite Integrable.of_finite,
-      integral_const, probReal_univ, one_smul]
-  rw [hm, h_mean, sub_self, zero_mul]
-
-/-- Specialized pigeonhole principle for replica pairs: if `V* ∩ J` has cardinality strictly
-less than `V.card`, there exists `v ∈ V` whose pair `pairMap v = (p₁, p₂)` has both elements
-outside `J`. -/
-theorem exists_pair_disjoint_of_card_lt {α β : Type*} [DecidableEq β]
-    (V : Finset α) (pairMap : α → β × β) (J : Finset β)
-    (hdisj : ∀ u ∈ V, ∀ v ∈ V, u ≠ v →
-      (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-      (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
-    (hcard : (V.biUnion (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card < V.card) :
-    ∃ v ∈ V, (pairMap v).1 ∉ J ∧ (pairMap v).2 ∉ J := by
-  have hpair_disj :
-      (V : Set α).PairwiseDisjoint (fun v => ({(pairMap v).1, (pairMap v).2} : Finset β)) := by
-    intro u hu w hw huw
-    dsimp only [Function.onFun]
-    rw [Finset.disjoint_iff_ne]
-    intro x hx y hy
-    simp only [mem_insert, mem_singleton] at hx hy
-    obtain ⟨h1, h2, h3, h4⟩ := hdisj u hu w hw huw
-    rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
-    · exact h1
-    · exact h2
-    · exact h3
-    · exact h4
-  obtain ⟨v, hv, hdisj_v⟩ := exists_disjoint_of_card_inter_biUnion_lt V
-    (fun v => {(pairMap v).1, (pairMap v).2}) J hpair_disj hcard
-  obtain ⟨h1, h2⟩ := Finset.disjoint_insert_left.mp hdisj_v
-  exact ⟨v, hv, h1, Finset.disjoint_singleton_left.mp h2⟩
-
-/-- Cardinality bound for derivative index sets: adding `m` pairs of replica indices to `J`
-increases the intersection with `V*` by at most `2 * m`. If `2 * m + r < card V` and
-`card (V* ∩ J) ≤ r`, then the union still intersects `V*` strictly less than `card V`. -/
-theorem card_inter_biUnion_union_pairs_lt {α β : Type*} [DecidableEq β]
-    (V : Finset α) (S : α → Finset β) (J : Finset β)
-    {m r : ℕ} (p : Fin m → β × β)
-    (hcard : (V.biUnion S ∩ J).card ≤ r)
-    (hr : 2 * m + r < V.card) :
-    (V.biUnion S ∩ (J ∪ Finset.univ.biUnion (fun j => {(p j).1, (p j).2}))).card < V.card := by
-  let Jpairs : Finset β := Finset.univ.biUnion (fun j => {(p j).1, (p j).2})
-  have h_inter : V.biUnion S ∩ (J ∪ Jpairs) = (V.biUnion S ∩ J) ∪ (V.biUnion S ∩ Jpairs) :=
-    Finset.inter_union_distrib_left (V.biUnion S) J Jpairs
-  rw [h_inter]
-  have h_le := card_union_le (V.biUnion S ∩ J) (V.biUnion S ∩ Jpairs)
-  have h_sub : (V.biUnion S ∩ Jpairs).card ≤ Jpairs.card := card_le_card inter_subset_right
-  have h_pairs : Jpairs.card ≤ 2 * m := by
-    simpa [Jpairs, mul_comm] using
-      Finset.card_biUnion_le_card_mul (univ : Finset (Fin m))
-        (fun j => {(p j).1, (p j).2}) 2 (fun _ _ => card_insert_le _ _)
-  omega
 
 /-- A decoupled spin-difference product vanishes if one pair is missed by all extra spin
 factors. This exact support criterion also applies at the critical derivative order,
@@ -287,11 +193,10 @@ theorem sk_cavity_deriv_zero_vanishing_of_missing_pair {α κ : Type*} [Finite �
       dsimp [G]
       ring
     simp_rw [hpt]
-    exact integral_spin_diff_eq_zero_of_indep
+    simpa only [smul_eq_mul] using integral_pi_sub_smul_eq_zero_of_invariant
       (fun _ : Fin n => Measure.count.tilted fun s : ℤˣ => ((s : ℤˣ) : ℝ) * Y)
-      p1 p2 h12
-      (fun s => ((s : ℤˣ) : ℝ)) (fun s => ((s : ℤˣ) : ℝ))
-      rfl G hG_p1 hG_p2
+      p1 p2 h12 (fun s => ((s : ℤˣ) : ℝ)) (fun s => ((s : ℤˣ) : ℝ)) Integrable.of_finite
+      Integrable.of_finite rfl G hG_p1 hG_p2 Integrable.of_finite
 
 /-- Decoupled vanishing for products with extra spin-pair factors:
 For any finite label set `V` (of any type) of replica pairs with `card V = s`, and any index

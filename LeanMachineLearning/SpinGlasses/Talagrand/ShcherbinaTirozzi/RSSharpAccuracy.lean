@@ -1202,9 +1202,8 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy_div (κ₀ h₀ D : ℝ) (
     simpa only [iteratedDeriv_one] using huDk 1 le_rfl (by omega)
   have hD2 : ∀ x, |deriv (deriv u) x| ≤ D := by
     simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using huDk 2 (by omega) (by omega)
-  have hgrow := neg_mul_one_add_abs_le_of_abs_deriv_le hu1 hD1 huD
   refine abs_sub_rsEquations_le_of_cavity_increment_le (N := N) (M := M) (κ := κ) (h := h)
-    (D := D) (D₂ := D) (ε := K / ((N : ℝ) + 1)) hκpos hM hconc hu0 hgrow hu1 hu2 hD1 hD2
+    (D := D) (D₂ := D) (ε := K / ((N : ℝ) + 1)) hκpos hM hconc hu0 hu1 hu2 hD1 hD2
     (div_nonneg hK0 hn.le) fun _ _ _ => ?_
   have hA := h₁ N M κ h u ![0, 0] hκ hh hM hconc hu0 huD hud huDk
   have hB := h₂ N M κ h u ![0, 1] hκ hh hM hconc hu0 huD hud huDk

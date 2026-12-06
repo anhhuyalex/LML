@@ -378,12 +378,13 @@ theorem integral_exp_const_mul_dotProduct_gaussianReal_le {ι : Type*} [Fintype 
   exact mul_le_of_le_one_right (sq_nonneg c) hu
 
 /-- `𝔼 exp (c N^{-1/2} ∑ mᵢ yᵢ) ≤ exp (c² / 2)` for `y` a standard Gaussian vector on any
-finite index type, when `∑ mᵢ² ≤ N`. -/
+finite index type, when `∑ mᵢ² ≤ N` (which forces `N ≥ 0`). -/
 theorem integral_exp_const_mul_sqrt_inv_dotProduct_gaussianReal_le {ι : Type*} [Fintype ι]
-    {N : ℝ} (hN : 0 ≤ N) (c : ℝ) {m : ι → ℝ} (hm : ∑ i, m i ^ 2 ≤ N) :
+    {N : ℝ} (c : ℝ) {m : ι → ℝ} (hm : ∑ i, m i ^ 2 ≤ N) :
     ∫ y : ι → ℝ, Real.exp (c * ((fun i => (Real.sqrt N)⁻¹ * m i) ⬝ᵥ y))
       ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤
     Real.exp (c ^ 2 / 2) := by
+  have hN : 0 ≤ N := (Finset.sum_nonneg fun i _ => sq_nonneg (m i)).trans hm
   refine integral_exp_const_mul_dotProduct_gaussianReal_le c ?_
   simp only [mul_pow, ← Finset.mul_sum, inv_pow, Real.sq_sqrt hN]
   rcases hN.eq_or_lt with rfl | hN0
@@ -398,7 +399,7 @@ theorem integral_exp_sum_ising_moment_le_fintype {ι : Type*} [Fintype ι] (c : 
     ∫ y : ι → ℝ, Real.exp (c * ((fun i => (Real.sqrt (Fintype.card ι))⁻¹ * m i) ⬝ᵥ y))
       ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤
     Real.exp (c ^ 2 / 2) := by
-  refine integral_exp_const_mul_sqrt_inv_dotProduct_gaussianReal_le (Nat.cast_nonneg _) c ?_
+  refine integral_exp_const_mul_sqrt_inv_dotProduct_gaussianReal_le c ?_
   refine (Finset.sum_le_sum fun i _ => ?_).trans_eq
     (show ∑ _ : ι, (1 : ℝ) = Fintype.card ι by simp)
   rw [← sq_abs]

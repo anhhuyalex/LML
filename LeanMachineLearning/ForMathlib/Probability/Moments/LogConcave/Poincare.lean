@@ -155,7 +155,8 @@ private theorem integral_exp_mul_integral_exp_le_one_of_midpoint_gap
     (aemeasurable_indicator_iff hCm).mpr (hqm.sub hH).exp.ennreal_ofReal
   have hh : (1 - (1 / 2 : ℝ)) = 1 / 2 := by norm_num
   have key := lintegral_prekopa_leindler_addHaar μ₀ (s := 1 / 2) (by norm_num) (by norm_num)
-    (hF U hUm) (hF V hVm) (hF (fun _ => 0) aemeasurable_const) fun x y => by
+    (U := C.indicator (F U)) (V := C.indicator (F V))
+    (hF (fun _ => 0) aemeasurable_const) fun x y => by
       rw [hh]
       by_cases hx : x ∈ C
       swap

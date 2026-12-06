@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKCenteredPathODE
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKSmartPathCLT
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODEInduction
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 
@@ -23,7 +23,7 @@ The proof assembles: the differential equation of the centered moments along the
 remainder `O(N^{-(m+1)/2})` (`exists_sk_centered_path_ode`, which uses Lemma 1.4.12, Theorem 1.4.10
 along the path and the fourth overlap moment); the quantitative moment expansion of an i.i.d.
 centered sum at the decoupled endpoint (`abs_integral_pow_avg_sub_le`, Eq. (1.122)); and the
-induction on the degree (`clt_induction`).
+induction on the degree (`Real.clt_induction`, ForMathlib `MomentODEInduction`).
 
 **Scope.** The field `h` is deterministic (the case `c = 0` of the book's Gaussian field
 `h_i = c y_i + d`); the centering is the replica-symmetric value `SK(β, h) = rsFunctional β h q`,
@@ -97,7 +97,7 @@ theorem sk_free_energy_clt (β h q : ℝ)
       C * ((Real.sqrt N)⁻¹) ^ (m + 1) := fun m hm =>
     abs_integral_pow_avg_sub_le (f := fun x => L x - c0) (fun j _ => hint j) h0 ha0 ha1 ha
   choose! Cd hCd0 hCd using hex
-  obtain ⟨C, hC0, hC⟩ := exists_clt_const (β ^ 2 * q ^ 2) K Cd
+  obtain ⟨C, hC0, hC⟩ := Real.exists_clt_const (β ^ 2 * q ^ 2) K Cd
   refine ⟨max (C k) 0, le_max_right _ _, fun N hN => ?_⟩
   obtain ⟨ψ, hψ0, hψ_0, hψ_π, hψ_ode⟩ := hK hN
   have hε : 0 < (Real.sqrt N)⁻¹ := inv_pos.2 (Real.sqrt_pos.2 (Nat.cast_pos.2 hN))
@@ -112,7 +112,7 @@ theorem sk_free_energy_clt (β h q : ℝ)
       simp [hb_def, hσ]
     rw [hbpi, hψ_π m]
     exact hCd m hm N hN
-  have key := clt_induction (ε := (Real.sqrt N)⁻¹) (B := β ^ 2 * q ^ 2) hε ha0 ha1 ha hb hψ0
+  have key := Real.clt_induction (ε := (Real.sqrt N)⁻¹) (B := β ^ 2 * q ^ 2) hε ha0 ha1 ha hb hψ0
     (C_rem := K) (C_dec := Cd) (C := C) (by rw [hC0]) (fun m hm => hψ_ode m hm) hdec hC k
     (s := 0) ⟨le_rfl, by positivity⟩
   rw [hψ_0 k] at key

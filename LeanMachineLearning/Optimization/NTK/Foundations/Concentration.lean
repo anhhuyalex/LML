@@ -16,8 +16,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHold
 
 Network-independent facts used by the NTK initialization development:
 
-* moments of the standard real Gaussian `gaussianReal 0 1` (`x ↦ x²` and `x ↦ x⁴` integrable,
-  `E[x²] = 1`, `x ↦ x²` in `MemLp 2`);
+* moments of a real Gaussian `gaussianReal m v` (`x ↦ x²` and `x ↦ x⁴` integrable, `x ↦ x²` in
+  `MemLp 2`);
 * sub-Gaussian moment-generating-function bounds for `gaussianReal 0 1` and the resulting
   two-sided Chernoff tail `P(|X| ≥ ε) ≤ 2 exp(-ε²/2)`;
 * complement/union-bound algebra for `μ.real` on a probability measure
@@ -33,16 +33,17 @@ open Real MeasureTheory ProbabilityTheory
 
 namespace NTK
 
-/-- The square function is integrable with respect to the standard real Gaussian measure. -/
-lemma integrable_sq_gaussianReal : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) := by
+/-- The square function is integrable with respect to every real Gaussian measure. -/
+lemma integrable_sq_gaussianReal {m : ℝ} {v : NNReal} :
+    Integrable (fun x : ℝ => x ^ 2) (gaussianReal m v) := by
   apply (memLp_two_iff_integrable_sq
     (memLp_id_gaussianReal (2 : NNReal)).aestronglyMeasurable).1
   exact memLp_id_gaussianReal (2 : NNReal)
 
-/-- The fourth power is integrable with respect to the standard real Gaussian measure. -/
-lemma integrable_pow_four_gaussianReal :
-    Integrable (fun x : ℝ => x ^ 4) (gaussianReal 0 1) := by
-  have h := memLp_id_gaussianReal (4 : NNReal) (μ := 0) (v := 1)
+/-- The fourth power is integrable with respect to every real Gaussian measure. -/
+lemma integrable_pow_four_gaussianReal {m : ℝ} {v : NNReal} :
+    Integrable (fun x : ℝ => x ^ 4) (gaussianReal m v) := by
+  have h := memLp_id_gaussianReal (4 : NNReal) (μ := m) (v := v)
   have hint := h.integrable_norm_rpow (by norm_num) (by norm_num)
   have heq : (fun x : ℝ => ‖id x‖ ^ (4 : ℝ)) = (fun x : ℝ => x ^ 4) := by
     ext x
@@ -57,10 +58,10 @@ lemma integrable_pow_four_gaussianReal :
   rw [heq] at hint
   exact hint
 
-/-- The square function is square-integrable (in `MemLp 2`) with respect to the standard
-real Gaussian measure. -/
-lemma memLp_sq_gaussianReal_two :
-    MemLp (fun x : ℝ => x ^ 2) 2 (gaussianReal 0 1) := by
+/-- The square function is square-integrable (in `MemLp 2`) with respect to every real Gaussian
+measure. -/
+lemma memLp_sq_gaussianReal_two {m : ℝ} {v : NNReal} :
+    MemLp (fun x : ℝ => x ^ 2) 2 (gaussianReal m v) := by
   rw [memLp_two_iff_integrable_sq (by fun_prop)]
   have heq : (fun x : ℝ => (x ^ 2) ^ 2) = (fun x : ℝ => x ^ 4) := by
     ext x; ring
@@ -82,18 +83,18 @@ lemma prob_abs_gaussianReal_ge_le (ε : ℝ) (hε : 0 ≤ ε) :
 on the same probability measure intersect in an event of probability `≥ 1 - δ₁ - δ₂`. Used by
 kernel-freeze (`NTK.Training.TwoLayer.KernelFreeze`) to combine the Jacobian-norm event with the
 entrywise-readout event, but stated with no reference to the NTK setup so it can be reused for
-any future combination of independent high-probability events. -/
+any future combination of independent high-probability events. Only `B` needs to be measurable:
+`A ⊆ (A ∩ B) ∪ Bᶜ` and subadditivity of the outer measure give `μ A ≤ μ (A ∩ B) + μ Bᶜ`. -/
 theorem measureReal_inter_ge_of_ge {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    [IsProbabilityMeasure μ] {A B : Set α} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    [IsProbabilityMeasure μ] {A B : Set α} (hB : MeasurableSet B)
     {δ₁ δ₂ : ℝ} (hA' : μ.real A ≥ 1 - δ₁) (hB' : μ.real B ≥ 1 - δ₂) :
     μ.real (A ∩ B) ≥ 1 - δ₁ - δ₂ := by
-  have hcompl : (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ := Set.compl_inter A B
-  have h1 : μ.real ((A ∩ B)ᶜ) = 1 - μ.real (A ∩ B) := probReal_compl_eq_one_sub (hA.inter hB)
-  have h2 : μ.real (Aᶜ ∪ Bᶜ) ≤ μ.real Aᶜ + μ.real Bᶜ := measureReal_union_le Aᶜ Bᶜ
-  have h3 : μ.real Aᶜ = 1 - μ.real A := probReal_compl_eq_one_sub hA
-  have h4 : μ.real Bᶜ = 1 - μ.real B := probReal_compl_eq_one_sub hB
-  rw [hcompl] at h1
-  linarith [h1, h2, h3, h4]
+  have h1 : μ.real A ≤ μ.real (A ∩ B) + μ.real Bᶜ :=
+    (measureReal_mono fun x hx => by
+      by_cases hxB : x ∈ B
+      exacts [Or.inl ⟨hx, hxB⟩, Or.inr hxB]).trans (measureReal_union_le _ _)
+  have h2 : μ.real Bᶜ = 1 - μ.real B := probReal_compl_eq_one_sub hB
+  linarith
 
 /-- The complement of an intersection has measure at most the sum of the complements' measures.
 No measurability is needed. -/

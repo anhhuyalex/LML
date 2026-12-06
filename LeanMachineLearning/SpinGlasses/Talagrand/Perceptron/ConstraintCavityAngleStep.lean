@@ -100,7 +100,7 @@ theorem abs_integral_integral_cavityRatio_sub_le {Ω₀ : Type*} [MeasurableSpac
       (Finset.mem_univ τ)
   have hψm : ∀ s, Measurable (ψ s) := fun s => by
     rw [show ψ s = _ from funext (hψ s)]
-    exact measurable_integral_exp_comp_gaussian hu hD hD₁ hD₂ _ _
+    exact measurable_integral_exp_comp_affine hu.continuous.measurable _ _
   have hYm : ∀ s l, Measurable fun ξ => Y s ξ l := fun s l => by
     rw [show (fun ξ => Y s ξ l) = _ from funext fun ξ => hYd s ξ l]
     exact measurable_cavityField N p q s l
@@ -111,7 +111,7 @@ theorem abs_integral_integral_cavityRatio_sub_le {Ω₀ : Type*} [MeasurableSpac
   have hEdiff : ∀ s ω ξ a, |(Real.log (w ω a) + Real.log (ψ s (Y s ξ a))) -
       (Real.log (w ω a) + Real.log (ψ s₀ (Y s₀ ξ a)))| ≤ B + D := fun s ω ξ a => by
     rw [add_sub_add_left_eq_sub, hψ s, hψ s₀]
-    exact abs_log_integral_exp_comp_gaussian_sub_le hu.continuous hB hD _ _ _ _ _ _
+    exact abs_log_integral_exp_comp_affine_sub_le hu.continuous.measurable hB hD _ _ _ _ _ _
   obtain ⟨IA, hIA⟩ : ∃ IA : ℝ → ℝ, ∀ s, IA s = ∫ ω, ∫ ξ, ∫ σ : R → PerceptronSpin N,
       |f ω σ| ^ pp ∂(Measure.pi fun _ : R => Measure.count.tilted
         (fun a => Real.log (w ω a) + Real.log (ψ s (Y s ξ a))))

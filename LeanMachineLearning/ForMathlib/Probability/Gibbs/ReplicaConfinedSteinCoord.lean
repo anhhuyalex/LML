@@ -211,14 +211,12 @@ theorem hasDerivAt_coord_tilted_prod_gaussian [Fintype K] [DecidableEq K]
 
 /-- Combining the coordinate derivatives of a product of factors `ψ r (S (σ r))` with the replica
 difference of the tilt: the two terms become one sum over the replicas of the derivative of the
-tilted factor, minus `|R|` times a fresh-replica integral. -/
+tilted factor, minus `|R|` times a fresh-replica integral. Only the integrability of the two
+families of terms is needed: no measurability of `g`, `a`, `S`, `u'` or `ψ` is assumed. -/
 theorem add_replicaDiff_prod_eq_sum_sub
     {α : Type*} [MeasurableSpace α] [Fintype R] [DecidableEq R]
     (ν : Measure α) [IsProbabilityMeasure ν]
-    (g : (R → α) → ℝ) (hg : Measurable g)
-    (a S : α → ℝ) (ha : Measurable a) (hS : Measurable S)
-    (u : ℝ → ℝ) (hdu : Measurable (deriv u))
-    (ψ : R → ℝ → ℝ) (hψ : ∀ r, Measurable (ψ r))
+    (g : (R → α) → ℝ) (a S : α → ℝ) (u : ℝ → ℝ) (ψ : R → ℝ → ℝ)
     (h1 : ∀ j : R, Integrable (fun σ : R → α =>
       g σ * (a (σ j) * deriv (ψ j) (S (σ j)) *
         ∏ r ∈ Finset.univ.erase j, ψ r (S (σ r)))) (Measure.pi fun _ : R => ν))
@@ -251,12 +249,8 @@ theorem add_replicaDiff_prod_eq_sum_sub
           ∂(Measure.pi fun _ : R => ν) := fun j => by
     obtain ⟨G_j, hG_j⟩ : ∃ G_j : (R → α) → ℝ, G_j = fun σ =>
         (g σ * ∏ r, ψ r (S (σ r))) * (a (σ j) * deriv u (S (σ j))) := ⟨_, rfl⟩
-    have hm : Measurable G_j := by
-      rw [hG_j]
-      exact (hg.mul (Finset.measurable_prod _ fun r _ =>
-        (hψ r).comp (hS.comp (measurable_pi_apply r)))).mul
-        ((ha.comp (measurable_pi_apply j)).mul (hdu.comp (hS.comp (measurable_pi_apply j))))
-    have hinj := integral_pi_comp_injective ν (Option.some_injective R) G_j hm.aestronglyMeasurable
+    have hinj := integral_pi_comp_injective ν (Option.some_injective R) G_j
+      (by rw [hG_j]; exact (h2 j).aestronglyMeasurable)
     simpa only [hG_j] using hinj
   simp_rw [hsome]
   rw [← add_sub_assoc, ← Finset.sum_add_distrib]
@@ -635,9 +629,7 @@ private theorem stein_coord_pi_tilted_prod_gaussianReal [Fintype K]
           (by positivity)).trans_eq (by ring)
       exact abs_mul_le_mul_prod_one_add_norm_pow hp1 hp2
     exact add_replicaDiff_prod_eq_sum_sub (ν w) (fun σ => f (fun r => (σ r).1))
-      (hf.comp (measurable_pi_iff.2 fun r => measurable_fst.comp (measurable_pi_apply r)))
-      (fun p => A p.1 k) (S w) ((hAm k).comp measurable_fst) hSm u (measurable_deriv u)
-      ψ (fun r => (hψd r).continuous.measurable) h1 h2
+      (fun p => A p.1 k) (S w) u ψ h1 h2
   have hG'_int : Integrable G'_fn γ_sh :=
     (integrable_finsetSum _ fun j _ => hRHS1_i j).sub (hRHS2_i.const_mul _)
   have hstein := integral_eval_mul_pi_gaussianReal_eq_of_coord (fun _ : K => (1 : ℝ≥0)) k

@@ -37,20 +37,19 @@ overlap algebra). For `F` a bounded measurable function of the replicas `R` and 
 replica combination `F · (∑ₐ Xₖ(σᵃ) - |R| Xₖ(σ^{n+1}))`, and covariances rewritten over the
 replicas `Option R`. -/
 theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {D : α → ℝ} {X : K → α → ℝ} {Xs : Ks → α → ℝ}
+    {P : Measure Ω} {D : α → ℝ} {X : K → α → ℝ} {Xs : Ks → α → ℝ}
     {F : (R → α) → ℝ} {Eb B M : ℝ}
     (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hXs : ∀ j, Measurable (Xs j))
     (hF : Measurable F) (hB : 0 ≤ B) (hM : 0 ≤ M)
     (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (hXsb : ∀ j a, |Xs j a| ≤ B)
     (hFb : ∀ σ, |F σ| ≤ M)
-    {Z : K → Ω → ℝ} (hZ : HasGaussianLaw (fun ω k => Z k ω) P) (hZm : ∀ k, Measurable (Z k))
+    {Z : K → Ω → ℝ} (hZ : HasGaussianLaw (fun ω k => Z k ω) P)
     (hmean : ∀ k, ∫ ω, Z k ω ∂P = 0)
     {s s' : K → ℝ → ℝ} {c c' : Ks → ℝ → ℝ} {t δ C : ℝ} (hδ : 0 < δ)
     (hs : ∀ k, ∀ r ∈ Metric.ball t δ, HasDerivAt (s k) (s' k r) r)
     (hc : ∀ j, ∀ r ∈ Metric.ball t δ, HasDerivAt (c j) (c' j r) r)
     (hsC : ∀ k, ∀ r ∈ Metric.ball t δ, |s' k r| ≤ C)
-    (hcC : ∀ j, ∀ r ∈ Metric.ball t δ, |c' j r| ≤ C)
-    (hsz : ∀ k, s' k t = 0 ∨ s k t ≠ 0) :
+    (hcC : ∀ j, ∀ r ∈ Metric.ball t δ, |c' j r| ≤ C) :
     HasDerivAt (fun r => ∫ ω, ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted
         fun a => D a + ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a) ∂P)
       (∑ k, ∑ l, s' k t * s l t * (∫ ω, Z k ω * Z l ω ∂P) * ∫ ω,
@@ -64,7 +63,7 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
               (∑ o : Option R, Xs j (σ (some o)) - (Fintype.card R + 1) * Xs j (σ none))
             ∂(Measure.pi fun _ : Option (Option R) => μ.tilted
               fun a => D a + ∑ k', s k' t * Z k' ω * X k' a + ∑ j', c j' t * Xs j' a) ∂P) t := by
-  classical
+  have := hZ.isProbabilityMeasure
   set μB : Measure (Option (Option R) → α) := Measure.pi fun _ => μ with hμB
   have : NeZero μB := neZero_measure_pi μ
   set cJ : ℝ := (Fintype.card (Option (Option R)) : ℝ) with hcJ
@@ -148,7 +147,7 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
     (hmeassum D hD) (fun k => hmeassum _ (hX k)) (fun j => hmeassum _ (hXs j)) hfBm hYm
     (mul_nonneg (Nat.cast_nonneg _) hB) hM (by positivity)
     (fun σ => hsumb D Eb hDb σ) (fun k σ => hsumb _ B (hXb k) σ)
-    (fun j σ => hsumb _ B (hXsb j) σ) (fun σ => hFb _) hYb hYk' hZ hZm hmean hδ hs hc hsC hcC hsz
+    (fun j σ => hsumb _ B (hXsb j) σ) (fun σ => hFb _) hYb hYk' hZ hmean hδ hs hc hsC hcC
   set zp : ℝ → Ω → K ⊕ Ks → ℝ := fun r ω => Sum.elim (fun k => s k r * Z k ω) (fun j => c j r)
     with hzp
   have hgeq : ∀ r ω, gz (zp r ω) =
@@ -201,7 +200,7 @@ coefficients `sₖ`, `cⱼ` are continuous then
 `r ↦ 𝔼 ⟨F⟩_r` is continuous (no differentiability of the coefficients is needed, so this covers the
 endpoints of the cavity path where `√t` and `√(1 - t)` are not differentiable). -/
 theorem continuous_integral_gibbs_replica_path {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {D : α → ℝ} {X : K → α → ℝ} {Xs : Ks → α → ℝ}
+    {P : Measure Ω} [IsFiniteMeasure P] {D : α → ℝ} {X : K → α → ℝ} {Xs : Ks → α → ℝ}
     {F : (R → α) → ℝ} {Eb B M : ℝ}
     (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hXs : ∀ j, Measurable (Xs j))
     (hF : Measurable F) (hB : 0 ≤ B) (hM : 0 ≤ M)
@@ -210,7 +209,6 @@ theorem continuous_integral_gibbs_replica_path {Ω : Type*} [MeasurableSpace Ω]
     {s : K → ℝ → ℝ} {c : Ks → ℝ → ℝ} (hs : ∀ k, Continuous (s k)) (hc : ∀ j, Continuous (c j)) :
     Continuous (fun r => ∫ ω, ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted
         fun a => D a + ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a) ∂P) := by
-  classical
   set cR : ℝ := (Fintype.card R : ℝ) with hcR
   set μB : Measure (R → α) := Measure.pi fun _ => μ with hμB
   have : NeZero μB := neZero_measure_pi μ

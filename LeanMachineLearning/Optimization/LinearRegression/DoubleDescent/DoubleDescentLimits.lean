@@ -337,17 +337,11 @@ theorem tendsto_ratio_of_ratios {a b c : ℕ → ℕ} {α β : ℝ} (hβ : β �
   rw [div_div_div_cancel_right₀ this.ne']
 
 /-- A sequence of natural numbers whose ratio to a diverging one tends to a positive limit
-diverges. -/
+diverges (the `ℕ`-valued form of `tendsto_atTop_of_tendsto_ratio_pos`). -/
 theorem tendsto_atTop_of_ratio {a c : ℕ → ℕ} {α : ℝ} (hα : 0 < α) (hc : Tendsto c atTop atTop)
-    (ha : Tendsto (fun k => (a k : ℝ) / (c k : ℝ)) atTop (𝓝 α)) : Tendsto a atTop atTop := by
-  have hcR : Tendsto (fun k => (c k : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop.comp hc
-  have h := ha.pos_mul_atTop hα hcR
-  have h' : Tendsto (fun k => (a k : ℝ)) atTop atTop := by
-    refine h.congr' ?_
-    filter_upwards [hc.eventually_gt_atTop 0] with k hk
-    have : (0 : ℝ) < c k := by exact_mod_cast hk
-    field_simp
-  exact tendsto_natCast_atTop_iff.1 h'
+    (ha : Tendsto (fun k => (a k : ℝ) / (c k : ℝ)) atTop (𝓝 α)) : Tendsto a atTop atTop :=
+  tendsto_natCast_atTop_iff.1 (tendsto_atTop_of_tendsto_ratio_pos hα (fun k => (a k : ℝ))
+    (fun k => (c k : ℝ)) ha (tendsto_natCast_atTop_atTop.comp hc))
 
 /-- `a_k / b_k → α < 1` forces `a_k < b_k` eventually. -/
 theorem eventually_lt_of_ratio {a b : ℕ → ℕ} {α : ℝ} (hα : α < 1)

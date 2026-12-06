@@ -69,7 +69,7 @@ For `β`-smooth `mu`-strongly convex `f` with minimizer `w*`, GD with `η = 1/β
   `‖w_{i+1} - w*‖² ≤ (1 - mu/β) · ‖wᵢ - w*‖²`.
 
 This gives the geometric rate `‖wₜ - w*‖² ≤ (1 - mu/β)ᵗ · ‖w₀ - w*‖²`. -/
-theorem gd_strongly_convex_step {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hmu : 0 < mu)
+theorem gd_strongly_convex_step {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hmu : 0 ≤ mu)
     (hf : BetaSmooth f β) (hsc : IsStronglyConvex f mu)
     {wstar : E} (hwstar : gradient f wstar = 0)
     (w : E) :
@@ -136,7 +136,7 @@ theorem gd_strongly_convex_step {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hm
     rw [hzero_inner, add_zero] at h
     -- h: f wstar + mu/2 * ‖w' - wstar‖² ≤ f w'
     have hsq_nonneg : 0 ≤ mu / 2 * ‖w' - wstar‖ ^ 2 := by
-      have : 0 ≤ mu / 2 := div_nonneg hmu.le (by norm_num)
+      have : 0 ≤ mu / 2 := div_nonneg hmu (by norm_num)
       have : 0 ≤ ‖w' - wstar‖ ^ 2 := sq_nonneg _
       exact mul_nonneg ‹_› ‹_›
     linarith
@@ -182,24 +182,35 @@ theorem gd_strongly_convex_step {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hm
       _ ≤ (1 - mu / β) * ‖w - wstar‖ ^ 2 := h_target
   exact hfinal
 
-/-- Geometric rate for GD under strong convexity. -/
-theorem gd_strongly_convex_convergence {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hmu : 0 < mu)
-    (hβmu : mu ≤ β)
+/-- Geometric rate for GD under strong convexity.
+
+No hypothesis `mu ≤ β` is needed: if `1 - mu / β < 0`, the one-step bound
+`gd_strongly_convex_step` forces every point to equal `wstar`, and both sides vanish. -/
+theorem gd_strongly_convex_convergence {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hmu : 0 ≤ mu)
     (hf : BetaSmooth f β) (hsc : IsStronglyConvex f mu)
     {wstar : E} (hwstar : gradient f wstar = 0)
     (w₀ : E) (t : ℕ) :
     ‖gdIterate f (fun _ => β⁻¹) w₀ t - wstar‖ ^ 2 ≤
     (1 - mu / β) ^ t * ‖w₀ - wstar‖ ^ 2 := by
-  induction t with
-  | zero => simp [gdIterate]
-  | succ t ih =>
-    calc ‖gdIterate f (fun _ => β⁻¹) w₀ (t + 1) - wstar‖ ^ 2
-        ≤ (1 - mu / β) * ‖gdIterate f (fun _ => β⁻¹) w₀ t - wstar‖ ^ 2 :=
-          gd_strongly_convex_step hβ hmu hf hsc hwstar _
-      _ ≤ (1 - mu / β) * ((1 - mu / β) ^ t * ‖w₀ - wstar‖ ^ 2) := by
-          apply mul_le_mul_of_nonneg_left ih
-          linarith [div_le_one_of_le₀ hβmu hβ.le]
-      _ = (1 - mu / β) ^ (t + 1) * ‖w₀ - wstar‖ ^ 2 := by ring
+  have hstep : ∀ w : E, ‖w - β⁻¹ • gradient f w - wstar‖ ^ 2 ≤
+      (1 - mu / β) * ‖w - wstar‖ ^ 2 := gd_strongly_convex_step hβ hmu hf hsc hwstar
+  rcases le_or_gt 0 (1 - mu / β) with hq | hq
+  · induction t with
+    | zero => simp [gdIterate]
+    | succ t ih =>
+      calc ‖gdIterate f (fun _ => β⁻¹) w₀ (t + 1) - wstar‖ ^ 2
+          ≤ (1 - mu / β) * ‖gdIterate f (fun _ => β⁻¹) w₀ t - wstar‖ ^ 2 := hstep _
+        _ ≤ (1 - mu / β) * ((1 - mu / β) ^ t * ‖w₀ - wstar‖ ^ 2) :=
+          mul_le_mul_of_nonneg_left ih hq
+        _ = (1 - mu / β) ^ (t + 1) * ‖w₀ - wstar‖ ^ 2 := by ring
+  · -- A negative contraction factor forces `‖w - wstar‖ = 0` for every `w`.
+    have hzero : ∀ w : E, ‖w - wstar‖ ^ 2 = 0 := by
+      intro w
+      have h1 := hstep w
+      have h2 := sq_nonneg (‖w - β⁻¹ • gradient f w - wstar‖)
+      have h3 := sq_nonneg (‖w - wstar‖)
+      exact le_antisymm (by nlinarith) h3
+    rw [hzero, hzero, mul_zero]
 
 /-! ### GF strongly convex rate (Theorem 7.6) -/
 

@@ -99,7 +99,7 @@ with `φ(s) = 𝔼 log ∑ₐ exp (u_s(a))`.  This is Lemma 1.1 applied to the f
 `x_s = u_s' = -sin s X + cos s Y` against `u_s`, whose covariance `𝔼 x_s(a) u_s(b)` is
 `sin s cos s (B - A)(a, b)`. -/
 theorem hasDerivAt_integral_log_sum_exp_trig [Fintype α] [Nonempty α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] (hXm : ∀ a, Measurable (X a)) (hYm : ∀ a, Measurable (Y a))
+    [MeasurableSingletonClass α]
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
     (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (h : α → ℝ) (t : ℝ) :
@@ -111,6 +111,8 @@ theorem hasDerivAt_integral_log_sum_exp_trig [Fintype α] [Nonempty α] [Measura
         ∂((Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + h a).prod
           (Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + h a)) ∂P) t := by
   have hP := hXY.isProbabilityMeasure
+  have hXm : ∀ a, AEMeasurable (X a) P := fun a => (hXY.eval (Sum.inl a)).aemeasurable
+  have hYm : ∀ a, AEMeasurable (Y a) P := fun a => (hXY.eval (Sum.inr a)).aemeasurable
   have hXi : ∀ a, Integrable (X a) P := fun a => (hXY.eval (Sum.inl a)).integrable
   have hYi : ∀ a, Integrable (Y a) P := fun a => (hXY.eval (Sum.inr a)).integrable
   have hlin := hasGaussianLaw_sumElim_lincomb hXY (-Real.sin t) (Real.cos t) (Real.cos t)
@@ -121,15 +123,15 @@ theorem hasDerivAt_integral_log_sum_exp_trig [Fintype α] [Nonempty α] [Measura
   have hmain := integral_gibbs_average_gaussian (P := P)
     (fun a ω => -Real.sin t * X a ω + Real.cos t * Y a ω)
     (fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω) hlin
-    (integral_lincomb_eq_zero hX hY hXi hYi _ _) (integral_lincomb_eq_zero hX hY hXi hYi _ _)
+    (integral_lincomb_eq_zero hX hY hXi hYi _ _)
     (fun a b => ∫ ω, (-Real.sin t * X a ω + Real.cos t * Y a ω) *
       (Real.cos t * X b ω + Real.sin t * Y b ω) ∂P) (fun a b => rfl) h
   have hpath := hasDerivAt_integral_log_sum_exp_path (μ := P) (t := t) (S := Set.univ)
     (f := fun s ω a => Real.cos s * X a ω + Real.sin s * Y a ω + h a)
     (f' := fun s ω a => -Real.sin s * X a ω + Real.cos s * Y a ω)
     Filter.univ_mem
-    (fun s a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).add_const _ |>.aemeasurable)
-    (fun a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).aemeasurable)
+    (fun s a => ((hXm a).const_mul _).add ((hYm a).const_mul _) |>.add_const _)
+    (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _))
     (integrable_log_sum_exp (β := 1)
       (H := fun ω a => Real.cos t * X a ω + Real.sin t * Y a ω + h a)
       (fun a => (((hXi a).const_mul _).add ((hYi a).const_mul _)).add (integrable_const _))
@@ -151,7 +153,6 @@ specialization of Talagrand's Eq. (1.178); unlike a quotient differentiation pro
 new smooth-functional or integrability API. -/
 theorem hasDerivAt_integral_log_integral_cosh_trig [Finite α] [Nonempty α]
     [MeasurableSpace α] [MeasurableSingletonClass α]
-    (hXm : ∀ a, Measurable (X a)) (hYm : ∀ a, Measurable (Y a))
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
     (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (A h : α → ℝ) (t : ℝ) :
@@ -184,8 +185,6 @@ theorem hasDerivAt_integral_log_integral_cosh_trig [Finite α] [Nonempty α]
     convert hsign using 1
     funext ω s
     rcases s with ⟨a, ε⟩ | ⟨a, ε⟩ <;> rfl
-  have hXsm : ∀ x, Measurable (Xs x) := fun x => measurable_const.mul (hXm x.1)
-  have hYsm : ∀ x, Measurable (Ys x) := fun x => measurable_const.mul (hYm x.1)
   have hXs : ∀ x, ∫ ω, Xs x ω ∂P = 0 := fun x => by
     simp only [Xs, integral_const_mul, hX, mul_zero]
   have hYs : ∀ x, ∫ ω, Ys x ω ∂P = 0 := fun x => by
@@ -195,7 +194,7 @@ theorem hasDerivAt_integral_log_integral_cosh_trig [Finite α] [Nonempty α]
     rw [show (fun ω => (x.2 : ℝ) * X x.1 ω * ((y.2 : ℝ) * Y y.1 ω)) =
       fun ω => ((x.2 : ℝ) * (y.2 : ℝ)) * (X x.1 ω * Y y.1 ω) by funext ω; ring,
       integral_const_mul, h0, mul_zero]
-  have hd := hasDerivAt_integral_log_sum_exp_trig hXsm hYsm hXYs hXs hYs h0s B t
+  have hd := hasDerivAt_integral_log_sum_exp_trig hXYs hXs hYs h0s B t
   let C : ℝ := Real.log 2 + Real.log (∑ a, Real.exp (A a))
   let Φ : ℝ → ℝ := fun s => ∫ ω,
     Real.log (∫ a, Real.cosh (Real.cos s * X a ω + Real.sin s * Y a ω + h a)

@@ -253,7 +253,7 @@ theorem measure_featureBias_deviation_le {m q n₀ : ℕ} (hqm : q + 1 ≤ m)
     measure_eq_zero_iff_ae_notMem.2 (hunit.mono fun X hX hn => hn hX)
   set c₁ : ℝ := ((q + 1 : ℕ) : ℝ) * (1 - η) / (((m - q : ℕ) : ℝ) * (1 + η)) with hc₁
   set c₂ : ℝ := ((q + 1 : ℕ) : ℝ) * (1 + η) / (((m - q : ℕ) : ℝ) * (1 - η)) with hc₂
-  have hEm := measurableSet_not_le_le_fitError (m := m) (n := q + 1) c₁ c₂
+  have hEm := measurableSet_not_le_le_fitError (m := Fin m) (n := Fin (q + 1)) c₁ c₂
   have hpre := hmp'.measure_preimage hEm.nullMeasurableSet
   have hbound := measure_fitError_deviation_le hqm hη hη1
   have hsub : {X | ¬ (θp ⬝ᵥ θp * (1 + c₁) ≤ Rb X ∧ Rb X ≤ θp ⬝ᵥ θp * (1 + c₂))} ⊆
@@ -544,9 +544,9 @@ theorem tendsto_measure_featureBias_deviation {mm nn n0 : ℕ → ℕ} {δ γ r 
           ((1 - gramProjector (Matrix.of S)) *ᵥ θ k) - (1 - (nn k : ℝ) / n0 k) * (θ k ⬝ᵥ θ k)|} +
         (ENNReal.ofReal (60 / (t ^ 4 * ((mm k - nn k + 1 : ℕ) : ℝ) ^ 2)) +
           ENNReal.ofReal (60 / (t ^ 4 * (nn k : ℝ) ^ 2)))) atTop (𝓝 0) := by
-    have := h7e.add ((ENNReal.tendsto_ofReal_div_mul_sq hνtop 60 (by positivity : 0 < t ^ 4)).add
+    have := h7e.add ((ENNReal.tendsto_ofReal_div_mul_sq hνtop 60 (t ^ 4)).add
       (ENNReal.tendsto_ofReal_div_mul_sq (tendsto_natCast_atTop_atTop.comp hnn) 60
-        (by positivity : 0 < t ^ 4)))
+        (t ^ 4)))
     simpa using this
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
     (Eventually.of_forall fun _ => bot_le) ?_

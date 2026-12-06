@@ -68,25 +68,38 @@ lemma corrMatrix2x2_posSemidef {ρ : ℝ} (hρ : ρ ∈ Set.Icc (-1) 1) :
     have h_diff : 0 ≤ 1 - ρ ^ 2 := by nlinarith
     positivity
 
-/-- For any positive-semidefinite 2×2 covariance matrix with positive diagonal entries,
-the Pearson correlation coefficient `ρ = Φαβ / √(Φαα * Φββ)` lies in `[-1, 1]`. -/
+/-- For any positive-semidefinite 2×2 covariance matrix, the Pearson correlation coefficient
+`ρ = Φαβ / √(Φαα * Φββ)` lies in `[-1, 1]`. No positivity of the diagonal is needed: positive
+semidefiniteness gives `Φαβ² ≤ Φαα Φββ`, and when `Φαα Φββ = 0` the quotient is `0`
+(`x / 0 = 0`). -/
 lemma pearsonRho_mem_Icc
-    (Φαα Φββ Φαβ : ℝ) (hΦαα : 0 < Φαα) (hΦββ : 0 < Φββ)
+    (Φαα Φββ Φαβ : ℝ)
     (hSigma : (show Matrix (Fin 2) (Fin 2) ℝ from !![Φαα, Φαβ; Φαβ, Φββ]).PosSemidef) :
     Φαβ / Real.sqrt (Φαα * Φββ) ∈ Set.Icc (-1) 1 := by
-  have h_quad := hSigma.dotProduct_mulVec_nonneg (![-Φαβ, Φαα])
-  simp only [star_trivial] at h_quad
-  have h_eval : (![-Φαβ, Φαα] : Fin 2 → ℝ) ⬝ᵥ (!![Φαα, Φαβ; Φαβ,
-      Φββ] : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ (![-Φαβ, Φαα]) =
-      Φαα * (Φαα * Φββ - Φαβ ^ 2) := by
-    simp [dotProduct, mulVec, Fin.sum_univ_two]
-    ring
-  rw [h_eval] at h_quad
-  have h_diff : 0 ≤ Φαα * Φββ - Φαβ ^ 2 :=
-    nonneg_of_mul_nonneg_right h_quad hΦαα
-  have h_sq : Φαβ ^ 2 ≤ Φαα * Φββ := by linarith
-  have h_prod_pos : 0 < Φαα * Φββ := mul_pos hΦαα hΦββ
-  have h_sqrt_pos : 0 < Real.sqrt (Φαα * Φββ) := Real.sqrt_pos.mpr h_prod_pos
+  have hq : ∀ x y : ℝ, 0 ≤ Φαα * x ^ 2 + 2 * Φαβ * x * y + Φββ * y ^ 2 := fun x y => by
+    have h := hSigma.dotProduct_mulVec_nonneg ![x, y]
+    simp only [star_trivial] at h
+    have h_eval : (![x, y] : Fin 2 → ℝ) ⬝ᵥ
+        (!![Φαα, Φαβ; Φαβ, Φββ] : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ ![x, y] =
+        Φαα * x ^ 2 + 2 * Φαβ * x * y + Φββ * y ^ 2 := by
+      simp [dotProduct, mulVec, Fin.sum_univ_two]
+      ring
+    rwa [h_eval] at h
+  have ha : 0 ≤ Φαα := by simpa using hq 1 0
+  have hc : 0 ≤ Φββ := by simpa using hq 0 1
+  have h_sq : Φαβ ^ 2 ≤ Φαα * Φββ := by
+    by_contra hlt
+    replace hlt := lt_of_not_ge hlt
+    have h1 := hq (-Φαβ) Φαα
+    have h2 := hq Φββ (-Φαβ)
+    have ha0 : Φαα = 0 := by nlinarith
+    have hc0 : Φββ = 0 := by nlinarith
+    have h3 := hq 1 (-Φαβ)
+    subst ha0 hc0
+    nlinarith
+  rcases (Real.sqrt_nonneg (Φαα * Φββ)).eq_or_lt with h0 | h_sqrt_pos
+  · rw [← h0, div_zero]
+    constructor <;> norm_num
   have h_abs : |Φαβ| ≤ Real.sqrt (Φαα * Φββ) := by
     rw [← Real.sqrt_sq_eq_abs]
     exact Real.sqrt_le_sqrt h_sq
@@ -220,18 +233,14 @@ lemma div_two_pi_pi_sub_arccos_eq_arcsin (ρ : ℝ) :
 
 /-- Adjoint of the continuous linear map induced by a real 2x2 matrix on `EuclideanSpace ℝ (Fin 2)`.
 -/
-lemma toEuclideanCLM_adjoint (A : Matrix (Fin 2) (Fin 2) ℝ) :
+lemma toEuclideanCLM_adjoint {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℝ) :
     (toEuclideanCLM (𝕜 := ℝ) A).adjoint = toEuclideanCLM (𝕜 := ℝ) Aᵀ := by
   apply ContinuousLinearMap.ext
   intro x
   apply ext_inner_right ℝ
   intro y
-  rw [ContinuousLinearMap.adjoint_inner_left]
-  rw [inner_toEuclideanCLM]
-  rw [real_inner_comm]
-  rw [inner_toEuclideanCLM]
-  simp only [dotProduct, mulVec, Fin.sum_univ_two, transpose_apply]
-  ring
+  rw [ContinuousLinearMap.adjoint_inner_left, inner_toEuclideanCLM, real_inner_comm,
+    inner_toEuclideanCLM, Matrix.dotProduct_mulVec, Matrix.mulVec_transpose, dotProduct_comm]
 
 /-- Self-adjointness of the 2x2 diagonal scaling operator. -/
 lemma toEuclideanCLM_diagScale_adjoint (s0 s1 : ℝ) :
@@ -320,7 +329,7 @@ lemma map_diagScale2x2_multivariateGaussian
     Measure.map (toEuclideanCLM (𝕜 := ℝ) D) (multivariateGaussian 0 !![1, ρ; ρ, 1]) =
       multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ] := by
   intro ρ D
-  have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hΦαα hΦββ hSigma
+  have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hSigma
   have hR_pos : (!![1, ρ; ρ, 1] : Matrix (Fin 2) (Fin 2) ℝ).PosSemidef :=
     corrMatrix2x2_posSemidef hρ
   set μ_R := multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) !![1, ρ; ρ, 1]
@@ -551,7 +560,7 @@ theorem expected_reluIndicator_mul_reluIndicator_bivariate
       ∂(multivariateGaussian 0 !![Φαα, Φαβ; Φαβ, Φββ]) =
       1 / 4 + (1 / (2 * Real.pi)) * Real.arcsin ρ := by
   intro ρ
-  have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hΦαα hΦββ hSigma
+  have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hSigma
   rw [expected_reluIndicator_mul_reluIndicator_eq_standardized Φαα Φββ Φαβ hΦαα hΦββ hSigma]
   exact expected_reluIndicator_mul_reluIndicator_standardized ρ hρ
 
@@ -580,7 +589,7 @@ theorem expected_relu_mul_relu_bivariate
       (Real.sqrt (Φαα * Φββ) / (2 * Real.pi)) *
         (Real.sqrt (1 - ρ ^ 2) + ρ * (Real.pi / 2 + Real.arcsin ρ)) := by
   intro ρ
-  have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hΦαα hΦββ hSigma
+  have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hSigma
   rw [expected_relu_mul_relu_eq_scale_mul_standardized Φαα Φββ Φαβ hΦαα hΦββ hSigma]
   rw [expected_relu_mul_relu_standardized ρ hρ]
   ring

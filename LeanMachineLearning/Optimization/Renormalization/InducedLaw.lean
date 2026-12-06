@@ -168,19 +168,20 @@ theorem selfAveragingAt_dirac (s : ℝ) : SelfAveragingAt (Measure.dirac s) s :=
 
 -- Agreement with the point mass at `s` on every bounded continuous observable forces the
 -- measures to be equal: bounded continuous functions separate finite Borel measures on `ℝ`.
-private lemma eq_dirac_of_selfAveragingAt (μ : Measure ℝ) [IsProbabilityMeasure μ] (s : ℝ)
+private lemma eq_dirac_of_selfAveragingAt (μ : Measure ℝ) [IsFiniteMeasure μ] (s : ℝ)
     (hμ : SelfAveragingAt μ s) : μ = Measure.dirac s :=
   MeasureTheory.ext_of_forall_integral_eq_of_IsFiniteMeasure (μ := μ) (ν := Measure.dirac s)
     fun f => (hμ f).trans (integral_dirac f s).symm
 
-/-- Self-averaging for every bounded continuous observable characterizes a Dirac law.
+/-- Self-averaging for every bounded continuous observable characterizes a Dirac law.  Only
+finiteness of `μ` is assumed; total mass one then follows from self-averaging (take `f = 1`).
 
 Informal proof: bounded continuous functions separate finite Borel measures on `ℝ`.  The defining
 identity says that `μ` and `dirac s` integrate every such function equally, so the measures are
 equal; the reverse direction is `integral_dirac`.  See the bounded-continuous characterization of
 weak equality in Mathlib's finite-measure API:
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Measure/FiniteMeasure.html>. -/
-theorem selfAveragingAt_iff_eq_dirac (μ : Measure ℝ) [IsProbabilityMeasure μ] (s : ℝ) :
+theorem selfAveragingAt_iff_eq_dirac (μ : Measure ℝ) [IsFiniteMeasure μ] (s : ℝ) :
     SelfAveragingAt μ s ↔ μ = Measure.dirac s :=
   ⟨eq_dirac_of_selfAveragingAt μ s, fun hμ => hμ ▸ selfAveragingAt_dirac s⟩
 
@@ -371,7 +372,7 @@ def randomMapKernel {Θ : Type uΘ} {X : Type uX} {Y : Type uY}
     (ν : Measure Θ) (F : Θ → X → Y) : Kernel X Y :=
   (Kernel.id ×ₖ Kernel.const X ν).map fun p : X × Θ => F p.2 p.1
 
-/-- Pointwise description of `randomMapKernel`.
+/-- Pointwise description of `randomMapKernel`, for any s-finite parameter law `ν`.
 
 Informal proof: `Kernel.prod_apply` turns `Kernel.id ×ₖ Kernel.const` into
 `dirac x × ν`; mapping `(x,θ) ↦ F θ x` and integrating out the Dirac coordinate leaves
@@ -379,7 +380,7 @@ Informal proof: `Kernel.prod_apply` turns `Kernel.id ×ₖ Kernel.const` into
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Kernel/Composition/Prod.html>. -/
 theorem randomMapKernel_apply {Θ : Type uΘ} {X : Type uX} {Y : Type uY}
     [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace Y]
-    (ν : Measure Θ) [IsProbabilityMeasure ν] (F : Θ → X → Y)
+    (ν : Measure Θ) [SFinite ν] (F : Θ → X → Y)
     (hF : Measurable fun p : Θ × X => F p.1 p.2) (x : X) :
     randomMapKernel ν F x = ν.map fun θ => F θ x := by
   have hswap : Measurable (fun p : X × Θ => F p.2 p.1) := hF.comp measurable_swap

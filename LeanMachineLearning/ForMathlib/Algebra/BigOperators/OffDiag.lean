@@ -28,9 +28,9 @@ open scoped BigOperators
 
 /-- A symmetric off-diagonal double sum is twice its strictly ordered half.
 The result is stated for every finite linear order, rather than a particular
-replica type. -/
-theorem sum_sum_offDiag_eq_two_sum_lt {ι : Type*} [Fintype ι] [LinearOrder ι]
-    (U : ι → ι → ℝ) (hU : ∀ a b, U a b = U b a) :
+replica type, and for values in any (not necessarily associative) semiring. -/
+theorem sum_sum_offDiag_eq_two_sum_lt {ι R : Type*} [Fintype ι] [LinearOrder ι]
+    [NonAssocSemiring R] (U : ι → ι → R) (hU : ∀ a b, U a b = U b a) :
     (∑ a, ∑ b, if a = b then 0 else U a b) = 2 * ∑ p : ι × ι with p.1 < p.2, U p.1 p.2 := by
   rw [← Finset.sum_product' (f := fun a b => if a = b then 0 else U a b), Finset.univ_product_univ]
   have hpt (p : ι × ι) : (if p.1 = p.2 then 0 else U p.1 p.2) =

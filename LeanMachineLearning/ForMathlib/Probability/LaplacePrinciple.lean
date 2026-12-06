@@ -12,8 +12,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 /-!
 # A Laplace principle for Gaussian integrals
 
-Let `A` be a continuous function on `ℝ^ι` of at most linear growth, and let `x` be a standard
-Gaussian vector. Then
+Let `A` be a measurable function on `ℝ^ι` of at most linear growth, continuous at a maximizer of
+`A g - ½ ‖g‖²`, and let `x` be a standard Gaussian vector. Then
 `N⁻¹ log 𝔼 exp (N A (x / √N))` tends to `max_g (A g - ½ ‖g‖²)`.
 This is the elementary Laplace principle used in the proof of Talagrand's Theorem 1.13.1. The
 maximizer is a hypothesis (a witness), not a supremum.
@@ -338,10 +338,10 @@ theorem eventually_log_integral_exp_laplace_lt (A : (ι → ℝ) → ℝ) (hAm :
         linarith
 
 /-- Eventually the normalized logarithm of the Laplace integral is above any level below the
-value `B = A gs - ‖gs‖²/2` at a point `gs`, for continuous `A`. -/
-theorem eventually_lt_log_integral_exp_laplace (A : (ι → ℝ) → ℝ) (hAc : Continuous A) (K : ℝ)
+value `B = A gs - ‖gs‖²/2` at a point `gs`, for measurable `A` continuous at `gs`. -/
+theorem eventually_lt_log_integral_exp_laplace (A : (ι → ℝ) → ℝ) (hAm : Measurable A) (K : ℝ)
     (hA : ∀ g, |A g| ≤ K * (1 + ∑ i, |g i|)) (B : ℝ)
-    (hB : ∀ g, A g - (∑ i, g i ^ 2) / 2 ≤ B) (gs : ι → ℝ) {a : ℝ}
+    (hB : ∀ g, A g - (∑ i, g i ^ 2) / 2 ≤ B) (gs : ι → ℝ) (hAc : ContinuousAt A gs) {a : ℝ}
     (ha : a < A gs - (∑ i, gs i ^ 2) / 2) :
     ∀ᶠ N : ℕ in atTop, a < (N : ℝ)⁻¹ * Real.log (∫ x : ι → ℝ,
       Real.exp (N * A (fun i => x i / Real.sqrt N))
@@ -350,7 +350,7 @@ theorem eventually_lt_log_integral_exp_laplace (A : (ι → ℝ) → ℝ) (hAc :
   set η : ℝ := A gs - (∑ i, gs i ^ 2) / 2 - a with hη
   have hηpos : 0 < η := by linarith
   -- continuity radius
-  obtain ⟨δ₁, hδ₁, hcont₁⟩ := Metric.continuousAt_iff.1 hAc.continuousAt (η / 4) (by linarith)
+  obtain ⟨δ₁, hδ₁, hcont₁⟩ := Metric.continuousAt_iff.1 hAc (η / 4) (by linarith)
   set M : ℝ := ∑ i, |gs i| + d / 2 + 1 with hM
   have hMpos : 0 < M := by
     have : 0 ≤ ∑ i, |gs i| := Finset.sum_nonneg fun i _ => abs_nonneg _
@@ -404,11 +404,11 @@ theorem eventually_lt_log_integral_exp_laplace (A : (ι → ℝ) → ℝ) (hAc :
   have hsN : 1 ≤ Real.sqrt N := by
     rw [show (1 : ℝ) = Real.sqrt 1 by simp]
     exact Real.sqrt_le_sqrt (by exact_mod_cast hN)
-  have hlow := integral_exp_laplace_ge A hAc.measurable K hA B hB gs hδpos
+  have hlow := integral_exp_laplace_ge A hAm K hA B hB gs hδpos
     (ε := η / 4) hcont hN
   have hpos : 0 < ∫ x : ι → ℝ, Real.exp (N * A (fun i => x i / Real.sqrt N))
       ∂(Measure.pi fun _ : ι => gaussianReal 0 1) :=
-    integral_exp_pos (integrable_exp_laplace A hAc.measurable K hA B hB hN)
+    integral_exp_pos (integrable_exp_laplace A hAm K hA B hB hN)
   have hbase : 0 < 2 * Real.sqrt N * δ * (Real.sqrt (2 * Real.pi))⁻¹ := by positivity
   have hlog := Real.log_le_log (by positivity) hlow
   rw [Real.log_mul (Real.exp_pos _).ne' (pow_pos hbase _).ne', Real.log_exp, Real.log_pow] at hlog
@@ -433,17 +433,17 @@ theorem eventually_lt_log_integral_exp_laplace (A : (ι → ℝ) → ℝ) (hAc :
         field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left hlog2 (by positivity)
 
-/-- **Laplace principle.** Let `A` be continuous with `|A g| ≤ K (1 + ∑ |gᵢ|)`, and let `gs` be a
-maximizer of `A g - ‖g‖²/2`. For a standard Gaussian vector `x`,
+/-- **Laplace principle.** Let `A` be measurable with `|A g| ≤ K (1 + ∑ |gᵢ|)`, and let `gs` be a
+maximizer of `A g - ‖g‖²/2` at which `A` is continuous. For a standard Gaussian vector `x`,
 `N⁻¹ log 𝔼 exp (N A (x / √N))` tends to `A gs - ‖gs‖²/2`. -/
-theorem tendsto_log_integral_exp_laplace (A : (ι → ℝ) → ℝ) (hAc : Continuous A) (K : ℝ)
-    (hA : ∀ g, |A g| ≤ K * (1 + ∑ i, |g i|)) (gs : ι → ℝ)
+theorem tendsto_log_integral_exp_laplace (A : (ι → ℝ) → ℝ) (hAm : Measurable A) (K : ℝ)
+    (hA : ∀ g, |A g| ≤ K * (1 + ∑ i, |g i|)) (gs : ι → ℝ) (hAc : ContinuousAt A gs)
     (hmax : ∀ g, A g - (∑ i, g i ^ 2) / 2 ≤ A gs - (∑ i, gs i ^ 2) / 2) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (∫ x : ι → ℝ,
       Real.exp (N * A (fun i => x i / Real.sqrt N)) ∂(Measure.pi fun _ : ι => gaussianReal 0 1)))
       atTop (𝓝 (A gs - (∑ i, gs i ^ 2) / 2)) := by
   refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩
-  · exact eventually_lt_log_integral_exp_laplace A hAc K hA _ hmax gs ha
-  · exact eventually_log_integral_exp_laplace_lt A hAc.measurable K hA _ hmax ha
+  · exact eventually_lt_log_integral_exp_laplace A hAm K hA _ hmax gs hAc ha
+  · exact eventually_log_integral_exp_laplace_lt A hAm K hA _ hmax ha
 
 end ProbabilityTheory

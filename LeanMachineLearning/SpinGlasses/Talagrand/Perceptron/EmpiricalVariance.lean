@@ -1747,7 +1747,7 @@ private lemma integral_empirical_variance_minus_le_add
         (mul_le_mul_of_nonneg_right (by norm_num) (pow_nonneg (abs_nonneg D) 4)) (by positivity)
     exact sub_le_iff_le_add'.1 (((le_abs_self _).trans hsq_sub).trans h45)
   exact integral_integral_pi_tilted_sq_le_add (μ := μ_s) hEs_joint hν_prob hfMinus_joint
-    hf_joint hfMinus_b hf_b hpt_sq
+    hf_joint hf_b hpt_sq
 
 /-- **Talagrand Section 2.4, Lemma 2.4.3 (Eq. (2.85)): empirical variance bound on `u'` along the
 `s`-interpolating path.**

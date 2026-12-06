@@ -186,13 +186,14 @@ theorem exists_hasDerivAt_abs_le_cavityRatio {u : ℝ → ℝ} (hu : ContDiff �
   refine ⟨_, hdt, ?_⟩
   have hpos : ∀ x, 0 < ψ x := fun x => by
     rw [hψ]
-    exact integral_exp_comp_gaussian_pos hu.continuous hB hD x _ _
+    exact integral_exp_comp_affine_pos hu.continuous.measurable hB hD x _ _
   have hD' : ∀ x, |ψ₁ x / ψ x| ≤ Real.exp (D + B) * D₁ := fun x => by
     rw [abs_div, abs_of_pos (hpos x), hψ₁ x, hψ x]
-    exact abs_integral_deriv_exp_comp_div_le hu hB hD hD₁ x _ _
+    exact abs_integral_deriv_exp_comp_affine_div_le (hu.differentiable (by norm_num)) hB hD hD₁
+      x _ _
   have hψm : Measurable ψ := by
     rw [show ψ = _ from funext hψ]
-    exact measurable_integral_exp_comp_gaussian hu hD hD₁ hD₂ _ _
+    exact measurable_integral_exp_comp_affine hu.continuous.measurable _ _
   have hYm : ∀ l, Measurable fun ξ => Y ξ l := fun l => by
     rw [show (fun ξ => Y ξ l) = _ from funext fun ξ => hYd ξ l]
     exact measurable_cavityField N p q t l

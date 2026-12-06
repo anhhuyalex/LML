@@ -31,14 +31,14 @@ open Set Filter
 open scoped Topology
 
 /-- **Derivatives of pointwise-convergent convex functions converge at a point where the limit is
-differentiable.**  Let `f i` be convex on `(a, b)` with derivative `d i` at `x ∈ (a, b)`, and
-suppose `f i` converges to `g` pointwise on `(a, b)` along `l`.  If `g` is differentiable at `x`,
-then `d i → deriv g x`. -/
+differentiable.**  Let `f i` be convex on `(a, b)` with derivative `d i` at `x ∈ (a, b)` for
+`l`-eventually all `i`, and suppose `f i` converges to `g` pointwise on `(a, b)` along `l`.  If `g`
+is differentiable at `x`, then `d i → deriv g x`. -/
 theorem tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo
     {ι : Type*} {l : Filter ι} {f : ι → ℝ → ℝ} {d : ι → ℝ}
     {g : ℝ → ℝ} {a b x : ℝ} (hx : x ∈ Ioo a b)
-    (hconv : ∀ i, ConvexOn ℝ (Ioo a b) (f i))
-    (hderiv : ∀ i, HasDerivAt (f i) (d i) x)
+    (hconv : ∀ᶠ i in l, ConvexOn ℝ (Ioo a b) (f i))
+    (hderiv : ∀ᶠ i in l, HasDerivAt (f i) (d i) x)
     (hlim : ∀ y ∈ Ioo a b, Tendsto (fun i => f i y) l (𝓝 (g y)))
     (hg : DifferentiableAt ℝ g x) :
     Tendsto d l (𝓝 (deriv g x)) := by
@@ -53,8 +53,8 @@ theorem tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo
     have hT : Tendsto (fun i => slope (f i) x y) l (𝓝 (slope g x y)) := by
       simp only [slope_def_field]
       exact ((hlim y hy).sub (hlim x hx)).div_const _
-    filter_upwards [hT.eventually (Ioi_mem_nhds hcy)] with i hi
-    have hb := (hconv i).slope_le_of_hasDerivAt hy hx hyx (hderiv i)
+    filter_upwards [hT.eventually (Ioi_mem_nhds hcy), hconv, hderiv] with i hi hci hdi
+    have hb := hci.slope_le_of_hasDerivAt hy hx hyx hdi
     rw [slope_comm] at hb
     exact hi.trans_le hb
   · have hsec := hg.hasDerivAt.tendsto_slope.mono_left (nhdsGT_le_nhdsNE x)
@@ -67,15 +67,15 @@ theorem tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo
     have hT : Tendsto (fun i => slope (f i) x y) l (𝓝 (slope g x y)) := by
       simp only [slope_def_field]
       exact ((hlim y hy).sub (hlim x hx)).div_const _
-    filter_upwards [hT.eventually (Iio_mem_nhds hyc)] with i hi
-    exact ((hconv i).le_slope_of_hasDerivAt hx hy hxy (hderiv i)).trans_lt hi
+    filter_upwards [hT.eventually (Iio_mem_nhds hyc), hconv, hderiv] with i hi hci hdi
+    exact (hci.le_slope_of_hasDerivAt hx hy hxy hdi).trans_lt hi
 
 /-- The case `x = 0` on a symmetric interval `(-r, r)` of
 `tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo`. -/
 theorem tendsto_deriv_of_convexOn_tendsto
     {ι : Type*} {l : Filter ι} {f f' : ι → ℝ → ℝ} {g : ℝ → ℝ} {r : ℝ} (hr : 0 < r)
-    (hconv : ∀ i, ConvexOn ℝ (Ioo (-r) r) (f i))
-    (hderiv : ∀ i, HasDerivAt (f i) (f' i 0) 0)
+    (hconv : ∀ᶠ i in l, ConvexOn ℝ (Ioo (-r) r) (f i))
+    (hderiv : ∀ᶠ i in l, HasDerivAt (f i) (f' i 0) 0)
     (hlim : ∀ x ∈ Ioo (-r) r, Tendsto (fun i => f i x) l (𝓝 (g x)))
     (hg : DifferentiableAt ℝ g 0) :
     Tendsto (fun i => f' i 0) l (𝓝 (deriv g 0)) :=

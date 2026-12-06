@@ -349,7 +349,7 @@ theorem isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft
   have hsq_ub : ∀ᶠ n in atTop, Real.sqrt (q n) ≤ Real.sqrt q₀ + 1 :=
     hsq_lim.eventually (Iic_mem_nhds (by linarith))
   have hmono : ∀ n, Monotone (u n) := fun n =>
-    monotone_of_deriv_nonneg (hu1 n) ((huc n).deriv_nonneg_of_forall_ge_eq (hu1 n) (huτ n))
+    monotone_of_deriv_nonneg (hu1 n) ((huc n).deriv_nonneg_of_forall_ge_eq (huτ n))
   -- Universal Lemma 3.3.8 bound for dominating `V_n²` and `|W_n|`
   obtain ⟨L, hL0, h338⟩ := exists_sq_mul_integral_deriv_mul_exp_div_le
   set M_c : ℝ := (c₀ / 2)⁻¹

@@ -145,14 +145,13 @@ ordered-semiring lemmas documented at
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Algebra/Order/Ring/Nat.html>.
 -/
 theorem paramCount_le_unrestrictedGlobalDense [Fintype ι] [Fintype κ] [Fintype P]
-    (L : Conv2DLayer ι κ) (k : ℕ) (hP : 0 < Fintype.card P)
-    (hwindow : (2 * k + 1) ^ 2 ≤ Fintype.card P) :
+    (L : Conv2DLayer ι κ) (k : ℕ) (hwindow : (2 * k + 1) ^ 2 ≤ Fintype.card P) :
     L.paramCount k ≤ unrestrictedGlobalDenseParamCount (ι := ι) (κ := κ) (P := P) := by
   let O := Fintype.card κ
   let I := Fintype.card ι
   let S := Fintype.card P
   let W := (2 * k + 1) ^ 2
-  have hS : 1 ≤ S := hP
+  have hS : 1 ≤ S := le_trans (Nat.one_le_pow _ _ (by omega)) hwindow
   have hbias : O ≤ O * S := by
     simpa using Nat.mul_le_mul_left O hS
   have hweight₁ : O * I * W ≤ O * I * S := by

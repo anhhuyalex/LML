@@ -675,7 +675,7 @@ theorem exists_hasDerivAt_cavity_rotation_abs_le_of_ae_abs_le
     change IsProbabilityMeasure (P₀.prod γ_sh)
     infer_instance
   obtain ⟨hfi, hfi₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_ae_abs_le
-    (measurable_smartPathEnergy hu.measurable t) (ae_of_all P₀ hμ) hf hOld
+    (measurable_smartPathEnergy hu.measurable t) hf hOld
   have hFa : ∀ᵐ p ∂P, ∀ᵐ a ∂(Measure.pi fun _ : R => ν p), |F p a| ≤ M_f :=
     ae_pi_tilted_prod_fst P₀ γ_sh μ₀ γ_aux (fun p x => u (S s₀ p.2 x)) hOld
   have hFm (p : Ω × W) :

@@ -54,10 +54,11 @@ theorem measureReal_abs_sub_ge_le {α : Type*} [MeasurableSpace α] (μ : Measur
   simpa only [Real.norm_eq_abs] using measureReal_norm_sub_ge_le μ X Y t
 
 /-- **A deviation of `A + σ • B` is a deviation of `A` or of `B`**, for statistics valued in a
-real normed space. -/
+real normed space. No sign condition on `ε` is needed: for `ε ≤ 0` the first event on the right is
+the whole space. -/
 theorem measure_add_smul_deviation_le {α E : Type*} [MeasurableSpace α]
     [SeminormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure α)
-    (A B : α → E) (σ : ℝ) (a₀ b₀ : E) {ε : ℝ} (hε : 0 < ε) :
+    (A B : α → E) (σ : ℝ) (a₀ b₀ : E) (ε : ℝ) :
     μ {x | ε ≤ ‖A x + σ • B x - (a₀ + σ • b₀)‖} ≤
       μ {x | ε / 2 ≤ ‖A x - a₀‖} + μ {x | ε / (2 * (|σ| + 1)) ≤ ‖B x - b₀‖} := by
   refine le_trans (measure_mono ?_) (measure_union_le _ _)
@@ -85,10 +86,10 @@ theorem measure_add_smul_deviation_le {α E : Type*} [MeasurableSpace α]
 /-- **A deviation of `A + σ B` is a deviation of `A` or of `B`.** The real case of
 `measure_add_smul_deviation_le`. -/
 theorem measure_add_mul_deviation_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    (A B : α → ℝ) (σ a₀ b₀ : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    (A B : α → ℝ) (σ a₀ b₀ : ℝ) (ε : ℝ) :
     μ {x | ε ≤ |A x + σ * B x - (a₀ + σ * b₀)|} ≤
       μ {x | ε / 2 ≤ |A x - a₀|} + μ {x | ε / (2 * (|σ| + 1)) ≤ |B x - b₀|} := by
-  simpa only [Real.norm_eq_abs, smul_eq_mul] using measure_add_smul_deviation_le μ A B σ a₀ b₀ hε
+  simpa only [Real.norm_eq_abs, smul_eq_mul] using measure_add_smul_deviation_le μ A B σ a₀ b₀ ε
 
 /-- **Convergence in probability of `A + σ • B`.** If `A_k → a₀` and `B_k → b₀` in probability
 (statistics valued in a real normed space), the sum `R_k = A_k + σ • B_k` converges to
@@ -105,7 +106,7 @@ theorem tendsto_measure_add_smul_deviation {α : ℕ → Type*} [∀ k, Measurab
   rw [add_zero] at hsum
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
     (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
-  have h := measure_add_smul_deviation_le (μ k) (A k) (B k) σ a₀ b₀ hε
+  have h := measure_add_smul_deviation_le (μ k) (A k) (B k) σ a₀ b₀ ε
   simpa only [hR] using h
 
 /-- **Convergence in probability of `A + σ B`.** If `A_k → a₀` and `B_k → b₀` in probability, the
@@ -127,19 +128,35 @@ section SymmDiffTails
 open scoped ENNReal NNReal symmDiff
 
 /-- A measure dominated by a multiple of a second measure changes by at most that multiple
-of the second measure of the symmetric difference. -/
+of the second measure of the symmetric difference. `μ` need not be finite: as `μ (s ∆ t) < ∞`,
+either both `μ s` and `μ t` are finite or both are infinite (and then both real parts are `0`). -/
 theorem abs_measureReal_sub_le_mul_measureReal_symmDiff {α : Type*} [MeasurableSpace α]
-    {μ ν : Measure α} [IsFiniteMeasure μ] {C : ℝ≥0} (hμ : μ ≤ C • ν) {s t : Set α}
+    {μ ν : Measure α} {C : ℝ≥0} (hμ : μ ≤ C • ν) {s t : Set α}
     (hs : NullMeasurableSet s μ) (ht : NullMeasurableSet t μ) (h : ν (s ∆ t) ≠ ∞) :
     |μ.real s - μ.real t| ≤ C * ν.real (s ∆ t) := by
-  refine (abs_measureReal_sub_le_measureReal_symmDiff hs ht).trans ?_
   have hle := hμ (s ∆ t)
   rw [smul_apply] at hle
+  have hst : μ (s ∆ t) ≠ ∞ := ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top h) hle
+  have htop : ∀ {u v : Set α}, μ (u ∆ v) ≠ ∞ → μ u = ∞ → μ v = ∞ := fun {u v} huv hu => by
+    by_contra hv
+    refine hu.not_lt ((measure_mono (fun x hx => ?_)).trans_lt
+      ((measure_union_le v (u ∆ v)).trans_lt (ENNReal.add_lt_top.2 ⟨lt_top_iff_ne_top.2 hv,
+        lt_top_iff_ne_top.2 huv⟩)))
+    by_cases hxv : x ∈ v
+    · exact Or.inl hxv
+    · exact Or.inr (Or.inl ⟨hx, hxv⟩)
+  by_cases hs' : μ s = ∞
+  · have ht' : μ t = ∞ := htop hst hs'
+    simp only [measureReal_def, hs', ht', ENNReal.toReal_top, sub_self, abs_zero]
+    positivity
+  have ht' : μ t ≠ ∞ := fun ht' => hs' (htop (by rwa [symmDiff_comm]) ht')
+  refine (abs_measureReal_sub_le_measureReal_symmDiff' hs ht hs' ht').trans ?_
   refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top h) hle).trans_eq ?_
   rw [ENNReal.toReal_mul, ENNReal.coe_toReal, measureReal_def]
 
-/-- A finite measure on `ℝ` bounded by `C • volume` has `C`-Lipschitz upper tails. -/
-theorem abs_measureReal_Ici_sub_le {μ : Measure ℝ} [IsFiniteMeasure μ] {C : ℝ≥0}
+/-- A measure on `ℝ` bounded by `C • volume` has `C`-Lipschitz upper tails (no finiteness is
+needed; an infinite tail is infinite at every level and has real part `0`). -/
+theorem abs_measureReal_Ici_sub_le {μ : Measure ℝ} {C : ℝ≥0}
     (hμ : μ ≤ C • volume) (s t : ℝ) :
     |μ.real (Set.Ici s) - μ.real (Set.Ici t)| ≤ C * |s - t| := by
   wlog hst : s ≤ t generalizing s t

@@ -173,7 +173,7 @@ theorem sk_nu_a_prod_eq_cov_sq (N : ℕ) (β h : ℝ)
   refine integral_congr_ae (ae_of_all _ fun g => ?_)
   beta_reduce
   exact Eq.trans (integral_congr_ae (ae_of_all _ fun σ => by ring))
-    (integral_four_replicas_cov_sq _ i j)
+    (integral_four_replicas_cov_sq _ (fun i (x : Fin (N + 1) → ℤˣ) => (x i : ℝ)) i j)
 
 /-- **Talagrand's Corollary 1.8.6 (Eq. (1.244))** for the `(N+1)`-spin system, `i ≠ j` two sites:
 `𝔼(⟨σ_iσ_j⟩ - ⟨σ_i⟩⟨σ_j⟩)² = β² c₂² / ((N+1)(1 - β² c₂)) + O((N+1)^{-3/2})` with

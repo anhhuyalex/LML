@@ -86,7 +86,7 @@ theorem measureReal_exists_ball_sum_min_sq_lt_le_exp [IsProbabilityMeasure P] {�
     calc Real.log A.card ≤ Real.log ((1 + ρ / ε) ^ finrank ℝ E) := Real.log_le_log hpos hle
       _ = _ := Real.log_pow _ _
   -- variation of the sum
-  have hVs := abs_sum_min_inner_sq_sub_le_of_gram hd hΛ (fun i => η i ω) (hG ω hωG) c z v
+  have hVs := abs_sum_min_inner_sq_sub_le_of_gram (d := d) (fun i => η i ω) (hG ω hωG) c z v
   have hVs' : |∑ i, min d ((⟪η i ω, z⟫ ^ 2 - c) ^ 2) - ∑ i, min d ((⟪η i ω, v⟫ ^ 2 - c) ^ 2)| ≤
       8 * Real.sqrt d * ε * r * Λ := by
     refine hVs.trans ?_
@@ -104,7 +104,7 @@ theorem measureReal_exists_ball_sum_min_sq_lt_le_exp [IsProbabilityMeasure P] {�
     calc ∑ i, |∫ ω', min d ((⟪η i ω', z⟫ ^ 2 - c) ^ 2) ∂P -
           ∫ ω', min d ((⟪η i ω', v⟫ ^ 2 - c) ^ 2) ∂P|
         ≤ ∑ _i : ι, 2 * Real.sqrt d * q * (2 * ε) * (2 * r) := sum_le_sum fun i _ => by
-          refine (abs_integral_min_sq_sub_sq_sub_le hd hq (hY i) (hq2 i) c z v).trans ?_
+          refine (abs_integral_min_sq_sub_sq_sub_le (hY i) (hq2 i) c z v).trans ?_
           have h2 : ‖z‖ + ‖v‖ ≤ 2 * r := by linarith
           have hs0 : 0 ≤ 2 * Real.sqrt d * q := by positivity
           gcongr

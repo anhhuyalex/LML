@@ -21,15 +21,25 @@ infinity (`s = 1` in the book; `s = 0` needs `h ≠ 0`).
 
 Regularity at zero is not automatic from the book's hypotheses (the odd extension of
 `√y / (1 + √y)` is bounded, increasing and concave on `(0, ∞)` but has no derivative at `0`), so
-we assume `φ` is globally `C¹` and `φ'` has a derivative `φ₂ y < 0` at every `y > 0`.  The proof
-follows the book: `x² Ψ'(x) = 𝔼 φ(Y)(Y φ'(Y) - φ(Y)) - h 𝔼 φ(Y) φ'(Y)` with `Y = √x z + h`; the
-first term is negative because `y φ'(y) - φ(y)` has the sign opposite to `y`, and the second is
-nonpositive by the symmetrization `integral_odd_comp_affine_nonneg`.  Differentiation under the
-integral uses `0 ≤ φ' ≤ φ'(0)`, derived from concavity.
+we assume `φ` is globally `C¹`.  Two of the book's hypotheses are weakened or dropped:
+* instead of `φ'' < 0` on `(0, ∞)` we only assume that `φ'` is strictly decreasing on `[0, ∞)`
+  (`strictAntiOn_deriv_Ici` derives this from the book's hypothesis); the sign of
+  `y φ'(y) - φ(y)` then comes from the mean value theorem instead of from `ψ' = y φ''`;
+* "increasing" is not assumed in the Gaussian part: a bounded function that is concave on
+  `[0, ∞)` is nondecreasing there (`monotone_of_abs_le`).
+The proof follows the book: `x² Ψ'(x) = 𝔼 φ(Y)(Y φ'(Y) - φ(Y)) - h 𝔼 φ(Y) φ'(Y)` with
+`Y = √x z + h`; the first term is negative because `y φ'(y) - φ(y)` has the sign opposite to `y`,
+and the second is nonpositive by the symmetrization `integral_odd_comp_affine_nonneg`.
+Differentiation under the integral uses `0 ≤ φ' ≤ φ'(0)`, derived from concavity; the
+differentiation lemma itself holds for any finite measure with a first moment, and the vanishing
+at infinity for any finite measure.
 
 ## Main declarations
 
 * `LatalaGuerra.integral_odd_comp_affine_nonneg`: the Gaussian symmetrization with `sinh`.
+* `LatalaGuerra.monotone_of_abs_le`: bounded, odd and strictly concave on `[0, ∞)` implies
+  increasing.
+* `LatalaGuerra.mul_mul_deriv_sub_self_neg`: `φ(y) (y φ'(y) - φ(y)) < 0` for `y ≠ 0`.
 * `LatalaGuerra.integral_mul_deriv_mul_id_lt`: the key inequality
   `w 𝔼[φ(Y) φ'(Y) z] < 𝔼 φ(Y)²` for `Y = w z + h`, `w ≠ 0`.
 * `LatalaGuerra.strictAntiOn_integral_sq_comp_sqrt_div`: strict decrease of `Ψ`.
@@ -53,9 +63,9 @@ theorem mul_sinh_mul_nonneg {c x : ℝ} (hx : 0 ≤ x) : 0 ≤ c * Real.sinh (c 
   · exact mul_nonneg_of_nonpos_of_nonpos hc
       (Real.sinh_nonpos_iff.2 (mul_nonpos_of_nonpos_of_nonneg hc hx))
 
-/-- **The symmetrization of Proposition A.14.1:** for a bounded continuous odd `g` with
+/-- **The symmetrization of Proposition A.14.1:** for a bounded measurable odd `g` with
 `g ≥ 0` on `[0, ∞)`, `w ≠ 0` and every `h`, `h 𝔼 g(w z + h) ≥ 0`. -/
-theorem integral_odd_comp_affine_nonneg {g : ℝ → ℝ} (hgc : Continuous g) {B : ℝ}
+theorem integral_odd_comp_affine_nonneg {g : ℝ → ℝ} (hgm : Measurable g) {B : ℝ}
     (hB : ∀ y, |g y| ≤ B) (hodd : ∀ y, g (-y) = -g y) (hpos : ∀ y, 0 ≤ y → 0 ≤ g y)
     {w : ℝ} (hw : w ≠ 0) (h : ℝ) :
     0 ≤ h * ∫ z, g (w * z + h) ∂(gaussianReal 0 1) := by
@@ -67,8 +77,8 @@ theorem integral_odd_comp_affine_nonneg {g : ℝ → ℝ} (hgc : Continuous g) {
       (gaussianReal 0 1) := fun b => by
     refine ((integrable_exp_mul_gaussianReal (μ := (0 : ℝ)) (v := 1) b).const_mul
       (B * Real.exp (-(b ^ 2 / 2)))).mono' ?_ ?_
-    · exact ((hgc.comp (continuous_const.mul continuous_id)).mul
-        (by fun_prop)).aestronglyMeasurable
+    · exact ((hgm.comp (measurable_const_mul w)).mul
+        (by fun_prop : Measurable fun u : ℝ => Real.exp (b * u - b ^ 2 / 2))).aestronglyMeasurable
     · refine Filter.Eventually.of_forall fun u => ?_
       rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
       have : Real.exp (b * u - b ^ 2 / 2) = Real.exp (-(b ^ 2 / 2)) * Real.exp (b * u) := by
@@ -131,7 +141,7 @@ theorem integral_odd_comp_affine_nonneg {g : ℝ → ℝ} (hgc : Continuous g) {
 
 section Deterministic
 
-variable {φ φ₂ : ℝ → ℝ}
+variable {φ : ℝ → ℝ}
 
 /-- The derivative of an odd function is even. -/
 theorem deriv_neg_eq_of_odd {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F}
@@ -142,8 +152,10 @@ theorem deriv_neg_eq_of_odd {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ 
   change deriv f (-y) = deriv (-(fun x => f (-x))) y
   rw [deriv.neg, deriv_comp_neg, neg_neg]
 
-/-- Concavity on `[0, ∞)`: `φ'` is strictly decreasing there when `φ'' < 0` on `(0, ∞)`. -/
-theorem strictAntiOn_deriv_Ici (hc1 : ContDiff ℝ 1 φ)
+/-- **From the book's hypothesis to the one used here:** if `φ'` has a derivative `φ₂ y < 0` at
+every `y > 0`, then `φ'` is strictly decreasing on `[0, ∞)`.  The rest of the file only assumes
+the conclusion (strict concavity of `φ` on `[0, ∞)`), which needs no second derivative. -/
+theorem strictAntiOn_deriv_Ici {φ₂ : ℝ → ℝ} (hc1 : ContDiff ℝ 1 φ)
     (hφ₂ : ∀ y, 0 < y → HasDerivAt (deriv φ) (φ₂ y) y) (hneg : ∀ y, 0 < y → φ₂ y < 0) :
     StrictAntiOn (deriv φ) (Ici 0) := by
   refine strictAntiOn_of_deriv_neg (convex_Ici 0) (hc1.continuous_deriv le_rfl).continuousOn
@@ -152,132 +164,154 @@ theorem strictAntiOn_deriv_Ici (hc1 : ContDiff ℝ 1 φ)
   rw [(hφ₂ y hy).deriv]
   exact hneg y hy
 
-/-- `φ' > 0` on `[0, ∞)` for an increasing `φ` with `φ'' < 0` on `(0, ∞)`. -/
+/-- **A bounded concave function is nondecreasing:** if `φ` is `C¹` and bounded, and `φ'` is
+strictly decreasing on `[0, ∞)`, then `φ' ≥ 0` on `[0, ∞)`.  (If `φ'(y) < 0`, the mean value
+theorem gives `φ(t) ≤ φ(y) + φ'(y) (t - y) → -∞`.) -/
+theorem deriv_nonneg_of_abs_le (hc1 : ContDiff ℝ 1 φ) (hconc : StrictAntiOn (deriv φ) (Ici 0))
+    {B : ℝ} (hB : ∀ y, |φ y| ≤ B) {y : ℝ} (hy : 0 ≤ y) : 0 ≤ deriv φ y := by
+  by_contra! hd
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
+  have hL : 0 < (2 * B + 1) / -deriv φ y := div_pos (by linarith) (by linarith)
+  obtain ⟨c, hc, hcd⟩ := exists_deriv_eq_slope φ (lt_add_of_pos_right y hL)
+    hc1.continuous.continuousOn fun x _ => (hc1.differentiable one_ne_zero x).differentiableWithinAt
+  have hlt : deriv φ c < deriv φ y :=
+    hconc (show y ∈ Ici (0 : ℝ) from hy) (show c ∈ Ici (0 : ℝ) from hy.trans hc.1.le) hc.1
+  rw [add_sub_cancel_left, eq_div_iff hL.ne'] at hcd
+  have hmul : deriv φ c * ((2 * B + 1) / -deriv φ y) ≤
+      deriv φ y * ((2 * B + 1) / -deriv φ y) := mul_le_mul_of_nonneg_right hlt.le hL.le
+  have hdy : deriv φ y * ((2 * B + 1) / -deriv φ y) = -(2 * B + 1) := by
+    field_simp [hd.ne]
+  linarith [abs_le.1 (hB y), abs_le.1 (hB (y + (2 * B + 1) / -deriv φ y))]
+
+/-- **Bounded, odd and strictly concave on `[0, ∞)` implies increasing.**  This is why the book's
+hypothesis "increasing" is not needed in the Gaussian part of this file. -/
+theorem monotone_of_abs_le (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y)
+    (hconc : StrictAntiOn (deriv φ) (Ici 0)) {B : ℝ} (hB : ∀ y, |φ y| ≤ B) : Monotone φ :=
+  monotone_of_deriv_nonneg (hc1.differentiable one_ne_zero) fun y => by
+    rcases le_total 0 y with hy | hy
+    · exact deriv_nonneg_of_abs_le hc1 hconc hB hy
+    · rw [← deriv_neg_eq_of_odd hodd y]
+      exact deriv_nonneg_of_abs_le hc1 hconc hB (neg_nonneg.2 hy)
+
+/-- `φ' > 0` on `[0, ∞)` for an increasing `φ` whose derivative is strictly decreasing on
+`[0, ∞)`. -/
 theorem deriv_pos_of_nonneg (hc1 : ContDiff ℝ 1 φ) (hm : Monotone φ)
-    (hφ₂ : ∀ y, 0 < y → HasDerivAt (deriv φ) (φ₂ y) y) (hneg : ∀ y, 0 < y → φ₂ y < 0) {y : ℝ}
-    (hy : 0 ≤ y) : 0 < deriv φ y := by
-  have h1 := strictAntiOn_deriv_Ici hc1 hφ₂ hneg (show y ∈ Ici (0 : ℝ) from hy)
+    (hconc : StrictAntiOn (deriv φ) (Ici 0)) {y : ℝ} (hy : 0 ≤ y) : 0 < deriv φ y := by
+  have h1 := hconc (show y ∈ Ici (0 : ℝ) from hy)
     (show y + 1 ∈ Ici (0 : ℝ) from by simp only [mem_Ici]; linarith) (by linarith)
   have h2 : 0 ≤ deriv φ (y + 1) :=
     ((hc1.differentiable one_ne_zero) (y + 1)).hasDerivAt.nonneg_of_monotone hm
   linarith
 
-/-- For an increasing odd `φ`, `0 ≤ φ' ≤ φ'(0)` everywhere. -/
+/-- For an increasing odd `φ` whose derivative is strictly decreasing on `[0, ∞)`,
+`0 ≤ φ' ≤ φ'(0)` everywhere. -/
 theorem deriv_mem_Icc (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y) (hm : Monotone φ)
-    (hφ₂ : ∀ y, 0 < y → HasDerivAt (deriv φ) (φ₂ y) y) (hneg : ∀ y, 0 < y → φ₂ y < 0)
-    (y : ℝ) : deriv φ y ∈ Icc 0 (deriv φ 0) := by
+    (hconc : StrictAntiOn (deriv φ) (Ici 0)) (y : ℝ) : deriv φ y ∈ Icc 0 (deriv φ 0) := by
   refine ⟨((hc1.differentiable one_ne_zero) y).hasDerivAt.nonneg_of_monotone hm, ?_⟩
   rcases le_total 0 y with hy | hy
-  · exact (strictAntiOn_deriv_Ici hc1 hφ₂ hneg).antitoneOn self_mem_Ici
-      (show y ∈ Ici (0 : ℝ) from hy) hy
+  · exact hconc.antitoneOn self_mem_Ici (show y ∈ Ici (0 : ℝ) from hy) hy
   · rw [← deriv_neg_eq_of_odd hodd y]
-    exact (strictAntiOn_deriv_Ici hc1 hφ₂ hneg).antitoneOn self_mem_Ici
+    exact hconc.antitoneOn self_mem_Ici
       (show -y ∈ Ici (0 : ℝ) from by simp only [mem_Ici]; linarith) (by linarith)
 
-/-- `φ > 0` on `(0, ∞)` for an increasing odd `φ` with `φ'' < 0` on `(0, ∞)`. -/
+/-- `φ > 0` on `(0, ∞)` for an increasing odd `φ` whose derivative is strictly decreasing on
+`[0, ∞)`. -/
 theorem apply_pos_of_pos (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y) (hm : Monotone φ)
-    (hφ₂ : ∀ y, 0 < y → HasDerivAt (deriv φ) (φ₂ y) y) (hneg : ∀ y, 0 < y → φ₂ y < 0) {y : ℝ}
-    (hy : 0 < y) : 0 < φ y := by
+    (hconc : StrictAntiOn (deriv φ) (Ici 0)) {y : ℝ} (hy : 0 < y) : 0 < φ y := by
   have h := strictMonoOn_of_deriv_pos (convex_Ici 0) hc1.continuous.continuousOn
     (f := φ) fun x hx => by
       rw [interior_Ici] at hx
-      exact deriv_pos_of_nonneg hc1 hm hφ₂ hneg (le_of_lt hx)
+      exact deriv_pos_of_nonneg hc1 hm hconc (le_of_lt hx)
   have := h self_mem_Ici (show y ∈ Ici (0 : ℝ) from hy.le) hy
   rwa [Function.Odd.map_zero hodd] at this
 
 /-- `φ ≠ 0` away from zero. -/
 theorem apply_ne_zero (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y) (hm : Monotone φ)
-    (hφ₂ : ∀ y, 0 < y → HasDerivAt (deriv φ) (φ₂ y) y) (hneg : ∀ y, 0 < y → φ₂ y < 0) {y : ℝ}
-    (hy : y ≠ 0) : φ y ≠ 0 := by
+    (hconc : StrictAntiOn (deriv φ) (Ici 0)) {y : ℝ} (hy : y ≠ 0) : φ y ≠ 0 := by
   rcases lt_or_gt_of_ne hy with h | h
-  · have := apply_pos_of_pos hc1 hodd hm hφ₂ hneg (neg_pos.2 h)
+  · have := apply_pos_of_pos hc1 hodd hm hconc (neg_pos.2 h)
     rw [hodd] at this
     linarith
-  · exact (apply_pos_of_pos hc1 hodd hm hφ₂ hneg h).ne'
+  · exact (apply_pos_of_pos hc1 hodd hm hconc h).ne'
 
-/-- `y φ'(y) - φ(y) < 0` for `y > 0`: `ψ(y) = y φ'(y) - φ(y)` has `ψ(0) = 0`, `ψ' = y φ''`. -/
-theorem mul_deriv_sub_self_neg (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y)
-    (hφ₂ : ∀ y, 0 < y → HasDerivAt (deriv φ) (φ₂ y) y) (hneg : ∀ y, 0 < y → φ₂ y < 0) {y : ℝ}
-    (hy : 0 < y) : y * deriv φ y - φ y < 0 := by
-  have hd : ∀ x, 0 < x → HasDerivAt (fun t => t * deriv φ t - φ t) (x * φ₂ x) x := fun x hx => by
-    have := (((hasDerivAt_id x).mul (hφ₂ x hx)).sub
-      (((hc1.differentiable one_ne_zero) x).hasDerivAt))
-    refine this.congr_deriv ?_
-    simp only [id]
-    ring
-  have hcont : ContinuousOn (fun t => t * deriv φ t - φ t) (Ici 0) :=
-    ((continuous_id.mul (hc1.continuous_deriv le_rfl)).sub hc1.continuous).continuousOn
-  have h := strictAntiOn_of_deriv_neg (convex_Ici 0) hcont fun x hx => by
-    rw [interior_Ici] at hx
-    rw [(hd x hx).deriv]
-    exact mul_neg_of_pos_of_neg hx (hneg x hx)
-  have := h self_mem_Ici (show y ∈ Ici (0 : ℝ) from hy.le) hy
-  simpa [Function.Odd.map_zero hodd] using this
+/-- `y φ'(y) - φ(y) < 0` for `y > 0` when `φ(0) = 0` and `φ'` is strictly decreasing on
+`[0, ∞)`: by the mean value theorem `φ(y) = y φ'(c)` with `0 < c < y`, and `φ'(c) > φ'(y)`.
+(The book differentiates `ψ(y) = y φ'(y) - φ(y)`, which needs `φ''`.) -/
+theorem mul_deriv_sub_self_neg (hc1 : ContDiff ℝ 1 φ) (h0 : φ 0 = 0)
+    (hconc : StrictAntiOn (deriv φ) (Ici 0)) {y : ℝ} (hy : 0 < y) :
+    y * deriv φ y - φ y < 0 := by
+  obtain ⟨c, hc, hcd⟩ := exists_deriv_eq_slope φ hy hc1.continuous.continuousOn
+    fun x _ => (hc1.differentiable one_ne_zero x).differentiableWithinAt
+  rw [h0, sub_zero, sub_zero, eq_div_iff hy.ne'] at hcd
+  have hlt : deriv φ y < deriv φ c :=
+    hconc (show c ∈ Ici (0 : ℝ) from hc.1.le) (show y ∈ Ici (0 : ℝ) from hy.le) hc.2
+  rw [← hcd]
+  calc y * deriv φ y - deriv φ c * y = y * (deriv φ y - deriv φ c) := by ring
+    _ < 0 := mul_neg_of_pos_of_neg hy (sub_neg.2 hlt)
 
 /-- **The sign computation of Proposition A.14.1:** `φ(y) (y φ'(y) - φ(y)) < 0` for `y ≠ 0`. -/
 theorem mul_mul_deriv_sub_self_neg (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y)
-    (hm : Monotone φ) (hφ₂ : ∀ y, 0 < y → HasDerivAt (deriv φ) (φ₂ y) y)
-    (hneg : ∀ y, 0 < y → φ₂ y < 0) {y : ℝ} (hy : y ≠ 0) :
+    (hm : Monotone φ) (hconc : StrictAntiOn (deriv φ) (Ici 0)) {y : ℝ} (hy : y ≠ 0) :
     φ y * (y * deriv φ y - φ y) < 0 := by
+  have h0 : φ 0 = 0 := Function.Odd.map_zero hodd
   rcases lt_or_gt_of_ne hy with h | h
-  · have h1 := apply_pos_of_pos hc1 hodd hm hφ₂ hneg (neg_pos.2 h)
-    have h2 := mul_deriv_sub_self_neg hc1 hodd hφ₂ hneg (neg_pos.2 h)
+  · have h1 := apply_pos_of_pos hc1 hodd hm hconc (neg_pos.2 h)
+    have h2 := mul_deriv_sub_self_neg hc1 h0 hconc (neg_pos.2 h)
     rw [hodd] at h1
     rw [hodd, deriv_neg_eq_of_odd hodd] at h2
     nlinarith only [h1, h2]
-  · exact mul_neg_of_pos_of_neg (apply_pos_of_pos hc1 hodd hm hφ₂ hneg h)
-      (mul_deriv_sub_self_neg hc1 hodd hφ₂ hneg h)
+  · exact mul_neg_of_pos_of_neg (apply_pos_of_pos hc1 hodd hm hconc h)
+      (mul_deriv_sub_self_neg hc1 h0 hconc h)
 
 end Deterministic
 
 section Gaussian
 
-variable {φ φ₂ : ℝ → ℝ} {B : ℝ}
+variable {φ : ℝ → ℝ} {B : ℝ}
 
 /-- `φ φ'` is continuous, bounded by `B φ'(0)`, odd and nonnegative on `[0, ∞)`: the hypotheses of
 the symmetrization `integral_odd_comp_affine_nonneg`. -/
 theorem integral_mul_deriv_nonneg_aux (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y)
-    (hm : Monotone φ) (hB : ∀ y, |φ y| ≤ B)
-    (hφ₂ : ∀ y, 0 < y → HasDerivAt (deriv φ) (φ₂ y) y) (hneg : ∀ y, 0 < y → φ₂ y < 0)
-    {w : ℝ} (hw : w ≠ 0) (h : ℝ) :
+    (hB : ∀ y, |φ y| ≤ B) (hconc : StrictAntiOn (deriv φ) (Ici 0)) {w : ℝ} (hw : w ≠ 0) (h : ℝ) :
     0 ≤ h * ∫ z, φ (w * z + h) * deriv φ (w * z + h) ∂(gaussianReal 0 1) := by
+  have hm := monotone_of_abs_le hc1 hodd hconc hB
   refine integral_odd_comp_affine_nonneg (g := fun y => φ y * deriv φ y)
-    (hc1.continuous.mul (hc1.continuous_deriv le_rfl)) (B := B * deriv φ 0) (fun y => ?_)
-    (fun y => ?_) (fun y hy => ?_) hw h
-  · have h1 := deriv_mem_Icc hc1 hodd hm hφ₂ hneg y
+    (hc1.continuous.mul (hc1.continuous_deriv le_rfl)).measurable (B := B * deriv φ 0)
+    (fun y => ?_) (fun y => ?_) (fun y hy => ?_) hw h
+  · have h1 := deriv_mem_Icc hc1 hodd hm hconc y
     rw [abs_mul, abs_of_nonneg h1.1]
     exact mul_le_mul (hB y) h1.2 h1.1 ((abs_nonneg _).trans (hB y))
   · simp only [hodd, deriv_neg_eq_of_odd hodd]; ring
   · have h0 : 0 ≤ φ y := by
       have := hm hy
       rwa [Function.Odd.map_zero hodd] at this
-    exact mul_nonneg h0 (deriv_mem_Icc hc1 hodd hm hφ₂ hneg y).1
+    exact mul_nonneg h0 (deriv_mem_Icc hc1 hodd hm hconc y).1
 
 /-- **The key inequality of Proposition A.14.1:** for `w ≠ 0` and `Y = w z + h`,
-`w 𝔼[φ(Y) φ'(Y) z] < 𝔼 φ(Y)²`.  (This is `x² Ψ'(x) < 0` for `Ψ(x) = 𝔼 φ(√x z + h)²/x`.) -/
+`w 𝔼[φ(Y) φ'(Y) z] < 𝔼 φ(Y)²`.  (This is `x² Ψ'(x) < 0` for `Ψ(x) = 𝔼 φ(√x z + h)²/x`.)
+Monotonicity of `φ` is not assumed: it follows from boundedness (`monotone_of_abs_le`). -/
 theorem integral_mul_deriv_mul_id_lt (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y)
-    (hm : Monotone φ) (hB : ∀ y, |φ y| ≤ B)
-    (hφ₂ : ∀ y, 0 < y → HasDerivAt (deriv φ) (φ₂ y) y) (hneg : ∀ y, 0 < y → φ₂ y < 0)
-    {w : ℝ} (hw : w ≠ 0) (h : ℝ) :
+    (hB : ∀ y, |φ y| ≤ B) (hconc : StrictAntiOn (deriv φ) (Ici 0)) {w : ℝ} (hw : w ≠ 0) (h : ℝ) :
     w * ∫ z, φ (w * z + h) * deriv φ (w * z + h) * z ∂(gaussianReal 0 1) <
       ∫ z, φ (w * z + h) ^ 2 ∂(gaussianReal 0 1) := by
+  have hm := monotone_of_abs_le hc1 hodd hconc hB
   set D : ℝ := deriv φ 0 with hD
   set f₁ : ℝ → ℝ := fun y => φ y * (y * deriv φ y - φ y) with hf₁
   set g : ℝ → ℝ := fun y => φ y * deriv φ y with hg
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
-  have hD0 : 0 ≤ D := (deriv_mem_Icc hc1 hodd hm hφ₂ hneg 0).1
+  have hD0 : 0 ≤ D := (deriv_mem_Icc hc1 hodd hm hconc 0).1
   have hφc : Continuous φ := hc1.continuous
   have hφ'c : Continuous (deriv φ) := hc1.continuous_deriv le_rfl
   have hYc : Continuous fun z : ℝ => w * z + h := by fun_prop
   have hf₁c : Continuous f₁ := by simp only [hf₁]; fun_prop
   have hgc : Continuous g := by simp only [hg]; fun_prop
   have hgb : ∀ y, |g y| ≤ B * D := fun y => by
-    have h1 := deriv_mem_Icc hc1 hodd hm hφ₂ hneg y
+    have h1 := deriv_mem_Icc hc1 hodd hm hconc y
     simp only [hg]
     rw [abs_mul, abs_of_nonneg h1.1]
     exact mul_le_mul (hB y) h1.2 h1.1 hB0
   have hf₁b : ∀ y, |f₁ y| ≤ B * (D * |y| + B) := fun y => by
-    have h1 := deriv_mem_Icc hc1 hodd hm hφ₂ hneg y
+    have h1 := deriv_mem_Icc hc1 hodd hm hconc y
     simp only [hf₁]
     rw [abs_mul]
     refine mul_le_mul (hB y) ((abs_sub _ _).trans ?_) (abs_nonneg _) hB0
@@ -314,15 +348,15 @@ theorem integral_mul_deriv_mul_id_lt (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ
       · by_cases hz : w * z + h = 0
         · simp only [hf₁, hz, Pi.zero_apply]
           nlinarith only [mul_self_nonneg (φ 0)]
-        · exact neg_nonneg.2 (mul_mul_deriv_sub_self_neg hc1 hodd hm hφ₂ hneg hz).le
+        · exact neg_nonneg.2 (mul_mul_deriv_sub_self_neg hc1 hodd hm hconc hz).le
       · have hx : w * (if h = 0 then (1 : ℝ) else 0) + h ≠ 0 := by
           split_ifs with hh
           · simpa [hh] using hw
           · simpa using hh
-        exact neg_ne_zero.2 (mul_mul_deriv_sub_self_neg hc1 hodd hm hφ₂ hneg hx).ne
+        exact neg_ne_zero.2 (mul_mul_deriv_sub_self_neg hc1 hodd hm hconc hx).ne
     rw [integral_neg] at hpos
     linarith
-  have hsym := integral_mul_deriv_nonneg_aux hc1 hodd hm hB hφ₂ hneg hw h
+  have hsym := integral_mul_deriv_nonneg_aux hc1 hodd hB hconc hw h
   have hpt : ∀ z : ℝ, w * (g (w * z + h) * z) - φ (w * z + h) ^ 2 =
       f₁ (w * z + h) - h * g (w * z + h) := fun z => by
     simp only [hf₁, hg]; ring
@@ -337,41 +371,46 @@ theorem integral_mul_deriv_mul_id_lt (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ
   change 0 ≤ h * ∫ z, g (w * z + h) ∂(gaussianReal 0 1) at hsym
   linarith
 
-/-- **Parameter derivative of the Gaussian mean of `φ²`** (differentiation under the integral,
-dominated by `2 B φ'(0) |z|`): `(d/dw) 𝔼 φ(w z + h)² = 𝔼[2 φ(Y) φ'(Y) z]`. -/
-theorem hasDerivAt_integral_sq_comp_affine (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y)
-    (hm : Monotone φ) (hB : ∀ y, |φ y| ≤ B)
-    (hφ₂ : ∀ y, 0 < y → HasDerivAt (deriv φ) (φ₂ y) y) (hneg : ∀ y, 0 < y → φ₂ y < 0)
-    (h w : ℝ) :
-    HasDerivAt (fun v => ∫ z, φ (v * z + h) ^ 2 ∂(gaussianReal 0 1))
-      (∫ z, 2 * (φ (w * z + h) * deriv φ (w * z + h)) * z ∂(gaussianReal 0 1)) w := by
+/-- **Parameter derivative of the mean of `φ²`** (differentiation under the integral, dominated by
+`2 B D |z|`): for a `C¹` function with `|φ| ≤ B`, `|φ'| ≤ D`, and any finite measure `μ` on `ℝ`
+with `∫ |z| dμ < ∞`, `(d/dw) ∫ φ(w z + h)² dμ = ∫ 2 φ(Y) φ'(Y) z dμ` with `Y = w z + h`.  No
+oddness or concavity is used; the Gaussian is the case `μ = gaussianReal 0 1`. -/
+theorem hasDerivAt_integral_sq_comp_affine {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (hc1 : ContDiff ℝ 1 φ) (hB : ∀ y, |φ y| ≤ B) {D : ℝ} (hD : ∀ y, |deriv φ y| ≤ D)
+    (hz : Integrable (fun z : ℝ => |z|) μ) (h w : ℝ) :
+    HasDerivAt (fun v => ∫ z, φ (v * z + h) ^ 2 ∂μ)
+      (∫ z, 2 * (φ (w * z + h) * deriv φ (w * z + h)) * z ∂μ) w := by
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have hφc : Continuous φ := hc1.continuous
-  have hφ'c : Continuous (deriv φ) := hc1.continuous_deriv le_rfl
   have hf : ∀ y, HasDerivAt (fun y => φ y ^ 2) (2 * (φ y * deriv φ y)) y := fun y => by
     refine (((hc1.differentiable one_ne_zero) y).hasDerivAt.pow 2).congr_deriv ?_
     push_cast
     ring
-  refine hasDerivAt_integral_comp_mul_add (C₁ := 2 * (B * deriv φ 0)) hf (fun y => ?_)
-    integrable_abs_id_gaussianReal h w ((integrable_const (B ^ 2)).mono'
+  refine hasDerivAt_integral_comp_mul_add (C₁ := 2 * (B * D)) hf (fun y => ?_) hz h w
+    ((integrable_const (B ^ 2)).mono'
       (by fun_prop : Continuous fun z : ℝ => φ (w * z + h) ^ 2).aestronglyMeasurable
       (Filter.Eventually.of_forall fun z => by
         rw [Real.norm_eq_abs, abs_pow]
         exact pow_le_pow_left₀ (abs_nonneg _) (hB _) 2))
-  have h1 := deriv_mem_Icc hc1 hodd hm hφ₂ hneg y
-  rw [abs_mul, abs_mul, abs_of_nonneg h1.1, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-  have := mul_le_mul (hB y) h1.2 h1.1 hB0
+  rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+  have := mul_le_mul (hB y) (hD y) (abs_nonneg _) hB0
   nlinarith only [this]
 
-/-- **Proposition A.14.1 (Latała–Guerra lemma).** Let `φ` be globally `C¹`, bounded, increasing
-and odd, with `φ'' < 0` on `(0, ∞)`.  If `s ≠ 0` or `h ≠ 0`, then
-`x ↦ 𝔼 φ(s √x z + h)² / x` is strictly decreasing on `(0, ∞)`. -/
+/-- **Proposition A.14.1 (Latała–Guerra lemma).** Let `φ` be globally `C¹`, bounded and odd, with
+`φ'` strictly decreasing on `[0, ∞)` (implied by the book's `φ'' < 0` on `(0, ∞)`, see
+`strictAntiOn_deriv_Ici`).  If `s ≠ 0` or `h ≠ 0`, then `x ↦ 𝔼 φ(s √x z + h)² / x` is strictly
+decreasing on `(0, ∞)`.  The book's hypothesis "increasing" is not needed: it follows from the
+others (`monotone_of_abs_le`). -/
 theorem strictAntiOn_integral_sq_comp_sqrt_div (hc1 : ContDiff ℝ 1 φ)
-    (hodd : ∀ y, φ (-y) = -φ y) (hm : Monotone φ) (hB : ∀ y, |φ y| ≤ B)
-    (hφ₂ : ∀ y, 0 < y → HasDerivAt (deriv φ) (φ₂ y) y) (hneg : ∀ y, 0 < y → φ₂ y < 0)
+    (hodd : ∀ y, φ (-y) = -φ y) (hB : ∀ y, |φ y| ≤ B) (hconc : StrictAntiOn (deriv φ) (Ici 0))
     (s h : ℝ) (hsh : s ≠ 0 ∨ h ≠ 0) :
     StrictAntiOn (fun x : ℝ => (∫ z, φ (s * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1)) / x)
       (Ioi 0) := by
+  have hm := monotone_of_abs_le hc1 hodd hconc hB
+  have hD : ∀ y, |deriv φ y| ≤ deriv φ 0 := fun y => by
+    have h1 := deriv_mem_Icc hc1 hodd hm hconc y
+    rw [abs_of_nonneg h1.1]
+    exact h1.2
   have hkey : ∀ x : ℝ, 0 < x →
       x * ((∫ z, 2 * (φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h)) * z
         ∂(gaussianReal 0 1)) * (s * (1 / (2 * Real.sqrt x)))) <
@@ -390,10 +429,10 @@ theorem strictAntiOn_integral_sq_comp_sqrt_div (hc1 : ContDiff ℝ 1 φ)
       have hh : h ≠ 0 := hsh.resolve_left (by simp)
       have hpos : 0 < ∫ z, φ (0 * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1) := by
         simp only [zero_mul, zero_add, integral_const, smul_eq_mul]
-        simpa using pow_pos (abs_pos.2 (apply_ne_zero hc1 hodd hm hφ₂ hneg hh)) 2
+        simpa using pow_pos (abs_pos.2 (apply_ne_zero hc1 hodd hm hconc hh)) 2
       simpa using hpos
     · have hw : s * Real.sqrt x ≠ 0 := mul_ne_zero hs hsx.ne'
-      have hlt := integral_mul_deriv_mul_id_lt hc1 hodd hm hB hφ₂ hneg hw h
+      have hlt := integral_mul_deriv_mul_id_lt hc1 hodd hB hconc hw h
       generalize (∫ z, φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h) * z
         ∂(gaussianReal 0 1)) = J at hlt ⊢
       have e2 : x * (2 * J * (s * (1 / (2 * Real.sqrt x)))) = s * Real.sqrt x * J := by
@@ -412,8 +451,8 @@ theorem strictAntiOn_integral_sq_comp_sqrt_div (hc1 : ContDiff ℝ 1 φ)
     intro y hy
     have h2 : HasDerivAt (fun y : ℝ => s * Real.sqrt y) (s * (1 / (2 * Real.sqrt y))) y :=
       (Real.hasDerivAt_sqrt (ne_of_gt hy)).const_mul s
-    have h3 := (hasDerivAt_integral_sq_comp_affine hc1 hodd hm hB hφ₂ hneg h
-      (s * Real.sqrt y)).comp y h2
+    have h3 := (hasDerivAt_integral_sq_comp_affine (μ := gaussianReal 0 1) hc1 hB hD
+      integrable_abs_id_gaussianReal h (s * Real.sqrt y)).comp y h2
     exact h3.div (hasDerivAt_id y) (ne_of_gt hy)
   refine strictAntiOn_of_deriv_neg (convex_Ioi 0)
     (fun y hy => (hd y hy).continuousAt.continuousWithinAt) fun y hy => ?_
@@ -423,24 +462,25 @@ theorem strictAntiOn_integral_sq_comp_sqrt_div (hc1 : ContDiff ℝ 1 φ)
   apply div_neg_of_neg_of_pos _ hy2
   nlinarith only [hkey y hy]
 
-/-- **Proposition A.14.1, vanishing at infinity:** for bounded `φ`,
-`𝔼 φ(s √x z + h)² / x → 0` as `x → ∞`. -/
-theorem tendsto_integral_sq_comp_sqrt_div_atTop (hB : ∀ y, |φ y| ≤ B) (s h : ℝ) :
-    Tendsto (fun x : ℝ => (∫ z, φ (s * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1)) / x)
-      atTop (nhds 0) := by
-  have hup : Tendsto (fun x : ℝ => B ^ 2 / x) atTop (nhds 0) :=
+/-- **Proposition A.14.1, vanishing at infinity**, for any finite measure and any random variable:
+if `|φ| ≤ B`, then `∫ φ(s √x Z + h)² dμ / x → 0` as `x → ∞`.  Only boundedness is used; the book's
+case is `μ = gaussianReal 0 1`, `Z = id`. -/
+theorem tendsto_integral_sq_comp_sqrt_div_atTop {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] (Z : Ω → ℝ) (hB : ∀ y, |φ y| ≤ B) (s h : ℝ) :
+    Tendsto (fun x : ℝ => (∫ ω, φ (s * Real.sqrt x * Z ω + h) ^ 2 ∂μ) / x) atTop (nhds 0) := by
+  have hup : Tendsto (fun x : ℝ => B ^ 2 * μ.real univ / x) atTop (nhds 0) :=
     tendsto_const_nhds.div_atTop tendsto_id
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup ?_ ?_
   · filter_upwards [eventually_gt_atTop 0] with x hx
     exact div_nonneg (integral_nonneg fun z => sq_nonneg _) hx.le
   · filter_upwards [eventually_gt_atTop 0] with x hx
     refine div_le_div_of_nonneg_right ?_ hx.le
-    have := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
-      (f := fun z => φ (s * Real.sqrt x * z + h) ^ 2) (C := B ^ 2)
+    have := norm_integral_le_of_norm_le_const (μ := μ)
+      (f := fun ω => φ (s * Real.sqrt x * Z ω + h) ^ 2) (C := B ^ 2)
       (Filter.Eventually.of_forall fun z => by
         rw [Real.norm_eq_abs, abs_pow]
         exact pow_le_pow_left₀ (abs_nonneg _) (hB _) 2)
-    simpa using (le_abs_self _).trans this
+    exact (le_abs_self _).trans this
 
 end Gaussian
 

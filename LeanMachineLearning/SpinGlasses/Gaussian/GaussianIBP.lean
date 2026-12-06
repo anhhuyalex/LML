@@ -269,15 +269,16 @@ section Gaussian
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- **Gaussian integration by parts for replica averages of the Gibbs measure**
-(Panchenko Exercise 1.1, Eq. (1.29)).  Let `(x, y)` be a centered jointly Gaussian field on a
-finite set `α`, `C a b = 𝔼 x(a) y(b)`, and let `⟨·⟩` be the `R`-fold product of the Gibbs measure
-of the energy `y + h`.  For every observable `Φ` of the `|R|` replicas,
+(Panchenko Exercise 1.1, Eq. (1.29)).  Let `(x, y)` be a jointly Gaussian field on a finite set
+`α` with `x` centered (Panchenko also centers `y`; this is not needed), `C a b = 𝔼 x(a) y(b)`,
+and let `⟨·⟩` be the `R`-fold product of the Gibbs measure of the energy `y + h`.  For every
+observable `Φ` of the `|R|` replicas,
 `𝔼⟨Φ x(σ^{r₀})⟩ = 𝔼⟨Φ (∑ᵣ C(σ^{r₀}, σʳ) - |R| 𝔼_τ C(σ^{r₀}, τ))⟩`,
 where `τ` is drawn from the Gibbs measure itself (the extra replica `σ^{n+1}`). -/
 theorem integral_gibbs_replica_average_gaussian [Finite α] [Nonempty α] [Fintype R]
     (x y : α → Ω → ℝ)
     (hxy : HasGaussianLaw (fun ω s => Sum.elim x y s ω) P)
-    (hx : ∀ a, ∫ ω, x a ω ∂P = 0) (hy : ∀ a, ∫ ω, y a ω ∂P = 0)
+    (hx : ∀ a, ∫ ω, x a ω ∂P = 0)
     (C : α → α → ℝ) (hC : ∀ a b, C a b = ∫ ω, x a ω * y b ω ∂P) (h : α → ℝ) (r₀ : R)
     (Φ : (R → α) → ℝ) :
     ∫ ω, ∫ σ, Φ σ * x (σ r₀) ω
@@ -343,7 +344,7 @@ theorem integral_gibbs_replica_average_gaussian [Finite α] [Nonempty α] [Finty
     simp [mul_comm, Finset.sum_ite_eq]
   simp_rw [hlhs]
   rw [integral_finsetSum _ fun a _ => hint1 a]
-  have hst := fun a => integral_mul_comp_eq_sum_integral_mul_of_sum hxy (i := a) (hx a) hy
+  have hst := fun a => integral_mul_comp_eq_sum_integral_mul_of_sum hxy (i := a) (hx a)
     (hFd a) (hFg a) (hFg' a)
   rw [Finset.sum_congr rfl fun a _ => hst a]
   simp_rw [← hC]
@@ -364,7 +365,7 @@ Gibbs average over `n + 1` replicas indexed by `Option R`, the new replica being
 theorem integral_gibbs_replica_average_gaussian_option [Finite α] [Nonempty α] [Fintype R]
     (x y : α → Ω → ℝ)
     (hxy : HasGaussianLaw (fun ω s => Sum.elim x y s ω) P)
-    (hx : ∀ a, ∫ ω, x a ω ∂P = 0) (hy : ∀ a, ∫ ω, y a ω ∂P = 0)
+    (hx : ∀ a, ∫ ω, x a ω ∂P = 0)
     (C : α → α → ℝ) (hC : ∀ a b, C a b = ∫ ω, x a ω * y b ω ∂P) (h : α → ℝ) (r₀ : R)
     (Φ : (R → α) → ℝ) :
     ∫ ω, ∫ σ, Φ σ * x (σ r₀) ω
@@ -373,7 +374,7 @@ theorem integral_gibbs_replica_average_gaussian_option [Finite α] [Nonempty α]
           Fintype.card R * C (τ (some r₀)) (τ none))
         ∂(Measure.pi fun _ : Option R => Measure.count.tilted fun a => y a ω + h a) ∂P := by
   have := Fintype.ofFinite α
-  rw [integral_gibbs_replica_average_gaussian x y hxy hx hy C hC h r₀ Φ]
+  rw [integral_gibbs_replica_average_gaussian x y hxy hx C hC h r₀ Φ]
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   symm
   refine (integral_pi_option (Measure.count.tilted (fun a => y a ω + h a)) (fun σ a => Φ σ *
@@ -388,14 +389,14 @@ theorem integral_gibbs_replica_average_gaussian_option [Finite α] [Nonempty α]
 `𝔼⟨x(σ)⟩ = 𝔼⟨C(σ¹, σ¹) - C(σ¹, σ²)⟩`, the case of one replica and `Φ ≡ 1`. -/
 theorem integral_gibbs_average_gaussian [Finite α] [Nonempty α] (x y : α → Ω → ℝ)
     (hxy : HasGaussianLaw (fun ω s => Sum.elim x y s ω) P)
-    (hx : ∀ a, ∫ ω, x a ω ∂P = 0) (hy : ∀ a, ∫ ω, y a ω ∂P = 0)
+    (hx : ∀ a, ∫ ω, x a ω ∂P = 0)
     (C : α → α → ℝ) (hC : ∀ a b, C a b = ∫ ω, x a ω * y b ω ∂P) (h : α → ℝ) :
     ∫ ω, ∫ a, x a ω ∂(Measure.count.tilted fun a => y a ω + h a) ∂P =
       ∫ ω, ∫ p : α × α, (C p.1 p.1 - C p.1 p.2)
         ∂((Measure.count.tilted fun a => y a ω + h a).prod
           (Measure.count.tilted fun a => y a ω + h a)) ∂P := by
   have := Fintype.ofFinite α
-  have h1 := integral_gibbs_replica_average_gaussian (R := Unit) x y hxy hx hy C hC h ()
+  have h1 := integral_gibbs_replica_average_gaussian (R := Unit) x y hxy hx C hC h ()
     (fun _ => 1)
   have e1 : ∀ ω, ∫ σ : Unit → α, (1 : ℝ) * x (σ ()) ω
       ∂(Measure.pi fun _ : Unit => Measure.count.tilted fun a => y a ω + h a) =

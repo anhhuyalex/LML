@@ -224,7 +224,6 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
       Real.rpow_nonneg (abs_nonneg _) _) _)
   set Kb : ℝ := 16 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 *
     Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) * X with hKb
-  have hKb0 : 0 ≤ Kb := by positivity
   have hΨ : ∀ s, HasDerivAt Ψ (Real.sin s * Real.cos s * G s) s := fun s =>
     hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f s
   have hGe : G = fun s => ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin (n + 2) → Fin (N + 1) → ℤˣ,
@@ -258,7 +257,7 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
             (8 * β ^ 2 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * X) :=
             mul_le_mul_of_nonneg_left hT (by positivity)
         _ = Kb := by rw [hKb]; ring
-  have h2 := Real.abs_sub_sub_half_le_of_second_order hKb0 hΨ hG
+  have h2 := Real.abs_sub_sub_half_le_of_second_order hΨ hG
   have h0 : Ψ 0 = ∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=

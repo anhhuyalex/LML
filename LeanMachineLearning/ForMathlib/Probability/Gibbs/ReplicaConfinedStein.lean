@@ -272,9 +272,7 @@ private theorem hasDerivAt_pi_tilted_prod_gaussianReal_sqrt_w [Fintype K] [Finty
       (he'b v₀ hv₀_mem (σ j)).trans (mul_le_mul_of_nonneg_left
         (one_add_norm_pow_le_prod σ (n_X + 1) j) (by positivity))
     exact abs_mul_le_mul_prod_one_add_norm_pow hp1 hp2
-  exact add_replicaDiff_prod_eq_sum_sub _ (fun σ => f (fun r => (σ r).1))
-    (hf.comp (measurable_pi_iff.2 fun r => measurable_fst.comp (measurable_pi_apply r)))
-    (S' v₀) (S v₀) (hS'm v₀) (hSm v₀) u hdu ψ (fun r => (hψd r).continuous.measurable) h1 h2
+  exact add_replicaDiff_prod_eq_sum_sub _ (fun σ => f (fun r => (σ r).1)) (S' v₀) (S v₀) u ψ h1 h2
 
 /-- Differentiating in `v ∈ (0, 1)` under the shared standard Gaussian `w ~ γ_sh` for a confined
 extended replica Gibbs state. -/

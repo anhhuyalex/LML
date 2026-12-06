@@ -298,8 +298,10 @@ A differentiable function `f : E → ℝ` is convex if for all `w, v : E`,
 def IsConvex (f : E → ℝ) : Prop :=
   ∀ w v : E, f w + inner ℝ (gradient f w) (v - w) ≤ f v
 
-/-- A convex function's value is non-decreasing along gradient flow.
-Equivalently, `d/dt f(w(t)) = -‖∇f(w(t))‖² ≤ 0`. -/
+/-- The value of a differentiable function is non-increasing along gradient flow:
+`d/dt f(w(t)) = -‖∇f(w(t))‖² ≤ 0`. No convexity is needed; see
+`hasDerivAt_comp_of_neg_gradient` for the pointwise version that only asks for differentiability
+of `f` at `w t`. -/
 lemma gf_monotone_decrease {f : E → ℝ} {w₀ : E} {w : ℝ → E}
     (hf : Differentiable ℝ f) (hw : GFTrajectory f w₀ w) (t : ℝ) :
     HasDerivAt (f ∘ w) (-‖gradient f (w t)‖ ^ 2) t :=

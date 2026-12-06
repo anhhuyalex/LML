@@ -36,10 +36,11 @@ namespace MeasureTheory
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- **Transfer from a conditioned measure** (Talagrand, before (4.146)). For a probability
-measure `ν`, a measurable set `B` and `f ≥ 0` in `L²(ν)`,
+measure `ν`, a measurable set `B` and `f ≥ 0` (`ν`-a.e.) in `L²(ν)`,
 `∫ f dν ≤ ∫ f dν[|B] + √(ν Bᶜ) √(∫ f² dν)`. -/
 theorem integral_le_integral_cond_add_sqrt_mul_sqrt {ν : Measure α} [IsProbabilityMeasure ν]
-    {B : Set α} (hB : MeasurableSet B) {f : α → ℝ} (hf0 : ∀ x, 0 ≤ f x) (hf : MemLp f 2 ν) :
+    {B : Set α} (hB : MeasurableSet B) {f : α → ℝ} (hf0 : ∀ᵐ x ∂ν, 0 ≤ f x)
+    (hf : MemLp f 2 ν) :
     ∫ x, f x ∂ν ≤ ∫ x, f x ∂ν[|B] + √(ν.real Bᶜ) * √(∫ x, f x ^ 2 ∂ν) := by
   have hfi : Integrable f ν := hf.integrable one_le_two
   rw [← integral_add_compl hB hfi]
@@ -54,7 +55,7 @@ theorem integral_le_integral_cond_add_sqrt_mul_sqrt {ν : Measure α} [IsProbabi
         integral_zero_measure]
       simp
     · have hle : ν.real B ≤ 1 := measureReal_le_one
-      have hI : 0 ≤ ∫ x in B, f x ∂ν := setIntegral_nonneg hB fun x _ => hf0 x
+      have hI : 0 ≤ ∫ x in B, f x ∂ν := setIntegral_nonneg_of_ae_restrict (ae_restrict_of_ae hf0)
       calc ∫ x in B, f x ∂ν = ν.real B * ((ν.real B)⁻¹ * ∫ x in B, f x ∂ν) := by
             field_simp
         _ ≤ 1 * ((ν.real B)⁻¹ * ∫ x in B, f x ∂ν) := by gcongr
@@ -92,7 +93,7 @@ theorem integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt {Ω : Type
       ≤ ∫ ω, (∫ x, f x ∂(ν ω)[|B] + √((ν ω).real Bᶜ) * √(∫ x, f x ^ 2 ∂ν ω)) ∂P :=
         integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun x => hf0 x)
           (hc.add hpq) (ae_of_all _ fun ω =>
-            integral_le_integral_cond_add_sqrt_mul_sqrt hB hf0 (hf ω))
+            integral_le_integral_cond_add_sqrt_mul_sqrt hB (ae_of_all _ hf0) (hf ω))
     _ = ∫ ω, ∫ x, f x ∂(ν ω)[|B] ∂P +
           ∫ ω, √((ν ω).real Bᶜ) * √(∫ x, f x ^ 2 ∂ν ω) ∂P := integral_add hc hpq
     _ ≤ _ := by

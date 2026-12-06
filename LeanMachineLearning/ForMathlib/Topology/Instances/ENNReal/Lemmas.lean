@@ -21,12 +21,12 @@ open scoped Topology
 namespace ENNReal
 
 /-- The tail bounds `C / (c u²)` of a fourth-moment Markov argument tend to `0` (in `ℝ≥0∞`) as the
-sample-size parameter `u → ∞`. -/
+sample-size parameter `u → ∞`. No sign condition on `c` is needed: `C / (c u²) = (C / c) / u²`
+(for `c = 0` both sides are `0` by Lean's convention `x / 0 = 0`). -/
 lemma tendsto_ofReal_div_mul_sq {α : Type*} {ι : Filter α} {u : α → ℝ} (hu : Tendsto u ι atTop)
-    (C : ℝ) {c : ℝ} (hc : 0 < c) :
-    Tendsto (fun k => ENNReal.ofReal (C / (c * u k ^ 2))) ι (𝓝 0) := by
-  have h1 : Tendsto (fun k => c * u k ^ 2) ι atTop :=
-    Tendsto.const_mul_atTop hc ((tendsto_pow_atTop (by norm_num)).comp hu)
-  simpa using ENNReal.tendsto_ofReal ((tendsto_const_nhds (x := C)).div_atTop h1)
+    (C c : ℝ) : Tendsto (fun k => ENNReal.ofReal (C / (c * u k ^ 2))) ι (𝓝 0) := by
+  have h1 : Tendsto (fun k => u k ^ 2) ι atTop := (tendsto_pow_atTop (by norm_num)).comp hu
+  simp_rw [← div_div]
+  simpa using ENNReal.tendsto_ofReal ((tendsto_const_nhds (x := C / c)).div_atTop h1)
 
 end ENNReal

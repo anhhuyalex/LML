@@ -158,8 +158,7 @@ in `docs/Renormalization.md`, lines 457--459 and the nearly-Gaussian action subs
 -/
 theorem measure_isNegInvariant (A : EvenAction ι) (ε : ℝ) :
     (A.measure ε).IsNegInvariant :=
-  Action.measure_isNegInvariant volume (A.potential ε) (continuous_potential A ε).measurable
-    (potential_neg A ε)
+  Action.measure_isNegInvariant volume (A.potential ε) (potential_neg A ε)
 
 end EvenAction
 
@@ -390,24 +389,19 @@ theorem HierarchicallyNearlyGaussian.truncationAccurateTo
 
 /-! ## Parity consequences -/
 
-/-- Every odd coordinate moment vanishes under a sign-flip-invariant law.
+/-- Every odd coordinate moment vanishes under a sign-flip-invariant law; no integrability is
+needed.
 
 Informal proof: a product of `n` coordinates changes by `(-1)^n=-1` under global negation when
-`n` is odd.  Apply `integral_eq_zero_of_odd`.  Source: `docs/Renormalization.md`, lines 457--459.
+`n` is odd.  Apply `jointMoment_eq_zero_of_odd`.  Source: `docs/Renormalization.md`,
+lines 457--459.
 -/
 theorem jointMoment_coordinates_eq_zero_of_odd
     {ι : Type uI} [Finite ι] (ν : Measure (EuclideanSpace ℝ ι)) [ν.IsNegInvariant]
-    (n : ℕ) (hn : Odd n) (index : Fin n → ι)
-    (hint : Integrable (coordinateMonomial index) ν) :
-    jointMoment ν (fun r : Fin n => fun z => z (index r)) = 0 := by
+    (n : ℕ) (hn : Odd n) (index : Fin n → ι) :
+    jointMoment ν (fun r : Fin n => fun z => z (index r)) = 0 :=
   let : Fintype ι := Fintype.ofFinite ι
-  have hodd : ∀ z : EuclideanSpace ℝ ι,
-      coordinateMonomial index (-z) = -coordinateMonomial index z := by
-    intro z
-    simp only [coordinateMonomial_def]
-    simp [Finset.prod_neg, hn.neg_one_pow]
-  simpa [jointMoment, blockMoment, coordinateMonomial] using
-    integral_eq_zero_of_odd ν hint hodd
+  jointMoment_eq_zero_of_odd ν (fun r z => by simp) (by simpa using hn)
 
 /-- An odd-cardinality finset has no partition all of whose blocks are even: the block cardinalities
 would sum to an even number, contradicting `P.sum_card_parts`. -/
@@ -435,40 +429,42 @@ private lemma exists_odd_block_of_odd_card {α : Type*} [DecidableEq α]
     simpa [P.sum_card_parts] using hn
   exact (Nat.not_even_iff_odd.mpr hsum_odd) hsum_even
 
-/-- Every odd connected coordinate correlator vanishes under parity symmetry.
+/-- A joint cumulant of an odd number of odd observables vanishes under a negation-invariant law.
+No moment hypothesis is needed.
 
 Informal proof: expand `jointCumulant` as its partition Möbius sum.  Since the total cardinality
-is odd, every partition has an odd-cardinality block.  Its block moment is zero by
-`jointMoment_coordinates_eq_zero_of_odd`, so every block product vanishes.  Source:
-`docs/Renormalization.md`, lines 457--459 and the paragraph before
-`eq:schematic-action-decomposition`.
--/
-theorem jointCumulant_coordinates_eq_zero_of_odd
-    {ι : Type uI} [Finite ι]
-    (ν : Measure (EuclideanSpace ℝ ι)) [ν.IsNegInvariant]
-    (n : ℕ) (hn : Odd n) (index : Fin n → ι)
-    (hfinite : HasFiniteJointMoments ν (fun r : Fin n => fun z => z (index r))) :
-    jointCumulant ν (fun r : Fin n => fun z => z (index r)) = 0 := by
-  let : Fintype ι := Fintype.ofFinite ι
-  let X : Fin n → EuclideanSpace ℝ ι → ℝ := fun r z => z (index r)
-  have hB : ∀ B : Finset (Fin n), Odd B.card → blockMoment ν X B = 0 := by
-    intro B hB
-    apply integral_eq_zero_of_odd
-    · exact hfinite B
-    · intro z
-      dsimp [X]
-      simp [Finset.prod_neg, hB.neg_one_pow]
+is odd, every partition has an odd-cardinality block, whose block moment vanishes by
+`blockMoment_eq_zero_of_odd`; so every block product vanishes. -/
+theorem jointCumulant_eq_zero_of_odd {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {E : Type*} [MeasurableSpace E] [InvolutiveNeg E] [MeasurableNeg E]
+    (ν : Measure E) [ν.IsNegInvariant] {X : ι → E → ℝ}
+    (hX : ∀ i, Function.Odd (X i)) (hι : Odd (Fintype.card ι)) :
+    jointCumulant ν X = 0 := by
   dsimp [jointCumulant, blockCumulant]
   rw [Finpartition.cumulantTransform]
-  by_cases hempty : (Finset.univ : Finset (Fin n)) = ∅
+  by_cases hempty : (Finset.univ : Finset ι) = ∅
   · simp [hempty]
   · rw [ite_eq_right hempty]
     apply Finset.sum_eq_zero
-    intro P hP
-    rcases exists_odd_block_of_odd_card P (by simpa using hn) with ⟨B, hBmem, hBodd⟩
-    rw [Finpartition.blockProduct]
-    rw [Finset.prod_eq_zero hBmem (hB B hBodd)]
+    intro P _
+    rcases exists_odd_block_of_odd_card P (by simpa using hι) with ⟨B, hBmem, hBodd⟩
+    rw [Finpartition.blockProduct,
+      Finset.prod_eq_zero hBmem (blockMoment_eq_zero_of_odd ν hX hBodd)]
     simp
+
+/-- Every odd connected coordinate correlator vanishes under parity symmetry; no moment hypothesis
+is needed.
+
+Informal proof: apply `jointCumulant_eq_zero_of_odd` to the coordinate observables, which are odd.
+Source: `docs/Renormalization.md`, lines 457--459 and the paragraph before
+`eq:schematic-action-decomposition`.
+-/
+theorem jointCumulant_coordinates_eq_zero_of_odd
+    {ι : Type uI} [Finite ι] (ν : Measure (EuclideanSpace ℝ ι)) [ν.IsNegInvariant]
+    (n : ℕ) (hn : Odd n) (index : Fin n → ι) :
+    jointCumulant ν (fun r : Fin n => fun z => z (index r)) = 0 :=
+  let : Fintype ι := Fintype.ofFinite ι
+  jointCumulant_eq_zero_of_odd ν (fun r z => by simp) (by simpa using hn)
 
 /-! ## The six-point worked example -/
 
@@ -972,7 +968,7 @@ theorem not_indepAcross_of_jointCumulant_ne_zero
     {Ω : Type uΩ} {ι : Type uI} [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι]
     (μ : Measure Ω) (X : ι → Ω → ℝ) (A : Finset ι)
     (hA : A.Nonempty) (hAc : (Finset.univ \ A).Nonempty)
-    (hmeas : ∀ i, Measurable (X i))
+    (hmeas : ∀ i, AEStronglyMeasurable (X i) μ)
     (hne : jointCumulant μ X ≠ 0) :
     ¬ IndepAcross μ X A := by
   intro hindep

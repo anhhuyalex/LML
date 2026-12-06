@@ -2233,10 +2233,10 @@ Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/SmoothingReg
 \end{proof}
 
 \begin{lemma}[Regularity of the cavity smoothing $\psi$]\label{lem:sg-tal:perceptron-cavity-regularity}
-  \lean{SpinGlasses.contDiff_two_integral_exp_comp_gaussian,
+  \lean{ProbabilityTheory.contDiff_two_integral_exp_comp_gaussian,
         ProbabilityTheory.hasDerivAt_integral_gaussian_smoothing_y,
-        SpinGlasses.hasDerivAt_integral_exp_comp_gaussian_y,
-        SpinGlasses.hasDerivAt_integral_exp_comp_gaussian_time,
+        ProbabilityTheory.hasDerivAt_integral_exp_comp_gaussian_y,
+        ProbabilityTheory.hasDerivAt_integral_exp_comp_gaussian_time,
         SpinGlasses.fderiv_cavityRatio_time,
         SpinGlasses.cavityVecA_dotProduct,
         SpinGlasses.cavityVecB_dotProduct,
@@ -2263,20 +2263,20 @@ Along $\tau(s)=(\cos s\,a_0,\sin s\sqrt{1-q})$ the heat equation gives $\frac d{
 \frac d{ds}\,\mathbb E_\xi\langle f\rangle_{t,s}\Big|_{s=t}=\sin t\cos t\;\mathbb E_\xi\bigl\langle f\,\Theta\bigr\rangle,\quad \Theta=\sum_{\sigma,\sigma'}c_{\sigma\sigma'}u_\sigma u_{\sigma'}\bigl(X_\sigma X_{\sigma'}-nG_\sigma(\mathbf 1[\sigma=\sigma']-G_{\sigma'})\bigr)-\sum_\sigma c_{\sigma\sigma}u_\sigma^2X_\sigma
 \]
 with $c=q-C$, $u=\psi'/\psi$, $X_\sigma=N_\sigma-nG_\sigma$ (\texttt{hasDerivAt\_integral\_cavityRatio\_theta}).
-Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityRegularity.lean}.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/ExpSmoothing.lean} (the smoothing $\psi$ itself) and \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityRegularity.lean}.
 \end{proof}
 
 \begin{lemma}[Calculus of functions with bounded derivatives]\label{lem:sg-tal:boundedc2}
   \lean{BoundedC2.add, BoundedC2.mul, BoundedC2.comp, BoundedC2.inv, BoundedC2.div_pow,
         MeasureTheory.boundedC2_integral_of_bounds,
         ProbabilityTheory.boundedC2_integral_gaussian_smoothing,
-        SpinGlasses.boundedC2_integral_exp_comp_gaussian,
-        SpinGlasses.exp_neg_le_integral_exp_comp_gaussian,
+        ProbabilityTheory.boundedC2_integral_exp_comp_gaussian,
+        ProbabilityTheory.exp_neg_le_integral_exp_comp_affine,
         BoundedC2.replicaRatio, SpinGlasses.boundedC2_cavityRatio}
   \leanok
   \uses{lem:sg-tal:perceptron-cavity-regularity}
 \talsource{Bounds on $F$ and its first and second derivatives used in the proof of Lemma~2.3.2}
-Call a real function on a normed space \emph{$C^2$-bounded} if it is $C^2$ and it and its first and second derivative are bounded. Sums, products, finite sums and products, powers, compositions with a scalar function bounded in its first two derivatives on the range, and quotients $N/D^n$ with $D\ge c>0$ of $C^2$-bounded functions are $C^2$-bounded. A dominated parametric integral (bounds $b_0,b_1,b_2$ on $G$ and its first two parameter derivatives) is $C^2$-bounded. In particular, under $-B\le u\le D$, $|u'|\le D_1$, $|u''|\le D_2$ the smoothing $\psi(\tau,y)=\mathbb E\,e^{u(y+\tau_1\eta_1+\tau_2\eta_2)}$ is $C^2$-bounded with $e^{-B}\le\psi\le e^D$, and so is the replica ratio $\bigl(\sum_{\bar a}f(\bar a)\prod_{r}w(a_r)\psi_\tau(v_{a_r})\bigr)\big/\bigl(\sum_a w(a)\psi_\tau(v_a)\bigr)^{n}$ as a function of $(\tau,v)$, for positive weights $w$ on a finite spin set.
+Call a real function on a normed space \emph{$C^2$-bounded} if it is $C^2$ and it and its first and second derivative are bounded. Sums, products, finite sums and products, powers, compositions with a scalar function bounded in its first two derivatives on the range, and quotients $N/D^n$ with $D\ge c>0$ of $C^2$-bounded functions are $C^2$-bounded. A dominated parametric integral (bounds $b_0,b_1,b_2$ on $G$ and its first two parameter derivatives) is $C^2$-bounded. In particular, under $-B\le u\le D$, $|u'|\le D_1$, $|u''|\le D_2$ the smoothing $\psi(\tau,y)=\mathbb E\,e^{u(y+\tau_1\eta_1+\tau_2\eta_2)}$ is $C^2$-bounded with $e^{-B}\le\psi\le e^D$ (in Lean the two value bounds, the oscillation bound on $\log\psi$, the log-derivative bound and measurability in $y$ hold for any probability measure in place of the Gaussian pair, and need only a measurable, resp.\ differentiable, $u$), and so is the replica ratio $\bigl(\sum_{\bar a}f(\bar a)\prod_{r}w(a_r)\psi_\tau(v_{a_r})\bigr)\big/\bigl(\sum_a w(a)\psi_\tau(v_a)\bigr)^{n}$ as a function of $(\tau,v)$, for positive weights $w$ on a finite spin set.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -2427,17 +2427,17 @@ Formalized in \texttt{SpinGlasses/Gaussian/GaussianReplicaRatioHessian.lean}.
         SpinGlasses.abs_cavity_theta_le,
         SpinGlasses.integral_integral_count_tilted_le_exp_mul,
         SpinGlasses.exists_hasDerivAt_abs_le_cavityRatio,
-        SpinGlasses.integral_exp_comp_gaussian_le,
-        SpinGlasses.abs_integral_deriv_exp_comp_div_le,
-        SpinGlasses.contDiff_two_integral_exp_comp_gaussian_section,
+        ProbabilityTheory.integral_exp_comp_affine_le,
+        ProbabilityTheory.abs_integral_deriv_exp_comp_affine_div_le,
+        ProbabilityTheory.contDiff_two_integral_exp_comp_gaussian_section,
         SpinGlasses.integrable_integral_integral_count_tilted,
         SpinGlasses.integral_integral_rpow_count_tilted_le,
         MeasureTheory.aestronglyMeasurable_of_hasDerivAt_param,
         SpinGlasses.exists_hasDerivAt_integral_abs_le_cavityRatio,
         SpinGlasses.integral_integral_integral_count_tilted_le_exp_mul,
-        SpinGlasses.integral_exp_comp_gaussian_pos,
-        SpinGlasses.abs_log_integral_exp_comp_gaussian_sub_le,
-        SpinGlasses.measurable_integral_exp_comp_gaussian,
+        ProbabilityTheory.integral_exp_comp_affine_pos,
+        ProbabilityTheory.abs_log_integral_exp_comp_affine_sub_le,
+        ProbabilityTheory.measurable_integral_exp_comp_affine,
         SpinGlasses.measurable_cavityField,
         SpinGlasses.abs_integral_integral_cavityRatio_sub_le}
   \leanok
@@ -2719,7 +2719,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavitySpecializ
 
 \begin{theorem}[Concrete cavity average equals the abstract cavity ratio]\label{thm:sg-tal:perceptron-cavity-concrete-ratio}
   \lean{SpinGlasses.integral_cavityPath_spinOnly_eq_cavityRatio,
-        SpinGlasses.contDiff_two_of_forall_lt_three_differentiable}
+        contDiff_of_differentiable_iteratedDeriv}
   \leanok
   \uses{lem:sg-tal:perceptron-cavity-split, prop:sg-tal:perceptron-cavity-spin-only}
 \talsource{The identification of $\nu_{t,s}(f)$ with the ratio $\mathrm E\,\langle f\rangle$ over $(\omega,\xi)$ in the proof of Lemma~2.3.2, and the standing hypothesis (2.7)}
@@ -2727,7 +2727,7 @@ Let $u$ be measurable with $u\le D$ and $f(\omega_0,\sigma)$ a spin-only observa
 (the old disorder $\omega_0$ being the first $M$ constraints and the shared last field of variance $r$) equals the iterated integral over $(\omega_0,\xi)$ of the counting-measure Gibbs average of $f(\omega_0,\cdot)$ with weights
 $w_{\omega_0}(a)=e^{\varepsilon_a\sqrt{1-t}\,y}\prod_{k<M}\mathbb E\,e^{u(S_k(a))}$ and smoothing $\psi_s(Y_s(a,\xi))=\int e^{u(Y_s+\eta_0\cos s\sqrt{(1-t)/(N+1)}+\eta_1\sin s\sqrt{1-q})}\,d(\gamma\otimes\gamma)(\eta)$, where
 $Y_s(a,\xi)=\cos s\,\mathrm{cavityCoef}(a)\cdot\xi+\sin s\sqrt q\,\xi_{\mathrm{last}}$ is the field of the spin $a$ at the new coordinates $\xi=((g_M,a_M),z)\sim\gamma^{(N+1)+1}$.
-Moreover, Talagrand's hypothesis (2.7), in the form that $u,u',u''$ are differentiable with $|u^{(j)}|\le D$ for $j\le 3$, implies $u\in C^2$ (\texttt{contDiff\_two\_of\_forall\_lt\_three\_differentiable}); only $C^2$ and the bounds are used by the later proofs, not the continuity of $u'''$.
+Moreover, Talagrand's hypothesis (2.7), in the form that $u,u',u''$ are differentiable with $|u^{(j)}|\le D$ for $j\le 3$, implies $u\in C^2$ (Mathlib's \texttt{contDiff\_of\_differentiable\_iteratedDeriv}, which gives $C^n$ from the differentiability of the iterated derivatives of order $<n+1$); only $C^2$ and the bounds are used by the later proofs, not the continuity of $u'''$.
 \end{theorem}
 \begin{proof}
   \leanok

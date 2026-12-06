@@ -153,8 +153,7 @@ Gaussian interpolation theorem; it is independent of the SK realization of the t
 theorem hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference
     {α Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : α → Ω → ℝ}
     {N : ℕ} [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
-    (β q t : ℝ) (r : α → α → ℝ) (hXm : ∀ a, Measurable (X a))
-    (hYm : ∀ a, Measurable (Y a))
+    (β q t : ℝ) (r : α → α → ℝ)
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
     (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0)
@@ -171,7 +170,7 @@ theorem hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference
             Real.sin t * Y a ω + h a).prod
             (Measure.count.tilted fun a => Real.cos t * X a ω +
               Real.sin t * Y a ω + h a)) ∂P) t := by
-  have hderiv := hasDerivAt_integral_log_sum_exp_trig hXm hYm hXY hX hY h0 h t
+  have hderiv := hasDerivAt_integral_log_sum_exp_trig hXY hX hY h0 h t
   have hkernel (a b : α) :
       (N : ℝ)⁻¹ *
           ((∫ ω, Y a ω * Y a ω ∂P - ∫ ω, X a ω * X a ω ∂P) -

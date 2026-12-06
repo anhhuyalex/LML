@@ -854,7 +854,10 @@ lemma integrable_pow (h : HasSubexponentialMGF X V b μ) (n : ℕ) :
   integrable_pow_of_mem_interior_integrableExpSet h.zero_mem_interior_integrableExpSet n
 
 /-- A sub-exponential random variable is centered. -/
-lemma integral_eq_zero (h : HasSubexponentialMGF X V b μ) [IsProbabilityMeasure μ] : μ[X] = 0 := by
+lemma integral_eq_zero (h : HasSubexponentialMGF X V b μ) [IsZeroOrProbabilityMeasure μ] :
+    μ[X] = 0 := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp
   have hd : HasDerivAt (fun t ↦ mgf X μ t - exp (V * t ^ 2 / 2)) (μ[X] - 0) 0 := by
     have h1 : HasDerivAt (mgf X μ) μ[X] 0 := by
       simpa using hasDerivAt_mgf h.zero_mem_interior_integrableExpSet
@@ -872,10 +875,14 @@ lemma integral_eq_zero (h : HasSubexponentialMGF X V b μ) [IsProbabilityMeasure
 
 section Zero
 
-/-- A random variable with sub-exponential parameters `(0, b)` on a probability space vanishes
-almost surely: its mgf is identically `1` near `0`, so its second moment vanishes. -/
-lemma ae_eq_zero_of_hasSubexponentialMGF_zero [IsProbabilityMeasure μ]
+/-- A random variable with sub-exponential parameters `(0, b)` on a probability space (or under
+the zero measure) vanishes almost surely: its mgf is identically `1` near `0`, so its second
+moment vanishes. Unlike the sub-Gaussian case, a finite measure of mass `< 1` does not suffice:
+`X = x ≠ 0` under `m • dirac` with `m * exp (|x| / b) ≤ 1` has parameters `(0, b)`. -/
+lemma ae_eq_zero_of_hasSubexponentialMGF_zero [IsZeroOrProbabilityMeasure μ]
     (h : HasSubexponentialMGF X 0 b μ) : X =ᵐ[μ] 0 := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp [Filter.EventuallyEq]
   have h0 := h.zero_mem_interior_integrableExpSet
   have hEX := h.integral_eq_zero
   have hmgf : mgf X μ =ᶠ[𝓝 0] fun _ ↦ 1 := by
@@ -1142,13 +1149,13 @@ end Sum
 end HasSubexponentialMGF
 
 lemma Kernel.HasSubexponentialMGF.ae_integral_eq_zero {Ω' : Type*}
-    {mΩ' : MeasurableSpace Ω'} {ν : Measure Ω'} {κ : Kernel Ω' Ω} [IsMarkovKernel κ]
+    {mΩ' : MeasurableSpace Ω'} {ν : Measure Ω'} {κ : Kernel Ω' Ω} [IsZeroOrMarkovKernel κ]
     (h : Kernel.HasSubexponentialMGF X V b κ ν) :
     ∀ᵐ ω' ∂ν, (κ ω')[X] = 0 := by
   filter_upwards [h.ae_hasSubexponentialMGF] with ω' h using h.integral_eq_zero
 
 lemma Kernel.HasSubexponentialMGF.ae_eq_zero_of_hasSubexponentialMGF_zero {Ω' : Type*}
-    {mΩ' : MeasurableSpace Ω'} {ν : Measure Ω'} {κ : Kernel Ω' Ω} [IsMarkovKernel κ]
+    {mΩ' : MeasurableSpace Ω'} {ν : Measure Ω'} {κ : Kernel Ω' Ω} [IsZeroOrMarkovKernel κ]
     (h : Kernel.HasSubexponentialMGF X 0 b κ ν) :
     ∀ᵐ ω' ∂ν, X =ᵐ[κ ω'] 0 := by
   filter_upwards [h.ae_hasSubexponentialMGF] with ω' h

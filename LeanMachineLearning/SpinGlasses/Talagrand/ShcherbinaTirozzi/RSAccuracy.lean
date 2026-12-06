@@ -547,7 +547,7 @@ with accuracy `ε`. The increments are needed only when there is a constraint, a
 the quenched overlaps at `t = 1` are `ρ` and `q`. -/
 theorem abs_sub_rsEquations_le_of_cavity_increment_le {N M : ℕ} {κ h D ε : ℝ} (hκ0 : 0 < κ)
     (hM : M ≤ 10 * (N + 1)) {u : ℝ → ℝ} (huc : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
-    (hgrow : ∀ x, -D * (1 + |x|) ≤ u x) (hu1 : Differentiable ℝ u)
+    (hu1 : Differentiable ℝ u)
     (hu2 : Differentiable ℝ (deriv u)) (hD1 : ∀ x, |deriv u x| ≤ D) {D₂ : ℝ}
     (hD2 : ∀ x, |deriv (deriv u) x| ≤ D₂) (hε : 0 ≤ ε) :
     let P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
@@ -586,7 +586,7 @@ theorem abs_sub_rsEquations_le_of_cavity_increment_le {N M : ℕ} {κ h D ε : �
   -- Proposition 3.2.4: the residuals are increments between `t = 0` and `t = 1`
   obtain ⟨ha_pos, hres_ρ, hres_q⟩ :=
     shcherbinaTirozzi_overlaps_sub_decoupled (N := N) (M := M) (κ := κ) (h := h) (D := D)
-      (D₂ := D₂) hκ0 hM huc hu0 hgrow hu1 hu2 hD1 hD2
+      (D₂ := D₂) hκ0 hM huc hu0 hu1 hu2 hD1 hD2
   have hres_ρ' : ρ - (a⁻¹ + (r + h ^ 2) / a ^ 2) =
       (∫ d, ∫ σ, σ (Fin.last N) ^ 2 ∂(G d) ∂P) -
         ∫ y, ∫ d, ∫ σ, σ (Fin.last N) ^ 2 ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
@@ -773,7 +773,7 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
   have hKK : K_inc / Real.sqrt ((N : ℝ) + 1) ≤ K / Real.sqrt ((N : ℝ) + 1) :=
     div_le_div_of_nonneg_right (by linarith) (Real.sqrt_nonneg _)
   refine (abs_sub_rsEquations_le_of_cavity_increment_le (N := N) (M := M) (κ := κ) (h := h)
-    (D := D) (D₂ := D) (ε := K / Real.sqrt ((N : ℝ) + 1)) hκ0 hM huc hu0 hgrow hu1 hu2 hD1 hD2
+    (D := D) (D₂ := D) (ε := K / Real.sqrt ((N : ℝ) + 1)) hκ0 hM huc hu0 hu1 hu2 hD1 hD2
     (by positivity) ?_).2
   intro hM0
   obtain ⟨M, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hM0.ne'

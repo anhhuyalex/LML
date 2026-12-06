@@ -51,9 +51,9 @@ theorem integrable_of_integrable_sq_norm [IsFiniteMeasure μX] {g : X → E}
   ((memLp_two_iff_integrable_sq_norm hg).2 h).integrable (by norm_num)
 
 /-- A function with square-integrable sections has integrable sections. -/
-theorem integrable_section_of_integrable_sq [IsFiniteMeasure μX] {g : X → ℝ} (hg : Measurable g)
-    (h : Integrable (fun x => g x ^ 2) μX) : Integrable g μX :=
-  integrable_of_integrable_sq_norm hg.aestronglyMeasurable
+theorem integrable_section_of_integrable_sq [IsFiniteMeasure μX] {g : X → ℝ}
+    (hg : AEStronglyMeasurable g μX) (h : Integrable (fun x => g x ^ 2) μX) : Integrable g μX :=
+  integrable_of_integrable_sq_norm hg
     (by simpa only [Real.norm_eq_abs, sq_abs] using h)
 
 /-- **Jensen on a section:** `(∫ f)² ≤ ∫ f²` for a probability measure. -/
@@ -103,9 +103,10 @@ theorem ae_integrable_section_of_integrable_sq_norm [SFinite μV] [IsFiniteMeasu
 
 /-- **Almost every section** of a square-integrable function on `V × X` is integrable. -/
 theorem ae_integrable_section_of_integrable_sq [SFinite μV] [IsFiniteMeasure μX]
-    {g : V × X → ℝ} (hg : Measurable g) (h : Integrable (fun z => g z ^ 2) (μV.prod μX)) :
+    {g : V × X → ℝ} (hg : AEStronglyMeasurable g (μV.prod μX))
+    (h : Integrable (fun z => g z ^ 2) (μV.prod μX)) :
     ∀ᵐ v ∂μV, Integrable (fun x => g (v, x)) μX :=
-  ae_integrable_section_of_integrable_sq_norm hg.aestronglyMeasurable
+  ae_integrable_section_of_integrable_sq_norm hg
     (by simpa only [Real.norm_eq_abs, sq_abs] using h)
 
 /-- **The partial integral of the norm** `v ↦ ∫ ‖g (v, x)‖ dμX` of a square-integrable function
@@ -121,10 +122,11 @@ theorem memLp_integral_norm_of_integrable_sq_norm [SFinite μV] [IsProbabilityMe
 /-- **The absolute partial integral** `v ↦ ∫ |g (v, x)| dμX` of a square-integrable function is
 in `L²(μV)`. -/
 theorem memLp_integral_abs_of_integrable_sq [SFinite μV] [IsProbabilityMeasure μX]
-    {g : V × X → ℝ} (hg : Measurable g) (h : Integrable (fun z => g z ^ 2) (μV.prod μX)) :
+    {g : V × X → ℝ} (hg : AEStronglyMeasurable g (μV.prod μX))
+    (h : Integrable (fun z => g z ^ 2) (μV.prod μX)) :
     MemLp (fun v => ∫ x, |g (v, x)| ∂μX) 2 μV := by
   simpa only [Real.norm_eq_abs] using memLp_integral_norm_of_integrable_sq_norm (μV := μV)
-    (μX := μX) hg.aestronglyMeasurable (by simpa only [Real.norm_eq_abs, sq_abs] using h)
+    (μX := μX) hg (by simpa only [Real.norm_eq_abs, sq_abs] using h)
 
 /-- **Two independent copies of the noise**, for a continuous bilinear map `B`: for
 square-integrable `f, f'` on `V × X`,

@@ -161,7 +161,7 @@ theorem exists_hasDerivAt_sk_cavity_cosh_path
     have h2 := mul_nonneg (sq_nonneg β) hq0
     constructor <;> nlinarith [sq_nonneg β]
   have hder := hasDerivAt_integral_conditional_log_integral_cosh_trig P₀ (X := X) (Y := Y)
-    hXm hYm hXY hX hY h0 A (fun _ => h) t
+    hXY hX hY h0 A (fun _ => h) t
     (fun s => aestronglyMeasurable_integral_log_integral_cosh_count_tilted P₀ P hA
       (L := Lf s) (hLm s))
     (by

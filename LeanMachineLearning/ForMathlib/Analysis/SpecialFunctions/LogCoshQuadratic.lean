@@ -75,7 +75,7 @@ theorem log_cosh_sub_sq_lt_of_root (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
       refine strictMonoOn_of_deriv_pos (convex_Icc 0 m) hcont.continuousOn fun t ht => ?_
       rw [interior_Icc] at ht
       rw [(hd t).deriv]
-      have := Real.tanh_mul_add_sub_self_pos_of_lt_of_root hβ hh hm hroot ht.1 ht.2
+      have := Real.tanh_mul_add_sub_self_pos_of_lt_of_root hh hm hroot ht.1 ht.2
       exact mul_pos hβ this
     exact hmono (mem_Icc.2 ⟨hz, hzm.le⟩) (mem_Icc.2 ⟨hm.le, le_rfl⟩) hzm
   · have hanti : StrictAntiOn (fun z => Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2)
@@ -83,7 +83,7 @@ theorem log_cosh_sub_sq_lt_of_root (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
       refine strictAntiOn_of_deriv_neg (convex_Ici m) hcont.continuousOn fun t ht => ?_
       rw [interior_Ici] at ht
       rw [(hd t).deriv]
-      have := Real.tanh_mul_add_sub_self_neg_of_root_lt hβ hh hm hroot ht
+      have := Real.tanh_mul_add_sub_self_neg_of_root_lt hh hm hroot ht
       exact mul_neg_of_pos_of_neg hβ this
     exact hanti (mem_Ici.2 le_rfl) (mem_Ici.2 hzm.le) hzm
 
@@ -121,9 +121,10 @@ theorem exists_pos_forall_log_cosh_sub_sq_le (hβ : 0 < β) (hh : 0 ≤ h) (hm :
   -- local bound at `m`
   obtain ⟨cm, hcm, δ, hδ, hloc⟩ := exists_pos_forall_abs_sub_lt_le_neg_mul_sq
     (ψ := Φ) (ψ' := fun z => β * (Real.tanh (β * z + h) - z)) (a := m)
-    (ψ'' := β * (β * (1 - Real.tanh (β * m + h) ^ 2) - 1)) hd (by simp [hroot])
+    (ψ'' := β * (β * (1 - Real.tanh (β * m + h) ^ 2) - 1)) (Filter.Eventually.of_forall hd)
+    (by simp [hroot])
     ((Real.hasDerivAt_tanh_mul_add_sub_self β h m).const_mul β)
-    (mul_neg_of_pos_of_neg hβ (Real.mul_one_sub_tanh_sq_sub_one_neg_of_root hβ hh hm hroot))
+    (mul_neg_of_pos_of_neg hβ (Real.mul_one_sub_tanh_sq_sub_one_neg_of_root hh hm hroot))
   obtain ⟨ct, hct, R, hR⟩ : ∃ c > 0, ∃ R : ℝ, ∀ z, R ≤ |z| → Φ z - Φ m ≤ -c * z ^ 2 :=
     ⟨β / 4, by positivity, 8 + (|h| + |Φ m|) / β, fun z hz =>
       log_cosh_sub_sq_sub_le_neg_mul_sq_of_le_abs hβ (Φ m) hz⟩

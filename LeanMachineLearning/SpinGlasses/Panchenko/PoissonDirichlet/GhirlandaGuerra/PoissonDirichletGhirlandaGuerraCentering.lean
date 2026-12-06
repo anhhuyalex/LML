@@ -187,7 +187,7 @@ theorem ae_poissonDirichlet_gaussian_tilt_centering_series
   have hbase : Summable (fun σ : Fin n → α =>
       (∏ j, w (σ j)) * f (fun i j => if σ i = σ j then 1 else 0)) := by
     apply (summable_prod_pi (J := Fin n) (f := fun _ => w)
-      (fun _ a => hw a) (fun _ => hws)).mul_right M |>.of_norm_bounded
+      (fun _ => hws)).mul_right M |>.of_norm_bounded
     intro σ
     rw [Real.norm_eq_abs, abs_mul,
       abs_of_nonneg (Finset.prod_nonneg fun j _ => hw (σ j))]
@@ -244,7 +244,7 @@ theorem integrable_poissonDirichlet_gaussian_tilt_overlap
     apply (IndepFun.integrable_comp_prod_iff
       (indepFun_poissonBlocks_snd_marks ν
         (fun _ => gaussianReal 0 1) r hBm hB hlaw).1
-      hZm (measurable_poissonBlocks_snd hBm)
+      hZm.aemeasurable (measurable_poissonBlocks_snd hBm).aemeasurable
       (by rw [hG]; exact hp.aestronglyMeasurable)).2
     rw [hG]
     exact hp

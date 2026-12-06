@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.Finpartition
-public import Mathlib.MeasureTheory.Group.Measure
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.IntegralOdd
 public import Mathlib.Probability.Moments.Basic
 
 /-!
@@ -60,22 +60,23 @@ def HasFiniteJointMoments (μ : Measure Ω) (X : ι → Ω → ℝ) : Prop :=
 def center (μ : Measure Ω) (X : Ω → ℝ) : Ω → ℝ :=
   fun ω ↦ X ω - ∫ x, X x ∂μ
 
-/-- The empty joint moment is one under a probability measure.
+/-- The empty joint moment is one under a probability measure; the index type is any empty finite
+type.
 
-Informal proof: the product over `Fin 0` is the constant one function, whose integral is the mass
-of the whole space; that mass is one for a probability measure. -/
+Informal proof: the product over an empty index type is the constant one function, whose integral
+is the mass of the whole space; that mass is one for a probability measure. -/
 @[simp]
-theorem jointMoment_zero [IsProbabilityMeasure μ] (X : Fin 0 → Ω → ℝ) :
+theorem jointMoment_zero [Fintype ι] [IsEmpty ι] [IsProbabilityMeasure μ] (X : ι → Ω → ℝ) :
     jointMoment μ X = 1 := by
   dsimp [jointMoment, blockMoment]
   simp
 
-/-- A one-variable joint moment is its expectation.
+/-- A one-variable joint moment is its expectation; the index type is any one-element type.
 
-Informal proof: `Finset.univ : Finset (Fin 1)` is the singleton containing `0`, so its product
-reduces to `X 0`. -/
-theorem jointMoment_one (X : Fin 1 → Ω → ℝ) :
-    jointMoment μ X = ∫ ω, X 0 ω ∂μ := by
+Informal proof: `Finset.univ` of a one-element type is the singleton of its default element, so
+the product reduces to `X default`. -/
+theorem jointMoment_one [Fintype ι] [Unique ι] (X : ι → Ω → ℝ) :
+    jointMoment μ X = ∫ ω, X default ω ∂μ := by
   dsimp [jointMoment, blockMoment]
   simp
 
@@ -106,6 +107,25 @@ theorem jointMoment_congr_ae [Fintype ι] {X Y : ι → Ω → ℝ}
   intro i _
   exact hω i
 
+/-- A block moment of an odd number of odd observables vanishes under a negation-invariant law.
+No integrability is needed (`MeasureTheory.integral_eq_zero_of_odd`).
+
+Informal proof: under `z ↦ -z` the product of the `|B|` odd factors changes by `(-1)^|B| = -1`,
+and the law is invariant, so the integral equals its own negative. -/
+theorem blockMoment_eq_zero_of_odd {E : Type*} [MeasurableSpace E] [InvolutiveNeg E]
+    [MeasurableNeg E] (ν : Measure E) [ν.IsNegInvariant] {X : ι → E → ℝ}
+    (hX : ∀ i, Function.Odd (X i)) {B : Finset ι} (hB : Odd B.card) :
+    blockMoment ν X B = 0 :=
+  integral_eq_zero_of_odd ν fun z => by
+    rw [Finset.prod_congr rfl fun i _ => hX i z, Finset.prod_neg, hB.neg_one_pow, neg_one_mul]
+
+/-- A joint moment of an odd number of odd observables vanishes under a negation-invariant law. -/
+theorem jointMoment_eq_zero_of_odd [Fintype ι] {E : Type*} [MeasurableSpace E] [InvolutiveNeg E]
+    [MeasurableNeg E] (ν : Measure E) [ν.IsNegInvariant] {X : ι → E → ℝ}
+    (hX : ∀ i, Function.Odd (X i)) (hι : Odd (Fintype.card ι)) :
+    jointMoment ν X = 0 :=
+  blockMoment_eq_zero_of_odd ν hX (by simpa using hι)
+
 /-- An integrable observable has centered expectation zero.
 
 Informal proof: split the integral of the difference, integrate the constant using the probability
@@ -116,37 +136,6 @@ theorem integral_center [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : Integra
   have h_const : Integrable (fun _ : Ω ↦ ∫ x, X x ∂μ) μ := integrable_const _
   rw [integral_sub hX h_const]
   simp [integral_const]
-
-/-- A strongly a.e.-measurable odd observable has integral zero against a negation-invariant
-measure.  No integrability assumption is needed because Lean's Bochner integral is defined to be
-zero for nonintegrable functions. -/
-theorem integral_eq_zero_of_odd_of_aestronglyMeasurable
-    {E : Type*} [MeasurableSpace E] [Neg E] [MeasurableNeg E]
-    (ν : Measure E) [ν.IsNegInvariant] {F : E → ℝ} (hF : AEStronglyMeasurable F ν)
-    (hodd : ∀ x, F (-x) = -F x) :
-    ∫ x, F x ∂ν = 0 := by
-  have h1 : ∫ x, F x ∂ν = ∫ x, F (-x) ∂ν := by
-    have h_map : ν = Measure.map (fun x ↦ -x) ν := (Measure.measurePreserving_neg ν).map_eq.symm
-    nth_rw 1 [h_map]
-    have hfm : AEStronglyMeasurable F (Measure.map (fun x ↦ -x) ν) := by
-      rw [← h_map]
-      exact hF
-    rw [MeasureTheory.integral_map measurable_neg.aemeasurable hfm]
-  have h2 : ∫ x, F (-x) ∂ν = - ∫ x, F x ∂ν := by
-    simp_rw [hodd]
-    exact integral_neg F
-  rw [h2] at h1
-  linarith
-
-/-- An integrable odd observable has integral zero against a negation-invariant measure.
-
-Informal proof: `Measure.measurePreserving_neg` changes variables by `x ↦ -x`.  Oddness makes the
-transformed integral the negative of the original, so the original equals zero. -/
-theorem integral_eq_zero_of_odd {E : Type*} [MeasurableSpace E] [Neg E] [MeasurableNeg E]
-    (ν : Measure E) [ν.IsNegInvariant] {F : E → ℝ} (hF : Integrable F ν)
-    (hodd : ∀ x, F (-x) = -F x) :
-    ∫ x, F x ∂ν = 0 :=
-  integral_eq_zero_of_odd_of_aestronglyMeasurable ν hF.1 hodd
 
 end Renormalization
 

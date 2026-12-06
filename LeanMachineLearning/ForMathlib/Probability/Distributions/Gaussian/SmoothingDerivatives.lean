@@ -234,7 +234,7 @@ theorem exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
   have hscale : |c| ≤ S := (abs_of_pos hcpos).trans_le hc
   have hW (y) : 0 < W y := (hK u hu hU hd hD c hscale y).1
   have hKle : K₀ ≤ K := le_mul_of_one_le_right (zero_le_one.trans hK₀) hA
-  apply Finset.mul_prod_le_pow_card_of_sum_le_two_mul_add_one s n hw
+  apply Finset.mul_prod_le_pow_card_of_sum_le_two_mul_add_one s n hw.2
     (hsum.trans (by omega)) (fun _ _ => abs_nonneg _)
   · intro i hi hdi
     rw [abs_div, abs_of_pos (hW (x i))]

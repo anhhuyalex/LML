@@ -406,7 +406,6 @@ variable [Finite α] [Nonempty α] [Fintype R]
 /-- **Key identity of Lemma 1.4.2:** the two Gaussian integrations by parts turn the derivative
 `𝔼⟨Φ (∑ᵣ u'(σʳ) - n ⟨u'⟩)⟩` of the replica average into the covariance combination. -/
 theorem integral_replica_trig_key
-    (hXm : ∀ a, Measurable (X a)) (hYm : ∀ a, Measurable (Y a))
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
     (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (U : α → α → ℝ)
@@ -427,6 +426,8 @@ theorem integral_replica_trig_key
           Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + h a) ∂P := by
   have := Fintype.ofFinite α
   have hP := hXY.isProbabilityMeasure
+  have hXm : ∀ a, AEMeasurable (X a) P := fun a => (hXY.eval (Sum.inl a)).aemeasurable
+  have hYm : ∀ a, AEMeasurable (Y a) P := fun a => (hXY.eval (Sum.inr a)).aemeasurable
   have hXi : ∀ a, Integrable (X a) P := fun a => (hXY.eval (Sum.inl a)).integrable
   have hYi : ∀ a, Integrable (Y a) P := fun a => (hXY.eval (Sum.inr a)).integrable
   -- the pair `(x, y) = (u', u)` of the Gaussian integration by parts
@@ -449,9 +450,6 @@ theorem integral_replica_trig_key
   have hx0 : ∀ a, ∫ ω, x a ω ∂P = 0 := fun a => by
     simp only [hx]
     exact integral_lincomb_eq_zero hX hY hXi hYi _ _ a
-  have hy0 : ∀ a, ∫ ω, y a ω ∂P = 0 := fun a => by
-    simp only [hy]
-    exact integral_lincomb_eq_zero hX hY hXi hYi _ _ a
   obtain ⟨C, hC⟩ : ∃ C : α → α → ℝ, ∀ a b, C a b = ∫ ω, x a ω * y b ω ∂P :=
     ⟨_, fun _ _ => rfl⟩
   have hCU : ∀ a b, C a b = Real.sin t * Real.cos t * U a b := fun a b => by
@@ -464,23 +462,23 @@ theorem integral_replica_trig_key
     simp_rw [mul_comm (Y a _), mul_comm (X a _)]
   obtain ⟨μt, hμt⟩ : ∃ μt : Ω → Measure α, ∀ ω,
       μt ω = Measure.count.tilted fun a => y a ω + h a := ⟨_, fun _ => rfl⟩
-  have hxm : ∀ a, Measurable (x a) := fun a => by
+  have hxm : ∀ a, AEMeasurable (x a) P := fun a => by
     have e : x a = fun ω => -Real.sin t * X a ω + Real.cos t * Y a ω := funext (hx a)
     rw [e]; exact ((hXm a).const_mul _).add ((hYm a).const_mul _)
-  have hym : ∀ a, Measurable (y a) := fun a => by
+  have hym : ∀ a, AEMeasurable (y a) P := fun a => by
     have e : y a = fun ω => Real.cos t * X a ω + Real.sin t * Y a ω := funext (hy a)
     rw [e]; exact ((hXm a).const_mul _).add ((hYm a).const_mul _)
   have hxi : ∀ a, Integrable (x a) P := fun a => by
     have e : x a = fun ω => -Real.sin t * X a ω + Real.cos t * Y a ω := funext (hx a)
     rw [e]; exact ((hXi a).const_mul _).add ((hYi a).const_mul _)
   have hg : ∀ a, AEMeasurable (fun ω => y a ω + h a) P := fun a =>
-    ((hym a).add_const _).aemeasurable
+    (hym a).add_const _
   -- Gaussian integration by parts, twice
   have IBP1 : ∀ r₀ : R, ∫ ω, ∫ σ, Φ σ * x (σ r₀) ω ∂(Measure.pi fun _ : R => μt ω) ∂P =
       ∫ ω, ∫ τ : Option R → α, Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
         Fintype.card R * C (τ (some r₀)) (τ none))
         ∂(Measure.pi fun _ : Option R => μt ω) ∂P := fun r₀ => by
-    simpa only [hμt] using integral_gibbs_replica_average_gaussian_option x y hxyG hx0 hy0 C hC h
+    simpa only [hμt] using integral_gibbs_replica_average_gaussian_option x y hxyG hx0 C hC h
       r₀ Φ
   have IBP2 : ∫ ω, ∫ ρ : Option R → α, Φ (fun r => ρ (some r)) * x (ρ none) ω
       ∂(Measure.pi fun _ : Option R => μt ω) ∂P =
@@ -489,7 +487,7 @@ theorem integral_replica_trig_key
           Fintype.card (Option R) * C (ν (some none)) (ν none))
         ∂(Measure.pi fun _ : Option (Option R) => μt ω) ∂P := by
     simpa only [hμt] using integral_gibbs_replica_average_gaussian_option (R := Option R) x y hxyG
-      hx0 hy0 C hC h none (fun ρ => Φ (fun r => ρ (some r)))
+      hx0 C hC h none (fun ρ => Φ (fun r => ρ (some r)))
   have IB : ∀ ω, ∫ σ, Φ σ * ∫ a, x a ω ∂(μt ω) ∂(Measure.pi fun _ : R => μt ω) =
       ∫ ρ : Option R → α, Φ (fun r => ρ (some r)) * x (ρ none) ω
         ∂(Measure.pi fun _ : Option R => μt ω) := fun ω => by
@@ -517,12 +515,12 @@ theorem integral_replica_trig_key
       ∂(Measure.pi fun _ : R => μt ω)) P := fun r => by
     simp only [hμt]
     exact integrable_integral_pi_count_tilted_mul_eval (g := fun a ω => y a ω + h a)
-      (fun a => hg a) (fun a => (hxm a).aemeasurable) hxi hM r
+      (fun a => hg a) hxm hxi hM r
   have hb : Integrable (fun ω => ∫ σ, Φ σ * ∫ a, x a ω ∂(μt ω)
       ∂(Measure.pi fun _ : R => μt ω)) P := by
     simp only [hμt]
     exact integrable_integral_pi_count_tilted_mul_integral (g := fun a ω => y a ω + h a)
-      (fun a => hg a) (fun a => (hxm a).aemeasurable) hxi hM
+      (fun a => hg a) hxm hxi hM
   simp_rw [hsplit]
   rw [integral_sub (integrable_finsetSum _ fun r _ => ha r) (hb.const_mul _),
     integral_finsetSum _ fun r _ => ha r, integral_const_mul]
@@ -598,7 +596,6 @@ derivative of `s ↦ 𝔼⟨Φ⟩_s`, where `⟨·⟩_s` is the Gibbs average of
 at `s = t`, the replicas `σ^{n+1}`, `σ^{n+2}` being the `some none` and `none` of
 `Option (Option R)`. -/
 theorem hasDerivAt_integral_replica_trig
-    (hXm : ∀ a, Measurable (X a)) (hYm : ∀ a, Measurable (Y a))
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
     (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (U : α → α → ℝ)
@@ -616,6 +613,8 @@ theorem hasDerivAt_integral_replica_trig
           Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + h a) ∂P) t := by
   have := Fintype.ofFinite α
   have hP := hXY.isProbabilityMeasure
+  have hXm : ∀ a, AEMeasurable (X a) P := fun a => (hXY.eval (Sum.inl a)).aemeasurable
+  have hYm : ∀ a, AEMeasurable (Y a) P := fun a => (hXY.eval (Sum.inr a)).aemeasurable
   have hXi : ∀ a, Integrable (X a) P := fun a => (hXY.eval (Sum.inl a)).integrable
   have hYi : ∀ a, Integrable (Y a) P := fun a => (hXY.eval (Sum.inr a)).integrable
   obtain ⟨M, hM⟩ : ∃ M, ∀ σ, |Φ σ| ≤ M :=
@@ -624,13 +623,13 @@ theorem hasDerivAt_integral_replica_trig
     (Ψ := Φ) hM Filter.univ_mem
     (f := fun s ω a => Real.cos s * X a ω + Real.sin s * Y a ω + h a)
     (f' := fun s ω a => -Real.sin s * X a ω + Real.cos s * Y a ω)
-    (fun s a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).add_const _ |>.aemeasurable)
-    (fun a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).aemeasurable)
+    (fun s a => ((hXm a).const_mul _).add ((hYm a).const_mul _) |>.add_const _)
+    (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _))
     (fun ω s _ a => hasDerivAt_cos_mul_add_sin_mul (X a ω) (Y a ω) (h a) s)
     (B := fun ω => ∑ a, (|X a ω| + |Y a ω|))
     (integrable_finsetSum _ fun a _ => (hXi a).abs.add (hYi a).abs)
     (fun ω s _ a => abs_neg_sin_mul_add_cos_mul_le_sum (fun b => X b ω) (fun b => Y b ω) s a)
-  exact hpath.congr_deriv (integral_replica_trig_key hXm hYm hXY hX hY h0 U hU h hM t)
+  exact hpath.congr_deriv (integral_replica_trig_key hXY hX hY h0 U hU h hM t)
 
 omit [Finite α] [Nonempty α] [Fintype R] in
 /-- **Conditional Gaussian derivative of a log partition function.**  This is the natural
@@ -643,7 +642,6 @@ theorem hasDerivAt_integral_conditional_log_sum_exp_trig
     {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X Y : α → Ω → ℝ} [Fintype α] [Nonempty α]
-    (hXm : ∀ a, Measurable (X a)) (hYm : ∀ a, Measurable (Y a))
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
     (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (B : Ω₀ → α → ℝ) (t : ℝ)
@@ -675,7 +673,7 @@ theorem hasDerivAt_integral_conditional_log_sum_exp_trig
               Real.cos t * X a ω + Real.sin t * Y a ω + B η a)) ∂P ∂P₀) t := by
   refine hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) M hFm hF hDm
     (ae_of_all _ fun η s => hbound η s) (ae_of_all _ fun η s => ?_)
-  exact hasDerivAt_integral_log_sum_exp_trig hXm hYm hXY hX hY h0 (B η) s
+  exact hasDerivAt_integral_log_sum_exp_trig hXY hX hY h0 (B η) s
 
 omit [Fintype R] in
 /-- **Conditional Gaussian derivative of a log cosh Gibbs average.**  This is the conditional
@@ -685,7 +683,6 @@ theorem hasDerivAt_integral_conditional_log_integral_cosh_trig
     {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X Y : α → Ω → ℝ}
-    (hXm : ∀ a, Measurable (X a)) (hYm : ∀ a, Measurable (Y a))
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
     (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (A : Ω₀ → α → ℝ) (h : α → ℝ) (t : ℝ)
@@ -736,7 +733,7 @@ theorem hasDerivAt_integral_conditional_log_integral_cosh_trig
               Real.sin t * ((x.2 : ℝ) * Y x.1 ω) + A η x.1 + (x.2 : ℝ) * h x.1)) ∂P ∂P₀) t := by
   refine hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) M hFm hF hDm
     (ae_of_all _ fun η s => hbound η s) (ae_of_all _ fun η s => ?_)
-  exact hasDerivAt_integral_log_integral_cosh_trig hXm hYm hXY hX hY h0 (A η) h s
+  exact hasDerivAt_integral_log_integral_cosh_trig hXY hX hY h0 (A η) h s
 
 /-- The replica-derivative term `𝔼⟨Ψ (∑ᵣ f'(σʳ) - n ⟨f'⟩)⟩` is integrable in the disorder when
 `f'` is dominated by an integrable function. -/
@@ -785,7 +782,6 @@ theorem integrable_replica_derivative_term {g χ : α → Ω → ℝ}
 depends smoothly on the interpolation parameter, the derivative of `s ↦ 𝔼⟨Φ s⟩_s` is the
 derivative of Lemma 1.4.2 for `Φ t` plus `𝔼⟨Φ' t⟩_t`. -/
 theorem hasDerivAt_integral_replica_trig_moving
-    (hXm : ∀ a, Measurable (X a)) (hYm : ∀ a, Measurable (Y a))
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
     (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (U : α → α → ℝ)
@@ -807,6 +803,8 @@ theorem hasDerivAt_integral_replica_trig_moving
           Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + h a) ∂P) t := by
   have := Fintype.ofFinite α
   have hP := hXY.isProbabilityMeasure
+  have hXm : ∀ a, AEMeasurable (X a) P := fun a => (hXY.eval (Sum.inl a)).aemeasurable
+  have hYm : ∀ a, AEMeasurable (Y a) P := fun a => (hXY.eval (Sum.inr a)).aemeasurable
   have hXi : ∀ a, Integrable (X a) P := fun a => (hXY.eval (Sum.inl a)).integrable
   have hYi : ∀ a, Integrable (Y a) P := fun a => (hXY.eval (Sum.inr a)).integrable
   have hpath := hasDerivAt_integral_replica_path_moving (μ := P) (t := t) (S := Set.univ) (R := R)
@@ -814,8 +812,8 @@ theorem hasDerivAt_integral_replica_trig_moving
     (fun s _ σ => hM s σ) (fun s _ σ => hM' s σ)
     (f := fun s ω a => Real.cos s * X a ω + Real.sin s * Y a ω + h a)
     (f' := fun s ω a => -Real.sin s * X a ω + Real.cos s * Y a ω)
-    (fun s a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).add_const _ |>.aemeasurable)
-    (fun a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).aemeasurable)
+    (fun s a => ((hXm a).const_mul _).add ((hYm a).const_mul _) |>.add_const _)
+    (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _))
     (fun ω s _ a => hasDerivAt_cos_mul_add_sin_mul (X a ω) (Y a ω) (h a) s)
     (B := fun ω => ∑ a, (|X a ω| + |Y a ω|))
     (integrable_finsetSum _ fun a _ => (hXi a).abs.add (hYi a).abs)
@@ -824,17 +822,17 @@ theorem hasDerivAt_integral_replica_trig_moving
   have hint1 := integrable_replica_derivative_term (R := R) (P := P)
     (g := fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω + h a)
     (χ := fun a ω => -Real.sin t * X a ω + Real.cos t * Y a ω)
-    (fun a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).add_const _ |>.aemeasurable)
-    (fun a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).aemeasurable)
+    (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _) |>.add_const _)
+    (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _))
     (B := fun ω => ∑ a, (|X a ω| + |Y a ω|))
     (integrable_finsetSum _ fun a _ => (hXi a).abs.add (hYi a).abs)
     (fun ω a => abs_neg_sin_mul_add_cos_mul_le_sum (fun b => X b ω) (fun b => Y b ω) t a)
     (Ψ := Φ t) (hM t)
   have hint2 := integrable_integral_pi_count_tilted_det (R := R) (P := P)
     (g := fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω + h a)
-    (fun a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).add_const _ |>.aemeasurable)
+    (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _) |>.add_const _)
     (Φ' t)
-  rw [integral_add hint1 hint2, integral_replica_trig_key hXm hYm hXY hX hY h0 U hU h (hM t) t]
+  rw [integral_add hint1 hint2, integral_replica_trig_key hXY hX hY h0 U hU h (hM t) t]
 
 end Trig
 

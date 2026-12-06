@@ -174,7 +174,7 @@ theorem tendsto_residualQuadForm (μ : Measure Ω) [IsProbabilityMeasure μ] (ρ
     intro n hn
     have hPm : Measurable fun z => gramProjector (Φ n z) := measurable_gramProjector (hΦ n)
     have hcond := conditional_quadForm_chebyshev_normalized ρ n n hn
-      (fun z => gramProjector (Φ n z)) (fun z => isOrthogonalProjection_gramProjector_all _) hPm
+      (fun z => gramProjector (Φ n z)) (fun z => isOrthogonalProjection_gramProjector _) hPm
       (A n) (hA n) (u n) (v n) (hu n) (hv n) hε
     have hau := measurable_atProj (hΦ n) (hu n)
     have hav := measurable_atProj (hΦ n) (hv n)
@@ -260,7 +260,7 @@ theorem tendsto_residualLinearForm (μ : Measure Ω) [IsProbabilityMeasure μ] (
     intro n hn
     have hPm : Measurable fun z => gramProjector (Φ n z) := measurable_gramProjector (hΦ n)
     have hcond := conditional_linearForm_chebyshev_normalized ρ n n hn
-      (fun z => gramProjector (Φ n z)) (fun z => isOrthogonalProjection_gramProjector_all _) hPm
+      (fun z => gramProjector (Φ n z)) (fun z => isOrthogonalProjection_gramProjector _) hPm
       (b n) (hb n) (u n) (hu n) hε
     have hau := measurable_atProj (hΦ n) (hu n)
     have hbb : Measurable fun q : Z × (Fin n → Fin n → ℝ) => b n q.1 := (hb n).comp measurable_fst

@@ -13,6 +13,11 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 The pair coordinate and the two endpoint coordinates form a centered Gaussian
 linear form. Its covariance counts common pair and endpoint labels. This calculation
 does not use the SK model or an ordering on the replica set.
+
+* `ProbabilityTheory.gaussian_overlap_reference`: `U_xy + U_x + U_y` (with variances `a`, `b`) is a
+  centered Gaussian family, with covariance `a 1[p = q] + b · #(common endpoint labels)`.
+* `ProbabilityTheory.gaussian_overlap_covariance_of_lt`: for ordered pairs, the three cases of
+  Talagrand's discussion after (1.295).
 -/
 
 @[expose] public section
@@ -20,7 +25,7 @@ does not use the SK model or an ordering on the replica set.
 open MeasureTheory ProbabilityTheory
 open scoped BigOperators Real Matrix
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 /-- The centered Gaussian family `U_xy + U_x + U_y` and its covariance, including
 repeated endpoint labels. No replica order or spin-glass hypothesis is needed. -/
@@ -79,4 +84,4 @@ theorem gaussian_overlap_covariance_of_lt {R : Type*} [Fintype R] [LinearOrder R
     simp_all [eq_comm]
   all_goals first | (exfalso; order) | ring
 
-end SpinGlasses
+end ProbabilityTheory

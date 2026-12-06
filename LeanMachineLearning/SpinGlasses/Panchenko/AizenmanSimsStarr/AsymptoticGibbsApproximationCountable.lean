@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
+public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AsymptoticGibbsApproximation
 
 /-!
@@ -46,7 +47,7 @@ variable {ι : Type*} [Countable ι] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P 
 /-- **A Gibbs average over countably many atoms of a nonnegative function of sub-Gaussian
 variables** converges almost surely and is integrable, whenever `ψ x ≤ A e^{|x|}`. -/
 theorem integrable_tsum_mul_comp (hw0 : ∀ i, 0 ≤ w i) (hw : Summable w)
-    (hm : ∀ i, Measurable (g i)) (hsub : ∀ i, HasSubgaussianMGF (g i) v P)
+    (hsub : ∀ i, HasSubgaussianMGF (g i) v P)
     (hψm : Measurable ψ) (hψ0 : ∀ x, 0 ≤ ψ x) (hψ : ∀ x, ψ x ≤ A * Real.exp |x|) :
     (∀ᵐ ω ∂P, Summable fun i => w i * ψ (g i ω)) ∧
       Integrable (fun ω => ∑' i, w i * ψ (g i ω)) P := by
@@ -58,7 +59,8 @@ theorem integrable_tsum_mul_comp (hw0 : ∀ i, 0 ≤ w i) (hw : Summable w)
   have hbd : ∀ i, Integrable (fun ω => w i * ψ (g i ω)) P ∧
       ∫ ω, w i * ψ (g i ω) ∂P ≤ (w i * A) * (2 * Real.exp (v * 1 ^ 2 / 2)) := fun i => by
     obtain ⟨hI, hJ⟩ := (hsub i).integral_exp_abs_mul_le 1
-    have hfm : Measurable fun ω => w i * ψ (g i ω) := (hψm.comp (hm i)).const_mul _
+    have hfm : AEMeasurable (fun ω => w i * ψ (g i ω)) P :=
+      (hψm.comp_aemeasurable (hsub i).aemeasurable).const_mul _
     have hint : Integrable (fun ω => w i * ψ (g i ω)) P :=
       (hI.const_mul (w i * A)).mono' hfm.aestronglyMeasurable
         (Filter.Eventually.of_forall fun ω => by
@@ -82,31 +84,21 @@ section Truncation
 variable {ι : Type*} [Countable ι] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {w : ι → ℝ} {g : ι → Ω → ℝ} {v : ℝ≥0} {φ : ℝ → ℝ} {A B : ℝ} {s : ℕ → Finset ι}
 
-omit [Countable ι] in
-/-- A renormalized finite piece of a probability vector has a positive Gibbs average. -/
-theorem sum_div_mul_pos (t : Finset ι) {w x : ι → ℝ} (hw0 : ∀ i, 0 ≤ w i)
-    (ht : 0 < ∑ i ∈ t, w i) (hx : ∀ i, 0 < x i) : 0 < ∑ i ∈ t, w i / (∑ j ∈ t, w j) * x i := by
-  obtain ⟨i, hi, hwi⟩ : ∃ i ∈ t, 0 < w i := by
-    by_contra h
-    push Not at h
-    exact absurd (Finset.sum_nonpos fun i hi => h i hi) (not_le.2 ht)
-  exact Finset.sum_pos' (fun j _ => mul_nonneg (div_nonneg (hw0 j) ht.le) (hx j).le)
-    ⟨i, hi, mul_pos (div_pos hwi ht) (hx i)⟩
-
 /-- **Truncation of the Gibbs measure does not change the free energy in the limit.**  Let `w` be
 a probability vector on a countable set, `g i` sub-Gaussian, `φ > 0` continuous with
 `φ x ≤ A e^{|x|}` and `(φ x)⁻¹ ≤ B e^{|x|}`, and `sₙ` finite sets increasing to the index type.
 Then `𝔼 log ⟨φ(g)⟩_{Γₙ} → 𝔼 log ⟨φ(g)⟩_Γ`, where `Γₙ` is the renormalized restriction of `Γ` to
-`sₙ`.  Dominated convergence with the integrable bound `2 (∑ wᵢ φ(gᵢ) + ∑ wᵢ φ(gᵢ)⁻¹)`. -/
+`sₙ`.  Dominated convergence with the integrable bound `2 (∑ wᵢ φ(gᵢ) + ∑ wᵢ φ(gᵢ)⁻¹)`.  `φ`
+need only be measurable. -/
 theorem tendsto_integral_log_trunc (hw0 : ∀ i, 0 ≤ w i) (hw : HasSum w 1) (hs : Monotone s)
-    (hsU : ∀ i, ∃ n, i ∈ s n) (hm : ∀ i, Measurable (g i))
-    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (hφc : Continuous φ) (hφ : ∀ x, 0 < φ x)
+    (hsU : ∀ i, ∃ n, i ∈ s n)
+    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (hφm : Measurable φ) (hφ : ∀ x, 0 < φ x)
     (hA : ∀ x, φ x ≤ A * Real.exp |x|) (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) :
     Tendsto (fun n => ∫ ω, Real.log (∑ i ∈ s n, w i / (∑ j ∈ s n, w j) * φ (g i ω)) ∂P)
       atTop (𝓝 (∫ ω, Real.log (∑' i, w i * φ (g i ω)) ∂P)) := by
-  obtain ⟨hXs, hXi⟩ := integrable_tsum_mul_comp hw0 hw.summable hm hsub hφc.measurable
+  obtain ⟨hXs, hXi⟩ := integrable_tsum_mul_comp hw0 hw.summable hsub hφm
     (fun x => (hφ x).le) hA
-  obtain ⟨hYs, hYi⟩ := integrable_tsum_mul_comp hw0 hw.summable hm hsub hφc.measurable.inv
+  obtain ⟨hYs, hYi⟩ := integrable_tsum_mul_comp hw0 hw.summable hsub hφm.inv
     (fun x => (inv_pos.2 (hφ x)).le) hB
   have hW : Tendsto (fun n => ∑ i ∈ s n, w i) atTop (𝓝 1) :=
     hw.comp (tendsto_atTop_finset_of_monotone hs hsU)
@@ -118,14 +110,14 @@ theorem tendsto_integral_log_trunc (hw0 : ∀ i, 0 ≤ w i) (hw : HasSum w 1) (h
   refine tendsto_integral_filter_of_dominated_convergence
     (fun ω => 2 * (∑' i, w i * φ (g i ω) + ∑' i, w i * (φ (g i ω))⁻¹))
     (Eventually.of_forall fun n => ?_) ?_ ((hXi.add hYi).const_mul 2) ?_
-  · exact (Real.measurable_log.comp (Finset.measurable_sum _ fun i _ =>
-      (hφc.measurable.comp (hm i)).const_mul _)).aestronglyMeasurable
+  · exact (Real.measurable_log.comp_aemeasurable (Finset.aemeasurable_fun_sum _ fun i _ =>
+      (hφm.comp_aemeasurable (hsub i).aemeasurable).const_mul _)).aestronglyMeasurable
   · filter_upwards [hWev] with n hn
     filter_upwards [hXs, hYs] with ω hX hY
     have hWn : 0 < ∑ i ∈ s n, w i := by linarith
-    have hpos := sum_div_mul_pos (s n) hw0 hWn fun i => hφ (g i ω)
     have hu1 : ∑ i ∈ s n, w i / (∑ j ∈ s n, w j) = 1 := by
       rw [← Finset.sum_div]; exact div_self hWn.ne'
+    have hpos := sum_mul_pos (fun i _ => div_nonneg (hw0 i) hWn.le) hu1 fun i _ => hφ (g i ω)
     have h1 : ∑ i ∈ s n, w i / (∑ j ∈ s n, w j) * φ (g i ω) ≤
         2 * ∑' i, w i * φ (g i ω) := by
       rw [hrew n, div_le_iff₀ hWn]
@@ -169,37 +161,28 @@ section Replicas
 variable {ι : Type*} [Countable ι] {w : ι → ℝ} {s : ℕ → Finset ι}
 
 omit [Countable ι] in
-/-- The product weights `∏ₗ w (j l)` on `Fin m → ι` of `m` i.i.d. replicas from a probability
-vector sum to one. -/
-theorem hasSum_prod_pi (hw0 : ∀ i, 0 ≤ w i) (hw : HasSum w 1) (m : ℕ) :
-    HasSum (fun j : Fin m → ι => ∏ l, w (j l)) 1 := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have hsm : Summable fun p : ι × (Fin m → ι) => w p.1 * ∏ l, w (p.2 l) :=
-      Summable.mul_of_nonneg (f := w) (g := fun j : Fin m → ι => ∏ l, w (j l)) hw.summable
-        ih.summable hw0 fun j => Finset.prod_nonneg fun l _ => hw0 _
-    have hw1 : HasSum (fun p : ι × (Fin m → ι) => w p.1 * ∏ l, w (p.2 l)) (1 * 1) :=
-      HasSum.mul (f := w) (g := fun j : Fin m → ι => ∏ l, w (j l)) hw ih hsm
-    rw [one_mul] at hw1
-    refine ((Fin.consEquiv fun _ : Fin (m + 1) => ι).hasSum_iff).1 ?_
-    convert hw1 using 1
-    funext p
-    simp [Fin.consEquiv, Fin.prod_univ_succ]
+/-- The product weights `∏ₗ w (j l)` on `J → ι` of `|J|` i.i.d. replicas from weights summing to
+one also sum to one, for any finite replica index type `J`.  No sign condition is needed (real
+summable families are absolutely summable). -/
+theorem hasSum_prod_pi (hw : HasSum w 1) (J : Type*) [Fintype J] :
+    HasSum (fun j : J → ι => ∏ l, w (j l)) 1 := by
+  have hs := summable_prod_pi (J := J) (f := fun _ => w) fun _ => hw.summable
+  have ht := tsum_prod_pi (J := J) (f := fun _ => w) fun _ => hw.summable
+  rw [hw.tsum_eq, Finset.prod_const_one] at ht
+  exact ht ▸ hs.hasSum
 
 omit [Countable ι] in
 /-- **The `m`-replica average converges under truncation.**  For a bounded function `F` of `m`
 indices, the average over `m` i.i.d. replicas from the renormalized restriction of `w` to `sₙ`
-converges to the average over `m` replicas from `w`. -/
-theorem tendsto_sum_pi_trunc (hw0 : ∀ i, 0 ≤ w i) (hw : HasSum w 1) (hs : Monotone s)
+converges to the average over `m` replicas from `w`.  The weights may have any sign. -/
+theorem tendsto_sum_pi_trunc (hw : HasSum w 1) (hs : Monotone s)
     (hsU : ∀ i, ∃ n, i ∈ s n) {m : ℕ} {F : (Fin m → ι) → ℝ} {M : ℝ} (hF : ∀ j, |F j| ≤ M) :
     Tendsto (fun n => (∑ j ∈ Fintype.piFinset (fun _ : Fin m => s n), (∏ l, w (j l)) * F j) /
         (∑ i ∈ s n, w i) ^ m) atTop (𝓝 (∑' j : Fin m → ι, (∏ l, w (j l)) * F j)) := by
-  have hprod : ∀ j : Fin m → ι, 0 ≤ ∏ l, w (j l) := fun j => Finset.prod_nonneg fun l _ => hw0 _
   have hsum : Summable fun j : Fin m → ι => (∏ l, w (j l)) * F j :=
-    Summable.of_norm_bounded ((hasSum_prod_pi hw0 hw m).summable.mul_left M) fun j => by
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hprod j), mul_comm]
-      exact mul_le_mul_of_nonneg_right (hF j) (hprod j)
+    Summable.of_norm_bounded ((hasSum_prod_pi hw (Fin m)).summable.norm.mul_right M) fun j => by
+      rw [norm_mul, Real.norm_eq_abs (F j)]
+      exact mul_le_mul_of_nonneg_left (hF j) (norm_nonneg _)
   have hmono : Monotone fun n => Fintype.piFinset (fun _ : Fin m => s n) := fun n n' h j hj => by
     simp only [Fintype.mem_piFinset] at hj ⊢
     exact fun l => hs h (hj l)
@@ -244,20 +227,22 @@ jointly Gaussian families `z`, `y` (every finite subfamily is jointly Gaussian) 
 `Cz (q i j)`, `Cy (q i j)` and variances at most `vz`, `vy`: the right side is the
 `w`-average (a convergent series over `Fin m → ι`) of the continuous bounded function `F` of the
 overlaps of `m` replicas.  The proof truncates to finite subsets and passes to the limit
-(`tendsto_integral_log_trunc`, `tendsto_sum_pi_trunc`), so no new estimate is needed. -/
+(`tendsto_integral_log_trunc`, `tendsto_sum_pi_trunc`), so no new estimate is needed.  The
+Gaussian laws make `P`, `P'` probability measures and `z i`, `y i` measurable, so neither is
+assumed. -/
 theorem exists_continuousOn_gram_approx_countable {Cz Cy : ℝ → ℝ} (hCz : Continuous Cz)
     (hCy : Continuous Cy) (vz vy : ℝ≥0) {ε : ℝ} (hε : 0 < ε) :
     ∃ (m : ℕ) (F : (Fin m → Fin m → ℝ) → ℝ),
       ContinuousOn F {Q | (Matrix.of fun l l' => Cz (Q l l')).PosSemidef ∧
         (Matrix.of fun l l' => Cy (Q l l')).PosSemidef} ∧ (∃ M, ∀ Q, |F Q| ≤ M) ∧
       ∀ (ι : Type u) [Countable ι] (w : ι → ℝ) (q : ι → ι → ℝ), (∀ i, 0 ≤ w i) → HasSum w 1 →
-        ∀ (Ω : Type u') [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+        ∀ (Ω : Type u') [MeasurableSpace Ω] (P : Measure Ω)
           (z : ι → Ω → ℝ) (Ω' : Type u') [MeasurableSpace Ω'] (P' : Measure Ω')
-          [IsProbabilityMeasure P'] (y : ι → Ω' → ℝ),
-        (∀ i, Measurable (z i)) → (∀ t : Finset ι, HasGaussianLaw (fun ω (i : t) => z i ω) P) →
+          (y : ι → Ω' → ℝ),
+        (∀ t : Finset ι, HasGaussianLaw (fun ω (i : t) => z i ω) P) →
         (∀ i, ∫ ω, z i ω ∂P = 0) → (∀ i, ∫ ω, z i ω ^ 2 ∂P ≤ vz) →
         (∀ i j, ∫ ω, z i ω * z j ω ∂P = Cz (q i j)) →
-        (∀ i, Measurable (y i)) → (∀ t : Finset ι, HasGaussianLaw (fun ω (i : t) => y i ω) P') →
+        (∀ t : Finset ι, HasGaussianLaw (fun ω (i : t) => y i ω) P') →
         (∀ i, ∫ ω, y i ω ∂P' = 0) → (∀ i, ∫ ω, y i ω ^ 2 ∂P' ≤ vy) →
         (∀ i j, ∫ ω, y i ω * y j ω ∂P' = Cy (q i j)) →
         |((∫ ω, Real.log (∑' i, w i * (2 * Real.cosh (z i ω))) ∂P) -
@@ -265,8 +250,10 @@ theorem exists_continuousOn_gram_approx_countable {Cz Cy : ℝ → ℝ} (hCz : C
           ∑' j : Fin m → ι, (∏ l, w (j l)) * F (fun l l' => q (j l) (j l'))| ≤ ε := by
   obtain ⟨m, F, hFc, ⟨M, hM⟩, hfin⟩ := exists_continuousOn_gram_approx.{u, u'} hCz hCy vz vy hε
   refine ⟨m, F, hFc, ⟨M, hM⟩, ?_⟩
-  intro ι _ w q hw0 hw Ω _ P _ z Ω' _ P' _ y hzm hzg hz0 hzv hzc hym hyg hy0 hyv hyc
+  intro ι _ w q hw0 hw Ω _ P z Ω' _ P' y hzg hz0 hzv hzc hyg hy0 hyv hyc
   classical
+  have hP := (hzg ∅).isProbabilityMeasure
+  have hP' := (hyg ∅).isProbabilityMeasure
   -- an exhaustion of the index type by finite sets
   have hne : Nonempty ι := by
     by_contra h
@@ -289,11 +276,11 @@ theorem exists_continuousOn_gram_approx_countable {Cz Cy : ℝ → ℝ} (hCz : C
     hw.comp (tendsto_atTop_finset_of_monotone hs hsU)
   have hWev : ∀ᶠ n in atTop, 0 < ∑ i ∈ s n, w i := hW.eventually (lt_mem_nhds one_pos)
   have hA := tendsto_integral_log_trunc (φ := fun x => 2 * Real.cosh x) (A := 2) (B := 1) hw0 hw
-    hs hsU hzm hzsub (by fun_prop) (fun x => by positivity) Real.two_cosh_le_exp_abs_mul
+    hs hsU hzsub (by fun_prop) (fun x => by positivity) Real.two_cosh_le_exp_abs_mul
     Real.inv_two_cosh_le_exp_abs_mul
-  have hB := tendsto_integral_log_trunc (φ := Real.exp) (A := 1) (B := 1) hw0 hw hs hsU hym
-    hysub Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
-  have hT := tendsto_sum_pi_trunc hw0 hw hs hsU
+  have hB := tendsto_integral_log_trunc (φ := Real.exp) (A := 1) (B := 1) hw0 hw hs hsU
+    hysub Real.measurable_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
+  have hT := tendsto_sum_pi_trunc hw hs hsU
     (F := fun j : Fin m → ι => F (fun l l' => q (j l) (j l'))) (M := M) fun j => hM _
   have hlim := (continuous_abs.tendsto _).comp ((hA.sub hB).sub hT)
   refine le_of_tendsto hlim ?_
@@ -303,8 +290,8 @@ theorem exists_continuousOn_gram_approx_countable {Cz Cy : ℝ → ℝ} (hCz : C
     exact div_self hn.ne'
   have h := hfin (s n) (fun i => w i / (∑ j ∈ s n, w j)) (fun i j => q i j)
     (fun i => div_nonneg (hw0 i) hn.le) h1 Ω P (fun i ω => z i ω) Ω' P' (fun i ω => y i ω)
-    (fun i => hzm i) (hzg (s n)) (fun i => hz0 i) (fun i => hzv i) (fun i j => hzc i j)
-    (fun i => hym i) (hyg (s n)) (fun i => hy0 i) (fun i => hyv i) (fun i j => hyc i j)
+    (hzg (s n)) (fun i => hz0 i) (fun i => hzv i) (fun i j => hzc i j)
+    (hyg (s n)) (fun i => hy0 i) (fun i => hyv i) (fun i j => hyc i j)
   have e := sum_pi_subtype (w := w) (s n) (∑ j ∈ s n, w j)
     (fun j : Fin m → ι => F (fun l l' => q (j l) (j l')))
   have eA : ∀ ω, ∑ i : s n, w i / (∑ j ∈ s n, w j) * (2 * Real.cosh (z i ω)) =

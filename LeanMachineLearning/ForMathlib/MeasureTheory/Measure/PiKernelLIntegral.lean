@@ -12,9 +12,9 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 /-!
 # Measurability of `n`-fold integrals against a kernel
 
-For an s-finite kernel `κ : Kernel A α` whose values are σ-finite, the `n`-fold integral
-`a ↦ ∫⁻ q, Φ (a, q) ∂Measure.pi (fun _ : Fin n => κ a)` of a jointly measurable function is
-measurable in the parameter `a`. Mathlib has a `Kernel.pi` neither for this nor for
+For an s-finite kernel `κ : Kernel A α` whose values are σ-finite and a finite index type `ι`, the
+power integral `a ↦ ∫⁻ q, Φ (a, q) ∂Measure.pi (fun _ : ι => κ a)` of a jointly measurable function
+is measurable in the parameter `a`. Mathlib has a `Kernel.pi` neither for this nor for
 `Measure.pi`, and `Measurable.lintegral_kernel_prod_right'` only treats one factor.
 -/
 
@@ -45,10 +45,9 @@ theorem ite_tsum_zero {M β : Type*} [AddCommMonoid M] [TopologicalSpace M] (P :
     (f : β → M) : (if P then ∑' b, f b else 0) = ∑' b, if P then f b else 0 := by
   split_ifs <;> simp
 
-/-- **Measurability of `n`-fold integrals.** The `n`-fold power integral of a jointly measurable
-function against a kernel with σ-finite values is measurable in the parameter. Proved by peeling
-off the last coordinate with `measurePreserving_piFinSuccAbove`. -/
-theorem Measurable.lintegral_pi_kernel (κ : Kernel A α) [IsSFiniteKernel κ]
+/-- The case `ι = Fin n` of `Measurable.lintegral_pi_kernel`, proved by peeling off the last
+coordinate with `measurePreserving_piFinSuccAbove`. -/
+private theorem measurable_lintegral_pi_fin_kernel (κ : Kernel A α) [IsSFiniteKernel κ]
     [∀ a, SigmaFinite (κ a)] (n : ℕ) {Φ : A × (Fin n → α) → ℝ≥0∞} (hΦ : Measurable Φ) :
     Measurable fun a => ∫⁻ q, Φ (a, q) ∂Measure.pi fun _ : Fin n => κ a := by
   induction n with
@@ -76,5 +75,21 @@ theorem Measurable.lintegral_pi_kernel (κ : Kernel A α) [IsSFiniteKernel κ]
     simp_rw [key]
     exact ih (Φ := fun p => ∫⁻ x, Φ (p.1, e.symm (x, p.2)) ∂κ p.1)
       (Measurable.lintegral_kernel_prod_right' (κ := Kernel.comap κ Prod.fst measurable_fst) hΨ)
+
+/-- **Measurability of finite-power integrals.** For any finite index type `ι`, the power integral
+`a ↦ ∫⁻ q, Φ (a, q) ∂(κ a)^{⊗ι}` of a jointly measurable function against a kernel with σ-finite
+values is measurable in the parameter. Reduced to `ι = Fin n` by `Fintype.equivFin`. -/
+theorem Measurable.lintegral_pi_kernel (κ : Kernel A α) [IsSFiniteKernel κ]
+    [∀ a, SigmaFinite (κ a)] (ι : Type*) [Fintype ι] {Φ : A × (ι → α) → ℝ≥0∞}
+    (hΦ : Measurable Φ) :
+    Measurable fun a => ∫⁻ q, Φ (a, q) ∂Measure.pi fun _ : ι => κ a := by
+  let e := MeasurableEquiv.piCongrLeft (fun _ : ι => α) (Fintype.equivFin ι).symm
+  have key : ∀ a, ∫⁻ q, Φ (a, q) ∂Measure.pi (fun _ : ι => κ a) =
+      ∫⁻ q, Φ (a, e q) ∂Measure.pi fun _ : Fin (Fintype.card ι) => κ a := fun a =>
+    ((measurePreserving_piCongrLeft (fun _ : ι => κ a) (Fintype.equivFin ι).symm).lintegral_comp_emb
+      e.measurableEmbedding _).symm
+  simp_rw [key]
+  exact measurable_lintegral_pi_fin_kernel κ _
+    (hΦ.comp (measurable_fst.prodMk (e.measurable.comp measurable_snd)))
 
 end MeasureTheory

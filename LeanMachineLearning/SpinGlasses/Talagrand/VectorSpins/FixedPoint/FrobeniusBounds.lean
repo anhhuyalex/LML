@@ -35,15 +35,16 @@ theorem abs_replica_combination_le {J : Type*} [Fintype J] (f : J → ℝ) (g b 
 
 section Algebra
 
-variable {d : ℕ}
+variable {U V J R : Type*} [Fintype U] [Fintype V] [Fintype J]
 
-theorem sum_sum_sum_comm {J : Type*} [Fintype J] (h : J → Fin d → Fin d → ℝ) :
+/-- Moving the innermost of three finite sums to the outside. -/
+theorem sum_sum_sum_comm {M : Type*} [AddCommMonoid M] (h : J → U → V → M) :
     ∑ u, ∑ v, ∑ j, h j u v = ∑ j, ∑ u, ∑ v, h j u v :=
   (Finset.sum_congr rfl fun _ _ => Finset.sum_comm).trans Finset.sum_comm
 
 /-- Linearity of a bilinear form in the first argument. -/
-theorem sum_bilinear_left {J : Type*} [Fintype J] (Δ : Fin d → Fin d → ℝ) (f : J → Fin d → ℝ)
-    (g w : Fin d → ℝ) (c : ℝ) :
+theorem sum_bilinear_left [CommRing R] (Δ : U → V → R) (f : J → U → R)
+    (g : U → R) (w : V → R) (c : R) :
     ∑ u, ∑ v, Δ u v * ((∑ j, f j u - c * g u) * w v) =
       ∑ j, ∑ u, ∑ v, Δ u v * (f j u * w v) - c * ∑ u, ∑ v, Δ u v * (g u * w v) := by
   have pt : ∀ u v, Δ u v * ((∑ j, f j u - c * g u) * w v) =
@@ -55,8 +56,8 @@ theorem sum_bilinear_left {J : Type*} [Fintype J] (Δ : Fin d → Fin d → ℝ)
   rw [sum_sum_sum_comm (fun j u v => Δ u v * (f j u * w v))]
 
 /-- Linearity of a bilinear form in the second argument. -/
-theorem sum_bilinear_right {J : Type*} [Fintype J] (Δ : Fin d → Fin d → ℝ) (f : J → Fin d → ℝ)
-    (g x : Fin d → ℝ) (c : ℝ) :
+theorem sum_bilinear_right [CommRing R] (Δ : U → V → R) (f : J → V → R)
+    (g : V → R) (x : U → R) (c : R) :
     ∑ u, ∑ v, Δ u v * (x u * (∑ j, f j v - c * g v)) =
       ∑ j, ∑ u, ∑ v, Δ u v * (x u * f j v) - c * ∑ u, ∑ v, Δ u v * (x u * g v) := by
   have pt : ∀ u v, Δ u v * (x u * (∑ j, f j v - c * g v)) =
@@ -111,7 +112,7 @@ theorem measurable_replica_combination {R : Type*} [Fintype R] (ξ : α → Fin 
     (measurable_const.mul ((hξ u).comp (measurable_pi_apply _)))
 
 /-- The second replica combination is measurable in the replicas. -/
-theorem measurable_replica_combination' {R : Type*} [Fintype R] (ξ : α → Fin d → ℝ)
+theorem measurable_replica_combination_succ {R : Type*} [Fintype R] (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (c : ℝ) (u : Fin d) :
     Measurable fun σ : Option (Option R) → α =>
       ∑ o, ξ (σ (some o)) u - c * ξ (σ none) u :=
@@ -146,7 +147,7 @@ theorem abs_sum_integral_pair_le {Ω R : Type*} [MeasurableSpace Ω] [Fintype R]
     hF.comp (Measurable.of_eval fun a => measurable_pi_apply _)
   have hGm : ∀ j, Measurable (G j) := fun j =>
     (hFm.mul (measurable_replica_combination ξ hξ n j.1)).mul
-      (measurable_replica_combination' ξ hξ (n + 1) j.2)
+      (measurable_replica_combination_succ ξ hξ (n + 1) j.2)
   have hGb : ∀ j σ, |G j σ| ≤ M * (2 * n * Real.sqrt d) * (2 * (n + 1) * Real.sqrt d) := by
     intro j σ
     simp only [hG]

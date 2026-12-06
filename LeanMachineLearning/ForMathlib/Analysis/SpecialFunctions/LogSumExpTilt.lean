@@ -1,0 +1,62 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralExp
+public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+
+/-!
+# The finite log-partition function in a tilt parameter
+
+For a finite nonempty type `α`, an energy `d : α → ℝ` and an observable `b : α → ℝ`:
+
+* `convexOn_log_sum_exp_add_mul`: `s ↦ log ∑ₓ exp (d x + s b x)` is convex (Hölder);
+* `log_sum_exp_add_sub_ge`: tilting an energy `f` by `g ≥ m` on a set `T` raises the
+  log-partition function by at least `m + log (Gibbs mass of T)`.
+
+The derivative in the tilt is `hasDerivAt_log_sum_exp_add_mul` (`LogSumExpDeriv.lean`).
+-/
+
+@[expose] public section
+
+open Finset
+
+variable {α : Type*} [Fintype α] [Nonempty α]
+
+/-- **Convexity of the log-partition function in a tilt parameter.**  For weights `exp (d x)` and
+an observable `b`, `s ↦ log ∑ₓ exp (d x + s b x)` is convex: the counting-measure case of
+`MeasureTheory.convexOn_log_integral_exp` (Hölder's inequality). -/
+theorem convexOn_log_sum_exp_add_mul (d b : α → ℝ) :
+    ConvexOn ℝ Set.univ (fun s => Real.log (∑ x, Real.exp (d x + s * b x))) := by
+  let _ : MeasurableSpace α := ⊤
+  have := MeasureTheory.convexOn_log_integral_exp (μ := MeasureTheory.Measure.count)
+    (Φ := fun s x => d x + s * b x) convex_univ
+    (fun x => (convexOn_const (d x) convex_univ).add
+      ((LinearMap.lsmul ℝ ℝ).flip (b x) |>.convexOn convex_univ))
+    (fun _ _ => .of_finite)
+  simpa using this
+
+/-- **Lower bound by a set where the tilt is large.**  If `m ≤ g x` on a nonempty set `T`, the
+log-partition function of the tilted energy `f + g` exceeds that of `f` by at least `m` plus the
+log of the Gibbs mass of `T`:
+`m + log (∑_{x ∈ T} e^{f x} / ∑ₓ e^{f x}) ≤ log ∑ₓ e^{f x + g x} - log ∑ₓ e^{f x}`. -/
+theorem log_sum_exp_add_sub_ge (f g : α → ℝ) (m : ℝ) (T : Finset α) (hT : T.Nonempty)
+    (hm : ∀ x ∈ T, m ≤ g x) :
+    m + Real.log ((∑ x ∈ T, Real.exp (f x)) / ∑ x, Real.exp (f x)) ≤
+      Real.log (∑ x, Real.exp (f x + g x)) - Real.log (∑ x, Real.exp (f x)) := by
+  have hZ : 0 < ∑ x, Real.exp (f x) :=
+    Finset.sum_pos (fun x _ => Real.exp_pos _) Finset.univ_nonempty
+  have hA : 0 < ∑ x ∈ T, Real.exp (f x) := Finset.sum_pos (fun x _ => Real.exp_pos _) hT
+  have h1 : Real.exp m * ∑ x ∈ T, Real.exp (f x) ≤ ∑ x, Real.exp (f x + g x) := by
+    rw [Finset.mul_sum]
+    refine (Finset.sum_le_sum fun x hx => ?_).trans (Finset.sum_le_sum_of_subset_of_nonneg
+      (Finset.subset_univ T) fun x _ _ => (Real.exp_pos _).le)
+    rw [← Real.exp_add]
+    exact Real.exp_le_exp.2 (by linarith [hm x hx])
+  have h2 := Real.log_le_log (mul_pos (Real.exp_pos m) hA) h1
+  rw [Real.log_mul (Real.exp_pos m).ne' hA.ne', Real.log_exp] at h2
+  rw [Real.log_div hA.ne' hZ.ne']
+  linarith

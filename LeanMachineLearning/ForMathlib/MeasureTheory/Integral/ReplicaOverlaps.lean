@@ -186,13 +186,13 @@ omit [DecidableEq R] in
 /-- **Talagrand (1.295).** Subtracting the Gibbs mean overlap leaves the centered pair
 and the two single-replica terms, with no global term. This identity is model independent. -/
 theorem integral_pi_overlap_centered_decomp_inner (μ : Measure α) [IsProbabilityMeasure μ]
-    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c : ℝ) {r s : R}
+    {v : α → H} (hv : Integrable v μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c : ℝ) {r s : R}
     (hrs : r ≠ s) (x y : R) (ρ : R → α) :
     c * inner ℝ (v (ρ x)) (v (ρ y)) -
         (∫ τ, c * inner ℝ (v (τ r)) (v (τ s)) ∂(Measure.pi fun _ : R => μ)) =
       c * inner ℝ (v (ρ x) - b) (v (ρ y) - b) + c * inner ℝ (v (ρ x) - b) b +
         c * inner ℝ (v (ρ y) - b) b := by
-  rw [integral_pi_overlap_eq_mean_sq_inner μ (hv.integrable le_top) hb c hrs]
+  rw [integral_pi_overlap_eq_mean_sq_inner μ hv hb c hrs]
   have h := overlap_T_expansion_inner c (c * inner ℝ b b) (v (ρ x)) (v (ρ y)) b
   linarith
 
@@ -876,7 +876,7 @@ theorem integral_pi_overlap_centered_decomp (μ : Measure β) [IsProbabilityMeas
         (c * ∑ i, (v (ρ x) i - b i) * b i) +
         (c * ∑ i, (v (ρ y) i - b i) * b i) := by
   have h := integral_pi_overlap_centered_decomp_inner μ
-    (v := fun t => WithLp.toLp 2 (v t)) MemLp.of_discrete
+    (v := fun t => WithLp.toLp 2 (v t)) Integrable.of_finite
     (integral_toLp_two_eq_of_finite μ v hb) c hrs x y ρ
   simpa only [← WithLp.toLp_sub, inner_toLp_two_eq_sum, Pi.sub_apply] using h
 

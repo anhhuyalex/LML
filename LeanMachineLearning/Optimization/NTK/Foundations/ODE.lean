@@ -112,17 +112,15 @@ lemma gronwallBound_le_mul_exp {δ K ε x : ℝ} (hK : 0 ≤ K) (hε : 0 ≤ ε)
         _ = ε * x * Real.exp (K * x) := by field_simp
     nlinarith
 
-/-- Reusable bound: `∫₀ᵀ exp(-c t) dt ≤ 1/c` for `c > 0`, dropping the (nonnegative) `1 - exp(-cT)`
-factor from the exact closed form `(1 - exp(-cT))/c`. -/
-lemma integral_exp_neg_le (c T : ℝ) (hc : 0 < c) (hT : 0 ≤ T) :
+/-- Reusable bound: `∫₀ᵀ exp(-c t) dt ≤ 1/c` for `c > 0` and every real `T` (for `T < 0` the
+integral is negative), dropping the term `-exp(-cT)/c ≤ 0` from the exact closed form
+`(1 - exp(-cT))/c`. -/
+lemma integral_exp_neg_le (c T : ℝ) (hc : 0 < c) :
     ∫ t in (0:ℝ)..T, Real.exp (-c * t) ≤ c⁻¹ := by
   have hc' : -c ≠ 0 := by linarith
   rw [intervalIntegral.integral_comp_mul_left (fun x => Real.exp x) hc']
   rw [integral_exp]
   simp only [mul_zero, Real.exp_zero, smul_eq_mul]
-  have h1 : Real.exp (-c * T) - 1 ≤ 0 := by
-    have := Real.exp_le_one_iff.mpr (by nlinarith : -c * T ≤ 0)
-    linarith
   rw [show (-c)⁻¹ * (Real.exp (-c * T) - 1) = c⁻¹ * (1 - Real.exp (-c * T)) by
     field_simp; ring]
   have h3 : 0 ≤ c⁻¹ := by positivity

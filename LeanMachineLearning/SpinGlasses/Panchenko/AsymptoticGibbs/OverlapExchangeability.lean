@@ -82,7 +82,7 @@ theorem isCompact_setOf_gram_array :
     have h4 : IsClosed {A : ℕ → ℕ → ℝ | ∀ k : ℕ,
         (Matrix.of fun l l' : Fin k => A l l').PosSemidef} := by
       simp_rw [Set.ofPred_forall]
-      refine isClosed_iInter fun k => Matrix.isClosed_setOf_posSemidef.preimage ?_
+      refine isClosed_iInter fun k => isClosed_setOfPred_posSemidef.preimage ?_
       refine continuous_matrix fun l l' => ?_
       simp only [Matrix.of_apply]
       exact (continuous_apply _).comp (continuous_apply _)
@@ -100,14 +100,15 @@ variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
 
 /-- **The annealed law of the overlap array** (Panchenko Eq. (1.74)).  Let `ν ω` be a measurable
 family of probability measures on `α` (random Gibbs measures, with disorder `ω ~ P`) and `c` a
-measurable positive semidefinite kernel on `α`, symmetric, with unit diagonal and `|c| ≤ 1`.  Then
+measurable positive semidefinite kernel on `α` with unit diagonal.  Then
 the law `Λ` of the overlap array `(c (σˡ) (σˡ'))_{l,l'}` of i.i.d. replicas `σˡ ~ ν ω`, averaged
 over `ω`, is a probability measure on arrays, concentrated on the compact set of Gram-type arrays
-(`isCompact_setOf_gram_array`), and invariant under every permutation of the replicas. -/
+(`isCompact_setOf_gram_array`), and invariant under every permutation of the replicas.  The
+symmetry of `c` and the bound `|c| ≤ 1` are not assumed: they follow from positive
+semidefiniteness of the `2 × 2` matrices and the unit diagonal. -/
 theorem annealed_gram_array {P : Measure Ω} [IsProbabilityMeasure P] {ν : Ω → Measure α}
     [∀ ω, IsProbabilityMeasure (ν ω)] (hν : Measurable ν) {c : α → α → ℝ}
-    (hc : Measurable fun p : α × α => c p.1 p.2) (hsymm : ∀ a b, c a b = c b a)
-    (hdiag : ∀ a, c a a = 1) (hbd : ∀ a b, |c a b| ≤ 1)
+    (hc : Measurable fun p : α × α => c p.1 p.2) (hdiag : ∀ a, c a a = 1)
     (hpsd : ∀ (k : ℕ) (a : Fin k → α), (Matrix.of fun l l' => c (a l) (a l')).PosSemidef)
     {Λ : Measure (ℕ → ℕ → ℝ)}
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => ν ω).map
@@ -117,6 +118,15 @@ theorem annealed_gram_array {P : Measure Ω} [IsProbabilityMeasure P] {ν : Ω �
         (∀ l l', |A l l'| ≤ 1) ∧ ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef} =
         1 ∧
       ∀ e : ℕ ≃ ℕ, Λ.map (fun A l l' => A (e l) (e l')) = Λ := by
+  have hsymm : ∀ a b, c a b = c b a := fun a b => by
+    simpa using (hpsd 2 ![a, b]).isHermitian.apply 1 0
+  have hbd : ∀ a b, |c a b| ≤ 1 := fun a b => by
+    have h1 := (hpsd 2 ![a, b]).sum_mul_mul_nonneg ![1, -1]
+    have h2 := (hpsd 2 ![a, b]).sum_mul_mul_nonneg ![1, 1]
+    simp only [Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      hdiag, hsymm b a] at h1 h2
+    rw [abs_le]
+    constructor <;> linarith
   have hR : Measurable fun (σ : ℕ → α) (l l' : ℕ) => c (σ l) (σ l') :=
     measurable_pi_iff.2 fun l => measurable_pi_iff.2 fun l' => by
       have h1 : Measurable fun σ : ℕ → α => σ l := measurable_pi_apply l
@@ -167,14 +177,10 @@ theorem sk_annealed_gram_array {N : ℕ} (hN : 0 < N) {Ω : Type*} [MeasurableSp
       ∀ e : ℕ ≃ ℕ, Λ.map (fun A l l' => A (e l) (e l')) = Λ := by
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   refine annealed_gram_array (measurable_count_tilted f hf) (c := R) Measurable.of_discrete
-    (fun a b => by rw [hR, hR, dotProduct_comm]) (fun a => ?_) (fun a b => ?_) (fun k a => ?_) hΛ
+    (fun a => ?_) (fun k a => ?_) hΛ
   · rw [hR]
     simpa using card_inv_mul_dotProduct_self_eq_one (ι := Fin N) (fun i => ((a i : ℤ) : ℝ))
       fun i => units_cast_sq _
-  · rw [hR]
-    simpa using abs_card_inv_mul_dotProduct_le_one (ι := Fin N) (fun i => ((a i : ℤ) : ℝ))
-      (fun i => ((b i : ℤ) : ℝ)) (fun i => abs_units_cast_le_one _)
-      fun i => abs_units_cast_le_one _
   · simp_rw [hR]
     exact Matrix.posSemidef_of_const_mul_dotProduct (fun l i => ((a l i : ℤ) : ℝ))
       (inv_nonneg.2 (Nat.cast_nonneg _))

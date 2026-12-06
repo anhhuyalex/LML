@@ -798,8 +798,8 @@ theorem exists_hasDerivAt_cavity_v_unweighted_of_ae_abs_le
   simpa only [Finset.prod_const_one, mul_one] using hd'
 
 private lemma prod_two_marked_eq
-    {R : Type uR} [Fintype R] [DecidableEq R] {r₁ r₂ : R} (hr : r₁ ≠ r₂)
-    (g : ℝ → ℝ) (x : R → ℝ) :
+    {R : Type uR} {α β : Type*} [CommMonoid β] [Fintype R] [DecidableEq R] {r₁ r₂ : R}
+    (hr : r₁ ≠ r₂) (g : α → β) (x : R → α) :
     (∏ r : R, (if r = r₁ ∨ r = r₂ then g (x r) else 1)) = g (x r₁) * g (x r₂) := by
   simpa only [Finset.mem_insert, Finset.mem_singleton, Finset.prod_pair hr] using
     (Fintype.prod_ite_mem ({r₁, r₂} : Finset R) (fun r => g (x r)))
@@ -874,7 +874,7 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_holder
       (fun x => by dsimp [M₀]; linarith [hu.abs_deriv_le x, le_abs_self D])
       (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
       (fun x => (hb3 x).trans (le_abs_self D))
-      (by dsimp [M₀]; linarith only [abs_nonneg D]) (abs_nonneg _) (abs_nonneg _)
+      (by dsimp [M₀]; linarith only [abs_nonneg D])
   obtain ⟨d', hd', hbd⟩ := exists_hasDerivAt_cavity_v_abs_le_holder_psi ht hq hv variance hu
     ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hp hfp hfp₁
   refine ⟨d', hd'.congr_of_eventuallyEq (Eventually.of_forall fun v' => ?_), hbd⟩
@@ -942,7 +942,7 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_first_moment
       (fun x => by dsimp [M₀]; linarith [hu.abs_deriv_le x, le_abs_self D])
       (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
       (fun x => (hb3 x).trans (le_abs_self D))
-      (by dsimp [M₀]; linarith only [abs_nonneg D]) (abs_nonneg _) (abs_nonneg _)
+      (by dsimp [M₀]; linarith only [abs_nonneg D])
   obtain ⟨d', hd', hbd⟩ := exists_hasDerivAt_cavity_v_abs_le_first_moment_psi ht hq hv variance hu
     ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hfi hfi₁
   refine ⟨d', hd'.congr_of_eventuallyEq (Eventually.of_forall fun v' => ?_), hbd⟩
@@ -1017,7 +1017,7 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_of_ae_abs_le
       (fun x => by dsimp [M₀]; linarith [hu.abs_deriv_le x, le_abs_self D])
       (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
       (fun x => (hb3 x).trans (le_abs_self D))
-      (by dsimp [M₀]; linarith only [abs_nonneg D]) (abs_nonneg _) (abs_nonneg _)
+      (by dsimp [M₀]; linarith only [abs_nonneg D])
   obtain ⟨d', hd', hbd⟩ := exists_hasDerivAt_cavity_v_abs_le_of_ae_abs_le_psi ht hq hv variance hu
     ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hOld
   refine ⟨d', hd'.congr_of_eventuallyEq (Eventually.of_forall fun v' => ?_), hbd⟩

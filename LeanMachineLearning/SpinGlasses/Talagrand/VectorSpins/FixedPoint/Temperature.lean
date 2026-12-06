@@ -101,7 +101,6 @@ theorem hasDerivAt_skVectorFieldAverage_temperature {d : ℕ} {Ω R : Type*} [Me
       have h2 := Finset.single_le_sum (f := fun j : Fin d × Fin d =>
         |(b + 1) * (ρ j.1 j.2 - q j.1 j.2)|) (fun _ _ => abs_nonneg _) (Finset.mem_univ j)
       linarith [hCA0])
-    (fun k => Or.inr hb.ne')
   refine ⟨_, hd, ?_⟩
   obtain ⟨en, hen⟩ : ∃ en : Ω → α → ℝ, ∀ ω, en ω = fun a => 0 + ∑ k' : Fin d,
       b * Z k' ω * ξ a k' + ∑ j' : Fin d × Fin d,

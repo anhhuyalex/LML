@@ -123,7 +123,7 @@ theorem hasDerivAt_integral_comp_trig
             (by linarith [Real.add_one_le_exp (∑ p, |v p|)]) (Real.exp_pos _).le) (hD0 l)
       _ = D l * Real.exp ((|c₁| + 1) * ∑ p, |v p|) := by
           rw [← Real.exp_add]; congr 2; ring
-  have hder := hasDerivAt_integral_comp_of_exp_growth (X := Sum.elim X Y) hXY hmean
+  have hder := hasDerivAt_integral_comp_of_exp_growth (X := Sum.elim X Y) hXY
     (G := fun s v => F fun l => Real.cos s * v (Sum.inl l) + Real.sin s * v (Sum.inr l))
     (G' := fun s v => ∑ l, (-Real.sin s * v (Sum.inl l) + Real.cos s * v (Sum.inr l)) *
       fderiv ℝ F (fun m => Real.cos s * v (Sum.inl m) + Real.sin s * v (Sum.inr m))
@@ -156,8 +156,6 @@ theorem hasDerivAt_integral_comp_trig
     (Real.sin t)
   have hWmean : ∀ l, ∫ ω, (-Real.sin t * X l ω + Real.cos t * Y l ω) ∂P = 0 :=
     integral_lincomb_eq_zero hX hY hXi hYi _ _
-  have hZmean : ∀ l, ∫ ω, (Real.cos t * X l ω + Real.sin t * Y l ω) ∂P = 0 :=
-    integral_lincomb_eq_zero hX hY hXi hYi _ _
   have hstein : ∀ l, ∫ ω, (-Real.sin t * X l ω + Real.cos t * Y l ω) *
       fderiv ℝ F (fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (Pi.single l 1) ∂P =
       Real.sin t * Real.cos t * ∑ k, ((∫ ω, Y l ω * Y k ω ∂P) - ∫ ω, X l ω * X k ω ∂P) *
@@ -165,7 +163,7 @@ theorem hasDerivAt_integral_comp_trig
           (fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (Pi.single k 1) ∂P := fun l => by
     have h := integral_mul_comp_eq_sum_integral_mul_of_sum
       (W := fun a ω => -Real.sin t * X a ω + Real.cos t * Y a ω)
-      (X := fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω) hlin (i := l) (hWmean l) hZmean
+      (X := fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω) hlin (i := l) (hWmean l)
       (F := fun y => fderiv ℝ F y (Pi.single l 1)) (hFl l) (C := D l) (c := c₁)
       (fun y => hF1 l y) (D := fun k => D2 k l) (d := fun _ => c₂)
       (fun k y => hF2 k l y)
@@ -177,7 +175,7 @@ theorem hasDerivAt_integral_comp_trig
     ring
   have hint : ∀ l, Integrable (fun ω => (-Real.sin t * X l ω + Real.cos t * Y l ω) *
       fderiv ℝ F (fun m => Real.cos t * X m ω + Real.sin t * Y m ω) (Pi.single l 1)) P :=
-    fun l => integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY hmean
+    fun l => integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY
       (F := fun v => (-Real.sin t * v (Sum.inl l) + Real.cos t * v (Sum.inr l)) *
         fderiv ℝ F (fun m => Real.cos t * v (Sum.inl m) + Real.sin t * v (Sum.inr m))
           (Pi.single l 1))

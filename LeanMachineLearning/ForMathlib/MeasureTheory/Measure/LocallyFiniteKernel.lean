@@ -142,7 +142,7 @@ theorem exists_measurable_lintegral_pi_restrict (hC : ∀ k, MeasurableSet (C k)
       F M = ∫⁻ q, Φ q ∂Measure.pi fun _ : Fin n => M.restrict (⋃ k, C k) := by
   obtain ⟨κ, hs, hσ, hκ⟩ := exists_sFiniteKernel_locallyFinite hC
   refine ⟨fun M => ∫⁻ q, Φ q ∂Measure.pi fun _ : Fin n => κ M,
-    Measurable.lintegral_pi_kernel κ n (hΦ.comp measurable_snd), fun M hM => ?_⟩
+    Measurable.lintegral_pi_kernel κ (Fin n) (hΦ.comp measurable_snd), fun M hM => ?_⟩
   simp only [hκ M hM]
 
 end MeasureTheory

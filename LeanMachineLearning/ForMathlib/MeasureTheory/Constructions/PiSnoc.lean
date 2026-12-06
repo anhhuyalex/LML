@@ -50,14 +50,16 @@ theorem measurePreserving_finSuccProd_prod {X Y : Type*} [MeasurableSpace X] [Me
   simp [MeasurableEquiv.prodAssoc, MeasurableEquiv.finSuccProd_apply, Function.comp_def]
 
 /-- **Appending an independent coordinate to an i.i.d. vector.**  If `Y` has the law `μ^{⊗n}`, `W`
-has the law `μ` and `Y, W` are independent, then `Fin.snoc Y W` has the law `μ^{⊗(n+1)}`. -/
+has the law `μ` and `Y, W` are independent, then `Fin.snoc Y W` has the law `μ^{⊗(n+1)}`. (`μ` is
+a probability measure automatically, being the law of `W`.) -/
 theorem map_finSuccProd_symm_eq_pi {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
-    {P : Measure Ω} [IsProbabilityMeasure P] {μ : Measure X} [IsProbabilityMeasure μ] {n : ℕ}
+    {P : Measure Ω} [IsProbabilityMeasure P] {μ : Measure X} {n : ℕ}
     {Y : Ω → Fin n → X} {W : Ω → X} (hY : Measurable Y) (hW : Measurable W)
     (hind : IndepFun Y W P) (hYl : P.map Y = Measure.pi fun _ : Fin n => μ)
     (hWl : P.map W = μ) :
     P.map (fun ω => (MeasurableEquiv.finSuccProd X n).symm (Y ω, W ω)) =
       Measure.pi fun _ : Fin (n + 1) => μ := by
+  have : IsProbabilityMeasure μ := hWl ▸ inferInstance
   have hpair : P.map (fun ω => (Y ω, W ω)) = (Measure.pi fun _ : Fin n => μ).prod μ := by
     rw [(indepFun_iff_map_prod_eq_prod_map_map hY.aemeasurable hW.aemeasurable).1 hind, hYl, hWl]
   have h1 : Measurable fun ω => (Y ω, W ω) := hY.prodMk hW

@@ -163,7 +163,7 @@ theorem hasDerivAt_integral_exp_mul_log_sum_exp_trig
     exacts [h₁ a, h₂ a]
   have hsum : ∀ y : α ⊕ α → ℝ, ∑ l, |y l| = ∑ a, |y (Sum.inl a)| + ∑ a, |y (Sum.inr a)| :=
     fun y => Fintype.sum_sum_type _
-  have := hasDerivAt_integral_comp_of_exp_growth (P := P) (X := Sum.elim g₁ g₂) hg hmean
+  have := hasDerivAt_integral_comp_of_exp_growth (P := P) (X := Sum.elim g₁ g₂) hg
     (G := fun s y => Real.exp (t * (Real.log (∑ a, Real.exp (Real.cos s * y (Sum.inl a) +
         Real.sin s * y (Sum.inr a) + h a)) - Real.log (∑ a, Real.exp (y (Sum.inr a) + h a)))))
     (G' := fun s y => Real.exp (t * (Real.log (∑ a, Real.exp (Real.cos s * y (Sum.inl a) +
@@ -368,12 +368,6 @@ theorem integral_exp_mul_gibbs_average_trig
   have hW0 : ∀ σ, ∫ ω, W σ ω ∂P = 0 := fun σ => by
     simp only [hW]
     exact integral_lincomb_eq_zero h₁ h₂ hint1 hint2 (-Real.sin s) (Real.cos s) σ
-  have hX0 : ∀ l, ∫ ω, X l ω ∂P = 0 := by
-    rintro (a | a)
-    · simp only [hXl]
-      exact integral_lincomb_eq_zero h₁ h₂ hint1 hint2 (Real.cos s) (Real.sin s) a
-    · simp only [hXr]
-      exact h₂ a
   have hcov_l : ∀ σ b, ∫ ω, W σ ω * X (Sum.inl b) ω ∂P = 0 := fun σ b => by
     simp only [hW, hXl]
     rw [integral_lincomb_mul_lincomb (fun i => (hg.eval i).memLp_two)
@@ -391,7 +385,7 @@ theorem integral_exp_mul_gibbs_average_trig
       -(t * Real.cos s) * ∑ b, C σ b * ∫ ω, Real.exp (A σ fun l => X l ω) *
         (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c)) ∂P := by
     intro σ
-    rw [integral_mul_exp_comp_eq_sum_integral_mul_of_sum hWX (i := σ) (hW0 σ) hX0
+    rw [integral_mul_exp_comp_eq_sum_integral_mul_of_sum hWX (i := σ) (hW0 σ)
       (differentiable_gibbs_exponent hA σ) (fun y => abs_gibbs_exponent_le hA σ y)
       (fun l y => abs_fderiv_gibbs_exponent_le hA σ y l), Fintype.sum_sum_type]
     simp only [hcov_l, zero_mul, Finset.sum_const_zero, zero_add, hcov_r]
@@ -417,10 +411,10 @@ theorem integral_exp_mul_gibbs_average_trig
   have hAm : ∀ σ, Measurable (A σ) := fun σ =>
     (differentiable_gibbs_exponent hA σ).continuous.measurable
   have hint_e : ∀ σ, Integrable (fun ω => W σ ω * Real.exp (A σ fun l => X l ω)) P := fun σ =>
-    integrable_mul_exp_comp_of_sum hWX (i := σ) (hW0 σ) hX0 (hAm σ)
+    integrable_mul_exp_comp_of_sum hWX (i := σ) (hAm σ)
       (fun y => abs_gibbs_exponent_le hA σ y)
   have hint_x : ∀ σ, Integrable (fun ω => Real.exp (A σ fun l => X l ω)) P := fun σ =>
-    integrable_exp_comp_of_sum hWX hX0 (hAm σ) (fun y => abs_gibbs_exponent_le hA σ y)
+    integrable_exp_comp_of_sum hWX (hAm σ) (fun y => abs_gibbs_exponent_le hA σ y)
   have hint_xp : ∀ σ b, Integrable (fun ω => Real.exp (A σ fun l => X l ω) *
       (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c))) P := fun σ b => by
     refine Integrable.mono' (hint_x σ) ?_ (Eventually.of_forall fun ω => ?_)
@@ -509,7 +503,7 @@ theorem integral_exp_mul_log_sum_exp_sub_le
   have hΦi : ∀ s, Integrable (fun ω => Real.exp (t * (Real.log (∑ x, Real.exp
       (Real.cos s * g₁ x ω + Real.sin s * g₂ x ω + h x)) -
         Real.log (∑ x, Real.exp (g₂ x ω + h x))))) P := fun s => by
-    have := integrable_comp_of_exp_growth hg hmean
+    have := integrable_comp_of_exp_growth hg
       (F := fun y : α ⊕ α → ℝ => Real.exp (t * (Real.log (∑ x, Real.exp
         (Real.cos s * y (Sum.inl x) + Real.sin s * y (Sum.inr x) + h x)) -
           Real.log (∑ x, Real.exp (y (Sum.inr x) + h x))))) (by fun_prop) (C := 1)
@@ -588,7 +582,7 @@ theorem hasSubgaussianMGF_log_sum_exp (hg : HasGaussianLaw (fun ω a => g a ω) 
   have hgi : ∀ a, MemLp (g a) 2 P := fun a => (hg.eval a).memLp_two
   refine hasSubgaussianMGF_sub_integral_of_integral_exp_sub_le (fun t => ?_)
     fun t => ?_
-  · have := integrable_comp_of_exp_growth hg h0
+  · have := integrable_comp_of_exp_growth hg
       (F := fun y : α → ℝ => Real.exp (t * Real.log (∑ a, Real.exp (y a + h a)))) (by fun_prop)
       (C := Real.exp (|t| * |Real.log (∑ a, Real.exp (h a))|)) (c := |t|) fun y => by
         rw [abs_of_pos (Real.exp_pos _), ← Real.exp_add, ← mul_add]

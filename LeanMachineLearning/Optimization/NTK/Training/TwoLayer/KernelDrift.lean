@@ -368,7 +368,7 @@ lemma neuron_displacement_le (φ : ℝ → ℝ) (hφ : Differentiable ℝ φ) {C
   rw [hint]
   calc ((m : ℝ)⁻¹ * b * R) * ∫ t in (0 : ℝ)..T, Real.exp (-ν * t)
       ≤ ((m : ℝ)⁻¹ * b * R) * ν⁻¹ :=
-        mul_le_mul_of_nonneg_left (integral_exp_neg_le ν T hν hT) (by positivity)
+        mul_le_mul_of_nonneg_left (integral_exp_neg_le ν T hν) (by positivity)
     _ = _ := by ring
 
 
@@ -521,8 +521,8 @@ lemma integrable_neuronMoment {φ : ℝ → ℝ} (C₁ C₂ : ℝ)
   have hG : Integrable (fun w : Fin d → ℝ => ∑ α : Fin m, φ (w ⬝ᵥ X α) ^ 2)
       (Measure.pi fun _ : Fin d => gaussianReal 0 1) := integrable_finsetSum _ fun α _ => (hL2
           α).integrable_sq
-  have h2 := integrable_sq_gaussianReal
-  have h4 := integrable_pow_four_gaussianReal
+  have h2 := integrable_sq_gaussianReal (m := 0) (v := 1)
+  have h4 := integrable_pow_four_gaussianReal (m := 0) (v := 1)
   have hu : Integrable (fun a : ℝ => c₂ * a ^ 2 + c₃) (gaussianReal 0 1) :=
     (h2.const_mul c₂).add (integrable_const c₃)
   have hv : Integrable (fun a : ℝ => (c₂ * a ^ 2 + c₃) * ((c₄ + c₂) * a ^ 2 + c₃))
@@ -563,7 +563,7 @@ theorem exists_neuronMoment_event {φ : ℝ → ℝ} (hφ : Measurable φ) (C₁
       (measurable_neuronMoment hφ C₁ C₂ X).comp
         (((measurable_pi_apply i).comp measurable_fst).prodMk
           ((measurable_pi_apply i).comp measurable_snd))) _) measurable_const
-  · refine measureReal_initMeasure_neuronAverage_le hn (measurable_neuronMoment hφ C₁ C₂ X)
+  · refine measureReal_initMeasure_neuronAverage_le
       (integrable_neuronMoment C₁ C₂ X hL2) (fun q => neuronMoment_nonneg _ _ _ _ _ _)
       (by positivity) ?_
     rw [add_mul, div_mul_cancel₀ _ hδ.ne']

@@ -161,10 +161,7 @@ theorem isMaxOn_sq_add_binEntropy_iff_of_pos {β h m t : ℝ} (hβ : 0 ≤ β) (
       have := Real.strictMono_tanh hh
       rw [Real.tanh_zero] at this
       linarith
-    · rcases hβ.eq_or_lt with rfl | hβ'
-      · simp only [zero_mul, zero_add] at hr hroot
-        rw [← hr, hroot]
-      · exact Real.eq_of_tanh_mul_add_eq_self_of_pos hβ' hh.le hm hroot h0 hr
+    · exact Real.eq_of_tanh_mul_add_eq_self_of_pos hh.le hm hroot h0 hr
   refine ⟨hfwd t ht, fun htm => ?_⟩
   obtain ⟨t₀, ht₀, hmax⟩ := exists_isMaxOn_sq_add_binEntropy β h
   rw [htm, ← hfwd t₀ ht₀ hmax]
@@ -200,7 +197,7 @@ theorem isMaxOn_sq_add_binEntropy_iff_of_one_lt {β m t : ℝ} (hβ : 1 < β) (h
         (Icc (-1 : ℝ) 1) t → t = m ∨ t = -m := fun t ht hmax => by
     obtain ⟨hr, -, hψ⟩ := tanh_mul_add_eq_of_isMaxOn hβ0.le ht hmax
     rw [add_zero] at hr
-    rcases Real.eq_neg_or_eq_zero_or_eq_of_tanh_mul_eq_self hβ0 hm hroot hr with h | h | h
+    rcases Real.eq_neg_or_eq_zero_or_eq_of_tanh_mul_eq_self hm hroot hr with h | h | h
     · exact Or.inr h
     · exfalso
       obtain ⟨s, hs⟩ := exists_pos_log_cosh_mul_sub_sq hβ

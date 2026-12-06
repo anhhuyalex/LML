@@ -40,8 +40,8 @@ theorem isClosed_skVectorFixedPointCone (d : ℕ) : IsClosed (skVectorFixedPoint
       (Matrix.of x.2 - Matrix.of x.1 : Matrix (Fin d) (Fin d) ℝ) :=
     (continuous_snd : Continuous fun x : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ) =>
       (Matrix.of x.2 : Matrix (Fin d) (Fin d) ℝ)).sub h1
-  exact (Matrix.isClosed_setOf_posSemidef.preimage h1).inter
-    (Matrix.isClosed_setOf_posSemidef.preimage h2)
+  exact (isClosed_setOfPred_posSemidef.preimage h1).inter
+    (isClosed_setOfPred_posSemidef.preimage h2)
 
 /-- The Frobenius distance of two pairs of matrices: the larger of the Frobenius distances of the
 two blocks.  The fixed-point map contracts it with constant `18 β² d²`, which is what gives the

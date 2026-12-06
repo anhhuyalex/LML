@@ -102,7 +102,7 @@ section orthogonal
 variable {Ω : Type*} [MeasurableSpace Ω]
 
 /-- `1 - P` is measurable when the projector-valued map `P` is. -/
-lemma measurable_orthogonalComplement {p : ℕ} {P : Ω → Matrix (Fin p) (Fin p) ℝ}
+lemma measurable_orthogonalComplement {n : Type*} [DecidableEq n] {P : Ω → Matrix n n ℝ}
     (hP : Measurable P) : Measurable fun a => (1 - P a) := by
   refine Measurable.of_eval_matrix _ fun i j => ?_
   simp only [Matrix.sub_apply]

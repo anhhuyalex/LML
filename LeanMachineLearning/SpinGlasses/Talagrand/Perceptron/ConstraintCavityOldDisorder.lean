@@ -96,10 +96,10 @@ theorem exists_hasDerivAt_integral_abs_le_cavityRatio {Ω₀ : Type*} [Measurabl
       ∂(Measure.pi fun _ : (Fin N ⊕ Unit) ⊕ Unit => gaussianReal 0 1) := ⟨_, fun _ _ => rfl⟩
   have hψpos : ∀ s x, 0 < ψ s x := fun s x => by
     rw [hψ]
-    exact integral_exp_comp_gaussian_pos hu.continuous hB hD x _ _
+    exact integral_exp_comp_affine_pos hu.continuous.measurable hB hD x _ _
   have hψm : ∀ s, Measurable (ψ s) := fun s => by
     rw [show ψ s = _ from funext (hψ s)]
-    exact measurable_integral_exp_comp_gaussian hu hD hD₁ hD₂ _ _
+    exact measurable_integral_exp_comp_affine hu.continuous.measurable _ _
   have hYm : ∀ s l, Measurable fun ξ => Y s ξ l := fun s l => by
     rw [show (fun ξ => Y s ξ l) = _ from funext fun ξ => hYd s ξ l]
     exact measurable_cavityField N p q s l

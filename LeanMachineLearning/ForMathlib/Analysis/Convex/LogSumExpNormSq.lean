@@ -41,11 +41,13 @@ theorem norm_add_smul_sq_le (a b : E) {l : ℝ} (h0 : 0 ≤ l) (h1 : l ≤ 1) :
 /-- **Convexity of the restricted pressure.** Let each `M s` preserve convex combinations (for
 instance an affine map) and `γ ≥ 0`. Then `X ↦ log ∑ s, exp (γ ‖M s X‖²)` is convex: the
 counting-measure case of `MeasureTheory.convexOn_log_integral_exp`, since each exponent is a convex
-function of `X`. -/
-theorem convexOn_log_sum_exp_norm_sq [Fintype α] [Nonempty α] (M : α → V → E)
+function of `X`. For empty `α` the function is the constant `log 0 = 0`. -/
+theorem convexOn_log_sum_exp_norm_sq [Fintype α] (M : α → V → E)
     (hM : ∀ s X Y (p : ℝ), M s (p • X + (1 - p) • Y) = p • M s X + (1 - p) • M s Y)
     {γ : ℝ} (hγ : 0 ≤ γ) :
     ConvexOn ℝ Set.univ fun X => Real.log (∑ s, Real.exp (γ * ‖M s X‖ ^ 2)) := by
+  cases isEmpty_or_nonempty α
+  · simpa using convexOn_const (0 : ℝ) convex_univ
   let _ : MeasurableSpace α := ⊤
   have := MeasureTheory.convexOn_log_integral_exp (μ := .count)
     (Φ := fun X s => γ * ‖M s X‖ ^ 2) convex_univ (fun s => ⟨convex_univ,
@@ -58,7 +60,7 @@ theorem convexOn_log_sum_exp_norm_sq [Fintype α] [Nonempty α] (M : α → V �
   simpa using this
 
 /-- **Convex sublevel sets of the restricted pressure** (`convexOn_log_sum_exp_norm_sq`). -/
-theorem convex_setOf_log_sum_exp_norm_sq_le [Fintype α] [Nonempty α] (M : α → V → E)
+theorem convex_setOf_log_sum_exp_norm_sq_le [Fintype α] (M : α → V → E)
     (hM : ∀ s X Y (p : ℝ), M s (p • X + (1 - p) • Y) = p • M s X + (1 - p) • M s Y)
     {γ : ℝ} (hγ : 0 ≤ γ) (a : ℝ) :
     Convex ℝ {X : V | Real.log (∑ s, Real.exp (γ * ‖M s X‖ ^ 2)) ≤ a} := by

@@ -18,7 +18,7 @@ Talagrand, *Spin Glasses*, Section 4.5, proof of Proposition 4.5.11: if `ν = μ
 centred moments of `g` under `μ` are at most those under `ν`, by Jensen's inequality in `γ`.
 
 * `MeasureTheory.integral_comp_add_le_integral_conv`: `∫ φ (g x + C) dμ ≤ ∫ φ ∘ g d(μ ∗ γ)` for
-  `g` valued in a real Banach space and convex, continuous `φ ≥ 0`.
+  `g` valued in a real Banach space and convex, continuous `φ ≥ 0` (`μ` any s-finite measure).
 * `MeasureTheory.integral_integral_sub_pow_le_integral_integral_conv`: for random measures `μ ω`,
   `E ∫ (g - E ∫ g dμ)^(2k) dμ ≤ E ∫ (g - E ∫ g d(μ ∗ γ))^(2k) d(μ ∗ γ)`.
 * `MeasureTheory.Measure.conv_prod_conv` (additive form of `Measure.mconv_prod_mconv`):
@@ -50,11 +50,12 @@ theorem Measure.mconv_prod_mconv {M N : Type*} [Monoid M] [Monoid N] {mM : Measu
 variable {M : Type*} [AddMonoid M] {mM : MeasurableSpace M} [MeasurableAdd₂ M]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- **Convolution spreads out the measure (Jensen's inequality in the noise).** Let `μ, γ` be
-probability measures, `g` valued in a real Banach space `E` with `y ↦ g (x + y)` `γ`-integrable and
-`∫ g (x + y) dγ(y) = g x + C` for every `x`, and `φ : E → ℝ`, `φ ≥ 0`, convex and continuous with
-`φ ∘ g` `μ ∗ γ`-integrable. Then `∫ φ (g x + C) dμ ≤ ∫ φ ∘ g d(μ ∗ γ)`. -/
-theorem integral_comp_add_le_integral_conv {μ γ : Measure M} [IsProbabilityMeasure μ]
+/-- **Convolution spreads out the measure (Jensen's inequality in the noise).** Let `μ` be an
+s-finite measure and `γ` a probability measure (only `γ` is averaged over), `g` valued in a real
+Banach space `E` with `y ↦ g (x + y)` `γ`-integrable and `∫ g (x + y) dγ(y) = g x + C` for every
+`x`, and `φ : E → ℝ`, `φ ≥ 0`, convex and continuous with `φ ∘ g` `μ ∗ γ`-integrable. Then
+`∫ φ (g x + C) dμ ≤ ∫ φ ∘ g d(μ ∗ γ)`. -/
+theorem integral_comp_add_le_integral_conv {μ γ : Measure M} [SFinite μ]
     [IsProbabilityMeasure γ] {g : M → E} {C : E} {φ : E → ℝ} (hφ : ConvexOn ℝ univ φ)
     (hφc : Continuous φ) (hφ0 : ∀ t, 0 ≤ φ t) (hgi : ∀ x, Integrable (fun y => g (x + y)) γ)
     (hmean : ∀ x, ∫ y, g (x + y) ∂γ = g x + C) (hφg : Integrable (fun z => φ (g z)) (μ ∗ γ)) :

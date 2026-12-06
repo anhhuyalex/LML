@@ -84,29 +84,6 @@ theorem alpha_eq_integral_inv_cosh_four (β h q : ℝ)
   rw [heq] at h_alpha
   linarith
 
-/-- Algebraic cancellation in Hanen's variance:
-$(N+1)^{-1} + \beta^2 \frac{A^2}{N+1} = \frac{1}{(N+1)(1 - \beta^2 \alpha)}$. -/
-theorem inv_add_beta_sq_mul_A_sq_eq (N : ℕ) (β α : ℝ) (hden : 1 - β ^ 2 * α ≠ 0) :
-    (N + 1 : ℝ)⁻¹ + β ^ 2 * (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) =
-      1 / ((N + 1 : ℝ) * (1 - β ^ 2 * α)) := by
-  have : (N + 1 : ℝ) ≠ 0 := by positivity
-  field_simp
-  ring
-
-/-- Exact cancellation of the factor 4 with the two-site reduction factor $2^{-2p} = 4^{-p}$. -/
-theorem four_mul_pow_mul_two_inv_pow (p : ℕ) (X : ℝ) :
-    (4 * X) ^ p * ((2 : ℝ)⁻¹) ^ (2 * p) = X ^ p := by
-  rw [mul_pow]
-  have h4 : (4 : ℝ) ^ p * ((2 : ℝ)⁻¹) ^ (2 * p) = 1 := by
-    rw [inv_pow, pow_mul]
-    have : (2 : ℝ) ^ 2 = 4 := by norm_num
-    rw [this]
-    exact mul_inv_cancel₀ (by positivity)
-  calc 4 ^ p * X ^ p * (2 : ℝ)⁻¹ ^ (2 * p)
-    _ = (4 ^ p * (2 : ℝ)⁻¹ ^ (2 * p)) * X ^ p := by ring
-    _ = 1 * X ^ p := by rw [h4]
-    _ = X ^ p := by ring
-
 /-- **Talagrand's Proposition 1.11.10 (Eq. (1.341)).** Evaluation for any pairing of the
 `2m` difference labels, with error linear in an arbitrary bound `M` on `fhat`.
 Distinct endpoints, disjoint replica pairs and independence of `fhat` from their replicas
@@ -315,8 +292,9 @@ theorem sk_hanen_full_subset_term (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p 
   have hcard2 : ∀ B ∈ P.val.parts, B.card = 2 := fun B hB => P.2 B hB
   have hmp : S.card ≤ p := by have := Finset.card_le_card hS; omega
   let Λ : Finset (Fin (2 * p)) := (P.val.parts \ S).biUnion id
-  have hΛcard : Λ.card = 2 * (p - S.card) :=
-    hanen_card_biUnion_sdiff P.val.parts S P.val.disjoint hcard2 hS hparts
+  have hΛcard : Λ.card = 2 * (p - S.card) := by
+    rw [← hparts]
+    exact Finset.card_biUnion_sdiff_of_forall_card_eq P.val.parts S P.val.disjoint hcard2 hS
   let fhat' : (Fin n → ℤˣ) → ℝ := fun ε => ∏ v ∈ Λ, ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2
   have hdisj' : ∀ u v : Fin (2 * S.card), u ≠ v →
       x (w u) ≠ x (w v) ∧ x (w u) ≠ y (w v) ∧ y (w u) ≠ x (w v) ∧ y (w u) ≠ y (w v) :=
@@ -372,10 +350,11 @@ theorem sk_hanen_full_subset_term (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p 
           skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
             (fun r i => σ r i.castSucc)) B := by
     funext σ
-    have F1 := hanen_prod_relabel_eq_prod_blocks P.val.parts S P.val.disjoint hS w hwinj hwrange
+    have F1 := Finset.prod_comp_eq_prod_prod_of_range_eq S
+      (P.val.disjoint.subset (Finset.coe_subset.2 hS)) w hwinj hwrange
       (fun v => (σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))
-    have F2 := hanen_prod_sq_blocks P.val.parts S P.val.disjoint
-      (fun v => (σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))
+    have F2 := Finset.prod_biUnion_sdiff_pow P.val.parts S P.val.disjoint
+      (fun v => (σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ)) 2
     have F3 : Q.blockProduct (Renormalization.pairWeight fun u v =>
         skCavityRectTrunc N n S.card q (fun j => (x (w j), y (w j))) u v
           (fun r i => σ r i.castSucc)) =
@@ -489,7 +468,7 @@ theorem sk_hanen_full_rect_eval (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p n 
           ((N : ℝ) + 1)⁻¹ * ∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) -
             (σ (y v) (Fin.last N) : ℝ))) :=
       Finset.prod_congr rfl hblock
-    rw [hη, hbp, hanen_block_expansion P.val.parts _ _ _, hparts]
+    rw [hη, hbp, Finset.prod_mul_prod_add_mul_eq_sum_powerset P.val.parts _ _ _, hparts]
     refine Finset.sum_congr rfl fun S _ => ?_
     rw [Finset.prod_mul_distrib]
     ring

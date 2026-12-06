@@ -107,23 +107,6 @@ theorem skCavityIterKernel_eq_choice_sum (N m n : ℕ) (β q : ℝ)
     refine sum_congr rfl fun j _ => sum_congr rfl fun c _ => ?_
     ring
 
-/-- A final replica is original exactly when its index is at least `2*m`. -/
-theorem mem_range_skCavityIterOldEmbedding (m n : ℕ)
-    (r : Fin (skCavityIterReplicaCount m n)) :
-    (∃ i, skCavityIterOldEmbedding m n i = r) ↔ 2 * m ≤ r.val := by
-  constructor
-  · rintro ⟨i, rfl⟩
-    rw [skCavityIterOldEmbedding_val]
-    omega
-  · intro hr
-    have hlt : r.val < n + 2 * m := by
-      simpa only [skCavityIterReplicaCount_eq] using r.isLt
-    let i : Fin n := ⟨r.val - 2 * m, by omega⟩
-    refine ⟨i, Fin.ext ?_⟩
-    rw [skCavityIterOldEmbedding_val]
-    dsimp only [i]
-    omega
-
 /-- If the second endpoint of the first choice is original, that choice belongs to the
 old-old family. Both fresh-replica families have a second endpoint below `2*(m+1)`. -/
 theorem skCavityChoiceHead_old (m n : ℕ) (c : SKCavityDerivativeChoices (m + 1) n)

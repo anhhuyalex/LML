@@ -18,11 +18,14 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 namespace Real
 
-/-- **Two positive numbers with a common center for `N⁻¹ log`.** If `N > 0` and both `N⁻¹ log a`
-and `N⁻¹ log b` are within `u` of a number `c`, then `a ≤ exp (2 N u) * b`. -/
-theorem le_exp_mul_of_abs_inv_mul_log_sub_le {N a b c u : ℝ} (hN : 0 < N) (ha : 0 < a)
+/-- **Two numbers with a common center for `N⁻¹ log`.** If `N > 0`, `b > 0` and both
+`N⁻¹ log a` and `N⁻¹ log b` are within `u` of a number `c`, then `a ≤ exp (2 N u) * b`. No sign
+condition on `a` is needed: for `a ≤ 0` the conclusion is trivial. -/
+theorem le_exp_mul_of_abs_inv_mul_log_sub_le {N a b c u : ℝ} (hN : 0 < N)
     (hb : 0 < b) (hau : |N⁻¹ * Real.log a - c| ≤ u) (hbu : |N⁻¹ * Real.log b - c| ≤ u) :
     a ≤ Real.exp (2 * N * u) * b := by
+  rcases le_or_gt a 0 with ha | ha
+  · exact ha.trans (by positivity)
   have h1 : Real.log a ≤ N * (c + u) := by
     have := (abs_le.1 hau).2
     rw [← inv_mul_le_iff₀ hN]; linarith

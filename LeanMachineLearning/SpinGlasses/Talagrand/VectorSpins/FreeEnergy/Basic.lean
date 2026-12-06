@@ -151,35 +151,21 @@ theorem sum_skVectorPairFeature_mul {d : ℕ} (ξ : α → Fin d → ℝ) (N : �
   simp only [div_eq_mul_inv, ← Finset.sum_mul]
   ring
 
-/-- **Gibbs variance as a two-replica average.**  For a probability measure `ν` and a bounded
-measurable feature `X`, `⟨X²⟩ - ⟨X⟩² = ∫ (X(σ¹)² - X(σ¹) X(σ²)) d(ν ⊗ ν)`. -/
+/-- **Gibbs variance as a two-replica average.**  For a probability measure `ν` and a
+square-integrable feature `X`, `⟨X²⟩ - ⟨X⟩² = ∫ (X(σ¹)² - X(σ¹) X(σ²)) d(ν ⊗ ν)`. -/
 theorem variance_eq_integral_pi_two {β : Type*} [MeasurableSpace β] (ν : Measure β)
-    [IsProbabilityMeasure ν] {X : β → ℝ} (hX : Measurable X) {B : ℝ} (hXb : ∀ a, |X a| ≤ B) :
+    [IsProbabilityMeasure ν] {X : β → ℝ} (hX : MemLp X 2 ν) :
     ∫ a, X a ^ 2 ∂ν - (∫ a, X a ∂ν) ^ 2 =
       ∫ σ : Fin 2 → β, (X (σ 0) ^ 2 - X (σ 0) * X (σ 1)) ∂(Measure.pi fun _ : Fin 2 => ν) := by
-  have hi : Integrable X ν := integrable_of_measurable_bound hX hXb
-  have hi2 : Integrable (fun a => X a ^ 2) ν :=
-    integrable_of_measurable_bound (hX.pow_const 2) (M := B ^ 2) fun a => by
-      rw [abs_of_nonneg (sq_nonneg _)]
-      calc X a ^ 2 = |X a| ^ 2 := (sq_abs _).symm
-        _ ≤ B ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (hXb a) 2
+  have hev : ∀ i : Fin 2, MemLp (fun σ : Fin 2 → β => X (σ i)) 2
+      (Measure.pi fun _ : Fin 2 => ν) := fun i =>
+    hX.comp_measurePreserving (measurePreserving_eval (fun _ : Fin 2 => ν) i)
   have h0 : ∫ σ : Fin 2 → β, X (σ 0) ^ 2 ∂(Measure.pi fun _ : Fin 2 => ν) = ∫ a, X a ^ 2 ∂ν :=
-    integral_pi_eval ν 0 (fun a => X a ^ 2) (hX.pow_const 2).aestronglyMeasurable
+    integral_pi_eval ν 0 (fun a => X a ^ 2) (hX.1.pow 2)
   have h1 : ∫ σ : Fin 2 → β, X (σ 0) * X (σ 1) ∂(Measure.pi fun _ : Fin 2 => ν) =
       (∫ a, X a ∂ν) ^ 2 := by
     rw [integral_pi_fin_two_mul_fun ν X X, sq]
-  have hm0 : Measurable fun σ : Fin 2 → β => X (σ 0) ^ 2 :=
-    (hX.comp (measurable_pi_apply 0)).pow_const 2
-  have hm1 : Measurable fun σ : Fin 2 → β => X (σ 0) * X (σ 1) :=
-    (hX.comp (measurable_pi_apply 0)).mul (hX.comp (measurable_pi_apply 1))
-  rw [integral_sub (integrable_of_measurable_bound hm0 (M := B ^ 2) fun σ => by
-      rw [abs_of_nonneg (sq_nonneg _)]
-      calc X (σ 0) ^ 2 = |X (σ 0)| ^ 2 := (sq_abs _).symm
-        _ ≤ B ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (hXb _) 2)
-    (integrable_of_measurable_bound hm1 (M := B * B) fun σ => by
-      rw [abs_mul]
-      exact mul_le_mul (hXb (σ 0)) (hXb (σ 1)) (abs_nonneg _) ((abs_nonneg _).trans (hXb (σ 0)))),
-    h0, h1]
+  rw [integral_sub (hev 0).integrable_sq ((hev 0).integrable_mul (hev 1)), h0, h1]
 
 /-- The Gibbs-covariance sum over pairs, written through the squared overlaps of two replicas
 (`∑_p (⟨X_p²⟩ - ⟨X_p⟩²) = ⟨(2M)⁻¹ ∑ᵤᵥ (S₀₀² - D₀₀ - S₀₁² + D₀₁)⟩`). -/
@@ -220,7 +206,9 @@ theorem sum_skVectorPairFeature_gibbsVariance_eq {d : ℕ} (μ : Measure α) [Is
     (fun σ => skVectorEnergy (N + 1) β g (fun i => ξ (σ i))) with hG
   have : IsProbabilityMeasure G :=
     isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hr hbound N β g
-  have hvar := fun p => variance_eq_integral_pi_two G (hXm p) (hXb p)
+  have hvar := fun p => variance_eq_integral_pi_two G
+    (MemLp.of_bound (hXm p).aestronglyMeasurable B
+      (Filter.Eventually.of_forall fun σ => by simpa using hXb p σ))
   change ∑ p, ((∫ σ, skVectorPairFeature ξ (N + 1) p σ ^ 2 ∂G) -
       (∫ σ, skVectorPairFeature ξ (N + 1) p σ ∂G) ^ 2) = _
   simp only [hvar]

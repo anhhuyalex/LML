@@ -135,7 +135,7 @@ theorem tendstoInMeasure_gaussianSq_weighted_average
             refine Finset.sum_congr rfl fun j _ => by ring
           rw [this]
         rw [hsec, ← Measure.map_apply hrestr hT, map_infinitePi_real_eq_gaussianReadoutMeasure]
-        refine (chebyshev_centeredSquare_weighted n hn (y n w) hε).trans ?_
+        refine (chebyshev_centeredSquare_weighted n (y n w) hε).trans ?_
         refine ENNReal.ofReal_le_ofReal ?_
         have hMw : Mn n w ≤ c₂ + 1 := not_lt.1 hw
         have hsum : ∑ j : Fin n, y n w j ^ 2 = n * Mn n w := by

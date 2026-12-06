@@ -49,6 +49,19 @@ theorem neZero_measure_pi {α J : Type*} [MeasurableSpace α] [Fintype J] (μ : 
     obtain ⟨i, -, hi⟩ := this
     exact (NeZero.ne μ) (Measure.measure_univ_eq_zero.mp hi)⟩
 
+/-- A finite product of measures each of which is zero or a probability measure is zero or a
+probability measure. Every tilted measure `μ.tilted E` is of this kind, so its replica products
+are too, with no normalization hypothesis on `E`. -/
+instance isZeroOrProbabilityMeasure_pi {J : Type*} [Fintype J] {β : J → Type*}
+    [∀ j, MeasurableSpace (β j)] (ν : ∀ j, Measure (β j)) [∀ j, IsZeroOrProbabilityMeasure (ν j)] :
+    IsZeroOrProbabilityMeasure (Measure.pi ν) := by
+  rw [isZeroOrProbabilityMeasure_iff, Measure.pi_univ]
+  by_cases h : ∃ j, ν j Set.univ = 0
+  · obtain ⟨j, hj⟩ := h
+    exact Or.inl (Finset.prod_eq_zero (Finset.mem_univ j) hj)
+  · refine Or.inr (Finset.prod_eq_one fun j _ => ?_)
+    exact (IsZeroOrProbabilityMeasure.measure_univ (μ := ν j)).resolve_left fun hj => h ⟨j, hj⟩
+
 omit [IsFiniteMeasure μ] in
 /-- The partition function of a product of replicas is the product of partition functions. -/
 theorem integral_pi_exp_sum [SigmaFinite μ] (E : α → ℝ) :
@@ -826,57 +839,67 @@ variable {Ω : Type*} [MeasurableSpace Ω]
 
 /-- A uniformly norm-bounded, jointly strongly measurable replica observable valued in a real
 normed space has an integrable Gibbs average in the environment. Its dependence on the
-environment may be shared with the energy. -/
+environment may be shared with the energy. No normalization of the Gibbs measures is needed:
+`μ.tilted (E ω)` is always zero or a probability measure, so each average has norm at most `|M|`. -/
 theorem integrable_integral_pi_tilted_of_norm_le {E : Ω → α → ℝ}
-    (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    (hE : Measurable fun p : Ω × α => E p.1 p.2) {P : Measure Ω} [IsFiniteMeasure P]
     {G : Ω → (ι → α) → V} (hG : StronglyMeasurable fun p : Ω × (ι → α) => G p.1 p.2)
     {M : ℝ} (hGb : ∀ ω σ, ‖G ω σ‖ ≤ M) :
     Integrable (fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P := by
-  refine (integrable_const M).mono'
+  refine (integrable_const |M|).mono'
     (stronglyMeasurable_integral_pi_tilted hE hG).aestronglyMeasurable
     (Filter.Eventually.of_forall fun ω => ?_)
-  have := hprob ω
-  simpa using norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : ι => μ.tilted (E ω))
+  have h := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : ι => μ.tilted (E ω))
     (f := G ω) (C := M) (Filter.Eventually.of_forall fun σ => hGb ω σ)
+  have h1 : (Measure.pi fun _ : ι => μ.tilted (E ω)).real Set.univ ≤ 1 := measureReal_le_one
+  have h0 : 0 ≤ (Measure.pi fun _ : ι => μ.tilted (E ω)).real Set.univ := measureReal_nonneg
+  calc _ ≤ M * (Measure.pi fun _ : ι => μ.tilted (E ω)).real Set.univ := h
+    _ ≤ |M| * (Measure.pi fun _ : ι => μ.tilted (E ω)).real Set.univ :=
+        mul_le_mul_of_nonneg_right (le_abs_self M) h0
+    _ ≤ |M| := mul_le_of_le_one_right (abs_nonneg M) h1
 
 /-- A uniformly bounded, jointly measurable replica observable has an integrable Gibbs average
-in the environment. Its dependence on the environment may be shared with the energy. See
-`integrable_integral_pi_tilted_of_norm_le` for observables valued in a normed space. -/
+in the environment. Its dependence on the environment may be shared with the energy. The
+normalization hypothesis `_hprob` is not used (see `integrable_integral_pi_tilted_of_norm_le`,
+which also allows observables valued in a normed space); it is kept so that the existing callers
+compile unchanged. -/
 theorem integrable_integral_pi_tilted {E : Ω → α → ℝ}
     (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    (_hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
     {G : Ω → (ι → α) → ℝ} (hG : Measurable fun p : Ω × (ι → α) => G p.1 p.2)
     {M : ℝ} (hGb : ∀ ω σ, |G ω σ| ≤ M) :
     Integrable (fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P :=
-  integrable_integral_pi_tilted_of_norm_le hE hprob hG.stronglyMeasurable hGb
+  integrable_integral_pi_tilted_of_norm_le hE hG.stronglyMeasurable hGb
 
 /-- An essential bound on the replica sections gives both section integrability and
-integrability of the absolute section moment over the environment. -/
+integrability of the absolute section moment over the environment. No normalization of the Gibbs
+measures is needed: `μ.tilted (E ω)` is always zero or a probability measure. -/
 theorem integrable_pi_tilted_and_integrable_integral_abs_of_ae_abs_le
     {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
     {P : Measure Ω} [IsFiniteMeasure P]
-    (hprob : ∀ᵐ ω ∂P, IsProbabilityMeasure (μ.tilted (E ω)))
     {G : Ω → (ι → α) → ℝ} (hG : Measurable fun p : Ω × (ι → α) => G p.1 p.2)
     {M : ℝ}
     (hGb : ∀ᵐ ω ∂P, ∀ᵐ a ∂(Measure.pi fun _ : ι => μ.tilted (E ω)), |G ω a| ≤ M) :
     (∀ᵐ ω ∂P, Integrable (G ω) (Measure.pi fun _ : ι => μ.tilted (E ω))) ∧
       Integrable (fun ω => ∫ a, |G ω a| ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P := by
   constructor
-  · filter_upwards [hprob, hGb] with ω hω hb
-    have := hω
+  · filter_upwards [hGb] with ω hb
     exact Integrable.of_bound
       (hG.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable M
       (by simpa only [Real.norm_eq_abs] using hb)
   · have hm : Measurable fun p : Ω × (ι → α) => |G p.1 p.2| := by
       simpa only [Real.norm_eq_abs] using hG.norm
-    refine (integrable_const M).mono'
+    refine (integrable_const |M|).mono'
       (measurable_integral_pi_tilted hE hm).aestronglyMeasurable ?_
-    filter_upwards [hprob, hGb] with ω hω hb
-    have := hω
-    simpa only [probReal_univ, mul_one] using
-      norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : ι => μ.tilted (E ω))
-        (f := fun a => |G ω a|) (by simpa only [Real.norm_eq_abs, abs_abs] using hb)
+    filter_upwards [hGb] with ω hb
+    have h := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : ι => μ.tilted (E ω))
+      (f := fun a => |G ω a|) (C := M) (by simpa only [Real.norm_eq_abs, abs_abs] using hb)
+    have h1 : (Measure.pi fun _ : ι => μ.tilted (E ω)).real Set.univ ≤ 1 := measureReal_le_one
+    have h0 : 0 ≤ (Measure.pi fun _ : ι => μ.tilted (E ω)).real Set.univ := measureReal_nonneg
+    calc _ ≤ M * (Measure.pi fun _ : ι => μ.tilted (E ω)).real Set.univ := h
+      _ ≤ |M| * (Measure.pi fun _ : ι => μ.tilted (E ω)).real Set.univ :=
+          mul_le_mul_of_nonneg_right (le_abs_self M) h0
+      _ ≤ |M| := mul_le_of_le_one_right (abs_nonneg M) h1
 
 omit [IsFiniteMeasure μ] in
 /-- A uniform norm bound on a function of the disorder and replicas, valued in a real normed

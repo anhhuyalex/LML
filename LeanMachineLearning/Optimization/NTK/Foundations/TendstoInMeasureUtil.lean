@@ -163,17 +163,15 @@ theorem tendstoInMeasure_congr_on_good {f g : ℕ → Ω → ℝ} {c : ℝ} {goo
         exact hω (hfg n ω (by simpa using h))) hf
 
 /-- **Reverse transport along `fst`.** If `F n ∘ fst → c` in measure on a product with a probability
-measure, then `F n → c` in measure on the first factor. -/
+measure, then `F n → c` in measure on the first factor. No measurability of `F n` is needed
+(`Measure.prod_prod` holds for arbitrary rectangles). -/
 theorem tendstoInMeasure_of_comp_fst {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure ν] {F : ℕ → α → ℝ} {c : ℝ}
-    (hF : ∀ n, Measurable (F n))
     (h : TendstoInMeasure (μ.prod ν) (fun n (q : α × β) => F n q.1) atTop (fun _ => c)) :
     TendstoInMeasure μ F atTop (fun _ => c) := by
   rw [tendstoInMeasure_iff_dist] at h ⊢
   intro ε hε
   refine (h ε hε).congr fun n => ?_
-  have hS : MeasurableSet {a : α | ε ≤ dist (F n a) c} :=
-    measurableSet_le measurable_const ((hF n).dist measurable_const)
   have : {q : α × β | ε ≤ dist (F n q.1) c} = {a : α | ε ≤ dist (F n a) c} ×ˢ Set.univ := by
     ext q; simp
   rw [this, Measure.prod_prod, measure_univ, mul_one]
@@ -186,18 +184,25 @@ section squeeze
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- If `b n → 0` in measure then `∫ min 1 (b n) → 0` (bounded convergence for the truncation). -/
-theorem tendsto_lintegral_min_one_ofReal [IsProbabilityMeasure μ] {b : ℕ → Ω → ℝ}
+theorem tendsto_lintegral_min_one_ofReal [IsFiniteMeasure μ] {b : ℕ → Ω → ℝ}
     (hb : TendstoInMeasure μ b atTop (fun _ => 0)) :
     Tendsto (fun n => ∫⁻ ω, min 1 (ENNReal.ofReal (b n ω)) ∂μ) atTop (nhds 0) := by
   rw [tendstoInMeasure_iff_dist] at hb
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_
-  obtain ⟨δ, hδ0, hδ⟩ : ∃ δ : ℝ, 0 < δ ∧ ENNReal.ofReal δ + ENNReal.ofReal δ ≤ ε := by
+  obtain ⟨δ, hδ0, hδ⟩ : ∃ δ : ℝ, 0 < δ ∧
+      ENNReal.ofReal δ + ENNReal.ofReal δ * μ Set.univ ≤ ε := by
     by_cases htop : ε = ⊤
     · exact ⟨1, one_pos, by simp [htop]⟩
-    · refine ⟨ε.toReal / 2, by have := ENNReal.toReal_pos hε.ne' htop; positivity, ?_⟩
-      rw [← ENNReal.ofReal_add (by have := ENNReal.toReal_nonneg (a := ε); positivity)
-        (by have := ENNReal.toReal_nonneg (a := ε); positivity)]
-      rw [show ε.toReal / 2 + ε.toReal / 2 = ε.toReal by ring, ENNReal.ofReal_toReal htop]
+    · obtain ⟨M, hM, hμ⟩ : ∃ M : ℝ, 0 ≤ M ∧ μ Set.univ = ENNReal.ofReal M :=
+        ⟨_, ENNReal.toReal_nonneg, (ENNReal.ofReal_toReal (measure_ne_top μ Set.univ)).symm⟩
+      have hε' : 0 < ε.toReal := ENNReal.toReal_pos hε.ne' htop
+      refine ⟨ε.toReal / (2 * (M + 1)), by positivity, ?_⟩
+      rw [hμ, ← ENNReal.ofReal_mul (by positivity),
+        ← ENNReal.ofReal_add (by positivity) (by positivity)]
+      refine (ENNReal.ofReal_le_ofReal ?_).trans (ENNReal.ofReal_toReal htop).le
+      have : ε.toReal / (2 * (M + 1)) + ε.toReal / (2 * (M + 1)) * M = ε.toReal / 2 := by
+        field_simp; ring
+      linarith
   have hev : ∀ᶠ n in atTop, μ {ω | δ ≤ dist (b n ω) 0} ≤ ENNReal.ofReal δ := by
     have := (hb δ hδ0)
     exact (this.eventually (ge_mem_nhds (ENNReal.ofReal_pos.2 hδ0)))
@@ -215,15 +220,17 @@ theorem tendsto_lintegral_min_one_ofReal [IsProbabilityMeasure μ] {b : ℕ → 
           simp only [Set.indicator_of_notMem (show ω ∉ {ω | δ ≤ dist (b n ω) 0} from h),
             zero_add]
           exact (min_le_right _ _).trans (ENNReal.ofReal_le_ofReal h')
-    _ = ∫⁻ ω, {ω | δ ≤ dist (b n ω) 0}.indicator (1 : Ω → ℝ≥0∞) ω ∂μ + ENNReal.ofReal δ := by
-        rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
-    _ ≤ μ {ω | δ ≤ dist (b n ω) 0} + ENNReal.ofReal δ := by
+    _ = ∫⁻ ω, {ω | δ ≤ dist (b n ω) 0}.indicator (1 : Ω → ℝ≥0∞) ω ∂μ +
+          ENNReal.ofReal δ * μ Set.univ := by
+        rw [lintegral_add_right _ measurable_const, lintegral_const]
+    _ ≤ μ {ω | δ ≤ dist (b n ω) 0} + ENNReal.ofReal δ * μ Set.univ := by
         gcongr; exact lintegral_indicator_one_le _
-    _ ≤ ε := (add_le_add_left hn _).trans hδ
+    _ ≤ ENNReal.ofReal δ + ENNReal.ofReal δ * μ Set.univ := by gcongr
+    _ ≤ ε := hδ
 
 /-- **Chebyshev squeeze.** If `μ (E n) ≤ ∫ min 1 (b n)` and `b n → 0` in measure then
 `μ (E n) → 0`. -/
-theorem tendsto_measure_of_le_lintegral_min_one [IsProbabilityMeasure μ] {E : ℕ → Set Ω}
+theorem tendsto_measure_of_le_lintegral_min_one [IsFiniteMeasure μ] {E : ℕ → Set Ω}
     {b : ℕ → Ω → ℝ} (hE : ∀ᶠ n in atTop, μ (E n) ≤ ∫⁻ ω, min 1 (ENNReal.ofReal (b n ω)) ∂μ)
     (hb : TendstoInMeasure μ b atTop (fun _ => 0)) :
     Tendsto (fun n => μ (E n)) atTop (nhds 0) :=

@@ -91,6 +91,7 @@ $g' \in L^1([0,1])$.  Then for all $x \in [0,1]$,
 \[
   g(x) \;=\; \int_0^1 \mathbf{1}[x \ge b]\, g'(b)\; db.
 \]
+In Lean it suffices that $g$ is continuous on $[0,1]$ with derivative $g'$ on $(0,1)$.
 \end{proposition}
 
 \begin{proof}
@@ -227,6 +228,8 @@ Then
   \;\le\; \frac{\mathbb{E}[\|V\|^2]}{k}
   \;\le\; \frac{\sup_{U \in S} \|U\|^2}{k}.
 \]
+In Lean the hypotheses are square integrability of $V$ and the $V_i$, independence, and equality
+of laws; the equal means $\mathbb{E}[V_i] = X$ are derived from equality of laws.
 \end{lemma}
 
 \begin{proof}
@@ -267,7 +270,7 @@ achieves the bound. (Probabilistic method.)
 Let $\mu$ be a nonzero signed measure on $S \subseteq \mathbb{R}^p$ with Jordan
 decomposition $\mu = \mu_+ - \mu_-$ and total mass
 $\|\mu\|_1 = \mu_+(\mathbb{R}^p) + \mu_-(\mathbb{R}^p)$.
-Let $P$ be a probability measure on inputs $x$, and write
+Let $P$ be a probability measure on inputs $x$ (in Lean any finite measure $P$ works), and write
 \[
   g(x) \;:=\; \int_{\mathbb{R}^p} g(x; w)\; d\mu(w).
 \]

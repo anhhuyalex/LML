@@ -449,7 +449,7 @@ spin types, \texttt{tendsto\_inv\_card\_mul\_log\_sum\_exp\_sq\_add}). Subtract 
 
 \begin{proposition}[Derivative of the free entropy in the field; (1.10)]\label{prop:inference-zk:cw-field-derivative}
   \lean{SpinGlasses.hasDerivAt_log_sum_exp_path,
-        SpinGlasses.convexOn_log_sum_exp_add_mul,
+        convexOn_log_sum_exp_add_mul,
         hasDerivAt_log_sum_exp_add_mul}
   \leanok
   \uses{lem:inference-zk:cw-boltzmann, thm:sg:deriv}
@@ -483,6 +483,7 @@ an integral against \texttt{Measure.count.tilted}).
 \zksource{Chapter 1, Section~1.2.1, ``a fundamental theorem on the limit of a sequence of convex functions''}
 Let $\psi_i$ be convex on an open interval $(a,b)$ and differentiable at $x\in(a,b)$, converging pointwise on $(a,b)$ to
 $\psi$ along any filter on the index. If $\psi$ is differentiable at $x$, then $\psi_i'(x)\to\psi'(x)$.
+In Lean convexity and differentiability of $\psi_i$ are only assumed for eventually all $i$ along the filter.
 \end{lemma}
 \begin{proof}
   \leanok

@@ -82,14 +82,6 @@ theorem hasDerivAt_integral_cavity_conditional (N n : ℕ) (β q : ℝ)
       (q - (N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
           fun i : Fin N => (b i.castSucc : ℝ)))
-  have hXm : ∀ a, Measurable (X a) := by
-    intro a
-    dsimp [X]
-    fun_prop
-  have hYm : ∀ a, Measurable (Y a) := by
-    intro a
-    dsimp [Y]
-    fun_prop
   have hU : ∀ a b, U a b =
       ∫ ω, Y a ω * Y b ω
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) -
@@ -102,7 +94,7 @@ theorem hasDerivAt_integral_cavity_conditional (N n : ℕ) (β q : ℝ)
     funext ω s
     cases s <;> rfl
   have h := hasDerivAt_integral_replica_trig (R := Fin n)
-    hXm hYm hXY
+    hXY
     (integral_sk_cavity_edge_field_eq_zero N β)
     (integral_sk_cavity_scalar_field_eq_zero N β q)
     (integral_sk_cavity_edge_mul_scalar_eq_zero N β q)

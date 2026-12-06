@@ -86,15 +86,23 @@ theorem map_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) (u : Fin (q + 1) �
     rw [Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
   rw [h2, hUe]
 
-/-- A Gaussian vector in dimension `n ≥ 1` is almost surely nonzero. -/
-theorem ae_dotProduct_self_ne_zero_pi_gaussianReal {n : ℕ} (hn : 0 < n) :
-    ∀ᵐ g ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1), g ⬝ᵥ g ≠ 0 := by
+/-- A random vector with i.i.d. coordinates of a law `ν` without an atom at `0`, indexed by a
+nonempty finite type, is almost surely nonzero. -/
+theorem ae_dotProduct_self_ne_zero_pi {ι : Type*} [Fintype ι] [Nonempty ι] (ν : Measure ℝ)
+    [SigmaFinite ν] (hν : ν {0} = 0) :
+    ∀ᵐ g ∂(Measure.pi fun _ : ι => ν), g ⬝ᵥ g ≠ 0 := by
   rw [ae_iff]
-  have : {g : Fin n → ℝ | ¬ g ⬝ᵥ g ≠ 0} = Set.univ.pi fun _ => {0} := by
+  have : {g : ι → ℝ | ¬ g ⬝ᵥ g ≠ 0} = Set.univ.pi fun _ => {0} := by
     ext g; simp [dotProduct_self_eq_zero, funext_iff]
   rw [this, Measure.pi_pi]
-  exact Finset.prod_eq_zero (Finset.mem_univ (⟨0, hn⟩ : Fin n))
-    ((gaussianReal_absolutelyContinuous 0 one_ne_zero) (by simp))
+  exact Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary ι)) hν
+
+/-- A Gaussian vector (any mean, nonzero variance) indexed by a nonempty finite type is almost
+surely nonzero. -/
+theorem ae_dotProduct_self_ne_zero_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty ι]
+    {μ : ℝ} {v : NNReal} (hv : v ≠ 0) :
+    ∀ᵐ g ∂(Measure.pi fun _ : ι => gaussianReal μ v), g ⬝ᵥ g ≠ 0 :=
+  ae_dotProduct_self_ne_zero_pi _ ((gaussianReal_absolutelyContinuous μ hv) (by simp))
 
 /-- **The Rayleigh quotient of the Gram matrix against a Gaussian vector is exactly `χ²`.**
 For `W` a `p × (q+1)` Gaussian matrix and an independent Gaussian vector `z ∈ ℝ^(q+1)`,
@@ -120,7 +128,7 @@ theorem map_dotProduct_div_quadForm_inv_gram {p q : ℕ} (hqp : q + 1 ≤ p) :
     (Measurable.dotProduct measurable_snd measurable_snd).div
       (Measurable.dotProduct measurable_snd (measurable_mulVec hH measurable_snd))
   refine map_prod_eq_of_ae _ _ _ hF _ ?_
-  filter_upwards [ae_dotProduct_self_ne_zero_pi_gaussianReal (Nat.succ_pos q)] with z hz
+  filter_upwards [ae_dotProduct_self_ne_zero_pi_gaussianReal one_ne_zero] with z hz
   have hpos : 0 < z ⬝ᵥ z := lt_of_le_of_ne (by
     rw [← star_trivial z]; exact dotProduct_star_self_nonneg z) (Ne.symm hz)
   set s : ℝ := Real.sqrt (z ⬝ᵥ z) with hs
@@ -343,20 +351,21 @@ theorem fitError_eq_quadForm {m n : Type*} [Fintype m] [Fintype n] [DecidableEq 
   rw [← Matrix.dotProduct_transpose_mulVec, Matrix.mulVec_mulVec, hRiT, ← Matrix.mulVec_mulVec]
 
 /-- Measurability of the sandwich events for the fit error `‖(Gᵀ G)⁻¹ Gᵀ ζ‖²`. -/
-theorem measurableSet_not_le_le_fitError {m n : ℕ} (c₁ c₂ : ℝ) :
-    MeasurableSet {x : (Fin m → Fin n → ℝ) × (Fin m → ℝ) |
+theorem measurableSet_not_le_le_fitError {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    (c₁ c₂ : ℝ) :
+    MeasurableSet {x : (m → n → ℝ) × (m → ℝ) |
       ¬ (c₁ ≤ ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) ⬝ᵥ
                 ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) ∧
         ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) ⬝ᵥ
                 ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) ≤ c₂)} := by
-  have hW : Measurable fun x : (Fin m → Fin n → ℝ) × (Fin m → ℝ) =>
-      (Matrix.of x.1 : Matrix (Fin m) (Fin n) ℝ) :=
+  have hW : Measurable fun x : (m → n → ℝ) × (m → ℝ) =>
+      (Matrix.of x.1 : Matrix m n ℝ) :=
     Measurable.of_eval_matrix _ fun i k =>
       (measurable_pi_apply k).comp ((measurable_pi_apply i).comp measurable_fst)
-  have hH : Measurable fun x : (Fin m → Fin n → ℝ) × (Fin m → ℝ) =>
+  have hH : Measurable fun x : (m → n → ℝ) × (m → ℝ) =>
       ((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ :=
     measurable_matrix_nonsing_inv.comp (measurable_matrix_mul (measurable_matrix_transpose hW) hW)
-  have hM : Measurable fun x : (Fin m → Fin n → ℝ) × (Fin m → ℝ) =>
+  have hM : Measurable fun x : (m → n → ℝ) × (m → ℝ) =>
       ((((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹ * (Matrix.of x.1)ᵀ) *ᵥ x.2) :=
     measurable_mulVec (measurable_matrix_mul hH (measurable_matrix_transpose hW)) measurable_snd
   have hT := Measurable.dotProduct hM hM

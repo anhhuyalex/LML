@@ -43,11 +43,11 @@ open scoped Matrix
 `R` symmetric invertible, `R⁻¹ R⁻¹ = (X Xᵀ)⁻¹`, and for every `V` the inverse Gram matrix of
 `Z = X Vᵀ` factors as `(Z Zᵀ)⁻¹ = R⁻¹ ((V Q)ᵀ (V Q))⁻¹ R⁻¹`: only the Gaussian `G = V Q` is
 random. -/
-theorem exists_frame_inv_gram_sampleDesign {m n n₀ : ℕ} (X : Matrix (Fin m) (Fin n₀) ℝ)
-    (hX : IsUnit (X * Xᵀ).det) :
-    ∃ (Q : Matrix (Fin n₀) (Fin m) ℝ) (R : Matrix (Fin m) (Fin m) ℝ), Qᵀ * Q = 1 ∧
+theorem exists_frame_inv_gram_sampleDesign {m n n₀ : Type*} [Fintype m] [Fintype n] [Fintype n₀]
+    [DecidableEq m] (X : Matrix m n₀ ℝ) (hX : IsUnit (X * Xᵀ).det) :
+    ∃ (Q : Matrix n₀ m ℝ) (R : Matrix m m ℝ), Qᵀ * Q = 1 ∧
       IsUnit R.det ∧ Rᵀ = R ∧ R⁻¹ * R⁻¹ = (X * Xᵀ)⁻¹ ∧
-      ∀ V : Matrix (Fin n) (Fin n₀) ℝ, ((X * Vᵀ) * (X * Vᵀ)ᵀ)⁻¹ =
+      ∀ V : Matrix n n₀ ℝ, ((X * Vᵀ) * (X * Vᵀ)ᵀ)⁻¹ =
         R⁻¹ * ((V * Q)ᵀ * (V * Q))⁻¹ * R⁻¹ := by
   obtain ⟨Q, R, hQ, hR, hRT, hΦ⟩ := exists_orthonormal_factor Xᵀ (by simpa using hX)
   have hXQR : X = R * Qᵀ := by
@@ -79,7 +79,7 @@ theorem measure_sampleTrace_mem_le {m n n₀ : ℕ} (hm : 0 < m) (hmn : m ≤ n)
             ((X * Xᵀ)⁻¹).trace / (((n - m + 1 : ℕ) : ℝ) * (1 - η)))} ≤
       ENNReal.ofReal ((m : ℝ) * (60 / (η ^ 4 * ((n - m + 1 : ℕ) : ℝ) ^ 2))) := by
   obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-  obtain ⟨Q, R, hQ, hR, hRT, hRR, hZ⟩ := exists_frame_inv_gram_sampleDesign (n := n) X hX
+  obtain ⟨Q, R, hQ, hR, hRT, hRR, hZ⟩ := exists_frame_inv_gram_sampleDesign (n := Fin n) X hX
   have hRinvT : (R⁻¹)ᵀ = R⁻¹ := by rw [Matrix.transpose_nonsing_inv, hRT]
   have hCpsd : (R⁻¹ * R⁻¹).PosSemidef := by
     have := Matrix.posSemidef_conjTranspose_mul_self R⁻¹
@@ -116,7 +116,7 @@ theorem measure_sampleQuad_mem_le {m n n₀ : ℕ} (hm : 0 < m) (hmn : m ≤ n)
             (a ⬝ᵥ (((X * Xᵀ)⁻¹) *ᵥ a)) / (((n - m + 1 : ℕ) : ℝ) * (1 - η)))} ≤
       ENNReal.ofReal (60 / (η ^ 4 * ((n - m + 1 : ℕ) : ℝ) ^ 2)) := by
   obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-  obtain ⟨Q, R, hQ, hR, hRT, hRR, hZ⟩ := exists_frame_inv_gram_sampleDesign (n := n) X hX
+  obtain ⟨Q, R, hQ, hR, hRT, hRR, hZ⟩ := exists_frame_inv_gram_sampleDesign (n := Fin n) X hX
   have hRinvT : (R⁻¹)ᵀ = R⁻¹ := by rw [Matrix.transpose_nonsing_inv, hRT]
   have hmn' : q + 1 ≤ n := hmn
   have h := measure_quadForm_inv_gram_fixed_mem_le hmn' (R⁻¹ *ᵥ a) hη hη1

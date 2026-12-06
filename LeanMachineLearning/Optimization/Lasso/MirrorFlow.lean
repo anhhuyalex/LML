@@ -1196,24 +1196,6 @@ private lemma entropyBregmanTerm_eq_zero_iff {a b : ℝ} (ha : 0 ≤ a) (hb : 0 
     exact div_self hb.ne'
 
 /--
-The entropy Bregman divergence is nonnegative as soon as the base point `y` is (coordinatewise)
-positive; the first argument `x` need only be nonnegative.
-
-This is the natural generality for `entropyBregman`: along the positive-DLN trajectory the
-reference point `y = x^ε(0)` is always positive, but points being compared against it (e.g.
-arbitrary feasible points of a Bregman projection) may have zero coordinates, handled via the
-`docs/Lasso.md` continuity convention `0 log 0 = 0`.
--/
-lemma entropyBregman_nonneg_of_nonneg
-    (x y : EuclideanSpace ℝ ι) (hx : Nonnegative x) (hy : Positive y) :
-    0 ≤ entropyBregman x y := by
-  dsimp [entropyBregman]
-  apply mul_nonneg (by norm_num)
-  apply Finset.sum_nonneg
-  intro i _
-  exact entropyBregmanTerm_nonneg (hx i) (hy i)
-
-/--
 The Bregman divergence associated with the entropy mirror map is nonnegative.
 
 Informal proof reference: `docs/Lasso.md`, Section 4.2 after Eq. (4.2).
@@ -1222,11 +1204,19 @@ of relative entropy. Concretely, coordinate `i` contributes
 `x_i log(x_i/y_i) - x_i + y_i = y_i * klFun(x_i/y_i) ≥ 0`, where `klFun t = t log t + 1 - t`
 is Mathlib's Kullback--Leibler generator, nonnegative on `[0,∞)` by strict convexity
 (`InformationTheory.klFun_nonneg`).
+
+The first argument `x` need only be nonnegative (with the `docs/Lasso.md` convention
+`0 log 0 = 0`); only the base point `y` must be positive. This is needed when `x` ranges over a
+nonnegative feasible set, as in a Bregman projection.
 -/
 theorem entropyBregman_nonnegative
-    (x y : EuclideanSpace ℝ ι) (hx : Positive x) (hy : Positive y) :
-    0 ≤ entropyBregman x y :=
-  entropyBregman_nonneg_of_nonneg x y (fun i => (hx i).le) hy
+    (x y : EuclideanSpace ℝ ι) (hx : Nonnegative x) (hy : Positive y) :
+    0 ≤ entropyBregman x y := by
+  dsimp [entropyBregman]
+  apply mul_nonneg (by norm_num)
+  apply Finset.sum_nonneg
+  intro i _
+  exact entropyBregmanTerm_nonneg (hx i) (hy i)
 
 /--
 The entropy Bregman divergence vanishes at `(x, y)` (with `x` nonnegative and `y` positive)
@@ -1401,16 +1391,17 @@ Coordinatewise three-point identity for the (unnormalized) entropy Bregman term
 `∇h(a) = (1/4) log a` (the `1/4` is applied later, in `entropyBregman_three_point`).
 The `z = 0` case is handled separately since `Real.log (0/y)` does not literally split as
 `Real.log 0 - Real.log y` in Lean, but the `0 *` factor makes the term vanish regardless.
+The identity holds for every real `z` and all nonzero `x, y`; no sign condition is needed.
 -/
 private lemma bregmanThreePointTerm
-    {x y z : ℝ} (hx : 0 < x) (hy : 0 < y) (hz : 0 ≤ z) :
+    {x y z : ℝ} (hx : x ≠ 0) (hy : y ≠ 0) :
     (z * Real.log (z / y) - z + y) - (x * Real.log (x / y) - x + y) -
         (z * Real.log (z / x) - z + x) =
       (Real.log x - Real.log y) * (z - x) := by
-  rcases hz.eq_or_lt with hz0 | hz0
-  · simp [← hz0, Real.log_div hx.ne' hy.ne']
+  rcases eq_or_ne z 0 with hz0 | hz0
+  · simp [hz0, Real.log_div hx hy]
     ring
-  · rw [Real.log_div hz0.ne' hy.ne', Real.log_div hx.ne' hy.ne', Real.log_div hz0.ne' hx.ne']
+  · rw [Real.log_div hz0 hy, Real.log_div hx hy, Real.log_div hz0 hx]
     ring
 
 omit [Fintype ι] in
@@ -1446,7 +1437,7 @@ divergences (see e.g. Bregman 1967 or Chen–Teboulle 1993, "Convergence Analysi
 Minimization Algorithms Using Bregman Functions"), specialized to the entropy mirror map.
 -/
 private lemma entropyBregman_three_point
-    (x y z : EuclideanSpace ℝ ι) (hx : Positive x) (hy : Positive y) (hz : Nonnegative z) :
+    (x y z : EuclideanSpace ℝ ι) (hx : Positive x) (hy : Positive y) :
     entropyBregman z y - entropyBregman x y - entropyBregman z x =
       inner ℝ (entropyMirrorGradient x - entropyMirrorGradient y) (z - x) := by
   rw [inner_entropyMirrorGradient_sub]
@@ -1455,7 +1446,7 @@ private lemma entropyBregman_three_point
   rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro i _
-  have h := bregmanThreePointTerm (hx i) (hy i) (hz i)
+  have h := bregmanThreePointTerm (hx i).ne' (hy i).ne' (z := z i)
   change (1 / 4 : ℝ) * (z i * Real.log (z i / y i) - z i + y i) -
       (1 / 4 : ℝ) * (x i * Real.log (x i / y i) - x i + y i) -
       (1 / 4 : ℝ) * (z i * Real.log (z i / x i) - z i + x i) =
@@ -1474,8 +1465,10 @@ condition for the DLN trajectory. Strict convexity gives uniqueness.
 
 Note on hypotheses: `docs/Lasso.md` proves this lemma only for `λ = 0` (see the discussion
 preceding Lemma 4.3 in Section 4.3, "We now assume that we are in this case"), so this
-theorem fixes `lambda = 0` via `ProblemData M r 0` rather than taking a free `lambda`
-(matching `pos_trajectory_matVec_uniform_bound`, the Lean statement of Lemma 4.3). The
+theorem fixes `lambda = 0` rather than taking a free `lambda` (matching
+`pos_trajectory_matVec_uniform_bound`, the Lean statement of Lemma 4.3). Of the standing
+assumptions only the symmetry of `M` and `r ∈ Span M` are used; positive semidefiniteness is not
+needed. The
 uniqueness clause also requires `y` to lie in the feasible set: `IsMinOn f s y` alone only
 says `f y ≤ f x` for `x ∈ s` and does not imply `y ∈ s` (e.g. `y = posEffectiveParameter u 0`
 trivially satisfies `IsMinOn` since `entropyBregman` is everywhere nonnegative and vanishes
@@ -1484,7 +1477,7 @@ there), so without a membership hypothesis the uniqueness claim would be false.
 theorem bregman_projection_characterization
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (ε : ℝ)
     (α : EuclideanSpace ℝ ι) (u : ℝ → EuclideanSpace ℝ ι)
-    (hdata : ProblemData M r 0)
+    (hM : M.IsSymm) (hr : InMatrixSpan M r)
     (hu : posDlnGradientFlow M r 0 ε α u)
     (hε : 0 < ε) (hα : NonzeroCoordinates α)
     (t : ℝ) :
@@ -1499,7 +1492,6 @@ theorem bregman_projection_characterization
           {x | Nonnegative x ∧ matVec M x = matVec M (posEffectiveParameter u t)}
           y →
         y = posEffectiveParameter u t := by
-  have hM : M.IsSymm := hdata.psd.symm
   have hu_pos : ∀ t i, posEffectiveParameter u t i ≠ 0 :=
     posEffectiveParameter_ne_zero M r 0 ε α u hu hε hα hM
   have hx_nonneg : Nonnegative (posEffectiveParameter u t) := posEffectiveParameter_nonnegative u t
@@ -1509,7 +1501,7 @@ theorem bregman_projection_characterization
   have hy0_pos : Positive (posEffectiveParameter u 0) :=
     fun i => lt_of_le_of_ne (hy0_nonneg i) (Ne.symm (hu_pos 0 i))
   obtain ⟨w, hw⟩ :=
-    entropyMirrorGradient_sub_mem_span M r ε α u hu hu_pos hM hdata.r_mem_span t
+    entropyMirrorGradient_sub_mem_span M r ε α u hu hu_pos hM hr t
   have hcross : ∀ z : EuclideanSpace ℝ ι, matVec M z = matVec M (posEffectiveParameter u t) →
       inner ℝ (entropyMirrorGradient (posEffectiveParameter u t) -
         entropyMirrorGradient (posEffectiveParameter u 0)) (z - posEffectiveParameter u t) = 0 := by
@@ -1523,10 +1515,10 @@ theorem bregman_projection_characterization
         entropyBregman z (posEffectiveParameter u 0) := by
     intro z hz_nonneg hz_eq
     have h3pt := entropyBregman_three_point (posEffectiveParameter u t) (posEffectiveParameter u 0)
-      z hx_pos hy0_pos hz_nonneg
+      z hx_pos hy0_pos
     rw [hcross z hz_eq] at h3pt
     have hnn : 0 ≤ entropyBregman z (posEffectiveParameter u t) :=
-      entropyBregman_nonneg_of_nonneg z (posEffectiveParameter u t) hz_nonneg hx_pos
+      entropyBregman_nonnegative z (posEffectiveParameter u t) hz_nonneg hx_pos
     linarith [h3pt, hnn]
   refine ⟨isMinOn_iff.mpr fun z hz => hmin z hz.1 hz.2, ?_⟩
   intro y hy_nonneg hy_eq hy_min
@@ -1540,7 +1532,7 @@ theorem bregman_projection_characterization
       entropyBregman (posEffectiveParameter u t) (posEffectiveParameter u 0) :=
     le_antisymm hxy hyx
   have h3pt := entropyBregman_three_point (posEffectiveParameter u t) (posEffectiveParameter u 0)
-    y hx_pos hy0_pos hy_nonneg
+    y hx_pos hy0_pos
   rw [hcross y hy_eq, heq] at h3pt
   have hzero : entropyBregman y (posEffectiveParameter u t) = 0 := by linarith [h3pt]
   exact (entropyBregman_eq_zero_iff y (posEffectiveParameter u t) hy_nonneg hx_pos).1 hzero
@@ -1873,7 +1865,7 @@ lemma norm_le_half_add_half_norm_sq {α : Type*} [SeminormedAddCommGroup α] (y 
 -- Uses ‖β‖ ≤ C₀ * ‖y‖ from Lemma 4.7.
 private lemma beta_norm_sq_and_linear_bound {ι : Type*} [Fintype ι]
     (β y : EuclideanSpace ℝ ι) (C₀ : ℝ)
-    (hones_nonneg : 0 ≤ ‖(ones : EuclideanSpace ℝ ι)‖) (hβ_norm : ‖β‖ ≤ C₀ * ‖y‖) :
+    (hβ_norm : ‖β‖ ≤ C₀ * ‖y‖) :
     ‖β‖ ^ 2 ≤ C₀ ^ 2 * ‖y‖ ^ 2 ∧
     (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ ≤
       (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ‖y‖) := by
@@ -1882,7 +1874,7 @@ private lemma beta_norm_sq_and_linear_bound {ι : Type*} [Fintype ι]
   have hβ_linear : 2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ ≤
       (2 * ‖(ones : EuclideanSpace ℝ ι)‖ * C₀ + C₀) * ‖y‖ := by
     have h_nonneg : 0 ≤ 2 * ‖(ones : EuclideanSpace ℝ ι)‖ := by positivity
-    nlinarith
+    nlinarith [norm_nonneg (ones : EuclideanSpace ℝ ι)]
   exact And.intro hβsq hβ_linear
 
 -- The universal constant C (defined in the main theorem) is positive.
@@ -1998,7 +1990,7 @@ theorem bregman_projection_fiber_norm_bound (M : Matrix ι ι ℝ) :
     le_of_mul_le_mul_left hxle_mul hpos
   -- now substitute the β bounds from Lemma 4.7
   obtain ⟨hβsq, hβ_linear⟩ :=
-    beta_norm_sq_and_linear_bound β y C₀ hones_nonneg hβ_norm
+    beta_norm_sq_and_linear_bound β y C₀ hβ_norm
   have hy_sq_bound : ‖y‖ ≤ (1 + ‖y‖ ^ 2) / 2 := norm_le_half_add_half_norm_sq y
   have h_intermediate : (Fintype.card ι : ℝ) + ‖β‖ ^ 2 +
       2 * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖β‖ + ‖β‖ + 1/2 ≤
@@ -2066,7 +2058,8 @@ theorem pos_trajectory_uniform_bound
     intro ε hε0 hεε₀ t ht
     have hε_breg : ε ≤ ε₀breg := hεε₀.trans (min_le_left _ _)
     have hε1 : ε ≤ 1 := hεε₀.trans (min_le_right _ _)
-    have hchar := bregman_projection_characterization M r ε α (u ε) hdata (hu ε hε0)
+    have hchar := bregman_projection_characterization M r ε α (u ε) hdata.psd.symm hdata.r_mem_span
+      (hu ε hε0)
       hε0 hα t
     have hzero_eq : posEffectiveParameter (u ε) 0 = ε • coordinateSquare α :=
       posEffectiveParameter_zero_eq_smul_coordinateSquare M r 0 ε α (u ε) (hu ε hε0) hε0.le

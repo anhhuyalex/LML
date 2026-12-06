@@ -34,9 +34,12 @@ theorem tendsto_log_natCast_div_natCast :
   exact (by simpa using this.comp tendsto_natCast_atTop_atTop :
     Tendsto ((fun x : ℝ => Real.log x / x) ∘ Nat.cast) atTop (𝓝 0))
 
-/-- `log (L √N) / N → 0` along the natural numbers, for a constant `L > 0`. -/
-theorem tendsto_log_mul_sqrt_natCast_div_natCast {L : ℝ} (hL : 0 < L) :
+/-- `log (L √N) / N → 0` along the natural numbers, for any constant `L` (for `L = 0` the
+sequence is `0`, since `Real.log 0 = 0`; a negative `L` acts as `|L|`). -/
+theorem tendsto_log_mul_sqrt_natCast_div_natCast (L : ℝ) :
     Tendsto (fun N : ℕ => Real.log (L * √(N : ℝ)) / N) atTop (𝓝 0) := by
+  rcases eq_or_ne L 0 with rfl | hL
+  · simp
   have hinv : Tendsto (fun N : ℕ => (1 : ℝ) / N) atTop (𝓝 0) := by
     simpa using tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ)
   have h := (hinv.const_mul (Real.log L)).add (tendsto_log_natCast_div_natCast.div_const 2)
@@ -44,7 +47,7 @@ theorem tendsto_log_mul_sqrt_natCast_div_natCast {L : ℝ} (hL : 0 < L) :
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  rw [Real.log_mul hL.ne' (Real.sqrt_pos.2 hNr).ne', Real.log_sqrt hNr.le]
+  rw [Real.log_mul hL (Real.sqrt_pos.2 hNr).ne', Real.log_sqrt hNr.le]
   field_simp
 
 /-- **Logarithmic sum limit.** See the module docstring. -/

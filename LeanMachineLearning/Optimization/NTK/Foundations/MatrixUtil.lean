@@ -122,7 +122,8 @@ theorem abs_dotProduct_le_vecMulVec_frobenius_norm {ι : Type*} [Fintype ι] (u 
 
 /-- A row of a matrix restricted to the first `n` columns has Euclidean norm at most the Frobenius
 norm of the matrix, and every entry is at most the Frobenius norm. -/
-lemma norm_row_castSucc_le {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (i : Fin (n + 1)) :
+lemma norm_row_castSucc_le {m : Type*} [Fintype m] {n : ℕ} (A : Matrix m (Fin (n + 1)) ℝ)
+    (i : m) :
     ‖(WithLp.toLp 2 (fun α : Fin n => A i (Fin.castSucc α)) : EuclideanSpace ℝ (Fin n))‖ ≤ ‖A‖ ∧
       |A i (Fin.last n)| ≤ ‖A‖ := by
   have hrow : ∑ j : Fin (n + 1), A i j ^ 2 ≤ ‖A‖ ^ 2 := by
@@ -144,24 +145,24 @@ lemma norm_row_castSucc_le {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ
 `Matrix.l2_opNorm_mulVec`, this is stated for the *Frobenius* norm, matching the norm instance
 used throughout the NTK Lipschitz-propagation machinery (kernel Lipschitz propagation in
 `NTK.Training.GradientFlow.KernelStability`). -/
-theorem mulVec_frobenius_norm_le {a b : ℕ} (M : Matrix (Fin a) (Fin b) ℝ)
-    (w : EuclideanSpace ℝ (Fin b)) :
-    ‖(WithLp.toLp 2 (M *ᵥ w.ofLp) : EuclideanSpace ℝ (Fin a))‖ ≤ ‖M‖ * ‖w‖ := by
+theorem mulVec_frobenius_norm_le {m n : Type*} [Fintype m] [Fintype n] (M : Matrix m n ℝ)
+    (w : EuclideanSpace ℝ n) :
+    ‖(WithLp.toLp 2 (M *ᵥ w.ofLp) : EuclideanSpace ℝ m)‖ ≤ ‖M‖ * ‖w‖ := by
   apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).mp
   rw [mul_pow]
-  rw [show ‖(WithLp.toLp 2 (M *ᵥ w.ofLp) : EuclideanSpace ℝ (Fin a))‖ ^ 2 =
-      ∑ i : Fin a, ((M *ᵥ w.ofLp) i) ^ 2 from EuclideanSpace.real_norm_sq_eq _]
+  rw [show ‖(WithLp.toLp 2 (M *ᵥ w.ofLp) : EuclideanSpace ℝ m)‖ ^ 2 =
+      ∑ i : m, ((M *ᵥ w.ofLp) i) ^ 2 from EuclideanSpace.real_norm_sq_eq _]
   rw [matrix_frobenius_norm_sq]
-  have hw_sq : ‖w‖ ^ 2 = ∑ j : Fin b, (w.ofLp j) ^ 2 := EuclideanSpace.real_norm_sq_eq _
+  have hw_sq : ‖w‖ ^ 2 = ∑ j : n, (w.ofLp j) ^ 2 := EuclideanSpace.real_norm_sq_eq _
   rw [Finset.sum_mul]
   apply Finset.sum_le_sum
   intro i _
   rw [Matrix.mulVec_apply, dotProduct]
   calc
-    (∑ j : Fin b, M i j * w.ofLp j) ^ 2 ≤
-        (∑ j : Fin b, (M i j) ^ 2) * (∑ j : Fin b, (w.ofLp j) ^ 2) :=
+    (∑ j : n, M i j * w.ofLp j) ^ 2 ≤
+        (∑ j : n, (M i j) ^ 2) * (∑ j : n, (w.ofLp j) ^ 2) :=
       Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j => M i j) (fun j => w.ofLp j)
-    _ = (∑ j : Fin b, (M i j) ^ 2) * ‖w‖ ^ 2 := by rw [hw_sq]
+    _ = (∑ j : n, (M i j) ^ 2) * ‖w‖ ^ 2 := by rw [hw_sq]
 
 /-- The normalised squared norm `n⁻¹ * (x ⬝ᵥ x)` of a real vector is nonnegative. -/
 lemma inv_natCast_mul_dotProduct_self_nonneg {ι : Type*} [Fintype ι] (n : ℕ) (x : ι → ℝ) :
@@ -180,29 +181,32 @@ lemma real_inner_eq_dotProduct {ι : Type*} [Fintype ι] (u v : EuclideanSpace �
 /-- The matrix `M` as a continuous linear map between Euclidean spaces (`v ↦ M v`): an abbreviation
 for Mathlib's `Matrix.toEuclideanLin` made continuous (Mathlib bundles the continuous version,
 `Matrix.toEuclideanCLM`, only for square matrices). -/
-noncomputable abbrev matrixCLM {a b : ℕ} (M : Matrix (Fin a) (Fin b) ℝ) :
-    EuclideanSpace ℝ (Fin b) →L[ℝ] EuclideanSpace ℝ (Fin a) :=
+noncomputable abbrev matrixCLM {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    (M : Matrix m n ℝ) : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ m :=
   LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin M)
 
 /-- `matrixCLM M v` is the matrix-vector product `M *ᵥ v`. -/
-lemma matrixCLM_apply {a b : ℕ} (M : Matrix (Fin a) (Fin b) ℝ) (v : EuclideanSpace ℝ (Fin b)) :
+lemma matrixCLM_apply {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n] (M : Matrix m n ℝ)
+    (v : EuclideanSpace ℝ n) :
     matrixCLM M v = WithLp.toLp 2 (M *ᵥ v.ofLp) := by
   simp [matrixCLM, Matrix.toLpLin_apply]
 
 /-- `matrixCLM` is additive: `matrixCLM M - matrixCLM N = matrixCLM (M - N)`. -/
-lemma matrixCLM_sub {a b : ℕ} (M N : Matrix (Fin a) (Fin b) ℝ) :
+lemma matrixCLM_sub {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    (M N : Matrix m n ℝ) :
     matrixCLM M - matrixCLM N = matrixCLM (M - N) := by
   ext v : 1
   simp [matrixCLM_apply, Matrix.sub_mulVec]
 
 /-- The operator norm of `matrixCLM M` is at most the Frobenius norm of `M`. -/
-lemma norm_matrixCLM_le {a b : ℕ} (M : Matrix (Fin a) (Fin b) ℝ) : ‖matrixCLM M‖ ≤ ‖M‖ :=
+lemma norm_matrixCLM_le {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    (M : Matrix m n ℝ) : ‖matrixCLM M‖ ≤ ‖M‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v => by
     rw [matrixCLM_apply]; exact mulVec_frobenius_norm_le M v
 
 /-- `matrixCLM Mᵀ` is the adjoint of `matrixCLM M`. -/
-lemma inner_matrixCLM_transpose {a b : ℕ} (M : Matrix (Fin a) (Fin b) ℝ)
-    (u : EuclideanSpace ℝ (Fin a)) (v : EuclideanSpace ℝ (Fin b)) :
+lemma inner_matrixCLM_transpose {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    [DecidableEq n] (M : Matrix m n ℝ) (u : EuclideanSpace ℝ m) (v : EuclideanSpace ℝ n) :
     ⟪matrixCLM Mᵀ u, v⟫ = ⟪u, matrixCLM M v⟫ := by
   simp only [matrixCLM_apply, PiLp.inner_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
     RCLike.inner_apply, conj_trivial, Finset.mul_sum, Finset.sum_mul]
@@ -211,7 +215,8 @@ lemma inner_matrixCLM_transpose {a b : ℕ} (M : Matrix (Fin a) (Fin b) ℝ)
 
 
 /-- `matrixCLM Mᵀ` is the Hilbert-space adjoint of `matrixCLM M`. -/
-lemma matrixCLM_transpose_eq_adjoint {a b : ℕ} (M : Matrix (Fin a) (Fin b) ℝ) :
+lemma matrixCLM_transpose_eq_adjoint {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    [DecidableEq n] (M : Matrix m n ℝ) :
     matrixCLM Mᵀ = ContinuousLinearMap.adjoint (matrixCLM M) :=
   (ContinuousLinearMap.eq_adjoint_iff _ _).2 fun u v => (inner_matrixCLM_transpose M u v).symm ▸ rfl
 

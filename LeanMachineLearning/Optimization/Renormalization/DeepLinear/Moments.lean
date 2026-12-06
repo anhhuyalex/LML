@@ -236,12 +236,9 @@ theorem jointMoment_outputLaw_odd {dIn dOut : ℕ} (S : MLPShape dIn dOut)
   let F : (Fin dOut → ℝ) → ℝ := fun z => ∏ r, z (a r)
   let : Measure.IsNegInvariant (S.deepLinearOutputLaw Cw x) :=
     deepLinearOutputLaw_isNegInvariant S Cw x
-  have hF : AEStronglyMeasurable F (S.deepLinearOutputLaw Cw x) :=
-    (measurable_monomial a).aestronglyMeasurable
-  have hodd : ∀ z : Fin dOut → ℝ, F (-z) = -F z :=
+  have hodd : Function.Odd F :=
     fun z => odd_monomial_neg (hn := odd_two_mul_add_one m) (a := a) (z := z)
-  exact Renormalization.integral_eq_zero_of_odd_of_aestronglyMeasurable
-    (S.deepLinearOutputLaw Cw x) hF hodd
+  exact integral_eq_zero_of_odd (S.deepLinearOutputLaw Cw x) hodd
 
 /-- A monomial in the coordinates of the standard multivariate Gaussian is its Wick pairing sum.
 
@@ -1463,18 +1460,10 @@ lemma covariance_batchOutputLaw_eq_integral_mul {A : Type uA}
       ∫ z, z a i * z b j ∂S.deepLinearBatchLaw Cw D := by
   let μ : Measure (A → Fin dOut → ℝ) := S.deepLinearBatchLaw Cw D
   have hneg : Measure.IsNegInvariant μ := deepLinearBatchLaw_isNegInvariant S Cw D
-  have hX_meas : Measurable (fun z : A → Fin dOut → ℝ => z a i) :=
-    (measurable_pi_apply i).comp (measurable_pi_apply a)
-  have hY_meas : Measurable (fun z : A → Fin dOut → ℝ => z b j) :=
-    (measurable_pi_apply j).comp (measurable_pi_apply b)
-  have hX0 : ∫ z, z a i ∂μ = 0 := by
-    exact @Renormalization.integral_eq_zero_of_odd_of_aestronglyMeasurable
-      (A → Fin dOut → ℝ) _ _ _ μ hneg (fun z => z a i)
-      hX_meas.aestronglyMeasurable (fun z => by simp)
-  have hY0 : ∫ z, z b j ∂μ = 0 := by
-    exact @Renormalization.integral_eq_zero_of_odd_of_aestronglyMeasurable
-      (A → Fin dOut → ℝ) _ _ _ μ hneg (fun z => z b j)
-      hY_meas.aestronglyMeasurable (fun z => by simp)
+  have hX0 : ∫ z, z a i ∂μ = 0 :=
+    integral_eq_zero_of_odd (f := fun z : A → Fin dOut → ℝ => z a i) μ (fun z => by simp)
+  have hY0 : ∫ z, z b j ∂μ = 0 :=
+    integral_eq_zero_of_odd (f := fun z : A → Fin dOut → ℝ => z b j) μ (fun z => by simp)
   simp [covariance, μ, hX0, hY0]
 
 /-- The batch law of a single bias-free initialized affine layer.

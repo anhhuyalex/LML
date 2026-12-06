@@ -152,7 +152,7 @@ lemma exists_measurableSet_initial_jacobian_and_readout_bounds
       measurable_const)
   have hcombined := measureReal_inter_ge_of_ge ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin
       d => gaussianReal 0 1).prod (Measure.pi fun _ : Fin n =>
-          gaussianReal 0 1)) hE1_meas hE2_meas hE1 hE2
+          gaussianReal 0 1)) hE2_meas hE1 hE2
   have hδ2 : (1 : ℝ) - δ - δ = 1 - 2 * δ := by ring
   rw [hδ2] at hcombined
   exact ⟨_, hE1_meas.inter hE2_meas, hcombined, fun p hp => hp⟩

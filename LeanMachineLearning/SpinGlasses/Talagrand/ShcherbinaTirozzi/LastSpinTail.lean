@@ -378,7 +378,7 @@ private theorem abs_integral_indexed_cavity_last_le {κ h r rBar t y D : ℝ} (h
         exact Real.exp_le_exp.2 (add_le_of_nonpos_left (Finset.sum_nonpos fun k _ => hu0 k _)))
   have hfd : ∀ x, HasDerivAt f (∑ k, c k * ∫ ρ, deriv (u_k k) (a k ρ + c k * x)
       ∂(volume.tilted fun ρ => (∑ k, u_k k (a k ρ + c k * x)) + V ρ)) x := fun x =>
-    hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed hud hu0 hD ham c hVm hVi x
+    hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed hud hu0 hD ham c hVi x
   have hfc : ConcaveOn ℝ Set.univ f := by
     refine concaveOn_log_integral_exp volume
       (F := fun p : (Fin N → ℝ) × ℝ => (∑ k, u_k k (a k p.1 + c k * p.2)) + V p.1) ?_ hslice

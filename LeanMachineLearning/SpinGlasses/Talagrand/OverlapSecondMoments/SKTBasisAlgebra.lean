@@ -27,9 +27,11 @@ The algebra and elementary Gaussian-integral facts behind Propositions 1.8.7-1.8
   `sk_cavity_deriv_zero_sub_third_of_indep`: Eq. (1.254) when `f⁻` does not depend on the third
   replica (the replica `k` is moved to the extra replica by
   `integral_pi_replace_replica`);
-* the coefficients of `ν(T²)`, `A²`, `B²` in Eq. (1.264) (`sk_t_coeff_T_sq`, `sk_t_coeff_B_sq`);
-* `three_quarters_le_one_sub_beta_sq_mul`: `1 - β²(1 - 4q + 3q̂) ≥ 3/4` (with `q̂ ≤ q` from
-  `qhat_le_of_fixedPoint` in `SKModel/FixedPoint.lean`).
+* the coefficients of `ν(T²)`, `A²`, `B²` in Eq. (1.264) (`sk_t_coeff_T_sq`, `sk_t_coeff_B_sq`).
+
+The denominator bound `1 - β²(1 - 4q + 3q̂) ≥ 3/4` of Propositions 1.8.10 and 1.8.11 is
+`three_quarters_le_one_sub_sq_mul` (`SKSecondMoment.lean`) with `α = 1 - 4q + 3q̂ ≤ 1`, which uses
+`0 ≤ q` and `q̂ ≤ q` (`qhat_le_of_fixedPoint` in `SKModel/FixedPoint.lean`).
 
 The decomposition (1.246), `R_{ℓℓ'} - q = T_{ℓℓ'} + T_ℓ + T_ℓ' + T`, is the ForMathlib identity
 `dotProduct_centering` with the scalar `N⁻¹`.
@@ -259,15 +261,6 @@ theorem sk_t_coeff_B_sq (β q qhat : ℝ) :
       2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) := by
   dsimp [skCavityBCoef, skCavityBUnscaled]
   ring
-
-/-- **The denominator of Propositions 1.8.10 and 1.8.11.**  For `4 β² < 1`, `0 ≤ q` and
-`q̂ ≤ q`: `1 - β² (1 - 4 q + 3 q̂) ≥ 3/4`. -/
-theorem three_quarters_le_one_sub_beta_sq_mul {β q qhat : ℝ} (hβ : 4 * β ^ 2 < 1) (hq : 0 ≤ q)
-    (hqhat : qhat ≤ q) : 3 / 4 ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qhat) := by
-  have h1 : 1 - 4 * q + 3 * qhat ≤ 1 := by linarith
-  have h2 : β ^ 2 * (1 - 4 * q + 3 * qhat) ≤ β ^ 2 * 1 :=
-    mul_le_mul_of_nonneg_left h1 (sq_nonneg β)
-  linarith
 
 /-- **Talagrand, Lemma 1.8.9, first form (Eq. 1.253), as a sum over the replica families.**
 For distinct replicas `i₁, i₂, k` of `n` replicas and a function `F` of the old coordinates, the

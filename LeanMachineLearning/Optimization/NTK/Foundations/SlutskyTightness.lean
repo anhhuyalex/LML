@@ -218,41 +218,47 @@ theorem exists_forall_measure_norm_gt_le_of_isTightMeasureSet_map
         (Measure.map_apply_of_aemeasurable (hX i) hopen).symm
     _ ≤ ε := (le_iSup₂ (f := fun ν (_ : ν ∈ S) => ν {x : E | R < ‖x‖}) _ (hmem i)).trans hR.le
 
-/-- **Markov's inequality in high-probability form.** A nonnegative measurable integrable function
-whose integral is at most `τ * δ` is at most `τ` with probability at least `1 - δ`. -/
+/-- **Markov's inequality in high-probability form.** A nonnegative (a.e.) integrable function
+whose integral is at most `τ * δ` is at most `τ` with probability at least `1 - δ`. No measurability
+beyond the a.e.-strong measurability carried by integrability is needed. -/
 theorem measureReal_fun_le_ge_one_sub_of_integral_le {α : Type*} [MeasurableSpace α]
-    (μ : Measure α) [IsProbabilityMeasure μ] {F : α → ℝ} (hF : Measurable F)
-    (hint : Integrable F μ) (hnn : ∀ x, 0 ≤ F x) {τ δ : ℝ} (hτ : 0 < τ)
+    (μ : Measure α) [IsProbabilityMeasure μ] {F : α → ℝ}
+    (hint : Integrable F μ) (hnn : 0 ≤ᵐ[μ] F) {τ δ : ℝ} (hτ : 0 < τ)
     (hv : ∫ x, F x ∂μ ≤ τ * δ) : μ.real {x | F x ≤ τ} ≥ 1 - δ := by
-  have hmarkov := mul_meas_ge_le_integral_of_nonneg (Filter.Eventually.of_forall hnn) hint τ
+  have hmarkov := mul_meas_ge_le_integral_of_nonneg hnn hint τ
   have hbad : μ.real {x | τ ≤ F x} ≤ δ := by
     have h1 : τ * μ.real {x | τ ≤ F x} ≤ τ * δ := hmarkov.trans hv
     exact le_of_mul_le_mul_left h1 hτ
-  have hbad_meas : MeasurableSet {x | τ ≤ F x} := measurableSet_le measurable_const hF
+  have hbad_meas : NullMeasurableSet {x | τ ≤ F x} μ :=
+    nullMeasurableSet_le aemeasurable_const hint.aemeasurable
   have hsub : {x | τ ≤ F x}ᶜ ⊆ {x | F x ≤ τ} := fun x hx => by
     simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_le] at hx
     exact hx.le
   calc μ.real {x | F x ≤ τ} ≥ μ.real {x | τ ≤ F x}ᶜ := measureReal_mono hsub
-    _ = 1 - μ.real {x | τ ≤ F x} := probReal_compl_eq_one_sub hbad_meas
+    _ = 1 - μ.real {x | τ ≤ F x} := probReal_compl_eq_one_sub₀ hbad_meas
     _ ≥ 1 - δ := sub_le_sub_left hbad 1
 
-/-- **Markov bound for an i.i.d. empirical average.** For a nonnegative measurable observable `g`
-that is integrable under a probability law `μ`, the empirical average `n⁻¹ ∑ᵢ g (xᵢ)` over `n`
-independent samples is at most `τ` with probability at least `1 - δ`, as soon as `E g ≤ τ δ`. The
-threshold does not depend on `n`. -/
+/-- **Markov bound for an i.i.d. empirical average.** For a nonnegative observable `g` that is
+integrable under a probability law `μ`, the empirical average `n⁻¹ ∑ᵢ g (xᵢ)` over `n` independent
+samples is at most `τ` with probability at least `1 - δ`, as soon as `E g ≤ τ δ`. The threshold does
+not depend on `n`, and `n = 0` is allowed (the average is then `0 ≤ τ`). -/
 theorem measureReal_pi_average_le_ge_one_sub {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsProbabilityMeasure μ] {n : ℕ} (hn : 0 < n) {g : α → ℝ} (hg : Measurable g)
+    [IsProbabilityMeasure μ] {n : ℕ} {g : α → ℝ}
     (hint : Integrable g μ) (hnn : ∀ x, 0 ≤ g x) {τ δ : ℝ} (hτ : 0 < τ)
     (hv : ∫ x, g x ∂μ ≤ τ * δ) :
     (Measure.pi fun _ : Fin n => μ).real {x | (n : ℝ)⁻¹ * ∑ i : Fin n, g (x i) ≤ τ} ≥ 1 - δ := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have hδ : 0 ≤ δ := nonneg_of_mul_nonneg_right ((integral_nonneg hnn).trans hv) hτ
+    have hset : {x : Fin 0 → α | ((0 : ℕ) : ℝ)⁻¹ * ∑ i : Fin 0, g (x i) ≤ τ} = Set.univ :=
+      Set.eq_univ_of_forall fun x => by simp [hτ.le]
+    rw [hset, probReal_univ]
+    linarith
   have hmp : ∀ i : Fin n, MeasurePreserving (fun x : Fin n → α => x i)
       (Measure.pi fun _ : Fin n => μ) μ := fun i => measurePreserving_eval (fun _ : Fin n => μ) i
   have hterm : ∀ i : Fin n, Integrable (fun x : Fin n → α => g (x i))
       (Measure.pi fun _ : Fin n => μ) := fun i =>
     ((hmp i).integrable_comp hint.aestronglyMeasurable).2 hint
   set F : (Fin n → α) → ℝ := fun x => (n : ℝ)⁻¹ * ∑ i : Fin n, g (x i) with hF
-  have hFm : Measurable F := Measurable.const_mul
-    (Finset.measurable_sum _ fun i _ => hg.comp (measurable_pi_apply i)) _
   have hFint : Integrable F (Measure.pi fun _ : Fin n => μ) :=
     Integrable.const_mul (integrable_finsetSum _ fun i _ => hterm i) _
   have hFnn : ∀ x, 0 ≤ F x := fun x => by
@@ -264,7 +270,8 @@ theorem measureReal_pi_average_le_ge_one_sub {α : Type*} [MeasurableSpace α] {
       Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
     field_simp
-  exact measureReal_fun_le_ge_one_sub_of_integral_le _ hFm hFint hFnn hτ (hFint_eq ▸ hv)
+  exact measureReal_fun_le_ge_one_sub_of_integral_le _ hFint
+    (Filter.Eventually.of_forall hFnn) hτ (hFint_eq ▸ hv)
 
 
 end MeasureTheory

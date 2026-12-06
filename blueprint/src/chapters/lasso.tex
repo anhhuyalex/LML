@@ -270,7 +270,8 @@ Along the positive DLN effective trajectory,
   \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.2\\
   \uses{def:lassoEntropy}
   \lean{Lasso.entropyBregman_nonnegative}
-For positive coordinate vectors $x,y$, $D(x,y)\ge 0$.
+For positive coordinate vectors $x,y$, $D(x,y)\ge 0$. In Lean $x$ need only be
+nonnegative (with $0\log 0=0$); only $y$ must be positive.
 \end{lemma}
 
 \begin{lemma}[Bregman projection characterization]\label{lem:bregmanProjection}
@@ -283,7 +284,8 @@ projection of the initialization onto the affine fiber
   \{x\ge 0: Mx=Mx^\varepsilon(t)\}.
 \]
 The Lean statement includes both minimality and uniqueness of this projection,
-matching Lemma 4.4 of \texttt{docs/Lasso.md}.
+matching Lemma 4.4 of \texttt{docs/Lasso.md}. In Lean it only assumes that $M$ is symmetric and
+$r\in\operatorname{Span}M$; positive semidefiniteness is not used.
 \end{lemma}
 
 \begin{lemma}[Uniform bound on the image under $M$]\label{lem:posMatVecBound}
@@ -718,6 +720,7 @@ The formal API includes:
 the corresponding averaged-trajectory identity, the exact time change
 \(\widetilde t=t/2\), and the equivalence between
 \(\beta_i\ne\gamma_i,\beta_i\ne-\gamma_i\) and nonzero augmented coordinates.
+In Lean the dynamics reduction holds for any symmetric $M$ and every $\varepsilon$.
 \end{proposition}
 
 \begin{definition}[Signed downward variation]\label{def:signedZDownward}

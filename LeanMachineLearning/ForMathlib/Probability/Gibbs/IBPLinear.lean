@@ -521,7 +521,7 @@ near `t`
 by an integrable function. Then `s ↦ 𝔼 ⟨Y⟩_{z s}` is differentiable at `t`, and its derivative is
 `𝔼 ∑ₗ z'ₗ (⟨Y Xₗ⟩ - ⟨Y⟩⟨Xₗ⟩)`. The Gaussian parameters may be unbounded. -/
 theorem hasDerivAt_integral_gibbs_ratio_path [NeZero μ] {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] (R : (α → ℝ) → (K → ℝ) → ℝ)
+    {P : Measure Ω} [IsFiniteMeasure P] (R : (α → ℝ) → (K → ℝ) → ℝ)
     (hR : ∀ Y z, R Y z = (∫ a, Y a * Real.exp (D a + ∑ k, z k * X k a) ∂μ) /
       ∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ)
     (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hY : Measurable Y)
@@ -529,13 +529,12 @@ theorem hasDerivAt_integral_gibbs_ratio_path [NeZero μ] {Ω : Type*} [Measurabl
     (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (hYb : ∀ a, |Y a| ≤ M)
     {z z' : ℝ → Ω → K → ℝ} {t δ : ℝ} (hδ : 0 < δ)
     (hz : ∀ ω, ∀ s ∈ Metric.ball t δ, HasDerivAt (fun r => z r ω) (z' s ω) s)
-    (hzm : ∀ s, Measurable (z s)) (hz'm : Measurable (z' t))
+    (hzm : ∀ s, AEMeasurable (z s) P) (hz'm : AEMeasurable (z' t) P)
     {g : Ω → ℝ} (hg : Integrable g P)
     (hgb : ∀ ω, ∀ s ∈ Metric.ball t δ, ∀ l, |z' s ω l| ≤ g ω) :
     HasDerivAt (fun s => ∫ ω, R Y (z s ω) ∂P)
       (∫ ω, ∑ l, z' t ω l * (R (fun a => Y a * X l a) (z t ω) -
         R Y (z t ω) * R (X l) (z t ω)) ∂P) t := by
-  classical
   have hcont : ∀ (Y' : α → ℝ) (M' : ℝ), 0 ≤ M' → Measurable Y' → (∀ a, |Y' a| ≤ M') →
       Continuous (R Y') := fun _ _ hM' hY' hY'b =>
     continuous_gibbs_ratio_linear R hR hD hX hY' hB hM' hDb hXb hY'b
@@ -544,8 +543,8 @@ theorem hasDerivAt_integral_gibbs_ratio_path [NeZero μ] {Ω : Type*} [Measurabl
     rw [abs_mul]; exact mul_le_mul (hYb a) (hXb l a) (abs_nonneg _) hM
   have hMB : 0 ≤ M * B := mul_nonneg hM hB
   have hmeasR : ∀ (Y' : α → ℝ) (M' : ℝ) (hM' : 0 ≤ M') (hY' : Measurable Y')
-      (hY'b : ∀ a, |Y' a| ≤ M') (s : ℝ), Measurable fun ω => R Y' (z s ω) :=
-    fun Y' M' hM' hY' hY'b s => (hcont Y' M' hM' hY' hY'b).measurable.comp (hzm s)
+      (hY'b : ∀ a, |Y' a| ≤ M') (s : ℝ), AEMeasurable (fun ω => R Y' (z s ω)) P :=
+    fun Y' M' hM' hY' hY'b s => (hcont Y' M' hM' hY' hY'b).measurable.comp_aemeasurable (hzm s)
   have hRb : ∀ (Y' : α → ℝ) (M' : ℝ), (∀ a, |Y' a| ≤ M') → ∀ z, |R Y' z| ≤ M' := by
     intro Y' M' hY'b z0
     rw [hR]
@@ -569,10 +568,10 @@ theorem hasDerivAt_integral_gibbs_ratio_path [NeZero μ] {Ω : Type*} [Measurabl
             _ = 2 * M * B := by ring
       _ = (Fintype.card K * (2 * M * B)) * g ω := by
           rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
-  have hmeasF' : Measurable fun ω => ∑ l, z' t ω l * (R (fun a => Y a * X l a) (z t ω) -
-      R Y (z t ω) * R (X l) (z t ω)) := by
-    refine Finset.measurable_sum _ fun l _ => ?_
-    refine ((measurable_pi_apply l).comp hz'm).mul ?_
+  have hmeasF' : AEMeasurable (fun ω => ∑ l, z' t ω l * (R (fun a => Y a * X l a) (z t ω) -
+      R Y (z t ω) * R (X l) (z t ω))) P := by
+    refine Finset.aemeasurable_fun_sum _ fun l _ => ?_
+    refine ((measurable_pi_apply l).comp_aemeasurable hz'm).mul ?_
     exact (hmeasR _ _ hMB (hYX l) (hYXb l) t).sub
       ((hmeasR Y M hM hY hYb t).mul (hmeasR (X l) B hB (hX l) (hXb l) t))
   have := hasDerivAt_integral_of_dominated_loc_of_deriv_le

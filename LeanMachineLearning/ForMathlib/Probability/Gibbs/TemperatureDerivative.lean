@@ -58,7 +58,8 @@ theorem hasDerivAt_integral_log_partition_temperature {Ω : Type*} [MeasurableSp
     (B := B) (Eb := 0) (P := P) measurable_const hX hB (fun _ => by simp) hXb
     (z := fun s ω k => s * g k ω) (z' := fun _ ω k => g k ω) (t := b) (δ := 1) one_pos
     (fun ω s _ => hasDerivAt_pi.2 fun k => by simpa using (hasDerivAt_id s).mul_const (g k ω))
-    (fun s => measurable_pi_iff.2 fun k => (hgm k).const_mul s) (measurable_pi_iff.2 hgm)
+    (fun s => (measurable_pi_iff.2 fun k => (hgm k).const_mul s).aemeasurable)
+    (measurable_pi_iff.2 hgm).aemeasurable
     (fun l => (hgi l).const_mul b) (g := fun ω => ∑ k, |g k ω|)
     (integrable_finsetSum _ fun k _ => (hgi k).abs)
     (fun ω s _ l => Finset.single_le_sum (f := fun k => |g k ω|) (fun _ _ => abs_nonneg _)

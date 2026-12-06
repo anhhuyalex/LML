@@ -150,7 +150,7 @@ theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add
         · linarith
 
 /-- **The scheme of Proposition 4.5.10 for two replicas.** For the pivot pattern array, `M ≤ N`,
-`β ≥ 1`, random measures `G ω` on pairs (the restricted law `G* ⊗ G*`), a continuous `g` on pairs
+`β ≥ 1`, random measures `G ω` on pairs (the restricted law `G* ⊗ G*`), a measurable `g` on pairs
 with `|g p| ≤ c₀ (1 + ‖p‖²)` (sup norm) and a center `a` with `|a| ≤ A`, assume
 * the two-replica transfer (4.146) from `G` to `Ḡ ⊗ Ḡ` with constant `D ≥ 1`, and
 * the moments `E ⟨(g - a)^(2j)⟩* ≤ √(K j / N)^j` for every `j ≥ 1` (Proposition 4.5.6).
@@ -163,7 +163,7 @@ theorem integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer {Ω ι κ : 
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
     (G : Ω → Measure (EuclideanSpace ℝ κ × EuclideanSpace ℝ κ))
-    {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g)
+    {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g)
     {c₀ : ℝ} (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) {a A : ℝ} (ha : |a| ≤ A)
     {K D : ℝ} (hK : 0 ≤ K) (hD : 1 ≤ D)
     (htrans : ∀ f : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ, (∀ p, 0 ≤ f p) →
@@ -202,13 +202,13 @@ theorem integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer {Ω ι κ : 
     integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
   have hint : ∀ ω n, Integrable (fun p => (g p - a) ^ n)
       ((Gb fun p => ζ p ω).prod (Gb fun p => ζ p ω)) :=
-    fun ω n => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ0 hN h hgc hg a n
+    fun ω n => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ0 hN h hgm hg a n
   have hsq : ∀ j (p : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ),
       ((g p - a) ^ (2 * j)) ^ 2 = (g p - a) ^ (4 * j) :=
     fun j p => by rw [← pow_mul]; ring_nf
   refine integral_integral_sub_pow_le_of_transfer (b := 1536 * (c₀ + A))
     (fun ω => (Gb fun p => ζ p ω).prod (Gb fun p => ζ p ω)) G hK hD hNpos hk
-    (fun ω => hgc.aestronglyMeasurable) (fun ω j _ => hint ω (2 * j))
+    (fun ω => hgm.aestronglyMeasurable) (fun ω j _ => hint ω (2 * j))
     (fun j _ => hfin fun b => ∫ p, (g p - a) ^ (2 * j) ∂(Gb b).prod (Gb b))
     (hfin fun b => ∫ p, g p ∂(Gb b).prod (Gb b))
     (fun j hj _ => hstar j hj) (fun j _ _ => ?_) (fun j _ hjk => ?_)
@@ -218,7 +218,7 @@ theorem integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer {Ω ι κ : 
     simpa only [hsq] using hint ω (4 * j)
   · simp only [hsq]
     refine (integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hM hβ h
-      hgc hg a (hjk.trans hkN)).2.trans ?_
+      hgm hg a (hjk.trans hkN)).2.trans ?_
     rw [← pow_mul, ← pow_mul, show 2 * (j * 2) = 4 * j by ring]
     gcongr
 
@@ -326,8 +326,8 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
         (fun z => ∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun j =>
           ((ζ (i, j) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ), replicaProj r z⟫ + h)) -
           β * Fintype.card ι / 2 * ‖z‖ ^ 2)‖ ≤ 4 := fun ω' => by
+      refine norm_integral_tilted_restrict_le hB2m _ (by norm_num) fun z hz => ?_
       rw [Real.norm_eq_abs]
-      refine abs_integral_tilted_restrict_le hB2m _ (by norm_num) fun z hz => ?_
       have h1 := abs_sum_filter_ne_mul_le k₀ (replicaProj 0 z) (replicaProj 1 z)
       simp only [replicaProj_apply] at h1
       refine h1.trans ?_
@@ -345,7 +345,8 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
     nlinarith [norm_nonneg p.1, norm_nonneg p.2, norm_nonneg p]
   refine integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN hβ1
     (fun _ => h) (fun ω => ((volume.restrict B).tilted (ψ ω)).prod ((volume.restrict B).tilted
-      (ψ ω))) (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j) (by fun_prop)
+      (ψ ω))) (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j)
+    (Continuous.measurable (by fun_prop))
     (c₀ := 1) hgrow hcenter hK₆.le hD
     (fun f hf0 hf2 => htr' k₀ hpiv hind hlaw hN hlT f hf0 hf2) (fun j hj => ?_) hk hkN
   have h2 := (hP' j hj).2

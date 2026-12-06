@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.FreeEnergyGronwall
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODEInduction
 
 /-!
 # Central limit theorem for the free energy of the perceptron (Talagrand Theorem 2.5.3)
@@ -60,38 +61,6 @@ namespace SpinGlasses
 
 /-! ### Section 1: Abstract linear-path CLT induction on `[0, 1]` -/
 
-/-- **Derivative of the Gaussian moment reference along a linear variance path `b(s) = b₀ + B s`:**
-for any sequence `a` with `a 1 = 0` and `a (k + 2) = (k + 1) a k`, `k ≥ 1`, and `s : ℝ`,
-`s' ↦ ε^k * a(k) * (b₀ + B * s')^(k / 2)` has derivative
-`((k * (k - 1) / 2) * ε² * B) * (ε^(k - 2) * a(k - 2) * (b₀ + B * s)^((k - 2) / 2))`. -/
-private lemma hasDerivAt_linear_clt_ref {ε b₀ B : ℝ} {a : ℕ → ℝ}
-    (ha1 : a 1 = 0) (ha : ∀ n, a (n + 2) = (n + 1) * a n)
-    {k : ℕ} (hk : 1 ≤ k) (s : ℝ) :
-    HasDerivAt (fun s' => ε ^ k * a k * (b₀ + B * s') ^ (k / 2))
-      (((k : ℝ) * ((k : ℝ) - 1) / 2 * ε ^ 2 * B) *
-        (ε ^ (k - 2) * a (k - 2) * (b₀ + B * s) ^ ((k - 2) / 2))) s := by
-  rcases Nat.even_or_odd k with ⟨m, rfl⟩ | hodd
-  · obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
-    have hk_eq : j + 1 + (j + 1) = 2 * j + 2 := by ring
-    rw [hk_eq, show (2 * j + 2) / 2 = j + 1 by omega,
-      show 2 * j + 2 - 2 = 2 * j by omega, show (2 * j) / 2 = j by omega]
-    have hb_der : HasDerivAt (fun s' => b₀ + B * s') B s := by
-      simpa using ((hasDerivAt_id s).const_mul B).const_add b₀
-    have hd := (hb_der.pow (j + 1)).const_mul (ε ^ (2 * j + 2) * a (2 * j + 2))
-    refine hd.congr_deriv ?_
-    rw [ha (2 * j)]
-    have hε : ε ^ (2 * j + 2) = ε ^ 2 * ε ^ (2 * j) := by rw [← pow_add]; congr 1; ring
-    rw [hε]
-    push_cast; ring
-  · have h1 := Nat.eq_zero_of_odd_of_two_step_mul ha1 ha hodd
-    simp only [h1, mul_zero, zero_mul]
-    rcases hodd with ⟨m, rfl⟩
-    rcases m with _ | m
-    · simpa using hasDerivAt_const s (0 : ℝ)
-    · rw [show 2 * (m + 1) + 1 - 2 = 2 * m + 1 by omega,
-        Nat.eq_zero_of_odd_of_two_step_mul ha1 ha ⟨m, rfl⟩]
-      simpa using hasDerivAt_const s (0 : ℝ)
-
 /-- **One step of the linear-path CLT induction on `[0, 1]`:**
 if `ψ` is continuous on `[0, 1]`, satisfies
 `ψ'(t) = ((m (m - 1) / 2) ε² B) ψp(t) + D` on `(0, 1)` with `|D| ≤ C_rem ε^{m+1}`, `ψp` is within
@@ -100,7 +69,7 @@ of the degree-`m` reference at `0`, then for all `s ∈ [0, 1]`,
 `|ψ(s) - ε^m a(m) (b₀ + B s)^{m/2}| ≤ (C_dec + C_rem + (m (m - 1) / 2) B_max C_ind) ε^{m+1}`
 whenever `|B| ≤ B_max`. -/
 private lemma abs_sub_linear_clt_ref_le
-    {ε b₀ B B_max : ℝ} (hε : 0 < ε) (hB : |B| ≤ B_max) (hBmax0 : 0 ≤ B_max)
+    {ε b₀ B B_max : ℝ} (hε : 0 < ε) (hB : |B| ≤ B_max)
     {a : ℕ → ℝ} (ha1 : a 1 = 0) (ha : ∀ n, a (n + 2) = (n + 1) * a n)
     {m : ℕ} (hm : 1 ≤ m)
     {ψ ψp : ℝ → ℝ} (hψ_cont : ContinuousOn ψ (Icc 0 1))
@@ -114,6 +83,7 @@ private lemma abs_sub_linear_clt_ref_le
     {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
     |ψ s - ε ^ m * a m * (b₀ + B * s) ^ (m / 2)| ≤
       (C_dec + C_rem + (m : ℝ) * ((m : ℝ) - 1) / 2 * B_max * C_ind) * ε ^ (m + 1) := by
+  have hBmax0 : 0 ≤ B_max := (abs_nonneg B).trans hB
   let c : ℝ := (m : ℝ) * ((m : ℝ) - 1) / 2
   have hc0 : 0 ≤ c := by
     have hm1 : (1 : ℝ) ≤ m := Nat.one_le_cast.2 hm
@@ -129,7 +99,10 @@ private lemma abs_sub_linear_clt_ref_le
     intro t ht
     obtain ⟨D, hD, hDb⟩ := hode t ht
     let d_ref := (c * ε ^ 2 * B) * (ε ^ (m - 2) * a (m - 2) * (b₀ + B * t) ^ ((m - 2) / 2))
-    have href_d : HasDerivAt ref d_ref t := hasDerivAt_linear_clt_ref ha1 ha hm t
+    have hb_lin : HasDerivAt (fun s' => b₀ + B * s') B t := by
+      simpa using ((hasDerivAt_id t).const_mul B).const_add b₀
+    have href_d : HasDerivAt ref d_ref t :=
+      (Real.hasDerivAt_clt_ref (ε := ε) ha1 ha hb_lin hm).congr_deriv (by dsimp only [d_ref, c]; ring)
     refine ⟨(c * ε ^ 2 * B) * ψp t + D - d_ref, hD.sub href_d, ?_⟩
     have hrew : (c * ε ^ 2 * B) * ψp t + D - d_ref =
         D + (c * ε ^ 2 * B) *
@@ -600,7 +573,7 @@ theorem interpolating_free_energy_clt_uniform_in_moment_order (D : ℝ) :
         have hψm_cont : ContinuousOn (ψ m) (Icc 0 1) :=
           continuousOn_interpolating_centered_moment_pow (N := N) (M := M)
             hu.differentiable.continuous hu.abs_le q r m
-        have hstep := abs_sub_linear_clt_ref_le hε_pos hB_le (by positivity) ha1 ha hm_pos
+        have hstep := abs_sub_linear_clt_ref_le hε_pos hB_le ha1 ha hm_pos
           hψm_cont (hCrem0 m)
           (hC_nn (m - 2)) hode_m hprev hdec_m ht
         exact hstep.trans (mul_le_mul_of_nonneg_right (hC_rec m hm_pos) (by positivity))

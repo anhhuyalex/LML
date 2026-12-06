@@ -42,7 +42,8 @@ and proves the elementary properties of the central order parameter, the *overla
   the overlap (normalized by any `c ≥ N`, or by `N`) is at most `1` in absolute value when the
   coordinates lie in `[-1, 1]`.
 * `SpinGlasses.card_spin_configurations`: the hypercube has `2 ^ N` points.
-* `SpinGlasses.log_card_spin_configurations`: its entropy is `N * log 2`.
+* `SpinGlasses.log_card_spin_configurations`: its entropy is `N * log 2`, and
+  `SpinGlasses.card_inv_mul_log_card_spin_configurations` gives `log 2` per spin.
 
 ## References
 
@@ -176,11 +177,18 @@ lemma log_card_spin_configurations [DecidableEq ι] :
     Real.log (Fintype.card (ι → ℤˣ)) = Fintype.card ι * Real.log 2 := by
   rw [card_spin_configurations, Nat.cast_pow, Real.log_pow, Nat.cast_ofNat]
 
-/-- The entropy per spin of counting measure is `log 2` for a positive number of spins. -/
+/-- The entropy per spin of counting measure on `{-1, 1}^ι` is `log 2` for any nonempty finite
+index type `ι`. -/
+theorem card_inv_mul_log_card_spin_configurations [DecidableEq ι] [Nonempty ι] :
+    (Fintype.card ι : ℝ)⁻¹ * Real.log (Fintype.card (ι → ℤˣ)) = Real.log 2 := by
+  rw [log_card_spin_configurations, ← mul_assoc,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero), one_mul]
+
+/-- The entropy per spin of counting measure is `log 2` for a positive number of spins; the case
+`ι = Fin N` of `card_inv_mul_log_card_spin_configurations`. -/
 theorem inv_mul_log_card_spin_configurations {N : ℕ} (hN : 0 < N) :
     (N : ℝ)⁻¹ * Real.log (Fintype.card (Fin N → ℤˣ)) = Real.log 2 := by
-  rw [log_card_spin_configurations, Fintype.card_fin]
-  have hN' : (N : ℝ) ≠ 0 := (Nat.cast_pos.2 hN).ne'
-  field_simp
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  simpa using card_inv_mul_log_card_spin_configurations (ι := Fin N)
 
 end SpinGlasses

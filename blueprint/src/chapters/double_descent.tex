@@ -793,10 +793,11 @@ $XSZ^\dagger=ZZ^\dagger=I_m$, so $P_X M=X^\top(XX^\top)^{-1}(X S Z^\dagger)=X^\t
 \end{proof}
 
 \begin{lemma}[Ratio limits beyond the threshold]\label{lem:dd:ratioLimits}
-  \lean{LinearRegression.DoubleDescent.tendsto_atTop_of_tendsto_ratio_gt_one,
+  \lean{LinearRegression.DoubleDescent.tendsto_atTop_of_tendsto_ratio_pos,
         LinearRegression.DoubleDescent.tendsto_ratio_div_sub_sub_one}
   \leanok
 Let $b_k/m_k\to c>1$ and $m_k\to\infty$. Then $b_k\to\infty$ and $m_k/(b_k-m_k-1)\to(c-1)^{-1}$.
+In Lean the first claim holds for any $c>0$, for real sequences along any filter.
 \end{lemma}
 
 \begin{proof}
@@ -1129,8 +1130,8 @@ $v$ in the kernel of $Z_{-j}$ extends by $0$ in coordinate $j$ to a vector $\til
         Matrix.gramProjector_submatrix_equiv,
         Matrix.gramProjector_orthonormal_mul}
   \leanok
-Let $\Phi\in\mathbb R^{n\times m}$ and $P_\Phi:=\Phi(\Phi^\top\Phi)^{-1}\Phi^\top$. (1) $(I-P_\Phi)y=y-\Phi(\Phi^\top\Phi)^{-1}\Phi^\top y$, the least-squares residual. If $\Phi^\top\Phi$ is invertible then (2) $\operatorname{Tr}P_\Phi=\#\text{columns}$ and
-(3) $\|(I-P_\Phi)y\|^2=\|y\|^2-y^\top P_\Phi y$. (4) $P_\Phi$ is unchanged when the columns are relabelled by a bijection. (5) If $U^\top U=I$ then $P_{U\Phi}=UP_\Phi U^\top$.
+Let $\Phi\in\mathbb R^{n\times m}$ and $P_\Phi:=\Phi(\Phi^\top\Phi)^{-1}\Phi^\top$. (1) $(I-P_\Phi)y=y-\Phi(\Phi^\top\Phi)^{-1}\Phi^\top y$, the least-squares residual. If $\Phi^\top\Phi$ is invertible then (2) $\operatorname{Tr}P_\Phi=\#\text{columns}$.
+(3) $\|(I-P_\Phi)y\|^2=\|y\|^2-y^\top P_\Phi y$; in Lean this holds for every $\Phi$, since $P_\Phi$ is an orthogonal projection even when $\Phi^\top\Phi$ is singular (then $P_\Phi=0$). (4) $P_\Phi$ is unchanged when the columns are relabelled by a bijection. (5) If $U^\top U=I$ then $P_{U\Phi}=UP_\Phi U^\top$.
 \end{lemma}
 
 \begin{proof}

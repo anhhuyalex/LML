@@ -251,17 +251,11 @@ theorem iIndepFun_hasLaw_poissonCountingMeasure_apply {Ω κ : Type*} [Measurabl
   set p : ℕ → Option κ → ℝ≥0 := fun n o => (ν n (c ⁻¹' {o})).toNNReal with hp
   have hν : ∀ n o, ν n (c ⁻¹' {o}) = ENNReal.ofNNReal (p n o) := fun n o => by
     simp [hp, ENNReal.coe_toNNReal (measure_ne_top _ _)]
-  have hpsum : ∀ n, ∑ o, p n o = 1 := fun n => by
-    have h1 : ∑ o, ν n (c ⁻¹' {o}) = 1 := by
-      rw [sum_measure_preimage_singleton _ (fun o _ => hc (measurableSet_singleton o))]
-      simp
-    simp only [hν] at h1
-    exact_mod_cast h1
   -- category counts of each block
   set Y : ℕ → Option κ → Ω → ℕ := fun n o ω =>
     ∑ l ∈ Finset.range (B n ω).1, if c ((B n ω).2 l) = o then 1 else 0 with hY
   have hth := fun n => iIndepFun_hasLaw_counts_poisson_thinning_of_hasLaw_prod (ν n) (r n) hc
-    (p n) (hpsum n) (hν n) (hlaw n)
+    (p n) (hν n) (hlaw n)
   have hYo : ∀ n o, HasLaw (Y n o) Po(r n * p n o) P := fun n => (hth n).1
   have h2 : ∀ n, iIndepFun (Y n) P := fun n => (hth n).2
   have hG : Measurable fun b : ℕ × (ℕ → S) => fun o : Option κ =>

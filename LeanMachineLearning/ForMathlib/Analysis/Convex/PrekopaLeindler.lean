@@ -14,7 +14,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 /-!
 # The Prékopa--Leindler and Brunn--Minkowski inequalities
 
-For `0 < s < 1` and a.e.-measurable functions `U, V, W ≥ 0` with
+For `0 ≤ s ≤ 1` and functions `U, V, W ≥ 0`, `W` a.e.-measurable, with
 `U x ^ s * V y ^ (1 - s) ≤ W (s • x + (1 - s) • y)` for all `x, y`, one has
 `(∫ U) ^ s * (∫ V) ^ (1 - s) ≤ ∫ W` (Talagrand, *Spin Glasses*, Vol. I, Theorem 3.1.3).
 The integrals are lower Lebesgue integrals, so no integrability is assumed.
@@ -331,30 +331,25 @@ private theorem lintegral_prekopa_leindler_addHaar_of_measurable {s : ℝ} (hs0 
   exact mul_le_mul_right hpi _
 
 /-- **Prékopa--Leindler inequality** for an additive Haar measure on a finite-dimensional real
-topological vector space (Talagrand, Theorem 3.1.3, Eqs. (3.11)--(3.12)). -/
-theorem lintegral_prekopa_leindler_addHaar {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
-    {U V W : E → ℝ≥0∞} (hU : AEMeasurable U μ) (hV : AEMeasurable V μ)
-    (hW : AEMeasurable W μ)
+topological vector space (Talagrand, Theorem 3.1.3, Eqs. (3.11)--(3.12)). In Lean the endpoints
+`s = 0, 1` are allowed (where the claim is the monotonicity of the integral), and only `W` needs
+to be a.e.-measurable: `U` and `V` are replaced by measurable minorants with the same lower
+integral (`exists_measurable_le_lintegral_eq`). -/
+theorem lintegral_prekopa_leindler_addHaar {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1)
+    {U V W : E → ℝ≥0∞} (hW : AEMeasurable W μ)
     (h : ∀ x y, U x ^ s * V y ^ (1 - s) ≤ W (s • x + (1 - s) • y)) :
     (∫⁻ x, U x ∂μ) ^ s * (∫⁻ y, V y ∂μ) ^ (1 - s) ≤ ∫⁻ z, W z ∂μ := by
+  rcases hs0.eq_or_lt with rfl | hs0
+  · simp only [ENNReal.rpow_zero, sub_zero, ENNReal.rpow_one, one_mul]
+    exact lintegral_mono fun y => by simpa using h y y
+  rcases hs1.eq_or_lt with rfl | hs1
+  · simp only [ENNReal.rpow_one, sub_self, ENNReal.rpow_zero, mul_one]
+    exact lintegral_mono fun x => by simpa using h x x
   have h1s : 0 < 1 - s := sub_pos.2 hs1
-  -- measurable minorants of `U`, `V` and a measurable majorant of `W`, all a.e. equal to them
-  have hminor : ∀ f : E → ℝ≥0∞, AEMeasurable f μ →
-      ∃ g : E → ℝ≥0∞, Measurable g ∧ g ≤ f ∧ f =ᵐ[μ] g := fun f hf => by
-    obtain ⟨S, hS, hSm, hSae⟩ : ∃ S : Set E, (∀ x ∈ S, f x = hf.mk f x) ∧ MeasurableSet S ∧
-        ∀ᵐ x ∂μ, x ∈ S := by
-      obtain ⟨T, hT, hTm, hT0⟩ := exists_measurable_superset_of_null (ae_iff.1 hf.ae_eq_mk)
-      refine ⟨Tᶜ, fun x hx => ?_, hTm.compl, compl_mem_ae_iff.2 hT0⟩
-      by_contra hne
-      exact hx (hT hne)
-    refine ⟨S.indicator (hf.mk f), hf.measurable_mk.indicator hSm, fun x => ?_, ?_⟩
-    · by_cases hx : x ∈ S
-      · rw [indicator_of_mem hx, hS x hx]
-      · simp [hx]
-    · filter_upwards [hSae] with x hx
-      rw [indicator_of_mem hx, hS x hx]
-  obtain ⟨U', hU'm, hU'le, hU'ae⟩ := hminor U hU
-  obtain ⟨V', hV'm, hV'le, hV'ae⟩ := hminor V hV
+  -- measurable minorants of `U`, `V` with the same integrals and a measurable majorant of `W`
+  -- a.e. equal to it
+  obtain ⟨U', hU'm, hU'le, hU'eq⟩ := exists_measurable_le_lintegral_eq μ U
+  obtain ⟨V', hV'm, hV'le, hV'eq⟩ := exists_measurable_le_lintegral_eq μ V
   obtain ⟨T, hT, hTm, hT0⟩ := exists_measurable_superset_of_null (ae_iff.1 hW.ae_eq_mk)
   classical
   set W' : E → ℝ≥0∞ := T.piecewise (fun _ => ∞) (hW.mk W) with hW'
@@ -370,7 +365,7 @@ theorem lintegral_prekopa_leindler_addHaar {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
     have : ∀ᵐ z ∂μ, z ∉ T := compl_mem_ae_iff.2 hT0
     filter_upwards [this, hW.ae_eq_mk] with z hz hz'
     simp [hW', hz, hz']
-  rw [lintegral_congr_ae hU'ae, lintegral_congr_ae hV'ae, lintegral_congr_ae hW'ae]
+  rw [hU'eq, hV'eq, lintegral_congr_ae hW'ae]
   exact lintegral_prekopa_leindler_addHaar_of_measurable μ hs0 hs1 hU'm hV'm hW'm fun x y =>
     (mul_le_mul' (ENNReal.rpow_le_rpow (hU'le x) hs0.le)
       (ENNReal.rpow_le_rpow (hV'le y) h1s.le)).trans ((h x y).trans (hW'le _))
@@ -384,9 +379,8 @@ theorem measure_rpow_mul_measure_rpow_le {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) {
     μ A ^ s * μ B ^ (1 - s) ≤ μ C := by
   have h1s : 0 < 1 - s := sub_pos.2 hs1
   have hC := measurableSet_toMeasurable μ C
-  have key := lintegral_prekopa_leindler_addHaar μ hs0 hs1 (U := A.indicator 1)
+  have key := lintegral_prekopa_leindler_addHaar μ hs0.le hs1.le (U := A.indicator 1)
     (V := B.indicator 1) (W := (toMeasurable μ C).indicator 1)
-    (measurable_one.indicator hA).aemeasurable (measurable_one.indicator hB).aemeasurable
     (measurable_one.indicator hC).aemeasurable fun x y => by
       by_cases hx : x ∈ A
       · by_cases hy : y ∈ B

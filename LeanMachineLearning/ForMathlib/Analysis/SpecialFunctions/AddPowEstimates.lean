@@ -78,13 +78,15 @@ theorem Real.sqrt_div_pow_le {x v B : ℝ} (hx : 0 < x) (hv : 0 ≤ v) (hB : v �
   exact div_le_div_of_nonneg_right
     (pow_le_pow_left₀ (Real.sqrt_nonneg _) (Real.sqrt_le_sqrt hB) n) (by positivity)
 
-/-- **Weighted power inequality.** For `a, b ≥ 0`, `θ > 0` and `n ≥ 1`,
-`(a + b)^n ≤ (1 + θ)^(n-1) a^n + (1 + θ⁻¹)^(n-1) b^n`. Convexity of `t ↦ t^n` applied with the
-weights `1/(1+θ)` and `θ/(1+θ)`; `θ = 1` recovers `add_pow_le`. Valid in any linearly ordered
-field. -/
+/-- **Weighted power inequality.** For `a, b ≥ 0` and `θ > 0`,
+`(a + b)^n ≤ (1 + θ)^(n-1) a^n + (1 + θ⁻¹)^(n-1) b^n` (for `n = 0` it reads `1 ≤ 2`).
+Convexity of `t ↦ t^n` applied with the weights `1/(1+θ)` and `θ/(1+θ)`; `θ = 1` recovers
+`add_pow_le`. Valid in any linearly ordered field. -/
 theorem add_pow_le_mul_pow_add_mul_pow {a b θ : 𝕜} (ha : 0 ≤ a) (hb : 0 ≤ b) (hθ : 0 < θ)
-    {n : ℕ} (hn : 1 ≤ n) :
+    (n : ℕ) :
     (a + b) ^ n ≤ (1 + θ) ^ (n - 1) * a ^ n + (1 + θ⁻¹) ^ (n - 1) * b ^ n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · norm_num
   have h1 : (0 : 𝕜) < 1 + θ := by linarith
   have hw1 : 0 ≤ 1 / (1 + θ) := by positivity
   have hw2 : 0 ≤ θ / (1 + θ) := by positivity
@@ -164,9 +166,11 @@ theorem Real.exp_half_le_two : Real.exp (1 / 2) ≤ 2 := by
   nlinarith [Real.exp_pos (1 / 2)]
 
 /-- `(1 + 1/(4k))^(2k-1) ≤ 2` in any linearly ordered field, by Bernoulli's inequality for
-`1 - 1/(4k)`. -/
-theorem one_add_inv_four_mul_pow_le_two {k : ℕ} (hk : 1 ≤ k) :
+`1 - 1/(4k)`. For `k = 0` the left side is `1`. -/
+theorem one_add_inv_four_mul_pow_le_two (k : ℕ) :
     (1 + 1 / (4 * (k : 𝕜))) ^ (2 * k - 1) ≤ 2 := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · norm_num
   set x : 𝕜 := 1 / (4 * (k : 𝕜)) with hx
   have hk0 : (0 : 𝕜) < k := by exact_mod_cast hk
   have hx0 : 0 ≤ x := by positivity
@@ -195,12 +199,12 @@ theorem abs_add_pow_two_mul_le {k : ℕ} (a : 𝕜) {b : 𝕜} (hb : 0 ≤ b) :
   · norm_num
   have hk0 : (0 : 𝕜) < k := by exact_mod_cast hk
   have h := add_pow_le_mul_pow_add_mul_pow (abs_nonneg a) hb
-    (θ := 1 / (4 * (k : 𝕜))) (by positivity) (n := 2 * k) (by omega)
+    (θ := 1 / (4 * (k : 𝕜))) (by positivity) (2 * k)
   have hinv : (1 / (4 * (k : 𝕜)))⁻¹ = 4 * k := by field_simp
   have hpow : 0 ≤ a ^ (2 * k) := Even.pow_nonneg ⟨k, by ring⟩ _
   rw [hinv, Even.pow_abs ⟨k, by ring⟩] at h
   refine h.trans ?_
-  nlinarith [mul_le_mul_of_nonneg_right (one_add_inv_four_mul_pow_le_two (𝕜 := 𝕜) hk) hpow]
+  nlinarith [mul_le_mul_of_nonneg_right (one_add_inv_four_mul_pow_le_two (𝕜 := 𝕜) k) hpow]
 
 /-- The pair `((m + 1) / m, m + 1)` is Hölder conjugate for `m > 0`. -/
 theorem Real.HolderConjugate.succ_div_self {m : ℝ} (hm : 0 < m) :

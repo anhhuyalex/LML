@@ -7,7 +7,9 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKArbitraryCenter
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledFreeEnergy
-public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # Instability of the overlap beyond the AT line (Talagrand, Proposition 1.9.7)
@@ -33,35 +35,6 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Matrix
 
 namespace SpinGlasses
-
-/-- Polynomial factors are beaten by exponentials: `M e^{-κ M} < ε` for all large `M`. -/
-theorem exists_nat_forall_mul_exp_neg_lt {κ ε : ℝ} (hκ : 0 < κ) (hε : 0 < ε) :
-    ∃ M₀ : ℕ, ∀ M : ℕ, M₀ ≤ M → (M : ℝ) * Real.exp (-κ * M) < ε := by
-  have h : Filter.Tendsto (fun M : ℕ => (M : ℝ) * Real.exp (-κ * M)) Filter.atTop (nhds 0) := by
-    simpa only [Real.rpow_one, Function.comp_def] using
-      (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 κ hκ).comp
-        (tendsto_natCast_atTop_atTop :
-          Filter.Tendsto (fun n : ℕ => (n : ℝ)) Filter.atTop Filter.atTop)
-  exact Filter.eventually_atTop.1 (h.eventually (gt_mem_nhds hε))
-
-/-- A set where `|R - x| ≥ δ'` is covered by the sets where `R ≥ x + δ'` and `R ≤ x - δ'`. -/
-theorem sum_filter_abs_sub_le {α M : Type*} [AddCommMonoid M] [PartialOrder M]
-    [IsOrderedAddMonoid M] (s : Finset α) (F : α → M) (R : α → ℝ) (hF : ∀ y ∈ s, 0 ≤ F y)
-    (x δ' : ℝ) :
-    ∑ y ∈ s.filter (fun y => δ' ≤ |R y - x|), F y ≤
-      ∑ y ∈ s.filter (fun y => x + δ' ≤ R y), F y +
-        ∑ y ∈ s.filter (fun y => R y ≤ x - δ'), F y := by
-  simp only [Finset.sum_filter]
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun y hy => ?_
-  have hFy : ∀ p : Prop, [Decidable p] → 0 ≤ if p then F y else 0 := fun _ _ =>
-    ite_nonneg (hF y hy) le_rfl
-  by_cases h3 : δ' ≤ |R y - x|
-  · rw [ite_eq_left h3]
-    rcases le_abs'.1 h3 with h | h
-    · rw [ite_eq_left (by linarith : R y ≤ x - δ')]; exact le_add_of_nonneg_left (hFy _)
-    · rw [ite_eq_left (by linarith : x + δ' ≤ R y)]; exact le_add_of_nonneg_right (hFy _)
-  · rw [ite_eq_right h3]; exact add_nonneg (hFy _) (hFy _)
 
 /-- **One of the two tails carries half of the mass.**  If the averaged two-replica Gibbs mass of
 `{|R₁,₂ - x| ≥ δ'}` is at least `δ' / (N + 1)`, then the averaged Gibbs mass of
@@ -148,9 +121,9 @@ theorem sk_coupled_derivative_separation (β h q qhat : ℝ) (hh : h ≠ 0)
   refine ⟨δ', hδ', fun lam hlam => ?_⟩
   set κ : ℝ := lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2) with hκ
   have hκ0 : 0 < κ := by positivity
-  obtain ⟨N₂, hN₂⟩ := exists_nat_forall_mul_exp_neg_lt hκ0 (show 0 < δ' / 16 by positivity)
+  obtain ⟨N₂, hN₂⟩ := Real.exists_nat_forall_mul_exp_neg_lt hκ0 (show 0 < δ' / 16 by positivity)
   have hc0 : 0 < lam * δ' / 8 := by positivity
-  obtain ⟨N₃, hN₃⟩ := exists_nat_forall_mul_exp_neg_lt hc0 (show 0 < δ' / 4 by positivity)
+  obtain ⟨N₃, hN₃⟩ := Real.exists_nat_forall_mul_exp_neg_lt hc0 (show 0 < δ' / 4 by positivity)
   refine ⟨max N₁ (max N₂ N₃), fun N hN => ?_⟩
   have hN₁' : N₁ ≤ N := le_trans (le_max_left _ _) hN
   have hN₂' : N₂ ≤ N + 1 := (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN).trans
@@ -185,7 +158,8 @@ theorem sk_coupled_derivative_separation (β h q qhat : ℝ) (hh : h ≠ 0)
   · have hgt := skCoupledFreeEnergy_gt (N + 1) (Nat.succ_pos N) β h lam
       (skCoupledOverlapMean (N + 1) β h 0) δ' hβ hlam.ne' hδ' _ (fun y hy => ?_)
       (by rw [hcast]; exact hup) h₁ h₂
-    · have := deriv_sub_deriv_gt_of_convex hconv hder hzero hlam (c := 3 * δ' / 4)
+    · have := deriv_sub_deriv_gt_of_convex hlam (hconv.subset (Set.subset_univ _) (convex_Icc _ _))
+        (hder _) (hder _) (hder _) hzero (c := 3 * δ' / 4)
         (Or.inl (by rw [abs_of_pos hlam] at hgt; linarith))
       linarith
     · have hy' := (Finset.mem_filter.1 hy).2
@@ -197,7 +171,8 @@ theorem sk_coupled_derivative_separation (β h q qhat : ℝ) (hh : h ≠ 0)
       (skCoupledOverlapMean (N + 1) β h 0) δ' hβ (neg_ne_zero.2 hlam.ne') hδ' _
       (fun y hy => ?_) (by rw [hcast]; exact hdn) (by rw [neg_sq]; exact h₁)
       (by rw [abs_neg]; exact h₂)
-    · have := deriv_sub_deriv_gt_of_convex hconv hder hzero hlam (c := 3 * δ' / 4)
+    · have := deriv_sub_deriv_gt_of_convex hlam (hconv.subset (Set.subset_univ _) (convex_Icc _ _))
+        (hder _) (hder _) (hder _) hzero (c := 3 * δ' / 4)
         (Or.inr (by rw [abs_neg, abs_of_pos hlam] at hgt; linarith))
       linarith
     · have hy' := (Finset.mem_filter.1 hy).2

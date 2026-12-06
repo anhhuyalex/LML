@@ -103,7 +103,8 @@ theorem sk_hanen_theorem_odd (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m : ℕ
     have hsym := sk_covariance_pow_site_perm (N + 1) (2 * m + 1) β h perm i0 j0
     simp only [hpermi, hpermj] at hsym
     rw [hsym]
-    simp_rw [cov_pow_eq_two_inv_pow_mul_integral, integral_const_mul, Finset.prod_mul_distrib]
+    simp_rw [cov_pow_eq_two_inv_pow_mul_integral _ fun i (x : Fin (N + 1) → ℤˣ) => (x i : ℝ),
+      integral_const_mul, Finset.prod_mul_distrib]
     rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ (2 * m + 1))]
     let pm : Fin (2 * m + 1) → Fin (2 * (2 * m + 1)) × Fin (2 * (2 * m + 1)) :=
       fun w => (finPair0 w, finPair1 w)
@@ -185,7 +186,8 @@ theorem sk_hanen_theorem_even (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p : �
     have hsym := sk_covariance_pow_site_perm (N + 1) (2 * p) β h perm i0 j0
     simp only [hpermi, hpermj] at hsym
     rw [hsym]
-    simp_rw [cov_pow_eq_two_inv_pow_mul_integral, integral_const_mul, Finset.prod_mul_distrib]
+    simp_rw [cov_pow_eq_two_inv_pow_mul_integral _ fun i (x : Fin (N + 1) → ℤˣ) => (x i : ℝ),
+      integral_const_mul, Finset.prod_mul_distrib]
     -- the replica pairs
     let pm : Fin (2 * p) → Fin (2 * (2 * p)) × Fin (2 * (2 * p)) :=
       fun w => (finPair0 w, finPair1 w)
@@ -276,9 +278,13 @@ theorem sk_hanen_theorem_even (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p : �
         (fun w => hxy w) (fun u v huv => hdisj u v huv)
     set Jz : ℝ := ∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1
       with hJz
-    have hJ : |Jz| ≤ 1 := abs_integral_gaussianReal_le_one _ fun z => by
-      rw [abs_of_nonneg (by positivity)]
-      exact inv_le_one_of_one_le₀ (one_le_pow₀ (Real.one_le_cosh _))
+    have hJ : |Jz| ≤ 1 := by
+      have := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (C := 1)
+        (f := fun z => (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * p))⁻¹)
+        (ae_of_all _ fun z => by
+          rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+          exact inv_le_one_of_one_le₀ (one_le_pow₀ (Real.one_le_cosh _)))
+      simpa [Real.norm_eq_abs] using this
     have hcardR : (Fintype.card (Finpartition.Pairing (univ : Finset (Fin (2 * p)))) : ℝ) =
         a_2p := by
       have h1 := Finpartition.Pairing.card_mul_two_pow_mul_factorial p

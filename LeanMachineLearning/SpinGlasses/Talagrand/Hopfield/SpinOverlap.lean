@@ -48,9 +48,11 @@ theorem hopfieldMagnetizationGibbs_eq_map_spin (β : ℝ) (h : ι → ℝ) (η :
     funext (neg_hopfieldHamiltonian_eq_magnetization β h η · hN)]
   rfl
 
-/-- Integrals under `G'` are spin Gibbs averages of functions of the magnetization. -/
-theorem integral_hopfieldMagnetizationGibbs_eq_spin (β : ℝ) (h : ι → ℝ) (η : ι → κ → ℤˣ)
-    (hN : 0 < Fintype.card ι) {g : EuclideanSpace ℝ κ → ℝ} (hg : Measurable g) :
+/-- Integrals under `G'` are spin Gibbs averages of functions of the magnetization, for any
+strongly measurable `g` with values in a normed space. -/
+theorem integral_hopfieldMagnetizationGibbs_eq_spin {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (β : ℝ) (h : ι → ℝ) (η : ι → κ → ℤˣ)
+    (hN : 0 < Fintype.card ι) {g : EuclideanSpace ℝ κ → F} (hg : StronglyMeasurable g) :
     ∫ z, g z ∂hopfieldMagnetizationGibbs β h
       (fun i => (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) =
     ∫ σ, g (hopfieldMagnetization η σ)
@@ -58,10 +60,12 @@ theorem integral_hopfieldMagnetizationGibbs_eq_spin (β : ℝ) (h : ι → ℝ) 
   rw [hopfieldMagnetizationGibbs_eq_map_spin β h η hN,
     integral_map (measurable_of_finite _).aemeasurable hg.aestronglyMeasurable]
 
-/-- Integrals under `G' ⊗ G'` are spin Gibbs averages over two replicas. -/
-theorem integral_prod_hopfieldMagnetizationGibbs_eq_spin (β : ℝ) (h : ι → ℝ) (η : ι → κ → ℤˣ)
-    (hN : 0 < Fintype.card ι) {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ}
-    (hg : Measurable g) :
+/-- Integrals under `G' ⊗ G'` are spin Gibbs averages over two replicas, for any strongly
+measurable `g` with values in a normed space. -/
+theorem integral_prod_hopfieldMagnetizationGibbs_eq_spin {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (β : ℝ) (h : ι → ℝ) (η : ι → κ → ℤˣ)
+    (hN : 0 < Fintype.card ι) {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → F}
+    (hg : StronglyMeasurable g) :
     ∫ p, g p ∂(hopfieldMagnetizationGibbs β h
       (fun i => (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
       (hopfieldMagnetizationGibbs β h
@@ -129,14 +133,15 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
       ∫ z, g z ∂hopfieldMagnetizationGibbs β (fun _ => h)
         (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) =
       ∫ σ, g (mag ω σ) ∂G ω := fun ω g hg =>
-    integral_hopfieldMagnetizationGibbs_eq_spin β _ (fun i l => ζ (i, l) ω) hN hg
+    integral_hopfieldMagnetizationGibbs_eq_spin β _ (fun i l => ζ (i, l) ω) hN hg.stronglyMeasurable
   have t2 : ∀ ω {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ}, Measurable g →
       ∫ p, g p ∂(hopfieldMagnetizationGibbs β (fun _ => h)
         (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
         (hopfieldMagnetizationGibbs β (fun _ => h)
         (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) =
       ∫ s, g (mag ω s.1, mag ω s.2) ∂(G ω).prod (G ω) := fun ω g hg =>
-    integral_prod_hopfieldMagnetizationGibbs_eq_spin β _ (fun i l => ζ (i, l) ω) hN hg
+    integral_prod_hopfieldMagnetizationGibbs_eq_spin β _ (fun i l => ζ (i, l) ω) hN
+      hg.stronglyMeasurable
   have hS := h1' k₀ hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
   dsimp only at hS
   obtain ⟨hU, hZ, hV⟩ := hS

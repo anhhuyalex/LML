@@ -201,10 +201,7 @@ theorem hasDerivAt_skVectorFieldAverage_interpolation {d : ℕ} {Ω R : Type*} [
     (s' := fun k r => Sum.elim (fun _ => 1 / (2 * Real.sqrt r))
       (fun _ => -(1 / (2 * Real.sqrt (1 - r)))) k)
     (c' := fun j _ => β ^ 2 / 2 * ((ρ j.1 j.2 - ρ' j.1 j.2) - (q j.1 j.2 - q' j.1 j.2)))
-    (t := t) (δ := m) (C := C) hm0 hsd' hcd' hsC hcC (fun k => Or.inr (by
-      rcases k with x | x
-      · exact (Real.sqrt_pos.2 ht0).ne'
-      · exact (Real.sqrt_pos.2 (by linarith)).ne'))
+    (t := t) (δ := m) (C := C) hm0 hsd' hcd' hsC hcC
   refine ⟨_, hd, ?_⟩
   have hsq0 : Real.sqrt t ≠ 0 := (Real.sqrt_pos.2 ht0).ne'
   have hsq1 : Real.sqrt (1 - t) ≠ 0 := (Real.sqrt_pos.2 (by linarith)).ne'

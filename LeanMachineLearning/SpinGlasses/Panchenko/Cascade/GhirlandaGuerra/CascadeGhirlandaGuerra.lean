@@ -130,7 +130,7 @@ theorem gibbs_finset_sum (t : ℝ) {m : ℕ} {ι : Type*} (s : Finset ι)
           Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) b i)) *
         Ξ i (fun l l' => prefixOverlap (τ l) (τ l')) := fun i _ => by
     obtain ⟨M, hM⟩ := Finite.exists_le fun P => |Ξ i P|
-    exact summable_prod_div_mul h1 h3 (Φ := fun τ => Ξ i (fun l l' => prefixOverlap (τ l)
+    exact summable_prod_div_mul h3 (Φ := fun τ => Ξ i (fun l l' => prefixOverlap (τ l)
       (τ l'))) (M := M) fun τ => hM _
   simp only [hgibbs]
   rw [← Summable.tsum_finsetSum hs]
@@ -157,7 +157,7 @@ theorem gibbs_castSucc (t : ℝ) {n : ℕ} (Ξ : (Fin n → Fin n → Fin (r + 1
   filter_upwards [ae_cascadeWeights_good r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD
     hDlaw hu hlab t] with ω ⟨h1, h2, h3⟩
   simp only [hgibbs]
-  exact tsum_prod_div_mul_castSucc h1 h3 (Φ := fun τ => Ξ (fun l l' =>
+  exact tsum_prod_div_mul_castSucc h3 (Φ := fun τ => Ξ (fun l l' =>
     prefixOverlap (τ l) (τ l'))) (M := M) fun τ => hM _
 
 include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs in
@@ -372,7 +372,7 @@ theorem integral_gibbs0_one (m : ℕ) : ∫ ω, gibbs0 m (fun _ => 1) ω ∂P = 
     simp only [Pi.zero_apply, zero_mul, Real.exp_zero, mul_one] at h1 h2 h3
     rw [hgibbs0]
     simp only [mul_one]
-    exact (hasSum_prod_div (K := Fin m) h1 h3).tsum_eq
+    exact (hasSum_prod_div (K := Fin m) h3).tsum_eq
   rw [integral_congr_ae e]
   simp
 

@@ -107,10 +107,7 @@ theorem exists_sk_smart_path_profile {N : ℕ} (hN : 0 < N) (β h q : ℝ) (hq :
           (Measure.count.tilted fun a => Real.cos t * F ω.1 a + Real.sin t * G ω.2 a +
             h * ∑ i, ((a i : ℤ) : ℝ))) ∂(Pg.prod Pz)) t := fun t => by
     have := hasDerivAt_normalized_log_sum_exp_trig_of_covariance_difference
-      (X := fun σ ω => F ω.1 σ) (Y := fun σ ω => G ω.2 σ) (P := Pg.prod Pz) (N := N) β q t r
-      (fun σ => (measurable_pi_apply σ |>.comp hFm).comp measurable_fst)
-      (fun σ => (measurable_pi_apply σ |>.comp hGm).comp measurable_snd)
-      hXG' hX0 hY0 h0
+      (X := fun σ ω => F ω.1 σ) (Y := fun σ ω => G ω.2 σ) (P := Pg.prod Pz) (N := N) β q t r hXG' hX0 hY0 h0
       (by simpa only [hr] using hCov) hdiag (fun a => h * ∑ i, ((a i : ℤ) : ℝ))
     rw [show φ = _ from funext hφ]
     exact this

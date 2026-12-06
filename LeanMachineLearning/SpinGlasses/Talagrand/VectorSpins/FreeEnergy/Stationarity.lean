@@ -102,7 +102,6 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy_rho (μ : Measure α) [IsProbabili
     (fun _ r _ => (hasDerivAt_id r).const_mul _ |>.congr_deriv (by ring))
     (fun _ r _ => by simp only [abs_zero]; positivity)
     (fun _ r _ => by rw [abs_of_nonneg (by positivity)])
-    (fun _ => Or.inl rfl)
   have hexpo : ∀ (ω : Ω) (a : α) (r' : ℝ), D0 a +
       ∑ l : D ⊕ Unit, Sum.elim (fun k => β * X k ω) (fun _ => β ^ 2 / 2 * r') l *
         Sum.elim Xf Xs l a =
@@ -300,10 +299,6 @@ theorem hasDerivAt_skVectorSegment (μ : Measure α) [IsProbabilityMeasure μ]
       have := abs_nonneg β
       have : 0 ≤ |β| * (1 / (2 * Real.sqrt m)) := by positivity
       linarith)
-    (by
-      rintro (u | u)
-      · exact Or.inr (mul_ne_zero hβ (Real.sqrt_pos.2 ht0).ne')
-      · exact Or.inr (mul_ne_zero hβ (Real.sqrt_pos.2 (sub_pos.2 ht1)).ne'))
   have hexpo : ∀ (ω : Ω) (a : α) (r' : ℝ), D0 a + ∑ l : (D ⊕ D) ⊕ Unit,
       Sum.elim (fun k => Sum.elim (fun _ r => β * Real.sqrt r) (fun _ r => β * Real.sqrt (1 - r))
         k r' * Z k ω) (fun _ => -(β ^ 2 / 2) * r') l * Sum.elim Xf Xs l a =

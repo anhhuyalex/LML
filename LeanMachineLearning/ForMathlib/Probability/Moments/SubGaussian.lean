@@ -268,11 +268,20 @@ theorem HasSubgaussianMGF.integral_exp_le {X : Ω → ℝ} {c : ℝ≥0}
   simpa using this
 
 /-- **Moment bounds for sub-Gaussian variables.** For `X` sub-Gaussian with parameter `c`,
-any exponent `k` and any scale parameter `w ≥ 0`: `w^k 𝔼 |X|^k ≤ 2 k! exp (c w² / 2)`. -/
+any exponent `k` and any real scale parameter `w`: `w^k 𝔼 |X|^k ≤ 2 k! exp (c w² / 2)` (for
+`w < 0` it follows from the case `|w|`). -/
 theorem HasSubgaussianMGF.integral_pow_abs_le {X : Ω → ℝ} {c : ℝ≥0}
-    (h : HasSubgaussianMGF X c μ) (k : ℕ) {w : ℝ} (hw : 0 ≤ w) :
+    (h : HasSubgaussianMGF X c μ) (k : ℕ) (w : ℝ) :
     Integrable (fun ω => |X ω| ^ k) μ ∧
       w ^ k * ∫ ω, |X ω| ^ k ∂μ ≤ 2 * Nat.factorial k * Real.exp (c * w ^ 2 / 2) := by
+  suffices key : ∀ w : ℝ, 0 ≤ w → Integrable (fun ω => |X ω| ^ k) μ ∧
+      w ^ k * ∫ ω, |X ω| ^ k ∂μ ≤ 2 * Nat.factorial k * Real.exp (c * w ^ 2 / 2) by
+    obtain ⟨hI, hle⟩ := key |w| (abs_nonneg w)
+    rw [sq_abs] at hle
+    refine ⟨hI, le_trans (mul_le_mul_of_nonneg_right ?_ ?_) hle⟩
+    · exact (le_abs_self _).trans (abs_pow w k).le
+    · exact integral_nonneg fun ω => pow_nonneg (abs_nonneg _) k
+  intro w hw
   have hmeas : AEStronglyMeasurable (fun ω => |X ω| ^ k) μ :=
     (continuous_pow k).comp_aestronglyMeasurable h.aemeasurable.aestronglyMeasurable.norm
   have hpt : ∀ u : ℝ, 0 ≤ u → ∀ ω, u ^ k * |X ω| ^ k ≤

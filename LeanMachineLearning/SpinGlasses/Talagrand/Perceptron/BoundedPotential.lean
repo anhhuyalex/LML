@@ -88,12 +88,13 @@ theorem abs_inv_mul_log_sum_exp_potential_sub_log_two_le (hN : 0 < N) {u : ℝ �
     _ = M / N * D := by ring
 
 /-- **The log-partition function is integrable** for a measurable bounded potential `u`: it is
-measurable in the disorder and bounded by `N log 2 + M D`. -/
+measurable in the disorder and bounded by `N log 2 + M D`.  The Gaussian law of the disorder plays
+no role: this holds for every finite measure `μ` on the disorder matrices (the book's case is
+`μ = Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1`). -/
 theorem integrable_log_sum_exp_potential {u : ℝ → ℝ} {D : ℝ} (hu : Measurable u)
-    (hD : ∀ x, |u x| ≤ D) :
+    (hD : ∀ x, |u x| ≤ D) {μ : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure μ] :
     Integrable (fun g : Fin M → Fin N → ℝ => Real.log (∑ σ : Fin N → ℤˣ,
-        Real.exp (∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * ((σ i : ℤ) : ℝ)))))
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) := by
+        Real.exp (∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * ((σ i : ℤ) : ℝ))))) μ := by
   exact integrable_log_sum_exp_of_abs_le
     (fun σ => (Finset.measurable_sum _ fun k _ => hu.comp (by fun_prop)).aemeasurable)
     (integrable_const (M * D)) (ae_of_all _ fun g σ => abs_sum_potential_le hD g σ)
@@ -101,15 +102,15 @@ theorem integrable_log_sum_exp_potential {u : ℝ → ℝ} {D : ℝ} (hu : Measu
 /-- **Expected pressure bound** (the normalization behind (2.11)).  For `N ≥ 1`, a measurable
 potential with `|u| ≤ D` and counting measure on the spins,
 `|N⁻¹ 𝔼 log ∑ σ, exp (∑ k, u (S_k)) - log 2| ≤ (M / N) D`.  There is no small-load assumption on
-`M / N`, and `u` needs no derivative. -/
+`M / N`, and `u` needs no derivative.  The expectation may be taken under any probability measure
+`μ` on the disorder matrices; the book's Gaussian disorder is one instance. -/
 theorem abs_inv_mul_integral_log_sum_exp_potential_sub_log_two_le (hN : 0 < N) {u : ℝ → ℝ}
-    {D : ℝ} (hu : Measurable u) (hD : ∀ x, |u x| ≤ D) :
+    {D : ℝ} (hu : Measurable u) (hD : ∀ x, |u x| ≤ D) {μ : Measure (Fin M → Fin N → ℝ)}
+    [IsProbabilityMeasure μ] :
     |(N : ℝ)⁻¹ * ∫ g : Fin M → Fin N → ℝ, Real.log (∑ σ : Fin N → ℤˣ,
-        Real.exp (∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * ((σ i : ℤ) : ℝ))))
-        ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) -
+        Real.exp (∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * ((σ i : ℤ) : ℝ)))) ∂μ -
       Real.log 2| ≤ M / N * D := by
-  have h := abs_integral_log_sum_exp_sub_log_card_le_const
-    (μ := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+  have h := abs_integral_log_sum_exp_sub_log_card_le_const (μ := μ)
     (E := fun (g : Fin M → Fin N → ℝ) (σ : Fin N → ℤˣ) =>
       ∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * ((σ i : ℤ) : ℝ))) (B := M * D)
     (fun σ => (Finset.measurable_sum _ fun k _ => hu.comp (by fun_prop)).aemeasurable)

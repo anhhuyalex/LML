@@ -568,8 +568,7 @@ theorem ae_poissonDirichlet_gaussian_one_replica_average
     div_nonneg (hp a).le hpos.le
   have hws : Summable w := hs.div_const _
   simpa only [mul_one, w] using
-    (tsum_prod_pi (J := Fin 1) (f := fun _ => w)
-      (fun _ a => hw a) (fun _ => hws)).trans (by
+    (tsum_prod_pi (J := Fin 1) (f := fun _ => w) (fun _ => hws)).trans (by
         simp only [w, tsum_div_tsum_eq_one hpos, Finset.prod_const_one])
 
 /-- Equation (2.34): the expected coincidence overlap of two replicas
@@ -652,7 +651,7 @@ theorem poissonDirichlet_blocks_expected_weight_sq_eq_one_sub_zeta
     have hreindex := tsum_option_fin_replica_eq 1 w
       (fun τ => if τ (some 0) = τ none then (1 : ℝ) else 0)
     rw [hreindex]
-    have hall := tsum_prod_pi_all_eq (I := Fin 2) hnonneg hsum
+    have hall := tsum_prod_pi_all_eq (I := Fin 2) hsum
     rw [Fintype.card_fin] at hall
     refine Eq.trans (tsum_congr fun σ => ?_) hall
     have hiff : (σ ∘ finSuccEquivLast.symm) (some 0) = (σ ∘ finSuccEquivLast.symm) none ↔

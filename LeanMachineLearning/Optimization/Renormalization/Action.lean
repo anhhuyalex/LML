@@ -83,15 +83,9 @@ Informal proof: change variables `z ↦ -z` in the tilted density; the reference
 sign-flip invariant by hypothesis and the numerator `exp (-S)` is unchanged since `S` is even. -/
 theorem measure_isNegInvariant {Ω : Type uΩ} [MeasurableSpace Ω] [InvolutiveNeg Ω]
     [MeasurableNeg Ω] (μ : Measure Ω) [μ.IsNegInvariant] (S : Action Ω)
-    (hSmeas : Measurable S) (hSeven : ∀ x, S (-x) = S x) :
+    (hSeven : ∀ x, S (-x) = S x) :
     (measure μ S).IsNegInvariant := by
   let g : Ω → ℝ := fun x => -S x
-  have hg : ∀ x, g (-x) = g x := by
-    intro x
-    dsimp [g]
-    congr 1
-    exact hSeven x
-  have hgmeas : Measurable g := hSmeas.neg
   refine ⟨?_⟩
   rw [Measure.neg_def, measure, deform]
   simp only [neg_one_mul]
@@ -105,31 +99,13 @@ theorem measure_isNegInvariant {Ω : Type uΩ} [MeasurableSpace Ω] [InvolutiveN
   let F : Ω → ℝ := fun a => Real.exp (g a) / C
   have hFneg : ∀ a, F (-a) = F a := by
     intro a
-    dsimp [F]
-    rw [hg a]
-  have hFmeas : Measurable F :=
-    (Real.continuous_exp.measurable.comp hgmeas).div_const C
-  have hvol_neg : μ.map (fun x => -x) = μ := Measure.map_neg_eq_self μ
+    simp only [F, g, hSeven a]
+  -- Negation is a measure-preserving measurable equivalence, so the change of variables needs no
+  -- measurability of `F`.
   have hset : ∫ a in (fun x => -x) ⁻¹' s, F a ∂μ = ∫ a in s, F (-a) ∂μ := by
-    calc
-      ∫ a in (fun x => -x) ⁻¹' s, F a ∂μ
-          = ∫ a in (fun x => -x) ⁻¹' s, F a ∂(μ.map (fun x => -x)) := by
-            rw [hvol_neg]
-      _ = ∫ x, ((fun x => -x) ⁻¹' s).indicator F x ∂(μ.map (fun x => -x)) := by
-            rw [← MeasureTheory.integral_indicator (measurable_neg hs)]
-      _ = ∫ x, ((fun x => -x) ⁻¹' s).indicator F ((fun x => -x) x) ∂μ :=
-            MeasureTheory.integral_map measurable_neg.aemeasurable
-              (hFmeas.indicator (measurable_neg hs)).aestronglyMeasurable
-      _ = ∫ x, s.indicator (fun x => F (-x)) x ∂μ := by
-            congr 1
-            funext x
-            by_cases hx : x ∈ s
-            · have hx' : (-x) ∈ -s := Set.neg_mem_neg.mpr hx
-              simp [hx, hx']
-            · have hx' : (-x) ∉ -s := fun h => hx (Set.neg_mem_neg.mp h)
-              simp [hx, hx']
-      _ = ∫ x in s, F (-x) ∂μ := by
-            rw [MeasureTheory.integral_indicator hs]
+    have h := (Measure.measurePreserving_neg μ).setIntegral_preimage_emb
+      (MeasurableEquiv.neg Ω).measurableEmbedding (fun a => F (-a)) s
+    simpa only [neg_neg] using h
   calc
     ∫ a in (fun x => -x) ⁻¹' s, F a ∂μ = ∫ a in s, F (-a) ∂μ := hset
     _ = ∫ a in s, F a ∂μ := by
@@ -624,8 +600,7 @@ private lemma gaussianIntegral_exp_neg_quadraticAction_of_posDef {ι : Type*} [F
 /-- Analytic core of the finite-dimensional Gaussian normalization formula.
 
 This lemma is intentionally stated at the level needed by the action API: the precision matrix in
-`quadraticAction K⁻¹` is the inverse of a positive-definite covariance matrix `K`, and the
-integrability hypothesis records the finiteness needed for Bochner integration and Fubini.
+`quadraticAction K⁻¹` is the inverse of a positive-definite covariance matrix `K`.
 
 Informal proof sketch.  Since `hK : K.PosDef`, the real matrix `K` is symmetric positive definite.
 By the spectral theorem, choose an orthogonal matrix `Q` and positive eigenvalues `λ i` such that
@@ -656,26 +631,6 @@ theorem gaussianIntegral_exp_neg_quadraticAction_inv_of_posDef {ι : Type uI}
           rw [Matrix.det_nonsing_inv, Ring.inverse_eq_inv]
           field_simp [ne_of_gt hK.det_pos]
 
-/-- The exact multidimensional Gaussian integral for the quadratic action with covariance `K`.
-
-This is isolated from `Action.partitionFunction` so later code can reuse the analytic integral
-without unfolding the action API.  The proof is the standard finite-dimensional Gaussian
-calculation: diagonalize the real symmetric positive-definite covariance matrix `K` by an
-orthogonal matrix, use the orthogonal change of variables (Jacobian `1`), split the diagonal
-integral by Fubini into one-dimensional factors, apply Mathlib's `integral_gaussian`, and finally
-rewrite the product of eigenvalues as `K.det`.
-
-Informal reference: the multidimensional Gaussian-integral formula
-`∫ exp (-xᵀ A x / 2) dx = sqrt ((2π)^n / det A)` from
-<https://en.wikipedia.org/wiki/Gaussian_integral#Multidimensional_and_functional_generalizations>;
-with `A = K⁻¹`, this is exactly the statement below.
--/
-theorem integral_exp_neg_quadraticAction_inv_posDef {ι : Type uI} [Fintype ι] [DecidableEq ι]
-    (K : Matrix ι ι ℝ) (hK : K.PosDef) :
-    (∫ z : EuclideanSpace ℝ ι, Real.exp (-(quadraticAction K⁻¹ z)) ∂volume) =
-      Real.sqrt ((2 * Real.pi) ^ Fintype.card ι * K.det) :=
-  gaussianIntegral_exp_neg_quadraticAction_inv_of_posDef K hK
-
 /-- The probability measure canonically represented by a positive-definite quadratic action. -/
 def quadraticActionProbabilityMeasure {ι : Type uI} [Fintype ι] [DecidableEq ι]
     (K : Matrix ι ι ℝ) (hK : K.PosDef) : ProbabilityMeasure (EuclideanSpace ℝ ι) :=
@@ -697,7 +652,7 @@ theorem quadraticAction_partitionFunction {ι : Type uI} [Fintype ι] [Decidable
     Action.partitionFunction (volume : Measure (EuclideanSpace ℝ ι)) (quadraticAction K⁻¹) =
       Real.sqrt ((2 * Real.pi) ^ Fintype.card ι * K.det) :=
   by simpa only [Action.partitionFunction, Renormalization.partitionFunction, neg_one_mul] using
-    integral_exp_neg_quadraticAction_inv_posDef K hK
+    gaussianIntegral_exp_neg_quadraticAction_inv_of_posDef K hK
 
 -- The numerator of the normalized Fourier integral: with precision matrix `P`, the smul form of
 -- the characteristic exponential rewrites pointwise as the product form used by

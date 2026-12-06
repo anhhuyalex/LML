@@ -77,8 +77,9 @@ theorem concaveOn_log_integral_exp {E₁ E₂ : Type*} [AddCommGroup E₁] [Modu
     (ofReal_integral_eq_lintegral_ofReal (hint y) (ae_of_all _ fun _ => (Real.exp_pos _).le)).symm
   have hae : ∀ y, AEMeasurable (fun x => ENNReal.ofReal (Real.exp (F (x, y)))) μ := fun y =>
     (hint y).aestronglyMeasurable.aemeasurable.ennreal_ofReal
-  have key := lintegral_prekopa_leindler_addHaar μ ha0 ha1 (hae y₁) (hae y₂)
-    (hae (a • y₁ + b • y₂)) fun x z => by
+  have key := lintegral_prekopa_leindler_addHaar μ ha0.le ha1.le
+    (U := fun x => ENNReal.ofReal (Real.exp (F (x, y₁))))
+    (V := fun x => ENNReal.ofReal (Real.exp (F (x, y₂)))) (hae (a • y₁ + b • y₂)) fun x z => by
       rw [ENNReal.ofReal_rpow_of_pos (Real.exp_pos _),
         ENNReal.ofReal_rpow_of_pos (Real.exp_pos _),
         ← ENNReal.ofReal_mul (Real.rpow_nonneg (Real.exp_pos _).le _), ← Real.exp_mul,
@@ -327,22 +328,25 @@ theorem abs_integral_volume_tilted_concave_sub_mul_sq_le {f f' : ℝ → ℝ} (h
 /-- Differentiation of the logarithm of a partition function with indexed potentials `u k`: if
 each `u k ≤ 0` is differentiable with `|(u k)'| ≤ D` and `exp V` is integrable and nonzero, then
 `d/dx log ∫ exp (∑ k, u k (a k ρ + c k x) + V ρ) = ∑ k, c k ⟨(u k)' (a k ρ + c k x)⟩_x`, where
-`⟨·⟩_x` is the average for the normalized weight. -/
+`⟨·⟩_x` is the average for the normalized weight. No measurability of `V` is assumed: it follows
+from the integrability of `exp V`. -/
 theorem hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed {A ι : Type*} [MeasurableSpace A]
     [Fintype ι] {μ : Measure A} [NeZero μ] {u : ι → ℝ → ℝ} (hu : ∀ k, Differentiable ℝ (u k))
     (hu0 : ∀ k x, u k x ≤ 0) {D : ℝ} (hD : ∀ k x, |deriv (u k) x| ≤ D) {a : ι → A → ℝ}
-    (ha : ∀ k, Measurable (a k)) (c : ι → ℝ) {V : A → ℝ} (hV : Measurable V)
+    (ha : ∀ k, Measurable (a k)) (c : ι → ℝ) {V : A → ℝ}
     (hVi : Integrable (fun ρ => Real.exp (V ρ)) μ) (x : ℝ) :
     HasDerivAt (fun x => Real.log (∫ ρ, Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ) ∂μ))
       (∑ k, c k * ∫ ρ, deriv (u k) (a k ρ + c k * x)
         ∂(μ.tilted fun ρ => (∑ k, u k (a k ρ + c k * x)) + V ρ)) x := by
+  have hV : AEMeasurable V μ := by
+    simpa only [Real.log_exp] using hVi.aemeasurable.log
   have hum : ∀ k, Measurable (u k) := fun k => (hu k).continuous.measurable
   have hD0 : 0 ≤ |D| := abs_nonneg D
   have hD' : ∀ k x, |deriv (u k) x| ≤ |D| := fun k x => (hD k x).trans (le_abs_self D)
   set E : ℝ → A → ℝ := fun x ρ => (∑ k, u k (a k ρ + c k * x)) + V ρ with hE
   set E' : ℝ → A → ℝ := fun x ρ => ∑ k, c k * deriv (u k) (a k ρ + c k * x) with hE'
-  have hEm : ∀ x, Measurable (E x) := fun x =>
-    (Finset.measurable_sum _ fun k _ => (hum k).comp ((ha k).add_const _)).add hV
+  have hEm : ∀ x, AEMeasurable (E x) μ := fun x =>
+    (Finset.measurable_sum _ fun k _ => (hum k).comp ((ha k).add_const _)).aemeasurable.add hV
   have hE'm : ∀ x, Measurable (E' x) := fun x =>
     Finset.measurable_sum _ fun k _ =>
       ((measurable_deriv (u k)).comp ((ha k).add_const _)).const_mul _
@@ -361,7 +365,7 @@ theorem hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed {A ι : Type*} [Mea
       (F := fun x ρ => Real.exp (E x ρ)) (F' := fun x ρ => Real.exp (E x ρ) * E' x ρ)
       (bound := fun ρ => (∑ k, |c k| * |D|) * Real.exp (V ρ)) Filter.univ_mem
       (Filter.Eventually.of_forall fun x => (hEm x).exp.aestronglyMeasurable) (hEi x)
-      ((hEm x).exp.mul (hE'm x)).aestronglyMeasurable (ae_of_all _ fun ρ y _ => ?_)
+      ((hEm x).exp.mul (hE'm x).aemeasurable).aestronglyMeasurable (ae_of_all _ fun ρ y _ => ?_)
       (hVi.const_mul _) (ae_of_all _ fun ρ y _ => ?_)).2
     · rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs, mul_comm]
       exact mul_le_mul (hbd y ρ) (hle y ρ) (Real.exp_pos _).le
@@ -379,8 +383,8 @@ theorem hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed {A ι : Type*} [Mea
   have hint : ∀ k, Integrable (fun ρ => Real.exp (E x ρ) * (c k * deriv (u k) (a k ρ + c k * x)))
       μ := fun k => by
     refine ((hEi x).mul_const (|c k| * |D|)).mono' ((hEm x).exp.mul
-      (((measurable_deriv (u k)).comp ((ha k).add_const _)).const_mul _)).aestronglyMeasurable
-      (ae_of_all _ fun ρ => ?_)
+      (((measurable_deriv (u k)).comp ((ha k).add_const _)).const_mul _).aemeasurable
+      ).aestronglyMeasurable (ae_of_all _ fun ρ => ?_)
     rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs, abs_mul]
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hD' k _) (abs_nonneg _))
       (Real.exp_pos _).le
@@ -402,13 +406,13 @@ theorem hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed {A ι : Type*} [Mea
 theorem hasDerivAt_log_integral_exp_sum_comp_add_mul {A ι : Type*} [MeasurableSpace A]
     [Fintype ι] {μ : Measure A} [NeZero μ] {u : ℝ → ℝ} (hu : Differentiable ℝ u)
     (hu0 : ∀ x, u x ≤ 0) {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D) {a : ι → A → ℝ}
-    (ha : ∀ k, Measurable (a k)) (c : ι → ℝ) {V : A → ℝ} (hV : Measurable V)
+    (ha : ∀ k, Measurable (a k)) (c : ι → ℝ) {V : A → ℝ}
     (hVi : Integrable (fun ρ => Real.exp (V ρ)) μ) (x : ℝ) :
     HasDerivAt (fun x => Real.log (∫ ρ, Real.exp ((∑ k, u (a k ρ + c k * x)) + V ρ) ∂μ))
       (∑ k, c k * ∫ ρ, deriv u (a k ρ + c k * x)
         ∂(μ.tilted fun ρ => (∑ k, u (a k ρ + c k * x)) + V ρ)) x :=
   hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed (fun _ => hu) (fun _ => hu0) (fun _ => hD)
-    ha c hV hVi x
+    ha c hVi x
 
 end MeasureTheory
 

@@ -63,12 +63,9 @@ theorem lintegral_exp_infDist_sq_mul_le (hC : Convex ℝ C) (hCm : MeasurableSet
   set W : E → ℝ≥0∞ := fun x => ENNReal.ofReal (Real.exp (-H x)) with hW
   set V : E → ℝ≥0∞ := fun x => ENNReal.ofReal (Real.exp (κ / 2 * infDist x B ^ 2 - H x)) with hV
   have hWm : Measurable W := (Real.measurable_exp.comp hH.neg).ennreal_ofReal
-  have hVm : Measurable V := (Real.measurable_exp.comp
-    ((((continuous_infDist_pt B).measurable.pow_const 2).const_mul _).sub hH)).ennreal_ofReal
   have hhalf : (1 - 1 / 2 : ℝ) = 1 / 2 := by norm_num
   have key := lintegral_prekopa_leindler_addHaar μ₀ (s := 1 / 2) (by norm_num) (by norm_num)
     (U := B.indicator W) (V := C.indicator V) (W := C.indicator W)
-    (hWm.indicator hBm).aemeasurable (hVm.indicator hCm).aemeasurable
     (hWm.indicator hCm).aemeasurable fun x y => by
       rw [hhalf]
       by_cases hx : x ∈ B
@@ -142,17 +139,31 @@ theorem isProbabilityMeasure_tilted_restrict :
   have : NeZero (μ₀.restrict C) := ⟨mt Measure.restrict_eq_zero.1 hC0⟩
   exact isProbabilityMeasure_tilted hint
 
-include hC hCm hC0 hH hint hconv
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
+  [μ₀.IsAddHaarMeasure] in
+/-- A nonzero tilted restriction comes from a set of positive measure and an integrable density:
+otherwise Mathlib's `Measure.tilted` is the zero measure. -/
+theorem ne_zero_and_integrableOn_of_tilted_restrict_ne_zero
+    (h : (μ₀.restrict C).tilted (fun x => -H x) ≠ 0) :
+    μ₀ C ≠ 0 ∧ IntegrableOn (fun x => Real.exp (-H x)) C μ₀ := by
+  refine ⟨fun h0 => h ?_, by_contra fun hi => h (tilted_of_not_integrable hi)⟩
+  rw [Measure.restrict_eq_zero.2 h0, tilted_zero_measure]
+
+include hC hCm hH hconv
 
 /-- **Maurey's distance-to-set inequality** (Talagrand, Theorem 3.1.4, Eq. (3.14)):
 `∫ exp (κ d(x, B)² / 2) dμ ≤ 1 / μ B` for the probability measure `μ` with density proportional to
-`exp (-H)` on `C` and `B ⊆ C` of positive measure. -/
+`exp (-H)` on `C` and `B ⊆ C` of positive measure. The normalizability of `exp (-H)` on `C` and
+`μ₀ C ≠ 0` are not assumed: they follow from `μ B > 0`. -/
 theorem integral_exp_infDist_sq_le_inv (hκ : 0 ≤ κ) {B : Set E} (hBm : MeasurableSet B)
     (hBC : B ⊆ C) (hB : 0 < ((μ₀.restrict C).tilted fun x => -H x).real B) :
     Integrable (fun x => Real.exp (κ / 2 * infDist x B ^ 2))
         ((μ₀.restrict C).tilted fun x => -H x) ∧
       ∫ x, Real.exp (κ / 2 * infDist x B ^ 2) ∂((μ₀.restrict C).tilted fun x => -H x) ≤
         (((μ₀.restrict C).tilted fun x => -H x).real B)⁻¹ := by
+  obtain ⟨hC0, hint⟩ := ne_zero_and_integrableOn_of_tilted_restrict_ne_zero fun h => by
+    rw [h] at hB
+    simp at hB
   have : NeZero (μ₀.restrict C) := ⟨mt Measure.restrict_eq_zero.1 hC0⟩
   have := isProbabilityMeasure_tilted_restrict hC0 hint
   set G := (μ₀.restrict C).tilted fun x => -H x with hG
@@ -201,7 +212,9 @@ theorem integral_exp_infDist_sq_le_inv (hκ : 0 ≤ κ) {B : Set E} (hBm : Measu
   exact ENNReal.toReal_mono hfin hle
 
 /-- **Concentration around a median** (Talagrand, Eq. (3.19)): if `f` is `A`-Lipschitz on `C`
-and `m` is a median of `f`, then `∫ exp (κ (f - m)² / (2 A²)) dμ ≤ 4`. -/
+and `m` is a median of `f`, then `∫ exp (κ (f - m)² / (2 A²)) dμ ≤ 4`. As in
+`integral_exp_infDist_sq_le_inv`, normalizability and `μ₀ C ≠ 0` follow from the median
+conditions. -/
 theorem integral_exp_sq_sub_median_le_four (hκ : 0 ≤ κ) {f : E → ℝ} {A : ℝ}
     (hA : 0 < A) (hlip : ∀ x ∈ C, ∀ y ∈ C, |f x - f y| ≤ A * ‖x - y‖) {m : ℝ}
     (hlo : 1 / 2 ≤ ((μ₀.restrict C).tilted fun x => -H x).real {x | f x ≤ m})
@@ -211,6 +224,9 @@ theorem integral_exp_sq_sub_median_le_four (hκ : 0 ≤ κ) {f : E → ℝ} {A :
       ∫ x, Real.exp (κ / (2 * A ^ 2) * (f x - m) ^ 2)
         ∂((μ₀.restrict C).tilted fun x => -H x) ≤ 4 := by
   classical
+  obtain ⟨hC0, hint⟩ := ne_zero_and_integrableOn_of_tilted_restrict_ne_zero fun h => by
+    rw [h] at hlo
+    norm_num at hlo
   have := isProbabilityMeasure_tilted_restrict hC0 hint
   set G := (μ₀.restrict C).tilted fun x => -H x with hG
   have haeC : ∀ᵐ x ∂G, x ∈ C := ae_mem_of_tilted_restrict hCm
@@ -239,7 +255,7 @@ theorem integral_exp_sq_sub_median_le_four (hκ : 0 ≤ κ) {f : E → ℝ} {A :
   have hdist : ∀ B : Set E, MeasurableSet B → B ⊆ C → 1 / 2 ≤ G.real B →
       Integrable (fun x => Real.exp (κ / 2 * infDist x B ^ 2)) G ∧
         ∫ x, Real.exp (κ / 2 * infDist x B ^ 2) ∂G ≤ 2 := fun B hBm hBC hB => by
-    have h := integral_exp_infDist_sq_le_inv hC hCm hC0 hH hint hconv hκ hBm hBC
+    have h := integral_exp_infDist_sq_le_inv hC hCm hH hconv hκ hBm hBC
       (lt_of_lt_of_le (by norm_num) hB)
     refine ⟨h.1, h.2.trans ?_⟩
     rw [← hG]
@@ -287,6 +303,8 @@ theorem integral_exp_sq_sub_median_le_four (hκ : 0 ≤ κ) {f : E → ℝ} {A :
   rw [integral_add' hlo2.1 hhi2.1]
   linarith [hlo2.2, hhi2.2]
 
+include hC0 hint
+
 /-- **Gaussian concentration of Lipschitz functions under a uniformly log-concave measure**
 (Talagrand, Theorem 3.1.4, Eq. (3.16)): `∫ exp (κ (f - ∫ f)² / (8 A²)) dμ ≤ 4`. -/
 theorem integral_exp_sq_sub_integral_le_four (hκ : 0 < κ) {f : E → ℝ}
@@ -314,7 +332,7 @@ theorem integral_exp_sq_sub_integral_le_four (hκ : 0 < κ) {f : E → ℝ}
     measureReal_congr (hae.mono fun x hx => by
       change (C.piecewise f (fun _ => 0) x ∈ t) = (f x ∈ t)
       rw [hx])
-  have hmed := integral_exp_sq_sub_median_le_four hC hCm hC0 hH hint hconv hκ.le hA hlip
+  have hmed := integral_exp_sq_sub_median_le_four hC hCm hH hconv hκ.le hA hlip
     (hlo.trans_eq (hlevel (Iic m))) (hhi.trans_eq (hlevel (Ici m)))
   have h := ProbabilityTheory.integral_exp_mul_sq_sub_integral_le
     (aestronglyMeasurable_tilted_restrict_of_norm_sub_le hCm hlip')

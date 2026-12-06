@@ -86,7 +86,7 @@ theorem skCavityPathMean_taylor_coefficient_le (β₀ : ℝ) (hβ₀ : 4 * β₀
         ring
   have hc := contDiffOn_skCavityPathMean N n β q h (fixedPoint_mem_Icc hfix) f (m + 1)
   have hb := norm_sub_taylor_coefficient_le (s := m) (a := m) le_rfl hc (fun _ => 0)
-    (M := D * Real.sqrt C / t ^ (((m : ℝ) + k + 1) / 2)) (by positivity)
+    (M := D * Real.sqrt C / t ^ (((m : ℝ) + k + 1) / 2))
     (fun j hj hne => by
       have hjm : j < m := by have := mem_range.mp hj; omega
       rw [hzero j hjm, smul_zero, norm_zero])
@@ -236,7 +236,7 @@ theorem abs_sk_eta_taylor_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n s r :
 /-- A product of truncated overlaps with shifted centering, spin differences of either
 parity, and an additional spin monomial controlled by `r` touched replicas. -/
 theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
-    (n s r m : ℕ) (L : ℝ) (hL : 0 ≤ L) :
+    (n s r m : ℕ) (L : ℝ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
       (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
       β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n)
@@ -262,7 +262,7 @@ theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       K / ((N : ℝ) + 1) ^ (((((s - r + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
   obtain ⟨K1, hK1pos, hK1⟩ := abs_sk_eta_taylor_le β₀ hβ₀ n s r
-  obtain ⟨K2, hK2pos, hK2⟩ := sk_cavity_prod_sq_shift_le β₀ hβ₀ m 1 L hL
+  obtain ⟨K2, hK2pos, hK2⟩ := sk_cavity_prod_sq_shift_le β₀ hβ₀ m 1 |L| (abs_nonneg L)
   refine ⟨K1 * (Real.sqrt K2 + 1), by positivity, ?_⟩
   intro β h q q' hfix hβ N pairMap hdisj J hcard x y hxy hshift
   have hT := hK1 β h q hfix hβ N pairMap hdisj J hcard
@@ -280,7 +280,8 @@ theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
           h * ∑ i : Fin (N + 1), (a i : ℝ))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤ K2 / ((N : ℝ) + 1) ^ m := by
     have hW : ∀ (σ : Fin n → Fin (N + 1) → ℤˣ), |(1 : ℝ)| ≤ 1 := by simp
-    have hkey := hK2 β h q q' hfix hβ N n x y hxy hshift (fun _ => 1) hW
+    have hkey := hK2 β h q q' hfix hβ N n x y hxy
+      (hshift.trans (div_le_div_of_nonneg_right (le_abs_self L) (by positivity))) (fun _ => 1) hW
     simpa using hkey
   have hN1 : 0 ≤ (N : ℝ) + 1 := by positivity
   have hsqrtM : Real.sqrt (∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
@@ -340,7 +341,7 @@ theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
 /-- Corollary 1.11.7 with centering `q'` at distance at most `L / (N+1)` from
 the fixed point `q`. The constant is uniform in the system size and in the shift. -/
 theorem sk_eta_overlap_arbitrary_shift_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
-    (n p m : ℕ) (L : ℝ) (hL : 0 ≤ L) :
+    (n p m : ℕ) (L : ℝ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
       (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
       β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin (2 * p) → Fin n × Fin n)
@@ -361,7 +362,7 @@ theorem sk_eta_overlap_arbitrary_shift_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
               h * ∑ i : Fin (N + 1), (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       K / ((N : ℝ) + 1) ^ ((((p + m : ℕ) : ℝ)) / 2) := by
-  obtain ⟨K, hK, hbound⟩ := sk_eta_trunc_overlap_spin_bound β₀ hβ₀ n (2 * p) 0 m L hL
+  obtain ⟨K, hK, hbound⟩ := sk_eta_trunc_overlap_spin_bound β₀ hβ₀ n (2 * p) 0 m L
   refine ⟨K, hK, ?_⟩
   intro β h q q' hfix hβ N pairMap hdisj x y hxy hshift
   have hp : (2 * p - 0 + 1) / 2 = p := by omega
@@ -392,7 +393,7 @@ theorem sk_eta_overlap_shifted_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
               h * ∑ i : Fin (N + 1), (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       K / ((N : ℝ) + 1) ^ ((((p + m : ℕ) : ℝ)) / 2) := by
-  obtain ⟨K, hK, hbound⟩ := sk_eta_overlap_arbitrary_shift_bound β₀ hβ₀ n p m 0 (le_refl 0)
+  obtain ⟨K, hK, hbound⟩ := sk_eta_overlap_arbitrary_shift_bound β₀ hβ₀ n p m 0
   refine ⟨K, hK, ?_⟩
   intro β h q hfix hβ N pairMap hdisj x y hxy
   exact hbound β h q q hfix hβ N pairMap hdisj x y hxy (by simp)

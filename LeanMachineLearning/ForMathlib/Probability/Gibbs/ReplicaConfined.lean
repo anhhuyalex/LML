@@ -69,11 +69,11 @@ theorem integrable_pi_exp_smul_of_confining {V : Type*} [NormedAddCommGroup V] [
 weight. -/
 theorem integrable_pi_mul_exp_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ}
     (he : AEStronglyMeasurable e μ) {A B : ℝ} (hconf : ∀ x, e x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
-    {Ψ : (R → E) → ℝ}
-    (hΨ : Measurable Ψ) {C : ℝ} {m : ℕ} (hΨb : ∀ σ, |Ψ σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) :
+    {Ψ : (R → E) → ℝ} (hΨ : AEStronglyMeasurable Ψ (Measure.pi fun _ : R => μ)) {C : ℝ} {m : ℕ}
+    (hΨb : ∀ σ, |Ψ σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) :
     Integrable (fun σ => Ψ σ * Real.exp (∑ i, e (σ i))) (Measure.pi fun _ : R => μ) := by
   simpa only [smul_eq_mul, mul_comm (Real.exp _)] using
-    integrable_pi_exp_smul_of_confining (μ := μ) hκ he hconf hΨ.aestronglyMeasurable hΨb
+    integrable_pi_exp_smul_of_confining (μ := μ) hκ he hconf hΨ hΨb
 
 /-- The Gibbs weight of a confined energy is integrable. -/
 theorem integrable_exp_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ}
@@ -333,8 +333,8 @@ theorem hasDerivAt_integral_pi_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e 
       (bound := fun σ => K * ∏ i, Real.exp A *
         ((1 + ‖σ i‖) ^ (m + n) * Real.exp (B * ‖σ i‖ - κ * ‖σ i‖ ^ 2))) hs
       (Filter.mem_of_superset hs fun r hr => ((hΦ r hr).mul (hem r hr)).aestronglyMeasurable)
-      (integrable_pi_mul_exp_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht) (hΦ t ht)
-        (hΦb t ht))
+      (integrable_pi_mul_exp_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
+        (hΦ t ht).aestronglyMeasurable (hΦb t ht))
       ((hΦ'.add ((hΦ t ht).mul hXm)).mul (hem t ht)).aestronglyMeasurable
       (ae_of_all _ fun σ r hr => ?_) (hbi.const_mul K)
       (ae_of_all _ fun σ r hr => ?_)).2
@@ -359,12 +359,12 @@ theorem hasDerivAt_integral_pi_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e 
       (integrable_exp_of_confining (μ := μ) hκ (he t ht).aestronglyMeasurable (hconf t ht))) _
   have hI1 : Integrable (fun σ => Ψ' t σ * Real.exp (∑ i, e t (σ i)))
       (Measure.pi fun _ : R => μ) :=
-    integrable_pi_mul_exp_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht) hΨ'
-      (hΨ'b t ht)
+    integrable_pi_mul_exp_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
+      hΨ'.aestronglyMeasurable (hΨ'b t ht)
   have hI2 : Integrable (fun σ => (Ψ t σ * ∑ i, e' t (σ i)) * Real.exp (∑ i, e t (σ i)))
       (Measure.pi fun _ : R => μ) :=
     integrable_pi_mul_exp_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
-      ((hΨ t ht).mul hXm)
+      ((hΨ t ht).mul hXm).aestronglyMeasurable
       (hPX t ht _ (hΨb t ht))
   have hsplit := integral_add hI1 hI2
   simp only [← add_mul] at hsplit

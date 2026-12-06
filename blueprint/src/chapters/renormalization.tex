@@ -215,6 +215,7 @@ Joint moments satisfy the following reusable rules:
   \item reindexing by a permutation of $\operatorname{Fin}(n)$ does not change the moment; and
   \item replacing each $X_i$ by an almost-everywhere equal variable does not change the moment.
 \end{enumerate}
+In Lean the first two rules hold for any empty, respectively one-element, finite index type.
 Every statement that splits an integral must carry the necessary integrability assumptions.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
@@ -238,12 +239,16 @@ Chapter ``Pretraining'', Section ``Probability, Correlation and Statistics, and 
 \begin{lemma}[Odd observables integrate to zero]
 \label{lem:renorm:oddIntegral}
 \uses{def:renorm:parity}
-\lean{Renormalization.integral_eq_zero_of_odd}
-Let $\mu$ be finite and parity-invariant, and let $F:E\to\mathbb R$ be integrable and odd.  Then
+\lean{MeasureTheory.integral_eq_zero_of_odd, Renormalization.blockMoment_eq_zero_of_odd,
+Renormalization.jointMoment_eq_zero_of_odd}
+Let $\mu$ be parity-invariant, and let $F:E\to\mathbb R$ be odd.  Then
 \[
   \int F\,d\mu=0.
 \]
-Consequently, the joint moment of an odd number of odd linear observables vanishes.
+Consequently, the joint moment of an odd number of odd observables vanishes.  In Lean no
+finiteness, measurability or integrability hypothesis is needed: negation is a measurable
+equivalence, and a non-integrable $F$ has Bochner integral zero; the codomain may be any real
+normed space.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Pretraining'', Sections \texttt{sec:Gauss} and \texttt{sec:not-Gauss}, in the discussions
@@ -414,7 +419,8 @@ Renormalization.jointCumulant_smul,
 Renormalization.jointCumulant_eq_zero_of_indepFun_split}
 Joint cumulants are invariant under permutations and are linear in each argument when all required
 products are integrable.  If the variables split into two nonempty independent subfamilies, their
-joint cumulant is zero.
+joint cumulant is zero; in Lean this needs only almost-everywhere strong measurability of the
+variables, and no moment hypothesis.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Pretraining'', Section \texttt{sec:not-Gauss} for the symmetry of \texttt{eq:cumu}, and
@@ -556,7 +562,9 @@ Then
   \int_E\prod_i\widetilde L_i(x)\,d\mu(x)
   =\operatorname{Wick}_C(0,\ldots,n-1).
 \]
-In particular, the left side is zero for odd $n$.
+In particular, the left side is zero for odd $n$.  In Lean the positions $\operatorname{Fin}(n)$
+may be replaced by any finite index type (and likewise in the vanishing of the higher Gaussian
+cumulants).
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Pretraining'', subsection ``Multivariable Gaussian integrals'' of
@@ -583,6 +591,7 @@ $Z\sim\texttt{multivariateGaussian}\ m\ S$.  Then the centered coordinate correl
   \mathbb E\!\left[\prod_{r=1}^n(Z_{i_r}-m_{i_r})\right]
   =\sum_{P\text{ pairing}}\prod_{\{a,b\}\in P}S_{i_a i_b}.
 \]
+In Lean the positions $r$ range over any finite type.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Pretraining'', subsection ``Multivariable Gaussian integrals'' of
@@ -792,6 +801,10 @@ $V^2$ and $V^2O$ are integrable, the remainder satisfies
    +\epsilon\operatorname{Cov}_\mu(O,V)\right)
  =O_{\operatorname{nhdsWithin}(0,[0,\infty))}(\epsilon\mapsto\epsilon^2).
 \]
+In Lean the integrability of $V$ and of $VO$ is not assumed separately: only measurability of $V$ is
+needed, since $V\in L^2\subseteq L^1$ on a probability space and $|v|\leq 1+v^2$ gives
+$|VO|\leq|O|+|V^2O|$.  The numerator and partition-function derivatives at zero hold for any
+(respectively any finite) base measure.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Pretraining'', subsection ``Quartic action and perturbation theory'' of
@@ -957,10 +970,13 @@ distinct coordinates whose statistical dependence could be tested.
 \begin{theorem}[Parity consequences]
 \label{thm:renorm:parityConsequences}
 \lean{Renormalization.jointMoment_coordinates_eq_zero_of_odd,
-Renormalization.jointCumulant_coordinates_eq_zero_of_odd}
-If a law on Euclidean space is invariant under $z\mapsto-z$, then every integrable odd coordinate
-moment vanishes.  If all joint moments required by the cumulant transform are finite, every odd
-joint cumulant vanishes as well.  The second result is not merely a restatement of the first: its
+Renormalization.jointCumulant_coordinates_eq_zero_of_odd,
+Renormalization.jointCumulant_eq_zero_of_odd}
+If a law on Euclidean space is invariant under $z\mapsto-z$, then every odd coordinate
+moment vanishes, and every odd joint cumulant vanishes as well.  In Lean no integrability or
+finite-moment hypothesis is needed (non-integrable moments are zero by convention), and the
+cumulant statement holds for any odd number of odd observables on a space with a measurable
+involution $x\mapsto-x$.  The second result is not merely a restatement of the first: its
 proof partitions an odd set of positions and observes that every partition has an odd block.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
@@ -1396,7 +1412,7 @@ present in the statement.
 \label{thm:renorm:activationBehavior}
 \uses{def:renorm:activations, thm:renorm:posHomogeneousClassification}
 \lean{NeuralNetwork.logistic_eq_half_add_half_tanh,
-NeuralNetwork.tanh_eq_exp_div, NeuralNetwork.tanh_eq_exp_two_mul,
+Real.tanh_eq, NeuralNetwork.tanh_eq_exp_two_mul,
 NeuralNetwork.standardNormalCDF_eq_erf, NeuralNetwork.gelu_eq_erf,
 Real.sigmoid_pos, Real.sigmoid_lt_one,
 Real.sigmoid_zero, Real.tanh_zero,
@@ -1815,7 +1831,8 @@ NeuralNetwork.selfAveragingAt_iff_eq_dirac}
 For a probability measure $\mu$ on $\mathbb R$, the identity
 $\int f\,d\mu=f(s)$ for every bounded continuous $f$ holds if and only if
 $\mu=\delta_s$.  Bounded continuous observables are integrable under every probability law and
-separate finite Borel measures.
+separate finite Borel measures.  In Lean it suffices that $\mu$ is finite: taking $f=1$ shows that
+a self-averaging finite measure has mass one.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Neural Networks'', Section \texttt{sec:MLP\_distribution}, the self-averaging footnote
@@ -2118,6 +2135,7 @@ Given a parameter measure $\nu$ and a jointly measurable layer evaluator $F$, de
 \[
   x\longmapsto \nu.\operatorname{map}(\theta\mapsto F(\theta,x)).
 \]
+In Lean the pointwise formula holds for any s-finite parameter measure $\nu$.
 Construct it from \texttt{Kernel.id}, \texttt{Kernel.const}, kernel products, and
 \texttt{Kernel.map}, rather than hand-proving measurability of $x\mapsto\nu(F_x^{-1}(B))$.
 
@@ -2285,8 +2303,7 @@ permutation-collapse discussion.
 \uses{def:renorm:updateRule, thm:renorm:zeroCollapse}
 \lean{NeuralNetwork.FixedBy, NeuralNetwork.EquivariantUpdate,
 NeuralNetwork.EquivariantUpdate.fixedBy,
-NeuralNetwork.EquivariantUpdate.trajectory_fixedBy,
-NeuralNetwork.permutationSymmetricTraining_preservesCollapse}
+NeuralNetwork.EquivariantUpdate.trajectory_fixedBy}
 For an action $g\cdot\theta$, call $T$ equivariant when
 $T(g\cdot\theta)=g\cdot T(\theta)$.  If $\theta_0$ is fixed by every $g$, every iterate
 $T^n(\theta_0)$ is fixed as well.  A concrete gradient method must separately prove that its loss
@@ -2340,8 +2357,8 @@ NeuralNetwork.Conv2DLayer.toGlobalDenseLayer_paramCount,
 NeuralNetwork.Conv2DLayer.paramCount_le_unrestrictedGlobalDense}
 The unrestricted global layer has
 $|J||P|\,|I||P|+|J||P|$ scalar parameters.  Convolution has
-$|J||I|(2k+1)^2+|J|$ independent parameters.  If $P$ is nonempty and
-$(2k+1)^2\le |P|$, the convolutional count is no larger.
+$|J||I|(2k+1)^2+|J|$ independent parameters.  If
+$(2k+1)^2\le |P|$ (which forces $P$ to be nonempty), the convolutional count is no larger.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
 Chapter ``Neural Networks'', the CNN paragraph's sparse-connectivity and weight-tying comparison

@@ -42,8 +42,9 @@ theorem tendsto_replica_moment (β h : ℝ) (g : FinPairs n → ℝ)
           ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))) atTop
       (𝓝 (β ^ 2 * n / 4 + (skReplicaLogPartition n β h g - (∑ p, g p ^ 2) / 2))) := by
   have hlap := ProbabilityTheory.tendsto_log_integral_exp_laplace
-    (skReplicaLogPartition n β h) (continuous_skReplicaLogPartition β h)
-    (n * Real.log 2 + n * |h| + |β|) (fun g' => abs_skReplicaLogPartition_le β h g') g hmax
+    (skReplicaLogPartition n β h) (continuous_skReplicaLogPartition β h).measurable
+    (n * Real.log 2 + n * |h| + |β|) (fun g' => abs_skReplicaLogPartition_le β h g') g
+    (continuous_skReplicaLogPartition β h).continuousAt hmax
   have hshift : Tendsto (fun N : ℕ => β ^ 2 * n * ((N : ℝ) - n) / (4 * N)) atTop
       (𝓝 (β ^ 2 * n / 4)) := by
     have h1 : Tendsto (fun N : ℕ => β ^ 2 * n / 4 - β ^ 2 * n ^ 2 / 4 * (N : ℝ)⁻¹) atTop

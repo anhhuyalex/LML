@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.GibbsMoments.SKOverlapCLTGibbsPolynomials
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GaussianOverlapCovariance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianOverlapCovariance
 
 /-!
 # Conditional polynomial moments of Gibbs-centered overlaps

@@ -30,21 +30,20 @@ variable {α K Ks : Type*} [MeasurableSpace α] [Fintype K] [Fintype Ks]
 /-- **The derivative of the expected log-partition function along a Gaussian interpolation.**
 `R Y z` is the Gibbs average of `Y` for the parameters `z : K ⊕ Ks → ℝ`. -/
 theorem hasDerivAt_integral_log_partition_cavity_path {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {D : α → ℝ} {X : K → α → ℝ} {Xs : Ks → α → ℝ}
+    {P : Measure Ω} {D : α → ℝ} {X : K → α → ℝ} {Xs : Ks → α → ℝ}
     {Eb B : ℝ} (R : (α → ℝ) → (K ⊕ Ks → ℝ) → ℝ)
     (hR : ∀ Y' z, R Y' z = (∫ a, Y' a * Real.exp (D a + ∑ k, z k * Sum.elim X Xs k a) ∂μ) /
       ∫ a, Real.exp (D a + ∑ k, z k * Sum.elim X Xs k a) ∂μ)
     (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hXs : ∀ j, Measurable (Xs j))
     (hB : 0 ≤ B) (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B)
     (hXsb : ∀ j a, |Xs j a| ≤ B)
-    {Z : K → Ω → ℝ} (hZ : HasGaussianLaw (fun ω k => Z k ω) P) (hZm : ∀ k, Measurable (Z k))
+    {Z : K → Ω → ℝ} (hZ : HasGaussianLaw (fun ω k => Z k ω) P)
     (hmean : ∀ k, ∫ ω, Z k ω ∂P = 0)
     {s s' : K → ℝ → ℝ} {c c' : Ks → ℝ → ℝ} {t δ C : ℝ} (hδ : 0 < δ)
     (hs : ∀ k, ∀ r ∈ Metric.ball t δ, HasDerivAt (s k) (s' k r) r)
     (hc : ∀ j, ∀ r ∈ Metric.ball t δ, HasDerivAt (c j) (c' j r) r)
     (hsC : ∀ k, ∀ r ∈ Metric.ball t δ, |s' k r| ≤ C)
-    (hcC : ∀ j, ∀ r ∈ Metric.ball t δ, |c' j r| ≤ C)
-    (hsz : ∀ k, s' k t = 0 ∨ s k t ≠ 0) :
+    (hcC : ∀ j, ∀ r ∈ Metric.ball t δ, |c' j r| ≤ C) :
     HasDerivAt (fun r => ∫ ω, Real.log (∫ a, Real.exp (D a + ∑ l : K ⊕ Ks,
         Sum.elim (fun k => s k r * Z k ω) (fun j => c j r) l * Sum.elim X Xs l a) ∂μ) ∂P)
       (∑ k, ∑ l, s' k t * s l t * (∫ ω, Z k ω * Z l ω ∂P) *
@@ -52,7 +51,7 @@ theorem hasDerivAt_integral_log_partition_cavity_path {Ω : Type*} [MeasurableSp
             R (X k) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) *
               R (X l) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t))) ∂P +
         ∑ j, c' j t * ∫ ω, R (Xs j) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) ∂P) t := by
-  classical
+  have := hZ.isProbabilityMeasure
   set zp : ℝ → Ω → K ⊕ Ks → ℝ := fun r ω => Sum.elim (fun k => s k r * Z k ω) (fun j => c j r)
     with hzp
   set Xall : K ⊕ Ks → α → ℝ := Sum.elim X Xs with hXall
@@ -67,16 +66,8 @@ theorem hasDerivAt_integral_log_partition_cavity_path {Ω : Type*} [MeasurableSp
     (z := zp) (z' := fun r ω => Sum.elim (fun k => s' k r * Z k ω) (fun j => c' j r))
     (t := t) (δ := δ) hδ
     (fun ω r hr => by simpa [hzp] using hasDerivAt_cavity_path hs hc (fun k => Z k ω) hr)
-    (fun r => by
-      refine measurable_pi_iff.2 fun l => ?_
-      rcases l with k | j
-      · simpa [hzp] using (hZm k).const_mul (s k r)
-      · simp [hzp])
-    (by
-      refine measurable_pi_iff.2 fun l => ?_
-      rcases l with k | j
-      · simpa using (hZm k).const_mul (s' k t)
-      · simp)
+    (fun r => aemeasurable_cavity_path hZ.aemeasurable (fun k => s k r) (fun j => c j r))
+    (aemeasurable_cavity_path hZ.aemeasurable (fun k => s' k t) (fun j => c' j t))
     (fun l => by
       rcases l with k | j
       · simpa [hzp] using ((hZ.eval k).integrable).const_mul (s k t)
@@ -85,18 +76,16 @@ theorem hasDerivAt_integral_log_partition_cavity_path {Ω : Type*} [MeasurableSp
     (fun ω r hr l => abs_cavity_path_deriv_le hsC hcC hr (fun k => Z k ω) l)
   refine hstep1.congr_deriv ?_
   set zt : Ω → K ⊕ Ks → ℝ := fun ω => zp t ω with hzt
-  have hztm : Measurable zt := by
-    refine measurable_pi_iff.2 fun l => ?_
-    rcases l with k | j
-    · simpa [hzt, hzp] using (hZm k).const_mul (s k t)
-    · simp [hzt, hzp]
+  have hztm : AEMeasurable zt P :=
+    aemeasurable_cavity_path hZ.aemeasurable (fun k => s k t) (fun j => c j t)
   have hcont : ∀ l, Continuous (R (Xall l)) := fun l =>
     continuous_gibbs_ratio_linear (μ := μ) (K := K ⊕ Ks) (X := Xall) R hR hD hXallm
       (hXallm l) hB hB hDb hXallb (hXallb l)
   have hRb : ∀ l z, |R (Xall l) z| ≤ B := fun l z0 => by
     rw [hR]
     exact abs_gibbs_ratio_le (K := K ⊕ Ks) (X := Xall) (hXallb l) z0
-  have hRm : ∀ l, Measurable fun ω => R (Xall l) (zt ω) := fun l => (hcont l).measurable.comp hztm
+  have hRm : ∀ l, AEMeasurable (fun ω => R (Xall l) (zt ω)) P := fun l =>
+    (hcont l).measurable.comp_aemeasurable hztm
   have hpt : ∀ ω, ∑ l : K ⊕ Ks, Sum.elim (fun k => s' k t * Z k ω) (fun j => c' j t) l *
         ((∫ a, Xall l a * Real.exp (D a + ∑ k, zp t ω k * Xall k a) ∂μ) /
           ∫ a, Real.exp (D a + ∑ k, zp t ω k * Xall k a) ∂μ) =
@@ -109,7 +98,7 @@ theorem hasDerivAt_integral_log_partition_cavity_path {Ω : Type*} [MeasurableSp
   congr 1
   · refine Finset.sum_congr rfl fun k _ =>
       integral_mul_cavity_path_ibp (μ := μ) R hR hD hX hXs hX hB hB hDb hXb hXsb
-        hXb hZ hmean t hsz k
+        hXb hZ hmean t k
   · refine Finset.sum_congr rfl fun j _ => ?_
     rw [integral_const_mul]
     rfl

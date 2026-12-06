@@ -92,7 +92,6 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy (μ : Measure α) [IsProbabilityMe
       rw [Metric.mem_ball, Real.dist_eq] at hr
       have := abs_sub_abs_le_abs_sub r β
       linarith)
-    (fun _ => Or.inr hβ)
   have hexpo : ∀ (ω : Ω) (a : α) (r' : ℝ), (fun _ => (0 : ℝ)) a +
       ∑ l : D ⊕ Unit, Sum.elim (fun k => r' * X k ω) (fun _ => r' ^ 2 / 2) l *
         Sum.elim Xf Xs l a =

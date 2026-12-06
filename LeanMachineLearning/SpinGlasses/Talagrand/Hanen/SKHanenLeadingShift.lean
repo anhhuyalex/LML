@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMomentBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
 
 /-!
 # Lipschitz estimates for the Gaussian averages in Hanen's leading term
@@ -16,7 +16,11 @@ Step E5 of the proof of the even case of Theorem 1.11.1 (the book's "very simple
 The leading term of Proposition 1.11.11 for the reduced system differs from the one for the
 full system by `O((N+2)^{-1/2})` in the bracket. The bracket is a Gaussian average of a bounded
 Lipschitz function of `r z + h` with `r = β √q`; this module collects the Lipschitz bounds in `r`
-and the comparison `|r - rm| ≲ (N+2)^{-1/2}`.
+and the comparison `|r - rm| ≲ (N+2)^{-1/2}`. The model-free ingredients (Lipschitz bounds for
+powers, `√`, `sech ^ n`, `tanh ^ 4`, and for affine averages of a Lipschitz function against any
+finite measure with a first moment) live in
+`ForMathlib/Analysis/SpecialFunctions/LipschitzBounds.lean` and
+`ForMathlib/MeasureTheory/Integral/LipschitzAffine.lean`.
 -/
 
 @[expose] public section
@@ -25,142 +29,26 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Real
 namespace SpinGlasses
 
-/-- **Integral form of a Lipschitz bound.** If `f` is bounded, continuous and `L`-Lipschitz, then
-the Gaussian average of `f (r z + h)` is `L`-Lipschitz in `r`. -/
-theorem abs_integral_gaussianReal_comp_sub_le (f : ℝ → ℝ) (L B : ℝ) (hL : 0 ≤ L)
-    (hcont : Continuous f) (hf : ∀ u v, |f u - f v| ≤ L * |u - v|) (hB : ∀ u, |f u| ≤ B)
-    (r r' h : ℝ) :
-    |(∫ z : ℝ, f (r * z + h) ∂gaussianReal 0 1) - ∫ z : ℝ, f (r' * z + h) ∂gaussianReal 0 1| ≤
-      L * |r - r'| := by
-  have hint (c : ℝ) : Integrable (fun z : ℝ => f (c * z + h)) (gaussianReal 0 1) :=
-    Integrable.of_bound (hcont.comp (by fun_prop)).aestronglyMeasurable B
-      (ae_of_all _ fun z => by simpa [Real.norm_eq_abs] using hB _)
-  have habs : Integrable (fun z : ℝ => |z|) (gaussianReal 0 1) :=
-    ((memLp_id_gaussianReal 2).integrable (by norm_num)).abs
-  rw [← integral_sub (hint r) (hint r')]
-  refine abs_integral_le_integral_abs.trans ?_
-  calc ∫ z : ℝ, |f (r * z + h) - f (r' * z + h)| ∂gaussianReal 0 1
-      ≤ ∫ z : ℝ, L * |r - r'| * |z| ∂gaussianReal 0 1 := by
-        refine integral_mono ((hint r).sub (hint r')).abs (habs.const_mul _) fun z => ?_
-        have := hf (r * z + h) (r' * z + h)
-        calc _ ≤ L * |r * z + h - (r' * z + h)| := this
-          _ = L * |r - r'| * |z| := by
-              rw [show r * z + h - (r' * z + h) = (r - r') * z by ring, abs_mul]
-              ring
-    _ = L * |r - r'| * ∫ z : ℝ, |z| ∂gaussianReal 0 1 := integral_const_mul _ _
-    _ ≤ L * |r - r'| * 1 :=
-        mul_le_mul_of_nonneg_left integral_abs_gaussianReal_le_one (by positivity)
-    _ = _ := mul_one _
-
-/-- `x ↦ x^n` is `n`-Lipschitz on `[0, 1]`. -/
-theorem abs_pow_sub_pow_le_of_mem_Icc (n : ℕ) {a b : ℝ} (ha : a ∈ Set.Icc (0 : ℝ) 1)
-    (hb : b ∈ Set.Icc (0 : ℝ) 1) : |a ^ n - b ^ n| ≤ n * |a - b| := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hbn : b ^ n ∈ Set.Icc (0 : ℝ) 1 := ⟨pow_nonneg hb.1 n, pow_le_one₀ hb.1 hb.2⟩
-    have h1 : a ^ (n + 1) - b ^ (n + 1) = a * (a ^ n - b ^ n) + (a - b) * b ^ n := by ring
-    rw [h1]
-    calc _ ≤ |a * (a ^ n - b ^ n)| + |(a - b) * b ^ n| := abs_add_le _ _
-      _ = a * |a ^ n - b ^ n| + |a - b| * b ^ n := by
-          rw [abs_mul, abs_mul, abs_of_nonneg ha.1, abs_of_nonneg hbn.1]
-      _ ≤ 1 * (n * |a - b|) + |a - b| * 1 := by
-          gcongr
-          · exact ha.2
-          · exact hbn.2
-      _ = _ := by push_cast; ring
-
-/-- The hyperbolic secant is 1-Lipschitz. -/
-theorem abs_inv_cosh_sub_le (u v : ℝ) : |(Real.cosh u)⁻¹ - (Real.cosh v)⁻¹| ≤ |u - v| := by
-  have hd : ∀ x : ℝ, HasDerivAt (fun u => (Real.cosh u)⁻¹)
-      (-(Real.sinh x) / (Real.cosh x) ^ 2) x := by
-    intro x
-    exact (Real.hasDerivAt_cosh x).inv (Real.cosh_pos x).ne'
-  have hb : ∀ x ∈ (Set.univ : Set ℝ), ‖deriv (fun u => (Real.cosh u)⁻¹) x‖ ≤ 1 := by
-    intro x _
-    rw [(hd x).deriv, Real.norm_eq_abs, abs_div, abs_neg, abs_of_nonneg (by positivity :
-      (0 : ℝ) ≤ Real.cosh x ^ 2)]
-    have hc := Real.one_le_cosh x
-    have hs := Real.abs_sinh_le_cosh x
-    rw [div_le_one (by positivity)]
-    nlinarith
-  have := Convex.norm_image_sub_le_of_norm_deriv_le (f := fun u => (Real.cosh u)⁻¹)
-    (fun x _ => (hd x).differentiableAt) hb convex_univ (Set.mem_univ v) (Set.mem_univ u)
-  simpa [Real.norm_eq_abs] using this
-
-/-- `u ↦ (cosh u ^ n)⁻¹` is `n`-Lipschitz. -/
-theorem abs_inv_cosh_pow_sub_le (n : ℕ) (u v : ℝ) :
-    |(Real.cosh u ^ n)⁻¹ - (Real.cosh v ^ n)⁻¹| ≤ n * |u - v| := by
-  have hm (x : ℝ) : (Real.cosh x)⁻¹ ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨by positivity, inv_le_one_of_one_le₀ (Real.one_le_cosh x)⟩
-  rw [← inv_pow, ← inv_pow]
-  exact (abs_pow_sub_pow_le_of_mem_Icc n (hm u) (hm v)).trans
-    (mul_le_mul_of_nonneg_left (abs_inv_cosh_sub_le u v) (Nat.cast_nonneg n))
-
-/-- `tanh ^ 4` is 4-Lipschitz. -/
-theorem abs_tanh_pow_four_sub_le (u v : ℝ) :
-    |Real.tanh u ^ 4 - Real.tanh v ^ 4| ≤ 4 * |u - v| := by
-  have ha := Real.abs_tanh_lt_one u
-  have hb := Real.abs_tanh_lt_one v
-  have h1 : Real.tanh u ^ 4 - Real.tanh v ^ 4 = (Real.tanh u - Real.tanh v) *
-      ((Real.tanh u + Real.tanh v) * (Real.tanh u ^ 2 + Real.tanh v ^ 2)) := by ring
-  rw [h1, abs_mul]
-  have h2 : |(Real.tanh u + Real.tanh v) * (Real.tanh u ^ 2 + Real.tanh v ^ 2)| ≤ 4 := by
-    rw [abs_mul]
-    have hs : |Real.tanh u + Real.tanh v| ≤ 2 := by
-      have := abs_add_le (Real.tanh u) (Real.tanh v); linarith
-    have hq : |Real.tanh u ^ 2 + Real.tanh v ^ 2| ≤ 2 := by
-      rw [abs_of_nonneg (by positivity)]
-      nlinarith [abs_nonneg (Real.tanh u), abs_nonneg (Real.tanh v), sq_abs (Real.tanh u),
-        sq_abs (Real.tanh v)]
-    nlinarith [abs_nonneg (Real.tanh u + Real.tanh v),
-      abs_nonneg (Real.tanh u ^ 2 + Real.tanh v ^ 2)]
-  calc _ ≤ |u - v| * 4 := by
-        refine mul_le_mul (Real.abs_tanh_sub_tanh_le u v) h2 (abs_nonneg _) (abs_nonneg _)
-    _ = _ := by ring
-
 /-- The Gaussian average of `(cosh (r z + h) ^ (4p))⁻¹` is `4p`-Lipschitz in `r`. -/
 theorem abs_integral_inv_cosh_pow_sub_le (p : ℕ) (r r' h : ℝ) :
     |(∫ z : ℝ, (Real.cosh (r * z + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1) -
       ∫ z : ℝ, (Real.cosh (r' * z + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1| ≤
       ((4 * p : ℕ) : ℝ) * |r - r'| :=
-  abs_integral_gaussianReal_comp_sub_le (fun u => (Real.cosh u ^ (4 * p))⁻¹) ((4 * p : ℕ) : ℝ) 1
-    (Nat.cast_nonneg _) (by fun_prop (disch := intro; positivity))
-    (fun u v => abs_inv_cosh_pow_sub_le (4 * p) u v) (fun u => by
-      rw [abs_of_nonneg (by positivity)]
-      exact inv_le_one_of_one_le₀ (one_le_pow₀ (Real.one_le_cosh u))) r r' h
+  norm_integral_gaussianReal_comp_sub_le (fun u => (Real.cosh u ^ (4 * p))⁻¹) _
+    (fun u v => abs_inv_cosh_pow_sub_le (4 * p) u v) r r' h
 
 /-- The Gaussian average of `tanh (r z + h) ^ 4` is 4-Lipschitz in `r`. -/
 theorem abs_integral_tanh_pow_four_sub_le (r r' h : ℝ) :
     |(∫ z : ℝ, Real.tanh (r * z + h) ^ 4 ∂gaussianReal 0 1) -
       ∫ z : ℝ, Real.tanh (r' * z + h) ^ 4 ∂gaussianReal 0 1| ≤ 4 * |r - r'| :=
-  abs_integral_gaussianReal_comp_sub_le (fun u => Real.tanh u ^ 4) 4 1 (by norm_num)
-    (by fun_prop) abs_tanh_pow_four_sub_le (fun u => by
-      rw [abs_pow]
-      exact pow_le_one₀ (abs_nonneg _) (Real.abs_tanh_lt_one u).le) r r' h
-
-/-- `|√a - √b| ≤ √|a - b|` for nonnegative `a`, `b`. -/
-theorem abs_sqrt_sub_sqrt_le_sqrt_abs_sub {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    |Real.sqrt a - Real.sqrt b| ≤ Real.sqrt |a - b| := by
-  rcases le_total b a with h | h
-  · rw [abs_of_nonneg (by linarith [Real.sqrt_le_sqrt h]), abs_of_nonneg (by linarith)]
-    apply Real.le_sqrt_of_sq_le
-    have h1 := Real.sq_sqrt ha
-    have h2 := Real.sq_sqrt hb
-    have h3 : Real.sqrt b ≤ Real.sqrt a := Real.sqrt_le_sqrt h
-    nlinarith [Real.sqrt_nonneg b, Real.sqrt_nonneg a]
-  · rw [abs_of_nonpos (by linarith [Real.sqrt_le_sqrt h]), abs_of_nonpos (by linarith)]
-    apply Real.le_sqrt_of_sq_le
-    have h1 := Real.sq_sqrt ha
-    have h2 := Real.sq_sqrt hb
-    have h3 : Real.sqrt a ≤ Real.sqrt b := Real.sqrt_le_sqrt h
-    nlinarith [Real.sqrt_nonneg b, Real.sqrt_nonneg a]
+  norm_integral_gaussianReal_comp_sub_le (fun u => Real.tanh u ^ 4) 4 abs_tanh_pow_four_sub_le
+    r r' h
 
 /-- **Parameter gap.** The effective field strengths `r = β √q` of the full system and
 `rm = βm √qm` of the reduced system (`βm = β √((N+1)/(N+2))`, `|q - qm| ≤ 1/(N+2)`) differ by at
 most `1/√(N+2)`. -/
-theorem hanen_param_gap (β q qm : ℝ) (N : ℕ) (hβ : 4 * β ^ 2 < 1) (hq0 : 0 ≤ q)
-    (hqm0 : 0 ≤ qm) (hqm1 : qm ≤ 1) (hqq : |q - qm| ≤ 1 / ((N : ℝ) + 2)) :
+theorem hanen_param_gap (β q qm : ℝ) (N : ℕ) (hβ : 4 * β ^ 2 < 1) (hqm0 : 0 ≤ qm)
+    (hqm1 : qm ≤ 1) (hqq : |q - qm| ≤ 1 / ((N : ℝ) + 2)) :
     |β * Real.sqrt q - β * Real.sqrt (((N : ℝ) + 1) / ((N : ℝ) + 2)) * Real.sqrt qm| ≤
       1 / Real.sqrt ((N : ℝ) + 2) := by
   set t : ℝ := (N : ℝ) + 2 with ht
@@ -186,7 +74,7 @@ theorem hanen_param_gap (β q qm : ℝ) (N : ℕ) (hβ : 4 * β ^ 2 < 1) (hq0 : 
             _ = 1 / t := mul_one _
       _ = 2 / t := by ring
   rw [h1, abs_mul]
-  have h3 := abs_sqrt_sub_sqrt_le_sqrt_abs_sub hq0 (mul_nonneg hθ0 hqm0)
+  have h3 := abs_sqrt_sub_sqrt_le_sqrt_abs_sub q (θ * qm)
   have h4 : Real.sqrt |q - θ * qm| ≤ Real.sqrt (2 / t) := Real.sqrt_le_sqrt h2
   have h5 : Real.sqrt (2 / t) ≤ 2 / Real.sqrt t := by
     rw [Real.sqrt_div (by norm_num)]
@@ -196,22 +84,6 @@ theorem hanen_param_gap (β q qm : ℝ) (N : ℕ) (hβ : 4 * β ^ 2 < 1) (hq0 : 
   calc |β| * |Real.sqrt q - Real.sqrt (θ * qm)| ≤ (1 / 2) * (2 / Real.sqrt t) :=
         mul_le_mul hβabs (h3.trans (h4.trans h5)) (abs_nonneg _) (by norm_num)
     _ = 1 / Real.sqrt t := by ring
-
-/-- `|x^n - y^n| ≤ n M^(n-1) |x - y|` for `x, y ∈ [0, M]`, stated without a subtraction in the
-exponent. -/
-theorem mul_abs_pow_sub_pow_le {x y M : ℝ} (hM : 0 < M) (hx : x ∈ Set.Icc (0 : ℝ) M)
-    (hy : y ∈ Set.Icc (0 : ℝ) M) (n : ℕ) : M * |x ^ n - y ^ n| ≤ n * M ^ n * |x - y| := by
-  have hx' : x / M ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨div_nonneg hx.1 hM.le, (div_le_one hM).2 hx.2⟩
-  have hy' : y / M ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨div_nonneg hy.1 hM.le, (div_le_one hM).2 hy.2⟩
-  have h := abs_pow_sub_pow_le_of_mem_Icc n hx' hy'
-  rw [div_pow, div_pow, ← sub_div, abs_div, abs_of_pos (pow_pos hM n), div_le_iff₀ (pow_pos hM n),
-    ← sub_div, abs_div, abs_of_pos hM] at h
-  have h2 : |x ^ n - y ^ n| ≤ n * (|x - y| / M) * M ^ n := h
-  calc M * |x ^ n - y ^ n| ≤ M * (n * (|x - y| / M) * M ^ n) :=
-        mul_le_mul_of_nonneg_left h2 hM.le
-    _ = n * M ^ n * |x - y| := by field_simp
 
 /-- **Gap of the variance parameter.** For `α, αm ∈ [0, 1]` and `0 ≤ bm ≤ b ≤ 1/4`,
 `|α/(1 - bα) - αm/(1 - bm αm)| ≤ (16/9) (|α - αm| + |b - bm|)`. -/
@@ -237,13 +109,6 @@ theorem abs_div_sub_div_le_of_mem_Icc {α αm b bm : ℝ} (hα : α ∈ Set.Icc 
     _ ≤ 16 / 9 * (|α - αm| + |b - bm|) * ((1 - b * α) * (1 - bm * αm)) := by
         have := add_nonneg (abs_nonneg (α - αm)) (abs_nonneg (b - bm))
         nlinarith
-
-/-- A Gaussian average of a function bounded by one is bounded by one. -/
-theorem abs_integral_gaussianReal_le_one (f : ℝ → ℝ) (hf : ∀ z, |f z| ≤ 1) :
-    |∫ z : ℝ, f z ∂gaussianReal 0 1| ≤ 1 := by
-  have := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (C := 1)
-    (f := f) (Filter.Eventually.of_forall fun z => by simpa [Real.norm_eq_abs] using hf z)
-  simpa [Real.norm_eq_abs] using this
 
 /-- The reduced-system bracket, rescaled by `θ = (N+1)/(N+2)`, is the full-system bracket with
 `A` replaced by `θ A`. Pure algebra, kept apart so that no Gaussian average is unfolded. -/
@@ -287,7 +152,8 @@ theorem hanen_shift_core (p : ℕ) (t θ b A Am Jm J ε : ℝ) (ht : 2 ≤ t) (h
       _ = 13 * ε := one_mul _
   set M : ℝ := 6 / t with hM
   have hM0 : 0 < M := by positivity
-  have hpow := mul_abs_pow_sub_pow_le hM0 ⟨ham0, ham6⟩ ⟨ha0, ha6⟩ p
+  have hpow := mul_abs_pow_sub_pow_le ((abs_of_nonneg ham0).trans_le ham6)
+    ((abs_of_nonneg ha0).trans_le ha6) p
   have hsplit : am ^ p * Jm - a ^ p * J = (am ^ p - a ^ p) * Jm + a ^ p * (Jm - J) := by ring
   have hap : a ^ p ≤ M ^ p := pow_le_pow_left₀ ha0 ha6 p
   have hMt : M * t = 6 := by rw [hM]; field_simp
@@ -367,7 +233,7 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
     rw [show βm = β * Real.sqrt θ from rfl, mul_pow, Real.sq_sqrt hθ0]
   -- the parameter gap
   have hgap : |β * Real.sqrt q - βm * Real.sqrt qm| ≤ 1 / Real.sqrt t :=
-    hanen_param_gap β q qm N hβ4 hq.1 hqm.1 hqm.2 hqq
+    hanen_param_gap β q qm N hβ4 hqm.1 hqm.2 hqq
   set ε : ℝ := 1 / Real.sqrt t with hε
   have hsqt : 0 < Real.sqrt t := Real.sqrt_pos.2 ht0
   have hε0 : 0 < ε := by positivity
@@ -457,11 +323,16 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
   have hAmbd : Am ∈ Set.Icc (0 : ℝ) (4 / 3) := hAmr
   have hlead := hanen_lead_bracket_eq (N : ℝ) hN (β ^ 2) Am
   rw [← ht, ← hθ] at hlead
+  have hJ1 : |∫ z : ℝ, (Real.cosh (βm * z * Real.sqrt qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1|
+      ≤ 1 := by
+    have := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (C := 1)
+      (f := fun z => (Real.cosh (βm * z * Real.sqrt qm + h) ^ (4 * p))⁻¹) (ae_of_all _ fun z => by
+        rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+        exact inv_le_one_of_one_le₀ (one_le_pow₀ (Real.one_le_cosh _)))
+    simpa [Real.norm_eq_abs] using this
   rw [← mul_pow, hβmsq, hlead]
   exact (hanen_shift_core p t θ (β ^ 2) A Am _ _ ε ht2 hθ0 hθle (sq_nonneg β) hβ2 hε hAbd
-    hAmbd hδ (abs_integral_gaussianReal_le_one _ fun z => by
-      rw [abs_of_nonneg (by positivity)]
-      exact inv_le_one_of_one_le₀ (one_le_pow₀ (Real.one_le_cosh _))) hJ).trans
+    hAmbd hδ hJ1 hJ).trans
     (div_le_div_of_nonneg_right (by linarith) (by positivity))
 
 /-- **Error assembly for the even case**, over plain reals. `Iphi` is the Taylor value, `Dp` the

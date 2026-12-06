@@ -34,11 +34,11 @@ namespace MeasureTheory
 /-- **Single centered replica.**  For independent replicas `σ_r ∼ μ` (`r ∈ R`), if the
 coordinates `z j` have `μ`-mean zero and `H`, `c j` do not depend on the replica `ℓ`, then
 `E[H · ∑_j z_j(σ_ℓ) c_j] = 0`, provided every term `H · z_j(σ_ℓ) · c_j` is integrable (automatic
-on a finite state space). -/
-theorem integral_pi_centered_replica_eq_zero {α R ι : Type*} [MeasurableSpace α] [Fintype R]
-    [DecidableEq R] (μ : Measure α) [IsProbabilityMeasure μ] (ℓ : R) (s : Finset ι)
-    (z : ι → α → ℝ) (hz : ∀ j ∈ s, ∫ a, z j a ∂μ = 0) (H : (R → α) → ℝ)
-    (c : ι → (R → α) → ℝ) (hH : ∀ σ a, H (Function.update σ ℓ a) = H σ)
+on a finite state space). The values may lie in any `RCLike` field. -/
+theorem integral_pi_centered_replica_eq_zero {α R ι 𝕜 : Type*} [MeasurableSpace α] [Fintype R]
+    [DecidableEq R] [RCLike 𝕜] (μ : Measure α) [IsProbabilityMeasure μ] (ℓ : R) (s : Finset ι)
+    (z : ι → α → 𝕜) (hz : ∀ j ∈ s, ∫ a, z j a ∂μ = 0) (H : (R → α) → 𝕜)
+    (c : ι → (R → α) → 𝕜) (hH : ∀ σ a, H (Function.update σ ℓ a) = H σ)
     (hc : ∀ j ∈ s, ∀ σ a, c j (Function.update σ ℓ a) = c j σ)
     (hint : ∀ j ∈ s, Integrable (fun σ => H σ * (z j (σ ℓ) * c j σ))
       (Measure.pi fun _ : R => μ)) :

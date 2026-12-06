@@ -18,10 +18,10 @@ Talagrand, *Spin Glasses*, Section 4.5, Proposition 4.5.10, (4.154)–(4.155). T
 (Propositions 4.5.4–4.5.5).
 
 * `integral_integral_smoothedGibbs_sub_pow_le_of_transfer`: the scheme of the proof for any
-  continuous `g` of quadratic growth. The moments under `G*` and the transfer (4.146) give the
+  measurable `g` of quadratic growth. The moments under `G*` and the transfer (4.146) give the
   moments under `Ḡ` (`MeasureTheory.integral_integral_sub_pow_le_of_transfer`); the moments of order
   `4 j` under `Ḡ` that the transfer needs come from Lemma 4.5.9.
-* `abs_integral_tilted_restrict_le`: a mean under a tilt of a restriction to `B` is bounded by the
+* `norm_integral_tilted_restrict_le`: a mean under a tilt of a restriction to `B` is bounded by the
   supremum on `B`, so the centers `E ⟨g⟩*` are bounded uniformly.
 * `exists_const_integral_smoothedGibbs_overlap_sub_pow_le`: (4.154) and (4.155).
 -/
@@ -35,23 +35,22 @@ namespace SpinGlasses
 
 universe u v w
 
-/-- **A mean under a tilted restriction is bounded by the supremum on the set.** If `|g| ≤ C` on a
-measurable set `B`, then `|∫ g d(μ|_B)^ψ| ≤ C` for every tilt `ψ`. -/
-theorem abs_integral_tilted_restrict_le {E : Type*} [MeasurableSpace E] {μ : Measure E}
-    {B : Set E} (hB : MeasurableSet B) (ψ : E → ℝ) {g : E → ℝ} {C : ℝ} (hC : 0 ≤ C)
-    (hg : ∀ z ∈ B, |g z| ≤ C) : |∫ z, g z ∂(μ.restrict B).tilted ψ| ≤ C := by
+/-- **A mean under a tilted restriction is bounded by the supremum on the set.** If `‖g‖ ≤ C` on a
+measurable set `B`, for `g` with values in any normed space, then `‖∫ g d(μ|_B)^ψ‖ ≤ C` for every
+tilt `ψ`. -/
+theorem norm_integral_tilted_restrict_le {E F : Type*} [MeasurableSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E}
+    {B : Set E} (hB : MeasurableSet B) (ψ : E → ℝ) {g : E → F} {C : ℝ} (hC : 0 ≤ C)
+    (hg : ∀ z ∈ B, ‖g z‖ ≤ C) : ‖∫ z, g z ∂(μ.restrict B).tilted ψ‖ ≤ C := by
   have hae : ∀ᵐ z ∂(μ.restrict B).tilted ψ, ‖g z‖ ≤ C :=
-    (tilted_absolutelyContinuous _ _).ae_le ((ae_restrict_mem hB).mono fun z hz => by
-      rw [Real.norm_eq_abs]; exact hg z hz)
-  have h := norm_integral_le_of_norm_le_const hae
-  rw [Real.norm_eq_abs] at h
-  refine h.trans (mul_le_of_le_one_right hC ?_)
+    (tilted_absolutelyContinuous _ _).ae_le ((ae_restrict_mem hB).mono fun z hz => hg z hz)
+  refine (norm_integral_le_of_norm_le_const hae).trans (mul_le_of_le_one_right hC ?_)
   rcases eq_zero_or_isProbabilityMeasure ((μ.restrict B).tilted ψ) with h0 | h1
   · simp [h0]
   · simp
 
 /-- **The scheme of Proposition 4.5.10.** For the pivot pattern array, `M ≤ N`, `β ≥ 1`, random
-measures `G ω` (the restricted law `G*`), a continuous `g` with `|g z| ≤ c₀ (1 + ‖z‖²)` and a
+measures `G ω` (the restricted law `G*`), a measurable `g` with `|g z| ≤ c₀ (1 + ‖z‖²)` and a
 center `a` with `|a| ≤ A`, assume
 * the transfer (4.146) from `G` to the smoothed Gibbs measure `Ḡ` with constant `D ≥ 1`, and
 * the moments `E ⟨(g - a)^(2j)⟩* ≤ √(K j / N)^j` for every `j ≥ 1` (Propositions 4.5.4–4.5.5).
@@ -62,7 +61,7 @@ theorem integral_integral_smoothedGibbs_sub_pow_le_of_transfer {Ω ι κ : Type*
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
-    (G : Ω → Measure (EuclideanSpace ℝ κ)) {g : EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g)
+    (G : Ω → Measure (EuclideanSpace ℝ κ)) {g : EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g)
     {c₀ : ℝ} (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) {a A : ℝ} (ha : |a| ≤ A)
     {K D : ℝ} (hK : 0 ≤ K) (hD : 1 ≤ D)
     (htrans : ∀ f : EuclideanSpace ℝ κ → ℝ, (∀ z, 0 ≤ f z) →
@@ -87,11 +86,11 @@ theorem integral_integral_smoothedGibbs_sub_pow_le_of_transfer {Ω ι κ : Type*
   have hNpos : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hint : ∀ ω n, Integrable (fun z => (g z - a) ^ n) (hopfieldSmoothedGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) :=
-    fun ω n => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ0 hN h hgc hg a n
+    fun ω n => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ0 hN h hgm hg a n
   have hsq : ∀ j (z : EuclideanSpace ℝ κ), ((g z - a) ^ (2 * j)) ^ 2 = (g z - a) ^ (4 * j) :=
     fun j z => by rw [← pow_mul]; ring_nf
   refine integral_integral_sub_pow_le_of_transfer (b := 1536 * (c₀ + A)) _ G hK hD hNpos hk
-    (fun ω => hgc.aestronglyMeasurable) (fun ω j _ => hint ω (2 * j))
+    (fun ω => hgm.aestronglyMeasurable) (fun ω j _ => hint ω (2 * j))
     (fun j _ => integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable) fun b =>
       ∫ z, (g z - a) ^ (2 * j) ∂hopfieldSmoothedGibbs β h
         (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)))
@@ -104,7 +103,7 @@ theorem integral_integral_smoothedGibbs_sub_pow_le_of_transfer {Ω ι κ : Type*
       (show Continuous fun z => (g z - a) ^ (2 * j) by fun_prop).aestronglyMeasurable).2 ?_
     simpa only [hsq] using hint ω (4 * j)
   · simp only [hsq]
-    refine (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hM hβ h hgc
+    refine (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hM hβ h hgm
       hg a (hjk.trans hkN)).2.trans ?_
     rw [← pow_mul, ← pow_mul, show 2 * (j * 2) = 4 * j by ring]
     gcongr
@@ -195,9 +194,8 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
         (fun z => ∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun l =>
           ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h)) -
           β * Fintype.card ι / 2 * ‖z‖ ^ 2)‖ ≤ 5 := fun ω' => by
-      rw [Real.norm_eq_abs]
-      exact abs_integral_tilted_restrict_le measurableSet_closedBall _ (by norm_num)
-        fun z hz => hg z (hBsub L' hL' z hz)
+      exact norm_integral_tilted_restrict_le measurableSet_closedBall _ (by norm_num)
+        fun z hz => (Real.norm_eq_abs _).trans_le (hg z (hBsub L' hL' z hz))
     have := norm_integral_le_of_norm_le_const (μ := P) (ae_of_all _ hb)
     rw [Real.norm_eq_abs, probReal_univ, mul_one] at this
     exact this
@@ -208,7 +206,7 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
     have hl := hload_le L₁ (by linarith) (hcube L₁ hL₁ hL₁₃).1
     refine (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN
       hβ.le (fun _ => h) _ (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2)
-      (by fun_prop) (c₀ := 1) (fun z => ?_) (A := 5) (hcenter L₁ hL₁ _ fun z hz => ?_)
+      (Continuous.measurable (by fun_prop)) (c₀ := 1) (fun z => ?_) (A := 5) (hcenter L₁ hL₁ _ fun z hz => ?_)
       hK₁.le hD₁ (fun f hf0 hf2 => htr₁ k₀ hpiv hind hlaw hN (hloadT L₁ hL₁ hL₁₃) f hf0 hf2)
       (fun j hj => by
         have hUj := hU' Ω P ι κ k₀ ζ hN hpiv hind hlaw hl j hj
@@ -222,7 +220,8 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
   · -- (4.155), from Proposition 4.5.5
     have hl := hload_le L₂ (by linarith) (hcube L₂ hL₂ hL₂₃).1
     refine (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN
-      hβ.le (fun _ => h) _ (g := fun z => z j) (by fun_prop) (c₀ := 1)
+      hβ.le (fun _ => h) _ (g := fun z => z j) (Continuous.measurable (by fun_prop))
+      (c₀ := 1)
       (fun z => (PiLp.norm_apply_le z j).trans (hgrow z)) (A := 5)
       (hcenter L₂ hL₂ _ fun z hz => ((PiLp.norm_apply_le z j).trans hz).trans (by norm_num))
       hK₂.le hD₂ (fun f hf0 hf2 => htr₂ k₀ hpiv hind hlaw hN (hloadT L₂ hL₂ hL₂₃) f hf0 hf2)

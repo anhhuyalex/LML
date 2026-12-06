@@ -342,7 +342,8 @@ theorem skCoupledFreeEnergy_gt (M : ℕ) (hM : 0 < M) (β h lam x δ' : ℝ) (h�
     (A := fun g => Real.log (skCoupledPartition M β h lam g))
     (B := fun g => Real.log (skCoupledPartition M β h 0 g))
     (measurable_gibbs_mass (fun g y => a y ⬝ᵥ g + d y) (fun y => by fun_prop) T).aemeasurable
-    (fun g => sum_exp_div_sum_exp_mem_Icc (fun y => a y ⬝ᵥ g + d y) T) hmass' hAB hcA hcB hc
+    (fun g => sum_exp_div_sum_exp_mem_Icc (fun y => a y ⬝ᵥ g + d y) T) hmass' (ae_of_all _ hAB)
+    hcA hcB hc
   have hlog : -(|lam| * δ' / 8) * M ≤ Real.log (e / 2) := by
     rw [he2]
     calc -(|lam| * δ' / 8) * M = Real.log (Real.exp (-(|lam| * δ' / 8) * M)) :=
@@ -364,7 +365,8 @@ theorem integrable_skCoupled_mass (M : ℕ) (β h : ℝ)
   integrable_gibbs_mass
     (fun g (y : (Fin M → ℤˣ) × (Fin M → ℤˣ)) =>
       skGibbsEnergy M β h g y.1 + skGibbsEnergy M β h g y.2)
-    (fun y => (measurable_skGibbsEnergy M β h y.1).add (measurable_skGibbsEnergy M β h y.2)) T
+    (fun y => ((measurable_skGibbsEnergy M β h y.1).add
+      (measurable_skGibbsEnergy M β h y.2)).aemeasurable) T
 
 end SK
 

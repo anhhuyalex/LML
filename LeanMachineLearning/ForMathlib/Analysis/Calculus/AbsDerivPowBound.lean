@@ -26,9 +26,9 @@ open Set
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- One-sided version of `norm_le_of_norm_deriv_le_pow`, for `g` valued in any real normed space:
-for `u ≥ 0` only the values `t ≥ 0` of the derivative bound are used. -/
+for `u ≥ 0` only the derivative and its bound at `t ≥ 0` are used. -/
 theorem norm_le_of_norm_deriv_le_pow_of_nonneg {g g' : ℝ → E}
-    (hg : ∀ t, HasDerivAt g (g' t) t)
+    (hg : ∀ t, 0 ≤ t → HasDerivAt g (g' t) t)
     (h0 : g 0 = 0) {c : ℝ} {k : ℕ} (hc : ∀ t, 0 ≤ t → ‖g' t‖ ≤ c * t ^ k) {u : ℝ} (hu : 0 ≤ u) :
     ‖g u‖ ≤ c * u ^ (k + 1) / (k + 1) := by
   have hP : ∀ t, HasDerivAt (fun t : ℝ => c * t ^ (k + 1) / (k + 1)) (c * t ^ k) t := fun t => by
@@ -37,7 +37,8 @@ theorem norm_le_of_norm_deriv_le_pow_of_nonneg {g g' : ℝ → E}
     simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
     field_simp
   exact image_norm_le_of_norm_deriv_right_le_deriv_boundary (a := 0) (b := u)
-    (fun t _ => (hg t).continuousAt.continuousWithinAt) (fun t _ => (hg t).hasDerivWithinAt)
+    (fun t ht => (hg t ht.1).continuousAt.continuousWithinAt)
+    (fun t ht => (hg t ht.1).hasDerivWithinAt)
     (by simp [h0]) hP (fun t ht => hc t ht.1) ⟨hu, le_rfl⟩
 
 /-- **A derivative bound by a power gives a function bound**, for `g` valued in any real normed
@@ -48,19 +49,20 @@ theorem norm_le_of_norm_deriv_le_pow {g g' : ℝ → E} (hg : ∀ t, HasDerivAt 
     ‖g u‖ ≤ c * |u| ^ (k + 1) / (k + 1) := by
   rcases le_total 0 u with hu | hu
   · rw [abs_of_nonneg hu]
-    exact norm_le_of_norm_deriv_le_pow_of_nonneg hg h0
+    exact norm_le_of_norm_deriv_le_pow_of_nonneg (fun t _ => hg t) h0
       (fun t ht => by simpa [abs_of_nonneg ht] using hc t) hu
   · rw [abs_of_nonpos hu]
     have hg' : ∀ t, HasDerivAt (fun t => g (-t)) (-g' (-t)) t := fun t => by
       refine (HasDerivAt.scomp t (hg (-t)) (hasDerivAt_neg t)).congr_deriv ?_
       simp
-    have := norm_le_of_norm_deriv_le_pow_of_nonneg hg' (by simpa using h0) (c := c) (k := k)
+    have := norm_le_of_norm_deriv_le_pow_of_nonneg (fun t _ => hg' t) (by simpa using h0) (c := c) (k := k)
       (fun t ht => by simpa [abs_of_nonneg ht] using hc (-t)) (u := -u) (by linarith)
     simpa using this
 
-/-- One-sided version of `abs_le_of_abs_deriv_le_pow`: for `u ≥ 0` only the values `t ≥ 0` of the
-derivative bound are used. Real case of `norm_le_of_norm_deriv_le_pow_of_nonneg`. -/
-theorem abs_le_of_abs_deriv_le_pow_of_nonneg {g g' : ℝ → ℝ} (hg : ∀ t, HasDerivAt g (g' t) t)
+/-- One-sided version of `abs_le_of_abs_deriv_le_pow`: for `u ≥ 0` only the derivative and its
+bound at `t ≥ 0` are used. Real case of `norm_le_of_norm_deriv_le_pow_of_nonneg`. -/
+theorem abs_le_of_abs_deriv_le_pow_of_nonneg {g g' : ℝ → ℝ}
+    (hg : ∀ t, 0 ≤ t → HasDerivAt g (g' t) t)
     (h0 : g 0 = 0) {c : ℝ} {k : ℕ} (hc : ∀ t, 0 ≤ t → |g' t| ≤ c * t ^ k) {u : ℝ} (hu : 0 ≤ u) :
     |g u| ≤ c * u ^ (k + 1) / (k + 1) :=
   norm_le_of_norm_deriv_le_pow_of_nonneg hg h0 hc hu

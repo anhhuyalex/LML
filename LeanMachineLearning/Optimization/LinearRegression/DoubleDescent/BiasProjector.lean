@@ -135,7 +135,7 @@ private lemma measure_resid_dev_eq (c t : ℝ) {x y : Fin n₀ → ℝ} (hxy : x
     Measurable.of_eval fun i => Measurable.of_eval fun k => by
       simp only [Matrix.mul_apply, Matrix.of_apply]
       exact Finset.measurable_sum _ fun l _ => by fun_prop
-  have hmap := map_gaussianMatrix_orthogonal_mul (q := n) U hUtU
+  have hmap := map_gaussianMatrix_orthogonal_mul (κ := Fin n) U hUtU
   conv_lhs => rw [← hmap]
   rw [Measure.map_apply hL (measurableSet_resid_dev c t x)]
   congr 1
@@ -171,8 +171,8 @@ private lemma resid_dev_subset {S : Fin n₀ → Fin n → ℝ}
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at hcon
   obtain ⟨h1, h2⟩ := hcon
   rw [Matrix.one_mulVec] at h2
-  have hP := isOrthogonalProjection_gramProjector (Matrix.of S) hS
-  have hpyth := dotProduct_one_sub_gramProjector_mulVec_self (Matrix.of S) hS g
+  have hP := isOrthogonalProjection_gramProjector (Matrix.of S)
+  have hpyth := dotProduct_one_sub_gramProjector_mulVec_self (Matrix.of S) g
   have hid := mulVec_dot_self_eq _ hP g
   have key := abs_sub_lt_of_close (a := (gramProjector (Matrix.of S) *ᵥ g) ⬝ᵥ
     (gramProjector (Matrix.of S) *ᵥ g)) (b := g ⬝ᵥ g) (n := n) (n₀ := n₀) (by exact_mod_cast hn)
@@ -275,7 +275,7 @@ theorem measure_resid_deviation_le (hn : 0 < n) (hnn : n ≤ n₀) {ε : ℝ} (h
           ENNReal.ofReal (60 / (ε ^ 4 * (n₀ : ℝ) ^ 2))) ∂μ := by
         refine lintegral_mono_ae ?_
         filter_upwards [hfull] with S hS
-        have hP := isOrthogonalProjection_gramProjector (Matrix.of S) hS
+        have hP := isOrthogonalProjection_gramProjector (Matrix.of S)
         have hA₁ := measure_projector_norm_sq_dev_le (gramProjector (Matrix.of S)) hP n
           (by rw [trace_gramProjector _ hS]; simp) hn hε
         have hA₂ := measure_projector_norm_sq_dev_le (1 : Matrix (Fin n₀) (Fin n₀) ℝ)
@@ -328,8 +328,8 @@ theorem tendsto_measure_resid_deviation (n₀ nn : ℕ → ℕ) (hnn : ∀ k, nn
     tendsto_natCast_atTop_atTop.comp htop
   have hnat₀ : Tendsto (fun k => (n₀ k : ℝ)) atTop atTop :=
     tendsto_atTop_mono (fun k => by exact_mod_cast hnn k) hnat
-  have hsum := (ENNReal.tendsto_ofReal_div_mul_sq hnat 60 (by positivity : 0 < ε' ^ 4)).add
-    (ENNReal.tendsto_ofReal_div_mul_sq hnat₀ 60 (by positivity : 0 < ε' ^ 4))
+  have hsum := (ENNReal.tendsto_ofReal_div_mul_sq hnat 60 (ε' ^ 4)).add
+    (ENNReal.tendsto_ofReal_div_mul_sq hnat₀ 60 (ε' ^ 4))
   rw [add_zero] at hsum
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
     (Eventually.of_forall fun k => bot_le) ?_

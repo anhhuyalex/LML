@@ -13,7 +13,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 Talagrand's cavity computation (Section 2.3, the "term created by the denominator") integrates by
 parts a quantity `F(X) / Z(Y)^n`, where the numerator `F` depends on one Gaussian family `X` and
 the normalizer `Z` on another family `Y` (`Z` is positive and bounded below). With `W` a centered
-Gaussian variable jointly Gaussian with `(X, Y)`,
+Gaussian variable jointly Gaussian with `(X, Y)` (the families `X`, `Y` may have any mean),
 
 `𝔼[W F(X) / Z(Y)^n] = ∑ₗ 𝔼[W Xₗ] 𝔼[∂ₗF(X) / Z(Y)^n]
   - n ∑ₘ 𝔼[W Yₘ] 𝔼[F(X) ∂ₘZ(Y) / Z(Y)^{n+1}]`.
@@ -34,9 +34,9 @@ open MeasureTheory
 namespace ProbabilityTheory
 
 /-- **Gaussian integration by parts for `F(X) H(Z(Y))`**, vector-valued. Let `(W, X, Y)` be a
-centered Gaussian vector, `F` differentiable with exponential growth, `Z` a differentiable function
-with values in `s` and derivative of exponential growth, and `H` differentiable on `s` with `H` and
-`H'` bounded on `s`. Then
+Gaussian vector with `W` centered, `F` differentiable with exponential growth, `Z` a differentiable
+function with values in `s` and derivative of exponential growth, and `H` differentiable on `s`
+with `H` and `H'` bounded on `s`. Then
 `𝔼[W H(Z(Y)) F(X)] = 𝔼[H(Z(Y)) DF(X)(𝔼[W X])] + 𝔼[H'(Z(Y)) DZ(Y)(𝔼[W Y]) F(X)]`. -/
 theorem integral_smul_comp_smul_eq_integral_fderiv {Ω E E' V : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -44,7 +44,6 @@ theorem integral_smul_comp_smul_eq_integral_fderiv {Ω E E' V : Type*} {mΩ : Me
     [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E'] [NormedAddCommGroup V]
     [NormedSpace ℝ V] {W : Ω → ℝ} {X : Ω → E} {Y : Ω → E'}
     (hWXY : HasGaussianLaw (fun ω => (W ω, X ω, Y ω)) P) (hW : ∫ ω, W ω ∂P = 0)
-    (hX : ∫ ω, X ω ∂P = 0) (hY : ∫ ω, Y ω ∂P = 0)
     {F : E → V} (hF : Differentiable ℝ F) {C c D d : ℝ}
     (hFg : ∀ x, ‖F x‖ ≤ C * Real.exp (c * ‖x‖))
     (hFg' : ∀ x, ‖fderiv ℝ F x‖ ≤ D * Real.exp (d * ‖x‖))
@@ -121,18 +120,13 @@ theorem integral_smul_comp_smul_eq_integral_fderiv {Ω E E' V : Type*} {mΩ : Me
     rw [hΦv]
     refine (norm_add_le _ _).trans ((add_le_add h1 h2).trans_eq ?_)
     ring
-  have hXi : Integrable X P := hXG.integrable
-  have hYi : Integrable Y P := hYG.integrable
-  have hmean : ∫ ω, (X ω, Y ω) ∂P = 0 := by
-    rw [integral_pair hXi hYi, hX, hY]
-    rfl
   have hWX : Integrable (fun ω => W ω • X ω) P :=
     memLp_one_iff_integrable.1 (hWG.memLp_two.smul hXG.memLp_two)
   have hWY : Integrable (fun ω => W ω • Y ω) P :=
     memLp_one_iff_integrable.1 (hWG.memLp_two.smul hYG.memLp_two)
   have hcov : ∫ ω, W ω • (X ω, Y ω) ∂P = (∫ ω, W ω • X ω ∂P, ∫ ω, W ω • Y ω ∂P) :=
     integral_pair hWX hWY
-  have h := integral_smul_comp_eq_integral_fderiv_apply (X := fun ω => (X ω, Y ω)) hWXY hW hmean
+  have h := integral_smul_comp_eq_integral_fderiv_apply (X := fun ω => (X ω, Y ω)) hWXY hW
     hΦd hΦg hΦg'
   rw [hcov] at h
   set a := ∫ ω, W ω • X ω ∂P
@@ -159,12 +153,12 @@ variable {Ω κ₁ κ₂ κ₃ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure 
   [Finite κ₁] [Fintype κ₂] [Fintype κ₃] [DecidableEq κ₂] [DecidableEq κ₃]
 
 /-- **Gaussian integration by parts for `F(X) H(Z(Y))`**, coordinate form. With `(W, X, Y)` a
-Gaussian family in which `W i`, `X` and `Y` are centered,
+Gaussian family in which `W i` is centered,
 `𝔼[W i F(X) H(Z(Y))] = ∑ₗ 𝔼[W i Xₗ] 𝔼[∂ₗF(X) H(Z(Y))]
   + ∑ₘ 𝔼[W i Yₘ] 𝔼[F(X) ∂ₘZ(Y) H'(Z(Y))]`. -/
 theorem integral_mul_mul_comp_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → Ω → ℝ} {Y : κ₃ → Ω → ℝ}
     (hWXY : HasGaussianLaw (fun ω s => Sum.elim W (Sum.elim X Y) s ω) P) {i : κ₁}
-    (hW : ∫ ω, W i ω ∂P = 0) (hX : ∀ l, ∫ ω, X l ω ∂P = 0) (hY : ∀ m, ∫ ω, Y m ω ∂P = 0)
+    (hW : ∫ ω, W i ω ∂P = 0)
     {F : (κ₂ → ℝ) → ℝ} (hF : Differentiable ℝ F) {C c : ℝ}
     (hFg : ∀ x, |F x| ≤ C * Real.exp (c * ∑ l, |x l|)) {D d : κ₂ → ℝ}
     (hFg' : ∀ l x, |fderiv ℝ F x (Pi.single l 1)| ≤ D l * Real.exp (d l * ∑ l, |x l|))
@@ -189,15 +183,7 @@ theorem integral_mul_mul_comp_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → �
   have hXYG : HasGaussianLaw (fun ω => ((fun l => X l ω), fun m => Y m ω)) P := htrip.snd
   have hXG : HasGaussianLaw (fun ω l => X l ω) P := hXYG.fst
   have hYG : HasGaussianLaw (fun ω m => Y m ω) P := hXYG.snd
-  have hXmean : ∫ ω, (fun l => X l ω) ∂P = 0 := by
-    funext l
-    rw [eval_integral fun l => (hXG.eval l).integrable]
-    exact hX l
-  have hYmean : ∫ ω, (fun m => Y m ω) ∂P = 0 := by
-    funext m
-    rw [eval_integral fun m => (hYG.eval m).integrable]
-    exact hY m
-  have h := integral_smul_comp_smul_eq_integral_fderiv htrip hW hXmean hYmean hF
+  have h := integral_smul_comp_smul_eq_integral_fderiv htrip hW hF
     (fun x => (hFg x).trans (mul_exp_mul_sum_abs_le_mul_exp_norm C c x))
     (norm_fderiv_le_of_abs_fderiv_pi_single_le hFg') hZ
     (norm_fderiv_le_of_abs_fderiv_pi_single_le hZg) hZs hH hHb hH'b
@@ -213,7 +199,7 @@ theorem integral_mul_mul_comp_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → �
     hHZc.comp_aestronglyMeasurable hYG.aemeasurable.aestronglyMeasurable
   have hi1 : ∀ l, Integrable (fun ω =>
       fderiv ℝ F (fun k => X k ω) (Pi.single l 1) * H (Z fun m => Y m ω)) P := fun l =>
-    (integrable_comp_of_exp_growth hXG hX (measurable_fderiv_apply_const ℝ F _)
+    (integrable_comp_of_exp_growth hXG (measurable_fderiv_apply_const ℝ F _)
       (hFg' l)).mul_bdd (c := M) hHZm (ae_of_all _ fun ω => by
         rw [Real.norm_eq_abs]; exact hHb _ (hZs _))
   have hM' : 0 ≤ M' := (abs_nonneg _).trans (hH'b _ (hZs 0))
@@ -285,7 +271,7 @@ theorem hasDerivAt_inv_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] {t : �
 `integral_mul_mul_comp_eq_sum`, for a normalizer `Z ≥ z₀ > 0`. -/
 theorem integral_mul_div_pow_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → Ω → ℝ} {Y : κ₃ → Ω → ℝ}
     (hWXY : HasGaussianLaw (fun ω s => Sum.elim W (Sum.elim X Y) s ω) P) {i : κ₁}
-    (hW : ∫ ω, W i ω ∂P = 0) (hX : ∀ l, ∫ ω, X l ω ∂P = 0) (hY : ∀ m, ∫ ω, Y m ω ∂P = 0)
+    (hW : ∫ ω, W i ω ∂P = 0)
     {F : (κ₂ → ℝ) → ℝ} (hF : Differentiable ℝ F) {C c : ℝ}
     (hFg : ∀ x, |F x| ≤ C * Real.exp (c * ∑ l, |x l|)) {D d : κ₂ → ℝ}
     (hFg' : ∀ l x, |fderiv ℝ F x (Pi.single l 1)| ≤ D l * Real.exp (d l * ∑ l, |x l|))
@@ -303,7 +289,7 @@ theorem integral_mul_div_pow_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → Ω
   have hinv : ∀ (k : ℕ), ∀ t ∈ Set.Ici z₀, |(t ^ k)⁻¹| ≤ (z₀ ^ k)⁻¹ := fun k t ht => by
     rw [abs_of_pos (inv_pos.2 (pow_pos (hpos t ht) k))]
     exact inv_anti₀ (pow_pos hz₀ k) (pow_le_pow_left₀ hz₀.le ht k)
-  have h := integral_mul_mul_comp_eq_sum hWXY hW hX hY hF hFg hFg' hZ hZg (s := Set.Ici z₀)
+  have h := integral_mul_mul_comp_eq_sum hWXY hW hF hFg hFg' hZ hZg (s := Set.Ici z₀)
     hZb (H := fun t => (t ^ n)⁻¹) (H' := fun t => -(n * (t ^ (n + 1))⁻¹))
     (fun t ht => hasDerivAt_inv_pow (hpos t ht).ne' n) (hinv n)
     (M' := n * (z₀ ^ (n + 1))⁻¹) (fun t ht => by
@@ -325,7 +311,7 @@ theorem integral_mul_div_pow_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → Ω
 
 /-- **Gaussian integration by parts for `(F(X) / Z(Y)^n) * G(log Z(Y))`**, the case
 `H(t) = t⁻ⁿ G(log t)` of `integral_mul_mul_comp_eq_sum`.
-With `(W, X, Y)` jointly Gaussian and `W i`, `X`, `Y` centered, `F` bounded with bounded partials,
+With `(W, X, Y)` jointly Gaussian and `W i` centered, `F` bounded with bounded partials,
 `Z ∈ [z₀, z₁]` (`z₀ > 0`) with bounded partials, and `G : ℝ → ℝ` differentiable on
 `[log z₀, log z₁]` with `|G|`, `|deriv G|` bounded there,
 `𝔼[W (F(X) / Z(Y)^n) G(log Z(Y))] =
@@ -334,7 +320,7 @@ With `(W, X, Y)` jointly Gaussian and `W i`, `X`, `Y` centered, `F` bounded with
 theorem integral_mul_div_pow_mul_comp_log_eq_sum
     {W : κ₁ → Ω → ℝ} {X : κ₂ → Ω → ℝ} {Y : κ₃ → Ω → ℝ}
     (hWXY : HasGaussianLaw (fun ω s => Sum.elim W (Sum.elim X Y) s ω) P) {i : κ₁}
-    (hW : ∫ ω, W i ω ∂P = 0) (hX : ∀ l, ∫ ω, X l ω ∂P = 0) (hY : ∀ m, ∫ ω, Y m ω ∂P = 0)
+    (hW : ∫ ω, W i ω ∂P = 0)
     {F : (κ₂ → ℝ) → ℝ} (hF : Differentiable ℝ F) {CF : ℝ} (hFb : ∀ x, |F x| ≤ CF)
     {DF : κ₂ → ℝ} (hFd : ∀ l x, |fderiv ℝ F x (Pi.single l 1)| ≤ DF l)
     {Z : (κ₃ → ℝ) → ℝ} (hZ : Differentiable ℝ Z) {z₀ z₁ : ℝ} (hz₀ : 0 < z₀)
@@ -371,7 +357,7 @@ theorem integral_mul_div_pow_mul_comp_log_eq_sum
     ring
   have hCF : 0 ≤ CF := (abs_nonneg _).trans (hFb 0)
   have hCG : 0 ≤ CG := (abs_nonneg _).trans (hGb _ (hmem _ ⟨hZb 0, hZu 0⟩))
-  have h := integral_mul_mul_comp_eq_sum hWXY hW hX hY hF (C := CF) (c := 0)
+  have h := integral_mul_mul_comp_eq_sum hWXY hW hF (C := CF) (c := 0)
     (fun x => by simpa using hFb x) (D := DF) (d := fun _ => 0)
     (fun l x => by simpa using hFd l x) hZ (DZ := DZ) (dZ := fun _ => 0)
     (fun m y => by simpa using hZd m y) (s := Set.Icc z₀ z₁) (fun y => ⟨hZb y, hZu y⟩) hH
@@ -395,7 +381,7 @@ theorem integral_mul_div_pow_mul_comp_log_eq_sum
 theorem integral_mul_div_mul_comp_log_eq_sum
     {W : κ₁ → Ω → ℝ} {X : κ₂ → Ω → ℝ} {Y : κ₃ → Ω → ℝ}
     (hWXY : HasGaussianLaw (fun ω s => Sum.elim W (Sum.elim X Y) s ω) P) {i : κ₁}
-    (hW : ∫ ω, W i ω ∂P = 0) (hX : ∀ l, ∫ ω, X l ω ∂P = 0) (hY : ∀ m, ∫ ω, Y m ω ∂P = 0)
+    (hW : ∫ ω, W i ω ∂P = 0)
     {F : (κ₂ → ℝ) → ℝ} (hF : Differentiable ℝ F) {CF : ℝ} (hFb : ∀ x, |F x| ≤ CF)
     {DF : κ₂ → ℝ} (hFd : ∀ l x, |fderiv ℝ F x (Pi.single l 1)| ≤ DF l)
     {Z : (κ₃ → ℝ) → ℝ} (hZ : Differentiable ℝ Z) {z₀ z₁ : ℝ} (hz₀ : 0 < z₀)
@@ -415,7 +401,7 @@ theorem integral_mul_div_mul_comp_log_eq_sum
           Z (fun k => Y k ω) ^ 2) *
             (deriv G (Real.log (Z (fun k => Y k ω))) - G (Real.log (Z (fun k => Y k ω)))) ∂P) := by
   simpa only [pow_one, Nat.cast_one, one_mul] using
-    integral_mul_div_pow_mul_comp_log_eq_sum hWXY hW hX hY hF hFb hFd hZ hz₀ hZb hZu hZd
+    integral_mul_div_pow_mul_comp_log_eq_sum hWXY hW hF hFb hFd hZ hz₀ hZb hZu hZd
       hG hGb hGd 1
 
 end ProbabilityTheory

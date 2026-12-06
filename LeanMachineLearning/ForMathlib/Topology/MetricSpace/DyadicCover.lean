@@ -7,24 +7,28 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+public import Mathlib.Topology.Order.OrderClosed
 
 /-!
-# Dyadic covering by annuli, and absorbing a linear prefactor into an exponential
+# Dyadic covering of the region far from a separated family of centers
 
-Generic helpers for Talagrand, Section 4.3, proof of Theorem 4.3.2.
+Generic helpers, first written for Talagrand, Section 4.3, proof of Theorem 4.3.2
+(`SpinGlasses/Talagrand/Hopfield/LocalizationTheorem.lean`).
 
-* `SpinGlasses.exists_nat_dyadic_scale`: for `0 < ρ₀ ≤ m` there is `l : ℕ` with
+* `exists_nat_dyadic_scale`: for `0 < ρ₀ ≤ m` there is `l : ℕ` with
   `ρ₀ ≤ m / 2 ^ l` and `m / 2 ^ (l + 1) < ρ₀`.
-* `SpinGlasses.dyadic_cover`: in a pseudo-metric space, let `c : P → E` have centers at distance at
-  least `m` from each other. A point `z` at distance `> ρ₀` from every center is either at distance
-  `≥ m / 2` from every center, or lies in a dyadic annulus
+* `Metric.dyadic_cover`: in a pseudo-metric space, let `c : P → E` have centers at distance at
+  least `m` from each other (any real `m`; for `m ≤ 0` the first alternative holds trivially).
+  A point `z` at distance `> ρ₀` from every center is either at distance `≥ m / 2` from every
+  center, or lies in a dyadic annulus
   `m / 2 ^ (j + 1) ≤ dist z (c p) ≤ m / 2 ^ j` with `1 ≤ j ≤ l`, and then it is at distance
   `≥ m / 2 ^ (j + 1)` from *every* center.
+* `Metric.isClosed_closedBall_inter_far`: a closed ball intersected with the points at distance
+  `≥ a` from every center is closed.
 -/
 
 @[expose] public section
-
-namespace SpinGlasses
 
 /-- A dyadic scale for a radius `0 < ρ₀ ≤ m`: `ρ₀ ≤ m / 2 ^ l` and `m / 2 ^ (l + 1) < ρ₀`. -/
 theorem exists_nat_dyadic_scale {m ρ₀ : ℝ} (hρ₀ : 0 < ρ₀) (hρm : ρ₀ ≤ m) :
@@ -39,19 +43,25 @@ theorem exists_nat_dyadic_scale {m ρ₀ : ℝ} (hρ₀ : 0 < ρ₀) (hρm : ρ�
     rw [div_lt_iff₀ hρ₀] at h2
     linarith
 
+namespace Metric
+
 /-- **Dyadic cover of the region far from a separated family of centers.** Let the centers
 `c p` be at distance `≥ m` from each other, `m / 2 ^ (l + 1) < ρ₀`, and let `z` be at distance
 `> ρ₀` from every center. Then either `z` is at distance `≥ m / 2` from every center, or there are
 a center `p` and `1 ≤ j ≤ l` with `m / 2 ^ (j + 1) ≤ dist z (c p) ≤ m / 2 ^ j`, and then `z` is at
-distance `≥ m / 2 ^ (j + 1)` from every center. -/
+distance `≥ m / 2 ^ (j + 1)` from every center. No sign condition on `m` is needed: for `m ≤ 0`
+the first alternative holds. -/
 theorem dyadic_cover {E P : Type*} [PseudoMetricSpace E] {c : P → E} {m ρ₀ : ℝ} {l : ℕ}
-    (hm : 0 < m) (hsep : ∀ p q, p ≠ q → m ≤ dist (c p) (c q)) (hl : m / 2 ^ (l + 1) < ρ₀)
+    (hsep : ∀ p q, p ≠ q → m ≤ dist (c p) (c q)) (hl : m / 2 ^ (l + 1) < ρ₀)
     {z : E} (hz : ∀ p, ρ₀ < dist z (c p)) :
     (∀ p, m / 2 ≤ dist z (c p)) ∨ ∃ p, ∃ j : ℕ, 1 ≤ j ∧ j ≤ l ∧
       m / 2 ^ (j + 1) ≤ dist z (c p) ∧ dist z (c p) ≤ m / 2 ^ j ∧
       ∀ q, m / 2 ^ (j + 1) ≤ dist z (c q) := by
   by_cases hfar : ∀ p, m / 2 ≤ dist z (c p)
   · exact Or.inl hfar
+  have hm : 0 < m := by
+    by_contra hm
+    exact hfar fun p => by linarith [dist_nonneg (x := z) (y := c p)]
   right
   simp only [not_forall, not_le] at hfar
   obtain ⟨p, hp⟩ := hfar
@@ -102,4 +112,12 @@ theorem dyadic_cover {E P : Type*} [PseudoMetricSpace E] {c : P → E} {m ρ₀ 
         div_le_div_of_nonneg_left hm.le (by positivity) (pow_le_pow_right₀ (by norm_num) (by omega))
       linarith
 
-end SpinGlasses
+/-- A closed ball intersected with the set of points at distance `≥ a` from every center is
+closed. -/
+theorem isClosed_closedBall_inter_far {E P : Type*} [PseudoMetricSpace E] (c : P → E)
+    (x : E) (r a : ℝ) : IsClosed (closedBall x r ∩ {z | ∀ q, a ≤ dist z (c q)}) := by
+  refine isClosed_closedBall.inter ?_
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun q => isClosed_le continuous_const (continuous_id.dist continuous_const)
+
+end Metric

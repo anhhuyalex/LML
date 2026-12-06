@@ -23,6 +23,8 @@ Then
 \[
 \Bigl(\int U\,d\mu\Bigr)^s\Bigl(\int V\,d\mu\Bigr)^{1-s}\le\int W\,d\mu .
 \]
+In Lean the integrals are lower Lebesgue integrals, only $W$ is assumed a.e.\ measurable ($U$ and $V$
+are replaced by measurable minorants with the same integral), and the endpoints $s=0,1$ are allowed.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -139,6 +141,9 @@ Let $\mu$ be the probability measure on $C$ with density proportional to $e^{-H}
 $\int\exp(\frac\kappa2d(x,B)^2)\,d\mu\le1/\mu(B)$.
 \item If $f$ is $A$-Lipschitz on $C$ with $A>0$, and $m$ is a median, then
 $\int\exp(\frac{\kappa}{2A^2}(f-m)^2)\,d\mu\le4$.
+In Lean items 1 and 2 do not assume $\mu_0(C)>0$ or the integrability of $e^{-H}$ on $C$: the hypothesis
+$\mu(B)>0$ (resp.\ the median condition) forces the tilted measure to be nonzero, and Mathlib's tilted
+measure is zero otherwise.
 \item If moreover $\kappa>0$, then
 $\int\exp(\frac{\kappa}{8A^2}(f-\int f\,d\mu)^2)\,d\mu\le4$.
 \item If $\kappa>0$ and $A\ge0$, then for every $k$,
@@ -1140,7 +1145,7 @@ Consider the model with $N+1$ spins and $M\le10(N+1)$ constraints, $\alpha=M/(N+
 \item Take $r,\bar r$ as in Lemma~\ref{lem:sg-tal:st-rs-parameters} at scale $\sqrt{\rho-q}$, for arbitrary real
 $q,\rho$. There is $K$, depending only on $\kappa_0$, $h_0$ and $D$, with
 $\mathbb E\langle e^{\varepsilon^2/K}\rangle_t\le K$ for all $t\in[0,1]$, $\kappa\ge\kappa_0$, $|h|\le h_0$.
-\item Let moreover $\kappa>0$, $h$ real, $u(x)\ge-D(1+|x|)$, let $\rho$ and $q$ be the quenched self-overlap
+\item Let moreover $\kappa>0$, $h$ real, let $\rho$ and $q$ be the quenched self-overlap
 and overlap of Lemma~\ref{lem:sg-tal:st-site-symmetry}, and $r,\bar r$ as above. Then
 $a=2\kappa+r-\bar r>0$ and
 \[
@@ -1166,7 +1171,8 @@ Theorem~\ref{thm:sg-tal:st-endpoint}.
 \talsource{Proposition~3.2.4}
 The book states (3.74)--(3.75) as bounds $\delta_i\le|\cdot|$ on the errors; here the errors are exactly the
 differences between the values at $t=1$ and $t=0$. The system has $N+1$ spins, so that the number of spins
-other than the last one is $N$.
+other than the last one is $N$. In Lean part~(2) assumes no growth bound $u(x)\ge-D(1+|x|)$: the bound
+$|u'|\le D$ already gives $u(x)\ge-D'(1+|x|)$ for some $D'$, and no constant of part~(2) depends on it.
 \end{remark}
 
 \begin{theorem}[Derivative along the cavity path]\label{thm:sg-tal:st-cavity-derivative}
@@ -3835,8 +3841,8 @@ $\kappa_0=\kappa_1=1$ and divide by $\kappa\ge\kappa_0$.
   \leanok
   \uses{thm:sg-tal:st-rs-choice,lem:sg-tal:st-rs-parameters,thm:sg-tal:st-endpoint}
 \talsource{The deduction of Proposition~3.2.12}
-Assume $\kappa>0$, $M\le10(N+1)$, $u$ concave and nonpositive with
-$u(x)\ge-D(1+|x|)$, twice differentiable with bounded $u',u''$. Take $r,\bar r$
+Assume $\kappa>0$, $M\le10(N+1)$, $u$ concave and nonpositive,
+twice differentiable with bounded $u',u''$ (no separate growth bound on $u$ is needed). Take $r,\bar r$
 from (3.69) and $a=2\kappa+r-\bar r$. Let $\varepsilon\ge0$ bound the increments
 $|\nu_1(F)-\nu_0(F)|$ for $F=\varepsilon_1^2$ and
 $F=\varepsilon_1\varepsilon_2$; when $M\ge1$ it suffices to prove these bounds

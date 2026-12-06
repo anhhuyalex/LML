@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.OverlapComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Decoupling
+public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
 
 /-!
 # The overlap functions of Theorem 1.12.1
@@ -100,13 +101,8 @@ theorem sq_sum_lastSpinDeviation_mul_overlapDeviation_le (hbound : ∀ a, ∑ u,
 omit [MeasurableSpace α] in
 /-- A matrix with `‖T‖_F ≤ d` has all entries of absolute value at most `d`. -/
 theorem abs_entry_le_of_sum_sq_le (T : Fin d → Fin d → ℝ) (hT : ∑ u, ∑ v, T u v ^ 2 ≤ (d : ℝ) ^ 2)
-    (u v : Fin d) : |T u v| ≤ d := by
-  have h1 : T u v ^ 2 ≤ ∑ u, ∑ v, T u v ^ 2 :=
-    (Finset.single_le_sum (f := fun v => T u v ^ 2) (fun _ _ => sq_nonneg _)
-      (Finset.mem_univ v)).trans
-      (Finset.single_le_sum (f := fun u => ∑ v, T u v ^ 2)
-        (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _) (Finset.mem_univ u))
-  exact abs_le_of_sq_le_sq' (h1.trans hT) (Nat.cast_nonneg d) |> fun h => abs_le.2 h
+    (u v : Fin d) : |T u v| ≤ d :=
+  Finset.abs_apply_apply_le_of_sum_sum_sq_le (Nat.cast_nonneg d) hT u v
 
 omit [MeasurableSpace α] in
 /-- The centered overlap is the cavity overlap error plus the contribution of the last site:

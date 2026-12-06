@@ -104,14 +104,16 @@ end Variance
 
 section Asymptotics
 
-/-- If `b k / m k → c` with `1 < c` and `m k → ∞`, then `b k → ∞` (eventually `b k > m k`). -/
-theorem tendsto_atTop_of_tendsto_ratio_gt_one {c : ℝ} (hc : 1 < c) (b m : ℕ → ℕ)
-    (h_ratio : Tendsto (fun k => (b k : ℝ) / (m k : ℝ)) atTop (𝓝 c))
-    (h_m_top : Tendsto (fun k => (m k : ℝ)) atTop atTop) :
-    Tendsto (fun k => (b k : ℝ)) atTop atTop := by
-  refine tendsto_atTop_mono' atTop ?_ h_m_top
-  filter_upwards [h_m_top.eventually_gt_atTop 0, h_ratio.eventually (lt_mem_nhds hc)] with k hk hr
-  exact ((one_lt_div hk).mp hr).le
+/-- If `b k / m k → c` with `0 < c` and `m k → ∞`, then `b k → ∞` (eventually
+`b k ≥ (c / 2) m k`). Stated for real sequences along any filter. -/
+theorem tendsto_atTop_of_tendsto_ratio_pos {α : Type*} {l : Filter α} {c : ℝ} (hc : 0 < c)
+    (b m : α → ℝ) (h_ratio : Tendsto (fun k => b k / m k) l (𝓝 c))
+    (h_m_top : Tendsto m l atTop) :
+    Tendsto b l atTop := by
+  refine tendsto_atTop_mono' l ?_ (h_m_top.const_mul_atTop (half_pos hc))
+  filter_upwards [h_m_top.eventually_gt_atTop 0,
+    h_ratio.eventually (lt_mem_nhds (half_lt_self hc))] with k hk hr
+  exact ((lt_div_iff₀ hk).mp hr).le
 
 /-- **The sample-bottleneck inverse-Wishart term.** If `b / m → c > 1` and `m → ∞`, then
 `m / (b - m - 1) → (c - 1)⁻¹`. This is `featureBottleneck_asymptotic_variance_limit` with the roles
@@ -126,7 +128,8 @@ theorem tendsto_ratio_div_sub_sub_one {c : ℝ} (hc : 1 < c) (b m : ℕ → ℕ)
     intro h
     have := (inv_eq_one.mp h)
     linarith) m b (by simpa [inv_div] using h_ratio.inv₀ hc0)
-    (tendsto_atTop_of_tendsto_ratio_gt_one hc b m h_ratio h_m_top)
+    (tendsto_atTop_of_tendsto_ratio_pos (by linarith) (fun k => (b k : ℝ)) (fun k => (m k : ℝ))
+      h_ratio h_m_top)
   have heq : 1 * (c⁻¹ / (1 - c⁻¹)) = (c - 1)⁻¹ := by
     have : c - 1 ≠ 0 := by linarith
     field_simp

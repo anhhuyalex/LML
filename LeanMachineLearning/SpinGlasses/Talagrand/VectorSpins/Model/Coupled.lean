@@ -53,9 +53,11 @@ theorem sum_exp_skVectorEnergy_coupled (N : ℕ) (β h lam : ℝ)
     skCoupledPartition] using hs
 
 /-- The vector-spin Gibbs average agrees with the coupled Ising Gibbs average for every
-observable of the two configurations, under the site-pair reindexing. -/
-theorem integral_tilted_skVectorEnergy_coupled (N : ℕ) (β h lam : ℝ)
-    (g : FinPairs N → ℝ) (Ψ : (Fin N → ℤˣ) × (Fin N → ℤˣ) → ℝ) :
+observable of the two configurations, under the site-pair reindexing. The observable may take
+values in any real normed space. -/
+theorem integral_tilted_skVectorEnergy_coupled {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (N : ℕ) (β h lam : ℝ)
+    (g : FinPairs N → ℝ) (Ψ : (Fin N → ℤˣ) × (Fin N → ℤˣ) → E) :
     (∫ σ : Fin N → ℤˣ × ℤˣ, Ψ (fun i => (σ i).1, fun i => (σ i).2)
       ∂((Measure.pi fun _ : Fin N => Measure.count.tilted
         (fun ε : ℤˣ × ℤˣ => h * (((ε.1 : ℤ) : ℝ) + ((ε.2 : ℤ) : ℝ)) +

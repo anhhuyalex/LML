@@ -129,14 +129,16 @@ theorem norm_le_mul_one_add_abs_pow_of_hasDerivAt {f f' : ℝ → F}
     _ = (‖f 0‖ + C) * (1 + |y|) ^ (k + 1) := by ring
 
 /-- A function of polynomial growth at an affine argument, times an affine factor, is integrable
-against a standard Gaussian. -/
-theorem integrable_add_mul_smul_comp_add_mul_gaussianReal {g : ℝ → F} (hg : StronglyMeasurable g)
+against every real Gaussian `gaussianReal m₀ v₀`. -/
+theorem integrable_add_mul_smul_comp_add_mul_gaussianReal {m₀ : ℝ} {v₀ : ℝ≥0} {g : ℝ → F}
+    (hg : StronglyMeasurable g)
     {C : ℝ} {k : ℕ} (hC : ∀ y, ‖g y‖ ≤ C * (1 + |y|) ^ k) (a b c d : ℝ) :
-    Integrable (fun z => (c + d * z) • g (a + b * z)) (gaussianReal 0 1) := by
+    Integrable (fun z => (c + d * z) • g (a + b * z)) (gaussianReal m₀ v₀) := by
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
   have haff : ∀ (a b z : ℝ), |a + b * z| ≤ |a| + |b| * |z| := fun a b z =>
     (abs_add_le _ _).trans_eq (by rw [abs_mul])
-  have hm : AEStronglyMeasurable (fun z : ℝ => (c + d * z) • g (a + b * z)) (gaussianReal 0 1) :=
+  have hm : AEStronglyMeasurable (fun z : ℝ => (c + d * z) • g (a + b * z))
+      (gaussianReal m₀ v₀) :=
     (by fun_prop : Continuous fun z : ℝ => c + d * z).aestronglyMeasurable.smul
       (hg.comp_measurable (by fun_prop : Measurable fun z : ℝ => a + b * z)).aestronglyMeasurable
   refine integrable_gaussianReal_of_norm_le_pow hm
@@ -155,10 +157,11 @@ theorem integrable_add_mul_smul_comp_add_mul_gaussianReal {g : ℝ → F} (hg : 
   ring
 
 /-- A function of polynomial growth at an affine argument, times an affine factor, is integrable
-against a standard Gaussian: the real-valued case. -/
-theorem integrable_comp_add_mul_mul_add_mul_gaussianReal {g : ℝ → ℝ} (hg : Measurable g) {C : ℝ}
+against every real Gaussian: the real-valued case. -/
+theorem integrable_comp_add_mul_mul_add_mul_gaussianReal {m₀ : ℝ} {v₀ : ℝ≥0} {g : ℝ → ℝ}
+    (hg : Measurable g) {C : ℝ}
     {k : ℕ} (hC : ∀ y, |g y| ≤ C * (1 + |y|) ^ k) (a b c d : ℝ) :
-    Integrable (fun z => g (a + b * z) * (c + d * z)) (gaussianReal 0 1) := by
+    Integrable (fun z => g (a + b * z) * (c + d * z)) (gaussianReal m₀ v₀) := by
   simpa only [smul_eq_mul, mul_comm] using
     integrable_add_mul_smul_comp_add_mul_gaussianReal hg.stronglyMeasurable hC a b c d
 
@@ -219,30 +222,33 @@ theorem hasDerivAt_integral_comp_add_mul {μ : Measure ℝ} [IsFiniteMeasure μ]
 
 /-- **Differentiation of a Gaussian average along a curve of affine maps**, vector-valued: if the
 derivative `f'` of `f` has polynomial growth, then
-`d/dt 𝔼 f (m t + σ t z) = 𝔼 [(m' t + σ' t z) • f' (m t + σ t z)]`. -/
-theorem hasDerivAt_integral_comp_add_mul_gaussianReal_smul {f f' : ℝ → F} {m σ m' σ' : ℝ → ℝ}
-    {C t : ℝ} {k : ℕ} (hf : ∀ y, HasDerivAt f (f' y) y)
+`d/dt 𝔼 f (m t + σ t z) = 𝔼 [(m' t + σ' t z) • f' (m t + σ t z)]` for `z` with any real
+Gaussian law `gaussianReal m₀ v₀`. -/
+theorem hasDerivAt_integral_comp_add_mul_gaussianReal_smul {m₀ : ℝ} {v₀ : ℝ≥0} {f f' : ℝ → F}
+    {m σ m' σ' : ℝ → ℝ} {C t : ℝ} {k : ℕ} (hf : ∀ y, HasDerivAt f (f' y) y)
     (hC' : ∀ y, ‖f' y‖ ≤ C * (1 + |y|) ^ k) (hm : ∀ᶠ s in 𝓝 t, HasDerivAt m (m' s) s)
     (hσ : ∀ᶠ s in 𝓝 t, HasDerivAt σ (σ' s) s) (hm' : ContinuousAt m' t)
     (hσ' : ContinuousAt σ' t) :
-    HasDerivAt (fun s => ∫ z, f (m s + σ s * z) ∂(gaussianReal 0 1))
-      (∫ z, (m' t + σ' t * z) • f' (m t + σ t * z) ∂(gaussianReal 0 1)) t := by
+    HasDerivAt (fun s => ∫ z, f (m s + σ s * z) ∂(gaussianReal m₀ v₀))
+      (∫ z, (m' t + σ' t * z) • f' (m t + σ t * z) ∂(gaussianReal m₀ v₀)) t := by
   have hfc : Continuous f := continuous_iff_continuousAt.2 fun y => (hf y).continuousAt
-  refine hasDerivAt_integral_comp_add_mul (memLp_id_gaussianReal (μ := 0) (v := 1)
+  refine hasDerivAt_integral_comp_add_mul (memLp_id_gaussianReal (μ := m₀) (v := v₀)
     ((k + 1 : ℕ) : ℝ≥0)) hf ?_ hC' hm hσ hm' hσ'
-  have h := integrable_add_mul_smul_comp_add_mul_gaussianReal hfc.stronglyMeasurable
-    (norm_le_mul_one_add_abs_pow_of_hasDerivAt hf hC') (m t) (σ t) 1 0
+  have h := integrable_add_mul_smul_comp_add_mul_gaussianReal (m₀ := m₀) (v₀ := v₀)
+    hfc.stronglyMeasurable (norm_le_mul_one_add_abs_pow_of_hasDerivAt hf hC') (m t) (σ t) 1 0
   simpa only [zero_mul, add_zero, one_smul] using h
 
 /-- **Differentiation of a Gaussian average along a curve of affine maps:** if the derivative `f'`
 of `f` has polynomial growth, then
-`d/dt 𝔼 f (m t + σ t z) = 𝔼 [f' (m t + σ t z) (m' t + σ' t z)]`. -/
-theorem hasDerivAt_integral_comp_add_mul_gaussianReal {f f' m σ m' σ' : ℝ → ℝ} {C t : ℝ}
+`d/dt 𝔼 f (m t + σ t z) = 𝔼 [f' (m t + σ t z) (m' t + σ' t z)]` for `z` with any real Gaussian
+law `gaussianReal m₀ v₀`. -/
+theorem hasDerivAt_integral_comp_add_mul_gaussianReal {m₀ : ℝ} {v₀ : ℝ≥0}
+    {f f' m σ m' σ' : ℝ → ℝ} {C t : ℝ}
     {k : ℕ} (hf : ∀ y, HasDerivAt f (f' y) y) (hC' : ∀ y, |f' y| ≤ C * (1 + |y|) ^ k)
     (hm : ∀ᶠ s in 𝓝 t, HasDerivAt m (m' s) s) (hσ : ∀ᶠ s in 𝓝 t, HasDerivAt σ (σ' s) s)
     (hm' : ContinuousAt m' t) (hσ' : ContinuousAt σ' t) :
-    HasDerivAt (fun s => ∫ z, f (m s + σ s * z) ∂(gaussianReal 0 1))
-      (∫ z, f' (m t + σ t * z) * (m' t + σ' t * z) ∂(gaussianReal 0 1)) t := by
+    HasDerivAt (fun s => ∫ z, f (m s + σ s * z) ∂(gaussianReal m₀ v₀))
+      (∫ z, f' (m t + σ t * z) * (m' t + σ' t * z) ∂(gaussianReal m₀ v₀)) t := by
   simpa only [smul_eq_mul, mul_comm] using
     hasDerivAt_integral_comp_add_mul_gaussianReal_smul hf hC' hm hσ hm' hσ'
 
@@ -282,7 +288,8 @@ theorem hasDerivAt_integral_comp_affine_gaussianReal_smul {f f' f'' : ℝ → F}
     (hC : ∀ y, ‖f'' y‖ ≤ C * (1 + |y|) ^ k) (h w : ℝ) :
     HasDerivAt (fun v => ∫ z, f (v * z + h) ∂(gaussianReal 0 1))
       (w • ∫ z, f'' (w * z + h) ∂(gaussianReal 0 1)) w := by
-  have := hasDerivAt_integral_comp_add_mul_gaussianReal_smul (m := fun _ => h) (σ := id)
+  have := hasDerivAt_integral_comp_add_mul_gaussianReal_smul (m₀ := 0) (v₀ := 1)
+    (m := fun _ => h) (σ := id)
     (m' := fun _ => 0) (σ' := fun _ => 1) (t := w) hf
     (norm_le_mul_one_add_abs_pow_of_hasDerivAt hf' hC)
     (Eventually.of_forall fun s => hasDerivAt_const s h)

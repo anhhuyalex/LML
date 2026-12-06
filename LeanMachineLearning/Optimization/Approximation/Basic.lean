@@ -70,31 +70,29 @@ structure Network (σ : ℝ → ℝ) (d m : ℕ) where
   /-- Output coefficients: `coeffs i` is the coefficient of neuron `i`. -/
   coeffs  : Fin m → ℝ
 
-/-- Evaluate a single-hidden-layer network at a point. -/
-noncomputable def affineMap {d : ℕ} (w : EuclideanSpace ℝ (Fin d)) (b : ℝ)
-    (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
+section AffineMap
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- The affine preactivation `x ↦ ⟪w, x⟫ + b` of one neuron, on any real inner product space
+(the networks below use `E = EuclideanSpace ℝ (Fin d)`). -/
+noncomputable def affineMap (w : E) (b : ℝ) (x : E) : ℝ :=
   inner ℝ w x + b
 
 /-- The defining formula of `affineMap`, for rewriting. -/
-theorem affineMap_def {d : ℕ} (w : EuclideanSpace ℝ (Fin d)) (b : ℝ) (x : EuclideanSpace ℝ (Fin d))
-    :
-    affineMap w b x =
-      inner ℝ w x + b := rfl
+theorem affineMap_def (w : E) (b : ℝ) (x : E) : affineMap w b x = inner ℝ w x + b := rfl
 
-lemma affineMap_add {d : ℕ} (w₁ w₂ : EuclideanSpace ℝ (Fin d)) (b₁ b₂ : ℝ)
-    (x : EuclideanSpace ℝ (Fin d)) :
+lemma affineMap_add (w₁ w₂ : E) (b₁ b₂ : ℝ) (x : E) :
     affineMap (w₁ + w₂) (b₁ + b₂) x = affineMap w₁ b₁ x + affineMap w₂ b₂ x := by
   simp [affineMap, inner_add_left, add_assoc, add_left_comm, add_comm]
 
-lemma affineMap_sub {d : ℕ} (w₁ w₂ : EuclideanSpace ℝ (Fin d)) (b₁ b₂ : ℝ)
-    (x : EuclideanSpace ℝ (Fin d)) :
+lemma affineMap_sub (w₁ w₂ : E) (b₁ b₂ : ℝ) (x : E) :
     affineMap (w₁ - w₂) (b₁ - b₂) x = affineMap w₁ b₁ x - affineMap w₂ b₂ x := by
   simp [affineMap, inner_add_left, inner_neg_left, sub_eq_add_neg,
     add_assoc, add_left_comm, add_comm]
 
 /-- Recenter an affine functional to the translated inner product `z ↦ c⟪z - v, u⟫`. -/
-lemma affineMap_smul_sub_inner {d : ℕ} (c : ℝ)
-    (u v z : EuclideanSpace ℝ (Fin d)) :
+lemma affineMap_smul_sub_inner (c : ℝ) (u v z : E) :
     affineMap (c • u) (-c * inner ℝ v u) z = c * inner ℝ (z - v) u := by
   calc
     affineMap (c • u) (-c * inner ℝ v u) z
@@ -103,6 +101,13 @@ lemma affineMap_smul_sub_inner {d : ℕ} (c : ℝ)
     _ = c * inner ℝ z u - c * inner ℝ v u := by rw [real_inner_comm u z]
     _ = c * (inner ℝ z u - inner ℝ v u) := by ring
     _ = c * inner ℝ (z - v) u := by rw [inner_sub_left]
+
+/-- The affine preactivation `x ↦ ⟪w, x⟫ + b` is continuous. -/
+lemma continuous_affineMap (w : E) (b : ℝ) : Continuous (affineMap w b) := by
+  simp only [funext (affineMap_def _ _)]
+  fun_prop
+
+end AffineMap
 
 /-- Evaluate a single-hidden-layer network at a point. -/
 noncomputable def Network.eval (σ : ℝ → ℝ) {d m : ℕ} (net : Network σ d m)
@@ -194,12 +199,6 @@ lemma UnboundedClass.neg_mem {σ : ℝ → ℝ} {d : ℕ} {f : (EuclideanSpace �
     (hf : f ∈ UnboundedClass σ d) :
     (fun x => -f x) ∈ UnboundedClass σ d := by
   simpa using UnboundedClass.smul_mem (-1) hf
-
-/-- The affine preactivation `x ↦ ⟪w, x⟫ + b` is continuous. -/
-lemma continuous_affineMap {d : ℕ} (w : EuclideanSpace ℝ (Fin d)) (b : ℝ) :
-    Continuous (affineMap w b) := by
-  simp only [funext (affineMap_def _ _)]
-  fun_prop
 
 /-- Every network function with continuous activation is continuous. -/
 lemma Network.continuous_eval {σ : ℝ → ℝ} (hσ : Continuous σ) {d m : ℕ}

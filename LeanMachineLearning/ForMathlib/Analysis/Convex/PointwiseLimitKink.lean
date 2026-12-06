@@ -34,15 +34,15 @@ open Set Filter
 open scoped Topology
 
 /-- **Pointwise limits of convex functions with a derivative gap are not differentiable.**
-Let `f i` be convex and differentiable on `(-r, r)` with derivative `f' i`, and suppose `f i`
-converges to `g` pointwise on `(-r, r)` along a nontrivial filter `l`.  If there is `c > 0` such
-that for every `λ ∈ (0, r)` the gap `f' i λ - f' i (-λ)` is eventually (along `l`) at least `c`,
-then `g` is not differentiable at `0`. -/
+Let `f i` be convex and differentiable on `(-r, r)` with derivative `f' i` (for `l`-eventually
+all `i`), and suppose `f i` converges to `g` pointwise on `(-r, r)` along a nontrivial filter `l`.
+If there is `c > 0` such that for every `λ ∈ (0, r)` the gap `f' i λ - f' i (-λ)` is eventually
+(along `l`) at least `c`, then `g` is not differentiable at `0`. -/
 theorem not_differentiableAt_of_convexOn_tendsto_of_derivative_gap
     {ι : Type*} {l : Filter ι} [l.NeBot] {f f' : ι → ℝ → ℝ} {g : ℝ → ℝ} {r c : ℝ}
     (hr : 0 < r) (hc : 0 < c)
-    (hconv : ∀ i, ConvexOn ℝ (Ioo (-r) r) (f i))
-    (hderiv : ∀ i, ∀ x ∈ Ioo (-r) r, HasDerivAt (f i) (f' i x) x)
+    (hconv : ∀ᶠ i in l, ConvexOn ℝ (Ioo (-r) r) (f i))
+    (hderiv : ∀ᶠ i in l, ∀ x ∈ Ioo (-r) r, HasDerivAt (f i) (f' i x) x)
     (hlim : ∀ x ∈ Ioo (-r) r, Tendsto (fun i => f i x) l (𝓝 (g x)))
     (hgap : ∀ lam ∈ Ioo 0 r, ∀ᶠ i in l, c ≤ f' i lam - f' i (-lam)) :
     ¬ DifferentiableAt ℝ g 0 := by
@@ -65,21 +65,21 @@ theorem not_differentiableAt_of_convexOn_tendsto_of_derivative_gap
     have := hball (y := x) (by rw [Real.dist_eq, sub_zero]; linarith)
     simpa [Real.norm_eq_abs, smul_eq_mul, mul_comm] using this
   set d := deriv g 0
-  have hA : ∀ i, f' i lam ≤ (f i (2 * lam) - f i lam) / lam := by
-    intro i
-    have := (hconv i).le_slope_of_hasDerivAt (x := lam) (y := 2 * lam)
+  have hA : ∀ᶠ i in l, f' i lam ≤ (f i (2 * lam) - f i lam) / lam := by
+    filter_upwards [hconv, hderiv] with i hci hdi
+    have := hci.le_slope_of_hasDerivAt (x := lam) (y := 2 * lam)
       (hmem lam (by rw [abs_of_pos hl0]; linarith)) (hmem (2 * lam)
         (by rw [abs_of_pos (by positivity)])) (by linarith)
-      (hderiv i lam (hmem lam (by rw [abs_of_pos hl0]; linarith)))
+      (hdi lam (hmem lam (by rw [abs_of_pos hl0]; linarith)))
     rw [slope_def_field] at this
     have e : 2 * lam - lam = lam := by ring
     rwa [e] at this
-  have hB : ∀ i, (f i (-lam) - f i (-(2 * lam))) / lam ≤ f' i (-lam) := by
-    intro i
-    have := (hconv i).slope_le_of_hasDerivAt (x := -(2 * lam)) (y := -lam)
+  have hB : ∀ᶠ i in l, (f i (-lam) - f i (-(2 * lam))) / lam ≤ f' i (-lam) := by
+    filter_upwards [hconv, hderiv] with i hci hdi
+    have := hci.slope_le_of_hasDerivAt (x := -(2 * lam)) (y := -lam)
       (hmem _ (by rw [abs_neg, abs_of_pos (by positivity)]))
       (hmem _ (by rw [abs_neg, abs_of_pos hl0]; linarith)) (by linarith)
-      (hderiv i (-lam) (hmem _ (by rw [abs_neg, abs_of_pos hl0]; linarith)))
+      (hdi (-lam) (hmem _ (by rw [abs_neg, abs_of_pos hl0]; linarith)))
     rw [slope_def_field] at this
     have e : -lam - -(2 * lam) = lam := by ring
     rwa [e] at this
@@ -93,8 +93,8 @@ theorem not_differentiableAt_of_convexOn_tendsto_of_derivative_gap
     exact ((h1.sub h2).div_const lam).sub ((h3.sub h4).div_const lam)
   have hge : c ≤ (g (2 * lam) - g lam) / lam - (g (-lam) - g (-(2 * lam))) / lam := by
     refine ge_of_tendsto hT ?_
-    filter_upwards [hgap lam ⟨hl0, by linarith⟩] with i hi
-    linarith [hA i, hB i]
+    filter_upwards [hgap lam ⟨hl0, by linarith⟩, hA, hB] with i hi hAi hBi
+    linarith
   have e1 := hest (2 * lam) (by rw [abs_of_pos (by positivity)])
   have e2 := hest lam (by rw [abs_of_pos hl0]; linarith)
   have e3 := hest (-lam) (by rw [abs_neg, abs_of_pos hl0]; linarith)

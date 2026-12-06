@@ -187,11 +187,11 @@ The rescaled positive integrated trajectory is `s` times the original-time
 average at the matching positive stopping time.
 
 Informal proof reference: `docs/Lasso.md`, Section 4.6, where
-`zᵋ(s)=s \bar xᵋ(s)=∫₀ˢ xᵋ(u)du`.
+`zᵋ(s)=s \bar xᵋ(s)=∫₀ˢ xᵋ(u)du`. No condition on `ε` is needed: when `log (1 / ε) = 0` both
+sides are `0` by Lean's convention `x / 0 = 0`.
 -/
 lemma posIntegratedTrajectoryRescaled_eq_smul_average
-    (ε s : ℝ) (hlog : Real.log (1 / ε) ≠ 0)
-    (u : ℝ → EuclideanSpace ℝ ι) :
+    (ε s : ℝ) (u : ℝ → EuclideanSpace ℝ ι) :
     posIntegratedTrajectoryRescaled ε u s =
       s • posAverageTrajectory u (posTimeFromRescaled ε s) := by
   dsimp [posIntegratedTrajectoryRescaled, posAverageTrajectory,
@@ -200,6 +200,9 @@ lemma posIntegratedTrajectoryRescaled_eq_smul_average
   simp only [PiLp.smul_apply, smul_eq_mul]
   rcases eq_or_ne s 0 with rfl | hs
   · simp
+  rcases eq_or_ne (Real.log (1 / ε)) 0 with hlog | hlog
+  · have h0 : Real.log ε = 0 := by simpa using hlog
+    simp [h0]
   · field_simp [hlog, hs]
 
 /--
@@ -209,8 +212,7 @@ at the matching signed stopping time.
 Informal proof reference: `docs/Lasso.md`, Sections 2 and 5.2.
 -/
 lemma integratedTrajectoryRescaled_eq_smul_average
-    (ε s : ℝ) (hlog : Real.log (1 / ε) ≠ 0)
-    (w : ℝ → WithLp 2 (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) :
+    (ε s : ℝ) (w : ℝ → WithLp 2 (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) :
     integratedTrajectoryRescaled ε w s =
       s • averageTrajectory w (timeFromRescaled ε s) := by
   dsimp [integratedTrajectoryRescaled, averageTrajectory,
@@ -219,6 +221,9 @@ lemma integratedTrajectoryRescaled_eq_smul_average
   simp only [PiLp.smul_apply, smul_eq_mul]
   rcases eq_or_ne s 0 with rfl | hs
   · simp
+  rcases eq_or_ne (Real.log (1 / ε)) 0 with hlog | hlog
+  · have h0 : Real.log ε = 0 := by simpa using hlog
+    simp [h0]
   · field_simp [hlog, hs]
 
 end Lasso

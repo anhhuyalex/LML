@@ -50,7 +50,7 @@ theorem gaussian_ibp_overlap_correction_marginal
         (if τ (some r₀) = τ none then (1 : ℝ) else 0))
   have hA : Summable A := by
     apply (summable_prod_pi (J := Option J) (f := fun _ => w)
-      (fun _ a => hw0 a) (fun _ => hws)).mul_right (M * Fintype.card J) |>.of_norm_bounded
+      (fun _ => hws)).mul_right (M * Fintype.card J) |>.of_norm_bounded
     intro τ
     dsimp [A]
     rw [abs_mul,
@@ -67,7 +67,7 @@ theorem gaussian_ibp_overlap_correction_marginal
       (Finset.prod_nonneg fun o _ => hw0 (τ o)))
   have hC : Summable C := by
     apply (summable_prod_pi (J := Option J) (f := fun _ => w)
-      (fun _ a => hw0 a) (fun _ => hws)).mul_right M |>.of_norm_bounded
+      (fun _ => hws)).mul_right M |>.of_norm_bounded
     intro τ
     dsimp [C]
     rw [abs_mul,
@@ -158,7 +158,7 @@ theorem integral_split_poissonBlocks_gaussian
   have hGm : Measurable G := measurable_poissonBlocks_snd hBm
   have hG : P.map G = μ := hsplit.2.1.map_eq
   change (∫ ω, H (Z ω, G ω) ∂P) = ∫ zg, H zg ∂(P.map Z).prod μ
-  rw [IndepFun.integral_comp_prod hsplit.1 hZm hGm (hG.symm ▸ hH)]
+  rw [IndepFun.integral_comp_prod hsplit.1 hZm.aemeasurable hGm.aemeasurable (hG.symm ▸ hH)]
   rw [hG, integral_prod H hH]
 
 end SpinGlasses

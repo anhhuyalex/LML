@@ -41,11 +41,11 @@ open scoped RealInnerProductSpace
 
 namespace SpinGlasses
 
-/-- A linear contraction `T : E →ₗ[ℝ] F` (`‖T z‖ ≤ ‖z‖`) satisfies
-`|‖T x‖² - ‖T y‖²| ≤ (‖x‖ + ‖y‖) ‖x - y‖`. -/
-theorem abs_norm_sq_linear_sub_le {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    [SeminormedAddCommGroup F] [NormedSpace ℝ F] (T : E →ₗ[ℝ] F) (hT : ∀ z : E, ‖T z‖ ≤ ‖z‖)
-    (x y : E) :
+/-- An additive contraction `T` (`‖T z‖ ≤ ‖z‖`; for instance a linear map `E →ₗ[ℝ] F`) satisfies
+`|‖T x‖² - ‖T y‖²| ≤ (‖x‖ + ‖y‖) ‖x - y‖`. Only additivity of `T` is used. -/
+theorem abs_norm_sq_linear_sub_le {E F 𝓕 : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] [FunLike 𝓕 E F] [AddMonoidHomClass 𝓕 E F] (T : 𝓕)
+    (hT : ∀ z : E, ‖T z‖ ≤ ‖z‖) (x y : E) :
     |‖T x‖ ^ 2 - ‖T y‖ ^ 2| ≤ (‖x‖ + ‖y‖) * ‖x - y‖ := by
   have h1 : |‖T x‖ - ‖T y‖| ≤ ‖x - y‖ := by
     calc |‖T x‖ - ‖T y‖| ≤ ‖T x - T y‖ := abs_norm_sub_norm_le _ _
@@ -131,7 +131,7 @@ theorem concaveOn_sum_log_cosh_add_norm_sq_tilted_of_le {ι E F : Type*} [Fintyp
     ConcaveOn ℝ C fun z : E =>
       (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) - a / 2 * ‖z‖ ^ 2 +
         t * ‖T z‖ ^ 2 + ⟪u, z⟫) + (κ - δ) * ‖z‖ ^ 2 := by
-  have h1 := hconc.add_mul_norm_sq_linear_contractive T hT ht htδ
+  have h1 := hconc.add_mul_norm_sq_linear_contractive T hT (ht.trans htδ) htδ
   have hlin : ConcaveOn ℝ C fun z : E => ⟪u, z⟫ :=
     ⟨hconc.1, fun x _ y _ p q _ _ _ => by
       simp only [inner_add_right, inner_smul_right, smul_eq_mul, le_refl]⟩

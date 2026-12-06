@@ -33,8 +33,7 @@ theorem gaussian_gibbs_mark_centering_identity
     (∑' σ : J → α, (∏ j, w (σ j)) * (Φ σ * x σ)) =
       (∑' σ : J → α, (∏ j, w (σ j)) * (Φ σ * (x σ - c))) +
         c * ∑' σ : J → α, (∏ j, w (σ j)) * Φ σ := by
-  have hbase := summable_prod_pi (J := J) (f := fun _ => w) (fun _ a => hw a)
-    (fun _ => hs)
+  have hbase := summable_prod_pi (J := J) (f := fun _ => w) (fun _ => hs)
   have hbound : Summable (fun σ : J → α => (∏ j, w (σ j)) * Φ σ) := by
     apply (hbase.mul_right M).of_norm_bounded
     intro σ
@@ -344,7 +343,7 @@ theorem integrable_gaussian_gibbs_tilt_centered_guard_prod
   have hG : P.map G = μ := hsplit.2.1.map_eq
   have hprod : Integrable H ((P.map Z).prod μ) := by
     rw [← hG]
-    exact (IndepFun.integrable_comp_prod_iff hsplit.1 hZm hGm
+    exact (IndepFun.integrable_comp_prod_iff hsplit.1 hZm.aemeasurable hGm.aemeasurable
       (by rw [hG]; exact hmeas.aestronglyMeasurable)).1 hcomp
   exact hprod
 

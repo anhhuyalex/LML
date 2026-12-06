@@ -102,10 +102,11 @@ private theorem lintegral_exp_mul_gaussianReal_eq {a : ℝ} (x : ℝ) :
   ring
 
 /-- **The linearization of `exp (X ^ 2 / (4 c))`.** For a sub-Gaussian `X` with parameter `c > 0`
-under a probability measure, `𝔼 exp (X ^ 2 / (4 c)) ≤ √2`. -/
-theorem HasSubgaussianMGF.lintegral_exp_sq_div_le [IsProbabilityMeasure μ] {X : Ω → ℝ} {c : ℝ≥0}
+under any measure, `∫ exp (X ^ 2 / (4 c)) ≤ √2` (a sub-Gaussian mgf already forces mass `≤ 1`). -/
+theorem HasSubgaussianMGF.lintegral_exp_sq_div_le {X : Ω → ℝ} {c : ℝ≥0}
     (h : HasSubgaussianMGF X c μ) (hc : c ≠ 0) :
     ∫⁻ ω, ENNReal.ofReal (Real.exp (X ω ^ 2 / (4 * c))) ∂μ ≤ ENNReal.ofReal (√2) := by
+  have : IsFiniteMeasure μ := by simpa [integrable_const_iff] using h.integrable_exp_mul 0
   have hc0 : (0 : ℝ) < c := by positivity
   set a : ℝ := √(1 / (2 * c)) with ha
   have ha2 : a ^ 2 = 1 / (2 * c) := Real.sq_sqrt (by positivity)
@@ -144,7 +145,7 @@ theorem HasSubgaussianMGF.lintegral_exp_sq_div_le [IsProbabilityMeasure μ] {X :
         rw [show (1 - 2 * (1 / 4 : ℝ)) = 2⁻¹ by norm_num, Real.sqrt_inv, inv_inv]
 
 /-- `exp (X ^ 2 / (4 c))` is integrable with integral at most `√2`. -/
-theorem HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le [IsProbabilityMeasure μ]
+theorem HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le
     {X : Ω → ℝ} {c : ℝ≥0} (h : HasSubgaussianMGF X c μ) (hc : c ≠ 0) :
     Integrable (fun ω => Real.exp (X ω ^ 2 / (4 * c))) μ ∧
       ∫ ω, Real.exp (X ω ^ 2 / (4 * c)) ∂μ ≤ √2 := by

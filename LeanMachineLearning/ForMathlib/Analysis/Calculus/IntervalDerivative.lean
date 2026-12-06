@@ -50,11 +50,12 @@ theorem norm_le_norm_zero_add_of_norm_deriv_le {𝕜 G : Type*} [RCLike 𝕜] [N
   rw [sub_zero] at h
   exact (norm_le_norm_add_norm_sub' (f x) (f 0)).trans (add_le_add_right h _)
 
-/-- A continuous interior derivative formula extends to both ends of a closed interval. -/
+/-- A continuous interior derivative formula extends to both ends of a closed interval. Only
+continuity on `[a, b]` of `F` and of the derivative `G` is used. -/
 theorem hasDerivWithinAt_Icc_of_continuous_derivative {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     {a b : ℝ} (hab : a < b) (F G : ℝ → E)
-    (hF : Continuous F) (hG : Continuous G)
+    (hF : ContinuousOn F (Icc a b)) (hG : ContinuousOn G (Icc a b))
     (hd : ∀ x ∈ Ioo a b, HasDerivAt F (G x) x) :
     ∀ x ∈ Icc a b, HasDerivWithinAt F (G x) (Icc a b) x := by
   have hdiff : DifferentiableOn ℝ F (Ioo a b) :=
@@ -65,16 +66,16 @@ theorem hasDerivWithinAt_Icc_of_continuous_derivative {E : Type*}
       filter_upwards [Ioo_mem_nhdsGT hab] with t ht
       exact (hd t ht).deriv
     have hlim : Tendsto (deriv F) (𝓝[>] a) (𝓝 (G a)) :=
-      (hG.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).congr' heq.symm
-    exact (hasDerivWithinAt_Ici_of_tendsto_deriv hdiff hF.continuousAt.continuousWithinAt
+      ((hG a hx).mono_of_mem_nhdsWithin (Icc_mem_nhdsGT hab)).tendsto.congr' heq.symm
+    exact (hasDerivWithinAt_Ici_of_tendsto_deriv hdiff ((hF a hx).mono Ioo_subset_Icc_self)
       (Ioo_mem_nhdsGT hab) hlim).mono Icc_subset_Ici_self
   · rcases hx.2.eq_or_lt with rfl | hxb
     · have heq : deriv F =ᶠ[𝓝[<] x] G := by
         filter_upwards [Ioo_mem_nhdsLT hab] with t ht
         exact (hd t ht).deriv
       have hlim : Tendsto (deriv F) (𝓝[<] x) (𝓝 (G x)) :=
-        (hG.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).congr' heq.symm
-      exact (hasDerivWithinAt_Iic_of_tendsto_deriv hdiff hF.continuousAt.continuousWithinAt
+        ((hG x hx).mono_of_mem_nhdsWithin (Icc_mem_nhdsLT hab)).tendsto.congr' heq.symm
+      exact (hasDerivWithinAt_Iic_of_tendsto_deriv hdiff ((hF x hx).mono Ioo_subset_Icc_self)
         (Ioo_mem_nhdsLT hab) hlim).mono Icc_subset_Iic_self
     · exact (hd x ⟨hax, hxb⟩).hasDerivWithinAt
 
@@ -337,14 +338,9 @@ theorem ConcaveOn.le_of_forall_ge_eq {𝕜 β : Type*} [Field 𝕜] [LinearOrder
       (by rw [h τ le_rfl, h (τ + 1) (le_add_of_nonneg_right zero_le_one)])
     rwa [h τ le_rfl] at h'
 
-/-- A differentiable concave function on `ℝ` which is constant on a half-line `[τ, ∞)` has a
-nonnegative derivative. -/
+/-- A concave function on `ℝ` which is constant on a half-line `[τ, ∞)` has a nonnegative
+derivative. No differentiability is needed: the function is monotone, and where it is not
+differentiable `deriv` takes the junk value `0`. -/
 theorem ConcaveOn.deriv_nonneg_of_forall_ge_eq {u : ℝ → ℝ} (huc : ConcaveOn ℝ univ u)
-    (hu : Differentiable ℝ u) {τ b : ℝ} (h : ∀ x, τ ≤ x → u x = b) (x : ℝ) : 0 ≤ deriv u x := by
-  have hτ : τ < max x τ + 1 := (le_max_right x τ).trans_lt (lt_add_one _)
-  have h0 : deriv u (max x τ + 1) = 0 := by
-    have : u =ᶠ[𝓝 (max x τ + 1)] fun _ => b := by
-      filter_upwards [Ioi_mem_nhds hτ] with t ht using h t (le_of_lt ht)
-    rw [this.deriv_eq, deriv_const]
-  exact h0 ▸ huc.antitoneOn_deriv (fun z _ => hu z) (mem_univ x) (mem_univ _)
-    ((le_max_left x τ).trans (le_add_of_nonneg_right zero_le_one))
+    {τ b : ℝ} (h : ∀ x, τ ≤ x → u x = b) (x : ℝ) : 0 ≤ deriv u x :=
+  (huc.monotone_of_forall_ge_eq h).deriv_nonneg

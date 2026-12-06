@@ -93,7 +93,7 @@ theorem expected_relu_mul_relu_bivariate_eq_arcCosineJ1
       (Real.sqrt (Φαα * Φββ) / 2) * ((1 / Real.pi) * (Real.sin (Real.arccos ρ) +
         (Real.pi - Real.arccos ρ) * Real.cos (Real.arccos ρ))) := by
   intro ρ
-  have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hΦαα hΦββ hSigma
+  have hρ : ρ ∈ Set.Icc (-1) 1 := pearsonRho_mem_Icc Φαα Φββ Φαβ hSigma
   rw [expected_relu_mul_relu_bivariate Φαα Φββ Φαβ hΦαα hΦββ hSigma,
     Real.cos_arccos hρ.1 hρ.2, Real.sin_arccos]
   have hangle : Real.pi - Real.arccos ρ = Real.pi / 2 + Real.arcsin ρ := by

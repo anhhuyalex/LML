@@ -127,12 +127,16 @@ theorem exists_finset_unitBall_net (V : Type*) [NormedAddCommGroup V] [NormedSpa
     exact ⟨a, ha, by linarith⟩
 
 /-- **Operator norm from two nets:** if every point of each unit ball is within `1 / 2` of the
-set `A`, respectively `B`, and `|⟪b, T a⟫| ≤ S` for all `a ∈ A`, `b ∈ B`, then `‖T‖ ≤ 4 S`. -/
+set `A`, respectively `B`, and `|⟪b, T a⟫| ≤ S` for all `a ∈ A`, `b ∈ B`, then `‖T‖ ≤ 4 S`.
+`S ≥ 0` is not assumed: both nets are nonempty, so `S` bounds an absolute value. -/
 theorem ContinuousLinearMap.opNorm_le_four_mul_of_net {V W : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℝ W] (T : V →L[ℝ] W)
     {A : Set V} {B : Set W} (hA : ∀ x : V, ‖x‖ ≤ 1 → ∃ a ∈ A, ‖x - a‖ ≤ 1 / 2)
-    (hB : ∀ y : W, ‖y‖ ≤ 1 → ∃ b ∈ B, ‖y - b‖ ≤ 1 / 2) {S : ℝ} (hS : 0 ≤ S)
+    (hB : ∀ y : W, ‖y‖ ≤ 1 → ∃ b ∈ B, ‖y - b‖ ≤ 1 / 2) {S : ℝ}
     (h : ∀ a ∈ A, ∀ b ∈ B, |⟪b, T a⟫| ≤ S) : ‖T‖ ≤ 4 * S := by
+  obtain ⟨a₀, ha₀, -⟩ := hA 0 (by simp)
+  obtain ⟨b₀, hb₀, -⟩ := hB 0 (by simp)
+  have hS : 0 ≤ S := (abs_nonneg _).trans (h a₀ ha₀ b₀ hb₀)
   have h1 : ∀ a ∈ A, ‖T a‖ ≤ 2 * S := fun a ha => by
     rcases eq_or_ne (T a) 0 with h0 | h0
     · rw [h0, norm_zero]; linarith
@@ -174,9 +178,6 @@ theorem ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net {E : Type*}
     (h : ∀ a ∈ A, ∀ b ∈ A,
       |⟪(1 / 2 : ℝ) • (a + b), T ((1 / 2 : ℝ) • (a + b))⟫| ≤ S ∧
       |⟪(1 / 2 : ℝ) • (a - b), T ((1 / 2 : ℝ) • (a - b))⟫| ≤ S) : ‖T‖ ≤ 8 * S := by
-  -- `S ≥ 0` is automatic: the net is nonempty and `h a a` bounds a nonnegative number by `S`
-  obtain ⟨a₀, ha₀, -⟩ := hA 0 (by simp)
-  have hS : 0 ≤ S := (abs_nonneg _).trans (h a₀ ha₀ a₀ ha₀).1
   have hpol : ∀ a b : E, ⟪b, T a⟫ =
       ⟪(1 / 2 : ℝ) • (a + b), T ((1 / 2 : ℝ) • (a + b))⟫ -
         ⟪(1 / 2 : ℝ) • (a - b), T ((1 / 2 : ℝ) • (a - b))⟫ := fun a b => by
@@ -186,7 +187,7 @@ theorem ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net {E : Type*}
     simp only [RCLike.conj_to_real]
     ring
   refine (ContinuousLinearMap.opNorm_le_four_mul_of_net T (A := A) (B := A) hA hA
-    (S := 2 * S) (by positivity) fun a ha b hb => ?_).trans (by linarith)
+    (S := 2 * S) fun a ha b hb => ?_).trans (by linarith)
   rw [hpol]
   obtain ⟨h1, h2⟩ := h a ha b hb
   calc _ ≤ |⟪(1 / 2 : ℝ) • (a + b), T ((1 / 2 : ℝ) • (a + b))⟫| +

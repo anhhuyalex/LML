@@ -56,7 +56,7 @@ theorem tsum_partition_overlap_eq_powerSums {I K α : Type*}
         (if σ i = σ j then (1 : ℝ) else 0) else 1)) =
       ∏ m : K, ∑' a, w a ^ Fintype.card {i : I // b i = m} := by
   simp_rw [partition_overlap_indicator_eq b]
-  exact tsum_prod_pi_fiber_eq b hb hw0 hws
+  exact tsum_prod_pi_fiber_eq b hb hws
 
 /-- An overlap between two labels either preserves a block constraint or merges
 exactly the two blocks containing the labels. This formulation avoids relabeling
@@ -140,7 +140,7 @@ theorem tsum_partition_overlap_fresh_eq_powerSums {I K α : Type*}
     exact ⟨some i, hi⟩
   simp_rw [partition_overlap_fresh_indicator b]
   exact tsum_prod_pi_fiber_eq (fun o : Option I => o.elim (b r) b)
-    hext hw0 hws
+    hext hws
 
 /-- A measurable block observable, formulated directly on overlap matrices. -/
 theorem measurable_partition_overlap_observable {I K : Type*}
@@ -224,7 +224,7 @@ theorem tsum_partition_overlap_merged_eq_powerSums {I K α : Type*}
             · exact hi⟩ : {m : K // m ≠ b l}) = m} := by
   simp_rw [partition_overlap_merge_as_fiber b]
   convert tsum_prod_pi_fiber_eq _ (partition_merge_surjective b hb r l hbl)
-    hw0 hws using 1
+    hws using 1
   · apply tsum_congr
     intro σ
     congr 1

@@ -296,38 +296,6 @@ theorem hopfield_gibbs_map_conv_gaussian_eq_withDensity (η : ι → E) {β : �
   rw [hK]
   field_simp
 
-/-- **One-pattern specialization after (4.34).** Taking `E = ℝ` and unit rows `η i = 1` in
-`integrable_exp_and_sum_exp_eq_integral` recovers Talagrand's one-dimensional representation
-(4.29). -/
-theorem sum_exp_sq_add_eq_sqrt_mul_integral_exp_of_convolution (hN : 0 < Fintype.card ι) {β : ℝ}
-    (hβ : 0 < β) (h : ℝ) :
-    ∑ σ : ι → ℤˣ, Real.exp (β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-        h * ∑ i, ((σ i : ℤ) : ℝ)) =
-      2 ^ Fintype.card ι * (Real.sqrt (Fintype.card ι * β / (2 * Real.pi)) *
-        ∫ z : ℝ, Real.exp (Fintype.card ι *
-          (Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2))) := by
-  have key := (integrable_exp_and_sum_exp_eq_integral (E := ℝ) (η := fun _ : ι => (1 : ℝ)) hβ
-    hN (fun _ => h)).2
-  simp only [RCLike.inner_apply, conj_trivial, smul_eq_mul, mul_one, Module.finrank_self,
-    Nat.cast_one] at key
-  have h1 : ∀ σ : ι → ℤˣ, Real.exp (β * Fintype.card ι / 2 *
-      ‖(Fintype.card ι : ℝ)⁻¹ * ∑ i, ((σ i : ℤ) : ℝ)‖ ^ 2 + ∑ i, h * ((σ i : ℤ) : ℝ)) =
-      Real.exp (β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-        h * ∑ i, ((σ i : ℤ) : ℝ)) := fun σ => by
-    have hN' : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
-    congr 1
-    rw [Real.norm_eq_abs, sq_abs, ← Finset.mul_sum]
-    field_simp
-  simp_rw [h1] at key
-  have h2 : ∀ z : ℝ, Real.exp (∑ _i : ι, Real.log (Real.cosh (β * z + h)) -
-      β * Fintype.card ι * ‖z‖ ^ 2 / 2) =
-      Real.exp (Fintype.card ι * (Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2)) := fun z => by
-    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Real.norm_eq_abs, sq_abs]
-    ring_nf
-  simp_rw [h2] at key
-  rw [key, Real.sqrt_eq_rpow]
-  ring_nf
-
 omit [DecidableEq ι] in
 /-- **The mass of a measurable set under the smoothed Hopfield Gibbs measure.** In the setting of
 `hopfield_gibbs_map_conv_gaussian_eq_withDensity`, the mass of a measurable set `A` is
@@ -382,15 +350,15 @@ theorem integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add {Ω κ 
 
 omit [DecidableEq ι] in
 /-- **Transfer from the smoothed measure to the magnetization measure (Talagrand (4.57)).** If
-`β N > 0`, `d = dim E ≥ 1`, `r ≥ 2 √(d / (β N))` and `A + closedBall 0 r ⊆ C`, then
-`G' A ≤ (5 / 2) Ḡ C`. -/
+`β N > 0`, `r ≥ 2 √(d / (β N))` with `d = dim E`, and `A + closedBall 0 r ⊆ C`, then
+`G' A ≤ (5 / 2) Ḡ C`. The book assumes `d ≥ 1`, which is not needed. -/
 theorem measureReal_hopfieldMagnetizationGibbs_le_five_halves_mul (η : ι → E) {β : ℝ} (hβ : 0 < β)
-    (hN : 0 < Fintype.card ι) (h : ι → ℝ) (hd : 1 ≤ finrank ℝ E) {A C : Set E} {r : ℝ}
+    (hN : 0 < Fintype.card ι) (h : ι → ℝ) {A C : Set E} {r : ℝ}
     (hr : 2 * Real.sqrt (finrank ℝ E / (β * Fintype.card ι)) ≤ r)
     (hAC : ∀ x ∈ A, ∀ y ∈ Metric.closedBall (0 : E) r, x + y ∈ C) :
     (hopfieldMagnetizationGibbs β h η).real A ≤ 5 / 2 * (hopfieldSmoothedGibbs β h η).real C := by
   exact ProbabilityTheory.measureReal_le_five_halves_mul_measureReal_conv_scaled_stdGaussian
-    (mul_pos hβ (by exact_mod_cast hN)) hd _ fun x hx y hy =>
+    (mul_pos hβ (by exact_mod_cast hN)) _ fun x hx y hy =>
       hAC x hx y (Metric.closedBall_subset_closedBall hr hy)
 
 end SpinGlasses

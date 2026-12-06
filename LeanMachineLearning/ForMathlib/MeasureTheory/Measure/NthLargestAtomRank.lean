@@ -199,15 +199,28 @@ theorem exists_equiv_nthLargestAtom_sum_dirac {α : Type*} [Infinite α] (u : α
   exact ⟨Equiv.ofBijective _ ⟨injective_ncard_superlevel_lt hu hfin,
     surjective_ncard_superlevel_lt hu hfin⟩, nthLargestAtom_sum_dirac_rank u hpos hs⟩
 
-/-- The sum of ranked masses equals the sum over the original atom indices. -/
-theorem tsum_nthLargestAtom_sum_dirac {α : Type*} [Infinite α] (u : α → ℝ)
-    (hu : Function.Injective u) (hpos : ∀ a, 0 < u a) (hs : Summable u) :
+/-- The sum of ranked masses equals the sum over the original atom indices. The masses need not
+be distinct, positive or infinitely many: zero masses are not atoms of `nthLargestAtom`, and the
+layer-cake formula `tsum_nthLargestAtom` counts repeated masses with multiplicity. -/
+theorem tsum_nthLargestAtom_sum_dirac {α : Type*} (u : α → ℝ) (hpos : ∀ a, 0 ≤ u a)
+    (hs : Summable u) :
     (∑' k, nthLargestAtom k (Measure.sum fun a : α => Measure.dirac (u a))) =
       ENNReal.ofReal (∑' a, u a) := by
-  obtain ⟨e, he⟩ := exists_equiv_nthLargestAtom_sum_dirac u hu hpos hs
-  rw [← e.tsum_eq (fun k => nthLargestAtom k
-    (Measure.sum fun a : α => Measure.dirac (u a))), ENNReal.ofReal_tsum_of_nonneg
-    (fun a => (hpos a).le) hs]
-  exact tsum_congr he
+  have hint : ∀ s : ℝ, 0 < s → (Measure.sum fun a : α => Measure.dirac (u a)) (Ioi s) = ⊤ ∨
+      ∃ k : ℕ, (Measure.sum fun a : α => Measure.dirac (u a)) (Ioi s) = k := by
+    intro s _
+    rw [sum_dirac_apply u measurableSet_Ioi]
+    generalize Set.encard {a | u a ∈ Ioi s} = e
+    induction e using ENat.recTopCoe with
+    | top => exact Or.inl rfl
+    | coe k => exact Or.inr ⟨k, rfl⟩
+  have hind : ∀ x : ℝ, (Ioi (0 : ℝ)).indicator ENNReal.ofReal x = ENNReal.ofReal x := fun x => by
+    by_cases hx : 0 < x
+    · simp [hx]
+    · simp [hx, ENNReal.ofReal_eq_zero.2 (not_lt.1 hx)]
+  rw [tsum_nthLargestAtom hint, ← lintegral_indicator measurableSet_Ioi, lintegral_sum_measure,
+    ENNReal.ofReal_tsum_of_nonneg hpos hs]
+  refine tsum_congr fun a => ?_
+  rw [lintegral_dirac' _ (ENNReal.measurable_ofReal.indicator measurableSet_Ioi), hind]
 
 end MeasureTheory

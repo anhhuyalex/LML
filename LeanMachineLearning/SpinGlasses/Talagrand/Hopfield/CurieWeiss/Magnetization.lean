@@ -97,8 +97,8 @@ theorem tendsto_gibbs_mean_magnetization {κ : Type*} {l : Filter κ} {ι : κ �
           h * ∑ i, ((σ i : ℤ) : ℝ))))
     (g := fun h' => sSup ((fun t : ℝ => β * t ^ 2 / 2 + h' * t +
       Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1)) (a := h - 1) (b := h + 1)
-    ⟨by linarith, by linarith⟩ hconv
-    (fun n => (hasDerivAt_log_sum_exp_add_mul
+    ⟨by linarith, by linarith⟩ (.of_forall hconv)
+    (.of_forall fun n => (hasDerivAt_log_sum_exp_add_mul
       (fun σ : ι n → ℤˣ => β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2)
       (fun σ : ι n → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ)) h).const_mul _)
     (fun h' _ => tendsto_inv_card_mul_log_sum_exp_sq_add hcard β h') hg.differentiableAt

@@ -263,9 +263,10 @@ theorem hopfieldCavitySignError_le [DecidableEq κ] {R : Type*} [Fintype R] (A :
   exact integral_const_mul _ _
 
 /-- Freezing one coordinate of `η` at `x` changes `∑_{k ∈ s} η_k u_k` by at most
-`|x - η_k| |u_k|`. -/
-theorem abs_sum_update_mul_sub_sum_mul_le [DecidableEq κ] (s : Finset κ) (η : κ → ℝ) (k : κ)
-    (x : ℝ) (u : κ → ℝ) :
+`|x - η_k| |u_k|`, in any linearly ordered ring. -/
+theorem abs_sum_update_mul_sub_sum_mul_le {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [DecidableEq κ] (s : Finset κ) (η : κ → R) (k : κ) (x : R)
+    (u : κ → R) :
     |∑ k' ∈ s, Function.update η k x k' * u k' - ∑ k' ∈ s, η k' * u k'| ≤ |x - η k| * |u k| := by
   rw [← Finset.sum_sub_distrib]
   have hz : ∀ k' ∈ s, k' ≠ k → Function.update η k x k' * u k' - η k' * u k' = 0 :=

@@ -46,29 +46,32 @@ into conditional probabilities `σ n b` given the past `b`), and that for large 
 probability is at most `1_{E n}(b) + c n`, where the exceptional set `E n` has probability at most
 `u n → 0` and `c n → 0`. Then `P n → 0`. -/
 theorem tendsto_of_lintegral_section_bound {Ω₁ : Type*} [MeasurableSpace Ω₁]
-    (μ₁ : Measure Ω₁) [IsProbabilityMeasure μ₁]
+    (μ₁ : Measure Ω₁) [IsFiniteMeasure μ₁]
     (P : ℕ → ℝ≥0∞) (σ : ℕ → Ω₁ → ℝ≥0∞) (E : ℕ → Set Ω₁) (u c : ℕ → ℝ≥0∞)
     (hP : ∀ n, P n = ∫⁻ b, σ n b ∂μ₁)
     (hσ : ∀ᶠ n in atTop, ∀ b, σ n b ≤ (E n).indicator (1 : Ω₁ → ℝ≥0∞) b + c n)
     (hE : ∀ n, μ₁ (E n) ≤ u n)
     (hu : Tendsto u atTop (nhds 0)) (hc : Tendsto c atTop (nhds 0)) :
     Tendsto P atTop (nhds 0) := by
-  have hsum : Tendsto (fun n => u n + c n) atTop (nhds 0) := by simpa using hu.add hc
+  have hc' : Tendsto (fun n => c n * μ₁ Set.univ) atTop (nhds 0) := by
+    simpa using ENNReal.Tendsto.mul_const hc (Or.inr (measure_ne_top μ₁ Set.univ))
+  have hsum : Tendsto (fun n => u n + c n * μ₁ Set.univ) atTop (nhds 0) := by
+    simpa using hu.add hc'
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
     (Eventually.of_forall fun n => zero_le) ?_
   filter_upwards [hσ] with n hn
   rw [hP n]
   calc ∫⁻ b, σ n b ∂μ₁
       ≤ ∫⁻ b, ((E n).indicator (1 : Ω₁ → ℝ≥0∞) b + c n) ∂μ₁ := lintegral_mono hn
-    _ = ∫⁻ b, (E n).indicator (1 : Ω₁ → ℝ≥0∞) b ∂μ₁ + c n := by
-        rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
-    _ ≤ μ₁ (E n) + c n := by gcongr; exact lintegral_indicator_one_le _
-    _ ≤ u n + c n := by gcongr; exact hE n
+    _ = ∫⁻ b, (E n).indicator (1 : Ω₁ → ℝ≥0∞) b ∂μ₁ + c n * μ₁ Set.univ := by
+        rw [lintegral_add_right _ measurable_const, lintegral_const]
+    _ ≤ μ₁ (E n) + c n * μ₁ Set.univ := by gcongr; exact lintegral_indicator_one_le _
+    _ ≤ u n + c n * μ₁ Set.univ := by gcongr; exact hE n
 
 /-- **Chebyshev for one fixed Gaussian layer, bounded by the second moment.** -/
 theorem chebyshev_activationProduct_pi
     (n m : ℕ) (hn : 0 < n) (K : Matrix (Fin m) (Fin m) ℝ)
-    (φ : ℝ → ℝ) (hφ_cont : Continuous φ)
+    (φ : ℝ → ℝ) (hφ : Measurable φ)
     (C : ℝ) (hC : 0 ≤ C) (p : ℕ) (hp : 0 < p)
     (hφ_growth : ∀ x : ℝ, |φ x| ≤ C * (1 + |x| ^ p))
     (α β : Fin m) {δ : ℝ} (hδ : 0 < δ) :
@@ -79,7 +82,7 @@ theorem chebyshev_activationProduct_pi
         (φ (z.ofLp α) * φ (z.ofLp β)) ^ 2 ∂multivariateGaussian 0 K) / ((n : ℝ) * δ ^ 2)) :=
   chebyshev_average_pi_le_second_moment (multivariateGaussian 0 K) hn
     (fun z : EuclideanSpace ℝ (Fin m) => φ (z.ofLp α) * φ (z.ofLp β))
-    (memLp_activation_product_of_polynomial_growth m K φ hφ_cont.measurable C hC p hp
+    (memLp_activation_product_of_polynomial_growth m K φ hφ C hC p hp
       hφ_growth α β) hδ
 
 /-- Entry of the Gaussian covariance-update map is continuous on the positive-semidefinite cone. -/
@@ -95,13 +98,14 @@ lemma continuousOn_covarianceEntry (φ : ℝ → ℝ) (hφ_cont : Continuous φ)
 
 /-- A function continuous on the PSD cone, composed with a measurable PSD-valued map, is
 measurable. -/
-lemma measurable_comp_of_continuousOn_psd {Ω : Type*} [MeasurableSpace Ω] {m : ℕ}
-    (F : Matrix (Fin m) (Fin m) ℝ → ℝ) (hF : ContinuousOn F {K | K.PosSemidef})
-    {S : Ω → Matrix (Fin m) (Fin m) ℝ} (hS : Measurable S) (hpsd : ∀ ω, (S ω).PosSemidef) :
+lemma measurable_comp_of_continuousOn_psd {Ω : Type*} [MeasurableSpace Ω] {ι : Type*} [Finite ι]
+    (F : Matrix ι ι ℝ → ℝ) (hF : ContinuousOn F {K | K.PosSemidef})
+    {S : Ω → Matrix ι ι ℝ} (hS : Measurable S) (hpsd : ∀ ω, (S ω).PosSemidef) :
     Measurable (fun ω => F (S ω)) := by
+  cases nonempty_fintype ι
   have h : (fun ω => F (S ω)) =
-      (Set.domRestrict {K : Matrix (Fin m) (Fin m) ℝ | K.PosSemidef} F) ∘
-        (fun ω => (⟨S ω, hpsd ω⟩ : {K : Matrix (Fin m) (Fin m) ℝ | K.PosSemidef})) := rfl
+      (Set.domRestrict {K : Matrix ι ι ℝ | K.PosSemidef} F) ∘
+        (fun ω => (⟨S ω, hpsd ω⟩ : {K : Matrix ι ι ℝ | K.PosSemidef})) := rfl
   rw [h]
   exact hF.domRestrict.measurable.comp (hS.subtype_mk)
 
@@ -184,7 +188,7 @@ theorem tendsto_measure_conditional_activationProduct
       have hZb_meas : Measurable (fun a => Z n (a, b)) :=
         (hZ_meas n).comp measurable_prodMk_right
       rw [hsec_eq, ← Measure.map_apply hZb_meas hT_meas, hZ_law n a0 b]
-      refine (chebyshev_activationProduct_pi n m hn (K n (a0, b)) φ hφ_cont C hC p hp
+      refine (chebyshev_activationProduct_pi n m hn (K n (a0, b)) φ hφ_cont.measurable C hC p hp
         hφ_growth α β hδ).trans ?_
       refine ENNReal.ofReal_le_ofReal ?_
       have hn' : (0 : ℝ) < (n : ℝ) * δ ^ 2 := by positivity
@@ -253,7 +257,7 @@ lemma memLp_sq_sub_one_mul_gaussianReal (y : ℝ) :
 
 /-- **Chebyshev for a weighted centered-square sum.** For fixed weights `y` and `a ~ 𝒩(0, Iₙ)`,
 `P(|n⁻¹ ∑ⱼ (aⱼ² - 1) yⱼ| ≥ ε) ≤ Var(a₁² - 1) · (∑ⱼ yⱼ²) / (n² ε²)`. -/
-theorem chebyshev_centeredSquare_weighted (n : ℕ) (hn : 0 < n) (y : Fin n → ℝ)
+theorem chebyshev_centeredSquare_weighted (n : ℕ) (y : Fin n → ℝ)
     {ε : ℝ} (hε : 0 < ε) :
     (Measure.pi fun _ : Fin n => gaussianReal 0 1)
       {a | ε ≤ |(n : ℝ)⁻¹ * ∑ j : Fin n, (a j ^ 2 - 1) * y j|} ≤
@@ -274,8 +278,9 @@ theorem chebyshev_centeredSquare_weighted (n : ℕ) (hn : 0 < n) (y : Fin n → 
   simp_rw [hv, ← Finset.sum_mul] at h
   refine h.trans (le_of_eq ?_)
   congr 1
-  have hn0 : (n : ℝ) ≠ 0 := by positivity
-  field_simp
+  rcases eq_or_ne (n : ℝ) 0 with hn0 | hn0
+  · simp [hn0]
+  · field_simp
 
 end NTK
 

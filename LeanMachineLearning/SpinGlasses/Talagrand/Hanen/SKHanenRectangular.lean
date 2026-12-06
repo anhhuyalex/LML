@@ -40,15 +40,6 @@ theorem rect_overlap_sub_q_eq_rect_T (R T_pair : α → α → β) (T_single : �
   rw [hdecomp x₁ y₁, hdecomp x₂ y₁, hdecomp x₁ y₂, hdecomp x₂ y₂]
   abel
 
-/-- Pair form of `rect_overlap_sub_q_eq_rect_T`. -/
-theorem rect_overlap_sub_q_eq_rect_T_pair (R T_pair : α → α → β) (T_single : α → β)
-    (T_global q : β)
-    (hdecomp : ∀ x y, R x y - q = T_pair x y + T_single x + T_single y + T_global)
-    (p q_pair : α × α) :
-    (R p.1 q_pair.1 - q) - (R p.2 q_pair.1 - q) - (R p.1 q_pair.2 - q) + (R p.2 q_pair.2 - q) =
-      T_pair p.1 q_pair.1 - T_pair p.2 q_pair.1 - T_pair p.1 q_pair.2 + T_pair p.2 q_pair.2 :=
-  rect_overlap_sub_q_eq_rect_T R T_pair T_single T_global q hdecomp p.1 p.2 q_pair.1 q_pair.2
-
 /-- **Talagrand's Eq. (1.348): Decomposition of the full rectangular sum into truncated plus spin.**
 If $R(x, y) = R^-(x, y) + (N+1)^{-1} \varepsilon(x) \varepsilon(y)$, then
 $(R x₁ y₁ - R x₂ y₁ - R x₁ y₂ + R x₂ y₂) =
@@ -65,15 +56,6 @@ theorem rect_overlap_eq_truncated_add_spin (N : ℕ) (R R_trunc : α → α → 
   have h3 := hsplit x₁ y₂
   have h4 := hsplit x₂ y₂
   linarith
-
-/-- Pair form of `rect_overlap_eq_truncated_add_spin`. -/
-theorem rect_overlap_eq_truncated_add_spin_pair (N : ℕ) (R R_trunc : α → α → ℝ) (ε : α → ℝ)
-    (hsplit : ∀ x y, R x y = R_trunc x y + ((N + 1 : ℝ)⁻¹) * (ε x * ε y))
-    (p q : α × α) :
-    R p.1 q.1 - R p.2 q.1 - R p.1 q.2 + R p.2 q.2 =
-      R_trunc p.1 q.1 - R_trunc p.2 q.1 - R_trunc p.1 q.2 + R_trunc p.2 q.2 +
-        ((N + 1 : ℝ)⁻¹) * ((ε p.1 - ε p.2) * (ε q.1 - ε q.2)) :=
-  rect_overlap_eq_truncated_add_spin N R R_trunc ε hsplit p.1 p.2 q.1 q.2
 
 /-- A product of differences of hypercube coordinates has absolute value at most
 `2 ^ (number of factors)`. -/

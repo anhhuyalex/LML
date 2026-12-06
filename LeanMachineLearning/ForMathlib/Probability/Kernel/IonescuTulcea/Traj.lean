@@ -125,20 +125,24 @@ lemma eq_trajMeasure_map_frestrictLe {Y : (n : ℕ) → Ω → X n} (h0 : HasLaw
 /-- Uniqueness of `trajMeasure`: a process whose initial law is `μ₀` and whose conditional
 distribution at time `n + 1` given the past is `κ n` has law `trajMeasure μ₀ κ`. -/
 lemma hasLaw_trajMeasure
-    {Y : (n : ℕ) → Ω → X n} (hY_meas : ∀ n, Measurable (Y n))
-    (h0 : HasLaw (Y 0) μ₀ P)
+    {Y : (n : ℕ) → Ω → X n} (h0 : HasLaw (Y 0) μ₀ P)
     (h_condDistrib : ∀ n, HasCondDistrib (Y (n + 1)) (fun ω ↦ fun i : Iic n ↦ Y i ω) (κ n) P) :
-    HasLaw (fun ω n ↦ Y n ω) (trajMeasure μ₀ κ) P where
-  aemeasurable := by fun_prop
-  map_eq := by
-    have := h0.isProbabilityMeasure
-    refine IsProjectiveLimit.unique (P := fun (J : Finset ℕ) ↦ P.map (fun ω (i : J) ↦ Y i ω)) ?_ ?_
-    · exact isProjectiveLimit_map (by fun_prop)
-    rw [isProjectiveLimit_nat_iff]
-    swap; · exact isProjectiveMeasureFamily_map_restrict (by fun_prop)
-    intro n
-    rw [(hasLaw_Iic_of_forall_hasCondDistrib h0 h_condDistrib n).map_eq,
-      trajMeasure_map_frestrictLe]
+    HasLaw (fun ω n ↦ Y n ω) (trajMeasure μ₀ κ) P := by
+  have hY : ∀ n, AEMeasurable (Y n) P := fun n => by
+    cases n with
+    | zero => exact h0.aemeasurable
+    | succ n => exact (h_condDistrib n).aemeasurable_snd
+  have hYm : AEMeasurable (fun ω n ↦ Y n ω) P := aemeasurable_pi_iff.2 hY
+  refine ⟨hYm, ?_⟩
+  have := h0.isProbabilityMeasure
+  refine IsProjectiveLimit.unique
+    (P := fun (J : Finset ℕ) ↦ P.map (fun ω (i : J) ↦ Y i ω)) ?_ ?_
+  · exact isProjectiveLimit_map hYm
+  rw [isProjectiveLimit_nat_iff]
+  swap; · exact isProjectiveMeasureFamily_map_restrict hY
+  intro n
+  rw [(hasLaw_Iic_of_forall_hasCondDistrib h0 h_condDistrib n).map_eq,
+    trajMeasure_map_frestrictLe]
 
 section FinTraj
 
@@ -196,11 +200,11 @@ lemma hasCondDistrib_trajMeasureFin (n : ℕ) :
 
 /-- Uniqueness of `trajMeasureFin`. -/
 lemma hasLaw_trajMeasureFin [IsProbabilityMeasure P]
-    {Y : (n : ℕ) → Ω → X n} (hY_meas : ∀ n, Measurable (Y n))
+    {Y : (n : ℕ) → Ω → X n}
     (h_condDistrib : ∀ n, HasCondDistrib (Y n) (fun ω (i : Fin n) ↦ Y i ω) (κ' n) P) :
     HasLaw (fun ω n ↦ Y n ω) (trajMeasureFin κ') P := by
   rw [trajMeasureFin_def]
-  refine hasLaw_trajMeasure hY_meas ?_ fun n ↦ ?_
+  refine hasLaw_trajMeasure ?_ fun n ↦ ?_
   · have h := h_condDistrib 0
     rw [show (fun ω (i : Fin 0) ↦ Y i ω) = fun _ ↦ default from
       funext fun _ ↦ Unique.eq_default _] at h
@@ -208,7 +212,7 @@ lemma hasLaw_trajMeasureFin [IsProbabilityMeasure P]
   · exact (h_condDistrib (n + 1)).measurableEquiv_comp_right (MeasurableEquiv.finSuccPiIic X n)
 
 lemma eq_trajMeasureFin_map [IsProbabilityMeasure P]
-    {Y : (n : ℕ) → Ω → X n} (hY_meas : ∀ n, Measurable (Y n)) {N : ℕ}
+    {Y : (n : ℕ) → Ω → X n} {N : ℕ}
     (h_condDistrib : ∀ n < N, HasCondDistrib (Y n) (fun ω (i : Fin n) ↦ Y i ω) (κ' n) P) :
     P.map (fun ω (i : Fin N) ↦ Y i ω) = (trajMeasureFin κ').map (fun x (i : Fin N) ↦ x i) := by
   cases N with
@@ -229,7 +233,10 @@ lemma eq_trajMeasureFin_map [IsProbabilityMeasure P]
         (MeasurableEquiv.finSuccPiIic X n)
     have h1 : (fun ω (i : Fin (N + 1)) ↦ Y i ω) =
         (MeasurableEquiv.finSuccPiIic X N).symm ∘ (fun ω (n : Iic N) ↦ Y n ω) := rfl
-    rw [h1, ← Measure.map_map (MeasurableEquiv.measurable _) (by fun_prop), h, trajMeasureFin_def,
+    have hY : AEMeasurable (fun ω (n : Iic N) ↦ Y n ω) P := aemeasurable_pi_iff.2 fun n =>
+      (h_condDistrib n (by have := Finset.mem_Iic.1 n.2; omega)).aemeasurable_snd
+    rw [h1, ← AEMeasurable.map_map_of_aemeasurable (MeasurableEquiv.measurable _).aemeasurable hY,
+      h, trajMeasureFin_def,
       Measure.map_map (MeasurableEquiv.measurable _) (by fun_prop),
       MeasurableEquiv.finSuccPiIic_symm_comp_frestrictLe]
 

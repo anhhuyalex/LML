@@ -698,8 +698,6 @@ theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀
     have hD2_pow : D₂ ^ (2 * k) ≤ Upper₂ g y := by
       rw [hD2_eq]
       exact h_le2 g y
-    have hB'1 : 1 ≤ B' := one_le_integral_cosh μ (fun a => u a + h)
-    have hB' : 0 < B' := by linarith
     have hB : 1 ≤ B := by
       dsimp [B]
       calc 1 = 1 * 1 := (mul_one 1).symm
@@ -714,7 +712,7 @@ theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀
       dsimp [B', B, D₁, D₂]
       rw [integral_cosh_add μ u h, Real.cosh_add_eq_exp wm h]
       ring
-    have h_ratio_bound := abs_div_sub_div_le (A := A) hA' hB' hB
+    have h_ratio_bound := abs_div_sub_div_le (A := A) hA' hB
     have hAB_eq : A / B = Real.tanh (wm + h) := by
       dsimp [A, B]
       rw [mul_div_mul_right _ _ (Real.exp_pos _).ne']
@@ -1035,7 +1033,7 @@ theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (h�
       dsimp [A', D₁, D₂]
       rw [integral_sinh_add μ u h, Real.sinh_add_eq_exp wm h]
       ring
-    have h_ratio_bound := abs_div_sub_div_le (A := Real.sinh (wm + h) * E) hA' hB' hB
+    have h_ratio_bound := abs_div_sub_div_le (A := Real.sinh (wm + h) * E) hA' hB
     have hAB_eq : (Real.sinh (wm + h) * E) / B = Real.tanh (wm + h) := by
       dsimp [B]
       rw [mul_div_mul_right _ _ (Real.exp_pos _).ne']

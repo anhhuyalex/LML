@@ -64,9 +64,11 @@ theorem integral_exp_skVectorEnergy_hypercube (N d : ℕ) (β : ℝ)
   ring
 
 /-- Given the couplings, hypercube components have the product of the scalar Gibbs laws.
-The disorder `g` is the same in every factor. -/
-theorem integral_tilted_skVectorEnergy_hypercube (N d : ℕ) (β : ℝ)
-    (g : FinPairs N → ℝ) (Ψ : (Fin d → Fin N → ℤˣ) → ℝ) :
+The disorder `g` is the same in every factor. The observable may take values in any real
+normed space. -/
+theorem integral_tilted_skVectorEnergy_hypercube {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (N d : ℕ) (β : ℝ)
+    (g : FinPairs N → ℝ) (Ψ : (Fin d → Fin N → ℤˣ) → E) :
     (∫ σ : Fin N → Fin d → ℤˣ, Ψ (fun u i => σ i u)
       ∂((Measure.pi fun _ : Fin N =>
         Measure.count.tilted (fun _ : Fin d → ℤˣ => (0 : ℝ))).tilted

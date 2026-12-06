@@ -155,13 +155,13 @@ theorem sum_sum_sq_decoupled_le {R : Type*} [CommRing R] [LinearOrder R] [IsStri
   have hQ : ∑ x, ∑ y, w x * w y * (∑ t, w t * e x t) ^ 2 ≤ A := by
     calc _ ≤ ∑ x, ∑ y, w x * w y * ∑ t, w t * e x t ^ 2 :=
           Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ =>
-            mul_le_mul_of_nonneg_left (sq_sum_mul_le_sum_mul_sq hw hw1) (hww x y)
+            mul_le_mul_of_nonneg_left (sq_sum_mul_le_sum_mul_sq hw hw1.le) (hww x y)
       _ = A := by
           simp_rw [sum_mul_mul_const hw1, hA, Finset.mul_sum, mul_assoc]
   have hR : ∑ x, ∑ y, w x * w y * (∑ z, w z * e z y) ^ 2 ≤ A := by
     calc _ ≤ ∑ x, ∑ y, w x * w y * ∑ z, w z * e z y ^ 2 :=
           Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ =>
-            mul_le_mul_of_nonneg_left (sq_sum_mul_le_sum_mul_sq hw hw1) (hww x y)
+            mul_le_mul_of_nonneg_left (sq_sum_mul_le_sum_mul_sq hw hw1.le) (hww x y)
       _ = ∑ y, ∑ z, w y * w z * e z y ^ 2 := by
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun y _ => ?_
@@ -171,7 +171,7 @@ theorem sum_sum_sq_decoupled_le {R : Type*} [CommRing R] [LinearOrder R] [IsStri
           simp_rw [mul_comm (w _) (w _)]
   have hS : ∑ x, ∑ y, w x * w y * (∑ z, ∑ t, w z * w t * e z t) ^ 2 ≤ A := by
     simp_rw [sum_mul_mul_const hw1, sum_mul_const_of_sum_eq_one hw1]
-    exact (sq_sum_sum_mul_le hw hw1 e).trans_eq hA.symm
+    exact (sq_sum_sum_mul_le hw hw1.le e).trans_eq hA.symm
   calc _ ≤ ∑ x, ∑ y, w x * w y * (4 * (e x y ^ 2 + (∑ t, w t * e x t) ^ 2 +
           (∑ z, w z * e z y) ^ 2 + (∑ z, ∑ t, w z * w t * e z t) ^ 2)) :=
         Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ =>

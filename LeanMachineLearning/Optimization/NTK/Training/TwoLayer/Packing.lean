@@ -752,7 +752,7 @@ theorem outputJacobian_netFromParams_frobenius_norm_concentration
     apply (sq_le_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).mp
     rw [Real.sq_sqrt hB_nonneg]
     exact hbound
-  have htail := prob_gaussianReadout_sum_sq_le n hn hδ
+  have htail := prob_gaussianReadout_sum_sq_le n hδ
   have hreadout_event :
       {p : (Fin n → Fin d → ℝ) × (Fin n → ℝ) | ((n : ℝ)⁻¹ * ∑ i : Fin n, p.2 i ^ 2) ≤ δ⁻¹} =
         Set.univ ×ˢ {a : Fin n → ℝ | (n : ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2 ≤ δ⁻¹} := by
@@ -803,10 +803,10 @@ theorem outputJacobian_netFromParams_frobenius_norm_concentration_of_L2
   have hK0 : 0 ≤ K := by positivity
   set τ : ℝ := 2 * (v + 1) / δ with hτ
   have hτ0 : 0 < τ := by positivity
-  have hA := measureReal_gaussianInit_activationEnergy_le hn φ hφ.continuous.measurable X hL2
+  have hA := measureReal_gaussianInit_activationEnergy_le (n := n) φ X hL2
     (τ := τ) (δ := δ / 2) hτ0 (by
       rw [hτ]; field_simp; linarith [hv0])
-  have hB := prob_gaussianReadout_sum_sq_le n hn (δ := δ / 2) (by positivity)
+  have hB := prob_gaussianReadout_sum_sq_le n (δ := δ / 2) (by positivity)
   have hprod : ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
       (Measure.pi fun _ : Fin n => gaussianReal 0 1)).real
       ({W : Fin n → Fin d → ℝ | (n : ℝ)⁻¹ * ∑ i : Fin n, ∑ α : Fin m, φ (W i ⬝ᵥ X α) ^ 2 ≤ τ} ×ˢ

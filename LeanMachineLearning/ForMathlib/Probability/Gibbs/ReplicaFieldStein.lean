@@ -791,8 +791,8 @@ variable {Ω α R : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Fintype R]
 
 /-- The same-replica part of a moving Gibbs average is integrable in the environment. -/
 theorem integrable_fieldSameTerm {μ : Measure α} [IsFiniteMeasure μ] {E : Ω → α → ℝ}
-    (hE : Measurable (uncurry E)) (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω)))
-    {P : Measure Ω} [IsFiniteMeasure P] {F : Ω → (R → α) → ℝ} {F' F'' : Ω → R → (R → α) → ℝ}
+    (hE : Measurable (uncurry E)) {P : Measure Ω} [IsFiniteMeasure P] {F : Ω → (R → α) → ℝ}
+    {F' F'' : Ω → R → (R → α) → ℝ}
     {v₁ v₂ : Ω → α → ℝ} {w : α → ℝ} (hF : Measurable (uncurry F))
     (hF' : ∀ r, Measurable (uncurry fun ω => F' ω r))
     (hF'' : ∀ r, Measurable (uncurry fun ω => F'' ω r)) (hv₁ : Measurable (uncurry v₁))
@@ -810,18 +810,20 @@ theorem integrable_fieldSameTerm {μ : Measure α} [IsFiniteMeasure μ] {E : Ω 
   have hY (ω : Ω) (a : α) := hmul ((abs_add_le _ _).trans (add_le_add (hv₂b ω a)
     (hmul (hv₁b ω a) (hv₁b ω a)))) (hwb a)
   simp only [fieldSameTerm, replicaDiff_eq]
-  refine (integrable_integral_pi_tilted hE hprob (by fun_prop) fun ω σ => hsum fun r =>
+  refine (integrable_integral_pi_tilted_of_norm_le hE
+      (Measurable.stronglyMeasurable (by fun_prop)) fun ω σ => hsum fun r =>
     hmul ((abs_add_le _ _).trans (add_le_add (hF''b ω r σ) (hmul (hmul (le_of_eq abs_two)
       (hF'b ω r σ)) (hv₁b ω (σ r))))) (hwb (σ r))).add
-    ((integrable_finsetSum _ fun i _ => integrable_integral_pi_tilted hE hprob (by fun_prop)
+    ((integrable_finsetSum _ fun i _ => integrable_integral_pi_tilted_of_norm_le hE
+      (Measurable.stronglyMeasurable (by fun_prop))
       fun ω σ => hmul (hFb ω (fun j => σ (some j))) (hY ω (σ (some i)))).sub
-    ((integrable_integral_pi_tilted hE hprob (by fun_prop)
+    ((integrable_integral_pi_tilted_of_norm_le hE
+      (Measurable.stronglyMeasurable (by fun_prop))
       fun ω σ => hmul (hFb ω (fun j => σ (some j))) (hY ω (σ none))).const_mul _))
 
 /-- The cross-replica part of a moving Gibbs average is integrable in the environment. -/
 theorem integrable_fieldCrossTerm [DecidableEq R] {μ : Measure α} [IsFiniteMeasure μ]
-    {E : Ω → α → ℝ} (hE : Measurable (uncurry E))
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {E : Ω → α → ℝ} (hE : Measurable (uncurry E)) {P : Measure Ω} [IsFiniteMeasure P]
     {F : Ω → (R → α) → ℝ} {F' : Ω → R → (R → α) → ℝ} {F'' : Ω → R → R → (R → α) → ℝ}
     {v₁ : Ω → α → ℝ} {U : α → α → ℝ} (hF : Measurable (uncurry F))
     (hF' : ∀ r, Measurable (uncurry fun ω => F' ω r))
@@ -845,7 +847,8 @@ theorem integrable_fieldCrossTerm [DecidableEq R] {μ : Measure α} [IsFiniteMea
     (hF'b ω r (fun j => τ (some (some j))))
     (hmul (hFb ω (fun j => τ (some (some j)))) (hv₁b ω (τ (some (some r)))))
   simp only [fieldCrossTerm]
-  exact integrable_integral_pi_tilted hE hprob (by fun_prop) fun ω τ => hadd (hsub (hadd
+  exact integrable_integral_pi_tilted_of_norm_le hE
+      (Measurable.stronglyMeasurable (by fun_prop)) fun ω τ => hadd (hsub (hadd
     (hsum fun r => hsum fun r' => hmul (hadd (hadd (hadd
       (hF''b ω r r' (fun j => τ (some (some j))))
       (hmul (hF'b ω r' (fun j => τ (some (some j)))) (hv₁b ω (τ (some (some r))))))
@@ -1053,10 +1056,10 @@ theorem integral_fieldFirstDeriv_eq_integral_fieldCrossTerm {Ω α R I L : Type*
       (hGb i)).aestronglyMeasurable (ae_of_all _ fun ω => habs ω (hGb i ω))).congr
       (ae_of_all _ fun ω => mul_comm _ _)
   have hS {w : α → ℝ} (hw : Measurable w) {K : ℝ} (hwb : ∀ a, |w a| ≤ K) :=
-    integrable_fieldSameTerm (P := P) hE hν hF hF' (fun r => hF'' r r) hv₁ hv₂ hw hFb hF'b
+    integrable_fieldSameTerm (μ := μ) (P := P) hE hF hF' (fun r => hF'' r r) hv₁ hv₂ hw hFb hF'b
       (fun ω r σ => hF''b ω r r σ) hv₁b hv₂b hwb
   have hCr {U : α → α → ℝ} (hU : Measurable (uncurry U)) {K : ℝ} (hUb : ∀ a a', |U a a'| ≤ K) :=
-    integrable_fieldCrossTerm (P := P) hE hν hF hF' hF'' hv₁ hU hFb hF'b hF''b hv₁b hUb
+    integrable_fieldCrossTerm (μ := μ) (P := P) hE hF hF' hF'' hv₁ hU hFb hF'b hF''b hv₁b hUb
   have hSC (i : I) := (hS ((hb i).mul (hβ i)) fun a => hmul (hbb i a) (hββ i a)).add
     (hCr (U := fun a a' => b i a * β i a') (by have := hb i; have := hβ i; fun_prop)
       fun a a' => hmul (hbb i a) (hββ i a'))

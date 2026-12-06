@@ -151,11 +151,9 @@ theorem HasGaussianLaw.integrable_exp_mul_norm {E : Type*} [NormedAddCommGroup E
   exact (integrable_map_measure hm.aestronglyMeasurable hX.aemeasurable).1 h
 
 omit [Fintype κ] [DecidableEq κ] in
-/-- **Gaussian integration by parts for vectors.** Let `(W, X)` be a centered Gaussian vector,
-`X` with values in a finite-dimensional normed space `E`, and let `F : E → V` be differentiable
-with `F` and its derivative growing at most exponentially. Then
-`𝔼[W • F(X)] = 𝔼[DF(X) (𝔼[W • X])]`. -/
-theorem integral_smul_comp_eq_integral_fderiv_apply {E V : Type*} [NormedAddCommGroup E]
+/-- The centered case of `integral_smul_comp_eq_integral_fderiv_apply`. -/
+private theorem integral_smul_comp_eq_integral_fderiv_apply_of_integral_eq_zero {E V : Type*}
+    [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     [NormedAddCommGroup V] [NormedSpace ℝ V] {W : Ω → ℝ} {X : Ω → E}
     (hWX : HasGaussianLaw (fun ω => (W ω, X ω)) P) (hW : ∫ ω, W ω ∂P = 0)
@@ -289,41 +287,108 @@ theorem integral_smul_comp_eq_integral_fderiv_apply {E V : Type*} [NormedAddComm
   simp only [hMa]
   exact hstein
 
-omit [DecidableEq κ] in
-/-- **Integrability of exponentially bounded functions of a Gaussian vector**, valued in any
-second-countable normed group: if `X` is a centered Gaussian vector and `F` is measurable with
-`‖F y‖ ≤ C exp (c ‖y‖₁)`, then `F(X)` is integrable. -/
-theorem integrable_comp_of_norm_le_exp_growth {E : Type*} [NormedAddCommGroup E]
-    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {X : κ → Ω → ℝ}
-    (hX : HasGaussianLaw (fun ω k => X k ω) P) (hmean : ∀ k, ∫ ω, X k ω ∂P = 0)
-    {F : (κ → ℝ) → E} (hFm : Measurable F) {C c : ℝ}
-    (hF : ∀ y, ‖F y‖ ≤ C * Real.exp (c * ∑ l, |y l|)) :
-    Integrable (fun ω => F fun k => X k ω) P := by
-  obtain ⟨A, hlaw, -⟩ := exists_matrix_map_eq_pi_gaussianReal hX hmean
-  have hAm : Measurable fun ξ : κ → ℝ => A *ᵥ ξ := by fun_prop
-  have h2 : Integrable F (P.map fun ω k => X k ω) := by
-    rw [hlaw, integrable_map_measure hFm.aestronglyMeasurable hAm.aemeasurable]
-    exact integrable_comp_mulVec_of_exp_l1_growth A hFm hF
-  exact (integrable_map_measure hFm.aestronglyMeasurable hX.aemeasurable).1 h2
+omit [Fintype κ] [DecidableEq κ] in
+/-- **Gaussian integration by parts for vectors.** Let `(W, X)` be a Gaussian vector with `W`
+centered, `X` with values in a finite-dimensional normed space `E` (and any mean), and let
+`F : E → V` be differentiable with `F` and its derivative growing at most exponentially. Then
+`𝔼[W • F(X)] = 𝔼[DF(X) (𝔼[W • X])]`. Only `W` needs to be centered: the general case reduces to
+the centered one by translating `X` by its mean, which does not change `𝔼[W • X]`. -/
+theorem integral_smul_comp_eq_integral_fderiv_apply {E V : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {W : Ω → ℝ} {X : Ω → E}
+    (hWX : HasGaussianLaw (fun ω => (W ω, X ω)) P) (hW : ∫ ω, W ω ∂P = 0)
+    {F : E → V} (hF : Differentiable ℝ F) {C c D d : ℝ}
+    (hFg : ∀ x, ‖F x‖ ≤ C * Real.exp (c * ‖x‖))
+    (hFg' : ∀ x, ‖fderiv ℝ F x‖ ≤ D * Real.exp (d * ‖x‖)) :
+    ∫ ω, W ω • F (X ω) ∂P = ∫ ω, fderiv ℝ F (X ω) (∫ ω', W ω' • X ω' ∂P) ∂P := by
+  have hP := hWX.isProbabilityMeasure
+  obtain ⟨m, hm⟩ : ∃ m : E, m = ∫ ω, X ω ∂P := ⟨_, rfl⟩
+  have hXint : Integrable X P := hWX.snd.integrable
+  -- the translated vector `(W, X - m)` is a centered Gaussian vector
+  have hc : HasGaussianLaw (fun ω => (W ω, X ω) + ((0 : ℝ), -m)) P := by
+    have := hWX.isGaussian_map
+    have : IsGaussian (P.map fun ω => (W ω, X ω) + ((0 : ℝ), -m)) := by
+      rw [show (fun ω => (W ω, X ω) + ((0 : ℝ), -m)) =
+          (fun p : ℝ × E => p + ((0 : ℝ), -m)) ∘ fun ω => (W ω, X ω) from rfl,
+        ← AEMeasurable.map_map_of_aemeasurable (measurable_add_const _).aemeasurable
+          hWX.aemeasurable]
+      infer_instance
+    exact IsGaussian.hasGaussianLaw (hWX.aemeasurable.add_const _)
+  have hWX₀ : HasGaussianLaw (fun ω => (W ω, X ω - m)) P :=
+    hc.congr (ae_of_all _ fun ω => by simp [sub_eq_add_neg])
+  have hX₀ : ∫ ω, (X ω - m) ∂P = 0 := by
+    rw [integral_sub hXint (integrable_const m), integral_const, probReal_univ, one_smul, hm,
+      sub_self]
+  -- exponential growth is preserved by the translation
+  have hgr : ∀ (K r : ℝ) (x : E),
+      K * Real.exp (r * ‖m + x‖) ≤ |K| * Real.exp (|r| * ‖m‖) * Real.exp (|r| * ‖x‖) := by
+    intro K r x
+    calc K * Real.exp (r * ‖m + x‖) ≤ |K| * Real.exp (|r| * (‖m‖ + ‖x‖)) :=
+          mul_le_mul (le_abs_self K) (Real.exp_le_exp.2 ((mul_le_mul_of_nonneg_right
+            (le_abs_self r) (norm_nonneg _)).trans (mul_le_mul_of_nonneg_left (norm_add_le _ _)
+              (abs_nonneg r)))) (Real.exp_pos _).le (abs_nonneg K)
+      _ = |K| * Real.exp (|r| * ‖m‖) * Real.exp (|r| * ‖x‖) := by
+          rw [mul_add, Real.exp_add, mul_assoc]
+  have h := integral_smul_comp_eq_integral_fderiv_apply_of_integral_eq_zero hWX₀ hW hX₀
+    (F := fun x => F (m + x)) (hF.comp (differentiable_id.const_add m))
+    (fun x => (hFg (m + x)).trans (hgr C c x))
+    (fun x => by rw [fderiv_comp_add_left]; exact (hFg' (m + x)).trans (hgr D d x))
+  have hWXi : Integrable (fun ω => W ω • X ω) P :=
+    memLp_one_iff_integrable.1 (hWX.fst.memLp_two.smul hWX.snd.memLp_two)
+  have hcov : ∫ ω, W ω • (X ω - m) ∂P = ∫ ω, W ω • X ω ∂P := by
+    simp_rw [smul_sub]
+    rw [integral_sub hWXi (hWX.fst.integrable.smul_const m), integral_smul_const, hW, zero_smul,
+      sub_zero]
+  simpa only [add_sub_cancel, fderiv_comp_add_left, hcov] using h
 
 omit [DecidableEq κ] in
-/-- **Integrability of exponentially bounded functions of a Gaussian vector:** if `X` is a centered
-Gaussian vector and `F` is measurable with `|F y| ≤ C exp (c ‖y‖₁)`, then `F(X)` is integrable.
-The real case of `integrable_comp_of_norm_le_exp_growth`. -/
+/-- Exponential growth in `‖y‖₁` implies exponential growth in the supremum norm. -/
+theorem mul_exp_mul_sum_abs_le_mul_exp_norm (K r : ℝ) (y : κ → ℝ) :
+    K * Real.exp (r * ∑ l, |y l|) ≤ |K| * Real.exp (|r| * Fintype.card κ * ‖y‖) := by
+  have h1 : ∑ l, |y l| ≤ Fintype.card κ * ‖y‖ := by
+    have h := Finset.sum_le_card_nsmul Finset.univ (fun l => |y l|) ‖y‖
+      fun l _ => norm_le_pi_norm y l
+    rwa [Finset.card_univ, nsmul_eq_mul] at h
+  refine mul_le_mul (le_abs_self K) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (abs_nonneg K)
+  rw [mul_assoc]
+  exact (mul_le_mul_of_nonneg_right (le_abs_self r)
+    (Finset.sum_nonneg fun _ _ => abs_nonneg _)).trans
+      (mul_le_mul_of_nonneg_left h1 (abs_nonneg r))
+
+omit [DecidableEq κ] in
+/-- **Integrability of exponentially bounded functions of a Gaussian vector**, valued in any
+second-countable normed group: if `X` is a Gaussian vector (with any mean) and `F` is measurable
+with `‖F y‖ ≤ C exp (c ‖y‖₁)`, then `F(X)` is integrable. This follows from Fernique's theorem
+(`HasGaussianLaw.integrable_exp_mul_norm`); no centering is needed. -/
+theorem integrable_comp_of_norm_le_exp_growth {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {X : κ → Ω → ℝ}
+    (hX : HasGaussianLaw (fun ω k => X k ω) P)
+    {F : (κ → ℝ) → E} (hFm : Measurable F) {C c : ℝ}
+    (hF : ∀ y, ‖F y‖ ≤ C * Real.exp (c * ∑ l, |y l|)) :
+    Integrable (fun ω => F fun k => X k ω) P :=
+  ((hX.integrable_exp_mul_norm (|c| * Fintype.card κ)).const_mul |C|).mono'
+    (hFm.comp_aemeasurable hX.aemeasurable).aestronglyMeasurable
+    (ae_of_all _ fun _ => (hF _).trans (mul_exp_mul_sum_abs_le_mul_exp_norm C c _))
+
+omit [DecidableEq κ] in
+/-- **Integrability of exponentially bounded functions of a Gaussian vector:** if `X` is a Gaussian
+vector (with any mean) and `F` is measurable with `|F y| ≤ C exp (c ‖y‖₁)`, then `F(X)` is
+integrable. The real case of `integrable_comp_of_norm_le_exp_growth`. -/
 theorem integrable_comp_of_exp_growth {X : κ → Ω → ℝ}
-    (hX : HasGaussianLaw (fun ω k => X k ω) P) (hmean : ∀ k, ∫ ω, X k ω ∂P = 0)
+    (hX : HasGaussianLaw (fun ω k => X k ω) P)
     {F : (κ → ℝ) → ℝ} (hFm : Measurable F) {C c : ℝ}
     (hF : ∀ y, |F y| ≤ C * Real.exp (c * ∑ l, |y l|)) :
     Integrable (fun ω => F fun k => X k ω) P :=
-  integrable_comp_of_norm_le_exp_growth hX hmean hFm hF
+  integrable_comp_of_norm_le_exp_growth hX hFm hF
 
 omit [DecidableEq κ] in
 /-- **Differentiation under the integral against a Gaussian vector**, locally in the parameter.
-Let `X` be a centered Gaussian vector and `G s`, for `s` in a neighbourhood `U` of `s₀`, a family
+Let `X` be a Gaussian vector (with any mean) and `G s`, for `s` in a neighbourhood `U` of `s₀`, a
+family
 of measurable functions, differentiable in `s` with `|∂ₛ G s y| ≤ C exp (c ‖y‖₁)`, and
 `|G s₀ y| ≤ C₀ exp (c₀ ‖y‖₁)`.  Then `(d/ds) 𝔼 G s (X) = 𝔼 ∂ₛ G s (X)`. -/
 theorem hasDerivAt_integral_comp_of_exp_growth_of_mem_nhds {X : κ → Ω → ℝ}
-    (hX : HasGaussianLaw (fun ω k => X k ω) P) (hmean : ∀ k, ∫ ω, X k ω ∂P = 0)
+    (hX : HasGaussianLaw (fun ω k => X k ω) P)
     {G G' : ℝ → (κ → ℝ) → ℝ} {s₀ : ℝ} {U : Set ℝ} (hU : U ∈ nhds s₀)
     (hGm : ∀ s ∈ U, Measurable (G s)) (hG'm : Measurable (G' s₀))
     (hG : ∀ s ∈ U, ∀ y, HasDerivAt (fun s => G s y) (G' s y) s) {C c : ℝ}
@@ -333,14 +398,14 @@ theorem hasDerivAt_integral_comp_of_exp_growth_of_mem_nhds {X : κ → Ω → �
       (∫ ω, G' s₀ (fun k => X k ω) ∂P) s₀ := by
   have hXm := hX.aemeasurable
   have hbd : Integrable (fun ω => |C| * Real.exp (|c| * ∑ l, |X l ω|)) P :=
-    integrable_comp_of_exp_growth hX hmean (F := fun y => |C| * Real.exp (|c| * ∑ l, |y l|))
+    integrable_comp_of_exp_growth hX (F := fun y => |C| * Real.exp (|c| * ∑ l, |y l|))
       (by fun_prop) (C := |C|) (c := |c|) fun y => le_of_eq (abs_of_nonneg (by positivity))
   have hle : ∀ y : κ → ℝ, C * Real.exp (c * ∑ l, |y l|) ≤ |C| * Real.exp (|c| * ∑ l, |y l|) :=
     fun y => mul_le_mul (le_abs_self C) (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right
       (le_abs_self c) (Finset.sum_nonneg fun _ _ => abs_nonneg _))) (Real.exp_pos _).le
       (abs_nonneg C)
   have hint0 : Integrable (fun ω => G s₀ fun k => X k ω) P :=
-    integrable_comp_of_exp_growth hX hmean (hGm s₀ (mem_of_mem_nhds hU)) hG₀
+    integrable_comp_of_exp_growth hX (hGm s₀ (mem_of_mem_nhds hU)) hG₀
   exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P)
     (F := fun s ω => G s fun k => X k ω) (F' := fun s ω => G' s fun k => X k ω)
     (bound := fun ω => |C| * Real.exp (|c| * ∑ l, |X l ω|)) (s := U) hU
@@ -354,18 +419,18 @@ theorem hasDerivAt_integral_comp_of_exp_growth_of_mem_nhds {X : κ → Ω → �
 
 omit [DecidableEq κ] in
 /-- **Differentiation under the integral against a Gaussian vector**, with hypotheses for all
-values of the parameter.  Let `X` be a centered Gaussian vector and `G s` a family of measurable
+values of the parameter.  Let `X` be a Gaussian vector and `G s` a family of measurable
 functions, differentiable in `s` with `|∂ₛ G s y| ≤ C exp (c ‖y‖₁)` uniformly in `s`, and
 `|G s₀ y| ≤ C₀ exp (c₀ ‖y‖₁)`.  Then `(d/ds) 𝔼 G s (X) = 𝔼 ∂ₛ G s (X)`. -/
 theorem hasDerivAt_integral_comp_of_exp_growth {X : κ → Ω → ℝ}
-    (hX : HasGaussianLaw (fun ω k => X k ω) P) (hmean : ∀ k, ∫ ω, X k ω ∂P = 0)
+    (hX : HasGaussianLaw (fun ω k => X k ω) P)
     {G G' : ℝ → (κ → ℝ) → ℝ} (s₀ : ℝ) (hGm : ∀ s, Measurable (G s))
     (hG'm : Measurable (G' s₀)) (hG : ∀ s y, HasDerivAt (fun s => G s y) (G' s y) s) {C c : ℝ}
     (hG' : ∀ s y, |G' s y| ≤ C * Real.exp (c * ∑ l, |y l|)) {C₀ c₀ : ℝ}
     (hG₀ : ∀ y, |G s₀ y| ≤ C₀ * Real.exp (c₀ * ∑ l, |y l|)) :
     HasDerivAt (fun s => ∫ ω, G s (fun k => X k ω) ∂P)
       (∫ ω, G' s₀ (fun k => X k ω) ∂P) s₀ :=
-  hasDerivAt_integral_comp_of_exp_growth_of_mem_nhds hX hmean Filter.univ_mem
+  hasDerivAt_integral_comp_of_exp_growth_of_mem_nhds hX Filter.univ_mem
     (fun s _ => hGm s) hG'm (fun s _ => hG s) (fun s _ => hG' s) hG₀
 
 section Aux
@@ -408,20 +473,6 @@ theorem apply_eq_sum_smul_apply_pi_single {V : Type*} [AddCommGroup V] [Module �
   conv_lhs => rw [this]
   simp only [map_sum, map_smul]
 
-omit [Fintype κ₁] [DecidableEq κ₂] in
-/-- Exponential growth in `‖y‖₁` implies exponential growth in the supremum norm. -/
-theorem mul_exp_mul_sum_abs_le_mul_exp_norm (K r : ℝ) (y : κ₂ → ℝ) :
-    K * Real.exp (r * ∑ l, |y l|) ≤ |K| * Real.exp (|r| * Fintype.card κ₂ * ‖y‖) := by
-  have h1 : ∑ l, |y l| ≤ Fintype.card κ₂ * ‖y‖ := by
-    have h := Finset.sum_le_card_nsmul Finset.univ (fun l => |y l|) ‖y‖
-      fun l _ => norm_le_pi_norm y l
-    rwa [Finset.card_univ, nsmul_eq_mul] at h
-  refine mul_le_mul (le_abs_self K) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (abs_nonneg K)
-  rw [mul_assoc]
-  exact (mul_le_mul_of_nonneg_right (le_abs_self r)
-    (Finset.sum_nonneg fun _ _ => abs_nonneg _)).trans
-      (mul_le_mul_of_nonneg_left h1 (abs_nonneg r))
-
 omit [Fintype κ₁] in
 /-- Exponential bounds on the partial derivatives bound the derivative in operator norm. -/
 theorem norm_fderiv_le_of_abs_fderiv_pi_single_le {F : (κ₂ → ℝ) → ℝ} {D d : κ₂ → ℝ}
@@ -442,14 +493,14 @@ theorem norm_fderiv_le_of_abs_fderiv_pi_single_le {F : (κ₂ → ℝ) → ℝ} 
 
 omit [Fintype κ₁] in
 /-- **Gaussian integration by parts against a jointly Gaussian test variable.**
-If the family `W ⊕ X` is jointly Gaussian, `X` and `W i` are centered, and `F` is differentiable
-with exponentially bounded value and partial derivatives, then
+If the family `W ⊕ X` is jointly Gaussian, `W i` is centered (`X` may have any mean), and `F` is
+differentiable with exponentially bounded value and partial derivatives, then
 `𝔼[W i F(X)] = ∑ l, 𝔼[W i X l] 𝔼[∂ₗ F(X)]`. This is the coordinate form of
 `integral_smul_comp_eq_integral_fderiv_apply`; in applications `W` is the part of the Gaussian
 field that does not enter `F`. -/
 theorem integral_mul_comp_eq_sum_integral_mul_of_sum [Finite κ₁] {W : κ₁ → Ω → ℝ} {X : κ₂ → Ω → ℝ}
     (hWX : HasGaussianLaw (fun ω s => Sum.elim W X s ω) P) {i : κ₁}
-    (hW : ∫ ω, W i ω ∂P = 0) (hX : ∀ l, ∫ ω, X l ω ∂P = 0)
+    (hW : ∫ ω, W i ω ∂P = 0)
     {F : (κ₂ → ℝ) → ℝ} (hF : Differentiable ℝ F) {C c : ℝ}
     (hFg : ∀ y, |F y| ≤ C * Real.exp (c * ∑ l, |y l|)) {D d : κ₂ → ℝ}
     (hFg' : ∀ l y, |fderiv ℝ F y (Pi.single l 1)| ≤ D l * Real.exp (d l * ∑ l, |y l|)) :
@@ -462,31 +513,27 @@ theorem integral_mul_comp_eq_sum_integral_mul_of_sum [Finite κ₁] {W : κ₁ �
       (ContinuousLinearMap.pi fun l => ContinuousLinearMap.proj (Sum.inr l)) with hR
   have hpair : HasGaussianLaw (fun ω => (W i ω, fun l => X l ω)) P := hWX.map_fun R
   have hXG : HasGaussianLaw (fun ω l => X l ω) P := hpair.snd
-  have hXmean : ∫ ω, (fun l => X l ω) ∂P = 0 := by
-    funext l
-    rw [eval_integral fun l => (hXG.eval l).integrable]
-    exact hX l
   have hsum : ∀ (w y : κ₂ → ℝ),
       fderiv ℝ F y w = ∑ l, w l * fderiv ℝ F y (Pi.single l 1) := fun w y =>
     apply_eq_sum_smul_apply_pi_single (fderiv ℝ F y) w
-  have h := integral_smul_comp_eq_integral_fderiv_apply hpair hW hXmean hF
+  have h := integral_smul_comp_eq_integral_fderiv_apply hpair hW hF
     (C := |C|) (c := |c| * Fintype.card κ₂)
     (fun y => (hFg y).trans (mul_exp_mul_sum_abs_le_mul_exp_norm C c y))
     (norm_fderiv_le_of_abs_fderiv_pi_single_le hFg')
   have hcov : ∀ l, (∫ ω, W i ω • (fun l => X l ω) ∂P) l = ∫ ω, W i ω * X l ω ∂P :=
     integral_smul_pi_apply_eq_integral_mul hpair.fst.memLp_two hXG.memLp_two
   have hd : ∀ l, Integrable (fun ω => fderiv ℝ F (fun k => X k ω) (Pi.single l 1)) P :=
-    fun l => integrable_comp_of_exp_growth hXG hX (measurable_fderiv_apply_const ℝ F _) (hFg' l)
+    fun l => integrable_comp_of_exp_growth hXG (measurable_fderiv_apply_const ℝ F _) (hFg' l)
   simp only [smul_eq_mul] at h
   simp only [h, hsum (∫ ω, W i ω • (fun l => X l ω) ∂P), hcov]
   rw [integral_finsetSum _ fun l _ => (hd l).const_mul _]
   simp only [integral_const_mul]
 
 omit [Fintype κ₁] [DecidableEq κ₂] in
-/-- **Integrability of `exp (A X)`** for a centered Gaussian family `W ⊕ X` and a measurable `A`
-with `|A y| ≤ c₁ + c₂ ‖y‖₁`. -/
+/-- **Integrability of `exp (A X)`** for a Gaussian family `W ⊕ X` (with any mean) and a
+measurable `A` with `|A y| ≤ c₁ + c₂ ‖y‖₁`. -/
 theorem integrable_exp_comp_of_sum [Finite κ₁] {W : κ₁ → Ω → ℝ} {X : κ₂ → Ω → ℝ}
-    (hWX : HasGaussianLaw (fun ω s => Sum.elim W X s ω) P) (hX : ∀ l, ∫ ω, X l ω ∂P = 0)
+    (hWX : HasGaussianLaw (fun ω s => Sum.elim W X s ω) P)
     {A : (κ₂ → ℝ) → ℝ} (hAm : Measurable A) {c₁ c₂ : ℝ}
     (hAg : ∀ y, |A y| ≤ c₁ + c₂ * ∑ l, |y l|) :
     Integrable (fun ω => Real.exp (A fun l => X l ω)) P := by
@@ -494,18 +541,17 @@ theorem integrable_exp_comp_of_sum [Finite κ₁] {W : κ₁ → Ω → ℝ} {X 
   have hXG : HasGaussianLaw (fun ω l => X l ω) P :=
     hWX.map_fun (ContinuousLinearMap.pi fun l : κ₂ =>
       ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ₁ ⊕ κ₂ => ℝ) (Sum.inr l))
-  refine integrable_comp_of_exp_growth hXG hX (F := fun y => Real.exp (A y)) hAm.exp
+  refine integrable_comp_of_exp_growth hXG (F := fun y => Real.exp (A y)) hAm.exp
     (C := Real.exp c₁) (c := c₂) fun y => ?_
   rw [abs_of_pos (Real.exp_pos _), ← Real.exp_add]
   exact Real.exp_le_exp.2 ((le_abs_self _).trans (hAg y))
 
 omit [Fintype κ₁] [DecidableEq κ₂] in
-/-- **Integrability of `W i · exp (A X)`** for a Gaussian family `W ⊕ X` with `X` and `W i`
-centered and a measurable `A` with `|A y| ≤ c₁ + c₂ ‖y‖₁`; this makes the integrals in
+/-- **Integrability of `W i · exp (A X)`** for a Gaussian family `W ⊕ X` (with any mean) and a
+measurable `A` with `|A y| ≤ c₁ + c₂ ‖y‖₁`; this makes the integrals in
 `integral_mul_exp_comp_eq_sum_integral_mul_of_sum` meaningful. -/
 theorem integrable_mul_exp_comp_of_sum [Finite κ₁] {W : κ₁ → Ω → ℝ} {X : κ₂ → Ω → ℝ}
     (hWX : HasGaussianLaw (fun ω s => Sum.elim W X s ω) P) {i : κ₁}
-    (hW : ∫ ω, W i ω ∂P = 0) (hX : ∀ l, ∫ ω, X l ω ∂P = 0)
     {A : (κ₂ → ℝ) → ℝ} (hAm : Measurable A) {c₁ c₂ : ℝ}
     (hAg : ∀ y, |A y| ≤ c₁ + c₂ * ∑ l, |y l|) :
     Integrable (fun ω => W i ω * Real.exp (A fun l => X l ω)) P := by
@@ -517,13 +563,10 @@ theorem integrable_mul_exp_comp_of_sum [Finite κ₁] {W : κ₁ → Ω → ℝ}
     convert h using 1
     funext ω s
     rcases s with _ | l <;> rfl
-  have hmean : ∀ s, ∫ ω, Sum.elim (fun _ : Unit => W i) X s ω ∂P = 0 := by
-    rintro (_ | l)
-    exacts [hW, hX l]
   have hexp : ∀ y, |Real.exp (A y)| ≤ Real.exp c₁ * Real.exp (c₂ * ∑ l, |y l|) := fun y => by
     rw [abs_of_pos (Real.exp_pos _), ← Real.exp_add]
     exact Real.exp_le_exp.2 ((le_abs_self _).trans (hAg y))
-  refine integrable_comp_of_exp_growth (X := Sum.elim (fun _ : Unit => W i) X) hZ hmean
+  refine integrable_comp_of_exp_growth (X := Sum.elim (fun _ : Unit => W i) X) hZ
     (F := fun y => y (Sum.inl ()) * Real.exp (A fun l => y (Sum.inr l)))
     (by fun_prop) (C := Real.exp c₁) (c := |c₂| + 1) fun y => ?_
   have h1 := abs_comp_inr_le_of_exp_growth (G := fun y' => Real.exp (A y')) hexp y
@@ -539,7 +582,7 @@ theorem integrable_mul_exp_comp_of_sum [Finite κ₁] {W : κ₁ → Ω → ℝ}
 
 omit [Fintype κ₁] in
 /-- **Gaussian integration by parts for the exponential of a smooth functional.**  For a Gaussian
-family `W ⊕ X` with `X` and `W i` centered and a differentiable `A` with `|A y| ≤ c₁ + c₂ ‖y‖₁`
+family `W ⊕ X` with `W i` centered and a differentiable `A` with `|A y| ≤ c₁ + c₂ ‖y‖₁`
 and bounded partial derivatives `|∂ₗ A| ≤ c₃`,
 `𝔼[W i exp (A X)] = ∑ l, 𝔼[W i X l] 𝔼[exp (A X) ∂ₗ A(X)]`.
 This is `integral_mul_comp_eq_sum_integral_mul_of_sum` for `F = exp ∘ A`; it covers the Gibbs
@@ -547,7 +590,7 @@ weights and partition functions of the spin-glass models, where `A` is a combina
 `log ∑ exp`. -/
 theorem integral_mul_exp_comp_eq_sum_integral_mul_of_sum [Finite κ₁] {W : κ₁ → Ω → ℝ}
     {X : κ₂ → Ω → ℝ} (hWX : HasGaussianLaw (fun ω s => Sum.elim W X s ω) P) {i : κ₁}
-    (hW : ∫ ω, W i ω ∂P = 0) (hX : ∀ l, ∫ ω, X l ω ∂P = 0)
+    (hW : ∫ ω, W i ω ∂P = 0)
     {A : (κ₂ → ℝ) → ℝ} (hA : Differentiable ℝ A) {c₁ c₂ c₃ : ℝ}
     (hAg : ∀ y, |A y| ≤ c₁ + c₂ * ∑ l, |y l|)
     (hAg' : ∀ l y, |fderiv ℝ A y (Pi.single l 1)| ≤ c₃) :
@@ -563,7 +606,7 @@ theorem integral_mul_exp_comp_eq_sum_integral_mul_of_sum [Finite κ₁] {W : κ�
   have hexp : ∀ y, Real.exp (A y) ≤ Real.exp c₁ * Real.exp (c₂ * ∑ l, |y l|) := fun y => by
     rw [← Real.exp_add]
     exact Real.exp_le_exp.2 ((le_abs_self _).trans (hAg y))
-  have h := integral_mul_comp_eq_sum_integral_mul_of_sum hWX hW hX hE (C := Real.exp c₁)
+  have h := integral_mul_comp_eq_sum_integral_mul_of_sum hWX hW hE (C := Real.exp c₁)
     (c := c₂) (fun y => by rw [abs_of_pos (Real.exp_pos _)]; exact hexp y)
     (D := fun _ => c₃ * Real.exp c₁) (d := fun _ => c₂) (fun l y => by
       rw [hd, abs_mul, abs_of_pos (Real.exp_pos _)]
@@ -578,7 +621,9 @@ end Aux
 /-- **Gaussian integration by parts (Panchenko Eq. (1.25)).**  For a centered Gaussian vector
 `X` and a differentiable `F` whose value and partial derivatives grow at most exponentially in
 `‖y‖₁`, `𝔼[X i F(X)] = ∑ l, 𝔼[X i X l] 𝔼[∂ₗ F(X)]`, where
-`∂ₗ F y = fderiv ℝ F y (Pi.single l 1)`. -/
+`∂ₗ F y = fderiv ℝ F y (Pi.single l 1)`. Only `𝔼[X i] = 0` is used (see
+`integral_mul_comp_eq_sum_integral_mul_of_sum`); the hypothesis is stated for all coordinates as in
+Panchenko. -/
 theorem integral_mul_comp_eq_sum_integral_mul {X : κ → Ω → ℝ}
     (hX : HasGaussianLaw (fun ω k => X k ω) P) (hmean : ∀ k, ∫ ω, X k ω ∂P = 0) (i : κ)
     {F : (κ → ℝ) → ℝ} (hF : Differentiable ℝ F) {C c : ℝ}
@@ -592,7 +637,7 @@ theorem integral_mul_comp_eq_sum_integral_mul {X : κ → Ω → ℝ}
     convert h using 1
     funext ω s
     rcases s with k | k <;> rfl
-  exact integral_mul_comp_eq_sum_integral_mul_of_sum hXX (hmean i) hmean hF hFg hFg'
+  exact integral_mul_comp_eq_sum_integral_mul_of_sum hXX (hmean i) hF hFg hFg'
 
 /-- A Gaussian process indexed by a finite type is a Gaussian vector: this passes from Mathlib's
 `IsGaussianProcess` (finite-dimensional marginals) to the `HasGaussianLaw` hypothesis of
@@ -642,17 +687,18 @@ theorem fderiv_prod_apply_pi_single (y : κ' → ℝ) (l : κ') :
   simpa using fderiv_prod_comp_apply_pi_single (ϕ := fun _ => id) (y := y)
     (fun _ => differentiableAt_id) l
 
-/-- **Multilinear Stein identity.**  For a centered Gaussian family `W ⊕ Y`,
+/-- **Multilinear Stein identity.**  For a Gaussian family `W ⊕ Y` with `W` centered (`Y` may have
+any mean),
 `𝔼[W ∏ᵢ Yᵢ] = ∑ⱼ 𝔼[W Yⱼ] 𝔼[∏_{i ≠ j} Yᵢ]`.  This is
 `integral_mul_comp_eq_sum_integral_mul_of_sum` for the monomial `F y = ∏ᵢ yᵢ`, whose value and
 partial derivatives are bounded by `exp (∑ |yᵢ|)`; no integrability hypothesis is needed. -/
 theorem integral_mul_prod_eq_sum_integral_prod_erase {W : Ω → ℝ} {Y : κ' → Ω → ℝ}
     (hWY : HasGaussianLaw (fun ω s => Sum.elim (fun _ : Unit => W) Y s ω) P)
-    (hW : ∫ ω, W ω ∂P = 0) (hY : ∀ k, ∫ ω, Y k ω ∂P = 0) :
+    (hW : ∫ ω, W ω ∂P = 0) :
     ∫ ω, W ω * ∏ i, Y i ω ∂P =
       ∑ j, (∫ ω, W ω * Y j ω ∂P) * ∫ ω, ∏ i ∈ Finset.univ.erase j, Y i ω ∂P := by
   have h := integral_mul_comp_eq_sum_integral_mul_of_sum (W := fun _ : Unit => W) (X := Y) hWY
-    (i := ()) hW hY (F := fun y => ∏ i, y i) (by fun_prop) (C := 1) (c := 1)
+    (i := ()) hW (F := fun y => ∏ i, y i) (by fun_prop) (C := 1) (c := 1)
     (fun y => by simpa using abs_prod_le_exp_sum Finset.univ y) (D := fun _ => 1) (d := fun _ => 1)
     (fun l y => by
       rw [fderiv_prod_apply_pi_single]

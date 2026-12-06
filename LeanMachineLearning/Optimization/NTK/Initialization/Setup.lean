@@ -129,19 +129,19 @@ lemma map_gaussianReadoutMeasure_coord (i : Fin n) :
 
 /-- Markov tail bound for the normalized squared readout energy. -/
 lemma prob_gaussianReadout_sum_sq_le
-    (n : ℕ) (hn : 0 < n) {δ : ℝ} (hδ : 0 < δ) :
+    (n : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     (Measure.pi fun _ : Fin n => gaussianReal 0 1).real {a | (n :
         ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2 ≤ δ⁻¹} ≥
       1 - δ :=
-  measureReal_pi_average_le_ge_one_sub (μ := gaussianReal 0 1) hn (g := fun a : ℝ => a ^ 2)
-    (by fun_prop) integrable_sq_gaussianReal (fun _ => sq_nonneg _) (inv_pos.2 hδ)
+  measureReal_pi_average_le_ge_one_sub (μ := gaussianReal 0 1) (g := fun a : ℝ => a ^ 2)
+    integrable_sq_gaussianReal (fun _ => sq_nonneg _) (inv_pos.2 hδ)
     (by rw [integral_sq_gaussianReal_zero_one, inv_mul_cancel₀ hδ.ne'])
 
 /-- **Empirical activation energy concentration.** If `φ(w ⬝ᵥ x_α)` is square integrable under the
 Gaussian row law and `∑_α E φ(w ⬝ᵥ x_α)² ≤ τ δ`, then the width-normalized activation energy
 `n⁻¹ ∑_i ∑_α φ(W_i ⬝ᵥ x_α)²` of the hidden weights is at most `τ` with probability `≥ 1 - δ`. -/
-lemma measureReal_gaussianInit_activationEnergy_le {n d m : ℕ} (hn : 0 < n) (φ : ℝ → ℝ)
-    (hφ : Measurable φ) (X : Fin m → Fin d → ℝ)
+lemma measureReal_gaussianInit_activationEnergy_le {n d m : ℕ} (φ : ℝ → ℝ)
+    (X : Fin m → Fin d → ℝ)
     (hL2 : ∀ α, MemLp (fun w : Fin d → ℝ => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d =>
         gaussianReal 0 1))
     {τ δ : ℝ} (hτ : 0 < τ)
@@ -150,10 +150,8 @@ lemma measureReal_gaussianInit_activationEnergy_le {n d m : ℕ} (hn : 0 < n) (�
     (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin d => gaussianReal 0 1).real {W | (n :
         ℝ)⁻¹ * ∑ i : Fin n, ∑ α : Fin m,
       φ (W i ⬝ᵥ X α) ^ 2 ≤ τ} ≥ 1 - δ :=
-  measureReal_pi_average_le_ge_one_sub (μ := (Measure.pi fun _ : Fin d => gaussianReal 0 1)) hn
+  measureReal_pi_average_le_ge_one_sub (μ := (Measure.pi fun _ : Fin d => gaussianReal 0 1))
     (g := fun w => ∑ α : Fin m, φ (w ⬝ᵥ X α) ^ 2)
-    (Finset.measurable_sum _ fun α _ =>
-      (hφ.comp (measurable_dotProduct_left (X α))).pow_const 2)
     (integrable_finsetSum _ fun α _ => (hL2 α).integrable_sq) (fun w => by positivity) hτ
     (by rwa [integral_finsetSum _ fun α _ => (hL2 α).integrable_sq])
 

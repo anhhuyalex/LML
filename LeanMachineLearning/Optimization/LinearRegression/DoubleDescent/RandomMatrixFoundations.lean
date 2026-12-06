@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianChiSqTails
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
 public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianAlgebra
@@ -86,70 +87,40 @@ theorem map_gaussianMatrix_mul_orthonormal {ρ ι κ : Type*} [Fintype ρ] [Fint
   funext W i k
   simp [Matrix.mul_apply, Matrix.mulVec, dotProduct, mul_comm]
 
-/-- Transposition of a `Fin`-indexed array of reals is measurable. -/
-theorem measurable_transpose_fin (p q : ℕ) :
-    Measurable (fun W : Fin p → Fin q → ℝ => fun k i => W i k) :=
-  Measurable.of_eval fun k => Measurable.of_eval fun i =>
-    (measurable_pi_apply k).comp (measurable_pi_apply i)
-
-/-- **Transposing a Gaussian matrix.** If `W` has i.i.d. standard normal entries, so does `Wᵀ`
-(through the pair-indexed vector of entries, `NTK.map_gaussianInit_pairIndex`). -/
-theorem map_gaussianMatrix_transpose (p q : ℕ) :
-    (Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin q => gaussianReal 0 1).map
-        (fun W : Fin p → Fin q → ℝ => fun k i => W i k) =
-      Measure.pi fun _ : Fin q => Measure.pi fun _ : Fin p => gaussianReal 0 1 := by
-  have h1 := map_gaussianInit_pairIndex p q
-  have h2 := map_gaussianInit_pairIndex q p
-  have hsw := Measure.pi_map_piCongrLeft (Equiv.prodComm (Fin p) (Fin q))
-    (β := fun _ : Fin q × Fin p => ℝ) (fun _ => gaussianReal 0 1)
-  have hcur : Measurable (fun f : Fin q × Fin p → ℝ => fun k i => f (k, i)) :=
-    Measurable.of_eval fun k => Measurable.of_eval fun i => measurable_pi_apply (k, i)
-  have hsw' : Measurable (fun f : Fin p × Fin q → ℝ => fun x : Fin q × Fin p => f x.swap) :=
-    Measurable.of_eval fun x => measurable_pi_apply x.swap
-  have hu : Measurable (fun W : Fin p → Fin q → ℝ => Function.uncurry W) := measurable_uncurry
-  have key : (fun W : Fin p → Fin q → ℝ => fun k i => W i k) =
-      (fun f : Fin q × Fin p → ℝ => fun k i => f (k, i)) ∘
-        (fun f : Fin p × Fin q → ℝ => fun x : Fin q × Fin p => f x.swap) ∘
-        (fun W : Fin p → Fin q → ℝ => Function.uncurry W) := by
-    funext W k i; rfl
-  rw [key, ← Measure.map_map hcur (hsw'.comp hu), ← Measure.map_map hsw' hu, h1]
-  have hmm : (fun f : Fin p × Fin q → ℝ => fun x : Fin q × Fin p => f x.swap) =
-      ⇑(MeasurableEquiv.piCongrLeft (fun _ : Fin q × Fin p => ℝ)
-        (Equiv.prodComm (Fin p) (Fin q))) := by
-    funext f x
-    simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply]
-  have hu' : Measurable (fun W : Fin q → Fin p → ℝ => Function.uncurry W) := measurable_uncurry
-  rw [hmm, hsw, ← h2, Measure.map_map hcur hu']
-  have : (fun f : Fin q × Fin p → ℝ => fun k i => f (k, i)) ∘
-      (fun W : Fin q → Fin p → ℝ => Function.uncurry W) = id := by
-    funext W k i; rfl
-  rw [this, Measure.map_id]
+/-- **Transposing a Gaussian matrix.** If `W` has i.i.d. standard normal entries, so does `Wᵀ`;
+this holds for any finite index types and is the Gaussian case of
+`MeasureTheory.measurePreserving_pi_pi_swap`. -/
+theorem map_gaussianMatrix_transpose (ι κ : Type*) [Fintype ι] [Fintype κ] :
+    (Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1).map
+        (fun W : ι → κ → ℝ => fun k i => W i k) =
+      Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 1 :=
+  (measurePreserving_pi_pi_swap fun (_ : ι) (_ : κ) => gaussianReal 0 1).map_eq
 
 /-- **Left orthogonal invariance of a Gaussian matrix.** If `W` has i.i.d. standard normal entries
 and `Uᵀ U = 1`, then `U W` again has i.i.d. standard normal entries. This is
 `map_gaussianMatrix_mul_orthonormal` for `Wᵀ Uᵀ`, conjugated by `map_gaussianMatrix_transpose`. -/
-theorem map_gaussianMatrix_orthogonal_mul {p q : ℕ} (U : Matrix (Fin p) (Fin p) ℝ)
-    (hU : Uᵀ * U = 1) :
-    (Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin q => gaussianReal 0 1).map
-        (fun W : Fin p → Fin q → ℝ => fun i k => (U * Matrix.of W) i k) =
-      Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin q => gaussianReal 0 1 := by
+theorem map_gaussianMatrix_orthogonal_mul {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
+    (U : Matrix ι ι ℝ) (hU : Uᵀ * U = 1) :
+    (Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1).map
+        (fun W : ι → κ → ℝ => fun i k => (U * Matrix.of W) i k) =
+      Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1 := by
   have hU' : (Uᵀ)ᵀ * Uᵀ = 1 := by rw [transpose_transpose]; exact mul_eq_one_comm.mp hU
-  have hR := map_gaussianMatrix_mul_orthonormal (ρ := Fin q) (ι := Fin p) Uᵀ hU'
-  have hT1 := map_gaussianMatrix_transpose p q
-  have hT2 := map_gaussianMatrix_transpose q p
-  have mT := measurable_transpose_fin
-  have mR : Measurable (fun W : Fin q → Fin p → ℝ => fun i k => (Matrix.of W * Uᵀ) i k) :=
+  have hR := map_gaussianMatrix_mul_orthonormal (ρ := κ) (ι := ι) Uᵀ hU'
+  have hT1 := map_gaussianMatrix_transpose ι κ
+  have hT2 := map_gaussianMatrix_transpose κ ι
+  have mT₁ : Measurable (fun W : ι → κ → ℝ => fun k i => W i k) := by fun_prop
+  have mT₂ : Measurable (fun W : κ → ι → ℝ => fun k i => W i k) := by fun_prop
+  have mR : Measurable (fun W : κ → ι → ℝ => fun i k => (Matrix.of W * Uᵀ) i k) :=
     Measurable.of_eval fun i => Measurable.of_eval fun k => by
       simp only [Matrix.mul_apply, Matrix.of_apply]
       exact Finset.measurable_sum _ fun l _ => by fun_prop
-  have key : (fun W : Fin p → Fin q → ℝ => fun i k => (U * Matrix.of W) i k) =
-      (fun W : Fin q → Fin p → ℝ => fun k i => W i k) ∘
-        (fun W : Fin q → Fin p → ℝ => fun i k => (Matrix.of W * Uᵀ) i k) ∘
-        (fun W : Fin p → Fin q → ℝ => fun k i => W i k) := by
+  have key : (fun W : ι → κ → ℝ => fun i k => (U * Matrix.of W) i k) =
+      (fun W : κ → ι → ℝ => fun k i => W i k) ∘
+        (fun W : κ → ι → ℝ => fun i k => (Matrix.of W * Uᵀ) i k) ∘
+        (fun W : ι → κ → ℝ => fun k i => W i k) := by
     funext W i k
     simp [Matrix.mul_apply, mul_comm]
-  rw [key, ← Measure.map_map (mT q p) (mR.comp (mT p q)), ← Measure.map_map mR (mT p q), hT1, hR,
-    hT2]
+  rw [key, ← Measure.map_map mT₂ (mR.comp mT₁), ← Measure.map_map mR mT₁, hT1, hR, hT2]
 
 /-- **Pulling back an event along right multiplication by an orthonormal frame.** If `W` is a
 `ρ × ι` Gaussian matrix and `Qᵀ Q = 1`, then the event `{W | W Q ∈ E}` has at most the probability
@@ -164,29 +135,33 @@ theorem measure_preimage_mul_orthonormal_le {ρ ι κ : Type*} [Fintype ρ] [Fin
   rw [← map_gaussianMatrix_mul_orthonormal (ρ := ρ) Q hQ]
   exact Measure.le_map_apply hfm.aemeasurable E
 
-/-- **Pulling back an event along transposition.** If `W` is a `p × q` Gaussian matrix, the event
-`{W | Wᵀ ∈ E}` has at most the probability of `E` under the `q × p` Gaussian law
-(`map_gaussianMatrix_transpose`). -/
-theorem measure_preimage_transpose_le (p q : ℕ) (E : Set (Fin q → Fin p → ℝ)) :
-    (Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin q => gaussianReal 0 1)
+/-- **Pulling back an event along transposition.** If `W` is a `ι × κ` matrix with i.i.d. entries
+of law `ν` (for instance Gaussian), the event `{W | Wᵀ ∈ E}` has at most the probability of `E`
+under the `κ × ι` law (`MeasureTheory.measurePreserving_pi_pi_swap`). Any σ-finite `ν` and finite
+index types work. -/
+theorem measure_preimage_transpose_le {ι κ : Type*} [Fintype ι] [Fintype κ] (ν : Measure ℝ)
+    [SigmaFinite ν] (E : Set (κ → ι → ℝ)) :
+    (Measure.pi fun _ : ι => Measure.pi fun _ : κ => ν)
         {W | (fun k i => W i k) ∈ E} ≤
-      (Measure.pi fun _ : Fin q => Measure.pi fun _ : Fin p => gaussianReal 0 1) E := by
-  have hfm := measurable_transpose_fin p q
-  rw [← map_gaussianMatrix_transpose p q]
+      (Measure.pi fun _ : κ => Measure.pi fun _ : ι => ν) E := by
+  rw [← (measurePreserving_pi_pi_swap fun (_ : ι) (_ : κ) => ν).map_eq]
+  have hfm : Measurable fun W : ι → κ → ℝ => fun k i => W i k := by fun_prop
   exact Measure.le_map_apply hfm.aemeasurable E
 
 /-- **Pulling back an event of a pair `(a, W)` along transposition of the second component.** For
-any measure `μ`, a `p × q` Gaussian matrix `W` independent of it, and any event `E` of
-pairs `(a, Wᵀ)`, `(μ ⊗ 𝒩^{p×q}) {(a, W) | (a, Wᵀ) ∈ E} ≤ (μ ⊗ 𝒩^{q×p}) E`. -/
+any measure `μ`, a `ι × κ` matrix `W` with i.i.d. entries of a σ-finite law `ν` independent of it
+(for instance Gaussian), and any event `E` of pairs `(a, Wᵀ)`,
+`(μ ⊗ ν^{ι×κ}) {(a, W) | (a, Wᵀ) ∈ E} ≤ (μ ⊗ ν^{κ×ι}) E`. -/
 theorem measure_prod_preimage_transpose_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    (p q : ℕ) (E : Set (α × (Fin q → Fin p → ℝ))) :
-    (μ.prod (Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin q => gaussianReal 0 1))
+    {ι κ : Type*} [Fintype ι] [Fintype κ] (ν : Measure ℝ) [SigmaFinite ν]
+    (E : Set (α × (κ → ι → ℝ))) :
+    (μ.prod (Measure.pi fun _ : ι => Measure.pi fun _ : κ => ν))
         {x | (x.1, fun k i => x.2 i k) ∈ E} ≤
-      (μ.prod (Measure.pi fun _ : Fin q => Measure.pi fun _ : Fin p => gaussianReal 0 1)) E := by
-  have hft := measurable_transpose_fin p q
-  have hmap := Measure.map_prod_map μ (Measure.pi fun _ : Fin p =>
-    Measure.pi fun _ : Fin q => gaussianReal 0 1) measurable_id hft
-  rw [Measure.map_id, map_gaussianMatrix_transpose p q] at hmap
+      (μ.prod (Measure.pi fun _ : κ => Measure.pi fun _ : ι => ν)) E := by
+  have hft : Measurable (fun W : ι → κ → ℝ => fun k i => W i k) := by fun_prop
+  have hmap := Measure.map_prod_map μ (Measure.pi fun _ : ι =>
+    Measure.pi fun _ : κ => ν) measurable_id hft
+  rw [Measure.map_id, (measurePreserving_pi_pi_swap fun (_ : ι) (_ : κ) => ν).map_eq] at hmap
   refine le_trans (Measure.le_map_apply (measurable_id.prodMap hft).aemeasurable E)
     (le_of_eq ?_)
   rw [← hmap]
@@ -380,7 +355,7 @@ theorem ae_isUnit_det_mul_transpose_gaussianMatrix {p q : ℕ} (hpq : p ≤ q) :
   rw [ae_iff]
   refine measure_mono_null (t := {S | (fun k i => S i k) ∈
     {W : Fin q → Fin p → ℝ | ¬ IsUnit ((Matrix.of W)ᵀ * Matrix.of W).det}}) (fun S hS => hS) ?_
-  refine le_antisymm ((measure_preimage_transpose_le p q _).trans ?_) zero_le
+  refine le_antisymm ((measure_preimage_transpose_le _ _).trans ?_) zero_le
   exact le_of_eq (ae_iff.1 (ae_isUnit_det_gram_gaussianMatrix p q hpq))
 
 /-- **Dual-vector formula for a `Fin`-indexed Gaussian matrix.** For `W` with `Wᵀ W` invertible,
@@ -428,7 +403,7 @@ theorem map_inv_gram_diag_gaussianMatrix {p q : ℕ} (hqp : q + 1 ≤ p) (j : Fi
   have hlam : ∀ᵐ W' ∂B, A.map (fun g => F (g, W')) =
       (stdGaussian (EuclideanSpace ℝ (Fin (p - q)))).map (fun x => (‖x‖ ^ 2)⁻¹) := by
     filter_upwards [ae_isUnit_det_gram_gaussianMatrix q p (Nat.le_of_succ_le hqp)] with W' hW'
-    have hP := Matrix.isOrthogonalProjection_gramProjector (Matrix.of W') hW'
+    have hP := Matrix.isOrthogonalProjection_gramProjector (Matrix.of W')
     have h1 : IsStarProjection (1 - Matrix.gramProjector (Matrix.of W')) := hP.one_sub
     have htr : ((p - q : ℕ) : ℝ) = (1 - Matrix.gramProjector (Matrix.of W')).trace := by
       rw [Matrix.trace_sub, Matrix.trace_one, Matrix.trace_gramProjector _ hW']

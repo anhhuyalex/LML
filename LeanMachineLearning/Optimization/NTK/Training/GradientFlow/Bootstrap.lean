@@ -287,7 +287,7 @@ theorem displacement_integral_bound
         funext fun t => by ring]
     rw [intervalIntegral.integral_const_mul]
     have hc : 0 < lambda_min / (m : ℝ) := by positivity
-    have hbound := integral_exp_neg_le (lambda_min / (m : ℝ)) T hc hT
+    have hbound := integral_exp_neg_le (lambda_min / (m : ℝ)) T hc
     have hcoeff_nn : 0 ≤ (m : ℝ)⁻¹ * M * r₀ := by positivity
     calc
       ((m : ℝ)⁻¹ * M * r₀) * ∫ t in (0:ℝ)..T, Real.exp (-(lambda_min / (m : ℝ)) * t) ≤

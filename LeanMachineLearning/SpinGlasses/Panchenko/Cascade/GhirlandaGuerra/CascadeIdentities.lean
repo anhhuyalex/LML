@@ -604,7 +604,7 @@ theorem integral_cascade_ibp (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
     filter_upwards [hWgood, hsumE] with ω ⟨h1, h2, h3⟩ hs
     rw [← hp1 ω, hH0]
     simp only [hGω, hgω, hΦ]
-    have hsb := summable_prod_div_mul (K := Fin n) h1 h3 (Φ := fun τ => (F fun l l' =>
+    have hsb := summable_prod_div_mul (K := Fin n) h3 (Φ := fun τ => (F fun l l' =>
       prefixOverlap (τ l) (τ l')).toReal) (M := C.toReal) fun τ => by
       have := hM τ
       rwa [hΦ] at this

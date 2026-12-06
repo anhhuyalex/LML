@@ -187,7 +187,7 @@ as series over `R → α` and `Option R → α` with the truncated Gibbs weights
 theorem integral_truncated_gibbs_replica_average_gaussian [DecidableEq α] [Fintype R]
     (x y : α → Ω → ℝ)
     (hxy : IsGaussianProcess (Sum.elim x y) P)
-    (hx : ∀ a, ∫ ω, x a ω ∂P = 0) (hy : ∀ a, ∫ ω, y a ω ∂P = 0)
+    (hx : ∀ a, ∫ ω, x a ω ∂P = 0)
     (C : α → α → ℝ) (hC : ∀ a b, C a b = ∫ ω, x a ω * y b ω ∂P) (G : α → ℝ)
     (hG : ∀ a, 0 < G a) (A : Finset α) (hA : A.Nonempty) (r₀ : R) (Φ : (R → α) → ℝ) :
     ∫ ω, ∑' σ : R → α, (∏ r, if σ r ∈ A then G (σ r) * Real.exp (y (σ r) ω) /
@@ -208,7 +208,7 @@ theorem integral_truncated_gibbs_replica_average_gaussian [DecidableEq α] [Fint
       funext s; cases s <;> rfl
     rwa [e] at h
   have h := integral_gibbs_replica_average_gaussian_option (R := R) (fun (b : A) ω => x b.1 ω)
-    (fun (b : A) ω => y b.1 ω) hxyA (fun b => hx b.1) (fun b => hy b.1) (fun b b' => C b.1 b'.1)
+    (fun (b : A) ω => y b.1 ω) hxyA (fun b => hx b.1) (fun b b' => C b.1 b'.1)
     (fun b b' => hC _ _) (fun b => Real.log (G b.1)) r₀ (fun σ => Φ fun r => (σ r).1)
   have hf : ∀ (ω : Ω) (b : A), Real.exp (y b.1 ω + Real.log (G b.1)) = G b.1 * Real.exp (y b.1 ω) :=
     fun ω b => by rw [Real.exp_add, Real.exp_log (hG _), mul_comm]
@@ -270,7 +270,7 @@ theorem integral_gibbs_replica_average_gaussian_countable [Countable α] [Nonemp
           ∑ b ∈ A m, G b * Real.exp (y b ω) else 0) *
         (Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
           Fintype.card R * C (τ (some r₀)) (τ none))) ∂P := fun m =>
-    integral_truncated_gibbs_replica_average_gaussian x y hxy hx hy C hC G hG (A m)
+    integral_truncated_gibbs_replica_average_gaussian x y hxy hx C hC G hG (A m)
       ⟨a₁, hA0 m⟩ r₀ Φ
   -- Gaussian facts
   have hxm : ∀ b, MemLp (x b) 2 P := fun b =>
@@ -415,8 +415,7 @@ theorem integral_gibbs_replica_average_gaussian_countable [Countable α] [Nonemp
       (hgpos ω) hs hA hAu hA0 (Ψ := fun τ => Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀))
         (τ (some r)) - Fintype.card R * C (τ (some r₀)) (τ none))) ?_
     have hB := summable_prod_pi (J := Option R) (f := fun _ a => G a * Real.exp (y a ω) /
-      (G a₁ * Real.exp (y a₁ ω))) (fun _ a => div_nonneg (hgpos ω a).le (hgpos ω a₁).le)
-      fun _ => hs.div_const _
+      (G a₁ * Real.exp (y a₁ ω))) fun _ => hs.div_const _
     refine (hB.mul_left K).of_nonneg_of_le (fun τ => mul_nonneg
       (Finset.prod_nonneg fun o _ => div_nonneg (hgpos ω _).le (hgpos ω a₁).le) (abs_nonneg _))
       fun τ => ?_

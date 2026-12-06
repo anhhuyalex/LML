@@ -217,16 +217,6 @@ theorem tendsto_standardNormalCDF_atBot : Tendsto standardNormalCDF atBot (nhds 
 @[simp] theorem gelu_zero : gelu 0 = 0 := by
   simp [gelu]
 
-/-- The first exact exponential formula for `tanh` displayed in Chapter 2. -/
-theorem tanh_eq_exp_div (x : ℝ) :
-    Real.tanh x = (Real.exp x - Real.exp (-x)) / (Real.exp x + Real.exp (-x)) :=
-  Real.tanh_eq x
-
-/-- The second exact exponential formula for `tanh` displayed in Chapter 2.
-
-Informal proof: start from `tanh_eq_exp_div`, multiply numerator and denominator by `exp x`, and
-use `exp x * exp x = exp (2*x)` and `exp (-x) * exp x = 1`.  See
-<https://en.wikipedia.org/wiki/Hyperbolic_functions#Exponential_definitions>. -/
 -- Clearing the inverse in a `tanh`-style quotient: for `a ≠ 0`, the quotient
 -- `(a - a⁻¹) / (a + a⁻¹)` equals the single-square form `(a * a - 1) / (a * a + 1)`.
 -- This is the algebraic core of `tanh_eq_exp_two_mul`, independent of `exp`.
@@ -240,6 +230,11 @@ private lemma div_sub_inv_eq (a : ℝ) (ha : a ≠ 0) :
 private lemma exp_two_mul (x : ℝ) : Real.exp (2 * x) = Real.exp x * Real.exp x := by
   rw [two_mul, Real.exp_add]
 
+/-- The second exact exponential formula for `tanh` displayed in Chapter 2.
+
+Informal proof: start from Mathlib's `Real.tanh_eq`, multiply numerator and denominator by
+`exp x`, and use `exp x * exp x = exp (2*x)` and `exp (-x) * exp x = 1`.  See
+<https://en.wikipedia.org/wiki/Hyperbolic_functions#Exponential_definitions>. -/
 theorem tanh_eq_exp_two_mul (x : ℝ) :
     Real.tanh x = (Real.exp (2 * x) - 1) / (Real.exp (2 * x) + 1) := by
   rw [Real.tanh_eq, Real.exp_neg, exp_two_mul,

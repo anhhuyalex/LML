@@ -50,18 +50,19 @@ section LinearOrderedCommRing
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
-/-- **Jensen for a probability vector:** `(∑ₐ wₐ fₐ)² ≤ ∑ₐ wₐ fₐ²` when `w ≥ 0` and `∑ w = 1`,
-in any linearly ordered commutative ring. -/
-theorem sq_sum_mul_le_sum_mul_sq {w f : α → R} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a = 1) :
+/-- **Jensen for a (sub-)probability vector:** `(∑ₐ wₐ fₐ)² ≤ ∑ₐ wₐ fₐ²` when `w ≥ 0` and
+`∑ w ≤ 1`, in any linearly ordered commutative ring. -/
+theorem sq_sum_mul_le_sum_mul_sq {w f : α → R} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a ≤ 1) :
     (∑ a, w a * f a) ^ 2 ≤ ∑ a, w a * f a ^ 2 := by
   have := Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul Finset.univ (r := fun a => w a * f a)
     (f := w) (g := fun a => w a * f a ^ 2) (fun i _ => hw i)
     (fun i _ => mul_nonneg (hw i) (sq_nonneg _)) (fun i _ => le_of_eq (by ring))
-  simpa [hw1] using this
+  have h0 : 0 ≤ ∑ a, w a * f a ^ 2 := Finset.sum_nonneg fun a _ => mul_nonneg (hw a) (sq_nonneg _)
+  exact this.trans (mul_le_of_le_one_left h0 hw1)
 
 /-- **Jensen for two independent replicas:** `(∑ₐ ∑ᵦ wₐ wᵦ fₐᵦ)² ≤ ∑ₐ ∑ᵦ wₐ wᵦ fₐᵦ²`, in any
 linearly ordered commutative ring. -/
-theorem sq_sum_sum_mul_le {w : α → R} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a = 1)
+theorem sq_sum_sum_mul_le {w : α → R} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a ≤ 1)
     (f : α → α → R) :
     (∑ a, ∑ b, w a * w b * f a b) ^ 2 ≤ ∑ a, ∑ b, w a * w b * f a b ^ 2 := by
   have hd : ∀ g : α → α → R, ∑ a, ∑ b, w a * w b * g a b = ∑ a, w a * ∑ b, w b * g a b :=

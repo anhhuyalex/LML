@@ -60,9 +60,9 @@ theorem sk_coupled_limit_not_differentiableAt (β h q qhat : ℝ) (hh : h ≠ 0)
     ¬ DifferentiableAt ℝ ψ 0 := by
   obtain ⟨δ', hδ', hsep⟩ := sk_coupled_derivative_separation β h q qhat hh hfix hqhat hAT
   refine not_differentiableAt_of_convexOn_tendsto_of_derivative_gap (c := δ' / 2) hr
-    (by positivity) (fun N => (convexOn_skCoupledFreeEnergy (N + 1) β h).subset (subset_univ _)
-      (convex_Ioo _ _))
-    (fun N x _ => hasDerivAt_skCoupledFreeEnergy (N + 1) β h x) hlim ?_
+    (by positivity) (.of_forall fun N => (convexOn_skCoupledFreeEnergy (N + 1) β h).subset
+      (subset_univ _) (convex_Ioo _ _))
+    (.of_forall fun N x _ => hasDerivAt_skCoupledFreeEnergy (N + 1) β h x) hlim ?_
   intro lam hlam
   obtain ⟨N₀, hN₀⟩ := hsep lam hlam.1
   filter_upwards [eventually_ge_atTop N₀] with N hN
@@ -135,13 +135,13 @@ theorem sk_coupled_subsequential_limit_not_differentiableAt (β h q qhat : ℝ) 
       ¬ DifferentiableAt ℝ ψ 0 := by
   obtain ⟨φ, hφ, ψ, hψ⟩ := exists_subseq_tendsto_of_lipschitz
     (fun N => skCoupledFreeEnergy (N + 1) β h) (fun N => lipschitzWith_skCoupledFreeEnergy _ β h)
-    (fun N => skCoupledFreeEnergy_zero _ β h) r
+    (fun N => (abs_eq_zero.2 (skCoupledFreeEnergy_zero _ β h)).le) r
   refine ⟨φ, hφ, ψ, hψ, ?_⟩
   obtain ⟨δ', hδ', hsep⟩ := sk_coupled_derivative_separation β h q qhat hh hfix hqhat hAT
   refine not_differentiableAt_of_convexOn_tendsto_of_derivative_gap (c := δ' / 2) hr
-    (by positivity) (fun N => (convexOn_skCoupledFreeEnergy (φ N + 1) β h).subset (subset_univ _)
-      (convex_Ioo _ _))
-    (fun N x _ => hasDerivAt_skCoupledFreeEnergy (φ N + 1) β h x)
+    (by positivity) (.of_forall fun N => (convexOn_skCoupledFreeEnergy (φ N + 1) β h).subset
+      (subset_univ _) (convex_Ioo _ _))
+    (.of_forall fun N x _ => hasDerivAt_skCoupledFreeEnergy (φ N + 1) β h x)
     (fun lam hlam => hψ lam ⟨hlam.1.le, hlam.2.le⟩) ?_
   intro lam hlam
   obtain ⟨N₀, hN₀⟩ := hsep lam hlam.1

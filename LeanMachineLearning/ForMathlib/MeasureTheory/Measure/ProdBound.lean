@@ -18,8 +18,9 @@ Two small tools for conditioning arguments on a product `μ ⊗ ν` of probabili
   measurable event `s` has measure at most `c`, then `(μ ⊗ ν) s ≤ c`;
 * `MeasureTheory.measureReal_prod_compl_le`: the complement of a rectangle `s ×ˢ t` has
   `(μ ⊗ ν)`-probability at most `μ sᶜ + ν tᶜ`;
-* `MeasureTheory.measure_prod_swap_le`: swapping the two factors of a product only decreases the
-  measure of an event pulled back along `Prod.swap`;
+* `MeasureTheory.measure_prod_preimage_swap`: swapping the two factors of a product does not change
+  the measure of any event pulled back along `Prod.swap` (`measure_prod_swap_le` is the inequality
+  form);
 * `MeasureTheory.lintegral_min_one_ofReal_le`: a truncated integrand `min 1 (ofReal (f x))` that
   is at most `c` off an event `E` has integral at most `μ E + ofReal c`. This turns the integrated
   Chebyshev bounds of `NTK/Initialization/GaussianConditioning.lean` into probability bounds.
@@ -79,13 +80,20 @@ theorem measureReal_prod_compl_le {α β : Type*} [MeasurableSpace α] [Measurab
   refine (measureReal_union_le _ _).trans_eq ?_
   simp only [measureReal_prod_prod, probReal_univ, mul_one, one_mul]
 
-/-- **Swapping the factors of a product measure.** -/
+/-- **Swapping the factors of a product measure** preserves the measure of every event, measurable
+or not, since `Prod.swap` is a measurable equivalence. -/
+theorem measure_prod_preimage_swap {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) [SFinite μ] (ν : Measure β) [SFinite ν] (E : Set (β × α)) :
+    (μ.prod ν) {x | x.swap ∈ E} = (ν.prod μ) E := by
+  rw [← Measure.prod_swap (μ := μ) (ν := ν)]
+  exact ((MeasurableEquiv.prodComm (α := α) (β := β)).map_apply E).symm
+
+/-- **Swapping the factors of a product measure** (inequality form of
+`measure_prod_preimage_swap`). -/
 theorem measure_prod_swap_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     (μ : Measure α) [SFinite μ] (ν : Measure β) [SFinite ν] (E : Set (β × α)) :
-    (μ.prod ν) {x | x.swap ∈ E} ≤ (ν.prod μ) E := by
-  calc (μ.prod ν) (Prod.swap ⁻¹' E) ≤ ((μ.prod ν).map Prod.swap) E :=
-        Measure.le_map_apply measurable_swap.aemeasurable E
-    _ = (ν.prod μ) E := by rw [Measure.prod_swap]
+    (μ.prod ν) {x | x.swap ∈ E} ≤ (ν.prod μ) E :=
+  (measure_prod_preimage_swap μ ν E).le
 
 end MeasureTheory
 

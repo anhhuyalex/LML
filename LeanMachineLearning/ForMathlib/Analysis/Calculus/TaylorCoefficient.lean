@@ -22,7 +22,7 @@ open Finset Set
 The coefficients may be bounded separately, so vanishing terms can be assigned bound zero. -/
 theorem norm_sub_taylor_coefficient_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : ℝ → E} {s a : ℕ} (ha : a ≤ s)
-    (hc : ContDiffOn ℝ (s + 1) f (Set.Icc 0 1)) (C : ℕ → ℝ) {M : ℝ} (hM : 0 ≤ M)
+    (hc : ContDiffOn ℝ (s + 1) f (Set.Icc 0 1)) (C : ℕ → ℝ) {M : ℝ}
     (hterm : ∀ k ∈ range (s + 1), k ≠ a →
       ‖(k.factorial : ℝ)⁻¹ • iteratedDerivWithin k f (Set.Icc 0 1) 0‖ ≤ C k)
     (hder : ∀ u ∈ Set.Icc (0 : ℝ) 1, ‖iteratedDerivWithin (s + 1) f (Set.Icc 0 1) u‖ ≤ M) :
@@ -45,6 +45,7 @@ theorem norm_sub_taylor_coefficient_le {E : Type*} [NormedAddCommGroup E] [Norme
     have hb := taylor_mean_remainder_bound (f := f) (n := s) zero_le_one hc
       (show (1 : ℝ) ∈ Set.Icc 0 1 from ⟨zero_le_one, le_rfl⟩) hder
     simp only [sub_zero, one_pow, mul_one] at hb
+    have hM : 0 ≤ M := (norm_nonneg _).trans (hder 0 ⟨le_rfl, zero_le_one⟩)
     exact hb.trans (div_le_self hM
       (by exact_mod_cast Nat.one_le_iff_ne_zero.2 (Nat.factorial_ne_zero s)))
   calc

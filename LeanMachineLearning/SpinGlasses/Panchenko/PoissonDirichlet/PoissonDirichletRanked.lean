@@ -115,7 +115,7 @@ theorem exists_equiv_poissonDirichletWeight_sum_dirac
       (Measure.sum fun b : α => Measure.dirac (u b)) = u a / ∑' b, u b := by
   obtain ⟨e, hmass⟩ := exists_equiv_nthLargestAtom_sum_dirac u hu hpos hs
   refine ⟨e, fun a => ?_⟩
-  have htotal := tsum_nthLargestAtom_sum_dirac u hu hpos hs
+  have htotal := tsum_nthLargestAtom_sum_dirac u (fun b => (hpos b).le) hs
   change (nthLargestAtom (e a) (Measure.sum fun b : α => Measure.dirac (u b)) /
     ∑' k, nthLargestAtom k (Measure.sum fun b : α => Measure.dirac (u b))).toReal = _
   rw [hmass, htotal]

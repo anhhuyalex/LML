@@ -332,7 +332,7 @@ theorem single_coeff_facts {β : ℝ} (hβ4 : 4 * β ^ 2 < 1) (h q : ℝ)
     exact (le_of_eq (integral_tanh_pow_mul_z_sqrt_eq β q h 4)).trans this
   have hd : |q - qh| ≤ 1 := abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix
   have hden : 3 / 4 ≤ 1 - β ^ 2 * (1 - 4 * q + 3 * qh) :=
-    three_quarters_le_one_sub_beta_sq_mul hβ4 hq hqh
+    three_quarters_le_one_sub_sq_mul (by linarith) (by linarith)
   have hpair := one_sub_mul_div_bounds (sq_nonneg β)
     (show β ^ 2 ≤ (1 / 4 : ℝ) by linarith) hα (by norm_num : (1 / 4 : ℝ) < 1)
   norm_num only at hpair

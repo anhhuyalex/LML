@@ -432,7 +432,7 @@ theorem skReplicaCollapse_objective_eq_and_row_eq_of_maximal (β h : ℝ) (hβ :
     rw [show x = x / 2 + x / 2 by ring, Real.exp_add]
     simp only [add_halves]
     exact Real.sqrt_mul_self (Real.exp_pos _).le
-  have hcs := sum_cosh_sinh_sum_le_sqrt_mul_sqrt w hw A₁ A₂ (β * G a b)
+  have hcs := sum_cosh_sinh_sum_le_sqrt_mul_sqrt w (fun s => (hw s).le) A₁ A₂ (β * G a b)
   rw [← hG, ← hG', ← hG'', hsqrt, hsqrt, ← Real.exp_add] at hcs
   have hlin : A ≤ (A' + A'') / 2 := by
     have := Real.exp_le_exp.1 hcs

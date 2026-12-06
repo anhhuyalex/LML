@@ -229,15 +229,15 @@ private theorem integrable_sub_pow_of_integrable_norm_sq_pow {E : Type*} [Normed
   simpa only [norm_pow] using h
 
 /-- **Functions of quadratic growth have all moments under `Ḡ`.** For rows `η i` in a
-finite-dimensional space of dimension `≥ 1`, `β > 0`, `N > 0`, a continuous `g` with
+finite-dimensional space of dimension `≥ 1`, `β > 0`, `N > 0`, a measurable `g` with
 `|g z| ≤ c₀ (1 + ‖z‖²)` and any `a`, every power `(g - a)^n` is `Ḡ`-integrable. -/
 theorem integrable_sub_pow_hopfieldSmoothedGibbs {ι E : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] [Nontrivial E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
-    (h : ι → ℝ) {g : E → ℝ} (hgc : Continuous g) {c₀ : ℝ}
+    (h : ι → ℝ) {g : E → ℝ} (hgm : Measurable g) {c₀ : ℝ}
     (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) (a : ℝ) (n : ℕ) :
     Integrable (fun z => (g z - a) ^ n) (hopfieldSmoothedGibbs β h η) :=
-  integrable_sub_pow_of_integrable_norm_sq_pow hgc.aestronglyMeasurable (ae_of_all _ hg) a
+  integrable_sub_pow_of_integrable_norm_sq_pow hgm.aestronglyMeasurable (ae_of_all _ hg) a
     (integral_norm_pow_hopfieldSmoothedGibbs_le η hβ hN h n).1
 
 /-- **Crude moments from norm moments.** For random probability measures `ν ω` on a normed group,
@@ -296,7 +296,7 @@ private theorem div_pow_le_four_pow {j N : ℕ} (hN : 0 < N) (hj : j ≤ N) :
   linarith
 
 /-- **Crude moments of a function of quadratic growth (the bound behind (4.146) in
-Proposition 4.5.10).** For the pivot pattern array, `M ≤ N`, `β ≥ 1`, a continuous `g` with
+Proposition 4.5.10).** For the pivot pattern array, `M ≤ N`, `β ≥ 1`, a measurable `g` with
 `|g z| ≤ c₀ (1 + ‖z‖²)`, any `a` and `j ≤ N`, `E ⟨(g - a)^(4j)⟩⁻ ≤ (1536 (c₀ + |a|))^(4j)`, and the
 disorder average is integrable. -/
 theorem integral_integral_sub_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [Fintype ι]
@@ -305,7 +305,7 @@ theorem integral_integral_sub_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [F
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
-    {g : EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g) {c₀ : ℝ}
+    {g : EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g) {c₀ : ℝ}
     (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) (a : ℝ) {j : ℕ} (hj : j ≤ Fintype.card ι) :
     Integrable (fun ω => ∫ z, (g z - a) ^ (4 * j) ∂hopfieldSmoothedGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) P ∧
@@ -322,7 +322,7 @@ theorem integral_integral_sub_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [F
   obtain ⟨hzI, hz, -⟩ := integral_integral_norm_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw
     hM hβ h (4 * j)
   refine integral_integral_sub_pow_le_of_integral_integral_norm_pow_le _ hg a hj0
-    (fun ω => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ0 hN h hgc hg a _)
+    (fun ω => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ0 hN h hgm hg a _)
     (fun ω => (integral_norm_pow_hopfieldSmoothedGibbs_le _ hβ0 hN h _).1) hzI (hz.trans ?_)
   have h1 := div_pow_le_four_pow hN hj
   have h2 : (0 : ℝ) ≤ 96 ^ (4 * j) * (1 + 4 ^ (4 * j)) := by positivity
@@ -344,21 +344,21 @@ theorem integral_norm_pow_prod_hopfieldSmoothedGibbs_le {ι E : Type*} [Fintype 
   obtain ⟨hI, hle⟩ := integral_norm_pow_prod_le (2 * k) hi hi
   exact ⟨hI, hle.trans_eq (two_mul _).symm⟩
 
-/-- **Functions of quadratic growth have all moments under `Ḡ ⊗ Ḡ`.** For a continuous `g` on
+/-- **Functions of quadratic growth have all moments under `Ḡ ⊗ Ḡ`.** For a measurable `g` on
 `E × E` with `|g p| ≤ c₀ (1 + ‖p‖²)` (sup norm) and any `a`, every power `(g - a)^n` is
 `Ḡ ⊗ Ḡ`-integrable. -/
 theorem integrable_sub_pow_prod_hopfieldSmoothedGibbs {ι E : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] [Nontrivial E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
-    (h : ι → ℝ) {g : E × E → ℝ} (hgc : Continuous g) {c₀ : ℝ}
+    (h : ι → ℝ) {g : E × E → ℝ} (hgm : Measurable g) {c₀ : ℝ}
     (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) (a : ℝ) (n : ℕ) :
     Integrable (fun p => (g p - a) ^ n)
       ((hopfieldSmoothedGibbs β h η).prod (hopfieldSmoothedGibbs β h η)) :=
-  integrable_sub_pow_of_integrable_norm_sq_pow hgc.aestronglyMeasurable (ae_of_all _ hg) a
+  integrable_sub_pow_of_integrable_norm_sq_pow hgm.aestronglyMeasurable (ae_of_all _ hg) a
     (integral_norm_pow_prod_hopfieldSmoothedGibbs_le η hβ hN h n).1
 
 /-- **Crude moments under `Ḡ ⊗ Ḡ` (the bound behind the two-replica (4.146) for (4.156)).** For the
-pivot pattern array, `M ≤ N`, `β ≥ 1`, a continuous `g` on pairs with `|g p| ≤ c₀ (1 + ‖p‖²)`, any
+pivot pattern array, `M ≤ N`, `β ≥ 1`, a measurable `g` on pairs with `|g p| ≤ c₀ (1 + ‖p‖²)`, any
 `a` and `j ≤ N`, `E ⟨(g - a)^(4j)⟩_{Ḡ⊗Ḡ} ≤ (1536 (c₀ + |a|))^(4j)`, and the disorder average is
 integrable. -/
 theorem integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [Fintype ι]
@@ -367,7 +367,7 @@ theorem integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le {Ω ι κ : Type
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
-    {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g) {c₀ : ℝ}
+    {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g) {c₀ : ℝ}
     (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) (a : ℝ) {j : ℕ} (hj : j ≤ Fintype.card ι) :
     Integrable (fun ω => ∫ p, (g p - a) ^ (4 * j) ∂(hopfieldSmoothedGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
@@ -391,7 +391,7 @@ theorem integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le {Ω ι κ : Type
     hM hβ h (4 * j)
   refine integral_integral_sub_pow_le_of_integral_integral_norm_pow_le
     (fun ω => (G fun p => ζ p ω).prod (G fun p => ζ p ω)) hg a hj0
-    (fun ω => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ0 hN h hgc hg a _)
+    (fun ω => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ0 hN h hgm hg a _)
     (fun ω => (integral_norm_pow_prod_hopfieldSmoothedGibbs_le _ hβ0 hN h _).1)
     (hint fun b => ∫ p, ‖p‖ ^ (2 * (4 * j)) ∂(G b).prod (G b)) ?_
   calc ∫ ω, ∫ p, ‖p‖ ^ (2 * (4 * j)) ∂(G fun p => ζ p ω).prod (G fun p => ζ p ω) ∂P

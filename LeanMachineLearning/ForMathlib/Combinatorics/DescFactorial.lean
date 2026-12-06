@@ -21,9 +21,10 @@ The number of injective `p`-tuples in `Fin N` is the falling factorial `N.descFa
 all tuples:
 
 * `Nat.pow_le_pow_mul_descFactorial`: `n ^ p ≤ p ^ p * n.descFactorial p` for `p ≤ n`.
-* `Fin.descFactorial_mul_le_sum`: a nonnegative function of `p`-tuples (valued in any ordered
-  semiring) that is invariant under relabelling `Fin N` satisfies
-  `N.descFactorial p * T u ≤ ∑ T` for an injective tuple `u`.
+* `Fintype.descFactorial_mul_le_sum`: a nonnegative function of `ι`-tuples of sites in a finite
+  type `α` (valued in any ordered semiring) that is invariant under relabelling the sites satisfies
+  `(card α).descFactorial (card ι) * T u ≤ ∑ T` for an injective tuple `u`;
+  `Fin.descFactorial_mul_le_sum` is the case `ι = Fin p`, `α = Fin N`.
 -/
 
 @[expose] public section
@@ -51,29 +52,43 @@ theorem pow_le_pow_mul_descFactorial {n p : ℕ} (h : p ≤ n) :
 
 end Nat
 
-namespace Fin
+namespace Fintype
 
-/-- A nonnegative function of `p`-tuples of sites that is invariant under relabelling the sites
-satisfies `n^{\underline p} T(u) ≤ ∑ T` for an injective tuple `u`: the falling factorial counts the
-injective tuples, and all of them carry the same value. Valid with values in any ordered
-semiring. -/
-theorem descFactorial_mul_le_sum {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
-    {N p : ℕ} {T : (Fin p → Fin N) → R} (hT0 : ∀ u, 0 ≤ T u)
-    (hT : ∀ (π : Equiv.Perm (Fin N)) u, T (π ∘ u) = T u) {u : Fin p → Fin N}
-    (hu : Function.Injective u) : (N.descFactorial p : R) * T u ≤ ∑ u', T u' := by
-  have hconst : ∀ e : Fin p ↪ Fin N, T e = T u := fun e => by
+/-- A nonnegative function of `ι`-tuples of sites in `α` that is invariant under relabelling the
+sites satisfies `|α|^{\underline{|ι|}} T(u) ≤ ∑ T` for an injective tuple `u`: the falling
+factorial counts the injective tuples, and all of them carry the same value. Valid for any finite
+index and site types, with values in any ordered semiring. -/
+theorem descFactorial_mul_le_sum {ι α R : Type*} [Fintype ι] [Fintype α] [DecidableEq ι]
+    [Semiring R] [PartialOrder R] [IsOrderedRing R] {T : (ι → α) → R}
+    (hT0 : ∀ u, 0 ≤ T u) (hT : ∀ (π : Equiv.Perm α) u, T (π ∘ u) = T u) {u : ι → α}
+    (hu : Function.Injective u) :
+    ((card α).descFactorial (card ι) : R) * T u ≤ ∑ u', T u' := by
+  classical
+  have hconst : ∀ e : ι ↪ α, T e = T u := fun e => by
     obtain ⟨π, hπ⟩ := Equiv.Perm.exists_extending_pair u e hu e.injective
     rw [← hT π u]
     exact congrArg T (funext fun a => (hπ a).symm)
-  have h1 : ∑ e : Fin p ↪ Fin N, T e = (N.descFactorial p : R) * T u := by
+  have h1 : ∑ e : ι ↪ α, T e = ((card α).descFactorial (card ι) : R) * T u := by
     rw [Finset.sum_congr rfl fun e _ => hconst e, Finset.sum_const, Finset.card_univ,
       Fintype.card_embedding_eq]
     simp [nsmul_eq_mul]
   rw [← h1]
-  calc ∑ e : Fin p ↪ Fin N, T e
-      = ∑ u' ∈ Finset.univ.image (fun e : Fin p ↪ Fin N => (e : Fin p → Fin N)), T u' :=
+  calc ∑ e : ι ↪ α, T e
+      = ∑ u' ∈ Finset.univ.image (fun e : ι ↪ α => (e : ι → α)), T u' :=
         (Finset.sum_image fun a _ b _ h => DFunLike.coe_injective h).symm
     _ ≤ ∑ u', T u' :=
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun u _ _ => hT0 u
+
+end Fintype
+
+namespace Fin
+
+/-- `Fintype.descFactorial_mul_le_sum` for `p`-tuples of sites in `Fin N`:
+`N^{\underline p} T(u) ≤ ∑ T` for an injective tuple `u`. -/
+theorem descFactorial_mul_le_sum {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+    {N p : ℕ} {T : (Fin p → Fin N) → R} (hT0 : ∀ u, 0 ≤ T u)
+    (hT : ∀ (π : Equiv.Perm (Fin N)) u, T (π ∘ u) = T u) {u : Fin p → Fin N}
+    (hu : Function.Injective u) : (N.descFactorial p : R) * T u ≤ ∑ u', T u' := by
+  simpa using Fintype.descFactorial_mul_le_sum hT0 hT hu
 
 end Fin

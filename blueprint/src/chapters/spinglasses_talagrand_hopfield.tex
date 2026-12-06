@@ -695,8 +695,7 @@ $c^{-d}=a^{d/2}$, $c^{-2}=a$.
   \lean{SpinGlasses.neg_hamiltonian_sub_eq_exponent,
         SpinGlasses.neg_hopfieldHamiltonian_eq_magnetization,
         SpinGlasses.hopfield_gibbs_conv_gaussian_eq_withDensity,
-        SpinGlasses.integrable_exp_and_sum_exp_eq_integral,
-        SpinGlasses.sum_exp_sq_add_eq_sqrt_mul_integral_exp_of_convolution}
+        SpinGlasses.integrable_exp_and_sum_exp_eq_integral}
   \leanok
   \uses{lem:sg-tal:hop-atoms-conv, lem:sg-tal:hop-scaled-gaussian, lem:sg-tal:hop-gaussian-identity}
 \talsource{Section~4.2, (4.31)--(4.34), Lemma~4.2.1}
@@ -719,7 +718,7 @@ Step 3 (completing the square). With $a=\beta N$ and $a\langle z,m(\sigma)\rangl
 \]
 Step 4 (the sum over spins). The partition function of non-interacting spins in the fields $Y_i=\beta\langle\eta_i,z\rangle+h_i$ is $2^N\prod_i\cosh Y_i$, and
 $\prod_i\cosh Y_i=e^{\sum_i\log\cosh Y_i}$.
-Step 5 (total mass and one-pattern check). The total mass of the convolution is $\sum_\sigma w(\sigma)$ (the Gaussian has mass one), and that of the density is its integral, which gives the integrability of $e^\psi$ and the formula for $Z$. Specializing $Z$ to $E=\mathbb R$, $\eta_i=1$, $h_i=h$ gives (4.29).
+Step 5 (total mass and one-pattern check). The total mass of the convolution is $\sum_\sigma w(\sigma)$ (the Gaussian has mass one), and that of the density is its integral, which gives the integrability of $e^\psi$ and the formula for $Z$. Specializing $Z$ to $E=\mathbb R$, $\eta_i=1$, $h_i=h$ gives (4.29) (in Lean, (4.29) is proved directly as \texttt{sum\_exp\_sq\_add\_eq\_sqrt\_mul\_integral\_exp}, so no separate specialization is kept).
 \end{proof}
 
 \begin{remark}[Comparison with the book: Section~4.2, (4.31)--(4.34)]\label{rem:sg-tal:hop-hs-comparison}
@@ -977,7 +976,7 @@ The book writes $\kappa=\beta(1-\beta)^2$, but $D^2\psi\le-\beta(1-\beta)^2N\|v\
         Real.twentyFive_pow_le_exp,
         Real.two_mul_exp_one_mul_div_sq_le_exp}
   \leanok
-For $0<j$, $\binom nj\le(en/j)^j$; if moreover $en/j\le e^{l}$ and $jl\le A$ then $\binom nj\le e^A$. Further $25\le e^4$, so $25^M\le e^{4M}$, and for $0<a\le1$ and $l=4(1+\log\frac1a)$ one has $2el/a^2\le e^{l}$.
+For every $j$, $\binom nj\le(en/j)^j$ (at $j=0$ both sides are $1$ under Lean's convention $x/0=0$, so no hypothesis $0<j$ is needed); if moreover $en/j\le e^{l}$ and $jl\le A$ then $\binom nj\le e^A$. Further $25\le e^4$, so $25^M\le e^{4M}$, and for $0<a\le1$ and $l=4(1+\log\frac1a)$ one has $2el/a^2\le e^{l}$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -1131,7 +1130,7 @@ Let $m_2>0$ solve $m_2=\tanh(2m_2)$ and $\beta_0=\max(2,64/m_2^2)$. Take $a^2=1/
   \leanok
   \uses{thm:sg-tal:hop-local-concave, thm:sg-tal:hop-concave-beta-lt-one}
 \talsource{Section~4.5, (4.125), (4.128)--(4.129), and Exercise~4.1.3}
-In any real inner product space $E$, if $z\mapsto g(z)+\kappa\|z\|^2$ is concave on a convex measurable set $C$, then $-g$ satisfies the midpoint gap $\kappa\|(x-y)/2\|^2\le(-g(x)-g(y))/2+g((x+y)/2)$ and the measure $(\mu_0|_C).\mathrm{tilted}(g)$ satisfies Maurey's $2k$-moment bound for Lipschitz observables. Adding $t\|Tz\|^2+\langle u,z\rangle$ for a linear contraction $T$ and $0\le t\le\delta$ preserves concavity with margin $\kappa-\delta$. Consequently:
+In any real inner product space $E$, if $z\mapsto g(z)+\kappa\|z\|^2$ is concave on a convex measurable set $C$, then $-g$ satisfies the midpoint gap $\kappa\|(x-y)/2\|^2\le(-g(x)-g(y))/2+g((x+y)/2)$ and the measure $(\mu_0|_C).\mathrm{tilted}(g)$ satisfies Maurey's $2k$-moment bound for Lipschitz observables. Adding $t\|Tz\|^2+\langle u,z\rangle$ for a linear contraction $T$ and $0\le t\le\delta$ preserves concavity with margin $\kappa-\delta$ (in Lean, for the deterministic step, any $t\le\delta$ with $\delta\ge0$, so $t$ may be negative). Consequently:
 \begin{enumerate}
 \item For $\beta>1$, Theorem~\ref{thm:sg-tal:hop-local-concave} restricts via $1+\log\beta\le2\sqrt\beta$ to the Section~4.5 ball $B=\bar B(me_{k_0},m/(L\sqrt\beta))$ of (4.125). Outside probability $K\exp(-N/K)$ ($N>0$), for every $0\le t\le\kappa'/2$, every $u\in\mathbb R^M$ and every $A$-Lipschitz $f$ on $B$, the tilted law $(\mathrm{vol}|_B).\mathrm{tilted}(\psi+tNU_{1,1}+\langle u,\cdot\rangle)$ satisfies $\int(f-\int f)^{2k}\le4(16kA^2/(\kappa' N))^k$. The ball $\bar B(me_{k_0},r)$ lies in $\bar B(0,|m|+r)$, and on it (when $|m|,r\le1$) $U_{1,1}(z)=\sum_{k\ne k_0}z_k^2$ is $4$-Lipschitz.
 \item For $0<\beta<1$ (Exercise~4.1.3) and $M\le(1-\beta)^2N/819200$ ($N>0$), outside probability $K\exp(-N/K)$, for every $0\le t\le\beta(1-\beta)^2/4$, $u\in\mathbb R^M$, and $A$-Lipschitz $f$ on $\mathbb R^M$, $\exp(\psi+tNU_{1,1}+\langle u,\cdot\rangle)$ is integrable and $\mathrm{vol}.\mathrm{tilted}(\psi+tNU_{1,1}+\langle u,\cdot\rangle)$ satisfies $\int(f-\int f)^{2k}\le4(8kA^2/(\frac14\beta(1-\beta)^2 N))^k$.
@@ -1230,7 +1229,7 @@ The image of a tilted counting measure is $(\sum_b e^{f(b)})^{-1}\sum_a e^{f(a)}
         ProbabilityTheory.measureReal_le_five_halves_mul_measureReal_conv_scaled_stdGaussian}
   \leanok
 \talsource{Section~4.3, (4.55)--(4.57)}
-Let $\gamma$ be the Gaussian of variance $1/a$ on a real inner product space $E$ of finite dimension $d\ge1$.
+Let $\gamma$ be the Gaussian of variance $1/a$ on a real inner product space $E$ of finite dimension $d$ (the book takes $d\ge1$; in Lean $d=0$ is allowed, the ball in (2) and (4) being then the whole space).
 (1) For $\rho\ge0$, $\gamma\{\|z\|\ge\rho\}\le2^{d/2}e^{-a\rho^2/4}$.
 (2) $\gamma(\bar B(0,2\sqrt{d/a}))\ge2/5$.
 (3) For measures $\mu,\nu$ and sets with $A+B\subseteq C$, $\mu(A)\nu(B)\le(\mu*\nu)(C)$; no measurability is needed.
@@ -1506,7 +1505,7 @@ Let $d\ge0$, $c\in\mathbb R$ and $f_c(a)=\min(d,(a^2-c)^2)$.
 \item $|\min(d,x^2)-\min(d,y^2)|\le2\sqrt d\,|x-y|$ and $|f_c(a)-f_c(b)|\le2\sqrt d\,|a-b|(|a|+|b|)$.
 \item For $a,b\in\mathbb R^\iota$ ($\iota$ finite), $\bigl|\sum_if_c(a_i)-\sum_if_c(b_i)\bigr|\le2\sqrt d\,\|a-b\|\,(\|a\|+\|b\|)$ (Euclidean norms).
 \item (Gram form of (4.87).) If vectors $\eta_i$ in a real inner product space satisfy $\sum_i\langle\eta_i,w\rangle^2\le\Lambda\|w\|^2$ for all $w$, then $\bigl|\sum_if_c(\langle\eta_i,z_1\rangle)-\sum_if_c(\langle\eta_i,z_2\rangle)\bigr|\le2\sqrt d\,\Lambda\,\|z_1-z_2\|(\|z_1\|+\|z_2\|)$.
-\item (Expectation form, (4.86).) If $Y$ is a random vector with $\langle Y,w\rangle\in L^2$ and $\mathbb E\langle Y,w\rangle^2\le q\|w\|^2$ for all $w$, then $|\mathbb Ef_c(\langle Y,z_1\rangle)-\mathbb Ef_c(\langle Y,z_2\rangle)|\le2\sqrt d\,q\,\|z_1-z_2\|(\|z_1\|+\|z_2\|)$.
+\item (Expectation form, (4.86).) If $Y$ is a random vector with $\langle Y,w\rangle\in L^2$ and $\mathbb E\langle Y,w\rangle^2\le q\|w\|^2$ for all $w$, then $|\mathbb Ef_c(\langle Y,z_1\rangle)-\mathbb Ef_c(\langle Y,z_2\rangle)|\le2\sqrt d\,q\,\|z_1-z_2\|(\|z_1\|+\|z_2\|)$. In Lean this item needs neither $d\ge0$ nor $q\ge0$: for $d<0$ both sides vanish, and $q<0$ forces the space to be $\{0\}$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -1556,8 +1555,9 @@ needed). Then
 \[
 (\mathbb EX)^2\le4\,\mathbb EX^2\;\mathbb P\bigl(X\ge\tfrac12\mathbb EX\bigr).
 \]
-Consequently, if $\mathbb EX^2\le C(\mathbb EX)^2$ with $C>0$, then for every $d\ge0$,
-$\mathbb E\min(d,X)\ge\min\bigl(d,\tfrac12\mathbb EX\bigr)/(4C)$.
+Consequently, if $\mathbb EX^2\le C(\mathbb EX)^2$, then for every $d\ge0$,
+$\mathbb E\min(d,X)\ge\min\bigl(d,\tfrac12\mathbb EX\bigr)/(4C)$. In Lean no sign condition on $C$ is assumed: for $C\le0$
+the left side of the conclusion is nonpositive (with $x/0=0$).
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1721,15 +1721,15 @@ Let $g$ be a centered Gaussian of variance $1/(\beta N)$ in dimension $d$, so $\
 \end{proof}
 
 \begin{lemma}[Dyadic covering by annuli, and absorbing a linear factor]\label{lem:sg-tal:hop-dyadic-cover}
-  \lean{SpinGlasses.exists_nat_dyadic_scale,
-        SpinGlasses.dyadic_cover,
+  \lean{exists_nat_dyadic_scale,
+        Metric.dyadic_cover,
         Real.exists_add_mul_mul_exp_neg_le,
         Real.exists_add_le_mul_exp_neg_div,
         Real.exists_sum_add_mul_mul_exp_neg_le,
         SpinGlasses.dist_signedBasis_ge}
   \leanok
 \talsource{Section~4.3, proof of Theorem~4.3.2, the covering by (4.109) and (4.112)}
-(1) Distinct signed centers $\tau me_k$, $\tau=\pm1$, are at distance at least $m$. (2) For $0<\rho_0\le m$ there is $l\in\mathbb N$ with $\rho_0\le m/2^l$ and $m/2^{l+1}<\rho_0$. (3) In any pseudo-metric space, let the centers $c_p$ be at distance $\ge m$ from each other and let $z$ be at distance $>\rho_0$ from every center. Then either $z$ is at distance $\ge m/2$ from every center, or there are $p$ and $1\le j\le l$ with $m/2^{j+1}\le d(z,c_p)\le m/2^j$, and then $z$ is at distance $\ge m/2^{j+1}$ from every center. (4) For $c>0$ and $A,B\ge0$ there is $K>0$ with $(A+BN)e^{-cN}\le Ke^{-N/K}$ for all real $N\ge0$. Two bounds of the form $K_ie^{-N/K_i}$ add up to one with $K=K_1+K_2$, so the same holds for a finite sum $\sum_i(A_i+B_iN)e^{-c_iN}$ with $c_i>0$, $A_i,B_i\ge0$.
+(1) Distinct signed centers $\tau me_k$, $\tau=\pm1$, are at distance at least $m$. (2) For $0<\rho_0\le m$ there is $l\in\mathbb N$ with $\rho_0\le m/2^l$ and $m/2^{l+1}<\rho_0$. (3) In any pseudo-metric space, let the centers $c_p$ be at distance $\ge m$ from each other and let $z$ be at distance $>\rho_0$ from every center. Then either $z$ is at distance $\ge m/2$ from every center, or there are $p$ and $1\le j\le l$ with $m/2^{j+1}\le d(z,c_p)\le m/2^j$, and then $z$ is at distance $\ge m/2^{j+1}$ from every center. In Lean (3) holds for any real $m$ (for $m\le0$ the first alternative is automatic). (4) For $c>0$ and $A,B\ge0$ there is $K>0$ with $(A+BN)e^{-cN}\le Ke^{-N/K}$ for all real $N\ge0$. Two bounds of the form $K_ie^{-N/K_i}$ add up to one with $K=K_1+K_2$, so the same holds for a finite sum $\sum_i(A_i+B_iN)e^{-c_iN}$ with $c_i>0$, $A_i,B_i\ge0$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -2379,8 +2379,8 @@ Let $\bar G=G'*\gamma$ be the smoothed Gibbs measure, where $G'$ is the image of
 \langle\|z\|^{2k}\rangle^-\le2^{2k-1}\Bigl(T^k+\Bigl(\frac{d+2k}{\beta N}\Bigr)^k\Bigr).
 \]
 (2) (4.151) For the pivot pattern array with $M\le N$ and $\beta\ge1$, $\omega\mapsto\langle\|z\|^{2k}\rangle^-$ is integrable, $\mathbb E\langle\|z\|^{2k}\rangle^-\le96^k(1+(k/N)^k)$ for every $k$, and $\mathbb E\langle\|z\|^{2k}\rangle^-\le128^k$ for $k\le N$.
-(3) In the setting of (1), every measurable $f$ with $|f(z)|\le C(1+\|z\|^{2n})$ is $\bar G$-integrable. If $g$ is continuous with $|g(z)|\le c_0(1+\|z\|^2)$, then $|(g(z)-a)^n|\le(2(c_0+|a|))^n(1+\|z\|^{2n})$, so all powers of $g-a$ are $\bar G$-integrable; and in the setting of (2), for $j\le N$, $\mathbb E\langle(g-a)^{4j}\rangle^-\le(1536(c_0+|a|))^{4j}$. More generally, for any random probability measures $\nu_\omega$ on a normed space and $j\ge1$, $\mathbb E\int\|z\|^{8j}d\nu\le2\cdot96^{4j}(1+4^{4j})$ implies $\mathbb E\int(g-a)^{4j}d\nu\le(1536(c_0+|a|))^{4j}$.
-(4) (Two replicas.) Give $E\times E$ the sup norm. In the setting of (1), $\langle\|p\|^{2k}\rangle_{\bar G\otimes\bar G}\le2\langle\|z\|^{2k}\rangle^-$; every continuous $g$ on $E\times E$ with $|g(p)|\le c_0(1+\|p\|^2)$ has all powers of $g-a$ integrable under $\bar G\otimes\bar G$; and in the setting of (2), for $j\le N$, $\mathbb E\langle(g-a)^{4j}\rangle_{\bar G\otimes\bar G}\le(1536(c_0+|a|))^{4j}$.
+(3) In the setting of (1), every measurable $f$ with $|f(z)|\le C(1+\|z\|^{2n})$ is $\bar G$-integrable. If $g$ is measurable with $|g(z)|\le c_0(1+\|z\|^2)$, then $|(g(z)-a)^n|\le(2(c_0+|a|))^n(1+\|z\|^{2n})$, so all powers of $g-a$ are $\bar G$-integrable; and in the setting of (2), for $j\le N$, $\mathbb E\langle(g-a)^{4j}\rangle^-\le(1536(c_0+|a|))^{4j}$. More generally, for any random probability measures $\nu_\omega$ on a normed space and $j\ge1$, $\mathbb E\int\|z\|^{8j}d\nu\le2\cdot96^{4j}(1+4^{4j})$ implies $\mathbb E\int(g-a)^{4j}d\nu\le(1536(c_0+|a|))^{4j}$.
+(4) (Two replicas.) Give $E\times E$ the sup norm. In the setting of (1), $\langle\|p\|^{2k}\rangle_{\bar G\otimes\bar G}\le2\langle\|z\|^{2k}\rangle^-$; every measurable $g$ on $E\times E$ with $|g(p)|\le c_0(1+\|p\|^2)$ has all powers of $g-a$ integrable under $\bar G\otimes\bar G$; and in the setting of (2), for $j\le N$, $\mathbb E\langle(g-a)^{4j}\rangle_{\bar G\otimes\bar G}\le(1536(c_0+|a|))^{4j}$.
 \end{lemma}
 \begin{proof}
 (1) $G'$ is carried by the finitely many points $m(\sigma)$, all with $\|m(\sigma)\|\le\sqrt T$ (4.153). Apply Lemma~\ref{lem:sg-tal:hop-conv-gaussian-moments}(1) with $R=\sqrt T$ and $n=2k$, then (2) with $c=(\beta N)^{-1/2}$.
@@ -2415,14 +2415,14 @@ Let $\delta=\mathbb E\int g\,d\nu-a=\mathbb E\int(g-a)\,d\nu$. By Jensen's inequ
 \end{proof}
 
 \begin{theorem}[Proposition~4.5.10 (4.154)--(4.155): overlap moments under $\bar G$]\label{thm:sg-tal:hop-smoothed-overlap}
-  \lean{SpinGlasses.abs_integral_tilted_restrict_le,
+  \lean{SpinGlasses.norm_integral_tilted_restrict_le,
         SpinGlasses.integral_integral_smoothedGibbs_sub_pow_le_of_transfer,
         SpinGlasses.exists_const_integral_smoothedGibbs_overlap_sub_pow_le}
   \leanok
   \uses{lem:sg-tal:hop-transfer-moments, lem:sg-tal:hop-norm-moments, thm:sg-tal:hop-smoothed-transfer}
 \talsource{Section~4.5, Proposition~4.5.10, (4.154)--(4.155)}
-(1) If $|g|\le C$ on a measurable set $B$, then $|\int g\,d(\mu|_B)^\psi|\le C$ for every tilt $\psi$.
-(2) (The scheme of the proof.) For the pivot pattern array with $M\le N$, $\beta\ge1$, random measures $G_\omega$, a continuous $g$ with $|g(z)|\le c_0(1+\|z\|^2)$ and $|a|\le A$: if the transfer (4.146) from $G$ to $\bar G$ holds with constant $D\ge1$ and $\mathbb E\langle(g-a)^{2j}\rangle_G\le(Kj/N)^{j/2}$ for all $j\ge1$, then for $1\le k\le N$
+(1) If $|g|\le C$ on a measurable set $B$, then $|\int g\,d(\mu|_B)^\psi|\le C$ for every tilt $\psi$ (in Lean, for $g$ with values in any normed space).
+(2) (The scheme of the proof.) For the pivot pattern array with $M\le N$, $\beta\ge1$, random measures $G_\omega$, a measurable $g$ with $|g(z)|\le c_0(1+\|z\|^2)$ and $|a|\le A$: if the transfer (4.146) from $G$ to $\bar G$ holds with constant $D\ge1$ and $\mathbb E\langle(g-a)^{2j}\rangle_G\le(Kj/N)^{j/2}$ for all $j\ge1$, then for $1\le k\le N$
 $\mathbb E\langle(g-\mathbb E\langle g\rangle^-)^{2k}\rangle^-\le(64(K+(1536(c_0+A))^4D^3)k/N)^{k/2}$.
 (3) There is $L\ge1$ such that for $\beta>1$, $h>0$ and the positive root $m=\tanh(\beta m+h)$ there is $K$ with the following property. For the pivot pattern array with $N\ge1$ and $M\le m^4N/(L\beta)$, and $1\le k\le N$,
 \[
@@ -2491,7 +2491,7 @@ Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer} to $\nu_\omega=\bar G\otimes\bar 
   \leanok
   \uses{lem:sg-tal:hop-transfer-moments, lem:sg-tal:hop-norm-moments, thm:sg-tal:hop-smoothed-transfer-two, thm:sg-tal:hop-two-replica-overlap, lem:sg-tal:hop-tilted-prod, thm:sg-tal:hop-smoothed-overlap}
 \talsource{Section~4.5, Proposition~4.5.10, (4.156)}
-(1) (The scheme of the proof.) For the pivot pattern array with $M\le N$, $\beta\ge1$, random measures $G_\omega$ on pairs, a continuous $g$ on pairs with $|g(p)|\le c_0(1+\|p\|^2)$ (sup norm) and $|a|\le A$: if the two-replica transfer from $G$ to $\bar G\otimes\bar G$ holds with constant $D\ge1$ and $\mathbb E\langle(g-a)^{2j}\rangle_G\le(Kj/N)^{j/2}$ for all $j\ge1$, then for $1\le k\le N$, $\mathbb E\langle(g-\mathbb E\langle g\rangle^-)^{2k}\rangle^-\le(64(K+(1536(c_0+A))^4D^3)k/N)^{k/2}$, with $\langle\cdot\rangle^-$ the average for $\bar G\otimes\bar G$.
+(1) (The scheme of the proof.) For the pivot pattern array with $M\le N$, $\beta\ge1$, random measures $G_\omega$ on pairs, a measurable $g$ on pairs with $|g(p)|\le c_0(1+\|p\|^2)$ (sup norm) and $|a|\le A$: if the two-replica transfer from $G$ to $\bar G\otimes\bar G$ holds with constant $D\ge1$ and $\mathbb E\langle(g-a)^{2j}\rangle_G\le(Kj/N)^{j/2}$ for all $j\ge1$, then for $1\le k\le N$, $\mathbb E\langle(g-\mathbb E\langle g\rangle^-)^{2k}\rangle^-\le(64(K+(1536(c_0+A))^4D^3)k/N)^{k/2}$, with $\langle\cdot\rangle^-$ the average for $\bar G\otimes\bar G$.
 (2) There is $L\ge1$ such that for $\beta>1$, $h>0$ and the positive root $m=\tanh(\beta m+h)$ there is $K$ with the following property. For the pivot pattern array with $N\ge1$ and $M\le m^4N/(L\beta)$, and $1\le k\le N$,
 \[
 \mathbb E\bigl\langle(U_{1,2}-\mathbb E\langle U_{1,2}\rangle^-)^{2k}\bigr\rangle^-\le\Bigl(\frac{Kk}{N}\Bigr)^{k/2}\quad(4.156),
@@ -2545,7 +2545,7 @@ $\mathbb E\int(g-\mathbb E\int g\,d\mu)^{2k}d\mu\le\mathbb E\int(g-\mathbb E\int
   \leanok
   \uses{lem:sg-tal:hop-conv-jensen, thm:sg-tal:hop-smoothed-overlap, thm:sg-tal:hop-smoothed-two-replica, lem:sg-tal:hop-norm-moments}
 \talsource{Section~4.5, Proposition~4.5.11, (4.157)--(4.159)}
-(1) For the pivot pattern array, $\beta>0$, a continuous $g$ with $|g(z)|\le c_0(1+\|z\|^2)$ whose mean the noise moves by a constant ($\int g(x+y)\,d\gamma(y)=g(x)+C$), and every $k$, $\mathbb E\langle(g-\mathbb E\langle g\rangle')^{2k}\rangle'\le\mathbb E\langle(g-\mathbb E\langle g\rangle^-)^{2k}\rangle^-$; and the same for two replicas, with $G'\otimes G'$, $\bar G\otimes\bar G$, $\gamma\otimes\gamma$ and $g$ on pairs.
+(1) For the pivot pattern array, $\beta>0$, a measurable $g$ with $|g(z)|\le c_0(1+\|z\|^2)$ whose mean the noise moves by a constant ($\int g(x+y)\,d\gamma(y)=g(x)+C$), and every $k$, $\mathbb E\langle(g-\mathbb E\langle g\rangle')^{2k}\rangle'\le\mathbb E\langle(g-\mathbb E\langle g\rangle^-)^{2k}\rangle^-$; and the same for two replicas, with $G'\otimes G'$, $\bar G\otimes\bar G$, $\gamma\otimes\gamma$ and $g$ on pairs.
 (2) There is $L\ge1$ such that for $\beta>1$, $h>0$ and the positive root $m=\tanh(\beta m+h)$ there is $K$ with the following property. For the pivot pattern array with $N\ge1$ and $M\le m^4N/(L\beta)$, and $1\le k\le N$,
 \begin{align*}
 \mathbb E\bigl\langle(U_{1,1}-\mathbb E\langle U_{1,1}\rangle')^{2k}\bigr\rangle'
@@ -2827,13 +2827,13 @@ By (4.173), $\sum_{i}\eta_{i,k}\sigma_i=Nn_k(\rho)+\eta_{N,k}\varepsilon$; expan
 \begin{lemma}[Lemma~4.6.3: the Gaussian endpoint]\label{lem:sg-tal:hop-cavity-endpoint}
   \lean{integral_sinh_mul_add_gaussianReal, integrable_id_mul_exp_mul_gaussianReal,
         integral_id_mul_sinh_cosh_mul_add_gaussianReal,
-        SpinGlasses.integral_sinh_div_integral_cosh_add_mul_gaussianReal,
-        SpinGlasses.integral_div_integral_cosh_eq_tanh,
-        SpinGlasses.integral_id_mul_tanh_affine_gaussianReal,
-        SpinGlasses.integrable_id_mul_tanh_and_tanh_sq_gaussianReal,
-        SpinGlasses.integrable_sinh_cosh_affine_gaussianReal,
-        SpinGlasses.integral_mul_sinh_div_integral_cosh_eq,
-        SpinGlasses.integral_sinh_mul_cosh_div_integral_cosh_sq_eq}
+        ProbabilityTheory.integral_sinh_div_integral_cosh_add_mul_gaussianReal,
+        ProbabilityTheory.integral_div_integral_cosh_eq_tanh,
+        ProbabilityTheory.integral_id_mul_tanh_affine_gaussianReal,
+        ProbabilityTheory.integrable_id_mul_tanh_and_tanh_sq_gaussianReal,
+        ProbabilityTheory.integrable_sinh_cosh_affine_gaussianReal,
+        ProbabilityTheory.integral_mul_sinh_div_integral_cosh_eq,
+        ProbabilityTheory.integral_sinh_mul_cosh_div_integral_cosh_sq_eq}
   \leanok
 \talsource{Section~4.6, Lemma~4.6.3, (4.184)--(4.187)}
 Let $z,\xi$ be independent standard Gaussians, $u,v,c\in\mathbb R$, $Y=\beta uz+c$ and $Y'=Y+\beta v\xi$ (the book's $u=\sqrt r$, $v=\sqrt{\rho-r}$, $c=\beta\mu+h$). Then $\mathbb E_\xi\sinh Y'=e^{\beta^2v^2/2}\sinh Y$, $\mathbb E_\xi\cosh Y'=e^{\beta^2v^2/2}\cosh Y$, and

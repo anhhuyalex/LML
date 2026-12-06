@@ -27,7 +27,7 @@ open scoped Matrix
 
 namespace ProbabilityTheory
 
-variable {α : Type*} [Fintype α] [Nonempty α]
+variable {α : Type*} [Fintype α]
 
 /-- A finite log-partition function of an affine finite Gaussian family is integrable.
 The deterministic offsets are arbitrary, so this is reusable for external fields as well as

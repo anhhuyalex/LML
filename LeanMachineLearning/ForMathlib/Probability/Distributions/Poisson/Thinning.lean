@@ -116,11 +116,15 @@ theorem measurable_categoryCounts {ι : Type*} [Countable ι] [DecidableEq ι] [
 finite law `ν`, the category counts of the first `N` letters have law `⊗ i, Po(r * p i)`. -/
 theorem map_counts_prod_infinitePi {ι : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace ι]
     [MeasurableSingletonClass ι] (ν : Measure ι) [IsProbabilityMeasure ν] (r : ℝ≥0)
-    (p : ι → ℝ≥0) (hp : ∑ i, p i = 1) (hν : ∀ i, ν {i} = ENNReal.ofNNReal (p i)) :
+    (p : ι → ℝ≥0) (hν : ∀ i, ν {i} = ENNReal.ofNNReal (p i)) :
     (Po(r).prod (Measure.infinitePi fun _ : ℕ => ν)).map
         (fun q : ℕ × (ℕ → ι) => fun i : ι =>
           ∑ l ∈ Finset.range q.1, if q.2 l = i then 1 else 0) =
       Measure.pi fun i => Po(r * p i) := by
+  have hp : ∑ i, p i = 1 := by
+    have h1 : ∑ i, ν {i} = 1 := by rw [sum_measure_singleton]; simp
+    simp only [hν] at h1
+    exact_mod_cast h1
   refine Measure.ext_of_singleton fun m => ?_
   rw [Measure.map_apply measurable_categoryCounts (measurableSet_singleton m), Measure.prod_apply
     (measurable_categoryCounts (measurableSet_singleton m)), Measure.pi_singleton,
@@ -159,7 +163,7 @@ independent Poisson variables. -/
 theorem hasLaw_counts_poisson_thinning {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] [Fintype ι] [DecidableEq ι] [MeasurableSpace ι]
     [MeasurableSingletonClass ι] (ν : Measure ι) [IsProbabilityMeasure ν] (r : ℝ≥0)
-    (p : ι → ℝ≥0) (hp : ∑ i, p i = 1) (hν : ∀ i, ν {i} = ENNReal.ofNNReal (p i))
+    (p : ι → ℝ≥0) (hν : ∀ i, ν {i} = ENNReal.ofNNReal (p i))
     {N : Ω → ℕ} {X : ℕ → Ω → ι} (hN : HasLaw N Po(r) P) (hX : ∀ l, HasLaw (X l) ν P)
     (hXi : iIndepFun X P) (hNX : IndepFun N (fun ω l => X l ω) P) :
     HasLaw (fun ω i => ∑ l ∈ Finset.range (N ω), if X l ω = i then 1 else 0)
@@ -171,7 +175,7 @@ theorem hasLaw_counts_poisson_thinning {Ω ι : Type*} [MeasurableSpace Ω] {P :
     hNX.hasLaw_prod hN (hXi.hasLaw_infinitePi hX hXm)
   refine ⟨?_, ?_⟩
   · exact measurable_categoryCounts.comp_aemeasurable hpair.aemeasurable
-  · rw [← map_counts_prod_infinitePi ν r p hp hν, ← hpair.map_eq,
+  · rw [← map_counts_prod_infinitePi ν r p hν, ← hpair.map_eq,
       AEMeasurable.map_map_of_aemeasurable measurable_categoryCounts.aemeasurable
         hpair.aemeasurable]
     rfl
@@ -179,15 +183,16 @@ theorem hasLaw_counts_poisson_thinning {Ω ι : Type*} [MeasurableSpace Ω] {P :
 /-- **Poisson thinning, coordinatewise form.** The category counts of the first `N` letters are
 mutually independent, and the `i`-th one is `Po(r * p i)`. -/
 theorem iIndepFun_hasLaw_counts_poisson_thinning {Ω ι : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [DecidableEq ι] [MeasurableSpace ι]
+    {P : Measure Ω} [IsProbabilityMeasure P] [Finite ι] [DecidableEq ι] [MeasurableSpace ι]
     [MeasurableSingletonClass ι] (ν : Measure ι) [IsProbabilityMeasure ν] (r : ℝ≥0)
-    (p : ι → ℝ≥0) (hp : ∑ i, p i = 1) (hν : ∀ i, ν {i} = ENNReal.ofNNReal (p i))
+    (p : ι → ℝ≥0) (hν : ∀ i, ν {i} = ENNReal.ofNNReal (p i))
     {N : Ω → ℕ} {X : ℕ → Ω → ι} (hN : HasLaw N Po(r) P) (hX : ∀ l, HasLaw (X l) ν P)
     (hXi : iIndepFun X P) (hNX : IndepFun N (fun ω l => X l ω) P) :
     (∀ i, HasLaw (fun ω => ∑ l ∈ Finset.range (N ω), if X l ω = i then 1 else 0)
         Po(r * p i) P) ∧
       iIndepFun (fun (i : ι) ω => ∑ l ∈ Finset.range (N ω), if X l ω = i then 1 else 0) P := by
-  have h := hasLaw_counts_poisson_thinning ν r p hp hν hN hX hXi hNX
+  have := Fintype.ofFinite ι
+  have h := hasLaw_counts_poisson_thinning ν r p hν hN hX hXi hNX
   have hi : ∀ i, HasLaw (fun ω => ∑ l ∈ Finset.range (N ω), if X l ω = i then 1 else 0)
       Po(r * p i) P := fun i =>
     (measurePreserving_eval (fun i => Po(r * p i)) i).hasLaw.comp h
@@ -224,7 +229,7 @@ with `ν (c ⁻¹' {i}) = p i`, then the category counts of the first `N` points
 theorem hasLaw_counts_poisson_thinning_of_hasLaw_prod {Ω S ι : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [MeasurableSpace S] [Fintype ι] [DecidableEq ι] [MeasurableSpace ι]
     [MeasurableSingletonClass ι] (ν : Measure S) [IsProbabilityMeasure ν] (r : ℝ≥0) {c : S → ι}
-    (hc : Measurable c) (p : ι → ℝ≥0) (hp : ∑ i, p i = 1)
+    (hc : Measurable c) (p : ι → ℝ≥0)
     (hν : ∀ i, ν (c ⁻¹' {i}) = ENNReal.ofNNReal (p i)) {B : Ω → ℕ × (ℕ → S)}
     (hB : HasLaw B (Po(r).prod (Measure.infinitePi fun _ : ℕ => ν)) P) :
     HasLaw (fun ω i => ∑ l ∈ Finset.range (B ω).1, if c ((B ω).2 l) = i then 1 else 0)
@@ -236,7 +241,7 @@ theorem hasLaw_counts_poisson_thinning_of_hasLaw_prod {Ω S ι : Type*} [Measura
   have hcount := hasLaw_map_prod_infinitePi hB hc
   refine ⟨?_, ?_⟩
   · exact (measurable_categoryCounts.comp hT).comp_aemeasurable hB.aemeasurable
-  · rw [← map_counts_prod_infinitePi (ν.map c) r p hp hν', ← hcount.map_eq,
+  · rw [← map_counts_prod_infinitePi (ν.map c) r p hν', ← hcount.map_eq,
       AEMeasurable.map_map_of_aemeasurable measurable_categoryCounts.aemeasurable
         hcount.aemeasurable]
     rfl
@@ -245,16 +250,17 @@ theorem hasLaw_counts_poisson_thinning_of_hasLaw_prod {Ω S ι : Type*} [Measura
 of a Poisson block are independent, with Poisson marginals. -/
 theorem iIndepFun_hasLaw_counts_poisson_thinning_of_hasLaw_prod {Ω S ι : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] [MeasurableSpace S]
-    [Fintype ι] [DecidableEq ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    [Finite ι] [DecidableEq ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
     (ν : Measure S) [IsProbabilityMeasure ν]
-    (r : ℝ≥0) {c : S → ι} (hc : Measurable c) (p : ι → ℝ≥0) (hp : ∑ i, p i = 1)
+    (r : ℝ≥0) {c : S → ι} (hc : Measurable c) (p : ι → ℝ≥0)
     (hν : ∀ i, ν (c ⁻¹' {i}) = ENNReal.ofNNReal (p i)) {B : Ω → ℕ × (ℕ → S)}
     (hB : HasLaw B (Po(r).prod (Measure.infinitePi fun _ : ℕ => ν)) P) :
     (∀ i, HasLaw (fun ω => ∑ l ∈ Finset.range (B ω).1, if c ((B ω).2 l) = i then 1 else 0)
       Po(r * p i) P) ∧
       iIndepFun (fun i ω => ∑ l ∈ Finset.range (B ω).1, if c ((B ω).2 l) = i then 1 else 0)
         P := by
-  have h := hasLaw_counts_poisson_thinning_of_hasLaw_prod ν r hc p hp hν hB
+  have := Fintype.ofFinite ι
+  have h := hasLaw_counts_poisson_thinning_of_hasLaw_prod ν r hc p hν hB
   have hi : ∀ i, HasLaw
       (fun ω => ∑ l ∈ Finset.range (B ω).1, if c ((B ω).2 l) = i then 1 else 0)
       Po(r * p i) P := fun i =>

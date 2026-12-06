@@ -290,18 +290,17 @@ theorem exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations (κ₀ κ�
   have hc2 : c ^ 2 = s := Real.sq_sqrt hs0.le
   -- the smoothing of `u`, with `V = (log Z)'` and `V' = W - V²`
   have hum : Measurable u := hu1.continuous.measurable
-  have hu'0 : ∀ x, 0 ≤ deriv u x := huc.deriv_nonneg_of_forall_ge_eq hu1 huτ
+  have hu'0 : ∀ x, 0 ≤ deriv u x := huc.deriv_nonneg_of_forall_ge_eq huτ
   have hVd : ∀ y, HasDerivAt V (W y - V y ^ 2) y := fun y =>
     (hasDerivAt_log_integral_exp_comp_add_gaussianReal hu1 hu2 hu0 hD hD₂ c y).2.2
   have hV0 : ∀ y, 0 ≤ V y := fun y => div_nonneg
     (integral_nonneg fun ξ => mul_nonneg (hu'0 _) (Real.exp_pos _).le)
     (integral_nonneg fun _ => (Real.exp_pos _).le)
   have hVD : ∀ y, |V y| ≤ D := fun y => abs_integral_mul_exp_comp_add_div_le hD
-    (integrable_exp_comp_add_gaussianReal hum hu0 y c)
   have hWB : ∀ y, |W y| ≤ D₂ + D ^ 2 := fun y =>
     abs_integral_mul_exp_comp_add_div_le
       (f := fun x => deriv (deriv u) x + deriv u x ^ 2)
-      (abs_deriv_deriv_add_sq_deriv_le hD hD₂) (integrable_exp_comp_add_gaussianReal hum hu0 y c)
+      (abs_deriv_deriv_add_sq_deriv_le hD hD₂)
   have hWm : Measurable W := measurable_integral_mul_exp_comp_add_div hum
     (f := fun x => deriv (deriv u) x + deriv u x ^ 2)
     ((measurable_deriv (deriv u)).add ((measurable_deriv u).pow_const 2)) measurable_id c

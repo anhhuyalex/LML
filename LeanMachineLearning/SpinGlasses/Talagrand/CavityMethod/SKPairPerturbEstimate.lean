@@ -157,7 +157,7 @@ theorem exists_hasDerivAt_sk_pair_perturb_path
       (fun _ _ => measurable_const)
     exact hm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable
   have hder := hasDerivAt_integral_conditional_log_sum_exp_trig P₀ (X := X) (Y := Y)
-    hXm hYm hXY hX hY h0 B t hFm hDm hF (2 * β ^ 2) (fun η s => by
+    hXY hX hY h0 B t hFm hDm hF (2 * β ^ 2) (fun η s => by
       simp only [hbr]
       exact abs_integral_integral_le_of_forall_le P _
         (fun p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ) =>

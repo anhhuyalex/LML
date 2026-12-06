@@ -316,10 +316,11 @@ theorem measurable_cholInf (l k : ℕ) : Measurable fun A : ℕ → ℕ → ℝ 
 
 /-- **Cholesky factorization of an infinite positive semidefinite array.**  If every finite
 principal submatrix of `A` is positive semidefinite, then the rows of the lower triangular array
-`cholInf A` have Gram matrix `A`: `∑_{j<K} L l j * L l' j = A l l'` for `K > max l l'`. -/
+`cholInf A` have Gram matrix `A`: `∑_{j<K} L l j * L l' j = A l l'` for `K > min l l'` (row `l`
+of `L` vanishes beyond `l`, so only `min l l'` matters). -/
 theorem sum_cholInf_mul_eq
     (hA : ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef) (l l' K : ℕ)
-    (hK : max l l' < K) :
+    (hK : min l l' < K) :
     ∑ j ∈ range K, cholInf A l j * cholInf A l' j = A l l' := by
   have hsymm := posSemidef_symm hA
   have hP : ∀ (N : ℕ) (x : ℕ → ℝ),

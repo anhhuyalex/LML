@@ -94,9 +94,9 @@ theorem trace_operator_transpose_mul_self_eq_add (X : Matrix m n₀ ℝ) (S : Ma
   rw [this, Matrix.trace_add, hAA]
 
 /-- **Trace of the residual part.** For `R = (1 - P_X) S Z†`,
-`Tr (Rᵀ R) = Tr ((Z† Z†ᵀ) (Sᵀ (1 - P_X) S))`, as `(1 - P_X)` is a symmetric idempotent. -/
-theorem trace_residual_operator_eq (X : Matrix m n₀ ℝ) (S : Matrix n₀ n ℝ)
-    (hX : IsUnit (X * Xᵀ).det) :
+`Tr (Rᵀ R) = Tr ((Z† Z†ᵀ) (Sᵀ (1 - P_X) S))`, as `(1 - P_X)` is a symmetric idempotent (for
+every `X`: no invertibility of `X Xᵀ` is needed). -/
+theorem trace_residual_operator_eq (X : Matrix m n₀ ℝ) (S : Matrix n₀ n ℝ) :
     (((1 - gramProjector Xᵀ) * (S * ((X * S)ᵀ * ((X * S) * (X * S)ᵀ)⁻¹)))ᵀ *
           ((1 - gramProjector Xᵀ) * (S * ((X * S)ᵀ * ((X * S) * (X * S)ᵀ)⁻¹)))).trace =
       ((((X * S)ᵀ * ((X * S) * (X * S)ᵀ)⁻¹) * ((X * S)ᵀ * ((X * S) * (X * S)ᵀ)⁻¹)ᵀ) *
@@ -104,7 +104,7 @@ theorem trace_residual_operator_eq (X : Matrix m n₀ ℝ) (S : Matrix n₀ n �
   set D : Matrix n₀ n₀ ℝ := 1 - gramProjector Xᵀ with hD
   set Zd : Matrix n m ℝ := (X * S)ᵀ * ((X * S) * (X * S)ᵀ)⁻¹ with hZd
   have hDP : IsStarProjection D :=
-    (isOrthogonalProjection_gramProjector Xᵀ (by simpa using hX)).one_sub
+    (isOrthogonalProjection_gramProjector Xᵀ).one_sub
   have hDD : Dᵀ * D = D := by
     rw [hDP.transpose_eq]; exact ((isStarProjection_matrix_real_iff _).1 hDP).2
   have h1 : (D * (S * Zd))ᵀ * (D * (S * Zd)) = Zdᵀ * (Sᵀ * D * S) * Zd := by
@@ -146,14 +146,15 @@ theorem sampleBottleneck_trace_eq_add (X : Matrix m n₀ ℝ) (S : Matrix n₀ n
         ((((X * S)ᵀ * ((X * S) * (X * S)ᵀ)⁻¹) * ((X * S)ᵀ * ((X * S) * (X * S)ᵀ)⁻¹)ᵀ) *
           (Sᵀ * (1 - gramProjector Xᵀ) * S)).trace := by
   rw [← trace_operator_transpose_mul_self_eq_sampleBottleneck S (X * S),
-    trace_operator_transpose_mul_self_eq_add X S hX hZ, trace_residual_operator_eq X S hX]
+    trace_operator_transpose_mul_self_eq_add X S hX hZ, trace_residual_operator_eq X S]
 
-/-- **Energy of the signal in the row space of the design.** If `X Xᵀ` is invertible, then for
-every `θ`, `(X θ)ᵀ (X Xᵀ)⁻¹ (X θ) = ‖θ‖² - ‖(1 - P_X) θ‖²`, i.e. `‖P_X θ‖²`. -/
-theorem design_quadForm_inv_eq (X : Matrix m n₀ ℝ) (hX : IsUnit (X * Xᵀ).det) (θ : n₀ → ℝ) :
+/-- **Energy of the signal in the row space of the design.** For every `θ`,
+`(X θ)ᵀ (X Xᵀ)⁻¹ (X θ) = ‖θ‖² - ‖(1 - P_X) θ‖²`, i.e. `‖P_X θ‖²`. No invertibility of `X Xᵀ` is
+needed: if it is singular, both sides are `0` (Lean's inverse is `0`, so `P_X = 0`). -/
+theorem design_quadForm_inv_eq (X : Matrix m n₀ ℝ) (θ : n₀ → ℝ) :
     (X *ᵥ θ) ⬝ᵥ (((X * Xᵀ)⁻¹) *ᵥ (X *ᵥ θ)) =
       θ ⬝ᵥ θ - ((1 - gramProjector Xᵀ) *ᵥ θ) ⬝ᵥ ((1 - gramProjector Xᵀ) *ᵥ θ) := by
-  rw [dotProduct_one_sub_gramProjector_mulVec_self Xᵀ (by simpa using hX) θ, sub_sub_cancel,
+  rw [dotProduct_one_sub_gramProjector_mulVec_self Xᵀ θ, sub_sub_cancel,
     gramProjector_transpose_eq, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     Matrix.dotProduct_mulVec θ Xᵀ, Matrix.vecMul_transpose]
 

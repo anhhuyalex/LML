@@ -43,18 +43,26 @@ theorem gramProjector_transpose {n m : Type*} [Fintype n] [Fintype m] [Decidable
   rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, hsymm,
     Matrix.mul_assoc]
 
-/-- If `ΦᵀΦ` is invertible, the Gram projector `P_Φ` is an orthogonal projection
-(`IsStarProjection`). -/
+/-- `gramProjector Φ` is an orthogonal projector (`IsStarProjection`) for *every* `Φ`: if `Φᵀ Φ`
+is invertible this is the usual computation, and when `Φᵀ Φ` is singular the matrix inverse is `0`
+and `gramProjector Φ = 0`. This is what lets the projector be used as a measurable function of
+the past without a case split on invertibility. -/
 theorem isOrthogonalProjection_gramProjector {n m : Type*} [Fintype n] [Fintype m]
-    [DecidableEq m] (Φ : Matrix n m ℝ) (h : IsUnit (Φᵀ * Φ).det) :
-    IsStarProjection (gramProjector Φ) := by
-  refine (isStarProjection_matrix_real_iff _).2 ⟨gramProjector_transpose Φ, ?_⟩
-  · rw [gramProjector_def]
+    [DecidableEq m] (Φ : Matrix n m ℝ) : IsStarProjection (gramProjector Φ) := by
+  by_cases h : IsUnit (Φᵀ * Φ).det
+  · refine (isStarProjection_matrix_real_iff _).2 ⟨gramProjector_transpose Φ, ?_⟩
+    rw [gramProjector_def]
     have hinv : (Φᵀ * Φ) * (Φᵀ * Φ)⁻¹ = 1 := Matrix.mul_nonsing_inv _ h
     calc Φ * (Φᵀ * Φ)⁻¹ * Φᵀ * (Φ * (Φᵀ * Φ)⁻¹ * Φᵀ)
         = Φ * (Φᵀ * Φ)⁻¹ * ((Φᵀ * Φ) * (Φᵀ * Φ)⁻¹) * Φᵀ := by
           simp only [Matrix.mul_assoc]
       _ = Φ * (Φᵀ * Φ)⁻¹ * Φᵀ := by rw [hinv, Matrix.mul_one]
+  · have hz : gramProjector Φ = 0 := by
+      rw [gramProjector_def]
+      rw [Matrix.nonsing_inv_apply_not_isUnit _ h]
+      simp
+    rw [hz]
+    exact IsStarProjection.zero _
 
 /-- If `ΦᵀΦ` is invertible, the Gram projector fixes the features: `P_Φ Φ = Φ`. -/
 theorem gramProjector_mul_self {n m : Type*} [Fintype n] [Fintype m]
@@ -65,20 +73,6 @@ theorem gramProjector_mul_self {n m : Type*} [Fintype n] [Fintype m]
   calc Φ * (Φᵀ * Φ)⁻¹ * Φᵀ * Φ = Φ * ((Φᵀ * Φ)⁻¹ * (Φᵀ * Φ)) := by
         simp only [Matrix.mul_assoc]
     _ = Φ := by rw [hinv, Matrix.mul_one]
-
-/-- `gramProjector Φ` is an orthogonal projector for *every* `Φ`: when `Φᵀ Φ` is singular the
-matrix inverse is `0` and `gramProjector Φ = 0`. This is what lets the projector be used as a
-measurable function of the past without a case split on invertibility. -/
-theorem isOrthogonalProjection_gramProjector_all {n m : Type*} [Fintype n] [Fintype m]
-    [DecidableEq m] (Φ : Matrix n m ℝ) : IsStarProjection (gramProjector Φ) := by
-  by_cases h : IsUnit (Φᵀ * Φ).det
-  · exact isOrthogonalProjection_gramProjector Φ h
-  · have hz : gramProjector Φ = 0 := by
-      rw [gramProjector_def]
-      rw [Matrix.nonsing_inv_apply_not_isUnit _ h]
-      simp
-    rw [hz]
-    exact IsStarProjection.zero _
 
 /-- For invertible `Φᵀ Φ`, a weight matrix acts on the features only through its projected part:
 `V Φ = (V P) Φ`. -/
@@ -125,13 +119,13 @@ theorem trace_gramProjector {n m : Type*} [Fintype n] [Fintype m] [DecidableEq m
   rw [gramProjector, Matrix.mul_assoc, Matrix.trace_mul_comm, Matrix.mul_assoc,
     Matrix.nonsing_inv_mul _ h, Matrix.trace_one]
 
-/-- **Pythagoras for the Gram projector residual.** If `Φᵀ Φ` is invertible,
-`‖(1 - P_Φ) y‖² = ‖y‖² - yᵀ P_Φ y`. -/
+/-- **Pythagoras for the Gram projector residual.** `‖(1 - P_Φ) y‖² = ‖y‖² - yᵀ P_Φ y`. No
+invertibility of `Φᵀ Φ` is needed: `P_Φ` is an orthogonal projector for every `Φ`. -/
 theorem dotProduct_one_sub_gramProjector_mulVec_self {n m : Type*} [Fintype n] [Fintype m]
-    [DecidableEq n] [DecidableEq m] (Φ : Matrix n m ℝ) (h : IsUnit (Φᵀ * Φ).det) (y : n → ℝ) :
+    [DecidableEq n] [DecidableEq m] (Φ : Matrix n m ℝ) (y : n → ℝ) :
     ((1 - gramProjector Φ) *ᵥ y) ⬝ᵥ ((1 - gramProjector Φ) *ᵥ y) =
       y ⬝ᵥ y - y ⬝ᵥ (gramProjector Φ *ᵥ y) := by
-  have hP := isOrthogonalProjection_gramProjector Φ h
+  have hP := isOrthogonalProjection_gramProjector Φ
   have h1 : IsStarProjection (1 - gramProjector Φ) := hP.one_sub
   have hsq : (1 - gramProjector Φ) * (1 - gramProjector Φ) = 1 - gramProjector Φ :=
     ((isStarProjection_matrix_real_iff _).1 h1).2

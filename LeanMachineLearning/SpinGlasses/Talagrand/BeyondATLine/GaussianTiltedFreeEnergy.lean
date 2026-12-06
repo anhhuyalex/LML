@@ -8,7 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Gaussian.LogSumExpConcentration
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
-public import Mathlib.Analysis.Convex.Deriv
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 
 /-!
@@ -19,10 +20,17 @@ Gaussian disorder `g`, an offset `d` and a tilt `b`, put
 `Z(s, g) = ∑ₓ exp (a x ⬝ᵥ g + d x + s b x)`.  This file proves the calculus and concentration of
 `s ↦ 𝔼 log Z(s, ·)` which is needed for the coupled free energy of Talagrand's Section 1.9:
 
-* `convexOn_log_sum_exp_add_mul`, `convexOn_integral_log_sum_exp_tilt`: convexity in `s`;
+* `convexOn_integral_log_sum_exp_tilt`: convexity in `s`;
 * `hasDerivAt_integral_log_sum_exp_tilt`: `(d/ds) 𝔼 log Z = 𝔼 ⟨b⟩_s`;
-* `measureReal_abs_sub_integral_log_sum_exp_tilt_ge_le`: Gaussian concentration of `log Z(s)`;
-* `log_sum_exp_add_sub_ge`: the lower bound by the Gibbs mass of a set where `s b` is large.
+* `hasSubgaussianMGF_log_sum_exp_tilt`, `measureReal_abs_sub_integral_log_sum_exp_tilt_ge_le`:
+  Gaussian concentration of `log Z(s)`.
+
+The model-free inputs live elsewhere: convexity of the finite log-partition function in a tilt and
+the lower bound by the Gibbs mass of a set (`convexOn_log_sum_exp_add_mul`,
+`log_sum_exp_add_sub_ge`, ForMathlib `LogSumExpTilt`), the tail union bound
+(`MeasureTheory.lt_integral_sub_of_tail`, ForMathlib `MeanLeTail`), the derivative separation for
+convex functions (`deriv_sub_deriv_gt_of_convex`, ForMathlib `DerivSign`) and the measurability of
+Gibbs masses (`measurable_gibbs_mass`, `integrable_gibbs_mass`, `Gibbs/GibbsMeasure`).
 
 ## References
 
@@ -35,91 +43,6 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Matrix
 
 namespace SpinGlasses
-
-section Finite
-
-variable {α : Type*} [Fintype α] [Nonempty α]
-
-/-- **Convexity of the log-partition function in a tilt parameter.**  For weights `exp (d x)` and
-an observable `b`, `s ↦ log ∑ₓ exp (d x + s b x)` is convex: the counting-measure case of
-`MeasureTheory.convexOn_log_integral_exp` (Hölder's inequality). -/
-theorem convexOn_log_sum_exp_add_mul (d b : α → ℝ) :
-    ConvexOn ℝ Set.univ (fun s => Real.log (∑ x, Real.exp (d x + s * b x))) := by
-  let _ : MeasurableSpace α := ⊤
-  have := convexOn_log_integral_exp (μ := Measure.count) (Φ := fun s x => d x + s * b x)
-    convex_univ (fun x => (convexOn_const (d x) convex_univ).add
-      ((LinearMap.lsmul ℝ ℝ).flip (b x) |>.convexOn convex_univ))
-    (fun _ _ => .of_finite)
-  simpa using this
-
-/-- **Lower bound by a set where the tilt is large.**  If `m ≤ g x` on a nonempty set `T`, the
-log-partition function of the tilted energy `f + g` exceeds that of `f` by at least `m` plus the
-log of the Gibbs mass of `T`:
-`m + log (∑_{x ∈ T} e^{f x} / ∑ₓ e^{f x}) ≤ log ∑ₓ e^{f x + g x} - log ∑ₓ e^{f x}`. -/
-theorem log_sum_exp_add_sub_ge (f g : α → ℝ) (m : ℝ) (T : Finset α) (hT : T.Nonempty)
-    (hm : ∀ x ∈ T, m ≤ g x) :
-    m + Real.log ((∑ x ∈ T, Real.exp (f x)) / ∑ x, Real.exp (f x)) ≤
-      Real.log (∑ x, Real.exp (f x + g x)) - Real.log (∑ x, Real.exp (f x)) := by
-  have hZ : 0 < ∑ x, Real.exp (f x) :=
-    Finset.sum_pos (fun x _ => Real.exp_pos _) Finset.univ_nonempty
-  have hA : 0 < ∑ x ∈ T, Real.exp (f x) := Finset.sum_pos (fun x _ => Real.exp_pos _) hT
-  have h1 : Real.exp m * ∑ x ∈ T, Real.exp (f x) ≤ ∑ x, Real.exp (f x + g x) := by
-    rw [Finset.mul_sum]
-    refine (Finset.sum_le_sum fun x hx => ?_).trans (Finset.sum_le_sum_of_subset_of_nonneg
-      (Finset.subset_univ T) fun x _ _ => (Real.exp_pos _).le)
-    rw [← Real.exp_add]
-    exact Real.exp_le_exp.2 (by linarith [hm x hx])
-  have h2 := Real.log_le_log (mul_pos (Real.exp_pos m) hA) h1
-  rw [Real.log_mul (Real.exp_pos m).ne' hA.ne', Real.log_exp] at h2
-  rw [Real.log_div hA.ne' hZ.ne']
-  linarith
-
-end Finite
-
-section Probability
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-
-/-- **A bounded variable with mean at least `e` is at least `e / 2` with probability at least
-`e / 2`:** `𝔼 X ≤ e / 2 + ℙ(X ≥ e / 2)` for `0 ≤ X ≤ 1`. -/
-theorem measureReal_ge_half_of_le_integral {X : Ω → ℝ} (hX : AEMeasurable X P)
-    (hX01 : ∀ ω, 0 ≤ X ω ∧ X ω ≤ 1) {e : ℝ} (hXe : e ≤ ∫ ω, X ω ∂P) :
-    e / 2 ≤ P.real {ω | e / 2 ≤ X ω} := by
-  rcases lt_or_ge e 0 with he | he
-  · linarith [measureReal_nonneg (μ := P) (s := {ω | e / 2 ≤ X ω})]
-  have h := integral_le_integral_add_mul_measureReal (B := {ω | e / 2 ≤ X ω})
-    (Y := fun _ => (0 : ℝ)) (c := e / 2) (M := 1) (nullMeasurableSet_le aemeasurable_const hX)
-    (integrable_const _) (fun ω => (hX01 ω).1)
-    (fun ω hω => by simp only [Set.mem_ofPred_eq, not_le] at hω; linarith)
-    (fun ω _ => (hX01 ω).2) (fun _ _ => by linarith)
-  simp only [integral_zero, zero_add, one_mul] at h
-  linarith
-
-/-- **Concentration transfers a samplewise bound on the event of a non-negligible Gibbs mass to the
-mean.**  Let `A`, `B` have tails `ℙ(sA ≤ |A - 𝔼 A|) ≤ cA`, `ℙ(sB ≤ |B - 𝔼 B|) ≤ cB`, let
-`X ∈ [0, 1]` have mean at least `e`, and suppose `m ≤ A - B` whenever `X ≥ e / 2`.  If
-`cA + cB < e / 2` then `m - (sA + sB) < 𝔼 A - 𝔼 B`.  No integrability of `A`, `B` is used: the
-argument is a union bound on the event `{X ≥ e / 2}`. -/
-theorem lt_integral_sub_of_tail {A B X : Ω → ℝ} (hX : AEMeasurable X P)
-    (hX01 : ∀ ω, 0 ≤ X ω ∧ X ω ≤ 1) {e m sA sB cA cB : ℝ} (hXe : e ≤ ∫ ω, X ω ∂P)
-    (hAB : ∀ ω, e / 2 ≤ X ω → m ≤ A ω - B ω)
-    (hcA : P.real {ω | sA ≤ |A ω - ∫ ω', A ω' ∂P|} ≤ cA)
-    (hcB : P.real {ω | sB ≤ |B ω - ∫ ω', B ω' ∂P|} ≤ cB) (hc : cA + cB < e / 2) :
-    m - (sA + sB) < ∫ ω, A ω ∂P - ∫ ω, B ω ∂P := by
-  have hE := measureReal_ge_half_of_le_integral hX hX01 hXe
-  by_contra hcon
-  have hsub : {ω | e / 2 ≤ X ω} ⊆ {ω | sA ≤ |A ω - ∫ ω', A ω' ∂P|} ∪
-      {ω | sB ≤ |B ω - ∫ ω', B ω' ∂P|} := fun ω hω => by
-    by_contra hn
-    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at hn
-    have h1 := hAB ω hω
-    obtain ⟨ha, hb⟩ := hn
-    rw [abs_lt] at ha hb
-    exact hcon (by linarith [ha.1, ha.2, hb.1, hb.2])
-  have := (measureReal_mono (μ := P) hsub (measure_ne_top _ _)).trans (measureReal_union_le _ _)
-  linarith
-
-end Probability
 
 section GaussianTilt
 
@@ -199,57 +122,5 @@ theorem measureReal_abs_sub_integral_log_sum_exp_tilt_ge_le {v : ℝ} (hv : ∀ 
   simpa only [hc] using (hasSubgaussianMGF_log_sum_exp_tilt a d b hv s).measureReal_abs_ge_le hy
 
 end GaussianTilt
-
-section Convex
-
-/-- **Derivative separation from a one-sided tail bound.**  Let `ψ` be convex with `ψ 0 = 0` and
-derivative `ψ'`, and put `x = ψ' 0`.  If `ψ λ > λ x + c λ` for some `λ > 0`, or
-`ψ (-λ) > -λ x + c λ`, then `ψ' λ - ψ' (-λ) > c`.  (Talagrand, last line of the proof of
-Proposition 1.9.7.) -/
-theorem deriv_sub_deriv_gt_of_convex {ψ ψ' : ℝ → ℝ} (hc : ConvexOn ℝ Set.univ ψ)
-    (hd : ∀ t, HasDerivAt ψ (ψ' t) t) (h0 : ψ 0 = 0) {lam c : ℝ} (hlam : 0 < lam)
-    (h : lam * ψ' 0 + c * lam < ψ lam ∨ -lam * ψ' 0 + c * lam < ψ (-lam)) :
-    c < ψ' lam - ψ' (-lam) := by
-  have hmono : MonotoneOn (deriv ψ) Set.univ :=
-    hc.monotoneOn_deriv fun t _ => (hd t).differentiableAt
-  have h1 : ψ' (-lam) ≤ ψ' 0 := by
-    have := hmono (Set.mem_univ (-lam)) (Set.mem_univ 0) (by linarith)
-    rwa [(hd _).deriv, (hd _).deriv] at this
-  have h2 : ψ' 0 ≤ ψ' lam := by
-    have := hmono (Set.mem_univ 0) (Set.mem_univ lam) hlam.le
-    rwa [(hd _).deriv, (hd _).deriv] at this
-  rcases h with h | h
-  · have := hc.slope_le_of_hasDerivAt (Set.mem_univ 0) (Set.mem_univ lam) hlam (hd lam)
-    rw [slope_def_field, h0, sub_zero, sub_zero, div_le_iff₀ hlam] at this
-    nlinarith
-  · have := hc.le_slope_of_hasDerivAt (Set.mem_univ (-lam)) (Set.mem_univ 0) (by linarith)
-      (hd (-lam))
-    rw [slope_def_field, h0, zero_sub, zero_sub, neg_neg, le_div_iff₀ hlam] at this
-    nlinarith
-
-end Convex
-
-section Mass
-
-variable {Ω α : Type*} [Fintype α] (F : Ω → α → ℝ)
-
-/-- The Gibbs mass of a set `T` for a random finite energy `F` is a measurable function of the
-randomness as soon as every coordinate `ω ↦ F ω x` is. -/
-theorem measurable_gibbs_mass [MeasurableSpace Ω] (hF : ∀ x, Measurable fun ω => F ω x)
-    (T : Finset α) :
-    Measurable (fun ω => (∑ x ∈ T, Real.exp (F ω x)) / ∑ y, Real.exp (F ω y)) :=
-  (Finset.measurable_sum _ fun x _ => (hF x).exp).div (Finset.measurable_sum _ fun y _ =>
-    (hF y).exp)
-
-/-- The Gibbs mass of a set `T` is integrable against any finite measure. -/
-theorem integrable_gibbs_mass [Nonempty α] [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
-    (hF : ∀ x, Measurable fun ω => F ω x) (T : Finset α) :
-    Integrable (fun ω => (∑ x ∈ T, Real.exp (F ω x)) / ∑ y, Real.exp (F ω y)) P :=
-  Integrable.of_bound (measurable_gibbs_mass F hF T).aestronglyMeasurable 1
-    (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (sum_exp_div_sum_exp_mem_Icc (F ω) T).1]
-      exact (sum_exp_div_sum_exp_mem_Icc (F ω) T).2)
-
-end Mass
 
 end SpinGlasses

@@ -89,12 +89,12 @@ If `z s ω` is differentiable in `s` near `t` with derivative `z' s ω` dominate
 function, and `z t · ` is integrable, then
 `s ↦ 𝔼 log ∫ e^{D + ∑ₖ z_k(s) Xₖ} dμ` has derivative `𝔼 ∑ₗ z'ₗ ⟨Xₗ⟩` at `t`. -/
 theorem hasDerivAt_integral_log_partition_path [NeZero μ] {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P]
+    {P : Measure Ω} [IsFiniteMeasure P]
     (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hB : 0 ≤ B)
     (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B)
     {z z' : ℝ → Ω → K → ℝ} {t δ : ℝ} (hδ : 0 < δ)
     (hz : ∀ ω, ∀ s ∈ Metric.ball t δ, HasDerivAt (fun r => z r ω) (z' s ω) s)
-    (hzm : ∀ s, Measurable (z s)) (hz'm : Measurable (z' t))
+    (hzm : ∀ s, AEMeasurable (z s) P) (hz'm : AEMeasurable (z' t) P)
     (hzi : ∀ l, Integrable (fun ω => z t ω l) P)
     {g : Ω → ℝ} (hg : Integrable g P)
     (hgb : ∀ ω, ∀ s ∈ Metric.ball t δ, ∀ l, |z' s ω l| ≤ g ω) :
@@ -122,10 +122,11 @@ theorem hasDerivAt_integral_log_partition_path [NeZero μ] {Ω : Type*} [Measura
         ∫ a, Real.exp (D a + ∑ k, w k * X k a) ∂μ := rfl
     rw [this]
     exact hL.continuousAt
-  have hmeasF : ∀ s, Measurable fun ω => Pf (z s ω) := fun s => hPfc.measurable.comp (hzm s)
-  have hmeasF' : Measurable fun ω => ∑ l, z' t ω l * Rx l (z t ω) :=
-    Finset.measurable_sum _ fun l _ => ((measurable_pi_apply l).comp hz'm).mul
-      ((hRxc l).measurable.comp (hzm t))
+  have hmeasF : ∀ s, AEMeasurable (fun ω => Pf (z s ω)) P := fun s =>
+    hPfc.measurable.comp_aemeasurable (hzm s)
+  have hmeasF' : AEMeasurable (fun ω => ∑ l, z' t ω l * Rx l (z t ω)) P :=
+    Finset.aemeasurable_fun_sum _ fun l _ => ((measurable_pi_apply l).comp_aemeasurable hz'm).mul
+      ((hRxc l).measurable.comp_aemeasurable (hzm t))
   have hFint : Integrable (fun ω => Pf (z t ω)) P := by
     have hdom : Integrable (fun ω => |Real.log (μ.real univ)| + (Eb + ∑ l, |z t ω l| * B)) P :=
       (integrable_const _).add ((integrable_const Eb).add
@@ -166,7 +167,7 @@ omit [DecidableEq K] in
 `s ↦ z s ω` is continuous for every `ω` and the coordinates are dominated by an integrable
 function, then `s ↦ 𝔼 log ∫ e^{D + ∑ zₖ(s) Xₖ} dμ` is continuous. -/
 theorem continuous_integral_log_partition_path [NeZero μ] {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] (hD : Measurable D) (hX : ∀ k, Measurable (X k))
+    {P : Measure Ω} [IsFiniteMeasure P] (hD : Measurable D) (hX : ∀ k, Measurable (X k))
     (hB : 0 ≤ B) (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B)
     {z : ℝ → Ω → K → ℝ} (hzc : ∀ ω, Continuous fun s => z s ω) (hzm : ∀ s, Measurable (z s))
     {g : Ω → ℝ} (hg : Integrable g P) (hgb : ∀ s ω l, |z s ω l| ≤ g ω) :

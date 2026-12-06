@@ -76,7 +76,7 @@ theorem differentiable_and_abs_deriv_le_ite_one {R : Type*} {p : R → Prop} [De
     (hg : Differentiable ℝ g) (hg' : Differentiable ℝ (deriv g))
     (hb₀ : ∀ x, |g x| ≤ B₀) (hb₁ : ∀ x, |deriv g x| ≤ B₁)
     (hb₂ : ∀ x, |deriv (deriv g) x| ≤ B₂)
-    (h₀ : 1 ≤ B₀) (h₁ : 0 ≤ B₁) (h₂ : 0 ≤ B₂) :
+    (h₀ : 1 ≤ B₀) :
     let ψ (r : R) := fun x => if p r then g x else 1
     (∀ r, Differentiable ℝ (ψ r)) ∧ (∀ r, Differentiable ℝ (deriv (ψ r))) ∧
       (∀ r x, |ψ r x| ≤ B₀) ∧ (∀ r x, |deriv (ψ r) x| ≤ B₁) ∧
@@ -87,7 +87,7 @@ theorem differentiable_and_abs_deriv_le_ite_one {R : Type*} {p : R → Prop} [De
   by_cases hp : p r
   · simp only [hp, ite_true]
     exact ⟨hg, hg', fun x => ⟨hb₀ x, hb₁ x, hb₂ x⟩⟩
-  · simp [hp, h₀, h₁, h₂]
+  · simp [hp, h₀, (abs_nonneg _).trans (hb₁ 0), (abs_nonneg _).trans (hb₂ 0)]
 
 /-- If the derivative of `f` has compact support, every derivative of `f` of positive order
 that is continuous is bounded. -/

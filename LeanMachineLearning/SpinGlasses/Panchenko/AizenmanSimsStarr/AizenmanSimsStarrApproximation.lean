@@ -282,10 +282,10 @@ theorem sk_increment_bounds {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 0 < N) :
   have hpt : ∀ u, Real.log 2 - β ^ 2 / 2 ≤ F u ∧ F u ≤ Real.log 2 + β ^ 2 := fun u => by
     rw [hF u]
     simp_rw [sk_integral_count_tilted f wt hwt u]
-    have h1 := log_two_le_integral_log_sum_mul_two_cosh (hw0 u) (hw1 u) hzm hsz
-    have h2 := integral_log_sum_mul_two_cosh_le (hw0 u) (hw1 u) hzm hsz
-    have h3 := zero_le_integral_log_sum_mul_exp (hw0 u) (hw1 u) hym hsy hy0
-    have h4 := integral_log_sum_mul_exp_le (hw0 u) (hw1 u) hym hsy
+    have h1 := log_two_le_integral_log_sum_mul_two_cosh (hw0 u) (hw1 u) hsz
+    have h2 := integral_log_sum_mul_two_cosh_le (hw0 u) (hw1 u) hsz
+    have h3 := zero_le_integral_log_sum_mul_exp (hw0 u) (hw1 u) hsy hy0
+    have h4 := integral_log_sum_mul_exp_le (hw0 u) (hw1 u) hsy
     rw [Real.coe_toNNReal _ (by positivity)] at h2 h4
     constructor <;> linarith
   rw [hFeq]
@@ -389,7 +389,7 @@ theorem abs_increment_sub_integral_overlap_le {β : ℝ} (hβ : 0 < β) {ε : �
   obtain ⟨hFi, hFeq⟩ := sk_integrable_and_eq H hH (β := β) hN f z y hf hz hy F hF
   have hpt : ∀ u, |F u - (Gz u - Gy u)| ≤ ε := fun u => by
     have h := h13 (Fin N → ℤˣ) (wt u) (hw0 u) (hw1 u) (Fin (N + 1) ⊕ Fin N → ℝ)
-      (γ[Fin (N + 1) ⊕ Fin N]) z (Fin N × Fin N → ℝ) (γ[Fin N × Fin N]) y hzm hzg hz0 hzv hym hyg
+      (γ[Fin (N + 1) ⊕ Fin N]) z (Fin N × Fin N → ℝ) (γ[Fin N × Fin N]) y hzg hz0 hzv hyg
       hy0 hyv
     simp only [hzcov, hycov] at h
     rw [hF u, hGz u, hGy u]

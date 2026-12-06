@@ -57,18 +57,6 @@ variable {Ω ι : Type*} [MeasurableSpace Ω] [MeasurableSingletonClass Ω] [Fin
   (hb : ∀ i, b i = ∫ y, φ i y ∂μ)
 
 omit [MeasurableSingletonClass Ω] [Finite Ω] in
-/-- Integrating out the replicas that an observable does not use. -/
-theorem integral_pi_pair_eq_integral_integral [MeasurableSingletonClass Ω] [Finite Ω] {k : ℕ}
-    {a a' : Fin k} (haa' : a ≠ a') (H : Ω → Ω → ℝ) :
-    ∫ τ : Fin k → Ω, H (τ a) (τ a') ∂(Measure.pi fun _ : Fin k => μ) =
-      ∫ x, ∫ y, H x y ∂μ ∂μ := by
-  have hρ : Function.Injective (![a, a'] : Fin 2 → Fin k) := Matrix.injective_pair_iff_ne.2 haa'
-  have h := integral_pi_comp_injective μ hρ (fun σ : Fin 2 → Ω => H (σ 0) (σ 1))
-    (measurable_of_finite _).aestronglyMeasurable
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h
-  rw [h, integral_pi_fin_two]
-
-omit [MeasurableSingletonClass Ω] [Finite Ω] in
 include hb in
 /-- The covariance `C_ij = ⟨φ_iφ_j⟩ - ⟨φ_i⟩⟨φ_j⟩` is the average of `(φ_i - b_i)(φ_j - b_j)`,
 where `b_i = ⟨φ_i⟩`.  This is `ProbabilityTheory.covariance_eq_sub` written with the means `b`; it
@@ -136,36 +124,6 @@ theorem integral_six_replicas_cov_sq (i j : ι) :
   have h6 := integral_pi_fin_add_mul μ 3 3 F F
   rw [integral_three_replicas_cov μ φ b hb i j] at h6
   exact h6.trans (sq _).symm
-
-omit [MeasurableSingletonClass Ω] [Finite Ω] in
-/-- **Two replicas and a covariance:** `⟨(φ_i(σ¹) - φ_i(σ²))(φ_j(σ¹) - φ_j(σ²))⟩ = 2 C_ij`. -/
-theorem integral_two_replicas_coord_cov [MeasurableSingletonClass Ω] [Finite Ω] (i j : ι) :
-    ∫ τ : Fin 2 → Ω, (φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 1))
-        ∂(Measure.pi fun _ : Fin 2 => μ) =
-      2 * ((∫ x, φ i x * φ j x ∂μ) - (∫ x, φ i x ∂μ) * ∫ x, φ j x ∂μ) := by
-  have h := integral_three_replicas_cov μ φ (fun i => ∫ x, φ i x ∂μ) (fun _ => rfl) i j
-  have e : ∀ τ : Fin 2 → Ω, (φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 1)) =
-      φ i (τ 0) * φ j (τ 0) - φ i (τ 0) * φ j (τ 1) - φ i (τ 1) * φ j (τ 0) +
-        φ i (τ 1) * φ j (τ 1) := fun τ => by ring
-  simp_rw [e]
-  rw [integral_add Integrable.of_finite Integrable.of_finite,
-    integral_sub Integrable.of_finite Integrable.of_finite,
-    integral_sub Integrable.of_finite Integrable.of_finite,
-    integral_pi_pair_eq_integral_integral μ (show (0 : Fin 2) ≠ 1 by decide)
-      (fun x _ => φ i x * φ j x),
-    integral_pi_pair_eq_integral_integral μ (show (0 : Fin 2) ≠ 1 by decide)
-      (fun x y => φ i x * φ j y),
-    integral_pi_pair_eq_integral_integral μ (show (1 : Fin 2) ≠ 0 by decide)
-      (fun x y => φ i x * φ j y),
-    integral_pi_pair_eq_integral_integral μ (show (1 : Fin 2) ≠ 0 by decide)
-      (fun x _ => φ i x * φ j x)]
-  have hprod : ∀ (u v : Ω → ℝ), ∫ x, ∫ y, u x * v y ∂μ ∂μ = (∫ x, u x ∂μ) * ∫ y, v y ∂μ :=
-    fun u v => by
-      simp_rw [integral_const_mul]
-      rw [integral_mul_const]
-  rw [hprod]
-  simp only [integral_const, probReal_univ, one_smul]
-  ring
 
 include hb in
 /-- **The Gibbs-mean trick for `T_{12}²` (proof of Proposition 1.8.7).**  With `b = ⟨φ⟩` and
@@ -245,12 +203,6 @@ theorem integral_rect_sq_eq_four_mul_dev_dot_sq [Fintype ι] (c : ℝ) :
   rw [integral_finsetSum _ fun j _ => Integrable.of_finite,
     integral_finsetSum _ fun j _ => Integrable.of_finite, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
-  have h4 := integral_pi_fin_add_mul μ 2 2
-    (fun ρ : Fin 2 → Ω => (φ i (ρ 0) - φ i (ρ 1)) * (φ j (ρ 0) - φ j (ρ 1)))
-    (fun ρ : Fin 2 → Ω => (φ i (ρ 0) - φ i (ρ 1)) * (φ j (ρ 0) - φ j (ρ 1)))
-  rw [integral_two_replicas_coord_cov μ φ i j, ← hb i, ← hb j] at h4
-  rw [integral_dev_pair_sq μ φ b hb i j]
-  refine (Eq.trans ?_ h4).trans (by ring)
-  exact integral_congr_ae (ae_of_all _ fun τ => rfl)
+  rw [integral_four_replicas_cov_sq μ φ i j, integral_dev_pair_sq μ φ b hb i j, hb i, hb j]
 
 end SpinGlasses

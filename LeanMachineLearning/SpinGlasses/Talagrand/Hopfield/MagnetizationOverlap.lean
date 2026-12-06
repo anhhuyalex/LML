@@ -155,14 +155,14 @@ theorem integrable_and_integral_overlap_add_prod_map_smul_stdGaussian [Decidable
 end Noise
 
 /-- **Proposition 4.5.11, one replica: the comparison of `G'` with `Ḡ`.** For the pivot pattern
-array, `β > 0`, a continuous `g` with `|g z| ≤ c₀ (1 + ‖z‖²)` whose mean the noise `γ` moves by a
+array, `β > 0`, a measurable `g` with `|g z| ≤ c₀ (1 + ‖z‖²)` whose mean the noise `γ` moves by a
 constant `C` (`∫ g (x + y) dγ(y) = g x + C`), and every `k`,
 `E ⟨(g - E ⟨g⟩')^(2k)⟩' ≤ E ⟨(g - E ⟨g⟩⁻)^(2k)⟩⁻`. -/
 theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fintype ι] [Fintype κ]
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
-    {β : ℝ} (hβ : 0 < β) (h : ι → ℝ) {g : EuclideanSpace ℝ κ → ℝ} (hgc : Continuous g) {c₀ : ℝ}
+    {β : ℝ} (hβ : 0 < β) (h : ι → ℝ) {g : EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g) {c₀ : ℝ}
     (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) {C : ℝ}
     (hgi : ∀ x, Integrable (fun y => g (x + y))
       ((stdGaussian (EuclideanSpace ℝ κ)).map fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y))
@@ -187,13 +187,13 @@ theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fint
   have hg1 : ∀ η : ι → EuclideanSpace ℝ κ, Integrable g (hopfieldMagnetizationGibbs β h η ∗ γ) :=
     fun η => by
       rw [← e]
-      exact integrable_hopfieldSmoothedGibbs_of_abs_le _ hβ hN h hgc.aestronglyMeasurable 1
+      exact integrable_hopfieldSmoothedGibbs_of_abs_le _ hβ hN h hgm.aestronglyMeasurable 1
         fun z => by simpa using hg z
   have hgk : ∀ (η : ι → EuclideanSpace ℝ κ) (a : ℝ),
       Integrable (fun z => (g z - a) ^ (2 * k)) (hopfieldMagnetizationGibbs β h η ∗ γ) :=
     fun η a => by
       rw [← e]
-      exact integrable_sub_pow_hopfieldSmoothedGibbs _ hβ hN h hgc hg a _
+      exact integrable_sub_pow_hopfieldSmoothedGibbs _ hβ hN h hgm hg a _
   simp only [e]
   exact integral_integral_sub_pow_le_integral_integral_conv
     (fun ω => hopfieldMagnetizationGibbs β h
@@ -207,7 +207,7 @@ theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fint
       (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∗ γ))
 
 /-- **Proposition 4.5.11, two replicas: the comparison of `G' ⊗ G'` with `Ḡ ⊗ Ḡ`.** For the pivot
-pattern array, `β > 0`, a continuous `g` on pairs with `|g p| ≤ c₀ (1 + ‖p‖²)` (sup norm) whose
+pattern array, `β > 0`, a measurable `g` on pairs with `|g p| ≤ c₀ (1 + ‖p‖²)` (sup norm) whose
 mean the noise `γ ⊗ γ` moves by a constant `C`, and every `k`,
 `E ⟨(g - E ⟨g⟩')^(2k)⟩' ≤ E ⟨(g - E ⟨g⟩⁻)^(2k)⟩⁻`, the averages being over two replicas. -/
 theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} [Fintype ι]
@@ -215,7 +215,7 @@ theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} 
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
     {β : ℝ} (hβ : 0 < β) (h : ι → ℝ) {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ}
-    (hgc : Continuous g) {c₀ : ℝ} (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) {C : ℝ}
+    (hgm : Measurable g) {c₀ : ℝ} (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) {C : ℝ}
     (hgi : ∀ x, Integrable (fun y => g (x + y))
       (((stdGaussian (EuclideanSpace ℝ κ)).map
         fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y).prod
@@ -254,12 +254,12 @@ theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} 
       (((hopfieldMagnetizationGibbs β h η).prod (hopfieldMagnetizationGibbs β h η)) ∗
         (γ.prod γ)) := fun η => by
     rw [← e]
-    simpa using integrable_sub_pow_prod_hopfieldSmoothedGibbs η hβ hN h hgc hg 0 1
+    simpa using integrable_sub_pow_prod_hopfieldSmoothedGibbs η hβ hN h hgm hg 0 1
   have hgk : ∀ (η : ι → EuclideanSpace ℝ κ) (a : ℝ), Integrable (fun z => (g z - a) ^ (2 * k))
       (((hopfieldMagnetizationGibbs β h η).prod (hopfieldMagnetizationGibbs β h η)) ∗
         (γ.prod γ)) := fun η a => by
     rw [← e]
-    exact integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ hN h hgc hg a _
+    exact integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ hN h hgm hg a _
   simp only [e]
   exact integral_integral_sub_pow_le_integral_integral_conv
     (fun ω => (hopfieldMagnetizationGibbs β h
@@ -338,7 +338,8 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   · -- (4.157)
     refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
       (c₀ := 1)
-      (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2) (by fun_prop)
+      (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2)
+      (Continuous.measurable (by fun_prop))
       (fun z => ?_)
       (fun x => (integrable_and_integral_offPivotSq_add_map_smul_stdGaussian c k₀ x).1)
       (fun x => (integrable_and_integral_offPivotSq_add_map_smul_stdGaussian c k₀ x).2) k).trans
@@ -348,7 +349,7 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   · -- (4.158)
     refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
       (c₀ := 1)
-      (g := fun z => z j) (by fun_prop) (fun z => ?_)
+      (g := fun z => z j) (Continuous.measurable (by fun_prop)) (fun z => ?_)
       (fun x => (integrable_and_integral_coord_add_map_smul_stdGaussian c j x).1)
       (fun x => (integrable_and_integral_coord_add_map_smul_stdGaussian c j x).2) k).trans
       ((hZ j).trans (hK K₁ (le_max_left _ _) hK₁))
@@ -357,7 +358,8 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   · -- (4.159)
     refine (integral_integral_magnetizationGibbs_prod_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
       (c₀ := 1)
-      (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j) (by fun_prop)
+      (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j)
+      (Continuous.measurable (by fun_prop))
       (fun p => ?_)
       (fun x => (integrable_and_integral_overlap_add_prod_map_smul_stdGaussian c k₀ x).1)
       (fun x => (integrable_and_integral_overlap_add_prod_map_smul_stdGaussian c k₀ x).2) k).trans

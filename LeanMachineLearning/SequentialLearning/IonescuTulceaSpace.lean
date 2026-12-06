@@ -159,7 +159,7 @@ variable {Ω Ω' : Type*} {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'
 lemma IsAlgEnvSeq.hasLaw_trajectory (h : IsAlgEnvSeq O₁ A₁ Y₁ alg env P) :
     HasLaw (trajectory O₁ A₁ Y₁) (trajMeasure alg env) P :=
   Kernel.hasLaw_trajMeasureFin (X := fun _ ↦ Round 𝓞 𝓐 𝓨) (Y := step O₁ A₁ Y₁) (P := P)
-    (κ' := stepKernel alg env) h.measurable_step h.hasCondDistrib_step
+    (κ' := stepKernel alg env) h.hasCondDistrib_step
 
 lemma IsAlgEnvSeq.map_trajectory (h : IsAlgEnvSeq O₁ A₁ Y₁ alg env P) :
     P.map (trajectory O₁ A₁ Y₁) = trajMeasure alg env :=
@@ -168,7 +168,7 @@ lemma IsAlgEnvSeq.map_trajectory (h : IsAlgEnvSeq O₁ A₁ Y₁ alg env P) :
 lemma IsAlgEnvSeqUntil.map_history (h : IsAlgEnvSeqUntil O₁ A₁ Y₁ alg env P N) :
     P.map (history O₁ A₁ Y₁ N) = (trajMeasure alg env).map (IT.hist N) :=
   Kernel.eq_trajMeasureFin_map (X := fun _ ↦ Round 𝓞 𝓐 𝓨) (Y := step O₁ A₁ Y₁) (P := P) (N := N)
-    (κ' := stepKernel alg env) h.measurable_step h.hasCondDistrib_step
+    (κ' := stepKernel alg env) h.hasCondDistrib_step
 
 lemma IsAlgEnvSeq.map_history (h : IsAlgEnvSeq O₁ A₁ Y₁ alg env P) (n : ℕ) :
     P.map (history O₁ A₁ Y₁ n) = (trajMeasure alg env).map (IT.hist n) :=

@@ -46,6 +46,8 @@ by `ProbabilityTheory.integral_tilted_mul_self`.
 * `SpinGlasses.sum_exp_div_sum_exp`, `SpinGlasses.sum_exp_div_sum_exp_mem_Icc`: the Gibbs weights
   `e^{E a} / ∑_b e^{E b}` sum to one, and the Gibbs mass of any set lies in `[0, 1]`
   (`sum_gibbsWeight`, `gibbsWeight_mem_Icc` are the external-field forms `E = w + h`).
+* `SpinGlasses.measurable_gibbs_mass`, `SpinGlasses.integrable_gibbs_mass`: the Gibbs mass of a set
+  for a random energy is measurable, and integrable against any finite measure.
 
 ## References
 
@@ -609,6 +611,26 @@ theorem sum_exp_div_sum_exp_mem_Icc (E : α → ℝ) (T : Finset α) :
   rw [div_le_one hZ]
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ T)
     fun _ _ _ => (Real.exp_pos _).le
+
+omit [Nonempty α] in
+/-- The Gibbs mass of a set `T` for a random finite energy `F` is a measurable function of the
+randomness as soon as every coordinate `ω ↦ F ω x` is. -/
+theorem measurable_gibbs_mass {Ω : Type*} [MeasurableSpace Ω] (F : Ω → α → ℝ)
+    (hF : ∀ x, Measurable fun ω => F ω x) (T : Finset α) :
+    Measurable (fun ω => (∑ x ∈ T, Real.exp (F ω x)) / ∑ y, Real.exp (F ω y)) :=
+  (Finset.measurable_sum _ fun x _ => (hF x).exp).div (Finset.measurable_sum _ fun y _ =>
+    (hF y).exp)
+
+/-- The Gibbs mass of a set `T` is integrable against any finite measure as soon as every
+coordinate `ω ↦ F ω x` is a.e.-measurable. -/
+theorem integrable_gibbs_mass {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
+    (F : Ω → α → ℝ) (hF : ∀ x, AEMeasurable (fun ω => F ω x) P) (T : Finset α) :
+    Integrable (fun ω => (∑ x ∈ T, Real.exp (F ω x)) / ∑ y, Real.exp (F ω y)) P :=
+  Integrable.of_bound ((Finset.aemeasurable_fun_sum _ fun x _ => (hF x).exp).div
+      (Finset.aemeasurable_fun_sum _ fun y _ => (hF y).exp)).aestronglyMeasurable 1
+    (ae_of_all _ fun ω => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (sum_exp_div_sum_exp_mem_Icc (F ω) T).1]
+      exact (sum_exp_div_sum_exp_mem_Icc (F ω) T).2)
 
 /-- Gibbs weights sum to one. -/
 theorem sum_exp_div_sum_exp (E : α → ℝ) : ∑ b, Real.exp (E b) / ∑ a, Real.exp (E a) = 1 := by

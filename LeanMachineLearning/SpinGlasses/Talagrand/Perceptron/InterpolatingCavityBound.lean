@@ -1170,7 +1170,7 @@ private lemma abs_integral_interp_deriv_mul_sub_rhat_le_of_pair_bound
       (fun x => by dsimp [M₀w]; linarith [hu.abs_deriv_le x, le_abs_self D])
       (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
       (fun x => (hb3 x).trans (le_abs_self D))
-      (by dsimp [M₀w]; linarith only [abs_nonneg D]) (abs_nonneg _) (abs_nonneg _)
+      (by dsimp [M₀w]; linarith only [abs_nonneg D])
   let φ_w (ϑ : ℝ) : ℝ :=
     ∫ ω, ∫ w, ∫ σ : R → α × ((Fin 2 ⊕ Unit) → ℝ),
       f ω (fun r => (σ r).1) * ∏ r, ψ_w r (S ϑ w (σ r))

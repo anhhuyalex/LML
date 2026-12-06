@@ -69,14 +69,14 @@ theorem measurePreserving_arrowProd_singleNeuronMeasure (n d : ℕ) :
   exact measurePreserving_arrowProdEquivProdArrow (Fin d → ℝ) ℝ (Fin n)
     (fun _ => (Measure.pi fun _ : Fin d => gaussianReal 0 1)) (fun _ => gaussianReal 0 1)
 
-/-- **Markov bound for neuron averages.** For a nonnegative measurable single-neuron observable
+/-- **Markov bound for neuron averages.** For a nonnegative single-neuron observable
 `g` that is integrable under `𝒩(0, I_d) ⊗ 𝒩(0,1)`, the width-normalized empirical average
 `n⁻¹ ∑ᵢ g (Wᵢ, aᵢ)` is at most `τ` with `𝒩(0,1)^{n×d} ⊗ 𝒩(0, I_n)`-probability at least `1 - δ`, as
 soon as
 `E g ≤ τ δ`. The threshold is independent of the width, in contrast with the maximum-readout bound
 whose threshold grows like `√(log n)`. -/
-theorem measureReal_initMeasure_neuronAverage_le {n d : ℕ} (hn : 0 < n)
-    {g : (Fin d → ℝ) × ℝ → ℝ} (hg : Measurable g) (hint : Integrable g ((Measure.pi fun _ : Fin d =>
+theorem measureReal_initMeasure_neuronAverage_le {n d : ℕ}
+    {g : (Fin d → ℝ) × ℝ → ℝ} (hint : Integrable g ((Measure.pi fun _ : Fin d =>
         gaussianReal 0 1).prod (gaussianReal 0 1)))
     (hnn : ∀ q, 0 ≤ g q) {τ δ : ℝ} (hτ : 0 < τ)
     (hv : ∫ q, g q ∂((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (gaussianReal 0 1)) ≤ τ *
@@ -85,7 +85,7 @@ theorem measureReal_initMeasure_neuronAverage_le {n d : ℕ} (hn : 0 < n)
         _ : Fin n => gaussianReal 0 1)).real {p | (n : ℝ)⁻¹ * ∑ i : Fin n, g (p.1 i,
             p.2 i) ≤ τ} ≥ 1 - δ := by
   have hpi := measureReal_pi_average_le_ge_one_sub (μ := ((Measure.pi fun _ : Fin d => gaussianReal
-      0 1).prod (gaussianReal 0 1))) (n := n) hn hg hint
+      0 1).prod (gaussianReal 0 1))) (n := n) hint
     hnn hτ hv
   have hmp := measurePreserving_arrowProd_singleNeuronMeasure n d
   have hpre := hmp.measure_preimage_equiv

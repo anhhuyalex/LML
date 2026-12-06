@@ -158,12 +158,7 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_root {β h m : ℝ} (hβ : 0 ≤ �
     exact ⟨this.1, this.2⟩
   refine tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn_of_nonneg hβ hmem ?_
   rcases hh.eq_or_lt with rfl | hh'
-  · have hβ' : 0 < β := by
-      refine hβ.lt_of_ne fun h0 => ?_
-      rw [← h0] at hroot
-      simp at hroot
-      linarith
-    exact (isMaxOn_sq_add_binEntropy_iff_of_one_lt (Real.one_lt_of_root_of_eq_zero hβ' hm
+  · exact (isMaxOn_sq_add_binEntropy_iff_of_one_lt (Real.one_lt_of_root_of_eq_zero hm
       (by simpa using hroot)) hm (by simpa using hroot) hmem).2 (Or.inl rfl)
   · exact (isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh' hm hroot hmem).2 rfl
 

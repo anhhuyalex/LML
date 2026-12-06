@@ -85,4 +85,25 @@ theorem abs_prod_le_pow_card [CommRing R] [LinearOrder R] [IsStrictOrderedRing R
   rw [abs_prod, ← prod_const]
   exact prod_le_prod₀ (fun _ _ => abs_nonneg _) hf
 
+/-- A set where `|R - x| ≥ δ'` is covered by the sets where `R ≥ x + δ'` and `R ≤ x - δ'`, so a
+nonnegative sum over it is at most the sum of the two one-sided sums. -/
+theorem sum_filter_abs_sub_le {α M K : Type*} [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedAddMonoid M] [Field K] [LinearOrder K] [IsStrictOrderedRing K] (s : Finset α)
+    (F : α → M) (R : α → K) (hF : ∀ y ∈ s, 0 ≤ F y) (x δ' : K) :
+    ∑ y ∈ s.filter (fun y => δ' ≤ |R y - x|), F y ≤
+      ∑ y ∈ s.filter (fun y => x + δ' ≤ R y), F y +
+        ∑ y ∈ s.filter (fun y => R y ≤ x - δ'), F y := by
+  simp only [Finset.sum_filter]
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun y hy => ?_
+  have hFy : ∀ p : Prop, [Decidable p] → 0 ≤ if p then F y else 0 := fun _ _ => by
+    split_ifs
+    exacts [hF y hy, le_rfl]
+  by_cases h3 : δ' ≤ |R y - x|
+  · rw [ite_eq_left h3]
+    rcases le_abs'.1 h3 with h | h
+    · rw [ite_eq_left (by linarith : R y ≤ x - δ')]; exact le_add_of_nonneg_left (hFy _)
+    · rw [ite_eq_left (by linarith : x + δ' ≤ R y)]; exact le_add_of_nonneg_right (hFy _)
+  · rw [ite_eq_right h3]; exact add_nonneg (hFy _) (hFy _)
+
 end Finset

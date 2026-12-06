@@ -119,33 +119,34 @@ theorem continuous_fderiv_fderiv_section {F : T × (κ → ℝ) → ℝ} (hF : C
 
 section Integrability
 
-variable {Ω : Type*} [TopologicalSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
-  {P : Measure Ω} [IsFiniteMeasure P]
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
 
-/-- The second spin derivative of a `BoundedC2` functional along a continuous random field is
-integrable. -/
+/-- The second spin derivative of a `BoundedC2` functional along an a.e.-measurable random field
+is integrable. -/
 theorem integrable_fderiv_fderiv_section {F : T × (κ → ℝ) → ℝ} (hF : BoundedC2 F) (c : T)
-    (k l : κ) {Y : Ω → κ → ℝ} (hY : Continuous Y) :
+    (k l : κ) {Y : Ω → κ → ℝ} (hY : AEMeasurable Y P) :
     Integrable (fun ω => fderiv ℝ (fun y => fderiv ℝ (fun y => F (c, y)) y (Pi.single l 1))
       (Y ω) (Pi.single k 1)) P := by
   obtain ⟨C, -, hC⟩ := hF.exists_bound
   exact Integrable.of_bound (C := C)
-    (((continuous_fderiv_fderiv_section hF.contDiff c k l).comp hY).aestronglyMeasurable)
+    ((continuous_fderiv_fderiv_section hF.contDiff c k l).measurable.comp_aemeasurable
+      hY).aestronglyMeasurable
     (ae_of_all _ fun ω => by
       rw [Real.norm_eq_abs]
       exact abs_fderiv_fderiv_section_le hF (fun x => (hC x).2.2) c k l _)
 
 omit [DecidableEq κ] in
-/-- The parameter derivative of a `BoundedC2` functional along a continuous random field is
+/-- The parameter derivative of a `BoundedC2` functional along an a.e.-measurable random field is
 integrable. -/
 theorem integrable_fderiv_param {F : T × (κ → ℝ) → ℝ} (hF : BoundedC2 F) (c v : T)
-    {Y : Ω → κ → ℝ} (hY : Continuous Y) :
+    {Y : Ω → κ → ℝ} (hY : AEMeasurable Y P) :
     Integrable (fun ω => fderiv ℝ F (c, Y ω) (v, 0)) P := by
   obtain ⟨C, hC0, hC⟩ := hF.exists_bound
   have h1c : ContDiff ℝ 1 (fderiv ℝ F) := hF.contDiff.fderiv_right (by norm_num)
   have h1 : Continuous (fderiv ℝ F) := h1c.continuous
   refine Integrable.of_bound (C := C * ‖(v, (0 : κ → ℝ))‖) ?_ (ae_of_all _ fun ω => ?_)
-  · exact ((h1.comp (continuous_const.prodMk hY)).clm_apply continuous_const).aestronglyMeasurable
+  · exact (((h1.comp (continuous_const.prodMk continuous_id)).clm_apply
+      continuous_const).measurable.comp_aemeasurable hY).aestronglyMeasurable
   · rw [Real.norm_eq_abs, ← Real.norm_eq_abs]
     exact ((fderiv ℝ F (c, Y ω)).le_opNorm _).trans
       (mul_le_mul_of_nonneg_right (hC _).2.1 (norm_nonneg _))

@@ -135,13 +135,22 @@ theorem integral_tanh_pow_four_le_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Mea
   have h0 : 0 ≤ Real.tanh (Y ω) ^ 2 := sq_nonneg _
   nlinarith [(Real.tanh_sq_lt_one (Y ω)).le]
 
-/-- **Quartic expansion:** if `X²` and `X⁴` are integrable for a finite measure `μ`, then
-`𝔼 X⁴ - 2 𝔼 X² + μ(univ) = 𝔼 (1 - X²)²`. -/
+/-- **Quartic expansion:** if `X⁴` is integrable for a finite measure `μ`, then
+`𝔼 X⁴ - 2 𝔼 X² + μ(univ) = 𝔼 (1 - X²)²`. Integrability of `X²` follows: `X² = √(X⁴)` is
+a.e. strongly measurable and `X² ≤ 1 + X⁴`. -/
 theorem integral_pow_four_sub_two_mul_add_eq {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → ℝ} (h2 : Integrable (fun ω => X ω ^ 2) μ)
-    (h4 : Integrable (fun ω => X ω ^ 4) μ) :
+    {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → ℝ} (h4 : Integrable (fun ω => X ω ^ 4) μ) :
     (∫ ω, X ω ^ 4 ∂μ) - 2 * (∫ ω, X ω ^ 2 ∂μ) + μ.real Set.univ =
       ∫ ω, (1 - X ω ^ 2) ^ 2 ∂μ := by
+  have h2 : Integrable (fun ω => X ω ^ 2) μ := by
+    refine ((integrable_const 1).add h4).mono' ?_ (ae_of_all _ fun ω => ?_)
+    · refine (Real.continuous_sqrt.measurable.comp_aemeasurable
+        h4.aestronglyMeasurable.aemeasurable).aestronglyMeasurable.congr
+        (ae_of_all _ fun ω => ?_)
+      change √(X ω ^ 4) = X ω ^ 2
+      rw [show X ω ^ 4 = (X ω ^ 2) ^ 2 by ring, Real.sqrt_sq (sq_nonneg _)]
+    · rw [Real.norm_of_nonneg (sq_nonneg _), Pi.add_apply]
+      nlinarith [sq_nonneg (X ω ^ 2 - 1)]
   have e : ∀ ω, (1 - X ω ^ 2) ^ 2 = (X ω ^ 4 - 2 * X ω ^ 2) + 1 := fun ω => by ring
   simp_rw [e]
   have hi : Integrable (fun ω => X ω ^ 4 - 2 * X ω ^ 2) μ := h4.sub (h2.const_mul 2)
@@ -155,8 +164,7 @@ theorem integral_tanh_pow_four_sub_two_mul_add_eq {Ω : Type*} [MeasurableSpace 
     {μ : Measure Ω} [IsFiniteMeasure μ] (Y : Ω → ℝ) (hY : AEMeasurable Y μ) :
     (∫ ω, Real.tanh (Y ω) ^ 4 ∂μ) - 2 * (∫ ω, Real.tanh (Y ω) ^ 2 ∂μ) + μ.real Set.univ =
       ∫ ω, ((Real.cosh (Y ω))⁻¹) ^ 4 ∂μ := by
-  rw [integral_pow_four_sub_two_mul_add_eq (integrable_tanh_pow Y hY 2)
-    (integrable_tanh_pow Y hY 4)]
+  rw [integral_pow_four_sub_two_mul_add_eq (integrable_tanh_pow Y hY 4)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   simp only [Real.one_sub_tanh_sq_eq_inv_cosh_sq]
   ring

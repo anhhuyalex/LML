@@ -379,8 +379,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 -- Any finite linear combination of centered continuous linear observables is
 -- Gaussian: it is a translate of the pushforward by one continuous linear functional.
 private lemma isGaussian_map_centeredDual_linearCombination (μ : Measure E)
-    [ProbabilityTheory.IsGaussian μ] {n : ℕ} (L : StrongDual ℝ E)
-    (K : Fin n → StrongDual ℝ E) (a₀ : ℝ) (a : Fin n → ℝ) :
+    [ProbabilityTheory.IsGaussian μ] {κ : Type*} [Fintype κ] (L : StrongDual ℝ E)
+    (K : κ → StrongDual ℝ E) (a₀ : ℝ) (a : κ → ℝ) :
     ProbabilityTheory.IsGaussian
       (Measure.map
         (fun x ↦ a₀ * centeredDual μ L x + ∑ i, a i * centeredDual μ (K i) x) μ) := by
@@ -1612,13 +1612,13 @@ monomial `y ↦ ∏ yᵢ`) gives
 `∫ x, L(x) * ∏ K_j(x) dμ = ∑_j Cov(L, K_j) ∫ x, ∏_{k ≠ j} K_k(x) dμ`.
 (Source: Stein's lemma, Wikipedia, https://en.wikipedia.org/wiki/Stein%27s_lemma) -/
 theorem integral_mul_prod_centered_dual_eq_sum (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
-    {n : ℕ} (L : StrongDual ℝ E) (K : Fin n → StrongDual ℝ E) :
+    {κ : Type*} [Fintype κ] [DecidableEq κ] (L : StrongDual ℝ E) (K : κ → StrongDual ℝ E) :
     ∫ x, centeredDual μ L x * ∏ i, centeredDual μ (K i) x ∂μ =
       ∑ j, dualCovariance μ L (K j) *
         ∫ x, ∏ i ∈ Finset.univ.erase j, centeredDual μ (K i) x ∂μ := by
   -- The centered duals form a Gaussian vector: a continuous linear image of `μ`, translated.
-  let Λ : E →L[ℝ] (Unit ⊕ Fin n → ℝ) := ContinuousLinearMap.pi (Sum.elim (fun _ ↦ L) K)
-  let c : Unit ⊕ Fin n → ℝ := fun s ↦ ∫ y, Λ y s ∂μ
+  let Λ : E →L[ℝ] (Unit ⊕ κ → ℝ) := ContinuousLinearMap.pi (Sum.elim (fun _ ↦ L) K)
+  let c : Unit ⊕ κ → ℝ := fun s ↦ ∫ y, Λ y s ∂μ
   have hvec : (fun x s ↦ Sum.elim (fun _ : Unit ↦ centeredDual μ L) (fun i ↦ centeredDual μ (K i))
       s x) = fun x ↦ Λ x - c := by
     ext x (s | s) <;> simp [Λ, c, centeredDual]
@@ -1626,15 +1626,14 @@ theorem integral_mul_prod_centered_dual_eq_sum (μ : Measure E) [ProbabilityTheo
       (fun i ↦ centeredDual μ (K i)) s x) μ := by
     rw [hvec]
     have : IsGaussian (μ.map fun x ↦ Λ x - c) := by
-      have hsub : Measurable fun z : Unit ⊕ Fin n → ℝ ↦ z - c := measurable_id.sub_const c
+      have hsub : Measurable fun z : Unit ⊕ κ → ℝ ↦ z - c := measurable_id.sub_const c
       rw [show (fun x ↦ Λ x - c) = (fun z ↦ z - c) ∘ Λ from rfl,
         ← Measure.map_map hsub Λ.measurable]
       infer_instance
     exact this.hasGaussianLaw (by fun_prop)
   have hmem : ∀ A : StrongDual ℝ E, MemLp (centeredDual μ A) 2 μ := fun A ↦
     (IsGaussian.memLp_dual μ A 2 (by norm_num)).sub (memLp_const _)
-  rw [integral_mul_prod_eq_sum_integral_prod_erase hG (integral_centeredDual_eq_zero μ L)
-    (fun i ↦ integral_centeredDual_eq_zero μ (K i))]
+  rw [integral_mul_prod_eq_sum_integral_prod_erase hG (integral_centeredDual_eq_zero μ L)]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← covariance_centeredDual_eq_dualCovariance μ L (K j),
     covariance_eq_sub (hmem L) (hmem (K j)), integral_centeredDual_eq_zero μ L,
@@ -1659,29 +1658,29 @@ All products are integrable by `ProbabilityTheory.IsGaussian.memLp_dual` and fin
 (Source: Wick's probability theorem, Wikipedia,
 https://en.wikipedia.org/wiki/Isserlis%27_theorem#Coordinate-free_Wick's_theorem) -/
 theorem integral_prod_centered_dual_eq_wick (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
-    {n : ℕ} (L : Fin n → StrongDual ℝ E) :
+    [Fintype ι] (L : ι → StrongDual ℝ E) :
     jointMoment μ (fun i ↦ centeredDual μ (L i)) =
       wick (fun i j ↦ dualCovariance μ (L i) (L j)) Finset.univ := by
-  have h_joint : ∀ a : Fin n → ℝ,
+  have h_joint : ∀ a : ι → ℝ,
       ProbabilityTheory.IsGaussian
         (Measure.map (fun x ↦ ∑ k, a k * centeredDual μ (L k) x) μ) := by
     intro a
     simpa using
       isGaussian_map_centeredDual_linearCombination μ (0 : StrongDual ℝ E) L 0 a
   have h_moment :
-      ∫ x, ∏ k ∈ (Finset.univ : Finset (Fin n)), centeredDual μ (L k) x ∂μ =
+      ∫ x, ∏ k ∈ (Finset.univ : Finset ι), centeredDual μ (L k) x ∂μ =
         wick (fun k l ↦ covariance (centeredDual μ (L k)) (centeredDual μ (L l)) μ)
-          (Finset.univ : Finset (Fin n)) :=
+          (Finset.univ : Finset ι) :=
     isserlis_centered_jointGaussian_finset μ (fun k x ↦ centeredDual μ (L k) x)
-      (Finset.univ : Finset (Fin n)) h_joint
+      (Finset.univ : Finset ι) h_joint
       (fun k ↦ centeredDual_aemeasurable μ (L k))
       (fun k ↦ integral_centeredDual_eq_zero μ (L k))
   calc
     jointMoment μ (fun i ↦ centeredDual μ (L i)) =
-        ∫ x, ∏ k ∈ (Finset.univ : Finset (Fin n)), centeredDual μ (L k) x ∂μ := by
+        ∫ x, ∏ k ∈ (Finset.univ : Finset ι), centeredDual μ (L k) x ∂μ := by
           simp [jointMoment, blockMoment]
     _ = wick (fun k l ↦ covariance (centeredDual μ (L k)) (centeredDual μ (L l)) μ)
-          (Finset.univ : Finset (Fin n)) := h_moment
+          (Finset.univ : Finset ι) := h_moment
     _ = wick (fun i j ↦ dualCovariance μ (L i) (L j)) Finset.univ := by
           congr 1
           funext i j
@@ -1995,13 +1994,13 @@ components of the moments. Since Gaussian Wick moments contain only pair blocks 
 Möbius inversion leaves a connected contribution only when the full index set itself is a pair.
 Therefore, cumulants of size `n ≠ 2` must vanish. -/
 theorem jointCumulant_centered_dual_eq_zero (μ : Measure E)
-    [ProbabilityTheory.IsGaussian μ] {n : ℕ} (hn : n ≠ 2)
-    (L : Fin n → StrongDual ℝ E) :
+    [ProbabilityTheory.IsGaussian μ] [Fintype ι] (hn : Fintype.card ι ≠ 2)
+    (L : ι → StrongDual ℝ E) :
     jointCumulant μ (fun i ↦ centeredDual μ (L i)) = 0 := by
-  let C : Fin n → Fin n → ℝ := fun i j ↦ dualCovariance μ (L i) (L j)
+  let C : ι → ι → ℝ := fun i j ↦ dualCovariance μ (L i) (L j)
   have h_blocks : blockMoment μ (fun i ↦ centeredDual μ (L i)) = wick C := by
     funext B
-    have h_joint : ∀ a : Fin n → ℝ,
+    have h_joint : ∀ a : ι → ℝ,
         ProbabilityTheory.IsGaussian
           (Measure.map (fun x ↦ ∑ k, a k * centeredDual μ (L k) x) μ) := by
       intro a
@@ -2035,13 +2034,11 @@ previous theorem.
 Center every `L i`, apply multilinearity and translation invariance of cumulants for
 `n > 1`, apply the preceding centered theorem, and use `2 < n`. -/
 theorem jointCumulant_dual_eq_zero (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
-    {n : ℕ} (hn : 2 < n) (L : Fin n → StrongDual ℝ E) :
+    [Fintype ι] (hn : 2 < Fintype.card ι) (L : ι → StrongDual ℝ E) :
     jointCumulant μ (fun i x ↦ L i x) = 0 := by
-  have hcard : 1 < Fintype.card (Fin n) := by
-    simp
-    omega
-  let X : Fin n → E → ℝ := fun i x ↦ centeredDual μ (L i) x
-  let c : Fin n → ℝ := fun i ↦ ∫ y, L i y ∂μ
+  have hcard : 1 < Fintype.card ι := by omega
+  let X : ι → E → ℝ := fun i x ↦ centeredDual μ (L i) x
+  let c : ι → ℝ := fun i ↦ ∫ y, L i y ∂μ
   have hXfinite : HasFiniteJointMoments μ X := by
     intro B
     exact integrable_finset_prod_centeredDual μ B L
@@ -2057,7 +2054,7 @@ theorem jointCumulant_dual_eq_zero (μ : Measure E) [ProbabilityTheory.IsGaussia
             rw [hpoint]
     _ = jointCumulant μ X := htranslate
     _ = 0 := by
-        have hn_ne : n ≠ 2 := by omega
+        have hn_ne : Fintype.card ι ≠ 2 := by omega
         simpa [X] using jointCumulant_centered_dual_eq_zero μ hn_ne L
 
 end IsGaussian
@@ -2137,7 +2134,8 @@ theorem integrable_finset_prod_gaussian_coordinate
   · have hs_empty : s = ∅ := Finset.not_nonempty_iff_eq_empty.mp hs
     simp [hs_empty]
 
-/-- Wick theorem for repeated coordinates of a multivariate Gaussian.
+/-- Wick theorem for repeated coordinates of a multivariate Gaussian, with positions indexed by any
+finite type `α`.
 
 Informal proof:
 This is a direct specialization of the coordinate-free Wick theorem to coordinate projections
@@ -2146,13 +2144,13 @@ Specialize the coordinate-free theorem (`integral_prod_centered_dual_eq_wick`) t
 coordinate projections. Rewrite their means with `integral_id_multivariateGaussian` and
 their covariances with `covariance_eval_multivariateGaussian hS`. -/
 theorem integral_prod_multivariateGaussian_centered_eq_wick
-    {κ : Type*} [Fintype κ] [DecidableEq κ] {n : ℕ}
+    {κ α : Type*} [Fintype κ] [DecidableEq κ] [Fintype α] [DecidableEq α]
     (m : EuclideanSpace ℝ κ) (S : Matrix κ κ ℝ) (hS : S.PosSemidef)
-    (index : Fin n → κ) :
+    (index : α → κ) :
     jointMoment (multivariateGaussian m S)
         (fun r z ↦ z (index r) - m (index r)) =
       wick (fun r q ↦ S (index r) (index q)) Finset.univ := by
-  let L : Fin n → StrongDual ℝ (EuclideanSpace ℝ κ) := fun r ↦ EuclideanSpace.proj (index r)
+  let L : α → StrongDual ℝ (EuclideanSpace ℝ κ) := fun r ↦ EuclideanSpace.proj (index r)
   have hwick := Renormalization.IsGaussian.integral_prod_centered_dual_eq_wick
     (μ := multivariateGaussian m S) L
   have hcenter :
@@ -2179,7 +2177,7 @@ theorem integral_prod_multivariateGaussian_centered_eq_wick
           rw [hmean_vec]
           rfl
     simp [centeredDual, L, hmean_coord]
-  have hcov : ∀ r q : Fin n,
+  have hcov : ∀ r q : α,
       dualCovariance (multivariateGaussian m S) (L r) (L q) = S (index r) (index q) := by
     intro r q
     simp only [dualCovariance_def]

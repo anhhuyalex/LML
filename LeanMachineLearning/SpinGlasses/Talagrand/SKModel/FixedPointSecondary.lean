@@ -53,9 +53,10 @@ namespace SpinGlasses
 theorem integral_tanh_core_lt {w : ℝ} (hw : w ≠ 0) (h : ℝ) :
     w * ∫ z : ℝ, 2 * Real.tanh (w * z + h) * (1 - Real.tanh (w * z + h) ^ 2) * z
         ∂(gaussianReal 0 1) < 2 * ∫ z : ℝ, Real.tanh (w * z + h) ^ 2 ∂(gaussianReal 0 1) := by
-  have key := integral_mul_deriv_mul_id_lt Real.contDiff_one_tanh Real.tanh_neg Real.monotone_tanh
-    (fun y => (Real.abs_tanh_lt_one y).le) (fun y _ => Real.hasDerivAt_deriv_tanh y)
-    (fun y hy => Real.neg_two_mul_tanh_mul_lt_zero hy) hw h
+  have key := integral_mul_deriv_mul_id_lt Real.contDiff_one_tanh Real.tanh_neg
+    (fun y => (Real.abs_tanh_lt_one y).le) (strictAntiOn_deriv_Ici Real.contDiff_one_tanh
+      (fun y _ => Real.hasDerivAt_deriv_tanh y) fun _ hy => Real.neg_two_mul_tanh_mul_lt_zero hy)
+    hw h
   rw [Real.deriv_tanh_eq] at key
   have e : ∫ z : ℝ, 2 * Real.tanh (w * z + h) * (1 - Real.tanh (w * z + h) ^ 2) * z
       ∂(gaussianReal 0 1) = 2 * ∫ z : ℝ, Real.tanh (w * z + h) *

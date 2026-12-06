@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Analysis.Calculus.MeanValue
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+
+/-!
+# Elementary Lipschitz bounds for powers, square roots and hyperbolic functions
+
+* `abs_pow_sub_pow_le_of_abs_le_one`: `x ↦ x ^ n` is `n`-Lipschitz on `[-1, 1]`, in any ordered
+  commutative ring.
+* `mul_abs_pow_sub_pow_le`: `M |x ^ n - y ^ n| ≤ n M ^ n |x - y|` for `|x|, |y| ≤ M`.
+* `abs_sqrt_sub_sqrt_le_sqrt_abs_sub`: `|√a - √b| ≤ √|a - b|` for all real `a, b`.
+* `abs_inv_cosh_sub_le`, `abs_inv_cosh_pow_sub_le`: `sech` is 1-Lipschitz and `sech ^ n` is
+  `n`-Lipschitz.
+* `abs_tanh_pow_four_sub_le`: `tanh ^ 4` is 4-Lipschitz.
+
+These were first written for the Lipschitz estimates of Hanen's theorem
+(`SpinGlasses/Talagrand/Hanen/SKHanenLeadingShift.lean`).
+-/
+
+@[expose] public section
+
+/-- `x ↦ x ^ n` is `n`-Lipschitz on `[-1, 1]`, in any ordered commutative ring (a corollary of
+Mathlib's `abs_pow_sub_pow_le`). -/
+theorem abs_pow_sub_pow_le_of_abs_le_one {R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] (n : ℕ) {a b : R} (ha : |a| ≤ 1) (hb : |b| ≤ 1) :
+    |a ^ n - b ^ n| ≤ n * |a - b| := by
+  have hm : max |a| |b| ^ (n - 1) ≤ 1 :=
+    pow_le_one₀ (le_max_of_le_left (abs_nonneg a)) (max_le ha hb)
+  calc |a ^ n - b ^ n| ≤ |a - b| * n * max |a| |b| ^ (n - 1) := abs_pow_sub_pow_le a b n
+    _ ≤ |a - b| * n * 1 := by gcongr
+    _ = n * |a - b| := by ring
+
+/-- `M |x ^ n - y ^ n| ≤ n M ^ n |x - y|` for `|x|, |y| ≤ M`, in any ordered commutative ring;
+stated without a subtraction in the exponent. -/
+theorem mul_abs_pow_sub_pow_le {R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R]
+    {x y M : R} (hx : |x| ≤ M) (hy : |y| ≤ M) (n : ℕ) :
+    M * |x ^ n - y ^ n| ≤ n * M ^ n * |x - y| := by
+  have hM : 0 ≤ M := (abs_nonneg x).trans hx
+  rcases n with _ | n
+  · simp
+  have hm : max |x| |y| ^ n ≤ M ^ n :=
+    pow_le_pow_left₀ (le_max_of_le_left (abs_nonneg x)) (max_le hx hy) n
+  calc M * |x ^ (n + 1) - y ^ (n + 1)| ≤ M * (|x - y| * ↑(n + 1) * max |x| |y| ^ n) := by
+        simpa using mul_le_mul_of_nonneg_left (abs_pow_sub_pow_le x y (n + 1)) hM
+    _ ≤ M * (|x - y| * ↑(n + 1) * M ^ n) := by gcongr
+    _ = ↑(n + 1) * M ^ (n + 1) * |x - y| := by ring
+
+/-- `|√a - √b| ≤ √|a - b|` for all real `a, b` (`Real.sqrt` is `0` on negative numbers). -/
+theorem abs_sqrt_sub_sqrt_le_sqrt_abs_sub (a b : ℝ) :
+    |Real.sqrt a - Real.sqrt b| ≤ Real.sqrt |a - b| :=
+  Real.abs_le_sqrt (Real.sq_sqrt_sub_le_abs_sub a b)
+
+/-- The hyperbolic secant is 1-Lipschitz. -/
+theorem abs_inv_cosh_sub_le (u v : ℝ) : |(Real.cosh u)⁻¹ - (Real.cosh v)⁻¹| ≤ |u - v| := by
+  have hd : ∀ x : ℝ, HasDerivAt (fun u => (Real.cosh u)⁻¹)
+      (-(Real.sinh x) / (Real.cosh x) ^ 2) x := fun x =>
+    (Real.hasDerivAt_cosh x).inv (Real.cosh_pos x).ne'
+  have hb : ∀ x ∈ (Set.univ : Set ℝ), ‖deriv (fun u => (Real.cosh u)⁻¹) x‖ ≤ 1 := by
+    intro x _
+    rw [(hd x).deriv, Real.norm_eq_abs, abs_div, abs_neg, abs_of_nonneg (by positivity :
+      (0 : ℝ) ≤ Real.cosh x ^ 2)]
+    have hc := Real.one_le_cosh x
+    have hs := Real.abs_sinh_le_cosh x
+    rw [div_le_one (by positivity)]
+    nlinarith
+  have := Convex.norm_image_sub_le_of_norm_deriv_le (f := fun u => (Real.cosh u)⁻¹)
+    (fun x _ => (hd x).differentiableAt) hb convex_univ (Set.mem_univ v) (Set.mem_univ u)
+  simpa [Real.norm_eq_abs] using this
+
+/-- `u ↦ (cosh u ^ n)⁻¹` is `n`-Lipschitz. -/
+theorem abs_inv_cosh_pow_sub_le (n : ℕ) (u v : ℝ) :
+    |(Real.cosh u ^ n)⁻¹ - (Real.cosh v ^ n)⁻¹| ≤ n * |u - v| := by
+  have hm (x : ℝ) : |(Real.cosh x)⁻¹| ≤ 1 := by
+    rw [abs_of_pos (by positivity)]
+    exact inv_le_one_of_one_le₀ (Real.one_le_cosh x)
+  rw [← inv_pow, ← inv_pow]
+  exact (abs_pow_sub_pow_le_of_abs_le_one n (hm u) (hm v)).trans
+    (mul_le_mul_of_nonneg_left (abs_inv_cosh_sub_le u v) (Nat.cast_nonneg n))
+
+/-- `tanh ^ 4` is 4-Lipschitz. -/
+theorem abs_tanh_pow_four_sub_le (u v : ℝ) :
+    |Real.tanh u ^ 4 - Real.tanh v ^ 4| ≤ 4 * |u - v| := by
+  have h := abs_pow_sub_pow_le_of_abs_le_one 4 (Real.abs_tanh_lt_one u).le
+    (Real.abs_tanh_lt_one v).le
+  exact h.trans (by
+    push_cast
+    exact mul_le_mul_of_nonneg_left (Real.abs_tanh_sub_tanh_le u v) (by norm_num))

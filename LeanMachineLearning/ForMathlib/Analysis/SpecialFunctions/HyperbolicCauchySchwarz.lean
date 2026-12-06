@@ -132,8 +132,9 @@ private theorem sqrt_mul_sqrt_mul_eq' {w : ℝ} (hw : 0 ≤ w) (b₁ b₂ : ℝ)
   calc √w * √b₁ * (√w * √b₂) = (√w * √w) * (√b₁ * √b₂) := by ring
     _ = _ := by rw [Real.mul_self_sqrt hw]
 
-/-- Weighted sums: the inequality (1.407) with the Cauchy-Schwarz step that follows it. -/
-theorem sum_cosh_sinh_sum_le_sqrt_mul_sqrt {S : Type*} [Fintype S] (w : S → ℝ) (hw : ∀ s, 0 < w s)
+/-- Weighted sums: the inequality (1.407) with the Cauchy-Schwarz step that follows it, for any
+nonnegative weights (the equality case `sum_signed_eq_of_hyperbolic_bound_eq` needs `w > 0`). -/
+theorem sum_cosh_sinh_sum_le_sqrt_mul_sqrt {S : Type*} [Fintype S] (w : S → ℝ) (hw : ∀ s, 0 ≤ w s)
     (a₁ a₂ : S → ℝ) (γ : ℝ) :
     ∑ s, w s * (cosh (a₁ s) * cosh (a₂ s) * cosh γ + sinh (a₁ s) * sinh (a₂ s) * sinh γ) ≤
       √(∑ s, w s * (cosh (a₁ s) ^ 2 * cosh |γ| + sinh (a₁ s) ^ 2 * sinh |γ|)) *
@@ -144,10 +145,10 @@ theorem sum_cosh_sinh_sum_le_sqrt_mul_sqrt {S : Type*} [Fintype S] (w : S → �
   calc _ ≤ ∑ s, √(w s * (cosh (a₁ s) ^ 2 * cosh |γ| + sinh (a₁ s) ^ 2 * sinh |γ|)) *
         √(w s * (cosh (a₂ s) ^ 2 * cosh |γ| + sinh (a₂ s) ^ 2 * sinh |γ|)) := by
         refine Finset.sum_le_sum fun s _ => ?_
-        rw [sqrt_mul_sqrt_mul_eq' (hw s).le]
-        exact mul_le_mul_of_nonneg_left (cosh_sinh_sum_le_sqrt_mul_sqrt _ _ _) (hw s).le
+        rw [sqrt_mul_sqrt_mul_eq' (hw s)]
+        exact mul_le_mul_of_nonneg_left (cosh_sinh_sum_le_sqrt_mul_sqrt _ _ _) (hw s)
     _ ≤ _ := Real.sum_sqrt_mul_sqrt_le _
-        (fun s => mul_nonneg (hw s).le (hB _)) (fun s => mul_nonneg (hw s).le (hB _))
+        (fun s => mul_nonneg (hw s) (hB _)) (fun s => mul_nonneg (hw s) (hB _))
 
 /-- Weighted sums, equality case: if the weighted hyperbolic Cauchy-Schwarz inequality is an
 equality and `γ ≠ 0`, then `a₁ = a₂` for `γ > 0` and `a₁ = -a₂` for `γ < 0`, at every point. -/

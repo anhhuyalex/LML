@@ -5,8 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingRegularity
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSmoothingPath
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSmoothing
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianReplicaRatioHessian
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationLinear
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
@@ -16,9 +15,15 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCav
 
 Talagrand Section 2.3. For a potential `u` that is `C²` with `u ≤ D`, `|u'| ≤ D₁`, `|u''| ≤ D₂`,
 the function `g = exp ∘ u` is `C²` with `g ≤ e^D`, `|g'| ≤ e^D D₁`, `|g''| ≤ e^D (D₁² + D₂)`, so the
-two-Gaussian smoothing `ψ(τ, y) = ∬ e^{u (y + τ₁ b + τ₂ ξ)} dγ dγ` is `C²` in `(τ, y)`.
+two-Gaussian smoothing `ψ(τ, y) = ∬ e^{u (y + τ₁ b + τ₂ ξ)} dγ dγ` is `C²` in `(τ, y)`.  The
+model-free regularity of `ψ` itself is in
+`LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSmoothing`; this file
+combines it with the replica ratio and the cavity coefficient vectors.
 
-* `SpinGlasses.contDiff_two_integral_exp_comp_gaussian`.
+* `SpinGlasses.boundedC2_cavityRatio`: the cavity replica ratio is `BoundedC2`.
+* `SpinGlasses.fderiv_cavityRatio_time`: its derivative along the interpolation.
+* `SpinGlasses.hasDerivAt_integral_cavityRatio_theta`: the pathwise derivative of the quenched
+  cavity average.
 -/
 
 @[expose] public section
@@ -28,71 +33,6 @@ open MeasureTheory ProbabilityTheory
 namespace SpinGlasses
 
 variable {u : ℝ → ℝ}
-
-theorem deriv_exp_comp_of_contDiff_two (hu : ContDiff ℝ 2 u) (x : ℝ) :
-    deriv (fun x => Real.exp (u x)) x = Real.exp (u x) * deriv u x :=
-  ((hu.differentiable (by norm_num) x).hasDerivAt.exp).deriv
-
-theorem deriv_deriv_exp_comp_of_contDiff_two (hu : ContDiff ℝ 2 u) (x : ℝ) :
-    deriv (deriv fun x => Real.exp (u x)) x =
-      Real.exp (u x) * (deriv u x ^ 2 + deriv (deriv u) x) := by
-  have h1 : deriv (fun x => Real.exp (u x)) = fun x => Real.exp (u x) * deriv u x :=
-    funext (deriv_exp_comp_of_contDiff_two hu)
-  have hdu := hu.differentiable_deriv_two x
-  have hu1 := (hu.differentiable (by norm_num) x).hasDerivAt
-  rw [h1]
-  have := (hu1.exp).mul hdu.hasDerivAt
-  rw [show (fun x => Real.exp (u x) * deriv u x) =
-    (fun x => Real.exp (u x)) * deriv u from rfl, this.deriv]
-  ring
-
-/-- **The cavity smoothing is `C²` with bounded derivatives.** With `g = exp ∘ u` for a `C²`
-potential `u ≤ D` with `|u'| ≤ D₁`, `|u''| ≤ D₂`, the map
-`(τ₁, τ₂, y) ↦ ∬ e^{u (y + τ₁ b + τ₂ ξ)} dγ(b) dγ(ξ)` is `BoundedC2`. -/
-theorem boundedC2_integral_exp_comp_gaussian {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-    (ℓ A Bf : P →L[ℝ] ℝ) (hu : ContDiff ℝ 2 u) {D D₁ D₂ : ℝ}
-    (hD : ∀ x, u x ≤ D) (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) :
-    BoundedC2 (fun p : P => ∫ η, Real.exp (u (ℓ p + η.1 * A p + η.2 * Bf p))
-      ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) := by
-  refine boundedC2_integral_gaussian_smoothing ℓ A Bf (g := fun x => Real.exp (u x))
-    (B₀ := Real.exp D) (B₁ := Real.exp D * D₁) (B₂ := Real.exp D * (D₁ ^ 2 + D₂))
-    (Real.contDiff_exp.comp hu) (fun x => ?_) (fun x => ?_) (fun x => ?_)
-  · rw [abs_of_pos (Real.exp_pos _)]
-    exact Real.exp_le_exp.2 (hD x)
-  · rw [deriv_exp_comp_of_contDiff_two hu, abs_mul, abs_of_pos (Real.exp_pos _)]
-    exact mul_le_mul (Real.exp_le_exp.2 (hD x)) (hD₁ x) (abs_nonneg _) (Real.exp_pos _).le
-  · rw [deriv_deriv_exp_comp_of_contDiff_two hu, abs_mul, abs_of_pos (Real.exp_pos _)]
-    refine mul_le_mul (Real.exp_le_exp.2 (hD x)) ?_ (abs_nonneg _) (Real.exp_pos _).le
-    refine (abs_add_le _ _).trans (add_le_add ?_ (hD₂ x))
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) (hD₁ x) 2
-
-/-- **The cavity smoothing is `C²`.** -/
-theorem contDiff_two_integral_exp_comp_gaussian {P : Type*} [NormedAddCommGroup P]
-    [NormedSpace ℝ P] (ℓ A Bf : P →L[ℝ] ℝ) (hu : ContDiff ℝ 2 u) {D D₁ D₂ : ℝ}
-    (hD : ∀ x, u x ≤ D) (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) :
-    ContDiff ℝ 2 (fun p : P => ∫ η, Real.exp (u (ℓ p + η.1 * A p + η.2 * Bf p))
-      ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) :=
-  (boundedC2_integral_exp_comp_gaussian ℓ A Bf hu hD hD₁ hD₂).contDiff
-
-/-- **Lower bound for the cavity smoothing.** If `-B ≤ u ≤ D` then
-`e^{-B} ≤ ∬ e^{u (y + τ₁ b + τ₂ ξ)} dγ dγ ≤ e^D`. -/
-theorem exp_neg_le_integral_exp_comp_gaussian (hu : Continuous u) {B D : ℝ}
-    (hB : ∀ x, -B ≤ u x) (hD : ∀ x, u x ≤ D) (y a b : ℝ) :
-    Real.exp (-B) ≤ ∫ η, Real.exp (u (y + η.1 * a + η.2 * b))
-      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-  have hint : Integrable (fun η : ℝ × ℝ => Real.exp (u (y + η.1 * a + η.2 * b)))
-      ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-    Integrable.of_bound (C := Real.exp D)
-      ((Real.continuous_exp.comp (hu.comp (by fun_prop))).aestronglyMeasurable)
-      (ae_of_all _ fun η => by
-        rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-        exact Real.exp_le_exp.2 (hD _))
-  have := integral_mono (integrable_const (Real.exp (-B))) hint
-    (fun η => Real.exp_le_exp.2 (hB _))
-  simpa using this
 
 /-- **The cavity replica ratio is `C²` with bounded derivatives.** For a `C²` potential with
 `-B ≤ u ≤ D`, `|u'| ≤ D₁`, `|u''| ≤ D₂`, positive weights `w` on a finite spin set `κ` and any
@@ -120,166 +60,7 @@ theorem boundedC2_cavityRatio {κ R : Type*} [Fintype κ] [Fintype R] [Decidable
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) := fun a => by
     simpa [L, A, Bf] using boundedC2_integral_exp_comp_gaussian (L a) A Bf hu hD hD₁ hD₂
   exact BoundedC2.replicaRatio hψ hw (Real.exp_pos (-B)) (fun a x =>
-    exp_neg_le_integral_exp_comp_gaussian hu.continuous hB hD _ _ _) f
-
-/-- **Upper bound for the cavity smoothing.** If `u ≤ D` then `ψ ≤ e^D`. -/
-theorem integral_exp_comp_gaussian_le {D : ℝ} (hD : ∀ x, u x ≤ D) (y a b : ℝ) :
-    ∫ η, Real.exp (u (y + η.1 * a + η.2 * b))
-      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) ≤ Real.exp D := by
-  have := norm_integral_le_of_norm_le_const
-    (μ := (gaussianReal 0 1).prod (gaussianReal 0 1))
-    (f := fun η : ℝ × ℝ => Real.exp (u (y + η.1 * a + η.2 * b))) (C := Real.exp D)
-    (ae_of_all _ fun η => by
-      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-      exact Real.exp_le_exp.2 (hD _))
-  simpa using (le_abs_self _).trans this
-
-/-- **The cavity smoothing is positive.** -/
-theorem integral_exp_comp_gaussian_pos (hu : Continuous u) {B D : ℝ} (hB : ∀ x, -B ≤ u x)
-    (hD : ∀ x, u x ≤ D) (y a b : ℝ) :
-    0 < ∫ η, Real.exp (u (y + η.1 * a + η.2 * b))
-      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-  (Real.exp_pos _).trans_le (exp_neg_le_integral_exp_comp_gaussian hu hB hD y a b)
-
-/-- **The logarithm of the cavity smoothing lies in `[-B, D]`**, so two values differ by at most
-`B + D`. -/
-theorem abs_log_integral_exp_comp_gaussian_sub_le (hu : Continuous u) {B D : ℝ}
-    (hB : ∀ x, -B ≤ u x) (hD : ∀ x, u x ≤ D) (y a b y' a' b' : ℝ) :
-    |Real.log (∫ η, Real.exp (u (y + η.1 * a + η.2 * b))
-        ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) -
-      Real.log (∫ η, Real.exp (u (y' + η.1 * a' + η.2 * b'))
-        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)))| ≤ B + D := by
-  have hlow : ∀ y a b : ℝ, -B ≤ Real.log (∫ η, Real.exp (u (y + η.1 * a + η.2 * b))
-      ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) := fun y a b => by
-    rw [← Real.log_exp (-B)]
-    exact Real.log_le_log (Real.exp_pos _) (exp_neg_le_integral_exp_comp_gaussian hu hB hD y a b)
-  have hup : ∀ y a b : ℝ, Real.log (∫ η, Real.exp (u (y + η.1 * a + η.2 * b))
-      ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) ≤ D := fun y a b => by
-    rw [← Real.log_exp D]
-    exact Real.log_le_log (integral_exp_comp_gaussian_pos hu hB hD y a b)
-      (integral_exp_comp_gaussian_le hD y a b)
-  rw [abs_le]
-  constructor <;> linarith [hlow y a b, hup y a b, hlow y' a' b', hup y' a' b']
-
-/-- **The log-derivative of the cavity smoothing is bounded.** With `−B ≤ u ≤ D`,
-`|∬ g'| / ∬ g ≤ e^{D + B} D₁`, `g = e^u`. -/
-theorem abs_integral_deriv_exp_comp_div_le (hu : ContDiff ℝ 2 u) {B D D₁ : ℝ}
-    (hB : ∀ x, -B ≤ u x) (hD : ∀ x, u x ≤ D) (hD₁ : ∀ x, |deriv u x| ≤ D₁) (y a b : ℝ) :
-    |∫ η, deriv (fun x => Real.exp (u x)) (y + η.1 * a + η.2 * b)
-        ∂((gaussianReal 0 1).prod (gaussianReal 0 1))| /
-      ∫ η, Real.exp (u (y + η.1 * a + η.2 * b))
-        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) ≤ Real.exp (D + B) * D₁ := by
-  have hlow := exp_neg_le_integral_exp_comp_gaussian hu.continuous hB hD y a b
-  have hpos : 0 < ∫ η, Real.exp (u (y + η.1 * a + η.2 * b))
-      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) := (Real.exp_pos _).trans_le hlow
-  have hnum : |∫ η, deriv (fun x => Real.exp (u x)) (y + η.1 * a + η.2 * b)
-        ∂((gaussianReal 0 1).prod (gaussianReal 0 1))| ≤ Real.exp D * D₁ := by
-    have := norm_integral_le_of_norm_le_const
-      (μ := (gaussianReal 0 1).prod (gaussianReal 0 1))
-      (f := fun η : ℝ × ℝ => deriv (fun x => Real.exp (u x)) (y + η.1 * a + η.2 * b))
-      (C := Real.exp D * D₁)
-      (ae_of_all _ fun η => by
-        rw [Real.norm_eq_abs, deriv_exp_comp_of_contDiff_two hu, abs_mul,
-          abs_of_pos (Real.exp_pos _)]
-        exact mul_le_mul (Real.exp_le_exp.2 (hD _)) (hD₁ _) (abs_nonneg _) (Real.exp_pos _).le)
-    simpa using this
-  have hD₁0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  rw [div_le_iff₀ hpos]
-  calc _ ≤ Real.exp D * D₁ := hnum
-    _ = Real.exp (D + B) * D₁ * Real.exp (-B) := by
-        rw [Real.exp_add]; field_simp; rw [mul_assoc, ← Real.exp_add]; simp
-    _ ≤ _ := mul_le_mul_of_nonneg_left hlow (mul_nonneg (Real.exp_pos _).le hD₁0)
-
-/-- **The cavity smoothing is `C²` in the spin variable** for fixed smoothing parameters. -/
-theorem contDiff_two_integral_exp_comp_gaussian_section (hu : ContDiff ℝ 2 u) {D D₁ D₂ : ℝ}
-    (hD : ∀ x, u x ≤ D) (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (c₁ c₂ : ℝ) :
-    ContDiff ℝ 2 (fun y : ℝ => ∫ η, Real.exp (u (y + η.1 * c₁ + η.2 * c₂))
-      ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) := by
-  have h := contDiff_two_integral_exp_comp_gaussian
-    (ContinuousLinearMap.snd ℝ (ℝ × ℝ) ℝ)
-    ((ContinuousLinearMap.fst ℝ ℝ ℝ).comp (ContinuousLinearMap.fst ℝ (ℝ × ℝ) ℝ))
-    ((ContinuousLinearMap.snd ℝ ℝ ℝ).comp (ContinuousLinearMap.fst ℝ (ℝ × ℝ) ℝ))
-    hu hD hD₁ hD₂
-  have hmap : ContDiff ℝ 2 (fun y : ℝ => (((c₁, c₂) : ℝ × ℝ), y)) :=
-    contDiff_const.prodMk contDiff_id
-  simpa [Function.comp_def] using h.comp hmap
-
-/-- **The first two `y`-derivatives of the cavity smoothing.** With `g = e^u` and
-`ψ_τ (y) = ∬ g (y + b τ₁ + ξ τ₂) dγ dγ`, `ψ_τ' = ∬ g'` and `ψ_τ'' = ∬ g''`, for a `C²` potential
-with `u ≤ D`, `|u'| ≤ D₁`, `|u''| ≤ D₂`. -/
-theorem hasDerivAt_integral_exp_comp_gaussian_y (hu : ContDiff ℝ 2 u) {D D₁ D₂ : ℝ}
-    (hD : ∀ x, u x ≤ D) (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (τ₁ τ₂ y : ℝ) :
-    HasDerivAt (fun y : ℝ => ∫ η, Real.exp (u (y + η.1 * τ₁ + η.2 * τ₂))
-        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)))
-      (∫ η, deriv (fun x => Real.exp (u x)) (y + η.1 * τ₁ + η.2 * τ₂)
-        ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) y ∧
-    HasDerivAt (fun y : ℝ => ∫ η, deriv (fun x => Real.exp (u x)) (y + η.1 * τ₁ + η.2 * τ₂)
-        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)))
-      (∫ η, deriv (deriv fun x => Real.exp (u x)) (y + η.1 * τ₁ + η.2 * τ₂)
-        ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) y := by
-  have hg : ContDiff ℝ 2 fun x => Real.exp (u x) := Real.contDiff_exp.comp hu
-  have hg1 : Differentiable ℝ fun x => Real.exp (u x) := hg.differentiable (by norm_num)
-  have hdg : Differentiable ℝ (deriv fun x => Real.exp (u x)) := hg.differentiable_deriv_two
-  have hdg' : ContDiff ℝ 1 (deriv fun x => Real.exp (u x)) := by
-    have h : ContDiff ℝ (1 + 1) fun x => Real.exp (u x) := by simpa [one_add_one_eq_two] using hg
-    exact (contDiff_succ_iff_deriv.1 h).2.2
-  have b0 : ∀ x, |Real.exp (u x)| ≤ Real.exp D := fun x => by
-    rw [abs_of_pos (Real.exp_pos _)]; exact Real.exp_le_exp.2 (hD x)
-  have b1 : ∀ x, |deriv (fun x => Real.exp (u x)) x| ≤ Real.exp D * D₁ := fun x => by
-    rw [deriv_exp_comp_of_contDiff_two hu, abs_mul, abs_of_pos (Real.exp_pos _)]
-    exact mul_le_mul (Real.exp_le_exp.2 (hD x)) (hD₁ x) (abs_nonneg _) (Real.exp_pos _).le
-  have b2 : ∀ x, |deriv (deriv fun x => Real.exp (u x)) x| ≤ Real.exp D * (D₁ ^ 2 + D₂) :=
-    fun x => by
-    rw [deriv_deriv_exp_comp_of_contDiff_two hu, abs_mul, abs_of_pos (Real.exp_pos _)]
-    refine mul_le_mul (Real.exp_le_exp.2 (hD x)) ?_ (abs_nonneg _) (Real.exp_pos _).le
-    refine (abs_add_le _ _).trans (add_le_add ?_ (hD₂ x))
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) (hD₁ x) 2
-  refine ⟨hasDerivAt_integral_gaussian_smoothing_y (g := fun x => Real.exp (u x))
-    (fun x => (hg1 x).hasDerivAt) (hg.continuous_deriv (by norm_num)) b0 b1 τ₁ τ₂ y, ?_⟩
-  exact hasDerivAt_integral_gaussian_smoothing_y (g := deriv fun x => Real.exp (u x))
-    (fun x => (hdg x).hasDerivAt) (hdg'.continuous_deriv le_rfl) b1 b2 τ₁ τ₂ y
-
-/-- **Time derivative of the cavity smoothing along the interpolation.** Along
-`τ(s) = (cos s · a₀, sin s √(1 - q))`, for `q ≤ 1`,
-`d/ds ∬ e^{u (x + cos s a₀ b + sin s √(1-q) ξ)} dγ dγ = sin s cos s (1 - q - a₀²) ψ_{τ(s)}''(x)`
-with `ψ'' = ∬ g''`, `g = e^u` (the heat equation of the two-Gaussian smoothing). -/
-theorem hasDerivAt_integral_exp_comp_gaussian_time (hu : ContDiff ℝ 2 u) {D D₁ D₂ : ℝ}
-    (hD : ∀ x, u x ≤ D) (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) {q : ℝ} (hq : q ≤ 1) (a₀ x t : ℝ) :
-    HasDerivAt (fun s : ℝ => ∫ η, Real.exp (u (x + Real.cos s * a₀ * η.1 +
-          Real.sin s * Real.sqrt (1 - q) * η.2))
-        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)))
-      (Real.sin t * Real.cos t * (1 - q - a₀ ^ 2) *
-        ∫ η, deriv (deriv fun x => Real.exp (u x))
-          (x + Real.cos t * a₀ * η.1 + Real.sin t * Real.sqrt (1 - q) * η.2)
-          ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) t := by
-  have hg : ContDiff ℝ 2 fun x => Real.exp (u x) := Real.contDiff_exp.comp hu
-  have hg1 : Differentiable ℝ fun x => Real.exp (u x) := hg.differentiable (by norm_num)
-  have hdg : Differentiable ℝ (deriv fun x => Real.exp (u x)) := hg.differentiable_deriv_two
-  have b2 : ∀ x, |deriv (deriv fun x => Real.exp (u x)) x| ≤ Real.exp D * (D₁ ^ 2 + D₂) :=
-    fun x => by
-    rw [deriv_deriv_exp_comp_of_contDiff_two hu, abs_mul, abs_of_pos (Real.exp_pos _)]
-    refine mul_le_mul (Real.exp_le_exp.2 (hD x)) ?_ (abs_nonneg _) (Real.exp_pos _).le
-    refine (abs_add_le _ _).trans (add_le_add ?_ (hD₂ x))
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) (hD₁ x) 2
-  have ha : ∀ s, HasDerivAt (fun s => Real.cos s * a₀) (-(Real.sin s * a₀)) s := fun s => by
-    simpa using (Real.hasDerivAt_cos s).mul_const a₀
-  have hb : ∀ s, HasDerivAt (fun s => Real.sin s * Real.sqrt (1 - q))
-      (Real.cos s * Real.sqrt (1 - q)) s := fun s => by
-    simpa using (Real.hasDerivAt_sin s).mul_const (Real.sqrt (1 - q))
-  have key := hasDerivAt_integral_gaussian_pair_path (f := fun x => Real.exp (u x))
-    (f' := deriv fun x => Real.exp (u x)) (f'' := deriv (deriv fun x => Real.exp (u x)))
-    (fun x => (hg1 x).hasDerivAt) (fun x => (hdg x).hasDerivAt) b2 (s₀ := t)
-    (Filter.Eventually.of_forall ha) (Filter.Eventually.of_forall hb) (by fun_prop) (by fun_prop) x
-  refine key.congr_deriv ?_
-  have hs : Real.sqrt (1 - q) * Real.sqrt (1 - q) = 1 - q :=
-    Real.mul_self_sqrt (sub_nonneg.2 hq)
-  congr 1
-  linear_combination (Real.sin t * Real.cos t) * hs
+    exp_neg_le_integral_exp_comp_affine hu.continuous.measurable hB hD _ _ _) f
 
 /-- **The `τ`-derivative of the cavity ratio along the interpolation.** For `F(c, v)` the cavity
 replica ratio and `τ(s) = (cos s a₀, sin s √(1 - q))`, `q ≤ 1`,
@@ -314,8 +95,7 @@ theorem fderiv_cavityRatio_time {κ R : Type*} [Fintype κ] [Fintype R] [Decidab
   have hFd := (boundedC2_cavityRatio (R := R) hu hB hD hD₁ hD₂ hw f).differentiable
   have hpos : ∀ (s x : ℝ), 0 < ∫ η, Real.exp (u (x + η.1 * (Real.cos s * a₀) +
       η.2 * (Real.sin s * Real.sqrt (1 - q)))) ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-    fun s x => (Real.exp_pos _).trans_le (exp_neg_le_integral_exp_comp_gaussian hu.continuous hB hD
-      x _ _)
+    fun s x => integral_exp_comp_affine_pos hu.continuous.measurable hB hD x _ _
   have hψ : ∀ x : ℝ, HasDerivAt (fun s : ℝ => ∫ η, Real.exp (u (x + η.1 * (Real.cos s * a₀) +
       η.2 * (Real.sin s * Real.sqrt (1 - q)))) ∂((gaussianReal 0 1).prod (gaussianReal 0 1)))
       (Real.sin t * Real.cos t * (1 - q - a₀ ^ 2) *
@@ -507,8 +287,7 @@ theorem hasDerivAt_integral_cavityRatio_theta (hu : ContDiff ℝ 2 u) {B D D₁ 
   -- the smoothing `ψ` as a function of `y` and its first two derivatives
   have hpos : ∀ x, 0 < ψ x := fun x => by
     rw [hψ]
-    exact (Real.exp_pos _).trans_le (exp_neg_le_integral_exp_comp_gaussian hu.continuous hB hD
-      x _ _)
+    exact integral_exp_comp_affine_pos hu.continuous.measurable hB hD x _ _
   have hy := hasDerivAt_integral_exp_comp_gaussian_y hu hD hD₁ hD₂
     (Real.cos t * a₀) (Real.sin t * Real.sqrt (1 - q))
   have hψ' : ∀ x, HasDerivAt ψ (ψ₁ x) x := fun x => by
@@ -592,11 +371,11 @@ theorem hasDerivAt_integral_cavityRatio_theta (hu : ContDiff ℝ 2 u) {B D D₁ 
       (fun y => fderiv ℝ (fun y => F ((Real.cos t * a₀, Real.sin t * Real.sqrt (1 - q)), y)) y
         (Pi.single σ 1)) (Y ξ) (Pi.single σ' 1))
       (Measure.pi fun _ : (Fin N ⊕ Unit) ⊕ Unit => gaussianReal 0 1) := fun σ σ' =>
-    integrable_fderiv_fderiv_section hFb _ σ' σ hYc
+    integrable_fderiv_fderiv_section hFb _ σ' σ hYc.aemeasurable
   have hint2 : Integrable (fun ξ => fderiv ℝ F ((Real.cos t * a₀, Real.sin t * Real.sqrt (1 - q)),
       Y ξ) ((-(Real.sin t * a₀), Real.cos t * Real.sqrt (1 - q)), 0))
       (Measure.pi fun _ : (Fin N ⊕ Unit) ⊕ Unit => gaussianReal 0 1) :=
-    integrable_fderiv_param hFb _ _ hYc
+    integrable_fderiv_param hFb _ _ hYc.aemeasurable
   have hlin : ∑ σ, ∑ σ', (q - cavityCoef N p σ ⬝ᵥ cavityCoef N p σ') *
       ∫ ξ, fderiv ℝ (fun y => fderiv ℝ (fun y => F ((Real.cos t * a₀,
         Real.sin t * Real.sqrt (1 - q)), y)) y (Pi.single σ 1)) (Y ξ) (Pi.single σ' 1)
@@ -643,14 +422,6 @@ theorem hasDerivAt_integral_cavityRatio_theta (hu : ContDiff ℝ 2 u) {B D D₁ 
 
 
 end Combined
-
-/-- The cavity smoothing is measurable in the spin variable. -/
-theorem measurable_integral_exp_comp_gaussian (hu : ContDiff ℝ 2 u) {D D₁ D₂ : ℝ}
-    (hD : ∀ x, u x ≤ D) (hD₁ : ∀ x, |deriv u x| ≤ D₁) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂)
-    (a b : ℝ) :
-    Measurable fun y : ℝ => ∫ η, Real.exp (u (y + η.1 * a + η.2 * b))
-      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-  (contDiff_two_integral_exp_comp_gaussian_section hu hD hD₁ hD₂ a b).continuous.measurable
 
 /-- **The spin field of the extended system is measurable in the Gaussian block.** -/
 theorem measurable_cavityField (N : ℕ) (p q s : ℝ) (l : PerceptronSpin N) :

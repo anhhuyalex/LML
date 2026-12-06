@@ -72,7 +72,6 @@ theorem gradIndep_top_tendsto (hd : 0 < d) (a b : Fin m) :
     exact ((measurable_netPre hφm X n ⟨d - 1, by omega⟩ b j).comp (hmeas0 n)).mul
       (hφ'm.comp ((measurable_netPre hφm X n ⟨d - 1, by omega⟩ a j).comp (hmeas0 n)))
   have hF4 : ∀ (F : ∀ n : ℕ, ((Fin d → ℕ → ℕ → ℝ) × (ℕ → ℝ)) → ℝ) (c : ℝ),
-      (∀ n, Measurable (fun w : Fin d → ℕ → ℕ → ℝ => F n (w, fun _ => 0))) →
       (∀ n (ω : ((Fin d → ℕ → ℕ → ℝ) × (ℕ → ℝ))), F n ω = F n (ω.1, fun _ => 0)) →
       TendstoInMeasure ((Measure.pi fun _ : Fin d => Measure.infinitePi fun _ : ℕ =>
           Measure.infinitePi fun _ : ℕ => gaussianReal 0 1).prod (Measure.infinitePi fun _ : ℕ =>
@@ -80,9 +79,8 @@ theorem gradIndep_top_tendsto (hd : 0 < d) (a b : Fin m) :
         (fun _ => c) →
       TendstoInMeasure π (fun (n : ℕ) (w : Fin d → ℕ → ℕ → ℝ) => F n (w, fun _ => 0)) atTop
         (fun _ => c) := by
-    intro F c hFm hFeq hF
-    refine tendstoInMeasure_of_comp_fst (ν := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)
-      hFm ?_
+    intro F c hFeq hF
+    refine tendstoInMeasure_of_comp_fst (ν := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) ?_
     refine (hF.congr_left fun n => Eventually.of_forall fun ω => ?_)
     exact hFeq n ω
   have hb : BddByConv π (fun (n : ℕ) (w : Fin d → ℕ → ℕ → ℝ) =>
@@ -90,14 +88,11 @@ theorem gradIndep_top_tendsto (hd : 0 < d) (a b : Fin m) :
     obtain ⟨c1, hc1⟩ := preFour_cvg (d := d) (n0 := n0) A X (d - 1) (by omega) b
     obtain ⟨c2, hc2⟩ := avg4_deriv_cvg (d := d) (n0 := n0) A X (d - 1) (by omega) a
     have hc1' := hF4 (fun n ω => (𝔼 j, (deepMLPPreactivation d n0 n m φ X (deepParams d n0 n ω)
-      ⟨d - 1, by omega⟩ b) j ^ 4)) c1 (fun n => measurable_avg4 fun j =>
-        (measurable_netPre hφm X n ⟨d - 1, by omega⟩ b j).comp (hmeas0 n)) (fun n ω => by
+      ⟨d - 1, by omega⟩ b) j ^ 4)) c1 (fun n ω => by
         simp only [preactivation_deepParams_readout]) hc1
     have hc2' := hF4 (fun n ω => (𝔼 j, (netDeriv φ φ' X (deepParams d n0 n ω) ⟨d - 1,
         by omega⟩ a) j ^ 4))
-      c2 (fun n => measurable_avg4 fun j =>
-        hφ'm.comp ((measurable_netPre hφm X n ⟨d - 1, by omega⟩ a j).comp (hmeas0 n)))
-      (fun n ω => (congrArg (fun v : Fin n → ℝ => 𝔼 j, v j ^ 4)
+      c2 (fun n ω => (congrArg (fun v : Fin n → ℝ => 𝔼 j, v j ^ 4)
         (netDeriv_deepParams_readout (φ := φ) (φ' := φ') X n ω
           (fun _ => 0) ⟨d - 1, by omega⟩ a)).symm) hc2
     refine ⟨fun n w => ((𝔼 j, (deepMLPPreactivation d n0 n m φ X (deepParams d n0 n (w, fun _ => 0))

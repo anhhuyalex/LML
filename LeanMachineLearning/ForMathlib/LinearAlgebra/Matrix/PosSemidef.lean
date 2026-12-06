@@ -11,11 +11,10 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Topology.Instances.Matrix
 
 /-!
-# Positive semidefinite matrices: closedness and dot-product Gram matrices
+# Positive semidefinite matrices: dot-product Gram matrices and infinite arrays
 
-* `Matrix.isClosed_setOf_posSemidef`: the cone of real positive semidefinite matrices is closed.
-  It is the intersection of the (closed) symmetric matrices with the closed half-spaces
-  `{M | 0 ≤ x ⬝ᵥ M *ᵥ x}`.
+Closedness of the positive semidefinite cone is Mathlib's `isClosed_setOfPred_posSemidef`.
+
 * `Matrix.PosSemidef.sum_mul_mul_nonneg`: the quadratic form as a double sum `∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ ≥ 0`.
 * `Matrix.posSemidef_symm`: an infinite array all of whose finite principal submatrices are
   positive semidefinite is symmetric.
@@ -32,15 +31,8 @@ open scoped Matrix
 
 namespace Matrix
 
-variable {n : Type*} [Finite n]
+variable {n : Type*}
 
-/-- The cone of real positive semidefinite matrices is closed. This is the real case of
-Mathlib's `Matrix.isClosed_setOfPred_posSemidef`, which holds over any topological star ring. -/
-theorem isClosed_setOf_posSemidef : IsClosed {M : Matrix n n ℝ | M.PosSemidef} := by
-  have := Fintype.ofFinite n
-  exact isClosed_setOfPred_posSemidef
-
-omit [Finite n] in
 /-- A positive semidefinite matrix over a commutative ring with trivial star (e.g. `ℝ`) has a
 nonnegative quadratic form in the double-sum shape `∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ`. -/
 theorem PosSemidef.sum_mul_mul_nonneg {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
@@ -55,8 +47,9 @@ theorem PosSemidef.sum_mul_mul_nonneg {R : Type*} [CommRing R] [PartialOrder R] 
 `c * (v l ⬝ᵥ v l')` is positive semidefinite whenever `0 ≤ c` (over any star-ordered commutative
 ring with trivial star, e.g. `ℝ` or `ℚ`). -/
 theorem posSemidef_of_const_mul_dotProduct {R : Type*} [CommRing R] [PartialOrder R]
-    [StarRing R] [StarOrderedRing R] [TrivialStar R] {κ : Type*} [Fintype κ] (v : n → κ → R)
-    {c : R} (hc : 0 ≤ c) : (Matrix.of fun l l' => c * (v l ⬝ᵥ v l')).PosSemidef := by
+    [StarRing R] [StarOrderedRing R] [TrivialStar R] [Finite n] {κ : Type*} [Fintype κ]
+    (v : n → κ → R) {c : R} (hc : 0 ≤ c) :
+    (Matrix.of fun l l' => c * (v l ⬝ᵥ v l')).PosSemidef := by
   have h := (posSemidef_self_mul_conjTranspose (Matrix.of v)).smul hc
   convert h using 1
   ext l l'

@@ -237,7 +237,7 @@ theorem sk_covariance_pow_site_perm (N k : ℕ) (β h : ℝ) (pm : Equiv.Perm (F
           (∫ σ : Fin (N + 1) → ℤˣ, (σ j : ℝ) ∂(Measure.count.tilted (E g)))) ^ k
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
   intro E
-  simp_rw [cov_pow_eq_two_inv_pow_mul_integral]
+  simp_rw [cov_pow_eq_two_inv_pow_mul_integral _ fun i (x : Fin (N + 1) → ℤˣ) => (x i : ℝ)]
   simp_rw [integral_const_mul]
   congr 1
   let Θ : (Fin (2 * k) → Fin (N + 1) → ℤˣ) → ℝ := fun ρ =>

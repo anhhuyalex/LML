@@ -1664,8 +1664,8 @@ Formalized in \texttt{ForMathlib/Probability/Moments/IidSumMoments.lean} and \te
 \end{proof}
 
 \begin{theorem}[Central limit theorem for the SK free energy (Theorem~1.4.11, Eq.~(1.109))]\label{thm:sg-tal:free-energy-clt}
-  \lean{SpinGlasses.sk_free_energy_clt, SpinGlasses.clt_induction, SpinGlasses.abs_sub_ref_le_of_ode,
-        SpinGlasses.exists_clt_const, SpinGlasses.hasDerivAt_clt_ref,
+  \lean{SpinGlasses.sk_free_energy_clt, Real.clt_induction, Real.abs_sub_ref_le_of_ode,
+        Real.exists_clt_const, Real.hasDerivAt_clt_ref,
         Nat.eq_zero_of_odd_of_two_step_mul,
         ProbabilityTheory.integrable_pow_log_cosh_affine_gaussianReal,
         ProbabilityTheory.integral_pow_add_two_gaussianReal}
@@ -4907,12 +4907,12 @@ For reals $u,h,D_1,D_2$:
         abs_div_sub_div_le_of_denom_ge}
   \leanok
 \talsource{Lemma~1.7.14}
-(i) If $|A'|\le B'$, $B'>0$ and $B\ge1$ then $\bigl|\frac{A'}{B'}-\frac AB\bigr|\le|A-A'|+|B-B'|$.
+(i) If $|A'|\le B'$ and $B\ge1$ then $\bigl|\frac{A'}{B'}-\frac AB\bigr|\le|A-A'|+|B-B'|$.
 (ii) If $B',B>0$ and $|A/B|\le C$ then $\bigl|\frac{A'}{B'}-\frac AB\bigr|\le\frac1{B'}\bigl(|A'-A|+C\,|B'-B|\bigr)$.
 \end{lemma}
 \begin{proof}
   \leanok
-(i) is the book's proof: $\frac{A'}{B'}-\frac AB=\frac{A'}{B'}\cdot\frac{B-B'}{B}+\frac1B(A'-A)$, then $|A'|/B'\le1$ and $1/B\le1$.  (The book omits that $B'>0$ is needed; with $|A'|\le B'$ it is automatic that $B'\ge0$, and we assume $B'>0$ to divide.)
+(i) is the book's proof: $\frac{A'}{B'}-\frac AB=\frac{A'}{B'}\cdot\frac{B-B'}{B}+\frac1B(A'-A)$, then $|A'|/B'\le1$ and $1/B\le1$.  As in the book, $B'>0$ is not assumed: $|A'|\le B'$ gives $B'\ge0$, and if $B'=0$ then $A'=0$, the quotient $A'/B'$ is $0$ in Lean, and the claim reduces to $|A|/B\le|A|$.
 (ii) is not in the book: $\frac{A'}{B'}-\frac AB=\frac{A'-A}{B'}-\frac AB\cdot\frac{B'-B}{B'}$.  It is the form that is needed when the numerator $A'$ is \emph{not} dominated by the denominator $B'$ (as for Eq.~(1.210) below) and the target quotient $A/B$ is bounded instead.
 \end{proof}
 
@@ -5637,7 +5637,7 @@ Parts E and F below add the combinations of pair covariances, Lemma~1.8.9, the c
         MeasureTheory.integral_gibbs_finset_sum}
   \leanok
 \talsource{Section~1.8, proofs of Proposition~1.8.1 (``Hoelder's inequality'') and of Corollary~1.8.6 (independence of the replica pairs)}
-(a) If $X=(X_{r'})_{r'\in R'}$ is i.i.d.\ with law $\mu$ and $\rho:R\to R'$ is injective then $(X_{\rho(r)})_{r\in R}$ is i.i.d.\ with law $\mu$; hence a function of $n$ of $n'$ replicas of a finite Gibbs measure has the same average as under $n$ replicas.  (b) For $m,n\ge0$ and i.i.d.\ coordinates, $\mathbb E\,F(X_1,\dots,X_m)G(X_{m+1},\dots,X_{m+n})=\mathbb EF\cdot\mathbb EG$.  (c) For the Gibbs measure $\mu_A\propto e^A$ of any energy $A$ on $\{-1,1\}^M$ and any two sites $i,j$, the average over four replicas of $(\sigma^1_i-\sigma^2_i)(\sigma^1_j-\sigma^2_j)(\sigma^3_i-\sigma^4_i)(\sigma^3_j-\sigma^4_j)$ is $4(\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle)^2$.  (d) The disorder average of the Gibbs average of a finite combination of observables is the combination of the averages.
+(a) If $X=(X_{r'})_{r'\in R'}$ is i.i.d.\ with law $\mu$ and $\rho:R\to R'$ is injective then $(X_{\rho(r)})_{r\in R}$ is i.i.d.\ with law $\mu$; hence a function of $n$ of $n'$ replicas of a finite Gibbs measure has the same average as under $n$ replicas.  (b) For $m,n\ge0$ and i.i.d.\ coordinates, $\mathbb E\,F(X_1,\dots,X_m)G(X_{m+1},\dots,X_{m+n})=\mathbb EF\cdot\mathbb EG$.  (c) For the Gibbs measure $\mu_A\propto e^A$ of any energy $A$ on $\{-1,1\}^M$ and any two sites $i,j$, the average over four replicas of $(\sigma^1_i-\sigma^2_i)(\sigma^1_j-\sigma^2_j)(\sigma^3_i-\sigma^4_i)(\sigma^3_j-\sigma^4_j)$ is $4(\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle)^2$; in Lean (c) holds for any probability measure on a finite set and any real coordinates in place of the spins.  (d) The disorder average of the Gibbs average of a finite combination of observables is the combination of the averages.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -6124,7 +6124,7 @@ $b(2)-4b(1)+3b(0)=\beta^2(1-4q+3\hat q)$, $b(1)-b(0)=\beta^2(q-\hat q)$.
         SpinGlasses.sk_t_coeff_B_sq,
         MeasureTheory.integral_tanh_pow_four_le_sq,
         SpinGlasses.qhat_le_of_fixedPoint,
-        SpinGlasses.three_quarters_le_one_sub_beta_sq_mul,
+        SpinGlasses.three_quarters_le_one_sub_sq_mul,
         dotProduct_centering}
   \leanok
 \talsource{Section~1.8, Eqs.~(1.246), (1.254), (1.260), (1.264)}
@@ -6562,6 +6562,8 @@ because $|R_{1,2}-q|\le2$.  Here $a>0$ follows from $\beta^2a>1$.
 \begin{theorem}[Proposition~A.14.1 (Latala--Guerra lemma), general $\varphi$]
 \label{thm:sg-tal:latala-guerra}
   \lean{LatalaGuerra.integral_odd_comp_affine_nonneg,
+        LatalaGuerra.strictAntiOn_deriv_Ici,
+        LatalaGuerra.monotone_of_abs_le,
         LatalaGuerra.mul_mul_deriv_sub_self_neg,
         LatalaGuerra.deriv_mem_Icc,
         LatalaGuerra.integral_mul_deriv_mul_id_lt,
@@ -6570,20 +6572,23 @@ because $|R_{1,2}-q|\le2$.  Here $a>0$ follows from $\beta^2a>1$.
         LatalaGuerra.tendsto_integral_sq_comp_sqrt_div_atTop}
   \leanok
 \talsource{Appendix A.14, Proposition~A.14.1 (used for Proposition~1.3.8 and Lemma~1.9.3)}
-Let $\varphi:\mathbb R\to\mathbb R$ be bounded, increasing and odd, and assume the regularity that the book uses implicitly: $\varphi$ is $C^1$ on all of $\mathbb R$ and $\varphi'$ is
-differentiable at every $y>0$ with $\varphi''(y)<0$. Let $z$ be standard Gaussian, $h,s\in\mathbb R$ with $s\ne0$ or $h\ne0$, and $\Psi(x)=\mathbb{E}[\varphi(s\sqrt x\,z+h)^2]/x$.
+Let $\varphi:\mathbb R\to\mathbb R$ be bounded and odd, $C^1$ on all of $\mathbb R$ (the regularity that the book uses implicitly), and such that $\varphi'$ is strictly
+decreasing on $[0,\infty)$; this holds when $\varphi'$ is differentiable at every $y>0$ with $\varphi''(y)<0$, the book's hypothesis. Let $z$ be standard Gaussian, $h,s\in\mathbb R$ with $s\ne0$ or $h\ne0$, and $\Psi(x)=\mathbb{E}[\varphi(s\sqrt x\,z+h)^2]/x$.
 Then (a) for $w\ne0$ and $Y=wz+h$, $w\,\mathbb{E}[\varphi(Y)\varphi'(Y)z]<\mathbb{E}[\varphi(Y)^2]$; (b) $\Psi$ is strictly decreasing on $(0,\infty)$; (c) $\Psi(x)\to0$ as $x\to\infty$
-(this needs only boundedness of $\varphi$).
+(this needs only boundedness of $\varphi$, and holds with $z$ replaced by any random variable under any finite measure).
 \end{theorem}
 \begin{proof}
   \leanok
 \emph{Remark on regularity at $0$.} Regularity at $0$ is an extra hypothesis on purpose: the odd extension of $\sqrt y/(1+\sqrt y)$ is bounded, increasing and concave on $(0,\infty)$ but has no derivative at $0$, so the book's statement needs a reading at $0$.
-\emph{Step 1 (shape of $\varphi$).} From $\varphi''<0$ on $(0,\infty)$ and $\varphi'\ge0$, $\varphi'$ is strictly decreasing on $[0,\infty)$, so $0<\varphi'\le\varphi'(0)$ there; $\varphi'$ is even, so $0\le\varphi'\le\varphi'(0)$ on $\mathbb R$, and $\varphi(y)>0$ for $y>0$.
-\emph{Step 2 (the auxiliary function).} Let $\psi(y)=y\varphi'(y)-\varphi(y)$. Then
+\emph{Remark on the hypotheses.} The book also assumes that $\varphi$ is increasing. This follows from the other hypotheses: if $\varphi'(y)<0$ for some $y\ge0$, the mean value theorem and the
+decrease of $\varphi'$ give $\varphi(t)\le\varphi(y)+\varphi'(y)(t-y)\to-\infty$, contradicting boundedness; so $\varphi'\ge0$ on $[0,\infty)$, hence on $\mathbb R$ since $\varphi'$ is even.
+The second derivative is not needed either: strict decrease of $\varphi'$ on $[0,\infty)$ (strict concavity of $\varphi$ there) is all that the proof uses.
+\emph{Step 1 (shape of $\varphi$).} $\varphi'$ is strictly decreasing on $[0,\infty)$ and $\varphi'\ge0$, so $0<\varphi'\le\varphi'(0)$ there; $\varphi'$ is even, so $0\le\varphi'\le\varphi'(0)$ on $\mathbb R$, and $\varphi(y)>0$ for $y>0$.
+\emph{Step 2 (the auxiliary function).} Let $\psi(y)=y\varphi'(y)-\varphi(y)$. For $y>0$ the mean value theorem gives $\varphi(y)=y\varphi'(c)$ with $0<c<y$, and $\varphi'(c)>\varphi'(y)$, so
 \[
-\psi(0)=0,\qquad\psi'(y)=y\varphi''(y)<0\ (y>0),\qquad\text{hence}\quad\varphi(y)\psi(y)<0\ (y\ne0)
+\psi(y)=y\big(\varphi'(y)-\varphi'(c)\big)<0\ (y>0),\qquad\text{hence}\quad\varphi(y)\psi(y)<0\ (y\ne0)
 \]
-(by oddness for $y<0$).
+(by oddness for $y<0$). The book instead uses $\psi(0)=0$ and $\psi'(y)=y\varphi''(y)<0$.
 \emph{Step 3 (part (a)).} Write $Y=wz+h$, so $wz=Y-h$. Then
 \[
 w\,\varphi\varphi'(Y)\,z-\varphi(Y)^2=\varphi(Y)\big(Y\varphi'(Y)-\varphi(Y)\big)-h\,\varphi(Y)\varphi'(Y)=\varphi(Y)\psi(Y)-h\,\varphi\varphi'(Y).
@@ -6593,7 +6598,7 @@ The first term has negative expectation. For the second, $g=\varphi\varphi'$ is 
 h\,\mathbb E[g(wz+h)]=\frac{h}{\sqrt{2\pi}}\int_0^\infty g(wu)\,\sinh\!\Big(\frac{hu}{w}\Big)\,e^{-h^2/(2w^2)}e^{-u^2/2}\cdot2\,du\ \ge0
 \]
 (the integrand of the book, nonnegative since $g\ge0$ and $h\sinh(hu/w)\ge0$ for $u\ge0$). Hence $w\,\mathbb E[\varphi\varphi'(Y)z]-\mathbb E\varphi(Y)^2<0$, which is (a).
-\emph{Step 4 (part (b)).} Dominated by $2B\varphi'(0)|z|$, differentiation under the integral gives $\frac d{dw}\mathbb E\varphi(wz+h)^2=\mathbb E[2\varphi\varphi'(wz+h)z]$. With $w=s\sqrt x$, $\frac{dw}{dx}=\frac s{2\sqrt x}$,
+\emph{Step 4 (part (b)).} Dominated by $2B\varphi'(0)|z|$, differentiation under the integral (valid for any finite measure with a first moment, and any $C^1$ function with $\varphi$ and $\varphi'$ bounded) gives $\frac d{dw}\mathbb E\varphi(wz+h)^2=\mathbb E[2\varphi\varphi'(wz+h)z]$. With $w=s\sqrt x$, $\frac{dw}{dx}=\frac s{2\sqrt x}$,
 \[
 x^2\Psi'(x)=s\sqrt x\;\mathbb E[\varphi\varphi'(Y)z]-\mathbb E\varphi(Y)^2=w\,\mathbb E[\varphi\varphi'(Y)z]-\mathbb E\varphi(Y)^2<0
 \]
@@ -6689,7 +6694,7 @@ $\sum_{x,y}e^{f(x)+f(y)}=Z^2$ and the two-replica Gibbs average of $e^{\Theta}$ 
         SpinGlasses.convexOn_skCoupledFreeEnergy,
         SpinGlasses.skCoupledPartition_pos,
         SpinGlasses.skCoupledOverlapMean_zero_nonneg,
-        SpinGlasses.convexOn_log_sum_exp_add_mul,
+        convexOn_log_sum_exp_add_mul,
         SpinGlasses.convexOn_integral_log_sum_exp_tilt,
         SpinGlasses.hasDerivAt_integral_log_sum_exp_tilt}
   \leanok
@@ -6712,9 +6717,9 @@ At $\lambda=0$ the two replicas are independent, so the numerator of $m_M(0)$ is
 \label{thm:sg-tal:coupled-core}
   \lean{SpinGlasses.measureReal_abs_sub_integral_log_sum_exp_tilt_ge_le,
         SpinGlasses.measureReal_abs_sub_integral_log_skCoupledPartition_ge_le,
-        SpinGlasses.log_sum_exp_add_sub_ge,
-        SpinGlasses.measureReal_ge_half_of_le_integral,
-        SpinGlasses.lt_integral_sub_of_tail,
+        log_sum_exp_add_sub_ge,
+        MeasureTheory.measureReal_ge_half_of_le_integral,
+        MeasureTheory.lt_integral_sub_of_tail,
         SpinGlasses.measurable_gibbs_mass,
         SpinGlasses.sum_exp_div_sum_exp_mem_Icc,
         SpinGlasses.integrable_gibbs_mass,
@@ -6739,16 +6744,18 @@ On $\{X\ge e/2\}$, $\log Z_{M,\lambda}-\log Z_{M,0}\ge\lambda Mx+|\lambda|M\delt
 and $\log Z_{M,0}$ separately (no independence is used) the set where one of them deviates by $y$ has probability $\le4\exp(\cdot)<e/2$, so
 the two events meet and $\mathbb E\log Z_{M,\lambda}-\mathbb E\log Z_{M,0}>\lambda Mx+|\lambda|M\delta'+\log(e/2)-2y$.  The size conditions give
 $\log(e/2)\ge-|\lambda|\delta'M/8$, and dividing by $M$ gives the claim.
+In Lean the two probabilistic steps of (b) are stated for any probability space, and the union bound
+needs the samplewise bound only almost surely on $\{X\ge e/2\}$.
 \end{proof}
 
 \begin{theorem}[Proposition~1.9.7: derivative separation beyond the AT line]
 \label{thm:sg-tal:prop-197}
   \lean{SpinGlasses.sk_coupled_derivative_separation,
         SpinGlasses.exists_tail_mass_ge,
-        SpinGlasses.sum_filter_abs_sub_le,
-        SpinGlasses.exists_nat_forall_mul_exp_neg_lt,
+        Finset.sum_filter_abs_sub_le,
+        Real.exists_nat_forall_mul_exp_neg_lt,
         SpinGlasses.skGibbsEnergy_succ_eq,
-        SpinGlasses.deriv_sub_deriv_gt_of_convex}
+        deriv_sub_deriv_gt_of_convex}
   \leanok
 \talsource{Section~1.9, Proposition~1.9.7 and its proof}
 Let $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$ and $\beta^2(1-2q+\hat q)>1$ (Eq.~(1.266)).
@@ -6764,6 +6771,7 @@ $\psi_M(\lambda)>\lambda x_M+\tfrac34\lambda\delta'$ resp.\ $\psi_M(-\lambda)>-\
 conditions hold for all large $M$, as $Me^{-\kappa M}\to0$).  Convexity of $\psi_M$ with $\psi_M(0)=0$
 (Theorem~\ref{thm:sg-tal:coupled-calculus}) turns this into $\psi_M'(\lambda)\ge(\psi_M(\lambda)-\psi_M(0))/\lambda>x_M+\tfrac34\delta'$ and
 $\psi_M'(-\lambda)\le\psi_M'(0)=x_M$ (monotone derivative), respectively $\psi_M'(-\lambda)<x_M-\tfrac34\delta'$ and $\psi_M'(\lambda)\ge x_M$.
+In Lean this last step (\texttt{deriv\_sub\_deriv\_gt\_of\_convex}) uses only convexity on $[-\lambda,\lambda]$ and the derivatives at $-\lambda$, $0$, $\lambda$.
 \end{proof}
 
 \begin{theorem}[Convex functions with a derivative gap: limits have a corner]
@@ -6775,7 +6783,8 @@ Let $r>0$, $c>0$, let $l$ be a nontrivial filter on an index type $I$ (for examp
 be convex on $(-r,r)$ and differentiable there with derivative $f_i'$.  Suppose $f_i(x)\to g(x)$ along $l$
 for every $x\in(-r,r)$, and that for every $\lambda\in(0,r)$ one has $f_i'(\lambda)-f_i'(-\lambda)\ge c$ for $l$-eventually all $i$.
 Then $g$ is not differentiable at $0$.  No uniformity of the threshold in $\lambda$, and no convergence of $f_i'$, is assumed; the strict
-inequality $>c$ of Proposition~1.9.7 is more than needed.
+inequality $>c$ of Proposition~1.9.7 is more than needed.  In Lean the convexity and differentiability of $f_i$ are only
+assumed for $l$-eventually all $i$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -7068,7 +7077,7 @@ Real.sqrt_pow_nat}
 \leanok
 \talsource{Elementary inequalities used in Eqs.~(1.297)--(1.299) and (1.310)}
 Let $L:\mathbb R^X\to\mathbb R$ be a monotone real linear functional. Then
-$|L(f)|\le L(|f|)$. If $L(1)=1$, then $L(f)^2\le L(f^2)$.
+$|L(f)|\le L(|f|)$. If $L(1)=1$, then $L(f)^2\le L(f^2)$ (in Lean $L(1)\le1$ suffices).
 For $x\ge0$ and $j\in\mathbb N$, $\sqrt{x^j}=(\sqrt{x})^j$.
 \end{lemma}
 \begin{proof}
@@ -9418,7 +9427,7 @@ so $U_J=U_J^-+(N+1)^{-1}\eta_J$.
 \end{proof}
 
 \begin{lemma}[Multi-replica representation of covariance powers]\label{lem:sg-tal:hanen-cov-powers}
-\lean{SpinGlasses.integral_two_replicas_cov, SpinGlasses.integral_two_mul_replicas_cov_pow, SpinGlasses.cov_pow_eq_two_inv_pow_mul_integral}
+\lean{SpinGlasses.integral_two_replicas_coord_cov, SpinGlasses.integral_two_mul_replicas_cov_pow, SpinGlasses.cov_pow_eq_two_inv_pow_mul_integral}
 \leanok
 \talsource{Eq.~(1.349)}
 For any Gibbs measure $\mu$ on $\{-1, 1\}^M$ and any two sites $i, j$, the covariance is
@@ -9434,6 +9443,8 @@ $2k$ independent replicas of the product of spin differences:
 2^{-k} \int \prod_{w < k} (\rho_{2w}(i) - \rho_{2w+1}(i))(\rho_{2w}(j) - \rho_{2w+1}(j))
 \, d\mu^{\otimes 2k}(\rho).
 \]
+In Lean these identities hold for any probability measure $\mu$ on a finite set and any real
+coordinates $\varphi_i$ in place of the spins $\sigma_i$.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -10027,7 +10038,7 @@ and dividing by $(N+1)^m$ gives the claim, since $(N+1)^{-m}(N+1)^{-1/2}=(N+1)^{
 \end{proof}
 
 \begin{lemma}[One subset of the blocks]\label{lem:sg-tal:hanen-subset-term}
-\lean{SpinGlasses.sk_hanen_full_subset_term, SpinGlasses.hanen_block_expansion, SpinGlasses.hanen_full_rect_eq_trunc_add_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Renormalization.exists_relabel_pairing_subset}
+\lean{SpinGlasses.sk_hanen_full_subset_term, Finset.prod_mul_prod_add_mul_eq_sum_powerset, SpinGlasses.hanen_full_rect_eq_trunc_add_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Renormalization.exists_relabel_pairing_subset}
 \leanok
 \uses{prop:sg-tal:hanen-truncated-rect-eval}
 \talsource{Proof of Proposition~1.11.11, Eqs.~(1.347)--(1.348)}
@@ -10484,7 +10495,7 @@ Write $E(z)=D+\sum_kz_kX_k$, $\mathcal Z(z)=\int e^{E(z)}d\mu$ and $\mathcal N(z
 \talsource{Eq.~(1.376), the abstract form of the derivative formula in Proposition~1.12.4}
 Work in the setting of Lemma~\ref{lem:sg-tal:gibbs-ibp-linear}, with bounded measurable features $X_k$ ($k\in K$) and $X'_j$ ($j\in J$), a bounded observable $f$, and $Y_k=\langle fX_k\rangle-\langle f\rangle\langle X_k\rangle$ expressed through the Gibbs average.
 Let $Z$ be a centered jointly Gaussian vector, and $s_k,c_j$ real functions differentiable near $t$ with derivatives bounded near $t$.
-Assume that $s_k'(t)=0$ or $s_k(t)\ne0$ for each $k$.
+No condition relating $s_k(t)$ and $s_k'(t)$ is needed (an earlier version assumed $s_k'(t)=0$ or $s_k(t)\ne0$), and measurability of $Z$ is not assumed separately: it follows from $Z$ having a Gaussian law.
 Let $\langle\cdot\rangle_r$ be the Gibbs average for the energy $\sum_k s_k(r)Z_kX_k+\sum_j c_j(r)X'_j$.
 Then $r\mapsto\mathbb E\langle f\rangle_r$ is differentiable at $t$, with derivative
 \[
@@ -10499,14 +10510,10 @@ Then $r\mapsto\mathbb E\langle f\rangle_r$ is differentiable at $t$, with deriva
 \frac d{dr}\langle f\rangle_r\Big|_{r=t}=\sum_ks_k'(t)\,Z_k\,\langle Y_k\rangle_t+\sum_jc_j'(t)\Big(\langle fX'_j\rangle_t-\langle f\rangle_t\langle X'_j\rangle_t\Big).
 \]
 The terms with a deterministic parameter $c_j$ are already in the stated form after taking $\mathbb E$.
-\emph{Step 2 (freeze the time).} Put $Z^{(t)}_k=s_k(t)Z_k$ (a centered Gaussian vector with covariance $s_k(t)s_l(t)\mathbb E[Z_kZ_l]$) and absorb the deterministic energy into the base potential.
-\emph{Step 3 (Gaussian integration by parts).} Lemma~\ref{lem:sg-tal:gibbs-ibp-linear} applied to $\langle Y_k\rangle$ gives
+\emph{Step 2 (freeze the time).} Absorb the deterministic energy $\sum_jc_j(t)X'_j$ into the base potential and the scalings into the features: with $X^{(t)}_l=s_l(t)X_l$ the energy at time $t$ is $\sum_l Z_lX^{(t)}_l$, a linear Gaussian energy in the unscaled vector $Z$.
+\emph{Step 3 (Gaussian integration by parts).} Lemma~\ref{lem:sg-tal:gibbs-ibp-linear} applied to $\langle Y_k\rangle$ with the features $X^{(t)}_l$, together with $\langle Y_kX^{(t)}_l\rangle=s_l(t)\langle Y_kX_l\rangle$, gives
 \[
-\mathbb E\big[Z^{(t)}_k\langle Y_k\rangle_t\big]=\sum_l s_k(t)s_l(t)\,\mathbb E[Z_kZ_l]\;\mathbb E\big[\langle Y_kX_l\rangle_t-\langle Y_k\rangle_t\langle X_l\rangle_t\big].
-\]
-\emph{Step 4 (divide by $s_k(t)$).} If $s_k'(t)=0$ the $k$-th term of Step~1 vanishes; otherwise $s_k(t)\ne0$ and
-\[
-s_k'(t)\,\mathbb E\big[Z_k\langle Y_k\rangle_t\big]=\frac{s_k'(t)}{s_k(t)}\,\mathbb E\big[Z^{(t)}_k\langle Y_k\rangle_t\big]=\sum_l s_k'(t)s_l(t)\,\mathbb E[Z_kZ_l]\;\mathbb E\big[\langle Y_kX_l\rangle_t-\langle Y_k\rangle_t\langle X_l\rangle_t\big].
+s_k'(t)\,\mathbb E\big[Z_k\langle Y_k\rangle_t\big]=\sum_l s_k'(t)s_l(t)\,\mathbb E[Z_kZ_l]\;\mathbb E\big[\langle Y_kX_l\rangle_t-\langle Y_k\rangle_t\langle X_l\rangle_t\big].
 \]
 Summing over $k$ gives the stated derivative.
 \end{proof}
@@ -10850,7 +10857,7 @@ where the second uses $\|(\rho-\rho')-(q-q')\|_F\le2\varepsilon$ (from $(a-b)^2\
 \end{proof}
 
 \begin{theorem}[Frobenius contraction of the fixed-point map]\label{thm:sg-tal:vector-frobenius-contraction}
-\lean{SpinGlasses.sum_sum_sum_comm, SpinGlasses.sum_bilinear_left, SpinGlasses.sum_bilinear_right, SpinGlasses.abs_sum_bilinear_le, SpinGlasses.abs_bilinear_combination_le, SpinGlasses.measurable_replica_combination, SpinGlasses.measurable_replica_combination', SpinGlasses.abs_sum_integral_pair_le, SpinGlasses.abs_sum_integral_single_le, MeasureTheory.integral_integral_finset_sum, MeasureTheory.abs_integral_integral_pi_tilted_le, SpinGlasses.abs_skVectorFieldAverage_le, SpinGlasses.integral_skVectorFieldAverage_sum, SpinGlasses.abs_skVectorFieldAverage_sub_le, SpinGlasses.sum_sq_skVectorFieldAverage_sub_le, SpinGlasses.skVectorFrobeniusDist, SpinGlasses.skVectorFrobeniusDist_nonneg, SpinGlasses.sum_sq_le_skVectorFrobeniusDist_sq, SpinGlasses.skVectorFrobeniusDist_le_of_sum_sq_le, SpinGlasses.dist_le_skVectorFrobeniusDist, SpinGlasses.skVectorFrobeniusDist_le_mul_dist, SpinGlasses.skVectorFrobeniusDist_triangle, SpinGlasses.skVectorFrobeniusDist_fixedPointMap_le, SpinGlasses.isGaussian_skVectorGaussianLaw}
+\lean{SpinGlasses.sum_sum_sum_comm, SpinGlasses.sum_bilinear_left, SpinGlasses.sum_bilinear_right, SpinGlasses.abs_sum_bilinear_le, SpinGlasses.abs_bilinear_combination_le, SpinGlasses.measurable_replica_combination, SpinGlasses.measurable_replica_combination_succ, SpinGlasses.abs_sum_integral_pair_le, SpinGlasses.abs_sum_integral_single_le, MeasureTheory.integral_integral_finset_sum, MeasureTheory.abs_integral_integral_pi_tilted_le, SpinGlasses.abs_skVectorFieldAverage_le, SpinGlasses.integral_skVectorFieldAverage_sum, SpinGlasses.abs_skVectorFieldAverage_sub_le, SpinGlasses.sum_sq_skVectorFieldAverage_sub_le, SpinGlasses.skVectorFrobeniusDist, SpinGlasses.skVectorFrobeniusDist_nonneg, SpinGlasses.sum_sq_le_skVectorFrobeniusDist_sq, SpinGlasses.skVectorFrobeniusDist_le_of_sum_sq_le, SpinGlasses.dist_le_skVectorFrobeniusDist, SpinGlasses.skVectorFrobeniusDist_le_mul_dist, SpinGlasses.skVectorFrobeniusDist_triangle, SpinGlasses.skVectorFrobeniusDist_fixedPointMap_le, SpinGlasses.isGaussian_skVectorGaussianLaw}
 \leanok
 \uses{thm:sg-tal:vector-path-lipschitz}
 \talsource{Existence part of Theorem~1.12.2: getting the dependence on $d$ of the correct order}
@@ -11454,6 +11461,7 @@ Let $x$ be a standard Gaussian vector in $\mathbb R^\iota$. Then
 \[
 \frac1N\log\mathbb E\exp\bigl(NA(x/\sqrt N)\bigr)\longrightarrow A(\mathbf g^*)-\tfrac12\|\mathbf g^*\|^2 .
 \]
+In Lean, $A$ only needs to be measurable and continuous at $\mathbf g^*$.
 \end{lemma}
 \begin{proof}
 \leanok

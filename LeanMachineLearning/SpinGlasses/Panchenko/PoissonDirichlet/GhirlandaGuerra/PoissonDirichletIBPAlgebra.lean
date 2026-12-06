@@ -45,8 +45,7 @@ theorem gaussian_ibp_option_replica_marginal
       ∑' σ : R → α, (∏ r, w (σ r)) * Φ σ := by
   have hbound : Summable (fun σ : R → α =>
       (∏ r, w (σ r)) * |Φ σ|) := by
-    have hs := summable_prod_pi (J := R) (f := fun _ => w) (fun _ a => hw0 a)
-      (fun _ => hws)
+    have hs := summable_prod_pi (J := R) (f := fun _ => w) (fun _ => hws)
     exact (hs.mul_right M).of_nonneg_of_le
       (fun σ => mul_nonneg (Finset.prod_nonneg fun r _ => hw0 _) (abs_nonneg _))
       (fun σ => mul_le_mul_of_nonneg_left (hΦ σ)
@@ -59,7 +58,7 @@ theorem gaussian_ibp_option_replica_marginal
       rw [Real.norm_eq_abs, abs_mul,
         abs_of_nonneg (Finset.prod_nonneg fun r _ => hw0 _)]
     exact hs.of_norm
-  exact tsum_prod_option_some hw0 hws hw Φ hsum
+  exact tsum_prod_option_some hws hw Φ hsum
 
 /-- Inserting the self-overlap `R₀₀ = 1` into the covariance correction splits
 its Gibbs expectation into a constant, the other old replicas, and the new replica.

@@ -111,11 +111,12 @@ theorem integral_pi_pair_mul_bound
   exact h
 
 /-- The section and disorder first moments of a replica observable follow from its power
-moments when the section laws are probabilities and the disorder measure is finite. -/
+moments when the disorder measure is finite. No normalization of the Gibbs measures is needed:
+`μ.tilted (E ω)` is always zero or a probability measure. -/
 theorem integrable_pi_tilted_and_integrable_integral_abs_of_rpow
     {Ω α R : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Fintype R]
     (P : Measure Ω) [IsFiniteMeasure P] {μ : Measure α} [IsFiniteMeasure μ]
-    {E : Ω → α → ℝ} [∀ ω, IsProbabilityMeasure (μ.tilted (E ω))]
+    {E : Ω → α → ℝ}
     (hE : Measurable fun x : Ω × α => E x.1 x.2)
     {f : Ω → (R → α) → ℝ} (hf : Measurable fun x : Ω × (R → α) => f x.1 x.2)
     {p : ℝ} (hp : 1 ≤ p)
@@ -145,9 +146,9 @@ theorem integrable_pi_tilted_and_integrable_integral_abs_of_rpow
   calc
     _ ≤ ∫ a, (1 + |f ω a| ^ p) ∂(Measure.pi fun _ : R => μ.tilted (E ω)) :=
       integral_mono hω.abs ((integrable_const _).add hωp) (fun a => hb (f ω a))
-    _ = _ := by
-      rw [integral_add (integrable_const _) hωp]
-      simp
+    _ ≤ _ := by
+      rw [integral_add (integrable_const _) hωp, integral_const, smul_eq_mul, mul_one]
+      exact add_le_add_left measureReal_le_one _
 
 /-- **Iterated Hölder for a random replica Gibbs law on an arbitrary state space.**
 For interior conjugate exponents `Real.HolderConjugate p q`, if `f ω` is in `L^p` under `pi (ν ω)`

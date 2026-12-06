@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityEndpoint
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianHyperbolicRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaAffineDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 
 /-!
 # The cavity interpolation of Talagrand, Section 4.6
@@ -178,23 +179,9 @@ when `δ ≤ t`, `δ ≤ 1 - t` and `|S| ≤ B`. -/
 theorem abs_div_two_sqrt_sub_div_two_sqrt_le {S a z B t δ : ℝ} (hδ : 0 < δ) (hδt : δ ≤ t)
     (hδt' : δ ≤ 1 - t) (hS : |S| ≤ B) :
     |S / (2 * √t) - a * z / (2 * √(1 - t))| ≤ 1 / (2 * √δ) * (B + |a| * |z|) := by
-  have ht : 0 < t := hδ.trans_le hδt
-  have ht' : 0 < 1 - t := hδ.trans_le hδt'
-  have hB : 0 ≤ B := (abs_nonneg S).trans hS
-  have k1 : 1 / (2 * √t) ≤ 1 / (2 * √δ) :=
-    one_div_le_one_div_of_le (by positivity) (by gcongr)
-  have k2 : 1 / (2 * √(1 - t)) ≤ 1 / (2 * √δ) :=
-    one_div_le_one_div_of_le (by positivity) (by gcongr)
-  calc |S / (2 * √t) - a * z / (2 * √(1 - t))|
-      ≤ |S / (2 * √t)| + |a * z / (2 * √(1 - t))| := abs_sub _ _
-    _ = |S| * (1 / (2 * √t)) + |a| * |z| * (1 / (2 * √(1 - t))) := by
-        rw [abs_div, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * √t),
-          abs_of_pos (by positivity : (0 : ℝ) < 2 * √(1 - t)), abs_mul]
-        ring
-    _ ≤ B * (1 / (2 * √δ)) + |a| * |z| * (1 / (2 * √δ)) :=
-        add_le_add (mul_le_mul hS k1 (by positivity) hB) (mul_le_mul_of_nonneg_left k2
-          (by positivity))
-    _ = _ := by ring
+  refine (abs_div_two_sqrt_sub_le hδ hδt hδt').trans ?_
+  rw [abs_mul, div_eq_mul_one_div _ (2 * √δ), mul_comm _ (1 / (2 * √δ))]
+  gcongr
 
 variable [Finite α] [MeasurableSingletonClass α]
 
@@ -374,8 +361,8 @@ theorem integral_gaussianReal_mul_integral_pi_hopfieldCavityPath {R : Type*} [Fi
 
 omit [Finite α] [MeasurableSingletonClass α] [Nonempty α] in
 /-- Replacing one sign `η_k`, `k ∈ s`, by `x` in a sum over `s` splits off `x g_k`. -/
-theorem sum_update_mul_eq_add_sum_erase {s : Finset κ} {k : κ} (hk : k ∈ s) (η g : κ → ℝ)
-    (x : ℝ) [DecidableEq κ] :
+theorem sum_update_mul_eq_add_sum_erase {R : Type*} [NonUnitalNonAssocSemiring R] {s : Finset κ}
+    {k : κ} (hk : k ∈ s) (η g : κ → R) (x : R) [DecidableEq κ] :
     ∑ k' ∈ s, Function.update η k x k' * g k' = x * g k + ∑ k' ∈ s.erase k, η k' * g k' := by
   rw [← s.add_sum_erase _ hk, Function.update_self]
   congr 1

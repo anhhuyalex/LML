@@ -100,7 +100,7 @@ theorem hasDerivAt_integral_conditional_replica_trig
         simpa only [Real.norm_eq_abs] using abs_integral_pi_count_tilted_le _ hΦ)
   have hderiv : ∀ η s, HasDerivAt (fun u => F u η) (D s η) s := by
     intro η s
-    exact hasDerivAt_integral_replica_trig hXm hYm hXY hX hY h0 U hU (B η) Φ s
+    exact hasDerivAt_integral_replica_trig hXY hX hY h0 U hU (B η) Φ s
   exact hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) Dm hFm hFi hDm
     (ae_of_all _ fun η s => hbound η s) (ae_of_all _ fun η s => hderiv η s)
 

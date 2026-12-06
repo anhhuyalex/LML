@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Order.Sym2
 public import LeanMachineLearning.Optimization.Renormalization.PairingGaussianBlocks
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
 
@@ -26,32 +27,12 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Matrix
 namespace SpinGlasses
 
-/-- A sorted pair of numbers determines the unordered pair. -/
+/-- A sorted pair of numbers determines the unordered pair (Mathlib's
+`Sym2.inf_eq_inf_and_sup_eq_sup`, unfolded to coordinates). -/
 theorem min_max_eq_iff {α : Type*} [LinearOrder α] (x y x' y' : α) :
     (min x y = min x' y' ∧ max x y = max x' y') ↔
       ((x = x' ∧ y = y') ∨ (x = y' ∧ y = x')) := by
-  constructor
-  · rintro ⟨h1, h2⟩
-    rcases le_total x y with h | h <;> rcases le_total x' y' with h' | h'
-    · left
-      rw [min_eq_left h, min_eq_left h'] at h1
-      rw [max_eq_right h, max_eq_right h'] at h2
-      exact ⟨h1, h2⟩
-    · right
-      rw [min_eq_left h, min_eq_right h'] at h1
-      rw [max_eq_right h, max_eq_left h'] at h2
-      exact ⟨h1, h2⟩
-    · right
-      rw [min_eq_right h, min_eq_left h'] at h1
-      rw [max_eq_left h, max_eq_right h'] at h2
-      exact ⟨h2, h1⟩
-    · left
-      rw [min_eq_right h, min_eq_right h'] at h1
-      rw [max_eq_left h, max_eq_left h'] at h2
-      exact ⟨h2, h1⟩
-  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-    · exact ⟨rfl, rfl⟩
-    · exact ⟨min_comm _ _, max_comm _ _⟩
+  simpa [Sym2.eq_iff] using Sym2.inf_eq_inf_and_sup_eq_sup (s := s(x, y)) (t := s(x', y'))
 
 /-- Replicas of different difference labels, or of the two sides of one label, are different
 replicas: the replica `(pairMap v).1` or `(pairMap v).2` determines `v` and the side. -/

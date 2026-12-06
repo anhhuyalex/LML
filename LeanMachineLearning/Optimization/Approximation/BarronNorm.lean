@@ -175,23 +175,25 @@ lemma barronNorm_nonneg (f : (EuclideanSpace ℝ (Fin d)) → ℝ) : 0 ≤ barro
 /-- The cosine bump function used in Barron's construction:
   `(cos(2π wᵀx + 2πθ) - cos(2πθ)) / (2π‖w‖)`.
 This is Lipschitz in x (bounded by ‖x‖) and is the building block of the
-infinite-width threshold representation. -/
-noncomputable def barronCosineBump
-    (w : EuclideanSpace ℝ (Fin d)) (θ : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
+infinite-width threshold representation. It makes sense on any real inner product space. -/
+noncomputable def barronCosineBump {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (w : E) (θ : ℝ) (x : E) : ℝ :=
   if ‖w‖ = 0 then 0
   else (Real.cos (2 * π * inner ℝ w x + 2 * π * θ) - Real.cos (2 * π * θ)) /
        (2 * π * ‖w‖)
 
 /-- The defining formula of `barronCosineBump`, for rewriting. -/
-theorem barronCosineBump_def (w : EuclideanSpace ℝ (Fin d)) (θ : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
+theorem barronCosineBump_def {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (w : E) (θ : ℝ) (x : E) :
     barronCosineBump w θ x =
       if ‖w‖ = 0 then 0
     else (Real.cos (2 * π * inner ℝ w x + 2 * π * θ) - Real.cos (2 * π * θ)) /
          (2 * π * ‖w‖) := rfl
 
 
-/-- The Barron cosine bump is bounded by ‖x‖ (pointwise). -/
-lemma barronCosineBump_bound (w : EuclideanSpace ℝ (Fin d)) (θ : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
+/-- The Barron cosine bump is bounded by ‖x‖ (pointwise), on any real inner product space. -/
+lemma barronCosineBump_bound {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (w : E) (θ : ℝ) (x : E) :
     |barronCosineBump w θ x| ≤ ‖x‖ := by
   simp only [barronCosineBump]
   split_ifs with hw

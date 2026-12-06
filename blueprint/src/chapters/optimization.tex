@@ -280,6 +280,9 @@ Consequently,
 \[
   \|w_t - \bar{w}\|^2 \le \Bigl(1 - \frac{\lambda}{\beta}\Bigr)^t \|w_0 - \bar{w}\|^2.
 \]
+In Lean this holds for any $\lambda \ge 0$ and needs no assumption $\lambda \le \beta$: if
+$1 - \lambda/\beta < 0$, the one-step bound forces every point to equal $\bar{w}$ and both sides
+vanish.
 \end{theorem}
 
 \begin{proof}

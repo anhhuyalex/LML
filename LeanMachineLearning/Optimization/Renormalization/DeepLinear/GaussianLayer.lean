@@ -87,18 +87,19 @@ theorem map_batchPreactivation
 `E (∑ᵢ gᵢ²)^m = ∏_{s<m} (n + 2 s)`, the moments of a `χ²_n` variable.
 
 This is `ProbabilityTheory.integral_sumSq_pow_pi_gaussianReal` (radial moments of the standard
-Gaussian, `ForMathlib/Probability/StdGaussianRadial.lean`); the case `n = 0` is the point mass at
-`0`, where both sides are `0 ^ m` and `∏_{s<m} 2 s`. -/
-theorem integral_sumSq_pow_stdGaussian (m n : ℕ) :
-    ∫ g : Fin n → ℝ, ((∑ i, g i ^ 2) ^ m) ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1) =
-      ∏ s ∈ Finset.range m, ((n : ℝ) + 2 * s) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · rcases Nat.eq_zero_or_pos m with rfl | hm
+Gaussian, `ForMathlib/Probability/StdGaussianRadial.lean`), extended to an empty index type: then
+the law is the point mass at `0`, where both sides are `0 ^ m` and `∏_{s<m} 2 s`.  The coordinates
+are indexed by any finite type `ι`, with `n = Fintype.card ι`. -/
+theorem integral_sumSq_pow_stdGaussian {ι : Type*} [Fintype ι] (m : ℕ) :
+    ∫ g : ι → ℝ, ((∑ i, g i ^ 2) ^ m) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
+      ∏ s ∈ Finset.range m, ((Fintype.card ι : ℝ) + 2 * s) := by
+  cases isEmpty_or_nonempty ι with
+  | inl hι =>
+    rcases Nat.eq_zero_or_pos m with rfl | hm
     · simp
     · rw [Finset.prod_eq_zero (Finset.mem_range.mpr hm) (by simp)]
       simp [zero_pow hm.ne']
-  · have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-    simpa using integral_sumSq_pow_pi_gaussianReal (ι := Fin n) m
+  | inr hι => exact integral_sumSq_pow_pi_gaussianReal m
 
 private lemma normalized_chiSquare_product_algebra (m n : ℕ) (hn : 0 < n) :
     ((n : ℝ)⁻¹) ^ m * (∏ s ∈ Finset.range m, ((n : ℝ) + 2 * s)) =
@@ -128,23 +129,26 @@ stated product `∏ s<m (1 + 2*s/n)`.  This is also the standard chi-square mome
 Stein recurrence: it is the radial integration `ProbabilityTheory.integral_sumSq_pow_stdGaussian`
 (`ForMathlib/Probability/StdGaussianRadial.lean`).
 -/
-theorem integral_normalizedSumSq_pow_stdGaussian (m n : ℕ) (hn : 0 < n) :
-    ∫ g : Fin n → ℝ, (((n : ℝ)⁻¹ * ∑ i, g i ^ 2) ^ m)
-        ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1) =
-      widthMomentFactor m n := by
+theorem integral_normalizedSumSq_pow_stdGaussian {ι : Type*} [Fintype ι] (m : ℕ)
+    (hι : 0 < Fintype.card ι) :
+    ∫ g : ι → ℝ, (((Fintype.card ι : ℝ)⁻¹ * ∑ i, g i ^ 2) ^ m)
+        ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
+      widthMomentFactor m (Fintype.card ι) := by
   calc
-    ∫ g : Fin n → ℝ, (((n : ℝ)⁻¹ * ∑ i, g i ^ 2) ^ m)
-        ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1)
-        = ((n : ℝ)⁻¹) ^ m *
-            ∫ g : Fin n → ℝ, ((∑ i, g i ^ 2) ^ m)
-              ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1) := by
+    ∫ g : ι → ℝ, (((Fintype.card ι : ℝ)⁻¹ * ∑ i, g i ^ 2) ^ m)
+        ∂(Measure.pi fun _ : ι => gaussianReal 0 1)
+        = ((Fintype.card ι : ℝ)⁻¹) ^ m *
+            ∫ g : ι → ℝ, ((∑ i, g i ^ 2) ^ m)
+              ∂(Measure.pi fun _ : ι => gaussianReal 0 1) := by
           simp_rw [mul_pow]
           rw [MeasureTheory.integral_const_mul]
-    _ = ((n : ℝ)⁻¹) ^ m * (∏ s ∈ Finset.range m, ((n : ℝ) + 2 * s)) := by
+    _ = ((Fintype.card ι : ℝ)⁻¹) ^ m *
+          (∏ s ∈ Finset.range m, ((Fintype.card ι : ℝ) + 2 * s)) := by
           rw [integral_sumSq_pow_stdGaussian]
-    _ = widthMomentFactor m n := normalized_chiSquare_product_algebra m n hn
+    _ = widthMomentFactor m (Fintype.card ι) := normalized_chiSquare_product_algebra m _ hι
 
-/-- Exact moments of normalized energy under an independent standard Gaussian vector.
+/-- Exact moments of normalized energy under an independent standard Gaussian vector indexed by any
+nonempty finite type (`n = Fintype.card ι`).
 
 Informal proof: `n * normalizedEnergy g` has the chi-square distribution with `n` degrees of
 freedom.  Its `m`-th moment is `∏ s<m (n+2s)`; division by `n^m` gives the stated product.  A Lean
@@ -152,11 +156,11 @@ proof can instead induct using Gaussian integration by parts and
 `Renormalization.integral_pow_gaussianReal_even`.  Source:
 <https://en.wikipedia.org/wiki/Chi-squared_distribution#Moments>.
 -/
-theorem integral_normalizedEnergy_pow_stdGaussian (m n : ℕ) (hn : 0 < n) :
-    ∫ g, NeuralNetwork.normalizedEnergy g ^ m ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1) =
-      widthMomentFactor m n := by
-  simpa [NeuralNetwork.normalizedEnergy, Fintype.card_fin] using
-    integral_normalizedSumSq_pow_stdGaussian m n hn
+theorem integral_normalizedEnergy_pow_stdGaussian {ι : Type*} [Fintype ι] (m : ℕ)
+    (hι : 0 < Fintype.card ι) :
+    ∫ g, NeuralNetwork.normalizedEnergy g ^ m ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
+      widthMomentFactor m (Fintype.card ι) := by
+  simpa [NeuralNetwork.normalizedEnergy] using integral_normalizedSumSq_pow_stdGaussian m hι
 
 /-- `normalizedEnergy` is homogeneous of degree two under coordinatewise scaling and relabelling:
 `E[(c · g) ∘ e] = c² · E[g]`. -/
@@ -608,7 +612,7 @@ theorem integral_normalizedEnergy_pow_randomLayerKernel
           exact integral_normalizedEnergy_pow_oneLayerOutputLaw_eq_scaled_stdGaussian Cw x m
     _ = ((Cw : ℝ) * NeuralNetwork.normalizedEnergy x) ^ m *
           widthMomentFactor m (Fintype.card κ) := by
-          rw [integral_normalizedEnergy_pow_stdGaussian m (Fintype.card κ) hκ]
+          rw [integral_normalizedEnergy_pow_stdGaussian m (by simpa using hκ), Fintype.card_fin]
 
 end NeuralNetwork.DeepLinear
 

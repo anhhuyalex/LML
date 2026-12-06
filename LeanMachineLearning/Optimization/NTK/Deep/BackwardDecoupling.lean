@@ -158,7 +158,7 @@ lemma resid_mean_eq (θ : DeepMLPParams d n0 n) (k : ℕ) (hk : k + 1 < d) (hn :
         ((n : ℝ)⁻¹ * ∑ a', ∑ b', (netGram φ X θ ⟨k, by omega⟩)⁻¹ a' b' *
           (𝔼 j, (netDeriv φ φ' X θ ⟨k, by omega⟩ a) j * (netDeriv φ φ' X θ ⟨k, by omega⟩ b) j *
               (netFeat φ X θ ⟨k, by omega⟩) j b' * (netFeat φ X θ ⟨k, by omega⟩) j a')) := by
-  have hP := isOrthogonalProjection_gramProjector_all (netFeat φ X θ ⟨k, by omega⟩)
+  have hP := isOrthogonalProjection_gramProjector (netFeat φ X θ ⟨k, by omega⟩)
   rw [trace_compress_orthogonalComplement _ _ hP,
     trace_diagonal_gramProjector hn _ _ _ hS,
     deepSensitivityGram_hidden d n0 n m φ φ' X θ (k + 1) hk, Matrix.of_apply]

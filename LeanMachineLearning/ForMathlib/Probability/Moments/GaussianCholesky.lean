@@ -133,9 +133,9 @@ theorem map_cholInf_comp_equiv {A : ℕ → ℕ → ℝ}
     hfac A e (fun l hl => (hlt l hl).2),
     ← Measure.map_map (hG _) hr.measurable, ← Measure.map_map (hG _) hr.measurable, hr.map_eq]
   refine (map_dotProduct_eq_of_gram_eq _ _ fun p q => ?_).symm
-  have h1 := sum_cholInf_mul_eq hA (e p) (e q) N (max_lt (hlt p p.2).2 (hlt q q.2).2)
+  have h1 := sum_cholInf_mul_eq hA (e p) (e q) N ((min_le_left _ _).trans_lt (hlt p p.2).2)
   have h2 := sum_cholInf_mul_eq (A := fun a b => A (e a) (e b)) hA' p q N
-    (max_lt (hlt p p.2).1 (hlt q q.2).1)
+    ((min_le_left _ _).trans_lt (hlt p p.2).1)
   simp only [dotProduct]
   rw [Fin.sum_univ_eq_sum_range (fun j => cholInf A (e p) j * cholInf A (e q) j) N,
     Fin.sum_univ_eq_sum_range (fun j => cholInf (fun a b => A (e a) (e b)) p j *

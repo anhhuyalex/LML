@@ -435,7 +435,7 @@ theorem deriv_deriv_shcherbinaTirozziHardFunctional_self_neg {α κ h τ x ρ : 
     exact hPanti.derivWithin_nonpos
   obtain ⟨hmd, hmc⟩ := eventually_hasDerivAt_const_div_sqrt a hρ
   obtain ⟨C, hC⟩ := exists_abs_deriv_gaussianPDFReal_div_measureReal_Ici_le
-  have hi := hasDerivAt_integral_comp_add_mul_gaussianReal
+  have hi := hasDerivAt_integral_comp_add_mul_gaussianReal (m₀ := 0) (v₀ := 1)
     (f := fun v => mills v) (m := m) (m' := m') (σ := fun _ => b) (σ' := fun _ => 0)
     (C := C) (k := 2) (t := ρ)
     (fun v => (hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl).1) hC

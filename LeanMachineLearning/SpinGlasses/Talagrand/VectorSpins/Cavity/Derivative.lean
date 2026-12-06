@@ -1191,13 +1191,6 @@ theorem hasDerivAt_skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fi
       have : 0 < Real.sqrt m := Real.sqrt_pos.2 hm
       have : 0 ≤ 1 / (2 * Real.sqrt m) := by positivity
       linarith)
-    (by
-      rintro ((p | i) | u)
-      · exact Or.inr (by simp [hsc])
-      · exact Or.inr (by
-          simp only [hsc, Sum.elim_inl, Sum.elim_inr]; exact (Real.sqrt_pos.2 ht0).ne')
-      · exact Or.inr (by
-          simp only [hsc, Sum.elim_inr]; exact (Real.sqrt_pos.2 (sub_pos.2 ht1)).ne'))
   have hfe : ∀ (r' : ℝ) (ω : Ω), (fun a : Fin (N + 1) → α => (fun _ => (0 : ℝ)) a +
       ∑ k, sc k r' * Z k ω * skVectorCavityFeature ξ N β k a +
       ∑ j : Unit, (1 - r') * skVectorCavityCompensation ξ N β ρ q a) =

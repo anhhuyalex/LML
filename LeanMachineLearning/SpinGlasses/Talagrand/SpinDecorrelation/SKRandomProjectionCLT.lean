@@ -439,7 +439,7 @@ theorem sk_random_projection_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
       (Real.exp (E g a') / ∑ b, Real.exp (E g b)) * ((N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q) ^ 2 :=
     fun g => by
     rw [hε]
-    refine (sq_sum_sum_mul_le (hw0 g) (hw1 g) fun a a' =>
+    refine (sq_sum_sum_mul_le (hw0 g) (hw1 g).le fun a a' =>
       |(N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q|).trans_eq ?_
     simp only [sq_abs]
   have hεint2 : (∫ g, ε g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) ^ 2 ≤

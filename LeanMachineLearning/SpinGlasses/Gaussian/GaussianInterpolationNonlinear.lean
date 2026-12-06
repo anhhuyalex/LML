@@ -252,7 +252,7 @@ theorem integrable_freeEnergyCompHessian
   have hD : 0 ≤ n ^ 2 * (C₂ * Real.exp (|c₂| * |n| * |Real.log (∑ a, Real.exp (h a))|)) +
       |n| * (C₁ * Real.exp (|c₁| * |n| * |Real.log (∑ a, Real.exp (h a))|)) := by positivity
   have hcc : 0 ≤ |c₁| * |n| + |c₂| * |n| := by positivity
-  refine integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY hmean
+  refine integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY
     (F := fun v : κ ⊕ κ → ℝ => freeEnergyCompHessian W n h
       (fun m => Real.cos t * v (Sum.inl m) + Real.sin t * v (Sum.inr m)) l k)
     ?_ (C := n ^ 2 * (C₂ * Real.exp (|c₂| * |n| * |Real.log (∑ a, Real.exp (h a))|)) +
@@ -290,7 +290,7 @@ theorem integrable_comp_log_sum_exp_trig
       Real.cos s * v (Sum.inl a) + Real.sin s * v (Sum.inr a) + h a)))) :=
     hW.comp (continuous_const.mul
       ((contDiff_log_sum_exp (n := 0) h).continuous.comp (by fun_prop)))
-  exact integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY hmean
+  exact integrable_comp_of_exp_growth (X := Sum.elim X Y) hXY
     (F := fun v : κ ⊕ κ → ℝ => W (n * Real.log (∑ a, Real.exp (
       Real.cos s * v (Sum.inl a) + Real.sin s * v (Sum.inr a) + h a))))
     hcont.measurable (C := C₀ * Real.exp (|c₀| * |n| * |Real.log (∑ a, Real.exp (h a))|))

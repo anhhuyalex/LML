@@ -187,13 +187,13 @@ chain rule.  The domination is
 `1 - exp (-t) ≤ t` (Mathlib lemma `Real.one_sub_le_exp_neg`, equivalently convexity of `exp`).
 The bound `V` is integrable by hypothesis.  The filter-version dominated convergence theorem
 `MeasureTheory.tendsto_integral_filter_of_dominated_convergence` on `𝓝[Set.Ici 0] 0` then gives
-`∫ x, (exp (-h * V x) - 1) / h ∂μ → ∫ x, -V x ∂μ`.  Finally, integral linearity and
-`IsProbabilityMeasure.measure_univ = 1` identify these integrals with the slope of
+`∫ x, (exp (-h * V x) - 1) / h ∂μ → ∫ x, -V x ∂μ`.  Finally, integral linearity (the constant `1`
+is integrable because `μ` is finite) identifies these integrals with the slope of
 `fun h ↦ ∫ x, exp (-h * V x) ∂μ` at zero.  This is the standard one-sided dominated-convergence
 argument recorded in `blueprint/src/chapters/renormalization.tex`, Section "Actions as exponential
 deformations"; the one-sided restriction is essential without exponential integrability for
 negative couplings. -/
-private theorem hasDerivWithinAt_integral_exp_neg_mul_zero [IsProbabilityMeasure μ]
+private theorem hasDerivWithinAt_integral_exp_neg_mul_zero [IsFiniteMeasure μ]
     {V : Ω → ℝ} (hVnonneg : 0 ≤ V) (hV : Integrable V μ) :
     HasDerivWithinAt (fun ε : ℝ ↦ ∫ x, Real.exp (-ε * V x) ∂μ)
       (-(∫ x, V x ∂μ)) (Set.Ici 0) 0 := by
@@ -228,12 +228,13 @@ private theorem hasDerivWithinAt_integral_exp_neg_mul_zero [IsProbabilityMeasure
   exact (tendsto_congr' (slope_integral_exp_neg_mul_eq_integral_diffQuot (μ := μ) hVnonneg hV)).2
     (integral_neg V ▸ hDCT)
 
-/-- Right derivative of the relative partition function at zero.
+/-- Right derivative of the relative partition function at zero, for any finite base measure.
 
 Informal proof: for nonnegative `ε` and `V`, differentiate the exponential pointwise and dominate
-the difference quotient by `V`.  Dominated convergence gives the derivative `-∫ V`; probability
-normalization gives `Z(0)=1`. -/
-theorem hasDerivWithinAt_partitionFunction_zero [IsProbabilityMeasure μ]
+the difference quotient by `V`.  Dominated convergence gives the derivative `-∫ V`.  The mass of
+`μ` only enters through `Z(0) = μ(Ω)`, which cancels in the difference quotient, so no probability
+normalization is needed. -/
+theorem hasDerivWithinAt_partitionFunction_zero [IsFiniteMeasure μ]
     {V : Ω → ℝ} (hVnonneg : 0 ≤ V) (hV : Integrable V μ) :
     HasDerivWithinAt (partitionFunction μ V) (-(∫ x, V x ∂μ)) (Set.Ici 0) 0 :=
   hasDerivWithinAt_integral_exp_neg_mul_zero (μ := μ) hVnonneg hV
@@ -248,14 +249,13 @@ integral. -/
 private lemma slope_weightedIntegral_eq_integral_diffQuot
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     {V : Ω → ℝ} {O : Ω → E} (hVnonneg : 0 ≤ V)
-    (hV : Integrable V μ) (hO : Integrable O μ) :
+    (hV : AEStronglyMeasurable V μ) (hO : Integrable O μ) :
     (fun h : ℝ => slope (weightedIntegral μ V O) 0 h) =ᶠ[𝓝[Set.Ioi (0 : ℝ)] 0]
       (fun h : ℝ => ∫ x, ((Real.exp (-h * V x) - 1) / h) • O x ∂μ) := by
   filter_upwards [self_mem_nhdsWithin] with h hh
   have h_exp_meas : AEStronglyMeasurable
       (fun x : Ω => Real.exp (-h * V x)) μ :=
-    (Real.continuous_exp.comp (continuous_const.mul continuous_id)).comp_aestronglyMeasurable
-      hV.aestronglyMeasurable
+    (Real.continuous_exp.comp (continuous_const.mul continuous_id)).comp_aestronglyMeasurable hV
   have h_exp_bound : ∀ᵐ x ∂μ, ‖Real.exp (-h * V x)‖ ≤ (1 : ℝ) :=
     ae_of_all μ (fun x => by
       simpa [Real.norm_eq_abs] using Real.exp_le_one_iff.2
@@ -291,7 +291,7 @@ private lemma norm_smul_diffQuot_exp_neg_mul_le
 private lemma tendsto_integral_diffQuot_weighted
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     {V : Ω → ℝ} {O : Ω → E} (hVnonneg : 0 ≤ V)
-    (hV : Integrable V μ) (hO : Integrable O μ)
+    (hV : AEStronglyMeasurable V μ) (hO : AEStronglyMeasurable O μ)
     (hVO : Integrable (fun x ↦ V x • O x) μ) :
     Tendsto
       (fun h : ℝ => ∫ x, ((Real.exp (-h * V x) - 1) / h) • O x ∂μ)
@@ -304,23 +304,23 @@ private lemma tendsto_integral_diffQuot_weighted
   · filter_upwards [self_mem_nhdsWithin] with h hh
     exact ((((Real.continuous_exp.comp (continuous_const.mul continuous_id)).sub
       continuous_const).div continuous_const (fun _ => hh.ne')).comp_aestronglyMeasurable
-        hV.aestronglyMeasurable).smul hO.aestronglyMeasurable
+        hV).smul hO
   · filter_upwards [self_mem_nhdsWithin] with h hh
     exact ae_of_all μ (fun x => norm_smul_diffQuot_exp_neg_mul_le hh (hVnonneg x))
   · exact ae_of_all μ (fun x =>
       (tendsto_diffQuot_exp_neg_mul (v := V x)).smul_const (O x))
 
-/-- Right derivative of an unnormalized weighted integral at zero.
+/-- Right derivative of an unnormalized weighted integral at zero, for any base measure.
 
 Informal proof: differentiate `exp (-ε V x) • O x` pointwise.  On the right half-line the
 difference quotient is dominated in norm by `‖V x • O x‖`; the hypothesis on `V • O` supplies the
-integrable envelope, so dominated convergence gives the displayed derivative.  The extra
-hypothesis `hV` supplies measurability of the scalar potential, which is needed to state the
+integrable envelope, so dominated convergence gives the displayed derivative.  The potential `V`
+need not be integrable: `hV` only supplies its measurability, which is needed to state the
 Bochner dominated-convergence hypotheses for the difference quotients. -/
 theorem hasDerivWithinAt_weightedIntegral_zero
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     {V : Ω → ℝ} {O : Ω → E} (hVnonneg : 0 ≤ V)
-    (hV : Integrable V μ) (hO : Integrable O μ)
+    (hV : AEStronglyMeasurable V μ) (hO : Integrable O μ)
     (hVO : Integrable (fun x ↦ V x • O x) μ) :
     HasDerivWithinAt (weightedIntegral μ V O) (-(∫ x, V x • O x ∂μ))
       (Set.Ici 0) 0 := by
@@ -333,7 +333,8 @@ theorem hasDerivWithinAt_weightedIntegral_zero
   -- (`slope_weightedIntegral_eq_integral_diffQuot`); `∫ (-V) • O = -∫ V • O` finishes the proof.
   exact (tendsto_congr' (slope_weightedIntegral_eq_integral_diffQuot
       (μ := μ) hVnonneg hV hO)).2 (by
-    simpa [integral_neg] using tendsto_integral_diffQuot_weighted (μ := μ) hVnonneg hV hO hVO)
+    simpa [integral_neg] using
+      tendsto_integral_diffQuot_weighted (μ := μ) hVnonneg hV hO.aestronglyMeasurable hVO)
 
 -- For every coupling `ε`, the deformed expectation equals the normalized weighted numerator.
 -- This is a pure notation conversion: `integral_deform` moves the tilt through the integral, and
@@ -373,7 +374,7 @@ private lemma hasDerivWithinAt_inv_partitionFunction_smul_weightedIntegral_zero
   have hN0 : N 0 = ∫ x, O x ∂μ := by
     simp [N, weightedIntegral]
   have hN' : HasDerivWithinAt N (-(∫ x, V x • O x ∂μ)) (Set.Ici 0) 0 :=
-    hasDerivWithinAt_weightedIntegral_zero (μ := μ) hVnonneg hV hO hVO
+    hasDerivWithinAt_weightedIntegral_zero (μ := μ) hVnonneg hV.aestronglyMeasurable hO hVO
   have hZ' : HasDerivWithinAt Z (-(∫ x, V x ∂μ)) (Set.Ici 0) 0 :=
     hasDerivWithinAt_partitionFunction_zero (μ := μ) hVnonneg hV
   have hZinv' : HasDerivWithinAt Z⁻¹ (∫ x, V x ∂μ) (Set.Ici 0) 0 := by
@@ -497,20 +498,39 @@ private lemma norm_partitionFunction_sub_linear_le [IsProbabilityMeasure μ]
             simp [B, integral_const_mul], Real.norm_of_nonneg (sq_nonneg ε)]
           ring
 
+-- On a finite measure a measurable square-integrable function is integrable (`L² ⊆ L¹`).
+private lemma integrable_of_integrable_sq [IsFiniteMeasure μ] {V : Ω → ℝ}
+    (hV : AEStronglyMeasurable V μ) (hV2 : Integrable (fun x ↦ V x ^ 2) μ) : Integrable V μ :=
+  ((memLp_two_iff_integrable_sq hV).2 hV2).integrable one_le_two
+
+-- If `O` and `V² • O` are integrable, so is `V • O`, because `|v| ≤ 1 + v²`.
+private lemma integrable_smul_of_integrable_sq_smul [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {V : Ω → ℝ} {O : Ω → E} (hV : AEStronglyMeasurable V μ) (hO : Integrable O μ)
+    (hV2O : Integrable (fun x ↦ V x ^ 2 • O x) μ) : Integrable (fun x ↦ V x • O x) μ := by
+  refine Integrable.mono' (hO.norm.add hV2O.norm) (hV.smul hO.aestronglyMeasurable)
+    (ae_of_all μ fun x => ?_)
+  have h1 : |V x| ≤ 1 + V x ^ 2 := by nlinarith [sq_abs (V x), abs_nonneg (V x)]
+  simp only [norm_smul, Real.norm_eq_abs, Pi.add_apply, abs_pow, sq_abs]
+  nlinarith [norm_nonneg (O x)]
+
 /-- Quadratic right-hand remainder for the partition function.
+
+Only measurability of `V` is assumed besides `V ≥ 0` and integrability of `V²`: integrability of
+`V` follows from that of `V²` on a probability space.
 
 Informal proof: apply `|exp (-t)-1+t| ≤ t²/2` with `t=ε V x`, integrate the bound using
 integrability of `V²`, and read the resulting uniform estimate as `IsBigO` at the displayed
 right-neighborhood filter. -/
 theorem partitionFunction_sub_linear_isBigO [IsProbabilityMeasure μ]
-    {V : Ω → ℝ} (hVnonneg : 0 ≤ V) (hV : Integrable V μ)
+    {V : Ω → ℝ} (hVnonneg : 0 ≤ V) (hV : AEStronglyMeasurable V μ)
     (hV2 : Integrable (fun x ↦ V x ^ 2) μ) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
       (fun ε ↦ partitionFunction μ V ε - 1 + ε * ∫ x, V x ∂μ)
       (fun ε : ℝ ↦ ε ^ 2) :=
   Asymptotics.IsBigO.of_bound ((∫ x, V x ^ 2 ∂μ) / 2) (by
     filter_upwards [self_mem_nhdsWithin] with ε hε
-    exact norm_partitionFunction_sub_linear_le (μ := μ) hVnonneg hV hV2 hε)
+    exact norm_partitionFunction_sub_linear_le (μ := μ) hVnonneg
+      (integrable_of_integrable_sq hV hV2) hV2 hε)
 
 -- For `ε ≥ 0` and `V ≥ 0`, the weighted exponential `x ↦ exp (-ε * V x) • O x` is integrable:
 -- the scalar factor is ae-strongly measurable and has norm at most one, so `hO.bdd_smul`
@@ -577,7 +597,7 @@ theorem with integral remainder, e.g. <https://www.bowaggoner.com/blog/2017/10-0
 private lemma norm_weightedIntegral_sub_linear_le
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     {V : Ω → ℝ} {O : Ω → E} (hVnonneg : 0 ≤ V)
-    (hV : Integrable V μ) (hO : Integrable O μ)
+    (hV : AEStronglyMeasurable V μ) (hO : Integrable O μ)
     (hVO : Integrable (fun x ↦ V x • O x) μ)
     (hV2O : Integrable (fun x ↦ V x ^ 2 • O x) μ) {ε : ℝ} (hε : 0 ≤ ε) :
     ‖weightedIntegral μ V O ε - (∫ x, O x ∂μ) + ε • ∫ x, V x • O x ∂μ‖ ≤
@@ -586,7 +606,7 @@ private lemma norm_weightedIntegral_sub_linear_le
   -- (`integrable_exp_neg_mul_nonneg_smul`); the remaining pieces are integrable by hypothesis
   -- (`hO`, `hVO`).
   have hExp : Integrable (fun x : Ω => Real.exp (-ε * V x) • O x) μ :=
-    integrable_exp_neg_mul_nonneg_smul hV.aestronglyMeasurable hVnonneg hO hε
+    integrable_exp_neg_mul_nonneg_smul hV hVnonneg hO hε
   let R : Ω → E := fun x => Real.exp (-ε * V x) • O x - O x + ε • (V x • O x)
   let B : Ω → ℝ := fun x => (ε ^ 2 / 2) * ‖V x ^ 2 • O x‖
   have hR : Integrable R μ := (hExp.sub hO).add (hVO.smul ε)
@@ -615,17 +635,17 @@ private lemma norm_weightedIntegral_sub_linear_le
           simp [B, integral_const_mul, Real.norm_of_nonneg (sq_nonneg ε)]
           ring
 
-/-- Quadratic right-hand remainder for an unnormalized weighted integral.
+/-- Quadratic right-hand remainder for an unnormalized weighted integral, for any base measure.
 
 Informal proof: use the same pointwise exponential remainder and multiply its bound by `‖O x‖`.
 The `V² • O` hypothesis is exactly the integrable dominating function required after integration,
 and the scalar hypothesis `hV` supplies the measurability of `V` used to prove integrability of
-the weighted exponential. -/
+the weighted exponential.  Integrability of `V • O` follows from that of `O` and `V² • O`, since
+`|v| ≤ 1 + v²`. -/
 theorem weightedIntegral_sub_linear_isBigO
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     {V : Ω → ℝ} {O : Ω → E} (hVnonneg : 0 ≤ V)
-    (hV : Integrable V μ) (hO : Integrable O μ)
-    (hVO : Integrable (fun x ↦ V x • O x) μ)
+    (hV : AEStronglyMeasurable V μ) (hO : Integrable O μ)
     (hV2O : Integrable (fun x ↦ V x ^ 2 • O x) μ) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
       (fun ε ↦ weightedIntegral μ V O ε - (∫ x, O x ∂μ) +
@@ -633,9 +653,13 @@ theorem weightedIntegral_sub_linear_isBigO
       (fun ε : ℝ ↦ ε ^ 2) :=
   Asymptotics.IsBigO.of_bound ((∫ x, ‖V x ^ 2 • O x‖ ∂μ) / 2) (by
     filter_upwards [self_mem_nhdsWithin] with ε hε
-    exact norm_weightedIntegral_sub_linear_le hVnonneg hV hO hVO hV2O hε)
+    exact norm_weightedIntegral_sub_linear_le hVnonneg hV hO
+      (integrable_smul_of_integrable_sq_smul hV hO hV2O) hV2O hε)
 
 /-- Quadratic right-hand remainder for the normalized deformed expectation.
+
+Besides `V ≥ 0`, only measurability of `V` and integrability of `O`, `V²` and `V² • O` are
+assumed: integrability of `V` and of `V • O` follows (`L² ⊆ L¹` and `|v| ≤ 1 + v²`).
 
 Informal proof: combine the numerator and denominator expansions above.  Positivity and continuity
 of the partition function bound its reciprocal on a sufficiently small right-neighborhood of zero;
@@ -643,8 +667,7 @@ the quotient algebra leaves the covariance as the linear coefficient and an `O(�
 theorem integral_deform_sub_linear_isBigO [IsProbabilityMeasure μ]
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     {V : Ω → ℝ} {O : Ω → E} (hVnonneg : 0 ≤ V)
-    (hV : Integrable V μ) (hO : Integrable O μ)
-    (hVO : Integrable (fun x ↦ V x • O x) μ)
+    (hV : AEStronglyMeasurable V μ) (hO : Integrable O μ)
     (hV2 : Integrable (fun x ↦ V x ^ 2) μ)
     (hV2O : Integrable (fun x ↦ V x ^ 2 • O x) μ) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
@@ -666,7 +689,7 @@ theorem integral_deform_sub_linear_isBigO [IsProbabilityMeasure μ]
       partitionFunction_sub_linear_isBigO (μ := μ) hVnonneg hV hV2
   have hNrem : Asymptotics.IsBigO l rN sq := by
     simpa [l, sq, N, C, A, rN] using
-      weightedIntegral_sub_linear_isBigO (μ := μ) hVnonneg hV hO hVO hV2O
+      weightedIntegral_sub_linear_isBigO (μ := μ) hVnonneg hV hO hV2O
   -- `ε ^ 2` is `o(ε)` at zero on the right half-line.
   have hsq_id : Asymptotics.IsLittleO l sq (fun ε : ℝ => ε) := by
     have h0 : Asymptotics.IsLittleO (𝓝 0) (fun ε : ℝ => ε ^ 2) (fun ε : ℝ => ε) := by

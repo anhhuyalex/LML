@@ -16,7 +16,7 @@ public import Mathlib.Tactic.Positivity
 # Ratio comparison lemma
 
 This file formalizes the elementary ratio bound (Talagrand, Lemma 1.7.14):
-if `|A'| ≤ B'`, `0 < B'` and `1 ≤ B`, then `|A' / B' - A / B| ≤ |A - A'| + |B - B'|`,
+if `|A'| ≤ B'` and `1 ≤ B`, then `|A' / B' - A / B| ≤ |A - A'| + |B - B'|`,
 together with elementary quotient bounds in a linearly ordered field, among them the tangent-line
 bound `two_div_sub_div_sq_le_inv : 2/D - y/D² ≤ 1/y` and `sq_div_le_sq_of_one_le :
 (x/d)² ≤ x²` for `d ≥ 1`.
@@ -76,13 +76,19 @@ theorem one_sub_mul_div_bounds {K : Type*} [Field K] [LinearOrder K]
     (div_le_div_of_nonneg_right ha.2 hp.le)
 
 /-- **Talagrand Lemma 1.7.14 (Ratio comparison lemma).**
-If `|A'| ≤ B'`, `0 < B'` and `1 ≤ B`, then `|A' / B' - A / B| ≤ |A - A'| + |B - B'|`.
-Valid in any linearly ordered field. -/
+If `|A'| ≤ B'` and `1 ≤ B`, then `|A' / B' - A / B| ≤ |A - A'| + |B - B'|`.
+As in the book, `B' > 0` is not assumed: `|A'| ≤ B'` gives `B' ≥ 0`, and when `B' = 0` also
+`A' = 0`, so the left side is `|A / B| ≤ |A|`. Valid in any linearly ordered field. -/
 theorem abs_div_sub_div_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    {A A' B B' : K} (hA' : |A'| ≤ B') (hB' : 0 < B') (hB : 1 ≤ B) :
+    {A A' B B' : K} (hA' : |A'| ≤ B') (hB : 1 ≤ B) :
     |A' / B' - A / B| ≤ |A - A'| + |B - B'| := by
   have hB_pos : 0 < B := by linarith
   have hB_ne : B ≠ 0 := hB_pos.ne'
+  rcases ((abs_nonneg A').trans hA').eq_or_lt with hB'0 | hB'
+  · obtain rfl : A' = 0 := abs_nonpos_iff.1 (hB'0 ▸ hA')
+    subst hB'0
+    rw [div_zero, zero_sub, abs_neg, sub_zero, sub_zero, abs_div, abs_of_pos hB_pos]
+    exact (div_le_self (abs_nonneg A) hB).trans (le_add_of_nonneg_right hB_pos.le)
   have hB'_ne : B' ≠ 0 := hB'.ne'
   have h_id : A' / B' - A / B = (A' / B') * ((B - B') / B) + (A' - A) / B := by
     field_simp

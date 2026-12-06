@@ -11,7 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 /-!
 # The truncated square `min d (x²)` is Lipschitz
 
-For `d ≥ 0` the map `x ↦ min d (x²)` is `2 √d`-Lipschitz (`abs_min_sq_sub_min_sq_le`). With
+The map `x ↦ min d (x²)` is `2 √d`-Lipschitz (`abs_min_sq_sub_min_sq_le`; for `d < 0` it is the
+constant `d` and `√d = 0`, so no sign condition on `d` is needed). With
 `x = a² - c`, the finite sums of `min d ((a² - c)²)` therefore change by at most `2 √d` times a
 Cauchy–Schwarz product when `a` is replaced by `b` (`abs_sum_min_sq_sub_sq_sub_le`), and under a
 Gram bound on the rows (`abs_sum_min_inner_sq_sub_le_of_gram`, Talagrand (4.87)).
@@ -39,10 +40,14 @@ theorem min_sq_eq_sq_min_sqrt {d : ℝ} (hd : 0 ≤ d) (x : ℝ) :
         _ = x ^ 2 := sq_abs x
     rw [min_eq_left h, hs, min_eq_left h2]
 
-/-- **Lipschitz bound for the truncated square.** For `d ≥ 0`,
-`|min d x² - min d y²| ≤ 2 √d |x - y|`. -/
-theorem abs_min_sq_sub_min_sq_le {d : ℝ} (hd : 0 ≤ d) (x y : ℝ) :
+/-- **Lipschitz bound for the truncated square.**
+`|min d x² - min d y²| ≤ 2 √d |x - y|`, for every real `d` (for `d < 0` the left side is `0`). -/
+theorem abs_min_sq_sub_min_sq_le (d x y : ℝ) :
     |min d (x ^ 2) - min d (y ^ 2)| ≤ 2 * Real.sqrt d * |x - y| := by
+  rcases lt_or_ge d 0 with hd | hd
+  · rw [min_eq_left (hd.le.trans (sq_nonneg x)), min_eq_left (hd.le.trans (sq_nonneg y)),
+      sub_self, abs_zero]
+    positivity
   rw [min_sq_eq_sq_min_sqrt hd, min_sq_eq_sq_min_sqrt hd]
   have hp0 : 0 ≤ min (Real.sqrt d) |x| := le_min (Real.sqrt_nonneg _) (abs_nonneg _)
   have hq0 : 0 ≤ min (Real.sqrt d) |y| := le_min (Real.sqrt_nonneg _) (abs_nonneg _)
@@ -57,10 +62,10 @@ theorem abs_min_sq_sub_min_sq_le {d : ℝ} (hd : 0 ≤ d) (x y : ℝ) :
 
 /-- The variation of `min d ((a² - c)²)` in `a`, pointwise: it is at most
 `2 √d |a - b| (|a| + |b|)`. -/
-theorem abs_min_sq_sub_sq_sub_min_sq_sub_sq_le {d : ℝ} (hd : 0 ≤ d) (a b c : ℝ) :
+theorem abs_min_sq_sub_sq_sub_min_sq_sub_sq_le (d a b c : ℝ) :
     |min d ((a ^ 2 - c) ^ 2) - min d ((b ^ 2 - c) ^ 2)| ≤
       2 * Real.sqrt d * (|a - b| * (|a| + |b|)) := by
-  refine (abs_min_sq_sub_min_sq_le hd _ _).trans ?_
+  refine (abs_min_sq_sub_min_sq_le d _ _).trans ?_
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   rw [sub_sub_sub_cancel_right, sq_sub_sq, abs_mul, mul_comm]
   exact mul_le_mul_of_nonneg_left (abs_add_le a b) (abs_nonneg _)
@@ -68,9 +73,9 @@ theorem abs_min_sq_sub_sq_sub_min_sq_sub_sq_le {d : ℝ} (hd : 0 ≤ d) (a b c :
 variable {ι : Type*} [Fintype ι]
 
 /-- **Variation of the truncated sum (Talagrand (4.87)–(4.89)).** For real vectors `a, b` indexed by
-a finite type and `d ≥ 0`, `|∑ min d ((aᵢ² - c)²) - ∑ min d ((bᵢ² - c)²)|` is at most
+a finite type and any real `d`, `|∑ min d ((aᵢ² - c)²) - ∑ min d ((bᵢ² - c)²)|` is at most
 `2 √d (∑ (aᵢ - bᵢ)²)^{1/2} ((∑ aᵢ²)^{1/2} + (∑ bᵢ²)^{1/2})`. -/
-theorem abs_sum_min_sq_sub_sq_sub_le {d : ℝ} (hd : 0 ≤ d) (a b : ι → ℝ) (c : ℝ) :
+theorem abs_sum_min_sq_sub_sq_sub_le (d : ℝ) (a b : ι → ℝ) (c : ℝ) :
     |∑ i, min d ((a i ^ 2 - c) ^ 2) - ∑ i, min d ((b i ^ 2 - c) ^ 2)| ≤
       2 * Real.sqrt d * (Real.sqrt (∑ i, (a i - b i) ^ 2) *
         (Real.sqrt (∑ i, a i ^ 2) + Real.sqrt (∑ i, b i ^ 2))) := by
@@ -83,7 +88,7 @@ theorem abs_sum_min_sq_sub_sq_sub_le {d : ℝ} (hd : 0 ≤ d) (a b : ι → ℝ)
   calc ∑ i, |min d ((a i ^ 2 - c) ^ 2) - min d ((b i ^ 2 - c) ^ 2)|
       ≤ ∑ i, 2 * Real.sqrt d * (|a i - b i| * |a i| + |a i - b i| * |b i|) :=
         sum_le_sum fun i _ => by
-          simpa only [mul_add] using abs_min_sq_sub_sq_sub_min_sq_sub_sq_le hd (a i) (b i) c
+          simpa only [mul_add] using abs_min_sq_sub_sq_sub_min_sq_sub_sq_le d (a i) (b i) c
     _ = 2 * Real.sqrt d * (∑ i, |a i - b i| * |a i| + ∑ i, |a i - b i| * |b i|) := by
         rw [← Finset.mul_sum, Finset.sum_add_distrib]
     _ ≤ _ := by
@@ -95,12 +100,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- **Variation of the truncated sum under a Gram bound (Talagrand (4.87)).** If the rows `η i` of a
 finite family satisfy `∑ ⟪η i, w⟫² ≤ Λ ‖w‖²` for all `w`, then
 `|∑ min d ((⟪η i, z₁⟫² - c)²) - ∑ min d ((⟪η i, z₂⟫² - c)²)| ≤
-2 √d Λ ‖z₁ - z₂‖ (‖z₁‖ + ‖z₂‖)`. -/
-theorem abs_sum_min_inner_sq_sub_le_of_gram {d Λ : ℝ} (hd : 0 ≤ d) (hΛ : 0 ≤ Λ) (η : ι → E)
+2 √d Λ ‖z₁ - z₂‖ (‖z₁‖ + ‖z₂‖)`. No sign conditions on `d` or `Λ` are needed: a negative `Λ`
+forces `E = 0`. -/
+theorem abs_sum_min_inner_sq_sub_le_of_gram {d Λ : ℝ} (η : ι → E)
     (hG : ∀ w : E, ∑ i, ⟪η i, w⟫ ^ 2 ≤ Λ * ‖w‖ ^ 2) (c : ℝ) (z₁ z₂ : E) :
     |∑ i, min d ((⟪η i, z₁⟫ ^ 2 - c) ^ 2) - ∑ i, min d ((⟪η i, z₂⟫ ^ 2 - c) ^ 2)| ≤
       2 * Real.sqrt d * Λ * ‖z₁ - z₂‖ * (‖z₁‖ + ‖z₂‖) := by
-  refine (abs_sum_min_sq_sub_sq_sub_le hd (fun i => ⟪η i, z₁⟫) (fun i => ⟪η i, z₂⟫) c).trans ?_
+  rcases lt_or_ge Λ 0 with hΛ | hΛ
+  · have h0 : ∀ w : E, w = 0 := fun w => by
+      have h := (sum_nonneg fun i _ => sq_nonneg ⟪η i, w⟫).trans (hG w)
+      have : ‖w‖ ^ 2 ≤ 0 := by nlinarith
+      exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm this (sq_nonneg _)))
+    simp [h0 z₁, h0 z₂]
+  refine (abs_sum_min_sq_sub_sq_sub_le d (fun i => ⟪η i, z₁⟫) (fun i => ⟪η i, z₂⟫) c).trans ?_
   have hs : ∀ w : E, Real.sqrt (∑ i, ⟪η i, w⟫ ^ 2) ≤ Real.sqrt Λ * ‖w‖ := fun w =>
     (Real.sqrt_le_sqrt (hG w)).trans_eq (by rw [Real.sqrt_mul hΛ, Real.sqrt_sq (norm_nonneg _)])
   have h1 : Real.sqrt (∑ i, (⟪η i, z₁⟫ - ⟪η i, z₂⟫) ^ 2) ≤ Real.sqrt Λ * ‖z₁ - z₂‖ := by

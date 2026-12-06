@@ -804,35 +804,6 @@ theorem exists_abs_integral_add_pow_avg_two_pi_sub_le_all_orders
   intro Ω₁ Ω₂ _ _ ν₁ _ ν₂ _ f₁ f₂ hint₁ h0₁ hB₁f hint₂ h0₂ hB₂f L M hL1 hML
   exact hC ν₁ ν₂ hint₁ h0₁ hB₁f hint₂ h0₂ hB₂f L M hL1 (by rwa [one_mul])
 
-/-- The positive-order form of the two-sum moment expansion. -/
-theorem exists_abs_integral_add_pow_avg_two_pi_sub_le
-    (B₁ B₂ : ℕ → ℝ) (hB₁ : ∀ j, 0 ≤ B₁ j) (hB₂ : ∀ j, 0 ≤ B₂ j)
-    {a : ℕ → ℝ} (ha0 : a 0 = 1) (ha1 : a 1 = 0) (ha : ∀ n, a (n + 2) = (n + 1) * a n)
-    (m : ℕ) (hm : 1 ≤ m) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
-        (ν₁ : Measure Ω₁) [IsProbabilityMeasure ν₁]
-        (ν₂ : Measure Ω₂) [IsProbabilityMeasure ν₂]
-        {f₁ : Ω₁ → ℝ} {f₂ : Ω₂ → ℝ},
-        (∀ j ≤ m, Integrable (fun x => f₁ x ^ j) ν₁) →
-        ∫ x, f₁ x ∂ν₁ = 0 →
-        (∀ j ≤ m, |∫ x, f₁ x ^ j ∂ν₁| ≤ B₁ j) →
-        (∀ j ≤ m, Integrable (fun x => f₂ x ^ j) ν₂) →
-        ∫ x, f₂ x ∂ν₂ = 0 →
-        (∀ j ≤ m, |∫ x, f₂ x ^ j ∂ν₂| ≤ B₂ j) →
-        ∀ (L M : ℕ), 1 ≤ L → (M : ℝ) ≤ L →
-          |∫ p : (Fin L → Ω₁) × (Fin M → Ω₂),
-              ((L : ℝ)⁻¹ * ∑ i, f₁ (p.1 i) + (L : ℝ)⁻¹ * ∑ j, f₂ (p.2 j)) ^ m
-              ∂((Measure.pi fun _ : Fin L => ν₁).prod (Measure.pi fun _ : Fin M => ν₂)) -
-            ((Real.sqrt L)⁻¹) ^ m * a m *
-              ((∫ x, f₁ x ^ 2 ∂ν₁) + ((M : ℝ) / L) * (∫ x, f₂ x ^ 2 ∂ν₂)) ^ (m / 2)| ≤
-            C * ((Real.sqrt L)⁻¹) ^ (m + 1) := by
-  cases m with
-  | zero => omega
-  | succ m =>
-    exact exists_abs_integral_add_pow_avg_two_pi_sub_le_all_orders
-      B₁ B₂ hB₁ hB₂ ha0 ha1 ha (m + 1)
-
 section Main
 
 variable {Ω : Type*} [MeasurableSpace Ω]

@@ -66,7 +66,7 @@ theorem sk_hanen_reduced_overlap_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
       K / ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
   let e : ℝ := (((s + 1) / 2 + m : ℕ) : ℝ) / 2
   have he0 : 0 ≤ e := by dsimp [e]; positivity
-  obtain ⟨K, hK, hbound⟩ := sk_eta_full_overlap_shift_bound β₀ hβ₀ n s m 2 (by norm_num)
+  obtain ⟨K, hK, hbound⟩ := sk_eta_full_overlap_shift_bound β₀ hβ₀ n s m 2
   refine ⟨2 ^ e * K, by positivity, ?_⟩
   intro β h q hfix hβ N pairMap hdisj x y hxy
   let u : ℝ := (N : ℝ) + 1

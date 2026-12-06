@@ -9,10 +9,13 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineD
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 
 /-!
-# The Gaussian endpoint of the Hopfield cavity interpolation (Talagrand, Lemma 4.6.3)
+# Gaussian averages of ratios of hyperbolic functions (Talagrand, Lemma 4.6.3)
 
-Talagrand, *Spin Glasses*, Section 4.6, Lemma 4.6.3, (4.184)–(4.187). At the endpoint `t = 0` of the
-interpolation (4.180)–(4.182) the cavity field of the last spin is replaced by the Gaussian
+These identities are model-free; they were first written for the Gaussian endpoint of the Hopfield
+cavity interpolation (`SpinGlasses/Talagrand/Hopfield/CavityInterpolation.lean`).
+
+Talagrand, *Spin Glasses*, Section 4.6, Lemma 4.6.3, (4.184)–(4.187). At the endpoint `t = 0` of
+the interpolation (4.180)–(4.182) the cavity field of the last spin is replaced by the Gaussian
 `z √r + ξ √(ρ - r)`, so the Gibbs average over the other spins factors out and the averages over the
 last spin are ratios of Gaussian integrals of `sinh` and `cosh`. Write `u = √r`, `v = √(ρ - r)` and
 `Y = β u z + c` (the book's `Y = β z √r + β μ + h`). With `S(z) = 𝔼_ξ sinh (Y + β v ξ)` and
@@ -34,7 +37,7 @@ last spin are ratios of Gaussian integrals of `sinh` and `cosh`. Write `u = √r
 
 open MeasureTheory ProbabilityTheory
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 /-- Gaussian averages over the auxiliary variable: `𝔼_ξ sinh (y + a ξ) = exp (a²/2) sinh y`,
 `𝔼_ξ cosh (y + a ξ) = exp (a²/2) cosh y`, and the ratio is `tanh y`. -/
@@ -177,4 +180,4 @@ theorem integral_sinh_mul_cosh_div_integral_cosh_sq_eq (β u v c : ℝ) :
     integral_const, probReal_univ, one_smul]
   ring
 
-end SpinGlasses
+end ProbabilityTheory

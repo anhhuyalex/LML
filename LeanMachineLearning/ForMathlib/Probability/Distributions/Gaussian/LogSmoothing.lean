@@ -21,7 +21,9 @@ nondecreasing, and its second derivative is nonpositive when `u` is concave (Tal
 
 ## Main declarations
 
-* `ProbabilityTheory.hasDerivAt_integral_mul_exp_comp_add_gaussianReal`: differentiation of
+* `ProbabilityTheory.hasDerivAt_integral_mul_exp_comp_add` (any finite measure, `u` bounded
+  above) and its Gaussian case
+  `ProbabilityTheory.hasDerivAt_integral_mul_exp_comp_add_gaussianReal`: differentiation of
   `x ↦ ∫ f (x + c ξ) exp (u (x + c ξ))`.
 * `ProbabilityTheory.integral_id_mul_exp_comp_add_gaussianReal`,
   `ProbabilityTheory.integral_sq_sub_one_mul_exp_comp_add_gaussianReal`: first- and second-order
@@ -105,23 +107,29 @@ theorem integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le (hu : Different
   ring
 
 /-- The weighted average `(𝔼 e^{u})⁻¹ • 𝔼 [e^{u} • f]` at `y + c ξ` is bounded in norm by any
-bound of `‖f‖`, as soon as the weight is integrable; `f` is valued in any real normed space. -/
-theorem norm_inv_smul_integral_exp_smul_comp_add_le {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : ℝ → F} {B : ℝ} (hB : ∀ x, ‖f x‖ ≤ B)
-    {y c : ℝ} (hexpi : Integrable (fun ξ => Real.exp (u (y + c * ξ))) (gaussianReal 0 1)) :
-    ‖(∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1))⁻¹ •
-      ∫ ξ, Real.exp (u (y + c * ξ)) • f (y + c * ξ) ∂(gaussianReal 0 1)‖ ≤ B := by
-  rw [← integral_tilted_eq_inv_smul (fun ξ => u (y + c * ξ)) fun ξ => f (y + c * ξ)]
-  exact norm_integral_tilted_le_of_ae_norm_le hexpi (ae_of_all _ fun _ => hB _)
+bound of `‖f‖`, for any measure; `f` is valued in any real normed space. No integrability is
+needed: if the weight is not integrable, the average is `0`. -/
+theorem norm_inv_smul_integral_exp_smul_comp_add_le {μ : Measure ℝ} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F} {B : ℝ} (hB : ∀ x, ‖f x‖ ≤ B)
+    {y c : ℝ} :
+    ‖(∫ ξ, Real.exp (u (y + c * ξ)) ∂μ)⁻¹ • ∫ ξ, Real.exp (u (y + c * ξ)) • f (y + c * ξ) ∂μ‖ ≤
+      B := by
+  by_cases hexpi : Integrable (fun ξ => Real.exp (u (y + c * ξ))) μ
+  · rcases eq_zero_or_neZero μ with rfl | _
+    · simpa using (norm_nonneg _).trans (hB 0)
+    rw [← integral_tilted_eq_inv_smul (fun ξ => u (y + c * ξ)) fun ξ => f (y + c * ξ)]
+    exact norm_integral_tilted_le_of_ae_norm_le hexpi (ae_of_all _ fun _ => hB _)
+  · rw [integral_undef hexpi, inv_zero, zero_smul, norm_zero]
+    exact (norm_nonneg _).trans (hB 0)
 
-/-- The ratio `𝔼 [f e^{u}] / 𝔼 e^{u}` at `y + c ξ` is bounded by any bound of `|f|`, as soon as
-the weight is integrable. -/
-theorem abs_integral_mul_exp_comp_add_div_le {f : ℝ → ℝ} {B : ℝ} (hB : ∀ x, |f x| ≤ B)
-    {y c : ℝ} (hexpi : Integrable (fun ξ => Real.exp (u (y + c * ξ))) (gaussianReal 0 1)) :
-    |(∫ ξ, f (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) /
-      ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)| ≤ B := by
-  have h := norm_inv_smul_integral_exp_smul_comp_add_le (f := f)
-    (fun x => (Real.norm_eq_abs _).trans_le (hB x)) hexpi
+/-- The ratio `𝔼 [f e^{u}] / 𝔼 e^{u}` at `y + c ξ` is bounded by any bound of `|f|`, for any
+measure and without integrability. -/
+theorem abs_integral_mul_exp_comp_add_div_le {μ : Measure ℝ} {f : ℝ → ℝ} {B : ℝ}
+    (hB : ∀ x, |f x| ≤ B) {y c : ℝ} :
+    |(∫ ξ, f (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂μ) /
+      ∫ ξ, Real.exp (u (y + c * ξ)) ∂μ| ≤ B := by
+  have h := norm_inv_smul_integral_exp_smul_comp_add_le (μ := μ) (u := u) (y := y) (c := c)
+    (f := f) fun x => (Real.norm_eq_abs _).trans_le (hB x)
   simp only [smul_eq_mul, Real.norm_eq_abs] at h
   simpa only [div_eq_inv_mul, mul_comm (f _)] using h
 
@@ -151,29 +159,30 @@ weight, belongs to every `Lᵖ` of the finite measure on the shifts. -/
 theorem memLp_inv_smul_integral_exp_smul_comp_add_of_norm_le {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsFiniteMeasure μ] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {u : ℝ → ℝ} {f : ℝ → F} (hu : Measurable u) (hf : StronglyMeasurable f)
-    {a : Ω → ℝ} (ha : Measurable a) (c : ℝ) {B : ℝ} (hB : ∀ x, ‖f x‖ ≤ B)
-    (hZ : ∀ᵐ ω ∂μ, Integrable (fun ξ => Real.exp (u (a ω + c * ξ))) (gaussianReal 0 1))
-    (p : ℝ≥0∞) :
+    {a : Ω → ℝ} (ha : Measurable a) (c : ℝ) {B : ℝ} (hB : ∀ x, ‖f x‖ ≤ B) (p : ℝ≥0∞) :
     MemLp (fun ω => (∫ ξ, Real.exp (u (a ω + c * ξ)) ∂gaussianReal 0 1)⁻¹ •
       ∫ ξ, Real.exp (u (a ω + c * ξ)) • f (a ω + c * ξ) ∂gaussianReal 0 1) p μ := by
   have hshift : Measurable (fun p : Ω × ℝ => a p.1 + c * p.2) :=
     (ha.comp measurable_fst).add (measurable_snd.const_mul c)
-  have hm := memLp_integral_tilted_dep_of_ae_norm_le (Y := fun ω ξ => f (a ω + c * ξ))
-    (e := fun ω ξ => u (a ω + c * ξ)) (hu.comp hshift) (hf.comp_measurable hshift)
-    hZ (ae_of_all _ fun ω => ae_of_all _ fun ξ => hB (a ω + c * ξ)) p
-  simpa only [integral_tilted_eq_inv_smul] using hm
+  have hZ : StronglyMeasurable fun ω => ∫ ξ, Real.exp (u (a ω + c * ξ)) ∂gaussianReal 0 1 :=
+    ((hu.comp hshift).exp.stronglyMeasurable).integral_prod_right' (f := fun p : Ω × ℝ =>
+      Real.exp (u (a p.1 + c * p.2)))
+  have hN : StronglyMeasurable
+      fun ω => ∫ ξ, Real.exp (u (a ω + c * ξ)) • f (a ω + c * ξ) ∂gaussianReal 0 1 :=
+    ((hu.comp hshift).exp.stronglyMeasurable.smul (hf.comp_measurable hshift)).integral_prod_right'
+      (f := fun p : Ω × ℝ => Real.exp (u (a p.1 + c * p.2)) • f (a p.1 + c * p.2))
+  exact MemLp.of_bound (hZ.measurable.inv.stronglyMeasurable.smul hN).aestronglyMeasurable B
+    (ae_of_all _ fun ω => norm_inv_smul_integral_exp_smul_comp_add_le hB)
 
 /-- A bounded observable averaged with the translated Boltzmann weight belongs to every
 `Lᵖ` of the finite measure on the shifts. -/
 theorem memLp_integral_mul_exp_comp_add_div_of_abs_le {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsFiniteMeasure μ] {u f : ℝ → ℝ} (hu : Measurable u) (hf : Measurable f)
-    {a : Ω → ℝ} (ha : Measurable a) (c : ℝ) {B : ℝ} (hB : ∀ x, |f x| ≤ B)
-    (hZ : ∀ᵐ ω ∂μ, Integrable (fun ξ => Real.exp (u (a ω + c * ξ))) (gaussianReal 0 1))
-    (p : ℝ≥0∞) :
+    {a : Ω → ℝ} (ha : Measurable a) (c : ℝ) {B : ℝ} (hB : ∀ x, |f x| ≤ B) (p : ℝ≥0∞) :
     MemLp (fun ω => (∫ ξ, f (a ω + c * ξ) * Real.exp (u (a ω + c * ξ)) ∂gaussianReal 0 1) /
       ∫ ξ, Real.exp (u (a ω + c * ξ)) ∂gaussianReal 0 1) p μ := by
   have hm := memLp_inv_smul_integral_exp_smul_comp_add_of_norm_le (μ := μ) hu hf.stronglyMeasurable
-    ha c (fun x => (Real.norm_eq_abs _).trans_le (hB x)) hZ p
+    ha c (fun x => (Real.norm_eq_abs _).trans_le (hB x)) p
   simpa only [smul_eq_mul, div_eq_inv_mul, mul_comm (f _)] using hm
 
 /-- Bounds `|u'| ≤ D` and `|u''| ≤ D₂` bound `u'' + u'²`. -/
@@ -255,29 +264,28 @@ theorem integral_sq_sub_one_mul_exp_comp_add_gaussianReal (hu : Differentiable �
   rw [hsub, h]
   ring
 
-/-- Differentiation under the Gaussian integral: if `u ≤ 0` and `f` are differentiable with
-`|u'| ≤ D`, `|f| ≤ B`, `|f'| ≤ B'`, then
-`d/dx ∫ f (x + c ξ) e^{u (x + c ξ)} = ∫ (f' + f u') (x + c ξ) e^{u (x + c ξ)}`. -/
-theorem hasDerivAt_integral_mul_exp_comp_add_gaussianReal (hu : Differentiable ℝ u)
-    (hu0 : ∀ x, u x ≤ 0) {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D) {f : ℝ → ℝ}
-    (hf : Differentiable ℝ f) {B B' : ℝ} (hB : ∀ x, |f x| ≤ B) (hB' : ∀ x, |deriv f x| ≤ B')
-    (c x : ℝ) :
-    HasDerivAt (fun x => ∫ ξ, f (x + c * ξ) * Real.exp (u (x + c * ξ)) ∂(gaussianReal 0 1))
+/-- Differentiation under the integral against any finite measure `μ`: if `u ≤ U` and `f` are
+differentiable with `|u'| ≤ D`, `|f| ≤ B`, `|f'| ≤ B'`, then
+`d/dx ∫ f (x + c ξ) e^{u (x + c ξ)} dμ = ∫ (f' + f u') (x + c ξ) e^{u (x + c ξ)} dμ`. -/
+theorem hasDerivAt_integral_mul_exp_comp_add {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (hu : Differentiable ℝ u) {U : ℝ} (hu0 : ∀ x, u x ≤ U) {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
+    {f : ℝ → ℝ} (hf : Differentiable ℝ f) {B B' : ℝ} (hB : ∀ x, |f x| ≤ B)
+    (hB' : ∀ x, |deriv f x| ≤ B') (c x : ℝ) :
+    HasDerivAt (fun x => ∫ ξ, f (x + c * ξ) * Real.exp (u (x + c * ξ)) ∂μ)
       (∫ ξ, (deriv f (x + c * ξ) + f (x + c * ξ) * deriv u (x + c * ξ)) *
-        Real.exp (u (x + c * ξ)) ∂(gaussianReal 0 1)) x := by
+        Real.exp (u (x + c * ξ)) ∂μ) x := by
   have hum : Measurable u := hu.continuous.measurable
   have hfm : Measurable f := hf.continuous.measurable
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have haff : ∀ y : ℝ, Measurable fun ξ : ℝ => y + c * ξ := fun y => by fun_prop
-  have hexp : ∀ y, Real.exp (u y) ≤ 1 := fun y => Real.exp_le_one_iff.2 (hu0 y)
+  have hexp : ∀ y, Real.exp (u y) ≤ Real.exp U := fun y => Real.exp_le_exp.2 (hu0 y)
   have hmeas : ∀ y, AEStronglyMeasurable (fun ξ => f (y + c * ξ) * Real.exp (u (y + c * ξ)))
-      (gaussianReal 0 1) := fun y =>
+      μ := fun y =>
     ((hfm.comp (haff y)).mul (hum.comp (haff y)).exp).aestronglyMeasurable
-  have hint : Integrable (fun ξ => f (x + c * ξ) * Real.exp (u (x + c * ξ)))
-      (gaussianReal 0 1) :=
-    Integrable.of_bound (hmeas x) B (ae_of_all _ fun ξ => by
+  have hint : Integrable (fun ξ => f (x + c * ξ) * Real.exp (u (x + c * ξ))) μ :=
+    Integrable.of_bound (hmeas x) (B * Real.exp U) (ae_of_all _ fun ξ => by
       rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
-      exact (mul_le_of_le_one_right (abs_nonneg _) (hexp _)).trans (hB _))
+      exact mul_le_mul (hB _) (hexp _) (Real.exp_pos _).le hB0)
   have hd : ∀ y ξ : ℝ, HasDerivAt (fun y => f (y + c * ξ) * Real.exp (u (y + c * ξ)))
       ((deriv f (y + c * ξ) + f (y + c * ξ) * deriv u (y + c * ξ)) *
         Real.exp (u (y + c * ξ))) y := fun y ξ => by
@@ -286,18 +294,33 @@ theorem hasDerivAt_integral_mul_exp_comp_add_gaussianReal (hu : Differentiable �
     refine (h1.mul h2).congr_deriv ?_
     ring
   have hdm : AEStronglyMeasurable (fun ξ => (deriv f (x + c * ξ) +
-      f (x + c * ξ) * deriv u (x + c * ξ)) * Real.exp (u (x + c * ξ))) (gaussianReal 0 1) :=
+      f (x + c * ξ) * deriv u (x + c * ξ)) * Real.exp (u (x + c * ξ))) μ :=
     ((((measurable_deriv f).comp (haff x)).add ((hfm.comp (haff x)).mul
       ((measurable_deriv u).comp (haff x)))).mul
         (hum.comp (haff x)).exp).aestronglyMeasurable
-  refine hasDerivAt_integral_of_norm_deriv_le_const (μ := gaussianReal 0 1)
-    (F := fun y ξ => f (y + c * ξ) * Real.exp (u (y + c * ξ))) (B' + B * D) hmeas hint hdm
-    (ae_of_all _ fun ξ y => ?_) (ae_of_all _ fun ξ y => hd y ξ)
+  refine hasDerivAt_integral_of_norm_deriv_le_const (μ := μ)
+    (F := fun y ξ => f (y + c * ξ) * Real.exp (u (y + c * ξ))) ((B' + B * D) * Real.exp U) hmeas
+    hint hdm (ae_of_all _ fun ξ y => ?_) (ae_of_all _ fun ξ y => hd y ξ)
   rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
-  refine (mul_le_of_le_one_right (abs_nonneg _) (hexp _)).trans ((abs_add_le _ _).trans
-    (add_le_add (hB' _) ?_))
+  refine mul_le_mul ((abs_add_le _ _).trans (add_le_add (hB' _) ?_)) (hexp _)
+    (Real.exp_pos _).le ((abs_nonneg _).trans (hB' 0) |>.trans (le_add_of_nonneg_right
+      (mul_nonneg hB0 ((abs_nonneg _).trans (hD 0)))))
   rw [abs_mul]
   exact mul_le_mul (hB _) (hD _) (abs_nonneg _) hB0
+
+/-- Differentiation under the Gaussian integral: if `u ≤ 0` and `f` are differentiable with
+`|u'| ≤ D`, `|f| ≤ B`, `|f'| ≤ B'`, then
+`d/dx ∫ f (x + c ξ) e^{u (x + c ξ)} = ∫ (f' + f u') (x + c ξ) e^{u (x + c ξ)}`. The case
+`μ = γ`, `U = 0` of `hasDerivAt_integral_mul_exp_comp_add`. -/
+theorem hasDerivAt_integral_mul_exp_comp_add_gaussianReal (hu : Differentiable ℝ u)
+    (hu0 : ∀ x, u x ≤ 0) {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D) {f : ℝ → ℝ}
+    (hf : Differentiable ℝ f) {B B' : ℝ} (hB : ∀ x, |f x| ≤ B) (hB' : ∀ x, |deriv f x| ≤ B')
+    (c x : ℝ) :
+    HasDerivAt (fun x => ∫ ξ, f (x + c * ξ) * Real.exp (u (x + c * ξ)) ∂(gaussianReal 0 1))
+      (∫ ξ, (deriv f (x + c * ξ) + f (x + c * ξ) * deriv u (x + c * ξ)) *
+        Real.exp (u (x + c * ξ)) ∂(gaussianReal 0 1)) x :=
+  hasDerivAt_integral_mul_exp_comp_add hu hu0 hD hf hB hB' c x
+
 
 /-- A monotone potential remains monotone after taking the logarithm of its averaged exponential
 at a translated argument. The shift can have any law. -/
@@ -444,15 +467,11 @@ theorem integral_deriv_two_add_sq_div_le_integral_sq_div {Ω : Type*} [Measurabl
       ∫ ω, ((∫ ξ, deriv u (a ω + c * ξ) * Real.exp (u (a ω + c * ξ)) ∂(gaussianReal 0 1)) /
         ∫ ξ, Real.exp (u (a ω + c * ξ)) ∂(gaussianReal 0 1)) ^ 2 ∂μ := by
   have hum : Measurable u := hu1.continuous.measurable
-  have hexpi : ∀ y, Integrable (fun ξ => Real.exp (u (y + c * ξ))) (gaussianReal 0 1) :=
-      fun y => by
-    simpa only [one_mul] using integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le hu1 hD
-      (g := fun _ => 1) measurable_const (C := 1) (k := 0) (fun _ => by simp) y c
-  have hZi := ae_of_all μ fun ω => hexpi (a ω)
-  have hKm := memLp_integral_mul_exp_comp_add_div_of_abs_le hum
+  have hKm := memLp_integral_mul_exp_comp_add_div_of_abs_le (μ := μ) hum
     ((measurable_deriv (deriv u)).add ((measurable_deriv u).pow_const 2)) ha c
-    (abs_deriv_deriv_add_sq_deriv_le hD hD₂) hZi 1
-  have hAm := memLp_integral_mul_exp_comp_add_div_of_abs_le hum (measurable_deriv u) ha c hD hZi 2
+    (abs_deriv_deriv_add_sq_deriv_le hD hD₂) 1
+  have hAm := memLp_integral_mul_exp_comp_add_div_of_abs_le (μ := μ) hum (measurable_deriv u) ha c
+    hD 2
   exact integral_mono (hKm.integrable le_rfl) hAm.integrable_sq fun ω =>
     integral_deriv_two_add_sq_mul_exp_div_le_sq hu hu1 hu2 hD hD₂ (a ω) c
 
@@ -506,7 +525,7 @@ theorem differentiable_and_abs_deriv_deriv_le_log_integral_exp_comp_add_gaussian
   have hi (y : ℝ) := integrable_exp_comp_add_gaussianReal hum hu0 y c
   have h1 (y : ℝ) : |deriv v y| ≤ D := by
     rw [hfun]
-    exact abs_integral_mul_exp_comp_add_div_le hD (hi y)
+    exact abs_integral_mul_exp_comp_add_div_le hD
   refine ⟨fun y => (h y).2.1.differentiableAt, ?_, fun y => ?_, h1, fun y => ?_⟩
   · rw [hfun]
     exact fun y => (h y).2.2.differentiableAt
@@ -515,7 +534,7 @@ theorem differentiable_and_abs_deriv_deriv_le_log_integral_exp_comp_add_gaussian
       fun ξ => Real.exp_le_one_iff.2 (hu0 _)).trans_eq (by simp)
   · have hK := abs_integral_mul_exp_comp_add_div_le
       (f := fun x => deriv (deriv u) x + deriv u x ^ 2)
-      (abs_deriv_deriv_add_sq_deriv_le hD hD₂) (hi y)
+      (abs_deriv_deriv_add_sq_deriv_le hD hD₂) (μ := gaussianReal 0 1) (u := u) (y := y) (c := c)
     have hA := h1 y
     rw [hfun] at hA
     rw [hfun, (h y).2.2.deriv]

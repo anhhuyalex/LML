@@ -174,7 +174,7 @@ theorem sk_nu_sq_le (N n : ℕ) (β h : ℝ)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) : ν f ^ 2 ≤ ν (fun σ => f σ ^ 2) := by
   obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N n β h ν hν
   exact LinearMap.sq_apply_le_apply_sq
-    ⟨⟨ν, hadd⟩, hsmul⟩ hmono (hconst 1) f
+    ⟨⟨ν, hadd⟩, hsmul⟩ hmono (hconst 1).le f
 
 section Marginals
 

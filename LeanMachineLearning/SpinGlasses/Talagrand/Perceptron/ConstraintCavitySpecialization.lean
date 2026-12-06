@@ -146,23 +146,6 @@ theorem cavity_extended_replica_split_eq
   simp_rw [he_apply] at hrhs
   exact hrhs
 
-/-- Derive `ContDiff ℝ 2 u` and the bounds `|u|, |u'|, |u''| ≤ D` from Talagrand's hypothesis
-(2.7): `∀ j < 3, Differentiable ℝ (iteratedDeriv j u)` and
-`∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D`. -/
-theorem contDiff_two_of_forall_lt_three_differentiable {u : ℝ → ℝ}
-    (hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) :
-    ContDiff ℝ 2 u := by
-  have h0 : Differentiable ℝ u := by simpa using hd 0 (by omega)
-  have h1 : Differentiable ℝ (deriv u) := by
-    simpa [iteratedDeriv_one] using hd 1 (by omega)
-  have h2 : Differentiable ℝ (deriv (deriv u)) := by
-    simpa [iteratedDeriv_succ, iteratedDeriv_one] using hd 2 (by omega)
-  have hc1 : ContDiff ℝ 1 (deriv u) :=
-    contDiff_one_iff_deriv.2 ⟨h1, h2.continuous⟩
-  have hc2 : ContDiff ℝ ((1 : ℕ) + 1) u :=
-    contDiff_succ_iff_deriv.2 ⟨h0, by simp, hc1⟩
-  exact hc2
-
 /-- **Bridge between the concrete cavity law `ν_{t,s}` and the abstract tilted-count average.**
 Under the concrete i.i.d. disorder law for `M + 1` constraints paired with `z ∼ 𝒩(0, 1)`, for any
 random spin observable `f ω₀` depending on the old disorder `ω₀ : SmartPathDisorder N M` and

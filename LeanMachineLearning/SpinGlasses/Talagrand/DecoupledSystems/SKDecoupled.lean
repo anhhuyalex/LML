@@ -62,9 +62,8 @@ namespace SpinGlasses
 theorem probability_tanh_fourth_sub_two_add_one_mem_Icc {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] (Y : Ω → ℝ) (hY : AEMeasurable Y P) :
     (∫ ω, Real.tanh (Y ω) ^ 4 ∂P) - 2 * (∫ ω, Real.tanh (Y ω) ^ 2 ∂P) + 1 ∈ Set.Icc (0 : ℝ) 1 := by
-  have h2 := integrable_tanh_sq Y hY
   have h4 := MeasureTheory.integrable_tanh_pow Y hY 4
-  have key := MeasureTheory.integral_pow_four_sub_two_mul_add_eq (μ := P) h2 h4
+  have key := MeasureTheory.integral_pow_four_sub_two_mul_add_eq (μ := P) h4
   simp only [probReal_univ] at key
   rw [key]
   have hb : ∀ ω, 0 ≤ (1 - Real.tanh (Y ω) ^ 2) ^ 2 ∧

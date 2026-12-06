@@ -903,7 +903,7 @@ theorem integrable_gaussian_gibbs_replica_guard_blocks
   have hG : P.map G = Measure.infinitePi fun _ : ℕ =>
       Measure.infinitePi fun _ : ℕ => gaussianReal 0 1 := hsplit.2.1.map_eq
   rw [← hG] at hprod
-  exact (IndepFun.integrable_comp_prod_iff hsplit.1 hZm hGm
+  exact (IndepFun.integrable_comp_prod_iff hsplit.1 hZm.aemeasurable hGm.aemeasurable
     hmeas.aestronglyMeasurable).2 hprod
 
 /-- The un-tilted block Gibbs average with one Gaussian mark has expectation zero.
@@ -956,7 +956,7 @@ theorem integral_gaussian_gibbs_replica_guard_blocks_eq_zero
   change Integrable H ((P.map Z).prod μ) at hprod
   rw [← hG] at hprod
   change (∫ ω, H (Z ω, G ω) ∂P) = 0
-  rw [IndepFun.integral_comp_prod hsplit.1 hZm hGm hprod]
+  rw [IndepFun.integral_comp_prod hsplit.1 hZm.aemeasurable hGm.aemeasurable hprod]
   have henv := ae_poissonDirichlet_environment_map hζ hζ1 ν r hBm hB hlaw hμ
   have hcond : ∀ᵐ z ∂P.map Z, ∫ g, H (z, g) ∂(P.map G) = 0 := by
     rw [hG]

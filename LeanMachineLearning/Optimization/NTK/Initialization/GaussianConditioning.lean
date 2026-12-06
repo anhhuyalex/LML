@@ -68,7 +68,7 @@ theorem gaussianInit_measure_le_lintegral_of_section
     simp only [Matrix.mul_apply, Matrix.of_apply]
     exact Finset.measurable_sum _ fun k _ =>
       ((measurable_pi_apply k).comp (measurable_pi_apply i)).mul_const _
-  have hind := indepFun_gaussian_orthogonal_projection n p P hP
+  have hind := indepFun_gaussian_orthogonal_projection (ι := Fin n) P hP
   rw [indepFun_iff_map_prod_eq_prod_map_map hX.aemeasurable hY.aemeasurable] at hind
   have hpair : Measurable (fun V : Fin n → Fin p → ℝ =>
       (Matrix.of V * P, Matrix.of V * (1 - P))) := hX.prodMk hY

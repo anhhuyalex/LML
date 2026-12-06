@@ -62,10 +62,9 @@ theorem integral_pow_abs_sub_integral_log_sum_exp_le {α Ω : Type*} [Fintype α
       2 * Nat.factorial k * Real.exp (v / N) := by
   intro F
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hs : 0 < Real.sqrt N := Real.sqrt_pos.2 hN0
   have hsub : HasSubgaussianMGF (fun ω => F ω - ∫ ω', F ω' ∂P) (2 * v.toNNReal) P :=
     hasSubgaussianMGF_log_sum_exp hg hm h0 hv bias
-  obtain ⟨hint, hexp⟩ := hsub.integral_pow_abs_le k (inv_pos.2 hs).le
+  obtain ⟨hint, hexp⟩ := hsub.integral_pow_abs_le k (Real.sqrt N)⁻¹
   have hN' : (N : ℝ)⁻¹ = (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ := by
     rw [← mul_inv, Real.mul_self_sqrt hN0.le]
   have e : ∀ ω, (Real.sqrt N) ^ k * |(N : ℝ)⁻¹ * F ω - (N : ℝ)⁻¹ * ∫ ω', F ω' ∂P| ^ k =

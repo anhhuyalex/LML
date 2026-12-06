@@ -18,7 +18,7 @@ standard Gaussian.  The proof integrates, along the smart path, a differential i
 `ψ_k(s) = 𝔼 (A_N(s) - RS(s))^k`, where `D_k = O(N^{-(k+1)/2})`, from the decoupled endpoint
 `s = π/2` back to `s`, and inducts on `k`.
 
-This file proves that induction in an abstract form.  The scale is a number `ε > 0` (`ε = N^{-1/2}`
+This file proves that induction in an abstract form.  The scale is a number `ε ≥ 0` (`ε = N^{-1/2}`
 in the application), `a` is any sequence with `a 0 = 1`, `a 1 = 0` and `a (k + 2) = (k + 1) a k`
 (the Gaussian moments), and `b` is a function with `b' = B sin cos` (the path variance).
 
@@ -29,10 +29,11 @@ in `SKFreeEnergyCLT.lean`. The random Gaussian external-field extension remains 
 
 ## Main declarations
 
-* `SpinGlasses.exists_clt_const`: constants dominating the recursion of the induction.
-* `SpinGlasses.hasDerivAt_clt_ref`: the derivative of the reference term `ε^k a(k) b(s)^{k/2}`.
-* `SpinGlasses.abs_sub_ref_le_of_ode`: one step of the induction, from `π/2` to every `s`.
-* `SpinGlasses.clt_induction`: the induction on `k`, with bounds for all `s ∈ [0, π/2]`.
+* `Real.exists_clt_const`: constants dominating the recursion of the induction.
+* `Real.hasDerivAt_clt_ref`: the derivative of the reference term `ε^k a(k) b(s)^{k/2}`, for any
+  differentiable path `b`.
+* `Real.abs_sub_ref_le_of_ode`: one step of the induction, from `π/2` to every `s`.
+* `Real.clt_induction`: the induction on `k`, with bounds for all `s ∈ [0, π/2]`.
 
 ## References
 
@@ -44,24 +45,24 @@ in `SKFreeEnergyCLT.lean`. The random Gaussian external-field extension remains 
 open Set ProbabilityTheory
 open scoped Real
 
-namespace SpinGlasses
+namespace Real
 
 variable {ε B : ℝ} {a : ℕ → ℝ} {b : ℝ → ℝ}
 
-/-- **The derivative of the reference term of the moment expansion.**  If `b' = B sin cos`, then
-for `k ≥ 1` the function `s ↦ ε^k a(k) b(s)^{k/2}` (natural division) has derivative
-`sin s cos s ((k (k - 1) / 2) ε² B) (ε^{k-2} a(k-2) b(s)^{(k-2)/2})`, for any `a` with `a 1 = 0`
-and `a (k + 2) = (k + 1) a k`. -/
-theorem hasDerivAt_clt_ref (ha1 : a 1 = 0) (ha : ∀ k, a (k + 2) = (k + 1) * a k)
-    (hb : ∀ s, HasDerivAt b (B * Real.sin s * Real.cos s) s) {k : ℕ} (hk : 1 ≤ k) (s : ℝ) :
+/-- **The derivative of the reference term of the moment expansion.**  If `b` has derivative `b'`
+at `s`, then for `k ≥ 1` the function `x ↦ ε^k a(k) b(x)^{k/2}` (natural division) has derivative
+`b' ((k (k - 1) / 2) ε²) (ε^{k-2} a(k-2) b(s)^{(k-2)/2})` at `s`, for any `a` with `a 1 = 0` and
+`a (k + 2) = (k + 1) a k`.  The smart-path case is `b' = B sin s cos s`. -/
+theorem hasDerivAt_clt_ref (ha1 : a 1 = 0) (ha : ∀ k, a (k + 2) = (k + 1) * a k) {b' s : ℝ}
+    (hb : HasDerivAt b b' s) {k : ℕ} (hk : 1 ≤ k) :
     HasDerivAt (fun x => ε ^ k * a k * b x ^ (k / 2))
-      (Real.sin s * Real.cos s * ((k : ℝ) * (k - 1) / 2 * ε ^ 2 * B *
+      (b' * ((k : ℝ) * (k - 1) / 2 * ε ^ 2 *
         (ε ^ (k - 2) * a (k - 2) * b s ^ ((k - 2) / 2)))) s := by
   rcases Nat.even_or_odd k with ⟨m, hm⟩ | hodd
   · obtain ⟨j, rfl⟩ : ∃ j, k = 2 * j + 2 := ⟨m - 1, by omega⟩
     rw [show (2 * j + 2) / 2 = j + 1 by omega, show 2 * j + 2 - 2 = 2 * j by omega,
       show 2 * j / 2 = j by omega]
-    have hd := ((hb s).pow (j + 1)).const_mul (ε ^ (2 * j + 2) * a (2 * j + 2))
+    have hd := (hb.pow (j + 1)).const_mul (ε ^ (2 * j + 2) * a (2 * j + 2))
     convert hd using 1
     rw [ha (2 * j)]
     push_cast
@@ -80,7 +81,7 @@ theorem hasDerivAt_clt_ref (ha1 : a 1 = 0) (ha : ∀ k, a (k + 2) = (k + 1) * a 
 `C_ind ε^{m-1}` of the reference term of degree `m - 2` on `[0, π/2]`; and let `ψ(π/2)` be within
 `C_dec ε^{m+1}` of the reference term of degree `m`.  Then for all `s ∈ [0, π/2]`,
 `|ψ(s) - ε^m a(m) b(s)^{m/2}| ≤ (C_dec + C_rem / 2 + (m (m - 1) / 4) |B| C_ind) ε^{m+1}`. -/
-theorem abs_sub_ref_le_of_ode (hε : 0 < ε) (ha1 : a 1 = 0) (ha : ∀ k, a (k + 2) = (k + 1) * a k)
+theorem abs_sub_ref_le_of_ode (ha1 : a 1 = 0) (ha : ∀ k, a (k + 2) = (k + 1) * a k)
     (hb : ∀ s, HasDerivAt b (B * Real.sin s * Real.cos s) s) {m : ℕ} (hm : 1 ≤ m)
     {ψ ψp : ℝ → ℝ} {C_rem C_ind C_dec : ℝ}
     (hode : ∀ s, ∃ D, HasDerivAt ψ (Real.sin s * Real.cos s *
@@ -104,7 +105,7 @@ theorem abs_sub_ref_le_of_ode (hε : 0 < ε) (ha1 : a 1 = 0) (ha : ∀ k, a (k +
     obtain ⟨D, hD, hDb⟩ := hode x
     refine ⟨D + c * ε ^ 2 * B * (ψp x - ε ^ (m - 2) * a (m - 2) * b x ^ ((m - 2) / 2)),
       ?_, fun hx => ?_⟩
-    · convert hD.sub (hasDerivAt_clt_ref ha1 ha hb hm x) using 1
+    · convert hD.sub (hasDerivAt_clt_ref ha1 ha (hb x) hm) using 1
       ring
     · calc |D + c * ε ^ 2 * B * (ψp x - ε ^ (m - 2) * a (m - 2) * b x ^ ((m - 2) / 2))|
           ≤ |D| + c * ε ^ 2 * |B| * |ψp x - ε ^ (m - 2) * a (m - 2) * b x ^ ((m - 2) / 2)| := by
@@ -149,14 +150,14 @@ theorem exists_clt_const (B : ℝ) (C_rem C_dec : ℕ → ℝ) :
   · simp [C, u, w, Nat.twoStepInduction]
   · exact le_of_eq rfl
 
-/-- **The induction on the degree.**  Let `ε > 0`, `a 0 = 1`, `a 1 = 0`, `a (k + 2) = (k + 1) a k`,
+/-- **The induction on the degree.**  Let `ε ≥ 0`, `a 0 = 1`, `a 1 = 0`, `a (k + 2) = (k + 1) a k`,
 `b' = B sin cos`, and let `ψ k` be real functions with `ψ 0 = 1` such that for every `m ≥ 1`
 (i) `(ψ m)' = sin s cos s ((m (m - 1) / 2) ε² B ψ_{m-2}(s) + D)` with `|D| ≤ C_rem(m) ε^{m+1}` on
 `[0, π/2]`, and (ii) `|ψ_m(π/2) - ε^m a(m) b(π/2)^{m/2}| ≤ C_dec(m) ε^{m+1}`.
 If the constants satisfy `C 0 ≥ 0` and
 `C_dec(m) + C_rem(m) / 2 + (m (m - 1) / 4) |B| C(m - 2) ≤ C(m)` for `m ≥ 1`, then for every `k` and
 every `s ∈ [0, π/2]`, `|ψ_k(s) - ε^k a(k) b(s)^{k/2}| ≤ C(k) ε^{k+1}`. -/
-theorem clt_induction (hε : 0 < ε) (ha0 : a 0 = 1) (ha1 : a 1 = 0)
+theorem clt_induction (hε : 0 ≤ ε) (ha0 : a 0 = 1) (ha1 : a 1 = 0)
     (ha : ∀ k, a (k + 2) = (k + 1) * a k)
     (hb : ∀ s, HasDerivAt b (B * Real.sin s * Real.cos s) s) {ψ : ℕ → ℝ → ℝ}
     (hψ0 : ∀ s, ψ 0 s = 1) {C_rem C_dec C : ℕ → ℝ} (hC0 : 0 ≤ C 0)
@@ -182,7 +183,7 @@ theorem clt_induction (hε : 0 < ε) (ha0 : a 0 = 1) (ha1 : a 1 = 0)
           simp [hψ0, ha0, hC0]
         · have := ih (k - 2) (by omega) hs
           rwa [show k - 2 + 1 = k - 1 by omega] at this
-      refine (abs_sub_ref_le_of_ode hε ha1 ha hb hk (hode k hk) hprev (hdec k hk) hs).trans ?_
+      refine (abs_sub_ref_le_of_ode ha1 ha hb hk (hode k hk) hprev (hdec k hk) hs).trans ?_
       exact mul_le_mul_of_nonneg_right (hC k hk) (by positivity)
 
-end SpinGlasses
+end Real

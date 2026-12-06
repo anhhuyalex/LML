@@ -136,9 +136,9 @@ theorem replicaSum_congr_equiv (r : ℕ) {ι ι' : Type*} [Fintype ι] [Fintype 
   · exact Fintype.prod_equiv e _ _ fun l => by simp
 
 /-- Splitting a family of leaves of depth `r + 1` into the first-level children and the
-leaves of the subtrees below them. -/
-def consPiEquiv (ι : Type*) (r : ℕ) :
-    ((ι → ℕ) × (ι → Fin r → ℕ)) ≃ (ι → Fin (r + 1) → ℕ) where
+leaves of the subtrees below them (labels in any type `Y`). -/
+def consPiEquiv (ι Y : Type*) (r : ℕ) :
+    ((ι → Y) × (ι → Fin r → Y)) ≃ (ι → Fin (r + 1) → Y) where
   toFun p l := Fin.cons (p.1 l) (p.2 l)
   invFun α := (fun l => α l 0, fun l => Fin.tail (α l))
   left_inv p := by
@@ -369,7 +369,7 @@ theorem replicaSum_succ [LinearOrder ι] :
                 (fun p γ k => lab (p + 1) (Fin.cons (m l) γ) k) else 1)
         else 0 := by
   simp only [replicaSum_def]
-  rw [← (consPiEquiv ι r).tsum_eq]
+  rw [← (consPiEquiv ι ℕ r).tsum_eq]
   rw [tsum_prod']
   refine tsum_congr fun m => ?_
   by_cases H : ∀ l l', m l = m l' ↔ 0 < P l l'

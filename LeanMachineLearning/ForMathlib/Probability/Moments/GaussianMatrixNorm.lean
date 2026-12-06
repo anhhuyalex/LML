@@ -88,7 +88,7 @@ theorem measureReal_opNorm_gt_le_of_hasSubgaussianMGF (G : Ω → E →L[ℝ] F)
       Finset.mem_product, and_imp, Prod.forall] at h
     refine (show t < ‖G ω‖ from hω).not_ge ?_
     exact le_trans (ContinuousLinearMap.opNorm_le_four_mul_of_net _ (A := A) (B := B) hAn hBn
-      ht4 fun a ha b hb => (h a b ha hb).le) (by linarith)
+      fun a ha b hb => (h a b ha hb).le) (by linarith)
   have hterm : ∀ p ∈ A ×ˢ B,
       P.real {ω | t / 4 ≤ |⟪p.2, G ω p.1⟫|} ≤ 2 * Real.exp (-t ^ 2 / 32) := fun p hp => by
     obtain ⟨ha, hb⟩ := Finset.mem_product.1 hp

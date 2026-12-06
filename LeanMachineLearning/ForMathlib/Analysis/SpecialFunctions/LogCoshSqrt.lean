@@ -204,12 +204,16 @@ theorem monotoneOn_log_cosh_mul_sqrt_add {β h : ℝ} (hβ : 0 ≤ β) (hh : 0 �
     nlinarith [Real.sqrt_le_sqrt hxy]))
 
 /-- **Jensen step (4.74).** For `β, h ≥ 0` and finitely many reals `p i`,
-`∑ i, log cosh (β p i + h) ≤ N log cosh (β √(N⁻¹ ∑ i, p i ^ 2) + h)`, `N = card ι > 0`. -/
+`∑ i, log cosh (β p i + h) ≤ N log cosh (β √(N⁻¹ ∑ i, p i ^ 2) + h)`, `N = card ι` (for an
+empty `ι` both sides are `0`). -/
 theorem sum_log_cosh_mul_add_le_mul_log_cosh_mul_sqrt_add {ι : Type*} [Fintype ι] {β h : ℝ}
-    (hβ : 0 ≤ β) (hh : 0 ≤ h) (hN : 0 < Fintype.card ι) (p : ι → ℝ) :
+    (hβ : 0 ≤ β) (hh : 0 ≤ h) (p : ι → ℝ) :
     ∑ i, Real.log (Real.cosh (β * p i + h)) ≤
       Fintype.card ι *
         Real.log (Real.cosh (β * Real.sqrt ((Fintype.card ι : ℝ)⁻¹ * ∑ i, p i ^ 2) + h)) := by
+  rcases Nat.eq_zero_or_pos (Fintype.card ι) with h0 | hN
+  · have := Fintype.card_eq_zero_iff.1 h0
+    simp
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hJ := (concaveOn_log_cosh_mul_sqrt_add hβ hh).le_map_sum (t := Finset.univ)
     (w := fun _ : ι => (Fintype.card ι : ℝ)⁻¹) (p := fun i => p i ^ 2)

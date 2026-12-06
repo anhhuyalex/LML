@@ -22,40 +22,45 @@ field as a fixed independent field.
 open MeasureTheory ProbabilityTheory
 open scoped NNReal ENNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 /-- Fubini for an observable of two independent random variables. The observable may
 couple the variables: in the Poisson-Dirichlet application its index set depends on the
-first variable (the block counts and masses). -/
+first variable (the block counts and masses).  It holds for observables valued in any real Banach
+space, almost everywhere measurable variables and any finite measure. -/
 theorem IndepFun.integral_comp_prod
-    {Ω S T : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [MeasurableSpace T]
-    {P : Measure Ω} [IsProbabilityMeasure P] {Z : Ω → S} {G : Ω → T}
-    (h : IndepFun Z G P) (hZ : Measurable Z) (hG : Measurable G)
-    {H : S × T → ℝ} (hH : Integrable H ((P.map Z).prod (P.map G))) :
+    {Ω S T E : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [MeasurableSpace T]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {P : Measure Ω} [IsFiniteMeasure P] {Z : Ω → S} {G : Ω → T}
+    (h : IndepFun Z G P) (hZ : AEMeasurable Z P) (hG : AEMeasurable G P)
+    {H : S × T → E} (hH : Integrable H ((P.map Z).prod (P.map G))) :
     ∫ ω, H (Z ω, G ω) ∂P = ∫ z, ∫ g, H (z, g) ∂(P.map G) ∂(P.map Z) := by
-  have hpair := (indepFun_iff_map_prod_eq_prod_map_map hZ.aemeasurable
-    hG.aemeasurable).1 h
+  have hpair := (indepFun_iff_map_prod_eq_prod_map_map hZ hG).1 h
   calc
     ∫ ω, H (Z ω, G ω) ∂P = ∫ p, H p ∂(P.map fun ω => (Z ω, G ω)) :=
-      (integral_map (hZ.prodMk hG).aemeasurable
-        (hpair.symm ▸ hH.aestronglyMeasurable)).symm
+      (integral_map (hZ.prodMk hG) (hpair.symm ▸ hH.aestronglyMeasurable)).symm
     _ = ∫ p, H p ∂((P.map Z).prod (P.map G)) := by rw [hpair]
     _ = ∫ z, ∫ g, H (z, g) ∂(P.map G) ∂(P.map Z) := integral_prod H hH
 
 /-- Joint integrability of an observable of independent variables is equivalent to
-integrability on the product of their laws. -/
+integrability on the product of their laws (observables valued in any normed group, almost
+everywhere measurable variables, any finite measure). -/
 theorem IndepFun.integrable_comp_prod_iff
-    {Ω S T : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [MeasurableSpace T]
-    {P : Measure Ω} [IsProbabilityMeasure P] {Z : Ω → S} {G : Ω → T}
-    (h : IndepFun Z G P) (hZ : Measurable Z) (hG : Measurable G)
-    {H : S × T → ℝ}
+    {Ω S T E : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [MeasurableSpace T]
+    [NormedAddCommGroup E]
+    {P : Measure Ω} [IsFiniteMeasure P] {Z : Ω → S} {G : Ω → T}
+    (h : IndepFun Z G P) (hZ : AEMeasurable Z P) (hG : AEMeasurable G P)
+    {H : S × T → E}
     (hH : AEStronglyMeasurable H ((P.map Z).prod (P.map G))) :
     Integrable (fun ω => H (Z ω, G ω)) P ↔
       Integrable H ((P.map Z).prod (P.map G)) := by
-  have hpair := (indepFun_iff_map_prod_eq_prod_map_map hZ.aemeasurable
-    hG.aemeasurable).1 h
+  have hpair := (indepFun_iff_map_prod_eq_prod_map_map hZ hG).1 h
   rw [← hpair] at hH ⊢
-  exact (integrable_map_measure hH (hZ.prodMk hG).aemeasurable).symm
+  exact (integrable_map_measure hH (hZ.prodMk hG)).symm
+
+end ProbabilityTheory
+
+namespace SpinGlasses
 
 /-- A block with product mark law `ν ⊗ γ` is, after separating the two marks, the product of a
 block with marks `ν` and an i.i.d. sequence of `γ`-marks. -/

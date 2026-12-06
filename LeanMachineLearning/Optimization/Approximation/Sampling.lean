@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.VectorMeasure.Decomposition.Hahn
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Independence.Integration
+public import Mathlib.Probability.IdentDistrib
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Analysis.Convex.Integral
@@ -431,13 +432,16 @@ theorem maureySampling
     {k : ℕ} (hk : 0 < k)
     {Vᵢ : Fin k → Ω → H}
     (hVi_L2 : ∀ i, MemLp (Vᵢ i) 2 μ_prob)
-    (hVi_mean : ∀ i, ∫ ω, Vᵢ i ω ∂μ_prob = ∫ ω, V ω ∂μ_prob)
     (hVi_indep : iIndepFun (m := fun _ => inferInstance) Vᵢ μ_prob)
     (hVi_map : ∀ i, Measure.map (Vᵢ i) μ_prob = Measure.map V μ_prob) :
     let X := ∫ ω, V ω ∂μ_prob
     ∫ ω, ‖X - (1 / k : ℝ) • ∑ i, Vᵢ i ω‖ ^ 2 ∂μ_prob ≤
       (∫ ω, ‖V ω‖ ^ 2 ∂μ_prob) / k := by
   intro X
+  -- Equal laws give equal means, so no separate mean hypothesis is needed.
+  have hVi_mean : ∀ i, ∫ ω, Vᵢ i ω ∂μ_prob = ∫ ω, V ω ∂μ_prob := fun i =>
+    (⟨(hVi_L2 i).aestronglyMeasurable.aemeasurable, hV_L2.aestronglyMeasurable.aemeasurable,
+      hVi_map i⟩ : IdentDistrib (Vᵢ i) V μ_prob μ_prob).integral_eq
   let Y : Fin k → Ω → H := fun i => Vᵢ i - fun _ => X
   /-
   Step 1: rewrite the target using the centered variables `Y i = Vᵢ i - X`.
@@ -789,7 +793,6 @@ theorem maureySamplingExistence_of_iid
     {Vᵢ : Fin k → Ω → H}
     (hVi_mem : ∀ i ω, Vᵢ i ω ∈ S)
     (hVi_L2 : ∀ i, MemLp (Vᵢ i) 2 μ_prob)
-    (hVi_mean : ∀ i, ∫ ω, Vᵢ i ω ∂μ_prob = ∫ ω, V ω ∂μ_prob)
     (hVi_indep : iIndepFun (m := fun _ => inferInstance) Vᵢ μ_prob)
     (hVi_map : ∀ i, Measure.map (Vᵢ i) μ_prob = Measure.map V μ_prob) :
     ∃ u : Fin k → H, (∀ i, u i ∈ S) ∧
@@ -806,7 +809,7 @@ theorem maureySamplingExistence_of_iid
     (memLp_two_iff_integrable_sq_norm hF_L2.aestronglyMeasurable).mp hF_L2
   obtain ⟨ω₀, hω₀⟩ := MeasureTheory.exists_le_integral hint
   exact ⟨fun i => Vᵢ i ω₀, fun i => hVi_mem i ω₀,
-    hω₀.trans (maureySampling hV_L2 hk hVi_L2 hVi_mean hVi_indep hVi_map)⟩
+    hω₀.trans (maureySampling hV_L2 hk hVi_L2 hVi_indep hVi_map)⟩
 
 end MaureyExistence
 
@@ -880,8 +883,9 @@ there are `k` parameters `w₁, …, w_k`, all avoiding a prescribed `ν`-null s
 product measure are iid".  Mathlib has `MeasureTheory.Measure.pi`, `Measure.pi_pi`, and
 `ProbabilityTheory.iIndepFun_pi`; wiring those into the hypotheses of `maureySampling` is the
 main task, and is worth extracting as its own lemma
-(`iid coordinates on `Measure.pi` satisfy `hVi_indep`, `hVi_mean`, `hVi_map``), since
-`maureySamplingExistence_of_iid` currently takes those four hypotheses on faith. -/
+(`iid coordinates on `Measure.pi` satisfy `hVi_indep`, `hVi_map``), since
+`maureySamplingExistence_of_iid` takes those hypotheses on faith (the equal means follow from
+`hVi_map`). -/
 private lemma memLp_pi_eval {Ω_w : Type*} [MeasurableSpace Ω_w] {ν : Measure Ω_w}
     [IsProbabilityMeasure ν]
     {k : ℕ} (i : Fin k) {g : Ω_w → ℝ} (hg : MemLp g 2 ν) :
@@ -934,7 +938,7 @@ private lemma map_pi_eval_eq {Ω_w : Type*} [MeasurableSpace Ω_w] {ν : Measure
 
 private lemma memLp_uncurry_and_ae_memLp {Ω_w Ω_x : Type*} [MeasurableSpace Ω_w]
     [MeasurableSpace Ω_x]
-    (ν : Measure Ω_w) [IsProbabilityMeasure ν] (P : Measure Ω_x) [IsProbabilityMeasure P]
+    (ν : Measure Ω_w) [IsProbabilityMeasure ν] (P : Measure Ω_x) [IsFiniteMeasure P]
     (F : Ω_w → Ω_x → ℝ)
     (hF_meas : Measurable (Function.uncurry F))
     (hF_L2 : ∀ w, MemLp (F w) 2 P)
@@ -1002,7 +1006,7 @@ private lemma memLp_uncurry_and_ae_memLp {Ω_w Ω_x : Type*} [MeasurableSpace Ω
   exact ⟨hF_uncurry_L2, h_swap_le, h_ae_L2⟩
 
 lemma L2_mean_of_L2 {Ω_w Ω_x : Type*} [MeasurableSpace Ω_w] [MeasurableSpace Ω_x]
-    (ν : Measure Ω_w) [IsProbabilityMeasure ν] (P : Measure Ω_x) [IsProbabilityMeasure P]
+    (ν : Measure Ω_w) [IsProbabilityMeasure ν] (P : Measure Ω_x) [IsFiniteMeasure P]
     (F : Ω_w → Ω_x → ℝ) (f : Ω_x → ℝ)
     (hF_meas : Measurable (Function.uncurry F))
     (hF_L2 : ∀ w, MemLp (F w) 2 P)
@@ -1078,10 +1082,6 @@ lemma pointwise_maurey_bound {Ω_w Ω_x : Type*} [MeasurableSpace Ω_w]
   let V : (Fin k → Ω_w) → ℝ := fun ω => F (ω (⟨0, hk⟩ : Fin k)) x
   have hV_L2 : MemLp V 2 μ_prob := memLp_pi_eval ⟨0, hk⟩ hx
   have hVi_L2 (i : Fin k) : MemLp (fun ω : Fin k → Ω_w => F (ω i) x) 2 μ_prob := memLp_pi_eval i hx
-  have hVi_mean (i : Fin k) : ∫ ω : Fin k → Ω_w, F (ω i) x ∂μ_prob =
-    ∫ ω : Fin k → Ω_w, V ω ∂μ_prob := by
-    rw [integral_pi_eval i hx.aestronglyMeasurable,
-      integral_pi_eval ⟨0, hk⟩ hx.aestronglyMeasurable]
   let h_fam : Fin k → (Fin k → Ω_w) → ℝ := fun i ω => F (ω i) x
   have hVi_indep : iIndepFun (m := fun _ => inferInstance) h_fam μ_prob := by
     have h_comp : h_fam = (fun i => (fun w => F w x) ∘ (fun ω => ω i)) := by ext i ω; rfl
@@ -1090,7 +1090,7 @@ lemma pointwise_maurey_bound {Ω_w Ω_x : Type*} [MeasurableSpace Ω_w]
   have hVi_map (i : Fin k) : Measure.map (fun ω : Fin k → Ω_w => F (ω i) x) μ_prob =
     Measure.map V μ_prob := by
     exact map_pi_eval_eq i ⟨0, hk⟩ hF_sec_meas
-  have h_ms := maureySampling hV_L2 hk hVi_L2 hVi_mean hVi_indep hVi_map
+  have h_ms := maureySampling hV_L2 hk hVi_L2 hVi_indep hVi_map
   have h_mean_eq : ∫ ω : Fin k → Ω_w, V ω ∂μ_prob = f x := by
     rw [integral_pi_eval ⟨0, hk⟩ hx.aestronglyMeasurable, hmean]
   have h_norm_V : ∫ ω : Fin k → Ω_w, ‖V ω‖ ^ 2 ∂μ_prob = ∫ w, F w x ^ 2 ∂ν := by
@@ -1115,7 +1115,7 @@ lemma pointwise_maurey_bound {Ω_w Ω_x : Type*} [MeasurableSpace Ω_w]
   exact h_ms
 
 theorem exists_le_integral_sq_of_mean
-    (ν : Measure Ω_w) [IsProbabilityMeasure ν] (P : Measure Ω_x) [IsProbabilityMeasure P]
+    (ν : Measure Ω_w) [IsProbabilityMeasure ν] (P : Measure Ω_x) [IsFiniteMeasure P]
     (F : Ω_w → Ω_x → ℝ) (f : Ω_x → ℝ)
     (hF_meas : Measurable (Function.uncurry F))
     (hF_L2 : ∀ w, MemLp (F w) 2 P)
@@ -1547,7 +1547,7 @@ and ‖g_tilde‖²_{L₂(P)} ≤ ‖μ‖₁² sup_w ‖g(·;w)‖²_{L₂(P)}.
 Apply the standard Maurey lemma to the Hilbert space L₂(P). -/
 theorem maureySamplingSignedMeasure
     {Ω_x : Type*} {mΩ_x : MeasurableSpace Ω_x}
-    (P : Measure Ω_x) [IsProbabilityMeasure P]
+    (P : Measure Ω_x) [IsFiniteMeasure P]
     {μ : SignedMeasure W} (hμ : μ ≠ 0)
     {S : Set W} (hS : MeasurableSet S) (hS_supp : μ.totalVariation Sᶜ = 0)
     (g : W → Ω_x → ℝ)
