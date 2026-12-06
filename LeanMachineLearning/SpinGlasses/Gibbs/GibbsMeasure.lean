@@ -723,7 +723,8 @@ variable {α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α] [Measurabl
   {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] {H : Ω → α → ℝ}
 
 /-- **Temperature derivative of the expected log-partition function:** for a random energy with
-integrable coordinates under a finite measure and `β > 0`, `(d/dβ) 𝔼 log Z(β) = 𝔼 ⟨H⟩_β`.  The pointwise derivative is
+integrable coordinates under a finite measure and `β > 0`,
+`(d/dβ) 𝔼 log Z(β) = 𝔼 ⟨H⟩_β`.  The pointwise derivative is
 `hasDerivAt_log_sum_exp`, dominated by the integrable `∑ₐ |H a|`
 (`norm_integral_count_tilted_le`). -/
 theorem hasDerivAt_integral_log_sum_exp {β : ℝ} (hβ : 0 < β)

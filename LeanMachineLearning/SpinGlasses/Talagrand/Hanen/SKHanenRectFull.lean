@@ -57,8 +57,8 @@ theorem integral_spin_diff_sq {ι : Type*} [Fintype ι] (Y : ℝ) (x y : ι)
         ∂Measure.count.tilted (fun s : ℤˣ => (s : ℝ) * Y)) =
       2 - 2 * (a : ℝ) * Real.tanh Y := by
     have hsq (b : ℤˣ) : ((a : ℝ) - (b : ℝ)) ^ 2 = 2 - 2 * (a : ℝ) * (b : ℝ) := by
-      have ha := units_cast_sq a
-      have hb := units_cast_sq b
+      have ha := units_cast_sq (R := ℝ) a
+      have hb := units_cast_sq (R := ℝ) b
       nlinarith [ha, hb]
     simp_rw [hsq]
     rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const,

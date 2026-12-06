@@ -253,10 +253,10 @@ theorem sk_row_last_site (N n : ℕ) (β q h : ℝ)
   have hbd : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
       |(((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) *
         (((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ))| ≤ 2 := fun σ => by
-    have hx := abs_units_cast_le_one (σ x (Fin.last N))
-    have hy := abs_units_cast_le_one (σ y (Fin.last N))
-    have ha := abs_units_cast_le_one (σ a (Fin.last N))
-    have hb := abs_units_cast_le_one (σ b (Fin.last N))
+    have hx := abs_units_cast_le_one (R := ℝ) (σ x (Fin.last N))
+    have hy := abs_units_cast_le_one (R := ℝ) (σ y (Fin.last N))
+    have ha := abs_units_cast_le_one (R := ℝ) (σ a (Fin.last N))
+    have hb := abs_units_cast_le_one (R := ℝ) (σ b (Fin.last N))
     have hq0 := hq.1
     have hq1 := hq.2
     rw [abs_mul]

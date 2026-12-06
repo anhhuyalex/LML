@@ -287,10 +287,10 @@ theorem sk_cavity_decoupled_rect_sq (N : ℕ) (β q h : ℝ)
       ((((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *
           (((σ 2 (Fin.last N) : ℤˣ) : ℝ) - ((σ 3 (Fin.last N) : ℤˣ) : ℝ))) ^ 2 =
       ∑ k, c k * Gj k σ := fun σ => by
-    have h0 := units_cast_sq (σ 0 (Fin.last N))
-    have h1 := units_cast_sq (σ 1 (Fin.last N))
-    have h2 := units_cast_sq (σ 2 (Fin.last N))
-    have h3 := units_cast_sq (σ 3 (Fin.last N))
+    have h0 := units_cast_sq (R := ℝ) (σ 0 (Fin.last N))
+    have h1 := units_cast_sq (R := ℝ) (σ 1 (Fin.last N))
+    have h2 := units_cast_sq (R := ℝ) (σ 2 (Fin.last N))
+    have h3 := units_cast_sq (R := ℝ) (σ 3 (Fin.last N))
     simp only [Fin.isValue, Fin.sum_univ_four, Matrix.cons_val_zero, Finset.prod_empty, mul_one,
       Matrix.cons_val_one, Finset.mem_singleton, zero_ne_one, not_false_eq_true,
       Finset.prod_insert, Finset.prod_singleton, neg_mul, Matrix.cons_val, Fin.reduceEq,

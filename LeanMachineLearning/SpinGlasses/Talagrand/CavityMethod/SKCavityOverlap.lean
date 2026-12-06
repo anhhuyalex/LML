@@ -46,7 +46,7 @@ theorem sk_cavity_self_overlap (N : ℕ) (σ : Fin (N + 1) → ℤˣ) :
       (N : ℝ) / (N + 1 : ℝ) := by
   simp only [dotProduct, ← sq]
   simp_rw [show ∀ i : Fin N, (σ i.castSucc : ℝ) ^ 2 = 1 from
-    fun i => by simpa using units_cast_sq (σ i.castSucc)]
+    fun i => by simpa using units_cast_sq (R := ℝ) (σ i.castSucc)]
   simp only [Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_one]
   ring
 

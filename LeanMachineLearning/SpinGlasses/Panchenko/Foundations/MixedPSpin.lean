@@ -333,7 +333,7 @@ theorem mixedPSpin_hasDerivAt_free_energy (ht : 0 < t) :
         ∫ g, Real.log (∑ σ, Real.exp (s * H g σ)) ∂gaussianDisorder)
       ((Fintype.card ι : ℝ)⁻¹ * ∫ g, ∫ σ, H g σ ∂(Measure.count.tilted fun σ => t * H g σ)
         ∂gaussianDisorder) t :=
-  (hasDerivAt_integral_log_sum_exp ht (fun σ => (mixedPSpin_hypercube_hyps H hH hβ0 hβ σ).1)
+  (hasDerivAt_integral_log_sum_exp ht
     (fun σ => (mixedPSpin_hypercube_hyps H hH hβ0 hβ σ).2)).const_mul _
 
 end FreeEnergy

@@ -324,8 +324,8 @@ theorem sk_hanen_full_subset_term (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p 
   have hM : ∀ ε, |fhat' ε| ≤ 16 ^ (p - S.card) := by
     intro ε
     have hf (v : Fin (2 * p)) : ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2 ≤ 4 := by
-      have h1 := units_cast_sq (ε (x v))
-      have h2 := units_cast_sq (ε (y v))
+      have h1 := units_cast_sq (R := ℝ) (ε (x v))
+      have h2 := units_cast_sq (R := ℝ) (ε (y v))
       nlinarith [sq_nonneg ((ε (x v) : ℝ) + (ε (y v) : ℝ))]
     have h0 : 0 ≤ fhat' ε := Finset.prod_nonneg fun v _ => sq_nonneg _
     rw [abs_of_nonneg h0]

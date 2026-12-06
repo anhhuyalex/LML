@@ -265,7 +265,7 @@ theorem sk_cavity_decoupled_odd_part (N : ℕ) (β q h : ℝ)
       ((σ 0 (Fin.last N) : ℝ) * (σ 1 (Fin.last N) : ℝ) - q) *
           φ ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) = ∑ j, cw j * G j σ := fun σ => by
-    have he := units_cast_mul_eq_one_or (σ 0 (Fin.last N)) (σ 1 (Fin.last N))
+    have he := units_cast_mul_eq_one_or (R := ℝ) (σ 0 (Fin.last N)) (σ 1 (Fin.last N))
     rw [sk_overlap_succ_eq_cavity N (σ 0) (σ 1)]
     have hA : (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ
         fun i : Fin N => (σ 1 i.castSucc : ℝ)) +

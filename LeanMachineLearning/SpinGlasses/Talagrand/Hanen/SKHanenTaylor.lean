@@ -151,7 +151,7 @@ theorem abs_sk_eta_taylor_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n s r :
   have hgsq : ∀ σ, G σ ^ 2 ≤ (4 : ℝ) ^ s *
       (F (fun k i => σ k i.castSucc) * fhat (fun k => σ k (Fin.last N))) ^ 2 := fun σ => by
     have hε : ∀ x : ℤˣ, |((x : ℤˣ) : ℝ)| = 1 := fun x => by
-      rcases units_cast_eq_one_or x with hx | hx <;> simp [hx]
+      rcases units_cast_eq_one_or (R := ℝ) x with hx | hx <;> simp [hx]
     have hd : |∏ w : Fin s, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
         ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))| ≤ 2 ^ s := by
       simpa using abs_prod_units_sub_le_two_pow (fun w : Fin s => σ (pairMap w).1 (Fin.last N))

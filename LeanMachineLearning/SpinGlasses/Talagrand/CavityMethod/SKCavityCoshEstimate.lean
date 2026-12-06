@@ -54,8 +54,8 @@ theorem abs_integral_integral_sk_cavity_signed_overlap_le_two_sq (N : ℕ) (β h
         (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q))| ≤ 2 * β ^ 2 := by
     intro p
     rw [abs_mul, abs_mul, abs_mul, abs_sq]
-    have h1 := abs_units_cast_le_one p.1.2
-    have h2 := abs_units_cast_le_one p.2.2
+    have h1 := abs_units_cast_le_one (R := ℝ) p.1.2
+    have h2 := abs_units_cast_le_one (R := ℝ) p.2.2
     have h3 := abs_sk_overlap_N_sub_le_two N hN q hq p.1.1 p.2.1
     have h4 : |((p.1.2 : ℤ) : ℝ)| * |((p.2.2 : ℤ) : ℝ)| ≤ 1 := by
       calc _ ≤ 1 * 1 := mul_le_mul h1 h2 (abs_nonneg _) zero_le_one

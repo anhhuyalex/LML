@@ -104,12 +104,15 @@ theorem abs_card_inv_mul_dotProduct_sub_le_two
     _ = 2 := one_add_one_eq_two
 
 /-- The coordinates of a hypercube configuration have absolute value `1`, hence lie in
-`[-1, 1]`. -/
-theorem abs_units_cast_le_one (u : ℤˣ) : |((u : ℤ) : ℝ)| ≤ 1 := by
+`[-1, 1]`, in any ordered ring. -/
+theorem abs_units_cast_le_one {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (u : ℤˣ) :
+    |((u : ℤ) : R)| ≤ 1 := by
   rcases Int.units_eq_one_or u with h | h <;> simp [h]
 
-/-- The coordinates of a hypercube configuration have absolute value exactly `1`. -/
-theorem abs_units_cast_eq_one (u : ℤˣ) : |((u : ℤ) : ℝ)| = 1 := by
+/-- The coordinates of a hypercube configuration have absolute value exactly `1`, in any ordered
+ring. -/
+theorem abs_units_cast_eq_one {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (u : ℤˣ) :
+    |((u : ℤ) : R)| = 1 := by
   rcases Int.units_eq_one_or u with h | h <;> simp [h]
 
 /-- The absolute value of a sum of spin configurations is bounded by the cardinality of the
@@ -119,14 +122,16 @@ lemma abs_sum_units_cast_le (ε : ι → ℤˣ) :
   simpa using Finset.abs_sum_le_card_mul_of_abs_le (fun i => ((ε i : ℤ) : ℝ))
     (C := 1) (fun i => (abs_units_cast_eq_one _).le)
 
-/-- The coordinates of a hypercube configuration are `1` or `-1`. -/
-theorem units_cast_eq_one_or (u : ℤˣ) : ((u : ℤ) : ℝ) = 1 ∨ ((u : ℤ) : ℝ) = -1 := by
+/-- The coordinates of a hypercube configuration are `1` or `-1`, in any ring. -/
+theorem units_cast_eq_one_or {R : Type*} [Ring R] (u : ℤˣ) :
+    ((u : ℤ) : R) = 1 ∨ ((u : ℤ) : R) = -1 := by
   rcases Int.units_eq_one_or u with h | h <;> simp [h]
 
-/-- The product of two hypercube coordinates is `1` or `-1`. -/
-theorem units_cast_mul_eq_one_or (u v : ℤˣ) :
-    ((u : ℤ) : ℝ) * ((v : ℤ) : ℝ) = 1 ∨ ((u : ℤ) : ℝ) * ((v : ℤ) : ℝ) = -1 := by
-  rcases units_cast_eq_one_or u with h | h <;> rcases units_cast_eq_one_or v with h' | h' <;>
+/-- The product of two hypercube coordinates is `1` or `-1`, in any ring. -/
+theorem units_cast_mul_eq_one_or {R : Type*} [Ring R] (u v : ℤˣ) :
+    ((u : ℤ) : R) * ((v : ℤ) : R) = 1 ∨ ((u : ℤ) : R) * ((v : ℤ) : R) = -1 := by
+  rcases units_cast_eq_one_or (R := R) u with h | h <;>
+    rcases units_cast_eq_one_or (R := R) v with h' | h' <;>
     simp [h, h']
 
 /-- The product of two hypercube coordinates, shifted by `q ∈ [0, 1]`, has modulus at most `2`. -/
@@ -148,8 +153,8 @@ theorem abs_spin_overlap_sub_le_two {N : ℕ} {q : ℝ} (hq : q ∈ Set.Icc (0 :
     (fun i => abs_units_cast_le_one _) q hq
   simpa [dotProduct, Fintype.card_fin] using h
 
-/-- The coordinates of a hypercube configuration square to `1`. -/
-theorem units_cast_sq (u : ℤˣ) : ((u : ℤ) : ℝ) ^ 2 = 1 := by
+/-- The coordinates of a hypercube configuration square to `1`, in any ring. -/
+theorem units_cast_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1 := by
   rcases Int.units_eq_one_or u with h | h <;> simp [h]
 
 /-- The hypercube `ι → ℤˣ` of spin configurations has `2 ^ N` points. -/
