@@ -117,14 +117,14 @@ couplings alone. -/
 theorem skVectorCavityAverage_disorderLaw_eq_replicaAverage (ρ q : Fin d → Fin d → ℝ)
     (G : (Fin 2 → Fin (N + 1) → α) → ℝ) (hG : Measurable G) :
     skVectorCavityAverage μ ξ N β ρ q (skVectorDisorderLaw N β q)
-        (fun p ω => ω.1 (finPairsSplit N (Sum.inl p)))
-        (fun i ω => ω.1 (finPairsSplit N (Sum.inr i))) (fun u ω => ω.2 u) 1
+        (fun p ω => ω.1 (finPairsSuccEquiv N (Sum.inl p)))
+        (fun i ω => ω.1 (finPairsSuccEquiv N (Sum.inr i))) (fun u ω => ω.2 u) 1
         (fun σ : Option (Option (Fin 2)) → Fin (N + 1) → α => G fun c => σ (some (some c))) =
       skVectorReplicaAverage μ ξ N β G := by
   have h := skVectorCavityAverage_one_eq μ ξ hξ hbound β ρ q
     (P := skVectorDisorderLaw N β q) (gt := fun p ω => ω.1 p)
-    (g := fun p ω => ω.1 (finPairsSplit N (Sum.inl p)))
-    (g' := fun i ω => ω.1 (finPairsSplit N (Sum.inr i))) (Y := fun u ω => ω.2 u)
+    (g := fun p ω => ω.1 (finPairsSuccEquiv N (Sum.inl p)))
+    (g' := fun i ω => ω.1 (finPairsSuccEquiv N (Sum.inr i))) (Y := fun u ω => ω.2 u)
     (fun _ _ => rfl) (fun _ _ => rfl) G hG
   rw [h]
   simp only [skVectorReplicaAverage_def, skVectorDisorderLaw_def]

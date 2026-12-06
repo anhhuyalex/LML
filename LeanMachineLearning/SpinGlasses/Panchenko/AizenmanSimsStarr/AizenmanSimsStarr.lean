@@ -387,7 +387,7 @@ theorem map_skHamiltonian_eq_add {N : ℕ} (hN : 0 < N) :
 spin gives `∑_ε exp (β ε z) = 2 cosh (β z)`, and the scalar Gaussian `g_{00}` shifts `log Z_{N+1}`
 by the centered `β (√(N+1))⁻¹ g_{00}`, so
 `𝔼 log Z_{N+1} = 𝔼 log ∑_σ exp (β H'(σ)) · 2 cosh (β z(σ))`. -/
-theorem integral_log_partition_succ_eq {β : ℝ} (hβ : 0 < β) (N : ℕ) :
+theorem integral_log_partition_succ_eq {β : ℝ} (N : ℕ) :
     Integrable (fun q : (Fin N × Fin N → ℝ) × (Fin (N + 1) ⊕ Fin N → ℝ) =>
         Real.log (∑ σ : Fin N → ℤˣ, Real.exp (β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *
               ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of (fun i j => q.1 (i, j)) *ᵥ
@@ -407,7 +407,7 @@ theorem integral_log_partition_succ_eq {β : ℝ} (hβ : 0 < β) (N : ℕ) :
   have hHm := measurable_skHamiltonian_pi H hH (N + 1)
   -- the log-partition function is integrable, hence so is its image under the cavity law
   have hint : Integrable (fun G => Real.log (∑ ρ, Real.exp (β * H (N + 1) G ρ))) 𝒢[N + 1] :=
-    integrable_log_sum_exp hβ (H := fun G ρ => H (N + 1) G ρ)
+    integrable_log_sum_exp (β := β) (H := fun G ρ => H (N + 1) G ρ)
       fun ρ => by simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable ρ).2
   have hint' := hid.integrable_snd hint
   rw [Function.comp_def] at hid
@@ -460,7 +460,7 @@ theorem integral_log_partition_succ_eq {β : ℝ} (hβ : 0 < β) (N : ℕ) :
 
 /-- **`𝔼 log Z_N` through the cavity** ([Panchenko, 2013, Eq. (1.56)]): since `H_N = H' + y` in
 law, `𝔼 log Z_N = 𝔼 log ∑_σ exp (β (H'(σ) + y(σ)))`. -/
-theorem integral_log_partition_eq_aux {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 0 < N) :
+theorem integral_log_partition_eq_aux {β : ℝ} {N : ℕ} (hN : 0 < N) :
     Integrable (fun q : (Fin N × Fin N → ℝ) × (Fin N × Fin N → ℝ) =>
         Real.log (∑ σ : Fin N → ℤˣ, Real.exp (β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *
             ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of (fun i j => q.1 (i, j)) *ᵥ
@@ -479,7 +479,7 @@ theorem integral_log_partition_eq_aux {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 
   have hid := (map_skHamiltonian_eq_add H hH hN).comp (measurable_log_sum_exp_pi (M := N) β)
   have hHm := measurable_skHamiltonian_pi H hH N
   have hint : Integrable (fun G => Real.log (∑ σ, Real.exp (β * H N G σ))) 𝒢[N] :=
-    integrable_log_sum_exp hβ (H := fun G σ => H N G σ)
+    integrable_log_sum_exp (β := β) (H := fun G σ => H N G σ)
       fun σ => by simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable σ).2
   rw [Function.comp_def] at hid
   exact ⟨hid.integrable_snd hint, hid.integral_eq⟩
@@ -487,7 +487,7 @@ theorem integral_log_partition_eq_aux {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 
 /-- **Integrability in `u` and the Aizenman–Sims–Starr representation.**  This is
 `aizenman_sims_starr_representation` for a function `F` given by its defining equation `hF`,
 together with the integrability of `F` (needed to bound `A_N` by pointwise estimates in `u`). -/
-theorem integrable_and_eq_aizenman_sims_starr {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 0 < N)
+theorem integrable_and_eq_aizenman_sims_starr {β : ℝ} {N : ℕ} (hN : 0 < N)
     (F : (Fin N × Fin N → ℝ) → ℝ)
     (hF : ∀ u, F u =
         ((∫ ζ : Fin (N + 1) ⊕ Fin N → ℝ,
@@ -507,8 +507,8 @@ theorem integrable_and_eq_aizenman_sims_starr {β : ℝ} (hβ : 0 < β) {N : ℕ
       (∫ G, Real.log (∑ ρ, Real.exp (β * H (N + 1) G ρ)) ∂𝒢[N + 1]) -
         ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N] =
         ∫ u, F u ∂(γ[Fin N × Fin N]) := by
-  obtain ⟨h1i, h1⟩ := integral_log_partition_succ_eq H hH hβ N
-  obtain ⟨h2i, h2⟩ := integral_log_partition_eq_aux H hH hβ hN
+  obtain ⟨h1i, h1⟩ := integral_log_partition_succ_eq H hH (β := β) N
+  obtain ⟨h2i, h2⟩ := integral_log_partition_eq_aux H hH (β := β) hN
   have hae : ∀ᵐ u ∂(γ[Fin N × Fin N]),
       ((∫ ζ : Fin (N + 1) ⊕ Fin N → ℝ,
           Real.log (∑ σ : Fin N → ℤˣ, Real.exp (β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *
@@ -572,7 +572,7 @@ auxiliary Gibbs measure of `H'(σ) = (√(N+1))⁻¹ σ ⬝ (u σ)` (`Measure.co
 and the cavity fields `z`, `y` are independent of `G'`.  Indeed both partition functions are
 `Z'(u)` times the corresponding `G'`-average (`log_integral_count_tilted`), so `log Z'(u)`
 cancels. -/
-theorem aizenman_sims_starr_representation {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 0 < N) :
+theorem aizenman_sims_starr_representation {β : ℝ} {N : ℕ} (hN : 0 < N) :
     (∫ G, Real.log (∑ ρ, Real.exp (β * H (N + 1) G ρ)) ∂𝒢[N + 1]) -
         ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N] =
       ∫ u : Fin N × Fin N → ℝ,
@@ -589,7 +589,7 @@ theorem aizenman_sims_starr_representation {β : ℝ} (hβ : 0 < β) {N : ℕ} (
               ∂(Measure.count.tilted fun σ : Fin N → ℤˣ => β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *
                 ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of (fun i j => u (i, j)) *ᵥ
                   fun i => ((σ i : ℤ) : ℝ)))))) ∂(γ[Fin N × Fin N])) ∂(γ[Fin N × Fin N]) :=
-  (integrable_and_eq_aizenman_sims_starr H hH hβ hN _ fun _ => rfl).2
+  (integrable_and_eq_aizenman_sims_starr H hH (β := β) hN _ fun _ => rfl).2
 
 omit hH in
 /-- **Covariance of the cavity field `z`** ([Panchenko, 2013, Eq. (1.59)]):

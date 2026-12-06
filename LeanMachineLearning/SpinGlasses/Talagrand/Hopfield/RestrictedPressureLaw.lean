@@ -135,7 +135,7 @@ theorem hopfieldHamiltonian_columnMap (β : ℝ) (h : ι → ℝ) (e : κ ≃ κ
   rw [← Equiv.sum_comp e (fun k => (∑ i, (((η i k : ℤˣ) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2)]
   refine Finset.sum_congr rfl fun k _ => ?_
   have := sum_units_mul_mul_eq_mul_sum (s k) (fun i => η i (e k)) σ
-  rw [this, mul_pow, sq (((s k : ℤ) : ℝ)), intCast_units_mul_self, one_mul]
+  rw [this, mul_pow, sq (((s k : ℤ) : ℝ)), Int.cast_units_mul_self, one_mul]
 
 omit [Fintype κ] in
 /-- The set `C_{j,ν}` of the transformed pattern matrix is the set `C_{e j, s j ν}`. -/

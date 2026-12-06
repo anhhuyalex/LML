@@ -1,0 +1,40 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.ParametricIntegral
+
+/-!
+# Differentiation under the integral with a constant bound
+
+Under a finite measure, a uniform constant bound on the derivative is an integrable dominating
+function. This specializes Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le` to that
+case, with global differentiability in the parameter.
+
+## Main declarations
+
+* `hasDerivAt_integral_of_norm_deriv_le_const`: if `x ↦ F x a` has derivative `F' x a`
+  everywhere and `‖F' x a‖ ≤ M`, then `x ↦ ∫ F x a ∂μ` has derivative `∫ F' x₀ a ∂μ` at `x₀`.
+-/
+
+@[expose] public section
+
+open MeasureTheory Filter
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ]
+  {𝕜 : Type*} [RCLike 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
+
+/-- **Differentiation under the integral, constant bound.** Under a finite measure, if
+`x ↦ F x a` has derivative `F' x a` at every `x` and `‖F' x a‖ ≤ M` for a.e. `a`, then
+`x ↦ ∫ F x a ∂μ` has derivative `∫ F' x₀ a ∂μ` at every `x₀`. -/
+theorem hasDerivAt_integral_of_norm_deriv_le_const {F F' : 𝕜 → α → E} {x₀ : 𝕜} (M : ℝ)
+    (hF_meas : ∀ x, AEStronglyMeasurable (F x) μ) (hF_int : Integrable (F x₀) μ)
+    (hF'_meas : AEStronglyMeasurable (F' x₀) μ) (h_bound : ∀ᵐ a ∂μ, ∀ x, ‖F' x a‖ ≤ M)
+    (h_diff : ∀ᵐ a ∂μ, ∀ x, HasDerivAt (F · a) (F' x a) x) :
+    HasDerivAt (fun x => ∫ a, F x a ∂μ) (∫ a, F' x₀ a ∂μ) x₀ :=
+  (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ => M) univ_mem
+    (Eventually.of_forall hF_meas) hF_int hF'_meas (h_bound.mono fun _ h x _ => h x)
+    (integrable_const M) (h_diff.mono fun _ h x _ => h x)).2

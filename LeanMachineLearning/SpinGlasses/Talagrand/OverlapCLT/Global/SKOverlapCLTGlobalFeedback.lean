@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalInterface
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
@@ -66,7 +66,7 @@ theorem sk_global_trunc_to_full_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
       ν₂ H = νF (fun σ => H (fun r => σ (e₂ r))) := by
     dsimp only [ν₂, νF]
     apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_count_tilted_reindex e₂ (Esk g) H
+    exact integral_pi_comp_equiv (μ := Measure.count.tilted (Esk g)) e₂ H
   let Uf : B ⊕ Unit → (Fin n₂ → Fin (N + 1) → ℤˣ) → ℝ := fun w σ => ∑ i : Unit, (1 : ℝ) *
     ((N + 1 : ℝ)⁻¹ * ((fun v : Fin (N + 1) => (σ (a w i) v : ℝ)) ⬝ᵥ
       fun v : Fin (N + 1) => (σ (b w i) v : ℝ)) - q)

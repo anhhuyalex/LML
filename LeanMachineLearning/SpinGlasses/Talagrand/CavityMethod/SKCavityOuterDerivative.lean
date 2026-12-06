@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOuterBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 
@@ -144,7 +144,8 @@ theorem hasDerivAt_integral_cavity_outer
     simpa only [D, E, U, C, P] using
       abs_cavity_conditional_derivative_le N n β q hq (B η) f M hf s
   simpa only [F, D, E, U, P] using
-    hasDerivAt_integral_conditional_of_deriv_bound P₀ F D t hFm hDm hFi hderiv (M * C) hbound
+    hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) (x₀ := t) (M * C) hFm hFi hDm
+      (ae_of_all _ fun η s => hbound η s) (ae_of_all _ fun η s => hderiv η s)
 
 /-- The old-pair-disorder specialization of the averaged cavity derivative.
 It is the angle form of the analytic part of Talagrand's Lemma 1.6.3; the

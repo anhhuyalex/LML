@@ -125,7 +125,8 @@ theorem sk_tap_uniform (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀
     integrable_pow_of_abs_le (hmeas i).aestronglyMeasurable (2 * k) (hbdd i)
   have hsymm : ∀ π : Equiv.Perm (Fin (N + 1)), ∃ φ : (FinPairs (N + 1) → ℝ) → _,
       MeasurePreserving φ P P ∧ ∀ i g, Δ i (φ g) = Δ (π i) g := fun π =>
-    ⟨fun g => g ∘ (pairPerm π.symm).symm, measurePreserving_comp_pairPerm (gaussianReal 0 1) π.symm,
+    ⟨fun g => g ∘ (pairPerm π.symm).symm,
+      measurePreserving_comp_equiv_symm (gaussianReal 0 1) (pairPerm π.symm),
       fun i g => tap_defect_comp_pairPerm β h ((Real.sqrt ((N : ℝ) + 1))⁻¹ * β)
         (β ^ 2 * (1 - q)) π.symm g i⟩
   have hlast : ∫ g, Δ (Fin.last N) g ^ (2 * k) ∂P ≤ K / ((N : ℝ) + 1) ^ k := by

@@ -126,21 +126,8 @@ theorem interpolating_replica_site_perm {L M : ℕ} {R : Type uR} [Fintype R]
         rw [hg_i, hτ_i]
       have hz_k : (e_dis ω).1.2 k = ω.1.2 k := rfl
       rw [hsum_eq, hz_k]
-  have hpt (ω : ((Fin M → Fin L → ℝ) × (Fin M → ℝ)) × (Fin L → ℝ)) :
-      ∫ σ : R → (Fin L → ℤˣ) × (Fin M → ℝ), Θ (fun l i => (σ l).1 (pm i))
-        ∂(Measure.pi fun _ : R => μ_base.tilted (E ω)) =
-      ∫ σ : R → (Fin L → ℤˣ) × (Fin M → ℝ), Θ (fun l => (σ l).1)
-        ∂(Measure.pi fun _ : R => μ_base.tilted (E (e_dis ω))) := by
-    rw [haux ω (fun τ => Θ (fun l i => τ l (pm i))), haux (e_dis ω) Θ,
-      integral_pi_count_tilted_equiv e_spin (E_eff ω) (fun τ => Θ (fun l i => τ l (pm i)))]
-    have h_obs (τ : R → Fin L → ℤˣ) : (fun l i => (e_spin (τ l)) (pm i)) = τ :=
-      funext fun l => he_spin (τ l)
-    have h_en : (fun b => E_eff ω (e_spin b)) = E_eff (e_dis ω) := funext (hE_eff_eq ω)
-    simp_rw [h_obs, h_en]
-  simp_rw [hpt]
-  exact hmp_dis.integral_comp'
-    (fun ω => ∫ σ : R → (Fin L → ℤˣ) × (Fin M → ℝ), Θ (fun l => (σ l).1)
-      ∂(Measure.pi fun _ : R => μ_base.tilted (E ω)))
+  simp_rw [fun ω => haux ω (fun τ => Θ (fun l i => τ l (pm i))), fun ω => haux ω Θ]
+  exact integral_integral_pi_count_tilted_comp_equiv e_dis hmp_dis e_spin E_eff hE_eff_eq Θ
 
 /-- **Site-swap invariance for a two-replica spin observable under the `s`-interpolating Gibbs
 measure.** If `Θ (Fin.last N)` conjugated on both replicas by `Equiv.swap i (Fin.last N)` equals

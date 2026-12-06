@@ -21,6 +21,9 @@ Replicas of a configuration `(a, b) ∈ A × B` split into replicas of `a` and o
 * `integral_pi_tilted_prod_add_mul`: if the energy is a sum `E₁(a) + E₂(b)`, the Gibbs replica
   average of such a product is the product of the replica averages of the two Gibbs laws
   (the base laws only need to be σ-finite, the observables are `RCLike`-valued);
+* `integral_pi_tilted_prod_add_comp_fst`, `integral_pi_tilted_prod_add_snd_mul`,
+  `integral_pi_tilted_prod_add_snd_mul_snd_mul`: when the tilted second factor is a probability
+  law, observables of the second coordinates of one or two replicas factor out;
 * `integral_pi_mul_of_ne_of_aestronglyMeasurable`, `integral_pi_mul_of_ne`: two distinct replicas
   of a probability law are independent.
 
@@ -271,6 +274,48 @@ theorem integral_pi_mul_of_ne {X R : Type*} [MeasurableSpace X] [Fintype R] (ν 
       (∫ x, h x ∂ν) * ∫ x, h' x ∂ν :=
   integral_pi_mul_of_ne_of_aestronglyMeasurable ν hij hh.aestronglyMeasurable
     hh'.aestronglyMeasurable
+
+section TiltedProdSnd
+
+variable {A B ι 𝕜 : Type*} [MeasurableSpace A] [MeasurableSpace B] [Fintype ι] [RCLike 𝕜]
+  {μ : Measure A} {ν : Measure B} [SigmaFinite μ] [SigmaFinite ν]
+
+/-- If the tilted second factor is a probability law, a replica observable of the first coordinates
+only sees the tilted first factor. -/
+theorem integral_pi_tilted_prod_add_comp_fst (E₁ : A → ℝ) (E₂ : B → ℝ)
+    [IsProbabilityMeasure (ν.tilted E₂)] (F : (ι → A) → 𝕜) :
+    ∫ σ : ι → A × B, F (fun i => (σ i).1)
+        ∂(Measure.pi fun _ : ι => (μ.prod ν).tilted fun p => E₁ p.1 + E₂ p.2) =
+      ∫ a, F a ∂(Measure.pi fun _ : ι => μ.tilted E₁) := by
+  simpa using integral_pi_tilted_prod_add_mul (μ := μ) (ν := ν) E₁ E₂ F (fun _ => (1 : 𝕜))
+
+/-- For an additively split energy, the second coordinate of one replica factors out of a replica
+average of an observable of the first coordinates. -/
+theorem integral_pi_tilted_prod_add_snd_mul (E₁ : A → ℝ) (E₂ : B → ℝ)
+    [IsProbabilityMeasure (ν.tilted E₂)] (i : ι) {h : B → 𝕜}
+    (hh : AEStronglyMeasurable h (ν.tilted E₂)) (F : (ι → A) → 𝕜) :
+    ∫ σ : ι → A × B, h (σ i).2 * F (fun i => (σ i).1)
+        ∂(Measure.pi fun _ : ι => (μ.prod ν).tilted fun p => E₁ p.1 + E₂ p.2) =
+      (∫ b, h b ∂(ν.tilted E₂)) * ∫ a, F a ∂(Measure.pi fun _ : ι => μ.tilted E₁) := by
+  refine (integral_congr_ae (ae_of_all _ fun σ => mul_comm _ _)).trans ?_
+  rw [integral_pi_tilted_prod_add_mul (μ := μ) (ν := ν) E₁ E₂ F (fun τ => h (τ i)),
+    integral_comp_eval hh, mul_comm]
+
+/-- For an additively split energy, the second coordinates of two distinct replicas factor out of
+a replica average of an observable of the first coordinates, as independent factors. -/
+theorem integral_pi_tilted_prod_add_snd_mul_snd_mul (E₁ : A → ℝ) (E₂ : B → ℝ)
+    [IsProbabilityMeasure (ν.tilted E₂)] {i j : ι} (hij : i ≠ j) {h h' : B → 𝕜}
+    (hh : AEStronglyMeasurable h (ν.tilted E₂)) (hh' : AEStronglyMeasurable h' (ν.tilted E₂))
+    (F : (ι → A) → 𝕜) :
+    ∫ σ : ι → A × B, h (σ i).2 * h' (σ j).2 * F (fun i => (σ i).1)
+        ∂(Measure.pi fun _ : ι => (μ.prod ν).tilted fun p => E₁ p.1 + E₂ p.2) =
+      (∫ b, h b ∂(ν.tilted E₂)) * (∫ b, h' b ∂(ν.tilted E₂)) *
+        ∫ a, F a ∂(Measure.pi fun _ : ι => μ.tilted E₁) := by
+  refine (integral_congr_ae (ae_of_all _ fun σ => mul_comm _ _)).trans ?_
+  rw [integral_pi_tilted_prod_add_mul (μ := μ) (ν := ν) E₁ E₂ F (fun τ => h (τ i) * h' (τ j)),
+    integral_pi_mul_of_ne_of_aestronglyMeasurable _ hij hh hh', mul_comm]
+
+end TiltedProdSnd
 
 /-- An integrable Boltzmann weight stays integrable after adding a correction bounded from above
 which also depends on a second, finite, factor. -/

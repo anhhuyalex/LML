@@ -136,16 +136,6 @@ theorem abs_gibbsProjSum_le_of_bound {C : ℝ} {r : ℕ}
     _ = _ := by
         rw [integral_const_mul, integral_finsetSum _ fun p _ => Integrable.of_finite]
 
-omit [Nonempty α] in
-/-- Swapping the finite Gibbs average with an integral over another space. -/
-theorem integral_integral_swap_pi_count_tilted {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
-    (f : α → ℝ) (G : (Fin m → α) → Ω → ℝ) (hG : ∀ σ, Integrable (G σ) P) :
-    ∫ σ, ∫ ω, G σ ω ∂P ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) =
-      ∫ ω, ∫ σ, G σ ω ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) ∂P := by
-  simp_rw [integral_pi_count_tilted f]
-  rw [integral_finsetSum _ fun σ _ => (hG σ).const_mul _]
-  exact Finset.sum_congr rfl fun σ _ => (integral_const_mul _ _).symm
-
 theorem projSum_zero_index (w : Fin m → Fin N → ℝ) (v s : ℝ) :
     projSum V w v 0 s = ∫ ω, ∏ l, V
       (Real.cos s * (v * ω.1 l) + Real.sin s * (w l ⬝ᵥ ω.2))
@@ -172,10 +162,10 @@ theorem gibbsProjSum_zero_index_pi_div_two (hV : ExpTame V) (hm : 0 < m) (f : α
       simpa [hpath] using this
   simp only [gibbsProjSum_def]
   simp_rw [projSum_zero_index, hpath]
-  rw [integral_integral_swap_pi_count_tilted
-    ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) f
-    (fun σ ω => ∏ l, V (u (σ l) ⬝ᵥ ω.2)) hint]
+  rw [← integral_integral_swap_of_finite (Measure.pi fun _ : Fin m => Measure.count.tilted f)
+    (P := (Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1))
+    (Θ := fun σ ω => ∏ l, V (u (σ l) ⬝ᵥ ω.2)) hint]
   have hprod : ∀ ω : (Fin m → ℝ) × (Fin N → ℝ),
       ∫ σ : Fin m → α, ∏ l, V (u (σ l) ⬝ᵥ ω.2)
           ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) =

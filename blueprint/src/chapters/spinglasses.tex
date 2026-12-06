@@ -214,8 +214,8 @@ by $\beta>0$.
   \lean{MeasureTheory.integrable_max, MeasureTheory.measurable_log_sum_exp, MeasureTheory.integrable_log_sum_exp}
   \leanok
 Let $H:\Omega\to\mathbb R^\alpha$ have integrable coordinates $\omega\mapsto H(\omega)_a$ on a finite
-measure space, $\alpha$ finite nonempty and $\beta>0$. Then $\omega\mapsto\max_aH(\omega)_a$ and
-$\omega\mapsto\log\sum_ae^{\beta H(\omega)_a}$ are integrable. (No separate measurability hypothesis is needed:
+measure space, $\alpha$ finite nonempty and $\beta\in\mathbb R$. Then $\omega\mapsto\max_aH(\omega)_a$ and
+$\omega\mapsto\log\sum_ae^{\beta H(\omega)_a}$ are integrable (the envelope is $|\log\sum_ae^{\beta H_a}|\le\log|\alpha|+|\beta|\sum_a|H_a|$). (No separate measurability hypothesis is needed:
 integrable functions are almost-everywhere measurable. The measurability statement
 \texttt{measurable\_log\_sum\_exp} is for measurable coordinates.)
 \end{lemma}
@@ -361,10 +361,10 @@ $\langle g\rangle_\beta=\int g\,dG_\beta$.
   \leanok
 (1) For every $H:\alpha\to\mathbb R$, $\frac{d}{d\beta}\log Z(\beta)=\langle H\rangle_\beta$.
 
-(2) For a random energy with measurable, integrable coordinates and $\beta>0$,
+(2) For a random energy with integrable coordinates under a finite measure and every $\beta\in\mathbb R$,
 $\frac{d}{d\beta}\mathbb E[\log Z(\beta)]=\mathbb E\big[\langle H\rangle_\beta\big]$.
 
-(3) For the SK model, $\frac d{d\beta}F_N(\beta)=N^{-1}\,\mathbb E\big[\langle H_N\rangle_\beta\big]$ for $\beta>0$.
+(3) For the SK model, $\frac d{d\beta}F_N(\beta)=N^{-1}\,\mathbb E\big[\langle H_N\rangle_\beta\big]$ for every $\beta\in\mathbb R$.
 \end{theorem}
 
 \begin{proof}
@@ -536,7 +536,7 @@ Assume the following.
   $H_{N,p}(\sigma)=N^{-(p-1)/2}\sum_{i_1,\dots,i_p\in\iota}g_{p,i_1\dots i_p}\sigma_{i_1}\cdots\sigma_{i_p}$.
 \end{enumerate}
 These are the hypotheses of Theorem~\ref{thm:sg:mixedcov}, specialized to $\sigma,\tau\in\Sigma_\iota\subset[-1,1]^\iota$.
-Then for every $t>0$, with $Z_N(t)=\sum_{\sigma\in\Sigma_\iota}e^{tH_N(\sigma)}$,
+Then for every $t>0$, with $Z_N(t)=\sum_{\sigma\in\Sigma_\iota}e^{tH_N(\sigma)}$ (the derivative identity holds for every $t\in\mathbb R$),
 \[
 \Big|\frac1{Nt}\,\mathbb E\big[\log Z_N(t)\big]-\frac1N\,\mathbb E\big[\max_{\sigma\in\Sigma_\iota}H_N(\sigma)\big]\Big|
 \le\frac{\log2}{t},
@@ -924,7 +924,7 @@ $y+h$ and $\langle\Phi\rangle$ its $R$-replica average (Definition~\ref{def:sg:g
   \lean{MeasureTheory.integral_pi_count_tilted, SpinGlasses.differentiable_gibbsWeight,
         SpinGlasses.differentiable_replicaAverage, SpinGlasses.hasDerivAt_prod_gibbsWeight,
         SpinGlasses.fderiv_integral_pi_count_tilted, SpinGlasses.sum_sum_mul_integral_eq,
-        SpinGlasses.abs_integral_pi_count_tilted_le, SpinGlasses.abs_integral_pi_count_tilted_mul_eval_le,
+        MeasureTheory.abs_integral_pi_count_tilted_le, SpinGlasses.abs_integral_pi_count_tilted_mul_eval_le,
         SpinGlasses.differentiable_integral_pi_count_tilted_add, SpinGlasses.fderiv_integral_pi_count_tilted_add}
   \leanok
   \uses{def:sg:replica-average}
@@ -979,7 +979,7 @@ $\int|\chi(\sigma_{r_0})|\,d\pi=\int|\chi|\,d\langle\cdot\rangle$. (4) is (1) an
 \end{proof}
 
 \begin{theorem}[Replica covariance formula, Panchenko Exercise~1.1 and Eq.~(1.29)]\label{thm:sg:replica}
-  \lean{SpinGlasses.integral_gibbs_replica_average_gaussian, SpinGlasses.integral_pi_option_count_tilted,
+  \lean{SpinGlasses.integral_gibbs_replica_average_gaussian, MeasureTheory.integral_pi_option,
         SpinGlasses.integral_gibbs_replica_average_gaussian_option}
   \leanok
   \uses{thm:sg:steinvec, lem:sg:replicacalc}
@@ -1212,7 +1212,7 @@ Pointwise, $\frac{d}{ds}\log\sum_ae^{f}=\sum_ae^{f}f'/\sum_ae^{f}=\langle f'\ran
 \end{proof}
 
 \begin{theorem}[Gaussian comparison, the smooth Slepian inequality]\label{thm:sg:comparison}
-  \lean{SpinGlasses.hasGaussianLaw_sumElim_lincomb, SpinGlasses.integral_lincomb_mul_lincomb,
+  \lean{ProbabilityTheory.hasGaussianLaw_sumElim_lincomb, SpinGlasses.integral_lincomb_mul_lincomb,
         SpinGlasses.integral_lincomb_eq_zero,
         SpinGlasses.hasDerivAt_integral_log_sum_exp_trig, SpinGlasses.integral_log_sum_exp_le_of_covariance_le}
   \leanok
@@ -1487,12 +1487,12 @@ $G'(s,y)=\sum_l(-\sin s\,y_{\mathrm{left},l}+\cos s\,y_{\mathrm{right},l})\,\par
 \end{remark}
 
 \begin{theorem}[Exponential moments of the free-energy difference of two copies]\label{thm:sg:expmoment}
-  \lean{abs_log_sum_exp_sub_le_of_forall, SpinGlasses.abs_log_sum_exp_sub_le,
+  \lean{abs_log_sum_exp_sub_le_of_forall, abs_log_sum_exp_sub_le,
         SpinGlasses.hasDerivAt_cos_mul_add_sin_mul, SpinGlasses.abs_neg_sin_mul_add_cos_mul_le,
-        SpinGlasses.hasFDerivAt_log_sum_exp,
+        hasFDerivAt_log_sum_exp,
         SpinGlasses.hasDerivAt_exp_mul_log_sum_exp_trig, SpinGlasses.exp_mul_log_sum_exp_trig_le,
         SpinGlasses.abs_exp_mul_gibbs_average_le, SpinGlasses.hasDerivAt_integral_exp_mul_log_sum_exp_trig,
-        SpinGlasses.gibbsWeight_mem_Icc, SpinGlasses.abs_log_sum_exp_le, SpinGlasses.hasFDerivAt_gibbs_exponent,
+        SpinGlasses.gibbsWeight_mem_Icc, abs_log_sum_exp_le, SpinGlasses.hasFDerivAt_gibbs_exponent,
         SpinGlasses.differentiable_gibbs_exponent, SpinGlasses.fderiv_gibbs_exponent_apply_single,
         SpinGlasses.abs_gibbs_exponent_le, SpinGlasses.abs_fderiv_gibbs_exponent_le, SpinGlasses.exp_gibbs_exponent,
         SpinGlasses.integral_exp_mul_gibbs_average_trig, SpinGlasses.sum_gibbsWeight,
@@ -1674,7 +1674,7 @@ equal the displayed expressions because $\varepsilon^2=1$.
   \lean{SpinGlasses.integral_log_partition_succ_eq, SpinGlasses.integral_log_partition_eq_aux}
   \leanok
   \uses{thm:sg:cavity, lem:sg:cavity-algebra}
-For $\beta>0$ the functions $R_1(u,\zeta)=\log\sum_\sigma e^{\beta H'(\sigma)}\,2\cosh(\beta z(\sigma))$ and
+For every $\beta\in\mathbb R$ the functions $R_1(u,\zeta)=\log\sum_\sigma e^{\beta H'(\sigma)}\,2\cosh(\beta z(\sigma))$ and
 $R_2(u,v)=\log\sum_\sigma e^{\beta(H'(\sigma)+y(\sigma))}$ are integrable and
 \[\mathbb E[\log Z_{N+1}]=\mathbb E[R_1(u,\zeta)],\qquad\mathbb E[\log Z_N]=\mathbb E[R_2(u,v)]\quad(N\ge1).\]
 \end{theorem}
@@ -1691,7 +1691,7 @@ $\mathbb E[\beta s]=0$. The second identity is the second law of Theorem~\ref{th
   \lean{SpinGlasses.aizenman_sims_starr_representation, SpinGlasses.integrable_and_eq_aizenman_sims_starr}
   \leanok
   \uses{thm:sg:partition, lem:sg:cavity-algebra, lem:sg:gibbsavg}
-For $\beta>0$ and $N\ge1$, with $G'_u=\mathrm{count.tilted}(\beta H'_u)$ and $\langle\cdot\rangle'_u$ its average,
+For every $\beta\in\mathbb R$ and $N\ge1$, with $G'_u=\mathrm{count.tilted}(\beta H'_u)$ and $\langle\cdot\rangle'_u$ its average,
 \[A_N=\mathbb E_u\Big[\mathbb E_\zeta\big[\log\big\langle 2\cosh(\beta z(\sigma))\big\rangle'_u\big]-\mathbb E_v\big[\log\big\langle e^{\beta y(\sigma)}\big\rangle'_u\big]\Big],\]
 where $u,\zeta,v$ are independent and $z$, $y$ are independent of the auxiliary Gibbs measure $G'_u$.
 \end{theorem}

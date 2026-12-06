@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
 # The exponential of a Gaussian square
@@ -15,7 +16,9 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 `𝔼 exp (l g² + c g) = (1 - 2 l)^{-1/2} exp (c² / (2 (1 - 2 l)))` for a standard Gaussian `g` and
 `l < 1 / 2` (completing the square in the density), its case `c = 0`, and the bound
 `𝔼 exp (l g²) ≤ 2` for a centred Gaussian `g` of variance `v` with `l v ≤ 1 / 4`, also for
-`g = ∑ i, w i x i` a linear combination of independent standard Gaussians.
+`g = ∑ i, w i x i` a linear combination of independent standard Gaussians. For `n` independent
+standard Gaussians, `𝔼 exp (t ∑ xᵢ²) ≤ exp (2 t n)` when `0 ≤ t ≤ 1/4`
+(`integrable_exp_mul_sum_sq_pi_gaussianReal_and_le`).
 -/
 
 @[expose] public section
@@ -158,5 +161,73 @@ theorem integral_exp_mul_sq_sum_pi_gaussianReal_le_two {ι : Type*} [Fintype ι]
   rw [integrable_map_measure hg.aestronglyMeasurable hm,
     integral_map hm hg.aestronglyMeasurable] at h
   exact h
+
+/-- `𝔼 exp (l (∑ i, w_b i x i)²) ≤ 2` for independent standard Gaussians `x i` when the
+coefficients `w_b` depend measurably on an independent variable `b` with any probability law and
+`l ∑ i, w_b i² ≤ 1 / 4`. -/
+theorem integral_exp_mul_sq_sum_pi_gaussianReal_prod_le_two {ι β : Type*} [Fintype ι]
+    [MeasurableSpace β] (ν : Measure β) [IsProbabilityMeasure ν] {w : β → ι → ℝ}
+    (hw : ∀ i, Measurable fun b => w b i) {l : ℝ} (hlw : ∀ b, l * ∑ i, w b i ^ 2 ≤ 1 / 4) :
+    Integrable (fun z : (ι → ℝ) × β => Real.exp (l * (∑ i, w z.2 i * z.1 i) ^ 2))
+        ((Measure.pi fun _ : ι => gaussianReal 0 1).prod ν) ∧
+      ∫ z, Real.exp (l * (∑ i, w z.2 i * z.1 i) ^ 2)
+        ∂((Measure.pi fun _ : ι => gaussianReal 0 1).prod ν) ≤ 2 := by
+  set F : (ι → ℝ) × β → ℝ := fun z => Real.exp (l * (∑ i, w z.2 i * z.1 i) ^ 2)
+  have hFm : Measurable F :=
+    (((Finset.measurable_sum _ fun i _ => ((hw i).comp measurable_snd).mul
+      ((measurable_pi_apply i).comp measurable_fst)).pow_const 2).const_mul _).exp
+  have hFq (b : β) := integral_exp_mul_sq_sum_pi_gaussianReal_le_two (w b) (hlw b)
+  have hFi : Integrable F ((Measure.pi fun _ : ι => gaussianReal 0 1).prod ν) := by
+    refine (integrable_prod_iff' hFm.aestronglyMeasurable).2
+      ⟨ae_of_all _ fun b => (hFq b).1, ?_⟩
+    refine Integrable.of_bound
+      (hFm.norm.stronglyMeasurable.integral_prod_left'.aestronglyMeasurable) 2
+      (ae_of_all _ fun b => ?_)
+    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+    refine (integral_congr_ae (ae_of_all _ fun z => ?_)).trans_le (hFq b).2
+    exact Real.norm_of_nonneg (Real.exp_pos _).le
+  refine ⟨hFi, ?_⟩
+  rw [integral_prod_symm _ hFi]
+  refine (integral_mono hFi.integral_prod_right (integrable_const 2) fun b =>
+    (hFq b).2).trans_eq ?_
+  rw [integral_const, probReal_univ, one_smul]
+
+/-- The exponential moment of `t ‖x‖²` for i.i.d. standard Gaussians: for `0 ≤ t ≤ 1/4` it is
+finite and at most `exp (2 t n)`, `n` the number of coordinates. -/
+theorem integrable_exp_mul_sum_sq_pi_gaussianReal_and_le {ι : Type*} [Fintype ι] {t : ℝ}
+    (ht0 : 0 ≤ t) (ht : t ≤ 1 / 4) :
+    Integrable (fun x : ι → ℝ => Real.exp (t * ∑ i, x i ^ 2))
+        (Measure.pi fun _ : ι => gaussianReal 0 1) ∧
+      ∫ x, Real.exp (t * ∑ i, x i ^ 2) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤
+        Real.exp (2 * t * Fintype.card ι) := by
+  have ht2 : t < 1 / 2 := by linarith
+  have e : ∀ x : ι → ℝ, Real.exp (t * ∑ i, x i ^ 2) = ∏ i, Real.exp (t * x i ^ 2) :=
+    fun x => by rw [Finset.mul_sum, Real.exp_sum]
+  simp_rw [e]
+  refine ⟨Integrable.fintype_prod (f := fun _ : ι => fun y : ℝ => Real.exp (t * y ^ 2))
+    fun _ => integrable_exp_mul_sq_gaussianReal ht2, ?_⟩
+  rw [integral_fintype_prod_eq_prod (fun _ : ι => fun y : ℝ => Real.exp (t * y ^ 2)),
+    integral_exp_mul_sq_gaussianReal ht2, Finset.prod_const, Finset.card_univ]
+  have h1 : (Real.sqrt (1 - 2 * t))⁻¹ ≤ Real.exp (2 * t) := by
+    have hpos : 0 < 1 - 2 * t := by linarith
+    have hlow : Real.exp (-(4 * t)) ≤ 1 - 2 * t := by
+      have h2 : Real.exp (-(4 * t)) ≤ (1 + 4 * t)⁻¹ := by
+        rw [Real.exp_neg]
+        exact inv_anti₀ (by linarith) (by linarith [Real.add_one_le_exp (4 * t)])
+      refine h2.trans ?_
+      rw [inv_le_iff_one_le_mul₀ (by linarith)]
+      nlinarith
+    have h3 : Real.exp (-(2 * t)) ≤ Real.sqrt (1 - 2 * t) := by
+      refine Real.le_sqrt_of_sq_le (le_trans (le_of_eq ?_) hlow)
+      rw [← Real.exp_nat_mul]
+      congr 1
+      push_cast
+      ring
+    have := inv_anti₀ (Real.exp_pos _) h3
+    rwa [Real.exp_neg, inv_inv] at this
+  refine (pow_le_pow_left₀ (inv_nonneg.2 (Real.sqrt_nonneg _)) h1 _).trans_eq ?_
+  rw [← Real.exp_nat_mul]
+  congr 1
+  ring
 
 end ProbabilityTheory

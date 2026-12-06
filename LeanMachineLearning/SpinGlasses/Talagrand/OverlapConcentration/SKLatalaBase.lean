@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationReplica
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKLatalaCompensated
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TwoPointHoeffding

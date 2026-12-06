@@ -105,7 +105,8 @@ theorem sk_hanen_pairing_derivative_of_old_pairs (N m n : ℕ) (β q h : ℝ)
       oldMean (fun ρ => ∑ i ∈ s, G i ρ) = ∑ i ∈ s, oldMean (G i) := by
     simpa only [one_mul] using integral_gibbs_finset_sum
       (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-      (skCavityOldEnergy N β h) (by intro a; simp only [skCavityOldEnergy_def]; fun_prop)
+      (skCavityOldEnergy N β h)
+      (fun a => (by simp only [skCavityOldEnergy_def]; fun_prop : Measurable _).aemeasurable)
       s (fun _ => 1) G
   let Z := ∫ z : ℝ, (∫ ε : Fin n → ℤˣ, fhat ε
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted

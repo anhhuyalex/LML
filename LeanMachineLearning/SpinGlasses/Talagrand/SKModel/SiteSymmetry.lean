@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKSpinDecorrelation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDecorrelation
 
 /-!
 # Symmetry between the sites of the Sherrington-Kirkpatrick model
@@ -22,6 +24,11 @@ invariance of the field term, this is the symmetry between sites used in Proposi
 * `SpinGlasses.sum_pairs_pairPerm`: the pair sum `∑_{i<j} gᵢⱼ sπ(i) sπ(j)` is the pair sum of
   the relabelled couplings.
 * `SpinGlasses.measurePreserving_pairPerm`: relabelling the couplings preserves the Gaussian law.
+* `SpinGlasses.sk_gibbsWeight_siteSymmetric`: the SK Gibbs weights form a site-symmetric random
+  state.
+* `SpinGlasses.sk_replica_site_perm`: the disorder average of an observable of `R` replicas is
+  unchanged when the sites of all replicas are relabelled by a common permutation.
+* `SpinGlasses.sk_covariance_pow_site_perm`: the same for powers of a Gibbs covariance.
 
 ## References
 
@@ -73,16 +80,6 @@ theorem sum_pairs_pairPerm (π : Equiv.Perm (Fin N)) (g : FinPairs N → ℝ) (s
           simp only [Equiv.symm_apply_apply, mul_assoc, hp]
     _ = _ := Equiv.sum_comp (pairPerm π) fun q => g ((pairPerm π).symm q) * s q.1.1 * s q.1.2
 
-/-- **Relabelling the Gaussian couplings preserves their law.** -/
-theorem measurePreserving_comp_pairPerm (μ : Measure ℝ) [SigmaFinite μ]
-    (π : Equiv.Perm (Fin N)) :
-    MeasurePreserving (fun g : FinPairs N → ℝ => g ∘ (pairPerm π).symm)
-      (Measure.pi fun _ : FinPairs N => μ) (Measure.pi fun _ : FinPairs N => μ) := by
-  have h := measurePreserving_piCongrLeft (fun _ : FinPairs N => μ) (pairPerm π)
-  convert h using 1
-  ext g a
-  simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
-
 /-- **The symmetric coupling field.**  The symmetric extension of the couplings
 `g : FinPairs N → ℝ`: `g_{ij}` for `i < j`, `g_{ji}` for `j < i`, and `0` on the diagonal. -/
 def skSymmCoupling (g : FinPairs N → ℝ) (i j : Fin N) : ℝ :=
@@ -120,6 +117,22 @@ theorem skSymmCoupling_comp_pairPerm (π : Equiv.Perm (Fin N)) (g : FinPairs N �
     · simp only [h, ↓reduceDIte]
       simp [pairPerm, min_eq_right h.le, max_eq_left h.le]
 
+/-- **Relabelling the couplings relabels the configurations.**  For the SK energy `E` (pair
+couplings `g`, external field `h`), the energy of `τ` under the relabelled couplings
+`g ∘ (pairPerm π).symm` is the energy of `τ ∘ π` under `g`. -/
+theorem sk_energy_comp_pairPerm (β h : ℝ) (π : Equiv.Perm (Fin N))
+    (E : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ)
+    (hE : ∀ g a, E g a = (Real.sqrt N)⁻¹ * β *
+      (∑ p : FinPairs N, g p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
+        h * ∑ i, ((a i : ℤ) : ℝ))
+    (g : FinPairs N → ℝ) (τ : Fin N → ℤˣ) : E (g ∘ (pairPerm π).symm) τ = E g (τ ∘ π) := by
+  rw [hE, hE]
+  have h1 := sum_pairs_pairPerm π g (fun i => ((τ i : ℤ) : ℝ))
+  have h2 : ∑ i, ((τ (π i) : ℤ) : ℝ) = ∑ i, ((τ i : ℤ) : ℝ) :=
+    Equiv.sum_comp π fun i => ((τ i : ℤ) : ℝ)
+  simp only [Function.comp_apply]
+  rw [h2, ← h1]
+
 /-- **Relabelling the couplings relabels the Gibbs weights.**  With the SK energy `E` (pair
 couplings `g`, external field `h`), the Gibbs weight of `σ` under the relabelled couplings
 `g ∘ (pairPerm π).symm` is the weight of `σ ∘ π` under `g`: `G_{g ∘ (pairPerm π).symm}(σ) =
@@ -134,13 +147,8 @@ theorem gibbsWeight_comp_pairPerm (β h : ℝ) (π : Equiv.Perm (Fin N))
       Real.exp (E g (Equiv.arrowCongr π.symm (Equiv.refl _) σ)) / ∑ b, Real.exp (E g b) := by
   have hact : ∀ τ : Fin N → ℤˣ, Equiv.arrowCongr π.symm (Equiv.refl (ℤˣ)) τ = τ ∘ π := fun τ => by
     ext i; simp
-  have hEc : ∀ τ : Fin N → ℤˣ, E (g ∘ (pairPerm π).symm) τ = E g (τ ∘ π) := fun τ => by
-    rw [hE, hE]
-    have h1 := sum_pairs_pairPerm π g (fun i => ((τ i : ℤ) : ℝ))
-    have h2 : ∑ i, ((τ (π i) : ℤ) : ℝ) = ∑ i, ((τ i : ℤ) : ℝ) :=
-      Equiv.sum_comp π fun i => ((τ i : ℤ) : ℝ)
-    simp only [Function.comp_apply]
-    rw [h2, ← h1]
+  have hEc : ∀ τ : Fin N → ℤˣ, E (g ∘ (pairPerm π).symm) τ = E g (τ ∘ π) :=
+    sk_energy_comp_pairPerm β h π E hE g
   exact gibbsWeight_comp_equiv (E g) (E (g ∘ (pairPerm π).symm))
     (Equiv.arrowCongr π.symm (Equiv.refl ℤˣ)) (fun τ => by rw [hEc, hact]) σ
 
@@ -158,7 +166,80 @@ theorem exists_measurePreserving_sk_gibbsWeight (β h : ℝ) (π : Equiv.Perm (F
         (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ∧
       ∀ g σ, Real.exp (E (φ g) σ) / ∑ b, Real.exp (E (φ g) b) =
         Real.exp (E g (Equiv.arrowCongr π.symm (Equiv.refl _) σ)) / ∑ b, Real.exp (E g b) :=
-  ⟨fun g => g ∘ (pairPerm π).symm, measurePreserving_comp_pairPerm (gaussianReal 0 1) π,
+  ⟨fun g => g ∘ (pairPerm π).symm,
+    measurePreserving_comp_equiv_symm (gaussianReal 0 1) (pairPerm π),
     gibbsWeight_comp_pairPerm β h π E hE⟩
+
+/-- **The SK Gibbs weights as a site-symmetric random state.**  For an energy `E g a` of the SK
+form, the Gibbs weights `exp (E g σ) / ∑_b exp (E g b)` are nonnegative, sum to one, depend
+measurably on the couplings `g`, and their law is invariant under every relabelling of the sites:
+exactly the hypotheses of `integral_sq_prod_sub_prod_le_finset` for the observables
+`ξᵢ(σ) = σᵢ`. -/
+theorem sk_gibbsWeight_siteSymmetric {N : ℕ} (β h : ℝ) (E : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ)
+    (hE : ∀ g a, E g a = (Real.sqrt N)⁻¹ * β *
+      (∑ p : FinPairs N, g p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
+        h * ∑ i, ((a i : ℤ) : ℝ)) :
+    (∀ g σ, 0 ≤ Real.exp (E g σ) / ∑ b, Real.exp (E g b)) ∧
+      (∀ g, ∑ σ, Real.exp (E g σ) / ∑ b, Real.exp (E g b) = 1) ∧
+      (∀ σ, Measurable fun g => Real.exp (E g σ) / ∑ b, Real.exp (E g b)) ∧
+      ∀ π : Equiv.Perm (Fin N), ∃ φ : (FinPairs N → ℝ) → (FinPairs N → ℝ),
+        MeasurePreserving φ (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
+          (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ∧
+        ∀ g σ, Real.exp (E (φ g) σ) / ∑ b, Real.exp (E (φ g) b) =
+          Real.exp (E g (Equiv.arrowCongr π.symm (Equiv.refl ℤˣ) σ)) / ∑ b, Real.exp (E g b) := by
+  have hEm : ∀ a, Measurable fun g => E g a := fun a => by
+    simp only [hE]; fun_prop
+  obtain ⟨hw0, hw1, hwm⟩ := gibbsWeight_nonneg_sum_measurable hEm
+  exact ⟨hw0, hw1, hwm, fun π => exists_measurePreserving_sk_gibbsWeight β h π E hE⟩
+
+/-- **Site symmetry of an `R`-replica SK average.** Relabelling the sites of all replicas by a
+permutation does not change the disorder average of an observable of the replicas. -/
+theorem sk_replica_site_perm (N : ℕ) (β h : ℝ) {R : Type*} [Fintype R]
+    (pm : Equiv.Perm (Fin (N + 1))) (Θ : (R → Fin (N + 1) → ℤˣ) → ℝ) :
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    ∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, Θ (fun r i => σ r (pm i))
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
+      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) =
+    ∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, Θ σ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
+      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
+  intro Esk
+  have hE (g : FinPairs (N + 1) → ℝ) (x : Fin (N + 1) → ℤˣ) :
+      Esk g (Equiv.arrowCongr pm (Equiv.refl ℤˣ) x) =
+        Esk (MeasurableEquiv.arrowCongr' (pairPerm pm.symm) (MeasurableEquiv.refl ℝ) g) x :=
+    (sk_energy_comp_pairPerm β h pm.symm Esk (fun g a => by simp [Esk]) g x).symm
+  exact integral_integral_pi_count_tilted_comp_equiv _
+    (measurePreserving_arrowCongr' (fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+      (fun _ => gaussianReal 0 1) (pairPerm pm.symm) (MeasurableEquiv.refl ℝ)
+      fun _ => MeasurePreserving.id _) _ Esk hE Θ
+
+/-- Disorder-averaged powers of a Gibbs covariance are invariant under a common
+permutation of the two sites, for every nonnegative integer power. -/
+theorem sk_covariance_pow_site_perm (N k : ℕ) (β h : ℝ) (pm : Equiv.Perm (Fin (N + 1)))
+    (i j : Fin (N + 1)) :
+    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := fun g σ =>
+      (Real.sqrt (N + 1))⁻¹ * β *
+        (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
+        h * ∑ i, (σ i : ℝ)
+    ∫ g : FinPairs (N + 1) → ℝ,
+      ((∫ σ : Fin (N + 1) → ℤˣ, (σ (pm i) : ℝ) * (σ (pm j) : ℝ)
+          ∂(Measure.count.tilted (E g))) -
+        (∫ σ : Fin (N + 1) → ℤˣ, (σ (pm i) : ℝ) ∂(Measure.count.tilted (E g))) *
+          (∫ σ : Fin (N + 1) → ℤˣ, (σ (pm j) : ℝ) ∂(Measure.count.tilted (E g)))) ^ k
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) =
+    ∫ g : FinPairs (N + 1) → ℝ,
+      ((∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) * (σ j : ℝ) ∂(Measure.count.tilted (E g))) -
+        (∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) *
+          (∫ σ : Fin (N + 1) → ℤˣ, (σ j : ℝ) ∂(Measure.count.tilted (E g)))) ^ k
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
+  intro E
+  simp_rw [cov_pow_eq_two_inv_pow_mul_integral]
+  simp_rw [integral_const_mul]
+  congr 1
+  let Θ : (Fin (2 * k) → Fin (N + 1) → ℤˣ) → ℝ := fun ρ =>
+    ∏ w : Fin k,
+      ((ρ ⟨2 * w.val, by omega⟩ i : ℝ) - (ρ ⟨2 * w.val + 1, by omega⟩ i : ℝ)) *
+      ((ρ ⟨2 * w.val, by omega⟩ j : ℝ) - (ρ ⟨2 * w.val + 1, by omega⟩ j : ℝ))
+  exact sk_replica_site_perm N β h pm Θ
 
 end SpinGlasses

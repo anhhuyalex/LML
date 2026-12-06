@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderLinear
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisAlgebra
 
@@ -133,10 +133,11 @@ theorem sk_cavity_rect_lincomb_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β�
           fun i : Fin N => (σ y i.castSucc : ℝ)) - q)) := by
     dsimp only [J, ν₂, ν]
     apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_option_option_count_tilted_marginal (R := Fin n) (E g)
+    exact integral_pi_comp_injective _ ((Option.some_injective _).comp (Option.some_injective _))
       (fun σ : Fin n → Fin (N + 1) → ℤˣ => F (fun r i => σ r i.castSucc) *
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
           fun i : Fin N => (σ y i.castSucc : ℝ)) - q))
+      (measurable_of_finite _).aestronglyMeasurable
   have hback : J (some (some i₁)) (some (some j₁)) -
       J (some (some i₂)) (some (some j₁)) -
         (J (some (some i₁)) (some (some j₂)) -
@@ -316,12 +317,13 @@ theorem sk_cavity_sub_third_lincomb_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 
       J (some (some i)) (some (some r)) = J (some (some i)) (some none) := by
     dsimp only [J, ν₂]
     refine integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_count_tilted_replace_replica (e := fun l : Fin n => some (some l))
+    exact integral_pi_replace_replica _ (e := fun l : Fin n => some (some l))
       (fun l l' h => Option.some.inj (Option.some.inj h)) (x₀ := some none)
-      (fun l => by simp) hir (E g) (fun σ => F (fun l i => σ l i.castSucc)) hFu
+      (fun l => by simp) hir
+      (fun σ : Fin n → Fin (N + 1) → ℤˣ => F (fun l i => σ l i.castSucc)) hFu
       (fun x y => (N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (x i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (y i.castSucc : ℝ)) - q)
+          fun i : Fin N => (y i.castSucc : ℝ)) - q) (measurable_of_finite _).aestronglyMeasurable
   have hsplit := sk_at_deriv_coef_split
     (Finset.univ.filter fun l : Fin n => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ r) n
     (card_filter_ne_three h12 h1r h2r)

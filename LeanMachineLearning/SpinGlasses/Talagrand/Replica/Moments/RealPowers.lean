@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFQuotient
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
@@ -106,8 +107,8 @@ theorem tendsto_log_integral_rpow_skPartition_div (N : ℕ) (β h : ℝ) :
     (mem_interior_integrableExpSet_log_skPartition N β h)
 
 /-- **Talagrand, Eq. (1.410).** Rescaled by `1 / N`, the real-moment limit satisfies
-`(1 / (N * t)) * log 𝔼 Z_N^t → (1 / N) * 𝔼 log Z_N` as `t → 0+` for `0 < N`. -/
-theorem tendsto_inv_mul_log_integral_rpow_skPartition_div {N : ℕ} (_hN : 0 < N) (β h : ℝ) :
+`(1 / (N * t)) * log 𝔼 Z_N^t → (1 / N) * 𝔼 log Z_N` as `t → 0+`. -/
+theorem tendsto_inv_mul_log_integral_rpow_skPartition_div (N : ℕ) (β h : ℝ) :
     Tendsto (fun t => (1 / ((N : ℝ) * t)) * Real.log (∫ g : FinPairs N → ℝ,
         (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ)) ^ t
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)))
@@ -119,5 +120,41 @@ theorem tendsto_inv_mul_log_integral_rpow_skPartition_div {N : ℕ} (_hN : 0 < N
     mul_assoc, mul_left_comm, mul_comm]
     using (tendsto_log_integral_rpow_skPartition_div N β h).const_mul
       (1 / (N : ℝ))
+
+section Convexity
+
+/-! ### Convexity of the real-moment pressure of the SK model (Talagrand, Section 1.13)
+
+At fixed finite size `N`, the map `t ↦ N⁻¹ log 𝔼 Z_N^t` is convex on all of `ℝ`: it is the
+cumulant-generating function of `log Z_N`, which has exponential moments of every order
+(`integrable_exp_mul_log_skPartition`).  This is the convexity used in the book to pass from
+convergence of the functions `N⁻¹ log 𝔼 Z_N^t` to convergence of their derivatives at `t = 0`
+(see `tendsto_deriv_of_convexOn_tendsto`).
+-/
+
+open MeasureTheory ProbabilityTheory
+
+/-- **Convexity of the real-moment pressure at fixed `N`:** `t ↦ log 𝔼 Z_N^t` is convex on `ℝ`. -/
+theorem convexOn_log_integral_rpow_skPartition (N : ℕ) (β h : ℝ) :
+    ConvexOn ℝ Set.univ (fun t : ℝ => Real.log (∫ g : FinPairs N → ℝ,
+      (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ)) ^ t
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))) := by
+  have hZ : ∀ᵐ g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1),
+      0 < ∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ) :=
+    Filter.Eventually.of_forall (skPartition_pos N β h)
+  have huniv : integrableExpSet (fun g : FinPairs N → ℝ => Real.log (∑ σ : Fin N → ℤˣ,
+      Real.exp (skGibbsEnergy N β h g σ))) (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
+      Set.univ :=
+    Set.eq_univ_of_forall fun t => integrable_exp_mul_log_skPartition N β h t
+  simpa only [huniv] using convexOn_log_integral_rpow hZ
+
+/-- The rescaled real-moment pressure `t ↦ N⁻¹ log 𝔼 Z_N^t` is convex on `ℝ`. -/
+theorem convexOn_inv_mul_log_integral_rpow_skPartition (N : ℕ) (β h : ℝ) :
+    ConvexOn ℝ Set.univ (fun t : ℝ => (N : ℝ)⁻¹ * Real.log (∫ g : FinPairs N → ℝ,
+      (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ)) ^ t
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))) :=
+  (convexOn_log_integral_rpow_skPartition N β h).smul (inv_nonneg.2 (Nat.cast_nonneg N))
+
+end Convexity
 
 end SpinGlasses

@@ -196,7 +196,7 @@ private theorem abs_integral_pi_shcherbinaTirozziCavity_overlap_mul_le
       ∂auxLaw[N, M, 0]) ≤ T := by simpa only [sq_abs] using hTbound
   have hU2 (w : AuxDis[N, M]) :
       MemLp (fun σ => |U σ|) 2 (Measure.pi fun _ : R => A w) :=
-    memLp_two_overlap_of_exp_sq_norm (G := A w) hC (hstate.2.1 w) a b
+    memLp_overlap_of_exp_sq_norm (G := A w) hC (hstate.2.1 w) a b 2
   have hbnd := abs_integral_integral_le_mul_sqrt_of_abs_le
     (P := auxLaw[N, M, 0]) (μ := fun w => Measure.pi fun _ : R => A w)
     (U := fun _ σ => |U σ|) (F := fun w σ => U σ * V (fresh w) σ)

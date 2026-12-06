@@ -618,11 +618,24 @@ theorem abs_prod_le_exp_sum (s : Finset κ') (y : κ' → ℝ) :
 
 variable [DecidableEq κ']
 
+/-- The partial derivatives of a product of one-variable functions `y ↦ ∏ i, ϕ i (y i)`:
+`∂_l = ϕ_l'(y_l) ∏_{i ≠ l} ϕ_i(y_i)`. -/
+theorem fderiv_prod_comp_apply_pi_single {ϕ : κ' → ℝ → ℝ} {y : κ' → ℝ}
+    (hϕ : ∀ i, DifferentiableAt ℝ (ϕ i) (y i)) (l : κ') :
+    fderiv ℝ (fun y : κ' → ℝ => ∏ i, ϕ i (y i)) y (Pi.single l 1) =
+      deriv (ϕ l) (y l) * ∏ i ∈ Finset.univ.erase l, ϕ i (y i) := by
+  have hterm (i : κ') : HasFDerivAt (fun x : κ' → ℝ => ϕ i (x i))
+      (deriv (ϕ i) (y i) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ' => ℝ) i) y :=
+    (hϕ i).hasDerivAt.comp_hasFDerivAt y
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ' => ℝ) i).hasFDerivAt
+  rw [(HasFDerivAt.finsetProd fun i _ => hterm i).fderiv]
+  simp [Pi.single_apply, mul_comm]
+
 /-- The partial derivatives of the monomial `y ↦ ∏ i, y i` are the erased products. -/
 theorem fderiv_prod_apply_pi_single (y : κ' → ℝ) (l : κ') :
     fderiv ℝ (fun y : κ' → ℝ => ∏ i, y i) y (Pi.single l 1) = ∏ i ∈ Finset.univ.erase l, y i := by
-  rw [fderiv_finsetProd (fun i _ => differentiableAt_apply i y)]
-  simp [(hasFDerivAt_apply _ y).fderiv, Pi.single_apply]
+  simpa using fderiv_prod_comp_apply_pi_single (ϕ := fun _ => id) (y := y)
+    (fun _ => differentiableAt_id) l
 
 /-- **Multilinear Stein identity.**  For a centered Gaussian family `W ⊕ Y`,
 `𝔼[W ∏ᵢ Yᵢ] = ∑ⱼ 𝔼[W Yⱼ] 𝔼[∏_{i ≠ j} Yᵢ]`.  This is
@@ -742,6 +755,22 @@ theorem HasGaussianLaw.mul {Ω κ : Type*} {mΩ : MeasurableSpace Ω}
     (hX : HasGaussianLaw (fun ω k => X k ω) P) (c : κ → ℝ) :
     HasGaussianLaw (fun ω k => c k * X k ω) P :=
   hX.reindex_mul id c
+
+/-- Linear combinations of the coordinates of a jointly Gaussian pair `(X, Y)` are again jointly
+Gaussian: `(p X + q Y, r X + s Y)` is a Gaussian field on `α ⊕ α`. -/
+theorem hasGaussianLaw_sumElim_lincomb {α Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    {X Y : α → Ω → ℝ} [Finite α]
+    (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P) (p q r s : ℝ) :
+    HasGaussianLaw (fun ω c => Sum.elim (fun a ω => p * X a ω + q * Y a ω)
+      (fun a ω => r * X a ω + s * Y a ω) c ω) P := by
+  have := Fintype.ofFinite α
+  let L : (α ⊕ α → ℝ) →L[ℝ] (α ⊕ α → ℝ) := ContinuousLinearMap.pi
+    (Sum.elim (fun a => p • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α ⊕ α => ℝ)
+        (Sum.inl a) + q • ContinuousLinearMap.proj (Sum.inr a))
+      (fun a => r • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α ⊕ α => ℝ) (Sum.inl a) +
+        s • ContinuousLinearMap.proj (Sum.inr a)))
+  convert hXY.map_fun L using 1
+  ext ω (a | a) <;> simp [L]
 
 /-- A linear combination `cos s · X + sin s · Y` of two jointly Gaussian blocks has Gaussian law. -/
 theorem HasGaussianLaw.cos_sin_combination {Ω κ : Type*} {mΩ : MeasurableSpace Ω}

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 
 /-!
 # Gaussian integration by parts for the Gibbs measure
@@ -212,14 +213,6 @@ theorem sum_sum_mul_integral_eq [Fintype α] [DecidableEq α] [Fintype R]
             Fintype.card R * w b) * if σ r₀ = a then Φ σ else 0)) := Finset.sum_comm
     _ = _ := Finset.sum_congr rfl fun σ _ => hT σ
 
-/-- A replica average is bounded by any bound on the observable. -/
-theorem abs_integral_pi_count_tilted_le [Finite α] [Nonempty α] [Fintype R] (f : α → ℝ)
-    {Ψ : (R → α) → ℝ} {C : ℝ}
-    (hΨ : ∀ σ, |Ψ σ| ≤ C) : |∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted f)| ≤ C := by
-  have h := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : R => Measure.count.tilted f)
-    (f := Ψ) (C := C) (ae_of_all _ hΨ)
-  simpa using h
-
 /-- A replica average of `Φ χ(σ^{j₀})` with `Φ` bounded by `M` is at most `M ⟨|χ|⟩`. -/
 theorem abs_integral_pi_count_tilted_mul_eval_le [Finite α] [Nonempty α] [Fintype R]
     (f χ : α → ℝ) (j₀ : R) {Φ : (R → α) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
@@ -365,21 +358,6 @@ theorem integral_gibbs_replica_average_gaussian [Finite α] [Nonempty α] [Finty
   simp only [hF, fderiv_integral_pi_count_tilted_add]
   exact sum_sum_mul_integral_eq (fun a => y a ω + h a) C Φ r₀
 
-/-- **The extra replica of Eq. (1.29).**  Integrating a function of `n + 1` replicas that depends
-on the last one only through a deterministic function is the same as integrating the `n`-replica
-function against the Gibbs average of the last one. -/
-theorem integral_pi_option_count_tilted [Finite α] [Fintype R] (f : α → ℝ)
-    (g : (R → α) → α → ℝ) :
-    ∫ τ, g (fun r => τ (some r)) (τ none) ∂(Measure.pi fun _ : Option R => Measure.count.tilted f) =
-      ∫ σ, ∫ a, g σ a ∂(Measure.count.tilted f)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted f) := by
-  have := Fintype.ofFinite α
-  have hmp := Measure.pi_map_piOptionEquivProd (β := fun _ : Option R => α)
-    (fun _ : Option R => Measure.count.tilted f)
-  rw [← hmp, integral_map (MeasurableEquiv.measurable _).aemeasurable
-    (measurable_of_finite _).aestronglyMeasurable, integral_prod _ Integrable.of_finite]
-  rfl
-
 /-- **Replica covariance formula with the extra replica (Panchenko Eq. (1.29)).**
 `𝔼⟨Φ x(σ^{r₀})⟩ = 𝔼⟨Φ (∑ᵣ C(σ^{r₀}, σʳ) - n C(σ^{r₀}, σ^{n+1}))⟩`, where the right-hand side is a
 Gibbs average over `n + 1` replicas indexed by `Option R`, the new replica being `none`. -/
@@ -398,7 +376,7 @@ theorem integral_gibbs_replica_average_gaussian_option [Finite α] [Nonempty α]
   rw [integral_gibbs_replica_average_gaussian x y hxy hx hy C hC h r₀ Φ]
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   symm
-  refine (integral_pi_option_count_tilted (fun a => y a ω + h a) (fun σ a => Φ σ *
+  refine (integral_pi_option (Measure.count.tilted (fun a => y a ω + h a)) (fun σ a => Φ σ *
     (∑ r, C (σ r₀) (σ r) - Fintype.card R * C (σ r₀) a))).trans ?_
   refine integral_congr_ae (ae_of_all _ fun σ => ?_)
   simp only

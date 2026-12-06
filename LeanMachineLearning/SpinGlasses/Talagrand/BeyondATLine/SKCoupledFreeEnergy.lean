@@ -331,7 +331,7 @@ theorem skCoupledFreeEnergy_gt (M : ℕ) (hM : 0 < M) (β h lam x δ' : ℝ) (h�
       (∑ y, Real.exp (a y ⬝ᵥ g + d y)) → lam * M * x + |lam| * M * δ' + Real.log (e / 2) ≤
       Real.log (skCoupledPartition M β h lam g) - Real.log (skCoupledPartition M β h 0 g) :=
     fun g hg => by
-    have h1 := log_sum_exp_add_mul_sub_ge (fun y => a y ⬝ᵥ g + d y) b lam
+    have h1 := log_sum_exp_add_sub_ge (fun y => a y ⬝ᵥ g + d y) (fun y => lam * b y)
       (lam * M * x + |lam| * M * δ') T hTne (fun y hy => by rw [hb y]; exact hT y hy)
     have h2 : Real.log (e / 2) ≤ Real.log ((∑ y ∈ T, Real.exp (a y ⬝ᵥ g + d y)) /
         (∑ y, Real.exp (a y ⬝ᵥ g + d y))) := Real.log_le_log (by positivity) hg
@@ -341,8 +341,8 @@ theorem skCoupledFreeEnergy_gt (M : ℕ) (hM : 0 < M) (β h lam x δ' : ℝ) (h�
   have key := lt_integral_sub_of_tail (P := P)
     (A := fun g => Real.log (skCoupledPartition M β h lam g))
     (B := fun g => Real.log (skCoupledPartition M β h 0 g))
-    (measurable_gibbs_mass (fun g y => a y ⬝ᵥ g + d y) (fun y => by fun_prop) T)
-    (gibbs_mass_mem_Icc (fun g y => a y ⬝ᵥ g + d y) T) he0.le hmass' hAB hcA hcB hc
+    (measurable_gibbs_mass (fun g y => a y ⬝ᵥ g + d y) (fun y => by fun_prop) T).aemeasurable
+    (fun g => sum_exp_div_sum_exp_mem_Icc (fun y => a y ⬝ᵥ g + d y) T) he0.le hmass' hAB hcA hcB hc
   have hlog : -(|lam| * δ' / 8) * M ≤ Real.log (e / 2) := by
     rw [he2]
     calc -(|lam| * δ' / 8) * M = Real.log (Real.exp (-(|lam| * δ' / 8) * M)) :=

@@ -59,7 +59,7 @@ theorem sk_free_energy_sub_rs_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
     rw [hAexp s]
     exact sk_path_expected_sq_overlap_le hN β h q hfix hβ hs
   have hlow := ge_endpoint_of_trig_square_deriv φ A β q _ hderiv hB
-  have hup := le_endpoint_of_trig_square_deriv φ A β q hderiv hAnn
+  have hup := le_endpoint_of_trig_square_deriv φ A β q hderiv fun s _ => hAnn s
   rw [← h0] at *
   rw [abs_le]
   constructor <;> linarith

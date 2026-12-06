@@ -6,9 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBP
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 public import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -27,81 +30,6 @@ namespace SpinGlasses
 
 variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
 
-/-- Reindexing the configuration space along an equivalence transports an `R`-replica Gibbs
-average. -/
-theorem integral_pi_count_tilted_equiv {β γ R : Type*} [Finite β] [Finite γ] [Fintype R]
-    [MeasurableSpace β] [MeasurableSingletonClass β] [MeasurableSpace γ]
-    [MeasurableSingletonClass γ] (e : β ≃ γ) (f : γ → ℝ) (Ψ : (R → γ) → ℝ) :
-    ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted f) =
-      ∫ σ : R → β, Ψ (fun r => e (σ r))
-        ∂(Measure.pi fun _ : R => Measure.count.tilted fun b => f (e b)) := by
-  classical
-  have := Fintype.ofFinite β
-  have := Fintype.ofFinite γ
-  rw [integral_pi_count_tilted, integral_pi_count_tilted]
-  have hZ : (∑ b : β, Real.exp (f (e b))) = ∑ c : γ, Real.exp (f c) :=
-    e.sum_comp fun c => Real.exp (f c)
-  simp_rw [hZ]
-  exact ((Equiv.piCongrRight fun _ : R => e).sum_comp fun σ : R → γ =>
-    (∏ r, Real.exp (f (σ r)) / ∑ c : γ, Real.exp (f c)) * Ψ σ).symm
-
-/-- **Replica relabelling.** An `R`-replica Gibbs average is invariant under an equivalence of the
-replica index type. -/
-theorem integral_pi_count_tilted_reindex {R R' : Type*} [Finite α] [Fintype R] [Fintype R']
-    (e : R ≃ R') (f : α → ℝ) (G : (R → α) → ℝ) :
-    ∫ τ, G τ ∂(Measure.pi fun _ : R => Measure.count.tilted f) =
-      ∫ σ : R' → α, G (fun r => σ (e r)) ∂(Measure.pi fun _ : R' => Measure.count.tilted f) := by
-  classical
-  have := Fintype.ofFinite α
-  rw [integral_pi_count_tilted, integral_pi_count_tilted]
-  refine ((Equiv.arrowCongr e.symm (Equiv.refl α)).sum_comp fun τ : R → α =>
-    (∏ r, Real.exp (f (τ r)) / ∑ b, Real.exp (f b)) * G τ).symm.trans
-    (Finset.sum_congr rfl fun σ _ => ?_)
-  congr 1
-  exact Equiv.prod_comp e (fun r' => Real.exp (f (σ r')) / ∑ b, Real.exp (f b))
-
-/-- **Marginal along an injection of the replicas.** An observable of the replicas `ρ r`
-(`ρ : R → R'` injective) has the same average under `R'` independent replicas as under `R`. -/
-theorem integral_pi_count_tilted_comp_injective {R R' : Type*} [Finite α] [Nonempty α]
-    [Fintype R] [Fintype R'] {ρ : R → R'} (hρ : Function.Injective ρ) (f : α → ℝ)
-    (G : (R → α) → ℝ) :
-    ∫ τ : R' → α, G (fun r => τ (ρ r)) ∂(Measure.pi fun _ : R' => Measure.count.tilted f) =
-      ∫ σ : R → α, G σ ∂(Measure.pi fun _ : R => Measure.count.tilted f) :=
-  integral_pi_comp_injective (Measure.count.tilted f) hρ G
-    Integrable.of_finite.aestronglyMeasurable
-
-/-- A product of functions of the first `m` and last `n` coordinates factorizes under
-a finite product measure. Normalization of the coordinate measure is not required. -/
-theorem integral_pi_fin_add_mul {X : Type*} [MeasurableSpace X] [Finite X]
-    [MeasurableSingletonClass X] (μ : Measure X) [IsFiniteMeasure μ] (m n : ℕ)
-    (F : (Fin m → X) → ℝ) (G : (Fin n → X) → ℝ) :
-    ∫ σ : Fin (m + n) → X, F (fun i => σ (Fin.castAdd n i)) * G (fun j => σ (Fin.natAdd m j))
-        ∂(Measure.pi fun _ : Fin (m + n) => μ) =
-      (∫ a : Fin m → X, F a ∂(Measure.pi fun _ : Fin m => μ)) *
-        ∫ b : Fin n → X, G b ∂(Measure.pi fun _ : Fin n => μ) := by
-  let e : Fin m ⊕ Fin n ≃ Fin (m + n) := finSumFinEquiv
-  have h1 := measurePreserving_piCongrLeft (fun _ : Fin (m + n) => μ) e
-  have hH : ∀ x : Fin m ⊕ Fin n → X,
-      F (fun i => (MeasurableEquiv.piCongrLeft (fun _ => X) e x) (Fin.castAdd n i)) *
-        G (fun j => (MeasurableEquiv.piCongrLeft (fun _ => X) e x) (Fin.natAdd m j)) =
-      F (fun i => x (Sum.inl i)) * G (fun j => x (Sum.inr j)) := fun x => by
-    have hl : ∀ i, (MeasurableEquiv.piCongrLeft (fun _ => X) e x) (Fin.castAdd n i) =
-        x (Sum.inl i) := fun i => by
-      have := Equiv.piCongrLeft_apply_apply (fun _ => X) e x (Sum.inl i)
-      rw [finSumFinEquiv_apply_left] at this
-      exact this
-    have hr : ∀ j, (MeasurableEquiv.piCongrLeft (fun _ => X) e x) (Fin.natAdd m j) =
-        x (Sum.inr j) := fun j => by
-      have := Equiv.piCongrLeft_apply_apply (fun _ => X) e x (Sum.inr j)
-      rw [finSumFinEquiv_apply_right] at this
-      exact this
-    simp only [hl, hr]
-  rw [← h1.integral_comp_of_aestronglyMeasurable
-    (g := fun σ : Fin (m + n) → X => F (fun i => σ (Fin.castAdd n i)) *
-      G (fun j => σ (Fin.natAdd m j))) Integrable.of_finite.aestronglyMeasurable]
-  simp only [hH]
-  exact integral_pi_sum_mul μ F G
-
 /-- **Two-replica marginal.** A function of two distinct replicas of an `R`-replica Gibbs average
 has the same average as under two independent replicas. -/
 theorem integral_pi_count_tilted_pair {R : Type*} [Finite α] [Nonempty α] [Fintype R]
@@ -110,24 +38,8 @@ theorem integral_pi_count_tilted_pair {R : Type*} [Finite α] [Nonempty α] [Fin
     ∫ τ : R → α, H (τ a) (τ b) ∂(Measure.pi fun _ : R => Measure.count.tilted f) =
       ∫ σ : Fin 2 → α, H (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted f) := by
   have hρ : Function.Injective (![a, b] : Fin 2 → R) := Matrix.injective_pair_iff_ne.2 hab
-  simpa using integral_pi_count_tilted_comp_injective hρ f
-    (fun σ : Fin 2 → α => H (σ 0) (σ 1))
-
-/-- **Moving one replica to a fresh one.** If `F` does not depend on the replica `k`, then the
-average of `F · K(σ_i, σ_k)` equals that of `F · K(σ_i, σ_{x₀})`, where `x₀` is a replica outside
-the range of the injection `e` and `i ≠ k`. -/
-theorem integral_pi_count_tilted_replace_replica {R R' : Type*} [Finite α] [Nonempty α]
-    [Finite R] [Fintype R'] [DecidableEq R] {e : R → R'} (he : Function.Injective e) {x₀ : R'}
-    (hx₀ : ∀ r, e r ≠ x₀) {i k : R} (hik : i ≠ k) (f : α → ℝ) (F : (R → α) → ℝ)
-    (hF : ∀ σ x, F (Function.update σ k x) = F σ) (K : α → α → ℝ) :
-    ∫ τ : R' → α, F (fun r => τ (e r)) * K (τ (e i)) (τ (e k))
-        ∂(Measure.pi fun _ : R' => Measure.count.tilted f) =
-      ∫ τ : R' → α, F (fun r => τ (e r)) * K (τ (e i)) (τ x₀)
-        ∂(Measure.pi fun _ : R' => Measure.count.tilted f) := by
-  have := Fintype.ofFinite R
-  exact integral_pi_replace_replica (Measure.count.tilted f) he hx₀ hik F hF K
-    Integrable.of_finite.aestronglyMeasurable
-
+  simpa using integral_pi_comp_injective _ hρ (fun σ : Fin 2 → α => H (σ 0) (σ 1))
+    (measurable_of_finite _).aestronglyMeasurable
 
 /-- **Two replicas and a covariance:** for the Gibbs measure of an energy `A`, the average over
 two independent replicas of `(σ¹_i - σ²_i)(σ¹_j - σ²_j)` is `2 (⟨σ_i σ_j⟩ - ⟨σ_i⟩⟨σ_j⟩)`. -/

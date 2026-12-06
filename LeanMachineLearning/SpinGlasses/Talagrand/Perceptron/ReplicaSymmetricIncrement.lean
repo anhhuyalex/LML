@@ -129,11 +129,11 @@ theorem perceptron_pressure_succ_sub_eq
   have hZM_int : Integrable (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
       Real.log (Z_M p.1)) (P_M.prod γ_row) := by
     simpa only [one_mul] using
-      integrable_log_sum_exp (μ := P_M.prod γ_row) (H := pEnergy) (β := 1) one_pos hE_i
+      integrable_log_sum_exp (μ := P_M.prod γ_row) (H := pEnergy) (β := 1) hE_i
   have hR_int : Integrable (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
       Real.log (R_inc p)) (P_M.prod γ_row) := by
     have hNew := integrable_log_sum_exp (μ := P_M.prod γ_row)
-      (H := fun p τ => pEnergy p τ + u (H p.2 τ)) (β := 1) one_pos
+      (H := fun p τ => pEnergy p τ + u (H p.2 τ)) (β := 1)
       (fun τ => (hE_i τ).add ((hH_i τ).comp_snd P_M))
     simp only [one_mul] at hNew
     exact (hNew.sub hZM_int).congr (ae_of_all _ fun p => by

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Median
-public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistanceSeparation
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Separation
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ConditionalProbability
 
@@ -25,7 +25,7 @@ set `Ct`, with `P {x | valVec v x ∈ Ct} = c > 0`. Then `G ∘ valVec v` has a 
 
 open Finset Metric MeasureTheory
 
-namespace SpinGlasses
+namespace ConvexDistance
 
 variable {J Ω : Type*} [Fintype J] [DecidableEq J] [Fintype Ω] [DecidableEq Ω]
   [MeasurableSpace Ω] [MeasurableSingletonClass Ω] (ν : J → Measure Ω)
@@ -185,4 +185,4 @@ theorem exists_median_measureReal_abs_sub_ge_le [Finite Ω] (hD : 0 < D)
 
 end Median
 
-end SpinGlasses
+end ConvexDistance

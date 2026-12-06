@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Units.Equiv
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Algebra.Ring.Int.Units
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # The Hopfield Hamiltonian and the change of signs
@@ -47,17 +48,13 @@ theorem hopfieldHamiltonian_def (β : ℝ) (h : ι → ℝ) (η : ι → κ → 
     hopfieldHamiltonian β h η σ = -(β / (2 * Fintype.card ι)) *
       ∑ k, (∑ i, ((η i k : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 - ∑ i, h i * ((σ i : ℤ) : ℝ) := rfl
 
-/-- A sign squares to one, as a real number. -/
-theorem intCast_units_mul_self (u : ℤˣ) : ((u : ℤ) : ℝ) * ((u : ℤ) : ℝ) = 1 := by
-  rcases Int.units_eq_one_or u with rfl | rfl <;> norm_num
-
 /-- The overlap `∑ i η i k σ i` of a spin configuration with a pattern is unchanged when the spins
 and the pattern are multiplied by the same signs `a i`. -/
 theorem sum_mul_spin_eq_of_pattern_flip (a : ι → ℤˣ) (η : ι → ℤˣ) (σ : ι → ℤˣ) :
     ∑ i, (((η i * a i : ℤˣ) : ℤ) : ℝ) * (((a i * σ i : ℤˣ) : ℤ) : ℝ) =
       ∑ i, ((η i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) := by
   refine Finset.sum_congr rfl fun i _ => ?_
-  have := intCast_units_mul_self (a i)
+  have := Int.cast_units_mul_self (R := ℝ) (a i)
   simp only [Units.val_mul, Int.cast_mul]
   linear_combination ((η i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) * this
 

@@ -85,7 +85,7 @@ theorem skCavityPathMean_comp_injective (N : ℕ) (β q h u : ℝ) {n R : ℕ}
   simp only [skCavityPathMean_eq]
   apply integral_congr_ae (ae_of_all _ fun _ => ?_)
   apply integral_congr_ae (ae_of_all _ fun _ => ?_)
-  exact integral_pi_count_tilted_comp_injective hι _ F
+  exact integral_pi_comp_injective _ hι F (measurable_of_finite _).aestronglyMeasurable
 
 /-- Domination passes through the cavity-path average. -/
 theorem abs_skCavityPathMean_le (N n : ℕ) (β q h u : ℝ)
@@ -126,15 +126,8 @@ theorem skCavityPathMean_const_mul (N n : ℕ) (β q h u c : ℝ)
 theorem skCavityPathMean_mono (N n : ℕ) (β q h u : ℝ)
     {f g : (Fin n → Fin (N + 1) → ℤˣ) → ℝ} (hfg : ∀ σ, f σ ≤ g σ) :
     skCavityPathMean N n β q h u f ≤ skCavityPathMean N n β q h u g := by
-  have h1 := abs_skCavityPathMean_le N n β q h u (G := fun σ => g σ - f σ)
-    (H := fun σ => g σ - f σ) fun σ => abs_of_nonneg (sub_nonneg.2 (hfg σ)) |>.le
-  have h2 : skCavityPathMean N n β q h u (fun σ => g σ - f σ) =
-      skCavityPathMean N n β q h u g - skCavityPathMean N n β q h u f := by
-    exact (skCavityPathMeanLM N n β q h u).map_sub g f
-  rw [h2] at h1
-  linarith [(abs_nonneg _).trans h1, le_abs_self (skCavityPathMean N n β q h u g -
-    skCavityPathMean N n β q h u f), abs_nonneg (skCavityPathMean N n β q h u g -
-    skCavityPathMean N n β q h u f)]
+  simp only [skCavityPathMean_eq]
+  exact integral_nested_gibbs_mono _ _ _ (measurable_skCavityPathEnergy N β q h u) hfg
 
 /-- Cauchy-Schwarz for the cavity-path average. -/
 theorem skCavityPathMean_mul_sq_le (N n : ℕ) (β q h u : ℝ)

@@ -193,170 +193,46 @@ theorem integral_last_spin_cavity_field_mul (N : ℕ) (M β : ℝ) (hM : 0 ≤ M
   rw [hab] at hmain
   simpa only [a, b, Finset.mul_sum, mul_assoc, mul_left_comm, mul_comm] using hmain
 
-private theorem oldPair_injective (N : ℕ) : Function.Injective (fun p : FinPairs N =>
-    (⟨(p.val.1.castSucc, p.val.2.castSucc),
-      Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ : FinPairs (N + 1))) := by
-  intro p q h
-  apply Subtype.ext
-  exact Prod.ext (Fin.castSucc_injective N (congrArg (fun x => x.val.1) h))
-    (Fin.castSucc_injective N (congrArg (fun x => x.val.2) h))
+section TruncatedOverlap
 
-private theorem lastPair_injective (N : ℕ) : Function.Injective (fun i : Fin N =>
-    (⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩ : FinPairs (N + 1))) := by
-  intro i j h
-  exact Fin.castSucc_injective N (congrArg (fun x => x.val.1) h)
+/-! ### Truncated overlaps for the SK cavity
 
-/-- Every pair of sites in `Fin (N+1)` is either an old pair or an edge to the last site.
-This is the combinatorial split used for the disorder coordinates. -/
-noncomputable def finPairsSuccEquiv (N : ℕ) : FinPairs N ⊕ Fin N ≃ FinPairs (N + 1) :=
-  Equiv.ofBijective (Sum.elim
-    (fun p : FinPairs N =>
-      (⟨(p.val.1.castSucc, p.val.2.castSucc),
-        Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ : FinPairs (N + 1)))
-    (fun i : Fin N =>
-      (⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩ : FinPairs (N + 1)))) (by
-    constructor
-    · intro x y h
-      cases x with
-      | inl p =>
-        cases y with
-        | inl q => exact congrArg Sum.inl (oldPair_injective N h)
-        | inr j =>
-          exfalso
-          have he := congrArg (fun p : FinPairs (N + 1) => p.val.2) h
-          exact (Fin.castSucc_ne_last _ he)
-      | inr i =>
-        cases y with
-        | inl q =>
-          exfalso
-          have he := congrArg (fun p : FinPairs (N + 1) => p.val.2) h.symm
-          exact (Fin.castSucc_ne_last _ he)
-        | inr j => exact congrArg Sum.inr (lastPair_injective N h)
-    · intro p
-      by_cases h : p.val.2 = Fin.last N
-      · have hp : p.val.1 ≠ Fin.last N := ne_of_lt (by simpa only [h] using p.property)
-        rcases Fin.exists_castSucc_eq.mpr hp with ⟨i, hi⟩
-        exact ⟨Sum.inr i, Subtype.ext (Prod.ext hi h.symm)⟩
-      · rcases Fin.exists_castSucc_eq.mpr h with ⟨j, hj⟩
-        have hiLast : p.val.1 ≠ Fin.last N := ne_of_lt (lt_of_lt_of_le p.property (Fin.le_last _))
-        rcases Fin.exists_castSucc_eq.mpr hiLast with ⟨i, hi⟩
-        have hij : i < j := by
-          apply Fin.castSucc_lt_castSucc_iff.mp
-          simpa only [hi, hj] using p.property
-        exact ⟨Sum.inl ⟨(i, j), hij⟩, Subtype.ext (Prod.ext hi hj)⟩)
+The overlap of an enlarged system splits exactly into the overlap of its first
+`N` coordinates (with the *same* `N+1` normalization) and the contribution of
+its last spin. This is Talagrand's equation (1.149).
+-/
 
-/-- The SK interaction sum splits into old interactions and the `N` new edges. -/
-theorem sum_finPairs_succ_cavity (N : ℕ) (g : FinPairs (N + 1) → ℝ)
-    (s : Fin (N + 1) → ℝ) :
-    (∑ p : FinPairs (N + 1), g p * s p.val.1 * s p.val.2) =
-      (∑ p : FinPairs N, g ⟨(p.val.1.castSucc, p.val.2.castSucc),
-          Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ * s p.val.1.castSucc *
-        s p.val.2.castSucc) +
-      s (Fin.last N) * ∑ i : Fin N,
-        g ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩ * s i.castSucc := by
-  rw [← (finPairsSuccEquiv N).sum_comp]
-  simp only [Fintype.sum_sum_type, finPairsSuccEquiv, Equiv.ofBijective_apply,
-    Sum.elim_inl, Sum.elim_inr]
-  rw [Finset.mul_sum]
-  apply congrArg₂ (· + ·) rfl
-  apply Finset.sum_congr rfl
-  intro i hi
+open Finset
+open scoped BigOperators
+
+/-- The full overlap is the truncated overlap plus the last-spin contribution.
+Both overlaps use the full system size `N+1` as their normalization. -/
+theorem sk_overlap_succ_eq_cavity (N : ℕ)
+    (σ τ : Fin (N + 1) → ℤˣ) :
+    ((N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin (N + 1) => (σ i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (τ i : ℝ))) =
+      (N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin N => (σ i.castSucc : ℝ)) ⬝ᵥ
+          fun i : Fin N => (τ i.castSucc : ℝ)) +
+      (N + 1 : ℝ)⁻¹ * (σ (Fin.last N) : ℝ) * (τ (Fin.last N) : ℝ) := by
+  simp only [dotProduct, Fin.sum_univ_castSucc]
   ring
 
-/-- The same decomposition in the Hamiltonian's Ising-spin notation. -/
-theorem sum_sk_pairs_succ_cavity (N : ℕ) (g : FinPairs (N + 1) → ℝ)
-    (σ : Fin (N + 1) → ℤˣ) :
-    (∑ p : FinPairs (N + 1),
-      g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) =
-      (∑ p : FinPairs N,
-        g ⟨(p.val.1.castSucc, p.val.2.castSucc),
-          Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ * (σ p.val.1.castSucc : ℝ) *
-          (σ p.val.2.castSucc : ℝ)) +
-        (σ (Fin.last N) : ℝ) *
-          ∑ i : Fin N, g ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩ *
-            (σ i.castSucc : ℝ) :=
-  sum_finPairs_succ_cavity N g fun i => (σ i : ℝ)
-
-/-- At the coupled endpoint the cavity interaction is exactly the full SK pair
-interaction. The old-pair part retains the `N+1` normalization, not the
-normalization of a separate `N`-spin SK system. -/
-theorem sk_cavity_energy_coupled_eq (N : ℕ) (β h : ℝ)
-    (g : FinPairs (N + 1) → ℝ) (σ : Fin (N + 1) → ℤˣ) :
-    (Real.sqrt (N + 1))⁻¹ * β *
-        (∑ p : FinPairs N,
-          g ⟨(p.val.1.castSucc, p.val.2.castSucc),
-            Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ * (σ p.val.1.castSucc : ℝ) *
-            (σ p.val.2.castSucc : ℝ)) +
-      (Real.sqrt (N + 1))⁻¹ * β * (σ (Fin.last N) : ℝ) *
-        (∑ i : Fin N, g ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩ *
-          (σ i.castSucc : ℝ)) +
-      h * ∑ i : Fin (N + 1), (σ i : ℝ) =
-    (Real.sqrt (N + 1))⁻¹ * β *
-        (∑ p : FinPairs (N + 1),
-          g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-      h * ∑ i : Fin (N + 1), (σ i : ℝ) := by
-  rw [sum_sk_pairs_succ_cavity]
+/-- The truncated self-overlap is `N/(N+1)`, not one. In the replica
+interpolation this common diagonal value cancels between the first `n`
+replicas and the extra replica. -/
+theorem sk_cavity_self_overlap (N : ℕ) (σ : Fin (N + 1) → ℤˣ) :
+    (N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin N => (σ i.castSucc : ℝ)) ⬝ᵥ
+        fun i : Fin N => (σ i.castSucc : ℝ)) =
+      (N : ℝ) / (N + 1 : ℝ) := by
+  simp only [dotProduct, ← sq]
+  simp_rw [show ∀ i : Fin N, (σ i.castSucc : ℝ) ^ 2 = 1 from
+    fun i => by simpa using units_cast_sq (R := ℝ) (σ i.castSucc)]
+  simp only [Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_one]
   ring
 
-/-- The measurable equivalence splitting the disorder of the `(N+1)`-spin SK model into the
-couplings of the old pairs and the `N` couplings of the new spin. -/
-noncomputable def skCavityDisorderEquiv (N : ℕ) :
-    (FinPairs (N + 1) → ℝ) ≃ᵐ (FinPairs N → ℝ) × (Fin N → ℝ) :=
-  (MeasurableEquiv.arrowCongr' (finPairsSuccEquiv N).symm (MeasurableEquiv.refl ℝ)).trans
-    (MeasurableEquiv.sumPiEquivProdPi fun _ : FinPairs N ⊕ Fin N => ℝ)
-
-theorem skCavityDisorderEquiv_apply (N : ℕ) (g : FinPairs (N + 1) → ℝ) :
-    skCavityDisorderEquiv N g =
-      (fun p : FinPairs N => g ⟨(p.val.1.castSucc, p.val.2.castSucc),
-          Fin.castSucc_lt_castSucc_iff.mpr p.property⟩,
-        fun i : Fin N => g ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩) := by
-  apply Prod.ext
-  · funext p
-    simp [skCavityDisorderEquiv, MeasurableEquiv.arrowCongr', Equiv.arrowCongr',
-      Equiv.arrowCongr, MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi,
-      finPairsSuccEquiv]
-  · funext i
-    simp [skCavityDisorderEquiv, MeasurableEquiv.arrowCongr', Equiv.arrowCongr',
-      Equiv.arrowCongr, MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi,
-      finPairsSuccEquiv]
-
-theorem measurePreserving_skCavityDisorderEquiv (N : ℕ) :
-    MeasurePreserving (skCavityDisorderEquiv N)
-      (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-      ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
-  (measurePreserving_sumPiEquivProdPi (fun _ : FinPairs N ⊕ Fin N => gaussianReal 0 1)).comp
-    (measurePreserving_arrowCongr' (fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-      (fun _ : FinPairs N ⊕ Fin N => gaussianReal 0 1) (finPairsSuccEquiv N).symm
-      (MeasurableEquiv.refl ℝ) (fun _ => MeasurePreserving.id _))
-
-/-- Independence of the old couplings and the new edges of an i.i.d. Gaussian SK disorder. -/
-theorem measurePreserving_sk_cavity_disorder (N : ℕ) :
-    MeasurePreserving
-      (fun g : FinPairs (N + 1) → ℝ =>
-        (fun p : FinPairs N => g ⟨(p.val.1.castSucc, p.val.2.castSucc),
-            Fin.castSucc_lt_castSucc_iff.mpr p.property⟩,
-          fun i : Fin N => g ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩))
-      (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-      ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
-  convert measurePreserving_skCavityDisorderEquiv N using 1
-  funext g
-  exact (skCavityDisorderEquiv_apply N g).symm
-
-/-- **Integration over the split SK disorder.**  An integral over the `(N+1)`-spin disorder of a
-function of (old couplings, new edges) is the integral over the product of the two Gaussian
-disorders.  No measurability or integrability is needed since the split is an equivalence. -/
-theorem integral_comp_sk_cavity_disorder {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (N : ℕ) (F : (FinPairs N → ℝ) × (Fin N → ℝ) → E) :
-    ∫ g : FinPairs (N + 1) → ℝ,
-      F (fun p : FinPairs N => g ⟨(p.val.1.castSucc, p.val.2.castSucc),
-          Fin.castSucc_lt_castSucc_iff.mpr p.property⟩,
-        fun i : Fin N => g ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩)
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) =
-      ∫ w, F w ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
-  have := (measurePreserving_skCavityDisorderEquiv N).integral_comp' F
-  simpa only [skCavityDisorderEquiv_apply] using this
+end TruncatedOverlap
 
 end SpinGlasses

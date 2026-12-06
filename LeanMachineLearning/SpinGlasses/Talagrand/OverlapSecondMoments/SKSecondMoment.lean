@@ -6,10 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKRectangularDerivative
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapContraction
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKOverlapConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The second moment of the rectangular overlap (Talagrand's Proposition 1.8.5)
@@ -193,7 +193,7 @@ theorem sk_rect_moment_le (N : ℕ) (β h q : ℝ) (m : ℕ) (C : ℝ)
     integral_integral_sk_replica_mono N 4 β h hle
   refine hmono.trans (le_of_eq ?_)
   rw [integral_gibbs_finset_sum (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    (R := Fin 4) Esk hEg Finset.univ (fun _ => C) G]
+    (R := Fin 4) Esk (fun a => (hEg a).aemeasurable) Finset.univ (fun _ => C) G]
   simp only [hpair, Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_bool,
     nsmul_eq_mul]
   push_cast
@@ -381,21 +381,6 @@ theorem second_moment_assembly {X Pa Pf Z0 Z1 M lam c2 e1 e2 e3 e4 : ℝ} (hM : 
     le_trans (mul_le_mul_of_nonneg_left h34 (abs_nonneg _)) hfin
   linarith
 
-/-- The Almeida-Thouless quantity `1 - 2 q + q̂ = 𝔼 (1 - tanh² Y)²` lies in `[0, 1]`. -/
-theorem tanh_fourth_sub_two_add_one_mem_Icc (w h : ℝ) :
-    (∫ z : ℝ, Real.tanh (w * z + h) ^ 4 ∂(gaussianReal 0 1)) -
-      2 * (∫ z : ℝ, Real.tanh (w * z + h) ^ 2 ∂(gaussianReal 0 1)) + 1 ∈ Set.Icc (0 : ℝ) 1 :=
-  probability_tanh_fourth_sub_two_add_one_mem_Icc (fun z => w * z + h) (by fun_prop)
-
-/-- At a fixed point `q` of (1.74), the Almeida-Thouless quantity
-`𝔼 tanh⁴ (β z √q + h) - 2 q + 1 = 1 - 2q + q̂` lies in `[0, 1]`. -/
-theorem tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint {β q h : ℝ}
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q) :
-    (∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)) - 2 * q + 1 ∈
-      Set.Icc (0 : ℝ) 1 := by
-  have := tanh_fourth_sub_two_add_one_mem_Icc (β * Real.sqrt q) h
-  rwa [hfix, ← integral_tanh_pow_mul_z_sqrt_eq β q h 4] at this
-
 /-- The denominator `1 - β² α` of the overlap-CLT variance coefficients is at least `3/4` when
 `α ≤ 1` and `β² ≤ 1/4`. -/
 theorem three_quarters_le_one_sub_sq_mul {β α : ℝ} (hα : α ≤ 1) (hβ : β ^ 2 ≤ 1 / 4) :
@@ -431,85 +416,6 @@ theorem sq_sign_rect_le (u₀ u₁ u₂ u₃ : ℤˣ) :
     ((((u₀ : ℤ) : ℝ) - ((u₁ : ℤ) : ℝ)) * (((u₂ : ℤ) : ℝ) - ((u₃ : ℤ) : ℝ))) ^ 2 ≤ 16 :=
   sq_rect_le_of_abs_le_one (abs_units_cast_le_one u₀) (abs_units_cast_le_one u₁)
     (abs_units_cast_le_one u₂) (abs_units_cast_le_one u₃)
-
-/-- An `n`-replica SK average is additive. -/
-theorem sk_replica_avg_add (N n : ℕ) (β h : ℝ)
-    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
-    (Φ Ψ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    ν (fun σ => Φ σ + Ψ σ) = ν Φ + ν Ψ := by
-  simp only [hν]
-  have e1 : ∀ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, (Φ σ + Ψ σ)
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-        (Real.sqrt (N + 1))⁻¹ * β *
-          (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-        h * ∑ i : Fin (N + 1), (a i : ℝ)) =
-      (∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))) +
-      ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Ψ σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ)) := fun g =>
-    integral_add Integrable.of_finite Integrable.of_finite
-  simp_rw [e1]
-  exact integral_add (integrable_integral_sk_replica N n β h Φ)
-    (integrable_integral_sk_replica N n β h Ψ)
-
-/-- An `n`-replica SK average is homogeneous. -/
-theorem sk_replica_avg_smul (N n : ℕ) (β h : ℝ)
-    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
-    (c : ℝ) (Φ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    ν (fun σ => c * Φ σ) = c * ν Φ := by
-  simp only [hν, integral_const_mul]
-
-/-- An `n`-replica SK average is monotone. -/
-theorem sk_replica_avg_mono (N n : ℕ) (β h : ℝ)
-    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
-    (Φ Ψ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) (hΦΨ : ∀ σ, Φ σ ≤ Ψ σ) :
-    ν Φ ≤ ν Ψ := by
-  rw [hν, hν]
-  exact integral_integral_sk_replica_mono N n β h hΦΨ
-
-/-- An `n`-replica SK average is normalized. -/
-theorem sk_replica_avg_const (N n : ℕ) (β h : ℝ)
-    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
-    (c : ℝ) : ν (fun _ => c) = c := by
-  simp [hν]
-
-/-- Finite combinations commute with an `n`-replica SK average. -/
-theorem sk_replica_avg_finset_sum (N n : ℕ) (β h : ℝ)
-    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
-    {ι : Type*} (s : Finset ι) (c : ι → ℝ) (Φ : ι → (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    ν (fun σ => ∑ j ∈ s, c j * Φ j σ) = ∑ j ∈ s, c j * ν (Φ j) := by
-  have hEg (a : Fin (N + 1) → ℤˣ) : Measurable (fun g : FinPairs (N + 1) → ℝ =>
-      (Real.sqrt (N + 1))⁻¹ * β *
-        (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-      h * ∑ i : Fin (N + 1), (a i : ℝ)) := by fun_prop
-  simp only [hν]
-  exact integral_gibbs_finset_sum (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    (R := Fin n) _ hEg s c Φ
-
-/-- **Calculus of an `n`-replica SK average.**  An average `ν` of observables of `n` replicas,
-`ν Φ = 𝔼 ⟨Φ⟩`, is additive, homogeneous, monotone and normalized. -/
-theorem sk_replica_avg_calculus (N n : ℕ) (β h : ℝ)
-    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n) :
-    (∀ Φ Ψ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ, ν (fun σ => Φ σ + Ψ σ) = ν Φ + ν Ψ) ∧
-    (∀ (c : ℝ) (Φ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ), ν (fun σ => c * Φ σ) = c * ν Φ) ∧
-    (∀ Φ Ψ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ, (∀ σ, Φ σ ≤ Ψ σ) → ν Φ ≤ ν Ψ) ∧
-    (∀ c : ℝ, ν (fun _ => c) = c) :=
-  ⟨sk_replica_avg_add N n β h ν hν,
-   sk_replica_avg_smul N n β h ν hν,
-   sk_replica_avg_mono N n β h ν hν,
-   sk_replica_avg_const N n β h ν hν⟩
 
 /-- **The linear relations between the second moments** used in Proposition 1.8.5:
 with `a = (ε₁ - ε₂)(ε₃ - ε₄)` the last-site factor, `rect = rect⁻ + a/M`, `f* = rect⁻ · a`,

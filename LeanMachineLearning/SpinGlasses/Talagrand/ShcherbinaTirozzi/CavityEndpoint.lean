@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExchangeableCoordinates
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
@@ -132,16 +133,8 @@ theorem integral_shcherbinaTirozziCavityGibbs_zero_last {κ h : ℝ} (hκ : 0 < 
     (∑ k, u ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)) -
       κ * (∑ i, ρ i ^ 2) + h * ∑ i : Fin N, g₀ i.castSucc * ρ i with hB
   -- split the configuration into the last spin and the others
-  set e : ℝ^(N + 1) ≃ᵐ ℝ × (Fin N → ℝ) :=
-    (MeasurableEquiv.toLp 2 (Fin (N + 1) → ℝ)).symm.trans
-      (MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last N)) with he
-  have hmp : MeasurePreserving e volume (volume.prod volume) :=
-    (volume_preserving_piFinSuccAbove (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).comp
-      (PiLp.volume_preserving_ofLp (Fin (N + 1)))
-  have he1 : ∀ σ, (e σ).1 = σ (Fin.last N) := fun σ => rfl
-  have he2 : ∀ σ i, (e σ).2 i = σ i.castSucc := fun σ i => by
-    change σ ((Fin.last N).succAbove i) = σ i.castSucc
-    rw [Fin.succAbove_last]
+  obtain ⟨e, hmp, he1, he2'⟩ := EuclideanSpace.exists_measurableEquiv_last N
+  have he2 : ∀ σ i, (e σ).2 i = σ i.castSucc := fun σ i => congrFun (he2' σ) i
   have hH : ∀ σ, -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 y u g g₀ σ =
       B (e σ).2 + A (e σ).1 := fun σ => by
     rw [neg_shcherbinaTirozziCavityHamiltonian_zero]
@@ -158,7 +151,7 @@ theorem integral_shcherbinaTirozziCavityGibbs_zero_last {κ h : ℝ} (hκ : 0 < 
     have h2 := ((PiLp.volume_preserving_toLp (Fin N)).integrable_comp_emb
       (MeasurableEquiv.toLp 2 (Fin N → ℝ)).measurableEmbedding).2 h1
     refine h2.congr (ae_of_all _ fun ρ => ?_)
-    simp only [Function.comp_apply, hB, inner_toLp_inv_sqrt_mul_eq,
+    simp only [Function.comp_apply, hB, EuclideanSpace.inner_toLp_const_mul_eq,
       EuclideanSpace.real_norm_sq_eq]
   have hBpos : 0 < ∫ ρ, Real.exp (B ρ) := integral_exp_pos hBi
   have htrans : ∀ f : ℝ → ℝ, ∫ σ, Real.exp

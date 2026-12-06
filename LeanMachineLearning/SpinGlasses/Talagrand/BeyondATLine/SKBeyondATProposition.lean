@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATCovariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATLowerBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKSecondaryContraction
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSecondary
 
 /-!
 # Proposition 1.9.2 for the SK model (Talagrand, Section 1.9)
@@ -209,7 +209,7 @@ theorem sk_proposition_192 (β h q qhat : ℝ) (hq : 0 < q)
         fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2)
     rw [← h2]
     refine sk_replica_avg_mono N 2 β h (ν₂ N) (fun _ => rfl) _ _ fun σ => ?_
-    have hx := abs_overlap_sub_le_two hq01 σ
+    have hx := abs_sk_overlap_sub_le_two N q hq01 (σ 0) (σ 1)
     set x : ℝ := (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
       fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q
     have : |x| ^ 3 = |x| * x ^ 2 := by rw [← sq_abs x]; ring

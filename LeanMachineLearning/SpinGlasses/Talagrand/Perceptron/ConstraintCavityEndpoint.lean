@@ -102,12 +102,11 @@ theorem integral_pi_tilted_cavityPath_pi_div_two {R : Type*} [Fintype R]
           smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (x.1, Fin.init x.2)) := by
   have := isProbabilityMeasure_tilted hZ
   rw [cavityPath_energy_pi_div_two t q z ω]
-  have h := integral_pi_tilted_prod_add_mul (μ := μ) (ν := gaussianReal 0 1) (ι := R)
+  exact integral_pi_tilted_prod_add_comp_fst
     (fun x : SmartPathState N (M + 1) =>
       smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (x.1, Fin.init x.2))
     (fun ξ : ℝ => u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ))
-    (fun a => f (fun r => ((a r).1, Fin.init (a r).2))) (fun _ => 1)
-  simpa using h
+    (fun a => f (fun r => ((a r).1, Fin.init (a r).2)))
 
 /-- **(2.38), at fixed disorder and `z`.** At `v = 0` and for two distinct replicas `i ≠ j`, the
 extended average of `f u'(θ^i) u'(θ^j)` factorizes: it is `⟨f⟩_{t,∼}` times

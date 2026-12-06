@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityDecoupledMonomials
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityReplicaPairs
@@ -281,9 +281,10 @@ theorem sk_cavity_deriv_zero_rect (N n : ℕ) (β q h : ℝ)
               h * ∑ i : Fin N, (r i : ℝ)))
           ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) = W a b := fun a b => by
     refine integral_congr_ae (ae_of_all _ fun g' => ?_)
-    exact integral_pi_option_option_count_tilted_marginal _
+    exact integral_pi_comp_injective _ ((Option.some_injective _).comp (Option.some_injective _))
       (fun σ : Fin n → Fin N → ℤˣ => F σ * (β ^ 2 * ((N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (σ a i : ℝ)) ⬝ᵥ fun i : Fin N => (σ b i : ℝ)) - q)))
+      (measurable_of_finite _).aestronglyMeasurable
   have hWsymm : ∀ a b, W a b = W b a := fun a b => by
     simp only [W, dotProduct_comm]
   have hϑ : ∀ r, ϑi r * ϑj r = 0 := fun r => by
@@ -372,7 +373,7 @@ theorem sk_cavity_deriv_zero_rect (N n : ℕ) (β q h : ℝ)
     F ρ * (β ^ 2 * ((N + 1 : ℝ)⁻¹ *
       ((fun i : Fin N => (ρ (Iu j.1) i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ (Jv j.2) i : ℝ)) - q))
   have hlin := integral_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-    (R := Fin n) Eold hEold (Finset.univ : Finset (Bool × Bool)) (fun j => sg j.1 * sg j.2) H
+    (R := Fin n) Eold (fun a => (hEold a).aemeasurable) (Finset.univ : Finset (Bool × Bool)) (fun j => sg j.1 * sg j.2) H
   have hcomb : (W i₁ j₁ - W i₁ j₂ - W i₂ j₁ + W i₂ j₂) = β ^ 2 *
       ∫ g', ∫ ρ : Fin n → Fin N → ℤˣ, F ρ *
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ i₁ i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ j₁ i : ℝ)) -

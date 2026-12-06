@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityContraction
 
 /-!
@@ -232,7 +232,7 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
     funext s
     refine integral_congr_ae (ae_of_all _ fun g' => ?_)
     refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    exact integral_pi_count_tilted_reindex e (E s g' ω)
+    exact integral_pi_comp_equiv (μ := Measure.count.tilted (E s g' ω)) e
       (fun τ => f (fun r => τ (some (some r))) * Ucomb τ)
   let Ucomb₂ : (Option (Option (Fin (n + 2))) → Fin (N + 1) → ℤˣ) → ℝ := fun τ =>
     2 * (∑ p : Fin (n + 2) × Fin (n + 2) with p.1 < p.2,

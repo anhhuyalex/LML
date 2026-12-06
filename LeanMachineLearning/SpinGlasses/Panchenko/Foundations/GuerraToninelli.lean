@@ -123,7 +123,7 @@ variable {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)] {μ : ∀ N, Measu
 theorem integrable_log_sum_exp_of_hasGaussianLaw {K : ℕ} [IsProbabilityMeasure (μ K)]
     (hG : HasGaussianLaw (fun ω σ => H K ω σ) (μ K)) :
     Integrable (fun ω => Real.log (∑ σ, Real.exp (H K ω σ))) (μ K) := by
-  simpa using integrable_log_sum_exp (μ := μ K) (H := H K) one_pos
+  simpa using integrable_log_sum_exp (μ := μ K) (H := H K) (β := 1)
     fun σ => (hG.eval σ).integrable
 
 /-- **Superadditivity of the expected log-partition function** (Guerra–Toninelli,

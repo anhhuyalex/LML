@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The fixed point of the SK equation is bounded away from zero when `h ≠ 0`
@@ -33,12 +34,6 @@ and integrates with `𝔼 cosh (2 s z) = e^{2 s²} ≤ e^{1/2}`; then `q = 𝔼 
 open MeasureTheory ProbabilityTheory
 
 namespace SpinGlasses
-
-/-- The tangent-line bound `1/y ≥ 2/D - y/D²` for `y, D > 0`. -/
-theorem two_div_sub_div_sq_le_inv {y D : ℝ} (hy : 0 < y) (hD : 0 < D) :
-    2 / D - y / D ^ 2 ≤ 1 / y := by
-  rw [div_sub_div _ _ hD.ne' (by positivity), div_le_div_iff₀ (by positivity) hy]
-  nlinarith [sq_nonneg (y - D), mul_pos hD hD, mul_pos hy hD]
 
 /-- For `h > 0` and `s² ≤ 1/4`, `𝔼 tanh (s z + h) ≥ sinh 2h / (cosh 2h + e^{1/2})`. -/
 theorem integral_tanh_affine_lower {s h : ℝ} (hh : 0 < h) (hs : s ^ 2 ≤ 1 / 4) :
@@ -128,8 +123,8 @@ theorem integral_tanh_affine_lower {s h : ℝ} (hh : 0 < h) (hs : s ^ 2 ≤ 1 / 
       Real.sinh (2 * h) / (Real.cosh (2 * h) + Real.cosh (2 * (s * z))) := fun z => by
     have hy : 0 < Real.cosh (2 * h) + Real.cosh (2 * (s * z)) := by
       have := Real.cosh_pos (2 * h); have := Real.cosh_pos (2 * (s * z)); linarith
-    calc _ ≤ Real.sinh (2 * h) * (1 / (Real.cosh (2 * h) + Real.cosh (2 * (s * z)))) :=
-          mul_le_mul_of_nonneg_left (two_div_sub_div_sq_le_inv hy hDpos) hsinh.le
+    calc _ ≤ Real.sinh (2 * h) * (Real.cosh (2 * h) + Real.cosh (2 * (s * z)))⁻¹ :=
+          mul_le_mul_of_nonneg_left (two_div_sub_div_sq_le_inv hy D) hsinh.le
       _ = _ := by ring
   calc Real.sinh (2 * h) / D = Real.sinh (2 * h) * (2 / D - D / D ^ 2) := by
         field_simp; ring

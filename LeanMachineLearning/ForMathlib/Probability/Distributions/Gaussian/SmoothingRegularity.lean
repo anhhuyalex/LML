@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ContDiffParametric
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
@@ -146,18 +147,18 @@ theorem hasDerivAt_integral_gaussian_smoothing_y {g g' : ℝ → ℝ} (hg : ∀ 
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)))
       (∫ η, g' (y + η.1 * τ₁ + η.2 * τ₂) ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) y := by
   have hgc : Continuous g := continuous_iff_continuousAt.2 fun x => (hg x).continuousAt
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (s := Set.univ) (bound := fun _ => B₁)
+  refine hasDerivAt_integral_of_norm_deriv_le_const B₁
     (F := fun (y : ℝ) (η : ℝ × ℝ) => g (y + η.1 * τ₁ + η.2 * τ₂))
-    (F' := fun (y : ℝ) (η : ℝ × ℝ) => g' (y + η.1 * τ₁ + η.2 * τ₂)) Filter.univ_mem
-    (Filter.Eventually.of_forall fun x => (hgc.comp (by fun_prop)).aestronglyMeasurable)
+    (F' := fun (y : ℝ) (η : ℝ × ℝ) => g' (y + η.1 * τ₁ + η.2 * τ₂))
+    (fun x => (hgc.comp (by fun_prop)).aestronglyMeasurable)
     (Integrable.of_bound (C := B₀) (hgc.comp (by fun_prop)).aestronglyMeasurable
       (ae_of_all _ fun η => by simpa using h0 _))
     (hg'c.comp (by fun_prop)).aestronglyMeasurable
-    (ae_of_all _ fun η x _ => by simpa using h1 _) (integrable_const B₁)
-    (ae_of_all _ fun η x _ => by
+    (ae_of_all _ fun η x => by simpa using h1 _)
+    (ae_of_all _ fun η x => by
       have h := (hg (x + (η.1 * τ₁ + η.2 * τ₂))).comp x ((hasDerivAt_id x).add_const
         (η.1 * τ₁ + η.2 * τ₂))
-      simpa [Function.comp_def, add_assoc] using h)).2
+      simpa [Function.comp_def, add_assoc] using h)
 
 end
 

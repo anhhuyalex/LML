@@ -14,6 +14,7 @@ The inner product with the vector `h g + c e_k`, written coordinate-wise.
 
 ## Main statement
 
+* `EuclideanSpace.inner_toLp_const_mul_eq`
 * `EuclideanSpace.inner_toLp_mul_add_ite`
 -/
 
@@ -22,6 +23,15 @@ The inner product with the vector `h g + c e_k`, written coordinate-wise.
 open scoped RealInnerProductSpace
 
 namespace EuclideanSpace
+
+/-- `⟪c a, σ⟫ = c ∑ i, a i σ i`. -/
+theorem inner_toLp_const_mul_eq {ι : Type*} [Fintype ι] (c : ℝ) (a : ι → ℝ)
+    (σ : EuclideanSpace ℝ ι) :
+    ⟪WithLp.toLp 2 (fun i => c * a i), σ⟫ = c * ∑ i, a i * σ i := by
+  rw [PiLp.inner_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [RCLike.inner_apply, conj_trivial]
+  ring
 
 /-- `⟪h g + c e_k, σ⟫ = h ∑ i, g i σ i + σ k c`. -/
 theorem inner_toLp_mul_add_ite {ι : Type*} [Fintype ι] [DecidableEq ι] (h c : ℝ) (g : ι → ℝ)

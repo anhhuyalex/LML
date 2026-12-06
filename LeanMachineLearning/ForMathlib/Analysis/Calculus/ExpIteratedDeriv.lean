@@ -16,6 +16,26 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 open scoped ContDiff
 
+/-- The ratios of the first two derivatives of `exp ∘ u` to `exp ∘ u` are `u'` and `u'' + u'²`. -/
+theorem iteratedDeriv_exp_comp_one_two_div {u : ℝ → ℝ} (hu : Differentiable ℝ u)
+    (hu' : Differentiable ℝ (deriv u)) (x : ℝ) :
+    iteratedDeriv 1 (fun y => Real.exp (u y)) x / Real.exp (u x) = deriv u x ∧
+      iteratedDeriv 2 (fun y => Real.exp (u y)) x / Real.exp (u x) =
+        deriv (deriv u) x + deriv u x ^ 2 := by
+  have h1 : deriv (fun y => Real.exp (u y)) = fun y => Real.exp (u y) * deriv u y :=
+    funext fun y => ((hu y).hasDerivAt.exp).deriv
+  have h2 : deriv (deriv fun y => Real.exp (u y)) x =
+      Real.exp (u x) * deriv u x * deriv u x + Real.exp (u x) * deriv (deriv u) x := by
+    rw [h1]
+    exact (((hu x).hasDerivAt.exp).mul (hu' x).hasDerivAt).deriv
+  have he := (Real.exp_pos (u x)).ne'
+  constructor
+  · rw [iteratedDeriv_one, h1]
+    exact mul_div_cancel_left₀ _ he
+  · rw [iteratedDeriv_succ, iteratedDeriv_one, h2]
+    field_simp
+    ring
+
 /-- Bounded positive-order derivatives of a real function give relative bounds on the
 derivatives of its exponential. The highest derivative can be discontinuous. -/
 theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ) :

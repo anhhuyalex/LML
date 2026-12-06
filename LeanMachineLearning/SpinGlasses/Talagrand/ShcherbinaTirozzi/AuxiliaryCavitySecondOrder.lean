@@ -89,7 +89,7 @@ theorem exists_abs_sub_sub_shcherbinaTirozziAuxCavity_prod_last_le
     (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.comp
       (measurable_pi_apply (a z))
   have hfb (σ : R → ℝ^(N + 1)) : |f σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card I :=
-    abs_prod_last_le_prod_one_add_norm_pow σ a
+    abs_prod_apply_le_prod_one_add_norm_pow σ a
   have hd2 (i : R) : d i ≤ 2 :=
     (Finset.single_le_sum (fun j _ => Nat.zero_le (d j)) (Finset.mem_univ i)).trans hd
   have hcont : ContinuousOn J (Icc 0 1) :=
@@ -249,7 +249,7 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_mul_overlap_le
       (s := if i = j then ρ - q else 0) (by split <;> simp) i j σ
   have hfb (σ : R → ℝ^(N + 1)) : |f σ| ≤
       (1 * C_b) * ∏ k, (1 + ‖σ k‖) ^ (Fintype.card I + 2) :=
-    abs_mul_le_mul_prod_one_add_norm_pow (abs_prod_last_le_prod_one_add_norm_pow σ a) (hC_b σ)
+    abs_mul_le_mul_prod_one_add_norm_pow (abs_prod_apply_le_prod_one_add_norm_pow σ a) (hC_b σ)
   have hcont : ContinuousOn J (Icc 0 1) := by
     simpa only [Finset.prod_const_one, mul_one] using
       continuousOn_shcherbinaTirozziAuxCavity (N := N) (M := M) (h := h) hκpos r hrr ht.1 ht.2 q ρ

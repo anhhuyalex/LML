@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Polynomial growth on finite products of seminormed groups
@@ -115,6 +116,19 @@ theorem norm_prod_apply_le_prod_one_add_norm_pow {𝕜 F I : Type*} [Nontriviall
   refine (Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun z _ => hb z).trans_eq ?_
   simp only [pow_one, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
     Finset.prod_pow]
+
+/-- A product of one coordinate `j` of Euclidean replicas, read on any finite family of replicas
+with repetitions, has polynomial growth of degree the number of factors. -/
+theorem abs_prod_apply_le_prod_one_add_norm_pow {ι I : Type*} [Fintype ι] [Fintype I]
+    (x : R → EuclideanSpace ℝ ι) {j : ι} (a : I → R) :
+    |∏ z, x (a z) j| ≤ 1 * ∏ k, (1 + ‖x k‖) ^ Fintype.card I := by
+  have h := norm_prod_apply_le_prod_one_add_norm_pow (𝕜 := ℝ)
+    (fun _ : I => EuclideanSpace.proj (𝕜 := ℝ) j) x a
+  refine (Real.norm_eq_abs _ ▸ h).trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+  refine Finset.prod_le_one₀ (fun _ _ => norm_nonneg _) fun _ _ => ?_
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y => ?_
+  rw [one_mul]
+  exact PiLp.norm_apply_le y j
 
 /-- A replica observable of polynomial growth, valued in any real normed space, scaled by the
 product weight of confined energies is dominated by a product of one-replica functions. -/

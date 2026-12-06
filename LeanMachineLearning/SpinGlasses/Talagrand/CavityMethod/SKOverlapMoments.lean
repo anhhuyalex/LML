@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapContraction
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
 
@@ -67,16 +67,6 @@ theorem sk_overlap_moment_arith {k : ℕ} (hk : 1 ≤ k) {x : ℝ} (hx : 0 < x)
         rw [pow_succ]
         have : 12 * (2 * (k : ℝ) + 1) * x ≤ 64 * ((k : ℝ) + 1) * x := by nlinarith
         nlinarith [mul_le_mul_of_nonneg_right this hw0]
-
-/-- The overlap deviation `R - q` of two `(N+1)`-spin configurations has modulus at most `2`. -/
-theorem abs_sk_overlap_sub_le_two (N : ℕ) (q : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (a b : Fin (N + 1) → ℤˣ) :
-    |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
-      fun i : Fin (N + 1) => (b i : ℝ)) - q| ≤ 2 := by
-  simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
-    abs_card_inv_mul_dotProduct_sub_le_two
-    (fun i : Fin (N + 1) => (a i : ℝ)) (fun i : Fin (N + 1) => (b i : ℝ))
-    (fun i => abs_units_cast_le_one (a i)) (fun i => abs_units_cast_le_one (b i)) q hq
 
 /-- **Induction step of Talagrand's Proposition 1.6.7.** If the `2k`-th moment of `R - q` is at
 most `(64 k x)^k` (`x = 1/(N+1)`) and `16 (k+1) x ≤ 1`, then the `(2k+2)`-th moment is at most
@@ -246,7 +236,8 @@ theorem sk_overlap_moment_le (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : �
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ (2 * (k + 1)) ≤
             0 * (fun _ : Fin 2 → Fin (N + 1) → ℤˣ => (1 : ℝ)) σ + 4 ^ (k + 1) := fun σ => by
-        have h2 := abs_le.1 (abs_sk_overlap_sub_le_two N q hq (σ 0) (σ 1))
+        have h2 := abs_le.1 (abs_sk_overlap_sub_le_two N q
+          (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) (σ 0) (σ 1))
         rw [pow_mul, zero_mul, zero_add]
         exact pow_le_pow_left₀ (sq_nonneg _) (by nlinarith [h2.1, h2.2]) _
       have h3 := (integral_integral_sk_replica_mono N 2 β h hpt).trans_eq

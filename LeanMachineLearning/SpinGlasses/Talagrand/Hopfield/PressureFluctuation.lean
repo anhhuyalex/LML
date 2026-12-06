@@ -35,7 +35,7 @@ uniform in `λ` and `f`.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory ConvexDistance
 open scoped RealInnerProductSpace Nat
 
 namespace SpinGlasses

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
@@ -22,6 +23,9 @@ nondecreasing, and its second derivative is nonpositive when `u` is concave (Tal
 
 * `ProbabilityTheory.hasDerivAt_integral_mul_exp_comp_add_gaussianReal`: differentiation of
   `x ↦ ∫ f (x + c ξ) exp (u (x + c ξ))`.
+* `ProbabilityTheory.integral_id_mul_exp_comp_add_gaussianReal`,
+  `ProbabilityTheory.integral_sq_sub_one_mul_exp_comp_add_gaussianReal`: first- and second-order
+  Gaussian integration by parts against `exp ∘ u` at `y + c ξ`.
 * `ProbabilityTheory.exists_sq_integral_id_mul_exp_comp_div_le`: Lemma 3.3.8 for the
   smoothing, without derivatives of `u`.
 * `ProbabilityTheory.hasDerivAt_log_integral_exp_comp_add_gaussianReal`: the first two
@@ -180,6 +184,77 @@ theorem abs_deriv_deriv_add_sq_deriv_le {D D₂ : ℝ} (hD : ∀ x, |deriv u x| 
   rw [abs_pow]
   exact pow_le_pow_left₀ (abs_nonneg _) (hD _) 2
 
+/-- Gaussian integration by parts against `exp ∘ u` at an affine argument: for `u` with bounded
+derivative, `𝔼 [ξ e^{u (y + c ξ)}] = c 𝔼 [u' (y + c ξ) e^{u (y + c ξ)}]`. -/
+theorem integral_id_mul_exp_comp_add_gaussianReal (hu : Differentiable ℝ u) {D : ℝ}
+    (hD : ∀ x, |deriv u x| ≤ D) (y c : ℝ) :
+    ∫ ξ, ξ * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) =
+      c * ∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
+  have hd : ∀ ξ, HasDerivAt (fun ξ => Real.exp (u (y + c * ξ)))
+      (c * (deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)))) ξ := fun ξ => by
+    have h1 : HasDerivAt (fun ξ => y + c * ξ) c ξ := by
+      simpa using ((hasDerivAt_id ξ).const_mul c).const_add y
+    refine (((hu _).hasDerivAt.comp ξ h1).exp).congr_deriv ?_
+    simp only [Function.comp_apply]
+    ring
+  have h1 := integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le hu hD measurable_id
+    (C := 1) (k := 1) (fun _ => by simp) y c
+  have hK1 := integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le hu hD
+    (g := fun ξ => deriv u (y + c * ξ)) ((measurable_deriv u).comp (by fun_prop)) (C := D) (k := 0)
+    (fun ξ => by simpa using hD (y + c * ξ)) y c
+  rw [integral_id_mul_gaussianReal_eq 1 hd h1 (hK1.const_mul c), NNReal.coe_one, one_mul,
+    integral_const_mul]
+
+/-- Second-order Gaussian integration by parts against `exp ∘ u` at an affine argument: for `u`
+with bounded first two derivatives,
+`𝔼 [(ξ² - 1) e^{u (y + c ξ)}] = c² 𝔼 [(u'' + u'²) (y + c ξ) e^{u (y + c ξ)}]`. -/
+theorem integral_sq_sub_one_mul_exp_comp_add_gaussianReal (hu : Differentiable ℝ u)
+    (hu2 : Differentiable ℝ (deriv u)) {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
+    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (y c : ℝ) :
+    ∫ ξ, (ξ ^ 2 - 1) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) =
+      c ^ 2 * ∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
+        Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
+  have hu1m : Measurable fun ξ => deriv u (y + c * ξ) := (measurable_deriv u).comp (by fun_prop)
+  have h0 : Integrable (fun ξ => Real.exp (u (y + c * ξ))) (gaussianReal 0 1) := by
+    simpa only [one_mul] using integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le hu hD
+      (g := fun _ => 1) measurable_const (C := 1) (k := 0) (fun _ => by simp) y c
+  have hxx : Integrable (fun ξ => ξ * (ξ * Real.exp (u (y + c * ξ)))) (gaussianReal 0 1) := by
+    simpa only [mul_assoc] using integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le hu hD
+      (g := fun ξ => ξ * ξ) (measurable_id.mul measurable_id) (C := 1) (k := 2)
+      (fun ξ => by simp [abs_mul, sq]) y c
+  have hxK1 : Integrable (fun ξ => ξ * (deriv u (y + c * ξ) * Real.exp (u (y + c * ξ))))
+      (gaussianReal 0 1) := by
+    simpa only [mul_assoc] using integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le hu hD
+      (g := fun ξ => ξ * deriv u (y + c * ξ)) (measurable_id.mul hu1m) (C := D) (k := 1)
+      (fun ξ => by
+        rw [abs_mul, pow_one, mul_comm D]
+        exact mul_le_mul_of_nonneg_left (hD _) (abs_nonneg _)) y c
+  have hK2 := integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le hu hD
+    (g := fun ξ => deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2)
+    (((measurable_deriv (deriv u)).comp (by fun_prop)).add (hu1m.pow_const 2))
+    (C := D₂ + D ^ 2) (k := 0)
+    (fun ξ => by simpa using abs_deriv_deriv_add_sq_deriv_le hD hD₂ (y + c * ξ)) y c
+  have hd : ∀ ξ, HasDerivAt (fun ξ => ξ * Real.exp (u (y + c * ξ)))
+      (Real.exp (u (y + c * ξ)) + c * (ξ * (deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)))))
+      ξ := fun ξ => by
+    have h1 : HasDerivAt (fun ξ => y + c * ξ) c ξ := by
+      simpa using ((hasDerivAt_id ξ).const_mul c).const_add y
+    refine ((hasDerivAt_id ξ).mul (((hu _).hasDerivAt.comp ξ h1).exp)).congr_deriv ?_
+    simp only [Function.comp_apply, id_eq]
+    ring
+  have h := integral_id_mul_gaussianReal_eq 1 hd hxx (h0.add (hxK1.const_mul c))
+  rw [NNReal.coe_one, one_mul, integral_add h0 (hxK1.const_mul c), integral_const_mul,
+    integral_id_mul_deriv_u_mul_exp_affine_gaussianReal_of_integrable 1
+      (fun x => (hu x).hasDerivAt) (fun x => (hu2 x).hasDerivAt) y c hxK1 hK2,
+    NNReal.coe_one, one_mul] at h
+  have hsub : ∫ ξ, (ξ ^ 2 - 1) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) =
+      (∫ ξ, ξ * (ξ * Real.exp (u (y + c * ξ))) ∂(gaussianReal 0 1)) -
+        ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
+    rw [← integral_sub hxx h0]
+    exact integral_congr_ae (ae_of_all _ fun ξ => by ring)
+  rw [hsub, h]
+  ring
+
 /-- Differentiation under the Gaussian integral: if `u ≤ 0` and `f` are differentiable with
 `|u'| ≤ D`, `|f| ≤ B`, `|f'| ≤ B'`, then
 `d/dx ∫ f (x + c ξ) e^{u (x + c ξ)} = ∫ (f' + f u') (x + c ξ) e^{u (x + c ξ)}`. -/
@@ -215,10 +290,9 @@ theorem hasDerivAt_integral_mul_exp_comp_add_gaussianReal (hu : Differentiable �
     ((((measurable_deriv f).comp (haff x)).add ((hfm.comp (haff x)).mul
       ((measurable_deriv u).comp (haff x)))).mul
         (hum.comp (haff x)).exp).aestronglyMeasurable
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := gaussianReal 0 1)
-    (F := fun y ξ => f (y + c * ξ) * Real.exp (u (y + c * ξ)))
-    (bound := fun _ => B' + B * D) Filter.univ_mem (Filter.Eventually.of_forall hmeas) hint hdm
-    (ae_of_all _ fun ξ y _ => ?_) (integrable_const _) (ae_of_all _ fun ξ y _ => hd y ξ)).2
+  refine hasDerivAt_integral_of_norm_deriv_le_const (μ := gaussianReal 0 1)
+    (F := fun y ξ => f (y + c * ξ) * Real.exp (u (y + c * ξ))) (B' + B * D) hmeas hint hdm
+    (ae_of_all _ fun ξ y => ?_) (ae_of_all _ fun ξ y => hd y ξ)
   rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
   refine (mul_le_of_le_one_right (abs_nonneg _) (hexp _)).trans ((abs_add_le _ _).trans
     (add_le_add (hB' _) ?_))
@@ -307,8 +381,6 @@ theorem integral_deriv_two_add_sq_mul_exp_div_le_sq {u : ℝ → ℝ} (hu : Conc
   have hint : ∀ {g : ℝ → ℝ}, Measurable g → ∀ {C : ℝ} {k : ℕ}, (∀ ξ, |g ξ| ≤ C * |ξ| ^ k) →
       Integrable (fun x => g x * Real.exp (v x)) (gaussianReal 0 1) := fun hg _ _ hgb =>
     integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le hu1 hD hg hgb a c
-  have hu1m : Measurable fun x => deriv u (a + c * x) :=
-    (measurable_deriv u).comp (by fun_prop)
   have h0 : Integrable (fun x => Real.exp (v x)) (gaussianReal 0 1) := by
     simpa only [one_mul] using hint (g := fun _ => 1) measurable_const (C := 1) (k := 0)
       (fun _ => by simp)
@@ -316,61 +388,23 @@ theorem integral_deriv_two_add_sq_mul_exp_div_le_sq {u : ℝ → ℝ} (hu : Conc
     hint measurable_id (C := 1) (k := 1) fun _ => by simp
   have h2 : Integrable (fun x => x ^ 2 * Real.exp (v x)) (gaussianReal 0 1) :=
     hint (measurable_id.pow_const 2) (C := 1) (k := 2) fun _ => by simp
-  have hK1 : Integrable (fun x => deriv u (a + c * x) * Real.exp (v x)) (gaussianReal 0 1) :=
-    hint hu1m (C := D) (k := 0) fun x => by simpa using hD (a + c * x)
-  have hxK1 : Integrable (fun x => x * deriv u (a + c * x) * Real.exp (v x))
-      (gaussianReal 0 1) :=
-    hint (measurable_id.mul hu1m) (C := D) (k := 1) fun x => by
-      rw [abs_mul, pow_one, mul_comm D]
-      exact mul_le_mul_of_nonneg_left (hD _) (abs_nonneg _)
-  have hK2 : Integrable (fun x => (deriv (deriv u) (a + c * x) + deriv u (a + c * x) ^ 2) *
-      Real.exp (v x)) (gaussianReal 0 1) :=
-    hint (g := fun x => deriv (deriv u) (a + c * x) + deriv u (a + c * x) ^ 2)
-      (((measurable_deriv (deriv u)).comp (by fun_prop : Measurable fun x : ℝ => a + c * x)).add
-        (hu1m.pow_const 2)) (C := D₂ + D ^ 2) (k := 0) fun x => by
-      simpa using abs_deriv_deriv_add_sq_deriv_le hD hD₂ (a + c * x)
   obtain ⟨x₀, -, -, hle⟩ := exists_integral_sub_sq_mul_exp_le_gaussianReal hvd hvc
-  -- first integration by parts: `𝔼 [ξ e^v] = c 𝔼 [u' e^u]`
+  -- the two Gaussian integrations by parts
   have hIBP1 : ∫ x, x * Real.exp (v x) ∂(gaussianReal 0 1) =
-      c * ∫ x, deriv u (a + c * x) * Real.exp (v x) ∂(gaussianReal 0 1) := by
-    have hd : ∀ x, HasDerivAt (fun x => Real.exp (v x))
-        (c * (deriv u (a + c * x) * Real.exp (v x))) x := fun x => by
-      refine (((hu1 _).hasDerivAt.comp x (haff x)).exp).congr_deriv ?_
-      simp only [hv, Function.comp_apply]
-      ring
-    rw [integral_id_mul_gaussianReal_eq 1 hd h1 (hK1.const_mul c), NNReal.coe_one, one_mul,
-      integral_const_mul]
-  -- second integration by parts: `𝔼 [ξ² e^v] = 𝔼 e^v + c² 𝔼 [(u'' + u'²) e^u]`
+      c * ∫ x, deriv u (a + c * x) * Real.exp (v x) ∂(gaussianReal 0 1) :=
+    integral_id_mul_exp_comp_add_gaussianReal hu1 hD a c
   have hIBP2 : ∫ x, x ^ 2 * Real.exp (v x) ∂(gaussianReal 0 1) =
       (∫ x, Real.exp (v x) ∂(gaussianReal 0 1)) +
         c ^ 2 * ∫ x, (deriv (deriv u) (a + c * x) + deriv u (a + c * x) ^ 2) * Real.exp (v x)
           ∂(gaussianReal 0 1) := by
-    have hd : ∀ x, HasDerivAt (fun x => x * Real.exp (v x))
-        (Real.exp (v x) + c * (x * deriv u (a + c * x) * Real.exp (v x))) x := fun x => by
-      refine ((hasDerivAt_id x).mul (((hu1 _).hasDerivAt.comp x (haff x)).exp)).congr_deriv ?_
-      simp only [hv, Function.comp_apply, id_eq]
-      ring
-    have hxx : Integrable (fun x => x * (x * Real.exp (v x))) (gaussianReal 0 1) :=
-      h2.congr (ae_of_all _ fun x => by ring)
-    have h := integral_id_mul_gaussianReal_eq 1 hd hxx (h0.add (hxK1.const_mul c))
-    rw [NNReal.coe_one, one_mul, integral_add h0 (hxK1.const_mul c), integral_const_mul] at h
-    have hmid : ∫ x, x * deriv u (a + c * x) * Real.exp (v x) ∂(gaussianReal 0 1) =
-        c * ∫ x, (deriv (deriv u) (a + c * x) + deriv u (a + c * x) ^ 2) * Real.exp (v x)
-          ∂(gaussianReal 0 1) := by
-      have h' := integral_id_mul_deriv_u_mul_exp_affine_gaussianReal_of_integrable 1
-        (u := u) (u' := deriv u) (u'' := deriv (deriv u)) (fun x => (hu1 x).hasDerivAt)
-        (fun x => (hu2 x).hasDerivAt) a c (hxK1.congr (ae_of_all _ fun x => by
-          simp only [hv]
-          ring)) hK2
-      rw [NNReal.coe_one, one_mul] at h'
-      refine Eq.trans (integral_congr_ae (ae_of_all _ fun x => ?_)) h'
-      simp only [hv]
-      ring
     have e : ∫ x, x ^ 2 * Real.exp (v x) ∂(gaussianReal 0 1) =
-        ∫ x, x * (x * Real.exp (v x)) ∂(gaussianReal 0 1) :=
-      integral_congr_ae (ae_of_all _ fun x => by ring)
-    rw [e, h, hmid]
-    ring
+        (∫ x, Real.exp (v x) ∂(gaussianReal 0 1)) +
+          ∫ x, (x ^ 2 - 1) * Real.exp (u (a + c * x)) ∂(gaussianReal 0 1) := by
+      rw [← integral_add h0 ((h2.sub h0).congr (ae_of_all _ fun x => by
+        simp only [Pi.sub_apply, hv]
+        ring))]
+      exact integral_congr_ae (ae_of_all _ fun x => by simp only [hv]; ring)
+    rw [e, integral_sq_sub_one_mul_exp_comp_add_gaussianReal hu1 hu2 hD hD₂ a c]
   set Z := ∫ x, Real.exp (v x) ∂(gaussianReal 0 1) with hZ
   set K1 := ∫ x, deriv u (a + c * x) * Real.exp (v x) ∂(gaussianReal 0 1) with hK1d
   set K2 := ∫ x, (deriv (deriv u) (a + c * x) + deriv u (a + c * x) ^ 2) * Real.exp (v x)
@@ -450,29 +484,7 @@ theorem exists_sq_mul_integral_deriv_mul_exp_div_le :
           max ((τ - y) / c) 0 ^ 2 + L := by
   obtain ⟨L, hL0, hL⟩ := exists_sq_integral_id_mul_exp_comp_div_le
   refine ⟨L, hL0, fun u hu hmono hu0 τ hτ D hD c hc y => ?_⟩
-  have hum : Measurable u := hu.continuous.measurable
-  have h := hL u hmono hu0 τ hτ c hc y
-  have hIBP : ∫ ξ, ξ * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) =
-      c * ∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
-    have hd : ∀ ξ, HasDerivAt (fun ξ => Real.exp (u (y + c * ξ)))
-        (c * (deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)))) ξ := fun ξ => by
-      have h1 : HasDerivAt (fun ξ => y + c * ξ) c ξ := by
-        simpa using ((hasDerivAt_id ξ).const_mul c).const_add y
-      refine (((hu _).hasDerivAt.comp ξ h1).exp).congr_deriv ?_
-      simp only [Function.comp_apply]
-      ring
-    have hid : Integrable (fun ξ : ℝ => ξ) (gaussianReal 0 1) :=
-      (memLp_id_gaussianReal 1).integrable le_rfl
-    have hwi : Integrable (fun ξ => ξ * Real.exp (u (y + c * ξ))) (gaussianReal 0 1) := by
-      refine hid.abs.mono' (measurable_id.mul
-        (hum.comp (by fun_prop : Measurable fun ξ : ℝ => y + c * ξ)).exp).aestronglyMeasurable
-        (ae_of_all _ fun ξ => ?_)
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-      exact mul_le_of_le_one_right (abs_nonneg _) (Real.exp_le_one_iff.2 (hu0 _))
-    rw [integral_id_mul_gaussianReal_eq 1 hd hwi
-      ((integrable_mul_exp_comp_add_gaussianReal hum hu0 (measurable_deriv u) hD y c).const_mul c),
-      NNReal.coe_one, one_mul, integral_const_mul]
-  rwa [hIBP] at h
+  simpa only [integral_id_mul_exp_comp_add_gaussianReal hu hD y c] using hL u hmono hu0 τ hτ c hc y
 
 /-- The log of the smoothed Boltzmann weight of a nonpositive potential is nonpositive.
 Bounds on the first two derivatives of the original potential control its first two derivatives.

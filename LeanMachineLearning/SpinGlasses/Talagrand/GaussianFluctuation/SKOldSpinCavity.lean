@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinApprox
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsCavityDeviation
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCorrelationDecay
@@ -34,12 +35,6 @@ open MeasureTheory ProbabilityTheory
 open scoped Matrix
 
 namespace SpinGlasses
-
-/-- Dividing by a number at least `1` does not increase a square. -/
-theorem sq_div_le_sq_of_one_le {x d : ℝ} (hd : 1 ≤ d) : (x / d) ^ 2 ≤ x ^ 2 := by
-  have hd0 : 0 < d := lt_of_lt_of_le one_pos hd
-  rw [div_pow]
-  exact div_le_self (sq_nonneg x) (one_le_pow₀ hd)
 
 /-- **Cavity formula for an old magnetization.**  In the `(N+1)`-spin SK system the Gibbs mean of
 an old spin differs from its mean in the `N`-spin system at `β_- = β √(N/(N+1))` by

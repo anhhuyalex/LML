@@ -37,9 +37,6 @@ open scoped Topology
 
 namespace SpinGlasses
 
-local notation "mills " v:arg =>
-  gaussianPDFReal 0 1 v / Measure.real (gaussianReal 0 1) (Ici v)
-
 /-- **The partial derivative in `q` of the hard replica-symmetric functional** for `0 < q < ρ`:
 it is the left side minus the right side of the fixed-point equation for the overlap. -/
 theorem hasDerivAt_shcherbinaTirozziHardFunctional_overlap (α κ h τ : ℝ) {q ρ : ℝ} (hq : 0 < q)
@@ -299,22 +296,6 @@ theorem hasDerivAt_shcherbinaTirozziHardFunctional_of_critical {κ h τ α₀ : 
     ?_ (hcrit.mono fun _ h => h.2.2.2)
   filter_upwards [hcrit, hpos] with a ha h0
   exact ha.2.2.1.hasDerivAt (Ici_mem_nhds h0)
-
-/-- The hard Gaussian log average is continuous in the threshold and the two overlaps. -/
-theorem _root_.ContinuousOn.integral_log_gaussianTail_overlap {X : Type*} [TopologicalSpace X]
-    {s : Set X} {τ q ρ : X → ℝ} (hτ : ContinuousOn τ s) (hq : ContinuousOn q s)
-    (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) :
-    ContinuousOn (fun x => ∫ z, Real.log ((gaussianReal 0 1).real
-        (Ici ((τ x - Real.sqrt (q x) * z) / Real.sqrt (ρ x - q x)))) ∂(gaussianReal 0 1)) s := by
-  intro x hx
-  have hg : Real.sqrt (ρ x - q x) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 (hqρ x hx))).ne'
-  have hs : ContinuousWithinAt (fun y => Real.sqrt (ρ y - q y)) s x :=
-    ((hρ x hx).sub (hq x hx)).sqrt
-  have h := (continuous_integral_log_measureReal_gaussianReal_Ici_affine
-    (memLp_id_gaussianReal (μ := 0) (v := 1) 2)).continuousAt.comp_continuousWithinAt
-      (ContinuousWithinAt.prodMk ((hτ x hx).div hs hg) ((hq x hx).sqrt.neg.div hs hg))
-  simpa only [Function.comp_def, id_eq, sub_eq_add_neg, add_div, div_mul_eq_mul_div, neg_mul,
-    neg_div, Pi.div_apply, Pi.neg_apply] using h
 
 /-- The hard functional is jointly continuous in all six arguments where `q < ρ`. -/
 theorem _root_.ContinuousOn.shcherbinaTirozziHardFunctional {X : Type*} [TopologicalSpace X]

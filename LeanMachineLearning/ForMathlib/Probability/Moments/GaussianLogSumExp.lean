@@ -43,7 +43,7 @@ theorem integrable_log_sum_exp_linear_gaussian {κ : Type*} [Fintype κ]
     refine (((ProbabilityTheory.hasGaussianLaw_dotProduct_family a).eval x).integrable.add
       (integrable_const (d x))).congr ?_
     exact ae_of_all _ fun g => by simp only [Pi.add_apply]
-  simpa only [one_mul] using integrable_log_sum_exp one_pos hi
+  simpa only [one_mul] using integrable_log_sum_exp (β := 1) hi
 
 /-- A finite log-partition function of an affine family of two independent Gaussian blocks is
 integrable.  This is the product-space counterpart of `integrable_log_sum_exp`; it keeps the

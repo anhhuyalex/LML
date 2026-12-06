@@ -14,7 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # The scalar inequality in Talagrand's convex-distance induction
 
 For `r ∈ (0, 1]` there is `λ ∈ [0, 1]` with `r ^ (-λ) * exp ((1 - λ) ^ 2 / 4) ≤ 2 - r`
-(`SpinGlasses.exists_lambda_rpow_mul_exp_le_two_sub`). This is the one-dimensional step of the
+(`ConvexDistance.exists_lambda_rpow_mul_exp_le_two_sub`). This is the one-dimensional step of the
 induction in Section 6 of Talagrand, *A new look at independence* (Theorem 6.1), used for
 Lemma 4.4.5 of Talagrand's *Spin Glasses*.
 -/
@@ -23,7 +23,7 @@ Lemma 4.4.5 of Talagrand's *Spin Glasses*.
 
 open Real Set
 
-namespace SpinGlasses
+namespace ConvexDistance
 
 /-- The function `s ↦ exp (s - s²) + exp (-s)` is nonincreasing on `[0, 1/2]`. -/
 theorem antitoneOn_exp_sub_sq_add_exp_neg :
@@ -98,4 +98,4 @@ theorem exists_lambda_rpow_mul_exp_le_two_sub {r : ℝ} (hr0 : 0 < r) (hr1 : r �
     rw [h3, hr]
     linarith
 
-end SpinGlasses
+end ConvexDistance

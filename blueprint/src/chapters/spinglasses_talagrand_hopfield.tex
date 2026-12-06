@@ -1797,9 +1797,9 @@ $\rho_0/2$ and increase the load denominator by a factor of four.
 \section{Section 4.4: selecting a state with an external field (Talagrand Section~4.4)}\label{sec:sg-tal:hop-external-field}
 
 \begin{theorem}[Talagrand's convex-distance inequality on a finite product]\label{thm:sg-tal:hop-convex-distance}
-  \lean{SpinGlasses.convexDist,
-        SpinGlasses.sum_mul_exp_convexDist_sq_le,
-        SpinGlasses.sum_mul_exp_convexDist_sq_le_of_fintype,
+  \lean{ConvexDistance.convexDist,
+        ConvexDistance.sum_mul_exp_convexDist_sq_le,
+        ConvexDistance.sum_mul_exp_convexDist_sq_le_of_fintype,
         Finset.sum_mul_rpow_mul_rpow_le, Finset.sum_mul_exp_add_le}
   \leanok
 \talsource{Section~4.4, Lemma~4.4.5, via Theorem~6.8 of reference~[140] (Talagrand, \emph{A new look at independence}, Section~6)}
@@ -1811,11 +1811,11 @@ Induction on $|J|$, splitting off one coordinate $t$. Let $A_t$ be the slice of 
 \end{proof}
 
 \begin{theorem}[Concentration around a median for a convex-sublevel Lipschitz function of independent coordinates]\label{thm:sg-tal:hop-median-tail}
-  \lean{SpinGlasses.infDist_valVec_le, PiLp.norm_le_norm_of_forall_norm_le,
-        SpinGlasses.prodMass_mul_prodMass_le,
-        SpinGlasses.measureReal_pi_eq_prodMass,
-        SpinGlasses.measureReal_mul_measureReal_le,
-        SpinGlasses.exists_median_measureReal_abs_sub_ge_le}
+  \lean{ConvexDistance.infDist_valVec_le, PiLp.norm_le_norm_of_forall_norm_le,
+        ConvexDistance.prodMass_mul_prodMass_le,
+        ConvexDistance.measureReal_pi_eq_prodMass,
+        ConvexDistance.measureReal_mul_measureReal_le,
+        ConvexDistance.exists_median_measureReal_abs_sub_ge_le}
   \leanok
   \uses{thm:sg-tal:hop-convex-distance}
 \talsource{Section~4.4, Lemma~4.4.5, via Theorem~6.8 of reference~[140]}

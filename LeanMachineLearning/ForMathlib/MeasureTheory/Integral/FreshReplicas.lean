@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Prod
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
@@ -26,6 +27,9 @@ The general statements concern vector-valued observables, jointly integrable pro
 σ-finite space (`_of_integrable`), and overlaps `c ⟪v x, v y⟫` of an a.e. bounded map `v` into
 a real Hilbert space (`_inner`). The statements for finite configuration spaces and coordinate
 vectors are special cases.
+
+The section on marginals also splits a block of replicas into two independent blocks
+(`integral_pi_sum_mul` for `R ⊕ S`, `integral_pi_fin_add_mul` for `Fin (m + n)`).
 -/
 
 @[expose] public section
@@ -213,6 +217,18 @@ theorem integral_pi_sum_mul {𝕜 : Type*} [RCLike 𝕜] (μ : Measure X) [Sigma
       (∫ ρ : R → X, F ρ ∂(Measure.pi fun _ => μ)) *
         ∫ τ : S → X, G τ ∂(Measure.pi fun _ => μ) :=
   integral_pi_sum_smul μ F G
+
+/-- **Splitting `Fin (m + n)` replicas into the first `m` and the last `n`.** A product of a
+function of the first `m` coordinates and a function of the last `n` coordinates factorizes under
+an i.i.d. product of a σ-finite measure. -/
+theorem integral_pi_fin_add_mul {𝕜 : Type*} [RCLike 𝕜] (μ : Measure X) [SigmaFinite μ] (m n : ℕ)
+    (F : (Fin m → X) → 𝕜) (G : (Fin n → X) → 𝕜) :
+    ∫ σ : Fin (m + n) → X, F (fun i => σ (Fin.castAdd n i)) * G (fun j => σ (Fin.natAdd m j))
+        ∂(Measure.pi fun _ : Fin (m + n) => μ) =
+      (∫ a : Fin m → X, F a ∂(Measure.pi fun _ : Fin m => μ)) *
+        ∫ b : Fin n → X, G b ∂(Measure.pi fun _ : Fin n => μ) := by
+  rw [integral_pi_comp_equiv finSumFinEquiv.symm]
+  simpa using integral_pi_sum_mul μ F G
 
 end Marginals
 

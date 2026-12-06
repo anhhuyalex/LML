@@ -468,7 +468,7 @@ private theorem abs_integral_mul_cavityDisorderDerivative_le {N M : ℕ}
         (∑ k, φ k σ * ⟪v k, σ⟫) + h * (f σ * ⟪d₀, σ⟫) +
           (Real.sqrt (1 - t) * Δy) * (f σ * ⟪e_last, σ⟫) := funext fun σ => by
       have h2 : ∑ i, Δg₀ i * σ i = ⟪d₀, σ⟫ := by
-        have := inner_toLp_inv_sqrt_mul_eq 1 Δg₀ σ; simpa only [one_mul] using this.symm
+        have := EuclideanSpace.inner_toLp_const_mul_eq 1 Δg₀ σ; simpa only [one_mul] using this.symm
       have h3 : σ (Fin.last N) = ⟪e_last, σ⟫ := by
         rw [he_last, EuclideanSpace.inner_single_left]; simp
       rw [hX, h2]
@@ -676,7 +676,7 @@ private theorem memLp_cavityDisorderDerivative {N M : ℕ} {t D h Δy : ℝ} {u 
     exact mul_le_mul_of_nonneg_right (hD _) (norm_nonneg _)
   have hg0 : MemLp (fun σ : ℝ^(N + 1) => h * ∑ i, Δg₀ i * σ i) 2 G := by
     have h1 := hid.const_inner (𝕜 := ℝ) (WithLp.toLp 2 (fun i => h * Δg₀ i) : ℝ^(N + 1))
-    simpa only [inner_toLp_inv_sqrt_mul_eq] using h1
+    simpa only [EuclideanSpace.inner_toLp_const_mul_eq] using h1
   have hy : MemLp (fun σ : ℝ^(N + 1) => Real.sqrt (1 - t) * Δy * σ (Fin.last N)) 2 G :=
     ((EuclideanSpace.proj (𝕜 := ℝ) (Fin.last N)).comp_memLp' hid).const_mul _
   have e : X = fun σ =>

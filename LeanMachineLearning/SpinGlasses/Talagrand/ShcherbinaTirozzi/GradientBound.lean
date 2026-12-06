@@ -182,7 +182,7 @@ theorem hasDerivAt_integral_shcherbinaTirozziGibbs_line {κ h : ℝ} (hκ : 0 < 
   set c' : ℝ^N := WithLp.toLp 2 (fun i => h * Δ₀ i) with hc'
   have hline : ∀ (r : ℝ) (k : Fin M) (σ : ℝ^N), ⟪v k + r • w k, σ⟫ =
       (Real.sqrt N)⁻¹ * ∑ i, (g k i + r * Δ k i) * σ i := fun r k σ => by
-    rw [← inner_toLp_inv_sqrt_mul_eq]
+    rw [← EuclideanSpace.inner_toLp_const_mul_eq]
     congr 1
     ext i
     change (Real.sqrt N)⁻¹ * g k i + r * ((Real.sqrt N)⁻¹ * Δ k i) =
@@ -201,8 +201,8 @@ theorem hasDerivAt_integral_shcherbinaTirozziGibbs_line {κ h : ℝ} (hκ : 0 < 
   have hXe : X = fun σ => (∑ k, deriv u ⟪v k + t • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c', σ⟫ := by
     funext σ
     have h1 : ∀ k, ⟪w k, σ⟫ = (Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i := fun k =>
-      inner_toLp_inv_sqrt_mul_eq _ _ _
-    have h2 : ⟪c', σ⟫ = h * ∑ i, Δ₀ i * σ i := inner_toLp_inv_sqrt_mul_eq _ _ _
+      EuclideanSpace.inner_toLp_const_mul_eq _ _ _
+    have h2 : ⟪c', σ⟫ = h * ∑ i, Δ₀ i * σ i := EuclideanSpace.inner_toLp_const_mul_eq _ _ _
     rw [hX]
     simp only [hline, h1, h2]
   simp only [hH]
@@ -306,9 +306,9 @@ theorem abs_integral_mul_disorderDerivative_le {κ h : ℝ} (hκ : 0 < κ) {u : 
         (∑ k, φ k σ * ⟪v k, σ⟫) + h * (f σ * ⟪d₀, σ⟫) := by
       funext σ
       have h1 : ∀ k, (Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i = ⟪v k, σ⟫ :=
-        fun k => (inner_toLp_inv_sqrt_mul_eq _ _ _).symm
+        fun k => (EuclideanSpace.inner_toLp_const_mul_eq _ _ _).symm
       have h2 : ∑ i, Δ₀ i * σ i = ⟪d₀, σ⟫ := by
-        have := inner_toLp_inv_sqrt_mul_eq 1 Δ₀ σ
+        have := EuclideanSpace.inner_toLp_const_mul_eq 1 Δ₀ σ
         simpa only [one_mul] using this.symm
       simp only [hX, h1, h2, hφ]
       rw [mul_add, Finset.mul_sum]
@@ -463,7 +463,7 @@ private theorem memLp_disorderDerivative {u : ℝ → ℝ} {D : ℝ}
       MemLp (fun σ : ℝ^N => c * ∑ i, a i * σ i) 2 G := fun a c => by
     have h1 := hid.const_inner (𝕜 := ℝ)
       (WithLp.toLp 2 (fun i => c * a i) : ℝ^N)
-    simpa only [inner_toLp_inv_sqrt_mul_eq] using h1
+    simpa only [EuclideanSpace.inner_toLp_const_mul_eq] using h1
   have hfield : ∀ k : Fin M, Measurable fun σ : ℝ^N =>
       deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) := fun k =>
     (measurable_deriv u).comp ((Finset.measurable_sum _ fun i _ =>

@@ -184,7 +184,7 @@ include hH
 `f u σ = β H'(σ)` and the cavity fields `z`, `y` given by their defining equations, any `F` with
 `F u = 𝔼_ζ log ⟨2 cosh z⟩ - 𝔼_v log ⟨exp y⟩` (the average `⟨·⟩` under `count.tilted (f u)`) is
 integrable, and its integral is `A_N` (Eq. (1.58)). -/
-theorem sk_integrable_and_eq {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 0 < N)
+theorem sk_integrable_and_eq {β : ℝ} {N : ℕ} (hN : 0 < N)
     (f : (Fin N × Fin N → ℝ) → (Fin N → ℤˣ) → ℝ)
     (z : (Fin N → ℤˣ) → (Fin (N + 1) ⊕ Fin N → ℝ) → ℝ)
     (y : (Fin N → ℤˣ) → (Fin N × Fin N → ℝ) → ℝ)
@@ -206,7 +206,7 @@ theorem sk_integrable_and_eq {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 0 < N)
     Integrable F (γ[Fin N × Fin N]) ∧
       (∫ G, Real.log (∑ ρ, Real.exp (β * H (N + 1) G ρ)) ∂𝒢[N + 1]) -
         ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N] = ∫ u, F u ∂(γ[Fin N × Fin N]) := by
-  refine integrable_and_eq_aizenman_sims_starr H hH hβ hN F fun u => ?_
+  refine integrable_and_eq_aizenman_sims_starr H hH (β := β) hN F fun u => ?_
   rw [hF u, show f u = fun σ => β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *
       ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of (fun i j => u (i, j)) *ᵥ
         fun i => ((σ i : ℤ) : ℝ)))) from funext (hf u)]
@@ -278,7 +278,7 @@ theorem sk_increment_bounds {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 0 < N) :
         ∫ v : Fin N × Fin N → ℝ,
           Real.log (∫ σ, Real.exp (y σ v) ∂(Measure.count.tilted (f u))) ∂(γ[Fin N × Fin N]) :=
     ⟨_, fun _ => rfl⟩
-  obtain ⟨hFi, hFeq⟩ := sk_integrable_and_eq H hH hβ hN f z y hf hz hy F hF
+  obtain ⟨hFi, hFeq⟩ := sk_integrable_and_eq H hH (β := β) hN f z y hf hz hy F hF
   have hpt : ∀ u, Real.log 2 - β ^ 2 / 2 ≤ F u ∧ F u ≤ Real.log 2 + β ^ 2 := fun u => by
     rw [hF u]
     simp_rw [sk_integral_count_tilted f wt hwt u]
@@ -386,7 +386,7 @@ theorem abs_increment_sub_integral_overlap_le {β : ℝ} (hβ : 0 < β) {ε : �
         ∫ v : Fin N × Fin N → ℝ,
           Real.log (∫ σ, Real.exp (y σ v) ∂(Measure.count.tilted (f u))) ∂(γ[Fin N × Fin N]) :=
     ⟨_, fun _ => rfl⟩
-  obtain ⟨hFi, hFeq⟩ := sk_integrable_and_eq H hH hβ hN f z y hf hz hy F hF
+  obtain ⟨hFi, hFeq⟩ := sk_integrable_and_eq H hH (β := β) hN f z y hf hz hy F hF
   have hpt : ∀ u, |F u - (Gz u - Gy u)| ≤ ε := fun u => by
     have h := h13 (Fin N → ℤˣ) (wt u) (hw0 u) (hw1 u) (Fin (N + 1) ⊕ Fin N → ℝ)
       (γ[Fin (N + 1) ⊕ Fin N]) z (Fin N × Fin N → ℝ) (γ[Fin N × Fin N]) y hzm hzg hz0 hzv hym hyg

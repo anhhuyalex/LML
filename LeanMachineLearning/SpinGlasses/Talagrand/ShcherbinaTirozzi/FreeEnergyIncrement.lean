@@ -136,7 +136,7 @@ theorem integrable_log_integral_exp_neg_shcherbinaTirozziHamiltonian {N M : ℕ}
   refine (integrable_log_integral_exp_sum_comp_inner (volume : Measure (ℝ^N)) (P := P) hκ
     ha hb hai hbi hum hu0 hgrow).congr (ae_of_all _ fun d => ?_)
   refine congrArg Real.log (integral_congr_ae (ae_of_all _ fun σ => congrArg Real.exp ?_))
-  simp only [a, b, inner_toLp_inv_sqrt_mul_eq, shcherbinaTirozziHamiltonian]
+  simp only [a, b, EuclideanSpace.inner_toLp_const_mul_eq, shcherbinaTirozziHamiltonian]
   ring
 
 /-- Adding one constraint changes the log partition function by the log of its old Gibbs

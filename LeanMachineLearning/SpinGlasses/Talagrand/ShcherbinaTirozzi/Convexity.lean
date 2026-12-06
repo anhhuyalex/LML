@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InnerProd
 public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Analysis.Convex.Continuous
@@ -47,14 +48,6 @@ noncomputable def shcherbinaTirozziHamiltonian (κ h : ℝ) (u : ℝ → ℝ) (g
     (g₀ : Fin N → ℝ) (σ : ℝ^N) : ℝ :=
   κ * ‖σ‖ ^ 2 - ∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) - h * ∑ i, g₀ i * σ i
 
-/-- The constraint field `S_k` as the inner product with the normalized disorder vector. -/
-theorem inner_toLp_inv_sqrt_mul_eq (c : ℝ) (a : Fin N → ℝ) (σ : ℝ^N) :
-    ⟪WithLp.toLp 2 (fun i => c * a i), σ⟫ = c * ∑ i, a i * σ i := by
-  rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Finset.mul_sum, dotProduct]
-  exact Finset.sum_congr rfl fun i _ => by
-    change σ i * (c * a i) = c * (a i * σ i)
-    ring
-
 /-- The opposite of the Hamiltonian is a perturbation `∑_k u (S_k)` of the quadratic confinement
 `-κ ‖σ‖²` plus a linear term. -/
 theorem neg_shcherbinaTirozziHamiltonian_eq (κ h : ℝ) (u : ℝ → ℝ) (g : Fin M → Fin N → ℝ)
@@ -62,7 +55,7 @@ theorem neg_shcherbinaTirozziHamiltonian_eq (κ h : ℝ) (u : ℝ → ℝ) (g : 
     -shcherbinaTirozziHamiltonian κ h u g g₀ σ =
       (∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i)) - κ * ‖σ‖ ^ 2 +
         ⟪WithLp.toLp 2 (fun i => h * g₀ i), σ⟫ := by
-  rw [inner_toLp_inv_sqrt_mul_eq, shcherbinaTirozziHamiltonian]
+  rw [EuclideanSpace.inner_toLp_const_mul_eq, shcherbinaTirozziHamiltonian]
   ring
 
 /-- The Hamiltonian is jointly measurable in the disorder and the configuration. -/
@@ -224,7 +217,7 @@ theorem inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le {κ h D : ℝ} (hκ
   set v : Fin M → E := fun k => WithLp.toLp 2 (fun i => (Real.sqrt N)⁻¹ * g k i) with hv
   set a : E := WithLp.toLp 2 (fun i => h * g₀ i) with ha
   have hS : ∀ (k : Fin M) (σ : E), (Real.sqrt N)⁻¹ * ∑ i, g k i * σ i = ⟪v k, σ⟫ :=
-    fun k σ => (inner_toLp_inv_sqrt_mul_eq _ _ _).symm
+    fun k σ => (EuclideanSpace.inner_toLp_const_mul_eq _ _ _).symm
   set U : E → ℝ := fun σ => ∑ k, u ⟪v k, σ⟫ with hU
   have hUm : Measurable U :=
     Finset.measurable_sum _ fun k _ => hu.comp (by fun_prop : Measurable fun σ : E => ⟪v k, σ⟫)

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
@@ -366,7 +367,7 @@ private theorem abs_integral_indexed_cavity_last_le {κ h r rBar t y D : ℝ} (h
     have h2 := ((PiLp.volume_preserving_toLp (Fin N)).integrable_comp_emb
       (MeasurableEquiv.toLp 2 (Fin N → ℝ)).measurableEmbedding).2 h1
     refine h2.congr (ae_of_all _ fun ρ => congrArg Real.exp ?_)
-    simp only [hV, inner_toLp_inv_sqrt_mul_eq, EuclideanSpace.real_norm_sq_eq]
+    simp only [hV, EuclideanSpace.inner_toLp_const_mul_eq, EuclideanSpace.real_norm_sq_eq]
     ring
   set f : ℝ → ℝ := fun x =>
     Real.log (∫ ρ, Real.exp ((∑ k, u_k k (a k ρ + c k * x)) + V ρ)) with hf
@@ -399,16 +400,8 @@ private theorem abs_integral_indexed_cavity_last_le {κ h r rBar t y D : ℝ} (h
     refine ((hfields.add hfield).sub (hsq.smul hκ.le)).congr fun p _ => ?_
     simp [Finset.sum_apply, hℓ, hπ, hV]
     ring
-  set e : ℝ^(N + 1) ≃ᵐ ℝ × (Fin N → ℝ) :=
-    (MeasurableEquiv.toLp 2 (Fin (N + 1) → ℝ)).symm.trans
-      (MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last N))
-  have hmp : MeasurePreserving e volume (volume.prod volume) :=
-    (volume_preserving_piFinSuccAbove (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).comp
-      (PiLp.volume_preserving_ofLp (Fin (N + 1)))
-  have he1 : ∀ σ, (e σ).1 = σ (Fin.last N) := fun σ => rfl
-  have he2 : ∀ σ i, (e σ).2 i = σ i.castSucc := fun σ i => by
-    change σ ((Fin.last N).succAbove i) = σ i.castSucc
-    rw [Fin.succAbove_last]
+  obtain ⟨e, hmp, he1, he2'⟩ := EuclideanSpace.exists_measurableEquiv_last N
+  have he2 : ∀ σ i, (e σ).2 i = σ i.castSucc := fun σ i => congrFun (he2' σ) i
   set E : ℝ × (Fin N → ℝ) → ℝ := fun p =>
     ((∑ k, u_k k (a k p.2 + c k * p.1)) + V p.2) + (-(κt * p.1 ^ 2) + d * p.1) with hE
   have hHE : ∀ σ : ℝ^(N + 1), -(κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
@@ -438,7 +431,7 @@ private theorem abs_integral_indexed_cavity_last_le {κ h r rBar t y D : ℝ} (h
     have h3 : ∫ σ, σ (Fin.last N) ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ => E (e σ)) =
         ∫ p, p.1 ∂((volume.prod volume).tilted E) := by
       rw [← h1, integral_map_equiv]
-      rfl
+      simp only [he1]
     have h4 : (fun x => Real.log (∫ ρ, Real.exp (E (x, ρ)))) =
         fun x => f x - κt * x ^ 2 + d * x := funext fun x => by
       have h5 : (fun ρ => Real.exp (E (x, ρ))) = fun ρ =>
@@ -501,8 +494,6 @@ private theorem integral_exp_sq_lastColumn_le_two
   set split : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) →
       (Fin M → ℝ) × ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) := fun d =>
     (fun k => d.1 k (Fin.last N), (fun k i => d.1 k i.castSucc, d.2))
-  set F : (Fin M → ℝ) × ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) → ℝ := fun z =>
-    Real.exp (l * (∑ k, w z.2 k * z.1 k) ^ 2)
   have hmp : MeasurePreserving split P (γ1.prod γ2) := by
     have h1 : MeasurePreserving
         (fun g : Fin M → Fin (N + 1) → ℝ => fun k =>
@@ -529,28 +520,9 @@ private theorem integral_exp_sq_lastColumn_le_two
       rw [Fin.succAbove_last]
     rw [e]
     exact h4
-  have hFm : Measurable F :=
-    (((Finset.measurable_sum _ fun k _ => ((hwm k).comp measurable_snd).mul
-      ((measurable_pi_apply k).comp measurable_fst)).pow_const 2).const_mul _).exp
-  have hFq : ∀ q, Integrable (fun z => F (z, q)) γ1 ∧ ∫ z, F (z, q) ∂γ1 ≤ 2 := fun q =>
-    integral_exp_mul_sq_sum_pi_gaussianReal_le_two (w q) (hlw q)
-  have hFi : Integrable F (γ1.prod γ2) := by
-    refine (integrable_prod_iff' hFm.aestronglyMeasurable).2
-      ⟨ae_of_all _ fun q => (hFq q).1, ?_⟩
-    refine Integrable.of_bound
-      (hFm.norm.stronglyMeasurable.integral_prod_left'.aestronglyMeasurable) 2
-      (ae_of_all _ fun q => ?_)
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
-    refine (integral_congr_ae (ae_of_all _ fun z => ?_)).trans_le (hFq q).2
-    exact Real.norm_of_nonneg (Real.exp_pos _).le
-  have hFle : ∫ z, F z ∂(γ1.prod γ2) ≤ 2 := by
-    rw [integral_prod_symm _ hFi]
-    refine (integral_mono hFi.integral_prod_right (integrable_const 2) fun q =>
-      (hFq q).2).trans_eq ?_
-    rw [integral_const, probReal_univ, one_smul]
-  refine ⟨hmp.integrable_comp_of_integrable hFi, le_of_eq_of_le ?_ hFle⟩
-  rw [← hmp.map_eq]
-  exact (integral_map hmp.measurable.aemeasurable hFm.aestronglyMeasurable).symm
+  obtain ⟨hFi, hFle⟩ := integral_exp_mul_sq_sum_pi_gaussianReal_prod_le_two γ2 hwm hlw
+  exact ⟨hmp.integrable_comp_of_integrable hFi,
+    (hmp.integral_comp_of_aestronglyMeasurable hFi.aestronglyMeasurable).trans_le hFle⟩
 
 /-- The Gibbs average of `exp (ε² / K)` is bounded through `f' (0)` and the external field:
 Eqs. (3.86) and (3.87) combined, for indexed potentials `u_k`. -/

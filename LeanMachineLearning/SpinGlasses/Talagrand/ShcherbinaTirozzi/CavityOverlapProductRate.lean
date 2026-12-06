@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavitySecondDerivative
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapSharpRate
 
@@ -191,17 +192,6 @@ private theorem exists_integral_shcherbinaTirozziAuxCavity_sq_prod_last_overlap_
   refine ⟨h.1, (le_abs_self _).trans (h.2.trans_eq ?_)⟩
   rw [Real.sqrt_div hK₂.le, Real.sqrt_sq hn.le, mul_div_assoc]
 
-/-- Split a spin configuration into the last spin and the others. -/
-private theorem exists_measurableEquiv_last_spin (N : ℕ) :
-    ∃ e : ℝ^(N + 1) ≃ᵐ ℝ × (Fin N → ℝ), MeasurePreserving e volume (volume.prod volume) ∧
-      (∀ x, (e x).1 = x (Fin.last N)) ∧ ∀ x, (e x).2 = fun i => x i.castSucc := by
-  refine ⟨(MeasurableEquiv.toLp 2 (Fin (N + 1) → ℝ)).symm.trans
-      (MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last N)),
-    (volume_preserving_piFinSuccAbove (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).comp
-      (PiLp.volume_preserving_ofLp (Fin (N + 1))), fun x => rfl, fun x => funext fun i => ?_⟩
-  change x ((Fin.last N).succAbove i) = x i.castSucc
-  rw [Fin.succAbove_last]
-
 /-- The disorder splits into the part felt by the last spin and the part felt by the others. -/
 private theorem measurePreserving_cavity_disorder_split (N M : ℕ) (r : ℝ≥0) :
     MeasurePreserving
@@ -269,7 +259,7 @@ theorem integral_integral_pi_shcherbinaTirozziCavity_zero_mul
       (∫ d, ∫ σ, F (fun i => σ i (Fin.last N)) ∂(Gc d) ∂P) *
         ∫ d, ∫ σ, G (fun i k => σ i k.castSucc) ∂(Gc d) ∂P := by
   intro P Gc
-  obtain ⟨e, he, he1, he2⟩ := exists_measurableEquiv_last_spin N
+  obtain ⟨e, he, he1, he2⟩ := EuclideanSpace.exists_measurableEquiv_last N
   let E (d : Dis[N, M]) (x : ℝ^(N + 1)) :=
     -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 d.1 u d.2.1 d.2.2 x
   let E₁ (z : ℝ × ℝ) (x : ℝ) := (h * z.2 + z.1) * x - (2 * κ + r - rBar) * x ^ 2 / 2
@@ -442,7 +432,7 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
   have hPam : Measurable Pa := Finset.measurable_prod _ fun z _ =>
     hlast_m.comp (measurable_pi_apply (a z))
   have hPab (σ : R → ℝ^(N + 1)) : |Pa σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card I :=
-    abs_prod_last_le_prod_one_add_norm_pow σ a
+    abs_prod_apply_le_prod_one_add_norm_pow σ a
   have hXm : Measurable X :=
     (((measurable_pi_apply i).inner (measurable_pi_apply j)).const_mul _).sub_const _
   have hXb (σ : R → ℝ^(N + 1)) : |X σ| ≤ (1 + |m|) * ∏ k, (1 + ‖σ k‖) ^ 2 := by
@@ -615,7 +605,7 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
       (hlast_m.comp (measurable_pi_apply i)).mul (hlast_m.comp (measurable_pi_apply j))
     have hYb (σ : R → ℝ^(N + 1)) : |Y σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card (Fin 2) := by
       rw [hY]
-      exact abs_prod_last_le_prod_one_add_norm_pow σ ![i, j]
+      exact abs_prod_apply_le_prod_one_add_norm_pow σ ![i, j]
     have hPY (σ : R → ℝ^(N + 1)) :
         Pa σ * Y σ = ∏ z : I ⊕ Fin 2, σ (Sum.elim a ![i, j] z) (Fin.last N) := by
       rw [Fintype.prod_sum_type, hY]
@@ -624,7 +614,7 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
     have hPYb (σ : R → ℝ^(N + 1)) :
         |Pa σ * Y σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card (I ⊕ Fin 2) := by
       rw [hPY]
-      exact abs_prod_last_le_prod_one_add_norm_pow σ _
+      exact abs_prod_apply_le_prod_one_add_norm_pow σ _
     have hZσm : Measurable Zσ := by
       have h : Zσ = fun σ => X σ - n⁻¹ * Y σ := funext fun σ => by rw [hXsplit]; ring
       rw [h]

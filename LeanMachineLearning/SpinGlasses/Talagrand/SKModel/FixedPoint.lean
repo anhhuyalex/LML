@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.MeanValue
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
@@ -94,13 +95,9 @@ section Stability
 
 open Filter
 
-/-- Affine map `z ↦ w * z + h` is continuous. -/
-theorem continuous_affine (w h : ℝ) : Continuous fun z : ℝ => w * z + h :=
-  (continuous_id'.const_mul w).add continuous_const
-
 /-- `z ↦ tanh (w * z + h)` is continuous. -/
 theorem continuous_tanh_affine (w h : ℝ) : Continuous fun z : ℝ => Real.tanh (w * z + h) :=
-  Real.continuous_tanh.comp (continuous_affine w h)
+  Real.continuous_tanh.comp (by fun_prop)
 
 /-- `z ↦ tanh²(w * z + h)` is continuous. -/
 theorem continuous_tanh_sq_affine (w h : ℝ) :
@@ -334,5 +331,68 @@ theorem sk_fixed_point_shift_le {N : ℕ} (hN : 0 < N) (β h q q_minus : ℝ)
     _ = 1 / (N : ℝ) := one_mul _
 
 end Stability
+
+/-! ### The fourth moment `q̂ = 𝔼 tanh⁴ Y` at a fixed point -/
+
+/-- For the fixed point `q` and `q̂ = 𝔼 tanh⁴ Y`, one has `q̂ ≤ q`. -/
+theorem qhat_le_of_fixedPoint (β q h qhat : ℝ)
+    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
+    (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat) :
+    qhat ≤ q := by
+  calc qhat = ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) := hqhat.symm
+    _ ≤ ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) :=
+        integral_tanh_pow_four_le_sq (μ := gaussianReal 0 1)
+          (fun z : ℝ => β * Real.sqrt q * z + h) (by fun_prop)
+    _ = q := hfix
+
+/-- At a fixed point, `0 ≤ q - q̂ ≤ 1` for `q̂ = 𝔼 tanh⁴ (β z √q + h)`; this is the coefficient
+size of the single-factor contraction. -/
+theorem abs_sub_integral_tanh_fourth_le_one_of_fixedPoint {β q h : ℝ}
+    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q) :
+    |q - ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)| ≤ 1 := by
+  have h1 := fixedPoint_mem_Icc hfix
+  have h2 := qhat_le_of_fixedPoint β q h _ hfix rfl
+  have h3 : 0 ≤ ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) :=
+    integral_nonneg fun t => by positivity
+  rw [integral_tanh_pow_mul_z_sqrt_eq]
+  exact abs_le.mpr ⟨by linarith [h1.1, h1.2], by linarith [h1.1, h1.2]⟩
+
+/-- At a fixed point, `|1 - 4 q + 3 q̂| ≤ 3`. -/
+theorem abs_one_sub_four_mul_add_three_mul_le {β q h : ℝ}
+    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q) :
+    |1 - 4 * q + 3 * ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)| ≤ 3 := by
+  have h1 := fixedPoint_mem_Icc hfix
+  have h2 := qhat_le_of_fixedPoint β q h _ hfix rfl
+  have h3 : 0 ≤ ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) :=
+    integral_nonneg fun t => by positivity
+  rw [integral_tanh_pow_mul_z_sqrt_eq]
+  exact abs_le.mpr ⟨by linarith [h1.1, h1.2], by linarith [h1.1, h1.2]⟩
+
+/-- `1 - 2q + q̂ = 𝔼 ch⁻⁴(β √q z + h)` for the fixed point `q` and `q̂ = 𝔼 tanh⁴`. -/
+theorem one_sub_two_mul_add_qhat_eq (β q h qhat : ℝ)
+    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
+    (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat) :
+    1 - 2 * q + qhat =
+      ∫ z : ℝ, ((Real.cosh (β * Real.sqrt q * z + h))⁻¹) ^ 4 ∂(gaussianReal 0 1) := by
+  have := integral_tanh_pow_four_sub_two_mul_add_eq (μ := gaussianReal 0 1)
+    (fun z : ℝ => β * Real.sqrt q * z + h) (by fun_prop)
+  rw [hfix, hqhat] at this
+  simp only [probReal_univ] at this
+  linarith
+
+/-- The Almeida-Thouless quantity `1 - 2 q + q̂ = 𝔼 (1 - tanh² Y)²` lies in `[0, 1]`. -/
+theorem tanh_fourth_sub_two_add_one_mem_Icc (w h : ℝ) :
+    (∫ z : ℝ, Real.tanh (w * z + h) ^ 4 ∂(gaussianReal 0 1)) -
+      2 * (∫ z : ℝ, Real.tanh (w * z + h) ^ 2 ∂(gaussianReal 0 1)) + 1 ∈ Set.Icc (0 : ℝ) 1 :=
+  probability_tanh_fourth_sub_two_add_one_mem_Icc (fun z => w * z + h) (by fun_prop)
+
+/-- At a fixed point `q` of (1.74), the Almeida-Thouless quantity
+`𝔼 tanh⁴ (β z √q + h) - 2 q + 1 = 1 - 2q + q̂` lies in `[0, 1]`. -/
+theorem tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint {β q h : ℝ}
+    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q) :
+    (∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)) - 2 * q + 1 ∈
+      Set.Icc (0 : ℝ) 1 := by
+  have := tanh_fourth_sub_two_add_one_mem_Icc (β * Real.sqrt q) h
+  rwa [hfix, ← integral_tanh_pow_mul_z_sqrt_eq β q h 4] at this
 
 end SpinGlasses

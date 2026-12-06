@@ -381,7 +381,7 @@ theorem map_comp_pairPerm_eq_of_iid {M : ℕ} {Ω : Type*} [MeasurableSpace Ω] 
     Measure.map (fun ω => (fun p => gt p ω) ∘ (pairPerm π).symm) P =
       Measure.map (fun ω p => gt p ω) P := by
   have hgt' : Measurable fun ω p => gt p ω := measurable_pi_iff.2 hgt
-  have h := (measurePreserving_comp_pairPerm (gaussianReal 0 1) π (N := M)).map_eq
+  have h := (measurePreserving_comp_equiv_symm (gaussianReal 0 1) (pairPerm (N := M) π)).map_eq
   rw [hlaw]
   have : (fun ω => (fun p => gt p ω) ∘ (pairPerm π).symm) =
       (fun g : FinPairs M → ℝ => g ∘ (pairPerm π).symm) ∘ fun ω p => gt p ω := rfl

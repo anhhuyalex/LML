@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOuterDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityEndpoint
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
@@ -26,88 +26,6 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
-
-/-- **Domination of a nested replica average.** A pointwise bound `|G| ≤ H` on an observable of
-`R` replicas passes through the Gibbs average of any measurable random energy, with an arbitrary
-base disorder `P₀` and the cavity Gaussian disorder `ω`. -/
-theorem abs_integral_nested_gibbs_le {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] [MeasurableSpace Ω]
-    (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀] (P : Measure Ω) [IsProbabilityMeasure P]
-    {R α : Type*} [Fintype R] [Finite α] [Nonempty α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] (E : Ω₀ → Ω → α → ℝ)
-    (hE : ∀ a, Measurable (fun x : Ω₀ × Ω => E x.1 x.2 a)) {G H : (R → α) → ℝ}
-    (hGH : ∀ τ, |G τ| ≤ H τ) :
-    |∫ η, ∫ ω, ∫ τ, G τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀| ≤
-      ∫ η, ∫ ω, ∫ τ, H τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀ := by
-  have hdet : Integrable (fun x : Ω₀ × Ω =>
-      ∫ τ, H τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E x.1 x.2))) (P₀.prod P) :=
-    integrable_integral_pi_count_tilted_det (g := fun (a : α) (x : Ω₀ × Ω) => E x.1 x.2 a)
-      (fun a => (hE a).aemeasurable) H
-  exact abs_integral_integral_integral_le P₀ P
-    (fun η ω => Measure.pi fun _ : R => Measure.count.tilted (E η ω))
-    (G := fun _ _ τ => G τ) (H := fun _ _ τ => H τ) (fun _ _ τ => hGH τ)
-    (fun _ _ => Integrable.of_finite)
-    (fun η => integrable_integral_pi_count_tilted_det (P := P)
-      (g := fun (a : α) (ω : Ω) => E η ω a)
-      (fun a => ((hE a).comp measurable_prodMk_left).aemeasurable) H)
-    hdet.integral_prod_left
-
-/-- **Linearity of a nested replica average.** The three-level average of a finite combination of
-observables is the combination of the averages. -/
-theorem integral_nested_gibbs_finset_sum {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] [MeasurableSpace Ω]
-    (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀] (P : Measure Ω) [IsProbabilityMeasure P]
-    {R α ι : Type*} [Fintype R] [Finite α] [Nonempty α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] (E : Ω₀ → Ω → α → ℝ)
-    (hE : ∀ a, Measurable (fun x : Ω₀ × Ω => E x.1 x.2 a)) (s : Finset ι) (c : ι → ℝ)
-    (G : ι → (R → α) → ℝ) :
-    ∫ η, ∫ ω, ∫ τ, ∑ j ∈ s, c j * G j τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω))
-        ∂P ∂P₀ =
-      ∑ j ∈ s, c j * ∫ η, ∫ ω, ∫ τ, G j τ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀ := by
-  have h2 (j : ι) (η : Ω₀) : Integrable (fun ω => ∫ τ, G j τ
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω))) P :=
-    integrable_integral_pi_count_tilted_det (P := P) (g := fun (a : α) (ω : Ω) => E η ω a)
-      (fun a => ((hE a).comp measurable_prodMk_left).aemeasurable) (G j)
-  have h3 (j : ι) : Integrable (fun η => ∫ ω, ∫ τ, G j τ
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P) P₀ :=
-    (integrable_integral_pi_count_tilted_det (P := P₀.prod P)
-      (g := fun (a : α) (x : Ω₀ × Ω) => E x.1 x.2 a) (fun a => (hE a).aemeasurable)
-      (G j)).integral_prod_left
-  have e1 (η : Ω₀) (ω : Ω) : ∫ τ, ∑ j ∈ s, c j * G j τ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) =
-      ∑ j ∈ s, c j * ∫ τ, G j τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) := by
-    rw [integral_finsetSum _ fun j _ => Integrable.of_finite.const_mul (c j)]
-    exact Finset.sum_congr rfl fun j _ => integral_const_mul _ _
-  have e2 (η : Ω₀) : ∫ ω, ∑ j ∈ s, c j * ∫ τ, G j τ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P =
-      ∑ j ∈ s, c j * ∫ ω, ∫ τ, G j τ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P := by
-    rw [integral_finsetSum _ fun j _ => (h2 j η).const_mul (c j)]
-    exact Finset.sum_congr rfl fun j _ => integral_const_mul _ _
-  simp_rw [e1, e2]
-  rw [integral_finsetSum _ fun j _ => (h3 j).const_mul (c j)]
-  exact Finset.sum_congr rfl fun j _ => integral_const_mul _ _
-
-/-- **Linearity of a two-level replica average.**  The disorder average of the Gibbs average of a
-finite combination of observables is the combination of the averages. -/
-theorem integral_gibbs_finset_sum {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀)
-    [IsProbabilityMeasure P₀] {R α ι : Type*} [Fintype R] [Finite α] [Nonempty α]
-    [MeasurableSpace α] [MeasurableSingletonClass α] (E : Ω₀ → α → ℝ)
-    (hE : ∀ a, Measurable (fun η => E η a)) (s : Finset ι) (c : ι → ℝ) (G : ι → (R → α) → ℝ) :
-    ∫ η, ∫ τ, ∑ j ∈ s, c j * G j τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η)) ∂P₀ =
-      ∑ j ∈ s, c j * ∫ η, ∫ τ, G j τ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η)) ∂P₀ := by
-  have h3 (j : ι) : Integrable (fun η => ∫ τ, G j τ
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E η))) P₀ :=
-    integrable_integral_pi_count_tilted_det (g := fun (a : α) (η : Ω₀) => E η a)
-      (fun a => (hE a).aemeasurable) (G j)
-  have e1 (η : Ω₀) : ∫ τ, ∑ j ∈ s, c j * G j τ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η)) =
-      ∑ j ∈ s, c j * ∫ τ, G j τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η)) := by
-    rw [integral_finsetSum _ fun j _ => Integrable.of_finite.const_mul (c j)]
-    exact Finset.sum_congr rfl fun j _ => integral_const_mul _ _
-  simp_rw [e1]
-  rw [integral_finsetSum _ fun j _ => (h3 j).const_mul (c j)]
-  exact Finset.sum_congr rfl fun j _ => integral_const_mul _ _
 
 /-- **Talagrand's Eq. (1.155)**, for an arbitrary base disorder: the derivative of the cavity
 path is bounded by `4 n² β²` times the path average of a nonnegative observable. -/
@@ -150,7 +68,8 @@ theorem abs_cavity_outer_pair_sum_le
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E s η ω)) =
       ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E s η ω)) :=
-    integral_pi_option_option_count_tilted_marginal (E s η ω) f
+    integral_pi_comp_injective _ ((Option.some_injective _).comp (Option.some_injective _)) f
+      (measurable_of_finite _).aestronglyMeasurable
   have hpt (τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) :
       |f (fun r => τ (some (some r))) *
         ((∑ p : Fin n × Fin n with p.1 < p.2,
@@ -308,6 +227,6 @@ theorem sk_cavity_path_square_le_exp_mul_replicas (N : ℕ) (β q h : ℝ)
   let e : R ≃ Fin (Fintype.card R) := Fintype.equivFin R
   have key := sk_cavity_path_square_le_exp_mul N (Fintype.card R) β q h hq
     (fun σ => G fun r => σ (e r)) (fun σ => hG _) t ht
-  simpa only [integral_pi_count_tilted_reindex e] using key
+  simpa only [integral_pi_comp_equiv e] using key
 
 end SpinGlasses

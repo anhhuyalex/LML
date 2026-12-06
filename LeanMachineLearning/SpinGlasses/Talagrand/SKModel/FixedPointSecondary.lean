@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.LatalaGuerra
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LatalaGuerra
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # Lemma 1.9.3: the secondary denominator `1 - β²(1 - 4q + 3q̂)` is positive (Talagrand, Section 1.9)
@@ -33,7 +33,7 @@ symmetrization of the book.  Here we only verify that `tanh` satisfies the hypot
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory LatalaGuerra
 
 namespace SpinGlasses
 
@@ -64,12 +64,8 @@ theorem integral_tanh_sq_second_deriv_eq {w h a b : ℝ}
     ∫ z : ℝ, 2 * (1 - Real.tanh (w * z + h) ^ 2) * (1 - 3 * Real.tanh (w * z + h) ^ 2)
       ∂(gaussianReal 0 1) = 2 - 8 * a + 6 * b := by
   have h2 := integrable_tanh_sq_affine w h
-  have h4 : Integrable (fun z : ℝ => Real.tanh (w * z + h) ^ 4) (gaussianReal 0 1) :=
-    (integrable_const (1 : ℝ)).mono' (by have := Real.continuous_tanh; fun_prop)
-      (Filter.Eventually.of_forall fun z => by
-        rw [Real.norm_eq_abs, abs_pow]
-        exact pow_le_one₀ (abs_nonneg _) (by
-          rw [← sq_le_one_iff_abs_le_one]; exact (Real.tanh_sq_lt_one _).le))
+  have h4 := integrable_tanh_pow (μ := gaussianReal 0 1) (fun z : ℝ => w * z + h)
+    (by fun_prop) 4
   have e : ∀ z : ℝ, 2 * (1 - Real.tanh (w * z + h) ^ 2) * (1 - 3 * Real.tanh (w * z + h) ^ 2) =
       2 - 8 * Real.tanh (w * z + h) ^ 2 + 6 * Real.tanh (w * z + h) ^ 4 := fun z => by ring
   simp_rw [e]

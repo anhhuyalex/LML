@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiFinSucc
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.SpinGlasses.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Analysis.Convex.Mul
@@ -136,26 +137,16 @@ section Decoupling
 
 variable {α : Type*} [Fintype α]
 
-/-- Averaging a function of one replica over a second, independent replica changes nothing. -/
-theorem sum_mul_mul_const {w : α → ℝ} (hw1 : ∑ a, w a = 1) (u c : ℝ) :
-    ∑ y, u * w y * c = u * c := by
-  rw [← Finset.sum_mul, ← Finset.mul_sum, hw1, mul_one]
-
-/-- Averaging a function of one replica over a second, independent replica changes nothing
-(the averaged replica comes first). -/
-theorem sum_mul_mul_const_left {w : α → ℝ} (hw1 : ∑ a, w a = 1) (u c : ℝ) :
-    ∑ x, w x * u * c = u * c := by
-  rw [← Finset.sum_mul, ← Finset.sum_mul, hw1, one_mul]
-
 /-- **Jensen for the four-replica decoupling (Proposition 1.4.14).**  For a probability vector `w`
 and any `e`, the two-replica average of `(e₁,₂ - ⟨e₁,₃⟩ - ⟨e₃,₂⟩ + ⟨e₃,₄⟩)²` is at most sixteen
 times that of `e₁,₂²`, since each of the four terms has a mean square at most that of `e₁,₂`. -/
-theorem sum_sum_sq_decoupled_le {w : α → ℝ} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a = 1)
-    (e : α → α → ℝ) :
+theorem sum_sum_sq_decoupled_le {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    {w : α → R} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a = 1)
+    (e : α → α → R) :
     ∑ x, ∑ y, w x * w y *
         (e x y - ∑ t, w t * e x t - ∑ z, w z * e z y + ∑ z, ∑ t, w z * w t * e z t) ^ 2 ≤
       16 * ∑ x, ∑ y, w x * w y * e x y ^ 2 := by
-  have key : ∀ a b c d : ℝ, (a - b - c + d) ^ 2 ≤ 4 * (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2) :=
+  have key : ∀ a b c d : R, (a - b - c + d) ^ 2 ≤ 4 * (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2) :=
     fun a b c d => by
       nlinarith [sq_nonneg (a + b), sq_nonneg (a + c), sq_nonneg (a - d), sq_nonneg (b - c),
         sq_nonneg (b + d), sq_nonneg (c + d)]
@@ -321,32 +312,31 @@ variable {N : ℕ} {Ω α : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- A continuous function of random Gibbs weights is integrable: the weights stay in the compact
 cube `[0, 1]^α`. -/
-theorem integrable_comp_weights [Fintype α] [IsFiniteMeasure P] {w : Ω → α → ℝ}
-    (hw0 : ∀ ω a, 0 ≤ w ω a) (hw1 : ∀ ω, ∑ a, w ω a = 1) (hwm : ∀ a, Measurable fun ω => w ω a)
-    {Ψ : (α → ℝ) → ℝ} (hΨ : Continuous Ψ) : Integrable (fun ω => Ψ (w ω)) P := by
+theorem integrable_comp_weights {E : Type*} [NormedAddCommGroup E] [Fintype α]
+    [IsFiniteMeasure P] {w : Ω → α → ℝ} (hw0 : ∀ ω a, 0 ≤ w ω a) (hw1 : ∀ ω, ∑ a, w ω a = 1)
+    (hwm : ∀ a, Measurable fun ω => w ω a) {Ψ : (α → ℝ) → E} (hΨ : Continuous Ψ) :
+    Integrable (fun ω => Ψ (w ω)) P := by
   have hK : IsCompact (Set.pi Set.univ fun _ : α => Set.Icc (0 : ℝ) 1) :=
     isCompact_univ_pi fun _ => isCompact_Icc
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hΨ.continuousOn
-  refine Integrable.of_bound (hΨ.measurable.comp (measurable_pi_iff.2 hwm)).aestronglyMeasurable C
+  refine Integrable.of_bound
+    (hΨ.comp_aestronglyMeasurable (measurable_pi_iff.2 hwm).aestronglyMeasurable) C
     (ae_of_all _ fun ω => hC _ fun a _ => ⟨hw0 ω a, ?_⟩)
   calc w ω a ≤ ∑ b, w ω b := Finset.single_le_sum (f := w ω) (fun b _ => hw0 ω b) (mem_univ a)
     _ = 1 := hw1 ω
 
 /-- **Invariance of the disorder average under a relabelling of the configurations:** if a
 measure-preserving map `φ` of the disorder turns the random weights into their relabelling
-`a ↦ w ω (σ a)`, the average of every continuous functional of the weights is unchanged by the
-relabelling. -/
-theorem integral_comp_weights_equiv [Finite α] {w : Ω → α → ℝ}
-    (hwm : ∀ a, Measurable fun ω => w ω a) (σ : α ≃ α) {φ : Ω → Ω} (hφ : MeasurePreserving φ P P)
-    (hφw : ∀ ω a, w (φ ω) a = w ω (σ a)) {Ψ : (α → ℝ) → ℝ} (hΨ : Continuous Ψ) :
-    ∫ ω, Ψ (fun a => w ω (σ a)) ∂P = ∫ ω, Ψ (w ω) ∂P := by
-  have hf : Measurable fun ω => Ψ (w ω) := hΨ.measurable.comp (measurable_pi_iff.2 hwm)
-  have h := integral_map (μ := P) (φ := φ) (f := fun ω => Ψ (w ω)) hφ.measurable.aemeasurable
-    (by rw [hφ.map_eq]; exact hf.aestronglyMeasurable)
-  rw [hφ.map_eq] at h
-  rw [h]
-  exact integral_congr_ae (ae_of_all _ fun ω => by
-    simp only [show w (φ ω) = fun a => w ω (σ a) from funext (hφw ω)])
+`a ↦ w ω (σ a)`, the average of every strongly measurable (for instance continuous) functional of
+the weights is unchanged by the relabelling. -/
+theorem integral_comp_weights_equiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {w : Ω → α → ℝ} (hwm : ∀ a, Measurable fun ω => w ω a) (σ : α ≃ α) {φ : Ω → Ω}
+    (hφ : MeasurePreserving φ P P) (hφw : ∀ ω a, w (φ ω) a = w ω (σ a)) {Ψ : (α → ℝ) → E}
+    (hΨ : StronglyMeasurable Ψ) : ∫ ω, Ψ (fun a => w ω (σ a)) ∂P = ∫ ω, Ψ (w ω) ∂P := by
+  have hf : AEStronglyMeasurable (fun ω => Ψ (w ω)) P :=
+    (hΨ.comp_measurable (measurable_pi_iff.2 hwm)).aestronglyMeasurable
+  rw [← hφ.integral_comp_of_aestronglyMeasurable hf]
+  simp only [show ∀ ω, w (φ ω) = fun a => w ω (σ a) from fun ω => funext (hφw ω)]
 
 end Disorder
 
@@ -388,7 +378,7 @@ theorem integral_sq_centered_perm (hwm : ∀ a, Measurable fun ω => w ω a)
   have hc : Continuous fun v : α → ℝ => (∑ a, v a * ((ξ (u 0) a - ∑ b, v b * ξ (u 0) b) *
       ∏ l : Fin k, ξ (u l.succ) a)) ^ 2 := by fun_prop
   obtain ⟨φ, hφ, hφw⟩ := hsym π.symm
-  have h := integral_comp_weights_equiv hwm (act π.symm) hφ hφw hc
+  have h := integral_comp_weights_equiv hwm (act π.symm) hφ hφw hc.stronglyMeasurable
   simp_rw [sq_sum_comp_equiv act hact π u] at h
   exact h
 
@@ -434,7 +424,7 @@ theorem integral_sum_sum_centered_perm (hwm : ∀ a, Measurable fun ω => w ω a
   have hc : Continuous fun v : α → ℝ => ∑ a, ∑ b, v a * v b * ((ξ i a - ∑ c, v c * ξ i c) *
       (ξ i b - ∑ c, v c * ξ i c)) * K a b := by fun_prop
   obtain ⟨φ, hφ, hφw⟩ := hsym π.symm
-  have h := integral_comp_weights_equiv hwm (act π.symm) hφ hφw hc
+  have h := integral_comp_weights_equiv hwm (act π.symm) hφ hφw hc.stronglyMeasurable
   simp_rw [sum_sum_centered_comp_equiv act hact K hK π i] at h
   exact h
 

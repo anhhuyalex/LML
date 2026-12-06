@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianComparison
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 
@@ -24,7 +25,6 @@ spin-glass model.
 
 ## Main declarations
 
-* `SpinGlasses.hasFDerivAt_log_sum_exp`: the gradient of `log ∑ exp` (the Gibbs weights).
 * `SpinGlasses.integral_exp_mul_log_sum_exp_sub_le`: the exponential-moment bound.
 * `SpinGlasses.hasSubgaussianMGF_log_sum_exp`,
   `SpinGlasses.measureReal_abs_sub_integral_ge_le_of_log_sum_exp`,
@@ -41,35 +41,6 @@ open MeasureTheory ProbabilityTheory Filter Finset
 open scoped Topology Real NNReal
 
 namespace SpinGlasses
-
-section LogSumExp
-
-variable {α : Type*} [Fintype α] [Nonempty α]
-
-/-- **`log ∑ₐ exp (· + h)` is 1-Lipschitz** for the `ℓ¹` norm:
-`|log ∑ₐ exp (uₐ + hₐ) - log ∑ₐ exp (vₐ + hₐ)| ≤ ∑ₐ |uₐ - vₐ|`. -/
-theorem abs_log_sum_exp_sub_le (h u v : α → ℝ) :
-    |Real.log (∑ a, Real.exp (u a + h a)) - Real.log (∑ a, Real.exp (v a + h a))| ≤
-      ∑ a, |u a - v a| :=
-  _root_.abs_log_sum_exp_sub_le_of_forall h u v fun a => Finset.single_le_sum
-    (f := fun b => |u b - v b|) (fun _ _ => abs_nonneg _) (Finset.mem_univ a)
-
-/-- The gradient of `w ↦ log ∑ₐ exp (wₐ + hₐ)` is the Gibbs weight vector. -/
-theorem hasFDerivAt_log_sum_exp (h u : α → ℝ) :
-    HasFDerivAt (fun w : α → ℝ => Real.log (∑ a, Real.exp (w a + h a)))
-      (∑ b, (Real.exp (u b + h b) / ∑ a, Real.exp (u a + h a)) •
-        (ContinuousLinearMap.proj b : (α → ℝ) →L[ℝ] ℝ)) u := by
-  have hpos : 0 < ∑ a, Real.exp (u a + h a) :=
-    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hs : HasFDerivAt (fun w : α → ℝ => ∑ a, Real.exp (w a + h a))
-      (∑ b, Real.exp (u b + h b) • (ContinuousLinearMap.proj b : (α → ℝ) →L[ℝ] ℝ)) u :=
-    HasFDerivAt.fun_sum fun b _ => ((hasFDerivAt_apply b u).add_const (h b)).exp
-  convert hs.log hpos.ne' using 1
-  rw [Finset.smul_sum]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  rw [smul_smul, div_eq_inv_mul]
-
-end LogSumExp
 
 section Path
 
@@ -249,16 +220,6 @@ theorem hasFDerivAt_gibbs_exponent (h : α → ℝ) (t : ℝ) (σ : α) (y : α 
     hasFDerivAt_apply _ _
   exact ((h1.sub h2).const_mul t).add ((h3.add_const (h σ)).sub h1)
 
-omit [Nonempty α] in
-/-- `|log ∑ₐ exp (wₐ + hₐ)| ≤ |log ∑ₐ exp hₐ| + ∑ₐ |wₐ|`. -/
-theorem abs_log_sum_exp_le [Nonempty α] (h w : α → ℝ) :
-    |Real.log (∑ a, Real.exp (w a + h a))| ≤ |Real.log (∑ a, Real.exp (h a))| + ∑ a, |w a| := by
-  have := abs_log_sum_exp_sub_le h w (fun _ => 0)
-  simp only [zero_add, sub_zero] at this
-  calc _ = |(Real.log (∑ a, Real.exp (w a + h a)) - Real.log (∑ a, Real.exp (h a))) +
-        Real.log (∑ a, Real.exp (h a))| := by ring_nf
-    _ ≤ _ := (abs_add_le _ _).trans (by linarith)
-
 variable {A : α → (α ⊕ α → ℝ) → ℝ} {h : α → ℝ} {t : ℝ}
   (hA : ∀ σ y, A σ y = t * (Real.log (∑ a, Real.exp (y (Sum.inl a) + h a)) -
         Real.log (∑ a, Real.exp (y (Sum.inr a) + h a))) +
@@ -415,12 +376,14 @@ theorem integral_exp_mul_gibbs_average_trig
       exact h₂ a
   have hcov_l : ∀ σ b, ∫ ω, W σ ω * X (Sum.inl b) ω ∂P = 0 := fun σ b => by
     simp only [hW, hXl]
-    rw [integral_lincomb_mul_lincomb hg h12 (-Real.sin s) (Real.cos s) (Real.cos s) (Real.sin s)
+    rw [integral_lincomb_mul_lincomb (fun i => (hg.eval i).memLp_two)
+        h12 (-Real.sin s) (Real.cos s) (Real.cos s) (Real.sin s)
       σ b, hC₁, hC₂]
     ring
   have hcov_r : ∀ σ b, ∫ ω, W σ ω * X (Sum.inr b) ω ∂P = Real.cos s * C σ b := fun σ b => by
     simp only [hW, hXr]
-    have := integral_lincomb_mul_lincomb hg h12 (-Real.sin s) (Real.cos s) 0 1 σ b
+    have := integral_lincomb_mul_lincomb (fun i => (hg.eval i).memLp_two)
+        h12 (-Real.sin s) (Real.cos s) 0 1 σ b
     simp only [zero_mul, zero_add, one_mul] at this
     rw [this, hC₂]
     ring

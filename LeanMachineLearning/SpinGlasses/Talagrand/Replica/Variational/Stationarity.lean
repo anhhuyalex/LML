@@ -137,13 +137,12 @@ theorem hasDerivAt_skReplicaSmoothObjective (n : ℕ) (β h q : ℝ) (hq : 0 ≤
       ((n : ℝ) * Real.log 2)).congr_deriv ?_
   ring
 
-lemma exists_gt_of_hasDerivAt_zero_pos {f : ℝ → ℝ} {c : ℝ} (hd : HasDerivAt f c 0) (hc : 0 < c) :
-    ∃ x : ℝ, 0 < x ∧ f 0 < f x := by
+lemma exists_gt_of_hasDerivAt_pos {f : ℝ → ℝ} {c a : ℝ} (hd : HasDerivAt f c a) (hc : 0 < c) :
+    ∃ x : ℝ, a < x ∧ f a < f x := by
   have ht := (hd.tendsto_slope_zero.mono_left (nhdsGT_le_nhdsNE 0)).eventually (Ioi_mem_nhds hc)
-  have h_both := ht.and self_mem_nhdsWithin
-  rcases h_both.exists with ⟨x, hx_slope, hx_pos⟩
-  refine ⟨x, hx_pos, ?_⟩
-  simp only [zero_add, smul_eq_mul] at hx_slope
-  exact sub_pos.1 ((mul_pos_iff_of_pos_left (inv_pos.2 hx_pos)).1 hx_slope)
+  rcases (ht.and self_mem_nhdsWithin).exists with ⟨t, ht_slope, ht_pos⟩
+  refine ⟨a + t, lt_add_of_pos_right a ht_pos, ?_⟩
+  rw [smul_eq_mul] at ht_slope
+  exact sub_pos.1 ((mul_pos_iff_of_pos_left (inv_pos.2 ht_pos)).1 ht_slope)
 
 end SpinGlasses

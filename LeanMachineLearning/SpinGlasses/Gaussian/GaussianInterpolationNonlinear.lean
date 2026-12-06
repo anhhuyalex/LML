@@ -38,20 +38,6 @@ section Derivatives
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ] [Nonempty κ] (h : κ → ℝ)
 
-omit [DecidableEq κ] in
-/-- `y ↦ log ∑ₐ exp (y a + h a)` has `fderiv` as its Fréchet derivative. -/
-lemma hasFDerivAt_log_sum_exp_fderiv (y : κ → ℝ) :
-    HasFDerivAt (fun y : κ → ℝ => Real.log (∑ a, Real.exp (y a + h a)))
-      (fderiv ℝ (fun y : κ → ℝ => Real.log (∑ a, Real.exp (y a + h a))) y) y :=
-  (((hasFDerivAt_sum_exp_add h y).log (sum_exp_add_pos h y).ne').differentiableAt).hasFDerivAt
-
-omit [DecidableEq κ] in
-lemma contDiff_log_sum_exp :
-    ContDiff ℝ 2 (fun y : κ → ℝ => Real.log (∑ a, Real.exp (y a + h a))) :=
-  ContDiff.log (ContDiff.sum fun a _ =>
-    ((contDiff_apply ℝ (fun _ : κ => ℝ) a).add contDiff_const).exp)
-    fun y => (sum_exp_add_pos h y).ne'
-
 lemma differentiable_fderiv_log_sum_exp_single (l : κ) :
     Differentiable ℝ (fun y : κ → ℝ =>
       fderiv ℝ (fun y : κ → ℝ => Real.log (∑ a, Real.exp (y a + h a))) y (Pi.single l 1)) := by
@@ -70,7 +56,7 @@ theorem fderiv_comp_log_sum_exp_single {W : ℝ → ℝ} (hW : Differentiable �
       (deriv W (n * Real.log (∑ a, Real.exp (y a + h a))) •
         (n • fderiv ℝ (fun y : κ → ℝ => Real.log (∑ a, Real.exp (y a + h a))) y)) y :=
     (hW (n * Real.log (∑ a, Real.exp (y a + h a)))).hasDerivAt.comp_hasFDerivAt y
-      ((hasFDerivAt_log_sum_exp_fderiv h y).const_mul n)
+      (((contDiff_log_sum_exp h).differentiable (by norm_num) y).hasFDerivAt.const_mul n)
   rw [h2.fderiv]
   simp [fderiv_log_sum_exp_single]
 
@@ -100,7 +86,7 @@ theorem fderiv_fderiv_comp_log_sum_exp_single {W : ℝ → ℝ} (hW : ContDiff �
         (n • fderiv ℝ (fun y : κ → ℝ => Real.log (∑ a, Real.exp (y a + h a))) y)) y :=
     HasDerivAt.comp_hasFDerivAt (h₂ := deriv W) y
       (hW2 (n * Real.log (∑ a, Real.exp (y a + h a)))).hasDerivAt
-      ((hasFDerivAt_log_sum_exp_fderiv h y).const_mul n)
+      (((contDiff_log_sum_exp h).differentiable (by norm_num) y).hasFDerivAt.const_mul n)
   have hB : HasFDerivAt (fun y : κ → ℝ => n * fderiv ℝ (fun y : κ → ℝ =>
       Real.log (∑ a, Real.exp (y a + h a))) y (Pi.single l 1))
       (n • fderiv ℝ (fun y : κ → ℝ => fderiv ℝ (fun y : κ → ℝ =>

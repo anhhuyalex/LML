@@ -12,7 +12,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.SpinGlasses.Gaussian.LogSumExpConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.RealPowers
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Convexity
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real

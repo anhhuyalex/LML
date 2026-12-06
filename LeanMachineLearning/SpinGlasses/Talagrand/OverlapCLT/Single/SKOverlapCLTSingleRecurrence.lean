@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Finset.ProdSubtype
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Single.SKOverlapCLTSingleFeedback
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Single.SKOverlapCLTSingleTermI
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
@@ -42,8 +42,8 @@ theorem sk_cavity_fresh_single_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β
       (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
       β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
-    let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1)
-    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N
+    let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
+    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
     let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
       ∫ g, ∫ σ, f σ
         ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
@@ -108,7 +108,7 @@ theorem sk_cavity_fresh_single_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β
       ν H = νf (fun σ => H (fun r => σ (e r))) := by
     dsimp only [ν, νf]
     apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_count_tilted_reindex e (Esk g) H
+    exact integral_pi_comp_equiv (μ := Measure.count.tilted (Esk g)) e H
   obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N (Fintype.card Q)
     β h νf (fun _ => rfl)
   let Λ : ((Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ :=
@@ -232,10 +232,11 @@ theorem sk_cavity_fresh_single_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β
           fun v : Fin N => (σ y v.castSucc : ℝ)) - q)) := by
     dsimp only [Jf, ν₂, ν]
     apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_option_option_count_tilted_marginal (R := Q) (Esk g)
-      (fun ρ => (∏ j ∈ base, V j (fun r v => ρ r v.castSucc)) *
+    exact integral_pi_comp_injective _ ((Option.some_injective _).comp (Option.some_injective _))
+      (fun ρ : Q → Fin (N + 1) → ℤˣ => (∏ j ∈ base, V j (fun r v => ρ r v.castSucc)) *
         ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ x v.castSucc : ℝ)) ⬝ᵥ
           fun v : Fin N => (ρ y v.castSucc : ℝ)) - q))
+      (measurable_of_finite _).aestronglyMeasurable
   have hVp (ρ : Q → Fin N → ℤˣ) : V p ρ =
       ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (.inl (a p)) v : ℝ)) ⬝ᵥ
         fun v : Fin N => (ρ (.inr (.inr p)) v : ℝ)) - q) -

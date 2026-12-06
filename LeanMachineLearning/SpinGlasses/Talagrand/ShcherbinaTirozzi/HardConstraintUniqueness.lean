@@ -47,9 +47,6 @@ open scoped Topology
 
 namespace SpinGlasses
 
-local notation "mills " v:arg =>
-  gaussianPDFReal 0 1 v / Measure.real (gaussianReal 0 1) (Ici v)
-
 /-- **The replica-symmetric functional of the hard constraint** (Talagrand, Eq. (3.121)):
 `α 𝔼 log ℙ_ξ (z √q + ξ √(ρ - q) ≥ τ) + q / (2 (ρ - q)) + log (ρ - q) / 2 - κ ρ
   + h² (ρ - q) / 2`. -/
@@ -421,26 +418,6 @@ private theorem antitoneOn_mul_integral_mills_div_mul_sqrt {α a b : ℝ}
   exact mul_le_mul hc hI (integral_nonneg fun _ => gaussianPDFReal_div_measureReal_Ici_nonneg _)
     (div_nonneg (mul_nonneg hα ha) (by positivity))
 
-private theorem exists_abs_deriv_mills_le_mul_one_add_abs_sq :
-    ∃ C : ℝ, ∀ v : ℝ, |mills v ^ 2 - v * mills v| ≤ C * (1 + |v|) ^ 2 := by
-  obtain ⟨C, hC₀, hC⟩ := exists_gaussianPDFReal_div_measureReal_Ici_le
-  let B := C + 1
-  refine ⟨B ^ 2 + B, fun v => ?_⟩
-  have hB : mills v ≤ B * (1 + |v|) := (hC v).trans (by
-    dsimp only [B]
-    nlinarith [mul_nonneg hC₀ (abs_nonneg v)])
-  obtain ⟨-, hd⟩ := hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl
-  have hA := gaussianPDFReal_div_measureReal_Ici_nonneg v
-  have hv : |v| ≤ 1 + |v| := by linarith
-  rw [abs_of_nonneg hd]
-  calc
-    _ ≤ mills v ^ 2 + |v| * mills v := by
-      linarith [mul_le_mul_of_nonneg_right (neg_le_abs v) hA]
-    _ ≤ (B * (1 + |v|)) ^ 2 + (1 + |v|) * (B * (1 + |v|)) := by
-      exact add_le_add (pow_le_pow_left₀ hA hB 2)
-        (mul_le_mul hv hB hA (by positivity))
-    _ = _ := by ring
-
 /-- **Proposition 3.3.11, radius inequality (3.150).** The second radius derivative of
 `G (x, ρ) = F (x * ρ / (1 + x), ρ)` is strictly negative. -/
 theorem deriv_deriv_shcherbinaTirozziHardFunctional_self_neg {α κ h τ x ρ : ℝ}
@@ -457,7 +434,7 @@ theorem deriv_deriv_shcherbinaTirozziHardFunctional_self_neg {α κ h τ x ρ : 
     rw [← derivWithin_of_isOpen isOpen_Ioi hρ]
     exact hPanti.derivWithin_nonpos
   obtain ⟨hmd, hmc⟩ := eventually_hasDerivAt_const_div_sqrt a hρ
-  obtain ⟨C, hC⟩ := exists_abs_deriv_mills_le_mul_one_add_abs_sq
+  obtain ⟨C, hC⟩ := exists_abs_deriv_gaussianPDFReal_div_measureReal_Ici_le
   have hi := hasDerivAt_integral_comp_add_mul_gaussianReal
     (f := fun v => mills v) (m := m) (m' := m') (σ := fun _ => b) (σ' := fun _ => 0)
     (C := C) (k := 2) (t := ρ)

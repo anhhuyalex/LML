@@ -61,26 +61,6 @@ local notation "cfield[" N ", " t ", " g ", " k ", " σ "]" =>
 
 /-! ### The marked average at the two ends -/
 
-/-- The ratios of the first two derivatives of the Boltzmann weight to the weight. -/
-theorem iteratedDeriv_exp_comp_one_two_div {u : ℝ → ℝ} (hu : Differentiable ℝ u)
-    (hu' : Differentiable ℝ (deriv u)) (x : ℝ) :
-    iteratedDeriv 1 (fun y => Real.exp (u y)) x / Real.exp (u x) = deriv u x ∧
-      iteratedDeriv 2 (fun y => Real.exp (u y)) x / Real.exp (u x) =
-        deriv (deriv u) x + deriv u x ^ 2 := by
-  have h1 : deriv (fun y => Real.exp (u y)) = fun y => Real.exp (u y) * deriv u y :=
-    funext fun y => ((hu y).hasDerivAt.exp).deriv
-  have h2 : deriv (deriv fun y => Real.exp (u y)) x =
-      Real.exp (u x) * deriv u x * deriv u x + Real.exp (u x) * deriv (deriv u) x := by
-    rw [h1]
-    exact (((hu x).hasDerivAt.exp).mul (hu' x).hasDerivAt).deriv
-  have he := (Real.exp_pos (u x)).ne'
-  constructor
-  · rw [iteratedDeriv_one, h1]
-    exact mul_div_cancel_left₀ _ he
-  · rw [iteratedDeriv_succ, iteratedDeriv_one, h2]
-    field_simp
-    ring
-
 /-- At `v = 1` the auxiliary thermal variable drops out: the marked average is the average of the
 cavity system with `M + 1` constraints, with the marks read on the last constraint. -/
 theorem shcherbinaTirozziAuxCavityMarked_one {L : Type*} [Fintype L] {n : ℕ} {D : ℝ} {N M : ℕ}
@@ -382,7 +362,7 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_le
     (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.comp
       (measurable_pi_apply (a z))
   have hfb (σ : R → ℝ^(N + 1)) : |f σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card I :=
-    abs_prod_last_le_prod_one_add_norm_pow σ a
+    abs_prod_apply_le_prod_one_add_norm_pow σ a
   have hd2 (i : R) : d i ≤ 2 :=
     (Finset.single_le_sum (fun j _ => Nat.zero_le (d j)) (Finset.mem_univ i)).trans hd
   have hright := hasDerivWithinAt_zero_shcherbinaTirozziAuxCavityMarked (R := R) (n := 2)
@@ -469,7 +449,7 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_le
       have hPam : Measurable Pa := Finset.measurable_prod _ fun z _ => hcoord (a' z)
       have hPab (σ : Option (Option R) → ℝ^(N + 1)) :
           |Pa σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card I :=
-        abs_prod_last_le_prod_one_add_norm_pow σ a'
+        abs_prod_apply_le_prod_one_add_norm_pow σ a'
       have hY (σ : Option (Option R) → ℝ^(N + 1)) :
           Y σ = ∏ z : Fin 2, σ (![b, c] z) (Fin.last N) := by
         simp only [Y, Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -482,7 +462,7 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_le
       have hPYb (σ : Option (Option R) → ℝ^(N + 1)) :
           |Pa σ * Y σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card (I ⊕ Fin 2) := by
         rw [hPY]
-        exact abs_prod_last_le_prod_one_add_norm_pow σ _
+        exact abs_prod_apply_le_prod_one_add_norm_pow σ _
       have hCm : Measurable C := by
         exact (((Finset.measurable_sum _ fun i _ =>
           ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i.castSucc).measurable.comp
@@ -523,7 +503,7 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_le
         have hY2 : |Y σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ 2 := by
           rw [hY]
           simpa only [Fintype.card_fin] using
-            abs_prod_last_le_prod_one_add_norm_pow σ ![b, c]
+            abs_prod_apply_le_prod_one_add_norm_pow σ ![b, c]
         have h2 := abs_mul_le_mul_prod_one_add_norm_pow (hPab σ) hY2
         rw [hF, add_mul]
         refine (abs_sub _ _).trans (add_le_add (hFXb σ) ?_)
@@ -716,7 +696,7 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le_div
     (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.comp
       (measurable_pi_apply (a z))
   have hgb (σ : R → ℝ^(N + 1)) : |g σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card I :=
-    abs_prod_last_le_prod_one_add_norm_pow σ a
+    abs_prod_apply_le_prod_one_add_norm_pow σ a
   let J (e : R → ℕ) (v : ℝ) :=
     shcherbinaTirozziAuxCavityMarked N M κ h r.toNNReal rBar t q ρ u g e v
   have hstep (e : R → ℕ) (he : ∑ i, e i ≤ 2) : |J e 1 - J e 0| ≤ K₁ / ((N : ℝ) + 1) :=
@@ -857,7 +837,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_pair_one_sub_zero_le_div_of_e
     simp only [f, Fin.prod_univ_two]
   have hfb (σ : R → ℝ^(N + 1)) : |f σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card (Fin 2) := by
     rw [hf]
-    exact abs_prod_last_le_prod_one_add_norm_pow σ b
+    exact abs_prod_apply_le_prod_one_add_norm_pow σ b
   have hn : 0 < (N : ℝ) + 1 := by positivity
   have hder (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) :
       ∃ d, HasDerivAt φ d t ∧ |d| ≤ K / ((N : ℝ) + 1) := by
@@ -981,7 +961,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_pair_one_sub_zero_le_div_of_l
       have hFm : Measurable F := Finset.measurable_prod _ fun z _ =>
         hlast.comp (measurable_pi_apply (b z))
       have hFb (σ : R → ℝ^(N + 1)) : |F σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card (Fin 2) :=
-        abs_prod_last_le_prod_one_add_norm_pow σ b
+        abs_prod_apply_le_prod_one_add_norm_pow σ b
       have hsqb (σ : R → ℝ^(N + 1)) : |F σ ^ 2| ≤ 1 * 1 * ∏ k, (1 + ‖σ k‖) ^
           (Fintype.card (Fin 2) + Fintype.card (Fin 2)) := by
         rw [sq]

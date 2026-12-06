@@ -64,9 +64,7 @@ theorem integral_pi_tilted_prod_gaussian_zero_observable {μ : Measure α} [Sigm
     integrable_exp_comp_add_gaussianReal hu hu0 (Real.sqrt q * z) c
   have : IsProbabilityMeasure ((gaussianReal 0 1).tilted
       fun ξ : ℝ => u (Real.sqrt q * z + c * ξ)) := isProbabilityMeasure_tilted hZ
-  have h := integral_pi_tilted_prod_add_mul (μ := μ) (ν := gaussianReal 0 1) (ι := R)
-    E (fun ξ : ℝ => u (Real.sqrt q * z + c * ξ)) f (fun _ => 1)
-  simpa using h
+  exact integral_pi_tilted_prod_add_comp_fst E (fun ξ : ℝ => u (Real.sqrt q * z + c * ξ)) f
 
 /-- **Integrating out the fresh Gaussians (model-free core of the smoothed Hamiltonian (3.99)):**
 if the perturbation is `u (s x + c ξ)` with `u ≤ 0` and `ξ ~ 𝒩(0, 1)` fresh for each replica, the
@@ -115,20 +113,8 @@ theorem integral_pi_tilted_prod_gaussian_zero_deriv_mul {μ : Measure α} [Sigma
       fun ξ : ℝ => u (Real.sqrt q * z + c * ξ)) := isProbabilityMeasure_tilted hZ
   have hθ : Measurable fun ξ : ℝ => deriv u (Real.sqrt q * z + c * ξ) :=
     (measurable_deriv u).comp (measurable_const.add (measurable_const.mul measurable_id))
-  have h := integral_pi_tilted_prod_add_mul (μ := μ) (ν := gaussianReal 0 1) (ι := R)
-    E (fun ξ : ℝ => u (Real.sqrt q * z + c * ξ)) f
-    (fun τ => deriv u (Real.sqrt q * z + c * τ l₁) * deriv u (Real.sqrt q * z + c * τ l₂))
-  have hcomm : (∫ σ : R → α × ℝ,
-        (deriv u (Real.sqrt q * z + c * (σ l₁).2) * deriv u (Real.sqrt q * z + c * (σ l₂).2)) *
-          f (fun l => (σ l).1)
-        ∂(Measure.pi fun _ : R => (μ.prod (gaussianReal 0 1)).tilted
-          fun p : α × ℝ => E p.1 + u (Real.sqrt q * z + c * p.2))) =
-      ∫ σ : R → α × ℝ, f (fun l => (σ l).1) *
-        (deriv u (Real.sqrt q * z + c * (σ l₁).2) * deriv u (Real.sqrt q * z + c * (σ l₂).2))
-        ∂(Measure.pi fun _ : R => (μ.prod (gaussianReal 0 1)).tilted
-          fun p : α × ℝ => E p.1 + u (Real.sqrt q * z + c * p.2)) :=
-    integral_congr_ae (ae_of_all _ fun _ => mul_comm _ _)
-  rw [hcomm, h, integral_pi_mul_of_ne _ hne hθ hθ, integral_tilted_eq_div, ← sq, mul_comm]
+  rw [integral_pi_tilted_prod_add_snd_mul_snd_mul E (fun ξ : ℝ => u (Real.sqrt q * z + c * ξ))
+    hne hθ.aestronglyMeasurable hθ.aestronglyMeasurable f, integral_tilted_eq_div, ← sq]
 
 /-- **General `v = 0` decoupling for `u'' + u'²` (model-free core of Eq. (3.94)):** for any replica
 `l₁ : R`, the extended replica average of `(u''(θ^{l₁}) + u'(θ^{l₁})²) f` at `v = 0` is `⟨f⟩_E`
@@ -148,30 +134,14 @@ theorem integral_pi_tilted_prod_gaussian_zero_deriv_two {μ : Measure α} [Sigma
       ∫ a : R → α, f a ∂(Measure.pi fun _ : R => μ.tilted E) := by
   have hZ : Integrable (fun ξ : ℝ => Real.exp (u (Real.sqrt q * z + c * ξ))) (gaussianReal 0 1) :=
     integrable_exp_comp_add_gaussianReal hu hu0 (Real.sqrt q * z) c
-  set γ_z := (gaussianReal 0 1).tilted fun ξ : ℝ => u (Real.sqrt q * z + c * ξ)
-  have : IsProbabilityMeasure γ_z := isProbabilityMeasure_tilted hZ
-  set ψ : ℝ → ℝ := fun x => deriv (deriv u) x + deriv u x ^ 2
-  have hψm : Measurable fun ξ : ℝ => ψ (Real.sqrt q * z + c * ξ) :=
+  have : IsProbabilityMeasure ((gaussianReal 0 1).tilted
+      fun ξ : ℝ => u (Real.sqrt q * z + c * ξ)) := isProbabilityMeasure_tilted hZ
+  have hψm : Measurable fun ξ : ℝ =>
+      deriv (deriv u) (Real.sqrt q * z + c * ξ) + deriv u (Real.sqrt q * z + c * ξ) ^ 2 :=
     ((measurable_deriv (deriv u)).add ((measurable_deriv u).pow_const 2)).comp
       (measurable_const.add (measurable_const.mul measurable_id))
-  have h := integral_pi_tilted_prod_add_mul (μ := μ) (ν := gaussianReal 0 1) (ι := R)
-    E (fun ξ : ℝ => u (Real.sqrt q * z + c * ξ)) f
-    (fun τ => ψ (Real.sqrt q * z + c * τ l₁))
-  have h1 : ∫ τ : R → ℝ, ψ (Real.sqrt q * z + c * τ l₁) ∂(Measure.pi fun _ : R => γ_z) =
-      ∫ ξ : ℝ, ψ (Real.sqrt q * z + c * ξ) ∂γ_z :=
-    integral_comp_eval (μ := fun _ : R => γ_z) (i := l₁)
-      (f := fun ξ => ψ (Real.sqrt q * z + c * ξ)) hψm.aestronglyMeasurable
-  have hcomm : (∫ σ : R → α × ℝ, ψ (Real.sqrt q * z + c * (σ l₁).2) * f (fun l => (σ l).1)
-        ∂(Measure.pi fun _ : R => (μ.prod (gaussianReal 0 1)).tilted
-          fun p : α × ℝ => E p.1 + u (Real.sqrt q * z + c * p.2))) =
-      ∫ σ : R → α × ℝ, f (fun l => (σ l).1) * ψ (Real.sqrt q * z + c * (σ l₁).2)
-        ∂(Measure.pi fun _ : R => (μ.prod (gaussianReal 0 1)).tilted
-          fun p : α × ℝ => E p.1 + u (Real.sqrt q * z + c * p.2)) :=
-    integral_congr_ae (ae_of_all _ fun _ => mul_comm _ _)
-  change ∫ σ : R → α × ℝ, ψ (Real.sqrt q * z + c * (σ l₁).2) * f (fun l => (σ l).1)
-      ∂(Measure.pi fun _ : R => (μ.prod (gaussianReal 0 1)).tilted
-        fun p : α × ℝ => E p.1 + u (Real.sqrt q * z + c * p.2)) = _
-  rw [hcomm, h, h1, integral_tilted_eq_div, mul_comm]
+  rw [integral_pi_tilted_prod_add_snd_mul E (fun ξ : ℝ => u (Real.sqrt q * z + c * ξ)) l₁
+    hψm.aestronglyMeasurable f, integral_tilted_eq_div]
 
 end GeneralEndpoint
 

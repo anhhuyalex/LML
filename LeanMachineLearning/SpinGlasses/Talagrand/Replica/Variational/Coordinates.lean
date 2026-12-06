@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Maximizers.Structure
-public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKSiteSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
 
 /-!
 # From pair couplings to symmetric matrices, and the existence of a maximizer of `B`
@@ -125,22 +126,6 @@ theorem continuous_skReplicaLogPartition (β h : ℝ) :
   refine Continuous.log (continuous_finsetSum _ fun ε _ => by fun_prop) fun g => ?_
   exact (Finset.sum_pos (fun ε _ => Real.exp_pos _) Finset.univ_nonempty).ne'
 
-theorem norm_sq_le_sum_sq (g : FinPairs n → ℝ) : ‖g‖ ^ 2 ≤ ∑ p, g p ^ 2 := by
-  have h0 : 0 ≤ ∑ p, g p ^ 2 := Finset.sum_nonneg fun p _ => sq_nonneg _
-  have : ‖g‖ ≤ Real.sqrt (∑ p, g p ^ 2) := by
-    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun p => ?_
-    rw [Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs]
-    exact Real.sqrt_le_sqrt (Finset.single_le_sum (f := fun p => g p ^ 2)
-      (fun p _ => sq_nonneg _) (Finset.mem_univ p))
-  calc ‖g‖ ^ 2 ≤ Real.sqrt (∑ p, g p ^ 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) this 2
-    _ = _ := Real.sq_sqrt h0
-
-theorem sum_abs_le_card_mul_norm (g : FinPairs n → ℝ) :
-    ∑ p, |g p| ≤ (Fintype.card (FinPairs n) : ℝ) * ‖g‖ := by
-  calc ∑ p, |g p| ≤ ∑ _p : FinPairs n, ‖g‖ := Finset.sum_le_sum fun p _ => by
-        rw [← Real.norm_eq_abs]; exact norm_le_pi_norm g p
-    _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-
 /-- **`B` attains its maximum.** The function `B(g) = A(g) - ½ ∑ g²` of pair couplings has a
 global maximizer (the book writes `max` without proof). -/
 theorem exists_skReplicaLogPartition_sub_sum_sq_maximizer (β h : ℝ) :
@@ -161,8 +146,10 @@ theorem exists_skReplicaLogPartition_sub_sum_sq_maximizer (β h : ℝ) :
     filter_upwards [tendsto_norm_cocompact_atTop.eventually_gt_atTop
       (max (2 * d * K + 2) (K - B0))] with g hgn
     have h1 := abs_skReplicaLogPartition_le β h g
-    have h2 := sum_abs_le_card_mul_norm g
-    have h3 := norm_sq_le_sum_sq g
+    have h2 : ∑ p, |g p| ≤ (Fintype.card (FinPairs n) : ℝ) * ‖g‖ := by
+      simpa [nsmul_eq_mul] using Pi.sum_norm_apply_le_norm g
+    have h3 : ‖g‖ ^ 2 ≤ ∑ p, g p ^ 2 := by
+      simpa [sq_abs] using Pi.norm_sq_le_sum_norm_sq g
     have hr : 2 * d * K + 2 < ‖g‖ := lt_of_le_of_lt (le_max_left _ _) hgn
     have hr2 : K - B0 < ‖g‖ := lt_of_le_of_lt (le_max_right _ _) hgn
     have h4 : skReplicaLogPartition n β h g ≤ K * (1 + d * ‖g‖) :=

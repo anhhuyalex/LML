@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsGramMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKSpinDecorrelation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDecorrelation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
@@ -172,11 +172,6 @@ theorem integral_gibbs_cosh_sq_centered (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (f : α
           Real.exp (c ^ 2 * (N - ∑ i, ξ i a * ξ i b))) / 2) := by
   rw [integral_gibbs_cosh_sq ξ hξ2 f c h (fun a => ξ i a - ∫ b, ξ i b ∂(Measure.count.tilted f)),
     integral_count_tilted f (ξ i)]
-
-omit [MeasurableSpace α] [MeasurableSingletonClass α] in
-/-- Gibbs weights sum to one. -/
-theorem sum_exp_div_sum_exp (f : α → ℝ) : ∑ a, Real.exp (f a) / ∑ b, Real.exp (f b) = 1 := by
-  simpa only [add_zero] using sum_gibbsWeight f (fun _ => 0)
 
 /-- The Gibbs average of the centered observable `ξ_i - ⟨ξ_i⟩` vanishes. -/
 theorem sum_weight_mul_sub_integral (f : α → ℝ) (i : Fin N) :

@@ -58,7 +58,7 @@ theorem neg_hopfieldHamiltonian_option_eq (β : ℝ) (h : Option ι → ℝ) (η
   intro N n
   have hN : N ≠ 0 := by positivity
   have hsq : ∀ k, ((((η none k : ℤˣ) : ℤ) : ℝ) * ((σ none : ℤ) : ℝ)) ^ 2 = 1 := fun k => by
-    rw [mul_pow, sq, sq, intCast_units_mul_self, intCast_units_mul_self, one_mul]
+    rw [mul_pow, sq, sq, Int.cast_units_mul_self, Int.cast_units_mul_self, one_mul]
   have hexp : ∀ k, ((((η none k : ℤˣ) : ℤ) : ℝ) * ((σ none : ℤ) : ℝ) +
       ∑ i, (((η (some i) k : ℤˣ) : ℤ) : ℝ) * ((σ (some i) : ℤ) : ℝ)) ^ 2 =
       N ^ 2 * n (fun i => σ (some i)) k ^ 2 +

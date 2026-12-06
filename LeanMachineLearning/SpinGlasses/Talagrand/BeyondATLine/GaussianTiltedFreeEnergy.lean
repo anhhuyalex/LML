@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Gaussian.LogSumExpConcentration
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import Mathlib.Analysis.Convex.Deriv
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 
 /-!
 # Free energy of a Gaussian field tilted by a deterministic observable
@@ -21,7 +22,7 @@ Gaussian disorder `g`, an offset `d` and a tilt `b`, put
 * `convexOn_log_sum_exp_add_mul`, `convexOn_integral_log_sum_exp_tilt`: convexity in `s`;
 * `hasDerivAt_integral_log_sum_exp_tilt`: `(d/ds) 𝔼 log Z = 𝔼 ⟨b⟩_s`;
 * `measureReal_abs_sub_integral_log_sum_exp_tilt_ge_le`: Gaussian concentration of `log Z(s)`;
-* `log_sum_exp_add_mul_sub_ge`: the lower bound by the Gibbs mass of a set where `s b` is large.
+* `log_sum_exp_add_sub_ge`: the lower bound by the Gibbs mass of a set where `s b` is large.
 
 ## References
 
@@ -51,18 +52,18 @@ theorem convexOn_log_sum_exp_add_mul (d b : α → ℝ) :
     (fun _ _ => .of_finite)
   simpa using this
 
-/-- **Lower bound by a set where the tilt is large.**  If `m ≤ s b x` on a nonempty set `T`, the
-log-partition function of the tilted energy exceeds that of `f` by at least `m` plus the log of the
-Gibbs mass of `T`:
-`m + log (∑_{x ∈ T} e^{f x} / ∑ₓ e^{f x}) ≤ log ∑ₓ e^{f x + s b x} - log ∑ₓ e^{f x}`. -/
-theorem log_sum_exp_add_mul_sub_ge (f b : α → ℝ) (s m : ℝ) (T : Finset α) (hT : T.Nonempty)
-    (hm : ∀ x ∈ T, m ≤ s * b x) :
+/-- **Lower bound by a set where the tilt is large.**  If `m ≤ g x` on a nonempty set `T`, the
+log-partition function of the tilted energy `f + g` exceeds that of `f` by at least `m` plus the
+log of the Gibbs mass of `T`:
+`m + log (∑_{x ∈ T} e^{f x} / ∑ₓ e^{f x}) ≤ log ∑ₓ e^{f x + g x} - log ∑ₓ e^{f x}`. -/
+theorem log_sum_exp_add_sub_ge (f g : α → ℝ) (m : ℝ) (T : Finset α) (hT : T.Nonempty)
+    (hm : ∀ x ∈ T, m ≤ g x) :
     m + Real.log ((∑ x ∈ T, Real.exp (f x)) / ∑ x, Real.exp (f x)) ≤
-      Real.log (∑ x, Real.exp (f x + s * b x)) - Real.log (∑ x, Real.exp (f x)) := by
+      Real.log (∑ x, Real.exp (f x + g x)) - Real.log (∑ x, Real.exp (f x)) := by
   have hZ : 0 < ∑ x, Real.exp (f x) :=
     Finset.sum_pos (fun x _ => Real.exp_pos _) Finset.univ_nonempty
   have hA : 0 < ∑ x ∈ T, Real.exp (f x) := Finset.sum_pos (fun x _ => Real.exp_pos _) hT
-  have h1 : Real.exp m * ∑ x ∈ T, Real.exp (f x) ≤ ∑ x, Real.exp (f x + s * b x) := by
+  have h1 : Real.exp m * ∑ x ∈ T, Real.exp (f x) ≤ ∑ x, Real.exp (f x + g x) := by
     rw [Finset.mul_sum]
     refine (Finset.sum_le_sum fun x hx => ?_).trans (Finset.sum_le_sum_of_subset_of_nonneg
       (Finset.subset_univ T) fun x _ _ => (Real.exp_pos _).le)
@@ -81,28 +82,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 
 /-- **A bounded variable with mean at least `e` is at least `e / 2` with probability at least
 `e / 2`:** `𝔼 X ≤ e / 2 + ℙ(X ≥ e / 2)` for `0 ≤ X ≤ 1`. -/
-theorem measureReal_ge_half_of_le_integral {X : Ω → ℝ} (hX : Measurable X)
+theorem measureReal_ge_half_of_le_integral {X : Ω → ℝ} (hX : AEMeasurable X P)
     (hX01 : ∀ ω, 0 ≤ X ω ∧ X ω ≤ 1) {e : ℝ} (he : 0 ≤ e) (hXe : e ≤ ∫ ω, X ω ∂P) :
     e / 2 ≤ P.real {ω | e / 2 ≤ X ω} := by
-  have hmeas : MeasurableSet {ω | e / 2 ≤ X ω} := measurableSet_le measurable_const hX
-  have hind : Integrable ((fun _ => e / 2) + {ω | e / 2 ≤ X ω}.indicator fun _ => (1 : ℝ)) P :=
-    (integrable_const _).add ((integrable_const _).indicator hmeas)
-  have hXi : Integrable X P := Integrable.of_bound hX.aestronglyMeasurable 1
-    (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (hX01 ω).1]
-      exact (hX01 ω).2)
-  have := integral_mono hXi hind fun ω => by
-    simp only [Pi.add_apply, Set.indicator_apply, Set.mem_ofPred_eq]
-    by_cases h : e / 2 ≤ X ω
-    · simp only [h, ↓reduceIte]
-      linarith [(hX01 ω).2, (hX01 ω).1]
-    · simp only [h, ↓reduceIte]
-      linarith [not_le.1 h]
-  simp only [Pi.add_apply] at this
-  rw [integral_add (integrable_const _) ((integrable_const _).indicator hmeas),
-    integral_indicator_const _ hmeas] at this
-  simp only [integral_const, smul_eq_mul, mul_one] at this
-  rw [probReal_univ, one_mul] at this
+  have h := integral_le_integral_add_mul_measureReal (B := {ω | e / 2 ≤ X ω})
+    (Y := fun _ => (0 : ℝ)) (c := e / 2) (M := 1) (nullMeasurableSet_le aemeasurable_const hX)
+    (integrable_const _) (fun ω => (hX01 ω).1)
+    (fun ω hω => by simp only [Set.mem_ofPred_eq, not_le] at hω; linarith)
+    (fun ω _ => (hX01 ω).2) (fun _ _ => by linarith)
+  simp only [integral_zero, zero_add, one_mul] at h
   linarith
 
 /-- **Concentration transfers a samplewise bound on the event of a non-negligible Gibbs mass to the
@@ -110,7 +98,7 @@ mean.**  Let `A`, `B` have tails `ℙ(sA ≤ |A - 𝔼 A|) ≤ cA`, `ℙ(sB ≤ 
 `X ∈ [0, 1]` have mean at least `e > 0`, and suppose `m ≤ A - B` whenever `X ≥ e / 2`.  If
 `cA + cB < e / 2` then `m - (sA + sB) < 𝔼 A - 𝔼 B`.  No integrability of `A`, `B` is used: the
 argument is a union bound on the event `{X ≥ e / 2}`. -/
-theorem lt_integral_sub_of_tail {A B X : Ω → ℝ} (hX : Measurable X)
+theorem lt_integral_sub_of_tail {A B X : Ω → ℝ} (hX : AEMeasurable X P)
     (hX01 : ∀ ω, 0 ≤ X ω ∧ X ω ≤ 1) {e m sA sB cA cB : ℝ} (he : 0 ≤ e)
     (hXe : e ≤ ∫ ω, X ω ∂P) (hAB : ∀ ω, e / 2 ≤ X ω → m ≤ A ω - B ω)
     (hcA : P.real {ω | sA ≤ |A ω - ∫ ω', A ω' ∂P|} ≤ cA)
@@ -251,25 +239,14 @@ theorem measurable_gibbs_mass [MeasurableSpace Ω] (hF : ∀ x, Measurable fun �
   (Finset.measurable_sum _ fun x _ => (hF x).exp).div (Finset.measurable_sum _ fun y _ =>
     (hF y).exp)
 
-/-- The Gibbs mass of a set `T` lies in `[0, 1]`. -/
-theorem gibbs_mass_mem_Icc [Nonempty α] (T : Finset α) (ω : Ω) :
-    0 ≤ (∑ x ∈ T, Real.exp (F ω x)) / ∑ y, Real.exp (F ω y) ∧
-      (∑ x ∈ T, Real.exp (F ω x)) / ∑ y, Real.exp (F ω y) ≤ 1 := by
-  have hZ : 0 < ∑ y, Real.exp (F ω y) :=
-    Finset.sum_pos (fun x _ => Real.exp_pos _) Finset.univ_nonempty
-  refine ⟨div_nonneg (Finset.sum_nonneg fun x _ => (Real.exp_pos _).le) hZ.le, ?_⟩
-  rw [div_le_one hZ]
-  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ T)
-    fun x _ _ => (Real.exp_pos _).le
-
 /-- The Gibbs mass of a set `T` is integrable against any finite measure. -/
 theorem integrable_gibbs_mass [Nonempty α] [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
     (hF : ∀ x, Measurable fun ω => F ω x) (T : Finset α) :
     Integrable (fun ω => (∑ x ∈ T, Real.exp (F ω x)) / ∑ y, Real.exp (F ω y)) P :=
   Integrable.of_bound (measurable_gibbs_mass F hF T).aestronglyMeasurable 1
     (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (gibbs_mass_mem_Icc F T ω).1]
-      exact (gibbs_mass_mem_Icc F T ω).2)
+      rw [Real.norm_eq_abs, abs_of_nonneg (sum_exp_div_sum_exp_mem_Icc (F ω) T).1]
+      exact (sum_exp_div_sum_exp_mem_Icc (F ω) T).2)
 
 end Mass
 

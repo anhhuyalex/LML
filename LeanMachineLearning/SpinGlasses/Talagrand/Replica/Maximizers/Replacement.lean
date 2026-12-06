@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Gaussian
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Maximizers.Hyperbolic
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HyperbolicCauchySchwarz
 
 /-!
 # The two-replica decomposition of `exp A(g)` (Talagrand, proof of Lemma 1.13.5)
@@ -81,12 +81,14 @@ theorem epsSplit_symm_rest (a b : Fin n) (hab : a ≠ b) (x y : ℤˣ)
     (epsSplit a b hab).symm (x, y, α) l.val = α l := by
   simp [epsSplit, l.property.1, l.property.2]
 
-/-- A sum over `Fin n` splits into the terms `a`, `b` and the sum over the other indices. -/
-theorem sum_fin_split (a b : Fin n) (hab : a ≠ b) (f : Fin n → ℝ) :
-    ∑ l, f l = f a + f b + ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, f l.val := by
-  have h1 : ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, f l.val =
+/-- A sum over a finite type splits into the terms `a`, `b` and the sum over the other
+indices. -/
+theorem sum_fin_split {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid M] (a b : ι)
+    (hab : a ≠ b) (f : ι → M) :
+    ∑ l, f l = f a + f b + ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, f l.val := by
+  have h1 : ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, f l.val =
       ∑ l ∈ (univ.erase a).erase b, f l := by
-    refine (Finset.sum_subtype ((univ.erase a).erase b) (p := fun l : Fin n => l ≠ a ∧ l ≠ b)
+    refine (Finset.sum_subtype ((univ.erase a).erase b) (p := fun l : ι => l ≠ a ∧ l ≠ b)
       (fun l => ?_) f).symm
     simp only [mem_erase, mem_univ, and_true]
     tauto
@@ -94,36 +96,37 @@ theorem sum_fin_split (a b : Fin n) (hab : a ≠ b) (f : Fin n → ℝ) :
     Finset.add_sum_erase _ _ (mem_univ a)]
 
 /-- The quadratic form of a symmetric matrix with zero diagonal, split along two indices. -/
-theorem quad_split (a b : Fin n) (hab : a ≠ b) (G : Fin n → Fin n → ℝ)
-    (hs : ∀ l l', G l l' = G l' l) (hd : ∀ l, G l l = 0) (e : Fin n → ℝ) :
+theorem quad_split {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    (a b : ι) (hab : a ≠ b) (G : ι → ι → R)
+    (hs : ∀ l l', G l l' = G l' l) (hd : ∀ l, G l l = 0) (e : ι → R) :
     ∑ l, ∑ l', G l l' * e l * e l' =
-      2 * G a b * e a * e b + 2 * e a * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G a l.val * e l.val +
-        2 * e b * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G b l.val * e l.val +
-        ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b},
+      2 * G a b * e a * e b + 2 * e a * ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, G a l.val * e l.val +
+        2 * e b * ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, G b l.val * e l.val +
+        ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, ∑ l' : {l : ι // l ≠ a ∧ l ≠ b},
           G l.val l'.val * e l.val * e l'.val := by
-  have hin (l : Fin n) : ∑ l', G l l' * e l * e l' = G l a * e l * e a + G l b * e l * e b +
-      ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b}, G l l'.val * e l * e l'.val :=
+  have hin (l : ι) : ∑ l', G l l' * e l * e l' = G l a * e l * e a + G l b * e l * e b +
+      ∑ l' : {l : ι // l ≠ a ∧ l ≠ b}, G l l'.val * e l * e l'.val :=
     sum_fin_split a b hab (fun l' => G l l' * e l * e l')
   simp_rw [hin]
   rw [sum_fin_split a b hab]
   simp only [Finset.sum_add_distrib, hd, hs b a, zero_mul]
-  have h1 : ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G l.val a * e l.val * e a =
-      e a * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G a l.val * e l.val := by
+  have h1 : ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, G l.val a * e l.val * e a =
+      e a * ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, G a l.val * e l.val := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun l _ => by rw [hs l.val a]; ring
-  have h2 : ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G l.val b * e l.val * e b =
-      e b * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G b l.val * e l.val := by
+  have h2 : ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, G l.val b * e l.val * e b =
+      e b * ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, G b l.val * e l.val := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun l _ => by rw [hs l.val b]; ring
-  have h3 : ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b},
-      G l.val l'.val * e l.val * e l'.val = ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b},
-        ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b}, G l.val l'.val * e l.val * e l'.val := rfl
-  have h4 : ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b}, G a l'.val * e a * e l'.val =
-      e a * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G a l.val * e l.val := by
+  have h3 : ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, ∑ l' : {l : ι // l ≠ a ∧ l ≠ b},
+      G l.val l'.val * e l.val * e l'.val = ∑ l : {l : ι // l ≠ a ∧ l ≠ b},
+        ∑ l' : {l : ι // l ≠ a ∧ l ≠ b}, G l.val l'.val * e l.val * e l'.val := rfl
+  have h4 : ∑ l' : {l : ι // l ≠ a ∧ l ≠ b}, G a l'.val * e a * e l'.val =
+      e a * ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, G a l.val * e l.val := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun l _ => by ring
-  have h5 : ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b}, G b l'.val * e b * e l'.val =
-      e b * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, G b l.val * e l.val := by
+  have h5 : ∑ l' : {l : ι // l ≠ a ∧ l ≠ b}, G b l'.val * e b * e l'.val =
+      e b * ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, G b l.val * e l.val := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun l _ => by ring
   rw [h1, h2, h4, h5]
@@ -257,12 +260,13 @@ theorem skReplicaCollapse_ab (hab : a ≠ b) (hd : ∀ l, G l l = 0) :
 end Collapse
 
 /-- The sum of squares of a symmetric matrix with zero diagonal, split along two indices. -/
-theorem sum_sq_split (a b : Fin n) (hab : a ≠ b) (M : Fin n → Fin n → ℝ)
+theorem sum_sq_split {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    (a b : ι) (hab : a ≠ b) (M : ι → ι → R)
     (hs : ∀ l l', M l l' = M l' l) (hd : ∀ l, M l l = 0) :
     ∑ l, ∑ l', M l l' ^ 2 =
-      2 * M a b ^ 2 + 2 * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, M a l.val ^ 2 +
-        2 * ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, M b l.val ^ 2 +
-        ∑ l : {l : Fin n // l ≠ a ∧ l ≠ b}, ∑ l' : {l : Fin n // l ≠ a ∧ l ≠ b},
+      2 * M a b ^ 2 + 2 * ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, M a l.val ^ 2 +
+        2 * ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, M b l.val ^ 2 +
+        ∑ l : {l : ι // l ≠ a ∧ l ≠ b}, ∑ l' : {l : ι // l ≠ a ∧ l ≠ b},
           M l.val l'.val ^ 2 := by
   have := quad_split a b hab (fun l l' => M l l' ^ 2) (fun l l' => by simp only [hs l l'])
     (fun l => by simp only [hd, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow])

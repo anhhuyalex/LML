@@ -37,18 +37,18 @@ namespace SpinGlasses
 
 /-- The squared overlap deviation `(R_{1,2} - q)²` of two replicas is at most `4`, so its mean
 under any probability measure on pairs of configurations is at most `4` in modulus. -/
-theorem abs_integral_overlap_sq_le_four {N : ℕ} (hN : 0 < N) (q : ℝ)
+theorem abs_integral_overlap_sq_le_four {N : ℕ} (q : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (ν : Measure (Fin 2 → (Fin N → ℤˣ))) [IsProbabilityMeasure ν] :
     |∫ σ : Fin 2 → (Fin N → ℤˣ),
       (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
       ∂ν| ≤ 4 := by
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   have hf0 : ∀ σ : Fin 2 → (Fin N → ℤˣ), |(((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ
       fun i => ((σ 1 i : ℤ) : ℝ))) - q)| ≤ 2 := fun σ => by
     simpa only [Fintype.card_fin] using abs_card_inv_mul_dotProduct_sub_le_two
       (fun i : Fin N => ((σ 0 i : ℤ) : ℝ)) (fun i : Fin N => ((σ 1 i : ℤ) : ℝ))
-      (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _) q hq
+      (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _) q
+      (abs_le.2 ⟨by linarith [hq.1], hq.2⟩)
   have key : ∀ R : (Fin 2 → (Fin N → ℤˣ)) → ℝ, (∀ σ, |R σ| ≤ 2) → |∫ σ, R σ ^ 2 ∂ν| ≤ 4 :=
     fun R hR => by
       simpa [probReal_univ] using norm_integral_le_of_norm_le_const (μ := ν) (C := 4)
@@ -247,7 +247,7 @@ theorem exists_sk_centered_path_ode (β h q : ℝ)
       exact aemeasurable_gibbs_overlap_sq q hEm
     have hQb : ∀ ω, |Q s ω| ≤ 4 := fun ω => by
       rw [hQ]
-      exact abs_integral_overlap_sq_le_four hN q hq1 _
+      exact abs_integral_overlap_sq_le_four q hq1 _
     have hQL2 : MemLp (Q s) 2 P := MemLp.of_bound hQm.aestronglyMeasurable 4
       (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact hQb ω)
     -- the integrals of the three terms

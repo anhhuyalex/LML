@@ -47,30 +47,16 @@ namespace SpinGlasses
 
 variable {α Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : α → Ω → ℝ}
 
-/-- Linear combinations of the coordinates of a jointly Gaussian pair `(X, Y)` are again jointly
-Gaussian: `(p X + q Y, r X + s Y)` is a Gaussian field on `α ⊕ α`. -/
-theorem hasGaussianLaw_sumElim_lincomb [Finite α]
-    (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P) (p q r s : ℝ) :
-    HasGaussianLaw (fun ω c => Sum.elim (fun a ω => p * X a ω + q * Y a ω)
-      (fun a ω => r * X a ω + s * Y a ω) c ω) P := by
-  have := Fintype.ofFinite α
-  let L : (α ⊕ α → ℝ) →L[ℝ] (α ⊕ α → ℝ) := ContinuousLinearMap.pi
-    (Sum.elim (fun a => p • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α ⊕ α => ℝ)
-        (Sum.inl a) + q • ContinuousLinearMap.proj (Sum.inr a))
-      (fun a => r • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α ⊕ α => ℝ) (Sum.inl a) +
-        s • ContinuousLinearMap.proj (Sum.inr a)))
-  convert hXY.map_fun L using 1
-  ext ω (a | a) <;> simp [L]
-
-/-- Covariance of two linear combinations of a Gaussian pair `(X, Y)` with `𝔼 X Y = 0`:
-`𝔼 (p X(a) + q Y(a)) (r X(b) + s Y(b)) = p r 𝔼 X(a)X(b) + q s 𝔼 Y(a)Y(b)`. -/
+/-- Covariance of two linear combinations of square-integrable families `X, Y` with `𝔼 X Y = 0`:
+`𝔼 (p X(a) + q Y(a)) (r X(b) + s Y(b)) = p r 𝔼 X(a)X(b) + q s 𝔼 Y(a)Y(b)`. For a Gaussian pair,
+pass `fun i => (hXY.eval i).memLp_two`. -/
 theorem integral_lincomb_mul_lincomb
-    (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
+    (hXY : ∀ i, MemLp (fun ω => Sum.elim X Y i ω) 2 P)
     (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (p q r s : ℝ) (a b : α) :
     ∫ ω, (p * X a ω + q * Y a ω) * (r * X b ω + s * Y b ω) ∂P =
       p * r * ∫ ω, X a ω * X b ω ∂P + q * s * ∫ ω, Y a ω * Y b ω ∂P := by
-  have hX : ∀ a, MemLp (X a) 2 P := fun a => (hXY.eval (Sum.inl a)).memLp_two
-  have hY : ∀ a, MemLp (Y a) 2 P := fun a => (hXY.eval (Sum.inr a)).memLp_two
+  have hX : ∀ a, MemLp (X a) 2 P := fun a => hXY (Sum.inl a)
+  have hY : ∀ a, MemLp (Y a) 2 P := fun a => hXY (Sum.inr a)
   have e : ∀ ω, (p * X a ω + q * Y a ω) * (r * X b ω + s * Y b ω) =
       p * r * (X a ω * X b ω) + (p * s * (X a ω * Y b ω) + (q * r * (Y a ω * X b ω) +
         q * s * (Y a ω * Y b ω))) := fun ω => by ring
@@ -129,7 +115,8 @@ theorem hasDerivAt_integral_log_sum_exp_trig [Fintype α] [Nonempty α] [Measura
   have hYi : ∀ a, Integrable (Y a) P := fun a => (hXY.eval (Sum.inr a)).integrable
   have hlin := hasGaussianLaw_sumElim_lincomb hXY (-Real.sin t) (Real.cos t) (Real.cos t)
     (Real.sin t)
-  have hcov := fun a b => integral_lincomb_mul_lincomb hXY h0 (-Real.sin t) (Real.cos t)
+  have hcov := fun a b => integral_lincomb_mul_lincomb (fun i => (hXY.eval i).memLp_two)
+      h0 (-Real.sin t) (Real.cos t)
     (Real.cos t) (Real.sin t) a b
   have hmain := integral_gibbs_average_gaussian (P := P)
     (fun a ω => -Real.sin t * X a ω + Real.cos t * Y a ω)
@@ -143,7 +130,7 @@ theorem hasDerivAt_integral_log_sum_exp_trig [Fintype α] [Nonempty α] [Measura
     Filter.univ_mem
     (fun s a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).add_const _ |>.aemeasurable)
     (fun a => (((hXm a).const_mul _).add ((hYm a).const_mul _)).aemeasurable)
-    (integrable_log_sum_exp (β := 1) one_pos
+    (integrable_log_sum_exp (β := 1)
       (H := fun ω a => Real.cos t * X a ω + Real.sin t * Y a ω + h a)
       (fun a => (((hXi a).const_mul _).add ((hYi a).const_mul _)).add (integrable_const _))
       |>.congr (ae_of_all _ fun ω => by simp))
@@ -235,7 +222,7 @@ theorem hasDerivAt_integral_log_integral_cosh_trig [Finite α] [Nonempty α]
   have hYi : ∀ a, Integrable (Y a) P := fun a => (hXY.eval (Sum.inr a)).integrable
   have hlog (s : ℝ) : Integrable (fun ω => Real.log (∑ x : α × ℤˣ,
       Real.exp (Real.cos s * Xs x ω + Real.sin s * Ys x ω + B x))) P := by
-    simpa only [one_mul] using integrable_log_sum_exp (μ := P) (β := 1) one_pos
+    simpa only [one_mul] using integrable_log_sum_exp (μ := P) (β := 1)
       (H := fun ω x => Real.cos s * Xs x ω + Real.sin s * Ys x ω + B x)
       (fun x => ((((hXi x.1).const_mul (x.2 : ℝ)).const_mul _).add
         (((hYi x.1).const_mul (x.2 : ℝ)).const_mul _)).add (integrable_const _))

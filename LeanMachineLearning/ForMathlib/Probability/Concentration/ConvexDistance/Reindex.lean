@@ -5,17 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistance
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Basic
 
 /-!
 # Talagrand's convex distance inequality on a product over any finite index type
 
-`SpinGlasses.sum_mul_exp_convexDist_sq_le` is proved by induction on the number of coordinates
+`ConvexDistance.sum_mul_exp_convexDist_sq_le` is proved by induction on the number of coordinates
 `Fin n`. Here it is transported to an arbitrary finite index type `ι` through
 `Fintype.equivFin`.
 
-* `SpinGlasses.convexDist_comp_equiv`: the convex distance is invariant under reindexing.
-* `SpinGlasses.sum_mul_exp_convexDist_sq_le_of_fintype`: for product weights `p i`, and a finite
+* `ConvexDistance.convexDist_comp_equiv`: the convex distance is invariant under reindexing.
+* `ConvexDistance.sum_mul_exp_convexDist_sq_le_of_fintype`: for product weights `p i`, and a finite
   set `A` of positive mass, `∑ x, ∏ i, p i (x i) * exp (d (A, x)² / 4) ≤ 1 / P (A)`.
 -/
 
@@ -23,7 +23,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.Con
 
 open Finset Metric
 
-namespace SpinGlasses
+namespace ConvexDistance
 
 variable {ι κ Ω : Type*} [Fintype ι] [Fintype κ] [DecidableEq Ω]
 
@@ -88,4 +88,4 @@ theorem sum_mul_exp_convexDist_sq_le_of_fintype [DecidableEq ι] (p : ι → Ω 
 
 end Fintype
 
-end SpinGlasses
+end ConvexDistance

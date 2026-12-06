@@ -365,22 +365,15 @@ theorem integral_pi_option_comp_some_mul_eq_replicaDiff (ν : Measure α) [IsPro
     ∫ τ : Option R → α, F (fun r => τ (some r)) *
         (∑ o, X (τ o) - (Fintype.card R + 1) * ∫ a, X a ∂ν)
         ∂(Measure.pi fun _ : Option R => ν) = replicaDiff ν F X := by
-  have hfresh := integral_pi_fresh_replica_mul ν (e := some) (Option.some_injective R)
-    (r := none) (fun i => Option.some_ne_none i) F X (measurable_of_finite F).aestronglyMeasurable
-    (measurable_of_finite X).aestronglyMeasurable
-  have hsome : ∀ G : (R → α) → ℝ, ∫ τ : Option R → α, G (fun r => τ (some r))
-      ∂(Measure.pi fun _ : Option R => ν) = ∫ σ, G σ ∂(Measure.pi fun _ : R => ν) := fun G =>
-    integral_pi_comp_injective ν (Option.some_injective R) G
-      (measurable_of_finite G).aestronglyMeasurable
   rw [replicaDiff_eq_integral_sub_card_mul]
-  simp only [Fintype.sum_option, mul_sub, mul_add, Finset.mul_sum]
+  simp only [mul_sub]
   rw [integral_sub Integrable.of_finite Integrable.of_finite,
-    integral_add Integrable.of_finite Integrable.of_finite, hfresh,
-    integral_finsetSum _ fun _ _ => Integrable.of_finite, integral_mul_const,
-    integral_sub Integrable.of_finite Integrable.of_finite, integral_mul_const,
-    integral_finsetSum _ fun _ _ => Integrable.of_finite]
-  rw [Finset.sum_congr rfl fun i _ => hsome (fun σ => F σ * X (σ i)), hsome F]
-  ring
+    integral_pi_option_comp_some_mul_sum_eq,
+    integral_pi_comp_injective ν (Option.some_injective R)
+      (fun σ => F σ * ((Fintype.card R + 1) * ∫ a, X a ∂ν))
+      (measurable_of_finite _).aestronglyMeasurable,
+    ← integral_sub Integrable.of_finite Integrable.of_finite]
+  exact integral_congr_ae (ae_of_all _ fun σ => by ring)
 
 /-- **Double replica difference on a finite space.** The covariance of `Ψ W`, with
 `W = ∑_r X(σ_r) - |R| X(σ_*)`, against the centred sum `∑_o c X(σ_o) - (|R| + 1) ⟨c X⟩` over

@@ -44,33 +44,24 @@ theorem exists_nat_forall_mul_exp_neg_lt {κ ε : ℝ} (hκ : 0 < κ) (hε : 0 <
           Filter.Tendsto (fun n : ℕ => (n : ℝ)) Filter.atTop Filter.atTop)
   exact Filter.eventually_atTop.1 (h.eventually (gt_mem_nhds hε))
 
-/-- The SK energy of `N + 1` spins in the explicit form used by Proposition 1.9.5. -/
-theorem skGibbsEnergy_succ_eq (N : ℕ) (β h : ℝ) (g : FinPairs (N + 1) → ℝ) :
-    skGibbsEnergy (N + 1) β h g = fun a : Fin (N + 1) → ℤˣ =>
-      (Real.sqrt (N + 1))⁻¹ * β *
-        (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ) := by
-  funext a
-  simp only [skGibbsEnergy, Nat.cast_add, Nat.cast_one]
-
 /-- A set where `|R - x| ≥ δ'` is covered by the sets where `R ≥ x + δ'` and `R ≤ x - δ'`. -/
-theorem sum_filter_abs_sub_le {α : Type*} [Fintype α] (F R : α → ℝ) (hF : ∀ y, 0 ≤ F y)
+theorem sum_filter_abs_sub_le {α M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedAddMonoid M] (s : Finset α) (F : α → M) (R : α → ℝ) (hF : ∀ y ∈ s, 0 ≤ F y)
     (x δ' : ℝ) :
-    ∑ y ∈ Finset.univ.filter (fun y => δ' ≤ |R y - x|), F y ≤
-      ∑ y ∈ Finset.univ.filter (fun y => x + δ' ≤ R y), F y +
-        ∑ y ∈ Finset.univ.filter (fun y => R y ≤ x - δ'), F y := by
+    ∑ y ∈ s.filter (fun y => δ' ≤ |R y - x|), F y ≤
+      ∑ y ∈ s.filter (fun y => x + δ' ≤ R y), F y +
+        ∑ y ∈ s.filter (fun y => R y ≤ x - δ'), F y := by
   simp only [Finset.sum_filter]
   rw [← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun y _ => ?_
-  by_cases h1 : x + δ' ≤ R y
-  · by_cases h2 : R y ≤ x - δ' <;> by_cases h3 : δ' ≤ |R y - x| <;>
-      simp [h1, h2, h3, hF y]
-  · by_cases h2 : R y ≤ x - δ'
-    · by_cases h3 : δ' ≤ |R y - x| <;> simp [h1, h2, h3, hF y]
-    · have h3 : ¬ δ' ≤ |R y - x| := by
-        intro h
-        rcases le_abs'.1 h with h | h <;> [exact h2 (by linarith); exact h1 (by linarith)]
-      simp [h1, h2, h3]
+  refine Finset.sum_le_sum fun y hy => ?_
+  have hFy : ∀ p : Prop, [Decidable p] → 0 ≤ if p then F y else 0 := fun _ _ =>
+    ite_nonneg (hF y hy) le_rfl
+  by_cases h3 : δ' ≤ |R y - x|
+  · rw [if_pos h3]
+    rcases le_abs'.1 h3 with h | h
+    · rw [if_pos (by linarith : R y ≤ x - δ')]; exact le_add_of_nonneg_left (hFy _)
+    · rw [if_pos (by linarith : x + δ' ≤ R y)]; exact le_add_of_nonneg_right (hFy _)
+  · rw [if_neg h3]; exact add_nonneg (hFy _) (hFy _)
 
 /-- **One of the two tails carries half of the mass.**  If the averaged two-replica Gibbs mass of
 `{|R₁,₂ - x| ≥ δ'}` is at least `δ' / (N + 1)`, then the averaged Gibbs mass of
@@ -127,8 +118,8 @@ theorem exists_tail_mass_ge (N : ℕ) (β h x δ' : ℝ)
     (Finset.univ.filter (fun y => δ' ≤ |R y - x|))) (hint₁.add hint₂) (fun g => by
     simp only [Pi.add_apply]
     rw [← add_div]
-    exact div_le_div_of_nonneg_right (sum_filter_abs_sub_le _ R
-      (fun y => (Real.exp_pos _).le) x δ') (Finset.sum_pos (fun y _ => Real.exp_pos _)
+    exact div_le_div_of_nonneg_right (sum_filter_abs_sub_le _ _ R
+      (fun y _ => (Real.exp_pos _).le) x δ') (Finset.sum_pos (fun y _ => Real.exp_pos _)
         Finset.univ_nonempty).le)
   simp only [Pi.add_apply] at hle
   rw [integral_add hint₁ hint₂] at hle

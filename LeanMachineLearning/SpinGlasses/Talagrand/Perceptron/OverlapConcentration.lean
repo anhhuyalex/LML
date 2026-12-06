@@ -71,8 +71,6 @@ theorem perceptron_replica_site_perm {L M : ℕ} {R : Type uR} [Fintype R]
         ∂(Measure.pi fun _ : R => (Measure.count : Measure (Fin L → ℤˣ)).tilted (E g)) ∂P := by
   intro P E
   let e_spin : (Fin L → ℤˣ) ≃ (Fin L → ℤˣ) := Equiv.arrowCongr pm (Equiv.refl ℤˣ)
-  have he_spin (τ : Fin L → ℤˣ) : (fun i => (e_spin τ) (pm i)) = τ :=
-    funext fun i => by simp [e_spin]
   let e_mat : (Fin M → Fin L → ℝ) ≃ᵐ (Fin M → Fin L → ℝ) :=
     MeasurableEquiv.arrowCongr' (Equiv.refl (Fin M))
       (MeasurableEquiv.arrowCongr' pm.symm (MeasurableEquiv.refl ℝ))
@@ -81,20 +79,7 @@ theorem perceptron_replica_site_perm {L M : ℕ} {R : Type uR} [Fintype R]
   have hE_eq (g : Fin M → Fin L → ℝ) (τ : Fin L → ℤˣ) :
       E g (e_spin τ) = E (e_mat g) τ :=
     (perceptron_energy_comp_perm u pm g τ).symm
-  have hpt (g : Fin M → Fin L → ℝ) :
-      ∫ σ : R → Fin L → ℤˣ, Θ (fun r i => σ r (pm i))
-        ∂(Measure.pi fun _ : R => (Measure.count : Measure (Fin L → ℤˣ)).tilted (E g)) =
-      ∫ σ : R → Fin L → ℤˣ, Θ σ
-        ∂(Measure.pi fun _ : R => (Measure.count : Measure (Fin L → ℤˣ)).tilted (E (e_mat g))) := by
-    rw [integral_pi_count_tilted_equiv e_spin (E g) (fun σ => Θ (fun r i => σ r (pm i)))]
-    have h_obs (σ : R → Fin L → ℤˣ) : (fun r i => (e_spin (σ r)) (pm i)) = σ :=
-      funext fun r => he_spin (σ r)
-    have h_en : (fun b => E g (e_spin b)) = E (e_mat g) := funext (hE_eq g)
-    simp_rw [h_obs, h_en]
-  simp_rw [hpt]
-  exact hmp_mat.integral_comp'
-    (fun g => ∫ σ : R → Fin L → ℤˣ, Θ σ
-      ∂(Measure.pi fun _ : R => (Measure.count : Measure (Fin L → ℤˣ)).tilted (E g)))
+  exact integral_integral_pi_count_tilted_comp_equiv e_mat hmp_mat e_spin E hE_eq Θ
 
 /-- **Site-swap invariance for a two-replica spin observable under the perceptron Gibbs
 measure.** -/

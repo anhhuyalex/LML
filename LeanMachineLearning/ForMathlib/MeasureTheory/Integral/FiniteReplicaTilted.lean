@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 
 /-!
 # Finite replica averages of a random tilted counting measure
@@ -264,5 +265,151 @@ theorem integral_integral_pi_count_tilted_add {Ω α R : Type*} [MeasurableSpace
     (fun b : Bool => bif b then Φ else Ψ) (fun b => by cases b <;> assumption) M
     (fun b => by cases b <;> assumption)
   simpa only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false] using h
+
+/-! ### Deterministic observables and linearity of nested replica averages -/
+
+/-- A replica average is bounded by any bound on the observable. -/
+theorem abs_integral_pi_count_tilted_le [Finite α] [Nonempty α] [Fintype R] (f : α → ℝ)
+    {Ψ : (R → α) → ℝ} {C : ℝ}
+    (hΨ : ∀ σ, |Ψ σ| ≤ C) : |∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted f)| ≤ C := by
+  have h := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : R => Measure.count.tilted f)
+    (f := Ψ) (C := C) (ae_of_all _ hΨ)
+  simpa using h
+
+/-- A replica average of a deterministic observable is integrable in the disorder. -/
+theorem integrable_integral_pi_count_tilted_det {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [Finite α] [Fintype R] [IsFiniteMeasure P] {g : α → Ω → ℝ}
+    (hg : ∀ a, AEMeasurable (fun ω => g a ω) P)
+    (Θ : (R → α) → ℝ) :
+    Integrable (fun ω => ∫ σ, Θ σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => g a ω))
+      P := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · simp_rw [Subsingleton.elim (Measure.count.tilted _) (0 : Measure α)]
+    exact integrable_const _
+  have := Fintype.ofFinite α
+  obtain ⟨M, hM⟩ : ∃ M, ∀ σ, |Θ σ| ≤ M :=
+    (Set.finite_range fun σ => |Θ σ|).bddAbove.imp fun M hM σ => hM ⟨σ, rfl⟩
+  exact Integrable.of_bound (aemeasurable_integral_pi_count_tilted (R := R)
+    (g := fun ω a => g a ω) (Θ := fun _ σ => Θ σ) hg (fun _ => aemeasurable_const)
+    |>.aestronglyMeasurable) M (ae_of_all _ fun ω => by
+      rw [Real.norm_eq_abs]; exact abs_integral_pi_count_tilted_le _ hM)
+
+/-- The inner average of a nested replica Gibbs average is integrable over the middle disorder,
+for every value of the outer disorder. -/
+theorem integrable_integral_nested_gibbs_inner {Ω₀ Ω : Type*} [MeasurableSpace Ω₀]
+    [MeasurableSpace Ω] (P : Measure Ω) [IsFiniteMeasure P] {R α : Type*} [Fintype R] [Finite α]
+    [MeasurableSpace α] [MeasurableSingletonClass α] (E : Ω₀ → Ω → α → ℝ)
+    (hE : ∀ a, Measurable (fun x : Ω₀ × Ω => E x.1 x.2 a)) (G : (R → α) → ℝ) (η : Ω₀) :
+    Integrable (fun ω => ∫ τ, G τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω))) P :=
+  integrable_integral_pi_count_tilted_det (P := P) (g := fun (a : α) (ω : Ω) => E η ω a)
+    (fun a => ((hE a).comp measurable_prodMk_left).aemeasurable) G
+
+/-- The middle average of a nested replica Gibbs average is integrable over the outer disorder. -/
+theorem integrable_integral_integral_nested_gibbs {Ω₀ Ω : Type*} [MeasurableSpace Ω₀]
+    [MeasurableSpace Ω] (P₀ : Measure Ω₀) [IsFiniteMeasure P₀] (P : Measure Ω)
+    [IsFiniteMeasure P] {R α : Type*} [Fintype R] [Finite α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (E : Ω₀ → Ω → α → ℝ)
+    (hE : ∀ a, Measurable (fun x : Ω₀ × Ω => E x.1 x.2 a)) (G : (R → α) → ℝ) :
+    Integrable (fun η => ∫ ω, ∫ τ, G τ
+      ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P) P₀ :=
+  (integrable_integral_pi_count_tilted_det (P := P₀.prod P)
+    (g := fun (a : α) (x : Ω₀ × Ω) => E x.1 x.2 a) (fun a => (hE a).aemeasurable)
+    G).integral_prod_left
+
+/-- **Linearity of a nested replica average.** The three-level average of a finite combination of
+observables is the combination of the averages. -/
+theorem integral_nested_gibbs_finset_sum {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] [MeasurableSpace Ω]
+    (P₀ : Measure Ω₀) [IsFiniteMeasure P₀] (P : Measure Ω) [IsFiniteMeasure P]
+    {R α ι : Type*} [Fintype R] [Finite α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (E : Ω₀ → Ω → α → ℝ)
+    (hE : ∀ a, Measurable (fun x : Ω₀ × Ω => E x.1 x.2 a)) (s : Finset ι) (c : ι → ℝ)
+    (G : ι → (R → α) → ℝ) :
+    ∫ η, ∫ ω, ∫ τ, ∑ j ∈ s, c j * G j τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω))
+        ∂P ∂P₀ =
+      ∑ j ∈ s, c j * ∫ η, ∫ ω, ∫ τ, G j τ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀ := by
+  have h2 (j : ι) (η : Ω₀) := integrable_integral_nested_gibbs_inner P E hE (G j) η
+  have h3 (j : ι) := integrable_integral_integral_nested_gibbs P₀ P E hE (G j)
+  have e1 (η : Ω₀) (ω : Ω) : ∫ τ, ∑ j ∈ s, c j * G j τ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) =
+      ∑ j ∈ s, c j * ∫ τ, G j τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) := by
+    rw [integral_finsetSum _ fun j _ => Integrable.of_finite.const_mul (c j)]
+    exact Finset.sum_congr rfl fun j _ => integral_const_mul _ _
+  have e2 (η : Ω₀) : ∫ ω, ∑ j ∈ s, c j * ∫ τ, G j τ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P =
+      ∑ j ∈ s, c j * ∫ ω, ∫ τ, G j τ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P := by
+    rw [integral_finsetSum _ fun j _ => (h2 j η).const_mul (c j)]
+    exact Finset.sum_congr rfl fun j _ => integral_const_mul _ _
+  simp_rw [e1, e2]
+  rw [integral_finsetSum _ fun j _ => (h3 j).const_mul (c j)]
+  exact Finset.sum_congr rfl fun j _ => integral_const_mul _ _
+
+/-- **Linearity of a two-level replica average.**  The disorder average of the Gibbs average of a
+finite combination of observables is the combination of the averages.  The energies need only be
+a.e. measurable in the disorder. -/
+theorem integral_gibbs_finset_sum {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀)
+    [IsFiniteMeasure P₀] {R α ι : Type*} [Fintype R] [Finite α]
+    [MeasurableSpace α] [MeasurableSingletonClass α] (E : Ω₀ → α → ℝ)
+    (hE : ∀ a, AEMeasurable (fun η => E η a) P₀) (s : Finset ι) (c : ι → ℝ)
+    (G : ι → (R → α) → ℝ) :
+    ∫ η, ∫ τ, ∑ j ∈ s, c j * G j τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η)) ∂P₀ =
+      ∑ j ∈ s, c j * ∫ η, ∫ τ, G j τ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η)) ∂P₀ := by
+  have h3 (j : ι) : Integrable (fun η => ∫ τ, G j τ
+      ∂(Measure.pi fun _ : R => Measure.count.tilted (E η))) P₀ :=
+    integrable_integral_pi_count_tilted_det (g := fun (a : α) (η : Ω₀) => E η a) hE (G j)
+  have e1 (η : Ω₀) : ∫ τ, ∑ j ∈ s, c j * G j τ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E η)) =
+      ∑ j ∈ s, c j * ∫ τ, G j τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η)) := by
+    rw [integral_finsetSum _ fun j _ => Integrable.of_finite.const_mul (c j)]
+    exact Finset.sum_congr rfl fun j _ => integral_const_mul _ _
+  simp_rw [e1]
+  rw [integral_finsetSum _ fun j _ => (h3 j).const_mul (c j)]
+  exact Finset.sum_congr rfl fun j _ => integral_const_mul _ _
+
+
+/-- **Monotonicity of a two-level replica average.** -/
+theorem integral_gibbs_mono {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀)
+    [IsFiniteMeasure P₀] {R α : Type*} [Fintype R] [Finite α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (E : Ω₀ → α → ℝ) (hE : ∀ a, AEMeasurable (fun η => E η a) P₀)
+    {G H : (R → α) → ℝ} (hGH : ∀ τ, G τ ≤ H τ) :
+    ∫ η, ∫ τ, G τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η)) ∂P₀ ≤
+      ∫ η, ∫ τ, H τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η)) ∂P₀ :=
+  integral_mono (integrable_integral_pi_count_tilted_det (g := fun a η => E η a) hE G)
+    (integrable_integral_pi_count_tilted_det (g := fun a η => E η a) hE H)
+    fun _ => integral_mono Integrable.of_finite Integrable.of_finite hGH
+
+/-- **Monotonicity of a nested replica average.** -/
+theorem integral_nested_gibbs_mono {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] [MeasurableSpace Ω]
+    (P₀ : Measure Ω₀) [IsFiniteMeasure P₀] (P : Measure Ω) [IsFiniteMeasure P]
+    {R α : Type*} [Fintype R] [Finite α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (E : Ω₀ → Ω → α → ℝ)
+    (hE : ∀ a, Measurable (fun x : Ω₀ × Ω => E x.1 x.2 a)) {G H : (R → α) → ℝ}
+    (hGH : ∀ τ, G τ ≤ H τ) :
+    ∫ η, ∫ ω, ∫ τ, G τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀ ≤
+      ∫ η, ∫ ω, ∫ τ, H τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀ :=
+  integral_mono (integrable_integral_integral_nested_gibbs P₀ P E hE G)
+    (integrable_integral_integral_nested_gibbs P₀ P E hE H) fun η =>
+      integral_mono (integrable_integral_nested_gibbs_inner P E hE G η)
+        (integrable_integral_nested_gibbs_inner P E hE H η)
+        fun _ => integral_mono Integrable.of_finite Integrable.of_finite hGH
+
+/-- **Domination of a nested replica average.** A pointwise bound `|G| ≤ H` on an observable of
+`R` replicas passes through the Gibbs average of any measurable random energy, with an arbitrary
+base disorder `P₀` and the cavity Gaussian disorder `ω`. -/
+theorem abs_integral_nested_gibbs_le {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] [MeasurableSpace Ω]
+    (P₀ : Measure Ω₀) [IsFiniteMeasure P₀] (P : Measure Ω) [IsFiniteMeasure P]
+    {R α : Type*} [Fintype R] [Finite α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (E : Ω₀ → Ω → α → ℝ)
+    (hE : ∀ a, Measurable (fun x : Ω₀ × Ω => E x.1 x.2 a)) {G H : (R → α) → ℝ}
+    (hGH : ∀ τ, |G τ| ≤ H τ) :
+    |∫ η, ∫ ω, ∫ τ, G τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀| ≤
+      ∫ η, ∫ ω, ∫ τ, H τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀ := by
+  exact abs_integral_integral_integral_le P₀ P
+    (fun η ω => Measure.pi fun _ : R => Measure.count.tilted (E η ω))
+    (G := fun _ _ τ => G τ) (H := fun _ _ τ => H τ) (fun _ _ τ => hGH τ)
+    (fun _ _ => Integrable.of_finite) (integrable_integral_nested_gibbs_inner P E hE H)
+    (integrable_integral_integral_nested_gibbs P₀ P E hE H)
 
 end MeasureTheory

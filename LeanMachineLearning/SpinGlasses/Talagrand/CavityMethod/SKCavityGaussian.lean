@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBoun
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOverlap
+public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPath
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletIdentities
 
@@ -297,7 +297,7 @@ theorem integral_sk_cavity_N_edge_field_mul (N : ℕ) (β : ℝ)
 
 /-- The cross-covariance is zero because the new edges and scalar field are independent. -/
 theorem integral_sk_cavity_N_edge_mul_scalar_eq_zero (N : ℕ) (β q : ℝ)
-    (σ _τ : Fin N → ℤˣ) :
+    (σ : Fin N → ℤˣ) :
     (∫ ω : (Fin N → ℝ) × ℝ,
       ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (σ i : ℝ)) *
       (β * ω.2 * Real.sqrt q)
@@ -310,8 +310,7 @@ theorem integral_sk_cavity_N_edge_mul_scalar_eq_zero (N : ℕ) (β q : ℝ)
     fun ω => by ring
 
 /-- Scalar N-spin cavity covariance. The nonnegativity of `q` removes the square root. -/
-theorem integral_sk_cavity_N_scalar_field_mul (N : ℕ) (β q : ℝ) (hq : 0 ≤ q)
-    (_σ _τ : Fin N → ℤˣ) :
+theorem integral_sk_cavity_N_scalar_field_mul (N : ℕ) (β q : ℝ) (hq : 0 ≤ q) :
     (∫ ω : (Fin N → ℝ) × ℝ,
       (β * ω.2 * Real.sqrt q) * (β * ω.2 * Real.sqrt q)
       ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))) =
@@ -331,7 +330,7 @@ theorem sk_cavity_N_covariance_difference (N : ℕ) (β q : ℝ) (hq : 0 ≤ q)
       ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (σ i : ℝ)) *
       ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (τ i : ℝ))
       ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))) := by
-  rw [integral_sk_cavity_N_scalar_field_mul N β q hq σ τ,
+  rw [integral_sk_cavity_N_scalar_field_mul N β q hq,
     integral_sk_cavity_N_edge_field_mul]
   ring
 
@@ -645,8 +644,7 @@ theorem abs_integral_sk_cavity_signed_overlap_le (N : ℕ) (β h q s : ℝ) (hN 
   have h_rhs_int : Integrable (fun ω => ∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ),
       |g p.1 p.2| * F p.1 p.2 ω
       ∂((Measure.count.tilted A).prod (Measure.count.tilted A))) P :=
-    integrable_integral_prod_count_tilted P A
-      (fun σ τ ω => |g σ τ| * F σ τ ω) fun σ τ => (hF_int σ τ).const_mul _
+    integrable_integral_of_finite _ fun p => (hF_int p.1 p.2).const_mul |g p.1 p.2|
   have h_point (ω : (Fin N → ℝ) × ℝ) :
       |∫ p : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ),
         (p.1.2 : ℝ) * (p.2.2 : ℝ) * g p.1.1 p.2.1

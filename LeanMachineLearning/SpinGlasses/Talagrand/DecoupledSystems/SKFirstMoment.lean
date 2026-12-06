@@ -23,6 +23,7 @@ public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBP
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
 
 /-!
 # First Moment of the Partition Function & Temperature Derivative in the SK Model
@@ -36,7 +37,6 @@ Eqs. (1.24)–(1.26) and (1.84)).
 
 * `integral_exp_mul_gaussianReal_zero_one` (in `GaussianPiExp.lean`): MGF of a standard
   Gaussian `𝒩(0, 1)`.
-* `SpinGlasses.card_finPairs`: the number of pairs `i < j` in `Fin N` is `N.choose 2`.
 * `SpinGlasses.integral_sk_partition_function_eq`: Exercise 1.2.3, Eq. (1.25),
   $$\frac{1}{N} \log \mathbb{E} Z_N = \frac{\beta^2}{4}\left(1 - \frac{1}{N}\right) +
     \log 2 + \log \cosh h.$$
@@ -56,27 +56,6 @@ open MeasureTheory ProbabilityTheory Filter Finset
 open scoped BigOperators Topology Real Matrix
 
 namespace SpinGlasses
-
-/-- The type of ordered pairs `i < j` in `Fin N`. -/
-abbrev FinPairs (N : ℕ) : Type :=
-  {p : Fin N × Fin N // p.1 < p.2}
-
-/-- The cardinality of `FinPairs N` is `N.choose 2`. -/
-@[simp]
-theorem card_finPairs (N : ℕ) : Fintype.card (FinPairs N) = N.choose 2 := by
-  rw [Fintype.card_subtype]
-  have h : (Finset.univ : Finset (Fin N × Fin N)) =
-      (Finset.univ : Finset (Fin N)) ×ˢ (Finset.univ : Finset (Fin N)) :=
-    Finset.univ_product_univ.symm
-  rw [h]
-  rw [Finset.card_product_filter_lt (α := Fin N) (s := Finset.univ)]
-  simp only [Finset.card_univ, Fintype.card_fin]
-
-/-- The real cardinality of `FinPairs N` is `N * (N - 1) / 2`. -/
-theorem cast_card_finPairs (N : ℕ) :
-    (Fintype.card (FinPairs N) : ℝ) = (N : ℝ) * ((N : ℝ) - 1) / 2 := by
-  rw [card_finPairs]
-  exact Nat.cast_choose_two (K := ℝ) N
 
 theorem sk_first_moment_term_sq (N : ℕ) (β : ℝ) (σ : Fin N → ℤˣ) (p : FinPairs N) :
     ((Real.sqrt N)⁻¹ * β * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) ^ 2 / 2 =
@@ -312,19 +291,6 @@ lemma measurable_disorder_u (N : ℕ) (σ : Fin N → ℤˣ) :
   refine (Finset.measurable_sum Finset.univ fun p _ => ?_).const_mul _
   exact ((measurable_pi_apply p).mul_const _).mul_const _
 
-/-- Each disorder coordinate `g p` is in `L²` under the product Gaussian measure. -/
-lemma memLp_finPairs_entry (N : ℕ) (p : FinPairs N) :
-    MemLp (fun g : FinPairs N → ℝ => g p) 2
-      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  have h_base : MemLp id (2 : ENNReal) (gaussianReal 0 1) := memLp_id_gaussianReal (2 : NNReal)
-  exact h_base.comp_measurePreserving (measurePreserving_eval _ p)
-
-/-- Absolute value of each disorder coordinate `|g p|` is integrable. -/
-lemma integrable_finPairs_entry_abs (N : ℕ) (p : FinPairs N) :
-    Integrable (fun g : FinPairs N → ℝ => |g p|)
-      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
-  (memLp_finPairs_entry N p).integrable (by norm_num) |>.abs
-
 /-- **Temperature Derivative of the Expected Free Energy (Lemma 1.3.11, Eq. 1.84):**
 The derivative of the expected free energy with respect to inverse temperature `β` equals
 the expected Gibbs average of the normalized Hamiltonian:
@@ -356,7 +322,7 @@ theorem hasDerivAt_sk_free_energy_beta {N : ℕ} (hN : 0 < N) (h : ℝ) (β : �
   have hB : Integrable B P := by
     dsimp [B]
     exact (integrable_finsetSum Finset.univ fun p _ =>
-      integrable_finPairs_entry_abs N p).const_mul _
+      ((memLp_coord_pi_gaussianReal p 2).integrable (by norm_num)).abs).const_mul _
   have heq_b (g : FinPairs N → ℝ) :
       (Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((Real.sqrt N)⁻¹ * β *
         (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +

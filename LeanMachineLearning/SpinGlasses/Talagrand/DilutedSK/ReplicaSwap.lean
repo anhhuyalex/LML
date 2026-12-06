@@ -120,7 +120,7 @@ end
 
 section Telescope
 
-variable [LinearOrder ι]
+variable [DecidableEq ι] [LinearOrder ι]
 
 /-- **Decomposition (6.31)–(6.32).** If swapping two replicas at the sites of `J` changes the sign
 of `F`, then `F` is half the sum of the increments obtained by swapping at the sites of `J` one at a

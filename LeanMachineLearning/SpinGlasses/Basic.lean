@@ -90,17 +90,16 @@ theorem abs_card_inv_mul_dotProduct_le_one (σ τ : ι → ℝ) (hσ : ∀ i, |�
     (hτ : ∀ i, |τ i| ≤ 1) : |(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ)| ≤ 1 :=
   abs_inv_mul_dotProduct_le_one le_rfl σ τ hσ hτ
 
-/-- A normalized overlap of vectors in the unit cube differs from any `q ∈ [0,1]` by at most
+/-- A normalized overlap of vectors in the unit cube differs from any `q ∈ [-1,1]` by at most
 two.  This dimension-free form is reusable beyond Ising configurations. -/
 theorem abs_card_inv_mul_dotProduct_sub_le_two
     (σ τ : ι → ℝ) (hσ : ∀ i, |σ i| ≤ 1) (hτ : ∀ i, |τ i| ≤ 1)
-    (q : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
+    (q : ℝ) (hq : |q| ≤ 1) :
     |(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ) - q| ≤ 2 := by
   calc
     |(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ) - q|
         ≤ |(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ)| + |q| := abs_sub _ _
-    _ ≤ 1 + 1 := add_le_add (abs_card_inv_mul_dotProduct_le_one σ τ hσ hτ)
-      (by rw [abs_of_nonneg hq.1]; exact hq.2)
+    _ ≤ 1 + 1 := add_le_add (abs_card_inv_mul_dotProduct_le_one σ τ hσ hτ) hq
     _ = 2 := one_add_one_eq_two
 
 /-- The coordinates of a hypercube configuration have absolute value `1`, hence lie in
@@ -150,8 +149,18 @@ theorem abs_spin_overlap_sub_le_two {N : ℕ} {q : ℝ} (hq : q ∈ Set.Icc (0 :
     |((N : ℝ) + 1)⁻¹ * ∑ i, ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) - q| ≤ 2 := by
   have h := abs_card_inv_mul_dotProduct_sub_le_two (fun i => ((x i : ℤ) : ℝ))
     (fun i => ((y i : ℤ) : ℝ)) (fun i => abs_units_cast_le_one _)
-    (fun i => abs_units_cast_le_one _) q hq
+    (fun i => abs_units_cast_le_one _) q (abs_le.2 ⟨by linarith [hq.1], hq.2⟩)
   simpa [dotProduct, Fintype.card_fin] using h
+
+/-- The overlap deviation `R - q` of two `(N+1)`-spin configurations has modulus at most `2`. -/
+theorem abs_sk_overlap_sub_le_two (N : ℕ) (q : ℝ) (hq : |q| ≤ 1)
+    (a b : Fin (N + 1) → ℤˣ) :
+    |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
+      fun i : Fin (N + 1) => (b i : ℝ)) - q| ≤ 2 := by
+  simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
+    abs_card_inv_mul_dotProduct_sub_le_two
+    (fun i : Fin (N + 1) => (a i : ℝ)) (fun i : Fin (N + 1) => (b i : ℝ))
+    (fun i => abs_units_cast_le_one (a i)) (fun i => abs_units_cast_le_one (b i)) q hq
 
 /-- The coordinates of a hypercube configuration square to `1`, in any ring. -/
 theorem units_cast_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1 := by

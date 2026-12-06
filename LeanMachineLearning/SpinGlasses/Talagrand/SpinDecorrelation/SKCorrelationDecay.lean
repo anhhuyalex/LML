@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKSiteSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKOverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationReplica
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
@@ -45,28 +45,6 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped Matrix
 
 namespace SpinGlasses
-
-/-- **The SK Gibbs weights as a site-symmetric random state.**  For an energy `E g a` of the SK
-form, the Gibbs weights `exp (E g σ) / ∑_b exp (E g b)` are nonnegative, sum to one, depend
-measurably on the couplings `g`, and their law is invariant under every relabelling of the sites:
-exactly the hypotheses of `integral_sq_prod_sub_prod_le_finset` for the observables
-`ξᵢ(σ) = σᵢ`. -/
-theorem sk_gibbsWeight_siteSymmetric {N : ℕ} (β h : ℝ) (E : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ)
-    (hE : ∀ g a, E g a = (Real.sqrt N)⁻¹ * β *
-      (∑ p : FinPairs N, g p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
-        h * ∑ i, ((a i : ℤ) : ℝ)) :
-    (∀ g σ, 0 ≤ Real.exp (E g σ) / ∑ b, Real.exp (E g b)) ∧
-      (∀ g, ∑ σ, Real.exp (E g σ) / ∑ b, Real.exp (E g b) = 1) ∧
-      (∀ σ, Measurable fun g => Real.exp (E g σ) / ∑ b, Real.exp (E g b)) ∧
-      ∀ π : Equiv.Perm (Fin N), ∃ φ : (FinPairs N → ℝ) → (FinPairs N → ℝ),
-        MeasurePreserving φ (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-          (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ∧
-        ∀ g σ, Real.exp (E (φ g) σ) / ∑ b, Real.exp (E (φ g) b) =
-          Real.exp (E g (Equiv.arrowCongr π.symm (Equiv.refl ℤˣ) σ)) / ∑ b, Real.exp (E g b) := by
-  have hEm : ∀ a, Measurable fun g => E g a := fun a => by
-    simp only [hE]; fun_prop
-  obtain ⟨hw0, hw1, hwm⟩ := gibbsWeight_nonneg_sum_measurable hEm
-  exact ⟨hw0, hw1, hwm, fun π => exists_measurePreserving_sk_gibbsWeight β h π E hE⟩
 
 /-- **The overlap bound in terms of the Gibbs weights.**  For an energy `E g a` of the SK form, the
 expected squared overlap dispersion `𝔼 ∑_{σ,τ} G(σ) G(τ) (R(σ, τ) - q)²` is at most `K / N` for

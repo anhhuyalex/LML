@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityReplicaPairs
@@ -193,7 +193,7 @@ theorem hasDerivAt_skCavityPathMean_fin_step (N n : ℕ) (β q h t : ℝ)
   funext g
   congr 1
   funext ω
-  apply integral_pi_count_tilted_reindex (skCavityReplicaEquiv n)
+  apply integral_pi_comp_equiv (skCavityReplicaEquiv n)
 
 /-- Replica count after iterating the two-fresh-replica cavity derivative.
 Reducibility lets dependent replica indices compute during typeclass and rewrite matching. -/

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBP
@@ -295,20 +297,6 @@ theorem integrable_integral_pi_count_tilted_mul_integral [Finite α] [Nonempty �
   refine mul_le_mul (hΦ σ) ?_ (abs_nonneg _) hM
   simpa using norm_integral_count_tilted_le (fun a => g a ω) (fun a => χ a ω)
 
-/-- A replica average of a deterministic observable is integrable in the disorder. -/
-theorem integrable_integral_pi_count_tilted_det [Finite α] [Nonempty α] [Fintype R]
-    [IsFiniteMeasure P] {g : α → Ω → ℝ} (hg : ∀ a, AEMeasurable (fun ω => g a ω) P)
-    (Θ : (R → α) → ℝ) :
-    Integrable (fun ω => ∫ σ, Θ σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => g a ω))
-      P := by
-  have := Fintype.ofFinite α
-  obtain ⟨M, hM⟩ : ∃ M, ∀ σ, |Θ σ| ≤ M :=
-    (Set.finite_range fun σ => |Θ σ|).bddAbove.imp fun M hM σ => hM ⟨σ, rfl⟩
-  exact Integrable.of_bound (aemeasurable_integral_pi_count_tilted (R := R)
-    (g := fun ω a => g a ω) (Θ := fun _ σ => Θ σ) hg (fun _ => aemeasurable_const)
-    |>.aestronglyMeasurable) M (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs]; exact abs_integral_pi_count_tilted_le _ hM)
-
 /-- **Integrated Jensen for a finite random Gibbs state, disorder-dependent observable.** For a
 bounded observable `Φ ω σ` that may depend on the disorder and any constant `q`,
 `𝔼 (⟨Φ⟩ - q)² ≤ 𝔼 ⟨(Φ - q)²⟩`. -/
@@ -413,26 +401,6 @@ theorem integral_integral_sub_integral_sq_pi_count_tilted_le {α R Ω : Type*} [
     (ae_of_all _ fun _ σ =>
       Finset.single_le_sum (f := fun τ => |Φ τ|) (fun _ _ => abs_nonneg _) (Finset.mem_univ σ)) q
 
-/-- **Marginalizing an extra replica.** A function of `n + 1` replicas that does not depend on the
-last one has the same average as the `n`-replica function. -/
-theorem integral_pi_option_count_tilted_marginal [Finite α] [Nonempty α] [Fintype R]
-    (f : α → ℝ)
-    (G : (R → α) → ℝ) :
-    ∫ τ, G (fun r => τ (some r)) ∂(Measure.pi fun _ : Option R => Measure.count.tilted f) =
-      ∫ σ, G σ ∂(Measure.pi fun _ : R => Measure.count.tilted f) := by
-  have := Fintype.ofFinite α
-  have h := integral_pi_option_count_tilted (R := R) f (fun σ _ => G σ)
-  simpa [integral_const, probReal_univ] using h
-
-/-- Marginalizing two extra replicas. -/
-theorem integral_pi_option_option_count_tilted_marginal [Finite α] [Nonempty α] [Fintype R]
-    (f : α → ℝ) (G : (R → α) → ℝ) :
-    ∫ τ, G (fun r => τ (some (some r)))
-        ∂(Measure.pi fun _ : Option (Option R) => Measure.count.tilted f) =
-      ∫ σ, G σ ∂(Measure.pi fun _ : R => Measure.count.tilted f) :=
-  (integral_pi_option_count_tilted_marginal (R := Option R) f fun ν => G fun r => ν (some r)).trans
-    (integral_pi_option_count_tilted_marginal (R := R) f G)
-
 variable [Finite α] [Nonempty α] [Fintype R]
 
 /-- **Key identity of Lemma 1.4.2:** the two Gaussian integrations by parts turn the derivative
@@ -489,7 +457,7 @@ theorem integral_replica_trig_key
   have hCU : ∀ a b, C a b = Real.sin t * Real.cos t * U a b := fun a b => by
     rw [hC, hU]
     simp only [hx, hy]
-    rw [integral_lincomb_mul_lincomb hXY h0]
+    rw [integral_lincomb_mul_lincomb (fun i => (hXY.eval i).memLp_two) h0]
     ring
   have hUsymm : ∀ a b, U a b = U b a := fun a b => by
     rw [hU, hU]
@@ -525,7 +493,7 @@ theorem integral_replica_trig_key
   have IB : ∀ ω, ∫ σ, Φ σ * ∫ a, x a ω ∂(μt ω) ∂(Measure.pi fun _ : R => μt ω) =
       ∫ ρ : Option R → α, Φ (fun r => ρ (some r)) * x (ρ none) ω
         ∂(Measure.pi fun _ : Option R => μt ω) := fun ω => by
-    have h1 := integral_pi_option_count_tilted (R := R) (fun a => y a ω + h a)
+    have h1 := integral_pi_option (ι := R) (Measure.count.tilted (fun a => y a ω + h a))
       (fun σ a => Φ σ * x a ω)
     simp only [integral_const_mul, ← hμt] at h1 ⊢
     exact h1.symm
@@ -567,7 +535,8 @@ theorem integral_replica_trig_key
         ∫ ν : Option (Option R) → α, G (fun o => ν (some o))
           ∂(Measure.pi fun _ : Option (Option R) => μt ω) := fun ω G => by
     rw [hμt]
-    exact (integral_pi_option_count_tilted_marginal _ G).symm
+    exact (integral_pi_comp_injective _ (Option.some_injective _) G
+      (measurable_of_finite _).aestronglyMeasurable).symm
   simp_rw [hmarg]
   have hdet : ∀ Θ : (Option (Option R) → α) → ℝ, Integrable (fun ω => ∫ ν, Θ ν
       ∂(Measure.pi fun _ : Option (Option R) => μt ω)) P := fun Θ => by
@@ -663,26 +632,6 @@ theorem hasDerivAt_integral_replica_trig
     (fun ω s _ a => abs_neg_sin_mul_add_cos_mul_le_sum (fun b => X b ω) (fun b => Y b ω) s a)
   exact hpath.congr_deriv (integral_replica_trig_key hXm hYm hXY hX hY h0 U hU h hM t)
 
-/-- Integrate a conditional derivative over independent base disorder. In a cavity
-interpolation the covariance formula bounds this derivative independently of the old
-couplings, so the domination is constant rather than Gaussian-dependent. -/
-theorem hasDerivAt_integral_conditional_of_deriv_bound
-    {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
-    (F D : ℝ → Ω₀ → ℝ) (t : ℝ)
-    (hFm : ∀ s, AEStronglyMeasurable (F s) P₀)
-    (hDm : AEStronglyMeasurable (D t) P₀)
-    (hF : Integrable (F t) P₀)
-    (hderiv : ∀ η s, HasDerivAt (fun u => F u η) (D s η) s)
-    (M : ℝ) (hbound : ∀ η s, |D s η| ≤ M) :
-    HasDerivAt (fun s => ∫ η, F s η ∂P₀) (∫ η, D t η ∂P₀) t :=
-  (hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (μ := P₀) (x₀ := t) (F := F) (F' := D)
-    Filter.univ_mem (Eventually.of_forall hFm) hF hDm
-    (bound := fun _ => M)
-    (ae_of_all _ fun η s _ => by
-      simpa only [Real.norm_eq_abs] using hbound η s)
-    (integrable_const M) (ae_of_all _ fun η s _ => hderiv η s)).2
-
 omit [Finite α] [Nonempty α] [Fintype R] in
 /-- **Conditional Gaussian derivative of a log partition function.**  This is the natural
 Fubini form of `hasDerivAt_integral_log_sum_exp_trig`: a base energy may depend on independent
@@ -724,8 +673,8 @@ theorem hasDerivAt_integral_conditional_log_sum_exp_trig
           ∂((Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + B η a).prod
             (Measure.count.tilted fun a =>
               Real.cos t * X a ω + Real.sin t * Y a ω + B η a)) ∂P ∂P₀) t := by
-  refine hasDerivAt_integral_conditional_of_deriv_bound P₀ _ _ t hFm hDm hF ?_ M hbound
-  intro η s
+  refine hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) M hFm hF hDm
+    (ae_of_all _ fun η s => hbound η s) (ae_of_all _ fun η s => ?_)
   exact hasDerivAt_integral_log_sum_exp_trig hXm hYm hXY hX hY h0 (B η) s
 
 omit [Fintype R] in
@@ -785,8 +734,8 @@ theorem hasDerivAt_integral_conditional_log_integral_cosh_trig
             (Measure.count.tilted fun x : α × ℤˣ =>
               Real.cos t * ((x.2 : ℝ) * X x.1 ω) +
               Real.sin t * ((x.2 : ℝ) * Y x.1 ω) + A η x.1 + (x.2 : ℝ) * h x.1)) ∂P ∂P₀) t := by
-  refine hasDerivAt_integral_conditional_of_deriv_bound P₀ _ _ t hFm hDm hF ?_ M hbound
-  intro η s
+  refine hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) M hFm hF hDm
+    (ae_of_all _ fun η s => hbound η s) (ae_of_all _ fun η s => ?_)
   exact hasDerivAt_integral_log_integral_cosh_trig hXm hYm hXY hX hY h0 (A η) h s
 
 /-- The replica-derivative term `𝔼⟨Ψ (∑ᵣ f'(σʳ) - n ⟨f'⟩)⟩` is integrable in the disorder when

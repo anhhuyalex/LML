@@ -11,7 +11,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
-public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKSiteSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
 
 /-!
 # The local magnetizations are asymptotically i.i.d. (Talagrand, Theorem 1.7.1)
@@ -64,23 +64,24 @@ theorem exists_sk_site_exchange (M : ℕ) (β h : ℝ) (π : Equiv.Perm (Fin M))
         ∫ σ : Fin M → ℤˣ, ((σ i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy M β h (φ g))) =
           ∫ σ : Fin M → ℤˣ, ((σ (π.symm i) : ℤ) : ℝ)
             ∂(Measure.count.tilted (skGibbsEnergy M β h g)) :=
-  ⟨fun g => g ∘ (pairPerm π).symm, measurePreserving_comp_pairPerm (gaussianReal 0 1) π,
+  ⟨fun g => g ∘ (pairPerm π).symm,
+    measurePreserving_comp_equiv_symm (gaussianReal 0 1) (pairPerm π),
     integral_spin_comp_pairPerm M β h π⟩
 
 /-- Every coordinate of a vector with the i.i.d. standard Gaussian law has second moment `1`. -/
-theorem integral_sq_coord_eq_one {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
-    {z : Ω → Fin n → ℝ} (hz : Measurable z)
-    (hl : P.map z = Measure.pi fun _ : Fin n => gaussianReal 0 1) (i : Fin n) :
+theorem integral_sq_coord_eq_one {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
+    {z : Ω → ι → ℝ} (hz : Measurable z)
+    (hl : P.map z = Measure.pi fun _ : ι => gaussianReal 0 1) (i : ι) :
     ∫ ω, z ω i ^ 2 ∂P = 1 := by
   have h1 : P.map (fun ω => z ω i) = gaussianReal 0 1 :=
-    Measure.map_apply_eq_of_map_eq_pi (μ := fun _ : Fin n => gaussianReal 0 1) hz hl i
+    Measure.map_apply_eq_of_map_eq_pi (μ := fun _ : ι => gaussianReal 0 1) hz hl i
   have hm : Measurable fun ω => z ω i := (measurable_pi_apply i).comp hz
   rw [← integral_sq_gaussianReal_zero_one, ← h1, integral_map hm.aemeasurable (by fun_prop)]
 
 /-- A coordinate of a vector with the i.i.d. standard Gaussian law has an integrable square. -/
-theorem integrable_sq_coord {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
-    {z : Ω → Fin n → ℝ} (hz : Measurable z)
-    (hl : P.map z = Measure.pi fun _ : Fin n => gaussianReal 0 1) (i : Fin n) :
+theorem integrable_sq_coord {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
+    {z : Ω → ι → ℝ} (hz : Measurable z)
+    (hl : P.map z = Measure.pi fun _ : ι => gaussianReal 0 1) (i : ι) :
     Integrable (fun ω => z ω i ^ 2) P := by
   by_contra hni
   have := integral_undef hni

@@ -97,15 +97,9 @@ private lemma integrable_and_integral_cavity_last_pow_four_le
     simp_rw [hG]
     exact measurable_integral_tilted hE
       (((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).pow_const 4)
-  have hpt_σ : ∀ σ : ℝ^(N + 1),
-      σ (Fin.last N) ^ 4 ≤ 2 * K ^ 2 * Real.exp (σ (Fin.last N) ^ 2 / K) := fun σ => by
-    have h := Real.pow_two_mul_le_factorial_mul_exp_sq_div (σ (Fin.last N)) hK0 2
-    norm_num [Nat.factorial] at h
-    exact h
   have hpt : ∀ d : Dis[N, M],
       ∫ σ, σ (Fin.last N) ^ 4 ∂(G d) ≤
         2 * K ^ 2 * ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K) ∂(G d) := fun d => by
-    rw [← integral_const_mul]
     have hconf : ∀ σ : ℝ^(N + 1),
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ ≤
           0 + (|h| * ∑ i, |d.2.2 i| + |d.1|) * ‖σ‖ - κ * ‖σ‖ ^ 2 := fun σ => by
@@ -114,11 +108,7 @@ private lemma integrable_and_integral_cavity_last_pow_four_le
     have hem : Measurable fun σ : ℝ^(N + 1) =>
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ :=
       (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 hum d.2.1 d.2.2).neg
-    have h4i : Integrable (fun σ : ℝ^(N + 1) => σ (Fin.last N) ^ 4) (G d) := by
-      rw [hG d]
-      exact integrable_last_pow_four_shcherbinaTirozziCavityGibbs hκ0 hrr ht0 ht1 hum hu0 d
-    have he_i : Integrable (fun σ : ℝ^(N + 1) =>
-        2 * K ^ 2 * Real.exp (σ (Fin.last N) ^ 2 / K)) (G d) := by
+    have he_i : Integrable (fun σ : ℝ^(N + 1) => Real.exp (σ (Fin.last N) ^ 2 / K)) (G d) := by
       rw [hG d]
       have hsub_pos : 0 < κ - K⁻¹ := sub_pos.2 ha
       have hprod_i : Integrable (fun σ : ℝ^(N + 1) =>
@@ -137,15 +127,15 @@ private lemma integrable_and_integral_cavity_last_pow_four_le
           rw [div_eq_inv_mul]
           exact mul_le_mul_of_nonneg_left hcoord (inv_nonneg.2 hK0.le)
         linarith [hconf σ]
-      have h1 : Integrable (fun σ : ℝ^(N + 1) => Real.exp (σ (Fin.last N) ^ 2 / K))
-          ((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ) := by
-        rw [integrable_tilted_iff (integrable_exp_of_confining (μ := volume) hκ0
-          hem.aestronglyMeasurable hconf)]
-        exact hprod_i.congr (ae_of_all _ fun σ => by
-          dsimp only; rw [Real.exp_add, smul_eq_mul, mul_comm])
-      exact h1.const_mul (2 * K ^ 2)
-    exact integral_mono h4i he_i hpt_σ
+      rw [integrable_tilted_iff (integrable_exp_of_confining (μ := volume) hκ0
+        hem.aestronglyMeasurable hconf)]
+      exact hprod_i.congr (ae_of_all _ fun σ => by
+        dsimp only; rw [Real.exp_add, smul_eq_mul, mul_comm])
+    have h := (integral_pow_two_mul_le_of_integrable_exp_sq
+      (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ)
+        (Fin.last N)).measurable.aestronglyMeasurable hK0 he_i 2).2
+    norm_num [Nat.factorial] at h
+    exact h
   have hi : Integrable (fun d => ∫ σ, σ (Fin.last N) ^ 4 ∂(G d)) cavLaw[N, M, r] :=
     (hexp_i.const_mul (2 * K ^ 2)).mono' hmeas.aestronglyMeasurable (ae_of_all _ fun d => by
       rw [Real.norm_of_nonneg (integral_nonneg fun σ => by positivity)]

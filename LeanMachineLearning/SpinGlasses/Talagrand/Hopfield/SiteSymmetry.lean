@@ -324,8 +324,8 @@ theorem integral_integral_hopfieldGibbs_offPivotSq_eq [DecidableEq ι] [Decidabl
     congr 1
     rw [Finset.card_eq_sum_ones, Nat.cast_sum, Finset.sum_div]
     refine Finset.sum_congr rfl fun k _ => ?_
-    have h1 := intCast_units_mul_self (ζ (i₀, k) ω)
-    have h2 := intCast_units_mul_self (σ i₀)
+    have h1 := Int.cast_units_mul_self (R := ℝ) (ζ (i₀, k) ω)
+    have h2 := Int.cast_units_mul_self (R := ℝ) (σ i₀)
     rw [← hNdef]
     field_simp
     push_cast
@@ -407,7 +407,7 @@ theorem integral_integral_hopfieldGibbs_offPivotOverlap_eq [DecidableEq ι] [Dec
     congr 1
     rw [Finset.card_eq_sum_ones, Nat.cast_sum, Finset.sum_div, Finset.sum_mul]
     refine Finset.sum_congr rfl fun k _ => ?_
-    have h1 := intCast_units_mul_self (ζ (i₀, k) ω)
+    have h1 := Int.cast_units_mul_self (R := ℝ) (ζ (i₀, k) ω)
     rw [← hNdef]
     field_simp
     push_cast

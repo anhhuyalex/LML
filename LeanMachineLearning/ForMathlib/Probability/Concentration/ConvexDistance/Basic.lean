@@ -7,7 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
-public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistanceNumeric
+public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Numeric
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
@@ -20,14 +21,14 @@ Lemma 4.4.5 of *Spin Glasses*). For a finite family of coordinates `ι` with val
 set `A ⊆ ι → Ω` and a point `x`, the *convex distance* is the Euclidean distance from `0` to the
 convex hull of the mismatch vectors `i ↦ 1_{x i ≠ y i}`, `y ∈ A`.
 
-* `SpinGlasses.convexDist`: the convex distance `d (A, x)`.
+* `ConvexDistance.convexDist`: the convex distance `d (A, x)`.
 -/
 
 @[expose] public section
 
 open Finset Metric
 
-namespace SpinGlasses
+namespace ConvexDistance
 
 variable {ι Ω : Type*} [Fintype ι] [DecidableEq Ω]
 
@@ -411,12 +412,6 @@ section MainInduction
 
 variable [Fintype Ω]
 
-/-- Elementary inequality closing the induction: `(2 - P / b) / b ≤ 1 / P`. -/
-theorem two_sub_div_div_le_inv {P b : ℝ} (hP : 0 < P) (hb : 0 < b) : (2 - P / b) / b ≤ P⁻¹ := by
-  rw [div_le_iff₀ hb, ← sub_nonneg]
-  have : P⁻¹ * b - (2 - P / b) = (b - P) ^ 2 / (P * b) := by field_simp; ring
-  rw [this]; positivity
-
 /-- **Talagrand's convex distance inequality on a finite product** (Theorem 4.1.1 of *A new look
 at independence*, in the form `∫ exp (d (A, x)² / 4) dP ≤ 1 / P (A)`). For product weights
 `p i : Ω → ℝ` (nonnegative, summing to one) and a finite set `A` of positive mass,
@@ -514,8 +509,9 @@ theorem sum_mul_exp_convexDist_sq_le :
             refine Finset.sum_congr rfl fun t _ => ?_
             ring
           rw [h1, ← hPA, hp1 0]; ring_nf
-      _ ≤ (prodMass p A)⁻¹ := two_sub_div_div_le_inv hA hBpos
+      _ ≤ (prodMass p A)⁻¹ := by
+          rw [sub_div, div_div, ← sq]; exact two_div_sub_div_sq_le_inv hA b
 
 end MainInduction
 
-end SpinGlasses
+end ConvexDistance

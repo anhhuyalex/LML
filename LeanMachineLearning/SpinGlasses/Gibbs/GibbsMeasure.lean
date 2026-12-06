@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
@@ -42,6 +43,9 @@ by `ProbabilityTheory.integral_tilted_mul_self`.
   every non-ground state tends to `0`.
 * `SpinGlasses.tendsto_integral_count_tilted_max`: the Gibbs average of `H` tends to `max H`.
 * `SpinGlasses.sk_hasDerivAt_free_energy`: the SK instance, `(d/dβ) F_N(β) = N⁻¹ 𝔼 ⟨H_N⟩`.
+* `SpinGlasses.sum_exp_div_sum_exp`, `SpinGlasses.sum_exp_div_sum_exp_mem_Icc`: the Gibbs weights
+  `e^{E a} / ∑_b e^{E b}` sum to one, and the Gibbs mass of any set lies in `[0, 1]`
+  (`sum_gibbsWeight`, `gibbsWeight_mem_Icc` are the external-field forms `E = w + h`).
 
 ## References
 
@@ -59,14 +63,17 @@ section Gibbs
 
 variable {α : Type*} [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α]
 
+omit [Fintype α] [MeasurableSingletonClass α] in
+/-- The mean of a `±1`-valued variable has absolute value at most `1`. -/
+theorem abs_integral_units_cast_le (μ : Measure α) [IsProbabilityMeasure μ] (f : α → ℤˣ) :
+    |∫ x, ((f x : ℤ) : ℝ) ∂μ| ≤ 1 := by
+  simpa using norm_integral_le_of_norm_le_const (μ := μ) (C := 1)
+    (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (abs_units_cast_le_one (f x)))
+
 /-- The Gibbs mean of a spin is at most `1` in absolute value. -/
 theorem abs_integral_spin_le_one {N : ℕ} (f : (Fin N → ℤˣ) → ℝ) (i : Fin N) :
-    |∫ σ : Fin N → ℤˣ, ((σ i : ℤ) : ℝ) ∂(Measure.count.tilted f)| ≤ 1 := by
-  have := norm_integral_le_of_norm_le_const (μ := Measure.count.tilted f) (C := 1)
-    (f := fun σ : Fin N → ℤˣ => ((σ i : ℤ) : ℝ))
-    (Filter.Eventually.of_forall fun σ => by
-      rw [Real.norm_eq_abs]; exact abs_units_cast_le_one _)
-  simpa [probReal_univ] using this
+    |∫ σ : Fin N → ℤˣ, ((σ i : ℤ) : ℝ) ∂(Measure.count.tilted f)| ≤ 1 :=
+  abs_integral_units_cast_le _ fun σ : Fin N → ℤˣ => σ i
 
 omit [MeasurableSpace α] [MeasurableSingletonClass α] in
 /-- A weighted partition sum with positive weights is positive. -/
@@ -313,60 +320,6 @@ theorem abs_integral_prod_count_tilted_units_mul_le [Finite α] [Nonempty α] (A
   exact (div_le_div_of_nonneg_right hnum (by positivity)).trans (div_le_self hnum_nonneg hden)
 
 omit [Fintype α] in
-/-- Integrability of a finite two-replica Gibbs average follows coordinatewise.  This is the
-finite-measure side condition used before exchanging a disorder integral with the Gibbs sum. -/
-theorem integrable_integral_prod_count_tilted {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
-    [Finite α] (A : α → ℝ) (Θ : α → α → Ω → ℝ)
-    (h_int : ∀ a b, Integrable (Θ a b) P) :
-    Integrable (fun ω => ∫ p : α × α, Θ p.1 p.2 ω
-      ∂((Measure.count.tilted A).prod (Measure.count.tilted A))) P := by
-  let _ := Fintype.ofFinite α
-  have h_exp (ω : Ω) :
-      (∫ p : α × α, Θ p.1 p.2 ω ∂((Measure.count.tilted A).prod
-        (Measure.count.tilted A))) =
-      (∑ a, Real.exp (A a))⁻¹ ^ 2 *
-        ∑ a, ∑ b, Real.exp (A a) * Real.exp (A b) * Θ a b ω :=
-    integral_prod_count_tilted_eq_double_sum A (fun a b => Θ a b ω)
-  simp_rw [h_exp]
-  refine (integrable_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ => ?_).const_mul _
-  exact (h_int a b).const_mul _
-
-omit [Fintype α] in
-/-- **Exchange of disorder integral with two-replica tilted measure.**  Because the two-replica
-tilted measure on a finite type has weights independent of `ω`, integrating an observable
-against the two-replica measure and then over `ω` equals integrating over `ω` coordinatewise
-and then against the two-replica measure. -/
-theorem integral_prod_count_tilted_swap {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
-    [Finite α] (A : α → ℝ) (Θ : α → α → Ω → ℝ)
-    (h_int : ∀ a b, Integrable (Θ a b) P) :
-    (∫ ω, ∫ p : α × α, Θ p.1 p.2 ω
-        ∂((Measure.count.tilted A).prod (Measure.count.tilted A)) ∂P) =
-      ∫ p : α × α, (∫ ω, Θ p.1 p.2 ω ∂P)
-        ∂((Measure.count.tilted A).prod (Measure.count.tilted A)) := by
-  let _ := Fintype.ofFinite α
-  have h_exp (ω : Ω) :
-      (∫ p : α × α, Θ p.1 p.2 ω ∂((Measure.count.tilted A).prod (Measure.count.tilted A))) =
-      (∑ a, Real.exp (A a))⁻¹ ^ 2 *
-        ∑ a, ∑ b, Real.exp (A a) * Real.exp (A b) * Θ a b ω :=
-    integral_prod_count_tilted_eq_double_sum A (fun a b => Θ a b ω)
-  simp_rw [h_exp]
-  rw [integral_const_mul]
-  rw [integral_prod_count_tilted_eq_double_sum A (fun a b => ∫ ω, Θ a b ω ∂P)]
-  congr 1
-  rw [integral_finsetSum]
-  · apply Finset.sum_congr rfl
-    intro a _
-    rw [integral_finsetSum]
-    · apply Finset.sum_congr rfl
-      intro b _
-      rw [integral_const_mul]
-    · intro b _
-      exact (h_int a b).const_mul _
-  · intro a _
-    refine integrable_finsetSum _ fun b _ => ?_
-    exact (h_int a b).const_mul _
-
-omit [Fintype α] in
 /-- **Averaged two-replica bound under coordinatewise disorder domination.**  If `F a b ω` has
 expectation bounded by `C` for all `a, b`, then the disorder average of `∫ |g| F` under the
 two-replica tilted measure is bounded by `C * ∫ |g|`. -/
@@ -381,7 +334,8 @@ theorem integral_prod_count_tilted_mul_le {Ω : Type*} [MeasurableSpace Ω] (P :
   let _ := Fintype.ofFinite α
   have h_int : ∀ a b, Integrable (fun ω => |g a b| * F a b ω) P := fun a b =>
     (hF_int a b).const_mul (|g a b|)
-  rw [integral_prod_count_tilted_swap P A (fun a b ω => |g a b| * F a b ω) h_int]
+  rw [integral_integral_swap_of_finite (P := P)
+    ((Measure.count.tilted A).prod (Measure.count.tilted A)) fun p => h_int p.1 p.2]
   simp_rw [integral_const_mul]
   rw [← integral_const_mul]
   refine integral_mono Integrable.of_finite Integrable.of_finite fun p => ?_
@@ -646,21 +600,30 @@ section GibbsWeight
 
 variable {α : Type*} [Fintype α] [Nonempty α]
 
-/-- Gibbs weights lie in `[0, 1]`. -/
-theorem gibbsWeight_mem_Icc (w h : α → ℝ) (b : α) :
-    Real.exp (w b + h b) / ∑ a, Real.exp (w a + h a) ∈ Set.Icc (0 : ℝ) 1 := by
-  have hZ : 0 < ∑ a, Real.exp (w a + h a) :=
+/-- The Gibbs mass `∑_{x ∈ T} e^{E x} / ∑_y e^{E y}` of a set `T` lies in `[0, 1]`. -/
+theorem sum_exp_div_sum_exp_mem_Icc (E : α → ℝ) (T : Finset α) :
+    (∑ x ∈ T, Real.exp (E x)) / ∑ y, Real.exp (E y) ∈ Set.Icc (0 : ℝ) 1 := by
+  have hZ : 0 < ∑ y, Real.exp (E y) :=
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  refine ⟨(div_pos (Real.exp_pos _) hZ).le, ?_⟩
+  refine ⟨div_nonneg (Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le) hZ.le, ?_⟩
   rw [div_le_one hZ]
-  exact Finset.single_le_sum (f := fun a => Real.exp (w a + h a)) (fun _ _ => (Real.exp_pos _).le)
-    (Finset.mem_univ b)
+  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ T)
+    fun _ _ _ => (Real.exp_pos _).le
 
 /-- Gibbs weights sum to one. -/
-theorem sum_gibbsWeight (w h : α → ℝ) :
-    ∑ b, Real.exp (w b + h b) / ∑ a, Real.exp (w a + h a) = 1 := by
+theorem sum_exp_div_sum_exp (E : α → ℝ) : ∑ b, Real.exp (E b) / ∑ a, Real.exp (E a) = 1 := by
   rw [← Finset.sum_div]
   exact div_self (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty).ne'
+
+/-- Gibbs weights with an external field lie in `[0, 1]`. -/
+theorem gibbsWeight_mem_Icc (w h : α → ℝ) (b : α) :
+    Real.exp (w b + h b) / ∑ a, Real.exp (w a + h a) ∈ Set.Icc (0 : ℝ) 1 := by
+  simpa using sum_exp_div_sum_exp_mem_Icc (fun a => w a + h a) {b}
+
+/-- Gibbs weights with an external field sum to one. -/
+theorem sum_gibbsWeight (w h : α → ℝ) :
+    ∑ b, Real.exp (w b + h b) / ∑ a, Real.exp (w a + h a) = 1 :=
+  sum_exp_div_sum_exp fun a => w a + h a
 
 /-- A Gibbs average of a bounded function over two independent Gibbs measures is bounded:
 `∑ₓ ∑ᵧ pₓ qᵧ C(x, y) ≤ a` when `C ≤ a` and `|∑ₓ ∑ᵧ pₓ qᵧ C(x, y)| ≤ ∑ₓ ∑ᵧ |C(x, y)|`. -/
@@ -723,17 +686,17 @@ variable {α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α] [Measurabl
   {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] {H : Ω → α → ℝ}
 
 /-- **Temperature derivative of the expected log-partition function:** for a random energy with
-integrable coordinates under a finite measure and `β > 0`,
+integrable coordinates under a finite measure, at every inverse temperature `β`,
 `(d/dβ) 𝔼 log Z(β) = 𝔼 ⟨H⟩_β`.  The pointwise derivative is
 `hasDerivAt_log_sum_exp`, dominated by the integrable `∑ₐ |H a|`
 (`norm_integral_count_tilted_le`). -/
-theorem hasDerivAt_integral_log_sum_exp {β : ℝ} (hβ : 0 < β)
+theorem hasDerivAt_integral_log_sum_exp {β : ℝ}
     (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
     HasDerivAt (fun b => ∫ ω, Real.log (∑ a, Real.exp (b * H ω a)) ∂μ)
       (∫ ω, ∫ a, H ω a ∂(Measure.count.tilted fun a => β * H ω a) ∂μ) β :=
   hasDerivAt_integral_log_sum_exp_path (f := fun b ω a => b * H ω a) (f' := fun _ ω a => H ω a)
-    (S := Set.Ioi 0) (Ioi_mem_nhds hβ) (fun s a => (hint a).aemeasurable.const_mul s)
-    (fun a => (hint a).aemeasurable) (integrable_log_sum_exp hβ hint)
+    (S := Set.univ) Filter.univ_mem (fun s a => (hint a).aemeasurable.const_mul s)
+    (fun a => (hint a).aemeasurable) (integrable_log_sum_exp (β := β) hint)
     (fun ω s _ a => (hasDerivAt_id s).mul_const (H ω a) |>.congr_deriv (one_mul _))
     (integrable_finsetSum univ fun a _ => (hint a).abs)
     fun ω _ _ a => Finset.single_le_sum (f := fun b => |H ω b|) (fun _ _ => abs_nonneg _)
@@ -746,11 +709,11 @@ section SK
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {β : ℝ}
 
 /-- **Temperature derivative of the SK free energy:** for the Hamiltonian
-`H G σ = (√N)⁻¹ * (σ ⬝ᵥ (G *ᵥ σ))` with standard Gaussian disorder and `β > 0`,
+`H G σ = (√N)⁻¹ * (σ ⬝ᵥ (G *ᵥ σ))` with standard Gaussian disorder and any `β`,
 `(d/dβ) F_N(β) = N⁻¹ 𝔼 ⟨H_N⟩_β` with `F_N(β) = N⁻¹ 𝔼 log Z_N(β)`. -/
 theorem sk_hasDerivAt_free_energy (H : (ι → ι → ℝ) → (ι → ℤˣ) → ℝ)
     (hH : ∀ G σ, H G σ = (Real.sqrt (Fintype.card ι))⁻¹ *
-      ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ)))) (hβ : 0 < β) :
+      ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ)))) :
     HasDerivAt (fun b => (Fintype.card ι : ℝ)⁻¹ * ∫ G, Real.log (∑ σ, Real.exp (b * H G σ))
         ∂(Measure.pi fun _ : ι => Measure.pi fun _ : ι => gaussianReal 0 1))
       ((Fintype.card ι : ℝ)⁻¹ * ∫ G, ∫ σ, H G σ ∂(Measure.count.tilted fun σ => β * H G σ)
@@ -758,20 +721,9 @@ theorem sk_hasDerivAt_free_energy (H : (ι → ι → ℝ) → (ι → ℤˣ) �
   obtain rfl : H = fun G σ => (Real.sqrt (Fintype.card ι))⁻¹ *
     ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ))) :=
     funext fun G => funext (hH G)
-  exact (hasDerivAt_integral_log_sum_exp hβ
+  exact (hasDerivAt_integral_log_sum_exp (β := β)
     (fun σ => (sk_measurable_integrable σ).2)).const_mul _
 
 end SK
-
-/-- The mean of a `±1`-valued variable has absolute value at most `1`. -/
-theorem abs_integral_units_cast_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    [IsProbabilityMeasure μ] (f : α → ℤˣ) :
-    |∫ x, ((f x : ℤ) : ℝ) ∂μ| ≤ 1 := by
-  refine abs_integral_le_integral_abs.trans ?_
-  have h_eq : ∀ x, |((f x : ℤ) : ℝ)| = 1 := fun x => by
-    obtain (h | h) := Int.units_eq_one_or (f x) <;> { simp [h] }
-  simp_rw [h_eq]
-  rw [integral_const]
-  simp only [Measure.real, measure_univ, ENNReal.toReal_one, one_smul, le_refl]
 
 end SpinGlasses

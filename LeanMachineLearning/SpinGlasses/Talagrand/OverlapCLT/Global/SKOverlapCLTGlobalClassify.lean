@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalMoments
 
 /-!
@@ -14,7 +14,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOver
 For pairwise disjoint blocks `{ca u, da u}` of replicas, the averages
 `𝔼 ⟨(R_{xy} - q) ∏_u (R_{ca u, da u} - q)⟩` are classified by how `x` and `y` meet the blocks. The
 exact integration of the replicas that are touched by no other factor
-(`SKOverlapCLTGlobalIntegrate.lean`) and the moments of `SKOverlapCLTGlobalMoments.lean` give,
+(`ForMathlib/MeasureTheory/Integral/ReplicaOverlaps.lean`) and the moments of
+`SKOverlapCLTGlobalMoments.lean` give,
 with `ν_j = 𝔼 T^j`, `m` the number of blocks, and `t` the number of members of `{x, y}` that lie in
 a block and `e = 1` if `{x, y}` is itself a block,
 `ν_{m+1} + (t B² + e A²) ν_{m-1} / (N+1) + O(m+2)`.

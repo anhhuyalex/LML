@@ -52,8 +52,8 @@ theorem inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs
   have he (σ : ℝ^N) : κ * ‖σ‖ ^ 2 - ∑ k, u (a k σ + 0) - b σ =
       shcherbinaTirozziHamiltonian κ h u g g₀ σ := by
     have hfield (k : Fin M) : a k σ = (Real.sqrt N)⁻¹ * ∑ j, g k j * σ j :=
-      inner_toLp_inv_sqrt_mul_eq _ _ _
-    have hb : b σ = h * ∑ j, g₀ j * σ j := inner_toLp_inv_sqrt_mul_eq h g₀ σ
+      EuclideanSpace.inner_toLp_const_mul_eq (Real.sqrt N)⁻¹ (g k) σ
+    have hb : b σ = h * ∑ j, g₀ j * σ j := EuclideanSpace.inner_toLp_const_mul_eq h g₀ σ
     simp only [add_zero, hfield, hb, shcherbinaTirozziHamiltonian]
   have hs : ∑ k, (a k v) ^ 2 = (N : ℝ)⁻¹ * ∑ k, g k i ^ 2 := by
     simp only [ha, mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg N), Finset.mul_sum]

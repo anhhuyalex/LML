@@ -399,7 +399,7 @@ differentiable, $|u'|\le D$ and $u'$ is $D$-Lipschitz.
 
 \begin{lemma}[Convexity and the partition function]\label{lem:sg-tal:st-partition}
   \lean{SpinGlasses.shcherbinaTirozziHamiltonian,
-        SpinGlasses.inner_toLp_inv_sqrt_mul_eq,
+        EuclideanSpace.inner_toLp_const_mul_eq,
         SpinGlasses.neg_shcherbinaTirozziHamiltonian_eq,
         SpinGlasses.measurable_shcherbinaTirozziHamiltonian,
         SpinGlasses.measurable_shcherbinaTirozziHamiltonian_apply,
@@ -1335,7 +1335,10 @@ Formalized in \texttt{CavityDerivative}.
 \end{proof}
 
 \begin{lemma}[The auxiliary cavity path and its $v=0$ factorization]\label{lem:sg-tal:st-aux-cavity}
-  \lean{SpinGlasses.integral_pi_tilted_prod_gaussian_zero_observable,
+  \lean{MeasureTheory.integral_pi_tilted_prod_add_comp_fst,
+        MeasureTheory.integral_pi_tilted_prod_add_snd_mul,
+        MeasureTheory.integral_pi_tilted_prod_add_snd_mul_snd_mul,
+        SpinGlasses.integral_pi_tilted_prod_gaussian_zero_observable,
         SpinGlasses.integral_pi_tilted_prod_gaussian_zero_deriv_mul,
         SpinGlasses.integral_pi_tilted_prod_gaussian_zero_deriv_two,
         SpinGlasses.neg_shcherbinaTirozziCavityHamiltonian_succ,
@@ -3403,7 +3406,7 @@ The case $I=\emptyset$ is trivial.
 \begin{lemma}[Weighted second derivative for products of last spins]
 \label{lem:sg-tal:st-aux-cavity-product-second}
   \lean{SpinGlasses.integral_integral_pi_overlap_shcherbinaTirozziCavity_one,
-        SpinGlasses.abs_prod_last_le_prod_one_add_norm_pow,
+        abs_prod_apply_le_prod_one_add_norm_pow,
         SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_abs_mul_prod_last_mul_overlap_mul_le,
         SpinGlasses.exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_prod_last_le,
         SpinGlasses.hasDerivAt_deriv_shcherbinaTirozziAuxCavityMarked}
@@ -3680,7 +3683,7 @@ $t=0$, where the last spins decouple, instead of from $t=1$.
 
 \begin{lemma}[The marked average at its two ends]
 \label{lem:sg-tal:st-marked-endpoints}
-  \lean{SpinGlasses.iteratedDeriv_exp_comp_one_two_div,
+  \lean{iteratedDeriv_exp_comp_one_two_div,
         SpinGlasses.shcherbinaTirozziAuxCavityMarked_one,
         SpinGlasses.shcherbinaTirozziAuxCavityMarked_zero_identities}
   \leanok
@@ -5076,7 +5079,7 @@ $0\le v\le1$, whereas the derivative is taken on the open interval.
         MeasureTheory.memLp_two_mul_of_integrable_exp_sq_norm,
         ENNReal.holderTriple_two_mul,
         MeasureTheory.memLp_bilin_sub_pi_of_integrable_exp_sq_norm,
-        SpinGlasses.memLp_two_overlap_of_exp_sq_norm}
+        SpinGlasses.memLp_overlap_of_exp_sq_norm}
   \leanok
 \talsource{Moment bounds used in Eqs.~(3.104) and (3.106)}
 

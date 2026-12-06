@@ -32,45 +32,26 @@ variable {κ R : Type*} [Fintype κ] [Fintype R] [DecidableEq κ] [MeasurableSpa
   [MeasurableSingletonClass κ]
 
 omit [Fintype κ] [DecidableEq κ] in
-/-- **One extra replica.** For a probability law `ν` on a finite spin set,
+/-- **One extra replica.** For a finite measure `ν` on a finite spin set,
 `⟨f K(σ_r, σ_*)⟩_{n+1} = ⟨f ∫ K(σ_r, b) dν(b)⟩_n`. -/
-theorem integral_pi_option_kernel [Finite κ] (ν : Measure κ) [IsProbabilityMeasure ν]
+theorem integral_pi_option_kernel [Finite κ] (ν : Measure κ) [IsFiniteMeasure ν]
     (f : (R → κ) → ℝ) (r : R) (K : κ → κ → ℝ) :
     ∫ σ : Option R → κ, f (fun i => σ (some i)) * K (σ (some r)) (σ none)
         ∂(Measure.pi fun _ : Option R => ν) =
-      ∫ σ : R → κ, f σ * ∫ b, K (σ r) b ∂ν ∂(Measure.pi fun _ : R => ν) := by
-  classical
-  have := Fintype.ofFinite κ
-  have hexp : ∀ (σ : Option R → κ), f (fun i => σ (some i)) * K (σ (some r)) (σ none) =
-      ∑ a : κ, (f (fun i => σ (some i)) * if σ (some r) = a then (1 : ℝ) else 0) *
-        K a (σ none) := fun σ => by
-    simp [mul_ite]
-  have hexp' : ∀ (σ : R → κ), f σ * ∫ b, K (σ r) b ∂ν =
-      ∑ a : κ, (f σ * if σ r = a then (1 : ℝ) else 0) * ∫ b, K a b ∂ν := fun σ => by
-    simp [mul_ite]
-  simp_rw [hexp, hexp']
-  rw [integral_finsetSum _ fun a _ => Integrable.of_finite,
-    integral_finsetSum _ fun a _ => Integrable.of_finite]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [integral_pi_fresh_replica_mul ν (e := Option.some) (Option.some_injective R)
-    (r := none) (fun i => Option.some_ne_none i)
-    (fun ρ => f ρ * if ρ r = a then (1 : ℝ) else 0) (K a)
-    (measurable_of_finite _).aestronglyMeasurable (measurable_of_finite _).aestronglyMeasurable,
-    integral_mul_const]
+      ∫ σ : R → κ, f σ * ∫ b, K (σ r) b ∂ν ∂(Measure.pi fun _ : R => ν) :=
+  (integral_pi_option ν fun σ a => f σ * K (σ r) a).trans
+    (integral_congr_ae (ae_of_all _ fun _ => integral_const_mul _ _))
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- **Two extra replicas.** `⟨f K(σ_*, σ_{**})⟩_{n+2} = ⟨f⟩_n ∬ K dν dν`. -/
-theorem integral_pi_option_option_kernel [Finite κ] (ν : Measure κ) [IsProbabilityMeasure ν]
+theorem integral_pi_option_option_kernel [Finite κ] (ν : Measure κ) [IsFiniteMeasure ν]
     (f : (R → κ) → ℝ) (K : κ → κ → ℝ) :
     ∫ σ : Option (Option R) → κ, f (fun i => σ (some (some i))) * K (σ (some none)) (σ none)
         ∂(Measure.pi fun _ : Option (Option R) => ν) =
       (∫ σ : R → κ, f σ ∂(Measure.pi fun _ : R => ν)) * ∫ a, ∫ b, K a b ∂ν ∂ν := by
-  have h1 := integral_pi_option_kernel (R := Option R) ν
-    (fun τ : Option R → κ => f (fun i => τ (some i))) none K
-  rw [h1]
-  exact integral_pi_fresh_replica_mul ν (e := Option.some) (Option.some_injective R)
-    (r := none) (fun i => Option.some_ne_none i) f (fun a => ∫ b, K a b ∂ν)
-    (measurable_of_finite _).aestronglyMeasurable (measurable_of_finite _).aestronglyMeasurable
+  rw [integral_pi_option_kernel (R := Option R) ν (fun τ => f (fun i => τ (some i))) none K,
+    integral_pi_option ν fun σ a => f σ * ∫ b, K a b ∂ν, ← integral_mul_const]
+  exact integral_congr_ae (ae_of_all _ fun _ => integral_const_mul _ _)
 
 section Pointwise
 
@@ -172,7 +153,7 @@ end Pointwise
 
 section Integrated
 
-variable [Nonempty κ] [DecidableEq R]
+variable [DecidableEq R]
 
 /-- **`⟨f Θ⟩` as a sum of replica averages.** For the Gibbs law `ν = count.tilted E` of a finite
 spin set, with `G l = ν {l}`, the average of `f Θ` over `n` replicas is
@@ -335,7 +316,7 @@ theorem abs_integral_theta_le (E : κ → ℝ) (c m : κ → κ → ℝ) (hcm : 
   · rw [abs_mul, abs_of_nonneg (by positivity)]
     exact mul_le_mul_of_nonneg_left b4 (by positivity)
 
-omit [Nonempty κ] [DecidableEq R] [DecidableEq κ] [Fintype R] in
+omit [DecidableEq R] [DecidableEq κ] [Fintype R] in
 /-- **Constants under the replica average.** The kernel sums with coefficients outside the replica
 integral are the replica average of the kernel sum: for any finite measure `μ` on the replicas,
 `∑_{l,k} c_{lk} ⟨T_{lk} f⟩ - ∑_l c_{ll} ⟨X_l f⟩ = ⟨(∑_{l,k} c_{lk} T_{lk} - ∑_l c_{ll} X_l) f⟩`. -/
@@ -393,21 +374,6 @@ theorem integral_integral_pair_holder [Finite κ] (μ : Measure Ω) [IsProbabili
   simpa only [e1, e2] using key
 
 omit [DecidableEq κ] [Fintype κ] in
-/-- A bounded replica observable has an integrable average over a measurable random Gibbs state. -/
-theorem integrable_integral_pi_count_tilted' [Finite κ] (μ : Measure Ω) [IsFiniteMeasure μ]
-    (E : Ω → κ → ℝ) (hE : ∀ a, Measurable fun ω => E ω a) {ι' : Type*} [Fintype ι']
-    (g : (ι' → κ) → ℝ) :
-    Integrable (fun ω => ∫ σ, g σ ∂(Measure.pi fun _ : ι' => Measure.count.tilted (E ω))) μ := by
-  classical
-  have := Fintype.ofFinite κ
-  have hm : Measurable fun ω => ∫ σ, g σ ∂(Measure.pi fun _ : ι' => Measure.count.tilted (E ω)) :=
-    measurable_integral_pi_count_tilted (Θ := fun _ τ => g τ) hE fun _ => measurable_const
-  refine Integrable.of_bound (C := ∑ σ, |g σ|) hm.aestronglyMeasurable (ae_of_all _ fun ω => ?_)
-  rw [Real.norm_eq_abs]
-  exact abs_integral_pi_count_tilted_le _ fun σ =>
-    Finset.single_le_sum (f := fun σ => |g σ|) (fun _ _ => abs_nonneg _) (Finset.mem_univ σ)
-
-omit [DecidableEq κ] [Fintype κ] in
 /-- **Hölder for a pair average against `α d + β`.** For `α ≥ 0` and a nonnegative kernel `d`,
 `𝔼⟨|F| (α d(σ_i,σ_j) + β)⟩ ≤ α (𝔼⟨|F|^p⟩)^{1/p} (𝔼⟨d^r⟩)^{1/r} + β 𝔼⟨|F|⟩`. -/
 theorem integral_integral_pair_holder_affine [Finite κ] (μ : Measure Ω) [IsProbabilityMeasure μ]
@@ -438,10 +404,10 @@ theorem integral_integral_pair_holder_affine [Finite κ] (μ : Measure Ω) [IsPr
   simp_rw [hsplit]
   have i1 : Integrable (fun ω => ∫ σ : ι → κ, |F (fun s => σ (e s))| * d (σ i) (σ j)
       ∂(Measure.pi fun _ : ι => Measure.count.tilted (E ω))) μ :=
-    integrable_integral_pi_count_tilted' μ E hE _
+    integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _
   have i2 : Integrable (fun ω => ∫ σ : R → κ, |F σ|
       ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) μ :=
-    integrable_integral_pi_count_tilted' μ E hE _
+    integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _
   rw [integral_add (i1.const_mul α) (i2.const_mul β), integral_const_mul, integral_const_mul]
   have hH := integral_integral_pair_holder μ E hE he hij F d hd hpr
   have hH' : ∫ ω, ∫ σ : ι → κ, |F (fun s => σ (e s))| * d (σ i) (σ j)
@@ -495,17 +461,17 @@ theorem abs_integral_integral_theta_le [DecidableEq κ] (μ : Measure Ω)
   -- the pair averages, each integrable in the disorder
   have iR : ∀ r r' : R, Integrable (fun ω => ∫ σ : R → κ, |f σ| * m (σ r) (σ r')
       ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) μ := fun r r' =>
-    integrable_integral_pi_count_tilted' μ E hE _
+    integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _
   have iO : ∀ r : R, Integrable (fun ω => ∫ σ : Option R → κ, |f (fun i => σ (some i))| *
       m (σ (some r)) (σ none) ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω))) μ :=
-    fun r => integrable_integral_pi_count_tilted' μ E hE _
+    fun r => integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _
   have iO' : ∀ r : R, Integrable (fun ω => ∫ σ : Option R → κ, |f (fun i => σ (some i))| *
       m (σ none) (σ (some r)) ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω))) μ :=
-    fun r => integrable_integral_pi_count_tilted' μ E hE _
+    fun r => integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _
   have iOO : Integrable (fun ω => ∫ σ : Option (Option R) → κ, |f (fun i => σ (some (some i)))| *
       m (σ (some none)) (σ none)
       ∂(Measure.pi fun _ : Option (Option R) => Measure.count.tilted (E ω))) μ :=
-    integrable_integral_pi_count_tilted' μ E hE _
+    integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _
   -- Hölder for each pair family
   have pR : ∀ r r' : R, r ≠ r' → ∫ ω, ∫ σ : R → κ, |f σ| * m (σ r) (σ r')
       ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω)) ∂μ ≤ U := fun r r' hrr =>

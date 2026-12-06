@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCovarianceRows
 
 /-!
@@ -136,14 +136,6 @@ section Bounds
 
 variable (N : ℕ) (β h q : ℝ)
 
-/-- `|X - δ| ^ 3 ≤ 4 (|X| ^ 3 + c ^ 3)` when `|δ| ≤ c`. -/
-theorem abs_sub_pow_three_le {X δ c : ℝ} (hδ : |δ| ≤ c) :
-    |X - δ| ^ 3 ≤ 4 * (|X| ^ 3 + c ^ 3) := by
-  have h1 : |X - δ| ≤ |X| + c := (abs_sub _ _).trans (by linarith)
-  have hc : 0 ≤ c := (abs_nonneg _).trans hδ
-  calc |X - δ| ^ 3 ≤ (|X| + c) ^ 3 := by gcongr
-    _ ≤ 4 * (|X| ^ 3 + c ^ 3) := add_pow_three_le (abs_nonneg _) hc
-
 /-- **The cubic size of `f = (R⁻_{ab} - q)(ε_xε_y - q)`:**
 `ν(|f|³) ≤ 32 ν(|R_{1,2} - q|³) + 32/M³`. -/
 theorem sk_row_Vf_three (n : ℕ)
@@ -183,7 +175,7 @@ theorem sk_row_Vf_three (n : ℕ)
       calc _ ≤ (2 : ℝ) ^ 3 :=
             pow_le_pow_left₀ (abs_nonneg _) (abs_units_cast_mul_sub_le_two _ _ hq) 3
         _ = 8 := by norm_num
-    have h3 := abs_sub_pow_three_le (X := X) (δ := δ) (c := (N + 1 : ℝ)⁻¹)
+    have h3 := abs_sub_pow_three_le (x := X) (δ := δ) (c := (N + 1 : ℝ)⁻¹)
       (abs_inv_mul_sign_le _ hM0 _ _)
     rw [e1, abs_mul, mul_pow]
     have hp := mul_le_mul h3 hs (by positivity) (by positivity)
@@ -243,9 +235,9 @@ theorem sk_row_Gb_three (m : ℕ)
       rw [hY, hδ', sk_overlap_succ_eq_cavity]; ring
     rw [e1, e2, abs_mul]
     have h1 := mul_rpow_three_halves_le (abs_nonneg (X - δ)) (abs_nonneg (Y - δ'))
-    have h2 := abs_sub_pow_three_le (X := X) (δ := δ) (c := (N + 1 : ℝ)⁻¹)
+    have h2 := abs_sub_pow_three_le (x := X) (δ := δ) (c := (N + 1 : ℝ)⁻¹)
       (abs_inv_mul_sign_le _ hM0 _ _)
-    have h3 := abs_sub_pow_three_le (X := Y) (δ := δ') (c := (N + 1 : ℝ)⁻¹)
+    have h3 := abs_sub_pow_three_le (x := Y) (δ := δ') (c := (N + 1 : ℝ)⁻¹)
       (abs_inv_mul_sign_le _ hM0 _ _)
     have e8 : 4 / ((N : ℝ) + 1) ^ 3 = 4 * ((N + 1 : ℝ)⁻¹ ^ 3) := by
       rw [inv_pow]; ring

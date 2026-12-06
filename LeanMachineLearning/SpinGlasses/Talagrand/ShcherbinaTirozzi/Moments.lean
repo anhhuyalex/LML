@@ -180,43 +180,6 @@ theorem exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le (κ₀ h₀ D : �
           (by positivity)
     _ = (4 / κ₀ * (4 + K₁) * B) ^ k := by rw [← mul_pow]; ring
 
-/-- The exponential moment of a weighted sum of squares of i.i.d. standard Gaussians. -/
-private theorem integrable_exp_mul_sum_sq_pi_gaussianReal_and_le {ι : Type*} [Fintype ι] {t : ℝ}
-    (ht0 : 0 ≤ t) (ht : t ≤ 1 / 4) :
-    Integrable (fun x : ι → ℝ => Real.exp (t * ∑ i, x i ^ 2))
-        (Measure.pi fun _ : ι => gaussianReal 0 1) ∧
-      ∫ x, Real.exp (t * ∑ i, x i ^ 2) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤
-        Real.exp (2 * t * Fintype.card ι) := by
-  have ht2 : t < 1 / 2 := by linarith
-  have e : ∀ x : ι → ℝ, Real.exp (t * ∑ i, x i ^ 2) = ∏ i, Real.exp (t * x i ^ 2) :=
-    fun x => by rw [Finset.mul_sum, Real.exp_sum]
-  simp_rw [e]
-  refine ⟨Integrable.fintype_prod (f := fun _ : ι => fun y : ℝ => Real.exp (t * y ^ 2))
-    fun _ => integrable_exp_mul_sq_gaussianReal ht2, ?_⟩
-  rw [integral_fintype_prod_eq_prod (fun _ : ι => fun y : ℝ => Real.exp (t * y ^ 2)),
-    integral_exp_mul_sq_gaussianReal ht2, Finset.prod_const, Finset.card_univ]
-  have h1 : (Real.sqrt (1 - 2 * t))⁻¹ ≤ Real.exp (2 * t) := by
-    have hpos : 0 < 1 - 2 * t := by linarith
-    have hlow : Real.exp (-(4 * t)) ≤ 1 - 2 * t := by
-      have h2 : Real.exp (-(4 * t)) ≤ (1 + 4 * t)⁻¹ := by
-        rw [Real.exp_neg]
-        exact inv_anti₀ (by linarith) (by linarith [Real.add_one_le_exp (4 * t)])
-      refine h2.trans ?_
-      rw [inv_le_iff_one_le_mul₀ (by linarith)]
-      nlinarith
-    have h3 : Real.exp (-(2 * t)) ≤ Real.sqrt (1 - 2 * t) := by
-      refine Real.le_sqrt_of_sq_le (le_trans (le_of_eq ?_) hlow)
-      rw [← Real.exp_nat_mul]
-      congr 1
-      push_cast
-      ring
-    have := inv_anti₀ (Real.exp_pos _) h3
-    rwa [Real.exp_neg, inv_inv] at this
-  refine (pow_le_pow_left₀ (inv_nonneg.2 (Real.sqrt_nonneg _)) h1 _).trans_eq ?_
-  rw [← Real.exp_nat_mul]
-  congr 1
-  ring
-
 /-- **Eq. (3.33):** if `M ≤ 10 N`, then `𝔼 exp (B^* / 4) ≤ exp (4 N)` over the standard Gaussian
 disorder. -/
 theorem integral_exp_shcherbinaTirozzi_radius_div_four_le (hM : M ≤ 10 * N) :

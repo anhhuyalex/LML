@@ -10,7 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RowGramConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
-public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistanceConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Median
 
 /-!
 # The restricted pressure of the Hopfield model as a function of the off-pivot disorder
@@ -29,7 +29,7 @@ With the pivot column `k₀` equal to `1`, the magnetization
 
 @[expose] public section
 
-open Finset MeasureTheory ProbabilityTheory
+open Finset MeasureTheory ProbabilityTheory ConvexDistance
 
 namespace SpinGlasses
 
@@ -103,7 +103,7 @@ theorem norm_pivotMagnetization_sub_le (k₀ : κ) (σ : ι → ℤˣ)
       exact Finset.sum_congr rfl fun i _ => by ring
   have hsum : ∑ i, ‖w i‖ ^ 2 = ‖X - Y‖ ^ 2 := sum_norm_sq_offPivot_sub_eq k₀ X Y
   have hc : ∑ i, ((σ i : ℤ) : ℝ) ^ 2 ≤ N := by
-    simp [hN, intCast_units_mul_self, sq]
+    simp [hN, Int.cast_units_mul_self, sq]
   have hX : ∀ x : EuclideanSpace ℝ κ, ∑ i, inner ℝ (w i) x ^ 2 ≤ (∑ i, ‖w i‖ ^ 2) * ‖x‖ ^ 2 := by
     intro x
     rw [Finset.sum_mul]

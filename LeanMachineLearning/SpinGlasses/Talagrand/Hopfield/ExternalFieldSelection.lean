@@ -115,11 +115,11 @@ theorem hopfieldCoordinateSet_nonempty (η : ι → κ → ℤˣ) (hN : 0 < Fint
   rw [mem_hopfieldCoordinateSet, hopfieldMagnetization_apply]
   have h1 : ∀ i, (((η i k : ℤˣ) : ℤ) : ℝ) * (((τ * η i k : ℤˣ) : ℤ) : ℝ) = ((τ : ℤ) : ℝ) := by
     intro i
-    have := intCast_units_mul_self (η i k)
+    have := Int.cast_units_mul_self (R := ℝ) (η i k)
     simp only [Units.val_mul, Int.cast_mul]
     linear_combination ((τ : ℤ) : ℝ) * this
   simp only [h1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  have := intCast_units_mul_self τ
+  have := Int.cast_units_mul_self (R := ℝ) τ
   have e : ((τ : ℤ) : ℝ) * ((Fintype.card ι : ℝ)⁻¹ * (Fintype.card ι * ((τ : ℤ) : ℝ))) = 1 := by
     field_simp
     rw [sq]

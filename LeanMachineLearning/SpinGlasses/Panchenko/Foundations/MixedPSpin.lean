@@ -325,15 +325,15 @@ theorem mixedPSpin_smooth_approximation_error_bound (ht : 0 < t) :
         (Fintype.card ι : ℝ)⁻¹ * ∫ g, (H g).max ∂gaussianDisorder| ≤ Real.log 2 / t :=
   smooth_approximation_error_bound ht fun σ => (mixedPSpin_hypercube_hyps H hH hβ0 hβ σ).2
 
-/-- **Temperature derivative of the mixed `p`-spin free energy:** for `t > 0`,
+/-- **Temperature derivative of the mixed `p`-spin free energy:** at every `t`,
 `(d/dt) N⁻¹ 𝔼 log Z_N(t) = N⁻¹ 𝔼 ⟨H_N⟩_t`, where `⟨·⟩_t` is the Gibbs average
 (`hasDerivAt_integral_log_sum_exp`). -/
-theorem mixedPSpin_hasDerivAt_free_energy (ht : 0 < t) :
+theorem mixedPSpin_hasDerivAt_free_energy :
     HasDerivAt (fun s => (Fintype.card ι : ℝ)⁻¹ *
         ∫ g, Real.log (∑ σ, Real.exp (s * H g σ)) ∂gaussianDisorder)
       ((Fintype.card ι : ℝ)⁻¹ * ∫ g, ∫ σ, H g σ ∂(Measure.count.tilted fun σ => t * H g σ)
         ∂gaussianDisorder) t :=
-  (hasDerivAt_integral_log_sum_exp ht
+  (hasDerivAt_integral_log_sum_exp (β := t)
     (fun σ => (mixedPSpin_hypercube_hyps H hH hβ0 hβ σ).2)).const_mul _
 
 end FreeEnergy

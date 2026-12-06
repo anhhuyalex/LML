@@ -40,11 +40,17 @@ Lemmas 3.3.7--3.3.9).
   `ProbabilityTheory.integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp`,
   `ProbabilityTheory.one_add_sq_mul_integral_id_mul_gaussianPDFReal_div_measureReal_Ici`:
   integrability and integration by parts at an affine Gaussian argument.
+* `ProbabilityTheory.setIntegral_Ici_id_gaussianReal`,
+  `ProbabilityTheory.setIntegral_Ici_sq_sub_one_gaussianReal`: truncated Gaussian moments.
+* `ProbabilityTheory.exists_abs_deriv_gaussianPDFReal_div_measureReal_Ici_le`: quadratic growth
+  of the derivative of the ratio.
 * `ProbabilityTheory.exists_abs_sq_gaussianPDFReal_div_measureReal_Ici_le`: cubic growth of the
   squared ratio and of its derivative.
 * `ProbabilityTheory.hasDerivAt_integral_log_gaussianTail`,
   `ProbabilityTheory.hasDerivAt_integral_sq_gaussianPDFReal_div_measureReal_Ici_comp`:
   differentiation of the Gaussian averages of `log ℙ (ξ ≥ ·)` and `A²` at an affine argument.
+* `ContinuousOn.integral_log_gaussianTail_overlap`: continuity of that average in the threshold
+  and two overlaps.
 -/
 
 @[expose] public section
@@ -155,6 +161,24 @@ theorem integral_Ioi_sq_mul_gaussianPDFReal (v : ℝ) :
   have h := integral_Ioi_of_hasDerivAt_of_tendsto' (fun t _ => hd t) hi hlim
   rw [integral_sub h2.integrableOn h0.integrableOn, ← measureReal_gaussianReal_Ici] at h
   linarith
+
+/-- The first truncated standard Gaussian moment: `∫_{ξ ≥ v} ξ dγ = p(v)`. -/
+theorem setIntegral_Ici_id_gaussianReal (v : ℝ) :
+    ∫ ξ in Ici v, ξ ∂(gaussianReal 0 1) = gaussianPDFReal 0 1 v := by
+  rw [setIntegral_Ici_gaussianReal, integral_Ioi_id_mul_gaussianPDFReal]
+
+/-- The second truncated standard Gaussian moment: `∫_{ξ ≥ v} (ξ² - 1) dγ = v p(v)`. -/
+theorem setIntegral_Ici_sq_sub_one_gaussianReal (v : ℝ) :
+    ∫ ξ in Ici v, (ξ ^ 2 - 1) ∂(gaussianReal 0 1) = v * gaussianPDFReal 0 1 v := by
+  rw [setIntegral_Ici_gaussianReal]
+  have hsub : ∀ t : ℝ, (t ^ 2 - 1) * gaussianPDFReal 0 1 t =
+      t ^ 2 * gaussianPDFReal 0 1 t - gaussianPDFReal 0 1 t := fun t => by ring
+  simp_rw [hsub]
+  have hsq_i : Integrable (fun t : ℝ => t ^ 2 * gaussianPDFReal 0 1 t) volume :=
+    integrable_mul_gaussianPDFReal_of_integrable ((memLp_id_gaussianReal 2).integrable_sq)
+  rw [integral_sub hsq_i.integrableOn (integrable_gaussianPDFReal 0 1).integrableOn,
+    integral_Ioi_sq_mul_gaussianPDFReal, ← measureReal_gaussianReal_Ici]
+  ring
 
 /-- **Eq. (3.133):** `v ℙ (ξ ≥ v) ≤ p v` for every `v`. -/
 theorem mul_measureReal_gaussianReal_Ici_le (v : ℝ) :
@@ -447,7 +471,9 @@ theorem exists_sq_integral_id_mul_exp_div_le :
 
 section AffineArgument
 
-local notation "mills " v:arg =>
+/-- The inverse Mills ratio `φ(v) / ℙ(g ≥ v)` of a standard Gaussian, as notation (scoped in
+`ProbabilityTheory`). -/
+scoped notation "mills " v:arg =>
   gaussianPDFReal 0 1 v / Measure.real (gaussianReal 0 1) (Ici v)
 
 /-- The inverse Mills ratio at an affine Gaussian argument `A (m + σ z)`, its product with `z`
@@ -556,6 +582,27 @@ theorem one_add_sq_mul_integral_id_mul_gaussianPDFReal_div_measureReal_Ici (m σ
   rw [integral_sub hi2 hWA, hWAeq] at h
   linear_combination h
 
+/-- The derivative `A² - v A` of the inverse Mills ratio grows at most quadratically. -/
+theorem exists_abs_deriv_gaussianPDFReal_div_measureReal_Ici_le :
+    ∃ C : ℝ, ∀ v : ℝ, |mills v ^ 2 - v * mills v| ≤ C * (1 + |v|) ^ 2 := by
+  obtain ⟨C, hC₀, hC⟩ := exists_gaussianPDFReal_div_measureReal_Ici_le
+  let B := C + 1
+  refine ⟨B ^ 2 + B, fun v => ?_⟩
+  have hB : mills v ≤ B * (1 + |v|) := (hC v).trans (by
+    dsimp only [B]
+    nlinarith [mul_nonneg hC₀ (abs_nonneg v)])
+  obtain ⟨-, hd⟩ := hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl
+  have hA := gaussianPDFReal_div_measureReal_Ici_nonneg v
+  have hv : |v| ≤ 1 + |v| := by linarith
+  rw [abs_of_nonneg hd]
+  calc
+    _ ≤ mills v ^ 2 + |v| * mills v := by
+      linarith [mul_le_mul_of_nonneg_right (neg_le_abs v) hA]
+    _ ≤ (B * (1 + |v|)) ^ 2 + (1 + |v|) * (B * (1 + |v|)) := by
+      exact add_le_add (pow_le_pow_left₀ hA hB 2)
+        (mul_le_mul hv hB hA (by positivity))
+    _ = _ := by ring
+
 /-- The square of the inverse Mills ratio and its derivative grow at most cubically. -/
 theorem exists_abs_sq_gaussianPDFReal_div_measureReal_Ici_le :
     ∃ K : ℝ, ∀ v, |mills v ^ 2| ≤ K * (1 + |v|) ^ 3 ∧
@@ -661,3 +708,21 @@ theorem continuous_integral_log_measureReal_gaussianReal_Ici_affine {Ω : Type*}
 end
 
 end ProbabilityTheory
+
+open ProbabilityTheory in
+/-- The Gaussian average of `log ℙ (ξ ≥ (τ - √q z) / √(ρ - q))` is continuous in `τ`, `q` and `ρ`
+where `q < ρ`. -/
+theorem ContinuousOn.integral_log_gaussianTail_overlap {X : Type*} [TopologicalSpace X]
+    {s : Set X} {τ q ρ : X → ℝ} (hτ : ContinuousOn τ s) (hq : ContinuousOn q s)
+    (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) :
+    ContinuousOn (fun x => ∫ z, Real.log ((gaussianReal 0 1).real
+        (Ici ((τ x - Real.sqrt (q x) * z) / Real.sqrt (ρ x - q x)))) ∂(gaussianReal 0 1)) s := by
+  intro x hx
+  have hg : Real.sqrt (ρ x - q x) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 (hqρ x hx))).ne'
+  have hs : ContinuousWithinAt (fun y => Real.sqrt (ρ y - q y)) s x :=
+    ((hρ x hx).sub (hq x hx)).sqrt
+  have h := (continuous_integral_log_measureReal_gaussianReal_Ici_affine
+    (memLp_id_gaussianReal (μ := 0) (v := 1) 2)).continuousAt.comp_continuousWithinAt
+      (ContinuousWithinAt.prodMk ((hτ x hx).div hs hg) ((hq x hx).sqrt.neg.div hs hg))
+  simpa only [Function.comp_def, id_eq, sub_eq_add_neg, add_div, div_mul_eq_mul_div, neg_mul,
+    neg_div, Pi.div_apply, Pi.neg_apply] using h

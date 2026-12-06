@@ -25,20 +25,20 @@ open scoped BigOperators Real Matrix
 namespace SpinGlasses
 
 /-- The overlap deviation `R - q` of two `N`-spin configurations has modulus at most `2`. -/
-theorem abs_sk_overlap_N_sub_le_two (N : ℕ) (hN : 0 < N) (q : ℝ)
+theorem abs_sk_overlap_N_sub_le_two (N : ℕ) (q : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (a b : Fin N → ℤˣ) :
     |(N : ℝ)⁻¹ * ∑ i, (a i : ℝ) * (b i : ℝ) - q| ≤ 2 := by
-  have _ : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   simpa only [Fintype.card_fin, dotProduct] using
     abs_card_inv_mul_dotProduct_sub_le_two
     (fun i : Fin N => (a i : ℝ)) (fun i : Fin N => (b i : ℝ))
-    (fun i => abs_units_cast_le_one (a i)) (fun i => abs_units_cast_le_one (b i)) q hq
+    (fun i => abs_units_cast_le_one (a i)) (fun i => abs_units_cast_le_one (b i)) q
+    (abs_le.2 ⟨by linarith [hq.1], hq.2⟩)
 
 /-- The signed overlap term of the cavity bracket is bounded by `2 β²` for every base energy:
 both the Ising signs and the normalized overlap are bounded, and all measures involved are
 probability measures. -/
 theorem abs_integral_integral_sk_cavity_signed_overlap_le_two_sq (N : ℕ) (β h q s : ℝ)
-    (hN : 0 < N) (hq : q ∈ Set.Icc (0 : ℝ) 1) (A : (Fin N → ℤˣ) → ℝ) :
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) (A : (Fin N → ℤˣ) → ℝ) :
     let P := (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
     let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ ω =>
       Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +
@@ -56,7 +56,7 @@ theorem abs_integral_integral_sk_cavity_signed_overlap_le_two_sq (N : ℕ) (β h
     rw [abs_mul, abs_mul, abs_mul, abs_sq]
     have h1 := abs_units_cast_le_one (R := ℝ) p.1.2
     have h2 := abs_units_cast_le_one (R := ℝ) p.2.2
-    have h3 := abs_sk_overlap_N_sub_le_two N hN q hq p.1.1 p.2.1
+    have h3 := abs_sk_overlap_N_sub_le_two N q hq p.1.1 p.2.1
     have h4 : |((p.1.2 : ℤ) : ℝ)| * |((p.2.2 : ℤ) : ℝ)| ≤ 1 := by
       calc _ ≤ 1 * 1 := mul_le_mul h1 h2 (abs_nonneg _) zero_le_one
         _ = 1 := one_mul 1
@@ -111,7 +111,7 @@ theorem exists_hasDerivAt_sk_cavity_cosh_path
   have hX : ∀ σ, ∫ ω, X σ ω ∂P = 0 := fun σ => integral_sk_cavity_N_edge_field_eq_zero N β σ
   have hY : ∀ σ, ∫ ω, Y σ ω ∂P = 0 := fun σ => integral_sk_cavity_N_scalar_field_eq_zero N β q
   have h0 : ∀ σ τ, ∫ ω, X σ ω * Y τ ω ∂P = 0 := fun σ τ =>
-    integral_sk_cavity_N_edge_mul_scalar_eq_zero N β q σ τ
+    integral_sk_cavity_N_edge_mul_scalar_eq_zero N β q σ
   have hXi : ∀ σ, Integrable (X σ) P := fun σ => (hXY.eval (Sum.inl σ)).integrable
   have hYi : ∀ σ, Integrable (Y σ) P := fun σ => (hXY.eval (Sum.inr σ)).integrable
   let Lf : ℝ → (Fin N → ℝ) × ℝ → (Fin N → ℤˣ) → ℝ := fun s ω a =>
@@ -151,7 +151,7 @@ theorem exists_hasDerivAt_sk_cavity_cosh_path
       (fun σ τ => β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (σ i : ℝ) * (τ i : ℝ) - q))
     exact hm.aestronglyMeasurable.integral_prod_right'
   have hJb : ∀ η s, |J η s| ≤ 2 * β ^ 2 := fun η s =>
-    abs_integral_integral_sk_cavity_signed_overlap_le_two_sq N β h q s hN hq (A η)
+    abs_integral_integral_sk_cavity_signed_overlap_le_two_sq N β h q s hq (A η)
   have hJi : ∀ s, Integrable (fun η => J η s) P₀ := fun s =>
     Integrable.of_bound (hJm s) (2 * β ^ 2)
       (ae_of_all _ fun η => by simpa only [Real.norm_eq_abs] using hJb η s)

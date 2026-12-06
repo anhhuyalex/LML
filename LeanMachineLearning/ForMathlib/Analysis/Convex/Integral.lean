@@ -16,6 +16,7 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 * `norm_integral_rpow_le_integral_norm_rpow`: for a probability measure `μ` and `1 ≤ p < ∞`,
   `‖∫ x, f x ∂μ‖ ^ p ≤ ∫ x, ‖f x‖ ^ p ∂μ`.
 * `sq_norm_integral_le_integral_sq_norm`: the case `p = 2`.
+* `MeasureTheory.pow_integral_le_integral_pow_of_even`: `(∫ f)ⁿ ≤ ∫ fⁿ` for an even `n`.
 * `integral_rpow_le_integral_rpow_rpow`: Lyapunov, `∫ f ^ p ≤ (∫ f ^ q) ^ (p / q)` for
   `0 ≤ p ≤ q`.
 -/
@@ -89,6 +90,14 @@ lemma integral_rpow_le_integral_rpow_rpow
   exact ⟨h.1.congr heq, (integral_congr_ae heq).symm.trans_le h.2⟩
 
 namespace MeasureTheory
+
+/-- **Jensen's inequality for an even power:** `(∫ f)ⁿ ≤ ∫ fⁿ` for a probability measure and an
+even exponent `n`, given that `f` and `fⁿ` are integrable. -/
+theorem pow_integral_le_integral_pow_of_even {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {f : Ω → ℝ} {n : ℕ} (hn : Even n) (hf : Integrable f P)
+    (hfn : Integrable (fun w => f w ^ n) P) : (∫ w, f w ∂P) ^ n ≤ ∫ w, f w ^ n ∂P := by
+  simpa [average_eq_integral] using (hn.convexOn_pow (𝕜 := ℝ)).map_integral_le
+    (continuous_pow n).continuousOn isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _) hf hfn
 
 /-- Jensen's inequality for the reciprocal of an almost everywhere positive function. -/
 theorem inv_integral_le_integral_inv {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}

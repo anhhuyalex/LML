@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityCovariance
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
@@ -26,7 +26,7 @@ The algebra and elementary Gaussian-integral facts behind Propositions 1.8.7-1.8
 * `sk_at_deriv_coef_split`: the algebra from Eq. (1.253) to Eq. (1.254), and
   `sk_cavity_deriv_zero_sub_third_of_indep`: Eq. (1.254) when `f⁻` does not depend on the third
   replica (the replica `k` is moved to the extra replica by
-  `integral_pi_count_tilted_replace_replica`);
+  `integral_pi_replace_replica`);
 * the coefficients of `ν(T²)`, `A²`, `B²` in Eq. (1.264) (`sk_t_coeff_T_sq`, `sk_t_coeff_B_sq`);
 * `qhat_le_of_fixedPoint`, `three_quarters_le_one_sub_beta_sq_mul`: `q̂ ≤ q` and
   `1 - β²(1 - 4q + 3q̂) ≥ 3/4`;
@@ -260,40 +260,6 @@ theorem sk_t_coeff_B_sq (β q qhat : ℝ) :
   dsimp [skCavityBCoef, skCavityBUnscaled]
   ring
 
-/-- For the fixed point `q` and `q̂ = 𝔼 tanh⁴ Y`, one has `q̂ ≤ q`. -/
-theorem qhat_le_of_fixedPoint (β q h qhat : ℝ)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat) :
-    qhat ≤ q := by
-  calc qhat = ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) := hqhat.symm
-    _ ≤ ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) :=
-        integral_tanh_pow_four_le_sq (μ := gaussianReal 0 1)
-          (fun z : ℝ => β * Real.sqrt q * z + h) (by fun_prop)
-    _ = q := hfix
-
-/-- At a fixed point, `0 ≤ q - q̂ ≤ 1` for `q̂ = 𝔼 tanh⁴ (β z √q + h)`; this is the coefficient
-size of the single-factor contraction. -/
-theorem abs_sub_integral_tanh_fourth_le_one_of_fixedPoint {β q h : ℝ}
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q) :
-    |q - ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)| ≤ 1 := by
-  have h1 := fixedPoint_mem_Icc hfix
-  have h2 := qhat_le_of_fixedPoint β q h _ hfix rfl
-  have h3 : 0 ≤ ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) :=
-    integral_nonneg fun t => by positivity
-  rw [integral_tanh_pow_mul_z_sqrt_eq]
-  exact abs_le.mpr ⟨by linarith [h1.1, h1.2], by linarith [h1.1, h1.2]⟩
-
-/-- At a fixed point, `|1 - 4 q + 3 q̂| ≤ 3`. -/
-theorem abs_one_sub_four_mul_add_three_mul_le {β q h : ℝ}
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q) :
-    |1 - 4 * q + 3 * ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)| ≤ 3 := by
-  have h1 := fixedPoint_mem_Icc hfix
-  have h2 := qhat_le_of_fixedPoint β q h _ hfix rfl
-  have h3 : 0 ≤ ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) :=
-    integral_nonneg fun t => by positivity
-  rw [integral_tanh_pow_mul_z_sqrt_eq]
-  exact abs_le.mpr ⟨by linarith [h1.1, h1.2], by linarith [h1.1, h1.2]⟩
-
 /-- **The denominator of Propositions 1.8.10 and 1.8.11.**  For `4 β² < 1`, `0 ≤ q` and
 `q̂ ≤ q`: `1 - β² (1 - 4 q + 3 q̂) ≥ 3/4`. -/
 theorem three_quarters_le_one_sub_beta_sq_mul {β q qhat : ℝ} (hβ : 4 * β ^ 2 < 1) (hq : 0 ≤ q)
@@ -495,10 +461,11 @@ theorem sk_cavity_deriv_zero_sub_third_of_indep (N n : ℕ) (β q h : ℝ)
     fun i hik => by
     rw [hJ, hJ]
     refine integral_congr_ae (Filter.Eventually.of_forall fun g' => ?_)
-    exact integral_pi_count_tilted_replace_replica (e := fun r : Fin n => some (some r))
+    exact integral_pi_replace_replica _ (e := fun r : Fin n => some (some r))
       (fun r r' hr => Option.some.inj (Option.some.inj hr)) (x₀ := some none)
-      (fun r => by simp) hik _ F hF
+      (fun r => by simp) hik F hF
       (fun x y => (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (x i : ℝ)) ⬝ᵥ fun i : Fin N => (y i : ℝ)) - q)
+      (measurable_of_finite _).aestronglyMeasurable
   rw [sk_at_deriv_coef_split _ n (card_filter_ne_three h12 h1k h2k) _ _ _
     (J (some (some i₁)) (some (some k)) - J (some (some i₂)) (some (some k)))
     (J (some (some i₁)) (some none) - J (some (some i₂)) (some none))
@@ -509,17 +476,5 @@ theorem sk_cavity_deriv_zero_sub_third_of_indep (N n : ℕ) (β q h : ℝ)
     dsimp [skCavityBCoef, skCavityBUnscaled]
     ring
   rw [e1, e2]
-
-/-- `1 - 2q + q̂ = 𝔼 ch⁻⁴(β √q z + h)` for the fixed point `q` and `q̂ = 𝔼 tanh⁴`. -/
-theorem one_sub_two_mul_add_qhat_eq (β q h qhat : ℝ)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat) :
-    1 - 2 * q + qhat =
-      ∫ z : ℝ, ((Real.cosh (β * Real.sqrt q * z + h))⁻¹) ^ 4 ∂(gaussianReal 0 1) := by
-  have := integral_tanh_pow_four_sub_two_mul_add_eq (μ := gaussianReal 0 1)
-    (fun z : ℝ => β * Real.sqrt q * z + h) (by fun_prop)
-  rw [hfix, hqhat] at this
-  simp only [probReal_univ] at this
-  linarith
 
 end SpinGlasses

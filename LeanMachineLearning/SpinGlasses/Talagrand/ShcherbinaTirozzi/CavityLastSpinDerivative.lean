@@ -84,44 +84,6 @@ local notation "cfield[" N ", " t ", " g ", " k ", " σ "]" =>
 
 section Helpers
 
-/-- Under a probability measure `G` on `ℝ^(N+1) × ℝ` with `∫ exp(ε² / K) ≤ M`, the `2k`-th
-moment of the last spin `ε = p.1 (Fin.last N)` satisfies
-`∫ ε^(2k) ≤ k! * K^k * M`. -/
-private lemma integral_last_spin_pow_two_mul_le_of_exp {N : ℕ} {G : Measure (ℝ^(N + 1) × ℝ)}
-    {K : ℝ} (hK : 0 < K)
-    (hexp : Integrable (fun p : ℝ^(N + 1) × ℝ => Real.exp (p.1 (Fin.last N) ^ 2 / K)) G)
-    (k : ℕ) :
-    Integrable (fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) ^ (2 * k)) G ∧
-      ∫ p, p.1 (Fin.last N) ^ (2 * k) ∂G ≤
-        (k.factorial : ℝ) * K ^ k * ∫ p, Real.exp (p.1 (Fin.last N) ^ 2 / K) ∂G := by
-  have hm : Measurable fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) ^ (2 * k) :=
-    (((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).comp
-      measurable_fst).pow_const (2 * k)
-  have hpt : ∀ p : ℝ^(N + 1) × ℝ,
-      p.1 (Fin.last N) ^ (2 * k) ≤
-        (k.factorial : ℝ) * K ^ k * Real.exp (p.1 (Fin.last N) ^ 2 / K) :=
-    fun p => Real.pow_two_mul_le_factorial_mul_exp_sq_div (p.1 (Fin.last N)) hK k
-  have hint : Integrable (fun p : ℝ^(N + 1) × ℝ => p.1 (Fin.last N) ^ (2 * k)) G :=
-    (hexp.const_mul ((k.factorial : ℝ) * K ^ k)).mono' hm.aestronglyMeasurable
-      (ae_of_all _ fun p => by
-        rw [Real.norm_of_nonneg ((even_two_mul k).pow_nonneg _)]
-        exact hpt p)
-  refine ⟨hint, ?_⟩
-  rw [← integral_const_mul]
-  exact integral_mono hint (hexp.const_mul _) hpt
-
-/-- Elementary bound `exp (-(N + 1)) ≤ (N + 1)⁻¹ ^ 2 * 2` (since `e^x ≥ x² / 2` for `x ≥ 0`),
-used to absorb `exp (-(N + 1))` into `(N + 1)⁻¹`. -/
-private lemma exp_neg_nat_add_one_le_two_mul_inv_sq (N : ℕ) :
-    Real.exp (-((N : ℝ) + 1)) ≤ 2 * ((N : ℝ) + 1)⁻¹ ^ 2 := by
-  have hx : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have h1 : ((N : ℝ) + 1) ^ 2 / (2 : ℕ).factorial ≤ Real.exp ((N : ℝ) + 1) :=
-    Real.pow_div_factorial_le_exp ((N : ℝ) + 1) hx.le 2
-  rw [Nat.factorial_two, Nat.cast_ofNat] at h1
-  rw [Real.exp_neg, inv_pow, ← div_eq_mul_inv, le_div_iff₀ (pow_pos hx 2), inv_mul_eq_div,
-    div_le_iff₀ (Real.exp_pos _)]
-  linarith
-
 /-- Pointwise bound on `|R^t_{a,b} - R_{a,b}|`: since `t ∈ [0, 1]`, the truncated overlap differs
 from the full overlap by at most `(N + 1)⁻¹ * |ε_a * ε_b|`. -/
 private lemma abs_truncated_overlap_sub_full_le {N : ℕ} {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
@@ -194,18 +156,19 @@ theorem integral_shcherbinaTirozziCavity_constraint_swap {R_rep : Type*} [Fintyp
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u (e_g d.2.1) d.2.2 x)) = _
   simp_rw [hk_eq, hH]
 
-/-- A centered overlap is square-integrable under a finite family of replicas
-if the spin norm has a quadratic exponential moment. -/
-lemma memLp_two_overlap_of_exp_sq_norm {R_big : Type*} [Fintype R_big] {N : ℕ}
+/-- A centered overlap is in every `Lⁿ` under a finite family of replicas if the spin norm has
+a quadratic exponential moment. -/
+lemma memLp_overlap_of_exp_sq_norm {R_big : Type*} [Fintype R_big] {N : ℕ}
     {G : Measure (ℝ^(N + 1) × ℝ)} [IsProbabilityMeasure G] {K₁ m_val : ℝ} (hK₁ : 0 < K₁)
-    (hexp : Integrable (fun p : ℝ^(N + 1) × ℝ => Real.exp (‖p.1‖ ^ 2 / K₁)) G) (a b : R_big) :
+    (hexp : Integrable (fun p : ℝ^(N + 1) × ℝ => Real.exp (‖p.1‖ ^ 2 / K₁)) G) (a b : R_big)
+    (n : ℕ) :
     MemLp (fun σ : R_big → ℝ^(N + 1) × ℝ =>
-        |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_val|) 2
+        |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_val|) n
       (Measure.pi fun _ : R_big => G) := by
   have hX : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) G :=
     measurable_fst.aestronglyMeasurable
   exact (memLp_bilin_sub_pi_of_integrable_exp_sq_norm G (((N : ℝ) + 1)⁻¹ • innerSL ℝ)
-    hX hK₁ hexp hX hX (fun _ => le_rfl) (fun _ => le_rfl) m_val a b 2).abs
+    hX hK₁ hexp hX hX (fun _ => le_rfl) (fun _ => le_rfl) m_val a b n).abs
 
 /-- Under `G_aux w` with `Integrable (exp (‖p.1‖² / K₁)) (G_aux w)`, the product of two last spins
 `|(σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)|` is in `L²` under `G_aux w^{⊗ R_big}`. -/
@@ -267,22 +230,6 @@ private lemma overlap_sub_sq_poly_bound {N : ℕ} {q Q : ℝ} (hq0 : 0 ≤ q) (h
   have hsq := pow_le_pow_left₀ (abs_nonneg _) h1 2
   rw [sq_abs, mul_pow, mul_pow] at hsq
   exact hsq
-
-/-- Under `G` with `Integrable (exp (‖p.1‖² / K₁)) G`, `|R_{a,b} - m| ^ 4` is integrable under
-`G^{⊗ R_big}`. -/
-private lemma integrable_overlap_dev_pow_four {R_big : Type*} [Fintype R_big] {N : ℕ}
-    {G : Measure (ℝ^(N + 1) × ℝ)} [IsProbabilityMeasure G] {K₁ m_val : ℝ} (hK₁ : 0 < K₁)
-    (hexp : Integrable (fun p : ℝ^(N + 1) × ℝ => Real.exp (‖p.1‖ ^ 2 / K₁)) G) (a b : R_big) :
-    Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>
-        |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_val| ^ 4)
-      (Measure.pi fun _ : R_big => G) := by
-  have hf : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) G :=
-    measurable_fst.aestronglyMeasurable
-  refine ((memLp_bilin_sub_pi_of_integrable_exp_sq_norm G (((N : ℝ) + 1)⁻¹ • innerSL ℝ)
-    hf hK₁ hexp hf hf (fun _ => le_rfl) (fun _ => le_rfl) m_val a b 4).integrable_norm_pow
-    (by norm_num)).congr (ae_of_all _ fun σ => ?_)
-  simp only [Real.norm_eq_abs]
-  rfl
 
 /-- Under `ν_{t,v}`, the `L²` norm of `R_{a,b} - m_{ab}` is bounded by `K` times
 `√(ν_t((R_{1,1} - ρ)²)) + (N+1)⁻¹` (if `a = b`) or `√(ν_t((R_{1,2} - q)²)) + (N+1)⁻¹`
@@ -362,12 +309,13 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
     refine ((integrable_const (1 : ℝ)).add h4i).mono' (hstate.2.2 _ h2m).aestronglyMeasurable
       (ae_of_all _ fun w => ?_)
     rw [Real.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _), Pi.add_apply]
-    have h4w := integrable_overlap_dev_pow_four (R_big := R_big) hK₁_pos (hstate.2.1 w) a b
-      (m_val := if a = b then ρ else q)
+    have h4w := ((memLp_overlap_of_exp_sq_norm (R_big := R_big) hK₁_pos (hstate.2.1 w) a b 4
+      (m_val := if a = b then ρ else q)).integrable_norm_pow (by norm_num)).congr
+      (ae_of_all _ fun σ => by simp only [Real.norm_eq_abs, abs_abs]; rfl)
     have h2w : Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>
         (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2)
         (Measure.pi fun _ : R_big => G_aux w) := by
-      have h := (memLp_two_overlap_of_exp_sq_norm (R_big := R_big) hK₁_pos (hstate.2.1 w) a b
+      have h := (memLp_overlap_of_exp_sq_norm (R_big := R_big) hK₁_pos (hstate.2.1 w) a b 2
         (m_val := if a = b then ρ else q)).integrable_sq
       simpa only [sq_abs] using h
     calc ∫ σ, (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2
@@ -383,7 +331,9 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
           rw [integral_add (integrable_const 1) h4w, integral_const, probReal_univ, one_smul]
   refine ⟨h2i, ?_⟩
   -- Marginalize from `R_big` to `Fin 1` (`a = b`) or `Fin 2` (`a ≠ b`), then apply Lemma 3.2.9
-  have hexp_le := exp_neg_nat_add_one_le_two_mul_inv_sq N
+  have hexp_le : Real.exp (-((N : ℝ) + 1)) ≤ 2 * ((N : ℝ) + 1)⁻¹ ^ 2 := by
+    simpa [Nat.factorial_two, div_eq_mul_inv] using
+      Real.exp_neg_le_factorial_div_pow (B := (N : ℝ) + 1) (by positivity) 2
   by_cases hab : a = b
   · subst hab
     simp only [↓reduceIte]
@@ -910,7 +860,7 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
           |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_ab|) 2
           (Measure.pi fun _ : R_big => G_aux s w) := fun w => by
       have := hprob w
-      exact memLp_two_overlap_of_exp_sq_norm hK₁_pos (hstate.2.1 w) a b
+      exact memLp_overlap_of_exp_sq_norm hK₁_pos (hstate.2.1 w) a b 2
     have hV2_2 : ∀ w : AuxDis[N, M],
         MemLp (fun σ : R_big → ℝ^(N + 1) × ℝ =>
           |(σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)|) 2
@@ -988,7 +938,9 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
             simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le p.1 (Fin.last N)
           rw [← sq_abs]
           exact pow_le_pow_left₀ (abs_nonneg _) hcoord 2
-        obtain ⟨h4w, h4le_w⟩ := integral_last_spin_pow_two_mul_le_of_exp hK_last_pos hexp_w 2
+        obtain ⟨h4w, h4le_w⟩ := integral_pow_two_mul_le_of_integrable_exp_sq
+          (((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.comp
+            measurable_fst).aestronglyMeasurable) hK_last_pos hexp_w 2
         simp only [show (2 : ℕ).factorial = 2 by rfl, Nat.cast_ofNat,
           show 2 * 2 = 4 by rfl] at h4w h4le_w
         have hdom_w : Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>

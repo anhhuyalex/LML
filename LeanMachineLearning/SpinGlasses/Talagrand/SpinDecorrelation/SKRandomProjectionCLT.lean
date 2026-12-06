@@ -87,13 +87,14 @@ theorem abs_integral_block_sub_le {q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) 
   refine hcomp.trans (le_of_eq ?_)
   simp only [abs_sub_comm q, abs_sub_comm ρ]
 
-/-- The Gaussian smoothing `c ↦ 𝔼 f (c + s ξ)` of a bounded continuous function is continuous. -/
-theorem continuous_integral_comp_add_mul {f : ℝ → ℝ} (hf : Continuous f) {M : ℝ}
-    (hM : ∀ x, |f x| ≤ M) (s : ℝ) :
-    Continuous fun c : ℝ => ∫ ξ, f (c + s * ξ) ∂(gaussianReal 0 1) :=
+/-- The smoothing `c ↦ ∫ f (c + s ξ) dμ(ξ)` of a bounded continuous function against a finite
+measure (for instance the standard Gaussian) is continuous. -/
+theorem continuous_integral_comp_add_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hf : Continuous f) {M : ℝ} (hM : ∀ x, ‖f x‖ ≤ M) (μ : Measure ℝ)
+    [IsFiniteMeasure μ] (s : ℝ) : Continuous fun c : ℝ => ∫ ξ, f (c + s * ξ) ∂μ :=
   continuous_of_dominated (bound := fun _ => M)
     (fun c => (hf.comp (by fun_prop : Continuous fun ξ : ℝ => c + s * ξ)).aestronglyMeasurable)
-    (fun c => ae_of_all _ fun ξ => by rw [Real.norm_eq_abs]; exact hM _) (integrable_const _)
+    (fun c => ae_of_all _ fun ξ => hM _) (integrable_const _)
     (ae_of_all _ fun ξ => hf.comp (by fun_prop))
 
 end Block
@@ -141,7 +142,7 @@ theorem integral_sq_sub_le (hN : 0 < N) (x : α → Fin N → ℝ) {w : α → �
   obtain ⟨Vf, hVf⟩ : ∃ Vf : ℝ → ℝ, ∀ c, Vf c = ∫ ξ, f (c + s * ξ) ∂(gaussianReal 0 1) :=
     ⟨_, fun _ => rfl⟩
   have hVfc : Continuous Vf := by
-    have := continuous_integral_comp_add_mul hfc h0 s
+    have := continuous_integral_comp_add_mul hfc h0 (gaussianReal 0 1) s
     rwa [show Vf = fun c => ∫ ξ, f (c + s * ξ) ∂(gaussianReal 0 1) from funext hVf]
   have hVfb : ∀ c, |Vf c| ≤ M0 := fun c => by
     rw [hVf]

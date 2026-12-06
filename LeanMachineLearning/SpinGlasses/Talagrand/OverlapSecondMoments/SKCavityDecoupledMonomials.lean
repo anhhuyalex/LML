@@ -5,12 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.QuarticSignProd
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupledEndpoint
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # Decoupled endpoint for an arbitrary set of replicas, and sign monomials
@@ -63,7 +63,7 @@ theorem sk_cavity_decoupled_endpoint_replicas (N : ℕ) (β q h : ℝ) {R : Type
             ∏ r ∈ I.map e.toEmbedding, ((σ r (Fin.last N) : ℤˣ) : ℝ)
           ∂(Measure.pi fun _ : Fin (Fintype.card R) =>
             Measure.count.tilted (E (π / 2) g' ω)) := fun g' ω => by
-    rw [integral_pi_count_tilted_reindex e (E (π / 2) g' ω)]
+    rw [integral_pi_comp_equiv (μ := Measure.count.tilted (E (π / 2) g' ω)) e]
     simp only [Finset.prod_map, Equiv.coe_toEmbedding]
   have hR : ∀ g' : FinPairs N → ℝ,
       ∫ ρ : R → Fin N → ℤˣ, F ρ ∂(Measure.pi fun _ : R => Measure.count.tilted
@@ -77,7 +77,7 @@ theorem sk_cavity_decoupled_endpoint_replicas (N : ℕ) (β q h : ℝ) {R : Type
             (Real.sqrt (N + 1))⁻¹ * β *
               (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
             h * ∑ i : Fin N, (r i : ℝ))) := fun g' =>
-    integral_pi_count_tilted_reindex e _ F
+    integral_pi_comp_equiv e F
   simp_rw [hL, hR]
   exact key
 

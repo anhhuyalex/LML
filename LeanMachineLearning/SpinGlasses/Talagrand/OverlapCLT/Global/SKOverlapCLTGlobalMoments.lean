@@ -5,15 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalIntegrate
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Single.SKOverlapCLTSingleFinal
 
 /-!
 # The mixed moments needed in the global stage of Theorem 1.10.1
 
 After the exact integration of the replicas not touched by the leading overlap (see
-`SKOverlapCLTGlobalIntegrate.lean`), three kinds of moments of the variables
+`ForMathlib/MeasureTheory/Integral/ReplicaOverlaps.lean`), three kinds of moments of the variables
 `T = N⁻¹ ∑ b² - q`, `T_x = N⁻¹ ∑ (σ^x - b) b`, `T_{x,y} = N⁻¹ ∑ (σ^x - b)(σ^y - b)` remain. Writing
 `ν_j = 𝔼 T^j`, this file proves with Propositions 1.10.4 and 1.10.5
 

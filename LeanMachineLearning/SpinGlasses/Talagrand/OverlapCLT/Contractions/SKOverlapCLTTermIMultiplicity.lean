@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTTermI
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 
@@ -55,7 +55,7 @@ theorem sk_cavity_term_I_multiplicity (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (a b : J → R),
       (∀ j, L j = true → S j = true → a j < b j) →
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
-    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N
+    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
     let G : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := fun u ρ =>
       ∏ j ∈ (Finset.univ.erase p).erase u, V j ρ
     let e : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun j ε =>

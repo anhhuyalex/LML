@@ -15,7 +15,12 @@ public import Mathlib.MeasureTheory.Integral.Pi
 * `MeasureTheory.integral_pi_map_equiv`: integrating against the product of `ν.map ψ` is
   integrating the coordinatewise `ψ`-image against the product of `ν`.
 
-Both hold for σ-finite base measures and functions valued in any real normed space.
+* `MeasureTheory.integral_pi_option`: for `Option ι` coordinates, the extra coordinate `none` can
+  be integrated out first.
+* `MeasureTheory.integral_pi_comp_equiv`: relabelling the coordinates of an i.i.d. configuration
+  along an equivalence `ι ≃ ι'` of index types does not change the integral.
+
+These hold for σ-finite base measures and functions valued in any real normed space.
 
 * `MeasureTheory.lintegral_fin_nat_prod_eq_prod`, `MeasureTheory.lintegral_fintype_prod_eq_prod`:
   the lower integral of `∏ i, f i (x i)` against a product of σ-finite measures is the product of
@@ -52,6 +57,37 @@ theorem integral_pi_succ_last (μ : Measure α) [SigmaFinite μ]
   exact h
 
 end SuccLast
+
+/-- **Integrating out an extra coordinate.** For an i.i.d. configuration on `Option ι` under a
+finite measure on a finite type, integrating `g (τ ∘ some) (τ none)` is integrating the inner
+average `∫ a, g σ a ∂μ` over the `ι` coordinates. -/
+theorem integral_pi_option {ι α V : Type*} [Fintype ι] [MeasurableSpace α] [Finite α]
+    [MeasurableSingletonClass α] [NormedAddCommGroup V] [NormedSpace ℝ V] (μ : Measure α)
+    [IsFiniteMeasure μ] (g : (ι → α) → α → V) :
+    ∫ τ, g (fun i => τ (some i)) (τ none) ∂(Measure.pi fun _ : Option ι => μ) =
+      ∫ σ, ∫ a, g σ a ∂μ ∂(Measure.pi fun _ : ι => μ) := by
+  rw [← Measure.pi_map_piOptionEquivProd (β := fun _ : Option ι => α) (fun _ => μ),
+    integral_map_equiv, integral_prod _ Integrable.of_finite]
+  rfl
+
+/-- **Relabelling the coordinates of an i.i.d. configuration preserves its law.** -/
+theorem measurePreserving_comp_equiv_symm {ι ι' α : Type*} [Fintype ι] [Fintype ι']
+    [MeasurableSpace α] (μ : Measure α) [SigmaFinite μ] (e : ι ≃ ι') :
+    MeasurePreserving (fun σ : ι → α => σ ∘ e.symm) (Measure.pi fun _ : ι => μ)
+      (Measure.pi fun _ : ι' => μ) :=
+  measurePreserving_arrowCongr' (fun _ => μ) (fun _ => μ) e (MeasurableEquiv.refl α)
+    fun _ => MeasurePreserving.id μ
+
+/-- **Relabelling the coordinates of an i.i.d. configuration.** For an equivalence `e : ι ≃ ι'`
+of finite index types, integrating `G` against `μ^ι` is integrating `G (σ ∘ e)` against `μ^ι'`. -/
+theorem integral_pi_comp_equiv {ι ι' α V : Type*} [Fintype ι] [Fintype ι'] [MeasurableSpace α]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {μ : Measure α} [SigmaFinite μ] (e : ι ≃ ι')
+    (G : (ι → α) → V) :
+    ∫ τ, G τ ∂(Measure.pi fun _ : ι => μ) =
+      ∫ σ : ι' → α, G (fun i => σ (e i)) ∂(Measure.pi fun _ : ι' => μ) :=
+  ((measurePreserving_piCongrLeft (fun _ : ι => μ) e.symm).integral_comp' G).symm.trans
+    (integral_congr_ae (ae_of_all _ fun σ => congrArg G (funext fun i => by
+      simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast])))
 
 /-- **Change of variables for a finite product measure.** Integrating against the product of
 `ν.map ψ` is integrating the coordinatewise `ψ`-image against the product of `ν`; the target type

@@ -14,6 +14,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirst
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
 
 /-!
 # The finite cavity partition-function identity
@@ -68,24 +69,6 @@ theorem log_sum_exp_fin_snoc_cavity (N : ℕ)
   simp only [e, MeasurableEquiv.coe_toEquiv, MeasurableEquiv.finSuccProd_symm_apply,
     Fin.snoc_castSucc, Fin.snoc_last]
   exact log_sum_exp_prod_units A L
-
-/-- Split a pairwise SK energy and its uniform external field into its old-spin energy and
-its final-spin cavity field.  The coefficient is arbitrary, which is exactly what is needed
-for Talagrand's `β₊` comparison. -/
-theorem sk_cavity_energy_snoc (N : ℕ) (c h : ℝ)
-    (g : FinPairs (N + 1) → ℝ) (σ : Fin (N + 1) → ℤˣ) :
-    c * (∑ p : FinPairs (N + 1),
-      g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) + h * ∑ i, (σ i : ℝ) =
-      (c * ∑ p : FinPairs N,
-        g ⟨(p.val.1.castSucc, p.val.2.castSucc),
-          Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ *
-          (σ p.val.1.castSucc : ℝ) * (σ p.val.2.castSucc : ℝ) +
-        h * ∑ i : Fin N, (σ i.castSucc : ℝ)) +
-      (σ (Fin.last N) : ℝ) *
-        (c * ∑ i : Fin N,
-          g ⟨(i.castSucc, Fin.last N), Fin.castSucc_lt_last i⟩ * (σ i.castSucc : ℝ) + h) := by
-  rw [sum_sk_pairs_succ_cavity, Fin.sum_univ_castSucc]
-  ring
 
 /-- The interaction coefficient of the `(N+1)`-spin system at
 `β₊ = β √(1 + 1/N)` is the coefficient `β / √N` of its old `N`-spin system. -/

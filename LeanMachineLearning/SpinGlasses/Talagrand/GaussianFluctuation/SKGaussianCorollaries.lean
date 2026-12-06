@@ -191,7 +191,8 @@ lemma sk_gaussian_fluctuation_upper_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
   have hV0 : ∫ t, (fun x => U x - c₀) (v * t) ∂(gaussianReal 0 1) = 0 :=
     hU.integral_sub_const_mul_gaussianReal v
   have hc₀K : |c₀| ≤ K₀ := by
-    refine (abs_integral_comp_mul_gaussianReal_le hCb0 hcU
+    rw [← Real.norm_eq_abs, hc₀]
+    refine (norm_integral_comp_mul_gaussianReal_le (U := U) hCb0 hcU
       (fun x => by simpa using hbdU 0 (Nat.zero_le _) x) v).trans ?_
     exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by nlinarith [sq_nonneg cU, hq.1]))
       (by positivity)
@@ -558,12 +559,6 @@ lemma abs_sinh_cosh_diff_le (A' Atgt B' B D₁ D₂ h : ℝ)
   rw [hA, hB]
   linarith [Real.abs_exp_mul_sub_exp_neg_mul_div_two_le h D₁ D₂,
     Real.abs_exp_mul_add_exp_neg_mul_div_two_le h D₁ D₂]
-
-lemma abs_id_mul_exp_cosh_sub_le (A'' Atgt D₁' D₂' h : ℝ)
-    (hA : A'' - Atgt = (Real.exp h * D₁' + Real.exp (-h) * D₂') / 2) :
-    |A'' - Atgt| ≤ Real.cosh h * (|D₁'| + |D₂'|) := by
-  rw [hA]
-  exact Real.abs_exp_mul_add_exp_neg_mul_div_two_le h D₁' D₂'
 
 /-- **Talagrand Corollary 1.7.15, Eq. (1.209): Cavity field tanh approximation.** -/
 theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ)
@@ -1018,10 +1013,10 @@ theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (h�
       dsimp [B', B, D₁, D₂]
       rw [integral_cosh_add μ u h, Real.cosh_add_eq_exp wm h]
       ring
-    have h_sub_Atgt : |A'' - Atgt| ≤ Real.cosh h * (|D₁'| + |D₂'|) :=
-      abs_id_mul_exp_cosh_sub_le A'' Atgt D₁' D₂' h h_diff_Atgt
-    have h_sub_B : |B' - B| ≤ Real.cosh h * (|D₁| + |D₂|) :=
-      abs_id_mul_exp_cosh_sub_le B' B D₁ D₂ h h_diff_B
+    have h_sub_Atgt : |A'' - Atgt| ≤ Real.cosh h * (|D₁'| + |D₂'|) := by
+      rw [h_diff_Atgt]; exact Real.abs_exp_mul_add_exp_neg_mul_div_two_le h D₁' D₂'
+    have h_sub_B : |B' - B| ≤ Real.cosh h * (|D₁| + |D₂|) := by
+      rw [h_diff_B]; exact Real.abs_exp_mul_add_exp_neg_mul_div_two_le h D₁ D₂
     have h_denom_bound := abs_div_sub_div_le_of_denom_ge (A' := A'') hB' hB_pos h_ratio_le
     have h_inv_le1 : (B')⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hB'1
     have h_first_term : |A'' / B' - β * (1 - q) * Real.tanh (wm + h)| ≤

@@ -33,19 +33,6 @@ local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 universe u
 
-/-- A product of last spins, read on any finite family of replicas with repetitions, has
-polynomial growth of degree the number of factors. -/
-theorem abs_prod_last_le_prod_one_add_norm_pow {R I : Type*} [Fintype R] [Fintype I] {N : ℕ}
-    (x : R → ℝ^(N + 1)) (a : I → R) :
-    |∏ z, x (a z) (Fin.last N)| ≤ 1 * ∏ k, (1 + ‖x k‖) ^ Fintype.card I := by
-  have h := norm_prod_apply_le_prod_one_add_norm_pow (𝕜 := ℝ)
-    (fun _ : I => EuclideanSpace.proj (𝕜 := ℝ) (Fin.last N)) x a
-  refine (Real.norm_eq_abs _ ▸ h).trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
-  refine Finset.prod_le_one₀ (fun _ _ => norm_nonneg _) fun _ _ => ?_
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y => ?_
-  rw [one_mul]
-  exact PiLp.norm_apply_le y (Fin.last N)
-
 /-- On the auxiliary cavity path, a uniform bound on the unmarked product of two
 truncated overlap deviations bounds the weighted second derivative of the marked average.
 The constant is independent of the system size and the differentiation time. -/
@@ -291,7 +278,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_abs_mul_prod_last_mul_overlap
   have hFm : Measurable F := Finset.measurable_prod _ fun z _ => hcoord (a z)
   have hF_b (σ : R → ℝ^(N + 1) × ℝ) :
       |F σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card I := by
-    have h := abs_prod_last_le_prod_one_add_norm_pow (N := N) (fun k => (σ k).1) a
+    have h := abs_prod_apply_le_prod_one_add_norm_pow (fun k => (σ k).1) (j := Fin.last N) a
     refine h.trans ?_
     simp only [one_mul]
     exact Finset.prod_le_prod₀ (fun _ _ => by positivity) fun k _ =>
@@ -415,7 +402,7 @@ theorem exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_prod_last_le
   have hfm : Measurable f :=
     Finset.measurable_prod _ fun z _ => hlast_coord.comp (measurable_pi_apply (a z))
   have hf_b (σ : R → ℝ^(N + 1)) : |f σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card I :=
-    abs_prod_last_le_prod_one_add_norm_pow σ a
+    abs_prod_apply_le_prod_one_add_norm_pow σ a
   have hCov (i j k l : T) :
       shcherbinaTirozziAuxCavityMarked N M κ h r rBar t q ρ u
         (fun σ => |f (σ ∘ e) * C i j σ * C k l σ|) (fun _ => 0) v₀ ≤

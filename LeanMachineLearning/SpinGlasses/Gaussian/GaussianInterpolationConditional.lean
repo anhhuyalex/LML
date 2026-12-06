@@ -101,6 +101,7 @@ theorem hasDerivAt_integral_conditional_replica_trig
   have hderiv : ∀ η s, HasDerivAt (fun u => F u η) (D s η) s := by
     intro η s
     exact hasDerivAt_integral_replica_trig hXm hYm hXY hX hY h0 U hU (B η) Φ s
-  exact hasDerivAt_integral_conditional_of_deriv_bound P₀ F D t hFm hDm hFi hderiv Dm hbound
+  exact hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) Dm hFm hFi hDm
+    (ae_of_all _ fun η s => hbound η s) (ae_of_all _ fun η s => hderiv η s)
 
 end SpinGlasses

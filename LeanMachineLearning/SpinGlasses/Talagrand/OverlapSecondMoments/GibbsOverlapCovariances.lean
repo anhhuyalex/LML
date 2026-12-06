@@ -217,9 +217,10 @@ theorem integral_overlap_sq_eq_of_ne {R : Type*} [Fintype R] {x y : R} (hxy : x 
         2 * (((M : ℝ)⁻¹) ^ 2 * ∑ i, ∑ j, (m i j - b i * b j) * (b i * b j)) +
         ((M : ℝ)⁻¹ * ∑ i, b i * b i - q) ^ 2 := by
   have hρ : Function.Injective (![x, y] : Fin 2 → R) := Matrix.injective_pair_iff_ne.2 hxy
-  have := integral_pi_count_tilted_comp_injective hρ A
+  have := integral_pi_comp_injective (Measure.count.tilted A) hρ
     (fun σ : Fin 2 → Fin M → ℤˣ =>
       ((M : ℝ)⁻¹ * ∑ i, ((σ 0 i : ℤˣ) : ℝ) * ((σ 1 i : ℤˣ) : ℝ) - q) ^ 2)
+    (measurable_of_finite _).aestronglyMeasurable
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at this
   rw [this]
   exact integral_overlap_sq_eq A q b hb m hm
@@ -238,10 +239,11 @@ theorem integral_overlap_mul_overlap_eq_of_ne {R : Type*} [Fintype R] {s t t' : 
   have hρ : Function.Injective (![s, t, t'] : Fin 3 → R) := by
     intro u v huv
     fin_cases u <;> fin_cases v <;> simp_all [Ne.symm hst, Ne.symm hst', Ne.symm htt']
-  have := integral_pi_count_tilted_comp_injective hρ A
+  have := integral_pi_comp_injective (Measure.count.tilted A) hρ
     (fun σ : Fin 3 → Fin M → ℤˣ =>
       ((M : ℝ)⁻¹ * ∑ i, ((σ 0 i : ℤˣ) : ℝ) * ((σ 1 i : ℤˣ) : ℝ) - q) *
         ((M : ℝ)⁻¹ * ∑ j, ((σ 0 j : ℤˣ) : ℝ) * ((σ 2 j : ℤˣ) : ℝ) - q))
+    (measurable_of_finite _).aestronglyMeasurable
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
     Matrix.head_cons, Matrix.tail_cons] at this
   rw [this]
@@ -263,10 +265,11 @@ theorem integral_overlap_mul_overlap_disjoint_eq_of_ne {R : Type*} [Fintype R] {
     fin_cases u <;> fin_cases v <;>
       simp_all [Ne.symm hxy, Ne.symm hxx', Ne.symm hxy', Ne.symm hyx', Ne.symm hyy',
         Ne.symm hx'y']
-  have := integral_pi_count_tilted_comp_injective hρ A
+  have := integral_pi_comp_injective (Measure.count.tilted A) hρ
     (fun σ : Fin 4 → Fin M → ℤˣ =>
       ((M : ℝ)⁻¹ * ∑ i, ((σ 0 i : ℤˣ) : ℝ) * ((σ 1 i : ℤˣ) : ℝ) - q) *
         ((M : ℝ)⁻¹ * ∑ j, ((σ 2 j : ℤˣ) : ℝ) * ((σ 3 j : ℤˣ) : ℝ) - q))
+    (measurable_of_finite _).aestronglyMeasurable
   have h3 : (![x, y, x', y'] : Fin 4 → R) 3 = y' := rfl
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
     Matrix.head_cons, Matrix.tail_cons, h3] at this

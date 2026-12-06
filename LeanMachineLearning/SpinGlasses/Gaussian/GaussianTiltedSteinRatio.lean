@@ -36,43 +36,36 @@ open scoped BigOperators NNReal
 
 namespace SpinGlasses
 
-/-- **Lower bound for a mixture of Gaussian exponential moments.** If `|G m η| ≤ B` and the weights
-`p` form a probability vector, then `∑ m, p m * ∫ exp (G m η) dγ ≥ exp (-B)`. -/
-lemma exp_neg_le_sum_mul_integral_exp {L K : Type*} [Fintype L] [Fintype K]
+/-- **Lower bound for a mixture of exponential moments.** If `|G m η| ≤ B` and the weights `p`
+form a probability vector, then `∑ m, p m * ∫ exp (G m η) dμ ≥ exp (-B)` for any probability
+measure `μ`. -/
+lemma exp_neg_le_sum_mul_integral_exp {L Ω : Type*} [Fintype L] [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ]
     (p : L → ℝ) (hp : ∀ m, 0 ≤ p m) (hp1 : ∑ m, p m = 1) {B : ℝ}
-    (G : L → (K → ℝ) → ℝ) (hB : ∀ m η, |G m η| ≤ B)
-    (hint : ∀ m, Integrable (fun η => Real.exp (G m η))
-      (Measure.pi fun _ : K => gaussianReal 0 1)) :
-    Real.exp (-B) ≤
-      ∑ m, p m * ∫ η, Real.exp (G m η) ∂(Measure.pi fun _ : K => gaussianReal 0 1) := by
-  have hlow : ∀ m, Real.exp (-B) ≤
-      ∫ η, Real.exp (G m η) ∂(Measure.pi fun _ : K => gaussianReal 0 1) := fun m => by
-    have hm := integral_mono (integrable_const (Real.exp (-B))) (hint m)
+    (G : L → Ω → ℝ) (hB : ∀ m η, |G m η| ≤ B)
+    (hint : ∀ m, Integrable (fun η => Real.exp (G m η)) μ) :
+    Real.exp (-B) ≤ ∑ m, p m * ∫ η, Real.exp (G m η) ∂μ := by
+  have hlow : ∀ m, Real.exp (-B) ≤ ∫ η, Real.exp (G m η) ∂μ := fun m => by
+    simpa using integral_mono (integrable_const (Real.exp (-B))) (hint m)
       fun η => Real.exp_le_exp.2 (neg_le_of_abs_le (hB m η))
-    simpa using hm
-  calc Real.exp (-B) = (∑ m, p m) * Real.exp (-B) := by rw [hp1, one_mul]
-    _ = ∑ m, p m * Real.exp (-B) := Finset.sum_mul _ _ _
+  calc Real.exp (-B) = ∑ m, p m * Real.exp (-B) := by rw [← Finset.sum_mul, hp1, one_mul]
     _ ≤ _ := Finset.sum_le_sum fun m _ => mul_le_mul_of_nonneg_left (hlow m) (hp m)
 
-/-- **Upper bound for a mixture of Gaussian exponential moments.** If `|G m η| ≤ B` and the weights
-`p` form a probability vector, then `∑ m, p m * ∫ exp (G m η) dγ ≤ exp B`. -/
-lemma sum_mul_integral_exp_le_exp {L K : Type*} [Fintype L] [Fintype K]
+/-- **Upper bound for a mixture of exponential moments.** If `|G m η| ≤ B` and the weights `p`
+form a probability vector, then `∑ m, p m * ∫ exp (G m η) dμ ≤ exp B` for any probability
+measure `μ`. -/
+lemma sum_mul_integral_exp_le_exp {L Ω : Type*} [Fintype L] [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ]
     (p : L → ℝ) (hp : ∀ m, 0 ≤ p m) (hp1 : ∑ m, p m = 1) {B : ℝ}
-    (G : L → (K → ℝ) → ℝ) (hB : ∀ m η, |G m η| ≤ B)
-    (hint : ∀ m, Integrable (fun η => Real.exp (G m η))
-      (Measure.pi fun _ : K => gaussianReal 0 1)) :
-    (∑ m, p m * ∫ η, Real.exp (G m η) ∂(Measure.pi fun _ : K => gaussianReal 0 1)) ≤
-      Real.exp B := by
-  have hup : ∀ m,
-      ∫ η, Real.exp (G m η) ∂(Measure.pi fun _ : K => gaussianReal 0 1) ≤ Real.exp B := fun m => by
-    have hm := integral_mono (hint m) (integrable_const (Real.exp B))
+    (G : L → Ω → ℝ) (hB : ∀ m η, |G m η| ≤ B)
+    (hint : ∀ m, Integrable (fun η => Real.exp (G m η)) μ) :
+    ∑ m, p m * ∫ η, Real.exp (G m η) ∂μ ≤ Real.exp B := by
+  have hup : ∀ m, ∫ η, Real.exp (G m η) ∂μ ≤ Real.exp B := fun m => by
+    simpa using integral_mono (hint m) (integrable_const (Real.exp B))
       fun η => Real.exp_le_exp.2 (le_of_abs_le (hB m η))
-    simpa using hm
-  calc (∑ m, p m * ∫ η, Real.exp (G m η) ∂(Measure.pi fun _ : K => gaussianReal 0 1))
-      ≤ ∑ m, p m * Real.exp B := Finset.sum_le_sum fun m _ =>
-          mul_le_mul_of_nonneg_left (hup m) (hp m)
-    _ = (∑ m, p m) * Real.exp B := (Finset.sum_mul _ _ _).symm
-    _ = Real.exp B := by rw [hp1, one_mul]
+  calc ∑ m, p m * ∫ η, Real.exp (G m η) ∂μ ≤ ∑ m, p m * Real.exp B :=
+        Finset.sum_le_sum fun m _ => mul_le_mul_of_nonneg_left (hup m) (hp m)
+    _ = Real.exp B := by rw [← Finset.sum_mul, hp1, one_mul]
 
 lemma hasFDerivAt_Z_sum {L K_aux : Type*} [Fintype L] [DecidableEq L] [Fintype K_aux]
     {u : ℝ → ℝ} (hu : Differentiable ℝ u) {B D₁ : ℝ} (hB : ∀ x, |u x| ≤ B)
@@ -164,28 +157,11 @@ private lemma hasFDerivAt_prod_ϕ {R : Type*} [Fintype R] [DecidableEq R]
       (∀ j x, |fderiv ℝ F x (Pi.single j 1)| ≤
         |M' j| * ∏ r ∈ Finset.univ.erase j, |M r|) := by
   intro F
-  have hterm : ∀ (r : R) (x : R → ℝ),
-      HasFDerivAt (fun x' : R → ℝ => ϕ r (x' r))
-        (deriv (ϕ r) (x r) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : R => ℝ) r) x :=
-    fun r x => (hϕ r (x r)).hasDerivAt.comp_hasFDerivAt x
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : R => ℝ) r).hasFDerivAt
-  have hFd : ∀ x : R → ℝ, HasFDerivAt F
-      (∑ j : R, (∏ r ∈ Finset.univ.erase j, ϕ r (x r)) •
-        (deriv (ϕ j) (x j) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : R => ℝ) j)) x :=
-    fun x => HasFDerivAt.finsetProd fun r _ => hterm r x
-  refine ⟨fun x => (hFd x).differentiableAt, ?_, ?_, ?_⟩
-  · intro x
-    rw [Finset.abs_prod]
+  have hder (j : R) (x : R → ℝ) := fderiv_prod_comp_apply_pi_single (fun r => hϕ r (x r)) j
+  refine ⟨by fun_prop, fun x => ?_, hder, fun j x => ?_⟩
+  · rw [Finset.abs_prod]
     exact Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun r _ => (hM r _).trans (le_abs_self _)
-  · intro j x
-    rw [(hFd x).fderiv]
-    simp [Pi.single_apply, mul_comm]
-  · intro j x
-    rw [(hFd x).fderiv]
-    simp only [sum_apply, smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
-      Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
-      ↓reduceIte, abs_mul, Finset.abs_prod]
-    rw [mul_comm]
+  · rw [hder, abs_mul, Finset.abs_prod]
     exact mul_le_mul ((hM' j _).trans (le_abs_self _))
       (Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun r _ => (hM r _).trans (le_abs_self _))
       (Finset.prod_nonneg fun _ _ => abs_nonneg _) (abs_nonneg _)

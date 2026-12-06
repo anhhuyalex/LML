@@ -99,18 +99,17 @@ theorem integrable_max (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
     Finset.sup'_le _ _ fun a _ => (le_abs_self _).trans (hle a)⟩
 
 /-- The log-partition function of a random energy landscape with integrable coordinates is
-integrable for `β > 0`, using the integrable envelope `∑ a, β * |H ω a|`. No separate
-measurability hypothesis is needed. -/
-theorem integrable_log_sum_exp [IsFiniteMeasure μ] (hβ : 0 < β)
+integrable at every inverse temperature `β`, using the integrable envelope `∑ a, |β| * |H ω a|`.
+No separate measurability hypothesis is needed. -/
+theorem integrable_log_sum_exp [IsFiniteMeasure μ]
     (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
-    Integrable (fun ω => Real.log (∑ a, Real.exp (β * H ω a))) μ := by
-  exact integrable_log_sum_exp_of_abs_le (E := fun ω a => β * H ω a)
+    Integrable (fun ω => Real.log (∑ a, Real.exp (β * H ω a))) μ :=
+  integrable_log_sum_exp_of_abs_le (E := fun ω a => β * H ω a)
     (fun a => (hint a).aemeasurable.const_mul β)
-    (integrable_finsetSum _ fun a _ => (hint a).abs.const_mul β)
-    (ae_of_all _ fun ω a => by
-      rw [abs_mul, abs_of_pos hβ]
-      exact Finset.single_le_sum (f := fun a => β * |H ω a|)
-        (fun a _ => mul_nonneg hβ.le (abs_nonneg _)) (Finset.mem_univ a))
+    (integrable_finsetSum _ fun a _ => (hint a).abs.const_mul |β|)
+    (ae_of_all _ fun ω a => (abs_mul _ _).trans_le <|
+      Finset.single_le_sum (f := fun a => |β| * |H ω a|)
+        (fun a _ => mul_nonneg (abs_nonneg _) (abs_nonneg _)) (Finset.mem_univ a))
 
 variable [IsProbabilityMeasure μ]
 
@@ -121,7 +120,7 @@ theorem integral_max_le_inv_mul_integral_log_sum_exp (hβ : 0 < β)
     ∫ ω, (H ω).max ∂μ ≤ β⁻¹ * ∫ ω, Real.log (∑ a, Real.exp (β * H ω a)) ∂μ := by
   rw [← integral_const_mul]
   exact integral_mono (integrable_max hint)
-    ((integrable_log_sum_exp hβ hint).const_mul _)
+    ((integrable_log_sum_exp (β := β) hint).const_mul _)
     fun ω => max_le_inv_mul_log_sum_exp hβ (H ω)
 
 /-- **Smooth approximation, upper bound, in expectation:**
@@ -132,7 +131,7 @@ theorem inv_mul_integral_log_sum_exp_le (hβ : 0 < β)
       β⁻¹ * Real.log (Fintype.card α) + ∫ ω, (H ω).max ∂μ := by
   rw [← integral_const_mul]
   calc _ ≤ ∫ ω, (β⁻¹ * Real.log (Fintype.card α) + (H ω).max) ∂μ :=
-        integral_mono ((integrable_log_sum_exp hβ hint).const_mul _)
+        integral_mono ((integrable_log_sum_exp (β := β) hint).const_mul _)
           ((integrable_const _).add (integrable_max hint))
           fun ω => inv_mul_log_sum_exp_le hβ (H ω)
     _ = _ := by rw [integral_add (integrable_const _) (integrable_max hint)]; simp

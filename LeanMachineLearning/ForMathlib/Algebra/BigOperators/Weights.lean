@@ -76,6 +76,18 @@ theorem sum_mul_const_of_sum_eq_one {R : Type*} [NonAssocSemiring R] {w : α →
     (hw1 : ∑ a, w a = 1) (c : R) : ∑ a, w a * c = c := by
   rw [← Finset.sum_mul, hw1, one_mul]
 
+/-- Averaging a function of one replica over a second, independent replica changes nothing:
+`∑ᵦ u wᵦ c = u c` (in any non-associative semiring). -/
+theorem sum_mul_mul_const {R : Type*} [NonAssocSemiring R] {w : α → R} (hw1 : ∑ a, w a = 1)
+    (u c : R) : ∑ y, u * w y * c = u * c := by
+  rw [← Finset.sum_mul, ← Finset.mul_sum, hw1, mul_one]
+
+/-- Averaging a function of one replica over a second, independent replica changes nothing,
+with the averaged replica first: `∑ₐ wₐ u c = u c` (in any non-associative semiring). -/
+theorem sum_mul_mul_const_left {R : Type*} [NonAssocSemiring R] {w : α → R}
+    (hw1 : ∑ a, w a = 1) (u c : R) : ∑ x, w x * u * c = u * c := by
+  rw [← Finset.sum_mul, ← Finset.sum_mul, hw1, one_mul]
+
 /-- The square of a weighted sum is the double weighted sum of the product (in any commutative
 semiring). -/
 theorem sq_sum_mul_eq {R : Type*} [CommSemiring R] (w f : α → R) :

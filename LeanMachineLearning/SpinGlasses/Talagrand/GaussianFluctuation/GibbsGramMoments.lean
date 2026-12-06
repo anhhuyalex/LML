@@ -45,17 +45,6 @@ attribute [local instance] Fintype.ofFinite
 
 variable {α : Type*} [Finite α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
 
-/-- **Jensen's inequality for even powers under a Gibbs measure.** -/
-theorem pow_integral_count_tilted_le (f h : α → ℝ) (k : ℕ) :
-    (∫ a, h a ∂(Measure.count.tilted f)) ^ (2 * k) ≤
-      ∫ a, h a ^ (2 * k) ∂(Measure.count.tilted f) := by
-  have hconv : ConvexOn ℝ Set.univ (fun x : ℝ => x ^ (2 * k)) :=
-    (Even.convexOn_pow (𝕜 := ℝ) ⟨k, by ring⟩)
-  have := hconv.map_integral_le (μ := Measure.count.tilted f) (f := h)
-    (continuous_pow (2 * k)).continuousOn isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _)
-    Integrable.of_finite Integrable.of_finite
-  simpa [average_eq_integral] using this
-
 /-- Two distinct replicas of `m` have the product Gibbs law. -/
 theorem integral_pi_pair_count_tilted {m : ℕ} {ℓ ℓ' : Fin m} (hℓ : ℓ ≠ ℓ') (f : α → ℝ)
     (H : α → α → ℝ) :
@@ -87,11 +76,14 @@ theorem integral_pi_doubleCentered_pow_le {m : ℕ} (f : α → ℝ) (K : α →
     rw [integral_comp_eval (μ := fun _ : Fin m => μ) (i := l)
       (Measurable.of_discrete (f := fun a => (∫ b, K a b ∂μ) ^ (2 * k))).aestronglyMeasurable]
     exact integral_mono Integrable.of_finite Integrable.of_finite fun a =>
-      pow_integral_count_tilted_le f (K a) k
+      pow_integral_le_integral_pow_of_even (even_two_mul k) Integrable.of_finite
+        Integrable.of_finite
   have hmean : (∫ a, ∫ b, K a b ∂μ ∂μ) ^ (2 * k) ≤ J :=
-    (pow_integral_count_tilted_le f (fun a => ∫ b, K a b ∂μ) k).trans
+    (pow_integral_le_integral_pow_of_even (even_two_mul k) Integrable.of_finite
+      Integrable.of_finite).trans
       (integral_mono Integrable.of_finite Integrable.of_finite fun a =>
-        pow_integral_count_tilted_le f (K a) k)
+        pow_integral_le_integral_pow_of_even (even_two_mul k) Integrable.of_finite
+        Integrable.of_finite)
   let x1 : (Fin m → α) → ℝ := fun σ => if ℓ = ℓ' then 0 else K (σ ℓ) (σ ℓ')
   let x2 : (Fin m → α) → ℝ := fun σ => ∫ b, K (σ ℓ) b ∂μ
   let x3 : (Fin m → α) → ℝ := fun σ => ∫ b, K (σ ℓ') b ∂μ

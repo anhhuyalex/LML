@@ -155,7 +155,8 @@ theorem integral_smart_path_field_sq_le {N : ℕ} (hN : 0 < N) (β q : ℝ)
     (h0 : ∀ σ τ, ∫ ω, F ω.1 σ * G ω.2 τ ∂P = 0) :
     ∫ ω, (Real.cos s * F ω.1 σ + Real.sin s * G ω.2 σ) ^ 2 ∂P ≤ β ^ 2 * N := by
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  have hlin := integral_lincomb_mul_lincomb hXY h0 (Real.cos s) (Real.sin s)
+  have hlin := integral_lincomb_mul_lincomb (fun i => (hXY.eval i).memLp_two)
+      h0 (Real.cos s) (Real.sin s)
     (Real.cos s) (Real.sin s) σ σ
   refine le_of_eq_of_le (by simpa only [sq] using hlin) ?_
   subst hP

@@ -44,9 +44,6 @@ namespace SpinGlasses
 
 local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
-local notation "mills " v:arg =>
-  gaussianPDFReal 0 1 v / Measure.real (gaussianReal 0 1) (Ici v)
-
 /-- Continuity of `(x, ρ) ↦ 𝔼 log ℙ (ξ ≥ τ √(1 + x) / √ρ - √x z)` on `[0, ∞) × (0, ∞)`. -/
 theorem continuousOn_integral_log_gaussianTail_ratio (τ : ℝ) :
     ContinuousOn (fun p : ℝ × ℝ => ∫ z, Real.log ((gaussianReal 0 1).real

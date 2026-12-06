@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTStep
 
 /-!
@@ -71,7 +71,7 @@ theorem sk_cavity_lincomb_first_order_finset (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
         ∂(Measure.pi fun _ : Fin (Fintype.card R) => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
     apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_count_tilted_reindex e (Esk g) f
+    exact integral_pi_comp_equiv (μ := Measure.count.tilted (Esk g)) e f
   have hzero : (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ, f σ
       ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
       ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
@@ -84,7 +84,7 @@ theorem sk_cavity_lincomb_first_order_finset (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
     apply integral_congr_ae (ae_of_all _ fun g => ?_)
     apply integral_congr_ae (ae_of_all _ fun ω => ?_)
-    exact integral_pi_count_tilted_reindex e (E (π / 2) g ω) f
+    exact integral_pi_comp_equiv (μ := Measure.count.tilted (E (π / 2) g ω)) e f
   rw [hfull, hzero]
   exact ht
 

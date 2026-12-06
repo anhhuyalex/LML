@@ -9,7 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Stat
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Limit
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointResidual
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 
 /-!
@@ -216,7 +216,7 @@ lemma exists_skReplica_maximizer_fixedPoint_pos (n : ℕ) (hn : 2 ≤ n) (β h :
             (∫ z : ℝ, cosh (β * z * Real.sqrt 0 + h) ^ n ∂(gaussianReal 0 1))) - 0) := by
         rw [sub_zero]
         exact mul_pos hC_pos hR0_pos
-      rcases exists_gt_of_hasDerivAt_zero_pos hd0 hd0_val with ⟨x, hx_pos, hx_lt⟩
+      rcases exists_gt_of_hasDerivAt_pos hd0 hd0_val with ⟨x, hx_pos, hx_lt⟩
       have hx_le := hF_max x hx_pos.le
       rw [hq0_eq] at hx_le
       have hfalse : False := by linarith

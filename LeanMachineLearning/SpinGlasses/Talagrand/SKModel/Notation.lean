@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Notation for the SK energy, the cavity path and the `n`-replica average
@@ -17,6 +20,17 @@ hypothesis that `ν` is the disorder average of the Gibbs average
 `skReplicaAverage% ν n` expands to exactly that proposition, using the ambient variables
 `N β h`; it is a macro, not a definition, so statements using it are syntactically the
 expanded ones after elaboration.
+
+The other macros spell out the SK energy (`skEnergy%`) and the cavity path of Section 1.6
+(`skCavityBase%`, `skCavityEnergy%`, `skCavityKernel%`, `skReplicaOverlapStat%`).
+
+**`skGibbsEnergy` or `skEnergy%`?**  Use the definition `skGibbsEnergy` when a statement is about
+the SK model at a general size or is reused through rewriting lemmas (`skGibbsEnergy_succ_eq`
+and its relatives).  Use `skEnergy%` inside statements that must match the written-out energy of
+`skReplicaAverage%` syntactically, so that callers can apply them without unfolding a definition.
+
+This file imports only the coupling index set `FinPairs` and the Mathlib notions occurring in
+the expansions, so it sits at the bottom of the Talagrand import graph.
 -/
 
 @[expose] public section
@@ -78,17 +92,16 @@ macro "skCavityKernel%" : term =>
           ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N =>
             (b i.castSucc : ℝ)) - q))
 
-set_option hygiene false in
-/-- `skReplicaOverlapStat% K` is the centred overlap statistic of the pair `(a j, b j)` of
-replicas against the fresh replicas `j`:
+/-- `skReplicaOverlapStat% K N q L S a b` is the centred overlap statistic of the pair
+`(a j, b j)` of replicas against the fresh replicas `j`:
 `fun j ρ => (N+1)⁻¹ ∑_{v : Fin K} X_L X_S - [¬ (L j ∨ S j)] q`, where
 `X_L = ρ(a j) v - ρ(j₁) v` if `L j` and `ρ(j₁) v` otherwise (similarly `X_S` with `b j`,
-`j₂`). It uses the ambient `N q L S a b`; `K` is `N + 1` (all sites) or `N` (the first `N`
-sites). -/
-macro "skReplicaOverlapStat% " k:term:max : term =>
+`j₂`). `K` is `N + 1` (all sites) or `N` (the first `N` sites). -/
+macro "skReplicaOverlapStat% " k:term:max ppSpace N:term:max ppSpace q:term:max ppSpace
+    L:term:max ppSpace S:term:max ppSpace a:term:max ppSpace b:term:max : term =>
   `(fun j ρ =>
-      ((N + 1 : ℝ)⁻¹ * ∑ v : Fin $k,
-        (if L j then (ρ (.inl (a j)) v : ℝ) - (ρ (.inr (.inl j)) v : ℝ)
+      (($N + 1 : ℝ)⁻¹ * ∑ v : Fin $k,
+        (if $L j then (ρ (.inl ($a j)) v : ℝ) - (ρ (.inr (.inl j)) v : ℝ)
           else (ρ (.inr (.inl j)) v : ℝ)) *
-        (if S j then (ρ (.inl (b j)) v : ℝ) - (ρ (.inr (.inr j)) v : ℝ)
-          else (ρ (.inr (.inr j)) v : ℝ))) - (if L j || S j then 0 else q))
+        (if $S j then (ρ (.inl ($b j)) v : ℝ) - (ρ (.inr (.inr j)) v : ℝ)
+          else (ρ (.inr (.inr j)) v : ℝ))) - (if $L j || $S j then 0 else $q))

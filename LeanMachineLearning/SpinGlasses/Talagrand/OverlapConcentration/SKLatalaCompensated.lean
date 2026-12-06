@@ -78,7 +78,8 @@ theorem replica_decoupling_comb_nonneg (f : α → ℝ) (A U : α → α → ℝ
       ∫ τ : Option (Option (Fin 2)) → α, G (fun r => τ (some (some r)))
           ∂(Measure.pi fun _ : Option (Option (Fin 2)) => μ) =
         ∫ σ, G σ ∂(Measure.pi fun _ : Fin 2 => μ) := fun G =>
-    integral_pi_option_option_count_tilted_marginal f G
+    integral_pi_comp_injective μ ((Option.some_injective _).comp (Option.some_injective _)) G
+      (measurable_of_finite _).aestronglyMeasurable
   have h12 : ∫ τ : Option (Option (Fin 2)) → α,
       Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some (some 1)))
         ∂(Measure.pi fun _ : Option (Option (Fin 2)) => μ) =
@@ -99,10 +100,10 @@ theorem replica_decoupling_comb_nonneg (f : α → ℝ) (A U : α → α → ℝ
       (∫ σ, Φ σ ∂(Measure.pi fun _ : Fin 2 => μ)) *
         ∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ) := by
     rw [integral_pi_fin_two μ (fun x y => A x y)]
-    have h1 := integral_pi_option_count_tilted (R := Option (Fin 2)) f
+    have h1 := integral_pi_option (ι := Option (Fin 2)) (Measure.count.tilted f)
       (fun σ' a => Φ (fun r => σ' (some r)) * A (σ' none) a)
     simp only at h1
-    have h2 := integral_pi_option_count_tilted (R := Fin 2) f
+    have h2 := integral_pi_option (ι := Fin 2) (Measure.count.tilted f)
       (fun σ x => ∫ a, Φ σ * A x a ∂μ)
     rw [h1, h2]
     simp_rw [integral_const_mul]

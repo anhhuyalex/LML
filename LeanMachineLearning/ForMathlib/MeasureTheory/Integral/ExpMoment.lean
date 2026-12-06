@@ -40,12 +40,20 @@ theorem Real.pow_le_natCast_pow_mul_exp {x : ℝ} (hx : 0 ≤ x) (k : ℕ) :
   exact h.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.factorial_le_pow k)
     (Real.exp_pos _).le)
 
+/-- `exp (-B) ≤ k! / B ^ k` for `B > 0`. -/
+theorem Real.exp_neg_le_factorial_div_pow {B : ℝ} (hB : 0 < B) (k : ℕ) :
+    Real.exp (-B) ≤ k.factorial / B ^ k := by
+  have h := Real.pow_div_factorial_le_exp B hB.le k
+  rw [div_le_iff₀ (by positivity)] at h
+  rwa [le_div_iff₀ (pow_pos hB k), Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _)]
+
 /-- `exp (-B) ≤ (k / B) ^ k` for `B > 0` (Talagrand, Eq. (3.41)). -/
 theorem Real.exp_neg_le_natCast_div_pow {B : ℝ} (hB : 0 < B) (k : ℕ) :
-    Real.exp (-B) ≤ ((k : ℝ) / B) ^ k := by
-  have h := Real.pow_le_natCast_pow_mul_exp hB.le k
-  rw [div_pow, le_div_iff₀ (pow_pos hB k), Real.exp_neg]
-  rwa [inv_mul_le_iff₀ (Real.exp_pos _), mul_comm]
+    Real.exp (-B) ≤ ((k : ℝ) / B) ^ k :=
+  (Real.exp_neg_le_factorial_div_pow hB k).trans <| by
+    rw [div_pow]
+    gcongr
+    exact_mod_cast Nat.factorial_le_pow k
 
 /-- `exp (-B) ≤ √(k / B) ^ k` for `B > 0`: from `exp (-B) ≤ (k / B) ^ k` when `k / B ≤ 1`, and
 `exp (-B) ≤ 1` otherwise. This puts an exponentially small error in the form
@@ -275,6 +283,22 @@ theorem memLp_two_mul_of_integrable_exp_sq_norm {Γ E : Type*} [MeasurableSpace 
   refine (hexp.const_mul (n.factorial * K ^ n)).mono' (hX.norm.pow _) (ae_of_all _ fun x => ?_)
   rw [Real.norm_of_nonneg (by positivity)]
   exact Real.pow_two_mul_le_factorial_mul_exp_sq_div _ hK n
+
+/-- An exponential moment of `X² / K` controls the even moments of `X`:
+`∫ X ^ (2k) ≤ k! K^k ∫ exp (X² / K)`. -/
+theorem integral_pow_two_mul_le_of_integrable_exp_sq {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) {K : ℝ} (hK : 0 < K)
+    (hexp : Integrable (fun ω => Real.exp (X ω ^ 2 / K)) μ) (k : ℕ) :
+    Integrable (fun ω => X ω ^ (2 * k)) μ ∧
+      ∫ ω, X ω ^ (2 * k) ∂μ ≤ k.factorial * K ^ k * ∫ ω, Real.exp (X ω ^ 2 / K) ∂μ := by
+  have hpt (ω : Ω) := Real.pow_two_mul_le_factorial_mul_exp_sq_div (X ω) hK k
+  have hint : Integrable (fun ω => X ω ^ (2 * k)) μ :=
+    (hexp.const_mul _).mono' (hX.pow _) (ae_of_all _ fun ω => by
+      rw [Real.norm_of_nonneg ((even_two_mul k).pow_nonneg _)]
+      exact hpt ω)
+  refine ⟨hint, ?_⟩
+  rw [← integral_const_mul]
+  exact integral_mono hint (hexp.const_mul _) hpt
 
 /-- An exponential moment of the squared norm controls shifted even moments of the norm. The
 variable may take values in any normed group. -/

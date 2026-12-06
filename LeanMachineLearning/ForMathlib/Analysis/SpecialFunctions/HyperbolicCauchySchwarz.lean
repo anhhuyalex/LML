@@ -14,17 +14,26 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 `ch a₁ ch a₂ ch g + sh a₁ sh a₂ sh g ≤ (ch² a₁ ch|g| + sh² a₁ sh|g|)^{1/2}
 (ch² a₂ ch|g| + sh² a₂ sh|g|)^{1/2}`, with equality only for `a₁ = a₂` (if `g > 0`) or
-`a₁ = -a₂` (if `g < 0`).
+`a₁ = -a₂` (if `g < 0`), together with its weighted-sum form. The statements are elementary
+inequalities about `Real.cosh` and `Real.sinh`, used for the replica maximizers of
+Talagrand's Section 1.13.
+
+## Main declarations
+
+* `Real.cosh_sinh_sum_le_sqrt_mul_sqrt`, `Real.signed_eq_of_hyperbolic_bound_eq`: the inequality
+  and its equality case.
+* `Real.sum_cosh_sinh_sum_le_sqrt_mul_sqrt`, `Real.sum_signed_eq_of_hyperbolic_bound_eq`: the
+  weighted-sum versions.
 -/
 
 @[expose] public section
 
 open Real
 
-namespace SpinGlasses
+namespace Real
 
 /-- The defect of the hyperbolic Cauchy-Schwarz inequality, as a quadratic form. -/
-theorem hyp_cs_defect (a₁ a₂ g : ℝ) :
+private theorem hyp_cs_defect (a₁ a₂ g : ℝ) :
     (cosh a₁ ^ 2 * cosh |g| + sinh a₁ ^ 2 * sinh |g|) *
         (cosh a₂ ^ 2 * cosh |g| + sinh a₂ ^ 2 * sinh |g|) -
       (cosh a₁ * cosh a₂ * cosh g + sinh a₁ * sinh a₂ * sinh g) ^ 2 =
@@ -34,7 +43,8 @@ theorem hyp_cs_defect (a₁ a₂ g : ℝ) :
   have h : sinh g ^ 2 = |sinh g| ^ 2 := (sq_abs _).symm
   linear_combination (sinh a₁ ^ 2 * sinh a₂ ^ 2) * (-h)
 
-theorem hyp_cs_defect_nonneg (a₁ a₂ g : ℝ) :
+/-- The quadratic form in the defect is nonnegative. -/
+private theorem hyp_cs_defect_nonneg (a₁ a₂ g : ℝ) :
     0 ≤ |sinh g| * ((cosh a₁ * sinh a₂) ^ 2 + (sinh a₁ * cosh a₂) ^ 2) -
       2 * sinh g * (cosh a₁ * sinh a₂) * (sinh a₁ * cosh a₂) := by
   set x := cosh a₁ * sinh a₂
@@ -116,7 +126,7 @@ theorem signed_eq_of_hyperbolic_bound_eq (a₁ a₂ g : ℝ)
       linarith
     exact eq_neg_of_add_eq_zero_left (Real.sinh_eq_zero.1 this)
 
-theorem sqrt_mul_sqrt_mul_eq' {w : ℝ} (hw : 0 ≤ w) (b₁ b₂ : ℝ) :
+private theorem sqrt_mul_sqrt_mul_eq' {w : ℝ} (hw : 0 ≤ w) (b₁ b₂ : ℝ) :
     √(w * b₁) * √(w * b₂) = w * (√b₁ * √b₂) := by
   rw [Real.sqrt_mul hw, Real.sqrt_mul hw]
   calc √w * √b₁ * (√w * √b₂) = (√w * √w) * (√b₁ * √b₂) := by ring
@@ -180,4 +190,4 @@ theorem sum_signed_eq_of_hyperbolic_bound_eq {S : Type*} [Fintype S] (w : S → 
   exact ⟨fun hγ s => (signed_eq_of_hyperbolic_bound_eq _ _ _ (hpt s)).1 hγ,
     fun hγ s => (signed_eq_of_hyperbolic_bound_eq _ _ _ (hpt s)).2 hγ⟩
 
-end SpinGlasses
+end Real

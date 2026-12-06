@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
 
@@ -79,14 +79,6 @@ theorem abs_overlap_le_one {N : ℕ} (σ : Fin 2 → Fin (N + 1) → ℤˣ) :
       (fun i : Fin (N + 1) => (σ 1 i : ℝ)) (fun i => abs_units_cast_le_one (σ 0 i))
       (fun i => abs_units_cast_le_one (σ 1 i))
 
-/-- The centered overlap of two replicas of an `N + 1`-spin system is at most `2` in absolute
-value when `|q| ≤ 1`. -/
-theorem abs_overlap_sub_le_two {N : ℕ} {q : ℝ} (hq : |q| ≤ 1)
-    (σ : Fin 2 → Fin (N + 1) → ℤˣ) :
-    |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-      fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ≤ 2 :=
-  (abs_sub _ _).trans (by linarith [abs_overlap_le_one σ])
-
 /-- **Eq. (1.271) for the SK model.**  On the `N + 1`-spin system with two replicas, if
 `δ ν((R₁₂ - q)²) ≤ ν(|R₁₂ - q|³)` (the first inequality of (1.269)) and `|q| ≤ 1`, then
 `ν(1{|R₁₂ - q| ≥ δ/2}) ≥ (δ/16) ν((R₁₂ - q)²)`. -/
@@ -104,7 +96,8 @@ theorem sk_indicator_lower_bound_of_cubic (N : ℕ) (β h q δ : ℝ) (hq : |q| 
   refine indicator_lower_bound_of_cubic ν (sk_replica_avg_add N 2 β h ν hν)
     (sk_replica_avg_smul N 2 β h ν hν) (fun f g hfg => sk_replica_avg_mono N 2 β h ν hν f g hfg)
     (fun σ => (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-      fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) (fun σ => abs_overlap_sub_le_two hq σ) hδ hcubic
+      fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)
+    (fun σ => abs_sk_overlap_sub_le_two N q hq (σ 0) (σ 1)) hδ hcubic
 
 /-- **Proposition 1.9.2 from Lemma 1.9.4.**  Let `S₂ M = ν((R-q)²)`, `S₃ M = ν(|R-q|³)` and `T M`
 be the rectangular second moment on the `M`-spin system.  Suppose

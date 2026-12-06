@@ -52,18 +52,6 @@ namespace SpinGlasses
 
 variable {κ Ω : Type*} [Fintype κ] [DecidableEq κ] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- The derivative of a differentiable `F` in a direction `w` is the sum of the partial
-derivatives weighted by the coordinates of `w`. -/
-theorem fderiv_apply_eq_sum_mul {F : (κ → ℝ) → ℝ} (y w : κ → ℝ) :
-    fderiv ℝ F y w = ∑ l, w l * fderiv ℝ F y (Pi.single l 1) := by
-  have h := ((fderiv ℝ F y : (κ → ℝ) →L[ℝ] ℝ) : (κ → ℝ) →ₗ[ℝ] ℝ).pi_apply_eq_sum_univ w
-  simp only [ContinuousLinearMap.coe_coe, smul_eq_mul] at h
-  rw [h]
-  refine Finset.sum_congr rfl fun l _ => ?_
-  congr 2
-  ext m
-  simp [Pi.single_apply, eq_comm]
-
 variable {X Y : κ → Ω → ℝ}
 
 omit [DecidableEq κ] in
@@ -151,7 +139,8 @@ theorem hasDerivAt_integral_comp_trig
         hasDerivAt_pi.2 fun l => ((Real.hasDerivAt_cos s).mul_const _).add
           ((Real.hasDerivAt_sin s).mul_const _)
       refine ((hFd _).hasFDerivAt.comp_hasDerivAt s hpath).congr_deriv ?_
-      rw [fderiv_apply_eq_sum_mul])
+      rw [apply_eq_sum_smul_apply_pi_single (fderiv ℝ F _)]
+      simp only [smul_eq_mul])
     (C := ∑ l, D l) (c := |c₁| + 1) (fun s v => by
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
       rw [Finset.sum_mul]
@@ -182,7 +171,8 @@ theorem hasDerivAt_integral_comp_trig
       (fun k y => hF2 k l y)
     rw [h, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [integral_lincomb_mul_lincomb hXY h0 (-Real.sin t) (Real.cos t) (Real.cos t)
+    rw [integral_lincomb_mul_lincomb (fun i => (hXY.eval i).memLp_two)
+        h0 (-Real.sin t) (Real.cos t) (Real.cos t)
       (Real.sin t) l k]
     ring
   have hint : ∀ l, Integrable (fun ω => (-Real.sin t * X l ω + Real.cos t * Y l ω) *
@@ -469,49 +459,6 @@ section LogSumExp
 
 variable {α : Type*} [Fintype α] (h : α → ℝ)
 
-/-- A partition function is positive. -/
-lemma sum_exp_add_pos [Nonempty α] (y : α → ℝ) : 0 < ∑ a, Real.exp (y a + h a) :=
-  Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-
-lemma hasFDerivAt_sum_exp_add (y : α → ℝ) :
-    HasFDerivAt (fun y : α → ℝ => ∑ a, Real.exp (y a + h a))
-      (∑ a, Real.exp (y a + h a) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α => ℝ) a) y :=
-  HasFDerivAt.fun_sum fun a _ => ((hasFDerivAt_apply a y).add_const (h a)).exp
-
-variable [DecidableEq α] [Nonempty α]
-
-/-- **The partial derivatives of the free energy are the Gibbs weights:**
-`∂_l log ∑ₐ exp (y a + h a) = exp (y l + h l) / ∑ₐ exp (y a + h a)`. -/
-lemma fderiv_log_sum_exp_single (y : α → ℝ) (l : α) :
-    fderiv ℝ (fun y : α → ℝ => Real.log (∑ a, Real.exp (y a + h a))) y (Pi.single l 1) =
-      Real.exp (y l + h l) / ∑ a, Real.exp (y a + h a) := by
-  rw [((hasFDerivAt_sum_exp_add h y).log (sum_exp_add_pos h y).ne').fderiv]
-  simp [Pi.single_apply, div_eq_inv_mul]
-
-/-- **The Hessian of the free energy is `diag w - w wᵀ`:** with the Gibbs weights
-`w_l = exp (y l + h l) / ∑ₐ exp (y a + h a)`,
-`∂_k ∂_l log ∑ₐ exp (y a + h a) = w_l (1[l = k] - w_k)`. -/
-lemma fderiv_fderiv_log_sum_exp_single (y : α → ℝ) (l k : α) :
-    fderiv ℝ (fun y : α → ℝ =>
-      fderiv ℝ (fun y : α → ℝ => Real.log (∑ a, Real.exp (y a + h a))) y (Pi.single l 1)) y
-      (Pi.single k 1) =
-    Real.exp (y l + h l) / (∑ a, Real.exp (y a + h a)) *
-      ((if l = k then 1 else 0) - Real.exp (y k + h k) / ∑ a, Real.exp (y a + h a)) := by
-  have hZ := (sum_exp_add_pos h y).ne'
-  have hfun : (fun y : α → ℝ =>
-      fderiv ℝ (fun y : α → ℝ => Real.log (∑ a, Real.exp (y a + h a))) y (Pi.single l 1)) =
-      fun y => Real.exp (y l + h l) * (∑ a, Real.exp (y a + h a))⁻¹ := by
-    ext y
-    rw [fderiv_log_sum_exp_single, div_eq_mul_inv]
-  have hinv : HasFDerivAt (fun y : α → ℝ => (∑ a, Real.exp (y a + h a))⁻¹) _ y :=
-    (hasDerivAt_inv hZ).comp_hasFDerivAt y (hasFDerivAt_sum_exp_add h y)
-  have hexp : HasFDerivAt (fun y : α → ℝ => Real.exp (y l + h l))
-      (Real.exp (y l + h l) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α => ℝ) l) y :=
-    ((hasFDerivAt_apply l y).add_const (h l)).exp
-  rw [hfun, (hexp.fun_mul hinv).fderiv]
-  simp [Pi.single_apply]
-  split_ifs <;> field_simp <;> ring
-
 /-- A `0/1` indicator minus a weight in `[0, 1]` has absolute value at most `1`. -/
 theorem abs_ite_one_sub_le_one {p : Prop} [Decidable p] {w : ℝ} (hw : w ∈ Set.Icc (0 : ℝ) 1) :
     |(if p then (1 : ℝ) else 0) - w| ≤ 1 := by
@@ -657,7 +604,7 @@ theorem integral_log_sum_exp_add_le_of_covariance_le {α β Ω Ω₁ Ω₂ : Typ
     hfst fun ω => X p ω * X q ω
   have hYY : ∀ p q, ∫ ω, Y' p ω * Y' q ω ∂μ =
       ∫ ω, Y₁ p.1 ω * Y₁ q.1 ω ∂P₁ + ∫ ω, Y₂ p.2 ω * Y₂ q.2 ω ∂P₂ := fun p q => by
-    have := integral_lincomb_mul_lincomb hY12 h012 1 1 1 1 p q
+    have := integral_lincomb_mul_lincomb (fun i => (hY12.eval i).memLp_two) h012 1 1 1 1 p q
     simp only [one_mul] at this
     rw [this, hsnd1 fun ω => Y₁ p.1 ω * Y₁ q.1 ω, hsnd2 fun ω => Y₂ p.2 ω * Y₂ q.2 ω]
   have key := integral_log_sum_exp_le_of_covariance_le hXY hX'0 hY'0 h0XY
@@ -669,9 +616,9 @@ theorem integral_log_sum_exp_add_le_of_covariance_le {α β Ω Ω₁ Ω₂ : Typ
   have hZ₂ : ∀ ω, 0 < ∑ b, Real.exp (Y₂ b ω) := fun ω =>
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
   have hint₁ : Integrable (fun ω => Real.log (∑ a, Real.exp (Y₁ a ω))) P₁ := by
-    simpa only [one_mul] using integrable_log_sum_exp one_pos fun a => (hY₁.eval a).integrable
+    simpa only [one_mul] using integrable_log_sum_exp (β := 1) fun a => (hY₁.eval a).integrable
   have hint₂ : Integrable (fun ω => Real.log (∑ b, Real.exp (Y₂ b ω))) P₂ := by
-    simpa only [one_mul] using integrable_log_sum_exp one_pos fun b => (hY₂.eval b).integrable
+    simpa only [one_mul] using integrable_log_sum_exp (β := 1) fun b => (hY₂.eval b).integrable
   calc ∫ ω, Real.log (∑ a, Real.exp (Y₁ a ω)) ∂P₁ + ∫ ω, Real.log (∑ b, Real.exp (Y₂ b ω)) ∂P₂
       = ∫ ω, (Real.log (∑ a, Real.exp (Y₁ a ω.2.1)) +
           Real.log (∑ b, Real.exp (Y₂ b ω.2.2))) ∂μ := by

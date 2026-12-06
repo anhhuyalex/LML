@@ -151,8 +151,8 @@ theorem hasDerivAt_integral_comp_trig_param
             Real.cos s * v (Sum.inr l)) := by
         ext <;> simp
       rw [hsplit, map_add, ← hsec]
-      rw [fderiv_apply_eq_sum_mul (F := fun y => F (τ s, y))]
-      simp only [hsec]
+      rw [apply_eq_sum_smul_apply_pi_single (fderiv ℝ (fun y => F (τ s, y)) _)]
+      simp only [hsec, smul_eq_mul]
       ring)
     (C := (∑ l, D l) + Cτ) (c := |c₁| + 1 + |cτ|) (fun s v => by
       have hS : (0 : ℝ) ≤ ∑ p, |v p| := Finset.sum_nonneg fun _ _ => abs_nonneg _
@@ -201,7 +201,8 @@ theorem hasDerivAt_integral_comp_trig_param
     simp_rw [e]
     rw [h, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [integral_lincomb_mul_lincomb hXY h0 (-Real.sin t) (Real.cos t) (Real.cos t)
+    rw [integral_lincomb_mul_lincomb (fun i => (hXY.eval i).memLp_two)
+        h0 (-Real.sin t) (Real.cos t) (Real.cos t)
       (Real.sin t) l k]
     ring
   have hpt : Continuous fun v : κ ⊕ κ → ℝ => ((τ t, fun m => Real.cos t * v (Sum.inl m) +

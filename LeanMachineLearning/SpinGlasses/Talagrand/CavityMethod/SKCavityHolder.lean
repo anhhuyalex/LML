@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityReplicaPairs
@@ -16,7 +16,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKC
 At the coupled endpoint, the average of `|f(σ¹,…,σⁿ)| · |R_{ab} - q|` over `n + 2` replicas is
 bounded by `ν(|f|^p)^{1/p} ν(|R_{1,2} - q|^r)^{1/r}` for conjugate exponents `p, r`. The proof is
 Hölder's inequality for the iterated average, and marginalization of the replicas that do not
-occur: the replicas of `f` (`integral_pi_option_count_tilted_marginal`) and the two replicas of
+occur: the replicas of `f` (`integral_pi_comp_injective`) and the two replicas of
 the overlap (`integral_pi_count_tilted_pair`).
 -/
 
@@ -83,7 +83,8 @@ theorem sk_nested_holder_pair (N n : ℕ) (β h : ℝ) (f : (Fin n → Fin (N + 
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g)) =
       ∫ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ| ^ p
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g)) :=
-    integral_pi_option_option_count_tilted_marginal (E g) fun σ => |f σ| ^ p
+    integral_pi_comp_injective _ ((Option.some_injective _).comp (Option.some_injective _))
+      (fun σ => |f σ| ^ p) (measurable_of_finite _).aestronglyMeasurable
   have e2 (g : FinPairs (N + 1) → ℝ) :
       ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ, dev (τ a) (τ b) ^ r
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g)) =
@@ -151,7 +152,8 @@ theorem sk_replica_holder_dev_dev (N n : ℕ) (β h q : ℝ) {R : Type*} [Fintyp
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) =
       ∫ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ| ^ p
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g)) :=
-    integral_pi_count_tilted_comp_injective hρ (E g) fun σ => |f σ| ^ p
+    integral_pi_comp_injective _ hρ (fun σ => |f σ| ^ p)
+      (measurable_of_finite _).aestronglyMeasurable
   have e2 (g : FinPairs (N + 1) → ℝ) (x y : R) (hxy : x ≠ y) :
       ∫ τ : R → Fin (N + 1) → ℤˣ, dev (τ x) (τ y) ^ (2 * r)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) =

@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityContraction
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCorrelationDecay
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 
 /-!
 # Contraction of the overlap variance (Talagrand's Proposition 1.6.6)
@@ -24,124 +25,6 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
-
-/-- **Site symmetry of an `R`-replica SK average.** Relabelling the sites of all replicas by a
-permutation does not change the disorder average of an observable of the replicas. -/
-theorem sk_replica_site_perm (N : ℕ) (β h : ℝ) {R : Type*} [Fintype R]
-    (pm : Equiv.Perm (Fin (N + 1))) (Θ : (R → Fin (N + 1) → ℤˣ) → ℝ) :
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
-    ∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, Θ (fun r i => σ r (pm i))
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) =
-    ∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, Θ σ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  classical
-  intro Esk
-  obtain ⟨hw0, hw1, hwm, hsym⟩ := sk_gibbsWeight_siteSymmetric β h Esk (fun g a => by simp [Esk])
-  obtain ⟨φ, hφ, hφw⟩ := hsym pm.symm
-  let e : (Fin (N + 1) → ℤˣ) ≃ (Fin (N + 1) → ℤˣ) := Equiv.arrowCongr pm (Equiv.refl ℤˣ)
-  let w : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := fun g σ =>
-    Real.exp (Esk g σ) / ∑ b, Real.exp (Esk g b)
-  have key := integral_comp_weights_equiv
-    (P := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) (w := w) hwm e hφ
-    (fun g a => by simpa [e] using hφw g a)
-    (Ψ := fun v => ∑ τ : R → Fin (N + 1) → ℤˣ, (∏ r, v (τ r)) * Θ τ) (by fun_prop)
-  have hre : ∀ g, ∑ τ : R → Fin (N + 1) → ℤˣ, (∏ r, w g (e (τ r))) * Θ τ =
-      ∑ τ : R → Fin (N + 1) → ℤˣ, (∏ r, w g (τ r)) * Θ (fun r i => τ r (pm i)) := fun g => by
-    rw [← (Equiv.piCongrRight fun _ : R => e).sum_comp fun τ : R → Fin (N + 1) → ℤˣ =>
-      (∏ r, w g (τ r)) * Θ (fun r i => τ r (pm i))]
-    refine Finset.sum_congr rfl fun τ _ => ?_
-    have : (fun r i => (e (τ r)) (pm i)) = τ := funext fun r => funext fun i => by simp [e]
-    simp only [Equiv.piCongrRight_apply, Pi.map_apply, this]
-  have hL : ∀ g, ∫ σ : R → Fin (N + 1) → ℤˣ, Θ (fun r i => σ r (pm i))
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g)) =
-      ∑ τ : R → Fin (N + 1) → ℤˣ, (∏ r, w g (τ r)) * Θ (fun r i => τ r (pm i)) := fun g =>
-    integral_pi_count_tilted (Esk g) _
-  have hR : ∀ g, ∫ σ : R → Fin (N + 1) → ℤˣ, Θ σ
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g)) =
-      ∑ τ : R → Fin (N + 1) → ℤˣ, (∏ r, w g (τ r)) * Θ τ := fun g =>
-    integral_pi_count_tilted (Esk g) _
-  simp only [hL, hR]
-  simp only [hre] at key
-  exact key
-
-/-- The `n`-replica SK average of an observable is an integrable function of the disorder. -/
-theorem integrable_integral_sk_replica (N n : ℕ) (β h : ℝ)
-    (Φ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    Integrable (fun g : FinPairs (N + 1) → ℝ => ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))))
-      (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-  integrable_integral_pi_count_tilted_det
-    (g := fun (a : Fin (N + 1) → ℤˣ) (g : FinPairs (N + 1) → ℝ) =>
-      (Real.sqrt (N + 1))⁻¹ * β *
-        (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-      h * ∑ i : Fin (N + 1), (a i : ℝ))
-    (fun a => (by fun_prop : Measurable fun g : FinPairs (N + 1) → ℝ =>
-      (Real.sqrt (N + 1))⁻¹ * β *
-        (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-      h * ∑ i : Fin (N + 1), (a i : ℝ)).aemeasurable) Φ
-
-/-- **Monotonicity of the `n`-replica SK average.** -/
-theorem integral_integral_sk_replica_mono (N n : ℕ) (β h : ℝ)
-    {Φ Ψ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ} (hΦΨ : ∀ σ, Φ σ ≤ Ψ σ) :
-    ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ)))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
-    ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Ψ σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ)))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-  integral_mono (integrable_integral_sk_replica N n β h Φ)
-    (integrable_integral_sk_replica N n β h Ψ)
-    fun _ => integral_mono Integrable.of_finite Integrable.of_finite hΦΨ
-
-/-- **Affine behaviour of the `n`-replica SK average.** -/
-theorem integral_integral_sk_replica_affine (N n : ℕ) (β h a b : ℝ)
-    (Φ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, (a * Φ σ + b)
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ)))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) =
-    a * ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ)))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) + b := by
-  have hin (g : FinPairs (N + 1) → ℝ) : ∫ σ : Fin n → Fin (N + 1) → ℤˣ, (a * Φ σ + b)
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))) =
-      a * ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))) + b := by
-    rw [integral_add Integrable.of_finite Integrable.of_finite, integral_const_mul]
-    simp
-  simp only [hin]
-  rw [integral_add ((integrable_integral_sk_replica N n β h Φ).const_mul a) (integrable_const b),
-    integral_const_mul]
-  simp
 
 /-- **Talagrand's Eq. (1.157), for an arbitrary function of the overlap.** By symmetry between
 sites, `ν((R - q) φ(R - q)) = ν((ε₁ε₂ - q) φ(R - q))` for the last site. -/

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Expect
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -32,15 +33,10 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 /-- The Walsh character `∏ k ∈ S, u k` of a sign vector. -/
 def walsh (S : Finset κ) (u : κ → ℤˣ) : ℝ := ∏ k ∈ S, ((u k : ℤ) : ℝ)
 
-/-- The square of a sign is one, in any ring. -/
-theorem cast_units_mul_self {R : Type*} [Ring R] (x : ℤˣ) :
-    ((x : ℤ) : R) * ((x : ℤ) : R) = 1 := by
-  rcases Int.units_eq_one_or x with h | h <;> simp [h]
-
 omit [Fintype κ] [DecidableEq κ] in
 theorem walsh_mul_self (S : Finset κ) (u : κ → ℤˣ) : walsh S u * walsh S u = 1 := by
   rw [walsh, ← prod_mul_distrib]
-  exact prod_eq_one fun k _ => cast_units_mul_self _
+  exact prod_eq_one fun k _ => Int.cast_units_mul_self _
 
 omit [Fintype κ] in
 /-- Flipping the sign of coordinate `a` multiplies `walsh S` by `-1` if `a ∈ S`. -/
@@ -141,7 +137,7 @@ theorem sqrt_expect_pow_four_sum_walsh_le (T : Finset κ) (c : Finset κ → ℝ
     have hexp : ∀ u, (p u + ((u a : ℤ) : ℝ) * q u) ^ 4 =
         p u ^ 4 + 6 * (p u ^ 2 * q u ^ 2) + q u ^ 4 +
           ((u a : ℤ) : ℝ) * (4 * p u ^ 3 * q u + 4 * p u * q u ^ 3) := fun u => by
-      have he : ((u a : ℤ) : ℝ) ^ 2 = 1 := by rw [sq]; exact cast_units_mul_self _
+      have he : ((u a : ℤ) : ℝ) ^ 2 = 1 := by rw [sq]; exact Int.cast_units_mul_self _
       linear_combination (6 * p u ^ 2 * q u ^ 2 + 4 * p u * q u ^ 3 * ((u a : ℤ) : ℝ) +
         q u ^ 4 * (((u a : ℤ) : ℝ) ^ 2 + 1)) * he
     have hodd : univ.expect (fun u : κ → ℤˣ => ((u a : ℤ) : ℝ) *

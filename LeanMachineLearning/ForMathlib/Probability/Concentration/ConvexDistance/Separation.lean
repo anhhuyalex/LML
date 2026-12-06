@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
-public import LeanMachineLearning.SpinGlasses.Talagrand.ProductConcentration.ConvexDistanceReindex
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Reindex
 
 /-!
 # Separation of sets in a product from Talagrand's convex distance
@@ -15,9 +15,9 @@ Talagrand, *A new look at independence*, proof of Theorem 6.8. Suppose that each
 a real value `v j a` for each `a : Ω`, with oscillation at most `D`. For `x : J → Ω` write
 `valVec v x ∈ ℝ^J` for the vector of values.
 
-* `SpinGlasses.infDist_valVec_le`: the Euclidean distance from `valVec v x` to the convex hull of
+* `ConvexDistance.infDist_valVec_le`: the Euclidean distance from `valVec v x` to the convex hull of
   `valVec v '' A` is at most `D * d (A, x)`, where `d` is the convex distance.
-* `SpinGlasses.prodMass_mul_prodMass_le`: if `B` stays at Euclidean distance at least `s` from the
+* `ConvexDistance.prodMass_mul_prodMass_le`: if `B` stays at Euclidean distance at least `s` from the
   convex hull of the values of `A`, then `P (A) * P (B) ≤ exp (-s² / (4 D²))`.
 -/
 
@@ -25,7 +25,7 @@ a real value `v j a` for each `a : Ω`, with oscillation at most `D`. For `x : J
 
 open Finset Metric
 
-namespace SpinGlasses
+namespace ConvexDistance
 
 variable {J Ω : Type*} [Fintype J] [DecidableEq Ω]
 
@@ -162,4 +162,4 @@ theorem prodMass_mul_prodMass_le (p : J → Ω → ℝ) (hp0 : ∀ j ω, 0 ≤ p
 
 end Separation
 
-end SpinGlasses
+end ConvexDistance

@@ -69,41 +69,6 @@ theorem integral_sk_pair_field_mul {N : ℕ} (β : ℝ)
     (Nat.cast_nonneg N) a b
   simpa only [a, b, dotProduct, mul_assoc] using hmain
 
-/-- The off-diagonal part of a quadratic sum is half the difference between the square of
-the full sum and the sum of squares.  This purely finite identity is reusable independently
-of the SK model. -/
-theorem sum_finPairs_mul_eq_sub_sum_sq_div_two (N : ℕ) (x : Fin N → ℝ) :
-    ∑ p : FinPairs N, x p.val.1 * x p.val.2 =
-      ((∑ i, x i) ^ 2 - ∑ i, x i ^ 2) / 2 := by
-  have hquadratic := QuadraticMap.map_sum (QuadraticMap.sq (R := ℝ))
-    (Finset.univ : Finset (Fin N)) x
-  rw [Finset.sum_sym2_filter_not_isDiag, filter_offDiag_lt] at hquadratic
-  have hpolar (p : Fin N × Fin N) :
-      QuadraticMap.polarSym2 (QuadraticMap.sq (R := ℝ))
-          (Sym2.map x (Sym2.mk p.1 p.2)) = 2 * x p.1 * x p.2 := by
-    simp only [Sym2.map_mk, QuadraticMap.polarSym2_sym2Mk]
-    change (x p.1 + x p.2) * (x p.1 + x p.2) -
-      x p.1 * x p.1 - x p.2 * x p.2 = _
-    ring
-  simp_rw [hpolar] at hquadratic
-  have hsubtype : ∑ p : FinPairs N, x p.val.1 * x p.val.2 =
-      ∑ p : Fin N × Fin N with p.1 < p.2, x p.1 * x p.2 :=
-    (sum_filter_lt_eq_sum_subtype fun p : Fin N × Fin N => x p.1 * x p.2).symm
-  rw [hsubtype]
-  have hquadratic' :
-      (∑ i, x i) ^ 2 = ∑ i, x i ^ 2 +
-        ∑ p : Fin N × Fin N with p.1 < p.2,
-          2 * x p.1 * x p.2 := by
-    simpa [QuadraticMap.sq, pow_two] using hquadratic
-  have hdouble :
-      ∑ p : Fin N × Fin N with p.1 < p.2,
-        2 * x p.1 * x p.2 =
-        2 * ∑ p : Fin N × Fin N with p.1 < p.2,
-          x p.1 * x p.2 := by
-    simp_rw [mul_assoc, ← Finset.mul_sum]
-  rw [hdouble] at hquadratic'
-  linarith [hquadratic']
-
 /-- For Ising configurations, the pair coefficient sum is the square of their overlap minus
 the diagonal.  This is the finite combinatorial ingredient in the SK covariance formula. -/
 theorem sum_sk_pair_coefficient_eq_overlap (N : ℕ) (σ τ : Fin N → ℤˣ) :
@@ -266,14 +231,14 @@ remainder along the trigonometric path yields the usual replica-symmetric endpoi
 theorem le_endpoint_of_trig_square_deriv (φ A : ℝ → ℝ) (β q : ℝ)
     (hderiv : ∀ s, HasDerivAt φ
       (β ^ 2 / 2 * Real.sin s * Real.cos s * (A s - (1 - q) ^ 2)) s)
-    (hA : ∀ s, 0 ≤ A s) :
+    (hA : ∀ s ∈ Set.Icc 0 (Real.pi / 2), 0 ≤ A s) :
     φ 0 ≤ φ (Real.pi / 2) + β ^ 2 / 4 * (1 - q) ^ 2 := by
   have h := Real.neg_half_le_sub_of_le_deriv hderiv (K := β ^ 2 / 2 * (1 - q) ^ 2) fun s hs => by
     have hsin : 0 ≤ Real.sin s := Real.sin_nonneg_of_nonneg_of_le_pi hs.1
       (hs.2.trans (by linarith [Real.pi_pos]))
     have hcos : 0 ≤ Real.cos s := Real.cos_nonneg_of_mem_Icc
       ⟨by linarith [hs.1, Real.pi_pos], hs.2⟩
-    have := hA s
+    have := hA s hs
     have h1 : 0 ≤ β ^ 2 / 2 * Real.sin s * Real.cos s * A s := by positivity
     nlinarith
   linarith

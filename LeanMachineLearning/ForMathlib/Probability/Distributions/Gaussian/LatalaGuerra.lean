@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPoint
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
 # The Latała–Guerra lemma (Talagrand, Appendix A.14, Proposition A.14.1)
@@ -27,11 +29,11 @@ integral uses `0 ≤ φ' ≤ φ'(0)`, derived from concavity.
 
 ## Main declarations
 
-* `SpinGlasses.integral_odd_comp_affine_nonneg`: the Gaussian symmetrization with `sinh`.
-* `SpinGlasses.integral_mul_deriv_mul_id_lt`: the key inequality
+* `LatalaGuerra.integral_odd_comp_affine_nonneg`: the Gaussian symmetrization with `sinh`.
+* `LatalaGuerra.integral_mul_deriv_mul_id_lt`: the key inequality
   `w 𝔼[φ(Y) φ'(Y) z] < 𝔼 φ(Y)²` for `Y = w z + h`, `w ≠ 0`.
-* `SpinGlasses.strictAntiOn_integral_sq_comp_sqrt_div`: strict decrease of `Ψ`.
-* `SpinGlasses.tendsto_integral_sq_comp_sqrt_div_atTop`: `Ψ(x) → 0`.
+* `LatalaGuerra.strictAntiOn_integral_sq_comp_sqrt_div`: strict decrease of `Ψ`.
+* `LatalaGuerra.tendsto_integral_sq_comp_sqrt_div_atTop`: `Ψ(x) → 0`.
 
 ## References
 
@@ -42,7 +44,7 @@ integral uses `0 ≤ φ' ≤ φ'(0)`, derived from concavity.
 
 open MeasureTheory ProbabilityTheory Set Filter
 
-namespace SpinGlasses
+namespace LatalaGuerra
 
 /-- `c · sinh (c x)` has the sign of `x`. -/
 theorem mul_sinh_mul_nonneg {c x : ℝ} (hx : 0 ≤ x) : 0 ≤ c * Real.sinh (c * x) := by
@@ -132,12 +134,12 @@ section Deterministic
 variable {φ φ₂ : ℝ → ℝ}
 
 /-- The derivative of an odd function is even. -/
-theorem deriv_neg_eq_of_odd (hodd : ∀ y, φ (-y) = -φ y) (y : ℝ) :
-    deriv φ (-y) = deriv φ y := by
-  have h : deriv φ y = deriv (fun x => -φ (-x)) y := by
+theorem deriv_neg_eq_of_odd {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F}
+    (hodd : ∀ y, f (-y) = -f y) (y : ℝ) : deriv f (-y) = deriv f y := by
+  have h : deriv f y = deriv (fun x => -f (-x)) y := by
     congr 1; funext x; rw [hodd, neg_neg]
   rw [h]
-  change deriv φ (-y) = deriv (-(fun x => φ (-x))) y
+  change deriv f (-y) = deriv (-(fun x => f (-x))) y
   rw [deriv.neg, deriv_comp_neg, neg_neg]
 
 /-- Concavity on `[0, ∞)`: `φ'` is strictly decreasing there when `φ'' < 0` on `(0, ∞)`. -/
@@ -442,4 +444,4 @@ theorem tendsto_integral_sq_comp_sqrt_div_atTop (hB : ∀ y, |φ y| ≤ B) (s h 
 
 end Gaussian
 
-end SpinGlasses
+end LatalaGuerra

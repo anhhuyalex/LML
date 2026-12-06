@@ -24,19 +24,6 @@ open scoped BigOperators
 
 namespace SpinGlasses
 
-/-- A symmetric double sum is the diagonal plus twice the sum over pairs `ℓ < ℓ'`. -/
-theorem sum_fin_symm_eq_diag_add_two_sum_finPairs (n : ℕ) (f : Fin n → Fin n → ℝ)
-    (hf : ∀ l l', f l l' = f l' l) :
-    ∑ l, ∑ l', f l l' = ∑ l, f l l + 2 * ∑ p : FinPairs n, f p.val.1 p.val.2 := by
-  have h1 : ∑ l, ∑ l', f l l' = ∑ l, ∑ l', ((if l = l' then f l l' else 0) +
-      (if l = l' then 0 else f l l')) :=
-    Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun l' _ => by
-      by_cases h : l = l' <;> simp [h]
-  rw [h1]
-  simp only [Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  rw [sum_sum_offDiag_eq_two_sum_lt f hf,
-    ← sum_filter_lt_eq_sum_subtype fun p : Fin n × Fin n => f p.1 p.2]
-
 /-- **Eq. (1.397).** For `n` replicas of `N` spins `s l i` with `s l i ^ 2 = 1`,
 `∑_{i<j} (∑_ℓ s_ℓi s_ℓj)² = (n N² - n² N) / 2 + ∑_{ℓ<ℓ'} (∑_i s_ℓi s_ℓ'i)²`. -/
 theorem sum_finPairs_sq_replicas (n N : ℕ) (s : Fin n → Fin N → ℝ) (hs : ∀ l i, s l i ^ 2 = 1) :

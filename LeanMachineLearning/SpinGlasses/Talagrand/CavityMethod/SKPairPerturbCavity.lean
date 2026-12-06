@@ -168,7 +168,7 @@ theorem integral_sk_pair_perturb_cavity_le (N : ℕ) (hN : 0 < N) (β h q : ℝ)
       (Θ := fun _ a b => fN (fun i => a i.castSucc) (fun i => b i.castSucc))
       (fun _ _ => measurable_const)
   have hfN0 : ∀ a b, 0 ≤ fN a b := fun a b => abs_nonneg _
-  have hfN2 : ∀ a b, fN a b ≤ 2 := fun a b => abs_sk_overlap_N_sub_le_two N hN q hq a b
+  have hfN2 : ∀ a b, fN a b ≤ 2 := fun a b => abs_sk_overlap_N_sub_le_two N q hq a b
   have hFb : ∀ x, |Ff x| ≤ 2 := fun x => by
     have h := norm_integral_le_of_norm_le_const
       (μ := (Measure.count.tilted (Gm x)).prod (Measure.count.tilted (Gm x)))
@@ -256,9 +256,7 @@ theorem integral_sk_pair_perturb_cavity_le (N : ℕ) (hN : 0 < N) (β h q : ℝ)
         refine (integral_mono ?_ ?_ hpt).trans (hm.trans_eq heq)
         · exact Integrable.of_bound (hFm.comp measurable_prodMk_left).aestronglyMeasurable 2
             (ae_of_all _ fun w => by rw [Real.norm_eq_abs]; exact hFb _)
-        · exact integrable_integral_prod_count_tilted (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-            (A g') (fun a b w => |fN a b| * (Real.cosh (L w a) * Real.cosh (L w b)))
-            fun a b => (hint a b).const_mul _
+        · exact integrable_integral_of_finite _ fun p => (hint p.1 p.2).const_mul |fN p.1 p.2|
     _ = _ := integral_const_mul _ _
 
 /-- **Talagrand Eq. (1.174) for the overlap average.**  The two-block endpoint average at
@@ -311,7 +309,7 @@ theorem integral_sk_pair_perturb_endpoint_transport (N : ℕ) (hN : 0 < N) (β h
       (f := fun p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ) => fR p.1 p.2) (C := 2)
       (ae_of_all _ fun p => by
         rw [Real.norm_eq_abs, abs_of_nonneg (abs_nonneg _)]
-        exact abs_sk_overlap_N_sub_le_two N hN q hq _ _)
+        exact abs_sk_overlap_N_sub_le_two N q hq _ _)
     simpa using h
   have hvar := (sk_beta_plus_variance N β hN).symm
   have hRHS : (∫ g : FinPairs (N + 1) → ℝ, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ),

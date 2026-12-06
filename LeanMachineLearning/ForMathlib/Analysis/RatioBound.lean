@@ -16,7 +16,9 @@ public import Mathlib.Tactic.Positivity
 # Ratio comparison lemma
 
 This file formalizes the elementary ratio bound (Talagrand, Lemma 1.7.14):
-if `|A'| ≤ B'`, `0 < B'` and `1 ≤ B`, then `|A' / B' - A / B| ≤ |A - A'| + |B - B'|`.
+if `|A'| ≤ B'`, `0 < B'` and `1 ≤ B`, then `|A' / B' - A / B| ≤ |A - A'| + |B - B'|`,
+together with elementary quotient bounds in a linearly ordered field, among them the tangent-line
+bound `two_div_sub_div_sq_le_inv : 2/D - y/D² ≤ 1/y`.
 -/
 
 @[expose] public section
@@ -35,6 +37,22 @@ theorem abs_div_sqrt_le_abs_div_sqrt (x s δ : ℝ) (hδ : 0 < δ) (hs : δ ≤ 
   refine abs_div_le_div_of_le_abs (Real.sqrt_pos.2 hδ) ?_ le_rfl
   rw [abs_of_nonneg (Real.sqrt_nonneg _)]
   exact Real.sqrt_le_sqrt hs
+
+/-- The tangent-line bound for `y ↦ 1/y` at `D`: `2/D - y/D² ≤ 1/y` for `y > 0`, since the
+difference is `(y - D)² / (y D²)`. (For `D = 0` the left side is the junk value `0`.) -/
+theorem two_div_sub_div_sq_le_inv {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {y : K} (hy : 0 < y) (D : K) : 2 / D - y / D ^ 2 ≤ y⁻¹ := by
+  rcases eq_or_ne D 0 with rfl | hD
+  · simp [hy.le]
+  have h : y⁻¹ - (2 / D - y / D ^ 2) = (y - D) ^ 2 / (y * D ^ 2) := by
+    field_simp; ring
+  rw [← sub_nonneg, h]; positivity
+
+/-- Dividing by a number at least `1` does not increase a square. -/
+theorem sq_div_le_sq_of_one_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {x d : K} (hd : 1 ≤ d) : (x / d) ^ 2 ≤ x ^ 2 := by
+  rw [div_pow]
+  exact div_le_self (sq_nonneg x) (one_le_pow₀ hd)
 
 /-- Dividing by a coefficient bounded below by `3/4` costs at most a factor `4/3`. -/
 theorem abs_div_le_four_thirds {K : Type*} [Field K] [LinearOrder K]

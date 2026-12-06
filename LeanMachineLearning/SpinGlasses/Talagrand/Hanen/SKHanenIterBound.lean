@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterStructure
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrder
 
 /-!
@@ -62,7 +62,8 @@ theorem integral_sk_avg_comp_injective (N : ℕ) (β h : ℝ) {n R : ℕ} {ι : 
             (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
             h * ∑ i : Fin (N + 1), (a i : ℝ))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-  integral_congr_ae (ae_of_all _ fun _ => integral_pi_count_tilted_comp_injective hι _ F)
+  integral_congr_ae (ae_of_all _ fun _ =>
+    integral_pi_comp_injective _ hι F (measurable_of_finite _).aestronglyMeasurable)
 
 theorem sqrt_pow_eq_rpow_half (x : ℝ) (hx : 0 ≤ x) (m : ℕ) :
     Real.sqrt (x ^ m) = x ^ ((m : ℝ) / 2) := by

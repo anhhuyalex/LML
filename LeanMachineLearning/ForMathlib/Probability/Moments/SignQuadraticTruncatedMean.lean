@@ -94,7 +94,7 @@ private theorem inner_sq_sub_eq_sum_walsh (z : EuclideanSpace ℝ κ) (c : ℝ) 
   have hnorm : ∑ k, (((u k : ℤ) : ℝ) * z k) ^ 2 = ‖z‖ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq]
     refine sum_congr rfl fun k _ => ?_
-    rw [mul_pow, Real.norm_eq_abs, sq_abs, sq (((u k : ℤ) : ℝ)), cast_units_mul_self, one_mul]
+    rw [mul_pow, Real.norm_eq_abs, sq_abs, sq (((u k : ℤ) : ℝ)), Int.cast_units_mul_self, one_mul]
   have hpair : ∑ S ∈ powersetCard 2 univ, quadCoeff z (‖z‖ ^ 2 - c) S * walsh S u =
       2 * ∑ S ∈ powersetCard 2 univ, ∏ k ∈ S, ((u k : ℤ) : ℝ) * z k := by
     rw [mul_sum]

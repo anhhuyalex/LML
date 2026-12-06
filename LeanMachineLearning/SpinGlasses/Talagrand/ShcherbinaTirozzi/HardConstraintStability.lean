@@ -44,118 +44,26 @@ open scoped Topology
 
 namespace SpinGlasses
 
-local notation "mills " v:arg =>
-  gaussianPDFReal 0 1 v / Measure.real (gaussianReal 0 1) (Ici v)
-
-/-- Gaussian integration by parts for `V`: for `u ≤ 0` differentiable with `|u'| ≤ D` and `c > 0`,
+/-- Gaussian integration by parts for `V`: for `|u'| ≤ D` and `c ≠ 0`,
 `∫ u'(y + c ξ) e^{u(y + c ξ)} dγ = c⁻¹ ∫ ξ e^{u(y + c ξ)} dγ`. -/
 private theorem integral_deriv_mul_exp_eq_inv_mul_integral_id {u : ℝ → ℝ}
-    (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0) {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
-    {c : ℝ} (hc : 0 < c) (y : ℝ) :
+    (hu : Differentiable ℝ u) {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D) {c : ℝ} (hc : c ≠ 0)
+    (y : ℝ) :
     ∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) =
       c⁻¹ * ∫ ξ, ξ * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
-  have hum : Measurable u := hu.continuous.measurable
-  have hd : ∀ ξ, HasDerivAt (fun ξ => Real.exp (u (y + c * ξ)))
-      (c * (deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)))) ξ := fun ξ => by
-    have h1 : HasDerivAt (fun ξ => y + c * ξ) c ξ := by
-      simpa using ((hasDerivAt_id ξ).const_mul c).const_add y
-    refine (((hu _).hasDerivAt.comp ξ h1).exp).congr_deriv ?_
-    simp only [Function.comp_apply]; ring
-  have hid : Integrable (fun ξ : ℝ => ξ) (gaussianReal 0 1) :=
-    (memLp_id_gaussianReal 1).integrable le_rfl
-  have hwi : Integrable (fun ξ => ξ * Real.exp (u (y + c * ξ))) (gaussianReal 0 1) := by
-    refine hid.abs.mono' (measurable_id.mul
-      (hum.comp (by fun_prop : Measurable fun ξ : ℝ => y + c * ξ)).exp).aestronglyMeasurable
-      (ae_of_all _ fun ξ => ?_)
-    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-    exact mul_le_of_le_one_right (abs_nonneg _) (Real.exp_le_one_iff.2 (hu0 _))
-  have hIBP : ∫ ξ, ξ * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) =
-      c * ∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
-    rw [integral_id_mul_gaussianReal_eq 1 hd hwi
-      ((integrable_mul_exp_comp_add_gaussianReal hum hu0 (measurable_deriv u) hD y c).const_mul c),
-      NNReal.coe_one, one_mul, integral_const_mul]
-  rw [hIBP, inv_mul_cancel_left₀ hc.ne']
+  rw [integral_id_mul_exp_comp_add_gaussianReal hu hD y c, inv_mul_cancel_left₀ hc]
 
-/-- Second Gaussian integration by parts for `W`: for `u ≤ 0` twice differentiable with
-`|u'| ≤ D`, `|u''| ≤ D₂` and `c > 0`,
+/-- Second Gaussian integration by parts for `W`: for `|u'| ≤ D`, `|u''| ≤ D₂` and `c ≠ 0`,
 `∫ (u'' + u'²)(y + c ξ) e^{u(y + c ξ)} dγ = c⁻² ∫ (ξ² - 1) e^{u(y + c ξ)} dγ`. -/
 private theorem integral_deriv_two_add_sq_mul_exp_eq_inv_sq_mul {u : ℝ → ℝ}
-    (hu : Differentiable ℝ u) (hu2 : Differentiable ℝ (deriv u)) (hu0 : ∀ x, u x ≤ 0)
-    {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂)
-    {c : ℝ} (hc : 0 < c) (y : ℝ) :
+    (hu : Differentiable ℝ u) (hu2 : Differentiable ℝ (deriv u)) {D D₂ : ℝ}
+    (hD : ∀ x, |deriv u x| ≤ D) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) {c : ℝ} (hc : c ≠ 0)
+    (y : ℝ) :
     ∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
         Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) =
       c⁻¹ ^ 2 * ∫ ξ, (ξ ^ 2 - 1) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
-  have hum : Measurable u := hu.continuous.measurable
-  have haff : Measurable fun ξ : ℝ => y + c * ξ := by fun_prop
-  set g : ℝ → ℝ := fun ξ => deriv u (y + c * ξ) * Real.exp (u (y + c * ξ))
-  have hgi : Integrable (fun ξ => ξ * g ξ) (gaussianReal 0 1) := by
-    have hid : Integrable (id : ℝ → ℝ) (gaussianReal 0 1) := IsGaussian.integrable_id
-    have hg : AEStronglyMeasurable g (gaussianReal 0 1) :=
-      (((measurable_deriv u).comp haff).mul (hum.comp haff).exp).aestronglyMeasurable
-    have hgb : ∀ᵐ ξ ∂gaussianReal 0 1, ‖g ξ‖ ≤ D :=
-      ae_of_all _ fun ξ => by
-        simpa only [g, Real.norm_eq_abs, Real.exp_zero, mul_one] using
-          abs_mul_exp_le (hD (y + c * ξ)) (hu0 (y + c * ξ))
-    simpa only [id_eq, mul_comm] using hid.bdd_mul hg hgb
-  have hIBP1 : ∫ ξ, ξ * g ξ ∂(gaussianReal 0 1) =
-      c * ∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
-        Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
-    simpa only [NNReal.coe_one, one_mul, g] using
-      integral_id_mul_deriv_u_mul_exp_affine_gaussianReal 1
-        (fun x => (hu x).hasDerivAt) (fun x => (hu2 x).hasDerivAt) hu0 hD hD₂ y c
-  -- Also integrate `ξ * (ξ * exp (u (y + c ξ)))` by parts
-  have h2_deriv : ∀ ξ, HasDerivAt (fun ξ => ξ * Real.exp (u (y + c * ξ)))
-      (Real.exp (u (y + c * ξ)) + c * (ξ * g ξ)) ξ := fun ξ => by
-    have h1 : HasDerivAt (fun ξ => y + c * ξ) c ξ := by
-      simpa using ((hasDerivAt_id ξ).const_mul c).const_add y
-    have hexp' := ((hu _).hasDerivAt.comp ξ h1).exp
-    refine ((hasDerivAt_id ξ).mul hexp').congr_deriv ?_
-    simp only [Function.comp_apply, id_eq, g]; ring
-  have hxi2_int : Integrable (fun ξ => ξ * (ξ * Real.exp (u (y + c * ξ)))) (gaussianReal 0 1) := by
-    have hsq : Integrable (fun ξ : ℝ => ξ ^ 2) (gaussianReal 0 1) :=
-      (memLp_id_gaussianReal 2).integrable_sq
-    refine hsq.mono'
-      (measurable_id.mul (measurable_id.mul (hum.comp haff).exp)).aestronglyMeasurable
-      (ae_of_all _ fun ξ => ?_)
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _), ← mul_assoc, ← sq,
-      sq_abs]
-    exact mul_le_of_le_one_right (sq_nonneg _) (Real.exp_le_one_iff.2 (hu0 _))
-  have hexp_int : Integrable (fun ξ => Real.exp (u (y + c * ξ))) (gaussianReal 0 1) :=
-    integrable_exp_comp_add_gaussianReal hum hu0 y c
-  have hIBP2 : ∫ ξ, ξ * (ξ * Real.exp (u (y + c * ξ))) ∂(gaussianReal 0 1) =
-      (∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) +
-        c * ∫ ξ, ξ * g ξ ∂(gaussianReal 0 1) := by
-    rw [integral_id_mul_gaussianReal_eq 1 h2_deriv hxi2_int (hexp_int.add (hgi.const_mul c)),
-      NNReal.coe_one, one_mul, integral_add hexp_int (hgi.const_mul c), integral_const_mul]
-  have hsub : ∫ ξ, (ξ ^ 2 - 1) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) =
-      (∫ ξ, ξ * (ξ * Real.exp (u (y + c * ξ))) ∂(gaussianReal 0 1)) -
-        ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
-    rw [← integral_sub hxi2_int hexp_int]
-    refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
-    ring
-  rw [hsub, hIBP2, add_sub_cancel_left, hIBP1]
-  have hc0 : c ≠ 0 := hc.ne'
-  field_simp
-
-/-- The truncated Gaussian moments on `[v, ∞)`:
-`∫_{ξ ≥ v} ξ dγ = p(v)` and `∫_{ξ ≥ v} (ξ² - 1) dγ = v p(v)`. -/
-private theorem setIntegral_Ici_gaussianReal_moments (v : ℝ) :
-    (∫ ξ in Ici v, ξ ∂(gaussianReal 0 1) = gaussianPDFReal 0 1 v) ∧
-      (∫ ξ in Ici v, (ξ ^ 2 - 1) ∂(gaussianReal 0 1) = v * gaussianPDFReal 0 1 v) := by
-  have h1 : ∫ ξ in Ici v, ξ ∂(gaussianReal 0 1) = gaussianPDFReal 0 1 v := by
-    rw [setIntegral_Ici_gaussianReal, integral_Ioi_id_mul_gaussianPDFReal]
-  have h2 : ∫ ξ in Ici v, (ξ ^ 2 - 1) ∂(gaussianReal 0 1) = v * gaussianPDFReal 0 1 v := by
-    rw [setIntegral_Ici_gaussianReal]
-    have hsub : ∀ t : ℝ, (t ^ 2 - 1) * gaussianPDFReal 0 1 t =
-        t ^ 2 * gaussianPDFReal 0 1 t - gaussianPDFReal 0 1 t := fun t => by ring
-    simp_rw [hsub]
-    have hsq_i : Integrable (fun t : ℝ => t ^ 2 * gaussianPDFReal 0 1 t) volume :=
-      integrable_mul_gaussianPDFReal_of_integrable ((memLp_id_gaussianReal 2).integrable_sq)
-    rw [integral_sub hsq_i.integrableOn (integrable_gaussianPDFReal 0 1).integrableOn,
-      integral_Ioi_sq_mul_gaussianPDFReal, ← measureReal_gaussianReal_Ici]
-    ring
-  exact ⟨h1, h2⟩
+  rw [integral_sq_sub_one_mul_exp_comp_add_gaussianReal hu hu2 hD hD₂ y c, inv_pow,
+    inv_mul_cancel_left₀ (pow_ne_zero 2 hc)]
 
 /-- Pointwise soft-to-hard convergence of `exp (u_n (y_n + c_n ξ))` to `1_{ξ ≥ (τ - y)/c}` for
 every `ξ ≠ (τ - y)/c`, when `u_n ≤ 0` is monotone, vanishes on `[τ, ∞)`, and satisfies
@@ -233,7 +141,8 @@ private theorem tendsto_soft_gaussian_ratios {u : ℕ → ℝ → ℝ} {ε y c :
       (fun n => ae_of_all _ fun ξ => by
         rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact Real.exp_le_one_iff.2 (hu0 n _))
       hpt
-  obtain ⟨hmom1, hmom2⟩ := setIntegral_Ici_gaussianReal_moments v₀
+  have hmom1 := setIntegral_Ici_id_gaussianReal v₀
+  have hmom2 := setIntegral_Ici_sq_sub_one_gaussianReal v₀
   have hN1 : Tendsto (fun n => ∫ ξ, ξ * Real.exp (u n (y n + c n * ξ)) ∂γ) atTop
       (𝓝 (gaussianPDFReal 0 1 v₀)) := by
     have hlim_eq : ∫ ξ, ξ * (Ici v₀).indicator (fun _ => (1 : ℝ)) ξ ∂γ =
@@ -297,7 +206,7 @@ private theorem abs_W_le_sq_V_add_inv_sq {u : ℝ → ℝ} (huc : ConcaveOn ℝ 
     integral_deriv_two_add_sq_mul_exp_div_le_sq huc hu1 hu2 hD hD₂ y c
   have hlower : -(c⁻¹ ^ 2) ≤ W := by
     dsimp only [W]
-    rw [integral_deriv_two_add_sq_mul_exp_eq_inv_sq_mul hu1 hu2 hu0 hD hD₂ hc y, mul_div_assoc]
+    rw [integral_deriv_two_add_sq_mul_exp_eq_inv_sq_mul hu1 hu2 hD hD₂ hc.ne' y, mul_div_assoc]
     have hge : -Z ≤ ∫ ξ, (ξ ^ 2 - 1) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
       have hexp_i : Integrable (fun ξ => Real.exp (u (y + c * ξ))) (gaussianReal 0 1) :=
         integrable_exp_comp_add_gaussianReal hum hu0 y c
@@ -525,7 +434,7 @@ theorem isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft
       filter_upwards [hc_pos] with n hcn
       have hcn0 : 0 < c n := (half_pos hc₀).trans hcn
       dsimp only [V_n, Z_n]
-      rw [integral_deriv_mul_exp_eq_inv_mul_integral_id (hu1 n) (hu0 n) (hD n) hcn0]
+      rw [integral_deriv_mul_exp_eq_inv_mul_integral_id (hu1 n) (hD n) hcn0.ne']
     exact (hα_lim.mul hI).congr fun n => (hr_eq n).symm
   have hrBar_lim : Tendsto rBar atTop
       (𝓝 (α₀ * ∫ z, c₀⁻¹ ^ 2 * (v_arg z * mills (v_arg z)) ∂(gaussianReal 0 1))) := by
@@ -545,8 +454,8 @@ theorem isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft
       filter_upwards [hc_pos] with n hcn
       have hcn0 : 0 < c n := (half_pos hc₀).trans hcn
       dsimp only [W_n, Z_n]
-      rw [integral_deriv_two_add_sq_mul_exp_eq_inv_sq_mul (hu1 n) (hu2 n) (hu0 n) (hD n) (hD₂ n)
-        hcn0]
+      rw [integral_deriv_two_add_sq_mul_exp_eq_inv_sq_mul (hu1 n) (hu2 n) (hD n) (hD₂ n)
+        hcn0.ne']
     exact (hα_lim.mul hI).congr fun n => (hrBar_eq n).symm
   -- Pass to the limit in `ρ_n - q_n = d_n⁻¹` and `q_n = (r_n + h_n²) / d_n²`
   set r₀ : ℝ := α₀ * ∫ z, (c₀⁻¹ * mills (v_arg z)) ^ 2 ∂(gaussianReal 0 1)

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrder
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisAlgebra
 
@@ -126,9 +126,10 @@ theorem sk_cavity_pair_prod_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
       · simp only [aa, bb, Fin.snoc_castSucc]
         exact e.injective.ne (by simpa only [ne_eq, Option.some.injEq] using hab i)
     have hh := hC₁ β h q hfix hb N aa bb hab'
-    have hf (g : FinPairs (N + 1) → ℝ) := integral_pi_count_tilted_reindex e (E g)
+    have hf (g : FinPairs (N + 1) → ℝ) := integral_pi_comp_equiv (μ := Measure.count.tilted (E g)) e
       (fun σ => G j (fun r i => σ r i.castSucc))
-    have ho (g : FinPairs N → ℝ) := integral_pi_count_tilted_reindex e (E₀ g) (G j)
+    have ho (g : FinPairs N → ℝ) := integral_pi_comp_equiv (μ := Measure.count.tilted (E₀ g))
+        e (G j)
     change |(∫ g, ∫ σ, G j (fun r i => σ r i.castSucc)
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) - O (G j)| ≤ _

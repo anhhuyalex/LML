@@ -452,10 +452,6 @@ theorem integral_exp_mul_projPath (u : Fin m → Fin N → ℝ) (v s b : ℝ) (l
   rw [h2]
   ring
 
-
-theorem exp_abs_le_add (x : ℝ) : Real.exp |x| ≤ Real.exp x + Real.exp (-x) := by
-  simpa using Real.exp_add_mul_abs_le_add 0 1 x
-
 theorem abs_integral_derivProd_projPath_le {C₀ c : ℝ} (hm : 0 < m) (a : Fin m → ℕ) (B : ℝ)
     (hC₀ : 0 ≤ C₀) (hc : 0 ≤ c)
     (hbd : ∀ y : Fin m → ℝ, |∏ ℓ, deriv^[a ℓ] V (y ℓ)| ≤ C₀ * Real.exp (c * ∑ l, |y l|)) :
@@ -487,7 +483,7 @@ theorem abs_integral_derivProd_projPath_le {C₀ c : ℝ} (hm : 0 < m) (a : Fin 
     rw [← Finset.mul_sum] at h1
     refine (le_of_eq_of_le (by rw [Finset.mul_sum]) h1).trans ?_
     refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun l _ => ?_) (by positivity)
-    have h2 := exp_abs_le_add
+    have h2 := Real.exp_abs_le
       (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
     rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ b)] at h2
     rw [← mul_assoc, ← hb, neg_mul]
@@ -668,7 +664,7 @@ theorem ExpTame.integrable_derivProd_projPath (hV : ExpTame V) (hm : 0 < m)
     rw [← Finset.mul_sum] at h1
     refine (le_of_eq_of_le (by rw [Finset.mul_sum]) h1).trans ?_
     refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun l _ => ?_) (by positivity)
-    have h2 := exp_abs_le_add
+    have h2 := Real.exp_abs_le
       (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
     rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ b)] at h2
     rw [← mul_assoc, ← hb, neg_mul]
@@ -743,33 +739,10 @@ theorem ExpTame.integral_derivProd_projPath_zero_eq_zero (hV : ExpTame V) (hm : 
   rw [hj]
   exact hV0
 
-/-- Derivative of `y ↦ exp (c * y)`. -/
-theorem hasDerivAt_exp_mul (c x : ℝ) :
-    HasDerivAt (fun y => Real.exp (c * y)) (c * Real.exp (c * x)) x := by
-  have h := ((hasDerivAt_id' x).const_mul c).exp
-  convert h using 1
-  ring
-
-/-- Iterated derivatives of `y ↦ exp (c * y)`. -/
-theorem iterate_deriv_exp (c : ℝ) (j : ℕ) (x : ℝ) :
-    deriv^[j] (fun y => Real.exp (c * y)) x = c ^ j * Real.exp (c * x) := by
-  induction j generalizing x with
-  | zero => simp
-  | succ j ih =>
-    rw [Function.iterate_succ_apply']
-    have h_eq : deriv^[j] (fun y => Real.exp (c * y)) = fun y => c ^ j * Real.exp (c * y) := by
-      ext y; exact ih y
-    rw [h_eq]
-    have h1 := (hasDerivAt_exp_mul c x).const_mul (c ^ j)
-    have h : HasDerivAt (fun y => c ^ j * Real.exp (c * y)) (c ^ (j + 1) * Real.exp (c * x)) x := by
-      convert h1 using 1
-      ring
-    exact h.deriv
-
 /-- Exponential bound on the derivatives of `x ↦ exp(c * x)`, uniform in `|c| ≤ B`. -/
 theorem abs_iterate_deriv_exp_le {c B : ℝ} (hc : |c| ≤ B) (j : ℕ) (x : ℝ) :
     |deriv^[j] (fun y => Real.exp (c * y)) x| ≤ B ^ j * Real.exp (B * |x|) := by
-  rw [iterate_deriv_exp, abs_mul, abs_pow, Real.abs_exp]
+  rw [← iteratedDeriv_eq_iterate, iteratedDeriv_exp_const_mul, abs_mul, abs_pow, Real.abs_exp]
   have h_le : c * x ≤ B * |x| := by
     calc c * x ≤ |c * x| := le_abs_self _
       _ = |c| * |x| := abs_mul c x
@@ -800,7 +773,8 @@ theorem iterate_deriv_id_mul_exp (c : ℝ) (j : ℕ) (x : ℝ) :
       have h_add := h_lin.const_add ((j : ℝ) * c ^ (j - 1))
       convert h_add using 1
       ring
-    have h2 := hasDerivAt_exp_mul c x
+    have h2 : HasDerivAt (fun y => Real.exp (c * y)) (c * Real.exp (c * x)) x := by
+      simpa [mul_comm] using ((hasDerivAt_id x).const_mul c).exp
     have h := h1.mul h2
     change HasDerivAt (fun y => ((j : ℝ) * c ^ (j - 1) + c ^ j * y) * Real.exp (c * y)) _ x at h
     rw [h.deriv]
@@ -934,24 +908,22 @@ theorem ExpTame.integral_sub_const_mul_gaussianReal {V : ℝ → ℝ} (hV : ExpT
 
 /-- The Gaussian mean of an exponentially bounded function of a scaled Gaussian is bounded,
 uniformly in the exponential bounds. -/
-theorem abs_integral_comp_mul_gaussianReal_le {U : ℝ → ℝ} {C₀ c : ℝ} (hC₀ : 0 ≤ C₀) (hc : 0 ≤ c)
-    (hU : ∀ x, |U x| ≤ C₀ * Real.exp (c * |x|)) (v : ℝ) :
-    |∫ t, U (v * t) ∂(gaussianReal 0 1)| ≤ 2 * C₀ * Real.exp (c ^ 2 * v ^ 2 / 2) := by
+theorem norm_integral_comp_mul_gaussianReal_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {U : ℝ → E} {C₀ c : ℝ} (hC₀ : 0 ≤ C₀) (hc : 0 ≤ c)
+    (hU : ∀ x, ‖U x‖ ≤ C₀ * Real.exp (c * |x|)) (v : ℝ) :
+    ‖∫ t, U (v * t) ∂(gaussianReal 0 1)‖ ≤ 2 * C₀ * Real.exp (c ^ 2 * v ^ 2 / 2) := by
   set b : ℝ := c * |v| with hb
   have hint : ∀ w : ℝ, Integrable (fun t => Real.exp (w * t)) (gaussianReal 0 1) := fun w =>
     integrable_exp_mul_gaussianReal (μ := 0) (v := 1) w
   have hpt : ∀ t, ‖U (v * t)‖ ≤ C₀ * (Real.exp (b * t) + Real.exp (-b * t)) := fun t => by
-    rw [Real.norm_eq_abs]
     refine (hU _).trans (mul_le_mul_of_nonneg_left ?_ hC₀)
-    have h2 := exp_abs_le_add (b * t)
+    have h2 := Real.exp_abs_le (b * t)
     rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ b)] at h2
     rw [abs_mul, ← mul_assoc, ← hb, neg_mul]
     exact h2
   have hGi : Integrable (fun t => C₀ * (Real.exp (b * t) + Real.exp (-b * t)))
       (gaussianReal 0 1) := ((hint b).add (hint (-b))).const_mul C₀
-  have hnorm := norm_integral_le_of_norm_le hGi (ae_of_all _ hpt)
-  rw [Real.norm_eq_abs] at hnorm
-  refine hnorm.trans (le_of_eq ?_)
+  refine (norm_integral_le_of_norm_le hGi (ae_of_all _ hpt)).trans (le_of_eq ?_)
   have hb2 : b ^ 2 = c ^ 2 * v ^ 2 := by rw [hb, mul_pow, sq_abs]
   rw [integral_const_mul, integral_add (hint b) (hint (-b)), integral_exp_mul_gaussianReal_zero_one,
     integral_exp_mul_gaussianReal_zero_one, neg_sq, hb2]

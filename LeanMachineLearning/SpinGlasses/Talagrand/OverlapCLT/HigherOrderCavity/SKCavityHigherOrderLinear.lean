@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderPair
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.FiniteProductBound
 
@@ -72,7 +72,7 @@ theorem sk_cavity_pair_lincomb_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β�
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) := by
     simpa only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, one_mul] using
       integral_gibbs_finset_sum
-        (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) E hE
+        (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) E (fun a => (hE a).aemeasurable)
         (Finset.univ : Finset (Fin 2)) (fun _ => 1) ![f, g]
   let w : SKCavityReplicaPair n → ℝ := fun j => skCavityReplicaPairWeight n j *
     skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x y j)

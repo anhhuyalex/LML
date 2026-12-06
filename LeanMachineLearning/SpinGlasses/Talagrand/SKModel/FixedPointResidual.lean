@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKSecondaryContraction
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSecondary
 
 /-!
 # The fixed-point residual `|x - Φ(x)|` (Talagrand, proof of Proposition 1.9.5)
@@ -21,7 +21,7 @@ point `q` is the only zero of `x - Φ(x)` on `[0, 1]` and that `|x - Φ(x)| ≥ 
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Set
+open MeasureTheory ProbabilityTheory Set LatalaGuerra
 
 namespace SpinGlasses
 

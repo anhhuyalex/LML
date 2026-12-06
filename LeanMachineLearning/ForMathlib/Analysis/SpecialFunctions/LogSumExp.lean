@@ -18,7 +18,9 @@ public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
 This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
 * `abs_log_sum_exp_sub_le_of_forall`: `log ∑ exp (u + h)` is 1-Lipschitz for the supremum norm
-  (the counting-measure case of `MeasureTheory.abs_log_integral_exp_sub_le`).
+  (the counting-measure case of `MeasureTheory.abs_log_integral_exp_sub_le`); in the `ℓ¹` form,
+  `abs_log_sum_exp_sub_le`.
+* `abs_log_sum_exp_le`: `|log ∑ exp (w + h)| ≤ |log ∑ exp h| + ∑ |w|`.
 * `abs_log_sum_exp_sub_log_card_le`: `|log ∑ exp u - log (card α)| ≤ sup |u|`.
 * `abs_log_sum_exp_le_of_forall`: bound on `|log ∑ exp u|` by `log (card α) + sup |u|`.
 -/
@@ -38,6 +40,23 @@ theorem abs_log_sum_exp_sub_le_of_forall (h u v : α → ℝ) {M : ℝ} (hM : �
     (g := fun a => v a + h a) .of_finite .of_finite
     (MeasureTheory.ae_of_all _ fun a => by simpa using hM a)
   simpa using this
+
+/-- **`log ∑ₐ exp (· + h)` is 1-Lipschitz** for the `ℓ¹` norm:
+`|log ∑ₐ exp (uₐ + hₐ) - log ∑ₐ exp (vₐ + hₐ)| ≤ ∑ₐ |uₐ - vₐ|`. -/
+theorem abs_log_sum_exp_sub_le (h u v : α → ℝ) :
+    |Real.log (∑ a, Real.exp (u a + h a)) - Real.log (∑ a, Real.exp (v a + h a))| ≤
+      ∑ a, |u a - v a| :=
+  abs_log_sum_exp_sub_le_of_forall h u v fun a => Finset.single_le_sum
+    (f := fun b => |u b - v b|) (fun _ _ => abs_nonneg _) (Finset.mem_univ a)
+
+/-- `|log ∑ₐ exp (wₐ + hₐ)| ≤ |log ∑ₐ exp hₐ| + ∑ₐ |wₐ|`. -/
+theorem abs_log_sum_exp_le (h w : α → ℝ) :
+    |Real.log (∑ a, Real.exp (w a + h a))| ≤ |Real.log (∑ a, Real.exp (h a))| + ∑ a, |w a| := by
+  have := abs_log_sum_exp_sub_le h w (fun _ => 0)
+  simp only [zero_add, sub_zero] at this
+  calc _ = |(Real.log (∑ a, Real.exp (w a + h a)) - Real.log (∑ a, Real.exp (h a))) +
+        Real.log (∑ a, Real.exp (h a))| := by ring_nf
+    _ ≤ _ := (abs_add_le _ _).trans (by linarith)
 
 /-- **`log ∑ₐ exp (uₐ)` is within `M` of `log (card α)`** when `|uₐ| ≤ M` for all `a`. -/
 theorem abs_log_sum_exp_sub_log_card_le (u : α → ℝ) {M : ℝ} (hM : ∀ a, |u a| ≤ M) :

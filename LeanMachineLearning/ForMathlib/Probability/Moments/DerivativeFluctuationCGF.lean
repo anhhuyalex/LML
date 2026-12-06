@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
@@ -147,11 +148,10 @@ theorem DerivativeFluctuationData.of_cgf [IsProbabilityMeasure P] {ν : Ω → M
         (hX.aemeasurable.const_mul t) (htX ω t)) (abs_nonneg w))
   have hdb : ∀ t, HasDerivAt (fun s => ∫ ω, w * cgf X (ν ω) s ∂P)
       (∫ ω, w * ∫ a, X a ∂((ν ω).tilted fun a => t * X a) ∂P) t := fun t =>
-    (hasDerivAt_integral_of_dominated_loc_of_deriv_le (s := univ) (bound := fun _ => w * C)
-      Filter.univ_mem (Filter.Eventually.of_forall fun s => (hmeas s).const_mul w) (hint t)
+    hasDerivAt_integral_of_norm_deriv_le_const (w * C) (fun s => (hmeas s).const_mul w) (hint t)
       ((hmeas' t).const_mul w)
-      (ae_of_all _ fun ω x _ => by simpa only [Real.norm_eq_abs] using hbd ω x)
-      (integrable_const _) (ae_of_all _ fun ω x _ => hd ω x)).2
+      (ae_of_all _ fun ω x => by simpa only [Real.norm_eq_abs] using hbd ω x)
+      (ae_of_all _ fun ω x => hd ω x)
   exact
     { convex := fun ω => by
         have := ((convexOn_cgf (X := X) (μ := ν ω)).subset

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityCovariance
@@ -285,45 +285,6 @@ section Moments
 
 variable (N : ℕ) (β h q : ℝ)
 
-/-- **Marginal of an `m`-replica SK average along an injection of the replicas.** -/
-theorem sk_nu_marginal_inj {k m : ℕ}
-    (νk : ((Fin k → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hνk : skReplicaAverage% νk k)
-    (νm : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hνm : skReplicaAverage% νm m)
-    {ρ : Fin k → Fin m} (hρ : Function.Injective ρ)
-    (Φ : (Fin k → Fin (N + 1) → ℤˣ) → ℝ) :
-    νm (fun σ => Φ (fun r => σ (ρ r))) = νk Φ := by
-  rw [hνm, hνk]
-  refine integral_congr_ae (ae_of_all _ fun g => ?_)
-  exact integral_pi_count_tilted_comp_injective hρ _ Φ
-
-/-- **Two-replica marginal of an `m`-replica SK average:** a function of two distinct replicas
-`x ≠ y` has the same average as under two replicas. -/
-theorem sk_nu_pair_marginal (m : ℕ)
-    (ν : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν m)
-    (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2)
-    {x y : Fin m} (hxy : x ≠ y) (H : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) :
-    ν (fun σ => H (σ x) (σ y)) = ν₂ (fun σ => H (σ 0) (σ 1)) := by
-  have hρ : Function.Injective (![x, y] : Fin 2 → Fin m) := Matrix.injective_pair_iff_ne.2 hxy
-  simpa using sk_nu_marginal_inj N β h ν₂ hν₂ ν hν hρ
-    (fun σ : Fin 2 → Fin (N + 1) → ℤˣ => H (σ 0) (σ 1))
-
-/-- `|ν(Z)| ≤ ν(|Z|)` for an `m`-replica SK average. -/
-theorem sk_nu_abs_le (m : ℕ)
-    (ν : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν m)
-    (Z : (Fin m → Fin (N + 1) → ℤˣ) → ℝ) : |ν Z| ≤ ν (fun σ => |Z σ|) := by
-  obtain ⟨-, hsmul, hmono, -⟩ := sk_replica_avg_calculus N m β h ν hν
-  rw [abs_le]
-  refine ⟨?_, hmono Z _ fun σ => le_abs_self _ |> fun h' => by simpa using h'⟩
-  have h1 := hmono (fun σ => (-1 : ℝ) * Z σ) (fun σ => |Z σ|) fun σ => by
-    rw [neg_one_mul]; exact neg_le_abs _
-  rw [hsmul] at h1
-  linarith
-
 /-- Perturbing both factors of a product by at most `c` costs `c |X| + c |Y| + c²`. -/
 theorem abs_mul_sub_sub_le (X Y d₁ d₂ c : ℝ) (h₁ : |d₁| ≤ c) (h₂ : |d₂| ≤ c) :
     |(X - d₁) * (Y - d₂) - X * Y| ≤ c * |X| + c * |Y| + c * c := by
@@ -573,7 +534,7 @@ theorem sk_row_equation_of_bounds (N n : ℕ) (β q h : ℝ)
               h * ∑ i : Fin N, (r i : ℝ)))
           ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
       refine integral_congr_ae (ae_of_all _ fun g' => ?_)
-      exact integral_pi_count_tilted_reindex e _ (fun ρ : Option (Option (Fin n)) → Fin N → ℤˣ =>
+      exact integral_pi_comp_equiv e (fun ρ : Option (Option (Fin n)) → Fin N → ℤˣ =>
         Fab (fun r => ρ (some (some r))) *
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
             fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q))

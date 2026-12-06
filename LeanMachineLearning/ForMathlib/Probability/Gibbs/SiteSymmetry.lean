@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!
@@ -15,6 +17,13 @@ Relabelling the sites of all replicas by a permutation `π` of the site set `M` 
 by the same relabelling: the `R`-replica Gibbs average of `Θ ∘ (· ∘ π)` for the energy `E` is the
 average of `Θ` for the energy `E ∘ (· ∘ π⁻¹)`.  This holds for an arbitrary spin law, with no
 boundedness assumption.
+
+For a finite configuration space with counting base measure, `integral_pi_count_tilted_equiv`
+transports a replica Gibbs average along any equivalence of configurations, and
+`integral_integral_pi_count_tilted_comp_equiv` is the resulting symmetry of a disorder-averaged
+replica average: if a measure-preserving map `ψ` of the disorder and an equivalence `e` of
+configurations satisfy `E ω (e x) = E (ψ ω) x`, relabelling all replicas by `e⁻¹` does not change
+`𝔼 ⟨Θ⟩`.  The site symmetries of the SK and perceptron models are instances.
 -/
 
 @[expose] public section
@@ -58,5 +67,47 @@ theorem integral_pi_tilted_comp_perm {V : Type*} [NormedAddCommGroup V] [NormedS
   · rw [← keyV fun τ => Real.exp (∑ r, E (fun i => τ r (π.symm i))) • Θ τ]
     refine integral_congr_ae (Filter.Eventually.of_forall fun σ => ?_)
     simp
+
+/-- Reindexing the configuration space along an equivalence transports an `R`-replica Gibbs
+average; the observable takes values in any real normed space. -/
+theorem integral_pi_count_tilted_equiv {β γ R E : Type*} [Finite β] [Finite γ] [Fintype R]
+    [MeasurableSpace β] [MeasurableSingletonClass β] [MeasurableSpace γ]
+    [MeasurableSingletonClass γ] [NormedAddCommGroup E] [NormedSpace ℝ E] (e : β ≃ γ)
+    (f : γ → ℝ) (Ψ : (R → γ) → E) :
+    ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted f) =
+      ∫ σ : R → β, Ψ (fun r => e (σ r))
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun b => f (e b)) := by
+  let ψ : β ≃ᵐ γ :=
+    { toEquiv := e
+      measurable_toFun := measurable_of_finite _
+      measurable_invFun := measurable_of_finite _ }
+  have h : (Measure.count.tilted fun b => f (e b)).map ψ = Measure.count.tilted f := by
+    rw [map_tilted_measurableEquiv ψ (measurePreserving_count_equiv e)]
+    congr 1
+    funext c
+    simp [ψ]
+  rw [← h]
+  exact integral_pi_map_equiv _ ψ Ψ
+
+/-- **Symmetry of a disorder-averaged replica Gibbs average.**  If a measure-preserving
+equivalence `ψ` of the disorder and an equivalence `e` of the finite configuration space satisfy
+`E ω (e x) = E (ψ ω) x`, then relabelling every replica by `e⁻¹` leaves the disorder average of an
+`R`-replica Gibbs average unchanged.  No integrability is needed: the inner average is
+transported exactly, and the outer integral by `MeasurePreserving.integral_comp'`. -/
+theorem integral_integral_pi_count_tilted_comp_equiv {Ω X R V : Type*} [MeasurableSpace Ω]
+    [Finite X] [MeasurableSpace X] [MeasurableSingletonClass X] [Fintype R]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {P : Measure Ω} (ψ : Ω ≃ᵐ Ω)
+    (hψ : MeasurePreserving ψ P P) (e : X ≃ X) (E : Ω → X → ℝ)
+    (hE : ∀ ω x, E ω (e x) = E (ψ ω) x) (Θ : (R → X) → V) :
+    ∫ ω, ∫ σ, Θ (fun r => e.symm (σ r)) ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))
+        ∂P =
+      ∫ ω, ∫ σ, Θ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω)) ∂P := by
+  have h (ω : Ω) : ∫ σ, Θ (fun r => e.symm (σ r))
+      ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω)) =
+      ∫ σ, Θ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (E (ψ ω))) := by
+    rw [integral_pi_count_tilted_equiv e (E ω)]
+    simp only [Equiv.symm_apply_apply, hE]
+  simp_rw [h]
+  exact hψ.integral_comp' fun ω => ∫ σ, Θ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))
 
 end MeasureTheory

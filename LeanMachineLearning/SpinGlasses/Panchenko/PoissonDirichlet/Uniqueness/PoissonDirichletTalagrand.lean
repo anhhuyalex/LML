@@ -257,7 +257,7 @@ theorem identDistrib_of_poissonDirichlet_powerSum_products
     (hv : AEMeasurable v P) (hv' : AEMeasurable v' P')
     (hV : ∀ᵐ ω ∂P, v ω ∈ 𝕍)
     (hV' : ∀ᵐ ω ∂P', v' ω ∈ 𝕍)
-    (h : ∀ (k : ℕ) (s : Fin k → ℕ) (_hs : ∀ i, 2 ≤ s i),
+    (h : ∀ (k : ℕ) (s : Fin k → ℕ), (∀ i, 2 ≤ s i) →
       (∫ ω, ∏ i, (∑' j, v ω j ^ s i) ∂P) =
         ∫ ω, ∏ i, (∑' j, v' ω j ^ s i) ∂P') :
     ProbabilityTheory.IdentDistrib v v' P P' := by

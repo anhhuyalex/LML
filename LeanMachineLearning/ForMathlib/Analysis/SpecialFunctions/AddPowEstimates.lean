@@ -322,6 +322,13 @@ theorem add_pow_three_le {x y : R} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     (x + y) ^ 3 ≤ 4 * (x ^ 3 + y ^ 3) := by
   nlinarith only [mul_nonneg (sq_nonneg (x - y)) (add_nonneg hx hy)]
 
+/-- `|x - δ|³ ≤ 4 (|x|³ + c³)` when `|δ| ≤ c`, in any linearly ordered commutative ring. -/
+theorem abs_sub_pow_three_le {x δ c : R} (hδ : |δ| ≤ c) :
+    |x - δ| ^ 3 ≤ 4 * (|x| ^ 3 + c ^ 3) := by
+  have hc : 0 ≤ c := (abs_nonneg _).trans hδ
+  calc |x - δ| ^ 3 ≤ (|x| + c) ^ 3 := by gcongr; exact (abs_sub _ _).trans (by gcongr)
+    _ ≤ 4 * (|x| ^ 3 + c ^ 3) := add_pow_three_le (abs_nonneg _) hc
+
 /-- `(u v)^{3/2} ≤ (u³ + v³)/2` for `u, v ≥ 0`. -/
 theorem mul_rpow_three_halves_le {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) :
     (u * v) ^ (3 / 2 : ℝ) ≤ (u ^ 3 + v ^ 3) / 2 := by

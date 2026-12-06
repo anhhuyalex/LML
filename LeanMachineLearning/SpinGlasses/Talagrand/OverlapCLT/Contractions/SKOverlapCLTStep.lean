@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKReplicaAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCovarianceRows
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOverlap
+public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
 
 /-!
@@ -111,15 +111,6 @@ theorem sk_overlap_step_identity (N n : ℕ) (β h : ℝ)
       ((∏ i ∈ t, e i σ) * ∏ j ∈ univ \ t, Um j σ))
   beta_reduce at h1 h2
   rw [hadd, hadd, h1, h2, ← Finset.mul_sum]
-
-/-- **Cauchy-Schwarz for an `n`-replica SK average:** `ν(f)² ≤ ν(f²)`. -/
-theorem sk_nu_sq_le (N n : ℕ) (β h : ℝ)
-    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
-    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) : ν f ^ 2 ≤ ν (fun σ => f σ ^ 2) := by
-  obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N n β h ν hν
-  exact LinearMap.sq_apply_le_apply_sq
-    ⟨⟨ν, hadd⟩, hsmul⟩ hmono (hconst 1) f
 
 /-- **Absolute moments of last-site corrections.** Sum all terms with at least `d`
 corrections. A correction contributes one inverse site count, while each remaining overlap

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Analysis.RCLike.Basic
@@ -16,6 +17,11 @@ public import Mathlib.SetTheory.Cardinal.Finite
 
 Generic lemmas for integrating products of finite sums and products of coordinate functions.
 Summand types and coordinate spaces may be dependent. No model-specific assumptions are used.
+
+* `MeasureTheory.integrable_integral_of_finite`, `MeasureTheory.integral_integral_swap_of_finite`:
+  an integral against a finite measure on a finite discrete space is a finite weighted sum, so it
+  commutes with an outer integral as soon as each coordinate is integrable (no joint
+  integrability needed).
 -/
 
 @[expose] public section
@@ -23,6 +29,33 @@ Summand types and coordinate spaces may be dependent. No model-specific assumpti
 open MeasureTheory Finset
 
 namespace MeasureTheory
+
+section FiniteInner
+
+variable {β Ω E : Type*} [MeasurableSpace β] [Finite β] [MeasurableSingletonClass β]
+  [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (ν : Measure β)
+  [IsFiniteMeasure ν]
+  {P : Measure Ω} {Θ : β → Ω → E}
+
+/-- An average against a finite measure on a finite space of coordinatewise integrable functions
+is integrable. -/
+theorem integrable_integral_of_finite (h : ∀ b, Integrable (Θ b) P) :
+    Integrable (fun ω => ∫ b, Θ b ω ∂ν) P := by
+  have := Fintype.ofFinite β
+  simp_rw [fun ω => integral_fintype (μ := ν) (f := fun b => Θ b ω) Integrable.of_finite]
+  exact integrable_finsetSum _ fun b _ => (h b).smul _
+
+/-- **Fubini for a finite inner measure.** For a finite measure on a finite space, the outer
+integral commutes with the inner one as soon as each coordinate is integrable. -/
+theorem integral_integral_swap_of_finite (h : ∀ b, Integrable (Θ b) P) :
+    ∫ ω, ∫ b, Θ b ω ∂ν ∂P = ∫ b, ∫ ω, Θ b ω ∂P ∂ν := by
+  have := Fintype.ofFinite β
+  simp_rw [fun ω => integral_fintype (μ := ν) (f := fun b => Θ b ω) Integrable.of_finite]
+  rw [integral_finsetSum _ fun b _ => (h b).fun_smul _, integral_fintype (μ := ν)
+    Integrable.of_finite]
+  simp_rw [integral_smul]
+
+end FiniteInner
 
 /-- **Integral of a product of finite sums.** A product of finite linear combinations
 integrates as a sum over multi-indices of the weighted products of integrals, provided
