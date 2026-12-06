@@ -60,7 +60,7 @@ local notation "stdDisLaw[" N ", " M "]" =>
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
       (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
 
-local notation "B_std[" N ", " M "]" d:arg =>
+local notation "B_std[" N ", " M "] " d:arg =>
   ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), d.2.1 k i ^ 2) +
     (∑ i : Fin (N + 1), d.2.2 i ^ 2) + d.1 ^ 2
 
@@ -116,7 +116,7 @@ private theorem integral_exp_cavity_radius_div_four_le {N M : ℕ} (hM : M ≤ 1
     exact h.congr (ae_of_all _ fun z => congrArg Real.exp (by ring))
   have hy_val : ∫ z : ℝ, Real.exp (z ^ 2 / 4) ∂(gaussianReal 0 1) ≤ Real.exp 1 := by
     have heq : (fun z : ℝ => Real.exp (z ^ 2 / 4)) = fun z => Real.exp ((1 / 4 : ℝ) * z ^ 2) :=
-      funext fun z => by ring
+      funext fun z => congrArg Real.exp (by ring)
     rw [heq, integral_exp_mul_sq_gaussianReal (l := 1 / 4) (by norm_num)]
     have h1 : (Real.sqrt (1 - 2 * (1 / 4 : ℝ)))⁻¹ = Real.sqrt 2 := by
       rw [show (1 - 2 * (1 / 4 : ℝ)) = 2⁻¹ by norm_num, Real.sqrt_inv, inv_inv]

@@ -1298,7 +1298,7 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       Sg δ xI yI gg ρ * Sg (fun m => γu m - δ m) Au Bu gg ρ * Rf gg ρ := fun gg ρ => by
     have hR : (∏ b, ∑ i, c b i * ((N + 1 : ℝ)⁻¹ * ∑ v, (ρ (A b i) v : ℝ) *
         (ρ (Bb b i) v : ℝ) - q)) = Rf gg ρ := Finset.prod_congr rfl fun b _ => (hUb b gg ρ).symm
-    rw [hR, ← hInc, ← hUu]
+    rw [hR, ← hInc gg ρ, ← hUu gg ρ]
     have e1 : Sg γinc xI yI gg ρ = Sg (fun m => γinc m - δ m) xI yI gg ρ + Sg δ xI yI gg ρ := by
       rw [← hSadd]
       congr 1

@@ -140,7 +140,7 @@ Under the hypotheses of
   (ν_s(|f|^{p₁})^{1/p₁} ν_s(|R₁₂ - q|^{p₂})^{1/p₂} + ν_s(|f|) / (N + 1))`,
 where `n` is the number of replicas and `R₁₂` the overlap of all `N + 1` spins of two replicas. -/
 theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_field_le {R : Type*}
-    [Fintype R] [DecidableEq R] {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ}
+    [Fintype R] {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ}
     {B D D₂ : ℝ} (hV : SmartPathFieldPotential V V' V'' B D D₂) (J : Finset (Fin M)) {t q : ℝ}
     (ht : t ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) (v : ℝ≥0)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
@@ -182,6 +182,7 @@ theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_field_le {R : Ty
               (cavityFieldEnergy V J t q s p.1 p.2))
             ∂((smartPathDisorder Pold v).prod
               (Measure.pi fun _ : Fin M => gaussianReal 0 1))) := by
+  classical
   have hFm : Measurable fun z : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (R → SmartPathState N M × (Fin M → ℝ)) =>
       f (fun r => (z.2 r).1.1) (fun r => cavityFieldVec J t q s z.1.1 z.1.2 (z.2 r)) :=

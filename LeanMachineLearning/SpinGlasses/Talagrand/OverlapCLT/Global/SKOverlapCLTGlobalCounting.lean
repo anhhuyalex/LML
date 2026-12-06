@@ -67,7 +67,8 @@ theorem coef_poly {n : ℕ} {x y r s : Fin n} (hxy : x ≠ y) (hrs : r ≠ s) (b
         (b 2 - 2 * b 1 + b 0) * ((if r = x ∨ r = y then 1 else 0) *
           (if s = x ∨ s = y then 1 else 0)) := by
   rw [coincidences_eq_ind hxy hrs]
-  by_cases h1 : r = x ∨ r = y <;> by_cases h2 : s = x ∨ s = y <;> (simp [h1, h2]; try ring)
+  by_cases h1 : r = x ∨ r = y <;> by_cases h2 : s = x ∨ s = y <;> simp [h1, h2]
+  ring
 
 /-- The indicator of `{x, y}` sums to `2`. -/
 theorem sum_indicator_pair {n : ℕ} {x y : Fin n} (hxy : x ≠ y) :
@@ -203,14 +204,17 @@ theorem sk_count_touched {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → �
         (if s = x ∨ s = y then 1 else 0)) - 2 * (b 1 - b 0) * ((if r = x ∨ r = y then 1 else 0) *
           (if s = x ∨ s = y then 1 else 0)) := fun r s => by
     rw [htch, htch]
-    by_cases h1 : r = x ∨ r = y <;> by_cases h2 : s = x ∨ s = y <;> (simp [h1, h2]; try ring)
+    by_cases h1 : r = x ∨ r = y <;> by_cases h2 : s = x ∨ s = y <;> simp [h1, h2] <;> ring
   have hdg : ∀ r : Fin n, (b 0 + (b 1 - b 0) * (2 * (if r = x ∨ r = y then (1 : ℝ) else 0)) +
         (b 2 - 2 * b 1 + b 0) * ((if r = x ∨ r = y then 1 else 0) *
           (if r = x ∨ r = y then 1 else 0))) *
         (tch (some (some r)) + tch (some (some r))) =
       2 * b 0 - 2 * b 0 * (if r = x ∨ r = y then 1 else 0) := fun r => by
     rw [htch]
-    by_cases h1 : r = x ∨ r = y <;> (simp [h1]; try ring)
+    by_cases h1 : r = x ∨ r = y
+    · simp [h1]
+    · simp [h1]
+      ring
   have hex : ∀ r : Fin n, b (skCavityCoincidences (some (some x)) (some (some y))
       (some (some r)) (some none)) * (tch (some (some r)) + tch (some none)) =
       b 0 - b 0 * (if r = x ∨ r = y then 1 else 0) := fun r => by
