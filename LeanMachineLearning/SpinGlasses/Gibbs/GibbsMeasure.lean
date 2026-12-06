@@ -720,19 +720,19 @@ end TrigPath
 section Random
 
 variable {α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
-  {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {H : Ω → α → ℝ}
+  {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] {H : Ω → α → ℝ}
 
 /-- **Temperature derivative of the expected log-partition function:** for a random energy with
-integrable coordinates and `β > 0`, `(d/dβ) 𝔼 log Z(β) = 𝔼 ⟨H⟩_β`.  The pointwise derivative is
+integrable coordinates under a finite measure and `β > 0`, `(d/dβ) 𝔼 log Z(β) = 𝔼 ⟨H⟩_β`.  The pointwise derivative is
 `hasDerivAt_log_sum_exp`, dominated by the integrable `∑ₐ |H a|`
 (`norm_integral_count_tilted_le`). -/
 theorem hasDerivAt_integral_log_sum_exp {β : ℝ} (hβ : 0 < β)
-    (hmeas : ∀ a, Measurable fun ω => H ω a) (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
+    (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
     HasDerivAt (fun b => ∫ ω, Real.log (∑ a, Real.exp (b * H ω a)) ∂μ)
       (∫ ω, ∫ a, H ω a ∂(Measure.count.tilted fun a => β * H ω a) ∂μ) β :=
   hasDerivAt_integral_log_sum_exp_path (f := fun b ω a => b * H ω a) (f' := fun _ ω a => H ω a)
-    (S := Set.Ioi 0) (Ioi_mem_nhds hβ) (fun s a => ((hmeas a).const_mul s).aemeasurable)
-    (fun a => (hmeas a).aemeasurable) (integrable_log_sum_exp hβ hint)
+    (S := Set.Ioi 0) (Ioi_mem_nhds hβ) (fun s a => (hint a).aemeasurable.const_mul s)
+    (fun a => (hint a).aemeasurable) (integrable_log_sum_exp hβ hint)
     (fun ω s _ a => (hasDerivAt_id s).mul_const (H ω a) |>.congr_deriv (one_mul _))
     (integrable_finsetSum univ fun a _ => (hint a).abs)
     fun ω _ _ a => Finset.single_le_sum (f := fun b => |H ω b|) (fun _ _ => abs_nonneg _)
@@ -757,7 +757,7 @@ theorem sk_hasDerivAt_free_energy (H : (ι → ι → ℝ) → (ι → ℤˣ) �
   obtain rfl : H = fun G σ => (Real.sqrt (Fintype.card ι))⁻¹ *
     ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ))) :=
     funext fun G => funext (hH G)
-  exact (hasDerivAt_integral_log_sum_exp hβ (fun σ => (sk_measurable_integrable σ).1)
+  exact (hasDerivAt_integral_log_sum_exp hβ
     (fun σ => (sk_measurable_integrable σ).2)).const_mul _
 
 end SK

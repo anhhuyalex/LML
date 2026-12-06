@@ -109,20 +109,6 @@ def coordinateVariance {m n : ℕ} (S : MLPShape m n)
       | Sum.inl (Sum.inr _) => p.1.biasVariance
       | Sum.inr c => tail.coordinateVariance p.2 c
 
-/-- A flattened scalar coordinate of one layer has the corresponding single-layer Gaussian law. -/
-private theorem map_layerCoordinate_layerGaussianInit (p : InitHyperparams)
-    (ι : Type u) (κ : Type v) [Fintype ι] [Fintype κ]
-    (c : LayerCoordinate ι κ) :
-    Measure.map (fun q : LayerParams ι κ => layerCoordinate c q) (layerGaussianInit p ι κ) =
-      gaussianReal 0 (match c with
-        | Sum.inl _ => scaledWeightVariance p ι
-        | Sum.inr _ => p.biasVariance) := by
-  cases c with
-  | inl ji =>
-      simpa [layerCoordinate] using map_weight_layerGaussianInit p ι κ ji.1 ji.2
-  | inr j =>
-      simpa [layerCoordinate] using map_bias_layerGaussianInit p ι κ j
-
 /-- Reading any scalar coordinate of an MLP parameter tuple is measurable. -/
 private theorem measurable_coordinate {m n : ℕ} (S : MLPShape m n) (c : S.Coordinate) :
     Measurable (S.coordinate c) := by

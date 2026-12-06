@@ -428,43 +428,6 @@ private lemma barron_real_part {d : ℕ} {f : (EuclideanSpace ℝ (Fin d)) → �
     simp only [barronCosineBump_def, barronIntegrand_def]
     rw [ite_eq_right hw, h_LHS, h_RHS]
 
--- A cosine bump can be represented as an integral against a threshold activation:
--- for any w, θ, x there exists g such that barronCosineBump w θ x = ∫ b, σ(⟨w,x⟩ - b) · g(b) db.
--- The construction places a constant block of height B = barronCosineBump w θ x on [⟨w,x⟩-1, ⟨w,x⟩]
--- and zero elsewhere; the threshold activation σ(z-b) = 1 exactly on that interval.
-private lemma barronCosineBump_threshold_repr {d : ℕ}
-    (w : EuclideanSpace ℝ (Fin d)) (θ : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
-    ∃ g : ℝ → ℝ, barronCosineBump w θ x = ∫ b, NeuralNetwork.threshold (inner ℝ w x - b) * g b := by
-  set z := inner ℝ w x with hz
-  set B := barronCosineBump w θ x with hB
-  let g : ℝ → ℝ := fun b => if b ∈ Set.Icc (z - 1) z then B else 0
-  refine ⟨g, ?_⟩
-  -- Key observation: NeuralNetwork.threshold(z - b) = 1 when b ≤ z (i.e., when g b ≠ 0)
-  have h_pointwise : ∀ b, NeuralNetwork.threshold (z - b) * g b = g b := by
-    intro b
-    dsimp [g]
-    by_cases hb : b ∈ Set.Icc (z - 1) z
-    · -- b ∈ [z-1, z], so b ≤ z, hence z - b ≥ 0
-      have hz_ge_b : z - b ≥ 0 := by
-        rcases hb with ⟨hbl, hbr⟩
-        linarith
-      simp [NeuralNetwork.threshold, hb, hz_ge_b]
-    · -- b ∉ [z-1, z], so g b = 0
-      simp [hb]
-  have h_int_eq : ∫ b : ℝ, NeuralNetwork.threshold (z - b) * g b = ∫ b : ℝ, g b :=
-    integral_congr_ae (ae_of_all volume h_pointwise)
-  rw [h_int_eq]
-  -- g equals the indicator of Icc(z-1, z) scaled by B
-  have h_g_eq_indicator : g = Set.indicator (Set.Icc (z - 1) z) (fun _ => B) := by
-    ext b; simp [g, Set.indicator]
-  rw [h_g_eq_indicator]
-  rw [integral_indicator_const B measurableSet_Icc]
-  -- volume of [z-1, z] = 1
-  have h_vol : volume.real (Set.Icc (z - 1) z) = (1 : ℝ) := by
-    rw [measureReal_def, Real.volume_Icc]
-    simp
-  simp [h_vol]
-
 -- Reduces an integral against a threshold activation over [0, W] to an integral over [0, c]
 private lemma setIntegral_thresholdActivation_eq_Icc {c W : ℝ}
     (hc_le : c ≤ W) (f : ℝ → ℝ) :

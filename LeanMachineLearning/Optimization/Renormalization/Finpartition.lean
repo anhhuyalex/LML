@@ -805,31 +805,6 @@ private lemma Finpartition.restrict_parts_of_mem {s : Finset α} (T : Finpartiti
     · exact T.ne_empty hC.2
     · exact Finset.mem_image.mpr ⟨C, hC.2, inter_sdiff_self_of_mem hC.2 hD hC.1⟩
 
-/-- Extending and then restricting back to the original block recovers the partition. -/
-private lemma restrict_extendBlock {s B D : Finset α} (Q : Finpartition B) (hDne : D ≠ ∅)
-    (hdisj : Disjoint B D) (hsup : B ∪ D = s) (hBs : B ⊆ s) :
-    ((Q.extendBlock hDne hdisj hsup).restrict hBs) = Q := by
-  apply Finpartition.ext
-  ext C
-  change C ∈ ((insert D Q.parts).image (fun E : Finset α => E ⊓ B)).erase ∅ ↔ C ∈ Q.parts
-  constructor
-  · intro hC
-    rw [Finset.mem_erase, Finset.mem_image] at hC
-    rcases hC with ⟨hC_ne, ⟨E, hE, hE_eq⟩⟩
-    rcases Finset.mem_insert.mp hE with (rfl | hE)
-    · -- `E = D`: `E ⊓ B = ∅` contradicts `C ≠ ∅`
-      exfalso
-      apply hC_ne
-      rw [← hE_eq, Finset.inter_comm]
-      exact Finset.disjoint_iff_inter_eq_empty.mp hdisj
-    · -- `E ∈ Q.parts`: `E ⊓ B = E`
-      rw [← hE_eq, Finset.inter_eq_left.2 (Q.subset hE)]
-      exact hE
-  · intro hC
-    rw [Finset.mem_erase]
-    refine ⟨Q.ne_empty hC, Finset.mem_image.mpr ⟨C, Finset.mem_insert_of_mem hC, ?_⟩⟩
-    rw [Finset.inter_eq_left.2 (Q.subset hC)]
-
 /-- The parts of the indiscrete partition `⊤` is exactly the singleton containing the set. -/
 lemma top_parts_eq_singleton {s : Finset α} (hs : s ≠ ∅) :
     (⊤ : Finpartition s).parts = {s} := by

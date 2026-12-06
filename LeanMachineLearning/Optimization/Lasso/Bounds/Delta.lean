@@ -908,27 +908,6 @@ private lemma max_bound_algebra {a b c x y d : ℝ} (ha : a ≤ c) (hb : b ≤ c
         (mul_le_mul_of_nonneg_right hb hy)
     _ = c * ((1 / d) * x + y) := by ring
 
--- For each coordinate i, the i-th component of the derivative of the scaled primal path
--- equals the derivative of the scalar component function u' ↦ u' * (x_lasso u').ofLp i.
--- This uses the canonical equivalence between EuclideanSpace ℝ ι and bare Pi type ι → ℝ,
--- and distinguishes between differentiable and breakpoint cases.
-private lemma scaled_primal_deriv_component (x_lasso : ℝ → EuclideanSpace ℝ ι) (τ : ℝ) (i : ι)
-    (h_breakpoint_comp_deriv_zero : ∀ τ, ¬ DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ →
-        ∀ i, deriv (fun u' => u' * (x_lasso u').ofLp i) τ = 0) :
-    (deriv (scaledPrimalPath x_lasso) τ).ofLp i = deriv (fun u' => u' * (x_lasso u').ofLp i) τ := by
-  simp only [scaledPrimalPath_def]
-  -- Use the canonical equivalence between EuclideanSpace ℝ ι and bare Pi type ι → ℝ
-  set e : EuclideanSpace ℝ ι ≃L[ℝ] (ι → ℝ) :=
-    (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toContinuousLinearEquiv
-  set F := fun (μ : ℝ) => μ • x_lasso μ
-  by_cases h_diff : DifferentiableAt ℝ F τ
-  · -- Case 1: F is differentiable at τ, use chain rule with e
-    -- e ∘ F : ℝ → (ι → ℝ) is a bare Pi type, so hasDerivAt_pi applies
-    simpa [e, F, PiLp.smul_apply, smul_eq_mul] using
-      ((hasDerivAt_pi.1 (e.hasFDerivAt.comp_hasDerivAt τ h_diff.hasDerivAt)) i).deriv.symm
-  · -- Case 2: F is not differentiable at τ (breakpoint). Both sides are zero.
-    simp [F, deriv_zero_of_not_differentiableAt h_diff, h_breakpoint_comp_deriv_zero τ h_diff i]
-
 -- Assemble the final inequality from the pos/neg bounds, monotonicity, and log positivity.
 -- This is the purely algebraic final step of pos_delta_bound_3.
 private lemma assemble_pos_delta_bound_3

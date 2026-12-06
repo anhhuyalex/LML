@@ -899,30 +899,6 @@ private lemma positive_energy_F_ac
   exact (one_div_one_plus_tau_mul_lambda_ac lambda s hdata.lambda_nonneg hs_nonneg).mul h_sum_ac
 
 /--
-Helper lemma: proves that the bounding function G(τ) is absolutely continuous.
-Informal proof: G(τ) is a linear combination of identity, and integrals of the positive
-z upward and downward paths.
-(Source: docs/Lasso.md, Section 4.6)
--/
-private lemma positive_energy_G_ac
-    {ι : Type*} [Fintype ι] (x_lasso : ℝ → EuclideanSpace ℝ ι)
-    (s C_E L K : ℝ) (hs : 0 < s)
-    (h_regular : LocallyAbsolutelyContinuousOnNonnegativeCompacts (scaledPrimalPath x_lasso)) :
-    AbsolutelyContinuousOnInterval
-      (fun (τ : ℝ) =>
-        K * τ + C_E / L * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ)
-      0 s := by
-  have h_id_ac : AbsolutelyContinuousOnInterval (fun τ : ℝ => τ) 0 s := by
-    have hK : LipschitzOnWith 1 (fun τ : ℝ => τ) (Set.uIcc 0 s) := fun x _ y _ => by simp
-    exact hK.absolutelyContinuousOnInterval
-  have h_up_ac : AbsolutelyContinuousOnInterval (positiveZUpward x_lasso) 0 s :=
-    positiveZUpward_ac x_lasso s hs.le h_regular
-  have h_down_ac : AbsolutelyContinuousOnInterval (positiveZDownward x_lasso) 0 s :=
-    positiveZDownward_ac x_lasso s hs.le h_regular
-  exact ((h_id_ac.const_mul K).add (h_up_ac.const_mul (C_E / L))).add
-    (h_down_ac.const_mul C_E)
-
-/--
 Helper lemma: algebraic bound for the product-rule derivative in `positive_energy_deriv_bound`.
 
 Informal proof: Isolates the algebraic steps bounding `C_E·(√(2Δ) + 1/L·(1+z_up') + z_down') + δ_E`
