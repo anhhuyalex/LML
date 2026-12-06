@@ -750,7 +750,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirst
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Cavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PropertyC
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSwap
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GaussianProjectionPath

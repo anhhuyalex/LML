@@ -27,7 +27,8 @@ SOURCE_COMMANDS = {"talsource", "zksource"}
 LIST_COMMANDS = {"lean", "uses"}
 ACCENTS = {'"': "\u0308", "'": "\u0301", "`": "\u0300", "^": "\u0302", "~": "\u0303",
            "H": "\u030b", "c": "\u0327", "v": "\u030c"}
-LETTER_SYMBOLS = {"l": "ł", "L": "Ł", "o": "ø", "O": "Ø", "ss": "ß", "dots": "…", "ldots": "…"}
+LETTER_SYMBOLS = {"l": "ł", "L": "Ł", "o": "ø", "O": "Ø", "ss": "ß", "dots": "…", "ldots": "…",
+                  "textbackslash": "\\"}
 ESCAPED_CHARACTERS = set("_{}%&#$")
 # A backslash at the end of a line is TeX's control space (``a.e.\`` before a newline).
 SPACING = {" ": " ", "\n": " ", ",": "\u2009", ";": " ", ":": " ", "-": "", "/": ""}

@@ -30,6 +30,9 @@ class InlineChecks(unittest.TestCase):
     def test_escaped_characters_and_spacing(self):
         self.assertEqual(text_of(self.inline(r"50\% of \_x\_ and a\ b")), "50% of _x_ and a b")
 
+    def test_textbackslash_is_a_backslash(self):
+        self.assertEqual(text_of(self.inline(r"\textbackslash uses")), "\\uses")
+
     def test_backslash_at_the_end_of_a_line_is_a_space(self):
         self.assertEqual(text_of(self.inline("a.e.\\\nbounded")), "a.e. bounded")
 

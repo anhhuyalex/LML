@@ -98,7 +98,7 @@ theorem propertyC_step_bound {p : ℕ} {N D k Q γ γ₀ U V B' : ℝ} (hN0 : 0 
   have hqE : q * E ≤ 1 / 8 := by
     rcases Nat.eq_zero_or_pos (p - 1) with h | h
     · simp only [q, h, Nat.cast_zero, zero_mul]; norm_num
-    · have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast h
+    · have hq1 : (1 : ℝ) ≤ q := Nat.one_le_cast.2 h
       have hexp : exp (γ * (V - 1)) ≤ 2 := by
         have h1 : γ * (V - 1) ≤ 1 / 4 := by
           have : γ * (V - 1) ≤ γ * (4 * U) := mul_le_mul_of_nonneg_left (by linarith) hγ

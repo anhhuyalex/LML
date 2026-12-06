@@ -8,7 +8,7 @@ from __future__ import annotations
 from .errors import ConversionError
 from .index import Index
 from .model import (Block, Center, DisplayMath, Environment, Heading, Inline, LineBreak, ListBlock,
-                    Math, Paragraph, Proof, Ref, RunInHead, Styled, Table, Text)
+                    Math, Meta, Paragraph, Proof, Ref, RunInHead, Styled, Table, Text)
 from .text import escape_line_start, escape_markup, normalize_math, typst_string
 
 DEFAULT_SOURCE_LABEL = "Talagrand"  # the book the source tags refer to, unless a book config says otherwise
@@ -40,6 +40,11 @@ class Emitter:
             return self.ref(node)
         if isinstance(node, LineBreak):
             return "#linebreak();"
+        if isinstance(node, Meta) and node.kind == "talsource":
+            # A source tag outside a theorem environment (e.g. under a section heading) is
+            # typeset in place, as the LaTeX macro does: bold `[Book, passage]`.
+            opening = escape_markup(f"[{self.source_label}, ")
+            return f"#strong[{opening}{self.inlines(node.value)}{escape_markup(']')}];"
         raise ConversionError(f"unexpected inline node {node!r}")
 
     def math(self, src: str) -> str:
