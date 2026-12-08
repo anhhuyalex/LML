@@ -41,15 +41,15 @@ theorem skVectorGaussianFreeEnergy_def (μ : Measure α) (ξ : α → D → ℝ)
 
 
 /-- **Equation (1.393).**  If `(q, ρ)` satisfy the replica-symmetric equations (1.372)--(1.373) at
-the inverse temperature `β ≠ 0`, then the partial derivative in `β` of `𝔼 log ∫ ℰ dμ`, with `q` and
-`ρ` held fixed, is `β ∑ᵤᵥ (ρᵤᵥ² - qᵤᵥ²)`. -/
+the inverse temperature `β`, then the partial derivative in `β` of `𝔼 log ∫ ℰ dμ`, with `q` and
+`ρ` held fixed, is `β ∑ᵤᵥ (ρᵤᵥ² - qᵤᵥ²)`. No condition `β ≠ 0` is needed. -/
 theorem hasDerivAt_skVectorGaussianFreeEnergy (μ : Measure α) [IsProbabilityMeasure μ]
     (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ} (hr : 0 ≤ r)
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r) (ρ q : D → D → ℝ)
     {P : Measure Ω} [IsProbabilityMeasure P] {X : D → Ω → ℝ}
     (hX : HasGaussianLaw (fun ω u => X u ω) P) (hXm : ∀ u, Measurable (X u))
     (hX0 : ∀ u, ∫ ω, X u ω ∂P = 0) (hXcov : ∀ u v, ∫ ω, X u ω * X v ω ∂P = q u v)
-    {β : ℝ} (hβ : β ≠ 0)
+    {β : ℝ}
     (hρ : ∀ u v, ρ u v = ∫ ω, ∫ a, ξ a u * ξ a v ∂(μ.tilted (skVectorFieldExponent ξ β ρ q
         (fun w => β * X w ω))) ∂P)
     (hq : ∀ u v, q u v = ∫ ω, (∫ a, ξ a u ∂(μ.tilted (skVectorFieldExponent ξ β ρ q

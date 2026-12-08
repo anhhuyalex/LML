@@ -17,7 +17,26 @@ public import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
-/-! ## Section 4.6: positive-path estimate chain -/
+/-!
+# Positive-path estimate for the integrated trajectory (Section 4.6 of `docs/Lasso.md`)
+
+For the positive diagonal linear network, this file compares the rescaled integrated trajectory
+`zε(s)` with the scaled lasso path `z(s) = s x(s)` through the energy
+`Δε(s) = ½ ⟨zε(s) - z(s), M (zε(s) - z(s))⟩` (`pathDelta`).
+
+## Main results
+
+* `positive_integrated_mirror_equation`: the mirror-flow identity for `zε` in rescaled time.
+* `pos_delta_bound_1` … `pos_delta_bound_4`: the four terms of the derivative of `Δε`
+  (Eq. (4.14)).
+* `positive_delta_differential_inequality`: the differential inequality for `Δε`.
+* `positive_path_delta_bound_full`, `positive_path_delta_bound`: Eq. (4.15) and its coarse form
+  `Δε(s) ≤ C (z↓(s) + δ)` for small `ε`.
+
+Model-free calculus and absolute-continuity helpers used here live in
+`ForMathlib/Analysis/Calculus/DerivPointwise.lean` and
+`ForMathlib/MeasureTheory/Function/AbsolutelyContinuousOnInterval.lean`.
+-/
 
 @[expose] public section
 

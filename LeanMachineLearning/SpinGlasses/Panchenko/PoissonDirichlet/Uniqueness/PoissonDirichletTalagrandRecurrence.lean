@@ -89,13 +89,13 @@ theorem ghirlanda_guerra_partition_fresh {N : ℕ} {K : Type} [Fintype K] [Decid
         if τ (some r₀) = τ none then 1 else 0)) =
       ∏ m : K, ∑' a, v ω a ^
         Fintype.card {o : Option (Fin N) // o.elim (b r₀) b = m} := by
-    filter_upwards [hv] with ω ⟨-, hw⟩
+    filter_upwards [hv] with ω ⟨_, hw⟩
     exact tsum_partition_overlap_fresh_eq_powerSums b hb r₀ hw.summable
   have hplain : ∀ᵐ ω ∂P, (∑' σ : Fin N → ℕ, (∏ k, v ω (σ k)) *
       (∏ i : Fin N, ∏ j : Fin N, if b i = b j then
         (if σ i = σ j then (1 : ℝ) else 0) else 1)) =
       ∏ m : K, ∑' a, v ω a ^ Fintype.card {i : Fin N // b i = m} := by
-    filter_upwards [hv] with ω ⟨-, hw⟩
+    filter_upwards [hv] with ω ⟨_, hw⟩
     exact tsum_partition_overlap_eq_powerSums b hb hw.summable
   rw [integral_congr_ae hfresh, integral_congr_ae hplain] at h
   exact h

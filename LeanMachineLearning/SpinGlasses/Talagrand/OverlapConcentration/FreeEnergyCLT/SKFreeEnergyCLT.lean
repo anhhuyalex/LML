@@ -100,7 +100,7 @@ theorem sk_free_energy_clt (β h q : ℝ)
   obtain ⟨C, hC0, hC⟩ := Real.exists_clt_const (β ^ 2 * q ^ 2) K Cd
   refine ⟨max (C k) 0, le_max_right _ _, fun N hN => ?_⟩
   obtain ⟨ψ, hψ0, hψ_0, hψ_π, hψ_ode⟩ := hK hN
-  have hε : 0 < (Real.sqrt N)⁻¹ := inv_pos.2 (Real.sqrt_pos.2 (Nat.cast_pos.2 hN))
+  have hε : 0 ≤ (Real.sqrt N)⁻¹ := by positivity
   set b : ℝ → ℝ := fun s => V0 + (-(β ^ 2 * q ^ 2 / 2)) * Real.cos s ^ 2 with hb_def
   have hb : ∀ s, HasDerivAt b (β ^ 2 * q ^ 2 * Real.sin s * Real.cos s) s := fun s =>
     (((Real.hasDerivAt_cos_sq s).const_mul (-(β ^ 2 * q ^ 2 / 2))).const_add V0).congr_deriv

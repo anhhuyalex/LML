@@ -54,7 +54,7 @@ theorem hasDerivAt_skVectorFieldAverage_temperature {d : ℕ} {Ω R : Type*} [Me
     (hA : ∀ u v, |ρ u v - q u v| ≤ DA)
     (F : (R → α) → ℝ) (hF : Measurable F) {M : ℝ} (hM : 0 ≤ M) (hFb : ∀ σ, |F σ| ≤ M)
     {P : Measure Ω} [IsProbabilityMeasure P] {Z : Fin d → Ω → ℝ}
-    (hZ : HasGaussianLaw (fun ω k => Z k ω) P) (hZm : ∀ k, Measurable (Z k))
+    (hZ : HasGaussianLaw (fun ω k => Z k ω) P)
     (hmean : ∀ k, ∫ ω, Z k ω ∂P = 0) (hcov : ∀ x y, ∫ ω, Z x ω * Z y ω ∂P = q x y)
     {b : ℝ} (hb : 0 < b) :
     ∃ V : ℝ, HasDerivAt (fun r => ∫ ω, ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted
@@ -213,7 +213,6 @@ theorem abs_skVectorFieldAverage_temperature_sub_le {d : ℕ} (μ : Measure α) 
   set P := skVectorGaussianLaw 1 q with hP
   have hZ : HasGaussianLaw (fun (y : Fin d → ℝ) (k : Fin d) => y k) P :=
     IsGaussian.hasGaussianLaw_id
-  have hZm : ∀ k : Fin d, Measurable fun y : Fin d → ℝ => y k := fun k => measurable_pi_apply k
   have hmean : ∀ k : Fin d, ∫ y : Fin d → ℝ, y k ∂P = 0 := fun k =>
     integral_skVectorGaussianLaw_coord 1 q k
   have hcov : ∀ x y : Fin d, ∫ ω : Fin d → ℝ, ω x * ω y ∂P = q x y := fun x y => by
@@ -247,7 +246,7 @@ theorem abs_skVectorFieldAverage_temperature_sub_le {d : ℕ} (μ : Measure α) 
       (4 * 2 * (2 + 1) * M * d) + (d : ℝ) * d * DA * (2 * (2 + 1) * M * d)) := fun r hr => by
     obtain ⟨V, hV, hVb⟩ := hasDerivAt_skVectorFieldAverage_temperature (R := Fin 2) μ ξ hξ hbound
       ρ q hq hA F hF
-      hM hFb hZ hZm hmean hcov hr
+      hM hFb hZ hmean hcov hr
     refine ⟨V, hV, ?_⟩
     simpa [Fintype.card_fin] using hVb
   rcases hb₁₂.eq_or_lt with h | h

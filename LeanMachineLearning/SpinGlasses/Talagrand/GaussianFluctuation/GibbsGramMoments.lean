@@ -9,7 +9,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.Gibb
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import Mathlib.Algebra.Order.Chebyshev
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 
 /-!
@@ -18,7 +17,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
 Two ingredients.
 
 * **A general kernel lemma** (`integral_pi_doubleCentered_pow_le`).  For any probability
-  measure `μ` on a finite set (in the application the Gibbs measure `count.tilted f`) and any kernel `K : α → α → ℝ`, the doubly centered
+  measure `μ` on a finite set (in the application the Gibbs measure `count.tilted f`) and any
+  kernel `K : α → α → ℝ`, the doubly centered
   quantity `K(σ_ℓ, σ_ℓ') - ∫ K(σ_ℓ, ·) dμ - ∫ K(σ_ℓ', ·) dμ + ∬ K dμ dμ` has `2k`-th moment at
   most `4^{2k} ∬ K^{2k} dμ dμ`.  The proof splits it into four terms and applies Jensen's
   inequality to each.
@@ -45,15 +45,6 @@ section Kernel
 attribute [local instance] Fintype.ofFinite
 
 variable {α : Type*} [Finite α] [MeasurableSpace α] [MeasurableSingletonClass α]
-
-/-- Two distinct replicas of `m` independent copies of a probability measure `μ` on a finite
-set have the product law `μ ⊗ μ`. -/
-theorem integral_pi_pair_eq_integral_integral (μ : Measure α) [IsProbabilityMeasure μ] {m : ℕ}
-    {ℓ ℓ' : Fin m} (hℓ : ℓ ≠ ℓ') (H : α → α → ℝ) :
-    ∫ σ : Fin m → α, H (σ ℓ) (σ ℓ') ∂(Measure.pi fun _ : Fin m => μ) =
-      ∫ a, ∫ b, H a b ∂μ ∂μ := by
-  rw [integral_pi_pair_eq_prod_of_aestronglyMeasurable μ hℓ H
-    (measurable_of_finite _).aestronglyMeasurable, integral_prod _ Integrable.of_finite]
 
 /-- **Double centering costs at most a factor `4^{2k}` in the `2k`-th moment.**  For any
 probability measure `μ` on a finite set, if

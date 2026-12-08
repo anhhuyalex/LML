@@ -55,17 +55,19 @@ namespace SpinGlasses
 
 section Convexity
 
-/-- **Weighted convexity:** for `ξ` convex on `s`, positive weights `a, b` and `x, y ∈ s`,
-`(a + b) ξ((a x + b y) / (a + b)) ≤ a ξ(x) + b ξ(y)`. -/
-theorem add_mul_apply_le_of_convexOn {s : Set ℝ} {ξ : ℝ → ℝ} (hξ : ConvexOn ℝ s ξ) {a b : ℝ}
-    (ha : 0 < a) (hb : 0 < b) {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) :
-    (a + b) * ξ ((a * x + b * y) / (a + b)) ≤ a * ξ x + b * ξ y := by
-  have hab : 0 < a + b := add_pos ha hb
-  have h := hξ.2 hx hy (div_pos ha hab).le (div_pos hb hab).le (by field_simp)
+/-- **Weighted convexity:** for `ξ` convex on a set `s` of a real vector space, nonnegative
+weights `a, b` with `a + b > 0` and `x, y ∈ s`,
+`(a + b) ξ((a + b)⁻¹ • (a • x + b • y)) ≤ a ξ(x) + b ξ(y)`. -/
+theorem add_mul_apply_le_of_convexOn {E : Type*} [AddCommGroup E] [Module ℝ E] {s : Set E}
+    {ξ : E → ℝ} (hξ : ConvexOn ℝ s ξ) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : 0 < a + b)
+    {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
+    (a + b) * ξ ((a + b)⁻¹ • (a • x + b • y)) ≤ a * ξ x + b * ξ y := by
+  have h := hξ.2 hx hy (div_nonneg ha hab.le) (div_nonneg hb hab.le) (by field_simp)
   simp only [smul_eq_mul] at h
-  have e : (a * x + b * y) / (a + b) = a / (a + b) * x + b / (a + b) * y := by field_simp
+  have e : (a + b)⁻¹ • (a • x + b • y) = (a / (a + b)) • x + (b / (a + b)) • y := by
+    rw [smul_add, smul_smul, smul_smul, div_eq_inv_mul, div_eq_inv_mul]
   rw [e]
-  calc (a + b) * ξ (a / (a + b) * x + b / (a + b) * y)
+  calc (a + b) * ξ ((a / (a + b)) • x + (b / (a + b)) • y)
       ≤ (a + b) * (a / (a + b) * ξ x + b / (a + b) * ξ y) := mul_le_mul_of_nonneg_left h hab.le
     _ = a * ξ x + b * ξ y := by field_simp
 
@@ -106,7 +108,9 @@ theorem add_mul_apply_overlap_append_le {ξ : ℝ → ℝ} (hξ : ConvexOn ℝ (
   have hy := abs_card_inv_mul_dotProduct_le_one (ι := Fin M) (fun i => ((τ i : ℤ) : ℝ))
     (fun i => ((τ' i : ℤ) : ℝ)) (fun i => abs_units_cast_le_one _) fun i => abs_units_cast_le_one _
   rw [Fintype.card_fin] at hx hy
-  have h := add_mul_apply_le_of_convexOn hξ hNr hMr (abs_le.1 hx) (abs_le.1 hy)
+  have h := add_mul_apply_le_of_convexOn hξ hNr.le hMr.le (add_pos hNr hMr) (abs_le.1 hx)
+    (abs_le.1 hy)
+  simp only [smul_eq_mul, ← div_eq_inv_mul] at h
   rw [dotProduct_cast_append]
   convert h using 3 <;> push_cast
   · ring

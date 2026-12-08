@@ -645,11 +645,11 @@ theorem abs_skVectorPressure_q_sub_le {d : ℕ} (μ : Measure α) [IsProbability
   nlinarith
 
 /-- **The `β`-derivative of the pressure at a fixed point** (Eq. (1.393)): if `z = (q, ρ)` is a
-fixed
-point of `T_β` (`β ≠ 0`, `q ⪰ 0`) then `b ↦ G(b, z)` has derivative `(β/2) ∑ (ρ² - q²)` at `β`. -/
+fixed point of `T_β` (`q ⪰ 0`, any `β`) then `b ↦ G(b, z)` has derivative `(β/2) ∑ (ρ² - q²)` at
+`β`. -/
 theorem hasDerivAt_skVectorPressure_beta {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ]
     (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
-    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) {β : ℝ} (hβ : β ≠ 0) {q ρ : Fin d → Fin d → ℝ}
+    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) {β : ℝ} {q ρ : Fin d → Fin d → ℝ}
     (hq : (Matrix.of q).PosSemidef) (hfix : skVectorFixedPointMap μ ξ β (q, ρ) = (q, ρ)) :
     HasDerivAt (fun b => skVectorPressure μ ξ b (q, ρ))
       (β / 2 * (∑ u, ∑ v, ρ u v ^ 2 - ∑ u, ∑ v, q u v ^ 2)) β := by
@@ -677,7 +677,7 @@ theorem hasDerivAt_skVectorPressure_beta {d : ℕ} (μ : Measure α) [IsProbabil
       β * y u))
     (fun u => by rw [integral_const_mul, hX0, mul_zero]) hYc).1 hfix
   have hd := hasDerivAt_skVectorGaussianFreeEnergy μ ξ hξ hr hbound ρ q hX hXm hX0
-    (fun u v => by simpa using hXc u v) hβ hρ' hq'
+    (fun u v => by simpa using hXc u v) hρ' hq'
   have hpoly : HasDerivAt (fun b : ℝ => -(b ^ 2 / 4) * (∑ u, ∑ v, ρ u v ^ 2 - ∑ u, ∑ v, q u v ^ 2))
       (-(β / 2) * (∑ u, ∑ v, ρ u v ^ 2 - ∑ u, ∑ v, q u v ^ 2)) β := by
     have := (((hasDerivAt_id β).pow 2).div_const 4).neg.mul_const
@@ -807,7 +807,7 @@ theorem hasDerivAt_skVectorPressure_fixedPoint {d : ℕ} (μ : Measure α) [IsPr
               (abs_nonneg _)) (by linarith) hden
         _ = L * |b - β| := by simp only [hL]; ring
   have hz0 := hz β hβmem
-  have hG1 := hasDerivAt_skVectorPressure_beta μ ξ hξ hbound hβ.ne' hz0.1.1 hz0.2
+  have hG1 := hasDerivAt_skVectorPressure_beta μ ξ hξ hbound hz0.1.1 hz0.2
   rw [hasDerivAt_iff_isLittleO] at hG1 ⊢
   -- the second-order term
   set C0 : ℝ := β₁ ^ 2 * ((d : ℝ) * d * ((1 + κ₃) * L * L)) with hC0

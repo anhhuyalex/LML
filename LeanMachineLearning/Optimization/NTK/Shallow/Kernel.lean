@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.Optimization.Renormalization.Activation
 public import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
 public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
@@ -71,22 +72,22 @@ variable {d m : ℕ}
 
 /-! ### Dot product and norm helpers -/
 
-/-- For the Euclidean `L²` norm on `EuclideanSpace ℝ (Fin d)`, `‖x‖² = x ⬝ᵥ x`.
+/-- For the Euclidean `L²` norm on `EuclideanSpace ℝ ι`, `‖x‖² = x ⬝ᵥ x`.
 
 The default norm on `Fin d → ℝ` is the sup norm, so the analogous statement is false for the raw
 Pi type. -/
-lemma norm_sq_eq_dotProduct (x : EuclideanSpace ℝ (Fin d)) :
+lemma norm_sq_eq_dotProduct {ι : Type*} [Fintype ι] (x : EuclideanSpace ℝ ι) :
     ‖x‖ ^ 2 = x.ofLp ⬝ᵥ x.ofLp := by
   rw [EuclideanSpace.real_norm_sq_eq]
   simpa using (dotProduct_self_eq_sum_sq x.ofLp).symm
 
 /-- `x ⬝ᵥ (fun k => c * y k) = c * (x ⬝ᵥ y)`: a scalar pulls out of a dot product. -/
-lemma dotProduct_mul_right (c : ℝ) (x y : Fin d → ℝ) :
+lemma dotProduct_mul_right {ι : Type*} [Fintype ι] (c : ℝ) (x y : ι → ℝ) :
     x ⬝ᵥ (fun k => c * y k) = c * (x ⬝ᵥ y) :=
   dotProduct_smul c x y
 
 /-- `(fun k => c₁ * x k) ⬝ᵥ (fun k => c₂ * y k) = (c₁ * c₂) * (x ⬝ᵥ y)`. -/
-lemma dotProduct_mul_mul (c₁ c₂ : ℝ) (x y : Fin d → ℝ) :
+lemma dotProduct_mul_mul {ι : Type*} [Fintype ι] (c₁ c₂ : ℝ) (x y : ι → ℝ) :
     (fun k => c₁ * x k) ⬝ᵥ (fun k => c₂ * y k) = (c₁ * c₂) * (x ⬝ᵥ y) := by
   simp only [dotProduct, Finset.mul_sum]
   exact Finset.sum_congr rfl fun k _ => by ring
@@ -251,8 +252,8 @@ lemma shallowLimitingNTK_symm (σ' : ℝ → ℝ) (x x' : Fin d → ℝ) :
 /-! ### Measurability and integrability of the NTK summand -/
 
 /-- The dot product `w ↦ wᵀx` with a fixed vector is measurable. -/
-lemma measurable_dotProduct_left (x : Fin d → ℝ) :
-    Measurable fun w : Fin d → ℝ => w ⬝ᵥ x :=
+lemma measurable_dotProduct_left {ι : Type*} [Fintype ι] (x : ι → ℝ) :
+    Measurable fun w : ι → ℝ => w ⬝ᵥ x :=
   Finset.measurable_sum _ fun k _ => (measurable_pi_apply k).mul measurable_const
 
 /-- The product `w ↦ σ'(wᵀx) · σ'(wᵀx')` is measurable whenever `σ'` is. -/
@@ -346,40 +347,19 @@ lemma abs_reluIndicator_le (z : ℝ) : |threshold z| ≤ 1 := by
 /-! ### Auxiliary lemmas for the ReLU NTK closed form -/
 
 /-- The row inner product agrees with the Euclidean inner product of the `L²` lifts. -/
-lemma dotProduct_eq_inner_toLp (x y : Fin d → ℝ) :
+lemma dotProduct_eq_inner_toLp {ι : Type*} [Fintype ι] (x y : ι → ℝ) :
     x ⬝ᵥ y = ⟪WithLp.toLp 2 y, WithLp.toLp 2 x⟫ := by
   rw [EuclideanSpace.inner_toLp_toLp]
   simp [dotProduct]
 
 /-- Pushforward of `𝒩(0, I_d)` by the linear functional `w ↦ wᵀx` is a 1D Gaussian
-with mean `0` and variance `xᵀx`. -/
-lemma map_gaussianRowMeasure_dotProduct (x : Fin d → ℝ) :
-    Measure.map (fun w => w ⬝ᵥ x) (Measure.pi fun _ : Fin d => gaussianReal 0 1) =
+with mean `0` and variance `xᵀx`; any finite index type works. This is
+`ProbabilityTheory.map_dotProduct_pi_gaussianReal` with the dot product in the other order. -/
+lemma map_gaussianRowMeasure_dotProduct {ι : Type*} [Fintype ι] (x : ι → ℝ) :
+    Measure.map (fun w => w ⬝ᵥ x) (Measure.pi fun _ : ι => gaussianReal 0 1) =
       gaussianReal 0 (Real.toNNReal (x ⬝ᵥ x)) := by
-  have h_eq : (fun w : Fin d → ℝ => w ⬝ᵥ x) =
-      (fun (v : EuclideanSpace ℝ (Fin d)) => innerSL ℝ (WithLp.toLp 2 x) v) ∘ (WithLp.toLp 2) := by
-    ext w
-    dsimp
-    rw [← dotProduct_eq_inner_toLp w x]
-  rw [h_eq, ← Measure.map_map]
-  · have h_toLp : Measure.map (WithLp.toLp 2) (Measure.pi fun _ : Fin d => gaussianReal 0 1) =
-        stdGaussian (EuclideanSpace ℝ (Fin d)) := map_pi_eq_stdGaussian
-    rw [h_toLp]
-    have h_map := IsGaussian.map_eq_gaussianReal
-      (μ := stdGaussian (EuclideanSpace ℝ (Fin d))) (innerSL ℝ (WithLp.toLp 2 x))
-    rw [h_map]
-    have h_mean : ∫ (v : EuclideanSpace ℝ (Fin d)),
-        (innerSL ℝ (WithLp.toLp 2 x)) v ∂stdGaussian (EuclideanSpace ℝ (Fin d)) = 0 := by
-      rw [(innerSL ℝ (WithLp.toLp 2 x)).integral_comp_id_comm IsGaussian.integrable_id]
-      rw [integral_id_stdGaussian]
-      exact map_zero (innerSL ℝ (WithLp.toLp 2 x))
-    have h_var : Var[innerSL ℝ (WithLp.toLp 2 x); stdGaussian (EuclideanSpace ℝ (Fin d))] =
-        x ⬝ᵥ x := by
-      rw [variance_dual_stdGaussian]
-      rw [innerSL_apply_norm]
-      rw [norm_sq_eq_dotProduct (WithLp.toLp 2 x)]
-    rw [h_mean, h_var]
-  all_goals fun_prop
+  simp_rw [dotProduct_comm _ x]
+  exact map_dotProduct_pi_gaussianReal x
 
 end NTK
 

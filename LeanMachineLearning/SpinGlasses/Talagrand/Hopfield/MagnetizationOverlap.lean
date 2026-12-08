@@ -67,7 +67,7 @@ end Noise
 
 section CenteredNoise
 
-variable {κ : Type*} [Fintype κ] {γ : Measure (EuclideanSpace ℝ κ)} [IsProbabilityMeasure γ]
+variable {κ : Type*} {γ : Measure (EuclideanSpace ℝ κ)} [IsProbabilityMeasure γ]
   (hγ : ∀ j, Integrable (fun y : EuclideanSpace ℝ κ => y j) γ ∧ ∫ y, y j ∂γ = 0 ∧
     Integrable (fun y : EuclideanSpace ℝ κ => y j ^ 2) γ)
 include hγ
@@ -87,7 +87,7 @@ theorem integrable_and_integral_coord_add_of_centered (j : κ) (x : EuclideanSpa
 /-- **The noise moves `U_{1,1}` by a constant:**
 `∫ U_{1,1}(x + y) dγ(y) = U_{1,1}(x) + ∑_{j ≠ k₀} ∫ y_j² dγ`, for any probability measure `γ` with
 integrable, centred, square-integrable coordinates. -/
-theorem integrable_and_integral_offPivotSq_add_of_centered [DecidableEq κ] (k₀ : κ)
+theorem integrable_and_integral_offPivotSq_add_of_centered [Fintype κ] [DecidableEq κ] (k₀ : κ)
     (x : EuclideanSpace ℝ κ) :
     Integrable (fun y => ∑ j ∈ Finset.univ.filter (· ≠ k₀), (x + y) j ^ 2)
         γ ∧
@@ -121,7 +121,7 @@ theorem integrable_and_integral_offPivotSq_add_of_centered [DecidableEq κ] (k�
 /-- **The noise does not move `U_{1,2}`:** for two independent noises,
 `∫ U_{1,2}(x + y) d(γ ⊗ γ)(y) = U_{1,2}(x)`, for any probability measure `γ` with integrable,
 centred coordinates. -/
-theorem integrable_and_integral_overlap_add_prod_of_centered [DecidableEq κ] (k₀ : κ)
+theorem integrable_and_integral_overlap_add_prod_of_centered [Fintype κ] [DecidableEq κ] (k₀ : κ)
     (x : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ) :
     Integrable (fun y => ∑ j ∈ Finset.univ.filter (· ≠ k₀), (x + y).1 j * (x + y).2 j)
         (γ.prod γ) ∧

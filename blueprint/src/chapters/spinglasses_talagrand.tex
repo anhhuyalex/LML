@@ -4439,7 +4439,7 @@ For $\xi_i^2=1$ put $R(a,b)=N^{-1}\sum_i\xi_i(a)\xi_i(b)$ and $J_k=\int(R(\sigma
         SpinGlasses.integral_overlap_right}
   \leanok
 \talsource{``using Jensen's inequality (1.23) to average in $\boldsymbol\sigma^2$ outside the power $2r$''}
-For every probability measure $\mu=G_f$ on a finite set, $(\int h\,d\mu)^{2k}\le\int h^{2k}d\mu$ (the Lean statement holds for any probability measure and assumes only that $h^{2k}$ is integrable; if $h$ is not integrable, Lean's integral of $h$ is $0$ and the inequality is trivial).  For two distinct replicas $\ell\ne\ell'$ of $\mu^{\otimes m}$ and any $H$, $\int H(\sigma^\ell,\sigma^{\ell'})\,d\mu^{\otimes m}=\iint H(a,b)\,d\mu(a)\,d\mu(b)$.  For $K=R-q$ one has $J_k=\iint K(a,b)^{2k}\,d\mu\,d\mu$ and $\int R(a,b)\,d\mu(b)=N^{-1}\sum_i\xi_i(a)\langle\xi_i\rangle$.
+For every probability measure $\mu=G_f$ on a finite set, $(\int h\,d\mu)^{2k}\le\int h^{2k}d\mu$ (the Lean statement holds for any probability measure and assumes only that $h^{2k}$ is integrable; if $h$ is not integrable, Lean's integral of $h$ is $0$ and the inequality is trivial).  For two distinct replicas $\ell\ne\ell'$ of $\mu^{\otimes m}$ and any $H$ (in Lean for any probability measure $\mu$ on a finite set), $\int H(\sigma^\ell,\sigma^{\ell'})\,d\mu^{\otimes m}=\iint H(a,b)\,d\mu(a)\,d\mu(b)$.  For $K=R-q$ one has $J_k=\iint K(a,b)^{2k}\,d\mu\,d\mu$ and $\int R(a,b)\,d\mu(b)=N^{-1}\sum_i\xi_i(a)\langle\xi_i\rangle$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -4457,7 +4457,7 @@ Let $\mu=G_f$ be a Gibbs measure on a finite set $\alpha$, $K:\alpha^2\to\mathbb
 \[
 T(\boldsymbol\sigma)=x_1-\int K(\sigma^\ell,b)\,d\mu(b)-\int K(\sigma^{\ell'},b)\,d\mu(b)+\iint K\,d\mu\,d\mu,\qquad x_1=\begin{cases}K(\sigma^\ell,\sigma^{\ell'})&\ell\ne\ell',\\0&\ell=\ell'.\end{cases}
 \]
-Then $\int T^{2k}\,d\mu^{\otimes m}\le4^{2k}\iint K(a,b)^{2k}\,d\mu(a)\,d\mu(b)$.
+Then $\int T^{2k}\,d\mu^{\otimes m}\le4^{2k}\iint K(a,b)^{2k}\,d\mu(a)\,d\mu(b)$.  In Lean this holds for any probability measure $\mu$ on a finite set, not only for Gibbs measures.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -10655,7 +10655,7 @@ Summing over $k$ and inserting into Step~1 gives the stated derivative.
 \leanok
 \uses{thm:sg-tal:log-partition-cavity}
 \talsource{Eq.~(1.393)}
-Let $\mu$ be a probability measure with bounded measurable coordinates $\xi$, $X$ a centered Gaussian vector of covariance $q$, and $\mathcal E(x)=\exp\bigl(\beta\sum_ux_uX_u+\frac{\beta^2}2\sum_{u,v}x_ux_v(\rho_{uv}-q_{uv})\bigr)$ (Eq.~(1.371) with $Y=\beta X$). If $\beta\ne0$ and $q,\rho$ satisfy $q_{uv}=\mathbb E\bigl(\langle\xi_u\rangle\langle\xi_v\rangle\bigr)$ and $\rho_{uv}=\mathbb E\langle\xi_u\xi_v\rangle$ for the Gibbs average of $\mathcal E$ (Eqs.~(1.372)--(1.373)), then $\partial_\beta\,\mathbb E\log\int\mathcal E\,d\mu=\beta\sum_{u,v}(\rho_{uv}^2-q_{uv}^2)$ with $q,\rho$ held fixed.
+Let $\mu$ be a probability measure with bounded measurable coordinates $\xi$, $X$ a centered Gaussian vector of covariance $q$, and $\mathcal E(x)=\exp\bigl(\beta\sum_ux_uX_u+\frac{\beta^2}2\sum_{u,v}x_ux_v(\rho_{uv}-q_{uv})\bigr)$ (Eq.~(1.371) with $Y=\beta X$). If $q,\rho$ satisfy $q_{uv}=\mathbb E\bigl(\langle\xi_u\rangle\langle\xi_v\rangle\bigr)$ and $\rho_{uv}=\mathbb E\langle\xi_u\xi_v\rangle$ for the Gibbs average of $\mathcal E$ (Eqs.~(1.372)--(1.373)), then $\partial_\beta\,\mathbb E\log\int\mathcal E\,d\mu=\beta\sum_{u,v}(\rho_{uv}^2-q_{uv}^2)$ with $q,\rho$ held fixed.
 \end{theorem}
 \begin{proof}
 \leanok

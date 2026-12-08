@@ -161,11 +161,15 @@ theorem variance_eq_integral_pi_two {β : Type*} [MeasurableSpace β] (ν : Meas
       (Measure.pi fun _ : Fin 2 => ν) := fun i =>
     hX.comp_measurePreserving (measurePreserving_eval (fun _ : Fin 2 => ν) i)
   have h0 : ∫ σ : Fin 2 → β, X (σ 0) ^ 2 ∂(Measure.pi fun _ : Fin 2 => ν) = ∫ a, X a ^ 2 ∂ν :=
-    integral_pi_eval ν 0 (fun a => X a ^ 2) (hX.1.pow 2)
+    integral_pi_eval ν 0 (fun a => X a ^ 2) (hX.aestronglyMeasurable.pow 2)
   have h1 : ∫ σ : Fin 2 → β, X (σ 0) * X (σ 1) ∂(Measure.pi fun _ : Fin 2 => ν) =
       (∫ a, X a ∂ν) ^ 2 := by
     rw [integral_pi_fin_two_mul_fun ν X X, sq]
-  rw [integral_sub (hev 0).integrable_sq ((hev 0).integrable_mul (hev 1)), h0, h1]
+  have hi0 : Integrable (fun σ : Fin 2 → β => X (σ 0) ^ 2) (Measure.pi fun _ : Fin 2 => ν) :=
+    (hev 0).integrable_sq
+  have hi1 : Integrable (fun σ : Fin 2 → β => X (σ 0) * X (σ 1))
+      (Measure.pi fun _ : Fin 2 => ν) := (hev 0).integrable_mul (hev 1)
+  rw [integral_sub hi0 hi1, h0, h1]
 
 /-- The Gibbs-covariance sum over pairs, written through the squared overlaps of two replicas
 (`∑_p (⟨X_p²⟩ - ⟨X_p⟩²) = ⟨(2M)⁻¹ ∑ᵤᵥ (S₀₀² - D₀₀ - S₀₁² + D₀₁)⟩`). -/
