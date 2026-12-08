@@ -293,8 +293,8 @@ theorem sk_hanen_full_subset_term (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p 
   have hmp : S.card ≤ p := by have := Finset.card_le_card hS; omega
   let Λ : Finset (Fin (2 * p)) := (P.val.parts \ S).biUnion id
   have hΛcard : Λ.card = 2 * (p - S.card) := by
-    rw [← hparts]
-    exact Finset.card_biUnion_sdiff_of_forall_card_eq P.val.parts S P.val.disjoint hcard2 hS
+    simpa only [hparts] using
+      Finset.card_biUnion_sdiff_of_forall_card_eq P.val.parts S P.val.disjoint hcard2 hS
   let fhat' : (Fin n → ℤˣ) → ℝ := fun ε => ∏ v ∈ Λ, ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2
   have hdisj' : ∀ u v : Fin (2 * S.card), u ≠ v →
       x (w u) ≠ x (w v) ∧ x (w u) ≠ y (w v) ∧ y (w u) ≠ x (w v) ∧ y (w u) ≠ y (w v) :=

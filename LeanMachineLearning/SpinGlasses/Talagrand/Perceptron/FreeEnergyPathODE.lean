@@ -2680,8 +2680,8 @@ private theorem abs_integral_interpolating_overlap_product_mul_pow_le (D : ℝ) 
   obtain ⟨hm_log, -⟩ := measurable_and_abs_log_interpPartition_le (N := N) (M := M)
     hu.measurable hu.abs_le q r hs.1
   have hVm : Measurable fun ω => A ω - RS := (hm_log.const_mul _).sub_const RS
-  have hVk_int : Integrable (fun ω => |A ω - RS| ^ k) P :=
-    by simpa only [Real.norm_eq_abs] using MemLp.integrable_norm_pow' (p := k)
+  have hVk_int : Integrable (fun ω => |A ω - RS| ^ k) P := by
+    simpa only [Real.norm_eq_abs] using MemLp.integrable_norm_pow' (p := k)
       (memLp_interp_log_partition_and_deriv (N := N) (M := M) hu.measurable hu.abs_le (D₁ := D)
         q r RS 1 hs.1 ((k : ℕ) : ℝ≥0)).2.2
   let MA : ℝ := 2

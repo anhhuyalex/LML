@@ -71,18 +71,17 @@ theorem tendsto_pos_tanh_fixedPoint_near_one {m : ℝ → ℝ}
         (continuous_tanh.comp (continuous_id.mul continuous_const)).continuousAt
         continuousAt_const ?_
       simpa using sub_pos.1 hε
-    filter_upwards [hroot, nhdsWithin_le_nhds hlt, self_mem_nhdsWithin] with β hβ hβε hβ1
-    have hβ0 : 0 < β := lt_trans one_pos hβ1
+    filter_upwards [hroot, nhdsWithin_le_nhds hlt] with β hβ hβε
     refine lt_trans ?_ hεa
     by_contra hcon
     rw [not_lt] at hcon
     rcases hcon.eq_or_lt with heq | hlt'
     · rw [heq, hβ.2] at hβε
       exact lt_irrefl _ hβε
-    · have := tanh_mul_add_sub_self_pos_of_lt_of_root hβ0 le_rfl hβ.1 (by simpa using hβ.2)
-        hε0 hlt'
-      rw [add_zero] at this
-      linarith
+    · have hpos := tanh_mul_add_sub_self_pos_of_lt_of_root (h := 0) le_rfl hβ.1
+        (by simpa only [add_zero] using hβ.2) hε0 hlt'
+      rw [add_zero] at hpos
+      exact (not_lt_of_gt hβε) (sub_pos.1 hpos)
 
 /-- **Critical asymptotics of the root** (Talagrand, Section 4.1, (4.11)): if `m β > 0` solves
 `m β = tanh (β m β)` for `β` close to `1` from the right, then `m β ~ √(3 (β - 1))` as `β → 1⁺`. -/
