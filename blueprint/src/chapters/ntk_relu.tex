@@ -8,7 +8,9 @@ standardized one, Proposition~2.5 below), and \texttt{ReLU/ClosedForm.lean} (the
 limiting NTK from Chapter~\ref{chap:ntk}).
 
 The two basic quantities are, for a centred bivariate Gaussian $(h^\alpha,h^\beta)$ with covariance
-$\begin{psmallmatrix}\Phi_{\alpha\alpha}&\Phi_{\alpha\beta}\\ \Phi_{\alpha\beta}&\Phi_{\beta\beta}\end{psmallmatrix}$
+$\left(\begin{smallmatrix}
+  \Phi_{\alpha\alpha}&\Phi_{\alpha\beta}\\ \Phi_{\alpha\beta}&\Phi_{\beta\beta}
+\end{smallmatrix}\right)$
 and correlation $\rho=\Phi_{\alpha\beta}/\sqrt{\Phi_{\alpha\alpha}\Phi_{\beta\beta}}$:
 \begin{align*}
   \mathbb E\bigl[\mathbf 1\{h^\alpha\ge0\}\mathbf 1\{h^\beta\ge0\}\bigr]
@@ -155,7 +157,8 @@ $\texttt{EuclideanSpace}\,\mathbb R^2$ follow from Lemma~\ref{lem:ntkr:pushforwa
 
 \section{Reduction of a bivariate Gaussian to the standardized case}\label{sec:ntkr:reduction}
 
-Let $R_\rho=\begin{psmallmatrix}1&\rho\\ \rho&1\end{psmallmatrix}$ be the standardized correlation matrix.
+Let $R_\rho=\left(\begin{smallmatrix}1&\rho\\ \rho&1\end{smallmatrix}\right)$
+be the standardized correlation matrix.
 
 \begin{lemma}[Correlation and covariance matrices]\label{lem:ntkr:corr}
   \lean{NTK.corrMatrix2x2_posSemidef, NTK.pearsonRho_mem_Icc,
@@ -165,12 +168,16 @@ Let $R_\rho=\begin{psmallmatrix}1&\rho\\ \rho&1\end{psmallmatrix}$ be the standa
   \leanok
 \begin{enumerate}
   \item $R_\rho$ is positive semidefinite for $|\rho|\le1$.
-  \item If $\Sigma=\begin{psmallmatrix}\Phi_{\alpha\alpha}&\Phi_{\alpha\beta}\\ \Phi_{\alpha\beta}&\Phi_{\beta\beta}\end{psmallmatrix}$
+  \item If $\Sigma=\left(\begin{smallmatrix}
+          \Phi_{\alpha\alpha}&\Phi_{\alpha\beta}\\ \Phi_{\alpha\beta}&\Phi_{\beta\beta}
+        \end{smallmatrix}\right)$
         is positive semidefinite with $\Phi_{\alpha\alpha},\Phi_{\beta\beta}>0$, then
         $\rho=\Phi_{\alpha\beta}/\sqrt{\Phi_{\alpha\alpha}\Phi_{\beta\beta}}\in[-1,1]$ (Pearson correlation).
   \item With $D=\operatorname{diag}(\sqrt{\Phi_{\alpha\alpha}},\sqrt{\Phi_{\beta\beta}})$ one has $DR_\rho D=\Sigma$,
         and $D$ acts on $\mathbb R^2$ by $z\mapsto(\sqrt{\Phi_{\alpha\alpha}}z_0,\sqrt{\Phi_{\beta\beta}}z_1)$ and is self-adjoint.
-  \item The Cholesky factor $L_\rho=\begin{psmallmatrix}1&0\\ \rho&\sqrt{1-\rho^2}\end{psmallmatrix}$ satisfies $L_\rho L_\rho^\top=R_\rho$.
+  \item The Cholesky factor $L_\rho=\left(\begin{smallmatrix}
+          1&0\\ \rho&\sqrt{1-\rho^2}
+        \end{smallmatrix}\right)$ satisfies $L_\rho L_\rho^\top=R_\rho$.
         The adjoint of the continuous linear map induced by a real $2\times2$ matrix is the map induced by its transpose.
 \end{enumerate}
 \end{lemma}

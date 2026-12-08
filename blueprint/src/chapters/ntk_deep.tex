@@ -31,7 +31,9 @@ The characteristic function of $Ag$ at $t$ is that of $g$ at $A^\top t$, namely 
   \uses{thm:ntkdeep:linearImage}
   \lean{NTK.stdGaussian_inner_pair, NTK.stdGaussian_inner_family}
   \leanok
-For $g\sim\mathcal N(0,I_n)$ and fixed vectors $u,v\in\mathbb R^n$, the pair $(g\cdot u,g\cdot v)$ is a bivariate centred Gaussian with covariance $\begin{psmallmatrix}u\cdot u&u\cdot v\\u\cdot v&v\cdot v\end{psmallmatrix}$.
+For $g\sim\mathcal N(0,I_n)$ and fixed vectors $u,v\in\mathbb R^n$, the pair $(g\cdot u,g\cdot v)$ is
+a bivariate centred Gaussian with covariance
+$\left(\begin{smallmatrix}u\cdot u&u\cdot v\\u\cdot v&v\cdot v\end{smallmatrix}\right)$.
 More generally, for a fixed family $u^1,\dots,u^m\in\mathbb R^n$ the vector $(g\cdot u^\alpha)_{\alpha\le m}$ is $\mathcal N(0,\Gamma)$ with $\Gamma_{\alpha\beta}=u^\alpha\cdot u^\beta$.
 \end{theorem}
 
