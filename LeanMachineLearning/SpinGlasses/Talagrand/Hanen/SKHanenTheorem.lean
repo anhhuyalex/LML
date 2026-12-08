@@ -103,8 +103,9 @@ theorem sk_hanen_theorem_odd (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m : ℕ
     have hsym := sk_covariance_pow_site_perm (N + 1) (2 * m + 1) β h perm i0 j0
     simp only [hpermi, hpermj] at hsym
     rw [hsym]
-    simp_rw [cov_pow_eq_two_inv_pow_mul_integral _ fun i (x : Fin (N + 1) → ℤˣ) => (x i : ℝ),
-      integral_const_mul, Finset.prod_mul_distrib]
+    simp_rw [cov_pow_eq_two_inv_pow_mul_integral _ fun i (x : Fin (N + 2) → ℤˣ) => (x i : ℝ)]
+    rw [integral_const_mul]
+    simp_rw [Finset.prod_mul_distrib]
     rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ (2 * m + 1))]
     let pm : Fin (2 * m + 1) → Fin (2 * (2 * m + 1)) × Fin (2 * (2 * m + 1)) :=
       fun w => (finPair0 w, finPair1 w)
@@ -186,8 +187,9 @@ theorem sk_hanen_theorem_even (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p : �
     have hsym := sk_covariance_pow_site_perm (N + 1) (2 * p) β h perm i0 j0
     simp only [hpermi, hpermj] at hsym
     rw [hsym]
-    simp_rw [cov_pow_eq_two_inv_pow_mul_integral _ fun i (x : Fin (N + 1) → ℤˣ) => (x i : ℝ),
-      integral_const_mul, Finset.prod_mul_distrib]
+    simp_rw [cov_pow_eq_two_inv_pow_mul_integral _ fun i (x : Fin (N + 2) → ℤˣ) => (x i : ℝ)]
+    rw [integral_const_mul]
+    simp_rw [Finset.prod_mul_distrib]
     -- the replica pairs
     let pm : Fin (2 * p) → Fin (2 * (2 * p)) × Fin (2 * (2 * p)) :=
       fun w => (finPair0 w, finPair1 w)

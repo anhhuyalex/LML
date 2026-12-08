@@ -43,6 +43,7 @@ section Projection
 variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω}
   {P' : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure P'] {N : ℕ}
 
+omit [IsProbabilityMeasure P] in
 /-- **A standard Gaussian independent of the old couplings.**  Let the disorder of `Ω` split
 measure-preservingly (`e`) into old couplings `ω'` and an independent standard Gaussian vector
 `y ∈ ℝ^N`, and let `m` be a measurable vector of the old couplings.  Then

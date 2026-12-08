@@ -136,8 +136,7 @@ theorem ae_cascadeRoot_active_infinite
       0 < (B q.1.1 ω).2 q.1.2} => q.1) Subtype.val_injective
 
 /-- Every active root atom is strictly positive under a zeta intensity. -/
-theorem ae_cascadeRoot_active_pos
-    [IsProbabilityMeasure P] {ζ : ℝ}
+theorem ae_cascadeRoot_active_pos {ζ : ℝ}
     (nu : ℕ → Measure ℝ) [∀ k, IsProbabilityMeasure (nu k)]
     (rate : ℕ → NNReal) (B : ℕ → Ω → ℕ × (ℕ → ℝ))
     (hlaw : ∀ k, HasLaw (B k)

@@ -99,7 +99,7 @@ theorem fderiv_fderiv_comp_log_sum_exp_single {W : ℝ → ℝ} (hW : ContDiff �
   simp only [fderiv_log_sum_exp_single]
   ring
 
-omit [DecidableEq κ] in
+omit [DecidableEq κ] [Nonempty κ] in
 /-- The scaled free energy grows at most linearly: for every `c`,
 `exp (c |n L(y)|) ≤ exp (|c| |n| |L(0)|) exp (|c| |n| ∑ₐ |y a|)`. -/
 lemma exp_mul_abs_mul_log_sum_exp_le (n c : ℝ) (y : κ → ℝ) :
@@ -116,7 +116,7 @@ lemma exp_mul_abs_mul_log_sum_exp_le (n c : ℝ) (y : κ → ℝ) :
     _ ≤ |c| * (|n| * (|Real.log (∑ a, Real.exp (h a))| + ∑ a, |y a|)) := by gcongr
     _ = _ := by ring
 
-omit [DecidableEq κ] in
+omit [DecidableEq κ] [Nonempty κ] in
 /-- A function with exponential growth, composed with the scaled free energy, has exponential
 growth in `‖y‖₁`. -/
 lemma abs_comp_log_sum_exp_le {f : ℝ → ℝ} {C c : ℝ} (hf : ∀ x, |f x| ≤ C * Real.exp (c * |x|))

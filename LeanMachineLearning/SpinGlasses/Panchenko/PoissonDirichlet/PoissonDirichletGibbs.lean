@@ -52,7 +52,7 @@ theorem exists_poissonDirichlet_gaussian_split_blocks (ζ : ℝ) :
 /-- Almost surely every sampled point of the active indices lies in a measurable set `A` that
 carries all the mass of the blocks of positive intensity. -/
 theorem ae_poissonBlocks_forall_mem {Ω S : Type*} [MeasurableSpace Ω] [MeasurableSpace S]
-    {P : Measure Ω} [IsProbabilityMeasure P] (ν : ℕ → Measure S)
+    {P : Measure Ω} (ν : ℕ → Measure S)
     [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0) {B : ℕ → Ω → ℕ × (ℕ → S)}
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     {A : Set S} (hA : MeasurableSet A) (hν : ∀ n, r n ≠ 0 → ∀ᵐ x ∂ν n, x ∈ A) :
@@ -79,7 +79,7 @@ theorem zetaPoissonMeasure_Iic_zero (ζ : ℝ) : zetaPoissonMeasure ζ (Set.Iic 
 
 /-- Almost surely all masses of the Gaussian-marked reference process are positive. -/
 theorem ae_poissonDirichlet_gaussian_mass_pos {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {ζ : ℝ} (ν : ℕ → Measure (ℝ × ℝ)) [∀ n, IsProbabilityMeasure (ν n)]
+    {ζ : ℝ} (ν : ℕ → Measure (ℝ × ℝ)) [∀ n, IsProbabilityMeasure (ν n)]
     (r : ℕ → ℝ≥0) {B : ℕ → Ω → ℕ × (ℕ → ℝ × ℝ)}
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : (zetaPoissonMeasure ζ).prod (gaussianReal 0 1) =

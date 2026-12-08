@@ -110,8 +110,8 @@ theorem add_mul_apply_overlap_append_le {ξ : ℝ → ℝ} (hξ : ConvexOn ℝ (
   rw [Fintype.card_fin] at hx hy
   simpa only [smul_eq_mul, ← div_eq_inv_mul, ← mul_div_assoc,
     mul_div_cancel_left₀ _ hNr.ne', mul_div_cancel_left₀ _ hMr.ne', dotProduct_cast_append,
-    Nat.cast_add] using add_mul_apply_le_of_convexOn hξ hNr.le hMr.le (add_pos hNr hMr) (abs_le.1 hx)
-    (abs_le.1 hy)
+    Nat.cast_add] using
+    add_mul_apply_le_of_convexOn hξ hNr.le hMr.le (add_pos hNr hMr) (abs_le.1 hx) (abs_le.1 hy)
 
 end Overlap
 

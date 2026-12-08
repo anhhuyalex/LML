@@ -87,6 +87,7 @@ section Random
 variable {α : Type*} [Fintype α] [Nonempty α] {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
   [IsProbabilityMeasure μ] {H : Ω → α → ℝ}
 
+omit [Nonempty α] in
 /-- **Lyapunov monotonicity in expectation:** for a random energy with integrable coordinates,
 `β ↦ β⁻¹ (𝔼 log ∑ₐ exp (β H a) - log |α|)` is non-decreasing on `(0, ∞)`. -/
 theorem monotoneOn_inv_mul_integral_log_sum_exp_sub_log_card
