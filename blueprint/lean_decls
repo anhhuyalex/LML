@@ -2214,7 +2214,6 @@ SpinGlasses.hasSum_prod_pi
 SpinGlasses.sum_pi_subtype
 Filter.tendsto_atTop_finset_of_monotone
 SpinGlasses.inv_finset_sum_mul_le
-SpinGlasses.sum_div_mul_pos
 MeasureTheory.ae_summable_and_integrable_tsum_of_nonneg
 SpinGlasses.integral_sum_mul_le
 SpinGlasses.log_two_le_integral_log_sum_mul_two_cosh
@@ -4152,8 +4151,8 @@ dotProduct_centering
 ProbabilityTheory.integral_sq_fintype_sum_le
 SpinGlasses.sk_T_enumerated_gibbs_moments_uniform
 SpinGlasses.sk_T_lincomb_gibbs_moments_uniform
-SpinGlasses.gaussian_overlap_reference
-SpinGlasses.gaussian_overlap_covariance_of_lt
+ProbabilityTheory.gaussian_overlap_reference
+ProbabilityTheory.gaussian_overlap_covariance_of_lt
 SpinGlasses.sk_centered_overlap_gaussian_reference
 SpinGlasses.sk_centered_overlap_gibbs_moments_uniform
 SpinGlasses.skCavityPathEnergy
@@ -6090,7 +6089,7 @@ SpinGlasses.tendsto_gibbs_mean_magnetization_of_pos
 SpinGlasses.tendsto_gibbs_mean_magnetization_of_le_one
 hasDerivAt_log_sum_exp_add_mul
 Depth.deltaTent
-Depth.fractionalPart
+Int.fract
 Depth.deltaTentIter
 Depth.deltaTentIter_eq
 Depth.deltaTent_reflection
