@@ -1093,6 +1093,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDeriva
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivativeBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriples
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
