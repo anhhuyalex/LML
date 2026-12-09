@@ -153,10 +153,10 @@ theorem abs_tiltedFieldOperator_sub_le_half [IsProbabilityMeasure μ] [IsProbabi
     _ ≤ 1 * (min δ 2 / 2) := by gcongr
     _ ≤ δ / 2 := by linarith [min_le_left δ 2]
 
-/-- `U(ψ)` is continuous when the kernel `u(t, ·)` is continuous for each `t`. -/
+/-- `U(ψ)` is continuous when `u(t, ·)` is continuous for each `t`.
+The outer law need only be finite, and the inner base law is arbitrary. -/
 theorem continuous_tiltedFieldOperator [TopologicalSpace T] [FirstCountableTopology T]
-    [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
+    [IsFiniteMeasure μ] (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
     (hum : ∀ x, Measurable (u · x)) (huc : ∀ t, Continuous (u t)) {ψ : T → ℝ}
     (hψ : Measurable ψ) : Continuous (tiltedFieldOperator μ ν θ α u ψ) := by
   refine continuous_const.mul (continuous_of_dominated
