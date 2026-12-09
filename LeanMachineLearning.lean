@@ -78,6 +78,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
@@ -244,6 +245,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAto
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRpow
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiKernelLIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureMeasurable
@@ -417,6 +419,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Squ
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.WeightedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TwoPointHoeffding

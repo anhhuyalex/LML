@@ -8,7 +8,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 
@@ -58,14 +58,18 @@ theorem add_pow_three_div_three_le_artanh {x : ℝ} (hx : 0 ≤ x) (hx₁ : x < 
   have hd {y : ℝ} (hy : y ∈ Icc 0 x) :
       HasDerivAt f ((1 - y ^ 2)⁻¹ - (1 + y ^ 2)) y := by
     have h₁ : y ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith [hy.1], hy.2.trans_lt hx₁⟩
-    have hp := (hasDerivAt_id y).add ((hasDerivAt_pow 3 y).div_const 3)
-    convert (hasDerivAt_artanh h₁).sub hp using 1
-    ring
+    have hp : HasDerivAt (fun z : ℝ => z + z ^ 3 / 3) (1 + y ^ 2) y := by
+      convert (hasDerivAt_id' y).fun_add ((hasDerivAt_pow 3 y).div_const 3) using 1
+      norm_num
+    exact (hasDerivAt_artanh h₁).fun_sub hp
   have hm := monotoneOn_of_deriv_nonneg (convex_Icc (0 : ℝ) x)
-    (fun y hy => (hd hy).continuousAt.continuousWithinAt) (fun y hy => by
+    (fun y hy => (hd hy).continuousAt.continuousWithinAt)
+    (fun y hy => (hd (interior_subset hy)).differentiableAt.differentiableWithinAt)
+    (fun y hy => by
       have hy' := interior_subset hy
-      have hpos : 0 < 1 - y ^ 2 := by nlinarith [hy'.1, hy'.2.trans_lt hx₁]
-      rw [(hd hy').deriv, sub_nonneg, le_inv_iff₀ hpos]
+      have hpos : 0 < 1 - y ^ 2 := by
+        nlinarith [mul_pos (sub_pos.mpr (hy'.2.trans_lt hx₁)) (by linarith [hy'.1] : 0 < 1 + y)]
+      rw [(hd hy').deriv, sub_nonneg, ← one_div, le_div_iff₀ hpos]
       nlinarith [sq_nonneg (y ^ 2)])
   have h := hm (left_mem_Icc.mpr hx) (right_mem_Icc.mpr hx) hx
   simpa only [f, artanh_zero, zero_pow (by decide : (3 : ℕ) ≠ 0), zero_div, add_zero,

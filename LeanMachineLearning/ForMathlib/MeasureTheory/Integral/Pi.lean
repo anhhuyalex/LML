@@ -149,6 +149,21 @@ theorem lintegral_fintype_prod_eq_prod {ι : Type*} [Fintype ι] {E : ι → Typ
   simp_rw [← e.prod_comp, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
   exact lintegral_fin_nat_prod_eq_prod fun i => hf (e i)
 
+/-- The lower integral of a product of almost everywhere measurable coordinate functions
+factors. Adapted from TauCeti's `lintegral_fintype_prod_eq_prod₀` in
+`TauCeti/MeasureTheory/Integral/Pi.lean`. -/
+theorem lintegral_fintype_prod_eq_prod_of_aemeasurable {ι : Type*} [Fintype ι]
+    {α : ι → Type*} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)]
+    {f : ∀ i, α i → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) (μ i)) :
+    ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi μ = ∏ i, ∫⁻ y, f i y ∂μ i := by
+  have hae : ∀ᵐ x ∂Measure.pi μ, ∀ i, f i (x i) = (hf i).mk (f i) (x i) :=
+    Filter.eventually_all.2 fun i =>
+      (Measure.tendsto_eval_ae_ae (μ := μ) (i := i)).eventually (hf i).ae_eq_mk
+  rw [lintegral_congr_ae (hae.mono fun x hx => Finset.prod_congr rfl fun i _ => hx i),
+    lintegral_fintype_prod_eq_prod fun i => (hf i).measurable_mk]
+  exact Finset.prod_congr rfl fun i _ => (lintegral_congr_ae (hf i).ae_eq_mk).symm
+
 end LintegralProd
 
 end MeasureTheory

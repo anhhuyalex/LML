@@ -58,11 +58,12 @@ positive solution using `Real.artanh_tanh` and the cubic lower bound. -/
 theorem sq_le_three_mul_sub_one_of_tanh_mul_eq_self {β m : ℝ} (hm : 0 < m)
     (hroot : tanh (β * m) = m) : m ^ 2 ≤ 3 * (β - 1) := by
   have hm₁ := hroot ▸ tanh_lt_one (β * m)
-  have hinv : artanh m = β * m := by rw [← hroot, artanh_tanh]
+  have hinv : artanh m = β * m :=
+    (congrArg artanh hroot.symm).trans (artanh_tanh _)
   have h := add_pow_three_div_three_le_artanh hm.le hm₁
   rw [hinv] at h
   exact (mul_le_mul_iff_right₀ hm).1
-    (show m ^ 2 * m ≤ (3 * (β - 1)) * m by nlinarith only [h])
+    (show m * m ^ 2 ≤ m * (3 * (β - 1)) by nlinarith only [h])
 
 /-- Positive roots `m β` of `m = tanh (β m)` tend to zero as `β → 1⁺`.
 The upper bound comes from the Curie--Weiss estimate adapted from TauCeti in
@@ -75,7 +76,8 @@ theorem tendsto_pos_tanh_fixedPoint_near_one {m : ℝ → ℝ}
     simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim ?_ ?_
   · exact hroot.mono fun _ h => h.1.le
-  · exact hroot.mono fun _ h => le_sqrt_of_sq_le (sq_le_three_mul_sub_one_of_tanh_mul_eq_self h.1 h.2)
+  · exact hroot.mono fun _ h =>
+      le_sqrt_of_sq_le (sq_le_three_mul_sub_one_of_tanh_mul_eq_self h.1 h.2)
 
 /-- **Critical asymptotics of the root** (Talagrand, Section 4.1, (4.11)): if `m β > 0` solves
 `m β = tanh (β m β)` for `β` close to `1` from the right, then `m β ~ √(3 (β - 1))` as `β → 1⁺`. -/

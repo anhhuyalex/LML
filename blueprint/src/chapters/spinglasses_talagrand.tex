@@ -3186,6 +3186,7 @@ agrees with the two independent coefficient vectors precisely when $c^2=a^2+b^2$
         SpinGlasses.dotProduct_const_pair_spin,
         SpinGlasses.sk_pair_linear_combo_expand}
   \leanok
+  \uses{lem:sg:tilted-generating-functions}
 \talsource{Proposition~1.6.8, Eq.~(1.175)}
 Taking the logarithmic $(N+1)$-spin partition function as the observable in the Gaussian law of
 Lemma~\ref{lem:sg-tal:cavity-beta-plus-law} yields an exact equality between its expectation at coefficient $\beta/\sqrt N$
@@ -3199,8 +3200,9 @@ passed through both Gaussian expectations, with the integrability and Fubini obl
 The reusable integral form transports every measurable observable of the finite Gaussian vector.
 For the SK observable, measurability is exactly \texttt{measurable\_log\_sum\_exp}; expanding the
 linear combination gives the displayed two-block Hamiltonian.  The second statement is the
-generic finite-state log-partition perturbation identity applied to the base SK energy and the
-independent pair-disorder perturbation.
+tilted CGF identity of Lemma~\ref{lem:sg:tilted-generating-functions} at $s=1$,
+with the SK energy as the base energy and the independent pair-disorder perturbation
+as the observable.
 \end{proof}
 
 \begin{theorem}[Exact cavity free-energy increment identity (Proposition 1.6.8, Eq.~(1.176))]
@@ -10520,10 +10522,62 @@ s_k'(t)\,\mathbb E\big[Z_k\langle Y_k\rangle_t\big]=\sum_l s_k'(t)s_l(t)\,\mathb
 Summing over $k$ gives the stated derivative.
 \end{proof}
 
+\begin{lemma}[Coordinate densities and tilts on finite products]\label{lem:sg-tal:pi-with-density}
+  \lean{MeasureTheory.lintegral_fintype_prod_eq_prod,
+        MeasureTheory.lintegral_fintype_prod_eq_prod_of_aemeasurable,
+        MeasureTheory.Measure.pi_withDensity_of_aemeasurable, MeasureTheory.Measure.pi_tilted}
+  \leanok
+Let $(\mu_i)_{i\in I}$ be a finite family of sigma-finite measures on spaces $A_i$.
+For nonnegative, almost everywhere measurable $w_i$, the lower integral of
+$\prod_i w_i(x_i)$ against $\bigotimes_i\mu_i$ is the product of the lower integrals
+of the factors. If each weighted measure $w_i\mu_i$ is sigma-finite, then
+\[
+ \bigotimes_i(w_i\mu_i)=\left(\prod_i w_i(x_i)\right)\bigotimes_i\mu_i.
+\]
+In particular, for coordinate energies $E_i:A_i\to\mathbb R$,
+\[
+ \bigotimes_i \mu_i^{E_i}=(\bigotimes_i\mu_i)^{\sum_i E_i},
+\]
+where the superscript denotes exponential tilting. This includes an empty index set
+and vanishing partition integrals under Lean's convention for total integrals and division.
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (factor the lower integral).} Split off one coordinate and use the
+two-factor lower integral formula. Induction gives
+\[
+ \int\!\prod_i w_i(x_i)\,d(\bigotimes_i\mu_i)
+ =\prod_i\int w_i\,d\mu_i .
+\]
+Use measurable representatives of the $w_i$, since the inverse image of a null
+set under a coordinate projection is null.
+\emph{Step 2 (identify the weighted measures).} On a measurable box $\prod_i S_i$,
+replace each $w_i$ by $\mathbf 1_{S_i}w_i$ in the formula:
+\[
+ \int_{\prod_i S_i}\!\prod_i w_i(x_i)\,d(\bigotimes_i\mu_i)
+ =\prod_i\int_{S_i} w_i\,d\mu_i .
+\]
+Sigma-finiteness of the weighted factors allows identification from these box masses.
+\emph{Step 3 (normalize the exponential weights).} The product integral formula for
+real-valued functions gives
+\[
+ Z=\int e^{\sum_i E_i(x_i)}\,d(\bigotimes_i\mu_i)
+ =\prod_i Z_i,\qquad Z_i=\int e^{E_i}\,d\mu_i .
+\]
+Use the densities $w_i=e^{E_i}/Z_i$. For a nonintegrable exponential weight, the
+corresponding density vanishes by Lean's zero-integral convention. Each tilted factor
+has mass at most one.
+\end{proof}
+\begin{remark}[Source of the product-density calculation]
+The box computation adapts \href{https://github.com/TauCetiProject/TauCeti/blob/5bbd0c670679cde9a8c6af4795c70ba4103d9bc1/TauCeti/MeasureTheory/Measure/PiWithDensity.lean}{TauCeti's product-density theorem} and
+its \href{https://github.com/TauCetiProject/TauCeti/blob/5bbd0c670679cde9a8c6af4795c70ba4103d9bc1/TauCeti/MeasureTheory/Integral/Pi.lean}{finite-product lower integral formula}. The Lean result lets both the
+state space and the base measure vary with the coordinate.
+\end{remark}
+
 \begin{lemma}[Replicas of a Gibbs measure on an arbitrary base space]\label{lem:sg-tal:gibbs-replica-product}
 \lean{MeasureTheory.pi_tilted_eq_tilted_pi, MeasureTheory.integral_pi_tilted_eq_div, MeasureTheory.integral_pi_fresh_replica_mul, MeasureTheory.integral_pi_comp_injective, MeasureTheory.integral_pi_replace_replica_apply, MeasureTheory.integral_pi_replace_replica, MeasureTheory.measurable_integral_pi_tilted, MeasureTheory.integrable_integral_pi_tilted}
 \leanok
-\uses{lem:sg:measurable-tilt}
+\uses{lem:sg:measurable-tilt, lem:sg-tal:pi-with-density}
 \talsource{Section~1.12, replicas in the proof of Proposition~1.12.4}
 Let $\mu$ be a finite measure on a measurable space $\alpha$ and $E:\alpha\to\mathbb R$ measurable (for the quotient formula below, $\sigma$-finiteness of $\mu$ suffices). The product over a finite index set $\iota$ of the Gibbs measures $\mu_E=e^{E}\mu/\int e^{E}d\mu$ is the Gibbs measure of the product law $\mu^{\iota}$ for the energy $\sum_{i}E(\sigma_i)$, so the $\iota$-replica Gibbs average of $Y$ is $\int Y e^{\sum_iE(\sigma_i)}d\mu^{\iota}\big/\int e^{\sum_iE(\sigma_i)}d\mu^{\iota}$.
 For a probability measure $\nu$ and i.i.d. replicas, a function of the replicas $e(i)$ ($e$ injective) times a function of one further replica $r$ has the product of the two averages; a function of the replicas $e(i)$, with values in any real normed space, has the same average whether the family is indexed by $I$ or by a larger index set; and in an expression $\Phi(F(\sigma_{e(\cdot)}),\sigma_{e(i)},\sigma_{e(k)})$ with $F$ independent of the replica $k\ne i$ the replica $e(k)$ may be replaced by a fresh replica ($\Phi$ arbitrary, for instance a product $F\cdot K$ or a bilinear expression).
@@ -10531,7 +10585,8 @@ If the energy $E(\omega,a)$ is jointly measurable in a random environment $\omeg
 \end{lemma}
 \begin{proof}
 \leanok
-Both sides of the first identity agree on measurable rectangles, because the integral of a product of one-coordinate functions against a finite product measure is the product of the integrals (Fubini). The other statements follow by integrating out the coordinates that are not used, using that the coordinate projections of a product probability measure are measure preserving.
+For the first identity apply Lemma~\ref{lem:sg-tal:pi-with-density} with the
+same base measure and energy at every coordinate. The other statements follow by integrating out the coordinates that are not used, using that the coordinate projections of a product probability measure are measure preserving.
 For measurability in $\omega$, use the product base measure and the summed energy in
 the TauCeti argument of Lemma~\ref{lem:sg:measurable-tilt}.
 \end{proof}

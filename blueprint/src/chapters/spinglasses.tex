@@ -355,6 +355,49 @@ $\langle g\rangle_\beta=\int g\,dG_\beta$.
 (3) $G_\beta$ is a probability measure and $|g|\le\sum_a|g(a)|$ pointwise.
 \end{proof}
 
+\begin{lemma}[Generating functions of tilted measures]\label{lem:sg:tilted-generating-functions}
+  \lean{ProbabilityTheory.mgf_tilted, ProbabilityTheory.cgf_tilted,
+        ProbabilityTheory.mgf_tilted_mul, ProbabilityTheory.integrableExpSet_tilted_mul,
+        ProbabilityTheory.cgf_tilted_mul}
+  \leanok
+Write $Z_\mu(\psi)=\int e^\psi\,d\mu$, and let $M_{X,\mu}$ and $K_{X,\mu}$ be the moment-
+and cumulant-generating functions of a real observable $X$. For the tilt $\mu^\psi$,
+\[
+ M_{X,\mu^\psi}(s)=\frac{Z_\mu(\psi+sX)}{Z_\mu(\psi)}.
+\]
+If $\mu\ne0$ and both exponential weights are integrable,
+\[
+ K_{X,\mu^\psi}(s)=\log Z_\mu(\psi+sX)-\log Z_\mu(\psi).
+\]
+For $\psi=tX$ with $e^{tX}$ integrable, the domain of finite exponential moments of
+$X$ under $\mu^{tX}$ consists of the $s$ with $e^{(t+s)X}$ integrable under $\mu$.
+At those $s$, $K_{X,\mu^{tX}}(s)=K_{X,\mu}(t+s)-K_{X,\mu}(t)$, including $\mu=0$
+with Lean's total integral and logarithm.
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (compute the MGF from the tilt).} The exponential weight in the
+numerator is
+\[
+ e^\psi e^{sX}=e^{\psi+sX}.
+\]
+Mathlib's tilted exponential integral gives the ratio. Under the stated
+integrability and nonzero-measure hypotheses, the two partition integrals are
+positive, so taking the logarithm gives the difference.
+\emph{Step 2 (shift the parameter).} Substitute $\psi=tX$. Integrability under
+the tilt is characterized by integrability after multiplication by its weight:
+\[
+ e^{sX}e^{tX}=e^{(t+s)X}.
+\]
+For $\mu=0$ every CGF in the shift identity has value zero.
+\end{proof}
+\begin{remark}[Source of the shift identities]
+The MGF shift, its integrability domain and the CGF shift are adapted from
+\href{https://github.com/TauCetiProject/TauCeti/blob/5bbd0c670679cde9a8c6af4795c70ba4103d9bc1/TauCeti/Probability/Moments/Tilted.lean}{TauCeti's generating functions of exponentially tilted measures}.
+The ratio with an arbitrary base energy also serves the finite Gibbs perturbation
+and Hopfield pressure calculations.
+\end{remark}
+
 \begin{theorem}[Temperature derivative of the free energy]\label{thm:sg:deriv}
   \lean{SpinGlasses.hasDerivAt_log_sum_exp, SpinGlasses.hasDerivAt_integral_log_sum_exp,
         SpinGlasses.sk_hasDerivAt_free_energy}

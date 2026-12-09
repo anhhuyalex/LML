@@ -41,7 +41,8 @@ theorem cgf_tilted [NeZero μ] {ψ : α → ℝ}
 `mgf_tilted_mul` in `TauCeti/Probability/Moments/Tilted.lean`. -/
 theorem mgf_tilted_mul (X : α → ℝ) (μ : Measure α) (t s : ℝ) :
     mgf X (μ.tilted (t * X ·)) s = mgf X μ (t + s) / mgf X μ t := by
-  simp only [mgf_tilted, mgf, add_mul]
+  rw [mgf_tilted]
+  simp only [mgf, add_mul]
 
 /-- The exponential integrability domain of a normalizable tilt along `X` is a translate of the
 base domain. Adapted from TauCeti's `integrableExpSet_tilted_mul` in

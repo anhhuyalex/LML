@@ -73,7 +73,7 @@ theorem integral_pi_exp_sum [SigmaFinite μ] (E : α → ℝ) :
 
 /-- For a finite family of σ-finite base measures, the product of their exponential tilts
 is the tilt of the product base law by the sum of the coordinate energies. This uses
-TauCeti's product-density argument in `Measure.pi_withDensity₀`. -/
+TauCeti's product-density argument in `Measure.pi_withDensity_of_aemeasurable`. -/
 theorem Measure.pi_tilted {J : Type*} [Fintype J] {A : J → Type*}
     [∀ j, MeasurableSpace (A j)] (ν : ∀ j, Measure (A j)) [∀ j, SigmaFinite (ν j)]
     (e : ∀ j, A j → ℝ) :
@@ -90,15 +90,15 @@ theorem Measure.pi_tilted {J : Type*} [Fintype J] {A : J → Type*}
     inferInstanceAs (SigmaFinite ((ν j).tilted (e j)))
   have hZ : (∫ x, Real.exp (∑ j, e j (x j)) ∂Measure.pi ν) = ∏ j, Z j := by
     simp_rw [Real.exp_sum]
-    exact integral_fintype_prod_eq_prod _
+    exact integral_fintype_prod_eq_prod fun j a => Real.exp (e j a)
   change Measure.pi (fun j => (ν j).withDensity (w j)) =
     (Measure.pi ν).withDensity (fun x =>
       ENNReal.ofReal (Real.exp (∑ j, e j (x j)) /
         ∫ y, Real.exp (∑ j, e j (y j)) ∂Measure.pi ν))
-  rw [Measure.pi_withDensity₀ ν hw, hZ]
+  rw [Measure.pi_withDensity_of_aemeasurable ν hw, hZ]
   congr 1
   funext x
-  simp only [Real.exp_sum, Finset.prod_div_distrib, w]
+  simp only [w, Real.exp_sum, Finset.prod_div_distrib]
   exact (ENNReal.ofReal_prod_of_nonneg fun j _ =>
     div_nonneg (Real.exp_pos _).le (integral_nonneg fun _ => (Real.exp_pos _).le)).symm
 

@@ -286,24 +286,42 @@ right-hand side follows from \texttt{Real.artanh\_tanh} and \texttt{Real.artanh\
 \end{remark}
 
 \begin{proposition}[Critical behaviour]\label{prop:sg-tal:hop-critical-asymptotic}
-  \lean{Real.tendsto_sub_tanh_div_pow_three,
+  \lean{Real.hasDerivAt_artanh, Real.add_pow_three_div_three_le_artanh,
+        Real.sq_le_three_mul_sub_one_of_tanh_mul_eq_self,
+        Real.tendsto_sub_tanh_div_pow_three,
         Real.tendsto_pos_tanh_fixedPoint_near_one,
         Real.isEquivalent_pos_tanh_fixedPoint_near_one}
   \leanok
-  \uses{lem:sg-tal:hop-residual-concave}
 \talsource{Section~4.1, (4.11)}
-Let $m^*(\beta)>0$ be the positive root of $t=\tanh(\beta t)$ for $\beta>1$. Then $m^*(\beta)\to0$ as $\beta\to1^+$ and
+Let $m=m^*(\beta)>0$ solve $m=\tanh(\beta m)$. Then $m^2\le3(\beta-1)$.
+Consequently $m^*(\beta)\to0$ as $\beta\to1^+$, and
 $m^*(\beta)\sim\sqrt{3(\beta-1)}$ as $\beta\to1^+$.
 \end{proposition}
 \begin{proof}
-Step 1 (convergence). Fix $0<\varepsilon<1$. Since $\tanh(\varepsilon)<\varepsilon$ and $\beta\mapsto\tanh(\beta\varepsilon)$ is
-continuous, $\tanh(\beta\varepsilon)<\varepsilon$ for $\beta$ close enough to $1$. So $g(\varepsilon)<0$ and
-Lemma~\ref{lem:sg-tal:hop-residual-concave} puts the root below $\varepsilon$. The convergence is a conclusion, not a
-hypothesis of the asymptotic statement.
-Step 2 (expansion). By L'H\^opital's rule, $(x-\tanh x)/x^3\to\frac13$ as $x\to0$: the derivatives are $\tanh^2x$ and $3x^2$, and $\tanh x/x\to1$.
-With $x=\beta m$ and $\tanh x=m$ this reads $\beta m-m=\frac{\beta^3m^3}3(1+o(1))$, so
-$(\beta-1)/m^2=\frac{\beta^3}3(1+o(1))\to\frac13$, and (4.11) follows by taking positive square roots.
+  \leanok
+\emph{Step 1 (bound the root).} The logarithmic formula for $\operatorname{artanh}$ gives
+its derivative $(1-x^2)^{-1}$. On $[0,1)$ this dominates $1+x^2$, so
+\[
+ \operatorname{artanh} x\ge x+x^3/3 .
+\]
+A positive root satisfies $m<1$ and $\operatorname{artanh} m=\beta m$.
+Dividing the cubic bound by $m$ gives $m^2\le3(\beta-1)$, and hence
+$m\le\sqrt{3(\beta-1)}\to0$.
+\emph{Step 2 (compute the asymptotics).} By L'H\^opital's rule,
+$(x-\tanh x)/x^3\to1/3$. The derivative quotient is
+$\tanh^2 x/(3x^2)$, and $\tanh x/x\to1$. For $x=\beta m$, this yields
+\[
+ \frac{\beta-1}{m^2}
+ =\beta^3\frac{\beta m-\tanh(\beta m)}{(\beta m)^3}
+ \longrightarrow \frac13 .
+\]
+Taking positive square roots gives (4.11).
 \end{proof}
+\begin{remark}[Source of the finite-parameter estimate]
+The root bound uses \href{https://github.com/TauCetiProject/TauCeti/blob/5bbd0c670679cde9a8c6af4795c70ba4103d9bc1/TauCeti/Probability/CurieWeiss/MeanFieldEquation.lean}{TauCeti's Curie--Weiss argument} and the cubic bound
+for \href{https://github.com/TauCetiProject/TauCeti/blob/5bbd0c670679cde9a8c6af4795c70ba4103d9bc1/TauCeti/Analysis/SpecialFunctions/Artanh.lean}{TauCeti's inverse hyperbolic tangent lemmas}. Lean proves the
+cubic bound by comparison of derivatives and applies it to any positive root.
+\end{remark}
 
 \section{Pressure and concentration of the magnetization (Talagrand Section~4.1, (4.7), (4.13), (4.14))}\label{sec:sg-tal:hop-pressure}
 
@@ -2117,13 +2135,13 @@ terms equal to zero.
         ProbabilityTheory.cgf_tilted,
         ProbabilityTheory.integral_tilted_mul_sub_le_of_integral_sq_le}
   \leanok
-  \uses{lem:sg-tal:hop-derivative-fluctuation}
+  \uses{lem:sg-tal:hop-derivative-fluctuation, lem:sg:tilted-generating-functions}
 \talsource{Section~4.5, (4.130)--(4.131)}
 Let $\nu_\omega$ be probability measures depending on the disorder $\omega$, $X$ a measurable observable with $|X|\le C$ $\nu_\omega$-almost everywhere for every $\omega$, $w\ge0$ and $\lambda_0>0$. Put $\varphi_\omega(\lambda)=w\log\int\exp(\lambda X)\,d\nu_\omega$ and $\bar\varphi=\mathbb E\varphi$. Then $\varphi_\omega$ is convex and differentiable, $\varphi_\omega'(\lambda)=w\langle X\rangle_\lambda$ (the tilted mean), $|\varphi_\omega'|\le wC$, and $\bar\varphi'=\mathbb E\varphi'$. Hence, if the tilted means increase by at most $C_1(y-x)$ between $x\le y$ on an event $G$ and on average, the hypotheses of Lemma~\ref{lem:sg-tal:hop-derivative-fluctuation} hold with $C_0=wC$. Moreover: (a) the cgf of a tilted measure is $\mathrm{cgf}_{X}(\mu^{\psi})(t)=\log\int e^{\psi+tX}\,d\mu-\log\int e^{\psi}\,d\mu$; (b) if the tilted variance of $X$ is at most $V$ for all $t\in[x,y]$, the tilted mean increases by at most $V(y-x)$ between $x$ and $y$.
 \end{lemma}
 \begin{proof}
   \leanok
-The derivative of $\log\int\exp(\lambda X)\,d\nu$ is the tilted mean of $X$, because every exponential moment is finite. Convexity of the cumulant-generating function is H\"older's inequality. A tilted mean of a variable bounded by $C$ is bounded by $C$. Since $\varphi_\omega$ is differentiable on all of $\mathbb R$ with derivative bounded by $wC$, dominated differentiation gives $\bar\varphi'(\lambda)=\mathbb E\varphi_\omega'(\lambda)$ at every $\lambda$, including the endpoints of $[0,\lambda_0]$. With $w=N^{-1}$ and $X=Nf$ this is the book's $\varphi(\lambda)=N^{-1}\log\int\exp(\lambda Nf)\,dG^*$ with $C_0=\sup|f|$. For (a), $\int e^{tX}\,d\mu^{\psi}$ is the ratio of the two partition integrals. For (b), the derivative of the tilted mean is the tilted variance $\int X^2-(\int X)^2$, so $t\mapsto Vt-\langle X\rangle_t$ has a nonnegative derivative on $[x,y]$ and is increasing.
+The derivative of $\log\int\exp(\lambda X)\,d\nu$ is the tilted mean of $X$, because every exponential moment is finite. Convexity of the cumulant-generating function is H\"older's inequality. A tilted mean of a variable bounded by $C$ is bounded by $C$. Since $\varphi_\omega$ is differentiable on all of $\mathbb R$ with derivative bounded by $wC$, dominated differentiation gives $\bar\varphi'(\lambda)=\mathbb E\varphi_\omega'(\lambda)$ at every $\lambda$, including the endpoints of $[0,\lambda_0]$. With $w=N^{-1}$ and $X=Nf$ this is the book's $\varphi(\lambda)=N^{-1}\log\int\exp(\lambda Nf)\,dG^*$ with $C_0=\sup|f|$. For (a), apply the tilted CGF identity of Lemma~\ref{lem:sg:tilted-generating-functions}. For (b), the derivative of the tilted mean is the tilted variance $\int X^2-(\int X)^2$, so $t\mapsto Vt-\langle X\rangle_t$ has a nonnegative derivative on $[x,y]$ and is increasing.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Lemma~4.5.2]\label{rem:sg-tal:hop-derivative-fluctuation}
