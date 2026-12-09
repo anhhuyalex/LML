@@ -385,13 +385,13 @@ theorem hasDerivAt_integral_integral_pi_tilted_moving_of_dominated
     houter
   simpa only [← pi_tilted_eq_tilted_pi] using hres
 
-/-- **Environment-averaged version.** Let `μ` be finite, `P` finite, `E ω` an energy whose tilt is
-a probability measure, and `W₀ ω`, `W₁ ω` two extra potentials bounded by `w`. For a bounded
+/-- **Environment-averaged version.** Let `μ` be a measure, `P` finite, `E ω` an energy whose tilt
+is a probability measure, and `W₀ ω`, `W₁ ω` two extra potentials bounded by `w`. For a bounded
 observable `g` and any `l > 0`, the environment averages of `g` under `μ.tilted (E ω + W₁ ω)` and
 `μ.tilted (E ω + W₀ ω)` differ by at most
 `e^{2w} (l 𝔼⟨g²⟩ + l⁻¹ 𝔼⟨(W₁ - W₀)²⟩) / 2`, where `⟨·⟩` is the average under `μ.tilted (E ω)`. -/
 theorem abs_integral_integral_tilted_add_sub_le_weighted {Ω α : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ] {P : Measure Ω} [IsFiniteMeasure P]
+    [MeasurableSpace α] {μ : Measure α} {P : Measure Ω} [IsFiniteMeasure P]
     {E W₀ W₁ g : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
     (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω)))
     (hW₀ : Measurable fun p : Ω × α => W₀ p.1 p.2) (hW₁ : Measurable fun p : Ω × α => W₁ p.1 p.2)

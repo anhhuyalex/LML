@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
@@ -24,7 +25,7 @@ Adapted from TauCeti's `TauCeti/Probability/Distributions/Gaussian/Projection.le
   `Submodule.map_add_prod_stdGaussian`: decomposition
   `stdGaussian E = map (+) (stdGaussian F ⊗ stdGaussian Fᗮ)`.
 * `Submodule.stdGaussian_preimage_orthogonalProjectionOnto`: Gaussian measure of a cylinder.
-* `ProbabilityTheory.map_inner_stdGaussian`, `Orthonormal.map_inner_stdGaussian`,
+* `ProbabilityTheory.map_inner_stdGaussian_right`, `Orthonormal.map_inner_stdGaussian`,
   `ProbabilityTheory.stdGaussian_setOf_inner_eq`,
   `ProbabilityTheory.measureReal_stdGaussian_setOf_inner_le`,
   `ProbabilityTheory.measureReal_stdGaussian_setOf_inner_lt`: 1D and orthonormal marginals, null
@@ -162,19 +163,11 @@ end Submodule
 namespace ProbabilityTheory
 
 /-- Under the standard Gaussian, the coordinate `⟪x, ν⟫` along a vector `ν` has law
-`gaussianReal 0 ‖ν‖²`. Adapted from TauCeti's `TauCeti.Probability.map_inner_stdGaussian`. -/
+`gaussianReal 0 ‖ν‖²`. Reuses `ProbabilityTheory.map_inner_stdGaussian`. -/
 @[simp]
-theorem map_inner_stdGaussian (ν : E) :
+theorem map_inner_stdGaussian_right (ν : E) :
     (stdGaussian E).map (fun x => ⟪x, ν⟫) = gaussianReal 0 (‖ν‖₊ ^ 2) := by
-  have h := IsGaussian.map_eq_gaussianReal (μ := stdGaussian E) (innerSL ℝ ν)
-  rw [integral_strongDual_stdGaussian, variance_dual_stdGaussian, innerSL_apply_norm] at h
-  have hfun : (fun x => ⟪x, ν⟫) = innerSL ℝ ν := by
-    funext x
-    simp [real_inner_comm]
-  rw [hfun, h]
-  congr 1
-  ext
-  simp
+  simpa [real_inner_comm] using map_inner_stdGaussian (E := E) ν
 
 /-- Under the standard Gaussian, the coordinate `⟪x, ν⟫` along a unit vector `ν` has the
 standard normal law. Adapted from TauCeti's
@@ -182,7 +175,7 @@ standard normal law. Adapted from TauCeti's
 theorem map_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
     (stdGaussian E).map (fun x => ⟪x, ν⟫) = gaussianReal 0 1 := by
   have hν' : ‖ν‖₊ ^ 2 = 1 := by simp [← NNReal.coe_inj, hν]
-  rw [map_inner_stdGaussian, hν']
+  rw [map_inner_stdGaussian_right, hν']
 
 /-- Under the standard Gaussian, an affine hyperplane `{x | ⟪x, ν⟫ = a}` orthogonal to a nonzero
 vector `ν` is a null set. Adapted from TauCeti's
@@ -194,8 +187,8 @@ theorem stdGaussian_setOf_inner_eq {ν : E} (hν : ν ≠ 0) (a : ℝ) :
   have hset : {x : E | ⟪x, ν⟫ = a} = (fun x => ⟪x, ν⟫) ⁻¹' {a} := by
     ext
     simp
-  rw [hset, ← Measure.map_apply (by fun_prop) (measurableSet_singleton a), map_inner_stdGaussian,
-    measure_singleton]
+  rw [hset, ← Measure.map_apply (by fun_prop) (measurableSet_singleton a),
+    map_inner_stdGaussian_right, measure_singleton]
 
 /-- Under the standard Gaussian, the coordinates `⟪x, e i⟫` along an orthonormal family
 `e` have the standard Gaussian law on `EuclideanSpace ℝ ι`. Adapted from TauCeti's
