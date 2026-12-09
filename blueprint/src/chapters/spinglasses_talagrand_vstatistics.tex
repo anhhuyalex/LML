@@ -1,7 +1,7 @@
 \chapter{The V-statistics Model (Talagrand, Chapter~5)}\label{chap:sg-talagrand-vstatistics}
 
-This chapter follows Chapter~5 of Michel Talagrand's \emph{Spin Glasses: A Challenge for Mathematicians}
-(Volume~I, Springer, 2010). For standard Gaussian $g_{i,k}$ and $\sigma\in\Sigma_N$ let
+This chapter follows Chapter~5 of Michel Talagrand's \emph{Mean Field Models for Spin Glasses}
+(Volume~I, Springer, 2011). For standard Gaussian $g_{i,k}$ and $\sigma\in\Sigma_N$ let
 $S_k=N^{-1/2}\sum_{i\le N}g_{i,k}\sigma_i$ (5.1). For a symmetric $u:\mathbb R^2\to\mathbb R$ (5.2) whose
 partial derivatives of order at most $6$ are bounded by $D\ge1$ (5.4)--(5.5), the Hamiltonian is
 $-H_{N,M}(\sigma)=N^{-1}\sum_{1\le k_1<k_2\le M}u(S_{k_1},S_{k_2})$ (5.3), and $\alpha=M/N$.
@@ -14,13 +14,15 @@ $V(S)=N^{-1}\sum_{k_1<k_2}u(S_{k_1},S_{k_2})$.
 
 \begin{remark}[Status of this chapter]\label{rem:sg-tal:vstat-status}
 \talsource{Chapter~5}
-The formalization plan is \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_formalization\_plan.md}. A node
-carries a ``leanok'' mark only after its Lean declaration compiles. Done so far: the smart path with a general
-field energy, the decoupling at $t=0$ (Lemma~5.2.1), the derivative (Proposition~5.2.2) and the domination
-(Corollary~5.2.3), the reduction of the triple sum to the last three constraints (5.20)--(5.22), the second interpolation
-with (5.34) and Lemma~5.3.3, and the
-functional fixed point $\gamma$ (Lemma~5.4.2). Not formalized, by design: Exercises~5.3.1, 5.3.4,
-5.4.1, 5.5.7, 5.5.9 and Research Problem~5.5.5.
+The formalization plan is \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_formalization\_plan.md}.
+Lean proves the last-spin identity, the smart-path derivative and domination, the triple-sum estimate,
+the second interpolation and its derivative bounds for general field energies, the first comparison
+in (5.38), and the functional fixed point. The application of the field derivative bound to (5.36),
+the comparison with the deleted system in (5.38), Theorem~5.4.3 and the results of Section~5.5
+remain open. Exercise~5.3.1 uses the same tilted-integral ratio with all auxiliary variables in the
+base measure. Exercises~5.3.4 and 5.4.1 ask for alternative proofs. Exercise~5.5.7 asks for a direct
+proof of (5.93), and Exercise~5.5.9 asks for a sharper pressure rate. Research Problem~5.5.5 asks
+for the pressure limit at unrestricted density, beyond the small-density result of Proposition~5.5.6.
 \end{remark}
 
 \section{The smart path (Talagrand Section~5.2)}\label{sec:sg-tal:vstat-smart-path}
@@ -88,7 +90,7 @@ from $|u|\le D$ (5.4). No smoothness and no sign of $r$ beyond $r\ge0$ are used.
   \uses{def:sg-tal:vstat-field-energy}
 \talsource{Section~5.1, (5.3)--(5.8); Section~5.2, (5.11)}
 A two-body potential $u:\mathbb R^2\to\mathbb R$ satisfies the hypotheses \texttt{PairPotential} with constant
-$D$ if there are functions $w,w_1$ such that $u$ is (Fréchet) differentiable with
+$D$ if there are functions $w,w_1$ such that $u$ is (Fr\'echet) differentiable with
 $du(x,y)=w(x,y)\,dx+w(y,x)\,dy$, $x\mapsto w(x,y)$ is differentiable with derivative $w_1(x,y)$, the three
 functions are bounded by $D$, and $w,w_1$ are measurable. Thus $w=\partial u/\partial x$ is the book's (5.7),
 and $\partial u/\partial y(x,y)=w(y,x)$ is (5.8). For $c\in\mathbb R$ let
@@ -98,6 +100,33 @@ and $\partial u/\partial y(x,y)=w(y,x)$ is (5.8). For $c\in\mathbb R$ let
 \]
 For a symmetric $u$ and $c=1/N$, $V$ is the book's $N^{-1}\sum_{k_1<k_2}u(S_{k_1},S_{k_2})$ of (5.11).
 \end{definition}
+
+\begin{lemma}[Removing one constraint from the energy]\label{lem:sg-tal:vstat-pair-energy-remove}
+\lean{SpinGlasses.pairFieldEnergy_eq_sum_erase_add}
+\leanok
+\uses{def:sg-tal:vstat-pair-energy}
+\talsource{Section~5.4, the interaction with one removed constraint in (5.54)--(5.59)}
+For a symmetric potential $u$, a field vector $S$ and a constraint $k$, the ordered-pair
+energy $V(S)$ with coefficient $c/2$ satisfies
+\[
+V(S)=\frac c2\sum_{i\ne k}\sum_{j\notin\{i,k\}}u(S_i,S_j)
+    +c\sum_{i\ne k}u(S_i,S_k).
+\]
+In the book $c=1/N$. This identity uses symmetry alone and allows any real coefficient.
+\end{lemma}
+\begin{proof}
+\leanok
+\emph{Step 1 (separate the row and column through $k$).} Write $W_{ij}=u(S_i,S_j)$. The finite sum
+identity \texttt{Finset.sum\_sum\_erase\_eq\_sum\_erase\_add} gives
+\[
+\sum_i\sum_{j\ne i}W_{ij}
+=\sum_{i\ne k}\sum_{j\notin\{i,k\}}W_{ij}+\sum_{i\ne k}(W_{ki}+W_{ik}).
+\]
+\emph{Step 2 (use symmetry).} Since $W_{ki}=W_{ik}$,
+\[
+\frac c2\sum_{i\ne k}(W_{ki}+W_{ik})=c\sum_{i\ne k}W_{ik}.
+\]
+\end{proof}
 
 \begin{lemma}[The V-statistics energy satisfies the smart-path hypotheses]\label{lem:sg-tal:vstat-pair-field}
   \lean{SpinGlasses.PairPotential.toField, SpinGlasses.PairPotential.hasFDerivAt_comp_apply,
@@ -172,7 +201,7 @@ be symmetric: (5.8) is assumed in the form $\partial u/\partial y(x,y)=w(y,x)$. 
 arbitrary and the law of the old couplings is any finite measure (the book's are Gaussian).
 \end{remark}
 
-\begin{lemma}[Grönwall along the smart path]\label{lem:sg-tal:vstat-gronwall}
+\begin{lemma}[Gr\"onwall along the smart path]\label{lem:sg-tal:vstat-gronwall}
   \lean{SpinGlasses.integral_integral_pi_smartPathFieldEnergy_le_exp_mul,
         SpinGlasses.continuousOn_integral_integral_pi_smartPathFieldEnergy,
         MeasureTheory.continuousOn_integral_pi_tilted,
@@ -282,14 +311,26 @@ More precisely, for every coefficient $c$,
 $\big|\sum_k\nu_t(f\operatorname{pd}(U_k))-c^2M(M-1)(M-2)\,C\big|\le c^2M^2\cdot2n^2D^2\,\nu_t(|f|)$.
 \end{proposition}
 \begin{proof}
-  \leanok
-The kernel is $U_k=c^2\sum_{k_2\ne k}\sum_{k_3\ne k}T_{kk_2k_3}$, and the pair average is linear in the kernel
-(all kernels are bounded), so $\sum_k\nu_t(f\operatorname{pd}(U_k))=c^2\sum_k\sum_{k_2\ne k}\sum_{k_3\ne k}
-\nu_t(f\operatorname{pd}(T_{kk_2k_3}))$. For each $(k,k_2)$ split off the term $k_3=k_2$; the remaining $M-2$
-terms have three distinct indices and by Lemma~\ref{lem:sg-tal:vstat-exchangeable} equal $C$. This leaves
-$c^2M(M-1)(M-2)C$ plus the $M(M-1)\le M^2$ terms with $k_2=k_3$, each bounded by $2n^2D^2\nu_t(|f|)$ since
-$|T|\le D^2$ and $|\operatorname{pd}(T)|\le 2n^2D^2$. With $c=1/N$, $M^3-M(M-1)(M-2)=3M^2-2M\le3M^2$ and
-$|C|\le2n^2D^2\nu_t(|f|)$ give the first bound with $(1+3)\cdot2=8$.
+\leanok
+\uses{lem:sg-tal:vstat-exchangeable}
+Write $X=\sum_k\nu_t(f\operatorname{pd}(U_k))$ and
+$H_{kij}=\nu_t(f\operatorname{pd}(T_{kij}))$.
+\emph{Step 1 (expand the kernel).} Use linearity of the replica pair average and the disorder integral:
+\[
+X=c^2\sum_k\sum_{i\ne k}\sum_{j\ne k}H_{kij}.
+\]
+\emph{Step 2 (separate collisions).} When $k,i,j$ are distinct, the permutation identity gives
+$H_{kij}=C$. The finite-sum identity for repeated indices gives
+\[
+X=c^2 M(M-1)(M-2)C+c^2\sum_k\sum_{i\ne k}H_{kii}.
+\]
+\emph{Step 3 (bound the error).} The kernel bound $|T|\le D^2$ gives
+$|H_{kii}|,|C|\le2n^2D^2\nu_t(|f|)$. For $c=1/N$, use $M^3-M(M-1)(M-2)\le3M^2$ to get
+\[
+\left|\frac{X}{N}-\alpha^3 C\right|
+\le\frac{M^2+3M^2}{N^3}\,2n^2D^2\nu_t(|f|)
+=\frac{8n^2D^2\alpha^2}{N}\,\nu_t(|f|).
+\]
 \end{proof}
 
 \begin{remark}[Comparison with the book, (5.20)--(5.22)]\label{rem:sg-tal:vstat-triple-term}
@@ -356,8 +397,10 @@ the ratio (5.28)/(5.33) is the generic identity \texttt{integral\_pi\_tilted\_eq
 holds for every field energy with the bounded-change property, and every set $J$; the constant is explicit,
 $L=e^{12}$ under $\alpha D\le1$.
 
-\emph{Hypotheses not in the book.} None: $\alpha D\le1$ is not assumed (the factor keeps the dependence on
-$\alpha D$), $u$ is only assumed bounded by $D$, and the law of the old rows is any probability law. The book's
+\emph{Lean hypotheses.} The exponential factor retains its dependence on $\alpha D$.
+The old rows may have any probability law. The model corollary uses the \texttt{PairPotential} bundle
+to supply measurability of the energy and its upper bound. The comparison uses those properties
+and the bound on the change in energy. The book's
 second inequality $\mathrm E\langle|h|\rangle_{t,\sim}\le L^n\nu_t(|h|)$ (the system without the three
 constraints) is not stated separately.
 \end{remark}
@@ -456,17 +499,22 @@ for the number of removed constraints. Then
 \]
 \end{lemma}
 \begin{proof}
-  \leanok
-Bound the identity of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}. Write its kernel as $C(x,y)W(x,y)$ with
-$C=q-R^t$ and $W=\sum_{k\in J}\partial_kV(\tilde S)\otimes\partial_kV(\tilde S)$, so $|W|\le|J|D^2$. Since
-$R^t-R_{1,2}=(t-1)\varepsilon\varepsilon'/(N+1)$, $|C|\le|R_{1,2}-q|+\frac1{N+1}$. Expanding the pair
-combination of $n+2$ replicas gives at most $2n^2$ pair terms, counted with their coefficients. Each term is
-at most $|J|D^2$ times $\nu(|f|\,|R_{1,2}-q|)+\frac1{N+1}\nu(|f|)$. Hölder's inequality in the joint law
-of disorder and replicas bounds the mixed moment by
-$\nu(|f|^{p_1})^{1/p_1}\nu(|R_{1,2}-q|^{p_2})^{1/p_2}$. The general statement
-(\texttt{abs\_integral\_replicaPairAverage\_tilted\_mul\_le}) holds for any finite base measure, bounded
-observable $F$, kernel $C\cdot W$ with $|W|\le K$, and $|C|\le d+\varepsilon$ for a bounded nonnegative
-function $d$.
+\leanok
+\uses{lem:sg-tal:vstat-cavity-derivative}
+Write the kernel of the derivative identity as $CW$, where $C=q-R^t$ and
+$W=\sum_{k\in J}\partial_kV\otimes\partial_kV$ evaluated at the interpolated fields.
+\emph{Step 1 (bound the kernel).} The partials are bounded by $D$, and
+$R^t-R_{1,2}=(t-1)\varepsilon\varepsilon'/(N+1)$. Thus
+\[
+|CW|\le |J|D^2\left(|R_{1,2}-q|+\frac{1}{N+1}\right).
+\]
+\emph{Step 2 (bound the pair average).} The pair combination has total absolute weight
+$2n^2$. H\"older's inequality bounds the mixed moment for each pair by
+\[
+\nu_s(|f|^{p_1})^{1/p_1}\,\nu_s(|R_{1,2}-q|^{p_2})^{1/p_2}.
+\]
+The error contributes $\nu_s(|f|)/(N+1)$. Multiply the two bounds by
+$2n^2|J|D^2$ and by the factor $2|\sin s\cos s|$ from the derivative identity.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Lemma~5.3.2]\label{rem:sg-tal:vstat-cavity-derivative-comparison}
@@ -477,30 +525,27 @@ Lemma~2.3.2'': differentiate, integrate by parts using the covariances
 $\mathrm ES'_{j,v}S_{j',v}$ (zero unless $j=j'$ and the replicas differ, where it is $\frac12(R^t_{\ell,\ell'}-q)$),
 count the $\le Ln^2M^2$ resulting terms, and apply Cauchy--Schwarz.
 
-\emph{How the proof differs.} Lean first proves the exact identity behind (5.35), before any bound
-(Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}): the derivative is $2\sin s\cos s$ times one pair term with the kernel
-$(q-R^t)\sum_{k\in J}\partial_kV\otimes\partial_kV$. The interpolation is parametrized by the angle $s$
-($v=\cos^2s$, as in Chapter~2), so $\frac{d}{ds}=-2\sin s\cos s\frac{d}{dv}$. Instead of the book's covariance
-bookkeeping, Lean integrates by parts in one standard Gaussian coordinate at a time (the abstract notion of
-Lemma~\ref{lem:sg-tal:vstat-std-gaussian-coord}): the row entries $g_{k,i}$ and the couplings $a_k$ and $z_k$
-are quenched, $\xi_k$ and $\hat\xi_k$ are coordinates of the base law. The one-replica terms cancel exactly
-because $\sum_jc_j(\sigma)^2+c_2^2=1$ and $q+(1-q)=1$; no term counting is needed. The identity holds for a
-general field energy $V$ of the $M$ fields (not only $\frac1N\sum u(S_{k_1},S_{k_2})$) and every set $J$ of
-removed constraints. The bound (5.35) (Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-bound}) then follows from
-$|q-R^t|\le|R_{1,2}-q|+\frac1{N+1}$, the bound $2n^2$ on the coefficients of the pair combination, and
-Hölder's inequality with any conjugate exponents; Cauchy--Schwarz is the case $p_1=p_2=2$. The constants
-are explicit: $Ln^2\alpha^2D^2$ becomes $4n^2|J|D'^2$ with $D'$ a bound on the partials $\partial_kV$; for the
-book's energy $\frac1N\sum_{k_1<k_2}u(S_{k_1},S_{k_2})$ Lemma~\ref{lem:sg-tal:vstat-pair-field} gives
-$D'=\alpha D$, and $|J|=3$, so the constant is $\le 12n^2\alpha^2D^2$. The book's $K/N$
-error term is $\frac{4n^2|J|D'^2}{N+1}\nu(|f|)$. Since $|\frac d{ds}|=2|\sin s\cos s|\,|\frac d{dv}|$, the bound
-is the book's bound for $\frac d{dv}$ multiplied by $2|\sin s\cos s|$. The companion bound (5.37) is
-Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field-bound}.
+\emph{How the proof differs.} Lean first proves the derivative identity in
+Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}. The angle $s$ satisfies $v=\cos^2s$, so
+$d/ds=-2\sin s\cos s\,d/dv$ in the interior of the interval. Lean integrates by parts in
+$g_{k,i},a_k,z_k,\xi_k,\hat\xi_k$ one coordinate at a time. The same-replica terms cancel
+by $\sum_jc_j(\sigma)^2+c_2^2=1$ and $q+(1-q)=1$. The computation works for any set
+$J$ of removed constraints and a general field energy $V$.
 
-\emph{Hypotheses not in the book.} $V$ is bounded above with bounded first and diagonal second partial
-derivatives in the removed coordinates (the book has $|u|,|\partial u|,|\partial^2u|\le D$), $t,q\in[0,1]$, and
-for $k\in J$ the old row entries are integrable standard Gaussian coordinates of their law; this holds for the
-book's i.i.d.\ $\mathcal N(0,1)$ rows (\texttt{\_gaussianRows}). The entries of the rows outside $J$ may have any
-law.
+If $D'$ bounds the partials of $V$, the coefficient in the angle bound is
+$4n^2|J|(D')^2|\sin s\cos s|$. For the book's energy Lemma~\ref{lem:sg-tal:vstat-pair-field}
+gives $D'=\alpha D$, and $|J|=3$. The error term inside the bound is $\nu_s(|f|)/(N+1)$.
+The general estimate allows conjugate exponents $p_1,p_2$.
+The book applies Cauchy--Schwarz, with $p_1=p_2=2$.
+
+\emph{Lean hypotheses.} The shared field-energy bundle bounds $|V|$, its first partials,
+and its diagonal second partials in every coordinate. The derivative pairs only use coordinates
+in $J$. The book's bounds on $u$ and its derivatives give the bounds for the model energy.
+The angle proof takes $t,q\in[0,1]$ and uses Gaussian integration by parts for old row
+entries in $J$, as supplied by the book's independent standard Gaussian law. The current
+derivative envelope sums over all old rows, so even the entries outside $J$ must be
+integrable. Finiteness of the spin configurations gives the stated measurability and
+boundedness of the spin-only observable.
 \end{remark}
 
 \begin{lemma}[Integration by parts for observables of the field]\label{lem:sg-tal:vstat-field-ibp}
@@ -613,12 +658,15 @@ into abstract steps that hold for any Gibbs measure, energy and observable
 (Lemma~\ref{lem:sg-tal:vstat-field-ibp}). The terms are not counted. Two linear operators,
 $\mathrm{Same}(w)$ and $\mathrm{Cross}(U)$, collect them, and the one-replica terms cancel exactly
 because the field has variance one at each point. The interpolation is parametrized by the angle $s$, as
-in Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}. The bound (5.37) itself is
-Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field-bound}.
+in Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}. The general bound used for (5.37) is
+Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field-bound}. The application to the specific
+observable (5.36) still needs its derivative bounds and the choice of three constraints.
 
 \emph{Hypotheses not in the book.} $\Phi$ must be bounded and differentiable in all the field coordinates,
-with bounded first partials and with bounded second partials in each removed coordinate $k$. For
-$B_v=w\otimes w$ this holds when $w$, $\partial w$ and $\partial^2 w$ are bounded, as the book assumes.
+with bounded first partials and bounded second partials for changes of the same field coordinate in
+two replicas. The observable bundle supplies these conditions for every field coordinate. The bound
+by the dominating observable is needed only in $J$. For $B_v=w\otimes w$ these properties follow
+from the book's bounds on $w$, its first partials, and its second partials.
 The rows and $V$ satisfy the hypotheses of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}.
 \end{remark}
 
@@ -643,21 +691,27 @@ For $\Phi=f\cdot w(S^1_0,S^1_1)\,w(S^2_0,S^2_2)$, with $|w|,|\partial w|,|\parti
 $A=D_w^2$.
 \end{lemma}
 \begin{proof}
-  \leanok
-By Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field}, the derivative is a sum over $k\in J$ of
-$\mathrm E\,\mathrm{Cross}_k(U)$ with $U=\sin s\cos s\,(q-R^t)$, so it suffices to bound one cross part.
-Each term of $\mathrm{Cross}(U)$ sits at two distinct replicas $\ell\neq\ell'$ among the $n+2$. Pointwise,
-its factor in $F$, $F'$, $F''$ and $v_1$ is at most $A|f|(1+D)^2$, because
-$|F''+F'v_1+F'v_1+Fv_1v_1|\le A|f|(1+2D+D^2)$. The kernel is at most
-$|\sin s\cos s|\,(|R_{1,2}-q|+\frac1{N+1})$ at the two replicas. Counted with their coefficients, the
-terms have total weight
-\[n(n-1)+n+n^2+n(n+1)+n(n+1)=2n(2n+1).\]
-A general Hölder bound (\texttt{abs\_integral\_integral\_pi\_tilted\_le\_of\_pairs}) finishes the
-proof. It applies to any average over replicas whose integrand is dominated by a nonnegative combination
-$\sum_xw_x|f(\vec\sigma)|(d(\sigma_{i_x},\sigma_{j_x})+\varepsilon)$ of terms at distinct replicas
-$i_x\ne j_x$, and bounds it by $(\sum_xw_x)(\nu(|f|^{p_1})^{1/p_1}\nu(d^{p_2})^{1/p_2}+\varepsilon\nu(|f|))$:
-each mixed moment $\nu(|f|\,d(\sigma_i,\sigma_j))$ is handled by Hölder's inequality in the joint law
-of disorder and replicas, and $d$ is averaged over two replicas.
+\leanok
+\uses{lem:sg-tal:vstat-cavity-derivative-field}
+Write $U=\sin s\cos s\,(q-R^t)$ in the derivative identity, which is a sum over $k\in J$
+of the expected cross terms.
+\emph{Step 1 (bound each term).} The hypotheses on the observable's derivatives and
+the bound $D$ on $v_1$ give
+\[
+|F''+F'v_1+F'v_1+Fv_1v_1|\le A|f|(1+D)^2.
+\]
+The kernel satisfies $|U|\le|\sin s\cos s|(|R_{1,2}-q|+1/(N+1))$ at the two replicas.
+\emph{Step 2 (sum the pair bounds).} The coefficients of the ordered and unordered
+pair terms give total absolute weight
+\[
+n(n-1)+n+n^2+n(n+1)+n(n+1)=2n(2n+1).
+\]
+H\"older's inequality in the joint law of disorder and replicas bounds each mixed
+moment by
+\[
+\nu_s(|f|^{p_1})^{1/p_1}\,\nu_s(|R_{1,2}-q|^{p_2})^{1/p_2}.
+\]
+The error again contributes $\nu_s(|f|)/(N+1)$. Sum these bounds over $J$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, the bound (5.37)]\label{rem:sg-tal:vstat-cavity-derivative-field-bound-comparison}
@@ -668,8 +722,9 @@ $D^2\nu_{t,v}(|f|\,|R^t_{1,2}-q|)$ and applies Cauchy--Schwarz.
 
 \emph{How the proof differs.} The bound is stated for any observable $\Phi$ of the spins and the
 interpolated fields that is dominated, together with its first and second field partials, by $A|f|$.
-The book's $B_vf$ is the case $A=D_w^2$. The terms are bounded pointwise through the explicit cross part
-$\mathrm{Cross}(U)$, and the constant $2n(2n+1)|J|A(1+D)^2$ is explicit. The general Hölder step is
+To apply the bound to $B_vf$, take $A=D_w^2$
+when $D_w$ bounds $w$ and its first and second partial derivatives. The terms are bounded pointwise through the explicit cross part
+$\mathrm{Cross}(U)$, and the constant $2n(2n+1)|J|A(1+D)^2$ is explicit. The general H\"older step is
 proved once for any pair-dominated replica average and any conjugate exponents; Cauchy--Schwarz is the
 case $p_1=p_2=2$. As in Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-bound}, the derivative is in the
 angle $s$, so the bound carries the factor $|\sin s\cos s|$, and the $K/N$ error term is
@@ -775,6 +830,34 @@ proved among all measurable functions with values in $[-1,1]$. The constant is $
 \emph{Hypotheses not in the book.} The Gaussian structure of $\theta$ is not used: $\mu$ and $\nu$ are any
 probability measures and $\theta$ is any measurable map into a first countable space $T$. Only
 $|u|\le D$, measurability of $u(\cdot,x)$ and continuity of $u(t,\cdot)$ are used, not the derivative bounds
-(5.5). Measurability of $\gamma_*$ is needed for the integrals in $U(\gamma_*)$ to make sense; the book leaves
+(5.4). Measurability of $\gamma_*$ is needed for the integrals in $U(\gamma_*)$ to make sense; the book leaves
 it implicit.
 \end{remark}
+
+\begin{lemma}[Fixed points at two densities]\label{lem:sg-tal:vstat-field-density}
+\lean{SpinGlasses.abs_tiltedFieldOperator_sub_density_le,
+      SpinGlasses.abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density}
+\leanok
+\uses{def:sg-tal:vstat-field-operator,lem:sg-tal:vstat-field-fixed-point}
+\talsource{Consequence of (5.46)--(5.47), for the changes in density in Sections~5.4--5.5}
+Let $U_a$ denote $U$ at density $a$, with the same kernel, field and two probability
+laws. Assume $|u|\le D$, $a\ge0$ and $4e^4 aD\le1$. If $\gamma_a$ and $\gamma_b$
+are measurable fixed points of $U_a$ and $U_b$ respectively, with values in $[-1,1]$,
+then $|\gamma_a(x)-\gamma_b(x)|\le 2D|b-a|$ for every $x$.
+The field and the kernel are measurable as in Lemma~\ref{lem:sg-tal:vstat-field-contraction}.
+This estimate compares the fixed points at the full density and the density after removing constraints.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:sg-tal:vstat-field-fixed-point}
+\emph{Step 1 (compare the operators at a fixed tilt).} The tilted integral of $u$ has
+absolute value at most $D$, so for any fixed $\psi$,
+\[
+|U_b(\psi)(x)-U_a(\psi)(x)|\le |b-a|D.
+\]
+\emph{Step 2 (apply the residual estimate).} Substitute $\psi=\gamma_b$ and use
+$\gamma_b=U_b(\gamma_b)$. By (5.47),
+\[
+|\gamma_a(x)-\gamma_b(x)|\le 2|b-a|D.
+\]
+\end{proof}

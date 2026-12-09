@@ -76,6 +76,16 @@ theorem abs_tiltedFieldOperator_le [IsProbabilityMeasure μ] (hα : 0 ≤ α)
   simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z =>
     (Real.norm_eq_abs _).trans_le (abs_integral_tilted_kernel_le hu ψ z x))
 
+/-- Changing the constraint density while keeping the tilt fixed changes the operator by at
+most the density difference times the kernel bound. -/
+theorem abs_tiltedFieldOperator_sub_density_le [IsProbabilityMeasure μ]
+    (hu : ∀ t x, |u t x| ≤ D) (ψ : T → ℝ) (x : T) (α β : ℝ) :
+    |tiltedFieldOperator μ ν θ α u ψ x - tiltedFieldOperator μ ν θ β u ψ x| ≤ |α - β| * D := by
+  have h := abs_tiltedFieldOperator_le (μ := μ) (ν := ν) (θ := θ) (α := 1) zero_le_one hu ψ x
+  simp only [tiltedFieldOperator_def, one_mul] at h
+  simp only [tiltedFieldOperator_def, ← sub_mul, abs_mul]
+  exact mul_le_mul_of_nonneg_left h (abs_nonneg _)
+
 variable [MeasurableSpace T]
 
 /-- The inner tilted average is measurable in the outer variable `z`. -/
@@ -199,6 +209,21 @@ theorem eq_of_tiltedFieldOperator_fixedPoint [IsProbabilityMeasure μ] [IsProbab
     (ε := 0) (fun t => by rw [← hγ' t, sub_self, abs_zero]) x
   rw [mul_zero] at h
   exact sub_eq_zero.1 (abs_nonpos_iff.1 h)
+
+/-- On the unit ball, the fixed point changes by at most `2 D |α - β|` when only the density
+changes. This controls the change from the full density to the density after deleting rows. -/
+theorem abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
+    (hum : ∀ x, Measurable (u · x)) (hα : 0 ≤ α) (hαD : 4 * Real.exp 4 * α * D ≤ 1)
+    {β : ℝ} {γ γ' : T → ℝ} (hγm : Measurable γ) (hγ'm : Measurable γ')
+    (hγ1 : ∀ t, |γ t| ≤ 1) (hγ'1 : ∀ t, |γ' t| ≤ 1)
+    (hγ : ∀ t, γ t = tiltedFieldOperator μ ν θ α u γ t)
+    (hγ' : ∀ t, γ' t = tiltedFieldOperator μ ν θ β u γ' t) (x : T) :
+    |γ x - γ' x| ≤ 2 * (|β - α| * D) := by
+  apply abs_sub_le_two_mul_of_tiltedFieldOperator hθ hu hum hα hαD hγm hγ'm hγ1 hγ'1 hγ
+  intro t
+  rw [hγ' t]
+  exact abs_tiltedFieldOperator_sub_density_le hu γ' t β α
 
 /-- **Lemma 5.4.2.**  If `4 e⁴ α D ≤ 1`, the operator `U` has a continuous fixed point `γ` with
 values in `[-1, 1]`; it is the unique measurable fixed point with values in `[-1, 1]`

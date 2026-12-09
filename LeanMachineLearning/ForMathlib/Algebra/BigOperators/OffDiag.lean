@@ -50,6 +50,39 @@ theorem sum_sum_erase_comm {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddComm
     ∑ a, ∑ b ∈ Finset.univ.erase a, g a b = ∑ b, ∑ a ∈ Finset.univ.erase b, g a b :=
   Finset.sum_comm' fun _ _ => by simp [ne_comm]
 
+/-- Separate the row and column through `a` from an ordered off-diagonal sum. -/
+theorem Finset.sum_sum_erase_eq_sum_erase_add {ι A : Type*} [DecidableEq ι] [AddCommMonoid A]
+    {s : Finset ι} {a : ι} (ha : a ∈ s) (f : ι → ι → A) :
+    ∑ i ∈ s, ∑ j ∈ s.erase i, f i j =
+      (∑ i ∈ s.erase a, ∑ j ∈ (s.erase a).erase i, f i j) +
+        ∑ j ∈ s.erase a, (f a j + f j a) := by
+  rw [← s.sum_erase_add _ ha]
+  have hrow (i : ι) (hi : i ∈ s.erase a) :
+      ∑ j ∈ s.erase i, f i j = (∑ j ∈ (s.erase a).erase i, f i j) + f i a := by
+    rw [← (s.erase i).sum_erase_add _ (mem_erase.2 ⟨(mem_erase.1 hi).1.symm, ha⟩),
+      erase_right_comm]
+  rw [sum_congr rfl hrow, sum_add_distrib, sum_add_distrib]
+  ac_rfl
+
+/-- In a triple sum with `b, c ≠ a`, separate the terms with `b = c`. If the terms with
+three distinct indices all equal `x`, each pair `(a,b)` contributes `#s - 2` copies of `x`. -/
+theorem Finset.sum_sum_erase_sum_erase_eq_of_eq_of_distinct {ι A : Type*} [DecidableEq ι]
+    [AddCommMonoid A] (s : Finset ι) (f : ι → ι → ι → A) (x : A)
+    (h : ∀ a ∈ s, ∀ b ∈ s.erase a, ∀ c ∈ (s.erase a).erase b, f a b c = x) :
+    ∑ a ∈ s, ∑ b ∈ s.erase a, ∑ c ∈ s.erase a, f a b c =
+      (∑ a ∈ s, ∑ b ∈ s.erase a, f a b b) +
+        (s.card * (s.card - 1) * (s.card - 2)) • x := by
+  have hline (a : ι) (ha : a ∈ s) (b : ι) (hb : b ∈ s.erase a) :
+      ∑ c ∈ s.erase a, f a b c = f a b b + (s.card - 2) • x := by
+    rw [← add_sum_erase _ _ hb, sum_congr rfl (h a ha b hb), sum_const,
+      card_erase_of_mem hb, card_erase_of_mem ha, Nat.sub_sub]
+  have hrow (a : ι) (ha : a ∈ s) :
+      ∑ b ∈ s.erase a, ∑ c ∈ s.erase a, f a b c =
+        (∑ b ∈ s.erase a, f a b b) + (s.card - 1) • ((s.card - 2) • x) := by
+    rw [sum_congr rfl (hline a ha), sum_add_distrib, sum_const, card_erase_of_mem ha]
+  rw [sum_congr rfl hrow, sum_add_distrib, sum_const]
+  rw [mul_nsmul', mul_nsmul']
+
 /-- A sum over all indices but one is bounded by the number of indices times a uniform bound. -/
 theorem abs_sum_erase_le {ι : Type*} [Fintype ι] [DecidableEq ι] {g : ι → ℝ} {D : ℝ}
     (hg : ∀ a, |g a| ≤ D) (a : ι) :

@@ -144,33 +144,24 @@ theorem abs_sum_integral_replicaPairAverage_pairFieldPartial_sub_le {t : ℝ}
     congr 1
     exact Finset.sum_congr rfl fun k₂ _ => integral_finsetSum _ fun k₃ _ => hTint k k₂ k₃
   -- The terms with three distinct indices all equal the term of `(j₀, j₁, j₂)`.
-  have hinner (k k₂ : Fin M) (hk₂ : k₂ ∈ Finset.univ.erase k) :
-      ∑ k₃ ∈ Finset.univ.erase k, T k k₂ k₃ = T k k₂ k₂ + ((M : ℝ) - 2) * T j₀ j₁ j₂ := by
-    rw [← Finset.add_sum_erase _ _ hk₂]
-    congr 1
-    have hdist (k₃ : Fin M) (hk₃ : k₃ ∈ (Finset.univ.erase k).erase k₂) :
-        T k k₂ k₃ = T j₀ j₁ j₂ := by
-      simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hk₂ hk₃
-      obtain ⟨π, h0, h1, h2⟩ := exists_perm_triple h₀₁ h₀₂ h₁₂ (Ne.symm hk₂) (Ne.symm hk₃.2)
-        (Ne.symm hk₃.1)
-      have := integral_replicaPairAverage_pairTripleKernel_perm (t := t) w v π
-        (pairFieldEnergy_comp_perm c u π) (hP π) f j₀ j₁ j₂
-      rw [h0, h1, h2] at this
-      exact this.symm
-    rw [Finset.sum_congr rfl hdist, Finset.sum_const, Finset.card_erase_of_mem hk₂,
-      Finset.card_erase_of_mem (Finset.mem_univ k), Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, Nat.sub_sub, Nat.cast_sub (by omega)]
-    norm_num
+  have hdist (k : Fin M) (_ : k ∈ Finset.univ) (k₂ : Fin M) (hk₂ : k₂ ∈ Finset.univ.erase k)
+      (k₃ : Fin M) (hk₃ : k₃ ∈ (Finset.univ.erase k).erase k₂) : T k k₂ k₃ = T j₀ j₁ j₂ := by
+    simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hk₂ hk₃
+    obtain ⟨π, h0, h1, h2⟩ := exists_perm_triple h₀₁ h₀₂ h₁₂ (Ne.symm hk₂) (Ne.symm hk₃.2)
+      (Ne.symm hk₃.1)
+    have hperm := integral_replicaPairAverage_pairTripleKernel_perm (t := t) w v π
+      (pairFieldEnergy_comp_perm c u π) (hP π) f j₀ j₁ j₂
+    rw [h0, h1, h2] at hperm
+    exact hperm.symm
   have hsum : ∑ k, ∫ ω, replicaPairAverage (ν ω) F
       (smartPathFieldKernel (pairFieldPartial c w) t ω k) ∂P -
         c ^ 2 * ((M : ℝ) * (M - 1) * (M - 2)) * T j₀ j₁ j₂ =
       c ^ 2 * ∑ k, ∑ k₂ ∈ Finset.univ.erase k, T k k₂ k₂ := by
     simp only [hk, ← Finset.mul_sum]
-    rw [Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl (hinner k)]
-    simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_erase_of_mem
-      (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      Nat.cast_sub (by omega : 1 ≤ M)]
-    push_cast
+    rw [Finset.sum_sum_erase_sum_erase_eq_of_eq_of_distinct _ T _ hdist]
+    simp only [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_mul,
+      Nat.cast_sub (by omega : 1 ≤ M), Nat.cast_sub (by omega : 2 ≤ M), Nat.cast_one,
+      Nat.cast_ofNat]
     ring
   rw [hsum, abs_mul, abs_of_nonneg (sq_nonneg c), mul_assoc]
   refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (sq_nonneg c)

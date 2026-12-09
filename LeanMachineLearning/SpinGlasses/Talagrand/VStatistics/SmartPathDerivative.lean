@@ -81,6 +81,20 @@ theorem pairFieldEnergy_eq_sum_lt {M : ℕ} (c : ℝ) {u : ℝ → ℝ → ℝ} 
   rw [sum_sum_offDiag_eq_two_sum_lt (fun a b => u (S a) (S b)) fun a b => hu _ _]
   ring
 
+/-- Removing one constraint leaves the energy of the remaining constraints and the interaction
+of the removed field with each remaining field, as used in (5.54)–(5.59). -/
+theorem pairFieldEnergy_eq_sum_erase_add {M : ℕ} (c : ℝ) {u : ℝ → ℝ → ℝ}
+    (hu : ∀ x y, u x y = u y x) (S : Fin M → ℝ) (k : Fin M) :
+    pairFieldEnergy c u S =
+      c / 2 * (∑ i ∈ Finset.univ.erase k, ∑ j ∈ (Finset.univ.erase k).erase i, u (S i) (S j)) +
+        c * ∑ i ∈ Finset.univ.erase k, u (S i) (S k) := by
+  rw [pairFieldEnergy_def, Finset.sum_sum_erase_eq_sum_erase_add (Finset.mem_univ k)]
+  rw [Finset.sum_congr rfl (fun i (_ : i ∈ Finset.univ.erase k) =>
+    congrArg (fun x => x + u (S i) (S k)) (hu (S k) (S i)))]
+  simp_rw [← two_mul]
+  rw [← Finset.mul_sum]
+  ring
+
 /-- The partials of the V-statistics energy are measurable. -/
 theorem measurable_pairFieldPartial {M : ℕ} {w : ℝ → ℝ → ℝ} (hw : Measurable (uncurry w))
     (c : ℝ) (k : Fin M) : Measurable (pairFieldPartial c w k) := by
