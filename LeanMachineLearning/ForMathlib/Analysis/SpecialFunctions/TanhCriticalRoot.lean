@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 import Mathlib.Analysis.Calculus.LHopital
 
@@ -51,37 +52,30 @@ theorem tendsto_sub_tanh_div_pow_three :
     filter_upwards [self_mem_nhdsWithin] with x hx
     field_simp
 
-/-- **Roots tend to zero at the critical point.** Positive roots `m β` of `m = tanh (β m)` tend to
-`0` as `β → 1⁺`. -/
+/-- A positive solution of `tanh (β * m) = m` has `m² ≤ 3 * (β - 1)`.
+Adapted from TauCeti's Curie--Weiss argument in `MeanFieldEquation.lean`, stated for any
+positive solution using `Real.artanh_tanh` and the cubic lower bound. -/
+theorem sq_le_three_mul_sub_one_of_tanh_mul_eq_self {β m : ℝ} (hm : 0 < m)
+    (hroot : tanh (β * m) = m) : m ^ 2 ≤ 3 * (β - 1) := by
+  have hm₁ := hroot ▸ tanh_lt_one (β * m)
+  have hinv : artanh m = β * m := by rw [← hroot, artanh_tanh]
+  have h := add_pow_three_div_three_le_artanh hm.le hm₁
+  rw [hinv] at h
+  exact (mul_le_mul_iff_right₀ hm).1
+    (show m ^ 2 * m ≤ (3 * (β - 1)) * m by nlinarith only [h])
+
+/-- Positive roots `m β` of `m = tanh (β m)` tend to zero as `β → 1⁺`.
+The upper bound comes from the Curie--Weiss estimate adapted from TauCeti in
+`sq_le_three_mul_sub_one_of_tanh_mul_eq_self`. -/
 theorem tendsto_pos_tanh_fixedPoint_near_one {m : ℝ → ℝ}
     (hroot : ∀ᶠ β in 𝓝[>] (1 : ℝ), 0 < m β ∧ Real.tanh (β * m β) = m β) :
     Tendsto m (𝓝[>] (1 : ℝ)) (𝓝 0) := by
-  have hq : ∀ᶠ x in 𝓝[>] (0 : ℝ), 0 < x - Real.tanh x := by
-    have h := tendsto_sub_tanh_div_pow_three.eventually_const_lt
-      (show (0 : ℝ) < 1 / 3 by norm_num)
-    filter_upwards [nhdsGT_le_nhdsNE 0 h, self_mem_nhdsWithin] with x hx hx0
-    have hx3 : 0 < x ^ 3 := pow_pos hx0 3
-    exact (div_pos_iff_of_pos_right hx3).1 hx
-  refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩
-  · filter_upwards [hroot] with β h using ha.trans h.1
-  · have hIoo : ∀ᶠ x in 𝓝[>] (0 : ℝ), x ∈ Ioo 0 a := Ioo_mem_nhdsGT ha
-    obtain ⟨ε, ⟨hε0, hεa⟩, hε⟩ := (hIoo.and hq).exists
-    have hlt : ∀ᶠ β in 𝓝 (1 : ℝ), Real.tanh (β * ε) < ε := by
-      refine ContinuousAt.eventually_lt
-        (continuous_tanh.comp (continuous_id.mul continuous_const)).continuousAt
-        continuousAt_const ?_
-      simpa using sub_pos.1 hε
-    filter_upwards [hroot, nhdsWithin_le_nhds hlt] with β hβ hβε
-    refine lt_trans ?_ hεa
-    by_contra hcon
-    rw [not_lt] at hcon
-    rcases hcon.eq_or_lt with heq | hlt'
-    · rw [heq, hβ.2] at hβε
-      exact lt_irrefl _ hβε
-    · have hpos := tanh_mul_add_sub_self_pos_of_lt_of_root (h := 0) le_rfl hβ.1
-        (by simpa only [add_zero] using hβ.2) hε0 hlt'
-      rw [add_zero] at hpos
-      exact (not_lt_of_gt hβε) (sub_pos.1 hpos)
+  have hc : Continuous fun β : ℝ => √(3 * (β - 1)) := by fun_prop
+  have hlim : Tendsto (fun β : ℝ => √(3 * (β - 1))) (𝓝[>] (1 : ℝ)) (𝓝 0) := by
+    simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim ?_ ?_
+  · exact hroot.mono fun _ h => h.1.le
+  · exact hroot.mono fun _ h => le_sqrt_of_sq_le (sq_le_three_mul_sub_one_of_tanh_mul_eq_self h.1 h.2)
 
 /-- **Critical asymptotics of the root** (Talagrand, Section 4.1, (4.11)): if `m β > 0` solves
 `m β = tanh (β m β)` for `β` close to `1` from the right, then `m β ~ √(3 (β - 1))` as `β → 1⁺`. -/

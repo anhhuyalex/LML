@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplica
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 
 /-!
 # Replica Gibbs measures on an arbitrary base space
@@ -70,48 +71,45 @@ theorem integral_pi_exp_sum [SigmaFinite μ] (E : α → ℝ) :
   simp_rw [Real.exp_sum]
   exact integral_fintype_prod_eq_pow (fun a => Real.exp (E a))
 
+/-- For a finite family of σ-finite base measures, the product of their exponential tilts
+is the tilt of the product base law by the sum of the coordinate energies. This uses
+TauCeti's product-density argument in `Measure.pi_withDensity₀`. -/
+theorem Measure.pi_tilted {J : Type*} [Fintype J] {A : J → Type*}
+    [∀ j, MeasurableSpace (A j)] (ν : ∀ j, Measure (A j)) [∀ j, SigmaFinite (ν j)]
+    (e : ∀ j, A j → ℝ) :
+    Measure.pi (fun j => (ν j).tilted (e j)) =
+      (Measure.pi ν).tilted (fun x => ∑ j, e j (x j)) := by
+  let Z (j : J) := ∫ a, Real.exp (e j a) ∂ν j
+  let w (j : J) (a : A j) := ENNReal.ofReal (Real.exp (e j a) / Z j)
+  have hw (j : J) : AEMeasurable (w j) (ν j) := by
+    by_cases hj : Integrable (fun a => Real.exp (e j a)) (ν j)
+    · exact (hj.aemeasurable.div_const _).ennreal_ofReal
+    · simp only [w, Z, integral_undef hj, div_zero, ENNReal.ofReal_zero]
+      exact aemeasurable_const
+  have : ∀ j, SigmaFinite ((ν j).withDensity (w j)) := fun j =>
+    inferInstanceAs (SigmaFinite ((ν j).tilted (e j)))
+  have hZ : (∫ x, Real.exp (∑ j, e j (x j)) ∂Measure.pi ν) = ∏ j, Z j := by
+    simp_rw [Real.exp_sum]
+    exact integral_fintype_prod_eq_prod _
+  change Measure.pi (fun j => (ν j).withDensity (w j)) =
+    (Measure.pi ν).withDensity (fun x =>
+      ENNReal.ofReal (Real.exp (∑ j, e j (x j)) /
+        ∫ y, Real.exp (∑ j, e j (y j)) ∂Measure.pi ν))
+  rw [Measure.pi_withDensity₀ ν hw, hZ]
+  congr 1
+  funext x
+  simp only [Real.exp_sum, Finset.prod_div_distrib, w]
+  exact (ENNReal.ofReal_prod_of_nonneg fun j _ =>
+    div_nonneg (Real.exp_pos _).le (integral_nonneg fun _ => (Real.exp_pos _).le)).symm
+
 omit [IsFiniteMeasure μ] in
 /-- **Replica product of Gibbs measures.** The `ι`-fold product of `μ.tilted E` is the tilt of the
-product base law by the energy summed over the replicas. -/
+product base law by the energy summed over replicas, by TauCeti's product-density argument
+in `Measure.pi_tilted`. -/
 theorem pi_tilted_eq_tilted_pi [SigmaFinite μ] {E : α → ℝ} :
     Measure.pi (fun _ : ι => μ.tilted E) =
-      (Measure.pi fun _ : ι => μ).tilted (fun σ => ∑ i, E (σ i)) := by
-  refine Measure.pi_eq (μ := fun _ : ι => μ.tilted E) fun s hs => ?_
-  have hR : MeasurableSet (Set.univ.pi s) := MeasurableSet.univ_pi hs
-  have hZ := integral_pi_exp_sum (μ := μ) (ι := ι) E
-  set Z := ∫ b, Real.exp (E b) ∂μ with hZdef
-  have hpt : ∀ σ : ι → α, Real.exp (∑ i, E (σ i)) / (Z ^ Fintype.card ι) =
-      ∏ i, Real.exp (E (σ i)) / Z := by
-    intro σ
-    rw [Real.exp_sum, Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ]
-  rw [tilted_apply_eq_ofReal_integral, hZ]
-  simp_rw [hpt]
-  have hind : ∀ σ : ι → α, (Set.univ.pi s).indicator (fun σ => ∏ i, Real.exp (E (σ i)) / Z) σ =
-      ∏ i, (s i).indicator (fun a => Real.exp (E a) / Z) (σ i) := by
-    intro σ
-    by_cases h : σ ∈ Set.univ.pi s
-    · rw [Set.indicator_of_mem h]
-      exact Finset.prod_congr rfl fun i _ =>
-        (Set.indicator_of_mem (h i (Set.mem_univ i)) (fun a => Real.exp (E a) / Z)).symm
-    · rw [Set.indicator_of_notMem h]
-      obtain ⟨i, hi⟩ : ∃ i, σ i ∉ s i := by
-        by_contra hcon
-        push Not at hcon
-        exact h fun i _ => hcon i
-      exact (Finset.prod_eq_zero (Finset.mem_univ i) (Set.indicator_of_notMem hi _)).symm
-  rw [← integral_indicator hR]
-  simp_rw [hind]
-  rw [integral_fintype_prod_eq_prod (fun i a => (s i).indicator (fun a => Real.exp (E a) / Z) a),
-    ENNReal.ofReal_prod_of_nonneg]
-  · refine Finset.prod_congr rfl fun i _ => ?_
-    rw [tilted_apply_eq_ofReal_integral, integral_indicator (hs i)]
-  · intro i _
-    refine integral_nonneg fun a => ?_
-    by_cases ha : a ∈ s i
-    · rw [Set.indicator_of_mem ha]
-      exact div_nonneg (Real.exp_pos _).le (integral_nonneg fun b => (Real.exp_pos _).le)
-    · rw [Set.indicator_of_notMem ha]
-      exact le_rfl
+      (Measure.pi fun _ : ι => μ).tilted (fun σ => ∑ i, E (σ i)) :=
+  Measure.pi_tilted (fun _ : ι => μ) (fun _ => E)
 
 /-- Adding an interaction to independent finite Gibbs laws gives the Gibbs law of the sum
 of the one-site energies and the interaction, relative to counting measure. -/

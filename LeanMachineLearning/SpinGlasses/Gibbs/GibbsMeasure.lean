@@ -16,7 +16,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.MGFAnalytic
-public import Mathlib.Probability.Moments.Tilted
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
@@ -470,15 +470,17 @@ theorem integrable_integral_log_integral_cosh_count_tilted
 /-- **Log-partition perturbation identity.**  Adding an arbitrary finite perturbation `V` to
 an energy `f` changes its log partition function by the logarithm of the Gibbs average of
 `exp V`.  This is the algebraic form used whenever an independent Gaussian perturbation is
-separated from a base Hamiltonian. -/
+separated from a base Hamiltonian. It specializes `cgf_tilted`, using the partition-function
+ratio adapted from TauCeti's `Probability/Moments/Tilted.lean`. -/
 theorem log_sum_exp_add_eq_log_sum_exp_add_log_integral_exp [Nonempty α]
     (f V : α → ℝ) :
     Real.log (∑ a, Real.exp (f a + V a)) =
       Real.log (∑ a, Real.exp (f a)) +
         Real.log (∫ a, Real.exp (V a) ∂Measure.count.tilted f) := by
-  have h := log_integral_count_tilted f (fun a => Real.exp (V a)) fun a => Real.exp_pos _
-  simp_rw [Real.exp_add]
-  linarith
+  have h := cgf_tilted (μ := (Measure.count : Measure α)) (ψ := f)
+    Integrable.of_finite V 1 Integrable.of_finite
+  simp only [cgf, mgf, one_mul, integral_count] at h
+  linarith only [h]
 
 /-- **Temperature derivative of the log-partition function:**
 `(d/dβ) log Z(β) = ⟨H⟩_β`, the Gibbs average of the energy.  This is

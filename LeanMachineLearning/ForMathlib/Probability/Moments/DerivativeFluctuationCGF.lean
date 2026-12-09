@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 
 /-!
@@ -43,17 +44,6 @@ theorem hasDerivAt_mul_cgf {ν : Measure α} [IsFiniteMeasure ν] {X : α → �
     {C : ℝ} (hC : ∀ᵐ a ∂ν, |X a| ≤ C) (w t : ℝ) :
     HasDerivAt (fun s => w * cgf X ν s) (w * ∫ a, X a ∂(ν.tilted fun a => t * X a)) t :=
   (hasDerivAt_log_integral_exp_mul_of_ae_abs_le hX hC t).const_mul w
-
-/-- **The cgf of a tilted measure** is a difference of two log partition integrals:
-`cgf X (μ.tilted ψ) t = log ∫ exp (ψ + t X) dμ - log ∫ exp ψ dμ`. In Section 4.5 this writes the
-pressure (4.130) relative to `G*` as the difference of two pressures of Lemma 4.5.1. -/
-theorem cgf_tilted {μ : Measure α} [NeZero μ] {ψ : α → ℝ}
-    (hψ : Integrable (fun a => Real.exp (ψ a)) μ) (X : α → ℝ) (t : ℝ)
-    (hψX : Integrable (fun a => Real.exp (ψ a + t * X a)) μ) :
-    cgf X (μ.tilted ψ) t =
-      Real.log (∫ a, Real.exp (ψ a + t * X a) ∂μ) - Real.log (∫ a, Real.exp (ψ a) ∂μ) := by
-  rw [cgf, mgf, integral_exp_tilted ψ fun a => t * X a]
-  exact Real.log_div (integral_exp_pos hψX).ne' (integral_exp_pos hψ).ne'
 
 /-- **Curvature bound from a variance bound, (4.132).** The tilted mean of an a.e. bounded `X`
 has derivative the tilted variance, so if the tilted variance is at most `V` on `[x, y]` then
