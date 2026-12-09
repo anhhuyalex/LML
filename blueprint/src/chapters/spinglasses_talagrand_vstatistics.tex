@@ -1024,3 +1024,82 @@ are derived, not assumed. The supremum over $y$ is absorbed by the repository-wi
 \texttt{ciSup\_le\_of\_le\_sqrt\_add\_mul\_ciSup} (Young's inequality with weight $1/8$) for any index type;
 the book does this inline in (5.63)--(5.66).
 \end{remark}
+
+\section{The replica-symmetric solution (Talagrand Section~5.5, first part)}\label{sec:sg-tal:vstat-rs-solution}
+
+Throughout, $\theta_q=z\sqrt q+\xi\sqrt{1-q}$ with $z,\xi$ independent standard Gaussians, and $\gamma_q$ is the fixed
+point of Lemma~\ref{lem:sg-tal:vstat-field-fixed-point} for $\theta_q$ at density $\alpha$ with $4e^4\alpha D\le1$.
+
+\begin{lemma}[(5.68) and the number $r^*$ of (5.67)]\label{lem:sg-tal:vstat-field-derivative}
+\lean{SpinGlasses.hasDerivAt_tiltedFieldOperator,
+      SpinGlasses.hasDerivAt_of_tiltedFieldOperator_fixedPoint,
+      SpinGlasses.abs_deriv_le_of_tiltedFieldOperator_fixedPoint,
+      SpinGlasses.integral_sq_integral_tilted_le,
+      SpinGlasses.integral_sq_integral_tilted_deriv_le_of_tiltedFieldOperator_fixedPoint,
+      SpinGlasses.hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential,
+      SpinGlasses.abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential,
+      MeasureTheory.norm_integral_tilted_le_of_forall_norm_le}
+\leanok
+\uses{def:sg-tal:vstat-field-operator,lem:sg-tal:vstat-field-fixed-point}
+\talsource{(5.67)--(5.68)}
+Let $u(\cdot,x)$ have derivative $W(\cdot,x)$ bounded by $D'$ and let $\gamma$ be a measurable fixed point of $U$. Then
+$\gamma$ is differentiable and
+$\gamma'(x)=\alpha\,\mathbb E\bigl[\mathbb E_\xi\,w(x,\theta)\exp\gamma(\theta)/\mathbb E_\xi\exp\gamma(\theta)\bigr]$ (5.68), so
+$|\gamma'|\le|\alpha|D'$, and the number
+$r^*=\mathbb E\bigl(\mathbb E_\xi\gamma'(\theta)\exp\gamma(\theta)/\mathbb E_\xi\exp\gamma(\theta)\bigr)^2$ of (5.67) satisfies
+$0\le r^*\le(|\alpha|D')^2$.
+\end{lemma}
+\begin{proof}
+\leanok
+Differentiate $x\mapsto U(\psi)(x)$ under both integrals (dominated convergence, the derivative being bounded by $D'$), for any
+measurable $\psi$; substitute $\psi=\gamma=U(\gamma)$. A tilted average of a function bounded by $M$ is bounded by $M$ because the
+tilted measure is zero or a probability measure. Squaring and integrating gives the bound on $r^*$.
+\end{proof}
+
+\begin{lemma}[Continuity in $q$]\label{lem:sg-tal:vstat-field-continuity}
+\lean{SpinGlasses.tendsto_tiltedFieldOperator_fixedPoint,
+      SpinGlasses.continuousOn_tiltedFieldOperator_gaussian_fixedPoint,
+      SpinGlasses.exists_continuousOn_tiltedFieldOperator_gaussian_fixedPoint,
+      SpinGlasses.PairPotential.exists_continuousOn_gaussian_fixedPoint,
+      SpinGlasses.continuousOn_mul_integral_sq_integral_tilted_gaussian,
+      MeasureTheory.abs_integral_tilted_sub_integral_tilted_le_of_abs_sub_le,
+      MeasureTheory.tendsto_integral_tilted_of_tendsto}
+\leanok
+\uses{lem:sg-tal:vstat-field-fixed-point,lem:sg-tal:vstat-field-derivative}
+\talsource{Proof of Theorem~5.5.4, first two paragraphs}
+For a two-body potential, $q\mapsto\gamma_q$ is continuous on $[0,1]$ for the supremum norm, and, if $\partial_2w$ is bounded, so are
+$q\mapsto\gamma'_q$ and $q\mapsto r(q)=\alpha r^*(q)$.
+\end{lemma}
+\begin{proof}
+\leanok
+By (5.47), $\|\gamma_q-\gamma_{q_0}\|\le2\sup_y|U_{q_0}\gamma_{q_0}(y)-U_q\gamma_{q_0}(y)|$, and the right side tends to $0$
+by the perturbation bound for tilted averages with different potentials and observables
+(the potential and the observable are Lipschitz in $\theta$ with constant $D$ since $|\partial_1u|\le D$).
+The same argument applies to $\gamma'_q=U^W(\gamma_q)$ with $W(t,x)=w(x,t)$, using that $\partial_2w$ is bounded.
+\end{proof}
+
+\begin{theorem}[Theorem~5.5.4, existence]\label{thm:sg-tal:vstat-rs-existence}
+\lean{SpinGlasses.PairPotentialTwo.lipschitzWith_snd_w,
+      SpinGlasses.PairPotentialTwo.exists_fixedPoint_overlap_equation,
+      SpinGlasses.continuous_integral_tanh_sq_sqrt,
+      SpinGlasses.integral_tanh_sq_sqrt_mem_Icc_of_isProbabilityMeasure,
+      SpinGlasses.exists_q_eq_integral_tanh_sq_sqrt_of_continuousOn}
+\leanok
+\uses{lem:sg-tal:vstat-field-continuity}
+\talsource{Theorem~5.5.4, existence of a solution}
+For a two-body potential with bounded derivatives up to the order used (bounds $D$) and $4e^4\alpha D\le1$, the system
+(5.46), (5.81), (5.82) in $(q,r,\gamma)$ has a solution: there are $q\in[0,1]$, a bounded continuous $\gamma$ with
+$\|\gamma\|\le1$ and $\gamma=U_q(\gamma)$, and $r=\alpha r^*$ with $q=\mathbb E\,\mathrm{th}^2(z\sqrt r)$.
+\end{theorem}
+\begin{proof}
+\leanok
+The map $q\mapsto\mathbb E\,\mathrm{th}^2(z\sqrt{r(q)})$ is continuous from $[0,1]$ to $[0,1]$ since $r(q)$ is continuous
+(Lemma~\ref{lem:sg-tal:vstat-field-continuity}) and $\mathrm{th}^2\le1$; the intermediate value theorem gives a fixed point $q$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorem~5.5.4]\label{rem:sg-tal:vstat-rs-existence}
+Only the existence part is formalized; uniqueness and (5.83) need Proposition~5.5.1 and Corollary~5.5.3. The tanh step holds for
+every probability law of $z$ (Gaussian only in the application) and needs no sign on $r$ because Mathlib's square root is truncated.
+Hypotheses not in the book: $u(\cdot,x)$ Lipschitz uniformly in $x$ (a consequence of $|\partial_1u|\le D$), and the bound on
+$\partial_2w$, part of the book's (5.4) but not of the single-derivative structure \texttt{PairPotential}.
+\end{remark}
