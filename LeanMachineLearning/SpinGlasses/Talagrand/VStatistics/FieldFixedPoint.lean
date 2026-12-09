@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.MetricSpace.Contracting
 
@@ -63,9 +64,8 @@ omit [MeasurableSpace Z] in
 /-- The inner tilted average of a kernel bounded by `D` is bounded by `D`. -/
 private theorem abs_integral_tilted_kernel_le (hu : ∀ t x, |u t x| ≤ D) (ψ : T → ℝ) (z : Z)
     (x : T) : |∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))| ≤ D :=
-  (norm_integral_le_of_norm_le_const (ae_of_all _ fun ξ =>
-    (Real.norm_eq_abs (u (θ (z, ξ)) x)).trans_le (hu _ x))).trans
-    (mul_le_of_le_one_right ((abs_nonneg _).trans (hu x x)) measureReal_le_one)
+  norm_integral_tilted_le_of_forall_norm_le ((abs_nonneg _).trans (hu x x)) fun _ =>
+    (Real.norm_eq_abs _).trans_le (hu _ x)
 
 /-- `|U(ψ)(x)| ≤ α D` for a kernel bounded by `D`. -/
 theorem abs_tiltedFieldOperator_le [IsProbabilityMeasure μ] (hα : 0 ≤ α)

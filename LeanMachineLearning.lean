@@ -222,6 +222,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignedToReal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SupMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverageContinuity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProductMul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
@@ -1106,6 +1108,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriple
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldDeleted
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
