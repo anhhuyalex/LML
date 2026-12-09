@@ -336,6 +336,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactor
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRotation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TemperatureDerivative
 public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
@@ -1098,6 +1099,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriples
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Bounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Comparison

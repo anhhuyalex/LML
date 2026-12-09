@@ -1,0 +1,162 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+
+/-!
+# Expected single-replica Gibbs averages
+
+Basic facts on quantities `∫ ω, ∫ a, F ω a ∂(μ.tilted (E ω)) ∂P`: the expected Gibbs average of a
+bounded observable (one replica), for a random energy `E ω`. They are the one-replica versions of
+the statements of `ReplicaComparison`, `ReplicaEquivariance` and `ReplicaProduct`.
+
+* `MeasureTheory.integrable_integral_tilted_of_abs_le`: a bounded jointly measurable observable has
+  an integrable Gibbs average;
+* `MeasureTheory.integral_integral_sq_le_of_abs_le`: the second moment of a bounded observable is
+  between `0` and the square of its bound;
+* `MeasureTheory.integral_integral_tilted_le_exp_mul_of_abs_sub_le`: comparison of the Gibbs
+  averages of a nonnegative observable for two energies at distance at most `C` (factor
+  `exp (2 C)`);
+* `MeasureTheory.integral_integral_tilted_le_add`: a pointwise inequality `F ≤ G + b` of bounded
+  observables passes to the expected Gibbs averages;
+* `MeasureTheory.integral_integral_tilted_comp_equiv`: the expected Gibbs average is invariant under
+  a joint symmetry of the environment, the base measure and the energy.
+-/
+
+@[expose] public section
+
+open MeasureTheory
+
+namespace MeasureTheory
+
+variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+
+/-- **A bounded observable has an integrable Gibbs average.** If the Gibbs laws
+`μ.tilted (E ω)` are probability measures, `E` and `Y` are jointly measurable and `|Y| ≤ M`, then
+`ω ↦ ∫ a, Y ω a ∂(μ.tilted (E ω))` is integrable for every finite measure on the environments. -/
+theorem integrable_integral_tilted_of_abs_le {μ : Measure α} {E Y : Ω → α → ℝ}
+    (hE : Measurable fun p : Ω × α => E p.1 p.2) (hY : Measurable fun p : Ω × α => Y p.1 p.2)
+    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {M : ℝ} (hM : ∀ ω a, |Y ω a| ≤ M)
+    {P : Measure Ω} [IsFiniteMeasure P] :
+    Integrable (fun ω => ∫ a, Y ω a ∂(μ.tilted (E ω))) P :=
+  Integrable.of_bound (measurable_integral_tilted_dep hE hY).aestronglyMeasurable M
+    (Filter.Eventually.of_forall fun ω => by
+      have := hprob ω
+      simpa using norm_integral_le_of_norm_le_const (μ := μ.tilted (E ω)) (f := Y ω) (C := M)
+        (Filter.Eventually.of_forall fun a => by simpa only [Real.norm_eq_abs] using hM ω a))
+
+/-- **Second moment of a bounded observable.** For random probability laws `ν ω` and a probability
+law of the environment, `0 ≤ ∫ ω, ∫ a, F ω a ^ 2 ∂ν ω ∂P ≤ C ^ 2` when `|F| ≤ C`. -/
+theorem integral_integral_sq_le_of_abs_le {ν : Ω → Measure α} [∀ ω, IsProbabilityMeasure (ν ω)]
+    {P : Measure Ω} [IsProbabilityMeasure P] {F : Ω → α → ℝ} {C : ℝ} (hC : ∀ ω a, |F ω a| ≤ C) :
+    0 ≤ ∫ ω, ∫ a, F ω a ^ 2 ∂ν ω ∂P ∧ ∫ ω, ∫ a, F ω a ^ 2 ∂ν ω ∂P ≤ C ^ 2 := by
+  refine ⟨integral_nonneg fun ω => integral_nonneg fun a => sq_nonneg _, ?_⟩
+  have hin (ω : Ω) : ∫ a, F ω a ^ 2 ∂ν ω ≤ C ^ 2 := by
+    have := norm_integral_le_of_norm_le_const (μ := ν ω) (f := fun a => F ω a ^ 2) (C := C ^ 2)
+      (Filter.Eventually.of_forall fun a => by
+        rw [Real.norm_eq_abs, abs_pow]
+        exact pow_le_pow_left₀ (abs_nonneg _) (hC ω a) 2)
+    simpa using (le_abs_self _).trans this
+  have := norm_integral_le_of_norm_le_const (μ := P) (f := fun ω => ∫ a, F ω a ^ 2 ∂ν ω)
+    (C := C ^ 2) (Filter.Eventually.of_forall fun ω => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun a => sq_nonneg _)]
+      exact hin ω)
+  simpa using (le_abs_self _).trans this
+
+section Comparison
+
+variable {μ : Measure α} [IsFiniteMeasure μ]
+
+/-- **Comparison of one-replica Gibbs averages.** For jointly measurable random energies
+`E₀, E₁` bounded above with `|E₁ - E₀| ≤ C` and a jointly measurable observable `0 ≤ G ≤ M`
+(which may depend on the environment), the expected Gibbs average under `E₁` is at most
+`exp (2 C)` times that under `E₀`. This is the case of one replica of
+`integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le`. -/
+theorem integral_integral_tilted_le_exp_mul_of_abs_sub_le [NeZero μ] {E₀ E₁ : Ω → α → ℝ}
+    (hE₀ : Measurable fun p : Ω × α => E₀ p.1 p.2) (hE₁ : Measurable fun p : Ω × α => E₁ p.1 p.2)
+    {B : Ω → ℝ} (hB₀ : ∀ ω a, E₀ ω a ≤ B ω) (hB₁ : ∀ ω a, E₁ ω a ≤ B ω) {C : ℝ}
+    (hC : ∀ ω a, |E₁ ω a - E₀ ω a| ≤ C) {P : Measure Ω} [IsProbabilityMeasure P]
+    {G : Ω → α → ℝ} (hG : Measurable fun p : Ω × α => G p.1 p.2) {M : ℝ}
+    (hG0 : ∀ ω a, 0 ≤ G ω a) (hGb : ∀ ω a, G ω a ≤ M) :
+    ∫ ω, ∫ a, G ω a ∂(μ.tilted (E₁ ω)) ∂P ≤
+      Real.exp (2 * C) * ∫ ω, ∫ a, G ω a ∂(μ.tilted (E₀ ω)) ∂P := by
+  have h := integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := Unit) (μ := μ) hE₀ hE₁ hB₀
+    hB₁ hC (P := P) (G := fun ω σ => G ω (σ ()))
+    (hG.comp (measurable_fst.prodMk ((measurable_pi_apply ()).comp measurable_snd))) (M := M)
+    (fun ω σ => hG0 ω _) (fun ω σ => hGb ω _)
+  have hconv (E : Ω → α → ℝ) (ω : Ω) :
+      ∫ σ : Unit → α, G ω (σ ()) ∂(Measure.pi fun _ : Unit => μ.tilted (E ω)) =
+        ∫ a, G ω a ∂(μ.tilted (E ω)) :=
+    (measurePreserving_funUnique (μ.tilted (E ω)) Unit).integral_comp' (G ω)
+  simpa only [hconv, Fintype.card_unit, Nat.cast_one, mul_one] using h
+
+end Comparison
+
+section Monotone
+
+variable {μ : Measure α} {E : Ω → α → ℝ}
+
+/-- **Monotonicity of the expected Gibbs average with an additive constant.** If `F ≤ G + b`
+pointwise for bounded jointly measurable observables, and the Gibbs laws are probability measures,
+the same inequality holds for the expected Gibbs averages. -/
+theorem integral_integral_tilted_le_add (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsProbabilityMeasure P]
+    {F G : Ω → α → ℝ} (hF : Measurable fun p : Ω × α => F p.1 p.2)
+    (hG : Measurable fun p : Ω × α => G p.1 p.2) {MF MG : ℝ} (hFb : ∀ ω a, |F ω a| ≤ MF)
+    (hGb : ∀ ω a, |G ω a| ≤ MG) {b : ℝ} (h : ∀ ω a, F ω a ≤ G ω a + b) :
+    ∫ ω, ∫ a, F ω a ∂(μ.tilted (E ω)) ∂P ≤ ∫ ω, ∫ a, G ω a ∂(μ.tilted (E ω)) ∂P + b := by
+  have hsl {H : Ω → α → ℝ} (hH : Measurable fun p : Ω × α => H p.1 p.2) (ω : Ω) :
+      Measurable (H ω) := hH.comp (f := fun a : α => (ω, a)) (measurable_const.prodMk measurable_id)
+  have hint {H : Ω → α → ℝ} (hH : Measurable fun p : Ω × α => H p.1 p.2) {M : ℝ}
+      (hb : ∀ ω a, |H ω a| ≤ M) (ω : Ω) : Integrable (H ω) (μ.tilted (E ω)) := by
+    have := hprob ω
+    exact integrable_of_measurable_bound (hsl hH ω) (hb ω)
+  have hin (ω : Ω) : ∫ a, F ω a ∂(μ.tilted (E ω)) ≤ ∫ a, G ω a ∂(μ.tilted (E ω)) + b := by
+    have := hprob ω
+    calc _ ≤ ∫ a, (G ω a + b) ∂(μ.tilted (E ω)) :=
+          integral_mono (hint hF hFb ω) ((hint hG hGb ω).add (integrable_const b)) (h ω)
+      _ = _ := by rw [integral_add (hint hG hGb ω) (integrable_const b)]; simp
+  calc _ ≤ ∫ ω, (∫ a, G ω a ∂(μ.tilted (E ω)) + b) ∂P :=
+        integral_mono (integrable_integral_tilted_of_abs_le hE hF hprob hFb)
+          ((integrable_integral_tilted_of_abs_le hE hG hprob hGb).add (integrable_const b)) hin
+    _ = _ := by
+        rw [integral_add (integrable_integral_tilted_of_abs_le hE hG hprob hGb)
+          (integrable_const b)]
+        simp
+
+end Monotone
+
+section Equivariance
+
+variable {μ : Measure α} {E : Ω → α → ℝ} {P : Measure Ω}
+
+/-- **Invariance of the expected Gibbs average under a symmetry.** Let `φ` and `ψ` be measurable
+equivalences of the environment and of the configuration space preserving `P` and `μ`, and leaving
+the energy invariant: `E (φ ω) (ψ a) = E ω a`. Then two observables with
+`H (φ ω) (ψ a) = H' ω a` have the same expected Gibbs average. -/
+theorem integral_integral_tilted_comp_equiv (φ : Ω ≃ᵐ Ω) (ψ : α ≃ᵐ α)
+    (hP : MeasurePreserving φ P P) (hμ : MeasurePreserving ψ μ μ)
+    (hE : ∀ ω a, E (φ ω) (ψ a) = E ω a) {H H' : Ω → α → ℝ}
+    (hH : ∀ ω a, H (φ ω) (ψ a) = H' ω a) :
+    ∫ ω, ∫ a, H ω a ∂(μ.tilted (E ω)) ∂P = ∫ ω, ∫ a, H' ω a ∂(μ.tilted (E ω)) ∂P := by
+  rw [← hP.integral_comp' (fun ω => ∫ a, H ω a ∂(μ.tilted (E ω)))]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
+  dsimp only
+  have hT : μ.tilted (E (φ ω)) = (μ.tilted (E ω)).map ψ := by
+    rw [map_tilted_measurableEquiv ψ hμ]
+    congr 1
+    funext a
+    rw [Function.comp_apply, ← hE ω (ψ.symm a), MeasurableEquiv.apply_symm_apply]
+  rw [hT, integral_map_equiv ψ]
+  exact integral_congr_ae (Filter.Eventually.of_forall fun a => hH ω a)
+
+end Equivariance
+
+end MeasureTheory

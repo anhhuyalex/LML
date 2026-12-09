@@ -81,19 +81,50 @@ theorem pairFieldEnergy_eq_sum_lt {M : ℕ} (c : ℝ) {u : ℝ → ℝ → ℝ} 
   rw [sum_sum_offDiag_eq_two_sum_lt (fun a b => u (S a) (S b)) fun a b => hu _ _]
   ring
 
+section PairSumOn
+
+variable {κ : Type*} [DecidableEq κ]
+
+/-- Separating one constraint `k ∈ K` from a symmetric two-body field sum on `K`. -/
+theorem pairFieldSum_erase_add (c : ℝ) {u : ℝ → ℝ → ℝ} (hu : ∀ x y, u x y = u y x)
+    {K : Finset κ} {k : κ} (hk : k ∈ K) (S : κ → ℝ) :
+    c / 2 * (∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)) =
+      c / 2 * (∑ k₁ ∈ K.erase k, ∑ k₂ ∈ (K.erase k).erase k₁, u (S k₁) (S k₂)) +
+        c * ∑ i ∈ K.erase k, u (S i) (S k) := by
+  rw [Finset.sum_sum_erase_eq_sum_erase_add hk]
+  rw [Finset.sum_congr rfl (fun i (_ : i ∈ K.erase k) =>
+    congrArg (fun x => x + u (S i) (S k)) (hu (S k) (S i)))]
+  simp_rw [← two_mul]
+  rw [← Finset.mul_sum]
+  ring
+
+/-- Permutation invariance on `K` when `π` stabilizes `K`. -/
+theorem pairFieldSum_comp_perm (c : ℝ) (u : ℝ → ℝ → ℝ) {K : Finset κ}
+    (π : Equiv.Perm κ) (hK : ∀ k ∈ K, π k ∈ K) (S : κ → ℝ) :
+    c / 2 * (∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S (π k₁)) (S (π k₂))) =
+      c / 2 * (∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)) := by
+  have hmap : K.image π = K := Finset.eq_of_subset_of_card_le
+    (Finset.image_subset_iff.2 hK) (Finset.card_image_of_injective K π.injective).ge
+  have hiff (k : κ) : k ∈ K ↔ π k ∈ K := by
+    refine ⟨fun hk => hK k hk, fun h => ?_⟩
+    have hmem : π k ∈ K.image π := hmap.symm ▸ h
+    rcases Finset.mem_image.1 hmem with ⟨k', hk', heq⟩
+    exact (π.injective heq) ▸ hk'
+  refine congrArg (c / 2 * ·) (Finset.sum_equiv π hiff fun k₁ _ => ?_)
+  refine Finset.sum_equiv π (fun k₂ => ?_) fun k₂ _ => rfl
+  simp only [Finset.mem_erase, π.injective.ne_iff]
+  exact and_congr_right fun _ => hiff k₂
+
+end PairSumOn
+
 /-- Removing one constraint leaves the energy of the remaining constraints and the interaction
 of the removed field with each remaining field, as used in (5.54)–(5.59). -/
 theorem pairFieldEnergy_eq_sum_erase_add {M : ℕ} (c : ℝ) {u : ℝ → ℝ → ℝ}
     (hu : ∀ x y, u x y = u y x) (S : Fin M → ℝ) (k : Fin M) :
     pairFieldEnergy c u S =
       c / 2 * (∑ i ∈ Finset.univ.erase k, ∑ j ∈ (Finset.univ.erase k).erase i, u (S i) (S j)) +
-        c * ∑ i ∈ Finset.univ.erase k, u (S i) (S k) := by
-  rw [pairFieldEnergy_def, Finset.sum_sum_erase_eq_sum_erase_add (Finset.mem_univ k)]
-  rw [Finset.sum_congr rfl (fun i (_ : i ∈ Finset.univ.erase k) =>
-    congrArg (fun x => x + u (S i) (S k)) (hu (S k) (S i)))]
-  simp_rw [← two_mul]
-  rw [← Finset.mul_sum]
-  ring
+        c * ∑ i ∈ Finset.univ.erase k, u (S i) (S k) :=
+  pairFieldSum_erase_add c hu (Finset.mem_univ k) S
 
 /-- The partials of the V-statistics energy are measurable. -/
 theorem measurable_pairFieldPartial {M : ℕ} {w : ℝ → ℝ → ℝ} (hw : Measurable (uncurry w))
@@ -105,11 +136,8 @@ theorem measurable_pairFieldPartial {M : ℕ} {w : ℝ → ℝ → ℝ} (hw : Me
 
 /-- The V-statistics energy is invariant under permutations of its arguments. -/
 theorem pairFieldEnergy_comp_perm {M : ℕ} (c : ℝ) (u : ℝ → ℝ → ℝ) (π : Equiv.Perm (Fin M))
-    (S : Fin M → ℝ) : pairFieldEnergy c u (S ∘ π) = pairFieldEnergy c u S := by
-  simp only [pairFieldEnergy_def, Function.comp_apply]
-  rw [← Equiv.sum_comp π fun k₁ => ∑ k₂ ∈ Finset.univ.erase k₁, u (S k₁) (S k₂)]
-  exact congrArg _ (Finset.sum_congr rfl fun k₁ _ =>
-    sum_erase_comp_equiv π (fun k₂ => u (S (π k₁)) (S k₂)) k₁)
+    (S : Fin M → ℝ) : pairFieldEnergy c u (S ∘ π) = pairFieldEnergy c u S :=
+  pairFieldSum_comp_perm c u π (fun _ _ => Finset.mem_univ _) S
 
 /-- The partials of the V-statistics energy are equivariant: `∂_k V(S ∘ π) = ∂_{π k} V(S)`. -/
 theorem pairFieldPartial_comp_perm {M : ℕ} (c : ℝ) (w : ℝ → ℝ → ℝ) (π : Equiv.Perm (Fin M))

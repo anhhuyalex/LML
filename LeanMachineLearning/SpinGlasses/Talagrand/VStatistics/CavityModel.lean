@@ -20,7 +20,8 @@ machinery (`SmartPathDerivative`, `CavityPath`, `CavityDerivativeBound`) and the
 * **Two-body partial sums on arbitrary constraint subsets `K`:**
   helper lemmas directly for `c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)` (used for
   both the full system `K = univ` and the deleted systems `M - 3` and `M - 4`), including
-  `pairFieldSum_erase_add` and `abs_pairFieldSum_sub_of_subset`.
+  `abs_pairFieldSum_sub_of_subset` (with `pairFieldSum_erase_add`, `pairFieldSum_comp_perm` from
+  `SmartPathDerivative`).
 * **Gaussian row data:** permutation invariance (`gaussianRows_map_perm`), standard Gaussian
   coordinates (`isStdGaussianCoord_gaussianRows`), and entry integrability
   (`integrable_gaussianRows_entry`).
@@ -72,36 +73,6 @@ theorem abs_pairFieldSum_le {c D : ℝ} {u : ℝ → ℝ → ℝ} (hu : ∀ x y,
   calc |c| / 2 * |∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)|
       ≤ |c| / 2 * (K.card ^ 2 * D) := mul_le_mul_of_nonneg_left hsum (by positivity)
     _ = _ := by ring
-
-/-- Separating one constraint `k ∈ K` from a symmetric two-body field sum on `K`. -/
-theorem pairFieldSum_erase_add (c : ℝ) {u : ℝ → ℝ → ℝ} (hu : ∀ x y, u x y = u y x)
-    {K : Finset κ} {k : κ} (hk : k ∈ K) (S : κ → ℝ) :
-    c / 2 * (∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)) =
-      c / 2 * (∑ k₁ ∈ K.erase k, ∑ k₂ ∈ (K.erase k).erase k₁, u (S k₁) (S k₂)) +
-        c * ∑ i ∈ K.erase k, u (S i) (S k) := by
-  rw [Finset.sum_sum_erase_eq_sum_erase_add hk]
-  rw [Finset.sum_congr rfl (fun i (_ : i ∈ K.erase k) =>
-    congrArg (fun x => x + u (S i) (S k)) (hu (S k) (S i)))]
-  simp_rw [← two_mul]
-  rw [← Finset.mul_sum]
-  ring
-
-/-- Permutation invariance on `K` when `π` stabilizes `K`. -/
-theorem pairFieldSum_comp_perm (c : ℝ) (u : ℝ → ℝ → ℝ) {K : Finset κ}
-    (π : Equiv.Perm κ) (hK : ∀ k ∈ K, π k ∈ K) (S : κ → ℝ) :
-    c / 2 * (∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S (π k₁)) (S (π k₂))) =
-      c / 2 * (∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)) := by
-  have hmap : K.image π = K := Finset.eq_of_subset_of_card_le
-    (Finset.image_subset_iff.2 hK) (Finset.card_image_of_injective K π.injective).ge
-  have hiff (k : κ) : k ∈ K ↔ π k ∈ K := by
-    refine ⟨fun hk => hK k hk, fun h => ?_⟩
-    have hmem : π k ∈ K.image π := hmap.symm ▸ h
-    rcases Finset.mem_image.1 hmem with ⟨k', hk', heq⟩
-    exact (π.injective heq) ▸ hk'
-  refine congrArg (c / 2 * ·) (Finset.sum_equiv π hiff fun k₁ _ => ?_)
-  refine Finset.sum_equiv π (fun k₂ => ?_) fun k₂ _ => rfl
-  simp only [Finset.mem_erase, π.injective.ne_iff]
-  exact and_congr_right fun _ => hiff k₂
 
 /-- Comparing two-body field sums for `K₀ ⊆ K₁`. Terms inside `K₀` cancel identically, leaving at
 most `2 |K₁ \ K₀| |K₁|` ordered pairs and the sharp bound `|c| * (K₁ \ K₀).card * K₁.card * D`
