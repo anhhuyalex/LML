@@ -180,6 +180,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinatePa
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExchangeableCoordinates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpectedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpectedTiltedProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteMeasureExpContinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
@@ -1100,6 +1101,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriples
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldDeleted
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative

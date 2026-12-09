@@ -36,20 +36,18 @@ namespace SpinGlasses
 
 `VK[c, u, K]` is the two-body field energy on the active constraints `K` (the book's `H_{N,M-3}`);
 `Aemp[c, u, γ, J, y, S]` is `A(y) = N⁻¹ ∑_{k ∈ J} u(S_k, y) - γ(y)` of (5.51);
-`𝔼⟨F⟩[V, t, P]` is `E⟨F⟩` for the smart-path Gibbs law of the field energy `V`, with `F` a function
-of the disorder `ω` and the state `x` (the book's `E⟨·⟩_{t,~}` for `V = VK[c, u, K]`). -/
+`𝔼⟨F⟩[ω, x; V, t, P]` is `E⟨F⟩` for the smart-path Gibbs law of the field energy `V`, where the
+identifiers `ω, x` name the disorder and the state in the observable `F` (the book's `E⟨·⟩_{t,~}`
+for `V = VK[c, u, K]`). -/
 
-set_option hygiene false in
 local notation "VK[" c ", " u ", " K "]" =>
-  fun S : Fin _ → ℝ => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)
+  fun S : Fin _ → ℝ => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ Finset.erase K k₁, u (S k₁) (S k₂)
 
-set_option hygiene false in
 local notation "Aemp[" c ", " u ", " γ ", " J ", " y ", " S "]" =>
   c * ∑ k ∈ J, u (S k) y - γ y
 
-set_option hygiene false in
-local notation "𝔼⟨" F "⟩[" V ", " t ", " P "]" =>
-  ∫ ω, ∫ x, F ∂((smartPathBase _ _).tilted (smartPathFieldEnergy V t ω)) ∂P
+local macro "𝔼⟨" F:term "⟩[" ω:ident ", " x:ident "; " V:term ", " t:term ", " P:term "]" : term =>
+  `(∫ $ω:ident, ∫ $x:ident, $F ∂((smartPathBase _ _).tilted (smartPathFieldEnergy $V $t $ω)) ∂$P)
 
 section Model
 
@@ -88,7 +86,7 @@ bounded above (so that every Gibbs law is a probability measure) and any probabi
 theorem integral_integral_tilted_sq_le {V : (Fin M → ℝ) → ℝ} (hVm : Measurable V) {B : ℝ}
     (hB : ∀ S, V S ≤ B) {P : Measure (SmartPathDisorder N M)} [IsProbabilityMeasure P]
     {F : SmartPathDisorder N M → SmartPathState N M → ℝ} {C : ℝ} (hC : ∀ ω x, |F ω x| ≤ C)
-    (t : ℝ) : 0 ≤ 𝔼⟨F ω x ^ 2⟩[V, t, P] ∧ 𝔼⟨F ω x ^ 2⟩[V, t, P] ≤ C ^ 2 := by
+    (t : ℝ) : 0 ≤ 𝔼⟨F ω x ^ 2⟩[ω, x; V, t, P] ∧ 𝔼⟨F ω x ^ 2⟩[ω, x; V, t, P] ≤ C ^ 2 := by
   have := fun ω => isProbabilityMeasure_tilted_smartPathFieldEnergy
     (μ := smartPathBase N M) hVm hB ω t
   exact integral_integral_sq_le_of_abs_le hC
@@ -107,9 +105,9 @@ theorem integral_integral_tilted_sq_sum_eq {V : (Fin M → ℝ) → ℝ} (hVm : 
       Pold.map (fun g l => g (π l)) = Pold)
     (v : ℝ≥0) {f : ℝ → ℝ} (hfm : Measurable f) {C : ℝ} (hfb : ∀ z, |f z| ≤ C) (c g : ℝ)
     {k₀ : Fin M} (hk₀ : k₀ ∈ K) (t : ℝ) :
-    𝔼⟨(c * ∑ k ∈ K, f (smartPathField t ω x k) - g) ^ 2⟩[V, t, smartPathDisorder Pold v] =
+    𝔼⟨(c * ∑ k ∈ K, f (smartPathField t ω x k) - g) ^ 2⟩[ω, x; V, t, smartPathDisorder Pold v] =
       𝔼⟨(c * K.card * f (smartPathField t ω x k₀) - g) *
-        (c * ∑ k ∈ K, f (smartPathField t ω x k) - g)⟩[V, t, smartPathDisorder Pold v] := by
+        (c * ∑ k ∈ K, f (smartPathField t ω x k) - g)⟩[ω, x; V, t, smartPathDisorder Pold v] := by
   have hP : IsProbabilityMeasure (smartPathDisorder Pold v) := by
     rw [smartPathDisorder_eq]; infer_instance
   have hprob : ∀ ω, IsProbabilityMeasure
@@ -181,13 +179,13 @@ theorem integral_integral_tilted_sq_sum_eq {V : (Fin M → ℝ) → ℝ} (hVm : 
     rw [this]; ring
   have hKpos : (K.card : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Finset.card_pos.2 ⟨k₀, hk₀⟩).ne'
   have hR : 𝔼⟨(c * K.card * f (smartPathField t ω x k₀) - g) *
-        (c * ∑ k ∈ K, f (smartPathField t ω x k) - g)⟩[V, t, smartPathDisorder Pold v] =
+        (c * ∑ k ∈ K, f (smartPathField t ω x k) - g)⟩[ω, x; V, t, smartPathDisorder Pold v] =
       ∫ ω, ∫ x, Ψ k₀ ω x
         ∂((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) ∂(smartPathDisorder Pold v) := by
     simp only [hΨ]
   rw [hR]
   refine mul_left_cancel₀ hKpos ?_
-  calc (K.card : ℝ) * 𝔼⟨(c * ∑ k ∈ K, f (smartPathField t ω x k) - g) ^ 2⟩[V, t,
+  calc (K.card : ℝ) * 𝔼⟨(c * ∑ k ∈ K, f (smartPathField t ω x k) - g) ^ 2⟩[ω, x; V, t,
           smartPathDisorder Pold v]
       = ∫ ω, ∫ x, ∑ k ∈ K, Ψ k ω x
           ∂((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
@@ -213,9 +211,10 @@ theorem sq_empiricalField_le_cavity_term (hu : PairPotential u w w₁ D) {K : Fi
       Pold.map (fun g l => g (π l)) = Pold)
     (v : ℝ≥0) {c α : ℝ} (hc : c = 1 / ((N : ℝ) + 1)) (hα : α = c * K.card) {γ : ℝ → ℝ}
     (hγb : ∀ y, |γ y| ≤ α * D) (t y : ℝ) :
-    𝔼⟨Aemp[c, u, γ, K, y, smartPathField t ω x] ^ 2⟩[VK[c, u, K], t, smartPathDisorder Pold v] ≤
+    𝔼⟨Aemp[c, u, γ, K, y, smartPathField t ω x] ^ 2⟩[ω, x; VK[c, u, K], t,
+        smartPathDisorder Pold v] ≤
       𝔼⟨(α * u (smartPathField t ω x k₀) y - γ y) *
-        Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x]⟩[VK[c, u, K], t,
+        Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x]⟩[ω, x; VK[c, u, K], t,
           smartPathDisorder Pold v] + 2 * (α * D) * (c * D) := by
   have hc0 : 0 ≤ c := by rw [hc]; positivity
   have hα0 : 0 ≤ α := by rw [hα]; positivity
