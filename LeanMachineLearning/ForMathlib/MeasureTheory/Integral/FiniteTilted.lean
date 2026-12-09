@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.Tilted
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Integral.Prod
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 
 /-!
 # Exponential tilts of counting measure on a finite space
@@ -132,31 +133,19 @@ theorem real_count_tilted_finset (f : α → ℝ) (A : Finset α) :
 omit [Fintype α] in
 /-- **The Gibbs measure depends measurably on the disorder:** if the energies `f ω a` are
 measurable in the parameter `ω` for each state `a`, then so is `ω ↦ Measure.count.tilted (f ω)`
-(as a map into `Measure α`). -/
+(as a map into `Measure α`). This specializes TauCeti's measurable-tilting argument via
+`Measure.measurable_tilted`. -/
 theorem measurable_count_tilted [Finite α] {Ω : Type*} [MeasurableSpace Ω] (f : Ω → α → ℝ)
     (hf : ∀ a, Measurable fun ω => f ω a) :
-    Measurable fun ω => (Measure.count : Measure α).tilted (f ω) := by
-  have := Fintype.ofFinite α
-  refine Measure.measurable_of_measurable_coe _ fun s hs => ?_
-  simp_rw [tilted_apply_eq_ofReal_integral' _ hs]
-  refine ENNReal.measurable_ofReal.comp ?_
-  have h : ∀ ω, ∫ a in s, Real.exp (f ω a) / ∫ x, Real.exp (f ω x) ∂Measure.count ∂Measure.count =
-      ∑ a, s.indicator (fun a => Real.exp (f ω a) / ∑ b, Real.exp (f ω b)) a := fun ω => by
-    rw [← integral_indicator hs, integral_count]
-    simp_rw [integral_count]
-  simp_rw [h]
-  refine Finset.measurable_sum _ fun a _ => ?_
-  by_cases ha : a ∈ s
-  · simp only [ha, Set.indicator_of_mem]
-    exact (Real.measurable_exp.comp (hf a)).div
-      (Finset.measurable_sum _ fun b _ => Real.measurable_exp.comp (hf b))
-  · simp [ha]
+    Measurable fun ω => (Measure.count : Measure α).tilted (f ω) :=
+  (Measure.count : Measure α).measurable_tilted (measurable_from_prod_countable_left hf)
 
 omit [Fintype α] in
 /-- **A Gibbs average of a parameter-dependent observable is measurable in the parameter:** on a
 countable space, if the energies `f ω a` and the observables `φ ω a` are measurable in `ω` for each
 state `a`, so is `ω ↦ ∫ φ ω d(count.tilted (f ω))`. No integrability is needed. The observables
-may take values in any second-countable real normed space with its Borel σ-algebra. -/
+may take values in any second-countable real normed space with its Borel σ-algebra. The proof
+uses TauCeti's measurable-tilting argument via `stronglyMeasurable_integral_tilted_dep`. -/
 theorem measurable_integral_count_tilted_dep [Countable α] {Ω E : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     [SecondCountableTopology E]
@@ -165,11 +154,7 @@ theorem measurable_integral_count_tilted_dep [Countable α] {Ω E : Type*} [Meas
     Measurable fun ω => ∫ a, φ ω a ∂(Measure.count.tilted (f ω)) := by
   have hf' : Measurable fun z : Ω × α => f z.1 z.2 := measurable_from_prod_countable_left hf
   have hφ' : Measurable fun z : Ω × α => φ z.1 z.2 := measurable_from_prod_countable_left hφ
-  have hZ : Measurable fun ω => ∫ a, Real.exp (f ω a) ∂(Measure.count : Measure α) :=
-    hf'.exp.stronglyMeasurable.integral_prod_right'.measurable
-  simp_rw [integral_tilted]
-  exact (((hf'.exp.div (hZ.comp measurable_fst)).smul
-    hφ').stronglyMeasurable.integral_prod_right').measurable
+  exact (stronglyMeasurable_integral_tilted_dep hf' hφ'.stronglyMeasurable).measurable
 
 omit [Fintype α] in
 /-- **A Gibbs average is measurable in the disorder:** on a countable space, if the energies

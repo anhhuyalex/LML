@@ -105,6 +105,18 @@ lemma mono (h : HasSubgaussianMGF X c μ) {c' : ℝ≥0} (hcc' : c ≤ c') :
   integrable_exp_mul := h.integrable_exp_mul
   mgf_le t := (h.mgf_le t).trans (by gcongr)
 
+/-- A weighted sum of independent sub-Gaussian variables is sub-Gaussian, with variance proxy
+the sum of the individual proxies times the squared weights. -/
+lemma sum_const_mul_of_iIndepFun {ι : Type*} {Y : ι → Ω → ℝ} (hY : iIndepFun Y μ)
+    {s : Finset ι} (a : ι → ℝ) {v : ι → ℝ≥0}
+    (hv : ∀ i ∈ s, HasSubgaussianMGF (Y i) (v i) μ) :
+    HasSubgaussianMGF (fun ω => ∑ i ∈ s, a i * Y i ω)
+      (∑ i ∈ s, (a i ^ 2).toNNReal * v i) μ := by
+  refine sum_of_iIndepFun (hY.comp (fun i x => a i * x) fun i => measurable_id.const_mul (a i))
+    (fun i hi => ?_)
+  rw [Real.toNNReal_of_nonneg (sq_nonneg (a i))]
+  exact (hv i hi).const_mul (a i)
+
 /-- Chernoff bound on the left tail of a sub-Gaussian random variable. -/
 lemma measure_le_le (h : HasSubgaussianMGF X c μ) {ε : ℝ} (hε : 0 ≤ ε) :
     μ.real {ω | X ω ≤ -ε} ≤ exp (-ε ^ 2 / (2 * c)) := by
@@ -200,6 +212,21 @@ lemma measure_sum_le_sum_le'
 end Sum
 
 end HasSubgaussianMGF
+
+/-- A weighted sum of independent centered variables in `[-1, 1]` is sub-Gaussian
+with variance proxy the sum of the squared weights. -/
+theorem hasSubgaussianMGF_sum_const_mul_of_mem_Icc_of_integral_eq_zero
+    {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {X : ι → Ω → ℝ} (hind : iIndepFun X μ) {s : Finset ι} (a : ι → ℝ)
+    (hm : ∀ i ∈ s, AEMeasurable (X i) μ) (hb : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ∈ Set.Icc (-1 : ℝ) 1)
+    (h0 : ∀ i ∈ s, ∫ ω, X i ω ∂μ = 0) :
+    HasSubgaussianMGF (fun ω => ∑ i ∈ s, a i * X i ω)
+      (∑ i ∈ s, (a i ^ 2).toNNReal) μ := by
+  have h := HasSubgaussianMGF.sum_const_mul_of_iIndepFun hind (s := s) a
+    (v := fun _ => 1) fun i hi =>
+      (hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero (hm i hi) (hb i hi) (h0 i hi)).mono
+        (by rw [← NNReal.coe_le_coe]; norm_num [nnnorm])
+  simpa only [mul_one] using h
 
 section Moments
 

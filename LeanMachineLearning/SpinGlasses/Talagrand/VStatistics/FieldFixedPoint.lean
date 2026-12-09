@@ -89,7 +89,7 @@ theorem abs_tiltedFieldOperator_sub_density_le [IsProbabilityMeasure μ]
 variable [MeasurableSpace T]
 
 /-- The inner tilted average is measurable in the outer variable `z`. -/
-private theorem measurable_integral_tilted_kernel [SFinite ν] (hθ : Measurable θ)
+private theorem measurable_integral_tilted_kernel (hθ : Measurable θ)
     (hum : ∀ x, Measurable (u · x)) {ψ : T → ℝ} (hψ : Measurable ψ) (x : T) :
     Measurable fun z => ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) :=
   measurable_integral_tilted_dep (e := fun z ξ => ψ (θ (z, ξ)))

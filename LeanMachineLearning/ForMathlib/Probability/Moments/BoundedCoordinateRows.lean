@@ -45,19 +45,15 @@ theorem hasSubgaussianMGF_inner_row_one [IsProbabilityMeasure P] {ε : κ → Ω
     (x : EuclideanSpace ℝ κ) (hx : ‖x‖ ≤ 1) :
     HasSubgaussianMGF
       (fun ω => ⟪(WithLp.toLp 2 fun k => ε k ω : EuclideanSpace ℝ κ), x⟫) 1 P := by
-  have h1 := fun k => ((hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero (hm k) (hb k)
-    (h0 k)).mono (c' := 1) (by rw [← NNReal.coe_le_coe]; norm_num [nnnorm])).const_mul (x k)
-  have hind' : iIndepFun (fun k ω => x k * ε k ω) P :=
-    hind.comp (fun k t => x k * t) fun k => measurable_const.mul measurable_id
-  have hsum := HasSubgaussianMGF.sum_of_iIndepFun hind' (s := Finset.univ) fun k _ => h1 k
+  have hsum := hasSubgaussianMGF_sum_const_mul_of_mem_Icc_of_integral_eq_zero hind
+    (s := Finset.univ) (fun k => x k) (fun k _ => hm k) (fun k _ => hb k) (fun k _ => h0 k)
   have h2 : ∑ k, x k ^ 2 = ‖x‖ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq]
     simp [sq_abs]
   have h3 : ‖x‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg x) hx
   refine (hsum.mono ?_).congr (Filter.Eventually.of_forall fun ω => ?_)
   · rw [← NNReal.coe_le_coe, NNReal.coe_sum]
-    change ∑ k, x k ^ 2 * 1 ≤ 1
-    simpa [h2] using h3
+    simpa only [Real.coe_toNNReal _ (sq_nonneg _), NNReal.coe_one, h2] using h3
   · simp [inner_row_eq_sum]
 
 /-- **Second moment of a projection, square-integrable coordinates.** If the coordinates `ε k`

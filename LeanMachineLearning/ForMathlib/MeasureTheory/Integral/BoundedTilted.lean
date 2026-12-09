@@ -15,6 +15,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RatioExpTilt
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 
 /-!
 # Bounded energies on arbitrary finite measure spaces
@@ -692,22 +693,10 @@ theorem integrable_tilted_of_abs_le_envelope {α : Type*} [MeasurableSpace α] {
   integrable_tilted_of_norm_le_envelope he hg hb heb
     (by simpa only [Real.norm_eq_abs] using hgb)
 
-/-- A jointly strongly measurable vector-valued observable and random log-density have a
-strongly measurable tilted integral. -/
-theorem stronglyMeasurable_integral_tilted_dep {Ω α V : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace α] [NormedAddCommGroup V] [NormedSpace ℝ V] {μ : Measure α} [SFinite μ]
-    {e : Ω → α → ℝ} {Y : Ω → α → V} (hE : Measurable fun p : Ω × α => e p.1 p.2)
-    (hY : StronglyMeasurable fun p : Ω × α => Y p.1 p.2) :
-    StronglyMeasurable fun ω => ∫ a, Y ω a ∂(μ.tilted (e ω)) := by
-  simp_rw [integral_tilted_eq_inv_smul]
-  exact ((hE.exp.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable.inv
-    |>.stronglyMeasurable).smul
-      ((hE.exp.stronglyMeasurable.smul hY).integral_prod_right' (ν := μ))
-
 /-- A jointly measurable observable and random log-density have a measurable tilted integral.
 The observable may depend on the same environment as the log-density. -/
 theorem measurable_integral_tilted_dep {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
-    {μ : Measure α} [SFinite μ] {e Y : Ω → α → ℝ}
+    {μ : Measure α} {e Y : Ω → α → ℝ}
     (hE : Measurable fun p : Ω × α => e p.1 p.2)
     (hY : Measurable fun p : Ω × α => Y p.1 p.2) :
     Measurable fun ω => ∫ a, Y ω a ∂(μ.tilted (e ω)) :=
@@ -716,7 +705,7 @@ theorem measurable_integral_tilted_dep {Ω α : Type*} [MeasurableSpace Ω] [Mea
 /-- The tilted integral of a fixed measurable observable is measurable in a jointly measurable
 random log-density. -/
 theorem measurable_integral_tilted {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
-    {μ : Measure α} [SFinite μ] {e : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => e p.1 p.2)
+    {μ : Measure α} {e : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => e p.1 p.2)
     {Y : α → ℝ} (hY : Measurable Y) : Measurable fun ω => ∫ a, Y a ∂(μ.tilted (e ω)) :=
   measurable_integral_tilted_dep hE (hY.comp measurable_snd)
 
