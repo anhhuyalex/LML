@@ -49,19 +49,17 @@ Lemma 5.4.2 at density `α`, for all `y`
 The averages are for the energy `N⁻¹ ∑_{k₁<k₂ ∈ K} u(S_{k₁,t}, S_{k₂,t})`; the constraints outside
 `K` are present in the state and the disorder but inactive. -/
 theorem exists_integral_integral_sq_empiricalField_le :
-    ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L ∧ ∀ {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (_hu : PairPotential u w w₁ D)
-      (_hsymm : ∀ x y, u x y = u y x), ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {K : Finset (Fin M)}
-      {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
-      (_hexch : ∀ π : Equiv.Perm (Fin M), (∀ k ∈ K, π k ∈ K) →
-        Pold.map (fun g l => g (π l)) = Pold)
-      (_hstd : ∀ k ∈ K, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
-        (fun g τ => update g k (update (g k) i τ)))
-      (_hint : ∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) (v : ℝ≥0) {α : ℝ}
-      (_hα : α = K.card / ((N : ℝ) + 1)) (_hαD : c₀ * (α * D) ≤ 1) {t q : ℝ}
-      (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1) {γ : ℝ → ℝ}
-      (_hγm : Measurable γ)
-      (_hγfix : ∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
-        (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) (y : ℝ),
+    ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L ∧ ∀ {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}, PairPotential u w w₁ D →
+      (∀ x y, u x y = u y x) → ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {K : Finset (Fin M)}
+      {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold],
+      (∀ π : Equiv.Perm (Fin M), (∀ k ∈ K, π k ∈ K) → Pold.map (fun g l => g (π l)) = Pold) →
+      (∀ k ∈ K, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
+        (fun g τ => update g k (update (g k) i τ))) →
+      (∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0) {α : ℝ},
+      α = K.card / ((N : ℝ) + 1) → c₀ * (α * D) ≤ 1 → ∀ {t q : ℝ},
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+        (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) → ∀ y : ℝ,
       𝔼⟨Aemp[(1 / ((N : ℝ) + 1)), u, γ, K, y, smartPathField t ω x] ^ 2⟩[ω, x; 
         VK[(1 / ((N : ℝ) + 1)), u, K], t, smartPathDisorder Pold v] ≤
         L * (α * D) ^ 2 * 𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; VK[(1 / ((N : ℝ) + 1)), u, K], t,

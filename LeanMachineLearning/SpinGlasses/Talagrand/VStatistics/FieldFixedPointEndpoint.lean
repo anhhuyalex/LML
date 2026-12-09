@@ -87,17 +87,17 @@ is at most `C α D (E⟨A_*(y)²⟩_* + Sb)`; here `⟨·⟩_*` is the smart-pat
 on `K \ {k₀}`, and `Sb` is any upper bound of `y' ↦ E⟨A_*(y')²⟩_*` (the book's `sup_{y'}`, (5.65)).
 The constant `C = 2 e²` is universal. -/
 theorem exists_abs_cavity_endpoint_le :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {N M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (_hu : PairPotential u w w₁ D)
-      (_hsymm : ∀ x y, u x y = u y x) {K : Finset (Fin M)} {k₀ : Fin M} (_hk₀ : k₀ ∈ K)
-      {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold] (v : ℝ≥0) {c α : ℝ}
-      (_hc : c = 1 / ((N : ℝ) + 1)) (_hα : α = c * K.card) (_hαD : α * D ≤ 1)
-      {γ : ℝ → ℝ} (_hγm : Measurable γ) {q : ℝ}
-      (_hγfix : ∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
-        (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) (t y : ℝ) {Sb : ℝ}
-      (_hSb : ∀ y', ∫ ω, ∫ x, (c * ∑ k ∈ K.erase k₀, u (smartPathField t ω x k) y' - γ y') ^ 2
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {N M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}, PairPotential u w w₁ D →
+      (∀ x y, u x y = u y x) → ∀ {K : Finset (Fin M)} {k₀ : Fin M}, k₀ ∈ K →
+      ∀ {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold] (v : ℝ≥0) {c α : ℝ},
+      c = 1 / ((N : ℝ) + 1) → α = c * K.card → α * D ≤ 1 →
+      ∀ {γ : ℝ → ℝ}, Measurable γ → ∀ {q : ℝ},
+      (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+        (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) → ∀ (t y : ℝ) {Sb : ℝ},
+      (∀ y', ∫ ω, ∫ x, (c * ∑ k ∈ K.erase k₀, u (smartPathField t ω x k) y' - γ y') ^ 2
         ∂((smartPathBase N M).tilted (smartPathFieldEnergy (fun S : Fin M → ℝ =>
           c / 2 * ∑ k₁ ∈ K.erase k₀, ∑ k₂ ∈ (K.erase k₀).erase k₁, u (S k₁) (S k₂)) t ω))
-        ∂(smartPathDisorder Pold v) ≤ Sb),
+        ∂(smartPathDisorder Pold v) ≤ Sb) →
       |∫ p, ∫ a, (α * u (√q * p.2 k₀ + √(1 - q) * a.2 k₀) y - γ y) *
           (c * ∑ k ∈ K.erase k₀, u (smartPathField t p.1 a.1 k) y - γ y)
         ∂(((smartPathBase N M).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
@@ -232,7 +232,7 @@ theorem exists_abs_cavity_endpoint_le :
         (Filter.Eventually.of_forall fun ξ => (le_abs_self _).trans (hγb _))
     have hab : ∀ z₀, |a z₀| ≤ D := fun z₀ => by
       have := hprobz z₀
-      rw [ha]; exact MeasureTheory.abs_integral_le_of_abs_le fun ξ => hu.abs_le _ _
+      rw [ha]; exact abs_integral_le_of_forall_abs_le _ fun ξ => hu.abs_le _ _
     have hin : ∀ z₀ : ℝ, ∫ ξ, (α * u (√q * z₀ + √(1 - q) * ξ) y - γ y)
         ∂(gaussianReal 0 1).tilted (fun ξ => γ (√q * z₀ + √(1 - q) * ξ)) = α * a z₀ - γ y :=
       fun z₀ => by

@@ -96,15 +96,15 @@ endpoint, in which the field of `k₀` is `θ = √q z_{k₀} + √(1 - q) ξ̂_
 universal. Book hypotheses used: the standard Gaussian coordinates of the row `k₀` and `αD ≤ 1`
 (`E⟨|A_*|⟩ ≤ 2 α D` replaces the book's first-moment term); the symmetry of `u` is not needed. -/
 theorem exists_abs_sub_cavity_endpoint_le :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {N M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (_hu : PairPotential u w w₁ D)
-      {K : Finset (Fin M)} {k₀ : Fin M} (_hk₀ : k₀ ∈ K) {Pold : Measure (Fin M → Fin N → ℝ)}
-      [IsProbabilityMeasure Pold]
-      (_hstd : ∀ i, IsStdGaussianCoord Pold (fun g => g k₀ i)
-        (fun g τ => update g k₀ (update (g k₀) i τ)))
-      (_hint : ∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) (v : ℝ≥0)
-      {c α : ℝ} (_hc : c = 1 / ((N : ℝ) + 1)) (_hα : α = c * K.card) (_hαD : α * D ≤ 1)
-      {γ : ℝ → ℝ} (_hγb : ∀ y, |γ y| ≤ α * D) {t q : ℝ}
-      (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1) (y : ℝ),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {N M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}, PairPotential u w w₁ D →
+      ∀ {K : Finset (Fin M)} {k₀ : Fin M}, k₀ ∈ K → ∀ {Pold : Measure (Fin M → Fin N → ℝ)}
+      [IsProbabilityMeasure Pold],
+      (∀ i, IsStdGaussianCoord Pold (fun g => g k₀ i)
+        (fun g τ => update g k₀ (update (g k₀) i τ))) →
+      (∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0)
+      {c α : ℝ}, c = 1 / ((N : ℝ) + 1) → α = c * K.card → α * D ≤ 1 →
+      ∀ {γ : ℝ → ℝ}, (∀ y, |γ y| ≤ α * D) → ∀ {t q : ℝ},
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ y : ℝ,
       |(∫ ω, ∫ x, (α * u (smartPathField t ω x k₀) y - γ y) *
           (c * ∑ k ∈ K.erase k₀, u (smartPathField t ω x k) y - γ y)
           ∂((smartPathBase N M).tilted (smartPathFieldEnergy

@@ -30,21 +30,28 @@ open MeasureTheory ProbabilityTheory
 
 namespace SpinGlasses.FieldEnergyNotation
 
+/-- The two-body field energy on the active constraints `K`:
+`c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K \ {k₁}, u (S k₁) (S k₂)`. -/
 scoped notation "VK[" c ", " u ", " K "]" =>
   fun S : Fin _ → ℝ => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ Finset.erase K k₁, u (S k₁) (S k₂)
 
+/-- The empirical field `A(y) = c ∑_{k ∈ J} u(S_k, y) - γ(y)` of (5.51). -/
 scoped notation "Aemp[" c ", " u ", " γ ", " J ", " y ", " S "]" =>
   c * ∑ k ∈ J, u (S k) y - γ y
 
+/-- The expected smart-path Gibbs average of `F` (a function of the disorder `ω` and the state
+`x`) for the field energy `V`, at time `t`, over the disorder law `P`. -/
 scoped macro "𝔼⟨" F:term "⟩[" ω:ident ", " x:ident "; " V:term ", " t:term ", " P:term "]" :
     term =>
   `(∫ $ω:ident, ∫ $x:ident, $F ∂((smartPathBase _ _).tilted (smartPathFieldEnergy $V $t $ω)) ∂$P)
 
+/-- The same average for two replicas `τ`. -/
 scoped macro "𝔼₂⟨" F:term "⟩[" ω:ident ", " τ:ident "; " V:term ", " t:term ", " P:term "]" :
     term =>
   `(∫ $ω:ident, ∫ $τ:ident : Fin 2 → SmartPathState _ _, $F ∂(Measure.pi fun _ : Fin 2 =>
     (smartPathBase _ _).tilted (smartPathFieldEnergy $V $t $ω)) ∂$P)
 
+/-- The overlap `R₁₂ - q` of the two replicas `τ`, over `N + 1` coordinates. -/
 scoped notation "R₁₂[" N ", " τ ", " q "]" =>
   ((∑ i, (((τ 0).1.1 i : ℤ) : ℝ) * (((τ 1).1.1 i : ℤ) : ℝ)) +
     (((τ 0).1.2 : ℤ) : ℝ) * (((τ 1).1.2 : ℤ) : ℝ)) / ((N : ℝ) + 1) - q

@@ -42,13 +42,6 @@ namespace MeasureTheory
 variable {Ω Z X Ξ : Type*} [MeasurableSpace Ω] [MeasurableSpace Z] [MeasurableSpace X]
   [MeasurableSpace Ξ]
 
-/-- A bounded function has average bounded by the same constant for a probability measure. -/
-theorem abs_integral_le_of_abs_le {α : Type*} [MeasurableSpace α] {m : Measure α}
-    [IsProbabilityMeasure m] {f : α → ℝ} {C : ℝ} (h : ∀ a, |f a| ≤ C) :
-    |∫ a, f a ∂m| ≤ C := by
-  simpa using norm_integral_le_of_norm_le_const (μ := m)
-    (ae_of_all _ fun a => (Real.norm_eq_abs _).trans_le (h a))
-
 /-- **The first second moment of (5.62).** Under the tilt of the product by `E` alone (which does
 not see `ξ`), the second moment of `h z ξ * f ω x` is at most `H ²` times the second moment of
 `f` under the tilt of `E`, when `|h| ≤ H`. -/
@@ -69,7 +62,7 @@ theorem integral_integral_tilted_prod_sq_mul_le
     measurable_integral_tilted_dep hE hmf2
   have haab : ∀ ω, |∫ x, f ω x ^ 2 ∂μ.tilted (E ω)| ≤ F ^ 2 := fun ω => by
     have := hprob ω
-    exact abs_integral_le_of_abs_le fun x => by
+    exact abs_integral_le_of_forall_abs_le _ fun x => by
       rw [abs_of_nonneg (sq_nonneg _)]; exact hsq (hfb ω x)
   -- pointwise in the environment
   have hpt : ∀ p : Ω × Z, ∫ a : X × Ξ, (h p.2 a.2 * f p.1 a.1) ^ 2
@@ -153,7 +146,7 @@ theorem integral_integral_tilted_prod_sub_sq_le
   have hΨb : ∀ r, |Ψ r| ≤ (2 * w) ^ 2 := fun r => by
     have := hprob r.1
     rw [hΨ]
-    exact abs_integral_le_of_abs_le fun x => by
+    exact abs_integral_le_of_forall_abs_le _ fun x => by
       rw [abs_of_nonneg (sq_nonneg _)]; exact hsq (hdb (r.1, r.2.1) (x, r.2.2))
   -- the inner integral over the product is an iterated integral
   have hin : ∀ p : Ω × Z, ∫ a : X × Ξ, (W p a - γ p.2 a.2) ^ 2

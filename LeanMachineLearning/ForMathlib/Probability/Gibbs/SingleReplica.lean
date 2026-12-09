@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 
@@ -49,8 +51,7 @@ theorem integrable_integral_tilted_of_abs_le {μ : Measure α} {E Y : Ω → α 
   Integrable.of_bound (measurable_integral_tilted_dep hE hY).aestronglyMeasurable M
     (Filter.Eventually.of_forall fun ω => by
       have := hprob ω
-      simpa using norm_integral_le_of_norm_le_const (μ := μ.tilted (E ω)) (f := Y ω) (C := M)
-        (Filter.Eventually.of_forall fun a => by simpa only [Real.norm_eq_abs] using hM ω a))
+      simpa only [Real.norm_eq_abs] using abs_integral_le_of_forall_abs_le (μ.tilted (E ω)) (hM ω))
 
 /-- **Second moment of a bounded observable.** For random probability laws `ν ω` and a probability
 law of the environment, `0 ≤ ∫ ω, ∫ a, F ω a ^ 2 ∂ν ω ∂P ≤ C ^ 2` when `|F| ≤ C`. -/
@@ -59,16 +60,12 @@ theorem integral_integral_sq_le_of_abs_le {ν : Ω → Measure α} [∀ ω, IsPr
     0 ≤ ∫ ω, ∫ a, F ω a ^ 2 ∂ν ω ∂P ∧ ∫ ω, ∫ a, F ω a ^ 2 ∂ν ω ∂P ≤ C ^ 2 := by
   refine ⟨integral_nonneg fun ω => integral_nonneg fun a => sq_nonneg _, ?_⟩
   have hin (ω : Ω) : ∫ a, F ω a ^ 2 ∂ν ω ≤ C ^ 2 := by
-    have := norm_integral_le_of_norm_le_const (μ := ν ω) (f := fun a => F ω a ^ 2) (C := C ^ 2)
-      (Filter.Eventually.of_forall fun a => by
-        rw [Real.norm_eq_abs, abs_pow]
-        exact pow_le_pow_left₀ (abs_nonneg _) (hC ω a) 2)
-    simpa using (le_abs_self _).trans this
-  have := norm_integral_le_of_norm_le_const (μ := P) (f := fun ω => ∫ a, F ω a ^ 2 ∂ν ω)
-    (C := C ^ 2) (Filter.Eventually.of_forall fun ω => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun a => sq_nonneg _)]
-      exact hin ω)
-  simpa using (le_abs_self _).trans this
+    refine (le_abs_self _).trans (abs_integral_le_of_forall_abs_le (ν ω) fun a => ?_)
+    rw [abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) (hC ω a) 2
+  refine (le_abs_self _).trans (abs_integral_le_of_forall_abs_le P fun ω => ?_)
+  rw [abs_of_nonneg (integral_nonneg fun a => sq_nonneg _)]
+  exact hin ω
 
 section Comparison
 
@@ -91,11 +88,8 @@ theorem integral_integral_tilted_le_exp_mul_of_abs_sub_le [NeZero μ] {E₀ E₁
     hB₁ hC (P := P) (G := fun ω σ => G ω (σ ()))
     (hG.comp (measurable_fst.prodMk ((measurable_pi_apply ()).comp measurable_snd))) (M := M)
     (fun ω σ => hG0 ω _) (fun ω σ => hGb ω _)
-  have hconv (E : Ω → α → ℝ) (ω : Ω) :
-      ∫ σ : Unit → α, G ω (σ ()) ∂(Measure.pi fun _ : Unit => μ.tilted (E ω)) =
-        ∫ a, G ω a ∂(μ.tilted (E ω)) :=
-    (measurePreserving_funUnique (μ.tilted (E ω)) Unit).integral_comp' (G ω)
-  simpa only [hconv, Fintype.card_unit, Nat.cast_one, mul_one] using h
+  simp only [integral_pi_unique (ι := Unit), Fintype.card_unit, Nat.cast_one, mul_one] at h
+  exact h
 
 end Comparison
 
