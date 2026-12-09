@@ -5319,7 +5319,7 @@ By Proposition~\ref{lem:sg-tal:disorder-split} and nonnegativity, the left side 
 
 \begin{theorem}[Lemma~1.7.6]
 \label{thm:sg-tal:lemma-176}
-  \uses{thm:sg-tal:lemma-174-a, thm:sg-tal:cavity-gaussian-sub, lem:sg-tal:gaussian-projection, lem:sg-tal:fixed-point-lower}
+  \uses{thm:sg-tal:lemma-174-a, thm:sg-tal:cavity-gaussian-sub, lem:sg-tal:gaussian-projection, lem:sg-tal:fixed-point-lower, lem:sg:measurable-tilt}
   \lean{SpinGlasses.sk_last_spin_gaussian_approx,
         SpinGlasses.integral_spin_eq_zero_of_field_zero,
         SpinGlasses.integrable_sq_sub_of_abs_le,
@@ -5334,7 +5334,8 @@ Let $\beta_0\ge0$ with $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ (depe
 \end{theorem}
 \begin{proof}
   \leanok
-For $h=0$: $q=0$ (Lemma~\ref{lem:sg-tal:fixed-point-lower}), $\langle\sigma_{N+1}\rangle=0$ (the energy is even in the spins), and $z=Z\circ e$ from Lemma~\ref{lem:sg-tal:gaussian-projection} works.  For $h\ne0$ take $z=Z\circ e$ for the old magnetizations at $\beta_-$.  Write the integrand as $(X-W)^2$ with $X=\langle\sigma_{N+1}\rangle$, $W=\tanh(\beta\sqrt q\,z+h)$ and let $T$ be the $\tanh$ of Eq.~(1.185).  Then $(X-W)^2\le2(X-T)^2+2(T-W)^2$; all three functions are measurable and bounded (the Gibbs mean is a measurable function of the couplings, bounded by $1$), so the integrals add.  The first term is bounded by Theorem~\ref{thm:sg-tal:lemma-174-a} ($k=1$) and the second by Theorem~\ref{thm:sg-tal:cavity-gaussian-sub}.
+For $h=0$: $q=0$ (Lemma~\ref{lem:sg-tal:fixed-point-lower}), $\langle\sigma_{N+1}\rangle=0$ (the energy is even in the spins), and $z=Z\circ e$ from Lemma~\ref{lem:sg-tal:gaussian-projection} works.  For $h\ne0$ take $z=Z\circ e$ for the old magnetizations at $\beta_-$.  Write the integrand as $(X-W)^2$ with $X=\langle\sigma_{N+1}\rangle$, $W=\tanh(\beta\sqrt q\,z+h)$ and let $T$ be the $\tanh$ of Eq.~(1.185).  Then $(X-W)^2\le2(X-T)^2+2(T-W)^2$; all three functions are measurable and bounded (the Gibbs mean is bounded by $1$, and its measurability follows from the TauCeti
+argument in Lemma~\ref{lem:sg:measurable-tilt}), so the integrals add.  The first term is bounded by Theorem~\ref{thm:sg-tal:lemma-174-a} ($k=1$) and the second by Theorem~\ref{thm:sg-tal:cavity-gaussian-sub}.
 \end{proof}
 
 \begin{remark}[Differences from the book in Lemma~1.7.6]
@@ -10522,6 +10523,7 @@ Summing over $k$ gives the stated derivative.
 \begin{lemma}[Replicas of a Gibbs measure on an arbitrary base space]\label{lem:sg-tal:gibbs-replica-product}
 \lean{MeasureTheory.pi_tilted_eq_tilted_pi, MeasureTheory.integral_pi_tilted_eq_div, MeasureTheory.integral_pi_fresh_replica_mul, MeasureTheory.integral_pi_comp_injective, MeasureTheory.integral_pi_replace_replica_apply, MeasureTheory.integral_pi_replace_replica, MeasureTheory.measurable_integral_pi_tilted, MeasureTheory.integrable_integral_pi_tilted}
 \leanok
+\uses{lem:sg:measurable-tilt}
 \talsource{Section~1.12, replicas in the proof of Proposition~1.12.4}
 Let $\mu$ be a finite measure on a measurable space $\alpha$ and $E:\alpha\to\mathbb R$ measurable (for the quotient formula below, $\sigma$-finiteness of $\mu$ suffices). The product over a finite index set $\iota$ of the Gibbs measures $\mu_E=e^{E}\mu/\int e^{E}d\mu$ is the Gibbs measure of the product law $\mu^{\iota}$ for the energy $\sum_{i}E(\sigma_i)$, so the $\iota$-replica Gibbs average of $Y$ is $\int Y e^{\sum_iE(\sigma_i)}d\mu^{\iota}\big/\int e^{\sum_iE(\sigma_i)}d\mu^{\iota}$.
 For a probability measure $\nu$ and i.i.d. replicas, a function of the replicas $e(i)$ ($e$ injective) times a function of one further replica $r$ has the product of the two averages; a function of the replicas $e(i)$, with values in any real normed space, has the same average whether the family is indexed by $I$ or by a larger index set; and in an expression $\Phi(F(\sigma_{e(\cdot)}),\sigma_{e(i)},\sigma_{e(k)})$ with $F$ independent of the replica $k\ne i$ the replica $e(k)$ may be replaced by a fresh replica ($\Phi$ arbitrary, for instance a product $F\cdot K$ or a bilinear expression).
@@ -10530,7 +10532,8 @@ If the energy $E(\omega,a)$ is jointly measurable in a random environment $\omeg
 \begin{proof}
 \leanok
 Both sides of the first identity agree on measurable rectangles, because the integral of a product of one-coordinate functions against a finite product measure is the product of the integrals (Fubini). The other statements follow by integrating out the coordinates that are not used, using that the coordinate projections of a product probability measure are measure preserving.
-Measurability in $\omega$ follows from the ratio formula and measurability of parametric integrals.
+For measurability in $\omega$, use the product base measure and the summed energy in
+the TauCeti argument of Lemma~\ref{lem:sg:measurable-tilt}.
 \end{proof}
 
 \begin{lemma}[Replica identities behind Eq.~(1.376)]\label{lem:sg-tal:replica-pattern}

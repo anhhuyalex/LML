@@ -247,11 +247,12 @@ section OverlapMoments
 open scoped RealInnerProductSpace
 
 /-- Both centered overlap second moments are bounded by the quenched fourth norm moment
-times the square of the overlap scale. -/
+times the square of the overlap scale. The base measure is arbitrary, using the TauCeti
+measurable-tilting argument for the disorder averages. -/
 theorem integral_integral_centered_overlaps_sq_le_of_fourth_moment
     {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
-    (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure E) [SFinite μ]
+    (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure E)
     {e : Ω → E → ℝ} (hem : Measurable fun p : Ω × E => e p.1 p.2) (c : ℝ) :
     let G (d : Ω) := μ.tilted (e d)
     let R (x : E) := c * ‖x‖ ^ 2

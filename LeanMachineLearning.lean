@@ -251,6 +251,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RankedMark
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedCond
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature

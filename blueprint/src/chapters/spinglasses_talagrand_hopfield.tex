@@ -819,20 +819,56 @@ For $u\ge0$ the function $x\mapsto x^2/2-1+e^{-x}(1+x)$ vanishes at $0$ and has 
 $e^u\le1+u+\frac{u^2}2e^u$. For $u\le0$ the function $x\mapsto1+x+x^2/2-e^x$ vanishes at $0$ and has derivative $1+x-e^x\le0$, so it is nonnegative at $u\le0$; then $e^u\le1+u+u^2/2\le1+u+\frac{u^2}2e^{|u|}$.
 \end{proof}
 
-\begin{theorem}[The centered square of a sub-Gaussian variable is sub-exponential]\label{thm:sg-tal:hop-sq-subexp}
-  \lean{ProbabilityTheory.HasSubgaussianMGF.lintegral_exp_sq_div_le,
-        ProbabilityTheory.HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le,
-        ProbabilityTheory.HasSubgaussianMGF.hasSubexponentialMGF_sq_sub_integral}
+\begin{lemma}[Square-exponential moments of a sub-Gaussian variable]
+\label{lem:sg-tal:hop-sq-exp-moment}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.lintegral_exp_mul_sq_le,
+        ProbabilityTheory.HasSubgaussianMGF.integrable_exp_mul_sq_and_integral_le,
+        ProbabilityTheory.HasSubgaussianMGF.lintegral_exp_sq_div_le,
+        ProbabilityTheory.HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le}
   \leanok
-  \uses{lem:sg-tal:hop-exp-taylor}
+Suppose $X$ has a sub-Gaussian moment-generating function with variance proxy $c$ under $\mu$.
+For $s\ge0$ and $2cs<1$, $e^{sX^2}$ is integrable and
+\[
+ \int e^{sX^2}\,d\mu\le (1-2cs)^{-1/2}.
+\]
+The same bound holds for its nonnegative integral. When $c>0$ and $s=1/(4c)$,
+the bound is $\sqrt{2}$.
+\end{lemma}
+\begin{proof}
+\leanok
+Write $g$ for an independent standard Gaussian and $a=\sqrt{2s}$.
+\emph{Step 1 (linearize the square).} The Gaussian moment-generating function gives
+\[
+ e^{sx^2}=\mathbb E_g e^{axg}.
+\]
+\emph{Step 2 (integrate over the Gaussian).} Tonelli and the bound on the
+moment-generating function of $X$ give
+\[
+ \int e^{sX^2}\,d\mu
+ =\mathbb E_g\int e^{agX}\,d\mu
+ \le \mathbb E_g e^{cs g^2}
+ = (1-2cs)^{-1/2}.
+\]
+The nonnegative integral is finite, so the same conclusion holds for the Bochner integral.
+\end{proof}
+\begin{remark}[Source of the square-exponential bound]
+This adapts the \href{https://github.com/TauCetiProject/TauCeti/blob/70d971189362b2c60fdf625255b49f6629e59e4b/TauCeti/Probability/Moments/SubGaussian/ExponentialMoments.lean}{TauCeti square-exponential moment estimates}.
+Lean uses LML's existing Gaussian integral and keeps the $\sqrt{2}$ specialization
+used in the proof of (A.24).
+\end{remark}
+
+\begin{theorem}[The centered square of a sub-Gaussian variable is sub-exponential]\label{thm:sg-tal:hop-sq-subexp}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.hasSubexponentialMGF_sq_sub_integral}
+  \leanok
+  \uses{lem:sg-tal:hop-exp-taylor, lem:sg-tal:hop-sq-exp-moment}
 \talsource{Appendix~A.9, (A.52)--(A.56)}
 Let $X$ be a real random variable on a probability space with $\mathbb E e^{tX}\le e^{ct^2/2}$ for all $t$. Then $\mathbb E\,e^{X^2/(4c)}\le\sqrt2$ when $c>0$, and $Y=X^2-\mathbb EX^2$ satisfies
 $\mathbb E\,e^{tY}\le e^{400c^2t^2}$ for all $t$ with $8c|t|\le1$, in particular $Y$ has a sub-exponential mgf with parameters $(800c^2,8c)$.
 \end{theorem}
 \begin{proof}
   \leanok
-Step 1 (linearization). With $a^2=1/(2c)$ and $g$ standard Gaussian, $e^{x^2/(4c)}=\mathbb E_ge^{axg}$. By Tonelli and the sub-Gaussian bound with $t=ag$,
-$\mathbb E_X e^{X^2/(4c)}=\mathbb E_g\mathbb E_Xe^{agX}\le\mathbb E_ge^{g^2/4}=\sqrt2$.
+\emph{Step 1 (bound the square-exponential moment).} Use the TauCeti estimate at
+$s=1/(4c)$ from Lemma~\ref{lem:sg-tal:hop-sq-exp-moment}.
 Step 2 (the pointwise bound). Write $m=\mathbb EX^2\le c$ and $u=X^2/(8c)$. For $8c|t|\le1$ one has $|tY|\le u+\frac18$ and $Y^2\le2X^4+2m^2\le258\,c^2e^u$, because $X^4=64c^2u^2\le128c^2e^u$. Lemma~\ref{lem:sg-tal:hop-exp-taylor} gives
 $e^{tY}\le1+tY+\frac{t^2}2Y^2e^{|tY|}\le1+tY+148\,t^2c^2e^{X^2/(4c)}$ (using $e^{2u}=e^{X^2/(4c)}$ and $e^{1/8}\le8/7$); also $e^{tY}\le2e^{X^2/(4c)}$, so $e^{tY}$ is integrable.
 Step 3 (integration). Since $\mathbb EY=0$, $\mathbb Ee^{tY}\le1+148\cdot\frac32\,t^2c^2\le e^{222c^2t^2}\le e^{400c^2t^2}$. The case $c=0$ forces $X=0$ a.e.
@@ -2222,11 +2258,12 @@ Induction on $S$. For $S\cup\{a\}$ with $a\notin S$, the blocks $(X_i)_{b(i)=a}$
 
 \begin{lemma}[Lemma~4.5.7: moments of the largest squared magnetization]\label{lem:sg-tal:hop-max-magnetization-moments}
   \lean{SpinGlasses.integral_exp_sq_sum_sign_mul_div_le,
+        ProbabilityTheory.integrable_exp_sq_sum_mul_div_and_integral_le,
         SpinGlasses.integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le,
         SpinGlasses.integral_iSup_norm_sq_hopfieldMagnetization_pow_le,
         SpinGlasses.integral_iSup_norm_sq_hopfieldMagnetization_pow_le_of_card_le}
   \leanok
-  \uses{lem:sg-tal:hop-indep-block-product, lem:sg-tal:st-exp-moment}
+  \uses{lem:sg-tal:hop-indep-block-product, lem:sg-tal:st-exp-moment, lem:sg-tal:hop-sq-exp-moment}
 \talsource{Section~4.5, Lemma~4.5.7, (4.147)--(4.150)}
 Freeze the first pattern to $1$ and let the other entries $\eta_{i,k}$ be independent uniform signs, with $N\ge1$. For $\sigma\in\{-1,1\}^N$ let $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i\in\mathbb R^M$, and let $T=\max_\sigma\|m(\sigma)\|^2=\max_\sigma\sum_{j\le M}m_j(\sigma)^2$ (4.147).
 (1) For independent uniform signs $\varepsilon_1,\dots,\varepsilon_N$ and any $\sigma$, $\mathbb E\exp\bigl((\sum_i\varepsilon_i\sigma_i)^2/(4N)\bigr)\le\sqrt2$.
@@ -2235,7 +2272,10 @@ Freeze the first pattern to $1$ and let the other entries $\eta_{i,k}$ be indepe
 (4) (4.148)--(4.149) for $M\le N$: $\mathbb ET^k\le24^k\bigl(1+(k/N)^k\bigr)$ for every $k$, and $\mathbb ET^k\le32^k$ for $k\le N$.
 \end{lemma}
 \begin{proof}
-(1) With $x=\sigma/\sqrt N$ (a unit vector), $Y=\langle\varepsilon,x\rangle$ is sub-Gaussian with parameter $1$ (the variables $\varepsilon_i$ are independent, centered and in $[-1,1]$), so $\mathbb E\exp(Y^2/4)\le\sqrt2$ by the linearization of the square; and $Y^2=(\sum_i\varepsilon_i\sigma_i)^2/N$. This is (A.24) for $m_j(\sigma)$, since $Nm_j(\sigma)^2/4=(\sum_i\eta_{i,j}\sigma_i)^2/(4N)$.
+(1) Apply Hoeffding's lemma to each centered sign in $[-1,1]$. The weighted sum
+$X=\sum_i\sigma_i\varepsilon_i$ then has variance proxy $\sum_i\sigma_i^2=N$ by independence.
+The TauCeti estimate from Lemma~\ref{lem:sg-tal:hop-sq-exp-moment} at $s=1/(4N)$
+gives (A.24) for $m_j(\sigma)$.
 
 (2) Write $a_\sigma=\exp((\sum_i\sigma_i)^2/(4N))$ for the factor from the fixed column.
 

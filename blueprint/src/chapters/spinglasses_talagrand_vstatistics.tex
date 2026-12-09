@@ -773,7 +773,7 @@ standard Gaussian and $\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$.
   \lean{SpinGlasses.abs_tiltedFieldOperator_le, SpinGlasses.abs_tiltedFieldOperator_sub_le,
     SpinGlasses.abs_tiltedFieldOperator_sub_le_half, SpinGlasses.continuous_tiltedFieldOperator}
   \leanok
-  \uses{def:sg-tal:vstat-field-operator, lem:sg-tal:vstat-tilt-perturbation}
+  \uses{def:sg-tal:vstat-field-operator, lem:sg-tal:vstat-tilt-perturbation, lem:sg:measurable-tilt}
 \talsource{Section~5.4, (5.48)}
 Assume $\theta$ is measurable, $u(\cdot,x)$ is measurable for each $x$, $|u|\le D$ and $\alpha\ge0$. Then
 $|U(\psi)|\le\alpha D$. If $\psi_1,\psi_2$ are measurable and $|\psi_1-\psi_2|\le\delta$ (with $\psi_2$ bounded
@@ -786,7 +786,8 @@ The first bound holds because averages of $u$ are bounded by $D$. For the second
 Lemma~\ref{lem:sg-tal:vstat-tilt-perturbation} for each $z$ and integrate in $z$. For the third, replace
 $\delta$ by $\min(\delta,2)$, which is allowed since $|\psi_1-\psi_2|\le2$. Then use
 $e^{2\delta}-1\le2\delta e^{2\delta}\le2e^4\delta$ for $0\le\delta\le2$. Continuity follows from dominated
-convergence, applied twice with the constant bound $D$.
+convergence, applied twice with the constant bound $D$. The inner average depends
+measurably on $z$ by the TauCeti argument of Lemma~\ref{lem:sg:measurable-tilt}.
 \end{proof}
 
 \begin{lemma}[Lemma~5.4.2]\label{lem:sg-tal:vstat-field-fixed-point}

@@ -88,7 +88,8 @@ theorem abs_tiltedFieldOperator_sub_density_le [IsProbabilityMeasure μ]
 
 variable [MeasurableSpace T]
 
-/-- The inner tilted average is measurable in the outer variable `z`. -/
+/-- The inner tilted average is measurable in the outer variable `z` by the TauCeti
+measurable-tilting argument in `Measure.measurable_tilted`. -/
 private theorem measurable_integral_tilted_kernel (hθ : Measurable θ)
     (hum : ∀ x, Measurable (u · x)) {ψ : T → ℝ} (hψ : Measurable ψ) (x : T) :
     Measurable fun z => ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) :=

@@ -50,7 +50,8 @@ variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 `N = |ι|`, `E exp ((∑ i, ε i σ i)² / (4 N)) ≤ √2`: the overlap `m = N⁻¹ ∑ ε i σ i` of a
 random pattern with a fixed configuration satisfies `E exp (N m² / 4) ≤ √2`. The general form,
 for any independent centred `[-1, 1]`-valued variables and weights with `∑ a i ^ 2 ≤ c`, is
-`ProbabilityTheory.integrable_exp_sq_sum_mul_div_and_integral_le`. -/
+`ProbabilityTheory.integrable_exp_sq_sum_mul_div_and_integral_le`, which uses the
+square-exponential estimate from TauCeti's `ExponentialMoments.lean`. -/
 theorem integral_exp_sq_sum_sign_mul_div_le [Fintype ι] [IsProbabilityMeasure P]
     {ε : ι → Ω → ℤˣ} (hind : iIndepFun ε P)
     (hlaw : ∀ i, HasLaw (ε i) (uniformOn (Set.univ : Set ℤˣ)) P) (σ : ι → ℤˣ) :

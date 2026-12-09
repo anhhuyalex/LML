@@ -17,6 +17,8 @@ jobs:
       - name: Bump to latest mathlib
         id: bump
         uses: leanprover-community/downstream-reports/.github/actions/bump-to-latest@main
+        with:
+          downstream: LeanMachineLearning/LML
 
       - name: Open or update PR
         if: steps.bump.outputs.updated == 'true'
@@ -37,3 +39,5 @@ jobs:
 
       - name: Open or update incompatibility issue and PR
         uses: leanprover-community/downstream-reports/.github/actions/track-incompatibility@main
+        with:
+          downstream: LeanMachineLearning/LML

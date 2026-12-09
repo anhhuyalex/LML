@@ -694,7 +694,8 @@ theorem integrable_tilted_of_abs_le_envelope {α : Type*} [MeasurableSpace α] {
     (by simpa only [Real.norm_eq_abs] using hgb)
 
 /-- A jointly measurable observable and random log-density have a measurable tilted integral.
-The observable may depend on the same environment as the log-density. -/
+The observable may depend on the same environment as the log-density. This uses the TauCeti
+measurable-tilting argument in `stronglyMeasurable_integral_tilted_dep`. -/
 theorem measurable_integral_tilted_dep {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
     {μ : Measure α} {e Y : Ω → α → ℝ}
     (hE : Measurable fun p : Ω × α => e p.1 p.2)
@@ -712,7 +713,7 @@ theorem measurable_integral_tilted {Ω α : Type*} [MeasurableSpace Ω] [Measura
 /-- An integral over two independent copies of a random tilted measure is measurable in the
 environment, for a jointly measurable integrable observable. -/
 theorem measurable_integral_prod_tilted_dep {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
-    {μ : Measure α} [SFinite μ] {e : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => e p.1 p.2)
+    {μ : Measure α} {e : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => e p.1 p.2)
     {F : Ω → α × α → ℝ} (hF : Measurable fun p : Ω × (α × α) => F p.1 p.2)
     (hFi : ∀ ω, Integrable (F ω) ((μ.tilted (e ω)).prod (μ.tilted (e ω)))) :
     Measurable fun ω => ∫ p, F ω p ∂((μ.tilted (e ω)).prod (μ.tilted (e ω))) := by
@@ -740,7 +741,7 @@ theorem norm_integral_tilted_le_of_ae_norm_le {α V : Type*} [MeasurableSpace α
 the finite measure on environments. -/
 theorem memLp_integral_tilted_dep_of_ae_norm_le
     {Ω α V : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {μ : Measure Ω} [IsFiniteMeasure μ] {ν : Measure α} [SFinite ν]
+    [NormedSpace ℝ V] {μ : Measure Ω} [IsFiniteMeasure μ] {ν : Measure α}
     {e : Ω → α → ℝ} {Y : Ω → α → V}
     (he : Measurable fun p : Ω × α => e p.1 p.2)
     (hY : StronglyMeasurable fun p : Ω × α => Y p.1 p.2)

@@ -2280,10 +2280,44 @@ $\mathcal K$ is the intersection of the closed conditions ``$A_{ll'}=A_{l'l}$'',
 the compact cube $[-1,1]^{\mathbb N\times\mathbb N}$ (Tychonoff).
 \end{proof}
 
+\begin{lemma}[Measurability of exponential tilts]\label{lem:sg:measurable-tilt}
+  \lean{ProbabilityTheory.Kernel.measurable_tilted,
+        MeasureTheory.Measure.measurable_tilted,
+        MeasureTheory.stronglyMeasurable_integral_tilted_dep}
+  \leanok
+Let $e(\omega,a)$ be jointly measurable. For an s-finite kernel $\kappa$, the measures
+$\kappa(\omega)$ tilted by $e(\omega,\cdot)$ depend measurably on $\omega$.
+For a fixed measure $\mu$, this conclusion holds for any $\mu$. Moreover, a jointly
+strongly measurable observable $Y(\omega,a)$ with values in a real normed space has
+a strongly measurable tilted average.
+\end{lemma}
+\begin{proof}
+\leanok
+Write $Z(\omega)=\int e^{e(\omega,a)}\,d\kappa(\omega)(a)$.
+\emph{Step 1 (make a kernel using its density).} Parameter measurability of kernel
+integrals makes $Z$ measurable. The tilt is the kernel with density
+\[
+ w(\omega,a)=\frac{e^{e(\omega,a)}}{Z(\omega)}
+\]
+with respect to $\kappa(\omega)$. The integrals and quotient use Lean's total operations,
+with mass zero when the exponential weight is nonintegrable.
+\emph{Step 2 (treat a fixed base measure).} For s-finite $\mu$, take the constant kernel.
+If the exponential weight is integrable for some $\omega$, then $\mu$ is absolutely
+continuous with respect to its finite tilt, so $\mu$ is s-finite. For a base measure
+that is not s-finite, the tilts are therefore all zero.
+\emph{Step 3 (integrate the observable).} The resulting family of tilted measures has
+mass at most one. It forms a finite kernel, so the parameter integral of $Y$ is strongly
+measurable.
+\end{proof}
+\begin{remark}[Source of the measurability proof]
+Steps 1 and 2 adapt \href{https://github.com/TauCetiProject/TauCeti/blob/70d971189362b2c60fdf625255b49f6629e59e4b/TauCeti/MeasureTheory/Measure/Tilted.lean}{TauCeti's measurable-tilting theorems}. Step 3 applies
+Mathlib's integral theorem for finite kernels to the resulting family.
+\end{remark}
+
 \begin{theorem}[The annealed overlap array is a symmetric Gram-type exchangeable array, Panchenko Eq.~(1.74)]\label{thm:sg:annealed-gram}
   \lean{SpinGlasses.annealed_gram_array, SpinGlasses.sk_annealed_gram_array, MeasureTheory.measurable_count_tilted}
   \leanok
-  \uses{lem:sg:mixture, lem:sg:gram-psd, lem:sg:gram-compact}
+  \uses{lem:sg:mixture, lem:sg:gram-psd, lem:sg:gram-compact, lem:sg:measurable-tilt}
 Let $(\Omega,P)$ be a probability space and $\omega\mapsto\nu_\omega$ a measurable family of probability measures on a measurable space $\alpha$. Let $c:\alpha\times\alpha\to\mathbb R$ be measurable,
 symmetric, with $c(a,a)=1$, $|c|\le1$ and such that $(c(a_l,a_{l'}))_{l,l'<k}$ is positive semidefinite for all $k$ and $a_1,\dots,a_k$. Let $\Lambda$ be the law of the array $(c(\sigma^l,\sigma^{l'}))_{l,l'}$ when $\omega\sim P$ and,
 given $\omega$, $\sigma^1,\sigma^2,\dots$ are i.i.d.\ with law $\nu_\omega$. Then $\Lambda$ is a probability measure, $\Lambda(\mathcal K)=1$, and $\Lambda$ is invariant under $A\mapsto(A_{e(l)e(l')})_{l,l'}$ for
@@ -2298,7 +2332,10 @@ In the SK model take $\alpha=\Sigma_N$ (with $N\ge1$), $c(\sigma,\tau)=N^{-1}\si
 Measurability of $\omega\mapsto\nu_\omega^{\otimes\mathbb N}$ and invariance are Lemma~\ref{lem:sg:mixture}; the array is a measurable function of the replicas, so $\Lambda$ is the image of a probability measure, and
 $(c(\sigma^{e(l)},\sigma^{e(l')}))$ is the array of the permuted replicas $\sigma\circ e$, whose law is unchanged by Lemma~\ref{lem:sg:mixture}. Every array $(c(\sigma^l,\sigma^{l'}))$ lies in $\mathcal K$ by the hypotheses on $c$, so $\Lambda(\mathcal K)=1$
 ($\mathcal K$ is closed, hence measurable, by Lemma~\ref{lem:sg:gram-compact}). For the SK overlap: $c$ is symmetric; $c(\sigma,\sigma)=N^{-1}\cdot N=1$ since $\sigma_i^2=1$; $|c|\le1$ since each $|\sigma_i\tau_i|\le1$; and positive semidefiniteness is
-Lemma~\ref{lem:sg:gram-psd}. The tilted counting measure on a finite set depends measurably on the energies because its mass of a set $s$ is $\sum_{a\in s}e^{f(\omega,a)}/\sum_be^{f(\omega,b)}$.
+Lemma~\ref{lem:sg:gram-psd}.
+For the tilted counting measure, the coordinatewise energy measurability gives joint
+measurability on the finite spin space. Apply the TauCeti argument for a fixed base
+measure in Lemma~\ref{lem:sg:measurable-tilt}.
 \end{proof}
 
 \begin{lemma}[Prokhorov, sequential form; symmetries pass to limits]\label{lem:sg:prokhorov-subseq}

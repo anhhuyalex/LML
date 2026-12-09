@@ -906,7 +906,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/SmartPathFields.lean}.
         abs_integral_integral_le_of_forall_abs_le,
         MeasureTheory.integral_exp_pos_of_ae_le}
   \leanok
-  \uses{thm:sg-tal:perceptron-pressure}
+  \uses{thm:sg-tal:perceptron-pressure, lem:sg:measurable-tilt}
 \talsource{Eqs.~(2.15)--(2.19), (2.21)}
 Suppose $u$ is measurable and $u\le D$. Write $L=N+1$,
 $A=\Sigma_N\times\{-1,1\}$, $\Xi=\mathbb R^M$,
@@ -957,7 +957,9 @@ The shared product-measure instance uses the nonzero masses of both factors:
       {\int e^{J(\omega,\mathbf x)}\,d\mu^{\otimes R}},\qquad
  |\langle\Phi\rangle_t(\omega)|\le\int C\,dG_{t,\omega}^{\otimes R}=C.
 \]
-The quotient is measurable in $\omega$. Its constant bound is integrable under finite $P$;
+The tilted integral is measurable in $\omega$ by the TauCeti argument in
+Lemma~\ref{lem:sg:measurable-tilt}, applied to the product base law and energy $J$.
+Its constant bound is integrable under finite $P$;
 a second probability average preserves the bound $C$.
 \emph{Formalization note.} The shared replica theorems now allow the observable to depend on
 the same disorder as the energy. The argument uses the continuous auxiliary base space, not

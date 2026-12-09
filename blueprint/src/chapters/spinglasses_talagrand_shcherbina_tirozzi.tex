@@ -688,7 +688,7 @@ coefficient of $\sum g_{i,k}^2$ is $1/(8N)$.
         MeasureTheory.integral_integral_centered_overlaps_sq_le_of_fourth_moment,
         SpinGlasses.exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le}
   \leanok
-  \uses{thm:sg-tal:st-overlaps, lem:sg-tal:st-moments}
+  \uses{thm:sg-tal:st-overlaps, lem:sg-tal:st-moments, lem:sg:measurable-tilt}
 \talsource{Theorem~3.1.18 at order one, as used in Lemma~3.3.5}
 Under (3.2), (3.6), (3.7), and (3.25), let $n\ge1$ be the number of spins.
 With $\rho=\nu(R_{1,1})$ and $q=\nu(R_{1,2})$, there is
@@ -701,7 +701,7 @@ The corresponding conditional second moments are integrable over the disorder.
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:st-overlaps, lem:sg-tal:st-moments}
+  \uses{thm:sg-tal:st-overlaps, lem:sg-tal:st-moments, lem:sg:measurable-tilt}
 \emph{Step 1 (four or more spins).} Use Theorem~\ref{thm:sg-tal:st-overlaps}
 at order one. Its size condition is $4\le n$.
 
@@ -716,7 +716,9 @@ Expand the square under the conditional law and then integrate over disorder.
 The diagonal raw second moment is exactly $c^2\nu(\|\sigma\|^4)$.
 For two replicas, $|\langle x,y\rangle|^2\le(\|x\|^4+\|y\|^4)/2$.
 Both marginals are the one-replica law. This bounds the off-diagonal
-raw second moment by the same quantity and proves integrability.
+raw second moment by the same quantity. The TauCeti argument in
+Lemma~\ref{lem:sg:measurable-tilt} supplies disorder measurability for the one- and
+two-replica averages, so these moment bounds prove integrability.
 For $n\le3$, the resulting $B^2$ bound is at most $3B^2/n$.
 \end{proof}
 
@@ -726,8 +728,9 @@ For $n\le3$, the resulting $B^2$ bound is at most $3B^2/n$.
 The Lean statement uses a bounded Lipschitz first derivative. A bounded second
 derivative in (3.7) gives the Lipschitz bound by the mean value theorem. The
 small-system proof uses measurable potentials and the growth and load bounds
-that give norm moments. The norm-moment argument for a tilted probability law
-applies in a real Hilbert space and uses no Gaussian disorder or dimension.
+that give norm moments. The shared norm-moment argument applies to a real inner
+product space and arbitrary disorder law, with any base measure whose tilts
+are probability measures.
 \end{remark}
 
 \section{Tools for the replica-symmetric equations (Talagrand Section~3.2)}\label{sec:sg-tal:st-rs-tools}
