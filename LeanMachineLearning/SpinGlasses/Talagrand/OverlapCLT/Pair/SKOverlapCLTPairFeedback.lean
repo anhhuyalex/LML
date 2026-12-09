@@ -34,7 +34,7 @@ theorem sk_cavity_fresh_pair_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
       (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
       β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
     let ep : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun j ε =>
       (if L j then (ε (.inl (a j)) : ℝ) - (ε (.inr (.inl j)) : ℝ)
@@ -157,7 +157,7 @@ theorem sk_cavity_fresh_pair_feedback (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
     (L S : J → Bool) (p : J) (hLp : L p = true) (hSp : S p = true)
     (a b : J → R) (hord : ∀ j, L j = true → S j = true → a j < b j) :
     ∃ C : ℝ, 0 < C ∧ ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
     let ep : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun j ε =>
       (if L j then (ε (.inl (a j)) : ℝ) - (ε (.inr (.inl j)) : ℝ)

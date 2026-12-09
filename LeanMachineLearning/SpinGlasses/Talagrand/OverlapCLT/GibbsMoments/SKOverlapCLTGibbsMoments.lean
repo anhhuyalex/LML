@@ -31,7 +31,7 @@ disorder measures. There is no temperature or fixed-point assumption. -/
 theorem sk_T_multiindex_memLp (N : ℕ) (β h : ℝ)
     {R : Type u} [Fintype R] (kP : R × R → ℕ) (kS : R → ℕ)
     (p : ℝ≥0∞) {μ : Measure (FinPairs (N + 1) → ℝ)} [IsFiniteMeasure μ] :
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
     let TP := fun (p : R × R) g (ρ : R → Fin (N + 1) → ℤˣ) =>
@@ -85,7 +85,7 @@ theorem sk_T_gibbs_moment_first_two_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
     ∃ C₁ : ℝ, 0 < C₁ ∧ ∃ C₂ : ℝ, 0 < C₂ ∧ ∀ (β h q : ℝ),
       (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
       β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
     let TP := fun (p : R × R) g (ρ : R → Fin (N + 1) → ℤˣ) =>
@@ -202,7 +202,7 @@ theorem sk_T_gibbs_moment_variance_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
       (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
       β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
     let TP := fun (p : R × R) g (ρ : R → Fin (N + 1) → ℤˣ) =>

@@ -32,9 +32,9 @@ theorem sk_cavity_decoupled_single_monomial (N : ℕ) (β q h : ℝ)
     {R : Type*} [Fintype R] [DecidableEq R] {x₁ x₂ y a b : R} (hab : a ≠ b)
     (hx₁y : x₁ ≠ y) (hx₂y : x₂ ≠ y) (hya : y ≠ a) (hyb : y ≠ b)
     (G : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           G (fun r i => σ r i.castSucc) *
@@ -121,9 +121,9 @@ theorem sk_cavity_decoupled_single_lincomb (N : ℕ) (β q h : ℝ)
     {I : Type*} [Fintype I] (c : I → ℝ) (a b : I → R) (hab : ∀ i, a i ≠ b i)
     (hx₁y : x₁ ≠ y) (hx₂y : x₂ ≠ y) (hya : ∀ i, y ≠ a i) (hyb : ∀ i, y ≠ b i)
     (G : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           G (fun r i => σ r i.castSucc) *
@@ -217,9 +217,9 @@ theorem sk_cavity_decoupled_fresh_single (N : ℕ) (β q h : ℝ)
     (x a b : R) (p u : J) (hpu : p ≠ u) (L S : Bool)
     (hab : L = true → S = true → a ≠ b)
     (G : ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     let e0 : (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun ε =>
       ((ε (.inl x) : ℝ) - (ε (.inr (.inl p)) : ℝ)) * (ε (.inr (.inr p)) : ℝ)
     let eu : (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun ε =>

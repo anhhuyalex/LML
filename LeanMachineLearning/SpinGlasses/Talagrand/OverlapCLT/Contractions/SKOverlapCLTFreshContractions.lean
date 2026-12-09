@@ -71,9 +71,9 @@ theorem sk_cavity_decoupled_fresh_factor (N : ℕ) (β q h : ℝ)
     (x y a b : R) (hxy : x ≠ y) (p u : J) (hpu : p ≠ u) (L S : Bool)
     (hab : L = true → S = true → a ≠ b)
     (G : ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     let e0 : (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun ε =>
       ((ε (.inl x) : ℝ) - (ε (.inr (.inl p)) : ℝ)) *
         ((ε (.inl y) : ℝ) - (ε (.inr (.inr p)) : ℝ))

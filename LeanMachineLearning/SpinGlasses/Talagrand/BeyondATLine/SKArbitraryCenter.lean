@@ -36,7 +36,7 @@ of the `(N+1)`-spin system,
 `|ν₂(R₁₂) - Φ(x)| ≤ 8 β² e^{64 β²} ν₂(|R₁₂ - x|) `, `Φ(x) = 𝔼 tanh²(β √x z + h)`. -/
 theorem sk_overlap_mean_sub_fixedPointMap_le (N : ℕ) (β h x : ℝ) (hx : x ∈ Icc (0 : ℝ) 1)
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2) :
+    (hν₂ : skReplicaAverage% N β h ν₂ 2) :
     |ν₂ (fun σ => (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ))) -
         ∫ z : ℝ, Real.tanh (β * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1)| ≤
@@ -70,7 +70,7 @@ theorem sk_overlap_mean_sub_fixedPointMap_le (N : ℕ) (β h x : ℝ) (hx : x �
 /-- **Jensen:** `|ν₂(R₁₂) - x| ≤ ν₂(|R₁₂ - x|)`. -/
 theorem sk_abs_mean_overlap_sub_le (N : ℕ) (β h x : ℝ)
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2) :
+    (hν₂ : skReplicaAverage% N β h ν₂ 2) :
     |ν₂ (fun σ => (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ))) - x| ≤
       ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ

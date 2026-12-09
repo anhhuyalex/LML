@@ -50,7 +50,7 @@ theorem sk_dev_moment_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (r : ℕ) :
 `a_i = (σ¹_i - σ²_i)(σ³_i - σ⁴_i)` and `rect = (N+1)⁻¹ ∑_i a_i`, we have
 `ν(rect²) = ν(a_N rect)`. -/
 theorem sk_rect_sq_eq_last_site (N : ℕ) (β h : ℝ) :
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let rect : (Fin 4 → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
       (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))
@@ -142,7 +142,7 @@ theorem rect_pow_four_le (u₁ u₂ u₃ u₄ : ℝ) :
 are replicas pairs with the same average. -/
 theorem sk_rect_moment_le (N : ℕ) (β h q : ℝ) (m : ℕ) (C : ℝ)
     (hC : ∀ u₁ u₂ u₃ u₄ : ℝ, (u₁ - u₂ - u₃ + u₄) ^ m ≤ C * (u₁ ^ m + u₂ ^ m + u₃ ^ m + u₄ ^ m)) :
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let rect : (Fin 4 → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
       (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))
@@ -205,9 +205,9 @@ spins. -/
 theorem sk_cavity_decoupled_rect_zero (N : ℕ) (β q h : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (F : (Fin 4 → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) *
@@ -263,9 +263,9 @@ theorem sk_cavity_decoupled_rect_zero (N : ℕ) (β q h : ℝ)
 `ν₀(((ε₁ - ε₂)(ε₃ - ε₄))²) = 4 (1 - 2 q + q̂)` (Eq. (1.242)). -/
 theorem sk_cavity_decoupled_rect_sq (N : ℕ) (β q h : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1) = q) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin 4 → Fin (N + 1) → ℤˣ,
           ((((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *
@@ -423,7 +423,7 @@ one has `ν(rect²) = ν(a rect)`, `ν(a rect) = ν(f*) + ν(a²)/M` and
 `ν((rect⁻)²) = ν(rect²) (1 - 2/M) + ν(a²)/M²`; moreover `0 ≤ ν(a²) ≤ 16`. -/
 theorem sk_rect_nu_structure (N : ℕ) (β h : ℝ)
     (ν : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν 4) :
+    (hν : skReplicaAverage% N β h ν 4) :
     let aL : (Fin 4 → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
       (((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *
         (((σ 2 (Fin.last N) : ℤˣ) : ℝ) - ((σ 3 (Fin.last N) : ℤˣ) : ℝ))
@@ -485,7 +485,7 @@ theorem sk_rect_nu_structure (N : ℕ) (β h : ℝ)
 `ν(f*²) ≤ (512 K₁ + 512)/M` and `ν((rect⁻)⁴) ≤ (2048 K₂ + 2048)/M²`. -/
 theorem sk_rect_nu_bounds (N : ℕ) (β h q K₁ K₂ : ℝ) (hK₁ : 0 ≤ K₁)
     (ν : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν 4)
+    (hν : skReplicaAverage% N β h ν 4)
     (hD2 : (∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2
@@ -616,7 +616,7 @@ theorem sk_rect_nu_bounds (N : ℕ) (β h q K₁ K₂ : ℝ) (hK₁ : 0 ≤ K₁
 theorem sk_rect_nu_decoupled (N : ℕ) (β h q : ℝ)
     (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (ν : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν 4)
+    (hν : skReplicaAverage% N β h ν 4)
     :
     let aL : (Fin 4 → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
       (((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *
@@ -631,7 +631,7 @@ theorem sk_rect_nu_decoupled (N : ℕ) (β h q : ℝ)
           (((σ 2 (Fin.last N) : ℤˣ) : ℝ) - ((σ 3 (Fin.last N) : ℤˣ) : ℝ)))
     let c₂ : ℝ := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1)) -
       2 * q + 1
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     ∃ ν₀ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ,
       |ν fstar - β ^ 2 * c₂ * ν₀ (fun σ => rectm σ ^ 2)| ≤
         2304 * β ^ 4 * Real.exp (256 * β ^ 2) *
@@ -663,7 +663,7 @@ theorem sk_rect_nu_decoupled (N : ℕ) (β h q : ℝ)
   have hc₂z : (∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)) -
       2 * q + 1 = c₂ := by
     rw [integral_tanh_pow_mul_z_sqrt_eq]
-  let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
+  let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
   let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ :=
     fun s g' ω a =>
       Real.cos s * ((Real.sqrt (N + 1))⁻¹ * β *
@@ -813,7 +813,7 @@ Eq. (1.215) for `rect⁻²`, the size of `ν(rect²)`, and Eq. (1.215) for `a_N�
 theorem sk_rect_second_moment_aux (N : ℕ) (β q h K₁ K₂ : ℝ) (hβ : 4 * β ^ 2 < 1)
     (hK₁ : 0 ≤ K₁)
     (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) :
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let c₂ : ℝ := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1)) -
       2 * q + 1
     (∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,

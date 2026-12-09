@@ -32,9 +32,9 @@ namespace SpinGlasses
 /-- **Lemma 1.6.2 for an arbitrary finite set of replicas.** -/
 theorem sk_cavity_decoupled_endpoint_replicas (N : ℕ) (β q h : ℝ) {R : Type*} [Fintype R]
     (I : Finset R) (F : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) * ∏ r ∈ I, ((σ r (Fin.last N) : ℤˣ) : ℝ)
@@ -87,9 +87,9 @@ coincidences among `x, y, a, b`, times the average of the old-spin observable. -
 theorem sk_cavity_decoupled_endpoint_quartic (N : ℕ) (β q h : ℝ) {R : Type*} [Fintype R]
     [DecidableEq R] {x y a b : R} (hxy : x ≠ y) (hab : a ≠ b)
     (F : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) *
@@ -211,9 +211,9 @@ theorem sk_cavity_decoupled_endpoint_pair_cov (N : ℕ) (β q h : ℝ)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     {R : Type*} [Fintype R] [DecidableEq R] {x y a b : R} (hxy : x ≠ y) (hab : a ≠ b)
     (F : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) *
@@ -327,9 +327,9 @@ theorem sk_cavity_decoupled_pair_zero (N : ℕ) (β q h : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1) = q)
     {R : Type*} [Fintype R] {x y : R} (hxy : x ≠ y)
     (F : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skCavityBase%
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% B
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : R → Fin (N + 1) → ℤˣ,
           F (fun r i => σ r i.castSucc) *

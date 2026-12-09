@@ -200,7 +200,7 @@ theorem sk_gibbsWeight_siteSymmetric (β h : ℝ) (E : (FinPairs N → ℝ) → 
 permutation does not change the disorder average of an observable of the replicas. -/
 theorem sk_replica_site_perm (N : ℕ) (β h : ℝ) {R : Type*} [Fintype R]
     (pm : Equiv.Perm (Fin (N + 1))) (Θ : (R → Fin (N + 1) → ℤˣ) → ℝ) :
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     ∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, Θ (fun r i => σ r (pm i))
         ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) =

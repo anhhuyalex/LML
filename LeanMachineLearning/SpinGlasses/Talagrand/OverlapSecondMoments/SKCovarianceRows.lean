@@ -34,7 +34,7 @@ section SiteSymmetry
 
 variable (N n : ℕ) (β h q : ℝ)
   (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-  (hν : skReplicaAverage% ν n)
+  (hν : skReplicaAverage% N β h ν n)
 
 include hν in
 /-- **Symmetry between sites (Talagrand, Eq. (1.309)), for an arbitrary one-site observable.**
@@ -100,7 +100,7 @@ theorem sk_pair_taylor (N n : ℕ) (β q h : ℝ)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     {x y : Fin n} (hxy : x ≠ y) (F : (Fin n → Fin N → ℤˣ) → ℝ)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n) (Dfour : ℝ)
+    (hν : skReplicaAverage% N β h ν n) (Dfour : ℝ)
     (hDfour : Dfour = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 4
@@ -146,7 +146,7 @@ section Structure
 
 variable (N n : ℕ) (β h q : ℝ)
   (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-  (hν : skReplicaAverage% ν n)
+  (hν : skReplicaAverage% N β h ν n)
 
 include hν in
 /-- **Structure of one row of the covariance system** (Talagrand's Eq. (1.217)-(1.218) in the
@@ -197,7 +197,7 @@ theorem sk_old_spin_compare (N m : ℕ) (β q h : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (G : (Fin m → Fin N → ℤˣ) → ℝ)
     (ν : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν m) (Dtwo : ℝ)
+    (hν : skReplicaAverage% N β h ν m) (Dtwo : ℝ)
     (hDtwo : Dtwo = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2
@@ -236,7 +236,7 @@ theorem sk_row_last_site (N n : ℕ) (β q h : ℝ)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     {x y a b : Fin n} (hxy : x ≠ y) (hab : a ≠ b)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n) (Dabs : ℝ)
+    (hν : skReplicaAverage% N β h ν n) (Dabs : ℝ)
     (hDabs : Dabs = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
       |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|
@@ -310,9 +310,9 @@ theorem abs_inv_mul_sign_le (M : ℝ) (hM : 0 < M) (u v : ℤˣ) :
 `2 ν(|R_{1,2} - q|)/M + 1/M²`. -/
 theorem sk_row_conv (m : ℕ)
     (ν : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν m)
+    (hν : skReplicaAverage% N β h ν m)
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2)
     {p₁ p₂ r₁ r₂ : Fin m} (hp : p₁ ≠ p₂) (hr : r₁ ≠ r₂) :
     |ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ p₁ i.castSucc : ℝ)) ⬝ᵥ
             fun i : Fin N => (σ p₂ i.castSucc : ℝ)) - q) *
@@ -421,11 +421,11 @@ theorem sk_row_equation_of_bounds (N n : ℕ) (β q h : ℝ)
     {x y a b : Fin n} (hxy : x ≠ y) (hab : a ≠ b)
     (e : Option (Option (Fin n)) ≃ Fin (n + 2))
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
+    (hν : skReplicaAverage% N β h ν n)
     (νm : ((Fin (n + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hνm : skReplicaAverage% νm (n + 2))
+    (hνm : skReplicaAverage% N β h νm (n + 2))
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2)
     (ET EH Dabs : ℝ)
     (hT : |ν (fun σ => (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
           fun i : Fin N => (σ b i.castSucc : ℝ)) - q) *
@@ -620,11 +620,11 @@ theorem sk_row_equation (N n : ℕ) (β q h : ℝ)
     {x y a b : Fin n} (hxy : x ≠ y) (hab : a ≠ b)
     (e : Option (Option (Fin n)) ≃ Fin (n + 2))
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
+    (hν : skReplicaAverage% N β h ν n)
     (νm : ((Fin (n + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hνm : skReplicaAverage% νm (n + 2))
+    (hνm : skReplicaAverage% N β h νm (n + 2))
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2)
     (Vf Gb Dtwo Dfour Dabs : ℝ)
     (hVf : ν (fun σ => (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
           fun i : Fin N => (σ b i.castSucc : ℝ)) - q) *
@@ -736,9 +736,9 @@ variable (N : ℕ) (β h q : ℝ)
 /-- **Classes of products of two overlaps (one shared replica).** -/
 theorem sk_nu_class_one {m : ℕ}
     (ν₃ : ((Fin 3 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₃ : skReplicaAverage% ν₃ 3)
+    (hν₃ : skReplicaAverage% N β h ν₃ 3)
     (νm : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hνm : skReplicaAverage% νm m)
+    (hνm : skReplicaAverage% N β h νm m)
     {s t t' : Fin m} (hst : s ≠ t) (hst' : s ≠ t') (htt' : t ≠ t') :
     νm (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ s i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ t i : ℝ)) - q) *
@@ -761,9 +761,9 @@ theorem sk_nu_class_one {m : ℕ}
 /-- **Classes of products of two overlaps (four distinct replicas).** -/
 theorem sk_nu_class_zero {m : ℕ}
     (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₄ : skReplicaAverage% ν₄ 4)
+    (hν₄ : skReplicaAverage% N β h ν₄ 4)
     (νm : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hνm : skReplicaAverage% νm m)
+    (hνm : skReplicaAverage% N β h νm m)
     {x y x' y' : Fin m} (hxy : x ≠ y) (hxx' : x ≠ x') (hxy' : x ≠ y') (hyx' : y ≠ x')
     (hyy' : y ≠ y') (hx'y' : x' ≠ y') :
     νm (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ x i : ℝ)) ⬝ᵥ
@@ -793,13 +793,13 @@ exactly one replica and `W` if they are disjoint, where `U, V, W` are the averag
 `(R₀₁ - q)²`, `(R₀₁ - q)(R₀₂ - q)`, `(R₀₁ - q)(R₂₃ - q)`. -/
 theorem sk_nu_overlap_class {m : ℕ} {R : Type*} [DecidableEq R]
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2)
     (ν₃ : ((Fin 3 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₃ : skReplicaAverage% ν₃ 3)
+    (hν₃ : skReplicaAverage% N β h ν₃ 3)
     (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₄ : skReplicaAverage% ν₄ 4)
+    (hν₄ : skReplicaAverage% N β h ν₄ 4)
     (νm : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hνm : skReplicaAverage% νm m)
+    (hνm : skReplicaAverage% N β h νm m)
     (e : R → Fin m) (he : Function.Injective e) {p₁ p₂ r₁ r₂ : R} (hp : p₁ ≠ p₂) (hr : r₁ ≠ r₂) :
     νm (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ (e p₁) i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ (e p₂) i : ℝ)) - q) *
@@ -901,9 +901,9 @@ variable (N : ℕ) (β h q : ℝ)
 `ν(f²) ≤ 8 ν((R_{1,2} - q)²) + 8/M²`. -/
 theorem sk_row_Vf_bound (n : ℕ)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
+    (hν : skReplicaAverage% N β h ν n)
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) {x y a b : Fin n} (hab : a ≠ b) :
     ν (fun σ => (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
           fun i : Fin N => (σ b i.castSucc : ℝ)) - q) *
@@ -951,9 +951,9 @@ theorem sk_row_Vf_bound (n : ℕ)
 `ν(((R⁻_P - q)(R⁻_Q - q))²) ≤ 8 ν((R_{1,2} - q)⁴) + 8/M⁴`. -/
 theorem sk_row_Gb_bound (m : ℕ)
     (ν : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν m)
+    (hν : skReplicaAverage% N β h ν m)
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2)
     {p₁ p₂ r₁ r₂ : Fin m} (hp : p₁ ≠ p₂) (hr : r₁ ≠ r₂) :
     ν (fun σ => (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ p₁ i.castSucc : ℝ)) ⬝ᵥ
           fun i : Fin N => (σ p₂ i.castSucc : ℝ)) - q) *
@@ -1213,11 +1213,11 @@ theorem sk_cov_row_bound (N : ℕ) (β q h : ℝ)
     (hqhat01 : qhat ∈ Set.Icc (0 : ℝ) 1) (K₁ K₂ : ℝ) (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂)
     (e : Option (Option (Fin 4)) ≃ Fin (4 + 2))
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2)
     (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₄ : skReplicaAverage% ν₄ 4)
+    (hν₄ : skReplicaAverage% N β h ν₄ 4)
     (ν₆ : ((Fin (4 + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₆ : skReplicaAverage% ν₆ (4 + 2))
+    (hν₆ : skReplicaAverage% N β h ν₆ (4 + 2))
     (hD2 : ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) ≤ K₁ / ((N : ℝ) + 1))
     (hD4 : ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
@@ -1318,13 +1318,13 @@ remainder `R` with `|R_i| ≤ E` such that `(U, V, W) = S + A (U, V, W) + R`, wh
 theorem sk_cov_system_of_row (N : ℕ) (β q h qhat : ℝ)
     (e : Option (Option (Fin 4)) ≃ Fin (4 + 2))
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2)
     (ν₃ : ((Fin 3 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₃ : skReplicaAverage% ν₃ 3)
+    (hν₃ : skReplicaAverage% N β h ν₃ 3)
     (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₄ : skReplicaAverage% ν₄ 4)
+    (hν₄ : skReplicaAverage% N β h ν₄ 4)
     (ν₆ : ((Fin (4 + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₆ : skReplicaAverage% ν₆ (4 + 2))
+    (hν₆ : skReplicaAverage% N β h ν₆ (4 + 2))
     (E : ℝ)
     (hrow : ∀ {a c : Fin 4}, a ≠ c →
     |ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
@@ -1535,13 +1535,13 @@ theorem sk_cov_system (N : ℕ) (β q h : ℝ)
     (hqhat01 : qhat ∈ Set.Icc (0 : ℝ) 1) (K₁ K₂ : ℝ) (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂)
     (e : Option (Option (Fin 4)) ≃ Fin (4 + 2))
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2)
     (ν₃ : ((Fin 3 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₃ : skReplicaAverage% ν₃ 3)
+    (hν₃ : skReplicaAverage% N β h ν₃ 3)
     (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₄ : skReplicaAverage% ν₄ 4)
+    (hν₄ : skReplicaAverage% N β h ν₄ 4)
     (ν₆ : ((Fin (4 + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₆ : skReplicaAverage% ν₆ (4 + 2))
+    (hν₆ : skReplicaAverage% N β h ν₆ (4 + 2))
     (hD2 : ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) ≤ K₁ / ((N : ℝ) + 1))
     (hD4 : ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ

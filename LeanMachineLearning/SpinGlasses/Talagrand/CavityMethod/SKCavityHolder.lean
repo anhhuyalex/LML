@@ -55,7 +55,7 @@ theorem sk_replica_holder (N : ℕ) {R : Type*} [Fintype R]
 theorem sk_nested_holder_pair (N n : ℕ) (β h : ℝ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
     {p r : ℝ} (hpr : p.HolderConjugate r) (q : ℝ)
     {a b : Option (Option (Fin n))} (hab : a ≠ b) :
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     ∫ g, ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
         |f (fun s => τ (some (some s)))| *
           |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (τ a i : ℝ)) ⬝ᵥ
@@ -123,7 +123,7 @@ the average of `|f| |R_{ab} - q| |R_{cd} - q|` is at most
 theorem sk_replica_holder_dev_dev (N n : ℕ) (β h q : ℝ) {R : Type*} [Fintype R] {ρ : Fin n → R}
     (hρ : Function.Injective ρ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {p r : ℝ}
     (hpr : p.HolderConjugate r) {a b c d : R} (hab : a ≠ b) (hcd : c ≠ d) :
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x y =>
       |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (y i : ℝ)) - q|
@@ -217,7 +217,7 @@ Eq. (1.152), with weights `1`, `n` and `n (n + 1) / 2`, is bounded by `2 n²` ti
 bound of a single pair. -/
 theorem sk_nested_holder_sum (N n : ℕ) (β h : ℝ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
     {p r : ℝ} (hpr : p.HolderConjugate r) (q : ℝ) :
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x y =>
       |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (y i : ℝ)) - q|

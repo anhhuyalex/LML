@@ -73,7 +73,7 @@ one correction `e_u / (N+1)`, and the explicit sum over the subsets `t` with at 
 corrections. -/
 theorem sk_overlap_step_identity (N n : ℕ) (β h : ℝ)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
+    (hν : skReplicaAverage% N β h ν n)
     {κ : Type*} [Fintype κ] [DecidableEq κ] (ξ : (Fin n → ℤˣ) → ℝ)
     (Uf Um e : κ → (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
     (hsplit : ∀ j σ, Uf j σ = Um j σ + (N + 1 : ℝ)⁻¹ * e j σ)

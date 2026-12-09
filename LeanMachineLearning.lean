@@ -156,6 +156,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AllMoments
@@ -1094,6 +1095,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDe
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivativeBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldObservable
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath

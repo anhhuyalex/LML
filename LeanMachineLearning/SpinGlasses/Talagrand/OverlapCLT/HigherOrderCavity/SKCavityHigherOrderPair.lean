@@ -36,7 +36,7 @@ theorem sk_cavity_pair_prod_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
     let F : (Fin n → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j : Fin k,
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ (a j) i : ℝ)) ⬝ᵥ
         fun i : Fin N => (ρ (b j) i : ℝ)) - q)
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
       ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
@@ -170,7 +170,7 @@ theorem sk_cavity_pair_prod_expansion (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
     let F : (Fin n → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j : Fin k,
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ (a j) i : ℝ)) ⬝ᵥ
         fun i : Fin N => (ρ (b j) i : ℝ)) - q)
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
       ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)

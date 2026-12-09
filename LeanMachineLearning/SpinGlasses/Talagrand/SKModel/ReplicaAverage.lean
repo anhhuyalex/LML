@@ -13,7 +13,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 # The calculus of SK replica averages
 
 For the SK model with `N + 1` spins, the `n`-replica average `ν Φ = 𝔼_g ⟨Φ⟩_g^{⊗n}` (the
-hypothesis `skReplicaAverage% ν n`) is a positive, normalized linear functional of the
+hypothesis `skReplicaAverage% N β h ν n`) is a positive, normalized linear functional of the
 observable `Φ`.  This file collects these elementary properties, which Talagrand uses
 throughout Chapter 1 without comment.
 
@@ -113,7 +113,7 @@ theorem integral_integral_sk_replica_affine (N n : ℕ) (β h a b : ℝ)
 /-- Finite combinations commute with an `n`-replica SK average. -/
 theorem sk_replica_avg_finset_sum (N n : ℕ) (β h : ℝ)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
+    (hν : skReplicaAverage% N β h ν n)
     {ι : Type*} (s : Finset ι) (c : ι → ℝ) (Φ : ι → (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
     ν (fun σ => ∑ j ∈ s, c j * Φ j σ) = ∑ j ∈ s, c j * ν (Φ j) := by
   simp only [hν]
@@ -123,7 +123,7 @@ theorem sk_replica_avg_finset_sum (N n : ℕ) (β h : ℝ)
 /-- An `n`-replica SK average is additive. -/
 theorem sk_replica_avg_add (N n : ℕ) (β h : ℝ)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
+    (hν : skReplicaAverage% N β h ν n)
     (Φ Ψ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
     ν (fun σ => Φ σ + Ψ σ) = ν Φ + ν Ψ := by
   simpa only [Fin.sum_univ_two, one_mul, Matrix.cons_val_zero, Matrix.cons_val_one] using
@@ -132,7 +132,7 @@ theorem sk_replica_avg_add (N n : ℕ) (β h : ℝ)
 /-- An `n`-replica SK average is homogeneous. -/
 theorem sk_replica_avg_smul (N n : ℕ) (β h : ℝ)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
+    (hν : skReplicaAverage% N β h ν n)
     (c : ℝ) (Φ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
     ν (fun σ => c * Φ σ) = c * ν Φ := by
   simp only [hν, integral_const_mul]
@@ -140,7 +140,7 @@ theorem sk_replica_avg_smul (N n : ℕ) (β h : ℝ)
 /-- An `n`-replica SK average is monotone. -/
 theorem sk_replica_avg_mono (N n : ℕ) (β h : ℝ)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
+    (hν : skReplicaAverage% N β h ν n)
     (Φ Ψ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) (hΦΨ : ∀ σ, Φ σ ≤ Ψ σ) :
     ν Φ ≤ ν Ψ := by
   rw [hν, hν]
@@ -149,7 +149,7 @@ theorem sk_replica_avg_mono (N n : ℕ) (β h : ℝ)
 /-- An `n`-replica SK average is normalized. -/
 theorem sk_replica_avg_const (N n : ℕ) (β h : ℝ)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
+    (hν : skReplicaAverage% N β h ν n)
     (c : ℝ) : ν (fun _ => c) = c := by
   simp [hν]
 
@@ -157,7 +157,7 @@ theorem sk_replica_avg_const (N n : ℕ) (β h : ℝ)
 `ν Φ = 𝔼 ⟨Φ⟩`, is additive, homogeneous, monotone and normalized. -/
 theorem sk_replica_avg_calculus (N n : ℕ) (β h : ℝ)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n) :
+    (hν : skReplicaAverage% N β h ν n) :
     (∀ Φ Ψ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ, ν (fun σ => Φ σ + Ψ σ) = ν Φ + ν Ψ) ∧
     (∀ (c : ℝ) (Φ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ), ν (fun σ => c * Φ σ) = c * ν Φ) ∧
     (∀ Φ Ψ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ, (∀ σ, Φ σ ≤ Ψ σ) → ν Φ ≤ ν Ψ) ∧
@@ -170,7 +170,7 @@ theorem sk_replica_avg_calculus (N n : ℕ) (β h : ℝ)
 /-- **Cauchy-Schwarz for an `n`-replica SK average:** `ν(f)² ≤ ν(f²)`. -/
 theorem sk_nu_sq_le (N n : ℕ) (β h : ℝ)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν n)
+    (hν : skReplicaAverage% N β h ν n)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) : ν f ^ 2 ≤ ν (fun σ => f σ ^ 2) := by
   obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N n β h ν hν
   exact LinearMap.sq_apply_le_apply_sq
@@ -183,9 +183,9 @@ variable (N : ℕ) (β h : ℝ)
 /-- **Marginal of an `m`-replica SK average along an injection of the replicas.** -/
 theorem sk_nu_marginal_inj {k m : ℕ}
     (νk : ((Fin k → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hνk : skReplicaAverage% νk k)
+    (hνk : skReplicaAverage% N β h νk k)
     (νm : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hνm : skReplicaAverage% νm m)
+    (hνm : skReplicaAverage% N β h νm m)
     {ρ : Fin k → Fin m} (hρ : Function.Injective ρ)
     (Φ : (Fin k → Fin (N + 1) → ℤˣ) → ℝ) :
     νm (fun σ => Φ (fun r => σ (ρ r))) = νk Φ := by
@@ -197,9 +197,9 @@ theorem sk_nu_marginal_inj {k m : ℕ}
 `x ≠ y` has the same average as under two replicas. -/
 theorem sk_nu_pair_marginal (m : ℕ)
     (ν : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν m)
+    (hν : skReplicaAverage% N β h ν m)
     (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν₂ : skReplicaAverage% ν₂ 2)
+    (hν₂ : skReplicaAverage% N β h ν₂ 2)
     {x y : Fin m} (hxy : x ≠ y) (H : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) :
     ν (fun σ => H (σ x) (σ y)) = ν₂ (fun σ => H (σ 0) (σ 1)) := by
   have hρ : Function.Injective (![x, y] : Fin 2 → Fin m) := Matrix.injective_pair_iff_ne.2 hxy
@@ -209,7 +209,7 @@ theorem sk_nu_pair_marginal (m : ℕ)
 /-- `|ν(Z)| ≤ ν(|Z|)` for an `m`-replica SK average. -/
 theorem sk_nu_abs_le (m : ℕ)
     (ν : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% ν m)
+    (hν : skReplicaAverage% N β h ν m)
     (Z : (Fin m → Fin (N + 1) → ℤˣ) → ℝ) : |ν Z| ≤ ν (fun σ => |Z σ|) := by
   obtain ⟨-, hsmul, hmono, -⟩ := sk_replica_avg_calculus N m β h ν hν
   rw [abs_le]

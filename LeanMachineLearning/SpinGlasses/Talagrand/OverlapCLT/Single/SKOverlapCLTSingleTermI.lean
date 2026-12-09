@@ -38,7 +38,7 @@ theorem sk_cavity_fresh_single_product_compare (β₀ : ℝ) (hβ₀ : 4 * β₀
       β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (x z w : R) (p u : J), p ≠ u → ∀ (L S : Bool),
       (L = true → S = true → z ≠ w) →
       ∀ (A B : ∀ j, ι j → R ⊕ (J ⊕ J)), (∀ j ∈ s, ∀ i, A j i ≠ B j i) →
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let G : ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := fun ρ =>
       ∏ j ∈ s, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
         ((fun v : Fin N => (ρ (A j i) v : ℝ)) ⬝ᵥ
@@ -107,7 +107,7 @@ theorem sk_cavity_fresh_single_term_sum_compare (β₀ : ℝ) (hβ₀ : 4 * β�
       (∀ i, L i = true → S i = true → z i ≠ w i) →
       ∀ (A B : ∀ j, ι j → R ⊕ (J ⊕ J)),
       (∀ i j, j ∈ s i → ∀ a, A j a ≠ B j a) →
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let G : U → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := fun i ρ =>
       ∏ j ∈ s i, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
         ((fun v : Fin N => (ρ (A j i) v : ℝ)) ⬝ᵥ
@@ -163,7 +163,7 @@ theorem sk_cavity_single_term_I_multiplicity (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
       (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
       β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (a b : J → R),
       (∀ j, L j = true → S j = true → a j ≠ b j) →
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := skEnergy%
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
     let G : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := fun u ρ =>
       ∏ j ∈ (Finset.univ.erase p).erase u, V j ρ
