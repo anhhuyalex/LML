@@ -1,0 +1,121 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors, LML Contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
+
+/-!
+# Lévy–Prokhorov distance of pushforwards and first countability of finite measures
+
+Adapted from TauCeti's `TauCeti/MeasureTheory/Measure/LevyProkhorovMetric.lean`:
+
+* `MeasureTheory.measure_le_of_levyProkhorovEDist_map_lt`: if `d_LP (T_# μ, S_# ν) < δ`, then
+  `μ A ≤ ν {y | ∃ x ∈ A, edist (T x) (S y) < δ} + δ` for every set `A`.
+* `MeasureTheory.Measure.levyProkhorovEDist_map_le_of_edist_le`: if two a.e.-measurable maps are
+  almost everywhere at distance at most `δ`, then the Lévy–Prokhorov distance between their
+  pushforwards is at most `δ`.
+* `MeasureTheory.FiniteMeasure.instFirstCountableTopology`: on a separable pseudo-metrizable
+  space with measurable open sets, weak convergence of finite measures is first countable.
+-/
+
+@[expose] public section
+
+open MeasureTheory Set Metric Filter Topology
+open scoped ENNReal NNReal
+
+namespace MeasureTheory
+
+section MapBound
+
+variable {X Y Z : Type*} [MeasurableSpace X] [MeasurableSpace Y] [PseudoEMetricSpace Z]
+  [MeasurableSpace Z] [OpensMeasurableSpace Z] {μ : Measure X} {ν : Measure Y} {δ : ℝ≥0∞}
+
+/-- A Lévy–Prokhorov bound between images of `μ` and `ν` in a common space `Z` moves every set
+`A ⊆ X` into the points of `Y` whose image is close to the image of `A`. Adapted from TauCeti's
+`TauCeti.measure_le_of_levyProkhorovEDist_map_lt`. -/
+theorem measure_le_of_levyProkhorovEDist_map_lt {T : X → Z} {S : Y → Z}
+    (hT : AEMeasurable T μ) (hS : AEMeasurable S ν)
+    (h : levyProkhorovEDist (μ.map T) (ν.map S) < δ) (A : Set X) :
+    μ A ≤ ν {y | ∃ x ∈ A, edist (T x) (S y) < δ} + δ := by
+  rcases eq_or_ne δ ∞ with rfl | hδ
+  · exact le_top.trans_eq (add_top _).symm
+  calc μ A ≤ μ.map T (closure (T '' A)) :=
+        (Measure.le_map_apply_image hT A).trans (measure_mono subset_closure)
+    _ ≤ ν.map S (thickening δ.toReal (closure (T '' A))) + δ :=
+        left_measure_le_of_levyProkhorovEDist_lt h isClosed_closure.measurableSet
+    _ = ν (S ⁻¹' thickening δ.toReal (T '' A)) + δ := by
+        rw [thickening_closure, Measure.map_apply_of_aemeasurable hS
+          isOpen_thickening.measurableSet]
+    _ ≤ ν {y | ∃ x ∈ A, edist (T x) (S y) < δ} + δ := by
+        refine add_le_add_left (measure_mono fun y hy => ?_) _
+        rw [mem_preimage, mem_thickening_iff_exists_edist_lt] at hy
+        obtain ⟨_, ⟨x, hx, rfl⟩, hxy⟩ := hy
+        rw [edist_comm, ENNReal.ofReal_toReal hδ] at hxy
+        exact ⟨x, hx, hxy⟩
+
+end MapBound
+
+namespace Measure
+
+/-- If two almost-everywhere measurable maps into a common extended pseudometric space are
+almost everywhere at distance at most `δ`, then their pushforwards are at most `δ` apart in the
+Lévy–Prokhorov extended distance. Adapted from TauCeti's
+`MeasureTheory.Measure.levyProkhorovEDist_map_le_of_edist_le`. -/
+theorem levyProkhorovEDist_map_le_of_edist_le
+    {X Z : Type*} [MeasurableSpace X] [PseudoEMetricSpace Z] [MeasurableSpace Z]
+    (ρ : Measure X) {F G : X → Z} (hF : AEMeasurable F ρ) (hG : AEMeasurable G ρ)
+    {δ : ℝ≥0∞} (hδ : ∀ᵐ x ∂ρ, edist (F x) (G x) ≤ δ) :
+    levyProkhorovEDist (ρ.map F) (ρ.map G) ≤ δ := by
+  have key {F G : X → Z} (hF : AEMeasurable F ρ) (hG : AEMeasurable G ρ)
+      (hδ : ∀ᵐ x ∂ρ, edist (F x) (G x) ≤ δ) {ε : ℝ≥0∞} (hδε : δ < ε) (hε : ε < ∞)
+      {B : Set Z} (hB : MeasurableSet B) :
+      ρ.map F B ≤ ρ.map G (thickening ε.toReal B) + ε := by
+    rw [Measure.map_apply_of_aemeasurable hF hB]
+    refine (measure_mono_ae ?_).trans ((Measure.le_map_apply hG _).trans le_self_add)
+    filter_upwards [hδ] with x hx hxB
+    refine (mem_thickening_iff_exists_edist_lt _ _).2 ⟨F x, hxB, ?_⟩
+    rw [edist_comm, ENNReal.ofReal_toReal hε.ne]
+    exact hx.trans_lt hδε
+  have hδ' : ∀ᵐ x ∂ρ, edist (G x) (F x) ≤ δ := by
+    filter_upwards [hδ] with x hx using edist_comm (F x) (G x) ▸ hx
+  exact levyProkhorovEDist_le_of_forall _ _ _ fun ε B hδε hε hB =>
+    ⟨key hF hG hδ hδε hε hB, key hG hF hδ' hδε hε hB⟩
+
+end Measure
+
+namespace FiniteMeasure
+
+variable {X : Type*} [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X]
+  [TopologicalSpace.PseudoMetrizableSpace X] [TopologicalSpace.SeparableSpace X]
+
+/-- On a separable pseudo-metrizable space with measurable open sets, the topology of weak
+convergence of finite measures is first countable. Adapted from TauCeti's
+`MeasureTheory.FiniteMeasure.instFirstCountableTopology`. -/
+instance instFirstCountableTopology : FirstCountableTopology (FiniteMeasure X) where
+  nhds_generated_countable μ := by
+    by_cases hzero : μ = 0
+    · subst hzero
+      have h : 𝓝 (0 : FiniteMeasure X) = Filter.comap mass (𝓝 0) := by
+        refine le_antisymm ?_ (tendsto_zero_of_tendsto_zero_mass (μs := id) tendsto_comap)
+        simpa only [zero_mass] using (continuous_mass.tendsto (0 : FiniteMeasure X)).le_comap
+      rw [h]
+      infer_instance
+    · have : NeZero (μ : Measure X) :=
+        ⟨fun h => hzero <| toMeasure_injective <| h.trans toMeasure_zero.symm⟩
+      have : Nonempty X := Measure.nonempty_of_neZero (μ : Measure X)
+      let p : FiniteMeasure X → ℝ≥0 × ProbabilityMeasure X := fun ν => (ν.mass, ν.normalize)
+      have h : 𝓝 μ = Filter.comap p (𝓝 (p μ)) := by
+        refine le_antisymm (Tendsto.le_comap <| continuous_mass.continuousAt.prodMk_nhds
+          (tendsto_normalize_of_tendsto tendsto_id hzero)) ?_
+        have hp : Tendsto p (Filter.comap p (𝓝 (p μ))) (𝓝 (p μ)) := tendsto_comap
+        exact tendsto_of_tendsto_normalize_testAgainstNN_of_tendsto_mass (μs := id) hp.snd_nhds
+          hp.fst_nhds
+      rw [h]
+      infer_instance
+
+end FiniteMeasure
+
+end MeasureTheory

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Calculus.MeanValue
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 
 /-!
 # The residual `tanh (β t + h) - t` and its positive root
@@ -137,29 +138,27 @@ theorem mul_one_sub_tanh_sq_sub_one_neg_of_root (hh : 0 ≤ h) (hm : 0 < m)
   exact lt_of_lt_of_le this hle
 
 /-- With `h = 0`, a positive root of `m = tanh (β m)` forces `β > 1` (no sign assumption on
-`β`: for `β ≤ 0`, `tanh (β m) ≤ 0 < m`). -/
+`β`): since `0 < m < 1`, `β m = artanh m > m`. Simplified using TauCeti's `Real.self_lt_artanh`. -/
 theorem one_lt_of_root_of_eq_zero (hm : 0 < m)
     (hroot : Real.tanh (β * m) = m) : 1 < β := by
-  rcases le_or_gt β 0 with hβ | hβ
-  · have : Real.tanh (β * m) ≤ 0 := by
-      rw [← Real.tanh_zero]
-      exact strictMono_tanh.monotone (by nlinarith)
-    linarith
-  rw [← add_zero (β * m)] at hroot
-  obtain ⟨c, hc, hcd⟩ := exists_hasDerivAt_eq_slope (fun t => Real.tanh (β * t + 0) - t)
-    (fun t => β * (1 - Real.tanh (β * t + 0) ^ 2) - 1) hm
-    (continuous_iff_continuousAt.2 fun t =>
-      (hasDerivAt_tanh_mul_add_sub_self β 0 t).continuousAt).continuousOn
-    fun t _ => hasDerivAt_tanh_mul_add_sub_self β 0 t
-  have h0 : β * (1 - Real.tanh (β * c + 0) ^ 2) - 1 = 0 := by
-    rw [hcd, hroot]; simp
-  have h2 : β * (1 - Real.tanh (β * c + 0) ^ 2) - 1 <
-      β * (1 - Real.tanh (β * 0 + 0) ^ 2) - 1 :=
-    strictAntiOn_deriv_tanh_mul_add_sub_self (h := 0) hβ le_rfl
-      (mem_Ici.2 le_rfl) (mem_Ici.2 hc.1.le) hc.1
-  rw [h0] at h2
-  simp only [mul_zero, add_zero, Real.tanh_zero] at h2
-  linarith
+  have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one (β * m)
+  have hinv : Real.artanh m = β * m :=
+    (congrArg Real.artanh hroot.symm).trans (Real.artanh_tanh _)
+  have hlt := Real.self_lt_artanh hm hm1
+  exact (mul_lt_mul_iff_right₀ hm).1 (by linarith [hlt, hinv])
+
+/-- With `h = 0`, the positive root of `m = tanh (β m)` is unique via strict monotonicity of
+`x ↦ artanh x / x` on `(0, 1)`. Adapted from TauCeti's Curie--Weiss mean-field argument. -/
+theorem eq_of_tanh_mul_eq_self_of_pos {m m' : ℝ} (hm : 0 < m)
+    (hroot : Real.tanh (β * m) = m) (hm' : 0 < m')
+    (hroot' : Real.tanh (β * m') = m') : m' = m := by
+  have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one (β * m)
+  have hm'1 : m' < 1 := hroot' ▸ Real.tanh_lt_one (β * m')
+  have hdiv : Real.artanh m / m = β := by
+    rw [div_eq_iff hm.ne', (congrArg Real.artanh hroot.symm).trans (Real.artanh_tanh _)]
+  have hdiv' : Real.artanh m' / m' = β := by
+    rw [div_eq_iff hm'.ne', (congrArg Real.artanh hroot'.symm).trans (Real.artanh_tanh _)]
+  exact Real.strictMonoOn_artanh_div.injOn ⟨hm', hm'1⟩ ⟨hm, hm1⟩ (hdiv'.trans hdiv.symm)
 
 /-- Existence of a positive root of `m = tanh (β m + h)` when `h > 0`, or `h = 0` and `β > 1`. -/
 theorem exists_pos_tanh_mul_add_eq_self (hcase : 0 < h ∨ (h = 0 ∧ 1 < β)) :

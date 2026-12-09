@@ -8,6 +8,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -74,5 +75,47 @@ theorem add_pow_three_div_three_le_artanh {x : ℝ} (hx : 0 ≤ x) (hx₁ : x < 
   have h := hm (left_mem_Icc.mpr hx) (right_mem_Icc.mpr hx) hx
   simpa only [f, artanh_zero, zero_pow (by decide : (3 : ℕ) ≠ 0), zero_div, add_zero,
     sub_zero, sub_nonneg] using h
+
+/-- The strict lower bound `x < artanh x` on `(0, 1)`, from `add_pow_three_div_three_le_artanh`.
+Adapted from TauCeti's `Real.self_lt_artanh`. -/
+theorem self_lt_artanh {x : ℝ} (hx : 0 < x) (hx₁ : x < 1) : x < artanh x := by
+  linarith [add_pow_three_div_three_le_artanh hx.le hx₁, pow_pos hx 3]
+
+/-- The derivative of `Real.artanh` on `(-1, 1)`, in `deriv` form. Adapted from TauCeti's
+`Real.deriv_artanh`. -/
+theorem deriv_artanh {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) :
+    deriv artanh x = (1 - x ^ 2)⁻¹ :=
+  (hasDerivAt_artanh hx).deriv
+
+/-- `Real.artanh` is continuous on `(-1, 1)`. Adapted from TauCeti's `Real.continuousOn_artanh`. -/
+theorem continuousOn_artanh : ContinuousOn artanh (Ioo (-1 : ℝ) 1) := fun _ hx =>
+  (hasDerivAt_artanh hx).continuousAt.continuousWithinAt
+
+/-- `Real.artanh` is strictly convex on `[0, 1)`: its derivative `(1 - x ^ 2)⁻¹` is strictly
+increasing there. Adapted from TauCeti's `Real.strictConvexOn_artanh`. -/
+theorem strictConvexOn_artanh : StrictConvexOn ℝ (Ico 0 1) artanh := by
+  refine StrictMonoOn.strictConvexOn_of_deriv (convex_Ico 0 1)
+    (continuousOn_artanh.mono fun x hx => ⟨by linarith [hx.1], hx.2⟩) ?_
+  rw [interior_Ico]
+  intro x hx y hy hxy
+  rw [deriv_artanh ⟨by linarith [hx.1], hx.2⟩, deriv_artanh ⟨by linarith [hy.1], hy.2⟩]
+  exact (inv_lt_inv₀ (by nlinarith [hx.1, hx.2]) (by nlinarith [hy.1, hy.2])).2
+    (by nlinarith [hx.1])
+
+/-- The slope `artanh x / x` is strictly increasing on `(0, 1)`. Adapted from TauCeti's
+`Real.strictMonoOn_artanh_div`. -/
+theorem strictMonoOn_artanh_div :
+    StrictMonoOn (fun x => artanh x / x) (Ioo 0 1) := by
+  intro x hx y hy hxy
+  have hconv := strictConvexOn_artanh.2 ⟨le_rfl, zero_lt_one⟩ ⟨hy.1.le, hy.2⟩ hy.1.ne
+    (sub_pos.2 ((div_lt_one hy.1).2 hxy)) (div_pos hx.1 hy.1) (by ring)
+  have hpt : (1 - x / y) • (0 : ℝ) + (x / y) • y = x := by
+    simp only [smul_eq_mul, mul_zero, zero_add]
+    exact div_mul_cancel₀ x hy.1.ne'
+  rw [hpt, artanh_zero, smul_eq_mul, mul_zero, zero_add, smul_eq_mul] at hconv
+  have hmul : artanh x * y < artanh y * x :=
+    (mul_lt_mul_of_pos_right hconv hy.1).trans_eq
+      (by rw [mul_right_comm, div_mul_cancel₀ _ hy.1.ne', mul_comm])
+  exact (div_lt_div_iff₀ hx.1 hy.1).2 hmul
 
 end Real

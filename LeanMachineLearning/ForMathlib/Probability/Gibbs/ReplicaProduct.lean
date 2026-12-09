@@ -98,7 +98,8 @@ theorem Measure.pi_tilted {J : Type*} [Fintype J] {A : J → Type*}
   rw [Measure.pi_withDensity_of_aemeasurable ν hw, hZ]
   congr 1
   funext x
-  simp only [w, Real.exp_sum, Finset.prod_div_distrib]
+  simp only [w, Real.exp_sum]
+  rw [← Finset.prod_div_distrib]
   exact (ENNReal.ofReal_prod_of_nonneg fun j _ =>
     div_nonneg (Real.exp_pos _).le (integral_nonneg fun _ => (Real.exp_pos _).le)).symm
 
