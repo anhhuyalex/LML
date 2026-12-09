@@ -43,7 +43,7 @@ variable {Ω Z X Ξ : Type*} [MeasurableSpace Ω] [MeasurableSpace Z] [Measurabl
   [MeasurableSpace Ξ]
 
 /-- A bounded function has average bounded by the same constant for a probability measure. -/
-private theorem abs_integral_le_of_abs_le {α : Type*} [MeasurableSpace α] {m : Measure α}
+theorem abs_integral_le_of_abs_le {α : Type*} [MeasurableSpace α] {m : Measure α}
     [IsProbabilityMeasure m] {f : α → ℝ} {C : ℝ} (h : ∀ a, |f a| ≤ C) :
     |∫ a, f a ∂m| ≤ C := by
   simpa using norm_integral_le_of_norm_le_const (μ := m)

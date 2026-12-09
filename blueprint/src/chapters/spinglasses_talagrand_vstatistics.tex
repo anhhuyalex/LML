@@ -864,3 +864,164 @@ $\gamma_b=U_b(\gamma_b)$. By (5.47),
 |\gamma_a(x)-\gamma_b(x)|\le 2|b-a|D.
 \]
 \end{proof}
+
+\section{The empirical field concentrates (Talagrand Theorem~5.4.3)}\label{sec:sg-tal:vstat-functional-equation}
+
+Throughout this section $N+1$ is the book's $N$, $c=1/(N+1)$, and $K$ is the set of \emph{active}
+constraints (the book's $M-3$ of them), so that the density is $\alpha=c|K|$. The state carries all $M$
+constraints, but only those in $K$ enter the energy $H_K(S)=\frac c2\sum_{k_1\in K}\sum_{k_2\in K\setminus\{k_1\}}u(S_{k_1},S_{k_2})$.
+Write $\langle\cdot\rangle_{t,\sim}$ for the smart-path Gibbs average of $H_K$ and
+$A(y)=c\sum_{k\in K}u(S_k,y)-\gamma(y)$ for the empirical field (5.51); $A_*$ is the same with $K$ replaced
+by $K_*=K\setminus\{k_0\}$.
+
+\begin{lemma}[Symmetry over the active constraints, (5.52)--(5.53)]\label{lem:sg-tal:vstat-field-symmetry}
+\lean{SpinGlasses.PairPotential.measurable_uncurry,
+      SpinGlasses.measurable_empiricalField,
+      SpinGlasses.abs_empiricalField_le,
+      SpinGlasses.integral_integral_tilted_sq_le,
+      SpinGlasses.integral_integral_tilted_sq_sum_eq,
+      MeasureTheory.integral_integral_tilted_comp_equiv,
+      SpinGlasses.sq_empiricalField_le_cavity_term}
+\leanok
+\uses{lem:sg-tal:vstat-exchangeable,def:sg-tal:vstat-field-operator}
+\talsource{Proof of Theorem~5.4.3, (5.51)--(5.53)}
+Assume $|u|\le D$ with $u$ symmetric and the active constraints exchangeable, and let $|\gamma|\le\alpha D$.
+Then $|A(y)|\le2\alpha D$, and for every $k_0\in K$
+\[
+\mathbb E\langle A(y)^2\rangle_{t,\sim}\le\mathbb E\bigl\langle(\alpha u(S_{k_0},y)-\gamma(y))A_*(y)\bigr\rangle_{t,\sim}
++ 2\alpha D\cdot cD.
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+By the exchangeability of the constraints in $K$, $\mathbb E\langle u(S_k,y)A(y)\rangle$ does not depend on
+$k\in K$ (the relabelling is a measure preserving map that fixes the smart-path law). Averaging over $k\in K$
+gives $\mathbb E\langle A(y)^2\rangle=\mathbb E\langle(\alpha u(S_{k_0},y)-\gamma(y))A(y)\rangle$ since
+$\sum_{k\in K}(cu(S_k,y)-\gamma(y)/|K|)\cdot|K|$ is $A(y)$. Finally $A(y)-A_*(y)=c\,u(S_{k_0},y)$ has
+absolute value at most $cD$, and $|\alpha u(S_{k_0},y)-\gamma(y)|\le2\alpha D$, which gives (5.53).
+\end{proof}
+
+\begin{lemma}[The deleted system, (5.38)]\label{lem:sg-tal:vstat-field-deleted}
+\lean{SpinGlasses.sq_empiricalField_deleted_le_two_mul,
+      SpinGlasses.sq_empiricalField_deleted_le_add,
+      MeasureTheory.integral_integral_tilted_le_exp_mul_of_abs_sub_le,
+      MeasureTheory.integral_integral_tilted_le_add}
+\leanok
+\uses{lem:sg-tal:vstat-cavity-comparison,lem:sg-tal:vstat-field-symmetry}
+\talsource{Proof of Theorem~5.4.3, (5.52) and Lemma~5.3.3}
+If $\alpha D\le1/4$ then $\mathbb E\langle A_*(y)^2\rangle_{*}\le2\,\mathbb E\langle A_*(y)^2\rangle_{t,\sim}$,
+where $\langle\cdot\rangle_*$ is the Gibbs average of $H_{K_*}$. Moreover
+$\mathbb E\langle A_*^2\rangle_{t,\sim}\le\mathbb E\langle A^2\rangle_{t,\sim}+5Dc$.
+\end{lemma}
+\begin{proof}
+\leanok
+$H_K-H_{K_*}$ is bounded by $\alpha D$, so Gibbs averages of a bounded nonnegative observable of $(\omega,x)$
+for the two energies differ by a factor at most $e^{2\alpha D}\le2$ (Lemma~\ref{lem:sg-tal:vstat-cavity-comparison}
+with an observable that may depend on the disorder). The second statement is $A_*=A-cu(S_{k_0},y)$, so
+$A_*^2\le A^2+2|A|\,|cu(S_{k_0},y)|+(cu(S_{k_0},y))^2\le A^2+5Dc$, using $|A|\le2\alpha D\le1$ and $|cu|\le cD$
+(the $c^2D^2$ term is absorbed because $cD\le1$).
+\end{proof}
+
+\begin{lemma}[The first interpolation, (5.54)--(5.58)]\label{lem:sg-tal:vstat-field-first-interpolation}
+\lean{SpinGlasses.exists_replicaFieldObservable_mul_sum_pair,
+      SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_zero_eq,
+      SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_le_exp_mul_smartPath,
+      SpinGlasses.exists_abs_sub_cavity_endpoint_le,
+      MeasureTheory.integral_pi_unique,
+      Real.sqrt_mul_sqrt_add_le_exp_six,
+      Real.abs_sub_le_of_abs_deriv_le_bracket}
+\leanok
+\uses{lem:sg-tal:vstat-cavity-derivative-field-bound,lem:sg-tal:vstat-field-deleted}
+\talsource{Proof of Theorem~5.4.3, (5.54)--(5.58)}
+There is a universal constant $C$ such that, for $k_0\in K$, $\alpha D\le1$, $t,q\in[0,1]$, and $|\gamma|\le\alpha D$,
+\[
+\Bigl|\mathbb E\langle(\alpha u(S_{k_0},y)-\gamma(y))A_*(y)\rangle_{t,\sim}-\psi(\pi/2)\Bigr|
+\le C\alpha D\Bigl(\sqrt{\mathbb E\langle A_*^2\rangle_{t,\sim}}\sqrt{\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim}}
++c\cdot2\alpha D\Bigr),
+\]
+where $\psi(\pi/2)$ is the average at the endpoint $s=\pi/2$ of the second interpolation (5.31), in which the field
+of $k_0$ is $\theta=\sqrt q\,z_{k_0}+\sqrt{1-q}\,\hat\xi_{k_0}$ and independent of everything else.
+\end{lemma}
+\begin{proof}
+\leanok
+Let $\psi(s)$ be the interpolated average of $\Phi=(\alpha u(Y_{k_0},y)-\gamma(y))A_*(Y)$ at angle $s$.
+Then $\psi(0)$ is the left average (the field of $k_0$ is the smart-path field). By the bound (5.37) with a single
+replica, $J=\{k_0\}$ and $p_1=p_2=2$, $|\psi'(s)|\le L\alpha D|\sin s\cos s|(\nu_s(A_*^2)^{1/2}\nu_s((R_{1,2}-q)^2)^{1/2}
++c\,\nu_s|A_*|)$. Lemma~\ref{lem:sg-tal:vstat-cavity-comparison} gives
+$\nu_s(A_*^2)\le e^{4\alpha D}\mathbb E\langle A_*^2\rangle$ and $\nu_s((R_{1,2}-q)^2)\le e^{8\alpha D}\mathbb E\langle(R_{1,2}-q)^2\rangle$,
+and $\nu_s|A_*|\le2\alpha D$ because $A_*$ is bounded. Integrate over $[0,\pi/2]$, where $\int|\sin s\cos s|\,ds=1/2$;
+the constant is $24e^6$.
+\end{proof}
+
+\begin{lemma}[The decoupled endpoint, (5.59)--(5.62)]\label{lem:sg-tal:vstat-field-endpoint}
+\lean{SpinGlasses.cavityFieldEnergy_pairFieldSum_pi_div_two,
+      SpinGlasses.exists_abs_cavity_endpoint_le,
+      MeasureTheory.integral_integral_tilted_prod_mul_eq_zero,
+      MeasureTheory.integral_integral_tilted_prod_sq_mul_le,
+      MeasureTheory.integral_integral_tilted_prod_sub_sq_le,
+      MeasureTheory.abs_integral_integral_tilted_prod_mul_le,
+      MeasureTheory.integral_tilted_comp_of_map_eq,
+      MeasureTheory.integral_integral_tilted_comp_of_map_eq,
+      MeasureTheory.abs_integral_le_of_abs_le}
+\leanok
+\uses{lem:sg-tal:vstat-field-first-interpolation,lem:sg-tal:vstat-field-fixed-point}
+\talsource{Proof of Theorem~5.4.3, (5.59)--(5.62)}
+Let $\gamma$ be the fixed point of Lemma~\ref{lem:sg-tal:vstat-field-fixed-point} at density $\alpha=c|K|$, $\alpha D\le1$,
+and let $S_b\ge\sup_y\mathbb E\langle A_*(y)^2\rangle_{t,\sim}$-type bounds hold as in the hypothesis
+(a number $S_b$ with $\mathbb E\langle A_*(y')^2\rangle_{t,\sim}\le S_b$ for all $y'$). Then the endpoint
+average of $(\alpha u(\theta,y)-\gamma(y))A_*(y)$ is at most $C\alpha D\,(\mathbb E\langle A_*(y)^2\rangle_{t,\sim}+S_b)$ for a universal $C$.
+\end{lemma}
+\begin{proof}
+\leanok
+At $s=\pi/2$ the energy of the extended system is $H_{K_*}$ on the old coordinates plus the decoupled term
+for $k_0$. Under the tilt by this energy the field $\theta$ of $k_0$ is independent of the rest, and tilted
+by $\gamma(\theta)$ by the fixed point equation (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}); consequently
+the average of $(\alpha u(\theta,y)-\gamma(y))\cdot A_*$ vanishes for the decoupled tilt $E$ alone (this is
+$\psi_*(0)=0$). Comparing the actual tilt with the decoupled one along the linear path
+$s\,B(\theta)+(1-s)\gamma(\theta)$, a weighted comparison of tilts (Lemma~\ref{lem:sg-tal:vstat-tilt-perturbation})
+and the Cauchy--Schwarz inequality bound the difference by $e^{2\alpha D}(\ell H^2\,\mathbb E\langle A_*^2\rangle+\ell^{-1}S_b)/2$
+for every $\ell>0$, where $H$ bounds the first factor; choosing $\ell$ gives the claim. No integration by parts is needed.
+\end{proof}
+
+\begin{theorem}[Theorem~5.4.3, (5.50)]\label{thm:sg-tal:vstat-functional-equation}
+\lean{SpinGlasses.exists_integral_integral_sq_empiricalField_le,
+      iSup_le_div_of_le_add_mul_add_mul_iSup,
+      ciSup_le_of_le_sqrt_add_mul_ciSup}
+\leanok
+\uses{lem:sg-tal:vstat-field-symmetry,lem:sg-tal:vstat-field-deleted,lem:sg-tal:vstat-field-first-interpolation,
+      lem:sg-tal:vstat-field-endpoint}
+\talsource{Theorem~5.4.3}
+There are universal constants $c_0>0$ and $L\ge0$ such that for every two-body potential $u$ (symmetric, with the
+bounds (5.4) and constant $D$) there is $K_D\ge0$ with the following property. Let $K$ be a set of active constraints, with
+exchangeable standard Gaussian disorder on $K$, density $\alpha=|K|/(N+1)$ with $c_0\alpha D\le1$, $t,q\in[0,1]$, and
+$\gamma$ a measurable solution of $\gamma=U(\gamma)$ with $\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$ (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}).
+Then for every $y$
+\[
+\mathbb E\langle A(y)^2\rangle_{t,\sim}\le L(\alpha D)^2\,\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim}+\frac{K_D}{N+1}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Fix $k_0\in K$ (the case $K=\emptyset$ is trivial) and put $a(y)=\mathbb E\langle A(y)^2\rangle_{t,\sim}$, $r=\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim}$.
+By Lemma~\ref{lem:sg-tal:vstat-field-symmetry}, $a(y)\le\mathbb E\langle(\alpha u(S_{k_0},y)-\gamma)A_*\rangle+2\alpha D\,cD$.
+Lemma~\ref{lem:sg-tal:vstat-field-first-interpolation} replaces this by the endpoint average up to
+$C\alpha D(\sqrt{\mathbb E\langle A_*^2\rangle}\sqrt r+2c\alpha D)$, and Lemma~\ref{lem:sg-tal:vstat-field-endpoint}
+bounds the endpoint by $C\alpha D(\mathbb E\langle A_*^2\rangle_*+S_b)$, with $S_b=2(\sup a+5Dc)$.
+Lemma~\ref{lem:sg-tal:vstat-field-deleted} turns $\mathbb E\langle A_*^2\rangle$ into $a+O(c)$.
+Altogether $a(y)\le\kappa+C_2p\sqrt{a(y)+\kappa}\sqrt r+C_3p(a(y)+\sup a+\kappa)$ with $p=\alpha D$ and $\kappa=O(c)$.
+For $c_0$ large, $16C_3p\le1$ and the absorption lemma (taking the supremum over $y$ and using
+$\sup a\le(2\alpha D)^2<\infty$) gives $\sup a\le2\kappa+3(C_2p)^2r$, which is the claim with $L=3C_2^2$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorem~5.4.3]\label{rem:sg-tal:vstat-functional-equation}
+The book states the theorem for the density $M/N$ of all constraints and removes three constraints from the
+energy (the cavity of Section~5.3 removes $k_0$). The Lean statement is at the density of the \emph{active}
+constraints $|K|/(N+1)$; the change to $M/N$ costs $O(1/N)$ by Lemma~\ref{lem:sg-tal:vstat-field-density}
+and is left as a corollary. The constants $c_0$, $L$ and $K_D$ are existential, with $L$ and $c_0$ universal and
+$K_D$ depending only on $D$; the book writes $L$, $K_D$ without tracking them. Hypotheses not in the book:
+$u$ symmetric (used to write the energy as a sum over ordered pairs), measurability of $\gamma$ (needed because
+$\gamma$ is composed with the random field $\theta$ in the endpoint step), and the bounds $|\gamma|\le\alpha D$
+are derived, not assumed. The supremum over $y$ is absorbed by the repository-wide lemma
+\texttt{ciSup\_le\_of\_le\_sqrt\_add\_mul\_ciSup} (Young's inequality with weight $1/8$) for any index type;
+the book does this inline in (5.63)--(5.66).
+\end{remark}

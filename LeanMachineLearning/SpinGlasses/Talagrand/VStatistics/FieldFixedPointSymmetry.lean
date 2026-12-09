@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 
 /-!
@@ -32,22 +33,7 @@ open scoped NNReal
 
 namespace SpinGlasses
 
-/-! ### Notation (file-local)
-
-`VK[c, u, K]` is the two-body field energy on the active constraints `K` (the book's `H_{N,M-3}`);
-`Aemp[c, u, γ, J, y, S]` is `A(y) = N⁻¹ ∑_{k ∈ J} u(S_k, y) - γ(y)` of (5.51);
-`𝔼⟨F⟩[ω, x; V, t, P]` is `E⟨F⟩` for the smart-path Gibbs law of the field energy `V`, where the
-identifiers `ω, x` name the disorder and the state in the observable `F` (the book's `E⟨·⟩_{t,~}`
-for `V = VK[c, u, K]`). -/
-
-local notation "VK[" c ", " u ", " K "]" =>
-  fun S : Fin _ → ℝ => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ Finset.erase K k₁, u (S k₁) (S k₂)
-
-local notation "Aemp[" c ", " u ", " γ ", " J ", " y ", " S "]" =>
-  c * ∑ k ∈ J, u (S k) y - γ y
-
-local macro "𝔼⟨" F:term "⟩[" ω:ident ", " x:ident "; " V:term ", " t:term ", " P:term "]" : term =>
-  `(∫ $ω:ident, ∫ $x:ident, $F ∂((smartPathBase _ _).tilted (smartPathFieldEnergy $V $t $ω)) ∂$P)
+open scoped SpinGlasses.FieldEnergyNotation
 
 section Model
 

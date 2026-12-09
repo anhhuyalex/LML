@@ -27,18 +27,7 @@ open scoped NNReal
 
 namespace SpinGlasses
 
-/-! ### Notation (file-local)
-
-See `FieldFixedPointSymmetry` for the meaning of these notations. -/
-
-local notation "VK[" c ", " u ", " K "]" =>
-  fun S : Fin _ → ℝ => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ Finset.erase K k₁, u (S k₁) (S k₂)
-
-local notation "Aemp[" c ", " u ", " γ ", " J ", " y ", " S "]" =>
-  c * ∑ k ∈ J, u (S k) y - γ y
-
-local macro "𝔼⟨" F:term "⟩[" ω:ident ", " x:ident "; " V:term ", " t:term ", " P:term "]" : term =>
-  `(∫ $ω:ident, ∫ $x:ident, $F ∂((smartPathBase _ _).tilted (smartPathFieldEnergy $V $t $ω)) ∂$P)
+open scoped SpinGlasses.FieldEnergyNotation
 
 section Model
 

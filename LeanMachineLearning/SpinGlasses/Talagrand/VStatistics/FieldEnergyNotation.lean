@@ -1,0 +1,52 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+
+/-!
+# Notation for the proof of Theorem 5.4.3
+
+Talagrand, *Spin Glasses* Vol. I, Section 5.4. The statements of the lemmas in the proof of
+Theorem 5.4.3 are long nested integrals; these scoped notations (`open scoped
+SpinGlasses.FieldEnergyNotation`) shorten them. All notations are hygienic: every variable that
+they bind is an explicit identifier argument, and every parameter is an explicit argument.
+
+* `VK[c, u, K]` is the two-body field energy on the active constraints `K` (the book's `H_{N,M-3}`);
+* `Aemp[c, u, γ, J, y, S]` is `A(y) = N⁻¹ ∑_{k ∈ J} u(S_k, y) - γ(y)` of (5.51);
+* `𝔼⟨F⟩[ω, x; V, t, P]` is `E⟨F⟩` for the smart-path Gibbs law of the field energy `V` (the book's
+  `E⟨·⟩_{t,~}` for `V = VK[c, u, K]`); the identifiers `ω, x` name the disorder and the state in
+  the observable `F`;
+* `𝔼₂⟨F⟩[ω, τ; V, t, P]` is the same for two replicas `τ`;
+* `R₁₂[N, τ, q]` is the overlap `R₁₂ - q` of the two replicas `τ`, over `N + 1` coordinates.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory
+
+namespace SpinGlasses.FieldEnergyNotation
+
+scoped notation "VK[" c ", " u ", " K "]" =>
+  fun S : Fin _ → ℝ => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ Finset.erase K k₁, u (S k₁) (S k₂)
+
+scoped notation "Aemp[" c ", " u ", " γ ", " J ", " y ", " S "]" =>
+  c * ∑ k ∈ J, u (S k) y - γ y
+
+scoped macro "𝔼⟨" F:term "⟩[" ω:ident ", " x:ident "; " V:term ", " t:term ", " P:term "]" :
+    term =>
+  `(∫ $ω:ident, ∫ $x:ident, $F ∂((smartPathBase _ _).tilted (smartPathFieldEnergy $V $t $ω)) ∂$P)
+
+scoped macro "𝔼₂⟨" F:term "⟩[" ω:ident ", " τ:ident "; " V:term ", " t:term ", " P:term "]" :
+    term =>
+  `(∫ $ω:ident, ∫ $τ:ident : Fin 2 → SmartPathState _ _, $F ∂(Measure.pi fun _ : Fin 2 =>
+    (smartPathBase _ _).tilted (smartPathFieldEnergy $V $t $ω)) ∂$P)
+
+scoped notation "R₁₂[" N ", " τ ", " q "]" =>
+  ((∑ i, (((τ 0).1.1 i : ℤ) : ℝ) * (((τ 1).1.1 i : ℤ) : ℝ)) +
+    (((τ 0).1.2 : ℤ) : ℝ) * (((τ 1).1.2 : ℤ) : ℝ)) / ((N : ℝ) + 1) - q
+
+end SpinGlasses.FieldEnergyNotation

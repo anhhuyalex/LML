@@ -103,6 +103,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODE
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosChain
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosBracket
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
@@ -1095,6 +1096,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKRand
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDecorrelation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivativeBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldObservable
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
@@ -1102,8 +1104,11 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriples
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldDeleted
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Bounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Comparison
