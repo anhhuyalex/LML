@@ -35,11 +35,12 @@ namespace SpinGlasses
 
 variable {N M : ℕ} {R : Type*} [Fintype R] [LinearOrder R]
 
-/-- Any two triples of distinct constraints are related by a permutation. -/
-theorem exists_perm_triple {j₀ j₁ j₂ k₀ k₁ k₂ : Fin M} (hj₀₁ : j₀ ≠ j₁) (hj₀₂ : j₀ ≠ j₂)
+/-- Any two triples of distinct elements of any type (here: constraints) are related by a
+permutation. -/
+theorem exists_perm_triple {ι : Type*} {j₀ j₁ j₂ k₀ k₁ k₂ : ι} (hj₀₁ : j₀ ≠ j₁) (hj₀₂ : j₀ ≠ j₂)
     (hj₁₂ : j₁ ≠ j₂) (hk₀₁ : k₀ ≠ k₁) (hk₀₂ : k₀ ≠ k₂) (hk₁₂ : k₁ ≠ k₂) :
-    ∃ π : Equiv.Perm (Fin M), π j₀ = k₀ ∧ π j₁ = k₁ ∧ π j₂ = k₂ := by
-  have hinj (a b c : Fin M) (h₀₁ : a ≠ b) (h₀₂ : a ≠ c) (h₁₂ : b ≠ c) :
+    ∃ π : Equiv.Perm ι, π j₀ = k₀ ∧ π j₁ = k₁ ∧ π j₂ = k₂ := by
+  have hinj (a b c : ι) (h₀₁ : a ≠ b) (h₀₂ : a ≠ c) (h₁₂ : b ≠ c) :
       Injective ![a, b, c] := by
     intro i j h
     fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
