@@ -39,6 +39,11 @@ open scoped BigOperators NNReal
 
 namespace SpinGlasses
 
+/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
+the counting measure). -/
+local notation "smartBase[" ρ ", " M "]" =>
+  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
+
 /-- Square-root scaling prefactor of the Gaussian integration by parts on the smart path:
 `(1 / (2 * √(N + 1))) * (1 / √s) * √(s / (N + 1)) = 1 / (2 * (N + 1))` for `s > 0`. With `s = t`
 this is the quenched-disorder prefactor, with `s = 1 - t` the auxiliary-spin one. -/
@@ -404,22 +409,24 @@ observable `f` of the replicas `some r` and any replica `i`, integrating the aux
 `ξ_k` of replica `i` by parts in the base measure (the normalizer does not depend on `ξ`) gives
 `⟨f ξ_k ∂_kV(S(σ_i))⟩ = √((1-t)/(N+1)) ⟨f (∂_k∂_kV + (∂_kV)^2)(S(σ_i))⟩`. Only the coordinate
 `k` of the field vector moves with `ξ_k`, so only partial derivatives in that coordinate enter. -/
-theorem integral_pi_xi_mul_deriv {N M : ℕ} {R : Type*} [Fintype R] {t : ℝ}
+theorem integral_pi_xi_mul_deriv {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*} [Fintype R]
+    {t : ℝ}
     {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
     (hV : SmartPathFieldPotential V V' V'' B D D₂) (ω : SmartPathDisorder N M) (k : Fin M)
     (f : (R → PerceptronSpin N) → ℝ) (i : Option R) :
     ∫ σ : Option R → SmartPathState N M, f (fun r => (σ (some r)).1) *
         ((σ i).2 k * V' k (smartPathField t ω (σ i)))
-      ∂(Measure.pi fun _ => (smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) =
+      ∂(Measure.pi fun _ => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) =
       Real.sqrt ((1 - t) / (N + 1)) * ∫ σ : Option R → SmartPathState N M,
         f (fun r => (σ (some r)).1) *
           (V'' k (smartPathField t ω (σ i)) +
             V' k (smartPathField t ω (σ i)) ^ 2)
-      ∂(Measure.pi fun _ => (smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) := by
+      ∂(Measure.pi fun _ => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) := by
   classical
   obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
   have hf := measurable_of_finite f
-  simp only [smartPathBase_tilted_eq]
+  rw [prod_spin_gaussian_tilted_eq ρ]
   rw [integral_pi_tilted_eq_div, integral_pi_tilted_eq_div, ← mul_div_assoc]
   congr 1
   set Eσ : (Option R → SmartPathState N M) → ℝ := fun σ => ∑ j, smartPathFieldEnergy V t ω (σ j)
@@ -513,28 +520,25 @@ theorem integral_pi_xi_mul_deriv {N M : ℕ} {R : Type*} [Fintype R] {t : ℝ}
   obtain ⟨K₁, hK₁⟩ := hΦb
   obtain ⟨K₂, hK₂⟩ := hΦ'b
   have h1 : Integrable (fun σ : Option R → SmartPathState N M => (σ i).2 k * Φ σ)
-      (Measure.pi fun _ : Option R => (smartPathSpinProb N).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
+      (Measure.pi fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M]) := by
     have hξ : Integrable (fun y : SmartPathState N M => y.2 k)
-        ((smartPathSpinProb N).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
+        (smartBase[(ρ Set.univ)⁻¹ • ρ, M]) :=
       (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
         (f := fun x : ℝ => x) (IsGaussian.integrable_id)).comp_snd _
-    have := (integrable_comp_eval (μ := fun _ : Option R => (smartPathSpinProb N).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) (i := i) hξ).bdd_mul_of_abs_le
+    have := (integrable_comp_eval (μ := fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M])
+      (i := i) hξ).bdd_mul_of_abs_le
       hΦm.aestronglyMeasurable (ae_of_all _ hK₁)
     simpa only [mul_comm] using this
-  have h2 : Integrable Φ' (Measure.pi fun _ : Option R => (smartPathSpinProb N).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
+  have h2 : Integrable Φ' (Measure.pi fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M]) :=
     integrable_of_measurable_bound hΦ'm hK₂
   have hstein := integral_apply_snd_mul_pi_prod_stdGaussian_eq (J := Option R)
-    (smartPathSpinProb N) i k (Φ := Φ) (Φ' := Φ') hΦ h1 h2
+    ((ρ Set.univ)⁻¹ • ρ) i k (Φ := Φ) (Φ' := Φ') hΦ h1 h2
   have hL : (∫ σ : Option R → SmartPathState N M, f (fun r => (σ (some r)).1) *
         ((σ i).2 k * V' k (smartPathField t ω (σ i))) *
         Real.exp (∑ j, smartPathFieldEnergy V t ω (σ j))
-      ∂(Measure.pi fun _ : Option R => smartPathBaseProb N M)) =
+      ∂(Measure.pi fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M])) =
       ∫ σ : Option R → SmartPathState N M, (σ i).2 k * Φ σ
-        ∂(Measure.pi fun _ : Option R => (smartPathSpinProb N).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
+        ∂(Measure.pi fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M]) :=
     integral_congr_ae (ae_of_all _ fun σ => by simp only [Φ]; ring)
   rw [hL, hstein, ← integral_const_mul]
   exact integral_congr_ae (ae_of_all _ fun σ => by simp only [Φ']; ring)
@@ -544,15 +548,17 @@ the auxiliary-spin part `E'_ξ` of the energy derivative is `-1/(2(N+1))` times 
 constraints of the replica difference of `∂_k∂_kV + (∂_kV)^2` at the field: it is the exact
 opposite of the diagonal contribution of the quenched-coupling term
 (`integral_mul_replicaDiff_update`). -/
-theorem replicaDiff_smartPathFieldEnergyDerivXi {N M : ℕ} {R : Type*} [Fintype R] {t : ℝ}
+theorem replicaDiff_smartPathFieldEnergyDerivXi {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*} [Fintype R]
+    {t : ℝ}
     (ht : t < 1) {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ}
     {B D D₂ : ℝ} (hV : SmartPathFieldPotential V V' V'' B D D₂)
     (ω : SmartPathDisorder N M) (f : (R → PerceptronSpin N) → ℝ) :
-    replicaDiff ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+    replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
         (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
         (smartPathFieldEnergyDerivXi V' t ω) =
       -(1 / (2 * ((N : ℝ) + 1))) * ∑ k : Fin M, replicaDiff
-        ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+        ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
         (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
         (fun x => V'' k (smartPathField t ω x) +
           V' k (smartPathField t ω x) ^ 2) := by
@@ -560,7 +566,7 @@ theorem replicaDiff_smartPathFieldEnergyDerivXi {N M : ℕ} {R : Type*} [Fintype
   obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
   have hf := measurable_of_finite f
   have hum : Measurable V := hV.measurable
-  have hν : IsProbabilityMeasure ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) :=
+  have hν : IsProbabilityMeasure ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) :=
     isProbabilityMeasure_tilted_smartPathFieldEnergy hum
       hV.le ω t
   have hFm : Measurable fun σ : R → SmartPathState N M => f (fun r => (σ r).1) :=
@@ -569,8 +575,8 @@ theorem replicaDiff_smartPathFieldEnergyDerivXi {N M : ℕ} {R : Type*} [Fintype
   -- integrability of `ξ_k ∂_kV(S)` under the Gibbs measure
   have hint (k : Fin M) : Integrable (fun x : SmartPathState N M =>
       x.2 k * V' k (smartPathField t ω x))
-      ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) := by
-    have hξ : Integrable (fun y : SmartPathState N M => y.2 k) (smartPathBase N M) :=
+      ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) := by
+    have hξ : Integrable (fun y : SmartPathState N M => y.2 k) smartBase[ρ, M] :=
       (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
         (f := fun x : ℝ => x) (IsGaussian.integrable_id)).comp_snd _
     refine integrable_tilted_of_abs_le_envelope
@@ -584,11 +590,11 @@ theorem replicaDiff_smartPathFieldEnergyDerivXi {N M : ℕ} {R : Type*} [Fintype
     exact mul_le_mul (by simpa [Real.norm_eq_abs] using hV.abs_partial_le _ _ |>.trans le_rfl)
       le_rfl (abs_nonneg _) (hV.D_nonneg k)
   have hxi := smartPathFieldEnergyDerivXi_eq_sum V' t ω
-  have hstep (k : Fin M) : replicaDiff ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+  have hstep (k : Fin M) : replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
       (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
       (fun x => x.2 k * V' k (smartPathField t ω x)) =
       Real.sqrt ((1 - t) / (N + 1)) * replicaDiff
-        ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+        ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
         (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
         (fun x => V'' k (smartPathField t ω x) +
           V' k (smartPathField t ω x) ^ 2) := by

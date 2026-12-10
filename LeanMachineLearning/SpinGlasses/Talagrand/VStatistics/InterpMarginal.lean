@@ -34,12 +34,12 @@ general field energy applies to the interpolating system for observables of the 
   first coordinates under the Gibbs law of `D(a) + V(c S₀(a) + Θ(b))` on a product space is the
   replica average under the Gibbs law of `D(a) + V_eff(S₀(a))` (instance of
   `integral_pi_tilted_prod_add`);
-* `cavityEffectiveEnergy`, `SmartPathFieldPotential.cavityEffective`,
-  `integral_pi_tilted_cavityFieldEnergy_marginal`: the case of the cavity system of Section 5.3
-  (`cavityFieldVec`): the `(σ, ξ₀)` marginal of the interpolating Gibbs law is the smart-path
+* `SmartPathFieldPotential.cavityEffective`, `integral_pi_tilted_cavityFieldEnergy_marginal`: the
+  case of the cavity system of Section 5.3 (`c_k = cos s`, `Θ_k = sin s (√q z_k + √(1-q) ξ̂_k)` on the
+  removed constraints, `c_k = 1`, `Θ_k = 0` off them; `cavityFieldVec`): the `(σ, ξ₀)` marginal of the interpolating Gibbs law is the smart-path
   Gibbs law of `V_eff` (`smartPathFieldEnergy`);
-* `interpEffectiveEnergy`, `SmartPathFieldPotential.interpEffective`,
-  `integral_pi_tilted_interpEnergy_marginal`, `integral_interp_marginal`: the same for the
+* `SmartPathFieldPotential.interpEffective`, `integral_pi_tilted_interpEnergy_marginal`,
+  `integral_interp_marginal`: the same (`c_k = √s`, `Θ_k = √(1-s)(√q z_k + √(1-q) ξ_k)`) for the
   interpolating system `interpEnergy` of `FreeEnergyBase` (spin marginal; the external field
   stays in the spin energy).
 -/
@@ -56,8 +56,8 @@ variable {M : ℕ} {Ξ : Type*} [MeasurableSpace Ξ]
 /-- **Effective field energy.** Integrating an auxiliary Gaussian layer out of a field energy `V`:
 `V_eff(S) = log ∫ exp V(c S + Θ(b)) dν(b)`, where `c S + Θ(b)` is the coordinatewise field
 `(c_j S_j + Θ(b)_j)_j`. With `c_k = cos s`, `Θ_k = sin s · θ_k` on the removed constraints this is
-the effective energy of the cavity system (`cavityEffectiveEnergy`); with `c = √s` and
-`Θ_k = √(1 - s) θ_k` that of the interpolating system (`interpEffectiveEnergy`). -/
+the effective energy of the cavity system; with `c = √s` and `Θ_k = √(1 - s) θ_k` that of the
+interpolating system. -/
 noncomputable def effectiveFieldEnergy (V : (Fin M → ℝ) → ℝ) (c : Fin M → ℝ)
     (Θ : Ξ → Fin M → ℝ) (ν : Measure Ξ) (S : Fin M → ℝ) : ℝ :=
   Real.log (∫ b, Real.exp (V fun j => c j * S j + Θ b j) ∂ν)
@@ -420,16 +420,6 @@ section Cavity
 
 variable {N : ℕ}
 
-/-- **The effective energy of the cavity system (5.31)--(5.32)** for a set `J` of removed
-constraints, an angle `s` and the quenched Gaussians `z`: `ξ̂` is integrated out of the field
-`cos s · S_k + sin s · (√q z_k + √(1 - q) ξ̂_k)` for `k ∈ J`, the other fields being unchanged. -/
-noncomputable def cavityEffectiveEnergy (V : (Fin M → ℝ) → ℝ) (J : Finset (Fin M)) (q s : ℝ)
-    (z : Fin M → ℝ) : (Fin M → ℝ) → ℝ :=
-  effectiveFieldEnergy V (fun k => if k ∈ J then Real.cos s else 1)
-    (fun (ξ : Fin M → ℝ) k =>
-      if k ∈ J then Real.sin s * (Real.sqrt q * z k + Real.sqrt (1 - q) * ξ k) else 0)
-    (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-
 /-- The interpolated field vector of the cavity system is the coordinatewise field `c S + Θ(ξ̂)`
 with `c_k = cos s`, `Θ_k = sin s · (√q z_k + √(1 - q) ξ̂_k)` on `J` and `c_k = 1`, `Θ_k = 0`
 off `J`. -/
@@ -465,7 +455,10 @@ theorem SmartPathFieldPotential.cavityEffective {V : (Fin M → ℝ) → ℝ}
     (hV : SmartPathFieldPotential V V' V'' B D D₂) (J : Finset (Fin M)) (q s : ℝ)
     (z : Fin M → ℝ) :
     ∃ V'e V''e : Fin M → (Fin M → ℝ) → ℝ,
-      SmartPathFieldPotential (cavityEffectiveEnergy V J q s z) V'e V''e B D (D₂ + D ^ 2) :=
+      SmartPathFieldPotential (effectiveFieldEnergy V (fun k => if k ∈ J then Real.cos s else 1)
+        (fun (ξ : Fin M → ℝ) k =>
+          if k ∈ J then Real.sin s * (Real.sqrt q * z k + Real.sqrt (1 - q) * ξ k) else 0)
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) V'e V''e B D (D₂ + D ^ 2) :=
   ⟨_, _, hV.effective (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1)
     (abs_cavityCoeff_le J s) (measurable_cavityShift J q s z)⟩
 
@@ -473,20 +466,26 @@ theorem SmartPathFieldPotential.cavityEffective {V : (Fin M → ℝ) → ℝ}
 At fixed disorder `ω` and fixed `z`, replica averages of observables of the smart-path states
 `(σ, ξ₀)` under the Gibbs law of `cavityFieldEnergy` (5.32), which also carries the Gaussian
 layer `ξ̂`, equal those under the smart-path Gibbs law of the field energy
-`cavityEffectiveEnergy V J q s z`. Combined with `SmartPathFieldPotential.cavityEffective`, the
+`effectiveFieldEnergy V c Θ ν` with the cavity `c`, `Θ`. Combined with `SmartPathFieldPotential.cavityEffective`, the
 derivative and Gronwall stack for field energies applies to it. -/
 theorem integral_pi_tilted_cavityFieldEnergy_marginal {R F : Type*} [Fintype R]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {V : (Fin M → ℝ) → ℝ} (hVm : Measurable V)
     {B : ℝ} (hB : ∀ S, V S ≤ B) (J : Finset (Fin M)) (t q s : ℝ) (ω : SmartPathDisorder N M)
     (z : Fin M → ℝ) {f : (R → SmartPathState N M) → F}
     (hf : AEStronglyMeasurable f (Measure.pi fun _ : R => (smartPathBase N M).tilted
-      (smartPathFieldEnergy (cavityEffectiveEnergy V J q s z) t ω))) :
+      (smartPathFieldEnergy (effectiveFieldEnergy V (fun k => if k ∈ J then Real.cos s else 1)
+        (fun (ξ : Fin M → ℝ) k =>
+          if k ∈ J then Real.sin s * (Real.sqrt q * z k + Real.sqrt (1 - q) * ξ k) else 0)
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t ω))) :
     (∫ x : R → SmartPathState N M × (Fin M → ℝ), f (fun r => (x r).1)
       ∂(Measure.pi fun _ : R => ((smartPathBase N M).prod
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
           (cavityFieldEnergy V J t q s ω z))) =
       ∫ a, f a ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted
-        (smartPathFieldEnergy (cavityEffectiveEnergy V J q s z) t ω)) := by
+        (smartPathFieldEnergy (effectiveFieldEnergy V (fun k => if k ∈ J then Real.cos s else 1)
+        (fun (ξ : Fin M → ℝ) k =>
+          if k ∈ J then Real.sin s * (Real.sqrt q * z k + Real.sqrt (1 - q) * ξ k) else 0)
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t ω)) := by
   have hS₀ : Measurable fun (a : SmartPathState N M) (j : Fin M) => smartPathField t ω a j :=
     measurable_pi_iff.2 fun k => by
       simp only [smartPathField_eq, smartPathFieldNoAux_eq]
@@ -514,15 +513,6 @@ end Cavity
 
 section Interp
 
-/-- **The effective energy of the interpolating system (5.86)--(5.87)** with the Gaussian layer
-`ξ` integrated out: the field is `√s S_k + √(1 - s) (√q z_k + √(1 - q) ξ_k)` and `z` is the
-quenched `z`. -/
-noncomputable def interpEffectiveEnergy (V : (Fin M → ℝ) → ℝ) (q s : ℝ) (z : Fin M → ℝ) :
-    (Fin M → ℝ) → ℝ :=
-  effectiveFieldEnergy V (fun _ => Real.sqrt s)
-    (fun (ξ : Fin M → ℝ) k => Real.sqrt (1 - s) * (Real.sqrt q * z k + Real.sqrt (1 - q) * ξ k))
-    (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-
 /-- The auxiliary field `ξ ↦ Θ(ξ)` of the interpolating system is measurable. -/
 theorem measurable_interpShift (q s : ℝ) (z : Fin M → ℝ) :
     Measurable fun (ξ : Fin M → ℝ) (k : Fin M) =>
@@ -536,7 +526,10 @@ theorem SmartPathFieldPotential.interpEffective {V : (Fin M → ℝ) → ℝ}
     (hV : SmartPathFieldPotential V V' V'' B D D₂) {s : ℝ} (hs : s ≤ 1) (q : ℝ)
     (z : Fin M → ℝ) :
     ∃ V'e V''e : Fin M → (Fin M → ℝ) → ℝ,
-      SmartPathFieldPotential (interpEffectiveEnergy V q s z) V'e V''e B D (D₂ + D ^ 2) :=
+      SmartPathFieldPotential (effectiveFieldEnergy V (fun _ => Real.sqrt s)
+        (fun (ξ : Fin M → ℝ) k =>
+          Real.sqrt (1 - s) * (Real.sqrt q * z k + Real.sqrt (1 - q) * ξ k))
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) V'e V''e B D (D₂ + D ^ 2) :=
   ⟨_, _, hV.effective (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1)
     (fun _ => by
       rw [abs_of_nonneg (Real.sqrt_nonneg _)]
@@ -547,7 +540,7 @@ theorem SmartPathFieldPotential.interpEffective {V : (Fin M → ℝ) → ℝ}
 replica averages of spin observables under the Gibbs law of `interpEnergy` (5.87) on the state
 `(σ, ξ)` equal those under the Gibbs law on the spins (counting measure) with the energy
 `∑_i σ_i √(1 - s) z'_i √r + V_eff(S(σ))`, `S_k(σ) = (N+1)^{-1/2} ∑_i g_{ki} σ_i`, `V_eff` being
-`interpEffectiveEnergy`. -/
+`effectiveFieldEnergy` with `c = √s`, `Θ = √(1 - s) θ`. -/
 theorem integral_pi_tilted_interpEnergy_marginal {N : ℕ} {R : Type*} [Fintype R]
     {V : (Fin M → ℝ) → ℝ} (hVm : Measurable V) {B : ℝ} (hB : ∀ S, V S ≤ B) (q r s : ℝ)
     (ω : InterpDisorder N M) (f : (R → Fin (N + 1) → ℤˣ) → ℝ) :
@@ -555,7 +548,10 @@ theorem integral_pi_tilted_interpEnergy_marginal {N : ℕ} {R : Type*} [Fintype 
       ∂(Measure.pi fun _ : R => (interpBase N M).tilted (interpEnergy N M V q r s ω))) =
       ∫ σ, f σ ∂(Measure.pi fun _ : R => (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
         fun σ => ∑ i, ((σ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r +
-          interpEffectiveEnergy V q s ω.1.2
+          (effectiveFieldEnergy V (fun _ => Real.sqrt s)
+        (fun (ξ : Fin M → ℝ) k =>
+          Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * ξ k))
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1))
             (fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((σ i : ℤ) : ℝ))) := by
   have e : interpEnergy N M V q r s ω = fun p : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
       ∑ i, ((p.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r +
@@ -589,7 +585,10 @@ theorem integral_interp_marginal {N : ℕ} {V : (Fin M → ℝ) → ℝ} (hVm : 
       ∫ ω, ∫ σ, f ω σ ∂(Measure.pi fun _ : Fin 2 =>
         (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
           fun σ => ∑ i, ((σ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r +
-            interpEffectiveEnergy V q s ω.1.2
+            (effectiveFieldEnergy V (fun _ => Real.sqrt s)
+        (fun (ξ : Fin M → ℝ) k =>
+          Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * ξ k))
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1))
               (fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((σ i : ℤ) : ℝ)))
         ∂interpDisorderLaw N M :=
   integral_congr_ae (ae_of_all _ fun ω =>

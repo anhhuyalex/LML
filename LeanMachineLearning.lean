@@ -346,6 +346,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalized
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPointMass
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct

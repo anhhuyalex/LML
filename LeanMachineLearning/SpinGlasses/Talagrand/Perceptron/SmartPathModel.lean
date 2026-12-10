@@ -421,6 +421,42 @@ theorem smartPathBase_tilted_eq (N M : ℕ) (E : SmartPathState N M → ℝ) :
     (smartPathBase N M).tilted E = (smartPathBaseProb N M).tilted E := by
   rw [smartPathBase_eq_smul, tilted_smul _ _ (count_univ_ne_zero N) (count_univ_ne_top N)]
 
+/-! #### The spin law as a parameter
+
+The Gibbs measures of the smart path only use that the spin part of the base law is a finite
+nonzero measure `ρ` (the counting measure in Chapter 2): the generalized statements are written
+for `ρ.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)`, of which `smartPathBase N M` is the
+case `ρ = count` (`smartPathBase_eq`). A spin law `ρ` with density `exp (∑ σ_i b_i)` with respect
+to counting measure absorbs an external field `b` (Section 5.5, (5.87)), by `tilted_tilted`. -/
+
+section SpinLaw
+
+variable {N M : ℕ} (ρ : Measure (PerceptronSpin N)) [IsFiniteMeasure ρ] [NeZero ρ]
+
+instance : IsProbabilityMeasure ((ρ Set.univ)⁻¹ • ρ) :=
+  ⟨by
+    rw [smul_apply, smul_eq_mul]
+    exact ENNReal.inv_mul_cancel (by simpa using NeZero.ne ρ) (measure_ne_top _ _)⟩
+
+/-- A finite nonzero spin law times the Gaussian law is its total mass times the base law with the
+normalized spin law (generalizes `smartPathBase_eq_smul`). -/
+theorem prod_spin_gaussian_eq_smul :
+    ρ.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1) =
+      (ρ Set.univ) •
+        (((ρ Set.univ)⁻¹ • ρ).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
+  have hρ : ρ Set.univ ≠ 0 := by simpa using NeZero.ne ρ
+  rw [Measure.prod_smul_left, smul_smul, ENNReal.mul_inv_cancel hρ (measure_ne_top _ _), one_smul]
+
+/-- The Gibbs measure does not depend on the scale of the spin law (generalizes
+`smartPathBase_tilted_eq`). -/
+theorem prod_spin_gaussian_tilted_eq (E : SmartPathState N M → ℝ) :
+    (ρ.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted E =
+      (((ρ Set.univ)⁻¹ • ρ).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted E := by
+  rw [prod_spin_gaussian_eq_smul ρ, tilted_smul _ _ (by simpa using NeZero.ne ρ)
+    (measure_ne_top _ _)]
+
+end SpinLaw
+
 /-- Quenched disorder law: old rows `Pold`, standard Gaussian `a`, and `y ∼ 𝒩(0, v)`. -/
 noncomputable def smartPathDisorder {N M : ℕ} (Pold : Measure (Fin M → Fin N → ℝ))
     (v : ℝ≥0) : Measure (SmartPathDisorder N M) :=

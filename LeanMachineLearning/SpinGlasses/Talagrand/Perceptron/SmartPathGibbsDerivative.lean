@@ -28,22 +28,28 @@ open MeasureTheory ProbabilityTheory Filter
 open scoped BigOperators Topology
 namespace SpinGlasses
 
+/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
+the counting measure). -/
+local notation "smartBase[" ρ ", " M "]" =>
+  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
+
 /-- **Talagrand (2.26) and (5.13)–(5.14), at fixed disorder, for a general field energy.**
 Differentiation through all replica and auxiliary integrals is justified by Gaussian first moments.
 A field energy `V` bounded above, with Fréchet derivative `∑_k V' k S · dS_k` and measurable
 partials bounded by `D`, suffices; the replica observable is bounded and independent of `t`. The
 observed replicas are indexed by `R`, and `none : Option R` is one fresh replica. The perceptron
 is `V(S) = ∑_k u(S_k)`. -/
-theorem hasDerivAt_integral_pi_smartPathFieldEnergy {N M : ℕ} {R : Type*} [Fintype R] {t : ℝ}
-    (ht : t ∈ Set.Ioo (0 : ℝ) 1) {V : (Fin M → ℝ) → ℝ} {V' : Fin M → (Fin M → ℝ) → ℝ}
+theorem hasDerivAt_integral_pi_smartPathFieldEnergy {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*} [Fintype R]
+    {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) {V : (Fin M → ℝ) → ℝ} {V' : Fin M → (Fin M → ℝ) → ℝ}
     (hV : ∀ S, HasFDerivAt V
       (∑ k, V' k S • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) S)
     (hV'm : ∀ k, Measurable (V' k)) {B D : ℝ} (hB : ∀ S, V S ≤ B) (hD : ∀ k S, |V' k S| ≤ D)
     (ω : SmartPathDisorder N M) (F : (R → SmartPathState N M) → ℝ)
     (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) :
     HasDerivAt (fun s => ∫ σ, F σ
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V s ω)))
-      (replicaDiff ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) F
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V s ω)))
+      (replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) F
         (fun x => smartPathFieldEnergyDerivA V' t ω x + smartPathFieldEnergyDerivXi V' t ω x +
           smartPathEnergyDerivY t ω x)) t := by
   have hVm : Measurable V :=
@@ -56,7 +62,7 @@ theorem hasDerivAt_integral_pi_smartPathFieldEnergy {N M : ℕ} {R : Type*} [Fin
   have hEb (r : ℝ) (hr : r ∈ s) (x : SmartPathState N M) :
       smartPathFieldEnergy V r ω x ≤ B + |ω.2| :=
     smartPathFieldEnergy_le_of_nonneg hB r (hδ.trans hr.1).le ω x
-  have hib := integrable_perceptron_smart_path_envelope (N := N) (M := M) D δ ω.2 ω.1.2
+  have hib := integrable_perceptron_smart_path_envelope (ρ := ρ) (M := M) D δ ω.2 ω.1.2
   have hcalc (x : SmartPathState N M) (r : ℝ) (hr : r ∈ s) :
       HasDerivAt (fun q => smartPathFieldEnergy V q ω x)
         (smartPathFieldEnergyDerivA V' r ω x + smartPathFieldEnergyDerivXi V' r ω x +
@@ -68,14 +74,14 @@ theorem hasDerivAt_integral_pi_smartPathFieldEnergy {N M : ℕ} {R : Type*} [Fin
       |ω.2| / (2 * Real.sqrt δ) + ∑ k, D * (1 / (2 * Real.sqrt (N + 1 : ℕ))) *
         ((|ω.1.2 k| + |x.2 k|) / Real.sqrt δ) :=
     abs_deriv_smartPathFieldEnergy_le hδ ⟨hr.1.le, hr.2.le⟩ hD ω x
-  have hres := hasDerivAt_integral_pi_tilted_of_dominated (μ := smartPathBase N M)
+  have hres := hasDerivAt_integral_pi_tilted_of_dominated (μ := smartBase[ρ, M])
     (E := fun r => smartPathFieldEnergy V r ω)
     (E' := fun r x => smartPathFieldEnergyDerivA V' r ω x +
       smartPathFieldEnergyDerivXi V' r ω x + smartPathEnergyDerivY r ω x) hs (fun r _ => hmE r)
     (measurable_smartPathFieldEnergyDeriv_slice hV'm t ω) hEb hib hdb hcalc hF hFb
   have hts : t ∈ s := mem_of_mem_nhds hs
   have hν :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartPathBase N M) hVm hB ω t
+    isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartBase[ρ, M]) hVm hB ω t
   have hiTilted := integrable_tilted_of_abs_le_envelope (hmE t).aemeasurable
     (measurable_smartPathFieldEnergyDeriv_slice hV'm t ω).aestronglyMeasurable hib
     (ae_of_all _ (hEb t hts)) (ae_of_all _ (hdb t hts))

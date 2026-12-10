@@ -35,6 +35,11 @@ open MeasureTheory ProbabilityTheory
 open scoped BigOperators
 namespace SpinGlasses
 
+/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
+the counting measure). -/
+local notation "smartBase[" ρ ", " M "]" =>
+  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
+
 /-- The parameter derivative of a fixed-spin field in (2.15), with full size `N + 1`. -/
 theorem hasDerivAt_perceptron_smart_path_field {N : ℕ} {t : ℝ}
     (ht : t ∈ Set.Ioo (0 : ℝ) 1) (g : Fin N → ℝ) (a : ℝ)
@@ -160,9 +165,11 @@ theorem abs_deriv_smartPathFieldEnergy_le {N M : ℕ} {t δ : ℝ}
     exact Finset.sum_congr rfl fun k _ => by ring
   linarith
 
-/-- The auxiliary coordinates are integrable for the smart-path base law. -/
-theorem integrable_abs_snd_smartPathBase {N M : ℕ} (k : Fin M) :
-    Integrable (fun x : SmartPathState N M => |x.2 k|) (smartPathBase N M) :=
+/-- The auxiliary coordinates are integrable for the smart-path base law with any finite spin
+law `ρ` (the counting measure gives `smartPathBase N M`). -/
+theorem integrable_abs_snd_smartPathBase {N M : ℕ} {ρ : Measure (PerceptronSpin N)}
+    [IsFiniteMeasure ρ] (k : Fin M) :
+    Integrable (fun x : SmartPathState N M => |x.2 k|) smartBase[ρ, M] :=
   (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
     (f := fun x : ℝ => |x|) (integrable_abs_id_gaussianReal (m := 0) (v := 1))).comp_snd _
 
@@ -178,11 +185,13 @@ theorem integrable_perceptron_smart_path_envelope_of {N M : ℕ}
   (integrable_const _).add (integrable_finsetSum _ fun k _ =>
     (((integrable_const (|a k|)).add (hξ k)).div_const _).const_mul _)
 
-/-- The Gaussian derivative envelope is integrable against counting times Gaussian measure. -/
-theorem integrable_perceptron_smart_path_envelope {N M : ℕ} (D δ y : ℝ) (a : Fin M → ℝ) :
+/-- The Gaussian derivative envelope is integrable against a finite spin law times the Gaussian
+measure (the counting measure gives `smartPathBase N M`). -/
+theorem integrable_perceptron_smart_path_envelope {N M : ℕ} {ρ : Measure (PerceptronSpin N)}
+    [IsFiniteMeasure ρ] (D δ y : ℝ) (a : Fin M → ℝ) :
     Integrable (fun x : SmartPathState N M =>
       |y| / (2 * Real.sqrt δ) + ∑ k, D * (1 / (2 * Real.sqrt (N + 1 : ℕ))) *
-        ((|a k| + |x.2 k|) / Real.sqrt δ)) (smartPathBase N M) :=
+        ((|a k| + |x.2 k|) / Real.sqrt δ)) smartBase[ρ, M] :=
   integrable_perceptron_smart_path_envelope_of integrable_abs_snd_smartPathBase D δ y a
 
 /-- The energy is affine in the last field `y = ω.2`: its derivative is
