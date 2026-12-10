@@ -74,13 +74,17 @@ theorem abs_sub_endpoints_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : Pa
           gaussianReal 0 1) v]| ≤ C := by
   have hfield := hu.toField (M := M) (1 / ((N : ℝ) + 1))
   have hcont := continuousOn_integral_integral_pi_smartPathFieldEnergy (N := N) (M := M)
-    (R := Fin 2) hfield.continuous hfield.abs_le
+    (ρ := (Measure.count : Measure (PerceptronSpin N))) (R := Fin 2) hfield.continuous
+    hfield.abs_le
     (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v f
+  rw [← smartPathBase_eq] at hcont
   have h := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo (C := C) hcont
     (fun t ht => by
-      have hd := hasDerivAt_integral_integral_pi_pairFieldEnergy (N := N) (M := M) (R := Fin 2) ht
+      have hd := hasDerivAt_integral_integral_pi_pairFieldEnergy (N := N) (M := M)
+          (ρ := (Measure.count : Measure (PerceptronSpin N))) (R := Fin 2) ht
         hu (1 / ((N : ℝ) + 1)) v
         (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) f
+      rw [← smartPathBase_eq] at hd
       exact ⟨_, hd, by rw [← hd.deriv]; exact hC t ht⟩) (x := 0) (y := 1) ⟨le_rfl, zero_le_one⟩
     ⟨zero_le_one, le_rfl⟩
   simpa using h

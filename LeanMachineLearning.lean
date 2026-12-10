@@ -26,6 +26,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdateLine
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivZeroOfEventuallyZero
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
@@ -312,6 +313,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.S
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
@@ -337,6 +339,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivarian
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinFirstMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGaussianSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarks
@@ -1137,6 +1140,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPo
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensityLipschitz
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDerivativeQ
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment

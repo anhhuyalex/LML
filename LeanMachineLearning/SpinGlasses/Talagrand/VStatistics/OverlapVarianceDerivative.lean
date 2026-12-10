@@ -76,8 +76,10 @@ theorem abs_deriv_sub_pairCombination_le {u w w₁ : ℝ → ℝ → ℝ} {D : �
     rw [hPold]; exact gaussianRows_map_perm π
   have hPd : IsProbabilityMeasure (smartPathDisorder Pold v) := by
     rw [smartPathDisorder_eq]; infer_instance
-  have hderiv := hasDerivAt_integral_integral_pi_pairFieldEnergy (R := Fin 2) ht hu
+  have hderiv := hasDerivAt_integral_integral_pi_pairFieldEnergy (R := Fin 2)
+    (ρ := (Measure.count : Measure (PerceptronSpin N))) ht hu
     (1 / ((N : ℝ) + 1)) v (Pold := Pold) f
+  rw [← smartPathBase_eq] at hderiv
   have h522 := abs_inv_mul_sum_integral_replicaPairAverage_pairFieldPartial_sub_le (R := Fin 2)
     (t := t) hu v hP h01 h02 h12 f
   dsimp only at h522
