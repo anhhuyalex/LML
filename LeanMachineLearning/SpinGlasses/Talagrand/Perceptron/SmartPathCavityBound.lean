@@ -62,6 +62,11 @@ open scoped BigOperators NNReal ENNReal Topology
 
 namespace SpinGlasses
 
+/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
+the counting measure). -/
+local notation "smartBase[" ρ ", " M "]" =>
+  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
+
 universe uR
 
 /-- **Abstract master bound behind Proposition 2.3.6, Eq. (2.66).** If each off-diagonal pair
@@ -643,24 +648,24 @@ bounded `V`, any finite law `Pold` of the old couplings, any variance `v` and an
 At fixed disorder the replica average is continuous in `t` by `continuousOn_integral_pi_tilted`
 (the energy is continuous in `t`, and bounded by `B + |y|` on `[0, 1]`); dominated convergence over
 the finite disorder law concludes. -/
-theorem continuousOn_integral_integral_pi_smartPathFieldEnergy {N M : ℕ} {R : Type uR}
-    [Fintype R]
+theorem continuousOn_integral_integral_pi_smartPathFieldEnergy {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type uR} [Fintype R]
     {V : (Fin M → ℝ) → ℝ} (hV : Continuous V) {B : ℝ} (hB : ∀ S, |V S| ≤ B)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold] (v : ℝ≥0)
     (f : (R → PerceptronSpin N) → ℝ) :
     ContinuousOn (fun t => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
         ∂smartPathDisorder Pold v) (Set.Icc 0 1) := by
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
   refine continuousOn_of_dominated (bound := fun _ => |C|) (fun t _ => ?_)
     (fun t _ => ae_of_all _ fun ω => ?_) (integrable_const _) (ae_of_all _ fun ω => ?_)
   · exact (measurable_integral_pi_tilted (measurable_smartPathFieldEnergy hV.measurable t)
       ((measurable_spin_only f).comp measurable_snd)).aestronglyMeasurable
-  · have := isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartPathBase N M)
+  · have := isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartBase[ρ, M])
       hV.measurable (fun S => le_of_abs_le (hB S)) ω t
     rw [Real.norm_eq_abs]
     exact abs_integral_le_of_forall_abs_le _ fun σ => (hC _).trans (le_abs_self _)
-  · refine continuousOn_integral_pi_tilted (μ := smartPathBase N M) (s := Set.Icc (0 : ℝ) 1)
+  · refine continuousOn_integral_pi_tilted (μ := smartBase[ρ, M]) (s := Set.Icc (0 : ℝ) 1)
       (fun t _ => measurable_smartPathFieldEnergy_slice hV.measurable t ω) (fun x => ?_)
       (fun t ht x => abs_smartPathFieldEnergy_le_of_nonneg hB t ht.1 ω x)
       (measurable_spin_only f) fun σ => hC _
@@ -670,16 +675,17 @@ theorem continuousOn_integral_integral_pi_smartPathFieldEnergy {N M : ℕ} {R : 
 /-- **Continuity of the disorder-averaged smart-path Gibbs expectation on `[0, 1]`.**
 The case `V(S) = ∑_k u(S_k)` of `continuousOn_integral_integral_pi_smartPathFieldEnergy`. -/
 theorem continuousOn_integral_integral_pi_perceptron_smart_path
-    {N M : ℕ} {R : Type uR} [Fintype R]
+    {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type uR} [Fintype R]
     {u : ℝ → ℝ} (hu : Continuous u) {B : ℝ} (hB : ∀ x, |u x| ≤ B)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
     (v : ℝ≥0) (f : (R → PerceptronSpin N) → ℝ) :
     ContinuousOn
       (fun t => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω))
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathEnergy u t ω))
         ∂smartPathDisorder Pold v)
       (Set.Icc (0 : ℝ) 1) :=
-  continuousOn_integral_integral_pi_smartPathFieldEnergy (V := fun S => ∑ k, u (S k))
+  continuousOn_integral_integral_pi_smartPathFieldEnergy (ρ := ρ) (V := fun S => ∑ k, u (S k))
     (continuous_finsetSum _ fun k _ => hu.comp (continuous_apply k)) (abs_sum_comp_apply_le hB)
     v f
 

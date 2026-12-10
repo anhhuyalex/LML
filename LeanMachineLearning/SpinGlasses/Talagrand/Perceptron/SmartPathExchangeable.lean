@@ -291,7 +291,7 @@ theorem hasDerivAt_integral_integral_pi_perceptron_smart_path_exchangeable {R : 
           (fun σ : R → SmartPathState N M => f (fun r => (σ r).1)) lastSpinKernel
           ∂(smartPathDisorder Pold v)) t := by
   have h := hasDerivAt_integral_integral_pi_perceptron_smart_path_ibp (t := t) ht hu v
-    (Pold := Pold) f
+    (ρ := (Measure.count : Measure (PerceptronSpin N))) (Pold := Pold) f
   refine h.congr_deriv ?_
   have hk (k : Fin M) : ∫ ω, replicaPairAverage ((smartPathBase N M).tilted
       (smartPathEnergy u t ω)) (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
@@ -302,6 +302,7 @@ theorem hasDerivAt_integral_integral_pi_perceptron_smart_path_exchangeable {R : 
     have := integral_replicaPairAverage_swap (μ := smartPathBase N M) (t := t) (u := u) v k j₀
       (measurePreserving_smartPathStatePerm _) (hPold k) f j₀
     simpa using this
+  simp only [smartPathBase_eq] at hk ⊢
   simp only [hk, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   ring
 

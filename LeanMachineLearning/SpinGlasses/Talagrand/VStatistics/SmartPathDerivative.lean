@@ -39,6 +39,11 @@ open scoped NNReal
 
 namespace SpinGlasses
 
+/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
+the counting measure). -/
+local notation "smartBase[" ρ ", " M "]" =>
+  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
+
 /-- **Hypotheses (5.4)–(5.8) on a two-body potential.** `u` has the Fréchet derivative
 `w(x, y) dx + w(y, x) dy` (so `w = ∂u/∂x` and, as for a symmetric `u` (5.8), `∂u/∂y (x, y) =
 w(y, x)`), the partial `w` has the `x`-partial `w₁`, and `u`, `w`, `w₁` are bounded by `D` and
@@ -282,21 +287,22 @@ the last field (the book's `r`) and any spin-only observable `f` of `n` replicas
 `U_k = ε ε' ∂_kV(S) ∂_kV(S')`, `∂_kV = c ∑_{k' ≠ k} w(S_k, S_{k'})`. Expanding `U_k`
 (`smartPathFieldKernel_pairFieldPartial`) and the pair combination `pd` gives the book's
 `I + II` of (5.14)–(5.17). -/
-theorem hasDerivAt_integral_integral_pi_pairFieldEnergy {N M : ℕ} {R : Type*}
+theorem hasDerivAt_integral_integral_pi_pairFieldEnergy {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*}
     [Fintype R] [LinearOrder R] {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) {u w w₁ : ℝ → ℝ → ℝ}
     {D : ℝ} (hu : PairPotential u w w₁ D) (c : ℝ) (v : ℝ≥0)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
     (f : (R → PerceptronSpin N) → ℝ) :
     HasDerivAt (fun s => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
         ∂(Measure.pi fun _ : R =>
-          (smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) s ω))
+          (smartBase[ρ, M]).tilted (smartPathFieldEnergy (pairFieldEnergy c u) s ω))
         ∂smartPathDisorder Pold v)
       (1 / ((N : ℝ) + 1) * ∑ k : Fin M, ∫ ω, replicaPairAverage
-          ((smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω))
+          ((smartBase[ρ, M]).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω))
           (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
           (smartPathFieldKernel (pairFieldPartial c w) t ω k) ∂(smartPathDisorder Pold v) -
         (v : ℝ) * ∫ ω, replicaPairAverage
-          ((smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω))
+          ((smartBase[ρ, M]).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω))
           (fun σ : R → SmartPathState N M => f (fun r => (σ r).1)) lastSpinKernel
           ∂(smartPathDisorder Pold v)) t :=
   hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp ht (hu.toField c) v f
@@ -307,26 +313,28 @@ theorem hasDerivAt_integral_integral_pi_pairFieldEnergy {N M : ℕ} {R : Type*}
 formula bounds `|ν_s'(f)|` by `2 n² (M D²/(N+1) + v) ν_s(f)`
 (`abs_integral_replicaPairAverage_tilted_le`, `|U_k| ≤ D²`, `|ε ε'| ≤ 1`); `t ↦ ν_t(f)` is
 continuous on `[0, 1]` and backward Grönwall concludes. -/
-theorem integral_integral_pi_smartPathFieldEnergy_le_exp_mul {N M : ℕ} {R : Type*} [Fintype R]
+theorem integral_integral_pi_smartPathFieldEnergy_le_exp_mul {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*} [Fintype R]
     [LinearOrder R] {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
     (hu : SmartPathFieldPotential V V' V'' B D D₂) (v : ℝ≥0)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
     (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
         ∂smartPathDisorder Pold v ≤
       Real.exp (2 * (Fintype.card R : ℝ) ^ 2 * (M * D ^ 2 / ((N : ℝ) + 1) + v) * (1 - t)) *
         ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-          ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V 1 ω))
+          ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V 1 ω))
           ∂smartPathDisorder Pold v := by
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
   have hFm := measurable_spin_only (N := N) (M := M) f
   have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
   refine le_exp_mul_endpoint_of_exists_hasDerivAt
     (continuousOn_integral_integral_pi_smartPathFieldEnergy hu.continuous hu.abs_le v f)
-    (fun s hs => ⟨_, hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp hs hu v f, ?_⟩) ht
+    (fun s hs => ⟨_, hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp (ρ := ρ) hs hu v f,
+      ?_⟩) ht
   have hprob (ω : SmartPathDisorder N M) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartPathBase N M) hu.measurable
+    isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartBase[ρ, M]) hu.measurable
       hu.le ω s
   have hE := measurable_smartPathFieldEnergy (N := N) hu.measurable s
   have hk (k : Fin M) := abs_integral_replicaPairAverage_tilted_le (E := smartPathFieldEnergy V s)
@@ -337,7 +345,7 @@ theorem integral_integral_pi_smartPathFieldEnergy_le_exp_mul {N M : ℕ} {R : Ty
     (fun _ a b => abs_lastSpinKernel_le a b) hFm hFb
   simp only [abs_of_nonneg (hf0 _)] at hk hl
   set g := ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-    ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V s ω))
+    ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V s ω))
     ∂smartPathDisorder Pold v
   have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   refine neg_le_of_abs_le ((abs_sub _ _).trans ?_)
@@ -354,18 +362,19 @@ theorem integral_integral_pi_smartPathFieldEnergy_le_exp_mul {N M : ℕ} {R : Ty
 /-- **Corollary 5.2.3.** For the V-statistics energy with `c = 1/N` (the repository's
 `1/(N + 1)`), `α = M/N`, `D² α³ ≤ 1` and `|r| ≤ 1`, every spin-only `f ≥ 0` of `n` replicas
 satisfies `ν_t(f) ≤ e^{4 n²} ν_1(f)` for `t ∈ [0, 1]`, which is (5.19) with `L = e⁴`. -/
-theorem integral_integral_pi_pairFieldEnergy_le_exp_mul {N M : ℕ} {R : Type*} [Fintype R]
+theorem integral_integral_pi_pairFieldEnergy_le_exp_mul {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*} [Fintype R]
     [LinearOrder R] {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D)
     (hα : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 ≤ 1) {v : ℝ≥0} (hv : (v : ℝ) ≤ 1)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
     (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted
           (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
         ∂smartPathDisorder Pold v ≤
       Real.exp (4 * (Fintype.card R : ℝ) ^ 2) *
         ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-          ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted
+          ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted
             (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) 1 ω))
           ∂smartPathDisorder Pold v := by
   refine (integral_integral_pi_smartPathFieldEnergy_le_exp_mul (hu.toField _) v f hf0 ht).trans

@@ -35,9 +35,10 @@ general field energy applies to the interpolating system for observables of the 
   replica average under the Gibbs law of `D(a) + V_eff(S₀(a))` (instance of
   `integral_pi_tilted_prod_add`);
 * `SmartPathFieldPotential.cavityEffective`, `integral_pi_tilted_cavityFieldEnergy_marginal`: the
-  case of the cavity system of Section 5.3 (`c_k = cos s`, `Θ_k = sin s (√q z_k + √(1-q) ξ̂_k)` on the
-  removed constraints, `c_k = 1`, `Θ_k = 0` off them; `cavityFieldVec`): the `(σ, ξ₀)` marginal of the interpolating Gibbs law is the smart-path
-  Gibbs law of `V_eff` (`smartPathFieldEnergy`);
+  case of the cavity system of Section 5.3 (`cavityFieldVec`), with `c_k = cos s` and
+  `Θ_k = sin s (√q z_k + √(1-q) ξ̂_k)` on the removed constraints and `c_k = 1`, `Θ_k = 0` off
+  them: the `(σ, ξ₀)` marginal of the interpolating Gibbs law is the smart-path Gibbs law of
+  `V_eff` (`smartPathFieldEnergy`);
 * `SmartPathFieldPotential.interpEffective`, `integral_pi_tilted_interpEnergy_marginal`,
   `integral_interp_marginal`: the same (`c_k = √s`, `Θ_k = √(1-s)(√q z_k + √(1-q) ξ_k)`) for the
   interpolating system `interpEnergy` of `FreeEnergyBase` (spin marginal; the external field
@@ -466,8 +467,9 @@ theorem SmartPathFieldPotential.cavityEffective {V : (Fin M → ℝ) → ℝ}
 At fixed disorder `ω` and fixed `z`, replica averages of observables of the smart-path states
 `(σ, ξ₀)` under the Gibbs law of `cavityFieldEnergy` (5.32), which also carries the Gaussian
 layer `ξ̂`, equal those under the smart-path Gibbs law of the field energy
-`effectiveFieldEnergy V c Θ ν` with the cavity `c`, `Θ`. Combined with `SmartPathFieldPotential.cavityEffective`, the
-derivative and Gronwall stack for field energies applies to it. -/
+`effectiveFieldEnergy V c Θ ν` with the cavity `c`, `Θ`. Combined with
+`SmartPathFieldPotential.cavityEffective`, the derivative and Gronwall stack for field energies
+applies to it. -/
 theorem integral_pi_tilted_cavityFieldEnergy_marginal {R F : Type*} [Fintype R]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {V : (Fin M → ℝ) → ℝ} (hVm : Measurable V)
     {B : ℝ} (hB : ∀ S, V S ≤ B) (J : Finset (Fin M)) (t q s : ℝ) (ω : SmartPathDisorder N M)
