@@ -125,6 +125,29 @@ theorem integral_integral_tilted_le_add (hE : Measurable fun p : Ω × α => E p
           (integrable_const b)]
         simp
 
+/-- If two bounded observables differ by at most `δ`, their squared Gibbs averages differ
+in the indicated direction by at most `(MF + MG) * δ`. -/
+theorem integral_integral_tilted_sq_le_add_of_abs_sub_le
+    (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsProbabilityMeasure P]
+    {F G : Ω → α → ℝ} (hF : Measurable fun p : Ω × α => F p.1 p.2)
+    (hG : Measurable fun p : Ω × α => G p.1 p.2) {MF MG δ : ℝ}
+    (hFb : ∀ ω a, |F ω a| ≤ MF) (hGb : ∀ ω a, |G ω a| ≤ MG)
+    (hδ : ∀ ω a, |F ω a - G ω a| ≤ δ) :
+    ∫ ω, ∫ a, F ω a ^ 2 ∂(μ.tilted (E ω)) ∂P ≤
+      (∫ ω, ∫ a, G ω a ^ 2 ∂(μ.tilted (E ω)) ∂P) + (MF + MG) * δ := by
+  refine integral_integral_tilted_le_add hE hprob (hF.pow_const 2) (hG.pow_const 2)
+    (fun ω a => by rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hFb ω a) 2)
+    (fun ω a => by rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hGb ω a) 2)
+    (fun ω a => ?_)
+  have hdiff : F ω a ^ 2 - G ω a ^ 2 ≤ (MF + MG) * δ := by
+    rw [sq_sub_sq]
+    refine (le_abs_self _).trans ?_
+    rw [abs_mul]
+    exact mul_le_mul ((abs_add_le _ _).trans (add_le_add (hFb ω a) (hGb ω a))) (hδ ω a)
+      (abs_nonneg _) (add_nonneg ((abs_nonneg _).trans (hFb ω a)) ((abs_nonneg _).trans (hGb ω a)))
+  linarith
+
 end Monotone
 
 section Equivariance

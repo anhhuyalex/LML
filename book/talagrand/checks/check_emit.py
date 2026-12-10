@@ -75,6 +75,12 @@ c & d
     def test_escaping_of_special_characters(self):
         self.assertIn("50% of", self.output)
 
+    def test_href_preserves_the_url_and_inline_label(self):
+        source = r"\href{https://example.org/a\%20b#proof}{See \emph{the proof}}."
+        doc = Parser("\\chapter{C}\n" + source).parse_document()
+        self.assertIn('#link("https://example.org/a%20b#proof")[See #emph[the proof];];.',
+                      Emitter(Index(doc), 0).blocks(doc.front))
+
 
 @unittest.skipUnless(TYPST, "typst is not installed")
 class TypstCompileChecks(unittest.TestCase):

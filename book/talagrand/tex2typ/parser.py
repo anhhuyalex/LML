@@ -10,7 +10,7 @@ import unicodedata
 from typing import Iterator
 
 from .errors import ConversionError
-from .model import (Block, Center, DisplayMath, Document, Environment, Heading, Inline, LineBreak,
+from .model import (Block, Center, DisplayMath, Document, Environment, Heading, Inline, LineBreak, Link,
                     ListBlock, ListItem, Math, Meta, Paragraph, Proof, Ref, RunInHead, Styled, Table,
                     TableCell, TableRow, Text)
 from .scanner import find_matching_end, read_group, read_optional, skip_space
@@ -133,6 +133,13 @@ class Parser:
                 out.extend(children)
             else:
                 out.append(Styled(STYLES[name], children))
+            return after
+        if name == "href":
+            url_lo, url_hi, after = self.group(skip_space(self.text, after))
+            lo_, hi_, after = self.group(skip_space(self.text, after))
+            url = re.sub(r"\\([_{}%&#$])", r"\1", self.text[url_lo:url_hi].strip())
+            flush_text()
+            out.append(Link(url, self.parse_inline(lo_, hi_)))
             return after
         if name == "ref":
             lo_, hi_, after = self.group(after)

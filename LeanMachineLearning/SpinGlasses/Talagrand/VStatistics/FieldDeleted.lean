@@ -97,14 +97,9 @@ theorem sq_empiricalField_deleted_le_add (hu : PairPotential u w w₁ D) {K : Fi
     𝔼⟨Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x] ^ 2⟩[ω, x; V, t, P] ≤
       𝔼⟨Aemp[c, u, γ, K, y, smartPathField t ω x] ^ 2⟩[ω, x; V, t, P] + 5 * D * c := by
   have hc0 : 0 ≤ c := by rw [hc]; positivity
-  have hα0 : 0 ≤ α := by rw [hα]; positivity
   have hD := hu.D_nonneg
   have hKe : c * (K.erase k₀).card ≤ α :=
     (mul_le_mul_of_nonneg_left (Nat.cast_le.2 (Finset.card_erase_le)) hc0).trans hα.ge
-  have hcα : c ≤ α := by
-    rw [hα]
-    exact le_mul_of_one_le_right hc0 (by exact_mod_cast Finset.card_pos.2 ⟨k₀, hk₀⟩)
-  have hcD : c * D ≤ 1 := (mul_le_mul_of_nonneg_right hcα hD).trans hαD
   have hprob : ∀ ω, IsProbabilityMeasure
       ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) := fun ω =>
     isProbabilityMeasure_tilted_smartPathFieldEnergy hVm hB ω t
@@ -113,37 +108,24 @@ theorem sq_empiricalField_deleted_le_add (hu : PairPotential u w w₁ D) {K : Fi
       (x : SmartPathState N M) :
       |Aemp[c, u, γ, J, y, smartPathField t ω x]| ≤ 2 * (α * D) :=
     abs_empiricalField_le hu.abs_le hc0 hJ hγb _ y
-  have hsq (J : Finset (Fin M)) (hJ : c * J.card ≤ α) (ω : SmartPathDisorder N M)
-      (x : SmartPathState N M) :
-      |Aemp[c, u, γ, J, y, smartPathField t ω x] ^ 2| ≤ (2 * (α * D)) ^ 2 := by
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) (hAb J hJ ω x) 2
-  refine integral_integral_tilted_le_add hEm hprob
-    ((measurable_empiricalField (N := N) hu.measurable_uncurry c γ y t (K.erase k₀)).pow_const 2)
-    ((measurable_empiricalField (N := N) hu.measurable_uncurry c γ y t K).pow_const 2)
-    (hsq _ hKe) (hsq K hα.ge) (fun ω x => ?_)
-  have hsplit : Aemp[c, u, γ, K, y, smartPathField t ω x] =
-      Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x] +
-        c * u (smartPathField t ω x k₀) y := by
-    rw [← Finset.add_sum_erase K _ hk₀]; ring
-  have hA := hAb K hα.ge ω x
-  have hb : |c * u (smartPathField t ω x k₀) y| ≤ c * D := by
-    rw [abs_mul, abs_of_nonneg hc0]
+  have hδ (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
+      |Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x] -
+        Aemp[c, u, γ, K, y, smartPathField t ω x]| ≤ c * D := by
+    have hsplit : Aemp[c, u, γ, K, y, smartPathField t ω x] =
+        Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x] +
+          c * u (smartPathField t ω x k₀) y := by
+      rw [← Finset.add_sum_erase K _ hk₀]; ring
+    rw [hsplit, sub_add_eq_sub_sub, sub_self, zero_sub, abs_neg, abs_mul, abs_of_nonneg hc0]
     exact mul_le_mul_of_nonneg_left (hu.abs_le _ _) hc0
-  generalize Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x] = a at hsplit
-  generalize Aemp[c, u, γ, K, y, smartPathField t ω x] = A at hsplit hA
-  generalize c * u (smartPathField t ω x k₀) y = b at hsplit hb
-  have hcD0 : 0 ≤ c * D := mul_nonneg hc0 hD
-  have h1 : |A * b| ≤ 2 * (c * D) := by
-    rw [abs_mul]
-    refine (mul_le_mul hA hb (abs_nonneg _) (by positivity)).trans ?_
-    nlinarith
-  have h2 : b ^ 2 ≤ c * D := by
-    rw [← sq_abs]
-    nlinarith [abs_nonneg b]
-  have ha : a = A - b := by linarith
-  subst ha
-  nlinarith [le_abs_self (A * b), neg_le_abs (A * b)]
+  have h := integral_integral_tilted_sq_le_add_of_abs_sub_le hEm hprob (P := P)
+    (measurable_empiricalField (N := N) hu.measurable_uncurry c γ y t (K.erase k₀))
+    (measurable_empiricalField (N := N) hu.measurable_uncurry c γ y t K)
+    (hAb _ hKe) (hAb K hα.ge) hδ
+  refine h.trans (add_le_add le_rfl ?_)
+  calc
+    _ ≤ (2 * (1 : ℝ) + 2 * 1) * (c * D) :=
+      mul_le_mul_of_nonneg_right (by linarith) (mul_nonneg hc0 hD)
+    _ ≤ _ := by nlinarith [mul_nonneg hc0 hD]
 
 end Model
 

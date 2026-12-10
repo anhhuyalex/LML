@@ -907,7 +907,7 @@ absolute value at most $cD$, and $|\alpha u(S_{k_0},y)-\gamma(y)|\le2\alpha D$, 
 \lean{SpinGlasses.sq_empiricalField_deleted_le_two_mul,
       SpinGlasses.sq_empiricalField_deleted_le_add,
       MeasureTheory.integral_integral_tilted_le_exp_mul_of_abs_sub_le,
-      MeasureTheory.integral_integral_tilted_le_add}
+      MeasureTheory.integral_integral_tilted_sq_le_add_of_abs_sub_le}
 \leanok
 \uses{lem:sg-tal:vstat-cavity-comparison,lem:sg-tal:vstat-field-symmetry}
 \talsource{Proof of Theorem~5.4.3, (5.52) and Lemma~5.3.3}
@@ -917,11 +917,23 @@ $\mathbb E\langle A_*^2\rangle_{t,\sim}\le\mathbb E\langle A^2\rangle_{t,\sim}+5
 \end{lemma}
 \begin{proof}
 \leanok
-$H_K-H_{K_*}$ is bounded by $\alpha D$, so Gibbs averages of a bounded nonnegative observable of $(\omega,x)$
-for the two energies differ by a factor at most $e^{2\alpha D}\le2$ (Lemma~\ref{lem:sg-tal:vstat-cavity-comparison}
-with an observable that may depend on the disorder). The second statement is $A_*=A-cu(S_{k_0},y)$, so
-$A_*^2\le A^2+2|A|\,|cu(S_{k_0},y)|+(cu(S_{k_0},y))^2\le A^2+5Dc$, using $|A|\le2\alpha D\le1$ and $|cu|\le cD$
-(the $c^2D^2$ term is absorbed because $cD\le1$).
+Write $A=A(y)$ and $A_*=A_*(y)$.
+
+\emph{Step 1 (compare the two energies).} The bound $|H_K-H_{K_*}|\le\alpha D$
+gives the expected Gibbs comparison for the nonnegative observable $A_*^2$,
+\[
+ \mathbb E\langle A_*^2\rangle_*
+ \le e^{2\alpha D}\mathbb E\langle A_*^2\rangle_{t,\sim}.
+\]
+When $\alpha D\le1/4$, the factor is at most $2$.
+
+\emph{Step 2 (compare the observables under the full law).}
+Both observables have absolute value at most $2\alpha D$, and
+$|A-A_*|=|cu(S_{k_0},y)|\le cD$. Thus
+\[
+ A_*^2-A^2=(A_*+A)(A_*-A)\le (4\alpha D)cD .
+\]
+Integrate this bound and use $\alpha D\le1$ to obtain the stated $5Dc$ bound.
 \end{proof}
 
 \begin{lemma}[The first interpolation, (5.54)--(5.58)]\label{lem:sg-tal:vstat-field-first-interpolation}
@@ -1512,6 +1524,7 @@ here is two-sided at interior densities. The incremental bound includes both end
 
 \begin{lemma}[Adding one constraint to the auxiliary pressure]\label{lem:sg-tal:vstat-pressure-increment}
 \lean{MeasureTheory.log_integral_exp_prod_add_sub_log_integral_exp,
+      SpinGlasses.pairFieldEnergy_eq_init_add,
       SpinGlasses.mul_sub_pStar_succ_eq_integral_log}
 \leanok
 \uses{lem:sg:tilted-generating-functions}
@@ -1553,7 +1566,7 @@ The identity also holds for $M=0$ and does not use the small-density inequality.
       SpinGlasses.sq_empiricalField_le_auxiliary_cavity_term}
 \leanok
 \uses{lem:sg-tal:vstat-field-symmetry}
-\talsource{(5.98), (5.99)}
+\talsource{(5.99)}
 For the auxiliary Gibbs law, write $A(y)=c\sum_{k=1}^M u(\theta_k,y)-g$ and let $A_*(y)$
 omit a selected term $k_0$. Assume $c\ge0$, $u$ is measurable with $|u|\le D$, and
 $|g|\le cMD$. Then
@@ -1578,6 +1591,69 @@ $A(y)$ by $A_*(y)$ costs at most $2cMD\cdot cD$.
 For (5.99), $g=\gamma_{cM,q}(y)$ and the bound on $g$ follows from (5.46). The estimate
 uses neither derivatives of $u$ nor symmetry of its two arguments, since the energy uses
 the ordered pair sum. The comparison with the deleted Gibbs law is a separate step of (5.98).
+\end{remark}
+
+\begin{lemma}[Second moment of the auxiliary field]\label{lem:sg-tal:vstat-aux-field-moment}
+\lean{MeasureTheory.integral_integral_tilted_sq_le_of_centered_prod,
+      SpinGlasses.integral_integral_sq_empiricalField_le,
+      SpinGlasses.integral_integral_sq_empiricalField_sub_fieldFixedPoint_le}
+\leanok
+\uses{lem:sg-tal:vstat-aux-field-deletion,lem:sg-tal:vstat-pressure-increment,
+      lem:sg-tal:vstat-field-deleted,def:sg-tal:vstat-field-operator}
+\talsource{(5.98)}
+Let $c\ge0$, $w=cMD$, and suppose $4e^4w\le1$. Let $u$ be symmetric and measurable
+with $|u|\le D$. For a measurable fixed point $\psi$ of the field operator at density $cM$,
+the auxiliary Gibbs law satisfies
+\[
+ \mathbb E\left\langle
+   \left(c\sum_{k=1}^M u(\theta_k,y)-\psi(y)\right)^2
+ \right\rangle \le 8cD
+\]
+for every $y$ and $q$. With $c=1/(N+1)$, the bound applies to the selected fixed point
+when $u$ is continuous in its second argument.
+\end{lemma}
+\begin{proof}
+\leanok
+Write $A(y)$ for the centered sum, $A_*(y)$ for the sum with the last term removed,
+$d=cD$, and $S=\sup_y\mathbb E\langle A(y)^2\rangle$. If $w=0$ the centered sum vanishes.
+
+\emph{Step 1 (compare the second moments).}
+Split the two Gaussian product laws into their old coordinates and the last coordinate.
+The interaction with the last coordinate, denoted by $W$, has $|W|\le w$.
+Both sums have absolute value at most $2w$, and their difference has absolute value
+at most $d$. The comparison of the two Gibbs laws and the square bound give
+\[
+ \mathbb E\langle A_*(y)^2\rangle_*
+ \le e^{2w}\bigl(S+4wd\bigr).
+\]
+
+\emph{Step 2 (center the fresh factor).}
+Write $\theta$ for the fresh field and $G=cM u(\theta,y)-\psi(y)$.
+Its expectation under the fresh single-coordinate tilt by $\psi$ is zero by the
+fixed-point equation. The difference $W-\psi(\theta)$ is $A_*(\theta)$.
+Apply the centered product bound with weight $(2w)^{-1}$ and use Step~1 for
+both $A_*(y)$ and the deleted moment at each fixed fresh field. This yields
+\[
+ \big|\mathbb E\langle G A_*(y)\rangle\big|
+ \le 2e^{4w}w\bigl(S+4wd\bigr)
+ \le 2e^4w\bigl(S+4wd\bigr).
+\]
+
+\emph{Step 3 (take the supremum).}
+By (5.99), the coefficient bound $2e^4w\le 1/2$, and $w\le1$,
+\[
+ \mathbb E\langle A(y)^2\rangle
+ \le 2e^4w\bigl(S+4wd\bigr)+2wd
+ \le \tfrac12 S+4d .
+\]
+The supremum is finite since $|A|\le2w$. Taking it on the left gives $S\le8d$.
+\end{proof}
+\begin{remark}[Scale and regularity]
+The book sets $c=1/N$, uses $q\in[0,1]$, and requires small $\alpha D$ with an
+unspecified universal constant. Lean uses the explicit threshold above and $N+1$
+for the book's size. The moment estimate only needs the measurable fixed point,
+which the selected-field theorem constructs from the book's bounded differentiable
+potential. Its proof works for all real $q$ with Lean's real square root.
 \end{remark}
 
 \begin{lemma}[Pressure endpoints]\label{lem:sg-tal:vstat-pressure-endpoints}

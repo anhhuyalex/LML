@@ -20,7 +20,8 @@ open scoped SpinGlasses.FreeEnergyNotation
 
 namespace SpinGlasses
 
-private theorem pairFieldEnergy_eq_init_add {M : ℕ} (c : ℝ) {u : ℝ → ℝ → ℝ}
+/-- Split the last constraint off a symmetric pair energy, keeping the scale of the old pairs. -/
+theorem pairFieldEnergy_eq_init_add {M : ℕ} (c : ℝ) {u : ℝ → ℝ → ℝ}
     (hu : ∀ x y, u x y = u y x) (S : Fin (M + 1) → ℝ) :
     pairFieldEnergy c u S = pairFieldEnergy c u (Fin.init S) +
       c * ∑ i : Fin M, u (S i.castSucc) (S (Fin.last M)) := by

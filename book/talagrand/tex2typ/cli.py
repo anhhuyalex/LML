@@ -11,7 +11,7 @@ from pathlib import Path
 from .chapters import merge_chapters
 from .emit import DEFAULT_SOURCE_LABEL, Emitter
 from .index import Index, plain_text
-from .model import Heading, Inline, Math, Text
+from .model import Heading, Inline, Link, Math, Text
 from .parser import parse_file
 
 THEME = Path(__file__).resolve().parents[1] / "theme.typ"
@@ -30,6 +30,8 @@ def title_plain(inlines: list[Inline]) -> str:
             pieces.append(node.value)
         elif isinstance(node, Math):
             pieces.append(re.sub(r"\\[A-Za-z]+|[{}\\]", "", node.src))
+        elif isinstance(node, Link):
+            pieces.append(title_plain(node.children))
     return re.sub(r"\s+", " ", "".join(pieces)).strip()
 
 
