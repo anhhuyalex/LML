@@ -27,10 +27,16 @@ open MeasureTheory Function
 namespace MeasureTheory
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
-  (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)] (j : ι)
+  (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)] (j : ι) [IsProbabilityMeasure (μ j)]
 
 /-- Replacing the `j`-th coordinate of a `Measure.pi μ`-distributed vector by an independent
-`μ j`-distributed value preserves the product measure. -/
+`μ j`-distributed value preserves the product measure.  Only the resampled factor `μ j` has to be
+a probability measure; the other factors are merely σ-finite.  This is the hypothesis form of
+TauCeti's `measurePreserving_update_prod_pi`; the proof below is LML's direct `Measure.pi_eq`
+computation (the discarded old coordinate contributes the total mass `μ j univ = 1`).
+
+Hypotheses weakened following TauCeti (`TauCeti/MeasureTheory/Constructions/Pi.lean`,
+`measurePreserving_update_prod_pi`, commit 5bbd0c67). -/
 theorem measurePreserving_update_pi :
     MeasurePreserving (fun p : (∀ i, X i) × X j => update p.1 j p.2)
       ((Measure.pi μ).prod (μ j)) (Measure.pi μ) := by
@@ -107,12 +113,12 @@ theorem abs_integral_pi_sub_le_of_update {f g C : (∀ i, X i) → ℝ}
   norm_integral_pi_sub_le_of_update μ j hf hg hC h
 
 omit [DecidableEq ι] in
-/-- If one coordinate function `f j` (valued in `ℝ` or `ℂ`) has integral zero against a product of
-probability measures, the integral of the product `∏ i, f i (x i)` against the product measure is
-zero. -/
+/-- If one coordinate function `f j` (valued in `ℝ` or `ℂ`) has integral zero against a probability
+factor `μ j` of a product of σ-finite measures, the integral of the product `∏ i, f i (x i)`
+against the product measure is zero. -/
 theorem integral_pi_prod_eq_zero_of_coord_zero {𝕜 : Type*} [RCLike 𝕜] (f : ∀ i, X i → 𝕜)
     (hf : Integrable (fun x : ∀ i, X i => ∏ i, f i (x i)) (Measure.pi μ))
-    (j : ι) (hj : ∫ t, f j t ∂(μ j) = 0) :
+    (j : ι) [IsProbabilityMeasure (μ j)] (hj : ∫ t, f j t ∂(μ j) = 0) :
     ∫ x, (∏ i, f i (x i)) ∂(Measure.pi μ) = 0 := by
   classical
   rw [integral_pi_eq_integral_update μ j hf]
