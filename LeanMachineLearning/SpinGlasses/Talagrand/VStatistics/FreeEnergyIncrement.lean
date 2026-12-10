@@ -134,13 +134,14 @@ theorem sq_empiricalField_le_auxiliary_cavity_term {M : ℕ} {u : ℝ → ℝ �
   have hf : Measurable (u · y) := hum.comp (measurable_id.prodMk measurable_const)
   have hsq := integral_integral_pi_tilted_sq_sum_eq γ γ hθ hV hVb (mem_univ k₀)
     (fun π _ S => pairFieldEnergy_comp_perm c u π S) hf (fun x => hu x y) c g
-  have hF (k : Fin M) : Measurable (fun p : (Fin M → ℝ) × (Fin M → ℝ) => u (θ p.1 p.2 k) y) :=
-    hf.comp (hθ.comp (((measurable_pi_apply k).comp measurable_fst).prodMk
-      ((measurable_pi_apply k).comp measurable_snd)))
-  have hE : Measurable (fun p : (Fin M → ℝ) × (Fin M → ℝ) => V (θ p.1 p.2)) :=
-    hV.comp (measurable_pi_iff.mpr fun k => hθ.comp
+  have hcoord (k : Fin M) : Measurable (fun p : (Fin M → ℝ) × (Fin M → ℝ) => θ p.1 p.2 k) :=
+    hθ.comp (f := fun p : (Fin M → ℝ) × (Fin M → ℝ) => (p.1 k, p.2 k))
       (((measurable_pi_apply k).comp measurable_fst).prodMk
-        ((measurable_pi_apply k).comp measurable_snd)))
+        ((measurable_pi_apply k).comp measurable_snd))
+  have hF (k : Fin M) : Measurable (fun p : (Fin M → ℝ) × (Fin M → ℝ) => u (θ p.1 p.2 k) y) :=
+    hf.comp (hcoord k)
+  have hE : Measurable (fun p : (Fin M → ℝ) × (Fin M → ℝ) => V (θ p.1 p.2)) :=
+    hV.comp (measurable_pi_iff.mpr hcoord)
   have hprob (z : Fin M → ℝ) : IsProbabilityMeasure (P.tilted fun ξ => V (θ z ξ)) :=
     isProbabilityMeasure_tilted_of_ae_le
       (hE.comp (measurable_const.prodMk measurable_id)).aemeasurable
