@@ -8,6 +8,10 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 
 /-!
 # Differences of integrals through a product splitting
@@ -45,15 +49,72 @@ theorem integral_integral_eq_sub_of_measurePreserving_prod {A B Ω E : Type*}
   rw [← integral_prod f hfi, hmap, integral_congr_ae (ae_of_all _ h), ← hold']
   exact integral_sub hL hold
 
-/-- The log normalizer changes by the log of a tilted average, over any measure. -/
+/-- The log normalizer changes by the log of a tilted average, over any measure.
+This is the case `t = 1` of `ProbabilityTheory.cgf_tilted`, which uses TauCeti's MGF ratio
+from `TauCeti/Probability/Moments/Tilted.lean`. -/
 theorem log_integral_exp_add_sub_log_integral_exp {α : Type*} [MeasurableSpace α]
     {μ : Measure α} [NeZero μ] {e a : α → ℝ} (he : Integrable (fun x => Real.exp (e x)) μ)
     (hea : Integrable (fun x => Real.exp (e x + a x)) μ) :
     Real.log (∫ x, Real.exp (e x + a x) ∂μ) - Real.log (∫ x, Real.exp (e x) ∂μ) =
       Real.log (∫ x, Real.exp (a x) ∂(μ.tilted e)) := by
-  rw [integral_exp_tilted, Real.log_div]
-  · rfl
-  · exact (integral_exp_pos (f := e + a) hea).ne'
-  · exact (integral_exp_pos he).ne'
+  simpa only [ProbabilityTheory.cgf, ProbabilityTheory.mgf, one_mul] using
+    (ProbabilityTheory.cgf_tilted he a 1 (by simpa only [one_mul] using hea)).symm
+
+/-- After adjoining an independent coordinate, a perturbation of an energy on the original
+space changes its log normalizer by a log integral under the original tilt and the fresh law.
+The two exponential integrability assumptions suffice, with no boundedness of either energy.
+This uses the log-partition identity from TauCeti's MGF ratio in
+`log_integral_exp_add_sub_log_integral_exp`. -/
+theorem log_integral_exp_prod_add_sub_log_integral_exp {A B : Type*}
+    [MeasurableSpace A] [MeasurableSpace B] {μ : Measure A} [SFinite μ] [NeZero μ]
+    {ν : Measure B} [IsProbabilityMeasure ν] {e : A → ℝ} {a : A × B → ℝ}
+    (he : Integrable (fun x => Real.exp (e x)) μ)
+    (hea : Integrable (fun x => Real.exp (e x.1 + a x)) (μ.prod ν)) :
+    Real.log (∫ x, Real.exp (e x.1 + a x) ∂(μ.prod ν)) -
+      Real.log (∫ x, Real.exp (e x) ∂μ) =
+        Real.log (∫ y, ∫ x, Real.exp (a (x, y)) ∂(μ.tilted e) ∂ν) := by
+  have hfirst : Integrable (fun p : A × B => Real.exp (e p.1)) (μ.prod ν) :=
+    measurePreserving_fst.integrable_comp_of_integrable he
+  have ha : Integrable (fun p => Real.exp (a p)) ((μ.prod ν).tilted (e ∘ Prod.fst)) :=
+    (integrable_tilted_iff hfirst _).2 (by simpa only [smul_eq_mul, ← Real.exp_add] using hea)
+  have h := log_integral_exp_add_sub_log_integral_exp hfirst hea
+  rw [integral_prod_fun_fst_of_isProbabilityMeasure μ ν (fun x => Real.exp (e x))] at h
+  have hTilt := tilted_prod_comp_fst μ ν e
+  change Integrable (fun p => Real.exp (a p)) ((μ.prod ν).tilted (fun p => e p.1)) at ha
+  rw [hTilt] at ha
+  rw [hTilt, integral_prod_symm _ ha] at h
+  exact h
+
+/-- On a probability space, the log partition function is Lipschitz for the `L¹` distance on
+energies bounded almost everywhere by `B` in absolute value. The factor `exp (2 * B)` comes from
+the exponential upper bound and the positive lower bound for the partition functions. -/
+theorem abs_log_integral_exp_sub_le_exp_mul_integral_abs_sub {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [IsProbabilityMeasure μ] {f g : α → ℝ}
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) {B : ℝ}
+    (hfb : ∀ᵐ x ∂μ, |f x| ≤ B) (hgb : ∀ᵐ x ∂μ, |g x| ≤ B) :
+    |Real.log (∫ x, Real.exp (f x) ∂μ) - Real.log (∫ x, Real.exp (g x) ∂μ)| ≤
+      Real.exp (2 * B) * ∫ x, |f x - g x| ∂μ := by
+  have hexp {h : α → ℝ} (hm : AEMeasurable h μ) (hb : ∀ᵐ x ∂μ, |h x| ≤ B) :
+      Integrable (fun x => Real.exp (h x)) μ :=
+    integrable_exp_of_ae_le hm (hb.mono fun x hx => (le_abs_self (h x)).trans hx)
+  have hlower {h : α → ℝ} (hm : AEMeasurable h μ) (hb : ∀ᵐ x ∂μ, |h x| ≤ B) :
+      Real.exp (-B) ≤ ∫ x, Real.exp (h x) ∂μ := by
+    calc Real.exp (-B) = ∫ _x : α, Real.exp (-B) ∂μ := by simp
+      _ ≤ _ := integral_mono_ae (integrable_const _) (hexp hm hb)
+        (hb.mono fun x hx => Real.exp_le_exp.mpr ((neg_le_neg hx).trans (neg_abs_le (h x))))
+  refine (Real.abs_log_sub_log_le_of_exp_neg_le (hlower hf hfb) (hlower hg hgb)).trans ?_
+  rw [← integral_sub (hexp hf hfb) (hexp hg hgb), two_mul, Real.exp_add, mul_assoc,
+    ← integral_const_mul]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
+  have hdiff : Integrable (fun x => |f x - g x|) μ :=
+    (integrable_const (B + B)).mono' (hf.sub hg).aestronglyMeasurable.norm (by
+      filter_upwards [hfb, hgb] with x hfx hgx
+      simpa only [Real.norm_eq_abs, abs_abs] using (abs_sub (f x) (g x)).trans (add_le_add hfx hgx))
+  have hnorm := norm_integral_le_integral_norm (μ := μ) (fun x => Real.exp (f x) - Real.exp (g x))
+  simp only [Real.norm_eq_abs] at hnorm
+  refine hnorm.trans (integral_mono_ae ((hexp hf hfb).sub (hexp hg hgb)).abs
+    (hdiff.const_mul _) ?_)
+  filter_upwards [hfb, hgb] with x hfx hgx
+  exact Real.abs_exp_sub_exp_le_of_abs_le hfx hgx
 
 end MeasureTheory

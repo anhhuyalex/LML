@@ -90,7 +90,7 @@ theorem Measure.pi_tilted {J : Type*} [Fintype J] {A : J → Type*}
     inferInstanceAs (SigmaFinite ((ν j).tilted (e j)))
   have hZ : (∫ x, Real.exp (∑ j, e j (x j)) ∂Measure.pi ν) = ∏ j, Z j := by
     simp_rw [Real.exp_sum]
-    exact integral_fintype_prod_eq_prod fun j a => Real.exp (e j a)
+    exact integral_fintype_prod_eq_prod (μ := ν) fun j a => Real.exp (e j a)
   change Measure.pi (fun j => (ν j).withDensity (w j)) =
     (Measure.pi ν).withDensity (fun x =>
       ENNReal.ofReal (Real.exp (∑ j, e j (x j)) /
@@ -100,8 +100,9 @@ theorem Measure.pi_tilted {J : Type*} [Fintype J] {A : J → Type*}
   funext x
   simp only [w, Real.exp_sum]
   rw [← Finset.prod_div_distrib]
-  exact (ENNReal.ofReal_prod_of_nonneg fun j _ =>
-    div_nonneg (Real.exp_pos _).le (integral_nonneg fun _ => (Real.exp_pos _).le)).symm
+  have hnonneg (j : J) : 0 ≤ Real.exp (e j (x j)) / Z j :=
+    div_nonneg (Real.exp_pos _).le (integral_nonneg fun _ => (Real.exp_pos _).le)
+  exact (ENNReal.ofReal_prod_of_nonneg fun j _ => hnonneg j).symm
 
 omit [IsFiniteMeasure μ] in
 /-- **Replica product of Gibbs measures.** The `ι`-fold product of `μ.tilted E` is the tilt of the

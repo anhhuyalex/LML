@@ -168,6 +168,8 @@ decreasing on $[0,\infty)$ (Step 1), so $g'(m)<g'(\xi)\le0$.
 \begin{proposition}[The positive root]\label{prop:sg-tal:hop-positive-root}
   \lean{Real.exists_pos_tanh_mul_add_eq_self,
         Real.eq_of_tanh_mul_add_eq_self_of_pos,
+        Real.one_lt_of_root_of_eq_zero,
+        Real.self_lt_artanh,
         Real.eq_zero_of_tanh_mul_eq_self_of_le_one,
         Real.eq_neg_or_eq_zero_or_eq_of_tanh_mul_eq_self,
         Real.exists_tanh_mul_add_eq_self}
@@ -182,12 +184,21 @@ Let $\beta,h\ge0$.
 \end{enumerate}
 \end{proposition}
 \begin{proof}
-Uniqueness of a positive root is Lemma~\ref{lem:sg-tal:hop-residual-concave}. Existence in~(1): $g(0)=\tanh h>0$ and
-$g(1)=\tanh(\beta+h)-1<0$, so the intermediate value theorem gives a root in $(0,1)$. In~(2): $g(0)=0$ and
-$g'(0)=\beta-1>0$, so $g(\varepsilon)>0$ for small $\varepsilon>0$, and $g(1)<0$. In~(3): for $t>0$,
-$\tanh(\beta t)<\beta t\le t$, and the equation is odd in $t$. For $h=0$ every root is $0$ or $\pm$ a positive root, so for $\beta>1$ the
-full root set is $\{-m,0,m\}$.
+Uniqueness of a positive root is Lemma~\ref{lem:sg-tal:hop-residual-concave}. Existence in~(1)
+follows from $g(0)=\tanh h>0$ and $g(1)=\tanh(\beta+h)-1<0$. In~(2), $g(0)=0$ and
+$g'(0)=\beta-1>0$, so $g(\varepsilon)>0$ for small $\varepsilon>0$ and $g(1)<0$.
+The intermediate value theorem gives the root in each case.
+
+For~(3), a positive root $t$ satisfies $0<t<1$ and $\beta t=\operatorname{artanh}t$.
+The inequality $\operatorname{artanh}t>t$ forces $\beta>1$. Oddness excludes negative
+roots when $\beta\le1$. When $\beta>1$, the same oddness and positive-root uniqueness
+give the full root set $\{-m,0,m\}$.
 \end{proof}
+\begin{remark}[Source of the positive-root obstruction]
+The proof of~(3) uses the strict bound from
+\href{https://github.com/TauCetiProject/TauCeti/blob/5bbd0c670679cde9a8c6af4795c70ba4103d9bc1/TauCeti/Analysis/SpecialFunctions/Artanh.lean}{TauCeti's inverse hyperbolic tangent lemmas}.
+It applies to every real $\beta\le1$.
+\end{remark}
 
 \begin{lemma}[Legendre identity for the entropy]\label{lem:sg-tal:hop-legendre}
   \lean{Real.log_two_sub_binEntropy_tanh,

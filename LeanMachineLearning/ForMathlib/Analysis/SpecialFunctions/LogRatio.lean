@@ -18,6 +18,35 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 namespace Real
 
+/-- `log` is `e^a`-Lipschitz on `[e^{-a}, ∞)`. -/
+theorem abs_log_sub_log_le_of_exp_neg_le {a s t : ℝ}
+    (hs : Real.exp (-a) ≤ s) (ht : Real.exp (-a) ≤ t) :
+    |Real.log s - Real.log t| ≤ Real.exp a * |s - t| := by
+  have hs0 : 0 < s := (Real.exp_pos _).trans_le hs
+  have ht0 : 0 < t := (Real.exp_pos _).trans_le ht
+  have hinv : ∀ r, Real.exp (-a) ≤ r → r⁻¹ ≤ Real.exp a := fun r hr => by
+    rw [inv_le_comm₀ ((Real.exp_pos _).trans_le hr) (Real.exp_pos _), ← Real.exp_neg]
+    exact hr
+  have h1 : Real.log s - Real.log t ≤ Real.exp a * |s - t| := by
+    rw [← Real.log_div hs0.ne' ht0.ne']
+    have := Real.log_le_sub_one_of_pos (div_pos hs0 ht0)
+    calc _ ≤ s / t - 1 := this
+      _ = (s - t) * t⁻¹ := by field_simp
+      _ ≤ |s - t| * Real.exp a :=
+        mul_le_mul (le_abs_self _) (hinv t ht) (inv_nonneg.2 ht0.le) (abs_nonneg _)
+      _ = _ := mul_comm _ _
+  have h2 : Real.log t - Real.log s ≤ Real.exp a * |s - t| := by
+    rw [← Real.log_div ht0.ne' hs0.ne']
+    have := Real.log_le_sub_one_of_pos (div_pos ht0 hs0)
+    calc _ ≤ t / s - 1 := this
+      _ = (t - s) * s⁻¹ := by field_simp
+      _ ≤ |s - t| * Real.exp a :=
+        mul_le_mul (by rw [abs_sub_comm]; exact le_abs_self _) (hinv s hs)
+          (inv_nonneg.2 hs0.le) (abs_nonneg _)
+      _ = _ := mul_comm _ _
+  rw [abs_le]
+  constructor <;> linarith
+
 /-- **Two numbers with a common center for `N⁻¹ log`.** If `N > 0`, `b > 0` and both
 `N⁻¹ log a` and `N⁻¹ log b` are within `u` of a number `c`, then `a ≤ exp (2 N u) * b`. No sign
 condition on `a` is needed: for `a ≤ 0` the conclusion is trivial. -/

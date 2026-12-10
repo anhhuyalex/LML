@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianContinuity
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
@@ -112,31 +113,8 @@ theorem abs_clamp_sub_clamp_le {α : Type*} [AddCommGroup α] [LinearOrder α]
 
 /-- `log` is `e^a`-Lipschitz on `[e^{-a}, ∞)`. -/
 theorem abs_log_sub_log_le {a s t : ℝ} (hs : Real.exp (-a) ≤ s) (ht : Real.exp (-a) ≤ t) :
-    |Real.log s - Real.log t| ≤ Real.exp a * |s - t| := by
-  have hs0 : 0 < s := (Real.exp_pos _).trans_le hs
-  have ht0 : 0 < t := (Real.exp_pos _).trans_le ht
-  have hinv : ∀ r, Real.exp (-a) ≤ r → r⁻¹ ≤ Real.exp a := fun r hr => by
-    rw [inv_le_comm₀ ((Real.exp_pos _).trans_le hr) (Real.exp_pos _), ← Real.exp_neg]
-    exact hr
-  have h1 : Real.log s - Real.log t ≤ Real.exp a * |s - t| := by
-    rw [← Real.log_div hs0.ne' ht0.ne']
-    have := Real.log_le_sub_one_of_pos (div_pos hs0 ht0)
-    calc _ ≤ s / t - 1 := this
-      _ = (s - t) * t⁻¹ := by field_simp
-      _ ≤ |s - t| * Real.exp a :=
-        mul_le_mul (le_abs_self _) (hinv t ht) (inv_nonneg.2 ht0.le) (abs_nonneg _)
-      _ = _ := mul_comm _ _
-  have h2 : Real.log t - Real.log s ≤ Real.exp a * |s - t| := by
-    rw [← Real.log_div ht0.ne' hs0.ne']
-    have := Real.log_le_sub_one_of_pos (div_pos ht0 hs0)
-    calc _ ≤ t / s - 1 := this
-      _ = (t - s) * s⁻¹ := by field_simp
-      _ ≤ |s - t| * Real.exp a :=
-        mul_le_mul (by rw [abs_sub_comm]; exact le_abs_self _) (hinv s hs)
-          (inv_nonneg.2 hs0.le) (abs_nonneg _)
-      _ = _ := mul_comm _ _
-  rw [abs_le]
-  constructor <;> linarith
+    |Real.log s - Real.log t| ≤ Real.exp a * |s - t| :=
+  Real.abs_log_sub_log_le_of_exp_neg_le hs ht
 
 /-- The truncated logarithm is `e^a`-Lipschitz on `[0, ∞)` in the argument. -/
 theorem abs_log_clamp_sub_le (a x y : ℝ) :

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 
 /-!
 # Integrals over a product measure of functions of two or three coordinates
@@ -29,29 +30,8 @@ namespace MeasureTheory
 has the law `(ν i).prod (ν j)`; the factors `ν k` may depend on the coordinate. -/
 theorem measurePreserving_pi_eval_pair {ι X : Type*} [Fintype ι] [MeasurableSpace X]
     (ν : ι → Measure X) [∀ i, IsProbabilityMeasure (ν i)] {i j : ι} (hij : i ≠ j) :
-    MeasurePreserving (fun a : ι → X => (a i, a j)) (Measure.pi ν) ((ν i).prod (ν j)) := by
-  classical
-  have hm : Measurable (fun a : ι → X => (a i, a j)) := by fun_prop
-  refine ⟨hm, ?_⟩
-  refine (Measure.prod_eq fun s t hs ht => ?_).symm
-  rw [Measure.map_apply hm (hs.prod ht)]
-  have hpre : (fun a : ι → X => (a i, a j)) ⁻¹' (s ×ˢ t) =
-      Set.univ.pi (fun k => if k = i then s else if k = j then t else Set.univ) := by
-    ext a
-    simp only [Set.mem_preimage, Set.mem_prod, Set.mem_pi, Set.mem_univ, true_implies]
-    constructor
-    · rintro ⟨h1, h2⟩ k
-      by_cases hk : k = i
-      · subst hk; simpa using h1
-      · by_cases hk' : k = j
-        · subst hk'; simpa [hk] using h2
-        · simp [hk, hk']
-    · intro h
-      refine ⟨by simpa using h i, by simpa [hij.symm] using h j⟩
-  rw [hpre, Measure.pi_pi, Fintype.prod_eq_mul i j hij]
-  · simp [hij.symm]
-  · intro k hk
-    simp [hk.1, hk.2]
+    MeasurePreserving (fun a : ι → X => (a i, a j)) (Measure.pi ν) ((ν i).prod (ν j)) :=
+  measurePreserving_eval_pair ν hij
 
 /-- **Fubini for two distinct coordinates of a product measure** (non-identical factors): an
 integrable function of `(a i, a j)` integrates as the iterated integral against `ν i` and
@@ -61,12 +41,37 @@ theorem integral_pi_two_coordinates {ι X E : Type*} [Fintype ι] [MeasurableSpa
     (ν : ι → Measure X) [∀ i, IsProbabilityMeasure (ν i)] {i j : ι} (hij : i ≠ j)
     {g : X → X → E} (hg : Integrable (fun p : X × X => g p.1 p.2) ((ν i).prod (ν j))) :
     ∫ a, g (a i) (a j) ∂Measure.pi ν = ∫ x, ∫ y, g x y ∂ν j ∂ν i := by
-  have hmp := measurePreserving_pi_eval_pair ν hij
-  have h := integral_map (f := fun p : X × X => g p.1 p.2) hmp.measurable.aemeasurable
-    (by rw [hmp.map_eq]; exact hg.aestronglyMeasurable)
-  rw [hmp.map_eq] at h
-  rw [integral_prod _ hg] at h
-  exact h.symm
+  rw [(measurePreserving_eval_pair ν hij).integral_comp_of_aestronglyMeasurable
+    hg.aestronglyMeasurable, integral_prod _ hg]
+
+/-- Integrating a two-coordinate observable summed over the ordered distinct pairs of a finite
+set gives the number of pairs times its integral under two independent draws. The observable
+may be vector-valued and the coordinates need only have a common probability law. -/
+theorem integral_sum_sum_erase_pi_pair {ι X E : Type*} [Fintype ι] [DecidableEq ι]
+    [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E] (s : Finset ι)
+    (ν : Measure X) [IsProbabilityMeasure ν] {f : X × X → E}
+    (hf : Integrable f (ν.prod ν)) :
+    (∫ a : ι → X, ∑ i ∈ s, ∑ j ∈ s.erase i, f (a i, a j)
+      ∂(Measure.pi fun _ : ι => ν)) =
+      (s.card * (s.card - 1)) • ∫ x, f x ∂(ν.prod ν) := by
+  have hpair (i j : ι) (hij : j ≠ i) :
+      MeasurePreserving (fun a : ι → X => (a i, a j)) (Measure.pi fun _ : ι => ν)
+        (ν.prod ν) := measurePreserving_eval_pair (fun _ : ι => ν) hij.symm
+  have hInt (i j : ι) (hj : j ∈ s.erase i) :
+      Integrable (fun a : ι → X => f (a i, a j)) (Measure.pi fun _ : ι => ν) :=
+    (hpair i j (Finset.ne_of_mem_erase hj)).integrable_comp_of_integrable hf
+  rw [integral_finsetSum s (fun i _ => integrable_finsetSum (s.erase i) (hInt i))]
+  calc
+    _ = ∑ i ∈ s, (s.card - 1) • ∫ x, f x ∂(ν.prod ν) := by
+      refine Finset.sum_congr rfl fun i hi => ?_
+      rw [integral_finsetSum (s.erase i) (hInt i)]
+      calc
+        _ = ∑ _j ∈ s.erase i, ∫ x, f x ∂(ν.prod ν) := by
+          refine Finset.sum_congr rfl fun j hj => ?_
+          exact (hpair i j (Finset.ne_of_mem_erase hj)).integral_comp_of_aestronglyMeasurable
+            hf.aestronglyMeasurable
+        _ = _ := by rw [Finset.sum_const, Finset.card_erase_of_mem hi]
+    _ = _ := by rw [Finset.sum_const, mul_smul]
 
 /-- **Fubini for three distinct coordinates of an i.i.d. vector**: an integrable function of
 `(a i, a j, a k)` integrates as the triple iterated integral against `μ`. -/

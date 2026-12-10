@@ -62,10 +62,10 @@ variable {μ : Measure Z} {ν : Measure Ξ} {θ : Z × Ξ → T} {α D : ℝ} {u
 
 omit [MeasurableSpace Z] in
 /-- The inner tilted average of a kernel bounded by `D` is bounded by `D`. -/
-private theorem abs_integral_tilted_kernel_le (hu : ∀ t x, |u t x| ≤ D) (ψ : T → ℝ) (z : Z)
-    (x : T) : |∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))| ≤ D :=
-  norm_integral_tilted_le_of_forall_norm_le ((abs_nonneg _).trans (hu x x)) fun _ =>
-    (Real.norm_eq_abs _).trans_le (hu _ x)
+private theorem abs_integral_tilted_kernel_le (ψ : T → ℝ) (z : Z) (x : T)
+    (hu : ∀ t, |u t x| ≤ D) : |∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))| ≤ D :=
+  norm_integral_tilted_le_of_forall_norm_le ((abs_nonneg _).trans (hu x)) fun _ =>
+    (Real.norm_eq_abs _).trans_le (hu _)
 
 /-- `|U(ψ)(x)| ≤ α D` for a kernel bounded by `D`. -/
 theorem abs_tiltedFieldOperator_le [IsProbabilityMeasure μ] (hα : 0 ≤ α)
@@ -74,7 +74,7 @@ theorem abs_tiltedFieldOperator_le [IsProbabilityMeasure μ] (hα : 0 ≤ α)
   rw [tiltedFieldOperator_def, abs_mul, abs_of_nonneg hα]
   refine mul_le_mul_of_nonneg_left ?_ hα
   simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z =>
-    (Real.norm_eq_abs _).trans_le (abs_integral_tilted_kernel_le hu ψ z x))
+    (Real.norm_eq_abs _).trans_le (abs_integral_tilted_kernel_le ψ z x fun t => hu t x))
 
 /-- Changing the constraint density while keeping the tilt fixed changes the operator by at
 most the density difference times the kernel bound. -/
@@ -96,6 +96,35 @@ private theorem measurable_integral_tilted_kernel (hθ : Measurable θ)
   measurable_integral_tilted_dep (e := fun z ξ => ψ (θ (z, ξ)))
     (Y := fun z ξ => u (θ (z, ξ)) x) (hψ.comp hθ) ((hum x).comp hθ)
 
+/-- Subtracting the field operator centers the scaled kernel under the two-stage tilted law.
+This identity holds for any measurable bounded-above tilt, including a fixed point of (5.46). -/
+theorem integral_integral_sub_tiltedFieldOperator_eq_zero [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hθ : Measurable θ) {ψ : T → ℝ} (hψ : Measurable ψ)
+    {B : ℝ} (hψB : ∀ t, ψ t ≤ B) (α : ℝ) (x : T) (hu : ∀ t, |u t x| ≤ D)
+    (hum : Measurable (u · x)) :
+    ∫ z, ∫ ξ, (α * u (θ (z, ξ)) x - tiltedFieldOperator μ ν θ α u ψ x)
+      ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ = 0 := by
+  let a (z : Z) := ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))
+  let U := tiltedFieldOperator μ ν θ α u ψ x
+  have hinner (z : Z) :
+      (∫ ξ, (α * u (θ (z, ξ)) x - U) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) = α * a z - U := by
+    have ht : Measurable fun ξ => θ (z, ξ) := hθ.comp (measurable_const.prodMk measurable_id)
+    have : IsProbabilityMeasure (ν.tilted fun ξ => ψ (θ (z, ξ))) :=
+      isProbabilityMeasure_tilted_of_ae_le (hψ.comp ht).aemeasurable
+        (ae_of_all ν fun ξ => hψB (θ (z, ξ)))
+    have hi : Integrable (fun ξ => u (θ (z, ξ)) x) (ν.tilted fun ξ => ψ (θ (z, ξ))) :=
+      integrable_of_measurable_bound (hum.comp ht) fun ξ => hu (θ (z, ξ))
+    rw [integral_sub (hi.const_mul α)
+      (integrable_const _), integral_const_mul, integral_const, probReal_univ, one_smul]
+  have ha : Integrable a μ := integrable_of_measurable_bound
+    (measurable_integral_tilted_dep (hψ.comp hθ) (hum.comp hθ)) fun z =>
+      abs_integral_tilted_kernel_le ψ z x hu
+  change (∫ z, ∫ ξ, (α * u (θ (z, ξ)) x - U) ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ) = 0
+  simp_rw [hinner]
+  rw [integral_sub (ha.const_mul α) (integrable_const _), integral_const_mul, integral_const,
+    probReal_univ, one_smul]
+  exact sub_self _
+
 /-- **Perturbation of `U`.**  If `|ψ₁ - ψ₂| ≤ δ` then
 `|U(ψ₁)(x) - U(ψ₂)(x)| ≤ α D (exp (2δ) - 1)`. -/
 theorem abs_tiltedFieldOperator_sub_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
@@ -110,7 +139,7 @@ theorem abs_tiltedFieldOperator_sub_le [IsProbabilityMeasure μ] [IsProbabilityM
       Integrable (fun z => ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) μ :=
     fun hψ => Integrable.of_bound
       (measurable_integral_tilted_kernel hθ hum hψ x).aestronglyMeasurable D
-      (ae_of_all _ fun z => abs_integral_tilted_kernel_le hu _ z x)
+      (ae_of_all _ fun z => abs_integral_tilted_kernel_le _ z x fun t => hu t x)
   rw [← integral_sub (hint hψ₁) (hint hψ₂)]
   have hz : ∀ z, |∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ₁ (θ (z, ξ))) -
       ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ₂ (θ (z, ξ)))| ≤
@@ -121,15 +150,6 @@ theorem abs_tiltedFieldOperator_sub_le [IsProbabilityMeasure μ] [IsProbabilityM
       ((hum x).comp hθz).aestronglyMeasurable (fun ξ => hψ _) (fun ξ => hu _ x)
   simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z =>
     (Real.norm_eq_abs _).trans_le (hz z))
-
-/-- `exp (2δ) - 1 ≤ 2 e⁴ δ` for `0 ≤ δ ≤ 2`. -/
-private theorem exp_two_mul_sub_one_le {δ : ℝ} (h0 : 0 ≤ δ) (h2 : δ ≤ 2) :
-    Real.exp (2 * δ) - 1 ≤ 2 * Real.exp 4 * δ := by
-  have h1 := Real.add_one_le_exp (-(2 * δ))
-  have h3 : Real.exp (2 * δ) ≤ Real.exp 4 := Real.exp_le_exp.2 (by linarith)
-  have h4 : Real.exp (2 * δ) * Real.exp (-(2 * δ)) = 1 := by rw [← Real.exp_add]; simp
-  have h5 := mul_le_mul_of_nonneg_left h1 (Real.exp_pos (2 * δ)).le
-  nlinarith [mul_le_mul_of_nonneg_left h3 h0]
 
 /-- **The contraction estimate (5.48).**  If `4 e⁴ α D ≤ 1`, `|ψ₁|, |ψ₂| ≤ 1` and
 `|ψ₁ - ψ₂| ≤ δ`, then `|U(ψ₁)(x) - U(ψ₂)(x)| ≤ δ / 2`. -/
@@ -145,7 +165,14 @@ theorem abs_tiltedFieldOperator_sub_le_half [IsProbabilityMeasure μ] [IsProbabi
   have h0 : 0 ≤ min δ 2 := (abs_nonneg _).trans (hδ' x)
   refine (abs_tiltedFieldOperator_sub_le hθ hu hum hα hψ₁ hψ₂ (fun t => le_of_abs_le (hψ₂1 t))
     hδ' x).trans ?_
-  have hE := exp_two_mul_sub_one_le h0 (min_le_right δ 2)
+  have hE : Real.exp (2 * min δ 2) - 1 ≤ 2 * Real.exp 4 * min δ 2 := by
+    calc
+      Real.exp (2 * min δ 2) - 1 ≤ Real.exp (2 * min δ 2) * (2 * min δ 2) := by
+        simpa only [Real.exp_zero, sub_zero] using Real.exp_sub_exp_le_exp_mul_sub (2 * min δ 2) 0
+      _ ≤ Real.exp 4 * (2 * min δ 2) :=
+        mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (by linarith [min_le_right δ 2]))
+          (mul_nonneg (by norm_num) h0)
+      _ = 2 * Real.exp 4 * min δ 2 := by ring
   have hαD0 : 0 ≤ α * D := mul_nonneg hα hD
   calc α * (D * (Real.exp (2 * min δ 2) - 1))
       ≤ α * (D * (2 * Real.exp 4 * min δ 2)) := by gcongr
@@ -161,7 +188,7 @@ theorem continuous_tiltedFieldOperator [TopologicalSpace T] [FirstCountableTopol
     (hψ : Measurable ψ) : Continuous (tiltedFieldOperator μ ν θ α u ψ) := by
   refine continuous_const.mul (continuous_of_dominated
     (fun x => (measurable_integral_tilted_kernel hθ hum hψ x).aestronglyMeasurable)
-    (fun x => ae_of_all _ fun z => abs_integral_tilted_kernel_le hu ψ z x)
+    (fun x => ae_of_all _ fun z => abs_integral_tilted_kernel_le ψ z x fun t => hu t x)
     (integrable_const D) (ae_of_all _ fun z => ?_))
   have hθz : Measurable fun ξ => θ (z, ξ) := hθ.comp measurable_prodMk_left
   exact continuous_of_dominated (fun x => ((hum x).comp hθz).aestronglyMeasurable)

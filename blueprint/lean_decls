@@ -5920,6 +5920,8 @@ ProbabilityTheory.integrableExpSet_tilted_mul
 ProbabilityTheory.cgf_tilted_mul
 Real.hasDerivAt_artanh
 Real.add_pow_three_div_three_le_artanh
+Real.one_lt_of_root_of_eq_zero
+Real.self_lt_artanh
 Real.sq_le_three_mul_sub_one_of_tanh_mul_eq_self
 MeasureTheory.Measure.measurable_tilted
 ProbabilityTheory.HasSubgaussianMGF.lintegral_exp_mul_sq_le

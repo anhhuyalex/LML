@@ -213,7 +213,8 @@ theorem eq_of_tanh_mul_add_eq_self_of_pos {m m' : ℝ} (hh : 0 ≤ h) (hm : 0 < 
     linarith
 
 /-- **Subcritical roots without field** (Talagrand, Section 4.1, after (4.9)): for `β ≤ 1` the
-only solution of `t = tanh (β t)` is `0`. -/
+only solution of `t = tanh (β t)` is `0`. The positive-root obstruction uses TauCeti's
+`Real.self_lt_artanh` through `one_lt_of_root_of_eq_zero`. -/
 theorem eq_zero_of_tanh_mul_eq_self_of_le_one (hβ : β ≤ 1) {t : ℝ}
     (hroot : Real.tanh (β * t) = t) : t = 0 := by
   have pos : ∀ {s : ℝ}, 0 < s → Real.tanh (β * s) = s → False := fun {s} hs hs' => by

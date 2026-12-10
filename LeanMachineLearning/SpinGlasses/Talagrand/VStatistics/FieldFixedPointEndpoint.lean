@@ -217,41 +217,12 @@ theorem exists_abs_cavity_endpoint_le :
         funext (hγt z)
       simp only [hh, hγt']
     rw [e1, hred]
-    obtain ⟨a, ha⟩ : ∃ a : ℝ → ℝ, ∀ z₀, a z₀ = ∫ ξ, u (√q * z₀ + √(1 - q) * ξ) y
-        ∂(gaussianReal 0 1).tilted (fun ξ => γ (√q * z₀ + √(1 - q) * ξ)) := ⟨_, fun _ => rfl⟩
-    have ham : Measurable a := by
-      rw [funext ha]
-      exact measurable_integral_tilted_dep (μ := gaussianReal 0 1)
-        (e := fun z₀ ξ => γ (√q * z₀ + √(1 - q) * ξ))
-        (Y := fun z₀ ξ => u (√q * z₀ + √(1 - q) * ξ) y)
-        hγ₀ (hum.comp (hθ'.prodMk measurable_const))
-    have hprobz : ∀ z₀ : ℝ, IsProbabilityMeasure
-        ((gaussianReal 0 1).tilted (fun ξ => γ (√q * z₀ + √(1 - q) * ξ))) := fun z₀ =>
-      isProbabilityMeasure_tilted_of_ae_le (C := α * D)
-        (hγ₀.comp (measurable_const.prodMk measurable_id)).aemeasurable
-        (Filter.Eventually.of_forall fun ξ => (le_abs_self _).trans (hγb _))
-    have hab : ∀ z₀, |a z₀| ≤ D := fun z₀ => by
-      have := hprobz z₀
-      rw [ha]; exact abs_integral_le_of_forall_abs_le _ fun ξ => hu.abs_le _ _
-    have hin : ∀ z₀ : ℝ, ∫ ξ, (α * u (√q * z₀ + √(1 - q) * ξ) y - γ y)
-        ∂(gaussianReal 0 1).tilted (fun ξ => γ (√q * z₀ + √(1 - q) * ξ)) = α * a z₀ - γ y :=
-      fun z₀ => by
-        have := hprobz z₀
-        have hm : Measurable fun ξ : ℝ => u (√q * z₀ + √(1 - q) * ξ) y :=
-          hum.comp ((by fun_prop : Measurable fun ξ : ℝ => √q * z₀ + √(1 - q) * ξ).prodMk
-            measurable_const)
-        rw [integral_sub ((integrable_of_measurable_bound (M := D) hm
-          fun ξ => hu.abs_le _ _).const_mul α) (integrable_const _), integral_const_mul, ← ha]
-        simp
-    simp_rw [hin]
-    have hai : Integrable a (gaussianReal 0 1) := integrable_of_measurable_bound ham hab
-    rw [integral_sub (hai.const_mul α) (integrable_const _), integral_const_mul]
-    have hfp := hγfix y
-    rw [tiltedFieldOperator_def] at hfp
-    have hfp' : γ y = α * ∫ z₀, a z₀ ∂(gaussianReal 0 1) := by
-      rw [hfp]; simp only [ha]
-    rw [← hfp']
-    simp
+    have hcenter := integral_integral_sub_tiltedFieldOperator_eq_zero
+      (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) hθ' hγm
+      (fun t => (le_abs_self _).trans (hγb t)) α y (fun t => hu.abs_le t y)
+      (hum.comp (measurable_id.prodMk measurable_const))
+    rw [← hγfix y] at hcenter
+    exact hcenter
   -- the energy of the cavity system at `s = π / 2`
   have hE : ∀ p : SmartPathDisorder N M × (Fin M → ℝ), cavityFieldEnergy
       (fun S : Fin M → ℝ => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)) {k₀} t q
