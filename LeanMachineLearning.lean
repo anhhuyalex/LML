@@ -159,6 +159,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
@@ -326,6 +327,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LowTemperature
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductSplit
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedBlockPerturbation
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
@@ -358,6 +361,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRotation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSegment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSumBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTwoCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaFirstMoment
@@ -1151,9 +1155,10 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIn
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExternalField
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpFieldStein
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExternalSpinLaw
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpFieldStein
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpMarginal
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPressureAssembly
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPressureDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
