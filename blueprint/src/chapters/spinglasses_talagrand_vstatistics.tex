@@ -1103,3 +1103,102 @@ every probability law of $z$ (Gaussian only in the application) and needs no sig
 Hypotheses not in the book: $u(\cdot,x)$ Lipschitz uniformly in $x$ (a consequence of $|\partial_1u|\le D$), and the bound on
 $\partial_2w$, part of the book's (5.4) but not of the single-derivative structure \texttt{PairPotential}.
 \end{remark}
+
+
+\section{Proposition 5.5.1: the cavity average of the interpolated Gibbs measure}
+
+\begin{lemma}[Interpolating energy, (5.71)--(5.72)]\label{lem:sg-tal:vstat-interp-energy}
+\lean{SpinGlasses.interpFieldEnergy, SpinGlasses.pairTripleWeight,
+      SpinGlasses.interpFieldEnergy_one, SpinGlasses.interpFieldEnergy_zero,
+      SpinGlasses.interpFieldEnergy_sub_zero, SpinGlasses.measurable_interpFieldEnergy,
+      SpinGlasses.abs_interpFieldEnergy_le, SpinGlasses.abs_interpFieldEnergy_sub_le,
+      SpinGlasses.cavityFieldEnergy_interpFieldEnergy_zero, SpinGlasses.abs_sq_mul_mul_le}
+\leanok
+\uses{lem:sg-tal:vstat-field-endpoint}
+\talsource{Proof of Proposition~5.5.1, (5.71)--(5.72)}
+For $s\in[0,1]$ put $E_s=(1-s)\bigl(V_{J^c}+\sum_{j\in J}\gamma(Y_j)\bigr)+sV$. It is linear in $s$, so the cavity machinery accepts it; $E_1=V$,
+$E_0$ is the deleted energy plus the decoupled tilt $\sum_{j\in J}\gamma(Y_j)$, and for symmetric $u$ the speed is
+$E_1-E_0=\sum_{j\in J}A(Y_j)+C$ with $A$ of (5.51) and $|C|\le|J|^2D/(2(N+1))$. Moreover $|E_1-E_0|\le\delta$ with
+$\delta=|c||J|MD+|J|\alpha D$, and $\alpha^2|w w'|\le1$ when $\alpha D\le 1$.
+\end{lemma}
+\begin{proof}
+\leanok
+Algebra: split the ordered pairs of $\{1,\dots,M\}=J^c\sqcup J$ into the block $J^c\times J^c$, the two mixed blocks (equal by symmetry) and $J\times J$.
+\end{proof}
+
+\begin{lemma}[The endpoint $s=0$, (5.73)--(5.74)]\label{lem:sg-tal:vstat-interp-zero}
+\lean{SpinGlasses.integral_integral_pi_tilted_interp_zero_spin,
+      SpinGlasses.integral_integral_pi_tilted_interp_zero_pairTriple,
+      MeasureTheory.integral_integral_pi_tilted_pi_two_cavity,
+      MeasureTheory.integral_integral_pi_tilted_prod_add_mul_comp_snd,
+      MeasureTheory.measurePreserving_pi_eval_pair, MeasureTheory.integral_pi_two_coordinates,
+      MeasureTheory.integral_pi_three_coordinates}
+\leanok
+\uses{lem:sg-tal:vstat-interp-energy,lem:sg-tal:vstat-field-derivative}
+\talsource{Proof of Proposition~5.5.1, (5.73)--(5.74)}
+At $s=0$ the replicas decouple: for an observable $f$ of the spins alone, $\nu_{t,0}$ at $s=0$ gives $\mathbb E\langle f\rangle_{t,\sim}$;
+and for the product $B_0=w(S^{r_1}_{k_0},S^{r_1}_{k_1})\,w(S^{r_2}_{k_0},S^{r_2}_{k_2})$ one gets $\mathbb E\,\alpha^2B_0f=r^*\,\mathbb E\langle f\rangle_{t,\sim}$
+with $r^*$ of (5.67), using (5.68) and the independence of the removed fields given the spins.
+\end{lemma}
+\begin{proof}
+\leanok
+The removed fields are fresh coordinates $\theta_j=\sqrt q z_j+\sqrt{1-q}\hat\xi_j$ tilted only by $e^{\gamma(\theta_j)}$, so the spins and the $\theta_j$
+factorize (Fubini on the product of the tilted laws); the two cavities $j=k_1,k_2$ contribute $\mathbb E\,U_1U_2=\mathbb E(\mathbb E_1U_1)^2$, which is $r^*$ by (5.68).
+\end{proof}
+
+\begin{lemma}[Segment bound, (5.76)]\label{lem:sg-tal:vstat-segment}
+\lean{MeasureTheory.abs_integral_mul_sub_integral_mul_integral_le,
+      MeasureTheory.abs_integral_integral_pi_tilted_sub_le_of_segment}
+\leanok
+\talsource{Proof of Proposition~5.5.1, (5.76)}
+Let $E_s=(1-s)E_0+sE_1$ be energies with $|E_1-E_0|\le\delta$ and envelope $A$, $\Phi$ an observable of $n$ replicas with $|\Phi|\le\varphi$. Then
+$|\nu_1(\Phi)-\nu_0(\Phi)|\le 2e^{2n\delta}\,\nu_0(\varphi^2)^{1/2}\,\nu_0(G^2)^{1/2}$ with $G=\sum_\ell(E_1-E_0)(\sigma_\ell)$.
+\end{lemma}
+\begin{proof}
+\leanok
+The derivative of $s\mapsto\nu_s(\Phi)$ is $\mathbb E[\langle\Phi G\rangle_s-\langle\Phi\rangle_s\langle G\rangle_s]$, bounded by $2\nu_s(\varphi^2)^{1/2}\nu_s(G^2)^{1/2}$ by
+Cauchy--Schwarz; compare $\nu_s$ with $\nu_0$ by Lemma~5.3.3 and apply the mean value theorem. (The book glosses over the product $\langle\Phi\rangle\langle G\rangle$ in the second term.)
+\end{proof}
+
+\begin{lemma}[Second moment of the speed, (5.75)]\label{lem:sg-tal:vstat-speed}
+\lean{SpinGlasses.integral_integral_pi_tilted_interp_zero_speed_sq_le,
+      SpinGlasses.sq_sum_interpFieldEnergy_sub_le, SpinGlasses.aemp_cavityFieldVec_pi_div_two,
+      SpinGlasses.integrable_and_integral_integral_tilted_interp_zero_le,
+      MeasureTheory.integral_pi_tilted_comp_eval_le_exp_mul,
+      MeasureTheory.integral_integral_integral_prod_pi_tilted_comp_le,
+      MeasureTheory.integral_integral_pi_le_mul_sum_add}
+\leanok
+\uses{lem:sg-tal:vstat-interp-energy}
+\talsource{Proof of Proposition~5.5.1, (5.75)}
+If $\mathbb E\langle A(y)^2\rangle_{t,\sim}\le S_b$ for every $y$, then $\nu_0(G^2)\le 2(n|J|)^2e^{2\alpha D}S_b+2(n\tfrac c2|J|^2D)^2$.
+\end{lemma}
+\begin{proof}
+\leanok
+$(\sum a_i)^2\le m\sum a_i^2$; marginalize each replica and each removed coordinate; the tilt $e^{\gamma}/\mathbb E_\xi e^\gamma$ of $\theta_j$ has density at most $e^{2\alpha D}$,
+and the bound on $A(y)^2$ holds for every fixed value $y$ of $\theta_j$, so the law of $\theta_j$ is never needed.
+\end{proof}
+
+\begin{theorem}[Proposition~5.5.1, (5.69) and (5.70)]\label{thm:sg-tal:vstat-prop-551}
+\lean{SpinGlasses.exists_abs_integral_cavity_interp_sub_le,
+      SpinGlasses.exists_abs_sub_integral_cavity_le,
+      SpinGlasses.exists_abs_sub_integral_cavity_pairTriple_le}
+\leanok
+\uses{lem:sg-tal:vstat-interp-zero,lem:sg-tal:vstat-segment,lem:sg-tal:vstat-speed,thm:sg-tal:vstat-functional-equation}
+\talsource{Proposition~5.5.1}
+There are constants $c_0,L$ such that, for a symmetric two-body potential, $J$ with $|J|\le3$ and $K=J^c$, $\alpha=|K|/(N+1)$, $c_0\,MD/(N+1)\le1$ and $\gamma$ the fixed point,
+for every $f$ of $n$ replicas
+\[
+\bigl|\nu_{t,0}(f)-\mathbb E\langle f\rangle_{t,\sim}\bigr|\le L^n\alpha D\,\mathbb E\langle f^2\rangle^{1/2}\,\mathbb E\langle(R_{1,2}-q)^2\rangle^{1/2}+\frac{K_c}{\sqrt{N+1}}\mathbb E\langle f^2\rangle^{1/2}\quad(5.69),
+\]
+and for $J=\{k_0,k_1,k_2\}$ and $r_1\ne r_2$ the same bound holds for $\bigl|\nu_{t,0}(\alpha^2B_0f)-r^*\,\mathbb E\langle f\rangle_{t,\sim}\bigr|$ (5.70).
+\end{theorem}
+\begin{proof}
+\leanok
+Apply the segment bound to $E_s$ of Lemma~\ref{lem:sg-tal:vstat-interp-energy}, bound $\nu_0(G^2)$ by (5.75) with $S_b$ from Theorem~5.4.3, then use $\nu_0(f^2)=\mathbb E\langle f^2\rangle$ and $\nu_1=\nu_{t,0}$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Proposition~5.5.1]\label{rem:sg-tal:vstat-prop-551}
+The error term is $K_c/\sqrt{N+1}$, not the book's $K/N$: the square root of (5.66) times (5.76) gives $\sqrt{K/N}$. The left side of (5.69) needs the expectation
+$\mathbb E\langle f\rangle_{t,\sim}$. The density hypothesis is on all $M$ constraints, $c_0MD/(N+1)\le1$, because $c|J|D$ is not controlled by $\alpha D$ when $|K|$ is small.
+Only the single-derivative structure \texttt{PairPotential} is needed (no integration by parts).
+\end{remark}
