@@ -105,6 +105,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGa
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosChain
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosBracket
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCriticalRoot
@@ -113,6 +114,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootE
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
+public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Subadditive
 public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 public import LeanMachineLearning.ForMathlib.Basic.Unique
@@ -169,6 +171,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionJensen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSetBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.IntegralOdd
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AbsSqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AffineTiltedBounds
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedMoments
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
@@ -309,6 +312,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.T
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
@@ -330,11 +334,13 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivarian
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGaussianSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarks
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksEndpoint
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksSecondDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksWeightedBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPointMass
@@ -1124,7 +1130,18 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPo
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointRS
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivativeTerm
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceInequality
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceTriple
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceUnique
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Bounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Comparison

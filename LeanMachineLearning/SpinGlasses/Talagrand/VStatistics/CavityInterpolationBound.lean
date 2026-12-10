@@ -20,8 +20,10 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5, Proposition 5.5.1, (5.69)--(5.70)
   `Φ(σ, Y)` of the spins and of the interpolated fields, dominated by a spin observable `|f|`:
   the average at `s = 1` is within `Lⁿ α D E⟨f²⟩^{1/2} E⟨(R₁₂ - q)²⟩^{1/2} + K/√(N+1) E⟨f²⟩^{1/2}`
   of the average at `s = 0`;
-* `SpinGlasses.exists_abs_sub_integral_cavity_le`: **Proposition 5.5.1, (5.69)**;
-* `SpinGlasses.exists_abs_sub_integral_cavity_pairTriple_le`: **Proposition 5.5.1, (5.70)**;
+* `SpinGlasses.exists_abs_sub_integral_cavity_le_of_card`: **Proposition 5.5.1, (5.69)** for any
+  finite replica type `ι` of cardinality `n`;
+* `SpinGlasses.exists_abs_sub_integral_cavity_pairTriple_le_of_card`: **Proposition 5.5.1,
+  (5.70)**, same generality;
 * `SpinGlasses.abs_le_of_segment_speed_bound`: the arithmetic of the constants (the factor
   `2 e^{2 n δ}`, the speed bound (5.75) and `√(a + b) ≤ √a + √b`).
 -/
@@ -180,7 +182,9 @@ Proof: `abs_integral_integral_pi_tilted_sub_le_of_segment` with the cavity energ
 `abs_le_of_segment_speed_bound`. The last step produces `K/√(N+1)`, not the book's `K/N`. -/
 theorem exists_abs_integral_cavity_interp_sub_le :
     ∃ c₀ L : ℝ, 1 ≤ c₀ ∧ 0 ≤ L ∧ ∀ {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}, PairPotential u w w₁ D →
-      (∀ x y, u x y = u y x) → ∀ n : ℕ, ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {J K : Finset (Fin M)},
+      (∀ x y, u x y = u y x) → ∀ n : ℕ, ∃ Kc : ℝ, 0 ≤ Kc ∧
+      ∀ {ι : Type*} [Fintype ι], Fintype.card ι = n →
+      ∀ {N M : ℕ} {J K : Finset (Fin M)},
       K = Jᶜ → J.card ≤ 3 → ∀ {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold],
       (∀ π : Equiv.Perm (Fin M), (∀ k ∈ K, π k ∈ K) → Pold.map (fun g l => g (π l)) = Pold) →
       (∀ k ∈ K, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
@@ -190,31 +194,31 @@ theorem exists_abs_integral_cavity_interp_sub_le :
       t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
-      ∀ {Φ : (Fin n → PerceptronSpin N) → (Fin n → Fin M → ℝ) → ℝ}
-        {f : (Fin n → PerceptronSpin N) → ℝ}, Measurable (uncurry Φ) →
+      ∀ {Φ : (ι → PerceptronSpin N) → (ι → Fin M → ℝ) → ℝ}
+        {f : (ι → PerceptronSpin N) → ℝ}, Measurable (uncurry Φ) →
       (∀ σ Y, |Φ σ Y| ≤ |f σ|) →
       |𝔼ν⟨Φ (fun r => (σ r).1.1) (fun r => cavityFieldVec J t q (Real.pi / 2) p.1 p.2 (σ r))⟩[
-            p, σ; Fin n, interpFieldEnergy (1 / ((N : ℝ) + 1)) u γ J 1, J, t, q, Real.pi / 2,
+            p, σ; ι, interpFieldEnergy (1 / ((N : ℝ) + 1)) u γ J 1, J, t, q, Real.pi / 2,
             (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] -
         𝔼ν⟨Φ (fun r => (σ r).1.1) (fun r => cavityFieldVec J t q (Real.pi / 2) p.1 p.2 (σ r))⟩[
-            p, σ; Fin n, interpFieldEnergy (1 / ((N : ℝ) + 1)) u γ J 0, J, t, q, Real.pi / 2,
+            p, σ; ι, interpFieldEnergy (1 / ((N : ℝ) + 1)) u γ J 0, J, t, q, Real.pi / 2,
             (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]| ≤
         L ^ n * (α * D) *
-          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; Fin n, VK[1 / ((N : ℝ) + 1), u, K], t,
+          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; ι, VK[1 / ((N : ℝ) + 1), u, K], t,
               smartPathDisorder Pold v]) *
           √(𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; VK[1 / ((N : ℝ) + 1), u, K], t,
               smartPathDisorder Pold v]) +
         Kc / √((N : ℝ) + 1) *
-          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; Fin n, VK[1 / ((N : ℝ) + 1), u, K], t,
+          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; ι, VK[1 / ((N : ℝ) + 1), u, K], t,
               smartPathDisorder Pold v]) := by
   obtain ⟨c₁, L₁, hc₁, hL₁, h⟩ := exists_integral_integral_sq_empiricalField_le
   refine ⟨max c₁ 1, Real.exp 12 * (4 * max 1 (3 * Real.exp 1 * √(2 * L₁))),
     le_max_right _ _, by positivity, fun {u w w₁ D} hu hsymm n => ?_⟩
   obtain ⟨K₁, hK₁, hK⟩ := h hu hsymm
   refine ⟨2 * Real.exp (12 * n) * n * √(18 * Real.exp 1 ^ 2 * K₁ + 41 * D ^ 2), by positivity,
-    fun {N M J K} hKJ hJ {Pold} _ hexch hstd hint v {α} hα hαD {t q} ht hq {γ} hγm hγfix
+    fun {ι} _ hn {N M J K} hKJ hJ {Pold} _ hexch hstd hint v {α} hα hαD {t q} ht hq {γ} hγm hγfix
       {Φ f} hΦ hΦf => ?_⟩
-  subst hKJ
+  subst hKJ hn
   have hD : 0 ≤ D := hu.D_nonneg
   have hα0 : 0 ≤ α := by rw [hα]; positivity
   have hαM : α ≤ (M : ℝ) / ((N : ℝ) + 1) := by
@@ -247,17 +251,17 @@ theorem exists_abs_integral_cavity_interp_sub_le :
     (measurable_interpFieldEnergy (c := 1 / ((N : ℝ) + 1)) (J := J) hu.measurable_uncurry hγm 1)
     J t q (Real.pi / 2)
   have hAint : Integrable (fun p : SmartPathDisorder N M × (Fin M → ℝ) =>
-      Real.exp (2 * ((Fintype.card (Fin n) : ℝ) * (Bv + √(1 - t) * |p.1.2|))))
+      Real.exp (2 * ((Fintype.card ι : ℝ) * (Bv + √(1 - t) * |p.1.2|))))
       ((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
     have hy : Integrable (fun y : ℝ =>
-        Real.exp ((2 * ((Fintype.card (Fin n) : ℝ) * √(1 - t))) * |y|)) (gaussianReal 0 v) :=
+        Real.exp ((2 * ((Fintype.card ι : ℝ) * √(1 - t))) * |y|)) (gaussianReal 0 v) :=
       integrable_exp_mul_abs_gaussianReal _
     have hy0 : Integrable (fun ω : SmartPathDisorder N M =>
-        Real.exp ((2 * ((Fintype.card (Fin n) : ℝ) * √(1 - t))) * |ω.2|))
+        Real.exp ((2 * ((Fintype.card ι : ℝ) * √(1 - t))) * |ω.2|))
         (smartPathDisorder Pold v) := hy.comp_snd (Pold.prod (Measure.pi fun _ : Fin M =>
           gaussianReal 0 1))
     refine ((hy0.comp_fst (Measure.pi fun _ : Fin M => gaussianReal 0 1)).const_mul
-      (Real.exp (2 * ((Fintype.card (Fin n) : ℝ) * Bv)))).congr (ae_of_all _ fun p => ?_)
+      (Real.exp (2 * ((Fintype.card ι : ℝ) * Bv)))).congr (ae_of_all _ fun p => ?_)
     dsimp only
     rw [← Real.exp_add]
     congr 1
@@ -275,23 +279,23 @@ theorem exists_abs_integral_cavity_interp_sub_le :
     rw [cavityFieldEnergy_def, cavityFieldEnergy_def, add_sub_add_left_eq_sub, hδdef]
     exact abs_interpFieldEnergy_sub_le hu.abs_le hγb _
   have hspin : Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) ×
-      (Fin n → SmartPathState N M × (Fin M → ℝ)) => fun r : Fin n => (b.2 r).1.1 :=
+      (ι → SmartPathState N M × (Fin M → ℝ)) => fun r : ι => (b.2 r).1.1 :=
     measurable_pi_iff.2 fun r => by fun_prop
   have hY : Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) ×
-      (Fin n → SmartPathState N M × (Fin M → ℝ)) =>
-      fun r : Fin n => cavityFieldVec J t q (Real.pi / 2) b.1.1 b.1.2 (b.2 r) :=
+      (ι → SmartPathState N M × (Fin M → ℝ)) =>
+      fun r : ι => cavityFieldVec J t q (Real.pi / 2) b.1.1 b.1.2 (b.2 r) :=
     measurable_pi_iff.2 fun r => measurable_cavityFieldVec_comp J t q _
       (measurable_fst.comp measurable_fst) (measurable_snd.comp measurable_fst)
       ((measurable_pi_apply r).comp measurable_snd)
   have hΦm : Measurable (uncurry fun (p : SmartPathDisorder N M × (Fin M → ℝ))
-      (σ : Fin n → SmartPathState N M × (Fin M → ℝ)) =>
+      (σ : ι → SmartPathState N M × (Fin M → ℝ)) =>
       Φ (fun r => (σ r).1.1) (fun r => cavityFieldVec J t q (Real.pi / 2) p.1 p.2 (σ r))) :=
     hΦ.comp (hspin.prodMk hY)
   have hφm : Measurable (uncurry fun (p : SmartPathDisorder N M × (Fin M → ℝ))
-      (σ : Fin n → SmartPathState N M × (Fin M → ℝ)) => |f (fun r => (σ r).1.1)|) :=
+      (σ : ι → SmartPathState N M × (Fin M → ℝ)) => |f (fun r => (σ r).1.1)|) :=
     continuous_abs.measurable.comp ((measurable_of_finite f).comp hspin)
   obtain ⟨C, hC⟩ := (Set.finite_range fun σ => |f σ|).bddAbove
-  have hseg := abs_integral_integral_pi_tilted_sub_le_of_segment (R := Fin n)
+  have hseg := abs_integral_integral_pi_tilted_sub_le_of_segment (R := ι)
     (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (μ := (smartPathBase N M).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (E₀ := fun (p : SmartPathDisorder N M × (Fin M → ℝ))
@@ -309,7 +313,7 @@ theorem exists_abs_integral_cavity_interp_sub_le :
     (φ := fun p σ => |f (fun r => (σ r).1.1)|) hΦm hφm
     (fun p σ => hΦf _ _) (C := C) (fun p σ => hC ⟨fun r => (σ r).1.1, rfl⟩)
   have hG (p : SmartPathDisorder N M × (Fin M → ℝ))
-      (σ : Fin n → SmartPathState N M × (Fin M → ℝ)) :
+      (σ : ι → SmartPathState N M × (Fin M → ℝ)) :
       ∑ i, (cavityFieldEnergy (interpFieldEnergy (1 / ((N : ℝ) + 1)) u γ J 1) J t q
           (Real.pi / 2) p.1 p.2 (σ i) -
         cavityFieldEnergy (interpFieldEnergy (1 / ((N : ℝ) + 1)) u γ J 0) J t q
@@ -320,14 +324,13 @@ theorem exists_abs_integral_cavity_interp_sub_le :
           (fun k => cavityFieldVec J t q (Real.pi / 2) p.1 p.2 (σ r) k)) :=
     Finset.sum_congr rfl fun i _ => by
       rw [cavityFieldEnergy_def, cavityFieldEnergy_def, add_sub_add_left_eq_sub]
-  have h7 := integral_integral_pi_tilted_interp_zero_spin (R := Fin n) (u := u)
+  have h7 := integral_integral_pi_tilted_interp_zero_spin (R := ι) (u := u)
     (c := 1 / ((N : ℝ) + 1)) hγm hγb J t q v (Pold := Pold) (fun s => f s ^ 2)
-  have h11 := integral_integral_pi_tilted_interp_zero_speed_sq_le hu hsymm (R := Fin n) (J := J)
+  have h11 := integral_integral_pi_tilted_interp_zero_speed_sq_le hu hsymm (R := ι) (J := J)
     (K := Jᶜ) rfl (c := 1 / ((N : ℝ) + 1)) (by positivity) hα' hγm hγb (q := q) t v
     (Pold := Pold) (Sb := L₁ * (α * D) ^ 2 * 𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ;
       VK[1 / ((N : ℝ) + 1), u, Jᶜ], t, smartPathDisorder Pold v] + K₁ / ((N : ℝ) + 1)) hSb
-  simp only [sq_abs, hG, Fintype.card_fin] at hseg
-  simp only [Fintype.card_fin] at h11
+  simp only [sq_abs, hG] at hseg
   rw [h7] at hseg
   have hj : (J.card : ℝ) ≤ 3 := by exact_mod_cast hJ
   have hδ6 : δ ≤ 6 := by
@@ -344,7 +347,7 @@ theorem exists_abs_integral_cavity_interp_sub_le :
       calc (J.card : ℝ) * (α * D) ≤ 3 * 1 := mul_le_mul hj hαD1 (by positivity) (by norm_num)
         _ = 3 := by norm_num
     rw [hδdef]; linarith
-  exact abs_le_of_segment_speed_bound hL₁ hK₁ n (j := J.card) (a := α * D) (δ := δ)
+  exact abs_le_of_segment_speed_bound hL₁ hK₁ (Fintype.card ι) (j := J.card) (a := α * D) (δ := δ)
     (Q := 𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; VK[1 / ((N : ℝ) + 1), u, Jᶜ], t,
       smartPathDisorder Pold v]) (m := (N : ℝ) + 1) (Nat.cast_nonneg _) hj
     (mul_nonneg hα0 hD) hαD1 hδ6 hQ0 (by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]) h11 hseg
@@ -352,10 +355,13 @@ theorem exists_abs_integral_cavity_interp_sub_le :
 /-- **Proposition 5.5.1, (5.69).** With `ν_{t,0}(f)` the cavity average of `f` at the angle `π / 2`
 (`v = 0`) for the full energy `pairFieldEnergy` and `E⟨·⟩_{t,~}` the smart-path average of the
 deleted system `K = Jᶜ`: `|ν_{t,0}(f) - E⟨f⟩_{t,~}| ≤ Lⁿ α D (E⟨f²⟩)^{1/2} (E⟨(R₁₂-q)²⟩)^{1/2} +
-K/√N (E⟨f²⟩)^{1/2}` (the book writes `⟨f⟩_{t,~}` without `E`, and `K/N`; see DESIGN.md). -/
-theorem exists_abs_sub_integral_cavity_le :
+K/√N (E⟨f²⟩)^{1/2}` (the book writes `⟨f⟩_{t,~}` without `E`, and `K/N`; see DESIGN.md).
+The `n` replicas are indexed by any finite type `ι` with `Fintype.card ι = n`. -/
+theorem exists_abs_sub_integral_cavity_le_of_card :
     ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L ∧ ∀ {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}, PairPotential u w w₁ D →
-      (∀ x y, u x y = u y x) → ∀ n : ℕ, ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {J K : Finset (Fin M)},
+      (∀ x y, u x y = u y x) → ∀ n : ℕ, ∃ Kc : ℝ, 0 ≤ Kc ∧
+      ∀ {ι : Type*} [Fintype ι], Fintype.card ι = n →
+      ∀ {N M : ℕ} {J K : Finset (Fin M)},
       K = Jᶜ → J.card ≤ 3 → ∀ {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold],
       (∀ π : Equiv.Perm (Fin M), (∀ k ∈ K, π k ∈ K) → Pold.map (fun g l => g (π l)) = Pold) →
       (∀ k ∈ K, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
@@ -365,28 +371,28 @@ theorem exists_abs_sub_integral_cavity_le :
       t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
-      ∀ f : (Fin n → PerceptronSpin N) → ℝ,
-      |𝔼ν⟨f (fun r => (σ r).1.1)⟩[p, σ; Fin n, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q,
+      ∀ f : (ι → PerceptronSpin N) → ℝ,
+      |𝔼ν⟨f (fun r => (σ r).1.1)⟩[p, σ; ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q,
             Real.pi / 2,
             (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] -
-        𝔼ᴿ⟨f (fun r => (σ r).1)⟩[ω, σ; Fin n, VK[1 / ((N : ℝ) + 1), u, K], t,
+        𝔼ᴿ⟨f (fun r => (σ r).1)⟩[ω, σ; ι, VK[1 / ((N : ℝ) + 1), u, K], t,
             smartPathDisorder Pold v]| ≤
         L ^ n * (α * D) *
-          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; Fin n, VK[1 / ((N : ℝ) + 1), u, K], t,
+          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; ι, VK[1 / ((N : ℝ) + 1), u, K], t,
               smartPathDisorder Pold v]) *
           √(𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; VK[1 / ((N : ℝ) + 1), u, K], t,
               smartPathDisorder Pold v]) +
         Kc / √((N : ℝ) + 1) *
-          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; Fin n, VK[1 / ((N : ℝ) + 1), u, K], t,
+          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; ι, VK[1 / ((N : ℝ) + 1), u, K], t,
               smartPathDisorder Pold v]) := by
   obtain ⟨c₀, L, hc₀, hL, h⟩ := exists_abs_integral_cavity_interp_sub_le
   refine ⟨c₀, L, by linarith, hL, fun {u w w₁ D} hu hsymm n => ?_⟩
   obtain ⟨Kc, hKc, hK⟩ := h hu hsymm n
-  refine ⟨Kc, hKc, fun {N M J K} hKJ hJ {Pold} _ hexch hstd hint v {α} hα hαD {t q} ht hq
+  refine ⟨Kc, hKc, fun {ι} _ hn {N M J K} hKJ hJ {Pold} _ hexch hstd hint v {α} hα hαD {t q} ht hq
     {γ} hγm hγfix f => ?_⟩
   have hKJ' := hKJ
   subst hKJ
-  have h1 := hK hKJ' hJ hexch hstd hint v hα hαD ht hq hγm hγfix
+  have h1 := hK hn hKJ' hJ hexch hstd hint v hα hαD ht hq hγm hγfix
     (Φ := fun σ _ => f σ) (f := f) (by fun_prop) (fun σ Y => le_rfl)
   have hγb : ∀ y, |γ y| ≤ α * D := fun y => by
     rw [hγfix y]
@@ -400,11 +406,14 @@ theorem exists_abs_sub_integral_cavity_le :
 and `r*` of (5.67):
 `|ν_{t,0}(α² B_0 f) - r* E⟨f⟩_{t,~}| ≤ Lⁿ α D (E⟨f²⟩)^{1/2} (E⟨(R₁₂-q)²⟩)^{1/2}
 + K/√N (E⟨f²⟩)^{1/2}`.
-The factor `α²` is placed inside the observable (linearity). -/
-theorem exists_abs_sub_integral_cavity_pairTriple_le :
+The factor `α²` is placed inside the observable (linearity). The `n` replicas are indexed by any
+finite type `ι` with `Fintype.card ι = n`; `r₁ ≠ r₂` lie in `ι`. -/
+theorem exists_abs_sub_integral_cavity_pairTriple_le_of_card :
     ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L ∧ ∀ {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}, PairPotential u w w₁ D →
-      (∀ x y, u x y = u y x) → ∀ n : ℕ, ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {k₀ k₁ k₂ : Fin M}
-      {r₁ r₂ : Fin n} {J K : Finset (Fin M)}, J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ →
+      (∀ x y, u x y = u y x) → ∀ n : ℕ, ∃ Kc : ℝ, 0 ≤ Kc ∧
+      ∀ {ι : Type*} [Fintype ι], Fintype.card ι = n →
+      ∀ {N M : ℕ} {k₀ k₁ k₂ : Fin M}
+      {r₁ r₂ : ι} {J K : Finset (Fin M)}, J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ →
       k₁ ≠ k₂ → r₁ ≠ r₂ → ∀ {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold],
       (∀ π : Equiv.Perm (Fin M), (∀ k ∈ K, π k ∈ K) → Pold.map (fun g l => g (π l)) = Pold) →
       (∀ k ∈ K, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
@@ -414,29 +423,29 @@ theorem exists_abs_sub_integral_cavity_pairTriple_le :
       t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
-      ∀ f : (Fin n → PerceptronSpin N) → ℝ,
+      ∀ f : (ι → PerceptronSpin N) → ℝ,
       |𝔼ν⟨α ^ 2 * pairTripleWeight w J t q (Real.pi / 2) k₀ k₁ k₂ r₁ r₂ p σ *
-            f (fun r => (σ r).1.1)⟩[p, σ; Fin n, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q,
+            f (fun r => (σ r).1.1)⟩[p, σ; ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q,
             Real.pi / 2,
             (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] -
         (∫ z, (∫ ξ, deriv γ (√q * z + √(1 - q) * ξ)
             ∂((gaussianReal 0 1).tilted fun ξ => γ (√q * z + √(1 - q) * ξ))) ^ 2
           ∂(gaussianReal 0 1)) *
-        𝔼ᴿ⟨f (fun r => (σ r).1)⟩[ω, σ; Fin n, VK[1 / ((N : ℝ) + 1), u, K], t,
+        𝔼ᴿ⟨f (fun r => (σ r).1)⟩[ω, σ; ι, VK[1 / ((N : ℝ) + 1), u, K], t,
             smartPathDisorder Pold v]| ≤
         L ^ n * (α * D) *
-          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; Fin n, VK[1 / ((N : ℝ) + 1), u, K], t,
+          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; ι, VK[1 / ((N : ℝ) + 1), u, K], t,
               smartPathDisorder Pold v]) *
           √(𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; VK[1 / ((N : ℝ) + 1), u, K], t,
               smartPathDisorder Pold v]) +
         Kc / √((N : ℝ) + 1) *
-          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; Fin n, VK[1 / ((N : ℝ) + 1), u, K], t,
+          √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; ι, VK[1 / ((N : ℝ) + 1), u, K], t,
               smartPathDisorder Pold v]) := by
   obtain ⟨c₀, L, hc₀, hL, h⟩ := exists_abs_integral_cavity_interp_sub_le
   refine ⟨c₀, L, by linarith, hL, fun {u w w₁ D} hu hsymm n => ?_⟩
   obtain ⟨Kc, hKc, hK⟩ := h hu hsymm n
-  refine ⟨Kc, hKc, fun {N M k₀ k₁ k₂ r₁ r₂ J K} hJ hKJ h01 h02 h12 hr {Pold} _ hexch hstd hint v
-    {α} hα hαD {t q} ht hq {γ} hγm hγfix f => ?_⟩
+  refine ⟨Kc, hKc, fun {ι} _ hn {N M k₀ k₁ k₂ r₁ r₂ J K} hJ hKJ h01 h02 h12 hr {Pold} _ hexch hstd
+    hint v {α} hα hαD {t q} ht hq {γ} hγm hγfix f => ?_⟩
   have hKJ' := hKJ
   have hJ' := hJ
   subst hKJ hJ
@@ -449,12 +458,12 @@ theorem exists_abs_sub_integral_cavity_pairTriple_le :
   have hαD1 : α * D ≤ 1 := by
     have h0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := by positivity
     nlinarith [mul_le_mul_of_nonneg_right hαM hD]
-  have h1 := hK hKJ' (Finset.card_le_three) hexch hstd hint v hα hαD ht hq hγm hγfix
+  have h1 := hK hn hKJ' (Finset.card_le_three) hexch hstd hint v hα hαD ht hq hγm hγfix
     (Φ := fun σ Y => α ^ 2 * (w (Y r₁ k₀) (Y r₁ k₁) * w (Y r₂ k₀) (Y r₂ k₂)) * f σ) (f := f)
     (by
       have hm := hu.measurable_partial
-      have hY (r : Fin n) (k : Fin M) : Measurable fun p : (Fin n → PerceptronSpin N) ×
-          (Fin n → Fin M → ℝ) => p.2 r k := by fun_prop
+      have hY (r : ι) (k : Fin M) : Measurable fun p : (ι → PerceptronSpin N) ×
+          (ι → Fin M → ℝ) => p.2 r k := by fun_prop
       exact ((measurable_const.mul (((hm.comp ((hY r₁ k₀).prodMk (hY r₁ k₁))).mul
         (hm.comp ((hY r₂ k₀).prodMk (hY r₂ k₂)))))).mul
           ((measurable_of_finite f).comp measurable_fst)))

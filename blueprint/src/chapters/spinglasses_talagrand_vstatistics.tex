@@ -1180,8 +1180,8 @@ and the bound on $A(y)^2$ holds for every fixed value $y$ of $\theta_j$, so the 
 
 \begin{theorem}[Proposition~5.5.1, (5.69) and (5.70)]\label{thm:sg-tal:vstat-prop-551}
 \lean{SpinGlasses.exists_abs_integral_cavity_interp_sub_le,
-      SpinGlasses.exists_abs_sub_integral_cavity_le,
-      SpinGlasses.exists_abs_sub_integral_cavity_pairTriple_le}
+      SpinGlasses.exists_abs_sub_integral_cavity_le_of_card,
+      SpinGlasses.exists_abs_sub_integral_cavity_pairTriple_le_of_card}
 \leanok
 \uses{lem:sg-tal:vstat-interp-zero,lem:sg-tal:vstat-segment,lem:sg-tal:vstat-speed,thm:sg-tal:vstat-functional-equation}
 \talsource{Proposition~5.5.1}
@@ -1201,4 +1201,265 @@ Apply the segment bound to $E_s$ of Lemma~\ref{lem:sg-tal:vstat-interp-energy}, 
 The error term is $K_c/\sqrt{N+1}$, not the book's $K/N$: the square root of (5.66) times (5.76) gives $\sqrt{K/N}$. The left side of (5.69) needs the expectation
 $\mathbb E\langle f\rangle_{t,\sim}$. The density hypothesis is on all $M$ constraints, $c_0MD/(N+1)\le1$, because $c|J|D$ is not controlled by $\alpha D$ when $|K|$ is small.
 Only the single-derivative structure \texttt{PairPotential} is needed (no integration by parts).
+\end{remark}
+
+\section{Proposition 5.5.2, Corollary 5.5.3 and (5.83) (Talagrand Section~5.5, second part)}
+
+\begin{lemma}[Bookkeeping for Proposition~5.5.2]\label{lem:sg-tal:vstat-overlap-base}
+\lean{SpinGlasses.sqrt_integral_deleted_le,
+      SpinGlasses.integral_cavity_zero_eq_nu,
+      SpinGlasses.integral_cavity_pairTripleWeight_zero_eq,
+      SpinGlasses.rStar_nonneg, SpinGlasses.rStar_le,
+      SpinGlasses.sqrt_le_exp_eight_mul, SpinGlasses.abs_le_abs_sub_add}
+\leanok
+\uses{lem:sg-tal:vstat-cavity-comparison,lem:sg-tal:vstat-interp-zero,lem:sg-tal:vstat-field-derivative}
+\talsource{(5.34), (5.38), (5.67)}
+Let $u$ be a two-body potential with $|u|,|w|,|w_1|\le D$ (structure \texttt{PairPotential}). (i) For $h\ge0$ a function of the spins of $n$ replicas
+and $K\subset\{1,\dots,M\}$, the deleted system satisfies $\nu^K_t(h)^{1/2}\le e^{n|c||K^c|MD}\nu_t(h)^{1/2}$. (ii) At the angle $s=0$ the cavity average of a
+spin observable $g$ is $\nu_t(g)$, and that of $\lambda B_1\varepsilon_a\varepsilon_b F$ is $\lambda C_{a,b}$ of (5.21), written with \texttt{pairTripleKernel}.
+(iii) For a measurable fixed point $\gamma$ of (5.46), $0\le r^*\le(\alpha D)^2$ with $r^*$ of (5.67). (iv) $\sqrt a\le e^8\sqrt b$ if $a\le e^{16}b$, and $|a|\le c+d$ if $|a-b|\le c$ and $|b|\le d$.
+\end{lemma}
+\begin{proof}
+\leanok
+(i) is Lemma~5.3.3 (\ref{lem:sg-tal:vstat-cavity-comparison}) for the nonnegative function $h$, followed by the square root. (ii) At $s=0$ the extended Gibbs law is the product of the smart-path
+law and the Gaussian law of the removed fields, and $B_0$ is the product of two values of $w$ at the smart-path fields. (iii) $r^*$ is the mean of a square, and by (5.68) the integrand
+$\mathbb E_\xi\gamma'(\theta)e^{\gamma(\theta)}/\mathbb E_\xi e^{\gamma(\theta)}$ is an average of $\gamma'$, which is bounded by $\alpha D$ for a fixed point (Lemma~\ref{lem:sg-tal:vstat-field-derivative}).
+(iv) is elementary.
+\end{proof}
+
+\begin{lemma}[(5.37) integrated over the angle]\label{lem:sg-tal:vstat-cavity-triple-integrated}
+\lean{SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_abs_le_sqrt,
+      SpinGlasses.abs_sub_cavity_pairTripleWeight_le_card,
+      SpinGlasses.nat_mul_two_mul_add_one_le_four_pow,
+      SpinGlasses.pairTripleConst_le_pow,
+      SpinGlasses.exists_abs_sub_cavity_pairTripleWeight_le}
+\leanok
+\uses{lem:sg-tal:vstat-cavity-derivative-field-bound,lem:sg-tal:vstat-cavity-comparison,lem:sg-tal:vstat-overlap-base}
+\talsource{Lemma~5.3.2, (5.37), used in Proposition~5.5.2}
+Let $u$ be a two-body potential with the derivatives of order $\le2$ bounded by $D$, $J=\{k_0,k_1,k_2\}$ (more generally $|J|\le3$), $\lambda\ge0$, $g$ a function of the spins of $n$ replicas and $B_s$ the product of (5.36). If the old rows
+are standard Gaussian at the coordinates of $J$ and $MD/(N+1)\le1$, then there are a universal constant $L$ and $K_c$ (depending on $n$ and $D$) with
+\[
+\bigl|\nu_{t,\pi/2}(\lambda B_{\pi/2}g)-\nu_{t,0}(\lambda B_0g)\bigr|\le\lambda\Bigl(L^nD^2\,\nu_t(g^2)^{1/2}\nu_t((R_{1,2}-q)^2)^{1/2}+\frac{K_c}{N+1}\nu_t(g^2)^{1/2}\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+The derivative in the angle $s$ of $\nu_{t,s}(B_sg)$ is bounded by (5.37) (Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field-bound}) with $p_1=p_2=2$ by $|\sin s\cos s|$ times
+$\nu_{t,s}(g^2)^{1/2}\nu_{t,s}((R_{1,2}-q)^2)^{1/2}$ and a lower-order term. Compare $\nu_{t,s}$ with $\nu_t$ by Lemma~5.3.3 (factor $e^{12n\alpha D}$, since $|J|\le3$), use
+$\nu_{t,s}(|g|)\le\nu_{t,s}(g^2)^{1/2}$ and $\int_0^{\pi/2}|\sin s\cos s|\,ds=\tfrac12$. The factors $n(2n+1)$ and $e^{6n}$ are absorbed in the $n$-th power $L^n$
+(the lemmas \texttt{nat\_mul\_two\_mul\_add\_one\_le\_four\_pow} and \texttt{pairTripleConst\_le\_pow}); $\lambda$ is pulled out by applying the case $\lambda=1$ to $\lambda g$.
+\end{proof}
+
+\begin{lemma}[(5.35) integrated over the angle]\label{lem:sg-tal:vstat-cavity-spin-integrated}
+\lean{SpinGlasses.abs_deriv_arith_cavity_spin,
+      SpinGlasses.six_mul_sq_mul_exp_le_pow,
+      SpinGlasses.cavity_spin_final,
+      SpinGlasses.integral_integral_pi_smartPathFieldEnergy_abs_le_sqrt,
+      SpinGlasses.exists_abs_sub_cavity_spin_le}
+\leanok
+\uses{lem:sg-tal:vstat-cavity-derivative-bound,lem:sg-tal:vstat-cavity-comparison,lem:sg-tal:vstat-overlap-base}
+\talsource{Lemma~5.3.2, (5.35), used in Proposition~5.5.2}
+Let $u$ be a two-body potential, $|J|\le3$, the old rows standard Gaussian at the coordinates of $J$, $a=M/(N+1)$ and $aD\le1$. For $g$ a function of the spins of $n$ replicas
+\[
+\bigl|\nu_{t,\pi/2}(g)-\nu_{t,0}(g)\bigr|\le L^n(aD)^2\,\nu_t(g^2)^{1/2}\nu_t((R_{1,2}-q)^2)^{1/2}+\frac{K_c}{N+1}\nu_t(g^2)^{1/2},
+\]
+and $\nu_{t,0}(g)=\nu_t(g)$ by (5.34).
+\end{lemma}
+\begin{proof}
+\leanok
+Same template as Lemma~\ref{lem:sg-tal:vstat-cavity-triple-integrated} with the bound (5.35) (Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-bound}), whose right side contains $(aD)^2\nu_{t,s}(g^2)^{1/2}\nu_{t,s}((R_{1,2}-q)^2)^{1/2}$ and a term of order $1/(N+1)$;
+the constant $6n^2e^{6n+12}$ is at most $(24e^{18})^n$.
+\end{proof}
+
+\begin{theorem}[Proposition~5.5.2, (5.77)]\label{thm:sg-tal:vstat-prop-552}
+\lean{SpinGlasses.abs_sub_le_of_five_five_two_chain_aux,
+      SpinGlasses.abs_sub_le_of_five_five_two_chain,
+      SpinGlasses.const_step_five_five_two,
+      SpinGlasses.mul_step_five_five_two,
+      SpinGlasses.exists_abs_sub_pairTripleKernel_le}
+\leanok
+\uses{thm:sg-tal:vstat-prop-551,lem:sg-tal:vstat-cavity-triple-integrated,lem:sg-tal:vstat-cavity-spin-integrated,lem:sg-tal:vstat-overlap-base,prop:sg-tal:vstat-triple-term}
+\talsource{Proposition~5.5.2, (5.77)}
+There are constants $c_0,L$ such that for every symmetric two-body potential with derivatives of order $\le2$ bounded by $D$ (structure \texttt{PairPotentialTwo}) and every $n$ there is $K_c$ with the following property.
+Let $\iota$ be a finite set of $n$ replicas, $a\ne b$ in $\iota$, $k_0,k_1,k_2$ distinct, $K=\{k_0,k_1,k_2\}^c$, $\alpha=|K|/(N+1)$, $c_0\,MD/(N+1)\le1$, $M/(N+1)\le2$, old rows i.i.d.\ standard Gaussian,
+$t,q\in[0,1]$ and $\gamma$ a measurable fixed point of (5.46) at $\alpha$. Then for every function $F$ of the spins of $n$ replicas
+\[
+\Bigl|\alpha^3C_{a,b}-\alpha r^*\,\nu_t(\varepsilon_a\varepsilon_bF)\Bigr|\le L^n\alpha^2D\,\nu_t(F^2)^{1/2}\nu_t((R_{1,2}-q)^2)^{1/2}+\frac{K_c}{\sqrt{N+1}}\nu_t(F^2)^{1/2},
+\]
+where $C_{a,b}=\nu_t(F\varepsilon_a\varepsilon_b\,w(S^a_{k_0},S^a_{k_1})w(S^b_{k_0},S^b_{k_2}))$ is the book's $C_{1,2}$ (5.21) (\texttt{pairTripleKernel}) and $r^*$ is the number of (5.67).
+\end{theorem}
+\begin{proof}
+\leanok
+Put $g=\varepsilon_a\varepsilon_bF$, so $g^2=F^2$. Let $X_0=\nu_{t,\pi/2}(\alpha^2B_{\pi/2}g)$ and $Y_0=\nu_{t,\pi/2}(g)$ (cavity averages at the angle $\pi/2$), and $Y_d$ the average of $g$ in the deleted system $K$. Then
+\[
+\alpha^3C-\alpha r^*\nu_t(g)=\alpha\bigl[(C-X_0)+(X_0-r^*Y_d)+r^*(Y_d-Y_0)+r^*(Y_0-\nu_t(g))\bigr].
+\]
+The four brackets are bounded by (5.37) integrated (Lemma~\ref{lem:sg-tal:vstat-cavity-triple-integrated}, with $\lambda=\alpha^2$ and (5.34) at $s=0$ for $X_0$ vs.\ $C$), by (5.70), by (5.69) (Theorem~\ref{thm:sg-tal:vstat-prop-551}, for the replica
+type $\iota$ of cardinality $n$) and by (5.35) integrated (Lemma~\ref{lem:sg-tal:vstat-cavity-spin-integrated}). The second moments in the deleted system are replaced by $\nu_t$ at the price $e^{6n}$ in the square roots
+(Lemma~\ref{lem:sg-tal:vstat-overlap-base}\,(i), $|K^c|=3$, $aD\le1$; for the overlap, two replicas). Finally $0\le r^*\le(\alpha D)^2\le1$, $\alpha\le2$ and $\alpha D\le1$ allow all the error terms to be combined
+(the real inequalities \texttt{abs\_sub\_le\_of\_five\_five\_two\_chain} and \texttt{abs\_sub\_le\_of\_five\_five\_two\_chain\_aux}), the constants being $L=2L_2+2e^{12}L_1$ and $K_c=10K+4Ke^{6n}$ with $L_1,L_2$ the maxima of the constants of the four ingredients
+(\texttt{const\_step\_five\_five\_two}, \texttt{mul\_step\_five\_five\_two}).
+\end{proof}
+
+\begin{lemma}[The derivative at the level of the pair combination and the pair terms]\label{lem:sg-tal:vstat-pair-combination}
+\lean{SpinGlasses.abs_deriv_sub_pairCombination_le,
+      SpinGlasses.abs_pairTerm_arith,
+      SpinGlasses.abs_pairTerm_le_of_pairTripleKernel_le}
+\leanok
+\uses{prop:sg-tal:vstat-derivative,prop:sg-tal:vstat-triple-term}
+\talsource{(5.14), (5.22), used in Corollary~5.5.3}
+Let $f$ be a function of the spins of two replicas, $a=M/(N+1)$, $v\ge0$, $t\in(0,1)$, $D$ bounding $u,w,w_1$. Put, for replicas $i,j\in\{1,2,\ast_1,\ast_2\}$ (the two replicas of $f$ and two auxiliary ones),
+$T(i,j)=a^3C_{i,j}-v\,\nu_t(f\varepsilon_i\varepsilon_j)$. Then $\bigl|\tfrac{d}{dt}\nu_t(f)-\bigl(\sum_{r<r'}T(r,r')-2\sum_rT(r,\ast_1)+3T(\ast_1,\ast_2)\bigr)\bigr|\le\frac{32D^2a^2}{N+1}\nu_t(f^2)^{1/2}$.
+Moreover, if (5.77) holds for $F=f\circ\rho'$ ($\rho'$ an injection of the replicas of $f$ into $\iota$), then, with $\rho\ge|v-\alpha r^*|$ and $a-\alpha=3/(N+1)$,
+$|T(i,j)|\le La^2D\,\nu_t(f^2)^{1/2}Y+\bigl((K_c+9)/\sqrt{N+1}+L\rho\bigr)\nu_t(f^2)^{1/2}$ where $Y$ bounds $\nu_t((R_{1,2}-q)^2)^{1/2}$.
+\end{lemma}
+\begin{proof}
+\leanok
+The first claim is Proposition~5.2.2 (5.14) combined with (5.22) (Proposition~\ref{prop:sg-tal:vstat-triple-term}) for the combination of replica pairs of four replicas, with $n=2$, and Cauchy--Schwarz $\nu_t(|f|)\le\nu_t(f^2)^{1/2}$.
+For the second, $a^3C-v\nu_t(f\varepsilon_i\varepsilon_j)=(\alpha^3C-\alpha r^*E)+(a^3-\alpha^3)C+(\alpha r^*-v)E$ with $E=\nu_t(f\varepsilon_i\varepsilon_j)$; the first bracket is (5.77);
+$|a^3-\alpha^3|\le 9a^2/(N+1)$, $|C|\le D^2\nu_t(|F|)$, $|E|\le\nu_t(|F|)$, $\nu_t(F^2)=\nu_t(f^2)$ (marginal of the replicas), and the arithmetic is \texttt{abs\_pairTerm\_arith}.
+\end{proof}
+
+\begin{corollary}[Corollary~5.5.3, (5.80)]\label{cor:sg-tal:vstat-derivative-bound}
+\lean{SpinGlasses.exists_abs_pairTerm_le,
+      SpinGlasses.abs_deriv_le_arith_five_five_three,
+      SpinGlasses.exists_abs_deriv_integral_le}
+\leanok
+\uses{thm:sg-tal:vstat-prop-552,lem:sg-tal:vstat-pair-combination,cor:sg-tal:vstat-domination,lem:sg-tal:vstat-overlap-base}
+\talsource{Corollary~5.5.3, (5.80)}
+There are $c_0,L$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ such that: if $\alpha=|K|/(N+1)$ with $K=\{k_0,k_1,k_2\}^c$, $c_0\,MD/(N+1)\le1$, $M/(N+1)\le2$, $v\le1$, the old rows are i.i.d.\ standard Gaussian,
+$\gamma$ is a fixed point of (5.46) at $\alpha$ and $|v-\alpha r^*|\le\rho$, then for $t\in(0,1)$ and every function $f$ of the spins of two replicas
+\[
+\Bigl|\tfrac{d}{dt}\nu_t(f)\Bigr|\le L\,a^2D\,\nu(f^2)^{1/2}\nu((R_{1,2}-q)^2)^{1/2}+\Bigl(\frac{K_c}{\sqrt{N+1}}+L\rho\Bigr)\nu(f^2)^{1/2},\qquad a=\frac{M}{N+1},
+\]
+where $\nu=\nu_1$ is the end of the smart path, which is the original Gibbs measure.
+\end{corollary}
+\begin{proof}
+\leanok
+By Lemma~\ref{lem:sg-tal:vstat-pair-combination} the derivative is, up to $O(1/(N+1))\nu_t(f^2)^{1/2}$, a combination of the pair terms $T(i,j)$, $i\ne j$, with weights $1$, $-2$, $3$ (eight terms at most, constant $2n^2=8$ for $n=2$);
+each is bounded by (5.77) (Theorem~\ref{thm:sg-tal:vstat-prop-552} for the four replicas $\iota=\{1,2,\ast_1,\ast_2\}$ and $F=f\circ(\text{first two})$; \texttt{exists\_abs\_pairTerm\_le}). The averages at time $t$ are replaced by those at time $1$ by Corollary~5.2.3
+(5.19) applied to the nonnegative two-replica observables $f^2$ and $(R_{1,2}-q)^2$, giving $\nu_t(h)\le e^{16}\nu_1(h)$ and hence $\nu_t(h)^{1/2}\le e^8\nu_1(h)^{1/2}$ (this needs $D^2a^3\le1$, which follows from $c_0\ge2$ and $a\le2$).
+The arithmetic is \texttt{abs\_deriv\_le\_arith\_five\_five\_three}.
+\end{proof}
+
+\begin{lemma}[Site symmetry (5.84) and the bridge to the original model]\label{lem:sg-tal:vstat-site-symmetry}
+\lean{SpinGlasses.integral_overlap_sq_smartPath_eq_gibbs,
+      SpinGlasses.sq_units_mul_cast,
+      SpinGlasses.integral_integral_overlap_sq_le_two_div_add,
+      SpinGlasses.overlap_sq_le_two_div_add}
+\leanok
+\uses{lem:sg-tal:vstat-field-symmetry}
+\talsource{(5.83), (5.84)}
+Let $u$ be a symmetric measurable potential and $q\in[0,1]$. At $t=1$ the smart-path overlap variance $\nu((R_{1,2}-q)^2)$ equals the overlap variance of the original Gibbs measure on $(\mathbb Z^\times)^{N+1}$ with Gaussian matrix, and
+\[
+\nu((R_{1,2}-q)^2)\le\frac2{N+1}+\nu\bigl((\varepsilon_1\varepsilon_2-q)(R^-_{1,2}-q)\bigr),
+\]
+where $\varepsilon_i$ is the last spin of replica $i$ and $R^-_{1,2}$ the overlap of the first $N$ spins divided by $N+1$.
+\end{lemma}
+\begin{proof}
+\leanok
+The terminal identity (the last field and the auxiliary spins drop out at $t=1$) identifies $\nu_1$ with the Gibbs law of the original model, which is invariant under permutations of the sites (the matrix is i.i.d.).
+Summing the site-swap invariance over the sites gives $\nu((R_{1,2}-q)^2)=\nu((\varepsilon_1\varepsilon_2-q)(R_{1,2}-q))$. Then $R_{1,2}=R^-_{1,2}+\varepsilon_1\varepsilon_2/(N+1)$ and $(\varepsilon_1\varepsilon_2-q)\varepsilon_1\varepsilon_2=1-q\varepsilon_1\varepsilon_2\le2$.
+\end{proof}
+
+\begin{lemma}[The endpoints of the smart path for $g=(\varepsilon_1\varepsilon_2-q)(R^-_{1,2}-q)$]\label{lem:sg-tal:vstat-overlap-endpoints}
+\lean{SpinGlasses.integrable_integral_pi_smartPathFieldEnergy,
+      SpinGlasses.integrable_spin_pi_smartPathFieldEnergy,
+      SpinGlasses.abs_sub_endpoints_le,
+      SpinGlasses.sq_sub_le_two_mul_add_gibbsOverlapVar,
+      SpinGlasses.integral_gObs_zero_eq_zero,
+      SpinGlasses.sqrt_integral_gObs_sq_le}
+\leanok
+\uses{lem:sg-tal:vstat-decoupled-endpoint,prop:sg-tal:vstat-derivative}
+\talsource{(5.83), (5.84)}
+(i) If $|\tfrac{d}{ds}\nu_s(f)|\le C$ for $s\in(0,1)$ then $|\nu_1(f)-\nu_0(f)|\le C$. (ii) If $q=\mathbb E\tanh^2(z\sqrt v)$ then $\nu_0(g)=0$. (iii) $\nu(g^2)^{1/2}\le2\bigl(\nu((R_{1,2}-q)^2)^{1/2}+\frac1{N+1}\bigr)$.
+(iv) For the original Gibbs measure, $(q-q')^2\le2\,\nu((R_{1,2}-q)^2)+2\,\nu((R_{1,2}-q')^2)$.
+\end{lemma}
+\begin{proof}
+\leanok
+(i) $s\mapsto\nu_s(f)$ is continuous on $[0,1]$ and differentiable on $(0,1)$ (Proposition~\ref{prop:sg-tal:vstat-derivative}); apply the mean value theorem. (ii) By Lemma~5.2.1 at $t=0$ (Lemma~\ref{lem:sg-tal:vstat-decoupled-endpoint}) the replicas decouple
+and $\nu_0(g)=\bigl(\mathbb E\tanh^2Y-q\bigr)\nu_0(R^-_{1,2}-q)=0$ with $Y\sim\mathcal N(0,v)$. (iii) $|\varepsilon_1\varepsilon_2-q|\le2$ and $R^-_{1,2}-q=(R_{1,2}-q)-\varepsilon_1\varepsilon_2/(N+1)$, so Minkowski in $L^2$ gives the claim.
+(iv) $q-q'=(R_{1,2}-q')-(R_{1,2}-q)$, $(a-b)^2\le2a^2+2b^2$, and $\nu$ is a probability measure.
+\end{proof}
+
+\begin{lemma}[Stability of $\alpha r^*$ in $\alpha$]\label{lem:sg-tal:vstat-fixed-point-near}
+\lean{SpinGlasses.exists_abs_sub_mul_integral_sq_le,
+      SpinGlasses.exists_fixedPoint_near}
+\leanok
+\uses{lem:sg-tal:vstat-field-fixed-point,lem:sg-tal:vstat-field-density,lem:sg-tal:vstat-field-derivative}
+\talsource{(5.47), (5.68), (5.83)}
+There is $c_1>0$ such that, for a two-body potential bounded by $D$ and $\alpha,\beta\ge0$ with $c_1\alpha D\le1$, $c_1\beta D\le1$, and every measurable fixed point $\gamma$ of (5.46) at $\alpha$ (for an arbitrary overlap $q$),
+there is a measurable fixed point $\gamma'$ at $\beta$ with $|\alpha r^*(\gamma)-\beta r^*(\gamma')|\le|\alpha-\beta|$. The constant $1$ does not depend on the potential since $\alpha r^*$ is invariant under $(\alpha,D)\mapsto(\alpha/s,sD)$.
+\end{lemma}
+\begin{proof}
+\leanok
+Fixed points at the two parameters exist and satisfy $|\gamma-\gamma'|\le2|\alpha-\beta|D$ by (5.47) (Lemma~\ref{lem:sg-tal:vstat-field-density}). By (5.68) the derivative $\gamma'$ is an average of a $D$-Lipschitz function of the tilting function,
+so the difference of the derivatives is $O(|\alpha-\beta|D)$ and $|r^*(\gamma)-r^*(\gamma')|=O(\alpha D\cdot|\alpha-\beta|D)$; then
+$|\alpha r^*-\beta r^*{}'|\le|\alpha-\beta|r^*+\beta|r^*-r^*{}'|$. Collecting the explicit constants (see the Lean proof) gives the bound $|\alpha-\beta|$ for $c_1=4e^4$.
+\end{proof}
+
+\begin{lemma}[The inequality behind (5.83), (5.84)--(5.85)]\label{lem:sg-tal:vstat-overlap-inequality}
+\lean{SpinGlasses.overlap_inequality_arith,
+      SpinGlasses.exists_overlap_inequality_of_inputs,
+      SpinGlasses.exists_overlap_inequality,
+      quad_le_of_sqrt_error}
+\leanok
+\uses{cor:sg-tal:vstat-derivative-bound,lem:sg-tal:vstat-site-symmetry,lem:sg-tal:vstat-overlap-endpoints}
+\talsource{(5.83)--(5.85)}
+There are $c_0,L$ such that for a symmetric two-body potential and $C_\rho\ge0$ there are $C_0,K_c$ such that: if $\alpha=|K|/(N+1)$, $c_0\,MD/(N+1)\le1$, $M/(N+1)\le2$, $v\le1$, $q=\mathbb E\tanh^2(z\sqrt v)$, $\gamma$ a fixed point at $\alpha$
+and $|v-\alpha r^*|\le C_\rho/(N+1)$, then $x=\nu((R_{1,2}-q)^2)$ at the end of the smart path satisfies
+\[
+x\le\frac{C_0}{N+1}+\frac{K_c}{\sqrt{N+1}}\sqrt x+L\Bigl(\frac{M}{N+1}\Bigr)^2D\,x.
+\]
+Moreover, the elementary quadratic step: if $x\ge0$, $m>0$, $a\le\frac12$ and $x\le c_0/m+K/\sqrt m\,\sqrt x+a\,x$ then $x\le4(c_0+K^2)/m$.
+\end{lemma}
+\begin{proof}
+\leanok
+Let $g=(\varepsilon_1\varepsilon_2-q)(R^-_{1,2}-q)$, $m=N+1$. By (5.84) (Lemma~\ref{lem:sg-tal:vstat-site-symmetry}) $x\le2/m+\nu(g)$. By Lemma~\ref{lem:sg-tal:vstat-overlap-endpoints} (ii) $\nu_0(g)=0$, so $\nu(g)=\nu_1(g)-\nu_0(g)$ is bounded, by (i)
+and Corollary~\ref{cor:sg-tal:vstat-derivative-bound} (applied to $g$ and $\rho=C_\rho/m$, valid for every $t\in(0,1)$), by $(La^2D\sqrt x+K'/\sqrt m+L\rho)\,\nu(g^2)^{1/2}$, and $\nu(g^2)^{1/2}\le2(\sqrt x+1/m)$ by (iii). Expanding and using $1/m\le1/\sqrt m$, $a^2D\le2$
+gives the inequality with $L$ replaced by $2L$ (\texttt{overlap\_inequality\_arith}); the constants are $c_0=\max(c_0',1)$, $C_0=2+2K'+2L'C_\rho$, $K_c=4L'+2K'+2L'C_\rho$. For the quadratic step, $K/\sqrt m\,\sqrt x\le x/4+K^2/m$ by $(\sqrt x/2-K/\sqrt m)^2\ge0$, so $x/4\le(c_0+K^2)/m$ when $a\le\frac12$.
+\end{proof}
+
+\begin{theorem}[Theorem~5.5.4, (5.83)]\label{thm:sg-tal:vstat-overlap-variance}
+\lean{SpinGlasses.exists_overlap_variance_le_smartPath,
+      SpinGlasses.exists_overlap_variance_le}
+\leanok
+\uses{lem:sg-tal:vstat-overlap-inequality,lem:sg-tal:vstat-fixed-point-near,lem:sg-tal:vstat-site-symmetry}
+\talsource{Theorem~5.5.4, (5.83)}
+There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ with: if $M\ge3$, $\alpha\ge0$, $|\alpha-(M-3)/(N+1)|\le1/(N+1)$, $c_0\,MD/(N+1)\le1$, $M/(N+1)\le2$, $\gamma$ is a measurable fixed point of (5.46) at $\alpha$,
+$r=\alpha r^*$ and $q=\mathbb E\tanh^2(z\sqrt r)$, then, for the original Gibbs measure with an $M\times(N+1)$ Gaussian matrix,
+\[
+\nu\bigl((R_{1,2}-q)^2\bigr)\le\frac{K_c}{N+1}.
+\]
+The same holds for the end $t=1$ of the smart path with last-field variance $r$.
+\end{theorem}
+\begin{proof}
+\leanok
+Write $M=M'+3$ and $K=\{k_0,k_1,k_2\}^c$, $|K|=M'$, $\alpha_K=M'/(N+1)$. By Lemma~\ref{lem:sg-tal:vstat-fixed-point-near} there is a fixed point $\gamma'$ at $\alpha_K$ with $|r-\alpha_Kr^*(\gamma')|\le|\alpha-\alpha_K|\le1/(N+1)$ ($C_\rho=1$).
+All smallness conditions hold since $c_0\ge\max(c_1,4,4L+4)$. Lemma~\ref{lem:sg-tal:vstat-overlap-inequality} gives $x\le C_0/m+K_c/\sqrt m\sqrt x+La^2Dx$ with $La^2D\le\frac12$ because $(4L+4)aD\le1$ and $a\le2$, and the quadratic step gives $x\le4(C_0+K_c^2)/m$. The statement for the original model follows from the bridge of Lemma~\ref{lem:sg-tal:vstat-site-symmetry}.
+\end{proof}
+
+\begin{theorem}[Theorem~5.5.4, uniqueness]\label{thm:sg-tal:vstat-uniqueness}
+\lean{SpinGlasses.unique_solution}
+\leanok
+\uses{thm:sg-tal:vstat-overlap-variance,lem:sg-tal:vstat-overlap-endpoints,lem:sg-tal:vstat-field-fixed-point,thm:sg-tal:vstat-rs-existence}
+\talsource{Theorem~5.5.4}
+There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$), $0\le\alpha\le1$ and $c_0\alpha D\le1$, the system (5.46), (5.81), (5.82) has at most one solution $(q,r,\gamma)$:
+if $(q,r,\gamma)$ and $(q',r',\gamma')$ both satisfy $\gamma=U\gamma$, $r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$ (and likewise for the primed triple) with $\gamma,\gamma'$ measurable, then $q=q'$, $r=r'$ and $\gamma=\gamma'$.
+Existence is Theorem~\ref{thm:sg-tal:vstat-rs-existence}.
+\end{theorem}
+\begin{proof}
+\leanok
+Suppose $q\ne q'$. For large $N$ choose $M=\lfloor\alpha(N+1)\rfloor+3$; then $|\alpha-(M-3)/(N+1)|\le1/(N+1)$, $M/(N+1)\le2$ and $c_0'MD/(N+1)\le1$ once $c_0\ge2c_0'$ and $N$ is large. By (5.83) (Theorem~\ref{thm:sg-tal:vstat-overlap-variance}) both $\nu((R_{1,2}-q)^2)$ and $\nu((R_{1,2}-q')^2)$ are at most $K_c/(N+1)$ for the same Gibbs measure,
+so $(q-q')^2\le4K_c/(N+1)$ by Lemma~\ref{lem:sg-tal:vstat-overlap-endpoints} (iv); this contradicts $q\ne q'$ for $N>4K_c/(q-q')^2$. Thus $q=q'$. Now $|\gamma|\le\alpha D\le1$ (Lemma~\ref{lem:sg-tal:vstat-field-contraction}) for both fixed points of the same operator ($4e^4\alpha D\le1$),
+so they coincide by uniqueness of the fixed point (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}), and $r=\alpha r^*(\gamma)=r'$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Section~5.5, second part]\label{rem:sg-tal:vstat-prop-552}
+\emph{Error term.} The book writes the error of (5.77), (5.80) and (5.83) as $K/N$. As in Proposition~5.5.1 (Remark~\ref{rem:sg-tal:vstat-prop-551}) the correct bookkeeping of (5.69), (5.70) gives $K_c/\sqrt{N+1}$ multiplying
+$\nu(F^2)^{1/2}$ (plan section~10). With this error the book's step $(K/N)\nu(f^2)^{1/2}\le K/N$ would only give $K/\sqrt N$ in (5.83); instead (5.83) is obtained by solving the quadratic inequality
+$x\le C_0/m+K_c/\sqrt m\sqrt x+a\,x$ (Lemma~\ref{lem:sg-tal:vstat-overlap-inequality}), which gives $x\le4(C_0+K_c^2)/m$ with the book's rate $1/(N+1)$.
+\emph{Deviations.} (5.77) is stated for $\alpha^3C_{a,b}$ instead of $\alpha A_{a,b}$, since (5.22) is available in the formalization only for the whole pair combination;
+(5.80) carries the extra $L\rho\,\nu(f^2)^{1/2}$ with $\rho\ge|v-\alpha r^*|$ (the book has $v=r=\alpha r^*$ exactly), needed because in (5.83) the real parameter $\alpha$ is only within $1/(N+1)$ of $|K|/(N+1)$.
+\emph{Hypotheses not in the book.} $M/(N+1)\le2$, $c_0$ depending on the potential's bound only through $c_0MD/(N+1)\le1$ on all $M$ constraints, symmetric $u$, and i.i.d.\ Gaussian old rows; the number of replicas enters only through $L^n$.
 \end{remark}

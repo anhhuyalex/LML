@@ -1,0 +1,76 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+
+/-!
+# The pair average of Gibbs measures as a combination of pair terms
+
+`integral_replicaPairAverage_eq_combination` expands the environment average of
+`replicaPairAverage` into the combination `∑_{r<r'} T(r, r') - n ∑_r T(r, ∗₁) + n(n+1)/2 T(∗₁, ∗₂)`
+of the pair terms `T(i, j) = 𝔼 ∫ F(τ ∘ some ∘ some) U(τ i, τ j)`, under integrability side
+conditions.  For Gibbs measures `μ.tilted (E ω)` with a bounded measurable observable and a
+bounded jointly measurable kernel these conditions hold automatically.
+
+* `integral_replicaPairAverage_tilted_eq_combination`: the expansion for tilted measures.
+-/
+
+@[expose] public section
+
+open MeasureTheory Function
+
+namespace MeasureTheory
+
+variable {Ω α R : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Fintype R] [LinearOrder R]
+  {μ : Measure α}
+
+/-- **Pair average of Gibbs measures, expanded.** For jointly measurable energy `E` with
+probability Gibbs laws `μ.tilted (E ω)`, a measurable bounded observable `F` of `R` replicas, a
+jointly measurable bounded kernel `U` and a finite law `P` of the environment, the environment
+average of `replicaPairAverage` is the combination of the pair terms
+`T i j = 𝔼 ∫ F (fun r => τ (some (some r))) * U ω (τ i) (τ j)`. -/
+theorem integral_replicaPairAverage_tilted_eq_combination {E : Ω → α → ℝ}
+    (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) [IsFiniteMeasure μ]
+    {P : Measure Ω} [IsFiniteMeasure P] {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ}
+    (hFb : ∀ σ, |F σ| ≤ C) {U : Ω → α → α → ℝ}
+    (hU : Measurable fun p : Ω × (α × α) => U p.1 p.2.1 p.2.2) {K : ℝ}
+    (hK : ∀ ω a b, |U ω a b| ≤ K) :
+    let T (i j : Option (Option R)) : ℝ :=
+      ∫ ω, ∫ τ : Option (Option R) → α, F (fun r => τ (some (some r))) * U ω (τ i) (τ j)
+        ∂(Measure.pi fun _ => μ.tilted (E ω)) ∂P
+    (∫ ω, replicaPairAverage (μ.tilted (E ω)) F (U ω) ∂P) =
+      (∑ p : R × R with p.1 < p.2, T (some (some p.1)) (some (some p.2))) -
+        (Fintype.card R : ℝ) * (∑ r : R, T (some (some r)) (some none)) +
+        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) / 2 * T (some none) none := by
+  have hmeas (i j : Option (Option R)) :
+      Measurable fun p : Ω × (Option (Option R) → α) =>
+        F (fun r => p.2 (some (some r))) * U p.1 (p.2 i) (p.2 j) := by
+    have h1 : Measurable fun p : Ω × (Option (Option R) → α) =>
+        F (fun r => p.2 (some (some r))) :=
+      hF.comp (measurable_pi_iff.2 fun r =>
+        (measurable_pi_apply (some (some r))).comp measurable_snd)
+    have h2 : Measurable fun p : Ω × (Option (Option R) → α) => (p.1, (p.2 i, p.2 j)) :=
+      measurable_fst.prodMk (((measurable_pi_apply i).comp measurable_snd).prodMk
+        ((measurable_pi_apply j).comp measurable_snd))
+    exact h1.mul (hU.comp h2)
+  have hbd (i j : Option (Option R)) (ω : Ω) (τ : Option (Option R) → α) :
+      |F (fun r => τ (some (some r))) * U ω (τ i) (τ j)| ≤ C * K := by
+    rw [abs_mul]
+    exact mul_le_mul (hFb _) (hK _ _ _) (abs_nonneg _)
+      ((abs_nonneg _).trans (hFb fun r => τ (some (some r))))
+  have : ∀ ω, IsProbabilityMeasure (Measure.pi fun _ : Option (Option R) => μ.tilted (E ω)) :=
+    fun ω => by
+      have := hprob ω
+      infer_instance
+  exact integral_replicaPairAverage_eq_combination P (fun ω => μ.tilted (E ω)) F U
+    (fun i j ω => Integrable.of_bound
+      ((hmeas i j).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable (C * K)
+      (Filter.Eventually.of_forall fun τ => by simpa using hbd i j ω τ))
+    (fun i j => integrable_integral_pi_tilted hE hprob (hmeas i j) (hbd i j))
+
+end MeasureTheory

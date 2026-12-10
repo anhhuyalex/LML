@@ -34,6 +34,7 @@ machinery (`SmartPathDerivative`, `CavityPath`, `CavityDerivativeBound`) and the
 * **Specialization of `(5.37)` to `B_v f` from `(5.36)`:** via `ReplicaFieldObservable` combinators
   (`ReplicaFieldObservable.of_twoCoords`, `ReplicaFieldObservable.mul`,
   `ReplicaFieldObservable.mul_spin`) and `PairPotentialTwo`, giving
+  `exists_replicaFieldObservable_pairTriple` (the observable `B_v f` with its dominations) and
   `abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_pairTriple_le`.
 -/
 
@@ -1001,6 +1002,61 @@ section PairTripleCavityBound
 
 variable {N M : ℕ}
 
+/-- **The observable `B_v f` of (5.36) as a `ReplicaFieldObservable`.** For
+`B_v = w(Y^{r₁}_{k₀}, Y^{r₁}_{k₁}) w(Y^{r₂}_{k₀}, Y^{r₂}_{k₂})` and any spin observable `f`, the
+observable `Φ(σ, Y) = B_v f(σ)` has field partials of both orders dominated by `16 D² |f|`
+(the hypotheses of Lemma 5.3.2, (5.37)). -/
+theorem exists_replicaFieldObservable_pairTriple {R : Type*} [Fintype R]
+    {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ}
+    (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) (k₀ k₁ k₂ : Fin M) (r₁ r₂ : R)
+    (f : (R → PerceptronSpin N) → ℝ) :
+    ∃ (Φ' : Fin M → R → (R → PerceptronSpin N) → (R → Fin M → ℝ) → ℝ)
+      (Φ'' : Fin M → R → R → (R → PerceptronSpin N) → (R → Fin M → ℝ) → ℝ) (C C' C'' : ℝ),
+      ReplicaFieldObservable (fun (σ : R → PerceptronSpin N) (Y : R → Fin M → ℝ) =>
+        w (Y r₁ k₀) (Y r₁ k₁) * w (Y r₂ k₀) (Y r₂ k₂) * f σ) Φ' Φ'' C C' C'' ∧
+      (∀ (x : R → PerceptronSpin N) (Y : R → Fin M → ℝ),
+        |w (Y r₁ k₀) (Y r₁ k₁) * w (Y r₂ k₀) (Y r₂ k₂) * f x| ≤ 16 * D ^ 2 * |f x|) ∧
+      (∀ k r (x : R → PerceptronSpin N) (Y : R → Fin M → ℝ),
+        |Φ' k r x Y| ≤ 16 * D ^ 2 * |f x|) ∧
+      (∀ k r r' (x : R → PerceptronSpin N) (Y : R → Fin M → ℝ),
+        |Φ'' k r r' x Y| ≤ 16 * D ^ 2 * |f x|) := by
+  classical
+  have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
+  obtain ⟨Cf, hCf⟩ := exists_abs_le_of_finite f
+  have hobs₁ := replicaFieldObservable_of_twoCoords (X := R → PerceptronSpin N)
+    r₁ k₀ k₁ hD hu.hasFDerivAt_w hu.hasFDerivAt_w₁ hu.hasFDerivAt_w₂
+    hu.abs_partial_le hu.abs_partial₂_le hu.abs_w₂_le
+    hu.abs_w₁₁_le hu.abs_w₁₂_le hu.abs_w₂₂_le
+    hu.measurable_partial hu.measurable_partial₂ hu.measurable_w₂
+    hu.measurable_w₁₁ hu.measurable_w₁₂ hu.measurable_w₂₂
+  have hobs₂ := replicaFieldObservable_of_twoCoords (X := R → PerceptronSpin N)
+    r₂ k₀ k₂ hD hu.hasFDerivAt_w hu.hasFDerivAt_w₁ hu.hasFDerivAt_w₂
+    hu.abs_partial_le hu.abs_partial₂_le hu.abs_w₂_le
+    hu.abs_w₁₁_le hu.abs_w₁₂_le hu.abs_w₂₂_le
+    hu.measurable_partial hu.measurable_partial₂ hu.measurable_w₂
+    hu.measurable_w₁₁ hu.measurable_w₁₂ hu.measurable_w₂₂
+  have hobs12 := hobs₁.mul hobs₂ hD (by positivity) (by positivity)
+  have hobs := hobs12.mul_spin (measurable_of_finite f) hCf (by positivity) (by positivity)
+    (by positivity)
+  have hdom : ∀ {g : ℝ} (hg : |g| ≤ D * D) {x}, |g * f x| ≤ 16 * D ^ 2 * |f x| := by
+    intro g hg x
+    rw [abs_mul]
+    exact mul_le_mul (hg.trans (by nlinarith [sq_nonneg D])) le_rfl (abs_nonneg _) (by positivity)
+  have hdom' : ∀ {g : ℝ} (hg : |g| ≤ 2 * D * D + D * (2 * D)) {x},
+      |g * f x| ≤ 16 * D ^ 2 * |f x| := by
+    intro g hg x
+    rw [abs_mul]
+    exact mul_le_mul (hg.trans (by nlinarith [sq_nonneg D])) le_rfl (abs_nonneg _) (by positivity)
+  have hdom'' : ∀ {g : ℝ}
+      (hg : |g| ≤ 4 * D * D + 2 * D * (2 * D) + 2 * D * (2 * D) + D * (4 * D)) {x},
+      |g * f x| ≤ 16 * D ^ 2 * |f x| := by
+    intro g hg x
+    rw [abs_mul]
+    exact mul_le_mul (hg.trans (by nlinarith [sq_nonneg D])) le_rfl (abs_nonneg _) (by positivity)
+  exact ⟨_, _, _, _, _, hobs, fun x Y => hdom (hobs12.abs_le x Y),
+    fun k r x Y => hdom' (hobs12.abs_partial_le k r x Y),
+    fun k r r' x Y => hdom'' (hobs12.abs_partial₂_le k r r' x Y)⟩
+
 /-- **Lemma 5.3.2, Eq. (5.37) specialized to `B_v f` of Eq. (5.36)** for the book's standard
 Gaussian rows and any spin-only observable `f` on `R` replicas (`n = Fintype.card R`), where
 `B_v = w(S^{r₁}_{k₀,v}, S^{r₁}_{k₁,v}) * w(S^{r₂}_{k₀,v}, S^{r₂}_{k₂,v})` (with `k₀, k₁, k₂ ∈ J`
@@ -1041,50 +1097,19 @@ theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_pairTriple_le
               (cavityFieldEnergy V J t q s p.1 p.2)) ∂P) := by
   classical
   intro Pold P Φ
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
   have hPold : ∀ k ∈ J, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
       (fun g τ => update g k (update (g k) i τ)) :=
     fun k _ i => isStdGaussianCoord_gaussianRows k i
   have hPoldi : ∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold :=
     fun k i => integrable_gaussianRows_entry k i
   obtain ⟨Cf, hCf⟩ := exists_abs_le_of_finite f
-  have hobs₁ := replicaFieldObservable_of_twoCoords (X := R → PerceptronSpin N)
-    r₁ k₀ k₁ hD hu.hasFDerivAt_w hu.hasFDerivAt_w₁ hu.hasFDerivAt_w₂
-    hu.abs_partial_le hu.abs_partial₂_le hu.abs_w₂_le
-    hu.abs_w₁₁_le hu.abs_w₁₂_le hu.abs_w₂₂_le
-    hu.measurable_partial hu.measurable_partial₂ hu.measurable_w₂
-    hu.measurable_w₁₁ hu.measurable_w₁₂ hu.measurable_w₂₂
-  have hobs₂ := replicaFieldObservable_of_twoCoords (X := R → PerceptronSpin N)
-    r₂ k₀ k₂ hD hu.hasFDerivAt_w hu.hasFDerivAt_w₁ hu.hasFDerivAt_w₂
-    hu.abs_partial_le hu.abs_partial₂_le hu.abs_w₂_le
-    hu.abs_w₁₁_le hu.abs_w₁₂_le hu.abs_w₂₂_le
-    hu.measurable_partial hu.measurable_partial₂ hu.measurable_w₂
-    hu.measurable_w₁₁ hu.measurable_w₁₂ hu.measurable_w₂₂
-  have hobs12 := hobs₁.mul hobs₂ hD (by positivity) (by positivity)
-  have hobs := hobs12.mul_spin (measurable_of_finite f) hCf (by positivity) (by positivity)
-    (by positivity)
-  have hdom : ∀ {g : ℝ} (hg : |g| ≤ D * D) {x}, |g * f x| ≤ 16 * D ^ 2 * |f x| := by
-    intro g hg x
-    rw [abs_mul]
-    exact mul_le_mul (hg.trans (by nlinarith [sq_nonneg D])) le_rfl (abs_nonneg _) (by positivity)
-  have hdom' : ∀ {g : ℝ} (hg : |g| ≤ 2 * D * D + D * (2 * D)) {x},
-      |g * f x| ≤ 16 * D ^ 2 * |f x| := by
-    intro g hg x
-    rw [abs_mul]
-    exact mul_le_mul (hg.trans (by nlinarith [sq_nonneg D])) le_rfl (abs_nonneg _) (by positivity)
-  have hdom'' : ∀ {g : ℝ}
-      (hg : |g| ≤ 4 * D * D + 2 * D * (2 * D) + 2 * D * (2 * D) + D * (4 * D)) {x},
-      |g * f x| ≤ 16 * D ^ 2 * |f x| := by
-    intro g hg x
-    rw [abs_mul]
-    exact mul_le_mul (hg.trans (by nlinarith [sq_nonneg D])) le_rfl (abs_nonneg _) (by positivity)
+  obtain ⟨Φ', Φ'', C, C', C'', hobs, hΦf, hΦ'f, hΦ''f⟩ :=
+    exists_replicaFieldObservable_pairTriple (R := R) (N := N) hu k₀ k₁ k₂ r₁ r₂ f
   simpa using abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_field_le
     hV J ht hq v hPold hPoldi (f := fun σ _ => f σ)
     ((measurable_of_finite f).comp measurable_fst) (fun x _ => hCf x)
-    hobs (by positivity)
-    (fun x Y => hdom (hobs12.abs_le x Y))
-    (fun k _ r x Y => hdom' (hobs12.abs_partial_le k r x Y))
-    (fun k _ r r' x Y => hdom'' (hobs12.abs_partial₂_le k r r' x Y)) hp s
+    hobs (by positivity) hΦf (fun k _ r x Y => hΦ'f k r x Y)
+    (fun k _ r r' x Y => hΦ''f k r r' x Y) hp s
 
 end PairTripleCavityBound
 
