@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegra
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The derivative of the fixed point of Lemma 5.4.2 (5.67)-(5.68)
@@ -41,9 +42,20 @@ partial `w = ∂u/∂x`, see `PairPotential`).
 
 @[expose] public section
 
-open MeasureTheory Function
+open MeasureTheory Function ProbabilityTheory
 
 namespace SpinGlasses
+
+namespace FieldEnergyNotation
+
+/-- The number `r*` of (5.67) for the fixed point `γ` at the overlap `q`:
+`E_z (E_ξ γ'(θ) e^{γ(θ)} / E_ξ e^{γ(θ)})²`, `θ = √q z + √(1-q) ξ`. -/
+scoped notation "rStar[" q ", " γ "]" =>
+  ∫ z, (∫ ξ, deriv γ (√q * z + √(1 - q) * ξ)
+    ∂(Measure.tilted (gaussianReal 0 1) fun ξ => γ (√q * z + √(1 - q) * ξ))) ^ 2
+    ∂(gaussianReal 0 1)
+
+end FieldEnergyNotation
 
 variable {Z Ξ : Type*} [MeasurableSpace Z] [MeasurableSpace Ξ] {μ : Measure Z} {ν : Measure Ξ}
   {θ : Z × Ξ → ℝ} {α D D' : ℝ} {u W : ℝ → ℝ → ℝ}

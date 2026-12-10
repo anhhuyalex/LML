@@ -38,13 +38,6 @@ namespace SpinGlasses
 
 namespace FieldEnergyNotation
 
-/-- The number `r*` of (5.67) for the fixed point `γ` at the overlap `q`:
-`E_z (E_ξ γ'(θ) e^{γ(θ)} / E_ξ e^{γ(θ)})²`, `θ = √q z + √(1-q) ξ`. -/
-scoped notation "rStar[" q ", " γ "]" =>
-  ∫ z, (∫ ξ, deriv γ (√q * z + √(1 - q) * ξ)
-    ∂(Measure.tilted (gaussianReal 0 1) fun ξ => γ (√q * z + √(1 - q) * ξ))) ^ 2
-    ∂(gaussianReal 0 1)
-
 /-- The observable `g = (ε₁ε₂ - q)(R⁻₁₂ - q)` of (5.84), `R⁻₁₂` the overlap of the first `N` spins
 divided by `N + 1`. -/
 scoped notation "gObs[" N ", " s ", " q "]" =>

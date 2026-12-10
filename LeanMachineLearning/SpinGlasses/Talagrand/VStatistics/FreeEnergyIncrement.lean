@@ -6,8 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
 
 /-! # Adding a constraint to the auxiliary V-statistics pressure (Talagrand (5.95)) -/
 
@@ -106,5 +108,56 @@ theorem mul_sub_pStar_succ_eq_integral_log {N M : ℕ} {u : ℝ → ℝ → ℝ}
     ← hincr]
   exact integral_congr_ae (ae_of_all _ fun z =>
     integral_congr_ae (ae_of_all _ fun z' => hlog (z, z')))
+
+/-- **Talagrand (5.99).** The auxiliary Gibbs second moment is bounded by the cavity term
+with one summand removed. This holds for any center `g` with `|g| ≤ c M D`. For the fixed
+point, that bound follows by applying `abs_tiltedFieldOperator_le` to (5.46). Both averages
+use the full auxiliary Gibbs law, before comparing to the deleted system. -/
+theorem sq_empiricalField_le_auxiliary_cavity_term {M : ℕ} {u : ℝ → ℝ → ℝ} {D : ℝ}
+    (hum : Measurable (Function.uncurry u)) (hu : ∀ a b, |u a b| ≤ D)
+    {c : ℝ} (hc : 0 ≤ c) (q y : ℝ) {g : ℝ} (hg : |g| ≤ c * M * D) (k₀ : Fin M) :
+    let γ := gaussianReal 0 1
+    let P := Measure.pi fun _ : Fin M => γ
+    let θ (z ξ : Fin M → ℝ) (k : Fin M) := √q * z k + √(1 - q) * ξ k
+    let V := pairFieldEnergy c u
+    let a (J : Finset (Fin M)) (z ξ : Fin M → ℝ) := c * ∑ k ∈ J, u (θ z ξ k) y - g
+    (∫ z, ∫ ξ, (a univ z ξ) ^ 2 ∂(P.tilted fun ξ => V (θ z ξ)) ∂P) ≤
+      (∫ z, ∫ ξ, (c * M * u (θ z ξ k₀) y - g) * a (univ.erase k₀) z ξ
+        ∂(P.tilted fun ξ => V (θ z ξ)) ∂P) + 2 * (c * M * D) * (c * D) := by
+  intro γ P θ V a
+  have hθ : Measurable (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) := by fun_prop
+  have hV : Measurable V := measurable_pairFieldSum hum c univ measurable_pi_apply
+  have hVb (S : Fin M → ℝ) : V S ≤ |c| / 2 * (M : ℝ) ^ 2 * D := by
+    refine (le_abs_self _).trans ?_
+    simpa only [V, pairFieldEnergy_def, card_univ, Fintype.card_fin] using
+      abs_pairFieldSum_le (c := c) hu (univ : Finset (Fin M)) S
+  have hf : Measurable (u · y) := hum.comp (measurable_id.prodMk measurable_const)
+  have hsq := integral_integral_pi_tilted_sq_sum_eq γ γ hθ hV hVb (mem_univ k₀)
+    (fun π _ S => pairFieldEnergy_comp_perm c u π S) hf (fun x => hu x y) c g
+  have hF (k : Fin M) : Measurable (fun p : (Fin M → ℝ) × (Fin M → ℝ) => u (θ p.1 p.2 k) y) :=
+    hf.comp (hθ.comp (((measurable_pi_apply k).comp measurable_fst).prodMk
+      ((measurable_pi_apply k).comp measurable_snd)))
+  have hE : Measurable (fun p : (Fin M → ℝ) × (Fin M → ℝ) => V (θ p.1 p.2)) :=
+    hV.comp (measurable_pi_iff.mpr fun k => hθ.comp
+      (((measurable_pi_apply k).comp measurable_fst).prodMk
+        ((measurable_pi_apply k).comp measurable_snd)))
+  have hprob (z : Fin M → ℝ) : IsProbabilityMeasure (P.tilted fun ξ => V (θ z ξ)) :=
+    isProbabilityMeasure_tilted_of_ae_le
+      (hE.comp (measurable_const.prodMk measurable_id)).aemeasurable
+      (ae_of_all _ fun ξ => hVb (θ z ξ))
+  have hU (z ξ : Fin M → ℝ) : |c * M * u (θ z ξ k₀) y - g| ≤ 2 * (c * M * D) := by
+    have h0 : 0 ≤ c * (M : ℝ) := by positivity
+    have h : |c * M * u (θ z ξ k₀) y| ≤ c * M * D := by
+      rw [abs_mul, abs_of_nonneg h0]
+      exact mul_le_mul_of_nonneg_left (hu _ _) h0
+    exact (abs_sub _ _).trans ((add_le_add h hg).trans_eq (by ring))
+  simp only [card_univ, Fintype.card_fin] at hsq
+  refine hsq.trans_le ?_
+  simpa only [abs_of_nonneg hc] using
+    integral_integral_tilted_mul_sum_le_erase (P := P) hE hprob (mem_univ k₀)
+      (F := fun k z ξ => u (θ z ξ k) y)
+      (U := fun z ξ => c * M * u (θ z ξ k₀) y - g)
+      (fun k _ => hF k) (fun k _ z ξ => hu (θ z ξ k) y)
+      (((hF k₀).const_mul (c * M)).sub_const g) hU c g
 
 end SpinGlasses

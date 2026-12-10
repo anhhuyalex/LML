@@ -312,6 +312,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.T
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential

@@ -880,6 +880,8 @@ by $K_*=K\setminus\{k_0\}$.
       SpinGlasses.abs_empiricalField_le,
       SpinGlasses.integral_integral_tilted_sq_le,
       SpinGlasses.integral_integral_tilted_sq_sum_eq,
+      MeasureTheory.integral_integral_tilted_sq_sum_eq_of_perm,
+      MeasureTheory.integral_integral_tilted_mul_sum_le_erase,
       MeasureTheory.integral_integral_tilted_comp_equiv,
       SpinGlasses.sq_empiricalField_le_cavity_term}
 \leanok
@@ -956,6 +958,7 @@ the constant is $24e^6$.
 \begin{lemma}[The decoupled endpoint, (5.59)--(5.62)]\label{lem:sg-tal:vstat-field-endpoint}
 \lean{SpinGlasses.cavityFieldEnergy_pairFieldSum_pi_div_two,
       SpinGlasses.exists_abs_cavity_endpoint_le,
+      SpinGlasses.integral_integral_sub_tiltedFieldOperator_eq_zero,
       MeasureTheory.integral_integral_tilted_prod_mul_eq_zero,
       MeasureTheory.integral_integral_tilted_prod_sq_mul_le,
       MeasureTheory.integral_integral_tilted_prod_sub_sq_le,
@@ -1462,4 +1465,158 @@ $x\le C_0/m+K_c/\sqrt m\sqrt x+a\,x$ (Lemma~\ref{lem:sg-tal:vstat-overlap-inequa
 \emph{Deviations.} (5.77) is stated for $\alpha^3C_{a,b}$ instead of $\alpha A_{a,b}$, since (5.22) is available in the formalization only for the whole pair combination;
 (5.80) carries the extra $L\rho\,\nu(f^2)^{1/2}$ with $\rho\ge|v-\alpha r^*|$ (the book has $v=r=\alpha r^*$ exactly), needed because in (5.83) the real parameter $\alpha$ is only within $1/(N+1)$ of $|K|/(N+1)$.
 \emph{Hypotheses not in the book.} $M/(N+1)\le2$, $c_0$ depending on the potential's bound only through $c_0MD/(N+1)\le1$ on all $M$ constraints, symmetric $u$, and i.i.d.\ Gaussian old rows; the number of replicas enters only through $L^n$.
+\end{remark}
+
+\section{Auxiliary pressure and the interpolation endpoints}
+
+\begin{lemma}[Density derivative of the auxiliary pressure]\label{lem:sg-tal:vstat-pressure-density}
+\lean{SpinGlasses.fieldFixedPoint_spec, SpinGlasses.abs_sub_log_fieldFixedPoint_partition_le,
+      SpinGlasses.continuousOn_log_fieldFixedPoint_partition, SpinGlasses.Wfun_zero,
+      SpinGlasses.hasDerivAt_Wfun_density, SpinGlasses.abs_sub_Wfun_sub_mul_le}
+\leanok
+\uses{lem:sg-tal:vstat-field-fixed-point,lem:sg-tal:vstat-field-contraction}
+\talsource{(5.90), (5.92)}
+Write $\gamma_a=\gamma_{a,q}$ for the selected solution of (5.46) and
+$L(a)=\mathbb E_z\log\mathbb E_\xi\exp\gamma_a(\theta)$.
+Assume $|u|\le D$, that each $u(\cdot,x)$ is measurable and each $u(t,\cdot)$ is continuous,
+and that $4e^4 AD\le1$. For $a,b\in[0,A]$,
+\[
+  |L(a)-L(b)|\le 2D|a-b|.
+\]
+Thus $W(a,q)=\int_0^a L(x)\,dx$ has $W(0,q)=0$ and density derivative $L(a)$ for $0<a<A$.
+For $0\le a\le b\le A$, the error of the left-endpoint slope is bounded by
+\[
+  |W(b,q)-W(a,q)-(b-a)L(a)|\le 2D(b-a)^2 .
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+\emph{Step 1 (compare the fields).} Perturb the density in the contraction estimate:
+\[
+  |\gamma_a(t)-\gamma_b(t)|\le 2D|a-b|.
+\]
+Boundedness of the fields gives exponential integrability. Comparing the two inner log
+partition functions costs at most this uniform bound. Average over $z$ to bound $|L(a)-L(b)|$.
+\emph{Step 2 (integrate the slope).} The fundamental theorem of calculus gives the interior
+derivative. For the error, write
+\[
+  W(b,q)-W(a,q)-(b-a)L(a)=\int_a^b (L(x)-L(a))\,dx .
+\]
+On this interval $|L(x)-L(a)|\le 2D(b-a)$, giving the claimed bound.
+\end{proof}
+\begin{remark}[Density range and regularity]
+The book assumes $D\ge1$ for Proposition~5.5.6. The density derivative uses only the bound
+on $u$ and the separate regularity needed by the fixed-point construction. The derivative
+here is two-sided at interior densities. The incremental bound includes both endpoints.
+\end{remark}
+
+\begin{lemma}[Adding one constraint to the auxiliary pressure]\label{lem:sg-tal:vstat-pressure-increment}
+\lean{MeasureTheory.log_integral_exp_prod_add_sub_log_integral_exp,
+      SpinGlasses.mul_sub_pStar_succ_eq_integral_log}
+\leanok
+\uses{lem:sg:tilted-generating-functions}
+\talsource{(5.95)--(5.97)}
+Write $m=N+1$ in Lean and set $c=1/m$. Suppose $u$ is symmetric, measurable and bounded.
+With $\langle\cdot\rangle_M$ denoting the Gibbs average over the old $M$ auxiliary coordinates,
+\[
+ m(p^*_{N,M+1}-p^*_{N,M})
+ =\mathbb E_{z,z'}\log\mathbb E_{\xi'}
+    \left\langle\exp\left(c\sum_{i=1}^M u(\theta_i,\theta')\right)\right\rangle_M .
+\]
+Here $\theta'=\sqrt q\,z'+\sqrt{1-q}\,\xi'$ is the fresh field.
+\end{lemma}
+\begin{proof}
+\leanok
+\emph{Step 1 (split the last coordinate).} The Gaussian product splits into its first $M$
+coordinates and one fresh factor. Symmetry of $u$ gives the energy identity
+\[
+ V_{M+1}(\theta,\theta')=V_M(\theta)+c\sum_{i=1}^M u(\theta_i,\theta').
+\]
+\emph{Step 2 (divide by the old normalizer).} The partition integrals are positive and finite,
+since the energies are bounded. Writing $G_M$ for the old tilt and $A$ for the last sum with
+coefficient $c$, the product tilt and the log-partition identity give
+\[
+ \log Z_{M+1}-\log Z_M=\log\mathbb E_{\xi'}\int e^A\,dG_M .
+\]
+Integrate over the quenched pair $(z,z')$. The old log partition function is independent of $z'$,
+whose law has mass one.
+\end{proof}
+\begin{remark}[Log-normalizer identity and assumptions]
+The ratio of partition integrals specializes the generating-function identity adapted from
+\href{https://github.com/TauCetiProject/TauCeti/blob/5bbd0c670679cde9a8c6af4795c70ba4103d9bc1/TauCeti/Probability/Moments/Tilted.lean}{TauCeti's exponentially tilted generating functions}.
+The book's bounded differentiable $u$ satisfies the measurability and boundedness used here.
+The identity also holds for $M=0$ and does not use the small-density inequality.
+\end{remark}
+
+\begin{lemma}[Reducing the auxiliary second moment to one constraint]\label{lem:sg-tal:vstat-aux-field-deletion}
+\lean{MeasureTheory.integral_integral_pi_tilted_sq_sum_eq,
+      SpinGlasses.sq_empiricalField_le_auxiliary_cavity_term}
+\leanok
+\uses{lem:sg-tal:vstat-field-symmetry}
+\talsource{(5.98), (5.99)}
+For the auxiliary Gibbs law, write $A(y)=c\sum_{k=1}^M u(\theta_k,y)-g$ and let $A_*(y)$
+omit a selected term $k_0$. Assume $c\ge0$, $u$ is measurable with $|u|\le D$, and
+$|g|\le cMD$. Then
+\[
+ \mathbb E\langle A(y)^2\rangle \le
+ \mathbb E\langle(cM u(\theta_{k_0},y)-g)A_*(y)\rangle + 2 cMD\cdot cD .
+\]
+Both averages are in the full auxiliary system.
+\end{lemma}
+\begin{proof}
+\leanok
+\emph{Step 1 (select a coordinate).} Relabel $z$ and $\xi$ by the same permutation.
+The product laws and the auxiliary energy are invariant, so
+\[
+ \mathbb E\langle A(y)^2\rangle =
+ \mathbb E\langle(cM u(\theta_{k_0},y)-g)A(y)\rangle .
+\]
+\emph{Step 2 (remove its summand).} Since $A(y)-A_*(y)=c u(\theta_{k_0},y)$, replacing
+$A(y)$ by $A_*(y)$ costs at most $2cMD\cdot cD$.
+\end{proof}
+\begin{remark}[Role of the fixed point]
+For (5.99), $g=\gamma_{cM,q}(y)$ and the bound on $g$ follows from (5.46). The estimate
+uses neither derivatives of $u$ nor symmetry of its two arguments, since the energy uses
+the ordered pair sum. The comparison with the deleted Gibbs law is a separate step of (5.98).
+\end{remark}
+
+\begin{lemma}[Pressure endpoints]\label{lem:sg-tal:vstat-pressure-endpoints}
+\lean{MeasureTheory.integral_sum_sum_erase_pi_pair, SpinGlasses.pStar_one,
+      SpinGlasses.interpPressure_one, SpinGlasses.interpPressure_zero}
+\leanok
+\talsource{(5.87), (5.88), (5.103)}
+The spin pressure at $s=1$ is $p_{N,M}$. At $s=0$, a bounded measurable field energy
+separates from the spin fields. For the pair energy this gives
+\[
+ p_{N,M,0}=p^*_{N,M}+\log 2+\mathbb E\log\cosh(z\sqrt r).
+\]
+At $q=1$, if $u$ is integrable under the two-coordinate Gaussian law, then
+\[
+ \left.p^*_{N,M}\right|_{q=1}=
+    \frac{M(M-1)}{2(N+1)^2}\,\mathbb E u(z,z'),
+\]
+where $z,z'$ are independent and the coefficient is zero when $M=0$.
+\end{lemma}
+\begin{proof}
+\leanok
+At $s=1$, the Gibbs weight depends only on the Gaussian matrix and the spins.
+Integrating out the unused probability factors leaves the original pressure.
+
+\emph{Step 1 (factor at $s=0$).} Write $H_y$ for the spin-field energy and $V_z$ for the
+auxiliary field energy. The partition function factors as
+\[
+ Z_0(y,z)=\left(\sum_\sigma e^{H_y(\sigma)}\right)
+          \left(\int e^{V_z(\xi)}\,d\gamma^{\otimes M}(\xi)\right).
+\]
+The logarithms add. The factor for a single spin is $2\cosh(y_i\sqrt r)$, and the
+expectations of the site contributions agree because the $y_i$ have the same law.
+
+\emph{Step 2 (evaluate at $q=1$).} The auxiliary integral is independent of $\xi$, so
+its logarithm is the pair energy. For each $i\ne j$ the projection $(z_i,z_j)$ has
+law $\gamma\otimes\gamma$. The ordered sum has $M(M-1)$ terms with the same expectation.
+\end{proof}
+\begin{remark}[The Gaussian variables in the endpoint formulas]
+The two arguments of $u$ in (5.103) come from distinct Gaussian coordinates. The spin term in
+(5.88) has $\sqrt r$, as in the interpolating Hamiltonian (5.87). The printed formula for
+the limiting pressure in Theorem~5.5.8 displays $\sqrt q$ in that term.
 \end{remark}

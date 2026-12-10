@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceUnique
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
 
 /-!
 # Section 5.5, free energy: definitions and notations
@@ -33,7 +33,8 @@ namespace SpinGlasses
 open scoped Classical in
 /-- **The fixed point `γ_{α,q}` of Lemma 5.4.2 as a function** of `(α, q)`: the measurable
 fixed point of the operator `U` of (5.46) with values in `[-1, 1]` if there is one, and `0`
-otherwise.  By Lemma 5.4.2 (`fieldFixedPoint_spec`, `eq_fieldFixedPoint`) there is exactly one
+otherwise. By `exists_tiltedFieldOperator_fixedPoint` and `eq_of_tiltedFieldOperator_fixedPoint`
+there is exactly one
 when `4 e⁴ α D ≤ 1`, so the value is determined there and the choice is irrelevant. -/
 noncomputable def fieldFixedPoint (u : ℝ → ℝ → ℝ) (α q : ℝ) : ℝ → ℝ :=
   if h : ∃ γ : ℝ → ℝ, Measurable γ ∧ (∀ y, |γ y| ≤ 1) ∧ ∀ y, γ y = tiltedFieldOperator

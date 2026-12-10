@@ -38,9 +38,12 @@ theorem pStar_one {N M : ℕ} {u : ℝ → ℝ → ℝ}
       integral_const, probReal_univ, one_smul, Real.log_exp, c]
   rw [h]
   simp only [pairFieldEnergy_def, integral_const_mul]
-  rw [integral_sum_sum_erase_pi_pair (univ : Finset (Fin M)) γ hu]
+  have hs := integral_sum_sum_erase_pi_pair (univ : Finset (Fin M)) γ hu
+  dsimp only [Function.uncurry] at hs
+  rw [hs]
   simp only [card_univ, Fintype.card_fin, nsmul_eq_mul, c]
-  ring
+  have hN : (N : ℝ) + 1 ≠ 0 := by positivity
+  field_simp
 
 /-- At `s = 1`, the interpolation is the original spin pressure. The auxiliary coordinates
 have no effect at this endpoint, and symmetry converts the ordered pair sum to the book's sum
@@ -50,26 +53,30 @@ theorem interpPressure_one {u : ℝ → ℝ → ℝ} (hsymm : ∀ x y, u x y = u
     interpPressure N M (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r 1 = pFree[N, M, u] := by
   simp only [interpPressure, interpDisorderLaw]
   congr 1
-  let L (g : Fin M → Fin (N + 1) → ℝ) := Real.log
-    (∫ σ : Fin (N + 1) → ℤˣ, Real.exp (1 / ((N : ℝ) + 1) *
+  let E (g : Fin M → Fin (N + 1) → ℝ) (σ : Fin (N + 1) → ℤˣ) := 1 / ((N : ℝ) + 1) *
       ∑ p : Fin M × Fin M with p.1 < p.2,
         u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g p.1 i * ((σ i : ℤ) : ℝ))
-          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g p.2 i * ((σ i : ℤ) : ℝ))) ∂Measure.count)
+          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g p.2 i * ((σ i : ℤ) : ℝ))
+  let L (g : Fin M → Fin (N + 1) → ℝ) :=
+    Real.log (∫ σ, Real.exp (E g σ) ∂Measure.count)
   have hstate (ω : InterpDisorder N M) (x : InterpState N M) :
       interpEnergy N M (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r 1 ω x =
-        1 / ((N : ℝ) + 1) * ∑ p : Fin M × Fin M with p.1 < p.2,
-          u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 p.1 i * ((x.1 i : ℤ) : ℝ))
-            ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 p.2 i * ((x.1 i : ℤ) : ℝ)) := by
-    simp [interpEnergy, interpField, pairFieldEnergy_eq_sum_lt _ hsymm]
+        E ω.1.1 x.1 := by
+    simp [interpEnergy, interpField, pairFieldEnergy_eq_sum_lt _ hsymm, E]
   have hlog (ω : InterpDisorder N M) :
       Real.log (∫ x, Real.exp (interpEnergy N M
         (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r 1 ω x) ∂interpBase N M) = L ω.1.1 := by
     simp_rw [hstate, interpBase, L]
-    congr 1
-    exact integral_prod_fun_fst_of_isProbabilityMeasure _ _ _
+    exact congrArg Real.log (integral_prod_fun_fst_of_isProbabilityMeasure
+      (Measure.count : Measure (Fin (N + 1) → ℤˣ)) (Measure.pi fun _ : Fin M => γ)
+      (fun σ => Real.exp (E ω.1.1 σ)))
   simp_rw [hlog]
-  rw [integral_prod_fun_fst_of_isProbabilityMeasure _ _ (fun p => L p.1),
-    integral_prod_fun_fst_of_isProbabilityMeasure _ _ L]
+  let Pg := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
+  let P := Measure.pi fun _ : Fin M => γ
+  let Q := Measure.pi fun _ : Fin (N + 1) => γ
+  change (∫ ω : InterpDisorder N M, L ω.1.1 ∂((Pg.prod P).prod Q)) = ∫ g, L g ∂Pg
+  rw [integral_prod_fun_fst_of_isProbabilityMeasure (Pg.prod P) Q (fun p => L p.1),
+    integral_prod_fun_fst_of_isProbabilityMeasure Pg P L]
 
 /-- **Talagrand (5.88).** At `s = 0`, a field-only energy separates from the independent spin
 fields. The contribution of those spin fields is `log 2 + E log cosh(z √r)`. The factorization
@@ -122,7 +129,11 @@ theorem interpPressure_zero {N M : ℕ} {V : (Fin M → ℝ) → ℝ} (hV : Meas
         Ls ω.2 + Lf ω.1.2 := by
     have hpt (x : InterpState N M) : interpEnergy N M V q r 0 ω x =
         H ω.2 x.1 + F ω.1.2 x.2 := by
-      simp [interpEnergy, interpField, H, F, mul_assoc, add_comm]
+      have hfield : interpField N M q 0 ω x = fun k => √q * ω.1.2 k + √(1 - q) * x.2 k := by
+        funext k
+        simp [interpField]
+      rw [interpEnergy, hfield]
+      simp [H, F, mul_assoc, add_comm]
     have hX : Integrable (fun ξ => Real.exp (F ω.1.2 ξ)) P :=
       integrable_exp_of_ae_le (hFm.comp (measurable_const.prodMk measurable_id)).aemeasurable
         (ae_of_all _ fun ξ => (le_abs_self _).trans (hB _))
@@ -144,6 +155,5 @@ theorem interpPressure_zero {N M : ℕ} {V : (Fin M → ℝ) → ℝ} (hV : Meas
     integral_prod_fun_fst_of_isProbabilityMeasure (Pg.prod P) Q (fun p => Lf p.2),
     integral_prod_fun_snd_of_isProbabilityMeasure Pg P Lf,
     mul_add, hspin]
-  rfl
 
 end SpinGlasses

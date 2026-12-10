@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 
@@ -94,98 +95,18 @@ theorem integral_integral_tilted_sq_sum_eq {V : (Fin M → ℝ) → ℝ} (hVm : 
     𝔼⟨(c * ∑ k ∈ K, f (smartPathField t ω x k) - g) ^ 2⟩[ω, x; V, t, smartPathDisorder Pold v] =
       𝔼⟨(c * K.card * f (smartPathField t ω x k₀) - g) *
         (c * ∑ k ∈ K, f (smartPathField t ω x k) - g)⟩[ω, x; V, t, smartPathDisorder Pold v] := by
-  have hP : IsProbabilityMeasure (smartPathDisorder Pold v) := by
+  have : IsProbabilityMeasure (smartPathDisorder Pold v) := by
     rw [smartPathDisorder_eq]; infer_instance
-  have hprob : ∀ ω, IsProbabilityMeasure
-      ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) := fun ω =>
-    isProbabilityMeasure_tilted_smartPathFieldEnergy hVm hB ω t
-  have hEm := measurable_smartPathFieldEnergy (N := N) hVm t
-  obtain ⟨Ψ, hΨ⟩ : ∃ Ψ : Fin M → SmartPathDisorder N M → SmartPathState N M → ℝ,
-      ∀ k ω x, Ψ k ω x = (c * K.card * f (smartPathField t ω x k) - g) *
-        (c * ∑ j ∈ K, f (smartPathField t ω x j) - g) := ⟨_, fun _ _ _ => rfl⟩
-  have hfS (k : Fin M) : Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
-      f (smartPathField t p.1 p.2 k) := hfm.comp (measurable_smartPathField t k)
-  have hmeas (k : Fin M) : Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
-      Ψ k p.1 p.2 := by
-    simp only [hΨ]
-    exact (((hfS k).const_mul _).sub_const g).mul
-      (((Finset.measurable_sum K fun j _ => hfS j).const_mul c).sub_const g)
-  obtain ⟨Mb, hMb⟩ : ∃ Mb : ℝ, ∀ k ω x, |Ψ k ω x| ≤ Mb := by
-    refine ⟨(|c| * K.card * C + |g|) * (|c| * K.card * C + |g|), fun k ω x => ?_⟩
-    rw [hΨ, abs_mul]
-    have hC : 0 ≤ C := (abs_nonneg _).trans (hfb 0)
-    have h1 : |c * K.card * f (smartPathField t ω x k) - g| ≤ |c| * K.card * C + |g| := by
-      have h := abs_sub (c * K.card * f (smartPathField t ω x k)) g
-      have h' : |c * K.card * f (smartPathField t ω x k)| ≤ |c| * K.card * C := by
-        rw [abs_mul, abs_mul, Nat.abs_cast]
-        exact mul_le_mul_of_nonneg_left (hfb _) (by positivity)
-      linarith
-    have h2 : |c * ∑ j ∈ K, f (smartPathField t ω x j) - g| ≤ |c| * K.card * C + |g| := by
-      have h := abs_sub (c * ∑ j ∈ K, f (smartPathField t ω x j)) g
-      have h' : |c * ∑ j ∈ K, f (smartPathField t ω x j)| ≤ |c| * K.card * C := by
-        rw [abs_mul, mul_assoc]
-        refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (abs_nonneg c)
-        exact (Finset.sum_le_card_nsmul _ _ C fun j _ => hfb _).trans_eq (nsmul_eq_mul _ _)
-      linarith
-    exact mul_le_mul h1 h2 (abs_nonneg _) ((abs_nonneg _).trans h1)
-  have hsl (k : Fin M) (ω : SmartPathDisorder N M) : Measurable (Ψ k ω) :=
-    (hmeas k).comp (f := fun x => (ω, x)) (measurable_const.prodMk measurable_id)
-  have hin (k : Fin M) (ω : SmartPathDisorder N M) :
-      Integrable (Ψ k ω) ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) := by
-    have := hprob ω
-    exact integrable_of_measurable_bound (hsl k ω) (hMb k ω)
-  have hout (k : Fin M) : Integrable (fun ω => ∫ x, Ψ k ω x
-      ∂((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))) (smartPathDisorder Pold v) :=
-    integrable_integral_tilted_of_abs_le hEm (hmeas k) hprob (hMb k)
-  have hsym : ∀ k ∈ K, ∫ ω, ∫ x, Ψ k₀ ω x
-      ∂((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) ∂(smartPathDisorder Pold v) =
-      ∫ ω, ∫ x, Ψ k ω x
-      ∂((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) ∂(smartPathDisorder Pold v) := by
-    intro k hk
-    have hπ : ∀ j ∈ K, Equiv.swap k₀ k j ∈ K := fun j hj => by
-      rw [Equiv.swap_apply_def]; split_ifs <;> assumption
-    refine integral_integral_tilted_comp_equiv (E := fun ω x => smartPathFieldEnergy V t ω x)
-      (smartPathDisorderPerm (Equiv.swap k₀ k)) (smartPathStatePerm (Equiv.swap k₀ k))
-      (measurePreserving_smartPathDisorderPerm v _ (hPold _ hπ))
-      (measurePreserving_smartPathStatePerm _)
-      (fun ω x => smartPathFieldEnergy_perm _ (fun S => hV _ hπ S) t ω x) (fun ω x => ?_)
-    rw [hΨ, hΨ]
-    simp only [smartPathField_perm, Equiv.swap_apply_left]
-    rw [Finset.sum_equiv (Equiv.swap k₀ k) (t := K)
-      (g := fun j => f (smartPathField t ω x j)) (fun j => ⟨hπ j, fun h => by
-        simpa using hπ _ h⟩) fun j _ => rfl]
-  have hsum : ∀ ω x, ∑ k ∈ K, Ψ k ω x =
-      K.card * (c * ∑ j ∈ K, f (smartPathField t ω x j) - g) ^ 2 := by
-    intro ω x
-    simp only [hΨ]
-    rw [← Finset.sum_mul]
-    have : ∑ k ∈ K, (c * K.card * f (smartPathField t ω x k) - g) =
-        K.card * (c * ∑ j ∈ K, f (smartPathField t ω x j) - g) := by
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]; ring
-    rw [this]; ring
-  have hKpos : (K.card : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Finset.card_pos.2 ⟨k₀, hk₀⟩).ne'
-  have hR : 𝔼⟨(c * K.card * f (smartPathField t ω x k₀) - g) *
-        (c * ∑ k ∈ K, f (smartPathField t ω x k) - g)⟩[ω, x; V, t, smartPathDisorder Pold v] =
-      ∫ ω, ∫ x, Ψ k₀ ω x
-        ∂((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) ∂(smartPathDisorder Pold v) := by
-    simp only [hΨ]
-  rw [hR]
-  refine mul_left_cancel₀ hKpos ?_
-  calc (K.card : ℝ) * 𝔼⟨(c * ∑ k ∈ K, f (smartPathField t ω x k) - g) ^ 2⟩[ω, x; V, t,
-          smartPathDisorder Pold v]
-      = ∫ ω, ∫ x, ∑ k ∈ K, Ψ k ω x
-          ∂((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
-          ∂(smartPathDisorder Pold v) := by
-        simp only [hsum, integral_const_mul]
-    _ = ∑ k ∈ K, ∫ ω, ∫ x, Ψ k ω x
-          ∂((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) ∂(smartPathDisorder Pold v) :=
-        integral_integral_finset_sum_dep (smartPathDisorder Pold v)
-          (fun ω => (smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) K Ψ
-          (fun k _ => hin k) (fun k _ => hout k)
-    _ = ∑ k ∈ K, ∫ ω, ∫ x, Ψ k₀ ω x
-          ∂((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) ∂(smartPathDisorder Pold v) :=
-        Finset.sum_congr rfl fun k hk => (hsym k hk).symm
-    _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+  refine integral_integral_tilted_sq_sum_eq_of_perm (measurable_smartPathFieldEnergy hVm t)
+    (fun ω => isProbabilityMeasure_tilted_smartPathFieldEnergy hVm hB ω t) hk₀
+    (F := fun k ω x => f (smartPathField t ω x k))
+    (fun k _ => hfm.comp (measurable_smartPathField t k)) (fun k _ ω x => hfb _) c g ?_
+  intro π hπ
+  exact ⟨smartPathDisorderPerm π, smartPathStatePerm π,
+    measurePreserving_smartPathDisorderPerm v π (hPold π hπ),
+    measurePreserving_smartPathStatePerm π,
+    smartPathFieldEnergy_perm (V := V) π (fun S => hV π hπ S) t,
+    fun j _ ω x => congrArg f (smartPathField_perm t π ω x j)⟩
 
 /-- **(5.53).** `E⟨A(y)²⟩_{t,~} ≤ E⟨(α u(S_{k₀}, y) - γ(y)) A_*(y)⟩_{t,~} + 2 αD · cD`, where `A_*`
 omits the constraint `k₀` (so `|A - A_*| ≤ cD`, (5.52)). Book hypotheses used: exchangeable rows
@@ -204,7 +125,6 @@ theorem sq_empiricalField_le_cavity_term (hu : PairPotential u w w₁ D) {K : Fi
           smartPathDisorder Pold v] + 2 * (α * D) * (c * D) := by
   have hc0 : 0 ≤ c := by rw [hc]; positivity
   have hα0 : 0 ≤ α := by rw [hα]; positivity
-  have hD := hu.D_nonneg
   have hP : IsProbabilityMeasure (smartPathDisorder Pold v) := by
     rw [smartPathDisorder_eq]; infer_instance
   have hV := hu.toFieldOn (M := M) c K
@@ -224,7 +144,6 @@ theorem sq_empiricalField_le_cavity_term (hu : PairPotential u w w₁ D) {K : Fi
   have hEm := measurable_smartPathFieldEnergy (N := N) hVm t
   have hS (k : Fin M) : Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
       u (smartPathField t p.1 p.2 k) y := hfm.comp (measurable_smartPathField t k)
-  have hA (J : Finset (Fin M)) := measurable_empiricalField (N := N) hu.measurable_uncurry c γ y t J
   have hF0 : Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
       α * u (smartPathField t p.1 p.2 k₀) y - γ y := ((hS k₀).const_mul α).sub_const (γ y)
   have hF0b : ∀ (ω : SmartPathDisorder N M) (x : SmartPathState N M),
@@ -234,34 +153,11 @@ theorem sq_empiricalField_le_cavity_term (hu : PairPotential u w w₁ D) {K : Fi
       rw [abs_mul, abs_of_nonneg hα0]
       exact mul_le_mul_of_nonneg_left (hu.abs_le _ _) hα0
     linarith [hγb y]
-  have hAb (J : Finset (Fin M)) (hJ : c * J.card ≤ α) (ω : SmartPathDisorder N M)
-      (x : SmartPathState N M) :
-      |Aemp[c, u, γ, J, y, smartPathField t ω x]| ≤ 2 * (α * D) :=
-    abs_empiricalField_le hu.abs_le hc0 hJ hγb _ y
-  have hKle : c * K.card ≤ α := hα.ge
-  have hKe : c * (K.erase k₀).card ≤ α :=
-    (mul_le_mul_of_nonneg_left (Nat.cast_le.2 (Finset.card_erase_le)) hc0).trans hKle
-  have hbd : ∀ (ω : SmartPathDisorder N M) (x : SmartPathState N M),
-      0 ≤ 2 * (α * D) * (2 * (α * D)) := fun _ _ => by positivity
-  refine integral_integral_tilted_le_add hEm hprob ((hF0.mul (hA K))) (hF0.mul (hA _))
-    (MF := 2 * (α * D) * (2 * (α * D))) (MG := 2 * (α * D) * (2 * (α * D)))
-    (fun ω x => ?_) (fun ω x => ?_) (fun ω x => ?_)
-  · rw [abs_mul]
-    exact mul_le_mul (hF0b ω x) (hAb K hKle ω x) (abs_nonneg _) (by positivity)
-  · rw [abs_mul]
-    exact mul_le_mul (hF0b ω x) (hAb _ hKe ω x) (abs_nonneg _) (by positivity)
-  · have hsplit : Aemp[c, u, γ, K, y, smartPathField t ω x] =
-        Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x] +
-          c * u (smartPathField t ω x k₀) y := by
-      rw [← Finset.add_sum_erase K _ hk₀]; ring
-    have hrem : |(α * u (smartPathField t ω x k₀) y - γ y) *
-        (c * u (smartPathField t ω x k₀) y)| ≤ 2 * (α * D) * (c * D) := by
-      rw [abs_mul, abs_mul, abs_of_nonneg hc0]
-      exact mul_le_mul (hF0b ω x) (mul_le_mul_of_nonneg_left (hu.abs_le _ _) hc0)
-        (by positivity) (by positivity)
-    rw [hsplit, mul_add]
-    linarith [le_abs_self ((α * u (smartPathField t ω x k₀) y - γ y) *
-        (c * u (smartPathField t ω x k₀) y))]
+  simpa only [abs_of_nonneg hc0] using
+    integral_integral_tilted_mul_sum_le_erase (P := smartPathDisorder Pold v) hEm hprob hk₀
+      (F := fun k ω x => u (smartPathField t ω x k) y)
+      (U := fun ω x => α * u (smartPathField t ω x k₀) y - γ y)
+      (fun k _ => hS k) (fun _ _ ω x => hu.abs_le _ _) hF0 hF0b c (γ y)
 
 end Model
 
