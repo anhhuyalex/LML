@@ -1729,3 +1729,95 @@ and, if moreover $\alpha\le2$, $|p^*_{N,M}-W(\alpha,q)|\le K/\sqrt{N+1}$ (5.91),
 \leanok
 (5.95) writes the increment as $\mathbb E\log\mathbb E_\xi\langle\exp(c\sum_k u(\theta_k,\theta_{M+1}))\rangle$. Apply the log comparison with the fresh pair $(z_{M+1},\xi_{M+1})$ and the bound (5.98) turned into a first-moment bound; this gives $e^2\sqrt{8D/(N+1)}$. Telescoping over the constraint count with the quadratic left-endpoint remainder of $W$ gives (5.91), with $p^*_{N,0}=0$.
 \end{proof}
+
+
+\begin{lemma}[Splitting a Gibbs measure over two blocks of sites, model-free]\label{lem:sg-tal:vstat-block-split}
+\lean{MeasureTheory.map_tilted_pi_subtype, MeasureTheory.integral_tilted_pi_subtype}
+\leanok
+\talsource{Used in the proof of (5.102): the three distinguished constraints are separated from the others}
+Let $\iota$ be a finite set of sites, each site $i$ carrying a measurable space $\alpha_i$ with a $\sigma$-finite measure $\mu_i$, let $p$ be a predicate on sites and let $E_1$, $E_2$ be real functions of the configuration restricted to $\{p\}$ and to $\{\neg p\}$. Under the product measure $\prod_i\mu_i$ tilted by $E_1+E_2$, the restrictions to the two blocks are independent, and their laws are the tilts of the two block products by $E_1$ and by $E_2$.
+\end{lemma}
+\begin{proof}
+\leanok
+The restriction map is a measure-preserving measurable equivalence (Mathlib). Tilting commutes with measure-preserving equivalences, and the product of two tilts is the tilt of the product by the sum.
+\end{proof}
+
+\begin{lemma}[Replica average under an energy perturbation, model-free]\label{lem:sg-tal:vstat-replica-perturbation}
+\lean{MeasureTheory.abs_integral_pi_tilted_sub_le}
+\leanok
+\talsource{Used in the proof of (5.102)}
+Let $\mu$ be a probability measure, $E$ a bounded energy and $\delta$ a perturbation with $|\delta|\le S$. Then the replica average of a bounded observable under $\mu^{\otimes n}$ tilted by $E+\sum_i\delta$ differs from that under the tilt by $E$ by at most a constant, depending on $S$, $n$ and the bound of the observable, times a power of the second moment of $\delta$ under the tilt by $E$.
+\end{lemma}
+\begin{proof}
+\leanok
+Compare the weighted averages with the weights $e^{\sum_i\delta(\sigma_i)}$ and use $|e^{x}-1|\le |x|e^{|x|}$ together with the Cauchy--Schwarz inequality.
+\end{proof}
+
+\begin{theorem}[(5.101): the derivative of $p^*$ in $q$]\label{thm:sg-tal:vstat-pstar-q-derivative}
+\lean{SpinGlasses.hasDerivAt_pStar_q}
+\leanok
+\talsource{Proof of Proposition~5.5.6, (5.101)}
+For a bounded two-body potential $u$ with the regularity of \texttt{PairPotential}, the function $q\mapsto p^*_{N,M}(q)$ is differentiable and
+\[
+ \frac{\partial p^*_{N,M}}{\partial q}=-\frac12\,\mathbb E\Bigl\langle\frac1{N+1}\sum_k\partial_kV(\theta^1)\,\partial_kV(\theta^2)\Bigr\rangle ,
+\]
+where the two replicas $\theta^1,\theta^2$ share the quenched Gaussians $z$ and have independent Gaussians $\xi^1,\xi^2$. The pair product expands as the three-index sum $c^3\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}w(\theta^1_{k_1},\theta^1_{k_2})w(\theta^2_{k_1},\theta^2_{k_3})$.
+\end{theorem}
+\begin{proof}
+\leanok
+Differentiate $\mathbb E\log\mathbb E_\xi e^{V(\sqrt q z+\sqrt{1-q}\xi)}$ under the integral sign. The derivative of the field in $q$ has a $z$-part $(2\sqrt q)^{-1}z_k$ and a $\xi$-part $-(2\sqrt{1-q})^{-1}\xi_k$; Gaussian integration by parts in $z_k$ and in $\xi_k$ turns the two terms into the second-moment expressions above. Corrected reading of the book: (5.101) has two replicas that share $z$.
+\end{proof}
+
+\begin{theorem}[The integrated formula and (5.93)]\label{thm:sg-tal:vstat-W-formula}
+\lean{SpinGlasses.PairPotentialTwo.Wfun_eq_of_pairProduct,
+      SpinGlasses.PairPotentialTwo.hasDerivAt_Wfun_q_of_pairProduct,
+      SpinGlasses.PairPotentialTwo.abs_pStar_sub_integral_rAQ_le,
+      SpinGlasses.PairPotentialTwo.continuousOn_rAQ,
+      SpinGlasses.abs_Wfun_sub_Wfun_le, SpinGlasses.PairPotential.abs_rAQ_sub_rAQ_le}
+\leanok
+\uses{thm:sg-tal:vstat-pstar-increment,thm:sg-tal:vstat-pstar-q-derivative}
+\talsource{Proposition~5.5.6, (5.93)}
+Assume the pair-product estimate (5.102): $\bigl|\mathbb E\langle T\rangle-r(\alpha,q)\bigr|\le K/\sqrt{N+1}$ for $q\in(0,1)$, $M\ge3$, $\alpha=M/(N+1)\le2$ and $c_1\alpha D\le1$. Then for $0\le\alpha\le2$ with $c_0\alpha D\le1$ and $x\in[0,1]$,
+\[
+ W(\alpha,x)=\frac{\alpha^2}{2}\,\mathbb E\,u(z,z')+\frac12\int_x^1 r(\alpha,t)\,dt ,
+\]
+and consequently $\partial W/\partial q=-\tfrac12 r(\alpha,q)$ (5.93). Here $r(\alpha,t)=\alpha\,r^*(t,\gamma_{\alpha,t})$.
+\end{theorem}
+\begin{proof}
+\leanok
+For fixed $N$ and $M\ge1$, (5.101) and the pair-product estimate give $|p^*_{N,M}(x)-(p^*_{N,M}(1)+\tfrac12\int_x^1r(\alpha',t)dt)|\le\varepsilon/2$ with $\alpha'=M/(N+1)$. The value at $q=1$ is the explicit $\alpha'^2/2\,\mathbb Eu$ (5.103). Replace $p^*$ by $W$ with (5.91) and $\alpha'$ by $\alpha$ using the Lipschitz bounds $|W(\alpha)-W(\beta)|\le(\alpha-\beta)+2D(\alpha-\beta)^2$ and $|r(\alpha)-r(\beta)|\le|\alpha-\beta|$. Taking $M=\lfloor\alpha(N+1)\rfloor$ and $N\to\infty$ proves the identity. The derivative follows by differentiating the integral with the continuity of $t\mapsto r(\alpha,t)$.
+\end{proof}
+\begin{remark}[Status]
+The pair-product estimate (5.102) is taken as a hypothesis here; its proof is a separate work package and the unconditional (5.93) will follow by instantiating it.
+\end{remark}
+
+\begin{theorem}[Derivative of the interpolating pressure along $s$, general field energy]\label{thm:sg-tal:vstat-interp-derivative}
+\lean{SpinGlasses.hasDerivAt_interpPressure_eq, SpinGlasses.integral_interp_external_field_ibp}
+\leanok
+\talsource{Proof of Theorem~5.5.8, derivative of (5.86)--(5.87) in $s$}
+Let $V:\mathbb R^M\to\mathbb R$ be differentiable with $|V|\le B$ and $|\partial_kV|\le D$. For $0<s<1$ the interpolating pressure $s\mapsto p_s$ is differentiable, with derivative the disorder average of the Gibbs average of
+$\sum_k\partial_kV(S_{\cdot,s})\,S'_{k,s}-(2\sqrt{1-s})^{-1}\sum_i\sigma_i z'_i\sqrt r$, where $S_{k,s}=\sqrt sS_k+\sqrt{1-s}\theta_k$ and $S'_{k,s}=(2\sqrt s)^{-1}S_k-(2\sqrt{1-s})^{-1}\theta_k$. The external-field part is
+$\frac1{N+1}\mathbb E\langle(2\sqrt{1-s})^{-1}\sum_i\sigma_iz'_i\sqrt r\rangle=\frac r2\bigl(1-\mathbb E\langle R_{1,2}\rangle\bigr)$ for $r\ge0$.
+\end{theorem}
+\begin{proof}
+\leanok
+Differentiation under the integral sign with an envelope that is integrable uniformly on $[\delta,1-\delta]$; the Gibbs average of $|\xi_k|$ is at most $e^{2B}$ times its Gaussian average. The external-field part is Gaussian integration by parts in each $z'_i$.
+\end{proof}
+
+\begin{theorem}[Integrating out the Gaussian layer: effective field energy]\label{thm:sg-tal:vstat-effective-energy}
+\lean{SpinGlasses.SmartPathFieldPotential.effective,
+      SpinGlasses.SmartPathFieldPotential.cavityEffective,
+      SpinGlasses.SmartPathFieldPotential.interpEffective,
+      SpinGlasses.integral_pi_tilted_cavityFieldEnergy_marginal,
+      SpinGlasses.integral_pi_tilted_interpEnergy_marginal,
+      SpinGlasses.integral_interp_marginal,
+      SpinGlasses.tilted_interpBase_interpEnergy_eq,
+      MeasureTheory.Measure.tilted_withDensity_exp}
+\leanok
+\talsource{(5.31)--(5.32) and (5.86)--(5.87): the marginal over $(\sigma,\xi_0)$ is a smart-path Gibbs law}
+Let $(\Xi,\nu)$ be a probability space, $c\in[-1,1]^M$ a coefficient vector and $\Theta:\Xi\to\mathbb R^M$ measurable. For a field energy $V$ with constants $(B,D,D_2)$ the effective energy $V_{\mathrm{eff}}(S)=\log\int e^{V(cS+\Theta(b))}d\nu(b)$ is again a field energy with constants $(B,D,D_2+D^2)$. The $(\sigma,\xi_0)$ marginal of the Gibbs law of the cavity energy (5.32), and the spin marginal of the interpolating energy (5.87), are the Gibbs laws of $V_{\mathrm{eff}}$ with $c_k=\cos s,\ \Theta_k=\sin s(\sqrt qz_k+\sqrt{1-q}\hat\xi_k)$ on the removed constraints, respectively $c_k=\sqrt s,\ \Theta_k=\sqrt{1-s}(\sqrt qz_k+\sqrt{1-q}\xi_k)$. The external field of the interpolating system is absorbed into the spin law as the density $\exp(\sum_i\sigma_i\sqrt{1-s}\,z'_i\sqrt r)$ with respect to the counting measure.
+\end{theorem}
+\begin{proof}
+\leanok
+The first and second derivatives of $\log\int e^{V}$ are Gibbs averages of the partials of $V$, and the variance term lies in $[-D^2,D^2]$. The marginal statements are the marginalization of a tilted product measure over one factor.
+\end{proof}

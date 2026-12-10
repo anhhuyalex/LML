@@ -228,14 +228,17 @@ theorem exists_abs_deriv_integral_le :
   have hcard : (Fintype.card (Fin 2) : ℝ) = 2 := by simp
   have e16 : (4 : ℝ) * (Fintype.card (Fin 2) : ℝ) ^ 2 = 16 := by rw [hcard]; norm_num
   have hf2 := integral_integral_pi_pairFieldEnergy_le_exp_mul hP h519 hv1
-    (ρ := (Measure.count : Measure (PerceptronSpin N))) (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+    (ρ := (Measure.count : Measure (PerceptronSpin N)))
+    (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
     (R := Fin 2) (fun s => f s ^ 2) (fun s => sq_nonneg _) (t := t) ⟨ht.1.le, ht.2.le⟩
   have hR2 := integral_integral_pi_pairFieldEnergy_le_exp_mul hP h519 hv1
-    (ρ := (Measure.count : Measure (PerceptronSpin N))) (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+    (ρ := (Measure.count : Measure (PerceptronSpin N)))
+    (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
     (R := Fin 2) (fun s => (((∑ i, (((s 0).1 i : ℤ) : ℝ) * (((s 1).1 i : ℤ) : ℝ)) +
       (((s 0).2 : ℤ) : ℝ) * (((s 1).2 : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2)
     (fun s => sq_nonneg _) (t := t) ⟨ht.1.le, ht.2.le⟩
   beta_reduce at hf2 hR2
+  rw [← smartPathBase_eq] at hf2 hR2
   rw [e16] at hf2 hR2
   have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 := by
     refine Real.sqrt_le_iff.2 ⟨hm0.le, ?_⟩

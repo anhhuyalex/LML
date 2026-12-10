@@ -275,6 +275,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TotalVariationCountable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.Lattice
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.Basic
@@ -1145,10 +1146,13 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDe
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormula
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormulaW
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExternalField
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpFieldStein
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExternalSpinLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPressureDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
