@@ -1139,6 +1139,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDe
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity

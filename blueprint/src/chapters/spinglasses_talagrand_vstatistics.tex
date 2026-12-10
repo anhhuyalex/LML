@@ -1696,3 +1696,36 @@ The two arguments of $u$ in (5.103) come from distinct Gaussian coordinates. The
 (5.88) has $\sqrt r$, as in the interpolating Hamiltonian (5.87). The printed formula for
 the limiting pressure in Theorem~5.5.8 displays $\sqrt q$ in that term.
 \end{remark}
+
+
+\begin{lemma}[Comparing logarithms of partition integrals, model-free]\label{lem:sg-tal:vstat-log-fresh}
+\lean{MeasureTheory.abs_log_integral_integral_exp_sub_log_integral_exp_le,
+      MeasureTheory.integral_integral_tilted_abs_le_sqrt,
+      MeasureTheory.abs_integral_integral_log_sub_le}
+\leanok
+\talsource{Proof of Proposition~5.5.6, (5.100)}
+Let $\mu,\nu$ be probability measures, $F(a,b)$ and $G(b)$ bounded by $B$. Then
+$\bigl|\log\int_\nu\int_\mu e^{F}-\log\int_\nu e^{G}\bigr|\le e^{2B}\int_\mu\int_\nu|F-G|$. For a bounded fresh field $F(\omega,a,z,\xi)$ and a reference field $G(z,\xi)$ with
+$\mathbb E_\omega\langle|F-G|\rangle\le S$ for every $(z,\xi)$, the quenched average of $\log\mathbb E_\xi\langle e^{F}\rangle$ differs from that of $\log\mathbb E_\xi e^{G}$ by at most $e^{2B}S$.
+\end{lemma}
+\begin{proof}
+\leanok
+The logarithm is Lipschitz with constant $e^{B}$ on $[e^{-B},e^{B}]$, and the Gibbs average of $e^{F}$ is compared with that of $e^{G}$ through Fubini over the fresh Gaussian pair; the first moment is bounded by the square root of the second moment.
+\end{proof}
+
+\begin{theorem}[(5.100) and (5.91)]\label{thm:sg-tal:vstat-pstar-increment}
+\lean{SpinGlasses.pStar_zero, SpinGlasses.abs_pStar_increment_sub_Epress_le,
+      SpinGlasses.exists_abs_pStar_increment_sub_le, SpinGlasses.exists_abs_pStar_sub_Wfun_le}
+\leanok
+\uses{lem:sg-tal:vstat-log-fresh,lem:sg-tal:vstat-aux-field-moment}
+\talsource{Proposition~5.5.6, (5.91) and (5.100)}
+There is $c_0>0$ such that for a bounded symmetric $u$ continuous in its second argument and $\alpha=M/(N+1)$ with $c_0\alpha D\le1$,
+\[
+\Bigl|(N+1)\bigl(p^*_{N,M+1}-p^*_{N,M}\bigr)-\mathbb E\log\mathbb E_\xi\exp\gamma_{\alpha,q}(\theta)\Bigr|\le \frac{K}{\sqrt{N+1}}\quad(5.100),
+\]
+and, if moreover $\alpha\le2$, $|p^*_{N,M}-W(\alpha,q)|\le K/\sqrt{N+1}$ (5.91), for every real $q$.
+\end{theorem}
+\begin{proof}
+\leanok
+(5.95) writes the increment as $\mathbb E\log\mathbb E_\xi\langle\exp(c\sum_k u(\theta_k,\theta_{M+1}))\rangle$. Apply the log comparison with the fresh pair $(z_{M+1},\xi_{M+1})$ and the bound (5.98) turned into a first-moment bound; this gives $e^2\sqrt{8D/(N+1)}$. Telescoping over the constraint count with the quadratic left-endpoint remainder of $W$ gives (5.91), with $p^*_{N,0}=0$.
+\end{proof}

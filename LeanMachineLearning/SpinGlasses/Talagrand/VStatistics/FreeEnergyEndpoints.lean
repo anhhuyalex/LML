@@ -10,7 +10,11 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCoordinate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 
-/-! # Endpoint pressures of the V-statistics model (Talagrand (5.88) and (5.103)) -/
+/-!
+# Endpoint pressures of the V-statistics model
+
+Talagrand (5.88), (5.89) at `M = 0`, and (5.103).
+-/
 
 @[expose] public section
 
@@ -20,6 +24,11 @@ open scoped SpinGlasses.FreeEnergyNotation
 namespace SpinGlasses
 
 local notation "γ" => gaussianReal 0 1
+
+/-- **The endpoint `M = 0` of (5.89), `p*_{N,0} = 0`.** With no constraints, the auxiliary
+pressure vanishes. -/
+theorem pStar_zero (N : ℕ) (u : ℝ → ℝ → ℝ) (q : ℝ) : pStar[N, 0, u, q] = 0 := by
+  simp [pairFieldEnergy_def]
 
 /-- **Talagrand (5.103).** At `q = 1` the auxiliary field is entirely quenched. Each pair
 contains two distinct Gaussian coordinates, so its expectation is against the product law.
