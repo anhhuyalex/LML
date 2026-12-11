@@ -121,28 +121,23 @@ theorem integrable_pi_tilted_and_integrable_integral_abs_iff_of_abs_sub_le [NeZe
     rw [abs_sub_comm]
     exact hC ω a⟩
 
-/-- **Comparison of disorder-averaged replica Gibbs averages.** For jointly measurable random
-energies `E₀, E₁` on a probability space of environments, bounded above and with
-`|E₁ - E₀| ≤ C`, and a jointly measurable observable `0 ≤ G ≤ M` (which may depend on the
-environment), the disorder average of the `ι`-replica Gibbs average under `E₁` is at most
-`exp (2 |ι| C)` times that under `E₀`. -/
-theorem integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le [NeZero μ] {E₀ E₁ : Ω → α → ℝ}
+/-- **Comparison of disorder-averaged replica Gibbs averages, integrable-partition form.** For
+jointly measurable random energies `E₀, E₁` with `|E₁ - E₀| ≤ C`, such that `exp (E₀ ω)` is
+`μ`-integrable for every environment `ω`, and a jointly measurable observable `0 ≤ G ≤ M` (which
+may depend on the environment), the average over a finite measure `P` of the `ι`-replica Gibbs
+average under `E₁` is at most `exp (2 |ι| C)` times that under `E₀`. No upper bound on `E₀` is
+needed. When the base law of a cavity is itself a tilt, `(μ.tilted a).tilted b = μ.tilted (a + b)`
+absorbs it into the energy and this form applies. -/
+theorem integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le_of_integrable_exp [NeZero μ]
+    {E₀ E₁ : Ω → α → ℝ}
     (hE₀ : Measurable fun p : Ω × α => E₀ p.1 p.2) (hE₁ : Measurable fun p : Ω × α => E₁ p.1 p.2)
-    {B : Ω → ℝ} (hB₀ : ∀ ω a, E₀ ω a ≤ B ω) (hB₁ : ∀ ω a, E₁ ω a ≤ B ω) {C : ℝ}
-    (hC : ∀ ω a, |E₁ ω a - E₀ ω a| ≤ C) {P : Measure Ω} [IsProbabilityMeasure P]
+    (hZ₀ : ∀ ω, Integrable (fun a => Real.exp (E₀ ω a)) μ) {C : ℝ}
+    (hC : ∀ ω a, |E₁ ω a - E₀ ω a| ≤ C) {P : Measure Ω} [IsFiniteMeasure P]
     {G : Ω → (ι → α) → ℝ} (hG : Measurable fun p : Ω × (ι → α) => G p.1 p.2)
     {M : ℝ} (hG0 : ∀ ω σ, 0 ≤ G ω σ) (hGb : ∀ ω σ, G ω σ ≤ M) :
     ∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E₁ ω)) ∂P ≤
       Real.exp (2 * Fintype.card ι * C) *
         ∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E₀ ω)) ∂P := by
-  have hint : ∀ ω (E : Ω → α → ℝ), (∀ a, E ω a ≤ B ω) → (Measurable fun p : Ω × α => E p.1 p.2) →
-      Integrable (fun a => Real.exp (E ω a)) μ := fun ω E hB hE =>
-    integrable_exp_of_ae_le (C := B ω)
-      (hE.comp (measurable_const.prodMk measurable_id)).aemeasurable (ae_of_all _ hB)
-  have hprob : ∀ (E : Ω → α → ℝ), (∀ ω a, E ω a ≤ B ω) →
-      (Measurable fun p : Ω × α => E p.1 p.2) →
-      ∀ ω, IsProbabilityMeasure (μ.tilted (E ω)) := fun E hB hE ω =>
-    isProbabilityMeasure_tilted (hint ω E (hB ω) hE)
   have hM : ∀ ω σ, |G ω σ| ≤ M := fun ω σ => by
     rw [abs_of_nonneg (hG0 ω σ)]; exact hGb ω σ
   have i₀ := integrable_integral_pi_tilted (μ := μ) (ι := ι) hE₀ (P := P) hG hM
@@ -152,12 +147,32 @@ theorem integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le [NeZero μ] {E₀ E
   have hm : Measurable fun a => E₁ ω a - E₀ ω a :=
     ((hE₁.comp (measurable_const.prodMk measurable_id)).sub
       (hE₀.comp (measurable_const.prodMk measurable_id)))
-  have h0 := hint ω E₀ (hB₀ ω) hE₀
-  have : IsProbabilityMeasure (μ.tilted (E₀ ω)) := hprob E₀ hB₀ hE₀ ω
-  exact integral_pi_tilted_le_exp_mul_of_abs_sub_le h0 hm (hC ω) (hG0 ω)
+  have : IsProbabilityMeasure (μ.tilted (E₀ ω)) := isProbabilityMeasure_tilted (hZ₀ ω)
+  exact integral_pi_tilted_le_exp_mul_of_abs_sub_le (hZ₀ ω) hm (hC ω) (hG0 ω)
     (Integrable.of_bound (C := M)
       (hG.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
       (ae_of_all _ fun σ => by simpa using hM ω σ))
+
+/-- **Comparison of disorder-averaged replica Gibbs averages.** For jointly measurable random
+energies `E₀, E₁` on a probability space of environments, bounded above and with
+`|E₁ - E₀| ≤ C`, and a jointly measurable observable `0 ≤ G ≤ M` (which may depend on the
+environment), the disorder average of the `ι`-replica Gibbs average under `E₁` is at most
+`exp (2 |ι| C)` times that under `E₀`. See
+`integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le_of_integrable_exp`, which needs only
+integrability of `exp (E₀ ω)`. -/
+theorem integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le [NeZero μ] {E₀ E₁ : Ω → α → ℝ}
+    (hE₀ : Measurable fun p : Ω × α => E₀ p.1 p.2) (hE₁ : Measurable fun p : Ω × α => E₁ p.1 p.2)
+    {B : Ω → ℝ} (hB₀ : ∀ ω a, E₀ ω a ≤ B ω) {C : ℝ}
+    (hC : ∀ ω a, |E₁ ω a - E₀ ω a| ≤ C) {P : Measure Ω} [IsProbabilityMeasure P]
+    {G : Ω → (ι → α) → ℝ} (hG : Measurable fun p : Ω × (ι → α) => G p.1 p.2)
+    {M : ℝ} (hG0 : ∀ ω σ, 0 ≤ G ω σ) (hGb : ∀ ω σ, G ω σ ≤ M) :
+    ∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E₁ ω)) ∂P ≤
+      Real.exp (2 * Fintype.card ι * C) *
+        ∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E₀ ω)) ∂P :=
+  integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le_of_integrable_exp hE₀ hE₁
+    (fun ω => integrable_exp_of_ae_le (C := B ω)
+      (hE₀.comp (measurable_const.prodMk measurable_id)).aemeasurable (ae_of_all _ (hB₀ ω)))
+    hC hG hG0 hGb
 
 end Environment
 

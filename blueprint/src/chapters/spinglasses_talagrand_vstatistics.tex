@@ -17,9 +17,10 @@ $V(S)=N^{-1}\sum_{k_1<k_2}u(S_{k_1},S_{k_2})$.
 The formalization plan is \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_formalization\_plan.md}.
 Lean proves the last-spin identity, the smart-path derivative and domination, the triple-sum estimate,
 the second interpolation and its derivative bounds for general field energies, the first comparison
-in (5.38), and the functional fixed point. The application of the field derivative bound to (5.36),
-the comparison with the deleted system in (5.38), Theorem~5.4.3 and the results of Section~5.5
-remain open. Exercise~5.3.1 uses the same tilted-integral ratio with all auxiliary variables in the
+in (5.38), and the functional fixed point. Lean also proves the application of the field derivative bound to (5.36), the comparison with the deleted system in (5.38),
+Theorem~5.4.3 (for the extended deleted system with a background angle and a spin law, and for the smart path), Propositions~5.5.1 and~5.5.2 (also for the extended cavity),
+Corollary~5.5.3, Theorem~5.5.4 with (5.83), and the pressure estimates (5.91), (5.100)--(5.102); Corollary~5.5.3 and (5.83) for the interpolating system (Statement~B) and Theorem~5.5.8 (5.104) are proved
+unconditionally (Section~\ref{sec:sg-tal:vstat-interp-support}, Theorem~\ref{thm:sg-tal:vstat-rs-theorem}), apart from the hypotheses recorded there ($3\le M$, which the book does not state, and $\gamma$ measurable). Exercise~5.3.1 uses the same tilted-integral ratio with all auxiliary variables in the
 base measure. Exercises~5.3.4 and 5.4.1 ask for alternative proofs. Exercise~5.5.7 asks for a direct
 proof of (5.93), and Exercise~5.5.9 asks for a sharper pressure rate. Research Problem~5.5.5 asks
 for the pressure limit at unrestricted density, beyond the small-density result of Proposition~5.5.6.
@@ -132,7 +133,7 @@ identity \texttt{Finset.sum\_sum\_erase\_eq\_sum\_erase\_add} gives
   \lean{SpinGlasses.PairPotential.toField, SpinGlasses.PairPotential.hasFDerivAt_comp_apply,
         sum_sum_erase_comm, abs_sum_erase_le, sum_erase_eq_sum_ite,
         SpinGlasses.pairFieldEnergy_eq_sum_lt,
-        SpinGlasses.measurable_pairFieldPartial, SpinGlasses.smartPathFieldKernel_pairFieldPartial}
+        SpinGlasses.smartPathFieldKernel_pairFieldPartial}
   \leanok
   \uses{def:sg-tal:vstat-pair-energy}
 \talsource{Proof of Proposition~5.2.2, the formula for $\partial H/\partial S_{k,t}$}
@@ -263,7 +264,7 @@ $r\ge0$ is a variance.
         SpinGlasses.pairFieldPartial_comp_perm,
         SpinGlasses.pairTripleKernel,
         SpinGlasses.pairTripleKernel_perm,
-        SpinGlasses.exists_perm_triple,
+        exists_perm_triple,
         SpinGlasses.integral_replicaPairAverage_pairTripleKernel_perm}
   \leanok
   \uses{def:sg-tal:vstat-pair-energy, prop:sg-tal:perceptron-smart-path-derivative}
@@ -898,11 +899,12 @@ by $K_*=K\setminus\{k_0\}$.
 \lean{SpinGlasses.PairPotential.measurable_uncurry,
       SpinGlasses.measurable_empiricalField,
       SpinGlasses.abs_empiricalField_le,
-      SpinGlasses.integral_integral_tilted_sq_le,
-      SpinGlasses.integral_integral_tilted_sq_sum_eq,
       MeasureTheory.integral_integral_tilted_sq_sum_eq_of_perm,
       MeasureTheory.integral_integral_tilted_mul_sum_le_erase,
       MeasureTheory.integral_integral_tilted_comp_equiv,
+      SpinGlasses.exists_measurePreserving_perm_gaussian,
+      SpinGlasses.cavityFieldVecBg_perm,
+      SpinGlasses.cavityFieldEnergyBg_perm,
       SpinGlasses.sq_empiricalField_le_cavity_term}
 \leanok
 \uses{lem:sg-tal:vstat-exchangeable,def:sg-tal:vstat-field-operator}
@@ -921,6 +923,9 @@ $k\in K$ (the relabelling is a measure preserving map that fixes the smart-path 
 gives $\mathbb E\langle A(y)^2\rangle=\mathbb E\langle(\alpha u(S_{k_0},y)-\gamma(y))A(y)\rangle$ since
 $\sum_{k\in K}(cu(S_k,y)-\gamma(y)/|K|)\cdot|K|$ is $A(y)$. Finally $A(y)-A_*(y)=c\,u(S_{k_0},y)$ has
 absolute value at most $cD$, and $|\alpha u(S_{k_0},y)-\gamma(y)|\le2\alpha D$, which gives (5.53).
+The Lean statement \texttt{sq\_empiricalField\_le\_cavity\_term} is for the extended deleted system (background angle $\varphi$, spin law $\rho$, fields $\cos\varphi\,S_{k,t}+\sin\varphi\,\theta_k$);
+the relabelling of constraints acts on the disorder, on $z$, on the state and on the layer $\hat\xi$ together (\texttt{cavityFieldVecBg\_perm}, \texttt{cavityFieldEnergyBg\_perm}, \texttt{exists\_measurePreserving\_perm\_gaussian}).
+The symmetry of $u$ is not used in this step; it is needed only in Lemma~\ref{lem:sg-tal:vstat-field-endpoint}.
 \end{proof}
 
 \begin{lemma}[The deleted system, (5.38)]\label{lem:sg-tal:vstat-field-deleted}
@@ -954,41 +959,60 @@ $|A-A_*|=|cu(S_{k_0},y)|\le cD$. Thus
  A_*^2-A^2=(A_*+A)(A_*-A)\le (4\alpha D)cD .
 \]
 Integrate this bound and use $\alpha D\le1$ to obtain the stated $5Dc$ bound.
+The Lean statements (\texttt{sq\_empiricalField\_deleted\_le\_two\_mul}, \texttt{sq\_empiricalField\_deleted\_le\_add}) are for the extended deleted system (background angle $\varphi$, spin law $\rho$, an observable that depends on the fields),
+with the comparison of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path} in place of the spin-only comparison of Lemma~5.3.3.
 \end{proof}
 
-\begin{lemma}[The first interpolation, (5.54)--(5.58)]\label{lem:sg-tal:vstat-field-first-interpolation}
+\begin{lemma}[The first interpolation, (5.54)--(5.58), extended deleted system]\label{lem:sg-tal:vstat-field-first-interpolation}
 \lean{SpinGlasses.exists_replicaFieldObservable_mul_sum_pair,
       SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_zero_eq,
-      SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_le_exp_mul_smartPath,
+      SpinGlasses.cavityFieldVecBg_of_cos_sin_eq,
+      SpinGlasses.cavityFieldEnergyBg_of_cos_sin_eq,
+      SpinGlasses.cavityFieldEnergyBg_self,
       SpinGlasses.exists_abs_sub_cavity_endpoint_le,
       MeasureTheory.integral_pi_unique,
       Real.sqrt_mul_sqrt_add_le_exp_six,
+      Real.exists_angle_le_pi_div_two_of_cos_sin_eq,
       Real.abs_sub_le_of_abs_deriv_le_bracket}
 \leanok
-\uses{lem:sg-tal:vstat-cavity-derivative-field-bound,lem:sg-tal:vstat-field-deleted}
+\uses{lem:sg-tal:vstat-cavity-derivative-field-bound,lem:sg-tal:vstat-field-deleted,
+      lem:sg-tal:vstat-interp-cavity-path}
 \talsource{Proof of Theorem~5.4.3, (5.54)--(5.58)}
-There is a universal constant $C$ such that, for $k_0\in K$, $\alpha D\le1$, $t,q\in[0,1]$, and $|\gamma|\le\alpha D$,
+There is a universal constant $C\ge0$ with the following property. Let $u$ be a two-body potential with the
+bounds of \texttt{PairPotential} (constant $D$; the symmetry of $u$ is not used), $K$ the set of active constraints,
+$k_0\in K$, and $P_{\mathrm{old}}$ a probability law of the old rows under which the coordinates of the row $k_0$ are standard Gaussian
+(\texttt{IsStdGaussianCoord}) and all entries are integrable. Let $v\ge0$, $c=1/(N+1)$, $\alpha=c|K|$ with $\alpha D\le1$,
+$\gamma:\mathbb R\to\mathbb R$ any function with $|\gamma|\le\alpha D$, $\rho$ a finite nonzero spin law, $t,q\in[0,1]$ and
+$\varphi,y\in\mathbb R$. Consider the extended deleted system of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path}: the field of the
+constraint $k$ is $Y_k=\cos\alpha_k\,S_{k,t}+\sin\alpha_k\,\theta_k$, $\theta_k=\sqrt q\,z_k+\sqrt{1-q}\,\hat\xi_k$, with the background angle
+$\alpha_k=\varphi$ for $k\ne k_0$ and the angle $s$ for $k=k_0$; the energy is $V_K(Y)$. Write $\langle\cdot\rangle_s$ for its Gibbs average, so
+that $\langle\cdot\rangle_\varphi$ is the system without a removed constraint, and put
+$A_*=c\sum_{k\in K\setminus\{k_0\}}u(Y_k,y)-\gamma(y)$ (it does not depend on $s$) and $\Phi=(\alpha u(Y_{k_0},y)-\gamma(y))A_*$. Then
 \[
-\Bigl|\mathbb E\langle(\alpha u(S_{k_0},y)-\gamma(y))A_*(y)\rangle_{t,\sim}-\psi(\pi/2)\Bigr|
-\le C\alpha D\Bigl(\sqrt{\mathbb E\langle A_*^2\rangle_{t,\sim}}\sqrt{\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim}}
-+c\cdot2\alpha D\Bigr),
+\bigl|\mathbb E\langle\Phi\rangle_{\varphi}-\mathbb E\langle\Phi\rangle_{\pi/2}\bigr|
+\le C\alpha D\Bigl(\sqrt{\mathbb E\langle A_*^2\rangle_{\varphi}}\sqrt{\mathbb E\langle(R_{1,2}-q)^2\rangle_{\varphi}}+c\cdot2\alpha D\Bigr),
 \]
-where $\psi(\pi/2)$ is the average at the endpoint $s=\pi/2$ of the second interpolation (5.31), in which the field
-of $k_0$ is $\theta=\sqrt q\,z_{k_0}+\sqrt{1-q}\,\hat\xi_{k_0}$ and independent of everything else.
+where $R_{1,2}$ is the overlap of two extended replicas over all $N+1$ spins and both moments are taken in the system $\langle\cdot\rangle_\varphi$.
+At $s=\pi/2$ the field of $k_0$ is the fresh coordinate $\theta_{k_0}$, which is the decoupled endpoint of the next lemma. The constant is $C=48\pi e^6$.
 \end{lemma}
 \begin{proof}
 \leanok
-Let $\psi(s)$ be the interpolated average of $\Phi=(\alpha u(Y_{k_0},y)-\gamma(y))A_*(Y)$ at angle $s$.
-Then $\psi(0)$ is the left average (the field of $k_0$ is the smart-path field). By the bound (5.37) with a single
-replica, $J=\{k_0\}$ and $p_1=p_2=2$, $|\psi'(s)|\le L\alpha D|\sin s\cos s|(\nu_s(A_*^2)^{1/2}\nu_s((R_{1,2}-q)^2)^{1/2}
-+c\,\nu_s|A_*|)$. Lemma~\ref{lem:sg-tal:vstat-cavity-comparison} gives
-$\nu_s(A_*^2)\le e^{4\alpha D}\mathbb E\langle A_*^2\rangle$ and $\nu_s((R_{1,2}-q)^2)\le e^{8\alpha D}\mathbb E\langle(R_{1,2}-q)^2\rangle$,
-and $\nu_s|A_*|\le2\alpha D$ because $A_*$ is bounded. Integrate over $[0,\pi/2]$, where $\int|\sin s\cos s|\,ds=1/2$;
-the constant is $24e^6$.
+The fields and the energy depend on the angle $s$ only through $(\cos s,\sin s)$ (\texttt{cavityFieldVecBg\_of\_cos\_sin\_eq}), and at $s=\varphi$ the removed
+set is irrelevant (\texttt{cavityFieldEnergyBg\_self}); so $\psi(s)=\mathbb E\langle\Phi\rangle_s$ is $2\pi$-periodic with $\psi(\varphi)$ the left average.
+Choose $a\le\pi/2$ with $\pi/2-a\le2\pi$, $\cos a=\cos\varphi$, $\sin a=\sin\varphi$ (\texttt{Real.exists\_angle\_le\_pi\_div\_two\_of\_cos\_sin\_eq}).
+By the bound (5.37) for observables of the fields (Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field-bound}) with a single replica,
+$J=\{k_0\}$, $p_1=p_2=2$,
+$|\psi'(s)|\le L\alpha D|\sin s\cos s|\bigl(\nu_s(A_*^2)^{1/2}\nu_s((R_{1,2}-q)^2)^{1/2}+c\,\nu_s|A_*|\bigr)$. The energy $V_K$ changes by at most $2\alpha D$ when the
+field of $k_0$ changes, so the comparison of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path} gives $\nu_s(A_*^2)\le e^{4\alpha D}\nu_\varphi(A_*^2)$ and
+$\nu_s((R_{1,2}-q)^2)\le e^{8\alpha D}\nu_\varphi((R_{1,2}-q)^2)$, and $\nu_s|A_*|\le2\alpha D$ because $A_*$ is bounded. Since $|\sin s\cos s|\le1/2$, the mean value theorem
+on $[a,\pi/2]$, an interval of length at most $2\pi$ (\texttt{Real.abs\_sub\_le\_of\_abs\_deriv\_le\_bracket}; there is no sign condition on $\sin s\cos s$ because $a$ may be negative),
+gives the claim with $24e^6\cdot2\pi$. For $\varphi=0$ and $\rho$ the counting measure the system is the cavity of Section~5.3 and the moments are the smart-path moments.
 \end{proof}
 
-\begin{lemma}[The decoupled endpoint, (5.59)--(5.62)]\label{lem:sg-tal:vstat-field-endpoint}
-\lean{SpinGlasses.cavityFieldEnergy_pairFieldSum_pi_div_two,
+\begin{lemma}[The decoupled endpoint, (5.59)--(5.62), extended deleted system]\label{lem:sg-tal:vstat-field-endpoint}
+\lean{SpinGlasses.cavityFieldVecBg_glue_of_notMem,
+      SpinGlasses.cavityFieldVecBg_glue_of_mem,
+      SpinGlasses.cavityFieldEnergyBg_pairFieldSum_glue,
       SpinGlasses.exists_abs_cavity_endpoint_le,
       SpinGlasses.integral_integral_sub_tiltedFieldOperator_eq_zero,
       MeasureTheory.integral_integral_tilted_prod_mul_eq_zero,
@@ -998,32 +1022,67 @@ the constant is $24e^6$.
       MeasureTheory.integral_tilted_comp_of_map_eq,
       MeasureTheory.integral_integral_tilted_comp_of_map_eq}
 \leanok
-\uses{lem:sg-tal:vstat-field-first-interpolation,lem:sg-tal:vstat-field-fixed-point}
+\uses{lem:sg-tal:vstat-field-first-interpolation,lem:sg-tal:vstat-field-fixed-point,
+      lem:sg-tal:vstat-formathlib-gluing}
 \talsource{Proof of Theorem~5.4.3, (5.59)--(5.62)}
-Let $\gamma$ be the fixed point of Lemma~\ref{lem:sg-tal:vstat-field-fixed-point} at density $\alpha=c|K|$, $\alpha D\le1$,
-and let $S_b\ge\sup_y\mathbb E\langle A_*(y)^2\rangle_{t,\sim}$-type bounds hold as in the hypothesis
-(a number $S_b$ with $\mathbb E\langle A_*(y')^2\rangle_{t,\sim}\le S_b$ for all $y'$). Then the endpoint
-average of $(\alpha u(\theta,y)-\gamma(y))A_*(y)$ is at most $C\alpha D\,(\mathbb E\langle A_*(y)^2\rangle_{t,\sim}+S_b)$ for a universal $C$.
+Let $u$ be a symmetric two-body potential with the bounds of \texttt{PairPotential} (constant $D$), $K\ni k_0$ the active constraints, $K_*=K\setminus\{k_0\}$,
+$c=1/(N+1)$, $\alpha=c|K|$ with $\alpha D\le1$, and let $\gamma$ be a measurable fixed point of $\gamma=U(\gamma)$ at density $\alpha$ (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}).
+Let $\rho$ be a finite nonzero spin law, $t,\varphi,y\in\mathbb R$, and let $S_b$ be a number with $\mathbb E\langle A_*(y')^2\rangle_*\le S_b$ for all $y'$, where
+$\langle\cdot\rangle_*$ is the Gibbs average of the extended deleted system on $K_*$ (energy $V_{K_*}$, background angle $\varphi$, fields $Y_k=\cos\varphi S_{k,t}+\sin\varphi\theta_k$) and
+$A_*(y')=c\sum_{k\in K_*}u(Y_k,y')-\gamma(y')$. Then the endpoint average of $(\alpha u(\theta_{k_0},y)-\gamma(y))A_*(y)$, taken at the angle $\pi/2$ of the removed constraint $k_0$
+for the energy $V_K$, has absolute value at most $C\alpha D\,(\mathbb E\langle A_*(y)^2\rangle_*+S_b)$ with the universal $C=2e^2$.
 \end{lemma}
 \begin{proof}
 \leanok
-At $s=\pi/2$ the energy of the extended system is $H_{K_*}$ on the old coordinates plus the decoupled term
-for $k_0$. Under the tilt by this energy the field $\theta$ of $k_0$ is independent of the rest, and tilted
-by $\gamma(\theta)$ by the fixed point equation (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}); consequently
-the average of $(\alpha u(\theta,y)-\gamma(y))\cdot A_*$ vanishes for the decoupled tilt $E$ alone (this is
+Glue two independent copies of $(z,\hat\xi)$, the first off $k_0$ and the second at $k_0$ (Lemma~\ref{lem:sg-tal:vstat-formathlib-gluing}). At $\psi=\pi/2$ the field of $k_0$ is the fresh $\theta''_{k_0}$ and, by the symmetry of $u$,
+the energy is $V_{K_*}(Y)+B(\theta''_{k_0})$ with $B(x)=c\sum_{k\in K_*}u(Y_k,x)$ (\texttt{cavityFieldEnergyBg\_pairFieldSum\_glue}, from \texttt{pairFieldSum\_erase\_add}). So under the tilt by this energy the field $\theta''_{k_0}$ is independent of the rest, and tilted
+by $\gamma(\theta)$ by the fixed point equation, which makes the average of $(\alpha u(\theta,y)-\gamma(y))\cdot A_*$ vanish for the decoupled tilt $E$ alone (this is
 $\psi_*(0)=0$). Comparing the actual tilt with the decoupled one along the linear path
 $s\,B(\theta)+(1-s)\gamma(\theta)$, a weighted comparison of tilts (Lemma~\ref{lem:sg-tal:vstat-tilt-perturbation})
 and the Cauchy--Schwarz inequality bound the difference by $e^{2\alpha D}(\ell H^2\,\mathbb E\langle A_*^2\rangle+\ell^{-1}S_b)/2$
 for every $\ell>0$, where $H$ bounds the first factor; choosing $\ell$ gives the claim. No integration by parts is needed.
 \end{proof}
 
-\begin{theorem}[Theorem~5.4.3, (5.50)]\label{thm:sg-tal:vstat-functional-equation}
-\lean{SpinGlasses.exists_integral_integral_sq_empiricalField_le,
+\begin{theorem}[Theorem~5.4.3, (5.50), extended deleted system: background angle $\varphi$ and spin law $\rho$]\label{thm:sg-tal:vstat-functional-equation-bg}
+\lean{SpinGlasses.exists_integral_integral_sq_empiricalFieldBg_le,
       iSup_le_div_of_le_add_mul_add_mul_iSup,
       ciSup_le_of_le_sqrt_add_mul_ciSup}
 \leanok
 \uses{lem:sg-tal:vstat-field-symmetry,lem:sg-tal:vstat-field-deleted,lem:sg-tal:vstat-field-first-interpolation,
-      lem:sg-tal:vstat-field-endpoint}
+      lem:sg-tal:vstat-field-endpoint,lem:sg-tal:vstat-interp-cavity-marginal}
+\talsource{Theorem~5.4.3}
+There are universal constants $c_0>0$ and $L\ge0$ such that for every symmetric two-body potential $u$ with the bounds of \texttt{PairPotential} (constant $D$) there is $K_D\ge0$ with the following property.
+Let $K\subset\{1,\dots,M\}$ be the set of active constraints; the state and the disorder carry all $M$ constraints but only those in $K$ enter the energy
+$V_K(S)=\frac c2\sum_{k_1\in K}\sum_{k_2\in K\setminus\{k_1\}}u(S_{k_1},S_{k_2})$, $c=1/(N+1)$. Let $P_{\mathrm{old}}$ be a probability law of the old rows that is exchangeable
+under every permutation of the constraints mapping $K$ to $K$, has standard Gaussian coordinates at the rows $k\in K$ (\texttt{IsStdGaussianCoord}) and integrable entries; let $v\ge0$ and $\alpha=|K|/(N+1)$ with $c_0\alpha D\le1$;
+let $\rho$ be a finite nonzero measure on the spin space, $t,q\in[0,1]$, $\varphi\in\mathbb R$ any background angle, and $\gamma$ a measurable solution of $\gamma=U(\gamma)$ at density $\alpha$ with
+$\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$ (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}). Let $\langle\cdot\rangle$ be the Gibbs average of the extended deleted system
+(Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path} with $J=\emptyset$: energy $V_K(Y)$, fields $Y_k=\cos\varphi\,S_{k,t}+\sin\varphi\,\theta_k$, $\theta_k=\sqrt q\,z_k+\sqrt{1-q}\,\hat\xi_k$, spin law $\rho$) and
+$A(y)=c\sum_{k\in K}u(Y_k,y)-\gamma(y)$. Then for every $y$
+\[
+\mathbb E\langle A(y)^2\rangle\le L(\alpha D)^2\,\mathbb E\langle(R_{1,2}-q)^2\rangle_{\rho,\mathrm{eff}}+\frac{K_D}{N+1},
+\]
+where $\langle\cdot\rangle_{\rho,\mathrm{eff}}$ is the smart-path Gibbs average at time $t$ with spin law $\rho$ for the effective field energy of the fields
+$\cos\varphi\,S_k+\sin\varphi\,\theta_k$ ($\hat\xi$ integrated out, Lemma~\ref{lem:sg-tal:vstat-interp-cavity-marginal}), which is the spin marginal of the extended system, and $R_{1,2}$ is the overlap of two replicas of the $N+1$ spins.
+The constants $c_0,L,K_D$ do not depend on $\varphi$, $\rho$, $t$, $q$, $v$, $N$, $M$, $K$. Here $c_0=\max(4,32C_d)$, $L=3C_b^2$ and $K_D=2(12D+2C_b)$, with $C_b,C_d$ the constants of the first interpolation and of the decoupled endpoint.
+\end{theorem}
+\begin{proof}
+\leanok
+If $K=\emptyset$ then $\alpha=0$, $\gamma=0$ and $A=0$. Otherwise fix $k_0\in K$ and put $a(y)=\mathbb E\langle A(y)^2\rangle$, $r=\mathbb E\langle(R_{1,2}-q)^2\rangle_{\rho,\mathrm{eff}}$ (the overlap of the extended replicas has this value, by
+the marginalization of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-marginal}). By Lemma~\ref{lem:sg-tal:vstat-field-symmetry}, $a(y)\le\mathbb E\langle(\alpha u(Y_{k_0},y)-\gamma)A_*\rangle+2\alpha D\,cD$.
+Lemma~\ref{lem:sg-tal:vstat-field-first-interpolation} replaces this by the endpoint average up to
+$C_b\alpha D(\sqrt{\mathbb E\langle A_*^2\rangle}\sqrt r+2c\alpha D)$, and Lemma~\ref{lem:sg-tal:vstat-field-endpoint}
+bounds the endpoint by $C_d\alpha D(\mathbb E\langle A_*^2\rangle_*+S_b)$, with $S_b=2(\sup a+5Dc)$.
+Lemma~\ref{lem:sg-tal:vstat-field-deleted} turns $\mathbb E\langle A_*^2\rangle$ into $a+O(c)$ and $\mathbb E\langle A_*^2\rangle_*$ into $2(a+5Dc)$.
+Altogether $a(y)\le\kappa+C_2p\sqrt{a(y)+\kappa}\sqrt r+C_3p(a(y)+\sup a+\kappa)$ with $p=\alpha D$ and $\kappa=O(c)$.
+For $c_0$ large, $16C_3p\le1$ and the absorption lemma (taking the supremum over $y$ and using
+$\sup a\le(2\alpha D)^2<\infty$) gives $\sup a\le2\kappa+3(C_2p)^2r$, which is the claim.
+\end{proof}
+
+\begin{theorem}[Theorem~5.4.3, (5.50), the smart path]\label{thm:sg-tal:vstat-functional-equation}
+\lean{SpinGlasses.exists_integral_integral_sq_empiricalField_le}
+\leanok
+\uses{thm:sg-tal:vstat-functional-equation-bg,lem:sg-tal:vstat-cavity-path-bg-identification}
 \talsource{Theorem~5.4.3}
 There are universal constants $c_0>0$ and $L\ge0$ such that for every two-body potential $u$ (symmetric, with the
 bounds (5.4) and constant $D$) there is $K_D\ge0$ with the following property. Let $K$ be a set of active constraints, with
@@ -1033,32 +1092,47 @@ Then for every $y$
 \[
 \mathbb E\langle A(y)^2\rangle_{t,\sim}\le L(\alpha D)^2\,\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim}+\frac{K_D}{N+1}.
 \]
+This is the case $\varphi=0$, $\rho=\mathrm{count}$ of Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg}.
 \end{theorem}
 \begin{proof}
 \leanok
-Fix $k_0\in K$ (the case $K=\emptyset$ is trivial) and put $a(y)=\mathbb E\langle A(y)^2\rangle_{t,\sim}$, $r=\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim}$.
-By Lemma~\ref{lem:sg-tal:vstat-field-symmetry}, $a(y)\le\mathbb E\langle(\alpha u(S_{k_0},y)-\gamma)A_*\rangle+2\alpha D\,cD$.
-Lemma~\ref{lem:sg-tal:vstat-field-first-interpolation} replaces this by the endpoint average up to
-$C\alpha D(\sqrt{\mathbb E\langle A_*^2\rangle}\sqrt r+2c\alpha D)$, and Lemma~\ref{lem:sg-tal:vstat-field-endpoint}
-bounds the endpoint by $C\alpha D(\mathbb E\langle A_*^2\rangle_*+S_b)$, with $S_b=2(\sup a+5Dc)$.
-Lemma~\ref{lem:sg-tal:vstat-field-deleted} turns $\mathbb E\langle A_*^2\rangle$ into $a+O(c)$.
-Altogether $a(y)\le\kappa+C_2p\sqrt{a(y)+\kappa}\sqrt r+C_3p(a(y)+\sup a+\kappa)$ with $p=\alpha D$ and $\kappa=O(c)$.
-For $c_0$ large, $16C_3p\le1$ and the absorption lemma (taking the supremum over $y$ and using
-$\sup a\le(2\alpha D)^2<\infty$) gives $\sup a\le2\kappa+3(C_2p)^2r$, which is the claim with $L=3C_2^2$.
+Apply Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg} with $\rho$ the counting measure and $\varphi=0$. Then $\cos\varphi=1$, $\sin\varphi=0$, so the extended system has the smart-path fields, its energy
+does not see the auxiliary layer $\hat\xi$, and the average of an observable of the smart-path state is the smart-path average
+(Lemma~\ref{lem:sg-tal:vstat-cavity-path-bg-identification}); the effective energy at $\varphi=0$ is $V_K$ itself (\texttt{bgEff\_zero}) and the quenched average is then independent of $z$
+(\texttt{integral\_integral\_pi\_tilted\_smartPathFieldEnergy\_zero\_angle}).
 \end{proof}
 
-\begin{remark}[Comparison with the book, Theorem~5.4.3]\label{rem:sg-tal:vstat-functional-equation}
-The book states the theorem for the density $M/N$ of all constraints and removes three constraints from the
-energy (the cavity of Section~5.3 removes $k_0$). The Lean statement is at the density of the \emph{active}
-constraints $|K|/(N+1)$; the change to $M/N$ costs $O(1/N)$ by Lemma~\ref{lem:sg-tal:vstat-field-density}
-and is left as a corollary. The constants $c_0$, $L$ and $K_D$ are existential, with $L$ and $c_0$ universal and
-$K_D$ depending only on $D$; the book writes $L$, $K_D$ without tracking them. The symmetry of $u$
-(used to write the energy as a sum over ordered pairs) is the book's hypothesis (5.2), not an extra one.
-Hypothesis not in the book: measurability of $\gamma$ (needed because
-$\gamma$ is composed with the random field $\theta$ in the endpoint step); the bounds $|\gamma|\le\alpha D$
-are derived, not assumed. The supremum over $y$ is absorbed by the repository-wide lemma
-\texttt{ciSup\_le\_of\_le\_sqrt\_add\_mul\_ciSup} (Young's inequality with weight $1/8$) for any index type;
-the book does this inline in (5.63)--(5.66).
+\begin{lemma}[The cavity at $\varphi=0$ is the cavity of Section~5.3]\label{lem:sg-tal:vstat-cavity-path-bg-identification}
+\lean{SpinGlasses.cavityFieldVec_zero,
+      SpinGlasses.bgEff_zero,
+      SpinGlasses.integral_integral_pi_tilted_smartPathFieldEnergy_zero_angle}
+\leanok
+\uses{lem:sg-tal:vstat-interp-cavity-path,lem:sg-tal:vstat-interp-cavity-marginal}
+\talsource{Section~5.3, (5.31)--(5.34), read at the background angle $0$}
+(a) The fields of the extended cavity at $\varphi=0$ and $J=\emptyset$ are the smart-path fields (\texttt{cavityFieldVec\_zero}, \texttt{cavityFieldVec\_eq\_bg}, \texttt{cavityFieldEnergy\_eq\_bg} of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path}); for every field energy $V$ the effective energy of the background fields at $\varphi=0$ is $V$: $\mathrm{bgEff}[M,V,q,0,z](S)=V(S)$ ($\cos0=1$, $\sin0=0$).
+(b) Let $\rho$ be a finite spin law, $V$ a field energy, $q,t\in\mathbb R$, $P$ a probability law of the disorder $\omega$, $R$ a finite set of replicas and $F(\omega,\sigma)$ an observable of the disorder and of the
+smart-path states of the replicas. The quenched replica average of $F$ in the smart-path Gibbs law of $z\mapsto\mathrm{bgEff}[M,V,q,0,z]$ with the quenched variable $(\omega,z)\sim P\otimes\gamma^{\otimes M}$ equals
+the average over $\omega\sim P$ of the replica average of $F$ in the smart-path Gibbs law of $V$.
+\end{lemma}
+\begin{proof}
+\leanok
+(a) is the definition of the effective energy ($\cos0=1$, $\sin0=0$, so the integral over $\hat\xi$ is of a constant against a probability measure). (b) By (a) the energy does not depend on $z$, and the integral over $z$ of a function of $\omega$ alone is the integral against the probability measure $\gamma^{\otimes M}$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorem~5.4.3 and its proof]\label{rem:sg-tal:vstat-functional-equation}
+\emph{What the book states.} Theorem~5.4.3: for $0\le q\le1$, $\gamma$ the function of Lemma~5.4.2 and $L\alpha D\le1$ (5.49), for all $x$,
+$\mathbb E\langle(N^{-1}\sum_{k\le M-3}u(S_{k,t},x)-\gamma(x))^2\rangle_{t,\sim}\le L(\alpha D)^2\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim}+K/N$ (5.50), under the standing hypotheses of the chapter:
+$u$ symmetric (5.2), derivatives of order at most $6$ bounded by $D$ (5.4), $D\ge1$ (5.5), standard Gaussian $g_{i,k}$.
+\emph{(1) Hypotheses of the Lean statement against the book.} In the book: the symmetry of $u$ (needed only in the endpoint step, \texttt{cavityFieldEnergyBg\_pairFieldSum\_glue}); the smallness $c_0\alpha D\le1$ with a universal $c_0$ (the book's $L\alpha D\le1$);
+$\gamma$ a solution of (5.46); standard Gaussian rows with exchangeable constraints; $q\in[0,1]$ (for $\sqrt q$ and $\sqrt{1-q}$). Not in the book, each needed: measurability of $\gamma$ (it is composed with the random field $\theta$ in the endpoint step; the book's $\gamma$ is continuous);
+integrability of the old entries (the Gaussian integrations by parts); $\rho$ finite and nonzero (the Gibbs measure exists); the active set $K$ is explicit (the book fixes the $M-3$ constraints left after the cavity). Weaker than the book: only the bounds of \texttt{PairPotential} on $u$,
+its first partial $w$ and the derivative $w_1$ of $w$ in the first variable are assumed, not all derivatives up to order $6$; the old rows are only required to be exchangeable with Gaussian coordinates on $K$; $D\ge1$ is not assumed.
+\emph{(2) Needed?} Every hypothesis in the first group is used once, as indicated; none is a conclusion of the book in the same passage. $D\ge1$ is not needed for this theorem, since $D$ is tracked in $c_0\alpha D\le1$, $K_D$ and $L$; it is used later (Proposition~5.5.2 and following).
+\emph{(3) Stronger or weaker.} Stronger: the statement is for the extended deleted system with any real background angle $\varphi$ and any finite nonzero spin law $\rho$, with constants independent of both, and the book's smart-path statement is the case $\varphi=0$, $\rho=\mathrm{count}$ (Theorem~\ref{thm:sg-tal:vstat-functional-equation}). This extended form is what Proposition~5.5.1 for the interpolating system of (5.86)--(5.87) needs: in (5.65)--(5.66) the book bounds $\mathbb E\langle A(\theta)^2\rangle$ in the smart path of the deleted system, while the interpolating system at $s\in(0,1)$ has the background angle $\cos\varphi=\sqrt s$ and an external field, a spin law $\rho_b$.
+Weaker: the density is the active density $\alpha=|K|/(N+1)$ and not $M/N$; the change to $M/N$ costs $O(1/N)$ by Lemma~\ref{lem:sg-tal:vstat-field-density} and is not part of this statement.
+\emph{(4) Differences.} Normalization: the repository's $N+1$ is the book's $N$. The error is $K_D/(N+1)$, the book's $K/N$. The constants $c_0$, $L$, $K_D$ are existential ($c_0$, $L$ universal, $K_D$ depending only on $D$ through the explicit form above). The overlap on the right is that of the spin marginal of the extended system (the smart-path Gibbs law of the effective energy); for $\varphi=0$ it is the book's $R_{1,2}$ of the smart path. The supremum over $y$ is absorbed by the repository-wide lemma
+\texttt{ciSup\_le\_of\_le\_sqrt\_add\_mul\_ciSup} (Young's inequality with weight $1/8$) for any index type; the book does this inline in (5.63)--(5.66). \emph{Steps.} (5.51)--(5.53) (Lemma~\ref{lem:sg-tal:vstat-field-symmetry}) need the exchangeability of the rows and $|u|\le D$, not the symmetry of $u$; the comparison (5.38) (Lemma~\ref{lem:sg-tal:vstat-field-deleted}) is Lemma~5.3.3 for an observable that depends on the fields, which the spin-only Lemma~5.3.3 does not cover, and needs $\alpha D\le1/4$ for the factor $2$ (derived from $c_0\ge4$);
+the first interpolation (5.54)--(5.58) uses (5.37) with $n=1$ and gains the factor $2\pi$ of the mean value theorem on an interval of length up to $2\pi$, because the starting angle $\varphi$ is arbitrary; the endpoint (5.59)--(5.62) is proved by the linear tilt and Cauchy--Schwarz, not by integration by parts, with $S_b$ the book's $\sup_{y'}$ of (5.65).
 \end{remark}
 
 \section{The replica-symmetric solution (Talagrand Section~5.5, first part)}\label{sec:sg-tal:vstat-rs-solution}
@@ -1139,6 +1213,13 @@ every probability law of $z$ (Gaussian only in the application) and needs no sig
 The Lipschitz continuity of $u(\cdot,x)$ uniformly in $x$ is not an extra hypothesis: it is derived from the structure
 \texttt{PairPotentialTwo} ($|\partial_1u|\le D$). The bound on $\partial_2w$ is part of the book's (5.4) but not of the
 single-derivative structure \texttt{PairPotential}.
+The continuity statements for $q\mapsto\gamma_q$ and $r(q)$ hold for arbitrary probability laws of $z$ and $\xi$ (the book takes
+standard Gaussians; only the final theorem fixes them). The book's assumptions are kept for the potential: bounded $u$, Lipschitz in
+$\theta$, and $4e^4\alpha D\le1$, which Lemma~5.4.2 needs for the contraction.
+Smaller hypotheses dropped while touching this file: the bounds on $\partial_k V_{\mathrm{eff}}$ and $\partial_k^2V_{\mathrm{eff}}$
+no longer assume measurability of the auxiliary field $\Theta$ (a tilted measure is zero or a probability measure), the
+variance bound of Proposition~5.5.2 takes $|q|\le1$ instead of $q\in[0,1]$, and the angle bracket (5.37)
+needs its bounds only for $s\in[0,\pi/2]$, as in the book.
 \end{remark}
 
 
@@ -1247,7 +1328,7 @@ Only the single-derivative structure \texttt{PairPotential} is needed (no integr
       SpinGlasses.integral_cavity_zero_eq_nu,
       SpinGlasses.integral_cavity_pairTripleWeight_zero_eq,
       SpinGlasses.rStar_nonneg, SpinGlasses.rStar_le,
-      SpinGlasses.sqrt_le_exp_eight_mul, SpinGlasses.abs_le_abs_sub_add}
+      SpinGlasses.sqrt_le_exp_eight_mul}
 \leanok
 \uses{lem:sg-tal:vstat-cavity-comparison,lem:sg-tal:vstat-interp-zero,lem:sg-tal:vstat-field-derivative}
 \talsource{(5.34), (5.38), (5.67)}
@@ -1318,7 +1399,7 @@ the constant $6n^2e^{6n+12}$ is at most $(24e^{18})^n$.
 \uses{thm:sg-tal:vstat-prop-551,lem:sg-tal:vstat-cavity-triple-integrated,lem:sg-tal:vstat-cavity-spin-integrated,lem:sg-tal:vstat-overlap-base,prop:sg-tal:vstat-triple-term}
 \talsource{Proposition~5.5.2, (5.77)}
 There are constants $c_0,L$ such that for every symmetric two-body potential with derivatives of order $\le2$ bounded by $D$ (structure \texttt{PairPotentialTwo}) and every $n$ there is $K_c$ with the following property.
-Let $\iota$ be a finite set of $n$ replicas, $a\ne b$ in $\iota$, $k_0,k_1,k_2$ distinct, $K=\{k_0,k_1,k_2\}^c$, $\alpha=|K|/(N+1)$, $c_0\,MD/(N+1)\le1$, $M/(N+1)\le2$, old rows i.i.d.\ standard Gaussian,
+Let $\iota$ be a finite set of $n$ replicas, $a\ne b$ in $\iota$, $k_0,k_1,k_2$ distinct, $K=\{k_0,k_1,k_2\}^c$, $\alpha=|K|/(N+1)$, $c_0\,MD/(N+1)\le1$, $D\ge1$ (5.5), old rows i.i.d.\ standard Gaussian,
 $t,q\in[0,1]$ and $\gamma$ a measurable fixed point of (5.46) at $\alpha$. Then for every function $F$ of the spins of $n$ replicas
 \[
 \Bigl|\alpha^3C_{a,b}-\alpha r^*\,\nu_t(\varepsilon_a\varepsilon_bF)\Bigr|\le L^n\alpha^2D\,\nu_t(F^2)^{1/2}\nu_t((R_{1,2}-q)^2)^{1/2}+\frac{K_c}{\sqrt{N+1}}\nu_t(F^2)^{1/2},
@@ -1364,7 +1445,7 @@ $|a^3-\alpha^3|\le 9a^2/(N+1)$, $|C|\le D^2\nu_t(|F|)$, $|E|\le\nu_t(|F|)$, $\nu
 \leanok
 \uses{thm:sg-tal:vstat-prop-552,lem:sg-tal:vstat-pair-combination,cor:sg-tal:vstat-domination,lem:sg-tal:vstat-overlap-base}
 \talsource{Corollary~5.5.3, (5.80)}
-There are $c_0,L$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ such that: if $\alpha=|K|/(N+1)$ with $K=\{k_0,k_1,k_2\}^c$, $c_0\,MD/(N+1)\le1$, $M/(N+1)\le2$, $v\le1$, the old rows are i.i.d.\ standard Gaussian,
+There are $c_0,L$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ such that: if $\alpha=|K|/(N+1)$ with $K=\{k_0,k_1,k_2\}^c$, $c_0\,MD/(N+1)\le1$, $D\ge1$ (5.5), $v\le1$, the old rows are i.i.d.\ standard Gaussian,
 $\gamma$ is a fixed point of (5.46) at $\alpha$ and $|v-\alpha r^*|\le\rho$, then for $t\in(0,1)$ and every function $f$ of the spins of two replicas
 \[
 \Bigl|\tfrac{d}{dt}\nu_t(f)\Bigr|\le L\,a^2D\,\nu(f^2)^{1/2}\nu((R_{1,2}-q)^2)^{1/2}+\Bigl(\frac{K_c}{\sqrt{N+1}}+L\rho\Bigr)\nu(f^2)^{1/2},\qquad a=\frac{M}{N+1},
@@ -1375,13 +1456,12 @@ where $\nu=\nu_1$ is the end of the smart path, which is the original Gibbs meas
 \leanok
 By Lemma~\ref{lem:sg-tal:vstat-pair-combination} the derivative is, up to $O(1/(N+1))\nu_t(f^2)^{1/2}$, a combination of the pair terms $T(i,j)$, $i\ne j$, with weights $1$, $-2$, $3$ (eight terms at most, constant $2n^2=8$ for $n=2$);
 each is bounded by (5.77) (Theorem~\ref{thm:sg-tal:vstat-prop-552} for the four replicas $\iota=\{1,2,\ast_1,\ast_2\}$ and $F=f\circ(\text{first two})$; \texttt{exists\_abs\_pairTerm\_le}). The averages at time $t$ are replaced by those at time $1$ by Corollary~5.2.3
-(5.19) applied to the nonnegative two-replica observables $f^2$ and $(R_{1,2}-q)^2$, giving $\nu_t(h)\le e^{16}\nu_1(h)$ and hence $\nu_t(h)^{1/2}\le e^8\nu_1(h)^{1/2}$ (this needs $D^2a^3\le1$, which follows from $c_0\ge2$ and $a\le2$).
+(5.19) applied to the nonnegative two-replica observables $f^2$ and $(R_{1,2}-q)^2$, giving $\nu_t(h)\le e^{16}\nu_1(h)$ and hence $\nu_t(h)^{1/2}\le e^8\nu_1(h)^{1/2}$ (this needs $D^2a^3\le1$, which follows from $c_0\ge2$ and $a\le2$; and $a\le2$ follows from $D\ge1$, $a\le aD\le1/c_0$).
 The arithmetic is \texttt{abs\_deriv\_le\_arith\_five\_five\_three}.
 \end{proof}
 
 \begin{lemma}[Site symmetry (5.84) and the bridge to the original model]\label{lem:sg-tal:vstat-site-symmetry}
 \lean{SpinGlasses.integral_overlap_sq_smartPath_eq_gibbs,
-      SpinGlasses.sq_units_mul_cast,
       SpinGlasses.integral_integral_overlap_sq_le_two_div_add,
       SpinGlasses.overlap_sq_le_two_div_add}
 \leanok
@@ -1443,7 +1523,7 @@ $|\alpha r^*-\beta r^*{}'|\le|\alpha-\beta|r^*+\beta|r^*-r^*{}'|$. Collecting th
 \leanok
 \uses{cor:sg-tal:vstat-derivative-bound,lem:sg-tal:vstat-site-symmetry,lem:sg-tal:vstat-overlap-endpoints}
 \talsource{(5.83)--(5.85)}
-There are $c_0,L$ such that for a symmetric two-body potential and $C_\rho\ge0$ there are $C_0,K_c$ such that: if $\alpha=|K|/(N+1)$, $c_0\,MD/(N+1)\le1$, $M/(N+1)\le2$, $v\le1$, $q=\mathbb E\tanh^2(z\sqrt v)$, $\gamma$ a fixed point at $\alpha$
+There are $c_0,L$ such that for a symmetric two-body potential and $C_\rho\ge0$ there are $C_0,K_c$ such that: if $\alpha=|K|/(N+1)$, $c_0\,MD/(N+1)\le1$, $D\ge1$ (5.5), $v\le1$, $q=\mathbb E\tanh^2(z\sqrt v)$, $\gamma$ a fixed point at $\alpha$
 and $|v-\alpha r^*|\le C_\rho/(N+1)$, then $x=\nu((R_{1,2}-q)^2)$ at the end of the smart path satisfies
 \[
 x\le\frac{C_0}{N+1}+\frac{K_c}{\sqrt{N+1}}\sqrt x+L\Bigl(\frac{M}{N+1}\Bigr)^2D\,x.
@@ -1463,7 +1543,7 @@ gives the inequality with $L$ replaced by $2L$ (\texttt{overlap\_inequality\_ari
 \leanok
 \uses{lem:sg-tal:vstat-overlap-inequality,lem:sg-tal:vstat-fixed-point-near,lem:sg-tal:vstat-site-symmetry}
 \talsource{Theorem~5.5.4, (5.83)}
-There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ with: if $M\ge3$, $\alpha\ge0$, $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (this window contains the book's density $\alpha=M/(N+1)$), $c_0\,MD/(N+1)\le1$, $M/(N+1)\le2$, $\gamma$ is a measurable fixed point of (5.46) at $\alpha$,
+There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ with: if $M\ge3$, $\alpha\ge0$, $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (this window contains the book's density $\alpha=M/(N+1)$), $c_0\,MD/(N+1)\le1$, $D\ge1$ (5.5), $\gamma$ is a measurable fixed point of (5.46) at $\alpha$,
 $r=\alpha r^*$ and $q=\mathbb E\tanh^2(z\sqrt r)$, then, for the original Gibbs measure with an $M\times(N+1)$ Gaussian matrix,
 \[
 \nu\bigl((R_{1,2}-q)^2\bigr)\le\frac{K_c}{N+1}.
@@ -1473,7 +1553,7 @@ The same holds for the end $t=1$ of the smart path with last-field variance $r$.
 \begin{proof}
 \leanok
 Write $M=M'+3$ and $K=\{k_0,k_1,k_2\}^c$, $|K|=M'$, $\alpha_K=M'/(N+1)$. By Lemma~\ref{lem:sg-tal:vstat-fixed-point-near} there is a fixed point $\gamma'$ at $\alpha_K$ with $|r-\alpha_Kr^*(\gamma')|\le C_\rho|\alpha-\alpha_K|\le3C_\rho/(N+1)$, so Lemma~\ref{lem:sg-tal:vstat-overlap-inequality} is applied with $3C_\rho$.
-All smallness conditions hold since $c_0\ge\max(c_1,4,4L+4)$. Lemma~\ref{lem:sg-tal:vstat-overlap-inequality} gives $x\le C_0/m+K_c/\sqrt m\sqrt x+La^2Dx$ with $La^2D\le\frac12$ because $(4L+4)aD\le1$ and $a\le2$, and the quadratic step gives $x\le4(C_0+K_c^2)/m$. The statement for the original model follows from the bridge of Lemma~\ref{lem:sg-tal:vstat-site-symmetry}.
+All smallness conditions hold since $c_0\ge\max(c_1,4,4L+4)$. Lemma~\ref{lem:sg-tal:vstat-overlap-inequality} gives $x\le C_0/m+K_c/\sqrt m\sqrt x+La^2Dx$ with $La^2D\le\frac12$ because $(4L+4)aD\le1$ and $a\le2$ ($a\le aD$ since $D\ge1$), and the quadratic step gives $x\le4(C_0+K_c^2)/m$. The statement for the original model follows from the bridge of Lemma~\ref{lem:sg-tal:vstat-site-symmetry}.
 \end{proof}
 
 \begin{theorem}[Theorem~5.5.4, uniqueness]\label{thm:sg-tal:vstat-uniqueness}
@@ -1481,13 +1561,13 @@ All smallness conditions hold since $c_0\ge\max(c_1,4,4L+4)$. Lemma~\ref{lem:sg-
 \leanok
 \uses{thm:sg-tal:vstat-overlap-variance,lem:sg-tal:vstat-overlap-endpoints,lem:sg-tal:vstat-field-fixed-point,thm:sg-tal:vstat-rs-existence}
 \talsource{Theorem~5.5.4}
-There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$), $0\le\alpha\le1$ and $c_0\alpha D\le1$, the system (5.46), (5.81), (5.82) has at most one solution $(q,r,\gamma)$:
+There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$), $0\le\alpha\le1$, $D\ge1$ (5.5) and $c_0\alpha D\le1$, the system (5.46), (5.81), (5.82) has at most one solution $(q,r,\gamma)$:
 if $(q,r,\gamma)$ and $(q',r',\gamma')$ both satisfy $\gamma=U\gamma$, $r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$ (and likewise for the primed triple) with $\gamma,\gamma'$ measurable, then $q=q'$, $r=r'$ and $\gamma=\gamma'$.
 Existence is Theorem~\ref{thm:sg-tal:vstat-rs-existence}.
 \end{theorem}
 \begin{proof}
 \leanok
-Suppose $q\ne q'$. For large $N$ choose $M=\lfloor\alpha(N+1)\rfloor+3$; then $|\alpha-(M-3)/(N+1)|\le1/(N+1)$, $M/(N+1)\le2$ and $c_0'MD/(N+1)\le1$ once $c_0\ge2c_0'$ and $N$ is large. By (5.83) (Theorem~\ref{thm:sg-tal:vstat-overlap-variance}) both $\nu((R_{1,2}-q)^2)$ and $\nu((R_{1,2}-q')^2)$ are at most $K_c/(N+1)$ for the same Gibbs measure,
+Suppose $q\ne q'$. For large $N$ choose $M=\lfloor\alpha(N+1)\rfloor+3$; then $|\alpha-(M-3)/(N+1)|\le1/(N+1)$, $c_0'MD/(N+1)\le1$ once $c_0\ge2c_0'$ and $N$ is large. By (5.83) (Theorem~\ref{thm:sg-tal:vstat-overlap-variance}) both $\nu((R_{1,2}-q)^2)$ and $\nu((R_{1,2}-q')^2)$ are at most $K_c/(N+1)$ for the same Gibbs measure,
 so $(q-q')^2\le4K_c/(N+1)$ by Lemma~\ref{lem:sg-tal:vstat-overlap-endpoints} (iv); this contradicts $q\ne q'$ for $N>4K_c/(q-q')^2$. Thus $q=q'$. Now $|\gamma|\le\alpha D\le1$ (Lemma~\ref{lem:sg-tal:vstat-field-contraction}) for both fixed points of the same operator ($4e^4\alpha D\le1$),
 so they coincide by uniqueness of the fixed point (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}), and $r=\alpha r^*(\gamma)=r'$.
 \end{proof}
@@ -1499,7 +1579,177 @@ $x\le C_0/m+K_c/\sqrt m\sqrt x+a\,x$ (Lemma~\ref{lem:sg-tal:vstat-overlap-inequa
 \emph{Deviations.} (5.77) is stated for $\alpha^3C_{a,b}$ instead of $\alpha A_{a,b}$, since (5.22) is available in the formalization only for the whole pair combination;
 (5.80) carries the extra $L\rho\,\nu(f^2)^{1/2}$ with $\rho\ge|v-\alpha r^*|$ (the book has $v=r=\alpha r^*$ exactly), needed because in (5.83) the real parameter $\alpha$ is only within $3/(N+1)$ of $|K|/(N+1)$ (the window contains the book's density $\alpha=M/(N+1)$, since $|K|=M-3$).
 \emph{Hypotheses not in the book.} $c_0$ depending on the potential's bound only through $c_0MD/(N+1)\le1$ on all $M$ constraints, and i.i.d.\ Gaussian old rows; the number of replicas enters only through $L^n$.
-\emph{Hypotheses that are in the book.} The symmetry of $u$ is the book's (5.2). The condition $M/(N+1)\le2$ is not an extra restriction: Theorem~5.5.4 assumes $\alpha\le1$, and $M/(N+1)\le M/N=\alpha$; for the general Proposition~5.5.2 the book's $D\ge1$ (5.5) with $L\alpha D\le1$ gives $\alpha\le1/L\le2$. The Lean statements do not assume $D\ge1$ (they track $D$), so they state $M/(N+1)\le2$ explicitly. Hypotheses of Lean's (5.83) against the book: $M\ge3$ (three constraints are removed in the cavity argument; the book takes $M\sim\alpha N$ large), the window $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (contains the book's $\alpha=M/N$ up to the shift $N\to N+1$ of the number of spins), measurability of $\gamma$ (the book's $\gamma$ is continuous, being a fixed point in the space of bounded continuous functions).
+\emph{Hypotheses that are in the book.} The symmetry of $u$ is the book's (5.2). The condition $M/(N+1)\le2$ used to be a Lean hypothesis; it is now derived from the book's $D\ge1$ (5.5) with $c_0MD/(N+1)\le1$ (the book argues the same way: $D\ge1$ with $L\alpha D\le1$ gives $\alpha\le1/L\le2$), and the Lean statements assume $1\le D$ instead (Remark~\ref{rem:sg-tal:vstat-d-normalization}). Hypotheses of Lean's (5.83) against the book: $M\ge3$ (three constraints are removed in the cavity argument; the book takes $M\sim\alpha N$ large), the window $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (contains the book's $\alpha=M/N$ up to the shift $N\to N+1$ of the number of spins), measurability of $\gamma$ (the book's $\gamma$ is continuous, being a fixed point in the space of bounded continuous functions).
+\end{remark}
+
+\section{Propositions 5.5.1 and 5.5.2 for the extended cavity: background angle and spin law}\label{sec:sg-tal:vstat-cavity-bg}
+
+The nodes of this section restate Propositions~5.5.1 and~5.5.2 for the extended cavity of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path}
+(removed constraints $J$ at the angle $\psi$, background angle $\varphi$ on all other constraints, finite nonzero spin law $\rho$, the Gaussian layer $\hat\xi$ in the state).
+The earlier nodes of Section~5.5 (the cavity at $\varphi=0$, $\rho=\mathrm{count}$) are the special cases; every constant below is independent of $\varphi$ and $\rho$.
+This is what Corollary~5.5.3 for the interpolating system of (5.86)--(5.87) needs: at $\cos\varphi=\sqrt s$ the extended system with the removed set $J$ at $\psi=\varphi$ is the interpolating system, and its spin marginal
+is the smart path of the effective energy (Lemma~\ref{lem:sg-tal:vstat-interp-cavity-marginal}). In the statements $\mathrm{bgEff}[M,V,q,\varphi,z]$ is that effective energy, $\nu_{t,\psi}$ is the quenched average over $(\omega,z)\sim\mathrm{smartPathDisorder}\otimes\gamma^{\otimes M}$ of the extended Gibbs average at angle $\psi$ on $J$, and $\nu$ is the quenched smart-path average at time $t$ of the effective energy, with the spin law $\rho$.
+
+\begin{lemma}[The endpoint $s=0$ and the speed of the interpolation with a background angle, (5.73)--(5.75)]\label{lem:sg-tal:vstat-interp-zero-bg}
+\lean{SpinGlasses.cavityFieldEnergyBg_interpFieldEnergy_zero_glue,
+      SpinGlasses.integral_integral_pi_tilted_interp_zero_spinBg,
+      SpinGlasses.integral_integral_pi_tilted_interp_zero_pairTripleBg,
+      SpinGlasses.aemp_cavityFieldVecBg_glue,
+      SpinGlasses.exists_sq_aempBg_observable,
+      SpinGlasses.isProbabilityMeasure_tilted_cavityFieldEnergyBg_add_tilt,
+      SpinGlasses.integrable_and_integral_integral_tilted_interp_zero_leBg,
+      SpinGlasses.integral_integral_pi_tilted_interp_zero_speed_sq_leBg}
+\leanok
+\uses{lem:sg-tal:vstat-interp-zero,lem:sg-tal:vstat-speed,lem:sg-tal:vstat-interp-energy,lem:sg-tal:vstat-interp-cavity-path,
+      lem:sg-tal:vstat-interp-cavity-marginal,lem:sg-tal:vstat-field-endpoint,lem:sg-tal:vstat-formathlib-gluing}
+\talsource{Proof of Proposition~5.5.1, (5.71)--(5.75)}
+Let $E_s$ be the interpolating energy of Lemma~\ref{lem:sg-tal:vstat-interp-energy}: $E_s=(1-s)\bigl(V_{J^c}+\sum_{j\in J}\gamma(Y_j)\bigr)+sV$ with $V=V_{\{1,\dots,M\}}$ the V-statistics energy, $c=1/(N+1)$, $u$ symmetric, and consider
+the extended cavity of $E_s$ at the angle $\psi=\pi/2$ on $J$ and the background angle $\varphi$ elsewhere, with a finite nonzero spin law $\rho$. Glue two independent copies of $(z,\hat\xi)$, the first off $J$ and the second on $J$.
+(a) Under the gluing the energy at $s=0$ is the energy of the deleted system $V_{J^c}$ in the fields of the first copy (background angle $\varphi$, no removed constraint) plus $\sum_{j\in J}\gamma(\theta''_j)$, $\theta''_j=\sqrt q\,z''_j+\sqrt{1-q}\,\hat\xi''_j$.
+(b) (5.73): if $u$ is measurable with $|u|\le D$, $\gamma$ is measurable with $|\gamma|\le B$, $\rho$ is finite and the disorder law $P$ is s-finite, then for every spin observable $f$ of $n$ replicas the average of $f$ at $s=0$ equals the quenched smart-path average
+of $f$ in the Gibbs law of $z\mapsto\mathrm{bgEff}[M,V_{J^c},q,\varphi,z]$ with spin law $\rho$. (c) (5.74): if moreover $u$ satisfies \texttt{PairPotential} (constant $D$), $\gamma$ is a measurable fixed point of (5.46) at density $\alpha$ (for any $c$), $k_0,k_1,k_2\in J$ are distinct and $r_1\ne r_2$,
+then the average at $s=0$ of $\alpha^2B_0f$, $B_0=w(\theta^{r_1}_{k_0},\theta^{r_1}_{k_1})w(\theta^{r_2}_{k_0},\theta^{r_2}_{k_2})$ (5.36), equals $r^*$ times the average in (b), with $r^*$ of (5.67).
+(d) (5.75): let $u$ satisfy \texttt{PairPotential} and be symmetric, $K=J^c$, $c\ge0$, $\alpha=c|K|$, $\gamma$ measurable with $|\gamma|\le\alpha D$, $\rho$ finite nonzero, $P$ a probability measure, and suppose $\mathbb E\langle A(y)^2\rangle\le S_b$ for all $y$ in the extended deleted system on $K$ (background angle $\varphi$, no removed constraint).
+Then the second moment of the energy speed $G=\sum_{\ell}(E_1-E_0)(Y^\ell)$ over $n$ replicas at $s=0$ satisfies $\nu^{(0)}_{t,\pi/2}(G^2)\le2(n|J|)^2e^{2\alpha D}S_b+2\bigl(n\tfrac c2|J|^2D\bigr)^2$.
+\end{lemma}
+\begin{proof}
+\leanok
+(a) Off $J$ the glued field vector is the background-angle field of the first copy, and on $J$ it is the fresh $\theta''_j$ of the second (Lemma~\ref{lem:sg-tal:vstat-field-endpoint}); the energy $E_0$ is then the sum asserted. (b) and (c) The Gibbs law of the glued system is the Gibbs law of an additively split energy
+(Lemma~\ref{lem:sg-tal:vstat-formathlib-gluing}); the factor in the second copy is a probability tilt and integrates out (b), or is computed by the two-cavity identity \texttt{integral\_integral\_pi\_tilted\_pi\_two\_cavity} of Lemma~\ref{lem:sg-tal:vstat-interp-zero} with $\alpha g=\gamma'$ of (5.68) (c); the first copy gives the marginalization onto $\mathrm{bgEff}$
+(Lemma~\ref{lem:sg-tal:vstat-interp-cavity-marginal}). (d) The model-free part is Lemma~\ref{lem:sg-tal:vstat-speed} (the algebra $(a+b)^2\le2a^2+2b^2$, $(\sum a_i)^2\le m\sum a_i^2$ and the density bound $e^{2\alpha D}$ of the tilt of $\theta''_j$) applied after the gluing,
+with the empirical field $A(\theta''_j)$ of the removed constraint expressed through the glued fields (\texttt{aemp\_cavityFieldVecBg\_glue}); the hypothesis on $S_b$ is the conclusion of Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg}, which is applied in Theorem~\ref{thm:sg-tal:vstat-prop-551-bg}.
+\end{proof}
+
+\begin{theorem}[Proposition~5.5.1 for the extended cavity, (5.76) with (5.69), (5.70)]\label{thm:sg-tal:vstat-prop-551-bg}
+\lean{SpinGlasses.two_mul_natCast_mul_le_pow_four,
+      SpinGlasses.abs_le_of_segment_speed_bound,
+      SpinGlasses.exists_abs_integral_cavityBg_interp_sub_le}
+\leanok
+\uses{lem:sg-tal:vstat-interp-zero-bg,lem:sg-tal:vstat-segment,thm:sg-tal:vstat-functional-equation-bg,
+      lem:sg-tal:vstat-interp-cavity-path,thm:sg-tal:vstat-prop-551}
+\talsource{Proposition~5.5.1, (5.69)--(5.70) and (5.76)}
+There are universal constants $c_0\ge1$ and $L\ge0$ such that for every symmetric two-body potential $u$ (\texttt{PairPotential}, constant $D$) and every $n$ there is $K_c\ge0$ with the following property. Let $\iota$ be a finite set of $n$ replicas, $J\subset\{1,\dots,M\}$ with $|J|\le3$, $K=J^c$, $P_{\mathrm{old}}$ a probability law of the old rows,
+exchangeable under every permutation of the constraints mapping $K$ to $K$, with standard Gaussian coordinates at the rows $k\in K$ and integrable entries; $v\ge0$, $\alpha=|K|/(N+1)$ with $c_0\frac M{N+1}D\le1$; $\rho$ finite nonzero, $t,q\in[0,1]$, $\varphi\in\mathbb R$, $\gamma$ a measurable fixed point of (5.46) at $\alpha$.
+Let $\Phi(\sigma,Y)$ be a measurable observable of the spins of the $n$ replicas and of their interpolated fields $Y^\ell_k$, with $|\Phi(\sigma,Y)|\le|f(\sigma)|$ for a spin observable $f$, and let $\nu^{(s)}_{t,\pi/2}$ be the extended cavity average (angle $\pi/2$ on $J$, background angle $\varphi$) for the interpolating energy $E_s$ of Lemma~\ref{lem:sg-tal:vstat-interp-energy}. Then
+\[
+\bigl|\nu^{(1)}_{t,\pi/2}(\Phi)-\nu^{(0)}_{t,\pi/2}(\Phi)\bigr|\le L^n\alpha D\sqrt{\nu(f^2)}\sqrt{\nu((R_{1,2}-q)^2)}+\frac{K_c}{\sqrt{N+1}}\sqrt{\nu(f^2)},
+\]
+where $\nu$ is the smart-path average at time $t$ of the effective energy $\mathrm{bgEff}[M,V_K,q,\varphi,\cdot]$ of the deleted system with the spin law $\rho$. Here $E_1$ is the full energy and $E_0$ the decoupled one, so that the left side is the difference between $s=1$ and $s=0$ in (5.69), (5.70).
+\end{theorem}
+\begin{proof}
+\leanok
+The segment bound (Lemma~\ref{lem:sg-tal:vstat-segment}) applied to $E_s=(1-s)E_0+sE_1$ with $|E_1-E_0|\le\delta\le6$ gives $|\nu^{(1)}(\Phi)-\nu^{(0)}(\Phi)|\le2e^{2n\delta}\nu^{(0)}(\Phi^2)^{1/2}\nu^{(0)}(G^2)^{1/2}$; Lemma~\ref{lem:sg-tal:vstat-interp-zero-bg}(b) identifies the average of $\Phi^2\le f^2$ with $\nu(f^2)$, and (d) bounds
+$\nu^{(0)}(G^2)$ with $S_b=L_1(\alpha D)^2Q+K_1/(N+1)$, $Q=\nu((R_{1,2}-q)^2)$, the right side of Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg}, valid for every $y$. The arithmetic ($\sqrt{x+y}\le\sqrt x+\sqrt y$; the factor $2ne^{12n}$ absorbed into $L^n$ by \texttt{two\_mul\_natCast\_mul\_le\_pow\_four}) is \texttt{abs\_le\_of\_segment\_speed\_bound}.
+\end{proof}
+
+\begin{lemma}[(5.35) and (5.37) integrated over the angle, with a background angle]\label{lem:sg-tal:vstat-cavity-integrated-bg}
+\lean{SpinGlasses.cavityFieldVecBg_add_two_pi,
+      SpinGlasses.cavityFieldEnergyBg_add_two_pi,
+      SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergyBg_self_marginal_spin,
+      SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergyBg_abs_le_sqrt,
+      SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergyBg_pairFieldEnergy_le_exp_mul,
+      SpinGlasses.mul_natCast_mul_two_mul_add_one_mul_exp_le_pow,
+      SpinGlasses.abs_sub_le_pi_mul_of_cavityBg_bounds,
+      SpinGlasses.abs_sub_cavityBg_replicaFieldObservable_le,
+      SpinGlasses.exists_abs_sub_cavityBg_spin_le,
+      SpinGlasses.exists_abs_sub_cavityBg_pairTripleWeight_le}
+\leanok
+\uses{lem:sg-tal:vstat-cavity-derivative-field-bound,lem:sg-tal:vstat-interp-cavity-path,lem:sg-tal:vstat-interp-cavity-marginal,
+      lem:sg-tal:vstat-cavity-triple-integrated,lem:sg-tal:vstat-cavity-spin-integrated,lem:sg-tal:vstat-formathlib-angle}
+\talsource{Lemma~5.3.2, (5.35) and (5.37), used in Proposition~5.5.2}
+Let $u$ satisfy \texttt{PairPotential} (for (b): the bounds of \texttt{PairPotentialTwo}, constant $D$ for $u$ and its derivatives of order $\le2$), $J$ a set of at most three removed constraints, $P_{\mathrm{old}}$ a probability law of the old rows with standard Gaussian coordinates and integrable entries at the rows $k\in J$,
+$v\ge0$, $\rho$ a finite nonzero spin law, $t,q\in[0,1]$, $\varphi\in\mathbb R$, $\frac M{N+1}D\le1$, $V=\mathrm{pairFieldEnergy}\bigl(\tfrac1{N+1},u\bigr)$ the energy of all $M$ constraints, and $\nu$ the smart-path average of $\mathrm{bgEff}[M,V,q,\varphi,\cdot]$. For a function $g$ of the spins of $n$ replicas
+(a) (5.35)
+\[
+\bigl|\nu_{t,\pi/2}(g)-\nu_{t,\varphi}(g)\bigr|\le L^n\sqrt{\nu(g^2)}\sqrt{\nu((R_{1,2}-q)^2)}+\frac{K_c}{N+1}\sqrt{\nu(g^2)};
+\]
+(b) (5.37) for the weight $B_\psi=w(Y^a_{k_0},Y^a_{k_1})w(Y^b_{k_0},Y^b_{k_2})$ of (5.36) in the fields $Y$ of the cavity and $\lambda\ge0$,
+\[
+\bigl|\nu_{t,\pi/2}(\lambda B_{\pi/2}g)-\nu_{t,\varphi}(\lambda B_\varphi g)\bigr|\le\lambda\Bigl(L^nD^2\sqrt{\nu(g^2)}\sqrt{\nu((R_{1,2}-q)^2)}+\frac{K_c}{N+1}\sqrt{\nu(g^2)}\Bigr).
+\]
+At $\psi=\varphi$ the removed set is irrelevant, so $\nu_{t,\varphi}$ is the interpolating system itself and $B_\varphi$ is the weight $B_1$ of (5.36). The constant $L$ is universal and $K_c$ depends only on $n$ and $D$ (not on $\varphi$, $\rho$, $t$, $q$).
+\end{lemma}
+\begin{proof}
+\leanok
+The fields and the energy are $2\pi$-periodic in the angle (\texttt{cavityFieldVecBg\_add\_two\_pi}, \texttt{cavityFieldEnergyBg\_add\_two\_pi}), so the increment from the arbitrary angle $\varphi$ to $\pi/2$ is the increment of a periodic function.
+The derivative in the angle $\psi$ of a field observable $\Phi$ is bounded by (5.37) for observables of the fields (Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field-bound}, with $p_1=p_2=2$) by $2n(2n+1)\cdot12A|\sin\psi\cos\psi|\bigl(\nu_\psi(g^2)^{1/2}\nu_\psi((R_{1,2}-q)^2)^{1/2}+\tfrac1{N+1}\nu_\psi(|g|)\bigr)$
+(\texttt{abs\_sub\_cavityBg\_replicaFieldObservable\_le}). The moments $\nu_\psi(\cdot)$ are compared with those of $\nu$ by Lemma~5.3.3 for the extended cavity, with the factors $e^{12n}$ and $e^{24}$ (\texttt{integral\_integral\_pi\_tilted\_cavityFieldEnergyBg\_pairFieldEnergy\_le\_exp\_mul} and the marginalization
+\texttt{integral\_integral\_pi\_tilted\_cavityFieldEnergyBg\_self\_marginal\_spin}), and $\nu_\psi(|g|)\le\nu_\psi(g^2)^{1/2}$ (\texttt{integral\_integral\_pi\_tilted\_cavityFieldEnergyBg\_abs\_le\_sqrt}). The angle integration (the mean value theorem for a $2\pi$-periodic function with derivative bounded by $B|\sin\psi\cos\psi|$,
+Lemma~\ref{lem:sg-tal:vstat-formathlib-angle}) costs a factor $\pi$ for every starting angle (\texttt{abs\_sub\_le\_pi\_mul\_of\_cavityBg\_bounds}). For (a) the observable is $g$ itself, with $A=1$; for (b) it is $B_\psi\,\lambda g$ with $A=16D^2$. The factors $n(2n+1)$ and $e^{6n}$ are absorbed into $L^n$ by
+\texttt{mul\_natCast\_mul\_two\_mul\_add\_one\_mul\_exp\_le\_pow}.
+\end{proof}
+
+\begin{theorem}[Proposition~5.5.2 for the extended cavity, (5.77)]\label{thm:sg-tal:vstat-prop-552-bg}
+\lean{SpinGlasses.integral_integral_pi_tilted_bgEff_deleted_le_exp_mul,
+      SpinGlasses.sqrt_integral_bgEff_deleted_le,
+      SpinGlasses.exists_abs_sub_pairTripleKernelBg_le}
+\leanok
+\uses{thm:sg-tal:vstat-prop-551-bg,lem:sg-tal:vstat-cavity-integrated-bg,lem:sg-tal:vstat-interp-zero-bg,thm:sg-tal:vstat-prop-552}
+\talsource{Proposition~5.5.2, (5.77)}
+There are constants $c_0>0$, $L\ge0$ such that for every symmetric two-body potential with the bounds of \texttt{PairPotentialTwo} (constant $D$) and every $n$ there is $K_c\ge0$ with the following property.
+Let $\iota$ be a set of $n$ replicas, $a\ne b$ in $\iota$, $k_0,k_1,k_2$ distinct, $J=\{k_0,k_1,k_2\}$, $K=J^c$, $\alpha=|K|/(N+1)$ with $c_0\frac M{N+1}D\le1$ and $D\ge1$ (5.5); the old rows are i.i.d.\ standard Gaussian, $v\ge0$, $\rho$ is a finite nonzero spin law,
+$t,q\in[0,1]$, $\varphi\in\mathbb R$, $\gamma$ is a measurable fixed point of (5.46) at $\alpha$. Let $\nu_{t,\varphi}$ be the average of the extended cavity of the full energy $\mathrm{pairFieldEnergy}(\tfrac1{N+1},u)$ at $\psi=\varphi$ (the interpolating system itself), $Y$ the fields of the cavity, and $\nu$ the smart-path average of $\mathrm{bgEff}[M,\mathrm{pairFieldEnergy},q,\varphi,\cdot]$. Then for every function $F$ of the spins of the $n$ replicas
+\[
+\Bigl|\alpha^3\,\nu_{t,\varphi}\bigl(F\varepsilon_a\varepsilon_b\,w(Y^a_{k_0},Y^a_{k_1})w(Y^b_{k_0},Y^b_{k_2})\bigr)-\alpha r^*\,\nu(\varepsilon_a\varepsilon_bF)\Bigr|\le L^n\alpha^2D\sqrt{\nu(F^2)}\sqrt{\nu((R_{1,2}-q)^2)}+\frac{K_c}{\sqrt{N+1}}\sqrt{\nu(F^2)},
+\]
+with $r^*$ of (5.67); $L$ and $c_0$ do not depend on $\varphi$, $\rho$, $q$, $t$, and $K_c$ only on $n$ and $D$. The smart-path statement (Theorem~\ref{thm:sg-tal:vstat-prop-552}) is the case $\varphi=0$, $\rho=\mathrm{count}$.
+\end{theorem}
+\begin{proof}
+\leanok
+Put $g=\varepsilon_a\varepsilon_bF$ and let $X_0=\nu_{t,\pi/2}(\alpha^2B_{\pi/2}g)$, $Y_0=\nu_{t,\pi/2}(g)$ be the cavity averages at the angle $\pi/2$, $Y_d$ the average of $g$ in the deleted system $K$ (the smart-path average of $\mathrm{bgEff}[M,V_K,\dots]$), and $C'$ the first term inside the absolute value. Then
+$\alpha^3C'-\alpha r^*\nu(g)=\alpha[(C'-X_0)+(X_0-r^*Y_d)+r^*(Y_d-Y_0)+r^*(Y_0-\nu(g))]$. The four brackets are bounded by (5.37) integrated (Lemma~\ref{lem:sg-tal:vstat-cavity-integrated-bg}(b), $\lambda=\alpha^2$), by (5.70) (Theorem~\ref{thm:sg-tal:vstat-prop-551-bg} with the endpoint identity (c) of Lemma~\ref{lem:sg-tal:vstat-interp-zero-bg}), by (5.69) (the same theorem with (b))
+and by (5.35) integrated (Lemma~\ref{lem:sg-tal:vstat-cavity-integrated-bg}(a); the missing factor $(aD)^2$ of the smart-path statement is harmless, since this term carries the factor $r^*\le(\alpha D)^2$ of (5.67)). The moments in the deleted system are replaced by $\nu$ at the price $e^{6n}$ in the square roots
+(\texttt{integral\_integral\_pi\_tilted\_bgEff\_deleted\_le\_exp\_mul}, \texttt{sqrt\_integral\_bgEff\_deleted\_le}: Lemma~5.3.3 for the effective energies). Finally $\alpha\le2$, derived from $D\ge1$ and $c_0\frac M{N+1}D\le1$ (the smart-path node previously assumed $\frac M{N+1}\le2$ instead), $\alpha D\le1$ and $0\le r^*\le(\alpha D)^2$ allow all the error terms to be combined
+by the real arithmetic of Theorem~\ref{thm:sg-tal:vstat-prop-552}.
+\end{proof}
+
+\begin{lemma}[Model-free lemmas for the gluing of two copies of a Gaussian layer]\label{lem:sg-tal:vstat-formathlib-gluing}
+\lean{MeasureTheory.measurePreserving_prod_pi_piecewise,
+      MeasureTheory.integral_integral_pi_tilted_comp_glue_of_energy,
+      MeasureTheory.integral_integral_pi_tilted_comp_glue}
+\leanok
+\talsource{Model-free; used for (5.59)--(5.62) and (5.73)--(5.75) in the extended cavity}
+(a) Let $\nu$ be a probability measure on a measurable space $\Xi$, $\iota$ a finite index set and $J\subset\iota$. If $(x,y)\sim\nu^{\otimes\iota}\otimes\nu^{\otimes\iota}$, the vector with coordinates $y_i$ for $i\in J$ and $x_i$ for $i\notin J$ has law $\nu^{\otimes\iota}$.
+(b) Let $(\omega,z)\sim P_0\otimes\nu^{\otimes\iota}$ be the quenched variable ($P_0$ s-finite), $\mu_\alpha$ a $\sigma$-finite base law of the state $a$, so that the state is $(a,\xi)\sim\mu_\alpha\otimes\nu^{\otimes\iota}$, $R$ a finite set of replicas, and $E$ an energy, jointly measurable in the quenched variable and the state,
+with $E(\omega,\mathrm{glue}(z,z''))(a,\mathrm{glue}(\xi,\xi''))=E_d((\omega,z),z'')((a,\xi),\xi'')$ for all arguments, where $\mathrm{glue}(x,y)_i=y_i$ for $i\in J$ and $x_i$ otherwise and $E_d$ is any energy on the doubled space. Then for every jointly measurable observable $H$ of the quenched variable and the $R$ replicas,
+the quenched $R$-replica average of $H$ in the Gibbs law of $E$ equals the quenched $R$-replica average, on the doubled space (quenched variable $((\omega,z),z'')$, doubled state $((a,\xi),\xi'')$), of $H$ evaluated at the glued variables, in the Gibbs law of $E_d$.
+(c) If $E_d((\omega,z),z'')((a,\xi),\xi'')=E_1(\omega,z)(a,\xi)+E_2(z'')(\xi'')$ is additively split, this is (b) with that $E_d$; each replica factor of the doubled Gibbs law is then a product of the Gibbs law of $E_1$ and that of $E_2$, and the factorization lemmas apply.
+\end{lemma}
+\begin{proof}
+\leanok
+(a) The map $(x,y)\mapsto(i\mapsto(x_i,y_i))$ is a measure preserving equivalence $\nu^{\otimes\iota}\otimes\nu^{\otimes\iota}\to(\nu\otimes\nu)^{\otimes\iota}$, and the coordinate selection $(x_i,y_i)\mapsto y_i$ or $x_i$ is measure preserving $\nu\otimes\nu\to\nu$ coordinatewise. (b) The gluing is measure preserving on the quenched variable and on the state by (a); the Gibbs law of an energy pushed forward by a measure preserving map is the Gibbs law of the composed energy,
+so the two sides agree after integration over the quenched variable. (c) is (b) for the split energy; the tilt of a product measure by a sum of functions of the two factors is the product of the tilts.
+\end{proof}
+
+\begin{lemma}[Increment to $\pi/2$ of a periodic function with $|\Phi'|\le B|\sin s\cos s|$]\label{lem:sg-tal:vstat-formathlib-angle}
+\lean{Real.abs_sub_le_pi_mul_of_abs_deriv_le_mul_abs_sin_mul_cos}
+\leanok
+\talsource{Model-free; the calculus step behind every interpolation along $\cos s\,X+\sin s\,Y$ from an arbitrary starting angle}
+Let $\Phi:\mathbb R\to\mathbb R$ be differentiable with derivative $\Phi'$, $2\pi$-periodic, and suppose $|\Phi'(s)|\le B|\sin s\cos s|$ for all $s$, where $B\ge0$. Then for every real $a$, $|\Phi(\pi/2)-\Phi(a)|\le\pi B$.
+\end{lemma}
+\begin{proof}
+\leanok
+Shift $a$ by a multiple of $2\pi$ into $(\pi/2-2\pi,\pi/2]$; by periodicity the value $\Phi(a)$ is unchanged. On the interval from the shifted point to $\pi/2$, of length at most $2\pi$, $|\Phi'|\le B/2$ since $|\sin s\cos s|\le1/2$, so the mean value inequality gives $|\Phi(\pi/2)-\Phi(a)|\le(B/2)\cdot2\pi=\pi B$.
+\end{proof}
+
+\begin{remark}[Comparison with the book: Propositions~5.5.1 and~5.5.2 for the extended cavity]\label{rem:sg-tal:vstat-prop-551-bg}
+\emph{What the book states.} Proposition~5.5.1: for $L\alpha D\le1$, (5.69) $|\nu_{t,0}(f)-\langle f\rangle_{t,\sim}|\le L^n\alpha D(\mathbb E\langle f^2\rangle_{t,\sim})^{1/2}(\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim})^{1/2}+\frac KN(\mathbb E\langle f^2\rangle_{t,\sim})^{1/2}$ and (5.70) for $\alpha^2\nu_{t,0}(B_0f)-r^*\langle f\rangle_{t,\sim}$; Proposition~5.5.2: $|A_{1,2}-\alpha r^*\nu_t(\varepsilon_1\varepsilon_2f)|\le L\alpha^2D\,\nu_t(f^2)^{1/2}\nu_t((R_{1,2}-q)^2)^{1/2}+\frac KN\nu_t(f^2)^{1/2}$ (5.77), for the cavity of the original system.
+The book proves (5.70) through (5.71)--(5.76) with the deleted system and Theorem~5.4.3 as the input, and never states these results for the interpolating system of (5.86)--(5.87), to which the proof of Theorem~5.5.8 applies them (``extends (5.83) to the interpolating system'').
+\emph{(1) Hypotheses of the Lean statements against the book.} In the book: the symmetry of $u$, the smallness $c_0\frac M{N+1}D\le1$ for all $M$ constraints (the book's $L\alpha D\le1$ with $\alpha=M/N$), $\gamma$ a fixed point of (5.46), standard Gaussian old rows, $q,t\in[0,1]$, $D\ge1$ (5.5) for (5.77) only; $|J|\le3$ is the cavity of Section~5.3.
+Not in the book, each with its reason: measurability of $\gamma$ (it is composed with the fields); $\rho$ finite and nonzero (the Gibbs law exists); integrability of the old entries (the integrations by parts); the explicit $c_0\ge1$ in (5.76) (it makes $\frac M{N+1}D\le1$, which gives $\delta\le6$ and the factor $e^{12n}$). Less than in the old Lean statements: in (5.35), (5.37) the Gaussian coordinates and the integrability are required only at the removed rows $k\in J$, not at all rows. Less regularity than in the book: only the bounds of \texttt{PairPotential} (resp.\ \texttt{PairPotentialTwo}), not all derivatives up to order $6$.
+\emph{(2) Needed?} Each is used: Gaussian rows at $J$ for the integrations by parts of (5.35), (5.37), and at $K$ for Theorem~5.4.3 in (5.76); $D\ge1$ is used once, to derive $\alpha\le2$ in the final combination of (5.77); it replaces the old hypothesis $\frac M{N+1}\le2$ (Remark~\ref{rem:sg-tal:vstat-d-normalization}).
+\emph{(3) Stronger or weaker.} Stronger: all statements hold for any real background angle $\varphi$ and any finite nonzero spin law $\rho$, with $L$, $c_0$ independent of both; (5.76) holds for a general observable $\Phi(\sigma,Y)$ of the spins and of the interpolated fields dominated by $|f(\sigma)|$, and (5.35), (5.37) for field observables. The old statements are the case $\varphi=0$, $\rho=\mathrm{count}$ and are corollaries.
+Weaker in one respect: (5.35) is stated with the constant $L^n$ and not with the factor $(\alpha D)^2$ of the book (the background-angle proof bounds the field observable with $A=1$); this is harmless in (5.77) because the term carries the factor $r^*\le(\alpha D)^2$ of (5.67).
+\emph{(4) Differences.} The error term is $K_c/\sqrt{N+1}$, not the book's $K/N$ (Remark~\ref{rem:sg-tal:vstat-prop-551}, plan section~10). (5.69), (5.70) are not separate Lean statements for $\varphi\ne0$: the single statement (5.76) with the endpoint identities (5.73), (5.74) of Lemma~\ref{lem:sg-tal:vstat-interp-zero-bg}
+gives both (the smart-path (5.69), (5.70) with $\iota$ of any cardinality $n$ are \texttt{exists\_abs\_sub\_integral\_cavity\_le\_of\_card}, \texttt{exists\_abs\_sub\_integral\_cavity\_pairTriple\_le\_of\_card}); (5.77) is stated for $\alpha^3C_{a,b}$ instead of $\alpha A_{a,b}$, as in Remark~\ref{rem:sg-tal:vstat-prop-552}. The moments on the right are those of the spin marginal of the extended system (the smart-path Gibbs law of the effective energy), which for $\varphi=0$ are the smart-path moments. Normalization $N+1$.
+\end{remark}
+
+\begin{remark}[The normalization $D\ge1$ replaces the hypothesis $M/(N+1)\le2$]\label{rem:sg-tal:vstat-d-normalization}
+\talsource{(5.5), standing hypothesis $D\ge1$ of Chapter~5}
+The Lean statements of Proposition~5.5.2 (\texttt{exists\_abs\_sub\_pairTripleKernel\_le}, now the case $\varphi=0$, $\rho=\mathrm{count}$ of \texttt{exists\_abs\_sub\_pairTripleKernelBg\_le}), of the pair term (\texttt{exists\_abs\_pairTerm\_le}), of Corollary~5.5.3 (\texttt{exists\_abs\_deriv\_integral\_le}), of the overlap inequality
+(\texttt{exists\_overlap\_inequality\_of\_inputs}, \texttt{exists\_overlap\_inequality}), of (5.83) (\texttt{exists\_overlap\_variance\_le\_smartPath}, \texttt{exists\_overlap\_variance\_le}) and of the uniqueness in Theorem~5.5.4 (\texttt{unique\_solution}) used to assume $M/(N+1)\le2$, which is not a hypothesis of the book.
+They now assume $1\le D$, the book's standing normalization (5.5), and derive $M/(N+1)\le2$ inside: $\frac M{N+1}\le\frac M{N+1}D\le1/c_0$ with the explicit universal $c_0\ge1$ of each statement. In \texttt{unique\_solution} the hypothesis $1\le D$ is added next to $0\le\alpha\le1$ and $c_0\alpha D\le1$.
+The other Lean statements of Section~5.5 that already assumed $D\ge1$ are unchanged ((5.91), (5.100)--(5.102) and the formula for $W$). The Lean-only restriction $M\ge3$ of (5.83) and of the uniqueness (Theorem~\ref{thm:sg-tal:vstat-overlap-variance}, Remark~\ref{rem:sg-tal:vstat-prop-552}) is not affected by this change.
 \end{remark}
 
 \section{Auxiliary pressure and the interpolation endpoints}
@@ -1802,6 +2052,7 @@ Differentiate $\mathbb E\log\mathbb E_\xi e^{V(\sqrt q z+\sqrt{1-q}\xi)}$ under 
 \begin{theorem}[(5.102): the pair-product estimate]\label{thm:sg-tal:vstat-pair-product}
 \lean{SpinGlasses.exists_abs_pairProduct_sub_rAQ_le,
       SpinGlasses.abs_integral_decoupledPairProduct_sub_le,
+      SpinGlasses.abs_integral_decoupledPairProduct_sub_le_of_lt_three, Finset.abs_sum_sum_erase_sum_erase_le,
       SpinGlasses.abs_integral_pairTriple_sub_le_of_ne,
       SpinGlasses.abs_integral_pairTriple_sub_le,
       SpinGlasses.abs_integral_pairTriple_le,
@@ -1871,7 +2122,8 @@ For fixed $N$ and $M\ge1$, (5.101) and the pair-product estimate give $|p^*_{N,M
 \end{remark}
 
 \begin{theorem}[Derivative of the interpolating pressure along $s$, general field energy]\label{thm:sg-tal:vstat-interp-derivative}
-\lean{SpinGlasses.hasDerivAt_interpPressure_eq, SpinGlasses.integral_interp_external_field_ibp}
+\lean{SpinGlasses.hasDerivAt_interpPressure_eq, SpinGlasses.integral_interp_external_field_ibp,
+      SpinGlasses.integral_interp_external_field_ibp_coord}
 \leanok
 \talsource{Proof of Theorem~5.5.8, derivative of (5.86)--(5.87) in $s$}
 Let $V:\mathbb R^M\to\mathbb R$ be differentiable with $|V|\le B$ and $|\partial_kV|\le D$. For $0<s<1$ the interpolating pressure $s\mapsto p_s$ is differentiable, with derivative the disorder average of the Gibbs average of
@@ -1887,7 +2139,7 @@ Differentiation under the integral sign with an envelope that is integrable unif
 \lean{SpinGlasses.hasDerivAt_interpPressure, SpinGlasses.hasDerivAt_interpPressure_of_field,
       SpinGlasses.interpPairProduct_eq, SpinGlasses.integrable_integral_interp_pair_of_bound}
 \leanok
-\uses{thm:sg-tal:vstat-interp-derivative}
+\uses{thm:sg-tal:vstat-interp-derivative, thm:sg-tal:vstat-interp-field-ibp}
 \talsource{Proof of Theorem~5.5.8, the displayed formula before (5.105)}
 For the two-body energy $V=\frac c2\sum_{k_1\ne k_2}u(S_{k_1},S_{k_2})$, $q\in[0,1]$, $r\ge0$ and $0<s<1$, the pressure $s\mapsto p_{N,M,s}$ is differentiable with
 \[
@@ -1916,31 +2168,33 @@ For a continuous field energy $V$ with $|V|\le B$, $s\mapsto p_{N,M,s}$ is conti
 Dominated convergence twice: the state integral is bounded by $\exp(B+\sum_i|z'_i|\sqrt r)$ and the logarithm of the partition function by \texttt{abs\_log\_integral\_exp\_interpEnergy\_le}. Continuity of $V$ is used at $s=1$, where there is no smoothing by $\xi$; the book's fundamental theorem of calculus tacitly uses this.
 \end{proof}
 
-\begin{theorem}[Theorem~5.5.8 (5.104), conditional on the overlap bound for the interpolating system]\label{thm:sg-tal:vstat-rs-conditional}
+\begin{theorem}[Theorem~5.5.8 (5.104)]\label{thm:sg-tal:vstat-rs-theorem}
 \lean{SpinGlasses.exists_abs_pFree_sub_rs_le_of_overlap,
       SpinGlasses.abs_pFree_sub_interpPressure_zero_add_le,
       SpinGlasses.abs_integral_interp_overlap_mul_le,
       SpinGlasses.abs_interpPairProduct_le}
 \leanok
 \uses{thm:sg-tal:vstat-interp-derivative-regrouped,lem:sg-tal:vstat-interp-continuity,
-      thm:sg-tal:vstat-W-formula,thm:sg-tal:vstat-pstar-increment}
-\talsource{Theorem~5.5.8, (5.104), reduced to (5.105)}
-Suppose that for a universal $c_1$ and every symmetric \texttt{PairPotentialTwo} with $D\ge1$ there is $K_b$ with $\nu_s((R_{1,2}-q)^2)\le K_b/(N+1)$ for all $s\in(0,1)$ and every solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha=M/(N+1)$ with $c_1\alpha D\le1$ and $M\ge3$ (the extension of (5.83) to the interpolating system). Then there are a universal $c_0\ge2$ and, for each such $u$, a $K$ with
+      thm:sg-tal:vstat-W-formula,thm:sg-tal:vstat-pstar-increment,
+      thm:sg-tal:vstat-interp-overlap-unconditional}
+\talsource{Theorem~5.5.8, (5.104), through (5.105)}
+There are a universal $c_0\ge2$ and, for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$, a constant $K\ge0$ such that for all $N$ and $M\ge3$, with $\alpha=M/(N+1)$ and $c_0\alpha D\le1$, and every measurable solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$),
 \[
- \bigl|p_{N,M}-\mathrm{RS}(\alpha)\bigr|\le\frac K{\sqrt{N+1}},\qquad \mathrm{RS}(\alpha)=W(\alpha,q)-\frac r2(1-q)+\mathbb E\log\mathrm{ch}(z\sqrt r)+\log2,
+ \bigl|p_{N,M}-\mathrm{RS}(\alpha)\bigr|\le\frac K{\sqrt{N+1}},\qquad \mathrm{RS}(\alpha)=W(\alpha,q)-\frac r2(1-q)+\mathbb E\log\mathrm{ch}(z\sqrt r)+\log2 .
 \]
-for the same solutions with $c_0\alpha D\le1$.
+No hypothesis is assumed on the overlap: the bound $\nu_s((R_{1,2}-q)^2)\le K_b/(N+1)$ along the interpolation is Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}.
 \end{theorem}
 \begin{proof}
 \leanok
-Mean value inequality for $s\mapsto p_{N,M,s}+s\,\frac r2(1-q)$, continuous on $[0,1]$ and with derivative $-\frac12\nu_s((R_{1,2}-q)(T-r))$ on $(0,1)$. Since $|T-r|\le2\alpha^3D^2$ ($|T|\le\alpha^3D^2$ and $0\le r\le\alpha^3D^2$ by \texttt{rStar\_le}) the Cauchy--Schwarz inequality gives $|\nu_s((R_{1,2}-q)(T-r))|\le2\alpha^3D^2\,\nu_s((R_{1,2}-q)^2)^{1/2}$ (5.105). Then use $p_{N,M,1}=p_{N,M}$, $p_{N,M,0}=\log2+\mathbb E\log\mathrm{ch}(z\sqrt r)+p^*_{N,M}(q)$ (5.88) and (5.91).
+Mean value inequality for $s\mapsto p_{N,M,s}+s\,\frac r2(1-q)$, continuous on $[0,1]$ and with derivative $-\frac12\nu_s((R_{1,2}-q)(T-r))$ on $(0,1)$. Since $|T-r|\le2\alpha^3D^2$ ($|T|\le\alpha^3D^2$ and $0\le r\le\alpha^3D^2$ by \texttt{rStar\_le}) the Cauchy--Schwarz inequality gives $|\nu_s((R_{1,2}-q)(T-r))|\le2\alpha^3D^2\,\nu_s((R_{1,2}-q)^2)^{1/2}$ (5.105), and the overlap bound of Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional} (universal constant $c_1$, $K_b$ depending on $u$) bounds the last factor by $(K_b/(N+1))^{1/2}$. Then use $p_{N,M,1}=p_{N,M}$, $p_{N,M,0}=\log2+\mathbb E\log\mathrm{ch}(z\sqrt r)+p^*_{N,M}(q)$ (5.88) and (5.91) (constant $c_9$, $K_1$). The constants are $c_0=\max(c_9,c_1,2)$ and $K=K_1+8D^2\sqrt{K_b}$.
 \end{proof}
 \begin{remark}[Comparison with the book: Theorem~5.5.8]
 \emph{Book:} ``if $L\alpha D\le1$ and $\alpha=M/N$, then $|p_{N,M}-\mathrm{RS}(\alpha)|\le K/\sqrt N$'', with $(q,r,\gamma)$ the solution of Theorem~5.5.4; the standing hypotheses are $D\ge1$, (5.2), (5.4); the proof ends ``one then extends (5.83) to the interpolating system to obtain (5.105) through the Cauchy--Schwarz inequality''.
-\emph{(1)} The hypotheses $r\ge0$ and $q\in[0,1]$ are derived from the fixed-point system. The hypothesis $M\ge3$ is not the book's: it is inherited from the cavity machinery behind the extension of (5.83) (the plan, Section~12.1 item~7) and appears only in the hypothesis \texttt{hB}. For $M\le2$ all terms are $O(1/N)$ but this is not formalized.
-\emph{(2)} The overlap bound $\nu_s((R_{1,2}-q)^2)\le K_b/(N+1)$ along the interpolation is a hypothesis, because the book gives it only as ``extends (5.83)''; it is the one missing input (Statement~B of the plan), so the theorem is explicitly conditional, not the source theorem. Everything else in the proof of (5.104) is proved: the derivative formula, the continuity at the endpoints, the endpoint values (5.88), (5.103), (5.91), and the Cauchy--Schwarz step (5.105).
-\emph{(3)} The book prints $\mathbb E\log\mathrm{ch}(z\sqrt q)$; (5.88) gives $\sqrt r$ (plan, Section~12.1 item~3). The book's Cauchy--Schwarz step needs a bounded second factor, which is why only $\nu_s((R_{1,2}-q)^2)^{1/2}$ enters and the rate is $K/\sqrt N$.
-\emph{(4)} Normalization: $N+1$ sites, $\alpha=M/(N+1)$. The constants $c_0$, $c_1$ are chosen before the potential and $K$ after it, before $N$, $M$, $\alpha$.
+\emph{Status.} The theorem is proved unconditionally: the extension of (5.83) to the interpolating system is Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}, which rests on Corollary~5.5.3 for the interpolating system (Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}). Nothing is assumed beyond the hypotheses listed below.
+\emph{(1) Hypotheses.} The Lean hypotheses are: symmetric \texttt{PairPotentialTwo} $u$ with $D\ge1$ (the book's (5.2), (5.4), (5.5)); $c_0\alpha D\le1$ with a universal $c_0\ge2$ (the book's $L\alpha D\le1$); $\alpha=M/(N+1)$ (the book's $M/N$ in the shifted normalization); the solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82). Not in the book: $3\le M$ and $\gamma$ measurable. The hypotheses $r\ge0$, $q\in[0,1]$ are derived from the fixed-point system, not assumed.
+\emph{(2) Needed or not.} $3\le M$ is needed by the proof: the cavity of Corollary~5.5.3 removes three constraints $k_0,k_1,k_2$ (the triple term of (5.20)--(5.22) and the three removed constraints of (5.77) need three distinct constraints). The book does not state it: this is a deviation. For $M\le2$ all terms are $O(1/N)$, but this case is not formalized. $\gamma$ measurable is needed for the integral operator (5.46) to be meaningful in Lean; the solution of Theorem~5.5.4 is continuous. $D\ge1$ with $c_0\alpha D\le1$ bounds $\alpha\le2$ (\texttt{le\_two\_of\_mul\_mul\_le\_one}), and $c_0\ge2$ is used there.
+\emph{(3) Stronger or weaker.} Weaker than the book for $M\le2$ (not covered); otherwise the statement is the book's, with $K$ depending on $u$ only (through its bounds), not on $N$, $M$, $\alpha$, $q$, $r$, $\gamma$. The book prints $\mathbb E\log\mathrm{ch}(z\sqrt q)$; (5.88) gives $\sqrt r$ (plan, Section~12.1 item~3).
+\emph{(4) Differences.} Normalization $N+1$ sites, $\alpha=M/(N+1)$; the constants $c_0$ (universal) and $K$ (after the potential, before $N$, $M$, $\alpha$); the overlap bound is for $s\in[0,1]$ although only $s\in(0,1)$ is used.
 \end{remark}
 
 \begin{theorem}[Integrating out the Gaussian layer: effective field energy]\label{thm:sg-tal:vstat-effective-energy}
@@ -1960,3 +2214,800 @@ Let $(\Xi,\nu)$ be a probability space, $c\in[-1,1]^M$ a coefficient vector and 
 \leanok
 The first and second derivatives of $\log\int e^{V}$ are Gibbs averages of the partials of $V$, and the variance term lies in $[-D^2,D^2]$. The marginal statements are the marginalization of a tilted product measure over one factor.
 \end{proof}
+
+\section{The interpolating system of Theorem~5.5.8: supporting packages}\label{sec:sg-tal:vstat-interp-support}
+
+The proof of Theorem~5.5.8 uses the interpolating Hamiltonian (5.87), the derivative of its pressure in $s$ (nodes
+above), and the extension of (5.83) to the interpolating system, which the book states in one sentence. The nodes
+of this section record the packages that were proved for this purpose: the definition of the system, the Gaussian
+integration by parts in the field, the external field as part of the spin law, the smart path in the time $t$ of the
+interpolating system (the derivative of Proposition~5.2.2, the domination of Corollary~5.2.3, the endpoints $t=1$
+and $t=0$ of Lemma~5.2.1), site symmetry (5.84), the cavity of the interpolating system, the five inputs of the
+overlap inequality (5.83) and its deduction, Corollary~5.5.3 for the interpolating system (the fiber lemma,
+(5.20)--(5.22) for the extended cavity, the pair terms of (5.77), the average over the external field), Statement~B,
+and the model-free lemmas that these proofs use. Throughout, the
+repository's $N+1$ is the book's $N$, $c=1/(N+1)$, $\alpha=M/(N+1)$, and $\gamma=\mathcal N(0,1)$. The overlap
+inequality for the interpolating system is deduced from its inputs by an abstract argument
+(Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inequality}), whose input (5.80) is Corollary~5.5.3 for the
+interpolating system, proved in Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}; the result, Statement~B
+(Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}), and Theorem~5.5.8 are unconditional apart from the hypotheses
+recorded in Theorem~\ref{thm:sg-tal:vstat-rs-theorem}.
+
+\begin{definition}[The interpolating system]\label{def:sg-tal:vstat-interp-system}
+\lean{SpinGlasses.InterpDisorder, SpinGlasses.InterpState, SpinGlasses.interpDisorderLaw,
+      SpinGlasses.interpBase, SpinGlasses.interpField, SpinGlasses.interpEnergy,
+      SpinGlasses.interpPressure, SpinGlasses.interpPairProduct, SpinGlasses.interpFieldDeriv,
+      SpinGlasses.interpEnergyDeriv}
+\leanok
+\uses{def:sg-tal:vstat-field-energy}
+\talsource{(5.86)--(5.87)}
+Fix $N,M\in\mathbb N$, $q,r,s\in\mathbb R$ (in applications $q\in[0,1]$, $r\ge0$, $0\le s\le1$) and a function
+$V:\mathbb R^M\to\mathbb R$ (a ``field energy''). The disorder is $\omega=((g,z),z')$ with all coordinates
+independent standard Gaussians: the matrix $g=(g_{k,i})_{k\le M,\,i\le N+1}$, the shared Gaussians $z_k$, and the
+external-field Gaussians $z'_i$. The state of one replica is $(\sigma,\xi)$ with spins $\sigma\in\{\pm1\}^{N+1}$ and
+Gaussian coordinates $\xi_k$; the base law is the counting measure on spins times $\gamma^{\otimes M}$. With
+$S_k(\sigma)=(N+1)^{-1/2}\sum_ig_{k,i}\sigma_i$, $\theta_k=\sqrt q\,z_k+\sqrt{1-q}\,\xi_k$ and
+$S_{k,s}=\sqrt s\,S_k+\sqrt{1-s}\,\theta_k$ (5.86), the interpolating energy is
+\[
+ -H_s(\sigma,\xi)=V\big((S_{k,s})_{k\le M}\big)+\sum_{i\le N+1}\sigma_i\sqrt{1-s}\,z'_i\sqrt r ,
+\]
+which is (5.87) for $V=\frac c2\sum_{k_1\ne k_2}u(S_{k_1},S_{k_2})$ (\texttt{pairFieldEnergy}; this equals
+$c\sum_{k_1<k_2}u$ for symmetric $u$). The pressure is
+$p_{N,M,s}=\frac1{N+1}\mathbb E\log\int\exp(-H_s)\,d(\mathrm{count}\otimes\gamma^{\otimes M})$.
+The average of an observable of $n$ replicas is $\nu_s(F)=\mathbb E_\omega\langle F\rangle_s$, where the replicas have
+independent $(\sigma^\ell,\xi^\ell)$, share $\omega$, and $\langle\cdot\rangle_s$ is the product of $n$ copies of the Gibbs
+measure of $-H_s$. This is exactly the book's replacement of $\xi_k$ by an independent copy $\xi^\ell_k$ in each
+replica, and for a spin-only observable it is the book's ratio $\mathbb E_\xi\sum_\sigma(\cdot)e^{-H_s}/\mathbb
+E_\xi\sum_\sigma e^{-H_s}$. The $s$-derivative of the field is
+$S'_{k,s}=(2\sqrt s)^{-1}S_k-(2\sqrt{1-s})^{-1}\theta_k$, the derivative of the energy is
+$\sum_k\partial_kV(S_{\cdot,s})S'_{k,s}-(2\sqrt{1-s})^{-1}\sum_i\sigma_iz'_i\sqrt r$, and
+$T=c^3\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}w(S^1_{k_1,s},S^1_{k_2,s})\,w(S^2_{k_1,s},S^2_{k_3,s})$
+(\texttt{interpPairProduct}).
+\end{definition}
+
+\begin{remark}[Conventions of the Lean definitions]
+The definitions carry no hypotheses; the square roots $\sqrt{1-q}$, $\sqrt r$, $\sqrt s$ are Lean's, so they are $0$
+for a negative argument, and every theorem that needs the book's ranges states them. Two points differ from the
+book's printed text. The book writes the energy with a sum over $k_1<k_2$ of $u$; the Lean field energy for a
+general $V$ is the book's only for symmetric $u$ (the symmetry (5.2) is assumed wherever the book's Hamiltonian is
+needed). The book's $\mathrm E_\xi$ is part of its Gibbs average; Lean keeps $\xi$ in the state and obtains the
+book's average for spin-only observables by integrating $\xi$ out (Theorem~\ref{thm:sg-tal:vstat-effective-energy}).
+\end{remark}
+
+\begin{theorem}[Gaussian integration by parts for the field part of $\partial_sp_{N,M,s}$]\label{thm:sg-tal:vstat-interp-field-ibp}
+\lean{SpinGlasses.interpQuenchedCoord, SpinGlasses.interpQuenchedUpdate,
+      SpinGlasses.interpFieldSlope, SpinGlasses.interpSpeedCoef,
+      SpinGlasses.interpQuenchedUpdate_snd, SpinGlasses.interpQuenchedUpdate_self,
+      SpinGlasses.interpField_quenchedUpdate, SpinGlasses.interpField_update_xi,
+      SpinGlasses.isStdGaussianCoord_interpQuenchedCoord, SpinGlasses.isStdGaussianCoord_interpBase_xi,
+      SpinGlasses.sum_interpSpeedCoef_mul_interpFieldSlope,
+      SpinGlasses.sum_interpFieldSlope_mul_interpSpeedCoef,
+      SpinGlasses.abs_interpFieldSlope_le, SpinGlasses.abs_interpSpeedCoef_le,
+      SpinGlasses.measurable_interpFieldSlope, SpinGlasses.measurable_interpSpeedCoef,
+      SpinGlasses.interpFieldDeriv_eq_sum, SpinGlasses.integrable_interpQuenchedCoord,
+      SpinGlasses.integrable_interpBase_xi,
+      SpinGlasses.integrable_and_integral_interp_fieldDeriv_ibp,
+      SpinGlasses.integral_interp_fieldDeriv_ibp, SpinGlasses.integrable_integral_interp_fieldDeriv,
+      SpinGlasses.integrable_interpFieldDeriv_mul_tilted, SpinGlasses.integral_interp_fieldSum_eq_sum,
+      SpinGlasses.integrable_integral_interp_fieldSum, SpinGlasses.measurable_overlapPair,
+      SpinGlasses.abs_overlapPair_le, SpinGlasses.integrable_overlapPair,
+      SpinGlasses.integrable_integral_overlapPair, SpinGlasses.integral_overlapPair_sum_eq_sum,
+      SpinGlasses.integral_interp_fieldSum_ibp}
+\leanok
+\uses{def:sg-tal:vstat-interp-system, lem:sg-tal:vstat-field-ibp, thm:sg-tal:vstat-interp-derivative}
+\talsource{Proof of Theorem~5.5.8, the term $\mathrm I$ (compare (2.81)--(2.82))}
+Let $V:\mathbb R^M\to\mathbb R$ be differentiable with partial derivatives $V'_k=\partial_kV$ such that each $V'_k$ has a
+partial derivative $V''_k$ in the coordinate $k$ (the bundle \texttt{SmartPathFieldPotential}): $|V|\le B$,
+$|V'_k|\le D$, $|V''_k|\le D_2$, and each $V''_k$ is measurable. Let $q\in[0,1]$, $r\in\mathbb R$ and $0<s<1$.
+Write $R_{1,2}=(N+1)^{-1}\sum_i\sigma^1_i\sigma^2_i$ and let $\nu_s$ be the interpolating average of
+Definition~\ref{def:sg-tal:vstat-interp-system} (two replicas sharing $\omega$ and having independent $\xi^\ell$). Then for
+every constraint $k$ the Gibbs average $\langle S'_{k,s}\,\partial_kV(S_{\cdot,s})\rangle_s$ is an integrable function
+of $\omega$ and
+\[
+ \nu_s\big(S'_{k,s}\,\partial_kV(S_{\cdot,s})\big)=-\tfrac12\,\nu_s\big((R_{1,2}-q)\,\partial_kV(S^1_{\cdot,s})\,\partial_kV(S^2_{\cdot,s})\big),
+\]
+and, summing over $k$,
+\[
+ \nu_s\Big(\sum_k\partial_kV(S_{\cdot,s})S'_{k,s}\Big)=-\tfrac12\,\nu_s\Big((R_{1,2}-q)\sum_k\partial_kV(S^1_{\cdot,s})\,\partial_kV(S^2_{\cdot,s})\Big).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Fix $k$. The field $S_{k,s}$, hence the energy, depends on the quenched Gaussians $g_{k,1},\dots,g_{k,N+1}$ and $z_k$ and on
+the base Gaussian $\xi_k$ of the constraint $k$ only (the external field $z'$ does not move). \emph{Step 1 (lines).}
+Along the line of $g_{k,i}$ the field moves with slope $\sqrt s(N+1)^{-1/2}\sigma_i$, along $z_k$ with slope
+$\sqrt{1-s}\sqrt q$, and along $\xi_k$ with slope $\sqrt{1-s}\sqrt{1-q}$; the speed $S'_{k,s}$ is linear in the same
+coordinates, with coefficients $(2\sqrt s)^{-1}(N+1)^{-1/2}\sigma_i$, $-(2\sqrt{1-s})^{-1}\sqrt q$ and
+$-(2\sqrt{1-s})^{-1}\sqrt{1-q}$ (\texttt{interpFieldSlope}, \texttt{interpSpeedCoef}). Each of these coordinates is an
+integrable standard Gaussian coordinate. \emph{Step 2 (one Stein lemma per coordinate).} Apply the first-moment Gaussian
+integration by parts for a Gibbs average along coordinate lines
+(\texttt{integral\_integral\_coord\_sum\_tilted\_eq}, the machinery of Lemma~\ref{lem:sg-tal:vstat-field-ibp}) to the energy
+$E=-H_s$, with $v_1=\partial_kV$ and $v_2=\partial_k\partial_kV$ evaluated at the field vector. Its hypotheses are checked
+from the bundle: along every line $V(S)$ and $\partial_kV(S)$ have the derivatives $\partial_kV\cdot$slope and
+$\partial_k\partial_kV\cdot$slope (the second partial $V''_k$ is what lets one differentiate the speed $\partial_kV(S)$ along a
+line), and the energy is bounded above by $B+\sum_i|\sqrt{1-s}z'_i\sqrt r|$, which has Gaussian moments. \emph{Step 3 (the
+same-replica terms cancel exactly).} The sum over the coordinates of slope times speed coefficient of one configuration is
+$\tfrac12-\tfrac q2-\tfrac{1-q}2=0$ (\texttt{sum\_interpFieldSlope\_mul\_interpSpeedCoef}): the term from $g_{k,\cdot}$ is
+$\frac12(N+1)^{-1}\sum_i\sigma_i^2=\frac12$, from $z_k$ it is $-q/2$, from $\xi_k$ it is $-(1-q)/2$. This is the exact form of the
+relation $\mathrm ES'_{k,s}S_{k,s}=0$ of the book. \emph{Step 4 (the cross-replica term).} For two configurations
+$\tau^1,\tau^2$ the quenched coordinates give $\sum_j(\text{speed coefficient of }\tau^1)\,(\text{slope of }\tau^2)=\frac12(R_{1,2}-q)$
+(\texttt{sum\_interpSpeedCoef\_mul\_interpFieldSlope}); the $\xi_k$ coordinate does not contribute, since the replicas have
+independent $\xi^\ell$. This produces the right-hand side of the first identity. \emph{Step 5.} The sum over $k$ is the finite sum
+of the identities; the integrability statements are the integrability part of Step~2 for each $k$ and are summed.
+\end{proof}
+
+\begin{remark}[Comparison with the book: the term $\mathrm I$]
+\emph{What the book states.} The proof of Theorem~5.5.8 writes $\mathrm I=\frac1{N^2}\sum_{k_1\ne k_2}\nu_s(S'_{k_1,s}w(S_{k_1,s},S_{k_2,s}))$,
+says that the integration by parts ``is similar to (2.81)'', and obtains the regrouped formula for $\mathrm I$ with the heuristic principle
+(2.58) (``the only terms created come from the denominator'', with the relation $\mathrm ES'^{1}_{k,s}S^{2}_{k,s}=R_{1,2}-q$ as printed there).
+The standing hypotheses are (5.2), (5.4), (5.5).
+
+\emph{(1) Is each Lean hypothesis assumed by the book?} The bounds $B,D,D_2$ on $V$, $\partial_kV$ and $\partial_k\partial_kV$ are consequences of the book's bounds on the
+derivatives of $u$ (5.4) once $V$ is the V-statistics energy; the statement is for a general $V$ so that the same theorem serves the later
+sections. $q\in[0,1]$ is the book's range ($q=\mathrm E\,\mathrm{th}^2(z\sqrt r)$); $0<s<1$ is the open interval on which $\sqrt s$ and $\sqrt{1-s}$ are differentiable.
+$r$ is an arbitrary real: it enters only through the external field, which does not move with the coordinates.
+\emph{(2) Needed, weakenable?} The bound on $V''_k$ is needed to differentiate $\partial_kV(S)$ along a line; it could be replaced by an integrability
+assumption, but the V-statistics energy has it, so it was kept. Only the upper bound on $V$ is used here (it makes the Gibbs weight integrable); the bundle also carries
+$|V|\le B$ for other uses. Measurability of $V''_k$ is carried by the bundle. No symmetry of $u$ and no smallness of $\alpha$ is used.
+\emph{(3) Shorter, stronger, or supplying a step?} Lean supplies the step the book handles by the heuristic principle: it is an exact identity at fixed $N$, $M$,
+obtained by one Gaussian integration by parts per coordinate, with the same-replica terms cancelling exactly and no ``denominator'' bookkeeping. It is stated before
+the regrouping of the indices; the regrouped formula is Theorem~\ref{thm:sg-tal:vstat-interp-derivative-regrouped}.
+\emph{(4) Differences recorded.} Normalization $N+1$ sites and $c=1/(N+1)$ (so $\frac1{N^2}\sum_{k_1\ne k_2}w$ becomes $\partial_kV=c\sum_{k_2\ne k}w$ for the two-body energy); the sign and the factor $\frac12$
+are those of the book. The external-field term $\mathrm{II}$ is the separate Gaussian integration by parts \texttt{integral\_interp\_external\_field\_ibp} of
+Theorem~\ref{thm:sg-tal:vstat-interp-derivative}. Everything stated here is proved; nothing is left informal.
+\end{remark}
+
+\begin{lemma}[The effective field energy and the marginalization theorem]\label{lem:sg-tal:vstat-effective-field-energy}
+\lean{SpinGlasses.effectiveFieldEnergy, SpinGlasses.effectiveFieldPartial,
+      SpinGlasses.measurable_affineField, SpinGlasses.measurable_affineField_right,
+      SpinGlasses.affineField_update, SpinGlasses.norm_sum_smul_proj_le,
+      SpinGlasses.hasDerivAt_affineField_update, SpinGlasses.integrable_exp_affineField,
+      SpinGlasses.isProbabilityMeasure_tilted_affineField, SpinGlasses.abs_effectiveFieldEnergy_le,
+      SpinGlasses.hasFDerivAt_effectiveFieldEnergy, SpinGlasses.hasDerivAt_effectiveFieldPartial,
+      SpinGlasses.abs_effectiveFieldPartial_le, SpinGlasses.integral_pi_tilted_add_effectiveFieldEnergy,
+      SpinGlasses.cavityFieldVec_eq_affine, SpinGlasses.measurable_cavityShift,
+      SpinGlasses.abs_cavityCoeff_le, SpinGlasses.measurable_interpShift}
+\leanok
+\uses{thm:sg-tal:vstat-effective-energy}
+\talsource{(5.31)--(5.32), (5.86)--(5.87): integrating out the Gaussian layer}
+Let $\nu$ be a probability law on a measurable space $\Xi$, $c\in\mathbb R^M$, $\Theta:\Xi\to\mathbb R^M$ measurable and $V:\mathbb R^M\to\mathbb R$.
+The effective field energy is $V_{\mathrm{eff}}(S)=\log\int e^{V(c\odot S+\Theta(b))}\,d\nu(b)$ ($\odot$ the coordinatewise product), and its candidate partial
+derivative in the coordinate $k$ is $c_k\langle\partial_kV(c\odot S+\Theta)\rangle$ with the average against $\nu$ tilted by $V(c\odot S+\Theta(\cdot))$.
+(a) If $V$ is a field energy with constants $(B,D,D_2)$ and $|c_k|\le1$, then $V_{\mathrm{eff}}$ is Fr\'echet differentiable with exactly these partials, $|V_{\mathrm{eff}}|\le B$ and
+$|\partial_kV_{\mathrm{eff}}|\le D$. (b) If $\mu_0$ is a finite measure on a space $A$, $D:A\to\mathbb R$ is measurable and bounded above, $V$ is measurable
+and bounded above and $S_0:A\to\mathbb R^M$ is measurable, then for every number of replicas the replica average of an observable of the first coordinates under the Gibbs law of
+$D(a)+V(c\odot S_0(a)+\Theta(b))$ on $\mu_0\otimes\nu$ equals the replica average under the Gibbs law of $D(a)+V_{\mathrm{eff}}(S_0(a))$ on $\mu_0$.
+\end{lemma}
+\begin{proof}
+\leanok
+(a) Differentiate $S\mapsto\log\int e^{V(c\odot S+\Theta(b))}d\nu(b)$ under the integral sign (dominated by $e^{B}$, with derivative $c_k\,\partial_kV$ bounded by $D$), which gives the first partials;
+$V\le B$ gives the upper bound of $V_{\mathrm{eff}}$ and $|\partial_kV|\le D$ the bound of the partials. (b) This is the marginalization of a tilted product measure over one factor
+(\texttt{integral\_pi\_tilted\_prod\_add}) for $W(a,b)=V(c\odot S_0(a)+\Theta(b))$ and $\int e^{D(a)+W(a,b)}d\nu(b)=e^{D(a)+V_{\mathrm{eff}}(S_0(a))}$. The remaining lemmas are
+measurability of the affine field $b\mapsto c\odot S+\Theta(b)$ and of the shifts of the cavity and the interpolating system.
+\end{proof}
+\begin{remark}[Comparison with the book: the effective energy]
+The book has no effective energy: it integrates $\mathrm E_\xi$ inside the Gibbs average and, in Section~5.3, expresses $\nu_{t,v}$ by the ratio (5.33). Lean's statement (b) is that ratio, written as an
+equality of Gibbs laws; it needs $V$ measurable and bounded above and $\nu$ a probability law (so that the normalizers are finite), which the book does not state because its $V$ is a
+bounded smooth function of Gaussian fields. The second derivative $\partial_k^2V_{\mathrm{eff}}$ is not part of this node: the constants $(B,D,D_2+D^2)$ of the effective energy are in
+Theorem~\ref{thm:sg-tal:vstat-effective-energy} (\texttt{effectiveFieldPartial$_2$}, whose Lean name has a subscript and is omitted from the \texttt{\textbackslash lean} tag).
+\emph{Limitation:} only observables of the smart-path state $(\sigma,\xi_0)$ (not of the Gaussian layer $\hat\xi$) are covered by (b); observables that involve $\hat\xi$ are treated by the cavity nodes.
+\end{remark}
+
+\begin{lemma}[The spin law as a parameter: external fields are part of the base law]\label{lem:sg-tal:vstat-spin-law}
+\lean{SpinGlasses.prod_spin_gaussian_eq_smul, SpinGlasses.prod_spin_gaussian_tilted_eq,
+      SpinGlasses.isFiniteMeasure_extSpin, SpinGlasses.neZero_extSpin,
+      SpinGlasses.tilted_smartBase_extSpin, SpinGlasses.extSpin_eq_withDensity,
+      SpinGlasses.map_snoc_extSpin}
+\leanok
+\uses{thm:sg-tal:vstat-effective-energy, def:sg-tal:vstat-field-energy}
+\talsource{(5.87); the extension of Lemma~5.2.1, Proposition~5.2.2 and Corollary~5.2.3 to a Hamiltonian with an external field}
+Let $\rho$ be a finite nonzero measure on the spin space $\{\pm1\}^N\times\{\pm1\}$ of the smart path (the old spins and the last spin) and
+write $\rho\otimes\gamma^{\otimes M}$ for the smart-path base law with spin law $\rho$; the counting measure is the case of Chapter~\ref{chap:sg-talagrand-perceptron}.
+(a) $\rho\otimes\gamma^{\otimes M}=\rho(\Omega)\cdot(\bar\rho\otimes\gamma^{\otimes M})$ with $\bar\rho=\rho/\rho(\Omega)$; hence the Gibbs measure
+for every energy does not depend on the scale of $\rho$. (b) For $b\in\mathbb R^{N+1}$ let $\rho_b$ be the counting measure with density
+$\exp(\sum_i\sigma_ib_i)$ (the last spin is the $(N+1)$-st). It is finite and nonzero, and for every measurable energy $E$ on the smart-path state,
+tilting $\rho_b\otimes\gamma^{\otimes M}$ by $E$ is tilting $\mathrm{count}\otimes\gamma^{\otimes M}$ by $\sum_i\sigma_ib_i+E$. (c) Under the identification
+of the pair (old spins, last spin) with $\{\pm1\}^{N+1}$ by appending the last spin, $\rho_b$ is the counting measure on $\{\pm1\}^{N+1}$ with density $e^{\sum_{i\le N+1}\sigma_ib_i}$.
+\end{lemma}
+\begin{proof}
+\leanok
+(a) Scaling a measure by a constant does not change its tilted measure (the normalizer scales by the same constant), and the product of measures is bilinear. (b) Finiteness: the spin space is finite and the density is finite; nonzero: every configuration has positive weight.
+For the tilting, the density depends on the spins only, so $\rho_b\otimes\gamma^{\otimes M}=(\mathrm{count}\otimes\gamma^{\otimes M})$ with density $e^{h}$,
+$h=\sum_i\sigma_ib_i$; and tilting a measure with an exponential density $e^h$ by $E$ is tilting the measure by $h+E$
+(\texttt{Measure.tilted\_withDensity\_exp}: the two normalizers agree, $\int e^{E}\,d(\mu\,e^{h})=\int e^{h+E}d\mu$, and the density factors multiply). (c) Appending the last spin is a measure-preserving equivalence of counting measures.
+\end{proof}
+\begin{remark}[Comparison with the book and what was generalized]
+\emph{What the book states.} Lemma~5.2.1, Proposition~5.2.2 and Corollary~5.2.3 are stated for the Hamiltonian (5.11), without the external field
+$\sum_i\sigma_i\sqrt{1-s}z'_i\sqrt r$ of (5.87); the proof of Theorem~5.5.8 uses them for the interpolating system (``extends (5.83) to the interpolating system'')
+without a word on the external field.
+\emph{How Lean supplies this.} The external field is a spin energy, hence part of the base law (b), so no integration by parts has to be redone. For this the whole derivative stack of the smart path
+(the derivative of Proposition~5.2.2 for a general field energy, its continuity in $t$, the Gaussian integrations by parts in $\xi$ and in the couplings, and Gr\"onwall's inequality of Corollary~5.2.3,
+e.g.\ \texttt{hasDerivAt\_integral\_integral\_pi\_smartPathFieldEnergy\_ibp}, \texttt{continuousOn\_integral\_integral\_pi\_smartPathFieldEnergy},
+\texttt{integral\_integral\_pi\_smartPathFieldEnergy\_le\_exp\_mul}) was generalized from the counting measure to a spin law $\rho$ with the notation \texttt{smartBase[$\rho$, M]};
+the earlier statements are the case $\rho=\mathrm{count}$ (\texttt{smartPathBase\_eq}), so the nodes
+Proposition~\ref{prop:sg-tal:vstat-derivative}, Lemma~\ref{lem:sg-tal:vstat-gronwall} and Corollary~\ref{cor:sg-tal:vstat-domination} hold for every finite nonzero $\rho$ (their texts above state the counting-measure case).
+\emph{Hypotheses.} $\rho$ finite (so that Gibbs weights are integrable) and nonzero (so that the Gibbs measure is a probability measure) are the only hypotheses on $\rho$, and both are used; no symmetry or product structure of $\rho$ is needed.
+The book assumes nothing of this kind because it only uses the counting measure with an external field it does not write into the measure. The Lean generalization strengthens the earlier statements (the counting measure is a special case), does not change the book's statements, and records every difference above.
+The external-field-in-the-base-law statement for the interpolating Gibbs law itself is \texttt{tilted\_interpBase\_interpEnergy\_eq} of Theorem~\ref{thm:sg-tal:vstat-effective-energy}.
+\end{remark}
+
+\begin{theorem}[Proposition~5.2.2 for the interpolating system: the derivative in the smart-path time $t$]\label{thm:sg-tal:vstat-interp-time-derivative}
+\lean{SpinGlasses.SmartPathFieldPotential.interpEffectiveExplicit,
+      SpinGlasses.hasDerivAt_integral_integral_pi_interpEffective,
+      SpinGlasses.smartPathFieldKernel_effectiveFieldPartial}
+\leanok
+\uses{def:sg-tal:vstat-interp-system, lem:sg-tal:vstat-effective-field-energy, lem:sg-tal:vstat-spin-law, prop:sg-tal:vstat-derivative}
+\talsource{Proposition~5.2.2, (5.14)--(5.17), transported to (5.86)--(5.87)}
+Let $V$ be a field energy with constants $(B,D,D_2)$ (\texttt{SmartPathFieldPotential}), $s\le1$, $q\in\mathbb R$, $z\in\mathbb R^M$, $b\in\mathbb R^{N+1}$
+(in the application $b_i=\sqrt{1-s}\,z'_i\sqrt r$), $v\ge0$ and let $P_{\mathrm{old}}$ be any finite law of the old couplings. Let
+$V_{\mathrm{eff}}=V_{\mathrm{eff}}^{s,q,z}$ be the effective field energy with $c_k=\sqrt s$ and $\Theta_k(\hat\xi)=\sqrt{1-s}(\sqrt q\,z_k+\sqrt{1-q}\,\hat\xi_k)$, and let
+$\nu_t$ be the smart-path average for the energy $V_{\mathrm{eff}}$ with the external spin law $\rho_b$ (Lemma~\ref{lem:sg-tal:vstat-spin-law}) and the disorder $(g,a,y)$, $y\sim\mathcal N(0,v)$.
+Then $V_{\mathrm{eff}}$ is again a field energy with constants $(B,D,D_2+D^2)$ and the explicit partials $\sqrt s\,\langle\partial_kV\rangle$, and for $0<t<1$ and every function $f$ of the spins of the $n$ replicas
+\[
+ \nu_t'(f)=\frac1{N+1}\sum_{k\le M}\nu_t\big(f\,\mathrm{pd}(U_k)\big)-v\,\nu_t\big(f\,\mathrm{pd}(\varepsilon\varepsilon')\big),
+\]
+where $\mathrm{pd}$ is the two-replica combination of Proposition~\ref{prop:sg-tal:vstat-derivative} and $U_k=\varepsilon\varepsilon'\,\partial_kV_{\mathrm{eff}}(S)\,\partial_kV_{\mathrm{eff}}(S')$. Moreover
+$U_k=s\,\varepsilon\varepsilon'\,\langle\partial_kV\rangle_{\hat\xi}\langle\partial_kV\rangle_{\hat\xi'}$: the kernel is $s$ times $\varepsilon\varepsilon'$ times the product of the two Gibbs averages of $\partial_kV$ over the Gaussian layers of the two replicas.
+\end{theorem}
+\begin{proof}
+\leanok
+By Lemma~\ref{lem:sg-tal:vstat-effective-field-energy}(a) with $|c_k|=\sqrt s\le1$, $V_{\mathrm{eff}}$ is a field energy with constants $(B,D,D_2+D^2)$ (the second partial of $V_{\mathrm{eff}}$ is $c_k^2$ times the Gibbs variance of $\partial_kV$ plus the average of
+$\partial_k^2V$, bounded by $D_2+D^2$). The external spin law is finite and nonzero. Hence the derivative of Proposition~\ref{prop:sg-tal:vstat-derivative} for a general field energy and a general finite spin law
+(Lemma~\ref{lem:sg-tal:vstat-spin-law}) applies verbatim to $V_{\mathrm{eff}}$ and $\rho_b$, which is the displayed formula. The factorization of $U_k$ is the definition of the effective partial,
+$\partial_kV_{\mathrm{eff}}(S)=\sqrt s\,\langle\partial_kV\rangle_{\hat\xi}$, squared in the two replicas.
+\end{proof}
+
+\begin{theorem}[Corollary~5.2.3 for the interpolating system: Gr\"onwall in $t$]\label{thm:sg-tal:vstat-interp-gronwall}
+\lean{SpinGlasses.integral_integral_pi_interpEffective_le_exp_mul,
+      SpinGlasses.gronwall_exponent_pairFieldEnergy_le,
+      SpinGlasses.integral_integral_pi_interpEffective_pairFieldEnergy_le_exp_mul,
+      SpinGlasses.measurable_interpEff, SpinGlasses.measurable_smartPathFieldEnergy_interpEff,
+      SpinGlasses.measurable_extField, SpinGlasses.integrable_integral_integral_pi_interpEffective,
+      SpinGlasses.integral_integral_integral_pi_interpEffective_le_exp_mul,
+      SpinGlasses.integral_integral_integral_pi_interp_pairFieldEnergy_le_exp_mul}
+\leanok
+\uses{thm:sg-tal:vstat-interp-time-derivative, lem:sg-tal:vstat-gronwall, cor:sg-tal:vstat-domination}
+\talsource{Corollary~5.2.3, (5.19), for the interpolating system}
+In the setting of Theorem~\ref{thm:sg-tal:vstat-interp-time-derivative}, let $f\ge0$ be a function of the spins of $n$ replicas and $t\in[0,1]$. Then
+\[
+ \nu_t(f)\le\exp\!\Big(2n^2\Big(\frac{MD^2}{N+1}+v\Big)(1-t)\Big)\,\nu_1(f).
+\]
+If $V=\texttt{pairFieldEnergy}\ c\,u$ with $c=1/(N+1)$ for a potential $u$ with \texttt{PairPotential} bound $D$ and $D^2\alpha^3\le1$, $\alpha=M/(N+1)$, and moreover $v\le1$, then
+$\nu_t(f)\le e^{4n^2}\nu_1(f)$. The same bounds hold after averaging over the quenched parameters $(z,b)$, for every finite law $P$ of $(z,b)$ with $z$ and $b$ measurable maps, for the average
+$\int\nu_t^{z,b}(f)\,dP(z,b)$ (the Gaussian laws of the free-energy application are an instance); the integrability of $(z,b)\mapsto\nu^{z,b}_t(f)$ needs only $V$ measurable.
+\end{theorem}
+\begin{proof}
+\leanok
+By Theorem~\ref{thm:sg-tal:vstat-interp-time-derivative}, $|\nu_t'(f)|\le2n^2(MD^2/(N+1)+v)\,\nu_t(f)$ for $0<t<1$, since $|U_k|\le D^2$ (the effective partials are bounded by $D$) and $|\varepsilon\varepsilon'|\le1$
+(the proof of Lemma~\ref{lem:sg-tal:vstat-gronwall}, which holds for every finite nonzero spin law); the continuity of $t\mapsto\nu_t(f)$ on $[0,1]$ and integration of the differential inequality from $t$ to $1$ give the first bound.
+For the V-statistics energy, $M(|c|MD)^2/(N+1)=D^2\alpha^3\le1$ and $v\le1$, $1-t\le1$ give an exponent of at most $2n^2\cdot2=4n^2$ (\texttt{gronwall\_exponent\_pairFieldEnergy\_le}). Averaging: the integrand is
+measurable in $(z,b)$ because the energy and the observable are, and it is bounded because a tilted measure is zero or a probability measure and $f$ is bounded on a finite set; so both sides are integrable
+and the pointwise inequality is preserved by integration.
+\end{proof}
+\begin{remark}[Comparison with the book: Corollary~5.2.3 and Proposition~5.2.2 for the interpolating system]
+\emph{What the book states.} Proposition~5.2.2 (5.14)--(5.17) and Corollary~5.2.3 (5.19) are stated for $-H_{N,M,t}$ of (5.11) without external field spin law; the book uses them for the interpolating system of (5.87) without restating them
+(``one then extends (5.83) to the interpolating system''). The corollary reads: if $D^2\alpha^3\le1$ and $|r|\le1$ then $\nu_t(f)\le L^{n^2}\nu(f)$ for $f\ge0$.
+
+\emph{(1) Lean hypotheses against the book.} Lean assumes $s\le1$ (so that $|\sqrt s|\le1$, the condition of Lemma~\ref{lem:sg-tal:vstat-effective-field-energy}(a)); $D^2\alpha^3\le1$ is the book's; the book's $|r|\le1$ becomes $v\le1$ with $v$ the variance of the last field, and in the free-energy application $v=sr$ with $r\ge0$ (the sum $y+b_N$ has variance $r$). The old couplings have any finite law (the book's are Gaussian) and the parameters $(z,b)$ any finite law. The bounds $B,D,D_2$ are the bundle of the general theorem; the Gr\"onwall bound itself uses only $D$.
+\emph{(2) Needed, weakenable?} $s\le1$ is used only through $|\sqrt s|\le1$ (for $s<0$ Lean's $\sqrt s=0$, so no lower bound on $s$ is needed). $v\le1$ and $D^2\alpha^3\le1$ are the book's conveniences (it says they ``have no intrinsic meaning''); the general inequality keeps their dependence.
+\emph{(3) Shorter, stronger, or supplying a step?} Lean supplies the step the book leaves implicit: the derivative of Proposition~5.2.2 for the interpolating system is not recomputed but obtained from the general derivative by writing the interpolating system as a smart path of the effective energy with an external spin law (Lemma~\ref{lem:sg-tal:vstat-spin-law}); the explicit constant is $L=e^{4}$, as in Corollary~5.2.3 above. The statement is for observables of the spins; observables involving the Gaussian layer are not covered (Lemma~\ref{lem:sg-tal:vstat-effective-field-energy}).
+\emph{(4) Differences recorded.} Normalization $N+1$; the right side is $\nu_1=\nu_{1,s}$, the smart-path average at $t=1$, which is identified with the interpolating average $\nu_s$ by Theorem~\ref{thm:sg-tal:vstat-interp-endpoint-one}; the exponent $4n^2$ instead of $L^{n^2}$.
+\end{remark}
+
+\begin{theorem}[The endpoint $t=1$: the smart path of the interpolating system is the interpolating Gibbs law]\label{thm:sg-tal:vstat-interp-endpoint-one}
+\lean{SpinGlasses.integral_pi_smartPathFieldEnergy_one_extSpin,
+      SpinGlasses.integral_integral_pi_smartPathFieldEnergy_one_extSpin_eq,
+      SpinGlasses.integral_integral_integral_pi_interpEffective_one_eq}
+\leanok
+\uses{thm:sg-tal:vstat-interp-gronwall, lem:sg-tal:vstat-effective-field-energy, lem:sg-tal:vstat-spin-law}
+\talsource{(5.86)--(5.87): $\nu_{1}=\nu$ for the interpolating system (compare Corollary~5.2.3, where $\nu_1=\nu$)}
+(a) Let $V$ be measurable, $b\in\mathbb R^{N+1}$, $g\in\mathbb R^{M\times(N+1)}$ and $y\in\mathbb R$. For every function $F$ of the spins of $R$ replicas, the smart-path replica average at $t=1$ with the external spin law $\rho_b$ and energy $\varepsilon\sqrt{1-t}\,y+V(S_{\cdot,1})$
+of $F(\text{old spins, last spin})$ equals the replica average of $F(\sigma)$ for the Gibbs law on $\{\pm1\}^{N+1}$ with energy $\sum_i\sigma_ib_i+V\big((N+1)^{-1/2}\sum_ig_{k,i}\sigma_i\big)$. (b) The same after averaging over the old couplings, the last column of $g$ and $y\sim\mathcal N(0,v)$ for every $v\ge0$.
+(c) Let $V$ be measurable and bounded above, $q,r,s\in\mathbb R$ and $v\ge0$. Then the average of the $t=1$ smart-path replica averages for the energy $V^{s,q,z}_{\mathrm{eff}}$ and the external spin law $\rho_b$, $b_i=\sqrt{1-s}\,z'_i\sqrt r$, over $(z,z')$ standard Gaussian and the smart-path disorder, equals
+the average over $\omega=((g,z),z')$ of the spin-only replica average of the interpolating Gibbs law of Definition~\ref{def:sg-tal:vstat-interp-system}: $\nu_{1,s}(F)=\nu_s(F)$.
+\end{theorem}
+\begin{proof}
+\leanok
+(a) At $t=1$ the factor $\sqrt{1-t}$ kills the last field and the auxiliary spins drop out of the field, so $S_{k,1}=(N+1)^{-1/2}\big(\sum_{i\le N}g_{k,i}\sigma_i+a_k\varepsilon\big)$. Moving the external field into the energy (Lemma~\ref{lem:sg-tal:vstat-spin-law}(b)), integrating the Gaussians $\xi$ out of the replica average of a spin-only observable (the base law is a product and the energy does not depend on $\xi$)
+and identifying (old spins, last spin) with $\{\pm1\}^{N+1}$ by appending the last spin gives the claim; the case $b=0$ is the corresponding statement of Chapter~\ref{chap:sg-talagrand-perceptron}. (b) $y$ does not appear at $t=1$; the old couplings together with the coupling $a_k$ of the last spin are the Gaussian matrix $g$ (the measure-preserving splitting of the last column of an i.i.d.\ matrix),
+then Fubini. (c) Apply (b) to $V_{\mathrm{eff}}$, then the marginalization of Lemma~\ref{lem:sg-tal:vstat-effective-field-energy}(b) (this needs $V$ bounded above, so that the normalizers are finite) to integrate $\hat\xi$ back in, which converts $V_{\mathrm{eff}}$ into the energy of Definition~\ref{def:sg-tal:vstat-interp-system} on the extended state, and finally reorder $((g,z),z')$.
+\end{proof}
+\begin{remark}[Comparison with the book: the endpoint $t=1$]
+\emph{What the book states.} At $t=1$ the smart path reduces to the original Gibbs measure: $\nu_1=\nu$ (``We also recall that $\nu=\nu_1$'', Section~5.2); for the interpolating system the book writes $\nu_s$ and never identifies the smart-path average at $t=1$ with it.
+\emph{(1) Hypotheses.} Measurability of $V$ for (a), (b); in (c) in addition $V\le B$ (not in the book, where the energy is bounded and smooth); $q,r,s$ are arbitrary reals (no range is needed for the identity; for $q\notin[0,1]$ or $r<0$ both sides use Lean's $\sqrt\cdot=0$), $v\ge0$ arbitrary: nothing is assumed that the book derives, and in particular the variance $v$ of $y$ drops out because $y$ does not appear at $t=1$.
+\emph{(2) Needed?} Measurability and the upper bound are needed so that all Gibbs measures are probability measures and the marginalization is valid; they are weaker than the bounded-smooth assumptions of the book.
+\emph{(3) Supplying a step.} This is an omitted step of the book: the identification $\nu_{1,s}=\nu_s$ is what lets the Gr\"onwall bound of Theorem~\ref{thm:sg-tal:vstat-interp-gronwall} (whose right side is the smart-path average at $t=1$) be used for the interpolating Gibbs measure. The remark after Corollary~\ref{cor:sg-tal:vstat-domination} says that for the V-statistics energy this identification is ``not yet stated separately''; it is the case $s=1$ of (c) (then the external field and the Gaussian layer drop out and $V_{\mathrm{eff}}=V$).
+\emph{(4) Differences.} Normalization $N+1$ and appending the last spin by \texttt{Fin.snoc}; the observable is a function of the spins only.
+\end{remark}
+
+\begin{theorem}[Lemma~5.2.1 for the interpolating system: the endpoint $t=0$]\label{thm:sg-tal:vstat-interp-endpoint-zero}
+\lean{SpinGlasses.integral_pi_tilted_spinLaw_decoupled_endpoint,
+      SpinGlasses.integral_integral_pi_tilted_spinLaw_decoupled_endpoint_eq_zero,
+      SpinGlasses.integral_integral_pi_tilted_interpSpinLaw_endpoint_eq_zero}
+\leanok
+\uses{lem:sg-tal:vstat-decoupled-endpoint, lem:sg-tal:vstat-spin-law, def:sg-tal:vstat-interp-system}
+\talsource{Lemma~5.2.1 with the proof of (5.83) ($\nu_0((\varepsilon_1\varepsilon_2-q)f)=(\mathrm{Eth}^2Y-q)\nu_0(f)=0$), for the interpolating system}
+Let $W:\mathbb R^M\to\mathbb R$ be measurable and bounded above, $h:\{\pm1\}^N\to\mathbb R$ an arbitrary energy of the old spins, $q\in\mathbb R$, $g,a$ the old and the last-spin couplings and $F$ a function of the old spins of two replicas.
+(a) For the smart-path Gibbs measure at $t=0$ with energy $\varepsilon y+W(S_{\cdot,0})$ and spin law with density $\exp(h(\sigma^-)+\varepsilon\beta)$ (old spins $\sigma^-$, last spin $\varepsilon$, field $\beta$ on the last spin), the two-replica average of $(\varepsilon_1\varepsilon_2-q)F(\sigma^-_1,\sigma^-_2)$ equals
+$(\tanh^2(y+\beta)-q)$ times the two-replica average of $F$ under the Gibbs law of the old spins with energy $h(\sigma^-)+\log\int\exp W\big(S^0+(N+1)^{-1/2}z\big)\,d\gamma^{\otimes M}(z)$, a number that depends neither on $y$ nor on $\beta$.
+(b) If $\beta\sim\mathcal N(0,v_2)$ and $y\sim\mathcal N(0,v_1)$ are independent and $q=\mathrm E\tanh^2(z\sqrt{v_1+v_2})$, the iterated integral over $\beta$ and $y$ of the average in (a) vanishes. (c) In the parametrization of (5.87), $\beta=\sqrt{1-s}\,z'_N\sqrt r$, $z'_N\sim\mathcal N(0,1)$, $y\sim\mathcal N(0,sr)$, $0\le s\le1$, $r\ge0$ and $q=\mathrm E\tanh^2(z\sqrt r)$, the iterated integral over $(z'_N,y)$ vanishes.
+(d) For probability laws $\mu,\nu$ on $\mathbb R$ with $\int\tanh^2d(\mu*\nu)=q$, $\int\!\!\int(\tanh^2(y+\beta)-q)\,d\nu(y)\,d\mu(\beta)=0$.
+\end{theorem}
+\begin{proof}
+\leanok
+(a) First move the density of the spin law into the energy (Lemma~\ref{lem:sg-tal:vstat-spin-law}(b)), so that the energy is $h(\sigma^-)+\varepsilon(y+\beta)+W(S_{\cdot,0})$. At $t=0$ the field $S_{k,0}=(N+1)^{-1/2}\sum_{i\le N}g_{k,i}\sigma_i+(N+1)^{-1/2}\xi_k$
+does not involve the last spin (the coupling $a_k$ is multiplied by $\sqrt t=0$). Integrate the Gaussians $\xi$ out (the marginalization of Lemma~\ref{lem:sg-tal:vstat-effective-field-energy}(b), here \texttt{integral\_pi\_tilted\_prod\_add}),
+which leaves the energy $A(\sigma^-)+\varepsilon(y+\beta)$ with $A=h+\log\int e^{W}d\gamma^{\otimes M}$. Now the last spin decouples from the old spins: the two-replica average of $\varepsilon_1\varepsilon_2F(\sigma^-)$ is the product of the one-spin average $\tanh^2(y+\beta)$ of $\varepsilon_1\varepsilon_2$
+and the average of $F$, and the average of $F$ alone is the old-spin Gibbs average (the decoupled-spin lemma, the same computation as in Lemma~\ref{lem:sg-tal:vstat-decoupled-endpoint}); subtracting $q$ times the case without $\varepsilon_1\varepsilon_2$ gives (a).
+(d) By Fubini the iterated integral is $\int\tanh^2d(\mu*\nu)-q$, and $\tanh$ is bounded. (b) By (a) the average is $(\tanh^2(y+\beta)-q)$ times a number independent of $(y,\beta)$; the iterated integral over $(\beta,y)$ is $0$ by (d), since $\mathcal N(0,v_2)*\mathcal N(0,v_1)=\mathcal N(0,v_1+v_2)$ (the sum $y+\beta$ is Gaussian of variance $v_1+v_2$, and $\mathrm E\tanh^2(z\sqrt{v_1+v_2})=\mathrm E\tanh^2(y+\beta)$).
+(c) Apply (b) with $v_1=sr$ and $v_2=(1-s)r$.
+\end{proof}
+\begin{remark}[Comparison with the book: Lemma~5.2.1 at $t=0$ for the interpolating system]
+\emph{What the book states.} Lemma~5.2.1 (``proved as Lemma~1.6.2'') factors $\nu_0(f^-\prod_{\ell\in I}\varepsilon_\ell)=\mathrm E(\mathrm{th}Y)^{|I|}\nu_0(f^-)$, and the proof of (5.83) uses it with $q=\mathrm E\mathrm{th}^2z\sqrt r=\mathrm E\mathrm{th}^2Y$ to get $\nu_0((\varepsilon_1\varepsilon_2-q)f)=0$. For the interpolating system the book does not repeat the argument.
+\emph{(1) Hypotheses against the book.} $W$ measurable and bounded above (so the Gibbs weights are integrable and $\nu_0$ is a probability measure); arbitrary $h$, $q$ and couplings in (a), because (a) is a pointwise identity. The book's $\mathrm E\tanh^2Y=q$ is a hypothesis of (b), (c), as in the book (it is the fixed-point equation (5.82)), not derived from anything else; in (c) $r\ge0$ and $0\le s\le1$ so that $y$ and $\beta$ have variances $sr$ and $(1-s)r$.
+\emph{(2) Needed?} The upper bound on $W$ is needed for finiteness of the partition function; no bound on derivatives is needed. The two Gaussians $y$ and $\beta$ cannot be integrated separately: only their sum has the law $\mathcal N(0,r)$, so (b) is an iterated integral over both, and for fixed $y$ the average is $\tanh^2(y+\beta)-q\ne0$.
+\emph{(3) Supplying a step.} The book writes $\nu_0((\varepsilon_1\varepsilon_2-q)f)=(\mathrm E\mathrm{th}^2Y-q)\nu_0(f)$ with $Y$ the field on the last spin of the original smart path; for the interpolating system the last spin carries $y+\beta$ and one must recognize that $y+\beta\sim\mathcal N(0,r)$ although $y\sim\mathcal N(0,sr)$ alone is not; this is the omitted step supplied here.
+\emph{(4) Differences.} Normalization $N+1$ with the old spins $\sigma^-\in\{\pm1\}^N$, the external fields of the old spins an arbitrary energy $h$ (for (5.87) $h(\sigma^-)=\sum_{i\le N}\sigma_i\sqrt{1-s}z'_i\sqrt r$), the field energy $W$ the effective energy $V_{\mathrm{eff}}$, and $F$ a function of the old spins of exactly two replicas (the case needed for (5.84)).
+\end{remark}
+
+\begin{theorem}[Site symmetry (5.84) for the interpolating system]\label{thm:sg-tal:vstat-interp-site-symmetry}
+\lean{SpinGlasses.interpEnergy_comp_perm, SpinGlasses.integral_integral_pi_interp_tilted_comp_perm,
+      SpinGlasses.integral_interp_overlap_mul_site_eq, SpinGlasses.overlap_sq_le_two_div_add_interp}
+\leanok
+\uses{def:sg-tal:vstat-interp-system, lem:sg-tal:vstat-site-symmetry, lem:sg-tal:vstat-formathlib-probability}
+\talsource{Proof of (5.83): (5.84), $\nu((R_{1,2}-q)^2)=\nu((\varepsilon_1\varepsilon_2-q)(R_{1,2}-q))$, extended to the interpolating Hamiltonian (5.87)}
+Let $V$ be a measurable function on $\mathbb R^M$ and $q,r,s$ real. (a) Relabelling the sites by a permutation $\pi$ of $\{1,\dots,N+1\}$ simultaneously in the spins of the state, in the columns of $g$ and in the entries of $z'$ leaves the interpolating energy unchanged (no measurability of $V$ is needed).
+(b) The disorder average $\nu_s$ of the $R$-replica Gibbs average of every spin observable $\Theta$ is invariant under relabelling the sites of all replicas by $\pi$. (c) If $F$ is a function of two replicas that is invariant under the same relabelling of both replicas, then
+$\nu_s((\sigma^1_i\sigma^2_i-q)F)$ does not depend on the site $i$. (d) If moreover $V\le B$ and $|q|\le1$, then
+\[
+ \nu_s\big((R_{1,2}-q)^2\big)\le\frac2{N+1}+\nu_s\big((\varepsilon_1\varepsilon_2-q)(R^-_{1,2}-q)\big),
+\]
+$\varepsilon_\ell$ the last spin of the replica $\ell$ and $R^-_{1,2}$ the overlap of the first $N$ spins divided by $N+1$; the bound is uniform in $s$.
+\end{theorem}
+\begin{proof}
+\leanok
+(a) The fields $S_k$ and the external field $\sum_i\sigma_i\sqrt{1-s}\,z'_i\sqrt r$ are sums over the sites and $z$ is untouched, so a simultaneous relabelling of $\sigma$, of the columns of $g$ and of $z'$ does not change them. (b) The disorder law (i.i.d.\ standard Gaussians) and the base law (counting measure times $\gamma^{\otimes M}$) are invariant under this relabelling; the master symmetry lemma for a quenched replica average
+(Lemma~\ref{lem:sg-tal:vstat-formathlib-probability}, which needs neither measurability nor integrability of the energy or the observable) applies with (a). (c) Apply (b) to the transposition of the sites $i$ and $j$. (d) Summing (c) over $i\le N+1$ gives
+$\nu_s((R_{1,2}-q)^2)=\nu_s((\varepsilon_1\varepsilon_2-q)(R_{1,2}-q))$; then $R_{1,2}=R^-_{1,2}+\varepsilon_1\varepsilon_2/(N+1)$ and $(\varepsilon_1\varepsilon_2-q)\varepsilon_1\varepsilon_2=1-q\varepsilon_1\varepsilon_2\le2$ for $|q|\le1$. The upper bound on $V$ makes every Gibbs law a probability measure, which the summation needs.
+\end{proof}
+\begin{remark}[Comparison with the book: (5.84) for the interpolating system]
+\emph{What the book states.} In the proof of Theorem~5.5.4 the book writes $\nu((R_{1,2}-q)^2)=\nu((\varepsilon_1\varepsilon_2-q)(R_{1,2}-q))\le\frac2N+\nu((\varepsilon_1\varepsilon_2-q)f)$ (5.84), $f=R^-_{1,2}-q$, for the original Hamiltonian; for the interpolating system it only says that (5.83) extends.
+\emph{(1) Hypotheses.} $V$ measurable and bounded above in (d) ($V$ measurable in (b), (c), nothing in (a)); $|q|\le1$ in (d) (the book's $q=\mathrm E\tanh^2$ lies in $[0,1]$); $r,s$ arbitrary reals. The book assumes the symmetry (5.2) of $u$; here no symmetry of the energy under exchange of constraints is used, only invariance under relabelling of the \emph{sites}, which holds because the disorder is i.i.d.
+\emph{(2) Needed?} The external-field Gaussians $z'_i$ must be averaged together with $g$: the sites are exchangeable for $\nu_s$ only after this joint average, and Lean's statement averages over $\omega=((g,z),z')$. No marginalization of $\xi$ and no separability of the energy is needed, unlike the Chapter~2 prototype. The upper bound on $V$ cannot be dropped in (d) (finiteness of the partition function).
+\emph{(3) Supplying a step.} The book does not prove that the external field preserves the site symmetry; this is the omitted step. The statement is the input \texttt{h\_site} of the deduction of the overlap inequality.
+\emph{(4) Differences.} Normalization $N+1$ (last spin at the index $N$ of $\{0,\dots,N\}$); the statement is for the interpolating Gibbs average with the extended state $(\sigma,\xi)$ (replicas with independent $\xi^\ell$), not for the smart path at $t=1$; the passage to the smart-path form is Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inputs}.
+\end{remark}
+
+\begin{lemma}[Lemma~5.3.3 for the cavity of the interpolating system]\label{lem:sg-tal:vstat-interp-cavity-path}
+\lean{SpinGlasses.cavityFieldVecBg, SpinGlasses.cavityFieldEnergyBg, SpinGlasses.cavityFieldVecBg_def,
+      SpinGlasses.cavityFieldEnergyBg_def, SpinGlasses.cavityFieldVecBg_of_mem,
+      SpinGlasses.cavityFieldVecBg_of_notMem, SpinGlasses.cavityFieldVecBg_self,
+      SpinGlasses.cavityFieldVec_eq_bg, SpinGlasses.cavityFieldEnergy_eq_bg,
+      SpinGlasses.cavityFieldVecBg_pi_div_two, SpinGlasses.measurable_cavityFieldVecBg,
+      SpinGlasses.measurable_cavityFieldVecBg_comp, SpinGlasses.measurable_cavityFieldEnergyBg,
+      SpinGlasses.cavityFieldEnergyBg_le, SpinGlasses.abs_cavityFieldEnergyBg_sub_le,
+      SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergyBg_le_exp_mul}
+\leanok
+\uses{def:sg-tal:vstat-cavity-path, lem:sg-tal:vstat-cavity-comparison, lem:sg-tal:vstat-spin-law, def:sg-tal:vstat-interp-system}
+\talsource{Section~5.3 (5.31)--(5.34), Lemma~5.3.3, extended to the interpolating system of (5.86)--(5.87)}
+\emph{Definition.} Let $J$ be a set of constraints, $t,q,\varphi,\psi\in\mathbb R$. The field of the constraint $k$ is $\cos\alpha_k\,S_{k,t}+\sin\alpha_k\,\theta_k$ with $\theta_k=\sqrt q\,z_k+\sqrt{1-q}\,\hat\xi_k$,
+where the angle is $\alpha_k=\psi$ for $k\in J$ (the removed constraints) and $\alpha_k=\varphi$ for $k\notin J$ (the \emph{background angle}); the energy is $\varepsilon\sqrt{1-t}\,y+V$ of this field vector. With $\varphi=0$ this is the cavity of Section~5.3
+(Definition~\ref{def:sg-tal:vstat-cavity-path}); at $\psi=\varphi$ the set $J$ is irrelevant and the system is the interpolating system with $\cos\varphi=\sqrt s$, $\sin\varphi=\sqrt{1-s}$; at $\psi=\pi/2$ the removed fields are the fresh coordinates $\theta_j$.
+\emph{Statement.} Let $\rho$ be a finite nonzero spin law (the external field of (5.87) is a spin law $\rho_b$, Lemma~\ref{lem:sg-tal:vstat-spin-law}), $V_0,V_1$ measurable field energies with $V_0\le B_0$, and $\delta\ge0$ such that $|V_1(S)-V_0(S')|\le\delta$ whenever $S_k=S'_k$ for all $k\notin J$.
+Let $P$ be a probability measure on the quenched variables $(\omega,z)$ and $G\ge0$ a bounded measurable observable of the $n$ extended replicas, which may depend on $(\omega,z)$. Then for all $t,q,\varphi,\psi_0,\psi_1$,
+\[
+ \mathbb E_P\langle G\rangle_{(V_1,\psi_1)}\le e^{2n\delta}\,\mathbb E_P\langle G\rangle_{(V_0,\psi_0)} .
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+The fields off $J$ do not depend on $\psi$, so the two field vectors at the angles $\psi_0$ and $\psi_1$ agree off $J$ and the two energies differ pointwise by at most $\delta$ (\texttt{abs\_cavityFieldEnergyBg\_sub\_le}); the energy is bounded above by $\sqrt{1-t}|y|+B_0$ (\texttt{cavityFieldEnergyBg\_le}),
+so every Gibbs measure is a probability measure. A change of the energy by at most $\delta$ changes the $n$-replica average of a bounded nonnegative observable by a factor at most $e^{2n\delta}$: the numerator changes by $e^{n\delta}$ through the $n$ factors of the Gibbs density and the denominator by $e^{n\delta}$ (the model-free lemma behind Lemma~\ref{lem:sg-tal:vstat-cavity-comparison}). The remaining declarations are measurability of the field vector and the energy,
+and the identities for $\varphi=0$ and $\psi=\pi/2$.
+\end{proof}
+\begin{remark}[Comparison with the book: Lemma~5.3.3 for the interpolating system]
+\emph{What the book states.} Lemma~5.3.3 is $\nu_{t,v}(|h|)\le L^n\nu_t(|h|)$ for $\alpha D\le1$, for the cavity (5.31)--(5.33) of the original system (no external field, no background angle); the proof of Theorem~5.5.8 says ``one then extends (5.83) to the interpolating system'' and never writes the cavity of (5.87).
+\emph{(1) Hypotheses.} $V_0,V_1$ measurable and $V_0$ bounded above (the book's Hamiltonian is bounded by (5.4)), the closeness hypothesis with a free constant $\delta$ (the book gets $\delta\sim6\alpha D$ from $|J|=3$; for the V-statistics energy see Lemma~\ref{lem:sg-tal:vstat-cavity-comparison}), $G$ bounded, measurable and nonnegative (the book's $|h|$ for a function $h$ of the spins is automatically bounded and measurable on a finite set), $P$ a probability measure. The angles $\varphi,\psi_0,\psi_1$ are arbitrary reals and $\rho$ is any finite nonzero spin law: these are generalizations of the book's cavity ($\varphi=0$, $\rho=\mathrm{count}$) and enter no constant.
+\emph{(2) Needed?} The upper bound on $V_0$ is needed so that the normalizer is finite; measurability and boundedness of $G$ for the integrals; $\rho$ nonzero and finite for the Gibbs measure to exist. No smallness of $\alpha D$ is needed: it only enters through $\delta$.
+\emph{(3) Stronger statement.} Lean compares any two angles $\psi_0,\psi_1$ and two different energies $V_0\ne V_1$ at once (the book states the comparison with $s=0$ and, separately in (5.38), with the deleted system); the constant is the explicit $e^{2n\delta}$. The V-statistics instance for the deleted system is not stated here.
+\emph{(4) Differences.} The spin law $\rho$ must not depend on the quenched variables: for the interpolating system the external-field law $\rho_b$ depends on $z'$, so the statement is applied for each fixed $b$ and then integrated; that outer integration is not part of this node. The book rotates the removed fields towards a second independent pair $\theta'_k$; the Lean family has the single background angle (a rotation of the pair $(\theta_k,\theta'_k)$ shows the two descriptions have the same laws, as explained in the module docstring of \texttt{InterpCavityPath}); this equivalence is not a Lean statement. Normalization $N+1$.
+\end{remark}
+
+\begin{lemma}[The interpolating cavity integrates out to a smart path of an effective energy]\label{lem:sg-tal:vstat-interp-cavity-marginal}
+\lean{SpinGlasses.exists_cos_sin_eq_sqrt, SpinGlasses.abs_cavityBgCoeff_le, SpinGlasses.measurable_cavityBgShift,
+      SpinGlasses.SmartPathFieldPotential.cavityBgEffective,
+      SpinGlasses.integral_pi_tilted_cavityFieldEnergyBg_marginal,
+      SpinGlasses.effectiveFieldEnergy_bg_self_eq_interpEff,
+      SpinGlasses.integral_pi_tilted_cavityFieldEnergyBg_self_marginal}
+\leanok
+\uses{lem:sg-tal:vstat-interp-cavity-path, lem:sg-tal:vstat-effective-field-energy, thm:sg-tal:vstat-interp-time-derivative}
+\talsource{Section~5.5, end of the proof of Theorem~5.5.8; Section~5.3 (5.31)--(5.32)}
+(a) For $0\le s\le1$ there is $\varphi\in[0,\pi/2]$ with $\cos\varphi=\sqrt s$ and $\sin\varphi=\sqrt{1-s}$. (b) If $V$ is a field energy with constants $(B,D,D_2)$, then for all $J,q,\varphi,\psi,z$ the effective energy with $c_k=\cos\alpha_k$, $\Theta_k(\hat\xi)=\sin\alpha_k(\sqrt q\,z_k+\sqrt{1-q}\,\hat\xi_k)$ is a field energy with constants $(B,D,D_2+D^2)$.
+(c) If $V$ is measurable and bounded above and $\rho$ is a finite spin law, the average of every observable $f$ of the smart-path states of the replicas, taken in the extended Gibbs law of the interpolating cavity (the replicas carry $\hat\xi^\ell$), equals the average of $f$ in the smart-path Gibbs law of the effective energy of (b) with the spin law $\rho$.
+(d) At $\psi=\varphi$ with $\cos\varphi=\sqrt s$, $\sin\varphi=\sqrt{1-s}$ this effective energy is $V_{\mathrm{eff}}^{s,q,z}$ of Theorem~\ref{thm:sg-tal:vstat-interp-time-derivative}; the $(\sigma,\xi_0)$ marginal of the interpolating system is the smart path of the interpolating system.
+\end{lemma}
+\begin{proof}
+\leanok
+(a) $\varphi=\arccos\sqrt s$, $\sin\varphi=\sqrt{1-\cos^2\varphi}$. (b) Lemma~\ref{lem:sg-tal:vstat-effective-field-energy}(a) with $|c_k|=|\cos\alpha_k|\le1$. (c) Lemma~\ref{lem:sg-tal:vstat-effective-field-energy}(b) for $D(a)=\varepsilon\sqrt{1-t}\,y$, $S_0$ the smart-path field, $c_k=\cos\alpha_k$, $\Theta_k=\sin\alpha_k\theta_k$ and the base space $\rho\otimes\gamma^{\otimes M}$ times the law of $\hat\xi$.
+(d) At $\psi=\varphi$ the coefficients $(\cos\alpha_k,\sin\alpha_k)$ equal $(\sqrt s,\sqrt{1-s})$ for every $k$ whether or not $k\in J$, so $J$ drops out and the effective energies coincide.
+\end{proof}
+\begin{remark}[Comparison with the book: the marginal of the interpolating cavity]
+\emph{What the book states.} Nothing: Section~5.3 works with $\mathrm E_\xi$ inside the Gibbs average, and the proof of Theorem~5.5.8 only says that (5.83) extends.
+\emph{(1) Hypotheses.} $V$ measurable and bounded above in (c), (d) (not in the book, where the energy is bounded); the field-energy constants $(B,D,D_2)$ in (b); $\rho$ finite for (c). $s\in[0,1]$ in (a).
+\emph{(2) Needed?} The upper bound on $V$ makes the normalizer over the Gaussian layer finite; the constants in (b) are those the general smart-path theorems need.
+\emph{(3) Supplying a step.} This node lets every theorem proved for a general field energy on the smart path (the derivative of Proposition~5.2.2, Gr\"onwall) apply to the $(\sigma,\xi_0)$ observables of the interpolating cavity, which is how the overlap inequality for the interpolating system is reduced to the smart path (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inputs}). Only observables of the smart-path state are covered: observables of the Gaussian layers $\hat\xi^\ell$, such as the fields $\tilde S_k$ that appear in the cavity derivative, are not (they are treated by Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field}, which already includes the background angle and the spin law $\rho$).
+\emph{(4) Differences.} Normalization $N+1$; the identification (d) uses $s\in[0,1]$ only through the existence of $\varphi$.
+\end{remark}
+
+\begin{lemma}[The quenched interpolating average]\label{lem:sg-tal:vstat-interp-extavg}
+\lean{SpinGlasses.effectiveFieldEnergy_le, SpinGlasses.interpEff_le,
+      SpinGlasses.measurable_integral_pi_extSpin, SpinGlasses.isProbabilityMeasure_tilted_extSpin,
+      SpinGlasses.integrable_integral_pi_extSpin, SpinGlasses.extAvg_le_of_le}
+\leanok
+\uses{thm:sg-tal:vstat-interp-time-derivative, lem:sg-tal:vstat-spin-law, lem:sg-tal:vstat-formathlib-calculus}
+\talsource{(5.86)--(5.87); the averages $\nu_{t,s}$ used in the extension of (5.83)}
+For a function $F$ of the spins of $R$ replicas, $t\in\mathbb R$ and $v\ge0$, write $\nu_{t,s}(F)$ for the average over the parameters $(z,z')$ (standard Gaussian, $b_i=\sqrt{1-s}\,z'_i\sqrt r$) and over the smart-path disorder $(g,a,y)$ ($y\sim\mathcal N(0,v)$, old couplings standard Gaussian) of the smart-path replica average with spin law $\rho_b$ and energy $V^{s,q,z}_{\mathrm{eff}}$
+(in Lean this is a scoped macro of the namespace \texttt{InterpBridgeNotation}, whose name is not ASCII). Let $V$ be measurable. (a) The map (parameters, disorder) $\mapsto$ (replica average of $F$) is measurable, and $\nu_{t,s}(F)$ is well defined. (b) If $V\le B$ then $V_{\mathrm{eff}}\le B$, every Gibbs law occurring is a probability measure, and the replica average is a bounded integrable function of the disorder.
+(c) If $V\le B$ and $F\le aG+c$ pointwise on spin configurations, then $\nu_{t,s}(F)\le a\,\nu_{t,s}(G)+c$.
+\end{lemma}
+\begin{proof}
+\leanok
+(a) The energy $V_{\mathrm{eff}}$ is jointly measurable in the parameter $z$ and the field (measurability of integrals depending on a parameter), and, by Lemma~\ref{lem:sg-tal:vstat-spin-law}(b), the external field is a spin energy, so the replica average of a measurable energy is jointly measurable. (b) $V_{\mathrm{eff}}(S)=\log\int e^{V}d\gamma\le\log e^{B}$; a tilted measure of an energy bounded above is a probability measure, and the average of a function bounded on a finite set is bounded. (c) Pointwise integration of $F\le aG+c$ against a probability measure at each parameter and each disorder (the model-free lemma on affine bounds), then against the laws of the disorder and of the parameters.
+\end{proof}
+\begin{remark}[What this node is]
+The average $\nu_{t,s}$ is not a statement of the book: it is the average that makes the interpolating system a smart-path average, so that every smart-path result applies. The hypotheses are measurability of $V$ and, for (b), (c), the bound $V\le B$; they are not in the book (whose energy is bounded and smooth) and are used for finiteness of the partition functions. The unnamed quantities of the book ($\nu_s$ at the end of the path) are identified with $\nu_{1,s}$ in Theorem~\ref{thm:sg-tal:vstat-interp-endpoint-one}.
+\end{remark}
+
+\begin{theorem}[The inputs of the overlap inequality for the interpolating system]\label{thm:sg-tal:vstat-interp-overlap-inputs}
+\lean{SpinGlasses.extSpin_snoc_eq, SpinGlasses.overlap_sq_le_two_div_add_extAvg,
+      SpinGlasses.extAvg_zero_gObs_eq_zero, SpinGlasses.sqrt_extAvg_gObs_sq_le,
+      SpinGlasses.extAvg_pairFieldEnergy_le_exp_sixteen_mul,
+      SpinGlasses.sqrt_extAvg_pairFieldEnergy_le_exp_eight_mul,
+      SpinGlasses.abs_deriv_integral_integral_pi_smartPathFieldEnergy_le_mul_integral_abs,
+      SpinGlasses.abs_deriv_integral_integral_pi_smartPathFieldEnergy_le,
+      SpinGlasses.abs_extAvg_sub_le_of_abs_deriv_le}
+\leanok
+\uses{lem:sg-tal:vstat-interp-extavg, thm:sg-tal:vstat-interp-site-symmetry, thm:sg-tal:vstat-interp-endpoint-one,
+      thm:sg-tal:vstat-interp-endpoint-zero, thm:sg-tal:vstat-interp-gronwall, lem:sg-tal:vstat-overlap-endpoints,
+      lem:sg-tal:vstat-formathlib-calculus, lem:sg-tal:vstat-formathlib-probability}
+\talsource{Proof of Theorem~5.5.4 ((5.84)--(5.85)) and Corollary~5.2.3, extended to the interpolating system}
+Write $g=(\varepsilon_1\varepsilon_2-q)(R^-_{1,2}-q)$, $\nu_{t,s}$ as in Lemma~\ref{lem:sg-tal:vstat-interp-extavg} and $x=\nu_{1,s}((R_{1,2}-q)^2)$. Let $V$ be measurable and bounded above.
+(i) \emph{(5.84) at $t=1$:} if $|q|\le1$, $x\le\frac2{N+1}+\nu_{1,s}(g)$. (ii) \emph{Lemma~5.2.1 at $t=0$:} if $0\le s\le1$, $r\ge0$, the variance of $y$ is $v=sr$ and $q=\mathrm E\tanh^2(z\sqrt r)$, then $\nu_{0,s}(g)=0$.
+(iii) \emph{(5.85):} if $|q|\le1$, then for every $t$, $\nu_{t,s}(g^2)^{1/2}\le2\big(\nu_{t,s}((R_{1,2}-q)^2)^{1/2}+\frac1{N+1}\big)$. (iv) \emph{Fundamental theorem of calculus:} if $V$ is a field energy with constants $(B,D,D_2)$, $s\le1$, and $|\frac d{dt}\nu_{t,s}(f)|\le C$ for all $t\in(0,1)$, then $|\nu_{1,s}(f)-\nu_{0,s}(f)|\le C$.
+(v) \emph{Corollary~5.2.3:} for the V-statistics energy ($\texttt{PairPotential}$ bound $D$), $D^2\alpha^3\le1$, $s\le1$, $v\le1$ and a nonnegative function $f$ of two replicas, $\nu_{t,s}(f)\le e^{16}\nu_{1,s}(f)$ and $\nu_{t,s}(f)^{1/2}\le e^{8}\nu_{1,s}(f)^{1/2}$ for $t\in[0,1]$.
+Moreover, for a field energy and any finite nonzero spin law $\rho$ and observable $|f|\le C_f$ of $n$ replicas, $|\frac d{dt}\nu_t(f)|\le2n^2(MD^2/(N+1)+v)C_f$ at $t\in(0,1)$ for the smart path with spin law $\rho$.
+\end{theorem}
+\begin{proof}
+\leanok
+(i) Theorem~\ref{thm:sg-tal:vstat-interp-site-symmetry}(d), transported to the smart-path form by the identification $\nu_{1,s}=\nu_s$ of Theorem~\ref{thm:sg-tal:vstat-interp-endpoint-one} and the splitting of the sum over $N+1$ sites into the last site and the first $N$ (\texttt{Fin.snoc}).
+(ii) Theorem~\ref{thm:sg-tal:vstat-interp-endpoint-zero}(c) for fixed $z$, $g$, $a$ and $z'_{<N}$, after splitting $z'$ at its last coordinate (the integral over $(z'_N,y)$ vanishes) and Fubini (\texttt{integral\_integral\_pi\_snoc\_swap}).
+(iii) The pointwise inequality $g^2\le(1+\theta)\cdot4(R_{1,2}-q)^2+(1+\theta^{-1})\cdot4/(N+1)^2$ for every $\theta>0$ (as $|\varepsilon_1\varepsilon_2-q|\le2$ and $R^-_{1,2}-q=(R_{1,2}-q)-\varepsilon_1\varepsilon_2/(N+1)$), the affine comparison of Lemma~\ref{lem:sg-tal:vstat-interp-extavg}(c), and optimization in $\theta$.
+(iv) The derivative in $t$ at each parameter $(z,z')$ is bounded uniformly in $(z,z')$ by $2n^2(MD^2/(N+1)+v)C_f$ (the derivative formula of Theorem~\ref{thm:sg-tal:vstat-interp-time-derivative} and the bound $|U_k|\le D^2$); differentiate under the integral over the parameters with this uniform bound, continuity on $[0,1]$ for every parameter, and the endpoint estimate for an averaged family (Lemma~\ref{lem:sg-tal:vstat-formathlib-calculus}).
+(v) Theorem~\ref{thm:sg-tal:vstat-interp-gronwall} for $n=2$ gives $e^{4\cdot4}$, and the square root is $e^8$.
+\end{proof}
+\begin{remark}[Comparison with the book: the inputs of (5.83) for the interpolating system]
+\emph{What the book states.} The proof of (5.83) uses (5.84), Lemma~5.2.1 ($\nu_0((\varepsilon_1\varepsilon_2-q)f)=(\mathrm E\mathrm{th}^2Y-q)\nu_0(f)=0$ since $q=\mathrm E\mathrm{th}^2z\sqrt r$, $f=R^-_{1,2}-q$), (5.80) for $(\varepsilon_1\varepsilon_2-q)f$, and the replacement of $\nu(f^2)^{1/2}$ by $\nu((R_{1,2}-q)^2)^{1/2}$; the final inequality is printed as (5.85). The extension to the interpolating system is one sentence.
+\emph{(1) Hypotheses.} $|q|\le1$ in (i), (iii); $q=\mathrm E\tanh^2(z\sqrt r)$, $v=sr$, $0\le s\le1$, $r\ge0$ in (ii) (the book's fixed-point equation (5.82), the same hypothesis as the book's, not derived); $V$ measurable and bounded above for finiteness of the Gibbs laws; $D^2\alpha^3\le1$, $v\le1$, $s\le1$ in (v), as in Corollary~5.2.3.
+\emph{(2) Needed?} The bound on $V$ cannot be dropped in (i)--(iii); $D^2\alpha^3\le1$ and $v\le1$ are the book's conveniences. The Lean input (iii), which the Lean docstrings call (5.85), is not the book's displayed (5.85): it is the intermediate bound $\nu(g^2)^{1/2}\le2(\nu((R_{1,2}-q)^2)^{1/2}+1/(N+1))$, with the factor $2\ge|\varepsilon_1\varepsilon_2-q|$ and the additive term $1/(N+1)$ coming from $R^-_{1,2}\ne R_{1,2}$; the book's replacement of $\nu(f^2)^{1/2}$ by $\nu((R_{1,2}-q)^2)^{1/2}$ is not literally true for this reason (the discrepancy is of order $1/(N+1)$) and omits the factor $2$.
+\emph{(3) Supplying a step.} (i), (ii), (iii) and (iv) are the omitted steps of the extension: the book gives them for the original Hamiltonian. (iv) uses the uniform-in-parameter derivative bound, which the book does not need to state.
+\emph{(4) Differences.} Normalization $N+1$; the averages are over the Gaussian parameters $(z,z')$ and the smart-path disorder; the exponent $16=4n^2$ at $n=2$. These are the inputs; the deduction of the inequality is Theorem~\ref{thm:sg-tal:vstat-overlap-average-inputs}, and the input (5.80) is not among them (it is Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}, which enters in Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inequality}).
+\end{remark}
+
+\begin{theorem}[The deduction of the overlap inequality from its five inputs, for abstract averages]\label{thm:sg-tal:vstat-overlap-average-inputs}
+\lean{SpinGlasses.overlap_sq_le_of_average_inputs}
+\leanok
+\uses{lem:sg-tal:vstat-overlap-inequality}
+\talsource{Proof of Theorem~5.5.4, (5.83)--(5.85)}
+Let $m\ge1$, $x\ge0$, $y\in\mathbb R$, $a\ge0$, $D\ge0$, $L,K_c,C_\rho\ge0$ be real numbers with $aD\le1$ and $a\le2$, and $G:\mathbb R\to\mathbb R$ any function (in the application $m=N+1$, $a=M/m$, $x=\nu_1((R_{1,2}-q)^2)$, $y=\nu_1(g^2)$, $G(t)=\nu_t(g)$). Suppose
+(site) $x\le2/m+G(1)$; (zero) $G(0)=0$; (ftc) if $|G'(t)|\le C$ for all $t\in(0,1)$ then $|G(1)-G(0)|\le C$; (sqrt) $\sqrt y\le2(\sqrt x+1/m)$; and
+(deriv) $|G'(t)|\le L\,a^2D\sqrt y\sqrt x+(K_c/\sqrt m+L\,C_\rho/m)\sqrt y$ for $t\in(0,1)$. Then
+\[
+ x\le\frac{2+2K_c+2LC_\rho}{m}+\frac{4L+2K_c+2LC_\rho}{\sqrt m}\sqrt x+2L\,a^2D\,x .
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+By (deriv) the derivative is bounded on $(0,1)$ by a constant $C$ (the right side, independent of $t$); (ftc) and (zero) give $G(1)\le|G(1)-G(0)|\le C$; then (site) bounds $x\le2/m+C$. Insert (sqrt) for $\sqrt y$ in $C$ and expand, using $1/m\le1/\sqrt m$ and $a^2D\le2$ (from $aD\le1$, $a\le2$): this is the real arithmetic
+\texttt{overlap\_inequality\_arith} of Lemma~\ref{lem:sg-tal:vstat-overlap-inequality}.
+\end{proof}
+\begin{remark}[Comparison with the book]
+\emph{What the book states.} (5.84), Lemma~5.2.1 and (5.80) combine to $\nu((R_{1,2}-q)^2)\le K/N+L\alpha^2D\,\nu((R_{1,2}-q)^2)$ (5.85), which ``finishes the proof'' for $L\alpha^2D$ small.
+\emph{(1) Hypotheses.} All five are hypotheses of the theorem, and each is a statement the book proves or assumes at that point; none is a fact the book derives in the same passage from the others. $G$ is an arbitrary function (no measurability or integrability: the derivative may be Lean's junk value, which is why (ftc) is a hypothesis). The conditions $aD\le1$, $a\le2$ are those of \texttt{overlap\_inequality\_arith}; with the book's $D\ge1$ the first implies $a\le1$.
+\emph{(2) Needed?} The five inputs are each used once in the proof (the derivative bound gives a constant $C$, (ftc) and (zero) turn it into $G(1)\le C$, (site) and (sqrt) finish through the arithmetic lemma); the sign conditions on the constants and $aD\le1$, $a\le2$ are those of the arithmetic lemma.
+\emph{(3) Different shape.} The book's final inequality (5.85) hides the term $K_c/\sqrt m\,\sqrt x$ (the error of (5.80) is $K/\sqrt N$ times $\nu(f^2)^{1/2}$, plan section~10), so the correct statement is a quadratic inequality in $\sqrt x$, solved later by the elementary step of Lemma~\ref{lem:sg-tal:vstat-overlap-inequality} to give the book's rate $1/(N+1)$ for $a^2D$ small.
+\emph{(4) Differences.} Normalization $m=N+1$; the constant $2L$ in front of $a^2Dx$ (from $a^2D\le2$) replaces the book's $L$. This theorem is the common core of the smart-path statement \texttt{exists\_overlap\_inequality\_of\_inputs} (Lemma~\ref{lem:sg-tal:vstat-overlap-inequality}) and of Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inequality}.
+\end{remark}
+
+\begin{theorem}[(5.83) for the interpolating system: deduction from Corollary~5.5.3 for the interpolating system]\label{thm:sg-tal:vstat-interp-overlap-inequality}
+\lean{SpinGlasses.extAvg_overlap_sq_one_eq_interpAvg,
+      SpinGlasses.exists_interp_overlap_inequality_of_abs_deriv_le,
+      SpinGlasses.exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le,
+      SpinGlasses.exists_integral_interpAvg_overlap_sq_le_of_abs_deriv_le}
+\leanok
+\uses{thm:sg-tal:vstat-interp-overlap-inputs, thm:sg-tal:vstat-overlap-average-inputs, thm:sg-tal:vstat-interp-endpoint-one,
+      thm:sg-tal:vstat-overlap-variance}
+\talsource{Theorem~5.5.8, ``one then extends (5.83) to the interpolating system''}
+\emph{The input $\mathrm{(H)}$ (supplied by Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}, \texttt{exists\_abs\_deriv\_interpAvg\_le}).} There are $c_0>0$ and $L\ge0$ such that for every symmetric two-body potential $u$ (\texttt{PairPotentialTwo}, bound $D$) there is $K_c\ge0$ such that: for $N,M$, three distinct constraints $J=\{k_0,k_1,k_2\}$, $K=J^c$, $\alpha=|K|/(N+1)$, $0\le r\le1$, $\rho\ge0$, $c_0\frac M{N+1}D\le1$, $D\ge1$, $s\in[0,1]$, $t\in(0,1)$, $q\in[0,1]$, a measurable fixed point $\gamma$ of (5.46) at $\alpha$ with $|r-\alpha r^*(\gamma)|\le\rho$ and every function $f$ of two replicas,
+\[
+ \Bigl|\tfrac d{dt}\nu_{t,s}(f)\Bigr|\le L\Bigl(\frac M{N+1}\Bigr)^2D\,\nu_{1,s}(f^2)^{1/2}\nu_{1,s}((R_{1,2}-q)^2)^{1/2}+\Bigl(\frac{K_c}{\sqrt{N+1}}+L\rho\Bigr)\nu_{1,s}(f^2)^{1/2},
+\]
+where $\nu_{t,s}$ is the average of Lemma~\ref{lem:sg-tal:vstat-interp-extavg} for the V-statistics energy with the variance $v=sr$ of $y$. This is Corollary~5.5.3 (5.80) (Corollary~\ref{cor:sg-tal:vstat-derivative-bound}) for the interpolating system, proved in Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}. \emph{Given $\mathrm{(H)}$:}
+(a) $\nu_{1,s}((R_{1,2}-q)^2)$ equals the interpolating average $\nu_s((R_{1,2}-q)^2)$ of Definition~\ref{def:sg-tal:vstat-interp-system} (this part does not use $\mathrm{(H)}$).
+(b) There are $c_0',L'>0$ and, for every symmetric \texttt{PairPotentialTwo} and $C_\rho\ge0$, constants $C_0,K_c'$ such that, uniformly in $s\in[0,1]$, for $q=\mathrm E\tanh^2(z\sqrt r)$, $|r-\alpha r^*|\le C_\rho/(N+1)$ and the above smallness conditions, $x=\nu_{1,s}((R_{1,2}-q)^2)$ satisfies $x\le\frac{C_0}{N+1}+\frac{K'_c}{\sqrt{N+1}}\sqrt x+L'a^2Dx$, $a=M/(N+1)$.
+(c) There is $c_0>0$ such that for every symmetric \texttt{PairPotentialTwo} there is $K_c$ with: if $M\ge3$, $\alpha=M/(N+1)$, $c_0\alpha D\le1$, $D\ge1$, $\gamma$ is a measurable solution of (5.46), $r=\alpha r^*(\gamma)$ and $q=\mathrm E\tanh^2(z\sqrt r)$, then for every $s\in[0,1]$
+$\nu_{1,s}((R_{1,2}-q)^2)\le K_c/(N+1)$, and the same for the interpolating average $\nu_s$.
+\end{theorem}
+\begin{proof}
+\leanok
+(a) At $t=1$ the identification $\nu_{1,s}=\nu_s$ (Theorem~\ref{thm:sg-tal:vstat-interp-endpoint-one}). (b) Apply the abstract deduction (Theorem~\ref{thm:sg-tal:vstat-overlap-average-inputs}) to $G(t)=\nu_{t,s}(g)$ with the inputs (site), (zero), (ftc), (sqrt) of Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inputs} and (deriv) $=$ (H) applied to $f=g$ with $\rho=C_\rho/(N+1)$; take $c_0'=\max(c_0,1)$ and $L'=2L$. (c) As in the proof of Theorem~\ref{thm:sg-tal:vstat-overlap-variance}: write $M=M'+3$, choose by the stability lemma (Lemma~\ref{lem:sg-tal:vstat-fixed-point-near}) a fixed point $\gamma'$ at $\alpha'=M'/(N+1)$ with $|r-\alpha'r^*(\gamma')|\le C_\rho|\alpha-\alpha'|\le3C_\rho/(N+1)$, apply (b), and solve the quadratic inequality $x\le C_0/m+K'_c/\sqrt m\sqrt x+L'a^2Dx$ with $L'a^2D\le\frac12$ (guaranteed by $c_0\ge4L+4$ and $D\ge1$) for $x\le4(C_0+K_c'^2)/m$. The condition $r\le1$ is derived from $r=\alpha r^*$ and $r^*\le(\alpha D)^2$.
+\end{proof}
+\begin{remark}[Comparison with the book: (5.83) for the interpolating system]
+\emph{What the book states.} ``One then extends (5.83) to the interpolating system to obtain (5.105) through the Cauchy--Schwarz inequality'', nothing more; the standing hypotheses are $D\ge1$ (5.5), the symmetry (5.2) and $L\alpha D\le1$.
+\emph{(1) Hypotheses.} This theorem is the abstract deduction: (b), (c) take $\mathrm{(H)}$, the input (5.80) for the interpolating system, as a hypothesis, and $\mathrm{(H)}$ is exactly the conclusion of Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}, so that Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional} (Statement~B) is their composition. $\mathrm{(H)}$ was proved by redoing Proposition~5.5.1, Proposition~5.5.2 and Corollary~5.5.3 for the interpolating system with the cavity of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path}; the four other inputs are Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inputs}. $\mathrm{(H)}$ is stated for $\nu_{t,s}$ with $v=sr$, uniformly in $s\in[0,1]$, which is stronger than needed for $s\in(0,1)$ and weaker than a statement for every $v$. The hypotheses $M\ge3$ and $c_0\alpha D\le1$, $D\ge1$ are the book's up to $M\ge3$ (three constraints are removed in the cavity) and the explicit universal $c_0$.
+\emph{(2) Needed?} $D\ge1$ is used (as in the book) to turn $c_0\alpha D\le1$ into $\alpha\le1$; $s\in[0,1]$ is the whole range of the interpolation.
+\emph{(3) Relation to Theorem~5.5.8.} The conclusion (c), restricted to $s\in(0,1)$, is the overlap bound used by the mean value step of Theorem~5.5.8 (Theorem~\ref{thm:sg-tal:vstat-rs-theorem}); the composition with Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound} is the Lean theorem \texttt{exists\_integral\_interpAvg\_overlap\_sq\_le} (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}).
+\emph{(4) Differences.} Normalization $N+1$; the window $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ of Theorem~\ref{thm:sg-tal:vstat-overlap-variance} is replaced here by $\alpha=M/(N+1)$ and the choice of $\alpha'$ is internal to the proof.
+\end{remark}
+
+\begin{theorem}[The kernel of the interpolating system as an extended-system kernel, and (5.20)--(5.22) for it]\label{thm:sg-tal:vstat-interp-kernel-extended}
+\lean{SpinGlasses.replicaPairAverage_interpKernel_eq,
+      SpinGlasses.integral_replicaPairAverage_cavityBg_tripleKernel_perm,
+      SpinGlasses.abs_mul_sum_integral_replicaPairAverage_cavityBg_sub_le}
+\leanok
+\uses{lem:sg-tal:vstat-formathlib-fiber, lem:sg-tal:vstat-formathlib-triple-exchange,
+      lem:sg-tal:vstat-interp-cavity-path, lem:sg-tal:vstat-interp-cavity-marginal,
+      prop:sg-tal:vstat-triple-term}
+\talsource{Section~5.3, (5.20)--(5.22), for the interpolating system (5.86); proof of Corollary~5.5.3 for it}
+Let $\rho$ be a finite nonzero spin law, $\cos\varphi=\sqrt s$, $\sin\varphi=\sqrt{1-s}$, $t,q\in\mathbb R$, $R$ a finite ordered set of replicas and $f$ a function of the spins of the $R$ replicas. Write $\nu^{\mathrm{eff}}_{\omega,z}$ for the smart-path Gibbs law with spin law $\rho$ and effective energy $V^{s,q,z}_{\mathrm{eff}}$ (Theorem~\ref{thm:sg-tal:vstat-effective-energy}), $\nu^{\mathrm{ext}}_{\omega,z}$ for the Gibbs law of the extended cavity energy of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path} with the background angle $\varphi$ everywhere (its state contains the integrated-out Gaussian layer $\xi$ besides the spins), $Y=Y_{\omega,z}$ for its field vector, and $\varepsilon$ for the cavity spin of a replica.
+(a) \emph{The kernel.} Let $V$ be a field energy with constants $(B,D,D_2)$. For every $\omega,z$, every constraint $k$ and every $f$, the pair average, under $\nu^{\mathrm{eff}}_{\omega,z}$, of the kernel $U_k$ of the effective energy (the product of the $k$-th partial of $V_{\mathrm{eff}}$ at the two replicas, times the cavity spins) equals $s=\cos^2\varphi$ times the pair average, under $\nu^{\mathrm{ext}}_{\omega,z}$, of $\bigl(\varepsilon\,\partial_kV(Y)\bigr)\bigl(\varepsilon'\,\partial_kV(Y')\bigr)$.
+(b) \emph{Exchangeability.} Let $V=\frac c2\sum_{k_1\ne k_2}u(S_{k_1},S_{k_2})$ (\texttt{pairFieldEnergy}), $c=1/(N+1)$, and let the law $P_{\mathrm{old}}$ of the old rows be finite and invariant under every permutation of the constraints. For every permutation $\pi$ of the constraints, the expected pair average of the triple term $\varepsilon\varepsilon'\,w(Y_{k_1},Y_{k_2})\,w(Y'_{k_1},Y'_{k_3})$ under $\nu^{\mathrm{ext}}$ for $(k_1,k_2,k_3)$ equals the one for $(\pi k_1,\pi k_2,\pi k_3)$.
+(c) \emph{(5.22).} Let $(u,w,w_1)$ satisfy \texttt{PairPotential} with bound $D$, $P_{\mathrm{old}}$ a permutation-invariant probability law, $j_0,j_1,j_2$ distinct constraints, $a=M/(N+1)$. Then
+\[
+ \Bigl|\frac1{N+1}\sum_{k\le M}\mathbb E\,\nu^{\mathrm{ext}}\bigl((\varepsilon\partial_kV)(\varepsilon'\partial_kV)\bigr)-a^3\,\mathbb E\,\nu^{\mathrm{ext}}\bigl(\text{triple term of }(j_0,j_1,j_2)\bigr)\Bigr|\le\frac{8|R|^2D^2a^2}{N+1}\,\mathbb E\,\nu^{\mathrm{ext}}(|F|),
+\]
+where the pair averages are taken in the Gibbs law $\nu^{\mathrm{ext}}$ for the observable $F=f\circ(\text{spins})$, and $\mathbb E$ is the average over $(\omega,z)$ (the smart-path disorder with variance $v$ for $y$, times the standard Gaussian law of $z$).
+\end{theorem}
+\begin{proof}
+\leanok
+(a) Split the extended energy as $D(\sigma,\varepsilon)+W((\sigma,\varepsilon),\xi)$, with the Gaussian layer $\xi$ as the auxiliary coordinate, and apply the fiber lemma (Lemma~\ref{lem:sg-tal:vstat-formathlib-fiber}, last statement): the pair average of a product kernel $H_1(X)H_2(Y)$ under the extended law equals the pair average under the marginal law, which is the Gibbs law of $V_{\mathrm{eff}}$ (Lemma~\ref{lem:sg-tal:vstat-interp-cavity-marginal}), of the product of the fiber means of $H_1,H_2$. The derivative $\partial_kV_{\mathrm{eff}}$ is $c_k=\cos\varphi$ times the fiber mean of $\partial_kV(Y)$ (differentiate $\log\int e^{V(cS+\Theta)}d\nu$), so the kernel of the effective energy is $\cos^2\varphi$ times the product of the two fiber means.
+(b) The permutations of the constraints act on the disorder (the rows, which are invariant in law, and the shared Gaussians $z_k$) and on the Gaussian layer; the energy is invariant, the fields $Y$ are permuted (\texttt{cavityFieldVecBg\_perm}) and the triple kernel goes to the permuted triple. Apply the master symmetry (Lemma~\ref{lem:sg-tal:vstat-formathlib-triple-exchange}).
+(c) Expand $U_k$ as $c^2$ times the double sum over $k_2,k_3\ne k$ of triple terms (the factor $c^2$ from $V$), use (b) with Lemma~\ref{lem:sg-tal:vstat-formathlib-triple-exchange} (the abstract (5.22), with \texttt{exists\_perm\_triple} to move any triple of distinct constraints to $(j_0,j_1,j_2)$), and the bound $|T|\le D^2$ of the triple kernel.
+\end{proof}
+\begin{remark}[Comparison with the book: (5.20)--(5.22) for the interpolating system]
+\emph{Book:} (5.20)--(5.22) are used for the original system, ``each triplet brings the same contribution''; the extension to the interpolating system is not mentioned.
+\emph{(1)} The hypotheses of (c) are those of the smart-path statement (Proposition~\ref{prop:sg-tal:vstat-triple-term}): the potential regularity of \texttt{PairPotential}, an exchangeable law of the old rows (the book's i.i.d.\ Gaussian rows) and three distinct constraints; $M\ge3$ is implicit in the existence of $j_0,j_1,j_2$.
+\emph{(2)} Everything is needed: exchangeability for (b), distinctness of the triple for the bound of the diagonal terms. No smallness of $a$ is used here.
+\emph{(3)} Weaker than a statement for a general system in one respect only: the energy is the pair energy (the proof of (b) uses its invariance under permutations); the abstract (5.22) is model-free (Lemma~\ref{lem:sg-tal:vstat-formathlib-triple-exchange}).
+\emph{(4)} Differences: normalization $N+1$; the state contains the Gaussian layer (the extended cavity, because the effective energy has no field vector $Y$ for the kernel to be a ``triple term''); the factor $s=\cos^2\varphi$ of (a) is the book's $\cos^2$ of the angle of the interpolation (5.86).
+\end{remark}
+
+\begin{theorem}[The pair terms of Corollary~5.5.3 for the interpolating system]\label{thm:sg-tal:vstat-interp-pair-term}
+\lean{SpinGlasses.measurable_smartPathFieldEnergy_interpEff_prod,
+      SpinGlasses.isProbabilityMeasure_tilted_smartPathFieldEnergy_interpEff,
+      SpinGlasses.abs_cavityBg_tripleTerm_le, SpinGlasses.abs_interpEff_lastSpin_le,
+      SpinGlasses.exists_abs_interpPairTerm_le}
+\leanok
+\uses{thm:sg-tal:vstat-prop-552-bg, thm:sg-tal:vstat-interp-kernel-extended,
+      lem:sg-tal:vstat-interp-cavity-marginal, lem:sg-tal:vstat-spin-law}
+\talsource{Proposition~5.5.2, (5.77), and Corollary~5.5.3, extended to the interpolating system}
+There are $c_0>0$ and $L\ge0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ (bound $D$) there is $K_c\ge0$ with the following property. Let $N,M$, $k_0,k_1,k_2$ distinct constraints, $K=\{k_0,k_1,k_2\}^c$, $\alpha=|K|/(N+1)$, $a=M/(N+1)$, $v\ge0$ (the variance of $y$), $r\in\mathbb R$, $\rho'\ge0$, $c_0aD\le1$, $D\ge1$, $\rho$ a finite nonzero spin law, $s\le1$, $\cos\varphi=\sqrt s$, $\sin\varphi=\sqrt{1-s}$, $t,q\in[0,1]$, $\gamma$ a measurable fixed point of (5.46) at $\alpha$ with $|r-\alpha r^*(\gamma)|\le\rho'$, and $f$ a function of the spins of two replicas. Let $\nu$ be the average over $(\omega,z)$ of the smart-path Gibbs law of $V_{\mathrm{eff}}$ with spin law $\rho$, and let, for the four replicas $\{1,2,\ast,\ast\ast\}=\mathrm{Option}(\mathrm{Option}(\mathrm{Fin}\,2))$ (the two replicas of $f$ and the two fresh replicas of the pair average),
+$T_1(i,j)=\mathbb E\,\nu^{\mathrm{ext}}\bigl(f\,\varepsilon_i\varepsilon_j\,w(Y^i_{k_0},Y^i_{k_1})\,w(Y^j_{k_0},Y^j_{k_2})\bigr)$ and $T_2(i,j)=\mathbb E\,\nu\bigl(f\,\varepsilon_i\varepsilon_j\bigr)$ (the pair averages of the triple kernel and of the last-spin kernel). Then for $i\ne j$
+\[
+ \bigl|a^3T_1(i,j)-r\,T_2(i,j)\bigr|\le L\,a^2D\,\nu(f^2)^{1/2}\nu((R_{1,2}-q)^2)^{1/2}+\Bigl(\frac{K_c}{\sqrt{N+1}}+L\rho'\Bigr)\nu(f^2)^{1/2}.
+\]
+Moreover $|T_1(i,j)|\le D^2\nu(f^2)^{1/2}$ and $|T_2(i,j)|\le\nu(f^2)^{1/2}$.
+\end{theorem}
+\begin{proof}
+\leanok
+Apply the unconditional (5.77) for the extended cavity (Theorem~\ref{thm:sg-tal:vstat-prop-552-bg}, with $n=4$, $J=\{k_0,k_1,k_2\}$, background angle $\varphi$ and the spin law $\rho$) to the observable $F=f\circ(\text{first two of the four replicas})$ and the pair $(i,j)$. At $J=\emptyset$ the cavity is the interpolating system itself and the spin marginal of its Gibbs law is the Gibbs law of $V_{\mathrm{eff}}$ (Lemma~\ref{lem:sg-tal:vstat-interp-cavity-marginal}), so the second moment $\nu(F^2)$ of the four-replica observable is that of the two replicas of $f$ (marginal of an injective relabelling of replicas, \texttt{integral\_pi\_comp\_injective}). This gives $|\alpha^3T_1-\alpha r^*T_2|\le L_1^4\alpha^2D\sqrt{\nu(f^2)}\sqrt{\nu((R_{1,2}-q)^2)}+K_{c,1}(N+1)^{-1/2}\sqrt{\nu(f^2)}$, with $T_2$ the last-spin term (\texttt{lastSpinKernel\_eq}). Then pass from $\alpha=(M-3)/(N+1)$ to $a=M/(N+1)$ and from $\alpha r^*$ to $r$:
+$a^3T_1-rT_2=(\alpha^3T_1-\alpha r^*T_2)+(a^3-\alpha^3)T_1+(\alpha r^*-r)T_2$, where $a-\alpha=3/(N+1)$, $a^3-\alpha^3\le9a^2/(N+1)$, $|T_1|\le D^2\nu(f^2)^{1/2}$ by Cauchy--Schwarz in the Gibbs law with $|w|\le D$ (\texttt{abs\_cavityBg\_tripleTerm\_le}), $|T_2|\le\nu(f^2)^{1/2}$ since $|\varepsilon_i\varepsilon_j|\le1$ (\texttt{abs\_interpEff\_lastSpin\_le}), and $(aD)^2\le1$. The constants are $c_0=\max(c_{0,1},1)$, $L=\max(L_1^4,1)$, $K_c=K_{c,1}+9$.
+\end{proof}
+\begin{remark}[Comparison with the book: the pair terms for the interpolating system]
+\emph{Book:} the proof of Corollary~5.5.3 bounds each pair term $T(i,j)$ by (5.77); for the interpolating system the book says only ``extend''. The standing hypotheses are $D\ge1$, (5.2), $L aD\le1$.
+\emph{(1)} The Lean hypotheses are the book's (symmetric $u$, $c_0aD\le1$, $D\ge1$, $\gamma$ a fixed point with $|r-\alpha r^*|\le\rho'$) plus: three distinct constraints $k_0,k_1,k_2$ (so $M\ge3$; not in the book, which removes $k=M,M-1,M-2$ tacitly), $\gamma$ measurable, $\rho$ any finite nonzero spin law (the external field $\sqrt{1-s}z'_i\sqrt r$ is part of $\rho$, Lemma~\ref{lem:sg-tal:vstat-spin-law}); $r$ is arbitrary real here (the sign is not used) and $s\le1$ replaces $0\le s\le1$.
+\emph{(2)} $M\ge3$ and $\gamma$ measurable are needed; $c_0aD\le1$ and $D\ge1$ give $(aD)^2\le1$ in the shift $\alpha\to a$; $v\ge0$ is the variance of $y$ (only used through the smart path).
+\emph{(3)} The statement is stronger than what Corollary~5.5.3 needs in one way: it holds for every spin law $\rho$, with the same constants (they do not depend on $\rho$, $s$, $t$, $q$), which is what allows the later average over $z'$; it is for two replicas of the observable, as in the book.
+\emph{(4)} The book's $\alpha^3\nu(\cdot)-\alpha r^*\nu(\cdot)$ is replaced by $a^3$ and $r$ (error absorbed in $L\rho'$ and in $K_c$ through the explicit $+9$); normalization $N+1$.
+\end{remark}
+
+\begin{theorem}[Corollary~5.5.3 for the interpolating system at a fixed external spin law]\label{thm:sg-tal:vstat-interp-z-average}
+\lean{SpinGlasses.integrable_replicaPairAverage_interpKernel,
+      SpinGlasses.integrable_replicaPairAverage_lastSpin,
+      SpinGlasses.integral_integral_pi_tilted_abs_cavityBg_le_sqrt_interpEff,
+      SpinGlasses.measurable_cavityBg_tripleKernel, SpinGlasses.abs_cavityBg_tripleKernel_le,
+      SpinGlasses.integral_interpDerivative_eq_cavityBg, SpinGlasses.abs_interpDerivative_arith,
+      SpinGlasses.abs_interpDerivative_le_of_pairTerms,
+      SpinGlasses.exists_abs_interpZAverage_le}
+\leanok
+\uses{thm:sg-tal:vstat-interp-pair-term, thm:sg-tal:vstat-interp-kernel-extended,
+      lem:sg-tal:vstat-pair-combination, thm:sg-tal:vstat-interp-time-derivative}
+\talsource{Corollary~5.5.3, (5.80), before the average over the external field}
+Under the hypotheses of Theorem~\ref{thm:sg-tal:vstat-interp-pair-term} (with $s\in[0,1]$, $t\in[0,1]$, $v=sr$, $\rho'\ge0$ and the old rows i.i.d.\ standard Gaussian), for every function $f$ of two replicas, writing $X^2=\nu(f^2)$, $Y^2=\nu((R_{1,2}-q)^2)$ for the averages over $(\omega,z)$ of the smart-path Gibbs law of $V_{\mathrm{eff}}$ with spin law $\rho$,
+\[
+ \Bigl|\int\Bigl(\frac1{N+1}\sum_{k\le M}\mathbb E_\omega\langle U_k\rangle_{f}-v\,\mathbb E_\omega\langle\text{last-spin kernel}\rangle_{f}\Bigr)dz\Bigr|\le 8\Bigl(L\,a^2D\,XY+\bigl(\tfrac{K_c}{\sqrt{N+1}}+L\rho'\bigr)X\Bigr)+\frac{8\cdot4D^2a^2}{N+1}X,
+\]
+where the integrand is the expression for $\frac d{dt}$ of the $z$-fiber of $\nu_{t,s}(f)$ (Theorem~\ref{thm:sg-tal:vstat-interp-time-derivative}) at the spin law $\rho$.
+\end{theorem}
+\begin{proof}
+\leanok
+\emph{Step 1 (to the extended system).} The two quantities in the integrand are integrable in $(\omega,z)$ (\texttt{integrable\_replicaPairAverage\_interpKernel}, \texttt{integrable\_replicaPairAverage\_lastSpin}: bounded measurable functions on a probability space), so Fubini turns the $z$-integral and the $\omega$-integral into one average over $(\omega,z)$, and Theorem~\ref{thm:sg-tal:vstat-interp-kernel-extended}(a) replaces the kernel average by $s=\cos^2\varphi$ times the extended-system average (\texttt{integral\_interpDerivative\_eq\_cavityBg}).
+\emph{Step 2 ((5.22)).} Theorem~\ref{thm:sg-tal:vstat-interp-kernel-extended}(c) gives that the normalized sum over $k$ is within $8n^2D^2a^2(N+1)^{-1}\mathbb E\nu^{\mathrm{ext}}(|F|)$ of $a^3$ times the triple-term average of $(k_0,k_1,k_2)$; by Cauchy--Schwarz in the extended Gibbs law and the spin marginal, $\mathbb E\nu^{\mathrm{ext}}(|F|)\le X$ (\texttt{integral\_integral\_pi\_tilted\_abs\_cavityBg\_le\_sqrt\_interpEff}). With $n=2$ replicas for $f$ the error is $8n^2D^2a^2/(N+1)\,X=8\cdot4D^2a^2/(N+1)\,X$.
+\emph{Step 3 (pair terms).} Expand the pair average of the triple kernel and of the last-spin kernel as the pair combination of Lemma~\ref{lem:sg-tal:vstat-pair-combination} (\texttt{integral\_replicaPairAverage\_tilted\_eq\_combination}): for $n=2$ replicas of $f$ and the fresh replicas $\ast,\ast\ast$, $\sum_{i<j}T(i,j)-n\sum_{i}T(i,\ast)+\frac{n(n+1)}2T(\ast,\ast\ast)$, with $T=T_1$ resp.\ $T=T_2$. Each pair term $|a^3T_1-rT_2|\le b$ with $b$ from Theorem~\ref{thm:sg-tal:vstat-interp-pair-term}; the combination is bounded by $2n^2b=8b$ (\texttt{abs\_replicaPairCombination\_scalar\_le}, $n=2$).
+\emph{Step 4 (the factor $s$).} $|s\,x-s\,r\,z|\le|x-a^3y|+|a^3y-rz|$ because $0\le s\le1$ (\texttt{abs\_interpDerivative\_arith}); the two pieces are Step 2 and Step 3.
+\end{proof}
+\begin{remark}[Comparison with the book: Corollary~5.5.3 at a fixed external spin law]
+\emph{Book:} Corollary~5.5.3 for the original system; no statement for the interpolating system. This node has no counterpart in the book: it is the part of the extension that does not involve the average over the external field.
+\emph{(1)} The hypotheses are those of Theorem~\ref{thm:sg-tal:vstat-interp-pair-term}; in addition $v=sr$ with the real $r$, $s\in[0,1]$ (the factor $s$ in Step 4 needs $0\le s\le1$), the permutation invariance of the old rows (i.i.d.\ Gaussian here, as in the book), and $\rho$ any finite nonzero spin law.
+\emph{(2)} $s\in[0,1]$ is needed for Step 4; the invariance of the rows for (5.22); $M\ge3$ for the triple.
+\emph{(3)} The bound is the book's Corollary~5.5.3 for two replicas with two differences: the spin law is arbitrary and the constants are independent of $s$ and $\rho$ (stronger), and the explicit extra term of (4) is kept separate.
+\emph{(4)} Differences: the extra term $\frac{8\cdot4D^2a^2}{N+1}X$ from (5.22); it is absorbed in the constant $K_c$ at the next node, using $(aD)^2\le1$ and $(N+1)^{-1}\le(N+1)^{-1/2}$.
+\end{remark}
+
+\begin{corollary}[Corollary~5.5.3 for the interpolating system]\label{cor:sg-tal:vstat-interp-derivative-bound}
+\lean{SpinGlasses.deriv_interpAvg_eq_integral_integral,
+      SpinGlasses.integral_interpEff_prod_eq_integral_integral,
+      SpinGlasses.integral_interpEff_prod_le,
+      SpinGlasses.measurable_integral_integral_pi_interpEffective_fiber,
+      SpinGlasses.interpAvg_eq_integral_fiber, SpinGlasses.exists_abs_deriv_interpAvg_le}
+\leanok
+\uses{thm:sg-tal:vstat-interp-z-average, thm:sg-tal:vstat-interp-time-derivative,
+      thm:sg-tal:vstat-interp-gronwall, thm:sg-tal:vstat-interp-overlap-inputs,
+      lem:sg-tal:vstat-interp-extavg, lem:sg-tal:vstat-formathlib-sqrt-cs,
+      lem:sg-tal:vstat-formathlib-calculus, cor:sg-tal:vstat-derivative-bound}
+\talsource{Corollary~5.5.3 (5.80), extended to the interpolating system; the book says ``one then extends (5.83) to the interpolating system''}
+There are $c_0>0$ and $L\ge0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ (bound $D$) there is $K_c\ge0$ with the following property. Let $N,M$, $k_0,k_1,k_2\in\{1..M\}$ pairwise distinct, $J=\{k_0,k_1,k_2\}$, $K=J^c$, $\alpha=|K|/(N+1)$, $0\le r\le1$, $\rho\ge0$, $c_0\frac M{N+1}D\le1$, $D\ge1$, $s\in[0,1]$, $t\in(0,1)$, $q\in[0,1]$, $\gamma$ a measurable fixed point of (5.46) at $\alpha$ with $|r-\alpha r^*(\gamma)|\le\rho$, and $f$ a function of the spins of two replicas. Let $\nu_{t,s}$ be the quenched interpolating average of Lemma~\ref{lem:sg-tal:vstat-interp-extavg} for the energy $\mathrm{pairFieldEnergy}(\tfrac1{N+1},u)$ with the variance $v=sr$ of $y$. Then
+\[
+ \Bigl|\tfrac d{dt}\nu_{t,s}(f)\Bigr|\le L\Bigl(\frac M{N+1}\Bigr)^2D\,\nu_{1,s}(f^2)^{1/2}\nu_{1,s}((R_{1,2}-q)^2)^{1/2}+\Bigl(\frac{K_c}{\sqrt{N+1}}+L\rho\Bigr)\nu_{1,s}(f^2)^{1/2}.
+\]
+The constants $c_0,L,K_c$ do not depend on $s$, $t$, $q$, $r$, $N$, $M$, $\gamma$.
+\end{corollary}
+\begin{proof}
+\leanok
+\emph{Step 1 (differentiation under the integral over the parameters).} Write $\nu_{t,s}(f)=\int\!\!\int\Phi_{z,z'}(t)\,dz\,dz'$, where $\Phi_{z,z'}(t)$ is the disorder average of the replica average of $f$ in the smart-path law with spin law $\rho_{b(z')}$, $b_i=\sqrt{1-s}\,z'_i\sqrt r$ (the external field), and energy $V^{s,q,z}_{\mathrm{eff}}$. For fixed $(z,z')$ the function $\Phi_{z,z'}$ is differentiable on $(0,1)$ with the derivative of Proposition~5.2.2 for the effective energy (Theorem~\ref{thm:sg-tal:vstat-interp-time-derivative}), and $|\Phi'_{z,z'}(t)|\le2n^2(MD^2/(N+1)+v)C_f$ uniformly in $(z,z')$ (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inputs}, last statement; $V_{\mathrm{eff}}$ is a field energy with constants $(B,D,D_2+D^2)$). Since the Gaussian law of $(z,z')$ is a probability measure, the constant is integrable and the theorem on differentiation under the integral with a uniform derivative bound (Lemma~\ref{lem:sg-tal:vstat-formathlib-calculus}(b)) applies (the derivative in $t$ of a family integrable in the parameters is a.e.\ strongly measurable in them, \texttt{aestronglyMeasurable\_of\_hasDerivAt\_param}, and Fubini in $(z,z')$ separates the two integrals): $\frac d{dt}\nu_{t,s}(f)=\int\bigl(\int E_{z,z'}\,dz\bigr)dz'$, where $E_{z,z'}$ is the derivative expression (\texttt{deriv\_interpAvg\_eq\_integral\_integral}).
+\emph{Step 2 (pointwise in $z'$).} For each $z'$ the inner integral over $z$ is bounded by Theorem~\ref{thm:sg-tal:vstat-interp-z-average} at the spin law $\rho=\rho_{b(z')}$ (it is finite and nonzero), with $X(z')^2=\int\!\!\int f^2\,d\nu\,dz$ and $Y(z')^2$ the same for $(R_{1,2}-q)^2$ (the fibers \texttt{fib}); both are bounded by the supremum of the observable, measurable in $z'$ (\texttt{measurable\_integral\_integral\_pi\_interpEffective\_fiber}) and nonnegative.
+\emph{Step 3 (Cauchy--Schwarz over $z'$).} By Lemma~\ref{lem:sg-tal:vstat-formathlib-sqrt-cs}, $\bigl|\int D(z')dz'\bigr|\le A\sqrt{\int X^2}\sqrt{\int Y^2}+B\sqrt{\int X^2}$ when $|D(z')|\le AX(z')Y(z')+BX(z')$; and $\int X^2dz'=\nu_{t,s}(f^2)$, $\int Y^2dz'=\nu_{t,s}((R_{1,2}-q)^2)$ by Fubini in $(z,z')$ (\texttt{interpAvg\_eq\_integral\_fiber}).
+\emph{Step 4 (to the end of the path).} Gr\"onwall (5.19) from $t$ to $1$ (Theorem~\ref{thm:sg-tal:vstat-interp-gronwall}) for the nonnegative two-replica observables $f^2$ and $(R_{1,2}-q)^2$ gives $\nu_{t,s}(h)\le e^{16}\nu_{1,s}(h)$, hence the square roots are bounded with the factor $e^8$; this needs $D^2a^3\le1$, which follows from $c_0\ge2$, $a=M/(N+1)\le2$ ($D\ge1$) and $c_0aD\le1$, and $v=sr\le1$.
+\emph{Step 5 (constants).} With $c_{0,1},L_1,K_{c,1}$ of Theorem~\ref{thm:sg-tal:vstat-interp-z-average}: $c_0=\max(c_{0,1},2)$, $L=8L_1e^{16}$ (from $e^8\cdot e^8$ for the product $XY$, and $e^8\le e^{16}$ for the $L_1\rho$ term), $K_c=(8K_{c,1}+32)e^8$ (the extra term $32D^2a^2/(N+1)\,X\le32(N+1)^{-1/2}X$ by $(aD)^2\le1$); the real arithmetic is \texttt{abs\_deriv\_le\_arith\_five\_five\_three}.
+\end{proof}
+\begin{remark}[Comparison with the book: Corollary~5.5.3 for the interpolating system]
+\emph{Book:} Corollary~5.5.3 is for the original (smart-path) system; the proof of Theorem~5.5.8 says that one ``extends (5.83) to the interpolating system'', which needs (5.80) there. The book's hypotheses: $c_0$ such that $c_0\frac M{N+1}D\le1$, $D\ge1$ (5.5), symmetric $u$ (5.2), $v\le1$, $\gamma$ a fixed point of (5.46), $|v-\alpha r^*|\le\rho$, $\alpha=|K|/(N+1)$ ($K$ the three-constraint-deleted system).
+\emph{(1) Hypotheses.} Book: all the above. Lean adds: $s\in[0,1]$ and the interpolating average $\nu_{t,s}$ (this is the extension), $M\ge3$ in the form of three distinct constraints $k_0,k_1,k_2$ (the book removes $M,M-1,M-2$), $\gamma$ measurable, and the real parameters $q\in[0,1]$, $0\le r\le1$, $\rho\ge0$ (the book's $v\le1$ becomes $v=sr\le1$ from $s\le1$, $r\le1$).
+\emph{(2) Needed or not.} $M\ge3$: needed (the triple term and the three removed constraints of (5.77), (5.22)). Measurability of $\gamma$: needed for the integral operator (5.46) to make sense in Lean. $0\le r$: for $\sqrt r$ of the external field; $r\le1$: to get $v\le1$ for Gr\"onwall; both are derived from $r=\alpha r^*$, $r^*\le(\alpha D)^2$ in the final theorem (Statement~B). $c_0\ge2$: for $D^2a^3\le1$ and $a\le2$. $s\in[0,1]$: whole range of the interpolation.
+\emph{(3) Stronger or weaker.} For $s=1$ the external field $\sqrt{1-s}\,z'\sqrt r$ vanishes and, by inspection of the definitions, $\nu_{t,1}$ is the smart-path average of the original system with $v=r$, so the statement contains the book's Corollary~5.5.3 (Corollary~\ref{cor:sg-tal:vstat-derivative-bound}) with the additional hypotheses $r\le1$ and $\gamma$ measurable; it is uniform in $s$ and $t\in(0,1)$, which the book does not state but needs in (5.105). It is weaker than the book in nothing that the proof of Theorem~5.5.8 uses; the observable is any function of two replicas, as in the book.
+\emph{(4) Differences.} Normalization $N+1$; the average includes the Gaussian parameters $(z,z')$; the constants are explicit as in Step 5; the book's $\nu(f^2)^{1/2}$ at time $1$ is $\nu_{1,s}(f^2)^{1/2}$, identified with the interpolating Gibbs average $\nu_s$ by Theorem~\ref{thm:sg-tal:vstat-interp-endpoint-one}.
+\end{remark}
+
+\begin{theorem}[(5.83) for the interpolating system (Statement B), unconditional]\label{thm:sg-tal:vstat-interp-overlap-unconditional}
+\lean{SpinGlasses.exists_integral_interpAvg_overlap_sq_le}
+\leanok
+\uses{thm:sg-tal:vstat-interp-overlap-inequality, cor:sg-tal:vstat-interp-derivative-bound}
+\talsource{Theorem~5.5.8, ``one then extends (5.83) to the interpolating system''}
+There is a universal $c_0>0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ (bound $D\ge1$) there is $K_c\ge0$ with: for all $N$, $M\ge3$, $\alpha=M/(N+1)$ with $c_0\alpha D\le1$, every measurable solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$) and every $s\in[0,1]$,
+\[
+ \nu_s\bigl((R_{1,2}-q)^2\bigr)\le\frac{K_c}{N+1},
+\]
+for the Gibbs average $\nu_s$ of the interpolating Hamiltonian (5.87) (Definition~\ref{def:sg-tal:vstat-interp-system}).
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inequality}(c) with its input $\mathrm{(H)}$ supplied by Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}: in Lean, \texttt{exists\_integral\_interpAvg\_overlap\_sq\_le\_of\_abs\_deriv\_le} applied to \texttt{exists\_abs\_deriv\_interpAvg\_le}. The steps are: (a) $\nu_{1,s}=\nu_s$ (Theorem~\ref{thm:sg-tal:vstat-interp-endpoint-one}); (b) the abstract deduction (Theorem~\ref{thm:sg-tal:vstat-overlap-average-inputs}) with the inputs (site), (zero), (ftc), (sqrt) of Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inputs} and (deriv) the Corollary for $f=(\varepsilon_1\varepsilon_2-q)(R^-_{1,2}-q)$ and $\rho=C_\rho/(N+1)$; (c) write $M=M'+3$, choose a fixed point $\gamma'$ at $\alpha'=M'/(N+1)$ with $|r-\alpha'r^*(\gamma')|\le3C_\rho/(N+1)$ (Lemma~\ref{lem:sg-tal:vstat-fixed-point-near}), solve the quadratic inequality in $\sqrt x$ when $L'a^2D\le\frac12$, and derive $r\le1$ from $r=\alpha r^*\le\alpha^3D^2$.
+\end{proof}
+\begin{remark}[Comparison with the book: (5.83) for the interpolating system]
+\emph{Book:} ``one then extends (5.83) to the interpolating system to obtain (5.105) through the Cauchy--Schwarz inequality''; (5.83) is $\nu((R_{1,2}-q)^2)\le K/N$ for the original system under $L\alpha D\le1$, $D\ge1$, symmetric $u$ and $(q,r,\gamma)$ a solution of (5.46), (5.81), (5.82); no further statement.
+\emph{(1) Hypotheses.} The book's: symmetric $u$, $D\ge1$, $c_0\alpha D\le1$, $(q,r,\gamma)$ a solution, $\alpha=M/N$. Not in the book: $M\ge3$ and $\gamma$ measurable. The solution is the one of the system (5.81), (5.82) with $q$ and $r=\alpha r^*$ as in Theorem~5.5.4; $r\ge0$, $q\in[0,1]$, $r\le1$ are derived, not assumed.
+\emph{(2) Needed or not.} $M\ge3$ is needed: Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound} removes three constraints (the cavity of (5.77)), and for $M\le2$ the cavity machinery does not apply (all terms are $O(1/N)$ there, which is not formalized); this is the one hypothesis of Theorem~\ref{thm:sg-tal:vstat-rs-theorem} that the book does not state. Measurability of $\gamma$ is needed for the integral operator in Lean; the solution of Theorem~5.5.4 is continuous.
+\emph{(3) Stronger or weaker.} The conclusion is for every $s\in[0,1]$, uniform in $s$, which is stronger than the book needs ($s\in(0,1)$ in (5.105)); the rate $K_c/(N+1)$ is the book's $K/N$.
+\emph{(4) Differences.} Normalization $N+1$; the proof passes through the shifted density $\alpha'=(M-3)/(N+1)$ because the deleted system of (5.77) has $M-3$ constraints; the constants are explicit and universal ($c_0$) or depend only on $u$ ($K_c$).
+\end{remark}
+
+\begin{lemma}[Model-free calculus and integration lemmas for the interpolating system]\label{lem:sg-tal:vstat-formathlib-calculus}
+\lean{MeasureTheory.hasDerivAt_integral_log_integral_exp_of_dominated,
+      MeasureTheory.hasDerivAt_integral_of_uniform_deriv_bound,
+      MeasureTheory.abs_integral_sub_le_of_abs_integral_deriv_le,
+      MeasureTheory.integral_le_mul_integral_add, measurable_of_hasFDerivAt_fst_snd,
+      ProbabilityTheory.integrable_abs_eval_pi_gaussianReal}
+\leanok
+\talsource{No counterpart in the book: the differentiations under the integral sign and the affine bounds used in the proofs of Theorem~5.5.8 and (5.83)}
+(a) \emph{Quenched pressure.} Let $E,E':\mathbb R\to\Omega\to A\to\mathbb R$ with $E(r,\cdot,\cdot)$ jointly measurable for every $r$ and $E'(t,\cdot,\cdot)$ jointly measurable, $\mu$ an s-finite measure on $A$, $P$ a measure on $\Omega$, $t\in\mathbb R$ and $U$ a neighbourhood of $t$. Suppose that for $P$-almost every $\omega$ and every $r\in U$
+the log partition function $r'\mapsto\log\int e^{E(r',\omega,a)}d\mu(a)$ has derivative $\int E'(r,\omega,a)\,d\mu_{r,\omega}(a)$, $\mu_{r,\omega}$ the measure $\mu$ tilted by $E(r,\omega,\cdot)$, that these Gibbs averages are dominated by an integrable $g(\omega)$, and that $\omega\mapsto\log\int e^{E(t,\omega,a)}d\mu$ is integrable.
+Then $r\mapsto\int\log\int e^{E(r,\omega,a)}d\mu\,dP$ has at $t$ the derivative $\int\!\!\int E'(t,\omega,a)\,d\mu_{t,\omega}\,dP$.
+(b) \emph{Uniform derivative bound.} Let $P$ be a finite measure and $\Phi(p,\cdot)$ differentiable on $(0,1)$ with $|\Phi'(p,t)|\le K$ for all $p$, with each $\Phi(\cdot,t)$ integrable. Then $A(t)=\int\Phi(p,t)\,dP(p)$ has derivative $\int\Phi'(p,t)\,dP(p)$ at each $t\in(0,1)$. If moreover every $\Phi(p,\cdot)$ is continuous on $[0,1]$ and $|\int\Phi'(p,t)\,dP|\le C$ on $(0,1)$,
+then $|A(1)-A(0)|\le C$. (c) For a probability measure $\mu$, integrable $F,G$ and $F\le aG+c$ pointwise, $\int F\le a\int G+c$. (d) If $\mathrm{uncurry}\,F$ has the Fr\'echet derivative $a(x,y)\,\mathrm{fst}+b(x,y)\,\mathrm{snd}$ at every point, then $a$ and $b$ are measurable on $\mathbb R^2$. (e) $|x_i|$ is integrable for a finite product of Gaussian laws $\mathcal N(m,v)^{\otimes\iota}$.
+\end{lemma}
+\begin{proof}
+\leanok
+(a), (b) Differentiation under the integral sign with a dominating function (the theorem on dominated local derivatives); in (a) the domination of the derivative of the log partition function is the hypothesis, in (b) the constant $K$ is integrable because $P$ is finite. For the endpoint estimate in (b), the mean value inequality on $[0,1]$ is applied to each $\Phi(p,\cdot)$ to dominate $|\Phi(p,t)|$ by $|\Phi(p,0)|+K$, which gives continuity of $A$ on $[0,1]$ by dominated convergence, and then to $A$ itself with the bound $C$ on its derivative.
+(c) Integrate the pointwise inequality against the probability measure. (d) $a(x,y)=\mathrm d F_{(x,y)}(1,0)$ and $b(x,y)=\mathrm d F_{(x,y)}(0,1)$ and the Fr\'echet derivative of a function is measurable in the point (the evaluation of \texttt{fderiv} at a fixed vector is measurable). (e) $|x_i|$ is the absolute value of a Gaussian coordinate.
+\end{proof}
+\begin{remark}[Where they are used and what was generalized]
+The book has no counterpart, since it differentiates under the integral sign without comment. (a) is used for the derivative of the interpolating pressure in $s$ (Theorem~\ref{thm:sg-tal:vstat-interp-derivative}), the derivative of $p^*$ in $q$ (\texttt{FreeEnergyDerivativeQ}, Theorem~\ref{thm:sg-tal:vstat-pstar-q-derivative}) and the replica-symmetric variational formula of Chapter~\ref{chap:sg-talagrand-perceptron}; neither $\mu$ nor $P$ is assumed finite or nonzero (only $\mu$ s-finite), and the lemma assumes the pointwise derivative on a neighbourhood and a domination, not a specific energy.
+(b) is the \texttt{h\_ftc} input of Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inputs}: its hypotheses are the least that the derivative bound uniform in the parameters $(z,z')$ provides. (c) is used for the affine comparison of Lemma~\ref{lem:sg-tal:vstat-interp-extavg}. (d) is used for the measurability of the partials of the field energy of the cavity model. (e) is the integrability of a Gaussian coordinate under any mean and variance (it generalizes the standard Gaussian case needed for the external-field coordinates $z'_i$).
+The hypotheses are exactly those of the statements above. Model-free helper lemmas that were already in the blueprint, and which these nodes also use, are the Gaussian central moments (Chapter~\ref{chap:sg-talagrand-perceptron} and the renormalization chapter) and the first-moment Gaussian integration by parts of Lemma~\ref{lem:sg-tal:vstat-field-ibp}.
+\end{remark}
+
+\begin{lemma}[Model-free probability lemmas for the interpolating system]\label{lem:sg-tal:vstat-formathlib-probability}
+\lean{MeasureTheory.integral_integral_tanh_sq_sub_eq_zero, MeasureTheory.integral_pi_snoc,
+      MeasureTheory.integral_integral_pi_snoc, MeasureTheory.integral_integral_pi_snoc_swap,
+      measurePreserving_lastRow_sumPi_split, measurePreserving_lastRow_twoAux_sumPi_split,
+      MeasureTheory.integral_integral_pi_tilted_comp_of_map_eq,
+      MeasureTheory.integral_integral_pi_tilted_comp_equiv}
+\leanok
+\talsource{No counterpart in the book: the changes of variables and symmetries used tacitly in the proofs of (5.83) and Theorem~5.5.8}
+(a) For probability laws $\mu$ of $\beta$ and $\nu$ of $y$ on $\mathbb R$ with $\int\tanh^2d(\mu*\nu)=q$, the iterated integral $\int\!\!\int(\tanh^2(y+\beta)-q)\,d\nu\,d\mu$ is $0$.
+(b) \emph{Splitting off a coordinate.} For an i.i.d.\ product law on $X^{n+1}$, an integral of $f$ equals the integral of $f(\mathrm{snoc}(a,c))$ against the product of the law of the last coordinate and the i.i.d.\ law of the first $n$ coordinates; also in iterated form and, for a bounded jointly measurable $K(z,w)$ and a finite measure in $w$, in the form "last coordinate, then the first $n$, inside the integral in $w$".
+(c) The map that splits the last row off an $(M+1)\times\iota$ i.i.d.\ Gaussian-type array together with one (resp.\ two) auxiliary $(M+1)$-vectors and an independent extra coordinate is measure preserving onto the product of the same laws with $M$ rows and the law of the removed row and scalars (grouped in $\iota\oplus\mathbf 1$, resp.\ $(\iota\oplus\mathbf 1)\oplus\mathbf 1$).
+(d) \emph{Change of coordinates in a quenched replica average.} If maps $T_z,T_\xi$ push the disorder law and the base law to given laws, the disorder average of the $R$-replica average of $h(T_zz,T_\xi\circ\tau)$ for the Gibbs law with energy $\gamma(T_zz,T_\xi\xi)$ equals the same average computed on the target spaces.
+(e) \emph{Master symmetry.} If $\varphi,\psi$ are measurable equivalences of the disorder space and of the base space that preserve the disorder law $P$ and the base law $\mu$ and leave the energy invariant, $E(\varphi\omega,\psi a)=E(\omega,a)$, then two $R$-replica observables related by $H(\varphi\omega,\psi\circ\sigma)=H'(\omega,\sigma)$ have the same disorder average of their Gibbs averages. The base law is arbitrary, the observables take values in any real normed space, and no measurability or integrability of the energy or of the observables is assumed.
+\end{lemma}
+\begin{proof}
+\leanok
+(a) By Fubini $\int\!\!\int\tanh^2(y+\beta)\,d\nu\,d\mu=\int\tanh^2d(\mu*\nu)$ ($\tanh$ is bounded), and $\int q\,d\nu\,d\mu=q$. (b), (c) The measurable equivalence $(X^{n+1})\simeq(X^n)\times X$ that appends the last coordinate carries the i.i.d.\ product to the product of the two laws, and the Fubini and reordering statements follow from it. (d) Both sides are the integral of the same function against image measures; the Gibbs law of $\gamma\circ(T_z,T_\xi)$ is the image of the Gibbs law of $\gamma$.
+(e) The Gibbs law of the energy $E(\varphi\omega,\cdot)$ is the image under $\psi$ of the Gibbs law of $E(\omega,\cdot)$ (the normalizers agree because $\psi$ preserves $\mu$, so no integrability is needed: when $e^{E}$ is not integrable, the tilted measure is zero on both sides), the replica product commutes with the image, and the outer integral is invariant under the measure-preserving $\varphi$ ($\int f\circ\varphi\,dP=\int f\,dP$ also for non-integrable $f$).
+\end{proof}
+\begin{remark}[Where they are used and what was generalized]
+The book has no counterpart: it moves between coordinates and uses the exchangeability of the sites and of the constraints tacitly. (a) is used in the endpoint $t=0$ (Theorem~\ref{thm:sg-tal:vstat-interp-endpoint-zero}); (b) in the splitting of $z'$ at its last coordinate (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inputs}); (c) in the decompositions of the perceptron chapter that separate the last constraint row and in the interpolating smart path; (d) in the site symmetry of the interpolating system (Theorem~\ref{thm:sg-tal:vstat-interp-site-symmetry}); and (e) is the single master lemma of which the site symmetries of the Sherrington--Kirkpatrick, perceptron and smart-path models and the constraint symmetries are one-line corollaries (the older statements \texttt{integral\_integral\_tilted\_comp\_equiv}, \texttt{integral\_integral\_pi\_count\_tilted\_comp\_equiv}, \texttt{integral\_integral\_pi\_tilted\_smartPathPerm} keep their names and are now corollaries).
+\emph{Generality.} (e) is stated for an arbitrary base law and for observables with values in any real normed space, with no measurability hypothesis on the energy or the observable; (a) is stated for any two probability laws with the stated convolution identity. The Gaussian case of the book is $\mu=\mathcal N(0,v_2)$, $\nu=\mathcal N(0,v_1)$, whose convolution is $\mathcal N(0,v_1+v_2)$.
+Hypotheses kept: the measure-preserving property of $\varphi,\psi$ in (e) (the substance of the symmetry), $\sigma$-finiteness of the base law in (d), and boundedness plus joint measurability of $K$ in the last form of (b) (Fubini). The other three lemmas of the file containing (a) (continuity and range of $r\mapsto\int\tanh^2(z\sqrt r)\,d\mu(z)$ and the existence of a fixed point) are already in the nodes on the replica-symmetric solution.
+\end{remark}
+
+\begin{lemma}[Model-free fiber lemma: integrating out an auxiliary coordinate of a Gibbs law]\label{lem:sg-tal:vstat-formathlib-fiber}
+\lean{MeasureTheory.integral_tilted_fiber_mul, MeasureTheory.integral_pi_tilted_prod_fiber_mul,
+      MeasureTheory.measurable_integral_tilted_prod_right,
+      MeasureTheory.replicaPairAverage_tilted_prod_fiber_mul,
+      MeasureTheory.replicaPairAverage_tilted_prod_add_fiber_mul}
+\leanok
+\talsource{No counterpart in the book: the integration over the Gaussian layer $\xi$ (the $\mathbb E_\xi$ inside the Gibbs average) used in Corollary~5.5.3 for the interpolating system}
+Let $(A,\mu)$ be a finite measure space and $(B,\nu)$ a probability space, $E:A\times B\to\mathbb R$ measurable and bounded above, $E_{\mathrm{eff}}(a)=\log\int e^{E(a,b)}d\nu(b)$, $\nu_a$ the law $\nu$ tilted by $E(a,\cdot)$ and $\bar h(a)=\int h(a,b)\,d\nu_a(b)$ the fiber mean of a measurable $h$.
+(a) For a function $h$ of $b$, $\int e^{E}h\,d\nu=\bigl(\int e^{E}d\nu\bigr)\int h\,d\nu^{E}$, $\nu^E$ the tilted law. (b) $\bar h$ is measurable for measurable $h$.
+(c) \emph{Two replicas.} For a finite set $R$ of replicas, $i\ne j$, bounded measurable $\Phi:A^R\to\mathbb R$ and bounded measurable $h_1,h_2$ on $A\times B$,
+\[
+ \int\Phi(a)\,h_1(x_i)h_2(x_j)\,d\bigl((\mu\otimes\nu)\text{ tilted by }E\bigr)^{\otimes R}=\int\Phi(a)\,\bar h_1(a_i)\bar h_2(a_j)\,d\bigl(\mu\text{ tilted by }E_{\mathrm{eff}}\bigr)^{\otimes R}.
+\]
+(d) \emph{Pair averages.} For a linearly ordered $R$, $\mu\ne0$, an observable $f$ of the $A$-coordinates and kernels $H_1,H_2$, the pair average of $f$ against the product kernel $H_1(X)H_2(Y)$ under $(\mu\otimes\nu)$ tilted by $E$ is the pair average of $f$ against the product kernel $\bar H_1(a)\bar H_2(a')$ under $\mu$ tilted by $E_{\mathrm{eff}}$. (e) The same for an energy $E(a,b)=D(a)+W(a,b)$ with $D,W$ bounded above: $E_{\mathrm{eff}}=D+\log\int e^{W}d\nu$ and the fibers are those of $W$.
+\end{lemma}
+\begin{proof}
+\leanok
+(a) \texttt{integral\_tilted} and the positivity of the partition function (an exponential bounded above is integrable and positive). (b) $\bar h(a)$ is a quotient of two integrals depending measurably on the parameter $a$ (measurability of parametric integrals). (c) The law $\mu\otimes\nu$ tilted by $E$ has density $e^{E}/Z$, $Z=\int e^{E_{\mathrm{eff}}}d\mu$. For $r\ne i,j$ the integral over $b_r$ of the density is $e^{E_{\mathrm{eff}}(a_r)}/Z$ ($\nu$ is a probability law), for $r=i,j$ it is $e^{E_{\mathrm{eff}}(a_r)}/Z$ times the fiber mean by (a), and $e^{E_{\mathrm{eff}}}/Z$ is the density of $\mu$ tilted by $E_{\mathrm{eff}}$. (d) Expand the pair average as the pair combination (Lemma~\ref{lem:sg-tal:vstat-pair-combination}) over $R\sqcup\{\ast,\ast\ast\}$; each term is of the form (c) with two distinct replicas. (e) $\log\int e^{D(a)+W(a,b)}d\nu=D(a)+\log\int e^{W}d\nu$ and the tilt by a constant in $b$ does not change the fiber law.
+\end{proof}
+\begin{remark}[Where it is used and what was generalized]
+The book has no counterpart: it writes $\mathbb E_\xi$ inside the Gibbs average and passes to ``integrating out $\xi$'' without comment. The lemma is used in Theorem~\ref{thm:sg-tal:vstat-interp-kernel-extended}(a): the fiber is the Gaussian layer $\xi$, and the effective energy is $V_{\mathrm{eff}}$.
+\emph{Generality.} Arbitrary measurable spaces $A,B$ (no Polish, no Gaussian), $\mu$ finite and $\nu$ a probability law, replica set any finite set (any finite linearly ordered set for pair averages), observables bounded and measurable. Kept: boundedness of $E$ above (it is exactly what makes every tilted law a probability law) and of the observables (finiteness of the integrals); $\nu$ is a probability law because the fiber means are expectations.
+\end{remark}
+
+\begin{lemma}[Model-free Cauchy--Schwarz for square roots of bounded nonnegative functions]\label{lem:sg-tal:vstat-formathlib-sqrt-cs}
+\lean{MeasureTheory.integral_sqrt_mul_sqrt_le, MeasureTheory.integral_sqrt_le_sqrt_integral,
+      MeasureTheory.abs_integral_le_of_abs_le_sqrt_mul_sqrt}
+\leanok
+\talsource{No counterpart in the book: the Cauchy--Schwarz step over the external field $z'$ in the extension of Corollary~5.5.3}
+Let $\mu$ be a probability measure and $a,b\ge0$ measurable functions bounded by $C$. (a) $\int\sqrt a\sqrt b\,d\mu\le(\int a)^{1/2}(\int b)^{1/2}$. (b) $\int\sqrt a\,d\mu\le(\int a)^{1/2}$. (c) If $A,B\ge0$ and $|D(x)|\le A\sqrt{a(x)}\sqrt{b(x)}+B\sqrt{a(x)}$ for all $x$ (for an arbitrary function $D$), then $\bigl|\int D\,d\mu\bigr|\le A(\int a)^{1/2}(\int b)^{1/2}+B(\int a)^{1/2}$.
+\end{lemma}
+\begin{proof}
+\leanok
+(a) $\sqrt a,\sqrt b$ are bounded, hence in $L^2$, and $\int(\sqrt a)^2=\int a$; apply the Cauchy--Schwarz inequality. (b) is (a) with $b=1$. (c) If $D$ is not integrable, $\int D=0$ and the right side is nonnegative. Otherwise $|\int D|\le\int|D|\le A\int\sqrt a\sqrt b+B\int\sqrt a$, and apply (a), (b).
+\end{proof}
+\begin{remark}[Where it is used and what was generalized]
+Used in Step 3 of Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound} with $a(z')=\nu^{z'}(f^2)$, $b(z')=\nu^{z'}((R_{1,2}-q)^2)$. Any probability space (no Gaussian structure), no integrability or measurability hypothesis on $D$; measurability and boundedness of $a,b$ are kept, because the square roots must be integrable and the finiteness of $\int a$, $\int b$ is used.
+\end{remark}
+
+\begin{lemma}[Model-free exchangeability of triple terms: (5.20)--(5.22) in abstract form]\label{lem:sg-tal:vstat-formathlib-triple-exchange}
+\lean{exists_perm_triple, MeasureTheory.integral_replicaPairAverage_tilted_comp_equiv,
+      MeasureTheory.abs_sum_integral_replicaPairAverage_sub_le_of_perm,
+      MeasureTheory.abs_mul_sum_integral_replicaPairAverage_sub_le_of_perm}
+\leanok
+\uses{lem:sg-tal:vstat-formathlib-probability}
+\talsource{(5.20)--(5.22): ``each triplet brings the same contribution'', in a form for every system whose derivative kernel is a sum of triple terms}
+(a) Any two triples of distinct elements of a type are related by a permutation. (b) \emph{Exchangeability.} If a measurable equivalence $\varphi$ of the environment preserves its law $P$, a measurable equivalence $\psi$ of the states preserves the base law $\mu$, the energy satisfies $E(\varphi\omega,\psi a)=E(\omega,a)$, the observable satisfies $F(\psi\circ\sigma)=F(\sigma)$ and the kernels are related by $U(\varphi\omega,\psi a,\psi b)=U'(\omega,a,b)$, then $\int\nu^{\mathrm{pair}}_{E(\omega)}(F;U(\omega))\,dP=\int\nu^{\mathrm{pair}}_{E(\omega)}(F;U'(\omega))\,dP$ (pair averages in the tilted law of $\mu$).
+(c) \emph{(5.20).} Let $\mu$ be finite, $E$ jointly measurable with every $\mu$ tilted by $E(\omega,\cdot)$ a probability law, $P$ finite, $F$ bounded measurable on $\alpha^R$, and $\mathrm{Tr}_{k_1k_2k_3}$ jointly measurable kernels with $|\mathrm{Tr}|\le B_0$, whose expected pair averages are invariant under every permutation of the constraints $\{1..M\}$. If $U_k=c^2\sum_{k_2\ne k}\sum_{k_3\ne k}\mathrm{Tr}_{kk_2k_3}$ and $j_0,j_1,j_2$ are distinct, then
+\[
+ \Bigl|\sum_k\mathbb E\,\nu(F;U_k)-c^2M(M-1)(M-2)\,\mathbb E\,\nu(F;\mathrm{Tr}_{j_0j_1j_2})\Bigr|\le c^2M^2\cdot2|R|^2B_0\,\mathbb E\,\nu(|F|).
+\]
+(d) \emph{(5.22).} For $c\ge0$, $a=Mc$: $\bigl|c\sum_k\mathbb E\,\nu(F;U_k)-a^3\,\mathbb E\,\nu(F;\mathrm{Tr}_{j_0j_1j_2})\bigr|\le8|R|^2B_0\,a^2c\,\mathbb E\,\nu(|F|)$.
+\end{lemma}
+\begin{proof}
+\leanok
+(a) Extend the injection $0\mapsto j_0,1\mapsto j_1,2\mapsto j_2$ to a permutation (\texttt{Equiv.Perm.exists\_extending\_pair}). (b) Both sides are the master symmetry of Lemma~\ref{lem:sg-tal:vstat-formathlib-probability}(e) applied to the pair combination, with the observable invariant. (c) Expand $U_k$; by exchangeability the $M(M-1)(M-2)$ terms with three distinct indices all equal the fixed triple (using (a)), and the at most $M(M-1)$ terms with $k_2=k_3$ are bounded by $2|R|^2B_0\,\mathbb E\,\nu(|F|)$ each (the pair combination has weight at most $2|R|^2$). (d) Write $cX-a^3T_0=c(X-c^2M(M-1)(M-2)T_0)-c^3(3M^2-2M)T_0$ and use (c) and $|T_0|\le2|R|^2B_0\,\mathbb E\,\nu(|F|)$; $M\ge3$ follows from the existence of three distinct constraints.
+\end{proof}
+\begin{remark}[Where it is used and what was generalized]
+(b)--(d) are the abstract form of Proposition~\ref{prop:sg-tal:vstat-triple-term}, whose proof was specific to the smart-path model; here the environment, the state space, the energy and the kernels are arbitrary, so the statement applies to the extended system of Theorem~\ref{thm:sg-tal:vstat-interp-kernel-extended}(b), (c) without copying the proof. \texttt{exists\_perm\_triple} now lives in the root namespace and is stated for every type.
+\emph{Generality.} No Gaussian structure, no model: any finite base measure, any finite measure of the environment, any finite replica set; the number of constraints enters only through $M$ and the permutation invariance. Kept: the bound $B_0$ of the kernels and the boundedness of $F$ (finiteness of all integrals), $M\ge3$ in (d).
+\end{remark}

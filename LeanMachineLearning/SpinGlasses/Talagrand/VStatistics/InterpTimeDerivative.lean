@@ -38,8 +38,7 @@ so no integration by parts is redone here.
   Gibbs averages of `∂_kV` over the Gaussian layers of the two replicas (`c_k² = s`);
 * `integral_integral_pi_interpEffective_le_exp_mul`: Grönwall, `ν_t(f) ≤ exp(2 n² (M D²/(N+1) +
   v)(1 - t)) ν_1(f)`;
-* `gronwall_exponent_pairFieldEnergy_le`,
-  `integral_integral_pi_interpEffective_pairFieldEnergy_le_exp_mul`: **Corollary 5.2.3**,
+* `integral_integral_pi_interpEffective_pairFieldEnergy_le_exp_mul`: **Corollary 5.2.3**,
   `ν_t(f) ≤ e^{4 n²} ν_1(f)` for the V-statistics energy under `D² α³ ≤ 1`, `v ≤ 1`
   (`v = s r` in the free-energy application).
 
@@ -209,28 +208,6 @@ theorem integral_integral_pi_interpEffective_le_exp_mul {N M : ℕ} {R : Type*} 
           ∂smartPathDisorder Pold v :=
   integral_integral_pi_smartPathFieldEnergy_le_exp_mul (hV.interpEffectiveExplicit hs q z) v f
     hf0 ht
-
-/-- The exponent of the Grönwall bound for the V-statistics energy with `c = 1/(N+1)` is at most
-`4 n²` when `D² α³ ≤ 1` and `v ≤ 1` (`α = M/(N+1)`): the arithmetic of Corollary 5.2.3. -/
-theorem gronwall_exponent_pairFieldEnergy_le {N M : ℕ} {D : ℝ} (n : ℝ)
-    (hα : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 ≤ 1) {v : ℝ≥0} (hv : (v : ℝ) ≤ 1) {t : ℝ}
-    (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-    2 * n ^ 2 * (M * (|1 / ((N : ℝ) + 1)| * M * D) ^ 2 / ((N : ℝ) + 1) + v) * (1 - t) ≤
-      4 * n ^ 2 := by
-  have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hK : (M : ℝ) * (|1 / ((N : ℝ) + 1)| * M * D) ^ 2 / ((N : ℝ) + 1) =
-      D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 := by
-    rw [abs_of_pos (one_div_pos.2 hN)]
-    field_simp
-  rw [hK]
-  have h1t : 1 - t ≤ 1 := by linarith [ht.1]
-  have h0t : 0 ≤ 1 - t := by linarith [ht.2]
-  have hR : 0 ≤ n ^ 2 := by positivity
-  have hsum : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v ≤ 2 := by linarith
-  have hsum0 : 0 ≤ D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v := by positivity
-  calc 2 * n ^ 2 * (D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v) * (1 - t)
-      ≤ 2 * n ^ 2 * 2 * 1 := by gcongr
-    _ = 4 * n ^ 2 := by ring
 
 /-- **Corollary 5.2.3 for the interpolating system**, at fixed `(z, b)`: for the V-statistics
 energy with `c = 1/(N+1)`, `D² α³ ≤ 1` (`α = M/(N+1)`), `s ≤ 1` and `v ≤ 1`, every spin-only

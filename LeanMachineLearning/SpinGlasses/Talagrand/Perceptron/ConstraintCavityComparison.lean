@@ -190,7 +190,7 @@ theorem integral_integral_pi_tilted_cavityPath_le_exp_mul (hu : Measurable u)
         u (Real.cos s₂ * smartPathField t p.1 x.1 (Fin.last M) +
           Real.sin s₂ * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * x.2)))
     (hE s₂) (hE s₁) (B := fun p => (M * D + Real.sqrt (1 - t) * |p.1.2|) + D)
-    (hB s₂) (hB s₁) (C := 2 * D) hC (G := fun p σ => F p (fun i => (σ i).1.1)) hG (M := K)
+    (hB s₂) (C := 2 * D) hC (G := fun p σ => F p (fun i => (σ i).1.1)) hG (M := K)
     (fun p σ => hF0 _ _) (fun p σ => hFb _ _)
   have e : 2 * (Fintype.card R : ℝ) * (2 * D) = 4 * Fintype.card R * D := by ring
   rw [e] at key

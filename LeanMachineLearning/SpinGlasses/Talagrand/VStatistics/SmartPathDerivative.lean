@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
 
@@ -26,7 +27,8 @@ does, and specializes.
 * `hasDerivAt_integral_integral_pi_pairFieldEnergy`: **Proposition 5.2.2**;
 * `integral_integral_pi_smartPathFieldEnergy_le_exp_mul`: Grönwall along the path for a general
   field energy, `ν_t(f) ≤ exp(2 n² (M D²/(N+1) + v)(1 - t)) ν_1(f)` for `f ≥ 0`;
-* `integral_integral_pi_pairFieldEnergy_le_exp_mul`: **Corollary 5.2.3**.
+* `gronwall_exponent_pairFieldEnergy_le`, `integral_integral_pi_pairFieldEnergy_le_exp_mul`:
+  **Corollary 5.2.3**.
 
 **Conventions.** As in Chapter 2 the repository's `N + 1` spins are the book's `N`, the cavity
 spin is the last one, and the variance `v` of the last field is the book's `r`.
@@ -43,7 +45,8 @@ namespace SpinGlasses
 `w(x, y) dx + w(y, x) dy` (so `w = ∂u/∂x` and, as for a symmetric `u` (5.8), `∂u/∂y (x, y) =
 w(y, x)`), the partial `w` has the `x`-partial `w₁`, and `u`, `w`, `w₁` are bounded by `D` and
 (for `w`, `w₁`) measurable. The book assumes all partial derivatives of order `≤ 6` bounded by
-`D`; the derivative formula needs only these. -/
+`D`; the derivative formula needs only these. The partials `w`, `w₁` are then measurable
+(`PairPotential.measurable_partial`, `PairPotential.measurable_partial₂`). -/
 structure PairPotential (u w w₁ : ℝ → ℝ → ℝ) (D : ℝ) : Prop where
   hasFDerivAt : ∀ x y, HasFDerivAt (uncurry u)
     (w x y • ContinuousLinearMap.fst ℝ ℝ ℝ + w y x • ContinuousLinearMap.snd ℝ ℝ ℝ) (x, y)
@@ -51,8 +54,6 @@ structure PairPotential (u w w₁ : ℝ → ℝ → ℝ) (D : ℝ) : Prop where
   abs_le : ∀ x y, |u x y| ≤ D
   abs_partial_le : ∀ x y, |w x y| ≤ D
   abs_partial₂_le : ∀ x y, |w₁ x y| ≤ D
-  measurable_partial : Measurable (uncurry w)
-  measurable_partial₂ : Measurable (uncurry w₁)
 
 /-- **The V-statistics field energy** (5.11): `V(S) = (c/2) ∑_{k₁ ≠ k₂} u(S_{k₁}, S_{k₂})`.
 For a symmetric `u` and `c = 1/N` this is the book's `(1/N) ∑_{k₁<k₂} u(S_{k₁}, S_{k₂})`. -/
@@ -65,9 +66,11 @@ noncomputable def pairFieldPartial {M : ℕ} (c : ℝ) (w : ℝ → ℝ → ℝ)
     (S : Fin M → ℝ) : ℝ :=
   c * ∑ k' ∈ Finset.univ.erase k, w (S k) (S k')
 
+/-- Unfolding of `pairFieldEnergy`. -/
 theorem pairFieldEnergy_def {M : ℕ} (c : ℝ) (u : ℝ → ℝ → ℝ) (S : Fin M → ℝ) :
     pairFieldEnergy c u S = c / 2 * ∑ k₁, ∑ k₂ ∈ Finset.univ.erase k₁, u (S k₁) (S k₂) := rfl
 
+/-- Unfolding of `pairFieldPartial`. -/
 theorem pairFieldPartial_def {M : ℕ} (c : ℝ) (w : ℝ → ℝ → ℝ) (k : Fin M) (S : Fin M → ℝ) :
     pairFieldPartial c w k S = c * ∑ k' ∈ Finset.univ.erase k, w (S k) (S k') := rfl
 
@@ -98,6 +101,35 @@ theorem pairFieldSum_erase_add (c : ℝ) {u : ℝ → ℝ → ℝ} (hu : ∀ x y
   rw [← Finset.mul_sum]
   ring
 
+/-- **Block splitting of a symmetric two-body field sum.** For disjoint index sets `A` and `B`,
+the sum over `A ∪ B` is the sum over `A`, plus `c` times the cross interaction, plus the sum
+over `B`. -/
+theorem pairFieldSum_union_add (c : ℝ) {u : ℝ → ℝ → ℝ} (hu : ∀ x y, u x y = u y x)
+    {A B : Finset κ} (hAB : Disjoint A B) (S : κ → ℝ) :
+    c / 2 * (∑ k₁ ∈ A ∪ B, ∑ k₂ ∈ (A ∪ B).erase k₁, u (S k₁) (S k₂)) =
+      c / 2 * (∑ k₁ ∈ A, ∑ k₂ ∈ A.erase k₁, u (S k₁) (S k₂)) +
+        c * ∑ k₁ ∈ A, ∑ k₂ ∈ B, u (S k₁) (S k₂) +
+        c / 2 * (∑ k₁ ∈ B, ∑ k₂ ∈ B.erase k₁, u (S k₁) (S k₂)) := by
+  have hA (k₁ : κ) (hk : k₁ ∈ A) : (A ∪ B).erase k₁ = A.erase k₁ ∪ B := by
+    rw [Finset.erase_union_distrib, Finset.erase_eq_of_notMem (Finset.disjoint_left.1 hAB hk)]
+  have hB (k₁ : κ) (hk : k₁ ∈ B) : (A ∪ B).erase k₁ = A ∪ B.erase k₁ := by
+    rw [Finset.erase_union_distrib, Finset.erase_eq_of_notMem (Finset.disjoint_right.1 hAB hk)]
+  have hA' : ∑ k₁ ∈ A, ∑ k₂ ∈ (A ∪ B).erase k₁, u (S k₁) (S k₂) =
+      ∑ k₁ ∈ A, ∑ k₂ ∈ A.erase k₁, u (S k₁) (S k₂) + ∑ k₁ ∈ A, ∑ k₂ ∈ B, u (S k₁) (S k₂) := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun k₁ hk => ?_
+    rw [hA k₁ hk, Finset.sum_union (Finset.disjoint_of_subset_left (Finset.erase_subset _ _) hAB)]
+  have hB' : ∑ k₁ ∈ B, ∑ k₂ ∈ (A ∪ B).erase k₁, u (S k₁) (S k₂) =
+      ∑ k₁ ∈ B, ∑ k₂ ∈ A, u (S k₁) (S k₂) + ∑ k₁ ∈ B, ∑ k₂ ∈ B.erase k₁, u (S k₁) (S k₂) := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun k₁ hk => ?_
+    rw [hB k₁ hk, Finset.sum_union (Finset.disjoint_of_subset_right (Finset.erase_subset _ _) hAB)]
+  have hsw : ∑ k₁ ∈ B, ∑ k₂ ∈ A, u (S k₁) (S k₂) = ∑ k₁ ∈ A, ∑ k₂ ∈ B, u (S k₁) (S k₂) := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => hu _ _
+  rw [Finset.sum_union hAB, hA', hB', hsw]
+  ring
+
 /-- Permutation invariance on `K` when `π` stabilizes `K`. -/
 theorem pairFieldSum_comp_perm (c : ℝ) (u : ℝ → ℝ → ℝ) {K : Finset κ}
     (π : Equiv.Perm κ) (hK : ∀ k ∈ K, π k ∈ K) (S : κ → ℝ) :
@@ -126,14 +158,6 @@ theorem pairFieldEnergy_eq_sum_erase_add {M : ℕ} (c : ℝ) {u : ℝ → ℝ �
         c * ∑ i ∈ Finset.univ.erase k, u (S i) (S k) :=
   pairFieldSum_erase_add c hu (Finset.mem_univ k) S
 
-/-- The partials of the V-statistics energy are measurable. -/
-theorem measurable_pairFieldPartial {M : ℕ} {w : ℝ → ℝ → ℝ} (hw : Measurable (uncurry w))
-    (c : ℝ) (k : Fin M) : Measurable (pairFieldPartial c w k) := by
-  have h (k' : Fin M) : Measurable fun S : Fin M → ℝ => w (S k) (S k') :=
-    hw.comp (f := fun S : Fin M → ℝ => (S k, S k'))
-      ((measurable_pi_apply k).prodMk (measurable_pi_apply k'))
-  exact (Finset.measurable_fun_sum (Finset.univ.erase k) fun k' _ => h k').const_mul c
-
 /-- The V-statistics energy is invariant under permutations of its arguments. -/
 theorem pairFieldEnergy_comp_perm {M : ℕ} (c : ℝ) (u : ℝ → ℝ → ℝ) (π : Equiv.Perm (Fin M))
     (S : Fin M → ℝ) : pairFieldEnergy c u (S ∘ π) = pairFieldEnergy c u S :=
@@ -150,11 +174,27 @@ namespace PairPotential
 
 variable {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
 
+/-- The bound `D` of a `PairPotential` is nonnegative. -/
 theorem D_nonneg (hu : PairPotential u w w₁ D) : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
 
 /-- The two-body potential of a `PairPotential` is measurable (it is differentiable). -/
 theorem measurable_uncurry (hu : PairPotential u w w₁ D) : Measurable (uncurry u) :=
   (continuous_iff_continuousAt.2 fun p => (hu.hasFDerivAt p.1 p.2).continuousAt).measurable
+
+/-- The partial `w` is measurable: it is the coefficient of `dx` in the Fréchet derivative of
+`u`. -/
+theorem measurable_partial (hu : PairPotential u w w₁ D) : Measurable (uncurry w) :=
+  (measurable_of_hasFDerivAt_fst_snd (b := fun x y => w y x) hu.hasFDerivAt).1
+
+/-- The second partial `w₁` is measurable: `w₁ (x, y)` is the derivative at `0` of
+`s ↦ w (x + s) y`, a limit of difference quotients of measurable functions. -/
+theorem measurable_partial₂ (hu : PairPotential u w w₁ D) : Measurable (uncurry w₁) :=
+  (MeasureTheory.stronglyMeasurable_of_hasDerivAt_param
+    (G := fun (p : ℝ × ℝ) (s : ℝ) => w (p.1 + s) p.2) (x := 0)
+    (fun p => HasDerivAt.comp_const_add p.1 0
+      (by simpa using hu.hasDerivAt_partial p.1 p.2))
+    fun s => (hu.measurable_partial.comp
+      (f := fun p : ℝ × ℝ => (p.1 + s, p.2)) (by fun_prop)).stronglyMeasurable).measurable
 
 /-- For fixed `x`, `t ↦ u(t, x)` is measurable. -/
 theorem measurable_fst (hu : PairPotential u w w₁ D) (x : ℝ) : Measurable fun t => u t x :=
@@ -213,7 +253,6 @@ theorem toField {M : ℕ} (hu : PairPotential u w w₁ D) (c : ℝ) :
     exact mul_le_mul_of_nonneg_left
       ((abs_sum_erase_le (fun k' => hu.abs_partial₂_le _ _) k).trans_eq (by rw [Fintype.card_fin]))
       (abs_nonneg c)
-  measurable_partial₂ k := measurable_pairFieldPartial hu.measurable_partial₂ c k
 
 end PairPotential
 
@@ -225,6 +264,7 @@ noncomputable def pairTripleKernel {N M : ℕ} (w : ℝ → ℝ → ℝ) (t : �
     (w (smartPathField t ω x k₁) (smartPathField t ω x k₂) *
       w (smartPathField t ω y k₁) (smartPathField t ω y k₃))
 
+/-- Unfolding of `pairTripleKernel`. -/
 theorem pairTripleKernel_def {N M : ℕ} (w : ℝ → ℝ → ℝ) (t : ℝ) (ω : SmartPathDisorder N M)
     (k₁ k₂ k₃ : Fin M) (x y : SmartPathState N M) :
     pairTripleKernel w t ω k₁ k₂ k₃ x y = ((x.1.2 : ℤ) : ℝ) * ((y.1.2 : ℤ) : ℝ) *
@@ -249,6 +289,7 @@ theorem smartPathFieldKernel_pairFieldPartial {N M : ℕ} (c : ℝ) (w : ℝ →
         rw [Finset.sum_mul_sum]
         simp only [Finset.mul_sum, pairTripleKernel_def]
 
+/-- A triple term is bounded by `D²` when `|w| ≤ D`. -/
 theorem abs_pairTripleKernel_le {N M : ℕ} {w : ℝ → ℝ → ℝ} {D : ℝ} (hw : ∀ x y, |w x y| ≤ D)
     (t : ℝ) (ω : SmartPathDisorder N M) (k₁ k₂ k₃ : Fin M) (x y : SmartPathState N M) :
     |pairTripleKernel w t ω k₁ k₂ k₃ x y| ≤ D ^ 2 := by
@@ -256,6 +297,8 @@ theorem abs_pairTripleKernel_le {N M : ℕ} {w : ℝ → ℝ → ℝ} {D : ℝ} 
     one_mul, one_mul, abs_mul, sq]
   exact mul_le_mul (hw _ _) (hw _ _) (abs_nonneg _) ((abs_nonneg _).trans (hw 0 0))
 
+/-- The triple term is jointly measurable in the disorder and the two states, for a
+measurable `w`. -/
 theorem measurable_pairTripleKernel_joint {N M : ℕ} {w : ℝ → ℝ → ℝ} (hw : Measurable (uncurry w))
     (t : ℝ) (k₁ k₂ k₃ : Fin M) :
     Measurable fun p : SmartPathDisorder N M × (SmartPathState N M × SmartPathState N M) =>
@@ -309,11 +352,60 @@ theorem hasDerivAt_integral_integral_pi_pairFieldEnergy {N M : ℕ}
           ∂(smartPathDisorder Pold v)) t :=
   hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp ht (hu.toField c) v f
 
+/-- **The derivative along the smart path is bounded by the average of `|f|`.** For a field
+energy with `|∂_kV| ≤ D`, an observable `f` of `n` replicas and `t ∈ (0, 1)`,
+`|ν_t(f)'| ≤ 2 n² (M D²/(N+1) + v) ν_t(|f|)`, whatever the spin law `ρ` and the law `Pold` of the
+old couplings.  It is the derivative formula
+`hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp` with `|U_k| ≤ D²`, `|ε ε'| ≤ 1`
+(`abs_integral_replicaPairAverage_tilted_le`). -/
+theorem abs_deriv_integral_integral_pi_smartPathFieldEnergy_le_mul_integral_abs {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*} [Fintype R]
+    [LinearOrder R] {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
+    (hu : SmartPathFieldPotential V V' V'' B D D₂) (v : ℝ≥0)
+    {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
+    (f : (R → PerceptronSpin N) → ℝ) {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) :
+    |deriv (fun s => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V s ω))
+        ∂smartPathDisorder Pold v) t| ≤
+      2 * (Fintype.card R : ℝ) ^ 2 * (M * D ^ 2 / ((N : ℝ) + 1) + v) *
+        ∫ ω, ∫ σ : R → SmartPathState N M, |f (fun r => (σ r).1)|
+          ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
+          ∂smartPathDisorder Pold v := by
+  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  have hFm := measurable_spin_only (N := N) (M := M) f
+  have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
+  rw [(hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp (ρ := ρ) ht hu v f).deriv]
+  have hprob (ω : SmartPathDisorder N M) :=
+    isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartBase[ρ, M]) hu.measurable
+      hu.le ω t
+  have hE := measurable_smartPathFieldEnergy (N := N) hu.measurable t
+  have hk (k : Fin M) := abs_integral_replicaPairAverage_tilted_le (E := smartPathFieldEnergy V t)
+    hE hprob (P := smartPathDisorder Pold v) (U := fun ω => smartPathFieldKernel V' t ω k)
+    (fun ω a b => abs_smartPathFieldKernel_le hu.abs_partial_le t ω k a b) hFm hFb
+  have hl := abs_integral_replicaPairAverage_tilted_le (E := smartPathFieldEnergy V t)
+    hE hprob (P := smartPathDisorder Pold v) (U := fun _ => lastSpinKernel)
+    (fun _ a b => abs_lastSpinKernel_le a b) hFm hFb
+  obtain ⟨G, hGdef⟩ : ∃ G, G = ∫ ω, ∫ σ : R → SmartPathState N M, |f (fun r => (σ r).1)|
+      ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
+      ∂smartPathDisorder Pold v := ⟨_, rfl⟩
+  rw [← hGdef] at hk hl ⊢
+  have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  refine (abs_sub _ _).trans ?_
+  rw [abs_mul, abs_mul, abs_of_pos (one_div_pos.2 hN), NNReal.abs_eq]
+  calc 1 / ((N : ℝ) + 1) * |∑ k : Fin M, _| + (v : ℝ) * |_|
+      ≤ 1 / ((N : ℝ) + 1) * ∑ _k : Fin M, 2 * (Fintype.card R : ℝ) ^ 2 * (D * D) * G +
+          (v : ℝ) * (2 * (Fintype.card R : ℝ) ^ 2 * 1 * G) := by
+        gcongr
+        exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => hk k)
+    _ = _ := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        field_simp
+
 /-- **Grönwall along the smart path for a general field energy.** For `f ≥ 0` spin-only,
 `t ∈ [0, 1]` and a field energy with `|∂_kV| ≤ D`,
 `ν_t(f) ≤ exp(2 n² (M D²/(N+1) + v)(1 − t)) ν_1(f)`, `n` the number of replicas. The derivative
 formula bounds `|ν_s'(f)|` by `2 n² (M D²/(N+1) + v) ν_s(f)`
-(`abs_integral_replicaPairAverage_tilted_le`, `|U_k| ≤ D²`, `|ε ε'| ≤ 1`); `t ↦ ν_t(f)` is
+(`abs_deriv_integral_integral_pi_smartPathFieldEnergy_le_mul_integral_abs`); `t ↦ ν_t(f)` is
 continuous on `[0, 1]` and backward Grönwall concludes. -/
 theorem integral_integral_pi_smartPathFieldEnergy_le_exp_mul {N M : ℕ}
     {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*} [Fintype R]
@@ -328,38 +420,39 @@ theorem integral_integral_pi_smartPathFieldEnergy_le_exp_mul {N M : ℕ}
         ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
           ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V 1 ω))
           ∂smartPathDisorder Pold v := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
-  have hFm := measurable_spin_only (N := N) (M := M) f
-  have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
   refine le_exp_mul_endpoint_of_exists_hasDerivAt
     (continuousOn_integral_integral_pi_smartPathFieldEnergy hu.continuous hu.abs_le v f)
-    (fun s hs => ⟨_, hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp (ρ := ρ) hs hu v f,
-      ?_⟩) ht
-  have hprob (ω : SmartPathDisorder N M) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartBase[ρ, M]) hu.measurable
-      hu.le ω s
-  have hE := measurable_smartPathFieldEnergy (N := N) hu.measurable s
-  have hk (k : Fin M) := abs_integral_replicaPairAverage_tilted_le (E := smartPathFieldEnergy V s)
-    hE hprob (P := smartPathDisorder Pold v) (U := fun ω => smartPathFieldKernel V' s ω k)
-    (fun ω a b => abs_smartPathFieldKernel_le hu.abs_partial_le s ω k a b) hFm hFb
-  have hl := abs_integral_replicaPairAverage_tilted_le (E := smartPathFieldEnergy V s)
-    hE hprob (P := smartPathDisorder Pold v) (U := fun _ => lastSpinKernel)
-    (fun _ a b => abs_lastSpinKernel_le a b) hFm hFb
-  simp only [abs_of_nonneg (hf0 _)] at hk hl
-  set g := ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-    ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V s ω))
-    ∂smartPathDisorder Pold v
+    (fun s hs => ?_) ht
+  have hd := hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp (ρ := ρ) (Pold := Pold)
+    hs hu v f
+  refine ⟨_, hd, ?_⟩
+  have h := abs_deriv_integral_integral_pi_smartPathFieldEnergy_le_mul_integral_abs (ρ := ρ) hu v
+    (Pold := Pold) f hs
+  rw [hd.deriv] at h
+  simp only [abs_of_nonneg (hf0 _)] at h
+  exact neg_le_of_abs_le h
+
+/-- The exponent of the Grönwall bound for the V-statistics energy with `c = 1/(N+1)` is at most
+`4 n²` when `D² α³ ≤ 1` and `v ≤ 1` (`α = M/(N+1)`): the arithmetic of Corollary 5.2.3. -/
+theorem gronwall_exponent_pairFieldEnergy_le {N M : ℕ} {D : ℝ} (n : ℝ)
+    (hα : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 ≤ 1) {v : ℝ≥0} (hv : (v : ℝ) ≤ 1) {t : ℝ}
+    (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    2 * n ^ 2 * (M * (|1 / ((N : ℝ) + 1)| * M * D) ^ 2 / ((N : ℝ) + 1) + v) * (1 - t) ≤
+      4 * n ^ 2 := by
   have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  refine neg_le_of_abs_le ((abs_sub _ _).trans ?_)
-  rw [abs_mul, abs_mul, abs_of_pos (one_div_pos.2 hN), NNReal.abs_eq]
-  calc 1 / ((N : ℝ) + 1) * |∑ k : Fin M, _| + (v : ℝ) * |_|
-      ≤ 1 / ((N : ℝ) + 1) * ∑ _k : Fin M, 2 * (Fintype.card R : ℝ) ^ 2 * (D * D) * g +
-          (v : ℝ) * (2 * (Fintype.card R : ℝ) ^ 2 * 1 * g) := by
-        gcongr
-        exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => hk k)
-    _ = _ := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        field_simp
+  have hK : (M : ℝ) * (|1 / ((N : ℝ) + 1)| * M * D) ^ 2 / ((N : ℝ) + 1) =
+      D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 := by
+    rw [abs_of_pos (one_div_pos.2 hN)]
+    field_simp
+  rw [hK]
+  have h1t : 1 - t ≤ 1 := by linarith [ht.1]
+  have h0t : 0 ≤ 1 - t := by linarith [ht.2]
+  have hR : 0 ≤ n ^ 2 := by positivity
+  have hsum : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v ≤ 2 := by linarith
+  have hsum0 : 0 ≤ D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v := by positivity
+  calc 2 * n ^ 2 * (D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v) * (1 - t)
+      ≤ 2 * n ^ 2 * 2 * 1 := by gcongr
+    _ = 4 * n ^ 2 := by ring
 
 /-- **Corollary 5.2.3.** For the V-statistics energy with `c = 1/N` (the repository's
 `1/(N + 1)`), `α = M/N`, `D² α³ ≤ 1` and `|r| ≤ 1`, every spin-only `f ≥ 0` of `n` replicas
@@ -378,23 +471,10 @@ theorem integral_integral_pi_pairFieldEnergy_le_exp_mul {N M : ℕ}
         ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
           ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted
             (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) 1 ω))
-          ∂smartPathDisorder Pold v := by
-  refine (integral_integral_pi_smartPathFieldEnergy_le_exp_mul (hu.toField _) v f hf0 ht).trans
-    (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_)
+          ∂smartPathDisorder Pold v :=
+  (integral_integral_pi_smartPathFieldEnergy_le_exp_mul (hu.toField _) v f hf0 ht).trans
+    (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2
+      (gronwall_exponent_pairFieldEnergy_le _ hα hv ht))
       (integral_nonneg fun _ => integral_nonneg fun _ => hf0 _))
-  have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hK : (M : ℝ) * (|1 / ((N : ℝ) + 1)| * M * D) ^ 2 / ((N : ℝ) + 1) =
-      D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 := by
-    rw [abs_of_pos (one_div_pos.2 hN)]
-    field_simp
-  rw [hK]
-  have h1t : 1 - t ≤ 1 := by linarith [ht.1]
-  have h0t : 0 ≤ 1 - t := by linarith [ht.2]
-  have hR : 0 ≤ (Fintype.card R : ℝ) ^ 2 := by positivity
-  have hsum : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v ≤ 2 := by linarith
-  have hsum0 : 0 ≤ D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v := by positivity
-  calc 2 * (Fintype.card R : ℝ) ^ 2 * (D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v) * (1 - t)
-      ≤ 2 * (Fintype.card R : ℝ) ^ 2 * 2 * 1 := by gcongr
-    _ = 4 * (Fintype.card R : ℝ) ^ 2 := by ring
 
 end SpinGlasses

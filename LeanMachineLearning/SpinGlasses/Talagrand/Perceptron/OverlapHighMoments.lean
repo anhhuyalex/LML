@@ -98,7 +98,7 @@ private lemma integral_interpolating_partial_overlap_succ_eq_last {N M : ℕ}
         ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
           Θ (Fin.last N) (σ 0).1 (σ 1).1
             ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s :=
-    integral_interpolating_two_replica_site_swap hu hB s q r Θ i fun x y => by
+    integral_interpolating_two_replica_site_swap hu s q r Θ i fun x y => by
       simp only [Θ, hA_swap hi, Equiv.swap_apply_right]
   let Ω := ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)
   let E_eff (ω : Ω) (τ : Fin (N + 1) → ℤˣ) : ℝ :=
@@ -229,7 +229,7 @@ private lemma integral_interpolating_partial_overlap_succ_eq_last {N M : ℕ}
 /-- Symmetry identity `ν_s(A'^{2k}) = ν_s(A_{n+1}^{2k})` when `n < N`: removing `Fin.last N` from
 `Finset.Ici n` has the same `2k`-th moment as `Finset.Ici ⟨n + 1, ...⟩`. -/
 private lemma integral_interpolating_partial_erase_last_eq_succ {N M : ℕ}
-    {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
+    {u : ℝ → ℝ} (hu : Measurable u)
     (s q r : ℝ) (n : Fin (N + 1)) (hn : n.1 < N) (k : ℕ) :
     let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
     let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
@@ -258,7 +258,7 @@ private lemma integral_interpolating_partial_erase_last_eq_succ {N M : ℕ}
   let Θ (τ : Fin 2 → Fin (N + 1) → ℤˣ) : ℝ :=
     (((N : ℝ) + 1)⁻¹ *
       ∑ j ∈ Finset.Ici n', (((τ 0 j : ℤ) : ℝ) * ((τ 1 j : ℤ) : ℝ) - q)) ^ (2 * k)
-  have hperm := interpolating_replica_site_perm (L := N + 1) (M := M) (R := Fin 2) hu hB s q r
+  have hperm := interpolating_replica_site_perm (L := N + 1) (M := M) (R := Fin 2) hu s q r
     (Equiv.swap n (Fin.last N)) Θ
   rw [← hperm]
   refine integral_congr_ae (ae_of_all _ fun _ => integral_congr_ae (ae_of_all _ fun σ => ?_))
@@ -704,7 +704,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
           ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s) ≤
           (64 * (k : ℝ) / L) ^ k := ih n
       have h2_eq := integral_interpolating_partial_erase_last_eq_succ (N := N) (M := M + 1)
-        hu.measurable (fun x => hu.le x) s q r n hn k
+        hu.measurable s q r n hn k
       have h2_ih : (∫ ω, ∫ σ, Φ₂ (fun l => (σ l).1)
           ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s) ≤
           (64 * (k : ℝ) / L) ^ k := by

@@ -56,7 +56,7 @@ theorem exists_overlap_inequality :
       ∃ C0 Kc : ℝ, 0 ≤ C0 ∧ 0 ≤ Kc ∧ ∀ {N M : ℕ} {k₀ k₁ k₂ : Fin M} {J K : Finset (Fin M)},
       J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → ∀ (v : ℝ≥0) {α : ℝ},
       α = K.card / ((N : ℝ) + 1) → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
-      (M : ℝ) / ((N : ℝ) + 1) ≤ 2 → (v : ℝ) ≤ 1 → ∀ {q : ℝ}, q ∈ Set.Icc (0 : ℝ) 1 →
+      1 ≤ D → (v : ℝ) ≤ 1 → ∀ {q : ℝ}, q ∈ Set.Icc (0 : ℝ) 1 →
       ∀ {γ : ℝ → ℝ}, Measurable γ →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
@@ -93,13 +93,14 @@ Here `ν` is the end `t = 1` of the smart path with last-field variance `r` (the
 does not depend on `r`).  Proof: `γ_K` the fixed point at `α_K = |K|/(N+1)` given by
 `exists_fixedPoint_near` (so `|r - α_K r*(γ_K)| ≤ Cρ/(N+1)`), then
 `exists_overlap_inequality` and the quadratic step `quad_le_of_sqrt_error`
-(the smallness condition `L a² D ≤ 1/2` follows from `c₀ a D ≤ 1`, `a ≤ 2`, `c₀ ≥ 4 L`). -/
+(the smallness condition `L a² D ≤ 1/2` follows from `c₀ a D ≤ 1`, `a ≤ 2`, `c₀ ≥ 4 L`; `a ≤ 2`
+is derived from the book's `D ≥ 1` of (5.5), `c₀ ≥ 4` and `c₀ a D ≤ 1`). -/
 theorem exists_overlap_variance_le_smartPath :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 3 ≤ M → 0 ≤ α →
       |α - ((M : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 3 / ((N : ℝ) + 1) →
-      c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → (M : ℝ) / ((N : ℝ) + 1) ≤ 2 →
+      c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → 1 ≤ D →
       ∀ {γ : ℝ → ℝ}, Measurable γ →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
@@ -118,7 +119,7 @@ theorem exists_overlap_variance_le_smartPath :
   obtain ⟨Cρ, hCρ, Hp'⟩ := Hp hP
   obtain ⟨C0, Kc, hC0, hKc, HV'⟩ := HV hu hsymm (3 * Cρ) (by positivity)
   refine ⟨4 * (C0 + Kc ^ 2), by positivity, ?_⟩
-  intro N M α q r hM3 hα0 hαK hc hM γ hγm hγ hr hq
+  intro N M α q r hM3 hα0 hαK hc hD1 γ hγm hγ hr hq
   obtain ⟨M', rfl⟩ : ∃ M', M = M' + 3 := ⟨M - 3, by omega⟩
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   obtain ⟨k0, hk0⟩ : ∃ k : Fin (M' + 3), k.val = 0 := ⟨⟨0, by omega⟩, rfl⟩
@@ -145,6 +146,12 @@ theorem exists_overlap_variance_le_smartPath :
     rw [hc0def]; exact (le_max_right _ _).trans ((le_max_left _ _).trans (le_max_left _ _))
   have hc4c : 4 ≤ c0 := by rw [hc0def]; exact (le_max_right _ _).trans (le_max_left _ _)
   have hcL : 4 * L1 + 4 ≤ c0 := by rw [hc0def]; exact le_max_right _ _
+  have hM : ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) ≤ 2 := by
+    have h0 : 0 ≤ ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) := by positivity
+    have h1 : ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) ≤ ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D :=
+      le_mul_of_one_le_right h0 hD1
+    have h2 := mul_le_mul_of_nonneg_right hc4c (mul_nonneg h0 hD)
+    linarith
   obtain ⟨aM, haM⟩ : ∃ aM : ℝ, aM = ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) := ⟨_, rfl⟩
   have hc' := hc
   have hM' := hM
@@ -190,7 +197,7 @@ theorem exists_overlap_variance_le_smartPath :
       _ = _ := by ring
   have hineq := HV' (k₀ := k0) (k₁ := k1) (k₂ := k2) (J := {k0, k1, k2})
     (K := ({k0, k1, k2} : Finset (Fin (M' + 3)))ᶜ) rfl rfl h01 h02 h12 r.toNNReal
-    (α := (M' : ℝ) / ((N : ℝ) + 1)) (by rw [hKcard]) hc1' hM (by rw [hv]; exact hv1) hqI hγ'm
+    (α := (M' : ℝ) / ((N : ℝ) + 1)) (by rw [hKcard]) hc1' hD1 (by rw [hv]; exact hv1) hqI hγ'm
     hγ' (by rw [hv]; exact hq) hρ
   rw [← haM] at hineq
   have hx0 : 0 ≤ 𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, 1,
@@ -215,7 +222,7 @@ theorem exists_overlap_variance_le :
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 3 ≤ M → 0 ≤ α →
       |α - ((M : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 3 / ((N : ℝ) + 1) →
-      c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → (M : ℝ) / ((N : ℝ) + 1) ≤ 2 →
+      c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → 1 ≤ D →
       ∀ {γ : ℝ → ℝ}, Measurable γ →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
@@ -224,13 +231,13 @@ theorem exists_overlap_variance_le :
   obtain ⟨c₀, hc₀, H⟩ := exists_overlap_variance_le_smartPath
   refine ⟨c₀, hc₀, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm => ?_⟩
   obtain ⟨Kc, hKc, H'⟩ := H hu hsymm
-  refine ⟨Kc, hKc, fun {N M α q r} hM3 hα hαK hc hM γ hγm hγ hr hq => ?_⟩
+  refine ⟨Kc, hKc, fun {N M α q r} hM3 hα hαK hc hD1 γ hγm hγ hr hq => ?_⟩
   rw [← integral_overlap_sq_smartPath_eq_gibbs hsymm N M r.toNNReal q]
-  exact H' hM3 hα hαK hc hM hγm hγ hr hq
+  exact H' hM3 hα hαK hc hD1 hγm hγ hr hq
 
-/-- **Theorem 5.5.4, uniqueness part.**  If `c₀ α D ≤ 1`, `0 ≤ α ≤ 1` and `u` is a symmetric
-two-body potential, the system (5.46), (5.81), (5.82) has at most one solution `(q, r, γ)`
-(existence is `PairPotentialTwo.exists_fixedPoint_overlap_equation`).
+/-- **Theorem 5.5.4, uniqueness part.**  If `c₀ α D ≤ 1`, `0 ≤ α ≤ 1`, `D ≥ 1` (5.5) and
+`u` is a symmetric two-body potential, the system (5.46), (5.81), (5.82) has at most one solution
+`(q, r, γ)` (existence is `PairPotentialTwo.exists_fixedPoint_overlap_equation`).
 Proof: for every large `N` take `M = ⌊α (N+1)⌋₊ + 3`; then `(5.83)` holds for both solutions with
 the same `Kc` and the same Gibbs measure, so `(q - q')² ≤ 4 Kc/(N+1) → 0`, i.e. `q = q'`.
 Then `γ = γ'` by uniqueness of the fixed point `eq_of_tiltedFieldOperator_fixedPoint`
@@ -238,7 +245,7 @@ Then `γ = γ'` by uniqueness of the fixed point `eq_of_tiltedFieldOperator_fixe
 theorem unique_solution :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
-      ∀ {α : ℝ}, 0 ≤ α → α ≤ 1 → c₀ * (α * D) ≤ 1 →
+      ∀ {α : ℝ}, 0 ≤ α → α ≤ 1 → c₀ * (α * D) ≤ 1 → 1 ≤ D →
       ∀ {q r q' r' : ℝ} {γ γ' : ℝ → ℝ}, Measurable γ → Measurable γ' →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
@@ -250,7 +257,8 @@ theorem unique_solution :
   obtain ⟨c83, hc83, H83⟩ := exists_overlap_variance_le
   refine ⟨max (2 * c83) (4 * Real.exp 4),
     lt_of_lt_of_le (by positivity) (le_max_right _ _), ?_⟩
-  intro u w w₁ w₂ w₁₁ w₁₂ w₂₂ D hu hsymm α hα0 hα1 hc q r q' r' γ γ' hγm hγ'm hγ hγ' hr hq hr' hq'
+  intro u w w₁ w₂ w₁₁ w₁₂ w₂₂ D hu hsymm α hα0 hα1 hc hD1 q r q' r' γ γ' hγm hγ'm hγ hγ' hr hq
+    hr' hq'
   have hP := hu.toPairPotential
   have hD : 0 ≤ D := hP.D_nonneg
   obtain ⟨Kc, hKc, H⟩ := H83 hu hsymm
@@ -289,7 +297,6 @@ theorem unique_solution :
     have haMα : ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) ≤ α + 3 / ((N : ℝ) + 1) := by
       push_cast; rw [add_div]; linarith
     have h3 : 3 / ((N : ℝ) + 1) ≤ 1 := by rw [div_le_one hm0]; linarith
-    have hM2 : ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) ≤ 2 := by linarith
     have hcM : c83 * (((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 := by
       have h4 : 3 * c83 * D / ((N : ℝ) + 1) ≤ 1 / 2 := by
         rw [div_le_iff₀ hm0]; linarith
@@ -298,9 +305,9 @@ theorem unique_solution :
         _ = c83 * (α * D) + 3 * c83 * D / ((N : ℝ) + 1) := by ring
         _ ≤ 1 / 2 + 1 / 2 := add_le_add (by linarith) h4
         _ = 1 := by norm_num
-    have hA := H (N := N) (M := M' + 3) (α := α) (q := q) (r := r) (by omega) hα0 habs hcM hM2
+    have hA := H (N := N) (M := M' + 3) (α := α) (q := q) (r := r) (by omega) hα0 habs hcM hD1
       hγm hγ hr hq
-    have hB := H (N := N) (M := M' + 3) (α := α) (q := q') (r := r') (by omega) hα0 habs hcM hM2
+    have hB := H (N := N) (M := M' + 3) (α := α) (q := q') (r := r') (by omega) hα0 habs hcM hD1
       hγ'm hγ' hr' hq'
     have hsq := sq_sub_le_two_mul_add_gibbsOverlapVar (u := u) hP.measurable_uncurry N (M' + 3) q q'
     have h4 : 4 * Kc / ((N : ℝ) + 1) < (q - q') ^ 2 := by

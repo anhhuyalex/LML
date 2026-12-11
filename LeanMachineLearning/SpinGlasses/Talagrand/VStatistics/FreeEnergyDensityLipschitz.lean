@@ -78,8 +78,8 @@ theorem PairPotential.abs_rAQ_sub_rAQ_le {w w₁ : ℝ → ℝ → ℝ} (hu : Pa
   have hθ : Measurable (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) := by fun_prop
   obtain ⟨hmα, -, hfα⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst hu.continuous_snd hα hαD
     q
-  obtain ⟨hmβ, hbβ, hfβ⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst hu.continuous_snd hβ hβD
-    q
+  obtain ⟨hmβ, hbβ, hfβ⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst hu.continuous_snd hβ
+    hβD q
   obtain ⟨g, hgm, hgfix, h⟩ := exists_abs_sub_mul_integral_sq_le (μ := γ) (ν := γ)
     (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hu hθ hα hβ
     (by rwa [mul_assoc] at hαD) (by rwa [mul_assoc] at hβD) hmα hfα

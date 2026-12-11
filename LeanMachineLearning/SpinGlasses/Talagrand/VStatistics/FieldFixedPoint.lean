@@ -46,6 +46,7 @@ noncomputable def tiltedFieldOperator (μ : Measure Z) (ν : Measure Ξ) (θ : Z
     (u : T → T → ℝ) (ψ : T → ℝ) (x : T) : ℝ :=
   α * ∫ z, ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ
 
+/-- Unfolding lemma for `tiltedFieldOperator` (by `rfl`). -/
 theorem tiltedFieldOperator_def (μ : Measure Z) (ν : Measure Ξ) (θ : Z × Ξ → T) (α : ℝ)
     (u : T → T → ℝ) (ψ : T → ℝ) (x : T) :
     tiltedFieldOperator μ ν θ α u ψ x =

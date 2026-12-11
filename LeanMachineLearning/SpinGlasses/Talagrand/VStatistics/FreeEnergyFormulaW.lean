@@ -37,9 +37,9 @@ constants independent of `N` (`FreeEnergyDensityLipschitz`): `W(·, q)` is `(1 +
   `W(α, q) = W(α, 1) + (1/2) ∫_q^1 r(α, x) dx`;
 * `SpinGlasses.exists_hasDerivAt_Wfun_q`: (5.93), `∂W/∂q (α, q) = -r(α, q) / 2` on `(0, 1)`;
 
-The hypotheses are those of the book: `D ≥ 1`, `c₀ α D ≤ 1` with a universal `c₀`, the symmetry (5.2)
-of `u`, and `α ≥ 0`.  The restriction `α ≤ 2` of the estimates (5.91) and (5.102) is derived from
-them (`le_two_of_mul_mul_le_one`).
+The hypotheses are those of the book: `D ≥ 1`, `c₀ α D ≤ 1` with a universal `c₀`, the symmetry
+(5.2) of `u`, and `α ≥ 0`.  The restriction `α ≤ 2` of the estimates (5.91) and (5.102) is
+derived from them (`le_two_of_mul_mul_le_one`).
 -/
 
 @[expose] public section
@@ -259,7 +259,7 @@ theorem exists_Wfun_eq_Wfun_one_add :
       ∀ {α : ℝ}, 0 ≤ α → c₀ * (α * D) ≤ 1 → ∀ x ∈ Icc (0 : ℝ) 1,
         Wfun[u, α, x] = Wfun[u, α, 1] + 1 / 2 * ∫ t in x..1, rAQ[u, α, t] := by
   obtain ⟨c₀, hc₀, H⟩ := exists_Wfun_eq
-  refine ⟨c₀, hc₀, fun hu hsymm hD1 hα hc x hx => ?_⟩
+  refine ⟨c₀, hc₀, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm hD1 {α} hα hc x hx => ?_⟩
   rw [H hu hsymm hD1 hα hc x hx, H hu hsymm hD1 hα hc 1 ⟨zero_le_one, le_rfl⟩,
     intervalIntegral.integral_same, mul_zero, add_zero]
 

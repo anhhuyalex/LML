@@ -175,9 +175,6 @@ theorem integral_gObs_zero_eq_zero {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (h
   have hfield := hu.toField (M := M) (1 / ((N : ℝ) + 1))
   have hVm := hfield.measurable
   have hVle := hfield.le
-  have hPold : IsProbabilityMeasure (smartPathDisorder (Measure.pi fun _ : Fin M =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) v) := by
-    rw [smartPathDisorder_eq]; infer_instance
   obtain ⟨F, hF⟩ : ∃ F : (Fin 2 → Fin N → ℤˣ) → ℝ, F = fun s =>
       (∑ i : Fin N, (((s 0 i : ℤˣ) : ℤ) : ℝ) * (((s 1 i : ℤˣ) : ℤ) : ℝ)) / ((N : ℝ) + 1) - q :=
     ⟨_, rfl⟩
@@ -315,8 +312,7 @@ theorem sqrt_integral_gObs_sq_le {u : ℝ → ℝ → ℝ} (hu : Measurable (unc
     exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k₁ _ => Finset.sum_le_sum fun k₂ _ =>
       hD _ _) (by positivity)
   have hPold : IsProbabilityMeasure (smartPathDisorder (Measure.pi fun _ : Fin M =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) v) := by
-    rw [smartPathDisorder_eq]; infer_instance
+      Measure.pi fun _ : Fin N => gaussianReal 0 1) v) := inferInstance
   obtain ⟨Gx, hGx⟩ : ∃ Gx : (Fin 2 → PerceptronSpin N) → ℝ, Gx = fun t =>
       (((∑ i, (((t 0).1 i : ℤˣ) : ℤ) * (((t 1).1 i : ℤˣ) : ℤ) : ℝ) +
         (((t 0).2 : ℤ) : ℝ) * (((t 1).2 : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2 := ⟨_, rfl⟩

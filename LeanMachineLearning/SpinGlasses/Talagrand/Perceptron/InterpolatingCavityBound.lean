@@ -137,72 +137,40 @@ private lemma integral_pi_tilted_prod_nonneg_le_exp_mul
       ∫ p : Ω × W, ∫ σ : R → α × β, g p.1 (fun r => (σ r).1)
         ∂(Measure.pi fun _ : R => ((μ_base.tilted (E₀ p.1)).prod γ).tilted (V₂ p.2))
         ∂(P₀.prod γ_W) := by
-  have hB₁_le (w : W) (x : α × β) : V₁ w x ≤ B := le_of_abs_le (hB₁ w x)
   have hB₂_le (w : W) (x : α × β) : V₂ w x ≤ B := le_of_abs_le (hB₂ w x)
-  have hμ₀ (ω : Ω) : IsProbabilityMeasure (μ_base.tilted (E₀ ω)) :=
-    isProbabilityMeasure_tilted (hE₀i ω)
-  have hV₁w (w : W) : Measurable (V₁ w) := hV₁.comp (measurable_const.prodMk measurable_id)
   have hV₂w (w : W) : Measurable (V₂ w) := hV₂.comp (measurable_const.prodMk measurable_id)
-  have hdiff (w : W) (x : α × β) : |V₁ w x - V₂ w x| ≤ 2 * B := by
+  -- the tilt of the old Gibbs law by `V` is a tilt of the fixed base by `E₀ + V`
+  let H (V : W → α × β → ℝ) (p : Ω × W) (a : α × β) : ℝ := E₀ p.1 a.1 + V p.2 a
+  have hν (V : W → α × β → ℝ) (p : Ω × W) :
+      ((μ_base.tilted (E₀ p.1)).prod γ).tilted (V p.2) = (μ_base.prod γ).tilted (H V p) := by
+    rw [← tilted_prod_comp_fst, tilted_tilted ((hE₀i p.1).comp_fst γ)]
+    rfl
+  have hH (V : W → α × β → ℝ) (hV : Measurable fun p : W × (α × β) => V p.1 p.2) :
+      Measurable fun q : (Ω × W) × (α × β) => H V q.1 q.2 :=
+    (hE₀.comp ((measurable_fst.comp measurable_fst).prodMk
+      (measurable_fst.comp measurable_snd))).add
+      (hV.comp ((measurable_snd.comp measurable_fst).prodMk measurable_snd))
+  have hZ (p : Ω × W) : Integrable (fun a => Real.exp (H V₂ p a)) (μ_base.prod γ) :=
+    (((hE₀i p.1).comp_fst γ).bdd_mul (c := Real.exp B)
+      (Real.measurable_exp.comp (hV₂w p.2)).aestronglyMeasurable (ae_of_all _ fun x => by
+        rw [Function.comp_apply, Real.norm_of_nonneg (Real.exp_pos _).le]
+        exact Real.exp_le_exp.2 (hB₂_le p.2 x))).congr
+      (ae_of_all _ fun x => by simp only [H, Real.exp_add, Function.comp_apply]; ring)
+  have hdiff (p : Ω × W) (x : α × β) : |H V₁ p x - H V₂ p x| ≤ 2 * B := by
+    simp only [H, add_sub_add_left_eq_sub]
     refine (abs_sub _ _).trans ?_
-    linarith [hB₁ w x, hB₂ w x]
-  have hpt (p : Ω × W) :
-      ∫ σ : R → α × β, g p.1 (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => ((μ_base.tilted (E₀ p.1)).prod γ).tilted (V₁ p.2)) ≤
-      Real.exp (4 * (Fintype.card R : ℝ) * B) *
-      ∫ σ : R → α × β, g p.1 (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => ((μ_base.tilted (E₀ p.1)).prod γ).tilted (V₂ p.2)) := by
-    have hp2 : IsProbabilityMeasure (((μ_base.tilted (E₀ p.1)).prod γ).tilted (V₂ p.2)) :=
-      isProbabilityMeasure_tilted_of_ae_le (hV₂w p.2).aemeasurable
-        (ae_of_all _ fun x => hB₂_le p.2 x)
-    have hgm_p : Measurable fun σ : R → α × β => g p.1 (fun r => (σ r).1) := by
-      have hp_proj : Measurable fun σ : R → α × β => (p.1, fun r => (σ r).1) :=
-        measurable_const.prodMk (measurable_pi_iff.2 fun r =>
-          measurable_fst.comp (measurable_pi_apply r))
-      exact hg.comp hp_proj
-    have hgi_p : Integrable (fun σ : R → α × β => g p.1 (fun r => (σ r).1))
-        (Measure.pi fun _ : R => ((μ_base.tilted (E₀ p.1)).prod γ).tilted (V₂ p.2)) :=
-      Integrable.of_bound hgm_p.aestronglyMeasurable |M_g| (ae_of_all _ fun σ => by
-        rw [Real.norm_of_nonneg (hg0 _ _)]
-        exact (hgb _ _).trans (le_abs_self _))
-    have hexp_V₂ : Integrable (fun x : α × β => Real.exp (V₂ p.2 x))
-        ((μ_base.tilted (E₀ p.1)).prod γ) :=
-      integrable_exp_of_ae_le (hV₂w p.2).aemeasurable (ae_of_all _ fun x => hB₂_le p.2 x)
-    have hc := integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := R)
-      (μ := (μ_base.tilted (E₀ p.1)).prod γ)
-      (E₀ := V₂ p.2) (E₁ := V₁ p.2) hexp_V₂ ((hV₁w p.2).sub (hV₂w p.2))
-      (C := 2 * B) (fun x => hdiff p.2 x)
-      (Y := fun σ : R → α × β => g p.1 (fun r => (σ r).1))
-      (fun _ => hg0 _ _) hgi_p
-    have he : 2 * (Fintype.card R : ℝ) * (2 * B) = 4 * (Fintype.card R : ℝ) * B := by ring
-    rwa [he] at hc
-  let G_obs (p : Ω × W) (σ : R → α × β) : ℝ := g p.1 (fun r => (σ r).1)
-  have hGm : Measurable fun q : (Ω × W) × (R → α × β) => G_obs q.1 q.2 := by
-    have hp : Measurable fun q : (Ω × W) × (R → α × β) => (q.1.1, fun r => (q.2 r).1) :=
-      (measurable_fst.comp measurable_fst).prodMk (measurable_pi_iff.2 fun r =>
-        measurable_fst.comp ((measurable_pi_apply r).comp measurable_snd))
-    exact hg.comp hp
-  have hint (V : W → α × β → ℝ) (hV : Measurable fun p : W × (α × β) => V p.1 p.2)
-      (hB : ∀ w x, V w x ≤ B) :
-      Integrable (fun p : Ω × W => ∫ σ : R → α × β, g p.1 (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => ((μ_base.tilted (E₀ p.1)).prod γ).tilted (V p.2)))
-        (P₀.prod γ_W) := by
-    let V_obs (p : Ω × W) (x : α × β) : ℝ := V p.2 x
-    have hVm : Measurable fun q : (Ω × W) × (α × β) => V_obs q.1 q.2 :=
-      hV.comp ((measurable_snd.comp measurable_fst).prodMk measurable_snd)
-    have hm := measurable_integral_pi_tilted_prod_tilted μ_base γ hE₀ hE₀i hVm hGm
-    refine Integrable.of_bound hm.aestronglyMeasurable |M_g| (ae_of_all _ fun p => ?_)
-    have hp_prob : IsProbabilityMeasure (((μ_base.tilted (E₀ p.1)).prod γ).tilted (V p.2)) :=
-      isProbabilityMeasure_tilted_of_ae_le
-        (hV.comp (measurable_const.prodMk measurable_id)).aemeasurable
-        (ae_of_all _ fun x => hB p.2 x)
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ => hg0 _ _)]
-    exact (le_abs_self _).trans (abs_integral_le_of_forall_abs_le _ fun _ => by
-      rw [abs_of_nonneg (hg0 _ _)]
-      exact (hgb _ _).trans (le_abs_self _))
-  have hi1 := hint V₁ hV₁ hB₁_le
-  have hi2 := (hint V₂ hV₂ hB₂_le).const_mul (Real.exp (4 * (Fintype.card R : ℝ) * B))
-  exact (integral_mono hi1 hi2 hpt).trans_eq (integral_const_mul _ _)
+    linarith [hB₁ p.2 x, hB₂ p.2 x]
+  have hGm : Measurable fun q : (Ω × W) × (R → α × β) => g q.1.1 (fun r => (q.2 r).1) :=
+    hg.comp ((measurable_fst.comp measurable_fst).prodMk (measurable_pi_iff.2 fun r =>
+      measurable_fst.comp ((measurable_pi_apply r).comp measurable_snd)))
+  have key := integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le_of_integrable_exp
+    (ι := R) (μ := μ_base.prod γ) (P := P₀.prod γ_W) (hH V₂ hV₂) (hH V₁ hV₁) hZ
+    (fun p x => hdiff p x) (G := fun p σ => g p.1 (fun r => (σ r).1)) hGm
+    (fun _ _ => hg0 _ _) (fun _ _ => hgb _ _)
+  have e : 2 * (Fintype.card R : ℝ) * (2 * B) = 4 * (Fintype.card R : ℝ) * B := by ring
+  rw [e] at key
+  simp only [hν]
+  exact key
 
 /-- **Endpoint `ϑ = 0` of the model-free rotation.** -/
 private lemma rotation_endpoint_zero_eq

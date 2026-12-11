@@ -24,9 +24,8 @@ constraint sum of the derivative of the smart path is then `M` times the term of
 * `smartPathStatePerm`, `smartPathDisorderPerm`: the two actions;
 * `smartPathField_perm`, `smartPathFieldEnergy_perm`, `smartPathFieldKernel_perm`: the
   transformation rules;
-* `integral_integral_pi_tilted_smartPathPerm`: every expected replica integral is invariant;
-  `integral_replicaPairAverage_smartPathPerm` and `integral_replicaDiff_smartPathPerm` are the
-  pair average and replica difference cases.
+* `integral_replicaPairAverage_smartPathPerm` and `integral_replicaDiff_smartPathPerm`: the pair
+  average and replica difference cases of the master `integral_integral_pi_tilted_comp_equiv`.
 
 The swaps `Equiv.swap i j` give the Chapter 2 statements.
 -/
@@ -154,31 +153,6 @@ variable {μ : Measure (SmartPathState N M)}
   {E : SmartPathDisorder N M → SmartPathState N M → ℝ} {P : Measure (SmartPathDisorder N M)}
   (π : Equiv.Perm (Fin M))
 
-/-- The Gibbs law of the permuted disorder is the image of the original one. -/
-theorem tilted_smartPathPerm (hμ : MeasurePreserving (smartPathStatePerm π) μ μ)
-    (hE : ∀ ω x, E (smartPathDisorderPerm π ω) (smartPathStatePerm π x) = E ω x)
-    (ω : SmartPathDisorder N M) :
-    μ.tilted (E (smartPathDisorderPerm π ω)) = (μ.tilted (E ω)).map (smartPathStatePerm π) := by
-  rw [map_tilted_measurableEquiv (smartPathStatePerm π) hμ]
-  congr 1
-  funext x
-  rw [Function.comp_apply, ← hE ω ((smartPathStatePerm π).symm x),
-    MeasurableEquiv.apply_symm_apply]
-
-/-- **Exchangeability of the expected replica integrals.** If the permutation preserves the
-disorder law and the base law and leaves the energy invariant, then two replica observables
-`H, H'` related by `H(π·ω, π·σ) = H'(ω, σ)` have the same expected Gibbs average. -/
-theorem integral_integral_pi_tilted_smartPathPerm
-    (hP : MeasurePreserving (smartPathDisorderPerm π) P P)
-    (hμ : MeasurePreserving (smartPathStatePerm π) μ μ)
-    (hE : ∀ ω x, E (smartPathDisorderPerm π ω) (smartPathStatePerm π x) = E ω x)
-    {ι : Type*} [Fintype ι] {H H' : SmartPathDisorder N M → (ι → SmartPathState N M) → ℝ}
-    (hH : ∀ ω σ, H (smartPathDisorderPerm π ω) (fun r => smartPathStatePerm π (σ r)) = H' ω σ) :
-    ∫ ω, ∫ σ, H ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P =
-      ∫ ω, ∫ σ, H' ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P := by
-  exact integral_integral_pi_tilted_comp_equiv (smartPathDisorderPerm π) (smartPathStatePerm π)
-    hP hμ hE hH
-
 /-- **Exchangeability of the pair averages** of a spin-only observable, for kernels related by
 `U(π·ω, π·a, π·b) = U'(ω, a, b)`. -/
 theorem integral_replicaPairAverage_smartPathPerm {R : Type*} [Fintype R] [LinearOrder R]
@@ -192,7 +166,8 @@ theorem integral_replicaPairAverage_smartPathPerm {R : Type*} [Fintype R] [Linea
     ∫ ω, replicaPairAverage (μ.tilted (E ω)) (fun σ => f fun r => (σ r).1) (U ω) ∂P =
       ∫ ω, replicaPairAverage (μ.tilted (E ω)) (fun σ => f fun r => (σ r).1) (U' ω) ∂P := by
   simp only [replicaPairAverage_eq]
-  refine integral_integral_pi_tilted_smartPathPerm π hP hμ hE fun ω σ => ?_
+  refine integral_integral_pi_tilted_comp_equiv (smartPathDisorderPerm π) (smartPathStatePerm π) hP
+    hμ hE fun ω σ => ?_
   simp only [replicaPairCombination_eq, hU]
   rfl
 
@@ -213,7 +188,7 @@ theorem integral_replicaDiff_smartPathPerm {R : Type*} [Fintype R]
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   have := hprob ω
   dsimp only
-  rw [tilted_smartPathPerm π hμ hE ω, replicaDiff_map_equiv]
+  rw [tilted_eq_map_of_comp_equiv (smartPathStatePerm π) hμ (hE ω), replicaDiff_map_equiv]
   simp only [hh]
   rfl
 

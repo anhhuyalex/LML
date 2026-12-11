@@ -34,7 +34,7 @@ first moment `𝔼_ω ⟨|F ω · z ξ - G z ξ|⟩_ω` is at most `S` for every
 `|𝔼_ω 𝔼_z log 𝔼_ξ ⟨exp F⟩_ω - 𝔼_z log 𝔼_ξ exp G| ≤ exp (2 B) S`. The bound is
 `abs_log_integral_integral_exp_sub_log_integral_exp_le` followed by
 `integral_integral_integral_tilted_comm`. -/
-theorem abs_integral_integral_log_sub_le {μ : Measure α} [IsFiniteMeasure μ] {E : Ω → α → ℝ}
+theorem abs_integral_integral_log_sub_le {μ : Measure α} {E : Ω → α → ℝ}
     (hE : Measurable fun p : Ω × α => E p.1 p.2)
     (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω}
     [IsProbabilityMeasure P] {ρ : Measure Z} [IsProbabilityMeasure ρ] {ν : Measure Ξ}

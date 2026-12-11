@@ -11,10 +11,13 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPo
 # The deleted systems in the proof of Theorem 5.4.3
 
 Talagrand, *Spin Glasses* Vol. I, Section 5.4, proof of Theorem 5.4.3, (5.52) and the comparison
-(5.38) of Lemma 5.3.3 between the systems with `K` and `K* = K \ {k₀}` active constraints. The
-observable `A_*(y)² = (N⁻¹ ∑_{k∈K*} u(S_k, y) - γ(y))²` depends on the disorder through the fields,
-which the spin-only comparison lemmas of `CavityModel` do not cover; here the observable may depend
-on the disorder, through `integral_integral_tilted_le_exp_mul_of_abs_sub_le`.
+(5.38) of Lemma 5.3.3 between the systems with `K` and `K* = K \ {k₀}` active constraints, for the
+extended system with the background angle `φ` and the spin law `ρ` (see
+`FieldFixedPointSymmetry`; `φ = 0`, `ρ = count` is the smart path). The observable
+`A_*(y)² = (N⁻¹ ∑_{k∈K*} u(Y_k, y) - γ(y))²` depends on the quenched variables and the extended
+state through the fields, which the spin-only comparison lemmas of `CavityModel` do not cover; here
+the observable is any bounded measurable function of the quenched variable and the extended state,
+through `integral_integral_tilted_le_exp_mul_of_abs_sub_le`.
 
 * `SpinGlasses.sq_empiricalField_deleted_le_two_mul`: `E⟨A_*²⟩_* ≤ 2 E⟨A_*²⟩_{t,~}` when `αD ≤ 1/4`;
 * `SpinGlasses.sq_empiricalField_deleted_le_add`: `E⟨A_*²⟩ ≤ E⟨A²⟩ + 5 D c` in the same system.
@@ -34,13 +37,17 @@ section Model
 variable {N M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
 
 /-- `E⟨A_*(y)²⟩_* ≤ 2 E⟨A_*(y)²⟩_{t,~}`: Lemma 5.3.3 for the deleted system, the observable
-depending on the fields. Needs `αD ≤ 1/4` so that `exp (2 αD) ≤ 2`. -/
+depending on the fields, in the extended system. Needs `αD ≤ 1/4` so that `exp (2 αD) ≤ 2`. -/
 theorem sq_empiricalField_deleted_le_two_mul (hu : PairPotential u w w₁ D) {K : Finset (Fin M)}
     {k₀ : Fin M} (hk₀ : k₀ ∈ K) {c α : ℝ} (hc : c = 1 / ((N : ℝ) + 1)) (hα : α = c * K.card)
     (hαD : α * D ≤ 1 / 4) {γ : ℝ → ℝ} (hγb : ∀ y, |γ y| ≤ α * D)
-    {P : Measure (SmartPathDisorder N M)} [IsProbabilityMeasure P] (t y : ℝ) :
-    𝔼⟨Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x] ^ 2⟩[ω, x; VK[c, u, K.erase k₀], t, P] ≤
-      2 * 𝔼⟨Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x] ^ 2⟩[ω, x; VK[c, u, K], t, P] := by
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ]
+    {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))} [IsProbabilityMeasure P]
+    (t q φ y : ℝ) :
+    𝔼Bg⟨Aemp[c, u, γ, K.erase k₀, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ,
+        VK[c, u, K.erase k₀], ∅, t, q, φ, φ, P] ≤
+      2 * 𝔼Bg⟨Aemp[c, u, γ, K.erase k₀, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ,
+        VK[c, u, K], ∅, t, q, φ, φ, P] := by
   have hc0 : 0 ≤ c := by rw [hc]; positivity
   have hα0 : 0 ≤ α := by rw [hα]; positivity
   have hD := hu.D_nonneg
@@ -52,8 +59,6 @@ theorem sq_empiricalField_deleted_le_two_mul (hu : PairPotential u w w₁ D) {K 
       (|c| * ((K.erase k₀).card : ℝ) ^ 2 * D / 2) := ⟨_, rfl⟩
   have hB₀ : ∀ S : Fin M → ℝ, (VK[c, u, K] : (Fin M → ℝ) → ℝ) S ≤ b := fun S =>
     (hV.le S).trans (hb ▸ le_max_left _ _)
-  have hB₁ : ∀ S : Fin M → ℝ, (VK[c, u, K.erase k₀] : (Fin M → ℝ) → ℝ) S ≤ b := fun S =>
-    (hV'.le S).trans (hb ▸ le_max_right _ _)
   have hcard : (K \ K.erase k₀).card = 1 := by
     rw [Finset.card_sdiff_of_subset (Finset.erase_subset k₀ K), Finset.card_erase_of_mem hk₀]
     have := Finset.card_pos.2 ⟨k₀, hk₀⟩
@@ -69,57 +74,70 @@ theorem sq_empiricalField_deleted_le_two_mul (hu : PairPotential u w w₁ D) {K 
     have h2 : Real.exp (2 * (α * D)) ≤ Real.exp (1 / 2) :=
       Real.exp_le_exp.2 (by linarith)
     refine h2.trans (h.le.trans_eq (by norm_num))
-  have hmain := integral_integral_tilted_le_exp_mul_of_abs_sub_le (μ := smartPathBase N M)
-    (E₀ := fun ω x => smartPathFieldEnergy (VK[c, u, K]) t ω x)
-    (E₁ := fun ω x => smartPathFieldEnergy (VK[c, u, K.erase k₀]) t ω x)
-    (measurable_smartPathFieldEnergy hV.measurable t)
-    (measurable_smartPathFieldEnergy hV'.measurable t)
-    (B := fun ω => b + Real.sqrt (1 - t) * |ω.2|) (fun ω x => smartPathFieldEnergy_le hB₀ t ω x)
-    (fun ω x => smartPathFieldEnergy_le hB₁ t ω x) (C := α * D)
-    (fun ω x => by
-      rw [smartPathFieldEnergy_eq, smartPathFieldEnergy_eq, add_sub_add_left_eq_sub]
+  have : NeZero ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
+    Measure.prod.instNeZero _ _
+  have hmain := integral_integral_tilted_le_exp_mul_of_abs_sub_le
+    (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    (E₀ := fun p a => cavityFieldEnergyBg (VK[c, u, K]) ∅ t q φ φ p.1 p.2 a)
+    (E₁ := fun p a => cavityFieldEnergyBg (VK[c, u, K.erase k₀]) ∅ t q φ φ p.1 p.2 a)
+    (measurable_cavityFieldEnergyBg (N := N) hV.measurable ∅ t q φ φ)
+    (measurable_cavityFieldEnergyBg (N := N) hV'.measurable ∅ t q φ φ)
+    (B := fun p => b + Real.sqrt (1 - t) * |p.1.2|) (fun p a => by
+      have := cavityFieldEnergyBg_le hB₀ ∅ t q φ φ p.1 p.2 a
+      linarith)
+    (C := α * D)
+    (fun p a => by
+      rw [cavityFieldEnergyBg_def, cavityFieldEnergyBg_def, add_sub_add_left_eq_sub]
       exact hδ _)
-    (P := P) (G := fun ω x => (Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x]) ^ 2)
-    ((measurable_empiricalField (N := N) hu.measurable_uncurry c γ y t (K.erase k₀)).pow_const 2)
-    (M := (2 * (α * D)) ^ 2) (fun ω x => sq_nonneg _) (fun ω x => by
+    (P := P) (G := fun p a => (Aemp[c, u, γ, K.erase k₀, y,
+      cavityFieldVecBg ∅ t q φ φ p.1 p.2 a]) ^ 2)
+    ((measurable_empiricalField hu.measurable_uncurry c γ y (K.erase k₀) ∅ t q φ φ).pow_const 2)
+    (M := (2 * (α * D)) ^ 2) (fun p a => sq_nonneg _) (fun p a => by
       rw [← sq_abs]
       exact pow_le_pow_left₀ (abs_nonneg _)
         (abs_empiricalField_le hu.abs_le hc0 hKe hγb _ y) 2)
   exact hmain.trans (mul_le_mul_of_nonneg_right hexp
-    (integral_nonneg fun ω => integral_nonneg fun x => sq_nonneg _))
+    (integral_nonneg fun p => integral_nonneg fun a => sq_nonneg _))
 
-/-- `E⟨A_*(y)²⟩ ≤ E⟨A(y)²⟩ + 5 D c` in the same system (`A_* = A - c u(S_{k₀}, y)`, (5.52)). -/
+/-- `E⟨A_*(y)²⟩ ≤ E⟨A(y)²⟩ + 5 D c` in the same extended system (`A_* = A - c u(Y_{k₀}, y)`,
+(5.52)). -/
 theorem sq_empiricalField_deleted_le_add (hu : PairPotential u w w₁ D) {K : Finset (Fin M)}
     {k₀ : Fin M} (hk₀ : k₀ ∈ K) {c α : ℝ} (hc : c = 1 / ((N : ℝ) + 1)) (hα : α = c * K.card)
     (hαD : α * D ≤ 1) {γ : ℝ → ℝ} (hγb : ∀ y, |γ y| ≤ α * D)
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ]
     {V : (Fin M → ℝ) → ℝ} (hVm : Measurable V) {B : ℝ} (hB : ∀ S, V S ≤ B)
-    {P : Measure (SmartPathDisorder N M)} [IsProbabilityMeasure P] (t y : ℝ) :
-    𝔼⟨Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x] ^ 2⟩[ω, x; V, t, P] ≤
-      𝔼⟨Aemp[c, u, γ, K, y, smartPathField t ω x] ^ 2⟩[ω, x; V, t, P] + 5 * D * c := by
+    {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))} [IsProbabilityMeasure P]
+    (t q φ y : ℝ) :
+    𝔼Bg⟨Aemp[c, u, γ, K.erase k₀, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ, V, ∅,
+        t, q, φ, φ, P] ≤
+      𝔼Bg⟨Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ, V, ∅,
+        t, q, φ, φ, P] + 5 * D * c := by
   have hc0 : 0 ≤ c := by rw [hc]; positivity
   have hD := hu.D_nonneg
   have hKe : c * (K.erase k₀).card ≤ α :=
     (mul_le_mul_of_nonneg_left (Nat.cast_le.2 (Finset.card_erase_le)) hc0).trans hα.ge
-  have hprob : ∀ ω, IsProbabilityMeasure
-      ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) := fun ω =>
-    isProbabilityMeasure_tilted_smartPathFieldEnergy hVm hB ω t
-  have hEm := measurable_smartPathFieldEnergy (N := N) hVm t
-  have hAb (J : Finset (Fin M)) (hJ : c * J.card ≤ α) (ω : SmartPathDisorder N M)
-      (x : SmartPathState N M) :
-      |Aemp[c, u, γ, J, y, smartPathField t ω x]| ≤ 2 * (α * D) :=
+  have hprob : ∀ p : SmartPathDisorder N M × (Fin M → ℝ), IsProbabilityMeasure
+      (((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
+        (cavityFieldEnergyBg V ∅ t q φ φ p.1 p.2)) := fun p =>
+    isProbabilityMeasure_tilted_cavityFieldEnergyBg hVm hB ∅ t q φ φ p
+  have hEm := measurable_cavityFieldEnergyBg (N := N) hVm ∅ t q φ φ
+  have hAb (J : Finset (Fin M)) (hJ : c * J.card ≤ α)
+      (p : SmartPathDisorder N M × (Fin M → ℝ)) (a : SmartPathState N M × (Fin M → ℝ)) :
+      |Aemp[c, u, γ, J, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a]| ≤ 2 * (α * D) :=
     abs_empiricalField_le hu.abs_le hc0 hJ hγb _ y
-  have hδ (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
-      |Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x] -
-        Aemp[c, u, γ, K, y, smartPathField t ω x]| ≤ c * D := by
-    have hsplit : Aemp[c, u, γ, K, y, smartPathField t ω x] =
-        Aemp[c, u, γ, K.erase k₀, y, smartPathField t ω x] +
-          c * u (smartPathField t ω x k₀) y := by
+  have hδ (p : SmartPathDisorder N M × (Fin M → ℝ)) (a : SmartPathState N M × (Fin M → ℝ)) :
+      |Aemp[c, u, γ, K.erase k₀, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] -
+        Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a]| ≤ c * D := by
+    have hsplit : Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] =
+        Aemp[c, u, γ, K.erase k₀, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] +
+          c * u (cavityFieldVecBg ∅ t q φ φ p.1 p.2 a k₀) y := by
       rw [← Finset.add_sum_erase K _ hk₀]; ring
     rw [hsplit, sub_add_eq_sub_sub, sub_self, zero_sub, abs_neg, abs_mul, abs_of_nonneg hc0]
     exact mul_le_mul_of_nonneg_left (hu.abs_le _ _) hc0
-  have h := integral_integral_tilted_sq_le_add_of_abs_sub_le hEm hprob (P := P)
-    (measurable_empiricalField (N := N) hu.measurable_uncurry c γ y t (K.erase k₀))
-    (measurable_empiricalField (N := N) hu.measurable_uncurry c γ y t K)
+  have h := integral_integral_tilted_sq_le_add_of_abs_sub_le
+    (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) hEm hprob (P := P)
+    (measurable_empiricalField hu.measurable_uncurry c γ y (K.erase k₀) ∅ t q φ φ)
+    (measurable_empiricalField hu.measurable_uncurry c γ y K ∅ t q φ φ)
     (hAb _ hKe) (hAb K hα.ge) hδ
   refine h.trans (add_le_add le_rfl ?_)
   calc

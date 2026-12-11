@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDecoupling
@@ -70,16 +71,8 @@ theorem perceptron_replica_site_perm {L M : ℕ} {R : Type uR} [Fintype R]
       ∫ g, ∫ σ : R → Fin L → ℤˣ, Θ σ
         ∂(Measure.pi fun _ : R => (Measure.count : Measure (Fin L → ℤˣ)).tilted (E g)) ∂P := by
   intro P E
-  let e_spin : (Fin L → ℤˣ) ≃ (Fin L → ℤˣ) := Equiv.arrowCongr pm (Equiv.refl ℤˣ)
-  let e_mat : (Fin M → Fin L → ℝ) ≃ᵐ (Fin M → Fin L → ℝ) :=
-    MeasurableEquiv.arrowCongr' (Equiv.refl (Fin M))
-      (MeasurableEquiv.arrowCongr' pm.symm (MeasurableEquiv.refl ℝ))
-  have hmp_mat : MeasurePreserving ⇑e_mat P P :=
-    measurePreserving_replica_perm (R := Fin M) (gaussianReal 0 1) pm.symm
-  have hE_eq (g : Fin M → Fin L → ℝ) (τ : Fin L → ℤˣ) :
-      E g (e_spin τ) = E (e_mat g) τ :=
-    (perceptron_energy_comp_perm u pm g τ).symm
-  exact integral_integral_pi_count_tilted_comp_equiv e_mat hmp_mat e_spin E hE_eq Θ
+  exact integral_integral_pi_count_tilted_field_comp_perm (s := (Real.sqrt (L : ℕ))⁻¹)
+    (fun S : Fin M → ℝ => ∑ k, u (S k)) pm Θ
 
 /-- **Site-swap invariance for a two-replica spin observable under the perceptron Gibbs
 measure.** -/

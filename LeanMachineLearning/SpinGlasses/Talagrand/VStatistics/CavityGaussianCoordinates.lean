@@ -325,7 +325,7 @@ theorem mul_cavityFieldDeriv_eq {J : Finset (Fin M)} {k : Fin M} (hk : k ∈ J) 
 
 /-- The auxiliary coordinate `ξ_k` of the cavity base law (any spin law `ρ`) is a standard
 Gaussian coordinate. -/
-theorem isStdGaussianCoord_cavityBase_xi {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ]
+theorem isStdGaussianCoord_cavityBase_xi {ρ : Measure (PerceptronSpin N)}
     (k : Fin M) :
     IsStdGaussianCoord ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
       (fun x => x.1.2 k) (fun x τ => ((x.1.1, update x.1.2 k τ), x.2)) := by
@@ -337,7 +337,7 @@ theorem isStdGaussianCoord_cavityBase_xi {ρ : Measure (PerceptronSpin N)} [IsFi
 
 /-- The new auxiliary coordinate `ξ̂_k` of the cavity base law (any spin law `ρ`) is a standard
 Gaussian coordinate. -/
-theorem isStdGaussianCoord_cavityBase_xiHat {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ]
+theorem isStdGaussianCoord_cavityBase_xiHat {ρ : Measure (PerceptronSpin N)}
     (k : Fin M) :
     IsStdGaussianCoord ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
       (fun x => x.2 k) (fun x τ => (x.1, update x.2 k τ)) :=

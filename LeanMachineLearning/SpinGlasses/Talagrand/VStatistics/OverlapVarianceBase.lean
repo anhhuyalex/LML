@@ -139,9 +139,7 @@ theorem rStar_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential 
 theorem sqrt_le_exp_eight_mul {a b : ℝ} (h : a ≤ Real.exp 16 * b) :
     √a ≤ Real.exp 8 * √b := by
   have h0 : √(Real.exp 16) = Real.exp 8 := by
-    rw [show (16 : ℝ) = 8 * 2 by norm_num, Real.exp_mul]
-    norm_num
-    exact Real.sqrt_sq (Real.exp_pos _).le
+    rw [← Real.exp_half]; norm_num
   calc √a ≤ √(Real.exp 16 * b) := Real.sqrt_le_sqrt h
     _ = _ := by rw [Real.sqrt_mul (Real.exp_pos _).le, h0]
 

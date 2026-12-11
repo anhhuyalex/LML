@@ -5,29 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPressureDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSymmetry
 
 /-!
 # Section 5.5, free energy: site symmetry (5.84) for the interpolating system
 
 Talagrand, *Spin Glasses* Vol. I, Section 5.5, proof of (5.83) extended to the interpolating
-Hamiltonian (5.86)--(5.87), `ν_s`. The sites `1, ..., N+1` are exchangeable for `ν_s` only once the
-external-field Gaussians `z'_i` are averaged as well: the disorder `ω = ((g, z), z')` has i.i.d.
-standard Gaussian coordinates, and relabelling the sites permutes the columns of `g` and the
-entries of `z'`. The energy `interpEnergy` is a function of the field vector (which is invariant
-under this simultaneous relabelling) and of the external field, so no separability of the energy
-and no marginalization of `ξ` is needed (the Chapter 2 prototype
-`interpolating_replica_site_perm` needs both).
+Hamiltonian (5.86)--(5.87), `ν_s`. The site invariance of the interpolating Gibbs law
+(`interpEnergy_comp_perm`, `integral_integral_pi_interp_tilted_comp_perm`) is model-neutral and
+lives in `FieldInterpolation/InterpolatingSiteSymmetry`; here it is combined with the
+overlap-variance combinatorics of `OverlapVarianceSymmetry`.
 
-* `SpinGlasses.interpEnergy_comp_perm`: the energy is invariant under the simultaneous relabelling
-  of the sites of the state and of the columns of the disorder;
-* `SpinGlasses.integral_integral_pi_interp_tilted_comp_perm`: the disorder average of every
-  `R`-replica spin observable under `ν_s` is invariant under relabelling the sites (any
-  measurable `V`, any `q, r, s`);
 * `SpinGlasses.integral_interp_overlap_mul_site_eq`: for a site-symmetric `F`,
   `ν_s((ε_i ε'_i - q) F)` does not depend on the site `i` (the first half of (5.84));
 * `SpinGlasses.overlap_sq_le_two_div_add_interp`: (5.84) for the interpolating system,
@@ -40,75 +30,6 @@ open MeasureTheory ProbabilityTheory Function Finset
 open scoped SpinGlasses.FreeEnergyNotation
 
 namespace SpinGlasses
-
-/-- **The interpolating energy is invariant under relabelling the sites.** Permuting by `pm` the
-spins of the state, the columns of the Gaussian matrix `g` and the external-field Gaussians `z'`
-simultaneously does not change `interpEnergy`: the fields `S_k` and the external field are sums
-over the sites, and `z` is untouched. -/
-theorem interpEnergy_comp_perm (N M : ℕ) (V : (Fin M → ℝ) → ℝ) (q r s : ℝ)
-    (pm : Equiv.Perm (Fin (N + 1))) (ω : InterpDisorder N M) (x : InterpState N M) :
-    interpEnergy N M V q r s
-        (((fun k i => ω.1.1 k (pm i), ω.1.2), fun i => ω.2 (pm i)) : InterpDisorder N M)
-        ((fun i => x.1 (pm i), x.2) : InterpState N M) =
-      interpEnergy N M V q r s ω x := by
-  simp only [interpEnergy_def]
-  congr 1
-  · refine congrArg V (funext fun k => ?_)
-    simp only [interpField_def]
-    rw [Equiv.sum_comp pm fun i => ω.1.1 k i * ((x.1 i : ℤ) : ℝ)]
-  · exact Equiv.sum_comp pm fun i => ((x.1 i : ℤ) : ℝ) * √(1 - s) * ω.2 i * √r
-
-
-/-- **Site symmetry of the interpolating Gibbs law.** For every measurable `V` and all
-`q, r, s`, relabelling the sites of all `R` replicas by `pm` does not change the disorder average
-(over `ω = ((g, z), z')`) of the `R`-replica Gibbs average, for the Gibbs law of `interpEnergy` on
-`interpBase`, of any spin observable `Θ`. Proof: `interpEnergy_comp_perm` and the transport lemma
-`integral_integral_pi_tilted_comp_of_map_eq` for the measure-preserving maps `σ ↦ σ ∘ pm` of the
-base law (counting measure times `γ^M`) and the permutation of the columns of `g` and of `z'`. -/
-theorem integral_integral_pi_interp_tilted_comp_perm {R : Type*} [Fintype R] {N M : ℕ}
-    {V : (Fin M → ℝ) → ℝ} (hV : Measurable V) (q r s : ℝ) (pm : Equiv.Perm (Fin (N + 1)))
-    (Θ : (R → Fin (N + 1) → ℤˣ) → ℝ) :
-    ∫ ω, ∫ τ : R → InterpState N M, Θ (fun l i => (τ l).1 (pm i))
-        ∂(Measure.pi fun _ : R => (interpBase N M).tilted (interpEnergy N M V q r s ω))
-        ∂interpDisorderLaw N M =
-      ∫ ω, ∫ τ : R → InterpState N M, Θ (fun l => (τ l).1)
-        ∂(Measure.pi fun _ : R => (interpBase N M).tilted (interpEnergy N M V q r s ω))
-        ∂interpDisorderLaw N M := by
-  have hΘ : Measurable Θ := measurable_of_finite Θ
-  have hspin : Measurable fun (σ : Fin (N + 1) → ℤˣ) (i : Fin (N + 1)) => σ (pm i) :=
-    measurable_pi_iff.2 fun i => measurable_pi_apply _
-  have hTξ : Measurable fun x : InterpState N M => ((fun i => x.1 (pm i), x.2) : InterpState N M) :=
-    (hspin.comp measurable_fst).prodMk measurable_snd
-  have hmat : MeasurePreserving (fun (g : Fin M → Fin (N + 1) → ℝ) k i => g k (pm i))
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) :=
-    measurePreserving_pi_pi_comp_perm (fun _ : Fin M => gaussianReal 0 1) pm
-  have hcol : MeasurePreserving (fun (z : Fin (N + 1) → ℝ) i => z (pm i))
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) :=
-    measurePreserving_arrowCongr' (fun _ : Fin (N + 1) => gaussianReal 0 1)
-      (fun _ : Fin (N + 1) => gaussianReal 0 1) pm.symm (MeasurableEquiv.refl ℝ)
-      fun _ => MeasurePreserving.id _
-  have hdis : MeasurePreserving (fun ω : InterpDisorder N M =>
-      (((fun k i => ω.1.1 k (pm i), ω.1.2), fun i => ω.2 (pm i)) : InterpDisorder N M))
-      (interpDisorderLaw N M) (interpDisorderLaw N M) :=
-    (hmat.prod (MeasurePreserving.id _)).prod hcol
-  have hspinmp : MeasurePreserving (fun (σ : Fin (N + 1) → ℤˣ) i => σ (pm i))
-      (Measure.count : Measure (Fin (N + 1) → ℤˣ)) Measure.count :=
-    measurePreserving_count_equiv (Equiv.arrowCongr pm.symm (Equiv.refl ℤˣ))
-  have hbase : MeasurePreserving (fun x : InterpState N M => ((fun i => x.1 (pm i), x.2) :
-      InterpState N M)) (interpBase N M) (interpBase N M) :=
-    hspinmp.prod (MeasurePreserving.id _)
-  have h := integral_integral_pi_tilted_comp_of_map_eq (R := R) (ρ := interpDisorderLaw N M)
-    (ν := interpBase N M) (ρ₀ := interpDisorderLaw N M) (ν₀ := interpBase N M)
-    hdis.measurable hTξ hdis.map_eq hbase.map_eq
-    (h := fun _ τ => Θ fun l => (τ l).1) (γ := fun ω x => interpEnergy N M V q r s ω x)
-    (hΘ.comp (measurable_pi_iff.2 fun l => measurable_fst.comp
-      ((measurable_pi_apply l).comp measurable_snd)))
-    (measurable_interpEnergy_uncurry N M hV q r s)
-  simp only [interpEnergy_comp_perm] at h
-  exact h
-
 
 /-- **(5.84), first half.** If `F` is invariant under relabelling the sites of the two replicas,
 then `ν_s((ε_i ε'_i - q) F)` does not depend on the site `i`; here `ε_i = σ¹_i`, `ε'_i = σ²_i`

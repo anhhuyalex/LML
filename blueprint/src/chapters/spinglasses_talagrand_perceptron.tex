@@ -1521,7 +1521,7 @@ $-\frac1{2\sqrt{1-t}}\cdot 2\sqrt{1-t}=-1$ gives the claim.
         SpinGlasses.smartPathDisorderPerm,
         SpinGlasses.smartPathField_perm,
         SpinGlasses.smartPathFieldEnergy_perm,
-        SpinGlasses.integral_integral_pi_tilted_smartPathPerm,
+        MeasureTheory.integral_integral_pi_tilted_comp_equiv,
         SpinGlasses.integral_replicaPairAverage_smartPathPerm,
         SpinGlasses.integral_replicaDiff_smartPathPerm}
   \leanok
@@ -3413,6 +3413,10 @@ applied along $t\in(0,1)$ to the $(s,t)$-smart-path old system; in Lemma~\ref{le
 below it is applied at $t=1$ and fixed $s\in[0,1]$ directly to the $M$-constraint $s$-interpolating
 system, where the $t=1$ auxiliary coefficient $\sqrt{s(1-1)/(N+1)}$ vanishes and the unused
 Gaussian coordinate integrates out.
+\emph{Formalization note (site symmetry).} The site-permutation invariance of the $s$-interpolating
+Gibbs average (\texttt{interpolating\_replica\_site\_perm}) is the case $V(S)=\sum_{k<M}u(S_k)$ of the
+general site-symmetry theorem of Chapter~5 (\texttt{integral\_integral\_pi\_interp\_tilted\_comp\_perm}),
+together with the trivial case of zero sites; it needs no upper bound on $u$.
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingCavityBound.lean},
 \texttt{InterpolatingOverlap.lean}, and \texttt{InterpolatingSmartPath.lean}.
 \end{proof}
@@ -3515,6 +3519,19 @@ the pointwise derivative identity (2.81)--(2.83) is stated on the open interval 
 continuity in part~(1) holds on the closed interval $[0,1]$. In Theorem~\ref{thm:sg-tal:perceptron-rs-convergence},
 Mathlib's mean-value theorem \texttt{exists\_hasDerivAt\_eq\_slope} bridges continuous $[0,1]$
 endpoints with the $(0,1)$ interior derivative without improper integrals.
+\emph{Formalization note (reduction to the general interpolating system of Chapter~5).} For the
+field energy $V(S)=\sum_{k<M}u(S_k)$, with $V'_k(S)=u'(S_k)$ and $|V|\le MB$, the pressure
+$p_{N+1,M,s}(u)$ is the interpolating pressure of Talagrand's Section~5.5 for a general field
+energy~$V$. The theorems \texttt{continuousOn\_interpolating\_pressure},
+\texttt{hasDerivAt\_interpolating\_pressure}, \texttt{integral\_interpolating\_external\_field\_ibp},
+\texttt{integral\_interpolating\_field\_deriv\_ibp}, \texttt{hasDerivAt\_interpolating\_pressure\_regrouped}
+and \texttt{interpolating\_pressure\_zero\_eq} are therefore proved as short corollaries of the
+model-neutral general-$V$ theorems of the modules \texttt{SpinGlasses/Talagrand/FieldInterpolation/}
+(and, for $s=0$, of \texttt{FieldInterpolation/InterpolatingPressureZero.lean} together with the product
+factorization \texttt{MeasureTheory.integral\_log\_integral\_exp\_sum\_pi}); the statements and
+hypotheses are unchanged. The first-order formula needs neither $r\ge 0$ nor $q\in[0,1]$ nor second
+derivatives, and only part~(2) uses $\texttt{SmartPathPotential}_2$ (through its conversion to a
+field energy).
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingHamiltonian.lean}.
 \end{proof}
 

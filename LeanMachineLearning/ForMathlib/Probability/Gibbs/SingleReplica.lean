@@ -86,14 +86,14 @@ variable {μ : Measure α} [IsFiniteMeasure μ]
 `integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le`. -/
 theorem integral_integral_tilted_le_exp_mul_of_abs_sub_le [NeZero μ] {E₀ E₁ : Ω → α → ℝ}
     (hE₀ : Measurable fun p : Ω × α => E₀ p.1 p.2) (hE₁ : Measurable fun p : Ω × α => E₁ p.1 p.2)
-    {B : Ω → ℝ} (hB₀ : ∀ ω a, E₀ ω a ≤ B ω) (hB₁ : ∀ ω a, E₁ ω a ≤ B ω) {C : ℝ}
+    {B : Ω → ℝ} (hB₀ : ∀ ω a, E₀ ω a ≤ B ω) {C : ℝ}
     (hC : ∀ ω a, |E₁ ω a - E₀ ω a| ≤ C) {P : Measure Ω} [IsProbabilityMeasure P]
     {G : Ω → α → ℝ} (hG : Measurable fun p : Ω × α => G p.1 p.2) {M : ℝ}
     (hG0 : ∀ ω a, 0 ≤ G ω a) (hGb : ∀ ω a, G ω a ≤ M) :
     ∫ ω, ∫ a, G ω a ∂(μ.tilted (E₁ ω)) ∂P ≤
       Real.exp (2 * C) * ∫ ω, ∫ a, G ω a ∂(μ.tilted (E₀ ω)) ∂P := by
   have h := integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := Unit) (μ := μ) hE₀ hE₁ hB₀
-    hB₁ hC (P := P) (G := fun ω σ => G ω (σ ()))
+    hC (P := P) (G := fun ω σ => G ω (σ ()))
     (hG.comp (measurable_fst.prodMk ((measurable_pi_apply ()).comp measurable_snd))) (M := M)
     (fun ω σ => hG0 ω _) (fun ω σ => hGb ω _)
   simp only [integral_pi_unique (ι := Unit), Fintype.card_unit, Nat.cast_one, mul_one] at h

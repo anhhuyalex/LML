@@ -98,7 +98,6 @@ theorem integral_integral_pairDelta_sq_le {u w w₁ : ℝ → ℝ → ℝ} {D : 
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
   have hc0 : 0 ≤ c := by rw [hc]; positivity
   have hum : Measurable (uncurry u) := hu.measurable_uncurry
-  have humx : ∀ x, Measurable (u · x) := fun x => hum.comp (measurable_id.prodMk measurable_const)
   have huc : ∀ x, Continuous (u x) := hu.continuous_snd
   have hm3 : (m : ℝ) ≤ ((m + 3 : ℕ) : ℝ) := by push_cast; linarith
   have hcm : 4 * Real.exp 4 * (c * (m : ℝ)) * D ≤ 1 :=
@@ -125,13 +124,13 @@ theorem integral_integral_pairDelta_sq_le {u w w₁ : ℝ → ℝ → ℝ} {D : 
     exact (abs_tiltedFieldOperator_le (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
       (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (by positivity) hu.abs_le ψ y).trans hαD
   -- the fixed point at the density of the old sites, and its distance to `ψ`
-  obtain ⟨hψmm, hψm1, hψmfix⟩ := fieldFixedPoint_spec hu.abs_le humx huc
+  obtain ⟨hψmm, hψm1, hψmfix⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst huc
     (mul_nonneg hc0 (Nat.cast_nonneg m)) hcm q
   have hθ : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
   have hshift (x : ℝ) : |fieldFixedPoint u (c * (m : ℝ)) q x - ψ x| ≤ 6 * (c * D) := by
     have h := abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density
       (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
-      (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hθ hu.abs_le humx
+      (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hθ hu.abs_le hu.measurable_fst
       (mul_nonneg hc0 (Nat.cast_nonneg _)) hsmall hψm hψmm hψ1 hψm1 hψ hψmfix x
     rw [abs_sub_comm]
     refine h.trans_eq ?_
@@ -177,8 +176,8 @@ theorem integral_integral_pairDelta_sq_le {u w w₁ : ℝ → ℝ → ℝ} {D : 
         c * ∑ i : Fin m, u (√q * p.1 i + √(1 - q) * p.2 i) (y j) -
           fieldFixedPoint u (c * (m : ℝ)) q (y j) := funext fun p => hT j p.1 p.2
     rw [this]
-    exact ((Finset.measurable_sum _ fun i _ => (humx (y j)).comp (by fun_prop)).const_mul c).sub
-      measurable_const
+    exact ((Finset.measurable_sum _ fun i _ =>
+      (hu.measurable_fst (y j)).comp (by fun_prop)).const_mul c).sub measurable_const
   have hTb (j : Fin 3) (z a : Fin m → ℝ) : |T j z a| ≤ c * m * D + 1 := by
     rw [hT]
     exact (abs_sub _ _).trans (add_le_add (hsum _ _) (hψm1 _))
@@ -218,7 +217,7 @@ theorem integral_integral_pairDelta_sq_le {u w w₁ : ℝ → ℝ → ℝ} {D : 
           ∑ j, ψ (y j) + pairFieldEnergy c u y) ^ 2 := funext fun p => hF p.1 p.2
     rw [this]
     exact (((Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
-      (humx (y j)).comp (by fun_prop)).const_mul c).sub measurable_const |>.add
+      (hu.measurable_fst (y j)).comp (by fun_prop)).const_mul c).sub measurable_const |>.add
       measurable_const).pow_const 2
   have hFb : ∀ z a, |F z a| ≤ (3 * (c * m * D) + 3 + 9 / 2 * (c * D)) ^ 2 := fun z a => by
     rw [hF, abs_of_nonneg (sq_nonneg _), ← sq_abs]

@@ -5,20 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPressureDeriv
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoord
+public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSystem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+public import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # The `s`-derivative of the interpolating pressure (Talagrand Section 5.5, after (5.105))
 
 The interpolating system of (5.86)-(5.87) is `interpField`, `interpEnergy`, `interpPressure` of
-`VStatistics/FreeEnergyBase.lean`. This file differentiates the interpolating pressure
+`FieldInterpolation/InterpolatingSystem.lean`. This file differentiates the interpolating pressure
 `p_{N,M,s} = (N+1)⁻¹ E log ∫ exp(-H_{N,M,s})` under the integral sign, for a general field energy
 `V : ℝ^M → ℝ` with Fréchet derivative `∑_k V'_k dS_k`, `|V| ≤ B`, `|V'_k| ≤ D`.
 
@@ -45,7 +47,7 @@ The two Gaussian integrations by parts that turn this derivative into the formul
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Function Finset Filter Topology
-open scoped NNReal SpinGlasses.FieldEnergyNotation
+open scoped NNReal
 
 namespace SpinGlasses
 
@@ -178,18 +180,18 @@ private lemma inv_two_mul_sqrt_le {δ v : ℝ} (hδ : 0 < δ) (h : δ ≤ v) :
     (2 * √v)⁻¹ ≤ (2 * √δ)⁻¹ :=
   inv_anti₀ (by positivity) (by gcongr)
 
-/-- Bound on `S'_{k,s}` for `δ ≤ s ≤ 1 - δ`, by a linear function of the disorder and `ξ_k`. -/
+/-- Bound on `S'_{k,s}` for `δ ≤ s ≤ 1 - δ`, by a linear function of the disorder and `ξ_k`; the
+Gaussian row `g_k` enters with the factor `(√(N+1))⁻¹` of the field `S_k`. -/
 theorem abs_interpFieldDeriv_le (N M : ℕ) (q : ℝ) {δ s : ℝ} (hδ : 0 < δ) (h1 : δ ≤ s)
     (h2 : δ ≤ 1 - s) (ω : InterpDisorder N M) (x : InterpState N M) (k : Fin M) :
     |interpFieldDeriv N M q s ω x k| ≤
-      (2 * √δ)⁻¹ * (∑ i, |ω.1.1 k i| + √q * |ω.1.2 k| + √(1 - q) * |x.2 k|) := by
+      (2 * √δ)⁻¹ * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i| + √q * |ω.1.2 k| +
+        √(1 - q) * |x.2 k|) := by
   have hc1 : (2 * √s)⁻¹ ≤ (2 * √δ)⁻¹ := inv_two_mul_sqrt_le hδ h1
   have hc2 : (2 * √(1 - s))⁻¹ ≤ (2 * √δ)⁻¹ := inv_two_mul_sqrt_le hδ h2
   have hsum : |∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)| ≤ ∑ i, |ω.1.1 k i| :=
     (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
       rw [abs_mul, abs_units_cast_eq_one, mul_one])
-  have hN : (Real.sqrt (N + 1 : ℕ))⁻¹ ≤ 1 :=
-    inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by exact_mod_cast Nat.succ_pos N))
   have hθ : |√q * ω.1.2 k + √(1 - q) * x.2 k| ≤ √q * |ω.1.2 k| + √(1 - q) * |x.2 k| := by
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
     · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
@@ -201,18 +203,18 @@ theorem abs_interpFieldDeriv_le (N M : ℕ) (q : ℝ) {δ s : ℝ} (hδ : 0 < δ
     abs_of_nonneg (by positivity : 0 ≤ (Real.sqrt (N + 1 : ℕ))⁻¹)]
   have hcpos : 0 ≤ (2 * √δ)⁻¹ := by positivity
   have e1 : (2 * √s)⁻¹ * ((Real.sqrt (N + 1 : ℕ))⁻¹ * |∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)|) ≤
-      (2 * √δ)⁻¹ * (1 * ∑ i, |ω.1.1 k i|) :=
-    mul_le_mul hc1 (mul_le_mul hN hsum (abs_nonneg _) zero_le_one) (by positivity) hcpos
+      (2 * √δ)⁻¹ * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i|) :=
+    mul_le_mul hc1 (mul_le_mul_of_nonneg_left hsum (by positivity)) (by positivity) hcpos
   have e2 : (2 * √(1 - s))⁻¹ * |√q * ω.1.2 k + √(1 - q) * x.2 k| ≤
       (2 * √δ)⁻¹ * (√q * |ω.1.2 k| + √(1 - q) * |x.2 k|) :=
     mul_le_mul hc2 hθ (abs_nonneg _) hcpos
-  calc _ ≤ (2 * √δ)⁻¹ * (1 * ∑ i, |ω.1.1 k i|) +
+  calc _ ≤ (2 * √δ)⁻¹ * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i|) +
         (2 * √δ)⁻¹ * (√q * |ω.1.2 k| + √(1 - q) * |x.2 k|) := add_le_add e1 e2
     _ = _ := by ring
 
 /-- The part of the envelope of the energy derivative that depends on the disorder only. -/
 noncomputable def interpDerivDisorderBound (N M : ℕ) (D δ q r : ℝ) (ω : InterpDisorder N M) : ℝ :=
-  D * (2 * √δ)⁻¹ * ∑ k, (∑ i, |ω.1.1 k i| + √q * |ω.1.2 k|) +
+  D * (2 * √δ)⁻¹ * ∑ k, ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i| + √q * |ω.1.2 k|) +
     (2 * √δ)⁻¹ * ∑ i, |ω.2 i| * √r
 
 /-- The part of the envelope of the energy derivative that depends on the auxiliary Gaussian
@@ -231,12 +233,13 @@ theorem abs_interpEnergyDeriv_le (N M : ℕ) {V' : Fin M → (Fin M → ℝ) →
   have hc2 : (2 * √(1 - s))⁻¹ ≤ (2 * √δ)⁻¹ := inv_two_mul_sqrt_le hδ h2
   have hcpos : 0 ≤ (2 * √δ)⁻¹ := by positivity
   have hA : |∑ k, V' k (interpField N M q s ω x) * interpFieldDeriv N M q s ω x k| ≤
-      D * (2 * √δ)⁻¹ * ∑ k, (∑ i, |ω.1.1 k i| + √q * |ω.1.2 k|) +
+      D * (2 * √δ)⁻¹ * ∑ k, ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i| + √q * |ω.1.2 k|) +
         D * (2 * √δ)⁻¹ * ∑ k, √(1 - q) * |x.2 k| := by
     calc _ ≤ ∑ k, |V' k (interpField N M q s ω x) * interpFieldDeriv N M q s ω x k| :=
           Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ k, D * ((2 * √δ)⁻¹ *
-            (∑ i, |ω.1.1 k i| + √q * |ω.1.2 k| + √(1 - q) * |x.2 k|)) :=
+            ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i| + √q * |ω.1.2 k| +
+              √(1 - q) * |x.2 k|)) :=
           Finset.sum_le_sum fun k _ => by
             rw [abs_mul]
             exact mul_le_mul (hD k _) (abs_interpFieldDeriv_le N M q hδ h1 h2 ω x k)
@@ -296,12 +299,13 @@ theorem integrable_abs_interpDisorder_z' (N M : ℕ) (i : Fin (N + 1)) :
 theorem integrable_interpDerivDisorderBound (N M : ℕ) (D δ q r : ℝ) :
     Integrable (interpDerivDisorderBound N M D δ q r) (interpDisorderLaw N M) := by
   change Integrable (fun ω : InterpDisorder N M => D * (2 * √δ)⁻¹ *
-    ∑ k, (∑ i, |ω.1.1 k i| + √q * |ω.1.2 k|) + (2 * √δ)⁻¹ * ∑ i, |ω.2 i| * √r) _
+    ∑ k, ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i| + √q * |ω.1.2 k|) +
+      (2 * √δ)⁻¹ * ∑ i, |ω.2 i| * √r) _
   refine ((integrable_finsetSum _ fun k _ => ?_).const_mul _).add
     ((integrable_finsetSum _ fun i _ =>
       (integrable_abs_interpDisorder_z' N M i).mul_const _).const_mul _)
-  exact (integrable_finsetSum _ fun i _ => integrable_abs_interpDisorder_g N M k i).add
-    ((integrable_abs_interpDisorder_z N M k).const_mul _)
+  exact ((integrable_finsetSum _ fun i _ => integrable_abs_interpDisorder_g N M k i).const_mul
+    _).add ((integrable_abs_interpDisorder_z N M k).const_mul _)
 
 /-- `|ξ_k|` is integrable under any finite spin law times the Gaussian law of `ξ`. -/
 theorem integrable_abs_interpState_xi (N M : ℕ) (k : Fin M) {μ : Measure (Fin (N + 1) → ℤˣ)}

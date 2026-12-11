@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityPath
 
 /-!
 # Notation for the proof of Theorem 5.4.3
@@ -23,7 +24,9 @@ they bind is an explicit identifier argument, and every parameter is an explicit
 * `𝔼₂⟨F⟩[ω, τ; V, t, P]` is the same for two replicas `τ`;
 * `R₁₂[N, τ, q]` is the overlap `R₁₂ - q` of the two replicas `τ`, over `N + 1` coordinates;
 * `𝔼ν⟨F⟩[p, σ; R, V, J, t, q, s, P]` is the book's `ν_{t,v}(F)` (5.33) for the cavity energy;
-* `𝔼ᴿ⟨F⟩[ω, σ; R, V, t, P]` is the replica average `E⟨F⟩_{t,~}` of the smart path.
+* `𝔼ᴿ⟨F⟩[ω, σ; R, V, t, P]` is the replica average `E⟨F⟩_{t,~}` of the smart path;
+* `𝔼Bg⟨F⟩[p, a; ρ, V, J, t, q, φ, ψ, P]` is the one-replica average over the extended Gibbs law of
+  the cavity with the background angle `φ` and the spin law `ρ` (`cavityFieldEnergyBg`).
 -/
 
 @[expose] public section
@@ -75,5 +78,17 @@ scoped macro "𝔼ᴿ⟨" F:term "⟩[" ω:ident ", " σ:ident "; " R:term ", " 
     P:term "]" : term =>
   `(∫ $ω:ident, ∫ $σ:ident : $R → SmartPathState _ _, $F
     ∂(Measure.pi fun _ : $R => (smartPathBase _ _).tilted (smartPathFieldEnergy $V $t $ω)) ∂$P)
+
+/-- `𝔼Bg⟨F⟩[p, a; ρ, V, J, t, q, φ, ψ, P]` is the quenched one-replica average, over `p = (ω, z)`
+(law `P`), of `F` over the extended Gibbs law `a = (x, ξ̂)` of `cavityFieldEnergyBg V J t q φ ψ`
+with the spin law `ρ`: angle `ψ` on the removed constraints `J`, background angle `φ` off `J`.
+For `φ = 0` and `ρ` the counting measure the extended state carries the independent layer `ξ̂` that
+the energy does not see (`cavityFieldEnergy_eq_bg`), and for `ψ = φ` the set `J` is irrelevant
+(`cavityFieldVecBg_self`). -/
+scoped macro "𝔼Bg⟨" F:term "⟩[" p:ident ", " a:ident "; " ρ:term ", " V:term ", " J:term ", "
+    t:term ", " q:term ", " φ:term ", " ψ:term ", " P:term "]" : term =>
+  `(∫ $p:ident, ∫ $a:ident : SmartPathState _ _ × (Fin _ → ℝ), $F
+    ∂(((smartBase[$ρ, _]).prod (Measure.pi fun _ : Fin _ => gaussianReal 0 1)).tilted
+      (cavityFieldEnergyBg $V $J $t $q $φ $ψ ($p).1 ($p).2)) ∂$P)
 
 end SpinGlasses.FieldEnergyNotation

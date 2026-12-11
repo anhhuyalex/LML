@@ -21,6 +21,11 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5, proof of (5.83) (Theorem 5.5.4).
 * `SpinGlasses.exists_fixedPoint_near`: its Gaussian form, with `r*` the number `rStar[q, γ]` of
   (5.67): a fixed point at `β` with `|α r*(γ) - β r*(γ')| ≤ Cρ |α - β|`;
 * `SpinGlasses.overlap_inequality_arith`: the real arithmetic of (5.84)-(5.85);
+* `SpinGlasses.overlap_sq_le_of_average_inputs`: the deduction of the overlap inequality from the
+  five inputs (site symmetry (5.84), endpoint identity, fundamental theorem of calculus,
+  (5.85), Corollary 5.5.3 (5.80)) for abstract real functions `t ↦ ν_t(g)`; it is the common
+  core of the smart-path statement below and of the interpolating system
+  (`InterpOverlapInequality`);
 * `SpinGlasses.exists_overlap_inequality_of_inputs`: the inequality
   `x ≤ C₀/(N+1) + Kc/√(N+1) √x + L a² D x` for `x = ν((R₁₂ - q)²)`, `a = M/(N+1)`, from the
   site-symmetry bound (5.84), the endpoint identity of Lemma 5.2.1, the fundamental theorem of
@@ -303,6 +308,35 @@ theorem overlap_inequality_arith {x S g₁ m a D L Kc Cρ : ℝ} (hm : 1 ≤ m) 
     positivity
   linarith
 
+/-- **The deduction of the overlap inequality (5.84)–(5.85) from its five inputs, for abstract
+replica averages.**  Let `ν_t` be any family of averages (the smart path, the interpolating
+system, …) and write `x = ν_1((R₁₂ - q)²)`, `y = ν_1(g²)` and `G t = ν_t(g)` for the observable
+`g = (ε₁ε₂ - q)(R⁻₁₂ - q)`, `m = N + 1`, `a = M/m`.  The inputs are
+
+* `h_site` (5.84): `x ≤ 2/m + G 1` (site symmetry);
+* `h_zero` (Lemma 5.2.1 at `t = 0`): `G 0 = 0`;
+* `h_ftc`: if `|G'| ≤ C` on `(0, 1)` then `|G 1 - G 0| ≤ C` (fundamental theorem of calculus);
+* `h_sqrt` (5.85): `y^{1/2} ≤ 2 (x^{1/2} + 1/m)`;
+* `h_deriv` (5.80, Corollary 5.5.3 applied to `g`, with tolerance `ρ = Cρ/m`):
+  `|G'(t)| ≤ L a² D y^{1/2} x^{1/2} + (Kc/√m + L ρ) y^{1/2}` on `(0, 1)`.
+
+The conclusion is `x ≤ C₀/m + Kc'/√m √x + 2 L a² D x` with `C₀ = 2 + 2 Kc + 2 L Cρ` and
+`Kc' = 4 L + 2 Kc + 2 L Cρ`.  The hypotheses `a D ≤ 1`, `a ≤ 2` are those of
+`overlap_inequality_arith`; the book's `D ≥ 1` of (5.5) with `a D ≤ 1` gives `a ≤ 1`. -/
+theorem overlap_sq_le_of_average_inputs {x y m a D L Kc Cρ : ℝ} {G : ℝ → ℝ} (hm : 1 ≤ m)
+    (hx : 0 ≤ x) (hL : 0 ≤ L) (hKc : 0 ≤ Kc) (hCρ : 0 ≤ Cρ) (ha : 0 ≤ a) (hD : 0 ≤ D)
+    (haD : a * D ≤ 1) (ha2 : a ≤ 2) (h_site : x ≤ 2 / m + G 1) (h_zero : G 0 = 0)
+    (h_ftc : ∀ {C : ℝ}, (∀ t ∈ Set.Ioo (0 : ℝ) 1, |deriv G t| ≤ C) → |G 1 - G 0| ≤ C)
+    (h_sqrt : √y ≤ 2 * (√x + 1 / m))
+    (h_deriv : ∀ t ∈ Set.Ioo (0 : ℝ) 1, |deriv G t| ≤
+      L * a ^ 2 * D * √y * √x + (Kc / √m + L * (Cρ / m)) * √y) :
+    x ≤ (2 + 2 * Kc + 2 * L * Cρ) / m + (4 * L + 2 * Kc + 2 * L * Cρ) / √m * √x +
+      2 * L * a ^ 2 * D * x := by
+  have hftc := h_ftc h_deriv
+  rw [h_zero, sub_zero] at hftc
+  exact overlap_inequality_arith hm hx hL hKc hCρ ha hD haD ha2 h_site
+    ((le_abs_self _).trans hftc) h_sqrt
+
 /-- **The inequality behind (5.83) (the content of (5.84)-(5.85)), from its inputs.**  With
 `x = ν((R₁₂ - q)²)` at the end `t = 1` of the smart path and `a = M/(N+1)`,
 `x ≤ C₀/(N+1) + Kc/√(N+1) √x + L a² D x` for the solution of (5.46), (5.82) with `v = r` and
@@ -361,7 +395,7 @@ theorem exists_overlap_inequality_of_inputs
         ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {k₀ k₁ k₂ : Fin M} {J K : Finset (Fin M)},
         J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → ∀ (v : ℝ≥0) {α ρ : ℝ},
         α = K.card / ((N : ℝ) + 1) → 0 ≤ ρ → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
-        (M : ℝ) / ((N : ℝ) + 1) ≤ 2 → (v : ℝ) ≤ 1 → ∀ {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 →
+        1 ≤ D → (v : ℝ) ≤ 1 → ∀ {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 →
         q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
         (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
           (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
@@ -386,7 +420,7 @@ theorem exists_overlap_inequality_of_inputs
       ∃ C0 Kc : ℝ, 0 ≤ C0 ∧ 0 ≤ Kc ∧ ∀ {N M : ℕ} {k₀ k₁ k₂ : Fin M} {J K : Finset (Fin M)},
       J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → ∀ (v : ℝ≥0) {α : ℝ},
       α = K.card / ((N : ℝ) + 1) → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
-      (M : ℝ) / ((N : ℝ) + 1) ≤ 2 → (v : ℝ) ≤ 1 → ∀ {q : ℝ}, q ∈ Set.Icc (0 : ℝ) 1 →
+      1 ≤ D → (v : ℝ) ≤ 1 → ∀ {q : ℝ}, q ∈ Set.Icc (0 : ℝ) 1 →
       ∀ {γ : ℝ → ℝ}, Measurable γ →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
@@ -411,7 +445,7 @@ theorem exists_overlap_inequality_of_inputs
   have hD : 0 ≤ D := hP.D_nonneg
   obtain ⟨Kc, hKc, H'⟩ := H hu hsymm
   refine ⟨2 + 2 * Kc + 2 * L * Cρ, 4 * L + 2 * Kc + 2 * L * Cρ, by positivity, by positivity, ?_⟩
-  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α hα hc hM hv1 q hq γ hγm hγ hqt hρ
+  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α hα hc hD1 hv1 q hq γ hγm hγ hqt hρ
   have hm1 : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have ha0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) := by positivity
   have haD0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := mul_nonneg ha0 hD
@@ -420,18 +454,23 @@ theorem exists_overlap_inequality_of_inputs
   have haD : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 := by
     have := mul_le_mul_of_nonneg_right (le_max_right c₀ 1) haD0
     linarith
+  have hM : (M : ℝ) / ((N : ℝ) + 1) ≤ 2 := by
+    have h1 : (M : ℝ) / ((N : ℝ) + 1) ≤ (M : ℝ) / ((N : ℝ) + 1) * D :=
+      le_mul_of_one_le_right ha0 hD1
+    linarith
   have hρ0 : 0 ≤ Cρ / ((N : ℝ) + 1) := by positivity
   have hder := fun t (ht : t ∈ Set.Ioo (0 : ℝ) 1) =>
-    H' hJ hK h01 h02 h12 v hα hρ0 hc' hM hv1 ht hq hγm hγ hρ (fun s => gObs[N, s, q])
-  have hftc := h_ftc hP N M v (fun s => gObs[N, s, q]) hder
+    H' hJ hK h01 h02 h12 v hα hρ0 hc' hD1 hv1 ht hq hγm hγ hρ (fun s => gObs[N, s, q])
   have hx0 : 0 ≤ 𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, 1,
       smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
         gaussianReal 0 1) v] :=
     integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  have hg : ∀ {g₁ g₀ C : ℝ}, g₀ = 0 → |g₁ - g₀| ≤ C → g₁ ≤ C := fun h0 h1 => by
-    rw [h0, sub_zero] at h1
-    exact (le_abs_self _).trans h1
-  exact overlap_inequality_arith hm1 hx0 hL hKc hCρ ha0 hD haD hM
-    (h_site hP hsymm N M v q hq) (hg (h_zero hP N M v q hqt) hftc) (h_sqrt hP N M v q hq 1)
+  exact overlap_sq_le_of_average_inputs
+    (G := fun s => 𝔼ᴿ⟨gObs[N, (fun r => (σ r).1), q]⟩[ω, σ; Fin 2,
+      pairFieldEnergy (1 / ((N : ℝ) + 1)) u, s,
+      smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+        gaussianReal 0 1) v])
+    hm1 hx0 hL hKc hCρ ha0 hD haD hM (h_site hP hsymm N M v q hq) (h_zero hP N M v q hqt)
+    (fun {_} hC => h_ftc hP N M v (fun s => gObs[N, s, q]) hC) (h_sqrt hP N M v q hq 1) hder
 
 end SpinGlasses

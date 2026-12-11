@@ -26,10 +26,9 @@ The pair-product estimate `exists_abs_pairProduct_sub_rAQ_le` removes the hypoth
 
 open MeasureTheory ProbabilityTheory Set
 open scoped SpinGlasses.FreeEnergyNotation SpinGlasses.FieldEnergyNotation
+  SpinGlasses.StdGaussianNotation
 
 namespace SpinGlasses
-
-local notation "γ" => gaussianReal 0 1
 
 /-- **(5.102).** For `0 < q < 1`, `p*_{N,M}` is differentiable at `q` with
 `|∂p*/∂q + r(α, q)/2| ≤ K / √(N+1)`, `α = M/(N+1)`. -/

@@ -1,0 +1,138 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DerivUnderIntegralBound
+
+/-!
+# Bridge for the interpolating system: the fundamental theorem of calculus (`h_ftc`)
+
+Talagrand, *Mean Field Models for Spin Glasses*, Section 5.5 (proof of Theorem 5.5.8). The input
+`h_ftc` of `exists_overlap_inequality_of_inputs` for the quenched interpolating average `𝔼ₑ`
+(`SpinGlasses.InterpBridgeNotation`): a bound `|ν_{t,s}(f)'| ≤ C` on `(0, 1)` gives
+`|ν_{1,s}(f) - ν_{0,s}(f)| ≤ C`. The derivative of the average over `(z, z')` is obtained by
+differentiation under the integral with a bound on the derivative uniform in `(z, z')`.
+
+## Main declarations
+
+* `SpinGlasses.abs_deriv_integral_integral_pi_smartPathFieldEnergy_le`: uniform derivative bound
+  along the smart path for a general spin law.
+* `SpinGlasses.abs_extAvg_sub_le_of_abs_deriv_le`: the input `h_ftc`.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Function Set
+open scoped NNReal SpinGlasses.InterpTimeNotation SpinGlasses.InterpBridgeNotation
+
+namespace SpinGlasses
+
+/-- **Uniform derivative bound along the smart path.** For a field energy with `|∂_kV| ≤ D` and
+an observable `|f| ≤ Cf` of `n` replicas, the derivative of the quenched smart-path average at
+`t ∈ (0, 1)` is bounded by `2 n² (M D²/(N+1) + v) Cf`, whatever the spin law `ρ`. It is
+`abs_deriv_integral_integral_pi_smartPathFieldEnergy_le_mul_integral_abs` with `ν_t(|f|) ≤ Cf`. -/
+theorem abs_deriv_integral_integral_pi_smartPathFieldEnergy_le {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*} [Fintype R]
+    [LinearOrder R] {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
+    (hu : SmartPathFieldPotential V V' V'' B D D₂) (v : ℝ≥0)
+    {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
+    (f : (R → PerceptronSpin N) → ℝ) {Cf : ℝ} (hCf : ∀ σ, |f σ| ≤ Cf) {t : ℝ}
+    (ht : t ∈ Ioo (0 : ℝ) 1) :
+    |deriv (fun s => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V s ω))
+        ∂smartPathDisorder Pold v) t| ≤
+      2 * (Fintype.card R : ℝ) ^ 2 * (M * D ^ 2 / ((N : ℝ) + 1) + v) * Cf := by
+  refine (abs_deriv_integral_integral_pi_smartPathFieldEnergy_le_mul_integral_abs (ρ := ρ) hu v
+    (Pold := Pold) f ht).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  have hG : ∀ ω, ∫ σ : R → SmartPathState N M, |f (fun r => (σ r).1)|
+      ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) ≤ Cf :=
+    fun ω => by
+      have := isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartBase[ρ, M])
+        hu.measurable hu.le ω t
+      have h := integral_mono_of_nonneg (μ := Measure.pi fun _ : R =>
+        (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
+        (f := fun σ : R → SmartPathState N M => |f (fun r => (σ r).1)|) (g := fun _ => Cf)
+        (ae_of_all _ fun σ => abs_nonneg _) (integrable_const Cf)
+        (ae_of_all _ fun σ => hCf _)
+      simpa using h
+  have h := integral_mono_of_nonneg (μ := smartPathDisorder Pold v)
+    (f := fun ω => ∫ σ : R → SmartPathState N M, |f (fun r => (σ r).1)|
+      ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)))
+    (g := fun _ => Cf) (ae_of_all _ fun _ => integral_nonneg fun _ => abs_nonneg _)
+    (integrable_const Cf) (ae_of_all _ hG)
+  simpa using h
+
+/-- **The fundamental theorem of calculus for the interpolating system (`h_ftc`).** If the
+derivative `t ↦ ν_{t,s}(f)'` of the quenched interpolating average is bounded by `C` on `(0, 1)`,
+then `|ν_{1,s}(f) - ν_{0,s}(f)| ≤ C`. -/
+theorem abs_extAvg_sub_le_of_abs_deriv_le {N M : ℕ} {R : Type*} [Fintype R] [LinearOrder R]
+    {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
+    (hV : SmartPathFieldPotential V V' V'' B D D₂) {s : ℝ} (hs : s ≤ 1) (q r : ℝ) (v : ℝ≥0)
+    (f : (R → PerceptronSpin N) → ℝ) {C : ℝ}
+    (hC : ∀ t ∈ Ioo (0 : ℝ) 1,
+      |deriv (fun t' => 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t']) t| ≤ C) :
+    |𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, 1] -
+      𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, 0]| ≤ C := by
+  have hz : Measurable (Prod.fst : (Fin M → ℝ) × (Fin (N + 1) → ℝ) → Fin M → ℝ) := measurable_fst
+  have hb : Measurable fun (p : (Fin M → ℝ) × (Fin (N + 1) → ℝ)) (i : Fin (N + 1)) =>
+      Real.sqrt (1 - s) * p.2 i * Real.sqrt r :=
+    measurable_pi_iff.2 fun i =>
+      (((measurable_pi_apply i).comp measurable_snd).const_mul _).mul_const _
+  obtain ⟨Cf, hCf⟩ := exists_abs_le_of_finite f
+  obtain ⟨Φ, hΦ⟩ : ∃ Φ : ((Fin M → ℝ) × (Fin (N + 1) → ℝ)) → ℝ → ℝ, ∀ p t, Φ p t =
+      ∫ ω, ∫ x : R → SmartPathState N M, f (fun i => (x i).1)
+        ∂(Measure.pi fun _ : R => (smartBase[extSpin[N,
+          fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r], M]).tilted
+          (smartPathFieldEnergy interpEff[M, V, q, s, p.1] t ω))
+        ∂smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+          gaussianReal 0 1) v := ⟨_, fun _ _ => rfl⟩
+  have hint : ∀ t, Integrable (fun p => Φ p t)
+      ((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) := fun t => by
+    simp only [hΦ]
+    exact integrable_integral_integral_pi_interpEffective hz hb hV.measurable s q t v f
+  have hu := fun p : (Fin M → ℝ) × (Fin (N + 1) → ℝ) => hV.interpEffectiveExplicit hs q p.1
+  have hfun : ∀ p, Φ p = fun t' => ∫ ω, ∫ x : R → SmartPathState N M, f (fun i => (x i).1)
+        ∂(Measure.pi fun _ : R => (smartBase[extSpin[N,
+          fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r], M]).tilted
+          (smartPathFieldEnergy interpEff[M, V, q, s, p.1] t' ω))
+        ∂smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+          gaussianReal 0 1) v := fun p => funext (hΦ p)
+  have hcont : ∀ p, ContinuousOn (Φ p) (Icc (0 : ℝ) 1) := fun p => by
+    have := continuousOn_integral_integral_pi_smartPathFieldEnergy
+      (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r]) (R := R)
+      (hu p).continuous (hu p).abs_le
+      (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v f
+    rw [hfun p]
+    exact this
+  have hdiff : ∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, DifferentiableAt ℝ (Φ p) t := fun p t ht => by
+    rw [hfun p]
+    exact (hasDerivAt_integral_integral_pi_interpEffective ht hV hs q p.1
+      (fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r) v
+      (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      f).differentiableAt
+  have hK : ∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, |deriv (Φ p) t| ≤
+      2 * (Fintype.card R : ℝ) ^ 2 * (M * D ^ 2 / ((N : ℝ) + 1) + v) * Cf := fun p t ht => by
+    rw [hfun p]
+    exact abs_deriv_integral_integral_pi_smartPathFieldEnergy_le
+      (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r]) (hu p) v f hCf ht
+  have hA : (fun t' => 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t']) =
+      fun t' => ∫ p, Φ p t' ∂((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) := by
+    funext t'; simp only [hΦ]
+  have h := abs_integral_sub_le_of_abs_integral_deriv_le hint hcont hdiff hK (fun t ht => by
+    have := hC t ht
+    rw [hA, (hasDerivAt_integral_of_uniform_deriv_bound hint hdiff hK ht).deriv] at this
+    exact this)
+  have e : ∀ t', 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t'] =
+      ∫ p, Φ p t' ∂((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) := fun t' => by
+    simp only [hΦ]
+  rw [e 1, e 0]
+  exact h
+
+end SpinGlasses

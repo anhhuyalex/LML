@@ -387,7 +387,6 @@ theorem integral_integral_pair_holder_affine [Finite κ] (μ : Measure Ω) [IsPr
         (∫ ω, ∫ τ : Fin 2 → κ, d (τ 0) (τ 1) ^ r
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E ω)) ∂μ) ^ (1 / r)) +
       β * ∫ ω, ∫ σ : R → κ, |F σ| ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω)) ∂μ := by
-  classical
   have hsplit : ∀ ω, ∫ σ : ι → κ, |F (fun s => σ (e s))| * (α * d (σ i) (σ j) + β)
         ∂(Measure.pi fun _ : ι => Measure.count.tilted (E ω)) =
       α * ∫ σ : ι → κ, |F (fun s => σ (e s))| * d (σ i) (σ j)
@@ -619,16 +618,13 @@ theorem integral_integral_count_tilted_le_exp_mul [Finite κ] (μ : Measure Ω)
     measurable_from_prod_countable_left (fun a => hE a)
   refine integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le (μ := Measure.count) (ι := R)
     (P := μ) (E₀ := E₀) (E₁ := E₁) (hm E₀ hE₀) (hm E₁ hE₁)
-    (B := fun ω => ∑ a, |E₀ ω a| + ∑ a, |E₁ ω a|) (fun ω a => ?_) (fun ω a => ?_) hC
+    (B := fun ω => ∑ a, |E₀ ω a| + ∑ a, |E₁ ω a|) (fun ω a => ?_) hC
     (G := fun _ σ => g σ) ((measurable_of_finite g).comp measurable_snd) (M := ∑ σ, |g σ|)
     (fun _ σ => hg σ)
     (fun _ σ => ?_)
   · exact (le_abs_self _).trans ((Finset.single_le_sum (f := fun a => |E₀ ω a|)
       (fun _ _ => abs_nonneg _) (Finset.mem_univ a)).trans
       (le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ => abs_nonneg _)))
-  · exact (le_abs_self _).trans ((Finset.single_le_sum (f := fun a => |E₁ ω a|)
-      (fun _ _ => abs_nonneg _) (Finset.mem_univ a)).trans
-      (le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ => abs_nonneg _)))
   · exact (le_abs_self _).trans (Finset.single_le_sum (f := fun σ => |g σ|)
       (fun _ _ => abs_nonneg _) (Finset.mem_univ σ))
 

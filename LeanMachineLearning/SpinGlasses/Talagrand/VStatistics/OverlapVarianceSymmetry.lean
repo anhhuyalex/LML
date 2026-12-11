@@ -18,7 +18,6 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5, proof of (5.83).
 * `integral_overlap_sq_smartPath_eq_gibbs`: at `t = 1` the smart-path overlap variance
   `𝔼₂⟨(R₁₂ - q)²⟩` is `GibbsOverlapVar[N, M, u, q]`, the overlap variance of the original Gibbs
   measure (terminal identity of Section 5.4);
-* `sq_units_mul_cast`: the product of two signs has square `1`;
 * `integral_integral_overlap_sq_le_two_div_add`: the combinatorial form of (5.84) for an abstract
   site-symmetric family of two-replica laws;
 * `overlap_sq_le_two_div_add`: (5.84), `ν((R₁₂ - q)²) ≤ 2/(N+1) + ν((ε₁ε₂ - q)(R⁻₁₂ - q))`.
@@ -49,12 +48,6 @@ theorem integral_overlap_sq_smartPath_eq_gibbs {u : ℝ → ℝ → ℝ} (hu : �
   · refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun x => ?_))
     simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
   · rfl
-
-/-- The product of two signs is `±1`: its square is `1`. -/
-theorem sq_units_mul_cast (x y : ℤˣ) :
-    ((((x : ℤ) : ℝ)) * (((y : ℤ) : ℝ))) ^ 2 = 1 := by
-  rcases Int.units_eq_one_or x with rfl | rfl <;> rcases Int.units_eq_one_or y with rfl | rfl <;>
-    norm_num
 
 /-- **(5.84), combinatorial form.**  Let `κ ω` be a family of probability laws of two replicas of
 `N + 1` signs, whose disorder average is invariant under every common permutation of the sites and
@@ -127,7 +120,8 @@ theorem integral_integral_overlap_sq_le_two_div_add {N : ℕ} {Ω : Type*} [Meas
         ((∑ i : Fin N, (((σ 0 i.castSucc : ℤˣ) : ℤ) : ℝ) * (((σ 1 i.castSucc : ℤˣ) : ℤ) : ℝ)) /
           ((N : ℝ) + 1) - q) := ⟨fun σ => _, fun _ => rfl⟩
   have hbound (σ : Fin 2 → Fin (N + 1) → ℤˣ) : Θ (Fin.last N) σ ≤ G σ + 2 / ((N : ℝ) + 1) := by
-    have ha := sq_units_mul_cast (σ 0 (Fin.last N)) (σ 1 (Fin.last N))
+    have ha : (((((σ 0 (Fin.last N) : ℤˣ) : ℤ) : ℝ)) * (((σ 1 (Fin.last N) : ℤˣ) : ℤ) : ℝ)) ^ 2 =
+        1 := by rw [mul_pow, units_cast_sq, units_cast_sq, one_mul]
     rw [hΘ, hG, hT, Fin.sum_univ_castSucc]
     generalize ((((σ 0 (Fin.last N) : ℤˣ) : ℤ) : ℝ) * (((σ 1 (Fin.last N) : ℤˣ) : ℤ) : ℝ)) = a
       at ha ⊢
@@ -199,7 +193,7 @@ theorem overlap_sq_le_two_div_add {u : ℝ → ℝ → ℝ} (hu : ∀ x y, u x y
     rw [show V = _ from funext hV]
     exact (Finset.measurable_sum _ fun p _ => hp p).const_mul _
   have hsym := integral_integral_pi_count_tilted_field_comp_perm (κ := Fin M)
-    (ι := Fin (N + 1)) (R := Fin 2) (F := ℝ)
+    (ι := Fin (N + 1)) (R := Fin 2) (F := ℝ) (ν := gaussianReal 0 1)
     (Real.sqrt (N + 1 : ℕ))⁻¹ V
   have hint := fun Θ : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ =>
     integrable_integral_pi_count_tilted_det (R := Fin 2) (P := Measure.pi fun _ : Fin M =>

@@ -198,7 +198,8 @@ theorem hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential {w w₁ : ℝ
     (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) (x : ℝ) :
     HasDerivAt γ (α * ∫ z, ∫ ξ, w x (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ))) ∂μ) x :=
   hasDerivAt_of_tiltedFieldOperator_fixedPoint (W := fun t x => w x t) hθ hu.abs_le
-    hu.measurable_fst hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t) hu.measurable_partial_snd hγm hγ x
+    hu.measurable_fst hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t)
+    hu.measurable_partial_snd hγm hγ x
 
 /-- **The bound `|γ'(x)| ≤ |α| D`** for a two-body potential. -/
 theorem abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential {w w₁ : ℝ → ℝ → ℝ}
@@ -207,6 +208,7 @@ theorem abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential {w w₁ : �
     (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) (x : ℝ) :
     |deriv γ x| ≤ |α| * D :=
   abs_deriv_le_of_tiltedFieldOperator_fixedPoint (W := fun t x => w x t) hθ hu.abs_le
-    hu.measurable_fst hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t) hu.measurable_partial_snd hγm hγ x
+    hu.measurable_fst hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t)
+    hu.measurable_partial_snd hγm hγ x
 
 end SpinGlasses

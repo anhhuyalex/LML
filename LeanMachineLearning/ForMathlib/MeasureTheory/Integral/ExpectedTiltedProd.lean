@@ -318,7 +318,6 @@ theorem integral_integral_tilted_sq_le_of_centered_prod
     have h₁ := integral_integral_tilted_le_exp_mul_of_abs_sub_le (μ := μ.prod ν)
       (P := P.prod ρ) (E₀ := E) (E₁ := fun p t => E₀ p.1 t.1)
       hEm hEm₀ (B := fun p => Ebound p.1 + w) hEbound
-      (fun p t => (hE₀b _ _).trans (le_add_of_nonneg_right hw.le))
       (C := w) (fun p t => by
         simpa only [E, sub_add_eq_sub_sub, sub_self, zero_sub, abs_neg] using hWb p t)
       hJ (fun _ _ => sq_nonneg _) hJb

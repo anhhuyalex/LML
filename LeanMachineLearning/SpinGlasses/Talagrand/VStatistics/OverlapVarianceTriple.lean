@@ -6,10 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
 
 /-!
 # Section 5.5: the `B_v`-weighted cavity increment (5.37) integrated along the angle
@@ -25,7 +27,10 @@ angles `s = π/2` and `s = 0` differ by at most
   (5.37) integrated over `s ∈ [0, π/2]` (`∫ |sin s cos s| = 1/2`) with the comparison (5.38) of
   `ν_{t,s}` with `ν_t`;
 * `SpinGlasses.exists_abs_sub_cavity_pairTripleWeight_le`: the same with the constants absorbed into
-  `Lⁿ` and `K`, for a general weight `lam ≥ 0`.
+  `Lⁿ` and `K`, for a general weight `lam ≥ 0`;
+* `SpinGlasses.exists_abs_sub_cavityBg_pairTripleWeight_le`: the same with a background angle `φ`
+  and a spin law `ρ` (increment from `ψ = φ` to `ψ = π/2`), built on the field-observable bound
+  `abs_sub_cavityBg_replicaFieldObservable_le` of `OverlapVarianceCavity`.
 -/
 
 @[expose] public section
@@ -105,8 +110,6 @@ theorem abs_sub_cavity_pairTripleWeight_le_card {ι : Type*} [Fintype ι]
   have hDV : |c| * M * D ≤ 1 := by
     rw [abs_of_nonneg hc0, hc]
     exact (show 1 / ((N : ℝ) + 1) * M * D = (M : ℝ) / ((N : ℝ) + 1) * D by ring).trans_le hMD
-  have : IsProbabilityMeasure (smartPathDisorder Pold v) := by
-    rw [smartPathDisorder_eq]; infer_instance
   obtain ⟨Φ', Φ'', C, C', C'', hΦ, hΦf, hΦ'f, hΦ''f⟩ :=
     exists_replicaFieldObservable_pairTriple (R := ι) (N := N) hu k₀ k₁ k₂ a b g
   obtain ⟨Cg, hCg⟩ := exists_abs_le_of_finite g
@@ -204,10 +207,9 @@ theorem abs_sub_cavity_pairTripleWeight_le_card {ι : Type*} [Fintype ι]
   rw [← hn] at hb hX₁b ⊢
   have hn0' : 0 ≤ n := by rw [hn]; exact hn0
   have e1 : √(Real.exp (12 * n)) = Real.exp (6 * n) := by
-    rw [show 12 * n = 6 * n + 6 * n by ring, Real.exp_add, Real.sqrt_mul_self (Real.exp_pos _).le]
+    rw [← Real.exp_half]; congr 1; ring
   have e2 : √(Real.exp 24) = Real.exp 12 := by
-    rw [show (24 : ℝ) = 12 + 12 by norm_num, Real.exp_add,
-      Real.sqrt_mul_self (Real.exp_pos _).le]
+    rw [← Real.exp_half]; congr 1; ring
   have hs1 : ∀ s, √(X₁ s) ≤ Real.exp (6 * n) * √a₀ := fun s => by
     refine (Real.sqrt_le_sqrt (hX₁b s)).trans_eq ?_
     rw [Real.sqrt_mul (Real.exp_pos _).le, e1]
@@ -260,17 +262,6 @@ theorem abs_sub_cavity_pairTripleWeight_le_card {ι : Type*} [Fintype ι]
   rw [hBm, Real.exp_add, hc]
   ring
 
-
-/-- `n (2 n + 1) ≤ 4 ^ n`: the polynomial factor `2 n (2 n + 1)` of (5.37) is absorbed in the
-`n`-th power `Lⁿ`. -/
-theorem nat_mul_two_mul_add_one_le_four_pow (n : ℕ) : n * (2 * n + 1) ≤ 4 ^ n := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rcases k.eq_zero_or_pos with rfl | hk
-    · norm_num
-    · rw [pow_succ]
-      nlinarith [ih, hk]
 
 /-- The constant of (5.37) is at most `Lⁿ`, `L = 192 e¹² · 4 e⁶`. -/
 theorem pairTripleConst_le_pow (n : ℕ) :
@@ -353,5 +344,109 @@ theorem exists_abs_sub_cavity_pairTripleWeight_le :
   have hs0 : 0 ≤ √a₀ * √(𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t,
       smartPathDisorder Pold v]) := by positivity
   nlinarith [mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hCL hlam) (mul_nonneg hD2 hs0)]
+
+/-- **Lemma 5.3.2, (5.37), with a background angle and a spin law, integrated over the angle, for
+the observable `B_s g`.** For the V-statistics energy, a set `J` of at most three removed
+constraints (in the application `J = {k₀, k₁, k₂}`), a finite nonzero spin law `ρ`, any real
+background angle `φ`, the product `B_s` of (5.36) and a spin observable `g`, the cavity averages of
+`lam · B_s g` at `ψ = π/2` on `J` and at `ψ = φ` (the interpolating system itself; the weight is
+then `B_1`, by (5.34)) differ by at most
+`lam (Lⁿ D² ν(g²)^{1/2} ν((R₁₂ - q)²)^{1/2} + K/(N+1) ν(g²)^{1/2})`, where `ν` is the spin
+marginal of the interpolating system.  Proof: `abs_sub_cavityBg_replicaFieldObservable_le` for the
+observable `B_s (lam g)` (`exists_replicaFieldObservable_pairTriple`, `A = 16 D²`), with the
+constants absorbed into `Lⁿ` and `K`. -/
+theorem exists_abs_sub_cavityBg_pairTripleWeight_le :
+    ∃ L : ℝ, 0 ≤ L ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
+      PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → ∀ n : ℕ, ∃ Kc : ℝ, 0 ≤ Kc ∧
+      ∀ {ι : Type*} [Fintype ι], Fintype.card ι = n → ∀ {N M : ℕ} {k₀ k₁ k₂ : Fin M} {a b : ι}
+      {J : Finset (Fin M)}, J.card ≤ 3 →
+      ∀ {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold],
+      (∀ k ∈ J, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
+        (fun g τ => update g k (update (g k) i τ))) →
+      (∀ k ∈ J, ∀ i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0)
+      {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {t q φ : ℝ},
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 →
+      ∀ {lam : ℝ}, 0 ≤ lam → ∀ g : (ι → PerceptronSpin N) → ℝ,
+      |𝔼νBg⟨lam * (w (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ a) k₀)
+              (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ a) k₁) *
+            w (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ b) k₀)
+              (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ b) k₂)) *
+          g (fun r => (σ r).1.1)⟩[p, σ; ρ, ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J,
+          t, q, φ, (Real.pi / 2),
+          (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] -
+        𝔼νBg⟨lam * (w (cavityFieldVecBg J t q φ φ p.1 p.2 (σ a) k₀)
+              (cavityFieldVecBg J t q φ φ p.1 p.2 (σ a) k₁) *
+            w (cavityFieldVecBg J t q φ φ p.1 p.2 (σ b) k₀)
+              (cavityFieldVecBg J t q φ φ p.1 p.2 (σ b) k₂)) *
+          g (fun r => (σ r).1.1)⟩[p, σ; ρ, ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J,
+          t, q, φ, φ,
+          (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]| ≤
+        lam * (L ^ n * D ^ 2 *
+          √(𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
+              (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) *
+          √(𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; ρ, Fin 2,
+              fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
+              (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) +
+        Kc / ((N : ℝ) + 1) *
+          √(𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
+              (smartPathDisorder Pold v).prod
+                (Measure.pi fun _ : Fin M => gaussianReal 0 1)])) := by
+  obtain ⟨K₀, hK₀⟩ : ∃ K₀ : ℝ, K₀ = max 1 (384 * Real.pi * Real.exp 12) := ⟨_, rfl⟩
+  have hK₀1 : 1 ≤ K₀ := by rw [hK₀]; exact le_max_left _ _
+  have hK₀2 : 384 * Real.pi * Real.exp 12 ≤ K₀ := by rw [hK₀]; exact le_max_right _ _
+  refine ⟨4 * K₀ * Real.exp 6, by positivity,
+    fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu n => ?_⟩
+  refine ⟨384 * Real.pi * ((n : ℝ) * (2 * n + 1)) * Real.exp (6 * n) * D ^ 2, by positivity, ?_⟩
+  intro ι _ hcard N M k₀ k₁ k₂ a b J hJ Pold _ hstd hint v ρ _ _ t q φ ht hq hMD lam hlam g
+  subst hcard
+  obtain ⟨Φ', Φ'', C, C', C'', hΦ, hΦf, hΦ'f, hΦ''f⟩ :=
+    exists_replicaFieldObservable_pairTriple (R := ι) (N := N) hu k₀ k₁ k₂ a b
+      (fun σ => lam * g σ)
+  have h := abs_sub_cavityBg_replicaFieldObservable_le hu.toPairPotential hJ hstd hint v
+    (ρ := ρ) (t := t) (q := q) (φ := φ) ht hq hMD (fun σ => lam * g σ) hΦ
+    (A := 16 * D ^ 2) (by positivity) (fun x Y => by simpa using hΦf x Y)
+    (fun k _ r x Y => by simpa using hΦ'f k r x Y)
+    (fun k _ r r' x Y => by simpa using hΦ''f k r r' x Y)
+  have e : ∀ x y z : ℝ, lam * (x * y) * z = x * y * (lam * z) := fun x y z => by ring
+  simp only [e]
+  refine (le_of_eq rfl).trans (h.trans ?_)
+  obtain ⟨A₁, hA₁⟩ : ∃ A₁ : ℝ, A₁ = 𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+      fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
+      (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := ⟨_, rfl⟩
+  obtain ⟨A₂, hA₂⟩ : ∃ A₂ : ℝ, A₂ = 𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; ρ, Fin 2,
+      fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
+      (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := ⟨_, rfl⟩
+  have hl : 𝔼ρ⟨(fun σ : ι → PerceptronSpin N => lam * g σ) (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+      fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
+      (smartPathDisorder Pold v).prod
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)] = lam ^ 2 * A₁ := by
+    rw [hA₁]
+    simp only [mul_pow, integral_const_mul]
+  rw [hl, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hlam]
+  rw [← hA₂]
+  rw [← hA₁]
+  have habs := mul_natCast_mul_two_mul_add_one_mul_exp_le_pow hK₀1 (Fintype.card ι)
+  have hD2 : 0 ≤ D ^ 2 := sq_nonneg D
+  have hs0 : 0 ≤ √A₁ * √A₂ := by positivity
+  calc Real.pi * (2 * (Fintype.card ι : ℝ) * (2 * (Fintype.card ι : ℝ) + 1) * (12 * (16 * D ^ 2)) *
+        (Real.exp (6 * Fintype.card ι) * (lam * √A₁) * (Real.exp 12 * √A₂) +
+          1 / ((N : ℝ) + 1) * (Real.exp (6 * Fintype.card ι) * (lam * √A₁))))
+      = lam * ((384 * Real.pi * Real.exp 12 * ((Fintype.card ι : ℝ) * (2 * Fintype.card ι + 1)) *
+          Real.exp (6 * Fintype.card ι)) * D ^ 2 * (√A₁ * √A₂) +
+        384 * Real.pi * ((Fintype.card ι : ℝ) * (2 * Fintype.card ι + 1)) *
+          Real.exp (6 * Fintype.card ι) * D ^ 2 / ((N : ℝ) + 1) * √A₁) := by ring
+    _ ≤ lam * ((4 * K₀ * Real.exp 6) ^ Fintype.card ι * D ^ 2 * (√A₁ * √A₂) +
+        384 * Real.pi * ((Fintype.card ι : ℝ) * (2 * Fintype.card ι + 1)) *
+          Real.exp (6 * Fintype.card ι) * D ^ 2 / ((N : ℝ) + 1) * √A₁) := by
+        refine mul_le_mul_of_nonneg_left (add_le_add_left ?_ _) hlam
+        refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ hD2) hs0
+        calc 384 * Real.pi * Real.exp 12 * ((Fintype.card ι : ℝ) * (2 * Fintype.card ι + 1)) *
+              Real.exp (6 * Fintype.card ι)
+            ≤ K₀ * ((Fintype.card ι : ℝ) * (2 * Fintype.card ι + 1)) *
+              Real.exp (6 * Fintype.card ι) := by gcongr
+          _ ≤ _ := habs
+    _ = _ := by ring
 
 end SpinGlasses

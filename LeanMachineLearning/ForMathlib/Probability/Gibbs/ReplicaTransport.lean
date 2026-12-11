@@ -20,6 +20,8 @@ space of `R` replicas, whose Gibbs law is the tilt of the product law by the sum
   `μ.tilted (e ∘ T)` as under `ν.tilted e`, if `T` pushes `μ` to `ν`;
 * `MeasureTheory.integral_integral_tilted_comp_of_map_eq`: the nested (quenched) statement;
 * `MeasureTheory.integral_integral_pi_tilted_comp_of_map_eq`: the replica statement;
+* `MeasureTheory.tilted_eq_map_of_comp_equiv`: the Gibbs law of a symmetric energy is the image of
+  the original one;
 * `MeasureTheory.integral_integral_pi_tilted_comp_equiv`: the master symmetry statement for
   measure-preserving measurable equivalences of the disorder and of the base space, with no
   measurability or integrability hypothesis on the energy or the observable. The one-replica
@@ -97,6 +99,17 @@ theorem integral_integral_pi_tilted_comp_of_map_eq {Z Ξ Z₀ Ξ₀ R : Type*} [
   simp only [pi_tilted_eq_tilted_pi]
   exact h1
 
+/-- **Transport of a Gibbs law along a symmetry.** If `ψ` is a measure-preserving measurable
+equivalence of the base space and `E' ∘ ψ = E`, the Gibbs law of `E'` is the image of that of `E`
+under `ψ`. -/
+theorem tilted_eq_map_of_comp_equiv {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (ψ : α ≃ᵐ α) (hμ : MeasurePreserving ψ μ μ) {E E' : α → ℝ} (hE : ∀ a, E' (ψ a) = E a) :
+    μ.tilted E' = (μ.tilted E).map ψ := by
+  rw [map_tilted_measurableEquiv ψ hμ]
+  congr 1
+  funext a
+  rw [Function.comp_apply, ← hE (ψ.symm a), MeasurableEquiv.apply_symm_apply]
+
 /-- **Master symmetry of a disorder-averaged replica Gibbs average.** Let `φ` and `ψ` be measurable
 equivalences of the disorder space and of the base space that preserve `P` and `μ` and leave the
 energy invariant, `E (φ ω) (ψ a) = E ω a`. Then two `R`-replica observables related by
@@ -115,12 +128,7 @@ theorem integral_integral_pi_tilted_comp_equiv {Ω α R V : Type*} [MeasurableSp
   rw [← hP.integral_comp' (fun ω => ∫ σ, H ω σ ∂(Measure.pi fun _ : R => μ.tilted (E ω)))]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   dsimp only
-  have hT : μ.tilted (E (φ ω)) = (μ.tilted (E ω)).map ψ := by
-    rw [map_tilted_measurableEquiv ψ hμ]
-    congr 1
-    funext a
-    rw [Function.comp_apply, ← hE ω (ψ.symm a), MeasurableEquiv.apply_symm_apply]
-  rw [hT, integral_pi_map_equiv _ ψ]
+  rw [tilted_eq_map_of_comp_equiv ψ hμ (hE ω), integral_pi_map_equiv _ ψ]
   exact integral_congr_ae (Filter.Eventually.of_forall fun σ => hH ω σ)
 
 end MeasureTheory

@@ -166,10 +166,10 @@ theorem abs_integral_pairTriple_sub_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
   have hc0 : 0 < c := by rw [hc]; positivity
   have hum : Measurable (uncurry u) := hu.measurable_uncurry
-  have humx : ∀ x, Measurable (u · x) := fun x => hum.comp (measurable_id.prodMk measurable_const)
   have huc : ∀ x, Continuous (u x) := hu.continuous_snd
   have hα : 0 < c * ((m + 3 : ℕ) : ℝ) := by positivity
-  obtain ⟨hψm, hψ1, hψfix⟩ := fieldFixedPoint_spec hu.abs_le humx huc hα.le hsmall q
+  obtain ⟨hψm, hψ1, hψfix⟩ :=
+    fieldFixedPoint_spec hu.abs_le hu.measurable_fst huc hα.le hsmall q
   generalize fieldFixedPoint u (c * ((m + 3 : ℕ) : ℝ)) q = ψ at hψm hψ1 hψfix ⊢
   obtain ⟨hcm, hcD⟩ := mul_le_one_of_four_exp_mul_le hc0.le hD hsmall
   obtain ⟨T, hTdef⟩ : ∃ T : (Fin (m + 3) → ℝ) → (Fin m → ℝ) × (Fin 3 → ℝ),

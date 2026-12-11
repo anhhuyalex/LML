@@ -47,6 +47,7 @@ noncomputable def cavityFieldDeriv (J : Finset (Fin M)) (t q s : ℝ) (ω : Smar
     Real.cos s * (Real.sqrt q * z k + Real.sqrt (1 - q) * x.2 k)
   else 0
 
+/-- Unfolding of `cavityFieldDeriv` (the definition applied to a coordinate `k`). -/
 theorem cavityFieldDeriv_def (J : Finset (Fin M)) (t q s : ℝ) (ω : SmartPathDisorder N M)
     (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) (k : Fin M) :
     cavityFieldDeriv J t q s ω z x k = if k ∈ J then -Real.sin s * smartPathField t ω x.1 k +
@@ -59,6 +60,7 @@ noncomputable def cavityFieldEnergyBgDeriv (V' : Fin M → (Fin M → ℝ) → �
     (x : SmartPathState N M × (Fin M → ℝ)) : ℝ :=
   ∑ k ∈ J, V' k (cavityFieldVecBg J t q φ s ω z x) * cavityFieldDeriv J t q s ω z x k
 
+/-- Unfolding of `cavityFieldEnergyBgDeriv`. -/
 theorem cavityFieldEnergyBgDeriv_def (V' : Fin M → (Fin M → ℝ) → ℝ) (J : Finset (Fin M))
     (t q φ s : ℝ) (ω : SmartPathDisorder N M) (z : Fin M → ℝ)
     (x : SmartPathState N M × (Fin M → ℝ)) :
@@ -96,6 +98,8 @@ theorem hasDerivAt_cavityFieldEnergyBg {V : (Fin M → ℝ) → ℝ} {V' : Fin M
   exact (Finset.sum_subset (Finset.subset_univ J) fun k _ hk => by
     simp only [cavityFieldDeriv_def, hk, ite_false, mul_zero]).symm
 
+/-- The angular speed `cavityFieldDeriv` of one field is jointly measurable in the disorder
+`(ω, z)` and the state `(x, ξ)`. -/
 theorem measurable_cavityFieldDeriv (J : Finset (Fin M)) (t q s : ℝ) (k : Fin M) :
     Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
         (SmartPathState N M × (Fin M → ℝ)) => cavityFieldDeriv J t q s p.1.1 p.1.2 p.2 k := by
@@ -108,6 +112,8 @@ theorem measurable_cavityFieldDeriv (J : Finset (Fin M)) (t q s : ℝ) (k : Fin 
   · exact (hS.const_mul _).add (by fun_prop)
   · exact measurable_const
 
+/-- The speed `cavityFieldEnergyBgDeriv` of the interpolating energy is jointly measurable in
+the disorder `(ω, z)` and the state, when the partials `V' k` (`k ∈ J`) are measurable. -/
 theorem measurable_cavityFieldEnergyBgDeriv {V' : Fin M → (Fin M → ℝ) → ℝ}
     (J : Finset (Fin M)) (hV' : ∀ k ∈ J, Measurable (V' k)) (t q φ s : ℝ) :
     Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×

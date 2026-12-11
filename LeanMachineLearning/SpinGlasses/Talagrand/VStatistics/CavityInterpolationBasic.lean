@@ -48,31 +48,11 @@ theorem pairFieldEnergy_eq_deleted_add (hsymm : ∀ x y, u x y = u y x) (Y : Fin
       c / 2 * ∑ k₁ ∈ Jᶜ, ∑ k₂ ∈ (Jᶜ).erase k₁, u (Y k₁) (Y k₂) +
         (c * ∑ j ∈ J, ∑ k ∈ Jᶜ, u (Y k) (Y j) +
           c / 2 * ∑ j₁ ∈ J, ∑ j₂ ∈ J.erase j₁, u (Y j₁) (Y j₂)) := by
-  have hsplit (k₁ : Fin M) :
-      ∑ k₂ ∈ Finset.univ.erase k₁, u (Y k₁) (Y k₂) =
-        ∑ k₂ ∈ (Jᶜ).erase k₁, u (Y k₁) (Y k₂) + ∑ k₂ ∈ J.erase k₁, u (Y k₁) (Y k₂) := by
-    rw [← Finset.sum_union]
-    · congr 1
-      ext k₂
-      simp only [Finset.mem_erase, Finset.mem_univ, and_true, Finset.mem_union,
-        Finset.mem_compl]
-      tauto
-    · refine Finset.disjoint_left.2 fun k hk hk' => ?_
-      simp only [Finset.mem_erase, Finset.mem_compl] at hk hk'
-      exact hk.2 hk'.2
-  have hB : ∑ k₁ ∈ Jᶜ, ∑ k₂ ∈ J.erase k₁, u (Y k₁) (Y k₂) =
-      ∑ j ∈ J, ∑ k ∈ Jᶜ, u (Y k) (Y j) := by
-    rw [Finset.sum_congr rfl fun k₁ hk₁ => by
-      rw [Finset.erase_eq_of_notMem (Finset.mem_compl.1 hk₁)], Finset.sum_comm]
-  have hC : ∑ k₁ ∈ J, ∑ k₂ ∈ (Jᶜ).erase k₁, u (Y k₁) (Y k₂) =
-      ∑ j ∈ J, ∑ k ∈ Jᶜ, u (Y k) (Y j) := by
-    refine Finset.sum_congr rfl fun j hj => ?_
-    rw [Finset.erase_eq_of_notMem (by simpa using hj)]
-    exact Finset.sum_congr rfl fun k _ => hsymm _ _
-  rw [pairFieldEnergy_def, ← Finset.sum_compl_add_sum J, Finset.sum_congr rfl fun k₁ _ =>
-    hsplit k₁, Finset.sum_congr rfl fun k₁ _ => hsplit k₁]
-  simp only [Finset.sum_add_distrib]
-  rw [hB, hC]
+  have h := pairFieldSum_union_add c hsymm (disjoint_compl_left (a := J)) Y
+  rw [show Jᶜ ∪ J = Finset.univ by rw [Finset.union_comm, Finset.union_compl],
+    show ∑ k₁ ∈ Jᶜ, ∑ k₂ ∈ J, u (Y k₁) (Y k₂) = ∑ j ∈ J, ∑ k ∈ Jᶜ, u (Y k) (Y j) from
+      Finset.sum_comm] at h
+  rw [pairFieldEnergy_def, h]
   ring
 
 /-- **`𝓔'(s)` of (5.75)--(5.76), algebra.** For symmetric `u`, the speed of the interpolating

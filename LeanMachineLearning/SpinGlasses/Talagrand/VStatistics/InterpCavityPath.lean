@@ -30,6 +30,9 @@ itself) to `π / 2` (the decoupled fields `θ_k`).
 * `cavityFieldVecBg`, `cavityFieldEnergyBg`: the field vector and the energy of this family; with
   `φ = 0` they are `cavityFieldVec` and `cavityFieldEnergy` (`cavityFieldVec_eq_bg`);
 * `cavityFieldVecBg_self`: at `ψ = φ` the set `J` is irrelevant (the interpolating system);
+* `cavityFieldEnergy_le`, `integral_integral_pi_tilted_cavityFieldEnergy_le_exp_mul`,
+  `integral_integral_pi_tilted_cavity_pairFieldEnergy_le_exp_mul`: Lemma 5.3.3 for the cavity of
+  Section 5.3 (`φ = 0`, `ρ = count`) and for the V-statistics energy;
 * `integral_integral_pi_tilted_cavityFieldEnergyBg_le_exp_mul`: **Lemma 5.3.3** for the
   interpolating system, for any finite nonzero spin law `ρ` (the external field of (5.87) is the
   spin law `ρ_b`), and for two field energies that differ by at most `δ` when the removed fields
@@ -39,6 +42,7 @@ itself) to `π / 2` (the decoupled fields `θ_k`).
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Function
+open scoped NNReal
 
 namespace SpinGlasses
 
@@ -60,6 +64,7 @@ noncomputable def cavityFieldEnergyBg (V : (Fin M → ℝ) → ℝ) (J : Finset 
     (ω : SmartPathDisorder N M) (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) : ℝ :=
   ((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 + V (cavityFieldVecBg J t q φ ψ ω z x)
 
+/-- Unfolding lemma: the coordinate `k` of `cavityFieldVecBg` (by `rfl`). -/
 theorem cavityFieldVecBg_def (J : Finset (Fin M)) (t q φ ψ : ℝ) (ω : SmartPathDisorder N M)
     (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) (k : Fin M) :
     cavityFieldVecBg J t q φ ψ ω z x k =
@@ -67,6 +72,7 @@ theorem cavityFieldVecBg_def (J : Finset (Fin M)) (t q φ ψ : ℝ) (ω : SmartP
         Real.sin (if k ∈ J then ψ else φ) * (Real.sqrt q * z k + Real.sqrt (1 - q) * x.2 k) :=
   rfl
 
+/-- Unfolding lemma for `cavityFieldEnergyBg` (by `rfl`). -/
 theorem cavityFieldEnergyBg_def (V : (Fin M → ℝ) → ℝ) (J : Finset (Fin M)) (t q φ ψ : ℝ)
     (ω : SmartPathDisorder N M) (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) :
     cavityFieldEnergyBg V J t q φ ψ ω z x =
@@ -102,6 +108,7 @@ theorem cavityFieldVec_eq_bg (J : Finset (Fin M)) (t q s : ℝ) (ω : SmartPathD
   simp only [cavityFieldVec_def, cavityFieldVecBg_def]
   split_ifs <;> simp
 
+/-- Without the background angle (`φ = 0`) the energy is the cavity energy of Section 5.3. -/
 theorem cavityFieldEnergy_eq_bg (V : (Fin M → ℝ) → ℝ) (J : Finset (Fin M)) (t q s : ℝ)
     (ω : SmartPathDisorder N M) (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) :
     cavityFieldEnergy V J t q s ω z x = cavityFieldEnergyBg V J t q 0 s ω z x := by
@@ -117,6 +124,8 @@ theorem cavityFieldVecBg_pi_div_two {J : Finset (Fin M)} {k : Fin M} (hk : k ∈
   rw [cavityFieldVecBg_of_mem hk]
   simp
 
+/-- The field vector of the interpolating cavity is jointly measurable in the quenched variable
+`(ω, z)` and the extended state `(x, ξ̂)`. -/
 theorem measurable_cavityFieldVecBg (J : Finset (Fin M)) (t q φ ψ : ℝ) :
     Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
         (SmartPathState N M × (Fin M → ℝ)) => cavityFieldVecBg J t q φ ψ p.1.1 p.1.2 p.2 := by
@@ -134,6 +143,8 @@ theorem measurable_cavityFieldVecBg_comp {β : Type*} [MeasurableSpace β] (J : 
   simp only [cavityFieldVecBg_def, smartPathField_eq, smartPathFieldNoAux_eq]
   split_ifs <;> fun_prop
 
+/-- The energy of the interpolating cavity is jointly measurable in the quenched variable
+`(ω, z)` and the extended state `(x, ξ̂)`, for a measurable field energy `V`. -/
 theorem measurable_cavityFieldEnergyBg {V : (Fin M → ℝ) → ℝ} (hV : Measurable V)
     (J : Finset (Fin M)) (t q φ ψ : ℝ) :
     Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
@@ -168,16 +179,16 @@ theorem abs_cavityFieldEnergyBg_sub_le {V₀ V₁ : (Fin M → ℝ) → ℝ} {J 
   exact hV _ _ fun k hk => by rw [cavityFieldVecBg_of_notMem hk, cavityFieldVecBg_of_notMem hk]
 
 /-- **Lemma 5.3.3 for the interpolating system.** Let `ρ` be a finite nonzero spin law (the
-external field of (5.87) is a spin law `ρ_b`), `V₀`, `V₁` measurable field energies bounded above
-that differ by at most `δ` when the fields off `J` agree (this covers `V₀ = V₁` with a change of the
-angle on `J`, and `V₀` the deleted energy). For every bounded nonnegative observable `G` of the
-extended replicas, which may depend on the quenched variables `(ω, z)`, and all angles
+external field of (5.87) is a spin law `ρ_b`), `V₀`, `V₁` measurable field energies, `V₀` bounded
+above, that differ by at most `δ` when the fields off `J` agree (this covers `V₀ = V₁` with a
+change of the angle on `J`, and `V₀` the deleted energy). For every bounded nonnegative observable
+`G` of the extended replicas, which may depend on the quenched variables `(ω, z)`, and all angles
 `φ`, `ψ₀`, `ψ₁`, the average under `(ψ₁, V₁)` is at most `exp (2 n δ)` times that under
 `(ψ₀, V₀)`. -/
 theorem integral_integral_pi_tilted_cavityFieldEnergyBg_le_exp_mul {R : Type*} [Fintype R]
     {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ]
-    {V₀ V₁ : (Fin M → ℝ) → ℝ} (hV₀m : Measurable V₀) (hV₁m : Measurable V₁) {B₀ B₁ : ℝ}
-    (hB₀ : ∀ S, V₀ S ≤ B₀) (hB₁ : ∀ S, V₁ S ≤ B₁) {J : Finset (Fin M)} {δ : ℝ}
+    {V₀ V₁ : (Fin M → ℝ) → ℝ} (hV₀m : Measurable V₀) (hV₁m : Measurable V₁) {B₀ : ℝ}
+    (hB₀ : ∀ S, V₀ S ≤ B₀) {J : Finset (Fin M)} {δ : ℝ}
     (hV : ∀ S S' : Fin M → ℝ, (∀ k ∉ J, S k = S' k) → |V₁ S - V₀ S'| ≤ δ)
     (t q φ ψ₀ ψ₁ : ℝ) {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))}
     [IsProbabilityMeasure P]
@@ -203,11 +214,83 @@ theorem integral_integral_pi_tilted_cavityFieldEnergyBg_le_exp_mul {R : Type*} [
     (measurable_cavityFieldEnergyBg hV₀m J t q φ ψ₀)
     (measurable_cavityFieldEnergyBg hV₁m J t q φ ψ₁)
     (B := fun ω : SmartPathDisorder N M × (Fin M → ℝ) =>
-      Real.sqrt (1 - t) * |ω.1.2| + max B₀ B₁)
-    (fun ω a => (cavityFieldEnergyBg_le hB₀ J t q φ ψ₀ ω.1 ω.2 a).trans
-      (by linarith [le_max_left B₀ B₁]))
-    (fun ω a => (cavityFieldEnergyBg_le hB₁ J t q φ ψ₁ ω.1 ω.2 a).trans
-      (by linarith [le_max_right B₀ B₁]))
+      Real.sqrt (1 - t) * |ω.1.2| + B₀)
+    (fun ω a => cavityFieldEnergyBg_le hB₀ J t q φ ψ₀ ω.1 ω.2 a)
     (fun ω a => abs_cavityFieldEnergyBg_sub_le hV t q φ ψ₀ ψ₁ ω.1 ω.2 a) (P := P) hG hG0 hGb
+
+/-! ### The case `φ = 0`: Lemma 5.3.3 for the cavity of Section 5.3 -/
+
+/-- The cavity energy is bounded above, uniformly in the configuration. -/
+theorem cavityFieldEnergy_le {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : ∀ S, V S ≤ B)
+    (J : Finset (Fin M)) (t q s : ℝ) (ω : SmartPathDisorder N M) (z : Fin M → ℝ)
+    (x : SmartPathState N M × (Fin M → ℝ)) :
+    cavityFieldEnergy V J t q s ω z x ≤ Real.sqrt (1 - t) * |ω.2| + B := by
+  rw [cavityFieldEnergy_eq_bg]
+  exact cavityFieldEnergyBg_le hB J t q 0 s ω z x
+
+/-- **Lemma 5.3.3.** If `V` changes by at most `δ` when the fields of the removed constraints
+change, then for every bounded nonnegative observable `G` of the extended replicas (which may
+depend on the disorder and on `z`) and every angle `s`, the average under the interpolating system
+at `s` is at most `exp (2 n δ)` times the average at `s = 0`. With
+`integral_pi_tilted_cavityFieldEnergy_zero`, an observable of the smart-path states has
+`ν_{t,s}(G) ≤ e^{2nδ} ν_t(G)`. This is the case `φ = 0`, `ρ = count`, `V₀ = V₁ = V` of
+`integral_integral_pi_tilted_cavityFieldEnergyBg_le_exp_mul`. -/
+theorem integral_integral_pi_tilted_cavityFieldEnergy_le_exp_mul {R : Type*} [Fintype R]
+    {V : (Fin M → ℝ) → ℝ} (hVm : Measurable V) {B : ℝ} (hB : ∀ S, V S ≤ B) {J : Finset (Fin M)}
+    {δ : ℝ} (hV : ∀ S S' : Fin M → ℝ, (∀ k ∉ J, S k = S' k) → |V S - V S'| ≤ δ) (t q s : ℝ)
+    {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))} [IsProbabilityMeasure P]
+    {G : SmartPathDisorder N M × (Fin M → ℝ) → (R → SmartPathState N M × (Fin M → ℝ)) → ℝ}
+    (hG : Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+      (R → SmartPathState N M × (Fin M → ℝ)) => G p.1 p.2)
+    {K : ℝ} (hG0 : ∀ ω σ, 0 ≤ G ω σ) (hGb : ∀ ω σ, G ω σ ≤ K) :
+    ∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : R => ((smartPathBase N M).prod
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
+          (cavityFieldEnergy V J t q s ω.1 ω.2)) ∂P ≤
+      Real.exp (2 * Fintype.card R * δ) *
+        ∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : R => ((smartPathBase N M).prod
+          (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
+            (cavityFieldEnergy V J t q 0 ω.1 ω.2)) ∂P := by
+  have e (s' : ℝ) (ω : SmartPathDisorder N M × (Fin M → ℝ)) :
+      cavityFieldEnergy V J t q s' ω.1 ω.2 = cavityFieldEnergyBg V J t q 0 s' ω.1 ω.2 :=
+    funext (cavityFieldEnergy_eq_bg V J t q s' ω.1 ω.2)
+  simp only [e]
+  exact integral_integral_pi_tilted_cavityFieldEnergyBg_le_exp_mul (ρ := Measure.count) hVm hVm hB
+    hV t q 0 0 s (P := P) hG hG0 hGb
+
+/-- **Lemma 5.3.3 for the V-statistics energy, book form.** For a two-body potential bounded by
+`D`, a set `J` of removed constraints, any coefficient `c`, a probability law of the old rows and a
+nonnegative function `f` of the spins of `n` replicas, the average of `f` under the interpolating
+system at every angle `s` is at most `exp (4 n |c| |J| M D)` times its smart-path average `ν_t(f)`.
+With `c = 1/N` and `|J| = 3` the factor is `e^{12 n α D} ≤ L^n` for `αD ≤ 1`. -/
+theorem integral_integral_pi_tilted_cavity_pairFieldEnergy_le_exp_mul {R : Type*} [Fintype R]
+    {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) (c : ℝ) (J : Finset (Fin M))
+    (t q s : ℝ) (v : ℝ≥0) {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
+    (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) :
+    ∫ ω, ∫ σ, f (fun r => (σ r).1.1) ∂(Measure.pi fun _ : R => ((smartPathBase N M).prod
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
+          (cavityFieldEnergy (pairFieldEnergy c u) J t q s ω.1 ω.2))
+        ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) ≤
+      Real.exp (2 * Fintype.card R * (2 * |c| * J.card * M * D)) *
+        ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
+          (smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω))
+          ∂smartPathDisorder Pold v := by
+  obtain ⟨K, hK⟩ := exists_abs_le_of_finite f
+  have hG : Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+      (R → SmartPathState N M × (Fin M → ℝ)) => f (fun r => (p.2 r).1.1) :=
+    (measurable_of_finite f).comp (by fun_prop)
+  have h := integral_integral_pi_tilted_cavityFieldEnergy_le_exp_mul (hu.toField c).measurable
+    (fun S => (hu.toField (M := M) c).le S)
+    (fun S S' hSS' => abs_pairFieldEnergy_sub_le hu.abs_le J hSS') t q s
+    (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    (G := fun _ σ => f fun r => (σ r).1.1) hG
+    (fun _ σ => hf0 _) (fun _ σ => (le_abs_self _).trans (hK _))
+  refine h.trans_eq ?_
+  congr 1
+  simp only [integral_pi_tilted_cavityFieldEnergy_zero (R := R) _ J t q _ _
+    (fun a : R → SmartPathState N M => f fun r => (a r).1)]
+  rw [integral_fun_fst (fun ω : SmartPathDisorder N M => ∫ a, f (fun r => (a r).1)
+    ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted
+      (smartPathFieldEnergy (pairFieldEnergy c u) t ω)))]
+  simp
 
 end SpinGlasses

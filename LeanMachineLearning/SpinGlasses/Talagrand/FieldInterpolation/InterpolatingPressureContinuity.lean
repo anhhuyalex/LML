@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPressureDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureDerivative
 
 /-!
 # Continuity of the interpolating pressure on `[0, 1]`
@@ -49,7 +49,8 @@ theorem continuousOn_interpPressure (N M : ℕ) {V : (Fin M → ℝ) → ℝ} (h
     (hB : ∀ S, |V S| ≤ B) (q r : ℝ) :
     ContinuousOn (interpPressure N M V q r) (Icc 0 1) := by
   have hVm : Measurable V := hV.measurable
-  unfold interpPressure
+  change ContinuousOn (fun s => (1 / ((N : ℝ) + 1)) * ∫ ω, Real.log (∫ x, Real.exp
+    (interpEnergy N M V q r s ω x) ∂interpBase N M) ∂interpDisorderLaw N M) (Icc 0 1)
   refine continuousOn_const.mul ?_
   have hbd : Integrable (fun ω : InterpDisorder N M =>
       |Real.log ((interpBase N M).real Set.univ)| + (B + ∑ i, |ω.2 i| * √r))

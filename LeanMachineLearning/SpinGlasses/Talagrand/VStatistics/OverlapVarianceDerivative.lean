@@ -74,8 +74,6 @@ theorem abs_deriv_sub_pairCombination_le {u w w₁ : ℝ → ℝ → ℝ} {D : �
   have hP : ∀ π : Equiv.Perm (Fin M),
       Pold.map (fun g : Fin M → Fin N → ℝ => fun l => g (π l)) = Pold := fun π => by
     rw [hPold]; exact gaussianRows_map_perm π
-  have hPd : IsProbabilityMeasure (smartPathDisorder Pold v) := by
-    rw [smartPathDisorder_eq]; infer_instance
   have hderiv := hasDerivAt_integral_integral_pi_pairFieldEnergy (R := Fin 2)
     (ρ := (Measure.count : Measure (PerceptronSpin N))) ht hu
     (1 / ((N : ℝ) + 1)) v (Pold := Pold) f
@@ -251,8 +249,6 @@ theorem abs_pairTerm_le_of_pairTripleKernel_le {ι R : Type*} [Fintype ι] [Fint
             smartPathDisorder Pold v]) := by
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_partial_le 0 0)
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hPd : IsProbabilityMeasure (smartPathDisorder Pold v) := by
-    rw [smartPathDisorder_eq]; infer_instance
   have hprob (ω : SmartPathDisorder N M) : IsProbabilityMeasure ((smartPathBase N M).tilted
       (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω)) :=
     isProbabilityMeasure_tilted_smartPathFieldEnergy

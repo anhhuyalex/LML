@@ -128,18 +128,10 @@ theorem hasDerivAt_affineField_update {f g : (Fin M → ℝ) → ℝ} (k : Fin M
       (g (Function.update P k x)) x) (S : Fin M → ℝ) (b : Ξ) (r : ℝ) :
     HasDerivAt (fun x => f fun j => c j * Function.update S k x j + Θ b j)
       (c k * g fun j => c j * Function.update S k r j + Θ b j) r := by
-  have h1 := (h (fun j => c j * S j + Θ b j) (c k * r + Θ b k)).comp r
-    (((hasDerivAt_id r).const_mul (c k)).add_const (Θ b k))
-  have e : (fun x => f fun j => c j * Function.update S k x j + Θ b j) =
-      (fun y => f (Function.update (fun j => c j * S j + Θ b j) k y)) ∘
-        (fun x => c k * id x + Θ b k) := by
-    funext x
-    simp only [Function.comp_apply, id_eq]
-    rw [affineField_update]
-  rw [e]
-  refine h1.congr_deriv ?_
-  rw [affineField_update]
-  ring
+  have hF : ∀ τ, (fun j => c j * Function.update S k τ j + Θ b j) =
+      Function.update (fun j => c j * S j + Θ b j) k (Θ b k + c k * τ) := fun τ => by
+    rw [affineField_update, add_comm]
+  exact hasDerivAt_comp_of_eq_update h hF r
 
 end Helpers
 
@@ -342,27 +334,6 @@ theorem abs_effectiveFieldPartial₂_le (hV : SmartPathFieldPotential V V' V'' B
           (abs_nonneg _) (by positivity)
     _ = D₂ + D ^ 2 := by ring
 
-omit [IsProbabilityMeasure ν] in
-/-- The second partial of the effective energy is measurable in `S` (no assumption on `ν`). -/
-theorem measurable_effectiveFieldPartial₂ (hV : SmartPathFieldPotential V V' V'' B D D₂)
-    (hΘ : Measurable Θ) (k : Fin M) : Measurable (effectiveFieldPartial₂ V V' V'' c Θ ν k) := by
-  have hE := hV.measurable.comp (measurable_affineField (c := c) hΘ)
-  have h1 := (stronglyMeasurable_integral_tilted_dep (μ := ν)
-    (e := fun (S : Fin M → ℝ) (b : Ξ) => V fun j => c j * S j + Θ b j)
-    (Y := fun (S : Fin M → ℝ) (b : Ξ) => V'' k fun j => c j * S j + Θ b j) hE
-    ((hV.measurable_partial₂ k).comp (measurable_affineField hΘ)).stronglyMeasurable).measurable
-  have h2 := (stronglyMeasurable_integral_tilted_dep (μ := ν)
-    (e := fun (S : Fin M → ℝ) (b : Ξ) => V fun j => c j * S j + Θ b j)
-    (Y := fun (S : Fin M → ℝ) (b : Ξ) =>
-      (V' k fun j => c j * S j + Θ b j) * (V' k fun j => c j * S j + Θ b j)) hE
-    ((((hV.measurable_partial k).comp (measurable_affineField hΘ)).mul
-      ((hV.measurable_partial k).comp (measurable_affineField hΘ))).stronglyMeasurable)).measurable
-  have h3 := (stronglyMeasurable_integral_tilted_dep (μ := ν)
-    (e := fun (S : Fin M → ℝ) (b : Ξ) => V fun j => c j * S j + Θ b j)
-    (Y := fun (S : Fin M → ℝ) (b : Ξ) => V' k fun j => c j * S j + Θ b j) hE
-    ((hV.measurable_partial k).comp (measurable_affineField hΘ)).stronglyMeasurable).measurable
-  exact (h1.add (h2.sub (h3.pow_const 2))).const_mul _
-
 /-- **The effective field energy is again a field energy.** If `V` satisfies the hypotheses
 `SmartPathFieldPotential` with constants `(B, D, D₂)`, `|c_k| ≤ 1` and `Θ` is measurable, then
 `V_eff` satisfies them with `(B, D, D₂ + D²)`: the partials are `c_k` times Gibbs averages of the
@@ -376,7 +347,6 @@ theorem SmartPathFieldPotential.effective (hV : SmartPathFieldPotential V V' V''
   abs_le := abs_effectiveFieldEnergy_le hV hΘ
   abs_partial_le := abs_effectiveFieldPartial_le hV hc
   abs_partial₂_le := abs_effectiveFieldPartial₂_le hV hc
-  measurable_partial₂ := measurable_effectiveFieldPartial₂ hV hΘ
 
 end Potential
 

@@ -17,7 +17,10 @@ averages are controlled uniformly in `s`, the increment over `[0, π/2]` is cont
 
 * `Real.sqrt_mul_sqrt_add_le_exp_six`: the bracket after the comparison `X₁ ≤ e^{4p} a`,
   `X₂ ≤ e^{8p} r`, `X₃ ≤ 2p`;
-* `Real.abs_sub_le_of_abs_deriv_le_bracket`: the increment `|ψ(π/2) - ψ(0)| ≤ 24 e⁶ p (...)`.
+* `Real.exists_angle_le_pi_div_two_of_cos_sin_eq`: a representative of an angle in
+  `[π/2 - 2π, π/2]`;
+* `Real.abs_sub_le_of_abs_deriv_le_bracket`: the increment
+  `|ψ(π/2) - ψ(a)| ≤ 48 π e⁶ p (...)` over `[a, π/2]`, `π/2 - a ≤ 2π`.
 -/
 
 @[expose] public section
@@ -34,11 +37,9 @@ theorem sqrt_mul_sqrt_add_le_exp_six {X₁ X₂ X₃ a r p ε : ℝ} (h1 : X₁ 
     (ha : 0 ≤ a) (hr : 0 ≤ r) :
     √X₁ * √X₂ + ε * X₃ ≤ exp 6 * (√a * √r + ε * (2 * p)) := by
   have e4 : √(exp 4) = exp 2 := by
-    rw [show exp 4 = exp 2 * exp 2 by rw [← exp_add]; norm_num]
-    exact sqrt_mul_self (exp_pos 2).le
+    rw [← exp_half]; norm_num
   have e8 : √(exp 8) = exp 4 := by
-    rw [show exp 8 = exp 4 * exp 4 by rw [← exp_add]; norm_num]
-    exact sqrt_mul_self (exp_pos 4).le
+    rw [← exp_half]; norm_num
   have h1' : √X₁ ≤ exp 2 * √a := by
     have hp : exp (4 * p) ≤ exp 4 := exp_le_exp.2 (by linarith)
     refine (sqrt_le_sqrt (h1.trans (mul_le_mul_of_nonneg_right hp ha))).trans_eq ?_
@@ -58,34 +59,63 @@ theorem sqrt_mul_sqrt_add_le_exp_six {X₁ X₂ X₃ a r p ε : ℝ} (h1 : X₁ 
         nlinarith only [h1e, this]
     _ = _ := by ring
 
-/-- **The integration of the bound on `ψ'` over `[0, π/2]`, abstractly.** If at every angle
-`|ψ'(s)| ≤ 6 A B² |sin s cos s| (√X₁ √X₂ + c X₃)` with `A ≤ 2p`, `B² ≤ 4`, `X₁ ≤ e^{4p} a`,
-`X₂ ≤ e^{8p} r`, `X₃ ≤ 2p`, `p ≤ 1`, then `|ψ(π/2) - ψ(0)| ≤ 24 e⁶ p (√a √r + c (2p))`. -/
-theorem abs_sub_le_of_abs_deriv_le_bracket {ψ : ℝ → ℝ} (hder : ∀ s, HasDerivAt ψ (deriv ψ s) s)
+/-- Every angle is congruent modulo `2 π` to an angle `a ≤ π / 2` at most `2 π` below `π / 2`.  The
+interpolation along the angle of a cavity with a background angle `φ` starts at such a
+representative of `φ` (the fields depend on the angle through `cos` and `sin` only). -/
+theorem exists_angle_le_pi_div_two_of_cos_sin_eq (φ : ℝ) :
+    ∃ a : ℝ, a ≤ π / 2 ∧ π / 2 - a ≤ 2 * π ∧ cos a = cos φ ∧ sin a = sin φ := by
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, m = ⌈(φ - π / 2) / (2 * π)⌉ := ⟨_, rfl⟩
+  have h2π : 0 < 2 * π := by positivity
+  have h1 : (φ - π / 2) / (2 * π) ≤ m := hm ▸ Int.le_ceil _
+  have h2 : (m : ℝ) < (φ - π / 2) / (2 * π) + 1 := by
+    rw [hm]; exact Int.ceil_lt_add_one _
+  have h1' : φ - π / 2 ≤ m * (2 * π) := (div_le_iff₀ h2π).1 h1
+  have h2' : (m : ℝ) * (2 * π) < φ - π / 2 + 2 * π := by
+    have := (lt_div_iff₀ h2π).1 (sub_lt_iff_lt_add.2 h2)
+    nlinarith
+  refine ⟨φ - m * (2 * π), by linarith, by linarith, ?_, ?_⟩
+  · exact cos_sub_int_mul_two_pi φ m
+  · exact sin_sub_int_mul_two_pi φ m
+
+/-- **The integration of the bound on `ψ'` over `[a, π/2]`, abstractly.** If at every angle
+`s ∈ [a, π/2]`, `a ≤ π/2 ≤ a + 2 π`, `|ψ'(s)| ≤ 6 A B² |sin s cos s| (√X₁ √X₂ + c X₃)`
+with `A ≤ 2p`, `B² ≤ 4`, `X₁ ≤ e^{4p} a`, `X₂ ≤ e^{8p} r`, `X₃ ≤ 2p`, `p ≤ 1`, then
+`|ψ(π/2) - ψ(a)| ≤ 48 π e⁶ p (√a √r + c (2p))`. The interval is of length at most `2 π` and
+`|sin s cos s| ≤ 1/2`, so the mean value theorem is enough (no sign condition on `sin s cos s`). -/
+theorem abs_sub_le_of_abs_deriv_le_bracket {ψ : ℝ → ℝ} {a₀ : ℝ} (ha₀ : a₀ ≤ π / 2)
+    (ha₀' : π / 2 - a₀ ≤ 2 * π) (hder : ∀ s, HasDerivAt ψ (deriv ψ s) s)
     {X₁ X₂ X₃ : ℝ → ℝ} {A B a r p c : ℝ}
-    (hb : ∀ s ∈ Set.Icc 0 (π / 2), |deriv ψ s| ≤ 2 * 1 * (2 * 1 + 1) *
+    (hb : ∀ s ∈ Set.Icc a₀ (π / 2), |deriv ψ s| ≤ 2 * 1 * (2 * 1 + 1) *
       (1 * (A * B ^ 2 * |sin s * cos s|)) * (√(X₁ s) * √(X₂ s) + c * X₃ s))
     (hA0 : 0 ≤ A) (hA : A ≤ 2 * p) (hB : B ^ 2 ≤ 4)
-    (h1 : ∀ s ∈ Set.Icc 0 (π / 2), X₁ s ≤ exp (4 * p) * a)
-    (h2 : ∀ s ∈ Set.Icc 0 (π / 2), X₂ s ≤ exp (8 * p) * r)
-    (h3 : ∀ s ∈ Set.Icc 0 (π / 2), X₃ s ≤ 2 * p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (h1 : ∀ s ∈ Set.Icc a₀ (π / 2), X₁ s ≤ exp (4 * p) * a)
+    (h2 : ∀ s ∈ Set.Icc a₀ (π / 2), X₂ s ≤ exp (8 * p) * r)
+    (h3 : ∀ s ∈ Set.Icc a₀ (π / 2), X₃ s ≤ 2 * p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (hc : 0 ≤ c) (ha : 0 ≤ a) (hr : 0 ≤ r) :
-    |ψ (π / 2) - ψ 0| ≤ 24 * exp 6 * p * (√a * √r + c * (2 * p)) := by
-  have hbd : ∀ s ∈ Set.Icc 0 (π / 2), |deriv ψ s| ≤
-      (48 * exp 6 * p * (√a * √r + c * (2 * p))) * (sin s * cos s) := by
+    |ψ (π / 2) - ψ a₀| ≤ 48 * π * exp 6 * p * (√a * √r + c * (2 * p)) := by
+  have hbd : ∀ s ∈ Set.Icc a₀ (π / 2), ‖deriv ψ s‖ ≤
+      24 * exp 6 * p * (√a * √r + c * (2 * p)) := by
     intro s hs
-    have hsin := sin_nonneg_of_nonneg_of_le_pi hs.1 (hs.2.trans (by linarith [Real.pi_pos]))
-    have hcos := cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos], hs.2⟩
-    have hsc : 0 ≤ sin s * cos s := mul_nonneg hsin hcos
     have hBr := sqrt_mul_sqrt_add_le_exp_six (h1 s hs) (h2 s hs) (h3 s hs) hp0 hp1 hc ha hr
     have hAB : A * B ^ 2 ≤ 2 * p * 4 := mul_le_mul hA hB (sq_nonneg _) (by positivity)
-    have hT : 2 * 1 * (2 * 1 + 1) * (1 * (A * B ^ 2 * |sin s * cos s|)) ≤
-        48 * p * |sin s * cos s| := by
-      linarith only [mul_le_mul_of_nonneg_right hAB (abs_nonneg (sin s * cos s))]
+    have hsc := abs_sin_mul_cos_le_half s
+    have hT : 2 * 1 * (2 * 1 + 1) * (1 * (A * B ^ 2 * |sin s * cos s|)) ≤ 24 * p := by
+      have h0 : A * B ^ 2 * |sin s * cos s| ≤ 2 * p * 4 * (1 / 2) :=
+        mul_le_mul hAB hsc (abs_nonneg _) (by positivity)
+      linarith only [h0]
+    rw [Real.norm_eq_abs]
     refine (hb s hs).trans ((mul_le_mul_of_nonneg_left hBr (by positivity)).trans
       ((mul_le_mul_of_nonneg_right hT (by positivity)).trans_eq ?_))
-    rw [abs_of_nonneg hsc]; ring
-  have hmain := abs_sub_le_half_of_abs_deriv_le hder hbd
-  linarith only [hmain]
+    ring
+  have hmv := (convex_Icc a₀ (π / 2)).norm_image_sub_le_of_norm_deriv_le
+    (f := ψ) (fun s _ => (hder s).differentiableAt) hbd
+    (⟨le_rfl, ha₀⟩ : a₀ ∈ Set.Icc a₀ (π / 2)) (⟨ha₀, le_rfl⟩ : π / 2 ∈ Set.Icc a₀ (π / 2))
+  rw [Real.norm_eq_abs, Real.norm_eq_abs] at hmv
+  have hlen : |π / 2 - a₀| ≤ 2 * π := by rw [abs_of_nonneg (by linarith)]; exact ha₀'
+  have hC : 0 ≤ 24 * exp 6 * p * (√a * √r + c * (2 * p)) := by positivity
+  calc |ψ (π / 2) - ψ a₀| ≤ 24 * exp 6 * p * (√a * √r + c * (2 * p)) * |π / 2 - a₀| := hmv
+    _ ≤ 24 * exp 6 * p * (√a * √r + c * (2 * p)) * (2 * π) :=
+        mul_le_mul_of_nonneg_left hlen hC
+    _ = _ := by ring
 
 end Real

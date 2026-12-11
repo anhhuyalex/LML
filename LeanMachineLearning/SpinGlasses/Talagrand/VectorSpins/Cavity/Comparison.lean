@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
 
 /-!
@@ -182,7 +183,6 @@ theorem skVectorCavityAverage_le_exp_mul_endpoint {d N : ℕ} {Ω R : Type*} [Me
         skVectorCavityAverage μ ξ N β ρ q P g g' Y 1
           (fun σ : Option (Option R) → Fin (N + 1) → α => F fun c => σ (some (some c))) := by
   set c : ℝ := 2 * Fintype.card R * (2 * Fintype.card R + 1) * β ^ 2 * (d : ℝ) ^ 2 with hc
-  have hc0 : 0 ≤ c := by positivity
   set φ : ℝ → ℝ := fun s => ∫ ω, ∫ σ : R → Fin (N + 1) → α, F σ ∂(Measure.pi fun _ : R =>
         (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
           (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) s)) ∂P with hφ
@@ -191,39 +191,10 @@ theorem skVectorCavityAverage_le_exp_mul_endpoint {d N : ℕ} {Ω R : Type*} [Me
     fun s => skVectorCavityAverage_old μ ξ hξ hbound β ρ q F hF s
   rw [hold, hold]
   have hcont : Continuous φ := continuous_skVectorCavityAverage μ ξ hξ hbound β ρ q F hF hM hFb hn
-  have hder : ∀ s ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt φ (deriv φ s) s ∧ -(c * φ s) ≤ deriv φ s := by
-    intro s hs
-    obtain ⟨h1, h2⟩ := abs_deriv_skVectorCavityAverage_le_mul_self μ ξ hξ hbound β ρ q hq hq2 hρ2
-      F hF hM hFb hF0
-      hn hs
-    exact ⟨h1, by have := (abs_le.1 h2).1; simpa [hc] using this⟩
-  -- the function `e^{cs} φ(s)` is monotone on `[0, 1]`
-  set G : ℝ → ℝ := fun s => Real.exp (c * s) * φ s with hG
-  have hGmono : MonotoneOn G (Set.Icc 0 1) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Icc 0 1)
-      ((Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul hcont).continuousOn
-      (fun s hs => ?_) (fun s hs => ?_)
-    · rw [interior_Icc] at hs
-      exact ((((hasDerivAt_id s).const_mul c).exp).mul (hder s hs).1).differentiableAt
-        |>.differentiableWithinAt
-    · rw [interior_Icc] at hs
-      have h1 : HasDerivAt G (Real.exp (c * s) * c * φ s + Real.exp (c * s) * deriv φ s) s := by
-        have h := (((hasDerivAt_id s).const_mul c).exp).mul (hder s hs).1
-        exact h.congr_deriv (by simp only [id]; ring)
-      rw [h1.deriv]
-      have := (hder s hs).2
-      nlinarith [Real.exp_pos (c * s)]
-  have := hGmono ⟨ht0, ht1⟩ ⟨zero_le_one, le_rfl⟩ ht1
-  simp only [hG, mul_one] at this
-  have he : Real.exp (c * (1 - t)) * Real.exp (c * t) = Real.exp c := by
-    rw [← Real.exp_add]; congr 1; ring
-  have h2 : Real.exp (c * t) * φ t ≤ Real.exp c * φ 1 := this
-  calc φ t = (Real.exp (c * t))⁻¹ * (Real.exp (c * t) * φ t) := by
-        rw [← mul_assoc, inv_mul_cancel₀ (Real.exp_pos _).ne', one_mul]
-    _ ≤ (Real.exp (c * t))⁻¹ * (Real.exp c * φ 1) :=
-        mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 (Real.exp_pos _).le)
-    _ = Real.exp (c * (1 - t)) * φ 1 := by
-        rw [← he]; field_simp
+  refine le_exp_mul_endpoint_of_exists_hasDerivAt hcont.continuousOn (fun s hs => ?_) ⟨ht0, ht1⟩
+  obtain ⟨h1, h2⟩ := abs_deriv_skVectorCavityAverage_le_mul_self μ ξ hξ hbound β ρ q hq hq2 hρ2
+    F hF hM hFb hF0 hn hs
+  exact ⟨_, h1, by simpa [hc] using (abs_le.1 h2).1⟩
 
 /-- **The endpoint inequality of the smart path**: for `f ≥ 0`,
 `ν_1(f) ≤ ν_0(f) + c e^{c} ν_1(f)` with `c = 2n(2n+1)β²d²` (the integrated form of Eq. (1.379),

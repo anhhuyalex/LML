@@ -1097,7 +1097,8 @@ theorem integral_smartPathFieldDeriv_mul_deriv_constraint
         (fun r => smartPathStatePerm (Equiv.swap k (Fin.last M)) (σ r)) = H' ω σ) :
       ∫ ω, ∫ σ : ι → SmartPathState N (M + 1), H ω σ ∂(Measure.pi fun _ : ι => μ ω) ∂P =
       ∫ ω, ∫ σ : ι → SmartPathState N (M + 1), H' ω σ ∂(Measure.pi fun _ : ι => μ ω) ∂P :=
-    integral_integral_pi_tilted_smartPathPerm _
+    integral_integral_pi_tilted_comp_equiv (smartPathDisorderPerm (Equiv.swap k (Fin.last M)))
+      (smartPathStatePerm (Equiv.swap k (Fin.last M)))
       (measurePreserving_smartPathDisorderPerm v _ (map_comp_perm_pi_eq _ _))
       (measurePreserving_smartPathStatePerm _) (smartPathEnergy_perm u t _) hH_eq
   have hfl (x : SmartPathState N (M + 1)) (ω : SmartPathDisorder N (M + 1)) :

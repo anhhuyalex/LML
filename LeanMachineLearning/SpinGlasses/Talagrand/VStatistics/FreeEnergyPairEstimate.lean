@@ -208,11 +208,10 @@ theorem abs_integral_decoupledPairProduct_sub_le {u w w₁ : ℝ → ℝ → ℝ
     rw [hc, div_le_one (by positivity)]
     have : (0 : ℝ) ≤ N := Nat.cast_nonneg N
     linarith
-  have hum : Measurable (uncurry u) := hu.measurable_uncurry
-  have humx : ∀ x, Measurable (u · x) := fun x => hum.comp (measurable_id.prodMk measurable_const)
   have huc : ∀ x, Continuous (u x) := hu.continuous_snd
   have hα : 0 < c * ((m + 3 : ℕ) : ℝ) := by positivity
-  obtain ⟨hψm, hψ1, hψfix⟩ := fieldFixedPoint_spec hu.abs_le humx huc hα.le hsmall q
+  obtain ⟨hψm, hψ1, hψfix⟩ :=
+    fieldFixedPoint_spec hu.abs_le hu.measurable_fst huc hα.le hsmall q
   have hα2 : c * ((m + 3 : ℕ) : ℝ) ≤ 2 :=
     le_two_of_mul_mul_le_one two_le_four_mul_exp_four hα.le hD1 (by rwa [mul_assoc] at hsmall)
   have hαD : c * ((m + 3 : ℕ) : ℝ) * D ≤ 1 := by
@@ -257,13 +256,11 @@ theorem abs_integral_decoupledPairProduct_sub_le_of_lt_three {u w w₁ : ℝ →
     rw [hc, div_le_one (by positivity)]
     have : (0 : ℝ) ≤ N := Nat.cast_nonneg N
     linarith
-  have hum : Measurable (uncurry u) := hu.measurable_uncurry
-  have humx : ∀ x, Measurable (u · x) := fun x => hum.comp (measurable_id.prodMk measurable_const)
   have huc : ∀ x, Continuous (u x) := hu.continuous_snd
   have hM0 : (0 : ℝ) ≤ M := Nat.cast_nonneg M
   have hM2 : (M : ℝ) ≤ 2 := by exact_mod_cast Nat.lt_succ_iff.1 hM
   have hα : 0 ≤ c * (M : ℝ) := by positivity
-  obtain ⟨hψm, -, hψfix⟩ := fieldFixedPoint_spec hu.abs_le humx huc hα hsmall q
+  obtain ⟨hψm, -, hψfix⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst huc hα hsmall q
   have hαD : c * (M : ℝ) * D ≤ 1 := by
     have h1 : (1 : ℝ) ≤ 4 * Real.exp 4 := by
       have := Real.add_one_le_exp 4

@@ -162,8 +162,7 @@ theorem PairPotential.toFieldOn {M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : 
       hasDerivAt_partial := fun k S => ?_
       abs_le := fun S => ?_
       abs_partial_le := fun k S => ?_
-      abs_partial₂_le := fun k S => ?_
-      measurable_partial₂ := fun k => ?_ }
+      abs_partial₂_le := fun k S => ?_ }
   · have h := (HasFDerivAt.fun_sum (u := K) fun k₁ _ =>
         HasFDerivAt.fun_sum (u := K.erase k₁) fun k₂ _ =>
         hu.hasFDerivAt_comp_apply S k₁ k₂).const_mul (c / 2)
@@ -215,14 +214,6 @@ theorem PairPotential.toFieldOn {M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : 
       rw [nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 Finset.card_erase_le) hD
     · rw [abs_zero]; positivity
-  · dsimp only [V'']
-    split_ifs
-    · refine (Finset.measurable_sum _ fun k' _ => ?_).const_mul c
-      have hpair : Measurable fun S : Fin M → ℝ => (S k, S k') :=
-        ((continuous_apply k).prodMk (continuous_apply k')).measurable
-      exact hu.measurable_partial₂.comp hpair
-    · exact measurable_const
-
 end PairFieldPotentialOn
 
 section BookData
@@ -399,7 +390,7 @@ variable {N M : ℕ}
 `V_del` with the full system `V` when `|V - V_del| ≤ δ`. -/
 theorem integral_integral_pi_tilted_deleted_le_exp_mul {R : Type*} [Fintype R]
     {V V_del : (Fin M → ℝ) → ℝ} (hVm : Measurable V) (hVdm : Measurable V_del) {B : ℝ}
-    (hB : ∀ S, V S ≤ B) (hBd : ∀ S, V_del S ≤ B) {δ : ℝ} (hδ : ∀ S, |V S - V_del S| ≤ δ)
+    (hB : ∀ S, V S ≤ B) {δ : ℝ} (hδ : ∀ S, |V S - V_del S| ≤ δ)
     (t : ℝ) {P : Measure (SmartPathDisorder N M)} [IsProbabilityMeasure P]
     (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) :
     ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
@@ -417,7 +408,6 @@ theorem integral_integral_pi_tilted_deleted_le_exp_mul {R : Type*} [Fintype R]
     (measurable_smartPathFieldEnergy hVm t) (measurable_smartPathFieldEnergy hVdm t)
     (B := fun ω => B + Real.sqrt (1 - t) * |ω.2|)
     (fun ω x => smartPathFieldEnergy_le hB t ω x)
-    (fun ω x => smartPathFieldEnergy_le hBd t ω x)
     (fun ω x => by
       rw [smartPathFieldEnergy_eq, smartPathFieldEnergy_eq, add_sub_add_left_eq_sub, abs_sub_comm]
       exact hδ _)
@@ -453,13 +443,11 @@ theorem integral_integral_pi_tilted_deleted_pairFieldEnergy_le_exp_mul {R : Type
       Real.exp (2 * Fintype.card R * (|c| * ((Finset.univ \ K).card : ℝ) * M * D)) *
         ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
           (smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω)) ∂P := by
-  have : IsProbabilityMeasure (smartPathDisorder Pold v) := by
-    rw [smartPathDisorder_eq]; infer_instance
-  obtain ⟨hVdm, hBd⟩ := pairFieldSum_measurable_and_le (M := M) hu c K
+  obtain ⟨hVdm, -⟩ := pairFieldSum_measurable_and_le (M := M) hu c K
   obtain ⟨hVm, hB⟩ := pairFieldSum_measurable_and_le (M := M) hu c Finset.univ
   have hVm' : Measurable (pairFieldEnergy c u) := hVm
   have hB' : ∀ S, pairFieldEnergy c u S ≤ |c| / 2 * (M : ℝ) ^ 2 * D := hB
-  refine integral_integral_pi_tilted_deleted_le_exp_mul hVm' hVdm hB' hBd (fun S => ?_) t f hf0
+  refine integral_integral_pi_tilted_deleted_le_exp_mul hVm' hVdm hB' (fun S => ?_) t f hf0
   simpa [pairFieldEnergy_def, Fintype.card_fin] using
     abs_pairFieldSum_sub_of_subset hu.abs_le (Finset.subset_univ K) S
 
@@ -475,13 +463,10 @@ theorem integral_integral_pi_tilted_pairFieldEnergy_le_exp_mul_deleted {R : Type
       Real.exp (2 * Fintype.card R * (|c| * ((Finset.univ \ K).card : ℝ) * M * D)) *
         ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
           (smartPathBase N M).tilted (smartPathFieldEnergy V_del t ω)) ∂P := by
-  have : IsProbabilityMeasure (smartPathDisorder Pold v) := by
-    rw [smartPathDisorder_eq]; infer_instance
   obtain ⟨hVdm, hBd⟩ := pairFieldSum_measurable_and_le (M := M) hu c K
-  obtain ⟨hVm, hB⟩ := pairFieldSum_measurable_and_le (M := M) hu c Finset.univ
+  obtain ⟨hVm, -⟩ := pairFieldSum_measurable_and_le (M := M) hu c Finset.univ
   have hVm' : Measurable (pairFieldEnergy c u) := hVm
-  have hB' : ∀ S, pairFieldEnergy c u S ≤ |c| / 2 * (M : ℝ) ^ 2 * D := hB
-  exact integral_integral_pi_tilted_deleted_le_exp_mul hVdm hVm' hBd hB' (fun S => by
+  exact integral_integral_pi_tilted_deleted_le_exp_mul hVdm hVm' hBd (fun S => by
     rw [abs_sub_comm]
     simpa [pairFieldEnergy_def, Fintype.card_fin] using
       abs_pairFieldSum_sub_of_subset hu.abs_le (Finset.subset_univ K) S) t f hf0

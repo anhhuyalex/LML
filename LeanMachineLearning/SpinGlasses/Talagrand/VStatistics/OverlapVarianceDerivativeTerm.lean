@@ -51,7 +51,7 @@ theorem exists_abs_pairTerm_le :
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {k₀ k₁ k₂ : Fin M} {J K : Finset (Fin M)},
       J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → ∀ (v : ℝ≥0) {α ρ : ℝ},
       α = K.card / ((N : ℝ) + 1) → 0 ≤ ρ → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
-      (M : ℝ) / ((N : ℝ) + 1) ≤ 2 → ∀ {t q : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+      1 ≤ D → ∀ {t q : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
       ∀ {γ : ℝ → ℝ}, Measurable γ →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
@@ -86,7 +86,7 @@ theorem exists_abs_pairTerm_le :
   have hP := hu.toPairPotential
   obtain ⟨Kc1, hKc1, Hn⟩ := H hu hsymm 4
   refine ⟨Kc1 + 9, by positivity, ?_⟩
-  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α ρ hα hρ hc hM t q ht hq γ hγm hγ hr f T hT i j hij
+  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α ρ hα hρ hc hD1 t q ht hq γ hγm hγ hr f T hT i j hij
   have hD : 0 ≤ D := hP.D_nonneg
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hJcard : J.card = 3 := by
@@ -100,7 +100,7 @@ theorem exists_abs_pairTerm_le :
     (le_mul_of_one_le_left (mul_nonneg haM0 hD) (le_max_right c1 1)).trans hc
   have hc1' : c1 * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (mul_nonneg haM0 hD)).trans hc
-  have h77 := Hn (ι := Option (Option (Fin 2))) (by simp) hJ hK h01 h02 h12 hij v hα hc1' hM ht
+  have h77 := Hn (ι := Option (Option (Fin 2))) (by simp) hJ hK h01 h02 h12 hij v hα hc1' hD1 ht
     hq hγm hγ (fun s => f fun r => s (some (some r)))
   rw [hT i j]
   exact abs_pairTerm_le_of_pairTripleKernel_le (R := Fin 2) (ρ' := fun r => some (some r))
@@ -177,7 +177,7 @@ theorem exists_abs_deriv_integral_le :
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {k₀ k₁ k₂ : Fin M} {J K : Finset (Fin M)},
       J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → ∀ (v : ℝ≥0) {α ρ : ℝ},
       α = K.card / ((N : ℝ) + 1) → 0 ≤ ρ → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
-      (M : ℝ) / ((N : ℝ) + 1) ≤ 2 → (v : ℝ) ≤ 1 → ∀ {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 →
+      1 ≤ D → (v : ℝ) ≤ 1 → ∀ {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 →
       q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
@@ -204,7 +204,7 @@ theorem exists_abs_deriv_integral_le :
   have hP := hu.toPairPotential
   obtain ⟨Kc1, hKc1, Hn⟩ := H hu hsymm
   refine ⟨(8 * Kc1 + 32) * Real.exp 8, mul_nonneg (by positivity) (Real.exp_pos _).le, ?_⟩
-  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α ρ hα hρ hc hM hv1 t q ht hq γ hγm hγ hr f
+  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α ρ hα hρ hc hD1 hv1 t q ht hq γ hγm hγ hr f
   have hD : 0 ≤ D := hP.D_nonneg
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have haM0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) := by positivity
@@ -212,6 +212,10 @@ theorem exists_abs_deriv_integral_le :
   have haD2 : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 / 2 := by
     have h0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := mul_nonneg haM0 hD
     nlinarith
+  have hM : (M : ℝ) / ((N : ℝ) + 1) ≤ 2 := by
+    have h1 : (M : ℝ) / ((N : ℝ) + 1) ≤ (M : ℝ) / ((N : ℝ) + 1) * D :=
+      le_mul_of_one_le_right haM0 hD1
+    linarith
   have hc1' : c1 * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
     (mul_le_mul_of_nonneg_right ((le_max_left _ _)) (mul_nonneg haM0 hD)).trans hc
   have h519 : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 ≤ 1 := by
@@ -222,7 +226,7 @@ theorem exists_abs_deriv_integral_le :
     nlinarith
   have hA := abs_deriv_sub_pairCombination_le hP h01 h02 h12 v ht f (fun i j => _)
     (fun _ _ => rfl)
-  have hpair := fun i j (hij : i ≠ j) => Hn hJ hK h01 h02 h12 v hα hρ hc1' hM
+  have hpair := fun i j (hij : i ≠ j) => Hn hJ hK h01 h02 h12 v hα hρ hc1' hD1
     ⟨ht.1.le, ht.2.le⟩ hq hγm hγ hr f _ (fun _ _ => rfl) i j hij
   have hscal := abs_replicaPairCombination_scalar_le _ hpair
   have hcard : (Fintype.card (Fin 2) : ℝ) = 2 := by simp
@@ -249,7 +253,7 @@ theorem exists_abs_deriv_integral_le :
     hL1 hKc1 haM0 hD hρ (Real.sqrt_pos.2 hm0) hsm hDa (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
     (sqrt_le_exp_eight_mul hf2) (sqrt_le_exp_eight_mul hR2) (Real.sqrt_nonneg _) ?_) (by ring)
   rw [hcard] at hA hscal
-  exact ((sub_le_iff_le_add.1 ((abs_sub_abs_le_abs_sub _ _).trans hA)).trans
-    (add_le_add_left hscal _)).trans_eq (by ring)
+  exact ((sub_le_iff_le_add.1 (abs_sub_abs_le_abs_sub _ _)).trans
+    (add_le_add hA hscal)).trans_eq (by ring)
 
 end SpinGlasses

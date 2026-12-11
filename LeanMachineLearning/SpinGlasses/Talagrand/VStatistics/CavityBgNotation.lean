@@ -1,0 +1,125 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
+
+/-!
+# Notation for the interpolating cavity (Propositions 5.5.1 and 5.5.2)
+
+Talagrand, *Spin Glasses* Vol. I, Section 5.5.  The statements of Proposition 5.5.1, (5.69),
+(5.70), (5.76) and Proposition 5.5.2, (5.77), for the interpolating system are nested integrals over
+the extended Gibbs laws of `cavityFieldEnergyBg` and over the smart-path Gibbs laws of the effective
+energy of the interpolating system.  These scoped notations (`open scoped
+SpinGlasses.FieldEnergyNotation`) shorten them; every variable bound and every parameter is an
+explicit argument.
+
+* `𝔼νBg⟨F⟩[p, σ; ρ, R, V, J, t, q, φ, ψ, P]`: the quenched replica average of `F` over the extended
+  Gibbs law of `cavityFieldEnergyBg V J t q φ ψ` with the spin law `ρ` (the book's `ν_{t,ψ}(F)`
+  for the cavity with background angle `φ`);
+* `𝔼ρ⟨F⟩[p, σ; ρ, R, W, t, P]`: the same for the smart-path Gibbs law of the `z`-dependent field
+  energy `W z` (for `W z = bgEff[M, V, q, φ, z]` the spin marginal of the interpolating system);
+* `Rov[N, σ, q]`: the overlap `R₁₂ - q` of two replicas of the spins over `N + 1` sites;
+* `bgEff[M, V, q, φ, z]`: the effective field energy of the background fields
+  `cos φ S_k + sin φ θ_k`, `θ_k = √q z_k + √(1-q) ξ̂_k`, obtained by integrating `ξ̂` out.
+
+The case `φ = 0` of the effective energy is `V` itself (`bgEff_zero`), and the average of a
+`z`-independent smart-path energy does not depend on the average over `z`
+(`integral_integral_pi_tilted_smartPathFieldEnergy_zero_angle`).  At `ψ = φ` the spin marginal of
+the extended Gibbs law is the smart-path law of `bgEff`
+(`integral_integral_pi_tilted_cavityFieldEnergyBg_self_marginal_spin`).
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Function
+
+namespace SpinGlasses.FieldEnergyNotation
+
+/-- `𝔼νBg⟨F⟩[p, σ; ρ, R, V, J, t, q, φ, ψ, P]` is the quenched average over `p = (ω, z)` (law `P`)
+of the `R`-replica average of `F` over the extended Gibbs law of `cavityFieldEnergyBg V J t q φ ψ`
+with the spin law `ρ`: angle `ψ` on the removed constraints `J`, background angle `φ` off `J`. -/
+scoped macro "𝔼νBg⟨" F:term "⟩[" p:ident ", " σ:ident "; " ρ:term ", " R:term ", " V:term ", "
+    J:term ", " t:term ", " q:term ", " φ:term ", " ψ:term ", " P:term "]" : term =>
+  `(∫ $p:ident, ∫ $σ:ident : $R → SmartPathState _ _ × (Fin _ → ℝ), $F
+    ∂(Measure.pi fun _ : $R => ((smartBase[$ρ, _]).prod
+      (Measure.pi fun _ : Fin _ => gaussianReal 0 1)).tilted
+        (cavityFieldEnergyBg $V $J $t $q $φ $ψ ($p).1 ($p).2)) ∂$P)
+
+/-- `𝔼ρ⟨F⟩[p, σ; ρ, R, W, t, P]` is the quenched average over `p = (ω, z)` (law `P`) of the
+`R`-replica average of `F` over the smart-path Gibbs law with spin law `ρ` of the field energy
+`W z` (a `z`-dependent field energy; for `W z = bgEff[M, V, q, φ, z]` this is the spin marginal of
+the interpolating cavity). -/
+scoped macro "𝔼ρ⟨" F:term "⟩[" p:ident ", " σ:ident "; " ρ:term ", " R:term ", " W:term ", "
+    t:term ", " P:term "]" : term =>
+  `(∫ $p:ident, ∫ $σ:ident : $R → SmartPathState _ _, $F
+    ∂(Measure.pi fun _ : $R => (smartBase[$ρ, _]).tilted
+      (smartPathFieldEnergy ($W ($p).2) $t ($p).1)) ∂$P)
+
+/-- The overlap `R₁₂ - q` of two replicas of the spins `(σ_{<N}, σ_N)`, over `N + 1` sites. -/
+scoped notation "Rov[" N ", " σ ", " q "]" =>
+  ((∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) +
+    (((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ)) / ((N : ℝ) + 1) - q
+
+/-- The effective field energy of the cavity at the background angle `φ` (any real `φ`):
+`c_k = cos φ`, `Θ_k = sin φ (√q z_k + √(1-q) ξ̂_k)`, `ξ̂` integrated out against `γ^M`.  For
+`cos φ = √s` it is `interpEff` of the interpolating system
+(`effectiveFieldEnergy_bg_self_eq_interpEff`). -/
+scoped notation "bgEff[" M ", " V ", " q ", " φ ", " z "]" =>
+  effectiveFieldEnergy V (fun _ : Fin M => Real.cos φ)
+    (fun (ξ : Fin M → ℝ) (k : Fin M) => Real.sin φ * (Real.sqrt q * z k + Real.sqrt (1 - q) * ξ k))
+    (Measure.pi fun _ : Fin M => gaussianReal 0 1)
+
+end SpinGlasses.FieldEnergyNotation
+
+namespace SpinGlasses
+
+open scoped FieldEnergyNotation
+
+/-- Without the background angle (`φ = 0`) the effective energy is the energy itself: the fields
+are the smart-path fields and the auxiliary Gaussian layer is not seen. -/
+theorem bgEff_zero {M : ℕ} (V : (Fin M → ℝ) → ℝ) (q : ℝ) (z S : Fin M → ℝ) :
+    bgEff[M, V, q, 0, z] S = V S := by
+  simp [effectiveFieldEnergy]
+
+/-- At `φ = 0` the effective energy is independent of `z`, so the quenched average over
+`p = (ω, z)` of a smart-path average of the effective energy is the average over `ω` of the
+smart-path average of `V`. -/
+theorem integral_integral_pi_tilted_smartPathFieldEnergy_zero_angle {N M : ℕ} {R : Type*}
+    [Fintype R] {ρ : Measure (PerceptronSpin N)} (V : (Fin M → ℝ) → ℝ) (q t : ℝ)
+    (F : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ)
+    (P : Measure (SmartPathDisorder N M)) [IsProbabilityMeasure P] :
+    𝔼ρ⟨F p.1 σ⟩[p, σ; ρ, R, fun z => bgEff[M, V, q, 0, z], t,
+        P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
+      ∫ ω, ∫ σ : R → SmartPathState N M, F ω σ ∂(Measure.pi fun _ : R =>
+        (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) ∂P := by
+  have e : ∀ z : Fin M → ℝ, bgEff[M, V, q, 0, z] = V := fun z => funext (bgEff_zero V q z)
+  simp only [e]
+  rw [integral_fun_fst (μ := P) (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1)
+    (fun ω => ∫ σ : R → SmartPathState N M, F ω σ ∂(Measure.pi fun _ : R =>
+      (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)))]
+  simp
+
+/-- **The spin marginal at `ψ = φ`, quenched.** For an observable of the spins of the replicas,
+the average over the extended Gibbs law of `cavityFieldEnergyBg V J t q φ φ` is the smart-path
+average of the effective energy `bgEff`. -/
+theorem integral_integral_pi_tilted_cavityFieldEnergyBg_self_marginal_spin {N M : ℕ} {R : Type*}
+    [Fintype R]
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] {V : (Fin M → ℝ) → ℝ}
+    (hVm : Measurable V) {B : ℝ} (hB : ∀ S, V S ≤ B) (J : Finset (Fin M)) (t q φ : ℝ)
+    (P : Measure (SmartPathDisorder N M × (Fin M → ℝ)))
+    (F : (R → PerceptronSpin N) → ℝ) :
+    𝔼νBg⟨F (fun r => (σ r).1.1)⟩[p, σ; ρ, R, V, J, t, q, φ, φ, P] =
+      𝔼ρ⟨F (fun r => (σ r).1)⟩[p, σ; ρ, R, fun z => bgEff[M, V, q, φ, z], t, P] := by
+  refine integral_congr_ae (ae_of_all _ fun p => ?_)
+  have h := integral_pi_tilted_cavityFieldEnergyBg_marginal (R := R) (ρ := ρ) hVm hB J t q φ φ
+    p.1 p.2 (f := fun a : R → SmartPathState N M => F (fun r => (a r).1))
+    ((measurable_of_finite F).comp (measurable_pi_iff.2 fun r =>
+      measurable_fst.comp (measurable_pi_apply r))).aestronglyMeasurable
+  simpa only [ite_self] using h
+
+end SpinGlasses

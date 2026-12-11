@@ -33,11 +33,9 @@ their difference by the second moment of (5.98). The book's (5.100) and (5.91) h
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Finset
-open scoped SpinGlasses.FreeEnergyNotation
+open scoped SpinGlasses.FreeEnergyNotation SpinGlasses.StdGaussianNotation
 
 namespace SpinGlasses
-
-local notation "γ" => gaussianReal 0 1
 
 /-- **Talagrand (5.100), explicit form.** Adding the `(M+1)`-st constraint changes `(N+1) p*` by
 `E log E_ξ exp γ_{α,q}(θ)` up to `e² (8 D / (N+1))^{1/2}`, where `γ_{α,q}` is the selected fixed

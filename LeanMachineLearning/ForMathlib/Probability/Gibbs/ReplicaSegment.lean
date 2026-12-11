@@ -280,7 +280,7 @@ theorem abs_integral_integral_pi_tilted_sub_le_of_segment {Ω α R : Type*} [Mea
         Real.exp (2 * (Fintype.card R : ℝ) * δ) *
           ∫ ω, ∫ σ, F ω σ ∂(Measure.pi fun _ : R => μ.tilted (E₀ ω)) ∂P :=
     integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := R) (μ := μ) hE₀ (hEsm c)
-      (B := A) (fun ω a => le_of_abs_le (hA₀ ω a)) (fun ω a => le_of_abs_le (hEcA ω a)) hEcδ
+      (B := A) (fun ω a => le_of_abs_le (hA₀ ω a)) hEcδ
       hFm hF0 hFb
   have hca : ∫ ω, a ω ∂P ≤ Real.exp (2 * (Fintype.card R : ℝ) * δ) *
       ∫ ω, ∫ σ, φ ω σ ^ 2 ∂(Measure.pi fun _ : R => μ.tilted (E₀ ω)) ∂P := by
