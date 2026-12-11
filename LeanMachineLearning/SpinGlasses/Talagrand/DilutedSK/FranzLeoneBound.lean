@@ -41,7 +41,7 @@ theorem franzLeone_free_energy_le (hp : 0 < p) (Qab : Measure (ℝ × ℝ)) [IsP
     (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
     (F : W → ℝ) (hA : ProductAssumptions (Qab.map Prod.snd) Q f m j₀ F)
     (ha : ∀ᵐ ab ∂Qab, 0 < ab.1) (hla : Integrable (fun ab : ℝ × ℝ => log ab.1) Qab)
-    {γ l : ℝ} (hγ : 0 < γ) (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ) :
+    {γ l : ℝ} (hγ : 0 ≤ γ) (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ) :
     (Fintype.card ι : ℝ)⁻¹ * ∫ n, ∫ τ, log (∑ σ, exp (cloudEnergy
           (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → (ℝ × ℝ) × (Fin p → W)) =>
             dilutedCloudTerm (productTheta f) (productSite f m j₀) b (τ (b, j))) n τ σ))

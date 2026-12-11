@@ -167,7 +167,7 @@ theorem franzLeone_diluted_free_energy_le (hp : 0 < p) (Qab : Measure (ℝ × �
     (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
     (F : W → ℝ) (hA : ProductAssumptions (Qab.map Prod.snd) Q f m j₀ F)
     (ha : ∀ᵐ ab ∂Qab, 0 < ab.1) (hla : Integrable (fun ab : ℝ × ℝ => log ab.1) Qab)
-    {γ l : ℝ} (hγ : 0 < γ) (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ) :
+    {γ l : ℝ} (hγ : 0 ≤ γ) (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ) :
     (Fintype.card ι : ℝ)⁻¹ * ∫ ω, log (∑ σ, exp (dilutedEnergy p (productTheta f)
           (fun I => (ω I).1) (fun I => (ω I).2) σ))
         ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>

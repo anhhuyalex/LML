@@ -84,6 +84,104 @@ structure ProductAssumptions (Qb : Measure ℝ) (Q : Measure W) (f : W → S →
 
 end Assumptions
 
+section Averages
+
+variable [Fintype S] [MeasurableSpace W]
+
+/-- **The book's `m_j = ⟨f_j⟩_X`: the hypotheses on `m` follow from those on `f`.** Let `ν w` be a
+probability weight on `S` (the law of the cavity spin `X`, random with `w`) and
+`m w = ∑_s ν w s f w s`. Then the bound `|m| ≤ F`, the moments of `m`, its sign, and the positivity
+and logarithmic integrability of the site and mean factors
+`1 + b f_{j₀}(s) ∏_{j ≠ j₀} m_j`, `1 + b ∏_j m_j` all follow from the positivity of
+`1 + b ∏_j f_j(s_j)`
+(the book's `exp θ > 0`), the integrability of its logarithm, the envelope `|f| ≤ F`, `|b| ∏ F ≤ 1`,
+(6.118) and (6.120), because these factors are `⟨1 + b ∏_j f_j(s_j)⟩` for the product weights
+(`integrable_log_one_add_mul_prod_sum`). The integrability of `log (1 + b ∏_j f_j(s_j))`, and of the
+moments of `f`, remain assumptions: (6.119) alone gives neither (for example `b = 0`). -/
+theorem ProductAssumptions.of_averages (Qb : Measure ℝ) (Q : Measure W) (f : W → S → ℝ)
+    (ν : W → S → ℝ) (j₀ : Fin p) (F : W → ℝ)
+    (hf : ∀ (k : ℕ) (s : Fin k → S), Integrable (fun w => ∏ l, f w (s l)) Q)
+    (hsign : (∀ w s, 0 ≤ f w s) ∨ Even p)
+    (hfm : ∀ s, Measurable fun w => f w s) (hνm : ∀ s, Measurable fun w => ν w s)
+    (hν0 : ∀ w s, 0 ≤ ν w s) (hν1 : ∀ w, ∑ s, ν w s = 1)
+    (hb : ∀ n : ℕ, 0 ≤ ∫ b, (-b) ^ (n + 1) ∂Qb) (hF : ∀ w s, |f w s| ≤ F w)
+    (hρ : ∀ᵐ z ∂Qb.prod (Measure.pi fun _ : Fin p => Q), |z.1| * ∏ j, F (z.2 j) ≤ 1)
+    (hpθ : ∀ᵐ z ∂Qb.prod (Measure.pi fun _ : Fin p => Q),
+      ∀ s : Fin p → S, 0 < 1 + z.1 * ∏ j, f (z.2 j) (s j))
+    (hiθ : ∀ s : Fin p → S, Integrable
+      (fun z : ℝ × (Fin p → W) => log (1 + z.1 * ∏ j, f (z.2 j) (s j)))
+      (Qb.prod (Measure.pi fun _ : Fin p => Q))) :
+    ProductAssumptions Qb Q f (fun w => ∑ s, ν w s * f w s) j₀ F := by
+  classical
+  set Pz := Qb.prod (Measure.pi fun _ : Fin p => Q) with hPz
+  have hmm : Measurable fun w => ∑ s, ν w s * f w s :=
+    Finset.measurable_sum _ fun s _ => (hνm s).mul (hfm s)
+  have hmF : ∀ w, |∑ s, ν w s * f w s| ≤ F w := fun w =>
+    (abs_sum_le_sum_abs _ _).trans <| by
+      calc ∑ s, |ν w s * f w s| ≤ ∑ s, ν w s * F w := sum_le_sum fun s _ => by
+            rw [abs_mul, abs_of_nonneg (hν0 w s)]
+            exact mul_le_mul_of_nonneg_left (hF w s) (hν0 w s)
+        _ = F w := by rw [← sum_mul, hν1, one_mul]
+  have hkey := integrable_log_one_add_mul_prod_sum (J := Fin p) (S := S) Pz
+    (fun j s w => ν (w j) s) (fun j s w => f (w j) s)
+    (fun j s w => hν0 _ _) (fun j w => hν1 _) (fun j s => (hνm s).comp (measurable_pi_apply j))
+    (fun j s => (hfm s).comp (measurable_pi_apply j)) hpθ hiθ
+  have hsite : ∀ s : S, (∀ᵐ z ∂Pz, 0 < 1 + z.1 *
+        (f (z.2 j₀) s * ∏ j ∈ univ.erase j₀, ∑ s', ν (z.2 j) s' * f (z.2 j) s')) ∧
+      Integrable (fun z : ℝ × (Fin p → W) => log (1 + z.1 *
+        (f (z.2 j₀) s * ∏ j ∈ univ.erase j₀, ∑ s', ν (z.2 j) s' * f (z.2 j) s'))) Pz := fun s => by
+    have h := integrable_log_one_add_mul_prod_sum (J := Fin p) (S := S) Pz
+      (fun j s' w => if j = j₀ then (if s' = s then 1 else 0) else ν (w j) s')
+      (fun j s' w => f (w j) s')
+      (fun j s' w => by split_ifs <;> simp [hν0])
+      (fun j w => by
+        by_cases hj : j = j₀
+        · simp [hj]
+        · simp [hj, hν1])
+      (fun j s' => by
+        by_cases hj : j = j₀
+        · simp [hj]
+        · simp only [hj, ite_false]
+          exact (hνm s').comp (measurable_pi_apply j))
+      (fun j s' => (hfm s').comp (measurable_pi_apply j)) hpθ hiθ
+    have e : ∀ w : Fin p → W, ∏ j, ∑ s', (if j = j₀ then (if s' = s then (1 : ℝ) else 0)
+        else ν (w j) s') * f (w j) s' =
+        f (w j₀) s * ∏ j ∈ univ.erase j₀, ∑ s', ν (w j) s' * f (w j) s' := fun w => by
+      rw [← mul_prod_erase univ _ (mem_univ j₀)]
+      congr 1
+      · simp
+      · exact prod_congr rfl fun j hj => by simp [(mem_erase.1 hj).1]
+    simp_rw [e] at h
+    exact h
+  refine ⟨hf, ?_, ?_, hfm, hmm, hb, hF, hmF, hρ, hpθ, ?_, ?_, hiθ, ?_, ?_⟩
+  · intro k
+    have hint : ∀ s : S, Integrable (fun w => |f w s| ^ k) Q := fun s => by
+      have := (hf k fun _ => s).abs
+      simpa [abs_prod] using this
+    refine Integrable.mono' (integrable_finsetSum (univ : Finset S) fun s _ => hint s)
+      (hmm.pow_const k).aestronglyMeasurable (ae_of_all _ fun w => ?_)
+    rw [Real.norm_eq_abs, abs_pow]
+    calc |∑ s, ν w s * f w s| ^ k ≤ (∑ s, ν w s * |f w s|) ^ k :=
+          pow_le_pow_left₀ (abs_nonneg _) ((abs_sum_le_sum_abs _ _).trans (sum_le_sum fun s _ => by
+            rw [abs_mul, abs_of_nonneg (hν0 w s)])) k
+      _ ≤ ∑ s, ν w s * |f w s| ^ k :=
+          Real.pow_arith_mean_le_arith_mean_pow _ _ _ (fun s _ => hν0 w s) (hν1 w)
+            (fun s _ => abs_nonneg _) k
+      _ ≤ ∑ s, |f w s| ^ k := sum_le_sum fun s _ => by
+          have : ν w s ≤ 1 := by
+            rw [← hν1 w]
+            exact single_le_sum (f := fun s => ν w s) (fun s _ => hν0 w s) (mem_univ s)
+          exact mul_le_of_le_one_left (pow_nonneg (abs_nonneg _) _) this
+  · rcases hsign with h | h
+    · exact Or.inl ⟨h, fun w => sum_nonneg fun s _ => mul_nonneg (hν0 w s) (h w s)⟩
+    · exact Or.inr h
+  · exact ae_all_iff.2 fun s => (hsite s).1
+  · exact hkey.1
+  · exact fun s => (hsite s).2
+  · exact hkey.2
+
+end Averages
+
 
 section Exchangeable
 
@@ -210,7 +308,8 @@ theorem fresh_combination_le (Qab : Measure (ℝ × ℝ)) [IsProbabilityMeasure 
   have hmc : ∀ j : Fin p, Measurable fun w : Fin p → W => m (w j) := fun j =>
     hmm.comp (measurable_pi_apply j)
   -- the Gibbs averages of the three expansion variables stay in the class of the factors
-  have hVθ := fun v : Fin p → ι => integrable_log_one_add_mul_sum (V := Fin p → W) Pz (fun σ _ => μ σ)
+  have hVθ := fun v : Fin p → ι => integrable_log_one_add_mul_sum (V := Fin p → W) Pz
+    (fun σ _ => μ σ)
     (hμ0 := fun σ _ => hμ0 σ) (hμ1 := fun _ => hμ1) (hμm := fun σ => measurable_const)
     (fun σ w => ∏ j, f (w j) (σ (v j)))
     (fun σ => Finset.measurable_prod _ fun j _ => hcoord j _)
@@ -419,7 +518,7 @@ theorem integral_log_sum_exp_cloudEnergy_one_le_zero_add (hp : 0 < p) (Qab : Mea
     (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
     (F : W → ℝ) (hA : ProductAssumptions (Qab.map Prod.snd) Q f m j₀ F)
     (ha : ∀ᵐ ab ∂Qab, 0 < ab.1) (hla : Integrable (fun ab : ℝ × ℝ => log ab.1) Qab)
-    {γ l : ℝ} (hγ : 0 < γ) (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ) :
+    {γ l : ℝ} (hγ : 0 ≤ γ) (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ) :
     ∫ n, ∫ τ, log (∑ σ, exp (cloudEnergy
           (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → (ℝ × ℝ) × (Fin p → W)) =>
             dilutedCloudTerm (productTheta f) (productSite f m j₀) b (τ (b, j))) n τ σ))
@@ -441,6 +540,27 @@ theorem integral_log_sum_exp_cloudEnergy_one_le_zero_add (hp : 0 < p) (Qab : Mea
           2 * γ * (∫ x, productBound f m j₀ x
             ∂Qab.prod (Measure.pi fun _ : Fin p => Q)) * (p - 1) /
             Fintype.card ι) := by
+  rcases hγ.eq_or_lt with h0 | hγ
+  · -- `γ = 0`: all Poisson rates vanish at both ends, so the two measures coincide
+    subst h0
+    have hl0 : ∀ I : {I : Finset ι // I.card = p}, l = 0 := fun I => by
+      rcases mul_eq_zero.1 hl with h | h
+      · exact h
+      · exfalso
+        rw [Nat.cast_eq_zero, Nat.choose_eq_zero_iff] at h
+        have := Finset.card_le_univ I.1
+        have h2 := I.2
+        omega
+    have hmean : ∀ a : {I : Finset ι // I.card = p} ⊕ ι,
+        (Sum.elim (fun _ => (0 : ℝ)) (fun _ => (0 : ℝ)) a + 1 * Sum.elim (fun _ => l)
+          (fun _ => -(0 : ℝ)) a).toNNReal =
+        (Sum.elim (fun _ => (0 : ℝ)) (fun _ => (0 : ℝ)) a + 0 * Sum.elim (fun _ => l)
+          (fun _ => -(0 : ℝ)) a).toNNReal := by
+      rintro (I | i)
+      · simp [hl0 I]
+      · simp
+    simp only [hmean]
+    simp
   set ν := Qab.prod (Measure.pi fun _ : Fin p => Q) with hν
   have hθm : ∀ s, Measurable fun x => productTheta f x s := fun s =>
     measurable_pi_iff.1 (measurable_productTheta (p := p) f hA.measurable_f) s

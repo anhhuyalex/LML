@@ -2551,7 +2551,7 @@ $\int Z_X/\int Z_X=1$.
     MeasureTheory.measurable_integral_pi_withDensity_ofReal,
     MeasureTheory.norm_normalizedProductAverage_sub_update_le,
     MeasureTheory.norm_normalizedProductAverage_sub_le,
-    SpinGlasses.continuousSpinField, SpinGlasses.measurable_snoc_pair,
+    SpinGlasses.measurable_snoc_pair,
     SpinGlasses.measurable_cavityWeight, SpinGlasses.cavityWeight_le,
     SpinGlasses.cavityWeight_update_le, SpinGlasses.norm_continuousSpinField_sub_le,
     SpinGlasses.continuousSpinField_mem, SpinGlasses.edist_continuousSpinField_le}
@@ -2568,7 +2568,7 @@ Then for families $X,Y$ of probability densities
 \]
 (ii) For the diluted model with clauses $\theta(t_j)$, $|\theta(t,\cdot)|\le S(t)$, $\mathcal E_r(\sigma,
 \varepsilon)=\exp\sum_{j<r}\theta(t_j)(\sigma_{j,\cdot},\varepsilon)$, cavity densities $X_{j,k}$,
-$Y_{j,k}$ and the field $F(r,t,X)=\mathrm{nPA}(X)$ of (6.137) (Lean \texttt{continuousSpinField}),
+$Y_{j,k}$ and the field $F(r,t,X)=\mathrm{nPA}(X)$ of (6.137) (Lean notation \texttt{fieldAt[$\eta$,$\theta$,$r$,$t$,$X$]} for \texttt{normalizedProductAverage}; the lemmas about it are \texttt{*\_continuousSpinField\_*}),
 \[
   \|F(r,t,X)-F(r,t,Y)\|_1\le\sum_{j<r}\sum_{k<q}\big(e^{2S(t_j)}-1\big)\|X_{j,k}-Y_{j,k}\|_1
   \le2\sum_{j<r}S(t_j)e^{2S(t_j)}\sum_{k<q}\|X_{j,k}-Y_{j,k}\|_1 ,
@@ -2911,9 +2911,17 @@ only $s$-finite, not a probability measure.
 (2) \emph{Needed and weakenable.} None of (a)--(d) can be dropped for the proof (strong measurability and
 Fubini); a probability space is not needed. No symmetry of the law of the marks under permutations of the clause
 arguments is used: the book (and the proof here) apply Theorem~6.2.2 to the sorted-clause model, whose Property~$C$
-needs no such symmetry. Such a symmetry is needed for site exchangeability statements
-(Theorems~6.6.4, 6.6.8), which are not formalized here; the plan records the counterexample
-$\theta(x_1,x_2)=-a\min(|x_1|,1)$ (reviewer audit).
+needs no such symmetry. Such a symmetry is needed for the site exchangeability statements
+(Theorems~6.6.4, 6.6.8, (6.152) for $k=1$), and any formalization of them must assume that the law of the
+mark is invariant under permutations of its arguments, $\nu\circ(t\mapsto\theta_t\circ\pi)^{-1}=
+\nu\circ\theta^{-1}$ (both examples of Section~6.1 satisfy it). Without it (6.152) is false for $k=1$: take
+$\theta(x_1,x_2)=-a\min(|x_1|,1)$, $a>0$, and a nondegenerate Gaussian reference measure $\eta$. The new spin
+sits in the second slot, so the operator $T$ always returns the density $1$, whereas a site that receives
+exactly one clause (which has the new spin in its first slot) has density proportional to
+$\exp(-a\min(|x|,1))$, at positive $L^1(\eta)$ distance from $1$, with expectation bounded below
+independently of $N$ even for rates satisfying (6.151). These two theorems are not formalized here. The book
+assumes a uniformly bounded continuous mark; the Lean statement keeps $\theta$ measurable and bounded by a
+measurable $S$ and $\eta$ general, since continuity is never used.
 (3) \emph{Argument.} The book says to copy the proof of Theorem~6.2.2 with $f'$ replaced by the average of the
 $f'_\omega$; the Lean proof makes this precise by proving Theorem~6.2.2 for functions with values in any real
 Banach space (Proposition~\ref{prop:sg-tal:banach-property-c}) and taking $E=L^1(\lambda)$, so that the domination
@@ -3246,9 +3254,58 @@ with $Y=\{\pm1\}^A$ carrying the uniform product measure, the blocks $J_j=I_j\se
 $J_j$ because the sites of $I_j$ in $A$ read $\varepsilon$; all functions are on finite sets, hence measurable.
 \end{proof}
 
+\begin{lemma}[Lemma 6.4.3 for the full disorder]\label{lem:sg-tal:replica-symmetric-lemma-643-full}
+  \lean{SpinGlasses.cavityRatio, SpinGlasses.integral_tilted_dilutedEnergy_eq_cavityRatio,
+    SpinGlasses.dilutedEnergy_cavity_congr, SpinGlasses.cavityRatio_congr,
+    SpinGlasses.glueDisorder, SpinGlasses.glueDisorder_restrictClause,
+    SpinGlasses.glueDisorder_of_not_disjoint, SpinGlasses.removedSitesBad,
+    SpinGlasses.mem_removedSitesBad_congr, SpinGlasses.removedSitesBad_blocks,
+    SpinGlasses.measurable_cavityRatio, SpinGlasses.abs_cavityRatio_le_one,
+    SpinGlasses.measurableSet_removedSitesBad, SpinGlasses.measurable_glueDisorder_const,
+    SpinGlasses.glueDisorder_mem_removedSitesBad_iff,
+    SpinGlasses.measure_glueDisorder_const_mem_removedSitesBad,
+    SpinGlasses.integral_le_integral_add_mul_measure_glue,
+    SpinGlasses.exists_integral_abs_cavityRatio_sub_le,
+    SpinGlasses.exists_integral_abs_tilted_sub_cavityRatio_le,
+    MeasureTheory.measurable_integral_finite, MeasureTheory.measurable_pi_marginals_singleton,
+    MeasureTheory.measurable_integral_pi_marginals,
+    MeasureTheory.integral_integral_le_integral_add_mul_measure,
+    Finset.sum_sigma_fin_eq_sum_range, Fintype.card_sigma_fin,
+    ProbabilityTheory.integrable_and_integral_card_mul_sum_pi_poisson_infinitePi}
+  \leanok
+  \uses{lem:sg-tal:replica-symmetric-lemma-643-core, lem:sg-tal:replica-symmetric-rare-event,
+    lem:sg-tal:replica-symmetric-compound, lem:sg-tal:replica-symmetric-diagonal}
+\talsource{Section~6.4, Lemma~6.4.3, (6.79)--(6.81)}
+Ising spins, $2\le p<N$, $A$ a set of $k<N$ removed sites, $\ell\in A$, (6.10) with rate
+$\gamma=\lambda\binom{N-1}{p-1}\le\gamma_0$. Let $u_\ell=\langle\sigma_\ell\rangle$ and let $v_\ell$ be the ratio (6.77) under the product of the marginals of the Gibbs measure of the system on the
+sites outside $A$. Then there is $K=K(p,\gamma_0)\ge0$ with
+\[
+  \mathrm E|u_\ell-v_\ell|\le\frac{K(k\gamma+(k\gamma)^2)}{N-k}\,\mathrm Ee^{2S}
+  +\frac{2\bigl(k^2(p-1)\gamma+k\gamma^2+k^2(p-1)^2\gamma^2\bigr)}{N-1}.
+\]
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1 (splitting).} The disorder is glued from $\omega_0$ (the clauses avoiding $A$) and $\omega_1$ (those meeting $A$); integrate $\omega_0$ first.
+For each $\omega_1$ the energy of the clauses meeting $A$ depends on $\omega_1$ only, so $u_\ell$ and $v_\ell$ are the two ratios of
+Lemma~\ref{lem:sg-tal:replica-symmetric-lemma-643-core} for the counts and parameters read off from $\omega_1$ (the terms form a fixed type depending on
+$\omega_1$ only; the extension by a default parameter is irrelevant for the clauses that do not meet $A$).
+
+\emph{Step 2 (good event).} If $\omega_1\notin\Omega$ the blocks $I_j\setminus A$ are pairwise disjoint of size $p-1$, and the core lemma bounds the average over $\omega_0$ by
+$8|R|(p-1)^2K_0/(N-k)\sum_je^{2S_j}$ with $|R|=\sum_Ir_I$.
+
+\emph{Step 3 (bad event).} Always $|u_\ell|,|v_\ell|\le1$ (positive weights), so the average over $\omega_0$ is at most $2$; combine the two cases
+(\texttt{integral\_integral\_le\_integral\_add\_mul\_measure}) to get $\mathrm E|u-v|\le\mathrm E\,h+2\mathrm P(\Omega)$. Both $u_\ell$ and $v_\ell$ are measurable in the disorder (finite sums,
+Lemma~\ref{lem:sg-tal:replica-symmetric-diagonal}).
+
+\emph{Step 4 (expectations).} The compound Poisson identity (Lemma~\ref{lem:sg-tal:replica-symmetric-compound}) gives
+$\mathrm E[|R|\sum_je^{2S_j}]=(\Lambda+\Lambda^2)\mathrm Ee^{2S}$ with $\Lambda\le k\gamma$ (counting the clauses meeting $A$), and the rare event bound of
+Lemma~\ref{lem:sg-tal:replica-symmetric-rare-event} bounds $\mathrm P(\Omega)$; the probability of $\Omega$ for the clauses meeting $A$ is the probability for all clauses because $\Omega$ only involves clauses meeting $A$.
+\end{proof}
+
 \begin{lemma}[Lemma 6.4.3: replacing $\langle\cdot\rangle_-$ by the product measure of means]\label{lem:sg-tal:replica-symmetric-lemma-643}
 \talsource{Section~6.4, Lemma~6.4.3, (6.80)}
-Plan, not formalized. In the model with $k$ removed sites $A$, let $u_\ell$ be the magnetization
+The per-site estimate is formalized (Lemma~\ref{lem:sg-tal:replica-symmetric-lemma-643-full}); summing over $\ell\le k$ and the coupling of the laws is not. In the model with $k$ removed sites $A$, let $u_\ell$ be the magnetization
 $\langle\sigma_{\ell}\rangle$ for $\ell\in A$ written as the ratio (6.77) under the Gibbs measure of
 the $N-k$ remaining sites, and $v_\ell$ the same ratio under the product measure with the means
 $Y_i=\langle\sigma_i\rangle_-$. Then $d(\mathcal L(u),\mathcal L(v))\le\frac{k^3}{N}K(p,\gamma_0)\mathrm E e^{2S}$.
@@ -3484,4 +3541,36 @@ Let $K_1$ be the constant of Lemma~\ref{lem:sg-tal:convex-site-moment-fixed}, $c
 (2) \emph{Needed and weakenable.} Concavity is not used in either lemma, so it is not assumed; the number $A$ may be any element of $[0,\infty)$; $X$ is any second countable pseudo-metric space in Lemma 6.7.4 (it is $\mathbb R$ in Lemma 6.7.3 because of the Gaussian). No symmetry of the law of $\theta$ under permutations of its arguments is needed: Lemma 6.7.4 compares two values at one fixed site, and Lemma 6.7.3 is about one fixed site with the count $r_i=\sum_{I\ni i}r_I$ of terms through it (for Lemma 6.7.3, $K$ does not even depend on $p$ or on the law of $\theta$).
 (3) \emph{Shorter or stronger.} The book proves Lemma 6.7.3 by $\langle e^{\kappa\sigma^2/2}\rangle\le Ke^{Kr^2}$, Markov's inequality and $\mathrm P(r>x)$, and asks for $\mathrm E\langle e^{|\sigma_1|/K}\rangle\le K$. A direct bound $\langle e^{a|\sigma|}\rangle\le\exp(O(r^2))$ is not integrable against a Poisson $r$; Theorem~\ref{thm:sg-tal:convex-log-lipschitz-density} instead splits the integral at $|x|=4w(1+rA)$ and obtains $K e^{KrA}$ for \emph{every} $a\ge0$ (the book's $a=1/K$), with a constant depending on $a$. It is a stronger statement. The book's Jensen step is replaced by the same Jensen inequality on $\int e^{-L|x|}d\eta$.
 (4) \emph{Differences recorded.} Lemma 6.7.4 is stated as the existence of a measurable version $Y$ of the density, identified with an explicit formula; the book's $r$ is the number of terms with $i(k,1)=1$ (sorted representation, site 1 in slot one), here the number of all clauses through $i$ in the per-clause model of Exercise 6.2.3 (this is the quantity needed later, with mean $\gamma=\lambda\binom{N-1}{p-1}$). The mean count enters only through $\lambda\binom{N-1}{p-1}\le\gamma_0$, uniformly in $N$. The remaining results of Section 6.7 (Lemmas 6.7.6, 6.7.7, Proposition 6.7.5 and Theorem 6.7.8) use site exchangeability and are not formalized yet. Where they use it (the law of $\mu_N$, the symmetry among sites in (6.199)), the model statements must assume invariance of the law of $\theta$ under permutations of the slots: for $\theta(x_1,x_2)=-a|x_1|$, which is concave, non positive and Lipschitz, $T(\mu_N)$ is the point mass at the density $1$ whereas $\mu_N$ gives mass at least $\mathrm P(r=1)>0$ to the non constant density proportional to $e^{-a|x|}$, so the transport cost in (6.220) is bounded below; Lemma 6.7.4 itself needs no symmetry.
+\end{remark}
+
+\begin{lemma}[Model-free: perturbation of a finite product of bounded reals]\label{lem:sg-tal:convex-product-perturbation}
+  \lean{Finset.abs_prod_sub_prod_le_pow_mul_sum}
+  \leanok
+If $|a_i|,|b_i|\le D$ for $i$ in a finite set $s$, then $\bigl|\prod_sa_i-\prod_sb_i\bigr|\le D^{|s|-1}\sum_s|a_i-b_i|$.
+\end{lemma}
+
+\begin{proof}
+Induction on $s$. For $s\cup\{j\}$ write $a_jA-b_jB=(a_j-b_j)A+b_j(A-B)$ with $A=\prod_sa_i$, $B=\prod_sb_i$; use $|A|\le D^{|s|}$, $|b_j|\le D$ and the induction hypothesis for $A-B$.
+\end{proof}
+
+\begin{lemma}[Lipschitz constant of $R$, (6.183)]\label{lem:sg-tal:convex-overlap-lipschitz}
+  \lean{abs_overlap_sub_le, sum_abs_le_sqrt_card_mul_norm, abs_overlap_sub_le_mul_norm}
+  \leanok
+  \uses{lem:sg-tal:convex-product-perturbation}
+\talsource{Section~6.7, Lemma~6.7.6, proof, (6.180), (6.183)}
+Let $\iota,\kappa$ be finite types ($N=|\iota|$ sites, $n=|\kappa|$ replicas), $D\ge0$, and $f_l:\mathbb R\to\mathbb R$ with $|f_l|\le D$ and $|f_l(x)-f_l(y)|\le D|x-y|$. For
+$R(x)=N^{-1}\sum_{i}\prod_lf_l(x_{i,l})$ one has $|R(x)-R(y)|\le N^{-1}D^n\sum_{i,l}|x_{i,l}-y_{i,l}|$ and, for the Euclidean norm on $\mathbb R^{\iota\times\kappa}$,
+$|R(x)-R(y)|\le D^n\sqrt{n/N}\,\|x-y\|$.
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1.} For each site $i$, Lemma~\ref{lem:sg-tal:convex-product-perturbation} and the Lipschitz bound give $|\prod_lf_l(x_{i,l})-\prod_lf_l(y_{i,l})|\le D^{n-1}\cdot D\sum_l|x_{i,l}-y_{i,l}|$ (for $n=0$ the sum is empty). Average over $i$.
+\emph{Step 2.} Cauchy--Schwarz gives $\sum_z|x_z|\le\sqrt{Nn}\,\|x\|$, and $N^{-1}\sqrt{Nn}=\sqrt{n/N}$ (for $N=0$ both sides vanish).
+\end{proof}
+
+\begin{remark}[Comparison with the book: (6.183)]\label{rem:sg-tal:convex-overlap-lipschitz}
+(1) The book assumes $|f_k^{(\ell)}|\le D$ for $\ell=0,1,2$ and $k\le n$; Lean assumes only $|f_l|\le D$ and the $D$-Lipschitz property, which follows from $|f_l'|\le D$ by the mean value theorem, so the second derivative bound is not needed in this part (it is needed in Lemma 6.7.7 for the concavity of (6.186)).
+(2) The book states the gradient bound ``$\le K/\sqrt N$'' and then ``$R$ has a Lipschitz constant $\le K/N$'' (6.183), then uses (3.17); the correct Lipschitz constant for the Euclidean norm is of order $N^{-1/2}$ (the gradient has $Nn$ coordinates of size $\le D^n/N$), which is what is proved. With it the variance bound of (3.17) is of order $1/N$, stronger than the $K/\sqrt N$ of (6.182).
+(3) Sites and replicas are arbitrary finite types, and the bound is a statement about functions, independent of the model.
+(4) The variance bound for the Gibbs measure (6.182) itself (Lemma 6.7.6) is not yet formalized: it needs the identification of the replica Gibbs measure on $\mathbb R^{N\times n}$ as the tilted Lebesgue measure with $-\sum_\ell H_N-\kappa\|\cdot\|^2$ concave-plus-quadratic, and the application of the repository's Maurey inequality (\texttt{MeasureTheory.ConcaveOn.integral\_sub\_integral\_pow\_le\_of\_lipschitz} with $k=1$) or Brascamp--Lieb Poincar\'e inequality.
 \end{remark}

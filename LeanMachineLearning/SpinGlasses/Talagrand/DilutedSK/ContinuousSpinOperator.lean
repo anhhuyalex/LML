@@ -69,7 +69,7 @@ local notation "fieldAt[" η "," θ "," r "," t "," X "]" =>
   normalizedProductAverage η
     (fun (σ : Fin r × Fin q → α) (ε : α) =>
       Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε)))
-    (fun i : Fin r × Fin q => X (i.1, i.2))
+    (fun i : Fin r × Fin q => X (Prod.map Fin.val Fin.val i))
 
 variable {η} {θ : T → (Fin (q + 1) → α) → ℝ} {Sθ : T → ℝ}
 
@@ -268,6 +268,7 @@ theorem aemeasurable_continuousSpinField (hθm : Measurable (Function.uncurry θ
         (Measure.infinitePi fun _ : ℕ × ℕ => ρ))) := by
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
     (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+  classical
   obtain ⟨f₀, hf₀⟩ := exists_ae_nonneg_integral_eq_one (η := η)
   let g : Lp ℝ 1 η → Lp ℝ 1 η := fun f =>
     if 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1 then f else f₀
@@ -300,7 +301,9 @@ theorem aemeasurable_continuousSpinField (hθm : Measurable (Function.uncurry θ
     funext i
     have : g (p.2.2 i) = p.2.2 i := by simp [g, (hp i).1, (hp i).2]
     exact this
-  simp only [this]
+  congr 1
+  funext i
+  exact congrFun this _
 
 end FieldEstimates
 

@@ -116,10 +116,12 @@ theorem integrable_log_one_add_mul_sum (Pz : Measure (ℝ × V)) (μ R : A → V
   refine ⟨hpos.mono fun z hz => ?_, ?_⟩
   · rw [one_add_mul_sum_eq (fun σ => μ σ z.2) (hμ1 z.2)]
     exact sum_mul_pos_of_pos (fun σ => μ σ z.2) (fun σ => hμ0 σ z.2) (hμ1 z.2) _ hz
-  · refine Integrable.mono' (integrable_finsetSum (univ : Finset A) fun σ _ => (hint σ).abs)
-      (Real.measurable_log.comp (measurable_const.add (measurable_fst.mul
+  · have hm : Measurable fun z : ℝ × V => log (1 + z.1 * ∑ σ, μ σ z.2 * R σ z.2) :=
+      Real.measurable_log.comp (measurable_const.add (measurable_fst.mul
         (Finset.measurable_sum _ fun σ _ =>
-          ((hμm σ).comp measurable_snd).mul ((hRm σ).comp measurable_snd))))).aestronglyMeasurable ?_
+          ((hμm σ).comp measurable_snd).mul ((hRm σ).comp measurable_snd))))
+    refine Integrable.mono' (integrable_finsetSum (univ : Finset A) fun σ _ => (hint σ).abs)
+      hm.aestronglyMeasurable ?_
     filter_upwards [hpos] with z hz
     rw [Real.norm_eq_abs, one_add_mul_sum_eq (fun σ => μ σ z.2) (hμ1 z.2)]
     simpa using abs_log_sum_mul_le (fun σ => μ σ z.2) (fun σ => hμ0 σ z.2) (hμ1 z.2)
@@ -127,7 +129,7 @@ theorem integrable_log_one_add_mul_sum (Pz : Measure (ℝ × V)) (μ R : A → V
 
 section ProductOfSums
 
-variable {J S : Type*} [Fintype J] [DecidableEq J] [Fintype S]
+variable {J S : Type*} [Fintype J] [Fintype S]
 
 /-- **A product of averages `∏_j ∑_s r_j(s) g_j(s)` stays in the class of the factors.** For
 measurable probability weights `r j s v` and measurable values `g j s v`, if
@@ -143,6 +145,7 @@ theorem integrable_log_one_add_mul_prod_sum (Pz : Measure (ℝ × V)) (r g : J �
     (hint : ∀ s : J → S, Integrable (fun z : ℝ × V => log (1 + z.1 * ∏ j, g j (s j) z.2)) Pz) :
     (∀ᵐ z ∂Pz, 0 < 1 + z.1 * ∏ j, ∑ s, r j s z.2 * g j s z.2) ∧
       Integrable (fun z : ℝ × V => log (1 + z.1 * ∏ j, ∑ s, r j s z.2 * g j s z.2)) Pz := by
+  classical
   have h := integrable_log_one_add_mul_sum (A := J → S) Pz (fun s v => ∏ j, r j (s j) v)
     (fun s v => ∏ j, g j (s j) v) (fun s v => prod_nonneg fun j _ => hr0 _ _ _)
     (fun v => sum_prod_weights_eq_one (fun j s => r j s v) fun j => hr1 j v)
