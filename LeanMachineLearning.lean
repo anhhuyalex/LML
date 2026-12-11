@@ -164,6 +164,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProj
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaMatrix3x3
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Multilinear.Polarization
+public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.L2Projection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.SequentialDecoupling
@@ -248,6 +249,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiLogIntegralExpSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductDensityL1
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedFiber
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPressureDeriv
@@ -357,6 +359,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.P
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiGeneratingFunction
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
@@ -415,6 +418,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTripleSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTwoCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TemperatureDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedBlockSplit
@@ -499,6 +503,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMo
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.GaussianConcaveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Herbst
@@ -907,6 +912,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheor
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesIndependentMeans
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaOverlapVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSwap

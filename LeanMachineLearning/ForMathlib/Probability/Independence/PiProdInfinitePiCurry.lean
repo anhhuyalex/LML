@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Two presentations of an i.i.d. family of (count, i.i.d. sequence) pairs
@@ -51,5 +52,24 @@ theorem map_pi_prod_infinitePi_curry (μ : Measure A) [IsProbabilityMeasure μ] 
     funext z i; rfl
   rw [hfun, ← Measure.map_map (MeasurableEquiv.measurable _) (measurable_id.prodMap hcm), h1]
   exact h2.map_eq
+
+/-- **Iterated integral over counts and marks.** An integral against the family of pairs
+`(n_i, (τ_{(i,j)})_j)` of law `⊗_i (μ ⊗ ν^{⊗ℕ})` is the iterated integral over the independent count
+vector `n` and the i.i.d. array `τ`. -/
+theorem integral_integral_infinitePi_curry (μ : Measure A) [IsProbabilityMeasure μ] (ν : Measure T)
+    [IsProbabilityMeasure ν] (F : (I → A × (ℕ → T)) → ℝ)
+    (hF : Integrable F (Measure.pi fun _ : I => μ.prod (infinitePi fun _ : ℕ => ν))) :
+    ∫ n, ∫ τ, F (fun i => (n i, fun j : ℕ => τ (i, j))) ∂infinitePi (fun _ : I × ℕ => ν)
+        ∂Measure.pi (fun _ : I => μ) =
+      ∫ ω, F ω ∂Measure.pi fun _ : I => μ.prod (infinitePi fun _ : ℕ => ν) := by
+  have hΨ : Measurable fun (z : (I → A) × (I × ℕ → T)) (i : I) =>
+      (z.1 i, fun j : ℕ => z.2 (i, j)) := by fun_prop
+  have hmap := map_pi_prod_infinitePi_curry (I := I) μ ν
+  have hint : Integrable (fun z : (I → A) × (I × ℕ → T) => F fun i => (z.1 i, fun j : ℕ => z.2 (i, j)))
+      ((Measure.pi fun _ : I => μ).prod (infinitePi fun _ : I × ℕ => ν)) := by
+    rw [← hmap] at hF
+    exact (integrable_map_measure hF.aestronglyMeasurable hΨ.aemeasurable).1 hF
+  rw [← integral_prod _ hint, ← hmap]
+  exact (integral_map hΨ.aemeasurable (hmap ▸ hF.aestronglyMeasurable)).symm
 
 end MeasureTheory.Measure

@@ -55,20 +55,11 @@ theorem exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn {E : Type*}
     rw [measureReal_def, hac h0] at hCpos
     simp at hCpos
   set γ' := (volume.restrict C).tilted (fun x : E => -(‖x‖ ^ 2 / 2)) with hγ'
-  have hint : IntegrableOn (fun x : E => Real.exp (-(‖x‖ ^ 2 / 2))) C volume := by
-    have h := integrable_exp_neg_mul_sq_norm_add_inner (E := E)
-      (by norm_num : (0 : ℝ) < 1 / 2) 0
-    refine (h.congr (ae_of_all _ fun x => ?_)).integrableOn
-    simp only [inner_zero_left, add_zero]
-    congr 1; ring
-  have hmid : ∀ x ∈ C, ∀ y ∈ C, (1 / 2 : ℝ) * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤
-      (‖x‖ ^ 2 / 2 + ‖y‖ ^ 2 / 2) / 2 - ‖(1 / 2 : ℝ) • (x + y)‖ ^ 2 / 2 := fun x _ y _ => by
-    have := parallelogram_law_with_norm ℝ x y
-    simp only [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2), mul_pow]
-    nlinarith
+  have hint : IntegrableOn (fun x : E => Real.exp (-(‖x‖ ^ 2 / 2))) C volume :=
+    integrable_exp_neg_half_sq_norm.integrableOn
   have hMau := integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := C)
     (H := fun x => ‖x‖ ^ 2 / 2) (κ := 1 / 2) hC hCm hCvol
-    ((measurable_norm.pow_const 2).div_const 2) hint hmid (by norm_num) hA hlip k
+    hint (fun x _ y _ => midpoint_gap_half_sq_norm x y) (by norm_num) hA hlip k
   rw [← hγ'] at hMau
   have hprob' : IsProbabilityMeasure γ' :=
     isProbabilityMeasure_tilted_restrict (H := fun x => ‖x‖ ^ 2 / 2) hCvol hint

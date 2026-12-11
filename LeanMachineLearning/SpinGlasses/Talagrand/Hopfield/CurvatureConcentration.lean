@@ -140,16 +140,6 @@ theorem concaveOn_sum_log_cosh_add_norm_sq_tilted_of_le {ι E F : Type*} [Fintyp
   simp only [Pi.add_apply]
   ring
 
-/-- Measurability of `z ↦ ∑ i, log cosh (β ⟪η i, z⟫ + h i) - a / 2 * ‖z‖² + t ‖T z‖² + ⟪u, z⟫`
-for a linear contraction `T`. -/
-private theorem measurable_hopfield_tilted_exponent {ι E F : Type*} [Fintype ι]
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] (η : ι → E) (β : ℝ) (h : ι → ℝ)
-    (T : E →ₗ[ℝ] F) (hT : ∀ z : E, ‖T z‖ ≤ ‖z‖) (u : E) (a t : ℝ) :
-    Measurable fun z : E => ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
-      a / 2 * ‖z‖ ^ 2 + t * ‖T z‖ ^ 2 + ⟪u, z⟫ :=
-  (continuous_hopfield_tilted_exponent η β h T hT u a t).measurable
-
 /-- **Section 4.5 / (4.129) moment bound from tilted strong concavity on a convex set `C`.**
 Applies `ConcaveOn.integral_sub_integral_pow_le_of_lipschitz` (`(3.17)`) to any convex measurable
 set `C` with `μ₀ C ≠ 0` and integrable tilted density. -/
@@ -180,7 +170,7 @@ theorem integral_sub_integral_pow_le_tilted_of_concaveOn {ι E F : Type*} [Finty
           t * ‖T z‖ ^ 2 + ⟪u, z⟫) ≤ 4 * (8 * k * A ^ 2 / (κ - δ)) ^ k :=
   (concaveOn_sum_log_cosh_add_norm_sq_tilted_of_le η h T hT u ht htδ
     hconc).integral_sub_integral_pow_le_of_lipschitz hCm hC0
-    (measurable_hopfield_tilted_exponent η β h T hT u a t) hint (sub_pos.2 hδκ) hA hlip k
+    hint (sub_pos.2 hδκ) hA hlip k
 
 private theorem one_add_log_le_two_mul_sqrt {β : ℝ} (hβ : 0 < β) :
     1 + Real.log β ≤ 2 * Real.sqrt β := by

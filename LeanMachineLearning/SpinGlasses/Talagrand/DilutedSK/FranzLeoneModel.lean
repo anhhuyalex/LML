@@ -81,6 +81,19 @@ theorem cloudEnergy_eq_dilutedEnergy (θ : T → (Fin p → S) → ℝ) (u : T �
 end Energy
 
 
+omit [MeasurableSpace T] in
+/-- The energy of the diluted model is measurable in the disorder `ω = (n_I, (t_{I,j})_j)_I` when
+`θ` is measurable in the parameter. -/
+theorem measurable_dilutedEnergy_disorder [MeasurableSpace T] [LinearOrder ι] {p : ℕ}
+    [MeasurableSpace S] [MeasurableSingletonClass S] (θ : T → (Fin p → S) → ℝ)
+    (hθm : ∀ s, Measurable fun x => θ x s) (σ : ι → S) :
+    Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+      dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ := by
+  have hθu : Measurable (Function.uncurry θ) := measurable_from_prod_countable_left hθm
+  exact (measurable_dilutedEnergy_uncurry (ι := ι) p hθu).comp
+    (show Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+      ((fun I => (ω I).1), ((fun I => (ω I).2), σ)) from by fun_prop)
+
 section Identification
 
 variable [LinearOrder ι] [Nonempty ι] [Fintype S] [Nonempty S] [MeasurableSpace S]
@@ -119,15 +132,9 @@ theorem integral_log_sum_exp_cloudEnergy_one_eq (θ : T → (Fin p → S) → �
       ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) := fun z I =>
     (z.1 (Sum.inl I), fun j : ℕ => z.2 (Sum.inl I, j)) with hΨ
   have hΨm : Measurable Ψ := by fun_prop
-  have hGm : Measurable Gf := by
-    have hθu : Measurable (Function.uncurry θ) :=
-      measurable_from_prod_countable_left fun s => hθm s
-    refine Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ =>
-      Real.measurable_exp.comp ?_)
-    have := (measurable_dilutedEnergy_uncurry (ι := ι) p hθu).comp
-      (show Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-        ((fun I => (ω I).1), ((fun I => (ω I).2), σ)) from by fun_prop)
-    exact this
+  have hGm : Measurable Gf :=
+    Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ => Real.measurable_exp.comp
+      (measurable_dilutedEnergy_disorder θ hθm σ))
   have hn0 : ∀ᵐ n ∂pn, ∀ i : ι, n (Sum.inr i) = 0 :=
     ae_all_iff.2 fun i => HasLaw.ae_eq_zero_of_poisson_zero
       ⟨(measurable_pi_apply _).aemeasurable, by

@@ -50,51 +50,105 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasurableSpace E] [BorelSpace E] {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {C : Set E}
   {H : E → ℝ} {κ : ℝ}
 
+/-- **Prékopa--Leindler for a uniformly midpoint convex potential.** Let `W = exp (-H)` and let
+`H` satisfy the midpoint gap `κ ‖(x - y) / 2‖² ≤ (H x + H y) / 2 - H ((x + y) / 2)` on the
+convex set `C`. If `u x * v y ≤ exp (κ ‖x - y‖² / 2)` for `x, y ∈ C`, then
+`(∫_C u W) (∫_C v W) ≤ (∫_C W)²`. Neither `u` nor `v` needs to be measurable, and `κ` may have
+either sign. Maurey's inequality (`lintegral_exp_infDist_sq_mul_le`) is the case
+`u = 1_B`, `v = exp (κ d(·, B)² / 2)`, and the Brascamp--Lieb Poincaré inequality uses
+`u = exp U`, `v = exp V` with `U x + V y ≤ κ ‖x - y‖² / 2`. -/
+theorem lintegral_mul_lintegral_le_sq_of_midpoint_gap (hC : Convex ℝ C) (hCm : MeasurableSet C)
+    (hW : AEMeasurable (fun x => ENNReal.ofReal (Real.exp (-H x))) (μ₀.restrict C))
+    (hmid : ∀ x ∈ C, ∀ y ∈ C,
+      κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
+    {u v : E → ℝ≥0∞}
+    (huv : ∀ x ∈ C, ∀ y ∈ C,
+      u x * v y ≤ ENNReal.ofReal (Real.exp (κ / 2 * ‖x - y‖ ^ 2))) :
+    (∫⁻ x in C, u x * ENNReal.ofReal (Real.exp (-H x)) ∂μ₀) *
+        (∫⁻ y in C, v y * ENNReal.ofReal (Real.exp (-H y)) ∂μ₀) ≤
+      (∫⁻ x in C, ENNReal.ofReal (Real.exp (-H x)) ∂μ₀) ^ 2 := by
+  let W : E → ℝ≥0∞ := fun x => ENNReal.ofReal (Real.exp (-H x))
+  have hhalf : (1 - 1 / 2 : ℝ) = 1 / 2 := by norm_num
+  have key := lintegral_prekopa_leindler_addHaar μ₀ (s := 1 / 2) (by norm_num) (by norm_num)
+    (U := C.indicator fun x => u x * W x) (V := C.indicator fun x => v x * W x)
+    (W := C.indicator W) ((aemeasurable_indicator_iff hCm).2 hW) fun x y => by
+      rw [hhalf]
+      by_cases hx : x ∈ C
+      swap
+      · simp [hx]
+      by_cases hy : y ∈ C
+      swap
+      · simp [hy]
+      have hm : (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y ∈ C :=
+        hC hx hy (by norm_num) (by norm_num) (by norm_num)
+      rw [indicator_of_mem hx, indicator_of_mem hy, indicator_of_mem hm]
+      rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2),
+        mul_mul_mul_comm,
+        ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2)]
+      have h1 : (u x * v y) ^ (1 / 2 : ℝ) ≤
+          ENNReal.ofReal (Real.exp (κ / 4 * ‖x - y‖ ^ 2)) := by
+        refine (ENNReal.rpow_le_rpow (huv x hx y hy) (by norm_num)).trans_eq ?_
+        rw [ENNReal.ofReal_rpow_of_pos (Real.exp_pos _), ← Real.exp_mul]
+        congr 2
+        ring
+      have h2 : (W x * W y) ^ (1 / 2 : ℝ) =
+          ENNReal.ofReal (Real.exp (-(H x + H y) / 2)) := by
+        simp only [W]
+        rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add,
+          ENNReal.ofReal_rpow_of_pos (Real.exp_pos _), ← Real.exp_mul]
+        congr 2
+        ring
+      rw [h2]
+      refine (mul_le_mul_left h1 _).trans ?_
+      rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+      refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
+      have h := hmid x hx y hy
+      rw [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2), smul_add] at h
+      linarith
+  rw [hhalf, lintegral_indicator hCm, lintegral_indicator hCm, lintegral_indicator hCm] at key
+  have h2 := ENNReal.rpow_le_rpow key (by norm_num : (0 : ℝ) ≤ 2)
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
+    show (1 / 2 : ℝ) * 2 = 1 by norm_num, ENNReal.rpow_one, ENNReal.rpow_one,
+    ENNReal.rpow_two] at h2
+  exact h2
+
 /-- **Maurey's inequality, unnormalized form.** For `B ⊆ C`,
 `(∫_C exp (κ d(x, B)² / 2 - H)) (∫_B exp (-H)) ≤ (∫_C exp (-H))²`. -/
 theorem lintegral_exp_infDist_sq_mul_le (hC : Convex ℝ C) (hCm : MeasurableSet C)
-    (hH : Measurable H) (hκ : 0 ≤ κ)
+    (hW : AEMeasurable (fun x => ENNReal.ofReal (Real.exp (-H x))) (μ₀.restrict C))
+    (hκ : 0 ≤ κ)
     (hconv : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     {B : Set E} (hBm : MeasurableSet B) (hBC : B ⊆ C) :
     (∫⁻ x in C, ENNReal.ofReal (Real.exp (κ / 2 * infDist x B ^ 2 - H x)) ∂μ₀) *
         (∫⁻ x in B, ENNReal.ofReal (Real.exp (-H x)) ∂μ₀) ≤
       (∫⁻ x in C, ENNReal.ofReal (Real.exp (-H x)) ∂μ₀) ^ 2 := by
-  set W : E → ℝ≥0∞ := fun x => ENNReal.ofReal (Real.exp (-H x)) with hW
-  set V : E → ℝ≥0∞ := fun x => ENNReal.ofReal (Real.exp (κ / 2 * infDist x B ^ 2 - H x)) with hV
-  have hWm : Measurable W := (Real.measurable_exp.comp hH.neg).ennreal_ofReal
-  have hhalf : (1 - 1 / 2 : ℝ) = 1 / 2 := by norm_num
-  have key := lintegral_prekopa_leindler_addHaar μ₀ (s := 1 / 2) (by norm_num) (by norm_num)
-    (U := B.indicator W) (V := C.indicator V) (W := C.indicator W)
-    (hWm.indicator hCm).aemeasurable fun x y => by
-      rw [hhalf]
+  have h := lintegral_mul_lintegral_le_sq_of_midpoint_gap hC hCm hW hconv
+    (u := B.indicator 1)
+    (v := fun y => ENNReal.ofReal (Real.exp (κ / 2 * infDist y B ^ 2))) fun x _ y _ => by
       by_cases hx : x ∈ B
       swap
       · simp [hx]
-      by_cases hy : y ∈ C
-      swap
-      · simp [hy]
-      have hmid : (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y ∈ C :=
-        hC (hBC hx) hy (by norm_num) (by norm_num) (by norm_num)
-      rw [indicator_of_mem hx, indicator_of_mem hy, indicator_of_mem hmid, hW, hV]
-      simp only
-      rw [ENNReal.ofReal_rpow_of_pos (Real.exp_pos _),
-        ENNReal.ofReal_rpow_of_pos (Real.exp_pos _),
-        ← ENNReal.ofReal_mul (Real.rpow_nonneg (Real.exp_pos _).le _), ← Real.exp_mul,
-        ← Real.exp_mul, ← Real.exp_add]
-      refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
-      have h1 := hconv x (hBC hx) y hy
-      rw [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2), smul_add] at h1
+      rw [indicator_of_mem hx, Pi.one_apply, one_mul]
+      refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left ?_
+        (by positivity)))
       have h2 : infDist y B ≤ ‖x - y‖ := by
         rw [← dist_eq_norm, dist_comm]
         exact infDist_le_dist_of_mem hx
-      have h3 : infDist y B ^ 2 ≤ ‖x - y‖ ^ 2 := pow_le_pow_left₀ infDist_nonneg h2 2
-      nlinarith [mul_le_mul_of_nonneg_left h3 hκ]
-  rw [hhalf, lintegral_indicator hBm, lintegral_indicator hCm, lintegral_indicator hCm] at key
-  have h2 := ENNReal.rpow_le_rpow key (by norm_num : (0 : ℝ) ≤ 2)
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-    show (1 / 2 : ℝ) * 2 = 1 by norm_num, ENNReal.rpow_one, ENNReal.rpow_one,
-    ENNReal.rpow_two] at h2
+      exact pow_le_pow_left₀ infDist_nonneg h2 2
+  have hB : ∫⁻ x in C, B.indicator 1 x * ENNReal.ofReal (Real.exp (-H x)) ∂μ₀ =
+      ∫⁻ x in B, ENNReal.ofReal (Real.exp (-H x)) ∂μ₀ := by
+    have e : (fun x => B.indicator 1 x * ENNReal.ofReal (Real.exp (-H x))) =
+        B.indicator fun x => ENNReal.ofReal (Real.exp (-H x)) := by
+      funext x
+      by_cases hx : x ∈ B <;> simp [hx]
+    rw [e, lintegral_indicator hBm, Measure.restrict_restrict hBm, inter_eq_left.2 hBC]
+  have hV : ∫⁻ x in C, ENNReal.ofReal (Real.exp (κ / 2 * infDist x B ^ 2)) *
+      ENNReal.ofReal (Real.exp (-H x)) ∂μ₀ =
+      ∫⁻ x in C, ENNReal.ofReal (Real.exp (κ / 2 * infDist x B ^ 2 - H x)) ∂μ₀ := by
+    refine lintegral_congr fun x => ?_
+    rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, sub_eq_add_neg]
+  rw [hB, hV] at h
   rwa [mul_comm]
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
@@ -125,7 +179,7 @@ theorem aestronglyMeasurable_tilted_restrict_of_norm_sub_le {V : Type*} [NormedA
 
 section Probability
 
-variable (hC : Convex ℝ C) (hCm : MeasurableSet C) (hC0 : μ₀ C ≠ 0) (hH : Measurable H)
+variable (hC : Convex ℝ C) (hCm : MeasurableSet C) (hC0 : μ₀ C ≠ 0)
   (hint : IntegrableOn (fun x => Real.exp (-H x)) C μ₀)
   (hconv : ∀ x ∈ C, ∀ y ∈ C,
     κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
@@ -149,7 +203,7 @@ theorem ne_zero_and_integrableOn_of_tilted_restrict_ne_zero
   refine ⟨fun h0 => h ?_, by_contra fun hi => h (tilted_of_not_integrable hi)⟩
   rw [Measure.restrict_eq_zero.2 h0, tilted_zero_measure]
 
-include hC hCm hH hconv
+include hC hCm hconv
 
 /-- **Maurey's distance-to-set inequality** (Talagrand, Theorem 3.1.4, Eq. (3.14)):
 `∫ exp (κ d(x, B)² / 2) dμ ≤ 1 / μ B` for the probability measure `μ` with density proportional to
@@ -170,8 +224,8 @@ theorem integral_exp_infDist_sq_le_inv (hκ : 0 ≤ κ) {B : Set E} (hBm : Measu
   set Z : ℝ := ∫ x, Real.exp (-H x) ∂μ₀.restrict C with hZ
   have hZ0 : 0 < Z := integral_exp_pos hint
   set z : ℝ≥0∞ := ENNReal.ofReal Z⁻¹ with hz
-  have hWm : Measurable fun x => ENNReal.ofReal (Real.exp (-H x)) :=
-    (Real.measurable_exp.comp hH.neg).ennreal_ofReal
+  have hW : AEMeasurable (fun x => ENNReal.ofReal (Real.exp (-H x))) (μ₀.restrict C) :=
+    hint.aemeasurable.ennreal_ofReal
   have hF : Measurable fun x => Real.exp (κ / 2 * infDist x B ^ 2) :=
     Real.measurable_exp.comp (((continuous_infDist_pt B).measurable.pow_const 2).const_mul _)
   have hdens : ∀ x, ENNReal.ofReal (Real.exp (-H x) / Z) =
@@ -194,7 +248,7 @@ theorem integral_exp_infDist_sq_le_inv (hκ : 0 ≤ κ) {B : Set E} (hBm : Measu
       ENNReal.ofReal_one]
   have hprod : (∫⁻ x, ENNReal.ofReal (Real.exp (κ / 2 * infDist x B ^ 2)) ∂G) * G B ≤ 1 := by
     rw [hI, hGB, mul_mul_mul_comm]
-    refine (mul_le_mul_right (lintegral_exp_infDist_sq_mul_le (μ₀ := μ₀) hC hCm hH hκ hconv hBm
+    refine (mul_le_mul_right (lintegral_exp_infDist_sq_mul_le (μ₀ := μ₀) hC hCm hW hκ hconv hBm
       hBC) _).trans_eq ?_
     rw [hZl, ← sq, ← mul_pow, hzZ, one_pow]
   have hGB0 : G B ≠ 0 := fun h => by simp [measureReal_def, h] at hB
@@ -255,7 +309,7 @@ theorem integral_exp_sq_sub_median_le_four (hκ : 0 ≤ κ) {f : E → ℝ} {A :
   have hdist : ∀ B : Set E, MeasurableSet B → B ⊆ C → 1 / 2 ≤ G.real B →
       Integrable (fun x => Real.exp (κ / 2 * infDist x B ^ 2)) G ∧
         ∫ x, Real.exp (κ / 2 * infDist x B ^ 2) ∂G ≤ 2 := fun B hBm hBC hB => by
-    have h := integral_exp_infDist_sq_le_inv hC hCm hH hconv hκ hBm hBC
+    have h := integral_exp_infDist_sq_le_inv hC hCm hconv hκ hBm hBC
       (lt_of_lt_of_le (by norm_num) hB)
     refine ⟨h.1, h.2.trans ?_⟩
     rw [← hG]
@@ -332,7 +386,7 @@ theorem integral_exp_sq_sub_integral_le_four (hκ : 0 < κ) {f : E → ℝ}
     measureReal_congr (hae.mono fun x hx => by
       change (C.piecewise f (fun _ => 0) x ∈ t) = (f x ∈ t)
       rw [hx])
-  have hmed := integral_exp_sq_sub_median_le_four hC hCm hH hconv hκ.le hA hlip
+  have hmed := integral_exp_sq_sub_median_le_four hC hCm hconv hκ.le hA hlip
     (hlo.trans_eq (hlevel (Iic m))) (hhi.trans_eq (hlevel (Ici m)))
   have h := ProbabilityTheory.integral_exp_mul_sq_sub_integral_le
     (aestronglyMeasurable_tilted_restrict_of_norm_sub_le hCm hlip')
@@ -373,7 +427,7 @@ theorem integral_sub_integral_pow_le_of_lipschitz (hκ : 0 < κ) {f : E → ℝ}
   have hfae : AEStronglyMeasurable f G :=
     aestronglyMeasurable_tilted_restrict_of_norm_sub_le hCm (A := A) fun x hx y hy => by
       simpa only [Real.norm_eq_abs] using hlip x hx y hy
-  have h := integral_exp_sq_sub_integral_le_four hC hCm hC0 hH hint hconv hκ hA hlip
+  have h := integral_exp_sq_sub_integral_le_four hC hCm hC0 hint hconv hκ hA hlip
   rw [← hG] at h
   set c : ℝ := κ / (8 * A ^ 2) with hc
   have hc0 : 0 < c := by positivity
@@ -409,7 +463,7 @@ theorem memLp_two_of_lipschitz (hκ : 0 < κ) {f : E → ℝ} {A : ℝ}
   have hfae : AEStronglyMeasurable f ((μ₀.restrict C).tilted fun x => -H x) :=
     aestronglyMeasurable_tilted_restrict_of_norm_sub_le hCm (A := A) fun x hx y hy => by
       simpa only [Real.norm_eq_abs] using hlip x hx y hy
-  have h := (integral_sub_integral_pow_le_of_lipschitz hC hCm hC0 hH hint hconv hκ hA hlip 1).1
+  have h := (integral_sub_integral_pow_le_of_lipschitz hC hCm hC0 hint hconv hκ hA hlip 1).1
   have h2 : MemLp (fun x => f x - ∫ y, f y ∂((μ₀.restrict C).tilted fun x => -H x)) 2
       ((μ₀.restrict C).tilted fun x => -H x) :=
     (memLp_two_iff_integrable_sq (hfae.sub aestronglyMeasurable_const)).2 (by simpa using h)
@@ -428,7 +482,7 @@ theorem memLp_two_of_norm_sub_le {V : Type*} [NormedAddCommGroup V] (hκ : 0 < �
   have := isProbabilityMeasure_tilted_restrict hC0 hint
   obtain ⟨x₀, hx₀⟩ : C.Nonempty := nonempty_of_measure_ne_zero hC0
   have hdist : MemLp (fun x => ‖x - x₀‖) 2 ((μ₀.restrict C).tilted fun x => -H x) :=
-    memLp_two_of_lipschitz hC hCm hC0 hH hint hconv hκ zero_le_one fun x _ y _ => by
+    memLp_two_of_lipschitz hC hCm hC0 hint hconv hκ zero_le_one fun x _ y _ => by
       rw [one_mul]
       refine (abs_norm_sub_norm_le _ _).trans_eq ?_
       rw [sub_sub_sub_cancel_right]
@@ -454,7 +508,7 @@ theorem norm_integral_smul_sub_integral_le_of_lipschitz {V : Type*} [NormedAddCo
     positivity
   have := isProbabilityMeasure_tilted_restrict hC0 hint
   have hF : MemLp F 2 ((μ₀.restrict C).tilted fun x => -H x) :=
-    memLp_two_of_norm_sub_le hC hCm hC0 hH hint hconv hκ hlip
+    memLp_two_of_norm_sub_le hC hCm hC0 hint hconv hκ hlip
   set G := (μ₀.restrict C).tilted fun x => -H x with hG
   refine (ProbabilityTheory.norm_integral_smul_sub_le_of_integral_dual_sq_le hf
     (hF.sub (memLp_const _)) (C := 32 * A ^ 2 / κ) fun φ => ?_).trans_eq ?_
@@ -465,7 +519,7 @@ theorem norm_integral_smul_sub_integral_le_of_lipschitz {V : Type*} [NormedAddCo
         refine (φ.le_opNorm _).trans ?_
         refine (mul_le_mul_of_nonneg_left (hlip x hx y hy) (norm_nonneg φ)).trans_eq ?_
         ring
-    have key := (integral_sub_integral_pow_le_of_lipschitz hC hCm hC0 hH hint hconv hκ
+    have key := (integral_sub_integral_pow_le_of_lipschitz hC hCm hC0 hint hconv hκ
       (f := fun x => φ (F x)) (mul_nonneg hA (norm_nonneg φ)) hlipφ 1).2
     rw [← hG, φ.integral_comp_comm (hF.integrable one_le_two)] at key
     simp_rw [← map_sub] at key
@@ -481,7 +535,7 @@ supplies convexity of `C` and the midpoint gap of `-g`. -/
 theorem ConcaveOn.integral_sub_integral_pow_le_of_lipschitz {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {C : Set E} (hCm : MeasurableSet C) (hC0 : μ₀ C ≠ 0)
-    {g : E → ℝ} (hg : Measurable g) (hint : IntegrableOn (fun x => Real.exp (g x)) C μ₀)
+    {g : E → ℝ} (hint : IntegrableOn (fun x => Real.exp (g x)) C μ₀)
     {κ : ℝ} (hκ : 0 < κ) (hconc : ConcaveOn ℝ C fun z => g z + κ * ‖z‖ ^ 2)
     {f : E → ℝ} {A : ℝ} (hA : 0 ≤ A) (hlip : ∀ x ∈ C, ∀ y ∈ C, |f x - f y| ≤ A * ‖x - y‖)
     (k : ℕ) :
@@ -492,6 +546,6 @@ theorem ConcaveOn.integral_sub_integral_pow_le_of_lipschitz {E : Type*} [NormedA
         4 * (8 * k * A ^ 2 / κ) ^ k := by
   have hint' : IntegrableOn (fun x => Real.exp (-(-g x))) C μ₀ := by simpa using hint
   simpa using MeasureTheory.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) hconc.1 hCm
-    hC0 hg.neg hint' (fun _ hx _ hy => hconc.midpoint_gap_le_neg hx hy) hκ hA hlip k
+    hC0 hint' (fun _ hx _ hy => hconc.midpoint_gap_le_neg hx hy) hκ hA hlip k
 
 end MeasureTheory

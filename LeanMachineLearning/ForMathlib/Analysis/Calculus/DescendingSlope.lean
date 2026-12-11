@@ -138,6 +138,15 @@ theorem LipschitzWith.tendsto_iSup_max_sub_div_norm (hg : LipschitzWith A g) (x 
   rw [← heq]
   exact tendsto_atTop_ciInf anti hbdd
 
+/-- The descending slope of an `A`-Lipschitz function is at most `A` at every point. -/
+theorem LipschitzWith.limsup_max_sub_div_norm_le (hg : LipschitzWith A g) (x : E) :
+    slope(g, x) ≤ A := by
+  have hc : IsCoboundedUnder (· ≤ ·) (𝓝 x) (fun y => max (g x - g y) 0 / ‖y - x‖) :=
+    IsCoboundedUnder.of_frequently_ge
+      (Eventually.of_forall fun y => div_nonneg (le_max_right _ _) (norm_nonneg _)).frequently
+  refine limsup_le_of_le hc (Eventually.of_forall fun y => ?_)
+  simpa only [add_sub_cancel] using hg.max_sub_div_norm_le x (y - x)
+
 /-- The nonnegative descending slope of a Lipschitz function is measurable. -/
 theorem LipschitzWith.measurable_limsup_max_sub_div_norm
     [MeasurableSpace E] [OpensMeasurableSpace E] (hg : LipschitzWith A g) :

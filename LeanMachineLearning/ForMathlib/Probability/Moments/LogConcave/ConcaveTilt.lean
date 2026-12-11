@@ -1,0 +1,209 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
+public import Mathlib.Analysis.Convex.Continuous
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
+
+/-!
+# Strongly log-concave tilts of Haar measure: variance and moments of Lipschitz functions
+
+Let `E` be a finite-dimensional real inner product space with an additive Haar measure `μ₀`
+(for instance `volume`) and let `g : E → ℝ` be such that `z ↦ g z + κ ‖z‖²` is concave with
+`κ > 0`: the measure `μ₀.tilted g`, with density proportional to `exp (g)`, is `2 κ`-strongly
+log-concave (a centered Gaussian of variance `w` is the case `g = -‖z‖² / (2 w)`,
+`κ = 1 / (2 w)`, and tilting it by `exp U` with `U` concave keeps the hypothesis). For an
+`A`-Lipschitz function `f` of the norm of `E`:
+
+* `ConcaveOn.memLp_and_variance_tilted_le`: Brascamp--Lieb/Poincaré, `Var f ≤ A² / (2 κ)`;
+* `ConcaveOn.integral_sub_integral_pow_tilted_le`: Maurey, Talagrand (3.17),
+  `∫ (f - ∫ f) ^ (2 k) ≤ 4 (8 k A² / κ) ^ k`;
+* `ConcaveOn.integral_exp_sq_sub_integral_tilted_le_four`: Talagrand (3.16),
+  `∫ exp (κ (f - ∫ f)² / (8 A²)) ≤ 4`;
+* `ConcaveOn.memLp_and_variance_tilted_stdGaussian_le` and its moment and exponential versions:
+  the same for `(stdGaussian E).tilted U` with `U` concave (`κ = 1 / 2`), through
+  `tilted_stdGaussian_eq_tilted_volume`.
+
+No measurability or integrability hypothesis is needed: concavity makes `g` continuous, and if
+`exp g` is not integrable then `μ₀.tilted g = 0` and the conclusions are trivial.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory
+open scoped NNReal DescendingSlope
+
+namespace MeasureTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {g : E → ℝ} {κ : ℝ}
+
+omit [μ₀.IsAddHaarMeasure] in
+/-- If `g + κ ‖·‖²` is concave on the whole space then `g` is measurable, and either `exp g` is
+integrable or the tilted measure is zero. -/
+private theorem tilted_eq_zero_or_measurable_and_integrable
+    (hconc : ConcaveOn ℝ Set.univ fun z => g z + κ * ‖z‖ ^ 2) :
+    μ₀.tilted g = 0 ∨ (Measurable g ∧ Integrable (fun x => Real.exp (g x)) μ₀) := by
+  have hc : Continuous fun z => g z + κ * ‖z‖ ^ 2 :=
+    continuousOn_univ.1 (hconc.locallyLipschitzOn isOpen_univ).continuousOn
+  have hg : Continuous g := by
+    have e : g = fun z => (g z + κ * ‖z‖ ^ 2) - κ * ‖z‖ ^ 2 := by
+      funext z
+      ring
+    rw [e]
+    exact hc.sub (by fun_prop)
+  by_cases h : Integrable (fun x => Real.exp (g x)) μ₀
+  · exact Or.inr ⟨hg.measurable, h⟩
+  · exact Or.inl (tilted_of_not_integrable h)
+
+variable {U : E → ℝ}
+
+/-- **A standard Gaussian tilted by `exp U` is a quadratic tilt of Lebesgue measure:**
+`(stdGaussian E).tilted U = volume.tilted (U - ‖·‖² / 2)`. If `exp U` is not integrable for
+the Gaussian, both sides are zero. -/
+theorem tilted_stdGaussian_eq_tilted_volume (U : E → ℝ) :
+    (stdGaussian E).tilted U = (volume : Measure E).tilted fun x => U x - ‖x‖ ^ 2 / 2 := by
+  rw [stdGaussian_eq_tilted_volume, tilted_tilted integrable_exp_neg_half_sq_norm]
+  congr 1
+  funext x
+  simp only [Pi.add_apply]
+  ring
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+private theorem concaveOn_sub_half_sq_norm_add (hU : ConcaveOn ℝ Set.univ U) :
+    ConcaveOn ℝ Set.univ fun z : E => (U z - ‖z‖ ^ 2 / 2) + 1 / 2 * ‖z‖ ^ 2 := by
+  have : (fun z : E => (U z - ‖z‖ ^ 2 / 2) + 1 / 2 * ‖z‖ ^ 2) = U :=
+    funext fun z => by ring
+  rwa [this]
+
+/-- **Gaussian Poincaré inequality for a concave tilt of the standard Gaussian.** If `U` is
+concave on a finite-dimensional real inner product space and `f` is `A`-Lipschitz, then `f` is
+square integrable for `(stdGaussian E).tilted U` and its variance is at most `A²`, the variance
+bound for the untilted Gaussian. This is `ConcaveOn.memLp_and_variance_tilted_le` with
+`κ = 1 / 2`. -/
+theorem ConcaveOn.memLp_and_variance_tilted_stdGaussian_le (hU : ConcaveOn ℝ Set.univ U)
+    {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith A f) :
+    MemLp f 2 ((stdGaussian E).tilted U) ∧ Var[f; (stdGaussian E).tilted U] ≤ (A : ℝ) ^ 2 := by
+  rw [tilted_stdGaussian_eq_tilted_volume]
+  have h := ConcaveOn.memLp_and_variance_tilted_le (μ₀ := (volume : Measure E))
+    (g := fun x => U x - ‖x‖ ^ 2 / 2) (κ := 1 / 2) (by norm_num)
+    (concaveOn_sub_half_sq_norm_add hU) hf
+  refine ⟨h.1, h.2.trans_eq ?_⟩
+  field_simp
+
+/-- **Maurey's moment inequality for a concave tilt of the standard Gaussian** (Talagrand
+(3.17) with `κ = 1 / 2`): `∫ (f - ∫ f) ^ (2 k) ≤ 4 (16 k A²) ^ k` for `A`-Lipschitz `f`, with
+integrability part of the conclusion. -/
+theorem ConcaveOn.integral_sub_integral_pow_tilted_stdGaussian_le (hU : ConcaveOn ℝ Set.univ U)
+    {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith A f) (k : ℕ) :
+    Integrable (fun x => (f x - ∫ y, f y ∂(stdGaussian E).tilted U) ^ (2 * k))
+        ((stdGaussian E).tilted U) ∧
+      ∫ x, (f x - ∫ y, f y ∂(stdGaussian E).tilted U) ^ (2 * k) ∂(stdGaussian E).tilted U ≤
+        4 * (16 * k * (A : ℝ) ^ 2) ^ k := by
+  rw [tilted_stdGaussian_eq_tilted_volume]
+  have h := ConcaveOn.integral_sub_integral_pow_tilted_le (μ₀ := (volume : Measure E))
+    (g := fun x => U x - ‖x‖ ^ 2 / 2) (κ := 1 / 2) (by norm_num)
+    (concaveOn_sub_half_sq_norm_add hU) hf k
+  refine ⟨h.1, h.2.trans_eq ?_⟩
+  congr 2
+  field_simp
+  ring
+
+/-- **Gaussian concentration for a concave tilt of the standard Gaussian** (Talagrand (3.16)
+with `κ = 1 / 2`): `∫ exp ((f - ∫ f)² / (16 A²)) ≤ 4` for `A`-Lipschitz `f`, `A > 0`. -/
+theorem ConcaveOn.integral_exp_sq_sub_integral_tilted_stdGaussian_le_four
+    (hU : ConcaveOn ℝ Set.univ U) {A : ℝ≥0} (hA : 0 < A) {f : E → ℝ} (hf : LipschitzWith A f) :
+    Integrable (fun x => Real.exp ((f x - ∫ y, f y ∂(stdGaussian E).tilted U) ^ 2 /
+        (16 * (A : ℝ) ^ 2))) ((stdGaussian E).tilted U) ∧
+      ∫ x, Real.exp ((f x - ∫ y, f y ∂(stdGaussian E).tilted U) ^ 2 / (16 * (A : ℝ) ^ 2))
+        ∂(stdGaussian E).tilted U ≤ 4 := by
+  rw [tilted_stdGaussian_eq_tilted_volume]
+  have h := ConcaveOn.integral_exp_sq_sub_integral_tilted_le_four (μ₀ := (volume : Measure E))
+    (g := fun x => U x - ‖x‖ ^ 2 / 2) (κ := 1 / 2) (by norm_num)
+    (concaveOn_sub_half_sq_norm_add hU) hA hf
+  have e : (1 / 2 : ℝ) / (8 * (A : ℝ) ^ 2) = 1 / (16 * (A : ℝ) ^ 2) := by
+    have : (A : ℝ) ≠ 0 := by positivity
+    field_simp
+    ring
+  rw [e] at h
+  simpa only [one_div, inv_mul_eq_div] using h
+
+end MeasureTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {g : E → ℝ} {κ : ℝ}
+
+/-- **Brascamp--Lieb (Poincaré) inequality for a strongly log-concave tilt of Haar measure.**
+If `g + κ ‖·‖²` is concave on a finite-dimensional inner product space, `κ > 0`, and `f` is
+`A`-Lipschitz, then `f` is square integrable for `μ₀.tilted g` and
+`Var f ≤ A² / (2 κ)`. (Gaussian of variance `w`: `κ = 1 / (2 w)`, bound `w A²`.) -/
+theorem ConcaveOn.memLp_and_variance_tilted_le (hκ : 0 < κ)
+    (hconc : ConcaveOn ℝ Set.univ fun z => g z + κ * ‖z‖ ^ 2) {A : ℝ≥0} {f : E → ℝ}
+    (hf : LipschitzWith A f) :
+    MemLp f 2 (μ₀.tilted g) ∧ Var[f; μ₀.tilted g] ≤ (A : ℝ) ^ 2 / (2 * κ) := by
+  rcases tilted_eq_zero_or_measurable_and_integrable (μ₀ := μ₀) hconc with h0 | ⟨-, hint⟩
+  · rw [h0]
+    exact ⟨by simp [MemLp], by simp only [variance_zero_measure]; positivity⟩
+  have hint' : IntegrableOn (fun x => Real.exp (-(-g x))) Set.univ μ₀ := by simpa using hint
+  have hC0 : μ₀ Set.univ ≠ 0 := (IsOpen.measure_pos μ₀ isOpen_univ Set.univ_nonempty).ne'
+  have hG : (μ₀.restrict Set.univ).tilted (fun x => -(-g x)) = μ₀.tilted g := by simp
+  have hprob := isProbabilityMeasure_tilted_restrict (μ₀ := μ₀) (C := Set.univ) (H := fun x => -g x)
+    hC0 hint'
+  obtain ⟨hL, hs, hv⟩ := memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_gap
+    (H := fun x => -g x) convex_univ MeasurableSet.univ hint' hC0
+    (fun x _ y _ => hconc.midpoint_gap_le_neg (Set.mem_univ _) (Set.mem_univ _)) hκ
+    (hf.lipschitzOnWith (s := Set.univ))
+  rw [hG] at hL hs hv hprob
+  refine ⟨hL, hv.trans ?_⟩
+  have hle : ∫ x, slope(f, x) ^ 2 ∂μ₀.tilted g ≤ (A : ℝ) ^ 2 := by
+    have := integral_mono hs (integrable_const ((A : ℝ) ^ 2)) fun x =>
+      pow_le_pow_left₀ (hf.locallyLipschitz.limsup_max_sub_div_norm_nonneg x)
+        (hf.limsup_max_sub_div_norm_le x) 2
+    simpa using this
+  rw [div_eq_inv_mul]
+  exact mul_le_mul_of_nonneg_left hle (by positivity)
+
+/-- **Maurey's moment inequality for a strongly log-concave tilt of Haar measure** (Talagrand,
+Eq. (3.17)). If `g + κ ‖·‖²` is concave, `κ > 0` and `f` is `A`-Lipschitz, then
+`∫ (f - ∫ f) ^ (2 k) ≤ 4 (8 k A² / κ) ^ k` for `μ₀.tilted g`, with integrability part of the
+conclusion. -/
+theorem ConcaveOn.integral_sub_integral_pow_tilted_le (hκ : 0 < κ)
+    (hconc : ConcaveOn ℝ Set.univ fun z => g z + κ * ‖z‖ ^ 2) {A : ℝ≥0} {f : E → ℝ}
+    (hf : LipschitzWith A f) (k : ℕ) :
+    Integrable (fun x => (f x - ∫ y, f y ∂μ₀.tilted g) ^ (2 * k)) (μ₀.tilted g) ∧
+      ∫ x, (f x - ∫ y, f y ∂μ₀.tilted g) ^ (2 * k) ∂μ₀.tilted g ≤
+        4 * (8 * k * (A : ℝ) ^ 2 / κ) ^ k := by
+  rcases tilted_eq_zero_or_measurable_and_integrable (μ₀ := μ₀) hconc with h0 | ⟨-, hint⟩
+  · rw [h0]
+    exact ⟨integrable_zero_measure, by simp only [integral_zero_measure]; positivity⟩
+  have hC0 : μ₀ Set.univ ≠ 0 := (IsOpen.measure_pos μ₀ isOpen_univ Set.univ_nonempty).ne'
+  have := ConcaveOn.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) MeasurableSet.univ hC0
+    (by rwa [integrableOn_univ]) hκ hconc A.2 (fun x _ y _ => by
+      simpa [Real.dist_eq, dist_eq_norm] using hf.dist_le_mul x y) k
+  rwa [Measure.restrict_univ] at this
+
+/-- **Gaussian concentration for a strongly log-concave tilt of Haar measure** (Talagrand,
+Eq. (3.16)). If `g + κ ‖·‖²` is concave, `κ > 0` and `f` is `A`-Lipschitz with `A > 0`, then
+`∫ exp (κ (f - ∫ f)² / (8 A²)) ≤ 4` for `μ₀.tilted g`. -/
+theorem ConcaveOn.integral_exp_sq_sub_integral_tilted_le_four (hκ : 0 < κ)
+    (hconc : ConcaveOn ℝ Set.univ fun z => g z + κ * ‖z‖ ^ 2) {A : ℝ≥0} (hA : 0 < A)
+    {f : E → ℝ} (hf : LipschitzWith A f) :
+    Integrable (fun x => Real.exp (κ / (8 * (A : ℝ) ^ 2) * (f x - ∫ y, f y ∂μ₀.tilted g) ^ 2))
+        (μ₀.tilted g) ∧
+      ∫ x, Real.exp (κ / (8 * (A : ℝ) ^ 2) * (f x - ∫ y, f y ∂μ₀.tilted g) ^ 2)
+        ∂μ₀.tilted g ≤ 4 := by
+  rcases tilted_eq_zero_or_measurable_and_integrable (μ₀ := μ₀) hconc with h0 | ⟨-, hint⟩
+  · rw [h0]
+    exact ⟨integrable_zero_measure, by simp only [integral_zero_measure]; norm_num⟩
+  have hC0 : μ₀ Set.univ ≠ 0 := (IsOpen.measure_pos μ₀ isOpen_univ Set.univ_nonempty).ne'
+  have hint' : IntegrableOn (fun x => Real.exp (-(-g x))) Set.univ μ₀ := by simpa using hint
+  have := integral_exp_sq_sub_integral_le_four (μ₀ := μ₀) (C := Set.univ) (H := fun x => -g x)
+    (κ := κ) hconc.1 MeasurableSet.univ hC0 hint'
+    (fun x _ y _ => hconc.midpoint_gap_le_neg (Set.mem_univ _) (Set.mem_univ _)) hκ
+    (A := (A : ℝ)) (by exact_mod_cast hA) (fun x _ y _ => by
+      simpa [Real.dist_eq, dist_eq_norm] using hf.dist_le_mul x y)
+  simpa [Measure.restrict_univ] using this

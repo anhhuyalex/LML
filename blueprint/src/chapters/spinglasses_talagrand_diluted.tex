@@ -1382,20 +1382,21 @@ gives $|a/b-c/d|\le|(a-c)/b|+|(b-d)/b|$ for every disorder.
 $g_S$ and $g_{S\cup\{i\}}$; hence $h=f'\circ g_S-f'\circ g_{S\cup\{i\}}$ and
 $h'=f\circ g_S-f\circ g_{S\cup\{i\}}$ change sign under $T_i$. Both depend on the sites of $K$ and
 satisfy $|h|,|h'|\le Q\,f\circ g_S$ because $g_S(\sigma)$ and $g_{S\cup\{i\}}(\sigma)$ differ only at $i$.
-The Lean statement is proved for $f'$ valued in a real normed space $E$, with $\|\cdot\|$ in place of $|\cdot|$
-(\texttt{DilutedBanachPropertyC.integral\_norm\_replica\_ratio\_sub\_le}); Step~1 uses the vector form
-$\|c^{-1}v-a^{-1}u\|\le\|a^{-1}(u-v)\|+|(a-c)/a|$ for $\|v\|\le c$ (\texttt{norm\_inv\_smul\_sub\_inv\_smul\_le}), and
-Property $C$ is used for $E$ (the function $h$) and for $\mathbb R$ (the function $h'$) with the same constants;
-the displayed real statement is the case $E=\mathbb R$. This is the first step of the proof of Lemma~6.6.6
-(Remark~\ref{rem:sg-tal:continuous-errata}): the chain (6.44) and the exponential-sum form of Proposition~6.2.7
-are still to be generalized in the same way.
 \emph{Step 3 (Property $C$).} Property $C$ with the pair $(f\circ g_S,h)$ and with $(f\circ g_S,h')$
 bounds the expectations of $|(a-c)/b|$ and of $|(b-d)/b|$ by $(|K|B+B^*)Q/N$ each. Integrability
 of these functions of the disorder is the one of Lemma~\ref{lem:sg-tal:diluted-crude-bound}.
 \end{proof}
 
+The Lean statement is proved for $f'$ valued in a real normed space $E$, with $\|\cdot\|$ in place of $|\cdot|$
+(\texttt{DilutedBanachPropertyC.integral\_norm\_replica\_ratio\_sub\_le}); Step~1 uses the vector form
+$\|c^{-1}v-a^{-1}u\|\le\|a^{-1}(u-v)\|+|(a-c)/a|$ for $\|v\|\le c$ (\texttt{norm\_inv\_smul\_sub\_inv\_smul\_le}), and
+Property $C$ is used for $E$ (the function $h$) and for $\mathbb R$ (the function $h'$) with the same constants;
+the displayed real statement is the case $E=\mathbb R$. This is the first step of the proof of
+Lemma~\ref{lem:sg-tal:continuous-lemma-6-6-6}.
+
 \begin{lemma}[The chain (6.44)]\label{lem:sg-tal:diluted-site-chain}
   \lean{SpinGlasses.DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le,
+    SpinGlasses.DilutedBanachPropertyC.integral_norm_gibbs_ratio_sub_diag_le,
     Finset.sum_filter_lt_sub_filter_le}
   \leanok
   \uses{lem:sg-tal:diluted-one-site-step, lem:sg-tal:diluted-replica-gibbs-ratio}
@@ -2165,8 +2166,8 @@ Theorem~\ref{thm:sg-tal:diluted-franz-leone-printed}.
     SpinGlasses.sum_prod_mul_exp_productTheta, SpinGlasses.sum_prod_mul_exp_productTheta_update,
     SpinGlasses.sum_prod_mul_exp_sum_productTheta_update,
     SpinGlasses.siteFreeEnergy_productSite_eq, SpinGlasses.integral_log_sum_prod_mul_exp_productTheta,
-    SpinGlasses.franzLeone_printed_free_energy_le,
-    SpinGlasses.franzLeone_printed_free_energy_le_of_averages}
+    SpinGlasses.franzLeone_free_energy_le_cavityPressure,
+    SpinGlasses.franzLeone_free_energy_le_cavityPressure_of_averages}
   \leanok
   \uses{thm:sg-tal:diluted-franz-leone-model, lem:sg-tal:diluted-fresh-combination}
 \talsource{Section~6.5, (6.105), Theorem~6.5.1 (6.121) and Exercise~6.5.2, lines 14298, 14506 and 14519 of docs/SpinGlasses\_Talagrand\_source\_text.md}
@@ -2206,9 +2207,9 @@ $V=\log|S|+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}$ (\t
 \emph{Step 3 (the middle term).} By Step~1, $\log\langle\exp\theta\rangle_{\mathbf X}=\log a+\log(1+b\prod_jm_{w_j})$ almost surely, so its expectation is
 $\mathrm E\log a+\mathrm E\log(1+b\prod_jm_{w_j})$ (\texttt{integral\_log\_sum\_prod\_mul\_exp\_productTheta}).
 
-\emph{Step 4.} Insert Steps~2 and~3 into Theorem~\ref{thm:sg-tal:diluted-franz-leone-model} (\texttt{franzLeone\_printed\_free\_energy\_le}). With the book's data
+\emph{Step 4.} Insert Steps~2 and~3 into Theorem~\ref{thm:sg-tal:diluted-franz-leone-model} (\texttt{franzLeone\_free\_energy\_le\_cavityPressure}). With the book's data
 $m_j=\langle f_j\rangle_{\mathbf X}$ the hypotheses on $m$ are derived (\texttt{ProductAssumptions.of\_averages},
-\texttt{franzLeone\_printed\_free\_energy\_le\_of\_averages}).
+\texttt{franzLeone\_free\_energy\_le\_cavityPressure\_of\_averages}).
 \end{proof}
 
 \begin{remark}[Comparison with the book, Theorem~6.5.1 as printed]\label{rem:sg-tal:diluted-franz-leone-printed}
@@ -3165,6 +3166,97 @@ arbitrary probability measure (normalization, nonnegativity and the diameter bou
 \texttt{LpProbabilityDensity.lean}); so the bounded-continuous-mark hypothesis of the book is not needed beyond measurability.
 \end{remark}
 
+\begin{lemma}[Talagrand Lemma~6.6.6]\label{lem:sg-tal:continuous-lemma-6-6-6}
+  \lean{SpinGlasses.DilutedBanachPropertyC.integral_integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum,
+    SpinGlasses.DilutedBanachPropertyC.integral_norm_gibbs_ratio_sub_diag_le,
+    SpinGlasses.inv_smul_integral_pi_tilted_dilutedEnergy_eq,
+    MeasureTheory.inv_smul_integral_pi_tilted_eq_inv_smul_integral_pi_pi,
+    SpinGlasses.abs_exp_sum_sub_exp_sum_le, SpinGlasses.sum_biUnion_sum_ite_eq,
+    SpinGlasses.sum_ite_mem_eq_of_mem,
+    MeasureTheory.integral_abs_sub_integral_le_norm_sub_integral_toL1}
+  \leanok
+  \uses{lem:sg-tal:diluted-one-site-step, lem:sg-tal:diluted-site-chain, prop:sg-tal:banach-property-c,
+    lem:sg-tal:l1-section-integral, prop:sg-tal:diluted-prop-6-2-7}
+\talsource{Section~6.6, Lemma~6.6.6, (6.156), source line 14936 (and the proof, lines 14950--15005)}
+Let $\iota$ be the $N$ sites of the cavity system (spins in $X$, law $\eta$), the removed spins live in $Y$ with
+law $\eta'$ (the book: $Y=\mathbb R^k$, $\eta'=\eta^{\otimes k}$), let $J_j\subseteq\iota$ ($j\in R$) be pairwise
+disjoint and $W_j(\rho,x)$ depend on $\rho$ only through $\rho|_{J_j}$ with $|W_j|\le S_j$. Put
+$\mathcal E(\rho,x)=\exp\sum_jW_j(\rho,x)$ and $f(\rho)=\mathrm{Av}\,\mathcal E(\rho,\cdot)=\int\mathcal E(\rho,x)\,\mathrm d\eta'(x)$.
+Assume Property~$C(N,\gamma_0,B,B^*)$ for real functions and for $L^1(\eta')$-valued functions
+(Proposition~\ref{prop:sg-tal:banach-property-c}), with $L^1(\eta')$ separable, and $\lambda\binom{N-1}{p-1}\le\gamma_0$. Then
+\[
+  \mathrm E_-\int\Big|\frac{\langle\mathcal E(\cdot,x)\rangle_-}{\langle\mathrm{Av}\,\mathcal E\rangle_-}-
+  \frac{\langle\mathcal E(\cdot,x)\rangle_\bullet}{\langle\mathrm{Av}\,\mathcal E\rangle_\bullet}\Big|\,\mathrm d\eta'(x)
+  \le\frac{2(kB+B^*)}{N}\sum_j|J_j|\,(e^{2S_j}-1),\qquad k=\sum_j|J_j|,
+\]
+where $\langle\cdot\rangle_\bullet$ is the average (6.42) over $N$ independent replicas of the Gibbs measure.
+\end{lemma}
+
+\begin{proof}
+This is Proposition~\ref{prop:sg-tal:diluted-prop-6-2-7}, proved for an observable with values in a Banach space.
+
+\emph{Step 1 (the vector observable).} Let $f'(\rho)=[x\mapsto\mathcal E(\rho,x)]\in L^1(\eta')$. It is strongly
+measurable (Lemma~\ref{lem:sg-tal:l1-section-integral}(1)), depends on the sites of $K=\bigcup_jJ_j$ only, and
+$\|f'(\rho)\|=\int\mathcal E(\rho,x)\,\mathrm d\eta'=f(\rho)$, so $\|f'\|\le f$.
+
+\emph{Step 2 (one spin changes).} If $\rho,\rho'$ differ at a site $i\in J_{j_0}$, only $W_{j_0}$ changes, by at most $2S_{j_0}$, so
+$|\mathcal E(\rho,x)-\mathcal E(\rho',x)|\le(e^{2S_{j_0}}-1)\mathcal E(\rho,x)$ (\texttt{abs\_exp\_sum\_sub\_exp\_sum\_le}); integrating in $x$,
+$\|f'(\rho)-f'(\rho')\|\le(e^{2S_{j_0}}-1)f(\rho)$ and $|f(\rho)-f(\rho')|\le(e^{2S_{j_0}}-1)f(\rho)$. The blocks are disjoint, so
+$Q_i=\sum_j\mathbf 1_{i\in J_j}(e^{2S_j}-1)$ is the constant of site $i$.
+
+\emph{Step 3 (the chain).} Apply the chain (Lemma~\ref{lem:sg-tal:diluted-site-chain}, proved for vector observables, with
+\texttt{inv\_smul\_integral\_pi\_tilted\_dilutedEnergy\_eq} turning the Gibbs ratios into the unnormalized replica integrals of
+Property~$C$): the expectation of the $L^1(\eta')$-norm of $\langle f\rangle_-^{-1}\langle f'\rangle_--\langle f\rangle_\bullet^{-1}\langle f'\rangle_\bullet$ is at most
+$\sum_{i\in K}2(|K|B+B^*)Q_i/N$, and $\sum_{i\in K}Q_i=\sum_j|J_j|(e^{2S_j}-1)$ (\texttt{sum\_biUnion\_sum\_ite\_eq}).
+
+\emph{Step 4 (from the norm to $\mathrm{Av}|\cdot|$).} For a fixed disorder, the Gibbs measure $G$ and the image of its
+$N$-fold product under $\tau\mapsto(\tau_{jj})_j$ are probability measures on the configurations; Lemma~\ref{lem:sg-tal:l1-section-integral}
+in its two-measure form with weights $\langle f\rangle_-^{-1}$, $\langle f\rangle_\bullet^{-1}$ bounds
+$\int|\cdot|\,\mathrm d\eta'$ of the difference of the two averages of $\mathcal E(\cdot,x)$ by the $L^1(\eta')$-norm of the difference
+of the two averages of $f'$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Lemma~6.6.6]\label{rem:sg-tal:continuous-lemma-6-6-6}
+(1) \emph{Hypotheses assumed by the book.} The sets $I_j$ of $p$ sites with exactly one site among the last $k$, the other sites of the $I_j$
+pairwise distinct, $|W_j|\le S_j$, and Theorem~6.6.3. (2) \emph{Lean adds} Property~$C$ for real and for $L^1(\eta')$-valued functions with the
+same constants (both follow from Theorem~6.2.2 under (6.10), \texttt{exists\_dilutedBanachPropertyC}), measurability of $W_j$, and separability of
+$L^1(\eta')$ (true for countably generated $\eta'$); the book does not discuss measurability. The removed spins form one space $Y$ (the book: $\mathbb R^k$)
+and each clause may depend on any of its coordinates through $W_j(\rho,x)$, so the statement is not restricted to one removed site per clause.
+(3) \emph{Argument.} The book applies (6.150) to $f=\mathrm{Av}\,\mathcal E'_i\mathrm{Av}\,\mathcal E_{i-1}$ with the removed spins as the family parameter
+$\omega$ and a replicated copy $\mathcal E'_i$ of $\mathcal E_i$. The Lean proof avoids both: it takes the $L^1(\eta')$-valued observable $[\mathcal E(\rho,\cdot)]$ itself, so
+(6.149) holds with equality ($\|f'\|=f$), and Property~$C$ is used for $L^1(\eta')$ rather than (6.150) with a family. (4) \emph{Differences recorded.} The constant: see
+Remark~\ref{rem:sg-tal:continuous-errata-6156}. Proposition~6.6.5 (the same estimate on $\Omega^c$ with the factor $\mathbf 1_{\Omega^c}$ and
+Theorem~6.6.4's chain) is not formalized yet.
+\end{remark}
+
+\begin{lemma}[Talagrand (6.164): the $L^1$ distance of product densities]\label{lem:sg-tal:continuous-tensor-l1}
+  \lean{MeasureTheory.integral_abs_prod_sub_prod_le, MeasureTheory.integral_abs_prod_sub_prod_le_sum}
+  \leanok
+  \uses{lem:sg-tal:continuous-lemma-6-6-6}
+\talsource{Section~6.6, proof of Proposition~6.6.7, (6.164) (source line 15095)}
+Let $\iota$ be a finite linearly ordered set, $\mu_i$ $\sigma$-finite measures on a space $E$ and $a_i,b_i\ge0$ integrable densities.
+Then
+\[
+  \int\Big|\prod_ia_i(x_i)-\prod_ib_i(x_i)\Big|\,\mathrm d\textstyle\bigotimes_i\mu_i
+  \le\sum_j\Big(\prod_{m<j}\int b_m\Big)\Big(\prod_{m>j}\int a_m\Big)\int|a_j-b_j|\,\mathrm d\mu_j ,
+\]
+and for probability densities ($\int a_i\,\mathrm d\mu_i=\int b_i\,\mathrm d\mu_i=1$) the right-hand side is $\sum_j\|a_j-b_j\|_1$.
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1 (telescoping).} With $G(S)=\prod_m(b_m\text{ if }m\in S\text{ else }a_m)(x_m)$, $G(\emptyset)-G(\iota)=
+\sum_j\big(G(\{m<j\})-G(\{m\le j\})\big)$ (\texttt{Finset.sum\_filter\_lt\_sub\_filter\_le}), and the $j$-th increment is
+$(a_j-b_j)(x_j)\prod_{m\ne j}c_m(x_m)$ with $c_m=b_m$ for $m<j$ and $a_m$ for $m>j$, all nonnegative.
+\emph{Step 2 (Fubini).} Hence $|\prod a-\prod b|\le\sum_j\prod_mg_{j,m}(x_m)$ with $g_{j,m}=b_m,\ |a_j-b_j|,\ a_m$ for $m<j,\ m=j,\ m>j$,
+and each product integrates to $\prod_m\int g_{j,m}$ (\texttt{integral\_fintype\_prod\_eq\_prod}); the integrals are those of the statement.
+\end{proof}
+
+\begin{remark}[Comparison with the book, (6.164)]\label{rem:sg-tal:continuous-tensor-l1}
+The book states (6.164) for $V_\ell,U_\ell\in\mathcal D$ and proves it by ``replacing $V_\ell$ by $U_\ell$ one at a time''. The Lean lemma is the same
+argument for arbitrary nonnegative integrable densities and $\sigma$-finite factor measures (the weights are the integrals of the other factors), and the
+factor spaces and measures may depend on the index through the family $\mu_i$ on a common space $E$. No hypothesis of the book is added or dropped.
+\end{remark}
+
 \begin{remark}[Erratum: the constant in (6.156) of Lemma 6.6.6 leaves the number of coordinates undefined]\label{rem:sg-tal:continuous-errata-6156}
 \talsource{Section~6.6, Lemma~6.6.6, printed bound (6.156), source line 14936, and its proof (the bound of the term II)}
 \uses{prop:sg-tal:diluted-prop-6-2-7, thm:sg-tal:continuous-thm-6-6-3}
@@ -3180,7 +3272,7 @@ $\frac{2\,(|\bigcup_j J_j|\,B+B^*)}{N-k}\sum_j|J_j|\,(e^{2S_j}-1)$ with $J_j=I_j
 Property~$C$ (Theorem~6.2.2); it is at most $\frac{4K_0\,(r(p-1)+1)(p-1)}{N-k}\sum_j e^{2S_j}$. The consequence for the rest of Section~6.6 is only
 that the constants $K$ of (6.155) and (6.159) depend on $r$ as well (they are used with $r$ replaced by its Poisson moments, as in Section~6.4); the
 statement of Theorems~6.6.4 and~6.6.8 is not affected. Lean: the chain is Lemma~\ref{lem:sg-tal:diluted-one-site-step} (proved for $L^1$-valued observables,
-\texttt{DilutedBanachPropertyC.integral\_norm\_replica\_ratio\_sub\_le}); the full Lemma~6.6.6 is not formalized yet.
+\texttt{DilutedBanachPropertyC.integral\_norm\_replica\_ratio\_sub\_le}); the full Lemma~6.6.6 is Lemma~\ref{lem:sg-tal:continuous-lemma-6-6-6}.
 \end{remark}
 
 \section{The replica-symmetric solution: asymptotically independent magnetizations (Talagrand Section~6.4, Theorem~6.4.1)}\label{sec:sg-tal:replica-symmetric}
@@ -3835,10 +3927,21 @@ and each $\theta_t$ is continuous.
 \emph{Step 3.} (6.173) implies that $\theta_t$ is $Ap$-Lipschitz for the sup metric on $X^p$, hence continuous (and Borel measurable when $X$ is second countable).
 \end{proof}
 
+\begin{lemma}[Model-free: the density of one coordinate of a Gibbs measure is log-Lipschitz]\label{lem:sg-tal:convex-pi-site-density}
+  \lean{MeasureTheory.exists_pi_tilted_siteDensity}
+  \leanok
+  \uses{lem:sg-tal:convex-coordinate-law}
+Let $\eta=\bigotimes_j\eta_j$ be a product of probability measures, $U$ a measurable energy with $U\le C$, and $\rho$ any function on pairs of values of the coordinate $j$. If $U(\sigma[j:=y])\le U(\sigma[j:=x])+L\rho(x,y)$ for all $\sigma,x,y$, then the law of $\sigma_j$ under $\eta e^{U}/Z$ is $\eta_j\cdot Y$ for the measurable $Y(x)=Z^{-1}\int e^{U(\sigma[j:=x])}d\eta(\sigma)\ge0$, and $Y(y)\le Y(x)e^{L\rho(x,y)}$.
+\end{lemma}
+
+\begin{proof}
+$Z>0$ because $U$ is measurable and bounded above. By Lemma~\ref{lem:sg-tal:convex-coordinate-law} the law of $\sigma_j$ is $\eta_j\cdot Y$ (the integrand is bounded by $e^C$, so the lower integral is the Bochner integral). Integrating the pointwise inequality $e^{U(\sigma[j:=y])}\le e^{U(\sigma[j:=x])}e^{L\rho(x,y)}$ gives the claim.
+\end{proof}
+
 \begin{lemma}[Lemma 6.7.4]\label{lem:sg-tal:convex-site-density}
   \lean{SpinGlasses.exists_gibbs_siteDensity}
   \leanok
-  \uses{lem:sg-tal:convex-energy-update, lem:sg-tal:convex-coordinate-law}
+  \uses{lem:sg-tal:convex-energy-update, lem:sg-tal:convex-pi-site-density}
 \talsource{Section~6.7, Lemma~6.7.4, (6.175)}
 Let $(X,d)$ be a second countable pseudo-metric space with its Borel $\sigma$-algebra, $\eta$ a probability measure on $X$, and let $\theta_t\le0$ be $A$-Lipschitz as in (6.173). For every realization of the disorder $(r,t)$ and every site $i$, the law of $\sigma_i$ under the Gibbs measure $\eta^{\otimes N}e^{-H}/Z$ has a measurable density $Y\ge0$ with respect to $\eta$, and
 \[
@@ -3912,7 +4015,7 @@ Induction on $s$. For $s\cup\{j\}$ ($s\ne\emptyset$; for $s=\emptyset$ the two s
 \end{proof}
 
 \begin{lemma}[Lipschitz constant of $R$, (6.183)]\label{lem:sg-tal:convex-overlap-lipschitz}
-  \lean{norm_overlap_sub_le_sum_mul_dist, norm_overlap_sub_le_mul_dist, abs_overlap_sub_le, sum_abs_le_sqrt_card_mul_norm, abs_overlap_sub_le_mul_norm}
+  \lean{norm_overlap_sub_le_sum_mul_dist, norm_overlap_sub_le_mul_dist, abs_overlap_sub_le, sum_norm_le_sqrt_card_mul_norm, sum_abs_le_sqrt_card_mul_norm, abs_overlap_sub_le_mul_norm}
   \leanok
   \uses{lem:sg-tal:convex-product-perturbation}
 \talsource{Section~6.7, Lemma~6.7.6, proof, (6.180), (6.183)}
@@ -3948,16 +4051,22 @@ $|R(x)-R(y)|\le D^n\sqrt{n/N}\,\|x-y\|$.
 \begin{theorem}[Model-free: a Gaussian tilted by a concave function (Maurey)]\label{thm:sg-tal:convex-gaussian-concave-tilt}
   \lean{MeasureTheory.pi_gaussianReal_zero_eq_volume_tilted,
     MeasureTheory.integral_sub_integral_sq_tilted_pi_gaussianReal_le,
-    MeasureTheory.integral_sub_integral_sq_tilted_pi_pi_gaussianReal_le, ConcaveOn.sum}
+    MeasureTheory.integral_sub_integral_sq_tilted_pi_pi_gaussianReal_le,
+    MeasureTheory.integral_sub_integral_sq_tilted_pi_gaussianReal_le_mul,
+    MeasureTheory.integral_sub_integral_sq_tilted_pi_pi_gaussianReal_le_mul,
+    ConcaveOn.memLp_and_variance_tilted_le, ConcaveOn.integral_sub_integral_pow_tilted_le,
+    ConcaveOn.integral_exp_sq_sub_integral_tilted_le_four,
+    LipschitzWith.limsup_max_sub_div_norm_le, ConcaveOn.sum}
   \leanok
-Let $J$ be a finite type, $w>0$, $U:\mathbb R^J\to\mathbb R$ concave and $F$ $A$-Lipschitz for the Euclidean norm. For $G=\bigl(\bigotimes_{j\in J}\mathcal N(0,w)\bigr)e^{U}/Z$ one has $\operatorname{Var}_G(F)\le64\,w\,A^2$ (with $\mathrm E_G(F-\mathrm E_GF)^2$ integrable). The same holds for the iterated product over $\iota\times\kappa$ (sites and replicas) with the Euclidean norm of the array. No integrability of $e^U$ is assumed (if it fails, the tilted measure is $0$).
+Let $J$ be a finite type, $w>0$, $U:\mathbb R^J\to\mathbb R$ concave and $F$ $A$-Lipschitz for the Euclidean norm. For $G=\bigl(\bigotimes_{j\in J}\mathcal N(0,w)\bigr)e^{U}/Z$ one has $\operatorname{Var}_G(F)\le w\,A^2$, hence $\le64\,w\,A^2$ (the constant of Maurey's inequality (3.17) for $k=1$; the Lean statements with $64$ are kept as corollaries), with $\mathrm E_G(F-\mathrm EF_G)^2$ integrable.
+The real content is general: if $E$ is a finite-dimensional real inner product space with Haar measure $\mu_0$, $\kappa>0$ and $g+\kappa\|z\|^2$ is concave (so $\mu_0e^{g}/Z$ is $2\kappa$-strongly log-concave), then every $A$-Lipschitz $f$ has $\operatorname{Var}f\le A^2/(2\kappa)$ (Brascamp--Lieb), $\mathrm E(f-\mathrm Ef)^{2k}\le4(8kA^2/\kappa)^k$ (Maurey (3.17)) and $\mathrm E\exp(\kappa(f-\mathrm Ef)^2/(8A^2))\le4$ ((3.16)), with no measurability or integrability hypothesis on $g$. The same holds for the iterated product over $\iota\times\kappa$ (sites and replicas) with the Euclidean norm of the array. No integrability of $e^U$ is assumed (if it fails, the tilted measure is $0$).
 \end{theorem}
 
 \begin{proof}
 \emph{Step 1.} $\bigotimes_j\mathcal N(0,w)=\mathrm{Leb}\cdot e^{q}/Z$ with $q(x)=-\sum_jx_j^2/(2w)$ (the density of $\mathcal N(0,w)$ is the tilt of Lebesgue measure by $-x^2/(2w)$, and tilts of products multiply).
 \emph{Step 2.} If $e^U$ is not integrable the tilted measure is $0$ and there is nothing to prove. Otherwise $e^{q+U}$ is integrable for Lebesgue measure and $G=\mathrm{Leb}\cdot e^{q+U}/Z'$.
 \emph{Step 3.} Transport to $E=\mathbb R^J$ with the Euclidean norm (the map $x\mapsto x$ is Lebesgue preserving and tilts commute with measure preserving equivalences). Put $g=q+U$; then $g+\frac1{2w}\|z\|^2=U$ is concave.
-\emph{Step 4.} Maurey's inequality (3.17) for $k=1$ and $\kappa=\frac1{2w}$ gives $\mathrm E(F-\mathrm EF)^2\le4\cdot8A^2/\kappa=64wA^2$. For $\iota\times\kappa$ curry the product (measure preserving) and use the concavity of $U\circ\mathrm{curry}$ (a linear change of variable).
+\emph{Step 4.} The Brascamp--Lieb inequality for strongly log-concave tilts (the lemma \lean{ConcaveOn.memLp_and_variance_tilted_le}: $g$ is continuous because $g+\kappa\|z\|^2$ is concave, the squared descending slope of an $A$-Lipschitz function is at most $A^2$, and the midpoint gap of $-g$ is $\kappa\|(x-y)/2\|^2$) with $\kappa=\frac1{2w}$ gives $\mathrm E(F-\mathrm EF)^2\le A^2/(2\kappa)=wA^2$; Maurey's inequality (3.17) for $k=1$ gives the weaker $4\cdot8A^2/\kappa=64wA^2$. For $\iota\times\kappa$ curry the product (measure preserving) and use the concavity of $U\circ\mathrm{curry}$ (a linear change of variable).
 \end{proof}
 
 \begin{lemma}[Lemma 6.7.6]\label{lem:sg-tal:convex-overlap-variance}
@@ -3981,8 +4090,31 @@ Let $\theta_t$ be concave on $\mathbb R^p$ (for all $t$), $w>0$, $f_1,\dots,f_n:
 \begin{remark}[Comparison with the book: Lemma 6.7.6]\label{rem:sg-tal:convex-comparison-676}
 (1) \emph{Hypotheses assumed by the book.} The conditions of Proposition 6.7.5: (6.172) concave and non positive $\theta$, (6.173) the Lipschitz condition with constant $A$, the derivative bounds $|f_k^{(\ell)}|\le D$ for $\ell\le2$, and the Gaussian $\eta$ of density $\sqrt{\kappa/\pi}e^{-\kappa x^2}$, so $w=1/(2\kappa)$.
 (2) \emph{Needed and weakenable.} Lean assumes only that each $\theta_t$ is concave: non positivity and (6.173) are not used (the tilted measure is zero if $e^{E}$ is not integrable, and the Lipschitz condition of $\theta$ enters Lemma~6.7.3 but not the variance), and for $f_l$ only boundedness by $D$ and the $D$-Lipschitz property (which follows from $|f_l'|\le D$). The bound holds for every realization of the disorder, with a constant that depends only on $w,D,n$; $\theta_t$ may even depend on $t$ without any measurability or symmetry.
-(3) \emph{Shorter or stronger.} The book deduces (6.182) from Maurey's inequality (3.17) for $k=1$ with a Lipschitz constant ``$K/N$'' (a misprint, see remark~\ref{rem:sg-tal:errata-683-lipschitz}) and states the bound $K/\sqrt N$; Lean obtains $64wD^{2n}n/N$ with the correct constant.
+(3) \emph{Shorter or stronger.} The book deduces (6.182) from Maurey's inequality (3.17) for $k=1$ with a Lipschitz constant ``$K/N$'' (a misprint, see remark~\ref{rem:sg-tal:errata-683-lipschitz}) and states the bound $K/\sqrt N$; Lean obtains $64wD^{2n}n/N$ with the correct constant, and the Brascamp--Lieb route of Theorem~\ref{thm:sg-tal:convex-gaussian-concave-tilt} even gives $wD^{2n}n/N$ (the constant $64$ is only the one of Maurey's inequality (3.17); the Lean statement of Lemma 6.7.6 still carries $64$ because Lemma 6.7.7 and Theorem 6.7.8 only need some constant).
 (4) \emph{Differences recorded.} The book works with Lebesgue measure and the density $\exp(-\sum_lH_N(\sigma^l)-\kappa\sum_l\|\sigma^l\|^2)$; Lean uses the Gaussian product $\mathcal N(0,w)^{\otimes Nn}$ tilted by $e^{-\sum_lH_N}$, which is the same measure (Step 1 of Theorem~\ref{thm:sg-tal:convex-gaussian-concave-tilt}). The remaining half of Lemma 6.7.5, the concentration of $\langle R\rangle$ in the disorder (Lemma 6.7.7), is not yet formalized.
+\end{remark}
+
+\begin{theorem}[Model-free: the Efron--Stein inequality for independent coordinates]\label{thm:sg-tal:convex-efron-stein}
+  \lean{MeasureTheory.setIntegral_inter_eq_measureReal_mul, MeasureTheory.condExp_sup_ae_eq_of_indep,
+    MeasureTheory.integral_sq_sub_integral_le_sum_of_condExp_eq,
+    MeasureTheory.integral_sq_sub_integral_le_sum_pi}
+  \leanok
+Let $(\Omega_i,\mu_i)_{i\in\iota}$ be finitely many probability spaces, $\varphi\in L^2(\bigotimes_i\mu_i)$, and for each $i$ let $\psi_i\in L^2$ be a function that does not depend on the coordinate $\omega_i$ (it is measurable for the $\sigma$-algebra of the other coordinates). Then
+\[
+  \operatorname{Var}\varphi\le\sum_{i\in\iota}\mathrm E(\varphi-\psi_i)^2 .
+\]
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1 (martingale form).} Order the coordinates and let $\mathcal F_m$ be the $\sigma$-algebra of the first $m$ ones, $\mathcal F_0=\bot$. By Pythagoras for nested conditional expectations, $\operatorname{Var}\varphi=\sum_{m<n}\mathrm E(\mathrm E_{m+1}\varphi-\mathrm E_m\varphi)^2$ (telescoping $\mathrm E[\mathrm E_m\varphi^2]$).
+\emph{Step 2 (independent coordinate).} If $\psi$ is measurable for a $\sigma$-algebra $H$ independent of $\sigma(\omega_{m})$ and $\mathcal F_m\le H$, then $\mathrm E[\psi\mid\mathcal F_m\vee\sigma(\omega_m)]=\mathrm E[\psi\mid\mathcal F_m]$: check the defining identity on the $\pi$-system $\{c\cap b\}$ with $c\in\sigma(\omega_m)$, $b\in\mathcal F_m$, where $\int_{c\cap b}f=\mu(c)\int_bf$ by independence.
+\emph{Step 3.} With $\psi=\psi_{e(m)}$ the difference $\mathrm E_{m+1}\psi-\mathrm E_m\psi$ vanishes, so $\mathrm E_{m+1}\varphi-\mathrm E_m\varphi=\mathrm E_{m+1}g-\mathrm E_mg$ with $g=\varphi-\psi$, and again by Pythagoras $\mathrm E(\mathrm E_{m+1}g-\mathrm E_mg)^2\le\mathrm E(\mathrm E_{m+1}g)^2\le\mathrm Eg^2$.
+\end{proof}
+
+\begin{remark}[Comparison with the book: the martingale step of Lemma 6.7.7 and (6.188)]\label{rem:sg-tal:convex-comparison-efron-stein}
+(1) The book decomposes $\mathrm E(\varphi-\mathrm E\varphi)^2=\sum_{m<N}\mathrm E(\mathrm E_{m+1}\varphi-\mathrm E_m\varphi)^2$ along the independent site variables $H'_j$ (source lines 15357--15361) and bounds each term by $4\,\mathrm E(\varphi-\varphi^\sim)^2$ with $\varphi^\sim$ not depending on $H'_{m+1}$ (source lines 15383--15388).
+(2) Lean proves the Efron--Stein inequality with constant $1$ instead of $4$, for arbitrary independent coordinates (here the clauses of the diluted model, so no grouping of the clauses by their last site $j$ is needed) and for any family $\psi_i$ not depending on the coordinate $i$; no boundedness is assumed, only square integrability. The constant $4$ in the book arises from the inequality $(a-b)^2\le2a^2+2b^2$ applied to $\mathrm E_{m+1}(\varphi-\varphi^\sim)-\mathrm E_m(\varphi-\varphi^\sim)$, which is unnecessary since the conditional expectation difference is an orthogonal projection of $\varphi-\varphi^\sim$.
+(3) Not yet formalized: the use of this inequality for $\varphi(\lambda)=N^{-1}\log\int\exp(\cdots+\lambda NR)$ in (6.188)--(6.191), i.e.\ the remaining half of Lemma~6.7.7.
 \end{remark}
 
 \section{Errata and differences from the book: Chapter 6}\label{sec:sg-tal:diluted-errata}
@@ -4073,6 +4205,10 @@ does not cover the case yet).
  assumes neither. Severity: sharper in Lean. Remark~\ref{rem:sg-tal:convex-density-generality}.
 \item \textbf{Section 6.7, Lemma 6.7.6, (6.183) (line 15308).} Printed: Lipschitz constant $K/N$. Correct: of order $N^{-1/2}$ (the gradient norm is $K/\sqrt N$), which gives a variance of
  order $1/N$ by (3.17). Severity: misprint. Remarks~\ref{rem:sg-tal:errata-683-lipschitz} and~\ref{rem:sg-tal:convex-overlap-lipschitz}.
+\item \textbf{Section 6.7, Lemma 6.7.6, the variance constant.} The book uses Maurey's inequality (3.17) for $k=1$ (constant $64wA^2$ in Lean's normalization); the Brascamp--Lieb
+ inequality (3.157), already in the repository, gives $wA^2$ for the same Gaussian tilted by a concave function. Severity: sharper in Lean (not an error).
+ Remarks~\ref{rem:sg-tal:convex-comparison-676}.
 \item \textbf{Section 6.7, Theorem 6.7.8 and (6.220) (line 15793).} False as printed without invariance of the law of $\theta$ under permutations of its arguments (counterexample
  $\theta(x_1,x_2)=-a|x_1|$). Severity: false as printed (missing hypothesis). Remarks~\ref{rem:sg-tal:errata-6220-symmetry} and~\ref{rem:sg-tal:convex-comparison-673}.
+\item \textbf{Section 6.7, Lemma 6.7.7, (6.188) (lines 15383--15388).} Printed: the martingale increments are bounded by $4\,\mathrm E(\varphi-\varphi^\sim)^2$. Lean proves the Efron--Stein inequality with constant $1$ for arbitrary independent coordinates (no grouping of the clauses by their last site). Severity: weaker constant (not an error). Remark~\ref{rem:sg-tal:convex-comparison-efron-stein}.
 \end{itemize}

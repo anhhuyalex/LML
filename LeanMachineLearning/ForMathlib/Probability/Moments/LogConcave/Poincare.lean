@@ -145,61 +145,24 @@ private theorem integral_exp_mul_integral_exp_le_one_of_midpoint_gap
   let Z := ∫ x in C, Real.exp (-H x) ∂μ₀
   have : NeZero (μ₀.restrict C) := ⟨mt Measure.restrict_eq_zero.1 hC0⟩
   have hZpos : 0 < Z := integral_exp_pos hZ
-  let F (q : E → ℝ) (x : E) := ENNReal.ofReal (Real.exp (q x - H x))
-  have hH : AEMeasurable H (μ₀.restrict C) := by
-    have hm : AEMeasurable (fun x => -Real.log (Real.exp (-H x))) (μ₀.restrict C) :=
-      hZ.aemeasurable.log.neg
-    simpa only [Real.log_exp, neg_neg] using hm
-  have hF (q : E → ℝ) (hqm : AEMeasurable q (μ₀.restrict C)) :
-      AEMeasurable (C.indicator (F q)) μ₀ :=
-    (aemeasurable_indicator_iff hCm).mpr (hqm.sub hH).exp.ennreal_ofReal
-  have hh : (1 - (1 / 2 : ℝ)) = 1 / 2 := by norm_num
-  have key := lintegral_prekopa_leindler_addHaar μ₀ (s := 1 / 2) (by norm_num) (by norm_num)
-    (U := C.indicator (F U)) (V := C.indicator (F V))
-    (hF (fun _ => 0) aemeasurable_const) fun x y => by
-      rw [hh]
-      by_cases hx : x ∈ C
-      swap
-      · simp [hx]
-      by_cases hy : y ∈ C
-      swap
-      · simp [hy]
-      have hm : (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y ∈ C :=
-        hC hx hy (by norm_num) (by norm_num) (by norm_num)
-      rw [indicator_of_mem hx, indicator_of_mem hy, indicator_of_mem hm]
-      dsimp only [F]
-      rw [ENNReal.ofReal_rpow_of_pos (Real.exp_pos _),
-        ENNReal.ofReal_rpow_of_pos (Real.exp_pos _),
-        ← ENNReal.ofReal_mul (Real.rpow_nonneg (Real.exp_pos _).le _),
-        ← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add]
-      apply ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 _)
-      have h := hmid x hx y hy
-      rw [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2), smul_add] at h
-      nlinarith [hUV x hx y hy]
-  rw [hh, lintegral_indicator hCm, lintegral_indicator hCm, lintegral_indicator hCm] at key
-  have h2 := ENNReal.rpow_le_rpow key (by norm_num : (0 : ℝ) ≤ 2)
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-    show (1 / 2 : ℝ) * 2 = 1 by norm_num, ENNReal.rpow_one, ENNReal.rpow_one,
-    ENNReal.rpow_two] at h2
   let z := ENNReal.ofReal Z⁻¹
-  have hz (q : E → ℝ) :
-      (∫⁻ x, ENNReal.ofReal (Real.exp (q x)) ∂G) = z * ∫⁻ x in C, F q x ∂μ₀ := by
+  have h2 := lintegral_mul_lintegral_le_sq_of_midpoint_gap hC hCm
+    hZ.aemeasurable.ennreal_ofReal hmid (u := fun x => ENNReal.ofReal (Real.exp (U x)))
+    (v := fun y => ENNReal.ofReal (Real.exp (V y))) fun x hx y hy => by
+      rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+      exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (hUV x hx y hy))
+  have hz (q : E → ℝ) : (∫⁻ x, ENNReal.ofReal (Real.exp (q x)) ∂G) =
+      z * ∫⁻ x in C, ENNReal.ofReal (Real.exp (q x)) * ENNReal.ofReal (Real.exp (-H x)) ∂μ₀ := by
     rw [lintegral_tilted, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     refine lintegral_congr fun x => ?_
-    change ENNReal.ofReal (Real.exp (-H x) / Z) * ENNReal.ofReal (Real.exp (q x)) =
-      z * ENNReal.ofReal (Real.exp (q x - H x))
-    rw [div_eq_inv_mul, ENNReal.ofReal_mul (inv_nonneg.2 hZpos.le), mul_assoc,
-      ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
-    rw [sub_eq_add_neg, add_comm (q x)]
-  have hnorm : z * ∫⁻ x in C, F (fun _ => 0) x ∂μ₀ = 1 := by
-    have he := (ofReal_integral_eq_lintegral_ofReal hZ
-      (ae_of_all _ fun x => (Real.exp_pos (-H x)).le)).symm
-    simp only [F, zero_sub]
-    rw [he, ← ENNReal.ofReal_mul (inv_nonneg.2 hZpos.le), inv_mul_cancel₀ hZpos.ne',
+    rw [div_eq_inv_mul, ENNReal.ofReal_mul (inv_nonneg.2 hZpos.le)]
+    ring
+  have hnorm : z * ∫⁻ x in C, ENNReal.ofReal (Real.exp (-H x)) ∂μ₀ = 1 := by
+    rw [← ofReal_integral_eq_lintegral_ofReal hZ (ae_of_all _ fun x => (Real.exp_pos _).le),
+      ← ENNReal.ofReal_mul (inv_nonneg.2 hZpos.le), inv_mul_cancel₀ hZpos.ne',
       ENNReal.ofReal_one]
   have hi := mul_le_mul_right h2 (z ^ 2)
-  rw [← mul_pow, hnorm, one_pow, pow_two, mul_mul_mul_comm,
-    ← hz U, ← hz V] at hi
+  rw [← mul_pow, hnorm, one_pow, pow_two, mul_mul_mul_comm, ← hz U, ← hz V] at hi
   have hG : G ≪ μ₀.restrict C := tilted_absolutelyContinuous _ _
   have hi' := ENNReal.toReal_mono ENNReal.one_ne_top hi
   rwa [ENNReal.toReal_mul, ENNReal.toReal_one,

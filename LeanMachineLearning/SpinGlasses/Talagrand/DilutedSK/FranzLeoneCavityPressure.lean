@@ -227,19 +227,20 @@ theorem integral_log_sum_prod_mul_exp_productTheta (Qab : Measure (ℝ × ℝ))
 
 end Identification
 
-section Printed
+section CavityPressure
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] [Nonempty ι] [Nonempty S] [MeasurableSpace S]
   [MeasurableSingletonClass S] [MeasurableSpace W]
 
-/-- **Theorem 6.5.1 as printed, for the repository's diluted model.** For the clause term (6.117)
+/-- **Franz-Leone bound in cavity-pressure form (Talagrand Theorem 6.5.1), for the repository's
+diluted model.** For the clause term (6.117)
 `exp θ(σ) = a (1 + b ∏_j f_{w_j}(σ_j))`, spins averaged against independent laws `ν (w_j)` (the
 book's `⟨·⟩_X`, for spins of mean `X_j`, e.g. `ν w s = (1 + s X_j) / 2` on `S = {-1, 1}`), and any
 joint law of `(a, b)` independent of `w`,
 `N⁻¹ E log ∑_σ exp (dilutedEnergy ..) ≤ p(γ, μ) + K γ / N`, `K = 2 (p - 1) ∫ B`, where
 `p(γ, μ) = log |S| - (γ (p - 1) / p) E log ⟨exp θ⟩_X + E log ⟨Av ℰ_r⟩_X` is (6.105) with
 `r ~ Po(γ)` and `⟨Av ℰ_r⟩_X = |S|⁻¹ ∑_ε ∑_σ (∏ ν) exp ∑_{j<r} θ_j(σ_j, ε)`. -/
-theorem franzLeone_printed_free_energy_le (hp : 0 < p) (Qab : Measure (ℝ × ℝ))
+theorem franzLeone_free_energy_le_cavityPressure (hp : 0 < p) (Qab : Measure (ℝ × ℝ))
     [IsProbabilityMeasure Qab] (Q : Measure W) [IsProbabilityMeasure Q] (f : W → S → ℝ)
     (ν : W → S → ℝ) (hν1 : ∀ w, ∑ s, ν w s = 1) (j₀ : Fin p) (F : W → ℝ)
     (hA : ProductAssumptions (Qab.map Prod.snd) Q f (fun w => ∑ s, ν w s * f w s) j₀ F)
@@ -267,11 +268,12 @@ theorem franzLeone_printed_free_energy_le (hp : 0 < p) (Qab : Measure (ℝ × �
   refine h.trans (le_of_eq ?_)
   ring
 
-/-- **Theorem 6.5.1 as printed, from the book's data.** The same bound with the hypotheses of the
+/-- **Franz-Leone bound in cavity-pressure form, from the book's data (Talagrand Theorem 6.5.1).**
+The same bound with the hypotheses of the
 book on `f`, `b` and the weights `ν`, and `m_j = ⟨f_j⟩_X`: no assumption on `m` is made (see
 `ProductAssumptions.of_averages`). The assumptions beyond (6.117)-(6.120) are the moments of `f`
 and the integrability of `log (1 + b ∏_j f_j(s_j))`; (6.119) is `|b| ∏ F ≤ 1`. -/
-theorem franzLeone_printed_free_energy_le_of_averages (hp : 0 < p) (Qab : Measure (ℝ × ℝ))
+theorem franzLeone_free_energy_le_cavityPressure_of_averages (hp : 0 < p) (Qab : Measure (ℝ × ℝ))
     [IsProbabilityMeasure Qab] (Q : Measure W) [IsProbabilityMeasure Q] (f : W → S → ℝ)
     (ν : W → S → ℝ) (j₀ : Fin p) (F : W → ℝ)
     (hf : ∀ (k : ℕ) (s : Fin k → S), Integrable (fun w => ∏ l, f w (s l)) Q)
@@ -303,10 +305,10 @@ theorem franzLeone_printed_free_energy_le_of_averages (hp : 0 < p) (Qab : Measur
           ∂poissonMeasure γ.toNNReal) +
         2 * γ * (∫ x, productBound f (fun w => ∑ s, ν w s * f w s) j₀ x
           ∂Qab.prod (Measure.pi fun _ : Fin p => Q)) * (p - 1) / Fintype.card ι :=
-  franzLeone_printed_free_energy_le hp Qab Q f ν hν1 j₀ F
+  franzLeone_free_energy_le_cavityPressure hp Qab Q f ν hν1 j₀ F
     (ProductAssumptions.of_averages _ Q f ν j₀ F hf hsign hfm hνm hν0 hν1 hb hF hρ hpθ hiθ)
     ha hla hγ hl
 
-end Printed
+end CavityPressure
 
 end SpinGlasses

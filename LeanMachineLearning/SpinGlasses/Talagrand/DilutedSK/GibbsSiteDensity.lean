@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsAverageMeasurability
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateWithDensity
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -132,54 +132,12 @@ theorem exists_gibbs_siteDensity (p : ℕ) {θ : T → (Fin p → X) → ℝ} {A
       ∀ x y, Y y ≤ Y x * exp (A * (∑ I with i ∈ I.1, (r I : ℝ)) * dist y x) := by
   have hθm : ∀ t, Measurable (θ t) := fun t =>
     (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
-  have hEm := measurable_dilutedEnergy p hθm r t
-  have hE0 : ∀ σ : ι → X, dilutedEnergy p θ r t σ ≤ 0 := fun σ =>
-    Finset.sum_nonpos fun I _ => Finset.sum_nonpos fun k _ => hθ0 _ _
-  set P : Measure (ι → X) := Measure.pi fun _ : ι => η with hP
-  set Z : ℝ := ∫ σ, exp (dilutedEnergy p θ r t σ) ∂P with hZ
-  have hZpos : 0 < Z := integral_exp_pos_of_ae_le hEm.aemeasurable (ae_of_all _ hE0)
-  have hGm : Measurable fun q : (ι → X) × X =>
-      exp (dilutedEnergy p θ r t (Function.update q.1 i q.2)) :=
-    measurable_exp.comp (hEm.comp measurable_update')
-  have hint : ∀ x : X,
-      Integrable (fun σ => exp (dilutedEnergy p θ r t (Function.update σ i x))) P := fun x =>
-    Integrable.of_bound
-      (hGm.comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable 1
-      (ae_of_all _ fun σ => by
-        rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
-        exact exp_le_one_iff.2 (hE0 _))
-  refine ⟨fun x => (∫ σ, exp (dilutedEnergy p θ r t (Function.update σ i x)) ∂P) / Z,
-    ?_, fun x => div_nonneg (integral_nonneg fun _ => (exp_pos _).le) hZpos.le, ?_, ?_⟩
-  · exact (hGm.stronglyMeasurable.integral_prod_left').measurable.div_const Z
-  · have hΦ : Measurable fun σ : ι → X =>
-        ENNReal.ofReal (exp (dilutedEnergy p θ r t σ) / Z) :=
-      ENNReal.measurable_ofReal.comp ((measurable_exp.comp hEm).div_const Z)
-    have h1 := map_eval_withDensity_pi (fun _ : ι => η) i hΦ
-    have e : P.tilted (dilutedEnergy p θ r t) =
-        P.withDensity (fun σ => ENNReal.ofReal (exp (dilutedEnergy p θ r t σ) / Z)) := rfl
-    rw [e, h1]
-    congr 1
-    funext x
-    rw [← ofReal_integral_eq_lintegral_ofReal ((hint x).div_const Z)
-      (ae_of_all _ fun σ => div_nonneg (exp_pos _).le hZpos.le), integral_div]
-  · intro x y
-    rw [div_mul_eq_mul_div]
-    refine div_le_div_of_nonneg_right ?_ hZpos.le
-    have hpt : ∀ σ : ι → X, exp (dilutedEnergy p θ r t (Function.update σ i y)) ≤
-        exp (dilutedEnergy p θ r t (Function.update σ i x)) *
-          exp (A * dist y x * ∑ I with i ∈ I.1, (r I : ℝ)) := fun σ => by
-      rw [← exp_add]
-      refine exp_le_exp.2 ?_
-      have := (le_abs_self _).trans (abs_dilutedEnergy_update_sub_le p hA r t σ i x y)
-      linarith
-    calc ∫ σ, exp (dilutedEnergy p θ r t (Function.update σ i y)) ∂P
-        ≤ ∫ σ, exp (dilutedEnergy p θ r t (Function.update σ i x)) *
-            exp (A * dist y x * ∑ I with i ∈ I.1, (r I : ℝ)) ∂P :=
-          integral_mono (hint y) ((hint x).mul_const _) hpt
-      _ = _ := by
-          rw [integral_mul_const]
-          congr 2
-          ring
+  refine exists_pi_tilted_siteDensity (X := fun _ : ι => X) (fun _ => η) i
+    (measurable_dilutedEnergy p hθm r t) (C := 0)
+    (fun σ => Finset.sum_nonpos fun I _ => Finset.sum_nonpos fun k _ => hθ0 _ _)
+    (L := A * ∑ I with i ∈ I.1, (r I : ℝ)) (ρ := fun x y => dist y x) fun σ x y => ?_
+  have := (le_abs_self _).trans (abs_dilutedEnergy_update_sub_le p hA r t σ i x y)
+  linarith
 
 end SiteDensity
 

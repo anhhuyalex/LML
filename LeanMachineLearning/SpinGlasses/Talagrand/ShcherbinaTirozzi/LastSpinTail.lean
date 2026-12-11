@@ -306,7 +306,6 @@ private theorem integral_exp_sq_indexed_cavity_sub_le_four {κ h r rBar t y : �
       h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
       (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2)
     convex_univ MeasurableSet.univ (NeZero.ne _)
-    (measurable_indexed_cavity_apply κ h r rBar t y hum g g₀)
     (integrableOn_univ.2 (integrable_exp_neg_indexed_cavity hκ hq hum hu0 g g₀))
     (fun x _ z _ => indexed_cavity_midpoint_gap κ h y hq hu g g₀ x z) hκ
     (f := fun σ => σ (Fin.last N)) one_pos (fun x _ z _ => hlip x z)

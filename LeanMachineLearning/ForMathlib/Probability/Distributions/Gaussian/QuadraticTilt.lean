@@ -28,6 +28,9 @@ Integrals against `exp (-b ‖v‖² + ⟪a, v⟫)` on a finite-dimensional real
   on any finite-dimensional real normed space.
 * `integral_mul_exp_neg_mul_sq_norm`, `integral_smul_exp_neg_mul_sq_norm`: the weight
   `exp (-b ‖v‖²)` is a rescaled standard Gaussian (the latter for integrands in any normed space).
+* `ProbabilityTheory.map_inv_sqrt_smul_stdGaussian_eq_tilted_volume`,
+  `ProbabilityTheory.stdGaussian_eq_tilted_volume`: a Gaussian is Lebesgue measure tilted by a
+  quadratic.
 * `integral_abs_inner_stdGaussian_le`: `𝔼 |⟪a, z⟫| ≤ ‖a‖`.
 * `integral_tilted_restrict_neg_half_sq_norm`, `integral_tilted_restrict_neg_half_sq_norm_eq_smul`:
   conditioning a standard Gaussian on a set.
@@ -96,6 +99,15 @@ theorem integrable_exp_neg_mul_sq_norm_add_inner {b : ℝ} (hb : 0 < b) (a : E) 
     (by simpa using hb) 1 a
   refine h.re.congr (ae_of_all _ fun v => ?_)
   exact (congrArg Complex.re (cexp_neg_mul_sq_norm_add_inner b a v)).trans (Complex.ofReal_re _)
+
+/-- The standard Gaussian weight `exp (-‖x‖² / 2)` is integrable. -/
+theorem integrable_exp_neg_half_sq_norm :
+    Integrable fun x : E => Real.exp (-(‖x‖ ^ 2 / 2)) := by
+  refine (integrable_exp_neg_mul_sq_norm_add_inner (E := E) (by norm_num : (0 : ℝ) < 1 / 2)
+    0).congr (ae_of_all _ fun x => ?_)
+  simp only [inner_zero_left, add_zero]
+  congr 1
+  ring
 
 /-- **Gaussian integral with a linear term:**
 `∫ exp (-b ‖v‖² + ⟪a, v⟫) = (π / b) ^ (d / 2) exp (‖a‖² / (4 b))`. -/
@@ -203,6 +215,36 @@ theorem integrable_and_norm_integral_stdGaussian_le_of_le_abs_inner {G : Type*}
   rw [integral_add (integrable_const A) (habs.const_mul B), integral_const, probReal_univ,
     one_smul, integral_const_mul]
   exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (integral_abs_inner_stdGaussian_le a) hB)
+
+/-- **A rescaled standard Gaussian is Lebesgue measure tilted by a quadratic.** For `a > 0`, the
+law of `g / √a`, `g ∼ stdGaussian E` (the centered Gaussian of variance `1 / a`), is the
+probability measure with density proportional to `exp (-a ‖x‖² / 2)`. -/
+theorem ProbabilityTheory.map_inv_sqrt_smul_stdGaussian_eq_tilted_volume {a : ℝ} (ha : 0 < a) :
+    (stdGaussian E).map (fun g => (Real.sqrt a)⁻¹ • g) =
+      (volume : Measure E).tilted fun x => -(a * ‖x‖ ^ 2 / 2) := by
+  have hI : ∫ x : E, Real.exp (-(a * ‖x‖ ^ 2 / 2)) =
+      (2 * Real.pi / a) ^ ((finrank ℝ E : ℝ) / 2) := by
+    have := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := E) (b := a / 2) (by positivity)
+    rw [show Real.pi / (a / 2) = 2 * Real.pi / a by field_simp] at this
+    rw [← this]
+    congr 1
+    funext x
+    congr 1
+    ring
+  rw [map_inv_sqrt_smul_stdGaussian_eq_withDensity ha, Measure.tilted, hI]
+  congr 1
+  funext x
+  congr 1
+  have h : (2 * Real.pi / a) ^ ((finrank ℝ E : ℝ) / 2) =
+      ((a / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2))⁻¹ := by
+    rw [← Real.inv_rpow (by positivity), inv_div]
+  rw [h, div_inv_eq_mul, mul_comm]
+
+/-- **The standard Gaussian is Lebesgue measure tilted by `-‖x‖² / 2`.** -/
+theorem ProbabilityTheory.stdGaussian_eq_tilted_volume :
+    stdGaussian E = (volume : Measure E).tilted fun x => -(‖x‖ ^ 2 / 2) := by
+  simpa only [Real.sqrt_one, inv_one, one_smul, Measure.map_id', one_mul] using
+    ProbabilityTheory.map_inv_sqrt_smul_stdGaussian_eq_tilted_volume (E := E) one_pos
 
 /-- The standard Gaussian integral over a measurable set, of a function valued in any real normed
 space, as a Lebesgue integral against `exp (-‖v‖² / 2)`. -/

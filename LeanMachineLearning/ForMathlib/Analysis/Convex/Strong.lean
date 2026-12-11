@@ -15,6 +15,7 @@ convexity `κ ‖(x - y) / 2‖² ≤ (H x + H y) / 2 - H ((x + y) / 2)` on a co
 
 * `StrongConvexOn.midpoint_gap_le`: a `2 κ`-strongly convex function satisfies it (Talagrand,
   Eq. (3.4)).
+* `midpoint_gap_half_sq_norm`: the Gaussian potential `‖x‖² / 2` satisfies it with `κ = 1 / 2`.
 * `ConcaveOn.midpoint_gap_le_neg`: if `g + κ ‖·‖²` is concave on `C` (in an inner product space),
   then `-g` satisfies it.
 * `concaveOn_mul_norm_sq_linear_sub_mul_norm_sq`: for a linear contraction `L`, `t ≤ δ` and
@@ -50,6 +51,24 @@ theorem ConcaveOn.midpoint_gap_le_neg {E : Type*} [NormedAddCommGroup E] [InnerP
     (strongConcaveOn_iff_convex (s := C) (m := 2 * κ) (f := g)).2 (by
       simpa [mul_div_cancel_left₀ _ (two_ne_zero' ℝ)] using hg)
   exact StrongConvexOn.midpoint_gap_le hsc.neg hx hy
+
+/-- **Midpoint identity for the squared norm** (the parallelogram law):
+`‖(x - y) / 2‖² = (‖x‖² + ‖y‖²) / 2 - ‖(x + y) / 2‖²`. -/
+theorem norm_half_smul_sub_sq_eq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (x y : E) :
+    ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 = (‖x‖ ^ 2 + ‖y‖ ^ 2) / 2 - ‖(1 / 2 : ℝ) • (x + y)‖ ^ 2 := by
+  have := parallelogram_law_with_norm ℝ x y
+  simp only [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2), mul_pow]
+  nlinarith
+
+/-- The Gaussian potential `‖x‖² / 2` satisfies the uniform midpoint convexity inequality with
+`κ = 1 / 2` (with equality); this is the hypothesis of the log-concave Poincaré and
+concentration inequalities for a standard Gaussian. -/
+theorem midpoint_gap_half_sq_norm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (x y : E) : (1 / 2 : ℝ) * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤
+      (‖x‖ ^ 2 / 2 + ‖y‖ ^ 2 / 2) / 2 - ‖(1 / 2 : ℝ) • (x + y)‖ ^ 2 / 2 := by
+  rw [norm_half_smul_sub_sq_eq]
+  linarith
 
 private theorem linear_norm_sq_convex_comb {E N : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [NormedAddCommGroup N] [InnerProductSpace ℝ N]

@@ -19,7 +19,9 @@ only the factor `ℓ₀` were present.
 
 * `MeasureTheory.integral_integral_prod_pi_eq_prod_integral`: the average over `ρ` and `ε` of the
   product is the product over `ℓ` of the averages of the factors (6.88)–(6.89);
-* `MeasureTheory.integral_integral_prod_mul_div_eq`: the ratio (6.85).
+* `MeasureTheory.integral_integral_prod_mul_div_eq`: the ratio (6.85);
+* `MeasureTheory.integral_integral_mul_exp_sum_div_eq`: the same for an exponential of a sum of
+  terms grouped by the removed site they read.
 -/
 
 @[expose] public section
@@ -120,5 +122,71 @@ theorem integral_integral_prod_mul_div_eq (μ : ι → Measure X)
     Finset.prod_congr rfl fun l hl => hab l (Finset.ne_of_mem_erase hl),
     mul_div_mul_right _ _ hR]
   simp [a, b, hw]
+
+section GroupedTerms
+
+variable {T : Type*} [Fintype T] [DecidableEq L]
+
+/-- **(6.85) for a sum over terms grouped by their removed site.** A finite family of terms `j`
+carries a label `lab j` (the removed site whose spin `ε (lab j)` it reads), a block `B j` of the
+other sites and a bounded measurable weight `W j ρ y` that depends on `ρ` only through `B j`; terms
+with different labels have disjoint blocks. Then under `ρ ~ Measure.pi μ` and `ε ~ η^L` the ratio of
+the averages of `s (ε l₀) exp ∑_j W j ρ (ε (lab j))` and `exp ∑_j W j ρ (ε (lab j))` equals the
+same ratio for the terms with label `l₀` alone, a single spin `y`. This is
+`integral_integral_prod_mul_div_eq` for the factors `F l = exp ∑_{lab j = l} W j`, after grouping
+the sum over `j` by label (`Finset.sum_fiberwise`). -/
+theorem integral_integral_mul_exp_sum_div_eq (μ : ι → Measure X)
+    [∀ i, IsProbabilityMeasure (μ i)] (η : Measure Y) [IsProbabilityMeasure η]
+    (lab : T → L) (B : T → Finset ι) (hB : ∀ j j', lab j ≠ lab j' → Disjoint (B j) (B j'))
+    (W : T → (ι → X) → Y → ℝ) (hW : ∀ j, Measurable (Function.uncurry (W j))) {S : T → ℝ}
+    (hS : ∀ j ρ y, |W j ρ y| ≤ S j)
+    (hWB : ∀ j ρ ρ' y, (∀ i ∈ B j, ρ i = ρ' i) → W j ρ y = W j ρ' y) {s : Y → ℝ}
+    (hs : Measurable s) (l₀ : L) :
+    (∫ ρ, ∫ ε, s (ε l₀) * Real.exp (∑ j, W j ρ (ε (lab j)))
+        ∂(Measure.pi fun _ : L => η) ∂Measure.pi μ) /
+      (∫ ρ, ∫ ε, Real.exp (∑ j, W j ρ (ε (lab j))) ∂(Measure.pi fun _ : L => η) ∂Measure.pi μ) =
+    (∫ ρ, ∫ y, s y * Real.exp (∑ j ∈ Finset.univ.filter (lab · = l₀), W j ρ y) ∂η ∂Measure.pi μ) /
+      (∫ ρ, ∫ y, Real.exp (∑ j ∈ Finset.univ.filter (lab · = l₀), W j ρ y) ∂η ∂Measure.pi μ) := by
+  classical
+  obtain ⟨x₀⟩ := ‹Nonempty X›
+  obtain ⟨y₀⟩ : Nonempty Y := nonempty_of_isProbabilityMeasure η
+  have hS0 : ∀ j, 0 ≤ S j := fun j => (abs_nonneg _).trans (hS j (fun _ => x₀) y₀)
+  set F : L → (ι → X) → Y → ℝ := fun l ρ y =>
+    Real.exp (∑ j ∈ Finset.univ.filter (lab · = l), W j ρ y) with hF
+  have hprod : ∀ (ρ : ι → X) (ε : L → Y), ∏ l, F l ρ (ε l) = Real.exp (∑ j, W j ρ (ε (lab j))) := by
+    intro ρ ε
+    simp only [hF, ← Real.exp_sum]
+    congr 1
+    rw [← Finset.sum_fiberwise Finset.univ lab (fun j => W j ρ (ε (lab j)))]
+    refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun j hj => ?_
+    rw [(Finset.mem_filter.1 hj).2]
+  have hbound : ∀ l ρ y, Real.exp (-∑ j, S j) ≤ F l ρ y ∧ F l ρ y ≤ Real.exp (∑ j, S j) := by
+    intro l ρ y
+    have h1 : |∑ j ∈ Finset.univ.filter (lab · = l), W j ρ y| ≤ ∑ j, S j :=
+      (Finset.abs_sum_le_sum_abs _ _).trans
+        ((Finset.sum_le_sum fun j _ => hS j ρ y).trans
+          (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+            fun j _ _ => hS0 j))
+    exact ⟨Real.exp_le_exp.2 (neg_le_of_abs_le h1), Real.exp_le_exp.2 (le_of_abs_le h1)⟩
+  have hFm : ∀ l, Measurable (Function.uncurry (F l)) := fun l =>
+    Real.measurable_exp.comp (Finset.measurable_sum _ fun j _ => hW j)
+  have key := integral_integral_prod_mul_div_eq μ η
+    (fun l => Finset.univ.filter fun i => ∃ j, lab j = l ∧ i ∈ B j) (fun l l' hll' => by
+      simp only [Function.onFun]
+      rw [Finset.disjoint_left]
+      intro i hi hi'
+      obtain ⟨j, hj, hij⟩ := (Finset.mem_filter.1 hi).2
+      obtain ⟨j', hj', hij'⟩ := (Finset.mem_filter.1 hi').2
+      exact Finset.disjoint_left.1 (hB j j' (by rw [hj, hj']; exact hll')) hij hij') F hFm
+    (c := Real.exp (-∑ j, S j)) (C := Real.exp (∑ j, S j)) (Real.exp_pos _)
+    (fun l ρ y => hbound l ρ y) (fun l ρ ρ' y h => by
+      simp only [hF]
+      congr 1
+      refine Finset.sum_congr rfl fun j hj => hWB j ρ ρ' y fun i hi => h i ?_
+      exact Finset.mem_filter.2 ⟨Finset.mem_univ _, j, (Finset.mem_filter.1 hj).2, hi⟩) hs l₀
+  simp only [hprod] at key
+  exact key
+
+end GroupedTerms
 
 end MeasureTheory

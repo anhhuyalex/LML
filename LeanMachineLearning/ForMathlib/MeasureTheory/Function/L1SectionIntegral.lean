@@ -35,18 +35,24 @@ namespace MeasureTheory
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
 
-/-- **Duality bound.** For `F` jointly measurable and jointly integrable with integrable sections
-`F a`, the `L¹(ν)` norm of the Bochner integral `∫ [F a] dμ(a)` is at least
-`∫ |∫ F a b dμ(a)| dν(b)`. The proof pairs the Bochner integral with the sign of the pointwise
-average, a contraction `L¹(ν) → ℝ`, and applies Fubini; `[F a]` is only required to be
-a.e. strongly measurable in `a`. -/
-theorem integral_abs_integral_le_norm_integral_toL1 [SFinite μ] [SFinite ν] {F : α → β → ℝ}
-    (hFm : Measurable (Function.uncurry F)) (hF : Integrable (Function.uncurry F) (μ.prod ν))
-    (hFa : ∀ a, Integrable (F a) ν)
-    (hG : AEStronglyMeasurable (fun a => (hFa a).toL1 (F a)) μ) :
-    ∫ b, |∫ a, F a b ∂μ| ∂ν ≤ ‖∫ a, (hFa a).toL1 (F a) ∂μ‖ := by
-  set h : β → ℝ := fun b => ∫ a, F a b ∂μ with hh
-  have hhm : Measurable h := hFm.stronglyMeasurable.integral_prod_left'.measurable
+/-- **Duality bound for a difference of two averages.** Let `F` be jointly measurable and jointly
+integrable for `μ₁ ⊗ ν` and for `μ₂ ⊗ ν`, with integrable sections `F a` and a.e. strongly
+measurable classes `a ↦ [F a]`. Then for real weights `c₁, c₂`
+`∫ |c₁ ∫ F a b dμ₁(a) - c₂ ∫ F a b dμ₂(a)| dν(b) ≤ ‖c₁ ∫ [F a] dμ₁ - c₂ ∫ [F a] dμ₂‖` in `L¹(ν)`.
+The proof pairs the Bochner integrals with the sign of the pointwise difference, a contraction
+`L¹(ν) → ℝ`, and applies Fubini to each average. -/
+theorem integral_abs_sub_integral_le_norm_sub_integral_toL1 {μ₁ μ₂ : Measure α} [SFinite μ₁]
+    [SFinite μ₂] [SFinite ν] {F : α → β → ℝ} (hFm : Measurable (Function.uncurry F))
+    (hF₁ : Integrable (Function.uncurry F) (μ₁.prod ν))
+    (hF₂ : Integrable (Function.uncurry F) (μ₂.prod ν)) (hFa : ∀ a, Integrable (F a) ν)
+    (hG₁ : AEStronglyMeasurable (fun a => (hFa a).toL1 (F a)) μ₁)
+    (hG₂ : AEStronglyMeasurable (fun a => (hFa a).toL1 (F a)) μ₂) (c₁ c₂ : ℝ) :
+    ∫ b, |c₁ * ∫ a, F a b ∂μ₁ - c₂ * ∫ a, F a b ∂μ₂| ∂ν ≤
+      ‖c₁ • ∫ a, (hFa a).toL1 (F a) ∂μ₁ - c₂ • ∫ a, (hFa a).toL1 (F a) ∂μ₂‖ := by
+  set h : β → ℝ := fun b => c₁ * ∫ a, F a b ∂μ₁ - c₂ * ∫ a, F a b ∂μ₂ with hh
+  have hhm : Measurable h :=
+    (measurable_const.mul hFm.stronglyMeasurable.integral_prod_left'.measurable).sub
+      (measurable_const.mul hFm.stronglyMeasurable.integral_prod_left'.measurable)
   set g : β → ℝ := fun b => if 0 ≤ h b then 1 else -1 with hg
   have hgm : Measurable g := Measurable.ite (measurableSet_le measurable_const hhm)
     measurable_const measurable_const
@@ -77,36 +83,66 @@ theorem integral_abs_integral_le_norm_integral_toL1 [SFinite μ] [SFinite ν] {F
         filter_upwards [Lp.coeFn_smul c u] with b hb
         simp [hb, mul_assoc] } 1 hbd
   have hΦ : ∀ u, Φ u = ∫ b, u b * g b ∂ν := fun u => rfl
-  have hGint : Integrable (fun a => (hFa a).toL1 (F a)) μ := by
-    refine (integrable_norm_iff hG).1 ?_
-    refine (hF.norm.integral_prod_left).congr (ae_of_all _ fun a => ?_)
-    simp only [Function.uncurry_apply_pair]
-    exact (L1.norm_of_fun_eq_integral_norm (hFa a)).symm
-  have h2 : ∀ a, Φ ((hFa a).toL1 (F a)) = ∫ b, F a b * g b ∂ν := fun a => by
-    rw [hΦ]
-    refine integral_congr_ae ?_
-    filter_upwards [(hFa a).coeFn_toL1] with b hb
-    rw [hb]
-  have hFg : Integrable (Function.uncurry fun a b => F a b * g b) (μ.prod ν) :=
-    hF.mul_bdd (hgm.comp measurable_snd).aestronglyMeasurable (ae_of_all _ fun z => by
-      simpa using hgb z.2)
-  have h4 : ∀ b, ∫ a, F a b * g b ∂μ = |h b| := fun b => by
-    rw [integral_mul_const]
+  have key : ∀ (μ' : Measure α) [SFinite μ'], Integrable (Function.uncurry F) (μ'.prod ν) →
+      AEStronglyMeasurable (fun a => (hFa a).toL1 (F a)) μ' →
+      ∫ b, (∫ a, F a b ∂μ') * g b ∂ν = Φ (∫ a, (hFa a).toL1 (F a) ∂μ') := by
+    intro μ' _ hF hG
+    have hGint : Integrable (fun a => (hFa a).toL1 (F a)) μ' := by
+      refine (integrable_norm_iff hG).1 ?_
+      refine (hF.norm.integral_prod_left).congr (ae_of_all _ fun a => ?_)
+      simp only [Function.uncurry_apply_pair]
+      exact (L1.norm_of_fun_eq_integral_norm (hFa a)).symm
+    have h2 : ∀ a, Φ ((hFa a).toL1 (F a)) = ∫ b, F a b * g b ∂ν := fun a => by
+      rw [hΦ]
+      refine integral_congr_ae ?_
+      filter_upwards [(hFa a).coeFn_toL1] with b hb
+      rw [hb]
+    have hFg : Integrable (Function.uncurry fun a b => F a b * g b) (μ'.prod ν) :=
+      hF.mul_bdd (hgm.comp measurable_snd).aestronglyMeasurable (ae_of_all _ fun z => by
+        simpa using hgb z.2)
+    calc ∫ b, (∫ a, F a b ∂μ') * g b ∂ν = ∫ b, ∫ a, F a b * g b ∂μ' ∂ν := by
+          simp_rw [integral_mul_const]
+      _ = ∫ a, ∫ b, F a b * g b ∂ν ∂μ' := (integral_integral_swap hFg).symm
+      _ = ∫ a, Φ ((hFa a).toL1 (F a)) ∂μ' := by simp_rw [h2]
+      _ = Φ (∫ a, (hFa a).toL1 (F a) ∂μ') := Φ.integral_comp_comm hGint
+  have hI : ∀ (μ' : Measure α) [SFinite μ'], Integrable (Function.uncurry F) (μ'.prod ν) →
+      Integrable (fun b => (∫ a, F a b ∂μ') * g b) ν := fun μ' _ hF =>
+    hF.integral_prod_right.mul_bdd hgm.aestronglyMeasurable (ae_of_all _ fun b => by
+      simpa using hgb b)
+  have h4 : ∀ b, h b * g b = |h b| := fun b => by
     by_cases hb : 0 ≤ h b
     · have hg1 : g b = 1 := by simp [hg, hb]
       rw [hg1, mul_one]; exact (abs_of_nonneg hb).symm
     · have hg1 : g b = -1 := by simp [hg, hb]
-      rw [hg1, mul_neg_one]; exact (abs_of_neg (not_le.1 hb)).symm
-  calc ∫ b, |h b| ∂ν = ∫ b, ∫ a, F a b * g b ∂μ ∂ν := by simp_rw [h4]
-    _ = ∫ a, ∫ b, F a b * g b ∂ν ∂μ := (integral_integral_swap hFg).symm
-    _ = ∫ a, Φ ((hFa a).toL1 (F a)) ∂μ := by simp_rw [h2]
-    _ = Φ (∫ a, (hFa a).toL1 (F a) ∂μ) := Φ.integral_comp_comm hGint
-    _ ≤ ‖Φ (∫ a, (hFa a).toL1 (F a) ∂μ)‖ := le_abs_self _
-    _ ≤ ‖∫ a, (hFa a).toL1 (F a) ∂μ‖ := by
-      have := hbd (∫ a, (hFa a).toL1 (F a) ∂μ)
-      rw [one_mul] at this
-      exact this
+      rw [hg1, mul_neg_one, abs_of_neg (not_le.1 hb)]
+  calc ∫ b, |h b| ∂ν = ∫ b, (c₁ * ((∫ a, F a b ∂μ₁) * g b) -
+          c₂ * ((∫ a, F a b ∂μ₂) * g b)) ∂ν := by
+        simp_rw [← h4, hh]; congr 1; funext b; ring
+    _ = c₁ * ∫ b, (∫ a, F a b ∂μ₁) * g b ∂ν - c₂ * ∫ b, (∫ a, F a b ∂μ₂) * g b ∂ν := by
+        rw [integral_sub ((hI μ₁ hF₁).const_mul c₁) ((hI μ₂ hF₂).const_mul c₂),
+          integral_const_mul, integral_const_mul]
+    _ = Φ (c₁ • ∫ a, (hFa a).toL1 (F a) ∂μ₁ - c₂ • ∫ a, (hFa a).toL1 (F a) ∂μ₂) := by
+        rw [key μ₁ hF₁ hG₁, key μ₂ hF₂ hG₂, map_sub, map_smul, map_smul, smul_eq_mul,
+          smul_eq_mul]
+    _ ≤ |Φ (c₁ • ∫ a, (hFa a).toL1 (F a) ∂μ₁ - c₂ • ∫ a, (hFa a).toL1 (F a) ∂μ₂)| :=
+        le_abs_self _
+    _ ≤ _ := by
+        have := hbd (c₁ • ∫ a, (hFa a).toL1 (F a) ∂μ₁ - c₂ • ∫ a, (hFa a).toL1 (F a) ∂μ₂)
+        rw [one_mul, ← Real.norm_eq_abs] at *
+        exact this
 
+/-- **Duality bound.** For `F` jointly measurable and jointly integrable with integrable sections
+`F a`, the `L¹(ν)` norm of the Bochner integral `∫ [F a] dμ(a)` is at least
+`∫ |∫ F a b dμ(a)| dν(b)`: the case `μ₂ = 0`, `c₁ = 1` of
+`integral_abs_sub_integral_le_norm_sub_integral_toL1`. -/
+theorem integral_abs_integral_le_norm_integral_toL1 [SFinite μ] [SFinite ν] {F : α → β → ℝ}
+    (hFm : Measurable (Function.uncurry F)) (hF : Integrable (Function.uncurry F) (μ.prod ν))
+    (hFa : ∀ a, Integrable (F a) ν)
+    (hG : AEStronglyMeasurable (fun a => (hFa a).toL1 (F a)) μ) :
+    ∫ b, |∫ a, F a b ∂μ| ∂ν ≤ ‖∫ a, (hFa a).toL1 (F a) ∂μ‖ := by
+  have h := integral_abs_sub_integral_le_norm_sub_integral_toL1 (μ₂ := 0) hFm hF
+    (by simp) hFa hG (aestronglyMeasurable_zero_measure _) 1 0
+  simpa using h
 
 /-- **The `L¹` class of a measurable family of integrable sections is strongly measurable** in the
 parameter, when `L¹(ν)` is separable (for instance when `ν` is countably generated). -/

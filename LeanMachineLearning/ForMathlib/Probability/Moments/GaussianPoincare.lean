@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
 
 /-!
 # Gaussian Poincaré inequality
@@ -32,40 +33,13 @@ theorem memLp_and_variance_le_integral_norm_fderiv_sq_stdGaussian {f : E → ℝ
     (hf : LocallyLipschitz f) (hi : Integrable (fun x => ‖fderiv ℝ f x‖ ^ 2) (stdGaussian E)) :
     MemLp f 2 (stdGaussian E) ∧
       Var[f; stdGaussian E] ≤ ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂stdGaussian E := by
-  let c : ℝ := (2 * Real.pi) ^ (-(Module.finrank ℝ E : ℝ) / 2)
-  let H : E → ℝ := fun x => ‖x‖ ^ 2 / 2 - Real.log c
-  have hc : 0 < c := by dsimp [c]; positivity
-  have hp (x : E) : Real.exp (-H x) = c * Real.exp (-‖x‖ ^ 2 / 2) := by
-    rw [show -H x = Real.log c + (-‖x‖ ^ 2 / 2) by dsimp only [H]; ring, Real.exp_add,
-      Real.exp_log hc]
-  have hμ : stdGaussian E =
-      (volume : Measure E).withDensity (fun x => ENNReal.ofReal (Real.exp (-H x))) := by
-    simpa only [hp] using (stdGaussian_eq_withDensity (E := E))
-  have hm : Measurable (fun x => Real.exp (-H x)) := by
-    simp only [H]
-    fun_prop
-  have hL : ∫⁻ x : E, ENNReal.ofReal (Real.exp (-H x)) = 1 := by
-    have h := withDensity_apply (μ := (volume : Measure E))
-      (fun x => ENNReal.ofReal (Real.exp (-H x))) MeasurableSet.univ
-    rw [← hμ, measure_univ, Measure.restrict_univ] at h
-    exact h.symm
-  have hZ : Integrable (fun x => Real.exp (-H x)) (volume : Measure E) :=
-    (lintegral_ofReal_ne_top_iff_integrable hm.aestronglyMeasurable
-      (ae_of_all _ fun _ => Real.exp_nonneg _)).mp (hL.trans_ne ENNReal.one_ne_top)
-  have hZ1 : ∫ x : E, Real.exp (-H x) = 1 := by
-    rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ => Real.exp_nonneg _)
-      hm.aestronglyMeasurable, hL, ENNReal.toReal_one]
-  have hTilt : (volume : Measure E).tilted (fun x => -H x) = stdGaussian E := by
-    rw [Measure.tilted, hZ1, hμ]
-    simp only [div_one]
-  have hmid (x y : E) : (1 / 2 : ℝ) * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤
-      (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)) := by
-    simp only [H, norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)]
-    linarith only [parallelogram_law_with_norm ℝ x y]
+  have hTilt : (volume : Measure E).tilted (fun x => -(‖x‖ ^ 2 / 2)) = stdGaussian E :=
+    stdGaussian_eq_tilted_volume.symm
   have h := memLp_and_variance_le_integral_norm_fderiv_sq_of_locallyLipschitz_of_midpoint_gap
-    (μ₀ := (volume : Measure E)) (C := univ) (κ := 1 / 2) (H := H) convex_univ MeasurableSet.univ
-    hZ.integrableOn (Measure.measure_univ_ne_zero.mpr (NeZero.ne _))
-    (fun x _ y _ => hmid x y) (by norm_num) hf
+    (μ₀ := (volume : Measure E)) (C := univ) (κ := 1 / 2) (H := fun x => ‖x‖ ^ 2 / 2)
+    convex_univ MeasurableSet.univ integrable_exp_neg_half_sq_norm.integrableOn
+    (Measure.measure_univ_ne_zero.mpr (NeZero.ne _))
+    (fun x _ y _ => midpoint_gap_half_sq_norm x y) (by norm_num) hf
   have hh := h (by simpa only [Measure.restrict_univ, hTilt] using hi)
   simpa only [Measure.restrict_univ, hTilt, show (2 * (1 / 2) : ℝ) = 1 by norm_num,
     inv_one, one_mul] using hh

@@ -21,6 +21,7 @@ its own pseudo-metric space `β (i, l)` and is measured by its own constants `B 
   pseudo-metric spaces;
 * `norm_overlap_sub_le_mul_dist`: the `ℓ²` estimate for the `L²` product metric `PiLp 2 β`, by
   Cauchy–Schwarz.
+* `sum_norm_le_sqrt_card_mul_norm`: `‖x‖₁ ≤ √card ‖x‖₂` on `PiLp 2` of any seminormed groups.
 
 Talagrand's setting (Section 6.7, (6.180), (6.183)) is the special case `β = ℝ`, `w_i = N⁻¹`,
 `B = L = D`: `R` is `D ^ n √(n / N)`-Lipschitz for the Euclidean norm on `ℝ^{N × n}`
@@ -100,13 +101,20 @@ theorem abs_overlap_sub_le (f : κ → ℝ → ℝ) {D : ℝ}
   rw [← hp]
   ring
 
+/-- **The `ℓ¹` norm is at most `√(card)` times the `ℓ²` norm**, on `PiLp 2` of any family of
+seminormed groups. -/
+theorem sum_norm_le_sqrt_card_mul_norm {ι : Type*} [Fintype ι] {β : ι → Type*}
+    [∀ i, SeminormedAddCommGroup (β i)] (x : PiLp 2 β) :
+    ∑ z, ‖x z‖ ≤ Real.sqrt (Fintype.card ι) * ‖x‖ := by
+  rw [PiLp.norm_eq_of_L2, ← Real.sqrt_mul (Nat.cast_nonneg _)]
+  refine Real.le_sqrt_of_sq_le ?_
+  have h := sum_mul_sq_le_sq_mul_sq univ (fun _ => (1 : ℝ)) fun z => ‖x z‖
+  simpa [card_univ] using h
+
 /-- The `ℓ¹` norm is at most `√(card)` times the Euclidean norm. -/
 theorem sum_abs_le_sqrt_card_mul_norm {ι : Type*} [Fintype ι] (x : EuclideanSpace ℝ ι) :
     ∑ z, |x z| ≤ Real.sqrt (Fintype.card ι) * ‖x‖ := by
-  rw [EuclideanSpace.norm_eq, ← Real.sqrt_mul (Nat.cast_nonneg _)]
-  refine Real.le_sqrt_of_sq_le ?_
-  have h := sum_mul_sq_le_sq_mul_sq univ (fun _ => (1 : ℝ)) fun z => |x z|
-  simpa [sq_abs, card_univ, Real.norm_eq_abs] using h
+  simpa only [Real.norm_eq_abs] using sum_norm_le_sqrt_card_mul_norm (β := fun _ : ι => ℝ) x
 
 omit [DecidableEq κ] in
 /-- **Lipschitz constant of an overlap-type average for the Euclidean norm** (Talagrand (6.183)):
