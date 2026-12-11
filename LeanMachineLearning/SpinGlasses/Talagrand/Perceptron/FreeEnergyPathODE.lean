@@ -927,8 +927,7 @@ private lemma memLp_two_interp_field_deriv_gibbs
           mul_le_mul hd_b hS'_b (abs_nonneg _) (abs_nonneg D₁)
       _ = c0_ω + c1 * |x.2 k| := by dsimp only [c0_ω, c1]; ring
   have hξ_k : Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |x.2 k|) μ_s :=
-    (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-      IsGaussian.integrable_id.abs).comp_snd _
+    (integrable_abs_eval_pi_gaussianReal 0 1 k).comp_snd _
   have hξ_t : Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |x.2 k|)
       (μ_s.tilted (E_s ω)) :=
     integrable_tilted_of_ae_le
@@ -1972,8 +1971,7 @@ private theorem integral_interpolating_fixed_center_deriv_split
             mul_le_mul hd_b hS'_b (abs_nonneg _) (abs_nonneg D₁)
         _ = c0_ω + c1 * |x.2 k| := by dsimp only [c0_ω, c1]; ring
     have hξ_k : Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |x.2 k|) μ_s :=
-      (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-        IsGaussian.integrable_id.abs).comp_snd _
+      (integrable_abs_eval_pi_gaussianReal 0 1 k).comp_snd _
     exact integrable_tilted_of_abs_le_envelope
       (Measurable.of_uncurry_left hEm_joint).aemeasurable hm.aestronglyMeasurable
       ((integrable_const c0_ω).add (hξ_k.const_mul c1))

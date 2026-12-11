@@ -55,19 +55,25 @@ theorem integrable_integral_tilted_of_abs_le {μ : Measure α} {E Y : Ω → α 
     (Filter.Eventually.of_forall fun ω => norm_integral_tilted_le_of_forall_norm_le
       (abs_nonneg M) fun a => by rw [Real.norm_eq_abs]; exact (hM ω a).trans (le_abs_self M))
 
-/-- **Second moment of a bounded observable.** For random probability laws `ν ω` and a probability
-law of the environment, `0 ≤ ∫ ω, ∫ a, F ω a ^ 2 ∂ν ω ∂P ≤ C ^ 2` when `|F| ≤ C`. -/
-theorem integral_integral_sq_le_of_abs_le {ν : Ω → Measure α} [∀ ω, IsProbabilityMeasure (ν ω)]
-    {P : Measure Ω} [IsProbabilityMeasure P] {F : Ω → α → ℝ} {C : ℝ} (hC : ∀ ω a, |F ω a| ≤ C) :
+/-- **Second moment of a bounded observable.** For random laws `ν ω` and a law `P` of the
+environment, each zero or a probability measure, `0 ≤ ∫ ω, ∫ a, F ω a ^ 2 ∂ν ω ∂P ≤ C ^ 2` when
+`|F| ≤ C`. -/
+theorem integral_integral_sq_le_of_abs_le {ν : Ω → Measure α}
+    [∀ ω, IsZeroOrProbabilityMeasure (ν ω)] {P : Measure Ω} [IsZeroOrProbabilityMeasure P]
+    {F : Ω → α → ℝ} {C : ℝ} (hC : ∀ ω a, |F ω a| ≤ C) :
     0 ≤ ∫ ω, ∫ a, F ω a ^ 2 ∂ν ω ∂P ∧ ∫ ω, ∫ a, F ω a ^ 2 ∂ν ω ∂P ≤ C ^ 2 := by
   refine ⟨integral_nonneg fun ω => integral_nonneg fun a => sq_nonneg _, ?_⟩
   have hin (ω : Ω) : ∫ a, F ω a ^ 2 ∂ν ω ≤ C ^ 2 := by
-    refine (le_abs_self _).trans (abs_integral_le_of_forall_abs_le (ν ω) fun a => ?_)
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) (hC ω a) 2
-  refine (le_abs_self _).trans (abs_integral_le_of_forall_abs_le P fun ω => ?_)
-  rw [abs_of_nonneg (integral_nonneg fun a => sq_nonneg _)]
-  exact hin ω
+    refine (le_abs_self _).trans ?_
+    simpa only [Real.norm_eq_abs] using norm_integral_le_of_forall_norm_le (ρ := ν ω)
+      (Y := fun a => F ω a ^ 2) (sq_nonneg C) fun a => by
+        rw [Real.norm_eq_abs, abs_pow]
+        exact pow_le_pow_left₀ (abs_nonneg _) (hC ω a) 2
+  refine (le_abs_self _).trans ?_
+  simpa only [Real.norm_eq_abs] using norm_integral_le_of_forall_norm_le (ρ := P)
+    (Y := fun ω => ∫ a, F ω a ^ 2 ∂ν ω) (sq_nonneg C) fun ω => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun a => sq_nonneg _)]
+      exact hin ω
 
 section Comparison
 

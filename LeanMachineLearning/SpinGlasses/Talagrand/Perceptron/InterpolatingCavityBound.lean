@@ -1275,16 +1275,16 @@ theorem abs_integral_interp_deriv_mul_sub_rhat_le_first_moment
         [MeasurableSpace Ω₀] [MeasurableSpace α]
         (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
         (μ_base : Measure α) [IsFiniteMeasure μ_base] [NeZero μ_base]
-        {E₀ : Ω₀ → α → ℝ} (_hE₀ : Measurable fun p : Ω₀ × α => E₀ p.1 p.2)
-        (_hE₀i : ∀ ω, Integrable (fun a => Real.exp (E₀ ω a)) μ_base)
-        (π : α → PerceptronSpin N) (_hπ : Measurable π)
-        {r₁ r₂ : R} (_hr : r₁ ≠ r₂)
-        {s t q : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1) (_ht : t ∈ Icc (0 : ℝ) 1) (_hq : q ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : Ω₀ → (R → α) → ℝ} (_hf : Measurable fun p : Ω₀ × (R → α) => f p.1 p.2)
-        {M_f : ℝ} (_hfb : ∀ ω a, |f ω a| ≤ M_f),
+        {E₀ : Ω₀ → α → ℝ}, (Measurable fun p : Ω₀ × α => E₀ p.1 p.2) →
+        (∀ ω, Integrable (fun a => Real.exp (E₀ ω a)) μ_base) →
+        ∀ (π : α → PerceptronSpin N), Measurable π →
+        ∀ {r₁ r₂ : R}, r₁ ≠ r₂ →
+        ∀ {s t q : ℝ}, s ∈ Icc (0 : ℝ) 1 → t ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : Ω₀ → (R → α) → ℝ}, (Measurable fun p : Ω₀ × (R → α) => f p.1 p.2) →
+        ∀ {M_f : ℝ}, (∀ ω a, |f ω a| ≤ M_f) →
         let γ₁ := Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => gaussianReal 0 1
         let γ₂ := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
         let μ₀ (ω : Ω₀) := μ_base.tilted (E₀ ω)
@@ -1677,17 +1677,17 @@ theorem abs_integral_interp_deriv_mul_sub_rhat_le_holder
         [MeasurableSpace Ω₀] [MeasurableSpace α]
         (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
         (μ_base : Measure α) [IsFiniteMeasure μ_base] [NeZero μ_base]
-        {E₀ : Ω₀ → α → ℝ} (_hE₀ : Measurable fun p : Ω₀ × α => E₀ p.1 p.2)
-        (_hE₀i : ∀ ω, Integrable (fun a => Real.exp (E₀ ω a)) μ_base)
-        (π : α → PerceptronSpin N) (_hπ : Measurable π)
-        {r₁ r₂ : R} (_hr : r₁ ≠ r₂)
-        {s t q : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1) (_ht : t ∈ Icc (0 : ℝ) 1) (_hq : q ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : Ω₀ → (R → α) → ℝ} (_hf : Measurable fun p : Ω₀ × (R → α) => f p.1 p.2)
-        {M_f : ℝ} (_hfb : ∀ ω a, |f ω a| ≤ M_f)
-        {p₁ p₂ : ℝ} (_hp : p₁.HolderConjugate p₂),
+        {E₀ : Ω₀ → α → ℝ}, (Measurable fun p : Ω₀ × α => E₀ p.1 p.2) →
+        (∀ ω, Integrable (fun a => Real.exp (E₀ ω a)) μ_base) →
+        ∀ (π : α → PerceptronSpin N), Measurable π →
+        ∀ {r₁ r₂ : R}, r₁ ≠ r₂ →
+        ∀ {s t q : ℝ}, s ∈ Icc (0 : ℝ) 1 → t ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : Ω₀ → (R → α) → ℝ}, (Measurable fun p : Ω₀ × (R → α) => f p.1 p.2) →
+        ∀ {M_f : ℝ}, (∀ ω a, |f ω a| ≤ M_f) →
+        ∀ {p₁ p₂ : ℝ}, p₁.HolderConjugate p₂ →
         let γ₁ := Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => gaussianReal 0 1
         let γ₂ := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
         let μ₀ (ω : Ω₀) := μ_base.tilted (E₀ ω)
@@ -1766,16 +1766,16 @@ theorem abs_integral_interp_deriv_mul_sub_rhat_le_l2
         [MeasurableSpace Ω₀] [MeasurableSpace α]
         (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
         (μ_base : Measure α) [IsFiniteMeasure μ_base] [NeZero μ_base]
-        {E₀ : Ω₀ → α → ℝ} (_hE₀ : Measurable fun p : Ω₀ × α => E₀ p.1 p.2)
-        (_hE₀i : ∀ ω, Integrable (fun a => Real.exp (E₀ ω a)) μ_base)
-        (π : α → PerceptronSpin N) (_hπ : Measurable π)
-        {r₁ r₂ : R} (_hr : r₁ ≠ r₂)
-        {s t q : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1) (_ht : t ∈ Icc (0 : ℝ) 1) (_hq : q ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : Ω₀ → (R → α) → ℝ} (_hf : Measurable fun p : Ω₀ × (R → α) => f p.1 p.2)
-        {M_f : ℝ} (_hfb : ∀ ω a, |f ω a| ≤ M_f),
+        {E₀ : Ω₀ → α → ℝ}, (Measurable fun p : Ω₀ × α => E₀ p.1 p.2) →
+        (∀ ω, Integrable (fun a => Real.exp (E₀ ω a)) μ_base) →
+        ∀ (π : α → PerceptronSpin N), Measurable π →
+        ∀ {r₁ r₂ : R}, r₁ ≠ r₂ →
+        ∀ {s t q : ℝ}, s ∈ Icc (0 : ℝ) 1 → t ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : Ω₀ → (R → α) → ℝ}, (Measurable fun p : Ω₀ × (R → α) => f p.1 p.2) →
+        ∀ {M_f : ℝ}, (∀ ω a, |f ω a| ≤ M_f) →
         let γ₁ := Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => gaussianReal 0 1
         let γ₂ := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
         let μ₀ (ω : Ω₀) := μ_base.tilted (E₀ ω)

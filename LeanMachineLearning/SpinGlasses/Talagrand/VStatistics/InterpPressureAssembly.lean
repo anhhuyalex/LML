@@ -145,7 +145,9 @@ theorem hasDerivAt_interpPressure_of_field {V : (Fin M → ℝ) → ℝ}
     fun_prop
   have hRb (τ : Fin 2 → InterpState N M) :
       |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)| ≤ 1 :=
-    abs_sum_units_mul_div_le_one N _ _
+    by simpa [dotProduct, div_eq_inv_mul] using abs_card_inv_mul_dotProduct_le_one
+      (fun i => (((τ 0).1 i : ℤ) : ℝ)) (fun i => (((τ 1).1 i : ℤ) : ℝ))
+      (fun i => abs_units_cast_le_one _) fun i => abs_units_cast_le_one _
   have hSi (ω : InterpDisorder N M) : Integrable (fun τ : Fin 2 → InterpState N M =>
       ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
         ∑ k, V' k (interpField N M q s ω (τ 0)) * V' k (interpField N M q s ω (τ 1)))

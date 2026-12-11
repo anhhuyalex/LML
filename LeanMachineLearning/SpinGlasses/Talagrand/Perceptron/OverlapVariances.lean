@@ -122,14 +122,14 @@ sites in `Fin (N + 1)` satisfies
 `𝔼 (⟨∏_{i ∈ S} σᵢ⟩ - ∏_{i ∈ S} ⟨σᵢ⟩)² ≤ spinDecorrConst S.card * (L / (N + 1))`. -/
 theorem perceptron_correlation_decay_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q)
-        (S : Finset (Fin (N + 1))),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
+        ∀ (S : Finset (Fin (N + 1))),
         ∫ g : Fin M → Fin (N + 1) → ℝ,
             (∫ σ : Fin (N + 1) → ℤˣ, ∏ i ∈ S, ((σ i : ℤ) : ℝ)
                 ∂((Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted fun τ =>
@@ -183,14 +183,14 @@ whenever `u` satisfies (2.7), `(M / (N + 1)) * K ≤ 1`, `(q, r)` solves (2.68),
 `𝔼 (⟨σᵢ σⱼ⟩_g - ⟨σᵢ⟩_g ⟨σⱼ⟩_g)² ≤ L' / (N + 1)`. -/
 theorem perceptron_gibbs_pair_covariance_sq_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q)
-        {i j : Fin (N + 1)} (_hij : i ≠ j),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
+        ∀ {i j : Fin (N + 1)}, i ≠ j →
         ∫ g : Fin M → Fin (N + 1) → ℝ,
             (∫ σ : Fin (N + 1) → ℤˣ, ((σ i : ℤ) : ℝ) * ((σ j : ℤ) : ℝ)
                 ∂((Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted fun τ =>
@@ -216,13 +216,13 @@ theorem perceptron_gibbs_pair_covariance_sq_le (D : ℝ) :
 Under the standing hypotheses of Theorem 2.4.1, `𝔼 (⟨R₁,₂⟩_g - q)² ≤ L / (N + 1)`. -/
 theorem perceptron_expected_gibbs_overlap_sub_sq_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         ∫ g : Fin M → Fin (N + 1) → ℝ,
             (∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
                 ((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ)
@@ -267,13 +267,13 @@ theorem perceptron_expected_gibbs_overlap_sub_sq_le (D : ℝ) :
 Under the standing hypotheses of Theorem 2.4.1, `Var_g(⟨R₁,₂⟩_g) ≤ L / (N + 1)`. -/
 theorem perceptron_var_gibbs_overlap_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         variance
           (fun g : Fin M → Fin (N + 1) → ℝ =>
             ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
@@ -322,13 +322,13 @@ theorem perceptron_var_gibbs_overlap_le (D : ℝ) :
 Under the standing hypotheses of Theorem 2.4.1, `𝔼 ⟨(R₁,₂ - ⟨R₁,₂⟩_g)²⟩_g ≤ L / (N + 1)`. -/
 theorem perceptron_expected_gibbs_var_overlap_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         ∫ g : Fin M → Fin (N + 1) → ℝ,
           ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
             (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) -
@@ -369,13 +369,13 @@ with `C(g, σ¹, σ²) = (N + 1)⁻¹ ∑_{k < M} u'(S_k¹) u'(S_k²)` and `α =
 in Theorem 2.5.2 and Jensen's inequality gives `𝔼 (⟨C⟩_g - r)² ≤ α L / (N + 1)`. -/
 theorem perceptron_expected_gibbs_empirical_variance_sub_sq_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let S_perc (g : Fin M → Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) (j : Fin M) : ℝ :=
           (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)
@@ -408,13 +408,13 @@ with `C(g, σ¹, σ²) = (N + 1)⁻¹ ∑_{k < M} u'(S_k¹) u'(S_k²)` and `α =
 standing hypotheses of Theorem 2.5.2, `Var_g(⟨C⟩_g) ≤ α L / (N + 1)`. -/
 theorem perceptron_var_gibbs_empirical_variance_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let S_perc (g : Fin M → Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) (j : Fin M) : ℝ :=
           (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)
@@ -448,13 +448,13 @@ theorem perceptron_var_gibbs_empirical_variance_le (D : ℝ) :
 under the standing hypotheses of Theorem 2.5.2, `𝔼 ⟨(C - ⟨C⟩_g)²⟩_g ≤ α L / (N + 1)`. -/
 theorem perceptron_expected_gibbs_var_empirical_variance_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let S_perc (g : Fin M → Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) (j : Fin M) : ℝ :=
           (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)

@@ -163,8 +163,7 @@ theorem continuousOn_interpolating_pressure
     refine ((integrable_const _).add (integrable_const _)).add ?_
     refine integrable_finsetSum _ fun i _ => ?_
     have hi : Integrable (fun z' : Fin (N + 1) → ℝ => |z' i| * Real.sqrt r) P_z' :=
-      (integrable_comp_eval (μ := fun _ : Fin (N + 1) => gaussianReal 0 1) (i := i)
-        IsGaussian.integrable_id.abs).mul_const _
+      (integrable_abs_eval_pi_gaussianReal 0 1 i).mul_const _
     exact hi.comp_snd _
   have hΦb (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1)
       (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
@@ -602,8 +601,7 @@ lemma hasDerivAt_and_abs_le_log_interpPartition
   have hb_ξ0 (ξ : Fin M → ℝ) : 0 ≤ b_ξ ξ := by dsimp only [b_ξ]; positivity
   have hb_ξ_int : Integrable b_ξ γ_M := by
     refine (integrable_finsetSum _ fun k _ => ?_).const_mul _
-    exact (integrable_comp_eval (μ := fun _ : Fin M => γ₁) (i := k)
-      IsGaussian.integrable_id.abs).const_mul _
+    exact (integrable_abs_eval_pi_gaussianReal 0 1 k).const_mul _
   have hEm (s' : ℝ) : Measurable fun p :
       (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
         ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) => E_s s' p.1 p.2 := by
@@ -756,8 +754,7 @@ lemma hasDerivAt_and_abs_le_log_interpPartition
       |D₁| * (1 / (2 * Real.sqrt δ')) * ∑ k : Fin M, Real.sqrt (1 - q) * |ξ k|
     have hb_ξ'_int : Integrable b_ξ' γ_M := by
       refine (integrable_finsetSum _ fun k _ => ?_).const_mul _
-      exact (integrable_comp_eval (μ := fun _ : Fin M => γ₁) (i := k)
-        IsGaussian.integrable_id.abs).const_mul _
+      exact (integrable_abs_eval_pi_gaussianReal 0 1 k).const_mul _
     have hm_ev : ∀ᶠ t in 𝓝 s', AEStronglyMeasurable (fun x => Real.exp (E_s t ω x)) μ_s :=
       Eventually.of_forall fun t => (Real.measurable_exp.comp
         ((hEm t).comp (measurable_const.prodMk measurable_id))).aestronglyMeasurable
@@ -922,13 +919,10 @@ theorem hasDerivAt_interpolating_pressure
     · refine (integrable_finsetSum _ fun k _ => Integrable.add ?_ ?_).const_mul _
       · refine (integrable_finsetSum _ fun i _ => ?_).const_mul _
         exact ((integrable_comp_eval (μ := fun _ : Fin M => Measure.pi fun _ => γ₁) (i := k)
-          (integrable_comp_eval (μ := fun _ : Fin (N + 1) => γ₁) (i := i)
-            IsGaussian.integrable_id.abs)).comp_fst _).comp_fst _
-      · exact (((integrable_comp_eval (μ := fun _ : Fin M => γ₁) (i := k)
-          IsGaussian.integrable_id.abs).const_mul _).comp_snd _).comp_fst _
+          (integrable_abs_eval_pi_gaussianReal 0 1 i)).comp_fst _).comp_fst _
+      · exact (((integrable_abs_eval_pi_gaussianReal 0 1 k).const_mul _).comp_snd _).comp_fst _
     · refine (integrable_finsetSum _ fun i _ => ?_).const_mul _
-      exact ((integrable_comp_eval (μ := fun _ : Fin (N + 1) => γ₁) (i := i)
-        IsGaussian.integrable_id.abs).mul_const _).comp_snd _
+      exact ((integrable_abs_eval_pi_gaussianReal 0 1 i).mul_const _).comp_snd _
   have hlogZ_int {s' : ℝ} (hs' : s' ∈ U_nbhd) :
       Integrable (fun ω => Real.log (∫ x, Real.exp (E_s s' ω x) ∂μ_s)) P := by
     have hs'0 : 0 ≤ s' := (hδ.trans_le (hδ_bd s' hs').1).le
@@ -939,8 +933,7 @@ theorem hasDerivAt_interpolating_pressure
           ((N : ℝ) + 1) * Real.log 2 + M * B + ∑ i : Fin (N + 1), |ω.2 i| * Real.sqrt r) P :=
       ((integrable_const _).add (integrable_const _)).add
         (integrable_finsetSum _ fun i _ =>
-          ((integrable_comp_eval (μ := fun _ : Fin (N + 1) => γ₁) (i := i)
-            IsGaussian.integrable_id.abs).mul_const _).comp_snd _)
+          ((integrable_abs_eval_pi_gaussianReal 0 1 i).mul_const _).comp_snd _)
     exact hdom.mono' hm_log.aestronglyMeasurable
       (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le (hbd_log ω))
   have hs_mem : s ∈ U_nbhd := ⟨by linarith, by linarith⟩
@@ -1248,8 +1241,7 @@ theorem integral_interpolating_external_field_ibp
         (measurable_integral_tilted_dep hEm_joint hspin_p)
     have hdom_i : Integrable
         (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) => |ω.2 i|) P :=
-      (integrable_comp_eval (μ := fun _ : Fin (N + 1) => gaussianReal 0 1) (i := i)
-        IsGaussian.integrable_id.abs).comp_snd _
+      (integrable_abs_eval_pi_gaussianReal 0 1 i).comp_snd _
     refine hdom_i.mono' hLm.aestronglyMeasurable (ae_of_all _ fun ω => ?_)
     have := hprob_ω ω
     rw [Real.norm_eq_abs, abs_mul]
@@ -1968,8 +1960,7 @@ private lemma measurable_and_integrable_interp_stein_split
     have hdom_i : Integrable dom_p (P₀.prod γ_sh) := by
       refine (Integrable.add ?_ (integrable_const _)).const_mul |D₁|
       refine (integrable_finsetSum _ fun idx _ => ?_).const_mul c_sh
-      exact (integrable_comp_eval (μ := fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1) (i := idx)
-        IsGaussian.integrable_id.abs).comp_snd _
+      exact (integrable_abs_eval_pi_gaussianReal 0 1 idx).comp_snd _
     refine hdom_i.mono' hIL_m.aestronglyMeasurable (ae_of_all _ fun p => ?_)
     rw [Real.norm_eq_abs]
     dsimp only [I_L]
@@ -2594,8 +2585,7 @@ private theorem integral_interpolating_pressure_deriv_split
         dsimp only [S_fn]; fun_prop
       exact h1.mul ((measurable_deriv u).comp h2)
     have hξ_k : Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |x.2 k|) μ_s :=
-      (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-        IsGaussian.integrable_id.abs).comp_snd _
+      (integrable_abs_eval_pi_gaussianReal 0 1 k).comp_snd _
     exact integrable_tilted_of_abs_le_envelope
       (Measurable.of_uncurry_left hEm_joint).aemeasurable hm.aestronglyMeasurable
       ((integrable_const _).add (hξ_k.const_mul _))
@@ -2622,12 +2612,10 @@ private theorem integral_interpolating_pressure_deriv_split
       · refine (Integrable.const_mul (integrable_finsetSum _ fun i _ => ?_) _).const_mul _
         have hi1 : Integrable (fun g : Fin M → Fin (N + 1) → ℝ => |g k i|) P_g :=
           integrable_comp_eval (μ := fun _ : Fin M => Measure.pi fun _ => gaussianReal 0 1) (i := k)
-            (integrable_comp_eval (μ := fun _ : Fin (N + 1) => gaussianReal 0 1) (i := i)
-              IsGaussian.integrable_id.abs)
+            (integrable_abs_eval_pi_gaussianReal 0 1 i)
         exact (hi1.comp_fst _).comp_fst _
       · have hk1 : Integrable (fun z : Fin M → ℝ => Real.sqrt q * |z k|) P_z :=
-          (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-            IsGaussian.integrable_id.abs).const_mul _
+          (integrable_abs_eval_pi_gaussianReal 0 1 k).const_mul _
         exact ((hk1.comp_snd _).comp_fst _).const_mul _
     refine hdom_i.mono' hm_k.aestronglyMeasurable (ae_of_all _ fun ω => ?_)
     have := hprob_ω ω
@@ -2636,8 +2624,7 @@ private theorem integral_interpolating_pressure_deriv_split
         ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i : Fin (N + 1), |ω.1.1 k i|) +
       (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * |ω.1.2 k|))
     have hξ_k : Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |x.2 k|) μ_s :=
-      (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-        IsGaussian.integrable_id.abs).comp_snd _
+      (integrable_abs_eval_pi_gaussianReal 0 1 k).comp_snd _
     have hξ_t : Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |x.2 k|)
         (μ_s.tilted (E_s ω)) :=
       integrable_tilted_of_ae_le
@@ -2761,8 +2748,7 @@ private theorem integral_interpolating_pressure_deriv_split
         (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) =>
           (1 / (2 * Real.sqrt (1 - s))) * ∑ i : Fin (N + 1), |ω.2 i| * Real.sqrt r) P :=
       (integrable_finsetSum _ fun i _ =>
-        ((integrable_comp_eval (μ := fun _ : Fin (N + 1) => gaussianReal 0 1) (i := i)
-          IsGaussian.integrable_id.abs).mul_const _).comp_snd _).const_mul _
+        ((integrable_abs_eval_pi_gaussianReal 0 1 i).mul_const _).comp_snd _).const_mul _
     refine hdom_e.mono' hm_e.aestronglyMeasurable (ae_of_all _ fun ω => ?_)
     have := hprob_ω ω
     rw [Real.norm_eq_abs]

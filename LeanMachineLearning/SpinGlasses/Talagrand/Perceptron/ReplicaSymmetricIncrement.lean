@@ -471,7 +471,7 @@ private theorem hasDerivAt_secondProof_logPartition
     · refine (integrable_finsetSum _ fun i _ => ?_).const_mul _
       have hi1 : Integrable (fun gM : Fin (N + 1) → ℝ => |gM i|)
           (Measure.pi fun _ : Fin (N + 1) => γ) :=
-        integrable_comp_eval (μ := fun _ : Fin (N + 1) => γ) (i := i) IsGaussian.integrable_id.abs
+        integrable_abs_eval_pi_gaussianReal 0 1 i
       exact (hi1.comp_snd P_M).comp_fst γ
     · have hz1 : Integrable (fun z : ℝ => Real.sqrt q * |z|) γ :=
         IsGaussian.integrable_id.abs.const_mul (Real.sqrt q)

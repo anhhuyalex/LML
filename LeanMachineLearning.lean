@@ -344,6 +344,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldPairBridge
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinFirstMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
