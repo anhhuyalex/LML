@@ -229,8 +229,8 @@ theorem dilutedPropertyC_of_sixteen_mul_le_one (p : ℕ) {θ : T → (Fin p → 
   · exact dilutedPropertyC_of_neg p θ ν η N hγ₀ _ _
   have hp : (0 : ℝ) ≤ p := Nat.cast_nonneg _
   refine (dilutedPropertyC_four_mul_of_sixteen_mul_le_one p hθm hSm hθ ν hU η h610 N).mono
-    (le_max_of_le_right <| le_mul_of_one_le_right (by positivity) (by nlinarith [mul_nonneg hp hγ₀]))
-    le_rfl
+    (le_max_of_le_right <|
+      le_mul_of_one_le_right (by positivity) (by nlinarith [mul_nonneg hp hγ₀])) le_rfl
 
 /-- **Theorem 6.2.2** (Talagrand). There is a constant `K₀`, depending only on `p` and `γ₀`, such
 that under the high-temperature condition (6.10) `16 γ₀ p E S e^{4S} ≤ 1`, Property

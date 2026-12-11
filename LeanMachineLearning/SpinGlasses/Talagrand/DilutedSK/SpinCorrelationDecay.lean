@@ -46,8 +46,9 @@ sites `i₁ ≠ i₂` of a system of `N` sites with rate `γ ≤ γ₀` and a me
 spin with `|s| ≤ 1`,
 `E |cov(s σ_{i₁}, s σ_{i₂})| ≤ 2 (2 B + B*) / N`,
 where the covariance `⟨s σ_{i₁} s σ_{i₂}⟩ - ⟨s σ_{i₁}⟩⟨s σ_{i₂}⟩` is taken under the Gibbs measure
-of the disorder. The proof is the book's: `n = 2`, `f = 1`, `f' = s(σ_{i₁}¹)(s(σ_{i₂}¹) - s(σ_{i₂}²))`
-satisfies `f' ∘ T_{i₂} = -f'` and `|f'| ≤ 2 f`, so (6.9) holds with `k = 2` and `Q = 2`. -/
+of the disorder. The proof is the book's: `n = 2`, `f = 1`,
+`f' = s(σ_{i₁}¹)(s(σ_{i₂}¹) - s(σ_{i₂}²))` satisfies `f' ∘ T_{i₂} = -f'` and `|f'| ≤ 2 f`,
+so (6.9) holds with `k = 2` and `Q = 2`. -/
 theorem DilutedPropertyC.integral_abs_covariance_le {p : ℕ} {θ : T → (Fin p → X) → ℝ}
     {ν : Measure T} {η : Measure X} [SigmaFinite η] {N : ℕ} {γ₀ B B' : ℝ}
     (h : DilutedPropertyC.{u, 0} p θ ν η N γ₀ B B') {ι : Type u} [Fintype ι] [LinearOrder ι]
@@ -99,7 +100,33 @@ theorem DilutedPropertyC.integral_abs_covariance_le {p : ℕ} {θ : T → (Fin p
   have e2 := integral_pi_pi_comp_transpose (ι := ι) (κ := Fin 2) η
     (fun τ => 1 *
       Real.exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) (τ l)))
-  trace_state
-  sorry
+  simp only [one_mul] at e2 ⊢
+  rw [e2.symm.trans (by rfl), ← e1]
+
+/-- **The corollary (6.7), unconditional.** Under the high-temperature condition (6.10)
+`16 γ₀ p E S e^{4S} ≤ 1`, there is a constant `K` depending only on `p` and `γ₀` such that, for
+every system of `N` sites with rate `γ ≤ γ₀` and every two distinct sites,
+`E |cov(s σ_{i₁}, s σ_{i₂})| ≤ K / N` for every measurable spin observable `s` with `|s| ≤ 1`
+(on Ising spins `s = id`: `E |⟨σ₁σ₂⟩ - ⟨σ₁⟩⟨σ₂⟩| ≤ K / N`). The constant is
+`K = 2 (2 B + K₀)` with `B = 4 p γ₀` and `K₀ = max 1 (4 p γ₀ (p (1 + γ₀) + 1))`. -/
+theorem exists_integral_abs_covariance_le (p : ℕ) (γ₀ : ℝ) :
+    ∃ K : ℝ, ∀ {X : Type w₁} {T : Type w₂} [MeasurableSpace X] [MeasurableSpace T]
+      {θ : T → (Fin p → X) → ℝ}, Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ},
+      Measurable Sθ → (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
+      Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν → ∀ (η : Measure X) [IsProbabilityMeasure η],
+      16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
+      ∀ {ι : Type u} [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
+        (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
+      ∀ {i₁ i₂ : ι}, i₁ ≠ i₂ → ∀ {s : X → ℝ}, Measurable s → (∀ x, |s x| ≤ 1) →
+        ∫ ω, |cov[fun x : ι → X => s (x i₁), fun x : ι → X => s (x i₂);
+            (Measure.pi fun _ : ι => η).tilted
+              (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))]|
+          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
+            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          K / Fintype.card ι :=
+  ⟨2 * (2 * (4 * p * γ₀) + max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))),
+    fun hθm _ hSm hθ ν _ hU η _ h610 _ _ _ lam hlam _ _ hi _ hs hs1 =>
+      (dilutedPropertyC_four_mul_of_sixteen_mul_le_one p hθm hSm hθ ν hU η h610
+        (Fintype.card _)).integral_abs_covariance_le rfl lam hlam hi hs hs1⟩
 
 end SpinGlasses
