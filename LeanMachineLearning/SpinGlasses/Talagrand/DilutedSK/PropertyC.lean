@@ -136,6 +136,30 @@ theorem dilutedPropertyC_iff_dilutedBanachPropertyC_real {p : ℕ} {θ : T → (
   · simpa only [smul_eq_mul, Real.norm_eq_abs, inv_mul_eq_div, mul_comm (exp _)] using
       h hQ hfm hb hf0 hf'm.stronglyMeasurable hfK hf'K hf'i hf'
 
+/-- **Property `C` on a finite spin space.** For a finite spin space with measurable singletons
+(Talagrand's `Σ_N^n`: Ising spins), every function of the configurations is measurable and
+bounded, so Property `C` applies to every pair `f ≥ 0`, `f'` as in Definition 6.2.1. -/
+theorem DilutedPropertyC.integral_abs_gibbs_ratio_le_of_finite [Finite X]
+    [MeasurableSingletonClass X] {p : ℕ} {θ : T → (Fin p → X) → ℝ} {ν : Measure T}
+    {η : Measure X} {N : ℕ} {γ₀ B B' : ℝ} (h : DilutedPropertyC.{u, v} p θ ν η N γ₀ B B')
+    {ι : Type u} [Fintype ι] [LinearOrder ι] (hN : Fintype.card ι = N) {κ : Type v} [Fintype κ]
+    [DecidableEq κ] (lam : ℝ≥0) (hlam : (lam : ℝ) * (N - 1).choose (p - 1) ≤ γ₀) (K : Finset ι)
+    (i : ι) (a b : κ) {f f' : (ι → κ → X) → ℝ} {Q : ℝ} (hQ : 0 ≤ Q) (hf0 : ∀ σ, 0 ≤ f σ)
+    (hfK : ∀ σ σ', (∀ j ∈ K, σ j = σ' j) → f σ = f σ')
+    (hf'K : ∀ σ σ', (∀ j ∈ K, σ j = σ' j) → f' σ = f' σ')
+    (hf'i : ∀ σ, f' (Function.update σ i (σ i ∘ Equiv.swap a b)) = -f' σ)
+    (hf' : ∀ σ, |f' σ| ≤ Q * f σ) :
+    ∫ ω, |(∫ σ, f' σ * exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
+          fun j => σ j l) ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η) /
+        ∫ σ, f σ * exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
+          fun j => σ j l) ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η|
+      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
+        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      (K.card * B + B') * Q / N := by
+  obtain ⟨M, hM⟩ := (Set.finite_range f).bddAbove
+  exact h ι hN κ lam hlam K i a b hQ (measurable_of_countable f) ⟨M, fun σ => hM ⟨σ, rfl⟩⟩ hf0
+    (measurable_of_countable f') hfK hf'K hf'i hf'
+
 section Integrability
 
 variable {ι κ E : Type*} [Fintype ι] [LinearOrder ι] [Fintype κ] [NormedAddCommGroup E]

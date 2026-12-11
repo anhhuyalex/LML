@@ -148,7 +148,10 @@ theorem integrable_log_one_add_mul_prod_sum (Pz : Measure (ℝ × V)) (r g : J �
     (fun v => sum_prod_weights_eq_one (fun j s => r j s v) fun j => hr1 j v)
     (fun s => Finset.measurable_prod _ fun j _ => hrm _ _)
     (fun s => Finset.measurable_prod _ fun j _ => hgm _ _) hpos hint
-  simp_rw [← prod_sum_mul_eq_sum_prod_mul_prod] at h
+  have e : ∀ v, ∑ s : J → S, (∏ j, r j (s j) v) * ∏ j, g j (s j) v =
+      ∏ j, ∑ s, r j s v * g j s v := fun v =>
+    (prod_sum_mul_eq_sum_prod_mul_prod (fun j s => r j s v) (fun j s => g j s v)).symm
+  simp_rw [e] at h
   exact h
 
 end ProductOfSums

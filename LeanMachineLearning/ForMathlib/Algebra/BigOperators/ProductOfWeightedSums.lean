@@ -12,7 +12,7 @@ public import Mathlib.Data.Fintype.BigOperators
 /-!
 # A product of weighted averages as a weighted average over configurations
 
-For finite `J`, `S`, weights `r j : S → ℝ` and values `g j : S → ℝ`,
+For finite `J`, `S`, weights `r j : S → R` and values `g j : S → R`,
 `∏_j ∑_s r_j(s) g_j(s) = ∑_{s : J → S} (∏_j r_j(s_j)) ∏_j g_j(s_j)`.
 This is `Finset.prod_univ_sum` for the product weights `s ↦ ∏_j r_j(s_j)` on the configurations
 `J → S`; it expresses the average `⟨∏_j f_j⟩_X` of a product of independent factors.

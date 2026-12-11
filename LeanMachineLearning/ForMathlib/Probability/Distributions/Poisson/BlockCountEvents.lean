@@ -142,7 +142,8 @@ theorem integrable_and_integral_card_mul_sum_pi_poisson_infinitePi {g : T → �
     refine (measurable_from_top.comp (Finset.measurable_sum _ fun C _ =>
       measurable_fst.comp (measurable_pi_apply C))).mul (Finset.measurable_sum _ fun C _ => ?_)
     exact measurable_sum_range (f := fun k (ω : M → ℕ × (ℕ → T)) => g ((ω C).2 k))
-      (fun k => hg.comp ((measurable_pi_apply k).comp (measurable_snd.comp (measurable_pi_apply C))))
+      (fun k => hg.comp ((measurable_pi_apply k).comp
+        (measurable_snd.comp (measurable_pi_apply C))))
       (measurable_fst.comp (measurable_pi_apply C))
   have hnn : ∀ ω : M → ℕ × (ℕ → T), 0 ≤ ((∑ C, (ω C).1 : ℕ) : ℝ) *
       ∑ C, ∑ k ∈ range (ω C).1, g ((ω C).2 k) := fun ω =>

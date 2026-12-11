@@ -15,9 +15,9 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedFini
 # The product structure (6.117) in the Franz-Leone proof
 
 Under (6.117) `exp θ(σ_1, …, σ_p) = a (1 + b f_1(σ_1) ⋯ f_p(σ_p))`, the clause term is
-`productTheta f`, with the mark `x = ((a, b), w)`, `(a, b)` of any joint law `Qab` independent of `w : Fin p → W`,
-the i.i.d. random functions `f (w j)`; the site term of the interpolation is `productSite f m j₀`
-`= log (a (1 + b f_{j₀}(σ) ∏_{j ≠ j₀} m_j))`, `m_j = ⟨f_j⟩_X`, that is
+`productTheta f`, with the mark `x = ((a, b), w)`, `(a, b)` of any joint law `Qab` independent of
+`w : Fin p → W`, the i.i.d. random functions `f (w j)`; the site term of the interpolation is
+`productSite f m j₀ = log (a (1 + b f_{j₀}(σ) ∏_{j ≠ j₀} m_j))`, `m_j = ⟨f_j⟩_X`, that is
 `U(σ) = log ⟨exp θ(σ_1, …, σ_{p-1}, σ)⟩_X`.
 
 ## Main declarations
@@ -54,9 +54,9 @@ function `f_j` (with `m = ⟨f⟩_X` its `X`-average, in the book), `b` and `a` 
 (6.117), and `F` an envelope `|f|, |m| ≤ F`. The fields are: finite moments and measurability of
 `f, m` (book silent; needed for the integrals), (6.118) as `E(-b)^n ≥ 0`, (6.120) as `sign`,
 (6.119) as `|b| ∏ F ≤ 1` (with `F = sup |f|`), the reality of `θ` and `U` as the positivity of
-`1 + b R`, and the integrability of the logarithms `log (1 + b R)` (book silent). The law `Qb` is the
-law of `b`; the scalar `a`, which cancels between the endpoints of the interpolation, is not part of
-it (see `fresh_combination_le`). -/
+`1 + b R`, and the integrability of the logarithms `log (1 + b R)` (book silent). The law `Qb` is
+the law of `b`; the scalar `a`, which cancels between the endpoints of the interpolation, is not
+part of it (see `fresh_combination_le`). -/
 structure ProductAssumptions (Qb : Measure ℝ) (Q : Measure W) (f : W → S → ℝ) (m : W → ℝ)
     (j₀ : Fin p) (F : W → ℝ) : Prop where
   moments_f : ∀ (k : ℕ) (s : Fin k → S), Integrable (fun w => ∏ l, f w (s l)) Q
@@ -210,11 +210,13 @@ theorem fresh_combination_le (Qab : Measure (ℝ × ℝ)) [IsProbabilityMeasure 
   have hmc : ∀ j : Fin p, Measurable fun w : Fin p → W => m (w j) := fun j =>
     hmm.comp (measurable_pi_apply j)
   -- the Gibbs averages of the three expansion variables stay in the class of the factors
-  have hVθ := fun v : Fin p → ι => integrable_log_one_add_mul_sum (V := Fin p → W) Pz μ hμ0 hμ1
+  have hVθ := fun v : Fin p → ι => integrable_log_one_add_mul_sum (V := Fin p → W) Pz (fun σ _ => μ σ)
+    (hμ0 := fun σ _ => hμ0 σ) (hμ1 := fun _ => hμ1) (hμm := fun σ => measurable_const)
     (fun σ w => ∏ j, f (w j) (σ (v j)))
     (fun σ => Finset.measurable_prod _ fun j _ => hcoord j _)
     (hpθ.mono fun z hz σ => hz fun j => σ (v j)) fun σ => hiθ fun j => σ (v j)
-  have hVu0 := fun i : ι => integrable_log_one_add_mul_sum (V := Fin p → W) Pz μ hμ0 hμ1
+  have hVu0 := fun i : ι => integrable_log_one_add_mul_sum (V := Fin p → W) Pz (fun σ _ => μ σ)
+    (hμ0 := fun σ _ => hμ0 σ) (hμ1 := fun _ => hμ1) (hμm := fun σ => measurable_const)
     (fun σ w => f (w j₀) (σ i) * ∏ j ∈ univ.erase j₀, m (w j))
     (fun σ => ((hcoord j₀ _).mul (Finset.measurable_prod _ fun j _ => hmc j)))
     (hpu.mono fun z hz σ => hz (σ i)) fun σ => hiu (σ i)
@@ -248,7 +250,8 @@ theorem fresh_combination_le (Qab : Measure (ℝ × ℝ)) [IsProbabilityMeasure 
   have habs : ∀ (z : ℝ × (Fin p → W)) (X : ℝ), |X| ≤ ∏ j, F (z.2 j) →
       |z.1| * ∏ j, F (z.2 j) ≤ 1 → |z.1 * X| ≤ 1 := fun z X hX hz =>
     (abs_mul _ _).trans_le ((mul_le_mul_of_nonneg_left hX (abs_nonneg _)).trans hz)
-  have hmain := expected_log_product_average_combination_nonpos_of_abs_le_one (Qab.map Prod.snd) Q f m μ j₀
+  have hmain := expected_log_product_average_combination_nonpos_of_abs_le_one
+    (Qab.map Prod.snd) Q f m μ j₀
     hμ0 hμ1 hf hm (by simpa using hsign) hfm hmm hb
     (fun v => ⟨(hρ.and (hVθ v).1).mono fun z hz =>
       ⟨habs z _ (abs_sum_mul_prod_le_prod μ hμ0 hμ1 f F hF v z.2) hz.1, hz.2⟩, (hVθ v).2⟩)
@@ -467,8 +470,8 @@ theorem integral_log_sum_exp_cloudEnergy_one_le_zero_add (hp : 0 < p) (Qab : Mea
   · rcases a with I | i <;> simp [hγ.le]
   · rcases a with I | i <;> simp [hlpos.le]
   · rcases a with I | i <;> simp [hlpos, hγ]
-  · obtain ⟨d, hd, hle⟩ := exists_hasDerivAt_dilutedCloud_product_le hp Qab Q f m j₀ F hA ha hla hγ hl
-      ht.1 ht.2
+  · obtain ⟨d, hd, hle⟩ := exists_hasDerivAt_dilutedCloud_product_le hp Qab Q f m j₀ F hA ha hla
+      hγ hl ht.1 ht.2
     refine ⟨d, hd, ?_⟩
     have := mul_le_mul_of_nonneg_left hle hN.le
     rwa [← mul_assoc, mul_inv_cancel₀ hN.ne', one_mul] at this

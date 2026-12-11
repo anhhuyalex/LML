@@ -16,9 +16,9 @@ finite sum `∑_s μ ω {s} · Φ ω s`; it is measurable in `ω` as soon as the
 the values are.
 
 * `MeasureTheory.measurable_integral_finite`: the general statement.
-* `MeasureTheory.measurable_pi_marginals_singleton`, `MeasureTheory.measurable_integral_pi_marginals`:
-  for the product of the marginals of
-  measures `G ω` on a finite product space `ι → X`.
+* `MeasureTheory.measurable_pi_marginals_singleton`,
+  `MeasureTheory.measurable_integral_pi_marginals`: for the product of the marginals of measures
+  `G ω` on a finite product space `ι → X`.
 -/
 
 @[expose] public section

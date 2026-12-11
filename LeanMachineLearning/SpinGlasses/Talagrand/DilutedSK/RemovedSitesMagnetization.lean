@@ -327,7 +327,7 @@ theorem measurable_glueDisorder_const {B : Type*} [MeasurableSpace B] (p : ℕ) 
 omit [Fintype ι] in
 /-- A glued disorder is in the rare event iff its meeting-clause part, extended by default values,
 is. -/
-theorem glueDisorder_mem_removedSitesBad_iff [MeasurableSpace T] (p : ℕ) (A : Finset ι)
+theorem glueDisorder_mem_removedSitesBad_iff (p : ℕ) (A : Finset ι)
     (d : ℕ × (ℕ → T)) (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T))
     (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) :
     glueDisorder p A ω₀ ω₁ ∈ removedSitesBad p A ↔
