@@ -348,6 +348,44 @@ theorem hasDerivAt_tsum_prod_poissonWeight (F : (K → ℕ) → E) (a c r : K �
   rfl
 
 
+omit [DecidableEq K] [CompleteSpace E] in
+/-- The integral against independent Poisson laws with nonnegative real means `x_k` is the series
+against the weights `∏ exp (-x_k) x_k ^ n_k / n_k !`. -/
+theorem integral_pi_poissonMeasure_toNNReal_eq_tsum [FiniteDimensional ℝ E] (x : K → ℝ)
+    (hx : ∀ k, 0 ≤ x k) (F : (K → ℕ) → E) :
+    ∫ n, F n ∂Measure.pi (fun k => poissonMeasure (x k).toNNReal) =
+      ∑' n, (∏ k, exp (-x k) * x k ^ n k / (n k)!) • F n := by
+  rw [integral_pi_poissonMeasure_eq_tsum]
+  simp only [Real.coe_toNNReal _ (hx _)]
+
+/-- **Derivative of a Poisson average in the means, series form with nonnegative means.**
+For independent Poisson counts with means `x_k(s) = a_k + s c_k`, the average
+`s ↦ ∑ₙ (∏ₖ exp (-x_k) x_k ^ n_k / n_k !) • F n` (which is `E F(r)` as long as all means are
+nonnegative) is differentiable at every `t` with nonnegative means, with derivative
+`∑_k c_k E[F(r + e_k) - F(r)]`, provided `F` is integrable for the Poisson laws with means
+`r_k` larger than the means at `t`. In particular the boundary means `x_k = 0` are allowed. -/
+theorem hasDerivAt_tsum_pi_poissonMeasure [FiniteDimensional ℝ E] (F : (K → ℕ) → E)
+    (a c : K → ℝ) (t : ℝ) (r : K → ℝ≥0) (ha : ∀ k, 0 ≤ a k + t * c k)
+    (hr : ∀ k, a k + t * c k < r k)
+    (hF : Integrable F (Measure.pi fun k => poissonMeasure (r k))) :
+    HasDerivAt
+      (fun s : ℝ => ∑' n : K → ℕ,
+        (∏ k, exp (-(a k + s * c k)) * (a k + s * c k) ^ n k / (n k)!) • F n)
+      (∑ k, c k • ∫ n, (F (n + (Pi.single k 1 : K → ℕ)) - F n)
+        ∂Measure.pi fun j => poissonMeasure (a j + t * c j).toNNReal) t := by
+  have hsum : Summable fun n : K → ℕ => ‖F n‖ * ∏ k, (r k : ℝ) ^ n k / (n k)! := by
+    have := ((integrable_pi_poissonMeasure_iff r F).1 hF).mul_left (∏ k, exp (r k))
+    refine this.congr fun n => ?_
+    rw [← mul_assoc, ← prod_mul_distrib, mul_comm]
+    congr 1
+    refine prod_congr rfl fun k _ => ?_
+    rw [← mul_div_assoc, ← mul_assoc, ← exp_add]
+    simp
+  have h := hasDerivAt_tsum_prod_poissonWeight F a c (fun k => (r k : ℝ)) t
+    (fun k => by rw [abs_of_nonneg (ha k)]; exact hr k) hsum
+  refine h.congr_deriv (sum_congr rfl fun k _ => ?_)
+  rw [integral_pi_poissonMeasure_toNNReal_eq_tsum (fun j => a j + t * c j) ha]
+
 /-- **Derivative of a Poisson average in the means.** For independent Poisson counts with means
 `a_k + s c_k`, `d/ds E F(r) = ∑_k c_k E[F(r + e_k) - F(r)]` at every `t` where the means are
 positive, provided `F` is integrable for the Poisson laws with means `r_k` larger than the means at
@@ -360,33 +398,14 @@ theorem hasDerivAt_integral_pi_poissonMeasure [FiniteDimensional ℝ E] (F : (K 
       (fun s : ℝ => ∫ n, F n ∂Measure.pi fun k => poissonMeasure (a k + s * c k).toNNReal)
       (∑ k, c k • ∫ n, (F (n + (Pi.single k 1 : K → ℕ)) - F n)
         ∂Measure.pi fun j => poissonMeasure (a j + t * c j).toNNReal) t := by
-  have hsum : Summable fun n : K → ℕ => ‖F n‖ * ∏ k, (r k : ℝ) ^ n k / (n k)! := by
-    have := ((integrable_pi_poissonMeasure_iff r F).1 hF).mul_left (∏ k, exp (r k))
-    refine this.congr fun n => ?_
-    rw [← mul_assoc, ← prod_mul_distrib, mul_comm]
-    congr 1
-    refine prod_congr rfl fun k _ => ?_
-    rw [← mul_div_assoc, ← mul_assoc, ← exp_add]
-    simp
-  have h := hasDerivAt_tsum_prod_poissonWeight F a c (fun k => (r k : ℝ)) t
-    (fun k => by rw [abs_of_pos (ha k)]; exact hr k) hsum
   have hpos : ∀ᶠ s in nhds t, ∀ k, 0 < a k + s * c k := by
     refine Filter.eventually_all.2 fun k => ?_
     have hcont : Continuous fun s : ℝ => a k + s * c k := by fun_prop
     exact hcont.continuousAt.eventually (lt_mem_nhds (ha k))
-  have heq : ∀ s, (∀ k, 0 < a k + s * c k) → ∀ F' : (K → ℕ) → E,
-      ∫ n, F' n ∂Measure.pi (fun k => poissonMeasure (a k + s * c k).toNNReal) =
-        ∑' n, (∏ k, exp (-(a k + s * c k)) * (a k + s * c k) ^ n k / (n k)!) • F' n :=
-    fun s hs F' => by
-    rw [integral_pi_poissonMeasure_eq_tsum]
-    simp only [Real.coe_toNNReal _ (hs _).le]
-  refine (h.congr_of_eventuallyEq ?_).congr_deriv ?_
-  · filter_upwards [hpos] with s hs
-    exact heq s hs F
-  · refine sum_congr rfl fun k _ => ?_
-    rw [heq t ha]
-
-
+  refine (hasDerivAt_tsum_pi_poissonMeasure F a c t r (fun k => (ha k).le) hr
+    hF).congr_of_eventuallyEq ?_
+  filter_upwards [hpos] with s hs
+  exact integral_pi_poissonMeasure_toNNReal_eq_tsum _ (fun k => (hs k).le) F
 
 end Poisson
 
