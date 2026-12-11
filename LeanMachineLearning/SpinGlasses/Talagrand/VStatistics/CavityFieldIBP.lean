@@ -360,32 +360,6 @@ theorem integral_fieldFirstDeriv_cavityBg_eq {R : Type*} [Fintype R] [DecidableE
     simp only [Finset.univ_unique, Finset.sum_singleton]
   have hsplitL {f : Unit ⊕ Unit → ℝ} : ∑ l, f l = f (Sum.inl ()) + f (Sum.inr ()) := by
     simp only [Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-  have hcancel : ∀ a : SmartPathState N M × (Fin M → ℝ),
-      ∑ i, Sum.elim (fun j (x : SmartPathState N M × (Fin M → ℝ)) =>
-          Real.cos s * cavityCoef N t x.1.1 j)
-          (fun (_ : Unit) _ => Real.sin s * Real.sqrt q) i a *
-        Sum.elim (fun j (x : SmartPathState N M × (Fin M → ℝ)) =>
-          -Real.sin s * cavityCoef N t x.1.1 j)
-          (fun (_ : Unit) _ => Real.cos s * Real.sqrt q) i a +
-      ∑ l, Sum.elim (fun (_ : Unit) (_ : SmartPathState N M × (Fin M → ℝ)) =>
-          Real.cos s * Real.sqrt ((1 - t) / (N + 1)))
-          (fun (_ : Unit) _ => Real.sin s * Real.sqrt (1 - q)) l a *
-        Sum.elim (fun (_ : Unit) (_ : SmartPathState N M × (Fin M → ℝ)) =>
-          -Real.sin s * Real.sqrt ((1 - t) / (N + 1)))
-          (fun (_ : Unit) _ => Real.cos s * Real.sqrt (1 - q)) l a = 0 := by
-    intro a
-    have h1 := cavityCoef_dotProduct_self_add ht a.1.1
-    have h2 := Real.sq_sqrt hq.1
-    have h3 := Real.sq_sqrt (sub_nonneg.2 hq.2)
-    have h4 : ∑ j, Real.cos s * cavityCoef N t a.1.1 j * (-Real.sin s * cavityCoef N t a.1.1 j) =
-        -(Real.sin s * Real.cos s) * (cavityCoef N t a.1.1 ⬝ᵥ cavityCoef N t a.1.1) := by
-      rw [dotProduct, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ => by ring
-    rw [hsplitI, hsplitL]
-    simp only [Sum.elim_inl, Sum.elim_inr]
-    rw [h4]
-    linear_combination (-(Real.sin s * Real.cos s)) * h1 + (Real.sin s * Real.cos s) * h2 +
-      (Real.sin s * Real.cos s) * h3
   have hker : ∀ a a' : SmartPathState N M × (Fin M → ℝ),
       ∑ i, Sum.elim (fun j (x : SmartPathState N M × (Fin M → ℝ)) =>
           Real.cos s * cavityCoef N t x.1.1 j)
@@ -404,6 +378,25 @@ theorem integral_fieldFirstDeriv_cavityBg_eq {R : Type*} [Fintype R] [DecidableE
     simp only [Sum.elim_inl, Sum.elim_inr]
     rw [h4]
     linear_combination (Real.sin s * Real.cos s) * h2
+  have hcancel : ∀ a : SmartPathState N M × (Fin M → ℝ),
+      ∑ i, Sum.elim (fun j (x : SmartPathState N M × (Fin M → ℝ)) =>
+          Real.cos s * cavityCoef N t x.1.1 j)
+          (fun (_ : Unit) _ => Real.sin s * Real.sqrt q) i a *
+        Sum.elim (fun j (x : SmartPathState N M × (Fin M → ℝ)) =>
+          -Real.sin s * cavityCoef N t x.1.1 j)
+          (fun (_ : Unit) _ => Real.cos s * Real.sqrt q) i a +
+      ∑ l, Sum.elim (fun (_ : Unit) (_ : SmartPathState N M × (Fin M → ℝ)) =>
+          Real.cos s * Real.sqrt ((1 - t) / (N + 1)))
+          (fun (_ : Unit) _ => Real.sin s * Real.sqrt (1 - q)) l a *
+        Sum.elim (fun (_ : Unit) (_ : SmartPathState N M × (Fin M → ℝ)) =>
+          -Real.sin s * Real.sqrt ((1 - t) / (N + 1)))
+          (fun (_ : Unit) _ => Real.cos s * Real.sqrt (1 - q)) l a = 0 := by
+    intro a
+    have h1 := cavityCoef_dotProduct_self_add ht a.1.1
+    have h3 := Real.sq_sqrt (sub_nonneg.2 hq.2)
+    rw [hker a a, hsplitL]
+    simp only [Sum.elim_inl, Sum.elim_inr]
+    linear_combination (-(Real.sin s * Real.cos s)) * h1 + (Real.sin s * Real.cos s) * h3
   have hspeed : ∀ (p : SmartPathDisorder N M × (Fin M → ℝ)) (a : SmartPathState N M × (Fin M → ℝ)),
       ∑ i, Sum.elim (fun j (x : SmartPathState N M × (Fin M → ℝ)) =>
           -Real.sin s * cavityCoef N t x.1.1 j)
@@ -560,8 +553,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field_eq {R :
   -- one disorder: split the speed of all fields into the speeds of the fields `k ∈ J`
   have hzabs (k : Fin M) : Integrable (fun z : Fin M → ℝ => |z k|)
       (Measure.pi fun _ : Fin M => gaussianReal 0 1) :=
-    integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-      (f := fun x : ℝ => |x|) (integrable_abs_id_gaussianReal (m := 0) (v := 1))
+    integrable_abs_eval_pi_gaussianReal 0 1 k
   have hEs := measurable_cavityFieldEnergyBg_slice hV.measurable J t q φ ψ p
   have hEle := ae_of_all ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     fun x => cavityFieldEnergyBg_le hV.le J t q φ ψ p.1 p.2 x

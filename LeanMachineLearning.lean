@@ -1182,6 +1182,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPa
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyRS
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquationFullDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeInputs

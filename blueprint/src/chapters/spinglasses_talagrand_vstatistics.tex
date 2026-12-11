@@ -1131,10 +1131,49 @@ integrability of the old entries (the Gaussian integrations by parts); $\rho$ fi
 its first partial $w$ and the derivative $w_1$ of $w$ in the first variable are assumed, not all derivatives up to order $6$; the old rows are only required to be exchangeable with Gaussian coordinates on $K$; $D\ge1$ is not assumed.
 \emph{(2) Needed?} Every hypothesis in the first group is used once, as indicated; none is a conclusion of the book in the same passage. $D\ge1$ is not needed for this theorem, since $D$ is tracked in $c_0\alpha D\le1$, $K_D$ and $L$; it is used later (Proposition~5.5.2 and following).
 \emph{(3) Stronger or weaker.} Stronger: the statement is for the extended deleted system with any real background angle $\varphi$ and any finite nonzero spin law $\rho$, with constants independent of both, and the book's smart-path statement is the case $\varphi=0$, $\rho=\mathrm{count}$ (Theorem~\ref{thm:sg-tal:vstat-functional-equation}). This extended form is what Proposition~5.5.1 for the interpolating system of (5.86)--(5.87) needs: in (5.65)--(5.66) the book bounds $\mathbb E\langle A(\theta)^2\rangle$ in the smart path of the deleted system, while the interpolating system at $s\in(0,1)$ has the background angle $\cos\varphi=\sqrt s$ and an external field, a spin law $\rho_b$.
-Weaker: the density is the active density $\alpha=|K|/(N+1)$ and not $M/N$; the change to $M/N$ costs $O(1/N)$ by Lemma~\ref{lem:sg-tal:vstat-field-density} and is not part of this statement.
+Weaker: the density is the active density $\alpha=|K|/(N+1)$ and not $M/N$; the statement at the book's density $M/N$ is Theorem~\ref{thm:sg-tal:vstat-functional-equation-density}, deduced from this one.
 \emph{(4) Differences.} Normalization: the repository's $N+1$ is the book's $N$. The error is $K_D/(N+1)$, the book's $K/N$. The constants $c_0$, $L$, $K_D$ are existential ($c_0$, $L$ universal, $K_D$ depending only on $D$ through the explicit form above). The overlap on the right is that of the spin marginal of the extended system (the smart-path Gibbs law of the effective energy); for $\varphi=0$ it is the book's $R_{1,2}$ of the smart path. The supremum over $y$ is absorbed by the repository-wide lemma
 \texttt{ciSup\_le\_of\_le\_sqrt\_add\_mul\_ciSup} (Young's inequality with weight $1/8$) for any index type; the book does this inline in (5.63)--(5.66). \emph{Steps.} (5.51)--(5.53) (Lemma~\ref{lem:sg-tal:vstat-field-symmetry}) need the exchangeability of the rows and $|u|\le D$, not the symmetry of $u$; the comparison (5.38) (Lemma~\ref{lem:sg-tal:vstat-field-deleted}) is Lemma~5.3.3 for an observable that depends on the fields, which the spin-only Lemma~5.3.3 does not cover, and needs $\alpha D\le1/4$ for the factor $2$ (derived from $c_0\ge4$);
 the first interpolation (5.54)--(5.58) uses (5.37) with $n=1$ and gains the factor $2\pi$ of the mean value theorem on an interval of length up to $2\pi$, because the starting angle $\varphi$ is arbitrary; the endpoint (5.59)--(5.62) is proved by the linear tilt and Cauchy--Schwarz, not by integration by parts, with $S_b$ the book's $\sup_{y'}$ of (5.65).
+\end{remark}
+
+\begin{theorem}[Theorem~5.4.3, (5.50), at the density $M/N$ of all the constraints]\label{thm:sg-tal:vstat-functional-equation-density}
+\lean{SpinGlasses.exists_integral_integral_sq_empiricalFieldBg_le_density,
+      SpinGlasses.exists_integral_integral_sq_empiricalField_le_density,
+      SpinGlasses.integral_integral_sq_empiricalFieldBg_le_add_of_abs_sub_le,
+      SpinGlasses.integral_integral_nuBg_fin_one,
+      SpinGlasses.integral_integral_smartPath_eq_bg_count,
+      SpinGlasses.integral_integral_smartPath_le_of_bg_le}
+\leanok
+\uses{thm:sg-tal:vstat-functional-equation-bg,thm:sg-tal:vstat-functional-equation,
+      lem:sg-tal:vstat-field-fixed-point,lem:sg-tal:vstat-field-density}
+\talsource{Theorem~5.4.3}
+There are universal constants $c_0>0$ and $L\ge0$ such that for every symmetric two-body potential $u$ with the bounds of \texttt{PairPotential} (constant $D$) there is $K_D\ge0$ with the following property.
+Let $M$ be the number of constraints, $K\subset\{1,\dots,M\}$ the set of active constraints with $M\le|K|+3$ (the book's case is $|K|=M-3$, with $V_K$ the energy of the system with $M-3$ constraints), $c=1/(N+1)$ and $\alpha=M/(N+1)$.
+Let $P_{\mathrm{old}}$ be exchangeable under every permutation of the constraints mapping $K$ to $K$, with standard Gaussian coordinates at the rows $k\in K$ and integrable entries; let $v\ge0$, $c_0\alpha D\le1$, $t,q\in[0,1]$, and $\gamma$ a measurable solution of $\gamma=U(\gamma)$ \emph{at the density $\alpha=M/(N+1)$}
+(Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}). Then for every $y$
+\[
+\mathbb E\Big\langle\Big(c\sum_{k\in K}u(S_{k,t},y)-\gamma(y)\Big)^2\Big\rangle_{t,\sim}\le L(\alpha D)^2\,\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim}+\frac{K_D}{N+1}
+\]
+(the smart path, \texttt{exists\_integral\_integral\_sq\_empiricalField\_le\_density}), and the same holds for the extended deleted system of Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg}, with any background angle $\varphi$ and finite nonzero spin law $\rho$
+(\texttt{exists\_integral\_integral\_sq\_empiricalFieldBg\_le\_density}). There is no hypothesis $3\le M$.
+\end{theorem}
+\begin{proof}
+\leanok
+Take the constants $c_0',L,K_D'$ of Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg} and $c_0=\max(c_0',4e^4)$, $K_D=K_D'+24D$. Put $\alpha'=|K|/(N+1)\le\alpha$; then $0\le\alpha-\alpha'\le3/(N+1)$ because $M\le|K|+3$, and $4e^4\alpha' D\le4e^4\alpha D\le1$, $\alpha D\le1$.
+By Lemma~\ref{lem:sg-tal:vstat-field-fixed-point} there is a fixed point $\gamma'$ at density $\alpha'$ with values in $[-1,1]$. Both $\gamma$ and $\gamma'$ have values in $[-1,1]$ ($|\gamma|\le\alpha D$ by the fixed point equation), so the comparison of fixed points at two densities
+(Lemma~\ref{lem:sg-tal:vstat-field-density}, \texttt{abs\_sub\_le\_two\_mul\_of\_tiltedFieldOperator\_fixedPoint\_density}) gives $|\gamma-\gamma'|\le2D(\alpha-\alpha')\le6D/(N+1)=:\delta$. The empirical fields $A,A'$ built on $\gamma,\gamma'$ satisfy $|A|\le2\alpha D$, $|A'|\le2\alpha'D$ and $|A-A'|\le\delta$,
+hence $A^2\le A'^2+(2\alpha D+2\alpha'D)\delta\le A'^2+24D/(N+1)$ pointwise, and this survives the quenched Gibbs average (\texttt{integral\_integral\_sq\_empiricalFieldBg\_le\_add\_of\_abs\_sub\_le}, from the monotonicity of the tilted averages with an additive constant). Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg} at the density $\alpha'$ with $\gamma'$ bounds $\mathbb E\langle A'^2\rangle$ by $L(\alpha'D)^2 r+K_D'/(N+1)\le L(\alpha D)^2r+K_D'/(N+1)$, with $r=\mathbb E\langle(R_{1,2}-q)^2\rangle\ge0$; adding gives the claim for the extended system.
+The smart path is the case $\varphi=0$, $\rho=\mathrm{count}$ (\texttt{integral\_integral\_smartPath\_le\_of\_bg\_le}, from Lemma~\ref{lem:sg-tal:vstat-cavity-path-bg-identification}); the one-replica product is the single Gibbs law (\texttt{integral\_integral\_nuBg\_fin\_one}).
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorem~5.4.3 at the density $M/N$]\label{rem:sg-tal:vstat-functional-equation-density}
+\emph{What the book states.} In (5.50) the fixed point $\gamma$ of Lemma~5.4.2 has the density $\alpha=M/N$ of all the constraints, while the empirical sum and the Gibbs average are those of the $M-3$ remaining constraints.
+\emph{Which density each Lean statement is centered at.} \texttt{exists\_integral\_integral\_sq\_empiricalField\_le} and \texttt{\ldots Bg\_le} (Theorems~\ref{thm:sg-tal:vstat-functional-equation} and~\ref{thm:sg-tal:vstat-functional-equation-bg}) take $\gamma$ at the \emph{active} density $|K|/(N+1)=(M-3)/(N+1)$; the two statements \texttt{exists\_integral\_integral\_sq\_empiricalField\_le\_density} and \texttt{\ldots Bg\_le\_density} of this node take $\gamma$ at the density $M/(N+1)$ of all the constraints, exactly as printed in (5.50), and keep the energy and the sum on the active set $K$.
+(1) \emph{Hypotheses.} Those of Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg} (measurability of $\gamma$, integrability of the old entries, $\rho$ finite nonzero, explicit active set $K$), with $\alpha=M/(N+1)$ in place of $|K|/(N+1)$ and the hypothesis $M\le|K|+3$, which holds with equality in the book's case $|K|=M-3$. No $3\le M$: for $M<3$ one has $K=\emptyset$ for the book's count and the statement says $\gamma=O(1/N)$.
+(2) \emph{Needed?} $M\le|K|+3$ bounds the density gap by $3/(N+1)$, which is the whole $O(1/N)$ price; $|K|\le M$ is automatic from $K\subset\{1,\dots,M\}$. The constant $c_0\ge4e^4$ is needed to have the contraction at the active density as well.
+(3) \emph{Stronger or weaker.} Equivalent to the book's statement for $|K|=M-3$; weaker hypothesis ($M\le|K|+3$) when $|K|>M-3$; stronger than Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg} in that the fixed point is the book's one. It is not weaker than that theorem as an assertion about the active density: both are kept.
+(4) \emph{Differences.} The repository's $N+1$ is the book's $N$; the constant is $K_D=K_D'+24D$ with $K_D'$ that of the active-density theorem; $c_0=\max(c_0',4e^4)$. The book states (5.50) at density $M/N$ without proving the change of density; here it is carried out by (5.47)-type stability of the fixed point in the density (Lemma~\ref{lem:sg-tal:vstat-field-density}) and the bounded perturbation of the second moment, which the book absorbs silently into $K/N$.
 \end{remark}
 
 \section{The replica-symmetric solution (Talagrand Section~5.5, first part)}\label{sec:sg-tal:vstat-rs-solution}

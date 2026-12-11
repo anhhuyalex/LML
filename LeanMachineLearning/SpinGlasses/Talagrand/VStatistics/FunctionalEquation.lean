@@ -77,6 +77,25 @@ theorem integral_integral_smartPath_eq_bg_count {N M : ℕ} (V : (Fin M → ℝ)
   simp only [hE, hF]
   rfl
 
+/-- **From the extended system to the smart path.** A bound for the second moment of an observable
+`F` of the fields and the overlap in the extended deleted system (`φ = 0`, `ρ` the counting
+measure) gives the same bound for the smart path:
+`E⟨F(S_{·,t})⟩_{t,~} ≤ A E⟨(R₁₂ - q)²⟩_{t,~} + b`. -/
+theorem integral_integral_smartPath_le_of_bg_le {N M : ℕ} (V : (Fin M → ℝ) → ℝ) (t q : ℝ)
+    (F : (Fin M → ℝ) → ℝ) (P : Measure (SmartPathDisorder N M)) [IsProbabilityMeasure P]
+    {A b : ℝ}
+    (h : 𝔼νBg⟨F (cavityFieldVecBg ∅ t q 0 0 p.1 p.2 (σ 0))⟩[p, σ; Measure.count, Fin 1, V, ∅,
+        t, q, 0, 0, P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] ≤
+      A * 𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; Measure.count, Fin 2,
+        fun z => bgEff[M, V, q, 0, z], t, P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] +
+        b) :
+    𝔼⟨F (smartPathField t ω x)⟩[ω, x; V, t, P] ≤
+      A * 𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; V, t, P] + b := by
+  rw [integral_integral_smartPath_eq_bg_count V t q F P]
+  exact h.trans_eq (congrArg (fun x => A * x + b)
+    (integral_integral_pi_tilted_smartPathFieldEnergy_zero_angle (ρ := Measure.count) V q t
+      (fun ω τ => R₁₂[N, τ, q] ^ 2) P))
+
 /-- **One replica.** The quenched average over the one-replica product of the extended Gibbs laws
 of `cavityFieldEnergyBg` is the quenched average over the extended Gibbs law itself. -/
 theorem integral_integral_nuBg_fin_one {N M : ℕ} (ρ : Measure (PerceptronSpin N))
@@ -291,20 +310,7 @@ theorem exists_integral_integral_sq_empiricalField_le :
     hγfix y
   obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
   rw [← hc] at h ⊢
-  have hL : 𝔼⟨Aemp[c, u, γ, K, y, smartPathField t ω x] ^ 2⟩[ω, x; VK[c, u, K], t,
-        smartPathDisorder Pold v] =
-      𝔼νBg⟨Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q 0 0 p.1 p.2 (σ 0)] ^ 2⟩[p, σ;
-        Measure.count, Fin 1, VK[c, u, K], ∅, t, q, 0, 0,
-        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] :=
-    integral_integral_smartPath_eq_bg_count (VK[c, u, K]) t q
-      (fun S => Aemp[c, u, γ, K, y, S] ^ 2) (smartPathDisorder Pold v)
-  have hR : 𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; Measure.count, Fin 2,
-        fun z => bgEff[M, VK[c, u, K], q, 0, z], t,
-        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
-      𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; VK[c, u, K], t, smartPathDisorder Pold v] :=
-    integral_integral_pi_tilted_smartPathFieldEnergy_zero_angle (ρ := Measure.count)
-      (VK[c, u, K]) q t (fun ω τ => R₁₂[N, τ, q] ^ 2) (smartPathDisorder Pold v)
-  rw [hL]
-  exact h.trans_eq (congrArg (fun x => L * (α * D) ^ 2 * x + Kc / ((N : ℝ) + 1)) hR)
+  exact integral_integral_smartPath_le_of_bg_le (VK[c, u, K]) t q
+    (fun S => Aemp[c, u, γ, K, y, S] ^ 2) (smartPathDisorder Pold v) h
 
 end SpinGlasses

@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivativeTerm
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceInequality
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSmallCount
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSymmetry
 
 /-!
@@ -23,9 +24,12 @@ centres `q, q'` at distance `(q - q')² ≤ 2 ν((R₁₂ - q)²) + 2 ν((R₁�
   `x ≤ C₀/(N+1) + Kc/√(N+1) √x + L a² D x` for `x = ν((R₁₂ - q)²)` ((5.84)–(5.85)), assembled
   from site symmetry (5.84), Lemma 5.2.1 at `t = 0`, the fundamental theorem of calculus along the
   smart path and Corollary 5.5.3 (5.80);
-* `SpinGlasses.exists_overlap_variance_le_smartPath`: **(5.83)** at the end of the smart path,
-  using `exists_fixedPoint_near` and the quadratic step `quad_le_of_sqrt_error`;
-* `SpinGlasses.exists_overlap_variance_le`: **(5.83)** for the original Gibbs measure;
+* `SpinGlasses.exists_overlap_variance_le_smartPath_of_three_le`: **(5.83)** at the end of the smart
+  path for `M ≥ 3`, using `exists_fixedPoint_near` and the quadratic step `quad_le_of_sqrt_error`;
+* `SpinGlasses.exists_overlap_variance_le_smartPath`: **(5.83)** at the end of the smart path for
+  every `M`: the previous theorem for `M ≥ 3` and `exists_overlap_variance_le_smartPath_of_le_two`
+  (`OverlapVarianceSmallCount`) for `M ≤ 2`;
+* `SpinGlasses.exists_overlap_variance_le`: **(5.83)** for the original Gibbs measure, every `M`;
 * `SpinGlasses.unique_solution`: the uniqueness part of **Theorem 5.5.4**.
 
 The book writes the error as `K/N` and absorbs `ν(f²)^{1/2} ≤ 1`; with the correct `K/√N` of
@@ -84,18 +88,19 @@ theorem exists_overlap_inequality :
       (fun x y => (abs_le.1 (hP.abs_le x y)).2) N M v q hq s)
     exists_abs_deriv_integral_le
 
-/-- **(5.83) for the smart path (Theorem 5.5.4).**  For every solution `(q, r, γ)` of (5.46),
-(5.81), (5.82) with a real parameter `α` that is within `3/(N+1)` of `(M - 3)/(N+1)` (so that the
-three removed constraints of the cavity argument leave `|K| = M - 3` active ones; this window
-contains the book's density `α = M/(N+1)`),
-`ν((R₁₂ - q)²) ≤ Kc/(N+1)`, with `Kc` independent of `N`, `M`, `α`, `q`, `r`, `γ`.
+/-- **(5.83) for the smart path (Theorem 5.5.4), three or more constraints.**  For every solution
+`(q, r, γ)` of (5.46), (5.81), (5.82) with `M ≥ 3` and a real parameter `α` that is within `3/(N+1)`
+of `(M - 3)/(N+1)` (so that the three removed constraints of the cavity argument leave `|K| = M - 3`
+active ones; this window contains the book's density `α = M/(N+1)`),
+`ν((R₁₂ - q)²) ≤ Kc/(N+1)`, with `Kc` independent of `N`, `M`, `α`, `q`, `r`, `γ`.  This is the
+cavity branch of `exists_overlap_variance_le_smartPath`, which has no restriction on `M`.
 Here `ν` is the end `t = 1` of the smart path with last-field variance `r` (the law at `t = 1`
 does not depend on `r`).  Proof: `γ_K` the fixed point at `α_K = |K|/(N+1)` given by
 `exists_fixedPoint_near` (so `|r - α_K r*(γ_K)| ≤ Cρ/(N+1)`), then
 `exists_overlap_inequality` and the quadratic step `quad_le_of_sqrt_error`
 (the smallness condition `L a² D ≤ 1/2` follows from `c₀ a D ≤ 1`, `a ≤ 2`, `c₀ ≥ 4 L`; `a ≤ 2`
 is derived from the book's `D ≥ 1` of (5.5), `c₀ ≥ 4` and `c₀ a D ≤ 1`). -/
-theorem exists_overlap_variance_le_smartPath :
+theorem exists_overlap_variance_le_smartPath_of_three_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 3 ≤ M → 0 ≤ α →
@@ -214,13 +219,50 @@ theorem exists_overlap_variance_le_smartPath :
     nlinarith [mul_nonneg hL1 h0]
   exact quad_le_of_sqrt_error hx0 hm0 ha hineq
 
-/-- **(5.83), Theorem 5.5.4: the overlap concentrates at `q`, in the original model.**
+/-- **(5.83) for the smart path (Theorem 5.5.4), every number `M` of constraints.**  The book has
+no restriction on `M`.  For `M ≥ 3` this is
+`exists_overlap_variance_le_smartPath_of_three_le` (the cavity argument removes three distinct
+constraints); for `M ≤ 2` it is `exists_overlap_variance_le_smartPath_of_le_two` (the crude
+derivative bound along the smart path is already of order `1/(N+1)`), whose hypotheses follow from
+the window `|α - (M - 3)/(N+1)| ≤ 3/(N+1)`, which gives `α ≤ M/(N+1)`. -/
+theorem exists_overlap_variance_le_smartPath :
+    ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
+      PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
+      ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 0 ≤ α →
+      |α - ((M : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 3 / ((N : ℝ) + 1) →
+      c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → 1 ≤ D →
+      ∀ {γ : ℝ → ℝ}, Measurable γ →
+      (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+        (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
+      r = α * rStar[q, γ] → q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
+      𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, 1,
+          smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+            gaussianReal 0 1) r.toNNReal] ≤ Kc / ((N : ℝ) + 1) := by
+  obtain ⟨c₀, hc₀, H⟩ := exists_overlap_variance_le_smartPath_of_three_le
+  refine ⟨c₀, hc₀, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm => ?_⟩
+  obtain ⟨K₃, hK₃, H₃⟩ := H hu hsymm
+  obtain ⟨K₂, hK₂, H₂⟩ := exists_overlap_variance_le_smartPath_of_le_two hu.toPairPotential hsymm
+  refine ⟨max K₃ K₂, hK₃.trans (le_max_left _ _),
+    fun {N M α q r} hα0 hαK hc hD1 γ hγm hγ hr hq => ?_⟩
+  have hm : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  by_cases hM : 3 ≤ M
+  · exact (H₃ hM hα0 hαK hc hD1 hγm hγ hr hq).trans
+      (div_le_div_of_nonneg_right (le_max_left _ _) hm.le)
+  · have hαM : α ≤ (M : ℝ) / ((N : ℝ) + 1) := by
+      have h1 := (abs_le.1 hαK).2
+      have h2 : ((M : ℝ) - 3) / ((N : ℝ) + 1) + 3 / ((N : ℝ) + 1) = (M : ℝ) / ((N : ℝ) + 1) := by
+        rw [← add_div]; ring_nf
+      linarith
+    exact (H₂ (by omega) hα0 hαM hγm hγ hr hq).trans
+      (div_le_div_of_nonneg_right (le_max_right _ _) hm.le)
+
+/-- **(5.83), Theorem 5.5.4: the overlap concentrates at `q`, in the original model, every `M`.**
 For every solution `(q, r, γ)` of (5.46), (5.81), (5.82) and the parameters `N`, `M` with
 `|α - (M - 3)/(N+1)| ≤ 3/(N+1)` and `c₀ (M/(N+1)) D ≤ 1`: `ν((R₁₂ - q)²) ≤ Kc/(N+1)`. -/
 theorem exists_overlap_variance_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
-      ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 3 ≤ M → 0 ≤ α →
+      ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 0 ≤ α →
       |α - ((M : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 3 / ((N : ℝ) + 1) →
       c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → 1 ≤ D →
       ∀ {γ : ℝ → ℝ}, Measurable γ →
@@ -231,9 +273,9 @@ theorem exists_overlap_variance_le :
   obtain ⟨c₀, hc₀, H⟩ := exists_overlap_variance_le_smartPath
   refine ⟨c₀, hc₀, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm => ?_⟩
   obtain ⟨Kc, hKc, H'⟩ := H hu hsymm
-  refine ⟨Kc, hKc, fun {N M α q r} hM3 hα hαK hc hD1 γ hγm hγ hr hq => ?_⟩
+  refine ⟨Kc, hKc, fun {N M α q r} hα hαK hc hD1 γ hγm hγ hr hq => ?_⟩
   rw [← integral_overlap_sq_smartPath_eq_gibbs hsymm N M r.toNNReal q]
-  exact H' hM3 hα hαK hc hD1 hγm hγ hr hq
+  exact H' hα hαK hc hD1 hγm hγ hr hq
 
 /-- **Theorem 5.5.4, uniqueness part.**  If `c₀ α D ≤ 1`, `0 ≤ α ≤ 1`, `D ≥ 1` (5.5) and
 `u` is a symmetric two-body potential, the system (5.46), (5.81), (5.82) has at most one solution
@@ -305,9 +347,9 @@ theorem unique_solution :
         _ = c83 * (α * D) + 3 * c83 * D / ((N : ℝ) + 1) := by ring
         _ ≤ 1 / 2 + 1 / 2 := add_le_add (by linarith) h4
         _ = 1 := by norm_num
-    have hA := H (N := N) (M := M' + 3) (α := α) (q := q) (r := r) (by omega) hα0 habs hcM hD1
+    have hA := H (N := N) (M := M' + 3) (α := α) (q := q) (r := r) hα0 habs hcM hD1
       hγm hγ hr hq
-    have hB := H (N := N) (M := M' + 3) (α := α) (q := q') (r := r') (by omega) hα0 habs hcM hD1
+    have hB := H (N := N) (M := M' + 3) (α := α) (q := q') (r := r') hα0 habs hcM hD1
       hγ'm hγ' hr' hq'
     have hsq := sq_sub_le_two_mul_add_gibbsOverlapVar (u := u) hP.measurable_uncurry N (M' + 3) q q'
     have h4 : 4 * Kc / ((N : ℝ) + 1) < (q - q') ^ 2 := by
