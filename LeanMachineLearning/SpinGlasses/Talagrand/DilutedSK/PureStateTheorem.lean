@@ -30,6 +30,8 @@ dependence of `K₀` on the law of `θ`. For `γ₀ < 0` the property is vacuous
   `γ₀ < 0` and `N ≤ B*`.
 * `SpinGlasses.propertyC_step_bound`: the arithmetic of (6.40)–(6.41).
 * `SpinGlasses.dilutedPropertyC_succ`: the induction step (6.41).
+* `SpinGlasses.dilutedPropertyC_four_mul_of_sixteen_mul_le_one`: Theorem 6.2.2 with the explicit
+  `K₀` and the contraction constant `B = 4 p γ₀`.
 * `SpinGlasses.dilutedPropertyC_of_sixteen_mul_le_one`: Theorem 6.2.2 with the explicit `K₀`.
 * `SpinGlasses.exists_dilutedPropertyC`: Theorem 6.2.2, with `∃ K₀` quantified before the spin
   space, the law of `θ` and `N`.
@@ -178,6 +180,40 @@ theorem dilutedPropertyC_succ (p : ℕ) {θ : T → (Fin p → X) → ℝ}
   exact propertyC_step_bound (Nat.cast_pos.2 (by omega)) hD0 hND (Nat.cast_nonneg _) hQ
     (by positivity) hlam hU0 hV1 hVU h610 hB'
 
+/-- **Theorem 6.2.2, with the contraction constant `B = 4 p γ₀`.** Under the high-temperature
+condition (6.10) `16 γ₀ p E S e^{4S} ≤ 1`, Property `C(N, γ₀, 4 p γ₀, K₀)` holds for every number
+`N` of sites, with `K₀ = max 1 (4 p γ₀ (p (1 + γ₀) + 1))`, which depends only on `p` and `γ₀`. -/
+theorem dilutedPropertyC_four_mul_of_sixteen_mul_le_one (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
+    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) (η : Measure X)
+    [IsProbabilityMeasure η] {γ₀ : ℝ} (h610 : 16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
+    (N : ℕ) :
+    DilutedPropertyC.{u, v} p θ ν η N γ₀ (4 * p * γ₀)
+      (max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))) := by
+  rcases lt_or_ge γ₀ 0 with hγ₀ | hγ₀
+  · exact dilutedPropertyC_of_neg p θ ν η N hγ₀ _ _
+  have : Nonempty X := nonempty_of_isProbabilityMeasure η
+  have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary X)
+  have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 4 hU
+  have hVU := integral_exp_mul_le_one_add_mul_integral_mul_exp 4 hVi hU
+  set K₀ := max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))
+  have hp : (0 : ℝ) ≤ p := Nat.cast_nonneg _
+  -- `K₀` dominates the constant `B*` required by the induction step
+  have hB' : p * (4 * p * γ₀) * (1 + γ₀ * ∫ t, exp (4 * Sθ t) ∂ν) ≤ K₀ := by
+    refine le_max_of_le_right ?_
+    have h1 : p * (4 * p * γ₀) * (γ₀ * ∫ t, exp (4 * Sθ t) ∂ν) ≤
+        p * (4 * p * γ₀) * γ₀ + p * γ₀ * (16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν) := by
+      nlinarith [mul_le_mul_of_nonneg_left hVU (by positivity : 0 ≤ p * (4 * p * γ₀) * γ₀)]
+    nlinarith [mul_le_mul_of_nonneg_left h610 (mul_nonneg hp hγ₀), mul_nonneg hp hγ₀]
+  induction N using Nat.strong_induction_on with
+  | _ N ih =>
+    rcases lt_or_ge N 2 with h | h
+    · refine dilutedPropertyC_of_le p θ ν η (by positivity)
+        ((?_ : (N : ℝ) ≤ 1).trans (le_max_left _ _))
+      exact_mod_cast Nat.lt_succ_iff.1 h
+    · exact dilutedPropertyC_succ p hθm hSm hθ ν hU η h610 hB' h (ih (N - 1) (by omega))
+
 /-- **Theorem 6.2.2, with an explicit constant.** Under the high-temperature condition (6.10)
 `16 γ₀ p E S e^{4S} ≤ 1`, Property `C(N, γ₀, K₀, K₀)` holds for every number `N` of sites, with
 `K₀ = max 1 (4 p γ₀ (p (1 + γ₀) + 1))`, which depends only on `p` and `γ₀`. -/
@@ -191,31 +227,10 @@ theorem dilutedPropertyC_of_sixteen_mul_le_one (p : ℕ) {θ : T → (Fin p → 
       (max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))) := by
   rcases lt_or_ge γ₀ 0 with hγ₀ | hγ₀
   · exact dilutedPropertyC_of_neg p θ ν η N hγ₀ _ _
-  have : Nonempty X := nonempty_of_isProbabilityMeasure η
-  have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary X)
-  have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 4 hU
-  have hVU := integral_exp_mul_le_one_add_mul_integral_mul_exp 4 hVi hU
-  set K₀ := max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))
   have hp : (0 : ℝ) ≤ p := Nat.cast_nonneg _
-  -- `K₀` dominates `4 p γ₀` and the constant `B*` required by the induction step
-  have hB : 4 * p * γ₀ ≤ K₀ := le_max_of_le_right <|
-    le_mul_of_one_le_right (by positivity) (by nlinarith [mul_nonneg hp hγ₀])
-  have hB' : p * (4 * p * γ₀) * (1 + γ₀ * ∫ t, exp (4 * Sθ t) ∂ν) ≤ K₀ := by
-    refine le_max_of_le_right ?_
-    have h1 : p * (4 * p * γ₀) * (γ₀ * ∫ t, exp (4 * Sθ t) ∂ν) ≤
-        p * (4 * p * γ₀) * γ₀ + p * γ₀ * (16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν) := by
-      nlinarith [mul_le_mul_of_nonneg_left hVU (by positivity : 0 ≤ p * (4 * p * γ₀) * γ₀)]
-    nlinarith [mul_le_mul_of_nonneg_left h610 (mul_nonneg hp hγ₀), mul_nonneg hp hγ₀]
-  have hall : ∀ N, DilutedPropertyC.{u, v} p θ ν η N γ₀ (4 * p * γ₀) K₀ := by
-    intro N
-    induction N using Nat.strong_induction_on with
-    | _ N ih =>
-      rcases lt_or_ge N 2 with h | h
-      · refine dilutedPropertyC_of_le p θ ν η (by positivity)
-          ((?_ : (N : ℝ) ≤ 1).trans (le_max_left _ _))
-        exact_mod_cast Nat.lt_succ_iff.1 h
-      · exact dilutedPropertyC_succ p hθm hSm hθ ν hU η h610 hB' h (ih (N - 1) (by omega))
-  exact (hall N).mono hB le_rfl
+  refine (dilutedPropertyC_four_mul_of_sixteen_mul_le_one p hθm hSm hθ ν hU η h610 N).mono
+    (le_max_of_le_right <| le_mul_of_one_le_right (by positivity) (by nlinarith [mul_nonneg hp hγ₀]))
+    le_rfl
 
 /-- **Theorem 6.2.2** (Talagrand). There is a constant `K₀`, depending only on `p` and `γ₀`, such
 that under the high-temperature condition (6.10) `16 γ₀ p E S e^{4S} ≤ 1`, Property
