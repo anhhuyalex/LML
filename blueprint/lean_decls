@@ -4745,8 +4745,6 @@ SpinGlasses.smartPathField
 SpinGlasses.smartPathEnergy
 SpinGlasses.smartPathEnergyNoAux
 SpinGlasses.smartPathBase
-SpinGlasses.smartPathSpinProb
-SpinGlasses.smartPathBaseProb
 SpinGlasses.smartPathDisorder
 MeasureTheory.integral_tilted_prod_fst
 MeasureTheory.map_fst_tilted_prod

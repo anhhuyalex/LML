@@ -222,6 +222,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiDisjointSu
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPressureDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RatioExpTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaExpMomentTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaIntegrateOut
@@ -1151,10 +1152,12 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDe
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormula
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormulaUnconditional
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormulaW
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairDelta
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairEstimate
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairTriple
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure

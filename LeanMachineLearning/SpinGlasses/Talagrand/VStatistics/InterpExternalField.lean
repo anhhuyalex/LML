@@ -101,8 +101,8 @@ theorem integral_interp_external_field_ibp_coord (N M : ℕ) {V : (Fin M → ℝ
   rw [hstein, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun z' => ?_)
   dsimp only
-  have hEm := measurable_interpEnergy_slice N M hV q r s (gz, z')
-  have hprob := isProbabilityMeasure_tilted_interpEnergy N M hV hB q r s (gz, z')
+  have hEm := measurable_interpEnergy N M hV q r s (gz, z')
+  have hprob := isProbabilityMeasure_tilted_interpEnergy_of_le N M hV hB q r s (gz, z')
   have hsq_x : ∫ x : InterpState N M, ((x.1 i : ℤ) : ℝ) * X i x
       ∂(interpBase N M).tilted (interpEnergy N M V q r s (gz, z')) = c := by
     have hpt (x : InterpState N M) : ((x.1 i : ℤ) : ℝ) * X i x = c := by
@@ -139,7 +139,7 @@ theorem integral_interp_external_field_ibp (N M : ℕ) {V : (Fin M → ℝ) → 
         N, M, ω, τ; V, q, r, s]) := by
   let c : ℝ := √(1 - s) * √r
   have hEm := measurable_interpEnergy_uncurry N M hV q r s
-  have hprob := fun ω => isProbabilityMeasure_tilted_interpEnergy N M hV hB q r s ω
+  have hprob := fun ω => isProbabilityMeasure_tilted_interpEnergy_of_le N M hV hB q r s ω
   let L (i : Fin (N + 1)) (ω : InterpDisorder N M) : ℝ :=
     ω.2 i * ∫ x, ((x.1 i : ℤ) : ℝ) ∂(interpBase N M).tilted (interpEnergy N M V q r s ω)
   let Q (i : Fin (N + 1)) (ω : InterpDisorder N M) : ℝ :=

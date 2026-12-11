@@ -576,17 +576,14 @@ written out in Lemma~\ref{lem:sg-tal:perceptron-path-derivatives}.
 
 \begin{definition}[Base measure, disorder law and Gibbs measure of the smart path]\label{def:sg-tal:perceptron-smartpath-laws}
   \lean{SpinGlasses.smartPathBase,
-        SpinGlasses.smartPathSpinProb,
-        SpinGlasses.smartPathBaseProb,
         SpinGlasses.smartPathDisorder}
   \leanok
   \uses{def:sg-tal:perceptron-smartpath-types, def:sg-tal:perceptron-smartpath-energy}
 \talsource{Eqs.~(2.16)--(2.17)}
 The \emph{base measure} (\texttt{smartPathBase}~$N\,M$) on configurations is
 $\mu=\mathrm{count}_{\{-1,1\}^{N+1}}\otimes\gamma_1^{\otimes M}$: counting measure on the spins times independent standard
-Gaussians $\gamma_1=\mathcal N(0,1)$ on the auxiliary coordinates; it is a finite measure. Since the counting measure has total mass
-$2^{N+1}$, \texttt{smartPathBaseProb} is the probability version with the spin counting measure normalized (\texttt{smartPathSpinProb}
-is the uniform law on spins), and $\mu=2^{N+1}\cdot$\texttt{smartPathBaseProb}; the Gibbs measure below is the same for both.
+Gaussians $\gamma_1=\mathcal N(0,1)$ on the auxiliary coordinates; it is a finite measure. Dividing it by its total mass $2^{N+1}$ gives the probability version with the uniform law on spins; the Gibbs
+measure below is the same for both, so Lean works with the unnormalized $\mu$ (and, in the generalized statements, with any finite nonzero spin law $\rho$ in place of the counting measure).
 The \emph{disorder law} (\texttt{smartPathDisorder}~$P_{\rm old}\,v$) of $\omega=((g,a),y)$ makes $g\sim P_{\rm old}$ (a law on matrices
 $g$, e.g.\ independent standard Gaussians), $a\sim\gamma_1^{\otimes M}$ and $y\sim\mathcal N(0,v)$ independent.
 For a fixed disorder $\omega$ the \emph{Gibbs measure} at parameter $t$ is the measure $\mu$ tilted by the energy,

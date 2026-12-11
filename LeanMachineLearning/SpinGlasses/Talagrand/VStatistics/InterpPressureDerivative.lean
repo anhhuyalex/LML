@@ -359,7 +359,7 @@ instance (N M : ℕ) : NeZero (interpBase N M) := by
   rw [interpBase_def]; infer_instance
 
 /-- At fixed disorder the interpolating energy is measurable in the state. -/
-theorem measurable_interpEnergy_slice (N M : ℕ) {V : (Fin M → ℝ) → ℝ} (hV : Measurable V)
+theorem measurable_interpEnergy (N M : ℕ) {V : (Fin M → ℝ) → ℝ} (hV : Measurable V)
     (q r s : ℝ) (ω : InterpDisorder N M) :
     Measurable fun x : InterpState N M => interpEnergy N M V q r s ω x := by
   simp only [interpEnergy_def]
@@ -385,7 +385,7 @@ theorem measurable_interpEnergyDeriv_slice (N M : ℕ) {V' : Fin M → (Fin M �
   · fun_prop
 
 /-- The interpolating energy is bounded above by `B + ∑_i |√(1-s) z'_i √r|`, for every `s`. -/
-theorem interpEnergy_le (N M : ℕ) {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : ∀ S, |V S| ≤ B)
+theorem interpEnergy_le_add_sum_abs (N M : ℕ) {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : ∀ S, |V S| ≤ B)
     (q r s : ℝ) (ω : InterpDisorder N M) (x : InterpState N M) :
     interpEnergy N M V q r s ω x ≤ B + ∑ i, |√(1 - s) * ω.2 i * √r| := by
   rw [interpEnergy_def]
@@ -394,11 +394,11 @@ theorem interpEnergy_le (N M : ℕ) {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB 
   simp only [abs_mul, abs_units_cast_eq_one, one_mul]
 
 /-- The Gibbs law `ν_s` of the interpolating energy is a probability measure. -/
-theorem isProbabilityMeasure_tilted_interpEnergy (N M : ℕ) {V : (Fin M → ℝ) → ℝ}
+theorem isProbabilityMeasure_tilted_interpEnergy_of_le (N M : ℕ) {V : (Fin M → ℝ) → ℝ}
     (hV : Measurable V) {B : ℝ} (hB : ∀ S, |V S| ≤ B) (q r s : ℝ) (ω : InterpDisorder N M) :
     IsProbabilityMeasure ((interpBase N M).tilted (interpEnergy N M V q r s ω)) :=
-  isProbabilityMeasure_tilted_of_ae_le (measurable_interpEnergy_slice N M hV q r s ω).aemeasurable
-    (ae_of_all _ fun x => interpEnergy_le N M hB q r s ω x)
+  isProbabilityMeasure_tilted_of_ae_le (measurable_interpEnergy N M hV q r s ω).aemeasurable
+    (ae_of_all _ fun x => interpEnergy_le_add_sum_abs N M hB q r s ω x)
 
 /-- The Gibbs average of `|ξ_k|` is at most `exp (2 B)` times its Gaussian average, uniformly in
 the disorder: the field energy is bounded by `B`, the spin part of the energy does not depend on
@@ -466,7 +466,7 @@ theorem abs_integral_interpEnergyDeriv_tilted_le (N M : ℕ) {V : (Fin M → ℝ
       interpDerivDisorderBound N M D δ q r ω + interpDerivTiltedStateBound M D B δ q := by
   have hs0 : 0 ≤ s := (hδ.trans_le h1).le
   have hcpos : 0 ≤ (2 * √δ)⁻¹ := by positivity
-  have hEm := measurable_interpEnergy_slice N M hV q r s ω
+  have hEm := measurable_interpEnergy N M hV q r s ω
   have hE'm := measurable_interpEnergyDeriv_slice N M hV' q r s ω
   have hEle : ∀ x, interpEnergy N M V q r s ω x ≤ B + ∑ i, |ω.2 i| * √r := fun x =>
     (le_abs_self _).trans (abs_interpEnergy_le N M hB q r hs0 ω x)
@@ -533,7 +533,7 @@ theorem hasDerivAt_log_integral_exp_interpEnergy (N M : ℕ) {V : (Fin M → ℝ
   obtain ⟨δ, hδ, hδb⟩ := exists_Ioo_nhds_bound hs
   have hbξ : Integrable (interpDerivStateBound N M D δ q) (interpBase N M) :=
     integrable_interpDerivStateBound N M D δ q
-  have hEm (s' : ℝ) := measurable_interpEnergy_slice N M hVm q r s' ω
+  have hEm (s' : ℝ) := measurable_interpEnergy N M hVm q r s' ω
   have hE'm (s' : ℝ) := measurable_interpEnergyDeriv_slice N M hV'm q r s' ω
   refine hasDerivAt_log_integral_exp_of_dominated (μ := interpBase N M)
     (E := fun s' x => interpEnergy N M V q r s' ω x)
@@ -565,7 +565,7 @@ theorem abs_log_integral_exp_interpEnergy_le (N M : ℕ) {V : (Fin M → ℝ) �
       |Real.log ((interpBase N M).real Set.univ)| + (B + ∑ i, |ω.2 i| * √r) := by
   have h := abs_log_partition_le (K := Fin 0) (μ := interpBase N M)
     (D := fun x => interpEnergy N M V q r s ω x) (X := fun k => k.elim0)
-    (Eb := B + ∑ i, |ω.2 i| * √r) (B := 0) (measurable_interpEnergy_slice N M hV q r s ω)
+    (Eb := B + ∑ i, |ω.2 i| * √r) (B := 0) (measurable_interpEnergy N M hV q r s ω)
     (fun k => k.elim0) (fun x => abs_interpEnergy_le N M hB q r hs0 ω x) (fun k => k.elim0)
     (fun k => k.elim0)
   simpa using h

@@ -151,7 +151,7 @@ theorem overlap_sq_le_two_div_add_interp {N M : ℕ} {V : (Fin M → ℝ) → �
       (Measure.pi fun _ : Fin 2 => (interpBase N M).tilted (interpEnergy N M V q r s ω)) := by
     have : IsProbabilityMeasure ((interpBase N M).tilted (interpEnergy N M V q r s ω)) :=
       isProbabilityMeasure_tilted_of_ae_le
-        (measurable_interpEnergy_slice N M hV q r s ω).aemeasurable (ae_of_all _ (hle ω))
+        (measurable_interpEnergy N M hV q r s ω).aemeasurable (ae_of_all _ (hle ω))
     infer_instance
   have hT : Measurable fun (τ : Fin 2 → InterpState N M) (l : Fin 2) => (τ l).1 :=
     measurable_pi_iff.2 fun l => measurable_fst.comp (measurable_pi_apply l)

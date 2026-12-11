@@ -327,10 +327,10 @@ theorem integrable_and_integral_interp_fieldDeriv_ibp
     (fun j => measurable_interpFieldSlope N q s j) (fun j => measurable_interpSpeedCoef N q s j)
     measurable_const measurable_const
     (fun j ω => ⟨B + ∑ i, |√(1 - s) * ω.2 i * √r|, fun r' a => by
-      have := interpEnergy_le N M hV.abs_le q r s (interpQuenchedUpdate N M k j ω r') a
+      have := interpEnergy_le_add_sum_abs N M hV.abs_le q r s (interpQuenchedUpdate N M k j ω r') a
       rwa [interpQuenchedUpdate_snd] at this⟩)
     (fun ω => ⟨B + ∑ i, |√(1 - s) * ω.2 i * √r|, fun a =>
-      interpEnergy_le N M hV.abs_le q r s ω a⟩)
+      interpEnergy_le_add_sum_abs N M hV.abs_le q r s ω a⟩)
     (D₁ := D) (D₂ := D₂) (fun ω a => hV.abs_partial_le k _) (fun ω a => hV.abs_partial₂_le k _)
     (Bb := √s * (Real.sqrt (N + 1 : ℕ))⁻¹ + √(1 - s) * √q + √(1 - s) * √(1 - q))
     (Bβ := (2 * √s)⁻¹ * (Real.sqrt (N + 1 : ℕ))⁻¹ + (2 * √(1 - s))⁻¹ * √q +
@@ -445,7 +445,7 @@ theorem integrable_integral_interp_fieldDeriv (hV : SmartPathFieldPotential V V'
   (integrable_and_integral_interp_fieldDeriv_ibp hV hq r hs k).1
 
 /-- The overlap `R₁₂ = (N+1)⁻¹ ∑_i σ¹_i σ²_i` has modulus at most one. -/
-theorem abs_overlap_le_one (N : ℕ) (σ τ : Fin (N + 1) → ℤˣ) :
+theorem abs_sum_units_mul_div_le_one (N : ℕ) (σ τ : Fin (N + 1) → ℤˣ) :
     |(∑ i, ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)) / ((N : ℝ) + 1)| ≤ 1 := by
   have hpos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   rw [abs_div, abs_of_pos hpos, div_le_one hpos]
@@ -473,8 +473,8 @@ theorem integrable_interpFieldDeriv_mul_tilted (hV : SmartPathFieldPotential V V
     (2 * √(1 - s))⁻¹ * (√q * |ω.1.2 k|) with hc₁
   set c₂ : ℝ := (2 * √(1 - s))⁻¹ * √(1 - q) with hc₂
   refine integrable_tilted_of_abs_le_envelope (b := fun x => D * (c₁ + c₂ * |x.2 k|))
-    (measurable_interpEnergy_slice N M hV.measurable q r s ω).aemeasurable
-    hmeas.aestronglyMeasurable ?_ (ae_of_all _ fun x => interpEnergy_le N M hV.abs_le q r s ω x)
+    (measurable_interpEnergy N M hV.measurable q r s ω).aemeasurable
+    hmeas.aestronglyMeasurable ?_ (ae_of_all _ fun x => interpEnergy_le_add_sum_abs N M hV.abs_le q r s ω x)
     (ae_of_all _ fun x => ?_)
   · rw [interpBase_def]
     exact ((integrable_const c₁).add ((integrable_abs_interpState_xi N M k).const_mul c₂)
@@ -551,7 +551,7 @@ theorem abs_overlapPair_le (hV : SmartPathFieldPotential V V' V'' B D D₂) (q s
     (1 + |q|) * D * D := by
   have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
     rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
-  exact hmul (hmul ((abs_sub _ _).trans (add_le_add (abs_overlap_le_one N _ _) le_rfl))
+  exact hmul (hmul ((abs_sub _ _).trans (add_le_add (abs_sum_units_mul_div_le_one N _ _) le_rfl))
     (hV.abs_partial_le k _)) (hV.abs_partial_le k _)
 
 /-- The two-replica kernel is integrable under the product of the Gibbs laws. -/
@@ -561,7 +561,7 @@ theorem integrable_overlapPair (hV : SmartPathFieldPotential V V' V'' B D D₂) 
       ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
         V' k (interpField N M q s ω (τ 0)) * V' k (interpField N M q s ω (τ 1)))
       (Measure.pi fun _ : Fin 2 => (interpBase N M).tilted (interpEnergy N M V q r s ω)) := by
-  have := isProbabilityMeasure_tilted_interpEnergy N M hV.measurable hV.abs_le q r s ω
+  have := isProbabilityMeasure_tilted_interpEnergy_of_le N M hV.measurable hV.abs_le q r s ω
   have hm := Measurable.of_uncurry_left (x := ω) (f := fun (ω : InterpDisorder N M)
     (τ : Fin 2 → InterpState N M) =>
       ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
@@ -583,7 +583,7 @@ theorem integrable_integral_overlapPair (hV : SmartPathFieldPotential V V' V'' B
       (measurable_interpEnergy_uncurry N M hV.measurable q r s)
       (measurable_overlapPair hV q s k)).aestronglyMeasurable
     (ae_of_all _ fun ω => by
-      have := isProbabilityMeasure_tilted_interpEnergy N M hV.measurable hV.abs_le q r s ω
+      have := isProbabilityMeasure_tilted_interpEnergy_of_le N M hV.measurable hV.abs_le q r s ω
       rw [Real.norm_eq_abs]
       exact abs_integral_le_of_forall_abs_le _ (abs_overlapPair_le hV q s k ω))
 

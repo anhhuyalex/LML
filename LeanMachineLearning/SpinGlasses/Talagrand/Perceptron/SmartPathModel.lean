@@ -377,38 +377,6 @@ instance (N M : ℕ) : IsFiniteMeasure (smartPathBase N M) := by
 instance (N M : ℕ) : NeZero (smartPathBase N M) := by
   rw [smartPathBase_eq]; infer_instance
 
-theorem count_univ_ne_zero (N : ℕ) :
-    (Measure.count : Measure (PerceptronSpin N)) Set.univ ≠ 0 := by
-  simp
-
-theorem count_univ_ne_top (N : ℕ) : (Measure.count : Measure (PerceptronSpin N)) Set.univ ≠ ⊤ :=
-  measure_ne_top _ _
-
-/-- The spin counting measure normalized to a probability measure. -/
-noncomputable def smartPathSpinProb (N : ℕ) : Measure (PerceptronSpin N) :=
-  ((Measure.count : Measure (PerceptronSpin N)) Set.univ)⁻¹ •
-    (Measure.count : Measure (PerceptronSpin N))
-
-theorem smartPathSpinProb_eq (N : ℕ) : smartPathSpinProb N =
-    ((Measure.count : Measure (PerceptronSpin N)) Set.univ)⁻¹ •
-      (Measure.count : Measure (PerceptronSpin N)) := rfl
-
-instance (N : ℕ) : IsProbabilityMeasure (smartPathSpinProb N) :=
-  ⟨by
-    rw [smartPathSpinProb_eq, smul_apply, smul_eq_mul]
-    exact ENNReal.inv_mul_cancel (count_univ_ne_zero N) (count_univ_ne_top N)⟩
-
-/-- The smart-path base law with the spin counting measure normalized to a probability measure. -/
-noncomputable def smartPathBaseProb (N M : ℕ) : Measure (SmartPathState N M) :=
-  (smartPathSpinProb N).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-
-theorem smartPathBaseProb_eq (N M : ℕ) : smartPathBaseProb N M =
-    (smartPathSpinProb N).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1) := rfl
-
-instance (N M : ℕ) : IsProbabilityMeasure (smartPathBaseProb N M) := by
-  rw [smartPathBaseProb_eq]
-  infer_instance
-
 /-! #### The spin law as a parameter
 
 The Gibbs measures of the smart path only use that the spin part of the base law is a finite

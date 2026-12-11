@@ -232,10 +232,9 @@ theorem integral_integral_pairDelta_sq_le {u w w₁ : ℝ → ℝ → ℝ} {D : 
       ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).tilted (E₁ z))
       ∂(Measure.pi fun _ : Fin m => gaussianReal 0 1) ≤ 192 * (c * D) := by
     rw [integral_integral_tilted_finset_sum (μ := Measure.pi fun _ : Fin m => gaussianReal 0 1)
-      (E := E₁) (S := |c| / 2 * (m : ℝ) ^ 2 * D) univ hE₁m hE₁b (fun j => hGm j)
-      (fun j z a => hGb j z a)]
+      (E := E₁) univ hE₁m (fun j => hGm j) (fun j z a => hGb j z a)]
     calc _ ≤ ∑ _j : Fin 3, 8 * (8 * (c * D)) := Finset.sum_le_sum fun j _ => by
-          rw [integral_integral_tilted_const_mul 8 (fun z a => T j z a ^ 2)]
+          simp_rw [integral_const_mul]
           exact mul_le_mul_of_nonneg_left (h98' j) (by norm_num)
       _ = 192 * (c * D) := by simp; ring
   simp only [← hE₁, ← hF]
