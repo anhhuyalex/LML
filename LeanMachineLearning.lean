@@ -1154,6 +1154,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFo
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormulaW
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairDelta
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairEstimate
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairTriple
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure

@@ -418,8 +418,10 @@ case `ρ = count` (`smartPathBase_eq`). A spin law `ρ` with density `exp (∑ �
 to counting measure absorbs an external field `b` (Section 5.5, (5.87)), by `tilted_tilted`. -/
 
 /-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
-the counting measure). -/
-scoped notation "smartBase[" ρ ", " M "]" =>
+the counting measure).  This is a global (not `scoped`) notation: in a `namespace SpinGlasses`
+file that opens a nested namespace (such as `InterpTimeNotation`), a scoped notation of
+`SpinGlasses` is activated twice and every use becomes ambiguous. -/
+notation "smartBase[" ρ ", " M "]" =>
   Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
 
 section SpinLaw

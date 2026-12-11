@@ -75,10 +75,11 @@ theorem Finset.abs_sum_sum_erase_sum_erase_sub_le {ι : Type*} [DecidableEq ι] 
     · exact le_rfl
   · exact le_rfl
 
-/-- The integral of the triple sum `∑_a ∑_{b ≠ a} ∑_{c ≠ a}` of integrable functions is the triple
-sum of the integrals. -/
-theorem MeasureTheory.integral_sum_sum_erase_sum_erase {Ω ι : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [DecidableEq ι] (s : Finset ι) (g : ι → ι → ι → Ω → ℝ)
+/-- The integral of the triple sum `∑_a ∑_{b ≠ a} ∑_{c ≠ a}` of integrable functions, valued in
+any real normed space, is the triple sum of the integrals. -/
+theorem MeasureTheory.integral_sum_sum_erase_sum_erase {Ω ι E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure Ω} [DecidableEq ι] (s : Finset ι)
+    (g : ι → ι → ι → Ω → E)
     (hg : ∀ a b c, Integrable (g a b c) μ) :
     ∫ ω, ∑ a ∈ s, ∑ b ∈ s.erase a, ∑ c ∈ s.erase a, g a b c ω ∂μ =
       ∑ a ∈ s, ∑ b ∈ s.erase a, ∑ c ∈ s.erase a, ∫ ω, g a b c ω ∂μ := by

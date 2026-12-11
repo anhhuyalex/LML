@@ -60,7 +60,7 @@ theorem integral_integral_tilted_sq_sum_eq_of_perm {Ω X ι : Type*} [Measurable
       ((hΨm k hk).comp (measurable_const.prodMk measurable_id)) (hΨb k hk ω)
   have hout (k : ι) (hk : k ∈ K) :
       Integrable (fun ω => ∫ x, Ψ k ω x ∂(μ.tilted (E ω))) P :=
-    integrable_integral_tilted_of_abs_le hE (hΨm k hk) hprob (hΨb k hk)
+    integrable_integral_tilted_of_abs_le hE (hΨm k hk) (hΨb k hk)
   have hsym (k : ι) (hk : k ∈ K) :
       (∫ ω, ∫ x, Ψ k₀ ω x ∂(μ.tilted (E ω)) ∂P) =
       ∫ ω, ∫ x, Ψ k ω x ∂(μ.tilted (E ω)) ∂P := by

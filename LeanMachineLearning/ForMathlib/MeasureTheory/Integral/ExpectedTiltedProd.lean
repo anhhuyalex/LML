@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpectedTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
@@ -53,7 +54,6 @@ theorem integral_integral_tilted_prod_sq_mul_le
     {μ : Measure X} [SFinite μ] {ν : Measure Ξ} [IsProbabilityMeasure ν] {P : Measure Ω}
     [IsFiniteMeasure P] {ρ : Measure Z} [IsProbabilityMeasure ρ] {E f : Ω → X → ℝ}
     {h : Z → Ξ → ℝ} (hE : Measurable fun p : Ω × X => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω)))
     (hf : Measurable fun p : Ω × X => f p.1 p.2) (hh : Measurable fun p : Z × Ξ => h p.1 p.2)
     {F H : ℝ} (hfb : ∀ ω x, |f ω x| ≤ F) (hhb : ∀ z ξ, |h z ξ| ≤ H) :
     ∫ p : Ω × Z, ∫ a : X × Ξ, (h p.2 a.2 * f p.1 a.1) ^ 2
@@ -65,14 +65,13 @@ theorem integral_integral_tilted_prod_sq_mul_le
   have haa : Measurable fun ω => ∫ x, f ω x ^ 2 ∂μ.tilted (E ω) :=
     measurable_integral_tilted_dep hE hmf2
   have haab : ∀ ω, |∫ x, f ω x ^ 2 ∂μ.tilted (E ω)| ≤ F ^ 2 := fun ω => by
-    have := hprob ω
-    exact abs_integral_le_of_forall_abs_le _ fun x => by
-      rw [abs_of_nonneg (sq_nonneg _)]; exact hsq (hfb ω x)
+    simpa only [Real.norm_eq_abs] using norm_integral_tilted_le_of_forall_norm_le
+      (Y := fun x => f ω x ^ 2) (sq_nonneg F) fun x => by
+        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]; exact hsq (hfb ω x)
   -- pointwise in the environment
   have hpt : ∀ p : Ω × Z, ∫ a : X × Ξ, (h p.2 a.2 * f p.1 a.1) ^ 2
       ∂(μ.prod ν).tilted (fun a => E p.1 a.1) ≤ H ^ 2 * ∫ x, f p.1 x ^ 2 ∂μ.tilted (E p.1) := by
     intro p
-    have := hprob p.1
     rw [tilted_prod_comp_fst μ ν (E p.1)]
     have hfm : Measurable fun x => f p.1 x := hf.comp (measurable_const.prodMk measurable_id)
     have hhm : Measurable fun ξ => h p.2 ξ := hh.comp (measurable_const.prodMk measurable_id)
@@ -119,7 +118,6 @@ theorem integral_integral_tilted_prod_sub_sq_le
     {μ : Measure X} [SFinite μ] {ν : Measure Ξ} [IsProbabilityMeasure ν] {P : Measure Ω}
     [IsFiniteMeasure P] {ρ : Measure Z} [IsProbabilityMeasure ρ] {E : Ω → X → ℝ}
     {γ : Z → Ξ → ℝ} {W : Ω × Z → X × Ξ → ℝ} (hE : Measurable fun p : Ω × X => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω)))
     (hγ : Measurable fun p : Z × Ξ => γ p.1 p.2)
     (hW : Measurable fun p : (Ω × Z) × (X × Ξ) => W p.1 p.2)
     {w : ℝ} (hγb : ∀ z ξ, |γ z ξ| ≤ w) (hWb : ∀ p a, |W p a| ≤ w) {Sb : ℝ}
@@ -148,14 +146,15 @@ theorem integral_integral_tilted_prod_sub_sq_le
     exact this
   have hΨ0 : ∀ r, 0 ≤ Ψ r := fun r => by rw [hΨ]; exact integral_nonneg fun _ => sq_nonneg _
   have hΨb : ∀ r, |Ψ r| ≤ (2 * w) ^ 2 := fun r => by
-    have := hprob r.1
     rw [hΨ]
-    exact abs_integral_le_of_forall_abs_le _ fun x => by
-      rw [abs_of_nonneg (sq_nonneg _)]; exact hsq (hdb (r.1, r.2.1) (x, r.2.2))
+    simpa only [Real.norm_eq_abs] using norm_integral_tilted_le_of_forall_norm_le
+      (Y := fun x => (W (r.1, r.2.1) (x, r.2.2) - γ r.2.1 r.2.2) ^ 2) (sq_nonneg (2 * w))
+      fun x => by
+        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+        exact hsq (hdb (r.1, r.2.1) (x, r.2.2))
   -- the inner integral over the product is an iterated integral
   have hin : ∀ p : Ω × Z, ∫ a : X × Ξ, (W p a - γ p.2 a.2) ^ 2
       ∂(μ.prod ν).tilted (fun a => E p.1 a.1) = ∫ ξ, Ψ (p.1, (p.2, ξ)) ∂ν := fun p => by
-    have := hprob p.1
     rw [tilted_prod_comp_fst μ ν (E p.1)]
     have hm : Measurable fun a : X × Ξ => (W p a - γ p.2 a.2) ^ 2 :=
       ((hW.comp (f := fun a : X × Ξ => (p, a)) (by fun_prop)).sub
@@ -251,9 +250,9 @@ theorem abs_integral_integral_tilted_prod_mul_le
   have h0 := integral_integral_tilted_prod_mul_eq_zero (μ := μ) (ν := ν) (P := P) (ρ := ρ)
     (E := E) (f := f) (h := h) (γ := γ) hfix
   have h2 := integral_integral_tilted_prod_sq_mul_le (μ := μ) (ν := ν) (P := P) (ρ := ρ)
-    hE hprob hf hh hfb hhb
+    hE hf hh hfb hhb
   have h3 := integral_integral_tilted_prod_sub_sq_le (μ := μ) (ν := ν) (P := P) (ρ := ρ)
-    hE hprob hγ hW hγb hWb hSb
+    hE hγ hW hγb hWb hSb
   rw [h0, sub_zero] at hmain
   refine hmain.trans (mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le)
   have := mul_le_mul_of_nonneg_left h2 hl.le

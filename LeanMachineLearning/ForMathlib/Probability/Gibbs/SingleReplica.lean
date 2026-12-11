@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUniqu
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 
@@ -40,18 +41,17 @@ namespace MeasureTheory
 
 variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
 
-/-- **A bounded observable has an integrable Gibbs average.** If the Gibbs laws
-`μ.tilted (E ω)` are probability measures, `E` and `Y` are jointly measurable and `|Y| ≤ M`, then
-`ω ↦ ∫ a, Y ω a ∂(μ.tilted (E ω))` is integrable for every finite measure on the environments. -/
+/-- **A bounded observable has an integrable Gibbs average.** If `E` and `Y` are jointly
+measurable and `|Y| ≤ M`, then `ω ↦ ∫ a, Y ω a ∂(μ.tilted (E ω))` is integrable for every finite
+measure on the environments. No normalization is needed: each `μ.tilted (E ω)` is zero or a
+probability measure. -/
 theorem integrable_integral_tilted_of_abs_le {μ : Measure α} {E Y : Ω → α → ℝ}
     (hE : Measurable fun p : Ω × α => E p.1 p.2) (hY : Measurable fun p : Ω × α => Y p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {M : ℝ} (hM : ∀ ω a, |Y ω a| ≤ M)
-    {P : Measure Ω} [IsFiniteMeasure P] :
+    {M : ℝ} (hM : ∀ ω a, |Y ω a| ≤ M) {P : Measure Ω} [IsFiniteMeasure P] :
     Integrable (fun ω => ∫ a, Y ω a ∂(μ.tilted (E ω))) P :=
-  Integrable.of_bound (measurable_integral_tilted_dep hE hY).aestronglyMeasurable M
-    (Filter.Eventually.of_forall fun ω => by
-      have := hprob ω
-      simpa only [Real.norm_eq_abs] using abs_integral_le_of_forall_abs_le (μ.tilted (E ω)) (hM ω))
+  Integrable.of_bound (measurable_integral_tilted_dep hE hY).aestronglyMeasurable |M|
+    (Filter.Eventually.of_forall fun ω => norm_integral_tilted_le_of_forall_norm_le
+      (abs_nonneg M) fun a => by rw [Real.norm_eq_abs]; exact (hM ω a).trans (le_abs_self M))
 
 /-- **Second moment of a bounded observable.** For random probability laws `ν ω` and a probability
 law of the environment, `0 ≤ ∫ ω, ∫ a, F ω a ^ 2 ∂ν ω ∂P ≤ C ^ 2` when `|F| ≤ C`. -/
@@ -118,10 +118,10 @@ theorem integral_integral_tilted_le_add (hE : Measurable fun p : Ω × α => E p
           integral_mono (hint hF hFb ω) ((hint hG hGb ω).add (integrable_const b)) (h ω)
       _ = _ := by rw [integral_add (hint hG hGb ω) (integrable_const b)]; simp
   calc _ ≤ ∫ ω, (∫ a, G ω a ∂(μ.tilted (E ω)) + b) ∂P :=
-        integral_mono (integrable_integral_tilted_of_abs_le hE hF hprob hFb)
-          ((integrable_integral_tilted_of_abs_le hE hG hprob hGb).add (integrable_const b)) hin
+        integral_mono (integrable_integral_tilted_of_abs_le hE hF hFb)
+          ((integrable_integral_tilted_of_abs_le hE hG hGb).add (integrable_const b)) hin
     _ = _ := by
-        rw [integral_add (integrable_integral_tilted_of_abs_le hE hG hprob hGb)
+        rw [integral_add (integrable_integral_tilted_of_abs_le hE hG hGb)
           (integrable_const b)]
         simp
 

@@ -48,7 +48,7 @@ theorem integral_integral_tilted_finset_sum {ι : Type*} (s : Finset ι) {η : M
       ∑ j ∈ s, ∫ z, ∫ a, g j z a ∂(μ.tilted (E z)) ∂η := by
   have hprob := isProbabilityMeasure_tilted_of_abs_le (μ := μ) hE hS
   rw [← integral_finsetSum _ fun j _ =>
-    integrable_integral_tilted_of_abs_le hE (hg j) hprob (hgC j)]
+    integrable_integral_tilted_of_abs_le hE (hg j) (hgC j)]
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
   have := hprob z
   exact integral_finsetSum _ fun j _ => integrable_of_measurable_bound
