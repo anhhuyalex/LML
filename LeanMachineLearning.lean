@@ -213,6 +213,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MomentHolder
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi

@@ -27,7 +27,9 @@ indices are each within `O(√c)` of `r* / α²` by `abs_integral_pairTriple_sub
 * `SpinGlasses.abs_integral_pairTriple_le`, `SpinGlasses.abs_integral_pairTriple_sub_le_of_ne`:
   one term of the triple sum.
 * `SpinGlasses.abs_integral_decoupledPairProduct_sub_le`: the estimate for `m + 3` constraints.
-* `SpinGlasses.exists_abs_pairProduct_sub_rAQ_le`: (5.102), with `c₀ = 4 e⁴`.
+* `SpinGlasses.abs_integral_decoupledPairProduct_sub_le_of_lt_three`: the estimate for `M < 3`.
+* `SpinGlasses.exists_abs_pairProduct_sub_rAQ_le`: (5.102), with `c₀ = 4 e⁴`, for `D ≥ 1` and
+  every `M`.
 -/
 
 @[expose] public section
@@ -195,8 +197,7 @@ theorem abs_integral_pairTriple_sub_le_of_ne {u w w₁ : ℝ → ℝ → ℝ} {D
 theorem abs_integral_decoupledPairProduct_sub_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
     (hu : PairPotential u w w₁ D) (hsymm : ∀ x y, u x y = u y x) {N m : ℕ} {c : ℝ}
     (hc : c = 1 / ((N : ℝ) + 1)) (q : ℝ)
-    (hsmall : 4 * Real.exp 4 * (c * ((m + 3 : ℕ) : ℝ)) * D ≤ 1)
-    (hα2 : c * ((m + 3 : ℕ) : ℝ) ≤ 2) :
+    (hsmall : 4 * Real.exp 4 * (c * ((m + 3 : ℕ) : ℝ)) * D ≤ 1) (hD1 : 1 ≤ D) :
     |(𝔼ξ₂⟨decoupledPairProduct N (m + 3) w q z τ⟩[z, τ : Fin (m + 3);
         pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q]) -
       c * ((m + 3 : ℕ) : ℝ) * rStar[q, fieldFixedPoint u (c * ((m + 3 : ℕ) : ℝ)) q]| ≤
@@ -212,6 +213,8 @@ theorem abs_integral_decoupledPairProduct_sub_le {u w w₁ : ℝ → ℝ → ℝ
   have huc : ∀ x, Continuous (u x) := hu.continuous_snd
   have hα : 0 < c * ((m + 3 : ℕ) : ℝ) := by positivity
   obtain ⟨hψm, hψ1, hψfix⟩ := fieldFixedPoint_spec hu.abs_le humx huc hα.le hsmall q
+  have hα2 : c * ((m + 3 : ℕ) : ℝ) ≤ 2 :=
+    le_two_of_mul_mul_le_one two_le_four_mul_exp_four hα.le hD1 (by rwa [mul_assoc] at hsmall)
   have hαD : c * ((m + 3 : ℕ) : ℝ) * D ≤ 1 := by
     have h1 : (1 : ℝ) ≤ 4 * Real.exp 4 := by
       have := Real.add_one_le_exp 4
@@ -240,8 +243,8 @@ theorem abs_integral_decoupledPairProduct_sub_le {u w w₁ : ℝ → ℝ → ℝ
   refine key.trans ?_
   nlinarith [hsq]
 
-/-- **(5.102) for at most two constraints.** For `M ≤ 2` the pair product has at most `M (M-1)^2 ≤ 2`
-terms, each bounded by `D²`, and `r(α, q) ≤ α ≤ 2c`, so both sides are `O(c)`. -/
+/-- **(5.102) for at most two constraints.** For `M ≤ 2` the pair product has at most
+`M (M-1)^2 ≤ 2` terms, each bounded by `D²`, and `r(α, q) ≤ α ≤ 2c`, so both sides are `O(c)`. -/
 theorem abs_integral_decoupledPairProduct_sub_le_of_lt_three {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
     (hu : PairPotential u w w₁ D) {N M : ℕ} {c : ℝ} (hc : c = 1 / ((N : ℝ) + 1)) (q : ℝ)
     (hM : M < 3) (hsmall : 4 * Real.exp 4 * (c * (M : ℝ)) * D ≤ 1) :
@@ -293,11 +296,17 @@ theorem abs_integral_decoupledPairProduct_sub_le_of_lt_three {u w w₁ : ℝ →
     simp only [Finset.card_univ, Fintype.card_fin] at hS
     refine (mul_le_mul_of_nonneg_left hS (by positivity)).trans ?_
     interval_cases M
-    · simp
-    · simp
-    · have : (c * D) ^ 2 ≤ 1 := pow_le_one₀ (by positivity) (by nlinarith)
+    · simp [hc0.le]
+    · simp [hc0.le]
+    · have hs2 : 4 * Real.exp 4 * (c * 2) * D ≤ 1 := by simpa using hsmall
+      have h1 : (1 : ℝ) ≤ 4 * Real.exp 4 := by
+        have := Real.add_one_le_exp 4
+        linarith
+      have hcD : c * D ≤ 1 := by nlinarith [mul_nonneg hc0.le hD]
+      have h3 : c * (c * D) ^ 2 ≤ c := by
+        nlinarith [pow_le_one₀ (n := 2) (mul_nonneg hc0.le hD) hcD]
       norm_num
-      nlinarith [mul_le_mul_of_nonneg_left this hc0.le]
+      nlinarith [h3]
   calc _ ≤ _ := abs_sub _ _
     _ ≤ 2 * c + 2 * c := add_le_add hE hrA
     _ = 4 * c := by ring
@@ -305,7 +314,7 @@ theorem abs_integral_decoupledPairProduct_sub_le_of_lt_three {u w w₁ : ℝ →
 /-- **(5.102).** Under the book's standing hypothesis `D ≥ 1`, for `α = M / (N + 1)` with
 `4 e⁴ α D ≤ 1`, the two-replica average of the pair product is within `K / √(N+1)` of
 `r(α, q) = α r*(q, γ_{α,q})`, uniformly in `N`, `M` and `q ∈ [0, 1]`. The condition `D ≥ 1`
-gives `α ≤ 1` and in particular `α³ ≤ 8`, which bounds the number of terms with distinct indices;
+gives `α ≤ 2` and in particular `α³ ≤ 8`, which bounds the number of terms with distinct indices;
 the symmetry of `u` is used to compare the energy of the three removed sites with the rest. For
 `M < 3` the pair product and `r` are both `O(c)` (`..._of_lt_three`). -/
 theorem exists_abs_pairProduct_sub_rAQ_le :
@@ -342,10 +351,6 @@ theorem exists_abs_pairProduct_sub_rAQ_le :
       _ ≤ (8 * (Real.exp 44 * (D ^ 4 + 4800 * D)) + 4) * √c := by
           nlinarith [Real.sqrt_nonneg c]
   · obtain ⟨m, rfl⟩ : ∃ m, M = m + 3 := ⟨M - 3, by omega⟩
-    have hα2 : c * ((m + 3 : ℕ) : ℝ) ≤ 2 :=
-      le_two_of_mul_mul_le_one two_le_four_mul_exp_four (by positivity) hD1 hc
-    have h := abs_integral_decoupledPairProduct_sub_le hu.toPairPotential hsymm hcdef q
-      hsmall hα2
-    exact h
+    exact abs_integral_decoupledPairProduct_sub_le hu.toPairPotential hsymm hcdef q hsmall hD1
 
 end SpinGlasses

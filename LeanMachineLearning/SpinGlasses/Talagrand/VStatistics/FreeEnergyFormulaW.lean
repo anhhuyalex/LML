@@ -36,7 +36,6 @@ constants independent of `N` (`FreeEnergyDensityLipschitz`): `W(·, q)` is `(1 +
 * `SpinGlasses.exists_Wfun_eq_Wfun_one_add`: the same in the form
   `W(α, q) = W(α, 1) + (1/2) ∫_q^1 r(α, x) dx`;
 * `SpinGlasses.exists_hasDerivAt_Wfun_q`: (5.93), `∂W/∂q (α, q) = -r(α, q) / 2` on `(0, 1)`;
-* `SpinGlasses.le_two_of_mul_mul_le_one`: the book's `D ≥ 1` and `L α D ≤ 1` bound `α`.
 
 The hypotheses are those of the book: `D ≥ 1`, `c₀ α D ≤ 1` with a universal `c₀`, the symmetry (5.2)
 of `u`, and `α ≥ 0`.  The restriction `α ≤ 2` of the estimates (5.91) and (5.102) is derived from
@@ -150,20 +149,6 @@ theorem PairPotentialTwo.abs_Wfun_sub_formula_le
   generalize (∫ t in x..1, rAQ[u, β, t]) = Ib at *
   constructor <;> linarith [e1.1, e1.2, h91.1, h91.2, e3.1, e3.2, hone.1, hone.2, hdiff.1, hdiff.2]
 
-/-- The book's `D ≥ 1` and `c₀ α D ≤ 1` with `c₀ ≥ 2` give `α ≤ 2` (even `α ≤ 1 / 2`).  This is how
-the book's hypothesis `D ≥ 1` bounds `α`. -/
-theorem le_two_of_mul_mul_le_one {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-    {c α D : 𝕜} (hc : 2 ≤ c) (hα : 0 ≤ α) (hD : 1 ≤ D) (h : c * (α * D) ≤ 1) : α ≤ 2 := by
-  have h1 : α ≤ α * D := le_mul_of_one_le_right hα hD
-  have h2 : 2 * (α * D) ≤ c * (α * D) :=
-    mul_le_mul_of_nonneg_right hc (hα.trans h1)
-  linarith
-
-/-- `4 e⁴ ≥ 2`. -/
-theorem two_le_four_mul_exp_four : (2 : ℝ) ≤ 4 * Real.exp 4 := by
-  have := Real.add_one_le_exp (4 : ℝ)
-  linarith
-
 /-- **The formula for `W` at the end of the proof of Proposition 5.5.6.**  There is a universal
 `c₀ ≥ 4 e⁴` such that for every symmetric `PairPotentialTwo` with `D ≥ 1`, every `α ≥ 0` with
 `c₀ α D ≤ 1` and every `x ∈ [0, 1]`,
@@ -184,8 +169,8 @@ theorem exists_Wfun_eq :
   intro u w w₁ w₂ w₁₁ w₁₂ w₂₂ D hu hsymm hD1 α hα hc x hx
   have hP := hu.toPairPotential
   have hD : 0 ≤ D := hP.D_nonneg
-  obtain ⟨Kc, hKc, H'⟩ := H hP.measurable_uncurry hP.abs_le hP.continuous_snd hsymm
-  obtain ⟨K, hK, Hp'⟩ := Hp hu hsymm
+  obtain ⟨Kc, hKc, H'⟩ := H hP.measurable_uncurry hP.abs_le hP.continuous_snd hsymm hD1
+  obtain ⟨K, hK, Hp'⟩ := Hp hu hsymm hD1
   have he4 : (0 : ℝ) < 4 * Real.exp 4 := by positivity
   have hα2 : α ≤ 2 := le_two_of_mul_mul_le_one
     (two_le_four_mul_exp_four.trans (le_max_of_le_right (le_max_right _ _))) hα hD1 hc
@@ -224,15 +209,14 @@ theorem exists_Wfun_eq :
         field_simp
       rw [this]
       exact div_le_div_of_nonneg_right (by linarith) hℓ.le
-    have hβ2 : (M : ℝ) / ((N : ℝ) + 1) ≤ 2 := hβα.trans hα2
     have hcβ : c₉ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
       le_trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hβα hD) hc₉.le) hc₉α
     have hcβ₁ : c₁ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
       le_trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hβα hD) hc₁.le)
         (hcα c₁ (le_max_of_le_right (le_max_left _ _)))
-    have h91 := H' hcβ hβ2 x
+    have h91 := H' hcβ x
     have hmain := hu.abs_Wfun_sub_formula_le hα2 hαD (N := N) (M := M) (by omega) hβα hx
-      h91 (fun t ht => Hp' hM3 rfl hcβ₁ hβ2 (Ioo_subset_Icc_self ht))
+      h91 (fun t ht => Hp' rfl hcβ₁ (Ioo_subset_Icc_self ht))
     rw [← hG, ← hs] at hmain
     obtain ⟨δ, hδdef⟩ : ∃ δ : ℝ, δ = α - (M : ℝ) / ((N : ℝ) + 1) := ⟨_, rfl⟩
     rw [← hδdef] at hmain hδ

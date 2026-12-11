@@ -452,18 +452,16 @@ derivative of its Boltzmann weight is $E'$ times the weight.
 \begin{lemma}[Lemma~5.3.2, the derivative identity]\label{lem:sg-tal:vstat-cavity-derivative}
   \lean{SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq,
         SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_gaussianRows,
-        SpinGlasses.integral_replicaDiff_cavityFieldEnergyDeriv_eq,
-        SpinGlasses.integral_replicaDiff_mul_cavityFieldDeriv_eq,
-        SpinGlasses.replicaDiff_mul_cavityFieldDeriv_eq,
-        SpinGlasses.integral_mul_replicaDiff_cavity_quenched, SpinGlasses.replicaDiff_cavity_base,
+        MeasureTheory.fieldCrossTerm_zero_partials_eq_two_mul_replicaPairAverage,
+        SpinGlasses.replicaFieldObservable_of_spin,
         SpinGlasses.smartPathField_eq_dotProduct}
   \leanok
   \uses{def:sg-tal:vstat-cavity-path, lem:sg-tal:vstat-std-gaussian-coord}
 \talsource{Lemma~5.3.2 (the computation before (5.35))}
 Let $V$ have partial derivatives with $|\partial_kV|\le D$ and diagonal second partials
 $|\partial_k^2V|\le D_2$, let $V$ be bounded, $t,q\in[0,1]$, and let the entries $g_{k,i}$, $k\in J$, of the
-old rows be integrable standard Gaussian coordinates of their law. For a bounded function $f$ of the spins
-of $n$ replicas, $s\mapsto\nu_{t,s}(f)$ is differentiable, and
+old rows be integrable standard Gaussian coordinates of their law. For a function $f$ of the spins
+of $n$ replicas (measurable and bounded because the spin space is finite, so no hypothesis on $f$ is needed), $s\mapsto\nu_{t,s}(f)$ is differentiable, and
 \[
   \frac{d}{ds}\nu_{t,s}(f)=2\sin s\cos s\;\mathrm E\Big\langle f\cdot
   \operatorname{pd}\Big((q-R^t)\sum_{k\in J}\partial_kV(\tilde S)\otimes\partial_kV(\tilde S)\Big)\Big\rangle_s,

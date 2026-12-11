@@ -279,10 +279,10 @@ theorem IsStdGaussianCoord.integral_mul_integral_pi_tilted {Ω α R : Type*} [Me
   have hGS (ω : Ω) (σ : R → α) : |G ω σ * ∑ i, E' ω (σ i)| ≤ C * (Fintype.card R * D) := by
     rw [abs_mul]
     exact mul_le_mul (hGb ω σ) (hSb ω σ) (abs_nonneg _) ((abs_nonneg _).trans (hGb ω σ))
-  have hI := integrable_integral_pi_tilted (P := P) hE hG hGb
-  have hI' := integrable_integral_pi_tilted (P := P) hE hG' hG'b
-  have hIS := integrable_integral_pi_tilted (P := P) hE hS hSb
-  have hIGS := integrable_integral_pi_tilted (P := P) hE (hG.mul hS) hGS
+  have hI := integrable_integral_pi_tilted (P := P) (μ := μ) hE hG hGb
+  have hI' := integrable_integral_pi_tilted (P := P) (μ := μ) hE hG' hG'b
+  have hIS := integrable_integral_pi_tilted (P := P) (μ := μ) hE hS hSb
+  have hIGS := integrable_integral_pi_tilted (P := P) (μ := μ) hE (hG.mul hS) hGS
   have habs {F : Ω → (R → α) → ℝ} {K : ℝ} (hFb : ∀ ω σ, |F ω σ| ≤ K) (ω : Ω) :
       |∫ σ, F ω σ ∂(Measure.pi fun _ : R => μ.tilted (E ω))| ≤ K :=
     (abs_integral_le_integral_abs).trans ((integral_mono_of_nonneg (ae_of_all _ fun _ =>

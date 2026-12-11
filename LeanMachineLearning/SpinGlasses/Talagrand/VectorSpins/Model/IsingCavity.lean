@@ -233,7 +233,6 @@ theorem skVectorCavityGaussianData_disorderLaw_ising (N : ℕ) (β q : ℝ) (hq 
 theorem integrable_skVectorCavityGibbs {Ω R α : Type*} [MeasurableSpace Ω] [Fintype R]
     [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ]
     {D : Type*} [Fintype D] (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
-    {r : ℝ} (hr : 0 ≤ r) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r)
     (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)
     {P : Measure Ω} [IsFiniteMeasure P]
     (g : FinPairs N → Ω → ℝ) (g' : Fin N → Ω → ℝ) (Y : D → Ω → ℝ)
@@ -294,8 +293,7 @@ theorem skVectorCavityAverage_ising_eq (N n : ℕ) (β q h t : ℝ) (ht0 : 0 ≤
         ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))) :=
     integrable_skVectorCavityGibbs
       (μ := Measure.count.tilted (fun ε : ℤˣ => h * ((ε : ℤ) : ℝ)))
-      ξ₁ (fun u => measurable_of_finite _) zero_le_one
-      (fun a => ising_spin_sq_sum_le_one a) N β (fun _ _ => 1) (fun _ _ => q)
+      ξ₁ (fun u => measurable_of_finite _) N β (fun _ _ => 1) (fun _ _ => q)
       (P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
         ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)))
       (fun p ω => ω.1 p) (fun i ω => ω.2.1 i) (fun _ ω => β * Real.sqrt q * ω.2.2)

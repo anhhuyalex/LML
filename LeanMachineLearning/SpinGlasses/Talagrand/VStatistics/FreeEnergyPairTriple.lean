@@ -325,7 +325,7 @@ theorem abs_integral_pairTriple_sub_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ
   have hK : ∀ (z₂ b : Fin 3 → ℝ), ∫ z₁, ∫ a, δ z₁ z₂ a b ^ 2
       ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).tilted (E₁ z₁))
       ∂(Measure.pi fun _ : Fin m => gaussianReal 0 1) ≤ 1200 * (c * D) := fun z₂ b => by
-    have h := integral_integral_pairDelta_sq_le hu hsymm hc hsmall hψm hψ1 hψfix
+    have h := integral_integral_pairDelta_sq_le hu hsymm hc hsmall hψm hψfix
       (fun j => √q * z₂ j + √(1 - q) * b j)
     simp only [hδ, hE₁fun]
     exact h

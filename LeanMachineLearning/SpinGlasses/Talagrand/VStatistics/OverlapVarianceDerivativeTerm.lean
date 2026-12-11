@@ -249,6 +249,7 @@ theorem exists_abs_deriv_integral_le :
     hL1 hKc1 haM0 hD hρ (Real.sqrt_pos.2 hm0) hsm hDa (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
     (sqrt_le_exp_eight_mul hf2) (sqrt_le_exp_eight_mul hR2) (Real.sqrt_nonneg _) ?_) (by ring)
   rw [hcard] at hA hscal
-  refine (abs_le_abs_sub_add hA hscal).trans_eq (by ring)
+  exact ((sub_le_iff_le_add.1 ((abs_sub_abs_le_abs_sub _ _).trans hA)).trans
+    (add_le_add_left hscal _)).trans_eq (by ring)
 
 end SpinGlasses

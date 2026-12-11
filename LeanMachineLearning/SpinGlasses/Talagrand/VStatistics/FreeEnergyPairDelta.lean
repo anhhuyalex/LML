@@ -86,7 +86,7 @@ theorem integral_integral_pairDelta_sq_le {u w w₁ : ℝ → ℝ → ℝ} {D : 
     (hu : PairPotential u w w₁ D) (hsymm : ∀ x y, u x y = u y x) {N m : ℕ} {c : ℝ}
     (hc : c = 1 / ((N : ℝ) + 1)) {q : ℝ}
     (hsmall : 4 * Real.exp 4 * (c * ((m + 3 : ℕ) : ℝ)) * D ≤ 1) {ψ : ℝ → ℝ}
-    (hψm : Measurable ψ) (hψ1 : ∀ y, |ψ y| ≤ 1)
+    (hψm : Measurable ψ)
     (hψ : ∀ y, ψ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
       (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (c * ((m + 3 : ℕ) : ℝ)) u ψ y)
     (y : Fin 3 → ℝ) :
@@ -114,6 +114,16 @@ theorem integral_integral_pairDelta_sq_le {u w w₁ : ℝ → ℝ → ℝ} {D : 
           nlinarith [this]
       _ ≤ 1 := by nlinarith [hsmall]
   have hκ0 : 0 ≤ c * D := mul_nonneg hc0 hD
+  -- the fixed point equation and the contraction condition give `|ψ| ≤ α D ≤ 1`
+  have hαD : c * ((m + 3 : ℕ) : ℝ) * D ≤ 1 := by
+    have h1 : (1 : ℝ) ≤ 4 * Real.exp 4 := by
+      have := Real.add_one_le_exp 4; linarith
+    have h0 : 0 ≤ c * ((m + 3 : ℕ) : ℝ) * D := by positivity
+    nlinarith
+  have hψ1 (y : ℝ) : |ψ y| ≤ 1 := by
+    rw [hψ y]
+    exact (abs_tiltedFieldOperator_le (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
+      (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (by positivity) hu.abs_le ψ y).trans hαD
   -- the fixed point at the density of the old sites, and its distance to `ψ`
   obtain ⟨hψmm, hψm1, hψmfix⟩ := fieldFixedPoint_spec hu.abs_le humx huc
     (mul_nonneg hc0 (Nat.cast_nonneg m)) hcm q

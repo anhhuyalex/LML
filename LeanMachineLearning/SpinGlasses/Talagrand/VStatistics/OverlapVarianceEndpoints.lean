@@ -252,6 +252,43 @@ theorem integral_gObs_zero_eq_zero {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (h
   rw [hlin, e1, e2, h1]
   ring
 
+/-- Pointwise Minkowski step of (5.85): for two replicas of the spins,
+`((ε₁ε₂ - q)(R⁻₁₂ - q))² ≤ (1 + θ) 4 (R₁₂ - q)² + (1 + θ⁻¹) 4 (1/(N+1))²` for every `θ > 0`,
+since `|ε₁ε₂ - q| ≤ 2` and `R⁻₁₂ - q = (R₁₂ - q) - ε₁ε₂/(N+1)`. -/
+theorem gObs_sq_le {N : ℕ} {q : ℝ} (hq : |q| ≤ 1) {θ : ℝ} (hθ : 0 < θ)
+    (t : Fin 2 → PerceptronSpin N) :
+    gObs[N, t, q] ^ 2 ≤ (1 + θ) * (4 * (((∑ i, (((t 0).1 i : ℤˣ) : ℝ) * (((t 1).1 i : ℤˣ) : ℝ)) +
+        (((t 0).2 : ℤˣ) : ℝ) * (((t 1).2 : ℤˣ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2) +
+      (1 + θ⁻¹) * (4 * (1 / ((N : ℝ) + 1)) ^ 2) := by
+  have hc0 : 0 < 1 / ((N : ℝ) + 1) := by positivity
+  obtain ⟨e, he⟩ : ∃ e : ℝ, e = (((t 0).2 : ℤ) : ℝ) * (((t 1).2 : ℤ) : ℝ) := ⟨_, rfl⟩
+  obtain ⟨T, hT⟩ : ∃ T : ℝ, T = ∑ i : Fin N,
+      ((((t 0).1 i : ℤˣ) : ℤ) : ℝ) * ((((t 1).1 i : ℤˣ) : ℤ) : ℝ) := ⟨_, rfl⟩
+  have he1 : |e| = 1 := by
+    rw [he, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul]
+  rw [← he, ← hT]
+  obtain ⟨X, hX⟩ : ∃ X : ℝ, X = (T + e) / ((N : ℝ) + 1) - q := ⟨_, rfl⟩
+  have hg : (e - q) * (T / ((N : ℝ) + 1) - q) = (e - q) * (X - e * (1 / ((N : ℝ) + 1))) := by
+    rw [hX]; ring
+  have h1 : |e - q| ≤ 2 := (abs_sub _ _).trans (by linarith)
+  have h2 : |X - e * (1 / ((N : ℝ) + 1))| ≤ |X| + 1 / ((N : ℝ) + 1) := by
+    refine (abs_sub _ _).trans (add_le_add le_rfl ?_)
+    rw [abs_mul, he1, one_mul, abs_of_pos hc0]
+  rw [hg, mul_pow, ← hX]
+  have h1' : (e - q) ^ 2 ≤ 4 := by
+    have := abs_le.1 h1
+    nlinarith
+  have h2' : (X - e * (1 / ((N : ℝ) + 1))) ^ 2 ≤ (|X| + 1 / ((N : ℝ) + 1)) ^ 2 := by
+    rw [← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) h2 2
+  have h3 := add_pow_le_mul_pow_add_mul_pow (abs_nonneg X) hc0.le hθ 2
+  simp only [Nat.reduceSub, pow_one, sq_abs] at h3
+  calc (e - q) ^ 2 * (X - e * (1 / ((N : ℝ) + 1))) ^ 2
+      ≤ 4 * (|X| + 1 / ((N : ℝ) + 1)) ^ 2 :=
+        mul_le_mul h1' h2' (sq_nonneg _) (by norm_num)
+    _ ≤ 4 * ((1 + θ) * X ^ 2 + (1 + θ⁻¹) * (1 / ((N : ℝ) + 1)) ^ 2) := by gcongr
+    _ = _ := by ring
+
 /-- **`ν(g²)^{1/2} ≤ 2 (ν((R₁₂ - q)²)^{1/2} + 1/(N+1))`** for `g = (ε₁ε₂ - q)(R⁻₁₂ - q)`:
 `|ε₁ε₂ - q| ≤ 2` and `R⁻₁₂ - q = (R₁₂ - q) - ε₁ε₂/(N+1)` (Minkowski in `L²`). -/
 theorem sqrt_integral_gObs_sq_le {u : ℝ → ℝ → ℝ} (hu : Measurable (uncurry u)) {D : ℝ}
@@ -290,35 +327,7 @@ theorem sqrt_integral_gObs_sq_le {u : ℝ → ℝ → ℝ} (hu : Measurable (unc
       Gg t ≤ (1 + θ) * (4 * Gx t) + (1 + θ⁻¹) * (4 * (1 / ((N : ℝ) + 1)) ^ 2) := by
     intro θ hθ t
     subst hGx hGg
-    dsimp only
-    obtain ⟨e, he⟩ : ∃ e : ℝ, e = (((t 0).2 : ℤ) : ℝ) * (((t 1).2 : ℤ) : ℝ) := ⟨_, rfl⟩
-    obtain ⟨T, hT⟩ : ∃ T : ℝ, T = ∑ i : Fin N,
-        ((((t 0).1 i : ℤˣ) : ℤ) : ℝ) * ((((t 1).1 i : ℤˣ) : ℤ) : ℝ) := ⟨_, rfl⟩
-    have he1 : |e| = 1 := by
-      rw [he, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul]
-    rw [← he, ← hT]
-    obtain ⟨X, hX⟩ : ∃ X : ℝ, X = (T + e) / ((N : ℝ) + 1) - q := ⟨_, rfl⟩
-    have hg : (e - q) * (T / ((N : ℝ) + 1) - q) = (e - q) * (X - e * (1 / ((N : ℝ) + 1))) := by
-      rw [hX]; ring
-    have hqa : |q| ≤ 1 := by rw [abs_of_nonneg hq.1]; exact hq.2
-    have h1 : |e - q| ≤ 2 := (abs_sub _ _).trans (by linarith)
-    have h2 : |X - e * (1 / ((N : ℝ) + 1))| ≤ |X| + 1 / ((N : ℝ) + 1) := by
-      refine (abs_sub _ _).trans (add_le_add le_rfl ?_)
-      rw [abs_mul, he1, one_mul, abs_of_pos hc0]
-    rw [hg, mul_pow, ← hX]
-    have h1' : (e - q) ^ 2 ≤ 4 := by
-      have := abs_le.1 h1
-      nlinarith
-    have h2' : (X - e * (1 / ((N : ℝ) + 1))) ^ 2 ≤ (|X| + 1 / ((N : ℝ) + 1)) ^ 2 := by
-      rw [← sq_abs]
-      exact pow_le_pow_left₀ (abs_nonneg _) h2 2
-    have h3 := add_pow_le_mul_pow_add_mul_pow (abs_nonneg X) hc0.le hθ 2
-    simp only [Nat.reduceSub, pow_one, sq_abs] at h3
-    calc (e - q) ^ 2 * (X - e * (1 / ((N : ℝ) + 1))) ^ 2
-        ≤ 4 * (|X| + 1 / ((N : ℝ) + 1)) ^ 2 :=
-          mul_le_mul h1' h2' (sq_nonneg _) (by norm_num)
-      _ ≤ 4 * ((1 + θ) * X ^ 2 + (1 + θ⁻¹) * (1 / ((N : ℝ) + 1)) ^ 2) := by gcongr
-      _ = _ := by ring
+    exact gObs_sq_le (by rw [abs_of_nonneg hq.1]; exact hq.2) hθ t
   have hGgn : ∀ t, 0 ≤ Gg t := by intro t; subst hGg; exact sq_nonneg _
   have hGxn : ∀ t, 0 ≤ Gx t := by intro t; subst hGx; exact sq_nonneg _
   have hEG : 𝔼ᴿ⟨gObs[N, (fun r => (σ r).1), q] ^ 2⟩[ω, σ; Fin 2,

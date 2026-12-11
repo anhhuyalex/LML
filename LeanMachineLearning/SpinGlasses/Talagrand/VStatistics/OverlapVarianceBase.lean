@@ -26,7 +26,7 @@ and the uniqueness part of Theorem 5.5.4.
 * `sqrt_integral_deleted_le`: Lemma 5.3.3 in square-root form;
 * `integral_cavity_zero_eq_nu`, `integral_cavity_pairTripleWeight_zero_eq`: (5.34) at `s = 0`;
 * `rStar_nonneg`, `rStar_le`: `0 ≤ r* ≤ (αD)²`;
-* `sqrt_le_exp_eight_mul`, `abs_le_abs_sub_add`: small real-arithmetic steps.
+* `sqrt_le_exp_eight_mul`: a small real-arithmetic step.
 -/
 
 @[expose] public section
@@ -144,11 +144,5 @@ theorem sqrt_le_exp_eight_mul {a b : ℝ} (h : a ≤ Real.exp 16 * b) :
     exact Real.sqrt_sq (Real.exp_pos _).le
   calc √a ≤ √(Real.exp 16 * b) := Real.sqrt_le_sqrt h
     _ = _ := by rw [Real.sqrt_mul (Real.exp_pos _).le, h0]
-
-/-- `|a| ≤ c + d` from `|a - b| ≤ c` and `|b| ≤ d`. -/
-theorem abs_le_abs_sub_add {a b c d : ℝ} (h1 : |a - b| ≤ c) (h2 : |b| ≤ d) : |a| ≤ c + d := by
-  have := abs_add_le (a - b) b
-  rw [sub_add_cancel] at this
-  linarith
 
 end SpinGlasses

@@ -98,8 +98,8 @@ theorem skVectorCavityAverage_sum {ι : Type*} [Fintype ι]
     (hGb : ∀ i, ∃ B, ∀ σ, |G i σ| ≤ B) :
     skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => ∑ i, G i σ) =
       ∑ i, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (G i) := by
-  have hint := fun i => integrable_integral_skVectorCavityAverage (R := R) (P := P) μ ξ hξ hr
-    hbound N β ρ q
+  have hint := fun i => integrable_integral_skVectorCavityAverage (R := R) (P := P) μ ξ hξ
+    N β ρ q
     hgm hg'm
     hYm t (G i) (hG i) (hGb i)
   simp only [skVectorCavityAverage_def]
@@ -130,7 +130,7 @@ theorem abs_skVectorCavityAverage_le
     (hHb : ∃ B, ∀ σ, |H σ| ≤ B) (hGH : ∀ σ, |G σ| ≤ H σ) :
     |skVectorCavityAverage μ ξ N β ρ q P g g' Y t G| ≤ skVectorCavityAverage μ ξ N β ρ q P g g' Y
       t H := by
-  have hint := integrable_integral_skVectorCavityAverage (R := R) (P := P) μ ξ hξ hr hbound N β ρ
+  have hint := integrable_integral_skVectorCavityAverage (R := R) (P := P) μ ξ hξ N β ρ
     q hgm hg'm
     hYm t H hH hHb
   simp only [skVectorCavityAverage_def]

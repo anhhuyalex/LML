@@ -143,6 +143,7 @@ theorem isProbabilityMeasure_tilted_perceptron_smart_path_energy {u : ℝ → �
     (measurable_smartPathEnergy_slice hu t ω).aemeasurable
     (Filter.Eventually.of_forall (perceptron_smart_path_energy_le hD t ω))
 
+omit [NeZero μ] in
 /-- A uniformly bounded jointly measurable replica observable has an integrable disorder
 average. The observable can depend on the shared disorder, as in the derivative formula.
 The finite environment measure need not be Gaussian. -/
