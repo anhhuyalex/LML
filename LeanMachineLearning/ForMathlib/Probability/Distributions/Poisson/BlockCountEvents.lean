@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.Arithmetic
 
 /-!
 # Rare events for independent Poisson blocks
@@ -120,5 +121,42 @@ theorem lintegral_ofReal_card_mul_sum_pi_poisson_infinitePi {g : T → ℝ} (hg 
   rw [h]
   congr 1
   ring
+
+/-- **Real form of `E[R ∑ g(X_j)] = (Λ + Λ²) E g`.** For a nonnegative integrable measurable `g`,
+the random variable `R ∑_C ∑_{k < N_C} g(X_{C,k})` is integrable with expectation
+`(Λ + Λ²) ∫ g dν`. -/
+theorem integrable_and_integral_card_mul_sum_pi_poisson_infinitePi {g : T → ℝ}
+    (hg : Measurable g) (hg0 : ∀ y, 0 ≤ g y) (hgi : Integrable g ν) :
+    Integrable (fun ω : M → ℕ × (ℕ → T) => ((∑ C, (ω C).1 : ℕ) : ℝ) *
+        ∑ C, ∑ k ∈ range (ω C).1, g ((ω C).2 k))
+      (Measure.pi (fun C : M => (poissonMeasure (r C)).prod
+        (Measure.infinitePi fun _ : ℕ => ν))) ∧
+    ∫ ω, ((∑ C, (ω C).1 : ℕ) : ℝ) * ∑ C, ∑ k ∈ range (ω C).1, g ((ω C).2 k)
+        ∂Measure.pi (fun C : M => (poissonMeasure (r C)).prod
+          (Measure.infinitePi fun _ : ℕ => ν)) =
+      ((∑ C, r C : ℝ≥0) + (∑ C, r C : ℝ≥0) ^ 2) * ∫ y, g y ∂ν := by
+  set P := Measure.pi (fun C : M => (poissonMeasure (r C)).prod
+    (Measure.infinitePi fun _ : ℕ => ν))
+  have hm : Measurable fun ω : M → ℕ × (ℕ → T) => ((∑ C, (ω C).1 : ℕ) : ℝ) *
+      ∑ C, ∑ k ∈ range (ω C).1, g ((ω C).2 k) := by
+    refine (measurable_from_top.comp (Finset.measurable_sum _ fun C _ =>
+      measurable_fst.comp (measurable_pi_apply C))).mul (Finset.measurable_sum _ fun C _ => ?_)
+    exact measurable_sum_range (f := fun k (ω : M → ℕ × (ℕ → T)) => g ((ω C).2 k))
+      (fun k => hg.comp ((measurable_pi_apply k).comp (measurable_snd.comp (measurable_pi_apply C))))
+      (measurable_fst.comp (measurable_pi_apply C))
+  have hnn : ∀ ω : M → ℕ × (ℕ → T), 0 ≤ ((∑ C, (ω C).1 : ℕ) : ℝ) *
+      ∑ C, ∑ k ∈ range (ω C).1, g ((ω C).2 k) := fun ω =>
+    mul_nonneg (Nat.cast_nonneg _) (sum_nonneg fun C _ => sum_nonneg fun k _ => hg0 _)
+  have hl := lintegral_ofReal_card_mul_sum_pi_poisson_infinitePi ν r hg hg0 hgi
+  have hfin : ∫⁻ ω, ENNReal.ofReal (((∑ C, (ω C).1 : ℕ) : ℝ) *
+      ∑ C, ∑ k ∈ range (ω C).1, g ((ω C).2 k)) ∂P ≠ ∞ := by rw [hl]; exact ENNReal.ofReal_ne_top
+  have hI : Integrable (fun ω : M → ℕ × (ℕ → T) => ((∑ C, (ω C).1 : ℕ) : ℝ) *
+      ∑ C, ∑ k ∈ range (ω C).1, g ((ω C).2 k)) P :=
+    ⟨hm.aestronglyMeasurable, by
+      rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ hnn)]; exact lt_top_iff_ne_top.2 hfin⟩
+  refine ⟨hI, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hnn) hm.aestronglyMeasurable, hl,
+    ENNReal.toReal_ofReal]
+  exact mul_nonneg (by positivity) (integral_nonneg hg0)
 
 end ProbabilityTheory

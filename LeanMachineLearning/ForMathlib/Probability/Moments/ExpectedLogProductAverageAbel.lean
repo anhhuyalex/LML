@@ -29,7 +29,7 @@ variable {ι S J W : Type*} [Fintype ι] [Nonempty ι] [Fintype S] [Fintype J] [
 
 /-- The law of `(s b, w)` for `b ~ Qb`. -/
 theorem map_mul_left_prod {V : Type*} [MeasurableSpace V] (Qb : Measure ℝ) (Pw : Measure V)
-    [SFinite Qb] [SFinite Pw] (s : ℝ) :
+    [SFinite Pw] (s : ℝ) :
     (Qb.map fun b => s * b).prod Pw = (Qb.prod Pw).map fun z : ℝ × V => (s * z.1, z.2) := by
   have h : (fun z : ℝ × V => (s * z.1, z.2)) = Prod.map (fun b : ℝ => s * b) id := rfl
   have hm : Measurable fun b : ℝ => s * b := by fun_prop

@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneBoun
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 
 /-!
 # The Franz-Leone bound for the repository's diluted model
@@ -132,9 +133,8 @@ theorem integral_log_sum_exp_cloudEnergy_one_eq (θ : T → (Fin p → S) → �
     refine ae_all_iff.2 fun i => ?_
     have h0 : ∀ᵐ r ∂poissonMeasure (mean (Sum.inr i)), r = 0 := by
       have : mean (Sum.inr i) = 0 := by simp [hmean]
-      rw [this, ae_iff]
-      have h := poissonMeasure_ne_zero_le (0 : ℝ≥0)
-      exact le_antisymm (h.trans (by simp)) bot_le
+      rw [this, poissonMeasure_zero, ae_dirac_eq]
+      rfl
     exact (measurePreserving_eval (fun a => poissonMeasure (mean a))
       (Sum.inr i)).quasiMeasurePreserving.ae h0
   have hae : ∀ᵐ z ∂pn.prod P, log (∑ σ, exp (cloudEnergy

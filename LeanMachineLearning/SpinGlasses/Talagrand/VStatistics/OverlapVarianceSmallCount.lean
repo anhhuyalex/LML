@@ -87,6 +87,24 @@ theorem abs_gObs_le {N : ℕ} {q : ℝ} (hq : |q| ≤ 1) (t : Fin 2 → Perceptr
   nlinarith [abs_nonneg ((((t 0).2 : ℤ) : ℝ) * (((t 1).2 : ℤ) : ℝ) - q),
     abs_nonneg ((∑ i : Fin N, (((t 0).1 i : ℤ) : ℝ) * (((t 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q)]
 
+/-- A cubic density bound gives an inverse-size bound when the density is at most `2 / m`. -/
+private theorem le_eight_mul_sq_div_of_le_cube_mul_sq {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a m D r : K} (ha₀ : 0 ≤ a) (ha : a ≤ 2 / m) (hm : 1 ≤ m)
+    (hr : r ≤ a ^ 3 * D ^ 2) : r ≤ 8 * D ^ 2 / m := by
+  have hm₀ : 0 < m := zero_lt_one.trans_le hm
+  have hm3 : m ≤ m ^ 3 := by
+    calc
+      m = m * 1 ^ 2 := by simp
+      _ ≤ m * m ^ 2 :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ zero_le_one hm 2) hm₀.le
+      _ = m ^ 3 := by ring
+  calc
+    r ≤ a ^ 3 * D ^ 2 := hr
+    _ ≤ (2 / m) ^ 3 * D ^ 2 :=
+      mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ha₀ ha 3) (sq_nonneg D)
+    _ = 8 * D ^ 2 / m ^ 3 := by rw [div_pow]; norm_num; ring
+    _ ≤ _ := div_le_div_of_nonneg_left (by positivity) hm₀ hm3
+
 /-- **(5.83) for the smart path when there are at most two constraints.** For a symmetric
 `PairPotential`, every solution `(q, r, γ)` of (5.46), (5.81), (5.82) at a density `α ≤ M/(N+1)`
 with `M ≤ 2` has `ν((R₁₂ - q)²) ≤ Kc/(N+1)` at the end of the smart path. The constant depends only
@@ -116,28 +134,15 @@ theorem exists_overlap_variance_le_smartPath_of_le_two
   have hv : ((r.toNNReal : ℝ≥0) : ℝ) = r := Real.coe_toNNReal r hr0
   have hα2 : α ≤ 2 / ((N : ℝ) + 1) :=
     hαM.trans (div_le_div_of_nonneg_right hM2 hm0.le)
-  have hrle : r ≤ 8 * D ^ 2 / ((N : ℝ) + 1) := by
-    have h1 : r ≤ α ^ 3 * D ^ 2 := by
-      rw [hr]
-      calc α * rStar[q, γ] ≤ α * (α * D) ^ 2 :=
-            mul_le_mul_of_nonneg_left (rStar_le hu hα0 hγm hγ) hα0
-        _ = α ^ 3 * D ^ 2 := by ring
-    have h2 : α ^ 3 ≤ 8 / ((N : ℝ) + 1) := by
-      calc α ^ 3 ≤ (2 / ((N : ℝ) + 1)) ^ 3 := pow_le_pow_left₀ hα0 hα2 3
-        _ = 8 / ((N : ℝ) + 1) ^ 3 := by field_simp; norm_num
-        _ ≤ 8 / ((N : ℝ) + 1) :=
-          div_le_div_of_nonneg_left (by norm_num) hm0
-            (by nlinarith [sq_nonneg ((N : ℝ) + 1 - 1), mul_pos hm0 hm0])
-    calc r ≤ α ^ 3 * D ^ 2 := h1
-      _ ≤ 8 / ((N : ℝ) + 1) * D ^ 2 := mul_le_mul_of_nonneg_right h2 (sq_nonneg D)
-      _ = _ := by ring
+  have hrle : r ≤ 8 * D ^ 2 / ((N : ℝ) + 1) :=
+    le_eight_mul_sq_div_of_le_cube_mul_sq hα0 hα2 hm (hr ▸ mul_rStar_le hu hα0 hγm hγ)
   have hfield := hu.toField (M := M) (1 / ((N : ℝ) + 1))
+  have hq1 : |q| ≤ 1 := abs_le.2 ⟨by linarith [hqI.1], hqI.2⟩
   have hC : ∀ t ∈ Set.Ioo (0 : ℝ) 1,
       |deriv (fun s => 𝔼ᴿ⟨gObs[N, (fun r => (σ r).1), q]⟩[ω, σ; Fin 2,
           pairFieldEnergy (1 / ((N : ℝ) + 1)) u, s,
           smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
             gaussianReal 0 1) r.toNNReal]) t| ≤ 512 * D ^ 2 / ((N : ℝ) + 1) := fun t ht => by
-    have hq1 : |q| ≤ 1 := abs_le.2 ⟨by linarith [hqI.1], hqI.2⟩
     have h := abs_deriv_integral_integral_pi_smartPathFieldEnergy_le
       (ρ := (Measure.count : Measure (PerceptronSpin N))) (R := Fin 2) hfield r.toNNReal
       (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
@@ -145,7 +150,6 @@ theorem exists_overlap_variance_le_smartPath_of_le_two
     refine h.trans ?_
     rw [Fintype.card_fin, hv]
     exact crude_endpoint_bound_le (by positivity) hM2 hm hrle
-  have hq1 : |q| ≤ 1 := abs_le.2 ⟨by linarith [hqI.1], hqI.2⟩
   have hend := abs_sub_endpoints_le hu N M r.toNNReal (fun s => gObs[N, s, q]) hC
   have hzero := integral_gObs_zero_eq_zero hu N M r.toNNReal q (by rw [hv]; exact hq)
   have hsite := overlap_sq_le_two_div_add hsymm hu.measurable_uncurry N M r.toNNReal q hq1
@@ -186,21 +190,8 @@ theorem exists_integral_interpAvg_overlap_sq_le_of_le_two
   have hv : ((Real.toNNReal (s * r) : ℝ≥0) : ℝ) = s * r := Real.coe_toNNReal _ hsr0
   have hα2 : α ≤ 2 / ((N : ℝ) + 1) := by
     rw [hαM]; exact div_le_div_of_nonneg_right hM2 hm0.le
-  have hrle : r ≤ 8 * D ^ 2 / ((N : ℝ) + 1) := by
-    have h1 : r ≤ α ^ 3 * D ^ 2 := by
-      rw [hr]
-      calc α * rStar[q, γ] ≤ α * (α * D) ^ 2 :=
-            mul_le_mul_of_nonneg_left (rStar_le hu hα0 hγm hγ) hα0
-        _ = α ^ 3 * D ^ 2 := by ring
-    have h2 : α ^ 3 ≤ 8 / ((N : ℝ) + 1) := by
-      calc α ^ 3 ≤ (2 / ((N : ℝ) + 1)) ^ 3 := pow_le_pow_left₀ hα0 hα2 3
-        _ = 8 / ((N : ℝ) + 1) ^ 3 := by field_simp; norm_num
-        _ ≤ 8 / ((N : ℝ) + 1) :=
-          div_le_div_of_nonneg_left (by norm_num) hm0
-            (by nlinarith [sq_nonneg ((N : ℝ) + 1 - 1), mul_pos hm0 hm0])
-    calc r ≤ α ^ 3 * D ^ 2 := h1
-      _ ≤ 8 / ((N : ℝ) + 1) * D ^ 2 := mul_le_mul_of_nonneg_right h2 (sq_nonneg D)
-      _ = _ := by ring
+  have hrle : r ≤ 8 * D ^ 2 / ((N : ℝ) + 1) :=
+    le_eight_mul_sq_div_of_le_cube_mul_sq hα0 hα2 hm (hr ▸ mul_rStar_le hu hα0 hγm hγ)
   have hsrle : s * r ≤ 8 * D ^ 2 / ((N : ℝ) + 1) :=
     ((mul_le_of_le_one_left hr0 hs.2)).trans hrle
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))

@@ -1757,15 +1757,13 @@ $u=U$ of the book. Not yet formalized: Proposition~6.5.3 (the product structure 
 envelope hypotheses of Lemma~6.5.5 for the Gibbs weights, $\varphi(0)$) and Theorem~6.5.1.
 \end{remark}
 
-\begin{lemma}[Lemma~6.5.5, strict version]\label{lem:sg-tal:diluted-lemma-655}
+\begin{lemma}[Lemma~6.5.5 for $|bX|<1$]\label{lem:sg-tal:diluted-lemma-655}
   \lean{Finset.sum_pow_sum_mul_eq, Finset.sum_pow_sum_mul_prod_eq,
     MeasureTheory.integrable_pow_sum_mul_prod,
     MeasureTheory.integrable_pow_sum_mul_mul_prod_erase,
     MeasureTheory.zero_le_replica_moment_combination,
     MeasureTheory.hasSum_integral_neg_pow_mul_div,
-    MeasureTheory.expected_log_product_average_combination_nonpos,
-    MeasureTheory.integrable_log_one_sub_abs_of_le,
-    MeasureTheory.expected_log_product_average_combination_nonpos_of_envelope}
+    MeasureTheory.expected_log_product_average_combination_nonpos}
   \leanok
   \uses{lem:sg-tal:diluted-log-one-add-series, lem:sg-tal:diluted-pow-tangent}
 \talsource{Section~6.5, Lemma~6.5.5, (6.125)--(6.131)}
@@ -1805,18 +1803,39 @@ by Lemma~\ref{lem:sg-tal:diluted-pow-tangent}: this is where $f\ge0,m\ge0$ or $p
 and $\mathrm E(-b)^n\ge0$ by (6.118).
 \end{proof}
 
+\begin{lemma}[Lemma~6.5.5 for $|bX|\le1$ (Abel limit)]\label{lem:sg-tal:diluted-lemma-655-abel}
+  \lean{MeasureTheory.abs_log_one_add_mul_le, MeasureTheory.tendsto_integral_log_one_add_mul,
+    MeasureTheory.map_mul_left_prod,
+    MeasureTheory.expected_log_product_average_combination_nonpos_of_abs_le_one}
+  \leanok
+  \uses{lem:sg-tal:diluted-lemma-655}
+\talsource{Section~6.5, Lemma~6.5.5, ``using (6.119)''}
+Under the setting of Lemma~\ref{lem:sg-tal:diluted-lemma-655} replace the hypotheses ``$|bX|<1$ and $\log(1-|bX|)$
+integrable'' by: for each $X\in\{G_{\vec\imath},Y_x,Y\}$, $|bX|\le1$ and $1+bX>0$ almost surely and $\log(1+bX)$ integrable.
+The same inequality holds.
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1 (the scaled variable).} For $0<s<1$ let $b_s=sb$. Its law is the image of the law of $b$, hypothesis (6.118) is
+preserved ($\mathrm E(-b_s)^{n+1}=s^{n+1}\mathrm E(-b)^{n+1}\ge0$), $|b_sX|\le s|bX|\le s<1$ almost surely, and
+$\log(1-|b_sX|)\ge\log(1-s)$ is bounded, hence integrable (the law of $(sb,w)$ is the image of that of $(b,w)$ under
+$(b,w)\mapsto(sb,w)$, \texttt{map\_mul\_left\_prod}). Lemma~\ref{lem:sg-tal:diluted-lemma-655} applies to $b_s$.
+
+\emph{Step 2 (the limit).} For $x\in(-1,1]$ and $0\le s\le1$ one has $|\log(1+sx)|\le|\log(1+x)|$
+(\texttt{abs\_log\_one\_add\_mul\_le}), since $1+sx$ lies between $1$ and $1+x$. Hence, by dominated convergence,
+$\mathrm E\log(1+sbX)\to\mathrm E\log(1+bX)$ as $s\uparrow1$ for each of the finitely many expectations
+(\texttt{tendsto\_integral\_log\_one\_add\_mul}); the combination of Lemma~\ref{lem:sg-tal:diluted-lemma-655} is $\le0$ for every $s<1$,
+hence in the limit.
+\end{proof}
+
 \begin{remark}[Comparison with the book, Lemma~6.5.5]\label{rem:sg-tal:diluted-lemma-655}
 (1) Hypotheses assumed by the book: (6.117), (6.118), (6.119), (6.120) and the independence of
 $b,f_1,\dots,f_p$ and $\mathbf X$. Added in Lean where the book is silent: measurability and finite
 moments of $f,m$ (needed for Lean's integral and for $\mathrm E[(-b)^nY^n]=\mathrm E(-b)^n\mathrm EY^n$),
 and integrability of $\log(1-|bX|)$ for the three expansions. (2) The strict inequality
-$|bX|<1$ replaces (6.119) ($\le1$): at $|bX|=1$ the series for $\log(1+x)$ is only conditionally
-convergent. The book says ``using (6.119) to allow the power expansion''. Removing the strictness
-needs the Abel limit $b\mapsto sb$, $s\uparrow1$, with continuity of the three expectations (domination of
-$\log(1+sx)$ by $|\log(1+x)|+|\log 2|$ for $x\in(-1,1]$ requires $\log(1+bX)$ integrable) and of the
-series; not done. The three hypotheses on $X$ are derived (\texttt{expected\_log\_product\_average\_combination\_nonpos\_of\_envelope}) from a single envelope:
-$|f_j(s)|\le F_j$, $|m_j|\le F_j$, $|b|\prod_jF_j<1$ almost surely and $\log(1-|b|\prod_jF_j)$ integrable, for every
-probability weight $\mu$ (with $F_j=\sup_s|f_j(s)|$ the strict form of (6.119)).
+$|bX|<1$ replaces (6.119) ($\le1$) in this node: at $|bX|=1$ the series for $\log(1+x)$ is only conditionally
+convergent. The book says ``using (6.119) to allow the power expansion''. The next lemma
+(Lemma~\ref{lem:sg-tal:diluted-lemma-655-abel}) removes the strictness by the Abel limit $b\mapsto sb$, $s\uparrow1$.
 (3) The Lean statement is a fixed-Gibbs-weight inequality, for the conditional law given the
 Gibbs measure; the book applies it inside $\mathrm E\langle\cdot\rangle$. It is stated for any finite
 $J$ with a distinguished $j_0$ (the book's $J=\{1,\dots,p\}$, $j_0=p$), the book's three
@@ -1829,18 +1848,21 @@ $|bX|<1$ a.s.
   \lean{MeasureTheory.gibbsWeight_nonneg_sum_eq_one, MeasureTheory.log_sum_exp_add_sub,
     MeasureTheory.integral_log_sum_mul_exp_log_mul_product,
     MeasureTheory.abs_sum_mul_prod_le_prod, MeasureTheory.abs_sum_mul_mul_prod_erase_le_prod,
-    MeasureTheory.abs_prod_le_prod, MeasureTheory.integrable_log_one_add_of_abs_le,
-    SpinGlasses.productTheta, SpinGlasses.productSite,
-    SpinGlasses.ae_pos_one_add_mul_of_envelope,
-    SpinGlasses.integrable_log_one_add_mul_of_envelope, SpinGlasses.fresh_combination_le}
+    MeasureTheory.abs_prod_le_prod, MeasureTheory.sum_mul_pos_of_pos,
+    MeasureTheory.abs_log_sum_mul_le, MeasureTheory.one_add_mul_sum_eq,
+    MeasureTheory.integrable_log_one_add_mul_sum,
+    SpinGlasses.productTheta, SpinGlasses.productSite, SpinGlasses.ProductAssumptions,
+    SpinGlasses.fresh_combination_le}
   \leanok
-  \uses{lem:sg-tal:diluted-lemma-655, thm:sg-tal:diluted-lemma-654}
+  \uses{lem:sg-tal:diluted-lemma-655-abel, thm:sg-tal:diluted-lemma-654}
 \talsource{Section~6.5, proof of Proposition~6.5.3 (via Lemmas~6.5.4 and~6.5.5), (6.117), (6.130)--(6.131)}
 Let the mark be $x=(a,(b,w))$ with $a\sim Q_a$, $b\sim Q_b$ and $w=(w_j)_{j\le p}$ i.i.d.\ $\sim Q$,
 $\theta(x)(s)=\log\big(a(1+b\prod_jf_{w_j}(s_j))\big)$ and
 $U(x)(s)=\log\big(a(1+b\,f_{w_{j_0}}(s)\prod_{j\ne j_0}m_{w_j})\big)$, where $m_w=\langle f_w\rangle_{\mathbf X}$.
-Assume the hypotheses of Lemma~\ref{lem:sg-tal:diluted-lemma-655} in envelope form, $a>0$ almost surely and
-$\log a$ integrable. Then for every probability weight $\mu$ on $\iota\to S$,
+Assume the hypotheses of Lemma~\ref{lem:sg-tal:diluted-lemma-655-abel} in the envelope form: $|f_w(s)|,|m_w|\le F_w$,
+$|b|\prod_jF_{w_j}\le1$ almost surely (the book's (6.119)), $1+bR>0$ almost surely and $\log(1+bR)$ integrable for the
+three families $R$ (the first two are automatic in the book, where $\exp\theta>0$), $a>0$ almost surely and
+$\log a$ integrable (all bundled in \texttt{SpinGlasses.ProductAssumptions}). Then for every probability weight $\mu$ on $\iota\to S$,
 \[
   N^{-p}\sum_{v\in\iota^p}\mathrm E\log\Big\langle e^{\theta(x)(\sigma\circ v)}\Big\rangle_\mu
   -pN^{-1}\sum_{i\in\iota}\mathrm E\log\Big\langle e^{U(x)(\sigma_i)}\Big\rangle_\mu
@@ -1855,9 +1877,11 @@ $\sum_\sigma\mu_\sigma e^{\log(a(1+bR_\sigma))}=a\big(1+b\sum_\sigma\mu_\sigma R
 $\sum\mu_\sigma=1$, so the logarithm is $\log a+\log(1+b\langle R\rangle_\mu)$ and, $a$ being independent of
 $(b,w)$, its expectation is $\mathrm E\log a+\mathrm E\log(1+b\langle R\rangle_\mu)$.
 
-\emph{Step 2 (positivity and integrability).} The envelope $|b|\prod_jF_j<1$ gives $|bR|<1$ almost surely for the three
-$R$ (products of $f$ and $m$ bounded by $F$) and $|\log(1+x)|\le-\log(1-|x|)$, whence the integrability of the three
-$\log(1+bX)$.
+\emph{Step 2 (the Gibbs average stays in the class).} Since $\sum_\sigma\mu_\sigma=1$,
+$1+b\langle R\rangle_\mu=\sum_\sigma\mu_\sigma(1+bR_\sigma)$ is a probability average of positive numbers, hence
+positive, and $|\log(1+b\langle R\rangle_\mu)|\le\sum_\sigma|\log(1+bR_\sigma)|$ (the average lies between the
+smallest and largest term), which is integrable. Also $|b\langle R\rangle_\mu|\le|b|\prod_jF_{w_j}\le1$ because $|R_\sigma|\le\prod_jF_{w_j}$.
+So the three variables $X=\langle R\rangle_\mu$ satisfy the hypotheses of Lemma~\ref{lem:sg-tal:diluted-lemma-655-abel}.
 
 \emph{Step 3.} Insert Step~1 for $R=\prod_jf_{w_j}(\sigma_{v_j})$, $R=f_{w_{j_0}}(\sigma_i)\prod_{j\ne j_0}m_{w_j}$,
 and use $\sum_vN^{-p}=1$, $\sum_ipN^{-1}=p$: the $\log a$ terms leave $(1-p)\mathrm E\log a$, and
@@ -1870,7 +1894,8 @@ works with $\exp\theta=a(1+b\prod f_j)$ ``so that, taking the average $\langle\c
 and cancels $\mathrm E\log a$ without comment. Beyond the printed statement, needed because Lean's logarithm is total:
 $a>0$ almost surely and $\log a$ integrable (so that $\mathrm E\log a$ is finite and the three occurrences cancel),
 $m_j$ given as a number with $|m_j|\le F_j$ (the book has $m_j=\langle f_j\rangle_{\mathbf X}$, which satisfies it), the
-envelope of Lemma~\ref{lem:sg-tal:diluted-lemma-655}, and the choice $j_0$ of the free slot (the book takes $j_0=p$).
+integrability of $\log(1+bR)$ for the three families $R$ (the printed statement is silent; it holds for instance when
+$|b|\prod F_j\le\rho<1$, and in general is the finiteness of the expectations of the book's three terms), and the choice $j_0$ of the free slot (the book takes $j_0=p$).
 Not yet formalized: integration over the counts and marks (the nested expectation over $(n,\tau)$ of this
 pointwise inequality), the exchangeability of $\theta$ for this product law (permuting the $w_j$) and the bound $B$
 for Lemma~\ref{thm:sg-tal:diluted-lemma-654}, $\varphi(0)$ and Theorem~6.5.1.
@@ -1891,7 +1916,7 @@ for Lemma~\ref{thm:sg-tal:diluted-lemma-654}, $\varphi(0)$ and Theorem~6.5.1.
     lem:sg-tal:diluted-cloud-derivative}
 \talsource{Section~6.5, Proposition~6.5.3 (6.123), proof of Theorem~6.5.1 (before the evaluation of $\varphi(0)$)}
 Under the hypotheses of Lemma~\ref{lem:sg-tal:diluted-fresh-combination} (the product structure (6.117), the
-envelope form of (6.118)--(6.120), $a>0$ with $\log a$ integrable) and $\gamma>0$, $l\binom{N-1}{p-1}=\gamma$:
+envelope form of (6.118)--(6.120), $a>0$ with $\log a$ integrable, \texttt{SpinGlasses.ProductAssumptions}) and $\gamma>0$, $l\binom{N-1}{p-1}=\gamma$:
 (i) for $0<t<1$, $N^{-1}\varphi'(t)\le-\frac{\gamma(p-1)}p\,\mathrm E\log\langle\exp\theta\rangle_{\mathbf X}+\frac{2\gamma(\int B)(p-1)}N$,
 where $B=\sum_s|\theta|+\sum_s|U|$ and
 $\mathrm E\log\langle\exp\theta\rangle_{\mathbf X}=\mathrm E\log a+\mathrm E\log(1+b\prod_jm_j)$;
@@ -1910,7 +1935,7 @@ $-(p-1)\mathrm E\log\langle\exp\theta\rangle_{\mathbf X}$, where $F_v,G_i$ are t
 two integrals over $(n,\tau)$ (\texttt{sum\_mul\_integral\_integral\_le}).
 
 \emph{Step 3.} The product law satisfies the hypotheses of Theorem~\ref{thm:sg-tal:diluted-lemma-654}: $\theta$ is exchangeable
-because $w\mapsto w\circ\rho^{-1}$ preserves $Q^{\otimes p}$, and $B$ is integrable by the envelope. Its estimate gives (i).
+because $w\mapsto w\circ\rho^{-1}$ preserves $Q^{\otimes p}$, and $B=\sum|\theta|+\sum|U|$ is integrable because $\log a$ and the finitely many $\log(1+bR)$ are (\texttt{integrable\_productBound}). Its estimate gives (i).
 
 \emph{Step 4.} (i) bounds the derivative of $\varphi$ by $N\cdot$(the right-hand side) on $(0,1)$; the mean value step
 (Theorem~\ref{lem:sg-tal:diluted-cloud-derivative}, on the open interval, with the series form for continuity at the endpoints) gives (ii).
@@ -1919,11 +1944,11 @@ because $w\mapsto w\circ\rho^{-1}$ preserves $Q^{\otimes p}$, and $B$ is integra
 \begin{remark}[Comparison with the book, Proposition~6.5.3]\label{rem:sg-tal:diluted-franz-leone-interpolation}
 The book states $\varphi'(t)\le-\frac{\gamma(p-1)}p\mathrm E\log\langle\exp\theta\rangle_{\mathbf X}+K\gamma/N$ and then
 integrates from $0$ to $1$. Differences, each \emph{beyond the printed statement, needed because} of Lean's total
-logarithm, integrals or the missing detail: (1) the strict envelope $|b|\prod_jF_j<1$ almost surely (printed: $\le1$), because
-the series for $\log(1+x)$ is only conditionally convergent at $|x|=1$; (2) $a>0$ a.s. and $\log a$ integrable, for the
+logarithm, integrals or the missing detail: (1) the integrability of $\log(1+bR)$ for the three families $R$ (the printed statement is silent;
+the printed $|b|\prod_jF_j\le1$ is kept, via the Abel limit of Lemma~\ref{lem:sg-tal:diluted-lemma-655-abel}); (2) $a>0$ a.s. and $\log a$ integrable, for the
 cancellation of $\mathrm E\log a$; (3) $m_j$ a number with $|m_j|\le F_j$ and the finite moments of $f,m$;
 (4) $\gamma>0$ and $l\binom{N-1}{p-1}=\gamma$ (the per-clause form of Exercise~6.2.3); (5) the explicit error
-$2\gamma(\int B)(p-1)/N$ in place of $K\gamma/N$, $B=\sum|\theta|+\sum|U|$, integrable by the envelope; (6) the hypothesis
+$2\gamma(\int B)(p-1)/N$ in place of $K\gamma/N$, $B=\sum|\theta|+\sum|U|$, integrable by the hypotheses of (1) and (2); (6) the hypothesis
 (6.120) is used (in Lemma~\ref{lem:sg-tal:diluted-lemma-655}), although the printed statement cites only (6.117)--(6.119).
 The right-hand side of (ii) is not yet converted to the book's $p(\gamma,\mu)$: that needs the evaluation of $\varphi(0)=N(\log2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X})$ (Exercise~6.5.2, the decoupling of the sites
 and the identification of the $U$-form with the $\mathbf X$-average form), and the identification of $\varphi(1)$ with the
@@ -1955,7 +1980,7 @@ along an injection is i.i.d.), so $\varphi(0)=NV$. Divide the interpolation ineq
 
 \begin{remark}[Comparison with the book, Theorem~6.5.1]\label{rem:sg-tal:diluted-franz-leone-formal}
 Beyond the printed statement (each needed because of Lean's total logarithm and integrals, or missing in the book):
-strict envelope $|b|\prod F_j<1$ with $\log(1-|b|\prod F_j)$ integrable (printed (6.119) is $\le1$), $a>0$ with $\log a$ integrable,
+the integrability of $\log(1+bR)$ for the three families $R$ (the printed $|b|\prod F_j\le1$ is kept), $a>0$ with $\log a$ integrable,
 finite moments of $f,m$ and $|m_j|\le F_j$, $\gamma>0$, $l\binom{N-1}{p-1}=\gamma$, the explicit error
 $2\gamma(\int B)(p-1)/N$ for $K\gamma/N$, and condition (6.120), which the printed statement omits but its proof uses.
 Two presentation differences remain. (1) $V$ is the $U$-form $\mathrm E\log\sum_\varepsilon\exp\sum_{s\le r}U_s(\varepsilon)$ with
@@ -1998,16 +2023,16 @@ integral for the product measure because $\log Z$ is integrable for it (\texttt{
 \begin{remark}[Comparison with the book, Theorem~6.5.1]\label{rem:sg-tal:diluted-franz-leone-model}
 The statement is now about the objects of Sections~6.2--6.4 (the same \texttt{dilutedEnergy} and the same per-clause
 disorder law as Property~$C$). Remaining differences from the printed theorem, each \emph{beyond the printed statement, needed because}
-of the strict series expansion or the Lean integrals: the strict envelope $|b|\prod F_j<1$ with $\log(1-|b|\prod F_j)$ integrable
-(printed (6.119): $\le1$); $a>0$ with $\log a$ integrable; finite moments of $f,m$ and $|m_j|\le F_j$; $\gamma>0$ and
-$l\binom{N-1}{p-1}=\gamma$; the error $2\gamma(\int B)(p-1)/N$ instead of $K\gamma/N$ (with $B=\sum|\theta|+\sum|U|$); condition (6.120),
-omitted from the printed statement but used by its proof; the model is the per-clause one (the book's one Poisson number of
-uniformly placed clauses is Exercise~6.2.3, not formalized); and $V$ is the $U$-form of the one-site free energy, whose identification
-with $\log2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}$ is Exercise~6.5.2 (not formalized). The Abel limit
-$b\mapsto sb$, $s\uparrow1$ would remove the first difference: apply the strict Lemma~6.5.5 to $sb$ (hypothesis (6.118) is preserved, the envelope
-becomes $s|b|\prod F_j<1$ and $\log(1-s|b|\prod F_j)\ge\log(1-s)$ is integrable) and let $s\uparrow1$ by dominated convergence, using
-$|\log(1+sx)|\le|\log(1+x)|$ for $x\in(-1,1]$ and the integrability of $\log(1+bR)$ for the finitely many $R$ (this is the integrability of $B$ and of $\log a$);
-it needs $1+b\prod_jf_j>0$ almost surely, which holds because $\exp\theta>0$.
+of the Lean integrals: the integrability of $\log(1+bR)$ for the three families
+$R\in\{\prod_jf_{w_j}(s_j),\ f_{w_{j_0}}(s)\prod_{j\ne j_0}m_{w_j},\ \prod_jm_{w_j}\}$ (the printed statement is silent; the
+positivity $1+bR>0$ of the first two is the book's $\exp\theta>0$); $a>0$ with $\log a$ integrable; finite moments of $f,m$ and
+$|m_j|\le F_j$; $\gamma>0$ and $l\binom{N-1}{p-1}=\gamma$; the error $2\gamma(\int B)(p-1)/N$ instead of $K\gamma/N$ (with
+$B=\sum|\theta|+\sum|U|$); condition (6.120), omitted from the printed statement but used by its proof; the model is the per-clause
+one (the book's one Poisson number of uniformly placed clauses is Exercise~6.2.3, not formalized); and $V$ is the $U$-form of the
+one-site free energy, whose identification with $\log2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}$ is
+Exercise~6.5.2 (not formalized). The strict envelope $|b|\prod F_j<1$ of the earlier version is gone: the printed
+$|b|\prod F_j\le1$ (6.119) is used, through the Abel limit $b\mapsto sb$, $s\uparrow1$
+(Lemma~\ref{lem:sg-tal:diluted-lemma-655-abel}).
 \end{remark}
 
 \begin{theorem}[Franz--Leone bound; not formalized]\label{thm:sg-tal:diluted-franz-leone}
@@ -2055,9 +2080,8 @@ $\mathrm E\log a$ must be finite for the cancellation of the three occurrences o
 the bound $K$ of Lemma~6.5.4 needs $\mathrm E|\log\langle\exp\theta\rangle|<\infty$ for the
 repeated-index terms; the book does not state this. (3) At $|bf_1\cdots f_p|=1$ the series for
 $\log(1+x)$ converges only conditionally (and $x=-1$ is excluded because $\exp\theta>0$); the book
-passes to the power expansion ``using (6.119)''. A formalization needs strict inequality
-$|bf_1\cdots f_p|<1$ or an Abel-type limit $b\mapsto sb$, $s\uparrow1$; this is the main
-mathematical gap and is recorded in the plan. (4) The per-clause model (G1) replaces the Poisson
+passes to the power expansion ``using (6.119)''. The formalization uses the Abel limit $b\mapsto sb$, $s\uparrow1$
+(Lemma~\ref{lem:sg-tal:diluted-lemma-655-abel}), which needs the integrability of $\log(1+bR)$. (4) The per-clause model (G1) replaces the Poisson
 number $M_t$ of uniformly placed clauses (Exercise~6.2.3); the interpolation derivative is then
 the exact lemma above and Lemma~6.4.11 is not needed separately. (5) The book's $K$ depends on
 the law of $\theta$ through the integrability in (2); the statement says only ``does not depend on

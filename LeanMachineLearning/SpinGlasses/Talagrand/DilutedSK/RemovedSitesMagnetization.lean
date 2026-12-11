@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityMeansApproximation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteSpaceParametric
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
 
 /-!
@@ -215,21 +216,6 @@ section Measurability
 
 variable {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace T]
 
-/-- A parametric integral over a finite space is measurable in the parameter when the weights of
-the points and the integrand are. -/
-theorem measurable_integral_finite {S : Type*} [Finite S] [MeasurableSpace S]
-    [MeasurableSingletonClass S] (μ : Ω → Measure S) [∀ ω, IsFiniteMeasure (μ ω)]
-    (hμ : ∀ s : S, Measurable fun ω => μ ω {s}) (Φ : Ω → S → ℝ)
-    (hΦ : ∀ s, Measurable fun ω => Φ ω s) : Measurable fun ω => ∫ s, Φ ω s ∂μ ω := by
-  have := Fintype.ofFinite S
-  have hfin : ∀ ω, ∫ s, Φ ω s ∂μ ω = ∑ s : S, (μ ω {s}).toReal * Φ ω s := fun ω => by
-    rw [integral_fintype]
-    · simp [Measure.real]
-    · exact Integrable.of_finite
-  simp only [hfin]
-  exact Finset.measurable_sum _ fun s _ =>
-    (ENNReal.measurable_toReal.comp (hμ s)).mul (hΦ s)
-
 /-- **`cavityRatio` is measurable in the disorder.** Let the counts `R ω` and parameters `Tt ω`
 be measurable in `ω` and `μ ω` probability measures on the configurations outside `A`, with
 `ω ↦ μ ω {ρ}` measurable. Then `ω ↦ cavityRatio (R ω) (Tt ω) (μ ω)` is measurable. -/
@@ -245,19 +231,21 @@ theorem measurable_cavityRatio (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
         dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else R z.1 I) (Tt z.1)
           ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, z.2)) := by
     intro ρ
-    have hz : Measurable fun z : Ω × ({j // ¬ j ∉ A} → ℤˣ) =>
-        ((fun I => if Disjoint I.1 A then 0 else R z.1 I, (Tt z.1,
-          (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, z.2))) :
-          ({I : Finset ι // I.card = p} → ℕ) × (({I : Finset ι // I.card = p} → ℕ → T) × (ι → ℤˣ))) := by
-      refine Measurable.prodMk ?_ (Measurable.prodMk ?_ ?_)
-      · refine measurable_pi_iff.2 fun I => ?_
-        by_cases h : Disjoint I.1 A
-        · simp [h]
-        · simp only [h, ↓reduceIte]; exact (hR I).comp measurable_fst
-      · exact measurable_pi_iff.2 fun I => measurable_pi_iff.2 fun k => (hT I k).comp measurable_fst
-      · exact (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm.measurable.comp
-          (measurable_const.prodMk measurable_snd)
-    exact (measurable_dilutedEnergy_uncurry (ι := ι) p hθ).comp hz
+    have hC : Measurable fun z : Ω × ({j // ¬ j ∉ A} → ℤˣ) =>
+        (fun I : {I : Finset ι // I.card = p} => if Disjoint I.1 A then 0 else R z.1 I) := by
+      refine measurable_pi_iff.2 fun I => ?_
+      by_cases h : Disjoint I.1 A
+      · simp [h]
+      · simp only [h, ↓reduceIte]; exact (hR I).comp measurable_fst
+    have hP : Measurable fun z : Ω × ({j // ¬ j ∉ A} → ℤˣ) => Tt z.1 :=
+      measurable_pi_iff.2 fun I => measurable_pi_iff.2 fun k => (hT I k).comp measurable_fst
+    have hG : Measurable fun z : Ω × ({j // ¬ j ∉ A} → ℤˣ) =>
+        (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, z.2) :=
+      (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm.measurable.comp
+        (measurable_const.prodMk measurable_snd)
+    have key := measurable_dilutedEnergy_uncurry (ι := ι) (T := T) (X := ℤˣ) p hθ
+    have hcomp := key.comp (hC.prodMk (hP.prodMk hG))
+    exact hcomp
   have hs : Measurable fun ε : {j // ¬ j ∉ A} → ℤˣ => (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) :=
     measurable_of_finite _
   have hnum : ∀ ρ, Measurable fun ω => ∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) *
@@ -274,6 +262,33 @@ theorem measurable_cavityRatio (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
   exact (measurable_integral_finite μ hμ _ hnum).div (measurable_integral_finite μ hμ _ hden)
 
 end Measurability
+
+/-- `|cavityRatio| ≤ 1`: the weights `exp E_cav` are positive and `|ε_ℓ| ≤ 1` (the integrals are over
+finite spaces, so no integrability hypothesis is needed). -/
+theorem abs_cavityRatio_le_one (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (A : Finset ι) {ℓ : ι}
+    (hℓ : ℓ ∈ A) (r : {I : Finset ι // I.card = p} → ℕ)
+    (t : {I : Finset ι // I.card = p} → ℕ → T) (μ : Measure ({j // j ∉ A} → ℤˣ))
+    [IsFiniteMeasure μ] : |cavityRatio p θ A hℓ r t μ| ≤ 1 := by
+  set η := Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)
+  set E : ({j // j ∉ A} → ℤˣ) → ({j // ¬ j ∉ A} → ℤˣ) → ℝ := fun ρ ε =>
+    exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+      ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, ε)))
+  have hs : ∀ ε : {j // ¬ j ∉ A} → ℤˣ, |(((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ)| ≤ 1 := fun ε => by
+    rcases Int.units_eq_one_or (ε ⟨ℓ, not_not.2 hℓ⟩) with h | h <;> simp [h]
+  have hin : ∀ ρ, |∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) * E ρ ε ∂η| ≤ ∫ ε, E ρ ε ∂η :=
+    fun ρ => by
+    refine (abs_integral_le_integral_abs).trans (integral_mono Integrable.of_finite
+      Integrable.of_finite fun ε => ?_)
+    rw [abs_mul, abs_of_pos (exp_pos _)]
+    exact mul_le_of_le_one_left (exp_pos _).le (hs ε)
+  have hout : |∫ ρ, ∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) * E ρ ε ∂η ∂μ| ≤
+      ∫ ρ, ∫ ε, E ρ ε ∂η ∂μ :=
+    (abs_integral_le_integral_abs).trans (integral_mono Integrable.of_finite Integrable.of_finite hin)
+  have hb : 0 ≤ ∫ ρ, ∫ ε, E ρ ε ∂η ∂μ :=
+    integral_nonneg fun ρ => integral_nonneg fun ε => (exp_pos _).le
+  simp only [cavityRatio]
+  rw [abs_div, abs_of_nonneg hb]
+  exact div_le_one_of_le₀ hout hb
 
 /-- **Lemma 6.4.3, core, for `cavityRatio`.** Fix counts `r` and parameters `t` such that the blocks
 `I_j ∖ A` of the terms of the clauses meeting `A` are pairwise disjoint of size `p - 1`. Then for the

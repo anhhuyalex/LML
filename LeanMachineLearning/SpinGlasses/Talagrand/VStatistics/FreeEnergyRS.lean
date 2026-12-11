@@ -195,11 +195,7 @@ theorem exists_abs_pFree_sub_rs_le_of_overlap :
   have hαM : 0 ≤ α := by rw [hα]; positivity
   have hαD0 : 0 ≤ α * D := mul_nonneg hαM hD
   have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hαM (rStar_nonneg q fp)
-  have hrle : r ≤ α ^ 3 * D ^ 2 := by
-    rw [hr]
-    calc α * rStar[q, fp] ≤ α * (α * D) ^ 2 :=
-          mul_le_mul_of_nonneg_left (rStar_le hP hαM hγm hγ) hαM
-      _ = α ^ 3 * D ^ 2 := by ring
+  have hrle : r ≤ α ^ 3 * D ^ 2 := hr ▸ mul_rStar_le hP hαM hγm hγ
   have hq01 : q ∈ Icc (0 : ℝ) 1 := by
     have := integral_tanh_sq_sqrt_mem_Icc_of_isProbabilityMeasure (gaussianReal 0 1) r
     rwa [← hq] at this

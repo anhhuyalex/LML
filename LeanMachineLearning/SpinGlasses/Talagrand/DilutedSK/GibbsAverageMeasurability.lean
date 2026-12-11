@@ -19,9 +19,8 @@ integral is the junk value `0`.
   `∫ F e^{E_ω} dμ` is measurable in `ω`.
 * `SpinGlasses.measurable_integral_tilted_dilutedEnergy`: so is the Gibbs average of a measurable
   observable.
-* `SpinGlasses.measurable_integral_pi_marginals`: for finite spin spaces, the average of a function
-  of the configuration against the product of the marginals of the Gibbs measure is measurable
-  in `ω` (the "product measure with the means of the Gibbs measure" of (6.42)).
+(For the product of the marginals of the Gibbs measure, finite spins, see
+`MeasureTheory.measurable_integral_pi_marginals` in `ForMathlib`.)
 -/
 
 @[expose] public section
@@ -65,35 +64,5 @@ theorem measurable_integral_tilted_dilutedEnergy (p : ℕ) {θ : T → (Fin p �
   · simpa only [mul_comm] using measurable_integral_mul_exp_dilutedEnergy_single p hθ hf μ
   · simpa only [one_mul] using measurable_integral_mul_exp_dilutedEnergy_single p hθ
       (measurable_const (a := (1 : ℝ))) μ
-
-omit [LinearOrder ι] in
-/-- **Averages against the product of the marginals, finite spins.** Let `G ω` be probability
-measures on `ι → X` (`ι`, `X` finite), measurable in `ω` in the sense that `ω ↦ G ω s` is measurable
-for every set `s`, and `Φ ω ρ` measurable in `ω` for each configuration `ρ`. Then
-`ω ↦ ∫ Φ ω ρ d(⊗_k (G ω).map (eval k))` is measurable: it is the finite sum
-`∑_ρ Φ ω ρ ∏_k G ω {σ | σ k = ρ k}`. -/
-theorem measurable_integral_pi_marginals {Ω : Type*} [MeasurableSpace Ω] [Finite X]
-    [MeasurableSingletonClass X] (G : Ω → Measure (ι → X)) [∀ ω, IsProbabilityMeasure (G ω)]
-    (hG : ∀ s : Set (ι → X), MeasurableSet s → Measurable fun ω => G ω s)
-    (Φ : Ω → (ι → X) → ℝ) (hΦ : ∀ ρ, Measurable fun ω => Φ ω ρ) :
-    Measurable fun ω => ∫ ρ, Φ ω ρ ∂Measure.pi fun k : ι => (G ω).map (fun σ : ι → X => σ k) := by
-  classical
-  have := Fintype.ofFinite X
-  have hsing : ∀ ω (ρ : ι → X), (Measure.pi fun k : ι => (G ω).map (fun σ : ι → X => σ k)) {ρ} =
-      ∏ k, G ω {σ | σ k = ρ k} := fun ω ρ => by
-    rw [Measure.pi_singleton]
-    refine Finset.prod_congr rfl fun k _ => ?_
-    rw [Measure.map_apply (measurable_pi_apply k) (measurableSet_singleton _)]
-    rfl
-  have hfin : ∀ ω, ∫ ρ, Φ ω ρ ∂Measure.pi (fun k : ι => (G ω).map (fun σ : ι → X => σ k)) =
-      ∑ ρ : ι → X, (∏ k, (G ω {σ | σ k = ρ k}).toReal) * Φ ω ρ := fun ω => by
-    rw [integral_fintype]
-    · refine Finset.sum_congr rfl fun ρ _ => ?_
-      rw [smul_eq_mul, Measure.real, hsing, ENNReal.toReal_prod]
-    · exact Integrable.of_finite
-  simp only [hfin]
-  refine Finset.measurable_sum _ fun ρ _ => (Finset.measurable_prod _ fun k _ => ?_).mul (hΦ ρ)
-  exact ENNReal.measurable_toReal.comp
-    (hG _ (measurableSet_eq_fun (measurable_pi_apply k) measurable_const))
 
 end SpinGlasses
