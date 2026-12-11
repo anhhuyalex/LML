@@ -184,6 +184,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAss
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ContDiffParametric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateDifference
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinatePair
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DerivUnderIntegralBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExchangeableCoordinates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpectedTilted
@@ -232,6 +233,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignedToReal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SupMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverageContinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProductMul

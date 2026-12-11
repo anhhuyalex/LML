@@ -63,10 +63,12 @@ theorem sqrt_mul_sqrt_add_le_exp_six {X₁ X₂ X₃ a r p ε : ℝ} (h1 : X₁ 
 `X₂ ≤ e^{8p} r`, `X₃ ≤ 2p`, `p ≤ 1`, then `|ψ(π/2) - ψ(0)| ≤ 24 e⁶ p (√a √r + c (2p))`. -/
 theorem abs_sub_le_of_abs_deriv_le_bracket {ψ : ℝ → ℝ} (hder : ∀ s, HasDerivAt ψ (deriv ψ s) s)
     {X₁ X₂ X₃ : ℝ → ℝ} {A B a r p c : ℝ}
-    (hb : ∀ s, |deriv ψ s| ≤ 2 * 1 * (2 * 1 + 1) *
+    (hb : ∀ s ∈ Set.Icc 0 (π / 2), |deriv ψ s| ≤ 2 * 1 * (2 * 1 + 1) *
       (1 * (A * B ^ 2 * |sin s * cos s|)) * (√(X₁ s) * √(X₂ s) + c * X₃ s))
-    (hA0 : 0 ≤ A) (hA : A ≤ 2 * p) (hB : B ^ 2 ≤ 4) (h1 : ∀ s, X₁ s ≤ exp (4 * p) * a)
-    (h2 : ∀ s, X₂ s ≤ exp (8 * p) * r) (h3 : ∀ s, X₃ s ≤ 2 * p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hA0 : 0 ≤ A) (hA : A ≤ 2 * p) (hB : B ^ 2 ≤ 4)
+    (h1 : ∀ s ∈ Set.Icc 0 (π / 2), X₁ s ≤ exp (4 * p) * a)
+    (h2 : ∀ s ∈ Set.Icc 0 (π / 2), X₂ s ≤ exp (8 * p) * r)
+    (h3 : ∀ s ∈ Set.Icc 0 (π / 2), X₃ s ≤ 2 * p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (hc : 0 ≤ c) (ha : 0 ≤ a) (hr : 0 ≤ r) :
     |ψ (π / 2) - ψ 0| ≤ 24 * exp 6 * p * (√a * √r + c * (2 * p)) := by
   have hbd : ∀ s ∈ Set.Icc 0 (π / 2), |deriv ψ s| ≤
@@ -75,12 +77,12 @@ theorem abs_sub_le_of_abs_deriv_le_bracket {ψ : ℝ → ℝ} (hder : ∀ s, Has
     have hsin := sin_nonneg_of_nonneg_of_le_pi hs.1 (hs.2.trans (by linarith [Real.pi_pos]))
     have hcos := cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos], hs.2⟩
     have hsc : 0 ≤ sin s * cos s := mul_nonneg hsin hcos
-    have hBr := sqrt_mul_sqrt_add_le_exp_six (h1 s) (h2 s) (h3 s) hp0 hp1 hc ha hr
+    have hBr := sqrt_mul_sqrt_add_le_exp_six (h1 s hs) (h2 s hs) (h3 s hs) hp0 hp1 hc ha hr
     have hAB : A * B ^ 2 ≤ 2 * p * 4 := mul_le_mul hA hB (sq_nonneg _) (by positivity)
     have hT : 2 * 1 * (2 * 1 + 1) * (1 * (A * B ^ 2 * |sin s * cos s|)) ≤
         48 * p * |sin s * cos s| := by
       linarith only [mul_le_mul_of_nonneg_right hAB (abs_nonneg (sin s * cos s))]
-    refine (hb s).trans ((mul_le_mul_of_nonneg_left hBr (by positivity)).trans
+    refine (hb s hs).trans ((mul_le_mul_of_nonneg_left hBr (by positivity)).trans
       ((mul_le_mul_of_nonneg_right hT (by positivity)).trans_eq ?_))
     rw [abs_of_nonneg hsc]; ring
   have hmain := abs_sub_le_half_of_abs_deriv_le hder hbd

@@ -290,30 +290,35 @@ theorem hasDerivAt_effectiveFieldPartial (hV : SmartPathFieldPotential V V' V'' 
   rw [e1, integral_const_mul, integral_const_mul]
   ring
 
-/-- `|∂_k V_eff| ≤ D` if `|∂_k V| ≤ D` and `|c_k| ≤ 1`. -/
+omit [IsProbabilityMeasure ν] in
+/-- `|∂_k V_eff| ≤ D` if `|∂_k V| ≤ D` and `|c_k| ≤ 1`; no hypothesis on `ν` or `Θ` is needed,
+since a tilted measure is zero or a probability measure. -/
 theorem abs_effectiveFieldPartial_le (hV : SmartPathFieldPotential V V' V'' B D D₂)
-    (hc : ∀ k, |c k| ≤ 1) (hΘ : Measurable Θ) (k : Fin M) (S : Fin M → ℝ) :
+    (hc : ∀ k, |c k| ≤ 1) (k : Fin M) (S : Fin M → ℝ) :
     |effectiveFieldPartial V V' c Θ ν k S| ≤ D := by
-  have := isProbabilityMeasure_tilted_affineField (c := c) (ν := ν) hV hΘ S
   rw [effectiveFieldPartial, abs_mul]
-  exact (mul_le_mul (hc k) (abs_integral_le_of_forall_abs_le _ fun b => hV.abs_partial_le k _)
-    (abs_nonneg _) zero_le_one).trans_eq (one_mul _)
+  exact (mul_le_mul (hc k) (abs_integral_tilted_le_of_forall_abs_le (hV.D_nonneg k)
+    fun b => hV.abs_partial_le k _) (abs_nonneg _) zero_le_one).trans_eq (one_mul _)
 
+omit [IsProbabilityMeasure ν] in
 /-- `|∂_k² V_eff| ≤ D₂ + D²` if `|∂_k V| ≤ D`, `|∂_k² V| ≤ D₂` and `|c_k| ≤ 1`: the variance
-term `⟨(∂_k V)²⟩ - ⟨∂_k V⟩²` lies in `[-D², D²]`. -/
+term `⟨(∂_k V)²⟩ - ⟨∂_k V⟩²` lies in `[-D², D²]`; no hypothesis on `ν` or `Θ` is needed. -/
 theorem abs_effectiveFieldPartial₂_le (hV : SmartPathFieldPotential V V' V'' B D D₂)
-    (hc : ∀ k, |c k| ≤ 1) (hΘ : Measurable Θ) (k : Fin M) (S : Fin M → ℝ) :
+    (hc : ∀ k, |c k| ≤ 1) (k : Fin M) (S : Fin M → ℝ) :
     |effectiveFieldPartial₂ V V' V'' c Θ ν k S| ≤ D₂ + D ^ 2 := by
-  have := isProbabilityMeasure_tilted_affineField (c := c) (ν := ν) hV hΘ S
   rw [effectiveFieldPartial₂, abs_mul, abs_mul]
   have hD := hV.D_nonneg k
-  have hX := abs_integral_le_of_forall_abs_le (ν.tilted fun b => V fun j => c j * S j + Θ b j)
-    (f := fun b => V'' k fun j => c j * S j + Θ b j) fun b => hV.abs_partial₂_le k _
-  have hZ := abs_integral_le_of_forall_abs_le (ν.tilted fun b => V fun j => c j * S j + Θ b j)
-    (f := fun b => V' k fun j => c j * S j + Θ b j) fun b => hV.abs_partial_le k _
-  have hY1 := abs_integral_le_of_forall_abs_le (ν.tilted fun b => V fun j => c j * S j + Θ b j)
+  have hX := abs_integral_tilted_le_of_forall_abs_le
+    (ν := ν) (e := fun b => V fun j => c j * S j + Θ b j)
+    (f := fun b => V'' k fun j => c j * S j + Θ b j)
+    ((abs_nonneg _).trans (hV.abs_partial₂_le k 0)) fun b => hV.abs_partial₂_le k _
+  have hZ := abs_integral_tilted_le_of_forall_abs_le
+    (ν := ν) (e := fun b => V fun j => c j * S j + Θ b j)
+    (f := fun b => V' k fun j => c j * S j + Θ b j) hD fun b => hV.abs_partial_le k _
+  have hY1 := abs_integral_tilted_le_of_forall_abs_le
+    (ν := ν) (e := fun b => V fun j => c j * S j + Θ b j)
     (f := fun b => (V' k fun j => c j * S j + Θ b j) * (V' k fun j => c j * S j + Θ b j))
-    (M := D * D) fun b => by
+    (M := D * D) (mul_self_nonneg D) fun b => by
       rw [abs_mul]
       exact mul_le_mul (hV.abs_partial_le k _) (hV.abs_partial_le k _) (abs_nonneg _) hD
   have hY0 : 0 ≤ ∫ b, (V' k fun j => c j * S j + Θ b j) * (V' k fun j => c j * S j + Θ b j)
@@ -369,8 +374,8 @@ theorem SmartPathFieldPotential.effective (hV : SmartPathFieldPotential V V' V''
   hasFDerivAt := hasFDerivAt_effectiveFieldEnergy hV hc hΘ
   hasDerivAt_partial := hasDerivAt_effectiveFieldPartial hV hc hΘ
   abs_le := abs_effectiveFieldEnergy_le hV hΘ
-  abs_partial_le := abs_effectiveFieldPartial_le hV hc hΘ
-  abs_partial₂_le := abs_effectiveFieldPartial₂_le hV hc hΘ
+  abs_partial_le := abs_effectiveFieldPartial_le hV hc
+  abs_partial₂_le := abs_effectiveFieldPartial₂_le hV hc
   measurable_partial₂ := measurable_effectiveFieldPartial₂ hV hΘ
 
 end Potential

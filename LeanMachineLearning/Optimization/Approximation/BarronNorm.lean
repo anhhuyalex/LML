@@ -490,7 +490,7 @@ private lemma setIntegral_thresholdActivation_nonpos_eq_zero {c W : ℝ} (hc : c
       ext b; simp [Set.indicator, mul_comm]
     have h_inter : Set.Icc (0 : ℝ) W ∩ Set.Iic (0 : ℝ) = {(0 : ℝ)} := by
       ext x; constructor
-      · rintro ⟨⟨hx0, _hxw⟩, hx0'⟩
+      · rintro ⟨⟨hx0, -⟩, hx0'⟩
         exact Set.mem_singleton_iff.mpr (le_antisymm hx0' hx0)
       · rintro (rfl : x = 0)
         have h0 : (0 : ℝ) ∈ Set.Icc (0 : ℝ) W := ⟨le_rfl, hW_nonneg⟩

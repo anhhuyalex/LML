@@ -76,7 +76,8 @@ theorem exists_overlap_inequality :
                 gaussianReal 0 1) v] :=
   exists_overlap_inequality_of_inputs
     (fun hP hsymm N M v q hq =>
-      overlap_sq_le_two_div_add hsymm hP.measurable_uncurry N M v q hq)
+      overlap_sq_le_two_div_add hsymm hP.measurable_uncurry N M v q
+        (abs_le.2 ⟨by linarith [hq.1], hq.2⟩))
     (fun hP N M v q hq => integral_gObs_zero_eq_zero hP N M v q hq)
     (fun {_ _ _ _} hP N M v f {_} hC => abs_sub_endpoints_le hP N M v f hC)
     (fun hP N M v q hq s => sqrt_integral_gObs_sq_le hP.measurable_uncurry

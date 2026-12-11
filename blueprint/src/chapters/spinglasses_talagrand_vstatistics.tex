@@ -605,18 +605,19 @@ $\mathrm{Cross}(\Gamma)$.
 \end{proof}
 
 \begin{lemma}[Lemma~5.3.2 for observables of the interpolated fields]\label{lem:sg-tal:vstat-cavity-derivative-field}
-  \lean{SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field_eq,
-        SpinGlasses.integral_fieldFirstDeriv_cavity_eq,
-        SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field,
+  \lean{SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field_eq,
+        SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field_eq,
+        SpinGlasses.integral_fieldFirstDeriv_cavityBg_eq,
+        SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field,
         SpinGlasses.ReplicaFieldObservable, SpinGlasses.ReplicaFieldObservable.hasDerivAt_line,
         hasDerivAt_comp_pi_update_const_add_mul, SpinGlasses.abs_cavityFieldDeriv_le,
         SpinGlasses.integrable_exp_mul_cavityEnvelope}
   \leanok
   \uses{lem:sg-tal:vstat-cavity-derivative, lem:sg-tal:vstat-field-ibp}
 \talsource{Lemma~5.3.2, the computation behind (5.37)}
-Under the hypotheses of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative} on $V$, $t$, $q$ and the old rows,
-let $\Phi(\vec\sigma,\vec Y)$ be a function of the spins $\vec\sigma$ of $n$ replicas and of their
-field vectors $Y_r\in\mathbb R^M$. Assume that $\Phi$ is bounded and measurable, and differentiable in
+Under the hypotheses of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative} on $V$, $t$, $q$ and the old rows
+(only the rows $k\in J$ need integrable entries), let $\Phi(\vec\sigma,\vec Y)$ be a function of the spins
+$\vec\sigma$ of $n$ replicas and of their field vectors $Y_r\in\mathbb R^M$. Assume that $\Phi$ is bounded and measurable, and differentiable in
 $\vec Y$ with bounded measurable partials $\Phi'_{k,r}$ (coordinate $k$ of $Y_r$). Assume also that
 along every line moving the coordinate $k$ of all the $Y_r$ at once, $\Phi'_{k,r_0}$ has the
 derivative $\sum_rc_r\Phi''_{k,r_0r}$, with bounded measurable $\Phi''$. Then
@@ -628,11 +629,20 @@ $s\mapsto\nu_{t,s}\big(\Phi(\vec\sigma,\tilde S(\vec\sigma))\big)$ is differenti
 where $\mathrm{Cross}_k$ is the cross part of Lemma~\ref{lem:sg-tal:vstat-field-ibp} for
 $F=\Phi(\vec\sigma,\tilde S)$, $F'_r=\Phi'_{k,r}$, $F''_{rr'}=\Phi''_{k,rr'}$ and $v_1=\partial_kV(\tilde S)$.
 For $\Phi$ independent of $\vec Y$ this is the identity of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}.
+
+The statement is proved for the cavity with a \emph{background angle} $\varphi$ and a general spin law
+$\rho$ (the interpolating system of Section~5.5): the field of $k\in J$ is
+$\cos\psi\,S_{k,t}+\sin\psi\,\theta_k$ and the field of $k\notin J$ is
+$\cos\varphi\,S_{k,t}+\sin\varphi\,\theta_k$, the spins have any finite nonzero law $\rho$ in place of the
+counting measure, and $\frac{d}{d\psi}$ replaces $\frac{d}{ds}$. The formula is the same, with the kernel
+$\sin\psi\cos\psi\,(q-R^t)$ and the sum over $k\in J$ only, uniformly in $\varphi$ and $\rho$. The case
+$\varphi=0$, $\rho=\mathrm{count}$ is the statement above.
 \end{lemma}
 \begin{proof}
   \leanok
 Differentiate under the integral, now with an observable that moves with $s$. The Gaussian envelope of
-the speed $d\tilde S_k/ds$ is integrable against $e^{2n\sqrt{1-t}|y|}$. The derivative is
+the speed $d\tilde S_k/ds$ (a sum over $k\in J$, the fields off $J$ do not move) is integrable against
+$e^{2n\sqrt{1-t}|y|}$. The derivative is
 $\mathrm E\,\mathcal D_h$ with $h=\sum_{k\in J}d\tilde S_k/ds$, and the sum splits over $k\in J$. For each
 $k$, apply Lemma~\ref{lem:sg-tal:vstat-field-ibp}:
 \begin{itemize}
@@ -665,11 +675,18 @@ with bounded first partials and bounded second partials for changes of the same 
 two replicas. The observable bundle supplies these conditions for every field coordinate. The bound
 by the dominating observable is needed only in $J$. For $B_v=w\otimes w$ these properties follow
 from the book's bounds on $w$, its first partials, and its second partials.
-The rows and $V$ satisfy the hypotheses of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}.
+The rows and $V$ satisfy the hypotheses of Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}. The background
+angle $\varphi$ and the spin law $\rho$ are generalizations of the book's cavity (where $\varphi=0$ and
+$\rho$ is the counting measure): they are needed for the cavity of the interpolating system (5.87), and
+they enter no constant. A finite nonzero $\rho$ is required only so that the Gibbs measure is a
+probability measure; the diagonal cancellation uses that the spins are $\pm1$ ($|\sigma|^2=N+1$), and
+$\rho$ merely reweights the configurations. No hypothesis is placed on spin-only observables, because
+the spin space is finite.
 \end{remark}
 
 \begin{lemma}[Lemma~5.3.2, the bound (5.37)]\label{lem:sg-tal:vstat-cavity-derivative-field-bound}
-  \lean{SpinGlasses.abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_field_le,
+  \lean{SpinGlasses.abs_deriv_integral_integral_pi_tilted_cavityFieldEnergyBg_field_le,
+        SpinGlasses.abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_field_le,
         MeasureTheory.abs_integral_fieldCrossTerm_tilted_le,
         MeasureTheory.abs_integral_integral_pi_tilted_le_of_pairs}
   \leanok
@@ -686,7 +703,10 @@ spins of two replicas. Then
   +\frac1{N+1}\nu_{t,s}(|f|)\Big).
 \]
 For $\Phi=f\cdot w(S^1_0,S^1_1)\,w(S^2_0,S^2_2)$, with $|w|,|\partial w|,|\partial^2w|\le D_w$, one can take
-$A=D_w^2$.
+$A=D_w^2$. The same bound holds for the cavity with a background angle $\varphi$ and a spin law $\rho$
+(Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field}), for $\frac{d}{d\psi}$ and all averages
+$\nu_{t,\psi}$ of that system, with the same constant: it depends on $n$, $|J|$, $A$ and $D$ only, and is
+uniform in $\varphi$ and $\rho$.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -732,7 +752,9 @@ $\frac{1}{N+1}$ times the same constant times $\nu(|f|)$.
 assumption makes the constant universal: for the book's energy, Lemma~\ref{lem:sg-tal:vstat-pair-field}
 gives the bound $\alpha D$ on $\partial_kV$, so $(1+\alpha D)^2\le4$ and $|J|=3$. The hypotheses on $\Phi$ are those of
 Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field} together with the domination by $A|f|$; $f$ must be
-bounded.
+bounded. The generalization to a background angle $\varphi$ and a spin law $\rho$ adds no hypothesis on
+$\Phi$, $f$ or $V$, and none is dropped: the constant is the same, because every integration by parts
+produces the factor $\sin\psi\cos\psi$ and the fields off $J$ do not move.
 \end{remark}
 
 \section{The functional fixed point (Talagrand Section~5.4)}\label{sec:sg-tal:vstat-fixed-point}
@@ -1095,9 +1117,9 @@ The same argument applies to $\gamma'_q=U^W(\gamma_q)$ with $W(t,x)=w(x,t)$, usi
 \begin{theorem}[Theorem~5.5.4, existence]\label{thm:sg-tal:vstat-rs-existence}
 \lean{SpinGlasses.PairPotentialTwo.lipschitzWith_snd_w,
       SpinGlasses.PairPotentialTwo.exists_fixedPoint_overlap_equation,
-      SpinGlasses.continuous_integral_tanh_sq_sqrt,
-      SpinGlasses.integral_tanh_sq_sqrt_mem_Icc_of_isProbabilityMeasure,
-      SpinGlasses.exists_q_eq_integral_tanh_sq_sqrt_of_continuousOn}
+      MeasureTheory.continuous_integral_tanh_sq_sqrt,
+      MeasureTheory.integral_tanh_sq_sqrt_mem_Icc_of_isProbabilityMeasure,
+      MeasureTheory.exists_q_eq_integral_tanh_sq_sqrt_of_continuousOn}
 \leanok
 \uses{lem:sg-tal:vstat-field-continuity}
 \talsource{Theorem~5.5.4, existence of a solution}

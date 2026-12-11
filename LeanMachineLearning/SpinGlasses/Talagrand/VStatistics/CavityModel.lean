@@ -825,21 +825,12 @@ theorem replicaFieldObservable_of_twoCoords {X R ι : Type*} [MeasurableSpace X]
         · simp only [hs, ↓reduceIte, false_and, mul_zero, Finset.sum_const_zero]
           exact hasDerivAt_const 0 (0 : ℝ) }
 
-/-- Constant `ReplicaFieldObservable`. -/
+/-- Constant `ReplicaFieldObservable`: the case `f = const` of `replicaFieldObservable_of_spin`. -/
 theorem replicaFieldObservable_const {X R ι : Type*} [MeasurableSpace X] [Fintype R]
     [Fintype ι] [DecidableEq ι] (c : ℝ) :
     ReplicaFieldObservable (fun (_ : X) (_ : R → ι → ℝ) => c)
-      (fun _ _ _ _ => 0) (fun _ _ _ _ _ => 0) |c| 0 0 where
-  measurable := measurable_const
-  measurable_partial := fun _ _ => measurable_const
-  measurable_partial₂ := fun _ _ _ => measurable_const
-  abs_le := fun _ _ => le_rfl
-  abs_partial_le := fun _ _ _ _ => by simp
-  abs_partial₂_le := fun _ _ _ _ _ => by simp
-  hasFDerivAt := fun _ Y => by
-    simpa only [zero_smul, Finset.sum_const_zero] using hasFDerivAt_const c Y
-  hasDerivAt_partial := fun _ _ _ _ _ => by
-    simpa only [mul_zero, Finset.sum_const_zero] using hasDerivAt_const (0 : ℝ) (0 : ℝ)
+      (fun _ _ _ _ => 0) (fun _ _ _ _ _ => 0) |c| 0 0 :=
+  replicaFieldObservable_of_spin (f := fun _ : X => c) measurable_const fun _ => le_rfl
 
 /-- Scaling a `ReplicaFieldObservable` by a real constant. -/
 theorem ReplicaFieldObservable.smul {X R ι : Type*} [MeasurableSpace X] [Fintype R]

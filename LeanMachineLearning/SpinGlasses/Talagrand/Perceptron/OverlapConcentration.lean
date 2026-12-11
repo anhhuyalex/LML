@@ -197,11 +197,11 @@ private lemma integral_integral_pi_perceptron_smart_path_mono {N M : ℕ} {R : T
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu hD ω t
   have hout1 : Integrable (fun ω => ∫ σ : R → SmartPathState N M, G₁ (fun r => (σ r).1)
       ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω))) P :=
-    integrable_integral_pi_perceptron_smart_path hu hD t
+    integrable_integral_pi_perceptron_smart_path hu t
       ((measurable_spin_only G₁).comp measurable_snd) (fun _ _ => hC₁ _)
   have hout2 : Integrable (fun ω => ∫ σ : R → SmartPathState N M, G₂ (fun r => (σ r).1)
       ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω))) P :=
-    integrable_integral_pi_perceptron_smart_path hu hD t
+    integrable_integral_pi_perceptron_smart_path hu t
       ((measurable_spin_only G₂).comp measurable_snd) (fun _ _ => hC₂ _)
   refine integral_mono hout1 hout2 fun ω => ?_
   have hin1 : Integrable (fun σ : R → SmartPathState N M => G₁ (fun r => (σ r).1))
@@ -267,7 +267,7 @@ theorem integral_smartPath_zero_last_spin_eq {N M : ℕ} {u : ℝ → ℝ} (hu :
         (P_ga.prod (gaussianReal 0 variance)) := by
       have hi' : Integrable (fun ω => ∫ x : Fin 2 → SmartPathState N M, G (fun l => (x l).1)
           ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) P :=
-        integrable_integral_pi_perceptron_smart_path hu hD 0
+        integrable_integral_pi_perceptron_smart_path hu 0
           ((measurable_spin_only G).comp measurable_snd) (fun _ _ => hC _)
       dsimp only [P] at hi'
       rwa [smartPathDisorder_eq] at hi'
@@ -341,11 +341,11 @@ theorem integral_smartPath_zero_last_spin_eq {N M : ℕ} {u : ℝ → ℝ} (hu :
     simp_rw [hpt_lin]
     have hout1 : Integrable (fun ω => ∫ x : Fin 2 → SmartPathState N M, G₁ (fun l => (x l).1)
         ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) P :=
-      integrable_integral_pi_perceptron_smart_path hu hD 0
+      integrable_integral_pi_perceptron_smart_path hu 0
         ((measurable_spin_only G₁).comp measurable_snd) (fun _ _ => hC₁ _)
     have hout2 : Integrable (fun ω => ∫ x : Fin 2 → SmartPathState N M, G₂ (fun l => (x l).1)
         ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) P :=
-      integrable_integral_pi_perceptron_smart_path hu hD 0
+      integrable_integral_pi_perceptron_smart_path hu 0
         ((measurable_spin_only G₂).comp measurable_snd) (fun _ _ => hC₂ _)
     have heq2 : (fun ω =>
         c₁ * (∫ x : Fin 2 → SmartPathState N M, G₁ (fun l => (x l).1)

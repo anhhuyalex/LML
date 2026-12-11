@@ -305,8 +305,9 @@ theorem exists_abs_sub_cavity_endpoint_le :
     _ ≤ Real.exp (8 * (α * D)) * r)
   have c3' := fun s => (le_abs_self _).trans (c3 s)
   rw [← hc] at h537
-  have hmain := Real.abs_sub_le_of_abs_deriv_le_bracket hder h537 (by positivity) hAe
-    (by rw [abs_of_pos hc0, ← hα]; nlinarith only [hαD, hp0]) c1' c2' c3' hp0 (by linarith)
+  have hmain := Real.abs_sub_le_of_abs_deriv_le_bracket hder (fun s _ => h537 s) (by positivity) hAe
+    (by rw [abs_of_pos hc0, ← hα]; nlinarith only [hαD, hp0]) (fun s _ => c1' s) (fun s _ => c2' s)
+    (fun s _ => c3' s) hp0 (by linarith)
     hc0.le ha₀0 hr0
   have hψ0 : ψ 0 = ∫ ω, ∫ x, (α * u (smartPathField t ω x k₀) y - γ y) *
           (c * ∑ k ∈ K.erase k₀, u (smartPathField t ω x k) y - γ y)

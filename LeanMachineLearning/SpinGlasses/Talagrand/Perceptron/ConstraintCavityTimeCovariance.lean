@@ -1251,7 +1251,7 @@ theorem smartPath_one_step_recovery_last
         ((hu.abs_deriv_le _).trans (le_abs_self _)) (abs_nonneg _) (abs_nonneg _))
       (mul_nonneg (abs_nonneg _) (abs_nonneg _)) (abs_nonneg _)
   have hT_int (i j : Option (Option R)) : Integrable (T_pair i j) P :=
-    integrable_integral_pi_perceptron_smart_path hu.measurable (fun x => hu.le x) t
+    integrable_integral_pi_perceptron_smart_path hu.measurable t
       (hΦm i j) (hΦb i j)
   have hΦ_int (i j : Option (Option R)) (ω : SmartPathDisorder N (M + 1)) :
       Integrable (Φ i j ω) (Measure.pi fun _ : Option (Option R) => μ ω) :=

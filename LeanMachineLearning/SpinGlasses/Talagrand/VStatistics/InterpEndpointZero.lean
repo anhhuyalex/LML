@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
@@ -33,8 +34,6 @@ conclusion holds for every value of them, hence for every outer average over `(g
   `(ε₁ε₂ - q) F(σ⁻)` for the Gibbs law with spin law `count.withDensity (exp (h(σ⁻) + ε b_N))`
   and energy `ε y + W(S_{·,0})` is `(tanh²(y + b_N) - q)` times a number which does not depend on
   `y` and `b_N`;
-* `integral_integral_tanh_sq_sub_eq_zero`: `∫∫ (tanh²(y + b) - q) = 0` for independent laws of `b`
-  and `y` with `∫ tanh² d(μ ∗ ν) = q`;
 * `integral_integral_pi_tilted_spinLaw_decoupled_endpoint_eq_zero`: the iterated integral over
   `b_N ∼ 𝒩(0, v₂)` and `y ∼ 𝒩(0, v₁)` vanishes if `q = E tanh²(z √(v₁ + v₂))`;
 * `integral_integral_pi_tilted_interpSpinLaw_endpoint_eq_zero`: the same in the parametrization of
@@ -150,23 +149,6 @@ theorem integral_pi_tilted_spinLaw_decoupled_endpoint {N M : ℕ} {W : (Fin M �
     integral_pi_count_tilted_decoupled_spin (n := 2) (fun x => A x) (y + β) F ∅]
   simp only [Finset.card_univ, Fintype.card_fin, Finset.card_empty, pow_zero, one_mul, hA]
   ring
-
-/-- **The Gaussian-field average of `tanh²(y + b) - q` vanishes.** For independent probability
-laws `μ` of `b` and `ν` of `y` such that `E tanh²(y + b) = q`, i.e. `∫ tanh² d(μ ∗ ν) = q`, the
-iterated integral of `tanh²(y + b) - q` is zero. -/
-theorem integral_integral_tanh_sq_sub_eq_zero (μ ν : Measure ℝ) [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (q : ℝ) (hq : ∫ u, Real.tanh u ^ 2 ∂(μ ∗ ν) = q) :
-    ∫ β, ∫ y, (Real.tanh (y + β) ^ 2 - q) ∂ν ∂μ = 0 := by
-  have hint₂ : Integrable (fun u : ℝ => Real.tanh u ^ 2) (μ ∗ ν) :=
-    Integrable.of_bound (C := 1) (Continuous.aestronglyMeasurable (by fun_prop))
-      (ae_of_all _ fun u => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-        exact (Real.tanh_sq_lt_one u).le)
-  have hint : Integrable (fun u : ℝ => Real.tanh u ^ 2 - q) (μ ∗ ν) :=
-    hint₂.sub (integrable_const q)
-  simp_rw [add_comm _ (_ : ℝ)]
-  rw [← integral_conv hint, integral_sub hint₂ (integrable_const q), hq]
-  simp
 
 /-- **Lemma 5.2.1 at `t = 0` with an external field: the iterated integral over `b_N` and `y`
 vanishes.** In the setting of `integral_pi_tilted_spinLaw_decoupled_endpoint`, let the external

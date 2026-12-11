@@ -1256,7 +1256,7 @@ private lemma isserlis_centered_jointGaussian_finset {Ω ι : Type*} [Measurable
               covariance (Zs i) (Zs j) ν = covariance (Zs j) (Zs i) ν) →
             ∀ {B : Finset σ}, B.card = 2 →
               Finpartition.cumulantTransform (blockMoment ν Zs) B = K B := by
-          intro _hmgf hsym B hBcard
+          intro _ hsym B hBcard
           dsimp [K]
           exact cumulantTransform_pair_eq_pairWeight_covariance ν Zs h_joint_s hZ_ae_s hsym hBcard
         -- Non-quadratic coefficient extraction.  The same logarithmic MGF is a

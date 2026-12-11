@@ -2138,7 +2138,7 @@ private lemma sort_image_strictMono {α : Type*} [LinearOrder α] (l : ℕ) (f :
   · intro a
     rw [Finset.mem_sort, Finset.mem_image, List.mem_ofFn]
     constructor
-    · rintro ⟨i, _hi, rfl⟩
+    · rintro ⟨i, -, rfl⟩
       exact ⟨i, rfl⟩
     · rintro ⟨i, rfl⟩
       exact ⟨i, Finset.mem_univ i, rfl⟩

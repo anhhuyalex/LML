@@ -173,7 +173,7 @@ law on `Fin (N+1) → ℤˣ`, which is invariant under permutations of the sites
 `ν((R₁₂-q)²) = ν((ε₁ε₂-q)(R₁₂-q))` (`integral_integral_overlap_sq_le_two_div_add`); then
 `R₁₂ - q = (R⁻₁₂ - q) + ε₁ε₂/(N+1)` and `|(ε₁ε₂ - q) ε₁ε₂| ≤ 2`. -/
 theorem overlap_sq_le_two_div_add {u : ℝ → ℝ → ℝ} (hu : ∀ x y, u x y = u y x)
-    (hum : Measurable (uncurry u)) (N M : ℕ) (v : ℝ≥0) (q : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
+    (hum : Measurable (uncurry u)) (N M : ℕ) (v : ℝ≥0) (q : ℝ) (hq : |q| ≤ 1) :
     𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, 1,
         smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
           gaussianReal 0 1) v] ≤
@@ -208,8 +208,8 @@ theorem overlap_sq_le_two_div_add {u : ℝ → ℝ → ℝ} (hu : ∀ x y, u x y
         V fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))
       (fun τ => (hVm.comp (by fun_prop)).aemeasurable) Θ
   simp_rw [hV] at hsym hint
-  refine (integral_integral_overlap_sq_le_two_div_add _ hsym hint
-    (abs_le.2 ⟨by linarith [hq.1], hq.2⟩)).trans_eq (congrArg _ (h.symm.trans ?_))
+  refine (integral_integral_overlap_sq_le_two_div_add _ hsym hint hq).trans_eq
+    (congrArg _ (h.symm.trans ?_))
   refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun x => ?_))
   simp only [Fin.snoc_castSucc, Fin.snoc_last]
 

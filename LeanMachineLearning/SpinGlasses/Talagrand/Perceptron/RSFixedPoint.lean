@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Topology.MetricSpace.Contracting
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
 public import
@@ -155,14 +156,11 @@ theorem integral_tanh_sq_sqrt_mem_Ioo {r : ℝ} (hr : 0 < r) :
     linarith
   exact ⟨hpos, hlt1⟩
 
-/-- `𝔼 tanh²(z √r) ∈ [0, 1]` for every `r`. This is `fixedPointMap_mem_Icc` at `β = 1`, `h = 0`. -/
+/-- `𝔼 tanh²(z √r) ∈ [0, 1]` for every `r`: the case `P = 𝒩(0, 1)` of
+`MeasureTheory.integral_tanh_sq_sqrt_mem_Icc_of_isProbabilityMeasure`. -/
 theorem integral_tanh_sq_sqrt_mem_Icc (r : ℝ) :
-    (∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1) ∈ Icc (0 : ℝ) 1 := by
-  have heq : (∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1) =
-      ∫ z : ℝ, Real.tanh (1 * Real.sqrt r * z + 0) ^ 2 ∂gaussianReal 0 1 := by
-    congr 1; ext z; ring_nf
-  rw [heq]
-  exact SpinGlasses.fixedPointMap_mem_Icc 1 0 r
+    (∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1) ∈ Icc (0 : ℝ) 1 :=
+  integral_tanh_sq_sqrt_mem_Icc_of_isProbabilityMeasure (gaussianReal 0 1) r
 
 /-- `𝔼 tanh²(z √r) ≤ r` for `r ≥ 0`: the map `r ↦ 𝔼 tanh²(z √r)` is `1`-Lipschitz and vanishes at
 `0`. -/

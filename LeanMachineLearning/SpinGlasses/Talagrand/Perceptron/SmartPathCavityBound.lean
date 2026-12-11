@@ -172,14 +172,14 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
     (fun i j ω => Integrable.of_bound
       ((h1_m i j).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
       (|C_f| * |D| ^ 2) (ae_of_all _ fun τ => by simpa using h1_b i j ω τ))
-    (fun i j => integrable_integral_pi_perceptron_smart_path hu.measurable (fun x => hu.le x) t
+    (fun i j => integrable_integral_pi_perceptron_smart_path hu.measurable t
       (h1_m i j) (h1_b i j))
   have hexp2 := integral_replicaPairAverage_eq_combination P μ F
     (fun _ => lastSpinKernel)
     (fun i j ω => Integrable.of_bound
       ((h2_m i j).comp (measurable_const (a := ω).prodMk measurable_id)).aestronglyMeasurable
       |C_f| (ae_of_all _ fun τ => by simpa using h2_b i j ω τ))
-    (fun i j => integrable_integral_pi_perceptron_smart_path hu.measurable (fun x => hu.le x) t
+    (fun i j => integrable_integral_pi_perceptron_smart_path hu.measurable t
       (h2_m i j) (h2_b i j))
   dsimp only at hexp1 hexp2
   refine ⟨_, hderiv, ?_⟩
@@ -284,10 +284,10 @@ every `N, M`, `t ∈ (0, 1)`, `q ∈ [0, 1]` and spin-only observable `f` on `R`
 theorem exists_hasDerivAt_smartPath_abs_le_first_moment
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q : ℝ} (_ht : t ∈ Set.Ioo (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (f : (R → PerceptronSpin N) → ℝ),
+      ∀ (N M : ℕ) {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ (f : (R → PerceptronSpin N) → ℝ),
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let rhat := perceptronRhat u q
         let variance : ℝ≥0 := (α * rhat).toNNReal
@@ -396,11 +396,11 @@ spin-only observable `f` on `R` replicas,
 theorem exists_hasDerivAt_smartPath_abs_le_holder
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q : ℝ} (_ht : t ∈ Set.Ioo (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (f : (R → PerceptronSpin N) → ℝ)
-        {p₁ p₂ : ℝ} (_hp : p₁.HolderConjugate p₂),
+      ∀ (N M : ℕ) {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ (f : (R → PerceptronSpin N) → ℝ)
+        {p₁ p₂ : ℝ}, p₁.HolderConjugate p₂ →
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let d_spin (σ τ : PerceptronSpin N) : ℝ :=
           |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
@@ -540,11 +540,11 @@ Under (2.7) and `r = α * r̂`, there exists `K ≥ 0` depending only on `|R|` a
 theorem exists_hasDerivAt_smartPath_abs_le_of_ae_abs_le
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q : ℝ} (_ht : t ∈ Set.Ioo (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (f : (R → PerceptronSpin N) → ℝ) {M_f : ℝ}
-        (_hfb : ∀ σ, |f σ| ≤ M_f),
+      ∀ (N M : ℕ) {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ (f : (R → PerceptronSpin N) → ℝ) {M_f : ℝ},
+        (∀ σ, |f σ| ≤ M_f) →
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let d_spin (σ τ : PerceptronSpin N) : ℝ :=
           |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
@@ -754,11 +754,11 @@ replicas, `ν_t(f) ≤ 2 ν_1(f)` for every `t ∈ [0, 1]` and `q ∈ [0, 1]`. -
 theorem integral_smartPath_le_two_mul_endpoint
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1)
-        (f : (R → PerceptronSpin N) → ℝ) (_hf0 : ∀ σ, 0 ≤ f σ),
+      ∀ (N M : ℕ) {t q : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ (f : (R → PerceptronSpin N) → ℝ), (∀ σ, 0 ≤ f σ) →
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let rhat := perceptronRhat u q
         let variance : ℝ≥0 := (α * rhat).toNNReal
@@ -826,11 +826,11 @@ side `ν_1(f)` with the Section 2.1 `(N + 1)`-spin, `(M + 1)`-constraint percept
 `ν(f)` via `integral_integral_pi_perceptron_smart_path_one_eq`. -/
 theorem integral_smartPath_fin_two_le_two_mul_perceptron (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1)
-        (F : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) (_hF0 : ∀ σ, 0 ≤ F σ),
+      ∀ (N M : ℕ) {t q : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ (F : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ), (∀ σ, 0 ≤ F σ) →
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let rhat := perceptronRhat u q
         let variance : ℝ≥0 := (α * rhat).toNNReal

@@ -457,8 +457,7 @@ theorem abs_integral_tilted_field_le {f : (Fin M → ℝ) → ℝ} {C : ℝ} (hf
     |∫ ξ, f (fun j => √q * z j + √(1 - q) * ξ j)
       ∂((Measure.pi fun _ : Fin M => γ).tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))| ≤
       C := by
-  simpa only [Real.norm_eq_abs] using norm_integral_tilted_le_of_forall_norm_le
-    ((abs_nonneg _).trans (hf 0)) fun ξ => by simpa only [Real.norm_eq_abs] using hf _
+  exact abs_integral_tilted_le_of_forall_abs_le ((abs_nonneg _).trans (hf 0)) fun ξ => hf _
 
 /-- **The `q`-derivative of the quenched pressure is `-(1/2) ∑_k E ⟨∂_kV⟩²`** (Gaussian
 integration by parts in `z_k` and in `ξ_k`; the book's (5.101) in the single-replica form, with

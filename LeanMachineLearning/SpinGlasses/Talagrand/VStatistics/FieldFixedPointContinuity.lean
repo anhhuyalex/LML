@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverageContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
@@ -37,8 +36,6 @@ only the final `Gaussian` section uses the book's `θ_q` on `ℝ`.
   `q ↦ E (E_ξ γ'(θ) exp γ(θ) / E_ξ exp γ(θ))²` (5.67) when `γ_q, γ_q'` are sup-norm continuous;
   `SpinGlasses.continuousOn_mul_integral_sq_integral_tilted_gaussian` is `r(q) = α r*(q)` on
   `[0, 1]`, with `γ_q'` given by (5.68) as an operator `U^W` for the derivative kernel `W`.
-* `SpinGlasses.exists_q_eq_integral_tanh_sq_sqrt_of_continuousOn`: existence of a solution of
-  `q = E th²(z √(r(q)))` in `[0, 1]` (5.82), for any probability law of `z`.
 -/
 
 @[expose] public section
@@ -327,24 +324,26 @@ end Overlap
 
 section Gaussian
 
-variable {u : ℝ → ℝ → ℝ} {L : ℝ≥0} {D α : ℝ}
+variable {u : ℝ → ℝ → ℝ} {L : ℝ≥0} {D α : ℝ} {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+  [IsProbabilityMeasure ν]
 
 /-- **Continuity of `q ↦ γ_q` on `[0, 1]` (Theorem 5.5.4).**  For `θ_q = √q z + √(1-q) ξ` with
-independent standard Gaussians, `γ q` any family of fixed points of `U_{θ_q}` with `‖γ q‖ ≤ 1`
+independent standard Gaussians (here for any probability laws `μ`, `ν` of `z`, `ξ`; the proof
+uses nothing about the Gaussian), `γ q` any family of fixed points of `U_{θ_q}` with `‖γ q‖ ≤ 1`
 (Lemma 5.4.2; unique by `eq_of_tiltedFieldOperator_fixedPoint`, so the choice is irrelevant) is
 continuous for the sup norm on `[0, 1]`.  Here `u(·, y)` is `L`-Lipschitz uniformly in `y`; for
 `PairPotential u w w₁ D` take `L = D` (`w = ∂₁u` is bounded). -/
 theorem continuousOn_tiltedFieldOperator_gaussian_fixedPoint (hu : ∀ t x, |u t x| ≤ D)
     (hL : ∀ x, LipschitzWith L (u · x)) (hα : 0 ≤ α) (hαD : 4 * Real.exp 4 * α * D ≤ 1)
     {γ : ℝ → ℝ →ᵇ ℝ} (hγ1 : ∀ q ∈ Icc (0 : ℝ) 1, ‖γ q‖ ≤ 1)
-    (hfix : ∀ q ∈ Icc (0 : ℝ) 1, ∀ x, γ q x = tiltedFieldOperator (gaussianReal 0 1)
-      (gaussianReal 0 1) (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u (γ q) x) :
+    (hfix : ∀ q ∈ Icc (0 : ℝ) 1, ∀ x, γ q x = tiltedFieldOperator μ
+      ν (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u (γ q) x) :
     ContinuousOn γ (Icc 0 1) := fun q₀ hq₀ => by
   have hc : ∀ p : ℝ × ℝ, Continuous fun q : ℝ => √q * p.1 + √(1 - q) * p.2 := fun p => by
     fun_prop
   have hm : ∀ q : ℝ, Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := fun q => by
     fun_prop
-  exact tendsto_tiltedFieldOperator_fixedPoint (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
+  exact tendsto_tiltedFieldOperator_fixedPoint (μ := μ) (ν := ν)
     hu hL hα hαD (θ := fun q (p : ℝ × ℝ) => √q * p.1 + √(1 - q) * p.2)
     (Eventually.of_forall hm) (hm q₀)
     (fun p => ((hc p).tendsto q₀).mono_left nhdsWithin_le_nhds)
@@ -364,12 +363,12 @@ theorem continuousOn_mul_integral_sq_integral_tilted_gaussian {W : ℝ → ℝ �
     (hαD : 4 * Real.exp 4 * α * D ≤ 1) (hW : ∀ t x, |W t x| ≤ D')
     (hWL : ∀ x, LipschitzWith L' (W · x)) {γ γ' : ℝ → ℝ →ᵇ ℝ}
     (hγ1 : ∀ q ∈ Icc (0 : ℝ) 1, ‖γ q‖ ≤ 1)
-    (hfix : ∀ q ∈ Icc (0 : ℝ) 1, ∀ x, γ q x = tiltedFieldOperator (gaussianReal 0 1)
-      (gaussianReal 0 1) (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u (γ q) x)
-    (hγ' : ∀ q ∈ Icc (0 : ℝ) 1, ∀ x, γ' q x = tiltedFieldOperator (gaussianReal 0 1)
-      (gaussianReal 0 1) (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α W (γ q) x) :
+    (hfix : ∀ q ∈ Icc (0 : ℝ) 1, ∀ x, γ q x = tiltedFieldOperator μ
+      ν (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u (γ q) x)
+    (hγ' : ∀ q ∈ Icc (0 : ℝ) 1, ∀ x, γ' q x = tiltedFieldOperator μ
+      ν (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α W (γ q) x) :
     ContinuousOn (fun q => α * ∫ z, (∫ ξ, γ' q (√q * z + √(1 - q) * ξ)
-      ∂(gaussianReal 0 1).tilted fun ξ => γ q (√q * z + √(1 - q) * ξ)) ^ 2 ∂gaussianReal 0 1)
+      ∂ν.tilted fun ξ => γ q (√q * z + √(1 - q) * ξ)) ^ 2 ∂μ)
       (Icc 0 1) := by
   have hc : ∀ p : ℝ × ℝ, Continuous fun q : ℝ => √q * p.1 + √(1 - q) * p.2 := fun p => by
     fun_prop
@@ -383,8 +382,8 @@ theorem continuousOn_mul_integral_sq_integral_tilted_gaussian {W : ℝ → ℝ �
     ((hc p).tendsto q₀).mono_left nhdsWithin_le_nhds
   have hγ'c : ContinuousWithinAt γ' (Icc 0 1) q₀ := by
     rw [ContinuousWithinAt, BoundedContinuousFunction.tendsto_iff_tendstoUniformly]
-    have h := tendstoUniformly_tiltedFieldOperator_of_tendsto (μ := gaussianReal 0 1)
-      (ν := gaussianReal 0 1) hW hWL hα (Eventually.of_forall hm) (hm q₀) hθt (hγc q₀ hq₀)
+    have h := tendstoUniformly_tiltedFieldOperator_of_tendsto (μ := μ)
+      (ν := ν) hW hWL hα (Eventually.of_forall hm) (hm q₀) hθt (hγc q₀ hq₀)
     rw [Metric.tendstoUniformly_iff] at h ⊢
     intro ε hε
     filter_upwards [h ε hε, self_mem_nhdsWithin] with q hq hq' y
@@ -394,7 +393,7 @@ theorem continuousOn_mul_integral_sq_integral_tilted_gaussian {W : ℝ → ℝ �
     (BoundedContinuousFunction.norm_le (mul_nonneg hα hD')).2 fun x => by
       rw [Real.norm_eq_abs, hγ' q hq x]
       exact abs_tiltedFieldOperator_le hα hW _ x
-  exact tendsto_integral_sq_integral_tilted (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
+  exact tendsto_integral_sq_integral_tilted (μ := μ) (ν := ν)
     (Eventually.of_forall hm) (hm q₀) hθt (eventually_nhdsWithin_of_forall hγ1) (hγ1 q₀ hq₀)
     (eventually_nhdsWithin_of_forall hB) (hγc q₀ hq₀) hγ'c
 
@@ -404,13 +403,13 @@ of Theorem 5.5.4).  If `4 e⁴ α D ≤ 1`, there are fixed points `γ q` of `U_
 theorem exists_continuousOn_tiltedFieldOperator_gaussian_fixedPoint (hu : ∀ t x, |u t x| ≤ D)
     (hL : ∀ x, LipschitzWith L (u · x)) (huc : ∀ t, Continuous (u t)) (hα : 0 ≤ α)
     (hαD : 4 * Real.exp 4 * α * D ≤ 1) :
-    ∃ γ : ℝ → ℝ →ᵇ ℝ, (∀ q, ‖γ q‖ ≤ 1) ∧ (∀ q x, γ q x = tiltedFieldOperator (gaussianReal 0 1)
-      (gaussianReal 0 1) (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u (γ q) x) ∧
+    ∃ γ : ℝ → ℝ →ᵇ ℝ, (∀ q, ‖γ q‖ ≤ 1) ∧ (∀ q x, γ q x = tiltedFieldOperator μ
+      ν (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u (γ q) x) ∧
       ContinuousOn γ (Icc 0 1) := by
   have hm : ∀ q : ℝ, Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := fun q => by
     fun_prop
   choose γ hγ1 hγ _ using fun q : ℝ => exists_tiltedFieldOperator_fixedPoint
-    (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
+    (μ := μ) (ν := ν)
     (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (hm q) hu
     (fun x => (hL x).continuous.measurable) huc hα hαD
   exact ⟨γ, hγ1, hγ, continuousOn_tiltedFieldOperator_gaussian_fixedPoint hu hL hα hαD
@@ -448,49 +447,5 @@ theorem PairPotential.exists_continuousOn_gaussian_fixedPoint {u w w₁ : ℝ �
       ContinuousOn γ (Icc 0 1) :=
   exists_continuousOn_tiltedFieldOperator_gaussian_fixedPoint hu.abs_le hu.lipschitzWith_fst
     hu.continuous_snd hα hαD
-
-section Tanh
-
-/-- **The map `r ↦ E th²(z √r)` is continuous**, for every probability law of `z` on `ℝ`
-(the book takes a standard Gaussian).  Dominated convergence with the bound `th² ≤ 1`; the
-square root is Mathlib's, so no sign condition on `r` is needed. -/
-theorem continuous_integral_tanh_sq_sqrt (P : Measure ℝ) [IsProbabilityMeasure P] :
-    Continuous fun r : ℝ => ∫ z, Real.tanh (z * √r) ^ 2 ∂P := by
-  refine continuous_of_dominated (bound := fun _ => 1) (fun r => ?_) (fun r => ?_)
-    (integrable_const _) (ae_of_all _ fun z => ?_)
-  · exact ((Real.continuous_tanh.comp (by fun_prop : Continuous fun z : ℝ => z * √r)).pow
-      2).aestronglyMeasurable
-  · refine ae_of_all _ fun z => ?_
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    exact (Real.tanh_sq_lt_one _).le
-  · exact (Real.continuous_tanh.comp (by fun_prop : Continuous fun r : ℝ => z * √r)).pow 2
-
-/-- `0 ≤ E th²(z √r) ≤ 1` for every probability law of `z`. -/
-theorem integral_tanh_sq_sqrt_mem_Icc_of_isProbabilityMeasure (P : Measure ℝ)
-    [IsProbabilityMeasure P] (r : ℝ) : ∫ z, Real.tanh (z * √r) ^ 2 ∂P ∈ Icc (0 : ℝ) 1 := by
-  refine ⟨integral_nonneg fun z => sq_nonneg _, ?_⟩
-  have hint : Integrable (fun z => Real.tanh (z * √r) ^ 2) P :=
-    integrable_of_measurable_bound (M := 1)
-      ((Real.continuous_tanh.comp (by fun_prop : Continuous fun z : ℝ => z * √r)).pow 2).measurable
-      fun z => by
-        rw [abs_of_nonneg (sq_nonneg _)]
-        exact (Real.tanh_sq_lt_one _).le
-  calc ∫ z, Real.tanh (z * √r) ^ 2 ∂P ≤ ∫ _z, (1 : ℝ) ∂P :=
-        integral_mono hint (integrable_const _) fun z => (Real.tanh_sq_lt_one _).le
-    _ = 1 := by simp
-
-/-- **Existence in Theorem 5.5.4 (5.82).**  For any `r` continuous on `[0, 1]`, the equation
-`q = E th²(z √(r q))` has a solution `q ∈ [0, 1]`: the map `q ↦ E th²(z √(r q))` is a continuous
-self-map of `[0, 1]`.  Neither `r ≥ 0` nor the Gaussian law of `z` is used. -/
-theorem exists_q_eq_integral_tanh_sq_sqrt_of_continuousOn (P : Measure ℝ) [IsProbabilityMeasure P]
-    {r : ℝ → ℝ} (hr : ContinuousOn r (Icc 0 1)) :
-    ∃ q ∈ Icc (0 : ℝ) 1, q = ∫ z, Real.tanh (z * √(r q)) ^ 2 ∂P := by
-  obtain ⟨q, hq, hfix⟩ := exists_mem_Icc_isFixedPt_of_mapsTo
-    (f := fun q => ∫ z, Real.tanh (z * √(r q)) ^ 2 ∂P)
-    ((continuous_integral_tanh_sq_sqrt P).comp_continuousOn hr) zero_le_one
-    (fun q _ => integral_tanh_sq_sqrt_mem_Icc_of_isProbabilityMeasure P (r q))
-  exact ⟨q, hq, hfix.symm⟩
-
-end Tanh
 
 end SpinGlasses

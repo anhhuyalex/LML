@@ -191,7 +191,7 @@ theorem zetaPoissonMeasure_prod_map_mul_normalized {S : Type*} [MeasurableSpace 
         (fun p : ℝ × (ℝ × S) => (p.1 * p.2.1, p.2.2)) =
       ((∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂ν) • zetaPoissonMeasure ζ).prod
         (poissonMarkTilt ζ ν) := by
-  have _hp : IsProbabilityMeasure (poissonMarkTilt ζ ν) :=
+  have : IsProbabilityMeasure (poissonMarkTilt ζ ν) :=
     poissonMarkTilt_isProbability hpos hfin
   rw [zetaPoissonMeasure_prod_map_mul hζ ν hν, Measure.prod_smul_left]
   simp only [poissonMarkTilt]
@@ -285,7 +285,7 @@ theorem identDistrib_poissonDirichlet_marked_transform
   have hmapG : ∀ n, IsProbabilityMeasure ((ν' n).map
       (fun p : ℝ × S => (p.1 * c, p.2))) := fun _ => inferInstance
   -- the mapped blocks
-  have _hτ : IsProbabilityMeasure (poissonMarkTilt ζ τ) := poissonMarkTilt_isProbability hpos hfin
+  have : IsProbabilityMeasure (poissonMarkTilt ζ τ) := poissonMarkTilt_isProbability hpos hfin
   obtain ⟨hCm, hCi, hClaw⟩ := poissonBlocks_map hBm hB hlaw hF
   obtain ⟨hCm', hCi', hClaw'⟩ := poissonBlocks_map hBm' hB' hlaw' hG
   -- the two intensities coincide
