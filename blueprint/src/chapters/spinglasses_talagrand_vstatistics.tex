@@ -1373,21 +1373,25 @@ Only the single-derivative structure \texttt{PairPotential} is needed (no integr
 \lean{SpinGlasses.sqrt_integral_deleted_le,
       SpinGlasses.integral_cavity_zero_eq_nu,
       SpinGlasses.integral_cavity_pairTripleWeight_zero_eq,
-      SpinGlasses.rStar_nonneg, SpinGlasses.rStar_le,
+      SpinGlasses.rStar_nonneg, SpinGlasses.rStar_le, SpinGlasses.mul_rStar_le,
       SpinGlasses.sqrt_le_exp_eight_mul}
 \leanok
 \uses{lem:sg-tal:vstat-cavity-comparison,lem:sg-tal:vstat-interp-zero,lem:sg-tal:vstat-field-derivative}
-\talsource{(5.34), (5.38), (5.67)}
+\talsource{(5.34), (5.38), (5.67), (5.81)}
 Let $u$ be a two-body potential with $|u|,|w|,|w_1|\le D$ (structure \texttt{PairPotential}). (i) For $h\ge0$ a function of the spins of $n$ replicas
 and $K\subset\{1,\dots,M\}$, the deleted system satisfies $\nu^K_t(h)^{1/2}\le e^{n|c||K^c|MD}\nu_t(h)^{1/2}$. (ii) At the angle $s=0$ the cavity average of a
 spin observable $g$ is $\nu_t(g)$, and that of $\lambda B_1\varepsilon_a\varepsilon_b F$ is $\lambda C_{a,b}$ of (5.21), written with \texttt{pairTripleKernel}.
-(iii) For a measurable fixed point $\gamma$ of (5.46), $0\le r^*\le(\alpha D)^2$ with $r^*$ of (5.67). (iv) $\sqrt a\le e^8\sqrt b$ if $a\le e^{16}b$, and $|a|\le c+d$ if $|a-b|\le c$ and $|b|\le d$.
+(iii) For a measurable fixed point $\gamma$ of (5.46) with $\alpha\ge0$,
+$0\le r^*\le(\alpha D)^2$ with $r^*$ of (5.67). Thus $r\le\alpha^3D^2$
+for $r=\alpha r^*$ as in (5.81).
+(iv) $\sqrt a\le e^8\sqrt b$ if $a\le e^{16}b$, and $|a|\le c+d$ if $|a-b|\le c$ and $|b|\le d$.
 \end{lemma}
 \begin{proof}
 \leanok
 (i) is Lemma~5.3.3 (\ref{lem:sg-tal:vstat-cavity-comparison}) for the nonnegative function $h$, followed by the square root. (ii) At $s=0$ the extended Gibbs law is the product of the smart-path
 law and the Gaussian law of the removed fields, and $B_0$ is the product of two values of $w$ at the smart-path fields. (iii) $r^*$ is the mean of a square, and by (5.68) the integrand
 $\mathbb E_\xi\gamma'(\theta)e^{\gamma(\theta)}/\mathbb E_\xi e^{\gamma(\theta)}$ is an average of $\gamma'$, which is bounded by $\alpha D$ for a fixed point (Lemma~\ref{lem:sg-tal:vstat-field-derivative}).
+Multiplying the upper bound for $r^*$ by $\alpha$ proves the bound for $r$.
 (iv) is elementary.
 \end{proof}
 

@@ -14,6 +14,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductAverage
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.QuarticSignProd
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RelationFibers
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.SigmaFinRange
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.SortedPairs
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.TripleSum

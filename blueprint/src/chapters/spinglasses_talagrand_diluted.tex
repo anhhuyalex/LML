@@ -716,8 +716,8 @@ with a probability measure $\eta$; Ising spins are $X=\{-1,1\}$ with the uniform
 Fix two replicas $a,b\in R$. For a finite set $S$ of sites, $T_S$ exchanges $\sigma^a_i$ and
 $\sigma^b_i$ for every $i\in S$ and leaves the other spins unchanged. The book's $T_i$ is
 $T_{\{i\}}$, and $\prod_{i\in J}T_i=T_J$. In Lean, $T_S\sigma$ is written with Mathlib's
-\texttt{Finset.piecewise}, as \texttt{S.piecewise (fun i => σ i ∘ Equiv.swap a b) σ}, without a new
-definition. The lemmas below are deterministic: they hold for every value of the disorder. They
+\texttt{Finset.piecewise}, using $\sigma_i\circ\texttt{Equiv.swap}\,a\,b$ on $S$
+and $\sigma_i$ on its complement. The lemmas hold for every value of the disorder. They
 also hold for any spin space $X$ with a probability measure $\eta$, any finite set of replicas, and
 any counts.
 
@@ -3041,7 +3041,7 @@ The case $a=0$, $b=1$, $h\equiv1$ of the real form of the compound Poisson lemma
   \lean{MeasureTheory.map_diag_pi, MeasureTheory.integral_diag_pi,
     SpinGlasses.measurable_integral_mul_exp_dilutedEnergy_single,
     SpinGlasses.measurable_integral_tilted_dilutedEnergy,
-    SpinGlasses.measurable_integral_pi_marginals, SpinGlasses.dilutedEnergy_cavity_eq_sum_terms}
+    MeasureTheory.measurable_integral_pi_marginals, SpinGlasses.dilutedEnergy_cavity_eq_sum_terms}
   \leanok
   \uses{lem:sg-tal:replica-symmetric-cavity-ratio}
 \talsource{Section~6.4, Lemma~6.4.3 (the quantities $u_\ell,v_\ell$), (6.42); Section~6.2, Proposition~6.2.7}

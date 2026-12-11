@@ -16,7 +16,7 @@ finite sum `∑_s μ ω {s} · Φ ω s`; it is measurable in `ω` as soon as the
 the values are.
 
 * `MeasureTheory.measurable_integral_finite`: the general statement.
-* `MeasureTheory.measurable_integral_pi_marginals`: for the product of the marginals of
+* `MeasureTheory.measurable_pi_marginals_singleton`, `MeasureTheory.measurable_integral_pi_marginals`: for the product of the marginals of
   measures `G ω` on a finite product space `ι → X`.
 -/
 
@@ -41,19 +41,15 @@ theorem measurable_integral_finite (μ : Ω → Measure S) [∀ ω, IsFiniteMeas
   simp only [hfin]
   exact Finset.measurable_sum _ fun s _ => (ENNReal.measurable_toReal.comp (hμ s)).mul (hΦ s)
 
-/-- **Averages against the product of the marginals, finite spins.** Let `G ω` be probability
-measures on `ι → X` (`ι`, `X` finite) such that `ω ↦ G ω s` is measurable for every set `s`, and
-`Φ ω ρ` measurable in `ω` for each configuration `ρ`. Then
-`ω ↦ ∫ Φ ω ρ d(⊗_k (G ω).map (eval k))` is measurable. -/
-theorem measurable_integral_pi_marginals {ι X : Type*} [Fintype ι] [MeasurableSpace X] [Finite X]
+/-- **The product of the marginals has measurable point masses.** If `ω ↦ G ω s` is measurable for
+every set `s`, then so is `ω ↦ (⊗_k (G ω).map (eval k)) {ρ}`, which is `∏_k G ω {σ | σ k = ρ k}`. -/
+theorem measurable_pi_marginals_singleton {ι X : Type*} [Fintype ι] [MeasurableSpace X] [Finite X]
     [MeasurableSingletonClass X] (G : Ω → Measure (ι → X)) [∀ ω, IsProbabilityMeasure (G ω)]
-    (hG : ∀ s : Set (ι → X), MeasurableSet s → Measurable fun ω => G ω s)
-    (Φ : Ω → (ι → X) → ℝ) (hΦ : ∀ ρ, Measurable fun ω => Φ ω ρ) :
-    Measurable fun ω => ∫ ρ, Φ ω ρ ∂Measure.pi fun k : ι => (G ω).map (fun σ : ι → X => σ k) := by
+    (hG : ∀ s : Set (ι → X), MeasurableSet s → Measurable fun ω => G ω s) (ρ : ι → X) :
+    Measurable fun ω => (Measure.pi fun k : ι => (G ω).map (fun σ : ι → X => σ k)) {ρ} := by
   classical
   have : ∀ ω k, IsProbabilityMeasure ((G ω).map (fun σ : ι → X => σ k)) := fun ω k =>
     (Measure.isProbabilityMeasure_map_iff (measurable_pi_apply k).aemeasurable).2 inferInstance
-  refine measurable_integral_finite _ (fun ρ => ?_) Φ hΦ
   have hsing : ∀ ω, (Measure.pi fun k : ι => (G ω).map (fun σ : ι → X => σ k)) {ρ} =
       ∏ k, G ω {σ | σ k = ρ k} := fun ω => by
     rw [Measure.pi_singleton]
@@ -63,5 +59,18 @@ theorem measurable_integral_pi_marginals {ι X : Type*} [Fintype ι] [Measurable
   simp only [hsing]
   exact Finset.measurable_prod _ fun k _ =>
     hG _ (measurableSet_eq_fun (measurable_pi_apply k) measurable_const)
+
+/-- **Averages against the product of the marginals, finite spins.** Let `G ω` be probability
+measures on `ι → X` (`ι`, `X` finite) such that `ω ↦ G ω s` is measurable for every set `s`, and
+`Φ ω ρ` measurable in `ω` for each configuration `ρ`. Then
+`ω ↦ ∫ Φ ω ρ d(⊗_k (G ω).map (eval k))` is measurable. -/
+theorem measurable_integral_pi_marginals {ι X : Type*} [Fintype ι] [MeasurableSpace X] [Finite X]
+    [MeasurableSingletonClass X] (G : Ω → Measure (ι → X)) [∀ ω, IsProbabilityMeasure (G ω)]
+    (hG : ∀ s : Set (ι → X), MeasurableSet s → Measurable fun ω => G ω s)
+    (Φ : Ω → (ι → X) → ℝ) (hΦ : ∀ ρ, Measurable fun ω => Φ ω ρ) :
+    Measurable fun ω => ∫ ρ, Φ ω ρ ∂Measure.pi fun k : ι => (G ω).map (fun σ : ι → X => σ k) := by
+  have : ∀ ω k, IsProbabilityMeasure ((G ω).map (fun σ : ι → X => σ k)) := fun ω k =>
+    (Measure.isProbabilityMeasure_map_iff (measurable_pi_apply k).aemeasurable).2 inferInstance
+  exact measurable_integral_finite _ (measurable_pi_marginals_singleton G hG) Φ hΦ
 
 end MeasureTheory
