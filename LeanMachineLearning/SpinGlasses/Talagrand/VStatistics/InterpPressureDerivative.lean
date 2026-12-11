@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPressureDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
@@ -170,20 +171,6 @@ theorem measurable_interpEnergyDeriv_uncurry (N M : ℕ) {V' : Fin M → (Fin M 
     (measurable_pi_iff.2 fun j => measurable_interpField_uncurry N M q s j)).mul
     (measurable_interpFieldDeriv_uncurry N M q s k)).sub ?_
   fun_prop
-
-/-- The partial derivatives `V' k` of a function with Fréchet derivative `∑ V' k · dS_k` are
-measurable: `V' k S = fderiv ℝ V S (Pi.single k 1)`. -/
-theorem measurable_partial_of_hasFDerivAt {M : ℕ} {V : (Fin M → ℝ) → ℝ}
-    {V' : Fin M → (Fin M → ℝ) → ℝ}
-    (hV : ∀ S, HasFDerivAt V
-      (∑ k, V' k S • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) S)
-    (k : Fin M) : Measurable (V' k) := by
-  have h : V' k = fun S => fderiv ℝ V S (Pi.single k 1) := by
-    funext S
-    rw [(hV S).fderiv]
-    simp [Pi.single_apply]
-  rw [h]
-  exact measurable_fderiv_apply_const ℝ V _
 
 /-! ### Bounds -/
 
@@ -589,13 +576,11 @@ theorem hasDerivAt_interpPressure_eq (N M : ℕ) {V : (Fin M → ℝ) → ℝ}
   have hVm : Measurable V := (continuous_iff_continuousAt.2 fun S => (hV S).continuousAt).measurable
   have hV'm := measurable_partial_of_hasFDerivAt hV
   obtain ⟨δ, hδ, hδb⟩ := exists_Ioo_nhds_bound hs
-  have hZm (s' : ℝ) : Measurable fun ω : InterpDisorder N M =>
-      ∫ x, Real.exp (interpEnergy N M V q r s' ω x) ∂interpBase N M :=
-    (Real.measurable_exp.comp (measurable_interpEnergy_uncurry N M hVm q r s')
-      ).stronglyMeasurable.integral_prod_right'.measurable
-  have hlogm (s' : ℝ) : Measurable fun ω : InterpDisorder N M =>
-      Real.log (∫ x, Real.exp (interpEnergy N M V q r s' ω x) ∂interpBase N M) :=
-    Real.measurable_log.comp (hZm s')
+  have hlogm : Measurable fun ω : InterpDisorder N M =>
+      Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x) ∂interpBase N M) :=
+    Real.measurable_log.comp (Real.measurable_exp.comp
+      (measurable_interpEnergy_uncurry N M hVm q r s)).stronglyMeasurable.integral_prod_right'
+        |>.measurable
   have hlogi : Integrable (fun ω : InterpDisorder N M =>
       Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x) ∂interpBase N M))
       (interpDisorderLaw N M) := by
@@ -604,34 +589,22 @@ theorem hasDerivAt_interpPressure_eq (N M : ℕ) {V : (Fin M → ℝ) → ℝ}
         (interpDisorderLaw N M) :=
       (integrable_const _).add ((integrable_const B).add
         (integrable_finsetSum _ fun i _ => (integrable_abs_interpDisorder_z' N M i).mul_const _))
-    refine hbd.mono' (hlogm s).aestronglyMeasurable (ae_of_all _ fun ω => ?_)
+    refine hbd.mono' hlogm.aestronglyMeasurable (ae_of_all _ fun ω => ?_)
     rw [Real.norm_eq_abs]
     exact abs_log_integral_exp_interpEnergy_le N M hVm hB q r hs.1.le ω
-  have hF'm : Measurable fun ω : InterpDisorder N M => ∫ x, interpEnergyDeriv N M V' q r s ω x
-      ∂(interpBase N M).tilted (interpEnergy N M V q r s ω) :=
-    measurable_integral_tilted_dep (e := fun ω x => interpEnergy N M V q r s ω x)
-      (Y := fun ω x => interpEnergyDeriv N M V' q r s ω x)
-      (measurable_interpEnergy_uncurry N M hVm q r s)
-      (measurable_interpEnergyDeriv_uncurry N M hV'm q r s)
-  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (μ := interpDisorderLaw N M) (x₀ := s) (s := Set.Ioo (s - δ) (s + δ))
-    (F := fun s' ω => Real.log (∫ x, Real.exp (interpEnergy N M V q r s' ω x) ∂interpBase N M))
-    (F' := fun s' ω => ∫ x, interpEnergyDeriv N M V' q r s' ω x
-      ∂(interpBase N M).tilted (interpEnergy N M V q r s' ω))
-    (bound := fun ω => interpDerivDisorderBound N M D δ q r ω +
-      interpDerivTiltedStateBound M D B δ q)
-    (Ioo_mem_nhds (by linarith) (by linarith))
-    (Eventually.of_forall fun s' => (hlogm s').aestronglyMeasurable) hlogi
-    hF'm.aestronglyMeasurable
-    (ae_of_all _ fun ω s' hs' => by
-      obtain ⟨h1, h2⟩ := hδb s' hs'
-      rw [Real.norm_eq_abs]
-      exact abs_integral_interpEnergyDeriv_tilted_le N M hVm hV'm hB hD q r hδ h1 h2 ω)
+  refine (hasDerivAt_integral_log_integral_exp_of_dominated (P := interpDisorderLaw N M)
+    (μ := interpBase N M) (E := fun s' ω x => interpEnergy N M V q r s' ω x)
+    (E' := fun s' ω x => interpEnergyDeriv N M V' q r s' ω x) (s := Set.Ioo (s - δ) (s + δ))
+    (Ioo_mem_nhds (by linarith) (by linarith)) (measurable_interpEnergy_uncurry N M hVm q r)
+    (measurable_interpEnergyDeriv_uncurry N M hV'm q r s) hlogi
+    (g := fun ω => interpDerivDisorderBound N M D δ q r ω + interpDerivTiltedStateBound M D B δ q)
     ((integrable_interpDerivDisorderBound N M D δ q r).add (integrable_const _))
     (ae_of_all _ fun ω s' hs' => by
       obtain ⟨h1, h2⟩ := hδb s' hs'
+      exact abs_integral_interpEnergyDeriv_tilted_le N M hVm hV'm hB hD q r hδ h1 h2 ω)
+    (ae_of_all _ fun ω s' hs' => by
+      obtain ⟨h1, h2⟩ := hδb s' hs'
       exact hasDerivAt_log_integral_exp_interpEnergy N M hV hB hD q r
-        ⟨hδ.trans_le h1, by linarith⟩ ω)
-  exact key.2.const_mul _
+        ⟨hδ.trans_le h1, by linarith⟩ ω)).const_mul _
 
 end SpinGlasses

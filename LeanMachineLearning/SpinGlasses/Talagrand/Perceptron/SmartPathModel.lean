@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GibbsAverages
 public import Mathlib.Analysis.Calculus.Deriv.Pi
+public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
 /-!
 # The perceptron smart path: the named objects
@@ -483,11 +484,26 @@ theorem hasDerivAt_deriv_mul_exp {u : ℝ → ℝ} {B D D₂ : ℝ} (hu : SmartP
 
 end SmartPathPotential₂
 
+/-- The partial derivatives `V' k` of a function with Fréchet derivative `∑ k, V' k S • dS_k` are
+measurable: `V' k S = fderiv ℝ V S (Pi.single k 1)`. -/
+theorem measurable_partial_of_hasFDerivAt {ι : Type*} [Fintype ι]
+    {V : (ι → ℝ) → ℝ} {V' : ι → (ι → ℝ) → ℝ}
+    (hV : ∀ S, HasFDerivAt V
+      (∑ k, V' k S • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) k) S)
+    (k : ι) : Measurable (V' k) := by
+  classical
+  have h : V' k = fun S => fderiv ℝ V S (Pi.single k 1) := by
+    funext S
+    rw [(hV S).fderiv]
+    simp [Pi.single_apply]
+  rw [h]
+  exact measurable_fderiv_apply_const ℝ V _
+
 /-- **Hypotheses on a general field energy** `V : ℝ^M → ℝ` for the smart-path derivative:
 `V` has the Fréchet derivative `∑_k V' k S · dS_k`, the partial `V' k` has the partial derivative
-`V'' k` in the coordinate `k`, and `V ≤ B`, `|V' k| ≤ D`, `|V'' k| ≤ D₂`. The partials are
-assumed measurable (they are pointwise limits of difference quotients of a continuous `V`, but
-naming them is more convenient than deriving them). -/
+`V'' k` in the coordinate `k`, and `V ≤ B`, `|V' k| ≤ D`, `|V'' k| ≤ D₂`. The partials `V' k` are
+then measurable (`SmartPathFieldPotential.measurable_partial`); the second partials are assumed
+measurable. -/
 structure SmartPathFieldPotential {M : ℕ} (V : (Fin M → ℝ) → ℝ)
     (V' V'' : Fin M → (Fin M → ℝ) → ℝ) (B D D₂ : ℝ) : Prop where
   hasFDerivAt : ∀ S, HasFDerivAt V
@@ -497,7 +513,6 @@ structure SmartPathFieldPotential {M : ℕ} (V : (Fin M → ℝ) → ℝ)
   abs_le : ∀ S, |V S| ≤ B
   abs_partial_le : ∀ k S, |V' k S| ≤ D
   abs_partial₂_le : ∀ k S, |V'' k S| ≤ D₂
-  measurable_partial : ∀ k, Measurable (V' k)
   measurable_partial₂ : ∀ k, Measurable (V'' k)
 
 namespace SmartPathFieldPotential
@@ -509,6 +524,11 @@ theorem continuous (h : SmartPathFieldPotential V V' V'' B D D₂) : Continuous 
 
 theorem measurable (h : SmartPathFieldPotential V V' V'' B D D₂) : Measurable V :=
   h.continuous.measurable
+
+/-- The partials `V' k` are measurable: they are `fderiv ℝ V · (Pi.single k 1)`. -/
+theorem measurable_partial (h : SmartPathFieldPotential V V' V'' B D D₂) (k : Fin M) :
+    Measurable (V' k) :=
+  measurable_partial_of_hasFDerivAt h.hasFDerivAt k
 
 theorem le (h : SmartPathFieldPotential V V' V'' B D D₂) (S : Fin M → ℝ) : V S ≤ B :=
   le_of_abs_le (h.abs_le S)
@@ -570,7 +590,6 @@ theorem SmartPathPotential₂.toField {M : ℕ} {u : ℝ → ℝ} {B D D₂ : �
   abs_le := abs_sum_comp_apply_le hu.abs_le
   abs_partial_le k S := hu.abs_deriv_le _
   abs_partial₂_le k S := hu.abs_deriv₂_le _
-  measurable_partial k := (measurable_deriv u).comp (measurable_pi_apply k)
   measurable_partial₂ k := (measurable_deriv (deriv u)).comp (measurable_pi_apply k)
 
 /-! ### Interaction kernels of Proposition 2.2.3 -/

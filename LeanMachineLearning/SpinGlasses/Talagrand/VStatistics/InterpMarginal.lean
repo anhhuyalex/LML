@@ -338,17 +338,6 @@ theorem abs_effectiveFieldPartial₂_le (hV : SmartPathFieldPotential V V' V'' B
     _ = D₂ + D ^ 2 := by ring
 
 omit [IsProbabilityMeasure ν] in
-/-- The first partial of the effective energy is measurable in `S` (no assumption on `ν`). -/
-theorem measurable_effectiveFieldPartial (hV : SmartPathFieldPotential V V' V'' B D D₂)
-    (hΘ : Measurable Θ) (k : Fin M) : Measurable (effectiveFieldPartial V V' c Θ ν k) :=
-  (stronglyMeasurable_integral_tilted_dep (μ := ν)
-    (e := fun (S : Fin M → ℝ) (b : Ξ) => V fun j => c j * S j + Θ b j)
-    (Y := fun (S : Fin M → ℝ) (b : Ξ) => V' k fun j => c j * S j + Θ b j)
-    (hV.measurable.comp (measurable_affineField hΘ))
-    ((hV.measurable_partial k).comp (measurable_affineField hΘ)).stronglyMeasurable
-    ).measurable.const_mul _
-
-omit [IsProbabilityMeasure ν] in
 /-- The second partial of the effective energy is measurable in `S` (no assumption on `ν`). -/
 theorem measurable_effectiveFieldPartial₂ (hV : SmartPathFieldPotential V V' V'' B D D₂)
     (hΘ : Measurable Θ) (k : Fin M) : Measurable (effectiveFieldPartial₂ V V' V'' c Θ ν k) := by
@@ -382,7 +371,6 @@ theorem SmartPathFieldPotential.effective (hV : SmartPathFieldPotential V V' V''
   abs_le := abs_effectiveFieldEnergy_le hV hΘ
   abs_partial_le := abs_effectiveFieldPartial_le hV hc hΘ
   abs_partial₂_le := abs_effectiveFieldPartial₂_le hV hc hΘ
-  measurable_partial := measurable_effectiveFieldPartial hV hΘ
   measurable_partial₂ := measurable_effectiveFieldPartial₂ hV hΘ
 
 end Potential

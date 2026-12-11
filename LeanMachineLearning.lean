@@ -208,7 +208,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAff
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshPressure
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralExp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralExpProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSemidef
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
@@ -219,6 +218,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCoordinates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiDisjointSupports
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPressureDeriv
@@ -366,7 +366,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTripleSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTwoCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaFirstMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TemperatureDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordinate
@@ -1161,6 +1160,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPa
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairTriple
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpEndpointZero
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExternalField
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExternalSpinLaw

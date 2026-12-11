@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldPartition
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaFirstMoment
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
 
 /-!
 # The auxiliary V-statistics pressure against its limit (Talagrand (5.91) and (5.100))

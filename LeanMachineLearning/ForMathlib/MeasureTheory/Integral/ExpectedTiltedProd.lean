@@ -11,7 +11,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOf
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.Absorption
 
@@ -32,8 +31,6 @@ depends on `x` only. The environment is `(ω, z) ∈ Ω × Z`. Two perturbations
   second moments under the tilt of `E` alone, by Fubini and independence of the coordinate;
 * `abs_integral_integral_tilted_prod_mul_le`: the resulting bound (5.62) for the average under
   `E + W`, from `abs_integral_integral_tilted_add_sub_le_weighted`;
-* `integral_tilted_comp_of_map_eq`, `integral_integral_tilted_comp_of_map_eq`: reduction of a
-  nested tilted average over a product space to a single coordinate;
 * `integral_integral_tilted_sq_le_of_centered_prod`: second-moment bound after comparing
   the full and deleted laws and absorbing the supremum over the observable family.
 -/
@@ -258,46 +255,6 @@ theorem abs_integral_integral_tilted_prod_mul_le
   have := mul_le_mul_of_nonneg_left h2 hl.le
   have := mul_le_mul_of_nonneg_left h3 (inv_nonneg.2 hl.le)
   linarith
-
-
-section Coordinate
-
-variable {Z₀ Ξ₀ : Type*} [MeasurableSpace Z₀] [MeasurableSpace Ξ₀]
-
-/-- Integrals against a tilted measure along a measurable map: if the energy factors through `T`
-and `T` pushes `μ` to `ν`, an observable of `T` has the same average under `μ.tilted (e ∘ T)` as
-the observable has under `ν.tilted e`. -/
-theorem integral_tilted_comp_of_map_eq {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
-    {μ : Measure A} {ν : Measure B} {T : A → B} (hT : Measurable T) (hmap : μ.map T = ν)
-    {e φ : B → ℝ} (he : Measurable e) (hφ : Measurable φ) :
-    ∫ a, φ (T a) ∂μ.tilted (e ∘ T) = ∫ b, φ b ∂ν.tilted e := by
-  have hm := map_tilted_comp_of_aemeasurable (μ := μ) hT.aemeasurable (e := e)
-    (by rw [hmap]; exact he.aemeasurable)
-  rw [hmap] at hm
-  rw [← hm, integral_map (hT.aemeasurable.mono_ac (tilted_absolutelyContinuous _ _))
-    (hm ▸ hφ.aestronglyMeasurable)]
-
-/-- **Reduction of a nested tilted average to coordinates.** If `T_z`, `T_ξ` push `ρ`, `ν` to
-`ρ₀`, `ν₀`, then the average over `z` of the `ν.tilted (γ ∘ (T_z z, T_ξ ·))`-average of
-`h (T_z z, T_ξ ·)` is the same average computed on the coordinate spaces. -/
-theorem integral_integral_tilted_comp_of_map_eq {Z Ξ : Type*} [MeasurableSpace Z]
-    [MeasurableSpace Ξ] {ρ : Measure Z} {ν : Measure Ξ} {ρ₀ : Measure Z₀} {ν₀ : Measure Ξ₀}
-    {Tz : Z → Z₀} {Tξ : Ξ → Ξ₀} (hTz : Measurable Tz) (hTξ : Measurable Tξ)
-    (hρ : ρ.map Tz = ρ₀) (hν : ν.map Tξ = ν₀) {h γ : Z₀ → Ξ₀ → ℝ}
-    (hh : Measurable fun p : Z₀ × Ξ₀ => h p.1 p.2) (hγ : Measurable fun p : Z₀ × Ξ₀ => γ p.1 p.2) :
-    ∫ z, ∫ ξ, h (Tz z) (Tξ ξ) ∂ν.tilted (fun ξ => γ (Tz z) (Tξ ξ)) ∂ρ =
-      ∫ z, ∫ ξ, h z ξ ∂ν₀.tilted (γ z) ∂ρ₀ := by
-  have hin : ∀ z, ∫ ξ, h (Tz z) (Tξ ξ) ∂ν.tilted (fun ξ => γ (Tz z) (Tξ ξ)) =
-      ∫ ξ, h (Tz z) ξ ∂ν₀.tilted (γ (Tz z)) := fun z =>
-    integral_tilted_comp_of_map_eq (e := γ (Tz z)) (φ := h (Tz z)) hTξ hν
-      (hγ.comp (measurable_const.prodMk measurable_id))
-      (hh.comp (measurable_const.prodMk measurable_id))
-  simp_rw [hin]
-  have hm : Measurable fun z => ∫ ξ, h z ξ ∂ν₀.tilted (γ z) :=
-    measurable_integral_tilted_dep hγ hh
-  rw [← hρ, integral_map hTz.aemeasurable (hρ ▸ hm.aestronglyMeasurable)]
-
-end Coordinate
 
 /-- Close the second-moment bound for a family of observables after separating one independent
 coordinate. The centered term couples the deleted observable to the fresh coordinate. -/

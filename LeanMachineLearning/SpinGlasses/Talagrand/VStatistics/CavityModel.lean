@@ -163,7 +163,6 @@ theorem PairPotential.toFieldOn {M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : 
       abs_le := fun S => ?_
       abs_partial_le := fun k S => ?_
       abs_partial₂_le := fun k S => ?_
-      measurable_partial := fun k => ?_
       measurable_partial₂ := fun k => ?_ }
   · have h := (HasFDerivAt.fun_sum (u := K) fun k₁ _ =>
         HasFDerivAt.fun_sum (u := K.erase k₁) fun k₂ _ =>
@@ -216,13 +215,6 @@ theorem PairPotential.toFieldOn {M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : 
       rw [nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 Finset.card_erase_le) hD
     · rw [abs_zero]; positivity
-  · dsimp only [V']
-    split_ifs
-    · refine (Finset.measurable_sum _ fun k' _ => ?_).const_mul c
-      have hpair : Measurable fun S : Fin M → ℝ => (S k, S k') :=
-        ((continuous_apply k).prodMk (continuous_apply k')).measurable
-      exact hu.measurable_partial.comp hpair
-    · exact measurable_const
   · dsimp only [V'']
     split_ifs
     · refine (Finset.measurable_sum _ fun k' _ => ?_).const_mul c

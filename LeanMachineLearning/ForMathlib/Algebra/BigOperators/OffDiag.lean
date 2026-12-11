@@ -80,7 +80,7 @@ theorem Finset.sum_sum_erase_sum_erase_eq_add {ι A : Type*} [DecidableEq ι] [A
 `#s (#s - 1) (#s - 2)` times. -/
 theorem Finset.sum_sum_erase_sum_erase_erase_const {ι A : Type*} [DecidableEq ι]
     [AddCommMonoid A] (s : Finset ι) (x : A) :
-    ∑ a ∈ s, ∑ b ∈ s.erase a, ∑ c ∈ (s.erase a).erase b, x =
+    ∑ a ∈ s, ∑ b ∈ s.erase a, ∑ _c ∈ (s.erase a).erase b, x =
       (s.card * (s.card - 1) * (s.card - 2)) • x := by
   have hb (a : ι) (ha : a ∈ s) (b : ι) (hb : b ∈ s.erase a) :
       ∑ c ∈ (s.erase a).erase b, x = (s.card - 2) • x := by

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FixedPointDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPressureDeriv
 
 /-!
 # Variational stationary structure and envelope formula (Talagrand Section 2.4)
@@ -379,17 +380,16 @@ theorem hasDerivAt_integral_log_integral_exp_q
       _ = Real.exp (2 * |B|) * ((∫ ξ, |ξ| ∂γ) / (2 * Real.sqrt δ)) := by ring
   have hlogZ_int (t : ℝ) : Integrable (fun z => Real.log (Z_q t z)) γ :=
     integrable_log_integral_exp_cavityPath hu.measurable hu.abs_le t
-  have hLq_m : AEStronglyMeasurable (L_q q) γ :=
-    (measurable_integral_tilted_dep (hu.measurable.comp (by fun_prop))
-      (((measurable_fst.div_const _).sub (measurable_snd.div_const _)).mul
-        ((measurable_deriv u).comp (by fun_prop)))).aestronglyMeasurable
   have hd_pot : HasDerivAt (fun q' => ∫ z, Real.log (Z_q q' z) ∂γ) (∫ z, L_q q z ∂γ) q :=
-    (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := γ)
-      (F := fun t z => Real.log (Z_q t z)) (F' := L_q) (s := U_nbhd) (bound := dom_z)
-      hU_nhds (Eventually.of_forall fun t => (hlogZ_int t).aestronglyMeasurable)
-      (hlogZ_int q) hLq_m
-      (ae_of_all _ fun z t ht => by rw [Real.norm_eq_abs]; exact hLq_bd z ht)
-      hdom_z_i (ae_of_all _ fun z t ht => hZq_deriv z ht)).2
+    hasDerivAt_integral_log_integral_exp_of_dominated (P := γ) (μ := γ)
+      (E := fun t z ξ => u (Real.sqrt t * z + Real.sqrt (1 - t) * ξ))
+      (E' := fun t z ξ => (z / (2 * Real.sqrt t) - ξ / (2 * Real.sqrt (1 - t))) *
+        deriv u (Real.sqrt t * z + Real.sqrt (1 - t) * ξ)) (s := U_nbhd) hU_nhds
+      (fun t => hu.measurable.comp (by fun_prop))
+      (((measurable_fst.div_const _).sub (measurable_snd.div_const _)).mul
+        ((measurable_deriv u).comp (by fun_prop)))
+      (hlogZ_int q) hdom_z_i (ae_of_all _ fun z t ht => hLq_bd z ht)
+      (ae_of_all _ fun z t ht => hZq_deriv z ht)
   exact hd_pot.congr_deriv (integral_theta_deriv_tilted_eq_neg_half_rhat hu hq)
 
 /-- **Partial derivative `∂F / ∂q` of `perceptronRSFunctional` (Eq. (2.88) + Gaussian IBP):**

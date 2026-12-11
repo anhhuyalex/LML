@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDe
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpectedTiltedProd
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 
 /-! # The second moment of the auxiliary V-statistics field -/
 

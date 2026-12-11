@@ -205,7 +205,6 @@ theorem toField {M : ℕ} (hu : PairPotential u w w₁ D) (c : ℝ) :
     exact mul_le_mul_of_nonneg_left
       ((abs_sum_erase_le (fun k' => hu.abs_partial₂_le _ _) k).trans_eq (by rw [Fintype.card_fin]))
       (abs_nonneg c)
-  measurable_partial k := measurable_pairFieldPartial hu.measurable_partial c k
   measurable_partial₂ k := measurable_pairFieldPartial hu.measurable_partial₂ c k
 
 end PairPotential

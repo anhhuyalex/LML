@@ -1032,9 +1032,10 @@ The book states the theorem for the density $M/N$ of all constraints and removes
 energy (the cavity of Section~5.3 removes $k_0$). The Lean statement is at the density of the \emph{active}
 constraints $|K|/(N+1)$; the change to $M/N$ costs $O(1/N)$ by Lemma~\ref{lem:sg-tal:vstat-field-density}
 and is left as a corollary. The constants $c_0$, $L$ and $K_D$ are existential, with $L$ and $c_0$ universal and
-$K_D$ depending only on $D$; the book writes $L$, $K_D$ without tracking them. Hypotheses not in the book:
-$u$ symmetric (used to write the energy as a sum over ordered pairs), measurability of $\gamma$ (needed because
-$\gamma$ is composed with the random field $\theta$ in the endpoint step), and the bounds $|\gamma|\le\alpha D$
+$K_D$ depending only on $D$; the book writes $L$, $K_D$ without tracking them. The symmetry of $u$
+(used to write the energy as a sum over ordered pairs) is the book's hypothesis (5.2), not an extra one.
+Hypothesis not in the book: measurability of $\gamma$ (needed because
+$\gamma$ is composed with the random field $\theta$ in the endpoint step); the bounds $|\gamma|\le\alpha D$
 are derived, not assumed. The supremum over $y$ is absorbed by the repository-wide lemma
 \texttt{ciSup\_le\_of\_le\_sqrt\_add\_mul\_ciSup} (Young's inequality with weight $1/8$) for any index type;
 the book does this inline in (5.63)--(5.66).
@@ -1115,8 +1116,9 @@ The map $q\mapsto\mathbb E\,\mathrm{th}^2(z\sqrt{r(q)})$ is continuous from $[0,
 \begin{remark}[Comparison with the book, Theorem~5.5.4]\label{rem:sg-tal:vstat-rs-existence}
 Only the existence part is formalized; uniqueness and (5.83) need Proposition~5.5.1 and Corollary~5.5.3. The tanh step holds for
 every probability law of $z$ (Gaussian only in the application) and needs no sign on $r$ because Mathlib's square root is truncated.
-Hypotheses not in the book: $u(\cdot,x)$ Lipschitz uniformly in $x$ (a consequence of $|\partial_1u|\le D$), and the bound on
-$\partial_2w$, part of the book's (5.4) but not of the single-derivative structure \texttt{PairPotential}.
+The Lipschitz continuity of $u(\cdot,x)$ uniformly in $x$ is not an extra hypothesis: it is derived from the structure
+\texttt{PairPotentialTwo} ($|\partial_1u|\le D$). The bound on $\partial_2w$ is part of the book's (5.4) but not of the
+single-derivative structure \texttt{PairPotential}.
 \end{remark}
 
 
@@ -1441,7 +1443,7 @@ gives the inequality with $L$ replaced by $2L$ (\texttt{overlap\_inequality\_ari
 \leanok
 \uses{lem:sg-tal:vstat-overlap-inequality,lem:sg-tal:vstat-fixed-point-near,lem:sg-tal:vstat-site-symmetry}
 \talsource{Theorem~5.5.4, (5.83)}
-There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ with: if $M\ge3$, $\alpha\ge0$, $|\alpha-(M-3)/(N+1)|\le1/(N+1)$, $c_0\,MD/(N+1)\le1$, $M/(N+1)\le2$, $\gamma$ is a measurable fixed point of (5.46) at $\alpha$,
+There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ with: if $M\ge3$, $\alpha\ge0$, $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (this window contains the book's density $\alpha=M/(N+1)$), $c_0\,MD/(N+1)\le1$, $M/(N+1)\le2$, $\gamma$ is a measurable fixed point of (5.46) at $\alpha$,
 $r=\alpha r^*$ and $q=\mathbb E\tanh^2(z\sqrt r)$, then, for the original Gibbs measure with an $M\times(N+1)$ Gaussian matrix,
 \[
 \nu\bigl((R_{1,2}-q)^2\bigr)\le\frac{K_c}{N+1}.
@@ -1450,7 +1452,7 @@ The same holds for the end $t=1$ of the smart path with last-field variance $r$.
 \end{theorem}
 \begin{proof}
 \leanok
-Write $M=M'+3$ and $K=\{k_0,k_1,k_2\}^c$, $|K|=M'$, $\alpha_K=M'/(N+1)$. By Lemma~\ref{lem:sg-tal:vstat-fixed-point-near} there is a fixed point $\gamma'$ at $\alpha_K$ with $|r-\alpha_Kr^*(\gamma')|\le|\alpha-\alpha_K|\le1/(N+1)$ ($C_\rho=1$).
+Write $M=M'+3$ and $K=\{k_0,k_1,k_2\}^c$, $|K|=M'$, $\alpha_K=M'/(N+1)$. By Lemma~\ref{lem:sg-tal:vstat-fixed-point-near} there is a fixed point $\gamma'$ at $\alpha_K$ with $|r-\alpha_Kr^*(\gamma')|\le C_\rho|\alpha-\alpha_K|\le3C_\rho/(N+1)$, so Lemma~\ref{lem:sg-tal:vstat-overlap-inequality} is applied with $3C_\rho$.
 All smallness conditions hold since $c_0\ge\max(c_1,4,4L+4)$. Lemma~\ref{lem:sg-tal:vstat-overlap-inequality} gives $x\le C_0/m+K_c/\sqrt m\sqrt x+La^2Dx$ with $La^2D\le\frac12$ because $(4L+4)aD\le1$ and $a\le2$, and the quadratic step gives $x\le4(C_0+K_c^2)/m$. The statement for the original model follows from the bridge of Lemma~\ref{lem:sg-tal:vstat-site-symmetry}.
 \end{proof}
 
@@ -1475,8 +1477,9 @@ so they coincide by uniqueness of the fixed point (Lemma~\ref{lem:sg-tal:vstat-f
 $\nu(F^2)^{1/2}$ (plan section~10). With this error the book's step $(K/N)\nu(f^2)^{1/2}\le K/N$ would only give $K/\sqrt N$ in (5.83); instead (5.83) is obtained by solving the quadratic inequality
 $x\le C_0/m+K_c/\sqrt m\sqrt x+a\,x$ (Lemma~\ref{lem:sg-tal:vstat-overlap-inequality}), which gives $x\le4(C_0+K_c^2)/m$ with the book's rate $1/(N+1)$.
 \emph{Deviations.} (5.77) is stated for $\alpha^3C_{a,b}$ instead of $\alpha A_{a,b}$, since (5.22) is available in the formalization only for the whole pair combination;
-(5.80) carries the extra $L\rho\,\nu(f^2)^{1/2}$ with $\rho\ge|v-\alpha r^*|$ (the book has $v=r=\alpha r^*$ exactly), needed because in (5.83) the real parameter $\alpha$ is only within $1/(N+1)$ of $|K|/(N+1)$.
-\emph{Hypotheses not in the book.} $M/(N+1)\le2$, $c_0$ depending on the potential's bound only through $c_0MD/(N+1)\le1$ on all $M$ constraints, symmetric $u$, and i.i.d.\ Gaussian old rows; the number of replicas enters only through $L^n$.
+(5.80) carries the extra $L\rho\,\nu(f^2)^{1/2}$ with $\rho\ge|v-\alpha r^*|$ (the book has $v=r=\alpha r^*$ exactly), needed because in (5.83) the real parameter $\alpha$ is only within $3/(N+1)$ of $|K|/(N+1)$ (the window contains the book's density $\alpha=M/(N+1)$, since $|K|=M-3$).
+\emph{Hypotheses not in the book.} $c_0$ depending on the potential's bound only through $c_0MD/(N+1)\le1$ on all $M$ constraints, and i.i.d.\ Gaussian old rows; the number of replicas enters only through $L^n$.
+\emph{Hypotheses that are in the book.} The symmetry of $u$ is the book's (5.2). The condition $M/(N+1)\le2$ is not an extra restriction: with the book's $D\ge1$ (5.5), the smallness condition $L\alpha D\le1$ already forces $\alpha\le1/L\le2$. The Lean statements do not assume $D\ge1$ (they track $D$), so they state $M/(N+1)\le2$ explicitly.
 \end{remark}
 
 \section{Auxiliary pressure and the interpolation endpoints}
@@ -1517,7 +1520,7 @@ derivative. For the error, write
 On this interval $|L(x)-L(a)|\le 2D(b-a)$, giving the claimed bound.
 \end{proof}
 \begin{remark}[Density range and regularity]
-The book assumes $D\ge1$ for Proposition~5.5.6. The density derivative uses only the bound
+The book assumes $D\ge1$ for Proposition~5.5.6. With it, the condition $\alpha\le2$ in (5.91) is implied by the smallness condition $L\alpha D\le1$; the Lean statement does not assume $D\ge1$ and so states $\alpha\le2$ separately. The density derivative uses only the bound
 on $u$ and the separate regularity needed by the fixed-point construction. The derivative
 here is two-sided at interior densities. The incremental bound includes both endpoints.
 \end{remark}

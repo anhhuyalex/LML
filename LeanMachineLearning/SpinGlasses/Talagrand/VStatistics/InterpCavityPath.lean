@@ -1,0 +1,213 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
+
+/-!
+# Section 5.5, free energy: the cavity of the interpolating system
+
+Talagrand, *Spin Glasses* Vol. I, Section 5.5, end of the proof of Theorem 5.5.8 ("one then extends
+(5.83) to the interpolating system"), with Section 5.3, (5.31)--(5.33) and Lemma 5.3.3.
+Convention: the repository's `N + 1` is the book's `N`.
+
+In the interpolating system the field of every constraint is `√s S_{k,t} + √(1-s) θ_k`, with
+`θ_k = √q z_k + √(1-q) ξ̂_k`. Write `s = cos² φ`. The cavity argument removes a set `J` of three
+constraints; the book rotates the fields of `J` towards a *second* independent pair
+`θ'_k = √q z'_k + √(1-q) ξ̂'_k`: `F̃_k = cos χ F_k + sin χ θ'_k`. The `θ`-part of `F̃_k` is
+`cos χ sin φ θ_k + sin χ θ'_k`, a multiple of a single standard pair `θ̃_k` (an orthogonal rotation
+of `(θ_k, θ'_k)`, the same for all `k`), so the energy *and* every observable of the fields only see
+`F̃_k = cos ψ S_{k,t} + sin ψ θ_k` with `cos ψ = cos χ cos φ`; the base law and the quenched law
+are invariant under this rotation. Hence no second Gaussian pair is needed: the cavity of the
+interpolating system is the single family of field vectors `cavityFieldVecBg` with the angle `ψ` on
+`J` and the *background angle* `φ` off `J`, with `ψ` running from `φ` (the interpolating system
+itself) to `π / 2` (the decoupled fields `θ_k`).
+
+* `cavityFieldVecBg`, `cavityFieldEnergyBg`: the field vector and the energy of this family; with
+  `φ = 0` they are `cavityFieldVec` and `cavityFieldEnergy` (`cavityFieldVec_eq_bg`);
+* `cavityFieldVecBg_self`: at `ψ = φ` the set `J` is irrelevant (the interpolating system);
+* `integral_integral_pi_tilted_cavityFieldEnergyBg_le_exp_mul`: **Lemma 5.3.3** for the
+  interpolating system, for any finite nonzero spin law `ρ` (the external field of (5.87) is the
+  spin law `ρ_b`), and for two field energies that differ by at most `δ` when the removed fields
+  change (this covers both the angle change and the comparison with the deleted system).
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Function
+
+namespace SpinGlasses
+
+variable {N M : ℕ}
+
+/-- **The field vector of the interpolating cavity.** The field of the constraint `k` is
+`cos α_k S_{k,t} + sin α_k (√q z_k + √(1-q) ξ̂_k)`, with the angle `α_k = ψ` for `k ∈ J` (the
+removed constraints) and `α_k = φ` for `k ∉ J` (the background angle, `cos² φ = s` in the
+interpolating system). For `φ = 0` this is `cavityFieldVec`. -/
+noncomputable def cavityFieldVecBg (J : Finset (Fin M)) (t q φ ψ : ℝ) (ω : SmartPathDisorder N M)
+    (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) (k : Fin M) : ℝ :=
+  Real.cos (if k ∈ J then ψ else φ) * smartPathField t ω x.1 k +
+    Real.sin (if k ∈ J then ψ else φ) * (Real.sqrt q * z k + Real.sqrt (1 - q) * x.2 k)
+
+/-- **The energy of the interpolating cavity:** the smart-path energy `ε √(1 - t) y + V(Y)` of the
+field vector `Y = cavityFieldVecBg`. The external field of (5.87) is carried by the spin law of the
+base measure, not by the energy. -/
+noncomputable def cavityFieldEnergyBg (V : (Fin M → ℝ) → ℝ) (J : Finset (Fin M)) (t q φ ψ : ℝ)
+    (ω : SmartPathDisorder N M) (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) : ℝ :=
+  ((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 + V (cavityFieldVecBg J t q φ ψ ω z x)
+
+theorem cavityFieldVecBg_def (J : Finset (Fin M)) (t q φ ψ : ℝ) (ω : SmartPathDisorder N M)
+    (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) (k : Fin M) :
+    cavityFieldVecBg J t q φ ψ ω z x k =
+      Real.cos (if k ∈ J then ψ else φ) * smartPathField t ω x.1 k +
+        Real.sin (if k ∈ J then ψ else φ) * (Real.sqrt q * z k + Real.sqrt (1 - q) * x.2 k) :=
+  rfl
+
+theorem cavityFieldEnergyBg_def (V : (Fin M → ℝ) → ℝ) (J : Finset (Fin M)) (t q φ ψ : ℝ)
+    (ω : SmartPathDisorder N M) (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) :
+    cavityFieldEnergyBg V J t q φ ψ ω z x =
+      ((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 +
+        V (cavityFieldVecBg J t q φ ψ ω z x) := rfl
+
+/-- On a removed constraint the field has the angle `ψ`. -/
+theorem cavityFieldVecBg_of_mem {J : Finset (Fin M)} {k : Fin M} (hk : k ∈ J) (t q φ ψ : ℝ)
+    (ω : SmartPathDisorder N M) (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) :
+    cavityFieldVecBg J t q φ ψ ω z x k = Real.cos ψ * smartPathField t ω x.1 k +
+      Real.sin ψ * (Real.sqrt q * z k + Real.sqrt (1 - q) * x.2 k) := by
+  simp [cavityFieldVecBg_def, hk]
+
+/-- Off the removed constraints the field does not depend on `ψ`: it has the background angle. -/
+theorem cavityFieldVecBg_of_notMem {J : Finset (Fin M)} {k : Fin M} (hk : k ∉ J) (t q φ ψ : ℝ)
+    (ω : SmartPathDisorder N M) (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) :
+    cavityFieldVecBg J t q φ ψ ω z x k = Real.cos φ * smartPathField t ω x.1 k +
+      Real.sin φ * (Real.sqrt q * z k + Real.sqrt (1 - q) * x.2 k) := by
+  simp [cavityFieldVecBg_def, hk]
+
+/-- At the angle `ψ = φ` the removed set is irrelevant: this is the interpolating system itself. -/
+theorem cavityFieldVecBg_self (J J' : Finset (Fin M)) (t q φ : ℝ) (ω : SmartPathDisorder N M)
+    (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) :
+    cavityFieldVecBg J t q φ φ ω z x = cavityFieldVecBg J' t q φ φ ω z x := by
+  funext k
+  simp only [cavityFieldVecBg_def, ite_self]
+
+/-- Without the background angle (`φ = 0`) the family is the cavity of Section 5.3. -/
+theorem cavityFieldVec_eq_bg (J : Finset (Fin M)) (t q s : ℝ) (ω : SmartPathDisorder N M)
+    (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) :
+    cavityFieldVec J t q s ω z x = cavityFieldVecBg J t q 0 s ω z x := by
+  funext k
+  simp only [cavityFieldVec_def, cavityFieldVecBg_def]
+  split_ifs <;> simp
+
+theorem cavityFieldEnergy_eq_bg (V : (Fin M → ℝ) → ℝ) (J : Finset (Fin M)) (t q s : ℝ)
+    (ω : SmartPathDisorder N M) (z : Fin M → ℝ) (x : SmartPathState N M × (Fin M → ℝ)) :
+    cavityFieldEnergy V J t q s ω z x = cavityFieldEnergyBg V J t q 0 s ω z x := by
+  rw [cavityFieldEnergy_def, cavityFieldEnergyBg_def, cavityFieldVec_eq_bg]
+
+/-- At the angle `π / 2` the removed fields are the fresh coordinates
+`θ_j = √q z_j + √(1-q) ξ̂_j`. -/
+theorem cavityFieldVecBg_pi_div_two {J : Finset (Fin M)} {k : Fin M} (hk : k ∈ J)
+    (t q φ : ℝ) (ω : SmartPathDisorder N M) (z : Fin M → ℝ)
+    (x : SmartPathState N M × (Fin M → ℝ)) :
+    cavityFieldVecBg J t q φ (Real.pi / 2) ω z x k =
+      Real.sqrt q * z k + Real.sqrt (1 - q) * x.2 k := by
+  rw [cavityFieldVecBg_of_mem hk]
+  simp
+
+theorem measurable_cavityFieldVecBg (J : Finset (Fin M)) (t q φ ψ : ℝ) :
+    Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+        (SmartPathState N M × (Fin M → ℝ)) => cavityFieldVecBg J t q φ ψ p.1.1 p.1.2 p.2 := by
+  refine measurable_pi_iff.2 fun k => ?_
+  simp only [cavityFieldVecBg_def, smartPathField_eq, smartPathFieldNoAux_eq]
+  split_ifs <;> fun_prop
+
+/-- The field vectors are measurable along measurable families of disorders and states (proved
+coordinatewise: composing `measurable_cavityFieldVecBg` with a pairing times out). -/
+theorem measurable_cavityFieldVecBg_comp {β : Type*} [MeasurableSpace β] (J : Finset (Fin M))
+    (t q φ ψ : ℝ) {ω : β → SmartPathDisorder N M} {z : β → Fin M → ℝ}
+    {x : β → SmartPathState N M × (Fin M → ℝ)} (hω : Measurable ω) (hz : Measurable z)
+    (hx : Measurable x) : Measurable fun b => cavityFieldVecBg J t q φ ψ (ω b) (z b) (x b) := by
+  refine measurable_pi_iff.2 fun k => ?_
+  simp only [cavityFieldVecBg_def, smartPathField_eq, smartPathFieldNoAux_eq]
+  split_ifs <;> fun_prop
+
+theorem measurable_cavityFieldEnergyBg {V : (Fin M → ℝ) → ℝ} (hV : Measurable V)
+    (J : Finset (Fin M)) (t q φ ψ : ℝ) :
+    Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+        (SmartPathState N M × (Fin M → ℝ)) => cavityFieldEnergyBg V J t q φ ψ p.1.1 p.1.2 p.2 := by
+  simp only [cavityFieldEnergyBg_def]
+  refine Measurable.add ?_ (hV.comp (measurable_cavityFieldVecBg J t q φ ψ))
+  have hε : Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+      (SmartPathState N M × (Fin M → ℝ)) => ((p.2.1.1.2 : ℤ) : ℝ) := by fun_prop
+  exact (hε.mul_const _).mul ((measurable_snd.comp measurable_fst).comp measurable_fst)
+
+/-- The interpolating cavity energy is bounded above, uniformly in the configuration. -/
+theorem cavityFieldEnergyBg_le {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : ∀ S, V S ≤ B)
+    (J : Finset (Fin M)) (t q φ ψ : ℝ) (ω : SmartPathDisorder N M) (z : Fin M → ℝ)
+    (x : SmartPathState N M × (Fin M → ℝ)) :
+    cavityFieldEnergyBg V J t q φ ψ ω z x ≤ Real.sqrt (1 - t) * |ω.2| + B := by
+  rw [cavityFieldEnergyBg_def]
+  refine add_le_add ?_ (hB _)
+  calc ((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2
+      ≤ |((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| := le_abs_self _
+    _ = Real.sqrt (1 - t) * |ω.2| := by
+        rw [abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+
+/-- Changing the removed fields (and the field energy by at most `δ` under such changes) changes
+the interpolating cavity energy by at most `δ`: the fields off `J` do not depend on the angle
+`ψ`. -/
+theorem abs_cavityFieldEnergyBg_sub_le {V₀ V₁ : (Fin M → ℝ) → ℝ} {J : Finset (Fin M)} {δ : ℝ}
+    (hV : ∀ S S' : Fin M → ℝ, (∀ k ∉ J, S k = S' k) → |V₁ S - V₀ S'| ≤ δ)
+    (t q φ ψ₀ ψ₁ : ℝ) (ω : SmartPathDisorder N M) (z : Fin M → ℝ)
+    (x : SmartPathState N M × (Fin M → ℝ)) :
+    |cavityFieldEnergyBg V₁ J t q φ ψ₁ ω z x - cavityFieldEnergyBg V₀ J t q φ ψ₀ ω z x| ≤ δ := by
+  rw [cavityFieldEnergyBg_def, cavityFieldEnergyBg_def, add_sub_add_left_eq_sub]
+  exact hV _ _ fun k hk => by rw [cavityFieldVecBg_of_notMem hk, cavityFieldVecBg_of_notMem hk]
+
+/-- **Lemma 5.3.3 for the interpolating system.** Let `ρ` be a finite nonzero spin law (the
+external field of (5.87) is a spin law `ρ_b`), `V₀`, `V₁` measurable field energies bounded above
+that differ by at most `δ` when the fields off `J` agree (this covers `V₀ = V₁` with a change of the
+angle on `J`, and `V₀` the deleted energy). For every bounded nonnegative observable `G` of the
+extended replicas, which may depend on the quenched variables `(ω, z)`, and all angles
+`φ`, `ψ₀`, `ψ₁`, the average under `(ψ₁, V₁)` is at most `exp (2 n δ)` times that under
+`(ψ₀, V₀)`. -/
+theorem integral_integral_pi_tilted_cavityFieldEnergyBg_le_exp_mul {R : Type*} [Fintype R]
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ]
+    {V₀ V₁ : (Fin M → ℝ) → ℝ} (hV₀m : Measurable V₀) (hV₁m : Measurable V₁) {B₀ B₁ : ℝ}
+    (hB₀ : ∀ S, V₀ S ≤ B₀) (hB₁ : ∀ S, V₁ S ≤ B₁) {J : Finset (Fin M)} {δ : ℝ}
+    (hV : ∀ S S' : Fin M → ℝ, (∀ k ∉ J, S k = S' k) → |V₁ S - V₀ S'| ≤ δ)
+    (t q φ ψ₀ ψ₁ : ℝ) {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))}
+    [IsProbabilityMeasure P]
+    {G : SmartPathDisorder N M × (Fin M → ℝ) → (R → SmartPathState N M × (Fin M → ℝ)) → ℝ}
+    (hG : Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+      (R → SmartPathState N M × (Fin M → ℝ)) => G p.1 p.2)
+    {K : ℝ} (hG0 : ∀ ω σ, 0 ≤ G ω σ) (hGb : ∀ ω σ, G ω σ ≤ K) :
+    ∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : R => ((smartBase[ρ, M]).prod
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
+          (cavityFieldEnergyBg V₁ J t q φ ψ₁ ω.1 ω.2)) ∂P ≤
+      Real.exp (2 * Fintype.card R * δ) *
+        ∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : R => ((smartBase[ρ, M]).prod
+          (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
+            (cavityFieldEnergyBg V₀ J t q φ ψ₀ ω.1 ω.2)) ∂P := by
+  have : NeZero ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
+    Measure.prod.instNeZero _ _
+  exact integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := R)
+    (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    (E₀ := fun ω : SmartPathDisorder N M × (Fin M → ℝ) =>
+      cavityFieldEnergyBg V₀ J t q φ ψ₀ ω.1 ω.2)
+    (E₁ := fun ω : SmartPathDisorder N M × (Fin M → ℝ) =>
+      cavityFieldEnergyBg V₁ J t q φ ψ₁ ω.1 ω.2)
+    (measurable_cavityFieldEnergyBg hV₀m J t q φ ψ₀)
+    (measurable_cavityFieldEnergyBg hV₁m J t q φ ψ₁)
+    (B := fun ω : SmartPathDisorder N M × (Fin M → ℝ) =>
+      Real.sqrt (1 - t) * |ω.1.2| + max B₀ B₁)
+    (fun ω a => (cavityFieldEnergyBg_le hB₀ J t q φ ψ₀ ω.1 ω.2 a).trans
+      (by linarith [le_max_left B₀ B₁]))
+    (fun ω a => (cavityFieldEnergyBg_le hB₁ J t q φ ψ₁ ω.1 ω.2 a).trans
+      (by linarith [le_max_right B₀ B₁]))
+    (fun ω a => abs_cavityFieldEnergyBg_sub_le hV t q φ ψ₀ ψ₁ ω.1 ω.2 a) (P := P) hG hG0 hGb
+
+end SpinGlasses
