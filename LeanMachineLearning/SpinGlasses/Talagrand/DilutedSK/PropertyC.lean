@@ -71,7 +71,7 @@ with values in `E`, both depend only on the sites of `K`, `f'` changes sign when
 and `b` are swapped at the site `i`, and `‖f'‖ ≤ Q f`, then `E ‖⟨f'⟩ / ⟨f⟩‖ ≤ (|K| B + B*) Q / N`.
 Here `⟨·⟩` is the unnormalized replica Gibbs integral for the disorder `ω` (clause counts
 `(ω I).1`, parameters `(ω I).2`), and `E` is over i.i.d. clauses with law `Po(λ) ⊗ ν^ℕ`. -/
-def DilutedBanachPropertyC (E : Type w) [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+def DilutedBanachPropertyC (E : Type w) [NormedAddCommGroup E] [NormedSpace ℝ E]
     (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure T) (η : Measure X) (N : ℕ)
     (γ₀ B B' : ℝ) : Prop :=
   ∀ (ι : Type u) [Fintype ι] [LinearOrder ι], Fintype.card ι = N →
@@ -206,7 +206,7 @@ theorem abs_gibbs_ratio_le (p : ℕ) (θ : T → (Fin p → X) → ℝ) (μ : Me
     norm_gibbs_ratio_le (E := ℝ) p θ μ r t hQ hf'
 
 /-- The ratio `‖⟨f'⟩ / ⟨f⟩‖` is an integrable function of the disorder, bounded by `Q`. -/
-theorem integrable_norm_gibbs_ratio [CompleteSpace E] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+theorem integrable_norm_gibbs_ratio (p : ℕ) {θ : T → (Fin p → X) → ℝ}
     (hθm : Measurable (Function.uncurry θ))
     (P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T))) [IsFiniteMeasure P]
     (μ : Measure (ι → κ → X)) [SFinite μ] {f : (ι → κ → X) → ℝ} {f' : (ι → κ → X) → E} {Q : ℝ}
@@ -325,7 +325,7 @@ over the disorder splits into the expectation over the clauses meeting `A` (oute
 clauses of the remaining sites (inner); the ratio of Gibbs integrals becomes a ratio of Gibbs
 integrals of the cavity system of the cavity averages `Av (ℰ • f')` and `Av (ℰ • f)`. The
 parameters of the clauses avoiding `A` are irrelevant in `ℰ` and are replaced by any `t₀`. -/
-theorem integral_abs_gibbs_ratio_eq_cavity [CompleteSpace E] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+theorem integral_abs_gibbs_ratio_eq_cavity (p : ℕ) {θ : T → (Fin p → X) → ℝ}
     (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     (ν : Measure T) [IsProbabilityMeasure ν] (η : Measure X) [IsProbabilityMeasure η]
     (lam : ℝ≥0) (A : Finset ι) (t₀ : ℕ → T) {f : (ι → κ → X) → ℝ} {f' : (ι → κ → X) → E}
@@ -422,7 +422,7 @@ variable {ι κ E : Type*} [Fintype ι] [LinearOrder ι] [Fintype κ] [NormedAdd
 omit [MeasurableSpace T] in
 /-- The cavity average `ρ ↦ ∫ τ, ℰ(ρ, τ) • g(ρ, τ)` of a strongly measurable function `g` is
 strongly measurable. -/
-theorem stronglyMeasurable_integral_smul_exp_dilutedEnergy_glue [CompleteSpace E] (p : ℕ)
+theorem stronglyMeasurable_integral_smul_exp_dilutedEnergy_glue (p : ℕ)
     {θ : T → (Fin p → X) → ℝ} (hθm : ∀ t, Measurable (θ t))
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (A : Finset ι) (η : Measure X) [IsProbabilityMeasure η] {g : (ι → κ → X) → E}
@@ -480,7 +480,7 @@ end CavityAverage
 
 section Induction
 
-variable {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+variable {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Proposition 6.2.6 on the good event.** Remove the site `i`, and let the cavity energy (counts
 `rc`, parameters `tc`) consist of clauses through `i` that avoid the other sites of `K` (the

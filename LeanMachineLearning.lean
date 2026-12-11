@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiFinSucc
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PowersetCard
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductAverageReplicaPower
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductOfWeightedSums
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductPerturbation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.QuarticSignProd
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RelationFibers

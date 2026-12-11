@@ -1854,19 +1854,22 @@ $|bX|<1$ a.s.
     MeasureTheory.abs_sum_mul_prod_le_prod, MeasureTheory.abs_sum_mul_mul_prod_erase_le_prod,
     MeasureTheory.abs_prod_le_prod, MeasureTheory.sum_mul_pos_of_pos,
     MeasureTheory.abs_log_sum_mul_le, MeasureTheory.one_add_mul_sum_eq,
-    MeasureTheory.integrable_log_one_add_mul_sum,
+    MeasureTheory.integrable_log_one_add_mul_sum, MeasureTheory.measurePreserving_map_snd_prod,
+    MeasureTheory.integrable_log_one_add_mul_prod_sum, Finset.prod_sum_mul_eq_sum_prod_mul_prod,
+    Finset.sum_prod_weights_eq_one, SpinGlasses.ProductAssumptions.of_averages,
     SpinGlasses.productTheta, SpinGlasses.productSite, SpinGlasses.ProductAssumptions,
     SpinGlasses.fresh_combination_le}
   \leanok
   \uses{lem:sg-tal:diluted-lemma-655-abel, thm:sg-tal:diluted-lemma-654}
 \talsource{Section~6.5, proof of Proposition~6.5.3 (via Lemmas~6.5.4 and~6.5.5), (6.117), (6.130)--(6.131)}
-Let the mark be $x=(a,(b,w))$ with $a\sim Q_a$, $b\sim Q_b$ and $w=(w_j)_{j\le p}$ i.i.d.\ $\sim Q$,
+Let the mark be $x=((a,b),w)$ with $(a,b)$ of an arbitrary joint law $Q_{ab}$ (no independence of $a$ and $b$ is
+assumed; $b\sim Q_b$ is its second marginal) independent of $w=(w_j)_{j\le p}$ i.i.d.\ $\sim Q$,
 $\theta(x)(s)=\log\big(a(1+b\prod_jf_{w_j}(s_j))\big)$ and
 $U(x)(s)=\log\big(a(1+b\,f_{w_{j_0}}(s)\prod_{j\ne j_0}m_{w_j})\big)$, where $m_w=\langle f_w\rangle_{\mathbf X}$.
 Assume the hypotheses of Lemma~\ref{lem:sg-tal:diluted-lemma-655-abel} in the envelope form: $|f_w(s)|,|m_w|\le F_w$,
 $|b|\prod_jF_{w_j}\le1$ almost surely (the book's (6.119)), $1+bR>0$ almost surely and $\log(1+bR)$ integrable for the
 three families $R$ (the first two are automatic in the book, where $\exp\theta>0$), $a>0$ almost surely and
-$\log a$ integrable (all bundled in \texttt{SpinGlasses.ProductAssumptions}). Then for every probability weight $\mu$ on $\iota\to S$,
+$\log a$ integrable (the first group bundled in \texttt{SpinGlasses.ProductAssumptions} for the law $Q_b$ of $b$). Then for every probability weight $\mu$ on $\iota\to S$,
 \[
   N^{-p}\sum_{v\in\iota^p}\mathrm E\log\Big\langle e^{\theta(x)(\sigma\circ v)}\Big\rangle_\mu
   -pN^{-1}\sum_{i\in\iota}\mathrm E\log\Big\langle e^{U(x)(\sigma_i)}\Big\rangle_\mu
@@ -1878,8 +1881,10 @@ the right-hand side being $-(p-1)\,\mathrm E\log\langle\exp\theta\rangle_{\mathb
 \begin{proof}
 \emph{Step 1 (the factor $a$ comes out).} For $a>0$ and $1+bR_\sigma>0$ one has
 $\sum_\sigma\mu_\sigma e^{\log(a(1+bR_\sigma))}=a\big(1+b\sum_\sigma\mu_\sigma R_\sigma\big)$ because
-$\sum\mu_\sigma=1$, so the logarithm is $\log a+\log(1+b\langle R\rangle_\mu)$ and, $a$ being independent of
-$(b,w)$, its expectation is $\mathrm E\log a+\mathrm E\log(1+b\langle R\rangle_\mu)$.
+$\sum\mu_\sigma=1$, so the logarithm is $\log a+\log(1+b\langle R\rangle_\mu)$ pointwise, and its expectation is
+$\mathrm E\log a+\mathrm E\log(1+b\langle R\rangle_\mu)$ for any joint law of $(a,b)$ (the first term only sees $a$, the
+second only $(b,w)$, whose law is $Q_b\otimes Q^{\otimes p}$; \texttt{integral\_log\_sum\_mul\_exp\_log\_mul\_product} and
+\texttt{measurePreserving\_map\_snd\_prod}).
 
 \emph{Step 2 (the Gibbs average stays in the class).} Since $\sum_\sigma\mu_\sigma=1$,
 $1+b\langle R\rangle_\mu=\sum_\sigma\mu_\sigma(1+bR_\sigma)$ is a probability average of positive numbers, hence
@@ -1895,9 +1900,15 @@ Lemma~\ref{lem:sg-tal:diluted-lemma-655} bounds the rest by $-(p-1)\mathrm E\log
 \begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-fresh-combination}
 This is the content of the last paragraph of the proof of Lemma~6.5.5 and of Proposition~6.5.3: the book
 works with $\exp\theta=a(1+b\prod f_j)$ ``so that, taking the average $\langle\cdot\rangle_{\mathbf X}$ and the logarithm''
-and cancels $\mathrm E\log a$ without comment. Beyond the printed statement, needed because Lean's logarithm is total:
-$a>0$ almost surely and $\log a$ integrable (so that $\mathrm E\log a$ is finite and the three occurrences cancel),
-$m_j$ given as a number with $|m_j|\le F_j$ (the book has $m_j=\langle f_j\rangle_{\mathbf X}$, which satisfies it), the
+and cancels $\mathrm E\log a$ without comment. The book says that $a$ is an arbitrary random variable: no independence of $a$ from $b$ is assumed here (the even-$p$
+example $a=\cosh\beta J$, $b=\tanh\beta J$ has them dependent); only $(a,b)$ independent of $w$. Beyond the printed statement,
+needed because Lean's logarithm is total: $a>0$ almost surely and $\log a$ integrable (so that $\mathrm E\log a$ is finite and the
+three occurrences cancel). With $m_w=\langle f_w\rangle_{\mathbf X}=\sum_s\nu_w(s)f_w(s)$, \texttt{ProductAssumptions.of\_averages}
+derives from the book's data the bound $|m_w|\le F_w$, the moments of $m$, the sign of $m$, and the positivity and log-integrability
+of the site and mean factors (each is a probability average of the positive factors $1+b\prod_jf_{w_j}(s_j)$ for the product weights,
+so positive and dominated by $\sum_s|\log(1+b\prod_jf_{w_j}(s_j))|$, \texttt{integrable\_log\_one\_add\_mul\_prod\_sum}); what is
+not derived is the moments of $f$ and the integrability of $\log(1+b\prod f_j(s_j))$ (the book is silent, and (6.119) alone gives
+neither: take $b=0$). For an arbitrary number $m_j$ the structure keeps $|m_j|\le F_j$ as a field. The
 integrability of $\log(1+bR)$ for the three families $R$ (the printed statement is silent; it holds for instance when
 $|b|\prod F_j\le\rho<1$, and in general is the finiteness of the expectations of the book's three terms), and the choice $j_0$ of the free slot (the book takes $j_0=p$).
 Not yet formalized: integration over the counts and marks (the nested expectation over $(n,\tau)$ of this
@@ -1920,8 +1931,8 @@ for Lemma~\ref{thm:sg-tal:diluted-lemma-654}, $\varphi(0)$ and Theorem~6.5.1.
     lem:sg-tal:diluted-cloud-derivative}
 \talsource{Section~6.5, Proposition~6.5.3 (6.123), proof of Theorem~6.5.1 (before the evaluation of $\varphi(0)$)}
 Under the hypotheses of Lemma~\ref{lem:sg-tal:diluted-fresh-combination} (the product structure (6.117), the
-envelope form of (6.118)--(6.120), $a>0$ with $\log a$ integrable, \texttt{SpinGlasses.ProductAssumptions}) and $\gamma>0$, $l\binom{N-1}{p-1}=\gamma$:
-(i) for $0<t<1$, $N^{-1}\varphi'(t)\le-\frac{\gamma(p-1)}p\,\mathrm E\log\langle\exp\theta\rangle_{\mathbf X}+\frac{2\gamma(\int B)(p-1)}N$,
+envelope form of (6.118)--(6.120), $a>0$ with $\log a$ integrable, \texttt{SpinGlasses.ProductAssumptions}) and $\gamma\ge0$ (for $\gamma=0$ every Poisson rate vanishes, the two ends coincide, and the bound is an equality), $l\binom{N-1}{p-1}=\gamma$:
+(i) for $0<t<1$ and $\gamma>0$, $N^{-1}\varphi'(t)\le-\frac{\gamma(p-1)}p\,\mathrm E\log\langle\exp\theta\rangle_{\mathbf X}+\frac{2\gamma(\int B)(p-1)}N$,
 where $B=\sum_s|\theta|+\sum_s|U|$ and
 $\mathrm E\log\langle\exp\theta\rangle_{\mathbf X}=\mathrm E\log a+\mathrm E\log(1+b\prod_jm_j)$;
 (ii) consequently $\varphi(1)\le\varphi(0)+N\big(-\frac{\gamma(p-1)}p\mathrm E\log\langle\exp\theta\rangle_{\mathbf X}+\frac{2\gamma(\int B)(p-1)}N\big)$,
@@ -1985,8 +1996,9 @@ along an injection is i.i.d.), so $\varphi(0)=NV$. Divide the interpolation ineq
 \begin{remark}[Comparison with the book, Theorem~6.5.1]\label{rem:sg-tal:diluted-franz-leone-formal}
 Beyond the printed statement (each needed because of Lean's total logarithm and integrals, or missing in the book):
 the integrability of $\log(1+bR)$ for the three families $R$ (the printed $|b|\prod F_j\le1$ is kept), $a>0$ with $\log a$ integrable,
-finite moments of $f,m$ and $|m_j|\le F_j$, $\gamma>0$, $l\binom{N-1}{p-1}=\gamma$, the explicit error
-$2\gamma(\int B)(p-1)/N$ for $K\gamma/N$, and condition (6.120), which the printed statement omits but its proof uses.
+finite moments of $f$, $\gamma\ge0$ (the case $\gamma=0$ is an equality of the two ends), $l\binom{N-1}{p-1}=\gamma$, the explicit error
+$2\gamma(\int B)(p-1)/N$ for $K\gamma/N$ with $K=2(p-1)\int B$ (the mark law enters only through $\int B$, $B=\sum|\theta|+\sum|U|$, so $K$ does
+not depend on $N$ or $\gamma$, as in the book), and condition (6.120), which the printed statement omits but its proof uses.
 Two presentation differences remain. (1) $V$ is the $U$-form $\mathrm E\log\sum_\varepsilon\exp\sum_{s\le r}U_s(\varepsilon)$ with
 $U=\log\langle\exp\theta(\cdot,\varepsilon)\rangle_{\mathbf X}$ (the book's definition in the proof); the book's $p(\gamma,\mu)$ has the
 $\mathbf X$-average form $\log2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}$, and their equality in law is
@@ -2005,9 +2017,9 @@ identifying the two presentations of the same disorder law is not formalized.
   \uses{thm:sg-tal:diluted-franz-leone-formal}
 \talsource{Section~6.5, Theorem~6.5.1, (6.121); the model (6.4) in the per-clause form of Exercise~6.2.3}
 Let $\iota$ be a finite linearly ordered set of $N$ sites, $S$ a finite spin set, $\nu$ the product law
-$Q_a\otimes Q_b\otimes Q^{\otimes p}$ of the marks, $\theta=\texttt{productTheta}$ (the form (6.117)) and the disorder
+$Q_{ab}\otimes Q^{\otimes p}$ of the marks, $\theta=\texttt{productTheta}$ (the form (6.117)) and the disorder
 $\omega=(n_I,(t_{I,j})_j)_I\sim\bigotimes_{|I|=p}(\mathrm{Po}(l)\otimes\nu^{\otimes\mathbb N})$ of Section~\ref{sec:sg-tal:diluted-model}, with
-$l\binom{N-1}{p-1}=\gamma>0$. Under the hypotheses of Theorem~\ref{thm:sg-tal:diluted-franz-leone-formal},
+$l\binom{N-1}{p-1}=\gamma\ge0$. Under the hypotheses of Theorem~\ref{thm:sg-tal:diluted-franz-leone-formal},
 \[
   \frac1N\,\mathrm E\log\sum_\sigma\exp\big(\mathtt{dilutedEnergy}(\omega,\sigma)\big)
   \le V-\frac{\gamma(p-1)}p\mathrm E\log\langle\exp\theta\rangle_{\mathbf X}+\frac{2\gamma(\int B)(p-1)}N .
@@ -2026,12 +2038,14 @@ integral for the product measure because $\log Z$ is integrable for it (\texttt{
 
 \begin{remark}[Comparison with the book, Theorem~6.5.1]\label{rem:sg-tal:diluted-franz-leone-model}
 The statement is now about the objects of Sections~6.2--6.4 (the same \texttt{dilutedEnergy} and the same per-clause
-disorder law as Property~$C$). Remaining differences from the printed theorem, each \emph{beyond the printed statement, needed because}
+disorder law as Property~$C$). The scalar $a$ is an arbitrary random variable jointly distributed with $b$ (only $(a,b)$ is independent of the $f_j$), as in the book.
+The arbitrary law $\mu$ and the endpoint (6.105) are not formalized: the right-hand side is the $U$-form $V$ (Exercise~6.5.2).
+Remaining differences from the printed theorem, each \emph{beyond the printed statement, needed because}
 of the Lean integrals: the integrability of $\log(1+bR)$ for the three families
 $R\in\{\prod_jf_{w_j}(s_j),\ f_{w_{j_0}}(s)\prod_{j\ne j_0}m_{w_j},\ \prod_jm_{w_j}\}$ (the printed statement is silent; the
-positivity $1+bR>0$ of the first two is the book's $\exp\theta>0$); $a>0$ with $\log a$ integrable; finite moments of $f,m$ and
-$|m_j|\le F_j$; $\gamma>0$ and $l\binom{N-1}{p-1}=\gamma$; the error $2\gamma(\int B)(p-1)/N$ instead of $K\gamma/N$ (with
-$B=\sum|\theta|+\sum|U|$); condition (6.120), omitted from the printed statement but used by its proof; the model is the per-clause
+positivity $1+bR>0$ of the first two is the book's $\exp\theta>0$); $a>0$ with $\log a$ integrable; finite moments of $f$ (those of $m$ and the bound
+$|m_j|\le F_j$ follow when $m_j=\langle f_j\rangle_{\mathbf X}$, \texttt{ProductAssumptions.of\_averages}); $\gamma\ge0$ and $l\binom{N-1}{p-1}=\gamma$; the error $2\gamma(\int B)(p-1)/N$ instead of $K\gamma/N$ (with
+$B=\sum|\theta|+\sum|U|$; $K=2(p-1)\int B$ is uniform in $N$ and $\gamma$); condition (6.120), omitted from the printed statement but used by its proof; the model is the per-clause
 one (the book's one Poisson number of uniformly placed clauses is Exercise~6.2.3, not formalized); and $V$ is the $U$-form of the
 one-site free energy, whose identification with $\log2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}$ is
 Exercise~6.5.2 (not formalized). The strict envelope $|b|\prod F_j<1$ of the earlier version is gone: the printed

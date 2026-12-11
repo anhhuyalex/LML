@@ -128,14 +128,11 @@ theorem integral_log_sum_exp_cloudEnergy_one_eq (θ : T → (Fin p → S) → �
       (show Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
         ((fun I => (ω I).1), ((fun I => (ω I).2), σ)) from by fun_prop)
     exact this
-  have hn0 : ∀ᵐ n ∂pn, ∀ i : ι, n (Sum.inr i) = 0 := by
-    refine ae_all_iff.2 fun i => ?_
-    have h0 : ∀ᵐ r ∂poissonMeasure (mean (Sum.inr i)), r = 0 := by
-      have : mean (Sum.inr i) = 0 := by simp [hmean]
-      rw [this, poissonMeasure_zero, ae_dirac_eq]
-      rfl
-    exact (measurePreserving_eval (fun a => poissonMeasure (mean a))
-      (Sum.inr i)).quasiMeasurePreserving.ae h0
+  have hn0 : ∀ᵐ n ∂pn, ∀ i : ι, n (Sum.inr i) = 0 :=
+    ae_all_iff.2 fun i => HasLaw.ae_eq_zero_of_poisson_zero
+      ⟨(measurable_pi_apply _).aemeasurable, by
+        rw [(measurePreserving_eval (fun a => poissonMeasure (mean a)) (Sum.inr i)).map_eq]
+        simp [hmean]⟩
   have hae : ∀ᵐ z ∂pn.prod P, log (∑ σ, exp (cloudEnergy
       (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → T) =>
         dilutedCloudTerm θ u b (τ (b, j))) z.1 z.2 σ)) = Gf (Ψ z) :=

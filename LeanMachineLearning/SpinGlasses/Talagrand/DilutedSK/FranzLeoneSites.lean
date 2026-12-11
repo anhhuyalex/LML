@@ -155,17 +155,13 @@ theorem integral_log_sum_exp_cloudEnergy_zero (g : Λc ⊕ ι → T → (ι → 
     (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a + 0 * c a).toNNReal) with hpn
   set L : ℕ → (ℕ → T) → ℝ := fun r y => log (∑ s, exp (∑ j ∈ range r, u (y j) s)) with hL
   set H : ℕ → ℝ := fun r => ∫ y, L r y ∂Measure.infinitePi (fun _ : ℕ => ν) with hH
-  have hn0 : ∀ᵐ n ∂pn, ∀ c : Λc, n (Sum.inl c) = 0 := by
-    refine ae_all_iff.2 fun c' => ?_
-    have h0 : ∀ᵐ r ∂poissonMeasure
-        (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) (Sum.inl c' : Λc ⊕ ι) +
-          0 * c (Sum.inl c')).toNNReal, r = 0 := by
-      simp only [Sum.elim_inl, zero_add, zero_mul, Real.toNNReal_zero]
-      rw [poissonMeasure_zero, ae_dirac_eq]
-      rfl
-    exact (measurePreserving_eval (fun a : Λc ⊕ ι => poissonMeasure
-      (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a + 0 * c a).toNNReal)
-      (Sum.inl c')).quasiMeasurePreserving.ae h0
+  have hn0 : ∀ᵐ n ∂pn, ∀ c : Λc, n (Sum.inl c) = 0 :=
+    ae_all_iff.2 fun c' => HasLaw.ae_eq_zero_of_poisson_zero
+      ⟨(measurable_pi_apply _).aemeasurable, by
+        rw [(measurePreserving_eval (fun a : Λc ⊕ ι => poissonMeasure
+          (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a + 0 * c a).toNNReal)
+          (Sum.inl c')).map_eq]
+        simp⟩
   have hinj : ∀ i : ι, Function.Injective fun j : ℕ => ((Sum.inr i : Λc ⊕ ι), j) := fun i a b h =>
     (Prod.mk.inj h).2
   have hmp : ∀ i : ι, MeasurePreserving (fun (τ : (Λc ⊕ ι) × ℕ → T) (j : ℕ) => τ (Sum.inr i, j))

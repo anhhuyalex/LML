@@ -7447,3 +7447,8 @@ Finset.abs_prod_sub_prod_le_pow_mul_sum
 abs_overlap_sub_le
 sum_abs_le_sqrt_card_mul_norm
 abs_overlap_sub_le_mul_norm
+MeasureTheory.measurePreserving_map_snd_prod
+MeasureTheory.integrable_log_one_add_mul_prod_sum
+Finset.prod_sum_mul_eq_sum_prod_mul_prod
+Finset.sum_prod_weights_eq_one
+SpinGlasses.ProductAssumptions.of_averages

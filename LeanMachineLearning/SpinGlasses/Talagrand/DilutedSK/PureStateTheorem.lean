@@ -56,7 +56,7 @@ variable {X T : Type*} [MeasurableSpace X] [MeasurableSpace T]
 /-- Property `C(N, γ₀, B, B*)` for functions with values in a real Banach space is monotone in `B`
 and `B*`. -/
 theorem DilutedBanachPropertyC.mono {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {p : ℕ} {θ : T → (Fin p → X) → ℝ} {ν : Measure T} {η : Measure X} {N : ℕ}
+    {p : ℕ} {θ : T → (Fin p → X) → ℝ} {ν : Measure T} {η : Measure X} {N : ℕ}
     {γ₀ B₁ B₁' B₂ B₂' : ℝ} (h : DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ B₁ B₁')
     (hB : B₁ ≤ B₂) (hB' : B₁' ≤ B₂') : DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ B₂ B₂' := by
   intro ι _ _ hN κ _ _ lam hlam K i a b f f' Q hQ hfm hfb hf0 hf'm hfK hf'K hf'i hf'
@@ -73,7 +73,7 @@ theorem DilutedPropertyC.mono {p : ℕ} {θ : T → (Fin p → X) → ℝ} {ν :
 /-- Property `C(N, γ₀, B, B*)` holds vacuously when `γ₀ < 0`: no rate `λ ≥ 0` satisfies
 `λ binom(N - 1, p - 1) ≤ γ₀`. -/
 theorem dilutedBanachPropertyC_of_neg {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure T) (η : Measure X)
+    (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure T) (η : Measure X)
     (N : ℕ) {γ₀ : ℝ} (hγ₀ : γ₀ < 0) (B B' : ℝ) :
     DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ B B' :=
   fun _ _ _ _ _ _ _ lam hlam => absurd (hlam.trans_lt hγ₀) (not_lt.2 (by positivity))
@@ -87,7 +87,7 @@ theorem dilutedPropertyC_of_neg (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν
 /-- Property `C(N, γ₀, B, B*)` holds trivially when `N ≤ B*`, by the crude bound (6.23)
 `E ‖⟨f'⟩ / ⟨f⟩‖ ≤ Q`. -/
 theorem dilutedBanachPropertyC_of_le {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure T)
+    (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure T)
     [IsProbabilityMeasure ν] (η : Measure X) {N : ℕ} {γ₀ B B' : ℝ} (hB : 0 ≤ B)
     (hN : (N : ℝ) ≤ B') : DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ B B' := by
   intro ι _ _ hNι κ _ _ lam hlam K i a b f f' Q hQ hfm hfb hf0 hf'm hfK hf'K hf'i hf'
@@ -176,7 +176,7 @@ theorem propertyC_step_bound {p : ℕ} {N D k Q γ γ₀ U V B' : ℝ} (hN0 : 0 
 `C(N, γ₀, 4 p γ₀, B*)` for `N ≥ 2`, provided
 `B* ≥ 4 p² γ₀ (1 + γ₀ E e^{4S})`. -/
 theorem dilutedBanachPropertyC_succ {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (p : ℕ) {θ : T → (Fin p → X) → ℝ}
     (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
     (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) (η : Measure X)
@@ -223,7 +223,7 @@ theorem dilutedPropertyC_succ (p : ℕ) {θ : T → (Fin p → X) → ℝ}
 condition (6.10) `16 γ₀ p E S e^{4S} ≤ 1`, Property `C(N, γ₀, 4 p γ₀, K₀)` holds for every number
 `N` of sites, with `K₀ = max 1 (4 p γ₀ (p (1 + γ₀) + 1))`, which depends only on `p` and `γ₀`. -/
 theorem dilutedBanachPropertyC_four_mul_of_sixteen_mul_le_one {E : Type w}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
     (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
     (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) (η : Measure X)
@@ -270,7 +270,7 @@ theorem dilutedPropertyC_four_mul_of_sixteen_mul_le_one (p : ℕ) {θ : T → (F
 `16 γ₀ p E S e^{4S} ≤ 1`, Property `C(N, γ₀, K₀, K₀)` holds for every number `N` of sites, with
 `K₀ = max 1 (4 p γ₀ (p (1 + γ₀) + 1))`, which depends only on `p` and `γ₀`. -/
 theorem dilutedBanachPropertyC_of_sixteen_mul_le_one {E : Type w} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    [NormedSpace ℝ E] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
     (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
     (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) (η : Measure X)
@@ -308,9 +308,9 @@ theorem exists_dilutedBanachPropertyC (p : ℕ) (γ₀ : ℝ) :
       Measurable Sθ → (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
       Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν → ∀ (η : Measure X) [IsProbabilityMeasure η],
       16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
-      ∀ (E : Type w₃) [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (N : ℕ),
+      ∀ (E : Type w₃) [NormedAddCommGroup E] [NormedSpace ℝ E] (N : ℕ),
         DilutedBanachPropertyC.{u, v, w₃} E p θ ν η N γ₀ K₀ K₀ :=
-  ⟨_, fun hθm _ hSm hθ ν _ hU η _ h610 _ _ _ _ N =>
+  ⟨_, fun hθm _ hSm hθ ν _ hU η _ h610 _ _ _ N =>
     dilutedBanachPropertyC_of_sixteen_mul_le_one p hθm hSm hθ ν hU η h610 N⟩
 
 /-- **Theorem 6.2.2** (Talagrand). There is a constant `K₀`, depending only on `p` and `γ₀`, such

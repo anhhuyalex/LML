@@ -131,7 +131,7 @@ theorem measurable_dilutedEnergy_uncurry [Fintype ι] {T X : Type*} [MeasurableS
 Banach space (`ℝ` for the book) is a strongly measurable function of the disorder. -/
 theorem stronglyMeasurable_integral_smul_exp_dilutedEnergy [Fintype ι] {T X κ E : Type*}
     [MeasurableSpace T] [MeasurableSpace X] [Fintype κ] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (p : ℕ) {θ : T → (Fin p → X) → ℝ}
     (hθ : Measurable (Function.uncurry θ)) {F : (ι → κ → X) → E} (hF : StronglyMeasurable F)
     (μ : Measure (ι → κ → X)) [SFinite μ] :
     StronglyMeasurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
