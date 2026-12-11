@@ -1475,28 +1475,38 @@ uniform bound `K` and a bounded measurable observable give a pair average of the
 replica-cardinality bound stays inside this lemma. -/
 theorem integrable_replicaPairAverage_tilted_of_bound {Ω R : Type*} [MeasurableSpace Ω]
     [Fintype R] [LinearOrder R] {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {P : Measure Ω} [IsFiniteMeasure P]
     {U : Ω → α → α → ℝ} (hU : Measurable fun p : Ω × (α × α) => U p.1 p.2.1 p.2.2) {K : ℝ}
     (hKb : ∀ ω a b, |U ω a b| ≤ K) {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ}
     (hFb : ∀ σ, |F σ| ≤ C) :
     Integrable (fun ω => replicaPairAverage (μ.tilted (E ω)) F (U ω)) P :=
-  integrable_of_measurable_bound (measurable_replicaPairAverage_tilted hE hU hF) fun ω => by
-    have := hprob ω
-    exact abs_replicaPairAverage_le _ F hFb (abs_replicaPairCombination_le (hKb ω))
+  integrable_of_measurable_bound (measurable_replicaPairAverage_tilted hE hU hF)
+    (M := |C * (2 * (Fintype.card R : ℝ) ^ 2 * K)|) fun ω => by
+    rcases eq_zero_or_isProbabilityMeasure (μ.tilted (E ω)) with h0 | hp
+    · have : Nonempty (Option (Option R)) := ⟨none⟩
+      simp only [replicaPairAverage_eq, h0, pi_const_zero_eq_zero, integral_zero_measure,
+        abs_zero]
+      positivity
+    · exact (abs_replicaPairAverage_le _ F hFb (abs_replicaPairCombination_le (hKb ω))).trans
+        (le_abs_self _)
 
 /-- A replica difference of the Gibbs measures `μ.tilted (E ω)` with a bounded jointly measurable
 observable is integrable in the environment. -/
 theorem integrable_replicaDiff_tilted_of_bound {Ω R : Type*} [MeasurableSpace Ω] [Fintype R]
     {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {P : Measure Ω} [IsFiniteMeasure P]
     {h : Ω → α → ℝ} (hh : Measurable fun p : Ω × α => h p.1 p.2) {H : ℝ}
     (hhb : ∀ ω a, |h ω a| ≤ H) {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ}
     (hFb : ∀ σ, |F σ| ≤ C) :
     Integrable (fun ω => replicaDiff (μ.tilted (E ω)) F (h ω)) P :=
   integrable_of_measurable_bound (measurable_replicaDiff_tilted hE hh hF)
-    (M := C * ((Fintype.card R : ℝ) * H + (Fintype.card R : ℝ) * H)) fun ω =>
-      have := hprob ω
-      abs_replicaDiff_le _ F hF hFb _ hh.of_uncurry_left (hhb ω)
+    (M := |C * ((Fintype.card R : ℝ) * H + (Fintype.card R : ℝ) * H)|) fun ω => by
+      rcases eq_zero_or_isProbabilityMeasure (μ.tilted (E ω)) with h0 | hp
+      · have : Nonempty (Option R) := ⟨none⟩
+        simp only [replicaDiff_eq, h0, pi_const_zero_eq_zero, integral_zero_measure,
+          Finset.sum_const_zero, mul_zero, sub_zero, abs_zero]
+        positivity
+      · exact (abs_replicaDiff_le _ F hF hFb _ hh.of_uncurry_left (hhb ω)).trans (le_abs_self _)
 
 end Bounded
 

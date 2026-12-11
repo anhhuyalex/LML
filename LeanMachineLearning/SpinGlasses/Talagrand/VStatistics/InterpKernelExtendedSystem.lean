@@ -209,7 +209,7 @@ the extended system, with exchangeability by
 `integral_replicaPairAverage_cavityBg_tripleKernel_perm`. -/
 theorem abs_mul_sum_integral_replicaPairAverage_cavityBg_sub_le {R : Type*} [Fintype R]
     [LinearOrder R] {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D)
-    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] (t q φ : ℝ) (v : ℝ≥0)
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] (t q φ : ℝ) (v : ℝ≥0)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
     (hP : ∀ π : Equiv.Perm (Fin M),
       Pold.map (fun g : Fin M → Fin N → ℝ => fun l => g (π l)) = Pold)
@@ -278,10 +278,6 @@ theorem abs_mul_sum_integral_replicaPairAverage_cavityBg_sub_le {R : Type*} [Fin
     rw [hTr, abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul,
       one_mul, sq]
     exact mul_le_mul (hu.abs_partial_le _ _) (hu.abs_partial_le _ _) (abs_nonneg _) hD
-  have hprob : ∀ p : SmartPathDisorder N M × (Fin M → ℝ), IsProbabilityMeasure
-      (((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-        (cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ p.1 p.2)) := fun p =>
-    isProbabilityMeasure_tilted_cavityFieldEnergyBg hVm (fun S => hV.le S) ∅ t q φ φ p
   have hE := measurable_cavityFieldEnergyBg (N := N) hVm ∅ t q φ φ
   have hperm : ∀ (π : Equiv.Perm (Fin M)) (k₁ k₂ k₃ : Fin M),
       ∫ p, replicaPairAverage (ν p) F (Tr k₁ k₂ k₃ p) ∂P =
@@ -311,7 +307,7 @@ theorem abs_mul_sum_integral_replicaPairAverage_cavityBg_sub_le {R : Type*} [Fin
     (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) (P := P)
     (E := fun p => cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ
       p.1 p.2) (F := F) (C := C) (B₀ := D ^ 2) (Tr := Tr) (Uk := Uk) (c := 1 / ((N : ℝ) + 1))
-    (hE := hE) (hprob := fun p => by exact hprob p) (hF := hFm) (hFb := fun σ => hC _)
+    (hE := hE) (hF := hFm) (hFb := fun σ => hC _)
     (hTrm := hTrm)
     (hTrb := hTrb) (hperm := hperm) (hc := by positivity) (hUk := hUk') (h₀₁ := h₀₁)
     (h₀₂ := h₀₂) (h₁₂ := h₁₂)

@@ -75,8 +75,8 @@ theorem abs_interpPairProduct_le {w : ℝ → ℝ → ℝ} {D : ℝ} (hw : ∀ x
 `ν_s((R₁₂ - q)²) ≤ m`, then `|ν_s((R₁₂ - q) f)| ≤ C √m`.  This is the book's "Cauchy-Schwarz": the
 second factor is only bounded, so only the second moment of `R₁₂ - q` enters, and the error has
 the square-root rate. -/
-theorem abs_integral_interp_overlap_mul_le {N M : ℕ} {V : (Fin M → ℝ) → ℝ} (hV : Measurable V)
-    {B : ℝ} (hB : ∀ S, |V S| ≤ B) (q r s : ℝ)
+theorem abs_integral_interp_overlap_mul_le {N M : ℕ} {V : (Fin M → ℝ) → ℝ}
+    (hV : Measurable V) (q r s : ℝ)
     {f : InterpDisorder N M → (Fin 2 → InterpState N M) → ℝ} {C m : ℝ} (hC : 0 ≤ C)
     (hf : ∀ ω τ, |f ω τ| ≤ C)
     (hm : 𝔼ᵢ⟨((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2⟩[N, M,
@@ -131,7 +131,7 @@ theorem abs_pFree_sub_interpPressure_zero_add_le
   have hgd : ∀ s ∈ Ioo (0 : ℝ) 1, ∃ d, HasDerivAt g d s ∧ |d| ≤ C / 2 * √m := by
     intro s hs
     have hd := hasDerivAt_interpPressure hu N M hq hr hs
-    have hb := abs_integral_interp_overlap_mul_le (N := N) (M := M) hV.measurable hV.abs_le q r s
+    have hb := abs_integral_interp_overlap_mul_le (N := N) (M := M) hV.measurable q r s
       (f := fun ω τ => interpPairProduct N M w q s ω τ - r) hC (hT s) (hm s hs)
     obtain ⟨ν, hdν, hνb⟩ : ∃ ν : ℝ, HasDerivAt (fun s' : ℝ => interpPressure N M
         (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r s') (-(r / 2) * (1 - q) - 1 / 2 * ν) s ∧

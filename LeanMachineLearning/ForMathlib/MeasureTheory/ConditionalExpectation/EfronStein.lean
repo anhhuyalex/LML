@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.L2Projection
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.ConditionalExpectation
 public import Mathlib.Probability.Moments.Variance
@@ -250,6 +251,62 @@ theorem integral_sq_sub_integral_le_sum_pi {φ : (∀ i, Ω i) → ℝ} (hφ : M
 
 end Pi
 
+section Reset
 
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+  (μ : ∀ i, Measure (Ω i)) [∀ i, IsProbabilityMeasure (μ i)]
+
+/-- **Efron-Stein with a reset coordinate.** For a bounded measurable `Φ` on a product of
+probability spaces and any points `c i`,
+`Var Φ ≤ ∑_i ∫ (Φ ω - Φ (update ω i (c i)))²`: the comparison function resets the coordinate `i`. -/
+theorem integral_sq_sub_integral_le_sum_update {Φ : (∀ i, Ω i) → ℝ} (hΦ : Measurable Φ) {B : ℝ}
+    (hB : ∀ ω, |Φ ω| ≤ B) (c : ∀ i, Ω i) :
+    ∫ ω, (Φ ω - ∫ x, Φ x ∂Measure.pi μ) ^ 2 ∂Measure.pi μ ≤
+      ∑ i, ∫ ω, (Φ ω - Φ (Function.update ω i (c i))) ^ 2 ∂Measure.pi μ := by
+  have hmem : ∀ ψ : (∀ i, Ω i) → ℝ, Measurable ψ → (∀ ω, |ψ ω| ≤ B) →
+      MemLp ψ 2 (Measure.pi μ) := fun ψ hψ hb =>
+    MemLp.of_bound hψ.aestronglyMeasurable B (ae_of_all _ fun ω => by
+      simpa only [Real.norm_eq_abs] using hb ω)
+  refine integral_sq_sub_integral_le_sum_pi μ (hmem Φ hΦ hB)
+    (ψ := fun i ω => Φ (Function.update ω i (c i))) (fun i => ?_) (fun i => hmem _ ?_ fun ω => hB _)
+  · set H : MeasurableSpace (∀ i, Ω i) := ⨆ j, ⨆ (_ : j ≠ i),
+      MeasurableSpace.comap (fun ω : ∀ i, Ω i => ω j) inferInstance with hH
+    have hf : Measurable[H, MeasurableSpace.pi] fun ω : ∀ i, Ω i => Function.update ω i (c i) := by
+      refine @measurable_pi_iff _ _ _ H _ _ |>.2 fun k => ?_
+      by_cases hk : k = i
+      · subst hk; simp only [Function.update_self]; exact measurable_const
+      · simp only [Function.update_of_ne hk]
+        refine Measurable.mono (measurable_iff_comap_le.2 le_rfl) ?_ le_rfl
+        exact le_iSup_of_le k (le_iSup_of_le hk le_rfl)
+    exact (hΦ.comp hf).stronglyMeasurable
+  · exact hΦ.comp (measurable_update_left)
+
+/-- **Efron-Stein, coordinatewise form.** The variance of a bounded measurable `Φ` on a product of
+probability spaces is at most the sum over `i` of the average over the other coordinates of the
+average over the coordinate `i` of `(Φ (ω with ω i := c) - Φ (ω with ω i := c₀ i))²`. -/
+theorem integral_sq_sub_integral_le_sum_integral_update {Φ : (∀ i, Ω i) → ℝ} (hΦ : Measurable Φ)
+    {B : ℝ} (hB : ∀ ω, |Φ ω| ≤ B) (c₀ : ∀ i, Ω i) :
+    ∫ ω, (Φ ω - ∫ x, Φ x ∂Measure.pi μ) ^ 2 ∂Measure.pi μ ≤
+      ∑ i, ∫ ω, ∫ c, (Φ (Function.update ω i c) - Φ (Function.update ω i (c₀ i))) ^ 2 ∂μ i
+        ∂Measure.pi μ := by
+  refine (integral_sq_sub_integral_le_sum_update μ hΦ hB c₀).trans_eq ?_
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hint : Integrable (fun ω => (Φ ω - Φ (Function.update ω i (c₀ i))) ^ 2) (Measure.pi μ) := by
+    refine Integrable.of_bound ((hΦ.sub (hΦ.comp measurable_update_left)).pow_const 2
+      |>.aestronglyMeasurable) ((2 * B) ^ 2) (ae_of_all _ fun ω => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+    have := abs_sub (Φ ω) (Φ (Function.update ω i (c₀ i)))
+    have h2 : |Φ ω - Φ (Function.update ω i (c₀ i))| ≤ 2 * B := by
+      linarith [hB ω, hB (Function.update ω i (c₀ i))]
+    nlinarith [abs_nonneg (Φ ω - Φ (Function.update ω i (c₀ i))),
+      sq_abs (Φ ω - Φ (Function.update ω i (c₀ i)))]
+  have h := integral_pi_update_eq_integral_update μ i (μ i)
+    (f := fun ω => (Φ ω - Φ (Function.update ω i (c₀ i))) ^ 2) (by simpa using hint)
+  simp only [Function.update_eq_self] at h
+  rw [h]
+  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+  simp only [Function.update_idem]
+
+end Reset
 
 end MeasureTheory

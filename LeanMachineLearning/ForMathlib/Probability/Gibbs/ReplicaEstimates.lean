@@ -397,11 +397,19 @@ theorem continuousOn_integral_pi_tilted [NeZero μ] {T : Type*} [TopologicalSpac
 /-- **First-moment bound for `replicaPairAverage`.** A kernel bounded by `c` gives a pair average
 bounded by `2 |R|² c` times the first absolute moment of the observable under the replica law. -/
 theorem abs_replicaPairAverage_le_integral_abs {α R : Type*} [MeasurableSpace α] [Fintype R]
-    [LinearOrder R] (ν : Measure α) [IsProbabilityMeasure ν]
+    [LinearOrder R] (ν : Measure α) [IsZeroOrProbabilityMeasure ν]
     {F : (R → α) → ℝ} (hF : Integrable F (Measure.pi fun _ : R => ν)) {U : α → α → ℝ} {c : ℝ}
     (hU : ∀ a b, |U a b| ≤ c) :
     |replicaPairAverage ν F U| ≤
       2 * (Fintype.card R : ℝ) ^ 2 * c * ∫ σ, |F σ| ∂(Measure.pi fun _ : R => ν) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · have : Nonempty (Option (Option R)) := ⟨none⟩
+    have hl : replicaPairAverage (0 : Measure α) F U = 0 := by
+      simp [replicaPairAverage_eq, pi_const_zero_eq_zero]
+    rw [hl, abs_zero]
+    rcases isEmpty_or_nonempty R with hR | hR
+    · simp [Fintype.card_eq_zero]
+    · simp [pi_const_zero_eq_zero]
   have hinj : Function.Injective fun r : R => (some (some r) : Option (Option R)) :=
     (Option.some_injective _).comp (Option.some_injective R)
   have hFi : Integrable (fun τ : Option (Option R) → α => F (fun r => τ (some (some r))))
@@ -421,7 +429,7 @@ theorem abs_replicaPairAverage_le_integral_abs {α R : Type*} [MeasurableSpace �
 theorem abs_integral_replicaPairAverage_tilted_le {α Ω R : Type*} [MeasurableSpace α]
     [MeasurableSpace Ω] [Fintype R] [LinearOrder R] {μ : Measure α} [IsFiniteMeasure μ]
     {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {P : Measure Ω} [IsFiniteMeasure P]
     {U : Ω → α → α → ℝ} {K : ℝ} (hKb : ∀ ω a b, |U ω a b| ≤ K) {F : (R → α) → ℝ}
     (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) :
     |∫ ω, replicaPairAverage (μ.tilted (E ω)) F (U ω) ∂P| ≤
@@ -433,7 +441,6 @@ theorem abs_integral_replicaPairAverage_tilted_le {α Ω R : Type*} [MeasurableS
       (G := fun _ σ => |F σ|) ((continuous_abs.measurable.comp hF).comp measurable_snd)
       fun _ σ => by simpa using hFb σ).const_mul _)
     (ae_of_all _ fun ω => ?_))
-  have := hprob ω
   exact abs_replicaPairAverage_le_integral_abs _ (integrable_of_measurable_bound hF hFb) (hKb ω)
 
 /-- The pair combination of a jointly measurable kernel is measurable. -/
@@ -460,7 +467,7 @@ theorem replicaPairAverage_const_mul {α R : Type*} [MeasurableSpace α] [Fintyp
 /-- The pair average is additive over a finite family of bounded measurable kernels, for a
 bounded measurable observable under a probability law. -/
 theorem replicaPairAverage_finset_sum {α R ι : Type*} [MeasurableSpace α] [Fintype R]
-    [LinearOrder R] (ν : Measure α) [IsProbabilityMeasure ν] {F : (R → α) → ℝ}
+    [LinearOrder R] (ν : Measure α) [IsZeroOrProbabilityMeasure ν] {F : (R → α) → ℝ}
     (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) (s : Finset ι) {U : ι → α → α → ℝ}
     (hU : ∀ k ∈ s, Measurable (Function.uncurry (U k))) {K : ℝ}
     (hUb : ∀ k ∈ s, ∀ a b, |U k a b| ≤ K) :
@@ -478,7 +485,7 @@ theorem replicaPairAverage_finset_sum {α R ι : Type*} [MeasurableSpace α] [Fi
 /-- The pair average of a difference of bounded measurable kernels is the difference of the pair
 averages. -/
 theorem replicaPairAverage_sub {α R : Type*} [MeasurableSpace α]
-    [Fintype R] [LinearOrder R] (ν : Measure α) [IsProbabilityMeasure ν] {F : (R → α) → ℝ}
+    [Fintype R] [LinearOrder R] (ν : Measure α) [IsZeroOrProbabilityMeasure ν] {F : (R → α) → ℝ}
     (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) {U₁ U₂ : α → α → ℝ}
     (hU₁ : Measurable (Function.uncurry U₁)) (hU₂ : Measurable (Function.uncurry U₂)) {K : ℝ}
     (hU₁b : ∀ a b, |U₁ a b| ≤ K) (hU₂b : ∀ a b, |U₂ a b| ≤ K) :

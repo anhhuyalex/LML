@@ -28,14 +28,15 @@ namespace MeasureTheory
 variable {Ω α R : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Fintype R] [LinearOrder R]
   {μ : Measure α}
 
-/-- **Pair average of Gibbs measures, expanded.** For jointly measurable energy `E` with
-probability Gibbs laws `μ.tilted (E ω)`, a measurable bounded observable `F` of `R` replicas, a
-jointly measurable bounded kernel `U` and a finite law `P` of the environment, the environment
+/-- **Pair average of Gibbs measures, expanded.** For jointly measurable energy `E`
+(the Gibbs laws `μ.tilted (E ω)` are zero or probability measures), a measurable bounded
+observable `F` of `R` replicas, a jointly measurable bounded kernel `U` and a finite law `P` of
+the environment, the environment
 average of `replicaPairAverage` is the combination of the pair terms
 `T i j = 𝔼 ∫ F (fun r => τ (some (some r))) * U ω (τ i) (τ j)`. -/
 theorem integral_replicaPairAverage_tilted_eq_combination {E : Ω → α → ℝ}
     (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) [IsFiniteMeasure μ]
+    [IsFiniteMeasure μ]
     {P : Measure Ω} [IsFiniteMeasure P] {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ}
     (hFb : ∀ σ, |F σ| ≤ C) {U : Ω → α → α → ℝ}
     (hU : Measurable fun p : Ω × (α × α) => U p.1 p.2.1 p.2.2) {K : ℝ}
@@ -63,10 +64,6 @@ theorem integral_replicaPairAverage_tilted_eq_combination {E : Ω → α → ℝ
     rw [abs_mul]
     exact mul_le_mul (hFb _) (hK _ _ _) (abs_nonneg _)
       ((abs_nonneg _).trans (hFb fun r => τ (some (some r))))
-  have : ∀ ω, IsProbabilityMeasure (Measure.pi fun _ : Option (Option R) => μ.tilted (E ω)) :=
-    fun ω => by
-      have := hprob ω
-      infer_instance
   exact integral_replicaPairAverage_eq_combination P (fun ω => μ.tilted (E ω)) F U
     (fun i j ω => Integrable.of_bound
       ((hmeas i j).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable (C * K)

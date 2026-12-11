@@ -78,7 +78,7 @@ by `2 n² B₀` times the `|F|`-average, so the constraint sum is within `c² M�
 `c² M (M-1) (M-2)` times the fixed triple term. -/
 theorem abs_sum_integral_replicaPairAverage_sub_le_of_perm {μ : Measure α} [IsFiniteMeasure μ]
     {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {P : Measure Ω} [IsFiniteMeasure P]
     {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
     (Tr : Fin M → Fin M → Fin M → Ω → α → α → ℝ)
     (hTrm : ∀ k₁ k₂ k₃, Measurable fun p : Ω × (α × α) => Tr k₁ k₂ k₃ p.1 p.2.1 p.2.2)
@@ -101,12 +101,12 @@ theorem abs_sum_integral_replicaPairAverage_sub_le_of_perm {μ : Measure α} [Is
   obtain ⟨B, hB⟩ : ∃ B : ℝ, B = 2 * (Fintype.card R : ℝ) ^ 2 * B₀ * A := ⟨_, rfl⟩
   have hT : ∀ k₁ k₂ k₃ : Fin M, Integrable
       (fun ω => replicaPairAverage (μ.tilted (E ω)) F (Tr k₁ k₂ k₃ ω)) P := fun k₁ k₂ k₃ =>
-    integrable_replicaPairAverage_tilted_of_bound hE hprob (hTrm k₁ k₂ k₃)
+    integrable_replicaPairAverage_tilted_of_bound (μ := μ) hE (hTrm k₁ k₂ k₃)
       (fun ω a b => hTrb k₁ k₂ k₃ ω a b) hF hFb
   have hTb : ∀ k₁ k₂ k₃ : Fin M,
       |∫ ω, replicaPairAverage (μ.tilted (E ω)) F (Tr k₁ k₂ k₃ ω) ∂P| ≤ B := fun k₁ k₂ k₃ => by
     rw [hB, hA]
-    exact abs_integral_replicaPairAverage_tilted_le hE hprob (U := Tr k₁ k₂ k₃)
+    exact abs_integral_replicaPairAverage_tilted_le (μ := μ) hE (U := Tr k₁ k₂ k₃)
       (fun ω a b => hTrb k₁ k₂ k₃ ω a b) hF hFb
   have hk (k : Fin M) :
       ∫ ω, replicaPairAverage (μ.tilted (E ω)) F (Uk k ω) ∂P =
@@ -116,7 +116,6 @@ theorem abs_sum_integral_replicaPairAverage_sub_le_of_perm {μ : Measure α} [Is
         replicaPairAverage (μ.tilted (E ω)) F (Uk k ω) =
           c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k,
             replicaPairAverage (μ.tilted (E ω)) F (Tr k k₂ k₃ ω) := by
-      have := hprob ω
       have hm (k₂ k₃ : Fin M) : Measurable (uncurry (Tr k k₂ k₃ ω)) :=
         (hTrm k k₂ k₃).comp (measurable_const.prodMk measurable_id)
       rw [show Uk k ω = fun a b => c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k,
@@ -171,7 +170,7 @@ is within `8 n² B₀ a² c ν(|F|)` of `a³` times the fixed triple term.  Here
 (three distinct constraints exist). -/
 theorem abs_mul_sum_integral_replicaPairAverage_sub_le_of_perm {μ : Measure α}
     [IsFiniteMeasure μ] {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {P : Measure Ω} [IsFiniteMeasure P]
     {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
     (Tr : Fin M → Fin M → Fin M → Ω → α → α → ℝ)
     (hTrm : ∀ k₁ k₂ k₃, Measurable fun p : Ω × (α × α) => Tr k₁ k₂ k₃ p.1 p.2.1 p.2.2)
@@ -187,9 +186,9 @@ theorem abs_mul_sum_integral_replicaPairAverage_sub_le_of_perm {μ : Measure α}
         ((M : ℝ) * c) ^ 3 * ∫ ω, replicaPairAverage (μ.tilted (E ω)) F (Tr j₀ j₁ j₂ ω) ∂P| ≤
       8 * (Fintype.card R : ℝ) ^ 2 * B₀ * ((M : ℝ) * c) ^ 2 * c *
         ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P := by
-  have h := abs_sum_integral_replicaPairAverage_sub_le_of_perm hE hprob hF hFb Tr hTrm hTrb hperm
+  have h := abs_sum_integral_replicaPairAverage_sub_le_of_perm hE hF hFb Tr hTrm hTrb hperm
     Uk c hUk h₀₁ h₀₂ h₁₂
-  have hT0 := abs_integral_replicaPairAverage_tilted_le hE hprob (P := P) (U := Tr j₀ j₁ j₂)
+  have hT0 := abs_integral_replicaPairAverage_tilted_le (μ := μ) hE (P := P) (U := Tr j₀ j₁ j₂)
     (fun ω a b => hTrb j₀ j₁ j₂ ω a b) hF hFb
   obtain ⟨X, hX⟩ : ∃ X : ℝ, X = ∑ k, ∫ ω, replicaPairAverage (μ.tilted (E ω)) F (Uk k ω) ∂P :=
     ⟨_, rfl⟩

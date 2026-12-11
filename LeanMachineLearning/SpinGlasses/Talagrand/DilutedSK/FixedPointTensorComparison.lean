@@ -51,10 +51,10 @@ theorem transportCost_pi_dilutedFieldOperator_le {θ : T → (Fin (q + 1) → �
     {μ μ' : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hμ' : μ' (Set.Icc (-1 : ℝ) 1) = 1)
     (hfix : dilutedFieldOperator θ ν (γ + δ) μ = μ) (hfix' : dilutedFieldOperator θ ν γ μ' = μ')
-    (k : ℕ) :
-    transportCost (fun x y : Fin k → ℝ => ∑ i, edist (x i) (y i))
-      (Measure.pi fun _ : Fin k => dilutedFieldOperator θ ν (γ + δ) μ')
-      (Measure.pi fun _ : Fin k => μ) ≤ k * (2 * δ) := by
+    (κ : Type*) [Fintype κ] :
+    transportCost (fun x y : κ → ℝ => ∑ i, edist (x i) (y i))
+      (Measure.pi fun _ : κ => dilutedFieldOperator θ ν (γ + δ) μ')
+      (Measure.pi fun _ : κ => μ) ≤ Fintype.card κ * (2 * δ) := by
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => 1)
   have hE0 : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
     integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
@@ -82,16 +82,16 @@ theorem transportCost_pi_dilutedFieldOperator_le {θ : T → (Fin (q + 1) → �
       rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ← mul_assoc,
         ENNReal.inv_mul_cancel (by simp) (by simp), one_mul]
     rw [← mul_assoc, this]
-  refine (transportCost_pi_le (fun _ : Fin k => fun x y : ℝ => edist x y)
-    (fun _ => measurable_edist) (fun _ : Fin k => dilutedFieldOperator θ ν (γ + δ) μ')
+  refine (transportCost_pi_le (fun _ : κ => fun x y : ℝ => edist x y)
+    (fun _ => measurable_edist) (fun _ : κ => dilutedFieldOperator θ ν (γ + δ) μ')
     (fun _ => μ)).trans ?_
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   exact mul_le_mul' le_rfl h3
 
 /-- **Lemma 6.4.7 (6.96).** Under the rate comparison `N δ ≤ k p γ` of (6.75), where `p = q + 1`
 and `γ = γ_- + δ` is the rate of the `N`-site system, the transport cost between the `k`-fold
-products of `T_γ(μ_-)` and of `μ_γ` is at most `2 k² p γ / N` (the book has the constant
-`4`, because its (6.75) loses a factor `2`). -/
+products (over any index type with `k` elements) of `T_γ(μ_-)` and of `μ_γ` is at most
+`2 k² p γ / N` (the book has the constant `4`, because its (6.75) loses a factor `2`). -/
 theorem transportCost_pi_dilutedFieldOperator_le_div {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
     {Sθ : T → ℝ} (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     (hSm : Measurable Sθ) (ν : Measure T) [IsProbabilityMeasure ν] (γ δ : ℝ≥0)
@@ -100,13 +100,15 @@ theorem transportCost_pi_dilutedFieldOperator_le_div {θ : T → (Fin (q + 1) �
     {μ μ' : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hμ' : μ' (Set.Icc (-1 : ℝ) 1) = 1)
     (hfix : dilutedFieldOperator θ ν (γ + δ) μ = μ) (hfix' : dilutedFieldOperator θ ν γ μ' = μ')
-    (k N : ℕ) (hN : 0 < N) (hδ : (N : ℝ) * δ ≤ k * (q + 1) * ((γ + δ : ℝ≥0) : ℝ)) :
-    transportCost (fun x y : Fin k → ℝ => ∑ i, edist (x i) (y i))
-      (Measure.pi fun _ : Fin k => dilutedFieldOperator θ ν (γ + δ) μ')
-      (Measure.pi fun _ : Fin k => μ) ≤
+    (k N : ℕ) (κ : Type*) [Fintype κ] (hκ : Fintype.card κ = k) (hN : 0 < N)
+    (hδ : (N : ℝ) * δ ≤ k * (q + 1) * ((γ + δ : ℝ≥0) : ℝ)) :
+    transportCost (fun x y : κ → ℝ => ∑ i, edist (x i) (y i))
+      (Measure.pi fun _ : κ => dilutedFieldOperator θ ν (γ + δ) μ')
+      (Measure.pi fun _ : κ => μ) ≤
         ENNReal.ofReal (2 * k ^ 2 * (q + 1) * ((γ + δ : ℝ≥0) : ℝ) / N) := by
   refine (transportCost_pi_dilutedFieldOperator_le hθm hθ hSm ν γ δ hint h hμ hμ' hfix hfix'
-    k).trans ?_
+    κ).trans ?_
+  rw [hκ]
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have : (k : ℝ≥0∞) * (2 * δ) = ENNReal.ofReal (2 * k * δ) := by
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)]

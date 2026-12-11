@@ -78,10 +78,11 @@ theorem exists_angle_le_pi_div_two_of_cos_sin_eq (φ : ℝ) :
   · exact sin_sub_int_mul_two_pi φ m
 
 /-- **The integration of the bound on `ψ'` over `[a, π/2]`, abstractly.** If at every angle
-`s ∈ [a, π/2]`, `a ≤ π/2 ≤ a + 2 π`, `|ψ'(s)| ≤ 6 A B² |sin s cos s| (√X₁ √X₂ + c X₃)`
+`s ∈ [a, π/2]`, `a ≤ π/2 ≤ a + 2 π`, `‖ψ'(s)‖ ≤ 6 A B² |sin s cos s| (√X₁ √X₂ + c X₃)`
 with `A ≤ 2p`, `B² ≤ 4`, `X₁ ≤ e^{4p} a`, `X₂ ≤ e^{8p} r`, `X₃ ≤ 2p`, `p ≤ 1`, then
-`‖ψ(π/2) - ψ(a)‖ ≤ 48 π e⁶ p (√a √r + c (2p))`; `ψ` takes values in a real normed space. The interval is of length at most `2 π` and
-`|sin s cos s| ≤ 1/2`, so the mean value theorem is enough (no sign condition on `sin s cos s`). -/
+`‖ψ(π/2) - ψ(a)‖ ≤ 48 π e⁶ p (√a √r + c (2p))`; `ψ` takes values in a real normed space. The
+interval is of length at most `2 π` and `|sin s cos s| ≤ 1/2`, so the mean value theorem is
+enough (no sign condition on `sin s cos s`). -/
 theorem norm_sub_le_of_norm_deriv_le_bracket {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {ψ : ℝ → E} {a₀ : ℝ} (ha₀ : a₀ ≤ π / 2)
     (ha₀' : π / 2 - a₀ ≤ 2 * π) (hder : ∀ s, HasDerivAt ψ (deriv ψ s) s)

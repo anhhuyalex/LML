@@ -30,7 +30,9 @@ Integrals against `exp (-b ‖v‖² + ⟪a, v⟫)` on a finite-dimensional real
   `exp (-b ‖v‖²)` is a rescaled standard Gaussian (the latter for integrands in any normed space).
 * `ProbabilityTheory.map_inv_sqrt_smul_stdGaussian_eq_tilted_volume`,
   `ProbabilityTheory.stdGaussian_eq_tilted_volume`: a Gaussian is Lebesgue measure tilted by a
-  quadratic.
+  quadratic; `ProbabilityTheory.tilted_map_inv_sqrt_smul_stdGaussian_eq` and the general
+  `MeasureTheory.tilted_tilted_eq_tilted_tilted`: Gaussians of different variances are quadratic
+  tilts of each other.
 * `integral_abs_inner_stdGaussian_le`: `𝔼 |⟪a, z⟫| ≤ ‖a‖`.
 * `integral_tilted_restrict_neg_half_sq_norm`, `integral_tilted_restrict_neg_half_sq_norm_eq_smul`:
   conditioning a standard Gaussian on a set.
@@ -245,6 +247,52 @@ theorem ProbabilityTheory.stdGaussian_eq_tilted_volume :
     stdGaussian E = (volume : Measure E).tilted fun x => -(‖x‖ ^ 2 / 2) := by
   simpa only [Real.sqrt_one, inv_one, one_smul, Measure.map_id', one_mul] using
     ProbabilityTheory.map_inv_sqrt_smul_stdGaussian_eq_tilted_volume (E := E) one_pos
+
+/-- **Moving a function between the base measure and the energy.** For a base measure `μ` and
+`f, g` with `exp f`, `exp g` integrable, `(μ.tilted f).tilted U = (μ.tilted g).tilted (U + f - g)`.
+With `f = -a ‖x‖² / 2`, `g = -a' ‖x‖² / 2` and `μ` Lebesgue measure this is the statement that
+Gaussians of variances `1 / a` and `1 / a'` are quadratic tilts of each other
+(`ProbabilityTheory.tilted_map_inv_sqrt_smul_stdGaussian_eq`); the same holds for products of
+`gaussianReal 0 w` through `Measure.pi` and `pi_gaussianReal_zero_eq_volume_tilted`. -/
+theorem MeasureTheory.tilted_tilted_eq_tilted_tilted {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f g : α → ℝ} (hf : Integrable (fun x => Real.exp (f x)) μ)
+    (hg : Integrable (fun x => Real.exp (g x)) μ) (U : α → ℝ) :
+    (μ.tilted f).tilted U = (μ.tilted g).tilted fun x => U x + f x - g x := by
+  rw [tilted_tilted hf, tilted_tilted hg]
+  congr 1
+  funext x
+  simp only [Pi.add_apply]
+  ring
+
+/-- `MeasureTheory.tilted_tilted_eq_tilted_tilted` with the integrability hypotheses replaced by
+the nonvanishing of the two tilted measures (a tilted measure is `0` when the exponential is not
+integrable), for instance because both are probability measures. -/
+theorem MeasureTheory.tilted_tilted_eq_tilted_tilted_of_ne_zero {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f g : α → ℝ} (hf : μ.tilted f ≠ 0) (hg : μ.tilted g ≠ 0) (U : α → ℝ) :
+    (μ.tilted f).tilted U = (μ.tilted g).tilted fun x => U x + f x - g x :=
+  tilted_tilted_eq_tilted_tilted (by_contra fun h => hf (tilted_of_not_integrable h))
+    (by_contra fun h => hg (tilted_of_not_integrable h)) U
+
+/-- **Gaussians of different variances are quadratic tilts of each other.** For `a, a' > 0`, the
+Gaussian of variance `1 / a` tilted by `U` is the Gaussian of variance `1 / a'` tilted by
+`U - (a - a') ‖x‖² / 2`, on any finite-dimensional real inner product space. -/
+theorem ProbabilityTheory.tilted_map_inv_sqrt_smul_stdGaussian_eq {a a' : ℝ} (ha : 0 < a)
+    (ha' : 0 < a') (U : E → ℝ) :
+    ((stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g).tilted U =
+      ((stdGaussian E).map fun g => (Real.sqrt a')⁻¹ • g).tilted
+        fun x => U x - (a - a') / 2 * ‖x‖ ^ 2 := by
+  have hint (b : ℝ) (hb : 0 < b) : Integrable (fun x : E => Real.exp (-(b * ‖x‖ ^ 2 / 2))) := by
+    refine (integrable_exp_neg_mul_sq_norm_add_inner (E := E) (b := b / 2) (by positivity)
+      0).congr (ae_of_all _ fun x => ?_)
+    simp only [inner_zero_left, add_zero]
+    congr 1
+    ring
+  rw [map_inv_sqrt_smul_stdGaussian_eq_tilted_volume ha,
+    map_inv_sqrt_smul_stdGaussian_eq_tilted_volume ha',
+    tilted_tilted_eq_tilted_tilted (hint a ha) (hint a' ha')]
+  congr 1
+  funext x
+  ring
 
 /-- The standard Gaussian integral over a measurable set, of a function valued in any real normed
 space, as a Lebesgue integral against `exp (-‖v‖² / 2)`. -/

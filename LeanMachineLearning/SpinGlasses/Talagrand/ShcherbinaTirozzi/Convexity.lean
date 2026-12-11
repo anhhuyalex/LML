@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InnerProd
@@ -126,10 +127,8 @@ theorem shcherbinaTirozziHamiltonian_midpoint_gap (κ h : ℝ) {u : ℝ → ℝ}
   have hlin := hfield g₀ 1
   simp only [one_mul] at hlin
   have hpar : ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 =
-      (‖x‖ ^ 2 + ‖y‖ ^ 2) / 2 - ‖(1 / 2 : ℝ) • (x + y)‖ ^ 2 := by
-    have := parallelogram_law_with_norm ℝ x y
-    simp only [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2), mul_pow]
-    nlinarith
+      (‖x‖ ^ 2 + ‖y‖ ^ 2) / 2 - ‖(1 / 2 : ℝ) • (x + y)‖ ^ 2 :=
+    norm_half_smul_sub_sq_eq x y
   simp only [shcherbinaTirozziHamiltonian]
   rw [hlin, hpar]
   linarith

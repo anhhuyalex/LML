@@ -672,6 +672,45 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum {p : �
   push_cast
   ring
 
+/-- **The arithmetic of the product approximation.** For `r` blocks of `m` sites and `0 ≤ K₀`,
+`2 (r m K₀ + K₀) / N ∑_j m (e^{2 S_j} - 1) ≤ 8 r m² K₀ / N ∑_j e^{2 S_j}`. -/
+theorem two_mul_card_mul_sum_exp_sub_one_le {R : Type*} [Fintype R] (m : ℕ) {S : R → ℝ}
+    (hS0 : ∀ j, 0 ≤ S j) {K₀ N : ℝ} (hK₀ : 0 ≤ K₀) (hN : 0 < N) :
+    2 * ((Fintype.card R : ℝ) * m * K₀ + K₀) / N * ∑ j, (m : ℝ) * (exp (2 * S j) - 1) ≤
+      8 * Fintype.card R * (m : ℝ) ^ 2 * K₀ / N * ∑ j, exp (2 * S j) := by
+  set r : ℝ := (Fintype.card R : ℝ)
+  set m' : ℝ := (m : ℝ)
+  have hm : 0 ≤ m' := Nat.cast_nonneg _
+  have hr : 0 ≤ r := Nat.cast_nonneg _
+  have hT : ∀ j, 0 ≤ exp (2 * S j) - 1 := fun j => by
+    linarith [one_le_exp (by linarith [hS0 j] : 0 ≤ 2 * S j)]
+  rw [← mul_sum]
+  set T' := ∑ j, (exp (2 * S j) - 1) with hTdef
+  set U := ∑ j, exp (2 * S j)
+  have hT0 : 0 ≤ T' := sum_nonneg fun j _ => hT j
+  have hTU : T' ≤ U := sum_le_sum fun j _ => by linarith
+  have hU0 : 0 ≤ U := hT0.trans hTU
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div]
+  refine div_le_div_of_nonneg_right ?_ hN.le
+  rcases Nat.eq_zero_or_pos (Fintype.card R * m) with h0 | hpos
+  · rcases Nat.mul_eq_zero.1 h0 with hR | hp1
+    · have hR' : IsEmpty R := Fintype.card_eq_zero_iff.1 hR
+      have : T' = 0 := by simp [hTdef]
+      have hr0 : r = 0 := by simp [r]
+      rw [this, hr0]; simp
+    · have : m' = 0 := by simp [m', hp1]
+      rw [this]; simp
+  · have hk : 1 ≤ r * m' := by
+      have : (1 : ℝ) ≤ ((Fintype.card R * m : ℕ) : ℝ) := by exact_mod_cast hpos
+      simpa [r, m'] using this
+    have hA : r * m' * K₀ + K₀ ≤ 2 * (r * m' * K₀) := by nlinarith
+    have h1 : 2 * (r * m' * K₀ + K₀) * (m' * T') ≤ 2 * (2 * (r * m' * K₀)) * (m' * T') :=
+      mul_le_mul_of_nonneg_right (by linarith) (mul_nonneg hm hT0)
+    have h2 : 2 * (2 * (r * m' * K₀)) * (m' * T') ≤ 2 * (2 * (r * m' * K₀)) * (m' * U) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hTU hm) (by positivity)
+    have h3 : 0 ≤ r * m' * K₀ * (m' * U) := by positivity
+    nlinarith
+
 /-- **Proposition 6.2.7** (Talagrand (6.43)). If Property `C(N, γ₀, K₀, K₀)` holds for the cavity
 system of `N` sites (the book's `N - 1`), then for `r` pairwise disjoint sets `J j` of `p - 1`
 sites,
@@ -711,39 +750,10 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_card_eq {p : �
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure η
   obtain ⟨y₀⟩ := nonempty_of_isProbabilityMeasure η'
   have hS0 : ∀ j, 0 ≤ S j := fun j => (abs_nonneg _).trans (hWS j (fun _ => x₀) y₀)
-  set m : ℝ := ((p - 1 : ℕ) : ℝ)
-  set r : ℝ := (Fintype.card R : ℝ)
-  have hm : 0 ≤ m := Nat.cast_nonneg _
-  have hr : 0 ≤ r := Nat.cast_nonneg _
-  have hT : ∀ j, 0 ≤ exp (2 * S j) - 1 := fun j => by
-    linarith [one_le_exp (by linarith [hS0 j] : 0 ≤ 2 * S j)]
+  have := two_mul_card_mul_sum_exp_sub_one_le (R := R) (p - 1) hS0 hK₀ hNpos
+  convert this using 3
   push_cast
-  rw [← mul_sum]
-  set T := ∑ j, (exp (2 * S j) - 1) with hTdef
-  set U := ∑ j, exp (2 * S j)
-  have hT0 : 0 ≤ T := sum_nonneg fun j _ => hT j
-  have hTU : T ≤ U := sum_le_sum fun j _ => by linarith
-  have hU0 : 0 ≤ U := hT0.trans hTU
-  rw [div_mul_eq_mul_div, div_mul_eq_mul_div]
-  refine div_le_div_of_nonneg_right ?_ hNpos.le
-  rcases Nat.eq_zero_or_pos (Fintype.card R * (p - 1)) with h0 | hpos
-  · rcases Nat.mul_eq_zero.1 h0 with hR | hp1
-    · have hR' : IsEmpty R := Fintype.card_eq_zero_iff.1 hR
-      have : T = 0 := by simp [hTdef]
-      have hr0 : r = 0 := by simp [r]
-      rw [this, hr0]; simp
-    · have : m = 0 := by simp [m, hp1]
-      rw [this]; simp
-  · have hk : 1 ≤ r * m := by
-      have : (1 : ℝ) ≤ ((Fintype.card R * (p - 1) : ℕ) : ℝ) := by exact_mod_cast hpos
-      simpa [r, m] using this
-    have hA : r * m * K₀ + K₀ ≤ 2 * (r * m * K₀) := by nlinarith
-    have h1 : 2 * (r * m * K₀ + K₀) * (m * T) ≤ 2 * (2 * (r * m * K₀)) * (m * T) :=
-      mul_le_mul_of_nonneg_right (by linarith) (mul_nonneg hm hT0)
-    have h2 : 2 * (2 * (r * m * K₀)) * (m * T) ≤ 2 * (2 * (r * m * K₀)) * (m * U) :=
-      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hTU hm) (by positivity)
-    have h3 : 0 ≤ r * m * K₀ * (m * U) := by positivity
-    nlinarith
+  ring
 
 /-- **Proposition 6.2.7 (6.43), unconditional.** Under the high-temperature condition (6.10)
 `16 γ₀ p E S e^{4S} ≤ 1` on the random function `θ`, the estimate (6.43) holds with

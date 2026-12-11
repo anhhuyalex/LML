@@ -147,7 +147,6 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq {R : Type*} 
           (cavityFieldEnergy V J t q s p.1 p.2)) (fun σ => f fun r => (σ r).1.1)
         (fun x y => (q - cavityCoef N t x.1.1 ⬝ᵥ cavityCoef N t y.1.1) *
           (V' k (cavityFieldVec J t q s p.1 p.2 x) * V' k (cavityFieldVec J t q s p.1 p.2 y))) := by
-    have := hprob p
     rw [← replicaPairAverage_finset_sum _ hFm (fun σ => hfb _) J
       (U := fun k x y => (q - cavityCoef N t x.1.1 ⬝ᵥ cavityCoef N t y.1.1) *
         (V' k (cavityFieldVec J t q s p.1 p.2 x) * V' k (cavityFieldVec J t q s p.1 p.2 y)))
@@ -166,7 +165,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq {R : Type*} 
   rw [Finset.sum_congr rfl fun k _ => (integral_congr_ae
     (ae_of_all _ fun p => hpt p k)).trans (integral_const_mul _ _), ← Finset.mul_sum,
     ← integral_finsetSum _ fun k _ => integrable_replicaPairAverage_tilted_of_bound
-      (measurable_cavityFieldEnergy (N := N) hV.measurable J t q s) hprob (hkm k)
+      (measurable_cavityFieldEnergy (N := N) hV.measurable J t q s) (hkm k)
       (fun p x y => hkb k x y _ _) hFm (fun σ => hfb _)]
   exact congrArg _ (integral_congr_ae (ae_of_all _ fun p => (hpa p).symm))
 

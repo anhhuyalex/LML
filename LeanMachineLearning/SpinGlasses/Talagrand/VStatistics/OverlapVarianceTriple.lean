@@ -43,7 +43,7 @@ namespace SpinGlasses
 /-- **First moment from second moment for the cavity average.** For a spin observable `f`
 and the cavity Gibbs law at angle `s`, `ν_{t,s}(|f|) ≤ ν_{t,s}(f²)^{1/2}`. -/
 theorem integral_integral_pi_tilted_cavityFieldEnergy_abs_le_sqrt {N M : ℕ} {R : Type*}
-    [Fintype R] {V : (Fin M → ℝ) → ℝ} (hVm : Measurable V) {B : ℝ} (hB : ∀ S, V S ≤ B)
+    [Fintype R] {V : (Fin M → ℝ) → ℝ} (hVm : Measurable V)
     (J : Finset (Fin M)) (t q s : ℝ) {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))}
     [IsProbabilityMeasure P] (f : (R → PerceptronSpin N) → ℝ) :
     ∫ p, ∫ σ, |f (fun r => (σ r).1.1)| ∂(Measure.pi fun _ : R =>
@@ -197,7 +197,7 @@ theorem abs_sub_cavity_pairTripleWeight_le_card {ι : Type*} [Fintype ι]
   have hX₃b : ∀ s, X₃ s ≤ √(X₁ s) := fun s => by
     rw [hX₁, hX₃]
     exact integral_integral_pi_tilted_cavityFieldEnergy_abs_le_sqrt hV.measurable
-      (fun S => hV.le S) J t q s g
+      J t q s g
   -- the bracket of (5.37) is bounded uniformly in the angle
   obtain ⟨n, hn⟩ : ∃ n : ℝ, n = Fintype.card ι := ⟨_, rfl⟩
   rw [← hn] at hb hX₁b ⊢

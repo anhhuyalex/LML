@@ -1607,7 +1607,6 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
     exact integrable_replicaPairAverage_tilted_of_bound (μ := interpSPBase N M)
       (E := fun ω x => interpSPEnergy u s t q r ω x)
       (measurable_interpSPEnergy hu s t q r)
-      (fun ω => isProbabilityMeasure_tilted_interpSPEnergy hu hB_le s t q r ω)
       (U := fun _ a b => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ))
       (hU_m.comp measurable_snd)
       (fun _ a b => by rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one])

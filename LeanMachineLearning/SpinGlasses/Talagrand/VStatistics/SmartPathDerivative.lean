@@ -375,15 +375,14 @@ theorem abs_deriv_integral_integral_pi_smartPathFieldEnergy_le_mul_integral_abs 
   have hFm := measurable_spin_only (N := N) (M := M) f
   have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
   rw [(hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp (ρ := ρ) ht hu v f).deriv]
-  have hprob (ω : SmartPathDisorder N M) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartBase[ρ, M]) hu.measurable
-      hu.le ω t
   have hE := measurable_smartPathFieldEnergy (N := N) hu.measurable t
-  have hk (k : Fin M) := abs_integral_replicaPairAverage_tilted_le (E := smartPathFieldEnergy V t)
-    hE hprob (P := smartPathDisorder Pold v) (U := fun ω => smartPathFieldKernel V' t ω k)
+  have hk (k : Fin M) := abs_integral_replicaPairAverage_tilted_le (μ := smartBase[ρ, M])
+    (E := smartPathFieldEnergy V t) hE (P := smartPathDisorder Pold v)
+    (U := fun ω => smartPathFieldKernel V' t ω k)
     (fun ω a b => abs_smartPathFieldKernel_le hu.abs_partial_le t ω k a b) hFm hFb
-  have hl := abs_integral_replicaPairAverage_tilted_le (E := smartPathFieldEnergy V t)
-    hE hprob (P := smartPathDisorder Pold v) (U := fun _ => lastSpinKernel)
+  have hl := abs_integral_replicaPairAverage_tilted_le (μ := smartBase[ρ, M])
+    (E := smartPathFieldEnergy V t) hE (P := smartPathDisorder Pold v)
+    (U := fun _ => lastSpinKernel)
     (fun _ a b => abs_lastSpinKernel_le a b) hFm hFb
   obtain ⟨G, hGdef⟩ : ∃ G, G = ∫ ω, ∫ σ : R → SmartPathState N M, |f (fun r => (σ r).1)|
       ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))

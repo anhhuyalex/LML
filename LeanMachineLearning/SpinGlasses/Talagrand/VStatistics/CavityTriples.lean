@@ -76,9 +76,6 @@ theorem abs_sum_integral_replicaPairAverage_pairFieldPartial_sub_le {t : ℝ}
       c ^ 2 * (M : ℝ) ^ 2 * (2 * (Fintype.card R : ℝ) ^ 2 * D ^ 2 *
         ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => ν ω) ∂P) := by
   intro ν F P
-  have hprob (ω : SmartPathDisorder N M) : IsProbabilityMeasure (ν ω) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy (hu.toField (M := M) c).measurable
-      (hu.toField c).le ω t
   have hE := measurable_smartPathFieldEnergy (N := N) (hu.toField (M := M) c).measurable t
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
   have hFm : Measurable F := measurable_spin_only f
@@ -89,12 +86,12 @@ theorem abs_sum_integral_replicaPairAverage_pairFieldPartial_sub_le {t : ℝ}
     ∫ ω, replicaPairAverage (ν ω) F (pairTripleKernel w t ω k₁ k₂ k₃) ∂P with hT
   have hTint (k₁ k₂ k₃ : Fin M) : Integrable
       (fun ω => replicaPairAverage (ν ω) F (pairTripleKernel w t ω k₁ k₂ k₃)) P :=
-    integrable_replicaPairAverage_tilted_of_bound hE hprob
+    integrable_replicaPairAverage_tilted_of_bound (μ := smartPathBase N M) hE
       (U := fun ω a b => pairTripleKernel w t ω k₁ k₂ k₃ a b)
       (measurable_pairTripleKernel_joint hu.measurable_partial t k₁ k₂ k₃)
       (fun ω a b => abs_pairTripleKernel_le hu.abs_partial_le t ω k₁ k₂ k₃ a b) hFm hFb
   have hTb (k₁ k₂ k₃ : Fin M) : |T k₁ k₂ k₃| ≤ B :=
-    abs_integral_replicaPairAverage_tilted_le hE hprob
+    abs_integral_replicaPairAverage_tilted_le (μ := smartPathBase N M) hE
       (U := fun ω a b => pairTripleKernel w t ω k₁ k₂ k₃ a b)
       (fun ω a b => abs_pairTripleKernel_le hu.abs_partial_le t ω k₁ k₂ k₃ a b) hFm hFb
   have hM : 3 ≤ M := by
@@ -109,7 +106,6 @@ theorem abs_sum_integral_replicaPairAverage_pairFieldPartial_sub_le {t : ℝ}
         replicaPairAverage (ν ω) F (smartPathFieldKernel (pairFieldPartial c w) t ω k) =
           c ^ 2 * ∑ k₂ ∈ Finset.univ.erase k, ∑ k₃ ∈ Finset.univ.erase k,
             replicaPairAverage (ν ω) F (pairTripleKernel w t ω k k₂ k₃) := by
-      have := hprob ω
       have hm (k₂ k₃ : Fin M) : Measurable (uncurry (pairTripleKernel (N := N) w t ω k k₂ k₃)) :=
         (measurable_pairTripleKernel_joint hu.measurable_partial t k k₂ k₃).comp
           (measurable_const.prodMk measurable_id)
@@ -184,14 +180,11 @@ theorem abs_inv_mul_sum_integral_replicaPairAverage_pairFieldPartial_sub_le {t :
   intro ν F P
   have h := abs_sum_integral_replicaPairAverage_pairFieldPartial_sub_le (t := t) hu
     (1 / ((N : ℝ) + 1)) v hP h₀₁ h₀₂ h₁₂ f
-  have hprob (ω : SmartPathDisorder N M) : IsProbabilityMeasure (ν ω) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy
-      (hu.toField (M := M) (1 / ((N : ℝ) + 1))).measurable (hu.toField _).le ω t
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
-  have hT0 := abs_integral_replicaPairAverage_tilted_le
+  have hT0 := abs_integral_replicaPairAverage_tilted_le (μ := smartPathBase N M)
     (measurable_smartPathFieldEnergy (N := N)
       (hu.toField (M := M) (1 / ((N : ℝ) + 1))).measurable t)
-    hprob (P := P) (U := fun ω a b => pairTripleKernel w t ω j₀ j₁ j₂ a b)
+    (P := P) (U := fun ω a b => pairTripleKernel w t ω j₀ j₁ j₂ a b)
     (fun ω a b => abs_pairTripleKernel_le hu.abs_partial_le t ω j₀ j₁ j₂ a b)
     (measurable_spin_only f) (C := C) fun σ => hC _
   dsimp only at h

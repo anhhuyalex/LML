@@ -59,6 +59,11 @@ variable {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β] [Measurabl
 noncomputable def transportCost (c : α → β → ℝ≥0∞) (μ : Measure α) (ν : Measure β) : ℝ≥0∞ :=
   ⨅ (π : Measure (α × β)) (_ : π.fst = μ ∧ π.snd = ν), ∫⁻ p, c p.1 p.2 ∂π
 
+/-- The transport cost is monotone in the cost. -/
+theorem transportCost_mono {c c' : α → β → ℝ≥0∞} (h : ∀ x y, c x y ≤ c' x y) (μ : Measure α)
+    (ν : Measure β) : transportCost c μ ν ≤ transportCost c' μ ν :=
+  iInf₂_mono fun _ _ => lintegral_mono fun _ => h _ _
+
 theorem transportCost_le {c : α → β → ℝ≥0∞} {μ : Measure α} {ν : Measure β}
     {π : Measure (α × β)} (h₁ : π.fst = μ) (h₂ : π.snd = ν) :
     transportCost c μ ν ≤ ∫⁻ p, c p.1 p.2 ∂π :=
@@ -270,14 +275,15 @@ section Tensorization
 variable {ι : Type*} [Fintype ι] {α β : ι → Type*} [∀ i, MeasurableSpace (α i)]
   [∀ i, MeasurableSpace (β i)]
 
-/-- **Product coupling.** Couplings `π i` of `μ i` and `ν i` give a coupling of the product
-measures, under which the cost `∑ i, c i (x i) (y i)` integrates to `∑ i, ∫⁻ c i dπ i`. -/
-theorem transportCost_pi_le_sum_lintegral (c : ∀ i, α i → β i → ℝ≥0∞)
+/-- **Existence of the product coupling.** Couplings `π i` of `μ i` and `ν i` give a coupling
+`Γ` of the product measures, under which the cost `∑ i, c i (x i) (y i)` integrates to
+`∑ i, ∫⁻ c i dπ i`. -/
+theorem exists_pi_coupling (c : ∀ i, α i → β i → ℝ≥0∞)
     (hc : ∀ i, Measurable (Function.uncurry (c i))) (μ : ∀ i, Measure (α i))
     (ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (μ i)] (π : ∀ i, Measure (α i × β i))
     (h₁ : ∀ i, (π i).fst = μ i) (h₂ : ∀ i, (π i).snd = ν i) :
-    transportCost (fun x y => ∑ i, c i (x i) (y i)) (Measure.pi μ) (Measure.pi ν) ≤
-      ∑ i, ∫⁻ p, c i p.1 p.2 ∂π i := by
+    ∃ Γ : Measure ((∀ i, α i) × (∀ i, β i)), Γ.fst = Measure.pi μ ∧ Γ.snd = Measure.pi ν ∧
+      ∫⁻ p, ∑ i, c i (p.1 i) (p.2 i) ∂Γ = ∑ i, ∫⁻ p, c i p.1 p.2 ∂π i := by
   have hprob : ∀ i, IsProbabilityMeasure (π i) := fun i =>
     ⟨by rw [← Measure.fst_univ, h₁ i]; exact measure_univ⟩
   have hfst : ∀ i, IsProbabilityMeasure ((π i).map Prod.fst) := fun i => by
@@ -287,7 +293,7 @@ theorem transportCost_pi_le_sum_lintegral (c : ∀ i, α i → β i → ℝ≥0�
   set split : (∀ i, α i × β i) → (∀ i, α i) × (∀ i, β i) := fun p => (fun i => (p i).1,
     fun i => (p i).2)
   have hsplit : Measurable split := by fun_prop
-  refine (transportCost_le (π := (Measure.pi π).map split) ?_ ?_).trans_eq ?_
+  refine ⟨(Measure.pi π).map split, ?_, ?_, ?_⟩
   · rw [Measure.fst, Measure.map_map measurable_fst hsplit]
     change (Measure.pi π).map (fun p i => (p i).1) = _
     rw [Measure.pi_map_pi (fun i => measurable_fst.aemeasurable)]
@@ -306,6 +312,17 @@ theorem transportCost_pi_le_sum_lintegral (c : ∀ i, α i → β i → ℝ≥0�
       fun i _ => (hc i).comp (measurable_pi_apply i)]
     refine Finset.sum_congr rfl fun i _ => ?_
     exact (measurePreserving_eval (μ := π) i).lintegral_comp (hc i)
+
+/-- **Product coupling.** Couplings `π i` of `μ i` and `ν i` give a coupling of the product
+measures, under which the cost `∑ i, c i (x i) (y i)` integrates to `∑ i, ∫⁻ c i dπ i`. -/
+theorem transportCost_pi_le_sum_lintegral (c : ∀ i, α i → β i → ℝ≥0∞)
+    (hc : ∀ i, Measurable (Function.uncurry (c i))) (μ : ∀ i, Measure (α i))
+    (ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (μ i)] (π : ∀ i, Measure (α i × β i))
+    (h₁ : ∀ i, (π i).fst = μ i) (h₂ : ∀ i, (π i).snd = ν i) :
+    transportCost (fun x y => ∑ i, c i (x i) (y i)) (Measure.pi μ) (Measure.pi ν) ≤
+      ∑ i, ∫⁻ p, c i p.1 p.2 ∂π i := by
+  obtain ⟨Γ, hΓ₁, hΓ₂, hΓ⟩ := exists_pi_coupling c hc μ ν π h₁ h₂
+  exact (transportCost_le hΓ₁ hΓ₂).trans_eq hΓ
 
 /-- **Sum of transport costs as one infimum.** If each pair `μ i`, `ν i` has a coupling, the sum
 over `i` of the transport costs is the infimum, over families of couplings `π i`, of the sums of

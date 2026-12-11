@@ -74,15 +74,11 @@ theorem integrable_replicaPairAverage_interpKernel {R : Type*} [Fintype R] [Line
       (hYm _ (measurable_fst.comp measurable_snd))).mul
       ((hεm _ (measurable_snd.comp measurable_snd)).mul
       (hYm _ (measurable_snd.comp measurable_snd)))
-  have hprob : ∀ p : SmartPathDisorder N M × (Fin M → ℝ), IsProbabilityMeasure
-      (((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-        (cavityFieldEnergyBg V ∅ t q φ φ p.1 p.2)) := fun p =>
-    isProbabilityMeasure_tilted_cavityFieldEnergyBg hV.measurable (fun S => hV.le S) ∅ t q φ φ p
   have hint := integrable_replicaPairAverage_tilted_of_bound
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (E := fun p x => cavityFieldEnergyBg V ∅ t q φ φ p.1 p.2 x) (R := R) (P := P)
     (measurable_cavityFieldEnergyBg (N := N) hV.measurable ∅ t q φ φ)
-    (fun p => by exact hprob p) (U := fun p X Y => (((X.1.1.2 : ℤ) : ℝ) *
+    (U := fun p X Y => (((X.1.1.2 : ℤ) : ℝ) *
         V' k (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X)) *
         (((Y.1.1.2 : ℤ) : ℝ) * V' k (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y)))
     hU (K := D ^ 2) (fun p X Y => by
@@ -98,8 +94,8 @@ theorem integrable_replicaPairAverage_interpKernel {R : Type*} [Fintype R] [Line
 quenched environment `(ω, z)`. -/
 theorem integrable_replicaPairAverage_lastSpin {R : Type*} [Fintype R] [LinearOrder R]
     {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
-    (hV : SmartPathFieldPotential V V' V'' B D D₂) {s : ℝ} (hs : s ≤ 1)
-    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] (t q : ℝ)
+    (hV : SmartPathFieldPotential V V' V'' B D D₂) {s : ℝ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] (t q : ℝ)
     {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))} [IsFiniteMeasure P]
     (f : (R → PerceptronSpin N) → ℝ) :
     Integrable (fun p : SmartPathDisorder N M × (Fin M → ℝ) => replicaPairAverage
@@ -108,15 +104,11 @@ theorem integrable_replicaPairAverage_lastSpin {R : Type*} [Fintype R] [LinearOr
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
   have hEmEff := measurable_smartPathFieldEnergy_interpEff_prod (N := N) (M := M)
     hV.measurable s q t
-  have hprobEff : ∀ p : SmartPathDisorder N M × (Fin M → ℝ), IsProbabilityMeasure
-      ((smartBase[ρ, M]).tilted
-        (smartPathFieldEnergy interpEff[M, V, q, s, p.2] t p.1)) :=
-    fun p => isProbabilityMeasure_tilted_smartPathFieldEnergy_interpEff hV hs q t p
   exact integrable_replicaPairAverage_tilted_of_bound
     (Ω := SmartPathDisorder N M × (Fin M → ℝ)) (α := SmartPathState N M) (R := R)
     (μ := smartBase[ρ, M])
     (E := fun p => smartPathFieldEnergy interpEff[M, V, q, s, p.2] t p.1) hEmEff
-    (fun p => by exact hprobEff p) (P := P) (U := fun _ => lastSpinKernel)
+    (P := P) (U := fun _ => lastSpinKernel)
     (measurable_lastSpinKernel.comp measurable_snd) (K := 1)
     (fun _ a b => abs_lastSpinKernel_le a b)
     (measurable_of_finite f |>.comp (measurable_pi_iff.2 fun r =>
@@ -127,7 +119,7 @@ second moment of `f`: Cauchy-Schwarz in the extended Gibbs law, then the spin ma
 theorem integral_integral_pi_tilted_abs_cavityBg_le_sqrt_interpEff {R : Type*} [Fintype R]
     {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
     (hV : SmartPathFieldPotential V V' V'' B D D₂) {ρ : Measure (PerceptronSpin N)}
-    [IsFiniteMeasure ρ] [NeZero ρ] {s t q φ : ℝ} (hcφ : Real.cos φ = Real.sqrt s)
+    [IsFiniteMeasure ρ] {s t q φ : ℝ} (hcφ : Real.cos φ = Real.sqrt s)
     (hsφ : Real.sin φ = Real.sqrt (1 - s))
     {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))} [IsProbabilityMeasure P]
     (f : (R → PerceptronSpin N) → ℝ) :
@@ -140,7 +132,7 @@ theorem integral_integral_pi_tilted_abs_cavityBg_le_sqrt_interpEff {R : Type*} [
   simp only [hcφ, hsφ] at hmargBg
   rw [← hmargBg]
   exact integral_integral_pi_tilted_cavityFieldEnergyBg_abs_le_sqrt hV.measurable
-    (fun S => hV.le S) ∅ t q φ φ f
+    ∅ t q φ φ f
 
 /-- The triple kernel of the extended system is jointly measurable. -/
 theorem measurable_cavityBg_tripleKernel {w : ℝ → ℝ → ℝ} (hw : Measurable (uncurry w))
@@ -234,7 +226,7 @@ theorem integral_interpDerivative_eq_cavityBg {R : Type*} [Fintype R] [LinearOrd
     refine this.congr (ae_of_all _ fun p => ?_)
     rw [hAk]
   have hBint : Integrable Bf P := by
-    have := integrable_replicaPairAverage_lastSpin (R := R) (ρ := ρ) (P := P) hV hs.2 t q f
+    have := integrable_replicaPairAverage_lastSpin (R := R) (ρ := ρ) (P := P) (s := s) hV t q f
     refine this.congr (ae_of_all _ fun p => ?_)
     rw [hBf]
   have hFub : ∀ g : SmartPathDisorder N M × (Fin M → ℝ) → ℝ, Integrable g P →
@@ -285,7 +277,7 @@ the triple kernel and of the last-spin kernel in pair terms
 combination. -/
 theorem abs_interpDerivative_le_of_pairTerms {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
     (hu : PairPotential u w w₁ D) {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ]
-    [NeZero ρ] {s φ : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) (hcφ : Real.cos φ = Real.sqrt s)
+    {s φ : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) (hcφ : Real.cos φ = Real.sqrt s)
     (hsφ : Real.sin φ = Real.sqrt (1 - s)) (t q r : ℝ) (v : ℝ≥0) (hv : (v : ℝ) = s * r)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
     (hPerm : ∀ π : Equiv.Perm (Fin M),
@@ -342,23 +334,12 @@ theorem abs_interpDerivative_le_of_pairTerms {u w w₁ : ℝ → ℝ → ℝ} {D
       measurable_fst.comp (measurable_fst.comp (measurable_pi_apply r)))
   have hFmEff : Measurable fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1 :=
     measurable_spin_only f
-  have hprobBg : ∀ p : SmartPathDisorder N M × (Fin M → ℝ), IsProbabilityMeasure
-      (((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-        (cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ p.1 p.2)) :=
-    fun p => isProbabilityMeasure_tilted_cavityFieldEnergyBg hV.measurable (fun S => hV.le S)
-      ∅ t q φ φ p
-  have hprobEff : ∀ p : SmartPathDisorder N M × (Fin M → ℝ), IsProbabilityMeasure
-      ((smartBase[ρ, M]).tilted
-        (smartPathFieldEnergy interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, p.2] t
-          p.1)) :=
-    fun p => isProbabilityMeasure_tilted_smartPathFieldEnergy_interpEff hV hs.2 q t p
   have hexp1 := integral_replicaPairAverage_tilted_eq_combination
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) (P := P)
     (R := Fin 2)
     (E := fun p x => cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ
       p.1 p.2 x)
     (measurable_cavityFieldEnergyBg (N := N) hV.measurable ∅ t q φ φ)
-    (fun p => by exact hprobBg p)
     (F := fun σ : Fin 2 → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1) hFmBg
     (C := C) (fun σ => hC _)
     (U := fun p X Y => (((X.1.1.2 : ℤ) : ℝ) * ((Y.1.1.2 : ℤ) : ℝ)) *
@@ -374,7 +355,6 @@ theorem abs_interpDerivative_le_of_pairTerms {u w w₁ : ℝ → ℝ → ℝ} {D
     (E := fun p => smartPathFieldEnergy interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s,
       p.2] t p.1)
     (measurable_smartPathFieldEnergy_interpEff_prod (N := N) (M := M) hV.measurable s q t)
-    (fun p => by exact hprobEff p)
     (F := fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1) hFmEff (C := C)
     (fun σ => hC _) (U := fun _ => lastSpinKernel)
     (measurable_lastSpinKernel.comp measurable_snd) (K := 1)

@@ -337,8 +337,8 @@ theorem cavityFieldEnergyBg_add_two_pi (V : (Fin M → ℝ) → ℝ) (J : Finset
 observable `f` and the extended Gibbs law of the cavity with a background angle and a spin law,
 `ν_{t,ψ}(|f|) ≤ ν_{t,ψ}(f²)^{1/2}`. -/
 theorem integral_integral_pi_tilted_cavityFieldEnergyBg_abs_le_sqrt {R : Type*} [Fintype R]
-    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {V : (Fin M → ℝ) → ℝ}
-    (hVm : Measurable V) {B : ℝ} (hB : ∀ S, V S ≤ B) (J : Finset (Fin M)) (t q φ ψ : ℝ)
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] {V : (Fin M → ℝ) → ℝ}
+    (hVm : Measurable V) (J : Finset (Fin M)) (t q φ ψ : ℝ)
     {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))} [IsProbabilityMeasure P]
     (f : (R → PerceptronSpin N) → ℝ) :
     𝔼νBg⟨|f (fun r => (σ r).1.1)|⟩[p, σ; ρ, R, V, J, t, q, φ, ψ, P] ≤
@@ -602,7 +602,7 @@ theorem abs_sub_cavityBg_replicaFieldObservable_le {ι : Type*} [Fintype ι]
     exact h.trans (mul_le_mul_of_nonneg_right hE2 (by rw [← hA₂]; exact hA₂0))
   have hX₃b : ∀ ψ, X₃ ψ ≤ √(X₁ ψ) := fun ψ => by
     rw [hX₁, hX₃]
-    exact integral_integral_pi_tilted_cavityFieldEnergyBg_abs_le_sqrt hV.measurable hV.le J t q φ ψ
+    exact integral_integral_pi_tilted_cavityFieldEnergyBg_abs_le_sqrt hV.measurable J t q φ ψ
       (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) g
   obtain ⟨n, hn⟩ : ∃ n : ℝ, n = Fintype.card ι := ⟨_, rfl⟩
   rw [← hn] at hb' hX₁b

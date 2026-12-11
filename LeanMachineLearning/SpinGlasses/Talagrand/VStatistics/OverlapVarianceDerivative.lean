@@ -81,22 +81,18 @@ theorem abs_deriv_sub_pairCombination_le {u w w₁ : ℝ → ℝ → ℝ} {D : �
   have h522 := abs_inv_mul_sum_integral_replicaPairAverage_pairFieldPartial_sub_le (R := Fin 2)
     (t := t) hu v hP h01 h02 h12 f
   dsimp only at h522
-  have hprob (ω : SmartPathDisorder N M) : IsProbabilityMeasure ((smartPathBase N M).tilted
-      (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω)) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy
-      (hu.toField (M := M) (1 / ((N : ℝ) + 1))).measurable (hu.toField _).le ω t
   have hE := measurable_smartPathFieldEnergy (N := N)
     (hu.toField (M := M) (1 / ((N : ℝ) + 1))).measurable t
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
   have hFm : Measurable fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1 :=
     measurable_spin_only f
   have hexp1 := integral_replicaPairAverage_tilted_eq_combination
-    (μ := smartPathBase N M) (P := smartPathDisorder Pold v) hE hprob hFm
+    (μ := smartPathBase N M) (P := smartPathDisorder Pold v) hE hFm
     (fun σ => hC _) (U := fun ω => pairTripleKernel w t ω k₀ k₁ k₂)
     (measurable_pairTripleKernel_joint hu.measurable_partial t k₀ k₁ k₂)
     (fun ω a b => abs_pairTripleKernel_le hu.abs_partial_le t ω k₀ k₁ k₂ a b)
   have hexp2 := integral_replicaPairAverage_tilted_eq_combination
-    (μ := smartPathBase N M) (P := smartPathDisorder Pold v) hE hprob hFm
+    (μ := smartPathBase N M) (P := smartPathDisorder Pold v) hE hFm
     (fun σ => hC _) (U := fun _ => lastSpinKernel)
     (measurable_lastSpinKernel.comp measurable_snd)
     (fun _ a b => abs_lastSpinKernel_le a b)

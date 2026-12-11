@@ -184,6 +184,13 @@ $\varphi\circ F$ is $A\|\varphi\|$-Lipschitz, so the moment bound with $k=1$ giv
 Formalized in \texttt{ForMathlib/Probability/Moments/LogConcave/Concentration.lean}.
 \end{proof}
 
+\begin{remark}[Measurability of the potential is not needed in Theorem~\ref{thm:sg-tal:st-maurey}]\label{rem:sg-tal:st-maurey-no-measurability}
+\talsource{Theorem~3.1.4, source line 7674 of \texttt{docs/SpinGlasses\_Talagrand\_source\_text.md}}
+\uses{thm:sg-tal:st-maurey}
+\emph{What the book assumes.} A function $H$ on $\mathbb R^N$ (possibly $+\infty$, source line 7758) with the midpoint gap (3.4), and the probability measure $\mu$ with density proportional to $e^{-H}$; that $H$ is measurable is implicit in the word ``density''.
+\emph{Lean.} An earlier version of the formalization assumed \texttt{Measurable H} in the distance inequality, the median inequality, (3.16), (3.17) and the covariance bound; the hypothesis is removed. Integrability of $e^{-H}$ on $C$ (needed for $\mu$ to be a probability measure, and obtained from $\mu(B)>0$ or the median condition in items 1 and 2) already makes $e^{-H}$, hence $H$, a.e.\ measurable for the restricted Haar measure, and the single Pr\'ekopa--Leindler step does not need measurability of the integrands (Theorem~\ref{thm:sg-tal:st-prekopa-leindler} treats $U,V$ as arbitrary functions and only $W=\mathbf 1_Ce^{-H}$ as a.e.\ measurable). The hypotheses $\kappa>0$ in (3.16)--(3.17), $0\le\kappa$ in (3.14) and $A\ge0$ are used (divisions by $\kappa$ and $A$, and $d(y,B)\le\|x-y\|$ squared). \emph{Where it matters.} Chapter~3 and~4 callers (the Shcherbina--Tirozzi Hamiltonians, the Hopfield tilts and the concave tilts of Lemma~6.7.6) no longer prove measurability of the Hamiltonian before applying Maurey. Severity: sharper in Lean; no error in the book.
+\end{remark}
+
 \begin{lemma}[Moments from an exponential moment]\label{lem:sg-tal:st-exp-moment}
   \lean{MeasureTheory.integral_pow_le_of_integral_exp_le}
   \leanok
@@ -5937,7 +5944,14 @@ the gap is at least $\kappa\|(x-y)/2\|^2$, so the locally Lipschitz bound applie
     ProbabilityTheory.memLp_and_variance_le_integral_norm_fderiv_sq_map_stdGaussian,
     ProbabilityTheory.stdGaussian_eq_tilted_volume,
     ProbabilityTheory.map_inv_sqrt_smul_stdGaussian_eq_tilted_volume,
-    integrable_exp_neg_half_sq_norm, midpoint_gap_half_sq_norm, norm_half_smul_sub_sq_eq}
+    integrable_exp_neg_half_sq_norm, midpoint_gap_half_sq_norm, norm_half_smul_sub_sq_eq,
+    ProbabilityTheory.tilted_map_inv_sqrt_smul_stdGaussian_eq,
+    MeasureTheory.tilted_tilted_eq_tilted_tilted,
+    MeasureTheory.tilted_tilted_eq_tilted_tilted_of_ne_zero,
+    ProbabilityTheory.tilted_stdGaussian_eq_tilted_volume,
+    ConcaveOn.memLp_and_variance_tilted_stdGaussian_le,
+    ConcaveOn.integral_sub_integral_pow_tilted_stdGaussian_le,
+    ConcaveOn.integral_exp_sq_sub_integral_tilted_stdGaussian_le_four}
   \leanok
   \uses{thm:sg-tal:st-brascamp-lieb-derivative}
 Let $\gamma$ be the standard Gaussian law on a finite-dimensional real inner product
@@ -5970,7 +5984,14 @@ change of variables under the image law gives the stated conclusions.
 \end{proof}
 \begin{remark}
 This is a specialization of Eq.~(3.157). The inner product is used on the source
-space for the Gaussian and the midpoint identity. The affine image can have a singular
+space for the Gaussian and the midpoint identity. The same identification $\gamma=\mathrm{Leb}\cdot e^{-\|x\|^2/2}$
+shows that Gaussians of variances $1/a$ and $1/a'$ are quadratic tilts of each other
+($U\mapsto U-(a-a')\|x\|^2/2$, Lean \texttt{tilted\_map\_inv\_sqrt\_smul\_stdGaussian\_eq}, a case of
+the general $(\mu_f)_U=(\mu_g)_{U+f-g}$), and that for concave $U$ the tilted Gaussian
+$\gamma_U$ is $1$-strongly log-concave: $\operatorname{Var}_{\gamma_U}f\le A^2$, the moment
+bound $4(16kA^2)^k$ and $\int e^{(f-\int f)^2/(16A^2)}\,d\gamma_U\le4$ for $A$-Lipschitz $f$
+(the $\kappa=1/2$ cases of the strongly log-concave statements, no measurability or integrability
+hypothesis). The affine image can have a singular
 law, so the differentiability hypothesis refers to that law.
 \end{remark}
 

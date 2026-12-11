@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCosh
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.ConstantCoupling
@@ -24,63 +25,22 @@ open scoped BigOperators
 
 namespace SpinGlasses
 
-/-- For any `n, w, h`, `z ↦ ch^n(w z + h)` is integrable against the standard Gaussian measure. -/
-theorem integrable_cosh_pow (n : ℕ) (w h : ℝ) :
-    Integrable (fun z : ℝ => cosh (w * z + h) ^ n) (gaussianReal 0 1) := by
-  simpa only [Real.rpow_natCast] using integrable_cosh_rpow_affine_gaussianReal n w h
-
-/-- `ch^n x · th² x ≤ ch^n x`, since `th² ≤ 1`. -/
-lemma cosh_pow_mul_tanh_sq_le (n : ℕ) (x : ℝ) : cosh x ^ n * tanh x ^ 2 ≤ cosh x ^ n := by
-  calc cosh x ^ n * tanh x ^ 2
-    _ ≤ cosh x ^ n * 1 :=
-      mul_le_mul_of_nonneg_left ((Real.tanh_sq_lt_one _).le) (pow_nonneg (Real.cosh_pos _).le _)
-    _ = cosh x ^ n := mul_one _
-
-/-- For any `n, w, h`, `z ↦ ch^n(w z + h) th²(w z + h)` is integrable against the standard
-Gaussian. -/
-theorem integrable_cosh_pow_mul_tanh_sq (n : ℕ) (w h : ℝ) :
-    Integrable (fun z : ℝ => cosh (w * z + h) ^ n * tanh (w * z + h) ^ 2)
-      (gaussianReal 0 1) := by
-  refine (integrable_cosh_pow n w h).mono' ?_ (Eventually.of_forall fun z => ?_)
-  · refine Continuous.aestronglyMeasurable ?_
-    exact (Real.continuous_cosh.comp (by fun_prop)).pow n |>.mul
-      ((Real.continuous_tanh.comp (by fun_prop)).pow 2)
-  · rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg (Real.cosh_pos _).le _),
-      abs_of_nonneg (sq_nonneg _)]
-    exact cosh_pow_mul_tanh_sq_le n _
-
-/-- Positivity of the real-power cosh expectation: `0 < 𝔼 ch^t(w z + h)` for every `t : ℝ`. -/
-theorem integral_cosh_rpow_pos (t w h : ℝ) :
-    0 < ∫ z : ℝ, cosh (w * z + h) ^ t ∂(gaussianReal 0 1) := by
-  refine (integral_pos_iff_support_of_nonneg
-    (fun z => Real.rpow_nonneg (Real.cosh_pos _).le _)
-    (integrable_cosh_rpow_affine_gaussianReal t w h)).2 ?_
-  have hs : Function.support (fun z : ℝ => cosh (w * z + h) ^ t) = Set.univ :=
-    Set.eq_univ_of_forall fun z => (Real.rpow_pos_of_pos (Real.cosh_pos _) t).ne'
-  rw [hs, measure_univ]
-  exact one_pos
-
-/-- Positivity of the replicated cosh expectation: `0 < 𝔼 ch^n(w z + h)`. -/
-theorem integral_cosh_pow_pos (n : ℕ) (w h : ℝ) :
-    0 < ∫ z : ℝ, cosh (w * z + h) ^ n ∂(gaussianReal 0 1) := by
-  simpa only [Real.rpow_natCast] using integral_cosh_rpow_pos n w h
-
 /-- Reordered integrability for `z ↦ ch^n(β z √q + h)`. -/
 theorem integrable_cosh_pow_sk (n : ℕ) (β h q : ℝ) :
     Integrable (fun z : ℝ => cosh (β * z * Real.sqrt q + h) ^ n) (gaussianReal 0 1) := by
-  simpa only [mul_right_comm β] using integrable_cosh_pow n (β * Real.sqrt q) h
+  simpa only [mul_right_comm β] using integrable_cosh_pow_gaussianReal n (β * Real.sqrt q) h
 
 /-- Reordered integrability for `z ↦ ch^n(β z √q + h) th²(β z √q + h)`. -/
 theorem integrable_cosh_pow_mul_tanh_sq_sk (n : ℕ) (β h q : ℝ) :
     Integrable (fun z : ℝ => cosh (β * z * Real.sqrt q + h) ^ n *
       tanh (β * z * Real.sqrt q + h) ^ 2) (gaussianReal 0 1) := by
   simpa only [mul_right_comm β] using
-    integrable_cosh_pow_mul_tanh_sq n (β * Real.sqrt q) h
+    integrable_cosh_pow_mul_tanh_sq_gaussianReal n (β * Real.sqrt q) h
 
 /-- Positivity of the replicated cosh expectation for `β z √q + h`. -/
 theorem integral_cosh_pow_sk_pos (n : ℕ) (β h q : ℝ) :
     0 < ∫ z : ℝ, cosh (β * z * Real.sqrt q + h) ^ n ∂(gaussianReal 0 1) := by
-  simpa only [mul_right_comm β] using integral_cosh_pow_pos n (β * Real.sqrt q) h
+  simpa only [mul_right_comm β] using integral_cosh_pow_gaussianReal_pos n (β * Real.sqrt q) h
 
 /-- The replica fixed-point ratio is nonnegative. -/
 theorem skReplica_ratio_nonneg (n : ℕ) (β h q : ℝ) :
@@ -101,7 +61,7 @@ theorem skReplica_ratio_le_one (n : ℕ) (β h q : ℝ) :
   have hden := integral_cosh_pow_sk_pos n β h q
   rw [div_le_one hden]
   refine integral_mono (integrable_cosh_pow_mul_tanh_sq_sk n β h q)
-    (integrable_cosh_pow_sk n β h q) fun z => cosh_pow_mul_tanh_sq_le n _
+    (integrable_cosh_pow_sk n β h q) fun z => Real.cosh_pow_mul_tanh_sq_le n _
 
 /-- Domination of `ch^n(β z √q + h)` for `q ∈ [0, 1]` by an exponentially integrable function of
 `z` that does not depend on `q`. Only `q ≤ 1` is needed. -/
@@ -170,7 +130,7 @@ lemma continuousOn_integral_cosh_pow_mul_tanh_sq (n : ℕ) (β h : ℝ) :
     ((Real.continuous_cosh.pow n).mul (Real.continuous_tanh.pow 2)) fun x => by
       rw [abs_mul, abs_of_nonneg (pow_nonneg (Real.cosh_pos _).le _),
         abs_of_nonneg (sq_nonneg _)]
-      exact cosh_pow_mul_tanh_sq_le n x
+      exact Real.cosh_pow_mul_tanh_sq_le n x
 
 /-- Continuity of the replica ratio map on `[0, 1]`. -/
 lemma continuousOn_skReplica_ratio (n : ℕ) (β h : ℝ) :
@@ -182,31 +142,5 @@ lemma continuousOn_skReplica_ratio (n : ℕ) (β h : ℝ) :
   refine ContinuousOn.div (continuousOn_integral_cosh_pow_mul_tanh_sq n β h)
     (continuousOn_integral_cosh_pow n β h) fun q _ => ?_
   exact (integral_cosh_pow_sk_pos n β h q).ne'
-
-/-- **Decoupled endpoint with a real exponent:** for the product of `N` independent coordinates
-`2 ch(w zᵢ + h)`, the `t`-th moment under the i.i.d. standard Gaussian law factorizes as
-`𝔼 (∏ᵢ 2 ch(w zᵢ + h))^t = (2^t 𝔼 ch^t(w z + h))^N`, for every real `t`. -/
-theorem integral_prod_two_mul_cosh_rpow_pi (N : ℕ) (t w h : ℝ) :
-    ∫ z : Fin N → ℝ, (∏ i, 2 * cosh (w * z i + h)) ^ t
-        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
-      (2 ^ t * ∫ z : ℝ, cosh (w * z + h) ^ t ∂(gaussianReal 0 1)) ^ N := by
-  have hf (z : Fin N → ℝ) : (∏ i, 2 * cosh (w * z i + h)) ^ t =
-      ∏ i, (2 ^ t * cosh (w * z i + h) ^ t) := by
-    rw [← Real.finsetProd_rpow _ _ fun i _ => by positivity]
-    exact Finset.prod_congr rfl fun i _ => Real.mul_rpow (by norm_num) (Real.cosh_pos _).le
-  simp_rw [hf]
-  rw [integral_fintype_prod_eq_prod (fun _ : Fin N => fun x : ℝ => 2 ^ t * cosh (w * x + h) ^ t),
-    Finset.prod_const, Finset.card_univ, Fintype.card_fin, integral_const_mul]
-
-/-- The normalized logarithm of the decoupled endpoint:
-`N⁻¹ log 𝔼 (∏ᵢ 2 ch(w zᵢ + h))^t = t log 2 + log 𝔼 ch^t(w z + h)` for `N ≠ 0`. -/
-theorem inv_mul_log_integral_prod_two_mul_cosh_rpow_pi {N : ℕ} (hN : N ≠ 0) (t w h : ℝ) :
-    (N : ℝ)⁻¹ * Real.log (∫ z : Fin N → ℝ, (∏ i, 2 * cosh (w * z i + h)) ^ t
-        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)) =
-      t * Real.log 2 + Real.log (∫ z : ℝ, cosh (w * z + h) ^ t ∂(gaussianReal 0 1)) := by
-  rw [integral_prod_two_mul_cosh_rpow_pi, Real.log_pow,
-    Real.log_mul (Real.rpow_pos_of_pos two_pos t).ne' (integral_cosh_rpow_pos t w h).ne',
-    Real.log_rpow two_pos]
-  field_simp [Nat.cast_ne_zero.mpr hN]
 
 end SpinGlasses

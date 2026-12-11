@@ -55,26 +55,27 @@ namespace ProbabilityTheory
 
 variable {u : ℝ → ℝ}
 
-/-- For `u ≤ 0` and bounded `f`, `ξ ↦ f (y + c ξ) e^{u (y + c ξ)}` is integrable. -/
-theorem integrable_mul_exp_comp_add_gaussianReal (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0)
+/-- For `u` bounded above and bounded `f`, `ξ ↦ f (y + c ξ) e^{u (y + c ξ)}` is integrable. -/
+theorem integrable_mul_exp_comp_add_gaussianReal (hu : Measurable u) {U : ℝ} (hU : ∀ x, u x ≤ U)
     {f : ℝ → ℝ} (hf : Measurable f) {B : ℝ} (hB : ∀ x, |f x| ≤ B) (y c : ℝ) :
     Integrable (fun ξ => f (y + c * ξ) * Real.exp (u (y + c * ξ))) (gaussianReal 0 1) := by
   have haff : Measurable fun ξ : ℝ => y + c * ξ := by fun_prop
-  refine Integrable.of_bound ((hf.comp haff).mul (hu.comp haff).exp).aestronglyMeasurable B
-    (ae_of_all _ fun ξ => ?_)
+  refine Integrable.of_bound ((hf.comp haff).mul (hu.comp haff).exp).aestronglyMeasurable
+    (B * Real.exp U) (ae_of_all _ fun ξ => ?_)
   rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
-  exact (mul_le_of_le_one_right (abs_nonneg _) (Real.exp_le_one_iff.2 (hu0 _))).trans (hB _)
+  exact mul_le_mul (hB _) (Real.exp_le_exp.2 (hU _)) (Real.exp_pos _).le
+    ((abs_nonneg _).trans (hB (y + c * ξ)))
 
-/-- For `u ≤ 0`, the weight `ξ ↦ e^{u (y + c ξ)}` is integrable. -/
-theorem integrable_exp_comp_add_gaussianReal (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0) (y c : ℝ) :
-    Integrable (fun ξ => Real.exp (u (y + c * ξ))) (gaussianReal 0 1) := by
-  simpa only [one_mul] using integrable_mul_exp_comp_add_gaussianReal hu hu0
+/-- For `u` bounded above, the weight `ξ ↦ e^{u (y + c ξ)}` is integrable. -/
+theorem integrable_exp_comp_add_gaussianReal (hu : Measurable u) {U : ℝ} (hU : ∀ x, u x ≤ U)
+    (y c : ℝ) : Integrable (fun ξ => Real.exp (u (y + c * ξ))) (gaussianReal 0 1) := by
+  simpa only [one_mul] using integrable_mul_exp_comp_add_gaussianReal hu hU
     (f := fun _ => 1) measurable_const (B := 1) (fun _ => by simp) y c
 
-/-- For `u ≤ 0`, the normalisation `𝔼 e^{u (y + c ξ)}` is positive. -/
-theorem integral_exp_comp_add_gaussianReal_pos (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0)
+/-- For `u` bounded above, the normalisation `𝔼 e^{u (y + c ξ)}` is positive. -/
+theorem integral_exp_comp_add_gaussianReal_pos (hu : Measurable u) {U : ℝ} (hU : ∀ x, u x ≤ U)
     (y c : ℝ) : 0 < ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) :=
-  integral_exp_pos (integrable_exp_comp_add_gaussianReal hu hu0 y c)
+  integral_exp_pos (integrable_exp_comp_add_gaussianReal hu hU y c)
 
 /-- For `u` with bounded derivative, `g ξ e^{u (y + c ξ)}` is integrable when `g` grows at most
 like a power of `|ξ|`. No upper bound on `u` is needed. -/

@@ -42,22 +42,13 @@ namespace MeasureTheory
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {g : E → ℝ} {κ : ℝ}
 
-omit [μ₀.IsAddHaarMeasure] in
-/-- If `g + κ ‖·‖²` is concave on the whole space then `g` is measurable, and either `exp g` is
-integrable or the tilted measure is zero. -/
-private theorem tilted_eq_zero_or_measurable_and_integrable
-    (hconc : ConcaveOn ℝ Set.univ fun z => g z + κ * ‖z‖ ^ 2) :
-    μ₀.tilted g = 0 ∨ (Measurable g ∧ Integrable (fun x => Real.exp (g x)) μ₀) := by
-  have hc : Continuous fun z => g z + κ * ‖z‖ ^ 2 :=
-    continuousOn_univ.1 (hconc.locallyLipschitzOn isOpen_univ).continuousOn
-  have hg : Continuous g := by
-    have e : g = fun z => (g z + κ * ‖z‖ ^ 2) - κ * ‖z‖ ^ 2 := by
-      funext z
-      ring
-    rw [e]
-    exact hc.sub (by fun_prop)
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
+  [μ₀.IsAddHaarMeasure] in
+/-- Either `exp g` is integrable or the tilted measure is zero. -/
+private theorem tilted_eq_zero_or_integrable (g : E → ℝ) :
+    μ₀.tilted g = 0 ∨ Integrable (fun x => Real.exp (g x)) μ₀ := by
   by_cases h : Integrable (fun x => Real.exp (g x)) μ₀
-  · exact Or.inr ⟨hg.measurable, h⟩
+  · exact Or.inr h
   · exact Or.inl (tilted_of_not_integrable h)
 
 end MeasureTheory
@@ -73,7 +64,7 @@ theorem ConcaveOn.memLp_and_variance_tilted_le (hκ : 0 < κ)
     (hconc : ConcaveOn ℝ Set.univ fun z => g z + κ * ‖z‖ ^ 2) {A : ℝ≥0} {f : E → ℝ}
     (hf : LipschitzWith A f) :
     MemLp f 2 (μ₀.tilted g) ∧ Var[f; μ₀.tilted g] ≤ (A : ℝ) ^ 2 / (2 * κ) := by
-  rcases tilted_eq_zero_or_measurable_and_integrable (μ₀ := μ₀) hconc with h0 | ⟨-, hint⟩
+  rcases tilted_eq_zero_or_integrable (μ₀ := μ₀) g with h0 | hint
   · rw [h0]
     exact ⟨by simp [MemLp], by simp only [variance_zero_measure]; positivity⟩
   have hint' : IntegrableOn (fun x => Real.exp (-(-g x))) Set.univ μ₀ := by simpa using hint
@@ -105,7 +96,7 @@ theorem ConcaveOn.integral_sub_integral_pow_tilted_le (hκ : 0 < κ)
     Integrable (fun x => (f x - ∫ y, f y ∂μ₀.tilted g) ^ (2 * k)) (μ₀.tilted g) ∧
       ∫ x, (f x - ∫ y, f y ∂μ₀.tilted g) ^ (2 * k) ∂μ₀.tilted g ≤
         4 * (8 * k * (A : ℝ) ^ 2 / κ) ^ k := by
-  rcases tilted_eq_zero_or_measurable_and_integrable (μ₀ := μ₀) hconc with h0 | ⟨-, hint⟩
+  rcases tilted_eq_zero_or_integrable (μ₀ := μ₀) g with h0 | hint
   · rw [h0]
     exact ⟨integrable_zero_measure, by simp only [integral_zero_measure]; positivity⟩
   have hC0 : μ₀ Set.univ ≠ 0 := (IsOpen.measure_pos μ₀ isOpen_univ Set.univ_nonempty).ne'
@@ -124,7 +115,7 @@ theorem ConcaveOn.integral_exp_sq_sub_integral_tilted_le_four (hκ : 0 < κ)
         (μ₀.tilted g) ∧
       ∫ x, Real.exp (κ / (8 * (A : ℝ) ^ 2) * (f x - ∫ y, f y ∂μ₀.tilted g) ^ 2)
         ∂μ₀.tilted g ≤ 4 := by
-  rcases tilted_eq_zero_or_measurable_and_integrable (μ₀ := μ₀) hconc with h0 | ⟨-, hint⟩
+  rcases tilted_eq_zero_or_integrable (μ₀ := μ₀) g with h0 | hint
   · rw [h0]
     exact ⟨integrable_zero_measure, by simp only [integral_zero_measure]; norm_num⟩
   have hC0 : μ₀ Set.univ ≠ 0 := (IsOpen.measure_pos μ₀ isOpen_univ Set.univ_nonempty).ne'

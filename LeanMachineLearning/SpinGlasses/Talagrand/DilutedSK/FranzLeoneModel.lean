@@ -84,7 +84,7 @@ end Energy
 omit [MeasurableSpace T] in
 /-- The energy of the diluted model is measurable in the disorder `ω = (n_I, (t_{I,j})_j)_I` when
 `θ` is measurable in the parameter. -/
-theorem measurable_dilutedEnergy_disorder [MeasurableSpace T] [LinearOrder ι] {p : ℕ} [Fintype S]
+theorem measurable_dilutedEnergy_disorder [MeasurableSpace T] [LinearOrder ι] {p : ℕ} [Finite S]
     [MeasurableSpace S] [MeasurableSingletonClass S] (θ : T → (Fin p → S) → ℝ)
     (hθm : ∀ s, Measurable fun x => θ x s) (σ : ι → S) :
     Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>

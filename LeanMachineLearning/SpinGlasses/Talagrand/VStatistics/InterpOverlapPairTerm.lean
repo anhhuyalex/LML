@@ -55,7 +55,7 @@ theorem isProbabilityMeasure_tilted_smartPathFieldEnergy_interpEff {N M : ℕ}
 /-- **Bound of an extended triple term by the second moment of the observable.** -/
 theorem abs_cavityBg_tripleTerm_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
     (hu : PairPotential u w w₁ D) {N M : ℕ} {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ]
-    [NeZero ρ] {s t q φ : ℝ} (hcφ : Real.cos φ = Real.sqrt s)
+    {s t q φ : ℝ} (hcφ : Real.cos φ = Real.sqrt s)
     (hsφ : Real.sin φ = Real.sqrt (1 - s))
     {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))} [IsProbabilityMeasure P]
     (F : (ι → PerceptronSpin N) → ℝ) (i j : ι) (k₀ k₁ k₂ : Fin M) :
@@ -101,7 +101,7 @@ theorem abs_cavityBg_tripleTerm_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ →
 /-- **Bound of the last-spin term by the second moment of the observable.** -/
 theorem abs_interpEff_lastSpin_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
     (hu : PairPotential u w w₁ D) {N M : ℕ} {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ]
-    [NeZero ρ] {s : ℝ} (hs1 : s ≤ 1) (t q : ℝ)
+    {s : ℝ} (t q : ℝ)
     {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))} [IsProbabilityMeasure P]
     (F : (ι → PerceptronSpin N) → ℝ) (i j : ι) :
     |𝔼ρ⟨F (fun r => (σ r).1) * lastSpinKernel (σ i) (σ j)⟩[p, σ; ρ, ι,
@@ -261,9 +261,9 @@ theorem exists_abs_interpPairTerm_le :
     rw [hT₁ i j, hX]
     exact h
   have hEb : |T₂ i j| ≤ X := by
-    have h := abs_interpEff_lastSpin_le hP (ρ := ρ) (P := (smartPathDisorder
+    have h := abs_interpEff_lastSpin_le hP (ρ := ρ) (s := s) (P := (smartPathDisorder
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)) hs1 t q
+      (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t q
       (fun s : Option (Option (Fin 2)) → PerceptronSpin N => f fun r => s (some (some r))) i j
     rw [hmarg] at h
     rw [hT₂ i j, hX]

@@ -86,7 +86,8 @@ theorem norm_sub_smul_le_log_of_norm_sub_succ_le {u : ℕ → E} {P : E} {K : �
       ∑ i ∈ Finset.range n, (u (i + 2) - u (i + 1) - P) := by
     rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, Finset.sum_range_sub
       (fun i => u (i + 1)) n, ← Nat.cast_smul_eq_nsmul ℝ]
-  have hbound : ‖u (n + 1) - u 1 - (n : ℝ) • P‖ ≤ K * ∑ i ∈ Finset.range n, ((i + 2 : ℕ) : ℝ)⁻¹ := by
+  have hbound : ‖u (n + 1) - u 1 - (n : ℝ) • P‖ ≤
+      K * ∑ i ∈ Finset.range n, ((i + 2 : ℕ) : ℝ)⁻¹ := by
     rw [htel, Finset.mul_sum]
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
     simpa [div_eq_mul_inv] using h (i + 2) (by omega)
@@ -102,5 +103,5 @@ theorem norm_sub_smul_le_log_of_norm_sub_succ_le {u : ℕ → E} {P : E} {K : �
         congr 1; push_cast; rw [add_smul, one_smul]; abel
     _ ≤ ‖u (n + 1) - u 1 - (n : ℝ) • P‖ + ‖u 1 - P‖ := norm_add_le _ _
     _ ≤ K * Real.log (n + 1 : ℕ) + ‖u 1 - P‖ := by
-        exact add_le_add_right (hbound.trans (mul_le_mul_of_nonneg_left hharm hK)) _
+        exact add_le_add_left (hbound.trans (mul_le_mul_of_nonneg_left hharm hK)) _
     _ = ‖u 1 - P‖ + K * Real.log (n + 1 : ℕ) := add_comm _ _
