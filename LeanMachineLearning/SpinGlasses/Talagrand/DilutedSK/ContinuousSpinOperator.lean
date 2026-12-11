@@ -25,7 +25,7 @@ For `r` clauses with parameters `t 0, …, t (r - 1)` and cavity densities `X (j
 element of `𝒟` of (6.137) is
 `ε ↦ ⟨ℰ_r(·, ε)⟩_X / ∫ ⟨ℰ_r(·, ε')⟩_X dη(ε')`, with
 `ℰ_r(σ, ε) = exp ∑_{j < r} θ (t j) (σ (j, ·), ε)` and
-`⟨f⟩_X = ∫ f(σ) ∏ X(σ_i) dη^{⊗}(σ)` (6.135); it is written `fieldAt[η, θ, r, t, X]` (a local
+`⟨f⟩_X = ∫ f(σ) ∏ X(σ_i) dη^{⊗}(σ)` (6.135); it is written `fieldAt[η, θ, q, r, t, X]` (a scoped
 notation for `MeasureTheory.normalizedProductAverage` applied to the weight `ℰ_r` and the cavity
 densities, not a definition). The operator `T` of (6.133)-(6.134) maps a law `μ` of
 the cavity densities to the law of this random density for `r ~ Po(γ)`, `t j ~ ν` and
@@ -60,15 +60,14 @@ variable {α : Type*} [MeasurableSpace α] (η : Measure α) {T : Type*} {q : �
 
 /-- **The random density (6.137) of the continuous-spin model.** For `r` clauses with parameters
 `t 0, …, t (r - 1)` and cavity densities `X (j, k) ∈ L¹(η)` (`j < r`, `k < q`),
-`fieldAt[η, θ, r, t, X]` is the class of `ε ↦ ⟨ℰ_r(·, ε)⟩_X / ∫ ⟨ℰ_r(·, ε')⟩_X dη(ε')` where
+`fieldAt[η, θ, q, r, t, X]` is the class of `ε ↦ ⟨ℰ_r(·, ε)⟩_X / ∫ ⟨ℰ_r(·, ε')⟩_X dη(ε')` where
 `ℰ_r(σ, ε) = exp ∑_{j < r} θ (t j) (σ (j, 0), …, σ (j, q - 1), ε)` (6.49) and `⟨·⟩_X` integrates the
 spins `σ (j, k)` against `η` with the density `X (j, k)` (6.135): an instance of
 `MeasureTheory.normalizedProductAverage`. For cavity densities in `𝒟` and a bounded `θ` it is an
 element of `𝒟` (`continuousSpinField_mem`). -/
-local notation "fieldAt[" η "," θ "," r "," t "," X "]" =>
+scoped notation "fieldAt[" η "," θ "," q "," r "," t "," X "]" =>
   normalizedProductAverage η
-    (fun (σ : Fin r × Fin q → α) (ε : α) =>
-      Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε)))
+    (fun σ ε => Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k : Fin q => σ (j, k)) ε)))
     (fun i : Fin r × Fin q => X (Prod.map Fin.val Fin.val i))
 
 variable {η} {θ : T → (Fin (q + 1) → α) → ℝ} {Sθ : T → ℝ}
@@ -126,7 +125,8 @@ theorem cavityWeight_update_le (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) (t 
 
 section FieldEstimates
 
-local notation "𝒟[" η "]" => {f : Lp ℝ 1 η // 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}
+/-- The set `𝒟` of probability densities in `L¹(η)` (6.132), as a subtype. -/
+scoped notation "𝒟[" η "]" => {f : Lp ℝ 1 η // 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}
 
 variable [IsProbabilityMeasure η]
 
@@ -138,7 +138,7 @@ theorem norm_continuousSpinField_sub_le (hθm : ∀ s, Measurable (θ s))
     (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) (t : ℕ → T) {X Y : ℕ × ℕ → Lp ℝ 1 η}
     (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1)
     (hY0 : ∀ i, 0 ≤ᵐ[η] Y i) (hY1 : ∀ i, ∫ x, Y i x ∂η = 1) :
-    ‖fieldAt[η, θ, r, t, X] - fieldAt[η, θ, r, t, Y]‖ ≤
+    ‖fieldAt[η, θ, q, r, t, X] - fieldAt[η, θ, q, r, t, Y]‖ ≤
       ∑ i : Fin r × Fin q, (Real.exp (2 * Sθ (t i.1)) - 1) * ‖X (i.1, i.2) - Y (i.1, i.2)‖ := by
   exact norm_normalizedProductAverage_sub_le (measurable_cavityWeight hθm r t)
     (fun _ _ => Real.exp_pos _) (fun σ ε => cavityWeight_le hθ r t σ ε)
@@ -149,7 +149,7 @@ theorem norm_continuousSpinField_sub_le (hθm : ∀ s, Measurable (θ s))
 theorem continuousSpinField_mem (hθm : ∀ s, Measurable (θ s))
     (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) (t : ℕ → T) {X : ℕ × ℕ → Lp ℝ 1 η}
     (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) :
-    0 ≤ᵐ[η] fieldAt[η, θ, r, t, X] ∧ ∫ x, fieldAt[η, θ, r, t, X] x ∂η = 1 :=
+    0 ≤ᵐ[η] fieldAt[η, θ, q, r, t, X] ∧ ∫ x, fieldAt[η, θ, q, r, t, X] x ∂η = 1 :=
   ⟨normalizedProductAverage_nonneg (measurable_cavityWeight hθm r t)
       (fun _ _ => Real.exp_pos _) (fun σ ε => cavityWeight_le hθ r t σ ε)
       (fun _ => hX0 _) (fun _ => hX1 _),
@@ -164,7 +164,7 @@ theorem edist_continuousSpinField_le (hθm : ∀ s, Measurable (θ s)) (hθ : �
     (r : ℕ) (t : ℕ → T) {X X' : ℕ × ℕ → Lp ℝ 1 η}
     (hX : ∀ i, X i ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1})
     (hX' : ∀ i, X' i ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}) :
-    edist (fieldAt[η, θ, r, t, X]) (fieldAt[η, θ, r, t, X']) ≤
+    edist (fieldAt[η, θ, q, r, t, X]) (fieldAt[η, θ, q, r, t, X']) ≤
       ∑ i : Fin r × Fin q, ENNReal.ofReal (2 * Sθ (t i.1) * Real.exp (2 * Sθ (t i.1))) *
         edist (X (i.1, i.2)) (X' (i.1, i.2)) := by
   have : Nonempty α := nonempty_of_isProbabilityMeasure η
@@ -191,7 +191,7 @@ theorem edist_continuousSpinField_le (hθm : ∀ s, Measurable (θ s)) (hθ : �
 theorem continuous_continuousSpinField_coords (hθm : ∀ s, Measurable (θ s))
     (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) (t : ℕ → T) :
     Continuous fun X : ℕ × ℕ → 𝒟[η] =>
-      fieldAt[η, θ, r, t, fun i => (X i : Lp ℝ 1 η)] := by
+      fieldAt[η, θ, q, r, t, fun i => (X i : Lp ℝ 1 η)] := by
   have : Nonempty α := nonempty_of_isProbabilityMeasure η
   obtain ⟨x₀⟩ := this
   have hS0 : ∀ s, 0 ≤ Sθ s := fun s => (abs_nonneg _).trans (hθ s fun _ => x₀)
@@ -216,7 +216,7 @@ variable [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ
 theorem measurable_continuousSpinField_params (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) {X : ℕ × ℕ → Lp ℝ 1 η}
     (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) :
-    Measurable fun t : ℕ → T => fieldAt[η, θ, r, t, X] := by
+    Measurable fun t : ℕ → T => fieldAt[η, θ, q, r, t, X] := by
   refine measurable_normalizedProductAverage_param (Θ := ℕ → T)
     (W := fun t σ ε => Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε)))
     (M := fun t => Real.exp (∑ j : Fin r, Sθ (t j))) ?_ (fun _ _ _ => Real.exp_pos _)
@@ -236,15 +236,15 @@ range in the closed set of densities. -/
 theorem measurable_continuousSpinField_subtype (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) :
     Measurable fun p : (ℕ → T) × (ℕ × ℕ → 𝒟[η]) =>
-      fieldAt[η, θ, r, p.1, fun i => (p.2 i : Lp ℝ 1 η)] := by
+      fieldAt[η, θ, q, r, p.1, fun i => (p.2 i : Lp ℝ 1 η)] := by
   have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
   let u : (ℕ × ℕ → 𝒟[η]) → (ℕ → T) → Lp ℝ 1 η := fun X t =>
-    fieldAt[η, θ, r, t, fun i => (X i : Lp ℝ 1 η)]
+    fieldAt[η, θ, q, r, t, fun i => (X i : Lp ℝ 1 η)]
   have hu : ∀ t, Continuous fun X => u X t := fun t =>
     continuous_continuousSpinField_coords (η := η) hθm' hθ r t
   have hm : ∀ X, Measurable (u X) := by
     intro X
-    change Measurable fun t : ℕ → T => fieldAt[η, θ, r, t, fun i => (X i : Lp ℝ 1 η)]
+    change Measurable fun t : ℕ → T => fieldAt[η, θ, q, r, t, fun i => (X i : Lp ℝ 1 η)]
     exact measurable_continuousSpinField_params (η := η) hθm hθ r (X := fun i => (X i : Lp ℝ 1 η))
       (fun i => (X i).2.1) fun i => (X i).2.2
   have h : Measurable (Function.uncurry u) :=
@@ -263,7 +263,7 @@ theorem aemeasurable_continuousSpinField (hθm : Measurable (Function.uncurry θ
     (ρ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure ρ]
     (hρ : ρ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
     AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
-      fieldAt[η, θ, p.1, p.2.1, p.2.2])
+      fieldAt[η, θ, q, p.1, p.2.1, p.2.2])
       ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
         (Measure.infinitePi fun _ : ℕ × ℕ => ρ))) := by
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
@@ -282,9 +282,9 @@ theorem aemeasurable_continuousSpinField (hθm : Measurable (Function.uncurry θ
   let clip : Lp ℝ 1 η → 𝒟[η] := fun f => ⟨g f, hg f⟩
   have hclip : Measurable clip := hgm.subtype_mk
   have hmeas : Measurable fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
-      fieldAt[η, θ, p.1, p.2.1, fun i => ((clip (p.2.2 i) : 𝒟[η]) : Lp ℝ 1 η)] := by
+      fieldAt[η, θ, q, p.1, p.2.1, fun i => ((clip (p.2.2 i) : 𝒟[η]) : Lp ℝ 1 η)] := by
     refine measurable_from_prod_countable_right (f := fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
-      fieldAt[η, θ, p.1, p.2.1, fun i => ((clip (p.2.2 i) : 𝒟[η]) : Lp ℝ 1 η)]) fun r => ?_
+      fieldAt[η, θ, q, p.1, p.2.1, fun i => ((clip (p.2.2 i) : 𝒟[η]) : Lp ℝ 1 η)]) fun r => ?_
     have hcl : Measurable fun u : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) =>
         (u.1, fun i => clip (u.2 i)) :=
       measurable_fst.prodMk (measurable_pi_iff.2 fun i =>
@@ -313,7 +313,7 @@ variable [MeasurableSpace T] [IsProbabilityMeasure η]
 
 variable (η θ) in
 /-- **The operator `T` of Section 6.6** on measures on `L¹(η)` (laws of the random densities
-`X_i ∈ 𝒟`): `T μ` is the law of the random density `fieldAt[η, θ, r, t, X]` (6.137) for
+`X_i ∈ 𝒟`): `T μ` is the law of the random density `fieldAt[η, θ, q, r, t, X]` (6.137) for
 `r ~ Po(γ)`, clause parameters `t j ~ ν` and cavity densities `X (j, k) ~ μ`, all independent. For
 a measure `μ` that is not a probability measure on the densities the statements below have no
 content. -/
@@ -321,7 +321,7 @@ noncomputable def continuousSpinOperator [MeasurableSpace (Lp ℝ 1 η)] (ν : M
     (μ : Measure (Lp ℝ 1 η)) : Measure (Lp ℝ 1 η) :=
   ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
     (Measure.infinitePi fun _ : ℕ × ℕ => μ))).map
-      fun p => fieldAt[η, θ, p.1, p.2.1, p.2.2]
+      fun p => fieldAt[η, θ, q, p.1, p.2.1, p.2.2]
 
 variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
   [SecondCountableTopology (Lp ℝ 1 η)] (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0)
@@ -365,7 +365,7 @@ theorem transportCost_continuousSpinOperator_le (hθm : Measurable (Function.unc
         transportCost (fun x y => edist x y) μ₁ μ₂ := by
   have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
   refine transportCost_map_poissonClauses_le (q := q)
-    (F := fun r t X => fieldAt[η, θ, r, t, X]) (C := {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1})
+    (F := fun r t X => fieldAt[η, θ, q, r, t, X]) (C := {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1})
     (by fun_prop) ν γ (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
     (fun ρ _ hρ => aemeasurable_continuousSpinField (η := η) hθm hθ ν γ ρ hρ)
     (fun r t X X' hX hX' => edist_continuousSpinField_le (η := η) hθm' hθ r t hX hX') hA μ₁ μ₂ h₁ h₂

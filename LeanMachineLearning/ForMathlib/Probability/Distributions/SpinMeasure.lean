@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
+public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 
 /-!
 # The Ising spin law with a prescribed mean
@@ -118,5 +119,20 @@ theorem integral_pi_spinLaw {ι : Type*} [Fintype ι] [DecidableEq ι] {x : ι �
   congr 1
   refine Finset.prod_congr rfl fun i _ => ?_
   exact measureReal_spinLaw_singleton (hx i) (σ i)
+
+/-- **Marginalizing a spin average along an injection.** A function of the spins `σ ∘ β` on the
+sites `β c`, `c : C`, `β` injective, is averaged with the weights of these sites only: the
+weights of the other sites sum to one. -/
+theorem sum_prod_one_add_mul_div_two_comp_injective {ι C : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype C] [DecidableEq C] {x : ι → ℝ} (hx : ∀ i, |x i| ≤ 1) {β : C → ι}
+    (hβ : Function.Injective β) (H : (C → ℤˣ) → ℝ) :
+    ∑ σ : ι → ℤˣ, (∏ i, (1 + x i * ((σ i : ℤ) : ℝ)) / 2) * H (fun c => σ (β c)) =
+      ∑ σ : C → ℤˣ, (∏ c, (1 + x (β c) * ((σ c : ℤ) : ℝ)) / 2) * H σ := by
+  have := fun i => isProbabilityMeasure_spinLaw (hx i)
+  rw [← integral_pi_spinLaw hx (fun σ => H fun c => σ (β c)),
+    ← integral_pi_spinLaw (fun c => hx (β c)) H]
+  have hm : Measurable fun (σ : ι → ℤˣ) (c : C) => σ (β c) := by fun_prop
+  rw [← integral_map hm.aemeasurable (measurable_of_finite H).aestronglyMeasurable,
+    Measure.map_pi_comp_injective (fun i => spinLaw[x i]) hβ]
 
 end MeasureTheory
