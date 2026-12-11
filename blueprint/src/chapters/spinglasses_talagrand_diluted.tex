@@ -990,3 +990,150 @@ $\theta$ explicit; the Lean constant is explicit and uses (6.10) to remove that 
 (4) In \texttt{exists\_dilutedPropertyC} the constant is quantified before the spin space, the law
 of $\theta$ and $N$. Not yet formalized: the corollary (6.7) and Proposition~6.2.7.
 \end{remark}
+
+\section{The Franz--Leone bound (Talagrand Section~6.5)}\label{sec:sg-tal:diluted-franz-leone}
+
+Section~6.5 compares $p_N(\gamma)=N^{-1}\mathrm E\log Z_N$ with the replica-symmetric expression
+$p(\gamma,\mu)$ of (6.105) for \emph{every} $\gamma$ and every law $\mu$ on $[-1,1]$, when
+$\exp\theta$ has the product form (6.117). The proof interpolates the Poisson parameters: a clause
+count of mean $t\lambda$ and a field count of mean $(1-t)\gamma$ per site. What is formalized so
+far is the Poisson machinery of this interpolation (the derivative of a Poisson average in the
+mean, which is also the content of Lemma~6.4.11) and the convexity inequality behind Lemma~6.5.5.
+The interpolated free energy, Proposition~6.5.3, Lemmas~6.5.4 and~6.5.5 and Theorem~6.5.1 are
+\emph{not} formalized; their statements and proof plans are recorded below, with the gaps flagged.
+
+\begin{lemma}[Derivative of a Poisson average in the means]\label{lem:sg-tal:diluted-poisson-derivative}
+  \lean{ProbabilityTheory.hasDerivAt_integral_poissonMeasure,
+    ProbabilityTheory.hasDerivAt_integral_pi_poissonMeasure,
+    ProbabilityTheory.hasDerivAt_tsum_prod_poissonWeight,
+    ProbabilityTheory.real_pi_poissonMeasure_singleton,
+    ProbabilityTheory.integrable_pi_poissonMeasure_iff,
+    ProbabilityTheory.integral_pi_poissonMeasure_eq_tsum,
+    ProbabilityTheory.hasDerivAt_exp_neg_mul_pow_div,
+    ProbabilityTheory.abs_exp_neg_mul_pow_div_le,
+    ProbabilityTheory.exists_mul_pow_le_mul_pow,
+    ProbabilityTheory.abs_exp_neg_mul_deriv_le,
+    ProbabilityTheory.range_add_single_one, ProbabilityTheory.injective_add_single_one,
+    ProbabilityTheory.tsum_add_single_one_eq, ProbabilityTheory.summable_add_single_one_iff}
+  \leanok
+  \uses{lem:sg-tal:diluted-chen-stein}
+\talsource{Section~6.4, proof of Lemma~6.4.11 (6.109); Section~6.5, proof of Lemma~6.5.4}
+Let $K$ be a finite set, $a,c\in\mathbb R^K$, and $F:\mathbb N^K\to E$ with $E$ a finite-dimensional
+real normed space. Let $t\in\mathbb R$ be such that $x_k(t)=a_k+tc_k>0$ for all $k$, and suppose
+$F$ is integrable for $\bigotimes_k\mathrm{Po}(r_k)$ for some $r_k>x_k(t)$. Then
+$s\mapsto\mathrm E\,F(r)$ with $r_k\sim\mathrm{Po}(a_k+sc_k)$ independent is differentiable at $t$ and
+\[
+  \frac{d}{ds}\mathrm E\,F(r)\Big|_{s=t}=\sum_{k\in K}c_k\,\mathrm E\big[F(r+e_k)-F(r)\big].
+\]
+For one count: $\frac{d}{d\lambda}\mathrm E\,F(\mathrm{Po}(\lambda))=\mathrm E[F(r+1)-F(r)]$ for $\lambda>0$,
+if $F$ is integrable for some $\mathrm{Po}(r)$ with $r>\lambda$. The series form
+(\texttt{hasDerivAt\_tsum\_prod\_poissonWeight}) holds at every real $t$ with $|x_k(t)|<r_k$ and
+so also at the boundary $\lambda_k=0$.
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1 (weights).} Write $w_m(y)=e^{-y}y^m/m!$. Then
+$w_m'(y)=e^{-y}\big(m y^{m-1}/m!-y^m/m!\big)$.
+
+\emph{Step 2 (domination).} Pick $\rho_k$ with $|x_k(t)|<\rho_k<r_k$. For $|y|\le\rho_k$,
+$|w_m(y)|\le e^{\rho_k}r_k^m/m!$ and, because $m\rho^{m-1}\le C_k r_k^m$ for a constant $C_k$
+(a geometric series), $|w_m'(y)|\le e^{\rho_k}(C_k+1)r_k^m/m!$. By continuity of $s\mapsto x_k(s)$
+these bounds hold for all $k$ and all $s$ in a neighbourhood $B$ of $t$.
+
+\emph{Step 3 (differentiate the series).} For $n\in\mathbb N^K$ the term
+$s\mapsto\prod_kw_{n_k}(x_k(s))F(n)$ has derivative
+$\sum_kc_k\big(w'_{n_k}(x_k)\prod_{j\ne k}w_{n_j}(x_j)\big)F(n)$ (product rule), bounded on $B$
+by a constant times $\|F(n)\|\prod_kr_k^{n_k}/n_k!$, which is summable by the integrability of $F$.
+Mathlib's term-by-term differentiation of series (\texttt{hasDerivAt\_tsum\_of\_isPreconnected} on
+the ball $B$) gives the series form of the derivative.
+
+\emph{Step 4 (shift).} The part of the $k$th derivative coming from $m w_m/y$ is the weight at
+$n+e_k$: $w'_m=w_{m-1}-w_m$. Reindexing $n\mapsto n+e_k$ (an injection whose range is
+$\{n_k\neq0\}$, on which the summand vanishes at $n_k=0$) turns
+$\sum_n(\prod w)\,(\text{part with }w_{n_k-1})F(n)$ into $\sum_n(\prod w)F(n+e_k)$. This gives
+$\sum_n(\prod w)\,(F(n+e_k)-F(n))$.
+
+\emph{Step 5 (integral form).} For $s$ with all means positive the series is the integral against
+$\bigotimes_k\mathrm{Po}(x_k(s))$, because the mass of $\{n\}$ is $\prod_kw_{n_k}(x_k)$ and a
+countable measure integrates as a series (\texttt{integral\_sum\_dirac}); positivity is an open
+condition, so the two functions agree near $t$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:diluted-poisson-derivative}
+The book obtains (6.109) by a first-order expansion in $\delta$ of the Hamiltonian
+$H_N+H_N^\delta$ and says that the case $u>1$ ``is of second order''; the book does not give the
+domination. The Lean lemma is the exact derivative for independent Poisson counts and replaces
+that argument, in any finite-dimensional space, with only integrability of $F$ against a
+slightly larger Poisson law as hypothesis (the positivity of the means is only used to identify
+the series with the integral; the series form needs none). It was stated for per-clause counts
+(G1 of the plan), so that Lemma~6.4.11 is the case $F=\log Z$ of this lemma applied to the clause
+counts; that application is not yet done.
+\end{remark}
+
+\begin{lemma}[Tangent-line inequality for a power]\label{lem:sg-tal:diluted-pow-tangent}
+  \lean{zero_le_pow_sub_mul_pow_pred_add, zero_le_pow_sub_mul_pow_pred_add_of_even}
+  \leanok
+\talsource{Section~6.5, proof of Lemma~6.5.5, below (6.129)}
+In a linearly ordered field, for every $p\in\mathbb N$ and $x,y\ge0$,
+$x^p-pxy^{p-1}+(p-1)y^p\ge0$; if $p$ is even the same holds for all $x,y$.
+\end{lemma}
+
+\begin{proof}
+If $y=0$ the expression is $x^p\ge0$ (and $0$ for $p\le1$). If $y>0$, Bernoulli's inequality
+$1+pu\le(1+u)^p$ for $u=x/y-1\ge-1$ multiplied by $y^p$ gives
+$y^p+p(x-y)y^{p-1}\le x^p$, which is the claim. For even $p$ apply the first part to $|x|,|y|$,
+use $|x|^p=x^p$ and $xy^{p-1}\le|x||y|^{p-1}$.
+\end{proof}
+
+\begin{theorem}[Franz--Leone bound; not formalized]\label{thm:sg-tal:diluted-franz-leone}
+  \uses{lem:sg-tal:diluted-poisson-derivative, lem:sg-tal:diluted-pow-tangent}
+\talsource{Section~6.5, Theorem~6.5.1, (6.117)--(6.121)}
+Assume $\exp\theta(\sigma_1,\dots,\sigma_p)=a\big(1+b\,f_1(\sigma_1)\cdots f_p(\sigma_p)\big)$ with
+$f_1,\dots,f_p$ independent copies of a random $f:\{-1,1\}\to\mathbb R$, $b$ independent of them with
+$\mathrm E(-b)^n\ge0$ for $n\ge1$ (6.118), $|b\,f_1(\sigma_1)\cdots f_p(\sigma_p)|\le1$ a.e. (6.119)
+and, for the proof, ``$f\ge0$ or $p$ even'' (6.120). Then for all $\gamma$ and all laws $\mu$ on
+$[-1,1]$, $p_N(\gamma)\le p(\gamma,\mu)+K\gamma/N$ with $K$ independent of $N$ and $\gamma$.
+\end{theorem}
+
+\begin{proof}
+Not formalized. Plan, following the book. Let $\varphi(t)=N^{-1}\mathrm E\log\sum_\sigma
+\exp(-H_{N,t}(\sigma))$ for the Hamiltonian (6.122), with per-clause counts of mean $t\lambda$,
+$\lambda=\gamma/\binom{N-1}{p-1}$ (G1), and site counts $r_{i,t}\sim\mathrm{Po}(\gamma(1-t))$.
+
+\emph{Step 1.} $\varphi(1)=p_N(\gamma)$ and $\varphi(0)=\log2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}$:
+at $t=0$ the sites decouple and one is left with the case $N=1$ (the book's argument via the
+equality in law of the product of $\langle\exp\theta_s(\sigma_1,\dots,\sigma_{p-1},\varepsilon)\rangle_{\mathbf x_s}$
+and $\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}$, Exercise~6.5.2).
+
+\emph{Step 2.} Proposition~6.5.3: $\varphi'(t)\le-\frac{\gamma(p-1)}p\mathrm E\log\langle\exp\theta(\sigma_1,\dots,\sigma_p)\rangle_{\mathbf X}+K\gamma/N$.
+It follows from the Poisson derivative (the lemma above, applied to $F=\log Z$) and Lemma~6.5.4,
+and the mean value inequality on $[0,1]$ (the series form of the lemma is differentiable at the
+endpoints) gives $\varphi(1)\le\varphi(0)-\frac{\gamma(p-1)}p\mathrm E\log\langle\cdot\rangle_{\mathbf X}+K\gamma/N$.
+
+\emph{Step 3.} Lemma~6.5.4 compares the sum over clauses with the sum over all $p$-tuples
+$(i_1,\dots,i_p)$, the repeated-index terms being $O(1/N)$ of the total, and Lemma~6.5.5 shows
+the resulting expression is $\le0$ by the expansion $\log(1+x)=-\sum_n(-x)^n/n$ and (6.129):
+$-\sum_{n\ge1}\frac{\mathrm E(-b)^n}n\,\mathrm E\langle B_n^p-pB_nC_n^{p-1}+(p-1)C_n^p\rangle\le0$, by
+\ref{lem:sg-tal:diluted-pow-tangent} with $x=B_n$, $y=C_n$ (here (6.120) is used: $B_n,C_n\ge0$
+if $f\ge0$, and $p$ even otherwise) and (6.118).
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorem~6.5.1]\label{rem:sg-tal:diluted-franz-leone}
+(1) \emph{Is (6.120) used?} Yes. The printed statement of Theorem~6.5.1 cites only
+(6.117)--(6.119), but the proof of Lemma~6.5.5 needs $B_n^p-pB_nC_n^{p-1}+(p-1)C_n^p\ge0$, which
+holds for $B_n,C_n\ge0$ or for even $p$ only. For odd $p\ge3$ and $x,y<0$ it fails:
+$x^3-3xy^2+2y^3=(x-y)^2(x+2y)$ is negative whenever $x+2y<0$ and $x\ne y$ (for example
+$x=-1$, $y=-1/2$), so the step breaks without (6.120); the statement of the theorem should therefore include (6.120)
+(both examples of the book satisfy it). For $p=1$ the inequality is an identity. (2) The book's
+$\mathrm E\log a$ must be finite for the cancellation of the three occurrences of $\log a$, and
+the bound $K$ of Lemma~6.5.4 needs $\mathrm E|\log\langle\exp\theta\rangle|<\infty$ for the
+repeated-index terms; the book does not state this. (3) At $|bf_1\cdots f_p|=1$ the series for
+$\log(1+x)$ converges only conditionally (and $x=-1$ is excluded because $\exp\theta>0$); the book
+passes to the power expansion ``using (6.119)''. A formalization needs strict inequality
+$|bf_1\cdots f_p|<1$ or an Abel-type limit $b\mapsto sb$, $s\uparrow1$; this is the main
+mathematical gap and is recorded in the plan. (4) The per-clause model (G1) replaces the Poisson
+number $M_t$ of uniformly placed clauses (Exercise~6.2.3); the interpolation derivative is then
+the exact lemma above and Lemma~6.4.11 is not needed separately. (5) The book's $K$ depends on
+the law of $\theta$ through the integrability in (2); the statement says only ``does not depend on
+$N$ or $\gamma$''.
+\end{remark}

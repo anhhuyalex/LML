@@ -103,6 +103,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODEInduction
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.PowTangent
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosBracket
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosChain
@@ -321,6 +322,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingRegularity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence

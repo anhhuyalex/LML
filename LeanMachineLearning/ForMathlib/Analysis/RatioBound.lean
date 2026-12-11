@@ -134,3 +134,33 @@ theorem abs_div_sub_div_le_of_denom_ge {K : Type*} [Field K] [LinearOrder K]
     _ = (B')⁻¹ * (|A' - A| + C * |B' - B|) := by
       have : |A' - A| / B' + C * (|B' - B| / B') = (|A' - A| + C * |B' - B|) / B' := by ring
       rw [this, div_eq_inv_mul]
+
+/-- **Ratio comparison with a nonnegative numerator-controlled quotient.** If `|A'| ≤ B'`, `0 ≤ B`
+and `B' = 0` whenever `B = 0`, then `|A' / B' - A / B| ≤ |(A - A') / B| + |(B - B') / B|`.
+Unlike `abs_div_sub_div_le`, the denominator `B` is only nonnegative (for a Gibbs ratio
+`⟨f'⟩ / ⟨f⟩` of unnormalized integrals, `B = ⟨f⟩` can be any nonnegative number). -/
+theorem abs_div_sub_div_le_abs_div_add_abs_div {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {A A' B B' : K} (hB : 0 ≤ B) (hA' : |A'| ≤ B')
+    (h0 : B = 0 → B' = 0) :
+    |A' / B' - A / B| ≤ |(A - A') / B| + |(B - B') / B| := by
+  rcases hB.eq_or_lt with hB0 | hBpos
+  · have := h0 hB0.symm
+    subst this
+    obtain rfl : A' = 0 := abs_nonpos_iff.1 (by simpa using hA')
+    simp [← hB0]
+  rcases ((abs_nonneg A').trans hA').eq_or_lt with hB'0 | hB'
+  · obtain rfl : A' = 0 := abs_nonpos_iff.1 (hB'0 ▸ hA')
+    subst hB'0
+    rw [div_zero, zero_sub, abs_neg, abs_div, abs_div, sub_zero, sub_zero,
+      abs_of_pos hBpos, div_self hBpos.ne', abs_one]
+    simp only [le_add_iff_nonneg_right, zero_le_one]
+  have h_id : A' / B' - A / B = (A' / B') * ((B - B') / B) + (A' - A) / B := by
+    field_simp
+    ring
+  rw [h_id]
+  refine (abs_add_le _ _).trans ?_
+  have h_ratio : |A' / B'| ≤ 1 := by
+    rw [abs_div, abs_of_pos hB']
+    exact (div_le_one₀ hB').mpr hA'
+  rw [abs_mul, ← neg_sub A A', neg_div, abs_neg]
+  exact add_comm (|(B - B') / B|) _ ▸ add_le_add_left (mul_le_of_le_one_left (abs_nonneg _) h_ratio) _

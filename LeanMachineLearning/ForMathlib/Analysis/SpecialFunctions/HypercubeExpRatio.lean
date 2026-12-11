@@ -34,6 +34,18 @@ open Finset
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
 
+omit [Fintype ι] [DecidableEq ι] in
+private theorem sum_exp_pos [Nonempty κ] (E : (ι → ℤˣ) → κ → ℝ) (σ : ι → ℤˣ) :
+    0 < ∑ ε, Real.exp (E σ ε) :=
+  Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+
+omit [Fintype ι] [DecidableEq ι] in
+private theorem abs_sum_mul_exp_le {w : κ → ℝ} (hw : ∀ ε, |w ε| ≤ 1) (E : (ι → ℤˣ) → κ → ℝ)
+    (σ : ι → ℤˣ) : |∑ ε, w ε * Real.exp (E σ ε)| ≤ ∑ ε, Real.exp (E σ ε) := by
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun ε _ => ?_)
+  rw [abs_mul, abs_of_pos (Real.exp_pos _)]
+  exact mul_le_of_le_one_left (Real.exp_pos _).le (hw ε)
+
 /-- **Lemma 6.3.3, integrated form.** Let `E σ ε` change by at most `o i` when one coordinate
 `σ i` is changed, and let `|w ε| ≤ 1`. For means `x, y ∈ [-1, 1]^ι` the ratios of the averages
 `⟨∑_ε w ε e^{E · ε}⟩ / ⟨∑_ε e^{E · ε}⟩` under `λ_x` and `λ_y` differ by at most
@@ -49,8 +61,7 @@ theorem abs_div_sum_prod_sum_mul_exp_sub_le [Nonempty κ] {w : κ → ℝ} (hw :
           ∑ ε, w ε * Real.exp (E σ ε)) /
         (∑ σ : ι → ℤˣ, (∏ j, (1 + y j * ((σ j : ℤ) : ℝ)) / 2) * ∑ ε, Real.exp (E σ ε))| ≤
       ∑ i, o i * Real.exp (o i) * |x i - y i| := by
-  have hpos : ∀ σ : ι → ℤˣ, 0 < ∑ ε, Real.exp (E σ ε) := fun σ =>
-    Finset.sum_pos (fun ε _ => Real.exp_pos _) Finset.univ_nonempty
+  have hpos := sum_exp_pos E
   -- the discrete derivative of `exp ∘ E` in one coordinate is at most `(o / 2) e^o exp E`
   have key : ∀ i η ε, |(Real.exp (E (Function.update η i 1) ε) -
       Real.exp (E (Function.update η i (-1)) ε)) / 2| ≤ o i / 2 * Real.exp (o i) *
@@ -77,10 +88,7 @@ theorem abs_div_sum_prod_sum_mul_exp_sub_le [Nonempty κ] {w : κ → ℝ} (hw :
           gcongr
           exact h.trans (by gcongr)
       _ = _ := by ring
-  have hg : ∀ σ : ι → ℤˣ, |∑ ε, w ε * Real.exp (E σ ε)| ≤ ∑ ε, Real.exp (E σ ε) := fun σ => by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun ε _ => ?_)
-    rw [abs_mul, abs_of_pos (Real.exp_pos _)]
-    exact mul_le_of_le_one_left (Real.exp_pos _).le (hw ε)
+  have hg := abs_sum_mul_exp_le hw E
   have hΔ : ∀ (w : κ → ℝ), (∀ ε, |w ε| ≤ 1) → ∀ i (η : ι → ℤˣ),
       |(∑ ε, w ε * Real.exp (E (Function.update η i 1) ε) -
         ∑ ε, w ε * Real.exp (E (Function.update η i (-1)) ε)) / 2| ≤
@@ -98,3 +106,14 @@ theorem abs_div_sum_prod_sum_mul_exp_sub_le [Nonempty κ] {w : κ → ℝ} (hw :
     (h := fun σ => ∑ ε, Real.exp (E σ ε)) (c := fun i => o i / 2 * Real.exp (o i)) hpos hg
     (fun i η => hΔ w hw i η) (fun i η => by simpa using hΔ (fun _ => 1) (fun _ => by simp) i η)
   refine this.trans_eq (Finset.sum_congr rfl fun i _ => by ring)
+
+/-- The ratio `⟨∑_ε w ε e^{E · ε}⟩_x / ⟨∑_ε e^{E · ε}⟩_x` of exponential averages is at most
+`1` in absolute value when `|w ε| ≤ 1` and the means `x` lie in `[-1, 1]`. -/
+theorem abs_div_sum_prod_sum_mul_exp_le_one [Nonempty κ] {w : κ → ℝ} (hw : ∀ ε, |w ε| ≤ 1)
+    (E : (ι → ℤˣ) → κ → ℝ) {x : ι → ℝ} (hx : ∀ i, |x i| ≤ 1) :
+    |(∑ σ : ι → ℤˣ, (∏ j, (1 + x j * ((σ j : ℤ) : ℝ)) / 2) * ∑ ε, w ε * Real.exp (E σ ε)) /
+        (∑ σ : ι → ℤˣ, (∏ j, (1 + x j * ((σ j : ℤ) : ℝ)) / 2) * ∑ ε, Real.exp (E σ ε))| ≤ 1 := by
+  have hpos := sum_exp_pos E
+  have hg := abs_sum_mul_exp_le hw E
+  rw [abs_div, abs_of_pos (sum_prod_mul_pos hx hpos), div_le_one (sum_prod_mul_pos hx hpos)]
+  exact abs_sum_prod_mul_le hx hg

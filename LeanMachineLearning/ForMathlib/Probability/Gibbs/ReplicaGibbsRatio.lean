@@ -58,4 +58,24 @@ theorem integral_pi_mul_exp_sum_div_eq_div_integral_pi_tilted {μ : Measure X} [
   rw [integral_pi_tilted_eq_div, integral_pi_tilted_eq_div,
     div_div_div_cancel_right₀ (by rw [integral_pi_exp_sum]; exact pow_ne_zero _ hZ)]
 
+/-- **A replica Gibbs ratio in site-major layout.** Let `E` be an energy on configurations
+`ι → X` (site `j`, spin `ρ j`) whose base normalizer under `Measure.pi fun _ => η` does not
+vanish. For `κ` replicas, the ratio of the averages of `Yn` and `Yd` against the product of the
+Gibbs measures `(Measure.pi fun _ => η).tilted E` equals the ratio of the unnormalized integrals,
+over site-major configurations `σ j l`, weighted by `exp (∑ l, E (σ · l))`. -/
+theorem integral_pi_tilted_div_eq_integral_pi_pi_mul_exp_sum {η : Measure X} [SigmaFinite η]
+    (E : (ι → X) → ℝ) (hZ : ∫ ρ, Real.exp (E ρ) ∂(Measure.pi fun _ : ι => η) ≠ 0)
+    (Yn Yd : (κ → ι → X) → ℝ) :
+    (∫ τ, Yn τ ∂(Measure.pi fun _ : κ => (Measure.pi fun _ : ι => η).tilted E)) /
+        ∫ τ, Yd τ ∂(Measure.pi fun _ : κ => (Measure.pi fun _ : ι => η).tilted E) =
+      (∫ σ : ι → κ → X, Yn (fun l j => σ j l) * Real.exp (∑ l, E fun j => σ j l)
+          ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => η)) /
+        ∫ σ : ι → κ → X, Yd (fun l j => σ j l) * Real.exp (∑ l, E fun j => σ j l)
+          ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => η) := by
+  rw [← integral_pi_mul_exp_sum_div_eq_div_integral_pi_tilted E hZ Yn Yd,
+    integral_pi_pi_comp_transpose η
+      (fun τ => Yn τ * Real.exp (∑ l, E (τ l))),
+    integral_pi_pi_comp_transpose η
+      (fun τ => Yd τ * Real.exp (∑ l, E (τ l)))]
+
 end MeasureTheory

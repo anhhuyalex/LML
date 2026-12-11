@@ -26,6 +26,8 @@ Talagrand's Theorem 6.3.1.
   at transport cost at most the diameter of `K`.
 * `MeasureTheory.transportCost_edist_le_of_tendsto`: lower semicontinuity along a weakly convergent
   sequence concentrated on a compact set.
+* `MeasureTheory.le_mul_transportCost_of_forall_coupling`: bounding by `k` times the transport
+  cost reduces to bounding by `k` times the cost of every coupling.
 * `MeasureTheory.existsUnique_isFixedPt_of_transportCost_contraction`: the Banach fixed-point
   theorem.
 
@@ -273,5 +275,24 @@ theorem existsUnique_isFixedPt_of_transportCost_contraction {K : Set X} (hK : Is
   exact huniq μ' ρ hp hρp hK' hρK hf hfix
 
 end Banach
+
+section Scaling
+
+variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+
+/-- To bound a quantity `a` by `k` times the transport cost between two probability measures, it
+suffices to bound it by `k ∫⁻ c dπ` for every coupling `π` (`k` finite). -/
+theorem le_mul_transportCost_of_forall_coupling {c : α → β → ℝ≥0∞} {μ : Measure α}
+    {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {a k : ℝ≥0∞} (hk : k ≠ ∞)
+    (h : ∀ π : Measure (α × β), π.fst = μ → π.snd = ν → a ≤ k * ∫⁻ p, c p.1 p.2 ∂π) :
+    a ≤ k * transportCost c μ ν := by
+  rcases eq_or_ne k 0 with rfl | hk0
+  · simpa using h (μ.prod ν) Measure.fst_prod Measure.snd_prod
+  · rw [transportCost, ENNReal.mul_iInf_of_ne hk0 hk]
+    refine le_iInf fun π => ?_
+    rw [ENNReal.mul_iInf_of_ne hk0 hk]
+    exact le_iInf fun hπ => h π hπ.1 hπ.2
+
+end Scaling
 
 end MeasureTheory
