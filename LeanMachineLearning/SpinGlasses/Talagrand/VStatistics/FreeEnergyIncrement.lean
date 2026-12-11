@@ -133,7 +133,7 @@ theorem sq_empiricalField_le_auxiliary_cavity_term {M : ℕ} {u : ℝ → ℝ �
     simpa only [V, pairFieldEnergy_def, card_univ, Fintype.card_fin] using
       abs_pairFieldSum_le (c := c) hu (univ : Finset (Fin M)) S
   have hf : Measurable (u · y) := hum.comp (measurable_id.prodMk measurable_const)
-  have hsq := integral_integral_pi_tilted_sq_sum_eq γ γ hθ hV hVb (mem_univ k₀)
+  have hsq := integral_integral_pi_tilted_sq_sum_eq γ γ hθ hV (mem_univ k₀)
     (fun π _ S => pairFieldEnergy_comp_perm c u π S) hf (fun x => hu x y) c g
   have hcoord (k : Fin M) : Measurable (fun p : (Fin M → ℝ) × (Fin M → ℝ) => θ p.1 p.2 k) :=
     hθ.comp (f := fun p : (Fin M → ℝ) × (Fin M → ℝ) => (p.1 k, p.2 k))

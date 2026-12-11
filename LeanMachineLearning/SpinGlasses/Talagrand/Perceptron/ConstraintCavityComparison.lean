@@ -772,13 +772,13 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_of_split_pair_bound
 theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_first_moment
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {r₁ r₂ : R} (_hr : r₁ ≠ r₂)
-        {t q : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        (variance : ℝ≥0)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-        (_hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2),
+      ∀ (N M : ℕ) {r₁ r₂ : R}, r₁ ≠ r₂ →
+        ∀ {t q : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ (variance : ℝ≥0)
+        {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
+        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
         let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
           Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
         let μ₀ (ω : SmartPathDisorder N M) :=
@@ -897,14 +897,14 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_first_moment
 theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_holder
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {r₁ r₂ : R} (_hr : r₁ ≠ r₂)
-        {t q : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        (variance : ℝ≥0)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-        (_hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2)
-        {p₁ p₂ : ℝ} (_hp : p₁.HolderConjugate p₂),
+      ∀ (N M : ℕ) {r₁ r₂ : R}, r₁ ≠ r₂ →
+        ∀ {t q : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ (variance : ℝ≥0)
+        {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
+        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
+        ∀ {p₁ p₂ : ℝ}, p₁.HolderConjugate p₂ →
         let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
           Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
         let μ₀ (ω : SmartPathDisorder N M) :=
@@ -1180,14 +1180,14 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_holder
 theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_of_ae_abs_le
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {r₁ r₂ : R} (_hr : r₁ ≠ r₂)
-        {t q : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        (variance : ℝ≥0)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-        (_hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2)
-        {M_f : ℝ},
+      ∀ (N M : ℕ) {r₁ r₂ : R}, r₁ ≠ r₂ →
+        ∀ {t q : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ (variance : ℝ≥0)
+        {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
+        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
+        ∀ {M_f : ℝ},
         let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
           Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
         let μ₀ (ω : SmartPathDisorder N M) :=

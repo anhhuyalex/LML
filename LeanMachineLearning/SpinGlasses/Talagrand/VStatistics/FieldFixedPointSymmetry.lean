@@ -84,8 +84,8 @@ theorem integral_integral_tilted_sq_le {V : (Fin M → ℝ) → ℝ} (hVm : Meas
 permutations of the field vector that stabilize `K`, an exchangeable law of the old rows and any
 bounded measurable `f`,
 `E⟨(c ∑_{k∈K} f(S_k) - g)²⟩ = E⟨(c |K| f(S_{k₀}) - g)(c ∑_{k∈K} f(S_k) - g)⟩` for every `k₀ ∈ K`. -/
-theorem integral_integral_tilted_sq_sum_eq {V : (Fin M → ℝ) → ℝ} (hVm : Measurable V) {B : ℝ}
-    (hB : ∀ S, V S ≤ B) {K : Finset (Fin M)}
+theorem integral_integral_tilted_sq_sum_eq {V : (Fin M → ℝ) → ℝ} (hVm : Measurable V)
+    {K : Finset (Fin M)}
     (hV : ∀ π : Equiv.Perm (Fin M), (∀ k ∈ K, π k ∈ K) → ∀ S, V (S ∘ π) = V S)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
     (hPold : ∀ π : Equiv.Perm (Fin M), (∀ k ∈ K, π k ∈ K) →
@@ -97,8 +97,7 @@ theorem integral_integral_tilted_sq_sum_eq {V : (Fin M → ℝ) → ℝ} (hVm : 
         (c * ∑ k ∈ K, f (smartPathField t ω x k) - g)⟩[ω, x; V, t, smartPathDisorder Pold v] := by
   have : IsProbabilityMeasure (smartPathDisorder Pold v) := by
     rw [smartPathDisorder_eq]; infer_instance
-  refine integral_integral_tilted_sq_sum_eq_of_perm (measurable_smartPathFieldEnergy hVm t)
-    (fun ω => isProbabilityMeasure_tilted_smartPathFieldEnergy hVm hB ω t) hk₀
+  refine integral_integral_tilted_sq_sum_eq_of_perm (measurable_smartPathFieldEnergy hVm t) hk₀
     (F := fun k ω x => f (smartPathField t ω x k))
     (fun k _ => hfm.comp (measurable_smartPathField t k)) (fun k _ ω x => hfb _) c g ?_
   intro π hπ
@@ -133,7 +132,7 @@ theorem sq_empiricalField_le_cavity_term (hu : PairPotential u w w₁ D) {K : Fi
     fun S => hV.le S
   have hfm : Measurable fun z => u z y :=
     hu.measurable_uncurry.comp (measurable_id.prodMk measurable_const)
-  have ha := integral_integral_tilted_sq_sum_eq hVm hB
+  have ha := integral_integral_tilted_sq_sum_eq hVm
     (fun π hπ S => pairFieldSum_comp_perm c u π hπ S) hPold v hfm (fun z => hu.abs_le z y) c (γ y)
     hk₀ t
   rw [← hα] at ha

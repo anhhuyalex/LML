@@ -17,11 +17,11 @@ namespace MeasureTheory
 
 /-- The second moment of a centered sum equals its product with one representative term,
 scaled by the number of terms, when relabelling preserves the laws and the energy. The
-disorder has a finite measure, the normalized tilts have mass one, and the field is bounded. -/
+disorder has a finite measure and the field is bounded; no normalization is needed because a
+tilted measure is zero or a probability measure. -/
 theorem integral_integral_tilted_sq_sum_eq_of_perm {Ω X ι : Type*} [MeasurableSpace Ω]
     [MeasurableSpace X] {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure X}
     {E : Ω → X → ℝ} (hE : Measurable (Function.uncurry E))
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω)))
     {K : Finset ι} {k₀ : ι} (hk₀ : k₀ ∈ K) {F : ι → Ω → X → ℝ}
     (hFm : ∀ k ∈ K, Measurable (Function.uncurry (F k))) {C : ℝ}
     (hFb : ∀ k ∈ K, ∀ ω x, |F k ω x| ≤ C) (c g : ℝ)
@@ -55,7 +55,6 @@ theorem integral_integral_tilted_sq_sum_eq_of_perm {Ω X ι : Type*} [Measurable
     rw [abs_mul, sq]
     exact mul_le_mul h₁ h₂ (abs_nonneg _) ((abs_nonneg _).trans h₁)
   have hin (k : ι) (hk : k ∈ K) (ω : Ω) : Integrable (Ψ k ω) (μ.tilted (E ω)) := by
-    have := hprob ω
     exact integrable_of_measurable_bound
       ((hΨm k hk).comp (measurable_const.prodMk measurable_id)) (hΨb k hk ω)
   have hout (k : ι) (hk : k ∈ K) :
@@ -142,7 +141,7 @@ theorem integral_integral_pi_tilted_sq_sum_eq {Z X T ι : Type*} [Fintype ι]
     [MeasurableSpace Z] [MeasurableSpace X] [MeasurableSpace T]
     (ρ : Measure Z) (ν : Measure X) [IsProbabilityMeasure ρ] [IsProbabilityMeasure ν]
     {θ : Z × X → T} (hθ : Measurable θ) {V : (ι → T) → ℝ} (hV : Measurable V)
-    {B : ℝ} (hB : ∀ s, V s ≤ B) {K : Finset ι} {i : ι} (hi : i ∈ K)
+    {K : Finset ι} {i : ι} (hi : i ∈ K)
     (hperm : ∀ π : Equiv.Perm ι, (∀ j ∈ K, π j ∈ K) → ∀ s, V (s ∘ π) = V s)
     {f : T → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ t, |f t| ≤ C) (c g : ℝ) :
     let P := Measure.pi fun _ : ι => ρ
@@ -157,11 +156,7 @@ theorem integral_integral_pi_tilted_sq_sum_eq {Z X T ι : Type*} [Fintype ι]
     hθ.comp (((measurable_pi_apply j).comp measurable_fst).prodMk
       ((measurable_pi_apply j).comp measurable_snd))
   have hE : Measurable (Function.uncurry E) := hV.comp (measurable_pi_iff.mpr hS)
-  have hprob (z : ι → Z) : IsProbabilityMeasure (μ.tilted (E z)) :=
-    isProbabilityMeasure_tilted_of_ae_le
-      (hE.comp (measurable_const.prodMk measurable_id)).aemeasurable
-      (ae_of_all _ fun x => hB (S z x))
-  refine integral_integral_tilted_sq_sum_eq_of_perm hE hprob hi
+  refine integral_integral_tilted_sq_sum_eq_of_perm hE hi
     (F := fun j z x => f (S z x j)) (fun j _ => hf.comp (hS j)) (fun _ _ _ _ => hC _) c g ?_
   intro π hπ
   let ez := (MeasurableEquiv.piCongrLeft (fun _ : ι => Z) π).symm

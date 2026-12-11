@@ -273,10 +273,7 @@ theorem abs_interpEnergy_le (N M : ℕ) {V : (Fin M → ℝ) → ℝ} {B : ℝ} 
 /-- `|g_{k i}|` is integrable under the disorder law. -/
 theorem integrable_abs_interpDisorder_g (N M : ℕ) (k : Fin M) (i : Fin (N + 1)) :
     Integrable (fun ω : InterpDisorder N M => |ω.1.1 k i|) (interpDisorderLaw N M) := by
-  have h1 : Integrable (fun v : Fin (N + 1) → ℝ => |v i|)
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) :=
-    integrable_comp_eval (μ := fun _ : Fin (N + 1) => gaussianReal 0 1) (i := i)
-      (f := fun y : ℝ => |y|) IsGaussian.integrable_id.abs
+  have h1 := integrable_abs_eval_pi_gaussianReal (ι := Fin (N + 1)) 0 1 i
   have h2 : Integrable (fun g : Fin M → Fin (N + 1) → ℝ => |g k i|)
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) :=
     integrable_comp_eval (μ := fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
@@ -286,19 +283,13 @@ theorem integrable_abs_interpDisorder_g (N M : ℕ) (k : Fin M) (i : Fin (N + 1)
 /-- `|z_k|` is integrable under the disorder law. -/
 theorem integrable_abs_interpDisorder_z (N M : ℕ) (k : Fin M) :
     Integrable (fun ω : InterpDisorder N M => |ω.1.2 k|) (interpDisorderLaw N M) := by
-  have h1 : Integrable (fun v : Fin M → ℝ => |v k|)
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1) :=
-    integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-      (f := fun y : ℝ => |y|) IsGaussian.integrable_id.abs
+  have h1 := integrable_abs_eval_pi_gaussianReal (ι := Fin M) 0 1 k
   exact (h1.comp_snd _).comp_fst _
 
 /-- `|z'_i|` is integrable under the disorder law. -/
 theorem integrable_abs_interpDisorder_z' (N M : ℕ) (i : Fin (N + 1)) :
     Integrable (fun ω : InterpDisorder N M => |ω.2 i|) (interpDisorderLaw N M) := by
-  have h1 : Integrable (fun v : Fin (N + 1) → ℝ => |v i|)
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) :=
-    integrable_comp_eval (μ := fun _ : Fin (N + 1) => gaussianReal 0 1) (i := i)
-      (f := fun y : ℝ => |y|) IsGaussian.integrable_id.abs
+  have h1 := integrable_abs_eval_pi_gaussianReal (ι := Fin (N + 1)) 0 1 i
   exact h1.comp_snd _
 
 /-- The disorder part of the envelope is integrable. -/
@@ -317,10 +308,7 @@ theorem integrable_abs_interpState_xi (N M : ℕ) (k : Fin M) {μ : Measure (Fin
     [IsFiniteMeasure μ] :
     Integrable (fun x : InterpState N M => |x.2 k|)
       (μ.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
-  have h1 : Integrable (fun v : Fin M → ℝ => |v k|)
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1) :=
-    integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-      (f := fun y : ℝ => |y|) IsGaussian.integrable_id.abs
+  have h1 := integrable_abs_eval_pi_gaussianReal (ι := Fin M) 0 1 k
   exact h1.comp_snd _
 
 /-- The state part of the envelope is integrable under the base law. -/
