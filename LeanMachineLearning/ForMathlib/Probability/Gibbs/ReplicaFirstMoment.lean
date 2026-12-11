@@ -13,9 +13,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 # Replica Gibbs averages against the second moment of a dominating observable
 
 For jointly measurable observables of the replicas and the Gibbs measures `μ.tilted (E ω)` (zero or
-probability measures) on a probability environment, the environment-averaged Gibbs average of an observable `G` that is
-dominated by `B |Φ|` is at most `B` times the square root of the environment-averaged second moment
-of `Φ` (Cauchy--Schwarz in the replicas and in the environment).
+probability measures) on a probability environment, the environment-averaged Gibbs average of an
+observable `G` that is dominated by `B |Φ|` is at most `B` times the square root of the
+environment-averaged second moment of `Φ` (Cauchy--Schwarz in the replicas and in the
+environment).
 
 * `abs_integral_integral_pi_tilted_le_mul_sqrt`: `|𝔼 ⟨G⟩| ≤ B (𝔼 ⟨Φ²⟩)^{1/2}` if `|G| ≤ B |Φ|`;
 * `integral_integral_pi_tilted_abs_le_sqrt`: `𝔼 ⟨|Φ|⟩ ≤ (𝔼 ⟨Φ²⟩)^{1/2}`;
@@ -73,8 +74,9 @@ theorem integral_integral_pi_tilted_abs_le_sqrt {E : Ω → α → ℝ}
   exact (le_abs_self _).trans h
 
 /-- **First moment against second moment for one Gibbs state.** For a jointly measurable energy
-`E`, a probability law `P` on the environment and a bounded jointly measurable observable `G`, `∫ ∫ |G| ≤ (∫ ∫ G²)^{1/2}`. This is the case of a
-one-point replica index of `integral_integral_pi_tilted_abs_le_sqrt`. -/
+`E`, a probability law `P` on the environment and a bounded jointly measurable observable `G`,
+`∫ ∫ |G| ≤ (∫ ∫ G²)^{1/2}`. This is the case of a one-point replica index of
+`integral_integral_pi_tilted_abs_le_sqrt`. -/
 theorem integral_integral_tilted_abs_le_sqrt {E : Ω → α → ℝ}
     (hE : Measurable fun p : Ω × α => E p.1 p.2)
     {P : Measure Ω} [IsProbabilityMeasure P] {G : Ω → α → ℝ}

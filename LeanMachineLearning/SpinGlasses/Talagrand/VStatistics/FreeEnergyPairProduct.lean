@@ -82,12 +82,6 @@ theorem integral_integral_decoupledPairProduct_eq_sum {u w w₁ : ℝ → ℝ �
       fun k : Fin M => √q * p.1 k + √(1 - q) * p.2 k := by fun_prop
   have hEm : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
       pairFieldEnergy c u (fun k => √q * p.1 k + √(1 - q) * p.2 k) := hV.measurable.comp hθm
-  have hprob (z : Fin M → ℝ) : IsProbabilityMeasure
-      ((Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted
-        fun ξ => pairFieldEnergy c u (fun k => √q * z k + √(1 - q) * ξ k)) :=
-    isProbabilityMeasure_tilted_of_ae_le
-      (hEm.comp (measurable_const.prodMk measurable_id)).aemeasurable
-      (ae_of_all _ fun _ => hV.le _)
   obtain ⟨f, hf⟩ : ∃ f : Fin M → Fin M → Fin M → (Fin M → ℝ) → (Fin 2 → Fin M → ℝ) → ℝ,
       ∀ k₁ k₂ k₃ z τ, f k₁ k₂ k₃ z τ =
         w (√q * z k₁ + √(1 - q) * τ 0 k₁) (√q * z k₂ + √(1 - q) * τ 0 k₂) *
@@ -109,7 +103,7 @@ theorem integral_integral_decoupledPairProduct_eq_sum {u w w₁ : ℝ → ℝ �
     (α := Fin M → ℝ) (ι := Fin M) (R := Fin 2)
     (μ := Measure.pi fun _ : Fin M => gaussianReal 0 1)
     (P := Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    (E := fun z ξ => pairFieldEnergy c u (fun k => √q * z k + √(1 - q) * ξ k)) hEm hprob
+    (E := fun z ξ => pairFieldEnergy c u (fun k => √q * z k + √(1 - q) * ξ k)) hEm
     (f := f) hfm (C := D ^ 2) hfb (c ^ 3)
   have hfeq : f = fun k₁ k₂ k₃ z τ =>
       w (√q * z k₁ + √(1 - q) * τ 0 k₁) (√q * z k₂ + √(1 - q) * τ 0 k₂) *

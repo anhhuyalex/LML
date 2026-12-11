@@ -3677,11 +3677,11 @@ blocks. For $\rho\sim\bigotimes_i\mu_i$ (probability measures) and $\varepsilon\
 \]
 In the diluted model with $k$ removed sites $A$, a term is a pair $j=(I,a)$ of a clause $I$ meeting $A$ with $a<r_I$, its block is $I\setminus A$ (of size $p-1$ off
 the rare event $\Omega$), and $\mathrm{lab}(j)$ is the unique site of $I\cap A$. Under the product measure $\bigotimes_{i\notin A}\mu_i$ on the other sites the cavity ratio
-of the removed site $\ell$ is then the one-site ratio of the terms at $\ell$ alone (the ratio (6.85), with $\mathcal E_\ell$ of (6.84)); this is \texttt{SpinGlasses.cavityRatio\_pi\_eq\_one\_site}.
+of the removed site $\ell$ is then the one-site ratio of the terms at $\ell$ alone (the ratio (6.85), with $\mathcal E_\ell$ of (6.84)); this is \texttt{SpinGlasses.cavityRatio\_\allowbreak{}pi\_\allowbreak{}eq\_\allowbreak{}one\_\allowbreak{}site}.
 \end{lemma}
 
 \begin{proof}
-\emph{Step 1 (grouping).} Put $F_l(\rho,y)=\exp\sum_{j:\mathrm{lab}(j)=l}W_j(\rho,y)$. Grouping the sum over $j$ by label (\texttt{Finset.sum\_fiberwise}) gives
+\emph{Step 1 (grouping).} Put $F_l(\rho,y)=\exp\sum_{j:\mathrm{lab}(j)=l}W_j(\rho,y)$. Grouping the sum over $j$ by label (\texttt{Finset.sum\_\allowbreak{}fiberwise}) gives
 $\prod_lF_l(\rho,\varepsilon_l)=\exp\sum_jW_j(\rho,\varepsilon_{\mathrm{lab}(j)})$.
 
 \emph{Step 2 (hypotheses of Lemma~\ref{lem:sg-tal:replica-symmetric-blocks}).} $F_l$ depends on $\rho$ only through the union $J_l$ of the blocks of the terms at $l$; the sets $J_l$ are pairwise
@@ -3689,7 +3689,7 @@ disjoint because blocks of terms with different labels are; $\exp(-\sum_j S_j)\l
 
 \emph{Step 3.} Apply Lemma~\ref{lem:sg-tal:replica-symmetric-blocks}. For the model, a term $j=(I,a)$ reads the glued configuration $(\rho,\varepsilon)$ along $I$, and on $I$ the only coordinate of
 $A$ is $\mathrm{lab}(j)$, so $W_j(\rho,y)=\theta_{t_{I,a}}\bigl((\rho,\varepsilon_{\mathrm{lab}(j)}\equiv y)\circ\iota_I\bigr)$ reproduces the energy; the dependence on $\rho$ through $I\setminus A$ is
-\texttt{SpinGlasses.glue\_comp\_orderEmbOfFin\_congr}.
+\texttt{SpinGlasses.glue\_\allowbreak{}comp\_\allowbreak{}orderEmbOfFin\_\allowbreak{}congr}.
 \end{proof}
 
 \begin{lemma}[The Ising law with a prescribed mean]\label{lem:sg-tal:replica-symmetric-spin-law}
@@ -3705,7 +3705,7 @@ which Lemma 6.3.3 is stated.
 
 \begin{proof}
 A measure on the two-point space is determined by the weight of the point $1$, and the mean is twice that weight minus one; the product formula is the integral over a finite space with the weights
-$\prod_i\lambda_{x_i}(\{\sigma_i\})$ (\texttt{Measure.pi\_singleton}).
+$\prod_i\lambda_{x_i}(\{\sigma_i\})$ (\texttt{Measure.pi\_\allowbreak{}singleton}).
 \end{proof}
 
 \begin{lemma}[The magnetizations $w_\ell$ are Lipschitz in the means, Lemma 6.3.3 for the terms at $\ell$]\label{lem:sg-tal:replica-symmetric-one-site-lipschitz}
@@ -3755,27 +3755,27 @@ $\mathrm P_1\otimes\mathrm P_2\otimes\nu$ and $\mathrm P_1\otimes\mathrm P_2\oti
 \[
   W\int D(J(\vartheta_1))\,\mathrm dP_1+\int B\,\mathrm dP .
 \]
-The cost on the coordinates $s$ is also at most the $\ell^1$ transport cost between the $s$-marginals of $\nu$ and $\mu$ (\texttt{transportCost\_sum\_edist\_restrict\_le}), which is how the book's
+The cost on the coordinates $s$ is also at most the $\ell^1$ transport cost between the $s$-marginals of $\nu$ and $\mu$ (\texttt{transportCost\_\allowbreak{}sum\_\allowbreak{}edist\_\allowbreak{}restrict\_\allowbreak{}le}), which is how the book's
 $D(N,k,\gamma_0)$ of (6.69) enters. The statement is model-free and not restricted to $\ell^1$ costs: the general form is
-\texttt{transportCost\_map\_prod\_le\_lintegral\_add}, for costs $c(F_\vartheta x,F_\vartheta y)\le G(\vartheta,x,y)+B(\vartheta)$ with a fibrewise bound
+\texttt{transportCost\_\allowbreak{}map\_\allowbreak{}prod\_\allowbreak{}le\_\allowbreak{}lintegral\_\allowbreak{}add}, for costs $c(F_\vartheta x,F_\vartheta y)\le G(\vartheta,x,y)+B(\vartheta)$ with a fibrewise bound
 $\int_{\{J=s\}}G\,\mathrm dP\le\mathrm P\{J=s\}\,d_s(x,y)$ and arbitrary costs $d_s$.
 \end{theorem}
 
 \begin{proof}
 \emph{Step 1 (one fibre).} Let $\pi$ be a coupling of $\nu$ and $\mu$ and put $\Gamma=\mathrm P\otimes\pi$ on $\Theta\times(\alpha^\iota)^2$. The image of $\Gamma$ under
 $(\vartheta,x,y)\mapsto(F_\vartheta x,F_\vartheta y)$ is a coupling of the two laws, and Tonelli gives $\int c\,\mathrm d(\Gamma\circ\cdot^{-1})\le\int\!\bigl(\int G\,\mathrm dP\bigr)\mathrm d\pi+\int B\,\mathrm dP\le a\int d\,\mathrm d\pi+\int B\,\mathrm dP$.
-Taking the infimum over $\pi$ (the constant $a$ is finite; \texttt{ENNReal.mul\_iInf\_of\_ne}) gives $a\,d(\nu,\mu)+\int B\,\mathrm dP$ (\texttt{transportCost\_map\_prod\_le\_mul\_add}).
+Taking the infimum over $\pi$ (the constant $a$ is finite; \texttt{ENNReal.mul\_\allowbreak{}iInf\_\allowbreak{}of\_\allowbreak{}ne}) gives $a\,d(\nu,\mu)+\int B\,\mathrm dP$ (\texttt{transportCost\_\allowbreak{}map\_\allowbreak{}prod\_\allowbreak{}le\_\allowbreak{}mul\_\allowbreak{}add}).
 
 \emph{Step 2 (finitely many fibres).} The measure $\mathrm P$ is the sum of its restrictions to the fibres $\{J=s\}$, the finitely many values of $J$, and the laws of $F$ are the sums of the laws under these restrictions.
-The transport cost is convex for sums of measures (\texttt{transportCost\_sum\_le}: couplings of the summands add up to a coupling of the sums, and a sum of infima is the infimum over families because a pointwise
-minimum of two families of couplings is a family: \texttt{sum\_transportCost\_eq\_iInf}), so the cost is at most $\sum_s\bigl(\mathrm P\{J=s\}D(s)+\int_{\{J=s\}}B\,\mathrm dP\bigr)$. No measurable
+The transport cost is convex for sums of measures (\texttt{transportCost\_\allowbreak{}sum\_\allowbreak{}le}: couplings of the summands add up to a coupling of the sums, and a sum of infima is the infimum over families because a pointwise
+minimum of two families of couplings is a family: \texttt{sum\_\allowbreak{}transportCost\_\allowbreak{}eq\_\allowbreak{}iInf}), so the cost is at most $\sum_s\bigl(\mathrm P\{J=s\}D(s)+\int_{\{J=s\}}B\,\mathrm dP\bigr)$. No measurable
 selection of couplings is needed because $J$ takes finitely many values.
 
 \emph{Step 3 ($\ell^1$ weights, independent marks).} For $G=\sum_{i\in J}w\,d(x_i,y_i)$ the fibre average of $G$ is $\sum_{i\in s}(\int_{\{J=s\}}w_i\,\mathrm dP)\,d(x_i,y_i)\le\mathrm P\{J=s\}\,W\sum_{i\in s}d(x_i,y_i)$,
-by Fubini over $\mathrm P_1\otimes\mathrm P_2$ and the hypothesis on $\int w\,\mathrm dP_2$ (\texttt{transportCost\_map\_prod\_le\_of\_edist\_weights}, \texttt{\_of\_prod\_weights}).
+by Fubini over $\mathrm P_1\otimes\mathrm P_2$ and the hypothesis on $\int w\,\mathrm dP_2$ (\texttt{transportCost\_\allowbreak{}map\_\allowbreak{}prod\_\allowbreak{}le\_\allowbreak{}of\_\allowbreak{}edist\_\allowbreak{}weights}, \texttt{\_\allowbreak{}of\_\allowbreak{}prod\_\allowbreak{}weights}).
 
 \emph{Step 4 (marginals).} A coupling of the $s$-marginals lifts to a coupling of $\nu$ and $\mu$ by gluing along the restriction map: apply the triangle inequality (Lemma~\ref{lem:sg-tal:replica-symmetric-triangle})
-twice with the cost that is $0$ on the graph of the restriction and $\infty$ elsewhere (\texttt{transportCost\_comp\_le}, \texttt{transportCost\_graph\_eq\_zero}); no disintegration is written.
+twice with the cost that is $0$ on the graph of the restriction and $\infty$ elsewhere (\texttt{transportCost\_\allowbreak{}comp\_\allowbreak{}le}, \texttt{transportCost\_\allowbreak{}graph\_\allowbreak{}eq\_\allowbreak{}zero}); no disintegration is written.
 \end{proof}
 
 \begin{proposition}[Proposition 6.4.4 with Lemma 6.4.5]\label{prop:sg-tal:replica-symmetric-prop-644}
@@ -3818,8 +3818,8 @@ for $\mathrm E_\theta$ of the weights and is a hypothesis of Lean's statement be
 \emph{(3) Shorter, stronger or supplied arguments.} (a) \emph{Finding: sharper constant.} The book bounds the expected cost of the coupling constructed ``given $J$'' by $2D(N-k,|J|,\gamma_0)$ in (6.90), losing a factor $2$ to avoid arguing with near-optimal couplings, and so ends with $4\,\mathrm ESe^{2S}$.
 Lean takes near-optimal couplings through the infimum (the constant in front of the infimum is finite) and obtains $2\,\mathrm ESe^{2S}\,\mathrm ED(J)$, with no factor $2$ lost; this is Step~1 of Theorem~\ref{thm:sg-tal:replica-symmetric-mixture-coupling}. (The book's constant is a valid weaker bound.)
 (b) \emph{Finding: the extension to the full vector is not needed.} The book constructs, ``given $J$'', an i.i.d.\ sequence $(X_i)_{i\le N-k}$ of law $\mu_-$ and the coupling with $Y$ on the coordinates of $J$ only, which tacitly requires extending a coupling of the $J$-marginals by conditional independence. Lean
-avoids this: the coupling is built for the cost $\sum_{i\in J}|x_i-y_i|$ on the full vectors, and the bound by the $J$-marginals is a separate general lemma (\texttt{transportCost\_comp\_le}) proved by gluing along the restriction map.
-(c) \emph{Finding: a measurable choice is not an issue, but the average over the finitely many $J$ needs convexity.} The proof of the book does not say how the couplings for the different values of $J$ are combined; since $J$ takes finitely many values the mixture is a finite sum (\texttt{transportCost\_sum\_le}), and the combined measure is a coupling of the two mixtures.
+avoids this: the coupling is built for the cost $\sum_{i\in J}|x_i-y_i|$ on the full vectors, and the bound by the $J$-marginals is a separate general lemma (\texttt{transportCost\_\allowbreak{}comp\_\allowbreak{}le}) proved by gluing along the restriction map.
+(c) \emph{Finding: a measurable choice is not an issue, but the average over the finitely many $J$ needs convexity.} The proof of the book does not say how the couplings for the different values of $J$ are combined; since $J$ takes finitely many values the mixture is a finite sum (\texttt{transportCost\_\allowbreak{}sum\_\allowbreak{}le}), and the combined measure is a coupling of the two mixtures.
 (d) \emph{Finding: ``by symmetry'' hides a hypothesis.} Replacing $D(s)$ for a \emph{random} set $s=J$ by $D(N-k,|J|,\gamma_0)$, the quantity defined for the first $|J|$ coordinates, uses that the law of $(\langle\sigma_i\rangle_-)_i$ is invariant under permutations of the sites. This is the same symmetry as in
 Remark~\ref{rem:sg-tal:replica-errata-exchangeability}: it holds when the law of $\theta$ is invariant under permutations of its arguments and is false for the book's printed generality (counterexample $\theta(s_1,s_2)=hs_1$). Lean's mixture coupling therefore takes the bound $D(s)$ for every set $s$ as its hypothesis, which keeps this
 point visible, and does not assume the symmetry; the assembly in the diluted model (open) must derive it from the invariance of the mark law.

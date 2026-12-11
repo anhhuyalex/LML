@@ -80,19 +80,20 @@ theorem exists_angle_le_pi_div_two_of_cos_sin_eq (φ : ℝ) :
 /-- **The integration of the bound on `ψ'` over `[a, π/2]`, abstractly.** If at every angle
 `s ∈ [a, π/2]`, `a ≤ π/2 ≤ a + 2 π`, `|ψ'(s)| ≤ 6 A B² |sin s cos s| (√X₁ √X₂ + c X₃)`
 with `A ≤ 2p`, `B² ≤ 4`, `X₁ ≤ e^{4p} a`, `X₂ ≤ e^{8p} r`, `X₃ ≤ 2p`, `p ≤ 1`, then
-`|ψ(π/2) - ψ(a)| ≤ 48 π e⁶ p (√a √r + c (2p))`. The interval is of length at most `2 π` and
+`‖ψ(π/2) - ψ(a)‖ ≤ 48 π e⁶ p (√a √r + c (2p))`; `ψ` takes values in a real normed space. The interval is of length at most `2 π` and
 `|sin s cos s| ≤ 1/2`, so the mean value theorem is enough (no sign condition on `sin s cos s`). -/
-theorem abs_sub_le_of_abs_deriv_le_bracket {ψ : ℝ → ℝ} {a₀ : ℝ} (ha₀ : a₀ ≤ π / 2)
+theorem norm_sub_le_of_norm_deriv_le_bracket {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ψ : ℝ → E} {a₀ : ℝ} (ha₀ : a₀ ≤ π / 2)
     (ha₀' : π / 2 - a₀ ≤ 2 * π) (hder : ∀ s, HasDerivAt ψ (deriv ψ s) s)
     {X₁ X₂ X₃ : ℝ → ℝ} {A B a r p c : ℝ}
-    (hb : ∀ s ∈ Set.Icc a₀ (π / 2), |deriv ψ s| ≤ 2 * 1 * (2 * 1 + 1) *
+    (hb : ∀ s ∈ Set.Icc a₀ (π / 2), ‖deriv ψ s‖ ≤ 2 * 1 * (2 * 1 + 1) *
       (1 * (A * B ^ 2 * |sin s * cos s|)) * (√(X₁ s) * √(X₂ s) + c * X₃ s))
     (hA0 : 0 ≤ A) (hA : A ≤ 2 * p) (hB : B ^ 2 ≤ 4)
     (h1 : ∀ s ∈ Set.Icc a₀ (π / 2), X₁ s ≤ exp (4 * p) * a)
     (h2 : ∀ s ∈ Set.Icc a₀ (π / 2), X₂ s ≤ exp (8 * p) * r)
     (h3 : ∀ s ∈ Set.Icc a₀ (π / 2), X₃ s ≤ 2 * p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (hc : 0 ≤ c) (ha : 0 ≤ a) (hr : 0 ≤ r) :
-    |ψ (π / 2) - ψ a₀| ≤ 48 * π * exp 6 * p * (√a * √r + c * (2 * p)) := by
+    ‖ψ (π / 2) - ψ a₀‖ ≤ 48 * π * exp 6 * p * (√a * √r + c * (2 * p)) := by
   have hbd : ∀ s ∈ Set.Icc a₀ (π / 2), ‖deriv ψ s‖ ≤
       24 * exp 6 * p * (√a * √r + c * (2 * p)) := by
     intro s hs
@@ -103,19 +104,33 @@ theorem abs_sub_le_of_abs_deriv_le_bracket {ψ : ℝ → ℝ} {a₀ : ℝ} (ha�
       have h0 : A * B ^ 2 * |sin s * cos s| ≤ 2 * p * 4 * (1 / 2) :=
         mul_le_mul hAB hsc (abs_nonneg _) (by positivity)
       linarith only [h0]
-    rw [Real.norm_eq_abs]
     refine (hb s hs).trans ((mul_le_mul_of_nonneg_left hBr (by positivity)).trans
       ((mul_le_mul_of_nonneg_right hT (by positivity)).trans_eq ?_))
     ring
   have hmv := (convex_Icc a₀ (π / 2)).norm_image_sub_le_of_norm_deriv_le
     (f := ψ) (fun s _ => (hder s).differentiableAt) hbd
     (⟨le_rfl, ha₀⟩ : a₀ ∈ Set.Icc a₀ (π / 2)) (⟨ha₀, le_rfl⟩ : π / 2 ∈ Set.Icc a₀ (π / 2))
-  rw [Real.norm_eq_abs, Real.norm_eq_abs] at hmv
   have hlen : |π / 2 - a₀| ≤ 2 * π := by rw [abs_of_nonneg (by linarith)]; exact ha₀'
   have hC : 0 ≤ 24 * exp 6 * p * (√a * √r + c * (2 * p)) := by positivity
-  calc |ψ (π / 2) - ψ a₀| ≤ 24 * exp 6 * p * (√a * √r + c * (2 * p)) * |π / 2 - a₀| := hmv
+  calc ‖ψ (π / 2) - ψ a₀‖ ≤ 24 * exp 6 * p * (√a * √r + c * (2 * p)) * |π / 2 - a₀| := hmv
     _ ≤ 24 * exp 6 * p * (√a * √r + c * (2 * p)) * (2 * π) :=
         mul_le_mul_of_nonneg_left hlen hC
     _ = _ := by ring
+
+/-- **The integration of the bound on `ψ'` over `[a, π/2]`, for a real function.** The real case
+of `norm_sub_le_of_norm_deriv_le_bracket`: if `|ψ'(s)|` obeys the same bound, then
+`|ψ(π/2) - ψ(a)| ≤ 48 π e⁶ p (√a √r + c (2p))`. -/
+theorem abs_sub_le_of_abs_deriv_le_bracket {ψ : ℝ → ℝ} {a₀ : ℝ} (ha₀ : a₀ ≤ π / 2)
+    (ha₀' : π / 2 - a₀ ≤ 2 * π) (hder : ∀ s, HasDerivAt ψ (deriv ψ s) s)
+    {X₁ X₂ X₃ : ℝ → ℝ} {A B a r p c : ℝ}
+    (hb : ∀ s ∈ Set.Icc a₀ (π / 2), |deriv ψ s| ≤ 2 * 1 * (2 * 1 + 1) *
+      (1 * (A * B ^ 2 * |sin s * cos s|)) * (√(X₁ s) * √(X₂ s) + c * X₃ s))
+    (hA0 : 0 ≤ A) (hA : A ≤ 2 * p) (hB : B ^ 2 ≤ 4)
+    (h1 : ∀ s ∈ Set.Icc a₀ (π / 2), X₁ s ≤ exp (4 * p) * a)
+    (h2 : ∀ s ∈ Set.Icc a₀ (π / 2), X₂ s ≤ exp (8 * p) * r)
+    (h3 : ∀ s ∈ Set.Icc a₀ (π / 2), X₃ s ≤ 2 * p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hc : 0 ≤ c) (ha : 0 ≤ a) (hr : 0 ≤ r) :
+    |ψ (π / 2) - ψ a₀| ≤ 48 * π * exp 6 * p * (√a * √r + c * (2 * p)) :=
+  norm_sub_le_of_norm_deriv_le_bracket ha₀ ha₀' hder hb hA0 hA hB h1 h2 h3 hp0 hp1 hc ha hr
 
 end Real

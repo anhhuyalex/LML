@@ -26,6 +26,9 @@ Eq. (3.21)). The proof applies the Prékopa--Leindler inequality.
 
 ## Main declarations
 
+* `MeasureTheory.lintegral_mul_lintegral_le_sq_of_midpoint_gap`: the single Prékopa--Leindler
+  step, `(∫_C u W) (∫_C v W) ≤ (∫_C W)²` for `W = exp (-H)` and `u x * v y ≤ exp (κ ‖x - y‖² / 2)`;
+  it is used for Maurey's inequality here and for the Poincaré inequality in `Poincare.lean`.
 * `MeasureTheory.lintegral_exp_infDist_sq_mul_le`: the unnormalized distance inequality.
 * `MeasureTheory.integral_exp_infDist_sq_le_inv`: `∫ exp (κ d(x, B)² / 2) dμ ≤ 1 / μ B`.
 * `MeasureTheory.integral_exp_sq_sub_median_le_four`: Eq. (3.19), around a median.

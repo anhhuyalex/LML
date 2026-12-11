@@ -22,7 +22,7 @@ Talagrand's proof of Lemma 6.7.7 uses that, for `|f_l|, |f_l'|, |f_l''| ≤ D`, 
 `N R = ∑_i ∏_l f_l (σ i l)` has a second differential at most `D ^ n (n + 1) ‖v‖²`, so that
 `lam N R - (lam M / 2) ‖σ‖²` is concave for `M ≥ D ^ n (n + 1)`
 (`concaveOn_sum_prod_sub_sq`). The core is `concaveOn_prod_sub_sq` for one site, proved by the
-second derivative along lines (`ForMathlib/Analysis/Convex/LineDeriv.lean`), with the explicit derivative
+second derivative along lines (`Convex/LineDeriv.lean`), with the explicit derivative
 of a product of `n` functions (`hasDerivAt_sum_prod_erase_mul`) and its bound
 (`sum_prod_erase_second_le`).
 -/
@@ -120,6 +120,7 @@ theorem sum_prod_erase_second_le {g g1 g2 v : κ → ℝ} {D : ℝ} (hD : 0 ≤ 
     _ = D ^ n * (n + 1) * ∑ l, v l ^ 2 := by ring
 
 
+omit [DecidableEq κ] in
 /-- **A product of bounded `C²` functions of independent variables is semiconcave.** If
 `|f_l|, |f_l'|, |f_l''| ≤ D` and `D ^ n (n + 1) ≤ M`, then `x ↦ ∏_l f_l (x l) - M/2 ∑ x_l²` is
 concave on `κ → ℝ` (`n = |κ|`): the second derivative of the product along a line is at most
@@ -129,6 +130,7 @@ theorem concaveOn_prod_sub_sq (f : κ → ℝ → ℝ) {D M : ℝ} (hf : ∀ l, 
     (hdd : ∀ l x, |deriv (deriv (f l)) x| ≤ D)
     (hM : D ^ Fintype.card κ * (Fintype.card κ + 1) ≤ M) :
     ConcaveOn ℝ Set.univ fun x : κ → ℝ => ∏ l, f l (x l) - M / 2 * ∑ l, x l ^ 2 := by
+  classical
   rcases isEmpty_or_nonempty κ with hκ | ⟨⟨l₀⟩⟩
   · have : (fun x : κ → ℝ => ∏ l, f l (x l) - M / 2 * ∑ l, x l ^ 2) = fun _ => 1 := by
       funext x; simp
@@ -205,7 +207,7 @@ theorem concaveOn_prod_sub_sq (f : κ → ℝ → ℝ) {D M : ℝ} (hf : ∀ l, 
         exact mul_le_mul_of_nonneg_right (hdd l _) (sq_nonneg _))
     have hv : 0 ≤ ∑ l, v l ^ 2 := sum_nonneg fun l _ => sq_nonneg _
     have := mul_le_mul_of_nonneg_right hM hv
-    show _ - _ ≤ 0
+    change _ - _ ≤ 0
     nlinarith
 
 end LineSecondDerivative
@@ -214,6 +216,7 @@ section Sites
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
 
+omit [DecidableEq κ] in
 /-- **The overlap energy `lam N R` is semiconcave.** For `lam ≥ 0` the function
 `σ ↦ lam ∑_i ∏_l f_l (σ i l) - (lam M / 2) ∑_i ∑_l σ i l ^ 2` is concave on `ι → κ → ℝ`, under the
 hypotheses of `concaveOn_prod_sub_sq`. -/
@@ -224,6 +227,7 @@ theorem concaveOn_sum_prod_sub_sq (f : κ → ℝ → ℝ) {D M lam : ℝ} (hlam
     (hM : D ^ Fintype.card κ * (Fintype.card κ + 1) ≤ M) :
     ConcaveOn ℝ Set.univ fun σ : ι → κ → ℝ =>
       lam * ∑ i, ∏ l, f l (σ i l) - lam * M / 2 * ∑ i, ∑ l, σ i l ^ 2 := by
+  classical
   have hsite := (concaveOn_prod_sub_sq f hf hb hd hdd hM).smul hlam
   have hsum := ConcaveOn.sum (𝕜 := ℝ) (convex_univ : Convex ℝ (Set.univ : Set (ι → κ → ℝ))) 
     (f := fun (i : ι) (σ : ι → κ → ℝ) => lam • (∏ l, f l (σ i l) - M / 2 * ∑ l, σ i l ^ 2))
