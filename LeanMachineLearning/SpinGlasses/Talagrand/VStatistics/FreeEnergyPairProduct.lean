@@ -20,6 +20,8 @@ The two-replica average of the pair product of (5.101) is `c³` times the triple
 
 * `SpinGlasses.measurable_pairProduct_term`: measurability of one term.
 * `SpinGlasses.abs_mul_le_sq_of_abs_le`: a product of two bounded factors is at most `D²`.
+* `SpinGlasses.isProbabilityMeasure_tilted_pairFieldEnergy`: the Gibbs laws are probability
+  measures.
 * `SpinGlasses.integral_integral_decoupledPairProduct_eq_sum`: the triple sum expansion.
 -/
 
@@ -46,6 +48,17 @@ theorem measurable_pairProduct_term {w : ℝ → ℝ → ℝ} (hw : Measurable (
 theorem abs_mul_le_sq_of_abs_le {a b D : ℝ} (ha : |a| ≤ D) (hb : |b| ≤ D) : |a * b| ≤ D ^ 2 := by
   rw [abs_mul, sq]
   exact mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
+
+/-- The Gibbs law of the pair energy `V(√q z + √(1-q) ξ)` is a probability measure for each `z`. -/
+theorem isProbabilityMeasure_tilted_pairFieldEnergy {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
+    (hu : PairPotential u w w₁ D) {M : ℕ} (c q : ℝ) (z : Fin M → ℝ) :
+    IsProbabilityMeasure ((Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted
+      fun ξ => pairFieldEnergy c u (fun k => √q * z k + √(1 - q) * ξ k)) := by
+  have hV := hu.toField (M := M) c
+  have hθm : Measurable fun ξ : Fin M → ℝ => fun k : Fin M => √q * z k + √(1 - q) * ξ k := by
+    fun_prop
+  exact isProbabilityMeasure_tilted_of_ae_le (hV.measurable.comp hθm).aemeasurable
+    (ae_of_all _ fun _ => hV.le _)
 
 /-- **The pair product is a triple sum of two-replica averages.** The two-replica average of the
 decoupled pair product of (5.101) is `c³ ∑_{k₁} ∑_{k₂ ≠ k₁} ∑_{k₃ ≠ k₁}` of the averages of

@@ -78,10 +78,6 @@ scoped notation "interpEffPartial[" M ", " V ", " V' ", " q ", " s ", " z "]" =>
       Real.sqrt (1 - s) * (Real.sqrt q * z k + Real.sqrt (1 - q) * ξ k))
     (Measure.pi fun _ : Fin M => gaussianReal 0 1)
 
-/-- The smart-path base law `ρ ⊗ γ^M` with the spin law `ρ`. -/
-scoped notation "smartBase[" ρ ", " M "]" =>
-  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-
 end InterpTimeNotation
 
 open scoped InterpTimeNotation

@@ -11,11 +11,9 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePrese
 /-!
 # Integrals over a product measure of functions of two or three coordinates
 
-* `MeasureTheory.measurePreserving_pi_eval_pair`: for distinct `i ≠ j`, the map `a ↦ (a i, a j)`
-  sends `Measure.pi ν` to `(ν i).prod (ν j)` (the factors may differ from coordinate to
-  coordinate);
-* `MeasureTheory.integral_pi_two_coordinates`: the resulting Fubini formula for an integrable
-  function of two coordinates;
+* `MeasureTheory.integral_pi_two_coordinates`: the Fubini formula for an integrable function of
+  two distinct coordinates (the factors may differ from coordinate to coordinate; the law of the
+  pair is `MeasureTheory.measurePreserving_eval_pair`);
 * `MeasureTheory.integral_pi_three_coordinates`: the same for three distinct coordinates of an
   i.i.d. vector.
 -/
@@ -25,13 +23,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePrese
 open MeasureTheory Function
 
 namespace MeasureTheory
-
-/-- **Two distinct coordinates of a product measure are independent.** The pair `(a i, a j)`
-has the law `(ν i).prod (ν j)`; the factors `ν k` may depend on the coordinate. -/
-theorem measurePreserving_pi_eval_pair {ι X : Type*} [Fintype ι] [MeasurableSpace X]
-    (ν : ι → Measure X) [∀ i, IsProbabilityMeasure (ν i)] {i j : ι} (hij : i ≠ j) :
-    MeasurePreserving (fun a : ι → X => (a i, a j)) (Measure.pi ν) ((ν i).prod (ν j)) :=
-  measurePreserving_eval_pair ν hij
 
 /-- **Fubini for two distinct coordinates of a product measure** (non-identical factors): an
 integrable function of `(a i, a j)` integrates as the iterated integral against `ν i` and

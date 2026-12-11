@@ -19,7 +19,7 @@ the change of the disorder average of its replica Gibbs average between the two 
 controlled by two second moments under the base energy `E₀`.
 
 * `MeasureTheory.abs_integral_mul_sub_integral_mul_integral_le`: the covariance bound
-  `|⟨ΦG⟩ - ⟨Φ⟩⟨G⟩| ≤ 2 ⟨φ²⟩^{1/2} ⟨G²⟩^{1/2}` under a probability measure;
+  `|⟨ΦG⟩ - ⟨Φ⟩⟨G⟩| ≤ ⟨φ²⟩^{1/2} ⟨G²⟩^{1/2}` under a probability measure, for `|Φ| ≤ φ`;
 * `MeasureTheory.abs_integral_integral_pi_tilted_sub_le_of_segment`: the segment bound
   `|ν₁(Φ) - ν₀(Φ)| ≤ 2 e^{2 n δ} ν₀(φ²)^{1/2} ν₀(G²)^{1/2}` with
   `G(σ) = ∑ᵢ (E₁ - E₀)(σᵢ)`, from the derivative of `s ↦ ν_s(Φ)`
@@ -35,51 +35,32 @@ open scoped Topology
 
 namespace MeasureTheory
 
-/-- **Covariance bound under a probability measure.** For measurable `Φ, G` with
-`|Φ| ≤ φ ≤ C` and `|G| ≤ K`,
-`|∫ Φ G - (∫ Φ)(∫ G)| ≤ 2 (∫ φ²)^{1/2} (∫ G²)^{1/2}`. -/
+/-- **Covariance bound under a probability measure.** If `G` is square integrable and `Φ` is
+dominated almost everywhere by a square-integrable `φ`, then
+`|∫ Φ G - (∫ Φ)(∫ G)| ≤ (∫ φ²)^{1/2} (∫ G²)^{1/2}`: the covariance is at most the product of the
+standard deviations (Cauchy-Schwarz for the centered functions), and a variance is at most the
+second moment. -/
 theorem abs_integral_mul_sub_integral_mul_integral_le {β : Type*} [MeasurableSpace β]
-    {ν : Measure β} [IsProbabilityMeasure ν] {Φ φ G : β → ℝ} (hΦ : Measurable Φ)
-    (hφ : Measurable φ) (hG : Measurable G) (hΦφ : ∀ x, |Φ x| ≤ φ x) {C K : ℝ}
-    (hφb : ∀ x, φ x ≤ C) (hGb : ∀ x, |G x| ≤ K) :
+    {ν : Measure β} [IsProbabilityMeasure ν] {Φ φ G : β → ℝ} (hΦ : AEStronglyMeasurable Φ ν)
+    (hφ : MemLp φ 2 ν) (hG : MemLp G 2 ν) (hΦφ : ∀ᵐ x ∂ν, |Φ x| ≤ φ x) :
     |(∫ x, Φ x * G x ∂ν) - (∫ x, Φ x ∂ν) * ∫ x, G x ∂ν| ≤
-      2 * √(∫ x, φ x ^ 2 ∂ν) * √(∫ x, G x ^ 2 ∂ν) := by
-  have hφ2 : MemLp φ 2 ν := MemLp.of_bound hφ.aestronglyMeasurable |C|
-    (ae_of_all _ fun x => by
-      rw [Real.norm_eq_abs, abs_of_nonneg ((abs_nonneg _).trans (hΦφ x))]
-      exact (hφb x).trans (le_abs_self C))
-  have hΦ2 : MemLp Φ 2 ν := MemLp.of_bound hΦ.aestronglyMeasurable |C|
-    (ae_of_all _ fun x => by
-      rw [Real.norm_eq_abs]
-      exact (hΦφ x).trans ((hφb x).trans (le_abs_self C)))
-  have hG2 : MemLp G 2 ν := MemLp.of_bound hG.aestronglyMeasurable |K|
-    (ae_of_all _ fun x => by
-      rw [Real.norm_eq_abs]
-      exact (hGb x).trans (le_abs_self K))
+      √(∫ x, φ x ^ 2 ∂ν) * √(∫ x, G x ^ 2 ∂ν) := by
+  have hΦ2 : MemLp Φ 2 ν := hφ.of_le hΦ (hΦφ.mono fun x hx => by
+    simpa only [Real.norm_eq_abs] using hx.trans (le_abs_self _))
   have hΦsq : ∫ x, Φ x ^ 2 ∂ν ≤ ∫ x, φ x ^ 2 ∂ν :=
-    integral_mono hΦ2.integrable_sq hφ2.integrable_sq fun x => by
-      rw [← sq_abs (Φ x)]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hΦφ x) 2
-  have hα0 : 0 ≤ ∫ x, φ x ^ 2 ∂ν := integral_nonneg fun _ => sq_nonneg _
-  have hβ0 : 0 ≤ ∫ x, G x ^ 2 ∂ν := integral_nonneg fun _ => sq_nonneg _
-  have hΦb : ∫ x, Φ x ^ 2 ∂ν ≤ √(∫ x, φ x ^ 2 ∂ν) ^ 2 := by
-    rw [Real.sq_sqrt hα0]; exact hΦsq
-  have hGb' : ∫ x, G x ^ 2 ∂ν ≤ √(∫ x, G x ^ 2 ∂ν) ^ 2 := by
-    rw [Real.sq_sqrt hβ0]
-  have hone : MemLp (fun _ : β => (1 : ℝ)) 2 ν := memLp_const 1
-  have h1 := abs_integral_mul_le_of_integral_sq_le hΦ2 hG2 (Real.sqrt_nonneg _)
-    (Real.sqrt_nonneg _) hΦb hGb'
-  have h2 := abs_integral_mul_le_of_integral_sq_le hΦ2 hone (Real.sqrt_nonneg _) zero_le_one
-    hΦb (by simp)
-  have h3 := abs_integral_mul_le_of_integral_sq_le hG2 hone (Real.sqrt_nonneg _) zero_le_one
-    hGb' (by simp)
-  simp only [mul_one] at h2 h3
-  calc _ ≤ |∫ x, Φ x * G x ∂ν| + |(∫ x, Φ x ∂ν) * ∫ x, G x ∂ν| := abs_sub _ _
-    _ ≤ √(∫ x, φ x ^ 2 ∂ν) * √(∫ x, G x ^ 2 ∂ν) +
-        √(∫ x, φ x ^ 2 ∂ν) * √(∫ x, G x ^ 2 ∂ν) := by
-        rw [abs_mul]
-        exact add_le_add h1 (mul_le_mul h2 h3 (abs_nonneg _) (Real.sqrt_nonneg _))
-    _ = _ := by ring
+    integral_mono_ae hΦ2.integrable_sq hφ.integrable_sq (hΦφ.mono fun x hx => by
+      simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg (Φ x)) hx 2)
+  have hvar {X : β → ℝ} (hX : MemLp X 2 ν) :
+      ∫ x, (X x - ∫ y, X y ∂ν) ^ 2 ∂ν ≤ ∫ x, X x ^ 2 ∂ν := by
+    rw [← variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
+    exact variance_le_expectation_sq hX.aestronglyMeasurable
+  have hcov := covariance_eq_sub hΦ2 hG
+  simp only [Pi.mul_apply] at hcov
+  rw [← hcov]
+  exact abs_integral_mul_le_of_integral_sq_le (hΦ2.sub (memLp_const _)) (hG.sub (memLp_const _))
+    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+    (by rw [Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)]; exact (hvar hΦ2).trans hΦsq)
+    (by rw [Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)]; exact hvar hG)
 
 /-- **Segment bound for environment-averaged replica Gibbs averages: (5.76) up to the model.**
 Let `E₀, E₁` be jointly measurable random energies on a finite nonzero base measure `μ`, with
@@ -263,9 +244,14 @@ theorem abs_integral_integral_pi_tilted_sub_le_of_segment {Ω α R : Type*} [Mea
       2 * (√(a ω) * √(b ω)) := fun ω => by
     have := hprob ω
     have := abs_integral_mul_sub_integral_mul_integral_le
-      (ν := Measure.pi fun _ : R => μ.tilted (Es c ω)) hΦ.of_uncurry_left hφ.of_uncurry_left
-      hGm.of_uncurry_left (hΦφ ω) (hφb ω) (hGb ω)
-    rw [ha, hb]
+      (ν := Measure.pi fun _ : R => μ.tilted (Es c ω)) hΦ.of_uncurry_left.aestronglyMeasurable
+      (MemLp.of_bound hφ.of_uncurry_left.aestronglyMeasurable |C| (ae_of_all _ fun σ => by
+        rw [Real.norm_eq_abs, abs_of_nonneg (hφ0 ω σ)]; exact (hφb ω σ).trans (le_abs_self C)))
+      (MemLp.of_bound hGm.of_uncurry_left.aestronglyMeasurable _ (ae_of_all _ fun σ => by
+        rw [Real.norm_eq_abs]; exact hGb ω σ))
+      (ae_of_all _ (hΦφ ω))
+    have h0 := mul_nonneg (Real.sqrt_nonneg (a ω)) (Real.sqrt_nonneg (b ω))
+    rw [ha, hb] at h0 ⊢
     linarith
   -- Cauchy-Schwarz in the environment
   have hCS : ∫ ω, √(a ω) * √(b ω) ∂P ≤ √(∫ ω, a ω ∂P) * √(∫ ω, b ω ∂P) := by
