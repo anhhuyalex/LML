@@ -102,7 +102,9 @@ theorem abs_log_integral_exp_sub_le_exp_mul_integral_abs_sub {α : Type*} [Measu
     calc Real.exp (-B) = ∫ _x : α, Real.exp (-B) ∂μ := by simp
       _ ≤ _ := integral_mono_ae (integrable_const _) (hexp hm hb)
         (hb.mono fun x hx => Real.exp_le_exp.mpr ((neg_le_neg hx).trans (neg_abs_le (h x))))
-  refine (Real.abs_log_sub_log_le_of_exp_neg_le (hlower hf hfb) (hlower hg hgb)).trans ?_
+  have hlog := Real.mul_abs_log_sub_log_le (hlower hf hfb) (hlower hg hgb)
+  rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _)] at hlog
+  refine hlog.trans ?_
   rw [← integral_sub (hexp hf hfb) (hexp hg hgb), two_mul, Real.exp_add, mul_assoc,
     ← integral_const_mul]
   refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le

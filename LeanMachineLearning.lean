@@ -15,6 +15,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.QuarticSignPro
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RelationFibers
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.SortedPairs
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.TripleSum
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.WeightedProduct
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
@@ -963,7 +964,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverla
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairRecurrence
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLT
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLTCovarianceForm
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLTMixed
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLTMultiIndex

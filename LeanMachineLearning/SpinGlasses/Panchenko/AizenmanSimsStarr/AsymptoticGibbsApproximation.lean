@@ -111,17 +111,14 @@ theorem abs_clamp_sub_clamp_le {α : Type*} [AddCommGroup α] [LinearOrder α]
   refine (abs_max_sub_max_le_abs _ _ _).trans ?_
   simpa using abs_min_sub_min_le_max x c₁ y c₁
 
-/-- `log` is `e^a`-Lipschitz on `[e^{-a}, ∞)`. -/
-theorem abs_log_sub_log_le {a s t : ℝ} (hs : Real.exp (-a) ≤ s) (ht : Real.exp (-a) ≤ t) :
-    |Real.log s - Real.log t| ≤ Real.exp a * |s - t| :=
-  Real.abs_log_sub_log_le_of_exp_neg_le hs ht
-
 /-- The truncated logarithm is `e^a`-Lipschitz on `[0, ∞)` in the argument. -/
 theorem abs_log_clamp_sub_le (a x y : ℝ) :
     |Real.log (max (min x (Real.exp a)) (Real.exp (-a))) -
         Real.log (max (min y (Real.exp a)) (Real.exp (-a)))| ≤ Real.exp a * |x - y| :=
-  (abs_log_sub_log_le (le_max_right _ _) (le_max_right _ _)).trans
-    (mul_le_mul_of_nonneg_left (abs_clamp_sub_clamp_le _ _ _ _) (Real.exp_pos _).le)
+  have h := Real.mul_abs_log_sub_log_le (le_max_right (min x (Real.exp a)) (Real.exp (-a)))
+    (le_max_right (min y (Real.exp a)) (Real.exp (-a)))
+  rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _)] at h
+  exact h.trans (mul_le_mul_of_nonneg_left (abs_clamp_sub_clamp_le _ _ _ _) (Real.exp_pos _).le)
 
 /-- `|log x| ≤ x + x⁻¹` for `x > 0`. -/
 theorem abs_log_le_add_inv {x : ℝ} (hx : 0 < x) : |Real.log x| ≤ x + x⁻¹ := by

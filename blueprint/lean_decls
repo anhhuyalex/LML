@@ -2178,7 +2178,7 @@ ProbabilityTheory.HasSubgaussianMGF.integral_exp_le
 SpinGlasses.abs_log_le_add_inv
 SpinGlasses.abs_log_sub_log_clamp_le
 SpinGlasses.abs_clamp_sub_clamp_le
-SpinGlasses.abs_log_sub_log_le
+Real.mul_abs_log_sub_log_le
 SpinGlasses.abs_log_clamp_sub_le
 SpinGlasses.abs_log_clamp_le
 SpinGlasses.abs_sub_comp_clamp_le
@@ -3996,7 +3996,6 @@ SpinGlasses.sk_coupled_subsequential_limit_not_differentiableAt
 SpinGlasses.lipschitzWith_skCoupledFreeEnergy
 SpinGlasses.abs_skCoupledOverlapMean_le
 exists_subseq_tendsto_of_lipschitz
-SpinGlasses.skOverlapCov
 SpinGlasses.sk_cavity_dev_even_moment_le
 SpinGlasses.sk_cavity_prod_sq_le
 SpinGlasses.sk_cavity_expansion_of_sq_le

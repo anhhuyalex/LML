@@ -6894,16 +6894,7 @@ Step~2 shows why the closure draft's proposal of an unrestricted comparison was 
 Section~1.10 of Talagrand studies the fluctuations $X_{\ell,\ell\prime}=\sqrt N(R_{\ell,\ell\prime}-q)$. The Lean results below prove quantitative Gaussian mixed-moment estimates for a deterministic field in the range $\beta^2<1/4$; a separate weak-convergence theorem is not asserted. The covariance formula is determined by the $T$-basis limits $(A^2,B^2,C^2)$ computed in Section~1.8 (Theorem~\ref{thm:sg-tal:thm-1812}):
 $$\Sigma(\{\ell_1, \ell_2\}, \{\ell_3, \ell_4\}) = A^2 \mathbf{1}_{\{\ell_1, \ell_2\} = \{\ell_3, \ell_4\}} + B^2 |\{\ell_1, \ell_2\} \cap \{\ell_3, \ell_4\}| + C^2.$$
 
-\begin{theorem}[Overlap covariance function]\label{thm:sg-tal:overlap-cov}
-\lean{SpinGlasses.skOverlapCov}
-\leanok
-\talsource{Section~1.10, above Eq.~(1.298)}
-For pairs $p_1,p_2$ of replicas, \texttt{skOverlapCov} is the combinatorial formula $A^2\mathbf 1_{p_1=p_2}+B^2|p_1\cap p_2|+C^2$; it equals $A^2+2B^2+C^2$ on the diagonal and $C^2$ for disjoint pairs (\texttt{skOverlapCov\_self}, \texttt{skOverlapCov\_disjoint}). It is only a formula: it is not yet connected to the covariance of the overlaps.
-\end{theorem}
-\begin{proof}
-\leanok
-Formalized in \texttt{SpinGlasses/Talagrand/OverlapCLT/SKOverlapCLT.lean}.
-\end{proof}
+The combinatorial formula $\Sigma$ above, $A^2+2B^2+C^2$ on the diagonal and $C^2$ for disjoint pairs, is recorded here only as a formula; no Lean declaration carries it, and it is not yet connected to the covariance of the overlaps (an earlier unused definition \texttt{skOverlapCov} was removed).
 
 \subsection{Higher-order cavity errors}
 

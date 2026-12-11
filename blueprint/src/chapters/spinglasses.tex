@@ -1845,7 +1845,7 @@ $(w|x|)^k\le k!\,e^{w|x|}$; the case $w=0=k$ is the bound of the total mass by $
 
 \begin{lemma}[Elementary inequalities for the truncation]\label{lem:sg:clamp}
   \lean{SpinGlasses.abs_log_le_add_inv, SpinGlasses.abs_log_sub_log_clamp_le, SpinGlasses.abs_clamp_sub_clamp_le,
-        SpinGlasses.abs_log_sub_log_le, SpinGlasses.abs_log_clamp_sub_le, SpinGlasses.abs_log_clamp_le,
+        Real.mul_abs_log_sub_log_le, SpinGlasses.abs_log_clamp_sub_le, SpinGlasses.abs_log_clamp_le,
         SpinGlasses.abs_sub_comp_clamp_le, SpinGlasses.inv_finset_sum_mul_le, SpinGlasses.sum_mul_pos,
         SpinGlasses.abs_clamp_le, SpinGlasses.abs_two_cosh_clamp_le, SpinGlasses.abs_exp_clamp_le}
   \leanok
@@ -1858,7 +1858,10 @@ $|\varphi(x)-\varphi(\mathrm{cl}_a(x))|\le2Ae^{-2a}e^{3|x|}$. (v) For a probabil
   \leanok
 (i) $\log x\le x-1$ applied to $x$ and $x^{-1}$. (ii) If $x\ge e^a$ then $T_a(x)=e^a$ and $0\le\log x-a\le e^{\log x-a}=xe^{-a}$ (using $u\le e^u$); if $x\le e^{-a}$
 then $T_a(x)=e^{-a}$ and $0\le-a-\log x\le e^{-\log x-a}=x^{-1}e^{-a}$; otherwise the difference is $0$. (iii) $T_a$ is a composition of $\min$ and $\max$ with
-constants. For $s,t\ge e^{-a}$ with $s\ge t$, $\log s-\log t=\log(s/t)\le s/t-1\le(s-t)e^a$. (iv) If $|x|\le a$ the difference vanishes. If $|x|>a$, then
+constants. For $s,t\ge e^{-a}$ with $s\ge t$, $\log s-\log t=\log(s/t)\le s/t-1\le(s-t)e^a$; this is the case $m=e^{-a}$ of
+the bound $m|\log s-\log t|\le|s-t|$ for $s,t\ge m$, whose statement is
+\href{https://github.com/TauCetiProject/TauCeti/blob/5bbd0c670679cde9a8c6af4795c70ba4103d9bc1/TauCeti/Analysis/SpecialFunctions/Log/MulLog.lean}{TauCeti's \texttt{mul\_abs\_log\_sub\_log\_le}}
+(Lean: \texttt{Real.mul\_abs\_log\_sub\_log\_le}). (iv) If $|x|\le a$ the difference vanishes. If $|x|>a$, then
 $|\mathrm{cl}_a(x)|\le a<|x|$, so both $\varphi(x)$ and $\varphi(\mathrm{cl}_ax)$ lie in $(0,Ae^{|x|}]$ and $|\varphi(x)-\varphi(\mathrm{cl}_ax)|\le Ae^{|x|}\le Ae^{-2a}e^{3|x|}$
 because $3|x|-2a\ge|x|$. (v) Jensen's inequality for the convex function $x\mapsto x^{-1}$ on $(0,\infty)$. (vi) $-a\le\mathrm{cl}_a(x)\le a$; then use monotonicity of $\exp$ and $2\cosh y\le 2e^{|y|}$.
 \end{proof}
