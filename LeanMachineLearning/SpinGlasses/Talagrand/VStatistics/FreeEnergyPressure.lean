@@ -22,7 +22,7 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5. The repository's `N + 1` is the b
 * `SpinGlasses.exists_abs_pStar_increment_sub_le`: (5.100) with an existential constant
   `K / √(N+1)`;
 * `SpinGlasses.exists_abs_pStar_sub_Wfun_le`: (5.91), `|p*_{N,M} - W(α, q)| ≤ K / √(N+1)` for
-  `4 e⁴ α D ≤ 1` and `α ≤ 2`.
+  `4 e⁴ α D ≤ 1` and `D ≥ 1`.
 
 The proof of (5.100) compares the interaction of the new constraint with the old Gibbs law to the
 selected field `γ_{α,q}` (`abs_integral_integral_log_sub_le`) and bounds the Gibbs first moment of
@@ -128,7 +128,7 @@ theorem exists_abs_pStar_increment_sub_le :
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α : ℝ}, α = M / ((N : ℝ) + 1) → c₀ * (α * D) ≤ 1 →
         ∀ q : ℝ, |((N : ℝ) + 1) * (pStar[N, M + 1, u, q] - pStar[N, M, u, q]) -
           Epress[u, α, q]| ≤ Kc / √((N : ℝ) + 1) := by
-  refine ⟨4 * Real.exp 4, by positivity, fun {u D} hum hu huc hsymm => ?_⟩
+  refine ⟨4 * Real.exp 4, by positivity, fun {u D} hum hu huc hsymm hD1 => ?_⟩
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
   refine ⟨Real.exp 2 * √(8 * D), by positivity, fun {N M α} hα hc q => ?_⟩
   subst hα
@@ -139,20 +139,20 @@ theorem exists_abs_pStar_increment_sub_le :
 
 /-- **Talagrand (5.91).** There is a universal `c₀` such that for a bounded symmetric measurable
 two-body potential `u`, continuous in its second argument, there is `Kc` with
-`|p*_{N,M} - W(α, q)| ≤ Kc / √(N+1)` whenever `α = M/(N+1) ≤ 2` and `c₀ α D ≤ 1`, for all real
-`q`. The book's `D ≥ 1` (which gives `α ≤ 1`) is replaced by `α ≤ 2`. The proof telescopes
+`|p*_{N,M} - W(α, q)| ≤ Kc / √(N+1)` whenever `α = M/(N+1)` and `c₀ α D ≤ 1`, for all real
+`q`, under the book's standing hypothesis `D ≥ 1` (which with `c₀ α D ≤ 1` gives `α ≤ 1`, in
+particular `M ≤ 2 (N+1)`). The proof telescopes
 `p*_{N,m+1} - p*_{N,m}` from `p*_{N,0} = 0` against the left-endpoint increments of `W` from
 `W(0, q) = 0`: each step costs `e² (8 D)^{1/2} (N+1)^{-3/2} + 2 D (N+1)^{-2}`, and there are
 `M ≤ 2 (N+1)` steps. -/
 theorem exists_abs_pStar_sub_Wfun_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u : ℝ → ℝ → ℝ} {D : ℝ}, Measurable (Function.uncurry u) →
-      (∀ x y, |u x y| ≤ D) → (∀ x, Continuous (u x)) → (∀ x y, u x y = u y x) →
-      ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ}, c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
-        (M : ℝ) / ((N : ℝ) + 1) ≤ 2 → ∀ q : ℝ,
+      (∀ x y, |u x y| ≤ D) → (∀ x, Continuous (u x)) → (∀ x y, u x y = u y x) → 1 ≤ D →
+      ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ}, c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → ∀ q : ℝ,
         |pStar[N, M, u, q] - Wfun[u, (M : ℝ) / ((N : ℝ) + 1), q]| ≤ Kc / √((N : ℝ) + 1) := by
-  refine ⟨4 * Real.exp 4, by positivity, fun {u D} hum hu huc hsymm => ?_⟩
+  refine ⟨4 * Real.exp 4, by positivity, fun {u D} hum hu huc hsymm hD1 => ?_⟩
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
-  refine ⟨2 * Real.exp 2 * √(8 * D) + 4 * D, by positivity, fun {N M} hc hM q => ?_⟩
+  refine ⟨2 * Real.exp 2 * √(8 * D) + 4 * D, by positivity, fun {N M} hc q => ?_⟩
   have hℓ : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hsq : (1 : ℝ) ≤ √((N : ℝ) + 1) :=
     Real.one_le_sqrt.2 (by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)])
@@ -221,7 +221,8 @@ theorem exists_abs_pStar_sub_Wfun_le :
   have hc0 : 0 ≤ c := by dsimp only [c]; positivity
   have hMc : (M : ℝ) * c ≤ 2 := by
     have : (M : ℝ) * c = (M : ℝ) / ((N : ℝ) + 1) := by simp [c, div_eq_mul_inv]
-    rwa [this]
+    rw [this]
+    exact le_two_of_mul_mul_le_one two_le_four_mul_exp_four (by positivity) hD1 hc
   have hcle : c ≤ 1 / √((N : ℝ) + 1) := by
     dsimp only [c]
     rw [one_div_le_one_div hℓ hsq0]

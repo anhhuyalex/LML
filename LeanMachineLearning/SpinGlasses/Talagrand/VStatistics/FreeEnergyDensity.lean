@@ -143,4 +143,18 @@ theorem abs_sub_Wfun_sub_mul_le (hu : ∀ t x, |u t x| ≤ D)
       exact hb.trans (mul_le_mul_of_nonneg_left (sub_le_sub_right hx.2 α) (by positivity))
     _ = _ := by rw [abs_of_nonneg (sub_nonneg.2 hαβ), pow_two, mul_assoc]
 
+/-- `4 e⁴ ≥ 2`: the contraction constant `4 e⁴` of Lemma 5.4.2 is at least `2`. -/
+theorem two_le_four_mul_exp_four : (2 : ℝ) ≤ 4 * Real.exp 4 := by
+  have := Real.add_one_le_exp (4 : ℝ)
+  linarith
+
+/-- The book's `D ≥ 1` and `c₀ α D ≤ 1` with `c₀ ≥ 2` give `α ≤ 2` (even `α ≤ 1 / 2`). This is how
+the book's standing hypothesis `D ≥ 1` bounds the density `α`. -/
+theorem le_two_of_mul_mul_le_one {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {c α D : 𝕜} (hc : 2 ≤ c) (hα : 0 ≤ α) (hD : 1 ≤ D) (h : c * (α * D) ≤ 1) : α ≤ 2 := by
+  have h1 : α ≤ α * D := le_mul_of_one_le_right hα hD
+  have h2 : 2 * (α * D) ≤ c * (α * D) :=
+    mul_le_mul_of_nonneg_right hc (hα.trans h1)
+  linarith
+
 end SpinGlasses

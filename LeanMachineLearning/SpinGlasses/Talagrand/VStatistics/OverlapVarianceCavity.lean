@@ -208,9 +208,6 @@ theorem exists_abs_sub_cavity_spin_le :
   have ha : |1 / ((N : ℝ) + 1)| * M * D = (M : ℝ) / ((N : ℝ) + 1) * D := by
     rw [abs_of_pos hc0]; ring
   have ha0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := by positivity
-  have hgm : Measurable g := measurable_of_finite g
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite g
-  have hCa : ∀ σ, |g σ| ≤ C := hC
   obtain ⟨ψ, hψ⟩ : ∃ ψ : ℝ → ℝ, ψ = fun s => ∫ p, ∫ σ, g (fun r => (σ r).1.1)
       ∂(Measure.pi fun _ : ι => ((smartPathBase N M).prod
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
@@ -220,9 +217,9 @@ theorem exists_abs_sub_cavity_spin_le :
   have hder : ∀ s, HasDerivAt ψ (deriv ψ s) s := fun s => by
     rw [hψ]
     exact (hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq hV J ht hq v hPold hint
-      hgm hCa s).differentiableAt.hasDerivAt
+      g s).differentiableAt.hasDerivAt
   have hb := fun s => abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_le hV J ht hq v
-    hPold hint hgm hCa Real.HolderConjugate.two_two s
+    hPold hint g Real.HolderConjugate.two_two s
   rw [← hψ] at hb
   simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow, ha] at hb
   have hcJ0 : (0 : ℝ) ≤ #J := Nat.cast_nonneg _

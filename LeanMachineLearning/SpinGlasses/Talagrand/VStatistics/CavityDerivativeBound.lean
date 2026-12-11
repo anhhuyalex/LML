@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
 
 /-!
@@ -53,8 +54,7 @@ theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_le {R : Type*} [
     (hPold : ∀ k ∈ J, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
       (fun g τ => update g k (update (g k) i τ)))
     (hPoldi : ∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold)
-    {f : (R → PerceptronSpin N) → ℝ} (hf : Measurable f) {C : ℝ} (hfb : ∀ σ, |f σ| ≤ C)
-    {p₁ p₂ : ℝ} (hp : p₁.HolderConjugate p₂) (s : ℝ) :
+    (f : (R → PerceptronSpin N) → ℝ) {p₁ p₂ : ℝ} (hp : p₁.HolderConjugate p₂) (s : ℝ) :
     |deriv (fun s => ∫ p, ∫ σ, f (fun r => (σ r).1.1) ∂(Measure.pi fun _ : R =>
         ((smartPathBase N M).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
           (cavityFieldEnergy V J t q s p.1 p.2))
@@ -78,6 +78,8 @@ theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_le {R : Type*} [
               (cavityFieldEnergy V J t q s p.1 p.2))
             ∂((smartPathDisorder Pold v).prod
               (Measure.pi fun _ : Fin M => gaussianReal 0 1))) := by
+  have hf : Measurable f := measurable_of_finite f
+  obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
   have hFm : Measurable fun σ : R → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1 :=
     hf.comp (measurable_pi_iff.2 fun r =>
       (measurable_fst.comp measurable_fst).comp (measurable_pi_apply r))
@@ -119,8 +121,8 @@ theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_le {R : Type*} [
     (fun x y => abs_perceptron_overlap_sub_le_two hq x.1.1 y.1.1)
     (by positivity : (0 : ℝ) ≤ 1 / (N + 1))
     (fun x y => abs_sub_cavityCoef_dotProduct_le ht q x.1.1 y.1.1) (by positivity) hp
-  rw [(hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq hV J ht hq v hPold hPoldi hf
-    hfb s).deriv, abs_mul]
+  rw [(hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq hV J ht hq v hPold hPoldi f
+    s).deriv, abs_mul]
   have hsc : |2 * Real.sin s * Real.cos s| = 2 * |Real.sin s * Real.cos s| := by
     rw [mul_assoc, abs_mul, abs_two]
   rw [hsc]

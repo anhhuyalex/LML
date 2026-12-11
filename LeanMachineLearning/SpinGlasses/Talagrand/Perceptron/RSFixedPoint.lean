@@ -332,9 +332,9 @@ any `u` satisfying (2.7) and every `q ∈ (0, 1)`, `r̂` is differentiable at `q
 `|r̂'(q)| ≤ K`. -/
 theorem exists_hasDerivAt_rhat_abs_le (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {q : ℝ} (_hq : q ∈ Ioo (0 : ℝ) 1),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {q : ℝ}, q ∈ Ioo (0 : ℝ) 1 →
         ∃ d,
           HasDerivAt
             (fun q' => perceptronRhat u q')
@@ -501,8 +501,8 @@ theorem exists_hasDerivAt_rhat_abs_le (D : ℝ) :
 /-- **`q ↦ r̂(q)` is `K(D)`-Lipschitz on `[0, 1]` under (2.7).** -/
 theorem exists_lipschitzOnWith_rhat (D : ℝ) :
     ∃ K : ℝ≥0,
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
         LipschitzOnWith K (perceptronRhat u) (Icc 0 1) := by
   obtain ⟨K, hK0, hK⟩ := exists_hasDerivAt_rhat_abs_le D
   refine ⟨K.toNNReal, ?_⟩
@@ -525,9 +525,9 @@ restriction needed in uniqueness, because `q ∈ [0, 1]` and `r ≥ 0` follow au
 when `α ≥ 0`). -/
 theorem exists_unique_rs_fixed_point (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {α : ℝ} (_hα0 : 0 ≤ α) (_hα : α * K ≤ 1),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {α : ℝ}, 0 ≤ α → α * K ≤ 1 →
         ∃! p : ℝ × ℝ,
           p.1 = (∫ z : ℝ, Real.tanh (z * Real.sqrt p.2) ^ 2 ∂gaussianReal 0 1) ∧
           p.2 = α * perceptronRhat u p.1 := by
@@ -585,14 +585,14 @@ solution `(qa, ra)` at load `a` and any solution `(qb, rb)` at load `b` satisfy
 `|qa - qb| ≤ 2 * D ^ 2 * |a - b|`. -/
 theorem exists_abs_rs_fixed_point_sub_le (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {a b : ℝ} (_ha0 : 0 ≤ a) (_ha : a * K ≤ 1)
-        {qa ra qb rb : ℝ}
-        (_hqa : qa = ∫ z : ℝ, Real.tanh (z * Real.sqrt ra) ^ 2 ∂gaussianReal 0 1)
-        (_hra : ra = a * perceptronRhat u qa)
-        (_hqb : qb = ∫ z : ℝ, Real.tanh (z * Real.sqrt rb) ^ 2 ∂gaussianReal 0 1)
-        (_hrb : rb = b * perceptronRhat u qb),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {a b : ℝ}, 0 ≤ a → a * K ≤ 1 →
+        ∀ {qa ra qb rb : ℝ},
+        qa = ∫ z : ℝ, Real.tanh (z * Real.sqrt ra) ^ 2 ∂gaussianReal 0 1 →
+        ra = a * perceptronRhat u qa →
+        qb = ∫ z : ℝ, Real.tanh (z * Real.sqrt rb) ^ 2 ∂gaussianReal 0 1 →
+        rb = b * perceptronRhat u qb →
         |qa - qb| ≤ 2 * D ^ 2 * |a - b| := by
   obtain ⟨K_lip, hlip_rhat⟩ := exists_lipschitzOnWith_rhat D
   let K : ℝ := 2 * (K_lip : ℝ)

@@ -2612,15 +2612,15 @@ private lemma measurable_and_integrable_interp_pair_pow_moments
 power of the centered free energy. -/
 private theorem abs_integral_interpolating_overlap_product_mul_pow_le (D : ℝ) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ k : ℕ, ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (N M : ℕ) {s : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q)
-        {m : ℕ} (_hm : m < k),
+      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
+        ∀ {m : ℕ}, m < k →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
@@ -2729,14 +2729,14 @@ Given `D`, choose `K ≥ 1` before the order `k` and the bound constant `C`. Und
 `|VII| ≤ (C / (N + 1)) * (𝔼|V(s)|^k)^{((k - 1 : ℕ) : ℝ) / k}`. -/
 theorem abs_interpolating_overlap_product_mul_pow_sub_one_le (D : ℝ) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ k : ℕ, ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (N M : ℕ) {s : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
@@ -2783,14 +2783,14 @@ theorem abs_interpolating_overlap_product_mul_pow_sub_one_le (D : ℝ) :
 /-- The fixed-order form of `abs_interpolating_overlap_product_mul_pow_sub_one_le`. -/
 theorem abs_interpolating_term_VII_le (D : ℝ) (k : ℕ) :
     ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {s : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
@@ -2827,14 +2827,14 @@ Given `D`, choose `K ≥ 1` before the order `k` and the bound constant `C`. Und
 `|VIII| ≤ (C / (N + 1)²) * (𝔼|V(s)|^k)^{((k - 2 : ℕ) : ℝ) / k}`. -/
 theorem abs_interpolating_overlap_product_mul_pow_sub_two_le (D : ℝ) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ k : ℕ, ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (N M : ℕ) {s : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
@@ -2889,14 +2889,14 @@ theorem abs_interpolating_overlap_product_mul_pow_sub_two_le (D : ℝ) :
 /-- The fixed-order form of `abs_interpolating_overlap_product_mul_pow_sub_two_le`. -/
 theorem abs_interpolating_term_VIII_le (D : ℝ) (k : ℕ) :
     ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {s : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1

@@ -5,18 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
 
 /-!
 # Lemma 5.3.2 for observables of the interpolated fields
 
-Talagrand, Section 5.3. The identity of `CavityIBP` differentiates `s ↦ 𝔼 ν_{t,s}(f)` for an
-observable `f` of the spins only. The bounds (5.37) and Theorem 5.4.3 need observables that also
-depend on the interpolated fields `S̃_k`, `k ∈ J`, of the replicas, such as
-`w(S¹₀, S¹₁) w(S²₀, S²₂)`. This file handles any observable `Φ(σ⃗, S̃⃗)` of the spins and the field
-vectors of the replicas that is bounded with bounded first and second field partials
-(`ReplicaFieldObservable`).
+Talagrand, Section 5.3. `CavityIBP` derives the identity for an observable `f` of the spins only
+as the special case of this file with vanishing field partials. The bounds (5.37) and
+Theorem 5.4.3 need observables that also depend on the interpolated fields `S̃_k`, `k ∈ J`, of
+the replicas, such as `w(S¹₀, S¹₁) w(S²₀, S²₂)`. This file handles any observable `Φ(σ⃗, S̃⃗)` of
+the spins and the field vectors of the replicas that is bounded with bounded first and second
+field partials (`ReplicaFieldObservable`).
 
 The derivative (`hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field`, in
 `CavityDerivative`) is the expected first field derivative of the Gibbs average in the direction of
@@ -31,6 +31,8 @@ remains is the cross-replica part `MeasureTheory.fieldCrossTerm` with the covari
 ## Main statements
 
 * `SpinGlasses.ReplicaFieldObservable`: the hypotheses on the observable.
+* `SpinGlasses.replicaFieldObservable_of_spin`: an observable of the spins alone, with vanishing
+  field partials.
 * `SpinGlasses.integral_fieldFirstDeriv_cavity_eq`: one removed constraint `k ∈ J`.
 * `SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field_eq`: Lemma 5.3.2 for
   observables of the interpolated fields.
@@ -85,6 +87,26 @@ theorem ReplicaFieldObservable.hasDerivAt_line {X R ι : Type*} [MeasurableSpace
     ContinuousLinearMap.coe_comp, comp_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
     Pi.single_apply, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   exact Finset.sum_congr rfl fun r _ => mul_comm _ _
+
+/-- **A bounded measurable observable of the spins alone is a `ReplicaFieldObservable`.** If the
+observable `x ↦ f x` does not depend on the field vectors `Y`, all its field partials vanish. This
+is the case of vanishing partials of `ReplicaFieldObservable`, of which
+`replicaFieldObservable_const` is the case of a constant `f`. -/
+theorem replicaFieldObservable_of_spin {X R ι : Type*} [MeasurableSpace X] [Fintype R]
+    [Fintype ι] [DecidableEq ι] {f : X → ℝ} (hf : Measurable f) {C : ℝ}
+    (hfb : ∀ x, |f x| ≤ C) :
+    ReplicaFieldObservable (fun (x : X) (_ : R → ι → ℝ) => f x)
+      (fun _ _ _ _ => 0) (fun _ _ _ _ _ => 0) C 0 0 where
+  measurable := hf.comp measurable_fst
+  measurable_partial := fun _ _ => measurable_const
+  measurable_partial₂ := fun _ _ _ => measurable_const
+  abs_le := fun x _ => hfb x
+  abs_partial_le := fun _ _ _ _ => by simp
+  abs_partial₂_le := fun _ _ _ _ _ => by simp
+  hasFDerivAt := fun x Y => by
+    simpa only [zero_smul, Finset.sum_const_zero] using hasFDerivAt_const (f x) Y
+  hasDerivAt_partial := fun _ _ _ _ _ => by
+    simpa only [mul_zero, Finset.sum_const_zero] using hasDerivAt_const (0 : ℝ) (0 : ℝ)
 
 /-- **One field of the second interpolation, for an observable of the fields.** For `k ∈ J`,
 `t, q ∈ [0, 1]` and an observable `Φ(σ⃗, S̃⃗)` of the spins and of the field vectors of the

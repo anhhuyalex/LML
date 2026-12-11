@@ -514,14 +514,14 @@ As Talagrand emphasizes after the proof of Theorem 2.4.1, uniqueness of `(q, r)`
 proof. -/
 theorem integral_perceptron_overlap_sub_sq_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) *
-          perceptronRhat u q),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) *
+          perceptronRhat u q →
         ∫ g : Fin M → Fin (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
             (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) ^ 2
             ∂(Measure.pi fun _ : Fin 2 =>

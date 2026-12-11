@@ -92,20 +92,6 @@ theorem PairPotentialTwo.hasDerivAt_Wfun_q
   obtain ⟨c₁, K, hpair⟩ := hu.exists_pairProduct_hyp hsymm
   exact hu.hasDerivAt_Wfun_q_of_pairProduct hsymm hpair
 
-/-- The book's `D ≥ 1` and `c₀ α D ≤ 1` with `c₀ ≥ 2` give `α ≤ 2` (even `α ≤ 1 / 2`).  This is how
-the book's hypothesis `D ≥ 1` bounds `α`, in place of the hypothesis `α ≤ 2` used here. -/
-theorem le_two_of_mul_mul_le_one {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-    {c α D : 𝕜} (hc : 2 ≤ c) (hα : 0 ≤ α) (hD : 1 ≤ D) (h : c * (α * D) ≤ 1) : α ≤ 2 := by
-  have h1 : α ≤ α * D := le_mul_of_one_le_right hα hD
-  have h2 : 2 * (α * D) ≤ c * (α * D) :=
-    mul_le_mul_of_nonneg_right hc (hα.trans h1)
-  linarith
-
-/-- `4 e⁴ ≥ 2`. -/
-theorem two_le_four_mul_exp_four : (2 : ℝ) ≤ 4 * Real.exp 4 := by
-  have := Real.add_one_le_exp (4 : ℝ)
-  linarith
-
 /-- **The formula for `W` in the form of the book (Proposition 5.5.6).**  With `D ≥ 1` and
 `c₀ α D ≤ 1` there is no further restriction on `α`: `α ≤ 2` follows. -/
 theorem PairPotentialTwo.Wfun_eq_of_one_le

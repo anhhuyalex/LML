@@ -1209,13 +1209,13 @@ cavity-in-`M` bound `abs_integral_interp_deriv_mul_sub_rhat_le_l2` at `t = 1` fr
 `(1 / 2) Q_ov + (1 / 2) V_minus + 2 α |D|² / (N + 1)`. -/
 private theorem exists_empirical_variance_cross_term_le (D : ℝ) :
     ∃ K_cav : ℝ, 0 ≤ K_cav ∧
-      ∀ (N M : ℕ) {s q r : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1) (_hq_mem : q ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hr : r = (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q)
-        (_hr_abs : |r| ≤ (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * |D| ^ 2)
-        (_hα_cav : (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * K_cav ≤ 1),
+      ∀ (N M : ℕ) {s q r : ℝ}, s ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        r = (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
+        |r| ≤ (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * |D| ^ 2 →
+        (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * K_cav ≤ 1 →
         let α : ℝ := ((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)
         let γ : Measure ℝ := gaussianReal 0 1
         let P₁ := ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ).prod
@@ -1758,14 +1758,14 @@ the replica-symmetric system (2.68) for load `α`, and `s ∈ [0, 1]`, the cente
 `ν_s(f²) ≤ L_var / (N + 1)` for every `N, M : ℕ` (including `M = 0` and `N = 0`). -/
 theorem integral_interpolating_deriv_empirical_variance_le (D : ℝ) :
     ∃ K L_var : ℝ, 0 ≤ K ∧ 0 ≤ L_var ∧
-      ∀ (N M : ℕ) {s : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1

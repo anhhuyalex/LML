@@ -1128,6 +1128,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDeriva
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldObservable
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationBasic

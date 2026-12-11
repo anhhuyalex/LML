@@ -545,7 +545,7 @@ theorem abs_overlapPair_le (hV : SmartPathFieldPotential V V' V'' B D D₂) (q s
   have hR : |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)| ≤ 1 := by
     simpa [dotProduct, div_eq_inv_mul] using abs_card_inv_mul_dotProduct_le_one
       (fun i => (((τ 0).1 i : ℤ) : ℝ)) (fun i => (((τ 1).1 i : ℤ) : ℝ))
-      (fun i => abs_units_cast_le_one _) fun i => abs_units_cast_le_one _
+      (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _)
   exact hmul (hmul ((abs_sub _ _).trans (add_le_add hR le_rfl))
     (hV.abs_partial_le k _)) (hV.abs_partial_le k _)
 

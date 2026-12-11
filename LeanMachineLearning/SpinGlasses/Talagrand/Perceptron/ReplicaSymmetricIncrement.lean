@@ -1676,10 +1676,10 @@ Under (2.7) and `q ∈ [0, 1]`, the derivative `φ'(v)` of `hasDerivAt_second_pr
 `|φ''(v)| ≤ K(D) * ν((R_{1, 2} - q)²)`, where `K(D) ≥ 0` depends only on `D`. -/
 theorem exists_hasDerivAt_second_proof_deriv_abs_le (D : ℝ) :
     ∃ K_sec : ℝ, 0 ≤ K_sec ∧
-      ∀ (N M : ℕ) {q v : ℝ} (_hq : q ∈ Icc (0 : ℝ) 1) (_hv : v ∈ Ioo (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D),
+      ∀ (N M : ℕ) {q v : ℝ}, q ∈ Icc (0 : ℝ) 1 → v ∈ Ioo (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
         let γ : Measure ℝ := gaussianReal 0 1
         let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
         let P_ext := (P_M.prod (Measure.pi fun _ : Fin (N + 1) => γ)).prod γ
@@ -2275,10 +2275,10 @@ $$\left|p_{N+1, M+1}(u) - p_{N+1, M}(u) -
 Neither the fixed-point equations (2.68) nor the Chapter 9 centered-overlap estimate is assumed. -/
 theorem exists_abs_perceptron_pressure_succ_sub_add_le (D : ℝ) :
     ∃ K_sec : ℝ, 0 ≤ K_sec ∧
-      ∀ (N M : ℕ) {q : ℝ} (_hq : q ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D),
+      ∀ (N M : ℕ) {q : ℝ}, q ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
         let γ : Measure ℝ := gaussianReal 0 1
         let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
         let P_M1 := Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ
@@ -2405,16 +2405,15 @@ Note: the centered-overlap bound `|ν(R_{1, 2} - q)| ≤ K_bias / (N + 1)` is de
 Chapter 9 and is therefore taken as an explicit hypothesis of Eq. (2.93) alone. -/
 theorem abs_perceptron_pressure_succ_sub_le_of_centered_overlap (D : ℝ) :
     ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q)
-        {K_bias : ℝ}
-        (_hbias :
-          let γ : Measure ℝ := gaussianReal 0 1
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
+        ∀ {K_bias : ℝ},
+        (let γ : Measure ℝ := gaussianReal 0 1
           let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
           let μ_M (g₀ : Fin M → Fin (N + 1) → ℝ) :=
             (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
@@ -2422,7 +2421,7 @@ theorem abs_perceptron_pressure_succ_sub_le_of_centered_overlap (D : ℝ) :
           |∫ g₀, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
               ((((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ)) - q)
               ∂(Measure.pi fun _ : Fin 2 => μ_M g₀) ∂P_M| ≤
-            K_bias / ((N : ℝ) + 1)),
+            K_bias / ((N : ℝ) + 1)) →
         let γ : Measure ℝ := gaussianReal 0 1
         let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
         let P_M1 := Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ
@@ -2507,15 +2506,15 @@ not need `hbias`; this conditional theorem formalizes the final deduction of the
 the Chapter 9 input `hbias`. -/
 theorem abs_perceptron_pressure_sub_rs_le_of_centered_overlap (D : ℝ) :
     ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q)
-        {K_bias : ℝ} (_hKbias0 : 0 ≤ K_bias)
-        (_hbias : ∀ (m : ℕ), m < M →
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
+        ∀ {K_bias : ℝ}, 0 ≤ K_bias →
+        (∀ (m : ℕ), m < M →
           ∀ {qm rm : ℝ},
             qm = (∫ z : ℝ, Real.tanh (z * Real.sqrt rm) ^ 2 ∂gaussianReal 0 1) →
             rm = ((m : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u qm →
@@ -2527,7 +2526,7 @@ theorem abs_perceptron_pressure_sub_rs_le_of_centered_overlap (D : ℝ) :
             |∫ g₀, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ,
                 ((((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ)) - qm)
                 ∂(Measure.pi fun _ : Fin 2 => μ_m g₀) ∂P_m| ≤
-              K_bias / ((N : ℝ) + 1)),
+              K_bias / ((N : ℝ) + 1)) →
         let γ : Measure ℝ := gaussianReal 0 1
         let P_M := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
         let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)

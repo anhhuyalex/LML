@@ -3289,11 +3289,11 @@ private lemma exists_hasDerivAt_interpSP_abs_le_of_pair_bound
 private lemma exists_hasDerivAt_interpSP_abs_le_first_moment
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {s t q : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1) (_ht : t ∈ Ioo (0 : ℝ) 1)
-        (_hq : q ∈ Icc (0 : ℝ) 1) (r : ℝ)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (f : (R → PerceptronSpin N) → ℝ),
+      ∀ (N M : ℕ) {s t q : ℝ}, s ∈ Icc (0 : ℝ) 1 → t ∈ Ioo (0 : ℝ) 1 →
+        q ∈ Icc (0 : ℝ) 1 → ∀ (r : ℝ)
+        {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ (f : (R → PerceptronSpin N) → ℝ),
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let rhat := perceptronRhat u q
         let v : ℝ≥0 := (s * (α * rhat)).toNNReal
@@ -3520,12 +3520,12 @@ private lemma exists_hasDerivAt_interpSP_abs_le_first_moment
 theorem exists_hasDerivAt_interpSP_abs_le_holder
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {s t q : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1) (_ht : t ∈ Ioo (0 : ℝ) 1)
-        (_hq : q ∈ Icc (0 : ℝ) 1) (r : ℝ)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (f : (R → PerceptronSpin N) → ℝ)
-        {p₁ p₂ : ℝ} (_hp : p₁.HolderConjugate p₂),
+      ∀ (N M : ℕ) {s t q : ℝ}, s ∈ Icc (0 : ℝ) 1 → t ∈ Ioo (0 : ℝ) 1 →
+        q ∈ Icc (0 : ℝ) 1 → ∀ (r : ℝ)
+        {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ (f : (R → PerceptronSpin N) → ℝ)
+        {p₁ p₂ : ℝ}, p₁.HolderConjugate p₂ →
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let d_spin (σ τ : PerceptronSpin N) : ℝ :=
           |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
@@ -3800,11 +3800,11 @@ theorem exists_hasDerivAt_interpSP_abs_le_holder
 private lemma exists_hasDerivAt_interpSP_abs_le_l2
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {s t q : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1) (_ht : t ∈ Ioo (0 : ℝ) 1)
-        (_hq : q ∈ Icc (0 : ℝ) 1) (r : ℝ)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (f : (R → PerceptronSpin N) → ℝ),
+      ∀ (N M : ℕ) {s t q : ℝ}, s ∈ Icc (0 : ℝ) 1 → t ∈ Ioo (0 : ℝ) 1 →
+        q ∈ Icc (0 : ℝ) 1 → ∀ (r : ℝ)
+        {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ (f : (R → PerceptronSpin N) → ℝ),
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let d_spin (σ τ : PerceptronSpin N) : ℝ :=
           |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
@@ -3854,12 +3854,12 @@ private lemma exists_hasDerivAt_interpSP_abs_le_l2
 /-- **Uniform domination `ν_{t, s}(F) ≤ 2 ν_s(F)` along `t ∈ [0, 1]` at small load.** -/
 theorem integral_interpSP_fin_two_le_two_mul_interpolating (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {s t q : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1) (_ht : t ∈ Icc (0 : ℝ) 1)
-        (_hq : q ∈ Icc (0 : ℝ) 1) (r : ℝ)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1)
-        (F : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) (_hF0 : ∀ σ, 0 ≤ F σ),
+      ∀ (N M : ℕ) {s t q : ℝ}, s ∈ Icc (0 : ℝ) 1 → t ∈ Icc (0 : ℝ) 1 →
+        q ∈ Icc (0 : ℝ) 1 → ∀ (r : ℝ)
+        {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ (F : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ), (∀ σ, 0 ≤ F σ) →
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let rhat := perceptronRhat u q
         let v : ℝ≥0 := (s * (α * rhat)).toNNReal
@@ -4036,15 +4036,15 @@ the `s`-interpolating Gibbs measure satisfies `ν_s((R_{1,2} - q)²) ≤ L / (N 
 `N, M : ℕ` (including `M = 0` and `N = 0`). -/
 theorem integral_interpolating_overlap_sub_sq_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {s : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) *
-          perceptronRhat u q),
+      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) *
+          perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
