@@ -77,7 +77,7 @@ theorem integral_tilted_dilutedEnergy_eq_cavityRatio (p : ℕ) {θ : T → (Fin 
     (measurable_of_finite _) (C := 1) (fun σ => by
       rcases Int.units_eq_one_or (σ ℓ) with h | h <;> simp [h])
   rw [h]
-  simp only [cavityRatio, glue_apply_of_mem A _ _ hℓ]
+  simp only [cavityRatio, piEquivPiSubtypeProd_symm_apply_of_mem A _ _ hℓ]
 
 omit [Fintype ι] in
 /-- The cavity energy only sees the counts and parameters of the clauses that meet `A`. -/

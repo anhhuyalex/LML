@@ -9,13 +9,16 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+public import Mathlib.Analysis.Convex.Integral
 
 /-!
 # Regularizing a small denominator
 
 If a positive random variable satisfies `X ≥ exp (-Y)` with `E Y` bounded, then `E δ / (δ + X)`
 is small for small `δ`, uniformly (`integral_div_add_le`). This is the Jensen and Markov
-argument of Talagrand's Lemma 6.7.10: `X = ⟨Av ℰ⟩ ≥ exp ⟨-Av H⟩`, `Y = ⟨Av |H|⟩`.
+argument of Talagrand's Lemma 6.7.10: `X = ⟨Av ℰ⟩ ≥ exp ⟨-Av H⟩`, `Y = ⟨Av |H|⟩`; the lower bound
+`X ≥ exp (-Y)` is Jensen's inequality `exp_neg_integral_le_integral_exp`.
 -/
 
 @[expose] public section
@@ -122,5 +125,24 @@ theorem integral_abs_div_sub_div_add_le {A X Y : Ω → ℝ} {C : ℝ} (hC : 0 �
     _ ≤ C * (√δ + K / Real.log (1 / √δ)) := by
         have := div_le_div_of_nonneg_right hK hL.le
         exact mul_le_mul_of_nonneg_left (by linarith) hC
+
+/-- **Jensen's lower bound on an exponential average.** If `g ≥ -B` for an integrable `B` and
+`exp g` is integrable under a probability measure `P`, then `exp (-∫ B) ≤ ∫ exp g`. For the cavity
+energy `g = -H` and `B = |H|` this is `⟨Av ℰ⟩ ≥ exp (-⟨Av |H|⟩)` (Talagrand, Lemma 6.7.10). -/
+theorem exp_neg_integral_le_integral_exp {B g : Ω → ℝ} (hB : Integrable B P)
+    (hg : Integrable (fun ω => exp (g ω)) P) (hBg : ∀ ω, -B ω ≤ g ω) :
+    exp (-∫ ω, B ω ∂P) ≤ ∫ ω, exp (g ω) ∂P := by
+  have hBm : AEStronglyMeasurable (fun ω => exp (-B ω)) P :=
+    (Real.continuous_exp.comp_aestronglyMeasurable hB.neg.1)
+  have hle : ∀ ω, exp (-B ω) ≤ exp (g ω) := fun ω => Real.exp_le_exp.2 (hBg ω)
+  have hi : Integrable (fun ω => exp (-B ω)) P :=
+    hg.mono' hBm (ae_of_all _ fun ω => by
+      rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]; exact hle ω)
+  have hJ := ConvexOn.map_integral_le convexOn_exp Real.continuous_exp.continuousOn isClosed_univ
+    (μ := P) (f := fun ω => -B ω) (ae_of_all _ fun _ => Set.mem_univ _) hB.neg
+    (by simpa [Function.comp_def] using hi)
+  rw [integral_neg] at hJ
+  exact (by simpa [Function.comp_def] using hJ : exp (-∫ ω, B ω ∂P) ≤ ∫ ω, exp (-B ω) ∂P).trans
+    (integral_mono hi hg hle)
 
 end MeasureTheory

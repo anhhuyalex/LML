@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPiSumEdist
 
 /-!
 # Transport cost between mixtures over a countable index
@@ -96,19 +97,8 @@ variable {L : Type*} [Fintype L]
 /-- The diagonal coupling of a measure with itself costs nothing for the `ℓ¹` cost. -/
 theorem exists_coupling_sum_edist_eq_zero (m : Measure (L → ℝ)) :
     ∃ Γ : Measure ((L → ℝ) × (L → ℝ)), Γ.fst = m ∧ Γ.snd = m ∧
-      ∫⁻ p, ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) ∂Γ = 0 := by
-  have hm : Measurable fun x : L → ℝ => (x, x) := measurable_id.prodMk measurable_id
-  refine ⟨m.map fun x => (x, x), ?_, ?_, ?_⟩
-  · rw [Measure.fst, Measure.map_map measurable_fst hm]
-    exact Measure.map_id
-  · rw [Measure.snd, Measure.map_map measurable_snd hm]
-    exact Measure.map_id
-  · have hc : Measurable fun p : (L → ℝ) × (L → ℝ) => ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) :=
-      Finset.measurable_sum _ fun ℓ _ => measurable_edist.comp
-        (((measurable_pi_apply ℓ).comp measurable_fst).prodMk
-          ((measurable_pi_apply ℓ).comp measurable_snd))
-    rw [lintegral_map hc hm]
-    simp
+      ∫⁻ p, ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) ∂Γ = 0 :=
+  exists_coupling_pi_sum_edist_eq_zero m
 
 /-- **The product coupling of two laws concentrated on `[-1, 1]^L`** costs at most `2 |L|` for the
 `ℓ¹` cost: every coordinate differs by at most two. -/
@@ -116,28 +106,15 @@ theorem exists_coupling_sum_edist_le_two (m₁ m₂ : Measure (L → ℝ)) [IsPr
     [IsProbabilityMeasure m₂] (h₁ : ∀ᵐ x ∂m₁, ∀ ℓ, x ℓ ∈ Set.Icc (-1 : ℝ) 1)
     (h₂ : ∀ᵐ x ∂m₂, ∀ ℓ, x ℓ ∈ Set.Icc (-1 : ℝ) 1) :
     ∃ Γ : Measure ((L → ℝ) × (L → ℝ)), Γ.fst = m₁ ∧ Γ.snd = m₂ ∧
-      ∫⁻ p, ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) ∂Γ ≤ 2 * Fintype.card L := by
-  refine ⟨m₁.prod m₂, Measure.fst_prod, Measure.snd_prod, ?_⟩
-  have a1 : ∀ᵐ p ∂(m₁.prod m₂), ∀ ℓ, p.1 ℓ ∈ Set.Icc (-1 : ℝ) 1 :=
-    ae_of_ae_map (p := fun x : L → ℝ => ∀ ℓ, x ℓ ∈ Set.Icc (-1 : ℝ) 1)
-      (measurable_fst (α := L → ℝ) (β := L → ℝ)).aemeasurable (by
-        rw [show (m₁.prod m₂).map Prod.fst = m₁ from Measure.fst_prod]; exact h₁)
-  have a2 : ∀ᵐ p ∂(m₁.prod m₂), ∀ ℓ, p.2 ℓ ∈ Set.Icc (-1 : ℝ) 1 :=
-    ae_of_ae_map (p := fun x : L → ℝ => ∀ ℓ, x ℓ ∈ Set.Icc (-1 : ℝ) 1)
-      (measurable_snd (α := L → ℝ) (β := L → ℝ)).aemeasurable (by
-        rw [show (m₁.prod m₂).map Prod.snd = m₂ from Measure.snd_prod]; exact h₂)
-  calc ∫⁻ p, ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) ∂(m₁.prod m₂) ≤ ∫⁻ _p, (2 * Fintype.card L : ℝ≥0∞)
-        ∂(m₁.prod m₂) := lintegral_mono_ae (by
-        filter_upwards [a1, a2] with p h1 h2
-        calc ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) ≤ ∑ _ℓ : L, (2 : ℝ≥0∞) := Finset.sum_le_sum fun ℓ _ => by
-              rw [edist_dist, Real.dist_eq]
-              calc ENNReal.ofReal |p.1 ℓ - p.2 ℓ| ≤ ENNReal.ofReal 2 :=
-                    ENNReal.ofReal_le_ofReal (by
-                      rw [abs_le]
-                      constructor <;> linarith [(h1 ℓ).1, (h1 ℓ).2, (h2 ℓ).1, (h2 ℓ).2])
-                _ = 2 := by simp
-          _ = 2 * Fintype.card L := by simp [mul_comm])
-    _ = 2 * Fintype.card L := by simp
+      ∫⁻ p, ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) ∂Γ ≤ 2 * Fintype.card L :=
+  exists_coupling_pi_sum_edist_le_mul m₁ m₂ (C := Set.Icc (-1 : ℝ) 1) (c := 2)
+    (fun a ha b hb => by
+      rw [edist_dist, Real.dist_eq]
+      calc ENNReal.ofReal |a - b| ≤ ENNReal.ofReal 2 :=
+            ENNReal.ofReal_le_ofReal (by
+              rw [abs_le]
+              constructor <;> linarith [ha.1, ha.2, hb.1, hb.2])
+        _ = 2 := by simp) h₁ h₂
 
 end SumEdist
 

@@ -23,7 +23,8 @@ disjoint).
 
 ## Main declarations
 
-* `SpinGlasses.exists_term_blocks`: the block coordinates `β` and slot permutations `σ_j`.
+* `SpinGlasses.exists_term_blocks_glue`, `SpinGlasses.exists_term_blocks`: the block coordinates `β`
+  and slot permutations `σ_j` (any spin space, and Ising spins).
 * `SpinGlasses.cavityRatio_pi_spinLaw_eq_termsCavityField`: `w_ℓ` is `termsCavityField` of the
   terms at `ℓ`.
 
@@ -42,13 +43,15 @@ namespace SpinGlasses
 variable {ι T : Type*} [Fintype ι] [LinearOrder ι]
 
 omit [Fintype ι] in
-/-- **The blocks of the terms.** If every term `j` of the clauses meeting `A` reads exactly one
-removed site `lab j` and the blocks `I_j ∖ A` are pairwise disjoint, there are an injection `β`
-reading the coordinate `k < q` of the block of the term `j` as the site `β (j, k)` outside `A`, and
-slot permutations `σ j`, such that the glued configuration `(ρ, y)` of the clause of `j`, with the
-removed site set to `y`, is the tuple `(ρ (β (j, 0)), …, ρ (β (j, q - 1)), y)` read through
+/-- **The blocks of the terms, for any spin space.** If every term `j` of the clauses meeting `A`
+reads exactly one removed site `lab j` and the blocks `I_j ∖ A` are pairwise disjoint, there are
+an injection `β` reading the coordinate `k < q` of the block of the term `j` as the site
+`β (j, k)` outside `A`, and slot permutations `σ j`, such that the glued configuration `(ρ, y)` of
+the clause of `j`, with the removed site set to `y`, is the tuple
+`(ρ (β (j, 0)), …, ρ (β (j, q - 1)), y)` read through
 `σ j`. -/
-theorem exists_term_blocks (q : ℕ) (A : Finset ι) (r : {I : Finset ι // I.card = q + 1} → ℕ)
+theorem exists_term_blocks_glue {α : Type*} [MeasurableSpace α] (q : ℕ) (A : Finset ι)
+    (r : {I : Finset ι // I.card = q + 1} → ℕ)
     (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
       {j // ¬ j ∉ A})
     (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
@@ -58,10 +61,10 @@ theorem exists_term_blocks (q : ℕ) (A : Finset ι) (r : {I : Finset ι // I.ca
     ∃ (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) ×
         Fin q → {j // j ∉ A}) (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
           ¬ Disjoint I.1 A}, Fin (r I.1)) → Equiv.Perm (Fin (q + 1))),
-      Function.Injective β ∧ ∀ j (ρ : {j // j ∉ A} → ℤˣ) (y : ℤˣ),
-        (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, fun _ => y) ∘
+      Function.Injective β ∧ ∀ j (ρ : {j // j ∉ A} → α) (y : α),
+        (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm (ρ, fun _ => y) ∘
             j.1.1.1.orderEmbOfFin j.1.1.2 =
-          Fin.snoc (α := fun _ => ℤˣ) (fun k => ρ (β (j, k))) y ∘ σ j := by
+          Fin.snoc (α := fun _ => α) (fun k => ρ (β (j, k))) y ∘ σ j := by
   have hu : ∀ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
       Fin (r I.1)), ∃ u, j.1.1.1.orderEmbOfFin j.1.1.2 u = (lab j).1 := by
     intro j
@@ -94,21 +97,39 @@ theorem exists_term_blocks (q : ℕ) (A : Finset ι) (r : {I : Finset ι // I.ca
         simpa only [h1] using Finset.orderEmbOfFin_mem _ _ ((u j').succAbove k')
       exact Finset.disjoint_left.1 (hdisj hj) hin₁ hin₂
   · intro j ρ y
-    have h1 : (fun k => ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
+    have h1 : (fun k => ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
         (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2) ((u j).succAbove k)) =
           fun k => ρ ⟨j.1.1.1.orderEmbOfFin j.1.1.2 ((u j).succAbove k), hmem j k⟩ := by
       funext k
-      exact piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => ℤˣ) (· ∉ A) ρ (fun _ => y)
+      exact piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => α) (· ∉ A) ρ (fun _ => y)
         ⟨_, hmem j k⟩
-    have h2 : (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
+    have h2 : (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
         (ρ, fun _ => y) (j.1.1.1.orderEmbOfFin j.1.1.2 (u j)) = y := by
       have hA : j.1.1.1.orderEmbOfFin j.1.1.2 (u j) ∈ A := by
         rw [hu j]; exact not_not.1 (lab j).2
-      exact glue_apply_of_mem A ρ (fun _ => y) hA
+      exact piEquivPiSubtypeProd_symm_apply_of_mem A ρ (fun _ => y) hA
     refine (Fin.eq_snoc_comp_perm (u j) (σ j) (hσ₁ j) (hσ₂ j) _).trans ?_
     rw [h1]
     simp only [Function.comp_apply] at h2 ⊢
     rw [h2]
+
+omit [Fintype ι] in
+/-- **The blocks of the terms, for Ising spins** (`exists_term_blocks_glue` for `ℤˣ`). -/
+theorem exists_term_blocks (q : ℕ) (A : Finset ι) (r : {I : Finset ι // I.card = q + 1} → ℕ)
+    (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+      {j // ¬ j ∉ A})
+    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
+    (hdisj : Pairwise (Function.onFun Disjoint fun j : (Σ I :
+      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) =>
+        j.1.1.1.subtype (· ∉ A))) :
+    ∃ (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) ×
+        Fin q → {j // j ∉ A}) (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
+          ¬ Disjoint I.1 A}, Fin (r I.1)) → Equiv.Perm (Fin (q + 1))),
+      Function.Injective β ∧ ∀ j (ρ : {j // j ∉ A} → ℤˣ) (y : ℤˣ),
+        (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, fun _ => y) ∘
+            j.1.1.1.orderEmbOfFin j.1.1.2 =
+          Fin.snoc (α := fun _ => ℤˣ) (fun k => ρ (β (j, k))) y ∘ σ j :=
+  exists_term_blocks_glue q A r lab hlab hdisj
 
 /-- **(6.85) as the field (6.51) of the terms at `ℓ`.** Under the product of the spin laws with
 means `x`, the cavity ratio of the removed site `ℓ` is `termsCavityField` of the terms `j` with

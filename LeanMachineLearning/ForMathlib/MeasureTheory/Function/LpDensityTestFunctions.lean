@@ -13,12 +13,12 @@ public import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 /-!
 # Bounded continuous test functions on the probability densities
 
-For a probability measure `η` on a metric space, the functionals `X ↦ ∫ f X dη` with `f` a continuous
-function bounded by `1` are `1`-Lipschitz on `L¹(η)` (`abs_integral_mul_sub_le`), bounded by `1`
-on probability densities, and separate the points of the set of probability densities
-(`exists_integral_mul_ne_of_ne`): two densities with the same integral against every bounded
-continuous function define the same measure. These are the facts about the space `𝒟` of
-Talagrand's (6.132) used in the proof of Theorem 6.7.13 (Section 6.7).
+For a probability measure `η` on a metric space, the functionals `X ↦ ∫ f X dη` with `f` a
+continuous function bounded by `1` are `1`-Lipschitz on `L¹(η)`
+(`abs_integral_mul_sub_le`), bounded by `1` on probability densities, and separate the points of
+the set of probability densities (`exists_integral_mul_ne_of_ne`): two densities with the same
+integral against every bounded continuous function define the same measure. These are the facts
+about the space `𝒟` of Talagrand's (6.132) used in the proof of Theorem 6.7.13 (Section 6.7).
 -/
 
 @[expose] public section
@@ -59,6 +59,21 @@ theorem abs_integral_mul_le_one {f : α → ℝ} (hf : AEStronglyMeasurable f η
   rw [abs_mul, abs_of_nonneg (by simpa using hx : 0 ≤ X x)]
   exact mul_le_of_le_one_left (by simpa using hx) (hb x)
 
+/-- **A class in `L¹` is determined by the measure it defines.** Two almost everywhere non
+negative classes `X, Y` with `η.withDensity (ofReal X) = η.withDensity (ofReal Y)` are equal. -/
+theorem eq_of_withDensity_ofReal_eq {X Y : Lp ℝ 1 η} (hX : 0 ≤ᵐ[η] X) (hY : 0 ≤ᵐ[η] Y)
+    (h : η.withDensity (fun x => ENNReal.ofReal (X x)) =
+      η.withDensity (fun x => ENNReal.ofReal (Y x))) : X = Y := by
+  have hfin : ∫⁻ x, ENNReal.ofReal (X x) ∂η ≠ ∞ :=
+    ne_of_lt (lt_of_le_of_lt (lintegral_ofReal_le_lintegral_enorm _) (L1.integrable_coeFn X).2)
+  have hae := (withDensity_eq_iff (Lp.aestronglyMeasurable X).aemeasurable.ennreal_ofReal
+    (Lp.aestronglyMeasurable Y).aemeasurable.ennreal_ofReal hfin).1 h
+  refine Lp.ext ?_
+  filter_upwards [hae, hX, hY] with x h1 h2 h3
+  have := congrArg ENNReal.toReal h1
+  rwa [ENNReal.toReal_ofReal (by simpa using h2), ENNReal.toReal_ofReal (by simpa using h3)]
+    at this
+
 /-- **The test functionals separate the probability densities.** Two probability densities with
 the same integral against every continuous function bounded by `1` are equal. -/
 theorem exists_integral_mul_ne_of_ne [TopologicalSpace α] [BorelSpace α] [HasOuterApproxClosed α]
@@ -96,11 +111,6 @@ theorem exists_integral_mul_ne_of_ne [TopologicalSpace α] [BorelSpace α] [HasO
       simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       field_simp
     rw [h2 X, h2 Y, h1]
-  have hae := (withDensity_eq_iff (Lp.aestronglyMeasurable X).aemeasurable.ennreal_ofReal
-    (Lp.aestronglyMeasurable Y).aemeasurable.ennreal_ofReal (hfin X)).1 hext
-  refine hXY (Lp.ext ?_)
-  filter_upwards [hae, hX, hY] with x h1 h2 h3
-  have := congrArg ENNReal.toReal h1
-  rwa [ENNReal.toReal_ofReal (by simpa using h2), ENNReal.toReal_ofReal (by simpa using h3)] at this
+  exact hXY (eq_of_withDensity_ofReal_eq hX hY hext)
 
 end MeasureTheory

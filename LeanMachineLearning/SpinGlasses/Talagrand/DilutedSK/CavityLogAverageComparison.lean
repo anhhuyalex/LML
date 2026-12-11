@@ -45,13 +45,14 @@ of its terms, `s` its bound, `k = |K|`. Under Property `C` for the system of `N'
 outside `a`, Theorem 6.4.1 for `k` sites at rate `γ_-` (`hcost`, `K₁ k³ / N'`), fixed points `μm`,
 `μ` of `T_{γ_-}`, `T_γ` on `[-1, 1]` and (6.52), the Gibbs average `E log ⟨F⟩_-` is within
 `e^{2s} (2 k (k + 1) K₀ + 2 K₁ k³) / N' + 8 e^{2s} k |γ - γ_-|` of `∫ log ⟨F⟩_y dμ^{⊗}(y)`. -/
-theorem abs_integral_log_cavity_sub_le {a : ι} [Nonempty {j // j ∉ ({a} : Finset ι)}] {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+theorem abs_integral_log_cavity_sub_le {a : ι} [Nonempty {j // j ∉ ({a} : Finset ι)}]
+    {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
     {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
     {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     (hU2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν)
     {γ γm : ℝ≥0} (h632 : 4 * γ * (q + 1) * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ 1)
     (h632m : 4 * γm * (q + 1) * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ 1)
-    {γ₀ K₀ K₁ : ℝ} (hK₀ : 0 ≤ K₀) (hK₁ : 0 ≤ K₁) (hγm : (γm : ℝ) ≤ γ₀)
+    {γ₀ K₀ K₁ : ℝ} (hK₀ : 0 ≤ K₀) (hγm : (γm : ℝ) ≤ γ₀)
     (hC : DilutedPropertyC.{0, 0} (q + 1) θ ν (uniformOn (Set.univ : Set ℤˣ))
       (Fintype.card {j // j ∉ ({a} : Finset ι)}) γ₀ K₀ K₀)
     (lam : ℝ≥0) (hlam : (lam : ℝ) * ((Fintype.card {j // j ∉ ({a} : Finset ι)} : ℕ) - 1).choose q =

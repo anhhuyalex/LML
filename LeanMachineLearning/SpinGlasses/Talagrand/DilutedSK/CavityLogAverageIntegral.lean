@@ -65,7 +65,7 @@ theorem integrable_log_integral_cavityObservable (p : ℕ) {θ : T → (Fin p �
       congr!)
   refine ((hI1.sub hI2').sub (integrable_const (log (Fintype.card ℤˣ : ℝ)))).congr
     (ae_of_all _ fun ω => ?_)
-  simp only [Pi.sub_apply, Function.comp_apply]
+  simp only [Pi.sub_apply]
   rw [← log_cavity_sum_eq_log_integral_cavityObservable p θ a ω]
   have h := log_sum_exp_dilutedEnergy_eq_cavity θ (fun I => (ω I).1) (fun I => (ω I).2)
     ({a} : Finset ι)
@@ -91,8 +91,8 @@ theorem measurable_cavityObservable_disorder (hθm : Measurable (Function.uncurr
         else (ω I).1) :=
     measurable_pi_iff.2 fun I => by
       by_cases h : Disjoint I.1 ({a} : Finset ι)
-      · simp only [h, if_true]; exact measurable_const
-      · simp only [h, if_false]; exact measurable_fst.comp (measurable_pi_apply I)
+      · simp only [h, ite_true]; exact measurable_const
+      · simp only [h, ite_false]; exact measurable_fst.comp (measurable_pi_apply I)
   have ht : Measurable fun ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T) =>
       (fun I : {I : Finset ι // I.card = q + 1} => (ω I).2) :=
     measurable_pi_iff.2 fun I => measurable_snd.comp (measurable_pi_apply I)
@@ -134,6 +134,7 @@ section Bounds
 
 variable {p : ℕ} {θ : T → (Fin p → ℤˣ) → ℝ} {Sθ : T → ℝ}
 
+omit [MeasurableSpace T] in
 /-- For means in `[-1, 1]`, `|log ⟨F⟩_y| ≤ s` for the cavity observable. -/
 theorem abs_log_average_cavityObservable_le (hθ : ∀ t x, |θ t x| ≤ Sθ t) (a : ι)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
@@ -157,6 +158,7 @@ section Glue
 
 variable {p : ℕ} (a : ι)
 
+omit [MeasurableSpace T] in
 /-- The number of terms of the glued disorder is the total count of the clauses meeting `a`. -/
 theorem cavityCount_glueDisorder (ω₀ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = p} →
     ℕ × (ℕ → T)) (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)} →
@@ -166,6 +168,7 @@ theorem cavityCount_glueDisorder (ω₀ : {J : Finset {j // j ∉ ({a} : Finset 
   exact sum_congr rfl fun I _ => by
     simp only [glueDisorder_of_not_disjoint p {a} ω₀ ω₁ I.1 I.2]
 
+omit [MeasurableSpace T] in
 /-- The bound of the cavity energy of the glued disorder is the sum of `S_θ` over the terms. -/
 theorem cavityBound_glueDisorder (Sθ : T → ℝ)
     (ω₀ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = p} → ℕ × (ℕ → T))
@@ -243,6 +246,66 @@ theorem integrable_exp_cavity_weight_disorder (hSm : Measurable Sθ)
 
 end Weights
 
+section Polynomial
+
+/-- **The error of one cavity configuration is dominated by an exponential.** If the union of the
+blocks has `k ≤ q R` sites, with `R` the number of terms, and `δ N ≤ γ q`, then the error
+`(2 k (k + 1) K₀ + 2 K₁ k³) / N + 8 k δ` of `abs_integral_log_cavity_sub_le` is at most
+`6 q³ (4 K₀ + 2 K₁ + 8 γ) e^R / N`, since `R³ ≤ 6 e^R`. -/
+theorem cavity_error_le_exp (k R q : ℕ) (hq : 1 ≤ q) (hk : k ≤ q * R) {K₀ K₁ γ δ N : ℝ}
+    (hK₀ : 0 ≤ K₀) (hK₁ : 0 ≤ K₁) (hγ : 0 ≤ γ) (hN : 0 < N) (hδ0 : 0 ≤ δ) (hδ : δ * N ≤ γ * q) :
+    (2 * k * (k + 1) * K₀ + 2 * K₁ * (k : ℝ) ^ 3) / N + 8 * k * δ ≤
+      6 * (q : ℝ) ^ 3 * (4 * K₀ + 2 * K₁ + 8 * γ) / N * exp R := by
+  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
+  have hk' : (k : ℝ) ≤ q * R := by exact_mod_cast hk
+  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg _
+  have hR0 : (0 : ℝ) ≤ R := Nat.cast_nonneg _
+  have hkk : (k : ℝ) * (k + 1) ≤ 2 * (k : ℝ) ^ 3 := by
+    rcases Nat.eq_zero_or_pos k with h | h
+    · simp [h]
+    · have : (1 : ℝ) ≤ k := by exact_mod_cast h
+      nlinarith [mul_nonneg hk0 hk0]
+  have hRR : (R : ℝ) ≤ (R : ℝ) ^ 3 := by
+    exact_mod_cast Nat.le_self_pow (by norm_num) R
+  have hk3 : (k : ℝ) ^ 3 ≤ (q : ℝ) ^ 3 * (R : ℝ) ^ 3 := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ hk0 hk' 3
+  have hR3 : (R : ℝ) ^ 3 ≤ 6 * exp R := by
+    have := Real.pow_div_factorial_le_exp (R : ℝ) hR0 3
+    norm_num [Nat.factorial] at this
+    linarith
+  have hq3 : (q : ℝ) ^ 2 ≤ (q : ℝ) ^ 3 := pow_le_pow_right₀ hq1 (by norm_num)
+  have hδq : 8 * (k : ℝ) * (δ * N) ≤ 8 * γ * ((q : ℝ) ^ 3 * (R : ℝ) ^ 3) := by
+    calc 8 * (k : ℝ) * (δ * N) ≤ 8 * (q * R : ℝ) * (γ * q) :=
+          mul_le_mul (by linarith) hδ (mul_nonneg hδ0 hN.le) (by positivity)
+      _ = 8 * γ * ((q : ℝ) ^ 2 * R) := by ring
+      _ ≤ 8 * γ * ((q : ℝ) ^ 3 * (R : ℝ) ^ 3) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul hq3 hRR hR0 (by positivity)) (by positivity)
+  have hnum : 2 * k * (k + 1) * K₀ + 2 * K₁ * (k : ℝ) ^ 3 + 8 * (k : ℝ) * (δ * N) ≤
+      (4 * K₀ + 2 * K₁ + 8 * γ) * ((q : ℝ) ^ 3 * (R : ℝ) ^ 3) := by
+    have h1 : 2 * (k : ℝ) * (k + 1) * K₀ ≤ 4 * K₀ * ((q : ℝ) ^ 3 * (R : ℝ) ^ 3) := by
+      calc 2 * (k : ℝ) * (k + 1) * K₀ = 2 * K₀ * ((k : ℝ) * (k + 1)) := by ring
+        _ ≤ 2 * K₀ * (2 * (k : ℝ) ^ 3) := mul_le_mul_of_nonneg_left hkk (by positivity)
+        _ ≤ 2 * K₀ * (2 * ((q : ℝ) ^ 3 * (R : ℝ) ^ 3)) :=
+          mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+        _ = 4 * K₀ * ((q : ℝ) ^ 3 * (R : ℝ) ^ 3) := by ring
+    have h2 : 2 * K₁ * (k : ℝ) ^ 3 ≤ 2 * K₁ * ((q : ℝ) ^ 3 * (R : ℝ) ^ 3) :=
+      mul_le_mul_of_nonneg_left hk3 (by positivity)
+    nlinarith
+  have hfin : (4 * K₀ + 2 * K₁ + 8 * γ) * ((q : ℝ) ^ 3 * (R : ℝ) ^ 3) ≤
+      6 * (q : ℝ) ^ 3 * (4 * K₀ + 2 * K₁ + 8 * γ) * exp R := by
+    have : (q : ℝ) ^ 3 * (R : ℝ) ^ 3 ≤ (q : ℝ) ^ 3 * (6 * exp R) :=
+      mul_le_mul_of_nonneg_left hR3 (by positivity)
+    nlinarith [mul_le_mul_of_nonneg_left this (show 0 ≤ 4 * K₀ + 2 * K₁ + 8 * γ by positivity)]
+  have hrw : (2 * k * (k + 1) * K₀ + 2 * K₁ * (k : ℝ) ^ 3) / N + 8 * k * δ =
+      (2 * k * (k + 1) * K₀ + 2 * K₁ * (k : ℝ) ^ 3 + 8 * (k : ℝ) * (δ * N)) / N := by
+    field_simp
+  rw [hrw]
+  refine (div_le_div_of_nonneg_right (hnum.trans hfin) hN.le).trans (le_of_eq ?_)
+  ring
+
+end Polynomial
+
 section Main
 
 variable {q : ℕ} {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} {ν : Measure T} [IsProbabilityMeasure ν]
@@ -253,7 +316,7 @@ hypotheses of `abs_integral_log_cavity_sub_le` for every choice of the clauses m
 cavity term `E log ⟨Av ℰ⟩_-` of (6.114) is within `C e^{γ (e E e^{2 S_θ} - 1)} / (N - 1)` of
 `E ∫ log ⟨F⟩_y dμ^{⊗}(y)`, the same quantity for independent means `y_i ~ μ`, where `γ` is the
 rate of the system with `a`, `Λ = γ` the total rate of the clauses meeting `a`,
-`|γ - γ_-| (N - 1) ≤ γ q` and `C = 6 e q³ (2 K₀ + 2 K₁ + 8 γ q)`. -/
+`|γ - γ_-| (N - 1) ≤ γ q` and `C = 6 q³ (4 K₀ + 2 K₁ + 8 γ)`. -/
 theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.uncurry θ))
     {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     (hU2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν)
@@ -285,7 +348,7 @@ theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.u
           ∂Measure.pi (fun _ : {j // j ∉ ({a} : Finset ι)} => μ)
         ∂Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))| ≤
-      6 * exp 1 * (q : ℝ) ^ 3 * (2 * K₀ + 2 * K₁ + 8 * γ * q) *
+      6 * (q : ℝ) ^ 3 * (4 * K₀ + 2 * K₁ + 8 * γ) *
         exp (γ * (exp 1 * ∫ y, exp (2 * Sθ y) ∂ν - 1)) /
         Fintype.card {j // j ∉ ({a} : Finset ι)} := by
   set N' := Fintype.card {j // j ∉ ({a} : Finset ι)} with hN'
@@ -341,10 +404,94 @@ theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.u
     refine h1.trans ?_
     have hcnt : (0 : ℝ) ≤ (cavityCount (q + 1) a (fun I => (ω I).1) : ℝ) := Nat.cast_nonneg _
     have h2 := Real.add_one_le_exp (cavityBound (q + 1) Sθ a (fun I => (ω I).1) (fun I => (ω I).2))
-    rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
     refine le_trans (by linarith) (Real.exp_le_exp.2 (show
       cavityBound (q + 1) Sθ a (fun I => (ω I).1) (fun I => (ω I).2) ≤ _ by linarith))
-  sorry
+  have : Nonempty T := nonempty_of_isProbabilityMeasure ν
+  obtain ⟨hwint, hwval⟩ :=
+    integrable_and_integral_exp_cavity_weight (p := q + 1) lam a hSm hE (ν := ν)
+  rw [hΛ] at hwval
+  set c' : ℝ := 6 * (q : ℝ) ^ 3 * (4 * K₀ + 2 * K₁ + 8 * γ) / N' with hc'
+  have hGi := (hΦ.integrable_comp_of_integrable hG).prod_right_ae
+  have hfib : ∀ᵐ ω₁ ∂(Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} //
+      ¬ Disjoint I.1 ({a} : Finset ι)} => μ₀),
+      |∫ ω₀, (fun ω => G ω - Qf ω) (glueDisorder (q + 1) {a} ω₀ ω₁)
+        ∂(Measure.pi fun _ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} =>
+          μ₀)| ≤ c' * exp (1 * ((∑ C, (ω₁ C).1 : ℕ) : ℝ) +
+            2 * ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)) := by
+    filter_upwards [hGi] with ω₁ hGω₁
+    set ω₀' : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} → ℕ × (ℕ → T) :=
+      fun _ => (0, fun _ => Classical.arbitrary T) with hω₀'
+    set r : {I : Finset ι // I.card = q + 1} → ℕ := fun I => (glueDisorder (q + 1) {a} ω₀' ω₁ I).1
+      with hr
+    set t : {I : Finset ι // I.card = q + 1} → ℕ → T :=
+      fun I => (glueDisorder (q + 1) {a} ω₀' ω₁ I).2 with ht
+    have hFpt : ∀ ω₀, cavityObservable (q + 1) θ a
+        (fun I => (glueDisorder (q + 1) {a} ω₀ ω₁ I).1)
+        (fun I => (glueDisorder (q + 1) {a} ω₀ ω₁ I).2) = cavityObservable (q + 1) θ a r t :=
+      fun ω₀ => cavityObservable_congr_data (q + 1) θ a
+        (fun I hI => by simp only [hr, glueDisorder_of_not_disjoint _ _ _ _ I hI])
+        (fun I hI k _ => by simp only [ht, glueDisorder_of_not_disjoint _ _ _ _ I hI])
+    have hE1 : ∀ ω₀ J, (glueDisorder (q + 1) {a} ω₀ ω₁ (restrictClause {a} J)).1 = (ω₀ J).1 :=
+      fun ω₀ J => congrArg Prod.fst (congrFun (glueDisorder_restrictClause (q + 1) {a} ω₀ ω₁) J)
+    have hE2 : ∀ ω₀ J, (glueDisorder (q + 1) {a} ω₀ ω₁ (restrictClause {a} J)).2 = (ω₀ J).2 :=
+      fun ω₀ J => congrArg Prod.snd (congrFun (glueDisorder_restrictClause (q + 1) {a} ω₀ ω₁) J)
+    have hGeq : ∀ ω₀, G (glueDisorder (q + 1) {a} ω₀ ω₁) =
+        log (∫ ρ, cavityObservable (q + 1) θ a r t ρ
+          ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => uniformOn (Set.univ : Set ℤˣ)).tilted
+            (dilutedEnergy (q + 1) θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2))) := by
+      intro ω₀
+      simp only [hGdef, hE1, hE2, fun ρ => congrFun (hFpt ω₀) ρ]
+    have hQeq : ∀ ω₀, Qf (glueDisorder (q + 1) {a} ω₀ ω₁) =
+        ∫ y : {j // j ∉ ({a} : Finset ι)} → ℝ, log (∑ ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ,
+          (∏ i, (1 + y i * ((ρ i : ℤ) : ℝ)) / 2) * cavityObservable (q + 1) θ a r t ρ)
+          ∂Measure.pi (fun _ : {j // j ∉ ({a} : Finset ι)} => μ) := by
+      intro ω₀
+      simp only [hQdef, fun ρ => congrFun (hFpt ω₀) ρ]
+    have hpt := abs_integral_log_cavity_sub_le hθm hSm hθ hU2 h632 h632m hK₀ hγm hC lam hlam
+      hcost hμm hμ hfixm hfix r t
+    set Q0 : ℝ := ∫ y : {j // j ∉ ({a} : Finset ι)} → ℝ, log (∑ ρ : {j // j ∉ ({a} : Finset ι)} →
+      ℤˣ, (∏ i, (1 + y i * ((ρ i : ℤ) : ℝ)) / 2) * cavityObservable (q + 1) θ a r t ρ)
+      ∂Measure.pi (fun _ : {j // j ∉ ({a} : Finset ι)} => μ) with hQ0
+    set A : ({J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} → ℕ × (ℕ → T)) → ℝ :=
+      fun ω₀ => log (∫ ρ, cavityObservable (q + 1) θ a r t ρ
+          ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => uniformOn (Set.univ : Set ℤˣ)).tilted
+            (dilutedEnergy (q + 1) θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2))) with hA
+    have hAint : Integrable A (Measure.pi fun _ : {J : Finset {j // j ∉ ({a} : Finset ι)} //
+        J.card = q + 1} => μ₀) := hGω₁.congr (ae_of_all _ fun ω₀ => hGeq ω₀)
+    have hfeq : ∫ ω₀, (fun ω => G ω - Qf ω) (glueDisorder (q + 1) {a} ω₀ ω₁)
+        ∂(Measure.pi fun _ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} =>
+          μ₀) = (∫ ω₀, A ω₀ ∂(Measure.pi fun _ : {J : Finset {j // j ∉ ({a} : Finset ι)} //
+            J.card = q + 1} => μ₀)) - Q0 := by
+      have : (fun ω₀ => (fun ω => G ω - Qf ω) (glueDisorder (q + 1) {a} ω₀ ω₁)) =
+          fun ω₀ => A ω₀ - Q0 := funext fun ω₀ => by simp only [hGeq, hQeq, hA, hQ0]
+      rw [this, integral_sub hAint (integrable_const _), integral_const]
+      simp
+    rw [hfeq]
+    refine hpt.trans ?_
+    have hcnt : cavityCount (q + 1) a r = ∑ C, (ω₁ C).1 := cavityCount_glueDisorder a ω₀' ω₁
+    have hs : cavityBound (q + 1) Sθ a r t = ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k) :=
+      cavityBound_glueDisorder a Sθ ω₀' ω₁
+    have hk : (cavityBlocks (q + 1) a r).card ≤ q * ∑ C, (ω₁ C).1 := by
+      have := card_cavityBlocks_le (q + 1) a r
+      rw [hcnt] at this
+      simpa using this
+    have hbd := cavity_error_le_exp (cavityBlocks (q + 1) a r).card (∑ C, (ω₁ C).1) q hq hk hK₀
+      hK₁ γ.2 hN'pos (abs_nonneg _) hdiff
+    rw [hs]
+    calc _ ≤ exp (2 * ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)) *
+          (6 * (q : ℝ) ^ 3 * (4 * K₀ + 2 * K₁ + 8 * γ) / N' * exp ((∑ C, (ω₁ C).1 : ℕ) : ℝ)) :=
+          mul_le_mul_of_nonneg_left hbd (exp_pos _).le
+      _ = _ := by rw [hc', Real.exp_add, one_mul]; ring
+  have hmain := abs_integral_le_integral_of_abs_integral_fibre_le hΦ (hG.sub hQ)
+    (hwint.const_mul c') hfib
+  have hsub : ∫ z, (G - Qf) z ∂(Measure.pi fun _ : {I : Finset ι // I.card = q + 1} =>
+      μ₀) = (∫ ω, G ω ∂(Measure.pi fun _ : {I : Finset ι // I.card = q + 1} => μ₀)) -
+        ∫ ω, Qf ω ∂(Measure.pi fun _ : {I : Finset ι // I.card = q + 1} => μ₀) :=
+    integral_sub hG hQ
+  rw [hsub, integral_const_mul, hwval] at hmain
+  refine hmain.trans (le_of_eq ?_)
+  rw [hc']
+  ring
 
 end Main
 

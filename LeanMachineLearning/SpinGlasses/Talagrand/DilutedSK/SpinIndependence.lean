@@ -85,7 +85,7 @@ noncomputable def decoupledAverage {J S : Type*} [Fintype S] [DecidableEq S] (p 
         ∂Measure.pi fun s => dilutedGibbs p θ w (ω s)) ∂Measure.pi fun _ : S => P
 
 /-- The energy of the diluted model is jointly measurable in the disorder and the configuration. -/
-theorem measurable_dilutedEnergy_disorder [MeasurableSpace T] {p : ℕ}
+theorem measurable_dilutedEnergy_prod_disorder [MeasurableSpace T] {p : ℕ}
     {θ : T → (Fin p → ℝ) → ℝ} (hθm : Measurable (Function.uncurry θ)) :
     Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) × (ι → ℝ) =>
       dilutedEnergy p θ (fun I => (z.1 I).1) (fun I => (z.1 I).2) z.2 := by
@@ -130,7 +130,7 @@ theorem measurable_integral_pi_dilutedGibbs {S : Type*} [Fintype S] [MeasurableS
         (S → ι → ℝ) => (z.1 s, z.2 s) :=
       ((measurable_pi_apply s).comp measurable_fst).prodMk ((measurable_pi_apply s).comp
         measurable_snd)
-    exact (measurable_dilutedEnergy_disorder hθm).comp h1
+    exact (measurable_dilutedEnergy_prod_disorder hθm).comp h1
   have hm := measurable_integral_tilted_disorder (μ₀ := Measure.pi fun _ : S =>
     Measure.pi fun _ : ι => gaussianReal 0 w) hE hg
   have e : (fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>

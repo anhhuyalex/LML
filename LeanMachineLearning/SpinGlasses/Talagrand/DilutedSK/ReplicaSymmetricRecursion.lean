@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCavityStep
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricInduction
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 public import Mathlib.Tactic.FieldSimp
@@ -43,21 +44,6 @@ open Finset MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
 namespace SpinGlasses
-
-/-- The Poisson integral of a monotone function is monotone in the mean. -/
-theorem lintegral_poissonMeasure_mono {F : ℕ → ℝ≥0∞} (hF : Monotone F) {a b : ℝ≥0} (hab : a ≤ b) :
-    ∫⁻ n, F n ∂poissonMeasure a ≤ ∫⁻ n, F n ∂poissonMeasure b := by
-  obtain ⟨c, rfl⟩ : ∃ c, b = a + c := ⟨b - a, (add_tsub_cancel_of_le hab).symm⟩
-  have h := lintegral_comp_sum_pi_poissonMeasure (M := Bool) (r := fun x => cond x a c) F
-  simp only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false] at h
-  rw [← h]
-  have h2 : ∫⁻ n, F (n true) ∂Measure.pi (fun x : Bool => poissonMeasure (cond x a c)) =
-      ∫⁻ n, F n ∂poissonMeasure a := by
-    have := (measurePreserving_eval (fun x : Bool => poissonMeasure (cond x a c))
-      true).lintegral_comp (measurable_from_nat (f := F))
-    simpa using this
-  rw [← h2]
-  exact lintegral_mono fun n => hF (Nat.le_add_right _ _)
 
 variable {ι T : Type*} [Fintype ι] [LinearOrder ι]
 

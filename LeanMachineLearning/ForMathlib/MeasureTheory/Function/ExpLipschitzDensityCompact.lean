@@ -241,9 +241,9 @@ theorem isCompact_exp_lipschitz_densities (hB : 0 ≤ B) :
               rw [mul_assoc, ← Real.exp_add]; simp
         exact h3
       have hFmem : F ∈ 𝓕 := ⟨hg0, hg, by
-        show c₂⁻¹ ≤ g 0
+        change c₂⁻¹ ≤ g 0
         rw [inv_eq_one_div, div_le_iff₀ hc₂pos]; linarith, by
-        show g 0 ≤ c₁⁻¹
+        change g 0 ≤ c₁⁻¹
         rw [inv_eq_one_div, le_div_iff₀ hc₁pos]; linarith⟩
       refine ⟨⟨F, hFmem⟩, ?_, ?_⟩
       · exact hgI
@@ -257,3 +257,7 @@ theorem isCompact_exp_lipschitz_densities (hB : 0 ≤ B) :
         exact integral_congr_ae (hΦ0 f)
   rw [himg]
   exact hK.image hΦc
+
+end Lp
+
+end MeasureTheory

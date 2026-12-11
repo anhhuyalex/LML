@@ -28,12 +28,44 @@ namespace MeasureTheory
 
 variable {J : Type*} [Fintype J] [DecidableEq J] {X : J → Type*} [∀ j, MeasurableSpace (X j)]
 
+variable (η : ∀ j, Measure (X j)) [∀ j, IsProbabilityMeasure (η j)] (j : J) {U : (∀ j, X j) → ℝ}
+
+/-- For a measurable energy bounded above, the Boltzmann weight of the configuration with the
+coordinate `j` replaced by `x` is integrable. -/
+theorem integrable_exp_update_pi (hU : Measurable U) {C : ℝ} (hUC : ∀ σ, U σ ≤ C) (x : X j) :
+    Integrable (fun σ => exp (U (update σ j x))) (Measure.pi η) :=
+  Integrable.of_bound
+    ((measurable_exp.comp (hU.comp measurable_update')).comp
+      (measurable_id.prodMk measurable_const)).aestronglyMeasurable (exp C)
+    (ae_of_all _ fun σ => by
+      rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
+      exact exp_le_exp.2 (hUC _))
+
+/-- **The density of one coordinate of a Gibbs measure, explicitly.** For probability measures
+`η j` and a measurable `U` bounded above, the law of `σ j` under `(Measure.pi η).tilted U` is
+`(η j).withDensity Y` with `Y x = (∫ exp (U (σ with σ j := x)) dη(σ)) / ∫ exp (U σ) dη(σ)`. -/
+theorem map_eval_pi_tilted_eq_withDensity (hU : Measurable U) {C : ℝ} (hUC : ∀ σ, U σ ≤ C) :
+    ((Measure.pi η).tilted U).map (fun σ => σ j) =
+      (η j).withDensity (fun x => ENNReal.ofReal
+        ((∫ σ, exp (U (update σ j x)) ∂Measure.pi η) / ∫ σ, exp (U σ) ∂Measure.pi η)) := by
+  set P : Measure (∀ j, X j) := Measure.pi η with hP
+  set Z : ℝ := ∫ σ, exp (U σ) ∂P with hZ
+  have hZpos : 0 < Z := integral_exp_pos_of_ae_le hU.aemeasurable (ae_of_all _ hUC)
+  have hΦ : Measurable fun σ : ∀ j, X j => ENNReal.ofReal (exp (U σ) / Z) :=
+    ENNReal.measurable_ofReal.comp ((measurable_exp.comp hU).div_const Z)
+  have h1 := map_eval_withDensity_pi η j hΦ
+  have e : P.tilted U = P.withDensity (fun σ => ENNReal.ofReal (exp (U σ) / Z)) := rfl
+  rw [e, h1]
+  congr 1
+  funext x
+  rw [← ofReal_integral_eq_lintegral_ofReal ((integrable_exp_update_pi η j hU hUC x).div_const Z)
+    (ae_of_all _ fun σ => div_nonneg (exp_pos _).le hZpos.le), integral_div]
+
 /-- **Law of one coordinate of a Gibbs measure, log-Lipschitz density.** For probability
 measures `η j`, a measurable `U` with `U ≤ C` and `U (update σ j y) ≤ U (update σ j x) + L ρ x y`
 for all `σ`, `x`, `y`, the law of `σ j` under `(Measure.pi η).tilted U` is `(η j).withDensity Y`
 for a measurable `Y ≥ 0` with `Y y ≤ Y x exp (L ρ x y)`. -/
-theorem exists_pi_tilted_siteDensity (η : ∀ j, Measure (X j)) [∀ j, IsProbabilityMeasure (η j)]
-    (j : J) {U : (∀ j, X j) → ℝ} (hU : Measurable U) {C : ℝ} (hUC : ∀ σ, U σ ≤ C) {L : ℝ}
+theorem exists_pi_tilted_siteDensity (hU : Measurable U) {C : ℝ} (hUC : ∀ σ, U σ ≤ C) {L : ℝ}
     {ρ : X j → X j → ℝ}
     (hL : ∀ σ x y, U (update σ j y) ≤ U (update σ j x) + L * ρ x y) :
     ∃ Y : X j → ℝ, Measurable Y ∧ (∀ x, 0 ≤ Y x) ∧
@@ -43,26 +75,13 @@ theorem exists_pi_tilted_siteDensity (η : ∀ j, Measure (X j)) [∀ j, IsProba
   set P : Measure (∀ j, X j) := Measure.pi η with hP
   set Z : ℝ := ∫ σ, exp (U σ) ∂P with hZ
   have hZpos : 0 < Z := integral_exp_pos_of_ae_le hU.aemeasurable (ae_of_all _ hUC)
+  have hint := integrable_exp_update_pi η j hU hUC
   have hGm : Measurable fun q : (∀ j, X j) × X j => exp (U (update q.1 j q.2)) :=
     measurable_exp.comp (hU.comp measurable_update')
-  have hint : ∀ x : X j, Integrable (fun σ => exp (U (update σ j x))) P := fun x =>
-    Integrable.of_bound
-      (hGm.comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable (exp C)
-      (ae_of_all _ fun σ => by
-        rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
-        exact exp_le_exp.2 (hUC _))
   refine ⟨fun x => (∫ σ, exp (U (update σ j x)) ∂P) / Z,
-    ?_, fun x => div_nonneg (integral_nonneg fun _ => (exp_pos _).le) hZpos.le, ?_, ?_⟩
+    ?_, fun x => div_nonneg (integral_nonneg fun _ => (exp_pos _).le) hZpos.le,
+    map_eval_pi_tilted_eq_withDensity η j hU hUC, ?_⟩
   · exact (hGm.stronglyMeasurable.integral_prod_left').measurable.div_const Z
-  · have hΦ : Measurable fun σ : ∀ j, X j => ENNReal.ofReal (exp (U σ) / Z) :=
-      ENNReal.measurable_ofReal.comp ((measurable_exp.comp hU).div_const Z)
-    have h1 := map_eval_withDensity_pi η j hΦ
-    have e : P.tilted U = P.withDensity (fun σ => ENNReal.ofReal (exp (U σ) / Z)) := rfl
-    rw [e, h1]
-    congr 1
-    funext x
-    rw [← ofReal_integral_eq_lintegral_ofReal ((hint x).div_const Z)
-      (ae_of_all _ fun σ => div_nonneg (exp_pos _).le hZpos.le), integral_div]
   · intro x y
     rw [div_mul_eq_mul_div]
     refine div_le_div_of_nonneg_right ?_ hZpos.le

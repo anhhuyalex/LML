@@ -8,6 +8,9 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinOperator
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentLimitClosed
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ExpLipschitzDensityCompact
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensityLaw
 
 /-!
 # Theorem 6.7.13 for the continuous-spin operator
@@ -24,7 +27,7 @@ Theorem 6.7.9).
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Filter Topology
+open Finset MeasureTheory ProbabilityTheory Filter Topology Real
 open scoped ENNReal NNReal BoundedContinuousFunction
 
 namespace SpinGlasses
@@ -67,7 +70,8 @@ theorem tendsto_transportCost_continuousSpinOperator_of_moments (η : Measure α
     (Λ := γ * q * ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν)
     (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.natCast_ne_top _)) hA)
     hTle
-    (fun (f : {f : α →ᵇ ℝ // ‖f‖ ≤ 1}) (Y : Lp ℝ 1 η) => ∫ x, f.1 x * Y x ∂η) ?_ ?_ ?_ μ hμC htight h679
+    (fun (f : {f : α →ᵇ ℝ // ‖f‖ ≤ 1}) (Y : Lp ℝ 1 η) => ∫ x, f.1 x * Y x ∂η) ?_ ?_ ?_ μ hμC
+    htight h679
   · intro f Y hY
     exact abs_integral_mul_le_one f.1.continuous.aestronglyMeasurable (hbd f) hY.1 hY.2
   · intro f
@@ -77,5 +81,89 @@ theorem tendsto_transportCost_continuousSpinOperator_of_moments (η : Measure α
   · intro Y hY Y' hY' hne
     obtain ⟨f, hf1, hf⟩ := exists_integral_mul_ne_of_ne hY.1 hY'.1 hne
     exact ⟨⟨f, hf1⟩, hf⟩
+
+universe u
+
+/-- **Theorem 6.7.13 for the diluted continuous-spin model (6.220).** Let `ι N` be the sites of the
+`N`-th system, `i N` a site, `θ` non positive and `A`-Lipschitz (Lemma 6.7.4), bounded by `Sθ`,
+`η` a probability on `ℝ` with all exponential moments, and `μ N` the law, under the disorder, of
+the density `Y N ω ∈ L¹(η)` of the spin `σ (i N)` under the Gibbs measure: the measure `μ_N` of
+Section 6.7. If the mean number `lam N * #{clauses through i N}` of terms through the site is
+bounded by `γ₀`, then `μ_N` is tight (Lemmas 6.7.15 and 6.7.16), and if the moments of `μ_N` are
+asymptotically invariant under `T = continuousSpinOperator` (the conclusion (6.204) of
+Theorem 6.7.9, here the hypothesis `h679`), then the transport cost between `μ_N` and `T μ_N`
+tends to `0`. -/
+theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
+    {ι : ℕ → Type u} [∀ N, Fintype (ι N)] [∀ N, LinearOrder (ι N)] (i : ∀ N, ι N) {q : ℕ}
+    {T : Type*} [MeasurableSpace T] {θ : T → (Fin (q + 1) → ℝ) → ℝ} {Sθ : T → ℝ} {A : ℝ≥0}
+    (η : Measure ℝ) [IsProbabilityMeasure η] (hη : ∀ c : ℝ, Integrable (fun x => exp (c * |x|)) η)
+    [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
+    (hθm : Measurable (Function.uncurry θ))
+    (hA : ∀ t (s s' : Fin (q + 1) → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j))
+    (hθ0 : ∀ t s, θ t s ≤ 0) (hθ : ∀ s x, |θ s x| ≤ Sθ s) (hSm : Measurable Sθ)
+    (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0)
+    (hint : ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν ≠ ∞)
+    (lam : ℕ → ℝ≥0) (γ₀ : ℝ≥0)
+    (hlam : ∀ N, lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.1} ≤ γ₀)
+    (Y : ∀ N, ({I : Finset (ι N) // I.card = q + 1} → ℕ × (ℕ → T)) → Lp ℝ 1 η)
+    (hY0 : ∀ N ω, 0 ≤ᵐ[η] Y N ω)
+    (hYlaw : ∀ N ω, ((Measure.pi fun _ : ι N => η).tilted
+        (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2))).map (fun σ => σ (i N)) =
+      η.withDensity fun x => ENNReal.ofReal (Y N ω x))
+    (μ : ℕ → Measure (Lp ℝ 1 η))
+    (hμ : ∀ N, μ N = (dilutedDisorder (ι N) (q + 1) ν (lam N)).map (Y N))
+    (h679 : ∀ l : List {f : ℝ →ᵇ ℝ // ‖f‖ ≤ 1}, Tendsto (fun N =>
+      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂η).prod ∂μ N -
+      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂η).prod ∂(continuousSpinOperator η θ ν γ (μ N)))
+      atTop (𝓝 0)) :
+    Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 η => edist a b) (μ N)
+      (continuousSpinOperator η θ ν γ (μ N))) atTop (𝓝 0) := by
+  have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
+    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+  -- the canonical site density class, and the bound (6.221), for each `N`
+  have key : ∀ N, ∃ Yc : ({I : Finset (ι N) // I.card = q + 1} → ℕ × (ℕ → T)) → Lp ℝ 1 η,
+      Measurable Yc ∧ (∀ ω, 0 ≤ᵐ[η] Yc ω ∧ ∫ x, Yc ω x ∂η = 1) ∧ Yc = Y N ∧
+      ∀ k : ℕ, poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.1})
+        {n | n ≤ k} ≤ (dilutedDisorder (ι N) (q + 1) ν (lam N)).map Yc
+          {D | 0 ≤ᵐ[η] D ∧ ∫ x, D x ∂η = 1 ∧
+            ∃ f : ℝ → ℝ, f =ᵐ[η] D ∧ ∀ x y, f y ≤ f x * exp (k * A * |y - x|)} := by
+    intro N
+    obtain ⟨Yc, hm, h1, hl, hp⟩ := exists_measurable_gibbsSiteDensityClass (ι := ι N) (q + 1) hθm
+      hA hθ0 η ν (lam N) (i N)
+    refine ⟨Yc, hm, h1, funext fun ω => eq_of_withDensity_ofReal_eq (h1 ω).1 (hY0 N ω)
+      ((hl ω).symm.trans (hYlaw N ω)), fun k => ?_⟩
+    simpa only [Real.dist_eq] using hp k
+  choose Yc hYcm hYc1 hYcY hYcpo using key
+  have hμY : ∀ N, μ N = (dilutedDisorder (ι N) (q + 1) ν (lam N)).map (Yc N) := fun N => by
+    rw [hμ, hYcY N]
+  have : ∀ N, IsProbabilityMeasure (μ N) := fun N => by rw [hμ N]; infer_instance
+  have hμC : ∀ N, μ N {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1 := fun N => by
+    rw [hμY N, Measure.map_apply (hYcm N) hCm]
+    have : (Yc N) ⁻¹' {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = Set.univ :=
+      Set.eq_univ_of_forall fun ω => hYc1 N ω
+    rw [this, measure_univ]
+  refine tendsto_transportCost_continuousSpinOperator_of_moments η hθm hθ hSm ν γ hint μ hμC ?_
+    h679
+  intro ε hε
+  obtain ⟨k, hk⟩ := exists_poissonMeasure_Ioi_le γ₀ hε
+  set K : Set (Lp ℝ 1 η) := {D | 0 ≤ᵐ[η] D ∧ ∫ x, D x ∂η = 1 ∧
+    ∃ f : ℝ → ℝ, f =ᵐ[η] D ∧ ∀ x y, f y ≤ f x * exp (k * A * |y - x|)} with hK
+  have hKc : IsCompact K :=
+    isCompact_exp_lipschitz_densities η hη (B := (k : ℝ) * A) (by positivity)
+  refine ⟨K, hKc, fun N => ?_⟩
+  have hle : μ N K ≥ poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} |
+      i N ∈ I.1}) {n | n ≤ k} := by
+    rw [hμY N]
+    exact hYcpo N k
+  calc μ N Kᶜ = 1 - μ N K := prob_compl_eq_one_sub hKc.isClosed.measurableSet
+    _ ≤ 1 - poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.1})
+        {n | n ≤ k} := tsub_le_tsub_left hle 1
+    _ = poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.1})
+        (Set.Ioi k) := by
+      rw [← prob_compl_eq_one_sub (MeasurableSet.of_discrete)]
+      congr 1
+      ext n
+      simp
+    _ ≤ ε := hk _ (hlam N)
 
 end SpinGlasses

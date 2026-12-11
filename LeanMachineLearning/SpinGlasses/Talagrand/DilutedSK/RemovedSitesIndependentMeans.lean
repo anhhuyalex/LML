@@ -97,7 +97,8 @@ theorem cavityRatio_pi_eq_one_site (p : ℕ) (θ : T → (Fin p → ℤˣ) → �
     funext a
     simp only [Function.comp_apply]
     by_cases ha : j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A
-    · rw [glue_apply_of_mem A ρ ε ha, glue_apply_of_mem A ρ (fun _ => ε (lab j)) ha]
+    · rw [piEquivPiSubtypeProd_symm_apply_of_mem A ρ ε ha,
+        piEquivPiSubtypeProd_symm_apply_of_mem A ρ (fun _ => ε (lab j)) ha]
       have hl : (⟨j.1.1.1.orderEmbOfFin j.1.1.2 a, not_not.2 ha⟩ : {j // ¬ j ∉ A}) = lab j :=
         Subtype.ext (hlab j a ha)
       rw [hl]

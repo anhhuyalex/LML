@@ -122,7 +122,7 @@ theorem exists_mem_adjoin_eq_eval {A : Subalgebra ℝ C(Y, ℝ)} {ψ : C(Y, ℝ)
   refine ⟨Polynomial.aeval ψ p, ?_, fun y => ?_⟩
   · have : Algebra.adjoin ℝ {ψ} ≤ A := Algebra.adjoin_le (by simpa using hψ)
     exact this (by rw [Algebra.adjoin_singleton_eq_range_aeval]; exact ⟨p, rfl⟩)
-  · simp [ContinuousMap.evalAlgHom]
+  · simp
 
 omit [MeasurableSpace Y] [BorelSpace Y] in
 /-- **Stone-Weierstrass on a compact set.** If `g f` separate the points, every continuous `φ`

@@ -41,14 +41,6 @@ universe u w₂
 
 variable {ι T : Type*} [Fintype ι] [LinearOrder ι]
 
-omit [Fintype ι] in
-/-- The spin of a site of `A` in a glued configuration is the glued spin. -/
-theorem glue_apply_of_mem (A : Finset ι) (ρ : {j // j ∉ A} → ℤˣ) (ε : {j // ¬ j ∉ A} → ℤˣ)
-    {i : ι} (hi : i ∈ A) :
-    (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, ε) i =
-      ε ⟨i, not_not.2 hi⟩ :=
-  piEquivPiSubtypeProd_symm_apply_of_mem A ρ ε hi
-
 /-- **`⟨σ_ℓ⟩` as the ratio of Proposition 6.2.7 (6.72), (6.77), Ising spins.** For `ℓ ∈ A`, the
 Gibbs average of `σ_ℓ` is the ratio of the averages, over the Gibbs measure of the system on the
 sites outside `A` and the uniform spins of `A`, of `ε_ℓ ℰ` and `ℰ`, where `ℰ = exp ∑_j W_j` is the
@@ -79,7 +71,7 @@ theorem integral_tilted_dilutedEnergy_eq_ratio_terms (p : ℕ) {θ : T → (Fin 
     (measurable_of_finite _) (C := 1) (fun σ => by
       rcases Int.units_eq_one_or (σ ℓ) with h | h <;> simp [h])
   rw [h]
-  simp only [dilutedEnergy_cavity_eq_sum_terms, glue_apply_of_mem A _ _ hℓ]
+  simp only [dilutedEnergy_cavity_eq_sum_terms, piEquivPiSubtypeProd_symm_apply_of_mem A _ _ hℓ]
 
 /-- **Proposition 6.2.7 for the terms of the clauses meeting `A` (the core of Lemma 6.4.3).**
 Fix the clauses that meet `A`, through counts `r` and parameters `t`, such that the sets

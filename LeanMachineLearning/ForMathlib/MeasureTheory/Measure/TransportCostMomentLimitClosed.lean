@@ -85,7 +85,8 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
     exact hback _ h2 h1
   let ρ : ℕ → ProbabilityMeasure C := fun n =>
     ⟨(μ n).comap ((↑) : C → Y), hprob _ (hμC n)⟩
-  have hρmap : ∀ n, (ρ n : Measure C).map ((↑) : C → Y) = μ n := fun n => hback _ (hμC n) inferInstance
+  have hρmap : ∀ n, (ρ n : Measure C).map ((↑) : C → Y) = μ n := fun n =>
+    hback _ (hμC n) inferInstance
   have key := tendsto_transportCost_of_moments (Y := C) (𝔉 := 𝔉)
     (D := D) (fun x y => hD x x.2 y y.2) hDt T' ?_ hΛ ?_
     (fun f => ⟨fun y => g f y, (hg1 f).continuousOn.domRestrict⟩) (fun f y => hg f y y.2)
