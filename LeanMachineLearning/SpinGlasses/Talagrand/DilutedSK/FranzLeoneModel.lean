@@ -39,7 +39,6 @@ theorem map_cloud_clauses_eq (ν : Measure T) [IsProbabilityMeasure ν] (mean : 
         (Measure.infinitePi fun _ : (C ⊕ ι) × ℕ => ν)).map
       (fun z (I : C) => (z.1 (Sum.inl I), fun j : ℕ => z.2 (Sum.inl I, j))) =
       Measure.pi fun _ : C => (poissonMeasure l).prod (Measure.infinitePi fun _ : ℕ => ν) := by
-  classical
   have hinj : Function.Injective fun p : C × ℕ => ((Sum.inl p.1 : C ⊕ ι), p.2) := fun a b h => by
     have := Prod.mk.inj h
     exact Prod.ext (Sum.inl_injective this.1) this.2

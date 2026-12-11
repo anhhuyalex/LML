@@ -64,7 +64,6 @@ theorem sum_injective_eq_factorial_smul_sum_orderEmbOfFin {R : Type*} [AddCommMo
     (hH : ∀ (π : Equiv.Perm (Fin p)) (u : Fin p → ι), H (u ∘ π) = H u) :
     ∑ u ∈ univ.filter (fun u : Fin p → ι => Function.Injective u), H u =
       p.factorial • ∑ I : {I : Finset ι // I.card = p}, H (I.1.orderEmbOfFin I.2) := by
-  classical
   have hmaps : ∀ u ∈ univ.filter (fun u : Fin p → ι => Function.Injective u),
       univ.image u ∈ (univ : Finset (Finset ι)).filter (fun I => I.card = p) := fun u hu => by
     simp only [mem_filter, mem_univ, true_and] at hu ⊢

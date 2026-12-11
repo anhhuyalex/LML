@@ -413,7 +413,7 @@ lemma hasDerivAt_and_abs_le_log_interpPartition
       have h := (measurePreserving_eval (fun _ : Fin M => gaussianReal 0 1)
         k).integral_comp_of_aestronglyMeasurable continuous_abs.aestronglyMeasurable
       rw [show (∫ ξ : Fin M → ℝ, |ξ k| ∂γ_M) = ∫ y : ℝ, |y| ∂gaussianReal 0 1 from h]
-    rw [hξ, interpDerivTiltedStateBound, interpDerivDisorderBound]
+    rw [hξ, interpDerivDisorderBound]
     dsimp only [b_ω]
     simp only [abs_of_nonneg hD0, one_div, mul_assoc, Finset.mul_sum, mul_left_comm _ (Real.exp _)]
 

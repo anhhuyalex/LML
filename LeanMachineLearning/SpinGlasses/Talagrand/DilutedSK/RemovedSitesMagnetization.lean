@@ -559,7 +559,99 @@ theorem exists_integral_abs_tilted_sub_cavityRatio_le (p : ℕ) (hp : 2 ≤ p) (
       hg.aestronglyMeasurable (ae_of_all _ fun t => ?_)
     rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
     exact exp_le_exp.2 (by nlinarith [(abs_nonneg _).trans (hθ t fun _ => 1)])
-  trace_state
-  sorry
+  -- the integrand `h` of the bound off the rare event
+  set Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} with hMm
+  set P₁ := Measure.pi (fun _ : Mm => (poissonMeasure lam).prod
+    (Measure.infinitePi fun _ : ℕ => ν)) with hP₁
+  set C₁ : ℝ := 8 * ((p - 1 : ℕ) : ℝ) ^ 2 * max K₀ 0 / ((Fintype.card ι : ℝ) - A.card) with hC₁
+  have hC₁0 : 0 ≤ C₁ := by
+    have : (0 : ℝ) < (Fintype.card ι : ℝ) - A.card := by
+      have : A.card < Fintype.card ι := hkN
+      have : (A.card : ℝ) < Fintype.card ι := by exact_mod_cast this
+      linarith
+    positivity
+  obtain ⟨hhi, hhint⟩ := integrable_and_integral_card_mul_sum_pi_poisson_infinitePi (M := Mm) ν
+    (fun _ => lam) hg (fun t => (exp_pos _).le) hgi
+  have hBadm : MeasurableSet ((glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
+      d')) ⁻¹' removedSitesBad p A) :=
+    measurable_glueDisorder_const p A d' (measurableSet_removedSitesBad p A)
+  have hfh : ∀ ω₁ ∉ (glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d')) ⁻¹'
+      removedSitesBad p A, ∫ ω₀, |cavityRatio p θ A hℓ (fun I => (glueDisorder p A ω₀ ω₁ I).1)
+        (fun I => (glueDisorder p A ω₀ ω₁ I).2) (G (glueDisorder p A ω₀ ω₁)) -
+        cavityRatio p θ A hℓ (fun I => (glueDisorder p A ω₀ ω₁ I).1)
+        (fun I => (glueDisorder p A ω₀ ω₁ I).2) (PM (glueDisorder p A ω₀ ω₁))|
+        ∂Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+        C₁ * (((∑ I, (ω₁ I).1 : ℕ) : ℝ) *
+          ∑ I, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k))) := by
+    sorry
+  have hmain := integral_le_integral_add_mul_measure_glue p A
+    ((poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) _ hF0 hFm hF2 hBadm
+    (h := fun ω₁ => C₁ * (((∑ I, (ω₁ I).1 : ℕ) : ℝ) *
+          ∑ I, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k))))
+    (fun ω₁ => mul_nonneg hC₁0 (mul_nonneg (Nat.cast_nonneg _)
+      (sum_nonneg fun _ _ => sum_nonneg fun _ _ => (exp_pos _).le))) (hhi.const_mul C₁) hfh
+  refine hmain.trans ?_
+  set γ : ℝ := (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) with hγ
+  have hγ0 : 0 ≤ γ := by positivity
+  have hΛ : ((∑ _ : Mm, lam : ℝ≥0) : ℝ) ≤ A.card * γ := by
+    rw [NNReal.coe_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_subtype]
+    have := card_filter_not_disjoint_le p A
+    have h2 : ((#{I : {I : Finset ι // I.card = p} | ¬ Disjoint I.1 A} : ℕ) : ℝ) ≤
+        A.card * ((Fintype.card ι - 1).choose (p - 1) : ℕ) := by exact_mod_cast this
+    have h3 := mul_le_mul_of_nonneg_right h2 (NNReal.coe_nonneg lam)
+    calc _ ≤ _ := h3
+      _ = A.card * γ := by rw [hγ]; ring
+  have hΛ0 : (0 : ℝ) ≤ ((∑ _ : Mm, lam : ℝ≥0) : ℝ) := NNReal.coe_nonneg _
+  have hint : ∫ ω₁, C₁ * (((∑ I, (ω₁ I).1 : ℕ) : ℝ) *
+      ∑ I, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k))) ∂P₁ =
+      C₁ * ((((∑ _ : Mm, lam : ℝ≥0) : ℝ) + ((∑ _ : Mm, lam : ℝ≥0) : ℝ) ^ 2) *
+        ∫ t, exp (2 * Sθ t) ∂ν) := by
+    rw [integral_const_mul]; congr 1
+  have hbad : (P₁ ((glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d')) ⁻¹'
+      removedSitesBad p A)) = (Measure.pi fun _ : {I : Finset ι // I.card = p} =>
+        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad p A) :=
+    measure_glueDisorder_const_mem_removedSitesBad p A _ d'
+  have hbound := measure_removedSites_bad_le ν p A lam hp hpN
+  have hN1 : (0 : ℝ) < (Fintype.card ι : ℝ) - 1 := by
+    have : (p : ℝ) < Fintype.card ι := by exact_mod_cast hpN
+    have : (2 : ℝ) ≤ p := by exact_mod_cast hp
+    linarith
+  have hNk : (0 : ℝ) < (Fintype.card ι : ℝ) - A.card := by
+    have : (A.card : ℝ) < Fintype.card ι := by exact_mod_cast hkN
+    linarith
+  set Pb := ((Measure.pi fun _ : {I : Finset ι // I.card = p} =>
+    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad p A)).toReal
+    with hPb
+  have hPb' : ((Fintype.card ι : ℝ) - 1) * Pb ≤ (A.card : ℝ) ^ 2 * (p - 1) * γ +
+      A.card * γ ^ 2 + (A.card : ℝ) ^ 2 * (p - 1) ^ 2 * γ ^ 2 := by
+    have h1 := ENNReal.toReal_mono (by finiteness) hbound
+    rw [ENNReal.toReal_mul] at h1
+    have hc : (Fintype.card ι : ℝ) - 1 = ((Fintype.card ι - 1 : ℕ) : ℝ) := by
+      rw [Nat.cast_sub (by omega)]; simp
+    have hp1 : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by rw [Nat.cast_sub (by omega)]; simp
+    rw [hc]
+    rw [ENNReal.toReal_add (by finiteness) (by finiteness),
+      ENNReal.toReal_add (by finiteness) (by finiteness)] at h1
+    simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_natCast, ENNReal.coe_toReal, NNReal.coe_mul,
+      ENNReal.toReal_natCast] at h1
+    simp only [Nat.cast_mul, Nat.cast_pow, hp1] at h1
+    convert h1 using 2
+    exact hPb
+  have hG0 : 0 ≤ ∫ t, exp (2 * Sθ t) ∂ν := integral_nonneg fun t => (exp_pos _).le
+  rw [hbad, hint]
+  have h1 : C₁ * ((((∑ _ : Mm, lam : ℝ≥0) : ℝ) + ((∑ _ : Mm, lam : ℝ≥0) : ℝ) ^ 2) *
+        ∫ t, exp (2 * Sθ t) ∂ν) ≤ C₁ * (((A.card : ℝ) * γ + ((A.card : ℝ) * γ) ^ 2) *
+        ∫ t, exp (2 * Sθ t) ∂ν) :=
+    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (by nlinarith) hG0) hC₁0
+  have h2 : Pb ≤ ((A.card : ℝ) ^ 2 * (p - 1) * γ + A.card * γ ^ 2 +
+      (A.card : ℝ) ^ 2 * (p - 1) ^ 2 * γ ^ 2) / ((Fintype.card ι : ℝ) - 1) := by
+    rw [le_div_iff₀ hN1]; linarith
+  have h3 : C₁ * (((A.card : ℝ) * γ + ((A.card : ℝ) * γ) ^ 2) * ∫ t, exp (2 * Sθ t) ∂ν) =
+      8 * ((p - 1 : ℕ) : ℝ) ^ 2 * max K₀ 0 * ((A.card : ℝ) * γ + ((A.card : ℝ) * γ) ^ 2) /
+        ((Fintype.card ι : ℝ) - A.card) * ∫ t, exp (2 * Sθ t) ∂ν := by
+    rw [hC₁]; ring
+  calc _ ≤ _ := add_le_add h1 (mul_le_mul_of_nonneg_left h2 (by norm_num : (0 : ℝ) ≤ 2))
+    _ = _ := by rw [h3]; ring
 
 end SpinGlasses

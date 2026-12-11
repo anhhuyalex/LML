@@ -429,11 +429,6 @@ theorem integral_abs_interpState_xi_tilted_le (N M : ℕ) {V : (Fin M → ℝ) �
   exact (measurePreserving_eval (fun _ : Fin M => gaussianReal 0 1)
     k).integral_comp_of_aestronglyMeasurable continuous_abs.aestronglyMeasurable
 
-/-- The Gibbs average of the state part of the envelope of the energy derivative, bounded using
-`integral_abs_interpState_xi_tilted_le`: `D (2 √δ)⁻¹ ∑_k √(1-q) e^{2B} E|ξ|`. -/
-noncomputable def interpDerivTiltedStateBound (M : ℕ) (D B δ q : ℝ) : ℝ :=
-  ∑ _k : Fin M, D * (2 * √δ)⁻¹ * (√(1 - q) * (Real.exp (2 * B) * ∫ y : ℝ, |y| ∂gaussianReal 0 1))
-
 /-- **The Gibbs average of the energy derivative is bounded uniformly in `s ∈ [δ, 1 - δ]`** by an
 integrable function of the disorder. -/
 theorem abs_integral_interpEnergyDeriv_tilted_le (N M : ℕ) {V : (Fin M → ℝ) → ℝ}
@@ -442,7 +437,9 @@ theorem abs_integral_interpEnergyDeriv_tilted_le (N M : ℕ) {V : (Fin M → ℝ
     (h1 : δ ≤ s) (h2 : δ ≤ 1 - s) (ω : InterpDisorder N M) :
     |∫ x, interpEnergyDeriv N M V' q r s ω x ∂(interpBase N M).tilted
         (interpEnergy N M V q r s ω)| ≤
-      interpDerivDisorderBound N M D δ q r ω + interpDerivTiltedStateBound M D B δ q := by
+      interpDerivDisorderBound N M D δ q r ω +
+        ∑ _k : Fin M, D * (2 * √δ)⁻¹ *
+          (√(1 - q) * (Real.exp (2 * B) * ∫ y : ℝ, |y| ∂gaussianReal 0 1)) := by
   have hs0 : 0 ≤ s := (hδ.trans_le h1).le
   have hcpos : 0 ≤ (2 * √δ)⁻¹ := by positivity
   have hEm := measurable_interpEnergy N M hV q r s ω
@@ -475,7 +472,8 @@ theorem abs_integral_interpEnergyDeriv_tilted_le (N M : ℕ) {V : (Fin M → ℝ
     simp only [interpDerivStateBound, Finset.mul_sum]
   have hξ : ∫ x, interpDerivStateBound N M D δ q x
       ∂(interpBase N M).tilted (interpEnergy N M V q r s ω) ≤
-      interpDerivTiltedStateBound M D B δ q := by
+      ∑ _k : Fin M, D * (2 * √δ)⁻¹ *
+        (√(1 - q) * (Real.exp (2 * B) * ∫ y : ℝ, |y| ∂gaussianReal 0 1)) := by
     simp_rw [hsplit]
     rw [integral_finsetSum _ fun k _ => (((hxiP k).const_mul _).const_mul _)]
     refine Finset.sum_le_sum fun k _ => ?_
@@ -589,7 +587,9 @@ theorem hasDerivAt_interpPressure_eq (N M : ℕ) {V : (Fin M → ℝ) → ℝ}
     (E' := fun s' ω x => interpEnergyDeriv N M V' q r s' ω x) (s := Set.Ioo (s - δ) (s + δ))
     (Ioo_mem_nhds (by linarith) (by linarith)) (measurable_interpEnergy_uncurry N M hVm q r)
     (measurable_interpEnergyDeriv_uncurry N M hV'm q r s) hlogi
-    (g := fun ω => interpDerivDisorderBound N M D δ q r ω + interpDerivTiltedStateBound M D B δ q)
+    (g := fun ω => interpDerivDisorderBound N M D δ q r ω +
+      ∑ _k : Fin M, D * (2 * √δ)⁻¹ *
+        (√(1 - q) * (Real.exp (2 * B) * ∫ y : ℝ, |y| ∂gaussianReal 0 1)))
     ((integrable_interpDerivDisorderBound N M D δ q r).add (integrable_const _))
     (ae_of_all _ fun ω s' hs' => by
       obtain ⟨h1, h2⟩ := hδb s' hs'

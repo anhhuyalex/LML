@@ -427,10 +427,13 @@ theorem smartPathDisorder_eq {N M : ℕ} (Pold : Measure (Fin M → Fin N → �
     smartPathDisorder Pold v =
       (Pold.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod (gaussianReal 0 v) := rfl
 
+/-- The smart-path quenched disorder law is finite when the old-row law `Pold` is. -/
 instance {N M : ℕ} (Pold : Measure (Fin M → Fin N → ℝ)) [IsFiniteMeasure Pold] (v : ℝ≥0) :
     IsFiniteMeasure (smartPathDisorder Pold v) := by
   rw [smartPathDisorder_eq]; infer_instance
 
+/-- The smart-path quenched disorder law is a probability measure when the old-row law `Pold` is:
+it is the product of `Pold`, the standard Gaussian on the new row and `𝒩(0, v)`. -/
 instance {N M : ℕ} (Pold : Measure (Fin M → Fin N → ℝ)) [IsProbabilityMeasure Pold] (v : ℝ≥0) :
     IsProbabilityMeasure (smartPathDisorder Pold v) := by
   rw [smartPathDisorder_eq]; infer_instance
