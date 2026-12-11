@@ -31,7 +31,8 @@ namespace MeasureTheory
 block product measures. -/
 theorem measurePreserving_pi_sum_split {X ι κ₁ κ₂ : Type*} [MeasurableSpace X] [Fintype ι]
     [Fintype κ₁] [Fintype κ₂] (φ : κ₁ ⊕ κ₂ ≃ ι) (μ : Measure X) [SigmaFinite μ] :
-    MeasurePreserving (fun (x : ι → X) => ((fun i => x (φ (Sum.inl i)), fun j => x (φ (Sum.inr j))) :
+    MeasurePreserving
+      (fun x : ι → X => ((fun i => x (φ (Sum.inl i)), fun j => x (φ (Sum.inr j))) :
         (κ₁ → X) × (κ₂ → X)))
       (Measure.pi fun _ : ι => μ)
       ((Measure.pi fun _ : κ₁ => μ).prod (Measure.pi fun _ : κ₂ => μ)) := by
