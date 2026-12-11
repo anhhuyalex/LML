@@ -34,11 +34,6 @@ open scoped NNReal
 
 namespace SpinGlasses
 
-/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
-the counting measure). -/
-local notation "smartBase[" ρ ", " M "]" =>
-  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-
 section Joint
 
 variable {N M : ℕ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {k : Fin M}

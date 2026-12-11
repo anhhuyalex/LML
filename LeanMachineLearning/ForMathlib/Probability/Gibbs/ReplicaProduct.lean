@@ -1052,6 +1052,16 @@ theorem integral_four_combination {β : Type*} [MeasurableSpace β] {m : Measure
   rw [hfun, integral_add' ((h₁.sub h₂).sub h₃) h₄, integral_sub' (h₁.sub h₂) h₃,
     integral_sub' h₁ h₂]
 
+/-- Integral of a four-term sum of integrable functions valued in a real normed space. -/
+theorem integral_add_four {β : Type*} [MeasurableSpace β] {m : Measure β}
+    {g₁ g₂ g₃ g₄ : β → V} (h₁ : Integrable g₁ m) (h₂ : Integrable g₂ m) (h₃ : Integrable g₃ m)
+    (h₄ : Integrable g₄ m) :
+    ∫ x, (g₁ x + g₂ x + g₃ x + g₄ x) ∂m =
+      (∫ x, g₁ x ∂m) + (∫ x, g₂ x ∂m) + (∫ x, g₃ x ∂m) + ∫ x, g₄ x ∂m := by
+  rw [integral_add (f := fun x => g₁ x + g₂ x + g₃ x) (g := g₄) ((h₁.add h₂).add h₃) h₄,
+    integral_add (f := fun x => g₁ x + g₂ x) (g := g₃) (h₁.add h₂) h₃,
+    integral_add (f := g₁) (g := g₂) h₁ h₂]
+
 section Exchangeability
 
 variable {J : Type*} [Fintype J] (ν : Measure α) [IsProbabilityMeasure ν]

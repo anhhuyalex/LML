@@ -28,11 +28,6 @@ open MeasureTheory ProbabilityTheory Filter
 open scoped BigOperators Topology
 namespace SpinGlasses
 
-/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
-the counting measure). -/
-local notation "smartBase[" ρ ", " M "]" =>
-  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-
 /-- **Talagrand (2.26) and (5.13)–(5.14), at fixed disorder, for a general field energy.**
 Differentiation through all replica and auxiliary integrals is justified by Gaussian first moments.
 A field energy `V` bounded above, with Fréchet derivative `∑_k V' k S · dS_k` and measurable

@@ -422,7 +422,7 @@ A real function $c$ on a measure space $(\Omega,P)$, with lines $\tau\mapsto\ome
 ($\omega_{c(\omega)}=\omega$), is a \emph{standard Gaussian coordinate} if
 $\int c\,\Phi\,dP=\int\Phi'\,dP$ whenever $\Phi'(\omega)$ is the derivative of $\tau\mapsto\Phi(\omega_\tau)$
 at $\tau=c(\omega)$ and both integrands are integrable. The identity of $\mathcal N(0,1)$ is one (Stein's
-lemma), and the property passes to a factor of a finite product of probability laws, to a factor of a
+lemma), and the property passes to a factor of a finite product of $\sigma$-finite measures in which the factor carrying the coordinate is a probability law (the hypotheses of \href{https://github.com/TauCetiProject/TauCeti/blob/5bbd0c670679cde9a8c6af4795c70ba4103d9bc1/TauCeti/MeasureTheory/Constructions/Pi.lean}{TauCeti's \texttt{measurePreserving\_update\_prod\_pi}}), to a factor of a
 product of two s-finite laws, and to finite multiples of the law. Consequences, for bounded observables
 $F$ of the replicas and one-replica observables $h$ with bounded derivative $h'$ along the lines:
 \begin{enumerate}

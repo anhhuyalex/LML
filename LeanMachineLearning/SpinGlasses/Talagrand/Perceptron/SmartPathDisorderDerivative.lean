@@ -28,11 +28,6 @@ open MeasureTheory ProbabilityTheory Filter
 open scoped BigOperators Topology
 namespace SpinGlasses
 
-/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
-the counting measure). -/
-local notation "smartBase[" ρ ", " M "]" =>
-  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-
 /-- **Disorder-averaged Talagrand (2.26) and (5.13), with (2.27) substituted.** A field energy
 `V` with Fréchet derivative `∑_k V' k S · dS_k`, `|V| ≤ B` and measurable partials `|V' k| ≤ D`
 suffices to pass the derivative through the auxiliary, replica and disorder integrals; the

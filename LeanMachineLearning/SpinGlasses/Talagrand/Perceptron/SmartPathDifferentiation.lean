@@ -35,11 +35,6 @@ open MeasureTheory ProbabilityTheory
 open scoped BigOperators
 namespace SpinGlasses
 
-/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
-the counting measure). -/
-local notation "smartBase[" ρ ", " M "]" =>
-  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-
 /-- The parameter derivative of a fixed-spin field in (2.15), with full size `N + 1`. -/
 theorem hasDerivAt_perceptron_smart_path_field {N : ℕ} {t : ℝ}
     (ht : t ∈ Set.Ioo (0 : ℝ) 1) (g : Fin N → ℝ) (a : ℝ)

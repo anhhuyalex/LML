@@ -39,11 +39,6 @@ open scoped BigOperators NNReal
 
 namespace SpinGlasses
 
-/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
-the counting measure). -/
-local notation "smartBase[" ρ ", " M "]" =>
-  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-
 /-- Square-root scaling prefactor of the Gaussian integration by parts on the smart path:
 `(1 / (2 * √(N + 1))) * (1 / √s) * √(s / (N + 1)) = 1 / (2 * (N + 1))` for `s > 0`. With `s = t`
 this is the quenched-disorder prefactor, with `s = 1 - t` the auxiliary-spin one. -/

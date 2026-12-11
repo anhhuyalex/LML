@@ -39,11 +39,6 @@ open scoped NNReal
 
 namespace SpinGlasses
 
-/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
-the counting measure). -/
-local notation "smartBase[" ρ ", " M "]" =>
-  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-
 /-- **Hypotheses (5.4)–(5.8) on a two-body potential.** `u` has the Fréchet derivative
 `w(x, y) dx + w(y, x) dy` (so `w = ∂u/∂x` and, as for a symmetric `u` (5.8), `∂u/∂y (x, y) =
 w(y, x)`), the partial `w` has the `x`-partial `w₁`, and `u`, `w`, `w₁` are bounded by `D` and

@@ -62,11 +62,6 @@ open scoped BigOperators NNReal ENNReal Topology
 
 namespace SpinGlasses
 
-/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
-the counting measure). -/
-local notation "smartBase[" ρ ", " M "]" =>
-  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-
 universe uR
 
 /-- **Abstract master bound behind Proposition 2.3.6, Eq. (2.66).** If each off-diagonal pair

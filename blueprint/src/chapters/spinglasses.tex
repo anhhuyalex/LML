@@ -660,7 +660,7 @@ pushforward of $\pi\otimes\mu_j$ under $(x,t)\mapsto x[j:=t]$.
         MeasureTheory.integral_pi_eq_integral_update}
   \leanok
   \uses{def:sg:update}
-Let $\pi=\bigotimes_{i}\mu_i$ be a finite product of probability measures. Replacing the $j$-th coordinate of
+Let $\pi=\bigotimes_{i}\mu_i$ be a finite product of $\sigma$-finite measures in which the resampled factor $\mu_j$ is a probability measure. Replacing the $j$-th coordinate of
 $x\sim\pi$ by an independent $t\sim\mu_j$ (Definition~\ref{def:sg:update}) preserves $\pi$: the map $(x,t)\mapsto x[j:=t]$ pushes $\pi\otimes\mu_j$ to $\pi$.
 Hence for integrable $f$, $\int f\,d\pi=\int\!\!\int f(x[j:=t])\,d\mu_j(t)\,d\pi(x)$.
 \end{lemma}
@@ -669,7 +669,8 @@ Hence for integrable $f$, $\int f\,d\pi=\int\!\!\int f(x[j:=t])\,d\mu_j(t)\,d\pi
   \leanok
 Both measures agree on boxes $\prod_i s_i$: the preimage of the box is $\prod_i s_i'\times s_j$ with $s_i'=s_i$ for $i\ne j$
 and $s_j'=\mathbb R$, of measure $\prod_{i\ne j}\mu_i(s_i)\,\mu_j(s_j)$. The integral formula is the change of variables for the
-pushforward followed by Fubini.
+pushforward followed by Fubini. The hypotheses (only $\mu_j$ a probability measure, the other factors $\sigma$-finite) are those of
+\href{https://github.com/TauCetiProject/TauCeti/blob/5bbd0c670679cde9a8c6af4795c70ba4103d9bc1/TauCeti/MeasureTheory/Constructions/Pi.lean}{TauCeti's \texttt{measurePreserving\_update\_prod\_pi}}; the Lean proof is the direct box computation above.
 \end{proof}
 
 \begin{theorem}[Coordinatewise Stein identity]\label{thm:sg:steinpi}

@@ -28,16 +28,6 @@ open scoped BigOperators Real
 
 namespace SpinGlasses
 
-/-- The integral of a sum of four integrable functions. -/
-theorem integral_add_four {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {μ : Measure α} {a b c d : α → E}
-    (ha : Integrable a μ) (hb : Integrable b μ) (hc : Integrable c μ) (hd : Integrable d μ) :
-    ∫ x, (a x + b x + c x + d x) ∂μ = (∫ x, a x ∂μ) + (∫ x, b x ∂μ) + (∫ x, c x ∂μ) +
-      ∫ x, d x ∂μ := by
-  rw [integral_add (f := fun x => a x + b x + c x) (g := d) ((ha.add hb).add hc) hd,
-    integral_add (f := fun x => a x + b x) (g := c) (ha.add hb) hc,
-    integral_add (f := a) (g := b) ha hb]
-
 /-- **Integrability of the disorder averages.** A bounded replica average that is measurable in the
 disorder, multiplied by a power of the global variable `T`, is integrable in the disorder. -/
 theorem sk_global_integrable (N : ℕ) (β h q : ℝ)
