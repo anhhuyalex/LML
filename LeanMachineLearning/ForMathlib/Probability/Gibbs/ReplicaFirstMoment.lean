@@ -58,7 +58,7 @@ theorem abs_integral_integral_pi_tilted_le_mul_sqrt {E : Ω → α → ℝ}
   have hUi : Integrable (fun ω => ∫ σ, |Φ ω σ| ^ 2
       ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P := by
     simp only [sq_abs]
-    exact integrable_integral_pi_tilted hE hprob hΦs (M := C ^ 2) fun ω σ => by
+    exact integrable_integral_pi_tilted hE hΦs (M := C ^ 2) fun ω σ => by
       rw [abs_of_nonneg (sq_nonneg _)]
       exact sq_le_sq' (neg_le_of_abs_le (hΦb ω σ)) (le_of_abs_le (hΦb ω σ))
   exact ProbabilityTheory.abs_integral_integral_le_mul_sqrt_of_abs_le (P := P)

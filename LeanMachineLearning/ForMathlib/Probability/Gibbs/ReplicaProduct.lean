@@ -859,13 +859,11 @@ theorem integrable_integral_pi_tilted_of_norm_le {E : Ω → α → ℝ}
     _ ≤ |M| := mul_le_of_le_one_right (abs_nonneg M) h1
 
 /-- A uniformly bounded, jointly measurable replica observable has an integrable Gibbs average
-in the environment. Its dependence on the environment may be shared with the energy. The
-normalization hypothesis `_hprob` is not used (see `integrable_integral_pi_tilted_of_norm_le`,
-which also allows observables valued in a normed space); it is kept so that the existing callers
-compile unchanged. -/
+in the environment. Its dependence on the environment may be shared with the energy. No
+normalization of the Gibbs measures is needed (see `integrable_integral_pi_tilted_of_norm_le`,
+which also allows observables valued in a normed space). -/
 theorem integrable_integral_pi_tilted {E : Ω → α → ℝ}
-    (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (_hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    (hE : Measurable fun p : Ω × α => E p.1 p.2) {P : Measure Ω} [IsFiniteMeasure P]
     {G : Ω → (ι → α) → ℝ} (hG : Measurable fun p : Ω × (ι → α) => G p.1 p.2)
     {M : ℝ} (hGb : ∀ ω σ, |G ω σ| ≤ M) :
     Integrable (fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P :=

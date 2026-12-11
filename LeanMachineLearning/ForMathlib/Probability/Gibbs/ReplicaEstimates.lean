@@ -429,7 +429,7 @@ theorem abs_integral_replicaPairAverage_tilted_le {α Ω R : Type*} [MeasurableS
         ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P := by
   rw [← integral_const_mul]
   refine abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
-    (ae_of_all _ fun _ => abs_nonneg _) ((integrable_integral_pi_tilted hE hprob
+    (ae_of_all _ fun _ => abs_nonneg _) ((integrable_integral_pi_tilted hE
       (G := fun _ σ => |F σ|) ((continuous_abs.measurable.comp hF).comp measurable_snd)
       fun _ σ => by simpa using hFb σ).const_mul _)
     (ae_of_all _ fun ω => ?_))

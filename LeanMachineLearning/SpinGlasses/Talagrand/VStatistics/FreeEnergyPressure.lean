@@ -128,7 +128,7 @@ theorem exists_abs_pStar_increment_sub_le :
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α : ℝ}, α = M / ((N : ℝ) + 1) → c₀ * (α * D) ≤ 1 →
         ∀ q : ℝ, |((N : ℝ) + 1) * (pStar[N, M + 1, u, q] - pStar[N, M, u, q]) -
           Epress[u, α, q]| ≤ Kc / √((N : ℝ) + 1) := by
-  refine ⟨4 * Real.exp 4, by positivity, fun {u D} hum hu huc hsymm hD1 => ?_⟩
+  refine ⟨4 * Real.exp 4, by positivity, fun {u D} hum hu huc hsymm => ?_⟩
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
   refine ⟨Real.exp 2 * √(8 * D), by positivity, fun {N M α} hα hc q => ?_⟩
   subst hα

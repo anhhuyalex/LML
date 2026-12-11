@@ -1771,6 +1771,14 @@ where the two replicas $\theta^1,\theta^2$ share the quenched Gaussians $z$ and 
 Differentiate $\mathbb E\log\mathbb E_\xi e^{V(\sqrt q z+\sqrt{1-q}\xi)}$ under the integral sign. The derivative of the field in $q$ has a $z$-part $(2\sqrt q)^{-1}z_k$ and a $\xi$-part $-(2\sqrt{1-q})^{-1}\xi_k$; Gaussian integration by parts in $z_k$ and in $\xi_k$ turns the two terms into the second-moment expressions above. Corrected reading of the book: (5.101) has two replicas that share $z$.
 \end{proof}
 
+\begin{remark}[Comparison with the book: (5.101)]
+\emph{Book:} (5.101) is displayed without proof, under the standing hypotheses (5.2), (5.4), (5.5).
+\emph{(1)} The Lean hypotheses are the regularity of \texttt{PairPotential} (derivatives of $u$ of order at most~2 bounded by $D$; the book assumes order~6, so this is weaker) and $q\in(0,1)$, needed to differentiate $\sqrt q$ and $\sqrt{1-q}$. No symmetry of $u$ is assumed: the symmetry is built into the Fr\'echet derivative $w(x,y)\,dx+w(y,x)\,dy$. No smallness of $\alpha$ and no restriction on $M$ is used.
+\emph{(2)} Nothing can be dropped: the bounds on $u$, $w$, $w_1$ are used for the domination under the integral sign.
+\emph{(3)} The book gives the formula without computation; Lean derives it by Gaussian integration by parts in $z_k$ and $\xi_k$.
+\emph{(4)} The replica superscripts are restored (two replicas sharing $z$); the printed formula without superscripts is a one-replica expression, which is false. The statement is for one fixed system $(N,M)$ and is exact (no error term).
+\end{remark}
+
 \begin{theorem}[(5.102): the pair-product estimate]\label{thm:sg-tal:vstat-pair-product}
 \lean{SpinGlasses.exists_abs_pairProduct_sub_rAQ_le,
       SpinGlasses.abs_integral_decoupledPairProduct_sub_le,
@@ -1803,15 +1811,22 @@ where $\langle\cdot\rangle$ is the two-replica Gibbs average of the decoupled sy
 Summing the three contributions gives $8B+4c$ with $B=O(\sqrt c)$.
 \end{proof}
 
+\begin{remark}[Comparison with the book: (5.102)]
+\emph{Book:} (5.102) is displayed without proof, in the form $|\partial_q p^*_{N,M}+r(\alpha,q)/2|\le K/\sqrt N$, under the standing hypotheses $D\ge1$, $L\alpha D\le1$, $q\in[0,1]$, derivatives of $u$ of order at most~6 bounded by $D$, and the symmetry (5.2).
+\emph{(1)} The Lean hypotheses are the symmetry, the regularity of \texttt{PairPotentialTwo}, $c_0\alpha D\le1$ with $c_0=4e^4$ universal, $q\in[0,1]$ (needed for $\sqrt q$ and $\sqrt{1-q}$), and, as non-book hypotheses, $\alpha\le2$ in place of $D\ge1$ (used only to bound $\alpha^3\le8$) and $M\ge3$ (the proof removes three distinct constraints).
+\emph{(2)} Both extra hypotheses can be removed cheaply: $\alpha\le2$ follows from $D\ge1$ as in \texttt{le\_two\_of\_mul\_mul\_le\_one}, and for $M\le2$ the pair product and $r(\alpha,q)$ are both $O(c)$.
+\emph{(3)} The book states the formula for the derivative; Lean states the two-replica pair product (the replica superscripts missing in the book's (5.101)--(5.102) are restored; the one-replica reading is false) and proves the three steps listed in the proof. The integrated form with the value (5.103) is \texttt{exists\_abs\_pStar\_sub\_formula\_le}.
+\emph{(4)} The rate $K/\sqrt{N+1}$ is the printed one. The constant $K$ depends only on $D$ (it does not depend on $\alpha$ or $q$), which is stronger than the book's $K$ depending on $D$ and $\alpha$.
+\end{remark}
+
 \begin{theorem}[The integrated formula and (5.93)]\label{thm:sg-tal:vstat-W-formula}
-\lean{SpinGlasses.PairPotentialTwo.Wfun_eq,
-      SpinGlasses.PairPotentialTwo.Wfun_eq_Wfun_one_add,
-      SpinGlasses.PairPotentialTwo.hasDerivAt_Wfun_q,
-      SpinGlasses.PairPotentialTwo.exists_pairProduct_hyp,
-      SpinGlasses.PairPotentialTwo.Wfun_eq_of_pairProduct,
-      SpinGlasses.PairPotentialTwo.Wfun_eq_Wfun_one_add_of_pairProduct,
-      SpinGlasses.PairPotentialTwo.hasDerivAt_Wfun_q_of_pairProduct,
+\lean{SpinGlasses.exists_Wfun_eq,
+      SpinGlasses.exists_Wfun_eq_Wfun_one_add,
+      SpinGlasses.exists_hasDerivAt_Wfun_q,
+      SpinGlasses.le_two_of_mul_mul_le_one,
+      SpinGlasses.two_le_four_mul_exp_four,
       SpinGlasses.PairPotentialTwo.abs_Wfun_sub_formula_le,
+      SpinGlasses.PairPotentialTwo.hasDerivAt_Wfun_q_of_eq,
       SpinGlasses.PairPotentialTwo.abs_pStar_sub_integral_rAQ_le,
       SpinGlasses.PairPotentialTwo.continuousOn_rAQ,
       SpinGlasses.abs_Wfun_sub_Wfun_le, SpinGlasses.PairPotential.abs_rAQ_sub_rAQ_le}
@@ -1819,16 +1834,23 @@ Summing the three contributions gives $8B+4c$ with $B=O(\sqrt c)$.
 \uses{thm:sg-tal:vstat-pstar-increment,thm:sg-tal:vstat-pstar-q-derivative,
       thm:sg-tal:vstat-pair-product}
 \talsource{Proposition~5.5.6, (5.93)}
-Let $u$ be a symmetric two-body potential with the regularity of \texttt{PairPotentialTwo}. There is $c_0\ge4e^4$ such that for $0\le\alpha\le2$ with $c_0\alpha D\le1$ and $x\in[0,1]$,
+There is a universal $c_0\ge4e^4$ such that for every symmetric two-body potential $u$ with the regularity of \texttt{PairPotentialTwo} and $D\ge1$, every $\alpha\ge0$ with $c_0\alpha D\le1$ and every $x\in[0,1]$,
 \[
  W(\alpha,x)=\frac{\alpha^2}{2}\,\mathbb E\,u(z,z')+\frac12\int_x^1 r(\alpha,t)\,dt ,
 \]
-and consequently $\partial W/\partial q=-\tfrac12 r(\alpha,q)$ on $(0,1)$ (5.93). Here $r(\alpha,t)=\alpha\,r^*(t,\gamma_{\alpha,t})$. This is unconditional: the pair-product estimate (5.102) (Theorem~\ref{thm:sg-tal:vstat-pair-product}) supplies the hypothesis of the general version \texttt{Wfun\_eq\_of\_pairProduct}, which assumes $\bigl|\mathbb E\langle T\rangle-r(\alpha,q)\bigr|\le K/\sqrt{N+1}$ for $q\in(0,1)$, $M\ge3$, $\alpha=M/(N+1)\le2$ and $c_1\alpha D\le1$.
+and consequently $\partial W/\partial q=-\tfrac12 r(\alpha,q)$ on $(0,1)$ (5.93). Here $r(\alpha,t)=\alpha\,r^*(t,\gamma_{\alpha,t})$.
 \end{theorem}
 \begin{proof}
 \leanok
-For fixed $N$ and $M\ge1$, (5.101) and the pair-product estimate give $|p^*_{N,M}(x)-(p^*_{N,M}(1)+\tfrac12\int_x^1r(\alpha',t)dt)|\le\varepsilon/2$ with $\alpha'=M/(N+1)$. The value at $q=1$ is the explicit $\alpha'^2/2\,\mathbb Eu$ (5.103). Replace $p^*$ by $W$ with (5.91) and $\alpha'$ by $\alpha$ using the Lipschitz bounds $|W(\alpha)-W(\beta)|\le(\alpha-\beta)+2D(\alpha-\beta)^2$ and $|r(\alpha)-r(\beta)|\le|\alpha-\beta|$. Taking $M=\lfloor\alpha(N+1)\rfloor$ and $N\to\infty$ proves the identity. The derivative follows by differentiating the integral with the continuity of $t\mapsto r(\alpha,t)$. The unconditional statement instantiates the hypothesis with $c_1=c_0$ of (5.102) and its constant $K$; the quantifiers match because (5.102) is stated for $t\in[0,1]$, a superset of $(0,1)$, and for $\alpha=M/(N+1)$.
+For fixed $N$ and $M\ge1$, (5.101) and the pair-product estimate give $|p^*_{N,M}(x)-(p^*_{N,M}(1)+\tfrac12\int_x^1r(\alpha',t)dt)|\le\varepsilon/2$ with $\alpha'=M/(N+1)$. The value at $q=1$ is the explicit $\alpha'^2/2\,\mathbb Eu$ (5.103). Replace $p^*$ by $W$ with (5.91) and $\alpha'$ by $\alpha$ using the Lipschitz bounds $|W(\alpha)-W(\beta)|\le(\alpha-\beta)+2D(\alpha-\beta)^2$ and $|r(\alpha)-r(\beta)|\le|\alpha-\beta|$. Taking $M=\lfloor\alpha(N+1)\rfloor$ and $N\to\infty$ proves the identity. The derivative follows by differentiating the integral with the continuity of $t\mapsto r(\alpha,t)$.
 \end{proof}
+\begin{remark}[Comparison with the book: (5.93) and the formula for $W$]
+\emph{Hypotheses of the book} (Proposition~5.5.6 and the end of its proof): $D\ge1$, $\alpha\le1/(LD)$, $q\in[0,1]$, the symmetry (5.2) of $u$, derivatives of $u$ of order at most~6 bounded by $D$, and the limit $N\to\infty$, $M/N\to\alpha$.
+\emph{(1) Assumed by the book?} The Lean hypotheses are $D\ge1$, $c_0\alpha D\le1$ with $c_0$ universal and chosen before $u$, $\alpha\ge0$, the symmetry, and the regularity of \texttt{PairPotentialTwo} (derivatives of $u$ up to order~3 bounded by $D$, which is weaker than the book's order~6). Nothing is assumed that the book derives: the pair-product estimate (5.102) is the theorem of the previous node, not a hypothesis, and the formula for $W$ is a conclusion.
+\emph{(2) Needed, weakened?} The estimates (5.91) and (5.102) are proved under $M/(N+1)\le2$ in place of $D\ge1$ in the current Lean version; here the book's $D\ge1$ is the primary hypothesis and $\alpha\le2$ is derived from it with $c_0\ge2$ (\texttt{le\_two\_of\_mul\_mul\_le\_one}: $c_0\alpha D\le1$ and $D\ge1$ give $\alpha\le1/2$). The range $x\in[0,1]$ is the book's $q\in[0,1]$; (5.93) is stated on the open interval $(0,1)$, where the derivative exists as a two-sided derivative.
+\emph{(3) Shorter, stronger, or supplying a step?} The book obtains the formula for $W$ by letting $N\to\infty$, $M/N\to\alpha$ and does not write the passage from $M/(N+1)$ to a real $\alpha$; Lean supplies it with the choice $M=\lfloor\alpha(N+1)\rfloor$ and the two Lipschitz bounds above (plan, Section~12.1, item~4).
+\emph{(4) Differences recorded.} The book prints $\mathbb E\,u(z,z)$ in the formula for $W$ and in (5.103); the correct expression has two independent copies, $\mathbb E\,u(z,z')$ (plan, Section~12.1, item~2). The normalization is $N+1$ sites, $c=1/(N+1)$, $\alpha=M/(N+1)$. The constant $K$ of the book does not appear: the statement is an identity. The auxiliary \texttt{hasDerivAt\_Wfun\_q\_of\_eq} is a helper that derives (5.93) from the formula and is not a source theorem.
+\end{remark}
 
 \begin{theorem}[Derivative of the interpolating pressure along $s$, general field energy]\label{thm:sg-tal:vstat-interp-derivative}
 \lean{SpinGlasses.hasDerivAt_interpPressure_eq, SpinGlasses.integral_interp_external_field_ibp}
@@ -1842,6 +1864,66 @@ $\frac1{N+1}\mathbb E\langle(2\sqrt{1-s})^{-1}\sum_i\sigma_iz'_i\sqrt r\rangle=\
 \leanok
 Differentiation under the integral sign with an envelope that is integrable uniformly on $[\delta,1-\delta]$; the Gibbs average of $|\xi_k|$ is at most $e^{2B}$ times its Gaussian average. The external-field part is Gaussian integration by parts in each $z'_i$.
 \end{proof}
+
+\begin{theorem}[The derivative of the interpolating pressure, regrouped; (5.105)]\label{thm:sg-tal:vstat-interp-derivative-regrouped}
+\lean{SpinGlasses.hasDerivAt_interpPressure, SpinGlasses.hasDerivAt_interpPressure_of_field,
+      SpinGlasses.interpPairProduct_eq, SpinGlasses.integrable_integral_interp_pair_of_bound}
+\leanok
+\uses{thm:sg-tal:vstat-interp-derivative}
+\talsource{Proof of Theorem~5.5.8, the displayed formula before (5.105)}
+For the two-body energy $V=\frac c2\sum_{k_1\ne k_2}u(S_{k_1},S_{k_2})$, $q\in[0,1]$, $r\ge0$ and $0<s<1$, the pressure $s\mapsto p_{N,M,s}$ is differentiable with
+\[
+ \frac{\partial p_{N,M,s}}{\partial s}=-\frac r2(1-q)-\frac12\,\nu_s\Bigl((R_{1,2}-q)\bigl(T-r\bigr)\Bigr),\qquad T=c^3\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}w(S^1_{k_1,s},S^1_{k_2,s})\,w(S^2_{k_1,s},S^2_{k_3,s}).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+The term $\mathrm I=-\frac12\nu_s((R_{1,2}-q)T)$ comes from Gaussian integration by parts in the field coordinates and the term $\mathrm{II}=-\frac r2(1-\nu_s(R_{1,2}))$ from that in the external field; the sum regroups to the displayed form.
+\end{proof}
+\begin{remark}[Comparison with the book: the derivative of $p_{N,M,s}$]
+\emph{Book:} the proof of Theorem~5.5.8 computes $\partial_sp_{N,M,s}=\mathrm I+\mathrm{II}$ with the ``heuristic principle (2.58)'' and writes the regrouped formula without a hypothesis list; the standing hypotheses are (5.2), (5.4), (5.5).
+\emph{(1)} The Lean hypotheses are the regularity of \texttt{PairPotentialTwo} (the second partials of $u$ are needed for the integrations by parts), $q\in[0,1]$ and $r\ge0$ (the square root $\sqrt r$ of the external field); no symmetry of $u$ is needed, and no smallness of $\alpha$. The hypotheses $q\in[0,1]$, $r\ge0$ are the book's: $q=\mathbb E\,\mathrm{th}^2(z\sqrt r)$ and $r=\alpha r^*\ge0$ are derived from the system (5.46), (5.81), (5.82) in the final theorem.
+\emph{(3)} The heuristic principle is not used: the same-replica terms cancel exactly in Lean, and the terms from the denominator are the replica differences of the Gibbs--Stein lemma. The book's printed $\mathrm{II}=-\frac r2(1-\nu(R_{1,2}))$ should have $\nu_s$.
+\emph{(4)} The two-replica product $T$ has the second factor $w(S^2_{k_1,s},S^2_{k_3,s})$ with the index $k_3$ (the printed second factor repeats $k_2$). The constraint count is $M$, the site count $N+1$, and $c=1/(N+1)$.
+\end{remark}
+
+\begin{lemma}[Continuity of the interpolating pressure on $[0,1]$]\label{lem:sg-tal:vstat-interp-continuity}
+\lean{SpinGlasses.continuousOn_interpPressure, SpinGlasses.continuous_interpEnergy_left}
+\leanok
+\talsource{Proof of Theorem~5.5.8, ``$p_{N,M,1}=p_{N,M,0}+\int_0^1\partial_sp_{N,M,s}\,ds$''}
+For a continuous field energy $V$ with $|V|\le B$, $s\mapsto p_{N,M,s}$ is continuous on $[0,1]$.
+\end{lemma}
+\begin{proof}
+\leanok
+Dominated convergence twice: the state integral is bounded by $\exp(B+\sum_i|z'_i|\sqrt r)$ and the logarithm of the partition function by \texttt{abs\_log\_integral\_exp\_interpEnergy\_le}. Continuity of $V$ is used at $s=1$, where there is no smoothing by $\xi$; the book's fundamental theorem of calculus tacitly uses this.
+\end{proof}
+
+\begin{theorem}[Theorem~5.5.8 (5.104), conditional on the overlap bound for the interpolating system]\label{thm:sg-tal:vstat-rs-conditional}
+\lean{SpinGlasses.exists_abs_pFree_sub_rs_le_of_overlap,
+      SpinGlasses.abs_pFree_sub_interpPressure_zero_add_le,
+      SpinGlasses.abs_integral_interp_overlap_mul_le,
+      SpinGlasses.abs_interpPairProduct_le}
+\leanok
+\uses{thm:sg-tal:vstat-interp-derivative-regrouped,lem:sg-tal:vstat-interp-continuity,
+      thm:sg-tal:vstat-W-formula,thm:sg-tal:vstat-pstar-increment}
+\talsource{Theorem~5.5.8, (5.104), reduced to (5.105)}
+Suppose that for a universal $c_1$ and every symmetric \texttt{PairPotentialTwo} with $D\ge1$ there is $K_b$ with $\nu_s((R_{1,2}-q)^2)\le K_b/(N+1)$ for all $s\in(0,1)$ and every solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha=M/(N+1)$ with $c_1\alpha D\le1$ and $M\ge3$ (the extension of (5.83) to the interpolating system). Then there are a universal $c_0\ge2$ and, for each such $u$, a $K$ with
+\[
+ \bigl|p_{N,M}-\mathrm{RS}(\alpha)\bigr|\le\frac K{\sqrt{N+1}},\qquad \mathrm{RS}(\alpha)=W(\alpha,q)-\frac r2(1-q)+\mathbb E\log\mathrm{ch}(z\sqrt r)+\log2,
+\]
+for the same solutions with $c_0\alpha D\le1$.
+\end{theorem}
+\begin{proof}
+\leanok
+Mean value inequality for $s\mapsto p_{N,M,s}+s\,\frac r2(1-q)$, continuous on $[0,1]$ and with derivative $-\frac12\nu_s((R_{1,2}-q)(T-r))$ on $(0,1)$. Since $|T-r|\le2\alpha^3D^2$ ($|T|\le\alpha^3D^2$ and $0\le r\le\alpha^3D^2$ by \texttt{rStar\_le}) the Cauchy--Schwarz inequality gives $|\nu_s((R_{1,2}-q)(T-r))|\le2\alpha^3D^2\,\nu_s((R_{1,2}-q)^2)^{1/2}$ (5.105). Then use $p_{N,M,1}=p_{N,M}$, $p_{N,M,0}=\log2+\mathbb E\log\mathrm{ch}(z\sqrt r)+p^*_{N,M}(q)$ (5.88) and (5.91).
+\end{proof}
+\begin{remark}[Comparison with the book: Theorem~5.5.8]
+\emph{Book:} ``if $L\alpha D\le1$ and $\alpha=M/N$, then $|p_{N,M}-\mathrm{RS}(\alpha)|\le K/\sqrt N$'', with $(q,r,\gamma)$ the solution of Theorem~5.5.4; the standing hypotheses are $D\ge1$, (5.2), (5.4); the proof ends ``one then extends (5.83) to the interpolating system to obtain (5.105) through the Cauchy--Schwarz inequality''.
+\emph{(1)} The hypotheses $r\ge0$ and $q\in[0,1]$ are derived from the fixed-point system. The hypothesis $M\ge3$ is not the book's: it is inherited from the cavity machinery behind the extension of (5.83) (the plan, Section~12.1 item~7). For $M\le2$ all terms are $O(1/N)$ but this is not formalized.
+\emph{(2)} The overlap bound $\nu_s((R_{1,2}-q)^2)\le K_b/(N+1)$ along the interpolation is a hypothesis, because the book gives it only as ``extends (5.83)''; it is the one missing input (Statement~B of the plan), so the theorem is explicitly conditional, not the source theorem. Everything else in the proof of (5.104) is proved: the derivative formula, the continuity at the endpoints, the endpoint values (5.88), (5.103), (5.91), and the Cauchy--Schwarz step (5.105).
+\emph{(3)} The book prints $\mathbb E\log\mathrm{ch}(z\sqrt q)$; (5.88) gives $\sqrt r$ (plan, Section~12.1 item~3). The book's Cauchy--Schwarz step needs a bounded second factor, which is why only $\nu_s((R_{1,2}-q)^2)^{1/2}$ enters and the rate is $K/\sqrt N$.
+\emph{(4)} Normalization: $N+1$ sites, $\alpha=M/(N+1)$. The constants $c_0$, $c_1$ are chosen before the potential and $K$ after it, before $N$, $M$, $\alpha$.
+\end{remark}
 
 \begin{theorem}[Integrating out the Gaussian layer: effective field energy]\label{thm:sg-tal:vstat-effective-energy}
 \lean{SpinGlasses.SmartPathFieldPotential.effective,

@@ -108,7 +108,6 @@ theorem integral_integral_pi_tilted_three_sites_eq {u w w₁ : ℝ → ℝ → �
     (∫ z, (∫ ξ, deriv ψ (√q * z + √(1 - q) * ξ)
           ∂((gaussianReal 0 1).tilted fun ξ => ψ (√q * z + √(1 - q) * ξ))) ^ 2
         ∂(gaussianReal 0 1)) / α ^ 2 := by
-  have hum : Measurable (uncurry u) := hu.measurable_uncurry
   have hθ : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
   have h8 := integral_integral_pi_tilted_pi_two_cavity (μ := gaussianReal 0 1)
     (ν := gaussianReal 0 1) (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hθ hψm hψ1
@@ -124,7 +123,7 @@ theorem integral_integral_pi_tilted_three_sites_eq {u w w₁ : ℝ → ℝ → �
   dsimp only
   rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential (μ := gaussianReal 0 1)
     (ν := gaussianReal 0 1) (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hu
-    (fun x => hum.comp (measurable_id.prodMk measurable_const)) hθ hψm hψ _).deriv, mul_comm]
+    hθ hψm hψ _).deriv, mul_comm]
 
 
 /-- **The `c D ≤ 1` consequences of the contraction condition.** -/

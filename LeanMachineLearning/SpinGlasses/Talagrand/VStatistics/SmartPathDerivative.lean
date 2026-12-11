@@ -152,6 +152,14 @@ variable {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
 
 theorem D_nonneg (hu : PairPotential u w w₁ D) : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
 
+/-- The two-body potential of a `PairPotential` is measurable (it is differentiable). -/
+theorem measurable_uncurry (hu : PairPotential u w w₁ D) : Measurable (uncurry u) :=
+  (continuous_iff_continuousAt.2 fun p => (hu.hasFDerivAt p.1 p.2).continuousAt).measurable
+
+/-- For fixed `x`, `t ↦ u(t, x)` is measurable. -/
+theorem measurable_fst (hu : PairPotential u w w₁ D) (x : ℝ) : Measurable fun t => u t x :=
+  hu.measurable_uncurry.comp (measurable_id.prodMk measurable_const)
+
 /-- The Fréchet derivative of `S ↦ u(S_{k₁}, S_{k₂})`. -/
 theorem hasFDerivAt_comp_apply {M : ℕ} (hu : PairPotential u w w₁ D) (S : Fin M → ℝ)
     (k₁ k₂ : Fin M) :

@@ -58,12 +58,11 @@ private theorem abs_integral_deriv_sub_le [IsProbabilityMeasure μ] [IsProbabili
     (hdiff : ∀ y, |γ y - γ' y| ≤ 2 * (|α - β| * D)) (y : ℝ) :
     |deriv γ y - deriv γ' y| ≤ 2 * (|α - β| * D) := by
   have hD : 0 ≤ D := hu.D_nonneg
-  have hum : ∀ x, Measurable (u · x) := fun x => (hu.lipschitzWith_fst x).continuous.measurable
   have hWb : ∀ t x, |(fun t x => w x t) t x| ≤ D := fun t x => hu.abs_partial_le x t
   have hWm : ∀ x, Measurable ((fun t x => w x t) · x) := hu.measurable_partial_snd
   have hd : ∀ {ψ : ℝ → ℝ} {a : ℝ}, Measurable ψ → (∀ x, ψ x = tiltedFieldOperator μ ν θ a u ψ x) →
       deriv ψ y = a * tiltedFieldOperator μ ν θ 1 (fun t x => w x t) ψ y := fun {ψ a} hψ hfix => by
-    rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential hu hum hθ hψ hfix y).deriv,
+    rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hψ hfix y).deriv,
       tiltedFieldOperator_def (α := 1), one_mul]
   have hAb : ∀ ψ : ℝ → ℝ, |tiltedFieldOperator μ ν θ 1 (fun t x => w x t) ψ y| ≤ D := fun ψ => by
     simpa using abs_tiltedFieldOperator_le (μ := μ) (ν := ν) (θ := θ) (α := 1) zero_le_one hWb ψ y
@@ -113,7 +112,6 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
         β * ∫ z, (∫ ξ, deriv γ' (θ (z, ξ)) ∂(ν.tilted fun ξ => γ' (θ (z, ξ)))) ^ 2 ∂μ| ≤
       |α - β| := by
   have hD : 0 ≤ D := hu.D_nonneg
-  have hum : ∀ x, Measurable (u · x) := fun x => (hu.lipschitzWith_fst x).continuous.measurable
   have huc : ∀ t, Continuous (u t) := fun t =>
     continuous_iff_continuousAt.2 fun x => (hu.hasDerivAt_snd t x).continuousAt
   have he4 : 5 ≤ Real.exp 4 := by linarith [Real.add_one_le_exp (4 : ℝ)]
@@ -124,7 +122,7 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
     have := mul_nonneg hβ hD
     nlinarith
   obtain ⟨g, hg1, hgfix, -⟩ := exists_tiltedFieldOperator_fixedPoint (μ := μ) (ν := ν) (θ := θ)
-    hθ hu.abs_le hum huc hβ (by linarith)
+    hθ hu.abs_le hu.measurable_fst huc hβ (by linarith)
   have hγ'm : Measurable (g : ℝ → ℝ) := g.continuous.measurable
   have hγ'1 : ∀ y, |(g : ℝ → ℝ) y| ≤ 1 := fun y =>
     (Real.norm_eq_abs _).symm.trans_le ((g.norm_coe_le_norm y).trans hg1)
@@ -134,7 +132,7 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
   refine ⟨g, hγ'm, hgfix, ?_⟩
   have hdiff : ∀ y, |γ y - g y| ≤ 2 * (|α - β| * D) := fun y => by
     have := abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density (μ := μ) (ν := ν)
-      (θ := θ) hθ hu.abs_le hum hα (by linarith) hγm hγ'm hγ1 hγ'1 hγ hgfix y
+      (θ := θ) hθ hu.abs_le hu.measurable_fst hα (by linarith) hγm hγ'm hγ1 hγ'1 hγ hgfix y
     rwa [abs_sub_comm β α] at this
   have hder := abs_integral_deriv_sub_le hu hθ hα hβ hαD' hβD' hγm hγ'm hγ'1 hγ hgfix hdiff
   have hεD := abs_sub_mul_le_of_mul_le hα hβ hD hαD' hβD'
@@ -152,7 +150,7 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
     fun {ψ a} ha hψ hfix z =>
     (Real.norm_eq_abs _).symm.trans_le (norm_integral_tilted_le_of_forall_norm_le
       (mul_nonneg ha hD) fun ξ => (Real.norm_eq_abs _).trans_le
-        ((abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hum hθ hψ hfix _).trans_eq
+        ((abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hψ hfix _).trans_eq
           (by rw [abs_of_nonneg ha])))
   have hΛ : ∀ z, |(∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) -
       ∫ ξ, deriv g (θ (z, ξ)) ∂(ν.tilted fun ξ => g (θ (z, ξ)))| ≤ 3 * (ε * D) := fun z => by
@@ -162,7 +160,7 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
       fun {ψ a} hψ hfix ha => Integrable.of_bound
         ((measurable_deriv ψ).comp (hθz z)).aestronglyMeasurable (a * D) (ae_of_all _ fun ξ => by
           rw [Real.norm_eq_abs]
-          exact (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hum hθ hψ hfix
+          exact (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hψ hfix
             _).trans_eq (by rw [abs_of_nonneg ha]))
     have t1 : |(∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) -
         ∫ ξ, deriv g (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))| ≤ 2 * (ε * D) := by
@@ -180,7 +178,7 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
         ((measurable_deriv _).comp (hθz z)).aestronglyMeasurable
         (δ := 2 * (ε * D)) (D := β * D) (Y := fun ξ => deriv g (θ (z, ξ)))
         (fun ξ => hdiff _) (fun ξ => (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential
-          hu hum hθ hγ'm hgfix _).trans_eq (by rw [abs_of_nonneg hβ]))
+          hu hθ hγ'm hgfix _).trans_eq (by rw [abs_of_nonneg hβ]))
       refine h.trans ?_
       have hδ : |2 * (2 * (ε * D))| ≤ 1 := by
         rw [abs_of_nonneg (by positivity)]; linarith
@@ -196,8 +194,8 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
     (ae_of_all _ (hbd hβ hγ'm hgfix)) (ae_of_all _ hΛ)
   rw [probReal_univ, mul_one] at hsq
   have hr := integral_sq_integral_tilted_le (μ := μ) (ν := ν) (θ := θ) (M := α * D)
-    (g := deriv γ) (mul_nonneg hα hD) (fun t =>
-      (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hum hθ hγm hγ t).trans_eq
+    (g := deriv γ) (fun t =>
+      (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγm hγ t).trans_eq
         (by rw [abs_of_nonneg hα])) γ
   generalize (∫ z, (∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) ^ 2 ∂μ) = r
     at hsq hr ⊢

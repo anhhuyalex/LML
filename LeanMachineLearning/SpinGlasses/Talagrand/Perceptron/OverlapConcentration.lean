@@ -697,9 +697,9 @@ theorem integral_perceptron_overlap_sub_sq_le (D : ℝ) :
         dsimp only
         rw [integral_const_mul])
     have hprod_AtBt : A_t ^ (1 / (2 : ℝ)) * B_t ^ (1 / (2 : ℝ)) ≤ 4 * Q_val := by
-      have hrpow_sqrt (x : ℝ) (_hx : 0 ≤ x) : x ^ (1 / (2 : ℝ)) = Real.sqrt x :=
+      have hrpow_sqrt (x : ℝ) : x ^ (1 / (2 : ℝ)) = Real.sqrt x :=
         (Real.sqrt_eq_rpow x).symm
-      rw [hrpow_sqrt A_t hAt0, hrpow_sqrt B_t hBt0]
+      rw [hrpow_sqrt A_t, hrpow_sqrt B_t]
       have hsqrt4 : Real.sqrt 4 = 2 := by
         rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
       have hs1 : Real.sqrt A_t ≤ 2 * Real.sqrt B_t := by

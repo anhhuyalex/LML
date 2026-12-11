@@ -227,7 +227,7 @@ theorem integral_integral_pi_tilted_interp_zero_pairTriple {R : Type*} [Fintype 
     dsimp only
     rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential (μ := gaussianReal 0 1)
       (ν := gaussianReal 0 1) (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hu
-      (fun x => hum.comp (measurable_id.prodMk measurable_const)) hθ hγm hγfix _).deriv]
+      hθ hγm hγfix _).deriv]
   refine (integral_congr_ae (ae_of_all _ hLHS)).trans (hmain.trans ?_)
   rw [hsecond, mul_comm]
 

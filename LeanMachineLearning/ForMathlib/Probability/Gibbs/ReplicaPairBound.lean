@@ -506,7 +506,7 @@ theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [Measura
   have h_out (i j : Option (Option R)) : Integrable (fun ω => ∫ τ : Option (Option R) → α,
       F (fun r => τ (some (some r))) * (C (τ i) (τ j) * W ω (τ i) (τ j))
         ∂(Measure.pi fun _ => ν ω)) P :=
-    integrable_integral_pi_tilted hE hprob (hG i j) (hGb i j)
+    integrable_integral_pi_tilted hE (hG i j) (hGb i j)
   have hcomb := integral_replicaPairAverage_eq_combination P ν F
     (fun ω a b => C a b * W ω a b) h_in h_out
   dsimp only at hcomb
@@ -518,7 +518,7 @@ theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [Measura
     have := hprob ω
     exact integrable_of_measurable_bound hF hFb
   have hf₁ : Integrable (fun ω => ∫ a, |F a| ∂(Measure.pi fun _ : R => ν ω)) P :=
-    integrable_integral_pi_tilted hE hprob (G := fun _ a => |F a|) hFabs
+    integrable_integral_pi_tilted hE (G := fun _ a => |F a|) hFabs
       fun _ a => by rw [abs_abs]; exact hFb a
   have hfp_mem : ∀ᵐ ω ∂P, MemLp F (ENNReal.ofReal p) (Measure.pi fun _ : R => ν ω) :=
     ae_of_all _ fun ω => by
@@ -526,7 +526,7 @@ theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [Measura
       exact MemLp.of_bound hF.aestronglyMeasurable B (ae_of_all _ fun σ => by
         simpa only [Real.norm_eq_abs] using hFb σ)
   have hfp_int : Integrable (fun ω => ∫ a, |F a| ^ p ∂(Measure.pi fun _ : R => ν ω)) P :=
-    integrable_integral_pi_tilted hE hprob (G := fun _ a => |F a| ^ p) (hFabs.pow_const p)
+    integrable_integral_pi_tilted hE (G := fun _ a => |F a| ^ p) (hFabs.pow_const p)
       fun _ a => by
         rw [abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
         exact Real.rpow_le_rpow (abs_nonneg _) (hFb a) hp.le
@@ -544,7 +544,7 @@ theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [Measura
         rw [Real.norm_eq_abs, abs_of_nonneg (hd0 _ _)]; exact hdL _ _)
   have hdq_int : Integrable (fun ω => ∫ τ : Fin 2 → α, d (τ 0) (τ 1) ^ q
       ∂(Measure.pi fun _ : Fin 2 => ν ω)) P :=
-    integrable_integral_pi_tilted hE hprob (G := fun _ τ => d (τ 0) (τ 1) ^ q) (hd2.pow_const q)
+    integrable_integral_pi_tilted hE (G := fun _ τ => d (τ 0) (τ 1) ^ q) (hd2.pow_const q)
       fun _ τ => by
         rw [abs_of_nonneg (Real.rpow_nonneg (hd0 _ _) _)]
         exact Real.rpow_le_rpow (hd0 _ _) (hdL _ _) hq.le
@@ -558,7 +558,7 @@ theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [Measura
           ε * ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => ν ω) ∂P) := by
     have hM : AEStronglyMeasurable (fun ω => ∫ σ : Option (Option R) → α,
         |F (σ ∘ e)| * d (σ i) (σ j) ∂(Measure.pi fun _ => ν ω)) P :=
-      (integrable_integral_pi_tilted hE hprob
+      (integrable_integral_pi_tilted hE
         (G := fun (_ : Ω) (σ : Option (Option R) → α) => |F (σ ∘ e)| * d (σ i) (σ j))
         ((continuous_abs.measurable.comp hFe).mul (hd.comp (hpair i j))) (M := B * L) fun _ σ => by
           rw [abs_mul, abs_abs, abs_of_nonneg (hd0 _ _)]

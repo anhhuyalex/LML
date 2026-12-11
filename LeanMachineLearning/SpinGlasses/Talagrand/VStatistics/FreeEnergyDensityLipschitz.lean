@@ -77,9 +77,8 @@ theorem PairPotential.abs_rAQ_sub_rAQ_le {w w₁ : ℝ → ℝ → ℝ} (hu : Pa
     (hβD : 4 * Real.exp 4 * β * D ≤ 1) (q : ℝ) :
     |rAQ[u, α, q] - rAQ[u, β, q]| ≤ |α - β| := by
   have hθ : Measurable (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) := by fun_prop
-  have hum : ∀ x, Measurable (u · x) := fun x => (hu.lipschitzWith_fst x).continuous.measurable
-  obtain ⟨hmα, -, hfα⟩ := fieldFixedPoint_spec hu.abs_le hum hu.continuous_snd hα hαD q
-  obtain ⟨hmβ, hbβ, hfβ⟩ := fieldFixedPoint_spec hu.abs_le hum hu.continuous_snd hβ hβD q
+  obtain ⟨hmα, -, hfα⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst hu.continuous_snd hα hαD q
+  obtain ⟨hmβ, hbβ, hfβ⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst hu.continuous_snd hβ hβD q
   obtain ⟨g, hgm, hgfix, h⟩ := exists_abs_sub_mul_integral_sq_le (μ := γ) (ν := γ)
     (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hu hθ hα hβ
     (by rwa [mul_assoc] at hαD) (by rwa [mul_assoc] at hβD) hmα hfα
@@ -89,7 +88,7 @@ theorem PairPotential.abs_rAQ_sub_rAQ_le {w w₁ : ℝ → ℝ → ℝ} (hu : Pa
     have hD : 0 ≤ D := hu.D_nonneg
     nlinarith [mul_nonneg hβ hD, Real.add_one_le_exp (4 : ℝ)]
   have heq : g = fieldFixedPoint u β q :=
-    eq_of_tiltedFieldOperator_fixedPoint hθ hu.abs_le hum hβ hβD hgm hmβ hg1 hbβ hgfix hfβ
+    eq_of_tiltedFieldOperator_fixedPoint hθ hu.abs_le hu.measurable_fst hβ hβD hgm hmβ hg1 hbβ hgfix hfβ
   subst heq
   exact h
 

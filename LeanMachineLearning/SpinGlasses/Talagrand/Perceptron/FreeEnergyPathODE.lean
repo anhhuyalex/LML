@@ -2590,7 +2590,7 @@ private lemma measurable_and_integrable_interp_pair_pow_moments
       (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ := A_obs σ ^ (2 * k)
   have hA2k_int : Integrable (fun ω =>
       ∫ σ, G_A2k ω σ ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))) P :=
-    integrable_integral_pi_tilted (μ := μ_s) hEm_joint hprob_ω (G := G_A2k)
+    integrable_integral_pi_tilted (μ := μ_s) hEm_joint (G := G_A2k)
       ((hAm.comp measurable_snd).pow_const (2 * k)) (M := 2 ^ (2 * k))
       (fun _ σ => by
         dsimp only [G_A2k]; rw [abs_pow]
@@ -2600,7 +2600,7 @@ private lemma measurable_and_integrable_interp_pair_pow_moments
   let MB : ℝ := ((M : ℝ) / ((N : ℝ) + 1)) * |D₁| ^ 2 + |r|
   have hB2k_int : Integrable (fun ω =>
       ∫ σ, G_B2k ω σ ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))) P :=
-    integrable_integral_pi_tilted (μ := μ_s) hEm_joint hprob_ω (G := G_B2k)
+    integrable_integral_pi_tilted (μ := μ_s) hEm_joint (G := G_B2k)
       (hBm_joint.pow_const (2 * k)) (M := MB ^ (2 * k))
       (fun ω σ => by
         dsimp only [G_B2k]; rw [abs_pow]

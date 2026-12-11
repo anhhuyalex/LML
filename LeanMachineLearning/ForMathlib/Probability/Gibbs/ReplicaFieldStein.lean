@@ -279,10 +279,10 @@ theorem IsStdGaussianCoord.integral_mul_integral_pi_tilted {Ω α R : Type*} [Me
   have hGS (ω : Ω) (σ : R → α) : |G ω σ * ∑ i, E' ω (σ i)| ≤ C * (Fintype.card R * D) := by
     rw [abs_mul]
     exact mul_le_mul (hGb ω σ) (hSb ω σ) (abs_nonneg _) ((abs_nonneg _).trans (hGb ω σ))
-  have hI := integrable_integral_pi_tilted (P := P) hE hν hG hGb
-  have hI' := integrable_integral_pi_tilted (P := P) hE hν hG' hG'b
-  have hIS := integrable_integral_pi_tilted (P := P) hE hν hS hSb
-  have hIGS := integrable_integral_pi_tilted (P := P) hE hν (hG.mul hS) hGS
+  have hI := integrable_integral_pi_tilted (P := P) hE hG hGb
+  have hI' := integrable_integral_pi_tilted (P := P) hE hG' hG'b
+  have hIS := integrable_integral_pi_tilted (P := P) hE hS hSb
+  have hIGS := integrable_integral_pi_tilted (P := P) hE (hG.mul hS) hGS
   have habs {F : Ω → (R → α) → ℝ} {K : ℝ} (hFb : ∀ ω σ, |F ω σ| ≤ K) (ω : Ω) :
       |∫ σ, F ω σ ∂(Measure.pi fun _ : R => μ.tilted (E ω))| ≤ K :=
     (abs_integral_le_integral_abs).trans ((integral_mono_of_nonneg (ae_of_all _ fun _ =>
@@ -1052,7 +1052,7 @@ theorem integral_fieldFirstDeriv_eq_integral_fieldCrossTerm {Ω α R I L : Type*
             β i (σ (some r))) -
           (Fintype.card R : ℝ) * (F ω (fun j => σ (some j)) * v₁ ω (σ none) * β i (σ none)))
       ∂(Measure.pi fun _ => μ.tilted (E ω))) P := by
-    exact ((hc i).bdd_mul_of_abs_le (integrable_integral_pi_tilted hE hν (by fun_prop)
+    exact ((hc i).bdd_mul_of_abs_le (integrable_integral_pi_tilted hE (by fun_prop)
       (hGb i)).aestronglyMeasurable (ae_of_all _ fun ω => habs ω (hGb i ω))).congr
       (ae_of_all _ fun ω => mul_comm _ _)
   have hS {w : α → ℝ} (hw : Measurable w) {K : ℝ} (hwb : ∀ a, |w a| ≤ K) :=

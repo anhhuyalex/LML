@@ -359,11 +359,9 @@ theorem exists_abs_sub_pairTripleKernel_le :
   simp only [hsq] at h37 h35 h69 h70
   rw [← haMdef] at h35
   have hθ : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
-  have hum : ∀ x, Measurable (u · x) := fun x => (hP.lipschitzWith_fst x).continuous.measurable
   have hrs := integral_sq_integral_tilted_le (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
     (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (M := |α| * D) (g := deriv γ)
-    (mul_nonneg (abs_nonneg _) hD)
-    (fun x => abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hP hum hθ hγm hγ x) γ
+    (fun x => abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hP hθ hγm hγ x) γ
   rw [abs_of_nonneg hα0] at hrs
   have hexp : ∀ r : ℕ, r ≤ n → Real.exp (r * (|1 / ((N : ℝ) + 1)| *
       ((Finset.univ \ K).card : ℝ) * M * D)) ≤ Real.exp (6 * n) := by

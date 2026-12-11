@@ -70,7 +70,6 @@ theorem exists_fixedPoint_overlap_equation {α : ℝ} (hu : PairPotentialTwo u w
   have hm : ∀ q : ℝ, Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := fun q => by
     fun_prop
   have hP := hu.toPairPotential
-  have hum : ∀ x, Measurable (u · x) := fun x => (hP.lipschitzWith_fst x).continuous.measurable
   obtain ⟨γ, hγ1, hγ, hγc⟩ := hP.exists_continuousOn_gaussian_fixedPoint hα hαD
   -- the derivative `γ_q'` as a bounded continuous function
   have hWc : ∀ t, Continuous fun x => w x t := fun t =>
@@ -89,7 +88,7 @@ theorem exists_fixedPoint_overlap_equation {α : ℝ} (hu : PairPotentialTwo u w
   -- `γ_q' = deriv γ_q`
   have hderiv : ∀ q x, deriv (γ q) x = γ' q x := fun q x =>
     (hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential
-      (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) hP hum (hm q)
+      (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) hP (hm q)
       (γ q).continuous.measurable (hγ q) x).deriv
   have hrc : ContinuousOn (fun q => α * ∫ z, (∫ ξ, deriv (γ q) (√q * z + √(1 - q) * ξ)
       ∂(gaussianReal 0 1).tilted fun ξ => γ q (√q * z + √(1 - q) * ξ)) ^ 2 ∂gaussianReal 0 1)

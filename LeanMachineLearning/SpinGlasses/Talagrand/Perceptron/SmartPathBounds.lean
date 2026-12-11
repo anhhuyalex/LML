@@ -156,7 +156,6 @@ theorem integrable_integral_pi_perceptron_smart_path {R : Type*} [Fintype R]
       ∂(Measure.pi fun _ : R => μ.tilted (smartPathEnergy u t ω))) P :=
   integrable_integral_pi_tilted (E := smartPathEnergy u t) (G := Φ)
     (measurable_smartPathEnergy hu t)
-    (fun ω => isProbabilityMeasure_tilted_perceptron_smart_path_energy hu hD ω t)
     hΦ hC
 
 end BaseMeasure

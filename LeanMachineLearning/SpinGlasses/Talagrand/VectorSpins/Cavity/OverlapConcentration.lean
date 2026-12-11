@@ -105,9 +105,7 @@ theorem integrable_integral_skVectorCavity {R : Type*} [Fintype R] (hgm : ∀ p,
         (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t))) P :=
   integrable_integral_pi_tilted (ι := R) (P := P) (μ := Measure.pi fun _ : Fin (N + 1) => μ)
     (measurable_skVectorCavityEnergy_joint ξ hξ N β ρ q hgm hg'm hYm t)
-    (fun _ => isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ (Nat.cast_nonneg d) hbound N
-      β ρ q
-      _ _ _ t) (hG.comp measurable_snd) (fun _ => hGb.choose_spec)
+    (hG.comp measurable_snd) (fun _ => hGb.choose_spec)
 
 omit [IsProbabilityMeasure P] in
 include hξ hbound in

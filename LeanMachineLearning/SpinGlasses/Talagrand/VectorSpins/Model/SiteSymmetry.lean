@@ -131,8 +131,7 @@ theorem integrable_integral_skVectorEnergy {N d : ℕ} {Ω R : Type*} [Measurabl
     (E := fun ω x => skVectorEnergy (N + 1) β (gt ω) (fun i => ξ (x i)))
     ((measurable_skVectorEnergy_joint ξ hξ β).comp (hgt.comp measurable_fst |>.prodMk
       measurable_snd))
-    (fun ω => isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ (Nat.cast_nonneg d) hbound N β
-      (gt ω)) (hG.comp measurable_snd) (fun _ => hGb.choose_spec)
+    (hG.comp measurable_snd) (fun _ => hGb.choose_spec)
 
 /-- **Symmetry between sites** (Eq. (1.383)): for two replicas, `ν((R - T) (R - T)) =
 ν(ε_last (R - T))` where `R - T = (N+1)⁻¹ ∑_i e_i` is the centered overlap and `e_i` the centered

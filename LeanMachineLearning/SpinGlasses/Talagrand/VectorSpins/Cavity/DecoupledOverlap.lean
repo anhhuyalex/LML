@@ -148,10 +148,10 @@ theorem abs_skVectorCavityAverage_zero_overlap_le {d N : ℕ} {Ω : Type*} [Meas
     (fun _ => integrable_of_measurable_bound hAm hAb)
     (fun _ => integrable_of_measurable_bound hBm hBb)
     (integrable_integral_pi_tilted (ι := Fin 2) (P := P)
-      (μ := Measure.pi fun _ : Fin (N + 1) => μ) hEnm hprob (hAm.comp measurable_snd)
+      (μ := Measure.pi fun _ : Fin (N + 1) => μ) hEnm (hAm.comp measurable_snd)
         (fun _ => hAb))
     (integrable_integral_pi_tilted (ι := Fin 2) (P := P)
-      (μ := Measure.pi fun _ : Fin (N + 1) => μ) hEnm hprob (hBm.comp measurable_snd)
+      (μ := Measure.pi fun _ : Fin (N + 1) => μ) hEnm (hBm.comp measurable_snd)
         (fun _ => hBb)) hBb hc0 ?_).trans ?_
   · exact hdec _ hΨm
   · rw [div_eq_inv_mul]

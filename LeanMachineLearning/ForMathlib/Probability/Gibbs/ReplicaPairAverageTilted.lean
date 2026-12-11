@@ -71,6 +71,6 @@ theorem integral_replicaPairAverage_tilted_eq_combination {E : Ω → α → ℝ
     (fun i j ω => Integrable.of_bound
       ((hmeas i j).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable (C * K)
       (Filter.Eventually.of_forall fun τ => by simpa using hbd i j ω τ))
-    (fun i j => integrable_integral_pi_tilted hE hprob (hmeas i j) (hbd i j))
+    (fun i j => integrable_integral_pi_tilted hE (hmeas i j) (hbd i j))
 
 end MeasureTheory

@@ -678,7 +678,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
             Φ (fun l => (p.2 l).1) :=
           (measurable_of_finite Φ).comp (measurable_pi_iff.2 fun l =>
             measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd))
-        exact integrable_integral_pi_tilted (P := P_s) (μ := μ_s) hE_m hν_prob
+        exact integrable_integral_pi_tilted (P := P_s) (μ := μ_s) hE_m
           (G := fun _ σ => Φ (fun l => (σ l).1)) hGm (M := C) (fun _ _ => hC _)
       have hin_spin (Φ : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) (ω : Ω) :
           Integrable (fun σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ) =>

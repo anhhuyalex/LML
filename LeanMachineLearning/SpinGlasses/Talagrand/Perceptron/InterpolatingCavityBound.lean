@@ -1503,7 +1503,7 @@ private lemma interp_rotation_pair_le_holder
     exact h
   have hf_pow_b (ω : Ω₀) (a : R → α) : f_pow ω a ≤ |M_f| ^ p₁ :=
     Real.rpow_le_rpow (abs_nonneg _) ((hfb ω a).trans (le_abs_self _)) hp.pos.le
-  have hd_pow_b (_ω : Ω₀) (a : Fin 2 → α) : d_pow_old _ω a ≤ 2 ^ p₂ :=
+  have hd_pow_b (ω : Ω₀) (a : Fin 2 → α) : d_pow_old ω a ≤ 2 ^ p₂ :=
     Real.rpow_le_rpow (abs_nonneg _) (abs_perceptron_overlap_sub_le_two hq _ _) hp.symm.pos.le
   have hA₀_eq : ∫ p, ∫ a : R → α × ((Fin 2 ⊕ Unit) → ℝ), |f p.1 (fun r => (a r).1)| ^ p₁
       ∂(Measure.pi fun _ : R => ((μ₀ p.1).prod γ_aux).tilted (fun x => u (S 0 p.2 x)))

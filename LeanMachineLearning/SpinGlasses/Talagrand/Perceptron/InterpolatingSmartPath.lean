@@ -3174,10 +3174,10 @@ private lemma exists_hasDerivAt_interpSP_abs_le_of_pair_bound
   have hE_m := measurable_interpSPEnergy (N := N) (M := M + 1) hu.measurable s t q r
   have h1_out (i j : Option (Option R)) :=
     integrable_integral_pi_tilted (μ := interpSPBase N (M + 1)) (P := P)
-      hE_m hμ_prob (h1_m i j) (h1_b i j)
+      hE_m (h1_m i j) (h1_b i j)
   have h2_out (i j : Option (Option R)) :=
     integrable_integral_pi_tilted (μ := interpSPBase N (M + 1)) (P := P)
-      hE_m hμ_prob (h2_m i j) (h2_b i j)
+      hE_m (h2_m i j) (h2_b i j)
   have hexp1 := integral_replicaPairAverage_eq_combination P μ F U_pot
     (fun i j ω => Integrable.of_bound
       ((h1_m i j).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable

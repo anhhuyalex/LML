@@ -277,7 +277,7 @@ private lemma integral_partial_constraint_succ_eq_last
       measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q m l)
   have hint_j (j : Fin (M + 1)) :
       Integrable (fun ω : Ω => ∫ σ, G_j j ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P :=
-    integrable_integral_pi_tilted (P := P) (μ := μ_s) hEm_joint hν_prob
+    integrable_integral_pi_tilted (P := P) (μ := μ_s) hEm_joint
       (G := G_j j) (hGj_m j) (M := C_bnd ^ (2 * k + 2))
       (fun ω σ => hΨ_b j (fun l m => S_fn ω (σ l) m))
   have hin_j (j : Fin (M + 1)) (ω : Ω) :
@@ -881,9 +881,9 @@ private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
     exact mul_le_mul (hFu_b ω σ)
       (by rw [sq]; exact mul_le_mul (hD₁ _) (hD₁ _) (abs_nonneg _) (abs_nonneg D))
       (mul_nonneg (abs_nonneg _) (abs_nonneg _)) (by positivity)
-  have hint_w := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm₁ hν₁_prob
+  have hint_w := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm₁
     (G := F_w) hFw_m (M := (2 * |D| ^ 2) ^ (2 * k + 1) * |D| ^ 2) hFw_b
-  have hint_u := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm₁ hν₁_prob
+  have hint_u := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm₁
     (G := F_u) hFu_m (M := (2 * |D| ^ 2) ^ (2 * k + 1)) hFu_b
   have hlhs_comb :
       (∫ ω, ∫ σ, (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)) -
@@ -1076,7 +1076,7 @@ private lemma integral_partial_constraint_step_lt
         Integrable (fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P₁ :=
     ⟨fun ω => Integrable.of_bound (Measurable.of_uncurry_left hGm).aestronglyMeasurable C_G
         (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact hGb ω σ),
-     integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm_joint hν_prob
+     integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm_joint
         (G := G) hGm (M := C_G) hGb⟩
   have hmono_obs {G₁ G₂ : Ω → (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) → ℝ}
       (hGm₁ : Measurable fun p : Ω × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) => G₁ p.1 p.2)

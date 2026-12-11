@@ -55,7 +55,7 @@ theorem integral_integral_pi_tilted_const_mul_sum_sum_erase_sum_erase {Ω α ι 
     rw [integral_finsetSum _ fun c _ => hint ω a b c]
   have hint' (a b c : ι) : Integrable (fun ω => ∫ σ, f a b c ω σ
       ∂(Measure.pi fun _ : R => μ.tilted (E ω))) P :=
-    integrable_integral_pi_tilted hE hprob (hf a b c) (hfb a b c)
+    integrable_integral_pi_tilted hE (hf a b c) (hfb a b c)
   simp_rw [e1]
   rw [integral_const_mul, integral_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ =>
     integrable_finsetSum _ fun c _ => hint' a b c]

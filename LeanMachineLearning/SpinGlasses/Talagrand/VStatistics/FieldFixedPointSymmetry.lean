@@ -19,7 +19,6 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.4, the beginning of the proof of The
 `E⟨A(y)²⟩ = E⟨(α u(S_{k₀}, y) - γ(y)) A(y)⟩` for each `k₀ ∈ K`; removing the constraint `k₀` from
 `A` costs at most `N⁻¹ D` (5.52), which gives (5.53).
 
-* `SpinGlasses.PairPotential.measurable_uncurry`: the two-body potential is measurable;
 * `SpinGlasses.measurable_empiricalField`, `SpinGlasses.abs_empiricalField_le`: `A(y)` is
   measurable and `|A(y)| ≤ 2 α D`;
 * `SpinGlasses.integral_integral_tilted_sq_le`: a bounded observable has second moment `≤ C²`;
@@ -39,11 +38,6 @@ open scoped SpinGlasses.FieldEnergyNotation
 section Model
 
 variable {N M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
-
-/-- The two-body potential of a `PairPotential` is measurable (it is differentiable). -/
-theorem PairPotential.measurable_uncurry (hu : PairPotential u w w₁ D) :
-    Measurable (uncurry u) :=
-  (continuous_iff_continuousAt.2 fun p => (hu.hasFDerivAt p.1 p.2).continuousAt).measurable
 
 /-! ### Elementary bounds -/
 

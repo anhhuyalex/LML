@@ -6,19 +6,21 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormula
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairEstimate
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensityLipschitz
 
 /-!
-# The formula for `W(α, q)` and (5.93), given the pair-product estimate (5.102)
+# The formula for `W(α, q)` and (5.93)
 
 Talagrand, *Spin Glasses* Vol. I, Section 5.5, end of the proof of Proposition 5.5.6.  The
 repository's `N + 1` is the book's `N`, `c = 1 / (N + 1)` and `α = M / (N + 1)`.
 
-The book combines three facts: (5.91), `|p*_{N,M} - W(α, q)| ≤ K / √N`; the integrated (5.102),
-`|p*_{N,M}(q) - p*_{N,M}(1) - (1/2) ∫_q^1 r(α, x) dx| ≤ K / √N` (this needs the estimate that the
-two-replica pair product of (5.101) is within `K / √N` of `r(α, x)`, which is *not* proved in this
-file and is taken as the hypothesis `hpair`); and the value (5.103) of `p*_{N,M}(1)`.  Letting
+The book combines three facts: (5.91), `|p*_{N,M} - W(α, q)| ≤ K / √N`
+(`exists_abs_pStar_sub_Wfun_le`); the integrated (5.102),
+`|p*_{N,M}(q) - p*_{N,M}(1) - (1/2) ∫_q^1 r(α, x) dx| ≤ K / √N`, which rests on the estimate that
+the two-replica pair product of (5.101) is within `K / √N` of `r(α, x)`
+(`exists_abs_pairProduct_sub_rAQ_le`); and the value (5.103) of `p*_{N,M}(1)`.  Letting
 `N → ∞` along `M = ⌊α (N + 1)⌋` one gets
 `W(α, q) = (α² / 2) E u(z, z') + (1/2) ∫_q^1 r(α, x) dx`.
 
@@ -29,14 +31,16 @@ constants independent of `N` (`FreeEnergyDensityLipschitz`): `W(·, q)` is `(1 +
 ## Main declarations
 
 * `SpinGlasses.PairPotentialTwo.abs_Wfun_sub_formula_le`: the quantitative estimate for fixed
-  `N, M` with explicit error terms, from (5.91) and (5.102) as hypotheses;
-* `SpinGlasses.PairPotentialTwo.Wfun_eq_of_pairProduct`: the formula for `W` (the hypothesis `hW`
-  of `PairPotentialTwo.hasDerivAt_Wfun_q_of_eq`), for `α ≤ 2` and `c₀ α D ≤ 1`, given (5.102) at
-  the densities `M / (N + 1)`, `M ≥ 3`;
-* `SpinGlasses.PairPotentialTwo.Wfun_eq_Wfun_one_add_of_pairProduct`: the same in the form
+  `N, M` with explicit error terms `ε₁` (for (5.91)) and `ε₂` (for (5.102));
+* `SpinGlasses.exists_Wfun_eq`: the formula for `W`, with a universal constant `c₀`;
+* `SpinGlasses.exists_Wfun_eq_Wfun_one_add`: the same in the form
   `W(α, q) = W(α, 1) + (1/2) ∫_q^1 r(α, x) dx`;
-* `SpinGlasses.PairPotentialTwo.hasDerivAt_Wfun_q_of_pairProduct`: (5.93),
-  `∂W/∂q (α, q) = -r(α, q) / 2` on `(0, 1)`.
+* `SpinGlasses.exists_hasDerivAt_Wfun_q`: (5.93), `∂W/∂q (α, q) = -r(α, q) / 2` on `(0, 1)`;
+* `SpinGlasses.le_two_of_mul_mul_le_one`: the book's `D ≥ 1` and `L α D ≤ 1` bound `α`.
+
+The hypotheses are those of the book: `D ≥ 1`, `c₀ α D ≤ 1` with a universal `c₀`, the symmetry (5.2)
+of `u`, and `α ≥ 0`.  The restriction `α ≤ 2` of the estimates (5.91) and (5.102) is derived from
+them (`le_two_of_mul_mul_le_one`).
 -/
 
 @[expose] public section
@@ -87,10 +91,8 @@ theorem PairPotentialTwo.abs_Wfun_sub_formula_le
   have hα0 : 0 ≤ α := hβ0.trans hβα
   have hαD' : 4 * Real.exp 4 * α * D ≤ 1 := hαD
   have hβD' : 4 * Real.exp 4 * β * D ≤ 1 := hβD
-  have hum : ∀ t, Measurable (u · t) := fun t =>
-    (hP.lipschitzWith_fst t).continuous.measurable
   -- the five pieces
-  have e1 := abs_Wfun_sub_Wfun_le hP.abs_le hum hP.continuous_snd hβ0 hβα hαD x
+  have e1 := abs_Wfun_sub_Wfun_le hP.abs_le hP.measurable_fst hP.continuous_snd hβ0 hβα hαD x
   have e3 := hu.abs_pStar_sub_integral_rAQ_le hβ0 hβD hpair hx
   -- value at q = 1
   have hint : Integrable (uncurry u) (Measure.prod γ γ) :=
@@ -148,36 +150,45 @@ theorem PairPotentialTwo.abs_Wfun_sub_formula_le
   generalize (∫ t in x..1, rAQ[u, β, t]) = Ib at *
   constructor <;> linarith [e1.1, e1.2, h91.1, h91.2, e3.1, e3.2, hone.1, hone.2, hdiff.1, hdiff.2]
 
-/-- **The formula for `W` at the end of the proof of Proposition 5.5.6**, given the pair-product
-estimate (5.102).  The hypothesis `hpair` says: for every `N`, every `M ≥ 3` with
-`α_M = M / (N + 1) ≤ 2` and `c₁ α_M D ≤ 1`, and every `t ∈ (0, 1)`, the two-replica pair product of
-(5.101) is within `K / √(N + 1)` of `r(α_M, t)`; this is the book's estimate (5.102) before
-integration, and it is not proved here.  The conclusion: there is a constant `c₀ ≥ 4 e⁴`,
-depending only on `c₁` and the universal constant of (5.91), such that for every `0 ≤ α ≤ 2`
-with `c₀ α D ≤ 1` and every `x ∈ [0, 1]`,
-`W(α, x) = (α² / 2) E u(z, z') + (1/2) ∫_x^1 r(α, t) dt`.  This is the hypothesis `hW` of
-`PairPotentialTwo.hasDerivAt_Wfun_q_of_eq`.  The proof applies `abs_Wfun_sub_formula_le` with
-`M = ⌊α (N + 1)⌋`, for which `α - M / (N + 1) ≤ 1 / (N + 1) ≤ 1 / √(N + 1)`, and lets
-`N → ∞`.  The symmetry `u(s, t) = u(t, s)` is needed for (5.91); the restriction `α ≤ 2` is that
-of (5.91), and `c₀ α D ≤ 1` the contraction condition of Lemma 5.4.2. -/
-theorem PairPotentialTwo.Wfun_eq_of_pairProduct
-    (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) (hsymm : ∀ x y, u x y = u y x)
-    {c₁ K : ℝ}
-    (hpair : ∀ {N M : ℕ}, 3 ≤ M → c₁ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
-      (M : ℝ) / ((N : ℝ) + 1) ≤ 2 → ∀ t ∈ Ioo (0 : ℝ) 1,
-      |𝔼ξ₂⟨decoupledPairProduct N M w t z τ⟩[z, τ : Fin M;
-        pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t] - rAQ[u, (M : ℝ) / ((N : ℝ) + 1), t]| ≤
-        K / √((N : ℝ) + 1)) :
-    ∃ c₀ : ℝ, 4 * Real.exp 4 ≤ c₀ ∧ ∀ {α : ℝ}, 0 ≤ α → c₀ * (α * D) ≤ 1 → α ≤ 2 →
-      ∀ x ∈ Icc (0 : ℝ) 1, Wfun[u, α, x] =
+/-- The book's `D ≥ 1` and `c₀ α D ≤ 1` with `c₀ ≥ 2` give `α ≤ 2` (even `α ≤ 1 / 2`).  This is how
+the book's hypothesis `D ≥ 1` bounds `α`. -/
+theorem le_two_of_mul_mul_le_one {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {c α D : 𝕜} (hc : 2 ≤ c) (hα : 0 ≤ α) (hD : 1 ≤ D) (h : c * (α * D) ≤ 1) : α ≤ 2 := by
+  have h1 : α ≤ α * D := le_mul_of_one_le_right hα hD
+  have h2 : 2 * (α * D) ≤ c * (α * D) :=
+    mul_le_mul_of_nonneg_right hc (hα.trans h1)
+  linarith
+
+/-- `4 e⁴ ≥ 2`. -/
+theorem two_le_four_mul_exp_four : (2 : ℝ) ≤ 4 * Real.exp 4 := by
+  have := Real.add_one_le_exp (4 : ℝ)
+  linarith
+
+/-- **The formula for `W` at the end of the proof of Proposition 5.5.6.**  There is a universal
+`c₀ ≥ 4 e⁴` such that for every symmetric `PairPotentialTwo` with `D ≥ 1`, every `α ≥ 0` with
+`c₀ α D ≤ 1` and every `x ∈ [0, 1]`,
+`W(α, x) = (α² / 2) E u(z, z') + (1/2) ∫_x^1 r(α, t) dt`.  The proof applies
+`abs_Wfun_sub_formula_le` with `M = ⌊α (N + 1)⌋`, for which `α - M / (N + 1) ≤ 1 / (N + 1)`, with
+(5.91) (`exists_abs_pStar_sub_Wfun_le`) and the pair-product estimate (5.102)
+(`exists_abs_pairProduct_sub_rAQ_le`), and lets `N → ∞`.  The book's `D ≥ 1` gives `α ≤ 1 / 2`
+through `le_two_of_mul_mul_le_one`, which is the restriction `α ≤ 2` of `abs_Wfun_sub_formula_le`.
+The symmetry `u(s, t) = u(t, s)` is the book's (5.2). -/
+theorem exists_Wfun_eq :
+    ∃ c₀ : ℝ, 4 * Real.exp 4 ≤ c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
+      PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) → 1 ≤ D →
+      ∀ {α : ℝ}, 0 ≤ α → c₀ * (α * D) ≤ 1 → ∀ x ∈ Icc (0 : ℝ) 1, Wfun[u, α, x] =
         α ^ 2 / 2 * ∫ z : ℝ, ∫ z' : ℝ, u z z' ∂γ ∂γ + 1 / 2 * ∫ t in x..1, rAQ[u, α, t] := by
+  obtain ⟨c₉, hc₉, H⟩ := exists_abs_pStar_sub_Wfun_le
+  obtain ⟨c₁, hc₁, Hp⟩ := exists_abs_pairProduct_sub_rAQ_le
+  refine ⟨max c₉ (max c₁ (4 * Real.exp 4)), le_max_of_le_right (le_max_right _ _), ?_⟩
+  intro u w w₁ w₂ w₁₁ w₁₂ w₂₂ D hu hsymm hD1 α hα hc x hx
   have hP := hu.toPairPotential
   have hD : 0 ≤ D := hP.D_nonneg
-  obtain ⟨c₉, hc₉, H⟩ := exists_abs_pStar_sub_Wfun_le
   obtain ⟨Kc, hKc, H'⟩ := H hP.measurable_uncurry hP.abs_le hP.continuous_snd hsymm
+  obtain ⟨K, hK, Hp'⟩ := Hp hu hsymm
   have he4 : (0 : ℝ) < 4 * Real.exp 4 := by positivity
-  refine ⟨max c₉ (max c₁ (4 * Real.exp 4)), le_max_of_le_right (le_max_right _ _), ?_⟩
-  intro α hα hc hα2 x hx
+  have hα2 : α ≤ 2 := le_two_of_mul_mul_le_one
+    (two_le_four_mul_exp_four.trans (le_max_of_le_right (le_max_right _ _))) hα hD1 hc
   rcases hα.eq_or_lt with rfl | hαpos
   · simp
   have hαD0 : 0 ≤ α * D := mul_nonneg hα hD
@@ -216,15 +227,12 @@ theorem PairPotentialTwo.Wfun_eq_of_pairProduct
     have hβ2 : (M : ℝ) / ((N : ℝ) + 1) ≤ 2 := hβα.trans hα2
     have hcβ : c₉ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
       le_trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hβα hD) hc₉.le) hc₉α
-    have hcβ₁ : c₁ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 := by
-      have hc₁α := hcα c₁ (le_max_of_le_right (le_max_left _ _))
-      rcases le_total 0 c₁ with h0 | h0
-      · exact le_trans (mul_le_mul_of_nonneg_left
-          (mul_le_mul_of_nonneg_right hβα hD) h0) hc₁α
-      · exact (mul_nonpos_of_nonpos_of_nonneg h0 (by positivity)).trans zero_le_one
+    have hcβ₁ : c₁ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
+      le_trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hβα hD) hc₁.le)
+        (hcα c₁ (le_max_of_le_right (le_max_left _ _)))
     have h91 := H' hcβ hβ2 x
     have hmain := hu.abs_Wfun_sub_formula_le hα2 hαD (N := N) (M := M) (by omega) hβα hx
-      h91 (fun t ht => hpair hM3 hcβ₁ hβ2 t ht)
+      h91 (fun t ht => Hp' hM3 rfl hcβ₁ hβ2 (Ioo_subset_Icc_self ht))
     rw [← hG, ← hs] at hmain
     obtain ⟨δ, hδdef⟩ : ∃ δ : ℝ, δ = α - (M : ℝ) / ((N : ℝ) + 1) := ⟨_, rfl⟩
     rw [← hδdef] at hmain hδ
@@ -259,42 +267,30 @@ theorem PairPotentialTwo.Wfun_eq_of_pairProduct
   rw [abs_nonpos_iff, hG] at hG0
   exact sub_eq_zero.1 hG0
 
-/-- **The formula for `W` in the form `W(α, q) = W(α, 1) + (1/2) ∫_q^1 r(α, x) dx`.**  This is
-`Wfun_eq_of_pairProduct` at `q = 1`, where the integral vanishes, subtracted from itself at `x`. -/
-theorem PairPotentialTwo.Wfun_eq_Wfun_one_add_of_pairProduct
-    (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) (hsymm : ∀ x y, u x y = u y x)
-    {c₁ K : ℝ}
-    (hpair : ∀ {N M : ℕ}, 3 ≤ M → c₁ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
-      (M : ℝ) / ((N : ℝ) + 1) ≤ 2 → ∀ t ∈ Ioo (0 : ℝ) 1,
-      |𝔼ξ₂⟨decoupledPairProduct N M w t z τ⟩[z, τ : Fin M;
-        pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t] - rAQ[u, (M : ℝ) / ((N : ℝ) + 1), t]| ≤
-        K / √((N : ℝ) + 1)) :
-    ∃ c₀ : ℝ, 4 * Real.exp 4 ≤ c₀ ∧ ∀ {α : ℝ}, 0 ≤ α → c₀ * (α * D) ≤ 1 → α ≤ 2 →
-      ∀ x ∈ Icc (0 : ℝ) 1,
-        Wfun[u, α, x] = Wfun[u, α, 1] + 1 / 2 * ∫ t in x..1, rAQ[u, α, t] := by
-  obtain ⟨c₀, hc₀, H⟩ := hu.Wfun_eq_of_pairProduct hsymm hpair
-  refine ⟨c₀, hc₀, fun hα hc hα2 x hx => ?_⟩
-  rw [H hα hc hα2 x hx, H hα hc hα2 1 ⟨zero_le_one, le_rfl⟩, intervalIntegral.integral_same,
-    mul_zero, add_zero]
 
-/-- **Talagrand (5.93), given the pair-product estimate (5.102).**  Under the hypothesis `hpair`
-of `Wfun_eq_of_pairProduct` there is `c₀ ≥ 4 e⁴` such that for `0 ≤ α ≤ 2` with `c₀ α D ≤ 1` and
-`q ∈ (0, 1)`, `∂W/∂q (α, q) = -r(α, q) / 2`.  Apply `hasDerivAt_Wfun_q_of_eq` to the formula
-for `W`. -/
-theorem PairPotentialTwo.hasDerivAt_Wfun_q_of_pairProduct
-    (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) (hsymm : ∀ x y, u x y = u y x)
-    {c₁ K : ℝ}
-    (hpair : ∀ {N M : ℕ}, 3 ≤ M → c₁ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
-      (M : ℝ) / ((N : ℝ) + 1) ≤ 2 → ∀ t ∈ Ioo (0 : ℝ) 1,
-      |𝔼ξ₂⟨decoupledPairProduct N M w t z τ⟩[z, τ : Fin M;
-        pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t] - rAQ[u, (M : ℝ) / ((N : ℝ) + 1), t]| ≤
-        K / √((N : ℝ) + 1)) :
-    ∃ c₀ : ℝ, 4 * Real.exp 4 ≤ c₀ ∧ ∀ {α : ℝ}, 0 ≤ α → c₀ * (α * D) ≤ 1 → α ≤ 2 →
-      ∀ q ∈ Ioo (0 : ℝ) 1,
+/-- **The formula for `W` in the form `W(α, q) = W(α, 1) + (1/2) ∫_q^1 r(α, x) dx`.**  This is
+`exists_Wfun_eq` at `q = 1`, where the integral vanishes, subtracted from itself at `x`. -/
+theorem exists_Wfun_eq_Wfun_one_add :
+    ∃ c₀ : ℝ, 4 * Real.exp 4 ≤ c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
+      PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) → 1 ≤ D →
+      ∀ {α : ℝ}, 0 ≤ α → c₀ * (α * D) ≤ 1 → ∀ x ∈ Icc (0 : ℝ) 1,
+        Wfun[u, α, x] = Wfun[u, α, 1] + 1 / 2 * ∫ t in x..1, rAQ[u, α, t] := by
+  obtain ⟨c₀, hc₀, H⟩ := exists_Wfun_eq
+  refine ⟨c₀, hc₀, fun hu hsymm hD1 hα hc x hx => ?_⟩
+  rw [H hu hsymm hD1 hα hc x hx, H hu hsymm hD1 hα hc 1 ⟨zero_le_one, le_rfl⟩,
+    intervalIntegral.integral_same, mul_zero, add_zero]
+
+/-- **Talagrand (5.93).**  There is a universal `c₀ ≥ 4 e⁴` such that for every symmetric
+`PairPotentialTwo` with `D ≥ 1`, every `α ≥ 0` with `c₀ α D ≤ 1` and `q ∈ (0, 1)`,
+`∂W/∂q (α, q) = -r(α, q) / 2`.  Apply `hasDerivAt_Wfun_q_of_eq` to `exists_Wfun_eq`. -/
+theorem exists_hasDerivAt_Wfun_q :
+    ∃ c₀ : ℝ, 4 * Real.exp 4 ≤ c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
+      PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) → 1 ≤ D →
+      ∀ {α : ℝ}, 0 ≤ α → c₀ * (α * D) ≤ 1 → ∀ q ∈ Ioo (0 : ℝ) 1,
         HasDerivAt (fun q' : ℝ => Wfun[u, α, q']) (-(rAQ[u, α, q] / 2)) q := by
-  obtain ⟨c₀, hc₀, H⟩ := hu.Wfun_eq_of_pairProduct hsymm hpair
-  refine ⟨c₀, hc₀, fun hα hc hα2 q hq => ?_⟩
-  refine hu.hasDerivAt_Wfun_q_of_eq hα ?_ hq (H hα hc hα2)
+  obtain ⟨c₀, hc₀, H⟩ := exists_Wfun_eq
+  refine ⟨c₀, hc₀, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm hD1 {α} hα hc q hq => ?_⟩
+  refine hu.hasDerivAt_Wfun_q_of_eq hα ?_ hq (H hu hsymm hD1 hα hc)
   rw [mul_assoc]
   exact le_trans (mul_le_mul_of_nonneg_right hc₀ (mul_nonneg hα hu.toPairPotential.D_nonneg)) hc
 

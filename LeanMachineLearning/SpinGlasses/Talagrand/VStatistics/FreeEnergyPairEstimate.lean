@@ -240,31 +240,112 @@ theorem abs_integral_decoupledPairProduct_sub_le {u w w₁ : ℝ → ℝ → ℝ
   refine key.trans ?_
   nlinarith [hsq]
 
-/-- **(5.102).** For `α = M / (N + 1)` in the contraction range, the two-replica average of the
-pair product is within `K / √(N+1)` of `r(α, q) = α r*(q, γ_{α,q})`, uniformly in `N`, `M ≥ 3`
-and `q ∈ [0, 1]`. The smallness constant is `c₀ = 4 e⁴`; `α ≤ 2` is used only to bound `α³ ≤ 8`;
-the symmetry of `u` is used to compare the energy of the three removed sites with the rest. -/
+/-- **(5.102) for at most two constraints.** For `M ≤ 2` the pair product has at most `M (M-1)^2 ≤ 2`
+terms, each bounded by `D²`, and `r(α, q) ≤ α ≤ 2c`, so both sides are `O(c)`. -/
+theorem abs_integral_decoupledPairProduct_sub_le_of_lt_three {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
+    (hu : PairPotential u w w₁ D) {N M : ℕ} {c : ℝ} (hc : c = 1 / ((N : ℝ) + 1)) (q : ℝ)
+    (hM : M < 3) (hsmall : 4 * Real.exp 4 * (c * (M : ℝ)) * D ≤ 1) :
+    |(𝔼ξ₂⟨decoupledPairProduct N M w q z τ⟩[z, τ : Fin M;
+        pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q]) -
+      c * (M : ℝ) * rStar[q, fieldFixedPoint u (c * (M : ℝ)) q]| ≤ 4 * c := by
+  have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
+  have hc0 : 0 < c := by rw [hc]; positivity
+  have hc1 : c ≤ 1 := by
+    rw [hc, div_le_one (by positivity)]
+    have : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+    linarith
+  have hum : Measurable (uncurry u) := hu.measurable_uncurry
+  have humx : ∀ x, Measurable (u · x) := fun x => hum.comp (measurable_id.prodMk measurable_const)
+  have huc : ∀ x, Continuous (u x) := hu.continuous_snd
+  have hM0 : (0 : ℝ) ≤ M := Nat.cast_nonneg M
+  have hM2 : (M : ℝ) ≤ 2 := by exact_mod_cast Nat.lt_succ_iff.1 hM
+  have hα : 0 ≤ c * (M : ℝ) := by positivity
+  obtain ⟨hψm, -, hψfix⟩ := fieldFixedPoint_spec hu.abs_le humx huc hα hsmall q
+  have hαD : c * (M : ℝ) * D ≤ 1 := by
+    have h1 : (1 : ℝ) ≤ 4 * Real.exp 4 := by
+      have := Real.add_one_le_exp 4
+      linarith
+    have : 0 ≤ c * (M : ℝ) * D := by positivity
+    nlinarith
+  have hr0 := rStar_nonneg q (fieldFixedPoint u (c * (M : ℝ)) q)
+  have hr2 : rStar[q, fieldFixedPoint u (c * (M : ℝ)) q] ≤ 1 :=
+    (rStar_le hu hα hψm hψfix).trans (pow_le_one₀ (by positivity) hαD)
+  have hrA : |c * (M : ℝ) * rStar[q, fieldFixedPoint u (c * (M : ℝ)) q]| ≤ 2 * c := by
+    rw [abs_of_nonneg (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_left hr2 hα]
+  rw [integral_integral_decoupledPairProduct_eq_sum hu, ← hc]
+  have hE : |c ^ 3 * ∑ k₁ : Fin M, ∑ k₂ ∈ Finset.univ.erase k₁, ∑ k₃ ∈ Finset.univ.erase k₁,
+      ∫ z : Fin M → ℝ, ∫ τ : Fin 2 → Fin M → ℝ,
+        w (√q * z k₁ + √(1 - q) * τ 0 k₁) (√q * z k₂ + √(1 - q) * τ 0 k₂) *
+          w (√q * z k₁ + √(1 - q) * τ 1 k₁) (√q * z k₃ + √(1 - q) * τ 1 k₃)
+        ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted
+          fun ξ => pairFieldEnergy c u (fun k => √q * z k + √(1 - q) * ξ k))
+        ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)| ≤ 2 * c := by
+    rw [abs_mul, abs_of_nonneg (by positivity)]
+    have hS := Finset.abs_sum_sum_erase_sum_erase_le (Finset.univ : Finset (Fin M))
+      (fun a b b' => ∫ z : Fin M → ℝ, ∫ τ : Fin 2 → Fin M → ℝ,
+        w (√q * z a + √(1 - q) * τ 0 a) (√q * z b + √(1 - q) * τ 0 b) *
+          w (√q * z a + √(1 - q) * τ 1 a) (√q * z b' + √(1 - q) * τ 1 b')
+        ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted
+          fun ξ => pairFieldEnergy c u (fun k => √q * z k + √(1 - q) * ξ k))
+        ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)) (C := D ^ 2)
+      fun a b b' => abs_integral_pairTriple_le hu c q a b b'
+    simp only [Finset.card_univ, Fintype.card_fin] at hS
+    refine (mul_le_mul_of_nonneg_left hS (by positivity)).trans ?_
+    interval_cases M
+    · simp
+    · simp
+    · have : (c * D) ^ 2 ≤ 1 := pow_le_one₀ (by positivity) (by nlinarith)
+      norm_num
+      nlinarith [mul_le_mul_of_nonneg_left this hc0.le]
+  calc _ ≤ _ := abs_sub _ _
+    _ ≤ 2 * c + 2 * c := add_le_add hE hrA
+    _ = 4 * c := by ring
+
+/-- **(5.102).** Under the book's standing hypothesis `D ≥ 1`, for `α = M / (N + 1)` with
+`4 e⁴ α D ≤ 1`, the two-replica average of the pair product is within `K / √(N+1)` of
+`r(α, q) = α r*(q, γ_{α,q})`, uniformly in `N`, `M` and `q ∈ [0, 1]`. The condition `D ≥ 1`
+gives `α ≤ 1` and in particular `α³ ≤ 8`, which bounds the number of terms with distinct indices;
+the symmetry of `u` is used to compare the energy of the three removed sites with the rest. For
+`M < 3` the pair product and `r` are both `O(c)` (`..._of_lt_three`). -/
 theorem exists_abs_pairProduct_sub_rAQ_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
-      PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
-      ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α : ℝ}, 3 ≤ M → α = M / ((N : ℝ) + 1) →
-      c₀ * (α * D) ≤ 1 → α ≤ 2 → ∀ {q : ℝ}, q ∈ Set.Icc (0 : ℝ) 1 →
+      PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) → 1 ≤ D →
+      ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α : ℝ}, α = M / ((N : ℝ) + 1) →
+      c₀ * (α * D) ≤ 1 → ∀ {q : ℝ}, q ∈ Set.Icc (0 : ℝ) 1 →
       |𝔼ξ₂⟨decoupledPairProduct N M w q z τ⟩[z, τ : Fin M;
             pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q] - rAQ[u, α, q]| ≤
         Kc / √((N : ℝ) + 1) := by
-  refine ⟨4 * Real.exp 4, by positivity, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm => ?_⟩
+  refine ⟨4 * Real.exp 4, by positivity, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm hD1 => ?_⟩
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.toPairPotential.abs_le 0 0)
   refine ⟨8 * (Real.exp 44 * (D ^ 4 + 4800 * D)) + 4, by positivity,
-    fun {N M α} hM hα hc hα2 {q} _ => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, M = m + 3 := ⟨M - 3, by omega⟩
+    fun {N M α} hα hc {q} _ => ?_⟩
   obtain ⟨c, hcdef⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
-  have hαc : α = c * ((m + 3 : ℕ) : ℝ) := by rw [hα, hcdef]; ring
-  subst hαc
-  have h := abs_integral_decoupledPairProduct_sub_le hu.toPairPotential hsymm hcdef q
-    (by linarith [hc]) hα2
+  have hαc : α = c * (M : ℝ) := by rw [hα, hcdef]; ring
+  have hc0 : 0 < c := by rw [hcdef]; positivity
+  have hc1 : c ≤ 1 := by
+    rw [hcdef, div_le_one (by positivity)]
+    have : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+    linarith
   have hs : √c = 1 / √((N : ℝ) + 1) := by rw [hcdef, Real.sqrt_div' _ (by positivity)]; simp
-  rw [hs] at h
-  convert h using 2
-  ring
+  have hsq : c ≤ √c := Real.le_sqrt_of_sq_le (by nlinarith)
+  have hsmall : 4 * Real.exp 4 * (c * (M : ℝ)) * D ≤ 1 := by rw [← hαc, mul_assoc]; exact hc
+  subst hαc
+  have hK : ∀ K : ℝ, K / √((N : ℝ) + 1) = K * √c := fun K => by rw [hs]; ring
+  rw [hK]
+  rcases lt_or_ge M 3 with hM | hM
+  · have h := abs_integral_decoupledPairProduct_sub_le_of_lt_three hu.toPairPotential hcdef q hM
+      hsmall
+    have hK0 : 0 ≤ 8 * (Real.exp 44 * (D ^ 4 + 4800 * D)) := by positivity
+    calc _ ≤ 4 * c := h
+      _ ≤ 4 * √c := by linarith
+      _ ≤ (8 * (Real.exp 44 * (D ^ 4 + 4800 * D)) + 4) * √c := by
+          nlinarith [Real.sqrt_nonneg c]
+  · obtain ⟨m, rfl⟩ : ∃ m, M = m + 3 := ⟨M - 3, by omega⟩
+    have hα2 : c * ((m + 3 : ℕ) : ℝ) ≤ 2 :=
+      le_two_of_mul_mul_le_one two_le_four_mul_exp_four (by positivity) hD1 hc
+    have h := abs_integral_decoupledPairProduct_sub_le hu.toPairPotential hsymm hcdef q
+      hsmall hα2
+    exact h
 
 end SpinGlasses

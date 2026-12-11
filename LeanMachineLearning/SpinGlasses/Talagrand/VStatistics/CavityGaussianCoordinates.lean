@@ -16,8 +16,8 @@ interpolation `S_{k,t} = ∑_j cavityCoef_j(σ) G_{k,j} + √((1-t)/(N+1)) ξ_k`
 `θ_k = √q z_k + √(1-q) ξ̂_k` is split into standard Gaussian coordinates
 (`ProbabilityTheory.IsStdGaussianCoord`):
 
-* the quenched coordinates `G_{k,j}` (row entries and coupling, `cavityQuenchedCoord`) and `z_k`,
-  which move the disorder along the lines `cavityQuenchedUpdate`;
+* the quenched coordinates `G_{k,j}` (row entries and coupling, `quenchedCoord[k, j, p]`) and `z_k`,
+  which move the disorder along the lines `quenchedLine[k, j, p, τ]`;
 * the base coordinates `ξ_k`, `ξ̂_k` of the one-replica law.
 
 This file collects the Gaussian coordinates shared by the integration by parts of
@@ -40,44 +40,49 @@ variable {N M : ℕ}
 
 /-! ### Gaussian coordinates of the cavity disorder and the lines they move along -/
 
+namespace CavityCoordinateNotation
+
 /-- The quenched Gaussian coordinates of the field `S_{k,t}`, indexed like `cavityCoef`: the row
-entries `g_{k,i}` (`i : Fin N`) and the coupling `a_k` (`Unit`). -/
-def cavityQuenchedCoord (k : Fin M) (j : Fin N ⊕ Unit)
-    (p : SmartPathDisorder N M × (Fin M → ℝ)) : ℝ :=
-  Sum.elim (fun i => p.1.1.1 k i) (fun _ => p.1.1.2 k) j
+entries `g_{k,i}` (`j = inl i`) and the coupling `a_k` (`j = inr ()`) of the disorder `p`. -/
+scoped notation "quenchedCoord[" k ", " j ", " p "]" =>
+  Sum.elim (fun i => (p).1.1.1 k i) (fun _ => (p).1.1.2 k) j
 
-/-- The line through `p` along the coordinate `cavityQuenchedCoord k j`. -/
-def cavityQuenchedUpdate (k : Fin M) (j : Fin N ⊕ Unit)
-    (p : SmartPathDisorder N M × (Fin M → ℝ)) (τ : ℝ) : SmartPathDisorder N M × (Fin M → ℝ) :=
-  Sum.elim (fun i => (((update p.1.1.1 k (update (p.1.1.1 k) i τ), p.1.1.2), p.1.2), p.2))
-    (fun _ => (((p.1.1.1, update p.1.1.2 k τ), p.1.2), p.2)) j
+/-- The line through the disorder `p` along the quenched coordinate `quenchedCoord[k, j, p]`: the
+coordinate is replaced by `τ`. -/
+scoped notation "quenchedLine[" k ", " j ", " p ", " τ "]" =>
+  Sum.elim (fun i => (((update (p).1.1.1 k (update ((p).1.1.1 k) i τ), (p).1.1.2), (p).1.2), (p).2))
+    (fun _ => ((((p).1.1.1, update (p).1.1.2 k τ), (p).1.2), (p).2)) j
 
-/-- The line `cavityQuenchedUpdate k j p` passes through `p` at the value of the coordinate
-`cavityQuenchedCoord k j p`. -/
+end CavityCoordinateNotation
+
+open scoped CavityCoordinateNotation
+
+/-- The line `quenchedLine[k, j, p, ·]` passes through `p` at the value of the coordinate
+`quenchedCoord[k, j, p]`. -/
 theorem cavityQuenchedUpdate_self (k : Fin M) (j : Fin N ⊕ Unit)
     (p : SmartPathDisorder N M × (Fin M → ℝ)) :
-    cavityQuenchedUpdate k j p (cavityQuenchedCoord k j p) = p := by
-  rcases j with i | u <;> simp [cavityQuenchedUpdate, cavityQuenchedCoord]
+    quenchedLine[k, j, p, quenchedCoord[k, j, p]] = p := by
+  rcases j with i | u <;> simp
 
 /-- Moving a quenched coordinate leaves the variable `y` of the disorder and the coordinates `z`
 unchanged. -/
 theorem cavityQuenchedUpdate_snd_fst (k : Fin M) (j : Fin N ⊕ Unit)
     (p : SmartPathDisorder N M × (Fin M → ℝ)) (τ : ℝ) :
-    (cavityQuenchedUpdate k j p τ).1.2 = p.1.2 ∧ (cavityQuenchedUpdate k j p τ).2 = p.2 := by
-  rcases j with i | u <;> simp [cavityQuenchedUpdate]
+    (quenchedLine[k, j, p, τ]).1.2 = p.1.2 ∧ (quenchedLine[k, j, p, τ]).2 = p.2 := by
+  rcases j with i | u <;> simp
 
-/-- Along `cavityQuenchedCoord k j`, the field `S_{k,t}` is affine with slope
+/-- Along `quenchedCoord[k, j, p]`, the field `S_{k,t}` is affine with slope
 `cavityCoef N t σ j`, and the other fields do not move. -/
 theorem smartPathField_cavityQuenchedUpdate (t : ℝ) (k : Fin M) (j : Fin N ⊕ Unit)
     (p : SmartPathDisorder N M × (Fin M → ℝ)) (τ : ℝ) (x : SmartPathState N M) :
-    smartPathField t (cavityQuenchedUpdate k j p τ).1 x =
+    smartPathField t (quenchedLine[k, j, p, τ]).1 x =
       update (smartPathField t p.1 x) k
-        (smartPathField t (cavityQuenchedUpdate k j p 0).1 x k + cavityCoef N t x.1 j * τ) := by
+        (smartPathField t (quenchedLine[k, j, p, 0]).1 x k + cavityCoef N t x.1 j * τ) := by
   funext k'
   rcases eq_or_ne k' k with rfl | hk
   · rw [update_self]
     rcases j with i | u
-    · simp only [cavityQuenchedUpdate, Sum.elim_inl, smartPathField_eq, smartPathFieldNoAux_eq,
+    · simp only [Sum.elim_inl, smartPathField_eq, smartPathFieldNoAux_eq,
         update_self, cavityCoef]
       have hu : ∀ i', update (p.1.1.1 k') i τ i' =
           update (p.1.1.1 k') i 0 i' + if i' = i then τ else 0 :=
@@ -85,23 +90,23 @@ theorem smartPathField_cavityQuenchedUpdate (t : ℝ) (k : Fin M) (j : Fin N ⊕
       simp only [hu, add_mul, Finset.sum_add_distrib, ite_mul, zero_mul,
         Finset.sum_ite_eq', Finset.mem_univ, ite_true]
       ring
-    · simp only [cavityQuenchedUpdate, Sum.elim_inr, smartPathField_eq, smartPathFieldNoAux_eq,
+    · simp only [Sum.elim_inr, smartPathField_eq, smartPathFieldNoAux_eq,
         update_self, cavityCoef]
       ring
   · rw [update_of_ne hk]
     rcases j with i | u <;>
-      simp only [cavityQuenchedUpdate, Sum.elim_inl, Sum.elim_inr, smartPathField_eq,
+      simp only [Sum.elim_inl, Sum.elim_inr, smartPathField_eq,
         smartPathFieldNoAux_eq, update_of_ne hk]
 
-/-- Along `cavityQuenchedCoord k j` with `k ∈ J`, the interpolated field vector moves in its
+/-- Along `quenchedCoord[k, j, p]` with `k ∈ J`, the interpolated field vector moves in its
 coordinate `k` only, with slope `cos s · cavityCoef N t σ j`. -/
 theorem cavityFieldVec_cavityQuenchedUpdate {J : Finset (Fin M)} {k : Fin M} (hk : k ∈ J)
     (t q s : ℝ) (j : Fin N ⊕ Unit) (p : SmartPathDisorder N M × (Fin M → ℝ)) (τ : ℝ)
     (x : SmartPathState N M × (Fin M → ℝ)) :
-    cavityFieldVec J t q s (cavityQuenchedUpdate k j p τ).1 (cavityQuenchedUpdate k j p τ).2 x =
+    cavityFieldVec J t q s (quenchedLine[k, j, p, τ]).1 (quenchedLine[k, j, p, τ]).2 x =
       update (cavityFieldVec J t q s p.1 p.2 x) k
-        (cavityFieldVec J t q s (cavityQuenchedUpdate k j p 0).1
-            (cavityQuenchedUpdate k j p 0).2 x k +
+        (cavityFieldVec J t q s (quenchedLine[k, j, p, 0]).1
+            (quenchedLine[k, j, p, 0]).2 x k +
           Real.cos s * cavityCoef N t x.1.1 j * τ) := by
   have hS := smartPathField_cavityQuenchedUpdate t k j p τ x.1
   have hz := (cavityQuenchedUpdate_snd_fst k j p τ).2
@@ -156,7 +161,7 @@ theorem cavityFieldVec_update_xi {J : Finset (Fin M)} {k : Fin M} (hk : k ∈ J)
   · simp only [update_of_ne hk', cavityFieldVec_def, smartPathField_xi_of_ne t ω hk']
 
 /-- **The quenched coordinates are standard Gaussian.** If the entry `(k, i)` of the old rows is a
-standard Gaussian coordinate of their law, so is `cavityQuenchedCoord k (inl i)` for the cavity
+standard Gaussian coordinate of their law, so is `quenchedCoord[k, inl i, p]` for the cavity
 disorder; the coupling `a_k` always is. -/
 theorem isStdGaussianCoord_cavityQuenchedCoord {Pold : Measure (Fin M → Fin N → ℝ)}
     [IsFiniteMeasure Pold] (v : ℝ≥0) {k : Fin M}
@@ -164,7 +169,7 @@ theorem isStdGaussianCoord_cavityQuenchedCoord {Pold : Measure (Fin M → Fin N 
       (fun g τ => update g k (update (g k) i τ))) (j : Fin N ⊕ Unit) :
     IsStdGaussianCoord ((smartPathDisorder Pold v).prod
         (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-      (cavityQuenchedCoord k j) (cavityQuenchedUpdate k j) := by
+      (fun p => quenchedCoord[k, j, p]) (fun p τ => quenchedLine[k, j, p, τ]) := by
   rw [smartPathDisorder_eq]
   rcases j with i | u
   · exact ((((hPold i).prod_left (Q := Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod_left
@@ -276,15 +281,15 @@ theorem measurable_cavityCoef_dotProduct (t : ℝ) :
 theorem mul_cavityFieldDeriv_eq {J : Finset (Fin M)} {k : Fin M} (hk : k ∈ J) (t q s w : ℝ)
     (p : SmartPathDisorder N M × (Fin M → ℝ)) (x : SmartPathState N M × (Fin M → ℝ)) :
     w * cavityFieldDeriv J t q s p.1 p.2 x k =
-      (∑ j, cavityQuenchedCoord k j p * (-Real.sin s * (cavityCoef N t x.1.1 j * w))) +
+      (∑ j, quenchedCoord[k, j, p] * (-Real.sin s * (cavityCoef N t x.1.1 j * w))) +
         p.2 k * (Real.cos s * (Real.sqrt q * w)) +
         x.1.2 k * (-Real.sin s * Real.sqrt ((1 - t) / (N + 1)) * w) +
         x.2 k * (Real.cos s * Real.sqrt (1 - q) * w) := by
-  have hsum : ∑ j, cavityQuenchedCoord k j p * (-Real.sin s * (cavityCoef N t x.1.1 j * w)) =
+  have hsum : ∑ j, quenchedCoord[k, j, p] * (-Real.sin s * (cavityCoef N t x.1.1 j * w)) =
       -Real.sin s * w * (cavityCoef N t x.1.1 ⬝ᵥ Sum.elim (p.1.1.1 k) (fun _ => p.1.1.2 k)) := by
     rw [dotProduct, Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ => by
-      rcases j with i | u <;> simp only [cavityQuenchedCoord, Sum.elim_inl, Sum.elim_inr] <;> ring
+      rcases j with i | u <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> ring
   rw [hsum, cavityFieldDeriv_def, ite_eq_left hk, smartPathField_eq_dotProduct]
   ring
 
@@ -324,7 +329,8 @@ theorem integrable_cavityBase_aux (k : Fin M) :
 theorem integrable_cavityQuenchedCoord {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
     (v : ℝ≥0) {k : Fin M} (hPold : ∀ i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold)
     (j : Fin N ⊕ Unit) :
-    Integrable (cavityQuenchedCoord k j) ((smartPathDisorder Pold v).prod
+    Integrable (fun p : SmartPathDisorder N M × (Fin M → ℝ) => quenchedCoord[k, j, p])
+      ((smartPathDisorder Pold v).prod
       (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
   have hγ : Integrable (fun ξ : Fin M → ℝ => ξ k) (Measure.pi fun _ : Fin M => gaussianReal 0 1) :=
     integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k) (f := fun x : ℝ => x)

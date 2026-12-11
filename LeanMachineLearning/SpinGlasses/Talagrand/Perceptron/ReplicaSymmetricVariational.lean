@@ -559,12 +559,12 @@ interior branch `perceptronRhat u 0 > 0` (where `r α > 0`, `q α ∈ (0, 1)`, a
 differentiable at `α`). -/
 theorem exists_hasDerivAt_perceptronRSFunctional_small_load (D : ℝ) :
     ∃ K : ℝ, 0 < K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {q r : ℝ → ℝ} {α : ℝ} (_hα_pos : 0 < α) (_hα : α * K < 1)
-        (_hfix : ∀ᶠ a in 𝓝 α,
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {q r : ℝ → ℝ} {α : ℝ}, 0 < α → α * K < 1 →
+        (∀ᶠ a in 𝓝 α,
           q a = (∫ z : ℝ, Real.tanh (z * Real.sqrt (r a)) ^ 2 ∂gaussianReal 0 1) ∧
-            r a = a * perceptronRhat u (q a)),
+            r a = a * perceptronRhat u (q a)) →
         HasDerivAt (fun a => perceptronRSFunctional u a (r a) (q a))
           (∫ z : ℝ, Real.log (∫ ξ : ℝ,
             Real.exp (u (Real.sqrt (q α) * z + Real.sqrt (1 - q α) * ξ)) ∂gaussianReal 0 1)
@@ -790,8 +790,8 @@ unique solution of Theorem 2.4.1), and the composite functional `a ↦ F(a, r a,
 derivative at `0` within `[0, ∞)`. No solution family is assumed. -/
 theorem exists_branch_hasDerivAt_perceptronRSFunctional (D : ℝ) :
     ∃ K : ℝ, 0 < K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
         ∃ q r : ℝ → ℝ,
           (∀ a, 0 ≤ a → a * K ≤ 1 →
             q a = (∫ z : ℝ, Real.tanh (z * Real.sqrt (r a)) ^ 2 ∂gaussianReal 0 1) ∧
@@ -853,8 +853,8 @@ $$|F(b) - F(a) - (b - a)\,F'(a)| \le \frac{D^4}{2}\,(b - a)^2,$$
 so `|F((M + 1) / (N + 1)) - F(M / (N + 1)) - (N + 1)⁻¹ F'(M / (N + 1))| ≤ D⁴ / (2 (N + 1)²)`. -/
 theorem exists_branch_taylor_perceptronRSFunctional_le (D : ℝ) :
     ∃ K : ℝ, 0 < K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
         ∃ q r : ℝ → ℝ,
           (∀ a, 0 ≤ a → a * K ≤ 1 →
             q a = (∫ z : ℝ, Real.tanh (z * Real.sqrt (r a)) ^ 2 ∂gaussianReal 0 1) ∧

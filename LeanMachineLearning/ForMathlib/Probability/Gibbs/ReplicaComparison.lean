@@ -145,8 +145,8 @@ theorem integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le [NeZero μ] {E₀ E
     isProbabilityMeasure_tilted (hint ω E (hB ω) hE)
   have hM : ∀ ω σ, |G ω σ| ≤ M := fun ω σ => by
     rw [abs_of_nonneg (hG0 ω σ)]; exact hGb ω σ
-  have i₀ := integrable_integral_pi_tilted (μ := μ) (ι := ι) hE₀ (hprob E₀ hB₀ hE₀) (P := P) hG hM
-  have i₁ := integrable_integral_pi_tilted (μ := μ) (ι := ι) hE₁ (hprob E₁ hB₁ hE₁) (P := P) hG hM
+  have i₀ := integrable_integral_pi_tilted (μ := μ) (ι := ι) hE₀ (P := P) hG hM
+  have i₁ := integrable_integral_pi_tilted (μ := μ) (ι := ι) hE₁ (P := P) hG hM
   rw [← integral_const_mul]
   refine integral_mono i₁ (i₀.const_mul _) fun ω => ?_
   have hm : Measurable fun a => E₁ ω a - E₀ ω a :=

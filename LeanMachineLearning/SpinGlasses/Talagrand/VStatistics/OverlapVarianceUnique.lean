@@ -313,7 +313,6 @@ theorem unique_solution :
     linarith
   subst hqq
   have hθ : Measurable (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) := by fun_prop
-  have hum : ∀ x, Measurable (u · x) := fun x => (hP.lipschitzWith_fst x).continuous.measurable
   have hαD1 : α * D ≤ 1 := by
     have h1 : 1 ≤ 4 * Real.exp 4 := by
       have := Real.one_le_exp (by norm_num : (0 : ℝ) ≤ 4); linarith
@@ -323,7 +322,7 @@ theorem unique_solution :
   have hγ'1 : ∀ x, |γ' x| ≤ 1 := fun x => by
     rw [hγ' x]; exact (abs_tiltedFieldOperator_le hα0 hP.abs_le γ' x).trans hαD1
   have hγγ : γ = γ' := eq_of_tiltedFieldOperator_fixedPoint (μ := gaussianReal 0 1)
-    (ν := gaussianReal 0 1) hθ hP.abs_le hum hα0
+    (ν := gaussianReal 0 1) hθ hP.abs_le hP.measurable_fst hα0
     (by calc 4 * Real.exp 4 * α * D = 4 * Real.exp 4 * (α * D) := by ring
           _ ≤ 1 := hc2) hγm hγ'm hγ1 hγ'1 hγ hγ'
   exact ⟨rfl, by rw [hr, hr', hγγ], hγγ⟩

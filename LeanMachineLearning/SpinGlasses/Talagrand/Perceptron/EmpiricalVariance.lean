@@ -165,7 +165,7 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
   have hfp_int : Integrable
       (fun ω => ∫ a : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
         |f ω a| ^ (2 : ℝ) ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P :=
-    integrable_integral_pi_tilted (μ := μ_s) hEm_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEm_joint
       (G := fun ω a => |f ω a| ^ (2 : ℝ))
       (hf_abs_joint.pow_const (2 : ℝ)) (M := M_f ^ 2) fun ω a => by
         rw [Real.rpow_two, abs_of_nonneg (sq_nonneg _)]
@@ -173,7 +173,7 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
   have hdq_int : Integrable
       (fun ω => ∫ τ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
         d_pair (τ 0) (τ 1) ^ (2 : ℝ) ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P :=
-    integrable_integral_pi_tilted (μ := μ_s) hEm_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEm_joint
       (G := fun _ τ => d_pair (τ 0) (τ 1) ^ (2 : ℝ))
       ((hm_d_tau.pow_const (2 : ℝ)).comp measurable_snd) (M := 4) fun _ τ => by
         rw [Real.rpow_two, abs_of_nonneg (sq_nonneg _), show (4 : ℝ) = 2 ^ 2 by norm_num]
@@ -184,7 +184,7 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
   have hprod_int : Integrable
       (fun ω => ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
         |f ω σ| * d_pair (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P :=
-    integrable_integral_pi_tilted (μ := μ_s) hEm_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEm_joint
       (G := fun ω σ => |f ω σ| * d_pair (σ 0) (σ 1))
       (hf_abs_joint.mul (hm_d_tau.comp measurable_snd)) (M := |M_f| * 2) fun ω σ => by
         rw [abs_of_nonneg (mul_nonneg (abs_nonneg _) (abs_nonneg _))]
@@ -209,7 +209,7 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
   have hraw_P_int : Integrable
       (fun ω => ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
         (R_obs σ - q) * f ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P :=
-    integrable_integral_pi_tilted (μ := μ_s) hEm_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEm_joint
       (G := fun ω σ => (R_obs σ - q) * f ω σ)
       ((hm_R_sub.comp measurable_snd).mul hf_joint_m) (M := 2 * |M_f|) fun ω σ => by
         rw [abs_mul]
@@ -1547,11 +1547,11 @@ private theorem exists_empirical_variance_cross_term_le (D : ℝ) :
       (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact hfMinus_b ω σ)
   have hw_out_int : Integrable (fun ω => ∫ σ, Gw ω σ
       ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P₁ :=
-    integrable_integral_pi_tilted (μ := μ_s) hEs_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEs_joint
       (G := Gw) (hfMinus_joint.mul (hUk_joint (Fin.last M))) (M := 2 * α * |D| ^ 4) hGw_bound
   have hu_out_int : Integrable (fun ω => ∫ σ, fMinus ω σ
       ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P₁ :=
-    integrable_integral_pi_tilted (μ := μ_s) hEs_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEs_joint
       (G := fMinus) hfMinus_joint (M := 2 * α * |D| ^ 2) hfMinus_b
   have hgminus_eq :
       (∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),

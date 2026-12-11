@@ -48,7 +48,6 @@ theorem PairPotentialTwo.continuousOn_rAQ {u w w₁ w₂ w₁₁ w₁₂ w₂₂
   have hm : ∀ q : ℝ, Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := fun q => by
     fun_prop
   have hP := hu.toPairPotential
-  have hum : ∀ x, Measurable (u · x) := fun x => (hP.lipschitzWith_fst x).continuous.measurable
   obtain ⟨g, hg1, hg, hgc⟩ := hP.exists_continuousOn_gaussian_fixedPoint hα hαD
   have hWc : ∀ t, Continuous fun x => w x t := fun t =>
     continuous_iff_continuousAt.2 fun x => (hu.hasDerivAt_partial x t).continuousAt
@@ -65,7 +64,7 @@ theorem PairPotentialTwo.continuousOn_rAQ {u w w₁ w₂ w₁₁ w₁₂ w₂₂
     fun q x => rfl
   have hderiv : ∀ q x, deriv (g q) x = g' q x := fun q x =>
     (hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential
-      (μ := γ) (ν := γ) hP hum (hm q) (g q).continuous.measurable (hg q) x).deriv
+      (μ := γ) (ν := γ) hP (hm q) (g q).continuous.measurable (hg q) x).deriv
   have hrc : ContinuousOn (fun q => α * ∫ z, (∫ ξ, deriv (g q) (√q * z + √(1 - q) * ξ)
       ∂(Measure.tilted γ fun ξ => g q (√q * z + √(1 - q) * ξ))) ^ 2 ∂γ) (Icc 0 1) := by
     simp_rw [hderiv]
@@ -74,9 +73,9 @@ theorem PairPotentialTwo.continuousOn_rAQ {u w w₁ w₂ w₁₁ w₁₂ w₂₂
       (fun t x => hu.abs_partial_le x t) hu.lipschitzWith_snd_w (fun q _ => hg1 q)
       (fun q _ => hg q) (fun q _ => hg'q q)
   refine hrc.congr fun q _ => ?_
-  obtain ⟨hmf, hf1, hf⟩ := fieldFixedPoint_spec hu.abs_le hum hP.continuous_snd hα hαD q
+  obtain ⟨hmf, hf1, hf⟩ := fieldFixedPoint_spec hu.abs_le hP.measurable_fst hP.continuous_snd hα hαD q
   have heq : fieldFixedPoint u α q = ⇑(g q) :=
-    eq_of_tiltedFieldOperator_fixedPoint (hm q) hu.abs_le hum hα hαD hmf
+    eq_of_tiltedFieldOperator_fixedPoint (hm q) hu.abs_le hP.measurable_fst hα hαD hmf
       (g q).continuous.measurable hf1
       (fun y => (Real.norm_eq_abs _).symm.trans_le (((g q).norm_coe_le_norm y).trans (hg1 q)))
       hf (hg q)

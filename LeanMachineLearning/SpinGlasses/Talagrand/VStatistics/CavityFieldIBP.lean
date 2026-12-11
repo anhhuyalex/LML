@@ -41,7 +41,7 @@ remains is the cross-replica part `MeasureTheory.fieldCrossTerm` with the covari
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Function Finset
-open scoped NNReal
+open scoped NNReal SpinGlasses.CavityCoordinateNotation
 
 namespace SpinGlasses
 
@@ -266,29 +266,30 @@ theorem integral_fieldFirstDeriv_cavity_eq {R : Type*} [Fintype R] [DecidableEq 
       ((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
     (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
       (f := fun x : ℝ => x) (by simpa using integrable_pow_gaussianReal 0 1 1)).comp_snd _
-  have hc : ∀ i : (Fin N ⊕ Unit) ⊕ Unit, Integrable (Sum.elim (fun j => cavityQuenchedCoord k j)
+  have hc : ∀ i : (Fin N ⊕ Unit) ⊕ Unit, Integrable
+      (Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) => quenchedCoord[k, j, p])
       (fun _ (p : SmartPathDisorder N M × (Fin M → ℝ)) => p.2 k) i)
       ((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
     rintro (j | u)
     exacts [integrable_cavityQuenchedCoord v hPoldi j, hz]
   have hPc : ∀ i : (Fin N ⊕ Unit) ⊕ Unit, IsStdGaussianCoord
       ((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-      (Sum.elim (fun j => cavityQuenchedCoord k j)
+      (Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) => quenchedCoord[k, j, p])
         (fun _ (p : SmartPathDisorder N M × (Fin M → ℝ)) => p.2 k) i)
-      (Sum.elim (fun j => cavityQuenchedUpdate k j)
+      (Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => quenchedLine[k, j, p, τ])
         (fun _ (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => (p.1, update p.2 k τ)) i) := by
     rintro (j | u)
     exacts [isStdGaussianCoord_cavityQuenchedCoord v hPold j, isStdGaussianCoord_cavity_z Pold v k]
   have hupd : ∀ (i : (Fin N ⊕ Unit) ⊕ Unit) (p : SmartPathDisorder N M × (Fin M → ℝ)),
-      Sum.elim (fun j => cavityQuenchedUpdate k j)
+      Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => quenchedLine[k, j, p, τ])
         (fun _ (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => (p.1, update p.2 k τ)) i p
-        (Sum.elim (fun j => cavityQuenchedCoord k j)
+        (Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) => quenchedCoord[k, j, p])
           (fun _ (p : SmartPathDisorder N M × (Fin M → ℝ)) => p.2 k) i p) = p := by
     rintro (j | u) p
     · exact cavityQuenchedUpdate_self k j p
     · simp
   have hy : ∀ (i : (Fin N ⊕ Unit) ⊕ Unit) (p : SmartPathDisorder N M × (Fin M → ℝ)) τ,
-      (Sum.elim (fun j => cavityQuenchedUpdate k j)
+      (Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => quenchedLine[k, j, p, τ])
         (fun _ (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => (p.1, update p.2 k τ)) i p τ).1.2 =
         p.1.2 := by
     rintro (j | u) p τ
@@ -296,9 +297,9 @@ theorem integral_fieldFirstDeriv_cavity_eq {R : Type*} [Fintype R] [DecidableEq 
   have hlq : ∀ (i : (Fin N ⊕ Unit) ⊕ Unit) (p : SmartPathDisorder N M × (Fin M → ℝ))
       (a : SmartPathState N M × (Fin M → ℝ)),
       ∃ A, ∀ τ, cavityFieldVec J t q s
-        (Sum.elim (fun j => cavityQuenchedUpdate k j)
+        (Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => quenchedLine[k, j, p, τ])
           (fun _ (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => (p.1, update p.2 k τ)) i p τ).1
-        (Sum.elim (fun j => cavityQuenchedUpdate k j)
+        (Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => quenchedLine[k, j, p, τ])
           (fun _ (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => (p.1, update p.2 k τ)) i p τ).2 a =
         update (cavityFieldVec J t q s p.1 p.2 a) k
           (A + Sum.elim (fun j (x : SmartPathState N M × (Fin M → ℝ)) =>
@@ -309,9 +310,9 @@ theorem integral_fieldFirstDeriv_cavity_eq {R : Type*} [Fintype R] [DecidableEq 
     · exact ⟨_, fun τ => cavityFieldVec_update_z hk t q s p.1 p.2 τ a⟩
   have hEbl : ∀ (i : (Fin N ⊕ Unit) ⊕ Unit) (p : SmartPathDisorder N M × (Fin M → ℝ)), ∃ B', ∀ r a,
       cavityFieldEnergy V J t q s
-        (Sum.elim (fun j => cavityQuenchedUpdate k j)
+        (Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => quenchedLine[k, j, p, τ])
           (fun _ (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => (p.1, update p.2 k τ)) i p r).1
-        (Sum.elim (fun j => cavityQuenchedUpdate k j)
+        (Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => quenchedLine[k, j, p, τ])
           (fun _ (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => (p.1, update p.2 k τ)) i p r).2 a
         ≤ B' := fun i p =>
     ⟨_, fun r a => (cavityFieldEnergy_le hB J t q s _ _ a).trans_eq (by rw [hy i p r])⟩
@@ -394,7 +395,7 @@ theorem integral_fieldFirstDeriv_cavity_eq {R : Type*} [Fintype R] [DecidableEq 
       ∑ i, Sum.elim (fun j (x : SmartPathState N M × (Fin M → ℝ)) =>
           -Real.sin s * cavityCoef N t x.1.1 j)
           (fun (_ : Unit) _ => Real.cos s * Real.sqrt q) i a *
-        Sum.elim (fun j => cavityQuenchedCoord k j)
+        Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) => quenchedCoord[k, j, p])
           (fun (_ : Unit) (p : SmartPathDisorder N M × (Fin M → ℝ)) => p.2 k) i p +
       ∑ l, Sum.elim (fun (_ : Unit) (_ : SmartPathState N M × (Fin M → ℝ)) =>
           -Real.sin s * Real.sqrt ((1 - t) / (N + 1)))
@@ -404,8 +405,8 @@ theorem integral_fieldFirstDeriv_cavity_eq {R : Type*} [Fintype R] [DecidableEq 
       cavityFieldDeriv J t q s p.1 p.2 a k := by
     intro p a
     have h := mul_cavityFieldDeriv_eq hk t q s 1 p a
-    have h5 : ∑ j, -Real.sin s * cavityCoef N t a.1.1 j * cavityQuenchedCoord k j p =
-        ∑ j, cavityQuenchedCoord k j p * (-Real.sin s * (cavityCoef N t a.1.1 j * 1)) :=
+    have h5 : ∑ j, -Real.sin s * cavityCoef N t a.1.1 j * quenchedCoord[k, j, p] =
+        ∑ j, quenchedCoord[k, j, p] * (-Real.sin s * (cavityCoef N t a.1.1 j * 1)) :=
       Finset.sum_congr rfl fun j _ => by ring
     rw [hsplitI, hsplitL]
     simp only [Sum.elim_inl, Sum.elim_inr]
@@ -423,8 +424,11 @@ theorem integral_fieldFirstDeriv_cavity_eq {R : Type*} [Fintype R] [DecidableEq 
     (v₁ := fun p x => V' k (cavityFieldVec J t q s p.1 p.2 x))
     (v₂ := fun p x => V'' k (cavityFieldVec J t q s p.1 p.2 x))
     (I := (Fin N ⊕ Unit) ⊕ Unit) (L := Unit ⊕ Unit)
-    (c := Sum.elim (fun j => cavityQuenchedCoord k j) fun _ p => p.2 k)
-    (upd := Sum.elim (fun j => cavityQuenchedUpdate k j) fun _ p τ => (p.1, update p.2 k τ))
+    (c := Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) => quenchedCoord[k, j, p])
+      fun _ p => p.2 k)
+    (upd := Sum.elim
+      (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) τ => quenchedLine[k, j, p, τ])
+      fun _ p τ => (p.1, update p.2 k τ))
     (b := Sum.elim (fun j x => Real.cos s * cavityCoef N t x.1.1 j)
       fun _ _ => Real.sin s * Real.sqrt q)
     (β := Sum.elim (fun j x => -Real.sin s * cavityCoef N t x.1.1 j)
