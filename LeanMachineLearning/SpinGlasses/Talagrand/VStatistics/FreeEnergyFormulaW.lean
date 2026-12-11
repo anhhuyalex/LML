@@ -46,10 +46,9 @@ them (`le_two_of_mul_mul_le_one`).
 
 open MeasureTheory ProbabilityTheory Set Function
 open scoped SpinGlasses.FreeEnergyNotation SpinGlasses.FieldEnergyNotation
+  SpinGlasses.StdGaussianNotation
 
 namespace SpinGlasses
-
-local notation "γ" => gaussianReal 0 1
 
 variable {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ}
 

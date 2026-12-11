@@ -147,8 +147,8 @@ theorem integral_sq_integral_tilted_le [IsProbabilityMeasure μ] (hg : ∀ t, |g
       ∫ z, (∫ ξ, g (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) ^ 2 ∂μ ≤ M ^ 2 := by
   refine ⟨integral_nonneg fun z => sq_nonneg _, ?_⟩
   have hb : ∀ z, |∫ ξ, g (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))| ≤ M := fun z =>
-    (Real.norm_eq_abs _).symm.trans_le (norm_integral_tilted_le_of_forall_norm_le ((abs_nonneg _).trans (hg 0)) fun ξ =>
-      (Real.norm_eq_abs _).trans_le (hg _))
+    (Real.norm_eq_abs _).symm.trans_le (norm_integral_tilted_le_of_forall_norm_le
+      ((abs_nonneg _).trans (hg 0)) fun ξ => (Real.norm_eq_abs _).trans_le (hg _))
   have hz : ∀ z, (∫ ξ, g (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) ^ 2 ≤ M ^ 2 := fun z =>
     sq_le_sq' (neg_le_of_abs_le (hb z)) (le_of_abs_le (hb z))
   simpa using integral_mono_of_nonneg (μ := μ) (ae_of_all _ fun z => sq_nonneg _)
@@ -193,18 +193,20 @@ end PairPotential
 a measurable fixed point `γ` of `U` has the derivative
 `γ'(x) = α ∫∫ w(x, θ(z, ξ)) d(ν tilted by γ(θ(z, ·))) dμ`. -/
 theorem hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential {w w₁ : ℝ → ℝ → ℝ}
-    [IsFiniteMeasure μ] (hu : PairPotential u w w₁ D) (hθ : Measurable θ) {γ : ℝ → ℝ} (hγm : Measurable γ)
+    [IsFiniteMeasure μ] (hu : PairPotential u w w₁ D) (hθ : Measurable θ) {γ : ℝ → ℝ}
+    (hγm : Measurable γ)
     (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) (x : ℝ) :
     HasDerivAt γ (α * ∫ z, ∫ ξ, w x (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ))) ∂μ) x :=
-  hasDerivAt_of_tiltedFieldOperator_fixedPoint (W := fun t x => w x t) hθ hu.abs_le hu.measurable_fst
-    hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t) hu.measurable_partial_snd hγm hγ x
+  hasDerivAt_of_tiltedFieldOperator_fixedPoint (W := fun t x => w x t) hθ hu.abs_le
+    hu.measurable_fst hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t) hu.measurable_partial_snd hγm hγ x
 
 /-- **The bound `|γ'(x)| ≤ |α| D`** for a two-body potential. -/
 theorem abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential {w w₁ : ℝ → ℝ → ℝ}
-    [IsProbabilityMeasure μ] (hu : PairPotential u w w₁ D) (hθ : Measurable θ) {γ : ℝ → ℝ} (hγm : Measurable γ)
+    [IsProbabilityMeasure μ] (hu : PairPotential u w w₁ D) (hθ : Measurable θ) {γ : ℝ → ℝ}
+    (hγm : Measurable γ)
     (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) (x : ℝ) :
     |deriv γ x| ≤ |α| * D :=
-  abs_deriv_le_of_tiltedFieldOperator_fixedPoint (W := fun t x => w x t) hθ hu.abs_le hu.measurable_fst
-    hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t) hu.measurable_partial_snd hγm hγ x
+  abs_deriv_le_of_tiltedFieldOperator_fixedPoint (W := fun t x => w x t) hθ hu.abs_le
+    hu.measurable_fst hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t) hu.measurable_partial_snd hγm hγ x
 
 end SpinGlasses

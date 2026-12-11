@@ -842,15 +842,6 @@ private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
   let Ω₁ := ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)
   have hP₁_prob : IsProbabilityMeasure P₁ := by dsimp only [P₁, γ]; infer_instance
   have hEm₁ := measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu.measurable s q r
-  have hEb₁ (ω : Ω₁) (x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-      E_s ω x ≤ (M + 1 : ℕ) * |D| +
-        ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
-    refine add_le_add ((Finset.sum_le_sum fun _ _ => hD_le _).trans_eq (by simp))
-      (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
-  have hν₁_prob (ω : Ω₁) : IsProbabilityMeasure (ν_s ω) :=
-    isProbabilityMeasure_tilted_of_ae_le
-      (Measurable.of_uncurry_left hEm₁).aemeasurable (ae_of_all _ (hEb₁ ω))
   let F_w (ω : Ω₁) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : ℝ :=
     C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 1) *
       (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)))
@@ -881,9 +872,9 @@ private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
     exact mul_le_mul (hFu_b ω σ)
       (by rw [sq]; exact mul_le_mul (hD₁ _) (hD₁ _) (abs_nonneg _) (abs_nonneg D))
       (mul_nonneg (abs_nonneg _) (abs_nonneg _)) (by positivity)
-  have hint_w := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm₁
+  have hint_w := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) (E := E_s) hEm₁
     (G := F_w) hFw_m (M := (2 * |D| ^ 2) ^ (2 * k + 1) * |D| ^ 2) hFw_b
-  have hint_u := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm₁
+  have hint_u := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) (E := E_s) hEm₁
     (G := F_u) hFu_m (M := (2 * |D| ^ 2) ^ (2 * k + 1)) hFu_b
   have hlhs_comb :
       (∫ ω, ∫ σ, (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)) -

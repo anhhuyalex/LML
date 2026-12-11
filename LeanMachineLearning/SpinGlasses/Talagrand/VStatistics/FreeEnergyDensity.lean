@@ -14,13 +14,11 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped NNReal SpinGlasses.FreeEnergyNotation
+open scoped NNReal SpinGlasses.FreeEnergyNotation SpinGlasses.StdGaussianNotation
 
 namespace SpinGlasses
 
 variable {u : ℝ → ℝ → ℝ} {D : ℝ}
-
-local notation "γ" => gaussianReal 0 1
 
 /-- The selected Gaussian field solves (5.46) and takes values in `[-1, 1]` under the
 contraction condition of Lemma 5.4.2. Only boundedness and separate regularity of `u` are needed. -/

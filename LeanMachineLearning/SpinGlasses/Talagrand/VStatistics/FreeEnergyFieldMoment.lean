@@ -16,10 +16,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Finset Set
+open scoped SpinGlasses.StdGaussianNotation
 
 namespace SpinGlasses
-
-local notation "γ" => gaussianReal 0 1
 
 /-- The auxiliary empirical field has squared error at most `8 c D` around any measurable
 fixed point of the field operator. The argument applies to a general nonnegative interaction

@@ -19,11 +19,9 @@ Talagrand (5.88), (5.89) at `M = 0`, and (5.103).
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Finset
-open scoped SpinGlasses.FreeEnergyNotation
+open scoped SpinGlasses.FreeEnergyNotation SpinGlasses.StdGaussianNotation
 
 namespace SpinGlasses
-
-local notation "γ" => gaussianReal 0 1
 
 /-- **The endpoint `M = 0` of (5.89), `p*_{N,0} = 0`.** With no constraints, the auxiliary
 pressure vanishes. -/

@@ -16,6 +16,7 @@ Convention: the repository's `N + 1` is the book's `N`; `c = 1 / (N + 1)`, `α =
 * `SpinGlasses.fieldFixedPoint`: the fixed point `γ_{α,q}` of Lemma 5.4.2 as a function of `(α, q)`;
 * `SpinGlasses.interpEnergy`, `interpPressure`, `interpPairProduct`: the interpolating system
   (5.86)--(5.87) for a general two-body field energy;
+* the scoped notation `γ` (namespace `StdGaussianNotation`) for `gaussianReal 0 1`;
 * scoped notations `pStar[N, M, u, q]` (5.89), `pFree[N, M, u]`, `Epress[u, α, q]`, `Wfun[u, α, q]`
   (5.90), `rAQ[u, α, q]`, and the decoupled and interpolating Gibbs averages `𝔼ξ⟨⟩`, `𝔼ξ₂⟨⟩`,
   `𝔼ᵢ⟨⟩`.
@@ -147,6 +148,14 @@ scoped macro "𝔼ᵢ⟨" F:term "⟩[" N:term ", " M:term ", " ω:ident ", " τ
       (interpEnergy $N $M $V $q $r $s $ω)) ∂interpDisorderLaw $N $M)
 
 end FreeEnergyNotation
+
+namespace StdGaussianNotation
+
+/-- The standard Gaussian law `γ = 𝒩(0, 1)` on `ℝ`, written `γ` in the free-energy files (it is a
+separate scope so that files using `γ` for a function are not affected). -/
+scoped notation "γ" => gaussianReal 0 1
+
+end StdGaussianNotation
 
 open scoped FreeEnergyNotation
 

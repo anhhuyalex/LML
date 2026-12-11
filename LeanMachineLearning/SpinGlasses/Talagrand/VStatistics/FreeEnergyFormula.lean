@@ -32,11 +32,9 @@ that this average is `r(α, q) = α r*(q, γ_{α,q})` up to an error `ε`, taken
 
 open MeasureTheory ProbabilityTheory Set Function
 open scoped NNReal BoundedContinuousFunction SpinGlasses.FreeEnergyNotation
-  SpinGlasses.FieldEnergyNotation
+  SpinGlasses.FieldEnergyNotation SpinGlasses.StdGaussianNotation
 
 namespace SpinGlasses
-
-local notation "γ" => gaussianReal 0 1
 
 /-- **`x ↦ r(α, x) = α r*(x, γ_{α,x})` is continuous on `[0, 1]`**, for a two-body potential with
 bounded second derivatives and `4 e⁴ α D ≤ 1`: the fixed points `γ_{α,x}` depend continuously
@@ -73,7 +71,8 @@ theorem PairPotentialTwo.continuousOn_rAQ {u w w₁ w₂ w₁₁ w₁₂ w₂₂
       (fun t x => hu.abs_partial_le x t) hu.lipschitzWith_snd_w (fun q _ => hg1 q)
       (fun q _ => hg q) (fun q _ => hg'q q)
   refine hrc.congr fun q _ => ?_
-  obtain ⟨hmf, hf1, hf⟩ := fieldFixedPoint_spec hu.abs_le hP.measurable_fst hP.continuous_snd hα hαD q
+  obtain ⟨hmf, hf1, hf⟩ := fieldFixedPoint_spec hu.abs_le hP.measurable_fst hP.continuous_snd hα hαD
+    q
   have heq : fieldFixedPoint u α q = ⇑(g q) :=
     eq_of_tiltedFieldOperator_fixedPoint (hm q) hu.abs_le hP.measurable_fst hα hαD hmf
       (g q).continuous.measurable hf1

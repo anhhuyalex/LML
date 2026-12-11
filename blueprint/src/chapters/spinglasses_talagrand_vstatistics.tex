@@ -1518,7 +1518,7 @@ derivative. For the error, write
 On this interval $|L(x)-L(a)|\le 2D(b-a)$, giving the claimed bound.
 \end{proof}
 \begin{remark}[Density range and regularity]
-The book assumes $D\ge1$ for Proposition~5.5.6. With it, the condition $\alpha\le2$ in (5.91) is implied by the smallness condition $L\alpha D\le1$; the Lean statement does not assume $D\ge1$ and so states $\alpha\le2$ separately. The density derivative uses only the bound
+The book assumes $D\ge1$ for Proposition~5.5.6, and so do the Lean statements (5.91), (5.102) and the formula for $W$ (hypothesis \texttt{1 \textless= D}). With it the smallness condition $c_0\alpha D\le1$, $c_0\ge2$, implies $\alpha\le2$ (\texttt{le\_two\_of\_mul\_mul\_le\_one}), which is how the proofs use it; $\alpha\le2$ is not a hypothesis. The density derivative uses only the bound
 on $u$ and the separate regularity needed by the fixed-point construction. The derivative
 here is two-sided at interior densities. The incremental bound includes both endpoints.
 \end{remark}
@@ -1724,7 +1724,7 @@ There is $c_0>0$ such that for a bounded symmetric $u$ continuous in its second 
 \[
 \Bigl|(N+1)\bigl(p^*_{N,M+1}-p^*_{N,M}\bigr)-\mathbb E\log\mathbb E_\xi\exp\gamma_{\alpha,q}(\theta)\Bigr|\le \frac{K}{\sqrt{N+1}}\quad(5.100),
 \]
-and, if moreover $\alpha\le2$, $|p^*_{N,M}-W(\alpha,q)|\le K/\sqrt{N+1}$ (5.91), for every real $q$.
+and, under the book's hypothesis $D\ge1$, $|p^*_{N,M}-W(\alpha,q)|\le K/\sqrt{N+1}$ (5.91), for every real $q$ (the Lean statement of (5.91) does not assume $\alpha\le2$).
 \end{theorem}
 \begin{proof}
 \leanok
@@ -1794,7 +1794,7 @@ Differentiate $\mathbb E\log\mathbb E_\xi e^{V(\sqrt q z+\sqrt{1-q}\xi)}$ under 
 \uses{lem:sg-tal:vstat-block-split,lem:sg-tal:vstat-replica-perturbation,
       thm:sg-tal:vstat-pstar-q-derivative,lem:sg-tal:vstat-cavity-comparison}
 \talsource{Proof of Proposition~5.5.6, (5.102)}
-There is a universal $c_0>0$ (one can take $c_0=4e^4$) such that for a symmetric two-body potential $u$ with the regularity of \texttt{PairPotentialTwo} there is $K$ such that for $M\ge3$, $\alpha=M/(N+1)\le2$ with $c_0\alpha D\le1$ and $q\in[0,1]$,
+There is a universal $c_0>0$ (one can take $c_0=4e^4$) such that for a symmetric two-body potential $u$ with the regularity of \texttt{PairPotentialTwo} there is $K$ such that for $D\ge1$, $\alpha=M/(N+1)$ with $c_0\alpha D\le1$ and $q\in[0,1]$,
 \[
  \Bigl|\mathbb E\Bigl\langle c^3\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}w(\theta^1_{k_1},\theta^1_{k_2})\,w(\theta^2_{k_1},\theta^2_{k_3})\Bigr\rangle-r(\alpha,q)\Bigr|\le\frac K{\sqrt{N+1}},\qquad c=\frac1{N+1},
 \]
@@ -1811,8 +1811,8 @@ Summing the three contributions gives $8B+4c$ with $B=O(\sqrt c)$.
 
 \begin{remark}[Comparison with the book: (5.102)]
 \emph{Book:} (5.102) is displayed without proof, in the form $|\partial_q p^*_{N,M}+r(\alpha,q)/2|\le K/\sqrt N$, under the standing hypotheses $D\ge1$, $L\alpha D\le1$, $q\in[0,1]$, derivatives of $u$ of order at most~6 bounded by $D$, and the symmetry (5.2).
-\emph{(1)} The Lean hypotheses are the symmetry, the regularity of \texttt{PairPotentialTwo}, $c_0\alpha D\le1$ with $c_0=4e^4$ universal, $q\in[0,1]$ (needed for $\sqrt q$ and $\sqrt{1-q}$), and, as non-book hypotheses, $\alpha\le2$ in place of $D\ge1$ (used only to bound $\alpha^3\le8$) and $M\ge3$ (the proof removes three distinct constraints).
-\emph{(2)} Both extra hypotheses can be removed cheaply: $\alpha\le2$ follows from $D\ge1$ as in \texttt{le\_two\_of\_mul\_mul\_le\_one}, and for $M\le2$ the pair product and $r(\alpha,q)$ are both $O(c)$.
+\emph{(1)} The Lean hypotheses are the symmetry, the regularity of \texttt{PairPotentialTwo}, $D\ge1$, $c_0\alpha D\le1$ with $c_0=4e^4$ universal, and $q\in[0,1]$ (needed for $\sqrt q$ and $\sqrt{1-q}$); all are the book's. The cases $M\le2$ are handled separately (\texttt{abs\_integral\_decoupledPairProduct\_sub\_le\_of\_lt\_three}), where the pair product and $r(\alpha,q)$ are both $O(c)$, so there is no hypothesis $M\ge3$. $\alpha\le2$ is derived from $D\ge1$ (\texttt{le\_two\_of\_mul\_mul\_le\_one}).
+\emph{(2)} Every hypothesis is needed.
 \emph{(3)} The book states the formula for the derivative; Lean states the two-replica pair product (the replica superscripts missing in the book's (5.101)--(5.102) are restored; the one-replica reading is false) and proves the three steps listed in the proof. The integrated form with the value (5.103) is \texttt{exists\_abs\_pStar\_sub\_formula\_le}.
 \emph{(4)} The rate $K/\sqrt{N+1}$ is the printed one. The constant $K$ depends only on $D$ (it does not depend on $\alpha$ or $q$), which is stronger than the book's $K$ depending on $D$ and $\alpha$.
 \end{remark}
@@ -1821,8 +1821,6 @@ Summing the three contributions gives $8B+4c$ with $B=O(\sqrt c)$.
 \lean{SpinGlasses.exists_Wfun_eq,
       SpinGlasses.exists_Wfun_eq_Wfun_one_add,
       SpinGlasses.exists_hasDerivAt_Wfun_q,
-      SpinGlasses.le_two_of_mul_mul_le_one,
-      SpinGlasses.two_le_four_mul_exp_four,
       SpinGlasses.PairPotentialTwo.abs_Wfun_sub_formula_le,
       SpinGlasses.PairPotentialTwo.hasDerivAt_Wfun_q_of_eq,
       SpinGlasses.PairPotentialTwo.abs_pStar_sub_integral_rAQ_le,
@@ -1845,7 +1843,7 @@ For fixed $N$ and $M\ge1$, (5.101) and the pair-product estimate give $|p^*_{N,M
 \begin{remark}[Comparison with the book: (5.93) and the formula for $W$]
 \emph{Hypotheses of the book} (Proposition~5.5.6 and the end of its proof): $D\ge1$, $\alpha\le1/(LD)$, $q\in[0,1]$, the symmetry (5.2) of $u$, derivatives of $u$ of order at most~6 bounded by $D$, and the limit $N\to\infty$, $M/N\to\alpha$.
 \emph{(1) Assumed by the book?} The Lean hypotheses are $D\ge1$, $c_0\alpha D\le1$ with $c_0$ universal and chosen before $u$, $\alpha\ge0$, the symmetry, and the regularity of \texttt{PairPotentialTwo} (derivatives of $u$ up to order~3 bounded by $D$, which is weaker than the book's order~6). Nothing is assumed that the book derives: the pair-product estimate (5.102) is the theorem of the previous node, not a hypothesis, and the formula for $W$ is a conclusion.
-\emph{(2) Needed, weakened?} The estimates (5.91) and (5.102) are proved under $M/(N+1)\le2$ in place of $D\ge1$ in the current Lean version; here the book's $D\ge1$ is the primary hypothesis and $\alpha\le2$ is derived from it with $c_0\ge2$ (\texttt{le\_two\_of\_mul\_mul\_le\_one}: $c_0\alpha D\le1$ and $D\ge1$ give $\alpha\le1/2$). The range $x\in[0,1]$ is the book's $q\in[0,1]$; (5.93) is stated on the open interval $(0,1)$, where the derivative exists as a two-sided derivative.
+\emph{(2) Needed, weakened?} The estimates (5.91) and (5.102) take the book's $D\ge1$; $\alpha\le2$ is derived from it with $c_0\ge2$ (\texttt{le\_two\_of\_mul\_mul\_le\_one}: $c_0\alpha D\le1$ and $D\ge1$ give $\alpha\le1/2$). The range $x\in[0,1]$ is the book's $q\in[0,1]$; (5.93) is stated on the open interval $(0,1)$, where the derivative exists as a two-sided derivative.
 \emph{(3) Shorter, stronger, or supplying a step?} The book obtains the formula for $W$ by letting $N\to\infty$, $M/N\to\alpha$ and does not write the passage from $M/(N+1)$ to a real $\alpha$; Lean supplies it with the choice $M=\lfloor\alpha(N+1)\rfloor$ and the two Lipschitz bounds above (plan, Section~12.1, item~4).
 \emph{(4) Differences recorded.} The book prints $\mathbb E\,u(z,z)$ in the formula for $W$ and in (5.103); the correct expression has two independent copies, $\mathbb E\,u(z,z')$ (plan, Section~12.1, item~2). The normalization is $N+1$ sites, $c=1/(N+1)$, $\alpha=M/(N+1)$. The constant $K$ of the book does not appear: the statement is an identity. The auxiliary \texttt{hasDerivAt\_Wfun\_q\_of\_eq} is a helper that derives (5.93) from the formula and is not a source theorem.
 \end{remark}
@@ -1917,7 +1915,7 @@ Mean value inequality for $s\mapsto p_{N,M,s}+s\,\frac r2(1-q)$, continuous on $
 \end{proof}
 \begin{remark}[Comparison with the book: Theorem~5.5.8]
 \emph{Book:} ``if $L\alpha D\le1$ and $\alpha=M/N$, then $|p_{N,M}-\mathrm{RS}(\alpha)|\le K/\sqrt N$'', with $(q,r,\gamma)$ the solution of Theorem~5.5.4; the standing hypotheses are $D\ge1$, (5.2), (5.4); the proof ends ``one then extends (5.83) to the interpolating system to obtain (5.105) through the Cauchy--Schwarz inequality''.
-\emph{(1)} The hypotheses $r\ge0$ and $q\in[0,1]$ are derived from the fixed-point system. The hypothesis $M\ge3$ is not the book's: it is inherited from the cavity machinery behind the extension of (5.83) (the plan, Section~12.1 item~7). For $M\le2$ all terms are $O(1/N)$ but this is not formalized.
+\emph{(1)} The hypotheses $r\ge0$ and $q\in[0,1]$ are derived from the fixed-point system. The hypothesis $M\ge3$ is not the book's: it is inherited from the cavity machinery behind the extension of (5.83) (the plan, Section~12.1 item~7) and appears only in the hypothesis \texttt{hB}. For $M\le2$ all terms are $O(1/N)$ but this is not formalized.
 \emph{(2)} The overlap bound $\nu_s((R_{1,2}-q)^2)\le K_b/(N+1)$ along the interpolation is a hypothesis, because the book gives it only as ``extends (5.83)''; it is the one missing input (Statement~B of the plan), so the theorem is explicitly conditional, not the source theorem. Everything else in the proof of (5.104) is proved: the derivative formula, the continuity at the endpoints, the endpoint values (5.88), (5.103), (5.91), and the Cauchy--Schwarz step (5.105).
 \emph{(3)} The book prints $\mathbb E\log\mathrm{ch}(z\sqrt q)$; (5.88) gives $\sqrt r$ (plan, Section~12.1 item~3). The book's Cauchy--Schwarz step needs a bounded second factor, which is why only $\nu_s((R_{1,2}-q)^2)^{1/2}$ enters and the rate is $K/\sqrt N$.
 \emph{(4)} Normalization: $N+1$ sites, $\alpha=M/(N+1)$. The constants $c_0$, $c_1$ are chosen before the potential and $K$ after it, before $N$, $M$, $\alpha$.

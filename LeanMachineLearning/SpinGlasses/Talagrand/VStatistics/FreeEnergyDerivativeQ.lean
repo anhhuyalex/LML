@@ -34,11 +34,9 @@ pair product are evaluated at two replicas that share `z`.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Function Finset Set Filter
-open scoped NNReal Topology SpinGlasses.FreeEnergyNotation
+open scoped NNReal Topology SpinGlasses.FreeEnergyNotation SpinGlasses.StdGaussianNotation
 
 namespace SpinGlasses
-
-local notation "γ" => gaussianReal 0 1
 
 section FieldPath
 
@@ -452,17 +450,15 @@ theorem measurable_integral_tilted_field (hV : Measurable V) {f : (Fin M → ℝ
   measurable_integral_tilted_dep (μ := Measure.pi fun _ : Fin M => γ)
     (hV.comp (by fun_prop)) (hf.comp (by fun_prop))
 
-/-- A Gibbs average of a bounded function of the field is bounded by the same constant. -/
-theorem abs_integral_tilted_field_le (hV : Measurable V) {B : ℝ} (hB : ∀ S, V S ≤ B)
-    {f : (Fin M → ℝ) → ℝ} {C : ℝ} (hf : ∀ S, |f S| ≤ C) (q : ℝ) (z : Fin M → ℝ) :
+/-- A Gibbs average of a bounded function of the field is bounded by the same constant. A tilted
+measure is zero or a probability measure, so no hypothesis on the energy `V` is needed. -/
+theorem abs_integral_tilted_field_le {f : (Fin M → ℝ) → ℝ} {C : ℝ} (hf : ∀ S, |f S| ≤ C)
+    (q : ℝ) (z : Fin M → ℝ) :
     |∫ ξ, f (fun j => √q * z j + √(1 - q) * ξ j)
       ∂((Measure.pi fun _ : Fin M => γ).tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))| ≤
       C := by
-  have : IsProbabilityMeasure ((Measure.pi fun _ : Fin M => γ).tilted
-      fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-    isProbabilityMeasure_tilted_of_ae_le (hV.comp (by fun_prop)).aemeasurable
-      (ae_of_all _ fun _ => hB _)
-  exact abs_integral_le_of_forall_abs_le _ fun ξ => hf _
+  simpa only [Real.norm_eq_abs] using norm_integral_tilted_le_of_forall_norm_le
+    ((abs_nonneg _).trans (hf 0)) fun ξ => by simpa only [Real.norm_eq_abs] using hf _
 
 /-- **The `q`-derivative of the quenched pressure is `-(1/2) ∑_k E ⟨∂_kV⟩²`** (Gaussian
 integration by parts in `z_k` and in `ξ_k`; the book's (5.101) in the single-replica form, with
@@ -503,14 +499,14 @@ theorem hasDerivAt_integral_log_integral_exp_field_q_eq_neg_half
     exact measurable_integral_tilted_field hVm
       ((hV.measurable_partial k).mul (hV.measurable_partial k)) q
   have hΦb (k z) : |Φ k z| ≤ D := by
-    simp only [hΦ]; exact abs_integral_tilted_field_le hVm (fun S => hV.le S)
+    simp only [hΦ]; exact abs_integral_tilted_field_le
       (fun S => hV.abs_partial_le k S) q z
   have hAb (k z) : |A k z| ≤ D₂ := by
-    simp only [hA]; exact abs_integral_tilted_field_le hVm (fun S => hV.le S)
+    simp only [hA]; exact abs_integral_tilted_field_le
       (fun S => hV.abs_partial₂_le k S) q z
   have hBb (k z) : |Bq k z| ≤ D * D := by
     simp only [hBq]
-    exact abs_integral_tilted_field_le hVm (fun S => hV.le S) (C := D * D) (fun S => by
+    exact abs_integral_tilted_field_le (C := D * D) (fun S => by
       rw [abs_mul]
       exact mul_le_mul (hV.abs_partial_le k S) (hV.abs_partial_le k S) (abs_nonneg _)
         (hV.D_nonneg k)) q z
@@ -717,7 +713,7 @@ theorem hasDerivAt_pStar_q (hu : PairPotential u w w₁ D) {N M : ℕ} {q : ℝ}
       (fun z => by
         rw [abs_pow]
         exact pow_le_pow_left₀ (abs_nonneg _)
-          (abs_integral_tilted_field_le hVm (fun S => hV.le S)
+          (abs_integral_tilted_field_le
             (fun S => hV.abs_partial_le k S) q z) 2)
   rw [integral_const_mul, integral_finsetSum _ fun k _ => hi k]
   ring
