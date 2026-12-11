@@ -349,8 +349,8 @@ theorem integrable_cavityBase_xi {ρ : Measure (PerceptronSpin N)} [IsFiniteMeas
     (k : Fin M) :
     Integrable (fun x : SmartPathState N M × (Fin M → ℝ) => x.1.2 k)
       ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-  ((integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k) (f := fun x : ℝ => x)
-    (by simpa using integrable_pow_gaussianReal 0 1 1)).comp_snd ρ).comp_fst _
+  ((integrable_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
+    IsGaussian.integrable_id).comp_snd ρ).comp_fst _
 
 /-- The new auxiliary coordinate `ξ̂_k` is integrable under the cavity base law with the spin law
 `ρ`. -/
@@ -358,8 +358,8 @@ theorem integrable_cavityBase_xiHat {ρ : Measure (PerceptronSpin N)} [IsFiniteM
     (k : Fin M) :
     Integrable (fun x : SmartPathState N M × (Fin M → ℝ) => x.2 k)
       ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-  (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k) (f := fun x : ℝ => x)
-    (by simpa using integrable_pow_gaussianReal 0 1 1)).comp_snd _
+  (integrable_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
+    IsGaussian.integrable_id).comp_snd _
 
 /-- The quenched coordinates `g_{k,j}` are integrable under the disorder law. -/
 theorem integrable_cavityQuenchedCoord {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
@@ -369,8 +369,7 @@ theorem integrable_cavityQuenchedCoord {Pold : Measure (Fin M → Fin N → ℝ)
       ((smartPathDisorder Pold v).prod
       (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
   have hγ : Integrable (fun ξ : Fin M → ℝ => ξ k) (Measure.pi fun _ : Fin M => gaussianReal 0 1) :=
-    integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k) (f := fun x : ℝ => x)
-      (by simpa using integrable_pow_gaussianReal 0 1 1)
+    integrable_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k) IsGaussian.integrable_id
   rw [smartPathDisorder_eq]
   rcases j with i | u
   · exact (((hPold i).comp_fst (Measure.pi fun _ : Fin M => gaussianReal 0 1)).comp_fst

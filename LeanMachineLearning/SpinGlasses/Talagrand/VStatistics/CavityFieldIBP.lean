@@ -277,8 +277,8 @@ theorem integral_fieldFirstDeriv_cavityBg_eq {R : Type*} [Fintype R] [DecidableE
   -- the quenched lines
   have hz : Integrable (fun p : SmartPathDisorder N M × (Fin M → ℝ) => p.2 k)
       ((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-      (f := fun x : ℝ => x) (by simpa using integrable_pow_gaussianReal 0 1 1)).comp_snd _
+    (integrable_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
+      IsGaussian.integrable_id).comp_snd _
   have hc : ∀ i : (Fin N ⊕ Unit) ⊕ Unit, Integrable
       (Sum.elim (fun j (p : SmartPathDisorder N M × (Fin M → ℝ)) => quenchedCoord[k, j, p])
       (fun _ (p : SmartPathDisorder N M × (Fin M → ℝ)) => p.2 k) i)

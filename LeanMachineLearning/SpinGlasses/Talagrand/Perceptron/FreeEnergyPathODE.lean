@@ -544,23 +544,13 @@ private lemma interp_external_field_ibp_pow_coord
       E_s z' x = D_gz x + ∑ j : Fin (N + 1), z' j * X_i j x := by
     dsimp only [E_s, D_gz, X_i, c]
     congr 1; exact Finset.sum_congr rfl fun _ _ => by ring
-  have hZ_gauss : HasGaussianLaw (fun (z' : Fin (N + 1) → ℝ) (j : Fin (N + 1)) => z' j) P_z' := by
-    let cId : Fin (N + 1) → Fin (N + 1) → ℝ := fun j l => if l = j then 1 else 0
-    convert hasGaussianLaw_dotProduct_family cId using 1
-    ext z' j; simp [cId, dotProduct]
-  have hZ_mean (j : Fin (N + 1)) : ∫ z' : Fin (N + 1) → ℝ, z' j ∂P_z' = 0 := by
-    refine (integral_congr_ae (ae_of_all _ fun z' => ?_)).trans
-      (integral_dotProduct_pi_gaussianReal (Pi.single j (1 : ℝ)))
-    simp [dotProduct, Pi.single_apply]
+  have hZ_gauss : HasGaussianLaw (fun (z' : Fin (N + 1) → ℝ) (j : Fin (N + 1)) => z' j) P_z' :=
+    hasGaussianLaw_pi_coord
+  have hZ_mean (j : Fin (N + 1)) : ∫ z' : Fin (N + 1) → ℝ, z' j ∂P_z' = 0 :=
+    integral_pi_gaussianReal_coord j
   have hZ_cov (j l : Fin (N + 1)) :
-      ∫ z' : Fin (N + 1) → ℝ, z' j * z' l ∂P_z' = if j = l then 1 else 0 := by
-    let ej : Fin (N + 1) → ℝ := Pi.single j 1
-    let el : Fin (N + 1) → ℝ := Pi.single l 1
-    have hpt (z' : Fin (N + 1) → ℝ) : z' j * z' l = (ej ⬝ᵥ z') * (el ⬝ᵥ z') := by
-      simp [ej, el, dotProduct, Pi.single_apply]
-    simp_rw [hpt]
-    rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]
-    simp [ej, el, dotProduct, Pi.single_apply, eq_comm]
+      ∫ z' : Fin (N + 1) → ℝ, z' j * z' l ∂P_z' = if j = l then 1 else 0 :=
+    integral_pi_gaussianReal_coord_mul j l
   let R_gz (Y : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) → ℝ) (z' : Fin (N + 1) → ℝ) : ℝ :=
     (∫ x, Y x * Real.exp (D_gz x + ∑ k, z' k * X_i k x) ∂μ_s) /
       ∫ x, Real.exp (D_gz x + ∑ k, z' k * X_i k x) ∂μ_s

@@ -51,6 +51,42 @@ open scoped NNReal SpinGlasses.FieldEnergyNotation
 
 namespace SpinGlasses
 
+/-- **The smart path is the extended system at `φ = 0` with the counting measure.** The expected
+smart-path Gibbs average of an observable `F` of the fields `S_{k,t}` is the one-replica average
+over the extended Gibbs law of the cavity without removed constraints, background angle `0` and
+spin law the counting measure: the extra layer `ξ̂` of the extended state does not enter the energy
+(`cavityFieldEnergy_eq_bg`). -/
+theorem integral_integral_smartPath_eq_bg_count {N M : ℕ} (V : (Fin M → ℝ) → ℝ) (t q : ℝ)
+    (F : (Fin M → ℝ) → ℝ) (P : Measure (SmartPathDisorder N M)) [IsProbabilityMeasure P] :
+    𝔼⟨F (smartPathField t ω x)⟩[ω, x; V, t, P] =
+      𝔼νBg⟨F (cavityFieldVecBg ∅ t q 0 0 p.1 p.2 (σ 0))⟩[p, σ; Measure.count, Fin 1, V, ∅,
+        t, q, 0, 0, P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
+  have hE : ∀ p : SmartPathDisorder N M × (Fin M → ℝ),
+      cavityFieldEnergyBg V ∅ t q 0 0 p.1 p.2 = cavityFieldEnergy V ∅ t q 0 p.1 p.2 := fun p =>
+    funext fun x => (cavityFieldEnergy_eq_bg _ _ t q 0 p.1 p.2 x).symm
+  have hF : ∀ (p : SmartPathDisorder N M × (Fin M → ℝ)) (a : SmartPathState N M × (Fin M → ℝ)),
+      cavityFieldVecBg (∅ : Finset (Fin M)) t q 0 0 p.1 p.2 a = smartPathField t p.1 a.1 :=
+    fun p a => funext fun k =>
+    (congrFun (cavityFieldVec_eq_bg ∅ t q 0 p.1 p.2 a).symm k).trans
+      (congrFun (cavityFieldVec_zero ∅ t q p.1 p.2 a) k)
+  have h0 := integral_integral_pi_tilted_cavityFieldEnergy_zero_eq (R := Fin 1) V
+    ∅ t q (P := P) (fun ω a => F (smartPathField t ω (a 0)))
+  refine (integral_congr_ae (ae_of_all _ fun ω => (integral_pi_unique _
+    (fun x : SmartPathState N M => F (smartPathField t ω x))).symm)).trans
+    (h0.symm.trans ?_)
+  simp only [hE, hF]
+  rfl
+
+/-- **One replica.** The quenched average over the one-replica product of the extended Gibbs laws
+of `cavityFieldEnergyBg` is the quenched average over the extended Gibbs law itself. -/
+theorem integral_integral_nuBg_fin_one {N M : ℕ} (ρ : Measure (PerceptronSpin N))
+    (V : (Fin M → ℝ) → ℝ) (J : Finset (Fin M)) (t q φ ψ : ℝ)
+    (G : SmartPathDisorder N M × (Fin M → ℝ) → SmartPathState N M × (Fin M → ℝ) → ℝ)
+    (P : Measure (SmartPathDisorder N M × (Fin M → ℝ))) :
+    𝔼νBg⟨G p (σ 0)⟩[p, σ; ρ, Fin 1, V, J, t, q, φ, ψ, P] =
+      𝔼Bg⟨G p a⟩[p, a; ρ, V, J, t, q, φ, ψ, P] :=
+  integral_congr_ae (ae_of_all _ fun p => integral_pi_unique _ (G p))
+
 /-- **Theorem 5.4.3 (5.50) for the extended deleted system.** There are universal constants
 `c₀, L` such that, for a two-body potential `u` with the bound `D`, there is a constant `K_D` with
 the following property. For any set `K` of active constraints (the book's `M - 3`), density
@@ -112,13 +148,8 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le :
   have hB : ∀ S : Fin M → ℝ, (VK[c, u, K] : (Fin M → ℝ) → ℝ) S ≤ |c| * (K.card : ℝ) ^ 2 * D / 2 :=
     fun S => hV.le S
   -- the one-replica average is the average of the extended Gibbs law
-  have hone : ∀ (J : Finset (Fin M)) (ψ : ℝ) (G : SmartPathDisorder N M × (Fin M → ℝ) →
-      SmartPathState N M × (Fin M → ℝ) → ℝ),
-      𝔼νBg⟨G p (σ 0)⟩[p, σ; ρ, Fin 1, VK[c, u, K], J, t, q, φ, ψ,
-        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
-      𝔼Bg⟨G p a⟩[p, a; ρ, VK[c, u, K], J, t, q, φ, ψ,
-        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] :=
-    fun J ψ G => integral_congr_ae (ae_of_all _ fun p => integral_pi_unique _ (G p))
+  have hone := integral_integral_nuBg_fin_one ρ (VK[c, u, K]) (t := t) (q := q) (φ := φ)
+    (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
   -- the overlap of the extended replicas is the overlap of the effective smart-path system
   have hov : 𝔼νBg⟨Rov[N, (fun r => (σ r).1.1), q] ^ 2⟩[p, σ; ρ, Fin 2, VK[c, u, K], ∅, t, q, φ, φ,
         (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
@@ -260,28 +291,13 @@ theorem exists_integral_integral_sq_empiricalField_le :
     hγfix y
   obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
   rw [← hc] at h ⊢
-  have hE : ∀ p : SmartPathDisorder N M × (Fin M → ℝ),
-      cavityFieldEnergyBg (VK[c, u, K]) ∅ t q 0 0 p.1 p.2 =
-        cavityFieldEnergy (VK[c, u, K]) ∅ t q 0 p.1 p.2 := fun p =>
-    funext fun x => (cavityFieldEnergy_eq_bg _ _ t q 0 p.1 p.2 x).symm
-  have hF : ∀ (p : SmartPathDisorder N M × (Fin M → ℝ)) (a : SmartPathState N M × (Fin M → ℝ))
-      (k : Fin M), cavityFieldVecBg (∅ : Finset (Fin M)) t q 0 0 p.1 p.2 a k =
-        smartPathField t p.1 a.1 k := fun p a k =>
-    (congrFun (cavityFieldVec_eq_bg ∅ t q 0 p.1 p.2 a).symm k).trans
-      (congrFun (cavityFieldVec_zero ∅ t q p.1 p.2 a) k)
   have hL : 𝔼⟨Aemp[c, u, γ, K, y, smartPathField t ω x] ^ 2⟩[ω, x; VK[c, u, K], t,
         smartPathDisorder Pold v] =
       𝔼νBg⟨Aemp[c, u, γ, K, y, cavityFieldVecBg ∅ t q 0 0 p.1 p.2 (σ 0)] ^ 2⟩[p, σ;
         Measure.count, Fin 1, VK[c, u, K], ∅, t, q, 0, 0,
-        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
-    have h0 := integral_integral_pi_tilted_cavityFieldEnergy_zero_eq (R := Fin 1) (VK[c, u, K])
-      ∅ t q (P := smartPathDisorder Pold v)
-      (fun ω a => Aemp[c, u, γ, K, y, smartPathField t ω (a 0)] ^ 2)
-    refine (integral_congr_ae (ae_of_all _ fun ω => (integral_pi_unique _
-      (fun x : SmartPathState N M => Aemp[c, u, γ, K, y, smartPathField t ω x] ^ 2)).symm)).trans
-      (h0.symm.trans ?_)
-    simp only [hE, hF]
-    rfl
+        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] :=
+    integral_integral_smartPath_eq_bg_count (VK[c, u, K]) t q
+      (fun S => Aemp[c, u, γ, K, y, S] ^ 2) (smartPathDisorder Pold v)
   have hR : 𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; Measure.count, Fin 2,
         fun z => bgEff[M, VK[c, u, K], q, 0, z], t,
         (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =

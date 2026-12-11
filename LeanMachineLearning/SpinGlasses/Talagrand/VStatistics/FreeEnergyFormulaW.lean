@@ -87,8 +87,6 @@ theorem PairPotentialTwo.abs_Wfun_sub_formula_le
   have hβD : 4 * Real.exp 4 * β * D ≤ 1 :=
     le_trans (by gcongr) hαD
   have hα0 : 0 ≤ α := hβ0.trans hβα
-  have hαD' : 4 * Real.exp 4 * α * D ≤ 1 := hαD
-  have hβD' : 4 * Real.exp 4 * β * D ≤ 1 := hβD
   -- the five pieces
   have e1 := abs_Wfun_sub_Wfun_le hP.abs_le hP.measurable_fst hP.continuous_snd hβ0 hβα hαD x
   have e3 := hu.abs_pStar_sub_integral_rAQ_le hβ0 hβD hpair hx
@@ -122,8 +120,8 @@ theorem PairPotentialTwo.abs_Wfun_sub_formula_le
     nlinarith [mul_nonneg (sub_nonneg.2 hβα) hα0, mul_nonneg (sub_nonneg.2 hβα) hβ0,
       mul_nonneg (sub_nonneg.2 hβα) (sub_nonneg.2 hα2)]
   -- the integral of `r`
-  have hcrα := hu.continuousOn_rAQ hα0 hαD'
-  have hcrβ := hu.continuousOn_rAQ hβ0 hβD'
+  have hcrα := hu.continuousOn_rAQ hα0 hαD
+  have hcrβ := hu.continuousOn_rAQ hβ0 hβD
   have hii : ∀ (a : ℝ), ContinuousOn (fun t : ℝ => rAQ[u, a, t]) (Icc 0 1) →
       IntervalIntegrable (fun t : ℝ => rAQ[u, a, t]) volume x 1 := fun a hca => by
     refine (hca.mono ?_).intervalIntegrable
@@ -133,7 +131,7 @@ theorem PairPotentialTwo.abs_Wfun_sub_formula_le
     rw [← intervalIntegral.integral_sub (hii α hcrα) (hii β hcrβ), ← Real.norm_eq_abs]
     refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := α - β) fun t _ => ?_).trans ?_
     · rw [Real.norm_eq_abs]
-      exact (hP.abs_rAQ_sub_rAQ_le hα0 hβ0 hαD' hβD' t).trans_eq
+      exact (hP.abs_rAQ_sub_rAQ_le hα0 hβ0 hαD hβD t).trans_eq
         (abs_of_nonneg (sub_nonneg.2 hβα))
     · have : |(1 : ℝ) - x| ≤ 1 := by
         rw [abs_of_nonneg (sub_nonneg.2 hx.2)]; linarith [hx.1]

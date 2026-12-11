@@ -266,24 +266,17 @@ theorem interpFieldDeriv_eq_sum (N M : ℕ) (q s : ℝ) (k : Fin M) (ω : Interp
 theorem integrable_interpQuenchedCoord (N M : ℕ) (k : Fin M) (j : Fin (N + 1) ⊕ Unit) :
     Integrable (interpQuenchedCoord N M k j) (interpDisorderLaw N M) := by
   rcases j with i | u
-  · have hm : Measurable (interpQuenchedCoord N M k (Sum.inl i)) := by
-      change Measurable fun ω : InterpDisorder N M => ω.1.1 k i
-      fun_prop
-    refine (integrable_norm_iff hm.aestronglyMeasurable).1 ?_
-    simpa [interpQuenchedCoord] using integrable_abs_interpDisorder_g N M k i
-  · have hm : Measurable (interpQuenchedCoord N M k (Sum.inr u)) := by
-      change Measurable fun ω : InterpDisorder N M => ω.1.2 k
-      fun_prop
-    refine (integrable_norm_iff hm.aestronglyMeasurable).1 ?_
-    simpa [interpQuenchedCoord] using integrable_abs_interpDisorder_z N M k
+  · exact ((integrable_comp_eval (μ := fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) =>
+      gaussianReal 0 1) (i := k) (f := fun v : Fin (N + 1) → ℝ => v i)
+      (integrable_eval IsGaussian.integrable_id)).comp_fst _).comp_fst _
+  · exact ((integrable_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
+      IsGaussian.integrable_id).comp_snd _).comp_fst _
 
 /-- The coordinate `ξ_k` is integrable under the base law. -/
 theorem integrable_interpBase_xi (N M : ℕ) (k : Fin M) :
-    Integrable (fun x : InterpState N M => x.2 k) (interpBase N M) := by
-  refine (integrable_norm_iff (Measurable.aestronglyMeasurable (by fun_prop))).1 ?_
-  rw [interpBase_def]
-  simpa using integrable_abs_interpState_xi N M k
-    (μ := (Measure.count : Measure (Fin (N + 1) → ℤˣ)))
+    Integrable (fun x : InterpState N M => x.2 k) (interpBase N M) :=
+  (integrable_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
+    IsGaussian.integrable_id).comp_snd _
 
 section Stein
 

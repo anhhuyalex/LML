@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.CovarianceBilin
 
@@ -116,6 +117,12 @@ theorem isGaussian_pi_gaussianReal : IsGaussian (Measure.pi fun _ : κ => gaussi
   rw [pi_gaussianReal_eq_map_stdGaussian]
   exact isGaussian_map_equiv (μ := stdGaussian (EuclideanSpace ℝ κ))
     (PiLp.continuousLinearEquiv 2 ℝ fun _ : κ => ℝ)
+
+/-- The coordinates of a vector of i.i.d. standard Gaussians have a jointly Gaussian law. -/
+theorem hasGaussianLaw_pi_coord :
+    HasGaussianLaw (fun (g : κ → ℝ) (p : κ) => g p) (Measure.pi fun _ : κ => gaussianReal 0 1) :=
+  haveI := isGaussian_pi_gaussianReal (κ := κ)
+  IsGaussian.hasGaussianLaw_id
 
 /-- The linear form `g ↦ a ⬝ᵥ g` of i.i.d. standard Gaussians is the inner product with the
 Euclidean vector `a`, after pushing the product measure to `stdGaussian`. -/

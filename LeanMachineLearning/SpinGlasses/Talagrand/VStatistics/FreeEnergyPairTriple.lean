@@ -50,45 +50,20 @@ theorem pairFieldEnergy_eq_block_add {m n M : ℕ} (c : ℝ) {u : ℝ → ℝ �
     pairFieldEnergy c u Y = pairFieldEnergy c u (fun i : Fin m => Y (φ (Sum.inl i))) +
       c * ∑ i : Fin m, ∑ j : Fin n, u (Y (φ (Sum.inl i))) (Y (φ (Sum.inr j))) +
       pairFieldEnergy c u (fun j : Fin n => Y (φ (Sum.inr j))) := by
-  have hsum (f : Fin M → Fin M → ℝ) :
-      ∑ k₁, ∑ k₂ ∈ Finset.univ.erase k₁, f k₁ k₂ =
-        ∑ x : Fin m ⊕ Fin n, ∑ y : Fin m ⊕ Fin n,
-          if y = x then 0 else f (φ x) (φ y) := by
-    rw [← Equiv.sum_comp φ]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [Finset.sum_erase_eq_sub (Finset.mem_univ _), ← Equiv.sum_comp φ]
-    have h : ∀ y : Fin m ⊕ Fin n, (if y = x then (0 : ℝ) else f (φ x) (φ y)) =
-        f (φ x) (φ y) - if y = x then f (φ x) (φ x) else 0 := fun y => by
-      by_cases hy : y = x
-      · simp [hy]
-      · simp [hy]
-    simp_rw [h]
-    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq' Finset.univ x]
-    simp
-  have hP (a b : ℕ) (Z : Fin a → ℝ) : pairFieldEnergy c u Z =
-      c / 2 * ∑ i, ∑ j, if j = i then 0 else u (Z i) (Z j) := by
-    rw [pairFieldEnergy_def]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_erase_eq_sub (Finset.mem_univ _)]
-    have h : ∀ y, (if y = i then (0 : ℝ) else u (Z i) (Z y)) =
-        u (Z i) (Z y) - if y = i then u (Z i) (Z i) else 0 := fun y => by
-      by_cases hy : y = i
-      · simp [hy]
-      · simp [hy]
-    simp_rw [h]
-    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq' Finset.univ i]
-    simp
-  rw [pairFieldEnergy_def, hsum]
-  simp only [Fintype.sum_sum_type]
-  rw [hP m n (fun i : Fin m => Y (φ (Sum.inl i))), hP n m (fun j : Fin n => Y (φ (Sum.inr j)))]
-  simp only [reduceCtorEq, ite_false, Sum.inl.injEq, Sum.inr.injEq]
-  have hsw : ∑ j : Fin n, ∑ i : Fin m, u (Y (φ (Sum.inr j))) (Y (φ (Sum.inl i))) =
-      ∑ i : Fin m, ∑ j : Fin n, u (Y (φ (Sum.inl i))) (Y (φ (Sum.inr j))) := by
-    rw [Finset.sum_comm]
-    simp_rw [hu (Y (φ (Sum.inr _)))]
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hsw]
-  ring
+  let fl : Fin m ↪ Fin M := Function.Embedding.inl.trans φ.toEmbedding
+  let fr : Fin n ↪ Fin M := Function.Embedding.inr.trans φ.toEmbedding
+  have hdisj : Disjoint (univ.map fl) (univ.map fr) := by
+    simp [fl, fr, Finset.disjoint_left]
+  have hU : univ.map fl ∪ univ.map fr = univ := by
+    ext x
+    simp only [mem_union, mem_map, mem_univ, true_and, iff_true]
+    rcases h : φ.symm x with i | j
+    · exact Or.inl ⟨i, by simp [fl, ← h]⟩
+    · exact Or.inr ⟨j, by simp [fr, ← h]⟩
+  have h := pairFieldSum_union_add c hu hdisj Y
+  rw [hU] at h
+  simp only [pairFieldEnergy_def, h, Finset.sum_map, ← Finset.map_erase]
+  rfl
 
 /-- **The decoupled main term of (5.102).** For three decoupled sites whose Gibbs law is the
 product of the tilted laws with log-density `ψ(θ(z_j, ·))`, the average of the pair product of two

@@ -19,8 +19,10 @@ Lean proves the last-spin identity, the smart-path derivative and domination, th
 the second interpolation and its derivative bounds for general field energies, the first comparison
 in (5.38), and the functional fixed point. Lean also proves the application of the field derivative bound to (5.36), the comparison with the deleted system in (5.38),
 Theorem~5.4.3 (for the extended deleted system with a background angle and a spin law, and for the smart path), Propositions~5.5.1 and~5.5.2 (also for the extended cavity),
-Corollary~5.5.3, Theorem~5.5.4 with (5.83), and the pressure estimates (5.91), (5.100)--(5.102); Corollary~5.5.3 and (5.83) for the interpolating system (Statement~B) and Theorem~5.5.8 (5.104) are proved
-unconditionally (Section~\ref{sec:sg-tal:vstat-interp-support}, Theorem~\ref{thm:sg-tal:vstat-rs-theorem}), apart from the hypotheses recorded there ($3\le M$, which the book does not state, and $\gamma$ measurable). Exercise~5.3.1 uses the same tilted-integral ratio with all auxiliary variables in the
+Corollary~5.5.3, Theorem~5.5.4 with (5.83), and Proposition~5.5.6 including (5.93).
+The variance bound (5.83) in both systems requires $M\ge3$.
+The pressure estimate of Theorem~\ref{thm:sg-tal:vstat-rs-theorem} covers every constraint
+count by a direct bound for $M\le2$. Exercise~5.3.1 uses the same tilted-integral ratio with all auxiliary variables in the
 base measure. Exercises~5.3.4 and 5.4.1 ask for alternative proofs. Exercise~5.5.7 asks for a direct
 proof of (5.93), and Exercise~5.5.9 asks for a sharper pressure rate. Research Problem~5.5.5 asks
 for the pressure limit at unrestricted density, beyond the small-density result of Proposition~5.5.6.
@@ -1398,7 +1400,7 @@ the constant $6n^2e^{6n+12}$ is at most $(24e^{18})^n$.
 \leanok
 \uses{thm:sg-tal:vstat-prop-551,lem:sg-tal:vstat-cavity-triple-integrated,lem:sg-tal:vstat-cavity-spin-integrated,lem:sg-tal:vstat-overlap-base,prop:sg-tal:vstat-triple-term}
 \talsource{Proposition~5.5.2, (5.77)}
-There are constants $c_0,L$ such that for every symmetric two-body potential with derivatives of order $\le2$ bounded by $D$ (structure \texttt{PairPotentialTwo}) and every $n$ there is $K_c$ with the following property.
+There are constants $c_0,L$ such that for every symmetric two-body potential with derivatives of order $\le3$ bounded by $D$ (structure \texttt{PairPotentialTwo}) and every $n$ there is $K_c$ with the following property.
 Let $\iota$ be a finite set of $n$ replicas, $a\ne b$ in $\iota$, $k_0,k_1,k_2$ distinct, $K=\{k_0,k_1,k_2\}^c$, $\alpha=|K|/(N+1)$, $c_0\,MD/(N+1)\le1$, $D\ge1$ (5.5), old rows i.i.d.\ standard Gaussian,
 $t,q\in[0,1]$ and $\gamma$ a measurable fixed point of (5.46) at $\alpha$. Then for every function $F$ of the spins of $n$ replicas
 \[
@@ -1790,7 +1792,9 @@ derivative. For the error, write
 On this interval $|L(x)-L(a)|\le 2D(b-a)$, giving the claimed bound.
 \end{proof}
 \begin{remark}[Density range and regularity]
-The book assumes $D\ge1$ for Proposition~5.5.6, and so do the Lean statements (5.91), (5.102) and the formula for $W$ (hypothesis \texttt{1 \textless= D}). With it the smallness condition $c_0\alpha D\le1$, $c_0\ge2$, implies $\alpha\le2$ (\texttt{le\_two\_of\_mul\_mul\_le\_one}), which is how the proofs use it; $\alpha\le2$ is not a hypothesis. The density derivative uses only the bound
+The book and the Lean statements of (5.91), (5.102) and the formula for $W$ assume $1\le D$.
+Together with $c_0\alpha D\le1$ and $c_0\ge2$, this gives $\alpha\le2$
+(\texttt{le\_two\_of\_mul\_mul\_le\_one}). The density derivative uses only the bound
 on $u$ and the separate regularity needed by the fixed-point construction. The derivative
 here is two-sided at interior densities. The incremental bound includes both endpoints.
 \end{remark}
@@ -2143,7 +2147,13 @@ Differentiation under the integral sign with an envelope that is integrable unif
 \talsource{Proof of Theorem~5.5.8, the displayed formula before (5.105)}
 For the two-body energy $V=\frac c2\sum_{k_1\ne k_2}u(S_{k_1},S_{k_2})$, $q\in[0,1]$, $r\ge0$ and $0<s<1$, the pressure $s\mapsto p_{N,M,s}$ is differentiable with
 \[
- \frac{\partial p_{N,M,s}}{\partial s}=-\frac r2(1-q)-\frac12\,\nu_s\Bigl((R_{1,2}-q)\bigl(T-r\bigr)\Bigr),\qquad T=c^3\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}w(S^1_{k_1,s},S^1_{k_2,s})\,w(S^2_{k_1,s},S^2_{k_3,s}).
+ \frac{\partial p_{N,M,s}}{\partial s}=
+ -\frac r2(1-q)-\frac12\,\nu_s\bigl((R_{1,2}-q)(T-r)\bigr),
+\]
+where
+\[
+ T=c^3\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}
+ w(S^1_{k_1,s},S^1_{k_2,s})\,w(S^2_{k_1,s},S^2_{k_3,s}).
 \]
 \end{theorem}
 \begin{proof}
@@ -2157,7 +2167,7 @@ The term $\mathrm I=-\frac12\nu_s((R_{1,2}-q)T)$ comes from Gaussian integration
 \emph{(4)} The two-replica product $T$ has the second factor $w(S^2_{k_1,s},S^2_{k_3,s})$ with the index $k_3$ (the printed second factor repeats $k_2$). The constraint count is $M$, the site count $N+1$, and $c=1/(N+1)$.
 \end{remark}
 
-\begin{lemma}[Continuity of the interpolating pressure on $[0,1]$]\label{lem:sg-tal:vstat-interp-continuity}
+\begin{lemma}[Continuity of the interpolating pressure on the closed interval]\label{lem:sg-tal:vstat-interp-continuity}
 \lean{SpinGlasses.continuousOn_interpPressure, SpinGlasses.continuous_interpEnergy_left}
 \leanok
 \talsource{Proof of Theorem~5.5.8, ``$p_{N,M,1}=p_{N,M,0}+\int_0^1\partial_sp_{N,M,s}\,ds$''}
@@ -2175,26 +2185,58 @@ Dominated convergence twice: the state integral is bounded by $\exp(B+\sum_i|z'_
       SpinGlasses.abs_interpPairProduct_le}
 \leanok
 \uses{thm:sg-tal:vstat-interp-derivative-regrouped,lem:sg-tal:vstat-interp-continuity,
-      thm:sg-tal:vstat-W-formula,thm:sg-tal:vstat-pstar-increment,
+      lem:sg-tal:vstat-pressure-endpoints,thm:sg-tal:vstat-pstar-increment,
       thm:sg-tal:vstat-interp-overlap-unconditional}
 \talsource{Theorem~5.5.8, (5.104), through (5.105)}
-There are a universal $c_0\ge2$ and, for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$, a constant $K\ge0$ such that for all $N$ and $M\ge3$, with $\alpha=M/(N+1)$ and $c_0\alpha D\le1$, and every measurable solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$),
+There are a universal $c_0\ge2$ and, for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$, a constant $K\ge0$ such that for all $N$ and $M$, with $\alpha=M/(N+1)$ and $c_0\alpha D\le1$, and every measurable solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$),
 \[
  \bigl|p_{N,M}-\mathrm{RS}(\alpha)\bigr|\le\frac K{\sqrt{N+1}},\qquad \mathrm{RS}(\alpha)=W(\alpha,q)-\frac r2(1-q)+\mathbb E\log\mathrm{ch}(z\sqrt r)+\log2 .
 \]
-No hypothesis is assumed on the overlap: the bound $\nu_s((R_{1,2}-q)^2)\le K_b/(N+1)$ along the interpolation is Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}.
+For $M\ge3$ the proof uses Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}. For smaller $M$ it uses a pointwise bound on the overlap deviation.
 \end{theorem}
+
 \begin{proof}
 \leanok
-Mean value inequality for $s\mapsto p_{N,M,s}+s\,\frac r2(1-q)$, continuous on $[0,1]$ and with derivative $-\frac12\nu_s((R_{1,2}-q)(T-r))$ on $(0,1)$. Since $|T-r|\le2\alpha^3D^2$ ($|T|\le\alpha^3D^2$ and $0\le r\le\alpha^3D^2$ by \texttt{rStar\_le}) the Cauchy--Schwarz inequality gives $|\nu_s((R_{1,2}-q)(T-r))|\le2\alpha^3D^2\,\nu_s((R_{1,2}-q)^2)^{1/2}$ (5.105), and the overlap bound of Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional} (universal constant $c_1$, $K_b$ depending on $u$) bounds the last factor by $(K_b/(N+1))^{1/2}$. Then use $p_{N,M,1}=p_{N,M}$, $p_{N,M,0}=\log2+\mathbb E\log\mathrm{ch}(z\sqrt r)+p^*_{N,M}(q)$ (5.88) and (5.91) (constant $c_9$, $K_1$). The constants are $c_0=\max(c_9,c_1,2)$ and $K=K_1+8D^2\sqrt{K_b}$.
+Write $m=N+1$, $X_s=\nu_s((R_{1,2}-q)^2)$ and $G(s)=p_{N,M,s}+s\,r(1-q)/2$.
+
+\emph{Step 1 (bound the pressure derivative).}
+On $(0,1)$, the derivative of $G$ is $-\nu_s((R_{1,2}-q)(T-r))/2$.
+The triple sum satisfies $|T|\le\alpha^3D^2$, and $0\le r\le\alpha^3D^2$. Cauchy--Schwarz gives
+\[
+ |G'(s)|\le\alpha^3D^2\sqrt{X_s}.
+\]
+
+\emph{Step 2 (bound the two ranges of the constraint count).}
+For $M\ge3$, the interpolation variance estimate gives $X_s\le K_b/m$.
+For $M\le2$, the bound $|R_{1,2}-q|\le2$ gives $X_s\le4$.
+Using $\alpha\le2$ throughout and $\alpha\le2/m$ for $M\le2$ gives
+\[
+ |G'(s)|\le
+ \begin{cases}
+  8D^2\sqrt{K_b}/\sqrt m & (M\ge3),\\
+  16D^2/m & (M\le2).
+ \end{cases}
+\]
+
+\emph{Step 3 (evaluate the endpoints).}
+Apply the mean value inequality on $[0,1]$ and use $1/m\le1/\sqrt m$.
+The endpoint formulas give $p_{N,M,1}=p_{N,M}$ and
+$p_{N,M,0}=\log2+\mathbb E\log\mathrm{ch}(z\sqrt r)+p^*_{N,M}(q)$.
+With $K_1$ from (5.91), this yields
+\[
+ |p_{N,M}-\mathrm{RS}(\alpha)|
+ \le \frac{K_1+8D^2\sqrt{K_b}+16D^2}{\sqrt m}.
+\]
 \end{proof}
 \begin{remark}[Comparison with the book: Theorem~5.5.8]
-\emph{Book:} ``if $L\alpha D\le1$ and $\alpha=M/N$, then $|p_{N,M}-\mathrm{RS}(\alpha)|\le K/\sqrt N$'', with $(q,r,\gamma)$ the solution of Theorem~5.5.4; the standing hypotheses are $D\ge1$, (5.2), (5.4); the proof ends ``one then extends (5.83) to the interpolating system to obtain (5.105) through the Cauchy--Schwarz inequality''.
-\emph{Status.} The theorem is proved unconditionally: the extension of (5.83) to the interpolating system is Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}, which rests on Corollary~5.5.3 for the interpolating system (Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}). Nothing is assumed beyond the hypotheses listed below.
-\emph{(1) Hypotheses.} The Lean hypotheses are: symmetric \texttt{PairPotentialTwo} $u$ with $D\ge1$ (the book's (5.2), (5.4), (5.5)); $c_0\alpha D\le1$ with a universal $c_0\ge2$ (the book's $L\alpha D\le1$); $\alpha=M/(N+1)$ (the book's $M/N$ in the shifted normalization); the solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82). Not in the book: $3\le M$ and $\gamma$ measurable. The hypotheses $r\ge0$, $q\in[0,1]$ are derived from the fixed-point system, not assumed.
-\emph{(2) Needed or not.} $3\le M$ is needed by the proof: the cavity of Corollary~5.5.3 removes three constraints $k_0,k_1,k_2$ (the triple term of (5.20)--(5.22) and the three removed constraints of (5.77) need three distinct constraints). The book does not state it: this is a deviation. For $M\le2$ all terms are $O(1/N)$, but this case is not formalized. $\gamma$ measurable is needed for the integral operator (5.46) to be meaningful in Lean; the solution of Theorem~5.5.4 is continuous. $D\ge1$ with $c_0\alpha D\le1$ bounds $\alpha\le2$ (\texttt{le\_two\_of\_mul\_mul\_le\_one}), and $c_0\ge2$ is used there.
-\emph{(3) Stronger or weaker.} Weaker than the book for $M\le2$ (not covered); otherwise the statement is the book's, with $K$ depending on $u$ only (through its bounds), not on $N$, $M$, $\alpha$, $q$, $r$, $\gamma$. The book prints $\mathbb E\log\mathrm{ch}(z\sqrt q)$; (5.88) gives $\sqrt r$ (plan, Section~12.1 item~3).
-\emph{(4) Differences.} Normalization $N+1$ sites, $\alpha=M/(N+1)$; the constants $c_0$ (universal) and $K$ (after the potential, before $N$, $M$, $\alpha$); the overlap bound is for $s\in[0,1]$ although only $s\in(0,1)$ is used.
+The book assumes (5.2), (5.4), (5.5), the solution of (5.46), (5.81), (5.82),
+and $L\alpha D\le1$ at $\alpha=M/N$. Lean uses $N+1$ for this size and chooses the
+smallness threshold before the potential. The fixed point is measurable because the
+book constructs it as a bounded continuous function. The equations give $r\ge0$
+and $q\in[0,1]$. The small-count case uses the bound on $T-r$ directly;
+the three-constraint variance proof applies when $M\ge3$. Finally, the book prints
+$\sqrt q$ in the spin term of $\mathrm{RS}$, while the evaluated endpoint (5.88) gives
+$\sqrt r$.
 \end{remark}
 
 \begin{theorem}[Integrating out the Gaussian layer: effective field energy]\label{thm:sg-tal:vstat-effective-energy}
@@ -2230,8 +2272,8 @@ repository's $N+1$ is the book's $N$, $c=1/(N+1)$, $\alpha=M/(N+1)$, and $\gamma
 inequality for the interpolating system is deduced from its inputs by an abstract argument
 (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inequality}), whose input (5.80) is Corollary~5.5.3 for the
 interpolating system, proved in Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}; the result, Statement~B
-(Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}), and Theorem~5.5.8 are unconditional apart from the hypotheses
-recorded in Theorem~\ref{thm:sg-tal:vstat-rs-theorem}.
+(Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}), uses $M\ge3$. For smaller
+$M$ Theorem~\ref{thm:sg-tal:vstat-rs-theorem} bounds the pressure derivative directly.
 
 \begin{definition}[The interpolating system]\label{def:sg-tal:vstat-interp-system}
 \lean{SpinGlasses.InterpDisorder, SpinGlasses.InterpState, SpinGlasses.interpDisorderLaw,
@@ -2895,7 +2937,7 @@ Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inequality}(c) with its input $\mat
 \begin{remark}[Comparison with the book: (5.83) for the interpolating system]
 \emph{Book:} ``one then extends (5.83) to the interpolating system to obtain (5.105) through the Cauchy--Schwarz inequality''; (5.83) is $\nu((R_{1,2}-q)^2)\le K/N$ for the original system under $L\alpha D\le1$, $D\ge1$, symmetric $u$ and $(q,r,\gamma)$ a solution of (5.46), (5.81), (5.82); no further statement.
 \emph{(1) Hypotheses.} The book's: symmetric $u$, $D\ge1$, $c_0\alpha D\le1$, $(q,r,\gamma)$ a solution, $\alpha=M/N$. Not in the book: $M\ge3$ and $\gamma$ measurable. The solution is the one of the system (5.81), (5.82) with $q$ and $r=\alpha r^*$ as in Theorem~5.5.4; $r\ge0$, $q\in[0,1]$, $r\le1$ are derived, not assumed.
-\emph{(2) Needed or not.} $M\ge3$ is needed: Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound} removes three constraints (the cavity of (5.77)), and for $M\le2$ the cavity machinery does not apply (all terms are $O(1/N)$ there, which is not formalized); this is the one hypothesis of Theorem~\ref{thm:sg-tal:vstat-rs-theorem} that the book does not state. Measurability of $\gamma$ is needed for the integral operator in Lean; the solution of Theorem~5.5.4 is continuous.
+\emph{(2) Needed or not.} $M\ge3$ is needed: Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound} removes three constraints (the cavity of (5.77)), and for $M\le2$ the cavity machinery does not apply (the sharp variance estimate for these counts remains open in Lean). The pressure theorem uses a separate bound for $M\le2$. Measurability of $\gamma$ is needed for the integral operator in Lean; the solution of Theorem~5.5.4 is continuous.
 \emph{(3) Stronger or weaker.} The conclusion is for every $s\in[0,1]$, uniform in $s$, which is stronger than the book needs ($s\in(0,1)$ in (5.105)); the rate $K_c/(N+1)$ is the book's $K/N$.
 \emph{(4) Differences.} Normalization $N+1$; the proof passes through the shifted density $\alpha'=(M-3)/(N+1)$ because the deleted system of (5.77) has $M-3$ constraints; the constants are explicit and universal ($c_0$) or depend only on $u$ ($K_c$).
 \end{remark}
