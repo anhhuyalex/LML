@@ -161,8 +161,11 @@ theorem integral_integral_pairDelta_sq_le {u w w₁ : ℝ → ℝ → ℝ} {D : 
     simpa only [pairFieldEnergy_def, card_univ, Fintype.card_fin] using
       abs_pairFieldSum_le (c := c) hu.abs_le (univ : Finset (Fin m))
         (fun i => √q * z i + √(1 - q) * a i)
-  have hprob := isProbabilityMeasure_tilted_of_abs_le
-    (μ := Measure.pi fun _ : Fin m => gaussianReal 0 1) hE₁m hE₁b
+  have hprob (z : Fin m → ℝ) :
+      IsProbabilityMeasure ((Measure.pi fun _ : Fin m => gaussianReal 0 1).tilted (E₁ z)) :=
+    isProbabilityMeasure_tilted_of_ae_le (C := |c| / 2 * (m : ℝ) ^ 2 * D)
+      (hE₁m.comp (measurable_const.prodMk measurable_id)).aemeasurable
+      (ae_of_all _ fun a => (le_abs_self _).trans (hE₁b z a))
   -- the three observables
   obtain ⟨T, hT⟩ : ∃ T : Fin 3 → (Fin m → ℝ) → (Fin m → ℝ) → ℝ, ∀ j z a,
       T j z a = c * ∑ i : Fin m, u (√q * z i + √(1 - q) * a i) (y j) -

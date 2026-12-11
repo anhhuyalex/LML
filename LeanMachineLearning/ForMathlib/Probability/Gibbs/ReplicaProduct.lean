@@ -50,6 +50,12 @@ theorem neZero_measure_pi {α J : Type*} [MeasurableSpace α] [Fintype J] (μ : 
     obtain ⟨i, -, hi⟩ := this
     exact (NeZero.ne μ) (Measure.measure_univ_eq_zero.mp hi)⟩
 
+/-- The product of copies of the zero measure over a nonempty finite index type is zero. -/
+theorem pi_const_zero_eq_zero {α J : Type*} [MeasurableSpace α] [Fintype J] [Nonempty J] :
+    Measure.pi (fun _ : J => (0 : Measure α)) = 0 :=
+  Measure.measure_univ_eq_zero.mp (by
+    simp [Measure.pi_univ, Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary J))])
+
 /-- A finite product of measures each of which is zero or a probability measure is zero or a
 probability measure. Every tilted measure `μ.tilted E` is of this kind, so its replica products
 are too, with no normalization hypothesis on `E`. -/
@@ -341,26 +347,35 @@ theorem integral_pi_option_comp_some_mul_sum_eq {𝕜 R X : Type*} [RCLike 𝕜]
     integral_add Integrable.of_finite Integrable.of_finite, integral_mul_const, add_comm]
 
 /-- **One-replica marginal.** A function of a single replica of the product law, valued in any
-real normed space, has the average of the replica law. -/
-theorem integral_pi_eval (ν : Measure α) [IsProbabilityMeasure ν] {J : Type*} [Fintype J]
+real normed space, has the average of the replica law. The replica law may be zero (both sides
+then vanish). -/
+theorem integral_pi_eval (ν : Measure α) [IsZeroOrProbabilityMeasure ν] {J : Type*} [Fintype J]
     (i : J) (h : α → V) (hh : AEStronglyMeasurable h ν) :
-    ∫ σ : J → α, h (σ i) ∂(Measure.pi fun _ : J => ν) = ∫ a, h a ∂ν :=
-  integral_comp_eval hh
+    ∫ σ : J → α, h (σ i) ∂(Measure.pi fun _ : J => ν) = ∫ a, h a ∂ν := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · have : Nonempty J := ⟨i⟩
+    simp [pi_const_zero_eq_zero]
+  · exact integral_comp_eval hh
 
 /-- The mean of a sum of copies of an integrable observable valued in a real normed space is
-the number of copies times its one-state mean. No boundedness of the observable is required. -/
-theorem integral_pi_sum_eval_eq_card_smul (ν : Measure α) [IsProbabilityMeasure ν] {J : Type*}
-    [Fintype J] (h : α → V) (hh : Integrable h ν) :
+the number of copies times its one-state mean. No boundedness of the observable is required, and
+the replica law may be zero. -/
+theorem integral_pi_sum_eval_eq_card_smul (ν : Measure α) [IsZeroOrProbabilityMeasure ν]
+    {J : Type*} [Fintype J] (h : α → V) (hh : Integrable h ν) :
     ∫ σ : J → α, (∑ i, h (σ i)) ∂(Measure.pi fun _ : J => ν) =
       (Fintype.card J : ℝ) • ∫ a, h a ∂ν := by
-  rw [integral_finsetSum _ fun i _ => integrable_comp_eval hh]
-  simp_rw [integral_pi_eval ν _ h hh.aestronglyMeasurable]
-  simp [Nat.cast_smul_eq_nsmul]
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · rcases isEmpty_or_nonempty J with hJ | hJ
+    · simp
+    · simp [pi_const_zero_eq_zero]
+  · rw [integral_finsetSum _ fun i _ => integrable_comp_eval hh]
+    simp_rw [integral_pi_eval ν _ h hh.aestronglyMeasurable]
+    simp [Nat.cast_smul_eq_nsmul]
 
 /-- The mean of a sum of copies of an integrable observable is the number of copies times
 its one-state mean. No boundedness of the observable is required. -/
-theorem integral_pi_sum_eval (ν : Measure α) [IsProbabilityMeasure ν] {J : Type*} [Fintype J]
-    (h : α → ℝ) (hh : Integrable h ν) :
+theorem integral_pi_sum_eval (ν : Measure α) [IsZeroOrProbabilityMeasure ν] {J : Type*}
+    [Fintype J] (h : α → ℝ) (hh : Integrable h ν) :
     ∫ σ : J → α, (∑ i, h (σ i)) ∂(Measure.pi fun _ : J => ν) =
       (Fintype.card J : ℝ) * ∫ a, h a ∂ν :=
   integral_pi_sum_eval_eq_card_smul ν h hh
@@ -1062,15 +1077,18 @@ theorem integral_add_four {β : Type*} [MeasurableSpace β] {m : Measure β}
 
 section Exchangeability
 
-variable {J : Type*} [Fintype J] (ν : Measure α) [IsProbabilityMeasure ν]
+variable {J : Type*} [Fintype J] (ν : Measure α) [IsZeroOrProbabilityMeasure ν]
 
 /-- **Two distinct replicas have the product law.** The average of a function of two distinct
-replicas of an i.i.d. family is the integral against `ν ⊗ ν`. -/
+replicas of an i.i.d. family is the integral against `ν ⊗ ν`; the replica law may be zero. -/
 theorem integral_pi_pair_eq_prod {x y : J} (hxy : x ≠ y) (φ : α → α → ℝ)
     (hφ : Measurable fun p : α × α => φ p.1 p.2) :
     ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) :=
-  integral_pi_pair_eq_prod_of_aestronglyMeasurable ν hxy φ hφ.aestronglyMeasurable
+      ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · have : Nonempty J := ⟨x⟩
+    simp [pi_const_zero_eq_zero]
+  · exact integral_pi_pair_eq_prod_of_aestronglyMeasurable ν hxy φ hφ.aestronglyMeasurable
 
 /-- **Exchangeability of pairs of replicas**, for a function valued in a real normed space that
 is only almost everywhere strongly measurable for `ν ⊗ ν`. A function of two distinct replicas of
@@ -1080,8 +1098,13 @@ theorem integral_pi_pair_eq_of_aestronglyMeasurable {x y x' y' : J} (hxy : x ≠
     (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
     ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
       ∫ σ : J → α, φ (σ x') (σ y') ∂(Measure.pi fun _ : J => ν) := by
-  rw [(measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ,
-    (measurePreserving_eval_pair (fun _ : J => ν) hxy').integral_comp_of_aestronglyMeasurable hφ]
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · have : Nonempty J := ⟨x⟩
+    simp [pi_const_zero_eq_zero]
+  · rw [(measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable
+        hφ,
+      (measurePreserving_eval_pair (fun _ : J => ν) hxy').integral_comp_of_aestronglyMeasurable
+        hφ]
 
 /-- **Exchangeability of single replicas**, for a function valued in a real normed space whose
 diagonal is almost everywhere strongly measurable. -/

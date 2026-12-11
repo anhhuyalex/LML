@@ -1142,6 +1142,20 @@ Weaker: the density is the active density $\alpha=|K|/(N+1)$ and not $M/N$; the 
 the first interpolation (5.54)--(5.58) uses (5.37) with $n=1$ and gains the factor $2\pi$ of the mean value theorem on an interval of length up to $2\pi$, because the starting angle $\varphi$ is arbitrary; the endpoint (5.59)--(5.62) is proved by the linear tilt and Cauchy--Schwarz, not by integration by parts, with $S_b$ the book's $\sup_{y'}$ of (5.65).
 \end{remark}
 
+\begin{remark}[Misprint in the proof of Theorem 5.4.3: the display for $\psi_*(0)$]\label{rem:sg-tal:vstat-errata-559-display}
+\talsource{Section~5.4, proof of Theorem~5.4.3, the display after (5.59), source line 12509 of \texttt{docs/SpinGlasses\_Talagrand\_source\_text.md}}
+\uses{lem:sg-tal:vstat-field-endpoint}
+\emph{What the book prints.} Using independence and (5.46), the book evaluates $\psi_*(0)$ and writes the last quotient as
+$\mathrm E\,(\alpha u(\theta,x)-\gamma(x))\exp\gamma(t)\,/\,\mathrm E_\xi\exp\gamma(x)$.
+
+\emph{What is true.} Both exponentials are evaluated at the Gaussian field: the quotient is
+$\mathrm E\,(\alpha u(\theta,x)-\gamma(x))\exp\gamma(\theta)\,/\,\mathrm E_\xi\exp\gamma(\theta)$. This equals $0$ because the fixed-point equation (5.46)
+says $\gamma(x)=\alpha\,\mathrm E\,u(\theta,x)\exp\gamma(\theta)/\mathrm E_\xi\exp\gamma(\theta)$ and the weights $\exp\gamma(\theta)/\mathrm E_\xi\exp\gamma(\theta)$ have
+mean one. The letters $t$ and $x$ in the printed display are slips for $\theta$.
+
+\emph{Lean.} The decoupled endpoint $\psi_*(0)=0$ is proved in Lemma~\ref{lem:sg-tal:vstat-field-endpoint} with $\theta$ in both places. Severity: misprint.
+\end{remark}
+
 \begin{theorem}[Theorem~5.4.3, (5.50), at the density $M/N$ of all the constraints]\label{thm:sg-tal:vstat-functional-equation-density}
 \lean{SpinGlasses.exists_integral_integral_sq_empiricalFieldBg_le_density,
       SpinGlasses.exists_integral_integral_sq_empiricalField_le_density,
@@ -1266,6 +1280,21 @@ Smaller hypotheses dropped while touching this file: the bounds on $\partial_k V
 no longer assume measurability of the auxiliary field $\Theta$ (a tilted measure is zero or a probability measure), the
 variance bound of Proposition~5.5.2 takes $|q|\le1$ instead of $q\in[0,1]$, and the angle bracket (5.37)
 needs its bounds only for $s\in[0,\pi/2]$, as in the book.
+\end{remark}
+
+\begin{remark}[Differences in Theorem 5.5.4: a wrong equation number in the proof and an unnecessary hypothesis]\label{rem:sg-tal:vstat-errata-554-citation}
+\talsource{Section~5.5, Theorem~5.5.4 and its proof, source lines 12784--12808 of \texttt{docs/SpinGlasses\_Talagrand\_source\_text.md}}
+\uses{rem:sg-tal:vstat-rs-existence}
+\emph{Wrong citation.} To prove that $q\mapsto\gamma_q$ is continuous, the proof introduces $\psi(q)(y)=\alpha\mathrm E\,u(\theta_q,y)\exp\gamma_{q_0}(\theta_q)/\mathrm E_\xi\exp\gamma_{q_0}(\theta_q)$
+and says ``by (5.81) we have $\psi(q_0)=\gamma_{q_0}$''. The equation that gives this is the fixed-point equation (5.46) at $q_0$; (5.81) defines $r$ and plays no role here.
+The continuity then follows from (5.47) applied to $\gamma=\gamma_q$ and $\gamma_*=\gamma_{q_0}$ (with the corrected right side, see Remark~\ref{rem:sg-tal:vstat-field-fixed-point}).
+
+\emph{Unnecessary hypothesis.} The theorem is stated under $L\alpha D\le1$ and $\alpha\le1$. The existence part does not use $\alpha\le1$: Lean's
+\texttt{SpinGlasses.PairPotentialTwo.exists\_fixedPoint\_overlap\_equation} assumes only $0\le\alpha$ and $4e^4\alpha D\le1$ (and $\alpha\le1/(4e^4D)$ already forces $\alpha\le1$ when $D\ge1$,
+as the book assumes in (5.5)).
+
+\emph{Uniqueness and (5.83).} The proof of (5.83) in the book uses the crude step $(K/N)\nu(f^2)^{1/2}\le K/N$, which does not follow from the corrected rate; see Remarks~\ref{rem:sg-tal:vstat-sqrt-rate-sharpening} and~\ref{rem:sg-tal:vstat-prop-552}.
+Severity: misprint (citation); hypothesis not needed.
 \end{remark}
 
 
@@ -1744,6 +1773,20 @@ $x\le C_0/m+K_c/\sqrt m\sqrt x+a\,x$ (Lemma~\ref{lem:sg-tal:vstat-overlap-inequa
 \emph{Hypotheses that are in the book.} The symmetry of $u$ is the book's (5.2). The condition $M/(N+1)\le2$ used to be a Lean hypothesis; it is now derived from the book's $D\ge1$ (5.5) with $c_0MD/(N+1)\le1$ (the book argues the same way: $D\ge1$ with $L\alpha D\le1$ gives $\alpha\le1/L\le2$), and the Lean statements assume $1\le D$ instead (Remark~\ref{rem:sg-tal:vstat-d-normalization}). Hypotheses of Lean's (5.83) against the book: none on the number $M$ of constraints (the book has no minimum count; the Lean cavity theorem needs $3\le M$ for three distinct constraints, and $M\le2$ is proved separately by the crude derivative bound along the smart path with (5.84): $\nu_0(g)=0$, $|\nu_1(g)-\nu_0(g)|\le512D^2/(N+1)$, Theorem~\ref{thm:sg-tal:vstat-overlap-variance-small}), the window $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (contains the book's $\alpha=M/N$ up to the shift $N\to N+1$ of the number of spins), measurability of $\gamma$ (the book's $\gamma$ is continuous, being a fixed point in the space of bounded continuous functions).
 \end{remark}
 
+\begin{remark}[Misprints in the proof of Proposition 5.5.2: the line (5.78) and the last display]\label{rem:sg-tal:vstat-errata-552-misprints}
+\talsource{Section~5.5, proof of Proposition~5.5.2, (5.78) and the display after it, source lines 12750--12765 of \texttt{docs/SpinGlasses\_Talagrand\_source\_text.md}}
+\uses{rem:sg-tal:vstat-prop-552, rem:sg-tal:vstat-sqrt-rate-sharpening}
+\emph{(5.78).} The book prints the error term of the first inequality of (5.78) as $\frac KN\,\mathrm E\langle f^2\rangle_{t,\sim}^{2}$. It must be
+$\frac KN\bigl(\mathrm E\langle f^2\rangle_{t,\sim}\bigr)^{1/2}$: this is what (5.70) gives, and the second line of (5.78) has $\nu_t(f^2)^{1/2}$.
+
+\emph{Last display.} The book prints $\bigl|\alpha^2\nu_t(B_1f)-r^*\nu_t(f)\bigr|\le L\alpha D\,\nu_t(f^2)\,\nu_t((R_{1,2}-q)^2)^{1/2}+\frac KN\nu_t(f^2)^{1/2}$. The factor $\nu_t(f^2)$
+in the first term lacks its square root; it is $\nu_t(f^2)^{1/2}$, as in (5.77) (the statement being proved). Without the root the two sides do not even
+have the same scaling in $f$.
+
+\emph{Rate.} Besides these misprints, the error term $K/N$ in (5.69), (5.70), (5.77), (5.78) and (5.80) should be $K/\sqrt N$; see Remark~\ref{rem:sg-tal:vstat-sqrt-rate-sharpening}.
+Severity: misprints.
+\end{remark}
+
 \section{Propositions 5.5.1 and 5.5.2 for the extended cavity: background angle and spin law}\label{sec:sg-tal:vstat-cavity-bg}
 
 The nodes of this section restate Propositions~5.5.1 and~5.5.2 for the extended cavity of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path}
@@ -1887,7 +1930,7 @@ so the two sides agree after integration over the quenched variable. (c) is (b) 
 \lean{Real.abs_sub_le_pi_mul_of_abs_deriv_le_mul_abs_sin_mul_cos}
 \leanok
 \talsource{Model-free; the calculus step behind every interpolation along $\cos s\,X+\sin s\,Y$ from an arbitrary starting angle}
-Let $\Phi:\mathbb R\to\mathbb R$ be differentiable with derivative $\Phi'$, $2\pi$-periodic, and suppose $|\Phi'(s)|\le B|\sin s\cos s|$ for all $s$, where $B\ge0$. Then for every real $a$, $|\Phi(\pi/2)-\Phi(a)|\le\pi B$.
+Let $\Phi:\mathbb R\to\mathbb R$ be differentiable with derivative $\Phi'$, $2\pi$-periodic, and suppose $|\Phi'(s)|\le B|\sin s\cos s|$ for all $s$ (then $B\ge0$ automatically, take $s=\pi/4$). Then for every real $a$, $|\Phi(\pi/2)-\Phi(a)|\le\pi B$. The Lean statement \texttt{Real.norm\_sub\_le\_pi\_mul\_of\_norm\_deriv\_le\_mul\_abs\_sin\_mul\_cos} is the same for $\Phi$ with values in a real normed space and $\|\cdot\|$ in place of $|\cdot|$; the real statement is its special case.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -2235,7 +2278,7 @@ where the two replicas $\theta^1,\theta^2$ share the quenched Gaussians $z$ and 
 Differentiate $\mathbb E\log\mathbb E_\xi e^{V(\sqrt q z+\sqrt{1-q}\xi)}$ under the integral sign. The derivative of the field in $q$ has a $z$-part $(2\sqrt q)^{-1}z_k$ and a $\xi$-part $-(2\sqrt{1-q})^{-1}\xi_k$; Gaussian integration by parts in $z_k$ and in $\xi_k$ turns the two terms into the second-moment expressions above. Corrected reading of the book: (5.101) has two replicas that share $z$.
 \end{proof}
 
-\begin{remark}[Comparison with the book: (5.101)]
+\begin{remark}[Comparison with the book: (5.101)]\label{rem:sg-tal:vstat-comparison-5101}
 \emph{Book:} (5.101) is displayed without proof, under the standing hypotheses (5.2), (5.4), (5.5).
 \emph{(1)} The Lean hypotheses are the regularity of \texttt{PairPotential} (derivatives of $u$ of order at most~2 bounded by $D$; the book assumes order~6, so this is weaker) and $q\in(0,1)$, needed to differentiate $\sqrt q$ and $\sqrt{1-q}$. No symmetry of $u$ is assumed: the symmetry is built into the Fr\'echet derivative $w(x,y)\,dx+w(y,x)\,dy$. No smallness of $\alpha$ and no restriction on $M$ is used.
 \emph{(2)} Nothing can be dropped: the bounds on $u$, $w$, $w_1$ are used for the domination under the integral sign.
@@ -2276,7 +2319,7 @@ where $\langle\cdot\rangle$ is the two-replica Gibbs average of the decoupled sy
 Summing the three contributions gives $8B+4c$ with $B=O(\sqrt c)$.
 \end{proof}
 
-\begin{remark}[Comparison with the book: (5.102)]
+\begin{remark}[Comparison with the book: (5.102)]\label{rem:sg-tal:vstat-comparison-5102}
 \emph{Book:} (5.102) is displayed without proof, in the form $|\partial_q p^*_{N,M}+r(\alpha,q)/2|\le K/\sqrt N$, under the standing hypotheses $D\ge1$, $L\alpha D\le1$, $q\in[0,1]$, derivatives of $u$ of order at most~6 bounded by $D$, and the symmetry (5.2).
 \emph{(1)} The Lean hypotheses are the symmetry, the regularity of \texttt{PairPotentialTwo}, $D\ge1$, $c_0\alpha D\le1$ with $c_0=4e^4$ universal, and $q\in[0,1]$ (needed for $\sqrt q$ and $\sqrt{1-q}$); all are the book's. The cases $M\le2$ are handled separately (\texttt{abs\_integral\_decoupledPairProduct\_sub\_le\_of\_lt\_three}), where the pair product and $r(\alpha,q)$ are both $O(c)$, so there is no hypothesis $M\ge3$. $\alpha\le2$ is derived from $D\ge1$ (\texttt{le\_two\_of\_mul\_mul\_le\_one}).
 \emph{(2)} Every hypothesis is needed.
@@ -2307,12 +2350,26 @@ and consequently $\partial W/\partial q=-\tfrac12 r(\alpha,q)$ on $(0,1)$ (5.93)
 \leanok
 For fixed $N$ and $M\ge1$, (5.101) and the pair-product estimate give $|p^*_{N,M}(x)-(p^*_{N,M}(1)+\tfrac12\int_x^1r(\alpha',t)dt)|\le\varepsilon/2$ with $\alpha'=M/(N+1)$. The value at $q=1$ is the explicit $\alpha'^2/2\,\mathbb Eu$ (5.103). Replace $p^*$ by $W$ with (5.91) and $\alpha'$ by $\alpha$ using the Lipschitz bounds $|W(\alpha)-W(\beta)|\le(\alpha-\beta)+2D(\alpha-\beta)^2$ and $|r(\alpha)-r(\beta)|\le|\alpha-\beta|$. Taking $M=\lfloor\alpha(N+1)\rfloor$ and $N\to\infty$ proves the identity. The derivative follows by differentiating the integral with the continuity of $t\mapsto r(\alpha,t)$.
 \end{proof}
-\begin{remark}[Comparison with the book: (5.93) and the formula for $W$]
+\begin{remark}[Comparison with the book: (5.93) and the formula for $W$]\label{rem:sg-tal:vstat-comparison-593-w}
 \emph{Hypotheses of the book} (Proposition~5.5.6 and the end of its proof): $D\ge1$, $\alpha\le1/(LD)$, $q\in[0,1]$, the symmetry (5.2) of $u$, derivatives of $u$ of order at most~6 bounded by $D$, and the limit $N\to\infty$, $M/N\to\alpha$.
 \emph{(1) Assumed by the book?} The Lean hypotheses are $D\ge1$, $c_0\alpha D\le1$ with $c_0$ universal and chosen before $u$, $\alpha\ge0$, the symmetry, and the regularity of \texttt{PairPotentialTwo} (derivatives of $u$ up to order~3 bounded by $D$, which is weaker than the book's order~6). Nothing is assumed that the book derives: the pair-product estimate (5.102) is the theorem of the previous node, not a hypothesis, and the formula for $W$ is a conclusion.
 \emph{(2) Needed, weakened?} The estimates (5.91) and (5.102) take the book's $D\ge1$; $\alpha\le2$ is derived from it with $c_0\ge2$ (\texttt{le\_two\_of\_mul\_mul\_le\_one}: $c_0\alpha D\le1$ and $D\ge1$ give $\alpha\le1/2$). The range $x\in[0,1]$ is the book's $q\in[0,1]$; (5.93) is stated on the open interval $(0,1)$, where the derivative exists as a two-sided derivative.
 \emph{(3) Shorter, stronger, or supplying a step?} The book obtains the formula for $W$ by letting $N\to\infty$, $M/N\to\alpha$ and does not write the passage from $M/(N+1)$ to a real $\alpha$; Lean supplies it with the choice $M=\lfloor\alpha(N+1)\rfloor$ and the two Lipschitz bounds above (plan, Section~12.1, item~4).
 \emph{(4) Differences recorded.} The book prints $\mathbb E\,u(z,z)$ in the formula for $W$ and in (5.103); the correct expression has two independent copies, $\mathbb E\,u(z,z')$ (plan, Section~12.1, item~2). The normalization is $N+1$ sites, $c=1/(N+1)$, $\alpha=M/(N+1)$. The constant $K$ of the book does not appear: the statement is an identity. The auxiliary \texttt{hasDerivAt\_Wfun\_q\_of\_eq} is a helper that derives (5.93) from the formula and is not a source theorem.
+\end{remark}
+
+\begin{remark}[Misprints in the proof of Proposition 5.5.6: the function $B(x)$ and an equation number]\label{rem:sg-tal:vstat-errata-556-misprints}
+\talsource{Section~5.5, proof of Proposition~5.5.6, source lines 12949 and 13034 of \texttt{docs/SpinGlasses\_Talagrand\_source\_text.md}}
+\uses{thm:sg-tal:vstat-W-formula, lem:sg-tal:vstat-aux-field-deletion}
+\emph{The function $B(x)$.} In the proof of (5.98) the book defines $B(x)=\frac1N\sum_{1\le k<M}u(\theta_k,\theta_M)=A_*(x)+\gamma_{\alpha,q}(x)$. The second argument must be $x$, not $\theta_M$:
+$B(x)=\frac1N\sum_{1\le k<M}u(\theta_k,x)$, since only then does it equal $A_*(x)+\gamma_{\alpha,q}(x)$; the book then substitutes $x=\theta_M$ in $B(\theta_M)$.
+
+\emph{Equation number.} After (5.102) the book says that for $q=1$ (5.89) gives (5.103) and that ``combining with (5.103)'' gives the integrated formula; the estimate that is combined with the value (5.103) at $q=1$
+is (5.102) (the derivative in $q$), integrated from $q$ to $1$.
+
+\emph{Related formula corrections.} The value at $q=1$ in (5.103) involves two independent Gaussians, $\mathrm E\,u(z,z')$, not $\mathrm E\,u(z,z)$, and the formulas (5.101)--(5.102) need replica superscripts:
+Remarks~\ref{rem:sg-tal:vstat-comparison-5101}, \ref{rem:sg-tal:vstat-comparison-5102} and~\ref{rem:sg-tal:vstat-comparison-593-w}.
+Severity: misprints.
 \end{remark}
 
 \begin{theorem}[Derivative of the interpolating pressure along $s$, general field energy]\label{thm:sg-tal:vstat-interp-derivative}
@@ -2352,7 +2409,7 @@ where
 \leanok
 The term $\mathrm I=-\frac12\nu_s((R_{1,2}-q)T)$ comes from Gaussian integration by parts in the field coordinates and the term $\mathrm{II}=-\frac r2(1-\nu_s(R_{1,2}))$ from that in the external field; the sum regroups to the displayed form.
 \end{proof}
-\begin{remark}[Comparison with the book: the derivative of $p_{N,M,s}$]
+\begin{remark}[Comparison with the book: the derivative of $p_{N,M,s}$]\label{rem:sg-tal:vstat-comparison-interp-derivative}
 \emph{Book:} the proof of Theorem~5.5.8 computes $\partial_sp_{N,M,s}=\mathrm I+\mathrm{II}$ with the ``heuristic principle (2.58)'' and writes the regrouped formula without a hypothesis list; the standing hypotheses are (5.2), (5.4), (5.5).
 \emph{(1)} The Lean hypotheses are the regularity of \texttt{PairPotentialTwo} (the second partials of $u$ are needed for the integrations by parts), $q\in[0,1]$ and $r\ge0$ (the square root $\sqrt r$ of the external field); no symmetry of $u$ is needed, and no smallness of $\alpha$. The hypotheses $q\in[0,1]$, $r\ge0$ are the book's: $q=\mathbb E\,\mathrm{th}^2(z\sqrt r)$ and $r=\alpha r^*\ge0$ are derived from the system (5.46), (5.81), (5.82) in the final theorem.
 \emph{(3)} The heuristic principle is not used: the same-replica terms cancel exactly in Lean, and the terms from the denominator are the replica differences of the Gibbs--Stein lemma. The book's printed $\mathrm{II}=-\frac r2(1-\nu(R_{1,2}))$ should have $\nu_s$.
@@ -2415,7 +2472,7 @@ With $K_1$ from (5.91), this yields
  \le \frac{K_1+8D^2\sqrt{K_b}}{\sqrt m}.
 \]
 \end{proof}
-\begin{remark}[Comparison with the book: Theorem~5.5.8]
+\begin{remark}[Comparison with the book: Theorem~5.5.8]\label{rem:sg-tal:vstat-comparison-558}
 The book assumes (5.2), (5.4), (5.5), the solution of (5.46), (5.81), (5.82),
 and $L\alpha D\le1$ at $\alpha=M/N$. Lean uses $N+1$ for this size and chooses the
 smallness threshold before the potential. The fixed point is measurable because the
@@ -3271,3 +3328,50 @@ Used in Step 3 of Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound} with 
 (b)--(d) are the abstract form of Proposition~\ref{prop:sg-tal:vstat-triple-term}, whose proof was specific to the smart-path model; here the environment, the state space, the energy and the kernels are arbitrary, so the statement applies to the extended system of Theorem~\ref{thm:sg-tal:vstat-interp-kernel-extended}(b), (c) without copying the proof. \texttt{exists\_perm\_triple} now lives in the root namespace and is stated for every type.
 \emph{Generality.} No Gaussian structure, no model: any finite base measure, any finite measure of the environment, any finite replica set; the number of constraints enters only through $M$ and the permutation invariance. Kept: the bound $B_0$ of the kernels and the boundedness of $F$ (finiteness of all integrals), $M\ge3$ in (d).
 \end{remark}
+
+\section{Errata and differences from the book: Chapter 5}\label{sec:sg-tal:vstat-errata}
+% This section lists, sorted by the number of the section of the book, every misprint, skipped step, missing or wrong hypothesis,
+% rate or constant difference found while formalizing Chapter 5. Each item points to the labelled remark that gives the full explanation.
+% New findings: add an item here and a labelled remark next to the affected node.
+Each item gives the place in the book (line numbers refer to \texttt{docs/SpinGlasses\_Talagrand\_source\_text.md}), what is printed, what is true,
+a severity and the remark that explains it. Severities: \emph{misprint} (a typo that does not change what is meant), \emph{weaker rate} (the proof gives a
+different power of $N$ than the statement), \emph{missing hypothesis} (the proof needs something the statement omits), \emph{unnecessary hypothesis}
+(the book assumes more than the proof uses), \emph{skipped step} (the book leaves an argument unwritten), \emph{design choice} (a different but equivalent route).
+\begin{itemize}
+\item \textbf{Section 5.2, Corollary 5.2.3.} The conditions $D^2\alpha^3\le1$ and $|r|\le1$ are conveniences (the book says that they have no intrinsic meaning); the Lean proof keeps them
+ and gives the explicit constant $L=e^4$ with derivative bound $4n^2\nu_t(f)$. Severity: design choice. Remark~\ref{rem:sg-tal:vstat-domination}.
+\item \textbf{Section 5.3, (5.20)--(5.22).} The book lets $K$ depend on $D$ and $\alpha$; Lean has the explicit $K=8n^2D^2\alpha^2$ and proves the symmetry ``each triple gives the same contribution'' by an explicit
+ permutation (which needs three distinct constraints). Severity: design choice. Remark~\ref{rem:sg-tal:vstat-triple-term}.
+\item \textbf{Section 5.4, Lemma 5.4.2 (line 12386).} Printed: $\gamma:\mathbb R\to[0,1]$. Correct: values in $[-1,1]$ (the proof works in that space and $u$ has no sign).
+ Severity: misprint. Remark~\ref{rem:sg-tal:vstat-field-fixed-point}.
+\item \textbf{Section 5.4, (5.47) and the last display of its proof (lines 12388, 12420).} Printed: the right side has $\gamma(y)$ and the last display reads $\frac12\|\gamma_*-\gamma\|\le\|U(\gamma_*)-U(\gamma)\|$.
+ Correct: $\gamma_*(y)$ in (5.47), and $\|\gamma_*-U(\gamma_*)\|$ in the last display (as printed the inequality would force $\gamma_*=\gamma$). Severity: misprint.
+ Remark~\ref{rem:sg-tal:vstat-field-fixed-point}.
+\item \textbf{Section 5.4, Theorem 5.4.3 at the density $M/N$, (5.50).} The fixed point has the density $M/N$ of all constraints while the sum and the average are those of the $M-3$ remaining ones;
+ the book absorbs the change of density silently into $K/N$, Lean carries it out. Severity: skipped step. Remark~\ref{rem:sg-tal:vstat-functional-equation-density}.
+\item \textbf{Section 5.4, proof of Theorem 5.4.3, the display after (5.59) (line 12509).} Printed: $\exp\gamma(t)$ and $\mathrm E_\xi\exp\gamma(x)$. Correct: $\exp\gamma(\theta)$ and $\mathrm E_\xi\exp\gamma(\theta)$.
+ Severity: misprint. Remark~\ref{rem:sg-tal:vstat-errata-559-display}.
+\item \textbf{Section 5.5, Proposition 5.5.1, (5.69)--(5.70) (line 12739).} Printed error term $\frac KN\,\mathrm E\langle f^2\rangle^{1/2}$. Correct: $\frac K{\sqrt N}\,\mathrm E\langle f^2\rangle^{1/2}$: the square root of (5.66)
+ times (5.76) gives $\sqrt{K/N}$, and the book drops the root. Severity: weaker rate. Remarks~\ref{rem:sg-tal:vstat-prop-551} and~\ref{rem:sg-tal:vstat-sqrt-rate-sharpening}.
+\item \textbf{Section 5.5, Proposition 5.5.2, (5.77)--(5.78) and Corollary 5.5.3, (5.80).} Same loss: the error term is $K/\sqrt N$ times $\nu(f^2)^{1/2}$, not $K/N$. In addition, (5.78) prints $\mathrm E\langle f^2\rangle^2$ for $(\mathrm E\langle f^2\rangle)^{1/2}$ and the last display of the proof
+ lacks the square root on $\nu_t(f^2)$. Severity: weaker rate, and misprints. Remarks~\ref{rem:sg-tal:vstat-prop-552}, \ref{rem:sg-tal:vstat-errata-552-misprints} and~\ref{rem:sg-tal:vstat-sqrt-rate-sharpening}.
+\item \textbf{Section 5.5, Theorem 5.5.4, (5.83)--(5.85) (line 12830).} The book bounds $(K/N)\nu(f^2)^{1/2}\le K/N$ and obtains (5.85). With the correct rate this step would only give $K/\sqrt N$. Lean keeps $\nu(f^2)^{1/2}$ and solves the quadratic inequality
+ $x\le C_0/m+K_c m^{-1/2}\sqrt x+ax$, which gives $x\le4(C_0+K_c^2)/m$, so the printed rate $K/N$ in (5.83) holds. Severity: skipped step (repaired).
+ Lemma~\ref{lem:sg-tal:vstat-overlap-inequality} and Remark~\ref{rem:sg-tal:vstat-prop-552}.
+\item \textbf{Section 5.5, Theorem 5.5.4 and its proof (lines 12784, 12802).} The proof says ``by (5.81) we have $\psi(q_0)=\gamma_{q_0}$''; it is (5.46). The existence part does not need the printed hypothesis $\alpha\le1$.
+ Severity: misprint; unnecessary hypothesis. Remark~\ref{rem:sg-tal:vstat-errata-554-citation}; hypotheses in Remark~\ref{rem:sg-tal:vstat-rs-existence}.
+\item \textbf{Section 5.5, (5.83) and the book's hypotheses.} The book states (5.83) with no minimum number of constraints. The Lean cavity proof needs three distinct constraints, hence $3\le M$ there; the case $M\le2$ is proved separately, so the final statement has no restriction on $M$.
+ The density window of the cavity (which contains $\alpha=M/(N+1)$) and the normalization $D\ge1$ in place of an assumed $M/(N+1)\le2$ are recorded. Severity: missing hypothesis in a proof step, removed in the final theorem.
+ Remarks~\ref{rem:sg-tal:vstat-overlap-variance-three}, \ref{rem:sg-tal:vstat-overlap-variance-small} and~\ref{rem:sg-tal:vstat-d-normalization}.
+\item \textbf{Section 5.5, Proposition 5.5.6, proof, $B(x)$ and the citation of (5.103) (lines 12949, 13034).} Printed: $B(x)=\frac1N\sum_{k<M}u(\theta_k,\theta_M)$ (it must be $u(\theta_k,x)$) and ``combining with (5.103)'' (it is (5.102)).
+ Severity: misprint. Remark~\ref{rem:sg-tal:vstat-errata-556-misprints}.
+\item \textbf{Section 5.5, (5.101)--(5.102).} Printed without replica superscripts; the quantity is a two-replica average with a common $z$ and the one-replica reading is false. The book uses the heuristic principle (2.58); Lean uses direct Gaussian integration by parts.
+ Severity: misprint (and a heuristic step made rigorous). Remarks~\ref{rem:sg-tal:vstat-comparison-5101} and~\ref{rem:sg-tal:vstat-comparison-5102}.
+\item \textbf{Section 5.5, (5.103) and the formula for $W$ (line 13030).} Printed: $\mathrm Eu(z,z)$. Correct: $\mathrm Eu(z,z')$ with $z,z'$ independent standard Gaussians, because at $q=1$ the two indices of (5.89) are distinct.
+ The passage ``$N\to\infty$, $M/N\to\alpha$'' needs Lipschitz dependence of $W$ on $\alpha$ and a choice $M=\lfloor\alpha(N+1)\rfloor$, which Lean writes out. Severity: misprint; skipped step. Remark~\ref{rem:sg-tal:vstat-comparison-593-w}.
+\item \textbf{Section 5.5, Theorem 5.5.8, statement (line 13047).} Printed: $\mathrm E\log\operatorname{ch}(z\sqrt q)$ in $\mathrm{RS}(\alpha)$. Correct: $\mathrm E\log\operatorname{ch}(z\sqrt r)$, as (5.87)--(5.88) give. Severity: misprint.
+ Remark~\ref{rem:sg-tal:vstat-comparison-558}.
+\item \textbf{Section 5.5, Theorem 5.5.8, proof (lines 13084--13105).} The term $\mathrm{II}$ is printed as $-\frac r2(1-\nu(R_{1,2}))$ but must use $\nu_s$; the second factor of the two-replica product repeats $k_2$ and must carry $k_3$:
+ $w(S^2_{k_1,s},S^2_{k_3,s})$; the heuristic principle (2.58) is replaced by an exact computation. The rate $K/\sqrt N$ of (5.104) is correct as printed (it comes from the Cauchy--Schwarz step with the bounded factor $|T-r|\le4$) and needs (5.83) for the interpolating system, which Lean proves for every $M$.
+ Severity: misprints. Remark~\ref{rem:sg-tal:vstat-comparison-interp-derivative}.
+\end{itemize}

@@ -26,7 +26,47 @@ open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
 
-variable {C β : Type*} [Fintype C] [MeasurableSpace β]
+variable {C : Type*} [Fintype C]
+
+/-- **Generating function of independent Poisson counts with different rates and bases.** If the
+coordinates `ω j = (n_j, b_j)` are independent with `n_j ~ Po(lam j)` and an independent mark
+`b_j ~ ν j` (a probability measure on a space `β j`, possibly different for each `j`), then for a
+set `S` of coordinates and bases `x j`, the product `∏_{j ∈ S} x j ^ n_j` is integrable with
+integral `exp (∑_{j ∈ S} lam j * (x j - 1))`. -/
+theorem integrable_and_integral_prod_pow_pi_poissonMeasure_prod {β : C → Type*}
+    [∀ j, MeasurableSpace (β j)] (ν : ∀ j, Measure (β j)) [∀ j, IsProbabilityMeasure (ν j)]
+    (lam : C → ℝ≥0) (S : Finset C) (x : C → ℝ) :
+    Integrable (fun ω : ∀ j, ℕ × β j => ∏ j ∈ S, x j ^ (ω j).1)
+        (Measure.pi fun j => (poissonMeasure (lam j)).prod (ν j)) ∧
+      ∫ ω : ∀ j, ℕ × β j, ∏ j ∈ S, x j ^ (ω j).1
+          ∂(Measure.pi fun j => (poissonMeasure (lam j)).prod (ν j)) =
+        exp (∑ j ∈ S, lam j * (x j - 1)) := by
+  classical
+  set g : ∀ j, ℕ × β j → ℝ := fun j z => if j ∈ S then x j ^ z.1 else 1 with hg
+  have hprod : ∀ ω : ∀ j, ℕ × β j, ∏ j ∈ S, x j ^ (ω j).1 = ∏ j, g j (ω j) := fun ω => by
+    simp only [hg]
+    rw [Finset.prod_ite_mem univ S, univ_inter]
+  have hint : ∀ j, Integrable (g j) ((poissonMeasure (lam j)).prod (ν j)) := fun j => by
+    by_cases hj : j ∈ S
+    · simp only [hg, hj, ite_true]
+      exact (integrable_pow_poissonMeasure (lam j) (x j)).comp_fst (ν j)
+    · simp only [hg, hj, ite_false]
+      exact integrable_const _
+  have hI : ∀ j, ∫ z, g j z ∂((poissonMeasure (lam j)).prod (ν j)) =
+      if j ∈ S then exp (lam j * (x j - 1)) else 1 := fun j => by
+    by_cases hj : j ∈ S
+    · simp only [hg, hj, ite_true]
+      rw [integral_fun_fst (fun n : ℕ => x j ^ n), integral_pow_poissonMeasure]
+      simp
+    · simp only [hg, hj, ite_false]
+      simp
+  simp_rw [hprod]
+  refine ⟨Integrable.fintype_prod_dep hint, ?_⟩
+  rw [integral_fintype_prod_eq_prod]
+  simp_rw [hI]
+  rw [Finset.prod_ite_mem univ S, univ_inter, Real.exp_sum]
+
+variable {β : Type*} [MeasurableSpace β]
 
 /-- **Generating function of a sum of independent Poisson counts.** If the coordinates
 `ω j = (n_j, b_j)` are independent with `n_j ~ Po(lam)` and an independent mark `b_j ~ ν`
@@ -38,31 +78,9 @@ theorem integrable_and_integral_pow_sum_pi_poissonMeasure_prod (ν : Measure β)
         (Measure.pi fun _ : C => (poissonMeasure lam).prod ν) ∧
       ∫ ω : C → ℕ × β, x ^ ∑ j ∈ S, (ω j).1 ∂(Measure.pi fun _ : C => (poissonMeasure lam).prod ν)
         = exp (lam * S.card * (x - 1)) := by
-  classical
-  set g : C → ℕ × β → ℝ := fun j z => if j ∈ S then x ^ z.1 else 1 with hg
-  have hprod : ∀ ω : C → ℕ × β, x ^ ∑ j ∈ S, (ω j).1 = ∏ j, g j (ω j) := fun ω => by
-    simp only [hg]
-    rw [Finset.prod_ite_mem univ S, univ_inter, Finset.prod_pow_eq_pow_sum]
-  have hint : ∀ j, Integrable (g j) ((poissonMeasure lam).prod ν) := fun j => by
-    by_cases hj : j ∈ S
-    · simp only [hg, hj, ite_true]
-      exact (integrable_pow_poissonMeasure lam x).comp_fst ν
-    · simp only [hg, hj, ite_false]
-      exact integrable_const _
-  have hI : ∀ j, ∫ z, g j z ∂((poissonMeasure lam).prod ν) =
-      if j ∈ S then exp (lam * (x - 1)) else 1 := fun j => by
-    by_cases hj : j ∈ S
-    · simp only [hg, hj, ite_true]
-      rw [integral_fun_fst (fun n : ℕ => x ^ n), integral_pow_poissonMeasure]
-      simp
-    · simp only [hg, hj, ite_false]
-      simp
-  simp_rw [hprod]
-  refine ⟨Integrable.fintype_prod_dep hint, ?_⟩
-  rw [integral_fintype_prod_eq_prod]
-  simp_rw [hI]
-  rw [Finset.prod_ite_mem univ S, univ_inter, Finset.prod_const, ← Real.exp_nat_mul]
-  congr 1
-  ring
+  have h := integrable_and_integral_prod_pow_pi_poissonMeasure_prod (fun _ : C => ν)
+    (fun _ => lam) S (fun _ => x)
+  simp only [Finset.prod_pow_eq_pow_sum, Finset.sum_const, nsmul_eq_mul] at h
+  rwa [← mul_assoc, mul_comm (S.card : ℝ) (lam : ℝ)] at h
 
 end ProbabilityTheory

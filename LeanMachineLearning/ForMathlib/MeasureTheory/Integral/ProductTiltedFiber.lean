@@ -40,17 +40,16 @@ namespace MeasureTheory
 
 variable {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
 
-/-- The fiber average of `h` over the auxiliary coordinate: `∫ h(a, b) dν_a(b)` where `ν_a` is the
-Gibbs law of `E(a, ·)`. -/
-theorem integral_tilted_fiber_mul {ν : Measure B} [IsProbabilityMeasure ν] {E : B → ℝ}
-    (hE : Measurable E) {C : ℝ} (hC : ∀ b, E b ≤ C) (h : B → ℝ) :
+/-- **The exponential weight times an observable integrates to the partition function times the
+Gibbs mean.** For every measure `ν` and every energy `E` with nonzero partition function
+`∫ exp E dν` (no integrability, measurability or probability hypothesis is needed). -/
+theorem integral_tilted_fiber_mul {ν : Measure B} {E : B → ℝ}
+    (hZ : ∫ b, Real.exp (E b) ∂ν ≠ 0) (h : B → ℝ) :
     ∫ b, Real.exp (E b) * h b ∂ν =
       (∫ b, Real.exp (E b) ∂ν) * ∫ b, h b ∂ν.tilted E := by
-  have hZ : 0 < ∫ b, Real.exp (E b) ∂ν :=
-    integral_exp_pos_of_ae_le hE.aemeasurable (ae_of_all _ hC)
   rw [integral_tilted]
   simp only [smul_eq_mul, div_eq_inv_mul, mul_assoc]
-  rw [integral_const_mul, ← mul_assoc, mul_inv_cancel₀ hZ.ne', one_mul]
+  rw [integral_const_mul, ← mul_assoc, mul_inv_cancel₀ hZ, one_mul]
 
 /-- **Two-replica fiber lemma.** For distinct replicas `i ≠ j`, the `(i, j)` fibers are
 conditionally independent given the `A`-coordinates, so the joint expectation of
@@ -80,11 +79,13 @@ theorem integral_pi_tilted_prod_fiber_mul {R : Type*} [Fintype R]
   have hm₁ : ∀ a, ∫ b, h₁ (a, b) * Real.exp (E (a, b)) ∂ν = Z a * m₁ a := fun a => by
     simp_rw [mul_comm (h₁ _)]
     rw [hZdef, hm₁def]
-    exact integral_tilted_fiber_mul (hEa a) (fun b => hC _) (fun b => h₁ (a, b))
+    exact integral_tilted_fiber_mul (integral_exp_pos_of_ae_le (hEa a).aemeasurable
+      (ae_of_all _ fun b => hC _)).ne' (fun b => h₁ (a, b))
   have hm₂ : ∀ a, ∫ b, h₂ (a, b) * Real.exp (E (a, b)) ∂ν = Z a * m₂ a := fun a => by
     simp_rw [mul_comm (h₂ _)]
     rw [hZdef, hm₂def]
-    exact integral_tilted_fiber_mul (hEa a) (fun b => hC _) (fun b => h₂ (a, b))
+    exact integral_tilted_fiber_mul (integral_exp_pos_of_ae_le (hEa a).aemeasurable
+      (ae_of_all _ fun b => hC _)).ne' (fun b => h₂ (a, b))
   -- the weights `g r = (if r = i then h₁ else 1) * (if r = j then h₂ else 1)`
   obtain ⟨g, hgdef⟩ : ∃ g : R → A × B → ℝ, g = fun r x =>
       (if r = i then h₁ x else 1) * (if r = j then h₂ x else 1) := ⟨_, rfl⟩

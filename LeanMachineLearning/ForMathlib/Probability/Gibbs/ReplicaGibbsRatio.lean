@@ -33,11 +33,12 @@ open MeasureTheory
 namespace MeasureTheory
 
 variable {ι κ X : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace X]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- **Replicas in site-major layout.** The integral over `ι → κ → X` (site `j`, replica `l`) of a
-function of the transposed configuration `l ↦ j ↦ σ j l` is the integral over `κ → ι → X` under
-the transposed iterated product measure. -/
-theorem integral_pi_pi_comp_transpose (η : Measure X) [SigmaFinite η] (H : (κ → ι → X) → ℝ) :
+function of the transposed configuration `l ↦ j ↦ σ j l`, valued in any real normed space, is the
+integral over `κ → ι → X` under the transposed iterated product measure. -/
+theorem integral_pi_pi_comp_transpose (η : Measure X) [SigmaFinite η] (H : (κ → ι → X) → V) :
     ∫ σ : ι → κ → X, H (fun l j => σ j l)
         ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => η) =
       ∫ τ, H τ ∂(Measure.pi fun _ : κ => Measure.pi fun _ : ι => η) := by

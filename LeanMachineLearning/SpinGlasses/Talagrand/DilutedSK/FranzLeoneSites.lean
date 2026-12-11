@@ -129,6 +129,17 @@ theorem abs_integral_log_sum_exp_range_le (r : ℕ) :
     exact h.symm
   simp [this]
 
+include hum hu in
+/-- The one-site free energy for `r` field terms is integrable in the Poisson number `r`. -/
+theorem integrable_integral_log_sum_exp_range (γ : ℝ≥0) :
+    Integrable (fun r : ℕ => ∫ y, log (∑ s, exp (∑ j ∈ range r, u (y j) s))
+      ∂Measure.infinitePi (fun _ : ℕ => ν)) (poissonMeasure γ) := by
+  refine Integrable.mono' ((integrable_const (log (Fintype.card S))).add
+    ((integrable_id_poissonMeasure γ).mul_const (∫ x, ∑ s, |u x s| ∂ν)))
+    Measurable.of_discrete.aestronglyMeasurable (ae_of_all _ fun r => ?_)
+  rw [Real.norm_eq_abs]
+  exact abs_integral_log_sum_exp_range_le ν u hum hu r
+
 end OneSite
 
 
@@ -185,12 +196,8 @@ theorem integral_log_sum_exp_cloudEnergy_zero (g : Λc ⊕ ι → T → (ι → 
       integral_finsetSum _ fun i _ => hLint i _]
     exact sum_congr rfl fun i _ => hLH i _
   rw [integral_congr_ae hpt]
-  have hHint : Integrable H (poissonMeasure γ.toNNReal) := by
-    refine Integrable.mono' ((integrable_const (log (Fintype.card S))).add
-      ((integrable_id_poissonMeasure γ.toNNReal).mul_const (∫ x, ∑ s, |u x s| ∂ν)))
-      Measurable.of_discrete.aestronglyMeasurable (ae_of_all _ fun r => ?_)
-    rw [Real.norm_eq_abs]
-    exact abs_integral_log_sum_exp_range_le ν u hum hu r
+  have hHint : Integrable H (poissonMeasure γ.toNNReal) :=
+    integrable_integral_log_sum_exp_range ν u hum hu γ.toNNReal
   have hmpn : ∀ i : ι, MeasurePreserving (fun n : Λc ⊕ ι → ℕ => n (Sum.inr i)) pn
       (poissonMeasure γ.toNNReal) := fun i =>
     ⟨measurable_pi_apply _, ((measurePreserving_eval (fun a : Λc ⊕ ι => poissonMeasure

@@ -53,6 +53,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.BrascampLieb
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Bregman.Basic
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConicCaratheodory
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
@@ -310,6 +311,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TotalVariatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMixture
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClauses
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
@@ -497,6 +500,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.GaussianConcaveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Herbst
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Poincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
@@ -885,6 +889,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpin
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FixedPointTensorComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneCavityPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneProduct
@@ -903,6 +908,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaOverlapVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSwap
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricInduction
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinCorrelationDecay

@@ -11,6 +11,8 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Module
+public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
 # Ratio comparison lemma
@@ -165,3 +167,36 @@ theorem abs_div_sub_div_le_abs_div_add_abs_div {K : Type*} [Field K] [LinearOrde
   rw [abs_mul, ← neg_sub A A', neg_div, abs_neg]
   have := mul_le_of_le_one_left (abs_nonneg ((B - B') / B)) h_ratio
   linarith
+
+/-- **Ratio comparison for a vector numerator.** If `‖v‖ ≤ c` and `c = 0` whenever `a = 0`
+(`a ≥ 0`), then `‖c⁻¹ • v - a⁻¹ • u‖ ≤ ‖a⁻¹ • (u - v)‖ + |(a - c) / a|`. It is the case `E = ℝ` of
+`abs_div_sub_div_le_abs_div_add_abs_div` for a numerator valued in any real normed space; the
+denominators are real (`⟨f⟩`, as for the Gibbs ratio `⟨f'⟩ / ⟨f⟩` of a vector observable). -/
+theorem norm_inv_smul_sub_inv_smul_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {u v : E} {a c : ℝ} (ha : 0 ≤ a) (hv : ‖v‖ ≤ c) (h0 : a = 0 → c = 0) :
+    ‖c⁻¹ • v - a⁻¹ • u‖ ≤ ‖a⁻¹ • (u - v)‖ + |(a - c) / a| := by
+  rcases ha.eq_or_lt with ha0 | hapos
+  · have hc := h0 ha0.symm
+    subst hc
+    have hv0 : v = 0 := norm_le_zero_iff.1 hv
+    simp [← ha0, hv0]
+  rcases ((norm_nonneg v).trans hv).eq_or_lt with hc0 | hcpos
+  · have hv0 : v = 0 := norm_le_zero_iff.1 (hc0 ▸ hv)
+    subst hv0
+    rw [← hc0]
+    simp only [inv_zero, smul_zero, zero_sub, norm_neg, sub_zero, norm_smul]
+    exact le_add_of_nonneg_right (abs_nonneg _)
+  have hco : c⁻¹ = a⁻¹ + (a - c) / a * c⁻¹ := by
+    field_simp
+    ring
+  have hid : c⁻¹ • v - a⁻¹ • u = a⁻¹ • (v - u) + ((a - c) / a * c⁻¹) • v := by
+    rw [show c⁻¹ • v = (a⁻¹ + (a - c) / a * c⁻¹) • v from by rw [← hco]]
+    module
+  rw [hid, ← norm_neg (a⁻¹ • (u - v)), ← smul_neg, neg_sub]
+  refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
+  rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_pos (inv_pos.2 hcpos), mul_assoc]
+  calc |(a - c) / a| * (c⁻¹ * ‖v‖) ≤ |(a - c) / a| * 1 := by
+        refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+        rw [← div_eq_inv_mul]
+        exact (div_le_one hcpos).2 hv
+    _ = _ := mul_one _

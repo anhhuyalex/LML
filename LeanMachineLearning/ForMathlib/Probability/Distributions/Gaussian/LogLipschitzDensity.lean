@@ -35,20 +35,16 @@ namespace ProbabilityTheory
 
 variable {v : ℝ≥0}
 
-/-- The Gaussian moment `𝔼 exp (c g) = exp (c² v / 2)`, from the quadratic formula. -/
-theorem integrable_and_integral_exp_mul_gaussianReal_zero (c : ℝ) :
-    Integrable (fun x : ℝ => Real.exp (c * x)) (gaussianReal 0 v) ∧
-      ∫ x, Real.exp (c * x) ∂(gaussianReal 0 v) = Real.exp (c ^ 2 * v / 2) := by
-  have h := integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero (v := v) (l := 0)
-    (by simp) c
-  simpa using h
-
 /-- The first absolute moment of `𝒩(0, v)` is at most `2 exp (v / 2)`. -/
 theorem integrable_abs_and_integral_abs_gaussianReal_le :
     Integrable (fun x : ℝ => |x|) (gaussianReal 0 v) ∧
       ∫ x, |x| ∂(gaussianReal 0 v) ≤ 2 * Real.exp (v / 2) := by
-  obtain ⟨h1, e1⟩ := integrable_and_integral_exp_mul_gaussianReal_zero (v := v) 1
-  obtain ⟨h2, e2⟩ := integrable_and_integral_exp_mul_gaussianReal_zero (v := v) (-1)
+  have h1 := integrable_exp_mul_gaussianReal (μ := 0) (v := v) 1
+  have h2 := integrable_exp_mul_gaussianReal (μ := 0) (v := v) (-1)
+  have e1 : ∫ x, Real.exp (1 * x) ∂(gaussianReal 0 v) = Real.exp (v / 2) := by
+    simpa [mgf] using congr_fun (mgf_fun_id_gaussianReal (μ := 0) (v := v)) 1
+  have e2 : ∫ x, Real.exp ((-1) * x) ∂(gaussianReal 0 v) = Real.exp (v / 2) := by
+    simpa [mgf] using congr_fun (mgf_fun_id_gaussianReal (μ := 0) (v := v)) (-1)
   have hb : ∀ x : ℝ, |x| ≤ Real.exp (1 * x) + Real.exp ((-1) * x) := fun x => by
     rcases le_total 0 x with h | h
     · rw [abs_of_nonneg h]
@@ -70,52 +66,84 @@ theorem integrable_abs_and_integral_abs_gaussianReal_le :
         integral_mono hi (h1.add h2) hb
     _ = 2 * Real.exp (v / 2) := by
         rw [integral_add h1 h2, e1, e2]
-        norm_num
         ring
 
 
+section Density
+
+variable {X : Type*} [MeasurableSpace X] {γ : Measure X} {Y : X → ℝ}
+  {w : X → X → ℝ}
+
+/-- A function with `Y y ≤ Y x * w x y` for a nonnegative weight `w` and integral one against a
+measure is nonnegative: a negative value at one point would make `Y` negative
+everywhere, hence of negative integral. -/
+theorem nonneg_of_integral_eq_one_of_le_mul (hw : ∀ x y, 0 ≤ w x y)
+    (hY1 : ∫ x, Y x ∂γ = 1) (hlip : ∀ x y, Y y ≤ Y x * w x y) (x : X) : 0 ≤ Y x := by
+  by_contra hx
+  have hneg : ∀ y, Y y ≤ 0 := fun y =>
+    (hlip x y).trans (mul_nonpos_of_nonpos_of_nonneg (not_le.1 hx).le (hw x y))
+  have := integral_nonpos hneg (μ := γ)
+  linarith
+
+end Density
+
 section LogLipschitzDensity
 
-variable {Y : ℝ → ℝ} {L : ℝ}
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {γ : Measure X}
+  [IsProbabilityMeasure γ] {Y : X → ℝ} {L : ℝ}
 
-/-- A probability density `Y` for `𝒩(0, v)` with `Y y ≤ Y x exp (L |y - x|)` is bounded at the
-origin by `exp (2 L exp (v / 2))`: the density cannot be tiny where the Gaussian puts its mass. -/
-theorem le_exp_of_integral_eq_one_of_le_mul_exp (hL : 0 ≤ L) (hY0 : ∀ x, 0 ≤ Y x)
-    (hY1 : ∫ x, Y x ∂gaussianReal 0 v = 1)
-    (hlip : ∀ x y, Y y ≤ Y x * Real.exp (L * |y - x|)) :
-    Y 0 ≤ Real.exp (L * (2 * Real.exp (v / 2))) := by
-  have hYi : Integrable Y (gaussianReal 0 v) := by
+/-- **A log-Lipschitz probability density is bounded at every point by the mean distance.** Let
+`Y` be a density of integral one for a probability measure `γ` on a pseudometric space with
+`Y y ≤ Y x exp (L dist y x)` and `L ≥ 0`. If `dist · x₀` is `γ`-integrable, then
+`Y x₀ ≤ exp (L ∫ dist x x₀ ∂γ)`: the density cannot be tiny where `γ` puts its mass (Jensen's
+inequality for `exp`). No measurability or sign hypothesis on `Y` is needed. -/
+theorem le_exp_mul_integral_dist_of_integral_eq_one_of_le_mul_exp (hL : 0 ≤ L) (x₀ : X)
+    (hdist : Integrable (fun x => dist x x₀) γ) (hY1 : ∫ x, Y x ∂γ = 1)
+    (hlip : ∀ x y, Y y ≤ Y x * Real.exp (L * dist y x)) :
+    Y x₀ ≤ Real.exp (L * ∫ x, dist x x₀ ∂γ) := by
+  have hY0 := nonneg_of_integral_eq_one_of_le_mul (fun _ _ => (Real.exp_pos _).le) hY1 hlip
+  have hYi : Integrable Y γ := by
     by_contra h
     rw [integral_undef h] at hY1
     exact zero_ne_one hY1
-  obtain ⟨habs, hmom⟩ := integrable_abs_and_integral_abs_gaussianReal_le (v := v)
-  have hEi : Integrable (fun x : ℝ => Real.exp (-(L * |x|))) (gaussianReal 0 v) :=
-    Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun x => by
+  have hEi : Integrable (fun x => Real.exp (-(L * dist x x₀))) γ :=
+    Integrable.of_bound ((Real.continuous_exp.comp (continuous_const.mul
+      continuous_id).neg).comp_aestronglyMeasurable hdist.aestronglyMeasurable) 1
+      (ae_of_all _ fun x => by
       rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-      exact Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hL (abs_nonneg x))))
-  have hJ : Real.exp (-(L * ∫ x, |x| ∂gaussianReal 0 v)) ≤
-      ∫ x, Real.exp (-(L * |x|)) ∂gaussianReal 0 v := by
-    have h := ConvexOn.map_integral_le (μ := gaussianReal 0 v) (f := fun x : ℝ => -(L * |x|))
+      exact Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hL dist_nonneg)))
+  have hJ : Real.exp (-(L * ∫ x, dist x x₀ ∂γ)) ≤ ∫ x, Real.exp (-(L * dist x x₀)) ∂γ := by
+    have h := ConvexOn.map_integral_le (μ := γ) (f := fun x => -(L * dist x x₀))
       convexOn_exp Real.continuous_exp.continuousOn isClosed_univ (ae_of_all _ fun _ => trivial)
-      (habs.const_mul L |>.neg) hEi
+      (hdist.const_mul L |>.neg) hEi
     simpa [integral_neg, integral_const_mul] using h
-  have h1 : ∀ x, Real.exp (-(L * |x|)) * Y 0 ≤ Y x := fun x => by
-    have h := hlip x 0
-    rw [zero_sub, abs_neg] at h
-    calc Real.exp (-(L * |x|)) * Y 0 ≤ Real.exp (-(L * |x|)) * (Y x * Real.exp (L * |x|)) :=
+  have h1 : ∀ x, Real.exp (-(L * dist x x₀)) * Y x₀ ≤ Y x := fun x => by
+    have h := hlip x x₀
+    rw [dist_comm] at h
+    calc Real.exp (-(L * dist x x₀)) * Y x₀
+        ≤ Real.exp (-(L * dist x x₀)) * (Y x * Real.exp (L * dist x x₀)) :=
           mul_le_mul_of_nonneg_left h (Real.exp_pos _).le
       _ = Y x := by rw [mul_comm, mul_assoc, ← Real.exp_add]; simp
-  have h2 : (∫ x, Real.exp (-(L * |x|)) ∂gaussianReal 0 v) * Y 0 ≤ 1 := by
+  have h2 : (∫ x, Real.exp (-(L * dist x x₀)) ∂γ) * Y x₀ ≤ 1 := by
     rw [← integral_mul_const, ← hY1]
     exact integral_mono (hEi.mul_const _) hYi h1
-  have h3 : Real.exp (-(L * (2 * Real.exp (v / 2)))) ≤
-      ∫ x, Real.exp (-(L * |x|)) ∂gaussianReal 0 v :=
-    (Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left hmom hL))).trans hJ
-  have h4 : Real.exp (-(L * (2 * Real.exp (v / 2)))) * Y 0 ≤ 1 := by
-    exact (mul_le_mul_of_nonneg_right h3 (hY0 0)).trans h2
-  rw [Real.exp_neg] at h4
-  rw [inv_mul_le_iff₀ (Real.exp_pos _)] at h4
+  have h4 : Real.exp (-(L * ∫ x, dist x x₀ ∂γ)) * Y x₀ ≤ 1 :=
+    (mul_le_mul_of_nonneg_right hJ (hY0 x₀)).trans h2
+  rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _)] at h4
   simpa using h4
+
+/-- A probability density `Y` for `𝒩(0, v)` with `Y y ≤ Y x exp (L |y - x|)` is bounded at the
+origin by `exp (2 L exp (v / 2))`: the density cannot be tiny where the Gaussian puts its mass. -/
+theorem le_exp_of_integral_eq_one_of_le_mul_exp {Y : ℝ → ℝ} (hL : 0 ≤ L)
+    (hY1 : ∫ x, Y x ∂gaussianReal 0 v = 1)
+    (hlip : ∀ x y, Y y ≤ Y x * Real.exp (L * |y - x|)) :
+    Y 0 ≤ Real.exp (L * (2 * Real.exp (v / 2))) := by
+  obtain ⟨habs, hmom⟩ := integrable_abs_and_integral_abs_gaussianReal_le (v := v)
+  have h := le_exp_mul_integral_dist_of_integral_eq_one_of_le_mul_exp (γ := gaussianReal 0 v)
+    hL 0 (by simpa [Real.dist_eq] using habs) hY1
+    (fun x y => by simpa [Real.dist_eq] using hlip x y)
+  refine h.trans (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left ?_ hL))
+  simpa [Real.dist_eq] using hmom
 
 /-- The exponent bound behind `integrable_and_integral_exp_mul_abs_mul_le`: completing the
 square in `L`. -/
@@ -137,8 +165,8 @@ with respect to `𝒩(0, v)` and `Y y ≤ Y x exp (L |y - x|)`, then `∫ exp (a
 `exp (4 v a (1 + L)) + 2 √2 exp (c² / (8 v) + 2 a² v)`, where `c = 2 exp (v / 2)`: the
 dependence on the Lipschitz constant `L` is only exponential-linear, although the pointwise bound
 `Y x ≤ Y 0 exp (L |x|)` alone gives `exp (L²)`. -/
-theorem integrable_and_integral_exp_mul_abs_mul_le (hv : v ≠ 0) {a : ℝ} (ha : 0 ≤ a)
-    (hL : 0 ≤ L) (hYm : Measurable Y) (hY0 : ∀ x, 0 ≤ Y x)
+theorem integrable_and_integral_exp_mul_abs_mul_le {Y : ℝ → ℝ} (hv : v ≠ 0) {a : ℝ}
+    (ha : 0 ≤ a) (hL : 0 ≤ L)
     (hY1 : ∫ x, Y x ∂gaussianReal 0 v = 1)
     (hlip : ∀ x y, Y y ≤ Y x * Real.exp (L * |y - x|)) :
     Integrable (fun x => Real.exp (a * |x|) * Y x) (gaussianReal 0 v) ∧
@@ -150,7 +178,9 @@ theorem integrable_and_integral_exp_mul_abs_mul_le (hv : v ≠ 0) {a : ℝ} (ha 
     by_contra h
     rw [integral_undef h] at hY1
     exact zero_ne_one hY1
-  have hY00 := le_exp_of_integral_eq_one_of_le_mul_exp hL hY0 hY1 hlip
+  have hY0 := nonneg_of_integral_eq_one_of_le_mul (γ := gaussianReal 0 v)
+    (fun _ _ => (Real.exp_pos _).le) hY1 fun x y => by simpa [Real.dist_eq] using hlip x y
+  have hY00 := le_exp_of_integral_eq_one_of_le_mul_exp hL hY1 hlip
   set y : ℝ := 4 * v * (1 + L) with hy
   have hy0 : 0 ≤ y := by positivity
   set b : ℝ := a + L with hb
@@ -222,7 +252,8 @@ theorem integrable_and_integral_exp_mul_abs_mul_le (hv : v ≠ 0) {a : ℝ} (ha 
       simp only [hBf]
       nlinarith [h2, h4]
   have hint : Integrable (fun x => Real.exp (a * |x|) * Y x) (gaussianReal 0 v) :=
-    hBfi.mono' (by fun_prop) (ae_of_all _ fun x => by
+    hBfi.mono' ((Continuous.aestronglyMeasurable (by fun_prop)).mul hYi.aestronglyMeasurable)
+      (ae_of_all _ fun x => by
       rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (Real.exp_pos _).le (hY0 x))]
       exact hpt x)
   refine ⟨hint, (integral_mono hint hBfi hpt).trans ?_⟩
@@ -258,7 +289,7 @@ theorem integrable_and_integral_exp_mul_abs_mul_le (hv : v ≠ 0) {a : ℝ} (ha 
 `𝒩(0, v)` and `a ≥ 0` there is a constant `K` such that every probability density `Y` with
 `Y y ≤ Y x exp (L |y - x|)` has `∫ exp (a |x|) Y x ≤ K exp (K L)`. -/
 theorem exists_integral_exp_mul_abs_mul_le (hv : v ≠ 0) {a : ℝ} (ha : 0 ≤ a) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ {Y : ℝ → ℝ} {L : ℝ}, 0 ≤ L → Measurable Y → (∀ x, 0 ≤ Y x) →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ {Y : ℝ → ℝ} {L : ℝ}, 0 ≤ L →
       ∫ x, Y x ∂gaussianReal 0 v = 1 → (∀ x y, Y y ≤ Y x * Real.exp (L * |y - x|)) →
       Integrable (fun x => Real.exp (a * |x|) * Y x) (gaussianReal 0 v) ∧
         ∫ x, Real.exp (a * |x|) * Y x ∂gaussianReal 0 v ≤ K * Real.exp (K * L) := by
@@ -268,8 +299,8 @@ theorem exists_integral_exp_mul_abs_mul_le (hv : v ≠ 0) {a : ℝ} (ha : 0 ≤ 
   have hw : (0 : ℝ) ≤ v := v.coe_nonneg
   have h4 : 0 ≤ 4 * (v : ℝ) * a := by positivity
   refine ⟨Real.exp (4 * v * a) + K₂ + 4 * v * a, by positivity,
-    fun {Y L} hL hYm hY0 hY1 hlip => ?_⟩
-  obtain ⟨hi, hle⟩ := integrable_and_integral_exp_mul_abs_mul_le hv ha hL hYm hY0 hY1 hlip
+    fun {Y L} hL hY1 hlip => ?_⟩
+  obtain ⟨hi, hle⟩ := integrable_and_integral_exp_mul_abs_mul_le hv ha hL hY1 hlip
   refine ⟨hi, hle.trans ?_⟩
   have hK : 4 * (v : ℝ) * a ≤ Real.exp (4 * v * a) + K₂ + 4 * v * a := by
     linarith [Real.exp_pos (4 * (v : ℝ) * a)]

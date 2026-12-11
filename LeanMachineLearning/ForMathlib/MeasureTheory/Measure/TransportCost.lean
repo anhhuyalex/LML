@@ -304,6 +304,55 @@ theorem transportCost_pi_le_sum_lintegral (c : ∀ i, α i → β i → ℝ≥0�
     refine Finset.sum_congr rfl fun i _ => ?_
     exact (measurePreserving_eval (μ := π) i).lintegral_comp (hc i)
 
+/-- **Sum of transport costs as one infimum.** If each pair `μ i`, `ν i` has a coupling, the sum
+over `i` of the transport costs is the infimum, over families of couplings `π i`, of the sums of
+the costs: the infima are taken coordinatewise because a pointwise minimum of two families is a
+family. -/
+theorem sum_transportCost_eq_iInf (c : ∀ i, α i → β i → ℝ≥0∞) (μ : ∀ i, Measure (α i))
+    (ν : ∀ i, Measure (β i)) (h : ∀ i, ∃ π : Measure (α i × β i), π.fst = μ i ∧ π.snd = ν i) :
+    ∑ i, transportCost (c i) (μ i) (ν i) =
+      ⨅ π : ∀ i, {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i},
+        ∑ i, ∫⁻ p, c i p.1 p.2 ∂(π i).1 := by
+  have hC : ∀ i, Nonempty {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i} :=
+    fun i => (h i).elim fun π hπ => ⟨⟨π, hπ⟩⟩
+  rw [ENNReal.iInf_sum]
+  · refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [transportCost, iInf_subtype']
+    exact ((Function.surjective_eval (β := fun i =>
+      {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i}) i).iInf_comp
+      (fun π : {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i} =>
+        ∫⁻ p, c i p.1 p.2 ∂π.1)).symm
+  · intro t π π'
+    classical
+    refine ⟨fun i => if ∫⁻ p, c i p.1 p.2 ∂(π i).1 ≤ ∫⁻ p, c i p.1 p.2 ∂(π' i).1 then π i
+      else π' i, fun i _ => ?_⟩
+    dsimp only
+    split_ifs with h
+    · exact ⟨le_rfl, h⟩
+    · exact ⟨(not_le.1 h).le, le_rfl⟩
+
+/-- **Convexity of the transport cost.** The transport cost between finite sums of measures is at
+most the sum of the transport costs between the summands: couplings of the summands add up to a
+coupling of the sums. (If some pair of summands has no coupling, its cost is `⊤`.) -/
+theorem transportCost_sum_le {κ α β : Type*} [Fintype κ] [MeasurableSpace α] [MeasurableSpace β]
+    (c : α → β → ℝ≥0∞) (μ : κ → Measure α) (ν : κ → Measure β) :
+    transportCost c (∑ k, μ k) (∑ k, ν k) ≤ ∑ k, transportCost c (μ k) (ν k) := by
+  by_cases h : ∀ k, ∃ π : Measure (α × β), π.fst = μ k ∧ π.snd = ν k
+  · rw [sum_transportCost_eq_iInf (fun _ => c) μ ν h]
+    refine le_iInf fun π => ?_
+    refine (transportCost_le (π := ∑ k, (π k).1) ?_ ?_).trans_eq ?_
+    · rw [← Measure.sum_fintype, Measure.fst_sum, Measure.sum_fintype]
+      exact Finset.sum_congr rfl fun k _ => (π k).2.1
+    · rw [← Measure.sum_fintype, Measure.snd_sum, Measure.sum_fintype]
+      exact Finset.sum_congr rfl fun k _ => (π k).2.2
+    · exact lintegral_finsetSum_measure _ _ _
+  · push Not at h
+    obtain ⟨k, hk⟩ := h
+    have : transportCost c (μ k) (ν k) = ⊤ :=
+      eq_top_iff.2 (le_iInf₂ fun π hπ => (hk π hπ.1 hπ.2).elim)
+    rw [ENNReal.sum_eq_top.2 ⟨k, Finset.mem_univ k, this⟩]
+    exact le_top
+
 /-- **Tensorization of the transport cost.** For probability measures and the additive cost
 `∑ i, c i (x i) (y i)` on a finite product, the transport cost between the product measures is at
 most the sum of the transport costs between the factors (Talagrand, (6.68)). -/
@@ -312,25 +361,9 @@ theorem transportCost_pi_le (c : ∀ i, α i → β i → ℝ≥0∞)
     (ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)] :
     transportCost (fun x y => ∑ i, c i (x i) (y i)) (Measure.pi μ) (Measure.pi ν) ≤
       ∑ i, transportCost (c i) (μ i) (ν i) := by
-  let C := fun i => {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i}
-  have hC : ∀ i, Nonempty (C i) := fun i => ⟨⟨(μ i).prod (ν i), Measure.fst_prod,
-    Measure.snd_prod⟩⟩
-  have hsum : ∑ i, transportCost (c i) (μ i) (ν i) =
-      ⨅ π : ∀ i, C i, ∑ i, ∫⁻ p, c i p.1 p.2 ∂(π i).1 := by
-    rw [ENNReal.iInf_sum]
-    · refine Finset.sum_congr rfl fun i _ => ?_
-      simp only [transportCost, iInf_subtype']
-      exact ((Function.surjective_eval i).iInf_comp
-        (fun π : C i => ∫⁻ p, c i p.1 p.2 ∂π.1)).symm
-    · intro t π π'
-      classical
-      refine ⟨fun i => if ∫⁻ p, c i p.1 p.2 ∂(π i).1 ≤ ∫⁻ p, c i p.1 p.2 ∂(π' i).1 then π i
-        else π' i, fun i _ => ?_⟩
-      dsimp only
-      split_ifs with h
-      · exact ⟨le_rfl, h⟩
-      · exact ⟨(not_le.1 h).le, le_rfl⟩
-  rw [hsum]
+  have hC : ∀ i, ∃ π : Measure (α i × β i), π.fst = μ i ∧ π.snd = ν i := fun i =>
+    ⟨(μ i).prod (ν i), Measure.fst_prod, Measure.snd_prod⟩
+  rw [sum_transportCost_eq_iInf c μ ν hC]
   exact le_iInf fun π => transportCost_pi_le_sum_lintegral c hc μ ν (fun i => (π i).1)
     (fun i => (π i).2.1) (fun i => (π i).2.2)
 

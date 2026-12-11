@@ -80,7 +80,7 @@ theorem exists_integral_exp_mul_abs_tilted_le {w : ℝ≥0} (hw : w ≠ 0) (A : 
     simp
   have hL : 0 ≤ (A : ℝ) * ∑ I with i ∈ I.1, (r I : ℝ) :=
     mul_nonneg A.2 (Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _)
-  obtain ⟨-, hle⟩ := hK hL hYm hY0 hY1 (fun x y => by
+  obtain ⟨-, hle⟩ := hK hL hY1 (fun x y => by
     refine (hlip x y).trans_eq ?_
     rw [Real.dist_eq])
   have hmeas : Measurable fun x : ℝ => exp (a * |x|) := by fun_prop

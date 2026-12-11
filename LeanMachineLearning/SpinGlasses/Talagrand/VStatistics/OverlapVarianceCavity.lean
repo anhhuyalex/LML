@@ -451,7 +451,7 @@ theorem abs_sub_le_pi_mul_of_cavityBg_bounds {Φ X₁ X₂ X₃ : ℝ → ℝ} {
     have := mul_le_mul_of_nonneg_left (hbr ψ) (show 0 ≤ 2 * n * (2 * n + 1) *
       (F * |Real.sin ψ * Real.cos ψ|) by positivity)
     exact this.trans_eq (by ring)
-  exact Real.abs_sub_le_pi_mul_of_abs_deriv_le_mul_abs_sin_mul_cos hder hper (by positivity) hbd a
+  exact Real.abs_sub_le_pi_mul_of_abs_deriv_le_mul_abs_sin_mul_cos hder hper hbd a
 
 /-- **The cavity increment of (5.35) and (5.37), with a background angle, for a general
 observable.** Let `Φ(σ⃗, S̃⃗)` be a field observable (`ReplicaFieldObservable`) dominated, together

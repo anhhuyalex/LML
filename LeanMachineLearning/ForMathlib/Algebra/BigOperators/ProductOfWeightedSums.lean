@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Tactic.Ring
 
 /-!
 # A product of weighted averages as a weighted average over configurations
@@ -37,5 +38,17 @@ theorem sum_prod_weights_eq_one (r : J → S → R) (hr : ∀ j, ∑ s, r j s = 
     ∑ s : J → S, ∏ j, r j (s j) = 1 := by
   have := prod_sum_mul_eq_sum_prod_mul_prod r (fun _ _ => (1 : R))
   simpa [hr] using this.symm
+
+/-- **The average of `1 + c ∏_j g_j(s_j)` for product weights** is `1 + c ∏_j ⟨g_j⟩`: for normalized
+weights `r j`, `∑_s (∏_j r_j(s_j)) (1 + c ∏_j g_j(s_j)) = 1 + c ∏_j ∑_s r_j(s) g_j(s)`. -/
+theorem sum_prod_weights_mul_one_add_mul_prod (r g : J → S → R) (hr : ∀ j, ∑ s, r j s = 1)
+    (c : R) :
+    ∑ s : J → S, (∏ j, r j (s j)) * (1 + c * ∏ j, g j (s j)) =
+      1 + c * ∏ j, ∑ s, r j s * g j s := by
+  have h1 := sum_prod_weights_eq_one r hr
+  have h2 := prod_sum_mul_eq_sum_prod_mul_prod r g
+  have e : ∀ s : J → S, (∏ j, r j (s j)) * (1 + c * ∏ j, g j (s j)) =
+      ∏ j, r j (s j) + c * ((∏ j, r j (s j)) * ∏ j, g j (s j)) := fun s => by ring
+  simp_rw [e, sum_add_distrib, ← mul_sum, h1, ← h2]
 
 end Finset
