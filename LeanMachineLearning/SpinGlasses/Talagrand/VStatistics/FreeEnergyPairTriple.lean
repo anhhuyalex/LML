@@ -173,7 +173,14 @@ theorem abs_integral_pairTriple_sub_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ
   obtain ⟨hψm, hψ1, hψfix⟩ := fieldFixedPoint_spec hu.abs_le humx huc hα.le hsmall q
   generalize fieldFixedPoint u (c * ((m + 3 : ℕ) : ℝ)) q = ψ at hψm hψ1 hψfix ⊢
   obtain ⟨hcm, hcD⟩ := mul_le_one_of_four_exp_mul_le hc0.le hD hsmall
-  obtain ⟨T, hTmp, hT⟩ := exists_measurePreserving_pi_sum_split φ (gaussianReal 0 1)
+  obtain ⟨T, hTdef⟩ : ∃ T : (Fin (m + 3) → ℝ) → (Fin m → ℝ) × (Fin 3 → ℝ),
+      T = fun x => (fun i => x (φ (Sum.inl i)), fun j => x (φ (Sum.inr j))) := ⟨_, rfl⟩
+  have hTmp : MeasurePreserving T (Measure.pi fun _ : Fin (m + 3) => gaussianReal 0 1)
+      ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin 3 => gaussianReal 0 1)) :=
+    hTdef ▸ measurePreserving_pi_sum_split φ (gaussianReal 0 1)
+  have hT (x : Fin (m + 3) → ℝ) :
+      T x = (fun i => x (φ (Sum.inl i)), fun j => x (φ (Sum.inr j))) := by rw [hTdef]
   -- the energies of the two blocks, and the perturbation
   obtain ⟨E₁, hE₁⟩ : ∃ E₁ : (Fin m → ℝ) → (Fin m → ℝ) → ℝ, ∀ z a,
       E₁ z a = pairFieldEnergy c u (fun i => √q * z i + √(1 - q) * a i) := ⟨_, fun _ _ => rfl⟩
@@ -286,7 +293,7 @@ theorem abs_integral_pairTriple_sub_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ
       (Measure.pi fun _ : Fin 3 => gaussianReal 0 1))
     (ν₀ := (Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
       (Measure.pi fun _ : Fin 3 => gaussianReal 0 1)) (R := Fin 2) (Tz := T) (Tξ := T)
-    T.measurable T.measurable hTmp.map_eq hTmp.map_eq
+    hTmp.measurable hTmp.measurable hTmp.map_eq hTmp.map_eq
     (h := fun z₀ τ₀ => G z₀.2 (fun r => (τ₀ r).2))
     (γ := fun z₀ x₀ => E₁ z₀.1 x₀.1 + E₂ z₀.2 x₀.2 + δ z₀.1 z₀.2 x₀.1 x₀.2) hhm hγm
   have hQ : (∫ z : Fin (m + 3) → ℝ, ∫ τ : Fin 2 → Fin (m + 3) → ℝ,

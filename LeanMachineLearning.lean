@@ -27,7 +27,6 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdateLine
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivZeroOfEventuallyZero
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv

@@ -384,18 +384,18 @@ theorem measurable_interpEnergyDeriv_slice (N M : ℕ) {V' : Fin M → (Fin M �
   · fun_prop
   · fun_prop
 
-/-- The interpolating energy is bounded above by `B + ∑_i |√(1-s) z'_i √r|`, for every `s`. -/
-theorem interpEnergy_le_add_sum_abs (N M : ℕ) {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : ∀ S, |V S| ≤ B)
-    (q r s : ℝ) (ω : InterpDisorder N M) (x : InterpState N M) :
+/-- The interpolating energy is bounded above by `B + ∑_i |√(1-s) z'_i √r|`, for every `s`, when
+`V ≤ B`. -/
+theorem interpEnergy_le_add_sum_abs (N M : ℕ) {V : (Fin M → ℝ) → ℝ} {B : ℝ}
+    (hB : ∀ S, V S ≤ B) (q r s : ℝ) (ω : InterpDisorder N M) (x : InterpState N M) :
     interpEnergy N M V q r s ω x ≤ B + ∑ i, |√(1 - s) * ω.2 i * √r| := by
   rw [interpEnergy_def]
-  refine add_le_add ((le_abs_self _).trans (hB _)) (Finset.sum_le_sum fun j _ =>
-    (le_abs_self _).trans (le_of_eq ?_))
+  refine add_le_add (hB _) (Finset.sum_le_sum fun j _ => (le_abs_self _).trans (le_of_eq ?_))
   simp only [abs_mul, abs_units_cast_eq_one, one_mul]
 
-/-- The Gibbs law `ν_s` of the interpolating energy is a probability measure. -/
+/-- The Gibbs law `ν_s` of the interpolating energy is a probability measure when `V ≤ B`. -/
 theorem isProbabilityMeasure_tilted_interpEnergy_of_le (N M : ℕ) {V : (Fin M → ℝ) → ℝ}
-    (hV : Measurable V) {B : ℝ} (hB : ∀ S, |V S| ≤ B) (q r s : ℝ) (ω : InterpDisorder N M) :
+    (hV : Measurable V) {B : ℝ} (hB : ∀ S, V S ≤ B) (q r s : ℝ) (ω : InterpDisorder N M) :
     IsProbabilityMeasure ((interpBase N M).tilted (interpEnergy N M V q r s ω)) :=
   isProbabilityMeasure_tilted_of_ae_le (measurable_interpEnergy N M hV q r s ω).aemeasurable
     (ae_of_all _ fun x => interpEnergy_le_add_sum_abs N M hB q r s ω x)

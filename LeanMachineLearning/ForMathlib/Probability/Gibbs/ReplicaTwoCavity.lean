@@ -95,6 +95,7 @@ theorem integral_integral_pi_tilted_pi_two_cavity {Z Ξ T κ R : Type*} [Measura
           fun b => ∑ j ∈ J, γ (θ (z j, b j))) ∂(Measure.pi fun _ : κ => μ) =
       ∫ z, (∫ ξ, (∫ z', ∫ ξ', w (θ (z, ξ)) (θ (z', ξ'))
           ∂(ν.tilted fun ξ' => γ (θ (z', ξ'))) ∂μ) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) ^ 2 ∂μ := by
+  classical
   have hθz : ∀ z : Z, Measurable fun ξ : Ξ => θ (z, ξ) := fun z =>
     hθ.comp (measurable_const.prodMk measurable_id)
   have hγθ : Measurable fun p : Z × Ξ => γ (θ p) := hγ.comp hθ

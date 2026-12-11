@@ -47,14 +47,21 @@ theorem integral_integral_pi_tilted_const_mul_sum_sum_erase_sum_erase {Ω α ι 
         ∂(Measure.pi fun _ : R => μ.tilted (E ω)) =
       r * ∑ a, ∑ b ∈ univ.erase a, ∑ c ∈ univ.erase a,
         ∫ σ, f a b c ω σ ∂(Measure.pi fun _ : R => μ.tilted (E ω)) := by
-    rw [integral_const_mul]
-    exact congrArg (r * ·) (integral_sum_sum_erase_sum_erase univ (fun a b c σ => f a b c ω σ)
-      (hint ω))
+    rw [integral_const_mul, integral_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ =>
+      integrable_finsetSum _ fun c _ => hint ω a b c]
+    refine congrArg (r * ·) (sum_congr rfl fun a _ => ?_)
+    rw [integral_finsetSum _ fun b _ => integrable_finsetSum _ fun c _ => hint ω a b c]
+    refine sum_congr rfl fun b _ => ?_
+    rw [integral_finsetSum _ fun c _ => hint ω a b c]
+  have hint' (a b c : ι) : Integrable (fun ω => ∫ σ, f a b c ω σ
+      ∂(Measure.pi fun _ : R => μ.tilted (E ω))) P :=
+    integrable_integral_pi_tilted hE hprob (hf a b c) (hfb a b c)
   simp_rw [e1]
-  rw [integral_const_mul]
-  refine congrArg (r * ·) ?_
-  exact integral_sum_sum_erase_sum_erase univ
-    (fun a b c ω => ∫ σ, f a b c ω σ ∂(Measure.pi fun _ : R => μ.tilted (E ω)))
-    fun a b c => integrable_integral_pi_tilted hE hprob (hf a b c) (hfb a b c)
+  rw [integral_const_mul, integral_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ =>
+    integrable_finsetSum _ fun c _ => hint' a b c]
+  refine congrArg (r * ·) (sum_congr rfl fun a _ => ?_)
+  rw [integral_finsetSum _ fun b _ => integrable_finsetSum _ fun c _ => hint' a b c]
+  refine sum_congr rfl fun b _ => ?_
+  rw [integral_finsetSum _ fun c _ => hint' a b c]
 
 end MeasureTheory

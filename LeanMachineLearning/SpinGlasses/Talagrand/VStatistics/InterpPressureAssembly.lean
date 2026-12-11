@@ -71,7 +71,8 @@ theorem integrable_integral_interp_pair_of_bound {V : (Fin M → ℝ) → ℝ} (
       (E := fun ω x => interpEnergy N M V q r s ω x)
       (measurable_interpEnergy_uncurry N M hV q r s) hf).aestronglyMeasurable
     (ae_of_all _ fun ω => by
-      have := isProbabilityMeasure_tilted_interpEnergy_of_le N M hV hB q r s ω
+      have := isProbabilityMeasure_tilted_interpEnergy_of_le N M hV
+        (fun S => le_of_abs_le (hB S)) q r s ω
       rw [Real.norm_eq_abs]
       exact abs_integral_le_of_forall_abs_le _ (hC ω))
 
@@ -90,7 +91,7 @@ theorem hasDerivAt_interpPressure_of_field {V : (Fin M → ℝ) → ℝ}
             (1 / ((N : ℝ) + 1) * ∑ k, V' k (interpField N M q s ω (τ 0)) *
               V' k (interpField N M q s ω (τ 1)) - r)⟩[N, M, ω, τ; V, q, r, s]) s := by
   have hVm := hV.measurable
-  have hprob := fun ω => isProbabilityMeasure_tilted_interpEnergy_of_le N M hVm hV.abs_le q r s ω
+  have hprob := fun ω => isProbabilityMeasure_tilted_interpEnergy_of_le N M hVm hV.le q r s ω
   refine (hasDerivAt_interpPressure_eq N M hV.hasFDerivAt hV.abs_le hV.abs_partial_le q r hs
     ).congr_deriv ?_
   have hI2 := integral_interp_fieldSum_ibp (N := N) hV hq r hs

@@ -40,8 +40,8 @@ theorem sq_add_add_add_le {t₀ t₁ t₂ ε₀ ε₁ ε₂ e κ : ℝ} (h₀ : 
     (h₂ : |ε₂| ≤ 6 * κ) (he : |e| ≤ 9 / 2 * κ) :
     ((t₀ + ε₀) + (t₁ + ε₁) + (t₂ + ε₂) + e) ^ 2 ≤ 8 * (t₀ ^ 2 + t₁ ^ 2 + t₂ ^ 2) + 945 * κ ^ 2 := by
   have h4 (a b c d : ℝ) : (a + b + c + d) ^ 2 ≤ 4 * (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2) := by
-    nlinarith [sq_nonneg (a - b), sq_nonneg (a - c), sq_nonneg (a - d), sq_nonneg (b - c),
-      sq_nonneg (b - d), sq_nonneg (c - d)]
+    have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (Fin 4))) (f := ![a, b, c, d])
+    simpa [Fin.sum_univ_four, add_assoc] using this
   have h2 (t ε : ℝ) (h : |ε| ≤ 6 * κ) : (t + ε) ^ 2 ≤ 2 * t ^ 2 + 72 * κ ^ 2 := by
     have : ε ^ 2 ≤ (6 * κ) ^ 2 := sq_le_sq' (by linarith [abs_le.1 h]) (abs_le.1 h).2
     nlinarith [sq_nonneg (t - ε)]

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPressureDeriv
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 
 /-!
@@ -137,11 +138,6 @@ theorem hasDerivAt_integral_log_integral_exp_field_q
     integrable_of_measurable_bound (hFm s) fun z => abs_log_integral_exp_le_of_ae_abs_le
       ((hEm s).comp (measurable_const.prodMk measurable_id)).aemeasurable
       (ae_of_all _ fun ξ => hV.abs_le _)
-  have hL'm (s : ℝ) : Measurable fun z : Fin M → ℝ =>
-      ∫ ξ, ∑ k, V' k (fun j => √s * z j + √(1 - s) * ξ j) *
-        (z k / (2 * √s) - ξ k / (2 * √(1 - s)))
-        ∂(P.tilted fun ξ => V (fun k => √s * z k + √(1 - s) * ξ k)) :=
-    measurable_integral_tilted_dep (μ := P) (hEm s) (hE'm s)
   let m := ∫ x : ℝ, |x| ∂γ
   let dom (z : Fin M → ℝ) : ℝ := D / (2 * √δ) * ∑ k, (|z k| + Real.exp (2 * B) * m)
   have hdom_i : Integrable dom P := by
@@ -214,19 +210,14 @@ theorem hasDerivAt_integral_log_integral_exp_field_q
       _ ≤ dom z := by
         refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k _ => ?_) (by positivity)
         exact add_le_add_right (hmom k) _
-  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P)
-    (F := fun s z => Real.log (∫ ξ, Real.exp (V (fun k => √s * z k + √(1 - s) * ξ k)) ∂P))
-    (F' := fun s z => ∫ ξ, ∑ k, V' k (fun j => √s * z j + √(1 - s) * ξ j) *
-        (z k / (2 * √s) - ξ k / (2 * √(1 - s)))
-        ∂(P.tilted fun ξ => V (fun k => √s * z k + √(1 - s) * ξ k)))
-    (s := Ioo (q - δ) (q + δ)) (x₀ := q) (Ioo_mem_nhds (by linarith) (by linarith))
-    (Eventually.of_forall fun s => (hFm s).aestronglyMeasurable) (hFi q)
-    (hL'm q).aestronglyMeasurable
-    (ae_of_all _ fun z t ht => by rw [Real.norm_eq_abs]; exact hbound z ht) hdom_i
-    (ae_of_all _ fun z t ht => by
-      obtain ⟨h1, h2⟩ := hδ_bd t ht
-      exact hasDerivAt_log_integral_exp_field_path hV z ⟨hδ.trans_le h1, by linarith⟩)
-  exact key.2
+  refine hasDerivAt_integral_log_integral_exp_of_dominated (P := P) (μ := P)
+    (E := fun s z ξ => V (fun k => √s * z k + √(1 - s) * ξ k))
+    (E' := fun s z ξ => ∑ k, V' k (fun j => √s * z j + √(1 - s) * ξ j) *
+        (z k / (2 * √s) - ξ k / (2 * √(1 - s))))
+    (s := Ioo (q - δ) (q + δ)) (Ioo_mem_nhds (by linarith) (by linarith)) hEm (hE'm q) (hFi q)
+    hdom_i (ae_of_all _ fun z t ht => hbound z ht) (ae_of_all _ fun z t ht => ?_)
+  obtain ⟨h1, h2⟩ := hδ_bd t ht
+  exact hasDerivAt_log_integral_exp_field_path hV z ⟨hδ.trans_le h1, by linarith⟩
 
 /-- Chain rule for a function with a partial derivative in the coordinate `k`, along the line in
 which the coordinate `k` of `ξ` moves: the field `√q z + √(1-q) ξ` moves in `k` at speed
@@ -236,14 +227,12 @@ theorem hasDerivAt_comp_field_update_ξ {W W' : (Fin M → ℝ) → ℝ} {k : Fi
     (z ξ : Fin M → ℝ) (r : ℝ) :
     HasDerivAt (fun τ : ℝ => W (fun j => √q * z j + √(1 - q) * update ξ k τ j))
       (√(1 - q) * W' (fun j => √q * z j + √(1 - q) * update ξ k r j)) r := by
-  have hfun (τ : ℝ) : (fun j => √q * z j + √(1 - q) * update ξ k τ j) =
-      update (fun j => √q * z j + √(1 - q) * ξ j) k (√q * z k + √(1 - q) * τ) := by
-    funext j
-    by_cases hj : j = k
-    · subst hj; simp
-    · simp [update_of_ne hj]
-  simp only [hfun]
-  exact hasDerivAt_comp_update_const_add_mul hW _ _ _ r
+  refine hasDerivAt_comp_of_eq_update hW (S₀ := fun j => √q * z j + √(1 - q) * ξ j)
+    (A := √q * z k) (b := √(1 - q)) (fun τ => ?_) r
+  funext j
+  by_cases hj : j = k
+  · subst hj; simp
+  · simp [update_of_ne hj]
 
 /-- The same along the line in which the coordinate `k` of `z` moves, at speed `√q`. -/
 theorem hasDerivAt_comp_field_update_z {W W' : (Fin M → ℝ) → ℝ} {k : Fin M}
@@ -251,14 +240,12 @@ theorem hasDerivAt_comp_field_update_z {W W' : (Fin M → ℝ) → ℝ} {k : Fin
     (z ξ : Fin M → ℝ) (r : ℝ) :
     HasDerivAt (fun τ : ℝ => W (fun j => √q * update z k τ j + √(1 - q) * ξ j))
       (√q * W' (fun j => √q * update z k r j + √(1 - q) * ξ j)) r := by
-  have hfun (τ : ℝ) : (fun j => √q * update z k τ j + √(1 - q) * ξ j) =
-      update (fun j => √q * z j + √(1 - q) * ξ j) k (√(1 - q) * ξ k + √q * τ) := by
-    funext j
-    by_cases hj : j = k
-    · subst hj; simp [add_comm]
-    · simp [update_of_ne hj]
-  simp only [hfun]
-  exact hasDerivAt_comp_update_const_add_mul hW _ _ _ r
+  refine hasDerivAt_comp_of_eq_update hW (S₀ := fun j => √q * z j + √(1 - q) * ξ j)
+    (A := √(1 - q) * ξ k) (b := √q) (fun τ => ?_) r
+  funext j
+  by_cases hj : j = k
+  · subst hj; simp [add_comm]
+  · simp [update_of_ne hj]
 
 /-- **Stein in `ξ_k` inside the Gibbs average:** for the tilted law `ν_z` of `ξ` with energy
 `V(√q z + √(1-q) ξ)`, `⟨ξ_k ∂_kV⟩ = √(1-q) ⟨∂_k²V + (∂_kV)²⟩`. -/

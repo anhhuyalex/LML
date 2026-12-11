@@ -84,8 +84,9 @@ theorem exists_overlap_inequality :
     exists_abs_deriv_integral_le
 
 /-- **(5.83) for the smart path (Theorem 5.5.4).**  For every solution `(q, r, γ)` of (5.46),
-(5.81), (5.82) with a real parameter `α` that is within `1/(N+1)` of `(M - 3)/(N+1)` (so that the
-three removed constraints of the cavity argument leave `|K| = M - 3` active ones),
+(5.81), (5.82) with a real parameter `α` that is within `3/(N+1)` of `(M - 3)/(N+1)` (so that the
+three removed constraints of the cavity argument leave `|K| = M - 3` active ones; this window
+contains the book's density `α = M/(N+1)`),
 `ν((R₁₂ - q)²) ≤ Kc/(N+1)`, with `Kc` independent of `N`, `M`, `α`, `q`, `r`, `γ`.
 Here `ν` is the end `t = 1` of the smart path with last-field variance `r` (the law at `t = 1`
 does not depend on `r`).  Proof: `γ_K` the fixed point at `α_K = |K|/(N+1)` given by
@@ -96,7 +97,7 @@ theorem exists_overlap_variance_le_smartPath :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 3 ≤ M → 0 ≤ α →
-      |α - ((M : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 1 / ((N : ℝ) + 1) →
+      |α - ((M : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 3 / ((N : ℝ) + 1) →
       c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → (M : ℝ) / ((N : ℝ) + 1) ≤ 2 →
       ∀ {γ : ℝ → ℝ}, Measurable γ →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
@@ -114,7 +115,7 @@ theorem exists_overlap_variance_le_smartPath :
   have hP := hu.toPairPotential
   have hD : 0 ≤ D := hP.D_nonneg
   obtain ⟨Cρ, hCρ, Hp'⟩ := Hp hP
-  obtain ⟨C0, Kc, hC0, hKc, HV'⟩ := HV hu hsymm Cρ hCρ
+  obtain ⟨C0, Kc, hC0, hKc, HV'⟩ := HV hu hsymm (3 * Cρ) (by positivity)
   refine ⟨4 * (C0 + Kc ^ 2), by positivity, ?_⟩
   intro N M α q r hM3 hα0 hαK hc hM γ hγm hγ hr hq
   obtain ⟨M', rfl⟩ : ∃ M', M = M' + 3 := ⟨M - 3, by omega⟩
@@ -150,10 +151,10 @@ theorem exists_overlap_variance_le_smartPath :
   have haM0 : 0 ≤ aM := by rw [haM]; positivity
   have hαa : α ≤ aM := by
     have h1 := (abs_le.1 hαK).2
-    have h2 : α ≤ ((M' : ℝ) + 1) / ((N : ℝ) + 1) := by rw [add_div]; linarith
-    refine h2.trans ?_
+    have h2 : α ≤ ((M' : ℝ) + 3) / ((N : ℝ) + 1) := by rw [add_div]; linarith
     rw [haM]
-    exact div_le_div_of_nonneg_right (by push_cast; linarith) hm0.le
+    push_cast
+    exact h2
   have hαKa : (M' : ℝ) / ((N : ℝ) + 1) ≤ aM := by
     rw [haM]; exact div_le_div_of_nonneg_right (by push_cast; linarith) hm0.le
   have hαK0 : 0 ≤ (M' : ℝ) / ((N : ℝ) + 1) := by positivity
@@ -181,10 +182,10 @@ theorem exists_overlap_variance_le_smartPath :
           (sq_nonneg _) (by norm_num)
       _ ≤ 1 := by norm_num
   have hρ : |((r.toNNReal : ℝ≥0) : ℝ) - ((M' : ℝ) / ((N : ℝ) + 1)) * rStar[q, γ']| ≤
-      Cρ / ((N : ℝ) + 1) := by
+      3 * Cρ / ((N : ℝ) + 1) := by
     rw [hv, hr]
     calc _ ≤ Cρ * |α - (M' : ℝ) / ((N : ℝ) + 1)| := hdiff
-      _ ≤ Cρ * (1 / ((N : ℝ) + 1)) := mul_le_mul_of_nonneg_left hαK hCρ
+      _ ≤ Cρ * (3 / ((N : ℝ) + 1)) := mul_le_mul_of_nonneg_left hαK hCρ
       _ = _ := by ring
   have hineq := HV' (k₀ := k0) (k₁ := k1) (k₂ := k2) (J := {k0, k1, k2})
     (K := ({k0, k1, k2} : Finset (Fin (M' + 3)))ᶜ) rfl rfl h01 h02 h12 r.toNNReal
@@ -207,12 +208,12 @@ theorem exists_overlap_variance_le_smartPath :
 
 /-- **(5.83), Theorem 5.5.4: the overlap concentrates at `q`, in the original model.**
 For every solution `(q, r, γ)` of (5.46), (5.81), (5.82) and the parameters `N`, `M` with
-`|α - (M - 3)/(N+1)| ≤ 1/(N+1)` and `c₀ (M/(N+1)) D ≤ 1`: `ν((R₁₂ - q)²) ≤ Kc/(N+1)`. -/
+`|α - (M - 3)/(N+1)| ≤ 3/(N+1)` and `c₀ (M/(N+1)) D ≤ 1`: `ν((R₁₂ - q)²) ≤ Kc/(N+1)`. -/
 theorem exists_overlap_variance_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 3 ≤ M → 0 ≤ α →
-      |α - ((M : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 1 / ((N : ℝ) + 1) →
+      |α - ((M : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 3 / ((N : ℝ) + 1) →
       c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → (M : ℝ) / ((N : ℝ) + 1) ≤ 2 →
       ∀ {γ : ℝ → ℝ}, Measurable γ →
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
@@ -272,15 +273,17 @@ theorem unique_solution :
       rw [hM']; exact Nat.floor_le (by positivity)
     have hf2 : α * ((N : ℝ) + 1) < M' + 1 := by rw [hM']; exact Nat.lt_floor_add_one _
     have hcast : ((M' + 3 : ℕ) : ℝ) - 3 = M' := by push_cast; ring
-    have habs : |α - (((M' + 3 : ℕ) : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 1 / ((N : ℝ) + 1) := by
+    have habs : |α - (((M' + 3 : ℕ) : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 3 / ((N : ℝ) + 1) := by
       rw [hcast, abs_le]
+      have h1 : 0 ≤ 3 / ((N : ℝ) + 1) := by positivity
       constructor
       · have : (M' : ℝ) / ((N : ℝ) + 1) ≤ α := by rw [div_le_iff₀ hm0]; exact hf1
-        have h1 : 0 ≤ 1 / ((N : ℝ) + 1) := by positivity
         linarith
       · have : α - (M' : ℝ) / ((N : ℝ) + 1) < 1 / ((N : ℝ) + 1) := by
           rw [sub_lt_iff_lt_add, ← add_div, lt_div_iff₀ hm0]; linarith
-        exact this.le
+        have h13 : 1 / ((N : ℝ) + 1) ≤ 3 / ((N : ℝ) + 1) :=
+          div_le_div_of_nonneg_right (by norm_num) hm0.le
+        exact this.le.trans h13
     have hMα : (M' : ℝ) / ((N : ℝ) + 1) ≤ α := by rw [div_le_iff₀ hm0]; exact hf1
     have haMα : ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) ≤ α + 3 / ((N : ℝ) + 1) := by
       push_cast; rw [add_div]; linarith

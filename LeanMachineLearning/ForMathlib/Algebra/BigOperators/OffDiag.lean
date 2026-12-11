@@ -64,6 +64,32 @@ theorem Finset.sum_sum_erase_eq_sum_erase_add {ι A : Type*} [DecidableEq ι] [A
   rw [sum_congr rfl hrow, sum_add_distrib, sum_add_distrib]
   ac_rfl
 
+/-- **Splitting off the terms with `b = c`.** In a triple sum with `b, c ≠ a`, the terms with
+`b = c` are separated from those with `a, b, c` pairwise distinct. -/
+theorem Finset.sum_sum_erase_sum_erase_eq_add {ι A : Type*} [DecidableEq ι] [AddCommMonoid A]
+    (s : Finset ι) (f : ι → ι → ι → A) :
+    ∑ a ∈ s, ∑ b ∈ s.erase a, ∑ c ∈ s.erase a, f a b c =
+      (∑ a ∈ s, ∑ b ∈ s.erase a, f a b b) +
+        ∑ a ∈ s, ∑ b ∈ s.erase a, ∑ c ∈ (s.erase a).erase b, f a b c := by
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun a _ => ?_
+  rw [← sum_add_distrib]
+  exact sum_congr rfl fun b hb => (add_sum_erase _ _ hb).symm
+
+/-- A constant summed over the triples of pairwise distinct indices is counted
+`#s (#s - 1) (#s - 2)` times. -/
+theorem Finset.sum_sum_erase_sum_erase_erase_const {ι A : Type*} [DecidableEq ι]
+    [AddCommMonoid A] (s : Finset ι) (x : A) :
+    ∑ a ∈ s, ∑ b ∈ s.erase a, ∑ c ∈ (s.erase a).erase b, x =
+      (s.card * (s.card - 1) * (s.card - 2)) • x := by
+  have hb (a : ι) (ha : a ∈ s) (b : ι) (hb : b ∈ s.erase a) :
+      ∑ c ∈ (s.erase a).erase b, x = (s.card - 2) • x := by
+    rw [sum_const, card_erase_of_mem hb, card_erase_of_mem ha, Nat.sub_sub]
+  have ha (a : ι) (ha : a ∈ s) :
+      ∑ b ∈ s.erase a, ∑ c ∈ (s.erase a).erase b, x = (s.card - 1) • ((s.card - 2) • x) := by
+    rw [sum_congr rfl (hb a ha), sum_const, card_erase_of_mem ha]
+  rw [sum_congr rfl ha, sum_const, mul_nsmul', mul_nsmul']
+
 /-- In a triple sum with `b, c ≠ a`, separate the terms with `b = c`. If the terms with
 three distinct indices all equal `x`, each pair `(a,b)` contributes `#s - 2` copies of `x`. -/
 theorem Finset.sum_sum_erase_sum_erase_eq_of_eq_of_distinct {ι A : Type*} [DecidableEq ι]
@@ -72,16 +98,9 @@ theorem Finset.sum_sum_erase_sum_erase_eq_of_eq_of_distinct {ι A : Type*} [Deci
     ∑ a ∈ s, ∑ b ∈ s.erase a, ∑ c ∈ s.erase a, f a b c =
       (∑ a ∈ s, ∑ b ∈ s.erase a, f a b b) +
         (s.card * (s.card - 1) * (s.card - 2)) • x := by
-  have hline (a : ι) (ha : a ∈ s) (b : ι) (hb : b ∈ s.erase a) :
-      ∑ c ∈ s.erase a, f a b c = f a b b + (s.card - 2) • x := by
-    rw [← add_sum_erase _ _ hb, sum_congr rfl (h a ha b hb), sum_const,
-      card_erase_of_mem hb, card_erase_of_mem ha, Nat.sub_sub]
-  have hrow (a : ι) (ha : a ∈ s) :
-      ∑ b ∈ s.erase a, ∑ c ∈ s.erase a, f a b c =
-        (∑ b ∈ s.erase a, f a b b) + (s.card - 1) • ((s.card - 2) • x) := by
-    rw [sum_congr rfl (hline a ha), sum_add_distrib, sum_const, card_erase_of_mem ha]
-  rw [sum_congr rfl hrow, sum_add_distrib, sum_const]
-  rw [mul_nsmul', mul_nsmul']
+  rw [sum_sum_erase_sum_erase_eq_add, ← sum_sum_erase_sum_erase_erase_const]
+  congr 1
+  exact sum_congr rfl fun a ha => sum_congr rfl fun b hb => sum_congr rfl (h a ha b hb)
 
 /-- A sum over all indices but one is bounded by the number of indices times a uniform bound. -/
 theorem abs_sum_erase_le {ι : Type*} [Fintype ι] [DecidableEq ι] {g : ι → ℝ} {D : ℝ}

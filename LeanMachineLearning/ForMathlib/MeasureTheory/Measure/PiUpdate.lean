@@ -120,6 +120,7 @@ theorem integral_pi_prod_eq_zero_of_coord_zero {𝕜 : Type*} [RCLike 𝕜] (f :
     (hf : Integrable (fun x : ∀ i, X i => ∏ i, f i (x i)) (Measure.pi μ))
     (j : ι) [IsProbabilityMeasure (μ j)] (hj : ∫ t, f j t ∂(μ j) = 0) :
     ∫ x, (∏ i, f i (x i)) ∂(Measure.pi μ) = 0 := by
+  classical
   rw [integral_pi_eq_integral_update μ j hf]
   have h_inner : ∀ x : ∀ i, X i,
       (∫ t, (∏ i, f i (Function.update x j t i)) ∂(μ j)) = 0 := fun x => by

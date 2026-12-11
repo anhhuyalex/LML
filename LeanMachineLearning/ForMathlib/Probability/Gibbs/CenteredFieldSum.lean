@@ -33,6 +33,7 @@ theorem integral_integral_tilted_sq_sum_eq_of_perm {Ω X ι : Type*} [Measurable
     (∫ ω, ∫ x, (c * ∑ j ∈ K, F j ω x - g) ^ 2 ∂(μ.tilted (E ω)) ∂P) =
       ∫ ω, ∫ x, (c * K.card * F k₀ ω x - g) * (c * ∑ j ∈ K, F j ω x - g)
         ∂(μ.tilted (E ω)) ∂P := by
+  classical
   let H (ω : Ω) (x : X) := c * ∑ j ∈ K, F j ω x - g
   let Ψ (k : ι) (ω : Ω) (x : X) := (c * K.card * F k ω x - g) * H ω x
   have hΨm (k : ι) (hk : k ∈ K) : Measurable (Function.uncurry (Ψ k)) :=

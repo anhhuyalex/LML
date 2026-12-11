@@ -47,6 +47,7 @@ theorem integral_pi_tilted_comp_eval_le_exp_mul {Ξ κ : Type*} [MeasurableSpace
     {G : Ξ → ℝ} (hG0 : ∀ ξ, 0 ≤ G ξ) (hG : Integrable G ν) :
     ∫ ξ : κ → Ξ, G (ξ j) ∂((Measure.pi fun _ : κ => ν).tilted fun ξ => ∑ i ∈ J, e i (ξ i)) ≤
       Real.exp (2 * B) * ∫ ξ, G ξ ∂ν := by
+  classical
   have hsum : (fun ξ : κ → Ξ => ∑ i ∈ J, e i (ξ i)) =
       fun ξ => ∑ i, (if i ∈ J then e i else fun _ => 0) (ξ i) := by
     funext ξ
