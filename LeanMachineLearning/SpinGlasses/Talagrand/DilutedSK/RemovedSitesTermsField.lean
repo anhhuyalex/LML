@@ -46,7 +46,8 @@ omit [Fintype ι] in
 removed site `lab j` and the blocks `I_j ∖ A` are pairwise disjoint, there are an injection `β`
 reading the coordinate `k < q` of the block of the term `j` as the site `β (j, k)` outside `A`, and
 slot permutations `σ j`, such that the glued configuration `(ρ, y)` of the clause of `j`, with the
-removed site set to `y`, is the tuple `(ρ (β (j, 0)), …, ρ (β (j, q - 1)), y)` read through `σ j`. -/
+removed site set to `y`, is the tuple `(ρ (β (j, 0)), …, ρ (β (j, q - 1)), y)` read through
+`σ j`. -/
 theorem exists_term_blocks (q : ℕ) (A : Finset ι) (r : {I : Finset ι // I.card = q + 1} → ℕ)
     (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
       {j // ¬ j ∉ A})
@@ -131,7 +132,8 @@ theorem cavityRatio_pi_spinLaw_eq_termsCavityField (q : ℕ) (θ : T → (Fin (q
       (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, fun _ => y) ∘
           j.1.1.1.orderEmbOfFin j.1.1.2 =
         Fin.snoc (α := fun _ => ℤˣ) (fun k => ρ (β (j, k))) y ∘ σ j)
-    {x : {j // j ∉ A} → ℝ} (hx : ∀ i, |x i| ≤ 1) :
+    [DecidableEq {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}] {x : {j // j ∉ A} → ℝ}
+    (hx : ∀ i, |x i| ≤ 1) :
     cavityRatio (q + 1) θ A hℓ r t (Measure.pi fun i => spinLaw[x i]) =
       termsCavityField (F := {j // lab j = ⟨ℓ, not_not.2 hℓ⟩})
         (fun j s => θ (t j.1.1.1 j.1.2) (s ∘ σ j.1)) fun i => x (β (i.1.1, i.2)) := by
@@ -151,12 +153,20 @@ theorem cavityRatio_pi_spinLaw_eq_termsCavityField (q : ℕ) (θ : T → (Fin (q
           (fun k => (fun c : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩} × Fin q => ρ (β (c.1.1, c.2)))
             (j, k)) y ∘ σ j.1) := by
     intro ρ y
-    rw [← Finset.sum_subtype (univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩))
+    rw [Finset.sum_subtype (univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩))
       (p := fun j => lab j = ⟨ℓ, not_not.2 hℓ⟩) (f := fun j => θ (t j.1.1 j.2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
           (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2)) (by simp)]
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [hσ]
-  sorry
+  simp only [hexp]
+  simp only [termsCavityField]
+  refine congrArg₂ (· / ·) ?_ ?_
+  · exact sum_prod_one_add_mul_div_two_comp_injective hx hβF (fun σ' => ∑ y : ℤˣ,
+      ((y : ℤ) : ℝ) * Real.exp (∑ j : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}, θ (t j.1.1.1 j.1.2)
+        (Fin.snoc (α := fun _ => ℤˣ) (fun k => σ' (j, k)) y ∘ σ j.1)))
+  · exact sum_prod_one_add_mul_div_two_comp_injective hx hβF (fun σ' => ∑ y : ℤˣ,
+      Real.exp (∑ j : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}, θ (t j.1.1.1 j.1.2)
+        (Fin.snoc (α := fun _ => ℤˣ) (fun k => σ' (j, k)) y ∘ σ j.1)))
 
 end SpinGlasses

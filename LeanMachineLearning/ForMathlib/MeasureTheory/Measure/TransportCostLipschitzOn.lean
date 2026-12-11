@@ -11,10 +11,10 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 # Test functions that are Lipschitz for a general cost on a set of full measure
 
 `enorm_integral_sub_le_transportCost` needs a function that is Lipschitz for the extended distance
-of a pseudo-extended metric space on the whole space. Often the cost is a different one (an `ℓ¹` cost
-on a coordinate subset, as in Talagrand's (6.68)) and the function is controlled only on a set of full
-measure for both measures (the cube `[-1, 1]^ι` of magnetizations). The statement here is for an
-arbitrary cost `c` and an arbitrary set.
+of a pseudo-extended metric space on the whole space. Often the cost is a different one (an `ℓ¹`
+cost on a coordinate subset, as in Talagrand's (6.68)) and the function is controlled only on a set
+of full measure for both measures (the cube `[-1, 1]^ι` of magnetizations). The statement here is
+for an arbitrary cost `c` and an arbitrary set.
 
 ## Main declarations
 
@@ -54,5 +54,45 @@ theorem enorm_integral_sub_le_transportCost_of_lipschitzOn {μ ν : Measure α} 
   refine (enorm_integral_le_lintegral_enorm _).trans (lintegral_mono_ae ?_)
   filter_upwards [a₁, a₂] with p hp₁ hp₂
   exact hg p.1 hp₁ p.2 hp₂
+
+end MeasureTheory
+
+namespace MeasureTheory
+
+section PiFinset
+
+variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace α] [PseudoEMetricSpace α]
+  [OpensMeasurableSpace α] [SecondCountableTopology α]
+
+/-- **Tensorization on a subset of the coordinates.** For probability measures on a finite product
+and the `ℓ¹` cost on the coordinates of a set `K`, the transport cost between the product measures
+is at most the sum over `K` of the transport costs between the factors. -/
+theorem transportCost_pi_finset_le (K : Finset ι) (μ ν : ι → Measure α)
+    [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)] :
+    transportCost (fun x y : ι → α => ∑ i ∈ K, edist (x i) (y i)) (Measure.pi μ) (Measure.pi ν) ≤
+      ∑ i ∈ K, transportCost (fun a b : α => edist a b) (μ i) (ν i) := by
+  have h := transportCost_pi_le (fun i (a b : α) => if i ∈ K then edist a b else 0)
+    (fun i => by
+      by_cases hi : i ∈ K
+      · simp only [hi, if_true]; exact measurable_edist
+      · simp only [hi, if_false]; exact measurable_const) μ ν
+  have e1 : ∀ x y : ι → α, ∑ i, (if i ∈ K then edist (x i) (y i) else 0) =
+      ∑ i ∈ K, edist (x i) (y i) := fun x y => by
+    rw [← Finset.sum_filter]; congr 1; ext i; simp
+  simp only [e1] at h
+  refine h.trans ?_
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ K)]
+  have h0 : ∀ i, ¬ i ∈ K → transportCost (fun (a b : α) => (if i ∈ K then edist a b else 0))
+      (μ i) (ν i) = 0 := fun i hi => by
+    simp only [hi, if_false]
+    refine le_antisymm ?_ bot_le
+    refine (transportCost_le (π := (μ i).prod (ν i)) Measure.fst_prod Measure.snd_prod).trans ?_
+    simp
+  rw [Finset.sum_eq_zero (s := Finset.univ.filter fun i => ¬ i ∈ K) fun i hi =>
+    h0 i (Finset.mem_filter.1 hi).2, add_zero]
+  refine le_of_eq (Finset.sum_congr (by ext; simp) fun i hi => ?_)
+  simp only [hi, ite_true]
+
+end PiFinset
 
 end MeasureTheory

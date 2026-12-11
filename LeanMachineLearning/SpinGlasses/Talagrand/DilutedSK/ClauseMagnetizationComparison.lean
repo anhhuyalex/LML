@@ -16,11 +16,11 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 # The Gibbs average of a clause seen through the magnetizations (Talagrand (6.113))
 
 For a clause `I` of `p` sites and a positive observable `g` of its `p` spins, the Gibbs average
-`⟨g(σ_I)⟩` is compared with `⟨g⟩_Y = ∑_s ∏_ℓ (1 + Y_ℓ s_ℓ) / 2 · g(s)` (the average of `g` for independent
-spins of means `Y_ℓ = ⟨σ_{I(ℓ)}⟩`): first by the chain (6.44) of Proposition 6.2.7 (the spins of the
-`p` sites are taken from `p` independent replicas, `DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le`),
-then, for the law of the magnetizations `Y`, by Theorem 6.4.1 and a Lipschitz estimate for `log ⟨g⟩_y`
-(Lemma 6.3.3).
+`⟨g(σ_I)⟩` is compared with `⟨g⟩_Y = ∑_s ∏_ℓ (1 + Y_ℓ s_ℓ) / 2 · g(s)` (the average of `g` for
+independent spins of means `Y_ℓ = ⟨σ_{I(ℓ)}⟩`): first by the chain (6.44) of Proposition 6.2.7 (the
+spins of the `p` sites are taken from `p` independent replicas,
+`DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le`), then, for the law of the magnetizations
+`Y`, by Theorem 6.4.1 and a Lipschitz estimate for `log ⟨g⟩_y` (Lemma 6.3.3).
 -/
 
 @[expose] public section
@@ -34,7 +34,8 @@ variable {T : Type*} [MeasurableSpace T] {p : ℕ} {ι : Type} [Fintype ι] [Lin
 
 omit [MeasurableSpace T] in
 /-- **The `p`-fold replica diagonal of a clause is the average for independent spins of the
-magnetizations.** For independent replicas `τ k ~ G` of the Gibbs measure `G` and a clause with spins
+magnetizations.** For independent replicas `τ k ~ G` of the Gibbs measure `G` and a clause with
+spins
 `e ℓ`, `∫ g (τ (e ℓ) (e ℓ))_ℓ = ∑_s ∏_ℓ (1 + Y_{e ℓ} s_ℓ) / 2 · g(s)`, `Y_k = ⟨σ_k⟩`. -/
 theorem integral_diag_clause_eq (θ : T → (Fin p → ℤˣ) → ℝ)
     (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (e : Fin p ↪ ι)
@@ -156,8 +157,8 @@ Let `g` be an observable of the `p` spins of the clause `e` with `e^{-S} ≤ g �
 `⟨g⟩_y = ∑_s ∏_ℓ (1 + y_ℓ s_ℓ) / 2 · g(s)`. For two probability measures `L`, `ρ` on `ι → ℝ`
 concentrated on `[-1, 1]^ι`, with `ℓ¹` transport cost on the sites of `e` at most `c₀`,
 `|∫ log ⟨g⟩_{m∘e} dL - ∫ log ⟨g⟩_{m∘e} dρ| ≤ 2 e^{2S} c₀` (Lemma 6.3.3). -/
-theorem abs_integral_log_hypercube_sub_le_of_transportCost {p : ℕ} {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (e : Fin p ↪ ι) {g : (Fin p → ℤˣ) → ℝ} {S : ℝ} (hg0 : ∀ s, exp (-S) ≤ g s)
+theorem abs_integral_log_hypercube_sub_le_of_transportCost {p : ℕ} {ι : Type*} (e : Fin p ↪ ι)
+    {g : (Fin p → ℤˣ) → ℝ} {S : ℝ} (hg0 : ∀ s, exp (-S) ≤ g s)
     (hgS : ∀ s, g s ≤ exp S) {L ρ : Measure (ι → ℝ)} [IsProbabilityMeasure L]
     [IsProbabilityMeasure ρ] (hL : ∀ᵐ m ∂L, ∀ i, |m i| ≤ 1) (hρ : ∀ᵐ m ∂ρ, ∀ i, |m i| ≤ 1)
     {c₀ : ℝ} (hc : transportCost (fun x y : ι → ℝ => ∑ i ∈ Finset.univ.map e, edist (x i) (y i)) L
@@ -244,7 +245,7 @@ theorem abs_integral_log_clause_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure
     (h : DilutedPropertyC.{0, 0} (q + 1) θ ν (uniformOn (Set.univ : Set ℤˣ)) N γ₀ K₀ K₀)
     (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     (hN : Fintype.card ι = N) (lam : ℝ≥0)
-    (hlam : (lam : ℝ) * (N - 1).choose q ≤ γ₀) (hK₀ : 0 ≤ K₀) (e : Fin (q + 1) ↪ ι)
+    (hlam : (lam : ℝ) * (N - 1).choose q ≤ γ₀) (e : Fin (q + 1) ↪ ι)
     {g : (Fin (q + 1) → ℤˣ) → ℝ} {S : ℝ} (hg0 : ∀ s, exp (-S) ≤ g s) (hgS : ∀ s, g s ≤ exp S)
     {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) {c₀ : ℝ}
     (hc : (transportCost (fun x y : ι → ℝ => ∑ i ∈ Finset.univ.map e, edist (x i) (y i))

@@ -292,6 +292,18 @@ theorem dilutedPressure_zero (θ : T → (Fin p → S) → ℝ) (ν : Measure T)
   simp only [integral_const, probReal_univ, one_smul]
   field_simp
 
+omit [Nonempty ι] in
+/-- **`p_N` is continuous on `[0, ∞)`.** At `0` by `continuousWithinAt_dilutedPressure_zero`, at
+`γ > 0` by differentiability (Lemma 6.4.11). -/
+theorem continuousOn_dilutedPressure (hp : 0 < p) (hpN : p ≤ Fintype.card ι) (ν : Measure T)
+    [IsProbabilityMeasure ν] (B : T → ℝ) (hB : Integrable B ν) (hθB : ∀ x s, |θ x s| ≤ B x)
+    (hθm : ∀ s, Measurable fun x => θ x s) :
+    ContinuousOn (dilutedPressure ι p θ ν) (Set.Ici 0) := fun x hx => by
+  have : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
+  rcases (Set.mem_Ici.1 hx).eq_or_lt with rfl | hpos
+  · exact continuousWithinAt_dilutedPressure_zero θ hp hpN ν B hB hθB hθm
+  · exact (hasDerivAt_dilutedPressure θ hp hpN ν B hB hθB hθm hpos).continuousAt.continuousWithinAt
+
 end Derivative
 
 end SpinGlasses

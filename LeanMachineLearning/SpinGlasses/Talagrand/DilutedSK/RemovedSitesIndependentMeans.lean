@@ -58,16 +58,8 @@ theorem glue_comp_orderEmbOfFin_congr {p : ℕ} (A : Finset ι) (I : Finset ι) 
     (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, ε) ∘
         I.orderEmbOfFin hI =
       (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ', ε) ∘
-        I.orderEmbOfFin hI := by
-  funext a
-  simp only [Function.comp_apply]
-  by_cases ha : I.orderEmbOfFin hI a ∈ A
-  · rw [glue_apply_of_mem A ρ ε ha, glue_apply_of_mem A ρ' ε ha]
-  · have h1 := piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => ℤˣ) (· ∉ A) ρ ε ⟨_, ha⟩
-    have h2 := piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => ℤˣ) (· ∉ A) ρ' ε ⟨_, ha⟩
-    simp only at h1 h2
-    rw [h1, h2]
-    exact h ⟨_, ha⟩ (Finset.mem_subtype.2 (Finset.orderEmbOfFin_mem _ _ a))
+        I.orderEmbOfFin hI :=
+  piEquivPiSubtypeProd_symm_comp_orderEmbOfFin_congr A I hI ε h
 
 /-- **Lemma 6.4.5, (6.85), for `cavityRatio`.** Under a product measure `Measure.pi m` of
 probability measures on the sites outside `A`, the cavity ratio of the removed site `ℓ` is the ratio

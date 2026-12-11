@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
+public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+
+/-!
+# Bounded continuous test functions on the probability densities
+
+For a probability measure `η` on a metric space, the functionals `X ↦ ∫ f X dη` with `f` a continuous
+function bounded by `1` are `1`-Lipschitz on `L¹(η)` (`abs_integral_mul_sub_le`), bounded by `1`
+on probability densities, and separate the points of the set of probability densities
+(`exists_integral_mul_ne_of_ne`): two densities with the same integral against every bounded
+continuous function define the same measure. These are the facts about the space `𝒟` of
+Talagrand's (6.132) used in the proof of Theorem 6.7.13 (Section 6.7).
+-/
+
+@[expose] public section
+
+open MeasureTheory
+open scoped BoundedContinuousFunction ENNReal
+
+namespace MeasureTheory
+
+variable {α : Type*} [MeasurableSpace α] {η : Measure α}
+
+/-- **The test functionals are `1`-Lipschitz on `L¹(η)`.** -/
+theorem abs_integral_mul_sub_le {f : α → ℝ} (hf : AEStronglyMeasurable f η) (hb : ∀ x, |f x| ≤ 1)
+    (X Y : Lp ℝ 1 η) : |∫ x, f x * X x ∂η - ∫ x, f x * Y x ∂η| ≤ ‖X - Y‖ := by
+  have hfb : ∀ x, ‖f x‖ ≤ 1 := fun x => by simpa using hb x
+  have hXi : Integrable (fun x => f x * X x) η :=
+    (L1.integrable_coeFn X).bdd_mul hf (Filter.Eventually.of_forall hfb)
+  have hYi : Integrable (fun x => f x * Y x) η :=
+    (L1.integrable_coeFn Y).bdd_mul hf (Filter.Eventually.of_forall hfb)
+  rw [← integral_sub hXi hYi, L1.norm_eq_integral_norm]
+  refine (abs_integral_le_integral_abs).trans (integral_mono_of_nonneg
+    (Filter.Eventually.of_forall fun _ => abs_nonneg _) (L1.integrable_coeFn (X - Y)).norm ?_)
+  filter_upwards [Lp.coeFn_sub X Y] with x hx
+  rw [hx, Pi.sub_apply, ← mul_sub, abs_mul, Real.norm_eq_abs]
+  exact mul_le_of_le_one_left (abs_nonneg _) (hb x)
+
+/-- The test functionals are bounded by `1` on the probability densities. -/
+theorem abs_integral_mul_le_one {f : α → ℝ} (hf : AEStronglyMeasurable f η) (hb : ∀ x, |f x| ≤ 1)
+    {X : Lp ℝ 1 η} (hX : 0 ≤ᵐ[η] X) (hX1 : ∫ x, X x ∂η = 1) : |∫ x, f x * X x ∂η| ≤ 1 := by
+  have hfb : ∀ x, ‖f x‖ ≤ 1 := fun x => by simpa using hb x
+  have hXi : Integrable (fun x => f x * X x) η :=
+    (L1.integrable_coeFn X).bdd_mul hf (Filter.Eventually.of_forall hfb)
+  refine (abs_integral_le_integral_abs).trans ?_
+  rw [← hX1]
+  refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => abs_nonneg _)
+    (L1.integrable_coeFn X) ?_
+  filter_upwards [hX] with x hx
+  rw [abs_mul, abs_of_nonneg (by simpa using hx : 0 ≤ X x)]
+  exact mul_le_of_le_one_left (by simpa using hx) (hb x)
+
+/-- **The test functionals separate the probability densities.** Two probability densities with
+the same integral against every continuous function bounded by `1` are equal. -/
+theorem exists_integral_mul_ne_of_ne [TopologicalSpace α] [BorelSpace α] [HasOuterApproxClosed α]
+    {X Y : Lp ℝ 1 η} (hX : 0 ≤ᵐ[η] X) (hY : 0 ≤ᵐ[η] Y)
+    (hXY : X ≠ Y) : ∃ f : α →ᵇ ℝ, ‖f‖ ≤ 1 ∧ ∫ x, f x * X x ∂η ≠ ∫ x, f x * Y x ∂η := by
+  by_contra hcon
+  push Not at hcon
+  have hfin : ∀ Z : Lp ℝ 1 η, ∫⁻ x, ENNReal.ofReal (Z x) ∂η ≠ ∞ := fun Z =>
+    ne_of_lt (lt_of_le_of_lt (lintegral_ofReal_le_lintegral_enorm _)
+      (L1.integrable_coeFn Z).2)
+  have hdens : ∀ {Z : Lp ℝ 1 η}, 0 ≤ᵐ[η] Z → ∀ φ : α →ᵇ ℝ,
+      ∫ x, φ x ∂η.withDensity (fun x => ENNReal.ofReal (Z x)) = ∫ x, φ x * Z x ∂η := by
+    intro Z hZ φ
+    rw [integral_withDensity_eq_integral_toReal_smul₀
+      (Lp.aestronglyMeasurable Z).aemeasurable.ennreal_ofReal
+      (Filter.Eventually.of_forall fun x => ENNReal.ofReal_lt_top)]
+    refine integral_congr_ae ?_
+    filter_upwards [hZ] with x hx
+    rw [ENNReal.toReal_ofReal (by simpa using hx), smul_eq_mul, mul_comm]
+  have hfinm : ∀ {Z : Lp ℝ 1 η}, IsFiniteMeasure (η.withDensity fun x => ENNReal.ofReal (Z x)) :=
+    fun {Z} => ⟨by rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
+                   exact lt_top_iff_ne_top.2 (hfin Z)⟩
+  have hext : η.withDensity (fun x => ENNReal.ofReal (X x)) =
+      η.withDensity (fun x => ENNReal.ofReal (Y x)) := by
+    refine @ext_of_forall_integral_eq_of_IsFiniteMeasure _ _ _ _ _ _ _ hfinm hfinm fun φ => ?_
+    set c : ℝ := ‖φ‖ + 1 with hc
+    have hcpos : 0 < c := by positivity
+    have h1 := hcon (c⁻¹ • φ) (by
+      rw [norm_smul, norm_inv, Real.norm_eq_abs, abs_of_pos hcpos]
+      rw [inv_mul_le_iff₀ hcpos, mul_one]; linarith [norm_nonneg φ])
+    rw [hdens hX, hdens hY]
+    have h2 : ∀ Z : Lp ℝ 1 η, ∫ x, φ x * Z x ∂η = c * ∫ x, (c⁻¹ • φ) x * Z x ∂η := fun Z => by
+      rw [← integral_const_mul]
+      refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+      field_simp
+    rw [h2 X, h2 Y, h1]
+  have hae := (withDensity_eq_iff (Lp.aestronglyMeasurable X).aemeasurable.ennreal_ofReal
+    (Lp.aestronglyMeasurable Y).aemeasurable.ennreal_ofReal (hfin X)).1 hext
+  refine hXY (Lp.ext ?_)
+  filter_upwards [hae, hX, hY] with x h1 h2 h3
+  have := congrArg ENNReal.toReal h1
+  rwa [ENNReal.toReal_ofReal (by simpa using h2), ENNReal.toReal_ofReal (by simpa using h3)] at this
+
+end MeasureTheory

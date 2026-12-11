@@ -52,9 +52,11 @@ theorem transportCost_map_prod_le_mul_add (P : Measure Θ) [IsFiniteMeasure P] {
     (hF : Measurable (Function.uncurry F)) {c : γ → γ → ℝ≥0∞}
     (hc : Measurable (Function.uncurry c)) {G : Θ → X → X → ℝ≥0∞}
     (hG : Measurable fun p : Θ × (X × X) => G p.1 p.2.1 p.2.2) {B : Θ → ℝ≥0∞}
-    (hB : Measurable B) (hFG : ∀ ϑ x y, c (F ϑ x) (F ϑ y) ≤ G ϑ x y + B ϑ)
+    (hB : Measurable B) {C : Set X}
+    (hFG : ∀ ϑ, ∀ x ∈ C, ∀ y ∈ C, c (F ϑ x) (F ϑ y) ≤ G ϑ x y + B ϑ)
     {d : X → X → ℝ≥0∞} {a : ℝ≥0∞} (ha : a ≠ ⊤) (hGd : ∀ x y, ∫⁻ ϑ, G ϑ x y ∂P ≤ a * d x y)
-    (ν μ : Measure X) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ] :
+    (ν μ : Measure X) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
+    (hνC : ∀ᵐ x ∂ν, x ∈ C) (hμC : ∀ᵐ y ∂μ, y ∈ C) :
     transportCost c ((P.prod ν).map (Function.uncurry F)) ((P.prod μ).map (Function.uncurry F)) ≤
       a * transportCost d ν μ + ∫⁻ ϑ, B ϑ ∂P := by
   have key : ∀ π : Measure (X × X), π.fst = ν → π.snd = μ →
@@ -80,10 +82,22 @@ theorem transportCost_map_prod_le_mul_add (P : Measure Θ) [IsFiniteMeasure P] {
       change Measure.map _ (P.prod π.snd) = _
       rw [h₂]
     · have hcm : Measurable fun p : γ × γ => c p.1 p.2 := hc
+      have hπC : ∀ᵐ p ∂π, p.1 ∈ C ∧ p.2 ∈ C := by
+        have h1 : ∀ᵐ p ∂π, p.1 ∈ C :=
+          ae_of_ae_map (f := Prod.fst) measurable_fst.aemeasurable (by
+            change ∀ᵐ x ∂π.fst, x ∈ C
+            rw [h₁]; exact hνC)
+        have h2 : ∀ᵐ p ∂π, p.2 ∈ C :=
+          ae_of_ae_map (f := Prod.snd) measurable_snd.aemeasurable (by
+            change ∀ᵐ x ∂π.snd, x ∈ C
+            rw [h₂]; exact hμC)
+        filter_upwards [h1, h2] with p hp1 hp2 using ⟨hp1, hp2⟩
+      have hqC : ∀ᵐ q ∂P.prod π, q.2.1 ∈ C ∧ q.2.2 ∈ C :=
+        (Measure.quasiMeasurePreserving_snd (μ := P) (ν := π)).ae hπC
       rw [lintegral_map hcm hΦm]
       calc ∫⁻ q, c (Φ q).1 (Φ q).2 ∂P.prod π
           ≤ ∫⁻ q, (G q.1 q.2.1 q.2.2 + B q.1) ∂P.prod π :=
-            lintegral_mono fun q => hFG _ _ _
+            lintegral_mono_ae (hqC.mono fun q hq => hFG _ _ hq.1 _ hq.2)
         _ = ∫⁻ q, G q.1 q.2.1 q.2.2 ∂P.prod π + ∫⁻ q, B q.1 ∂P.prod π :=
             lintegral_add_left hG _
         _ ≤ a * ∫⁻ p, d p.1 p.2 ∂π + ∫⁻ ϑ, B ϑ ∂P := by
@@ -126,10 +140,12 @@ theorem transportCost_map_prod_le_lintegral_add [Finite κ] (P : Measure Θ) [Is
     {J : Θ → κ} (hJ : Measurable J) {F : Θ → X → γ} (hF : Measurable (Function.uncurry F))
     {c : γ → γ → ℝ≥0∞} (hc : Measurable (Function.uncurry c)) {G : Θ → X → X → ℝ≥0∞}
     (hG : Measurable fun p : Θ × (X × X) => G p.1 p.2.1 p.2.2) {B : Θ → ℝ≥0∞}
-    (hB : Measurable B) (hFG : ∀ ϑ x y, c (F ϑ x) (F ϑ y) ≤ G ϑ x y + B ϑ)
+    (hB : Measurable B) {C : Set X}
+    (hFG : ∀ ϑ, ∀ x ∈ C, ∀ y ∈ C, c (F ϑ x) (F ϑ y) ≤ G ϑ x y + B ϑ)
     {d : κ → X → X → ℝ≥0∞} {D : κ → ℝ≥0∞}
     (hGd : ∀ s x y, ∫⁻ ϑ in J ⁻¹' {s}, G ϑ x y ∂P ≤ P (J ⁻¹' {s}) * d s x y)
     (ν μ : Measure X) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
+    (hνC : ∀ᵐ x ∂ν, x ∈ C) (hμC : ∀ᵐ y ∂μ, y ∈ C)
     (hD : ∀ s, transportCost (d s) ν μ ≤ D s) :
     transportCost c ((P.prod ν).map (Function.uncurry F)) ((P.prod μ).map (Function.uncurry F)) ≤
       ∫⁻ ϑ, D (J ϑ) ∂P + ∫⁻ ϑ, B ϑ ∂P := by
@@ -146,7 +162,7 @@ theorem transportCost_map_prod_le_lintegral_add [Finite κ] (P : Measure Θ) [Is
       (((P.restrict (J ⁻¹' {s})).prod μ).map (Function.uncurry F)) ≤
       P (J ⁻¹' {s}) * D s + ∫⁻ ϑ in J ⁻¹' {s}, B ϑ ∂P := fun s =>
     (transportCost_map_prod_le_mul_add (P.restrict (J ⁻¹' {s})) hF hc hG hB hFG
-      (measure_ne_top P _) (hGd s) ν μ).trans (by gcongr; exact hD s)
+      (measure_ne_top P _) (hGd s) ν μ hνC hμC).trans (by gcongr; exact hD s)
   refine (Finset.sum_le_sum fun s _ => hfib s).trans ?_
   rw [Finset.sum_add_distrib]
   have hm : ∀ s, MeasurableSet (J ⁻¹' {s}) := fun s => hJ (measurableSet_singleton s)
@@ -173,11 +189,12 @@ theorem transportCost_map_prod_le_of_edist_weights {ι α : Type*} [Finite ι] [
     [IsFiniteMeasure P] {J : Θ → Finset ι} (hJ : Measurable J) {F : Θ → (ι → α) → γ}
     (hF : Measurable (Function.uncurry F)) {c : γ → γ → ℝ≥0∞}
     (hc : Measurable (Function.uncurry c)) {w : Θ → ι → ℝ≥0∞} (hw : ∀ i, Measurable fun ϑ => w ϑ i)
-    {B : Θ → ℝ≥0∞} (hB : Measurable B) {W : ℝ≥0∞} (hW : W ≠ ⊤)
-    (hFG : ∀ ϑ x y, c (F ϑ x) (F ϑ y) ≤ ∑ i ∈ J ϑ, w ϑ i * edist (x i) (y i) + B ϑ)
+    {B : Θ → ℝ≥0∞} (hB : Measurable B) {W : ℝ≥0∞} (hW : W ≠ ⊤) {C : Set (ι → α)}
+    (hFG : ∀ ϑ, ∀ x ∈ C, ∀ y ∈ C,
+      c (F ϑ x) (F ϑ y) ≤ ∑ i ∈ J ϑ, w ϑ i * edist (x i) (y i) + B ϑ)
     (hwJ : ∀ s, ∀ i ∈ s, ∫⁻ ϑ in J ⁻¹' {s}, w ϑ i ∂P ≤ P (J ⁻¹' {s}) * W)
     (ν μ : Measure (ι → α)) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
-    {D : Finset ι → ℝ≥0∞}
+    (hνC : ∀ᵐ x ∂ν, x ∈ C) (hμC : ∀ᵐ y ∂μ, y ∈ C) {D : Finset ι → ℝ≥0∞}
     (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) ν μ ≤ D s) :
     transportCost c ((P.prod ν).map (Function.uncurry F)) ((P.prod μ).map (Function.uncurry F)) ≤
       W * ∫⁻ ϑ, D (J ϑ) ∂P + ∫⁻ ϑ, B ϑ ∂P := by
@@ -200,7 +217,7 @@ theorem transportCost_map_prod_le_of_edist_weights {ι α : Type*} [Finite ι] [
     exact Finset.measurable_sum _ fun i _ => (hm i).indicator
       ((hJ.comp measurable_fst) (Set.toFinite {s : Finset ι | i ∈ s}).measurableSet)
   refine (transportCost_map_prod_le_lintegral_add P hJ hF hc hG hB hFG (d := fun s x y =>
-    W * ∑ i ∈ s, edist (x i) (y i)) (D := fun s => W * D s) (fun s x y => ?_) ν μ
+    W * ∑ i ∈ s, edist (x i) (y i)) (D := fun s => W * D s) (fun s x y => ?_) ν μ hνC hμC
     (fun s => ?_)).trans_eq ?_
   · have hmeas : ∀ i, Measurable fun ϑ => w ϑ i := hw
     calc ∫⁻ ϑ in J ⁻¹' {s}, ∑ i ∈ J ϑ, w ϑ i * edist (x i) (y i) ∂P
@@ -220,6 +237,51 @@ theorem transportCost_map_prod_le_of_edist_weights {ι α : Type*} [Finite ι] [
     refine (transportCost_le h₁ h₂).trans_eq ?_
     exact lintegral_const_mul' _ _ hW
   · rw [lintegral_const_mul' _ _ hW]
+
+/-- **The mixture coupling when the weights are independent of the structure, for laws concentrated
+on a set `C`.** Let the
+parameters be a pair `ϑ = (ϑ₁, ϑ₂)` with law `P₁ ⊗ P₂`, the set `J ϑ₁` of coordinates depend only on
+`ϑ₁` (the structure) and the weights `w ϑ₁ ϑ₂ i` on both (the marks). If the average of `w ϑ₁ · i`
+over the marks is at most `W` for every `ϑ₁` and `i ∈ J ϑ₁`, the hypothesis of
+`transportCost_map_prod_le_of_edist_weights` holds: this is the step "using independence" of the
+proof of Talagrand's Proposition 6.4.4, where `E_θ` of the weights `S_{j(i)} exp 2 S_{j(i)}` is
+`E S exp 2 S`. The Lipschitz-type bound on `F` is only needed on a set `C` of arguments that carries
+both laws (for instance the probability densities). -/
+theorem transportCost_map_prod_le_of_prod_weights_of_ae_mem {Θ₁ Θ₂ ι α : Type*} [Finite ι]
+    [MeasurableSpace Θ₁] [MeasurableSpace Θ₂] [MeasurableSpace α] [PseudoEMetricSpace α]
+    [BorelSpace α] [SecondCountableTopology α] [MeasurableSpace (Finset ι)]
+    [MeasurableSingletonClass (Finset ι)] (P₁ : Measure Θ₁) [IsFiniteMeasure P₁]
+    (P₂ : Measure Θ₂) [IsProbabilityMeasure P₂] {J : Θ₁ → Finset ι} (hJ : Measurable J)
+    {F : Θ₁ × Θ₂ → (ι → α) → γ} (hF : Measurable (Function.uncurry F))
+    {c : γ → γ → ℝ≥0∞} (hc : Measurable (Function.uncurry c)) {w : Θ₁ → Θ₂ → ι → ℝ≥0∞}
+    (hw : ∀ i, Measurable fun p : Θ₁ × Θ₂ => w p.1 p.2 i) {B : Θ₁ × Θ₂ → ℝ≥0∞}
+    (hB : Measurable B) {W : ℝ≥0∞} (hW : W ≠ ⊤) {C : Set (ι → α)}
+    (hFG : ∀ ϑ, ∀ x ∈ C, ∀ y ∈ C,
+      c (F ϑ x) (F ϑ y) ≤ ∑ i ∈ J ϑ.1, w ϑ.1 ϑ.2 i * edist (x i) (y i) + B ϑ)
+    (hwJ : ∀ ϑ₁, ∀ i ∈ J ϑ₁, ∫⁻ ϑ₂, w ϑ₁ ϑ₂ i ∂P₂ ≤ W)
+    (ν μ : Measure (ι → α)) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
+    (hνC : ∀ᵐ x ∂ν, x ∈ C) (hμC : ∀ᵐ y ∂μ, y ∈ C) {D : Finset ι → ℝ≥0∞}
+    (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) ν μ ≤ D s) :
+    transportCost c (((P₁.prod P₂).prod ν).map (Function.uncurry F))
+        (((P₁.prod P₂).prod μ).map (Function.uncurry F)) ≤
+      W * ∫⁻ ϑ₁, D (J ϑ₁) ∂P₁ + ∫⁻ ϑ, B ϑ ∂P₁.prod P₂ := by
+  have hJ' : Measurable fun ϑ : Θ₁ × Θ₂ => J ϑ.1 := hJ.comp measurable_fst
+  have hpre : ∀ s : Finset ι, (fun ϑ : Θ₁ × Θ₂ => J ϑ.1) ⁻¹' {s} = (J ⁻¹' {s}) ×ˢ Set.univ :=
+    fun s => by ext; simp
+  have hm : ∀ s : Finset ι, MeasurableSet (J ⁻¹' {s}) := fun s => hJ (measurableSet_singleton s)
+  have h := transportCost_map_prod_le_of_edist_weights (P₁.prod P₂) hJ' hF hc hw hB hW hFG
+    (fun s i hi => ?_) ν μ hνC hμC hD
+  · have hDm : Measurable D := measurable_of_finite D
+    have := (measurePreserving_fst (μ := P₁) (ν := P₂)).lintegral_comp (hDm.comp hJ)
+    rw [show ∫⁻ ϑ : Θ₁ × Θ₂, D (J ϑ.1) ∂P₁.prod P₂ = ∫⁻ ϑ₁, D (J ϑ₁) ∂P₁ from this] at h
+    exact h
+  · rw [hpre, ← Measure.restrict_prod_eq_prod_univ, Measure.prod_prod, measure_univ, mul_one,
+      lintegral_prod _ (hw i).aemeasurable]
+    calc ∫⁻ ϑ₁ in J ⁻¹' {s}, ∫⁻ ϑ₂, w ϑ₁ ϑ₂ i ∂P₂ ∂P₁ ≤ ∫⁻ ϑ₁ in J ⁻¹' {s}, W ∂P₁ :=
+          setLIntegral_mono' (hm s) fun ϑ₁ hϑ₁ => hwJ ϑ₁ i (by
+            simp only [Set.mem_preimage, Set.mem_singleton_iff] at hϑ₁; rw [hϑ₁]; exact hi)
+      _ = P₁ (J ⁻¹' {s}) * W := by rw [setLIntegral_const]; ring
+
 
 /-- **The mixture coupling when the weights are independent of the structure.** Let the
 parameters be a pair `ϑ = (ϑ₁, ϑ₂)` with law `P₁ ⊗ P₂`, the set `J ϑ₁` of coordinates depend only on
@@ -244,23 +306,10 @@ theorem transportCost_map_prod_le_of_prod_weights {Θ₁ Θ₂ ι α : Type*} [F
     (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) ν μ ≤ D s) :
     transportCost c (((P₁.prod P₂).prod ν).map (Function.uncurry F))
         (((P₁.prod P₂).prod μ).map (Function.uncurry F)) ≤
-      W * ∫⁻ ϑ₁, D (J ϑ₁) ∂P₁ + ∫⁻ ϑ, B ϑ ∂P₁.prod P₂ := by
-  have hJ' : Measurable fun ϑ : Θ₁ × Θ₂ => J ϑ.1 := hJ.comp measurable_fst
-  have hpre : ∀ s : Finset ι, (fun ϑ : Θ₁ × Θ₂ => J ϑ.1) ⁻¹' {s} = (J ⁻¹' {s}) ×ˢ Set.univ :=
-    fun s => by ext; simp
-  have hm : ∀ s : Finset ι, MeasurableSet (J ⁻¹' {s}) := fun s => hJ (measurableSet_singleton s)
-  have h := transportCost_map_prod_le_of_edist_weights (P₁.prod P₂) hJ' hF hc hw hB hW hFG
-    (fun s i hi => ?_) ν μ hD
-  · have hDm : Measurable D := measurable_of_finite D
-    have := (measurePreserving_fst (μ := P₁) (ν := P₂)).lintegral_comp (hDm.comp hJ)
-    rw [show ∫⁻ ϑ : Θ₁ × Θ₂, D (J ϑ.1) ∂P₁.prod P₂ = ∫⁻ ϑ₁, D (J ϑ₁) ∂P₁ from this] at h
-    exact h
-  · rw [hpre, ← Measure.restrict_prod_eq_prod_univ, Measure.prod_prod, measure_univ, mul_one,
-      lintegral_prod _ (hw i).aemeasurable]
-    calc ∫⁻ ϑ₁ in J ⁻¹' {s}, ∫⁻ ϑ₂, w ϑ₁ ϑ₂ i ∂P₂ ∂P₁ ≤ ∫⁻ ϑ₁ in J ⁻¹' {s}, W ∂P₁ :=
-          setLIntegral_mono' (hm s) fun ϑ₁ hϑ₁ => hwJ ϑ₁ i (by
-            simp only [Set.mem_preimage, Set.mem_singleton_iff] at hϑ₁; rw [hϑ₁]; exact hi)
-      _ = P₁ (J ⁻¹' {s}) * W := by rw [setLIntegral_const]; ring
+      W * ∫⁻ ϑ₁, D (J ϑ₁) ∂P₁ + ∫⁻ ϑ, B ϑ ∂P₁.prod P₂ :=
+  transportCost_map_prod_le_of_prod_weights_of_ae_mem P₁ P₂ hJ hF hc hw hB hW (C := Set.univ)
+    (fun ϑ x _ y _ => hFG ϑ x y) hwJ ν μ (ae_of_all _ fun _ => trivial)
+    (ae_of_all _ fun _ => trivial) hD
 
 end Mixture
 

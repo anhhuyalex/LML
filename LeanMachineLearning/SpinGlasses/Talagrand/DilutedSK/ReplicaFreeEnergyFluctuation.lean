@@ -41,22 +41,26 @@ noncomputable def replicaEnergy (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ)
     (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (σ : ι → κ → ℝ) : ℝ :=
   ∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) fun j => σ j l
 
+/-- Unfolding `replicaEnergy`. -/
 theorem replicaEnergy_def (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ)
     (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (σ : ι → κ → ℝ) :
     replicaEnergy p θ ω σ =
       ∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) fun j => σ j l := rfl
 
+/-- The replica energy of non positive terms is non positive. -/
 theorem replicaEnergy_nonpos {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} (hθ0 : ∀ t s, θ t s ≤ 0)
     (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (σ : ι → κ → ℝ) :
     replicaEnergy p θ ω σ ≤ 0 :=
   Finset.sum_nonpos fun _ _ => Finset.sum_nonpos fun _ _ => Finset.sum_nonpos fun _ _ => hθ0 _ _
 
+/-- For a fixed disorder the replica energy is a measurable function of the configuration. -/
 theorem measurable_replicaEnergy {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} (hθm : ∀ t, Measurable (θ t))
     (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
     Measurable (replicaEnergy p θ ω : (ι → κ → ℝ) → ℝ) :=
   Finset.measurable_sum _ fun l _ => (measurable_dilutedEnergy p hθm _ _).comp
     (measurable_pi_iff.2 fun j => (measurable_pi_apply l).comp (measurable_pi_apply j))
 
+/-- The replica energy is jointly measurable in the disorder and the configuration. -/
 theorem measurable_replicaEnergy_uncurry {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} [MeasurableSpace T]
     (hθm : Measurable (Function.uncurry θ)) :
     Measurable (Function.uncurry fun (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T))
@@ -82,18 +86,21 @@ noncomputable def clauseEnergy (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ) (I
   ∑ l, ∑ k ∈ range c.1, θ (c.2 k) ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2)
 
 omit [Fintype ι] in
+/-- Unfolding `clauseEnergy`. -/
 theorem clauseEnergy_def (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ) (I : {I : Finset ι // I.card = p})
     (c : ℕ × (ℕ → T)) (σ : ι → κ → ℝ) :
     clauseEnergy p θ I c σ =
       ∑ l, ∑ k ∈ range c.1, θ (c.2 k) ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2) := rfl
 
 omit [Fintype ι] in
+/-- The energy of a clause with non positive terms is non positive. -/
 theorem clauseEnergy_nonpos {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} (hθ0 : ∀ t s, θ t s ≤ 0)
     (I : {I : Finset ι // I.card = p}) (c : ℕ × (ℕ → T)) (σ : ι → κ → ℝ) :
     clauseEnergy p θ I c σ ≤ 0 :=
   Finset.sum_nonpos fun _ _ => Finset.sum_nonpos fun _ _ => hθ0 _ _
 
 omit [Fintype ι] in
+/-- For a fixed clause the clause energy is a measurable function of the configuration. -/
 theorem measurable_clauseEnergy {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ}
     (hθm : ∀ t, Measurable (θ t)) (I : {I : Finset ι // I.card = p}) (c : ℕ × (ℕ → T)) :
     Measurable (clauseEnergy p θ I c : (ι → κ → ℝ) → ℝ) :=

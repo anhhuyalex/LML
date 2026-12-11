@@ -10,9 +10,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrde
 /-!
 # The field (6.51) for an arbitrary finite set of terms
 
-`SpinGlasses.dilutedCavityField` is written for the terms `j < r` of a Poisson number `r` of clauses.
-Here the terms are indexed by an arbitrary finite type `F` and the clause parameters are the
-functions `Θ j = θ (t j)` themselves: `termsCavityField Θ X` is the ratio of (6.51) with
+`SpinGlasses.dilutedCavityField` is written for the terms `j < r` of a Poisson number `r` of
+clauses. Here the terms are indexed by an arbitrary finite type `F` and the clause parameters are
+the functions `Θ j = θ (t j)` themselves: `termsCavityField Θ X` is the ratio of (6.51) with
 `ℰ(σ, ε) = exp ∑_{j : F} Θ j (σ (j, 0), …, σ (j, q - 1), ε)`. The functions are what the field
 depends on, so slot permutations of the clause parameters (for a law of `θ t` that is invariant
 under them) can be absorbed (`SpinGlasses.termsCavityField`), and a re-indexing of the terms does
@@ -76,7 +76,7 @@ theorem termsCavityField_comp_equiv (e : F ≃ F') (Θ : F' → (Fin (q + 1) →
     intro σ ε
     refine (Fintype.sum_equiv e _ _ fun j => ?_).symm
     simp only [hE σ j]
-  unfold termsCavityField
+  simp only [termsCavityField]
   rw [← Equiv.sum_comp E, ← Equiv.sum_comp E]
   simp only [hprod, hsum]
 

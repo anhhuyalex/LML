@@ -31,28 +31,6 @@ namespace SpinGlasses
 
 variable {ι X T : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace X]
 
-omit [Fintype ι] in
-/-- The glued configuration read along a clause only depends on the outside configuration through
-the block `I ∖ A` of the clause. -/
-theorem piEquivPiSubtypeProd_symm_comp_orderEmbOfFin_congr {p : ℕ} (A : Finset ι)
-    (I : Finset ι) (hI : I.card = p)
-    {ρ ρ' : {j // j ∉ A} → X} (ε : {j // ¬ j ∉ A} → X)
-    (h : ∀ i ∈ I.subtype (· ∉ A), ρ i = ρ' i) :
-    (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, ε) ∘
-        I.orderEmbOfFin hI =
-      (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ', ε) ∘
-        I.orderEmbOfFin hI := by
-  funext a
-  simp only [Function.comp_apply]
-  by_cases ha : I.orderEmbOfFin hI a ∈ A
-  · rw [piEquivPiSubtypeProd_symm_apply_of_mem A ρ ε ha,
-      piEquivPiSubtypeProd_symm_apply_of_mem A ρ' ε ha]
-  · have h1 := piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => X) (· ∉ A) ρ ε ⟨_, ha⟩
-    have h2 := piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => X) (· ∉ A) ρ' ε ⟨_, ha⟩
-    simp only at h1 h2
-    rw [h1, h2]
-    exact h ⟨_, ha⟩ (Finset.mem_subtype.2 (Finset.orderEmbOfFin_mem _ _ a))
-
 /-- **The product structure (6.162).** Under a product measure `Measure.pi m` on the sites outside
 `A`, and when every term `j` of the clauses meeting `A` reads exactly one removed site `lab j` and
 terms with different labels have disjoint blocks `I_j ∖ A` (off the rare event `Ω`), the cavity

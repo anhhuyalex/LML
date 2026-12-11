@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogLipschitzDensity
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteExponentialMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiGeneratingFunction
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
 public import Mathlib.Probability.Distributions.Poisson.Basic
@@ -22,7 +22,7 @@ that depends only on `w`, `A`, `a` and the bound `γ₀` of the clause rate.
 For a fixed realization of the disorder, with `r` the number of terms through `i`, the Gibbs
 density of `σ i` is log-Lipschitz with constant `r A` (`exists_gibbs_siteDensity`), which gives
 the bound `K₁ exp (K₁ r A)` (`exists_integral_exp_mul_abs_tilted_le`, from
-`exists_integral_exp_mul_abs_mul_le`). The generating function of the Poisson number `r`
+`exists_integral_exp_mul_abs_pi_tilted_le`). The generating function of the Poisson number `r`
 (`integrable_and_integral_pow_sum_pi_poissonMeasure_prod`) then gives the expectation. The book
 bounds the Gibbs tail instead (Markov's inequality, `exp (K r²)` against `P (r > x)`); the route
 here avoids the quadratic exponent by splitting at `|x| = 4 w (1 + r A)` and proves the bound for
@@ -50,7 +50,7 @@ namespace SpinGlasses
 /-- **One-site exponential moment of the Gibbs measure, deterministic part of Lemma 6.7.3.**
 For `η = 𝒩(0, w)`, terms that are non positive and `A`-Lipschitz, and every realization `(r, t)`
 of the disorder, `⟨exp (a |σ i|)⟩ ≤ K exp (K A r_i)`, where `r_i` is the number of terms through
-`i` and `K` depends only on `w`, `A` and `a`. -/
+`i` and `K` depends only on `w`, `A` and `a`; `exp (a |σ i|)` is integrable. -/
 theorem exists_integral_exp_mul_abs_tilted_le {w : ℝ≥0} (hw : w ≠ 0) (A : ℝ≥0) {a : ℝ}
     (ha : 0 ≤ a) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (p : ℕ) {T : Type v}
@@ -58,42 +58,22 @@ theorem exists_integral_exp_mul_abs_tilted_le {w : ℝ≥0} (hw : w ≠ 0) (A : 
       (∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j)) →
       (∀ t s, θ t s ≤ 0) → ∀ (r : {I : Finset ι // I.card = p} → ℕ)
       (t : {I : Finset ι // I.card = p} → ℕ → T) (i : ι),
+      Integrable (fun σ => exp (a * |σ i|)) ((Measure.pi fun _ : ι => gaussianReal 0 w).tilted
+        (dilutedEnergy p θ r t)) ∧
       ∫ σ, exp (a * |σ i|) ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
           (dilutedEnergy p θ r t) ≤
         K * exp (K * (A * ∑ I with i ∈ I.1, (r I : ℝ))) := by
-  obtain ⟨K, hK0, hK⟩ := exists_integral_exp_mul_abs_mul_le hw ha
+  obtain ⟨K, hK0, hK⟩ := exists_integral_exp_mul_abs_pi_tilted_le.{u} hw ha
   refine ⟨K, hK0, fun ι _ _ p T θ hA hθ0 r t i => ?_⟩
-  obtain ⟨Y, hYm, hY0, hlaw, hlip⟩ := exists_gibbs_siteDensity p hA hθ0 (gaussianReal 0 w) r t i
-  have hEm : Measurable (dilutedEnergy p θ r t) := measurable_dilutedEnergy p
-    (fun t => (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable) r t
-  have hprob : IsProbabilityMeasure ((Measure.pi fun _ : ι => gaussianReal 0 w).tilted
-      (dilutedEnergy p θ r t)) :=
-    isProbabilityMeasure_tilted_of_ae_le hEm.aemeasurable (C := 0) (ae_of_all _ fun σ =>
-      Finset.sum_nonpos fun I _ => Finset.sum_nonpos fun k _ => hθ0 _ _)
-  have hY1 : ∫ x, Y x ∂gaussianReal 0 w = 1 := by
-    have h1 : (ENNReal.ofReal ∘ Y) = fun x => ENNReal.ofReal (Y x) := rfl
-    have hu : (gaussianReal 0 w).withDensity (fun x => ENNReal.ofReal (Y x)) Set.univ = 1 := by
-      rw [← hlaw, Measure.map_apply (measurable_pi_apply i) MeasurableSet.univ]
-      simp
-    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at hu
-    rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hY0) hYm.aestronglyMeasurable, hu]
-    simp
-  have hL : 0 ≤ (A : ℝ) * ∑ I with i ∈ I.1, (r I : ℝ) :=
-    mul_nonneg A.2 (Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _)
-  obtain ⟨-, hle⟩ := hK hL hY1 (fun x y => by
-    refine (hlip x y).trans_eq ?_
-    rw [Real.dist_eq])
-  have hmeas : Measurable fun x : ℝ => exp (a * |x|) := by fun_prop
-  have hev : Measurable fun σ : ι → ℝ => σ i := measurable_pi_apply i
-  have e : ∫ σ, exp (a * |σ i|) ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
-        (dilutedEnergy p θ r t) =
-      ∫ x, exp (a * |x|) ∂((Measure.pi fun _ : ι => gaussianReal 0 w).tilted
-        (dilutedEnergy p θ r t)).map (fun σ => σ i) :=
-    (integral_map hev.aemeasurable hmeas.aestronglyMeasurable).symm
-  rw [e, hlaw, integral_withDensity_eq_integral_toReal_smul
-    (show Measurable fun x => ENNReal.ofReal (Y x) from ENNReal.measurable_ofReal.comp hYm)
-    (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
-  simpa [ENNReal.toReal_ofReal (hY0 _), mul_comm] using hle
+  exact (hK ι i (measurable_dilutedEnergy p
+    (fun t => (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable) r t) (C := 0)
+    (fun σ => Finset.sum_nonpos fun I _ => Finset.sum_nonpos fun k _ => hθ0 _ _)
+    (mul_nonneg A.2 (Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _)) fun σ x y => by
+      have := abs_dilutedEnergy_update_sub_le p hA r t σ i x y
+      rw [Real.dist_eq] at this
+      have e : (A : ℝ) * |y - x| * ∑ I with i ∈ I.1, (r I : ℝ) =
+          ((A : ℝ) * ∑ I with i ∈ I.1, (r I : ℝ)) * |y - x| := by ring
+      exact sub_le_iff_le_add'.1 ((le_abs_self _).trans (this.trans_eq e)))
 
 variable {ι : Type u} [LinearOrder ι] [Fintype ι]
 
@@ -140,7 +120,7 @@ theorem exists_integral_integral_exp_mul_abs_le {w : ℝ≥0} (hw : w ≠ 0) (A 
       ∫ σ, exp (a * |σ i|) ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
         (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)) ≤
       K₁ * exp c ^ ∑ I ∈ S, (ω I).1 := fun ω => by
-    refine (hK₁le ι p hA hθ0 (fun I => (ω I).1) (fun I => (ω I).2) i).trans_eq ?_
+    refine (hK₁le ι p hA hθ0 (fun I => (ω I).1) (fun I => (ω I).2) i).2.trans_eq ?_
     rw [← Real.exp_nat_mul]
     congr 2
     rw [hc, hS, Nat.cast_sum]

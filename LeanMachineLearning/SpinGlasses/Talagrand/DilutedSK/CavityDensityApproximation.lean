@@ -46,14 +46,6 @@ universe u v w₁ w₂
 
 variable {ι X T : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace X]
 
-omit [Fintype ι] in
-/-- The spin of a site of `A` in a glued configuration is the glued spin. -/
-theorem piEquivPiSubtypeProd_symm_apply_of_mem (A : Finset ι) (ρ : {j // j ∉ A} → X)
-    (ε : {j // ¬ j ∉ A} → X) {i : ι} (hi : i ∈ A) :
-    (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, ε) i =
-      ε ⟨i, not_not.2 hi⟩ := by
-  simp [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, hi]
-
 /-- **Proposition 6.2.7 for the terms of the clauses meeting `A`, with the density of the removed
 spins (the core of Lemma 6.6.6 and of Proposition 6.6.5).** Fix the clauses that meet `A`, through
 counts `r` and parameters `t`, such that the sets `I_j = I \ A` of their terms `j = (I, a)` are

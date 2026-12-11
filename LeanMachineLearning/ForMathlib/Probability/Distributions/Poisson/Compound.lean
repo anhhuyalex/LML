@@ -87,17 +87,20 @@ section CompoundPoisson
 variable {M T : Type*} [Fintype M] [MeasurableSpace T] (ν : Measure T) [IsProbabilityMeasure ν]
   (r : M → ℝ≥0)
 
+/-- The total count of independent Poisson counts is Poisson. -/
+theorem hasLaw_sum_pi_poissonMeasure :
+    HasLaw (fun n : M → ℕ => ∑ C, n C) (poissonMeasure (∑ C, r C))
+      (Measure.pi fun C : M => poissonMeasure (r C)) :=
+  iIndepFun.hasLaw_fun_sum_poissonMeasure (X := fun C (n : M → ℕ) => n C)
+    (iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id)
+    fun C => (measurePreserving_eval (fun C => poissonMeasure (r C)) C).hasLaw
+
 /-- The total count of independent Poisson counts is Poisson, as a change of variables for
 integrals. -/
 theorem lintegral_comp_sum_pi_poissonMeasure (F : ℕ → ℝ≥0∞) :
     ∫⁻ n, F (∑ C, n C) ∂Measure.pi (fun C : M => poissonMeasure (r C)) =
-      ∫⁻ m, F m ∂poissonMeasure (∑ C, r C) := by
-  have hlaw : HasLaw (fun n : M → ℕ => ∑ C, n C) (poissonMeasure (∑ C, r C))
-      (Measure.pi fun C : M => poissonMeasure (r C)) :=
-    iIndepFun.hasLaw_fun_sum_poissonMeasure (X := fun C (n : M → ℕ) => n C)
-      (iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id)
-      fun C => (measurePreserving_eval (fun C => poissonMeasure (r C)) C).hasLaw
-  exact hlaw.lintegral_comp (measurable_from_nat (f := F)).aemeasurable
+      ∫⁻ m, F m ∂poissonMeasure (∑ C, r C) :=
+  (hasLaw_sum_pi_poissonMeasure r).lintegral_comp (measurable_from_nat (f := F)).aemeasurable
 
 /-- **Compound Poisson blocks, product functional.** For independent blocks `(N_C, (X_{C,k})_k)`
 with `N_C ~ Po(r_C)` and i.i.d. marks of law `ν`,

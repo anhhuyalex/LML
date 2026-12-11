@@ -46,8 +46,8 @@ omit [Fintype ι] in
 theorem glue_apply_of_mem (A : Finset ι) (ρ : {j // j ∉ A} → ℤˣ) (ε : {j // ¬ j ∉ A} → ℤˣ)
     {i : ι} (hi : i ∈ A) :
     (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, ε) i =
-      ε ⟨i, not_not.2 hi⟩ := by
-  simp [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, hi]
+      ε ⟨i, not_not.2 hi⟩ :=
+  piEquivPiSubtypeProd_symm_apply_of_mem A ρ ε hi
 
 /-- **`⟨σ_ℓ⟩` as the ratio of Proposition 6.2.7 (6.72), (6.77), Ising spins.** For `ℓ ∈ A`, the
 Gibbs average of `σ_ℓ` is the ratio of the averages, over the Gibbs measure of the system on the
@@ -154,15 +154,7 @@ theorem exists_integral_abs_ratio_terms_sub_diag_le (p : ℕ) (γ₀ : ℝ) :
     (s := fun ε => (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ)) (measurable_of_finite _) ?_
   · intro j ρ ρ' ε hρ
     congr 1
-    funext m
-    simp only [Function.comp_apply]
-    by_cases hm : j.1.1.1.orderEmbOfFin j.1.1.2 m ∈ A
-    · rw [glue_apply_of_mem A ρ ε hm, glue_apply_of_mem A ρ' ε hm]
-    · have := piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => ℤˣ) (· ∉ A) ρ ε ⟨_, hm⟩
-      have h' := piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => ℤˣ) (· ∉ A) ρ' ε ⟨_, hm⟩
-      simp only at this h'
-      rw [this, h']
-      exact hρ ⟨_, hm⟩ (Finset.mem_subtype.2 (Finset.orderEmbOfFin_mem _ _ m))
+    exact piEquivPiSubtypeProd_symm_comp_orderEmbOfFin_congr A _ j.1.1.2 ε hρ
   · intro j ρ ε
     exact hθ _ _
   · intro ε
