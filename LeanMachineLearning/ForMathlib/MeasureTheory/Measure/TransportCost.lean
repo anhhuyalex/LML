@@ -33,6 +33,9 @@ Talagrand's Chapter 6 (the order parameter of the diluted SK model).
   couplings along the middle measure (`map_compProd_prodMkLeft_snd`);
   `MeasureTheory.transportCost_edist_triangle` is the case of a metric and
   `MeasureTheory.transportCost_sum_edist_triangle` that of the `ℓ¹` cost on a finite product.
+* `MeasureTheory.transportCost_sum_le`: convexity, for finite sums of measures;
+  `MeasureTheory.sum_transportCost_eq_iInf` writes a sum of costs as one infimum over families of
+  couplings.
 * `MeasureTheory.transportCost_pi_le`: tensorization, for probability measures and an additive cost
   on a finite product.
 

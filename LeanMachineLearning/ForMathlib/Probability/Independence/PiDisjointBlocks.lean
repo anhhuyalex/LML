@@ -26,19 +26,20 @@ open MeasureTheory ProbabilityTheory
 
 namespace MeasureTheory
 
-variable {ι X L : Type*} [Fintype ι] [MeasurableSpace X] [Fintype L]
+variable {𝕜 ι X L : Type*} [RCLike 𝕜] [Fintype ι] [MeasurableSpace X] [Fintype L]
 
 /-- **Product of functions of disjoint blocks.** Let `Measure.pi μ` be a product of probability
-measures on `ι → X`, `X` nonempty, `J l ⊆ ι` pairwise disjoint and `G l` measurable functions of
-`σ : ι → X` that depend on `σ` only through `σ|_{J l}`. Then `∫ ∏_l G l = ∏_l ∫ G l`; no bound or
-integrability is needed. -/
-theorem integral_prod_eq_prod_integral_pi_of_disjoint [Nonempty X] (μ : ι → Measure X)
+measures on `ι → X`, `J l ⊆ ι` pairwise disjoint and `G l` measurable functions of `σ : ι → X`
+with values in `ℝ`, `ℂ` or any `RCLike` field that depend on `σ` only through `σ|_{J l}`. Then
+`∫ ∏_l G l = ∏_l ∫ G l`; no bound or integrability is needed, and `X` need not be assumed nonempty
+(it is, as soon as some `μ i` is a probability measure). -/
+theorem integral_prod_eq_prod_integral_pi_of_disjoint (μ : ι → Measure X)
     [∀ i, IsProbabilityMeasure (μ i)] (J : L → Finset ι) (hJ : Pairwise (Function.onFun Disjoint J))
-    (G : L → (ι → X) → ℝ) (hG : ∀ l, Measurable (G l))
+    (G : L → (ι → X) → 𝕜) (hG : ∀ l, Measurable (G l))
     (hGJ : ∀ l σ σ', (∀ i ∈ J l, σ i = σ' i) → G l σ = G l σ') :
     ∫ σ, ∏ l, G l σ ∂Measure.pi μ = ∏ l, ∫ σ, G l σ ∂Measure.pi μ := by
   classical
-  obtain ⟨x₀⟩ := ‹Nonempty X›
+  obtain ⟨σ₀⟩ : Nonempty (ι → X) := nonempty_of_isProbabilityMeasure (Measure.pi μ)
   have hind := iIndepFun_pi (μ := μ) (X := fun i => (id : X → X)) (fun i => aemeasurable_id)
   let b : ι → Option L := fun i => if h : ∃ l, i ∈ J l then some h.choose else none
   have hb : ∀ l, ∀ i ∈ J l, b i = some l := fun l i hi => by
@@ -47,8 +48,8 @@ theorem integral_prod_eq_prod_integral_pi_of_disjoint [Nonempty X] (μ : ι → 
     by_contra hne
     exact (Finset.disjoint_left.1 (hJ hne) h.choose_spec) hi
   let ext : ∀ l : L, ({i // b i = some l} → X) → ι → X := fun l y i =>
-    if h : b i = some l then y ⟨i, h⟩ else x₀
-  let F : (j : Option L) → ({i // b i = j} → X) → ℝ := fun j y =>
+    if h : b i = some l then y ⟨i, h⟩ else σ₀ i
+  let F : (j : Option L) → ({i // b i = j} → X) → 𝕜 := fun j y =>
     match j, y with
     | none, _ => 1
     | some l, y => G l (ext l y)

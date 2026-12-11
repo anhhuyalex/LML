@@ -33,6 +33,7 @@ namespace MeasureTheory
 variable {ι X Y L : Type*} [Fintype ι] [MeasurableSpace X] [MeasurableSpace Y] [Fintype L]
   [Nonempty X]
 
+omit [Nonempty X] in
 /-- **(6.88)–(6.89).** For a product measure `Measure.pi μ` on `ρ`, a probability `η` on the spin
 `y`, weights `w l y` and `F l ρ y` of which `F l` depends on `ρ` only through the block `J l`
 (blocks pairwise disjoint), the average over `ρ` and `ε ~ η^L` of `∏_l w_l(ε_l) F_l(ρ, ε_l)` is the
@@ -55,6 +56,7 @@ theorem integral_integral_prod_pi_eq_prod_integral (μ : ι → Measure X)
   · refine integral_congr_ae (ae_of_all _ fun y => ?_)
     simp only [hFJ l ρ ρ' y h]
 
+omit [Nonempty X] in
 /-- **(6.85).** Under the hypotheses of `integral_integral_prod_pi_eq_prod_integral`, with positive
 bounded weights `c ≤ F l ρ y ≤ C` and a bounded measurable observable `s` of one spin `ε l₀`, the
 ratio of the averages of `s(ε_{l₀}) ∏_l F_l` and of `∏_l F_l` over `ρ ~ Measure.pi μ` and

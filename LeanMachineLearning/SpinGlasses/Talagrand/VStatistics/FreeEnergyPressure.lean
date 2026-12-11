@@ -101,7 +101,7 @@ theorem abs_pStar_increment_sub_Epress_le {N M : ℕ} {u : ℝ → ℝ → ℝ} 
       hsmall (T z' ξ')
     dsimp only at h98
     refine (integral_integral_tilted_abs_le_sqrt (μ := P)
-      (E := fun z ξ => pairFieldEnergy c u (θ z ξ)) hE hprob (P := P)
+      (E := fun z ξ => pairFieldEnergy c u (θ z ξ)) hE (P := P)
       (G := fun z a => c * ∑ i, u (θ z a i) (T z' ξ') - fieldFixedPoint u (c * M) q (T z' ξ'))
       ?_ (C := 2) fun z a => ?_).trans
       (Real.sqrt_le_sqrt h98)

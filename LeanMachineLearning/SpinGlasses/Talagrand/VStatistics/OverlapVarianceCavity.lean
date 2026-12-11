@@ -353,7 +353,6 @@ theorem integral_integral_pi_tilted_cavityFieldEnergyBg_abs_le_sqrt {R : Type*} 
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) (P := P)
     (E := fun p x => cavityFieldEnergyBg V J t q φ ψ p.1 p.2 x)
     (measurable_cavityFieldEnergyBg (N := N) hVm J t q φ ψ)
-    (fun p => isProbabilityMeasure_tilted_cavityFieldEnergyBg hVm hB J t q φ ψ p)
     (G := fun p σ => f (fun r => (σ r).1.1)) ((measurable_of_finite f).comp hspin) (C := C)
     (fun _ σ => hC _)
 

@@ -83,9 +83,6 @@ theorem abs_integral_interp_overlap_mul_le {N M : ℕ} {V : (Fin M → ℝ) → 
       ω, τ; V, q, r, s] ≤ m) :
     |𝔼ᵢ⟨((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) * f ω τ⟩[N, M,
       ω, τ; V, q, r, s]| ≤ C * √m := by
-  have hprob : ∀ ω : InterpDisorder N M,
-      IsProbabilityMeasure ((interpBase N M).tilted (interpEnergy N M V q r s ω)) := fun ω =>
-    isProbabilityMeasure_tilted_interpEnergy_of_le N M hV (fun S => le_of_abs_le (hB S)) q r s ω
   have hRb (τ : Fin 2 → InterpState N M) :
       |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)| ≤ 1 := by
     simpa [dotProduct, div_eq_inv_mul] using abs_card_inv_mul_dotProduct_le_one
@@ -96,7 +93,7 @@ theorem abs_integral_interp_overlap_mul_le {N M : ℕ} {V : (Fin M → ℝ) → 
     fun_prop
   have h := abs_integral_integral_pi_tilted_le_mul_sqrt (μ := interpBase N M) (ι := Fin 2)
     (E := fun ω x => interpEnergy N M V q r s ω x) (measurable_interpEnergy_uncurry N M hV q r s)
-    hprob (P := interpDisorderLaw N M)
+    (P := interpDisorderLaw N M)
     (G := fun ω τ => ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
       f ω τ)
     (Φ := fun ω τ => (∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q)

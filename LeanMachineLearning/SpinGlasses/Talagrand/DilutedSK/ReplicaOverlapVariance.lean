@@ -19,7 +19,7 @@ with the Gaussian reference measure `𝒩(0, w)` is a Gaussian tilted by a conca
 Maurey's inequality (`integral_sub_integral_sq_tilted_pi_pi_gaussianReal_le`) bounds the variance of
 a Lipschitz function. The overlap `R σ = N⁻¹ ∑_i ∏_l f_l (σ i l)` of (6.180) is
 `D^n √(n / N)`-Lipschitz (`abs_overlap_sub_le_mul_norm`, (6.183)), whence
-`⟨(R - ⟨R⟩)²⟩ ≤ 64 w D^{2n} n / N` for every realization of the disorder
+`⟨(R - ⟨R⟩)²⟩ ≤ w D^{2n} n / N` for every realization of the disorder
 (`integral_sub_integral_sq_overlap_le`).
 
 ## Main declarations
@@ -73,7 +73,7 @@ theorem concaveOn_sum_dilutedEnergy {p : ℕ} {θ : T → (Fin p → ℝ) → �
 needed) and let `G` be the Gibbs measure of the `κ` replicas of the diluted model on the sites `ι`
 with the Gaussian reference measure `𝒩(0, w)`: the product of the Gaussians tilted by the replica
 energy. For `f_l` bounded by `D` and `D`-Lipschitz, the overlap
-`R σ = N⁻¹ ∑_i ∏_l f_l (σ i l)` satisfies `⟨(R - ⟨R⟩)²⟩ ≤ 64 w D^{2n} n / N`, for every
+`R σ = N⁻¹ ∑_i ∏_l f_l (σ i l)` satisfies `⟨(R - ⟨R⟩)²⟩ ≤ w D^{2n} n / N`, for every
 realization `(r, t)` of the disorder. -/
 theorem integral_sub_integral_sq_overlap_le {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ}
     (hθ : ∀ t, ConcaveOn ℝ Set.univ (θ t)) {w : ℝ≥0} (hw : w ≠ 0)
@@ -87,7 +87,7 @@ theorem integral_sub_integral_sq_overlap_le {p : ℕ} {θ : T → (Fin p → ℝ
         ∫ τ, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (τ i l) ∂G) ^ 2) G ∧
       ∫ σ, ((Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l) -
         ∫ τ, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (τ i l) ∂G) ^ 2 ∂G ≤
-      64 * w * (D ^ (2 * Fintype.card κ) * Fintype.card κ / Fintype.card ι) := by
+      w * (D ^ (2 * Fintype.card κ) * Fintype.card κ / Fintype.card ι) := by
   subst hG
   have hD : 0 ≤ D ^ Fintype.card κ := by
     rcases Nat.eq_zero_or_pos (Fintype.card κ) with h0 | hpos
@@ -105,7 +105,7 @@ theorem integral_sub_integral_sq_overlap_le {p : ℕ} {θ : T → (Fin p → ℝ
     refine h.trans_eq ?_
     rw [EuclideanSpace.norm_eq, Fintype.sum_prod_type]
     simp only [PiLp.sub_apply, Real.norm_eq_abs, sq_abs, Function.uncurry_apply_pair]
-  obtain ⟨hi, hle⟩ := integral_sub_integral_sq_tilted_pi_pi_gaussianReal_le hw
+  obtain ⟨hi, hle⟩ := integral_sub_integral_sq_tilted_pi_pi_gaussianReal_le_mul hw
     (concaveOn_sum_dilutedEnergy hθ r t) hA hF
   refine ⟨hi, hle.trans_eq ?_⟩
   rw [mul_pow, Real.sq_sqrt (by positivity), ← pow_mul]

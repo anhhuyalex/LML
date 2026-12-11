@@ -132,7 +132,7 @@ theorem abs_deriv_sub_pairCombination_le {u w w₁ : ℝ → ℝ → ℝ} {D : �
   rw [hderiv.deriv]
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_partial_le 0 0)
   have hcs := integral_integral_pi_tilted_abs_le_sqrt (μ := smartPathBase N M)
-    (P := smartPathDisorder Pold v) hE hprob
+    (P := smartPathDisorder Pold v) hE
     (G := fun _ σ => f fun r => (σ r).1) (hG := hFm.comp measurable_snd)
     (C := C) fun _ σ => hC _
   have hkey : 1 / ((N : ℝ) + 1) * ∑ k : Fin M, ∫ ω, replicaPairAverage ((smartPathBase N M).tilted
@@ -283,7 +283,7 @@ theorem abs_pairTerm_le_of_pairTripleKernel_le {ι R : Type*} [Fintype ι] [Fint
   have hΦm : Measurable fun p : SmartPathDisorder N M × (ι → SmartPathState N M) =>
       f fun r => (p.2 (ρ' r)).1 := hFι.comp measurable_snd
   have hCb := abs_integral_integral_pi_tilted_le_mul_sqrt (μ := smartPathBase N M)
-    (P := smartPathDisorder Pold v) hE hprob
+    (P := smartPathDisorder Pold v) hE
     (G := fun ω σ => (f fun r => (σ (ρ' r)).1) * pairTripleKernel w t ω k₀ k₁ k₂ (σ i) (σ j))
     (Φ := fun _ σ => f fun r => (σ (ρ' r)).1) hΦm (C := C) (fun _ σ => hC _)
     (B := D ^ 2) (sq_nonneg D) fun ω σ => by
@@ -291,7 +291,7 @@ theorem abs_pairTerm_le_of_pairTripleKernel_le {ι R : Type*} [Fintype ι] [Fint
       exact mul_le_mul_of_nonneg_right (abs_pairTripleKernel_le hu.abs_partial_le t ω k₀ k₁ k₂ _ _)
         (abs_nonneg _)
   have hEb := abs_integral_integral_pi_tilted_le_mul_sqrt (μ := smartPathBase N M)
-    (P := smartPathDisorder Pold v) hE hprob
+    (P := smartPathDisorder Pold v) hE
     (G := fun _ σ => (f fun r => (σ (ρ' r)).1) * lastSpinKernel (σ i) (σ j))
     (Φ := fun _ σ => f fun r => (σ (ρ' r)).1) hΦm (C := C) (fun _ σ => hC _)
     (B := 1) zero_le_one fun ω σ => by

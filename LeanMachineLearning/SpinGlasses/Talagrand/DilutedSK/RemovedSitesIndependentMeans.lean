@@ -15,11 +15,11 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasu
 # The magnetizations of the removed sites under independent cavity means
 
 Talagrand's `w_ℓ` (6.82), `ℓ ∈ A` a removed site, is the ratio (6.77) with the Gibbs measure of the
-smaller system replaced by the product measure `⟨·⟩_X` with the independent means `X_i`. Off the rare
-event `Ω` the terms of the cavity weight `ℰ` split according to the removed site they read, with
-pairwise disjoint blocks of the other sites; then `w_ℓ` is the same ratio with only the terms at `ℓ`
-(Lemma 6.4.5, (6.85)), and it is Lipschitz in the means with the constants `2 S_j e^{2 S_j}` of
-(6.57) (Lemma 6.3.3). Here the terms are indexed by the sigma type `j = (I, a)` of the clauses
+smaller system replaced by the product measure `⟨·⟩_X` with the independent means `X_i`. Off the
+rare event `Ω` the terms of the cavity weight `ℰ` split according to the removed site they read,
+with pairwise disjoint blocks of the other sites; then `w_ℓ` is the same ratio with only the terms
+at `ℓ` (Lemma 6.4.5, (6.85)), and it is Lipschitz in the means with the constants `2 S_j e^{2 S_j}`
+of (6.57) (Lemma 6.3.3). Here the terms are indexed by the sigma type `j = (I, a)` of the clauses
 meeting `A` and the indices below their counts, `lab j` is the removed site that term `j` reads
 (`hlab`: the sites of `A` in the clause of `j` are all `lab j`), and the block of `j` is
 `I ∖ A` (`Finset.subtype`). The hypotheses on `lab` hold off `Ω` (`removedSitesBad_blocks` gives the
@@ -28,10 +28,10 @@ disjointness; no clause with a term meets `A` twice).
 ## Main declarations
 
 * `SpinGlasses.cavityRatio_pi_eq_one_site`: (6.85) for `cavityRatio` under a product measure.
-* `SpinGlasses.cavityRatio_pi_spinMeasure_eq`: the same under the product of the spin laws with
+* `SpinGlasses.cavityRatio_pi_spinLaw_eq`: the same under the product of the spin laws with
   means `x`, as the ratio of exponential averages of `HypercubeExpRatio`.
-* `SpinGlasses.abs_cavityRatio_pi_spinMeasure_sub_le`: Lemma 6.3.3 for one removed site.
-* `SpinGlasses.sum_abs_cavityRatio_pi_spinMeasure_sub_le`: summed over the removed sites, the bound
+* `SpinGlasses.abs_cavityRatio_pi_spinLaw_sub_le`: Lemma 6.3.3 for one removed site.
+* `SpinGlasses.sum_abs_cavityRatio_pi_spinLaw_sub_le`: summed over the removed sites, the bound
   `∑_j 2 S_j e^{2 S_j} ∑_{i ∈ I_j} |x_i - y_i|` of the proof of Proposition 6.4.4.
 
 ## References
@@ -129,7 +129,7 @@ theorem cavityRatio_pi_eq_one_site (p : ℕ) (θ : T → (Fin p → ℤˣ) → �
 spin laws with means `x` is the ratio of the exponential averages
 `∑_σ ∏_i (1 + x_i σ_i) / 2 ∑_y y exp E σ y` and `∑_σ ∏_i (1 + x_i σ_i) / 2 ∑_y exp E σ y` of
 `HypercubeExpRatio`, with `E` the sum over the terms at `ℓ`. -/
-theorem cavityRatio_pi_spinMeasure_eq (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) {Sθ : T → ℝ}
+theorem cavityRatio_pi_spinLaw_eq (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) {Sθ : T → ℝ}
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) {ℓ : ι} (hℓ : ℓ ∈ A)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
@@ -137,7 +137,7 @@ theorem cavityRatio_pi_spinMeasure_eq (p : ℕ) (θ : T → (Fin p → ℤˣ) �
     (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
     (hdisj : ∀ j j', lab j ≠ lab j' → Disjoint (j.1.1.1.subtype (· ∉ A)) (j'.1.1.1.subtype (· ∉ A)))
     {x : {j // j ∉ A} → ℝ} (hx : ∀ i, |x i| ≤ 1) :
-    cavityRatio p θ A hℓ r t (Measure.pi fun i => spinMeasure (x i)) =
+    cavityRatio p θ A hℓ r t (Measure.pi fun i => spinLaw[x i]) =
       (∑ ρ : {j // j ∉ A} → ℤˣ, (∏ i, (1 + x i * ((ρ i : ℤ) : ℝ)) / 2) *
           ∑ y : ℤˣ, ((y : ℤ) : ℝ) * exp (∑ j ∈ univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩),
             θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
@@ -146,9 +146,9 @@ theorem cavityRatio_pi_spinMeasure_eq (p : ℕ) (θ : T → (Fin p → ℤˣ) �
           ∑ y : ℤˣ, exp (∑ j ∈ univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩),
             θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
               (· ∉ A)).symm (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))) := by
-  have := fun i => isProbabilityMeasure_spinMeasure (hx i)
+  have := fun i => isProbabilityMeasure_spinLaw (hx i)
   rw [cavityRatio_pi_eq_one_site p θ hθ A hℓ r t lab hlab hdisj]
-  simp only [integral_pi_spinMeasure hx, integral_units_uniformOn_eq, smul_eq_mul,
+  simp only [integral_pi_spinLaw hx, integral_units_uniformOn_eq, smul_eq_mul,
     sum_units_int]
   simp only [mul_left_comm _ (2⁻¹ : ℝ), ← Finset.mul_sum]
   exact mul_div_mul_left _ _ (by norm_num)
@@ -157,7 +157,7 @@ theorem cavityRatio_pi_spinMeasure_eq (p : ℕ) (θ : T → (Fin p → ℤˣ) �
 means). If the blocks `I_j ∖ A` of the terms are pairwise disjoint, the cavity ratios of `ℓ` under
 the product of the spin laws with means `x` and with means `y` differ by at most
 `∑_{j at ℓ} 2 S_j e^{2 S_j} ∑_{i ∈ I_j ∖ A} |x_i - y_i|`. -/
-theorem abs_cavityRatio_pi_spinMeasure_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) {Sθ : T → ℝ}
+theorem abs_cavityRatio_pi_spinLaw_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) {Sθ : T → ℝ}
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) {ℓ : ι} (hℓ : ℓ ∈ A)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
@@ -167,16 +167,16 @@ theorem abs_cavityRatio_pi_spinMeasure_sub_le (p : ℕ) (θ : T → (Fin p → �
       {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) =>
         j.1.1.1.subtype (· ∉ A)))
     {x y : {j // j ∉ A} → ℝ} (hx : ∀ i, |x i| ≤ 1) (hy : ∀ i, |y i| ≤ 1) :
-    |cavityRatio p θ A hℓ r t (Measure.pi fun i => spinMeasure (x i)) -
-        cavityRatio p θ A hℓ r t (Measure.pi fun i => spinMeasure (y i))| ≤
+    |cavityRatio p θ A hℓ r t (Measure.pi fun i => spinLaw[x i]) -
+        cavityRatio p θ A hℓ r t (Measure.pi fun i => spinLaw[y i])| ≤
       ∑ j ∈ univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩),
         2 * Sθ (t j.1.1 j.2) * exp (2 * Sθ (t j.1.1 j.2)) *
           ∑ i ∈ j.1.1.1.subtype (· ∉ A), |x i - y i| := by
   have hdisj' : ∀ j j', lab j ≠ lab j' →
       Disjoint (j.1.1.1.subtype (· ∉ A)) (j'.1.1.1.subtype (· ∉ A)) := fun j j' h =>
     hdisj fun hjj' => h (by rw [hjj'])
-  rw [cavityRatio_pi_spinMeasure_eq p θ hθ A hℓ r t lab hlab hdisj' hx,
-    cavityRatio_pi_spinMeasure_eq p θ hθ A hℓ r t lab hlab hdisj' hy]
+  rw [cavityRatio_pi_spinLaw_eq p θ hθ A hℓ r t lab hlab hdisj' hx,
+    cavityRatio_pi_spinLaw_eq p θ hθ A hℓ r t lab hlab hdisj' hy]
   set F := univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩) with hF
   set B : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
       Finset {j // j ∉ A} := fun j => j.1.1.1.subtype (· ∉ A) with hB
@@ -228,10 +228,10 @@ theorem abs_cavityRatio_pi_spinMeasure_sub_le (p : ℕ) (θ : T → (Fin p → �
   simp only [ite_mul, zero_mul]
   rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.mul_sum]
 
-/-- **The sum over the removed sites** of the bound of `abs_cavityRatio_pi_spinMeasure_sub_le`:
+/-- **The sum over the removed sites** of the bound of `abs_cavityRatio_pi_spinLaw_sub_le`:
 each term `j` is at exactly one removed site, so the total is
 `∑_j 2 S_j e^{2 S_j} ∑_{i ∈ I_j ∖ A} |x_i - y_i|` (the displayed bound before (6.91)). -/
-theorem sum_abs_cavityRatio_pi_spinMeasure_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ)
+theorem sum_abs_cavityRatio_pi_spinLaw_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ)
     {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
@@ -242,15 +242,15 @@ theorem sum_abs_cavityRatio_pi_spinMeasure_sub_le (p : ℕ) (θ : T → (Fin p �
         j.1.1.1.subtype (· ∉ A)))
     {x y : {j // j ∉ A} → ℝ} (hx : ∀ i, |x i| ≤ 1) (hy : ∀ i, |y i| ≤ 1) :
     ∑ ℓ : {j // ¬ j ∉ A},
-        |cavityRatio p θ A (not_not.1 ℓ.2) r t (Measure.pi fun i => spinMeasure (x i)) -
-          cavityRatio p θ A (not_not.1 ℓ.2) r t (Measure.pi fun i => spinMeasure (y i))| ≤
+        |cavityRatio p θ A (not_not.1 ℓ.2) r t (Measure.pi fun i => spinLaw[x i]) -
+          cavityRatio p θ A (not_not.1 ℓ.2) r t (Measure.pi fun i => spinLaw[y i])| ≤
       ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
         2 * Sθ (t j.1.1 j.2) * exp (2 * Sθ (t j.1.1 j.2)) *
           ∑ i ∈ j.1.1.1.subtype (· ∉ A), |x i - y i| := by
   calc _ ≤ ∑ ℓ : {j // ¬ j ∉ A}, ∑ j ∈ univ.filter (lab · = ℓ),
         2 * Sθ (t j.1.1 j.2) * exp (2 * Sθ (t j.1.1 j.2)) *
           ∑ i ∈ j.1.1.1.subtype (· ∉ A), |x i - y i| :=
-        Finset.sum_le_sum fun ℓ _ => abs_cavityRatio_pi_spinMeasure_sub_le p θ hθ A
+        Finset.sum_le_sum fun ℓ _ => abs_cavityRatio_pi_spinLaw_sub_le p θ hθ A
           (not_not.1 ℓ.2) r t lab hlab hdisj hx hy
     _ = _ := Finset.sum_fiberwise univ lab _
 

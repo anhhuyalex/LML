@@ -102,4 +102,17 @@ theorem norm_integral_sub_le_of_norm_integral_deriv_le {a b K C : ℝ} (hab : a 
       (ae_of_all _ hK), hC t ht⟩)
     (x := a) (y := b) ⟨le_rfl, hab.le⟩ ⟨hab.le, le_rfl⟩
 
+/-- **Endpoint estimate for an averaged family.** Under the hypotheses of
+`hasDerivAt_integral_of_uniform_deriv_bound` and continuity of every `Φ p` on `[0, 1]`, if the
+averaged derivative satisfies `|∫ deriv (Φ p) t ∂P| ≤ C` for `t ∈ (0, 1)`, then
+`|∫ Φ p 1 ∂P - ∫ Φ p 0 ∂P| ≤ C`. -/
+theorem abs_integral_sub_le_of_abs_integral_deriv_le {Φ : Ω → ℝ → ℝ} {K C : ℝ}
+    (hint : ∀ t, Integrable (fun p => Φ p t) P)
+    (hcont : ∀ p, ContinuousOn (Φ p) (Icc (0 : ℝ) 1))
+    (hdiff : ∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, DifferentiableAt ℝ (Φ p) t)
+    (hK : ∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, |deriv (Φ p) t| ≤ K)
+    (hC : ∀ t ∈ Ioo (0 : ℝ) 1, |∫ p, deriv (Φ p) t ∂P| ≤ C) :
+    |∫ p, Φ p 1 ∂P - ∫ p, Φ p 0 ∂P| ≤ C := by
+  simpa using norm_integral_sub_le_of_norm_integral_deriv_le zero_lt_one hint hcont hdiff hK hC
+
 end MeasureTheory

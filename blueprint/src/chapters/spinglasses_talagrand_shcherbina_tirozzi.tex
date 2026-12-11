@@ -115,6 +115,7 @@ states integrability as part of its conclusion.
 
 \begin{theorem}[Maurey's concentration inequality]\label{thm:sg-tal:st-maurey}
   \lean{StrongConvexOn.midpoint_gap_le,
+        MeasureTheory.lintegral_mul_lintegral_le_sq_of_midpoint_gap,
         MeasureTheory.lintegral_exp_infDist_sq_mul_le,
         MeasureTheory.ae_mem_of_tilted_restrict,
         MeasureTheory.isProbabilityMeasure_tilted_restrict,
@@ -131,7 +132,8 @@ states integrability as part of its conclusion.
   \uses{thm:sg-tal:st-prekopa-leindler, lem:sg-tal:st-centering}
 \talsource{Theorem~3.1.4}
 Fix a normed space $E$ of finite real dimension, an additive Haar measure on it, a convex measurable
-set $C\subset E$ of positive measure, and a measurable function $H$ with $e^{-H}$ integrable on $C$ and, for $x,y\in C$,
+set $C\subset E$ of positive measure, and a function $H$ with $e^{-H}$ integrable on $C$ (no measurability
+of $H$ is assumed: integrability of $e^{-H}$ makes it a.e.\ measurable) and, for $x,y\in C$,
 \[
 \frac{H(x)+H(y)}2-H\Bigl(\frac{x+y}2\Bigr)\ge\kappa\Bigl\|\frac{x-y}2\Bigr\|^2 .
 \]
@@ -158,9 +160,15 @@ Lipschitz on $C$ is continuous there, hence $\mu$-a.e.\ strongly measurable.
 \begin{proof}
   \leanok
   \uses{thm:sg-tal:st-prekopa-leindler, lem:sg-tal:st-centering}
-\emph{Step 1 (distance).} With $s=1/2$ apply Theorem~\ref{thm:sg-tal:st-prekopa-leindler} to
-$U=\mathbf 1_Be^{-H}$, $V=\mathbf 1_Ce^{\kappa d(\cdot,B)^2/2-H}$, $W=\mathbf 1_Ce^{-H}$; the hypothesis follows
-from the midpoint inequality and $d(y,B)\le\|x-y\|$. Normalizing gives (1).
+\emph{Step 1 (distance).} Write $W=e^{-H}$. A single application of
+Theorem~\ref{thm:sg-tal:st-prekopa-leindler} with $s=1/2$ to $U=\mathbf 1_Cuw$, $V=\mathbf 1_Cvw$ and
+$\mathbf 1_CW$ shows (Lean: \texttt{lintegral\_mul\_lintegral\_le\_sq\_of\_midpoint\_gap}) that
+$\bigl(\int_Cu\,W\bigr)\bigl(\int_Cv\,W\bigr)\le\bigl(\int_CW\bigr)^2$ whenever
+$u(x)v(y)\le e^{\kappa\|x-y\|^2/2}$ on $C\times C$, because the midpoint inequality gives
+$(u(x)v(y))^{1/2}e^{-(H(x)+H(y))/2}\le e^{-H((x+y)/2)}$; no measurability of $u,v$ is needed. The choice
+$u=\mathbf 1_B$, $v=e^{\kappa d(\cdot,B)^2/2}$ (so $u(x)v(y)\le e^{\kappa\|x-y\|^2/2}$ since
+$d(y,B)\le\|x-y\|$ for $x\in B$) gives Maurey's inequality; the Poincar\'e proof below uses
+$u=e^{U}$, $v=e^{V}$ from the same lemma. Normalizing gives (1).
 
 \emph{Step 2 (median).} The sets $\{f\le m\}\cap C$ and $\{f\ge m\}\cap C$ have mass at least $1/2$, and on
 $C$ the deviation $|f-m|$ is at most $A$ times the distance to the one of them on the other side of $m$.
@@ -5926,7 +5934,10 @@ the gap is at least $\kappa\|(x-y)/2\|^2$, so the locally Lipschitz bound applie
 \begin{corollary}[Gaussian Poincar\'e inequality]
   \label{cor:sg-tal:st-gaussian-poincare}
   \lean{ProbabilityTheory.memLp_and_variance_le_integral_norm_fderiv_sq_stdGaussian,
-    ProbabilityTheory.memLp_and_variance_le_integral_norm_fderiv_sq_map_stdGaussian}
+    ProbabilityTheory.memLp_and_variance_le_integral_norm_fderiv_sq_map_stdGaussian,
+    ProbabilityTheory.stdGaussian_eq_tilted_volume,
+    ProbabilityTheory.map_inv_sqrt_smul_stdGaussian_eq_tilted_volume,
+    integrable_exp_neg_half_sq_norm, midpoint_gap_half_sq_norm, norm_half_smul_sub_sq_eq}
   \leanok
   \uses{thm:sg-tal:st-brascamp-lieb-derivative}
 Let $\gamma$ be the standard Gaussian law on a finite-dimensional real inner product
@@ -5946,9 +5957,10 @@ $\nu$-integrable, then $f\in L^2(\nu)$ and
 \begin{proof}
   \leanok
   \uses{thm:sg-tal:st-brascamp-lieb-derivative}
-The Gaussian density has potential $H(x)=\|x\|^2/2$ up to an additive constant.
-Its integral is one by the Gaussian density formula, so it gives the same tilted
-measure. The parallelogram identity gives the midpoint gap with $\kappa=1/2$.
+The standard Gaussian is Lebesgue measure tilted by $-\|x\|^2/2$
+(\texttt{stdGaussian\_eq\_tilted\_volume}; more generally the law of $g/\sqrt a$ is the
+tilt by $-a\|x\|^2/2$), so $H(x)=\|x\|^2/2$ and $e^{-H}$ is integrable. The parallelogram
+identity gives the midpoint gap with $\kappa=1/2$.
 Theorem~\ref{thm:sg-tal:st-brascamp-lieb-derivative} yields the first bound.
 
 For the affine image apply that bound to $x\mapsto f(m+Tx)$, which is locally

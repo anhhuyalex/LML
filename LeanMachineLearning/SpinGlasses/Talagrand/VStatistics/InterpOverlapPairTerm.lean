@@ -79,17 +79,12 @@ theorem abs_cavityBg_tripleTerm_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ →
     (fun s : ι → PerceptronSpin N => F s ^ 2)
   simp only [hcφ, hsφ] at hmargBg
   rw [← hmargBg]
-  have hprobBg : ∀ p : SmartPathDisorder N M × (Fin M → ℝ), IsProbabilityMeasure
-      (((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-        (cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ p.1 p.2)) :=
-    fun p => isProbabilityMeasure_tilted_cavityFieldEnergyBg hV.measurable
-      (fun S => hV.le S) ∅ t q φ φ p
   refine abs_integral_integral_pi_tilted_le_mul_sqrt
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (E := fun p x => cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) ∅ t q φ φ
       p.1 p.2 x)
     (measurable_cavityFieldEnergyBg (N := N) hV.measurable ∅ t q φ φ)
-    (fun p => by exact hprobBg p) (P := P)
+    (P := P)
     (G := fun p σ => F (fun r => (σ r).1.1) *
           ((((σ i).1.1.2 : ℤ) : ℝ) * (((σ j).1.1.2 : ℤ) : ℝ) *
             (w (cavityFieldVecBg ∅ t q φ φ p.1 p.2 (σ i) k₀)
@@ -115,11 +110,6 @@ theorem abs_interpEff_lastSpin_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ → 
         fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t, P]) := by
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
-  have hprobEff : ∀ p : SmartPathDisorder N M × (Fin M → ℝ), IsProbabilityMeasure
-      ((smartBase[ρ, M]).tilted
-        (smartPathFieldEnergy interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, p.2] t
-          p.1)) :=
-    fun p => isProbabilityMeasure_tilted_smartPathFieldEnergy_interpEff hV hs1 q t p
   have hEmEff := measurable_smartPathFieldEnergy_interpEff_prod (N := N) (M := M)
     hV.measurable s q t
   have hΦ : Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) × (ι → SmartPathState N M) =>
@@ -131,7 +121,7 @@ theorem abs_interpEff_lastSpin_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ → 
     (E := fun p => smartPathFieldEnergy interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s,
       p.2] t p.1)
     hEmEff
-    (fun p => by exact hprobEff p) (P := P)
+    (P := P)
     (G := fun p σ => F (fun r => (σ r).1) * lastSpinKernel (σ i) (σ j))
     (Φ := fun p σ => F fun r => (σ r).1) hΦ (C := C) (fun _ _ => hC _) (B := 1) zero_le_one
     (fun p σ => by

@@ -3662,9 +3662,127 @@ $\mathrm E[r\sum_{j\le r}e^{2S_j}]=\mathrm Er^2\,\mathrm Ee^{2S}$, $\mathrm Er^2
 and $\mathrm P(\Omega)\le4k^2(\gamma p+\gamma^2p^2)/N$ (6.79).
 \end{proof}
 
+\begin{lemma}[Lemma 6.4.5 for terms grouped by their removed site]\label{lem:sg-tal:replica-symmetric-grouped-blocks}
+  \lean{MeasureTheory.integral_integral_mul_exp_sum_div_eq, SpinGlasses.cavityRatio_pi_eq_one_site,
+    SpinGlasses.glue_comp_orderEmbOfFin_congr}
+  \leanok
+  \uses{lem:sg-tal:replica-symmetric-blocks, lem:sg-tal:replica-symmetric-cavity-ratio}
+\talsource{Section~6.4, Lemma~6.4.5, (6.84)--(6.85)}
+Let $T$ be a finite set of \emph{terms}, each term $j$ having a label $\mathrm{lab}(j)\in L$ (the removed site whose spin $\varepsilon_{\mathrm{lab}(j)}$ it reads), a block
+$B_j\subseteq\iota$ of the other sites and a bounded measurable weight $W_j(\rho,y)$ that depends on $\rho$ only through $\rho|_{B_j}$; suppose that terms with different labels have disjoint
+blocks. For $\rho\sim\bigotimes_i\mu_i$ (probability measures) and $\varepsilon\sim\eta^{L}$, and a bounded measurable $s$,
+\[
+  \frac{\langle s(\varepsilon_{l_0})\exp\sum_jW_j(\rho,\varepsilon_{\mathrm{lab}(j)})\rangle}{\langle\exp\sum_jW_j(\rho,\varepsilon_{\mathrm{lab}(j)})\rangle}
+  =\frac{\langle s(y)\exp\sum_{j:\mathrm{lab}(j)=l_0}W_j(\rho,y)\rangle}{\langle\exp\sum_{j:\mathrm{lab}(j)=l_0}W_j(\rho,y)\rangle}.
+\]
+In the diluted model with $k$ removed sites $A$, a term is a pair $j=(I,a)$ of a clause $I$ meeting $A$ with $a<r_I$, its block is $I\setminus A$ (of size $p-1$ off
+the rare event $\Omega$), and $\mathrm{lab}(j)$ is the unique site of $I\cap A$. Under the product measure $\bigotimes_{i\notin A}\mu_i$ on the other sites the cavity ratio
+of the removed site $\ell$ is then the one-site ratio of the terms at $\ell$ alone (the ratio (6.85), with $\mathcal E_\ell$ of (6.84)); this is \texttt{SpinGlasses.cavityRatio\_pi\_eq\_one\_site}.
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1 (grouping).} Put $F_l(\rho,y)=\exp\sum_{j:\mathrm{lab}(j)=l}W_j(\rho,y)$. Grouping the sum over $j$ by label (\texttt{Finset.sum\_fiberwise}) gives
+$\prod_lF_l(\rho,\varepsilon_l)=\exp\sum_jW_j(\rho,\varepsilon_{\mathrm{lab}(j)})$.
+
+\emph{Step 2 (hypotheses of Lemma~\ref{lem:sg-tal:replica-symmetric-blocks}).} $F_l$ depends on $\rho$ only through the union $J_l$ of the blocks of the terms at $l$; the sets $J_l$ are pairwise
+disjoint because blocks of terms with different labels are; $\exp(-\sum_j S_j)\le F_l\le\exp(\sum_jS_j)$ where $|W_j|\le S_j$.
+
+\emph{Step 3.} Apply Lemma~\ref{lem:sg-tal:replica-symmetric-blocks}. For the model, a term $j=(I,a)$ reads the glued configuration $(\rho,\varepsilon)$ along $I$, and on $I$ the only coordinate of
+$A$ is $\mathrm{lab}(j)$, so $W_j(\rho,y)=\theta_{t_{I,a}}\bigl((\rho,\varepsilon_{\mathrm{lab}(j)}\equiv y)\circ\iota_I\bigr)$ reproduces the energy; the dependence on $\rho$ through $I\setminus A$ is
+\texttt{SpinGlasses.glue\_comp\_orderEmbOfFin\_congr}.
+\end{proof}
+
+\begin{lemma}[The Ising law with a prescribed mean]\label{lem:sg-tal:replica-symmetric-spin-law}
+  \lean{MeasureTheory.spinLaw_singleton, MeasureTheory.isProbabilityMeasure_spinLaw,
+    MeasureTheory.measureReal_spinLaw_singleton, MeasureTheory.integral_spinLaw,
+    MeasureTheory.eq_spinLaw_integral, MeasureTheory.integral_pi_spinLaw}
+  \leanok
+\talsource{Section~6.4, the notation $\langle\cdot\rangle_{\mathbf x}$ before Lemma~6.4.3 (the product measure with $\int\sigma_i\,\mathrm d\lambda_{\mathbf x}=x_i$)}
+For $x\in[-1,1]$ let $\lambda_x$ be the law on $\{-1,1\}$ with weights $(1\pm x)/2$ (written $\mathrm{spinLaw}[x]$ in Lean). It is a probability measure of mean $x$; every probability measure on
+$\{-1,1\}$ is $\lambda_m$ for its mean $m$; and for $|x_i|\le1$ the product $\bigotimes_i\lambda_{x_i}$ integrates $f$ to $\sum_\sigma\prod_i\frac{1+x_i\sigma_i}{2}f(\sigma)$, which is the form in
+which Lemma 6.3.3 is stated.
+\end{lemma}
+
+\begin{proof}
+A measure on the two-point space is determined by the weight of the point $1$, and the mean is twice that weight minus one; the product formula is the integral over a finite space with the weights
+$\prod_i\lambda_{x_i}(\{\sigma_i\})$ (\texttt{Measure.pi\_singleton}).
+\end{proof}
+
+\begin{lemma}[The magnetizations $w_\ell$ are Lipschitz in the means, Lemma 6.3.3 for the terms at $\ell$]\label{lem:sg-tal:replica-symmetric-one-site-lipschitz}
+  \lean{SpinGlasses.cavityRatio_pi_spinLaw_eq, SpinGlasses.abs_cavityRatio_pi_spinLaw_sub_le,
+    SpinGlasses.sum_abs_cavityRatio_pi_spinLaw_sub_le}
+  \leanok
+  \uses{lem:sg-tal:replica-symmetric-grouped-blocks, lem:sg-tal:replica-symmetric-spin-law, lem:sg-tal:diluted-exp-ratio-lipschitz}
+\talsource{Section~6.4, Lemma~6.4.5, (6.87), and the displayed estimate for $|w_\ell-v_\ell|$ after (6.90)}
+Let the terms $j=(I,a)$ of the clauses meeting the removed set $A$ have pairwise disjoint blocks $I_j=I\setminus A$ and let $\mathrm{lab}(j)$ be the removed site read by $j$ (as in Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks}),
+with $|\theta_{t_j}|\le S_j$. For means $x,y\in[-1,1]^{\iota\setminus A}$ let $R_\ell(x)$ be the cavity ratio of $\ell\in A$ under $\bigotimes_i\lambda_{x_i}$ (this is $w_\ell$ of (6.82)). Then
+\[
+  |R_\ell(x)-R_\ell(y)|\le\sum_{j:\mathrm{lab}(j)=\ell}2S_je^{2S_j}\sum_{i\in I_j}|x_i-y_i|,\qquad
+  \sum_{\ell\in A}|R_\ell(x)-R_\ell(y)|\le\sum_{j}2S_je^{2S_j}\sum_{i\in I_j}|x_i-y_i|.
+\]
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1.} By Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks} and Lemma~\ref{lem:sg-tal:replica-symmetric-spin-law} (and the uniform average over the spin $y$ of $\ell$),
+$R_\ell(x)=\sum_\sigma\prod_i\frac{1+x_i\sigma_i}{2}\sum_yy\,e^{E(\sigma,y)}\big/\sum_\sigma\prod_i\frac{1+x_i\sigma_i}{2}\sum_ye^{E(\sigma,y)}$ with $E$ the sum over the terms at $\ell$.
+
+\emph{Step 2.} Changing one coordinate $\sigma_i$ changes the term $j$ only if $i\in I_j$, and then by at most $2S_j$; so $E$ has oscillation at most $o_i=\sum_{j:\,i\in I_j}2S_j$ in the coordinate $i$.
+Lemma~\ref{lem:sg-tal:diluted-exp-ratio-lipschitz} (Lemma 6.3.3) gives $|R_\ell(x)-R_\ell(y)|\le\sum_io_ie^{o_i}|x_i-y_i|$.
+
+\emph{Step 3.} The blocks are pairwise disjoint, so at most one $j$ has $i\in I_j$ and $o_ie^{o_i}=2S_je^{2S_j}$ for it, which gives the first bound. Summing over $\ell$ and
+regrouping by label (each term has exactly one label) gives the second.
+\end{proof}
+
+\begin{theorem}[The mixture coupling; the transport cost of a parameter-dependent image]\label{thm:sg-tal:replica-symmetric-mixture-coupling}
+  \lean{MeasureTheory.transportCost_map_prod_le_mul_add,
+    MeasureTheory.transportCost_map_prod_le_lintegral_add,
+    MeasureTheory.transportCost_map_prod_le_of_edist_weights,
+    MeasureTheory.transportCost_map_prod_le_of_prod_weights,
+    MeasureTheory.sum_restrict_preimage_singleton,
+    MeasureTheory.transportCost_sum_le, MeasureTheory.sum_transportCost_eq_iInf,
+    MeasureTheory.transportCost_comp_le, MeasureTheory.transportCost_graph_eq_zero,
+    MeasureTheory.measurable_indicator_ne_graph,
+    MeasureTheory.transportCost_sum_edist_restrict_le}
+  \leanok
+  \uses{lem:sg-tal:replica-symmetric-triangle}
+\talsource{Section~6.4, Proposition~6.4.4, the proof after (6.90) (the construction ``given $J$'' and the average over $J$)}
+Let $(\Theta_1\times\Theta_2,\mathrm P_1\otimes\mathrm P_2)$ be a space of parameters $\vartheta=(\vartheta_1,\vartheta_2)$ (the structure $\vartheta_1$: counts and clause supports; the marks $\vartheta_2$:
+the $\theta_j$), $\nu,\mu$ probability measures on $\alpha^\iota$ ($\iota$ finite, $\alpha$ a second countable Borel pseudo-emetric space), $J(\vartheta_1)\subseteq\iota$ a measurable finite-valued set,
+and $F(\vartheta,\cdot)$ maps $\alpha^\iota\to\gamma$ into a measurable space with a measurable cost $c$. Suppose
+$c(F(\vartheta,x),F(\vartheta,y))\le\sum_{i\in J(\vartheta_1)}w(\vartheta,i)\,d(x_i,y_i)+B(\vartheta)$ for all $x,y$, that $\int w(\vartheta_1,\vartheta_2,i)\,\mathrm dP_2(\vartheta_2)\le W<\infty$ for $i\in J(\vartheta_1)$,
+and that $D(s)$ bounds the $\ell^1$ transport cost $\inf_\pi\int\sum_{i\in s}d(x_i,y_i)\,\mathrm d\pi$ between $\nu$ and $\mu$ for every finite $s$. Then the laws of $F(\vartheta,x)$ under
+$\mathrm P_1\otimes\mathrm P_2\otimes\nu$ and $\mathrm P_1\otimes\mathrm P_2\otimes\mu$ are at transport cost for $c$ at most
+\[
+  W\int D(J(\vartheta_1))\,\mathrm dP_1+\int B\,\mathrm dP .
+\]
+The cost on the coordinates $s$ is also at most the $\ell^1$ transport cost between the $s$-marginals of $\nu$ and $\mu$ (\texttt{transportCost\_sum\_edist\_restrict\_le}), which is how the book's
+$D(N,k,\gamma_0)$ of (6.69) enters. The statement is model-free and not restricted to $\ell^1$ costs: the general form is
+\texttt{transportCost\_map\_prod\_le\_lintegral\_add}, for costs $c(F_\vartheta x,F_\vartheta y)\le G(\vartheta,x,y)+B(\vartheta)$ with a fibrewise bound
+$\int_{\{J=s\}}G\,\mathrm dP\le\mathrm P\{J=s\}\,d_s(x,y)$ and arbitrary costs $d_s$.
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1 (one fibre).} Let $\pi$ be a coupling of $\nu$ and $\mu$ and put $\Gamma=\mathrm P\otimes\pi$ on $\Theta\times(\alpha^\iota)^2$. The image of $\Gamma$ under
+$(\vartheta,x,y)\mapsto(F_\vartheta x,F_\vartheta y)$ is a coupling of the two laws, and Tonelli gives $\int c\,\mathrm d(\Gamma\circ\cdot^{-1})\le\int\!\bigl(\int G\,\mathrm dP\bigr)\mathrm d\pi+\int B\,\mathrm dP\le a\int d\,\mathrm d\pi+\int B\,\mathrm dP$.
+Taking the infimum over $\pi$ (the constant $a$ is finite; \texttt{ENNReal.mul\_iInf\_of\_ne}) gives $a\,d(\nu,\mu)+\int B\,\mathrm dP$ (\texttt{transportCost\_map\_prod\_le\_mul\_add}).
+
+\emph{Step 2 (finitely many fibres).} The measure $\mathrm P$ is the sum of its restrictions to the fibres $\{J=s\}$, the finitely many values of $J$, and the laws of $F$ are the sums of the laws under these restrictions.
+The transport cost is convex for sums of measures (\texttt{transportCost\_sum\_le}: couplings of the summands add up to a coupling of the sums, and a sum of infima is the infimum over families because a pointwise
+minimum of two families of couplings is a family: \texttt{sum\_transportCost\_eq\_iInf}), so the cost is at most $\sum_s\bigl(\mathrm P\{J=s\}D(s)+\int_{\{J=s\}}B\,\mathrm dP\bigr)$. No measurable
+selection of couplings is needed because $J$ takes finitely many values.
+
+\emph{Step 3 ($\ell^1$ weights, independent marks).} For $G=\sum_{i\in J}w\,d(x_i,y_i)$ the fibre average of $G$ is $\sum_{i\in s}(\int_{\{J=s\}}w_i\,\mathrm dP)\,d(x_i,y_i)\le\mathrm P\{J=s\}\,W\sum_{i\in s}d(x_i,y_i)$,
+by Fubini over $\mathrm P_1\otimes\mathrm P_2$ and the hypothesis on $\int w\,\mathrm dP_2$ (\texttt{transportCost\_map\_prod\_le\_of\_edist\_weights}, \texttt{\_of\_prod\_weights}).
+
+\emph{Step 4 (marginals).} A coupling of the $s$-marginals lifts to a coupling of $\nu$ and $\mu$ by gluing along the restriction map: apply the triangle inequality (Lemma~\ref{lem:sg-tal:replica-symmetric-triangle})
+twice with the cost that is $0$ on the graph of the restriction and $\infty$ elsewhere (\texttt{transportCost\_comp\_le}, \texttt{transportCost\_graph\_eq\_zero}); no disintegration is written.
+\end{proof}
+
 \begin{proposition}[Proposition 6.4.4 with Lemma 6.4.5]\label{prop:sg-tal:replica-symmetric-prop-644}
+  \uses{lem:sg-tal:replica-symmetric-grouped-blocks, lem:sg-tal:replica-symmetric-one-site-lipschitz,
+    thm:sg-tal:replica-symmetric-mixture-coupling, lem:sg-tal:replica-symmetric-lemma-643-full}
 \talsource{Section 6.4, Lemma 6.4.5, Proposition 6.4.4, (6.82)--(6.91)}
-Plan, not formalized. With $X$ i.i.d.\ of law $\mu_-$ and $w_\ell$ the ratio (6.82) under the product
+Partly formalized (the model-free and the one-site parts are proved; the assembly in the diluted model is open, see Remark~\ref{rem:sg-tal:replica-symmetric-prop-644}). With $X$ i.i.d.\ of law $\mu_-$ and $w_\ell$ the ratio (6.82) under the product
 measure with means $X$,
 \[
   d(\mathcal L(v),\mathcal L(w))\le\frac{k^3}{N}K
@@ -3673,13 +3791,46 @@ measure with means $X$,
 \end{proposition}
 
 \begin{proof}
-Plan. Off $\Omega$ the ratio for $\ell$ factorizes (6.85) (blocks of coordinates are disjoint under a
-product measure), so it is Lipschitz in $x_i$, $i\in I_j$, with constant $2S_je^{2S_j}$ (the
-lemma~\ref{lem:sg-tal:diluted-exp-ratio-lipschitz} of Section~6.3 applied to (6.84)). Given the clause data
-the set $J=\bigcup_jI_j$ takes finitely many values; for each value choose a coupling of the law of
-$(Y_i)_{i\in J}$ with $\mu_-^{\otimes J}$ of cost at most $D(N-k,|J|,\gamma_0)+\varepsilon$, glue, and
-use that the ratio depends on the coordinates of $J$ only.
+\emph{Step 1 (formalized: Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks}).} Off $\Omega$ the ratio $w_\ell$ is the one-site ratio of the terms at $\ell$ (6.85).
+
+\emph{Step 2 (formalized: Lemma~\ref{lem:sg-tal:replica-symmetric-one-site-lipschitz}).} Hence $\sum_{\ell\in A}|w_\ell(x)-w_\ell(y)|\le\sum_j2S_je^{2S_j}\sum_{i\in I_j}|x_i-y_i|$ for the means $x=X$, $y=Y=(\langle\sigma_i\rangle_-)_i$;
+note that $v=w$ evaluated at $Y$ because a probability measure on $\{-1,1\}$ is the law with its own mean (Lemma~\ref{lem:sg-tal:replica-symmetric-spin-law}).
+
+\emph{Step 3 (formalized: Theorem~\ref{thm:sg-tal:replica-symmetric-mixture-coupling}).} With $\vartheta$ the counts, clause supports and marks of the clauses meeting $A$, $J(\vartheta)=\bigcup_jI_j$ and weights
+$w(\vartheta,i)=2S_{j(i)}e^{2S_{j(i)}}$, the mixture coupling gives $d(\mathcal L(v),\mathcal L(w))\le 2\,\mathrm ESe^{2S}\,\mathrm ED(J)+2k\,\mathrm P(\Omega)$ (on $\Omega$ use the trivial bound $2k$).
+
+\emph{Step 4 (open).} In the diluted model: show the pointwise bound off $\Omega$ from Step~2 and $|w_\ell|\le1$ on $\Omega$, measurability of $\vartheta\mapsto w_\ell$ and of $J$, the independence of the marks from the counts (the disorder of the clauses
+meeting $A$ is $\mathrm{Po}\otimes\nu^{\mathbb N}$ per clause), the splitting of the full disorder into the disorder of the smaller system and $\vartheta$ so that $\mathcal L(v)$ is the law of Step~3, and $|J|=(p-1)r$ together with the
+site-exchangeability of the law of $Y$ which turns $D(J)$ into $D(N-k,(p-1)r,\gamma_0)$. The bound $\mathrm P(\Omega)\le4k^2(\gamma p+\gamma^2p^2)/N$ is Lemma~\ref{lem:sg-tal:replica-symmetric-rare-event}.
 \end{proof}
+
+\begin{remark}[Comparison with the book, Proposition 6.4.4 and Lemma 6.4.5: findings]\label{rem:sg-tal:replica-symmetric-prop-644}
+\talsource{Section~6.4, Lemma~6.4.5 and Proposition~6.4.4, source lines 14059--14172; (6.78), line 14007}
+\uses{prop:sg-tal:replica-symmetric-prop-644, thm:sg-tal:replica-symmetric-mixture-coupling, lem:sg-tal:replica-symmetric-grouped-blocks, rem:sg-tal:replica-errata-exchangeability}
+\emph{(1) Hypotheses of the book and what Lean assumes.} The book assumes Property $C(N,\gamma_0,K_0,K_0)$ for every $N$, the condition (6.62), $\gamma\le\gamma_0$, and the bounds $D(N-k,m,\gamma_0)$ of (6.69) for the system on the $N-k$ sites. The Lean
+statements of the formalized steps assume only what their proofs use: for the mixture coupling, probability measures $\nu,\mu$, a finite $W$, measurability of $F$, the cost and the weights, and the bound $D(s)$ for \emph{every} finite set $s$ of coordinates;
+for Lemma 6.4.5, disjoint blocks for terms with different labels (and, for the Lipschitz bound, for all distinct terms) and bounded measurable $\theta_t$ (finite sums for Ising spins). No hypothesis assumed by the book is dropped and none is added beyond these; nothing the book derives is assumed.
+
+\emph{(2) Which hypotheses are needed.} $|\mu|=|\nu|=1$ is needed only so that couplings exist (for sub-probability measures of different masses the cost is $\infty$). The finiteness of $W$ is needed: the infimum defining the transport cost is in general not attained, and with
+$W=\infty$ and $D=0$ the bound would claim the cost is $0\cdot\infty=0$. The independence of the marks from the structure (the product form $\mathrm P_1\otimes\mathrm P_2$) is the book's sentence ``we can moreover assume that $(\theta_j)$ is independent of the randomness generated by $J$ and the $X_i$''; it is used
+for $\mathrm E_\theta$ of the weights and is a hypothesis of Lean's statement because only the \emph{conditional average of the weights given $J$} enters; it does not need independence from $Y$ or $X$.
+
+\emph{(3) Shorter, stronger or supplied arguments.} (a) \emph{Finding: sharper constant.} The book bounds the expected cost of the coupling constructed ``given $J$'' by $2D(N-k,|J|,\gamma_0)$ in (6.90), losing a factor $2$ to avoid arguing with near-optimal couplings, and so ends with $4\,\mathrm ESe^{2S}$.
+Lean takes near-optimal couplings through the infimum (the constant in front of the infimum is finite) and obtains $2\,\mathrm ESe^{2S}\,\mathrm ED(J)$, with no factor $2$ lost; this is Step~1 of Theorem~\ref{thm:sg-tal:replica-symmetric-mixture-coupling}. (The book's constant is a valid weaker bound.)
+(b) \emph{Finding: the extension to the full vector is not needed.} The book constructs, ``given $J$'', an i.i.d.\ sequence $(X_i)_{i\le N-k}$ of law $\mu_-$ and the coupling with $Y$ on the coordinates of $J$ only, which tacitly requires extending a coupling of the $J$-marginals by conditional independence. Lean
+avoids this: the coupling is built for the cost $\sum_{i\in J}|x_i-y_i|$ on the full vectors, and the bound by the $J$-marginals is a separate general lemma (\texttt{transportCost\_comp\_le}) proved by gluing along the restriction map.
+(c) \emph{Finding: a measurable choice is not an issue, but the average over the finitely many $J$ needs convexity.} The proof of the book does not say how the couplings for the different values of $J$ are combined; since $J$ takes finitely many values the mixture is a finite sum (\texttt{transportCost\_sum\_le}), and the combined measure is a coupling of the two mixtures.
+(d) \emph{Finding: ``by symmetry'' hides a hypothesis.} Replacing $D(s)$ for a \emph{random} set $s=J$ by $D(N-k,|J|,\gamma_0)$, the quantity defined for the first $|J|$ coordinates, uses that the law of $(\langle\sigma_i\rangle_-)_i$ is invariant under permutations of the sites. This is the same symmetry as in
+Remark~\ref{rem:sg-tal:replica-errata-exchangeability}: it holds when the law of $\theta$ is invariant under permutations of its arguments and is false for the book's printed generality (counterexample $\theta(s_1,s_2)=hs_1$). Lean's mixture coupling therefore takes the bound $D(s)$ for every set $s$ as its hypothesis, which keeps this
+point visible, and does not assume the symmetry; the assembly in the diluted model (open) must derive it from the invariance of the mark law.
+(e) \emph{Finding: misprint in the definition of $\Omega_1$ (source line 14007).} The book prints $\Omega_1=\{\exists j\le r,\,i(j,p-2)\ge N-k+1\}$. The purpose is that $I_j=\{i(j,1),\dots,i(j,p-1)\}\subseteq\{1,\dots,N-k\}$ (6.78), that is $i(j,p-1)\le N-k$, so the condition must read
+$i(j,p-1)\ge N-k+1$; the printed index $p-2$ is meaningless for $p=2$ and misses clauses with two sites among the removed ones. Lean's rare event (\texttt{SpinGlasses.removedSitesBad}, three disjuncts, first: a clause with two sites in $A$ carries a term) is the corrected one.
+(f) \emph{Finding: Lemma 6.4.5 needs one more condition.} The proof says that $\sigma_{N-k+\ell}\mathcal E_\ell$ and $\mathcal E'_\ell$ ``depend on disjoint sets of coordinates'' off $\Omega$. This uses, besides the disjointness of the blocks $I_j$, that every term reads \emph{exactly one} removed site
+(otherwise $\mathcal E'_\ell$ could contain the spin $\varepsilon_\ell$); that is the first disjunct of $\Omega$, and in Lean it is the hypothesis \texttt{hlab} of Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks}. (g) The derivative bound (6.87) with $4S_j$ is a bound for a derivative in a coordinate of $[-1,1]$ of length $2$ so the Lipschitz
+constant is $2S_je^{2S_j}$ (Lemma~\ref{lem:sg-tal:replica-symmetric-one-site-lipschitz}); the book's (6.90)--(6.91) use the latter.
+
+\emph{(4) Differences recorded.} Constant $2$ against $4$ (a); extension by conditional independence replaced by a general lemma (b); finite mixtures (c); site symmetry as an explicit input (d); corrected $\Omega_1$ (e); the exactly-one-removed-site condition (f). The final assembly in the diluted model (Step~4 of Proposition~\ref{prop:sg-tal:replica-symmetric-prop-644}) is not yet formalized, so no part of Theorem~6.4.1 is marked as proved.
+\end{remark}
 
 \begin{proposition}[Proposition 6.4.6]\label{prop:sg-tal:replica-symmetric-prop-646}
 \talsource{Section~6.4, Proposition~6.4.6, (6.92)--(6.95)}
@@ -4161,6 +4312,10 @@ does not cover the case yet).
  proves the induction by a plain induction on $n$ (no base case $N=p$, the case $k\ge N/2$ with $K_2\ge8$ absorbed), proves the claim also for $r(p-1)>N-k$
  where the book's (6.98) was not defined, and works with the transport cost (an infimum over couplings; attainment by i.i.d.\ variables $z_i$ as printed in (6.65)
  is not shown). Severity: sharper in Lean and design choice. Remark~\ref{rem:sg-tal:replica-symmetric}.
+\item \textbf{Section 6.4, Lemma 6.4.5 and Proposition 6.4.4, (6.78) and (6.90) (lines 14007, 14059--14172).} Printed: $\Omega_1=\{\exists j\le r,\,i(j,p-2)\ge N-k+1\}$; correct: $i(j,p-1)\ge N-k+1$ (so that $I_j\subseteq\{1,\dots,N-k\}$; the printed index is meaningless for $p=2$). Printed: the coupling ``given $J$''
+ costs $2D$ in (6.90) and the result carries $4\,\mathrm ESe^{2S}$; Lean's mixture coupling (near-optimal couplings through the infimum, no factor $2$ lost) gives $2\,\mathrm ESe^{2S}$. Skipped steps: the extension of a coupling of the $J$-marginals to the whole sequence (done by a general lemma in Lean), the combination of the couplings for the finitely many values of $J$,
+ the use of site symmetry to replace $D(s)$ of a random set $s$ by $D(N-k,|s|,\gamma_0)$ (needs the invariance of the mark law, Remark~\ref{rem:sg-tal:replica-errata-exchangeability}), and in Lemma 6.4.5 the condition that each term reads exactly one removed site. Severity: misprint, sharper in Lean, skipped steps.
+ Remark~\ref{rem:sg-tal:replica-symmetric-prop-644}.
 \item \textbf{Section 6.4, (6.78)--(6.79).} Lean's rare-event lemma needs $2\le p<N$ whereas the book allows $p=1$. Severity: restriction in the formalization (open).
  Remark~\ref{rem:sg-tal:replica-errata-unary}; the per-clause version of the rare event is also explained in Remark~\ref{rem:sg-tal:diluted-rare-event}.
 \item \textbf{Section 6.4, Lemma 6.4.9, (6.107) and (6.115) (line 14447).} The book asserts the rate $K/N$ and does not give the proof (``we do not give these details'');

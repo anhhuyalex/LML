@@ -59,15 +59,11 @@ theorem integral_integral_pi_tilted_cavityFieldEnergy_abs_le_sqrt {N M : ℕ} {R
   have hfm : Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (R → SmartPathState N M × (Fin M → ℝ)) => f (fun r => (p.2 r).1.1) :=
     (measurable_of_finite f).comp hspin
-  have hprob : ∀ p : SmartPathDisorder N M × (Fin M → ℝ), IsProbabilityMeasure
-      (((smartPathBase N M).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-        (cavityFieldEnergy V J t q s p.1 p.2)) := fun p =>
-    isProbabilityMeasure_tilted_cavityFieldEnergy hVm hB J t q s p
   exact integral_integral_pi_tilted_abs_le_sqrt (Ω := SmartPathDisorder N M × (Fin M → ℝ))
     (α := SmartPathState N M × (Fin M → ℝ)) (ι := R)
     (μ := (smartPathBase N M).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) (P := P)
     (E := fun p x => cavityFieldEnergy V J t q s p.1 p.2 x)
-    (measurable_cavityFieldEnergy (N := N) hVm J t q s) hprob
+    (measurable_cavityFieldEnergy (N := N) hVm J t q s)
     (G := fun p σ => f (fun r => (σ r).1.1)) hfm (C := C) (fun _ σ => hC _)
 
 
