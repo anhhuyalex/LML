@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBoun
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 
 /-!
 # Expected single-replica Gibbs averages
@@ -30,7 +31,8 @@ the statements of `ReplicaComparison`, `ReplicaEquivariance` and `ReplicaProduct
 * `MeasureTheory.integral_integral_tilted_le_add`: a pointwise inequality `F ≤ G + b` of bounded
   observables passes to the expected Gibbs averages;
 * `MeasureTheory.integral_integral_tilted_comp_equiv`: the expected Gibbs average is invariant under
-  a joint symmetry of the environment, the base measure and the energy.
+  a joint symmetry of the environment, the base measure and the energy (the one-replica case of
+  `integral_integral_pi_tilted_comp_equiv`).
 -/
 
 @[expose] public section
@@ -163,16 +165,10 @@ theorem integral_integral_tilted_comp_equiv (φ : Ω ≃ᵐ Ω) (ψ : α ≃ᵐ 
     (hE : ∀ ω a, E (φ ω) (ψ a) = E ω a) {H H' : Ω → α → ℝ}
     (hH : ∀ ω a, H (φ ω) (ψ a) = H' ω a) :
     ∫ ω, ∫ a, H ω a ∂(μ.tilted (E ω)) ∂P = ∫ ω, ∫ a, H' ω a ∂(μ.tilted (E ω)) ∂P := by
-  rw [← hP.integral_comp' (fun ω => ∫ a, H ω a ∂(μ.tilted (E ω)))]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-  dsimp only
-  have hT : μ.tilted (E (φ ω)) = (μ.tilted (E ω)).map ψ := by
-    rw [map_tilted_measurableEquiv ψ hμ]
-    congr 1
-    funext a
-    rw [Function.comp_apply, ← hE ω (ψ.symm a), MeasurableEquiv.apply_symm_apply]
-  rw [hT, integral_map_equiv ψ]
-  exact integral_congr_ae (Filter.Eventually.of_forall fun a => hH ω a)
+  have h := integral_integral_pi_tilted_comp_equiv (R := Unit) (μ := μ) (P := P) (E := E) φ ψ hP hμ
+    hE (H := fun ω σ => H ω (σ default)) (H' := fun ω σ => H' ω (σ default))
+    fun ω σ => hH ω (σ default)
+  simpa only [integral_pi_unique] using h
 
 end Equivariance
 

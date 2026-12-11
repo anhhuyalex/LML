@@ -578,9 +578,9 @@ theorem hasDerivAt_interpPressure_eq (N M : ℕ) {V : (Fin M → ℝ) → ℝ}
   obtain ⟨δ, hδ, hδb⟩ := exists_Ioo_nhds_bound hs
   have hlogm : Measurable fun ω : InterpDisorder N M =>
       Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x) ∂interpBase N M) :=
-    Real.measurable_log.comp (Real.measurable_exp.comp
-      (measurable_interpEnergy_uncurry N M hVm q r s)).stronglyMeasurable.integral_prod_right'
-        |>.measurable
+    Real.measurable_log.comp
+      (Real.measurable_exp.comp (measurable_interpEnergy_uncurry N M hVm q r s)
+        ).stronglyMeasurable.integral_prod_right'.measurable
   have hlogi : Integrable (fun ω : InterpDisorder N M =>
       Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x) ∂interpBase N M))
       (interpDisorderLaw N M) := by

@@ -622,13 +622,13 @@ conjugate `p₁, p₂`, `|d/dv ν_{t,v}(f)|` is bounded by `K` times the Hölder
 theorem exists_hasDerivAt_cavity_v_unweighted_holder
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q v : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        (_hv : v ∈ Set.Ioo (0 : ℝ) 1) (variance : ℝ≥0)
-        {u : ℝ → ℝ} (_hd : ∀ j < 2, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 2, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-        (_hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2)
-        {p₁ p₂ : ℝ} (_hp : p₁.HolderConjugate p₂),
+      ∀ (N M : ℕ) {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
+        {u : ℝ → ℝ}, (∀ j < 2, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 2, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
+        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
+        ∀ {p₁ p₂ : ℝ}, p₁.HolderConjugate p₂ →
         let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
           Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
         let μ₀ (ω : SmartPathDisorder N M) :=
@@ -687,12 +687,12 @@ theorem exists_hasDerivAt_cavity_v_unweighted_holder
 theorem exists_hasDerivAt_cavity_v_unweighted_first_moment
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q v : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        (_hv : v ∈ Set.Ioo (0 : ℝ) 1) (variance : ℝ≥0)
-        {u : ℝ → ℝ} (_hd : ∀ j < 2, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 2, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-        (_hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2),
+      ∀ (N M : ℕ) {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
+        {u : ℝ → ℝ}, (∀ j < 2, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 2, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
+        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
         let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
           Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
         let μ₀ (ω : SmartPathDisorder N M) :=
@@ -741,13 +741,13 @@ theorem exists_hasDerivAt_cavity_v_unweighted_first_moment
 theorem exists_hasDerivAt_cavity_v_unweighted_of_ae_abs_le
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q v : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        (_hv : v ∈ Set.Ioo (0 : ℝ) 1) (variance : ℝ≥0)
-        {u : ℝ → ℝ} (_hd : ∀ j < 2, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 2, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-        (_hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2)
-        {M_f : ℝ},
+      ∀ (N M : ℕ) {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
+        {u : ℝ → ℝ}, (∀ j < 2, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 2, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
+        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
+        ∀ {M_f : ℝ},
         let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
           Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
         let μ₀ (ω : SmartPathDisorder N M) :=
@@ -811,14 +811,14 @@ supply the bounds on the moving factors `ψ_{r₁} = ψ_{r₂} = u'`, and `K` is
 theorem exists_hasDerivAt_cavity_v_deriv_mul_holder
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {r₁ r₂ : R} (_hr : r₁ ≠ r₂)
-        {t q v : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        (_hv : v ∈ Set.Ioo (0 : ℝ) 1) (variance : ℝ≥0)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-        (_hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2)
-        {p₁ p₂ : ℝ} (_hp : p₁.HolderConjugate p₂),
+      ∀ (N M : ℕ) {r₁ r₂ : R}, r₁ ≠ r₂ →
+        ∀ {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
+        {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
+        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
+        ∀ {p₁ p₂ : ℝ}, p₁.HolderConjugate p₂ →
         let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
           Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
         let μ₀ (ω : SmartPathDisorder N M) :=
@@ -890,13 +890,13 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_holder
 theorem exists_hasDerivAt_cavity_v_deriv_mul_first_moment
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {r₁ r₂ : R} (_hr : r₁ ≠ r₂)
-        {t q v : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        (_hv : v ∈ Set.Ioo (0 : ℝ) 1) (variance : ℝ≥0)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-        (_hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2),
+      ∀ (N M : ℕ) {r₁ r₂ : R}, r₁ ≠ r₂ →
+        ∀ {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
+        {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
+        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
         let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
           Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
         let μ₀ (ω : SmartPathDisorder N M) :=
@@ -958,14 +958,14 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_first_moment
 theorem exists_hasDerivAt_cavity_v_deriv_mul_of_ae_abs_le
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {r₁ r₂ : R} (_hr : r₁ ≠ r₂)
-        {t q v : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        (_hv : v ∈ Set.Ioo (0 : ℝ) 1) (variance : ℝ≥0)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ}
-        (_hf : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2)
-        {M_f : ℝ},
+      ∀ (N M : ℕ) {r₁ r₂ : R}, r₁ ≠ r₂ →
+        ∀ {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
+        {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
+        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
+        ∀ {M_f : ℝ},
         let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
           Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
         let μ₀ (ω : SmartPathDisorder N M) :=

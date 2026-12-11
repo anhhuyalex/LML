@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
@@ -18,7 +19,12 @@ space of `R` replicas, whose Gibbs law is the tilt of the product law by the sum
 * `MeasureTheory.integral_tilted_comp_of_map_eq`: an observable of `T` has the same average under
   `μ.tilted (e ∘ T)` as under `ν.tilted e`, if `T` pushes `μ` to `ν`;
 * `MeasureTheory.integral_integral_tilted_comp_of_map_eq`: the nested (quenched) statement;
-* `MeasureTheory.integral_integral_pi_tilted_comp_of_map_eq`: the replica statement.
+* `MeasureTheory.integral_integral_pi_tilted_comp_of_map_eq`: the replica statement;
+* `MeasureTheory.integral_integral_pi_tilted_comp_equiv`: the master symmetry statement for
+  measure-preserving measurable equivalences of the disorder and of the base space, with no
+  measurability or integrability hypothesis on the energy or the observable. The one-replica
+  statement `integral_integral_tilted_comp_equiv` and the site and constraint symmetries of the
+  SK, perceptron and smart-path models are one-line corollaries.
 -/
 
 @[expose] public section
@@ -90,5 +96,31 @@ theorem integral_integral_pi_tilted_comp_of_map_eq {Z Ξ Z₀ Ξ₀ R : Type*} [
     (γ := fun z₀ σ => ∑ r, γ z₀ (σ r)) hh hγ'
   simp only [pi_tilted_eq_tilted_pi]
   exact h1
+
+/-- **Master symmetry of a disorder-averaged replica Gibbs average.** Let `φ` and `ψ` be measurable
+equivalences of the disorder space and of the base space that preserve `P` and `μ` and leave the
+energy invariant, `E (φ ω) (ψ a) = E ω a`. Then two `R`-replica observables related by
+`H (φ ω) (ψ ∘ σ) = H' ω σ` have the same disorder average of their Gibbs averages. The base law
+`μ` is arbitrary and neither the energy nor the observables need to be measurable, because the
+inner Gibbs law is transported exactly (the tilted law of `E (φ ω)` is the image of that of
+`E ω` under `ψ`) and the outer integral by `MeasurePreserving.integral_comp'`. -/
+theorem integral_integral_pi_tilted_comp_equiv {Ω α R V : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [Fintype R] [NormedAddCommGroup V] [NormedSpace ℝ V] {μ : Measure α}
+    {P : Measure Ω} {E : Ω → α → ℝ} (φ : Ω ≃ᵐ Ω) (ψ : α ≃ᵐ α)
+    (hP : MeasurePreserving φ P P) (hμ : MeasurePreserving ψ μ μ)
+    (hE : ∀ ω a, E (φ ω) (ψ a) = E ω a) {H H' : Ω → (R → α) → V}
+    (hH : ∀ ω σ, H (φ ω) (fun r => ψ (σ r)) = H' ω σ) :
+    ∫ ω, ∫ σ, H ω σ ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P =
+      ∫ ω, ∫ σ, H' ω σ ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P := by
+  rw [← hP.integral_comp' (fun ω => ∫ σ, H ω σ ∂(Measure.pi fun _ : R => μ.tilted (E ω)))]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
+  dsimp only
+  have hT : μ.tilted (E (φ ω)) = (μ.tilted (E ω)).map ψ := by
+    rw [map_tilted_measurableEquiv ψ hμ]
+    congr 1
+    funext a
+    rw [Function.comp_apply, ← hE ω (ψ.symm a), MeasurableEquiv.apply_symm_apply]
+  rw [hT, integral_pi_map_equiv _ ψ]
+  exact integral_congr_ae (Filter.Eventually.of_forall fun σ => hH ω σ)
 
 end MeasureTheory

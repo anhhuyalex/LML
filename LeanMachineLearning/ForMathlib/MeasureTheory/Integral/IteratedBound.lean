@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Analysis.RCLike.Basic
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 
 /-!
 # Pointwise domination of a triple iterated integral
@@ -154,12 +155,15 @@ theorem integral_prod_fun_snd_of_isProbabilityMeasure {X Y E : Type*} [Measurabl
   rw [integral_fun_snd, probReal_univ, one_smul]
 
 /-- A uniform bound on an observable bounds its average over a probability measure. No
-measurability or integrability hypotheses are needed for this bound. -/
+measurability or integrability hypotheses are needed for this bound. This is
+`norm_integral_le_of_forall_norm_le` for `ℝ`, where `0 ≤ M` follows from `hf` because a probability
+space is nonempty. -/
 theorem abs_integral_le_of_forall_abs_le {X : Type*} [MeasurableSpace X] (μ : Measure X)
     [IsProbabilityMeasure μ] {f : X → ℝ} {M : ℝ} (hf : ∀ x, |f x| ≤ M) :
     |∫ x, f x ∂μ| ≤ M := by
-  simpa using norm_integral_le_of_norm_le_const (μ := μ) (f := f) (C := M)
-    (ae_of_all _ fun x => by simpa only [Real.norm_eq_abs] using hf x)
+  obtain ⟨x₀⟩ := μ.nonempty_of_neZero
+  simpa only [Real.norm_eq_abs] using norm_integral_le_of_forall_norm_le (ρ := μ) (Y := f)
+    ((abs_nonneg _).trans (hf x₀)) fun x => by simpa only [Real.norm_eq_abs] using hf x
 
 /-- An almost everywhere uniform bound on an environment-dependent vector-valued observable
 bounds its iterated average over probability measures. -/

@@ -30,6 +30,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivZeroOfEventuallyZero
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FixedPointDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Gradient.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
@@ -1168,6 +1169,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExtern
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpFieldStein
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPressureAssembly
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPressureContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPressureDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpSiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivative

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathAssembly
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 
 /-!
 # Exchangeable constraints on the smart path
@@ -175,12 +176,8 @@ theorem integral_integral_pi_tilted_smartPathPerm
     (hH : ∀ ω σ, H (smartPathDisorderPerm π ω) (fun r => smartPathStatePerm π (σ r)) = H' ω σ) :
     ∫ ω, ∫ σ, H ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P =
       ∫ ω, ∫ σ, H' ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P := by
-  rw [← hP.integral_comp'
-    (fun ω => ∫ σ, H ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)))]
-  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-  dsimp only
-  rw [tilted_smartPathPerm π hμ hE ω, integral_pi_map_equiv _ (smartPathStatePerm π)]
-  exact integral_congr_ae (ae_of_all _ fun σ => hH ω σ)
+  exact integral_integral_pi_tilted_comp_equiv (smartPathDisorderPerm π) (smartPathStatePerm π)
+    hP hμ hE hH
 
 /-- **Exchangeability of the pair averages** of a spin-only observable, for kernels related by
 `U(π·ω, π·a, π·b) = U'(ω, a, b)`. -/

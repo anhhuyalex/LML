@@ -1771,28 +1771,64 @@ where the two replicas $\theta^1,\theta^2$ share the quenched Gaussians $z$ and 
 Differentiate $\mathbb E\log\mathbb E_\xi e^{V(\sqrt q z+\sqrt{1-q}\xi)}$ under the integral sign. The derivative of the field in $q$ has a $z$-part $(2\sqrt q)^{-1}z_k$ and a $\xi$-part $-(2\sqrt{1-q})^{-1}\xi_k$; Gaussian integration by parts in $z_k$ and in $\xi_k$ turns the two terms into the second-moment expressions above. Corrected reading of the book: (5.101) has two replicas that share $z$.
 \end{proof}
 
+\begin{theorem}[(5.102): the pair-product estimate]\label{thm:sg-tal:vstat-pair-product}
+\lean{SpinGlasses.exists_abs_pairProduct_sub_rAQ_le,
+      SpinGlasses.abs_integral_decoupledPairProduct_sub_le,
+      SpinGlasses.abs_integral_pairTriple_sub_le_of_ne,
+      SpinGlasses.abs_integral_pairTriple_sub_le,
+      SpinGlasses.abs_integral_pairTriple_le,
+      SpinGlasses.abs_cube_mul_sum_sum_erase_sum_erase_sub_le,
+      SpinGlasses.abs_pairProduct_numeric_le,
+      SpinGlasses.exists_hasDerivAt_pStar_q_add_le,
+      SpinGlasses.exists_abs_pStar_sub_formula_le,
+      Finset.abs_sum_sum_erase_sum_erase_sub_le,
+      MeasureTheory.integral_integral_pi_tilted_const_mul_sum_sum_erase_sum_erase,
+      MeasureTheory.measurePreserving_pi_sum_split}
+\leanok
+\uses{lem:sg-tal:vstat-block-split,lem:sg-tal:vstat-replica-perturbation,
+      thm:sg-tal:vstat-pstar-q-derivative,lem:sg-tal:vstat-cavity-comparison}
+\talsource{Proof of Proposition~5.5.6, (5.102)}
+There is a universal $c_0>0$ (one can take $c_0=4e^4$) such that for a symmetric two-body potential $u$ with the regularity of \texttt{PairPotentialTwo} there is $K$ such that for $M\ge3$, $\alpha=M/(N+1)\le2$ with $c_0\alpha D\le1$ and $q\in[0,1]$,
+\[
+ \Bigl|\mathbb E\Bigl\langle c^3\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}w(\theta^1_{k_1},\theta^1_{k_2})\,w(\theta^2_{k_1},\theta^2_{k_3})\Bigr\rangle-r(\alpha,q)\Bigr|\le\frac K{\sqrt{N+1}},\qquad c=\frac1{N+1},
+\]
+where $\langle\cdot\rangle$ is the two-replica Gibbs average of the decoupled system with shared quenched $z$ (this is the reading of the book's (5.101)--(5.102) with the replica superscripts restored). Consequently $\partial p^*_{N,M}/\partial q=-\tfrac12\,r(\alpha,q)+O(N^{-1/2})$ and the integrated form $|p^*_{N,M}(q)-p^*_{N,M}(1)-\tfrac12\int_q^1r(\alpha,x)\,dx|\le K/\sqrt{N+1}$ hold.
+\end{theorem}
+\begin{proof}
+\leanok
+\emph{Step 1 (repeated indices).} The terms with $k_2=k_3$ are bounded by $D^2$ each; there are $M(M-1)$ of them, so they contribute $O(c)$ after the factor $c^3$.
+\emph{Step 2 (a triple by symmetry).} The $M(M-1)(M-2)$ terms with distinct indices are all equal in law to the term of three fixed constraints, by invariance of the decoupled system under permutations of the constraints. The numerical comparison $c^3M(M-1)(M-2)\,(r/\alpha^2)$ against $\alpha r$ costs $3c$.
+\emph{Step 3 (block split).} For three distinct constraints, split the Gibbs measure over the block of the three and its complement with Lemma~\ref{lem:sg-tal:vstat-block-split}; the three removed fields are compared to the fields of the remaining system using (5.98) (Lemma~\ref{lem:sg-tal:vstat-replica-perturbation}).
+\emph{Step 4 (the cavity first moment).} After the comparison, the average of the product $w(\theta^1_{k_0},\theta^1_{k_1})w(\theta^2_{k_0},\theta^2_{k_2})$ is evaluated by the cavity first-moment estimate: it equals $r^*/\alpha^2$ up to $O(\sqrt c)$.
+Summing the three contributions gives $8B+4c$ with $B=O(\sqrt c)$.
+\end{proof}
+
 \begin{theorem}[The integrated formula and (5.93)]\label{thm:sg-tal:vstat-W-formula}
-\lean{SpinGlasses.PairPotentialTwo.Wfun_eq_of_pairProduct,
+\lean{SpinGlasses.PairPotentialTwo.Wfun_eq,
+      SpinGlasses.PairPotentialTwo.Wfun_eq_Wfun_one_add,
+      SpinGlasses.PairPotentialTwo.hasDerivAt_Wfun_q,
+      SpinGlasses.PairPotentialTwo.exists_pairProduct_hyp,
+      SpinGlasses.PairPotentialTwo.Wfun_eq_of_pairProduct,
+      SpinGlasses.PairPotentialTwo.Wfun_eq_Wfun_one_add_of_pairProduct,
       SpinGlasses.PairPotentialTwo.hasDerivAt_Wfun_q_of_pairProduct,
+      SpinGlasses.PairPotentialTwo.abs_Wfun_sub_formula_le,
       SpinGlasses.PairPotentialTwo.abs_pStar_sub_integral_rAQ_le,
       SpinGlasses.PairPotentialTwo.continuousOn_rAQ,
       SpinGlasses.abs_Wfun_sub_Wfun_le, SpinGlasses.PairPotential.abs_rAQ_sub_rAQ_le}
 \leanok
-\uses{thm:sg-tal:vstat-pstar-increment,thm:sg-tal:vstat-pstar-q-derivative}
+\uses{thm:sg-tal:vstat-pstar-increment,thm:sg-tal:vstat-pstar-q-derivative,
+      thm:sg-tal:vstat-pair-product}
 \talsource{Proposition~5.5.6, (5.93)}
-Assume the pair-product estimate (5.102): $\bigl|\mathbb E\langle T\rangle-r(\alpha,q)\bigr|\le K/\sqrt{N+1}$ for $q\in(0,1)$, $M\ge3$, $\alpha=M/(N+1)\le2$ and $c_1\alpha D\le1$. Then for $0\le\alpha\le2$ with $c_0\alpha D\le1$ and $x\in[0,1]$,
+Let $u$ be a symmetric two-body potential with the regularity of \texttt{PairPotentialTwo}. There is $c_0\ge4e^4$ such that for $0\le\alpha\le2$ with $c_0\alpha D\le1$ and $x\in[0,1]$,
 \[
  W(\alpha,x)=\frac{\alpha^2}{2}\,\mathbb E\,u(z,z')+\frac12\int_x^1 r(\alpha,t)\,dt ,
 \]
-and consequently $\partial W/\partial q=-\tfrac12 r(\alpha,q)$ (5.93). Here $r(\alpha,t)=\alpha\,r^*(t,\gamma_{\alpha,t})$.
+and consequently $\partial W/\partial q=-\tfrac12 r(\alpha,q)$ on $(0,1)$ (5.93). Here $r(\alpha,t)=\alpha\,r^*(t,\gamma_{\alpha,t})$. This is unconditional: the pair-product estimate (5.102) (Theorem~\ref{thm:sg-tal:vstat-pair-product}) supplies the hypothesis of the general version \texttt{Wfun\_eq\_of\_pairProduct}, which assumes $\bigl|\mathbb E\langle T\rangle-r(\alpha,q)\bigr|\le K/\sqrt{N+1}$ for $q\in(0,1)$, $M\ge3$, $\alpha=M/(N+1)\le2$ and $c_1\alpha D\le1$.
 \end{theorem}
 \begin{proof}
 \leanok
-For fixed $N$ and $M\ge1$, (5.101) and the pair-product estimate give $|p^*_{N,M}(x)-(p^*_{N,M}(1)+\tfrac12\int_x^1r(\alpha',t)dt)|\le\varepsilon/2$ with $\alpha'=M/(N+1)$. The value at $q=1$ is the explicit $\alpha'^2/2\,\mathbb Eu$ (5.103). Replace $p^*$ by $W$ with (5.91) and $\alpha'$ by $\alpha$ using the Lipschitz bounds $|W(\alpha)-W(\beta)|\le(\alpha-\beta)+2D(\alpha-\beta)^2$ and $|r(\alpha)-r(\beta)|\le|\alpha-\beta|$. Taking $M=\lfloor\alpha(N+1)\rfloor$ and $N\to\infty$ proves the identity. The derivative follows by differentiating the integral with the continuity of $t\mapsto r(\alpha,t)$.
+For fixed $N$ and $M\ge1$, (5.101) and the pair-product estimate give $|p^*_{N,M}(x)-(p^*_{N,M}(1)+\tfrac12\int_x^1r(\alpha',t)dt)|\le\varepsilon/2$ with $\alpha'=M/(N+1)$. The value at $q=1$ is the explicit $\alpha'^2/2\,\mathbb Eu$ (5.103). Replace $p^*$ by $W$ with (5.91) and $\alpha'$ by $\alpha$ using the Lipschitz bounds $|W(\alpha)-W(\beta)|\le(\alpha-\beta)+2D(\alpha-\beta)^2$ and $|r(\alpha)-r(\beta)|\le|\alpha-\beta|$. Taking $M=\lfloor\alpha(N+1)\rfloor$ and $N\to\infty$ proves the identity. The derivative follows by differentiating the integral with the continuity of $t\mapsto r(\alpha,t)$. The unconditional statement instantiates the hypothesis with $c_1=c_0$ of (5.102) and its constant $K$; the quantifiers match because (5.102) is stated for $t\in[0,1]$, a superset of $(0,1)$, and for $\alpha=M/(N+1)$.
 \end{proof}
-\begin{remark}[Status]
-The pair-product estimate (5.102) is taken as a hypothesis here; its proof is a separate work package and the unconditional (5.93) will follow by instantiating it.
-\end{remark}
 
 \begin{theorem}[Derivative of the interpolating pressure along $s$, general field energy]\label{thm:sg-tal:vstat-interp-derivative}
 \lean{SpinGlasses.hasDerivAt_interpPressure_eq, SpinGlasses.integral_interp_external_field_ibp}
