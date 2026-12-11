@@ -163,4 +163,5 @@ theorem abs_div_sub_div_le_abs_div_add_abs_div {K : Type*} [Field K] [LinearOrde
     rw [abs_div, abs_of_pos hB']
     exact (div_le_one₀ hB').mpr hA'
   rw [abs_mul, ← neg_sub A A', neg_div, abs_neg]
-  exact add_comm (|(B - B') / B|) _ ▸ add_le_add_left (mul_le_of_le_one_left (abs_nonneg _) h_ratio) _
+  have := mul_le_of_le_one_left (abs_nonneg ((B - B') / B)) h_ratio
+  linarith

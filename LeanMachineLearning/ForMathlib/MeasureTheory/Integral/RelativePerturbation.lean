@@ -31,8 +31,8 @@ namespace MeasureTheory
 variable {X : Type*} [MeasurableSpace X] {η : Measure X}
 
 /-- **A relative perturbation of the weight moves the weighted integral by at most `q ∫ A`.** -/
-theorem abs_integral_mul_sub_integral_mul_le_of_abs_sub_le {s A A' : X → ℝ} (hs : AEStronglyMeasurable s η)
-    (hs1 : ∀ x, |s x| ≤ 1) (hA : Integrable A η) (hA' : Integrable A' η) {q : ℝ}
+theorem abs_integral_mul_sub_integral_mul_le_of_abs_sub_le {s A A' : X → ℝ}
+    (hs : AEStronglyMeasurable s η) (hs1 : ∀ x, |s x| ≤ 1) (hA : Integrable A η) (hA' : Integrable A' η) {q : ℝ}
     (hq : ∀ x, |A x - A' x| ≤ q * A x) :
     |∫ x, s x * A x ∂η - ∫ x, s x * A' x ∂η| ≤ q * ∫ x, A x ∂η := by
   have h1 : Integrable (fun x => s x * A x) η :=

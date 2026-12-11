@@ -8,11 +8,51 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RelativePerturbation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGibbsRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
 
 /-!
-# The diluted SK model: one site at a time (the step (6.45) of Proposition 6.2.7)
+# The diluted SK model: near-independence of the spins seen by one new site (Proposition 6.2.7)
+
+Talagrand's Proposition 6.2.7 is the form of Property `C` used by the cavity method. Let `ι` be
+the `N - 1` sites of the cavity system (`⟨·⟩₋`, the Gibbs measure
+`G = (Measure.pi fun _ => η).tilted (dilutedEnergy p θ r t)` of the disorder `(r, t)`), and let the
+new site `N` carry the spin `x ∈ X` with the a priori law `η` (`Av σ_N = ∫ · dη`). The clauses
+through `N` involve the disjoint sets `J j ⊆ ι` of `p - 1` further sites (the book's
+`I_j \ {N}`), with `W_j (ρ, x)` depending on `ρ` only through `ρ|_{J j}`, and `ℰ = exp ∑_j W_j`.
+Put `f ρ = ∫ exp (∑_j W_j (ρ, x)) dη(x)` (`Av ℰ`) and `f' ρ = ∫ s x * exp (∑_j W_j (ρ, x)) dη(x)`
+(`Av σ_N ℰ` for `s = id`). The product measure `μ` of (6.42) is realized, as in the book, by `N - 1`
+independent replicas: `⟨f⟩_• = ⟨f (σ₁¹, …, σ_{N-1}^{N-1})⟩₋ = ∫ f (fun j => τ j j) ∂(pi G)`, where
+`τ j` is the configuration of replica `j`. The estimate (6.43) then reads
+`E₋ |⟨f'⟩₋ / ⟨f⟩₋ - ⟨f'⟩_• / ⟨f⟩_•| ≤ 8 r (p - 1)² K₀ / (N - 1) ∑_j exp (2 S_j)`.
+
+The proof is the book's: change the spins one at a time (the chain `⟨f_{i-1}⟩ → ⟨f_i⟩` of (6.44)),
+and bound each step by Property `C` (applied twice, (6.45)). Here the chain is written with the
+unnormalized replica integrals of Property `C`
+(`DilutedPropertyC.integral_abs_replica_ratio_sub_le`), the telescoping over the sites is `Finset.sum_filter_lt_sub_filter_le`, and the two ends are
+identified with `⟨f'⟩₋ / ⟨f⟩₋` and `⟨f'⟩_• / ⟨f⟩_•` through the replica Gibbs ratio of
+`ForMathlib/Probability/Gibbs/ReplicaGibbsRatio.lean`.
+
+## Main declarations
+
+* `SpinGlasses.integral_pi_tilted_dilutedEnergy_div_eq`: a Gibbs replica ratio of the diluted model
+  as a ratio of the unnormalized integrals of Property `C`.
+* `SpinGlasses.DilutedPropertyC.integral_abs_replica_ratio_sub_le`: one step of the chain.
+* `SpinGlasses.DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le`: the whole chain, for abstract
+  `f`, `f'` and abstract step bounds `Q i`.
+* `SpinGlasses.DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum`: Proposition 6.2.7
+  for `f`, `f'` the cavity averages of `exp ∑_j W_j`, with the constants `B`, `B*` of `C` and the
+  sharper bound `2 (k B + B*) / N ∑_j |J j| (e^{2 S_j} - 1)`, `k = ∑_j |J j|`.
+* `SpinGlasses.DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_card_eq`: the printed
+  form (6.43) with `B = B* = K₀` and `|J j| = p - 1`.
+* `SpinGlasses.exists_integral_abs_gibbs_ratio_sub_diag_le`: (6.43) under (6.10), with the `K₀` of
+  Theorem 6.2.2; `SpinGlasses.exists_integral_abs_gibbs_ratio_sub_diag_le_units`: for Ising spins.
+
+## References
+
+* [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Section 6.2, (6.42)-(6.46),
+  Proposition 6.2.7.
 -/
 
 @[expose] public section
@@ -22,7 +62,7 @@ open scoped ENNReal NNReal
 
 namespace SpinGlasses
 
-universe u
+universe u v w₁ w₂
 
 variable {X T : Type*} [MeasurableSpace X] [MeasurableSpace T]
 
@@ -53,6 +93,15 @@ theorem integral_pi_tilted_dilutedEnergy_div_eq {ι κ : Type*} [Fintype ι] [Li
     (integral_exp_pos_of_ae_le hEm.aemeasurable (ae_of_all _ hEbd)
       (μ := Measure.pi fun _ : ι => η)).ne' Yn Yd
 
+/-- **One step of the chain (6.45).** Let `f ≥ 0`, `f'` with `|f'| ≤ f` depend on the sites of `K`,
+and let `S ⊆ K` not contain `i ∈ K`. Let `rat S` be the ratio of unnormalized replica integrals of
+Property `C` for the configuration `σ ↦ (j ↦ if j ∈ S then σ j j else σ j a₀)` (the sites of `S`
+read their own replica `j`, the others the base replica `a₀`). If changing the spin at `i` changes `f`
+and `f'` by at most `Q f` (`hstep`), then
+`E |rat S - rat (S ∪ {i})| ≤ 2 (|K| B + B*) Q / N`.
+The proof is the book's: `|a / b - c / d| ≤ |(a - c) / b| + |(b - d) / b|` for `|c| ≤ d`, and
+Property `C` for the two sign-changing functions `f' ∘ g_S - f' ∘ g_{S ∪ {i}}` and `f ∘ g_S - f ∘ g_{S ∪ {i}}`
+(swapping the replicas `a₀` and `i` at the site `i` exchanges `g_S` and `g_{S ∪ {i}}`). -/
 theorem DilutedPropertyC.integral_abs_replica_ratio_sub_le {p : ℕ} {θ : T → (Fin p → X) → ℝ}
     {ν : Measure T} [IsProbabilityMeasure ν] {η : Measure X} [IsProbabilityMeasure η] {N : ℕ}
     {γ₀ B B' : ℝ} (h : DilutedPropertyC.{u, u} p θ ν η N γ₀ B B')
@@ -145,7 +194,8 @@ theorem DilutedPropertyC.integral_abs_replica_ratio_sub_le {p : ℕ} {θ : T →
           exact mul_le_mul_of_nonneg_right (hf' _) (exp_pos _).le)
       simpa only [Real.norm_eq_abs] using h1
     have hdb : Num ω (fun σ => f (gs (insert i S) σ)) ≤ (1 + Q) * Num ω (fun σ => f (gs S σ)) := by
-      change ∫ σ, f (gs (insert i S) σ) * eb ω σ ∂(Measure.pi fun _ : ι => Measure.pi fun _ : ι => η) ≤
+      change ∫ σ, f (gs (insert i S) σ) * eb ω σ
+          ∂(Measure.pi fun _ : ι => Measure.pi fun _ : ι => η) ≤
         (1 + Q) * ∫ σ, f (gs S σ) * eb ω σ ∂(Measure.pi fun _ : ι => Measure.pi fun _ : ι => η)
       rw [← integral_const_mul]
       refine integral_mono (hiF _) ((hiF S).const_mul _) fun σ => ?_
@@ -219,6 +269,13 @@ theorem DilutedPropertyC.integral_abs_replica_ratio_sub_le {p : ℕ} {θ : T →
     _ ≤ _ := add_le_add hC1 hC2
     _ = _ := by ring
 
+/-- **The chain (6.44) of Proposition 6.2.7 for abstract `f`, `f'`.** Let `ι` be a nonempty finite
+linearly ordered site type of cardinality `N` for which Property `C` holds, let `f ≥ 0` and `f'`
+with `|f'| ≤ f` be functions of the configuration that depend only on the sites of `K`, and
+suppose that changing the spin at a site `i ∈ K` changes `f` and `f'` by at most `Q i * f`. Then
+`E |⟨f'⟩₋ / ⟨f⟩₋ - ⟨f'⟩_• / ⟨f⟩_•| ≤ ∑_{i ∈ K} 2 (|K| B + B*) Q i / N`,
+where `⟨·⟩₋` is the one-replica Gibbs average and `⟨g⟩_• = ⟨g (σ₁¹, …, σ_N^N)⟩₋` the average of
+(6.42) over `N` independent replicas of the Gibbs measure. -/
 theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le {p : ℕ} {θ : T → (Fin p → X) → ℝ}
     {ν : Measure T} [IsProbabilityMeasure ν] {η : Measure X} [IsProbabilityMeasure η] {N : ℕ}
     {γ₀ B B' : ℝ} (h : DilutedPropertyC.{u, u} p θ ν η N γ₀ B B')
@@ -343,9 +400,14 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le {p : ℕ} {θ : T 
         integral_finsetSum _ hD
     _ ≤ _ := sum_le_sum hA
 
-universe v
 
-/-- **Proposition 6.2.7 (6.43), general form.** -/
+/-- **Proposition 6.2.7 (6.43), with the constants `B`, `B*` of Property `C`.** The cavity
+system has the sites `ι`, the new spin lives in `X` with law `η`, the sets `J j ⊆ ι` are pairwise
+disjoint, `W j (ρ, x)` depends on `ρ` only through `ρ|_{J j}` and is bounded by `S j`, and `s` is a
+measurable observable of the new spin with `|s| ≤ 1` (`s = id` on Ising spins). With
+`f ρ = Av exp ∑_j W j (ρ, ·)` and `f' ρ = Av s exp ∑_j W j (ρ, ·)`,
+`E₋ |⟨f'⟩₋ / ⟨f⟩₋ - ⟨f'⟩_• / ⟨f⟩_•| ≤ 2 (k B + B*) / N ∑_j |J j| (e^{2 S_j} - 1)`, `k = ∑_j |J j|`,
+where `⟨g⟩_• = ⟨g (σ₁¹, …, σ_N^N)⟩₋` is the average of (6.42). -/
 theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum {p : ℕ}
     {θ : T → (Fin p → X) → ℝ} {ν : Measure T} [IsProbabilityMeasure ν] {η : Measure X}
     [IsProbabilityMeasure η] {N : ℕ} {γ₀ B B' : ℝ} (h : DilutedPropertyC.{u, u} p θ ν η N γ₀ B B')
@@ -461,7 +523,12 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum {p : �
   push_cast
   ring
 
-/-- **Proposition 6.2.7** (Talagrand (6.43)). -/
+/-- **Proposition 6.2.7** (Talagrand (6.43)). If Property `C(N, γ₀, K₀, K₀)` holds for the cavity
+system of `N` sites (the book's `N - 1`), then for `r` pairwise disjoint sets `J j` of `p - 1`
+sites,
+`E₋ |⟨Av σ_N ℰ⟩₋ / ⟨Av ℰ⟩₋ - ⟨Av σ_N ℰ⟩_• / ⟨Av ℰ⟩_•| ≤ 8 r (p - 1)² K₀ / N ∑_j exp (2 S_j)`,
+with `⟨·⟩_•` the average (6.42) over `N` replicas. The constant `8` is the book's; the proof gives
+`2 (r (p - 1) + 1) (p - 1) K₀ / N ∑_j (e^{2 S_j} - 1)`. -/
 theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_card_eq {p : ℕ}
     {θ : T → (Fin p → X) → ℝ} {ν : Measure T} [IsProbabilityMeasure ν] {η : Measure X}
     [IsProbabilityMeasure η] {N : ℕ} {γ₀ K₀ : ℝ} (hK₀ : 0 ≤ K₀)
@@ -512,7 +579,7 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_card_eq {p : �
   · rcases Nat.mul_eq_zero.1 h0 with hR | hp1
     · have hR' : IsEmpty R := Fintype.card_eq_zero_iff.1 hR
       have : T = 0 := by simp [hTdef]
-      have hr0 : r = 0 := by simp [r, hR]
+      have hr0 : r = 0 := by simp [r]
       rw [this, hr0]; simp
     · have : m = 0 := by simp [m, hp1]
       rw [this]; simp
@@ -526,5 +593,84 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_card_eq {p : �
       mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hTU hm) (by positivity)
     have h3 : 0 ≤ r * m * K₀ * (m * U) := by positivity
     nlinarith
+
+/-- **Proposition 6.2.7 (6.43), unconditional.** Under the high-temperature condition (6.10)
+`16 γ₀ p E S e^{4S} ≤ 1` on the random function `θ`, the estimate (6.43) holds with
+`K₀ = max 1 (4 p γ₀ (p (1 + γ₀) + 1))` of Theorem 6.2.2, for every system of `N` sites with rate
+`γ ≤ γ₀`. -/
+theorem exists_integral_abs_gibbs_ratio_sub_diag_le (p : ℕ) (γ₀ : ℝ) :
+    ∃ K₀ : ℝ, ∀ {X : Type w₁} {T : Type w₂} [MeasurableSpace X] [MeasurableSpace T]
+      {θ : T → (Fin p → X) → ℝ}, Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ},
+      Measurable Sθ → (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
+      Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν → ∀ (η : Measure X) [IsProbabilityMeasure η],
+      16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
+      ∀ {ι : Type u} [Fintype ι] [LinearOrder ι] [Nonempty ι] (lam : ℝ≥0),
+        (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
+      ∀ {R : Type v} [Fintype R] {J : R → Finset ι}, Pairwise (Function.onFun Disjoint J) →
+        (∀ j, (J j).card = p - 1) → ∀ {W : R → (ι → X) → X → ℝ},
+        (∀ j, Measurable (Function.uncurry (W j))) →
+        (∀ j ρ ρ' x, (∀ i ∈ J j, ρ i = ρ' i) → W j ρ x = W j ρ' x) → ∀ {S : R → ℝ},
+        (∀ j ρ x, |W j ρ x| ≤ S j) → ∀ {s : X → ℝ}, Measurable s → (∀ x, |s x| ≤ 1) →
+        ∫ ω, |(∫ ρ, (∫ x, s x * exp (∑ j, W j ρ x) ∂η) ∂(Measure.pi fun _ : ι => η).tilted
+                (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
+              (∫ ρ, (∫ x, exp (∑ j, W j ρ x) ∂η) ∂(Measure.pi fun _ : ι => η).tilted
+                (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) -
+            (∫ τ : ι → ι → X, (∫ x, s x * exp (∑ j, W j (fun k => τ k k) x) ∂η)
+                ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
+                  (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
+              (∫ τ : ι → ι → X, (∫ x, exp (∑ j, W j (fun k => τ k k) x) ∂η)
+                ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
+                  (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))|
+          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
+            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          8 * Fintype.card R * (p - 1 : ℕ) ^ 2 * K₀ / Fintype.card ι * ∑ j, exp (2 * S j) :=
+  ⟨max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1)),
+    fun hθm _ hSm hθ ν _ hU η _ h610 _ _ _ _ lam hlam _ _ _ hJ hJc _ hWm hWJ _ hWS _ hs hs1 =>
+      (dilutedPropertyC_of_sixteen_mul_le_one p hθm hSm hθ ν hU η h610
+        (Fintype.card _)).integral_abs_gibbs_ratio_sub_diag_le_of_card_eq (le_max_of_le_left
+          zero_le_one) hθm hθ rfl lam hlam hJ hJc hWm hWJ hWS hs hs1⟩
+
+/-- **Proposition 6.2.7 (6.43) for Ising spins.** On `ℤˣ` with the uniform probability measure
+(`Av` is the average over `σ_N = ±1`), the functions `W_j` of the book are automatically
+measurable (a function on a finite set), so only the measurability of `θ` and the integrability
+of `S e^{4S}` remain. The observable `s` is `σ_N ↦ σ_N`. -/
+theorem exists_integral_abs_gibbs_ratio_sub_diag_le_units (p : ℕ) (γ₀ : ℝ) :
+    ∃ K₀ : ℝ, ∀ {T : Type w₂} [MeasurableSpace T] {θ : T → (Fin p → ℤˣ) → ℝ},
+      Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ},
+      Measurable Sθ → (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
+      Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν →
+      16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
+      ∀ {ι : Type u} [Fintype ι] [LinearOrder ι] [Nonempty ι] (lam : ℝ≥0),
+        (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
+      ∀ {R : Type v} [Fintype R] {J : R → Finset ι}, Pairwise (Function.onFun Disjoint J) →
+        (∀ j, (J j).card = p - 1) → ∀ {W : R → (ι → ℤˣ) → ℤˣ → ℝ},
+        (∀ j ρ ρ' x, (∀ i ∈ J j, ρ i = ρ' i) → W j ρ x = W j ρ' x) → ∀ {S : R → ℝ},
+        (∀ j ρ x, |W j ρ x| ≤ S j) →
+        ∫ ω, |(∫ ρ, (∫ x, ((x : ℤ) : ℝ) * exp (∑ j, W j ρ x)
+                ∂uniformOn (Set.univ : Set ℤˣ)) ∂(Measure.pi fun _ : ι =>
+                  uniformOn (Set.univ : Set ℤˣ)).tilted
+                (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
+              (∫ ρ, (∫ x, exp (∑ j, W j ρ x) ∂uniformOn (Set.univ : Set ℤˣ))
+                ∂(Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted
+                (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) -
+            (∫ τ : ι → ι → ℤˣ, (∫ x, ((x : ℤ) : ℝ) * exp (∑ j, W j (fun k => τ k k) x)
+                ∂uniformOn (Set.univ : Set ℤˣ))
+                ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι =>
+                  uniformOn (Set.univ : Set ℤˣ)).tilted
+                  (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
+              (∫ τ : ι → ι → ℤˣ, (∫ x, exp (∑ j, W j (fun k => τ k k) x)
+                ∂uniformOn (Set.univ : Set ℤˣ))
+                ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι =>
+                  uniformOn (Set.univ : Set ℤˣ)).tilted
+                  (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))|
+          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
+            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          8 * Fintype.card R * (p - 1 : ℕ) ^ 2 * K₀ / Fintype.card ι * ∑ j, exp (2 * S j) := by
+  obtain ⟨K₀, hK₀⟩ := exists_integral_abs_gibbs_ratio_sub_diag_le.{u, v, 0, w₂} p γ₀
+  refine ⟨K₀, fun hθm _ hSm hθ ν _ hU h610 _ _ _ _ lam hlam _ _ _ hJ hJc _ hWJ _ hWS => ?_⟩
+  exact hK₀ hθm hSm hθ ν hU (uniformOn (Set.univ : Set ℤˣ)) h610 lam hlam hJ hJc
+    (fun j => measurable_of_countable _) hWJ hWS (measurable_of_countable _)
+    (fun x => by
+      rcases Int.units_eq_one_or x with rfl | rfl <;> simp)
 
 end SpinGlasses

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
 
@@ -128,5 +129,30 @@ theorem exists_integral_abs_covariance_le (p : ℕ) (γ₀ : ℝ) :
     fun hθm _ hSm hθ ν _ hU η _ h610 _ _ _ lam hlam _ _ hi _ hs hs1 =>
       (dilutedPropertyC_four_mul_of_sixteen_mul_le_one p hθm hSm hθ ν hU η h610
         (Fintype.card _)).integral_abs_covariance_le rfl lam hlam hi hs hs1⟩
+
+/-- **The corollary (6.7) for Ising spins.** For spins `σ_i ∈ ℤˣ = {-1, 1}` with the uniform
+measure, under (6.10),
+`E |⟨σ_{i₁} σ_{i₂}⟩ - ⟨σ_{i₁}⟩ ⟨σ_{i₂}⟩| ≤ K / N`, where `K` depends only on `p` and `γ₀`; the
+covariance is that of the Gibbs measure of the disorder. -/
+theorem exists_integral_abs_covariance_le_units (p : ℕ) (γ₀ : ℝ) :
+    ∃ K : ℝ, ∀ {T : Type w₂} [MeasurableSpace T] {θ : T → (Fin p → ℤˣ) → ℝ},
+      Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ},
+      Measurable Sθ → (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
+      Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν →
+      16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
+      ∀ {ι : Type u} [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
+        (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
+      ∀ {i₁ i₂ : ι}, i₁ ≠ i₂ →
+        ∫ ω, |cov[fun x : ι → ℤˣ => ((x i₁ : ℤ) : ℝ), fun x : ι → ℤˣ => ((x i₂ : ℤ) : ℝ);
+            (Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted
+              (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))]|
+          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
+            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          K / Fintype.card ι := by
+  obtain ⟨K, hK⟩ := exists_integral_abs_covariance_le.{u, 0, w₂} p γ₀
+  refine ⟨K, fun hθm _ hSm hθ ν _ hU h610 _ _ _ lam hlam _ _ hi => ?_⟩
+  exact hK hθm hSm hθ ν hU (uniformOn (Set.univ : Set ℤˣ)) h610 lam hlam hi
+    (s := fun x : ℤˣ => ((x : ℤ) : ℝ)) (measurable_of_countable _) (fun x => by
+      rcases Int.units_eq_one_or x with rfl | rfl <;> simp)
 
 end SpinGlasses
