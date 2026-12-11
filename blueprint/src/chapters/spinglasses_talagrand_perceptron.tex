@@ -3545,7 +3545,14 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingHamiltonian.
         SpinGlasses.abs_deriv_interpolating_pressure_add_le_cauchy_schwarz,
         SpinGlasses.integral_empirical_variance_split_le,
         MeasureTheory.integral_integral_pi_tilted_sq_le_add,
-        SpinGlasses.integral_interpolating_deriv_empirical_variance_le}
+        SpinGlasses.integral_interpolating_deriv_empirical_variance_le,
+        SpinGlasses.measurable_interpField_joint,
+        SpinGlasses.measurable_interpField_replica_joint,
+        SpinGlasses.measurable_interpEnergy_joint,
+        SpinGlasses.interpStateLastSplit,
+        SpinGlasses.interpStateLastSplit_apply,
+        SpinGlasses.measurePreserving_interpStateLastSplit,
+        SpinGlasses.measurePreserving_interpConstraintDisorder_lastSplit}
   \leanok
   \uses{lem:sg-tal:perceptron-interpolating-overlap, prop:sg-tal:perceptron-interpolating-pressure-deriv, thm:sg-tal:perceptron-pair-holder}
 \talsource{Lemma~2.4.3, Eqs.~(2.84)--(2.86)}
@@ -3578,11 +3585,16 @@ $f=f^-+(N+1)^{-1}u'(S_{M,s}^1)u'(S_{M,s}^2)$, gives
  \le\nu_s\bigl((\alpha u'(S_{M,s}^1)u'(S_{M,s}^2)-r)f^-\bigr)
    +\frac{(\alpha|D|^2+|r|)|D|^2}{N+1}
 \]
-(\texttt{integral\_empirical\_variance\_split\_le}).
+(\texttt{integral\_empirical\_variance\_split\_le}). Measurability of the integrands in the
+disorder and in the replica states is supplied by \texttt{measurable\_interpEnergy\_joint} (which needs only
+$u$ measurable), \texttt{measurable\_interpField\_joint} and \texttt{measurable\_interpField\_replica\_joint}.
 
 \emph{Step 2 (cavity-in-$M$ estimate on $f^-$ at fixed $s$).} Since $r=\alpha\widehat r(q)$ and
 $0\le\widehat r(q)\le|D|^2$, we have $0\le r\le\alpha|D|^2$ and $|f^-|\le 2\alpha|D|^2$. Transporting
-to old-state coordinates via \texttt{interpVarStateLastSplit} and applying
+to old-state coordinates by splitting off the last constraint: the disorder splits into the old disorder
+and the shared Gaussian vector $(g_M,z_M)$ (\texttt{measurePreserving\_interpConstraintDisorder\_lastSplit}),
+and the state $(\sigma,\xi)$ into $(\sigma,\xi_{<M})$ and $\xi_M$ (\texttt{interpStateLastSplit},
+\texttt{interpStateLastSplit\_apply}, \texttt{measurePreserving\_interpStateLastSplit}), and applying
 Lemma~\ref{lem:sg-tal:perceptron-interpolating-overlap}(1) at smart-path parameter $t=1$ and fixed
 $s\in[0,1]$ yields, since $\alpha u'(S_{M,s}^1)u'(S_{M,s}^2)-r=\alpha(u'(S_{M,s}^1)u'(S_{M,s}^2)-\widehat r(q))$,
 \begin{align*}
@@ -4424,7 +4436,10 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/FreeEnergyPathODE.lean}.
         SpinGlasses.continuousOn_interpolating_centered_moment_pow,
         SpinGlasses.integral_interpolating_centered_abs_pow_le_uniform_in_moment_order,
         le_exp_mul_add_of_exists_hasDerivAt_Ioo,
-        ProbabilityTheory.exists_abs_integral_pow_sum_pi_le}
+        ProbabilityTheory.exists_abs_integral_pow_sum_pi_le,
+        SpinGlasses.abs_interpolating_term_VII_le,
+        SpinGlasses.abs_interpolating_term_VIII_le,
+        SpinGlasses.integral_interpolating_centered_abs_pow_le}
   \leanok
   \uses{lem:sg-tal:perceptron-centered-moment-ode, thm:sg-tal:perceptron-overlap-high-moments,
         thm:sg-tal:perceptron-empirical-high-moments, lem:sg-tal:perceptron-power-difference}
@@ -4482,6 +4497,11 @@ $\psi(0)\le K(k)N^{k/2}$).
  \mathbb E|V(s)|^k\le\bigl(\mathbb E[V(s)^{2k}]\bigr)^{1/2}\le\sqrt{C_{2k}}\,L^{-k/2}.
 \]
 Formalized in \texttt{FreeEnergyPathODE.lean} and \texttt{FreeEnergyGronwall.lean}.
+\emph{Fixed-order forms.} \texttt{abs\_interpolating\_term\_VII\_le}, \texttt{abs\_interpolating\_term\_VIII\_le}
+and \texttt{integral\_interpolating\_centered\_abs\_pow\_le} are the bounds (1) and (2) for a fixed $D$ and a
+fixed order $k$, with $K,C$ chosen after $D$ and $k$ (and only $K\ge0$); they are weakenings of the statements with $K=K(D)$ for all
+orders (\texttt{integral\_interpolating\_centered\_abs\_pow\_le\_uniform\_in\_moment\_order} and the lemmas above), and no other
+declaration uses them.
 \emph{Formalization note (hypothesis audit and divergence).} The hypotheses are exactly the book's: (2.7) with constant $D$,
 $\alpha K\le 1$, $(q,r)$ solving (2.68), and $s\in[0,1]$. Nothing derived in the book is assumed: the bounds $q\in[0,1]$, $0\le r\le D^2$ and $\alpha\le1$ are
 proved from (2.68) and $\alpha K\le1$ (as in the proof of Theorem~\ref{thm:sg-tal:perceptron-free-energy-clt}). (i) The book ``takes for granted''
@@ -4507,7 +4527,10 @@ and is dismissed as easy ``as the spins decouple''; the Lean proof expands the t
         SpinGlasses.log_interpPartition_one_eq,
         SpinGlasses.sub_rs_interpolating_zero_eq,
         SpinGlasses.centered_log_cosh_gaussianReal_moments,
-        SpinGlasses.centered_log_integral_exp_cavityPath_moments}
+        SpinGlasses.centered_log_integral_exp_cavityPath_moments,
+        SpinGlasses.interpolating_free_energy_clt,
+        SpinGlasses.perceptron_free_energy_clt,
+        SpinGlasses.perceptron_free_energy_clt_of_zero_constraint_var}
   \leanok
   \uses{lem:sg-tal:perceptron-centered-moment-ode, prop:sg-tal:perceptron-free-energy-gronwall,
         def:sg-tal:perceptron-rs-functional}
@@ -4602,6 +4625,10 @@ proves $(N+1)^{-k/2}$.
 \item \emph{Uniformity of constants.} As in the chapter's standing load assumption, one $K(D)$ works
 for every moment order. The overlap and empirical variance estimates give this common threshold
 before the Gr\"onwall argument. The error constant $C(D,k)$ is uniform in $N,M,s,u,q,r$.
+\item \emph{Fixed-order forms.} \texttt{interpolating\_free\_energy\_clt} (part~(1)), \texttt{perceptron\_free\_energy\_clt}
+(part~(2)) and \texttt{perceptron\_free\_energy\_clt\_of\_zero\_constraint\_var} (part~(2) with the printed $b$ when the
+constraint variance $\alpha\mathrm{Var}_z(\psi_u)$ is zero) are the same estimates with $K$ and $C$ chosen after $D$
+and $k$ (and only $K\ge0$). They are weakenings of the statements of item~5 and no other declaration uses them.
 \end{enumerate}
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/FreeEnergyCLT.lean}.
 \end{proof}

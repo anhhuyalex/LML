@@ -27,6 +27,7 @@ is lower semicontinuous under weak convergence (`transportCost_edist_le_of_tends
 
 * `MeasureTheory.transportCost_edist_le_of_tendsto`: lower semicontinuity along a weakly convergent
   sequence concentrated on a compact set.
+* `MeasureTheory.transportCost_edist_comm`: symmetry of the transport cost of the distance.
 * `MeasureTheory.le_mul_transportCost_of_forall_coupling`: bounding by `k` times the transport
   cost reduces to bounding by `k` times the cost of every coupling.
 * `MeasureTheory.existsUnique_isFixedPt_of_transportCost_contraction`: the Banach fixed-point
@@ -182,6 +183,18 @@ theorem existsUnique_isFixedPt_of_transportCost_contraction {K : Set X} (hK : Is
     (Metric.isBounded_iff_ediam_ne_top.1 hK.isBounded) hq hT hcontr
 
 end Banach
+
+section Symmetry
+
+variable {α : Type*} [MeasurableSpace α] [PseudoEMetricSpace α]
+
+/-- The transport cost of the distance is symmetric. -/
+theorem transportCost_edist_comm (μ ν : Measure α) :
+    transportCost (fun x y => edist x y) μ ν = transportCost (fun x y => edist x y) ν μ := by
+  rw [← transportCost_swap (fun x y : α => edist x y) ν μ]
+  simp only [edist_comm]
+
+end Symmetry
 
 section Scaling
 

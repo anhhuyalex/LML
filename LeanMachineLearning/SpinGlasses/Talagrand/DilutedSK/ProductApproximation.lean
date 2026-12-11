@@ -22,16 +22,18 @@ new site `N` carry the spin `x ∈ X` with the a priori law `η` (`Av σ_N = ∫
 through `N` involve the disjoint sets `J j ⊆ ι` of `p - 1` further sites (the book's
 `I_j \ {N}`), with `W_j (ρ, x)` depending on `ρ` only through `ρ|_{J j}`, and `ℰ = exp ∑_j W_j`.
 Put `f ρ = ∫ exp (∑_j W_j (ρ, x)) dη(x)` (`Av ℰ`) and `f' ρ = ∫ s x * exp (∑_j W_j (ρ, x)) dη(x)`
-(`Av σ_N ℰ` for `s = id`). The product measure `μ` of (6.42) is realized, as in the book, by `N - 1`
-independent replicas: `⟨f⟩_• = ⟨f (σ₁¹, …, σ_{N-1}^{N-1})⟩₋ = ∫ f (fun j => τ j j) ∂(pi G)`, where
-`τ j` is the configuration of replica `j`. The estimate (6.43) then reads
+(`Av σ_N ℰ` for `s = id`). The product measure `μ` of (6.42) is realized, as in the book, by
+`N - 1` independent replicas:
+`⟨f⟩_• = ⟨f (σ₁¹, …, σ_{N-1}^{N-1})⟩₋ = ∫ f (fun j => τ j j) ∂(pi G)`, where `τ j` is the
+configuration of replica `j`. The estimate (6.43) then reads
 `E₋ |⟨f'⟩₋ / ⟨f⟩₋ - ⟨f'⟩_• / ⟨f⟩_•| ≤ 8 r (p - 1)² K₀ / (N - 1) ∑_j exp (2 S_j)`.
 
 The proof is the book's: change the spins one at a time (the chain `⟨f_{i-1}⟩ → ⟨f_i⟩` of (6.44)),
 and bound each step by Property `C` (applied twice, (6.45)). Here the chain is written with the
 unnormalized replica integrals of Property `C`
-(`DilutedPropertyC.integral_abs_replica_ratio_sub_le`), the telescoping over the sites is `Finset.sum_filter_lt_sub_filter_le`, and the two ends are
-identified with `⟨f'⟩₋ / ⟨f⟩₋` and `⟨f'⟩_• / ⟨f⟩_•` through the replica Gibbs ratio of
+(`DilutedPropertyC.integral_abs_replica_ratio_sub_le`), the telescoping over the sites is
+`Finset.sum_filter_lt_sub_filter_le`, and the two ends are identified with `⟨f'⟩₋ / ⟨f⟩₋` and
+`⟨f'⟩_• / ⟨f⟩_•` through the replica Gibbs ratio of
 `ForMathlib/Probability/Gibbs/ReplicaGibbsRatio.lean`.
 
 ## Main declarations
@@ -39,8 +41,8 @@ identified with `⟨f'⟩₋ / ⟨f⟩₋` and `⟨f'⟩_• / ⟨f⟩_•` thro
 * `SpinGlasses.integral_pi_tilted_dilutedEnergy_div_eq`: a Gibbs replica ratio of the diluted model
   as a ratio of the unnormalized integrals of Property `C`.
 * `SpinGlasses.DilutedPropertyC.integral_abs_replica_ratio_sub_le`: one step of the chain.
-* `SpinGlasses.DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le`: the whole chain, for abstract
-  `f`, `f'` and abstract step bounds `Q i`.
+* `SpinGlasses.DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le`: the whole chain, for
+  abstract `f`, `f'` and abstract step bounds `Q i`.
 * `SpinGlasses.DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum`: Proposition 6.2.7
   for `f`, `f'` the cavity averages of `exp ∑_j W_j`, with the constants `B`, `B*` of `C` and the
   sharper bound `2 (k B + B*) / N ∑_j |J j| (e^{2 S_j} - 1)`, `k = ∑_j |J j|`.
@@ -62,7 +64,7 @@ open scoped ENNReal NNReal
 
 namespace SpinGlasses
 
-universe u v w₁ w₂
+universe u v w₁ w₂ w₃
 
 variable {X T : Type*} [MeasurableSpace X] [MeasurableSpace T]
 
@@ -96,12 +98,13 @@ theorem integral_pi_tilted_dilutedEnergy_div_eq {ι κ : Type*} [Fintype ι] [Li
 /-- **One step of the chain (6.45).** Let `f ≥ 0`, `f'` with `|f'| ≤ f` depend on the sites of `K`,
 and let `S ⊆ K` not contain `i ∈ K`. Let `rat S` be the ratio of unnormalized replica integrals of
 Property `C` for the configuration `σ ↦ (j ↦ if j ∈ S then σ j j else σ j a₀)` (the sites of `S`
-read their own replica `j`, the others the base replica `a₀`). If changing the spin at `i` changes `f`
-and `f'` by at most `Q f` (`hstep`), then
+read their own replica `j`, the others the base replica `a₀`). If changing the spin at `i` changes
+`f` and `f'` by at most `Q f` (`hstep`), then
 `E |rat S - rat (S ∪ {i})| ≤ 2 (|K| B + B*) Q / N`.
 The proof is the book's: `|a / b - c / d| ≤ |(a - c) / b| + |(b - d) / b|` for `|c| ≤ d`, and
-Property `C` for the two sign-changing functions `f' ∘ g_S - f' ∘ g_{S ∪ {i}}` and `f ∘ g_S - f ∘ g_{S ∪ {i}}`
-(swapping the replicas `a₀` and `i` at the site `i` exchanges `g_S` and `g_{S ∪ {i}}`). -/
+Property `C` for the two sign-changing functions `f' ∘ g_S - f' ∘ g_{S ∪ {i}}` and
+`f ∘ g_S - f ∘ g_{S ∪ {i}}` (swapping the replicas `a₀` and `i` at the site `i` exchanges `g_S`
+and `g_{S ∪ {i}}`). -/
 theorem DilutedPropertyC.integral_abs_replica_ratio_sub_le {p : ℕ} {θ : T → (Fin p → X) → ℝ}
     {ν : Measure T} [IsProbabilityMeasure ν] {η : Measure X} [IsProbabilityMeasure η] {N : ℕ}
     {γ₀ B B' : ℝ} (h : DilutedPropertyC.{u, u} p θ ν η N γ₀ B B')
@@ -233,7 +236,7 @@ theorem DilutedPropertyC.integral_abs_replica_ratio_sub_le {p : ℕ} {θ : T →
     (fun σ => hf0 _) ((hf'mS S).sub (hf'mS _)) (hfK' S hSK)
     (fun σ σ' hσ => by simp only [hf'K' S hSK σ σ' hσ, hf'K' _ hSKi σ σ' hσ])
     (fun σ => by
-      show f' (gs S (Function.update σ i (σ i ∘ Equiv.swap a₀ i))) -
+      change f' (gs S (Function.update σ i (σ i ∘ Equiv.swap a₀ i))) -
         f' (gs (insert i S) (Function.update σ i (σ i ∘ Equiv.swap a₀ i))) =
           -(f' (gs S σ) - f' (gs (insert i S) σ))
       rw [hT1, hT2]; ring)
@@ -243,7 +246,7 @@ theorem DilutedPropertyC.integral_abs_replica_ratio_sub_le {p : ℕ} {θ : T →
     (fun σ => hf0 _) ((hfmS S).sub (hfmS _)) (hfK' S hSK)
     (fun σ σ' hσ => by simp only [hfK' S hSK σ σ' hσ, hfK' _ hSKi σ σ' hσ])
     (fun σ => by
-      show f (gs S (Function.update σ i (σ i ∘ Equiv.swap a₀ i))) -
+      change f (gs S (Function.update σ i (σ i ∘ Equiv.swap a₀ i))) -
         f (gs (insert i S) (Function.update σ i (σ i ∘ Equiv.swap a₀ i))) =
           -(f (gs S σ) - f (gs (insert i S) σ))
       rw [hT1, hT2]; ring)
@@ -391,7 +394,7 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le {p : ℕ} {θ : T 
           (integrable_finsetSum _ hD) (ae_of_all _ fun ω => by
             have tele := Finset.sum_filter_lt_sub_filter_le (fun S => rat S ω) K
             rw [Finset.sum_congr rfl fun j hj => by rw [hins j hj]] at tele
-            show |rat ∅ ω - rat K ω| ≤ _
+            change |rat ∅ ω - rat K ω| ≤ _
             rw [← tele]
             exact abs_sum_le_sum_abs _ _)
     _ = ∑ i ∈ K, ∫ ω, |rat (Sl i) ω - rat (insert i (Sl i)) ω|
@@ -402,64 +405,67 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le {p : ℕ} {θ : T 
 
 
 /-- **Proposition 6.2.7 (6.43), with the constants `B`, `B*` of Property `C`.** The cavity
-system has the sites `ι`, the new spin lives in `X` with law `η`, the sets `J j ⊆ ι` are pairwise
-disjoint, `W j (ρ, x)` depends on `ρ` only through `ρ|_{J j}` and is bounded by `S j`, and `s` is a
-measurable observable of the new spin with `|s| ≤ 1` (`s = id` on Ising spins). With
+system has the sites `ι` (spins in `X`, law `η`), the new spin lives in `Y` with law `η'`, the sets
+`J j ⊆ ι` are pairwise disjoint, `W j (ρ, x)` depends on `ρ` only through `ρ|_{J j}` and is
+bounded by `S j`, and `s` is a measurable observable of the new spin with `|s| ≤ 1` (`s = id` on
+Ising spins). With
 `f ρ = Av exp ∑_j W j (ρ, ·)` and `f' ρ = Av s exp ∑_j W j (ρ, ·)`,
 `E₋ |⟨f'⟩₋ / ⟨f⟩₋ - ⟨f'⟩_• / ⟨f⟩_•| ≤ 2 (k B + B*) / N ∑_j |J j| (e^{2 S_j} - 1)`, `k = ∑_j |J j|`,
 where `⟨g⟩_• = ⟨g (σ₁¹, …, σ_N^N)⟩₋` is the average of (6.42). -/
 theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum {p : ℕ}
     {θ : T → (Fin p → X) → ℝ} {ν : Measure T} [IsProbabilityMeasure ν] {η : Measure X}
-    [IsProbabilityMeasure η] {N : ℕ} {γ₀ B B' : ℝ} (h : DilutedPropertyC.{u, u} p θ ν η N γ₀ B B')
+    [IsProbabilityMeasure η] {Y : Type*} [MeasurableSpace Y] {η' : Measure Y}
+    [IsProbabilityMeasure η'] {N : ℕ} {γ₀ B B' : ℝ} (h : DilutedPropertyC.{u, u} p θ ν η N γ₀ B B')
     (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     {ι : Type u} [Fintype ι] [LinearOrder ι] [Nonempty ι] (hN : Fintype.card ι = N) (lam : ℝ≥0)
     (hlam : (lam : ℝ) * (N - 1).choose (p - 1) ≤ γ₀) {R : Type v} [Fintype R] {J : R → Finset ι}
-    (hJ : Pairwise (Function.onFun Disjoint J)) {W : R → (ι → X) → X → ℝ}
+    (hJ : Pairwise (Function.onFun Disjoint J)) {W : R → (ι → X) → Y → ℝ}
     (hWm : ∀ j, Measurable (Function.uncurry (W j)))
     (hWJ : ∀ j ρ ρ' x, (∀ i ∈ J j, ρ i = ρ' i) → W j ρ x = W j ρ' x) {S : R → ℝ}
-    (hWS : ∀ j ρ x, |W j ρ x| ≤ S j) {s : X → ℝ} (hs : Measurable s) (hs1 : ∀ x, |s x| ≤ 1) :
-    ∫ ω, |(∫ ρ, (∫ x, s x * exp (∑ j, W j ρ x) ∂η) ∂(Measure.pi fun _ : ι => η).tilted
+    (hWS : ∀ j ρ x, |W j ρ x| ≤ S j) {s : Y → ℝ} (hs : Measurable s) (hs1 : ∀ x, |s x| ≤ 1) :
+    ∫ ω, |(∫ ρ, (∫ x, s x * exp (∑ j, W j ρ x) ∂η') ∂(Measure.pi fun _ : ι => η).tilted
             (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
-          (∫ ρ, (∫ x, exp (∑ j, W j ρ x) ∂η) ∂(Measure.pi fun _ : ι => η).tilted
+          (∫ ρ, (∫ x, exp (∑ j, W j ρ x) ∂η') ∂(Measure.pi fun _ : ι => η).tilted
             (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) -
-        (∫ τ : ι → ι → X, (∫ x, s x * exp (∑ j, W j (fun k => τ k k) x) ∂η)
+        (∫ τ : ι → ι → X, (∫ x, s x * exp (∑ j, W j (fun k => τ k k) x) ∂η')
             ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
-          (∫ τ : ι → ι → X, (∫ x, exp (∑ j, W j (fun k => τ k k) x) ∂η)
+          (∫ τ : ι → ι → X, (∫ x, exp (∑ j, W j (fun k => τ k k) x) ∂η')
             ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))|
       ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
       2 * ((∑ j, (J j).card) * B + B') / N * ∑ j, (J j).card * (exp (2 * S j) - 1) := by
-  have hWm' : ∀ j, Measurable (fun q : (ι → X) × X => W j q.1 q.2) := hWm
+  have hWm' : ∀ j, Measurable (fun q : (ι → X) × Y => W j q.1 q.2) := hWm
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure η
   obtain ⟨x₀⟩ := hX
-  have hS0 : ∀ j, 0 ≤ S j := fun j => (abs_nonneg _).trans (hWS j (fun _ => x₀) x₀)
+  obtain ⟨y₀⟩ := nonempty_of_isProbabilityMeasure η'
+  have hS0 : ∀ j, 0 ≤ S j := fun j => (abs_nonneg _).trans (hWS j (fun _ => x₀) y₀)
   -- the weight `A ρ x = exp (∑ j, W j ρ x)` and its integral against a bounded observable
-  have hAm : Measurable fun q : (ι → X) × X => exp (∑ j, W j q.1 q.2) :=
+  have hAm : Measurable fun q : (ι → X) × Y => exp (∑ j, W j q.1 q.2) :=
     measurable_exp.comp (Finset.measurable_sum _ fun j _ => hWm' j)
   have hAx : ∀ ρ, Measurable fun x => exp (∑ j, W j ρ x) := fun ρ =>
     hAm.comp (measurable_const.prodMk measurable_id)
   have hAb : ∀ ρ x, exp (∑ j, W j ρ x) ≤ exp (∑ j, S j) := fun ρ x =>
     exp_le_exp.2 (sum_le_sum fun j _ => (le_abs_self _).trans (hWS j ρ x))
-  have hAi : ∀ ρ, Integrable (fun x => exp (∑ j, W j ρ x)) η := fun ρ =>
+  have hAi : ∀ ρ, Integrable (fun x => exp (∑ j, W j ρ x)) η' := fun ρ =>
     Integrable.of_bound (hAx ρ).aestronglyMeasurable (exp (∑ j, S j))
       (ae_of_all _ fun x => by
         rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]; exact hAb ρ x)
-  have hsAi : ∀ ρ, Integrable (fun x => s x * exp (∑ j, W j ρ x)) η := fun ρ =>
+  have hsAi : ∀ ρ, Integrable (fun x => s x * exp (∑ j, W j ρ x)) η' := fun ρ =>
     (hAi ρ).bdd_mul hs.aestronglyMeasurable (ae_of_all _ fun x => by simpa using hs1 x)
-  have hfm : Measurable fun ρ : ι → X => ∫ x, exp (∑ j, W j ρ x) ∂η :=
-    (hAm.stronglyMeasurable.integral_prod_right' (ν := η)).measurable
-  have hf'm : Measurable fun ρ : ι → X => ∫ x, s x * exp (∑ j, W j ρ x) ∂η :=
+  have hfm : Measurable fun ρ : ι → X => ∫ x, exp (∑ j, W j ρ x) ∂η' :=
+    (hAm.stronglyMeasurable.integral_prod_right' (ν := η')).measurable
+  have hf'm : Measurable fun ρ : ι → X => ∫ x, s x * exp (∑ j, W j ρ x) ∂η' :=
     ((hs.comp measurable_snd).mul hAm).stronglyMeasurable.integral_prod_right'
-      (ν := η) |>.measurable
-  have hfb : ∀ ρ : ι → X, ∫ x, exp (∑ j, W j ρ x) ∂η ≤ exp (∑ j, S j) := fun ρ =>
-    calc _ ≤ ∫ _, exp (∑ j, S j) ∂η :=
+      (ν := η') |>.measurable
+  have hfb : ∀ ρ : ι → X, ∫ x, exp (∑ j, W j ρ x) ∂η' ≤ exp (∑ j, S j) := fun ρ =>
+    calc _ ≤ ∫ _, exp (∑ j, S j) ∂η' :=
           integral_mono (hAi ρ) (integrable_const _) (hAb ρ)
       _ = _ := by simp
-  have hf0 : ∀ ρ : ι → X, 0 ≤ ∫ x, exp (∑ j, W j ρ x) ∂η := fun ρ =>
+  have hf0 : ∀ ρ : ι → X, 0 ≤ ∫ x, exp (∑ j, W j ρ x) ∂η' := fun ρ =>
     integral_nonneg fun x => (exp_pos _).le
-  have hf' : ∀ ρ : ι → X, |∫ x, s x * exp (∑ j, W j ρ x) ∂η| ≤ ∫ x, exp (∑ j, W j ρ x) ∂η :=
+  have hf' : ∀ ρ : ι → X, |∫ x, s x * exp (∑ j, W j ρ x) ∂η'| ≤ ∫ x, exp (∑ j, W j ρ x) ∂η' :=
     fun ρ => by
       have := norm_integral_le_of_norm_le (hAi ρ) (f := fun x => s x * exp (∑ j, W j ρ x))
         (ae_of_all _ fun x => by
@@ -469,11 +475,11 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum {p : �
   have hK : ∀ j, J j ⊆ Finset.univ.biUnion J := fun j =>
     subset_biUnion_of_mem J (mem_univ j)
   have hfK : ∀ ρ ρ' : ι → X, (∀ k ∈ Finset.univ.biUnion J, ρ k = ρ' k) →
-      ∫ x, exp (∑ j, W j ρ x) ∂η = ∫ x, exp (∑ j, W j ρ' x) ∂η := fun ρ ρ' hρ => by
+      ∫ x, exp (∑ j, W j ρ x) ∂η' = ∫ x, exp (∑ j, W j ρ' x) ∂η' := fun ρ ρ' hρ => by
     congr 1; funext x
     exact congrArg exp (sum_congr rfl fun j _ => hWJ j ρ ρ' x fun k hk => hρ k (hK j hk))
   have hf'K : ∀ ρ ρ' : ι → X, (∀ k ∈ Finset.univ.biUnion J, ρ k = ρ' k) →
-      ∫ x, s x * exp (∑ j, W j ρ x) ∂η = ∫ x, s x * exp (∑ j, W j ρ' x) ∂η := fun ρ ρ' hρ => by
+      ∫ x, s x * exp (∑ j, W j ρ x) ∂η' = ∫ x, s x * exp (∑ j, W j ρ' x) ∂η' := fun ρ ρ' hρ => by
     congr 1; funext x
     exact congrArg (s x * ·) (congrArg exp (sum_congr rfl fun j _ =>
       hWJ j ρ ρ' x fun k hk => hρ k (hK j hk)))
@@ -531,23 +537,24 @@ with `⟨·⟩_•` the average (6.42) over `N` replicas. The constant `8` is th
 `2 (r (p - 1) + 1) (p - 1) K₀ / N ∑_j (e^{2 S_j} - 1)`. -/
 theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_card_eq {p : ℕ}
     {θ : T → (Fin p → X) → ℝ} {ν : Measure T} [IsProbabilityMeasure ν] {η : Measure X}
-    [IsProbabilityMeasure η] {N : ℕ} {γ₀ K₀ : ℝ} (hK₀ : 0 ≤ K₀)
+    [IsProbabilityMeasure η] {Y : Type*} [MeasurableSpace Y] {η' : Measure Y}
+    [IsProbabilityMeasure η'] {N : ℕ} {γ₀ K₀ : ℝ} (hK₀ : 0 ≤ K₀)
     (h : DilutedPropertyC.{u, u} p θ ν η N γ₀ K₀ K₀)
     (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     {ι : Type u} [Fintype ι] [LinearOrder ι] [Nonempty ι] (hN : Fintype.card ι = N) (lam : ℝ≥0)
     (hlam : (lam : ℝ) * (N - 1).choose (p - 1) ≤ γ₀) {R : Type v} [Fintype R] {J : R → Finset ι}
     (hJ : Pairwise (Function.onFun Disjoint J)) (hJc : ∀ j, (J j).card = p - 1)
-    {W : R → (ι → X) → X → ℝ} (hWm : ∀ j, Measurable (Function.uncurry (W j)))
+    {W : R → (ι → X) → Y → ℝ} (hWm : ∀ j, Measurable (Function.uncurry (W j)))
     (hWJ : ∀ j ρ ρ' x, (∀ i ∈ J j, ρ i = ρ' i) → W j ρ x = W j ρ' x) {S : R → ℝ}
-    (hWS : ∀ j ρ x, |W j ρ x| ≤ S j) {s : X → ℝ} (hs : Measurable s) (hs1 : ∀ x, |s x| ≤ 1) :
-    ∫ ω, |(∫ ρ, (∫ x, s x * exp (∑ j, W j ρ x) ∂η) ∂(Measure.pi fun _ : ι => η).tilted
+    (hWS : ∀ j ρ x, |W j ρ x| ≤ S j) {s : Y → ℝ} (hs : Measurable s) (hs1 : ∀ x, |s x| ≤ 1) :
+    ∫ ω, |(∫ ρ, (∫ x, s x * exp (∑ j, W j ρ x) ∂η') ∂(Measure.pi fun _ : ι => η).tilted
             (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
-          (∫ ρ, (∫ x, exp (∑ j, W j ρ x) ∂η) ∂(Measure.pi fun _ : ι => η).tilted
+          (∫ ρ, (∫ x, exp (∑ j, W j ρ x) ∂η') ∂(Measure.pi fun _ : ι => η).tilted
             (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) -
-        (∫ τ : ι → ι → X, (∫ x, s x * exp (∑ j, W j (fun k => τ k k) x) ∂η)
+        (∫ τ : ι → ι → X, (∫ x, s x * exp (∑ j, W j (fun k => τ k k) x) ∂η')
             ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
-          (∫ τ : ι → ι → X, (∫ x, exp (∑ j, W j (fun k => τ k k) x) ∂η)
+          (∫ τ : ι → ι → X, (∫ x, exp (∑ j, W j (fun k => τ k k) x) ∂η')
             ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))|
       ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
@@ -559,7 +566,8 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_card_eq {p : �
   have hNpos : (0 : ℝ) < N := by
     rw [← hN]; exact_mod_cast Fintype.card_pos
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure η
-  have hS0 : ∀ j, 0 ≤ S j := fun j => (abs_nonneg _).trans (hWS j (fun _ => x₀) x₀)
+  obtain ⟨y₀⟩ := nonempty_of_isProbabilityMeasure η'
+  have hS0 : ∀ j, 0 ≤ S j := fun j => (abs_nonneg _).trans (hWS j (fun _ => x₀) y₀)
   set m : ℝ := ((p - 1 : ℕ) : ℝ)
   set r : ℝ := (Fintype.card R : ℝ)
   have hm : 0 ≤ m := Nat.cast_nonneg _
@@ -599,33 +607,35 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_card_eq {p : �
 `K₀ = max 1 (4 p γ₀ (p (1 + γ₀) + 1))` of Theorem 6.2.2, for every system of `N` sites with rate
 `γ ≤ γ₀`. -/
 theorem exists_integral_abs_gibbs_ratio_sub_diag_le (p : ℕ) (γ₀ : ℝ) :
-    ∃ K₀ : ℝ, ∀ {X : Type w₁} {T : Type w₂} [MeasurableSpace X] [MeasurableSpace T]
+    ∃ K₀ : ℝ, ∀ {X : Type w₁} {Y : Type w₃} {T : Type w₂} [MeasurableSpace X] [MeasurableSpace Y]
+      [MeasurableSpace T]
       {θ : T → (Fin p → X) → ℝ}, Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ},
       Measurable Sθ → (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
-      Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν → ∀ (η : Measure X) [IsProbabilityMeasure η],
+      Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν → ∀ (η : Measure X) [IsProbabilityMeasure η]
+        (η' : Measure Y) [IsProbabilityMeasure η'],
       16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
       ∀ {ι : Type u} [Fintype ι] [LinearOrder ι] [Nonempty ι] (lam : ℝ≥0),
         (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
       ∀ {R : Type v} [Fintype R] {J : R → Finset ι}, Pairwise (Function.onFun Disjoint J) →
-        (∀ j, (J j).card = p - 1) → ∀ {W : R → (ι → X) → X → ℝ},
+        (∀ j, (J j).card = p - 1) → ∀ {W : R → (ι → X) → Y → ℝ},
         (∀ j, Measurable (Function.uncurry (W j))) →
         (∀ j ρ ρ' x, (∀ i ∈ J j, ρ i = ρ' i) → W j ρ x = W j ρ' x) → ∀ {S : R → ℝ},
-        (∀ j ρ x, |W j ρ x| ≤ S j) → ∀ {s : X → ℝ}, Measurable s → (∀ x, |s x| ≤ 1) →
-        ∫ ω, |(∫ ρ, (∫ x, s x * exp (∑ j, W j ρ x) ∂η) ∂(Measure.pi fun _ : ι => η).tilted
+        (∀ j ρ x, |W j ρ x| ≤ S j) → ∀ {s : Y → ℝ}, Measurable s → (∀ x, |s x| ≤ 1) →
+        ∫ ω, |(∫ ρ, (∫ x, s x * exp (∑ j, W j ρ x) ∂η') ∂(Measure.pi fun _ : ι => η).tilted
                 (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
-              (∫ ρ, (∫ x, exp (∑ j, W j ρ x) ∂η) ∂(Measure.pi fun _ : ι => η).tilted
+              (∫ ρ, (∫ x, exp (∑ j, W j ρ x) ∂η') ∂(Measure.pi fun _ : ι => η).tilted
                 (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) -
-            (∫ τ : ι → ι → X, (∫ x, s x * exp (∑ j, W j (fun k => τ k k) x) ∂η)
+            (∫ τ : ι → ι → X, (∫ x, s x * exp (∑ j, W j (fun k => τ k k) x) ∂η')
                 ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
                   (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
-              (∫ τ : ι → ι → X, (∫ x, exp (∑ j, W j (fun k => τ k k) x) ∂η)
+              (∫ τ : ι → ι → X, (∫ x, exp (∑ j, W j (fun k => τ k k) x) ∂η')
                 ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
                   (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))|
           ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
           8 * Fintype.card R * (p - 1 : ℕ) ^ 2 * K₀ / Fintype.card ι * ∑ j, exp (2 * S j) :=
   ⟨max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1)),
-    fun hθm _ hSm hθ ν _ hU η _ h610 _ _ _ _ lam hlam _ _ _ hJ hJc _ hWm hWJ _ hWS _ hs hs1 =>
+    fun hθm _ hSm hθ ν _ hU η _ _ _ h610 _ _ _ _ lam hlam _ _ _ hJ hJc _ hWm hWJ _ hWS _ hs hs1 =>
       (dilutedPropertyC_of_sixteen_mul_le_one p hθm hSm hθ ν hU η h610
         (Fintype.card _)).integral_abs_gibbs_ratio_sub_diag_le_of_card_eq (le_max_of_le_left
           zero_le_one) hθm hθ rfl lam hlam hJ hJc hWm hWJ hWS hs hs1⟩
@@ -666,9 +676,10 @@ theorem exists_integral_abs_gibbs_ratio_sub_diag_le_units (p : ℕ) (γ₀ : ℝ
           ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
           8 * Fintype.card R * (p - 1 : ℕ) ^ 2 * K₀ / Fintype.card ι * ∑ j, exp (2 * S j) := by
-  obtain ⟨K₀, hK₀⟩ := exists_integral_abs_gibbs_ratio_sub_diag_le.{u, v, 0, w₂} p γ₀
+  obtain ⟨K₀, hK₀⟩ := exists_integral_abs_gibbs_ratio_sub_diag_le.{u, v, 0, w₂, 0} p γ₀
   refine ⟨K₀, fun hθm _ hSm hθ ν _ hU h610 _ _ _ _ lam hlam _ _ _ hJ hJc _ hWJ _ hWS => ?_⟩
-  exact hK₀ hθm hSm hθ ν hU (uniformOn (Set.univ : Set ℤˣ)) h610 lam hlam hJ hJc
+  exact hK₀ hθm hSm hθ ν hU (uniformOn (Set.univ : Set ℤˣ)) (uniformOn (Set.univ : Set ℤˣ))
+    h610 lam hlam hJ hJc
     (fun j => measurable_of_countable _) hWJ hWS (measurable_of_countable _)
     (fun x => by
       rcases Int.units_eq_one_or x with rfl | rfl <;> simp)

@@ -1022,13 +1022,15 @@ $\langle(x-x_0)^2\rangle\le(2\kappa)^{-1}$, hence $|m-x_0|\le(2\kappa)^{-1/2}$.
         SpinGlasses.measurable_shcherbinaTirozziCavityHamiltonian_apply,
         SpinGlasses.neg_shcherbinaTirozziCavityHamiltonian_split,
         SpinGlasses.integrable_exp_neg_shcherbinaTirozziCavityHamiltonian,
-        SpinGlasses.shcherbinaTirozziCavityHamiltonian_midpoint_gap}
+        SpinGlasses.shcherbinaTirozziCavityHamiltonian_midpoint_gap,
+        SpinGlasses.isProbabilityMeasure_shcherbinaTirozziCavityGibbs}
   \leanok
   \uses{def:sg-tal:st-cavity, lem:sg-tal:st-quadratic}
 Let $u$ be measurable. Then $H_t$ is jointly measurable, and $-H_t$ splits as a function of $\rho$ at the given
 value of $\varepsilon$ plus
 $-(\kappa+(1-t)(r-\bar r)/2)\,\varepsilon^2+(hg_{N+1}+\sqrt{1-t}\,y)\,\varepsilon$. If $\kappa>0$, $u\le0$ and
-$(1-t)(r-\bar r)\ge0$, then $e^{-H_t}$ is integrable; if moreover $u$ is concave, $H_t$ is uniformly midpoint
+$(1-t)(r-\bar r)\ge0$, then $e^{-H_t}$ is integrable, so that the cavity Gibbs measure (Lebesgue measure tilted by $-H_t$) is a
+probability measure; if moreover $u$ is concave, $H_t$ is uniformly midpoint
 convex:
 \[
 \kappa\Bigl\|\frac{x-z}2\Bigr\|^2\le\frac{H_t(x)+H_t(z)}2-H_t\Bigl(\frac{x+z}2\Bigr).
@@ -1037,7 +1039,8 @@ convex:
 \begin{proof}
   \leanok
   \uses{def:sg-tal:st-cavity, lem:sg-tal:st-quadratic}
-Integrability follows from $-H_t\le-\kappa\|\sigma\|^2+\text{linear}$. Convexity follows from the parallelogram
+Integrability follows from $-H_t\le-\kappa\|\sigma\|^2+\text{linear}$, and a tilt by an integrable
+exponent is a probability measure (\texttt{isProbabilityMeasure\_shcherbinaTirozziCavityGibbs}). Convexity follows from the parallelogram
 identity, concavity of $u$, and convexity of $\varepsilon^2$.
 \end{proof}
 
@@ -1472,7 +1475,9 @@ name with suffix \texttt{Bound}.
 \begin{lemma}[Derivative along the auxiliary cavity path]\label{lem:sg-tal:st-aux-derivative}
   \lean{SpinGlasses.exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le,
         SpinGlasses.continuousOn_shcherbinaTirozziAuxCavity,
-        SpinGlasses.integrable_shcherbinaTirozziAuxCavity_shared}
+        SpinGlasses.integrable_shcherbinaTirozziAuxCavity_shared,
+        exists_weighted_field_coefficients,
+        SpinGlasses.integrable_cavity_confinement_pow}
   \leanok
   \uses{lem:sg-tal:st-aux-cavity, lem:sg-tal:st-sqrt-path}
 \talsource{Lemma~3.2.8, Eq.~(3.96)}
@@ -1499,8 +1504,10 @@ Apply Lemma~\ref{lem:sg-tal:st-sqrt-path} on $E=\mathbb R^{N+1}$ with $E_0$ the 
 $M$ constraints, $w=(g_{M+1,\cdot},z)$, $X_i(\sigma)=\sigma_i/\sqrt{N+1}$ for $i\le N$,
 $X_{N+1}(\sigma)=\sqrt t\,\sigma_{N+1}/\sqrt{N+1}$, $X_z=0$, $Y=\sqrt q$ in the coordinate $z$ and $0$
 elsewhere, and $c=\sqrt{\rho-q}$. Then $X(\sigma)\cdot Y=0$, $X(\sigma^a)\cdot X(\sigma^b)=R^t_{a,b}$ and
-$\|Y\|^2+c^2\mathbf 1_{a=b}$ is $\rho$ or $q$. The confinement constants are at most linear in the size of
-the disorder, so all their moments are finite.
+$\|Y\|^2+c^2\mathbf 1_{a=b}$ is $\rho$ or $q$. The vectors $X,Y$ with these covariances, their measurability and their linear growth
+are produced by \texttt{exists\_weighted\_field\_coefficients} (applied to the weights $s_i=(N+1)^{-1/2}$ for $i\le N$, $s_{N+1}=\sqrt{t/(N+1)}$
+and the constant $c$). The confinement constants are at most linear in the size of
+the disorder, so all their moments are finite (\texttt{integrable\_cavity\_confinement\_pow}).
 Formalized in the file
 \texttt{AuxiliaryCavityDerivative}.
 \end{proof}
@@ -1694,7 +1701,8 @@ configurations lie in $\mathbb R^{N+1}$.
 
 \begin{lemma}[Derivative bound and Gr\"onwall comparison along $\nu_{t,v}$]\label{lem:sg-tal:st-aux-gronwall}
   \lean{SpinGlasses.exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp,
-        SpinGlasses.exists_shcherbinaTirozziAuxCavity_le_add_exp}
+        SpinGlasses.exists_shcherbinaTirozziAuxCavity_le_add_exp,
+        inv_lt_of_div_le_of_one_lt}
   \leanok
   \uses{lem:sg-tal:st-aux-derivative, lem:sg-tal:st-aux-tails, lem:sg-tal:st-tail-split}
 \talsource{Eq.~(3.105); Lemma~3.2.9, Eq.~(3.106)}
@@ -1723,7 +1731,8 @@ term to the $(d_{\mathrm{full}},z)$ disorder representation via the disorder-bri
 Lemma~\ref{lem:sg-tal:st-aux-tails}. The truncated overlap $R^t_{a,b}$ is the inner
 product of the contracted spins $D_t\sigma^a,D_t\sigma^b$ (multiplying the last coordinate by $\sqrt t$), which
 satisfy $\|D_t\sigma\|^2\le\|\sigma\|^2$, so Lemma~\ref{lem:sg-tal:st-exp-tail-moments}(2) with the
-exponential moment~(3.102) gives $\exp(-4(N+1))$ tails and uniform fourth moments for the truncated overlap
+exponential moment~(3.102) (its constant satisfies $K_1\ge16/\kappa_0$, hence $K_1^{-1}<\kappa$:
+\texttt{inv\_lt\_of\_div\_le\_of\_one\_lt}) gives $\exp(-4(N+1))$ tails and uniform fourth moments for the truncated overlap
 deviations. Applying Lemma~\ref{lem:sg-tal:st-tail-split} with $\delta=\exp(-(N+1))$ and marginalizing the
 two fresh replicas via \texttt{integral\_pi\_comp\_injective} bounds every summand by
 $K_{\mathrm{pair}}(\nu_{t,v_0}(|f|)+\exp(-(N+1))A)$.
@@ -2133,7 +2142,10 @@ It is an open problem in the book and has no Lean statement.
 
 \begin{theorem}[Lemma~3.2.11, first rate]\label{thm:sg-tal:st-lemma-3211}
   \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le,
-        SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlap_sub_le}
+        SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlap_sub_le,
+        MeasureTheory.abs_replicaDiff_le_of_le_mul_sq,
+        MeasureTheory.abs_replicaPairAverage_le_of_le_mul_abs,
+        abs_sub_le_mul_abs_sub_of_abs_deriv_le}
   \leanok
   \uses{thm:sg-tal:st-cavity-derivative, lem:sg-tal:st-cavity-moments, thm:sg-tal:st-last-spin-tail,
         thm:sg-tal:st-cavity-overlaps}
@@ -2162,7 +2174,8 @@ Theorem~\ref{thm:sg-tal:st-cavity-derivative} applied to $f-c$, where $c$ is a c
 \]
 so Theorem~\ref{thm:sg-tal:st-cavity-derivative} may be applied to $f-c$.
 
-\emph{Step 2 (each term, one disorder).} Independence of the further replicas and Cauchy--Schwarz give, if
+\emph{Step 2 (each term, one disorder).} Independence of the further replicas and Cauchy--Schwarz
+(\texttt{abs\_replicaDiff\_le\_of\_le\_mul\_sq} and \texttt{abs\_replicaPairAverage\_le\_of\_le\_mul\_abs}) give, if
 $|w(\sigma)|\le B\varepsilon^2$, respectively $|v(\sigma)|\le B|\varepsilon|$,
 \begin{align*}
 |D(w)|&\le2nB\,\bigl\langle(f-c)^2\bigr\rangle_t^{1/2}\langle\varepsilon^4\rangle_t^{1/2},\\
@@ -2187,7 +2200,8 @@ of the terms,
 \]
 
 \emph{Step 5 (the overlaps).} Take $f=R_{1,1}$ ($n=1$) or $f=R_{1,2}$ ($n=2$) and $c=\nu_s(f)$.
-Theorem~\ref{thm:sg-tal:st-cavity-overlaps} with $k=1$ (this uses $N+1\ge4$) allows
+Theorem~\ref{thm:sg-tal:st-cavity-overlaps} with $k=1$ (this uses $N+1\ge4$ and the $D$-Lipschitz bound on $u'$ implied by $|u''|\le D$,
+\texttt{abs\_sub\_le\_mul\_abs\_sub\_of\_abs\_deriv\_le}) allows
 $A^2=K/(N+1)$, so that for all $s\in(0,1)$
 \[
 \Bigl|\frac d{ds}\nu_s(f)\Bigr|\le\frac{K'}{\sqrt{N+1}} .
@@ -2205,7 +2219,7 @@ Formalized in \texttt{CavityOverlapRate}.
 
 \begin{corollary}[Overlap moments about the time-one mean]
 \label{cor:sg-tal:st-cavity-overlap-fixed-center}
-  \lean{SpinGlasses.exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le}
+  \lean{SpinGlasses.exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le, MeasureTheory.abs_scaled_inner_sub_le_prod_one_add_norm}
   \leanok
   \uses{thm:sg-tal:st-lemma-3211, thm:sg-tal:st-cavity-overlaps}
 \talsource{Eqs.~(3.113)--(3.114)}
@@ -2240,7 +2254,9 @@ $m-c$ gives integrability and
 \le \left(4\left(\frac{Bk}{N+1}+\frac{L^2 k}{N+1}\right)\right)^k .
 \]
 Here $|m-c|^{2k}\le (L^2 k/(N+1))^k$ because $k\ge1$. The conditional
-moments are integrable by confinement and polynomial growth of the overlap.
+moments are integrable by confinement and polynomial growth of the overlap: with $c=(N+1)^{-1}$ and $m$ the
+center, $|c\langle\sigma^a,\sigma^b\rangle-m|\le(|c|+|m|)\prod_i(1+\|\sigma^i\|)^2$, also for $a=b$
+(\texttt{abs\_scaled\_inner\_sub\_le\_prod\_one\_add\_norm}).
 Formalized in \texttt{CavityOverlapRate}.
 \end{proof}
 \begin{remark}[Center and range of moments]
@@ -3382,7 +3398,8 @@ Theorem~\ref{thm:sg-tal:st-last-spin-increment}.
   \lean{MeasureTheory.integrable_and_integral_pi_prod_sq_le_of_exp_sq,
         SpinGlasses.integral_shcherbinaTirozziAuxCavity_prod_last_sq_le_of_exp_sq,
         SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_prod_last_sq_le,
-        SpinGlasses.exists_integral_shcherbinaTirozziCavity_prod_last_sq_le}
+        SpinGlasses.exists_integral_shcherbinaTirozziCavity_prod_last_sq_le,
+        Real.pow_two_mul_le_factorial_mul_exp_sq_div}
   \leanok
   \uses{lem:sg-tal:st-aux-tails}
 \talsource{Eqs.~(3.100)--(3.104) for the observables of Proposition~3.2.1}
@@ -3406,7 +3423,8 @@ By the inequality between the arithmetic and geometric means,
   \prod_{k}X_k^2\le\frac1{|I|}\sum_kX_k^{2|I|},
   \qquad x^{2|I|}\le|I|!\,K^{|I|}e^{x^2/K}.
 \]
-Integrate under the product law; each term involves one replica only. In the
+The second inequality is \texttt{Real.pow\_two\_mul\_le\_factorial\_mul\_exp\_sq\_div}
+($x^{2n}\le n!\,K^ne^{x^2/K}$ for $K>0$). Integrate under the product law; each term involves one replica only. In the
 model use the exponential square moment of the last spin
 (Lemma~\ref{lem:sg-tal:st-aux-tails}) and integrate over the disorder.
 The case $I=\emptyset$ is trivial.
@@ -3993,7 +4011,9 @@ $C=0$.
   \lean{SpinGlasses.continuous_shcherbinaTirozzi_rsParameters,
         SpinGlasses.exists_shcherbinaTirozzi_rsEquations_subseq_limit,
         SpinGlasses.exists_shcherbinaTirozzi_rsEquations_solution,
-        SpinGlasses.exists_shcherbinaTirozzi_rsEquations_near_of_large}
+        SpinGlasses.exists_shcherbinaTirozzi_rsEquations_near_of_large,
+        exists_ge_neg_mul_one_add_abs_of_abs_deriv_le,
+        LipschitzWith.norm_le_max_mul_one_add_norm}
   \leanok
   \uses{thm:sg-tal:st-rs-accuracy, lem:sg-tal:st-weighted-continuity, lem:sg-tal:st-rs-parameters}
 \talsource{After Proposition~3.2.12, Eqs.~(3.69), (3.76), (3.77)}
@@ -4009,6 +4029,11 @@ $0<\kappa_0\le\kappa\le\kappa_1$, and $|h|\le h_0$ once $N$ is large enough.
 \begin{proof}
   \leanok
   \uses{thm:sg-tal:st-rs-accuracy, lem:sg-tal:st-weighted-continuity, lem:sg-tal:st-rs-parameters}
+\emph{Step 0 (the growth bound).} The lower growth bound (3.6) follows from the bound on $u'$: there is
+$D'\ge D$ with $u(x)\ge-D'(1+|x|)$ (\texttt{exists\_ge\_neg\_mul\_one\_add\_abs\_of\_abs\_deriv\_le}, which uses that a
+Lipschitz map satisfies $\|f(x)\|\le\max(K,\|f(0)\|)(1+\|x\|)$, \texttt{LipschitzWith.norm\_le\_max\_mul\_one\_add\_norm}), and all
+four derivative bounds are then taken with $D'$.
+
 \emph{Step 1 (take a limit of the finite models).} Choose $M_N=\lfloor\alpha(N+1)\rfloor$.
 The physical overlap bounds give a subsequential limit $(q,\rho)$. For the fixed $u$,
 $0<a_N\le U$ for a constant $U$ independent of $N$. If the two residuals have size at
@@ -4576,7 +4601,8 @@ $\partial^2G/\partial\rho^2$.
 
 \begin{lemma}[Smooth cutoff potentials]\label{lem:sg-tal:st-smooth-cutoff}
   \lean{exists_contDiff_concaveOn_nonpos_eq_zero_of_ge,
-        neg_mul_one_add_abs_le_of_eq_zero_of_abs_deriv_le}
+        neg_mul_one_add_abs_le_of_eq_zero_of_abs_deriv_le,
+        exists_norm_iteratedDeriv_le_of_hasCompactSupport_deriv}
   \leanok
 \talsource{Construction for Eqs.~(3.124)--(3.126)}
 For each $\tau\in\mathbb R$, $\eta>0$, and finite derivative order $n$, there is a smooth
@@ -4596,7 +4622,9 @@ from $0$ to $1$ on $[0,1]$, and set
 \]
 Its derivative is nonnegative and decreasing. Thus $g$ is concave and nonpositive,
 is zero on $[1,\infty)$, and has $g(0)<0$. Its first derivative is bounded and each
-higher derivative is continuous and zero outside $[0,1]$.
+higher derivative is continuous and zero outside $[0,1]$. Every derivative of $g$ of order at least $2$ is bounded:
+it is a derivative of positive order of $1-s$, a smooth function whose derivative $-s'$ has compact support
+(\texttt{exists\_norm\_iteratedDeriv\_le\_of\_hasCompactSupport\_deriv}).
 
 \emph{Step 2 (rescale).} Set $A=\max(1,-\log\eta/(-g(0)))$ and
 \[
@@ -4622,7 +4650,8 @@ conditions imposed by the book, with a derivative bound that may depend on $\eta
         SpinGlasses.continuousOn_shcherbinaTirozziHardFunctional_critical_branch,
         SpinGlasses.exists_forall_dist_le_of_shcherbinaTirozziHardFunctional_critical,
         SpinGlasses.uniform_close_shcherbinaTirozziHardFunctional_critical,
-        IsCompact.exists_forall_dist_snd_le_of_dist_fst_le}
+        IsCompact.exists_forall_dist_snd_le_of_dist_fst_le,
+        IsCompact.exists_mem_uniformity_of_factors}
   \leanok
   \uses{thm:sg-tal:st-soft-existence, thm:sg-tal:st-rs-bounds, lem:sg-tal:st-smooth-cutoff,
         thm:sg-tal:st-hard-uniqueness-boundary}
@@ -4663,7 +4692,10 @@ in a graph inside the compact box given by the a priori bounds. The gap stays
 positive on the graph, and taking limits in the two equations proves closedness.
 Projection of the compact graph onto the parameter box is a continuous bijection
 onto its image by uniqueness, so the inverse is continuous. Its two critical
-coordinates vary uniformly continuously on that compact image.
+coordinates vary uniformly continuously on that compact image (if $f,g$ are continuous on a compact set $S$ and $g$ is
+determined by $f$ on $S$, then $g$ is uniformly continuous as a function of $f$:
+\texttt{IsCompact.exists\_mem\_uniformity\_of\_factors}, with the metric form
+\texttt{IsCompact.exists\_forall\_dist\_snd\_le\_of\_dist\_fst\_le}).
 Formalized in \texttt{HardConstraintExistence}.
 \end{proof}
 
@@ -4867,7 +4899,8 @@ The display gives $n(p_{n,M+1}-p_{n,M})$. The cavity path uses $n=N+1$.
 \begin{lemma}[Log-partition derivative along a Gaussian cavity path]
 \label{lem:sg-tal:st-log-partition-path}
   \lean{MeasureTheory.continuousOn_integral_log_integral_exp_tilted_prod_gaussianReal_sqrt,
-        MeasureTheory.hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sqrt}
+        MeasureTheory.hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sqrt,
+        MeasureTheory.isProbabilityMeasure_tilted_of_confining}
   \leanok
 \talsource{Differentiation and integration by parts in the proof of Lemma~3.3.5}
 Let $\mu$ be an additive Haar measure on a finite-dimensional real normed space and
@@ -4903,7 +4936,9 @@ The two coefficients are
 \end{lemma}
 \begin{proof}
   \leanok
-\emph{Step 1 (control the logarithm).} The inner normalizer lies in $(0,1]$.
+\emph{Step 1 (control the logarithm).} Each $G_\omega$ is a probability measure
+(\texttt{MeasureTheory.isProbabilityMeasure\_tilted\_of\_confining}: the confined exponent is integrable and its
+integral is positive). The inner normalizer lies in $(0,1]$.
 A lower bound on the unit ball, together with confinement and the derivative
 bound on $u$, bounds the absolute log normalizer by a function integrable over
 $(\omega,w)$. Dominated convergence gives continuity, including at $v=0,1$.
@@ -4940,7 +4975,7 @@ error $K/\sqrt{N+1}$ needs a further overlap estimate.
 
 \begin{lemma}[The two coefficients in the Shcherbina--Tirozzi log derivative]
 \label{lem:sg-tal:st-log-partition-overlaps}
-  \lean{SpinGlasses.hasDerivAt_and_continuousOn_log_integral_exp_shcherbinaTirozziCavity}
+  \lean{SpinGlasses.hasDerivAt_and_continuousOn_log_integral_exp_shcherbinaTirozziCavity, SpinGlasses.exists_auxCavity_field_coefficients_one}
   \leanok
   \uses{lem:sg-tal:st-log-partition-path, lem:sg-tal:st-cavity-regular}
 \talsource{Derivative before the error estimate in Lemma~3.3.5}
@@ -4960,7 +4995,8 @@ $C_{\rm d}=R_{1,1}-\rho$ and $C_{\rm o}=R_{1,2}-q$.
   \uses{lem:sg-tal:st-log-partition-path, lem:sg-tal:st-cavity-regular}
 \emph{Step 1 (confinement and the fresh coordinates).} The cavity confinement
 bounds at $t=1$ give polynomial moments of the coefficients $B_0,c_0$.
-Use the same shared Gaussian coordinates as for the auxiliary cavity derivative:
+Use the same shared Gaussian coordinates as for the auxiliary cavity derivative, at $t=1$
+(\texttt{exists\_auxCavity\_field\_coefficients\_one}):
 \[
  X(\sigma)=(\sigma/\sqrt{N+1},0),\qquad Y=(0,\sqrt q),\qquad c=\sqrt{\rho-q}.
 \]

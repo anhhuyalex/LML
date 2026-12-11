@@ -8452,7 +8452,8 @@ is needed.
 \begin{theorem}[Disorder fluctuations of conditional Gibbs moments]
 \label{thm:sg-tal:gibbs-moment-fluctuations}
 \lean{SpinGlasses.sk_T_gibbs_moment_first_two_uniform,
-SpinGlasses.sk_T_gibbs_moment_variance_uniform}
+SpinGlasses.sk_T_gibbs_moment_variance_uniform,
+        ProbabilityTheory.abs_prod_integral_pow_scaled_le_prod}
 \leanok
 \uses{thm:sg-tal:multiindex-normalized, lem:sg-tal:gibbs-moment-integrability,
 lem:sg-tal:disjoint-block-variance-preparation}
@@ -8493,7 +8494,8 @@ and give cross-block pairs exponent zero. The second Gaussian reference is the
 square of the first one. The independent-block integration lemma identifies the
 conditional Gibbs average on the doubled family with the square of the original
 average. The integrability lemma gives $V_N\in L^2$.
-The existing factorial Gaussian-moment bound and the uniform coefficient bounds give
+The existing factorial Gaussian-moment bound (\texttt{ProbabilityTheory.abs\_prod\_integral\_pow\_scaled\_le\_prod}: if
+$|\int x^{n_k}d\mu_k|\le n_k!$ then $|\prod_k\int(\sigma_kx)^{n_k}d\mu_k|\le\prod_kn_k!\,\sigma_k^{n_k}$) and the uniform coefficient bounds give
 $|G_*|\le M$ independently of $\beta,h,q,N$. Apply the shared mean-square and variance
 error estimates with constant $K_2+2M K_1$. No new cavity induction is needed.
 \end{proof}

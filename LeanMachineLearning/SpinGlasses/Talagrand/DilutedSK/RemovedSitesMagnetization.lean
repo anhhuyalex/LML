@@ -1,0 +1,322 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityMeansApproximation
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
+
+/-!
+# Lemma 6.4.3 for the full disorder: the magnetizations of the removed sites
+
+For a set `A` of removed sites and `ℓ ∈ A`, the magnetization `⟨σ_ℓ⟩` is the ratio (6.77) of
+averages over the Gibbs measure of the system on the sites outside `A`; replacing that Gibbs measure
+by the product of its marginals gives the quantity `v_ℓ` of Lemma 6.4.3. `cavityRatio` is that ratio
+under an arbitrary measure `μ` on the configurations outside `A`.
+
+## Main declarations
+
+* `SpinGlasses.cavityRatio`: the ratio `⟨Av ε_ℓ ℰ⟩_μ / ⟨Av ℰ⟩_μ`, `ℰ = exp E_cav`.
+* `SpinGlasses.integral_tilted_dilutedEnergy_eq_cavityRatio`: `⟨σ_ℓ⟩ = cavityRatio` under the Gibbs
+  measure of the smaller system.
+* `SpinGlasses.exists_integral_abs_cavityRatio_sub_le`: the core of Lemma 6.4.3 for `cavityRatio`.
+
+## References
+
+* [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Lemma 6.4.3, (6.72)–(6.81).
+-/
+
+@[expose] public section
+
+open Finset MeasureTheory ProbabilityTheory Real
+open scoped ENNReal NNReal
+
+namespace SpinGlasses
+
+universe u w₂
+
+variable {ι T : Type*} [Fintype ι] [LinearOrder ι]
+
+/-- **The ratio (6.77) under a measure `μ` on the sites outside `A`.** For counts `r` and
+parameters `t`, `⟨Av ε_ℓ ℰ⟩_μ / ⟨Av ℰ⟩_μ`, where `Av` is the uniform average over the spins `ε` of
+the sites of `A`, `⟨·⟩_μ` the average over the configuration `ρ` of the other sites against `μ`, and
+`ℰ = exp E_cav` the exponential of the energy of the clauses meeting `A` evaluated at the glued
+configuration. -/
+noncomputable def cavityRatio (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (A : Finset ι) {ℓ : ι}
+    (hℓ : ℓ ∈ A) (r : {I : Finset ι // I.card = p} → ℕ)
+    (t : {I : Finset ι // I.card = p} → ℕ → T) (μ : Measure ({j // j ∉ A} → ℤˣ)) : ℝ :=
+  (∫ ρ, ∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) *
+      exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+        ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, ε)))
+      ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)) ∂μ) /
+    (∫ ρ, ∫ ε, exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+        ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, ε)))
+      ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)) ∂μ)
+
+/-- **`⟨σ_ℓ⟩` is `cavityRatio` under the Gibbs measure of the smaller system (6.72).** -/
+theorem integral_tilted_dilutedEnergy_eq_cavityRatio (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
+    {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t) (r : {I : Finset ι // I.card = p} → ℕ)
+    (t : {I : Finset ι // I.card = p} → ℕ → T) (A : Finset ι) {ℓ : ι} (hℓ : ℓ ∈ A) :
+    ∫ σ, (((σ ℓ : ℤˣ) : ℤ) : ℝ)
+        ∂(Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted (dilutedEnergy p θ r t) =
+      cavityRatio p θ A hℓ r t
+        ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
+          (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A))) := by
+  have hθm : ∀ t, Measurable (θ t) := fun t => measurable_of_finite _
+  have h := integral_tilted_dilutedEnergy_eq_cavity_div p hθm hθ
+    (uniformOn (Set.univ : Set ℤˣ)) r t A (f := fun σ => (((σ ℓ : ℤˣ) : ℤ) : ℝ))
+    (measurable_of_finite _) (C := 1) (fun σ => by
+      rcases Int.units_eq_one_or (σ ℓ) with h | h <;> simp [h])
+  rw [h]
+  simp only [cavityRatio, glue_apply_of_mem A _ _ hℓ]
+
+omit [Fintype ι] in
+/-- The cavity energy only sees the counts and parameters of the clauses that meet `A`. -/
+theorem dilutedEnergy_cavity_congr [Fintype ι] (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (A : Finset ι)
+    {r r' : {I : Finset ι // I.card = p} → ℕ} {t t' : {I : Finset ι // I.card = p} → ℕ → T}
+    (hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A → r I = r' I)
+    (ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A → ∀ k < r I, t I k = t' I k)
+    (σ : ι → ℤˣ) :
+    dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ =
+      dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r' I) t' σ := by
+  have hfun : (fun I : {I : Finset ι // I.card = p} => if Disjoint I.1 A then 0 else r I) =
+      fun I => if Disjoint I.1 A then 0 else r' I := funext fun I => by
+    by_cases h : Disjoint I.1 A
+    · simp [h]
+    · simp [h, hr I h]
+  rw [hfun]
+  refine dilutedEnergy_congr_param p θ _ (fun I k hk => ?_) σ
+  by_cases h : Disjoint I.1 A
+  · simp [h] at hk
+  · simp only [h, ↓reduceIte] at hk
+    exact ht I h k ((hr I h).symm ▸ hk)
+
+/-- `cavityRatio` only depends on the counts and parameters of the clauses that meet `A`. -/
+theorem cavityRatio_congr (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (A : Finset ι) {ℓ : ι}
+    (hℓ : ℓ ∈ A) {r r' : {I : Finset ι // I.card = p} → ℕ}
+    {t t' : {I : Finset ι // I.card = p} → ℕ → T}
+    (hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A → r I = r' I)
+    (ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A → ∀ k < r I, t I k = t' I k)
+    (μ : Measure ({j // j ∉ A} → ℤˣ)) :
+    cavityRatio p θ A hℓ r t μ = cavityRatio p θ A hℓ r' t' μ := by
+  simp only [cavityRatio, dilutedEnergy_cavity_congr p θ A hr ht]
+
+section Glue
+
+variable {B : Type*}
+
+/-- **Gluing the disorders** of the clauses that avoid `A` (relabelled as the clauses of the sites
+outside `A`) and of the clauses that meet `A`: the disorder `ω₀` of the smaller system and the
+clause data `ω₁` of the terms of `ℰ` give the disorder of all clauses (the splitting of
+`integral_pi_clause_eq_integral_integral`). -/
+noncomputable def glueDisorder (p : ℕ) (A : Finset ι)
+    (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → B)
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B) :
+    {I : Finset ι // I.card = p} → B := fun I =>
+  if h : Disjoint I.1 A then ω₀ ((restrictClauseEquiv p A).symm ⟨I, h⟩) else ω₁ ⟨I, h⟩
+
+omit [Fintype ι] in
+theorem glueDisorder_restrictClause (p : ℕ) (A : Finset ι)
+    (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → B)
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B) :
+    glueDisorder p A ω₀ ω₁ ∘ restrictClause A = ω₀ :=
+  funext fun J => dite_disjoint_restrictClause p A ω₀ ω₁ J
+
+omit [Fintype ι] in
+theorem glueDisorder_of_not_disjoint (p : ℕ) (A : Finset ι)
+    (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → B)
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B)
+    (I : {I : Finset ι // I.card = p}) (h : ¬ Disjoint I.1 A) :
+    glueDisorder p A ω₀ ω₁ I = ω₁ ⟨I, h⟩ := by
+  simp [glueDisorder, h]
+
+end Glue
+
+/-- **The rare event `Ω`** (Talagrand (6.78)) in per-clause form: (a) a clause with two sites in `A`
+carries a term, or (b) a clause meeting `A` carries two or more terms, or (c) two different clauses
+meeting `A` carry terms and share a site outside `A`. -/
+def removedSitesBad (p : ℕ) (A : Finset ι) :
+    Set ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :=
+  {ω | (∃ I, (ω I).1 ≠ 0 ∧ 2 ≤ #(I.1 ∩ A)) ∨ (∃ I, 2 ≤ (ω I).1 ∧ ¬ Disjoint I.1 A) ∨
+    ∃ I I', I ≠ I' ∧ (ω I).1 ≠ 0 ∧ (ω I').1 ≠ 0 ∧ ¬ Disjoint I.1 A ∧
+      ¬ Disjoint I'.1 A ∧ ¬ Disjoint (I.1 \ A) (I'.1 \ A)}
+
+omit [Fintype ι] in
+/-- The rare event only depends on the clauses that meet `A`. -/
+theorem mem_removedSitesBad_congr (p : ℕ) (A : Finset ι)
+    {ω ω' : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)}
+    (h : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A → ω I = ω' I) :
+    ω ∈ removedSitesBad p A ↔ ω' ∈ removedSitesBad p A := by
+  have hI : ∀ I : {I : Finset ι // I.card = p}, 2 ≤ #(I.1 ∩ A) → ¬ Disjoint I.1 A := fun I h2 hd => by
+    rw [Finset.disjoint_iff_inter_eq_empty] at hd
+    simp [hd] at h2
+  have key : ∀ ω ω' : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
+      (∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A → ω I = ω' I) →
+      ω ∈ removedSitesBad p A → ω' ∈ removedSitesBad p A := by
+    intro ω ω' h hω
+    rcases hω with ⟨I, h1, h2⟩ | ⟨I, h1, h2⟩ | ⟨I, I', h1, h2, h3, h4, h5, h6⟩
+    · exact Or.inl ⟨I, by rw [← h I (hI I h2)]; exact h1, h2⟩
+    · exact Or.inr (Or.inl ⟨I, by rw [← h I h2]; exact h1, h2⟩)
+    · exact Or.inr (Or.inr ⟨I, I', h1, by rw [← h I h4]; exact h2, by rw [← h I' h5]; exact h3,
+        h4, h5, h6⟩)
+  exact ⟨key ω ω' h, key ω' ω fun I hI => (h I hI).symm⟩
+
+omit [Fintype ι] in
+/-- Off the rare event, the blocks `I_j ∖ A` of the terms of the clauses meeting `A` are pairwise
+disjoint, each of size `p - 1`. -/
+theorem removedSitesBad_blocks (p : ℕ) (A : Finset ι)
+    {ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)} (hω : ω ∉ removedSitesBad p A) :
+    Pairwise (Function.onFun Disjoint fun j : (Σ I :
+        {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (ω I.1).1) =>
+      j.1.1.1.subtype (· ∉ A)) ∧
+    ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (ω I.1).1),
+      (j.1.1.1.subtype (· ∉ A)).card = p - 1 := by
+  simp only [removedSitesBad, Set.mem_ofPred_eq, not_or, not_exists, not_and, not_not,
+    not_le] at hω
+  obtain ⟨ha, hb, hc⟩ := hω
+  refine ⟨?_, ?_⟩
+  · rintro ⟨⟨I, hI⟩, a⟩ ⟨⟨I', hI'⟩, a'⟩ hne
+    simp only [Function.onFun]
+    by_cases hII : I = I'
+    · subst hII
+      exfalso
+      have hr : 2 ≤ (ω I).1 := by
+        have : a.1 ≠ a'.1 := fun h => hne (by
+          have : a = a' := Fin.ext h
+          subst this; rfl)
+        have h1 : a.1 < (ω I).1 := a.2
+        have h2 : a'.1 < (ω I).1 := a'.2
+        omega
+      exact hI (hb I hr)
+    · have hr : (ω I).1 ≠ 0 := by have h1 : a.1 < (ω I).1 := a.2; omega
+      have hr' : (ω I').1 ≠ 0 := by have h1 : a'.1 < (ω I').1 := a'.2; omega
+      have hd := hc I I' hII hr hr' hI hI'
+      rw [Finset.disjoint_left] at hd ⊢
+      intro x hx hx'
+      rw [Finset.mem_subtype] at hx hx'
+      exact hd (Finset.mem_sdiff.2 ⟨hx, x.2⟩) (Finset.mem_sdiff.2 ⟨hx', x.2⟩)
+  · rintro ⟨⟨I, hI⟩, a⟩
+    have hr : (ω I).1 ≠ 0 := by have h1 : a.1 < (ω I).1 := a.2; omega
+    have h2 := ha I hr
+    have h1 : 0 < #(I.1 ∩ A) := Finset.card_pos.2 (by
+      rw [Finset.nonempty_iff_ne_empty]
+      intro h
+      exact hI (Finset.disjoint_iff_inter_eq_empty.2 h))
+    have hsub : #(I.1.subtype (· ∉ A)) = #(I.1.filter (· ∉ A)) := Finset.card_subtype _ _
+    have hsum := Finset.card_filter_add_card_filter_not (s := I.1) (fun x => x ∈ A)
+    rw [Finset.filter_mem_eq_inter] at hsum
+    have hp := I.2
+    simp only [hsub]
+    omega
+
+section Measurability
+
+variable {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace T]
+
+/-- A parametric integral over a finite space is measurable in the parameter when the weights of
+the points and the integrand are. -/
+theorem measurable_integral_finite {S : Type*} [Finite S] [MeasurableSpace S]
+    [MeasurableSingletonClass S] (μ : Ω → Measure S) [∀ ω, IsFiniteMeasure (μ ω)]
+    (hμ : ∀ s : S, Measurable fun ω => μ ω {s}) (Φ : Ω → S → ℝ)
+    (hΦ : ∀ s, Measurable fun ω => Φ ω s) : Measurable fun ω => ∫ s, Φ ω s ∂μ ω := by
+  have := Fintype.ofFinite S
+  have hfin : ∀ ω, ∫ s, Φ ω s ∂μ ω = ∑ s : S, (μ ω {s}).toReal * Φ ω s := fun ω => by
+    rw [integral_fintype]
+    · simp [Measure.real]
+    · exact Integrable.of_finite
+  simp only [hfin]
+  exact Finset.measurable_sum _ fun s _ =>
+    (ENNReal.measurable_toReal.comp (hμ s)).mul (hΦ s)
+
+/-- **`cavityRatio` is measurable in the disorder.** Let the counts `R ω` and parameters `Tt ω`
+be measurable in `ω` and `μ ω` probability measures on the configurations outside `A`, with
+`ω ↦ μ ω {ρ}` measurable. Then `ω ↦ cavityRatio (R ω) (Tt ω) (μ ω)` is measurable. -/
+theorem measurable_cavityRatio (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
+    (hθ : Measurable (Function.uncurry θ)) (A : Finset ι) {ℓ : ι} (hℓ : ℓ ∈ A)
+    {R : Ω → {I : Finset ι // I.card = p} → ℕ} (hR : ∀ I, Measurable fun ω => R ω I)
+    {Tt : Ω → {I : Finset ι // I.card = p} → ℕ → T} (hT : ∀ I k, Measurable fun ω => Tt ω I k)
+    (μ : Ω → Measure ({j // j ∉ A} → ℤˣ)) [∀ ω, IsProbabilityMeasure (μ ω)]
+    (hμ : ∀ ρ, Measurable fun ω => μ ω {ρ}) :
+    Measurable fun ω => cavityRatio p θ A hℓ (R ω) (Tt ω) (μ ω) := by
+  have hE : ∀ (ρ : {j // j ∉ A} → ℤˣ),
+      Measurable fun z : Ω × ({j // ¬ j ∉ A} → ℤˣ) =>
+        dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else R z.1 I) (Tt z.1)
+          ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, z.2)) := by
+    intro ρ
+    have hz : Measurable fun z : Ω × ({j // ¬ j ∉ A} → ℤˣ) =>
+        ((fun I => if Disjoint I.1 A then 0 else R z.1 I, (Tt z.1,
+          (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, z.2))) :
+          ({I : Finset ι // I.card = p} → ℕ) × (({I : Finset ι // I.card = p} → ℕ → T) × (ι → ℤˣ))) := by
+      refine Measurable.prodMk ?_ (Measurable.prodMk ?_ ?_)
+      · refine measurable_pi_iff.2 fun I => ?_
+        by_cases h : Disjoint I.1 A
+        · simp [h]
+        · simp only [h, ↓reduceIte]; exact (hR I).comp measurable_fst
+      · exact measurable_pi_iff.2 fun I => measurable_pi_iff.2 fun k => (hT I k).comp measurable_fst
+      · exact (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm.measurable.comp
+          (measurable_const.prodMk measurable_snd)
+    exact (measurable_dilutedEnergy_uncurry (ι := ι) p hθ).comp hz
+  have hs : Measurable fun ε : {j // ¬ j ∉ A} → ℤˣ => (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) :=
+    measurable_of_finite _
+  have hnum : ∀ ρ, Measurable fun ω => ∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) *
+      exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else R ω I) (Tt ω)
+        ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, ε)))
+      ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)) := fun ρ =>
+    ((hs.comp (measurable_snd (α := Ω))).mul
+      (measurable_exp.comp (hE ρ))).stronglyMeasurable.integral_prod_right'.measurable
+  have hden : ∀ ρ, Measurable fun ω => ∫ ε,
+      exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else R ω I) (Tt ω)
+        ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, ε)))
+      ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)) := fun ρ =>
+    (measurable_exp.comp (hE ρ)).stronglyMeasurable.integral_prod_right'.measurable
+  exact (measurable_integral_finite μ hμ _ hnum).div (measurable_integral_finite μ hμ _ hden)
+
+end Measurability
+
+/-- **Lemma 6.4.3, core, for `cavityRatio`.** Fix counts `r` and parameters `t` such that the blocks
+`I_j ∖ A` of the terms of the clauses meeting `A` are pairwise disjoint of size `p - 1`. Then for the
+random disorder `ω` of the nonempty system on the sites outside `A` (rate `lam binom(N-k-1, p-1) ≤ γ₀`),
+the ratio `u_ℓ` under the Gibbs measure `G ω` and the ratio `v_ℓ` under the product of the marginals
+of `G ω` differ in expectation by at most `8 |R| (p-1)² K₀ / (N-k) ∑_j e^{2 S_j}` (`R` the terms). -/
+theorem exists_integral_abs_cavityRatio_sub_le (p : ℕ) (γ₀ : ℝ) :
+    ∃ K₀ : ℝ, ∀ {T : Type w₂} [MeasurableSpace T] {θ : T → (Fin p → ℤˣ) → ℝ},
+      Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ}, Measurable Sθ → (∀ t x, |θ t x| ≤ Sθ t) →
+      ∀ (ν : Measure T) [IsProbabilityMeasure ν],
+      Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν →
+      16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
+      ∀ {ι : Type u} [Fintype ι] [LinearOrder ι] (A : Finset ι) [Nonempty {j // j ∉ A}]
+        {ℓ : ι} (hℓ : ℓ ∈ A) (lam : ℝ≥0),
+        (lam : ℝ) * ((Fintype.card {j // j ∉ A} : ℕ) - 1).choose (p - 1) ≤ γ₀ →
+      ∀ (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T),
+        Pairwise (Function.onFun Disjoint fun j : (Σ I :
+          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) =>
+            j.1.1.1.subtype (· ∉ A)) →
+        (∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
+          (j.1.1.1.subtype (· ∉ A)).card = p - 1) →
+        ∫ ω, |cavityRatio p θ A hℓ r t ((Measure.pi fun _ : {j // j ∉ A} =>
+              uniformOn (Set.univ : Set ℤˣ)).tilted
+                (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) -
+            cavityRatio p θ A hℓ r t (Measure.pi fun k : {j // j ∉ A} =>
+              ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
+                (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))).map
+                  (fun σ => σ k))|
+          ∂Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
+            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          8 * Fintype.card (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
+            Fin (r I.1)) * (p - 1 : ℕ) ^ 2 * K₀ / Fintype.card {j // j ∉ A} *
+            ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
+              exp (2 * Sθ (t j.1.1 j.2)) := by
+  obtain ⟨K₀, hK₀⟩ := exists_integral_abs_ratio_terms_sub_diag_le.{u, w₂} p γ₀
+  refine ⟨K₀, fun {T} _ {θ} hθm {Sθ} hSm hθ ν _ hU h610 {ι} _ _ A _ {ℓ} hℓ lam hlam r t hJ hJc =>
+    ?_⟩
+  refine le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun ω => ?_))
+    (hK₀ hθm hSm hθ ν hU h610 A hℓ lam hlam r t hJ hJc)
+  simp only [cavityRatio, ← dilutedEnergy_cavity_eq_sum_terms]
+  congr 2
+  · congr 1
+    · exact (integral_diag_pi _ (measurable_of_finite _).stronglyMeasurable).symm
+    · exact (integral_diag_pi _ (measurable_of_finite _).stronglyMeasurable).symm
+
+end SpinGlasses

@@ -18,6 +18,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
   the spins of all replicas, is the transpose of `l ↦ j ↦ σ j l`; the iterated product measure is
   carried to the transposed iterated product measure.
 
+* `integral_pi_tilted_div_eq_integral_pi_pi_mul_exp_sum`: the two together, for an energy `E` on
+  `ι → X`: a ratio of averages against the `κ`-fold product of `(Measure.pi fun _ => η).tilted E`
+  is the ratio of the unnormalized integrals over site-major configurations `σ j l`.
+
 Together they turn the replica ratios of the diluted model (site-major layout) into averages
 against the product of Gibbs measures (replica-major layout).
 -/

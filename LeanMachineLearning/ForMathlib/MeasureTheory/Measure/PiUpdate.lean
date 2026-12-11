@@ -29,21 +29,24 @@ namespace MeasureTheory
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
   (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)] (j : ι) [IsProbabilityMeasure (μ j)]
 
-/-- Replacing the `j`-th coordinate of a `Measure.pi μ`-distributed vector by an independent
-`μ j`-distributed value preserves the product measure.  Only the resampled factor `μ j` has to be
-a probability measure; the other factors are merely σ-finite.  This is the hypothesis form of
-TauCeti's `measurePreserving_update_prod_pi`; the proof below is LML's direct `Measure.pi_eq`
-computation (the discarded old coordinate contributes the total mass `μ j univ = 1`).
+omit [IsProbabilityMeasure (μ j)] in
+/-- Every factor of the product measure with the `j`-th factor replaced by a σ-finite `ν` is
+σ-finite. -/
+instance sigmaFinite_update_apply (ν : Measure (X j)) [SigmaFinite ν] (i : ι) :
+    SigmaFinite (update μ j ν i) := by
+  by_cases h : i = j
+  · subst h; simpa using ‹SigmaFinite ν›
+  · rw [update_of_ne h]; infer_instance
 
-Hypotheses weakened following TauCeti (`TauCeti/MeasureTheory/Constructions/Pi.lean`,
-`measurePreserving_update_prod_pi`, commit 5bbd0c67). -/
-theorem measurePreserving_update_pi :
-    MeasurePreserving (fun p : (∀ i, X i) × X j => update p.1 j p.2)
-      ((Measure.pi μ).prod (μ j)) (Measure.pi μ) := by
+/-- Replacing the `j`-th coordinate of a `Measure.pi μ`-distributed vector by an independent
+`ν`-distributed value gives the product measure in which the factor `μ j` is replaced by `ν`.
+Only the discarded factor `μ j` has to be a probability measure; the other factors are merely
+σ-finite. -/
+theorem map_update_prod_pi (ν : Measure (X j)) [SigmaFinite ν] :
+    ((Measure.pi μ).prod ν).map (fun p : (∀ i, X i) × X j => update p.1 j p.2) =
+      Measure.pi (update μ j ν) := by
+  refine (Measure.pi_eq (μ := update μ j ν) fun s hs => ?_).symm
   have hm : Measurable (fun p : (∀ i, X i) × X j => update p.1 j p.2) := measurable_update'
-  refine ⟨hm, ?_⟩
-  symm
-  refine Measure.pi_eq fun s hs => ?_
   rw [Measure.map_apply hm (MeasurableSet.univ_pi hs)]
   have hpre : (fun p : (∀ i, X i) × X j => update p.1 j p.2) ⁻¹' Set.univ.pi s =
       (Set.univ.pi (update s j Set.univ)) ×ˢ s j := by
@@ -59,13 +62,53 @@ theorem measurePreserving_update_pi :
       by_cases hij : i = j
       · subst hij; simpa using h2
       · simpa [hij] using h1 i
-  rw [hpre, Measure.prod_prod, Measure.pi_pi,
-    ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j),
-    ← Finset.mul_prod_erase Finset.univ (fun i => μ i (s i)) (Finset.mem_univ j)]
-  rw [Finset.prod_congr rfl fun i hi => by rw [update_of_ne (Finset.ne_of_mem_erase hi)]]
-  simp [mul_comm]
+  have h1 : ∏ i, μ i (update s j Set.univ i) = ∏ i ∈ Finset.univ.erase j, μ i (s i) := by
+    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
+    simp only [update_self, measure_univ, one_mul]
+    exact Finset.prod_congr rfl fun i hi => by rw [update_of_ne (Finset.ne_of_mem_erase hi)]
+  have h2 : ∏ i, update μ j ν i (s i) = ν (s j) * ∏ i ∈ Finset.univ.erase j, μ i (s i) := by
+    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
+    simp only [update_self]
+    exact congrArg _ (Finset.prod_congr rfl fun i hi => by
+      rw [update_of_ne (Finset.ne_of_mem_erase hi)])
+  rw [hpre, Measure.prod_prod, Measure.pi_pi, h1, h2, mul_comm]
+
+/-- Replacing the `j`-th coordinate of a `Measure.pi μ`-distributed vector by an independent
+`μ j`-distributed value does not change the law.  Only the resampled factor `μ j` has to be
+a probability measure; the other factors are merely σ-finite.  This is the hypothesis form of
+TauCeti's `measurePreserving_update_prod_pi`; the proof is `map_update_prod_pi` for `ν = μ j`
+(the discarded old coordinate contributes the total mass `μ j univ = 1`).
+
+Hypotheses weakened following TauCeti (`TauCeti/MeasureTheory/Constructions/Pi.lean`,
+`measurePreserving_update_prod_pi`, commit 5bbd0c67). -/
+theorem measurePreserving_update_pi :
+    MeasurePreserving (fun p : (∀ i, X i) × X j => update p.1 j p.2)
+      ((Measure.pi μ).prod (μ j)) (Measure.pi μ) :=
+  ⟨measurable_update', by simpa using map_update_prod_pi μ j (μ j)⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+omit [NormedSpace ℝ E] in
+/-- The integrand `f (update x j t)` is integrable against `(Measure.pi μ).prod ν` when `f` is
+integrable against the product measure with `μ j` replaced by `ν`. -/
+theorem integrable_update_pi_update (ν : Measure (X j)) [SigmaFinite ν] {f : (∀ i, X i) → E}
+    (hf : Integrable f (Measure.pi (update μ j ν))) :
+    Integrable (fun p : (∀ i, X i) × X j => f (update p.1 j p.2))
+      ((Measure.pi μ).prod ν) := by
+  have hm : Measurable (fun p : (∀ i, X i) × X j => update p.1 j p.2) := measurable_update'
+  refine (integrable_map_measure ?_ hm.aemeasurable).1 ?_
+  · rw [map_update_prod_pi]; exact hf.aestronglyMeasurable
+  · rwa [map_update_prod_pi]
+
+/-- An integral against the product measure with `μ j` replaced by `ν` is an iterated integral
+that first integrates the `j`-th coordinate against `ν` and the others against `Measure.pi μ`:
+`∫ f ∂π' = ∫ x, ∫ t, f (update x j t) ∂ν ∂Measure.pi μ`. -/
+theorem integral_pi_update_eq_integral_update (ν : Measure (X j)) [SigmaFinite ν]
+    {f : (∀ i, X i) → E} (hf : Integrable f (Measure.pi (update μ j ν))) :
+    ∫ x, f x ∂Measure.pi (update μ j ν) = ∫ x, ∫ t, f (update x j t) ∂ν ∂Measure.pi μ := by
+  rw [← integral_prod _ (integrable_update_pi_update μ j ν hf), ← map_update_prod_pi μ j ν]
+  exact integral_map measurable_update'.aemeasurable
+    (by rw [map_update_prod_pi]; exact hf.aestronglyMeasurable)
 
 omit [NormedSpace ℝ E] in
 /-- The integrand `f (update x j t)` is integrable against `(Measure.pi μ).prod (μ j)`. -/
@@ -79,12 +122,8 @@ coordinate: `∫ f ∂π = ∫ x, ∫ t, f (update x j t) ∂μ j ∂π`. -/
 theorem integral_pi_eq_integral_update {f : (∀ i, X i) → E}
     (hf : Integrable f (Measure.pi μ)) :
     ∫ x, f x ∂Measure.pi μ = ∫ x, ∫ t, f (update x j t) ∂μ j ∂Measure.pi μ := by
-  rw [← integral_prod _ (integrable_update_pi μ j hf)]
-  have hmp := measurePreserving_update_pi μ j
-  have h := integral_map (f := f) hmp.measurable.aemeasurable
-    (by rw [hmp.map_eq]; exact hf.aestronglyMeasurable)
-  rw [hmp.map_eq] at h
-  exact h
+  simpa only [update_eq_self] using
+    integral_pi_update_eq_integral_update μ j (μ j) (by simpa only [update_eq_self] using hf)
 
 /-- **Coordinatewise comparison of two integrals against a product measure.** If, for every
 `x`, integrating out the `j`-th coordinate of `f` and of `g` (valued in any real normed space)

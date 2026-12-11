@@ -1,0 +1,61 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Topology.MetricSpace.Pseudo.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Fintype.Basic
+
+/-!
+# Coordinatewise Lipschitz estimates on a product
+
+A function on `ι → E` that is Lipschitz in each coordinate separately (with constant `c i`, for
+arbitrary values of the other coordinates in a set `s`) satisfies
+`dist (f x) (f y) ≤ ∑ i, c i * dist (x i) (y i)`
+(`dist_le_sum_of_dist_update_le`). This is the step "replacing `Y_j` by `X_j` one at a time" of
+Talagrand's proof of Lemma 6.6.2.
+-/
+
+@[expose] public section
+
+open Function Finset
+
+variable {ι E F : Type*} [Fintype ι] [DecidableEq ι] [PseudoMetricSpace E] [PseudoMetricSpace F]
+
+/-- **Replacing one coordinate at a time.** Let `f` be a function on `ι → E` (`ι` finite) such that
+changing one coordinate `x i` of a configuration to any `y ∈ s` moves `f x` by at most
+`c i * dist (x i) y`, for configurations with all coordinates in `s`. Then for two such
+configurations `dist (f x) (f y) ≤ ∑ i, c i * dist (x i) (y i)`: change the coordinates one at a
+time and use the triangle inequality. -/
+theorem dist_le_sum_of_dist_update_le {s : Set E} {f : (ι → E) → F} {c : ι → ℝ}
+    (h : ∀ x : ι → E, (∀ i, x i ∈ s) → ∀ i, ∀ y ∈ s,
+      dist (f x) (f (update x i y)) ≤ c i * dist (x i) y)
+    {x y : ι → E} (hx : ∀ i, x i ∈ s) (hy : ∀ i, y i ∈ s) :
+    dist (f x) (f y) ≤ ∑ i, c i * dist (x i) (y i) := by
+  have key : ∀ T : Finset ι, dist (f x) (f fun i => if i ∈ T then y i else x i) ≤
+      ∑ i ∈ T, c i * dist (x i) (y i) := by
+    intro T
+    induction T using Finset.induction_on with
+    | empty => simp
+    | insert a T ha ih =>
+      set z : ι → E := fun i => if i ∈ T then y i else x i with hz
+      have hzs : ∀ i, z i ∈ s := fun i => by
+        by_cases hi : i ∈ T <;> simp [hz, hi, hx, hy]
+      have hza : z a = x a := by simp [hz, ha]
+      have hupd : (fun i => if i ∈ insert a T then y i else x i) = update z a (y a) := by
+        ext i
+        by_cases hia : i = a
+        · subst hia; simp
+        · simp [hz, hia]
+      rw [hupd, sum_insert ha]
+      calc dist (f x) (f (update z a (y a)))
+          ≤ dist (f x) (f z) + dist (f z) (f (update z a (y a))) := dist_triangle _ _ _
+        _ ≤ ∑ i ∈ T, c i * dist (x i) (y i) + c a * dist (x a) (y a) := by
+          refine add_le_add ih ?_
+          have := h z hzs a (y a) (hy a)
+          rwa [hza] at this
+        _ = _ := add_comm _ _
+  simpa using key Finset.univ
