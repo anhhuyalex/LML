@@ -114,10 +114,11 @@ theorem abs_clamp_sub_clamp_le {α : Type*} [AddCommGroup α] [LinearOrder α]
 /-- The truncated logarithm is `e^a`-Lipschitz on `[0, ∞)` in the argument. -/
 theorem abs_log_clamp_sub_le (a x y : ℝ) :
     |Real.log (max (min x (Real.exp a)) (Real.exp (-a))) -
-        Real.log (max (min y (Real.exp a)) (Real.exp (-a)))| ≤ Real.exp a * |x - y| :=
+        Real.log (max (min y (Real.exp a)) (Real.exp (-a)))| ≤ Real.exp a * |x - y| := by
   have h := Real.mul_abs_log_sub_log_le (le_max_right (min x (Real.exp a)) (Real.exp (-a)))
     (le_max_right (min y (Real.exp a)) (Real.exp (-a)))
-  rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _)] at h
+  replace h := mul_le_mul_of_nonneg_left h (Real.exp_pos a).le
+  rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul] at h
   exact h.trans (mul_le_mul_of_nonneg_left (abs_clamp_sub_clamp_le _ _ _ _) (Real.exp_pos _).le)
 
 /-- `|log x| ≤ x + x⁻¹` for `x > 0`. -/

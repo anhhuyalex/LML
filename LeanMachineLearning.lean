@@ -363,6 +363,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSecondMome
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSegment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSumBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTripleSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTwoCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaFirstMoment
@@ -412,6 +413,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerS
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrence
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCentralMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCholesky
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianClassMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianClassRecurrence
@@ -475,7 +477,6 @@ public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficien
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.NatCast
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProdENNReal
-public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.BoundedAbs
 public import LeanMachineLearning.ForMathlib.Topology.DenseRangeCodRestrict
 public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 public import LeanMachineLearning.ForMathlib.Topology.LipschitzSubsequence
@@ -1153,6 +1154,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFo
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormulaW
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairDelta
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairTriple
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
@@ -1164,6 +1166,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpMargin
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPressureAssembly
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpPressureDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpSiteSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivative

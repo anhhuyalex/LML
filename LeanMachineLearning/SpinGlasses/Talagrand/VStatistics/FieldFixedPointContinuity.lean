@@ -8,7 +8,6 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverageContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.BoundedAbs
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
@@ -82,14 +81,14 @@ theorem abs_tiltedFieldOperator_sub_le_integral [IsProbabilityMeasure μ] [IsPro
     refine abs_integral_tilted_le ?_ fun ξ => hu _ y
     exact integrable_exp_of_ae_le
       (ψ.continuous.measurable.comp (hθ.comp measurable_prodMk_left)).aemeasurable
-      (ae_of_all _ fun ξ => (le_abs_self _).trans (ψ.abs_coe_le_norm _))
+      (ae_of_all _ fun ξ => (le_abs_self _).trans (ψ.norm_coe_le_norm _))
   have hψm : Measurable ψ := ψ.continuous.measurable
   have hdm : Measurable fun p => min (L * dist (θ₁ p) (θ₂ p)) (2 * D) :=
     (measurable_const.mul (hθ₁.dist hθ₂)).min measurable_const
   have hcm : Measurable fun p => |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| :=
     continuous_abs.measurable.comp ((hψm.comp hθ₁).exp.sub (hψm.comp hθ₂).exp)
   have hKb : ∀ t, Real.exp (ψ t) ≤ Real.exp ‖ψ‖ := fun t =>
-    Real.exp_le_exp.2 ((le_abs_self _).trans (ψ.abs_coe_le_norm t))
+    Real.exp_le_exp.2 ((le_abs_self _).trans (ψ.norm_coe_le_norm t))
   have hdb : ∀ p, |min (L * dist (θ₁ p) (θ₂ p)) (2 * D)| ≤ 2 * D := fun p => by
     rw [abs_of_nonneg (le_min (mul_nonneg L.coe_nonneg dist_nonneg) (by positivity))]
     exact min_le_right _ _
@@ -115,7 +114,7 @@ theorem abs_tiltedFieldOperator_sub_le_integral [IsProbabilityMeasure μ] [IsPro
     have hθ₂z : Measurable fun ξ => θ₂ (z, ξ) := hθ₂.comp measurable_prodMk_left
     refine abs_integral_tilted_sub_integral_tilted_le_of_abs_sub_le (C := ‖ψ‖) (G := D)
       (hψm.comp hθ₁z) (hψm.comp hθ₂z) ((hum y).comp hθ₁z) ((hum y).comp hθ₂z)
-      (fun ξ => ψ.abs_coe_le_norm _) (fun ξ => ψ.abs_coe_le_norm _)
+      (fun ξ => ψ.norm_coe_le_norm _) (fun ξ => ψ.norm_coe_le_norm _)
       (fun ξ => hu _ y) (fun ξ => hu _ y)
       (integrable_of_measurable_bound (hdm.comp (measurable_prodMk_left (x := z))) fun ξ => hdb _)
       (integrable_of_measurable_bound (hcm.comp (measurable_prodMk_left (x := z)))
@@ -175,7 +174,7 @@ theorem tendstoUniformly_tiltedFieldOperator [IsProbabilityMeasure μ] [IsProbab
         have h1 := Real.exp_pos (ψ (θ q p))
         have h2 := Real.exp_pos (ψ (θ q₀ p))
         have h3 : ∀ t, Real.exp (ψ t) ≤ Real.exp ‖ψ‖ := fun t =>
-          Real.exp_le_exp.2 ((le_abs_self _).trans (ψ.abs_coe_le_norm t))
+          Real.exp_le_exp.2 ((le_abs_self _).trans (ψ.norm_coe_le_norm t))
         have h4 := h3 (θ q p)
         have h5 := h3 (θ q₀ p)
         rw [Real.norm_eq_abs, abs_abs, abs_le]
@@ -228,7 +227,7 @@ theorem tendstoUniformly_tiltedFieldOperator_of_tendsto [IsProbabilityMeasure μ
     abs_tiltedFieldOperator_sub_le (μ := μ) (ν := ν) hq hu
       (fun x => (hL x).continuous.measurable) hα
       (ψ q).continuous.measurable ψ₀.continuous.measurable
-      (B := ‖ψ₀‖) (fun t => (le_abs_self _).trans (ψ₀.abs_coe_le_norm t))
+      (B := ‖ψ₀‖) (fun t => (le_abs_self _).trans (ψ₀.norm_coe_le_norm t))
       (fun t => by
         rw [← Real.dist_eq]
         exact BoundedContinuousFunction.dist_coe_le_dist t) y
@@ -263,8 +262,8 @@ theorem tendsto_tiltedFieldOperator_fixedPoint [IsProbabilityMeasure μ] [IsProb
   filter_upwards [hθ, hγ1, hfix, hA (ε / 4) (by positivity)] with q hq hq1 hqf hAq y
   have h := abs_sub_le_two_mul_of_tiltedFieldOperator (μ := μ) (ν := ν) hq hu
     (fun x => (hL x).continuous.measurable) hα hαD (γ q).continuous.measurable
-    (γ q₀).continuous.measurable (fun t => ((γ q).abs_coe_le_norm t).trans hq1)
-    (fun t => ((γ q₀).abs_coe_le_norm t).trans hγ₀1) hqf
+    (γ q₀).continuous.measurable (fun t => ((γ q).norm_coe_le_norm t).trans hq1)
+    (fun t => ((γ q₀).norm_coe_le_norm t).trans hγ₀1) hqf
     (ε := ε / 4) (fun t => by
       have := hAq t
       rw [Real.dist_eq, ← hfix₀ t] at this
@@ -297,7 +296,7 @@ theorem tendsto_integral_sq_integral_tilted [IsProbabilityMeasure μ] [IsProbabi
       Tendsto (fun q => δ q (θ q p)) l (𝓝 (δ₀ (θ q₀ p))) := fun δ δ₀ h p =>
     ((continuous_eval : Continuous fun x : (T →ᵇ ℝ) × T => x.1 x.2).tendsto (δ₀, θ q₀ p)).comp
       (h.prodMk_nhds (hθt p))
-  have hb := fun (δ : T →ᵇ ℝ) (t : T) => δ.abs_coe_le_norm t
+  have hb := fun (δ : T →ᵇ ℝ) (t : T) => δ.norm_coe_le_norm t
   have hmeas : ∀ (δ : T →ᵇ ℝ) {θ' : Z × Ξ → T}, Measurable θ' → ∀ z : Z,
       Measurable fun ξ => δ (θ' (z, ξ)) := fun δ θ' h z =>
     δ.continuous.measurable.comp (h.comp measurable_prodMk_left)

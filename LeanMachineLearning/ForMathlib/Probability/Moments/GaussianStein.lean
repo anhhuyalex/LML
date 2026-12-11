@@ -178,17 +178,24 @@ theorem integral_id_mul_comp_affine_gaussianReal (v : ℝ≥0) {F F' : ℝ → �
       (v : ℝ) * c * ∫ z, F' (S₀ + c * z) ∂gaussianReal 0 v :=
   integral_id_smul_comp_affine_gaussianReal v hF S₀ c h1 h2
 
-/-- **The moment recurrence of the standard Gaussian:** `𝔼 g^{k+2} = (k + 1) 𝔼 g^k`, from
-Stein's lemma with `F (x) = x^{k+1}`. -/
+/-- **The moment recurrence of a centered Gaussian:** `𝔼 g^{k+2} = v (k + 1) 𝔼 g^k` for
+`g ∼ 𝒩(0, v)`, from Stein's lemma with `F (x) = x^{k+1}`. -/
+theorem integral_pow_add_two_gaussianReal_zero (v : ℝ≥0) (k : ℕ) :
+    ∫ x : ℝ, x ^ (k + 2) ∂(gaussianReal 0 v) =
+      (v : ℝ) * (k + 1 : ℝ) * ∫ x : ℝ, x ^ k ∂(gaussianReal 0 v) := by
+  have h := integral_id_mul_gaussianReal_eq v (F := fun x : ℝ => x ^ (k + 1))
+    (F' := fun x => (k + 1 : ℝ) * x ^ k) (fun x => by simpa using hasDerivAt_pow (k + 1) x)
+    (by simpa [pow_succ'] using integrable_pow_gaussianReal 0 v (k + 2))
+    ((integrable_pow_gaussianReal 0 v k).const_mul _)
+  simp only [integral_const_mul] at h
+  simpa [pow_succ', mul_assoc] using h
+
+/-- **The moment recurrence of the standard Gaussian:** `𝔼 g^{k+2} = (k + 1) 𝔼 g^k`, the case
+`v = 1` of `integral_pow_add_two_gaussianReal_zero`. -/
 theorem integral_pow_add_two_gaussianReal (k : ℕ) :
     ∫ x : ℝ, x ^ (k + 2) ∂(gaussianReal 0 1) =
       (k + 1 : ℝ) * ∫ x : ℝ, x ^ k ∂(gaussianReal 0 1) := by
-  have h := integral_id_mul_gaussianReal_eq 1 (F := fun x : ℝ => x ^ (k + 1))
-    (F' := fun x => (k + 1 : ℝ) * x ^ k) (fun x => by simpa using hasDerivAt_pow (k + 1) x)
-    (by simpa [pow_succ'] using integrable_pow_gaussianReal 0 1 (k + 2))
-    ((integrable_pow_gaussianReal 0 1 k).const_mul _)
-  simp only [NNReal.coe_one, one_mul, integral_const_mul] at h
-  simpa [pow_succ'] using h
+  simpa using integral_pow_add_two_gaussianReal_zero 1 k
 
 section Growth
 

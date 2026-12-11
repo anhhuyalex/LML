@@ -220,7 +220,7 @@ theorem skVectorCavityAverage_pair_eq {x y x' y' : Option (Option R)} (hxy : x �
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
     (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
-  exact integral_pi_pair_eq _ hxy hxy' φ hφ
+  exact integral_pi_pair_eq_of_aestronglyMeasurable _ hxy hxy' φ hφ.aestronglyMeasurable
 
 omit [IsProbabilityMeasure P] hgm hg'm hYm in
 /-- **Replica exchangeability of `ν_t` for a single replica.** -/
@@ -233,7 +233,8 @@ theorem skVectorCavityAverage_diag_eq {x x' : Option (Option R)}
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
     (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
-  exact integral_pi_diag_eq _ φ hφ
+  exact integral_pi_diag_eq_of_aestronglyMeasurable _ φ
+    (hφ.comp (measurable_id.prodMk measurable_id)).aestronglyMeasurable
 
 end Avg
 

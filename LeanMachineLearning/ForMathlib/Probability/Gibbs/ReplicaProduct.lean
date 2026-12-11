@@ -1075,14 +1075,6 @@ theorem integral_pi_pair_eq_of_aestronglyMeasurable {x y x' y' : J} (hxy : x ≠
   rw [(measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ,
     (measurePreserving_eval_pair (fun _ : J => ν) hxy').integral_comp_of_aestronglyMeasurable hφ]
 
-/-- **Exchangeability of pairs of replicas.** A function of two distinct replicas of an i.i.d.
-family has the same average for every choice of the two replicas. -/
-theorem integral_pi_pair_eq {x y x' y' : J} (hxy : x ≠ y) (hxy' : x' ≠ y') (φ : α → α → ℝ)
-    (hφ : Measurable fun p : α × α => φ p.1 p.2) :
-    ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ σ : J → α, φ (σ x') (σ y') ∂(Measure.pi fun _ : J => ν) :=
-  integral_pi_pair_eq_of_aestronglyMeasurable ν hxy hxy' φ hφ.aestronglyMeasurable
-
 /-- **Exchangeability of single replicas**, for a function valued in a real normed space whose
 diagonal is almost everywhere strongly measurable. -/
 theorem integral_pi_diag_eq_of_aestronglyMeasurable {x x' : J} (φ : α → α → V)
@@ -1090,14 +1082,6 @@ theorem integral_pi_diag_eq_of_aestronglyMeasurable {x x' : J} (φ : α → α �
     ∫ σ : J → α, φ (σ x) (σ x) ∂(Measure.pi fun _ : J => ν) =
       ∫ σ : J → α, φ (σ x') (σ x') ∂(Measure.pi fun _ : J => ν) := by
   rw [integral_pi_eval ν x (fun a => φ a a) hφ, integral_pi_eval ν x' (fun a => φ a a) hφ]
-
-/-- **Exchangeability of single replicas.** -/
-theorem integral_pi_diag_eq {x x' : J} (φ : α → α → ℝ)
-    (hφ : Measurable fun p : α × α => φ p.1 p.2) :
-    ∫ σ : J → α, φ (σ x) (σ x) ∂(Measure.pi fun _ : J => ν) =
-      ∫ σ : J → α, φ (σ x') (σ x') ∂(Measure.pi fun _ : J => ν) :=
-  integral_pi_diag_eq_of_aestronglyMeasurable ν φ
-    (hφ.comp (measurable_id.prodMk measurable_id)).aestronglyMeasurable
 
 end Exchangeability
 

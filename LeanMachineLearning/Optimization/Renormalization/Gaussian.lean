@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCentralMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.Optimization.Renormalization.Cumulant
@@ -42,307 +43,29 @@ namespace Renormalization
 
 variable {ι : Type*} [DecidableEq ι]
 
-/-- The moment of a centered real Gaussian is given by the derivative of its MGF at zero.
-Informal proof:
-Apply `ProbabilityTheory.iteratedDeriv_mgf_zero`.
-The MGF of a centered Gaussian `mgf (gaussianReal 0 v) t` is `exp(v t² / 2)`
-by `mgf_fun_id_gaussianReal`.
-(Source: Wikipedia, https://en.wikipedia.org/wiki/Moment-generating_function) -/
-theorem moment_eq_iteratedDeriv_mgf (v : ℝ≥0) (k : ℕ) :
-    ∫ x, x ^ k ∂gaussianReal 0 v = iteratedDeriv k (fun t => Real.exp (v * t ^ 2 / 2)) 0 := by
-  have h_mgf : mgf (fun x ↦ x) (gaussianReal 0 v) = fun t => Real.exp (v * t ^ 2 / 2) := by
-    ext t; simp [mgf_fun_id_gaussianReal]
-  rw [← h_mgf, iteratedDeriv_mgf_zero] <;> simp
-
-/-- The odd derivatives of `exp(v t² / 2)` evaluated at zero vanish.
-Informal proof:
-`exp(v t² / 2)` is an even function. The derivative of an even function is an odd function,
-and the derivative of an odd function is an even function. Therefore, the odd-order derivatives
-are odd functions, which must be zero at `t = 0`.
-(Source: Even and odd functions, Wikipedia) -/
-theorem iteratedDeriv_exp_quadratic_zero_odd (v : ℝ) (m : ℕ) :
-    iteratedDeriv (2 * m + 1) (fun t => Real.exp (v * t ^ 2 / 2)) 0 = 0 := by
-  -- Let `f(t) = exp (v * t^2 / 2)` and `n = 2*m+1`.
-  let f : ℝ → ℝ := fun t => Real.exp (v * t ^ 2 / 2)
-  let n : ℕ := 2 * m + 1
-  -- The function is even: composing it with negation does not change it.
-  have heven : (fun x : ℝ => f (-x)) = f := by
-    funext x
-    simp [f]
-  -- Mathlib's chain rule for iterated derivatives under `x ↦ -x` gives
-  -- `D = (-1)^n D` at zero, after using evenness and `-0 = 0`.
-  have hcomp := iteratedDeriv_comp_neg n f (0 : ℝ)
-  have hD : iteratedDeriv n f 0 = (-1 : ℝ) ^ n * iteratedDeriv n f 0 := by
-    simpa [heven] using hcomp
-  -- Since `n = 2*m+1` is odd, `(-1)^n = -1`.
-  have hpow : (-1 : ℝ) ^ n = -1 := by
-    have hnodd : Odd n := by
-      dsimp [n]
-      exact odd_two_mul_add_one m
-    simpa using (Odd.neg_one_pow (α := ℝ) hnodd)
-  -- Therefore `D = -D`, hence `D = 0` over the reals.
-  have hDneg : iteratedDeriv n f 0 = -iteratedDeriv n f 0 := by
-    simpa [hpow] using hD
-  have hzero : iteratedDeriv n f 0 = 0 := by
-    linarith
-  simpa [f, n] using hzero
-
-/-- The even derivatives of `exp(v t² / 2)` evaluated at zero give the expected coefficients.
-Informal proof:
-The Taylor series expansion of `exp(v t² / 2)` is `∑_{m=0}^∞ v^m t^{2m} / (2^m m!)`.
-By Taylor's theorem, the `2m`-th derivative at zero is `(2m)!` times the coefficient of `t^{2m}`
-in the Taylor series, which is `(2m)! / (2^m m!) * v^m`.
-(Source: Taylor series, Wikipedia, https://en.wikipedia.org/wiki/Taylor_series) -/
-theorem iteratedDeriv_exp_quadratic_zero_even (v : ℝ) (m : ℕ) :
-    iteratedDeriv (2 * m) (fun t => Real.exp (v * t ^ 2 / 2)) 0 =
-      ((2 * m).factorial : ℝ) / ((2 : ℝ) ^ m * (m.factorial : ℝ)) * (v : ℝ) ^ m := by
-  -- Let `f(t) = exp (v * t^2 / 2)`.  The key analytic step is the
-  -- differential equation `f' = (fun t ↦ v * t * f t)`.  Applying the
-  -- iterated Leibniz rule to `v * t * f t` and evaluating at `0` leaves
-  -- only the term where the linear factor `t` is differentiated once.
-  -- This gives the two-step recurrence for the Taylor coefficients.
-  have h_recurrence : ∀ n : ℕ,
-      iteratedDeriv (n + 2) (fun t => Real.exp (v * t ^ 2 / 2)) 0 =
-        ((n + 1 : ℕ) : ℝ) * v *
-          iteratedDeriv n (fun t => Real.exp (v * t ^ 2 / 2)) 0 := by
-    intro n
-    let f : ℝ → ℝ := fun t ↦ Real.exp (v * t ^ 2 / 2)
-    change iteratedDeriv (n + 2) f 0 =
-      ((n + 1 : ℕ) : ℝ) * v * iteratedDeriv n f 0
-    -- Step 1: the Gaussian quadratic exponential satisfies the first-order
-    -- differential equation `f' t = v * t * f t`.
-    -- This is the chain rule for `Real.exp` composed with `t ↦ v * t^2 / 2`.
-    have h_deriv : deriv f = fun t ↦ v * t * f t := by
-      funext t
-      -- First differentiate the inner quadratic `t ↦ v * t^2 / 2`.
-      have hg : HasDerivAt (fun x : ℝ => v * x ^ 2 / 2) (v * t) t := by
-        have hpow : HasDerivAt (fun x : ℝ => x ^ 2) ((2 : ℝ) * t) t := by
-          simpa using
-            (hasDerivAt_pow 2 t :
-              HasDerivAt (fun x : ℝ => x ^ 2) ((2 : ℝ) * t ^ (2 - 1)) t)
-        have hdiv : HasDerivAt (fun x : ℝ => (v * x ^ 2) / 2) ((v * ((2 : ℝ) * t)) / 2) t :=
-          (HasDerivAt.const_mul v hpow).div_const 2
-        convert hdiv using 1; ring
-      -- Compose the inner derivative with `Real.exp` and commute the scalar factor.
-      have h_exp : HasDerivAt f (Real.exp (v * t ^ 2 / 2) * (v * t)) t := by
-        simpa [f] using hg.exp
-      have hf : HasDerivAt f (v * t * f t) t := by
-        convert h_exp using 1
-        simp [f]
-        ring
-      exact hf.deriv
-    -- Step 2: peel off one derivative from the `(n+2)`-nd iterated derivative,
-    -- then rewrite the ordinary derivative using `h_deriv`.
-    have h_shift :
-        iteratedDeriv (n + 2) f 0 =
-          iteratedDeriv (n + 1) (fun t ↦ v * t * f t) 0 := by
-      -- Peel off the first derivative from the `(n+2)`-nd iterated derivative,
-      -- then identify `deriv f` using the differential equation proved above.
-      calc
-        iteratedDeriv (n + 2) f 0 = iteratedDeriv (n + 1) (deriv f) 0 := by
-          simpa [Nat.add_assoc] using
-            congrFun (iteratedDeriv_succ' (n := n + 1) (f := f)) 0
-        _ = iteratedDeriv (n + 1) (fun t ↦ v * t * f t) 0 := by
-          rw [h_deriv]
-    -- Step 3: pull the constant `v` out of the iterated derivative.
-    have h_const :
-        iteratedDeriv (n + 1) (fun t ↦ v * t * f t) 0 =
-          v * iteratedDeriv (n + 1) (fun t ↦ t * f t) 0 := by
-      -- Reassociate `v * t * f t` as the constant multiple `v * (t * f t)`,
-      -- then use linearity of iterated derivatives under constant multiplication.
-      simp [mul_assoc]
-    -- Step 4: apply the iterated Leibniz rule to `t * f t` at zero.
-    -- In the resulting sum, the `i = 0` term vanishes because `t = 0`,
-    -- the `i = 1` term contributes `(n+1) * iteratedDeriv n f 0`, and
-    -- all terms with `2 ≤ i` vanish because higher derivatives of `t` are zero.
-    have h_linear_product :
-        iteratedDeriv (n + 1) (fun t ↦ t * f t) 0 =
-          ((n + 1 : ℕ) : ℝ) * iteratedDeriv n f 0 := by
-      -- Smoothness hypotheses needed by the generalized Leibniz rule.
-      have h_id_smooth : ContDiffAt ℝ (n + 1) (fun t : ℝ ↦ t) 0 := by
-        fun_prop
-      have hf_smooth : ContDiffAt ℝ (n + 1) f 0 := by
-        dsimp [f]
-        fun_prop
-      -- Generalized Leibniz rule for the `(n+1)`-st derivative of `t * f t`.
-      have h_leibniz :
-          iteratedDeriv (n + 1) (fun t : ℝ ↦ t * f t) 0 =
-            ∑ i ∈ Finset.range ((n + 1) + 1),
-              (((n + 1).choose i : ℕ) : ℝ) *
-                iteratedDeriv i (fun t : ℝ ↦ t) 0 *
-                  iteratedDeriv ((n + 1) - i) f 0 := by
-        -- `iteratedDeriv_mul` is stated for point-free multiplication of
-        -- functions, so first identify the lambda product with `(fun t => t) * f`.
-        rw [show (fun t : ℝ ↦ t * f t) = (fun t : ℝ ↦ t) * f by
-          ext t
-          rfl]
-        exact
-          (iteratedDeriv_mul (𝕜 := ℝ) (𝔸 := ℝ) (n := n + 1) (x := (0 : ℝ))
-            (f := fun t : ℝ ↦ t) (g := f) h_id_smooth hf_smooth)
-      -- In the Leibniz sum, `iteratedDeriv i (fun t => t) 0` is zero except
-      -- at `i = 1`.  Thus only the `i = 1` term survives; its binomial
-      -- coefficient is `(n+1).choose 1 = n+1`, and `(n+1)-1 = n`.
-      have h_sum_collapse :
-          (∑ i ∈ Finset.range ((n + 1) + 1),
-              (((n + 1).choose i : ℕ) : ℝ) *
-                iteratedDeriv i (fun t : ℝ ↦ t) 0 *
-                  iteratedDeriv ((n + 1) - i) f 0) =
-            ((n + 1 : ℕ) : ℝ) * iteratedDeriv n f 0 := by
-        -- Collapse the sum to the unique nonzero contribution, namely `i = 1`.
-        -- For every other index the iterated derivative of the identity at zero is zero.
-        have hsingle :
-            (∑ i ∈ Finset.range ((n + 1) + 1),
-                (((n + 1).choose i : ℕ) : ℝ) *
-                  iteratedDeriv i (fun t : ℝ ↦ t) 0 *
-                    iteratedDeriv ((n + 1) - i) f 0) =
-              (((n + 1).choose 1 : ℕ) : ℝ) *
-                iteratedDeriv 1 (fun t : ℝ ↦ t) 0 *
-                  iteratedDeriv ((n + 1) - 1) f 0 := by
-          apply Finset.sum_eq_single_of_mem 1
-          · simp
-          · intro i _hi hi_ne
-            -- Away from `i = 1`, `iteratedDeriv i id 0 = 0`.
-            simp [iteratedDeriv_fun_id_zero, hi_ne]
-        -- The surviving term has derivative `1`, binomial coefficient `n+1`,
-        -- and derivative order `(n+1)-1 = n`.
-        rw [hsingle]
-        simp [iteratedDeriv_fun_id_zero]
-      calc
-        iteratedDeriv (n + 1) (fun t : ℝ ↦ t * f t) 0
-            = ∑ i ∈ Finset.range ((n + 1) + 1),
-                (((n + 1).choose i : ℕ) : ℝ) *
-                  iteratedDeriv i (fun t : ℝ ↦ t) 0 *
-                    iteratedDeriv ((n + 1) - i) f 0 := h_leibniz
-        _ = ((n + 1 : ℕ) : ℝ) * iteratedDeriv n f 0 := h_sum_collapse
-    -- Combine the analytic reduction with a final commutative-ring rearrangement.
-    calc
-      iteratedDeriv (n + 2) f 0
-          = iteratedDeriv (n + 1) (fun t ↦ v * t * f t) 0 := h_shift
-      _ = v * iteratedDeriv (n + 1) (fun t ↦ t * f t) 0 := h_const
-      _ = v * (((n + 1 : ℕ) : ℝ) * iteratedDeriv n f 0) := by
-          rw [h_linear_product]
-      _ = ((n + 1 : ℕ) : ℝ) * v * iteratedDeriv n f 0 := by
-          ring
-  -- Base coefficient: the zeroth derivative is just the value at zero.
-  have h_base :
-      iteratedDeriv 0 (fun t => Real.exp (v * t ^ 2 / 2)) 0 = 1 := by
-    simp
-  -- Induct on `m`, using the recurrence at `n = 2*m`.
-  have h_closed : ∀ m : ℕ,
-      iteratedDeriv (2 * m) (fun t => Real.exp (v * t ^ 2 / 2)) 0 =
-        ((2 * m).factorial : ℝ) / ((2 : ℝ) ^ m * (m.factorial : ℝ)) *
-          (v : ℝ) ^ m := by
-    intro m
-    induction m with
-    | zero =>
-        -- Here the right hand side simplifies to `1`.
-        simp
-    | succ m ih =>
-        -- The recurrence turns the `(2*(m+1))`-st derivative into
-        -- `(2*m+1) * v` times the `(2*m)`-th derivative.
-        have h_step := h_recurrence (2 * m)
-        -- First normalize the derivative order `2 * (m + 1)` to the
-        -- recurrence order `2 * m + 2`.
-        have h_order : 2 * (m + 1) = 2 * m + 2 := by
-          omega
-        -- The remaining work is factorial arithmetic:
-        -- after substituting the induction hypothesis into the recurrence,
-        -- the coefficient `(2*m+1) * (2*m)! / (2^m*m!)` has to be
-        -- identified with `(2*m+2)! / (2^(m+1)*(m+1)!)`.
-        have h_coeff :
-            ((2 * m + 1 : ℕ) : ℝ) * v *
-                (((2 * m).factorial : ℝ) /
-                    ((2 : ℝ) ^ m * (m.factorial : ℝ)) * v ^ m) =
-              ((2 * (m + 1)).factorial : ℝ) /
-                  ((2 : ℝ) ^ (m + 1) * ((m + 1).factorial : ℝ)) *
-                v ^ (m + 1) := by
-          -- Normalize the new even order and expose the successor factorials.
-          rw [h_order]
-          have h_fact_big :
-              (((2 * m + 2).factorial : ℕ) : ℝ) =
-                ((2 * m + 2 : ℕ) : ℝ) * ((2 * m + 1 : ℕ) : ℝ) *
-                  (((2 * m).factorial : ℕ) : ℝ) := by
-            rw [Nat.factorial_succ (2 * m + 1), Nat.factorial_succ (2 * m)]
-            norm_num
-            ring
-          have h_fact_small : (((m + 1).factorial : ℕ) : ℝ) =
-              ((m + 1 : ℕ) : ℝ) * ((m.factorial : ℕ) : ℝ) := by
-            rw [Nat.factorial_succ m]
-            norm_num
-          -- The denominator is nonzero, so we may clear it safely.
-          have hden_m : (2 : ℝ) ^ m * ((m.factorial : ℕ) : ℝ) ≠ 0 := by
-            positivity
-          have hden_succ :
-              (2 : ℝ) ^ (m + 1) * (((m + 1).factorial : ℕ) : ℝ) ≠ 0 := by
-            positivity
-          -- After the successor rewrites, `field_simp` cancels the positive
-          -- factorial/power denominators and `ring_nf` proves the remaining
-          -- polynomial identity, using `2*m+2 = 2*(m+1)`.
-          rw [h_fact_big, h_fact_small, pow_succ, pow_succ]
-          field_simp [hden_m]
-          norm_num
-          ring_nf
-        calc
-          iteratedDeriv (2 * (m + 1)) (fun t => Real.exp (v * t ^ 2 / 2)) 0
-              = iteratedDeriv (2 * m + 2) (fun t => Real.exp (v * t ^ 2 / 2)) 0 := by
-                  rw [h_order]
-          _ = ((2 * m + 1 : ℕ) : ℝ) * v *
-                iteratedDeriv (2 * m) (fun t => Real.exp (v * t ^ 2 / 2)) 0 := h_step
-          _ = ((2 * m + 1 : ℕ) : ℝ) * v *
-                (((2 * m).factorial : ℝ) /
-                    ((2 : ℝ) ^ m * (m.factorial : ℝ)) * v ^ m) := by
-                  rw [ih]
-          _ = ((2 * (m + 1)).factorial : ℝ) /
-                  ((2 : ℝ) ^ (m + 1) * ((m + 1).factorial : ℝ)) *
-                v ^ (m + 1) := h_coeff
-  exact h_closed m
-
 /-- Odd moments of a centered real Gaussian vanish.
 
-Informal proof:
-The moment-generating function (MGF) of a centered real Gaussian with variance `v`
-is `M(t) = exp(v t² / 2)`.
-`mgf_fun_id_gaussianReal` identifies the MGF with `exp(v t² / 2)`.
-The `n`-th moment is given by the `n`-th derivative of the MGF evaluated at `t = 0`.
-Since `exp(v t² / 2)` is an even function, all of its odd derivatives vanish at zero.
-`iteratedDeriv_mgf_zero` identifies those coefficients with the moments.
-(Source: Moment-generating function of the normal distribution, Wikipedia,
-https://en.wikipedia.org/wiki/Normal_distribution#Moments) -/
+Informal proof: Stein's recursion `𝔼 g^(k+2) = v (k + 1) 𝔼 g^k`
+(`ProbabilityTheory.integral_pow_add_two_gaussianReal_zero`) and `𝔼 g = 0` give the claim by
+induction; see `ProbabilityTheory.integral_sub_pow_two_mul_add_one_gaussianReal`, adapted from
+TauCeti (`TauCeti/Probability/Distributions/Gaussian/Moments.lean`, commit 5bbd0c67). -/
 theorem integral_pow_gaussianReal_odd (v : ℝ≥0) (m : ℕ) :
     ∫ x, x ^ (2 * m + 1) ∂gaussianReal 0 v = 0 := by
-  rw [moment_eq_iteratedDeriv_mgf v (2 * m + 1)]
-  apply iteratedDeriv_exp_quadratic_zero_odd
+  simpa using integral_sub_pow_two_mul_add_one_gaussianReal 0 v m
 
 /-- Exact even moments of a centered real Gaussian.
 
-Informal proof:
-The MGF of a centered real Gaussian with variance `v` is `M(t) = exp(v t² / 2)`.
-Its Taylor series expansion is `∑_{m=0}^∞ (v t² / 2)^m / m! = ∑_{m=0}^∞ v^m t^{2m} / (2^m m!)`.
-The `2m`-th moment is given by the `2m`-th derivative evaluated at `t = 0`.
-By Taylor's theorem, this derivative gives `(2m)!` times the coefficient of `t^{2m}` in the
-Taylor series, which is `(2m)! / (2^m m!) * v^m`.
-We can use `iteratedDeriv_mgf_zero` to relate the moment to the iterated derivative, and
-differentiate `exp(v t² / 2)` recursively or match coefficients to find the exact value.
-(Source: Moment-generating function of the normal distribution, Wikipedia,
-https://en.wikipedia.org/wiki/Normal_distribution#Moments) -/
+Informal proof: Stein's recursion `𝔼 g^(k+2) = v (k + 1) 𝔼 g^k`
+(`ProbabilityTheory.integral_pow_add_two_gaussianReal_zero`) gives `𝔼 g^(2m) = v^m (2m - 1)‼`
+(`ProbabilityTheory.integral_sub_pow_two_mul_gaussianReal`, whose statement is adapted from
+TauCeti, `TauCeti/Probability/Distributions/Gaussian/Moments.lean`, commit 5bbd0c67), and
+`(2m - 1)‼ = (2m)! / (2^m m!)`. -/
 theorem integral_pow_gaussianReal_even (v : ℝ≥0) (m : ℕ) :
     ∫ x, x ^ (2 * m) ∂gaussianReal 0 v =
       ((2 * m).factorial : ℝ) / ((2 : ℝ) ^ m * (m.factorial : ℝ)) * (v : ℝ) ^ m := by
-  rw [moment_eq_iteratedDeriv_mgf v (2 * m)]
-  apply iteratedDeriv_exp_quadratic_zero_even
+  simpa using integral_sub_pow_two_mul_gaussianReal_eq_factorial_div 0 v m
 
 /-! ## Coordinate-free Wick theorem -/
-
-/-- Stein's lemma in 1D for polynomials: the case `F x = x ^ n` of
-`ProbabilityTheory.integral_id_mul_gaussianReal_eq`, `𝔼[g F(g)] = v 𝔼[F'(g)]`.
-(Source: Stein's lemma, Wikipedia, https://en.wikipedia.org/wiki/Stein%27s_lemma) -/
-theorem integral_mul_pow_gaussianReal (v : ℝ≥0) (n : ℕ) :
-    ∫ x, x * x ^ n ∂gaussianReal 0 v = (v : ℝ) * (n : ℝ) * ∫ x, x ^ (n - 1) ∂gaussianReal 0 v := by
-  have h := integral_id_mul_gaussianReal_eq v (F := fun x : ℝ => x ^ n)
-    (F' := fun x => n * x ^ (n - 1)) (fun x => hasDerivAt_pow n x)
-    (by simpa [pow_succ'] using integrable_pow_gaussianReal 0 v (n + 1))
-    ((integrable_pow_gaussianReal 0 v (n - 1)).const_mul _)
-  rw [h, integral_const_mul, mul_assoc]
 
 /-- Center a continuous linear functional under `μ`. -/
 def centeredDual {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
