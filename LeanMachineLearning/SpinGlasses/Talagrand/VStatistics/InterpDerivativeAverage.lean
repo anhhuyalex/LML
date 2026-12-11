@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpDerivativeFixedSpinLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapInequality
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivativeTerm
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSmallCount
 
 /-!
 # Corollary 5.5.3 for the interpolating system: averaging over the external field
@@ -26,8 +27,12 @@ averages to the end of the path.
 * `SpinGlasses.deriv_interpAvg_eq_integral_integral`: the derivative as a double integral.
 * `SpinGlasses.exists_abs_deriv_interpAvg_le`: Corollary 5.5.3 (5.80) for the interpolating
   system, the input `h_deriv` of `InterpOverlapInequality`.
+* `SpinGlasses.exists_integral_interpAvg_overlap_sq_le_of_three_le`: (5.83) for the
+  interpolating system (Statement B), for `M ≥ 3` (the cavity argument removes three distinct
+  constraints);
 * `SpinGlasses.exists_integral_interpAvg_overlap_sq_le`: (5.83) for the interpolating system
-  (Statement B), unconditional.
+  for every `M`, as in the book: the previous theorem for `M ≥ 3` and
+  `exists_integral_interpAvg_overlap_sq_le_of_le_two` for `M ≤ 2`.
 -/
 
 @[expose] public section
@@ -463,12 +468,14 @@ theorem exists_abs_deriv_interpAvg_le : ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L �
   refine habs.trans_eq ?_
   ring
 
-/-- **(5.83) for the interpolating system (Statement B), unconditional.** For every solution
-`(q, r, γ)` of (5.46), (5.81), (5.82) with `α = M/(N+1)`, `c₀ α D ≤ 1`, `D ≥ 1`, `3 ≤ M` and every
-`s ∈ [0, 1]`, `ν_s((R₁₂ - q)²) ≤ Kc/(N+1)` for the Gibbs average `𝔼ᵢ` of the interpolating
-Hamiltonian (5.87). It is `exists_integral_interpAvg_overlap_sq_le_of_abs_deriv_le` with its input
-`h_deriv` supplied by `exists_abs_deriv_interpAvg_le`. -/
-theorem exists_integral_interpAvg_overlap_sq_le :
+/-- **(5.83) for the interpolating system (Statement B), three or more constraints.** For every
+solution `(q, r, γ)` of (5.46), (5.81), (5.82) with `α = M/(N+1)`, `c₀ α D ≤ 1`, `D ≥ 1`,
+`3 ≤ M` and every `s ∈ [0, 1]`, `ν_s((R₁₂ - q)²) ≤ Kc/(N+1)` for the Gibbs average `𝔼ᵢ` of the
+interpolating Hamiltonian (5.87). It is
+`exists_integral_interpAvg_overlap_sq_le_of_abs_deriv_le` with its input `h_deriv` supplied by
+`exists_abs_deriv_interpAvg_le`. The cavity argument removes three distinct constraints;
+`exists_integral_interpAvg_overlap_sq_le` removes the restriction `3 ≤ M`. -/
+theorem exists_integral_interpAvg_overlap_sq_le_of_three_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 3 ≤ M → α = M / ((N : ℝ) + 1) →
@@ -481,5 +488,35 @@ theorem exists_integral_interpAvg_overlap_sq_le :
           q) ^ 2⟩[N, M, ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s] ≤
         Kc / ((N : ℝ) + 1) :=
   exists_integral_interpAvg_overlap_sq_le_of_abs_deriv_le exists_abs_deriv_interpAvg_le
+
+/-- **(5.83) for the interpolating system (Statement B), every number `M` of constraints.** The book
+has no restriction on `M`. For `M ≥ 3` this is
+`exists_integral_interpAvg_overlap_sq_le_of_three_le`; for `M ≤ 2` it is
+`exists_integral_interpAvg_overlap_sq_le_of_le_two`, whose constant depends only on `D` (the crude
+derivative bound is already of order `1/(N+1)`). -/
+theorem exists_integral_interpAvg_overlap_sq_le :
+    ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
+      PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
+      ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, α = M / ((N : ℝ) + 1) →
+      c₀ * (α * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+        (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
+      r = α * rStar[q, γ] → q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
+      ∀ {s : ℝ}, s ∈ Set.Icc (0 : ℝ) 1 →
+      𝔼ᵢ⟨((∑ i, ((((τ 0).1 i : ℤˣ) : ℤ) : ℝ) * ((((τ 1).1 i : ℤˣ) : ℤ) : ℝ)) / ((N : ℝ) + 1) -
+          q) ^ 2⟩[N, M, ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s] ≤
+        Kc / ((N : ℝ) + 1) := by
+  obtain ⟨c₀, hc₀, H⟩ := exists_integral_interpAvg_overlap_sq_le_of_three_le
+  refine ⟨c₀, hc₀, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm => ?_⟩
+  obtain ⟨K₃, hK₃, H₃⟩ := H hu hsymm
+  obtain ⟨K₂, hK₂, H₂⟩ := exists_integral_interpAvg_overlap_sq_le_of_le_two hu.toPairPotential
+  refine ⟨max K₃ K₂, hK₃.trans (le_max_left _ _),
+    fun {N M α q r} hαM hc hD1 γ hγm hγ hr hq s hs => ?_⟩
+  have hm : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  by_cases hM : 3 ≤ M
+  · exact (H₃ hM hαM hc hD1 hγm hγ hr hq hs).trans
+      (div_le_div_of_nonneg_right (le_max_left _ _) hm.le)
+  · exact (H₂ (by omega) hαM hγm hγ hr hq hs).trans
+      (div_le_div_of_nonneg_right (le_max_right _ _) hm.le)
 
 end SpinGlasses

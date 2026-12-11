@@ -86,47 +86,25 @@ theorem abs_integral_interp_overlap_mul_le {N M : ℕ} {V : (Fin M → ℝ) → 
   have hprob : ∀ ω : InterpDisorder N M,
       IsProbabilityMeasure ((interpBase N M).tilted (interpEnergy N M V q r s ω)) := fun ω =>
     isProbabilityMeasure_tilted_interpEnergy_of_le N M hV (fun S => le_of_abs_le (hB S)) q r s ω
-  have hprob2 : ∀ ω : InterpDisorder N M, IsProbabilityMeasure
-      (Measure.pi fun _ : Fin 2 => (interpBase N M).tilted (interpEnergy N M V q r s ω)) :=
-    fun ω => by have := hprob ω; infer_instance
   have hRb (τ : Fin 2 → InterpState N M) :
       |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)| ≤ 1 := by
     simpa [dotProduct, div_eq_inv_mul] using abs_card_inv_mul_dotProduct_le_one
       (fun i => (((τ 0).1 i : ℤ) : ℝ)) (fun i => (((τ 1).1 i : ℤ) : ℝ))
       (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _)
-  have hUm : Measurable fun p : InterpDisorder N M × (Fin 2 → InterpState N M) =>
-      |(∑ i, (((p.2 0).1 i : ℤ) : ℝ) * (((p.2 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q| := by
+  have hΦm : Measurable fun p : InterpDisorder N M × (Fin 2 → InterpState N M) =>
+      (∑ i, (((p.2 0).1 i : ℤ) : ℝ) * (((p.2 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q := by
     fun_prop
-  have hUb : ∀ (ω : InterpDisorder N M) (τ : Fin 2 → InterpState N M),
-      |(|(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q|)| ≤
-        1 + |q| := fun ω τ => by
-    rw [abs_abs]
-    exact (abs_sub _ _).trans (add_le_add (hRb _) le_rfl)
-  refine abs_integral_integral_le_mul_sqrt_of_abs_le
-    (μ := fun ω => Measure.pi fun _ : Fin 2 => (interpBase N M).tilted
-      (interpEnergy N M V q r s ω))
-    (P := interpDisorderLaw N M)
-    (F := fun ω τ => ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
+  have h := abs_integral_integral_pi_tilted_le_mul_sqrt (μ := interpBase N M) (ι := Fin 2)
+    (E := fun ω x => interpEnergy N M V q r s ω x) (measurable_interpEnergy_uncurry N M hV q r s)
+    hprob (P := interpDisorderLaw N M)
+    (G := fun ω τ => ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
       f ω τ)
-    (U := fun ω τ => |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q|)
-    (fun ω => MemLp.of_bound (Measurable.of_uncurry_left (x := ω) (f := fun (ω : InterpDisorder N M)
-        (τ : Fin 2 → InterpState N M) =>
-      |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q|) hUm
-      ).aestronglyMeasurable (1 + |q|) (ae_of_all _ fun τ => by
-        rw [Real.norm_eq_abs]; exact hUb ω τ))
-    (measurable_integral_pi_tilted (μ := interpBase N M)
-      (E := fun ω x => interpEnergy N M V q r s ω x)
-      (measurable_interpEnergy_uncurry N M hV q r s) hUm).aestronglyMeasurable
-    ?_ hC (by simpa only [sq_abs] using hm) fun ω τ => ?_
-  · simp_rw [sq_abs]
-    refine integrable_integral_interp_pair_of_bound hV hB q r s
-      (f := fun _ τ => ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) -
-        q) ^ 2) (by fun_prop) (C := (1 + |q|) ^ 2) fun ω τ => ?_
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _)
-      ((abs_sub _ _).trans (add_le_add (hRb _) le_rfl)) 2
-  · rw [abs_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (hf ω τ) (abs_nonneg _)
+    (Φ := fun ω τ => (∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q)
+    hΦm (C := 1 + |q|) (fun ω τ => (abs_sub _ _).trans (add_le_add (hRb τ) le_rfl)) hC
+    fun ω τ => by
+      rw [abs_mul, mul_comm]
+      exact mul_le_mul_of_nonneg_right (hf ω τ) (abs_nonneg _)
+  exact h.trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hm) hC)
 
 /-- **The mean value step of Theorem 5.5.8.**  Let `r ≥ 0`, `q ∈ [0, 1]`.  If the factor `T - r` of
 (5.105) is bounded by `C` and `ν_s((R₁₂ - q)²) ≤ m` for all `s ∈ (0, 1)`, then
@@ -190,8 +168,8 @@ of `abs_pFree_sub_interpPressure_zero_add_le` together with `p_{N,M,0}` from
 system, `exists_abs_deriv_interpAvg_le`).  Here `|T - r| ≤ 2 α³ D² ≤ 16 D²` since
 `|T| ≤ α³ D²` (`abs_interpPairProduct_le`) and `0 ≤ r ≤ α³ D²` (`rStar_le`).  Of the book's
 hypotheses, `r ≥ 0` and `q ∈ [0, 1]` are derived from (5.81), (5.82); `D ≥ 1` bounds `α` through
-`le_two_of_mul_mul_le_one`. For `M < 3` the pointwise overlap bound `|R₁₂ - q| ≤ 2` suffices
-because `|T - r| ≤ 2 α³ D²` and `α ≤ 2/(N+1)`. -/
+`le_two_of_mul_mul_le_one`. There is no restriction on `M`, as in the book: the extension of (5.83)
+`exists_integral_interpAvg_overlap_sq_le` covers `M ≤ 2` by the crude derivative bound. -/
 theorem exists_abs_pFree_sub_rs_le_of_overlap :
     ∃ c₀ : ℝ, 2 ≤ c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) → 1 ≤ D →
@@ -211,7 +189,7 @@ theorem exists_abs_pFree_sub_rs_le_of_overlap :
   have hP := hu.toPairPotential
   have hD : 0 ≤ D := hP.D_nonneg
   obtain ⟨K1, hK1, H1'⟩ := H1 hP.measurable_uncurry hP.abs_le hP.continuous_snd hsymm hD1
-  refine ⟨K1 + (8 * D ^ 2 * √Kb + 16 * D ^ 2), by positivity, ?_⟩
+  refine ⟨K1 + 8 * D ^ 2 * √Kb, by positivity, ?_⟩
   intro N M α q r hα hc fp hγm hγ hr hq
   have hℓ : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hαM : 0 ≤ α := by rw [hα]; positivity
@@ -249,55 +227,15 @@ theorem exists_abs_pFree_sub_rs_le_of_overlap :
   have hsq : 0 < √((N : ℝ) + 1) := Real.sqrt_pos.2 hℓ
   have hmain :
       |pFree[N, M, u] - interpPressure N M (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r 0 +
-        r / 2 * (1 - q)| ≤ (8 * D ^ 2 * √Kb + 16 * D ^ 2) / √((N : ℝ) + 1) := by
-    by_cases hM : 3 ≤ M
-    · refine (abs_pFree_sub_interpPressure_zero_add_le hu hsymm N M hq01 hr0 hC0 hT
-        (m := Kb / ((N : ℝ) + 1)) (fun s hs =>
-          hBu hM hα hc1 hD1 hγm hγ hr hq ⟨hs.1.le, hs.2.le⟩)).trans ?_
-      rw [Real.sqrt_div' Kb hℓ.le, show 2 * (α ^ 3 * D ^ 2) / 2 = α ^ 3 * D ^ 2 by ring,
-        ← mul_div_assoc]
-      refine div_le_div_of_nonneg_right ?_ hsq.le
-      exact (mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_right h8 (sq_nonneg D)) (Real.sqrt_nonneg _)).trans
-        (le_add_of_nonneg_right (by positivity))
-    · have hM2 : (M : ℝ) ≤ 2 := by exact_mod_cast (show M ≤ 2 by omega)
-      have hαn : α ≤ 2 / ((N : ℝ) + 1) := by
-        rw [hα]
-        exact div_le_div_of_nonneg_right hM2 hℓ.le
-      have hα3 : α ^ 3 ≤ 8 / ((N : ℝ) + 1) := by
-        calc
-          α ^ 3 = α ^ 2 * α := by ring
-          _ ≤ 2 ^ 2 * (2 / ((N : ℝ) + 1)) :=
-            mul_le_mul (pow_le_pow_left₀ hαM hα2 2) hαn hαM (by positivity)
-          _ = _ := by ring
-      have hvar (s : ℝ) :
-          𝔼ᵢ⟨((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2⟩[N, M,
-            ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s] ≤ 4 := by
-        let ν (ω : InterpDisorder N M) :=
-          Measure.pi fun _ : Fin 2 => (interpBase N M).tilted
-            (interpEnergy N M (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r s ω)
-        have (ω : InterpDisorder N M) : IsZeroOrProbabilityMeasure (ν ω) := by
-          have := isProbabilityMeasure_tilted_interpEnergy_of_le N M hV.measurable
-            hV.le q r s ω
-          have : IsProbabilityMeasure (ν ω) := by dsimp only [ν]; infer_instance
-          infer_instance
-        have hbound (_ : InterpDisorder N M) (τ : Fin 2 → InterpState N M) :
-            |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q| ≤ 2 := by
-          simpa [div_eq_inv_mul, mul_comm] using abs_spin_overlap_sub_le_two hq01 (τ 0).1 (τ 1).1
-        simpa only [show (2 : ℝ) ^ 2 = 4 by norm_num] using
-          (integral_integral_sq_le_of_abs_le (ν := ν) (P := interpDisorderLaw N M) hbound).2
-      refine (abs_pFree_sub_interpPressure_zero_add_le hu hsymm N M hq01 hr0 hC0 hT
-        (m := 4) (fun s _ => hvar s)).trans ?_
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num),
-        div_mul_cancel₀ _ (by norm_num : (2 : ℝ) ≠ 0)]
-      have hsize : (1 : ℝ) ≤ (N : ℝ) + 1 := le_add_of_nonneg_left (Nat.cast_nonneg N)
-      calc
-        2 * (α ^ 3 * D ^ 2) ≤ 16 * D ^ 2 / ((N : ℝ) + 1) := by
-          convert mul_le_mul_of_nonneg_right hα3 (show 0 ≤ 2 * D ^ 2 by positivity) using 1 <;>
-            ring
-        _ ≤ 16 * D ^ 2 / √((N : ℝ) + 1) :=
-          div_le_div_of_nonneg_left (by positivity) hsq (Real.sqrt_le_self_iff.mpr (Or.inr hsize))
-        _ ≤ _ := div_le_div_of_nonneg_right (le_add_of_nonneg_left (by positivity)) hsq.le
+        r / 2 * (1 - q)| ≤ 8 * D ^ 2 * √Kb / √((N : ℝ) + 1) := by
+    refine (abs_pFree_sub_interpPressure_zero_add_le hu hsymm N M hq01 hr0 hC0 hT
+      (m := Kb / ((N : ℝ) + 1)) (fun s hs =>
+        hBu hα hc1 hD1 hγm hγ hr hq ⟨hs.1.le, hs.2.le⟩)).trans ?_
+    rw [Real.sqrt_div' Kb hℓ.le, show 2 * (α ^ 3 * D ^ 2) / 2 = α ^ 3 * D ^ 2 by ring,
+      ← mul_div_assoc]
+    refine div_le_div_of_nonneg_right ?_ hsq.le
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right h8 (sq_nonneg D)) (Real.sqrt_nonneg _)
   rw [interpPressure_zero hV.measurable hV.abs_le q r] at hmain
   have e : pFree[N, M, u] - (Wfun[u, α, q] - r / 2 * (1 - q) +
       ∫ z : ℝ, Real.log (Real.cosh (z * √r)) ∂gaussianReal 0 1 + Real.log 2) =
@@ -307,7 +245,5 @@ theorem exists_abs_pFree_sub_rs_le_of_overlap :
   refine (abs_add_le _ _).trans ?_
   rw [add_div]
   exact (add_le_add hmain h91).trans_eq (add_comm _ _)
-
-
 
 end SpinGlasses

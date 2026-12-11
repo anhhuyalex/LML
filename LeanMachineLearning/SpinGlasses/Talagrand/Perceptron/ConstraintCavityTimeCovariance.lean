@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedSteinRatio
@@ -309,19 +310,10 @@ private lemma measurable_integral_pi_last_split
   let Ω := SmartPathDisorder N M
   let W := Fin N ⊕ Unit → ℝ
   let T := SmartPathState N M × (Unit → ℝ)
-  have hS : Measurable fun p : W × T => S p.1 p.2 := by
-    have hX (j : Fin N ⊕ Unit) : Measurable fun p : W × T => α_sh p.2.1.1 j :=
-      (measurable_of_finite fun a => α_sh a j).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hdot : Measurable fun p : W × T => α_sh p.2.1.1 ⬝ᵥ p.1 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ => (hX j).mul
-        ((measurable_pi_apply j).comp measurable_fst)
-    have haux : Measurable fun p : W × T => α_aux ⬝ᵥ p.2.2 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ =>
-        measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd))
-    exact hdot.add haux
+  have hS : Measurable fun p : W × T => S p.1 p.2 :=
+    (Measurable.dotProduct ((measurable_of_finite α_sh).comp (measurable_fst.comp
+      (measurable_fst.comp measurable_snd))) measurable_fst).add
+      (Measurable.dotProduct measurable_const (measurable_snd.comp measurable_snd))
   let V (p : Ω × W) (x : T) : ℝ := u (S p.2 x)
   have hp : Measurable (fun p : (Ω × W) × T => (p.1.2, p.2)) :=
     (measurable_snd.comp measurable_fst).prodMk measurable_snd
@@ -411,19 +403,10 @@ private lemma integrable_integral_pi_last_split_of_bound
   have hμ₀ (ω : SmartPathDisorder N M) : IsProbabilityMeasure (μ₀ ω) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy (μ := smartPathBase N M) hu hD ω t
   have hS : Measurable fun p : (Fin N ⊕ Unit → ℝ) × (SmartPathState N M × (Unit → ℝ)) =>
-      S p.1 p.2 := by
-    have hX (j : Fin N ⊕ Unit) :
-        Measurable fun p : (Fin N ⊕ Unit → ℝ) × (SmartPathState N M × (Unit → ℝ)) =>
-          α_sh p.2.1.1 j :=
-      (measurable_of_finite fun a => α_sh a j).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hdot : Measurable fun p : (Fin N ⊕ Unit → ℝ) × (SmartPathState N M × (Unit → ℝ)) =>
-        α_sh p.2.1.1 ⬝ᵥ p.1 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ => (hX j).mul
-        ((measurable_pi_apply j).comp measurable_fst)
-    exact hdot.add (Finset.measurable_sum _ fun j _ =>
-      measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd)))
+      S p.1 p.2 :=
+    (Measurable.dotProduct ((measurable_of_finite α_sh).comp (measurable_fst.comp
+      (measurable_fst.comp measurable_snd))) measurable_fst).add
+      (Measurable.dotProduct measurable_const (measurable_snd.comp measurable_snd))
   have hV (p : SmartPathDisorder N M × (Fin N ⊕ Unit → ℝ)) :
       Measurable fun x : SmartPathState N M × (Unit → ℝ) => u (S p.2 x) := by
     have hp : Measurable fun x : SmartPathState N M × (Unit → ℝ) => (p.2, x) :=
@@ -651,26 +634,14 @@ private lemma integrable_integral_pi_last_split_deriv
   have hμ₀ (ω₀ : Ω) : IsProbabilityMeasure (μ₀ ω₀) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy (μ := smartPathBase N M)
       hu.measurable (fun x => hu.le x) ω₀ t
-  have hSm : Measurable fun p : W × T => S p.1 p.2 := by
-    have hX (j : Fin N ⊕ Unit) : Measurable fun p : W × T => α_sh p.2.1.1 j :=
-      (measurable_of_finite fun a => α_sh a j).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hdot : Measurable fun p : W × T => α_sh p.2.1.1 ⬝ᵥ p.1 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ => (hX j).mul
-        ((measurable_pi_apply j).comp measurable_fst)
-    exact hdot.add (Finset.measurable_sum _ fun j _ =>
-      measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd)))
-  have hWtm : Measurable fun p : W × T => Wt p.1 p.2 := by
-    have hX (j : Fin N ⊕ Unit) : Measurable fun p : W × T => W_sh p.2.1.1 j :=
-      (measurable_of_finite fun a => W_sh a j).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hdot : Measurable fun p : W × T => W_sh p.2.1.1 ⬝ᵥ p.1 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ => (hX j).mul
-        ((measurable_pi_apply j).comp measurable_fst)
-    exact hdot.add (Finset.measurable_sum _ fun j _ =>
-      measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd)))
+  have hSm : Measurable fun p : W × T => S p.1 p.2 :=
+    (Measurable.dotProduct ((measurable_of_finite α_sh).comp (measurable_fst.comp
+      (measurable_fst.comp measurable_snd))) measurable_fst).add
+      (Measurable.dotProduct measurable_const (measurable_snd.comp measurable_snd))
+  have hWtm : Measurable fun p : W × T => Wt p.1 p.2 :=
+    (Measurable.dotProduct ((measurable_of_finite W_sh).comp (measurable_fst.comp
+      (measurable_fst.comp measurable_snd))) measurable_fst).add
+      (Measurable.dotProduct measurable_const (measurable_snd.comp measurable_snd))
   have hGm_lhs : Measurable fun p : (Ω × W) × (J → T) => G_lhs p.1 p.2 := by
     have hp1 : Measurable fun p : (Ω × W) × (J → T) =>
         ((p.1.1, fun r => (p.2 r).1) : Ω × (J → SmartPathState N M)) :=
@@ -844,26 +815,14 @@ theorem integral_smartPathFieldDeriv_mul_deriv_last
   have hfi (ω₀ : Ω) : Integrable (f ω₀) (Measure.pi fun _ : J => μ₀ ω₀) :=
     Integrable.of_bound (hf.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
       C_f (ae_of_all _ fun a => by simpa using hfb ω₀ a)
-  have hSm : Measurable fun p : W × T => S p.1 p.2 := by
-    have hX (j : Fin N ⊕ Unit) : Measurable fun p : W × T => α_sh p.2.1.1 j :=
-      (measurable_of_finite fun a => α_sh a j).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hdot : Measurable fun p : W × T => α_sh p.2.1.1 ⬝ᵥ p.1 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ => (hX j).mul
-        ((measurable_pi_apply j).comp measurable_fst)
-    exact hdot.add (Finset.measurable_sum _ fun j _ =>
-      measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd)))
-  have hWtm : Measurable fun p : W × T => Wt p.1 p.2 := by
-    have hX (j : Fin N ⊕ Unit) : Measurable fun p : W × T => W_sh p.2.1.1 j :=
-      (measurable_of_finite fun a => W_sh a j).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hdot : Measurable fun p : W × T => W_sh p.2.1.1 ⬝ᵥ p.1 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ => (hX j).mul
-        ((measurable_pi_apply j).comp measurable_fst)
-    exact hdot.add (Finset.measurable_sum _ fun j _ =>
-      measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd)))
+  have hSm : Measurable fun p : W × T => S p.1 p.2 :=
+    (Measurable.dotProduct ((measurable_of_finite α_sh).comp (measurable_fst.comp
+      (measurable_fst.comp measurable_snd))) measurable_fst).add
+      (Measurable.dotProduct measurable_const (measurable_snd.comp measurable_snd))
+  have hWtm : Measurable fun p : W × T => Wt p.1 p.2 :=
+    (Measurable.dotProduct ((measurable_of_finite W_sh).comp (measurable_fst.comp
+      (measurable_fst.comp measurable_snd))) measurable_fst).add
+      (Measurable.dotProduct measurable_const (measurable_snd.comp measurable_snd))
   let G_lhs (p : Ω × W) (σ : J → T) : ℝ :=
     f p.1 (fun r => (σ r).1) * Wt p.2 (σ ℓ) * deriv u (S p.2 (σ ℓ))
   let G_off (j : J) (p : Ω × W) (σ : J → T) : ℝ :=

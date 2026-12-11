@@ -673,7 +673,6 @@ theorem exists_abs_sub_cavityBg_spin_le :
           √(𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
               fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
               (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) := by
-  classical
   obtain ⟨K₀, hK₀⟩ : ∃ K₀ : ℝ, K₀ = max 1 (24 * Real.pi * Real.exp 12) := ⟨_, rfl⟩
   have hK₀1 : 1 ≤ K₀ := by rw [hK₀]; exact le_max_left _ _
   have hK₀2 : 24 * Real.pi * Real.exp 12 ≤ K₀ := by rw [hK₀]; exact le_max_right _ _

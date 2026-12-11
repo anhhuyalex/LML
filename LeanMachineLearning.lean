@@ -1184,6 +1184,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyRS
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquationFullDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeCrudeDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeInputs
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
@@ -1207,6 +1208,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVaria
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivativeTerm
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceInequality
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSmallCount
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceTriple
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceUnique

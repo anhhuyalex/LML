@@ -285,7 +285,6 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap
   have hsym (i : Fin (N + 1)) :
       (∫ d, ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => G d) ∂P) =
         ∫ d, ∫ σ, Φ (Fin.last N) σ ∂(Measure.pi fun _ : R => G d) ∂P := by
-    classical
     let π := Equiv.swap i (Fin.last N)
     refine (integral_integral_pi_shcherbinaTirozziGibbs_comp_perm κ h π (Φ i)).trans
       (integral_congr_ae (ae_of_all _ fun d => integral_congr_ae (ae_of_all _ fun σ => ?_)))

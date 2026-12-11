@@ -39,76 +39,6 @@ section Comparison
 
 variable {N M : ℕ} {u : ℝ → ℝ} {D : ℝ}
 
-/-- **Lemma 2.3.4, Eq. (2.61).** For `f ≥ 0` a function of the spins of `R` replicas, the replica
-average at angle `s₁` is at most `exp (4 |R| D)` times the one at angle `s₂`. -/
-theorem integral_pi_tilted_cavityPath_le_exp_mul (hu : Measurable u) (hD : ∀ x, |u x| ≤ D)
-    (t q z s₁ s₂ : ℝ) (ω : SmartPathDisorder N (M + 1)) {R : Type*} [Fintype R]
-    (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) :
-    ∫ σ : R → SmartPathState N (M + 1) × ℝ, f (fun r => (σ r).1.1)
-      ∂(Measure.pi fun _ : R => ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-        fun p : SmartPathState N (M + 1) × ℝ =>
-          smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2) +
-            u (Real.cos s₁ * smartPathField t ω p.1 (Fin.last M) +
-              Real.sin s₁ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2))) ≤
-      Real.exp (4 * Fintype.card R * D) *
-      ∫ σ : R → SmartPathState N (M + 1) × ℝ, f (fun r => (σ r).1.1)
-        ∂(Measure.pi fun _ : R => ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-          fun p : SmartPathState N (M + 1) × ℝ =>
-            smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2) +
-              u (Real.cos s₂ * smartPathField t ω p.1 (Fin.last M) +
-                Real.sin s₂ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2))) := by
-  classical
-  have hD' : ∀ x, u x ≤ D := fun x => le_of_abs_le (hD x)
-  have hE : ∀ s : ℝ, Measurable fun p : SmartPathState N (M + 1) × ℝ =>
-      smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2) +
-        u (Real.cos s * smartPathField t ω p.1 (Fin.last M) +
-          Real.sin s * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2)) := fun s =>
-    ((measurable_smartPathEnergy_init hu t ω).comp measurable_fst).add
-      (hu.comp ((measurable_const.mul ((measurable_smartPathField_slice t ω (Fin.last M)).comp
-        measurable_fst)).add (measurable_const.mul (by fun_prop))))
-  have hexp : Integrable (fun p : SmartPathState N (M + 1) × ℝ => Real.exp
-      (smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2) +
-        u (Real.cos s₂ * smartPathField t ω p.1 (Fin.last M) +
-          Real.sin s₂ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2))))
-      ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)) :=
-    integrable_exp_of_ae_le (C := (M * D + Real.sqrt (1 - t) * |ω.2|) + D) (hE s₂).aemeasurable
-      (ae_of_all _ fun p => add_le_add (smartPathEnergy_init_le hD' t ω p.1) (hD' _))
-  have hfm : Measurable fun σ : R → SmartPathState N (M + 1) × ℝ => f (fun r => (σ r).1.1) :=
-    (measurable_of_finite f).comp (by fun_prop)
-  have hfi : Integrable (fun σ : R → SmartPathState N (M + 1) × ℝ => f (fun r => (σ r).1.1))
-      (Measure.pi fun _ : R => ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-        fun p : SmartPathState N (M + 1) × ℝ =>
-          smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2) +
-            u (Real.cos s₂ * smartPathField t ω p.1 (Fin.last M) +
-              Real.sin s₂ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2))) :=
-    Integrable.of_bound (C := ∑ σ, |f σ|) hfm.aestronglyMeasurable (ae_of_all _ fun σ => by
-      rw [Real.norm_eq_abs]
-      exact Finset.single_le_sum (f := fun σ => |f σ|) (fun _ _ => abs_nonneg _)
-        (Finset.mem_univ _))
-  have hCb : ∀ p : SmartPathState N (M + 1) × ℝ,
-      |(smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2) +
-        u (Real.cos s₁ * smartPathField t ω p.1 (Fin.last M) +
-          Real.sin s₁ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2))) -
-      (smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2) +
-        u (Real.cos s₂ * smartPathField t ω p.1 (Fin.last M) +
-          Real.sin s₂ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2)))| ≤ 2 * D := fun p => by
-    rw [add_sub_add_left_eq_sub]
-    refine (abs_sub _ _).trans ?_
-    linarith [hD (Real.cos s₁ * smartPathField t ω p.1 (Fin.last M) +
-        Real.sin s₁ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2)),
-      hD (Real.cos s₂ * smartPathField t ω p.1 (Fin.last M) +
-        Real.sin s₂ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2))]
-  have key := integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := R)
-    (μ := (smartPathBase N (M + 1)).prod (gaussianReal 0 1)) hexp
-    (E₁ := fun p : SmartPathState N (M + 1) × ℝ =>
-      smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2) +
-        u (Real.cos s₁ * smartPathField t ω p.1 (Fin.last M) +
-          Real.sin s₁ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2)))
-    (((hE s₁).sub (hE s₂))) hCb (Y := fun σ : R → SmartPathState N (M + 1) × ℝ =>
-      f (fun r => (σ r).1.1)) (fun σ => hf0 _) hfi
-  convert key using 3
-  ring
-
 /-- **Lemma 2.3.4, Eq. (2.61), integrated over the disorder.** For a probability law `P` of the
 disorder `ω` and the common Gaussian `z`, and a bounded nonnegative observable `F ω z f` of the
 spins of `R` replicas (which may depend on the disorder and on `z`), the disorder average at angle
@@ -196,8 +126,37 @@ theorem integral_integral_pi_tilted_cavityPath_le_exp_mul (hu : Measurable u)
   rw [e] at key
   exact key
 
+/-- **Lemma 2.3.4, Eq. (2.61).** For `f ≥ 0` a function of the spins of `R` replicas, the replica
+average at angle `s₁` is at most `exp (4 |R| D)` times the one at angle `s₂`. -/
+theorem integral_pi_tilted_cavityPath_le_exp_mul (hu : Measurable u) (hD : ∀ x, |u x| ≤ D)
+    (t q z s₁ s₂ : ℝ) (ω : SmartPathDisorder N (M + 1)) {R : Type*} [Fintype R]
+    (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) :
+    ∫ σ : R → SmartPathState N (M + 1) × ℝ, f (fun r => (σ r).1.1)
+      ∂(Measure.pi fun _ : R => ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
+        fun p : SmartPathState N (M + 1) × ℝ =>
+          smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2) +
+            u (Real.cos s₁ * smartPathField t ω p.1 (Fin.last M) +
+              Real.sin s₁ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2))) ≤
+      Real.exp (4 * Fintype.card R * D) *
+      ∫ σ : R → SmartPathState N (M + 1) × ℝ, f (fun r => (σ r).1.1)
+        ∂(Measure.pi fun _ : R => ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
+          fun p : SmartPathState N (M + 1) × ℝ =>
+            smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2) +
+              u (Real.cos s₂ * smartPathField t ω p.1 (Fin.last M) +
+                Real.sin s₂ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2))) := by
+  classical
+  have key := integral_integral_pi_tilted_cavityPath_le_exp_mul (N := N) (M := M) hu hD t q s₁ s₂
+    (P := Measure.dirac (ω, z)) (R := R) (F := fun _ g => f g) (K := ∑ σ, f σ)
+    ((measurable_of_finite f).comp measurable_snd) (fun _ g => hf0 g)
+    (fun _ g => Finset.single_le_sum (f := f) (fun σ _ => hf0 σ) (Finset.mem_univ g))
+  simpa only [integral_dirac] using key
+
 end Comparison
 
+/-- **Lemma 2.3.4 (2.61) for the cavity rotation.** For a nonnegative measurable observable `g`
+of the old disorder and `R` replicas of the old state, the average over the disorder and the
+shared Gaussian vector of the `R`-replica Gibbs average at rotation angle `s₁` is at most
+`exp (4 |R| B)` times the one at angle `s₂`, when `u` is measurable with `|u| ≤ B`. -/
 theorem integral_pi_cavity_rotation_nonneg_le_exp_mul
     {N M : ℕ} {R : Type uR} [Fintype R]
     {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, |u x| ≤ B)
@@ -343,6 +302,10 @@ theorem integral_pi_cavity_rotation_spin_only_le_exp_mul
     exact abs_integral_le_of_forall_abs_le _ fun σ => hC _
 
 
+/-- **The cavity rotation at angle `0` is the smart path.** For bounded measurable weights `ψ r`,
+the average of `f ∏ ψ r` over the old disorder, the shared Gaussian vector and the `R`-replica
+Gibbs law of the rotation at angle `0` equals the corresponding average over the extended disorder
+and the `R`-replica smart-path Gibbs law of the last constraint. -/
 theorem integral_integral_pi_cavity_rotation_zero_eq_smartPath
     {N M : ℕ} {R : Type uR} [Fintype R]
     {u : ℝ → ℝ} {B D : ℝ} (hu : SmartPathPotential u B D)
@@ -412,6 +375,10 @@ theorem integral_integral_pi_cavity_rotation_zero_eq_smartPath
   simp_rw [← hΨ]
   exact integral_prod_fun_fst_of_isProbabilityMeasure (E := ℝ) P₁ (gaussianReal 0 1) Ψ
 
+/-- **The cavity rotation at angle `π/2`, unweighted.** The average of `f` over the old disorder,
+the shared Gaussian vector and the `R`-replica Gibbs law of the rotation at angle `π/2` equals the
+average of `f` over the extended disorder (first `M` constraints kept) and the `R`-replica Gibbs
+law of the extended system with the last constraint removed. -/
 theorem integral_integral_pi_cavity_rotation_pi_div_two_unweighted_eq
     {N M : ℕ} {R : Type uR} [Fintype R]
     {u : ℝ → ℝ} {B D : ℝ} (hu : SmartPathPotential u B D)
@@ -459,6 +426,9 @@ theorem integral_integral_pi_cavity_rotation_pi_div_two_unweighted_eq
   exact integral_integral_pi_tilted_cavityPath_pi_div_two hu.measurable (fun x => hu.le x) t q
     (fun ω a => f ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) a) P₁
 
+/-- **The cavity rotation at angle `π/2`, weighted by `u'(S^{r₁}) u'(S^{r₂})`.** For two distinct
+replicas `r₁ ≠ r₂` the weighted average at angle `π/2` equals `r̂ = perceptronRhat u q` times the
+unweighted average of the extended system with the last constraint removed. -/
 theorem integral_integral_pi_cavity_rotation_pi_div_two_deriv_mul_eq
     {N M : ℕ} {R : Type uR} [Fintype R] {r₁ r₂ : R} (hr : r₁ ≠ r₂)
     {u : ℝ → ℝ} {B D : ℝ} (hu : SmartPathPotential u B D)

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedRotationBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavitySpecialization
 
@@ -37,26 +38,15 @@ theorem measurable_cavity_rotation_field {N M : ℕ} (t q s : ℝ) :
   intro X Y A E
   let W := (Fin N ⊕ Unit) ⊕ Unit → ℝ
   let T := SmartPathState N M × (Fin 2 → ℝ)
-  have hX (j : (Fin N ⊕ Unit) ⊕ Unit) :
-      Measurable fun p : W × T => X p.2.1.1 j :=
-    (measurable_of_finite fun a => X a j).comp
-      (measurable_fst.comp (measurable_fst.comp measurable_snd))
-  have hdot : Measurable fun p : W × T => X p.2.1.1 ⬝ᵥ p.1 := by
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun j _ => (hX j).mul
-      ((measurable_pi_apply j).comp measurable_fst)
-  have hdotY : Measurable fun p : W × T => Y ⬝ᵥ p.1 := by
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun j _ => measurable_const.mul
-      ((measurable_pi_apply j).comp measurable_fst)
-  have hdotA : Measurable fun p : W × T => A ⬝ᵥ p.2.2 := by
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun j _ => measurable_const.mul
-      ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd))
-  have hdotE : Measurable fun p : W × T => E ⬝ᵥ p.2.2 := by
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun j _ => measurable_const.mul
-      ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd))
+  have hdot : Measurable fun p : W × T => X p.2.1.1 ⬝ᵥ p.1 :=
+    Measurable.dotProduct ((measurable_of_finite X).comp
+      (measurable_fst.comp (measurable_fst.comp measurable_snd))) measurable_fst
+  have hdotA : Measurable fun p : W × T => A ⬝ᵥ p.2.2 :=
+    Measurable.dotProduct measurable_const (measurable_snd.comp measurable_snd)
+  have hdotY : Measurable fun p : W × T => Y ⬝ᵥ p.1 :=
+    Measurable.dotProduct measurable_const measurable_fst
+  have hdotE : Measurable fun p : W × T => E ⬝ᵥ p.2.2 :=
+    Measurable.dotProduct measurable_const (measurable_snd.comp measurable_snd)
   exact ((hdot.add hdotA).const_mul _).add ((hdotY.add hdotE).const_mul _)
 
 /-- A split-cavity replica average is jointly measurable in the old disorder and the
