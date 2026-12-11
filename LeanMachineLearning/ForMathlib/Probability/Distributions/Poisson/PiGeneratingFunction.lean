@@ -26,7 +26,7 @@ open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
 
-variable {C β : Type*} [Fintype C] [DecidableEq C] [MeasurableSpace β]
+variable {C β : Type*} [Fintype C] [MeasurableSpace β]
 
 /-- **Generating function of a sum of independent Poisson counts.** If the coordinates
 `ω j = (n_j, b_j)` are independent with `n_j ~ Po(lam)` and an independent mark `b_j ~ ν`
@@ -38,6 +38,7 @@ theorem integrable_and_integral_pow_sum_pi_poissonMeasure_prod (ν : Measure β)
         (Measure.pi fun _ : C => (poissonMeasure lam).prod ν) ∧
       ∫ ω : C → ℕ × β, x ^ ∑ j ∈ S, (ω j).1 ∂(Measure.pi fun _ : C => (poissonMeasure lam).prod ν)
         = exp (lam * S.card * (x - 1)) := by
+  classical
   set g : C → ℕ × β → ℝ := fun j z => if j ∈ S then x ^ z.1 else 1 with hg
   have hprod : ∀ ω : C → ℕ × β, x ^ ∑ j ∈ S, (ω j).1 = ∏ j, g j (ω j) := fun ω => by
     simp only [hg]

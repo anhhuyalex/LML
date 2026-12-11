@@ -127,14 +127,16 @@ theorem measurable_dilutedEnergy_uncurry [Fintype ι] {T X : Type*} [MeasurableS
       (measurable_pi_iff.2 fun m => (measurable_pi_apply _).comp measurable_snd)
   exact hθ.comp hf
 
-/-- The unnormalized replica Gibbs integral is a measurable function of the disorder. -/
-theorem measurable_integral_mul_exp_dilutedEnergy [Fintype ι] {T X κ : Type*}
-    [MeasurableSpace T] [MeasurableSpace X] [Fintype κ] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
-    (hθ : Measurable (Function.uncurry θ)) {F : (ι → κ → X) → ℝ} (hF : Measurable F)
+/-- The unnormalized replica Gibbs integral of a strongly measurable function with values in a real
+Banach space (`ℝ` for the book) is a strongly measurable function of the disorder. -/
+theorem stronglyMeasurable_integral_smul_exp_dilutedEnergy [Fintype ι] {T X κ E : Type*}
+    [MeasurableSpace T] [MeasurableSpace X] [Fintype κ] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (hθ : Measurable (Function.uncurry θ)) {F : (ι → κ → X) → E} (hF : StronglyMeasurable F)
     (μ : Measure (ι → κ → X)) [SFinite μ] :
-    Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-      ∫ σ, F σ * Real.exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
-        fun j => σ j l) ∂μ := by
+    StronglyMeasurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+      ∫ σ, Real.exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
+        fun j => σ j l) • F σ ∂μ := by
   set Ω := {I : Finset ι // I.card = p} → ℕ × (ℕ → T)
   have hz : ∀ l : κ, Measurable fun z : Ω × (ι → κ → X) =>
       ((fun I => (z.1 I).1, (fun I => (z.1 I).2, fun j => z.2 j l)) :
@@ -147,10 +149,22 @@ theorem measurable_integral_mul_exp_dilutedEnergy [Fintype ι] {T X κ : Type*}
         measurable_fst)
     · exact measurable_pi_iff.2 fun j => (measurable_pi_apply l).comp
         ((measurable_pi_apply j).comp measurable_snd)
-  have hE : Measurable fun z : Ω × (ι → κ → X) => F z.2 * Real.exp (∑ l, dilutedEnergy p θ
-      (fun I => (z.1 I).1) (fun I => (z.1 I).2) fun j => z.2 j l) :=
-    (hF.comp measurable_snd).mul (Real.measurable_exp.comp (Finset.measurable_sum _
-      fun l _ => (measurable_dilutedEnergy_uncurry p hθ).comp (hz l)))
-  exact (hE.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable
+  have hE : StronglyMeasurable fun z : Ω × (ι → κ → X) => Real.exp (∑ l, dilutedEnergy p θ
+      (fun I => (z.1 I).1) (fun I => (z.1 I).2) fun j => z.2 j l) • F z.2 :=
+    (Real.measurable_exp.comp (Finset.measurable_sum _
+      fun l _ => (measurable_dilutedEnergy_uncurry p hθ).comp (hz l))).stronglyMeasurable.smul
+        (hF.comp_measurable measurable_snd)
+  exact hE.integral_prod_right' (ν := μ)
+
+/-- The unnormalized replica Gibbs integral is a measurable function of the disorder. -/
+theorem measurable_integral_mul_exp_dilutedEnergy [Fintype ι] {T X κ : Type*}
+    [MeasurableSpace T] [MeasurableSpace X] [Fintype κ] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (hθ : Measurable (Function.uncurry θ)) {F : (ι → κ → X) → ℝ} (hF : Measurable F)
+    (μ : Measure (ι → κ → X)) [SFinite μ] :
+    Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+      ∫ σ, F σ * Real.exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
+        fun j => σ j l) ∂μ := by
+  simpa only [smul_eq_mul, mul_comm] using
+    (stronglyMeasurable_integral_smul_exp_dilutedEnergy p hθ hF.stronglyMeasurable μ).measurable
 
 end SpinGlasses

@@ -769,6 +769,8 @@ $\mathrm{Av}$ the integral over the spins of $A$,
   \big(\mathrm{Av}\,f'\mathcal E\big)\circ T_J=-\mathrm{Av}\,f'\mathcal E .
 \]
 In Section~6.2, $H'$ is the cavity energy $H_A$ of Lemma~\ref{lem:sg-tal:diluted-cavity-identity}.
+The Lean statement allows $f'$ with values in any real normed space (needed for
+Theorem~\ref{thm:sg-tal:continuous-thm-6-6-3}); for $\mathbb R$ this is the statement above.
 \end{lemma}
 
 \begin{proof}
@@ -842,7 +844,9 @@ site $j$. Let $\mathcal E=\exp\big(\sum_{\ell\in R}-H(\sigma^\ell)\big)$.
     \le 4QS_j\,e^{4S_{\mathrm{tot}}}\,(\mathrm{Av}f\mathcal E)(\rho).
   \]
 \end{enumerate}
-Neither bound depends on the number of replicas.
+Neither bound depends on the number of replicas. In the Lean statement of (2), $f'$ takes values in a
+real normed space, $|\cdot|$ is its norm, $f'$ is strongly measurable and measurability of $f$ is not
+assumed beyond the integrability of $f(\rho,\cdot)$; for $\mathbb R$ this is the statement above.
 \end{lemma}
 
 \begin{proof}
@@ -2760,9 +2764,166 @@ in the densities from Lemma~6.6.2 plus measurability in the clause parameters).
 on measures on the subtype $\mathcal D$; the cavity densities are an i.i.d.\ array indexed by clause and position
 (as in Remark~\ref{rem:sg-tal:diluted-order-parameter}). The refactoring of Milestone~D: its contraction
 estimate (6.56)--(6.59) is now the case $W=Y=\mathbb R$, $C=[-1,1]$ of
-Theorem~\ref{thm:sg-tal:poisson-clause-contraction}. Not formalized: Theorem~6.6.3 (a generalization of
-Theorem~6.2.2 with an integral $\int|\langle f'_\omega\rangle|\,\mathrm d\lambda$ over a parameter and the
-hypothesis (6.149) instead of $|f'|\le Qf$; see the plan), Theorems~6.6.4 and~6.6.8, Lemma~6.6.6.
+Theorem~\ref{thm:sg-tal:poisson-clause-contraction}. Theorem~6.6.3 is Theorem~\ref{thm:sg-tal:continuous-thm-6-6-3}. Not formalized: Theorems~6.6.4 and~6.6.8,
+Lemma~6.6.6.
+\end{remark}
+
+\begin{lemma}[Averages of families of $L^1$ classes]\label{lem:sg-tal:l1-section-integral}
+  \lean{MeasureTheory.stronglyMeasurable_toL1_section,
+    MeasureTheory.integral_abs_integral_le_norm_integral_toL1,
+    MeasureTheory.integral_abs_inv_mul_integral_le_norm_inv_smul_integral_toL1}
+  \leanok
+\talsource{Section~6.6, proof of Theorem~6.6.3 (the passage from $\int|\langle f'_\omega\rangle|\,\mathrm d\lambda$
+to the norm of an $L^1(\lambda)$-valued average; not discussed in the book)}
+Let $(A,\mu)$ and $(B,\nu)$ be $s$-finite measure spaces and $F:A\times B\to\mathbb R$ jointly measurable
+with every section $F(a,\cdot)$ integrable.
+\begin{enumerate}
+\item If $L^1(\nu)$ is separable, then $a\mapsto[F(a,\cdot)]\in L^1(\nu)$ is strongly measurable.
+\item If $F$ is integrable for $\mu\otimes\nu$ and $a\mapsto[F(a,\cdot)]$ is a.e.\ strongly measurable, then
+$\int\big|\int F(a,b)\,\mathrm d\mu(a)\big|\,\mathrm d\nu(b)\le\big\|\int[F(a,\cdot)]\,\mathrm d\mu(a)\big\|_{L^1(\nu)}$.
+\item For $f'$ as in (2), a measurable weight $w$ with $|w|\le C$ and a constant $c$,
+$\int\big|c^{-1}\int w(a)f'(a,b)\,\mathrm d\mu(a)\big|\,\mathrm d\nu(b)\le
+\big\|c^{-1}\int w(a)\,[f'(a,\cdot)]\,\mathrm d\mu(a)\big\|_{L^1(\nu)}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1 (measurability).} The class of a section is a Borel map by
+\texttt{measurable\_toLp\_section} for the Borel $\sigma$-algebra of $L^1(\nu)$ (introduced locally); a
+measurable map into a separable metric space is strongly measurable.
+
+\emph{Step 2 (the sign).} Put $h(b)=\int F(a,b)\,\mathrm d\mu(a)$, measurable by Fubini, and $g=+1$ where
+$h\ge0$ and $g=-1$ elsewhere. Then $u\mapsto\int u\,g\,\mathrm d\nu$ is a linear map $\Phi:L^1(\nu)\to\mathbb R$ with
+$|\Phi(u)|\le\|u\|_1$, hence a continuous linear map.
+
+\emph{Step 3 (Fubini).} The class $a\mapsto[F(a,\cdot)]$ is Bochner integrable (its norm is $\int|F(a,b)|\,\mathrm d\nu(b)$,
+integrable in $a$). Commuting $\Phi$ with the integral and then swapping the two integrals,
+\[
+  \int|h|\,\mathrm d\nu=\int\!\!\int F(a,b)g(b)\,\mathrm d\mu(a)\,\mathrm d\nu(b)=\int\Phi([F(a,\cdot)])\,\mathrm d\mu(a)
+  =\Phi\Big(\int[F(a,\cdot)]\,\mathrm d\mu(a)\Big)\le\Big\|\int[F(a,\cdot)]\,\mathrm d\mu(a)\Big\|_1 .
+\]
+
+\emph{Step 4 (weight).} Apply Step~3 to $F(a,b)=w(a)f'(a,b)$, whose class is $w(a)[f'(a,\cdot)]$, and use
+$\|c^{-1}v\|=|c^{-1}|\,\|v\|$.
+\end{proof}
+
+\begin{proposition}[Property $C$ for functions with values in a Banach space]\label{prop:sg-tal:banach-property-c}
+  \lean{SpinGlasses.DilutedBanachPropertyC, SpinGlasses.dilutedPropertyC_iff_dilutedBanachPropertyC_real,
+    SpinGlasses.DilutedBanachPropertyC.mono, SpinGlasses.dilutedBanachPropertyC_of_neg,
+    SpinGlasses.dilutedBanachPropertyC_of_le, SpinGlasses.dilutedBanachPropertyC_succ,
+    SpinGlasses.dilutedBanachPropertyC_four_mul_of_sixteen_mul_le_one,
+    SpinGlasses.dilutedBanachPropertyC_of_sixteen_mul_le_one,
+    SpinGlasses.exists_dilutedBanachPropertyC,
+    SpinGlasses.integrable_smul_exp_sum_dilutedEnergy, SpinGlasses.exp_sum_dilutedEnergy_le,
+    SpinGlasses.stronglyMeasurable_integral_smul_exp_dilutedEnergy,
+    SpinGlasses.stronglyMeasurable_integral_smul_exp_dilutedEnergy_glue,
+    SpinGlasses.integral_smul_exp_dilutedEnergy_glue_congr,
+    SpinGlasses.norm_gibbs_ratio_le, SpinGlasses.integrable_norm_gibbs_ratio,
+    SpinGlasses.integral_norm_gibbs_ratio_le}
+  \leanok
+  \uses{def:sg-tal:diluted-property-c, lem:sg-tal:diluted-lemma-6-2-4, lem:sg-tal:diluted-lemma-6-2-5,
+    prop:sg-tal:diluted-prop-6-2-6, thm:sg-tal:diluted-thm-6-2-2}
+\talsource{Section~6.6, proof of Theorem~6.6.3: ``copy the proof of Theorem~6.2.2 replacing $f'$ by the
+average of $f'_\omega$''}
+Let $E$ be a real Banach space. Property $C_E(N,\gamma_0,B,B^*)$ is Definition~\ref{def:sg-tal:diluted-property-c}
+with $f'$ strongly measurable with values in $E$, $|f'|\le Qf$ replaced by $\|f'\|\le Qf$, and
+$\mathrm E|\langle f'\rangle/\langle f\rangle|$ by $\mathrm E\|\langle f'\rangle/\langle f\rangle\|$, where
+$\langle f'\rangle=\int e^{-\sum_\ell H(\sigma^\ell)}f'(\sigma)\,\mathrm d\eta^{\otimes}(\sigma)\in E$ is a
+Bochner integral and $\langle f\rangle\in\mathbb R$. For $E=\mathbb R$ this is the scalar property
+(\texttt{dilutedPropertyC\_iff\_dilutedBanachPropertyC\_real}). Under (6.10),
+$16\gamma_0p\,\mathrm ES e^{4S}\le1$, there is $K_0$ depending only on $p,\gamma_0$ such that
+$C_E(N,\gamma_0,K_0,K_0)$ holds for every $N$, every spin space, every law of $\theta$ and every $E$.
+\end{proposition}
+
+\begin{proof}
+The proof of Theorem~\ref{thm:sg-tal:diluted-thm-6-2-2} is repeated with the norm in place of $|\cdot|$;
+every step is linear in $f'$ and $f$ stays real.
+
+\emph{Step 1 (cavity).} The cavity identity $\langle g\rangle=\langle\mathrm{Av}\,\mathcal E g\rangle_-$ holds for
+$E$-valued $g$ (Fubini for Bochner integrals), and so does the glued form of the expectation over the disorder.
+
+\emph{Step 2 (Lemmas~6.2.4 and~6.2.5).} With $F'=\mathrm{Av}\,\mathcal E f'$ and $F=\mathrm{Av}\,\mathcal E f$
+the antisymmetry (6.28) uses only $\int(-x)=-\int x$; the decomposition (6.31) is $2F'=\sum_{v}F_v$ in
+$E$; and (6.34) reads $\|F_v\|\le4QS_ve^{4S}F$, because
+$\big\|\int(\mathcal E_S-\mathcal E_{S\cup v})f'\big\|\le\int|\mathcal E_S-\mathcal E_{S\cup v}|\,\|f'\|$.
+
+\emph{Step 3 (ratio).} By \texttt{norm\_inv\_integral\_smul\_integral\_le}, $\|\langle F_v\rangle_-/\langle F\rangle_-\|\le4QS_ve^{4S}$
+for every cavity disorder, so each term is integrable; the triangle inequality in $E$ gives
+$\mathrm E_-\|\langle F'\rangle_-/\langle F\rangle_-\|\le\frac12\sum_v\mathrm E_-\|\langle F_v\rangle_-/\langle F\rangle_-\|$,
+and Property $C_E(N-1)$ applies to each $F_v$ (strongly measurable, antisymmetric at $v$, dominated by $4QS_ve^{4S}F$).
+
+\emph{Step 4 (induction).} Proposition~\ref{prop:sg-tal:diluted-prop-6-2-6} and the arithmetic of
+Theorem~\ref{thm:sg-tal:diluted-thm-6-2-2} are unchanged.
+\end{proof}
+
+\begin{theorem}[Talagrand Theorem~6.6.3]\label{thm:sg-tal:continuous-thm-6-6-3}
+  \lean{SpinGlasses.DilutedBanachPropertyC.integral_integral_abs_gibbs_ratio_le,
+    SpinGlasses.exists_integral_integral_abs_gibbs_ratio_le}
+  \leanok
+  \uses{prop:sg-tal:banach-property-c, lem:sg-tal:l1-section-integral}
+\talsource{Section~6.6, (6.148)--(6.150), Theorem~6.6.3}
+There is a constant $K_0$ depending only on $p$ and $\gamma_0$ such that the following holds. Let
+$\theta:T\to(X^p\to\mathbb R)$ be jointly measurable with $|\theta(t,\cdot)|\le S(t)$, $S$ measurable,
+$\nu$ a probability measure on $T$ with $Se^{4S}$ integrable and $16\gamma_0p\,\mathrm E(Se^{4S})\le1$ (6.10),
+$\eta$ a probability measure on $X$, and $(\Omega,\lambda)$ an $s$-finite measure space with $L^1(\lambda)$
+separable. Let $\iota$ be a finite linearly ordered set of $N$ sites, $\kappa$ a finite set of replicas,
+$\lambda_0\ge0$ with $\lambda_0\binom{N-1}{p-1}\le\gamma_0$, $K$ a set of sites, $i$ a site and $a,b$ replicas.
+Let $f\ge0$ be measurable and bounded and $(f'_\omega)_{\omega\in\Omega}$ jointly measurable in
+$(\omega,\sigma)$ with integrable sections $\omega\mapsto f'_\omega(\sigma)$, such that $f$ and all $f'_\omega$
+depend only on the spins in $K$, $f'_\omega\circ T_i=-f'_\omega$ (6.148) for every $\omega$, and
+$\int|f'_\omega(\sigma)|\,\mathrm d\lambda(\omega)\le Qf(\sigma)$ for every $\sigma$ (6.149), $Q\ge0$. Then
+\[
+  \mathrm E\int\Big|\frac{\langle f'_\omega\rangle}{\langle f\rangle}\Big|\,\mathrm d\lambda(\omega)\le
+  \frac{(|K|K_0+K_0)\,Q}{N}.\tag{6.150}
+\]
+More precisely, if Property $C_{L^1(\lambda)}(N,\gamma_0,B,B^*)$ holds, the right-hand side is
+$(|K|B+B^*)Q/N$.
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1 (the $L^1(\lambda)$-valued observable).} Put $F'(\sigma)=[\omega\mapsto f'_\omega(\sigma)]\in L^1(\lambda)$.
+It is strongly measurable (Lemma~\ref{lem:sg-tal:l1-section-integral}(1)), depends only on the spins in $K$,
+satisfies $F'\circ T_i=-F'$ (the class of a negated function is the negated class), and
+$\|F'(\sigma)\|=\int|f'_\omega(\sigma)|\,\mathrm d\lambda\le Qf(\sigma)$ by (6.149).
+
+\emph{Step 2 (pointwise in the disorder).} For a fixed disorder, the weight
+$w=\exp\sum_\ell-H(\sigma^\ell)$ is measurable and bounded. The family $(\sigma,\omega)\mapsto f'_\omega(\sigma)$
+is integrable for the product of the Gibbs measure and $\lambda$ (its section integrals are bounded by
+$Q\sup f$). Lemma~\ref{lem:sg-tal:l1-section-integral}(3) gives
+$\int|\langle f'_\omega\rangle/\langle f\rangle|\,\mathrm d\lambda(\omega)\le\|\langle F'\rangle/\langle f\rangle\|_{L^1(\lambda)}$.
+
+\emph{Step 3 (expectation).} Integrate over the disorder and apply Property $C_{L^1(\lambda)}$
+(Proposition~\ref{prop:sg-tal:banach-property-c} with $E=L^1(\lambda)$) to $F'$ and $f$, for which the
+Gibbs-ratio norm is integrable in the disorder.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorem~6.6.3]\label{rem:sg-tal:continuous-thm-6-6-3}
+(1) \emph{Hypotheses assumed by the book.} (6.10) and $\gamma\le\gamma_0$; a probability space
+$(\mathcal X,\lambda)$; functions $f'_\omega$ on $(\mathbb R^N)^n$ with $f'_\omega\circ T_i=-f'_\omega$; $f\ge0$;
+$f$ and all $f'_\omega$ depending on the same $k$ coordinates; (6.149). The Lean statement adds:
+(a) joint measurability of $(\omega,\sigma)\mapsto f'_\omega(\sigma)$ and integrability of each section
+$\omega\mapsto f'_\omega(\sigma)$ (implicit in writing $\int|f'_\omega|\,\mathrm d\lambda$; the integral bound is stated
+for the Bochner integral and the integrability separately); (b) measurability and boundedness of $f$ (as in
+Definition~\ref{def:sg-tal:diluted-property-c}; free on a finite spin space) and $Q\ge0$; (c) $L^1(\lambda)$ separable
+(for instance $\lambda$ countably generated), used only to turn the measurable map $\sigma\mapsto[f'_\cdot(\sigma)]$
+into a strongly measurable one, which Bochner integrals need; the book does not discuss this; (d) $\lambda$
+only $s$-finite, not a probability measure.
+(2) \emph{Needed and weakenable.} None of (a)--(d) can be dropped for the proof (strong measurability and
+Fubini); a probability space is not needed. No symmetry of the law of the marks under permutations of the clause
+arguments is used: the book (and the proof here) apply Theorem~6.2.2 to the sorted-clause model, whose Property~$C$
+needs no such symmetry. Such a symmetry is needed for site exchangeability statements
+(Theorems~6.6.4, 6.6.8), which are not formalized here; the plan records the counterexample
+$\theta(x_1,x_2)=-a\min(|x_1|,1)$ (reviewer audit).
+(3) \emph{Argument.} The book says to copy the proof of Theorem~6.2.2 with $f'$ replaced by the average of the
+$f'_\omega$; the Lean proof makes this precise by proving Theorem~6.2.2 for functions with values in any real
+Banach space (Proposition~\ref{prop:sg-tal:banach-property-c}) and taking $E=L^1(\lambda)$, so that the domination
+(6.149) is the pointwise bound $\|F'\|\le Qf$. It also records (not in the book) that the passage from the
+$L^1(\lambda)$ norm to $\int|\cdot|\,\mathrm d\lambda$ is the duality bound of Lemma~\ref{lem:sg-tal:l1-section-integral}.
+(4) \emph{Differences recorded.} The constant is $(|K|K_0+K_0)Q/N$ as for Theorem~6.2.2 (the book writes
+$K_0kQ/N$ with a generic constant, $k=|K|\ge1$); the per-clause disorder of Section~\ref{sec:sg-tal:diluted-model}
+replaces (6.4) (Exercise~6.2.3); the scalar Property~$C$ and all earlier scalar statements are unchanged: they
+are the case $E=\mathbb R$ (the statements of Lemmas~6.2.4--6.2.5 and Proposition~6.2.6 are now stated for
+$E$-valued $f'$, with $\mathcal E\cdot f'$ written $\mathcal E\bullet f'$, i.e.\ the scalar acting on the vector).
 \end{remark}
 
 \section{The replica-symmetric solution: asymptotically independent magnetizations (Talagrand Section~6.4, Theorem~6.4.1)}\label{sec:sg-tal:replica-symmetric}
@@ -3191,4 +3352,136 @@ The book's statement (6.65) asks for i.i.d.\ variables $z_i$ with $\mathrm E\sum
 is an infimum over couplings, so the planned statement is the cost bound (the existence of an optimal coupling is not
 proved). Rate $\gamma$ is the per-clause form $\lambda\binom{N-1}{p-1}$ of Exercise~6.2.3.
 The rare event of Lemma~\ref{lem:sg-tal:replica-symmetric-rare-event} is the book's $\Omega=\Omega_1\cup\Omega_2$ in per-clause form: two terms of the \emph{same} clause count as colliding (the book's $j\ne j'$ with $i(j,\ell)=i(j',\ell')$), which costs the term $k\gamma^2$ and needs $2\le p<N$ (for $p=1$ there is nothing to collide; $p<N$ gives $N-1\le\binom{N-1}{p-1}$); the bound $(N-1)\mathrm P(\Omega)\le k^2(p-1)\gamma+k\gamma^2+k^2(p-1)^2\gamma^2$ replaces $4k^2(\gamma p+\gamma^2p^2)/N$ (6.79) without the condition $N\ge2kp$. Lemma~\ref{lem:sg-tal:replica-symmetric-cavity-ratio} (6.72) is stated for bounded measurable $\theta$ and $f$, which the book leaves implicit (finite sums for Ising spins).
+\end{remark}
+
+\section{The power of convexity (Talagrand Section~6.7): one-site estimates}\label{sec:sg-tal:convex-hamiltonian}
+
+Section 6.7 of the book studies the Hamiltonian $-H_N(\boldsymbol\sigma)=\sum_{k\le M}\theta_k(\sigma_{i(k,1)},\dots,\sigma_{i(k,p)})$ on $\mathbb R^N$ for random
+terms $\theta_k$ that are concave, non positive ((6.172)) and Lipschitz for the $\ell^1$ distance of the arguments with a
+non random constant $A$ ((6.173)); they are \emph{not} bounded. The reference measure is the confining Gaussian
+$\eta=\mathcal N(0,w)$ with density $\sqrt{\kappa/\pi}e^{-\kappa x^2}$, so $w=1/(2\kappa)$, and the Gibbs measure has density
+proportional to $e^{-H_N}$ with respect to $\eta^{\otimes N}$. In Lean the disorder is the per-clause form of Exercise 6.2.3
+(Section~\ref{sec:sg-tal:diluted-pure-state}), $\lambda$ is the rate of each clause and $\gamma=\lambda\binom{N-1}{p-1}$, so $r$ below is
+the number of terms through a given site. Only the Lipschitz and sign conditions are used in this part; concavity enters in
+Lemma 6.7.6 (open).
+
+\begin{lemma}[Model-free: the Gaussian integral of the exponential of a quadratic]\label{lem:sg-tal:convex-gaussian-quadratic}
+  \lean{ProbabilityTheory.integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero,
+    ProbabilityTheory.integrable_abs_and_integral_abs_gaussianReal_le}
+  \leanok
+For $g\sim\mathcal N(0,v)$ and $lv<1/2$, $\mathrm E\exp(lg^2+cg)=(1-2lv)^{-1/2}\exp\bigl(c^2v/(2(1-2lv))\bigr)$, and $\mathrm E|g|\le2e^{v/2}$.
+\end{lemma}
+
+\begin{proof}
+The case $v=1$ is in the repository (completing the square in the density); the general case is the image under $x\mapsto\sqrt v\,x$,
+which replaces $l,c$ by $lv,c\sqrt v$. For the first moment, $|x|\le e^x+e^{-x}$ and the case $l=0$, $c=\pm1$.
+\end{proof}
+
+\begin{theorem}[Model-free: exponential moments of a log-Lipschitz Gaussian density]\label{thm:sg-tal:convex-log-lipschitz-density}
+  \lean{ProbabilityTheory.le_exp_of_integral_eq_one_of_le_mul_exp,
+    ProbabilityTheory.integrable_and_integral_exp_mul_abs_mul_le,
+    ProbabilityTheory.exists_integral_exp_mul_abs_mul_le}
+  \leanok
+  \uses{lem:sg-tal:convex-gaussian-quadratic}
+Let $v>0$, $a\ge0$, $L\ge0$ and let $Y\ge0$ be a measurable function with $\int Y\,d\mathcal N(0,v)=1$ and
+$Y(y)\le Y(x)e^{L|y-x|}$ for all $x,y$. Then $Y(0)\le\exp(2L e^{v/2})$ and
+\[
+  \int e^{a|x|}Y(x)\,d\mathcal N(0,v)(x)\le e^{4va(1+L)}+2\sqrt2\exp\bigl(c^2/(8v)+2a^2v\bigr),\qquad c=2e^{v/2}.
+\]
+Consequently there is $K\ge0$, depending on $v$ and $a$ only, such that the left side is at most $Ke^{KL}$.
+\end{theorem}
+
+\begin{proof}
+Write $y=4v(1+L)$ and $b=a+L$.
+\emph{Step 1 ($Y(0)$).} Since $Y(x)\ge Y(0)e^{-L|x|}$, $1=\int Y\ge Y(0)\int e^{-L|x|}d\eta\ge Y(0)\exp(-L\int|x|d\eta)\ge Y(0)e^{-2Le^{v/2}}$ by Jensen's inequality and the first moment of Lemma~\ref{lem:sg-tal:convex-gaussian-quadratic}.
+\emph{Step 2 (splitting).} For every $x$, with $\ell=1/(4v)$,
+$e^{a|x|}Y(x)\le e^{ay}Y(x)+Y(0)e^{-y^2/(4v)}\bigl(e^{\ell x^2+bx}+e^{\ell x^2-bx}\bigr)$: for $|x|\le y$ the first term suffices; for $|x|>y$ use $Y(x)\le Y(0)e^{L|x|}$, $e^{b|x|}\le e^{bx}+e^{-bx}$ and $e^{\ell(x^2-y^2)}\ge1$.
+\emph{Step 3 (integration).} Integrating, $\int Y=1$ and Lemma~\ref{lem:sg-tal:convex-gaussian-quadratic} with $l=\ell$ ($lv=1/4$) give
+$\int e^{a|x|}Y\,d\eta\le e^{ay}+2\sqrt2\,Y(0)\exp(b^2v-y^2/(4v))$.
+\emph{Step 4 (exponent).} With Step 1, $Lc+b^2v-y^2/(4v)\le c^2/(8v)+2a^2v$, because $(a+L)^2\le2a^2+2L^2$, $(1+L)^2\ge1+L^2$ and $Lc-2vL^2\le c^2/(8v)$.
+Finally $e^{4va(1+L)}+K_2\le(e^{4va}+K_2)e^{4vaL}\le Ke^{KL}$ for $K=e^{4va}+K_2+4va$.
+\end{proof}
+
+\begin{lemma}[Model-free: the law of one coordinate of a product measure with a density]\label{lem:sg-tal:convex-coordinate-law}
+  \lean{MeasureTheory.map_eval_withDensity_pi}
+  \leanok
+Let $\mu$ be a finite product of $\sigma$-finite measures, with $\mu_j$ a probability measure, and $\Phi\ge0$ a measurable function.
+The law of the $j$-th coordinate under $\mu\cdot\Phi$ is $\mu_j\cdot\bigl(x\mapsto\int\Phi(\sigma\text{ with }\sigma_j:=x)\,d\mu(\sigma)\bigr)$.
+\end{lemma}
+
+\begin{proof}
+Both sides are measures, so test on a measurable set $S$. By \texttt{map\_update\_prod\_pi} the product measure is the image of $\mu\otimes\mu_j$ under
+$(\sigma,t)\mapsto\sigma[j:=t]$, so $\int\mathbf 1_S(\sigma_j)\Phi(\sigma)\,d\mu=\iint\mathbf 1_S(t)\Phi(\sigma[j:=t])\,d\mu(\sigma)\,d\mu_j(t)$ (lower integrals, no integrability), and Tonelli swaps the two integrals.
+\end{proof}
+
+\begin{lemma}[The energy is Lipschitz in one spin]\label{lem:sg-tal:convex-energy-update}
+  \lean{SpinGlasses.sum_dist_update_comp_orderEmbOfFin_le, SpinGlasses.abs_dilutedEnergy_update_sub_le,
+    SpinGlasses.continuous_of_abs_sub_le_mul_sum_dist}
+  \leanok
+Let $(X,d)$ be a pseudo-metric space and assume $|\theta_t(s)-\theta_t(s')|\le A\sum_{j\le p}d(s_j,s'_j)$ for all $t,s,s'$ ((6.173)). Then for every configuration $\sigma$, site $i$ and $x,y\in X$,
+\[
+  \bigl|-H(\sigma[i:=y])+H(\sigma[i:=x])\bigr|\le A\,d(y,x)\sum_{I\ni i}r_I,
+\]
+and each $\theta_t$ is continuous.
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1.} For a clause $I$ listed in increasing order, the spins $\sigma[i:=y]\circ I$ and $\sigma[i:=x]\circ I$ differ in at most one coordinate (the one at $i$, if $i\in I$, since the enumeration of $I$ is injective), so the $\ell^1$ distance is $d(y,x)$ if $i\in I$ and $0$ otherwise.
+\emph{Step 2.} Each of the $r_I$ terms of $I$ then moves by at most $A\,d(y,x)$ by (6.173); sum over the terms and clauses.
+\emph{Step 3.} (6.173) implies that $\theta_t$ is $Ap$-Lipschitz for the sup metric on $X^p$, hence continuous (and Borel measurable when $X$ is second countable).
+\end{proof}
+
+\begin{lemma}[Lemma 6.7.4]\label{lem:sg-tal:convex-site-density}
+  \lean{SpinGlasses.exists_gibbs_siteDensity}
+  \leanok
+  \uses{lem:sg-tal:convex-energy-update, lem:sg-tal:convex-coordinate-law}
+\talsource{Section~6.7, Lemma~6.7.4, (6.175)}
+Let $(X,d)$ be a second countable pseudo-metric space with its Borel $\sigma$-algebra, $\eta$ a probability measure on $X$, and let $\theta_t\le0$ be $A$-Lipschitz as in (6.173). For every realization of the disorder $(r,t)$ and every site $i$, the law of $\sigma_i$ under the Gibbs measure $\eta^{\otimes N}e^{-H}/Z$ has a measurable density $Y\ge0$ with respect to $\eta$, and
+\[
+  Y(y)\le Y(x)\exp\bigl(r\,A\,d(y,x)\bigr)\qquad(x,y\in X),\qquad r=\sum_{I\ni i}r_I.
+\]
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1.} Put $E=-H$, $Z=\int e^{E}d\eta^{\otimes N}>0$ ($E\le0$ is bounded above and measurable) and $Y(x)=Z^{-1}\int e^{E(\sigma[i:=x])}d\eta^{\otimes N}(\sigma)$; $Y$ is measurable and non negative, the integrands being bounded by $1$.
+\emph{Step 2.} The Gibbs measure is $\eta^{\otimes N}$ with density $e^{E}/Z$, so Lemma~\ref{lem:sg-tal:convex-coordinate-law} identifies the law of $\sigma_i$ as $\eta\cdot Y$ (the Bochner integral is the lower integral because the integrand is bounded and non negative).
+\emph{Step 3.} By Lemma~\ref{lem:sg-tal:convex-energy-update}, $e^{E(\sigma[i:=y])}\le e^{E(\sigma[i:=x])}e^{rA\,d(y,x)}$ pointwise; integrate and divide by $Z$.
+\end{proof}
+
+\begin{lemma}[Lemma 6.7.3, one realization of the disorder]\label{lem:sg-tal:convex-site-moment-fixed}
+  \lean{SpinGlasses.exists_integral_exp_mul_abs_tilted_le}
+  \leanok
+  \uses{lem:sg-tal:convex-site-density, thm:sg-tal:convex-log-lipschitz-density}
+\talsource{Section~6.7, Lemma~6.7.3, proof, (6.176)--(6.177)}
+Let $w>0$, $A\ge0$, $a\ge0$. There is $K\ge0$ depending on $w,A,a$ only such that for every finite linearly ordered site set, every $p$, all terms $\theta_t\le0$ that are $A$-Lipschitz (6.173), every disorder $(r,t)$ and every site $i$, with $\eta=\mathcal N(0,w)$,
+$\langle e^{a|\sigma_i|}\rangle\le K\exp\bigl(K A\sum_{I\ni i}r_I\bigr)$.
+\end{lemma}
+
+\begin{proof}
+Take the density $Y$ of Lemma~\ref{lem:sg-tal:convex-site-density}; it is a probability density (the law of $\sigma_i$ is a probability measure), log-Lipschitz with constant $L=A\sum_{I\ni i}r_I$. The Gibbs average is $\int e^{a|x|}Y(x)\,d\eta(x)$ (image measure and integral against a density), and Theorem~\ref{thm:sg-tal:convex-log-lipschitz-density} bounds it by $Ke^{KL}$.
+\end{proof}
+
+\begin{theorem}[Lemma 6.7.3]\label{thm:sg-tal:convex-site-moment}
+  \lean{SpinGlasses.exists_integral_integral_exp_mul_abs_le, SpinGlasses.card_filter_mem_clause_le,
+    ProbabilityTheory.integrable_and_integral_pow_sum_pi_poissonMeasure_prod}
+  \leanok
+  \uses{lem:sg-tal:convex-site-moment-fixed}
+\talsource{Section~6.7, Lemma~6.7.3, (6.174)}
+Let $w>0$, $A\ge0$, $\gamma_0\in\mathbb R$ and $a\ge0$. There is $K$ depending on $w,A,\gamma_0,a$ only such that for every finite linearly ordered site set $\iota$ with $N=|\iota|$, every $p$, every jointly measurable family of non positive $A$-Lipschitz terms $\theta_t$, every probability measure $\nu$ on the parameter space and every rate $\lambda\ge0$ with $\lambda\binom{N-1}{p-1}\le\gamma_0$, the map $\omega\mapsto\langle e^{a|\sigma_i|}\rangle_\omega$ is integrable for the disorder law $\bigotimes_I(\mathrm{Po}(\lambda)\otimes\nu^{\otimes\mathbb N})$ and
+$\mathrm E\langle e^{a|\sigma_i|}\rangle\le K$ for every site $i$.
+\end{theorem}
+
+\begin{proof}
+Let $K_1$ be the constant of Lemma~\ref{lem:sg-tal:convex-site-moment-fixed}, $c=K_1A$ and $r=\sum_{I\ni i}r_I$.
+\emph{Step 1 (fixed disorder).} $\langle e^{a|\sigma_i|}\rangle\le K_1e^{cr}=K_1(e^c)^r$.
+\emph{Step 2 (generating function).} The counts $r_I$ are i.i.d.\ Poisson of mean $\lambda$ and independent of the parameters, so $\mathrm E(e^c)^{\sum_{I\in S}r_I}=\exp(\lambda|S|(e^c-1))$ for $S=\{I\ni i\}$ (product over clauses of the generating function of a Poisson variable), and this function is integrable.
+\emph{Step 3 (counting).} $|S|\le\binom{N-1}{p-1}$, $e^c\ge1$ and $\lambda\binom{N-1}{p-1}\le\gamma_0$, so the expectation is at most $K=K_1\exp(\gamma_0(e^c-1))$.
+\emph{Step 4 (integrability).} The Gibbs average is a measurable function of the disorder (Section~\ref{sec:sg-tal:diluted-pure-state}), non negative, and dominated by the integrable function of Step 1.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Section 6.7: Lemmas 6.7.3 and 6.7.4]\label{rem:sg-tal:convex-comparison-673}
+(1) \emph{Hypotheses assumed by the book.} The book assumes (6.172) ($\theta$ concave and $\le0$), the uniform Lipschitz condition (6.173) with a non random $A$, the Gaussian $\eta$ of density $\sqrt{\kappa/\pi}e^{-\kappa x^2}$, and the Poisson count of terms through a site with mean $\gamma=\alpha p$. Lean uses $\theta_t\le0$, (6.173) and the Gaussian $\mathcal N(0,w)$ with $w>0$ (the tail estimate divides by $w$); the marks are unbounded, as in the book. Lean adds joint measurability of $(t,s)\mapsto\theta_t(s)$ and $\nu$ a probability measure, which the book leaves implicit (the disorder expectation must be defined; for Lemma 6.7.4 measurability of $\theta_t$ is derived from (6.173)).
+(2) \emph{Needed and weakenable.} Concavity is not used in either lemma, so it is not assumed; the number $A$ may be any element of $[0,\infty)$; $X$ is any second countable pseudo-metric space in Lemma 6.7.4 (it is $\mathbb R$ in Lemma 6.7.3 because of the Gaussian). No symmetry of the law of $\theta$ under permutations of its arguments is needed: Lemma 6.7.4 compares two values at one fixed site, and Lemma 6.7.3 is about one fixed site with the count $r_i=\sum_{I\ni i}r_I$ of terms through it (for Lemma 6.7.3, $K$ does not even depend on $p$ or on the law of $\theta$).
+(3) \emph{Shorter or stronger.} The book proves Lemma 6.7.3 by $\langle e^{\kappa\sigma^2/2}\rangle\le Ke^{Kr^2}$, Markov's inequality and $\mathrm P(r>x)$, and asks for $\mathrm E\langle e^{|\sigma_1|/K}\rangle\le K$. A direct bound $\langle e^{a|\sigma|}\rangle\le\exp(O(r^2))$ is not integrable against a Poisson $r$; Theorem~\ref{thm:sg-tal:convex-log-lipschitz-density} instead splits the integral at $|x|=4w(1+rA)$ and obtains $K e^{KrA}$ for \emph{every} $a\ge0$ (the book's $a=1/K$), with a constant depending on $a$. It is a stronger statement. The book's Jensen step is replaced by the same Jensen inequality on $\int e^{-L|x|}d\eta$.
+(4) \emph{Differences recorded.} Lemma 6.7.4 is stated as the existence of a measurable version $Y$ of the density, identified with an explicit formula; the book's $r$ is the number of terms with $i(k,1)=1$ (sorted representation, site 1 in slot one), here the number of all clauses through $i$ in the per-clause model of Exercise 6.2.3 (this is the quantity needed later, with mean $\gamma=\lambda\binom{N-1}{p-1}$). The mean count enters only through $\lambda\binom{N-1}{p-1}\le\gamma_0$, uniformly in $N$. The remaining results of Section 6.7 (Lemmas 6.7.6, 6.7.7, Proposition 6.7.5 and Theorem 6.7.8) use site exchangeability and are not formalized yet. Where they use it (the law of $\mu_N$, the symmetry among sites in (6.199)), the model statements must assume invariance of the law of $\theta$ under permutations of the slots: for $\theta(x_1,x_2)=-a|x_1|$, which is concave, non positive and Lipschitz, $T(\mu_N)$ is the point mass at the density $1$ whereas $\mu_N$ gives mass at least $\mathrm P(r=1)>0$ to the non constant density proportional to $e^{-a|x|}$, so the transport cost in (6.220) is bounded below; Lemma 6.7.4 itself needs no symmetry.
 \end{remark}

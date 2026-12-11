@@ -124,20 +124,23 @@ variable [DecidableEq ι] [LinearOrder ι]
 
 /-- **Decomposition (6.31)–(6.32).** If swapping two replicas at the sites of `J` changes the sign
 of `F`, then `F` is half the sum of the increments obtained by swapping at the sites of `J` one at a
-time, in increasing order. -/
-theorem eq_sum_piecewise_swap_sub_div_two {J : Finset ι} (a b : κ) {F : (ι → κ → X) → ℝ}
+time, in increasing order. The function `F` takes values in any real vector space (`ℝ` for the
+book). -/
+theorem eq_sum_piecewise_swap_sub_div_two {E : Type*} [AddCommGroup E] [Module ℝ E] {J : Finset ι}
+    (a b : κ) {F : (ι → κ → X) → E}
     (hF : ∀ ρ, F (J.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ) = -F ρ) (ρ : ι → κ → X) :
-    F ρ = (∑ j ∈ J, (F ({x ∈ J | x < j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ) -
-      F ({x ∈ J | x ≤ j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ))) / 2 := by
+    F ρ = (2 : ℝ)⁻¹ • ∑ j ∈ J, (F ({x ∈ J | x < j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ) -
+      F ({x ∈ J | x ≤ j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ)) := by
   rw [Finset.sum_filter_lt_sub_filter_le
     (fun S => F (S.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ)) J]
   simp only [Finset.piecewise_empty, hF]
-  ring
+  rw [sub_neg_eq_add, ← two_smul ℝ (F ρ), smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
 
 /-- **Antisymmetry (6.33)** of the increments of the decomposition (6.31): the increment at the
 site `j` changes sign when the two replicas are swapped at `j`. -/
-theorem piecewise_swap_filter_sub_update {J : Finset ι} {j : ι} (hj : j ∈ J) (a b : κ)
-    (F : (ι → κ → X) → ℝ) (ρ : ι → κ → X) :
+theorem piecewise_swap_filter_sub_update {E : Type*} [AddCommGroup E] {J : Finset ι} {j : ι}
+    (hj : j ∈ J) (a b : κ)
+    (F : (ι → κ → X) → E) (ρ : ι → κ → X) :
     F ({x ∈ J | x < j}.piecewise
           (fun i => Function.update ρ j (ρ j ∘ Equiv.swap a b) i ∘ Equiv.swap a b)
           (Function.update ρ j (ρ j ∘ Equiv.swap a b))) -
@@ -160,7 +163,7 @@ theorem piecewise_swap_filter_sub_update {J : Finset ι} {j : ι} (hj : j ∈ J)
     rw [Function.update_eq_self_iff, Finset.piecewise_eq_of_notMem _ _ _ hnot]
     funext l; simp
   rw [hfix]
-  ring
+  abel
 
 end Telescope
 

@@ -39,7 +39,7 @@ open scoped NNReal ENNReal
 
 namespace SpinGlasses
 
-variable {ι X T : Type*} [LinearOrder ι] [Fintype ι] [DecidableEq ι]
+variable {ι X T : Type*} [LinearOrder ι] [Fintype ι]
 
 section Lipschitz
 

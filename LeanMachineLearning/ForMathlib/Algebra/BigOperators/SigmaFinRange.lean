@@ -12,11 +12,13 @@ public import Mathlib.Data.Fintype.Sigma
 /-!
 # Sums over the terms `(I, a)`, `a < n I`
 
-A family of blocks `I` with counts `n I` has the terms `(I, a)` with `a : Fin (n I)`; a sum over the
-sigma type of terms is the double sum over blocks and `range (n I)`.  This is the translation between
-the "sum over the terms `j`" of Talagrand's (6.73) and a sum over clauses of per-clause sums.
+A family of blocks `I` with counts `n I` has the terms `(I, a)` with `a : Fin (n I)`; a sum over
+the sigma type of terms is the double sum over blocks and `range (n I)`.  This is the translation
+between the "sum over the terms `j`" of Talagrand's (6.73) and a sum over clauses of per-clause
+sums.
 
-* `Finset.sum_sigma_fin_eq_sum_range`: `∑ j : Σ I, Fin (n I), f j.1 j.2 = ∑ I, ∑ a ∈ range (n I), f I a`.
+* `Finset.sum_sigma_fin_eq_sum_range`:
+  `∑ j : Σ I, Fin (n I), f j.1 j.2 = ∑ I, ∑ a ∈ range (n I), f I a`.
 * `Fintype.card_sigma_fin`: the number of terms is `∑ I, n I`.
 -/
 

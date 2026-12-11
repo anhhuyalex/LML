@@ -162,28 +162,29 @@ site `N⁻¹ E log ∑_σ exp (dilutedEnergy ...)` of the model of `Model.lean` 
 disorder `⊗_I (Po(l) ⊗ ν^{⊗ℕ})` of `Disorder.lean`, `l C(N-1, p-1) = γ`, and `θ` of the product form
 (6.117), is at most `V - (γ (p - 1) / p) E log ⟨exp θ⟩_X + 2 γ (∫ B) (p - 1) / N`, where `V` is the
 free energy of one site with field counts `Po(γ)`. -/
-theorem franzLeone_diluted_free_energy_le (hp : 0 < p) (Qa Qb : Measure ℝ)
-    [IsProbabilityMeasure Qa] [IsProbabilityMeasure Qb] (Q : Measure W) [IsProbabilityMeasure Q]
+theorem franzLeone_diluted_free_energy_le (hp : 0 < p) (Qab : Measure (ℝ × ℝ))
+    [IsProbabilityMeasure Qab] (Q : Measure W) [IsProbabilityMeasure Q]
     (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
-    (F : W → ℝ) (hA : ProductAssumptions Qa Qb Q f m j₀ F)
+    (F : W → ℝ) (hA : ProductAssumptions (Qab.map Prod.snd) Q f m j₀ F)
+    (ha : ∀ᵐ ab ∂Qab, 0 < ab.1) (hla : Integrable (fun ab : ℝ × ℝ => log ab.1) Qab)
     {γ l : ℝ} (hγ : 0 < γ) (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ) :
     (Fintype.card ι : ℝ)⁻¹ * ∫ ω, log (∑ σ, exp (dilutedEnergy p (productTheta f)
           (fun I => (ω I).1) (fun I => (ω I).2) σ))
         ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
           (poissonMeasure l.toNNReal).prod (Measure.infinitePi fun _ : ℕ =>
-            Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q)))) ≤
-      siteFreeEnergy (Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q)))
+            Qab.prod (Measure.pi fun _ : Fin p => Q))) ≤
+      siteFreeEnergy (Qab.prod (Measure.pi fun _ : Fin p => Q))
           (productSite f m j₀) γ.toNNReal +
-        (-(γ / p * (p - 1)) * (∫ a, log a ∂Qa + ∫ z : ℝ × (Fin p → W),
-          log (1 + z.1 * ∏ j, m (z.2 j)) ∂Qb.prod (Measure.pi fun _ : Fin p => Q)) +
+        (-(γ / p * (p - 1)) * (∫ ab, log ab.1 ∂Qab + ∫ z : ℝ × (Fin p → W),
+          log (1 + z.1 * ∏ j, m (z.2 j)) ∂(Qab.map Prod.snd).prod (Measure.pi fun _ : Fin p => Q)) +
           2 * γ * (∫ x, productBound f m j₀ x
-            ∂Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q))) * (p - 1) /
+            ∂Qab.prod (Measure.pi fun _ : Fin p => Q)) * (p - 1) /
             Fintype.card ι) := by
-  have hbound := franzLeone_free_energy_le hp Qa Qb Q f m j₀ F hA hγ hl
+  have hbound := franzLeone_free_energy_le hp Qab Q f m j₀ F hA ha hla hγ hl
   have hθm : ∀ s, Measurable fun x => productTheta f x s := fun s =>
     measurable_pi_iff.1 (measurable_productTheta (p := p) f hA.measurable_f) s
   have hum := measurable_productSite f m j₀ hA.measurable_f hA.measurable_m
-  have hBi := integrable_productBound Qa Qb Q f m j₀ F hA
+  have hBi := integrable_productBound Qab Q f m j₀ F hA ha hla
   have hθB : ∀ x s, |productTheta f x s| ≤ productBound f m j₀ x := fun x s =>
     (single_le_sum (f := fun s : Fin p → S => |productTheta f x s|) (fun _ _ => abs_nonneg _)
       (mem_univ s)).trans (le_add_of_nonneg_right (sum_nonneg fun _ _ => abs_nonneg _))

@@ -15,8 +15,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedFini
 # The product structure (6.117) in the Franz-Leone proof
 
 Under (6.117) `exp θ(σ_1, …, σ_p) = a (1 + b f_1(σ_1) ⋯ f_p(σ_p))`, the clause term is
-`productTheta f`, with the mark `x = (a, (b, w))`, `w : Fin p → W` the i.i.d. random functions
-`f (w j)`; the site term of the interpolation is `productSite f m j₀`
+`productTheta f`, with the mark `x = ((a, b), w)`, `(a, b)` of any joint law `Qab` independent of `w : Fin p → W`,
+the i.i.d. random functions `f (w j)`; the site term of the interpolation is `productSite f m j₀`
 `= log (a (1 + b f_{j₀}(σ) ∏_{j ≠ j₀} m_j))`, `m_j = ⟨f_j⟩_X`, that is
 `U(σ) = log ⟨exp θ(σ_1, …, σ_{p-1}, σ)⟩_X`.
 
@@ -35,15 +35,15 @@ namespace SpinGlasses
 
 variable {ι S W : Type*} {p : ℕ}
 
-/-- The clause term under (6.117): `log (a (1 + b ∏_j f_j(s_j)))` for the mark `(a, (b, w))`. -/
-noncomputable def productTheta (f : W → S → ℝ) : ℝ × ℝ × (Fin p → W) → (Fin p → S) → ℝ :=
-  fun x s => log (x.1 * (1 + x.2.1 * ∏ j, f (x.2.2 j) (s j)))
+/-- The clause term under (6.117): `log (a (1 + b ∏_j f_j(s_j)))` for the mark `((a, b), w)`. -/
+noncomputable def productTheta (f : W → S → ℝ) : (ℝ × ℝ) × (Fin p → W) → (Fin p → S) → ℝ :=
+  fun x s => log (x.1.1 * (1 + x.1.2 * ∏ j, f (x.2 j) (s j)))
 
 /-- The site term of the interpolation: `U(s) = log (a (1 + b f_{j₀}(s) ∏_{j ≠ j₀} m_j))`, the log
 of the average of `exp θ` over all slots but `j₀`. -/
 noncomputable def productSite (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p) :
-    ℝ × ℝ × (Fin p → W) → S → ℝ :=
-  fun x s => log (x.1 * (1 + x.2.1 * (f (x.2.2 j₀) s * ∏ j ∈ univ.erase j₀, m (x.2.2 j))))
+    (ℝ × ℝ) × (Fin p → W) → S → ℝ :=
+  fun x s => log (x.1.1 * (1 + x.1.2 * (f (x.2 j₀) s * ∏ j ∈ univ.erase j₀, m (x.2 j))))
 
 section Assumptions
 
@@ -54,9 +54,10 @@ function `f_j` (with `m = ⟨f⟩_X` its `X`-average, in the book), `b` and `a` 
 (6.117), and `F` an envelope `|f|, |m| ≤ F`. The fields are: finite moments and measurability of
 `f, m` (book silent; needed for the integrals), (6.118) as `E(-b)^n ≥ 0`, (6.120) as `sign`,
 (6.119) as `|b| ∏ F ≤ 1` (with `F = sup |f|`), the reality of `θ` and `U` as the positivity of
-`1 + b R`, the integrability of the logarithms `log (1 + b R)` (book silent) and `a > 0` with
-`log a` integrable (book silent). -/
-structure ProductAssumptions (Qa Qb : Measure ℝ) (Q : Measure W) (f : W → S → ℝ) (m : W → ℝ)
+`1 + b R`, and the integrability of the logarithms `log (1 + b R)` (book silent). The law `Qb` is the
+law of `b`; the scalar `a`, which cancels between the endpoints of the interpolation, is not part of
+it (see `fresh_combination_le`). -/
+structure ProductAssumptions (Qb : Measure ℝ) (Q : Measure W) (f : W → S → ℝ) (m : W → ℝ)
     (j₀ : Fin p) (F : W → ℝ) : Prop where
   moments_f : ∀ (k : ℕ) (s : Fin k → S), Integrable (fun w => ∏ l, f w (s l)) Q
   moments_m : ∀ k : ℕ, Integrable (fun w => m w ^ k) Q
@@ -80,8 +81,6 @@ structure ProductAssumptions (Qa Qb : Measure ℝ) (Q : Measure W) (f : W → S 
     (Qb.prod (Measure.pi fun _ : Fin p => Q))
   integrable_mean : Integrable (fun z : ℝ × (Fin p → W) => log (1 + z.1 * ∏ j, m (z.2 j)))
     (Qb.prod (Measure.pi fun _ : Fin p => Q))
-  pos_a : ∀ᵐ a ∂Qa, 0 < a
-  integrable_log_a : Integrable (fun a => log a) Qa
 
 end Assumptions
 
@@ -92,35 +91,31 @@ variable [MeasurableSpace W] [Fintype S]
 
 omit [Fintype S] in
 theorem measurable_productTheta (f : W → S → ℝ) (hfm : ∀ s, Measurable fun w => f w s) :
-    Measurable fun (x : ℝ × ℝ × (Fin p → W)) (s : Fin p → S) => productTheta f x s :=
-  measurable_pi_iff.2 fun s => Real.measurable_log.comp (measurable_fst.mul
-    (measurable_const.add (measurable_snd.fst.mul (Finset.measurable_prod _ fun j _ =>
-      (hfm (s j)).comp ((measurable_pi_apply j).comp measurable_snd.snd)))))
+    Measurable fun (x : (ℝ × ℝ) × (Fin p → W)) (s : Fin p → S) => productTheta f x s :=
+  measurable_pi_iff.2 fun s => Real.measurable_log.comp (measurable_fst.fst.mul
+    (measurable_const.add (measurable_fst.snd.mul (Finset.measurable_prod _ fun j _ =>
+      (hfm (s j)).comp ((measurable_pi_apply j).comp measurable_snd)))))
 
 omit [Fintype S] in
 /-- **Exchangeability of the clause term.** Under (6.117) with i.i.d. `f_j`, the law of the random
 function `θ` is invariant under permuting its `p` arguments: `ν.map (x ↦ θ x ∘ ρ) = ν.map θ`. -/
-theorem productTheta_exchangeable (Qa Qb : Measure ℝ) [IsProbabilityMeasure Qa]
-    [IsProbabilityMeasure Qb] (Q : Measure W) [IsProbabilityMeasure Q] (f : W → S → ℝ)
+theorem productTheta_exchangeable (Qab : Measure (ℝ × ℝ)) [IsProbabilityMeasure Qab]
+    (Q : Measure W) [IsProbabilityMeasure Q] (f : W → S → ℝ)
     (hfm : ∀ s, Measurable fun w => f w s) (ρ : Equiv.Perm (Fin p)) :
-    (Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q))).map
-        (fun x s => productTheta f x (s ∘ ρ)) =
-      (Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q))).map
-        (fun x s => productTheta f x s) := by
+    (Qab.prod (Measure.pi fun _ : Fin p => Q)).map (fun x s => productTheta f x (s ∘ ρ)) =
+      (Qab.prod (Measure.pi fun _ : Fin p => Q)).map (fun x s => productTheta f x s) := by
   have hT : MeasurePreserving
-      (fun x : ℝ × ℝ × (Fin p → W) => (x.1, x.2.1, fun j => x.2.2 (ρ.symm j)))
-      (Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q)))
-      (Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q))) :=
-    (MeasurePreserving.id Qa).prod ((MeasurePreserving.id Qb).prod
-      (measurePreserving_pi_comp_injective Q ρ.symm.injective))
+      (fun x : (ℝ × ℝ) × (Fin p → W) => (x.1, fun j => x.2 (ρ.symm j)))
+      (Qab.prod (Measure.pi fun _ : Fin p => Q)) (Qab.prod (Measure.pi fun _ : Fin p => Q)) :=
+    (MeasurePreserving.id Qab).prod (measurePreserving_pi_comp_injective Q ρ.symm.injective)
   have hΘ := measurable_productTheta (p := p) f hfm
-  have hfun : (fun (x : ℝ × ℝ × (Fin p → W)) (s : Fin p → S) => productTheta f x (s ∘ ρ)) =
-      (fun (y : ℝ × ℝ × (Fin p → W)) (s : Fin p → S) => productTheta f y s) ∘
-        (fun x : ℝ × ℝ × (Fin p → W) => (x.1, x.2.1, fun j => x.2.2 (ρ.symm j))) := by
+  have hfun : (fun (x : (ℝ × ℝ) × (Fin p → W)) (s : Fin p → S) => productTheta f x (s ∘ ρ)) =
+      (fun (y : (ℝ × ℝ) × (Fin p → W)) (s : Fin p → S) => productTheta f y s) ∘
+        (fun x : (ℝ × ℝ) × (Fin p → W) => (x.1, fun j => x.2 (ρ.symm j))) := by
     funext x s
     simp only [productTheta, Function.comp_apply]
     congr 4
-    exact (Equiv.prod_comp ρ (fun i => f (x.2.2 (ρ.symm i)) (s i))).symm.trans (by simp) |>.symm
+    exact (Equiv.prod_comp ρ (fun i => f (x.2 (ρ.symm i)) (s i))).symm.trans (by simp) |>.symm
   rw [hfun, ← Measure.map_map hΘ hT.measurable, hT.map_eq]
 
 end Exchangeable
@@ -130,28 +125,27 @@ section Bound
 variable [MeasurableSpace W] [Fintype S]
 
 /-- **Integrability of a fresh term `log (a (1 + b R))`:** if `a > 0`, `log a` is integrable,
-`1 + b R > 0` and `log (1 + b R)` is integrable. -/
-theorem integrable_log_mul_one_add (Qa Qb : Measure ℝ) [IsProbabilityMeasure Qa]
-    [IsProbabilityMeasure Qb] (Q : Measure W) [IsProbabilityMeasure Q]
-    (ha : ∀ᵐ a ∂Qa, 0 < a) (hla : Integrable (fun a => log a) Qa)
+`1 + b R > 0` and `log (1 + b R)` is integrable (the last two under the law of `(b, w)`). -/
+theorem integrable_log_mul_one_add (Qab : Measure (ℝ × ℝ)) [IsProbabilityMeasure Qab]
+    (Q : Measure W) [IsProbabilityMeasure Q]
+    (ha : ∀ᵐ ab ∂Qab, 0 < ab.1) (hla : Integrable (fun ab : ℝ × ℝ => log ab.1) Qab)
     (R : (Fin p → W) → ℝ)
-    (hpos : ∀ᵐ z ∂Qb.prod (Measure.pi fun _ : Fin p => Q), 0 < 1 + z.1 * R z.2)
+    (hpos : ∀ᵐ z ∂(Qab.map Prod.snd).prod (Measure.pi fun _ : Fin p => Q), 0 < 1 + z.1 * R z.2)
     (hint : Integrable (fun z : ℝ × (Fin p → W) => log (1 + z.1 * R z.2))
-      (Qb.prod (Measure.pi fun _ : Fin p => Q))) :
-    Integrable (fun x : ℝ × ℝ × (Fin p → W) => log (x.1 * (1 + x.2.1 * R x.2.2)))
-      (Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q))) := by
-  have hae1 : ∀ᵐ x ∂Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q)), 0 < x.1 :=
+      ((Qab.map Prod.snd).prod (Measure.pi fun _ : Fin p => Q))) :
+    Integrable (fun x : (ℝ × ℝ) × (Fin p → W) => log (x.1.1 * (1 + x.1.2 * R x.2)))
+      (Qab.prod (Measure.pi fun _ : Fin p => Q)) := by
+  have hbw := measurePreserving_map_snd_prod Qab (Measure.pi fun _ : Fin p => Q)
+  have hae1 : ∀ᵐ x ∂Qab.prod (Measure.pi fun _ : Fin p => Q), 0 < x.1.1 :=
     Measure.quasiMeasurePreserving_fst.ae ha
-  have hae2' : ∀ᵐ x ∂Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q)),
-      0 < 1 + x.2.1 * R x.2.2 := Measure.quasiMeasurePreserving_snd.ae hpos
-  have h1 : Integrable (fun x : ℝ × ℝ × (Fin p → W) => log x.1)
-      (Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q))) :=
-    (measurePreserving_fst (μ := Qa)
-      (ν := Qb.prod (Measure.pi fun _ : Fin p => Q))).integrable_comp_of_integrable hla
-  have h2 : Integrable (fun x : ℝ × ℝ × (Fin p → W) => log (1 + x.2.1 * R x.2.2))
-      (Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q))) :=
-    (measurePreserving_snd (μ := Qa)
-      (ν := Qb.prod (Measure.pi fun _ : Fin p => Q))).integrable_comp_of_integrable hint
+  have hae2' : ∀ᵐ x ∂Qab.prod (Measure.pi fun _ : Fin p => Q), 0 < 1 + x.1.2 * R x.2 :=
+    hbw.quasiMeasurePreserving.ae hpos
+  have h1 : Integrable (fun x : (ℝ × ℝ) × (Fin p → W) => log x.1.1)
+      (Qab.prod (Measure.pi fun _ : Fin p => Q)) :=
+    (measurePreserving_fst (μ := Qab)
+      (ν := Measure.pi fun _ : Fin p => Q)).integrable_comp_of_integrable hla
+  have h2 : Integrable (fun x : (ℝ × ℝ) × (Fin p → W) => log (1 + x.1.2 * R x.2))
+      (Qab.prod (Measure.pi fun _ : Fin p => Q)) := hbw.integrable_comp_of_integrable hint
   refine (h1.add h2).congr ?_
   filter_upwards [hae1, hae2'] with x hx1 hx2
   simp only [Pi.add_apply]
@@ -160,27 +154,28 @@ theorem integrable_log_mul_one_add (Qa Qb : Measure ℝ) [IsProbabilityMeasure Q
 omit [Fintype S] in
 theorem measurable_productSite (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
     (hfm : ∀ s, Measurable fun w => f w s) (hmm : Measurable m) (s : S) :
-    Measurable fun x : ℝ × ℝ × (Fin p → W) => productSite f m j₀ x s :=
-  Real.measurable_log.comp (measurable_fst.mul (measurable_const.add (measurable_snd.fst.mul
-    (((hfm s).comp ((measurable_pi_apply j₀).comp measurable_snd.snd)).mul
+    Measurable fun x : (ℝ × ℝ) × (Fin p → W) => productSite f m j₀ x s :=
+  Real.measurable_log.comp (measurable_fst.fst.mul (measurable_const.add (measurable_fst.snd.mul
+    (((hfm s).comp ((measurable_pi_apply j₀).comp measurable_snd)).mul
       (Finset.measurable_prod _ fun j _ =>
-        hmm.comp ((measurable_pi_apply j).comp measurable_snd.snd))))))
+        hmm.comp ((measurable_pi_apply j).comp measurable_snd))))))
 
 /-- The common bound of the clause and site terms: `∑_s |θ(x)(s)| + ∑_s |U(x)(s)|`. -/
 noncomputable def productBound (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
-    (x : ℝ × ℝ × (Fin p → W)) : ℝ :=
+    (x : (ℝ × ℝ) × (Fin p → W)) : ℝ :=
   ∑ s : Fin p → S, |productTheta f x s| + ∑ s : S, |productSite f m j₀ x s|
 
 /-- The bound `∑ |θ| + ∑ |U|` is integrable. -/
-theorem integrable_productBound (Qa Qb : Measure ℝ) [IsProbabilityMeasure Qa]
-    [IsProbabilityMeasure Qb] (Q : Measure W) [IsProbabilityMeasure Q] (f : W → S → ℝ)
-    (m : W → ℝ) (j₀ : Fin p) (F : W → ℝ) (hA : ProductAssumptions Qa Qb Q f m j₀ F) :
-    Integrable (productBound f m j₀) (Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q))) := by
+theorem integrable_productBound (Qab : Measure (ℝ × ℝ)) [IsProbabilityMeasure Qab]
+    (Q : Measure W) [IsProbabilityMeasure Q] (f : W → S → ℝ)
+    (m : W → ℝ) (j₀ : Fin p) (F : W → ℝ) (hA : ProductAssumptions (Qab.map Prod.snd) Q f m j₀ F)
+    (ha : ∀ᵐ ab ∂Qab, 0 < ab.1) (hla : Integrable (fun ab : ℝ × ℝ => log ab.1) Qab) :
+    Integrable (productBound f m j₀) (Qab.prod (Measure.pi fun _ : Fin p => Q)) := by
   refine (integrable_finsetSum _ fun s _ => ?_).add (integrable_finsetSum _ fun s _ => ?_)
-  · exact (integrable_log_mul_one_add Qa Qb Q hA.pos_a hA.integrable_log_a
+  · exact (integrable_log_mul_one_add Qab Q ha hla
       (fun w => ∏ j, f (w j) (s j)) (hA.pos_theta.mono fun z hz => hz s)
       (hA.integrable_theta s)).abs
-  · exact (integrable_log_mul_one_add Qa Qb Q hA.pos_a hA.integrable_log_a
+  · exact (integrable_log_mul_one_add Qab Q ha hla
       (fun w => f (w j₀) s * ∏ j ∈ univ.erase j₀, m (w j)) (hA.pos_site.mono fun z hz => hz s)
       (hA.integrable_site s)).abs
 
@@ -195,19 +190,20 @@ product structure (6.117) and the hypotheses `ProductAssumptions` (Lemma 6.5.5 a
 every probability weight `μ` on configurations, with `N` sites and `p` slots,
 `N^{-p} ∑_{v} E log ⟨exp θ(σ ∘ v)⟩ - p N⁻¹ ∑_i E log ⟨exp U(σ_i)⟩ ≤ -(p - 1) E log ⟨exp θ⟩_X`,
 where `E log ⟨exp θ⟩_X = E log a + E log (1 + b ∏_j m_j)`. -/
-theorem fresh_combination_le (Qa Qb : Measure ℝ) [IsProbabilityMeasure Qa]
-    [IsProbabilityMeasure Qb] (Q : Measure W) [IsProbabilityMeasure Q] (f : W → S → ℝ)
+theorem fresh_combination_le (Qab : Measure (ℝ × ℝ)) [IsProbabilityMeasure Qab]
+    (Q : Measure W) [IsProbabilityMeasure Q] (f : W → S → ℝ)
     (m : W → ℝ) (μ : (ι → S) → ℝ) (j₀ : Fin p) (hμ0 : ∀ σ, 0 ≤ μ σ) (hμ1 : ∑ σ, μ σ = 1)
-    (F : W → ℝ) (hA : ProductAssumptions Qa Qb Q f m j₀ F) :
+    (F : W → ℝ) (hA : ProductAssumptions (Qab.map Prod.snd) Q f m j₀ F)
+    (ha : ∀ᵐ ab ∂Qab, 0 < ab.1) (hla : Integrable (fun ab : ℝ × ℝ => log ab.1) Qab) :
     ((Fintype.card ι : ℝ)⁻¹) ^ p * ∑ v : Fin p → ι, ∫ x, log (∑ σ, μ σ *
-          exp (productTheta f x (σ ∘ v))) ∂Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q)) -
+          exp (productTheta f x (σ ∘ v))) ∂Qab.prod (Measure.pi fun _ : Fin p => Q) -
       p * ((Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, ∫ x, log (∑ σ, μ σ *
-          exp (productSite f m j₀ x (σ i))) ∂Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q))) ≤
-      -(p - 1) * (∫ a, log a ∂Qa + ∫ z : ℝ × (Fin p → W), log (1 + z.1 * ∏ j, m (z.2 j))
-        ∂Qb.prod (Measure.pi fun _ : Fin p => Q)) := by
-  obtain ⟨hf, hm, hsign, hfm, hmm, hb, hF, hmF, hρ, hpθ, hpu, hpm, hiθ, hiu, him, ha, hla⟩ := hA
+          exp (productSite f m j₀ x (σ i))) ∂Qab.prod (Measure.pi fun _ : Fin p => Q)) ≤
+      -(p - 1) * (∫ ab, log ab.1 ∂Qab + ∫ z : ℝ × (Fin p → W), log (1 + z.1 * ∏ j, m (z.2 j))
+        ∂(Qab.map Prod.snd).prod (Measure.pi fun _ : Fin p => Q)) := by
+  obtain ⟨hf, hm, hsign, hfm, hmm, hb, hF, hmF, hρ, hpθ, hpu, hpm, hiθ, hiu, him⟩ := hA
   set Pw : Measure (Fin p → W) := Measure.pi fun _ : Fin p => Q with hPw
-  set Pz : Measure (ℝ × (Fin p → W)) := Qb.prod Pw with hPz
+  set Pz : Measure (ℝ × (Fin p → W)) := (Qab.map Prod.snd).prod Pw with hPz
   have hF0 : ∀ w, 0 ≤ F w := fun w => (abs_nonneg _).trans (hmF w)
   have hcoord : ∀ (j : Fin p) (s : S), Measurable fun w : Fin p → W => f (w j) s := fun j s =>
     (hfm s).comp (measurable_pi_apply j)
@@ -234,17 +230,17 @@ theorem fresh_combination_le (Qa Qb : Measure ℝ) [IsProbabilityMeasure Qa]
     simp_rw [hsum i] at h
     exact h
   have hAv : ∀ v : Fin p → ι,
-      ∫ x, log (∑ σ, μ σ * exp (productTheta f x (σ ∘ v))) ∂Qa.prod Pz =
-        ∫ a, log a ∂Qa + ∫ z : ℝ × (Fin p → W), log (1 + z.1 *
+      ∫ x, log (∑ σ, μ σ * exp (productTheta f x (σ ∘ v))) ∂Qab.prod Pw =
+        ∫ ab, log ab.1 ∂Qab + ∫ z : ℝ × (Fin p → W), log (1 + z.1 *
           ∑ σ, μ σ * ∏ j, f (z.2 j) (σ (v j))) ∂Pz := fun v =>
-    integral_log_sum_mul_exp_log_mul_product Qa Qb Pw μ hμ0 hμ1
+    integral_log_sum_mul_exp_log_mul_product Qab Pw μ hμ0 hμ1
       (fun w σ => ∏ j, f (w j) (σ (v j))) ha (hpθ.mono fun z hz σ => hz fun j => σ (v j)) hla
       (hVθ v).2
   have hAu : ∀ i : ι,
-      ∫ x, log (∑ σ, μ σ * exp (productSite f m j₀ x (σ i))) ∂Qa.prod Pz =
-        ∫ a, log a ∂Qa + ∫ z : ℝ × (Fin p → W), log (1 + z.1 *
+      ∫ x, log (∑ σ, μ σ * exp (productSite f m j₀ x (σ i))) ∂Qab.prod Pw =
+        ∫ ab, log ab.1 ∂Qab + ∫ z : ℝ × (Fin p → W), log (1 + z.1 *
           ((∑ σ, μ σ * f (z.2 j₀) (σ i)) * ∏ j ∈ univ.erase j₀, m (z.2 j))) ∂Pz := fun i => by
-    have h := integral_log_sum_mul_exp_log_mul_product Qa Qb Pw μ hμ0 hμ1
+    have h := integral_log_sum_mul_exp_log_mul_product Qab Pw μ hμ0 hμ1
       (fun w σ => f (w j₀) (σ i) * ∏ j ∈ univ.erase j₀, m (w j)) ha
       (hpu.mono fun z hz σ => hz (σ i)) hla (hVu0 i).2
     simp_rw [hsum] at h
@@ -252,7 +248,7 @@ theorem fresh_combination_le (Qa Qb : Measure ℝ) [IsProbabilityMeasure Qa]
   have habs : ∀ (z : ℝ × (Fin p → W)) (X : ℝ), |X| ≤ ∏ j, F (z.2 j) →
       |z.1| * ∏ j, F (z.2 j) ≤ 1 → |z.1 * X| ≤ 1 := fun z X hX hz =>
     (abs_mul _ _).trans_le ((mul_le_mul_of_nonneg_left hX (abs_nonneg _)).trans hz)
-  have hmain := expected_log_product_average_combination_nonpos_of_abs_le_one Qb Q f m μ j₀
+  have hmain := expected_log_product_average_combination_nonpos_of_abs_le_one (Qab.map Prod.snd) Q f m μ j₀
     hμ0 hμ1 hf hm (by simpa using hsign) hfm hmm hb
     (fun v => ⟨(hρ.and (hVθ v).1).mono fun z hz =>
       ⟨habs z _ (abs_sum_mul_prod_le_prod μ hμ0 hμ1 f F hF v z.2) hz.1, hz.2⟩, (hVθ v).2⟩)
@@ -265,7 +261,7 @@ theorem fresh_combination_le (Qa Qb : Measure ℝ) [IsProbabilityMeasure Qa]
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   simp only [sum_add_distrib, sum_const, card_univ, Fintype.card_fun, Fintype.card_fin,
     nsmul_eq_mul, Nat.cast_pow]
-  set L : ℝ := ∫ a, log a ∂Qa
+  set L : ℝ := ∫ ab, log ab.1 ∂Qab
   set N : ℝ := (Fintype.card ι : ℝ)
   have e : N⁻¹ ^ p * (N ^ p * L + ∑ v : Fin p → ι, ∫ z : ℝ × (Fin p → W), log (1 + z.1 *
         ∑ σ, μ σ * ∏ j, f (z.2 j) (σ (v j))) ∂Pz) - p * (N⁻¹ * (N * L + ∑ i : ι,
@@ -293,52 +289,53 @@ Lemma 6.5.5 (in envelope form), for `0 < t < 1` the derivative of `φ(s) = E log
 cloud of `dilutedCloudTerm (productTheta f) (productSite f m j₀)`) satisfies
 `N⁻¹ φ'(t) ≤ -(γ (p - 1) / p) E log ⟨exp θ⟩_X + 2 γ (∫ B) (p - 1) / N`,
 with `E log ⟨exp θ⟩_X = E log a + E log (1 + b ∏_j m_j)` and `B = productBound`. -/
-theorem exists_hasDerivAt_dilutedCloud_product_le (hp : 0 < p) (Qa Qb : Measure ℝ)
-    [IsProbabilityMeasure Qa] [IsProbabilityMeasure Qb] (Q : Measure W) [IsProbabilityMeasure Q]
+theorem exists_hasDerivAt_dilutedCloud_product_le (hp : 0 < p) (Qab : Measure (ℝ × ℝ))
+    [IsProbabilityMeasure Qab] (Q : Measure W) [IsProbabilityMeasure Q]
     (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
-    (F : W → ℝ) (hA : ProductAssumptions Qa Qb Q f m j₀ F)
+    (F : W → ℝ) (hA : ProductAssumptions (Qab.map Prod.snd) Q f m j₀ F)
+    (ha : ∀ᵐ ab ∂Qab, 0 < ab.1) (hla : Integrable (fun ab : ℝ × ℝ => log ab.1) Qab)
     {γ l t : ℝ} (hγ : 0 < γ) (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ)
     (ht0 : 0 < t) (ht1 : t < 1) :
     ∃ d : ℝ, HasDerivAt (fun s : ℝ => ∫ n, ∫ τ, log (∑ σ, exp (cloudEnergy
-          (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → ℝ × ℝ × (Fin p → W)) =>
+          (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → (ℝ × ℝ) × (Fin p → W)) =>
             dilutedCloudTerm (productTheta f) (productSite f m j₀) b (τ (b, j))) n τ σ))
           ∂Measure.infinitePi (fun _ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ =>
-            Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q)))
+            Qab.prod (Measure.pi fun _ : Fin p => Q))
         ∂Measure.pi fun a : {I : Finset ι // I.card = p} ⊕ ι => poissonMeasure
           (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a +
             s * Sum.elim (fun _ => l) (fun _ => -γ) a).toNNReal) d t ∧
       (Fintype.card ι : ℝ)⁻¹ * d ≤
-        -(γ / p * (p - 1)) * (∫ a, log a ∂Qa + ∫ z : ℝ × (Fin p → W),
-          log (1 + z.1 * ∏ j, m (z.2 j)) ∂Qb.prod (Measure.pi fun _ : Fin p => Q)) +
+        -(γ / p * (p - 1)) * (∫ ab, log ab.1 ∂Qab + ∫ z : ℝ × (Fin p → W),
+          log (1 + z.1 * ∏ j, m (z.2 j)) ∂(Qab.map Prod.snd).prod (Measure.pi fun _ : Fin p => Q)) +
           2 * γ * (∫ x, productBound f m j₀ x
-            ∂Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q))) * (p - 1) /
+            ∂Qab.prod (Measure.pi fun _ : Fin p => Q)) * (p - 1) /
             Fintype.card ι := by
-  set ν := Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q)) with hν
+  set ν := Qab.prod (Measure.pi fun _ : Fin p => Q) with hν
   have hθm : ∀ s, Measurable fun x => productTheta f x s := fun s =>
     measurable_pi_iff.1 (measurable_productTheta (p := p) f hA.measurable_f) s
   have hum := measurable_productSite f m j₀ hA.measurable_f hA.measurable_m
-  have hBi := integrable_productBound Qa Qb Q f m j₀ F hA
+  have hBi := integrable_productBound Qab Q f m j₀ F hA ha hla
   have hθB : ∀ x s, |productTheta f x s| ≤ productBound f m j₀ x := fun x s =>
     (single_le_sum (f := fun s : Fin p → S => |productTheta f x s|) (fun _ _ => abs_nonneg _)
       (mem_univ s)).trans (le_add_of_nonneg_right (sum_nonneg fun _ _ => abs_nonneg _))
   have huB : ∀ x s, |productSite f m j₀ x s| ≤ productBound f m j₀ x := fun x s =>
     (single_le_sum (f := fun s : S => |productSite f m j₀ x s|) (fun _ _ => abs_nonneg _)
       (mem_univ s)).trans (le_add_of_nonneg_left (sum_nonneg fun _ _ => abs_nonneg _))
-  have hexch := fun ρ : Equiv.Perm (Fin p) => productTheta_exchangeable Qa Qb Q f hA.measurable_f ρ
+  have hexch := fun ρ : Equiv.Perm (Fin p) => productTheta_exchangeable Qab Q f hA.measurable_f ρ
   obtain ⟨d, hd, hbound⟩ := hasDerivAt_dilutedCloud_abs_sub_le hp (productTheta f)
     (productSite f m j₀) ν (productBound f m j₀) hBi hθB huB hθm hum hexch hγ hl ht0 ht1
   refine ⟨d, hd, ?_⟩
   set ε : {I : Finset ι // I.card = p} ⊕ ι → ℕ →
-      (({I : Finset ι // I.card = p} ⊕ ι) × ℕ → ℝ × ℝ × (Fin p → W)) → (ι → S) → ℝ :=
+      (({I : Finset ι // I.card = p} ⊕ ι) × ℕ → (ℝ × ℝ) × (Fin p → W)) → (ι → S) → ℝ :=
     fun b j τ => dilutedCloudTerm (productTheta f) (productSite f m j₀) b (τ (b, j)) with hε
   have hterm : ∀ (b : {I : Finset ι // I.card = p} ⊕ ι) (j : ℕ) (σ : ι → S),
-      Measurable fun τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → ℝ × ℝ × (Fin p → W) =>
+      Measurable fun τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → (ℝ × ℝ) × (Fin p → W) =>
         ε b j τ σ := by
     rintro (I | i) j σ
     · exact (hθm _).comp (measurable_pi_apply (Sum.inl I, j))
     · exact (hum _).comp (measurable_pi_apply (Sum.inr i, j))
   have hEm : ∀ (n : {I : Finset ι // I.card = p} ⊕ ι → ℕ) (σ : ι → S),
-      Measurable fun τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → ℝ × ℝ × (Fin p → W) =>
+      Measurable fun τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → (ℝ × ℝ) × (Fin p → W) =>
         cloudEnergy ε n τ σ :=
     fun n σ => Finset.measurable_sum _ fun b _ => Finset.measurable_sum _ fun j _ =>
       hterm b j σ
@@ -346,8 +343,8 @@ theorem exists_hasDerivAt_dilutedCloud_product_le (hp : 0 < p) (Qa Qb : Measure 
     (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a +
       t * Sum.elim (fun _ => l) (fun _ => -γ) a).toNNReal with hpn
   set P := Measure.infinitePi (fun _ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ => ν) with hP
-  set C3 : ℝ := ∫ a, log a ∂Qa + ∫ z : ℝ × (Fin p → W), log (1 + z.1 * ∏ j, m (z.2 j))
-    ∂Qb.prod (Measure.pi fun _ : Fin p => Q) with hC3
+  set C3 : ℝ := ∫ ab, log ab.1 ∂Qab + ∫ z : ℝ × (Fin p → W), log (1 + z.1 * ∏ j, m (z.2 j))
+    ∂(Qab.map Prod.snd).prod (Measure.pi fun _ : Fin p => Q) with hC3
   have hkey := sum_mul_integral_integral_le pn P
     (Sum.elim (fun v : Fin p → ι => fun n τ => ∫ x, (log (∑ σ, exp (cloudEnergy ε n τ σ +
         productTheta f x (σ ∘ v))) - log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν)
@@ -384,9 +381,9 @@ theorem exists_hasDerivAt_dilutedCloud_product_le (hp : 0 < p) (Qa Qb : Measure 
         (fun x σ => productSite f m j₀ x (σ i)) (fun x σ => huB _ _) _
   · intro n τ
     have hg := gibbsWeight_nonneg_sum_eq_one (fun σ => cloudEnergy ε n τ σ)
-    have hfc := fresh_combination_le Qa Qb Q f m
+    have hfc := fresh_combination_le Qab Q f m
       (fun σ => exp (cloudEnergy ε n τ σ) / ∑ σ', exp (cloudEnergy ε n τ σ')) j₀ hg.1
-      hg.2 F hA
+      hg.2 F hA ha hla
     have e1 : ∀ v : Fin p → ι, ∫ x, (log (∑ σ, exp (cloudEnergy ε n τ σ +
         productTheta f x (σ ∘ v))) - log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν =
         ∫ x, log (∑ σ, exp (cloudEnergy ε n τ σ) / (∑ σ', exp (cloudEnergy ε n τ σ')) *
@@ -414,37 +411,38 @@ variable [Fintype ι] [LinearOrder ι] [Nonempty ι] [Fintype S] [Nonempty S] [M
 Under (6.117)-(6.120) (in envelope form), `E log Z` at the end `t = 1` of the interpolation, which
 is `N p_N(γ)`, is at most `E log Z` at `t = 0` plus
 `N (-(γ (p - 1) / p) E log ⟨exp θ⟩_X + 2 γ (∫ B) (p - 1) / N)`. -/
-theorem integral_log_sum_exp_cloudEnergy_one_le_zero_add (hp : 0 < p) (Qa Qb : Measure ℝ)
-    [IsProbabilityMeasure Qa] [IsProbabilityMeasure Qb] (Q : Measure W) [IsProbabilityMeasure Q]
+theorem integral_log_sum_exp_cloudEnergy_one_le_zero_add (hp : 0 < p) (Qab : Measure (ℝ × ℝ))
+    [IsProbabilityMeasure Qab] (Q : Measure W) [IsProbabilityMeasure Q]
     (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
-    (F : W → ℝ) (hA : ProductAssumptions Qa Qb Q f m j₀ F)
+    (F : W → ℝ) (hA : ProductAssumptions (Qab.map Prod.snd) Q f m j₀ F)
+    (ha : ∀ᵐ ab ∂Qab, 0 < ab.1) (hla : Integrable (fun ab : ℝ × ℝ => log ab.1) Qab)
     {γ l : ℝ} (hγ : 0 < γ) (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ) :
     ∫ n, ∫ τ, log (∑ σ, exp (cloudEnergy
-          (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → ℝ × ℝ × (Fin p → W)) =>
+          (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → (ℝ × ℝ) × (Fin p → W)) =>
             dilutedCloudTerm (productTheta f) (productSite f m j₀) b (τ (b, j))) n τ σ))
           ∂Measure.infinitePi (fun _ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ =>
-            Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q)))
+            Qab.prod (Measure.pi fun _ : Fin p => Q))
         ∂Measure.pi (fun a : {I : Finset ι // I.card = p} ⊕ ι => poissonMeasure
           (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a +
             1 * Sum.elim (fun _ => l) (fun _ => -γ) a).toNNReal) ≤
       ∫ n, ∫ τ, log (∑ σ, exp (cloudEnergy
-          (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → ℝ × ℝ × (Fin p → W)) =>
+          (fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → (ℝ × ℝ) × (Fin p → W)) =>
             dilutedCloudTerm (productTheta f) (productSite f m j₀) b (τ (b, j))) n τ σ))
           ∂Measure.infinitePi (fun _ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ =>
-            Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q)))
+            Qab.prod (Measure.pi fun _ : Fin p => Q))
         ∂Measure.pi (fun a : {I : Finset ι // I.card = p} ⊕ ι => poissonMeasure
           (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a +
             0 * Sum.elim (fun _ => l) (fun _ => -γ) a).toNNReal) +
-        Fintype.card ι * (-(γ / p * (p - 1)) * (∫ a, log a ∂Qa + ∫ z : ℝ × (Fin p → W),
-          log (1 + z.1 * ∏ j, m (z.2 j)) ∂Qb.prod (Measure.pi fun _ : Fin p => Q)) +
+        Fintype.card ι * (-(γ / p * (p - 1)) * (∫ ab, log ab.1 ∂Qab + ∫ z : ℝ × (Fin p → W),
+          log (1 + z.1 * ∏ j, m (z.2 j)) ∂(Qab.map Prod.snd).prod (Measure.pi fun _ : Fin p => Q)) +
           2 * γ * (∫ x, productBound f m j₀ x
-            ∂Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q))) * (p - 1) /
+            ∂Qab.prod (Measure.pi fun _ : Fin p => Q)) * (p - 1) /
             Fintype.card ι) := by
-  set ν := Qa.prod (Qb.prod (Measure.pi fun _ : Fin p => Q)) with hν
+  set ν := Qab.prod (Measure.pi fun _ : Fin p => Q) with hν
   have hθm : ∀ s, Measurable fun x => productTheta f x s := fun s =>
     measurable_pi_iff.1 (measurable_productTheta (p := p) f hA.measurable_f) s
   have hum := measurable_productSite f m j₀ hA.measurable_f hA.measurable_m
-  have hBi := integrable_productBound Qa Qb Q f m j₀ F hA
+  have hBi := integrable_productBound Qab Q f m j₀ F hA ha hla
   have hθB : ∀ x s, |productTheta f x s| ≤ productBound f m j₀ x := fun x s =>
     (single_le_sum (f := fun s : Fin p → S => |productTheta f x s|) (fun _ _ => abs_nonneg _)
       (mem_univ s)).trans (le_add_of_nonneg_right (sum_nonneg fun _ _ => abs_nonneg _))
@@ -469,7 +467,7 @@ theorem integral_log_sum_exp_cloudEnergy_one_le_zero_add (hp : 0 < p) (Qa Qb : M
   · rcases a with I | i <;> simp [hγ.le]
   · rcases a with I | i <;> simp [hlpos.le]
   · rcases a with I | i <;> simp [hlpos, hγ]
-  · obtain ⟨d, hd, hle⟩ := exists_hasDerivAt_dilutedCloud_product_le hp Qa Qb Q f m j₀ F hA hγ hl
+  · obtain ⟨d, hd, hle⟩ := exists_hasDerivAt_dilutedCloud_product_le hp Qab Q f m j₀ F hA ha hla hγ hl
       ht.1 ht.2
     refine ⟨d, hd, ?_⟩
     have := mul_le_mul_of_nonneg_left hle hN.le

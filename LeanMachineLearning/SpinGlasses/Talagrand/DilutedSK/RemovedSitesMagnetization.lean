@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityMeansApproximation
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.SigmaFinRange
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteSpaceParametric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralSplitExceptional
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.BlockCountEvents
@@ -25,6 +26,9 @@ under an arbitrary measure `μ` on the configurations outside `A`.
 * `SpinGlasses.integral_tilted_dilutedEnergy_eq_cavityRatio`: `⟨σ_ℓ⟩ = cavityRatio` under the Gibbs
   measure of the smaller system.
 * `SpinGlasses.exists_integral_abs_cavityRatio_sub_le`: the core of Lemma 6.4.3 for `cavityRatio`.
+* `SpinGlasses.glueDisorder`, `SpinGlasses.removedSitesBad`: the disorder split along `A` and the
+  rare event `Ω` (6.78).
+* `SpinGlasses.exists_integral_abs_tilted_sub_cavityRatio_le`: Lemma 6.4.3 for the full disorder.
 
 ## References
 
@@ -152,7 +156,8 @@ theorem mem_removedSitesBad_congr (p : ℕ) (A : Finset ι)
     {ω ω' : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)}
     (h : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A → ω I = ω' I) :
     ω ∈ removedSitesBad p A ↔ ω' ∈ removedSitesBad p A := by
-  have hI : ∀ I : {I : Finset ι // I.card = p}, 2 ≤ #(I.1 ∩ A) → ¬ Disjoint I.1 A := fun I h2 hd => by
+  have hI : ∀ I : {I : Finset ι // I.card = p}, 2 ≤ #(I.1 ∩ A) → ¬ Disjoint I.1 A :=
+      fun I h2 hd => by
     rw [Finset.disjoint_iff_inter_eq_empty] at hd
     simp [hd] at h2
   have key : ∀ ω ω' : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
@@ -265,8 +270,8 @@ theorem measurable_cavityRatio (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
 
 end Measurability
 
-/-- `|cavityRatio| ≤ 1`: the weights `exp E_cav` are positive and `|ε_ℓ| ≤ 1` (the integrals are over
-finite spaces, so no integrability hypothesis is needed). -/
+/-- `|cavityRatio| ≤ 1`: the weights `exp E_cav` are positive and `|ε_ℓ| ≤ 1` (the integrals are
+over finite spaces, so no integrability hypothesis is needed). -/
 theorem abs_cavityRatio_le_one (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (A : Finset ι) {ℓ : ι}
     (hℓ : ℓ ∈ A) (r : {I : Finset ι // I.card = p} → ℕ)
     (t : {I : Finset ι // I.card = p} → ℕ → T) (μ : Measure ({j // j ∉ A} → ℤˣ))
@@ -285,16 +290,19 @@ theorem abs_cavityRatio_le_one (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) 
     exact mul_le_of_le_one_left (exp_pos _).le (hs ε)
   have hout : |∫ ρ, ∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) * E ρ ε ∂η ∂μ| ≤
       ∫ ρ, ∫ ε, E ρ ε ∂η ∂μ :=
-    (abs_integral_le_integral_abs).trans (integral_mono Integrable.of_finite Integrable.of_finite hin)
+    (abs_integral_le_integral_abs).trans
+      (integral_mono Integrable.of_finite Integrable.of_finite hin)
   have hb : 0 ≤ ∫ ρ, ∫ ε, E ρ ε ∂η ∂μ :=
     integral_nonneg fun ρ => integral_nonneg fun ε => (exp_pos _).le
   simp only [cavityRatio]
   rw [abs_div, abs_of_nonneg hb]
   exact div_le_one_of_le₀ hout hb
 
+omit [Fintype ι] in
 /-- The rare event only depends on the counts of the clauses, so it is measurable. -/
-theorem measurableSet_removedSitesBad [MeasurableSpace T] (p : ℕ) (A : Finset ι) :
+theorem measurableSet_removedSitesBad [Finite ι] [MeasurableSpace T] (p : ℕ) (A : Finset ι) :
     MeasurableSet (removedSitesBad (T := T) p A) := by
+  have := Fintype.ofFinite ι
   let S : Set ({I : Finset ι // I.card = p} → ℕ) :=
     {c | (∃ I : {I : Finset ι // I.card = p}, c I ≠ 0 ∧ 2 ≤ #(I.1 ∩ A)) ∨
       (∃ I : {I : Finset ι // I.card = p}, 2 ≤ c I ∧ ¬ Disjoint I.1 A) ∨
@@ -308,7 +316,8 @@ theorem measurableSet_removedSitesBad [MeasurableSpace T] (p : ℕ) (A : Finset 
 omit [Fintype ι] in
 /-- Gluing the clause data of the meeting clauses with a constant is measurable. -/
 theorem measurable_glueDisorder_const {B : Type*} [MeasurableSpace B] (p : ℕ) (A : Finset ι)
-    (d : B) : Measurable (glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d)) := by
+    (d : B) :
+    Measurable (glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d)) := by
   refine measurable_pi_iff.2 fun I => ?_
   by_cases hI : Disjoint I.1 A
   · simp [glueDisorder, hI]
@@ -339,22 +348,23 @@ theorem measure_glueDisorder_const_mem_removedSitesBad [MeasurableSpace T] (p : 
       (Measure.pi fun _ : {I : Finset ι // I.card = p} => μ) :=
     (integrable_const 1).indicator hm
   have h := integral_pi_clause_eq_integral_integral p A μ hint
+  set Bad : Set ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) :=
+    (glueDisorder p A (fun _ => d)) ⁻¹' removedSitesBad p A with hBad
   have hconst : ∀ (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)),
       ∫ ω₀, (removedSitesBad (T := T) p A).indicator (fun _ => (1 : ℝ)) (fun I =>
         if h : Disjoint I.1 A then ω₀ ((restrictClauseEquiv p A).symm ⟨I, h⟩) else ω₁ ⟨I, h⟩)
         ∂Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ) =
-      ((glueDisorder p A (fun _ => d)) ⁻¹' removedSitesBad p A).indicator (fun _ => (1 : ℝ)) ω₁ := fun ω₁ => by
-    have : ∀ ω₀, (removedSitesBad (T := T) p A).indicator (fun _ => (1 : ℝ)) (glueDisorder p A ω₀ ω₁) =
-        ((glueDisorder p A (fun _ => d)) ⁻¹' removedSitesBad p A).indicator (fun _ => (1 : ℝ)) ω₁ := fun ω₀ => by
-      by_cases hb : glueDisorder p A (fun _ => d) ω₁ ∈ removedSitesBad p A
-      · rw [Set.indicator_of_mem ((glueDisorder_mem_removedSitesBad_iff p A d ω₀ ω₁).2 hb),
-          Set.indicator_of_mem (show ω₁ ∈ (glueDisorder p A (fun _ => d)) ⁻¹' removedSitesBad p A from hb)]
-      · rw [Set.indicator_of_notMem (fun h => hb ((glueDisorder_mem_removedSitesBad_iff p A d ω₀ ω₁).1 h)),
-          Set.indicator_of_notMem (show ω₁ ∉ (glueDisorder p A (fun _ => d)) ⁻¹' removedSitesBad p A from hb)]
+      Bad.indicator (fun _ => (1 : ℝ)) ω₁ := fun ω₁ => by
+    have : ∀ ω₀, (removedSitesBad (T := T) p A).indicator (fun _ => (1 : ℝ))
+        (glueDisorder p A ω₀ ω₁) = Bad.indicator (fun _ => (1 : ℝ)) ω₁ := fun ω₀ => by
+      have hiff := glueDisorder_mem_removedSitesBad_iff p A d ω₀ ω₁
+      by_cases hb : ω₁ ∈ Bad
+      · rw [Set.indicator_of_mem (hiff.2 hb), Set.indicator_of_mem hb]
+      · rw [Set.indicator_of_notMem (fun h => hb (hiff.1 h)), Set.indicator_of_notMem hb]
     exact (integral_congr_ae (ae_of_all _ fun ω₀ => this ω₀)).trans (by simp)
   simp only [hconst] at h
   have hme := measurable_glueDisorder_const p A d
-  rw [integral_indicator_const _ hm, integral_indicator_const _ (hme hm)] at h
+  rw [integral_indicator_const _ hm, integral_indicator_const _ (hme hm : MeasurableSet Bad)] at h
   simp only [smul_eq_mul, mul_one, Measure.real] at h
   exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1 h.symm
 
@@ -362,7 +372,8 @@ theorem measure_glueDisorder_const_mem_removedSitesBad [MeasurableSpace T] (p : 
 function of the clause data, bounded by `c`, whose average over the clauses avoiding `A` is at most
 `h ω₁` for every clause data `ω₁` of the clauses meeting `A` outside a measurable exceptional set
 `Bad`. Then `E F ≤ E h + c P(Bad)`. -/
-theorem integral_le_integral_add_mul_measure_glue [MeasurableSpace B] (p : ℕ) (A : Finset ι)
+theorem integral_le_integral_add_mul_measure_glue {B : Type*} [MeasurableSpace B] (p : ℕ)
+    (A : Finset ι)
     (μ : Measure B) [IsProbabilityMeasure μ] (F : ({I : Finset ι // I.card = p} → B) → ℝ)
     (hF0 : ∀ ω, 0 ≤ F ω) (hFm : Measurable F) {c : ℝ} (hFc : ∀ ω, F ω ≤ c)
     {Bad : Set ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B)}
@@ -387,10 +398,12 @@ theorem integral_le_integral_add_mul_measure_glue [MeasurableSpace B] (p : ℕ) 
     (ae_of_all _ fun ω₀ => hFc _)).trans (by simp)
 
 /-- **Lemma 6.4.3, core, for `cavityRatio`.** Fix counts `r` and parameters `t` such that the blocks
-`I_j ∖ A` of the terms of the clauses meeting `A` are pairwise disjoint of size `p - 1`. Then for the
-random disorder `ω` of the nonempty system on the sites outside `A` (rate `lam binom(N-k-1, p-1) ≤ γ₀`),
+`I_j ∖ A` of the terms of the clauses meeting `A` are pairwise disjoint of size `p - 1`. Then for
+the random disorder `ω` of the nonempty system on the sites outside `A` (rate
+`lam binom(N-k-1, p-1) ≤ γ₀`),
 the ratio `u_ℓ` under the Gibbs measure `G ω` and the ratio `v_ℓ` under the product of the marginals
-of `G ω` differ in expectation by at most `8 |R| (p-1)² K₀ / (N-k) ∑_j e^{2 S_j}` (`R` the terms). -/
+of `G ω` differ in expectation by at most `8 |R| (p-1)² K₀ / (N-k) ∑_j e^{2 S_j}` (`R` the
+terms). -/
 theorem exists_integral_abs_cavityRatio_sub_le (p : ℕ) (γ₀ : ℝ) :
     ∃ K₀ : ℝ, ∀ {T : Type w₂} [MeasurableSpace T] {θ : T → (Fin p → ℤˣ) → ℝ},
       Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ}, Measurable Sθ → (∀ t x, |θ t x| ≤ Sθ t) →
@@ -457,7 +470,8 @@ theorem exists_integral_abs_tilted_sub_cavityRatio_le (p : ℕ) (hp : 2 ≤ p) (
           K * ((A.card : ℝ) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) +
             ((A.card : ℝ) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1))) ^ 2) /
             (Fintype.card ι - A.card) * ∫ t, exp (2 * Sθ t) ∂ν +
-          2 * ((A.card : ℝ) ^ 2 * (p - 1) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) +
+          2 * ((A.card : ℝ) ^ 2 * (p - 1) *
+              ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) +
             A.card * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) ^ 2 +
             (A.card : ℝ) ^ 2 * (p - 1) ^ 2 *
               ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) ^ 2) /
@@ -497,21 +511,27 @@ theorem exists_integral_abs_tilted_sub_cavityRatio_le (p : ℕ) (hp : 2 ≤ p) (
       ω ∘ restrictClause A := measurable_pi_iff.2 fun I => measurable_pi_apply _
   have hGmeas : ∀ s : Set ({j // j ∉ A} → ℤˣ), MeasurableSet s → Measurable fun ω => G ω s := by
     intro s hs
-    have hint := fun ω => (hprob ω)
-    have key := measurable_integral_tilted_dilutedEnergy (ι := {j // j ∉ A}) p hθm
-      (f := s.indicator fun _ => (1 : ℝ)) (measurable_of_finite _)
-      (Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ))
-    have key' := key.comp hres
-    have : ∀ ω, G ω s = ENNReal.ofReal (∫ σ, s.indicator (fun _ => (1 : ℝ)) σ ∂G ω) := fun ω => by
-      rw [integral_indicator_const _ hs, smul_eq_mul, mul_one, Measure.real,
-        ENNReal.ofReal_toReal (measure_ne_top _ _)]
-    have hfun : (fun ω => G ω s) = ENNReal.ofReal ∘ (fun ω => ∫ σ, s.indicator
-        (fun _ => (1 : ℝ)) σ ∂(Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
-          (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-            (fun I => (ω (restrictClause A I)).2))) :=
-      funext fun ω => by rw [this ω, hG ω]; rfl
+    have hz : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) ×
+        ({j // j ∉ A} → ℤˣ) =>
+        ((fun J => (z.1 (restrictClause A J)).1, (fun J => (z.1 (restrictClause A J)).2, z.2)) :
+          ({J : Finset {j // j ∉ A} // J.card = p} → ℕ) ×
+            (({J : Finset {j // j ∉ A} // J.card = p} → ℕ → T) × ({j // j ∉ A} → ℤˣ))) :=
+      (measurable_pi_iff.2 fun J => measurable_fst.comp ((measurable_pi_apply _).comp
+        (measurable_fst))).prodMk ((measurable_pi_iff.2 fun J => measurable_snd.comp
+          ((measurable_pi_apply _).comp measurable_fst)).prodMk measurable_snd)
+    have he : Measurable (Function.uncurry fun (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T))
+        (σ : {j // j ∉ A} → ℤˣ) => dilutedEnergy p θ (fun J => (ω (restrictClause A J)).1)
+          (fun J => (ω (restrictClause A J)).2) σ) :=
+      (measurable_dilutedEnergy_uncurry (ι := {j // j ∉ A}) p hθm).comp hz
+    have := (Measure.measurable_coe hs).comp (Measure.measurable_tilted
+      (Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)) he)
+    have hfun : (fun ω => G ω s) = (fun μ : Measure ({j // j ∉ A} → ℤˣ) => μ s) ∘ fun ω =>
+        (Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted fun σ =>
+          dilutedEnergy p θ (fun J => (ω (restrictClause A J)).1)
+            (fun J => (ω (restrictClause A J)).2) σ :=
+      funext fun ω => by rw [Function.comp_apply, hG]
     rw [hfun]
-    exact ENNReal.measurable_ofReal.comp key'
+    exact this
   have hprobPM : ∀ ω, IsProbabilityMeasure (PM ω) := fun ω => by
     have := hprob ω
     have : ∀ k, IsProbabilityMeasure ((G ω).map (fun σ : {j // j ∉ A} → ℤˣ => σ k)) := fun k =>
@@ -546,7 +566,7 @@ theorem exists_integral_abs_tilted_sub_cavityRatio_le (p : ℕ) (hp : 2 ≤ p) (
   have hN : Fintype.card {j // j ∉ A} = Fintype.card ι - A.card := by
     rw [Fintype.card_subtype_compl, Fintype.card_coe]
   have hpos : 0 < Fintype.card {j // j ∉ A} := by rw [hN]; omega
-  haveI : Nonempty {j // j ∉ A} := Fintype.card_pos_iff.1 hpos
+  have : Nonempty {j // j ∉ A} := Fintype.card_pos_iff.1 hpos
   have hlam' : (lam : ℝ) * ((Fintype.card {j // j ∉ A} : ℕ) - 1).choose (p - 1) ≤ γ₀ := by
     refine le_trans (mul_le_mul_of_nonneg_left ?_ lam.2) hlam
     exact_mod_cast Nat.choose_le_choose _ (by omega)
@@ -584,7 +604,78 @@ theorem exists_integral_abs_tilted_sub_cavityRatio_le (p : ℕ) (hp : 2 ≤ p) (
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
         C₁ * (((∑ I, (ω₁ I).1 : ℕ) : ℝ) *
           ∑ I, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k))) := by
-    sorry
+    intro ω₁ hnb
+    set ωx := glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d') ω₁ with hωx
+    have hωx' : ∀ I : Mm, ωx I.1 = ω₁ I := fun I => glueDisorder_of_not_disjoint p A _ ω₁ I.1 I.2
+    obtain ⟨hJ, hJc⟩ := removedSitesBad_blocks p A (show ωx ∉ removedSitesBad p A from hnb)
+    have core := hK₀ hθm hSm hθ ν hUi h610 A hℓ lam hlam' (fun I => (ωx I).1) (fun I => (ωx I).2)
+      hJ hJc
+    have hint_eq : ∀ ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T),
+        |cavityRatio p θ A hℓ (fun I => (glueDisorder p A ω₀ ω₁ I).1)
+          (fun I => (glueDisorder p A ω₀ ω₁ I).2) (G (glueDisorder p A ω₀ ω₁)) -
+        cavityRatio p θ A hℓ (fun I => (glueDisorder p A ω₀ ω₁ I).1)
+          (fun I => (glueDisorder p A ω₀ ω₁ I).2) (PM (glueDisorder p A ω₀ ω₁))| =
+        |cavityRatio p θ A hℓ (fun I => (ωx I).1) (fun I => (ωx I).2)
+          ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
+            (dilutedEnergy p θ (fun I => (ω₀ I).1) (fun I => (ω₀ I).2))) -
+        cavityRatio p θ A hℓ (fun I => (ωx I).1) (fun I => (ωx I).2)
+          (Measure.pi fun k : {j // j ∉ A} =>
+            ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
+              (dilutedEnergy p θ (fun I => (ω₀ I).1) (fun I => (ω₀ I).2))).map
+                (fun σ => σ k))| := by
+      intro ω₀
+      have hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A →
+          (glueDisorder p A ω₀ ω₁ I).1 = (ωx I).1 := fun I hI => by
+        rw [glueDisorder_of_not_disjoint p A _ ω₁ I hI, hωx' ⟨I, hI⟩]
+      have ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A →
+          ∀ k < (glueDisorder p A ω₀ ω₁ I).1, (glueDisorder p A ω₀ ω₁ I).2 k = (ωx I).2 k :=
+        fun I hI k _ => by
+        rw [glueDisorder_of_not_disjoint p A _ ω₁ I hI, hωx' ⟨I, hI⟩]
+      have hres : ∀ (f : ℕ × (ℕ → T) → ℕ) , (fun I => f (glueDisorder p A ω₀ ω₁
+          (restrictClause A I))) = fun I => f (ω₀ I) := fun f => funext fun I => by
+        have := congrFun (glueDisorder_restrictClause p A ω₀ ω₁) I
+        simp only [Function.comp_apply] at this
+        rw [this]
+      have hres2 : (fun I => (glueDisorder p A ω₀ ω₁ (restrictClause A I)).2) =
+          fun I => (ω₀ I).2 := funext fun I => by
+        have := congrFun (glueDisorder_restrictClause p A ω₀ ω₁) I
+        simp only [Function.comp_apply] at this
+        rw [this]
+      have hGg : G (glueDisorder p A ω₀ ω₁) = (Measure.pi fun _ : {j // j ∉ A} =>
+          uniformOn (Set.univ : Set ℤˣ)).tilted
+            (dilutedEnergy p θ (fun I => (ω₀ I).1) (fun I => (ω₀ I).2)) := by
+        rw [hG, hres Prod.fst, hres2]
+      rw [hPM, hGg, cavityRatio_congr p θ A hℓ hr ht, cavityRatio_congr p θ A hℓ hr ht]
+    simp only [hint_eq]
+    refine core.trans ?_
+    have hcard : Fintype.card (Σ I : Mm, Fin ((fun I => (ωx I).1) I.1)) = ∑ I : Mm, (ω₁ I).1 := by
+      rw [Fintype.card_sigma_fin (fun I : Mm => (ωx I.1).1)]
+      exact sum_congr rfl fun I _ => by rw [hωx' I]
+    have hsum : ∑ j : (Σ I : Mm, Fin ((fun I => (ωx I).1) I.1)),
+        exp (2 * Sθ ((fun I => (ωx I).2) j.1.1 j.2)) =
+        ∑ I : Mm, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k)) := by
+      rw [Finset.sum_sigma_fin_eq_sum_range (fun I : Mm => (ωx I.1).1)
+        (fun I k => exp (2 * Sθ ((ωx I.1).2 k)))]
+      exact sum_congr rfl fun I _ => by rw [hωx' I]
+    rw [hcard, hsum, hN, hC₁]
+    have hS0 : 0 ≤ ∑ I : Mm, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k)) :=
+      sum_nonneg fun _ _ => sum_nonneg fun _ _ => (exp_pos _).le
+    have hk : ((Fintype.card ι - A.card : ℕ) : ℝ) = (Fintype.card ι : ℝ) - A.card := by
+      rw [Nat.cast_sub hkN.le]
+    rw [hk]
+    have hRS : 0 ≤ (∑ I : Mm, (ω₁ I).1 : ℕ) * ∑ I : Mm, ∑ k ∈ range (ω₁ I).1,
+        exp (2 * Sθ ((ω₁ I).2 k)) := mul_nonneg (Nat.cast_nonneg _) hS0
+    calc _ = (8 * ((p - 1 : ℕ) : ℝ) ^ 2 * K₀ / ((Fintype.card ι : ℝ) - A.card)) *
+          (((∑ I : Mm, (ω₁ I).1 : ℕ) : ℝ) * ∑ I : Mm, ∑ k ∈ range (ω₁ I).1,
+            exp (2 * Sθ ((ω₁ I).2 k))) := by push_cast; ring
+      _ ≤ _ := by
+        refine mul_le_mul_of_nonneg_right ?_ hRS
+        have hD : (0 : ℝ) ≤ (Fintype.card ι : ℝ) - A.card := by
+          have : (A.card : ℝ) < Fintype.card ι := by exact_mod_cast hkN
+          linarith
+        have hmax : K₀ ≤ max K₀ 0 := le_max_left _ _
+        have hm0 : (0 : ℝ) ≤ 8 * ((p - 1 : ℕ) : ℝ) ^ 2 := by positivity
+        exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hmax hm0) hD
   have hmain := integral_le_integral_add_mul_measure_glue p A
     ((poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) _ hF0 hFm hF2 hBadm
     (h := fun ω₁ => C₁ * (((∑ I, (ω₁ I).1 : ℕ) : ℝ) *
@@ -633,7 +724,7 @@ theorem exists_integral_abs_tilted_sub_cavityRatio_le (p : ℕ) (hp : 2 ≤ p) (
     rw [hc]
     rw [ENNReal.toReal_add (by finiteness) (by finiteness),
       ENNReal.toReal_add (by finiteness) (by finiteness)] at h1
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_natCast, ENNReal.coe_toReal, NNReal.coe_mul,
+    simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_natCast, ENNReal.coe_toReal,
       ENNReal.toReal_natCast] at h1
     simp only [Nat.cast_mul, Nat.cast_pow, hp1] at h1
     convert h1 using 2

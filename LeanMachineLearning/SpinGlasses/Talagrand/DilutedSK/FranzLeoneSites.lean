@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 
 /-!
 # The free energy of the interpolation at `t = 0`: decoupled sites
@@ -160,9 +161,8 @@ theorem integral_log_sum_exp_cloudEnergy_zero (g : Λc ⊕ ι → T → (ι → 
         (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) (Sum.inl c' : Λc ⊕ ι) +
           0 * c (Sum.inl c')).toNNReal, r = 0 := by
       simp only [Sum.elim_inl, zero_add, zero_mul, Real.toNNReal_zero]
-      rw [ae_iff]
-      have h := poissonMeasure_ne_zero_le (0 : ℝ≥0)
-      exact le_antisymm (h.trans (by simp)) bot_le
+      rw [poissonMeasure_zero, ae_dirac_eq]
+      rfl
     exact (measurePreserving_eval (fun a : Λc ⊕ ι => poissonMeasure
       (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a + 0 * c a).toNNReal)
       (Sum.inl c')).quasiMeasurePreserving.ae h0
