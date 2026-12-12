@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityMarginals
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
@@ -26,10 +27,22 @@ namespace SpinGlasses
 
 universe u v
 
+/-- The coefficient of (6.151) dominates that of (6.62): `16 γ₀ p ≤ 320 p³ (γ₀ + γ₀³)`. -/
+theorem sixteen_mul_le_coefficient_6151 (q : ℕ) {g : ℝ} (hg : 0 ≤ g) :
+    16 * g * ((q + 1 : ℕ) : ℝ) ≤ 320 * ((q + 1 : ℕ) : ℝ) ^ 3 * (g + g ^ 3) := by
+  have hp : (1 : ℝ) ≤ (q + 1 : ℕ) := by exact_mod_cast Nat.succ_pos q
+  calc 16 * g * ((q + 1 : ℕ) : ℝ) = 16 * ((q + 1 : ℕ) : ℝ) * 1 ^ 2 * g := by ring
+    _ ≤ 320 * ((q + 1 : ℕ) : ℝ) * ((q + 1 : ℕ) : ℝ) ^ 2 * g := by gcongr <;> norm_num
+    _ ≤ _ := by
+      rw [show 320 * ((q + 1 : ℕ) : ℝ) * ((q + 1 : ℕ) : ℝ) ^ 2 = 320 * ((q + 1 : ℕ) : ℝ) ^ 3 by
+        ring]
+      exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (pow_nonneg hg 3)) (by positivity)
+
 /-- **Theorem 6.6.8 (6.165).** Under (6.151) and slot-law invariance, the vector of
 one-site densities can be coupled with independent fixed-point densities with expected
 sum of distances at most `K k³ E exp(2S) / N`. The constant is uniform in the rate and
-the mark and reference laws. -/
+the mark and reference laws, and every system size is allowed: when `N < p` the bound
+follows from the diameter `2` of the probability densities. -/
 theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {α : Type u} [MeasurableSpace α] [TopologicalSpace α]
       [TopologicalSpace.MetrizableSpace α] [SecondCountableTopology α] [OpensMeasurableSpace α]
@@ -42,12 +55,8 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
       320 * (q + 1 : ℕ) ^ 3 * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 3) *
         ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-        [∀ (L : Type) [Fintype L],
-          TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : L => η))]
-        {ι : Type} [Fintype ι] [LinearOrder ι], q + 1 ≤ Fintype.card ι →
-      ∀ {γ : ℝ≥0}, γ ≤ γ₀ → ∀ lam : ℝ≥0,
+        [BorelSpace (Lp ℝ 1 η)]
+        {ι : Type} [Fintype ι] [LinearOrder ι] {γ : ℝ≥0}, γ ≤ γ₀ → ∀ lam : ℝ≥0,
       (lam : ℝ) * (Fintype.card ι - 1).choose q = γ → ∀ s : Finset ι,
       ∃ μ : Measure (Lp ℝ 1 η),
         (IsProbabilityMeasure μ ∧ μ {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1) ∧
@@ -64,8 +73,7 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
   have hL : 0 ≤ L := by dsimp [L, p, g]; positivity
   have hK₀ : 0 ≤ K₀ := by dsimp [K₀, p, g]; positivity
   refine ⟨2 * K₀ + 1, by positivity, ?_⟩
-  intro α _ _ _ _ _ _ T _ θ hθc hθm Sθ hSm hθ ν _ hperm hU h151 η _ _ _ _ _ _ ι _ _ hN
-    γ hγ lam hlam s
+  intro α _ _ _ _ _ _ T _ θ hθc hθm Sθ hSm hθ ν _ hperm hU h151 η _ _ _ ι _ _ γ hγ lam hlam s
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure η
   have hS0 : 0 ≤ᵐ[ν] Sθ := ae_of_all _ fun t => (abs_nonneg _).trans (hθ t fun _ => x₀)
   have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
@@ -74,21 +82,14 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
   have hE₂ : 1 ≤ E₂ := one_le_integral_exp_mul (by norm_num) hS0
     (integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable hS0 2 hU2)
   have hp : 1 ≤ p := by dsimp [p]; exact_mod_cast (Nat.succ_pos q)
-  have hp3 : p ≤ p ^ 3 := by
-    calc p = p * 1 ^ 2 := by ring
-      _ ≤ p * p ^ 2 := by gcongr
-      _ = p ^ 3 := by ring
   have hg : 0 ≤ g := γ₀.2
-  have hγr : (γ : ℝ) ≤ g := by exact_mod_cast hγ
-  have hcoef : 16 * g * p ≤ 320 * p ^ 3 * (g + g ^ 3) := by
-    calc 16 * g * p = 16 * p * g := by ring
-      _ ≤ 320 * p ^ 3 * g := by gcongr <;> norm_num
-      _ ≤ _ := mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (pow_nonneg hg 3)) (by positivity)
   have h610 : 16 * g * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 :=
-    mul_integral_mul_exp_mul_le_of_le hS0 le_rfl hU (by positivity) hcoef h151
+    mul_integral_mul_exp_mul_le_of_le hS0 le_rfl hU (by positivity)
+      (sixteen_mul_le_coefficient_6151 q hg) h151
   have h652 : 4 * γ * p * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν ≤ 1 := by
     refine mul_integral_mul_exp_mul_le_of_le hS0 (by norm_num) hU (by positivity) ?_ h610
-    gcongr <;> norm_num
+    gcongr
+    norm_num
   obtain ⟨μ, hμ, -⟩ := existsUnique_continuousSpinOperator_fixedPoint (η := η) hθm hθ hSm
     ν γ hU2 (by simpa [p] using h652)
   have : IsProbabilityMeasure μ := hμ.1.1
@@ -96,12 +97,26 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
   let N := Fintype.card ι
   let k := s.card
   by_cases hs : s = ∅
-  · letI := isProbabilityMeasure_siteDensityLaw (η := η) hθm (fun t x => le_of_abs_le (hθ t x)) ν lam ι
+  · haveI := isProbabilityMeasure_siteDensityLaw (η := η) hθm (fun t x => le_of_abs_le (hθ t x))
+      ν lam ι
     refine ⟨(siteDensityLaw η θ ν lam ι).prod (Measure.pi fun _ : ι => μ),
       Measure.fst_prod, Measure.snd_prod, ?_⟩
     simp [hs]
   have hk : 0 < k := card_pos.2 (nonempty_iff_ne_empty.2 hs)
-  have hN0 : 0 < N := by omega
+  have hN0 : 0 < N := (card_pos.2 (nonempty_iff_ne_empty.2 hs)).trans_le (card_le_univ s)
+  have hK₀p : 4 * p ≤ K₀ := by dsimp [K₀]; nlinarith [hL, hC0, hg]
+  by_cases hN : q + 1 ≤ N
+  swap
+  · refine exists_coupling_of_continuousSpinCost_lt hθm hθ ((continuousSpinCost_le (η := η) hθm
+      hθ γ N k).trans_lt ?_) rfl hlam le_rfl hμ.1.2 hμ.2
+    have hNp : (N : ℝ) ≤ p := by dsimp [p]; exact_mod_cast (by omega : N ≤ q + 1)
+    have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
+    have hNr : (0 : ℝ) < N := by exact_mod_cast hN0
+    rw [mul_div_assoc', lt_div_iff₀ hNr]
+    calc 2 * (k : ℝ) * N ≤ 2 * k * p := by gcongr
+      _ ≤ K₀ * (k * 1 ^ 2) * 1 := by nlinarith
+      _ ≤ K₀ * (k * k ^ 2) * E₂ := by gcongr
+      _ < (2 * K₀ + 1) * k ^ 3 * E₂ := by nlinarith [pow_pos (by omega : (0 : ℝ) < k) 3]
   let A₀ := K₀ * E₂
   let c : ℝ := 40 * p ^ 3 * (g + g ^ 3) * (4 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν)
   have hc0 : 0 ≤ c := by
@@ -145,7 +160,11 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
       (2 * K₀ + 1) * k ^ 3 / N * E₂ := by
     refine hc'.trans_lt ?_
     calc _ = 2 * K₀ * k ^ 3 / N * E₂ := by dsimp [A₀]; ring
-      _ < _ := by gcongr <;> (first | positivity | linarith)
+      _ < _ := by
+        have : (0 : ℝ) < k := by exact_mod_cast hk
+        gcongr
+        · positivity
+        · linarith
   exact exists_coupling_of_continuousSpinCost_lt hθm hθ hstrict rfl hlam le_rfl hμ.1.2 hμ.2
 
 section Joint
@@ -227,11 +246,13 @@ theorem exists_coupling_dilutedJointDensity_le_add
     rw [Measure.map_map measurable_snd hmπ, show Prod.snd ∘ Prod.map R R = R ∘ Prod.snd by rfl,
       ← Measure.map_map hR measurable_snd, ← Measure.snd, hκ2]
     exact Measure.map_pi_restrict_subtype μ (fun i => ¬ i ∉ s)
-  have hμae : ∀ᵐ f ∂μ, 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1 :=
-    (mem_ae_iff_prob_eq_one (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet).2 hμ
+  have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} :=
+    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+  have hμae : ∀ᵐ f ∂μ, f ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} :=
+    (mem_ae_iff_prob_eq_one hCm).2 hμ
   have hQ : ∀ᵐ f ∂Measure.pi (fun _ : {i : ι // ¬ i ∉ s} => μ),
       ∀ i, 0 ≤ᵐ[η] f i ∧ ∫ x, f i x ∂η = 1 :=
-    ae_all_iff.2 fun _ => Measure.tendsto_eval_ae_ae hμae
+    Measure.ae_forall_pi_of_ae μ hμae
   obtain ⟨ρ, hρ1, hρ2, hb⟩ :=
     exists_coupling_lpPiProduct_le_add (fun _ : {i : ι // ¬ i ∉ s} => η) hD hM hMmem hQ hπ1 hπ2
   refine ⟨ρ, hρ1, hρ2, hb.trans ?_⟩
@@ -239,13 +260,11 @@ theorem exists_coupling_dilutedJointDensity_le_add
       ∫⁻ z, ∑ i ∈ s, edist (z.1 i) (z.2 i) ∂κ := by
     rw [lintegral_map (by fun_prop) hmπ]
     refine lintegral_congr fun z => ?_
-    exact Finset.sum_subtype s (fun _ => not_not) fun i => edist (z.1 i) (z.2 i)
+    exact (Finset.sum_subtype s (fun _ => not_not.symm) fun i => edist (z.1 i) (z.2 i)).symm
   rw [hπcost]
   refine add_le_add ?_ le_rfl
   let G := fun ω => lpPiProduct (fun _ : {i : ι // ¬ i ∉ s} => η) (M ω)
-  have hG : Measurable G := by
-    apply (continuousOn_iff_continuous_domRestrict.1 (continuousOn_lpPiProduct _)).measurable.comp
-    exact hM.subtype_mk (h := hMmem)
+  have hG : Measurable G := measurable_lpPiProduct_comp _ hM hMmem
   have hnorm (ω : Ω) : ‖D ω - G ω‖ ≤ 2 := by
     have hD' : (0 ≤ᵐ[ηs] D ω) ∧ ∫ x, D ω x ∂ηs = 1 := by
       letI := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ s η ω
@@ -263,19 +282,23 @@ theorem exists_coupling_dilutedJointDensity_le_add
     (hD.sub hG).norm.aestronglyMeasurable 2 (ae_of_all _ fun ω => by simpa using hnorm ω)
   have hErr (ω : Ω) :
       ‖D ω - G ω‖ = ∫ ε, |F ω ε - ∏ i, ∫ x, F ω (Function.update x i (ε i)) ∂ηs| ∂ηs := by
-    have hp := ae_all_iff.2 fun (i : {i : ι // ¬ i ∉ s}) => Measure.tendsto_eval_ae_ae
-      (show (M ω i : α → ℝ) =ᵐ[η] fun a => ∫ x, F ω (Function.update x i a) ∂ηs by
-        change (M₀ ω i.1 : α → ℝ) =ᵐ[η] _
-        rw [show M₀ ω i.1 = marginalDensity η (F ω) i from
-          gibbsSiteDensity_eq_marginalDensity_cavityDensity η hθm' hθ _ _ s i]
-        exact coeFn_marginalDensity (hi ω) i)
+    have hm (i : {i : ι // ¬ i ∉ s}) :
+        ∀ᵐ a ∂η, M ω i a = ∫ x, F ω (Function.update x i a) ∂ηs := by
+      change (M₀ ω i.1 : α → ℝ) =ᵐ[η] _
+      rw [show M₀ ω i.1 = marginalDensity η (F ω) i from
+        gibbsSiteDensity_eq_marginalDensity_cavityDensity η hθm' hθ _ _ s i]
+      exact coeFn_marginalDensity (hi ω) i
+    have hp : ∀ᵐ x ∂ηs, ∀ i, M ω i (x i) = ∫ y, F ω (Function.update y i (x i)) ∂ηs :=
+      ae_all_iff.2 fun i => (Measure.tendsto_eval_ae_ae (μ := fun _ => η) (i := i)).eventually (hm i)
     rw [norm_sub_eq_integral_abs_sub]
     apply integral_congr_ae
     filter_upwards [(hi ω).coeFn_toL1, coeFn_lpPiProduct _ (M ω), hp] with x hx hy hz
     simp only [show D ω x = F ω x from hx, show G ω x = ∏ i, M ω i (x i) from hy, hz]
-  simp_rw [edist_dist, dist_eq_norm, ← ofReal_integral_eq_lintegral_ofReal hin (ae_of_all _ fun _ =>
-    norm_nonneg _), hErr]
-  rfl
+  calc ∫⁻ ω, edist (D ω) (G ω) ∂P = ENNReal.ofReal (∫ ω, ‖D ω - G ω‖ ∂P) := by
+        simp_rw [edist_dist, dist_eq_norm]
+        exact (ofReal_integral_eq_lintegral_ofReal hin (ae_of_all _ fun _ => norm_nonneg _)).symm
+    _ = _ := congrArg ENNReal.ofReal (integral_congr_ae (ae_of_all _ hErr))
+    _ ≤ _ := le_rfl
 
 end Joint
 

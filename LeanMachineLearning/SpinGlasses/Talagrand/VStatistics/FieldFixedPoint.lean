@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.MetricSpace.Contracting
 
@@ -135,22 +136,9 @@ theorem abs_tiltedFieldOperator_sub_le [IsProbabilityMeasure μ] [IsProbabilityM
     |tiltedFieldOperator μ ν θ α u ψ₁ x - tiltedFieldOperator μ ν θ α u ψ₂ x| ≤
       α * (D * (Real.exp (2 * δ) - 1)) := by
   rw [tiltedFieldOperator_def, tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg hα]
-  refine mul_le_mul_of_nonneg_left ?_ hα
-  have hint : ∀ {ψ : T → ℝ}, Measurable ψ →
-      Integrable (fun z => ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) μ :=
-    fun hψ => Integrable.of_bound
-      (measurable_integral_tilted_kernel hθ hum hψ x).aestronglyMeasurable D
-      (ae_of_all _ fun z => abs_integral_tilted_kernel_le _ z x fun t => hu t x)
-  rw [← integral_sub (hint hψ₁) (hint hψ₂)]
-  have hz : ∀ z, |∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ₁ (θ (z, ξ))) -
-      ∫ ξ, u (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ₂ (θ (z, ξ)))| ≤
-        D * (Real.exp (2 * δ) - 1) := fun z => by
-    have hθz : Measurable fun ξ => θ (z, ξ) := hθ.comp measurable_prodMk_left
-    exact abs_integral_tilted_sub_integral_tilted_le (hψ₁.comp hθz) (hψ₂.comp hθz)
-      (integrable_exp_of_ae_le (hψ₂.comp hθz).aemeasurable (ae_of_all _ fun ξ => hψ₂B _))
-      ((hum x).comp hθz).aestronglyMeasurable (fun ξ => hψ _) (fun ξ => hu _ x)
-  simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z =>
-    (Real.norm_eq_abs _).trans_le (hz z))
+  exact mul_le_mul_of_nonneg_left (abs_integral_integral_tilted_sub_le (hψ₁.comp hθ)
+    (hψ₂.comp hθ) ((hum x).comp hθ) (fun z ξ => hψ₂B _) (fun z ξ => hψ _)
+    (fun z ξ => hu _ x)) hα
 
 /-- **The contraction estimate (5.48).**  If `4 e⁴ α D ≤ 1`, `|ψ₁|, |ψ₂| ≤ 1` and
 `|ψ₁ - ψ₂| ≤ δ`, then `|U(ψ₁)(x) - U(ψ₂)(x)| ≤ δ / 2`. -/

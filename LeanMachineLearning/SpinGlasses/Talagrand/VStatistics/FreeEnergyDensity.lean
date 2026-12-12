@@ -45,36 +45,13 @@ theorem abs_sub_log_fieldFixedPoint_partition_le (hu : ∀ t x, |u t x| ≤ D)
     (hα : 0 ≤ α) (hβ : 0 ≤ β) (hαD : 4 * Real.exp 4 * α * D ≤ 1)
     (hβD : 4 * Real.exp 4 * β * D ≤ 1) (q : ℝ) :
     |Epress[u, α, q] - Epress[u, β, q]| ≤ 2 * D * |α - β| := by
-  let θ (p : ℝ × ℝ) := √q * p.1 + √(1 - q) * p.2
-  have hθ : Measurable θ := by dsimp [θ]; fun_prop
+  have hθ : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
   obtain ⟨hαm, hαb, hαfix⟩ := fieldFixedPoint_spec hu hum huc hα hαD q
   obtain ⟨hβm, hβb, hβfix⟩ := fieldFixedPoint_spec hu hum huc hβ hβD q
-  let a (z ξ : ℝ) := fieldFixedPoint u α q (θ (z, ξ))
-  let b (z ξ : ℝ) := fieldFixedPoint u β q (θ (z, ξ))
-  let L (f : ℝ → ℝ → ℝ) (z : ℝ) := Real.log (∫ ξ, Real.exp (f z ξ) ∂γ)
-  have hLi (f : ℝ → ℝ → ℝ) (hm : Measurable (Function.uncurry f))
-      (hb : ∀ z ξ, |f z ξ| ≤ 1) : Integrable (L f) γ :=
-    integrable_of_measurable_bound
-      (Real.measurable_log.comp hm.exp.stronglyMeasurable.integral_prod_right'.measurable)
-      (fun z => abs_log_integral_exp_le_of_ae_abs_le
-        (μ := γ) (hm.comp (measurable_const.prodMk measurable_id)).aemeasurable
-        (ae_of_all γ (hb z)))
-  have hmₐ : Measurable (Function.uncurry a) := hαm.comp hθ
-  have hm_b : Measurable (Function.uncurry b) := hβm.comp hθ
-  change |(∫ z, L a z ∂γ) - ∫ z, L b z ∂γ| ≤ _
-  rw [← integral_sub (hLi a hmₐ fun z ξ => hαb (θ (z, ξ)))
-    (hLi b hm_b fun z ξ => hβb (θ (z, ξ)))]
-  refine abs_integral_le_of_forall_abs_le γ fun z => ?_
-  have hai : Integrable (fun ξ => Real.exp (a z ξ)) γ :=
-    integrable_exp_of_ae_le (hmₐ.comp (measurable_const.prodMk measurable_id)).aemeasurable
-      (ae_of_all γ fun ξ => (le_abs_self _).trans (hαb (θ (z, ξ))))
-  have hbi : Integrable (fun ξ => Real.exp (b z ξ)) γ :=
-    integrable_exp_of_ae_le (hm_b.comp (measurable_const.prodMk measurable_id)).aemeasurable
-      (ae_of_all γ fun ξ => (le_abs_self _).trans (hβb (θ (z, ξ))))
-  refine abs_log_integral_exp_sub_le hai hbi (ae_of_all γ fun ξ => ?_)
-  have h := abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density hθ hu hum hα hαD
-    hαm hβm hαb hβb hαfix hβfix (θ (z, ξ))
-  exact h.trans_eq (by rw [abs_sub_comm β α]; ring)
+  refine abs_integral_log_integral_exp_sub_le (hαm.comp hθ) (hβm.comp hθ) (fun _ _ => hαb _)
+    (fun _ _ => hβb _) fun z ξ => ?_
+  exact (abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density hθ hu hum hα hαD
+    hαm hβm hαb hβb hαfix hβfix _).trans_eq (by rw [abs_sub_comm β α]; ring)
 
 /-- The integrand in (5.90) is continuous on every closed density interval contained in the
 contraction range. -/

@@ -76,6 +76,18 @@ theorem norm_lpPiProduct_sub_le (f g : ∀ i, Lp ℝ 1 (μ i))
   filter_upwards [(hf i).1, (hg i).1] with x hx hy
   rw [abs_of_nonneg hx, abs_of_nonneg hy]
 
+/-- The `L¹` distance from the class of an integrable function `F` to a tensor product is the
+integral of `|F(x) - ∏ᵢ fᵢ(xᵢ)|`. -/
+theorem edist_toL1_lpPiProduct {F : (∀ i, α i) → ℝ} (hF : Integrable F (Measure.pi μ))
+    (f : ∀ i, Lp ℝ 1 (μ i)) :
+    edist (hF.toL1 F) (lpPiProduct μ f) =
+      ENNReal.ofReal (∫ x, |F x - ∏ i, f i (x i)| ∂Measure.pi μ) := by
+  rw [edist_dist, dist_eq_norm, norm_sub_eq_integral_abs_sub]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [hF.coeFn_toL1, coeFn_lpPiProduct μ f] with x hx hy
+  rw [hx, hy]
+
 /-- The tensor product varies continuously on tuples of probability densities. -/
 theorem continuousOn_lpPiProduct :
     ContinuousOn (lpPiProduct μ)
@@ -90,6 +102,18 @@ theorem continuousOn_lpPiProduct :
       rw [← dist_eq_norm]
       exact dist_le_pi_dist f g i
     _ = _ := by simp [nsmul_eq_mul]
+
+/-- The tensor product of a measurable family of tuples of probability densities is
+measurable. -/
+theorem measurable_lpPiProduct_comp {Ω : Type*} [MeasurableSpace Ω]
+    [∀ i, MeasurableSpace (Lp ℝ 1 (μ i))] [∀ i, BorelSpace (Lp ℝ 1 (μ i))]
+    [∀ i, SecondCountableTopology (Lp ℝ 1 (μ i))]
+    [MeasurableSpace (Lp ℝ 1 (Measure.pi μ))] [BorelSpace (Lp ℝ 1 (Measure.pi μ))]
+    {M : Ω → ∀ i, Lp ℝ 1 (μ i)} (hM : Measurable M)
+    (hMmem : ∀ ω i, 0 ≤ᵐ[μ i] M ω i ∧ ∫ x, M ω i x ∂μ i = 1) :
+    Measurable fun ω => lpPiProduct μ (M ω) :=
+  (continuousOn_iff_continuous_domRestrict.1 (continuousOn_lpPiProduct μ)).measurable.comp
+    (hM.subtype_mk (h := hMmem))
 
 /-- Lift a coupling of marginal density vectors to the original experiment, then add the
 error between the joint density and the product of its marginals. The bound applies to any
@@ -118,15 +142,13 @@ theorem exists_coupling_lpPiProduct_le_add {Ω : Type*} [MeasurableSpace Ω]
   have hCm : MeasurableSet C := by
     rw [show C = ⋂ i, (fun f : ∀ i, Lp ℝ 1 (μ i) => f i) ⁻¹'
         {g : Lp ℝ 1 (μ i) | 0 ≤ᵐ[μ i] g ∧ ∫ x, g x ∂μ i = 1} by ext f; simp [C]]
-    exact MeasurableSet.iInter fun i =>
-      (isClosed_setOf_ae_nonneg_integral_eq_one (μ i)).measurableSet.preimage (measurable_pi_apply i)
+    exact MeasurableSet.iInter fun i => (isClosed_setOf_ae_nonneg_integral_eq_one
+      (μ i)).measurableSet.preimage (measurable_pi_apply i)
   have hY : ∀ᵐ z ∂ρ, z.2 ∈ C := by
     refine (ae_map_iff measurable_snd.aemeasurable hCm).1 ?_
     rw [← Measure.snd, hρ2]
     exact hQ
-  have hprod : Measurable (fun ω => lpPiProduct μ (M ω)) :=
-    (continuousOn_iff_continuous_domRestrict.1 (continuousOn_lpPiProduct μ)).measurable.comp
-      (hM.subtype_mk (h := hMmem))
+  have hprod := measurable_lpPiProduct_comp μ hM hMmem
   have hcost : Measurable fun ω => edist (D ω) (lpPiProduct μ (M ω)) :=
     measurable_edist.comp (hD.prodMk hprod)
   have hsum : Measurable fun z : (∀ i, Lp ℝ 1 (μ i)) × (∀ i, Lp ℝ 1 (μ i)) =>

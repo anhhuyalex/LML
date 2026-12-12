@@ -90,7 +90,7 @@ theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
   let u (t : T) (s : ℤˣ) := θ t (fun _ => s)
   have hum (s : ℤˣ) : Measurable (fun t => u t s) := hθm _
   have hu : Integrable (fun t => ∑ s, |u t s|) ν :=
-    integrable_finsetSum _ fun s _ => hS.mono' (hum s).abs.aestronglyMeasurable
+    integrable_finsetSum _ fun s _ => hS.mono' (continuous_abs.measurable.comp (hum s)).aestronglyMeasurable
       (ae_of_all _ fun t => by simpa using hθ t (fun _ => s))
   have hVi (r : ℕ) : Integrable (V r) R := integrable_log_sum_exp_range ν u hum hu r
   have hVV : Integrable (fun r => ∫ y, V r y ∂R) (poissonMeasure γ) :=
@@ -99,8 +99,9 @@ theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
     have hBm := (integrable_and_integral_sum_range_poisson_infinitePi (ν := ν) hSm hS γ).1
     exact integrable_log_sum_exp_of_abs_le
       (fun s => (measurable_from_prod_countable_right
-        (f := fun z : ℕ × (ℕ → T) => ∑ j ∈ range z.1, u (z.2 j) s) fun r =>
-        Finset.measurable_sum _ fun j _ => (hum s).comp (measurable_pi_apply j)).aemeasurable)
+        (f := fun z : ℕ × (ℕ → T) => ∑ j ∈ range z.1, u (z.2 j) s) fun r => by
+          change Measurable (fun y : ℕ → T => ∑ j ∈ range r, u (y j) s)
+          exact Finset.measurable_sum _ fun j _ => (hum s).comp (measurable_pi_apply j)).aemeasurable)
       hBm (ae_of_all _ fun _ s => (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun _ _ => hθ _ _))
   rw [dilutedPressure_unary hθm hSm hθ ν hS γ, integral_prod _ hVprod]
   simp only [dilutedPressureFormula, Nat.cast_zero, mul_zero, zero_mul, sub_zero]
@@ -124,34 +125,48 @@ theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
     have hGpush : (Measure.pi fun _ : Fin r =>
         (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ)).map (fun z j => G (z j)) =
         Measure.pi (fun _ : Fin r => ν.map θ) := by
-      rw [← Measure.pi_map_pi (fun _ => hG)]
-      simp [G, ← Measure.fst]
+      rw [Measure.pi_map_pi (fun _ => hG.aemeasurable)]
+      congr 1
+      funext
+      exact Measure.fst_prod
     have hFpush : R.map F = Measure.pi (fun _ : Fin r => ν.map θ) := by
+      have hθv : Measurable (fun (z : Fin r → T) (j : Fin r) => θ (z j)) :=
+        measurable_pi_iff.2 fun j => (measurable_pi_iff.2 hθm).comp (measurable_pi_apply j)
+      have hres : Measurable (fun (y : ℕ → T) (j : Fin r) => y j) :=
+        measurable_pi_iff.2 fun j => measurable_pi_apply _
       change R.map ((fun (z : Fin r → T) j => θ (z j)) ∘
         (fun (y : ℕ → T) (j : Fin r) => y j)) = _
-      rw [← Measure.map_map (measurable_pi_iff.2 fun j =>
-        (measurable_pi_iff.2 hθm).comp (measurable_pi_apply j)) (by fun_prop)]
+      rw [← Measure.map_map hθv hres]
       have hprefix := Measure.map_infinitePi_comp_injective ν
         (f := fun j : Fin r => (j : ℕ)) Fin.val_injective
       rw [show R.map (fun (y : ℕ → T) (j : Fin r) => y j) =
         Measure.pi (fun _ : Fin r => ν) by simpa [R, Measure.infinitePi_eq_pi] using hprefix]
-      exact (Measure.pi_map_pi (fun _ => measurable_pi_iff.2 hθm)).symm
+      exact Measure.pi_map_pi (fun _ => (measurable_pi_iff.2 hθm).aemeasurable)
     have hLcomp (y : ℕ → T) : L (F y) = V r y - log 2 := by
       have hpos : 0 < ∑ s : ℤˣ, exp (∑ j : Fin r, θ (y j) fun _ => s) :=
         sum_pos (fun _ _ => exp_pos _) univ_nonempty
-      dsimp [L, F, V, u]
+      change log (2⁻¹ * ∑ s : ℤˣ, exp (∑ j : Fin r, θ (y j) fun _ => s)) =
+        log (∑ s : ℤˣ, exp (∑ j ∈ range r, θ (y j) fun _ => s)) - log 2
+      have hsum (s : ℤˣ) : ∑ j : Fin r, θ (y j) (fun _ => s) = ∑ j ∈ range r, θ (y j) fun _ => s :=
+        Fin.sum_univ_eq_sum_range (fun k => θ (y k) fun _ => s) r
       rw [log_mul (by norm_num) hpos.ne', log_inv]
-      simp_rw [Fin.sum_univ_eq_sum_range]
+      simp only [hsum]
       ring
     calc
       _ = ∫ z, L (fun j => G (z j))
           ∂Measure.pi (fun _ : Fin r => (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ)) := by
-        apply integral_congr_ae
-        exact ae_of_all _ fun z => by simp [L, G, termsCavityAverage, Fin.snoc_zero]
+        refine integral_congr_ae (ae_of_all _ fun z => ?_)
+        simp only [L, G, termsCavityAverage, Fintype.sum_unique, univ_eq_empty, prod_empty,
+          one_mul, Fin.snoc_zero]
       _ = ∫ y, L (F y) ∂R := by
-        rw [← integral_map (measurable_pi_iff.2 fun j => hG.comp (measurable_pi_apply j)).aemeasurable
-          hL.aestronglyMeasurable, hGpush, ← hFpush, integral_map hF.aemeasurable
-          hL.aestronglyMeasurable]
+        have hm : Measurable fun (z : Fin r → ((Fin 1 → ℤˣ) → ℝ) × (Fin 0 → ℝ)) j => G (z j) :=
+          measurable_pi_iff.2 fun j => hG.comp (measurable_pi_apply j)
+        rw [show (∫ z, L (fun j => G (z j)) ∂Measure.pi (fun _ : Fin r =>
+            (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ))) = ∫ w, L w ∂((Measure.pi
+              (fun _ : Fin r => (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ))).map
+                fun z j => G (z j)) from
+            (integral_map hm.aemeasurable hL.aestronglyMeasurable).symm,
+          hGpush, ← hFpush, integral_map hF.aemeasurable hL.aestronglyMeasurable]
       _ = _ := by simp_rw [hLcomp, integral_sub (hVi r) (integrable_const _), integral_const,
           probReal_univ, one_smul]
   simp_rw [hinner]

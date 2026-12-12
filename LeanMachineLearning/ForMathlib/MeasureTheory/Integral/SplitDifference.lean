@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.Convex.Integral
+public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
@@ -21,6 +23,8 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
   its iterated integral is the difference of the two integrals.
 * `MeasureTheory.log_integral_exp_add_sub_log_integral_exp`: adding a term to an exponent
   changes the log normalizer by the log of a tilted average.
+* `MeasureTheory.integral_tilted_le_log_integral_exp_add_sub_log_integral_exp`: the Gibbs
+  variational inequality, the change of the log normalizer is at least the tilted average.
 * `MeasureTheory.abs_log_integral_integral_exp_sub_log_integral_exp_le`: for probability laws `μ`
   on `α` and `ν` on `β`, bounded measurable `F : α → β → ℝ` and `G : β → ℝ`,
   `|log ∫_ν ∫_μ exp F - log ∫_ν exp G| ≤ exp (2 B) ∫_μ ∫_ν |F - G|`.
@@ -62,6 +66,24 @@ theorem log_integral_exp_add_sub_log_integral_exp {α : Type*} [MeasurableSpace 
       Real.log (∫ x, Real.exp (a x) ∂(μ.tilted e)) := by
   simpa only [ProbabilityTheory.cgf, ProbabilityTheory.mgf, one_mul] using
     (ProbabilityTheory.cgf_tilted he a 1 (by simpa only [one_mul] using hea)).symm
+
+/-- **Gibbs variational inequality.**  The log normalizer grows at least by the tilted average of
+the perturbation: `∫ a d(μ.tilted e) ≤ log ∫ exp (e + a) dμ - log ∫ exp e dμ` (Jensen for `exp`
+under the tilted probability measure). -/
+theorem integral_tilted_le_log_integral_exp_add_sub_log_integral_exp {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} [NeZero μ] {e a : α → ℝ}
+    (he : Integrable (fun x => Real.exp (e x)) μ)
+    (hea : Integrable (fun x => Real.exp (e x + a x)) μ) (ha : Integrable a (μ.tilted e)) :
+    ∫ x, a x ∂(μ.tilted e) ≤
+      Real.log (∫ x, Real.exp (e x + a x) ∂μ) - Real.log (∫ x, Real.exp (e x) ∂μ) := by
+  rw [log_integral_exp_add_sub_log_integral_exp he hea]
+  have : IsProbabilityMeasure (μ.tilted e) := isProbabilityMeasure_tilted he
+  have hexp : Integrable (fun x => Real.exp (a x)) (μ.tilted e) := by
+    rw [integrable_tilted_iff he]
+    simpa only [smul_eq_mul, ← Real.exp_add] using hea
+  have hj := convexOn_exp.map_integral_le (μ := μ.tilted e) Real.continuous_exp.continuousOn
+    isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _) ha hexp
+  exact (Real.le_log_iff_exp_le (integral_exp_pos hexp)).2 hj
 
 /-- After adjoining an independent coordinate, a perturbation of an energy on the original
 space changes its log normalizer by a log integral under the original tilt and the fresh law.

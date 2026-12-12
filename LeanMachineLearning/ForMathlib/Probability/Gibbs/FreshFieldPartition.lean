@@ -201,7 +201,8 @@ theorem abs_integral_integral_log_sub_le {μ : Measure α} {E : Ω → α → �
           rw [abs_of_nonneg (hg0 _ _ _)]
           exact hgC _ _ _
     simp_rw [hper]
-    rw [integral_integral_integral_tilted_comm (ρ := ρ.prod ν) hE hprob hgm' hg0 hgC]
+    rw [integral_integral_integral_tilted_comm (ρ := ρ.prod ν) hE hprob hgm'
+      fun ω a t => (abs_of_nonneg (hg0 ω a t)).trans_le (hgC ω a t)]
     have hle := integral_mono_of_nonneg (μ := ρ.prod ν)
       (f := fun t : Z × Ξ => ∫ ω, ∫ a, g ω a t ∂(μ.tilted (E ω)) ∂P) (g := fun _ => S)
       (ae_of_all _ fun t => integral_nonneg fun ω => integral_nonneg fun a => hg0 _ _ _)

@@ -115,6 +115,19 @@ theorem integral_abs_sub_prod_integral_update_le_two {f : (L → Y) → ℝ} (hf
             rw [abs_le]; constructor <;> linarith)
     _ = 2 := by rw [integral_add hf hVp, hf1, hVp1]; norm_num
 
+omit [LinearOrder L] in
+/-- On an empty index type the only probability density is `1`, the empty product of its
+marginals. -/
+theorem integral_abs_sub_prod_integral_update_of_isEmpty [IsEmpty L] {f : (L → Y) → ℝ}
+    (hf1 : ∫ ε, f ε ∂(Measure.pi fun _ : L => η) = 1) :
+    ∫ ε, |f ε - ∏ ℓ, ∫ ε', f (update ε' ℓ (ε ℓ)) ∂(Measure.pi fun _ : L => η)|
+        ∂(Measure.pi fun _ : L => η) = 0 := by
+  have hc (ε : L → Y) : f ε = 1 := by
+    rw [← hf1, integral_congr_ae (ae_of_all _ fun ε' => congrArg f (Subsingleton.elim ε' ε)),
+      integral_const]
+    simp
+  simp [hc]
+
 /-- **(6.164) with the marginals of a density.** Let `f` be a probability density on `L → Y` for
 `η^{⊗ L}` and `g = ∏_ℓ U_ℓ(ε_ℓ)` a product of probability densities. The product of the
 one-coordinate marginals `V_ℓ(y) = ∫ f (update ε ℓ y)` of `f` is at `L¹` distance from `f` at most

@@ -6,8 +6,15 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 
-/-! # Second moments of symmetric field sums under tilted laws -/
+/-! # First and second moments of symmetric field sums under tilted laws
+
+If the terms of a sum are exchanged by measure-preserving relabellings that keep the energy, the
+Gibbs averages of the sum are those of one term times the number of terms
+(`integral_integral_tilted_sum_eq_card_mul_of_perm`); the second-moment identity
+`integral_integral_tilted_sq_sum_eq_of_perm` follows. The `pi` versions treat coordinatewise
+fields of i.i.d. samples. -/
 
 @[expose] public section
 
@@ -15,10 +22,48 @@ open Finset
 
 namespace MeasureTheory
 
+/-- **Exchangeable terms of a sum.** If relabelling the terms by a permutation of `K` is induced
+by measure-preserving maps of the disorder and of the configuration that preserve the energy, then
+the averaged sum of bounded terms is the number of terms times the average of one of them. The
+disorder has a finite measure; a tilted measure is zero or a probability measure. -/
+theorem integral_integral_tilted_sum_eq_card_mul_of_perm {Ω X ι : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace X] {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure X}
+    {E : Ω → X → ℝ} (hE : Measurable (Function.uncurry E))
+    {K : Finset ι} {k₀ : ι} (hk₀ : k₀ ∈ K) {F : ι → Ω → X → ℝ}
+    (hFm : ∀ k ∈ K, Measurable (Function.uncurry (F k))) {C : ℝ}
+    (hFb : ∀ k ∈ K, ∀ ω x, |F k ω x| ≤ C)
+    (hperm : ∀ π : Equiv.Perm ι, (∀ j ∈ K, π j ∈ K) →
+      ∃ e : Ω ≃ᵐ Ω, ∃ e' : X ≃ᵐ X,
+        MeasurePreserving e P P ∧ MeasurePreserving e' μ μ ∧
+        (∀ ω x, E (e ω) (e' x) = E ω x) ∧
+        (∀ j ∈ K, ∀ ω x, F j (e ω) (e' x) = F (π j) ω x)) :
+    (∫ ω, ∫ x, ∑ j ∈ K, F j ω x ∂(μ.tilted (E ω)) ∂P) =
+      K.card * ∫ ω, ∫ x, F k₀ ω x ∂(μ.tilted (E ω)) ∂P := by
+  classical
+  have hin (k : ι) (hk : k ∈ K) (ω : Ω) : Integrable (F k ω) (μ.tilted (E ω)) :=
+    integrable_of_measurable_bound
+      ((hFm k hk).comp (measurable_const.prodMk measurable_id)) (hFb k hk ω)
+  have hout (k : ι) (hk : k ∈ K) :
+      Integrable (fun ω => ∫ x, F k ω x ∂(μ.tilted (E ω))) P :=
+    integrable_integral_tilted_of_abs_le hE (hFm k hk) (hFb k hk)
+  have hsym (k : ι) (hk : k ∈ K) :
+      (∫ ω, ∫ x, F k ω x ∂(μ.tilted (E ω)) ∂P) =
+      ∫ ω, ∫ x, F k₀ ω x ∂(μ.tilted (E ω)) ∂P := by
+    let π := Equiv.swap k₀ k
+    have hπ (j : ι) (hj : j ∈ K) : π j ∈ K := by
+      simp only [π, Equiv.swap_apply_def]
+      split_ifs <;> assumption
+    obtain ⟨e, e', he, he', hEp, hFp⟩ := hperm π hπ
+    refine (integral_integral_tilted_comp_equiv e e' he he' hEp fun ω x => ?_).symm
+    rw [hFp k₀ hk₀, Equiv.swap_apply_left]
+  rw [integral_integral_finset_sum_dep P (fun ω => μ.tilted (E ω)) K F hin hout,
+    Finset.sum_congr rfl hsym, Finset.sum_const, nsmul_eq_mul]
+
 /-- The second moment of a centered sum equals its product with one representative term,
 scaled by the number of terms, when relabelling preserves the laws and the energy. The
 disorder has a finite measure and the field is bounded; no normalization is needed because a
-tilted measure is zero or a probability measure. -/
+tilted measure is zero or a probability measure. The products of the terms with the centered sum
+are exchangeable (`integral_integral_tilted_sum_eq_card_mul_of_perm`). -/
 theorem integral_integral_tilted_sq_sum_eq_of_perm {Ω X ι : Type*} [MeasurableSpace Ω]
     [MeasurableSpace X] {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure X}
     {E : Ω → X → ℝ} (hE : Measurable (Function.uncurry E))
@@ -54,25 +99,23 @@ theorem integral_integral_tilted_sq_sum_eq_of_perm {Ω X ι : Type*} [Measurable
     dsimp only [Ψ]
     rw [abs_mul, sq]
     exact mul_le_mul h₁ h₂ (abs_nonneg _) ((abs_nonneg _).trans h₁)
-  have hin (k : ι) (hk : k ∈ K) (ω : Ω) : Integrable (Ψ k ω) (μ.tilted (E ω)) := by
-    exact integrable_of_measurable_bound
-      ((hΨm k hk).comp (measurable_const.prodMk measurable_id)) (hΨb k hk ω)
-  have hout (k : ι) (hk : k ∈ K) :
-      Integrable (fun ω => ∫ x, Ψ k ω x ∂(μ.tilted (E ω))) P :=
-    integrable_integral_tilted_of_abs_le hE (hΨm k hk) (hΨb k hk)
-  have hsym (k : ι) (hk : k ∈ K) :
-      (∫ ω, ∫ x, Ψ k₀ ω x ∂(μ.tilted (E ω)) ∂P) =
-      ∫ ω, ∫ x, Ψ k ω x ∂(μ.tilted (E ω)) ∂P := by
-    let π := Equiv.swap k₀ k
-    have hπ (j : ι) (hj : j ∈ K) : π j ∈ K := by
-      simp only [π, Equiv.swap_apply_def]
-      split_ifs <;> assumption
+  have hΨperm (π : Equiv.Perm ι) (hπ : ∀ j ∈ K, π j ∈ K) :
+      ∃ e : Ω ≃ᵐ Ω, ∃ e' : X ≃ᵐ X,
+        MeasurePreserving e P P ∧ MeasurePreserving e' μ μ ∧
+        (∀ ω x, E (e ω) (e' x) = E ω x) ∧
+        (∀ j ∈ K, ∀ ω x, Ψ j (e ω) (e' x) = Ψ (π j) ω x) := by
     obtain ⟨e, e', he, he', hEp, hFp⟩ := hperm π hπ
-    refine integral_integral_tilted_comp_equiv e e' he he' hEp fun ω x => ?_
-    simp only [Ψ, H, hFp k₀ hk₀, π, Equiv.swap_apply_left]
-    rw [Finset.sum_congr rfl (fun j hj => hFp j hj ω x)]
-    rw [Finset.sum_equiv π (t := K) (g := fun j => F j ω x)
-      (fun j => ⟨hπ j, fun hj => by simpa [π] using hπ (π j) hj⟩) fun _ _ => rfl]
+    refine ⟨e, e', he, he', hEp, fun j hj ω x => ?_⟩
+    have hmap : K.map π.toEmbedding = K :=
+      Finset.eq_of_subset_of_card_le (fun y hy => by
+        obtain ⟨a, ha, rfl⟩ := Finset.mem_map.1 hy
+        exact hπ a ha) (by rw [Finset.card_map])
+    have hH : H (e ω) (e' x) = H ω x := by
+      simp only [H]
+      rw [Finset.sum_congr rfl (fun j hj => hFp j hj ω x)]
+      conv_rhs => rw [← hmap, Finset.sum_map]
+      rfl
+    simp only [Ψ, hH, hFp j hj ω x]
   have hsum (ω : Ω) (x : X) : ∑ k ∈ K, Ψ k ω x = K.card * (H ω x) ^ 2 := by
     simp only [Ψ, ← Finset.sum_mul]
     have h : ∑ k ∈ K, (c * K.card * F k ω x - g) = K.card * H ω x := by
@@ -84,14 +127,8 @@ theorem integral_integral_tilted_sq_sum_eq_of_perm {Ω X ι : Type*} [Measurable
   change (∫ ω, ∫ x, (H ω x) ^ 2 ∂(μ.tilted (E ω)) ∂P) =
     ∫ ω, ∫ x, Ψ k₀ ω x ∂(μ.tilted (E ω)) ∂P
   apply mul_left_cancel₀ hK
-  calc
-    _ = ∫ ω, ∫ x, ∑ k ∈ K, Ψ k ω x ∂(μ.tilted (E ω)) ∂P := by
-      simp only [hsum, integral_const_mul]
-    _ = ∑ k ∈ K, ∫ ω, ∫ x, Ψ k ω x ∂(μ.tilted (E ω)) ∂P :=
-      integral_integral_finset_sum_dep P (fun ω => μ.tilted (E ω)) K Ψ hin hout
-    _ = ∑ _k ∈ K, ∫ ω, ∫ x, Ψ k₀ ω x ∂(μ.tilted (E ω)) ∂P :=
-      Finset.sum_congr rfl fun k hk => (hsym k hk).symm
-    _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+  rw [← integral_integral_tilted_sum_eq_card_mul_of_perm hE hk₀ hΨm hΨb hΨperm]
+  simp only [hsum, integral_const_mul]
 
 /-- Removing one term of a bounded centered sum inside a product costs the bound for the
 multiplier times the bound for the removed term. The same tilted law is used on both sides. -/
@@ -134,6 +171,47 @@ theorem integral_integral_tilted_mul_sum_le_erase {Ω X ι : Type*} [MeasurableS
   rw [heq, mul_add]
   exact add_le_add le_rfl ((le_abs_self _).trans hrem)
 
+/-- Relabelling the coordinates of two independent i.i.d. samples by a permutation `π` is
+measure preserving and relabels the coordinatewise fields `θ (z j, x j)` by `π`. -/
+theorem exists_measurePreserving_pi_prod_comp_perm {Z X T ι : Type*} [Fintype ι]
+    [MeasurableSpace Z] [MeasurableSpace X] (ρ : Measure Z) (ν : Measure X) [SigmaFinite ρ]
+    [SigmaFinite ν] (θ : Z × X → T) (π : Equiv.Perm ι) :
+    ∃ e : (ι → Z) ≃ᵐ (ι → Z), ∃ e' : (ι → X) ≃ᵐ (ι → X),
+      MeasurePreserving e (Measure.pi fun _ : ι => ρ) (Measure.pi fun _ : ι => ρ) ∧
+      MeasurePreserving e' (Measure.pi fun _ : ι => ν) (Measure.pi fun _ : ι => ν) ∧
+      ∀ z x, (fun j => θ (e z j, e' x j)) = (fun j => θ (z j, x j)) ∘ π := by
+  obtain ⟨e, he, hmp⟩ := exists_measurePreserving_comp_perm_pi ρ π
+  obtain ⟨e', he', hmp'⟩ := exists_measurePreserving_comp_perm_pi ν π
+  exact ⟨e, e', hmp, hmp', fun z x => funext fun j => by simp only [he, he', Function.comp_apply]⟩
+
+/-- The first-moment identity `𝔼 ⟨∑_{j ∈ K} f(θ(z_j, x_j))⟩ = |K| 𝔼 ⟨f(θ(z_i, x_i))⟩` for
+fields formed coordinatewise from independent disorder and state samples, under an interaction
+invariant by the permutations of `K`. -/
+theorem integral_integral_pi_tilted_sum_eq_card_mul {Z X T ι : Type*} [Fintype ι]
+    [MeasurableSpace Z] [MeasurableSpace X] [MeasurableSpace T]
+    (ρ : Measure Z) (ν : Measure X) [IsProbabilityMeasure ρ] [IsProbabilityMeasure ν]
+    {θ : Z × X → T} (hθ : Measurable θ) {V : (ι → T) → ℝ} (hV : Measurable V)
+    {K : Finset ι} {i : ι} (hi : i ∈ K)
+    (hperm : ∀ π : Equiv.Perm ι, (∀ j ∈ K, π j ∈ K) → ∀ s, V (s ∘ π) = V s)
+    {f : T → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ t, |f t| ≤ C) :
+    let P := Measure.pi fun _ : ι => ρ
+    let μ := Measure.pi fun _ : ι => ν
+    let S (z : ι → Z) (x : ι → X) (j : ι) := θ (z j, x j)
+    let E (z : ι → Z) (x : ι → X) := V (S z x)
+    (∫ z, ∫ x, ∑ j ∈ K, f (S z x j) ∂(μ.tilted (E z)) ∂P) =
+      K.card * ∫ z, ∫ x, f (S z x i) ∂(μ.tilted (E z)) ∂P := by
+  intro P μ S E
+  have hS (j : ι) : Measurable (fun p : (ι → Z) × (ι → X) => S p.1 p.2 j) :=
+    hθ.comp (((measurable_pi_apply j).comp measurable_fst).prodMk
+      ((measurable_pi_apply j).comp measurable_snd))
+  have hE : Measurable (Function.uncurry E) := hV.comp (measurable_pi_iff.mpr hS)
+  refine integral_integral_tilted_sum_eq_card_mul_of_perm hE hi
+    (F := fun j z x => f (S z x j)) (fun j _ => hf.comp (hS j)) (fun _ _ _ _ => hC _) ?_
+  intro π hπ
+  obtain ⟨e, e', he, he', hcoord⟩ := exists_measurePreserving_pi_prod_comp_perm ρ ν θ π
+  exact ⟨e, e', he, he', fun z x => by dsimp only [E, S]; rw [hcoord, hperm π hπ],
+    fun j _ z x => congrArg (fun v : ι → T => f (v j)) (hcoord z x)⟩
+
 /-- The centered-sum identity for fields formed coordinatewise from independent disorder
 and state samples. The two coordinate laws may be different, and the field map and the
 permutation-invariant interaction may take values in arbitrary measurable spaces. -/
@@ -159,16 +237,8 @@ theorem integral_integral_pi_tilted_sq_sum_eq {Z X T ι : Type*} [Fintype ι]
   refine integral_integral_tilted_sq_sum_eq_of_perm hE hi
     (F := fun j z x => f (S z x j)) (fun j _ => hf.comp (hS j)) (fun _ _ _ _ => hC _) c g ?_
   intro π hπ
-  let ez := (MeasurableEquiv.piCongrLeft (fun _ : ι => Z) π).symm
-  let ex := (MeasurableEquiv.piCongrLeft (fun _ : ι => X) π).symm
-  have hcoord (z : ι → Z) (x : ι → X) : S (ez z) (ex x) = S z x ∘ π := by
-    funext j
-    change θ ((Equiv.piCongrLeft (fun _ => Z) π).symm z j,
-      (Equiv.piCongrLeft (fun _ => X) π).symm x j) = θ (z (π j), x (π j))
-    simp only [Equiv.piCongrLeft_symm_apply]
-  exact ⟨ez, ex, (measurePreserving_piCongrLeft (fun _ : ι => ρ) π).symm,
-    (measurePreserving_piCongrLeft (fun _ : ι => ν) π).symm, fun z x => by
-      dsimp only [E]; rw [hcoord, hperm π hπ],
+  obtain ⟨e, e', he, he', hcoord⟩ := exists_measurePreserving_pi_prod_comp_perm ρ ν θ π
+  exact ⟨e, e', he, he', fun z x => by dsimp only [E, S]; rw [hcoord, hperm π hπ],
     fun j _ z x => congrArg (fun v : ι → T => f (v j)) (hcoord z x)⟩
 
 end MeasureTheory

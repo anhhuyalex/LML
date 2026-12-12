@@ -63,10 +63,7 @@ theorem exists_continuousSpinCost_le_of_slot_invariant (q : ℕ) (γ₀ : ℝ≥
         ∀ t s, θ (e t) s = θ t (s ∘ ψ)) →
       Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-        [∀ (L : Type) [Fintype L],
-          TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : L => η))]
+        [BorelSpace (Lp ℝ 1 η)]
         [MeasurableSpace.CountablyGenerated α],
       16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 →
       ∀ A₀ : ℝ, 4 * (q + 1) ≤ A₀ →
@@ -80,7 +77,7 @@ theorem exists_continuousSpinCost_le_of_slot_invariant (q : ℕ) (γ₀ : ℝ≥
         continuousSpinCost η θ ν γ N k ≤ 2 * (1 / 2) ^ n * k + k ^ 3 * A n / N := by
   rcases Nat.eq_zero_or_pos q with rfl | hq
   · refine ⟨0, le_rfl, ?_⟩
-    intro α _ T _ θ hθm Sθ hSm hθ ν _ _ hU η _ _ _ _ _ _ _ _ A₀ hA₀ _ A hA0 hAsucc n N k γ _ _
+    intro α _ T _ θ hθm Sθ hSm hθ ν _ _ hU η _ _ _ _ _ A₀ hA₀ _ A hA0 hAsucc n N k γ _ _
     rw [continuousSpinCost_unary η hθm hθ ν]
     have := nonempty_of_isProbabilityMeasure η
     have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary α)
@@ -92,7 +89,7 @@ theorem exists_continuousSpinCost_le_of_slot_invariant (q : ℕ) (γ₀ : ℝ≥
     positivity
   obtain ⟨K, hK0, hK⟩ := exists_continuousSpinCost_le.{w₁, w₂} q hq γ₀
   refine ⟨K, hK0, ?_⟩
-  intro α _ T _ θ hθm Sθ hSm hθ ν _ hperm hU η _ _ _ _ _ _ _ h610
+  intro α _ T _ θ hθm Sθ hSm hθ ν _ hperm hU η _ _ _ _ h610
   exact hK hθm hSm hθ ν hU η h610
     (fun {ι} _ _ A lam γ hγ _ hA hq' d {μs} _ hμ =>
       transportCost_removedSitesDensity_le_cavityOperator η hθm hθ ν hperm A lam γ hγ hA hq' d
@@ -115,10 +112,7 @@ theorem exists_coupling_siteDensities_le_of_slot_invariant (q : ℕ) (γ₀ : �
         ∀ t s, θ (e t) s = θ t (s ∘ ψ)) →
       Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-        [∀ (L : Type) [Fintype L],
-          TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : L => η))]
+        [BorelSpace (Lp ℝ 1 η)]
         [MeasurableSpace.CountablyGenerated α],
       16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 →
       ∀ A₀ : ℝ, 4 * (q + 1) ≤ A₀ →
@@ -140,7 +134,7 @@ theorem exists_coupling_siteDensities_le_of_slot_invariant (q : ℕ) (γ₀ : �
             ENNReal.ofReal (2 * (1 / 2) ^ n * k + k ^ 3 * A n / N + ε) := by
   rcases Nat.eq_zero_or_pos q with rfl | hq
   · refine ⟨0, le_rfl, ?_⟩
-    intro α _ T _ θ hθm Sθ hSm hθ ν _ _ hU η _ _ _ _ _ _ _ _ A₀ hA₀ _ A hA0 hAsucc n N k γ _ _ ι _ _
+    intro α _ T _ θ hθm Sθ hSm hθ ν _ _ hU η _ _ _ _ _ A₀ hA₀ _ A hA0 hAsucc n N k γ _ _ ι _ _
       _ lam hlam s _ μ _ _ hfix ε hε
     have hl : lam = γ := by
       rw [Nat.choose_zero_right, Nat.cast_one, mul_one] at hlam
@@ -150,7 +144,7 @@ theorem exists_coupling_siteDensities_le_of_slot_invariant (q : ℕ) (γ₀ : �
     refine ⟨π, h1, h2, h3.le.trans (zero_le)⟩
   obtain ⟨K, hK0, hK⟩ := exists_coupling_siteDensities_le.{w₁, w₂} q hq γ₀
   refine ⟨K, hK0, ?_⟩
-  intro α _ T _ θ hθm Sθ hSm hθ ν _ hperm hU η _ _ _ _ _ _ _ h610
+  intro α _ T _ θ hθm Sθ hSm hθ ν _ hperm hU η _ _ _ _ h610
   exact hK hθm hSm hθ ν hU η h610
     (fun {ι} _ _ A lam γ hγ _ hA hq' d {μs} _ hμ =>
       transportCost_removedSitesDensity_le_cavityOperator η hθm hθ ν hperm A lam γ hγ hA hq' d

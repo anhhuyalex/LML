@@ -314,10 +314,7 @@ theorem exists_continuousSpinCost_le_of_law (q : ℕ) (γ₀ : ℝ≥0) :
       (∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ) →
       Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-        [∀ (L : Type) [Fintype L],
-          TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : L => η))]
+        [BorelSpace (Lp ℝ 1 η)]
         [MeasurableSpace.CountablyGenerated α],
       16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 →
       ∀ A₀ : ℝ, 4 * (q + 1) ≤ A₀ →
@@ -331,7 +328,7 @@ theorem exists_continuousSpinCost_le_of_law (q : ℕ) (γ₀ : ℝ≥0) :
         continuousSpinCost η θ ν γ N k ≤ 2 * (1 / 2) ^ n * k + k ^ 3 * A n / N := by
   obtain ⟨K, hK0, hK⟩ := exists_continuousSpinCost_le_of_slot_invariant.{w₁, w₁} q γ₀
   refine ⟨K, hK0, ?_⟩
-  intro α _ _ _ _ _ T _ θ hθc hθm Sθ hSm hθ ν _ hsym hU η _ _ _ _ _ _ _ h610 A₀ hA₀ hA₀' A hA0 hAs
+  intro α _ _ _ _ _ T _ θ hθc hθm Sθ hSm hθ ν _ hsym hU η _ _ _ _ h610 A₀ hA₀ hA₀' A hA0 hAs
     n N k γ hγ hN
   have : Nonempty α := nonempty_of_isProbabilityMeasure η
   have hθ0 : Measurable θ :=
@@ -369,10 +366,7 @@ theorem exists_coupling_siteDensities_le_of_law (q : ℕ) (γ₀ : ℝ≥0) :
       (∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ) →
       Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-        [∀ (L : Type) [Fintype L],
-          TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : L => η))]
+        [BorelSpace (Lp ℝ 1 η)]
         [MeasurableSpace.CountablyGenerated α],
       16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 →
       ∀ A₀ : ℝ, 4 * (q + 1) ≤ A₀ →
@@ -394,7 +388,7 @@ theorem exists_coupling_siteDensities_le_of_law (q : ℕ) (γ₀ : ℝ≥0) :
             ENNReal.ofReal (2 * (1 / 2) ^ n * k + k ^ 3 * A n / N + ε) := by
   obtain ⟨K, hK0, hK⟩ := exists_coupling_siteDensities_le_of_slot_invariant.{w₁, w₁} q γ₀
   refine ⟨K, hK0, ?_⟩
-  intro α _ _ _ _ _ T _ θ hθc hθm Sθ hSm hθ ν _ hsym hU η _ _ _ _ _ _ _ h610 A₀ hA₀ hA₀' A hA0 hAs
+  intro α _ _ _ _ _ T _ θ hθc hθm Sθ hSm hθ ν _ hsym hU η _ _ _ _ h610 A₀ hA₀ hA₀' A hA0 hAs
     n N k γ hγ hN ι _ _ hι lam hlam s hs μ _ hμ hfix ε hε
   have : Nonempty α := nonempty_of_isProbabilityMeasure η
   have hθ0 : Measurable θ :=

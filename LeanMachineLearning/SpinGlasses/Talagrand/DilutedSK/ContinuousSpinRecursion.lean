@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.CountablyGeneratedPi
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityStep
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricRecursion
 
@@ -43,10 +44,7 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
       (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
       Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-        [∀ (L : Type) [Fintype L],
-          TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : L => η))]
+        [BorelSpace (Lp ℝ 1 η)]
         [MeasurableSpace.CountablyGenerated α],
       16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 →
       (∀ {ι : Type} [Fintype ι] [LinearOrder ι] (A : Finset ι) (lam γ : ℝ≥0),
@@ -80,7 +78,7 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
         ∫ r : ℕ, Dm (r * (q + 1 - 1)) ∂poissonMeasure ((k : ℝ≥0) * γ) := by
   obtain ⟨K, hK0, hK⟩ := exists_transportCost_siteDensityLaw_le_chain.{w₁, w₂} q hq (γ₀ : ℝ)
   refine ⟨K, hK0, ?_⟩
-  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ _ _ h610 h646 A₀ hA₀ hA₀' Dm hDm0 hDm2 hDmmono
+  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ h610 h646 A₀ hA₀ hA₀' Dm hDm0 hDm2 hDmmono
     N k
     hNk hk1 ι _ _ hN lam γ hlam hγ hDmc A hAk μ _ hμ hfix
   have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
@@ -203,10 +201,7 @@ theorem exists_continuousSpinCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : �
       (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
       Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-        [∀ (L : Type) [Fintype L],
-          TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : L => η))]
+        [BorelSpace (Lp ℝ 1 η)]
         [MeasurableSpace.CountablyGenerated α],
       16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 →
       (∀ {ι : Type} [Fintype ι] [LinearOrder ι] (A : Finset ι) (lam γ : ℝ≥0),
@@ -234,7 +229,7 @@ theorem exists_continuousSpinCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : �
               ∂poissonMeasure m := by
   obtain ⟨K, hK0, hK⟩ := exists_toReal_transportCost_le_continuous.{w₁, w₂} q hq γ₀
   refine ⟨K, hK0, ?_⟩
-  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ _ _ h610 h646 A₀ hA₀ hA₀' γ hγ N k hNk
+  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ h610 h646 A₀ hA₀ hA₀' γ hγ N k hNk
   have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure η

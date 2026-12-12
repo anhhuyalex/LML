@@ -49,10 +49,7 @@ theorem exists_continuousSpinCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) 
       (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
       Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-        [∀ (L : Type) [Fintype L],
-          TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : L => η))]
+        [BorelSpace (Lp ℝ 1 η)]
         [MeasurableSpace.CountablyGenerated α],
       16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 →
       (∀ {ι : Type} [Fintype ι] [LinearOrder ι] (A : Finset ι) (lam γ : ℝ≥0),
@@ -80,7 +77,7 @@ theorem exists_continuousSpinCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) 
         continuousSpinCost η θ ν γ N k ≤ 2 * (1 / 2) ^ n * k + k ^ 3 * A n / N := by
   obtain ⟨K, hK0, hK⟩ := exists_continuousSpinCost_recursion.{w₁, w₂} q hq γ₀
   refine ⟨K, hK0, ?_⟩
-  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ _ _ h610 h646 A₀ hA₀ hA₀' A hA0 hA n N k γ hγ hN
+  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ h610 h646 A₀ hA₀ hA₀' A hA0 hA n N k γ hγ hN
   obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure η
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => a₀)
   have hint2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν :=
@@ -145,10 +142,7 @@ theorem exists_coupling_siteDensities_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ�
       (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
       Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
-        [∀ (L : Type) [Fintype L],
-          TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : L => η))]
+        [BorelSpace (Lp ℝ 1 η)]
         [MeasurableSpace.CountablyGenerated α],
       16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 →
       (∀ {ι : Type} [Fintype ι] [LinearOrder ι] (A : Finset ι) (lam γ : ℝ≥0),
@@ -184,7 +178,7 @@ theorem exists_coupling_siteDensities_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ�
             ENNReal.ofReal (2 * (1 / 2) ^ n * k + k ^ 3 * A n / N + ε) := by
   obtain ⟨K, hK0, hK⟩ := exists_continuousSpinCost_le.{w₁, w₂} q hq γ₀
   refine ⟨K, hK0, ?_⟩
-  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ _ _ h610 h646 A₀ hA₀ hA₀' A hA0 hA n N k γ hγ hN
+  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ h610 h646 A₀ hA₀ hA₀' A hA0 hA n N k γ hγ hN
     ι _ _ hι lam hlam A' hA' μ _ hμ hfix ε hε
   have hcost := hK hθm hSm hθ ν hU η h610 h646 A₀ hA₀ hA₀' A hA0 hA n N k γ hγ hN
   exact exists_coupling_of_continuousSpinCost_lt hθm hθ (by linarith) hι hlam hA' hμ hfix

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # A fresh coordinate in a tilted product
@@ -24,8 +25,9 @@ tilted, each by a bounded energy, so one tilted coordinate has a density at most
   result is expressed with the law `θ_*(μ ⊗ ν)` of the fresh coordinate (for a Gaussian-stable `θ`
   this is again the base law), the extra variable `a` of the observable carrying an independent
   law `τ`;
-* `MeasureTheory.integral_integral_integral_tilted_comm`: Fubini for a bounded observable, a
-  tilted environment average and a fixed law;
+* `MeasureTheory.integral_integral_integral_kernel_comm`: Fubini for a bounded observable, an
+  environment average of a kernel and a fixed law; `integral_integral_integral_tilted_comm` is the
+  case of tilted laws;
 * `MeasureTheory.integral_integral_integral_prod_pi_tilted_comp_le`: the combination, with the
   environment `ω` of the energy `E ω` of the variable `a` (spins), and a bound given for each value
   `y` of the fresh coordinate.
@@ -34,6 +36,7 @@ tilted, each by a bounded energy, so one tilted coordinate has a density at most
 @[expose] public section
 
 open MeasureTheory
+open scoped ProbabilityTheory
 
 namespace MeasureTheory
 
@@ -192,43 +195,41 @@ theorem integral_integral_prod_pi_tilted_comp_le
         change ‖H q.1 q.2‖ ≤ C
         rw [Real.norm_of_nonneg (hHb _ _).1]; exact (hHb _ _).2)
 
-/-- **Fubini for a tilted environment average.** For a bounded nonnegative observable
+/-- **Fubini for a kernel average.** For a bounded measurable observable `g(ω, a, y)`, the
+integral against a finite law `ρ` of `y` commutes with the average of `a ∼ κ ω` over `ω ∼ P`. The
+proof writes the iterated average as an integral against `P ⊗ₘ κ`. -/
+theorem integral_integral_integral_kernel_comm {Ω α T : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [MeasurableSpace T] {P : Measure Ω} [IsFiniteMeasure P]
+    {κ : ProbabilityTheory.Kernel Ω α} [ProbabilityTheory.IsFiniteKernel κ] {ρ : Measure T}
+    [IsFiniteMeasure ρ] {g : Ω → α → T → ℝ}
+    (hg : Measurable fun p : (Ω × α) × T => g p.1.1 p.1.2 p.2) {C : ℝ}
+    (hgC : ∀ ω a y, |g ω a y| ≤ C) :
+    ∫ ω, ∫ a, ∫ y, g ω a y ∂ρ ∂κ ω ∂P = ∫ y, ∫ ω, ∫ a, g ω a y ∂κ ω ∂P ∂ρ := by
+  have hint : Integrable (fun p : (Ω × α) × T => g p.1.1 p.1.2 p.2) ((P ⊗ₘ κ).prod ρ) :=
+    Integrable.of_bound hg.aestronglyMeasurable C (ae_of_all _ fun p => hgC _ _ _)
+  have hsec (y : T) : Integrable (fun p : Ω × α => g p.1 p.2 y) (P ⊗ₘ κ) :=
+    Integrable.of_bound (hg.comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable C
+      (ae_of_all _ fun p => hgC _ _ _)
+  rw [← Measure.integral_compProd (f := fun p : Ω × α => ∫ y, g p.1 p.2 y ∂ρ)
+    hint.integral_prod_left, integral_integral_swap hint]
+  exact integral_congr_ae (ae_of_all _ fun y => Measure.integral_compProd (hsec y))
+
+/-- **Fubini for a tilted environment average.** For a bounded measurable observable
 `g(ω, a, y)`, the integral against a fixed finite law `ρ` of `y` commutes with the average over the
-environment `ω` of the tilted law of `a`. -/
+environment `ω` of the tilted law of `a`: the case `κ ω = μ.tilted (E ω)` of
+`integral_integral_integral_kernel_comm`. -/
 theorem integral_integral_integral_tilted_comm {Ω α T : Type*} [MeasurableSpace Ω]
     [MeasurableSpace α] [MeasurableSpace T] {P : Measure Ω} [IsFiniteMeasure P]
     {μ : Measure α} {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
     (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {ρ : Measure T} [IsFiniteMeasure ρ]
     {g : Ω → α → T → ℝ} (hg : Measurable fun p : (Ω × α) × T => g p.1.1 p.1.2 p.2) {C : ℝ}
-    (hg0 : ∀ ω a y, 0 ≤ g ω a y) (hgC : ∀ ω a y, g ω a y ≤ C) :
+    (hgC : ∀ ω a y, |g ω a y| ≤ C) :
     ∫ ω, ∫ a, ∫ y, g ω a y ∂ρ ∂(μ.tilted (E ω)) ∂P =
-      ∫ y, ∫ ω, ∫ a, g ω a y ∂(μ.tilted (E ω)) ∂P ∂ρ := by
-  have hint : ∀ ω, Integrable (fun p : α × T => g ω p.1 p.2) ((μ.tilted (E ω)).prod ρ) :=
-    fun ω => by
-      have hgω : Measurable fun p : α × T => g ω p.1 p.2 :=
-        hg.comp ((measurable_const.prodMk measurable_fst).prodMk measurable_snd)
-      exact Integrable.of_bound (C := C) hgω.aestronglyMeasurable
-        (ae_of_all _ fun p => by rw [Real.norm_of_nonneg (hg0 _ _ _)]; exact hgC _ _ _)
-  have h1 : ∀ ω, ∫ a, ∫ y, g ω a y ∂ρ ∂(μ.tilted (E ω)) =
-      ∫ y, ∫ a, g ω a y ∂(μ.tilted (E ω)) ∂ρ := fun ω => by
-    have := hprob ω
-    exact integral_integral_swap (hint ω)
-  simp_rw [h1]
-  have hm : Measurable fun p : Ω × T => ∫ a, g p.1 a p.2 ∂(μ.tilted (E p.1)) :=
-    measurable_integral_tilted_dep (μ := μ) (e := fun (p : Ω × T) a => E p.1 a)
-      (Y := fun (p : Ω × T) a => g p.1 a p.2)
-      (hE.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd))
-      (hg.comp (((measurable_fst.comp measurable_fst).prodMk measurable_snd).prodMk
-        (measurable_snd.comp measurable_fst)))
-  refine integral_integral_swap (Integrable.of_bound (C := C) hm.aestronglyMeasurable
-    (ae_of_all _ fun p => ?_))
-  have := hprob p.1
-  change ‖∫ a, g p.1 a p.2 ∂(μ.tilted (E p.1))‖ ≤ C
-  rw [Real.norm_of_nonneg (integral_nonneg fun a => hg0 _ _ _)]
-  simpa using integral_mono_of_nonneg (μ := μ.tilted (E p.1)) (f := fun a => g p.1 a p.2)
-    (g := fun _ => C) (ae_of_all _ fun a => hg0 _ _ _) (integrable_const C)
-    (ae_of_all _ fun a => hgC _ _ _)
-
+      ∫ y, ∫ ω, ∫ a, g ω a y ∂(μ.tilted (E ω)) ∂P ∂ρ :=
+  have : ProbabilityTheory.IsMarkovKernel ⟨fun ω => μ.tilted (E ω), μ.measurable_tilted hE⟩ :=
+    ⟨hprob⟩
+  integral_integral_integral_kernel_comm
+    (κ := ⟨fun ω => μ.tilted (E ω), μ.measurable_tilted hE⟩) hg hgC
 
 /-- **A fresh coordinate in a tilted product, averaged over the environment.** The energy of the
 variable `a` depends on an environment `ω ∼ P`; the product law of `(a, ξ)` is tilted by
@@ -293,7 +294,8 @@ theorem integral_integral_integral_prod_pi_tilted_comp_le
     (ae_of_all _ hpt)).trans ?_
   rw [integral_const_mul]
   refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-  rw [integral_integral_integral_tilted_comm hE hprob (ρ := ρ) hg hg0 hgC]
+  rw [integral_integral_integral_tilted_comm hE hprob (ρ := ρ) hg
+    fun ω a y => (abs_of_nonneg (hg0 ω a y)).trans_le (hgC ω a y)]
   simpa using integral_mono_of_nonneg (μ := ρ)
     (f := fun y => ∫ ω, ∫ a, g ω a y ∂(μα.tilted (E ω)) ∂P) (g := fun _ => S)
     (ae_of_all _ fun y => integral_nonneg fun ω => integral_nonneg fun a => hg0 _ _ _)
