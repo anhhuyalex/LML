@@ -139,6 +139,12 @@ noncomputable def dilutedDisorder (ι : Type*) [Fintype ι] (p : ℕ) {T : Type*
     Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :=
   Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)
 
+theorem dilutedDisorder_def (ι : Type*) [Fintype ι] (p : ℕ) {T : Type*} [MeasurableSpace T]
+    (ν : Measure T) (lam : ℝ≥0) :
+    dilutedDisorder ι p ν lam =
+      Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) :=
+  rfl
+
 instance {ι : Type*} [Fintype ι] {T : Type*} [MeasurableSpace T] (p : ℕ) (ν : Measure T)
     [IsProbabilityMeasure ν] (lam : ℝ≥0) : IsProbabilityMeasure (dilutedDisorder ι p ν lam) :=
   inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : {I : Finset ι // I.card = p} =>

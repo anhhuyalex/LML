@@ -169,10 +169,7 @@ theorem replica_decoupling_comb_nonneg (f : α → ℝ) (A U : α → α → ℝ
     0 ≤ κ * (6 * (I12 - IA * IΦ) + 4 * I13 + 4 * I23) := hnonneg
     _ = (-2 * κ) * I12 + (4 * κ) * I13 + (4 * κ) * I23 + (-6 * κ) * (IΦ * IA) + 8 * κ * I12 :=
         hcomb_eq.symm
-    _ = _ := by
-        change (-2 * κ) * I12 + (4 * κ) * I13 + (4 * κ) * I23 + (-6 * κ) * (IΦ * IA) +
-            8 * κ * I12 = _
-        rw [h12, h34]
+    _ = _ := by rw [h12, h34]
 
 section Compensated
 

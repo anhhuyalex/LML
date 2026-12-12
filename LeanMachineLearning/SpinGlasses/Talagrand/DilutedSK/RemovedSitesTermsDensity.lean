@@ -138,7 +138,9 @@ theorem exists_removedSitesDensity_eq_termsDensityField (hθm : Measurable (Func
           ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
             (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2)) (by simp)]
       refine Finset.sum_congr rfl fun j _ => ?_
-      rw [hσ, ← he, glueDisorder_of_not_disjoint _ A _ _ j.1.1.1 j.1.1.2]
+      rw [show (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
+          (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2 = _ from hσ j.1 ρ y, ← he,
+        glueDisorder_of_not_disjoint _ A _ _ j.1.1.1 j.1.1.2]
       rfl
     rw [hweight]
     simp only [termsDensityField]

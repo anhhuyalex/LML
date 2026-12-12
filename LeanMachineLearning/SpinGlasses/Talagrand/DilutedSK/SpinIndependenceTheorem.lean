@@ -48,7 +48,8 @@ theorem exists_mul_exp_neg_le {A₀ θ : ℝ} (hA₀ : 0 ≤ A₀) (hθ : 0 < θ
 
 /-- **Carathéodory form of joint measurability.** A term `θ t s` that is measurable in the parameter
 `t` and `A`-Lipschitz (6.173) in the clause spins `s` is jointly measurable. -/
-theorem measurable_uncurry_of_abs_sub_le {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} {A : ℝ≥0}
+theorem measurable_uncurry_of_abs_sub_le {T : Type*} [MeasurableSpace T] {p : ℕ}
+    {θ : T → (Fin p → ℝ) → ℝ} {A : ℝ≥0}
     (hθm : ∀ s, Measurable fun t => θ t s)
     (hA : ∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j)) :
     Measurable (Function.uncurry θ) :=

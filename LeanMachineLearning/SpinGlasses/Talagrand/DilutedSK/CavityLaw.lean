@@ -228,9 +228,7 @@ variable (η : Measure X) [IsProbabilityMeasure η] (A : Finset ι)
 
 /-- Under the cavity law, the spin at a site outside `A` has the law of the corresponding spin of
 the Gibbs measure of the smaller system. -/
-theorem map_apply_cavityLaw_of_notMem [IsProbabilityMeasure
-      ((Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ r₀ t₀))]
-    {i : ι} (h : i ∉ A) :
+theorem map_apply_cavityLaw_of_notMem {i : ι} (h : i ∉ A) :
     (cavityLaw p θ η A r₀ t₀).map (fun σ => σ i) =
       ((Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ r₀ t₀)).map
         (fun ρ => ρ ⟨i, h⟩) := by

@@ -95,6 +95,51 @@ theorem integral_integral_log_cavity_eq_integral_log_termsCavityAverage (q : ℕ
     refine Real.measurable_log.comp (measurable_termsCavityAverage (fun j s => ?_) fun i => ?_)
     · exact (measurable_pi_apply s).comp ((measurable_fst).comp (measurable_pi_apply j))
     · exact (measurable_pi_apply i.2).comp ((measurable_snd).comp (measurable_pi_apply i.1))
+  have hbox : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ), ∀ i, |y i| ≤ 1 := by
+    rw [ae_all_iff]
+    intro i
+    have : ∀ᵐ x ∂μ, |x| ≤ 1 :=
+      (ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ)).mono fun x hx => abs_le.2 hx
+    exact (measurePreserving_eval (fun _ : {j // j ∉ ({a} : Finset ι)} => μ) i
+      ).quasiMeasurePreserving.ae (p := fun x : ℝ => |x| ≤ 1) this
+  have hpt : ∀ (τ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)} ×
+      ℕ → T) (y : {j // j ∉ ({a} : Finset ι)} → ℝ), (∀ i, |y i| ≤ 1) →
+      log (∑ ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ,
+        (∏ i, (1 + y i * ((ρ i : ℤ) : ℝ)) / 2) * cavityObservable (q + 1) θ a
+          (fun I => (glueDisorder (q + 1) ({a} : Finset ι) (fun _ => d)
+            (fun I => (n I, fun k => τ (I, k))) I).1)
+          (fun I => (glueDisorder (q + 1) ({a} : Finset ι) (fun _ => d)
+            (fun I => (n I, fun k => τ (I, k))) I).2) ρ) = g (Dm (τ, y)) := by
+    intro τ y hy
+    have hr : ∀ I : {I : Finset ι // I.card = q + 1}, ¬ Disjoint I.1 ({a} : Finset ι) →
+        (glueDisorder (q + 1) ({a} : Finset ι) (fun _ => d)
+          (fun I => (n I, fun k => τ (I, k))) I).1 = (ωn I).1 := fun I hI => by
+      rw [glueDisorder_of_not_disjoint _ _ _ _ I hI, hωn, glueDisorder_of_not_disjoint _ _ _ _ I hI]
+    have hobs : ∀ ρ, cavityObservable (q + 1) θ a
+        (fun I => (glueDisorder (q + 1) ({a} : Finset ι) (fun _ => d)
+          (fun I => (n I, fun k => τ (I, k))) I).1)
+        (fun I => (glueDisorder (q + 1) ({a} : Finset ι) (fun _ => d)
+          (fun I => (n I, fun k => τ (I, k))) I).2) ρ =
+        cavityObservable (q + 1) θ a (fun I => (ωn I).1)
+          (fun I => (glueDisorder (q + 1) ({a} : Finset ι) (fun _ => d)
+            (fun I => (n I, fun k => τ (I, k))) I).2) ρ := fun ρ =>
+      congrFun (cavityObservable_congr_data (q + 1) θ a (fun I hI => hr I hI)
+        (fun _ _ _ _ => rfl)) ρ
+    have ht : ∀ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
+        ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (ωn I.1).1),
+        (glueDisorder (q + 1) ({a} : Finset ι) (fun _ => d)
+          (fun I => (n I, fun k => τ (I, k))) j.1.1).2 (j.2 : ℕ) = τ (j.1, (j.2 : ℕ)) := fun j => by
+      rw [glueDisorder_of_not_disjoint _ _ _ _ j.1.1 j.1.2]
+    have hcl : ∀ i, max (-1) (min 1 (y i)) = y i := fun i => by
+      rw [min_eq_right (abs_le.1 (hy i)).2, max_eq_right (abs_le.1 (hy i)).1]
+    simp only [hobs]
+    rw [hform _ y hy]
+    simp only [hg, hDm, hcl, ht]
+  have hbd : ∀ p, |g (Dm p)| ≤ ∑ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
+      ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (ωn I.1).1), Sθ (p.1 (j.1, (j.2 : ℕ))) := fun p =>
+    abs_log_termsCavityAverage_le (fun j s => θ (p.1 (j.1, (j.2 : ℕ))) (s ∘ σ j))
+      (fun j => Sθ (p.1 (j.1, (j.2 : ℕ)))) (fun j x => hθ _ _)
+      (fun i => abs_max_neg_one_min_one_le _)
   sorry
 
 end SpinGlasses

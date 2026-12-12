@@ -66,10 +66,11 @@ theorem integrable_abs_apply_cavityLaw (hθm : ∀ t, Measurable (θ t)) (hθ0 :
     have hmp := measurePreserving_eval (fun _ : {j // j ∉ A} => η) ⟨i, h⟩
     exact hmp.integrable_comp_of_integrable hη
 
+omit [MeasurableSpace T] in
 /-- The linear bound is non negative for non negative weights. -/
-theorem cavityEnergyBound_nonneg (θ' : T → (Fin p → ℝ) → ℝ) (L : ℝ≥0) (A : Finset ι)
+theorem cavityEnergyBound_nonneg (L : ℝ≥0) (A : Finset ι)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    {m : ι → ℝ} (hm : ∀ i, 0 ≤ m i) : 0 ≤ cavityEnergyBound p θ' L A r t m :=
+    {m : ι → ℝ} (hm : ∀ i, 0 ≤ m i) : 0 ≤ cavityEnergyBound p θ L A r t m :=
   Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
     add_nonneg (abs_nonneg _) (mul_nonneg L.2 (Finset.sum_nonneg fun i _ => hm i))
 

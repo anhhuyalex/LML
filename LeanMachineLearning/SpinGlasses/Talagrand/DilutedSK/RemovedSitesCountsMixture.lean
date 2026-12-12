@@ -125,8 +125,8 @@ theorem measure_removedSitesBad_eq_counts (q : ℕ) (A : Finset ι) (d : ℕ × 
       (measurable_pi_iff.2 fun j => (measurable_pi_apply (I, j)).comp measurable_snd)
   have hbadm : MeasurableSet (glueDisorder (q + 1) A (fun _ => d) ⁻¹' removedSitesBad (q + 1) A) :=
     measurable_glueDisorder_const (q + 1) A d (measurableSet_removedSitesBad (q + 1) A)
-  rw [← measure_glueDisorder_const_mem_removedSitesBad (q + 1) A _ d, ← hmap,
-    Measure.map_apply hregm hbadm]
+  rw [dilutedDisorder_def, ← measure_glueDisorder_const_mem_removedSitesBad (q + 1) A _ d,
+    ← hmap, Measure.map_apply hregm hbadm]
   have hpre : reg ⁻¹' (glueDisorder (q + 1) A (fun _ => d) ⁻¹' removedSitesBad (q + 1) A) =
       Prod.fst ⁻¹' {n | glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∈
           removedSitesBad (q + 1) A} := by

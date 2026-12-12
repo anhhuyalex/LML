@@ -60,7 +60,8 @@ theorem abs_dilutedEnergy_cavity_le_cavityEnergyBound (p : ℕ) {θ : T → (Fin
   have hsum : ∑ j : Fin p, dist ((σ ∘ I.1.orderEmbOfFin I.2) j) ((0 : Fin p → ℝ) j) =
       ∑ i ∈ I.1, |σ i| := by
     simp only [Function.comp_apply, Pi.zero_apply, Real.dist_eq, sub_zero]
-    exact Finset.sum_bij (fun j _ => I.1.orderEmbOfFin I.2 j) (fun j _ => Finset.orderEmbOfFin_mem _ _ _)
+    exact Finset.sum_bij (fun j _ => I.1.orderEmbOfFin I.2 j)
+      (fun j _ => Finset.orderEmbOfFin_mem _ _ _)
       (fun j _ j' _ h => (I.1.orderEmbOfFin I.2).injective h)
       (fun i hi => ⟨(I.1.orderIsoOfFin I.2).symm ⟨i, hi⟩, mem_univ _, by
         rw [← Finset.coe_orderIsoOfFin_apply]; simp⟩) (fun _ _ => rfl)

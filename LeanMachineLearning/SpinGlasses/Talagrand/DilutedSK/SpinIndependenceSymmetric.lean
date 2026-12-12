@@ -228,6 +228,7 @@ theorem MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le [Finite J] {p :
   cases nonempty_fintype J
   obtain ⟨N₁, hN₁⟩ := exists_abs_coupledAverage_sub_decoupledAverage_le hp hθm hθc hA hθ0 ν hM hw
     hUc hUb hV (γ₀ := γ₀) (ε := ε / 2) (by positivity)
+  have hθjoint := measurable_uncurry_of_abs_sub_le hθm hA
   obtain ⟨M₀, hM₀⟩ := (isCompact_univ_pi fun _ : J =>
     isCompact_Icc (a := -|C|) (b := |C|)).exists_bound_of_continuousOn hV.continuousOn
   set M : ℝ := max M₀ 0 with hMdef
@@ -257,14 +258,14 @@ theorem MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le [Finite J] {p :
   have h1 := Fintype.norm_inv_pow_smul_sum_sub_le (S := S) (ι := ι)
     (fun u => coupledAt p θ w (dilutedDisorder ι p ν lam) U V u) (M := M)
     (c := coupledAt p θ w (dilutedDisorder ι p ν lam) U V i)
-    (fun u => (Real.norm_eq_abs _).le.trans (abs_coupledAt_le hθm hθ0 lam w hUb' hC0 hM0 hVb u))
-    ((Real.norm_eq_abs _).le.trans (abs_coupledAt_le hθm hθ0 lam w hUb' hC0 hM0 hVb i))
-    (fun u hu => hsym.coupledAt_eq_of_injective hθm lam w hU hV.measurable hi hu) hn'
+    (fun u => (Real.norm_eq_abs _).le.trans (abs_coupledAt_le hθjoint hθ0 lam w hUb' hC0 hM0 hVb u))
+    ((Real.norm_eq_abs _).le.trans (abs_coupledAt_le hθjoint hθ0 lam w hUb' hC0 hM0 hVb i))
+    (fun u hu => hsym.coupledAt_eq_of_injective hθjoint lam w hU hV.measurable hi hu) hn'
   simp only [Real.norm_eq_abs, smul_eq_mul] at h1
   have hd : decoupledAverage p θ w (dilutedDisorder ι p ν lam) U V =
       decoupledAt p θ w (dilutedDisorder ι p ν lam) U V i := by
     rw [decoupledAverage_eq_sum_decoupledAt,
-      Finset.sum_congr rfl fun u _ => hsym.decoupledAt_eq hθm lam w hU hV.measurable i u,
+      Finset.sum_congr rfl fun u _ => hsym.decoupledAt_eq hθjoint lam w hU hV.measurable i u,
       Finset.sum_const, Finset.card_univ, Fintype.card_fun, nsmul_eq_mul]
     push_cast
     rw [inv_pow, ← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]

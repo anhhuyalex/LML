@@ -105,8 +105,9 @@ theorem exists_integral_integral_abs_apply_cavityLaw_le {w : ℝ≥0} (hw : w �
     have hexp := fun ω₀ : {J : Finset ι₀ // J.card = p} → ℕ × (ℕ → T) =>
       (hK₁ ι₀ p hL hθ0 (fun J => (ω₀ J).1) (fun J => (ω₀ J).2) ⟨i, hi⟩).1
     have habs : ∀ ω₀ : {J : Finset ι₀ // J.card = p} → ℕ × (ℕ → T),
-        Integrable (fun ρ : ι₀ → ℝ => |ρ ⟨i, hi⟩|) ((Measure.pi fun _ : ι₀ => gaussianReal 0 w).tilted
-          (dilutedEnergy p θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2))) := fun ω₀ =>
+        Integrable (fun ρ : ι₀ → ℝ => |ρ ⟨i, hi⟩|)
+          ((Measure.pi fun _ : ι₀ => gaussianReal 0 w).tilted
+            (dilutedEnergy p θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2))) := fun ω₀ =>
       (hexp ω₀).mono' (continuous_abs.measurable.comp (measurable_pi_apply _)).aestronglyMeasurable
         (ae_of_all _ fun ρ => by
           have := Real.add_one_le_exp |ρ ⟨i, hi⟩|
@@ -139,9 +140,8 @@ theorem exists_integral_integral_abs_apply_cavityLaw_le {w : ℝ≥0} (hw : w �
       hI3.mono' hmeas.aestronglyMeasurable (ae_of_all _ fun ω₀ => by
         rw [Real.norm_eq_abs, abs_of_nonneg (hnn ω₀)]; exact hle ω₀)
     refine ⟨hint, (integral_mono hint hI3 hle).trans ?_⟩
-    have := le_max_left K₃ 0
     have hc : 0 ≤ cη := integral_nonneg fun _ => abs_nonneg _
-    linarith
+    exact le_trans hle3 (by linarith [le_max_left K₃ 0])
 
 /-- **The mean of the linear bound for abstract site weights.** The disorder of all clauses is the
 pair `(ω₁, ω₀)` of the data of the clauses meeting `A` and of the smaller system, independent with
@@ -214,8 +214,8 @@ theorem integral_cavityEnergyBound_glueDisorder_le {p : ℕ} {T : Type v} [Measu
       calc _ ≤ ∑ _i ∈ I.1.1, K := Finset.sum_le_sum fun i _ => hmK i
         _ = p * K := by rw [Finset.sum_const, nsmul_eq_mul, I.1.2]
     have h2 := mul_le_mul_of_nonneg_left this L.2
-    refine le_trans (add_le_add_right h2 M₀) (le_of_eq ?_)
-    ring
+    rw [mul_assoc]
+    exact add_le_add_right h2 M₀
   have hcard : (Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} : ℝ) ≤
       k * (Fintype.card ι - 1).choose (p - 1) := by
     rw [Fintype.card_subtype]
