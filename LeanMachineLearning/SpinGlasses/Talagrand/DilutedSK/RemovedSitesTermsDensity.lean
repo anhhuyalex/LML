@@ -84,7 +84,7 @@ theorem exists_removedSitesDensity_eq_termsDensityField (hθm : Measurable (Func
   obtain ⟨hdisj, -⟩ := removedSitesBad_blocks (q + 1) A hn
   obtain ⟨β, σ, hβ, hσ⟩ := exists_term_blocks_glue (α := α) q A (fun I => (ωn I).1) lab hlab hdisj
   refine ⟨lab, β, σ, hβ, ?_, ?_⟩
-  · exact fun j ℓ => label_eq_iff_mem_clause q A _ lab hlab j ℓ
+  · exact fun j ℓ => label_eq_iff_mem_clause q A (fun I => (ωn I).1) lab hlab j ℓ
   · intro e he τ Y ℓ
     have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
     obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure η

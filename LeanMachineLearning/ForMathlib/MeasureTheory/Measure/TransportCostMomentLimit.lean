@@ -12,7 +12,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsS
 # Weak asymptotic invariance and tightness give convergence of the transport cost
 
 Let `Y` be a complete separable metric space of finite diameter and `T` a map of probability
-measures that is Lipschitz for the transport cost of the distance. Let `μ N` be a tight sequence
+measures that is sequentially continuous for the transport cost of the distance (for instance a
+Lipschitz map). Let `μ N` be a tight sequence
 of probability measures such that for a separating family `g f : Y → [-1, 1]` of 1-Lipschitz
 functions every moment `∫ ∏_{s} g (f s) d(μ N) - ∫ ∏_{s} g (f s) d(T (μ N))` tends to `0`. Then
 `W (μ N, T (μ N)) → 0` (`tendsto_transportCost_of_moments`). This is the proof of Talagrand's
@@ -25,7 +26,9 @@ subsequence converging for the transport cost to some `ν` (Prokhorov and
 
 * `MeasureTheory.lipschitzWith_list_prod`: moments are Lipschitz.
 * `MeasureTheory.tendsto_integral_of_tendsto_transportCost`.
-* `MeasureTheory.tendsto_transportCost_of_moments`.
+* `MeasureTheory.tendsto_transportCost_of_moments`: the abstract theorem, for a sequentially
+  continuous `T`.
+* `MeasureTheory.tendsto_transportCost_of_moments_of_lipschitz`: the Lipschitz case.
 -/
 
 @[expose] public section
@@ -109,17 +112,19 @@ variable [CompleteSpace Y] [SecondCountableTopology Y] [MeasurableSpace Y] [Bore
   [StandardBorelSpace Y] [Nonempty Y]
 
 /-- **Theorem 6.7.13, abstract form.** Let `Y` be a complete separable metric space of finite
-diameter, `T` a Lipschitz map of probability measures for the transport cost `W` of the distance,
-`g f` a separating family of `1`-Lipschitz functions with values in `[-1, 1]`, and `μ n` a tight
-sequence of probability measures with `∫ ∏ g (f s) dμ n - ∫ ∏ g (f s) d(T (μ n)) → 0` for every
-finite list of indices. Then `W (μ n, T (μ n)) → 0`. -/
+diameter, `T` a map of probability measures that is sequentially continuous for the transport cost
+`W` of the distance (`W (ρ k, ρ) → 0` implies `W (T (ρ k), T ρ) → 0`), `g f` a separating family of
+`1`-Lipschitz functions with values in `[-1, 1]`, and `μ n` a tight sequence of probability
+measures with `∫ ∏ g (f s) dμ n - ∫ ∏ g (f s) d(T (μ n)) → 0` for every finite list of indices.
+Then `W (μ n, T (μ n)) → 0`. Neither uniqueness of a fixed point nor a contraction is used: only
+the convergence of the images `T (μ (a k))` along the extracted subsequence. -/
 theorem tendsto_transportCost_of_moments {D : ℝ≥0∞} (hD : ∀ x y : Y, edist x y ≤ D)
     (hDt : D ≠ ⊤) (T : Measure Y → Measure Y)
-    (hT : ∀ ρ : Measure Y, IsProbabilityMeasure ρ → IsProbabilityMeasure (T ρ)) {Λ : ℝ≥0∞}
-    (hΛ : Λ ≠ ⊤)
-    (hTΛ : ∀ ρ ρ' : Measure Y, IsProbabilityMeasure ρ → IsProbabilityMeasure ρ' →
-      transportCost (fun a b : Y => edist a b) (T ρ) (T ρ') ≤
-        Λ * transportCost (fun a b : Y => edist a b) ρ ρ')
+    (hT : ∀ ρ : Measure Y, IsProbabilityMeasure ρ → IsProbabilityMeasure (T ρ))
+    (hTc : ∀ (ρs : ℕ → Measure Y) (ρ : Measure Y), (∀ k, IsProbabilityMeasure (ρs k)) →
+      IsProbabilityMeasure ρ →
+      Tendsto (fun k => transportCost (fun a b : Y => edist a b) (ρs k) ρ) atTop (𝓝 0) →
+      Tendsto (fun k => transportCost (fun a b : Y => edist a b) (T (ρs k)) (T ρ)) atTop (𝓝 0))
     (g : 𝔉 → C(Y, ℝ)) (hg : ∀ f y, |g f y| ≤ 1) (hg1 : ∀ f, LipschitzWith 1 (g f))
     (hsep : ∀ y y', y ≠ y' → ∃ f, g f y ≠ g f y') (μ : ℕ → ProbabilityMeasure Y)
     (htight : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K : Set Y, IsCompact K ∧ ∀ n, (μ n : Measure Y) Kᶜ ≤ ε)
@@ -142,10 +147,8 @@ theorem tendsto_transportCost_of_moments {D : ℝ≥0∞} (hD : ∀ x y : Y, edi
   set W : Measure Y → Measure Y → ℝ≥0∞ := fun x y => transportCost (fun a b : Y => edist a b) x y
     with hW
   -- the images converge
-  have hlimT : Tendsto (fun k => W (T (μ (a k) : Measure Y)) (T (ν : Measure Y))) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by have := ENNReal.Tendsto.const_mul (a := Λ) hlimW (Or.inr hΛ)
-          rwa [mul_zero] at this) (fun _ => zero_le) fun k => hTΛ _ _ inferInstance hν
+  have hlimT : Tendsto (fun k => W (T (μ (a k) : Measure Y)) (T (ν : Measure Y))) atTop (𝓝 0) :=
+    hTc (fun k => (μ (a k) : Measure Y)) ν (fun k => inferInstance) hν hlimW
   -- the moments of `ν` and `T ν` agree
   have hmomν : ∀ l : List 𝔉, ∫ y, (l.map fun f => g f y).prod ∂(ν : Measure Y) =
       ∫ y, (l.map fun f => g f y).prod ∂(T (ν : Measure Y)) := fun l => by
@@ -196,6 +199,28 @@ theorem tendsto_transportCost_of_moments {D : ℝ≥0∞} (hD : ∀ x y : Y, edi
   rw [← hfix] at hge
   simp only [hW, transportCost_self, nonpos_iff_eq_zero] at hge
   exact hε.ne' hge
+
+/-- **Theorem 6.7.13 for a Lipschitz operator.** The case of `tendsto_transportCost_of_moments` in
+which `T` is `Λ`-Lipschitz for the transport cost: Lipschitz maps are sequentially continuous. -/
+theorem tendsto_transportCost_of_moments_of_lipschitz {D : ℝ≥0∞} (hD : ∀ x y : Y, edist x y ≤ D)
+    (hDt : D ≠ ⊤) (T : Measure Y → Measure Y)
+    (hT : ∀ ρ : Measure Y, IsProbabilityMeasure ρ → IsProbabilityMeasure (T ρ)) {Λ : ℝ≥0∞}
+    (hΛ : Λ ≠ ⊤)
+    (hTΛ : ∀ ρ ρ' : Measure Y, IsProbabilityMeasure ρ → IsProbabilityMeasure ρ' →
+      transportCost (fun a b : Y => edist a b) (T ρ) (T ρ') ≤
+        Λ * transportCost (fun a b : Y => edist a b) ρ ρ')
+    (g : 𝔉 → C(Y, ℝ)) (hg : ∀ f y, |g f y| ≤ 1) (hg1 : ∀ f, LipschitzWith 1 (g f))
+    (hsep : ∀ y y', y ≠ y' → ∃ f, g f y ≠ g f y') (μ : ℕ → ProbabilityMeasure Y)
+    (htight : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K : Set Y, IsCompact K ∧ ∀ n, (μ n : Measure Y) Kᶜ ≤ ε)
+    (hmom : ∀ l : List 𝔉, Tendsto (fun n => ∫ y, (l.map fun f => g f y).prod ∂(μ n : Measure Y) -
+      ∫ y, (l.map fun f => g f y).prod ∂(T (μ n : Measure Y))) atTop (𝓝 0)) :
+    Tendsto (fun n => transportCost (fun a b : Y => edist a b) (μ n : Measure Y)
+      (T (μ n : Measure Y))) atTop (𝓝 0) :=
+  tendsto_transportCost_of_moments hD hDt T hT (fun ρs ρ hρs hρ h =>
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by have := ENNReal.Tendsto.const_mul (a := Λ) h (Or.inr hΛ)
+          rwa [mul_zero] at this) (fun _ => zero_le) fun k => hTΛ _ _ (hρs k) hρ)
+    g hg hg1 hsep μ htight hmom
 
 end Main
 

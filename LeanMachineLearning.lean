@@ -137,6 +137,7 @@ public import LeanMachineLearning.ForMathlib.Basic.Unique
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 public import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
+public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
 public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
 public import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
@@ -309,6 +310,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilte
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapPairInfinitePi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapPrecompInvariant
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRank
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRpow
@@ -955,7 +957,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAvera
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAverageIntegral
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityMeansApproximation
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservable
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableFibre
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableTerms
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioExchange
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioRegularization
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityTerms
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ClauseMagnetizationComparison
@@ -989,6 +993,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsOverlapFl
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensityLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteExponentialMoment
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.MarkLawCanonical
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureCavityIdentity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureDerivativeComparison

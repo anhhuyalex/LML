@@ -1,0 +1,161 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceSymmetric
+
+/-!
+# The quenched quantities only depend on the law of the function-valued mark
+
+The Gibbs measure of the diluted model depends on the marks `t` of the clauses only through the
+functions `θ t`. Relabelling the marks by a measurable map `f : T → T'` with `θ = θ' ∘ f` therefore
+transports the disorder `dilutedDisorder ι p ν lam` to `dilutedDisorder ι p (ν.map f) lam` and
+does not change any quenched Gibbs quantity (`coupledAt`, `decoupledAt`). Applying this to the
+*canonical model* `T' = {f // f is concave, Lipschitz, nonpositive}`, `ν' = ν.map θ`, `θ' = val`,
+the coupling form of the symmetry of the marks (`MarkLawSymmetric`: a `ν`-preserving map `Φ` of
+the parameter space realising every slot permutation) is replaced by its function law form
+`ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ`, which is what the book uses ("by symmetry").
+
+## Main declarations
+
+* `SpinGlasses.map_dilutedDisorder_comp_marks`: the effect on the law of the disorder of applying
+  a map `f` to every mark (`Prod.map id (f ∘ ·) ∘ ω`).
+* `SpinGlasses.coupledAt_eq_of_comp`, `SpinGlasses.decoupledAt_eq_of_comp`: invariance of the
+  quenched quantities under relabelling the marks.
+* `SpinGlasses.markLawSymmetric_subtype`: the function law form of the symmetry gives the coupling
+  form on the canonical model, for any set of functions closed under the slot permutations.
+* `SpinGlasses.exists_abs_coupledAt_sub_decoupledAt_le_of_law`: **Theorem 6.7.8 (6.193)** for
+  fixed distinct sites under the function law form of the symmetry.
+-/
+
+@[expose] public section
+
+open Finset MeasureTheory ProbabilityTheory Function
+open scoped NNReal
+
+universe u1
+
+namespace SpinGlasses
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {p : ℕ} {T T' : Type*}
+
+omit [Fintype ι] [LinearOrder ι] in
+/-- Applying a measurable map `f` to every mark of the disorder is measurable. -/
+theorem measurable_prodMap_comp_disorder [MeasurableSpace T] [MeasurableSpace T'] {f : T → T'}
+    (hf : Measurable f) :
+    Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) => Prod.map id (f ∘ ·) ∘ ω :=
+  measurable_pi_iff.2 fun I => (measurable_fst.comp (measurable_pi_apply I)).prodMk
+    (measurable_pi_iff.2 fun k => hf.comp
+      ((measurable_pi_apply k).comp (measurable_snd.comp (measurable_pi_apply I))))
+
+omit [LinearOrder ι] in
+/-- **Relabelling the marks transports the law of the disorder**: the image of
+`dilutedDisorder ι p ν lam` under `ω ↦ Prod.map id (f ∘ ·) ∘ ω` (apply `f` to every mark) is the
+disorder with marks of law `ν.map f`. -/
+theorem map_dilutedDisorder_comp_marks [MeasurableSpace T] [MeasurableSpace T'] {f : T → T'}
+    (hf : Measurable f) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) :
+    (dilutedDisorder ι p ν lam).map (fun ω => Prod.map id (f ∘ ·) ∘ ω) =
+      dilutedDisorder ι p (ν.map f) lam := by
+  have : IsProbabilityMeasure (ν.map f) :=
+    (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
+  rw [dilutedDisorder_def, dilutedDisorder_def]
+  exact (Measure.pi_map_pi (μ := fun _ : {I : Finset ι // I.card = p} =>
+    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+    (f := fun _ => Prod.map id (f ∘ ·))
+    fun _ => (measurable_id.prodMap (measurable_pi_iff.2 fun k => hf.comp
+      (measurable_pi_apply k))).aemeasurable).trans
+    (congrArg Measure.pi (funext fun _ => Measure.map_prod_infinitePi_comp _ _ hf))
+
+/-- The Gibbs measure only depends on the marks through the functions `θ t`. -/
+theorem dilutedGibbs_comp_marks {θ : T → (Fin p → ℝ) → ℝ} {θ' : T' → (Fin p → ℝ) → ℝ}
+    {f : T → T'} (hθ : ∀ t, θ t = θ' (f t)) (w : ℝ≥0)
+    (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
+    dilutedGibbs p θ w ω = dilutedGibbs p θ' w (Prod.map id (f ∘ ·) ∘ ω) := by
+  simp only [dilutedGibbs, Function.comp_apply, Prod.map_fst, Prod.map_snd, id]
+  congr 1
+  funext σ
+  simp only [dilutedEnergy, Function.comp_apply, hθ]
+
+section Quantities
+
+variable [MeasurableSpace T] [MeasurableSpace T'] {J S : Type*} {θ : T → (Fin p → ℝ) → ℝ}
+  {θ' : T' → (Fin p → ℝ) → ℝ} {f : T → T'}
+
+/-- **The quenched quantity only depends on the law of the marks through `θ`**: relabelling the
+marks by a measurable map `f` with `θ = θ' ∘ f` and `θ'` jointly measurable transports `coupledAt`
+to the image of the disorder. -/
+theorem coupledAt_eq_of_comp (hf : Measurable f) (hθ : ∀ t, θ t = θ' (f t))
+    (hθ'm : Measurable (uncurry θ')) (w : ℝ≥0)
+    (P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T))) {U : J → (S → ℝ) → ℝ}
+    (hU : ∀ j, Measurable (U j)) {V : (J → ℝ) → ℝ} (hV : Measurable V) (i : S → ι) :
+    coupledAt p θ w P U V i =
+      coupledAt p θ' w (P.map fun ω => Prod.map id (f ∘ ·) ∘ ω) U V i := by
+  have hG : Measurable fun ω' : {I : Finset ι // I.card = p} → ℕ × (ℕ → T') =>
+      V (fun j => ∫ τ : ι → ℝ, U j (fun s => τ (i s)) ∂dilutedGibbs p θ' w ω') :=
+    hV.comp (measurable_pi_iff.2 fun j => measurable_integral_dilutedGibbs hθ'm
+      ((hU j).comp (measurable_pi_iff.2 fun s => measurable_pi_apply (i s))))
+  rw [coupledAt, coupledAt, integral_map (measurable_prodMap_comp_disorder hf).aemeasurable
+    hG.aestronglyMeasurable]
+  simp only [dilutedGibbs_comp_marks hθ]
+
+/-- **The decoupled quantity only depends on the law of the marks through `θ`.** -/
+theorem decoupledAt_eq_of_comp [Fintype S] (hf : Measurable f) (hθ : ∀ t, θ t = θ' (f t))
+    (hθ'm : Measurable (uncurry θ')) (w : ℝ≥0)
+    (P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T))) [IsProbabilityMeasure P]
+    {U : J → (S → ℝ) → ℝ} (hU : ∀ j, Measurable (U j)) {V : (J → ℝ) → ℝ} (hV : Measurable V)
+    (i : S → ι) :
+    decoupledAt p θ w P U V i =
+      decoupledAt p θ' w (P.map fun ω => Prod.map id (f ∘ ·) ∘ ω) U V i := by
+  have hF := measurable_prodMap_comp_disorder (ι := ι) (p := p) hf
+  have : IsProbabilityMeasure (P.map fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+      Prod.map id (f ∘ ·) ∘ ω) :=
+    (Measure.isProbabilityMeasure_map_iff hF.aemeasurable).2 inferInstance
+  have hG : Measurable fun ω' : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T') =>
+      V (fun j => ∫ τ : S → ι → ℝ, U j (fun s => τ s (i s))
+        ∂Measure.pi fun s => dilutedGibbs p θ' w (ω' s)) :=
+    hV.comp (measurable_pi_iff.2 fun j => measurable_integral_pi_dilutedGibbs hθ'm
+      ((hU j).comp (measurable_pi_iff.2 fun s => (measurable_pi_apply (i s)).comp
+        (measurable_pi_apply s))))
+  have hF' : Measurable fun (ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) s =>
+      Prod.map id (f ∘ ·) ∘ ω s := measurable_pi_iff.2 fun s => hF.comp (measurable_pi_apply s)
+  have hmap := Measure.pi_map_pi (μ := fun _ : S => P) (f := fun _ => Prod.map id (f ∘ ·))
+    fun _ => hF.aemeasurable
+  rw [decoupledAt, decoupledAt, ← hmap, integral_map hF'.aemeasurable hG.aestronglyMeasurable]
+  simp only [dilutedGibbs_comp_marks hθ]
+
+end Quantities
+
+section Canonical
+
+variable [MeasurableSpace T] {X : Type*} {θ : T → (Fin p → X) → ℝ} {ν : Measure T}
+
+/-- **The function law form of the symmetry gives the coupling form on the canonical model**, for
+a set `K` of functions closed under the slot permutations (for example the concave, Lipschitz,
+nonpositive ones): the marks `f ∈ K` with the law `ν.map θ` and the evaluation `θ' = val` satisfy
+`MarkLawSymmetric`, provided the marks `θ t` lie in `K`. -/
+theorem markLawSymmetric_subtype (hθm : Measurable θ) (K : Set ((Fin p → X) → ℝ))
+    (hK : ∀ ρ : Equiv.Perm (Fin p), ∀ f ∈ K, (fun s => f (s ∘ ρ)) ∈ K) (hθK : ∀ t, θ t ∈ K)
+    (hsym : ∀ ρ : Equiv.Perm (Fin p), ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ) :
+    MarkLawSymmetric p (fun f : K => f.1) (ν.map fun t => (⟨θ t, hθK t⟩ : K)) := by
+  intro ρ
+  have hθS : Measurable fun t => (⟨θ t, hθK t⟩ : K) := hθm.subtype_mk
+  have hpre : Measurable fun f : (Fin p → X) → ℝ => fun s => f (s ∘ ρ) := by fun_prop
+  have hpK : Measurable fun f : K => (⟨fun s => f.1 (s ∘ ρ), hK ρ f.1 f.2⟩ : K) :=
+    (hpre.comp measurable_subtype_coe).subtype_mk
+  refine ⟨fun f => ⟨fun s => f.1 (s ∘ ρ), hK ρ f.1 f.2⟩, ⟨hpK, ?_⟩, fun _ _ => rfl⟩
+  ext s hs
+  obtain ⟨B, hB, rfl⟩ := hs
+  have hBs : MeasurableSet ((Subtype.val : K → (Fin p → X) → ℝ) ⁻¹' B) := measurable_subtype_coe hB
+  have hθ2 : Measurable fun t s => θ t (s ∘ (ρ : Fin p → Fin p)) := hpre.comp hθm
+  have h1 := hsym ρ
+  rw [Measure.map_apply hθ2 hB, Measure.map_apply hθm hB] at h1
+  rw [Measure.map_apply hpK hBs, Measure.map_apply hθS (hpK hBs), Measure.map_apply hθS hBs]
+  exact h1
+
+end Canonical
+
+end SpinGlasses

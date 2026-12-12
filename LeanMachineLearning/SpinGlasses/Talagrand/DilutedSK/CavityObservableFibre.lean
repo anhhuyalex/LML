@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableTerms
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
+public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
 
 /-!
 # The cavity term given good clause counts is the pressure term of (6.105)
@@ -69,13 +70,10 @@ theorem integral_integral_log_cavity_eq_integral_log_termsCavityAverage (q : ℕ
   obtain ⟨hdisj, -⟩ := removedSitesBad_blocks (q + 1) ({a} : Finset ι) hn
   obtain ⟨β, σ, hβ, hform⟩ := exists_sum_prod_mul_cavityObservable_eq_termsCavityAverage q a θ
     (fun I => (ωn I).1) hdisj
-  have hϕ : Function.Injective (fun j : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (ωn I.1).1) => (j.1, (j.2 : ℕ))) := by
-    rintro ⟨I, a⟩ ⟨I', a'⟩ h
-    simp only [Prod.mk.injEq] at h
-    obtain ⟨rfl, h2⟩ := h
-    simp [Fin.ext h2]
-  have key := map_marks_means_eq_pi hθf ν hperm μ hμ hϕ hβ σ
+  have key := map_marks_means_eq_pi hθf ν hperm μ hμ
+    (ϕ := fun j : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
+      ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (ωn I.1).1) => (j.1, (j.2 : ℕ)))
+    (sigma_fin_val_injective _) hβ σ
   set Dm := fun (p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)} ×
       ℕ → T) × ({j // j ∉ ({a} : Finset ι)} → ℝ)) (j : Σ I : {I : {I : Finset ι //
         I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (ωn I.1).1) =>
@@ -85,12 +83,7 @@ theorem integral_integral_log_cavity_eq_integral_log_termsCavityAverage (q : ℕ
   set g : ((Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)},
       Fin (ωn I.1).1) → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ)) → ℝ := fun z =>
     log (termsCavityAverage (fun j => (z j).1) fun i => (z i.1).2 i.2) with hg
-  have hDmm : Measurable Dm := by
-    refine measurable_pi_iff.2 fun j => Measurable.prodMk ?_ ?_
-    · refine measurable_pi_iff.2 fun s => ?_
-      exact (hθf.comp ((measurable_pi_apply _).comp measurable_fst)) |>.eval
-    · exact measurable_pi_iff.2 fun k => measurable_const.max (measurable_const.min
-        ((measurable_pi_apply _).comp measurable_snd))
+  have hDmm : Measurable Dm := measurable_marks_means hθf _ β σ
   have hgm : Measurable g := by
     refine Real.measurable_log.comp (measurable_termsCavityAverage (fun j s => ?_) fun i => ?_)
     · exact (measurable_pi_apply s).comp ((measurable_fst).comp (measurable_pi_apply j))
@@ -136,10 +129,43 @@ theorem integral_integral_log_cavity_eq_integral_log_termsCavityAverage (q : ℕ
     rw [hform _ y hy]
     simp only [hg, hDm, hcl, ht]
   have hbd : ∀ p, |g (Dm p)| ≤ ∑ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (ωn I.1).1), Sθ (p.1 (j.1, (j.2 : ℕ))) := fun p =>
-    abs_log_termsCavityAverage_le (fun j s => θ (p.1 (j.1, (j.2 : ℕ))) (s ∘ σ j))
+      ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (ωn I.1).1), Sθ (p.1 (j.1, (j.2 : ℕ))) := by
+    intro p
+    have h := abs_log_termsCavityAverage_le (q := q) (F := Σ I : {I : {I : Finset ι //
+      I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (ωn I.1).1)
+      (fun j s => θ (p.1 (j.1, (j.2 : ℕ))) (s ∘ σ j))
       (fun j => Sθ (p.1 (j.1, (j.2 : ℕ)))) (fun j x => hθ _ _)
-      (fun i => abs_max_neg_one_min_one_le _)
-  sorry
+      (X := fun i => max (-1) (min 1 (p.2 (β (i.1, i.2))))) (fun i => abs_max_neg_one_min_one_le _)
+    exact h
+  have hdom : Integrable (fun p : ({I : {I : Finset ι // I.card = q + 1} //
+      ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ → T) × ({j // j ∉ ({a} : Finset ι)} → ℝ) =>
+      ∑ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)},
+        Fin (ωn I.1).1), Sθ (p.1 (j.1, (j.2 : ℕ))))
+      ((Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
+        ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν).prod
+        (Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ)) := by
+    refine integrable_finsetSum Finset.univ fun j _ => ?_
+    exact ((measurePreserving_eval_infinitePi (fun _ : {I : {I : Finset ι // I.card = q + 1} //
+      ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν) (j.1, (j.2 : ℕ))).integrable_comp_of_integrable
+        hSint).comp_fst _
+  have hint : Integrable (fun p => g (Dm p)) ((Measure.infinitePi fun _ : {I : {I : Finset ι //
+      I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν).prod
+        (Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ)) :=
+    hdom.mono' (hgm.comp hDmm).aestronglyMeasurable (ae_of_all _ fun p => by
+      rw [Real.norm_eq_abs]; exact hbd p)
+  calc _ = ∫ τ, ∫ y, g (Dm (τ, y)) ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ)
+        ∂(Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
+          ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν) :=
+        integral_congr_ae (ae_of_all _ fun τ => integral_congr_ae
+          (hbox.mono fun y hy => hpt τ y hy))
+    _ = ∫ p, g (Dm p) ∂((Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
+          ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν).prod
+            (Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ)) := (integral_prod _ hint).symm
+    _ = ∫ z, g z ∂(((Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
+          ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν).prod
+            (Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ)).map Dm) :=
+        (integral_map hDmm.aemeasurable hgm.aestronglyMeasurable).symm
+    _ = _ := by rw [key]
 
 end SpinGlasses
+

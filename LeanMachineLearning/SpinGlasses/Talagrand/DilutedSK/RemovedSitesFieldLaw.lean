@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesTe
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityFieldLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
 
 /-!
 # The law of the magnetizations of the removed sites, given the counts
@@ -64,7 +65,7 @@ theorem exists_removedSitesField_eq_termsCavityField (q : ℕ) (θ : T → (Fin 
   obtain ⟨hdisj, -⟩ := removedSitesBad_blocks (q + 1) A hn
   obtain ⟨β, σ, hβ, hσ⟩ := exists_term_blocks q A (fun I => (ωn I).1) lab hlab hdisj
   refine ⟨lab, β, σ, hβ, ?_, ?_⟩
-  · exact fun j ℓ => label_eq_iff_mem_clause q A _ lab hlab j ℓ
+  · exact fun j ℓ => label_eq_iff_mem_clause q A (fun I => (ωn I).1) lab hlab j ℓ
   · intro _ τ Y ℓ
     have hℓ : ℓ.1 ∈ A := not_not.1 ℓ.2
     have hx : ∀ i, |max (-1) (min 1 (Y i))| ≤ 1 := fun i => abs_max_neg_one_min_one_le _
@@ -176,6 +177,20 @@ theorem map_marks_means_eq_pi {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} (hθ 
   rw [Measure.infinitePi_eq_pi (fun _ : Fin q => μ)]
   exact hmp.symm
 
+/-- **The data of the terms are measurable in the array of marks and the means.** The parameters
+`s ↦ θ (τ (ϕ j)) (s ∘ σ j)` and the clamped means `Y ∘ β` of the blocks of the terms `j : 𝒯`
+depend measurably on `(τ, Y)`. -/
+theorem measurable_marks_means {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} (hθ : Measurable θ)
+    {M' 𝒯 κ : Type*} (ϕ : 𝒯 → M') (β : 𝒯 × Fin q → κ) (σ : 𝒯 → Equiv.Perm (Fin (q + 1))) :
+    Measurable fun (p : (M' → T) × (κ → ℝ)) (j : 𝒯) => ((fun s => θ (p.1 (ϕ j)) (s ∘ σ j),
+      fun k => max (-1) (min 1 (p.2 (β (j, k))))) :
+        ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ)) := by
+  refine measurable_pi_iff.2 fun j => Measurable.prodMk ?_ ?_
+  · refine measurable_pi_iff.2 fun s => ?_
+    exact (hθ.comp ((measurable_pi_apply _).comp measurable_fst)) |>.eval
+  · exact measurable_pi_iff.2 fun k => measurable_const.max (measurable_const.min
+      ((measurable_pi_apply _).comp measurable_snd))
+
 end Law
 
 section Counts
@@ -250,22 +265,13 @@ theorem map_removedSitesField_eq_pi_map_termsCavityField (q : ℕ)
   obtain ⟨lab, β, σ, hβ, hlab, hform⟩ :=
     exists_removedSitesField_eq_termsCavityField q θ hθ A d n hn
   have key := map_marks_means_eq_pi hθm ν hperm μ hμ
-    (ϕ := fun j => (j.1, (j.2 : ℕ))) (by
-      rintro ⟨I, a⟩ ⟨I', a'⟩ h
-      simp only [Prod.mk.injEq] at h
-      obtain ⟨rfl, h2⟩ := h
-      simp [Fin.ext h2]) hβ σ
+    (ϕ := fun j => (j.1, (j.2 : ℕ))) (sigma_fin_val_injective _) hβ σ
   set κ := (ν.map θ).prod (Measure.pi fun _ : Fin q => μ) with hκ
   set Dm := fun (p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) ×
       ({j // j ∉ A} → ℝ)) j => ((fun s => θ (p.1 (j.1, (j.2 : ℕ))) (s ∘ σ j),
         fun k => max (-1) (min 1 (p.2 (β (j, k))))) :
           ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ)) with hDm
-  have hDmm : Measurable Dm := by
-    refine measurable_pi_iff.2 fun j => Measurable.prodMk ?_ ?_
-    · refine measurable_pi_iff.2 fun s => ?_
-      exact (hθm.comp ((measurable_pi_apply _).comp measurable_fst)) |>.eval
-    · exact measurable_pi_iff.2 fun k => measurable_const.max (measurable_const.min
-        ((measurable_pi_apply _).comp measurable_snd))
+  have hDmm : Measurable Dm := measurable_marks_means hθm _ β σ
   set G := fun (z : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
       Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.1).1) →
       ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ)) (ℓ : {j // ¬ j ∉ A}) =>
