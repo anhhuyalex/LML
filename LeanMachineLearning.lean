@@ -3,6 +3,7 @@ module  -- shake: keep-all --deprecated_module: ignore
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Binomial
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BlockProducts
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.EmbeddingSum
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.EmbeddingSumCorrelation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinsetTelescope
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverage
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverageLipschitz
@@ -227,6 +228,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwar
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CenteredReplica
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ContDiffParametric
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateDifference
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinatePair
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
@@ -938,9 +940,12 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniquen
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletTalagrandRecurrence
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletUniqueness
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletUniquenessMoments
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
-import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.GaussianTiltedFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKArbitraryCenter

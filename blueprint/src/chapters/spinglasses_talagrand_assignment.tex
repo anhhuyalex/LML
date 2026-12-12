@@ -361,7 +361,8 @@ recorded.} None.
 \begin{theorem}[Subrectangles and a fresh column]\label{thm:sg-tal:assign-fresh-column}
 \lean{MeasureTheory.measurePreserving_pi_pi_comp_injective,
   MeasureTheory.measurePreserving_pi_pi_split_column, MeasureTheory.integral_pi_pi_split_column,
-  SpinGlasses.identDistrib_embeddingSum_of_card_eq}
+  SpinGlasses.identDistrib_embeddingSum_of_card_eq,
+  MeasureTheory.measurePreserving_pi_pi_update_column}
 \leanok
 \talsource{Section~7.3; independence used in (7.43) and after (7.60)}
 Let a finite matrix have independent entries with a common probability law. Selecting any
@@ -702,15 +703,16 @@ downstream changes.
   SpinGlasses.embeddingSum_erase_row_div_le_inv_of_le,
   SpinGlasses.integral_sq_sub_cavityW_erase_le,
   SpinGlasses.integral_sq_sub_cavityW_erase_le_uniformCost,
+  ProbabilityTheory.integral_sq_inv_sub_inv_le_of_sum_sub_eq_one,
   SpinGlasses.ae_map_exp_neg_mul_mem_Icc}
 \leanok
 \uses{def:sg-tal:assign-cavity-ratios,lem:sg-tal:assign-lemma-7-5-11,
   lem:sg-tal:assign-weight-moments}
 \talsource{Theorem~7.4.7, (7.48)}
 For uniform-cost weights of scale $\gamma\ge1$, fix $i\in S$ and $j_0\in T$. If
-$s+2\le|T\setminus\{j_0\}|-|S\setminus\{i\}|$ and $24\gamma\le s$, then
+$s+2\le|T-j_0|-|S-i|$ and $24\gamma\le s$, then
 \[
- \mathrm E\bigl(w_{S,T}(i)-w_{S,T\setminus\{j_0\}}(i)\bigr)^2
+ \mathrm E\bigl(w_{S,T}(i)-w_{S,T-j_0}(i)\bigr)^2
  \le \frac{6(2e)^4+80(2e)^6}{s}.
 \]
 \end{theorem}
@@ -741,6 +743,66 @@ whenever $s$ is bounded below by a positive multiple of $N$. The conditional sta
 uses only the support, moment, and Laplace bounds from Proposition~7.4.5. For the
 unconditional version a positive weight floor suffices for integrability.
 \end{remark}
+
+\begin{theorem}[Decoupling estimates]\label{thm:sg-tal:assign-decoupling}
+\lean{SpinGlasses.integral_sq_cavityR_le, SpinGlasses.integral_sq_cavityL_le,
+  SpinGlasses.integral_sq_cavityL_le_uniformCost, SpinGlasses.integral_sq_sub_cavityU_erase_le,
+  SpinGlasses.integral_sq_sub_cavityU_erase_row_le, SpinGlasses.integral_sq_sub_cavityW_erase_row_update_le,
+  SpinGlasses.integral_sq_sub_cavityW_erase_row_le,
+  SpinGlasses.integral_sq_sub_cavityW_erase_row_le_uniformCost, SpinGlasses.assignment_decoupling_uniformCost}
+\leanok
+\uses{thm:sg-tal:assign-exchangeability,thm:sg-tal:assign-row-ratio-remove-column}
+\talsource{Theorems~7.4.1 and~7.4.7}
+Assume $\alpha>0$, $M=\lfloor N(1+\alpha)\rfloor$, and
+$\beta N\ge1$ with $\beta\le\alpha/80$. Then
+each of the two cross-ratios and each change of cavity ratio has expected square
+at most $K(\alpha)/N$. This constant is uniform in $\beta$ and $N$. The separate
+bound on $L$ gives order $\beta^3/N$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The column correlation inequality makes the $R(j)$ terms nonpositive. Their absolute
+values sum to $u(j_0)(1-u(j_0))\le1/4$, so their squares sum to at most $1/16$.
+Averaging over columns gives (7.38). For the two changes of $u$, monotonicity and
+conservation bound the sum of squared differences by one. Exchangeability gives the
+coordinate bounds (7.46) and (7.47).
+
+For (7.49), condition on the weights outside the retained row. Apply the same reciprocal estimate as in
+(7.48) using the two row-deleted coefficient vectors. Their difference now has the
+opposite sign, and the sum of its absolute values is one. Finally
+$L=u(j_0)(w'-w)$ with $0\le u(j_0)\le1$, so the same squared difference controls $L$.
+Before bounding $\gamma/s$ by one, the reciprocal estimate keeps its factor
+$(\gamma/s)^3$. The aspect ratio and $\beta\le\alpha/80$ allow $s=\alpha N/2$,
+since $s+2\le M-N$ and $24\beta N\le s$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]
+\uses{thm:sg-tal:assign-decoupling}
+The book proves (7.38) and (7.37) through a recursion over smaller systems.
+The column correlation inequality proves (7.38) directly. The four changed-ratio
+bounds and (7.37) use the original rectangle's slack. The positive support floor in
+the unconditional reciprocal estimate follows from the uniform-cost weight law.
+\end{remark}
+
+\begin{theorem}[Independent cavity laws]\label{thm:sg-tal:assign-independent-cavity-laws}
+\lean{SpinGlasses.map_cavityU_insert_eq_map_inv_one_add,
+  SpinGlasses.map_cavityW_insert_eq_map_inv_sum}
+\leanok
+\uses{thm:sg-tal:assign-fresh-column,def:sg-tal:assign-cavity-ratios}
+\talsource{Section~7.5, definitions of $\mu'_N$ and $\nu'_N$ following (7.60)}
+For positive i.i.d. weights and a rectangle with at least as many columns as rows,
+the law $\mu'_N$ defined by independent column weights is the law of the new column ratio.
+The law $\nu'_N$ defined by independent row weights is the law of the new row ratio.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Resample a column or row outside the original rectangle from its independent product law.
+This preserves the matrix law, while the embedding sums of the original rectangle are
+unchanged. The row and column expansions give (7.27) and (7.28) for the new ratios,
+and pushing the product law forward gives the two identities.
+\end{proof}
 
 \section{The quadratic transportation-cost distance (Talagrand, Section~7.5)}\label{sec:sg-tal:assign-transport}
 

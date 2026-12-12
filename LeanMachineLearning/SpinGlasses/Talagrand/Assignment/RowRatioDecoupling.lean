@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedS
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
-import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 
 /-!
@@ -472,5 +472,88 @@ theorem integral_sq_cavityL_le_uniformCost [Fintype ι] {γ : ℝ} (hγ : 1 ≤ 
     (integral_sq_map_exp_neg_mul_le hγ0) (by positivity)
     (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht)
     hi hj₀ hs (half_inv_scale_mul_slack hγ0 hγs)).trans (uniformCost_reciprocal_bound hγ hγs)
+
+local notation "weightMatrixLaw[" γ "]" =>
+  (Measure.pi fun _ : ι => Measure.pi fun _ : κ => weightLaw[γ])
+
+/-- Theorems 7.4.1 and 7.4.7 in the source normalization, with a common constant independent
+of `β` and `N`. The proof uses the slack of the original rectangle and the monotonicity
+bounds for the cavity coefficients. -/
+theorem assignment_decoupling_uniformCost [Fintype ι] {α β : ℝ} (hα : 0 < α)
+    (hβ : β ≤ α / 80) {S : Finset ι} {T : Finset κ}
+    (hγ : 1 ≤ β * S.card) (hT : T.card = ⌊(S.card : ℝ) * (1 + α)⌋₊)
+    {i : ι} {j₀ j : κ} (hi : i ∈ S) (hj₀ : j₀ ∈ T) (hj : j ∈ T.erase j₀) :
+    let γ := β * S.card
+    let K := 2 + 2 * (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / α
+    (∫ a, (L[a](S, T, j₀, i)) ^ 2 ∂weightMatrixLaw[γ]) ≤ K / S.card ∧
+    (∫ a, (R[a](S, T, j₀, j)) ^ 2 ∂weightMatrixLaw[γ]) ≤ K / S.card ∧
+    (∫ a, (Z[a](S, T.erase j) / Z[a](S, T) -
+      Z[a](S, (T.erase j₀).erase j) / Z[a](S, T.erase j₀)) ^ 2 ∂weightMatrixLaw[γ]) ≤ K / S.card ∧
+    (∫ a, (Z[a](S, T.erase j) / Z[a](S, T) -
+      Z[a](S.erase i, T.erase j) / Z[a](S.erase i, T)) ^ 2 ∂weightMatrixLaw[γ]) ≤ K / S.card ∧
+    (∫ a, (rowRatio[a](S, T, i) - rowRatio[a](S, T.erase j₀, i)) ^ 2
+      ∂weightMatrixLaw[γ]) ≤ K / S.card ∧
+    ∀ l ∈ S.erase i, (∫ a, (rowRatio[a](S, T, i) - rowRatio[a](S.erase l, T, i)) ^ 2
+      ∂weightMatrixLaw[γ]) ≤ K / S.card := by
+  let n : ℝ := S.card
+  let γ : ℝ := β * n
+  let s := α * n / 2
+  let C := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
+  let K := 2 + 2 * C / α
+  have hnNat := card_pos.2 ⟨i, hi⟩
+  have hn : 0 < n := by
+    change 0 < (S.card : ℝ)
+    exact_mod_cast hnNat
+  have hγ' : 1 ≤ γ := hγ
+  have hγs0 : γ ≤ α * n / 80 := by
+    have h := mul_le_mul_of_nonneg_right hβ hn.le
+    calc γ ≤ α / 80 * n := h
+      _ = _ := by ring
+  have hαn : 80 ≤ α * n := by linarith
+  have hγs : 24 * γ ≤ s := by dsimp [s]; linarith
+  have hs0 : 0 < s := by positivity
+  have hfloor : n * (1 + α) < (T.card : ℝ) + 1 := by
+    rw [hT]
+    exact Nat.lt_floor_add_one _
+  have hnT : n ≤ (T.card : ℝ) - 1 := by nlinarith
+  have hST : S.card ≤ T.card := by
+    have h : (S.card : ℝ) ≤ T.card := by change n ≤ _; linarith
+    exact_mod_cast h
+  have hgap : s + 2 ≤ (T.card - S.card : ℕ) := by
+    rw [Nat.cast_sub hST]
+    dsimp [s]
+    nlinarith
+  have hgap' : s + 2 ≤ ((T.erase j₀).card - (S.erase i).card : ℕ) := by
+    rwa [card_erase_of_mem hj₀, card_erase_of_mem hi,
+      Nat.sub_sub_sub_cancel_right (by omega : 1 ≤ S.card)]
+  have hgap'' : s + 2 ≤ (T.card - (S.erase i).card : ℕ) :=
+    hgap.trans (by exact_mod_cast (Nat.sub_le_sub_left (card_le_card (erase_subset i S)) T.card))
+  have hK1 : 1 ≤ K := by
+    have h : 0 ≤ 2 * C / α := by dsimp [C]; positivity
+    dsimp [K]
+    linarith
+  have hNle : 1 / n ≤ K / n := div_le_div_of_nonneg_right hK1 hn.le
+  have hC : C / s ≤ K / n := by
+    calc
+      _ = (2 * C / α) / n := by dsimp [s]; field_simp
+      _ ≤ _ := div_le_div_of_nonneg_right (by dsimp [K]; linarith) hn.le
+  let : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
+  have hPos := ae_map_exp_neg_mul (show 0 ≤ γ by linarith)
+  have htri : (γ / s) ^ 3 ≤ 1 := by
+    have h : γ / s ≤ 1 := (div_le_one₀ hs0).2 (by linarith)
+    simpa using pow_le_pow_left₀ (by positivity : 0 ≤ γ / s) h 3
+  change (_ : ℝ) ≤ K / n ∧ (_ : ℝ) ≤ K / n ∧ (_ : ℝ) ≤ K / n ∧
+    (_ : ℝ) ≤ K / n ∧ (_ : ℝ) ≤ K / n ∧ _
+  refine ⟨(integral_sq_cavityL_le_uniformCost hγ' hi hj₀ hgap' hγs).trans
+      ((mul_le_of_le_one_right (by positivity) htri).trans hC),
+    ?_, ?_, ?_,
+    (integral_sq_sub_cavityW_erase_le_uniformCost hγ' hi hj₀ hgap' hγs).trans hC,
+    fun l hl => (integral_sq_sub_cavityW_erase_row_le_uniformCost hγ' hi hl hgap'' hγs).trans hC⟩
+  · exact (integral_sq_cavityR_le (hPos.mono fun _ ht => ht.1.le) hj₀ hj).trans
+      ((one_div_le_one_div_of_le hn (by linarith)).trans hNle)
+  · exact (integral_sq_sub_cavityU_erase_le (hPos.mono fun _ ht => ht.1) hj₀ hj).trans
+      ((one_div_le_one_div_of_le hn hnT).trans hNle)
+  · exact (integral_sq_sub_cavityU_erase_row_le (hPos.mono fun _ ht => ht.1) hi
+      (mem_of_mem_erase hj)).trans ((one_div_le_one_div_of_le hn (by linarith)).trans hNle)
 
 end SpinGlasses

@@ -120,9 +120,9 @@ namespace ProbabilityTheory
 open MeasureTheory
 
 /-- **Varadarajan's theorem.**  The empirical measures `(n + 1)⁻¹ ∑_{i ≤ n} δ_{x i}` of an i.i.d.
-sequence with law `ν` on a second countable metrizable space converge weakly to `ν` almost
+sequence with law `ν` on a second-countable space converge weakly to `ν` almost
 surely. -/
-theorem ae_tendsto_empiricalMeasure [MetrizableSpace X] [SecondCountableTopology X]
+theorem ae_tendsto_empiricalMeasure [SecondCountableTopology X]
     (ν : Measure X) [IsProbabilityMeasure ν] :
     ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => ν),
       Tendsto (fun n : ℕ => (empiricalMeasure fun i : Fin (n + 1) => x i).toProbabilityMeasure)

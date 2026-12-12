@@ -5192,7 +5192,7 @@ disorder of Lemma~\ref{lem:sg-tal:diluted-disorder-split} reduces the integral t
 (compound exponential moment, \texttt{integrable\_and\_integral\_exp\_count\_add\_mul\_sum\_pi\_poisson\_infinitePi}); $e^{2S}$ and $S e^{2S}$ are integrable from $Se^{4S}$.
 \end{proof}
 
-\begin{theorem}[Lemma 6.4.9, the pressure term (6.115), rate $N^{-1/2}$]\label{thm:sg-tal:pressure-cavity-pressure-term}
+\begin{theorem}[Lemma 6.4.9, the pressure term (6.115), rate $N^{-1}$]\label{thm:sg-tal:pressure-cavity-pressure-term}
   \lean{SpinGlasses.cavityLogMean, SpinGlasses.measurable_cavityLogMean, SpinGlasses.cavityLogMean_congr, SpinGlasses.abs_cavityLogMean_le,
     SpinGlasses.integral_cavityLogMean_eq, SpinGlasses.card_clause_not_disjoint_singleton,
     SpinGlasses.abs_integral_cavityLogMean_sub_pressureTerm_le,
@@ -5201,30 +5201,63 @@ disorder of Lemma~\ref{lem:sg-tal:diluted-disorder-split} reduces the integral t
     SpinGlasses.integral_integral_log_cavity_eq_integral_log_termsCavityAverage,
     SpinGlasses.integral_log_termsCavityAverage_eq_fin, SpinGlasses.abs_integral_log_termsCavityAverage_le,
     sigma_fin_val_injective, SpinGlasses.measurable_marks_means,
-    ProbabilityTheory.integral_indicator_total_count_le,
-    ProbabilityTheory.abs_integral_sub_integral_poissonMeasure_le, MeasureTheory.Measure.ae_forall_pi_of_ae}
+    ProbabilityTheory.integral_mul_eval_pi_poissonMeasure,
+    ProbabilityTheory.integral_indicator_total_count_eq_sum,
+    ProbabilityTheory.integral_indicator_total_count_le_of_add_single,
+    ProbabilityTheory.abs_integral_sub_integral_poissonMeasure_le_mul_indicator,
+    MeasureTheory.Measure.ae_forall_pi_of_ae}
   \leanok
   \uses{thm:sg-tal:pressure-cavity-observable, prop:sg-tal:replica-symmetric-prop-646}
 \talsource{Section~6.4, (6.105), (6.115), lines 14296--14300 and 14441--14447 of docs/SpinGlasses\_Talagrand\_source\_text.md}
-Let $q\ge1$, $p=q+1$, $|\theta|\le S_\theta$ with the law of $\theta$ invariant under permutations of the $p$ slots, $\mathrm Ee^{2S_\theta}<\infty$, $\mu$ a probability measure on $[-1,1]$, $a$ a site of $N\ge q+2$ sites and
-$\lambda\binom{N-1}q=\gamma$. Let $R_a$ be the number of terms through $a$ and, for $m\ge0$, let $(\Theta_j,X_j)_{j\le m}$ be i.i.d.\ with law $(\nu\circ\theta^{-1})\otimes\mu^{\otimes q}$ and
-$\mathcal E_m=\exp\sum_{j\le m}\Theta_j(\sigma_j,\varepsilon)$ the energy of $m$ terms whose blocks (the first $q$ spins of $\Theta_j$) carry the means $X_j$. Then
+Let $p=q+1\ge2$ and $N\ge q+2$. Assume slot-law invariance,
+$|\theta|\le S_\theta$, and $\mathrm Ee^{2S_\theta}<\infty$. Let $a$ be a site and set
+$\lambda\binom{N-1}{q}=\gamma$. Take $\mu$ to be a probability measure on $[-1,1]$.
+For each $m$, let $h(m)$ be the expected log cavity average over $m$ independent blocks.
+A block has mark law $\nu\circ\theta^{-1}$ and $q$ independent means of law $\mu$.
+For $r\sim\mathrm{Po}(\gamma)$,
 \[
-  \Big|\mathrm E\!\int\!\log\langle F\rangle_y\,d\mu^{\otimes}(y)-\mathrm E_{r\sim\mathrm{Po}(\gamma)}\,\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}\Big|\le\frac{(1+2^{p})\,\mathrm ES_\theta\,(q\gamma+\gamma^2+q^2\gamma^2+\gamma+\gamma^2)}{2\sqrt{N-1}}.
+\begin{aligned}
+ &\Big|\mathrm E\!\int\!\log\langle F\rangle_y\,d\mu^{\otimes}(y)-\mathrm Eh(r)\Big|\\
+ &\qquad\le \frac{(1+2^p)\,\mathrm ES_\theta\,\gamma}{N-1}
+   \bigl(q\gamma+\gamma^2+q^2\gamma^2+q^2\gamma\bigr).
+\end{aligned}
 \]
 \end{theorem}
 
 \begin{proof}
-Condition on the counts $n=(n_I)_{I\ni a}$ of the clauses meeting $a$ ($\binom{N-1}q$ of them, i.i.d.\ $\mathrm{Po}(\lambda)$; the glue integral reduces the expectation to these clauses). Off the rare event $\Omega$ of (6.78) (a clause with two sites in $\{a\}$ is
-impossible, and (b), (c) of Lemma~\ref{lem:sg-tal:replica-symmetric-rare-event} say that no clause meeting $a$ carries two terms and no two terms through $a$ share a site) the $R=\sum n_I$ blocks are disjoint, so the
-marginal law of the $R$ blocks of the independent means is the product law and, by the slot invariance of $\theta$ (the law of the marks $(\Theta_j,\text{means of the block})$ is $(\nu\circ\theta^{-1})\otimes\mu^{\otimes q}$,
-Proposition~\ref{prop:sg-tal:replica-symmetric-prop-646}), $\mathrm E[\log\langle F\rangle_y\mid n]=h(R)$ with $h(m)=\mathrm E\log\langle\mathrm{Av}\,\mathcal E_m\rangle_{\mathbf X}$ (\texttt{integral\_integral\_log\_cavity\_eq\_integral\_log\_termsCavityAverage},
-\texttt{integral\_log\_termsCavityAverage\_eq\_fin}). On $\Omega$ both sides are bounded by $R\cdot\mathrm ES_\theta$ and $R\cdot2^p\mathrm ES_\theta$ respectively ($|\log\langle\cdot\rangle|\le s$, \texttt{abs\_cavityLogMean\_le},
-\texttt{abs\_integral\_log\_termsCavityAverage\_le}). The total count of independent Poisson counts is Poisson (\texttt{hasLaw\_sum\_pi\_poissonMeasure}), so
-$|\mathrm E f(n)-\mathrm E_{\mathrm{Po}(\gamma)}h|\le(c_1+c_2)\mathrm E[R\,1_\Omega]$ (\texttt{abs\_integral\_sub\_integral\_poissonMeasure\_le}), and by $R1_\Omega\le(t1_\Omega+R^2/t)/2$,
-$\mathrm ER^2=\gamma+\gamma^2$ and $(N-1)\mathrm P(\Omega)\le q\gamma+\gamma^2+q^2\gamma^2$ (6.79), with $t=\sqrt{N-1}$, $\mathrm E[R1_\Omega]\le(q\gamma+\gamma^2+q^2\gamma^2+\gamma+\gamma^2)/(2\sqrt{N-1})$
-(\texttt{integral\_indicator\_total\_count\_le}).
+Condition on the counts $n_I$ of the clauses meeting $a$ and put $R=\sum_I n_I$.
+Off the rare event $\Omega$ of (6.78), the free sites of all occurrences are disjoint.
+The independent means on these sites and slot-law invariance give the same conditional
+cavity average as $h(R)$. On $\Omega$, the two conditional log averages are bounded in
+absolute value by $R\,\mathrm ES_\theta$ and $R\,2^p\mathrm ES_\theta$. Since $R$ has the
+Poisson law of mean $\gamma$, it remains to bound $\mathrm E[R\,1_\Omega]$.
+
+Poisson size bias gives
+\[
+ \mathrm E[R\,1_\Omega(n)] = \sum_I \lambda\,\mathbb P(n+e_I\in\Omega).
+\]
+Adding an occurrence of $I$ creates a collision only if an occupied clause shares a
+free site with $I$. This includes a second occurrence of $I$. The probability of that
+event is at most $q^2\gamma/(N-1)$ for each $I$. Apply (6.79) to the probability of $\Omega$
+and use $\sum_I\lambda=\gamma$.
 \end{proof}
+
+\begin{theorem}[Uniform mixed-rate increment]\label{thm:sg-tal:pressure-mixed-rate-increment}
+\lean{SpinGlasses.exists_uniform_dilutedPressure_cavity_and_increment_le,
+  SpinGlasses.exists_uniform_abs_dilutedPressure_cavity_sub_le_of_slot_invariant}
+\leanok
+\uses{thm:sg-tal:pressure-cavity-observable,thm:sg-tal:pressure-cavity-pressure-term,
+  thm:sg-tal:pressure-lemma-6410}
+\talsource{Lemma~6.4.9, (6.107), and Lemma~6.4.10, (6.108)}
+Under (6.10), the corrected (6.66), and invariance of the slot law, one may choose $C$ before
+$0<\gamma\le\gamma_0$. For arity $q+1\ge2$ and $M\ge q+2$, the error in
+\[
+ (M+1)p_{M+1}(\gamma)-Mp_M\bigl(\gamma(M-q)/M\bigr)
+ = \log 2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}
+\]
+is at most $C/M$. The fixed point specifying the right-hand side is obtained from the same
+hypotheses. The simultaneous estimate with the same rate on both systems uses (6.108).
+\end{theorem}
 
 \begin{theorem}[Pressure increment from (6.107)--(6.108), at rate $N^{-1/2}$]\label{thm:sg-tal:pressure-lemma-649}
   \lean{SpinGlasses.dilutedPressureFormula, SpinGlasses.dilutedPressure_eq_of_orderIso, SpinGlasses.dilutedPressure_eq_fin,
