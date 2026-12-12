@@ -54,83 +54,125 @@ theorem replica_decoupling_comb_nonneg (f : α → ℝ) (A U : α → α → ℝ
       8 * κ * ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Real.exp (u * A (σ 0) (σ 1))
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted f) := by
   set μ : Measure α := Measure.count.tilted f with hμ
+  set μ2 : Measure (Fin 2 → α) := Measure.pi fun _ : Fin 2 => μ
+  set μ3 : Measure (Option (Fin 2) → α) := Measure.pi fun _ : Option (Fin 2) => μ
+  set μ4 : Measure (Option (Option (Fin 2)) → α) :=
+    Measure.pi fun _ : Option (Option (Fin 2)) => μ
   set Φ : (Fin 2 → α) → ℝ := fun σ => Real.exp (u * A (σ 0) (σ 1)) with hΦ
-  -- the integrand is `-κ (2 A₁₂ - 4 A₁₃ - 4 A₂₃ + 6 A₃₄) Φ`
+  -- Replica index layout on `τ : Option (Option (Fin 2)) → α`:
+  --   `τ (some (some 0))` = σ¹,  `τ (some (some 1))` = σ²,
+  --   `τ (some none)`     = σ³,  `τ none`            = σ⁴.
+  -- Slicing `fun r : Fin 2 => τ (some (some r))` extracts the first pair `(σ¹, σ²)`.
+  -- Step 1: Algebraic collapse of the four-replica `U`-combination.
+  -- Since `U = -κ (A - c)` and `A` has constant diagonal `a₀`, the `c` terms cancel
+  -- (`4 - 8 - 2 + 6 = 0`) and the diagonal `a₀` terms cancel (`2 - 2 = 0`), leaving
+  -- `-κ (2 A₁₂ - 4 A₁₃ - 4 A₂₃ + 6 A₃₄)`.
   have hpt : ∀ τ : Option (Option (Fin 2)) → α,
       Real.exp (u * A (τ (some (some 0))) (τ (some (some 1)))) *
           ((∑ r : Fin 2, ∑ r' : Fin 2, U (τ (some (some r))) (τ (some (some r')))) -
             2 * Fintype.card (Fin 2) * ∑ r : Fin 2, U (τ (some (some r))) (τ (some none)) -
             Fintype.card (Fin 2) * U (τ (some none)) (τ (some none)) +
             Fintype.card (Fin 2) * (Fintype.card (Fin 2) + 1) * U (τ (some none)) (τ none)) =
-        (-κ * 2) * (Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some (some 1)))) +
+        (-2 * κ) * (Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some (some 1)))) +
           (4 * κ) * (Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some none))) +
           (4 * κ) * (Φ (fun r => τ (some (some r))) * A (τ (some (some 1))) (τ (some none))) +
-          (-κ * 6) * (Φ (fun r => τ (some (some r))) * A (τ (some none)) (τ none)) := fun τ => by
-    simp only [hΦ, hU, Fin.sum_univ_two, Fintype.card_fin, hAd]
-    rw [hAs (τ (some (some 1))) (τ (some (some 0)))]
-    push_cast
-    ring
+          (-6 * κ) * (Φ (fun r => τ (some (some r))) * A (τ (some none)) (τ none)) := by
+    intro τ
+    let σ₁ := τ (some (some 0))
+    let σ₂ := τ (some (some 1))
+    let σ₃ := τ (some none)
+    let σ₄ := τ none
+    calc
+      Real.exp (u * A σ₁ σ₂) *
+          ((∑ r : Fin 2, ∑ r' : Fin 2, U (τ (some (some r))) (τ (some (some r')))) -
+            2 * Fintype.card (Fin 2) * ∑ r : Fin 2, U (τ (some (some r))) σ₃ -
+            Fintype.card (Fin 2) * U σ₃ σ₃ +
+            Fintype.card (Fin 2) * (Fintype.card (Fin 2) + 1) * U σ₃ σ₄)
+        = Φ (fun r => τ (some (some r))) *
+            ((U σ₁ σ₁ + U σ₁ σ₂ + (U σ₂ σ₁ + U σ₂ σ₂)) -
+              4 * (U σ₁ σ₃ + U σ₂ σ₃) - 2 * U σ₃ σ₃ + 6 * U σ₃ σ₄) := by
+          simp only [hΦ, Fin.sum_univ_two, Fintype.card_fin]
+          push_cast
+          norm_num
+          rfl
+      _ = Φ (fun r => τ (some (some r))) *
+            (-κ * (2 * A σ₁ σ₂ - 4 * A σ₁ σ₃ - 4 * A σ₂ σ₃ + 6 * A σ₃ σ₄)) := by
+          simp only [hU, hAd, hAs σ₂ σ₁]
+          ring
+      _ = (-2 * κ) * (Φ (fun r => τ (some (some r))) * A σ₁ σ₂) +
+            (4 * κ) * (Φ (fun r => τ (some (some r))) * A σ₁ σ₃) +
+            (4 * κ) * (Φ (fun r => τ (some (some r))) * A σ₂ σ₃) +
+            (-6 * κ) * (Φ (fun r => τ (some (some r))) * A σ₃ σ₄) := by ring
   simp_rw [hpt]
   simp only [integral_add Integrable.of_finite Integrable.of_finite, integral_const_mul]
-  -- the four integrals
+  -- Step 2: Marginalize the four-replica integrals onto two replicas.
   have hprob : IsProbabilityMeasure μ := by rw [hμ]; infer_instance
+  -- Any observable depending only on the `(σ¹, σ²)` slice `r ↦ τ (some (some r))` drops the
+  -- unused replicas `σ³, σ⁴` via `integral_pi_comp_injective`.
   have hG : ∀ G : (Fin 2 → α) → ℝ,
-      ∫ τ : Option (Option (Fin 2)) → α, G (fun r => τ (some (some r)))
-          ∂(Measure.pi fun _ : Option (Option (Fin 2)) => μ) =
-        ∫ σ, G σ ∂(Measure.pi fun _ : Fin 2 => μ) := fun G =>
+      ∫ τ : Option (Option (Fin 2)) → α, G (fun r => τ (some (some r))) ∂μ4 =
+        ∫ σ, G σ ∂μ2 := fun G =>
     integral_pi_comp_injective μ ((Option.some_injective _).comp (Option.some_injective _)) G
       (measurable_of_finite _).aestronglyMeasurable
   have h12 : ∫ τ : Option (Option (Fin 2)) → α,
-      Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some (some 1)))
-        ∂(Measure.pi fun _ : Option (Option (Fin 2)) => μ) =
-      ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Φ σ ∂(Measure.pi fun _ : Fin 2 => μ) := by
+      Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some (some 1))) ∂μ4 =
+      ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Φ σ ∂μ2 := by
     rw [← integral_congr_ae (ae_of_all _ fun σ : Fin 2 → α => mul_comm (Φ σ) (A (σ 0) (σ 1)))]
     exact hG fun σ => Φ σ * A (σ 0) (σ 1)
   have h13 : 0 ≤ ∫ τ : Option (Option (Fin 2)) → α,
-      Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some none))
-        ∂(Measure.pi fun _ : Option (Option (Fin 2)) => μ) :=
+      Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some none)) ∂μ4 :=
     integral_nonneg fun τ => mul_nonneg (Real.exp_pos _).le (hA0 _ _)
   have h23 : 0 ≤ ∫ τ : Option (Option (Fin 2)) → α,
-      Φ (fun r => τ (some (some r))) * A (τ (some (some 1))) (τ (some none))
-        ∂(Measure.pi fun _ : Option (Option (Fin 2)) => μ) :=
+      Φ (fun r => τ (some (some r))) * A (τ (some (some 1))) (τ (some none)) ∂μ4 :=
     integral_nonneg fun τ => mul_nonneg (Real.exp_pos _).le (hA0 _ _)
+  -- Independence of `(σ¹, σ²)` from `(σ³, σ⁴)`: peel off `σ⁴ = τ none`, then `σ³ = σ' none`,
+  -- factor out `Φ σ`, and recombine `(x, a)` into `Fin 2 → α`.
   have h34 : ∫ τ : Option (Option (Fin 2)) → α,
-      Φ (fun r => τ (some (some r))) * A (τ (some none)) (τ none)
-        ∂(Measure.pi fun _ : Option (Option (Fin 2)) => μ) =
-      (∫ σ, Φ σ ∂(Measure.pi fun _ : Fin 2 => μ)) *
-        ∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ) := by
-    rw [integral_pi_fin_two μ (fun x y => A x y)]
-    have h1 := integral_pi_option (ι := Option (Fin 2)) (Measure.count.tilted f)
-      (fun σ' a => Φ (fun r => σ' (some r)) * A (σ' none) a)
-    simp only at h1
-    have h2 := integral_pi_option (ι := Fin 2) (Measure.count.tilted f)
-      (fun σ x => ∫ a, Φ σ * A x a ∂μ)
-    rw [h1, h2]
-    simp_rw [integral_const_mul]
-    exact integral_mul_const _ _
-  have hcheb : (∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ)) *
-      ∫ σ, Φ σ ∂(Measure.pi fun _ : Fin 2 => μ) ≤
-      ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Φ σ ∂(Measure.pi fun _ : Fin 2 => μ) :=
+      Φ (fun r => τ (some (some r))) * A (τ (some none)) (τ none) ∂μ4 =
+      (∫ σ, Φ σ ∂μ2) * ∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂μ2 := by
+    calc
+      ∫ τ : Option (Option (Fin 2)) → α,
+          Φ (fun r => τ (some (some r))) * A (τ (some none)) (τ none) ∂μ4
+        = ∫ σ' : Option (Fin 2) → α,
+            ∫ a, Φ (fun r => σ' (some r)) * A (σ' none) a ∂μ ∂μ3 :=
+          integral_pi_option (ι := Option (Fin 2)) μ
+            (fun σ' a => Φ (fun r => σ' (some r)) * A (σ' none) a)
+      _ = ∫ σ : Fin 2 → α, ∫ x, ∫ a, Φ σ * A x a ∂μ ∂μ ∂μ2 :=
+          integral_pi_option (ι := Fin 2) μ (fun σ x => ∫ a, Φ σ * A x a ∂μ)
+      _ = ∫ σ : Fin 2 → α, Φ σ * (∫ x, ∫ a, A x a ∂μ ∂μ) ∂μ2 := by
+          simp_rw [integral_const_mul]
+      _ = (∫ σ, Φ σ ∂μ2) * (∫ x, ∫ a, A x a ∂μ ∂μ) :=
+          integral_mul_const _ _
+      _ = (∫ σ, Φ σ ∂μ2) * ∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂μ2 := by
+          rw [integral_pi_fin_two μ (fun x y => A x y)]
+  -- Step 3: Chebyshev's association inequality `⟨A⟩ ⟨exp(u A)⟩ ≤ ⟨A exp(u A)⟩` on `Fin 2 → α`.
+  have hcheb : (∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂μ2) * ∫ σ, Φ σ ∂μ2 ≤
+      ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Φ σ ∂μ2 :=
     integral_comp_mul_integral_comp_le (X := fun σ : Fin 2 → α => A (σ 0) (σ 1))
       (f := id) (g := fun t => Real.exp (u * t)) monotone_id
       (fun a b hab => Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hab hu))
       Integrable.of_finite Integrable.of_finite Integrable.of_finite
-  rw [h12, h34]
-  have hmain : 0 ≤ κ * (6 * ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Φ σ ∂(Measure.pi fun _ : Fin 2 => μ) +
-      4 * ∫ τ : Option (Option (Fin 2)) → α,
-        Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some none))
-          ∂(Measure.pi fun _ : Option (Option (Fin 2)) => μ) +
-      4 * ∫ τ : Option (Option (Fin 2)) → α,
-        Φ (fun r => τ (some (some r))) * A (τ (some (some 1))) (τ (some none))
-          ∂(Measure.pi fun _ : Option (Option (Fin 2)) => μ) -
-      6 * ((∫ σ, Φ σ ∂(Measure.pi fun _ : Fin 2 => μ)) *
-        ∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ))) :=
-    mul_nonneg hκ (by linarith)
-  have e : ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Real.exp (u * A (σ 0) (σ 1))
-        ∂(Measure.pi fun _ : Fin 2 => μ) =
-      ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Φ σ ∂(Measure.pi fun _ : Fin 2 => μ) := rfl
-  rw [e]
-  linarith
+  -- Step 4: Combine with `+ 8 κ ⟨A Φ⟩`, turning `-2 κ ⟨A Φ⟩` into `+6 κ ⟨A Φ⟩`.
+  set I12 := ∫ σ : Fin 2 → α, A (σ 0) (σ 1) * Φ σ ∂μ2
+  set I13 := ∫ τ : Option (Option (Fin 2)) → α,
+    Φ (fun r => τ (some (some r))) * A (τ (some (some 0))) (τ (some none)) ∂μ4
+  set I23 := ∫ τ : Option (Option (Fin 2)) → α,
+    Φ (fun r => τ (some (some r))) * A (τ (some (some 1))) (τ (some none)) ∂μ4
+  set IΦ := ∫ σ, Φ σ ∂μ2
+  set IA := ∫ σ : Fin 2 → α, A (σ 0) (σ 1) ∂μ2
+  have hcomb_eq :
+      (-2 * κ) * I12 + (4 * κ) * I13 + (4 * κ) * I23 + (-6 * κ) * (IΦ * IA) + 8 * κ * I12 =
+        κ * (6 * (I12 - IA * IΦ) + 4 * I13 + 4 * I23) := by ring
+  have hnonneg : 0 ≤ κ * (6 * (I12 - IA * IΦ) + 4 * I13 + 4 * I23) :=
+    mul_nonneg hκ (by linarith [hcheb, h13, h23])
+  calc
+    0 ≤ κ * (6 * (I12 - IA * IΦ) + 4 * I13 + 4 * I23) := hnonneg
+    _ = (-2 * κ) * I12 + (4 * κ) * I13 + (4 * κ) * I23 + (-6 * κ) * (IΦ * IA) + 8 * κ * I12 :=
+        hcomb_eq.symm
+    _ = _ := by
+        change (-2 * κ) * I12 + (4 * κ) * I13 + (4 * κ) * I23 + (-6 * κ) * (IΦ * IA) +
+            8 * κ * I12 = _
+        rw [h12, h34]
 
 section Compensated
 
