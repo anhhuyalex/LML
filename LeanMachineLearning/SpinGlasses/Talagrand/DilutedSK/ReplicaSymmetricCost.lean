@@ -43,8 +43,7 @@ variable {T : Type*} [MeasurableSpace T]
 clauses of `q + 1` sites, i.i.d. clause laws `Po(lam) ⊗ ν^ℕ`. -/
 noncomputable def magnetizationLaw (q : ℕ) {ι : Type*} [Fintype ι] [LinearOrder ι]
     (θ : T → (Fin (q + 1) → ℤˣ) → ℝ) (ν : Measure T) (lam : ℝ≥0) : Measure (ι → ℝ) :=
-  (Measure.pi fun _ : {I : Finset ι // I.card = q + 1} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
+  (dilutedDisorder ι (q + 1) ν lam).map
     fun ω i => ∫ σ, ((σ i : ℤ) : ℝ) ∂(Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted
       (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2))
 

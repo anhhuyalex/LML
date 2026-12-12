@@ -141,18 +141,32 @@ theorem measurePreserving_permuteDisorder (π : Equiv.Perm ι) (ν : Measure T)
     (f := fun I a => (a.1, fun k : ℕ => Φ (slotPerm π I) (a.2 k))) fun I => hg _
 
 omit [MeasurableSpace T] in
-/-- **The Gibbs measure is equivariant under the relabelling of the sites**: the Gibbs measure of
-the relabelled disorder is the image of the Gibbs measure under `σ ↦ σ ∘ π⁻¹`. -/
+/-- **The Gibbs measure is equivariant under the relabelling of the sites**, for an arbitrary
+σ-finite reference measure `η` on the spin space: the tilted product measure of the relabelled
+disorder is the image of the tilted product measure of the disorder under `σ ↦ σ ∘ π⁻¹`. -/
+theorem tilted_pi_dilutedEnergy_permuteDisorder {X : Type*} [MeasurableSpace X] (η : Measure X)
+    [SigmaFinite η] {θ : T → (Fin p → X) → ℝ} (π : Equiv.Perm ι)
+    (Φ : Equiv.Perm (Fin p) → T → T) (hΦ : ∀ ρ t s, θ (Φ ρ t) s = θ t (s ∘ ρ))
+    (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
+    (Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ
+        (fun J => (permuteDisorder π Φ ω J).1) (fun J => (permuteDisorder π Φ ω J).2)) =
+      ((Measure.pi fun _ : ι => η).tilted
+        (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))).map (fun σ => σ ∘ π.symm) := by
+  have hmp : MeasurePreserving (MeasurableEquiv.arrowCongr' π (MeasurableEquiv.refl X))
+      (Measure.pi fun _ : ι => η) (Measure.pi fun _ : ι => η) :=
+    measurePreserving_comp_equiv_symm η π
+  exact tilted_eq_map_of_comp_equiv (MeasurableEquiv.arrowCongr' π (MeasurableEquiv.refl X)) hmp
+    (fun σ => dilutedEnergy_permuteDisorder π Φ hΦ ω σ)
+
+omit [MeasurableSpace T] in
+/-- The Gaussian case of `tilted_pi_dilutedEnergy_permuteDisorder`: the Gibbs measure of the
+relabelled disorder is the image of the Gibbs measure under `σ ↦ σ ∘ π⁻¹`. -/
 theorem dilutedGibbs_permuteDisorder {θ : T → (Fin p → ℝ) → ℝ}
     (π : Equiv.Perm ι) (Φ : Equiv.Perm (Fin p) → T → T) (hΦ : ∀ ρ t s, θ (Φ ρ t) s = θ t (s ∘ ρ))
     (w : ℝ≥0) (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
     dilutedGibbs p θ w (permuteDisorder π Φ ω) =
-      (dilutedGibbs p θ w ω).map (fun σ => σ ∘ π.symm) := by
-  have hmp : MeasurePreserving (MeasurableEquiv.arrowCongr' π (MeasurableEquiv.refl ℝ))
-      (Measure.pi fun _ : ι => gaussianReal 0 w) (Measure.pi fun _ : ι => gaussianReal 0 w) :=
-    measurePreserving_comp_equiv_symm (gaussianReal 0 w) π
-  exact tilted_eq_map_of_comp_equiv (MeasurableEquiv.arrowCongr' π (MeasurableEquiv.refl ℝ)) hmp
-    (fun σ => dilutedEnergy_permuteDisorder π Φ hΦ ω σ)
+      (dilutedGibbs p θ w ω).map (fun σ => σ ∘ π.symm) :=
+  tilted_pi_dilutedEnergy_permuteDisorder (gaussianReal 0 w) π Φ hΦ ω
 
 /-- **The law of the marks is invariant under permutations of the slots** (the symmetry among the
 sites that the book uses in (6.199) without stating it): for every permutation `ρ` of the `p`
@@ -182,46 +196,52 @@ theorem markLawSymmetric_canonical {X : Type*} {θ : T → (Fin p → X) → ℝ
 
 /-- **Equivariance of the disorder and of the Gibbs measure under the permutations of the
 sites.** If the law of the marks is symmetric, then for every permutation `π` of the sites there
-is a measure preserving map `Ψ` of the disorder such that the Gibbs measure of `Ψ ω` is the image
-of the Gibbs measure of `ω` under `σ ↦ σ ∘ π⁻¹`. -/
+is a measure preserving map `Ψ` of the disorder such that the tilted product measure (with an
+arbitrary σ-finite reference measure `η`) of `Ψ ω` is the image of that of `ω` under
+`σ ↦ σ ∘ π⁻¹`. -/
+theorem MarkLawSymmetric.exists_measurePreserving_tilted_pi {X : Type*} [MeasurableSpace X]
+    {θ : T → (Fin p → X) → ℝ} {ν : Measure T} [IsProbabilityMeasure ν]
+    (h : MarkLawSymmetric p θ ν) (η : Measure X) [SigmaFinite η] (π : Equiv.Perm ι) (lam : ℝ≥0) :
+    ∃ Ψ : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) →
+        ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)),
+      MeasurePreserving Ψ (dilutedDisorder ι p ν lam) (dilutedDisorder ι p ν lam) ∧
+      ∀ ω, (Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ (fun I => (Ψ ω I).1)
+          (fun I => (Ψ ω I).2)) = ((Measure.pi fun _ : ι => η).tilted
+          (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))).map (fun σ => σ ∘ π.symm) := by
+  choose Φ hΦm hΦ using h
+  exact ⟨permuteDisorder π Φ, measurePreserving_permuteDisorder π ν lam hΦm,
+    tilted_pi_dilutedEnergy_permuteDisorder η π Φ hΦ⟩
+
+/-- The Gaussian case of `MarkLawSymmetric.exists_measurePreserving_tilted_pi`: equivariance of the
+disorder and of the Gibbs measure `dilutedGibbs` under the permutations of the sites. -/
 theorem MarkLawSymmetric.exists_measurePreserving_dilutedGibbs {θ : T → (Fin p → ℝ) → ℝ}
     {ν : Measure T} [IsProbabilityMeasure ν] (h : MarkLawSymmetric p θ ν) (π : Equiv.Perm ι)
     (lam w : ℝ≥0) :
     ∃ Ψ : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) →
         ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)),
       MeasurePreserving Ψ (dilutedDisorder ι p ν lam) (dilutedDisorder ι p ν lam) ∧
-      ∀ ω, dilutedGibbs p θ w (Ψ ω) = (dilutedGibbs p θ w ω).map (fun σ => σ ∘ π.symm) := by
-  choose Φ hΦm hΦ using h
-  exact ⟨permuteDisorder π Φ, measurePreserving_permuteDisorder π ν lam hΦm,
-    dilutedGibbs_permuteDisorder π Φ hΦ w⟩
+      ∀ ω, dilutedGibbs p θ w (Ψ ω) = (dilutedGibbs p θ w ω).map (fun σ => σ ∘ π.symm) :=
+  h.exists_measurePreserving_tilted_pi (gaussianReal 0 w) π lam
 
-/-- The Gibbs marginal of a fixed site is a measurable function of the disorder. -/
+/-- The Gibbs marginal of a fixed site is a measurable function of the disorder (no integrability
+of the energy is needed: `Measure.measurable_tilted`). -/
 theorem measurable_map_eval_dilutedGibbs {θ : T → (Fin p → ℝ) → ℝ} {w : ℝ≥0}
-    (hθm : Measurable (uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0) (x : ι) :
+    (hθm : Measurable (uncurry θ)) (x : ι) :
     Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-      (dilutedGibbs p θ w ω).map (fun σ => σ x) := by
-  refine Measure.measurable_of_measurable_coe _ fun A hA => ?_
-  have hmap : ∀ ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
-      (dilutedGibbs p θ w ω).map (fun σ => σ x) A =
-        ENNReal.ofReal (∫ σ, (Set.indicator ((fun σ : ι → ℝ => σ x) ⁻¹' A) 1 : (ι → ℝ) → ℝ) σ
-          ∂dilutedGibbs p θ w ω) := fun ω => by
-    have := isProbabilityMeasure_dilutedGibbs hθm hθ0 (p := p) (w := w) ω
-    rw [Measure.map_apply (measurable_pi_apply x) hA, integral_indicator_one
-      ((measurable_pi_apply x) hA), measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
-  simp_rw [hmap]
-  exact ENNReal.measurable_ofReal.comp (measurable_integral_dilutedGibbs hθm
-    (measurable_one.indicator ((measurable_pi_apply x) hA)))
+      (dilutedGibbs p θ w ω).map (fun σ => σ x) :=
+  (Measure.measurable_map _ (measurable_pi_apply x)).comp
+    (Measure.measurable_tilted _ (measurable_dilutedEnergy_prod_disorder hθm))
 
 /-- **The law `μ_N` of the Gibbs marginal of one site does not depend on the site.** Under the
 symmetry of the marks, the random probability measure `(dilutedGibbs ω).map (σ ↦ σ x)` has the same
 law for every site `x`. -/
 theorem MarkLawSymmetric.map_map_eval_dilutedGibbs_eq {θ : T → (Fin p → ℝ) → ℝ} {ν : Measure T}
     [IsProbabilityMeasure ν] (h : MarkLawSymmetric p θ ν) (hθm : Measurable (uncurry θ))
-    (hθ0 : ∀ t s, θ t s ≤ 0) (lam w : ℝ≥0) (x x' : ι) :
+    (lam w : ℝ≥0) (x x' : ι) :
     (dilutedDisorder ι p ν lam).map (fun ω => (dilutedGibbs p θ w ω).map (fun σ => σ x')) =
       (dilutedDisorder ι p ν lam).map (fun ω => (dilutedGibbs p θ w ω).map (fun σ => σ x)) := by
   obtain ⟨Ψ, hΨ, hG⟩ := h.exists_measurePreserving_dilutedGibbs (Equiv.swap x x') lam w
-  have hκ := measurable_map_eval_dilutedGibbs (w := w) hθm hθ0 x'
+  have hκ := measurable_map_eval_dilutedGibbs (w := w) hθm x'
   have : (fun ω => (dilutedGibbs p θ w (Ψ ω)).map (fun σ => σ x')) =
       fun ω => (dilutedGibbs p θ w ω).map (fun σ => σ x) := funext fun ω => by
     have hf : Measurable (fun σ : ι → ℝ => σ ∘ (Equiv.swap x x').symm) :=

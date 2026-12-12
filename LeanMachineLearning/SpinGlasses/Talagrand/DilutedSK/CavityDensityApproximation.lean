@@ -180,8 +180,7 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
                 (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
                   (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k)) ε|
               ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          ∂dilutedDisorder ι p ν lam ≤
           K * ((A.card : ℝ) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) +
             ((A.card : ℝ) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1))) ^ 2) /
             (Fintype.card ι - A.card) * ∫ t, exp (2 * Sθ t) ∂ν +
@@ -361,8 +360,7 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
         ∫ t, exp (2 * Sθ t) ∂ν) := by
     rw [integral_const_mul]; congr 1
   have hbad : (P₁ ((glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d')) ⁻¹'
-      removedSitesBad p A)) = (Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad p A) :=
+      removedSitesBad p A)) = (dilutedDisorder ι p ν lam) (removedSitesBad p A) :=
     measure_glueDisorder_const_mem_removedSitesBad p A _ d'
   have hbound := measure_removedSites_bad_le ν p A lam hp hpN
   have hN1 : (0 : ℝ) < (Fintype.card ι : ℝ) - 1 := by
@@ -372,8 +370,7 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
   have hNk : (0 : ℝ) < (Fintype.card ι : ℝ) - A.card := by
     have : (A.card : ℝ) < Fintype.card ι := by exact_mod_cast hkN
     linarith
-  set Pb := ((Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad p A)).toReal
+  set Pb := ((dilutedDisorder ι p ν lam) (removedSitesBad p A)).toReal
     with hPb
   have hPb' : ((Fintype.card ι : ℝ) - 1) * Pb ≤ (A.card : ℝ) ^ 2 * (p - 1) * γ +
       A.card * γ ^ 2 + (A.card : ℝ) ^ 2 * (p - 1) ^ 2 * γ ^ 2 := by

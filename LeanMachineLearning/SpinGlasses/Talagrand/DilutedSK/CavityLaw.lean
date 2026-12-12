@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 
 /-!
 # The cavity law `⟨Av ·⟩`: the Gibbs measure of the smaller system times free spins
@@ -14,15 +17,20 @@ Removing a set `A` of sites, Talagrand's cavity averages `⟨Av F⟩` (Section 6
 proof of Lemma 6.7.10) are integrals of `F` against the law `Q` of a configuration whose spins
 outside `A` follow the Gibbs measure of the smaller system and whose spins on `A` are independent
 with law `η`. This file names `Q` and proves that `⟨f⟩ = ∫ f ℰ dQ / ∫ ℰ dQ` for the Gibbs average of
-the whole system, for non positive terms `θ` which need not be bounded (the proof of
-`integral_tilted_dilutedEnergy_eq_cavity_div` only uses boundedness through `exp (energy) ≤ C`).
+the whole system. The terms `θ t` are only assumed to be bounded above by a function `B t` of the
+parameter, so that every Boltzmann weight `exp (energy)` is bounded for fixed counts and parameters:
+`B = 0` is Section 6.7 (non positive terms, not necessarily bounded) and `B = Sθ` is Section 6.4
+(bounded terms `|θ| ≤ Sθ`). The statements for these two cases are corollaries of the `_of_le`
+statements.
 
 ## Main declarations
 
 * `SpinGlasses.cavityLaw`: the law `Q`.
 * `SpinGlasses.integral_cavityLaw`: `∫ F dQ` as the iterated integral of (6.72).
-* `SpinGlasses.integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div`: the cavity formula
-  `⟨f⟩' = ⟨Av f ℰ⟩ / ⟨Av ℰ⟩` of (6.207)–(6.208) for non positive `θ`.
+* `SpinGlasses.integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div_of_le`: the cavity formula
+  `⟨f⟩ = ⟨Av f ℰ⟩ / ⟨Av ℰ⟩` of (6.72), (6.207)–(6.208), for terms bounded above.
+* `SpinGlasses.integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div`: the case of non positive
+  terms.
 
 ## References
 
@@ -47,30 +55,53 @@ noncomputable def cavityLaw (p : ℕ) (θ : T → (Fin p → X) → ℝ) (η : M
     (Measure.pi fun _ : {j // ¬ j ∉ A} => η)).map
     (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
 
-variable [MeasurableSpace T] {p : ℕ} {θ : T → (Fin p → X) → ℝ}
+variable {p : ℕ} {θ : T → (Fin p → X) → ℝ}
 
+omit [MeasurableSpace X] in
+/-- Terms bounded above by `B t` give an energy bounded above by `∑_I ∑_{k < r_I} B (t_{I k})`. -/
+theorem dilutedEnergy_le_sum {B : T → ℝ} (hθB : ∀ t x, θ t x ≤ B t)
+    (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
+    (σ : ι → X) : dilutedEnergy p θ r t σ ≤ ∑ I, ∑ k ∈ range (r I), B (t I k) :=
+  Finset.sum_le_sum fun _ _ => Finset.sum_le_sum fun _ _ => hθB _ _
+
+omit [MeasurableSpace X] in
 /-- Non positive terms give a non positive energy. -/
 theorem dilutedEnergy_nonpos (hθ0 : ∀ t x, θ t x ≤ 0) (r : {I : Finset ι // I.card = p} → ℕ)
     (t : {I : Finset ι // I.card = p} → ℕ → T) (σ : ι → X) : dilutedEnergy p θ r t σ ≤ 0 :=
   Finset.sum_nonpos fun _ _ => Finset.sum_nonpos fun _ _ => hθ0 _ _
+
+/-- The Gibbs measure of the system is a probability measure for terms bounded above. -/
+theorem isProbabilityMeasure_tilted_dilutedEnergy_of_le (hθm : ∀ t, Measurable (θ t))
+    {B : T → ℝ} (hθB : ∀ t x, θ t x ≤ B t) (η : Measure X) [IsProbabilityMeasure η]
+    (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T) :
+    IsProbabilityMeasure ((Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ r t)) :=
+  isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm r t).aemeasurable
+    (ae_of_all _ (dilutedEnergy_le_sum hθB r t))
 
 /-- The smaller system's Gibbs measure is a probability measure for non positive terms. -/
 theorem isProbabilityMeasure_tilted_dilutedEnergy (hθm : ∀ t, Measurable (θ t))
     (hθ0 : ∀ t x, θ t x ≤ 0) (η : Measure X) [IsProbabilityMeasure η]
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T) :
     IsProbabilityMeasure ((Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ r t)) :=
-  isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm r t).aemeasurable
-    (C := 0) (ae_of_all _ (dilutedEnergy_nonpos hθ0 r t))
+  isProbabilityMeasure_tilted_dilutedEnergy_of_le hθm hθ0 η r t
 
-/-- The cavity law is a probability measure. -/
+/-- The cavity law is a probability measure, for terms bounded above. -/
+theorem isProbabilityMeasure_cavityLaw_of_le (hθm : ∀ t, Measurable (θ t)) {B : T → ℝ}
+    (hθB : ∀ t x, θ t x ≤ B t) (η : Measure X) [IsProbabilityMeasure η] (A : Finset ι)
+    (r₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ)
+    (t₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ → T) :
+    IsProbabilityMeasure (cavityLaw p θ η A r₀ t₀) := by
+  have := isProbabilityMeasure_tilted_dilutedEnergy_of_le hθm hθB η (ι := {j // j ∉ A}) r₀ t₀
+  rw [cavityLaw]
+  infer_instance
+
+/-- The cavity law is a probability measure for non positive terms. -/
 theorem isProbabilityMeasure_cavityLaw (hθm : ∀ t, Measurable (θ t)) (hθ0 : ∀ t x, θ t x ≤ 0)
     (η : Measure X) [IsProbabilityMeasure η] (A : Finset ι)
     (r₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ)
     (t₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ → T) :
-    IsProbabilityMeasure (cavityLaw p θ η A r₀ t₀) := by
-  have := isProbabilityMeasure_tilted_dilutedEnergy hθm hθ0 η (ι := {j // j ∉ A}) r₀ t₀
-  unfold cavityLaw
-  infer_instance
+    IsProbabilityMeasure (cavityLaw p θ η A r₀ t₀) :=
+  isProbabilityMeasure_cavityLaw_of_le hθm hθ0 η A r₀ t₀
 
 /-- **`∫ F dQ` as the iterated integral of (6.72).** The inner integral is over the free spins of
 `A`, the outer one against the Gibbs measure of the smaller system. -/
@@ -86,11 +117,25 @@ theorem integral_cavityLaw (η : Measure X) [IsProbabilityMeasure η] (A : Finse
   rw [integral_map_equiv]
   exact integral_prod _ ((integrable_map_equiv _ _).1 hF)
 
-/-- **The unnormalized Gibbs integral through the cavity law.** For bounded measurable `g`,
-`∫ g e^{E} dη^ι = Z_- ∫ g ℰ dQ`, where `Z_-` is the partition function of the smaller system and
-`ℰ = exp (cavity energy)`. -/
-theorem integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw
-    (hθm : ∀ t, Measurable (θ t)) (hθ0 : ∀ t x, θ t x ≤ 0)
+/-- A bounded measurable observable times the Boltzmann weight is integrable against every finite
+measure, for terms bounded above. -/
+theorem integrable_mul_exp_dilutedEnergy_of_le (hθm : ∀ t, Measurable (θ t)) {B : T → ℝ}
+    (hθB : ∀ t x, θ t x ≤ B t) (r : {I : Finset ι // I.card = p} → ℕ)
+    (t : {I : Finset ι // I.card = p} → ℕ → T) {μ : Measure (ι → X)} [IsFiniteMeasure μ]
+    {g : (ι → X) → ℝ} (hg : Measurable g) {C : ℝ} (hC : ∀ σ, |g σ| ≤ C) :
+    Integrable (fun σ => g σ * exp (dilutedEnergy p θ r t σ)) μ :=
+  Integrable.of_bound (hg.mul (measurable_exp.comp (measurable_dilutedEnergy p hθm r t))
+    ).aestronglyMeasurable (C * exp (∑ I, ∑ k ∈ range (r I), B (t I k)))
+    (ae_of_all _ fun σ => by
+      rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (exp_pos _)]
+      exact mul_le_mul (hC σ) (exp_le_exp.2 (dilutedEnergy_le_sum hθB r t σ)) (exp_pos _).le
+        ((abs_nonneg _).trans (hC σ)))
+
+/-- **The unnormalized Gibbs integral through the cavity law.** For bounded measurable `g` and
+terms bounded above, `∫ g e^{E} dη^ι = Z_- ∫ g ℰ dQ`, where `Z_-` is the partition function of the
+smaller system and `ℰ = exp (cavity energy)`. -/
+theorem integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw_of_le
+    (hθm : ∀ t, Measurable (θ t)) {B : T → ℝ} (hθB : ∀ t x, θ t x ≤ B t)
     (η : Measure X) [IsProbabilityMeasure η] (A : Finset ι)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     {g : (ι → X) → ℝ} (hg : Measurable g) {C : ℝ} (hC : ∀ σ, |g σ| ≤ C) :
@@ -100,32 +145,16 @@ theorem integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw
         ∫ σ, g σ * exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
           ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A) := by
   set e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A) with he
-  have hbd : ∀ (r' : {I : Finset ι // I.card = p} → ℕ) σ,
-      |g σ * exp (dilutedEnergy p θ r' t σ)| ≤ C := fun r' σ => by
-    rw [abs_mul, abs_of_pos (exp_pos _)]
-    calc |g σ| * exp (dilutedEnergy p θ r' t σ) ≤ C * 1 :=
-          mul_le_mul (hC σ) (exp_le_one_iff.2 (dilutedEnergy_nonpos hθ0 r' t σ)) (exp_pos _).le
-            ((abs_nonneg _).trans (hC σ))
-      _ = C := mul_one C
-  have hint : Integrable (fun σ => g σ * exp (dilutedEnergy p θ r t σ))
-      (Measure.pi fun _ : ι => η) :=
-    Integrable.of_bound
-      (hg.mul (measurable_exp.comp (measurable_dilutedEnergy p hθm r t))).aestronglyMeasurable C
-      (ae_of_all _ fun σ => by simpa using hbd r σ)
-  haveI := isProbabilityMeasure_cavityLaw hθm hθ0 η A (r ∘ restrictClause A)
+  have := isProbabilityMeasure_cavityLaw_of_le hθm hθB η A (r ∘ restrictClause A)
     (t ∘ restrictClause A)
-  have hQ : Integrable (fun σ => g σ * exp (dilutedEnergy p θ
-      (fun I => if Disjoint I.1 A then 0 else r I) t σ))
-      (cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A)) :=
-    Integrable.of_bound
-      (hg.mul (measurable_exp.comp (measurable_dilutedEnergy p hθm _ t))).aestronglyMeasurable C
-      (ae_of_all _ fun σ => by simpa using hbd _ σ)
-  rw [integral_pi_eq_integral_integral_piEquivPiSubtypeProd_symm _ (· ∉ A) hint,
-    integral_cavityLaw η A _ _ hQ, integral_tilted_eq_div]
+  rw [integral_pi_eq_integral_integral_piEquivPiSubtypeProd_symm _ (· ∉ A)
+      (integrable_mul_exp_dilutedEnergy_of_le hθm hθB r t hg hC),
+    integral_cavityLaw η A _ _ (integrable_mul_exp_dilutedEnergy_of_le hθm hθB _ t hg hC),
+    integral_tilted_eq_div]
   have hZ : 0 < ∫ ρ, exp (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A) ρ)
       ∂(Measure.pi fun _ : {j // j ∉ A} => η) :=
-    integral_exp_pos_of_ae_le (measurable_dilutedEnergy p hθm _ _).aemeasurable (C := 0)
-      (ae_of_all _ (dilutedEnergy_nonpos hθ0 _ _))
+    integral_exp_pos_of_ae_le (measurable_dilutedEnergy p hθm _ _).aemeasurable
+      (ae_of_all _ (dilutedEnergy_le_sum hθB _ _))
   rw [mul_div_cancel₀ _ hZ.ne']
   refine integral_congr_ae (ae_of_all _ fun ρ => ?_)
   simp only
@@ -142,11 +171,24 @@ theorem integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw
   rw [h, exp_add]
   ring
 
-/-- **The cavity formula (6.72), (6.207)--(6.208).** For non positive terms (not necessarily
-bounded) and a bounded measurable `f`, the Gibbs average of the whole system is
-`⟨f⟩' = ⟨Av f ℰ⟩ / ⟨Av ℰ⟩`, the averages on the right being integrals against the cavity law. -/
-theorem integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div
+/-- **The unnormalized Gibbs integral through the cavity law, non positive terms.** -/
+theorem integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw
     (hθm : ∀ t, Measurable (θ t)) (hθ0 : ∀ t x, θ t x ≤ 0)
+    (η : Measure X) [IsProbabilityMeasure η] (A : Finset ι)
+    (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
+    {g : (ι → X) → ℝ} (hg : Measurable g) {C : ℝ} (hC : ∀ σ, |g σ| ≤ C) :
+    ∫ σ, g σ * exp (dilutedEnergy p θ r t σ) ∂(Measure.pi fun _ : ι => η) =
+      (∫ ρ, exp (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A) ρ)
+          ∂(Measure.pi fun _ : {j // j ∉ A} => η)) *
+        ∫ σ, g σ * exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
+          ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A) :=
+  integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw_of_le hθm hθ0 η A r t hg hC
+
+/-- **The cavity formula (6.72), (6.207)--(6.208).** For terms bounded above by `B t` (not
+necessarily bounded) and a bounded measurable `f`, the Gibbs average of the whole system is
+`⟨f⟩ = ⟨Av f ℰ⟩ / ⟨Av ℰ⟩`, the averages on the right being integrals against the cavity law. -/
+theorem integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div_of_le
+    (hθm : ∀ t, Measurable (θ t)) {B : T → ℝ} (hθB : ∀ t x, θ t x ≤ B t)
     (η : Measure X) [IsProbabilityMeasure η] (A : Finset ι)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     {f : (ι → X) → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ σ, |f σ| ≤ C) :
@@ -157,13 +199,26 @@ theorem integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div
           ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A) := by
   have hZ : 0 < ∫ ρ, exp (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A) ρ)
       ∂(Measure.pi fun _ : {j // j ∉ A} => η) :=
-    integral_exp_pos_of_ae_le (measurable_dilutedEnergy p hθm _ _).aemeasurable (C := 0)
-      (ae_of_all _ (dilutedEnergy_nonpos hθ0 _ _))
-  have h1 := integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw hθm hθ0 η A r t hf hC
-  have h2 := integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw hθm hθ0 η A r t
+    integral_exp_pos_of_ae_le (measurable_dilutedEnergy p hθm _ _).aemeasurable
+      (ae_of_all _ (dilutedEnergy_le_sum hθB _ _))
+  have h1 := integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw_of_le hθm hθB η A r t hf hC
+  have h2 := integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw_of_le hθm hθB η A r t
     (g := fun _ => 1) measurable_const (C := 1) (fun _ => by simp)
   simp only [one_mul] at h2
   rw [integral_tilted_eq_div, h1, h2, mul_div_mul_left _ _ hZ.ne']
+
+/-- **The cavity formula (6.72), (6.207)--(6.208), non positive terms.** -/
+theorem integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div
+    (hθm : ∀ t, Measurable (θ t)) (hθ0 : ∀ t x, θ t x ≤ 0)
+    (η : Measure X) [IsProbabilityMeasure η] (A : Finset ι)
+    (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
+    {f : (ι → X) → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ σ, |f σ| ≤ C) :
+    ∫ σ, f σ ∂(Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ r t) =
+      (∫ σ, f σ * exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
+          ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A)) /
+        ∫ σ, exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
+          ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A) :=
+  integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div_of_le hθm hθ0 η A r t hf hC
 
 section Marginals
 

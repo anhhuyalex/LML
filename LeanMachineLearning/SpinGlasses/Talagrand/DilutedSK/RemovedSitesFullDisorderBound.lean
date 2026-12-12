@@ -59,8 +59,7 @@ theorem exists_integral_abs_tilted_sub_cavityRatio_le (p : ℕ) (hp : 2 ≤ p) (
                 ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
                   (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
                     (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))|
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          ∂dilutedDisorder ι p ν lam ≤
           K * ((A.card : ℝ) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) +
             ((A.card : ℝ) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1))) ^ 2) /
             (Fintype.card ι - A.card) * ∫ t, exp (2 * Sθ t) ∂ν +

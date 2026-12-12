@@ -99,21 +99,18 @@ theorem exists_integral_integral_exp_mul_abs_le {w : ℝ≥0} (hw : w ≠ 0) (A 
       Integrable (fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
           ∫ σ, exp (a * |σ i|) ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
             (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))
-        (Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ∧
+        (dilutedDisorder ι p ν lam) ∧
       ∫ ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
           ∫ σ, exp (a * |σ i|) ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
             (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))
-        ∂(Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤ K := by
+        ∂(dilutedDisorder ι p ν lam) ≤ K := by
   obtain ⟨K₁, hK₁, hK₁le⟩ := exists_integral_exp_mul_abs_tilted_le.{u, v} hw A ha
   set c : ℝ := K₁ * A with hc
   have hc0 : 0 ≤ c := mul_nonneg hK₁ A.2
   refine ⟨K₁ * exp (γ₀ * (exp c - 1)), fun ι _ _ p T _ θ hθm hA hθ0 ν _ lam hlam i => ?_⟩
   set S : Finset {I : Finset ι // I.card = p} := {I | i ∈ I.1} with hS
   set P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :=
-    Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) with hP
+    dilutedDisorder ι p ν lam with hP
   obtain ⟨hpi, hpe⟩ := integrable_and_integral_pow_sum_pi_poissonMeasure_prod
     (Measure.infinitePi fun _ : ℕ => ν) lam S (exp c)
   have hbd : ∀ ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
@@ -142,7 +139,7 @@ theorem exists_integral_integral_exp_mul_abs_le {w : ℝ≥0} (hw : w ≠ 0) (A 
       rw [Real.norm_eq_abs, abs_of_nonneg (hnn ω)]
       exact hbd ω)
   refine ⟨hint, (integral_mono hint (hpi.const_mul K₁) hbd).trans ?_⟩
-  rw [integral_const_mul, hpe]
+  rw [integral_const_mul, hP, dilutedDisorder, hpe]
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hK₁
   have h1 : (S.card : ℝ) ≤ ((Fintype.card ι - 1).choose (p - 1) : ℕ) :=
     Nat.cast_le.2 (card_filter_mem_clause_le p i)

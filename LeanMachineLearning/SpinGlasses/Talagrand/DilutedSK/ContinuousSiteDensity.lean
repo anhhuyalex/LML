@@ -137,18 +137,8 @@ theorem measurable_gibbsSiteDensity (hθm : Measurable (Function.uncurry θ))
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   refine measurable_pi_iff.2 fun i => ?_
   set Ω := {I : Finset ι // I.card = p} → ℕ × (ℕ → T)
-  have hz : Measurable fun z : Ω × (ι → α) =>
-      ((fun I => (z.1 I).1, (fun I => (z.1 I).2, z.2)) :
-        ({I : Finset ι // I.card = p} → ℕ) ×
-          (({I : Finset ι // I.card = p} → ℕ → T) × (ι → α))) := by
-    refine Measurable.prodMk ?_ (Measurable.prodMk ?_ measurable_snd)
-    · exact measurable_pi_iff.2 fun I => measurable_fst.comp ((measurable_pi_apply I).comp
-        measurable_fst)
-    · exact measurable_pi_iff.2 fun I => measurable_snd.comp ((measurable_pi_apply I).comp
-        measurable_fst)
   have hE : Measurable fun z : Ω × (ι → α) => dilutedEnergy p θ
-      (fun I => (z.1 I).1) (fun I => (z.1 I).2) z.2 :=
-    (measurable_dilutedEnergy_uncurry p hθm).comp hz
+      (fun I => (z.1 I).1) (fun I => (z.1 I).2) z.2 := measurable_dilutedEnergy_prod_disorder hθm
   have hZ : Measurable fun ω : Ω => ∫ σ', exp (dilutedEnergy p θ (fun I => (ω I).1)
       (fun I => (ω I).2) σ') ∂(Measure.pi fun _ : ι => η) := by
     simpa only [one_mul] using measurable_integral_mul_exp_dilutedEnergy_single p hθm
@@ -217,8 +207,7 @@ variable {q : ℕ} (η : Measure α) [MeasurableSpace (Lp ℝ 1 η)] [Measurable
 `ι → L¹(η)`. -/
 noncomputable def siteDensityLaw (θ : T → (Fin (q + 1) → α) → ℝ) (ν : Measure T) (lam : ℝ≥0)
     (ι : Type*) [Fintype ι] [LinearOrder ι] : Measure (ι → Lp ℝ 1 η) :=
-  (Measure.pi fun _ : {I : Finset ι // I.card = q + 1} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
+  (dilutedDisorder ι (q + 1) ν lam).map
     fun ω i => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) i
 
 variable {η} {θ : T → (Fin (q + 1) → α) → ℝ} {Sθ : T → ℝ} [IsProbabilityMeasure η]

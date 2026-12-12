@@ -79,9 +79,7 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
           ∫⁻ ω₁, D (removedSitesBlocks (q + 1) A ω₁) ∂(Measure.pi fun _ :
             {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
-          2 * Fintype.card {j // ¬ j ∉ A} * Measure.pi
-            (fun _ : {I : Finset ι // I.card = q + 1} =>
-              (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+          2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι (q + 1) ν lam
             (removedSitesBad (q + 1) A)) + X +
         ENNReal.ofReal (2 * (A.card : ℝ) ^ 2 * (q + 1) * γ / Fintype.card ι) := by
   obtain ⟨K, hK0, hK⟩ :=
@@ -147,8 +145,7 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
   have hrm : Measurable restr := measurable_pi_iff.2 fun ℓ => measurable_pi_apply ℓ.1
   have hmagm := measurable_gibbsSiteDensity (ι := ι) (p := q + 1) η hθm hθ
   have hlawU : (siteDensityLaw η θ ν lam ι).map restr =
-      (Measure.pi fun _ : {I : Finset ι // I.card = q + 1} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
+      (dilutedDisorder ι (q + 1) ν lam).map
         fun ω (ℓ : {j // ¬ j ∉ A}) => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1)
           (fun I => (ω I).2) ℓ.1 := by
     rw [siteDensityLaw, Measure.map_map hrm hmagm]
@@ -171,12 +168,10 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
   rw [hlawU, hlawμ] at step0
   rw [hfun]
   refine step0.trans ?_
-  set Pu := (Measure.pi fun _ : {I : Finset ι // I.card = q + 1} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
+  set Pu := (dilutedDisorder ι (q + 1) ν lam).map
         fun ω (ℓ : {j // ¬ j ∉ A}) => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1)
           (fun I => (ω I).2) ℓ.1 with hPu
-  set Pv := (Measure.pi fun _ : {I : Finset ι // I.card = q + 1} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
+  set Pv := (dilutedDisorder ι (q + 1) ν lam).map
     fun ω (ℓ : {j // ¬ j ∉ A}) => marginalDensity η (cavityDensity (q + 1) θ A η
       (fun I => (ω I).1) (fun I => (ω I).2) (Measure.pi fun k : {j // j ∉ A} =>
         ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
@@ -196,8 +191,7 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
         ∫⁻ ω₁, D (removedSitesBlocks (q + 1) A ω₁) ∂(Measure.pi fun _ :
           {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
-      2 * Fintype.card {j // ¬ j ∉ A} * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+      2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι (q + 1) ν lam
           (removedSitesBad (q + 1) A) :=
     hvlaw ▸ h2'
   have hvm := measurable_marginalDensity_cavityDensity_marginals η hθm hθ A d

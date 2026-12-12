@@ -40,19 +40,6 @@ noncomputable def dilutedGibbs (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ) (w
   (Measure.pi fun _ : ι => gaussianReal 0 w).tilted
     (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))
 
-/-- **The law of the disorder of the diluted model** (Exercise 6.2.3): for each `p`-subset `I` of
-the sites an independent pair of a `Po(lam)` number of terms and an i.i.d. sequence of term
-parameters of law `ν`. -/
-noncomputable def dilutedDisorder (ι : Type u1) [Fintype ι] (p : ℕ)
-    [MeasurableSpace T] (ν : Measure T) (lam : ℝ≥0) :
-    Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :=
-  Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)
-
-instance [MeasurableSpace T] (p : ℕ) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) :
-    IsProbabilityMeasure (dilutedDisorder ι p ν lam) :=
-  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)))
-
 instance (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ) (w : ℝ≥0)
     (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
     IsZeroOrProbabilityMeasure (dilutedGibbs p θ w ω) :=
@@ -83,22 +70,6 @@ noncomputable def decoupledAverage {J S : Type*} [Fintype S] [DecidableEq S] (p 
     ∫ ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
       V (fun j => ∫ τ : S → ι → ℝ, U j (fun s => τ s (i s))
         ∂Measure.pi fun s => dilutedGibbs p θ w (ω s)) ∂Measure.pi fun _ : S => P
-
-/-- The energy of the diluted model is jointly measurable in the disorder and the configuration. -/
-theorem measurable_dilutedEnergy_prod_disorder [MeasurableSpace T] {p : ℕ}
-    {θ : T → (Fin p → ℝ) → ℝ} (hθm : Measurable (Function.uncurry θ)) :
-    Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) × (ι → ℝ) =>
-      dilutedEnergy p θ (fun I => (z.1 I).1) (fun I => (z.1 I).2) z.2 := by
-  have hz : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) × (ι → ℝ) =>
-      ((fun I => (z.1 I).1, (fun I => (z.1 I).2, z.2)) :
-        ({I : Finset ι // I.card = p} → ℕ) ×
-          (({I : Finset ι // I.card = p} → ℕ → T) × (ι → ℝ))) := by
-    refine Measurable.prodMk ?_ (Measurable.prodMk ?_ measurable_snd)
-    · exact measurable_pi_iff.2 fun I => measurable_fst.comp ((measurable_pi_apply I).comp
-        measurable_fst)
-    · exact measurable_pi_iff.2 fun I => measurable_snd.comp ((measurable_pi_apply I).comp
-        measurable_fst)
-  exact (measurable_dilutedEnergy_uncurry p hθm).comp hz
 
 /-- **The Gibbs average of a measurable function of one system is a measurable function of the
 disorder.** -/

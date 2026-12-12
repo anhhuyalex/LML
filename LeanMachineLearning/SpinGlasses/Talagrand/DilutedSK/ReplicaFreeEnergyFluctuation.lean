@@ -66,18 +66,9 @@ theorem measurable_replicaEnergy_uncurry {p : ℕ} {θ : T → (Fin p → ℝ) �
     Measurable (Function.uncurry fun (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T))
       (σ : ι → κ → ℝ) => replicaEnergy p θ ω σ) := by
   refine Finset.measurable_sum _ fun l _ => ?_
-  have hz : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) × (ι → κ → ℝ) =>
-      ((fun I => (z.1 I).1, (fun I => (z.1 I).2, fun j => z.2 j l)) :
-        ({I : Finset ι // I.card = p} → ℕ) ×
-          (({I : Finset ι // I.card = p} → ℕ → T) × (ι → ℝ))) := by
-    refine Measurable.prodMk ?_ (Measurable.prodMk ?_ ?_)
-    · exact measurable_pi_iff.2 fun I => measurable_fst.comp ((measurable_pi_apply I).comp
-        measurable_fst)
-    · exact measurable_pi_iff.2 fun I => measurable_snd.comp ((measurable_pi_apply I).comp
-        measurable_fst)
-    · exact measurable_pi_iff.2 fun j => (measurable_pi_apply l).comp
-        ((measurable_pi_apply j).comp measurable_snd)
-  exact (measurable_dilutedEnergy_uncurry p hθm).comp hz
+  exact measurable_dilutedEnergy_comp p hθm measurable_fst
+    (measurable_pi_iff.2 fun j => (measurable_pi_apply l).comp
+      ((measurable_pi_apply j).comp measurable_snd))
 
 /-- The energy of the terms of the clause `I` with the count and parameters `c`, summed over the
 replicas. -/

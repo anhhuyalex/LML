@@ -46,11 +46,9 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
         [TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : {j // ¬ j ∉ A} => η))] →
         ∀ (lam : ℝ≥0), (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
         transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
-          ((Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-              (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
+          ((dilutedDisorder ι p ν lam).map
             fun ω ℓ => gibbsSiteDensity p θ η (fun I => (ω I).1) (fun I => (ω I).2) ℓ.1)
-          ((Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-              (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
+          ((dilutedDisorder ι p ν lam).map
             fun ω ℓ => marginalDensity η (cavityDensity p θ A η (fun I => (ω I).1)
               (fun I => (ω I).2) (Measure.pi fun k : {j // j ∉ A} =>
                 ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
@@ -71,8 +69,7 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
   intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ h610 ι _ _ A hkN hpN _ lam hlam
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  set P := Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) with hP
+  set P := dilutedDisorder ι p ν lam with hP
   set U : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → {j // ¬ j ∉ A} → Lp ℝ 1 η :=
     fun ω ℓ => gibbsSiteDensity p θ η (fun I => (ω I).1) (fun I => (ω I).2) ℓ.1 with hUdef
   set V : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → {j // ¬ j ∉ A} → Lp ℝ 1 η :=

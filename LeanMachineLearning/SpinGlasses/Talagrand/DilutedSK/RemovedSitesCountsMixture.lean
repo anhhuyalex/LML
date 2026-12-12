@@ -102,8 +102,7 @@ is the `Po(lam)^⊗`-probability that the counts of the clauses meeting `A`, glu
 `d.1` of the others, are in `Ω`. -/
 theorem measure_removedSitesBad_eq_counts (q : ℕ) (A : Finset ι) (d : ℕ × (ℕ → T)) (lam : ℝ≥0)
     (ν : Measure T) [IsProbabilityMeasure ν] :
-    (Measure.pi fun _ : {I : Finset ι // I.card = q + 1} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+    (dilutedDisorder ι (q + 1) ν lam)
         (removedSitesBad (q + 1) A) =
       (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
         poissonMeasure lam) {n | glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∈
@@ -273,8 +272,7 @@ theorem transportCost_removedSitesField_le_pi_operator (q : ℕ)
           (Measure.pi fun _ : {j // j ∉ A} => μ)).map
         fun z ℓ => removedSitesField (q + 1) θ A d z.1 z.2 ℓ)
       (Measure.pi fun _ : {j // ¬ j ∉ A} => dilutedFieldOperator θ ν γ' μ) ≤
-      2 * Fintype.card {j // ¬ j ∉ A} * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+      2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι (q + 1) ν lam
           (removedSitesBad (q + 1) A) := by
   rw [map_pi_clauses_prod_eq_map_counts q hθm A d lam ν,
     pi_dilutedFieldOperator_eq_map_counts q hθm A lam γ' hγ' ν μ,

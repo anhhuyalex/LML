@@ -44,13 +44,11 @@ theorem exists_transportCost_magnetizations_le (p : ℕ) (hp : 2 ≤ p) (γ₀ :
         p < Fintype.card ι → ∀ (lam : ℝ≥0),
         (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
         transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
-          ((Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-              (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
+          ((dilutedDisorder ι p ν lam).map
             fun ω ℓ => ∫ σ, ((σ ℓ.1 : ℤ) : ℝ) ∂(Measure.pi fun _ : ι =>
               uniformOn (Set.univ : Set ℤˣ)).tilted
                 (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))
-          ((Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-              (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
+          ((dilutedDisorder ι p ν lam).map
             fun ω ℓ => cavityRatio p θ A (not_not.1 ℓ.2) (fun I => (ω I).1) (fun I => (ω I).2)
               (Measure.pi fun k : {j // j ∉ A} =>
                 ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
@@ -70,8 +68,7 @@ theorem exists_transportCost_magnetizations_le (p : ℕ) (hp : 2 ≤ p) (γ₀ :
   refine ⟨K, hK0, ?_⟩
   intro T _ θ hθm Sθ hSm hθ ν _ hU h610 ι _ _ A hkN hpN lam hlam
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
-  set P := Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) with hP
+  set P := dilutedDisorder ι p ν lam with hP
   set U : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → {j // ¬ j ∉ A} → ℝ :=
     fun ω ℓ => ∫ σ, ((σ ℓ.1 : ℤ) : ℝ) ∂(Measure.pi fun _ : ι =>
       uniformOn (Set.univ : Set ℤˣ)).tilted

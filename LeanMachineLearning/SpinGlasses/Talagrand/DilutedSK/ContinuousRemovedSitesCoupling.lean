@@ -63,8 +63,7 @@ theorem transportCost_removedSitesDensity_le (p : ℕ) {θ : T → (Fin p → α
         ∫⁻ ω₁, D (removedSitesBlocks p A ω₁) ∂(Measure.pi fun _ :
           {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
-      2 * Fintype.card {j // ¬ j ∉ A} * Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad p A) := by
+      2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι p ν lam (removedSitesBad p A) := by
   set Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} with hMm
   set P₁ : Measure (Mm → ℕ) := Measure.pi fun _ : Mm => poissonMeasure lam with hP₁
   set P₂ : Measure (Mm × ℕ → T) := Measure.infinitePi fun _ : Mm × ℕ => ν with hP₂
@@ -233,8 +232,7 @@ theorem transportCost_removedSitesDensity_le (p : ℕ) {θ : T → (Fin p → α
     rw [← hmap, lintegral_map hf hregm]
     exact ((measurePreserving_fst (μ := P₁) (ν := P₂)).lintegral_comp hDm).symm
   have hBI : ∫⁻ z, B z ∂P₁.prod P₂ = 2 * Fintype.card {j // ¬ j ∉ A} *
-      Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad p A) := by
+      dilutedDisorder ι p ν lam (removedSitesBad p A) := by
     rw [← measure_glueDisorder_const_mem_removedSitesBad p A _ d]
     simp only [hB]
     rw [lintegral_indicator_const (hregm hbadm)]

@@ -76,10 +76,8 @@ theorem integral_sq_sub_integral_gibbs_overlap_le {T : Type v} [MeasurableSpace 
           ((Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted
             fun σ => ∑ l, dilutedEnergy p θ (fun I => (ω' I).1) (fun I => (ω' I).2)
               fun j => σ j l) x
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ^ 2
-        ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤ C₂)
+          ∂dilutedDisorder ι p ν lam) ^ 2
+        ∂dilutedDisorder ι p ν lam ≤ C₂)
     {Kv : ℝ} (hKv : 2 * w * (D ^ (2 * Fintype.card κ) * Fintype.card κ) ≤ Kv)
     (hC₂ : C₂ ≤ lam₀ ^ 4 * Kv ^ 2) :
     ∫ ω, ((∫ σ, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l)
@@ -90,10 +88,8 @@ theorem integral_sq_sub_integral_gibbs_overlap_le {T : Type v} [MeasurableSpace 
           ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted
             fun σ => ∑ l, dilutedEnergy p θ (fun I => (ω' I).1) (fun I => (ω' I).2)
               fun j => σ j l
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ^ 2
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          ∂dilutedDisorder ι p ν lam) ^ 2
+      ∂dilutedDisorder ι p ν lam ≤
       9 * (Kv * √C₂) := by
   classical
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
@@ -108,18 +104,9 @@ theorem integral_sq_sub_integral_gibbs_overlap_le {T : Type v} [MeasurableSpace 
     (hfm l).comp ((measurable_pi_apply l).comp (measurable_pi_apply i))
   have hEm : Measurable (Function.uncurry E) := by
     refine Finset.measurable_sum _ fun l _ => ?_
-    have hz : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) × (ι → κ → ℝ) =>
-        ((fun I => (z.1 I).1, (fun I => (z.1 I).2, fun j => z.2 j l)) :
-          ({I : Finset ι // I.card = p} → ℕ) ×
-            (({I : Finset ι // I.card = p} → ℕ → T) × (ι → ℝ))) := by
-      refine Measurable.prodMk ?_ (Measurable.prodMk ?_ ?_)
-      · exact measurable_pi_iff.2 fun I => measurable_fst.comp ((measurable_pi_apply I).comp
-          measurable_fst)
-      · exact measurable_pi_iff.2 fun I => measurable_snd.comp ((measurable_pi_apply I).comp
-          measurable_fst)
-      · exact measurable_pi_iff.2 fun j => (measurable_pi_apply l).comp
-          ((measurable_pi_apply j).comp measurable_snd)
-    exact (measurable_dilutedEnergy_uncurry p hθm).comp hz
+    exact measurable_dilutedEnergy_comp p hθm measurable_fst
+      (measurable_pi_iff.2 fun j => (measurable_pi_apply l).comp
+        ((measurable_pi_apply j).comp measurable_snd))
   have hE0 : ∀ ω σ, E ω σ ≤ 0 := fun ω σ => Finset.sum_nonpos fun l _ =>
     Finset.sum_nonpos fun I _ => Finset.sum_nonpos fun k _ => hθ0 _ _
   have hXb : ∀ σ, |X σ| ≤ N * D ^ Fintype.card κ := fun σ => by
@@ -161,8 +148,7 @@ theorem integral_sq_sub_integral_gibbs_overlap_le {T : Type v} [MeasurableSpace 
           mul_le_mul_of_nonneg_left hle (by positivity)
       _ = 2 * w * (D ^ (2 * Fintype.card κ) * Fintype.card κ) * N := by field_simp
       _ ≤ V := by rw [hV]; exact mul_le_mul_of_nonneg_right hKv hNpos.le
-  have key := integral_sq_sub_integral_gibbs_mean_le (P := Measure.pi (fun _ :
-    {I : Finset ι // I.card = p} => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)))
+  have key := integral_sq_sub_integral_gibbs_mean_le (P := dilutedDisorder ι p ν lam)
     (μ₀ := μ₀) (E := E) hEm (B := 0) hE0 (X := X) hXm (C := N * D ^ Fintype.card κ) hXb
     (w := N⁻¹) (lam₀ := lam₀) (V := V) (C₂ := C₂) (inv_nonneg.2 hNpos.le) hlam₀ hV0 hVω hC₂0
     hmom (by

@@ -67,11 +67,7 @@ theorem exists_measurable_gibbsSiteDensityClass (p : ℕ) {θ : T → (Fin p →
     dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) with hU
   have hUm : Measurable fun q : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) × (ι → X) =>
       U q.1 q.2 :=
-    (measurable_dilutedEnergy_uncurry p hθm).comp
-      ((measurable_pi_iff.2 fun I => measurable_fst.comp
-        ((measurable_pi_apply I).comp measurable_fst)).prodMk
-        ((measurable_pi_iff.2 fun I => measurable_snd.comp
-          ((measurable_pi_apply I).comp measurable_fst)).prodMk measurable_snd))
+    measurable_dilutedEnergy_prod_disorder hθm
   have hU0 : ∀ ω σ, U ω σ ≤ 0 := fun ω σ =>
     Finset.sum_nonpos fun I _ => Finset.sum_nonpos fun k _ => hθ0 _ _
   obtain ⟨Y, hYm, hY1, hYe⟩ :=

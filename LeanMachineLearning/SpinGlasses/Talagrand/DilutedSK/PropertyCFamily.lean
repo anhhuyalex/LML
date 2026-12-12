@@ -70,8 +70,7 @@ theorem DilutedBanachPropertyC.integral_integral_abs_gibbs_ratio_le {X T : Type*
           fun j => σ j l) ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η) /
         ∫ σ, f σ * exp (∑ l, dilutedEnergy p θ (fun I => (ω' I).1) (fun I => (ω' I).2)
           fun j => σ j l) ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η| ∂Λ
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       (K.card * B + B') * Q / Fintype.card ι := by
   obtain ⟨M, hM⟩ := hfb
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
@@ -142,8 +141,7 @@ theorem exists_integral_integral_abs_gibbs_ratio_le (p : ℕ) (γ₀ : ℝ) :
               ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η) /
             ∫ σ, f σ * exp (∑ l, dilutedEnergy p θ (fun I => (ω' I).1) (fun I => (ω' I).2)
               fun j => σ j l) ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η| ∂Λ
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          ∂dilutedDisorder ι p ν lam ≤
           (K.card * K₀ + K₀) * Q / Fintype.card ι := by
   obtain ⟨K₀, hK⟩ := exists_dilutedBanachPropertyC.{u, v, w₁, w₂, w₃} p γ₀
   refine ⟨K₀, ?_⟩

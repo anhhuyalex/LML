@@ -90,9 +90,7 @@ theorem measurable_dilutedEnergy_disorder [MeasurableSpace T] [LinearOrder ι] {
     Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
       dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ := by
   have hθu : Measurable (Function.uncurry θ) := measurable_from_prod_countable_left hθm
-  exact (measurable_dilutedEnergy_uncurry (ι := ι) p hθu).comp
-    (show Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-      ((fun I => (ω I).1), ((fun I => (ω I).2), σ)) from by fun_prop)
+  exact measurable_dilutedEnergy_comp p hθu measurable_id measurable_const
 
 section Identification
 

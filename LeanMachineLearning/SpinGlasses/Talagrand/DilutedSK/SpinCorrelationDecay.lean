@@ -58,8 +58,7 @@ theorem DilutedPropertyC.integral_abs_covariance_le {p : ℕ} {θ : T → (Fin p
     ∫ ω, |cov[fun x : ι → X => s (x i₁), fun x : ι → X => s (x i₂);
         (Measure.pi fun _ : ι => η).tilted
           (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))]|
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       2 * (2 * B + B') / N := by
   have hs0 : Measurable fun x : Fin 2 → ι → X => x 0 := measurable_pi_apply 0
   have hm : ∀ i : ι, Measurable fun σ : ι → Fin 2 → X => s (σ i 0) := fun i =>
@@ -122,8 +121,7 @@ theorem exists_integral_abs_covariance_le (p : ℕ) (γ₀ : ℝ) :
         ∫ ω, |cov[fun x : ι → X => s (x i₁), fun x : ι → X => s (x i₂);
             (Measure.pi fun _ : ι => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))]|
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          ∂dilutedDisorder ι p ν lam ≤
           K / Fintype.card ι :=
   ⟨2 * (2 * (4 * p * γ₀) + max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))),
     fun hθm _ hSm hθ ν _ hU η _ h610 _ _ _ lam hlam _ _ hi _ hs hs1 =>
@@ -146,8 +144,7 @@ theorem exists_integral_abs_covariance_le_units (p : ℕ) (γ₀ : ℝ) :
         ∫ ω, |cov[fun x : ι → ℤˣ => ((x i₁ : ℤ) : ℝ), fun x : ι → ℤˣ => ((x i₂ : ℤ) : ℝ);
             (Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))]|
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          ∂dilutedDisorder ι p ν lam ≤
           K / Fintype.card ι := by
   obtain ⟨K, hK⟩ := exists_integral_abs_covariance_le.{u, 0, w₂} p γ₀
   refine ⟨K, fun hθm _ hSm hθ ν _ hU h610 _ _ _ lam hlam _ _ hi => ?_⟩

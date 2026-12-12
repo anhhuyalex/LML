@@ -294,8 +294,7 @@ theorem sum_rate_meeting_clauses_le (q : ℕ) (A : Finset ι) (lam γ : ℝ≥0)
 theorem rareEvent_toReal_le (q : ℕ) (hq : 1 ≤ q) (A : Finset ι) (lam γ : ℝ≥0) (ν : Measure T)
     [IsProbabilityMeasure ν] {N k : ℕ} (hN : Fintype.card ι = N) (hAk : A.card = k)
     (hlam : (lam : ℝ) * (N - 1).choose q = γ) (hpN : q + 1 < N) :
-    ((N : ℝ) - 1) * (Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+    ((N : ℝ) - 1) * (dilutedDisorder ι (q + 1) ν lam
           (removedSitesBad (q + 1) A)).toReal ≤
       (k : ℝ) ^ 2 * q * γ + k * (γ : ℝ) ^ 2 + (k : ℝ) ^ 2 * q ^ 2 * (γ : ℝ) ^ 2 := by
   have hbound := measure_removedSites_bad_le (ι := ι) ν (q + 1) A lam (by omega) (hN ▸ hpN)
@@ -338,8 +337,7 @@ theorem exists_toReal_transportCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0
             fun z ℓ => removedSitesField (q + 1) θ A d z.1 z.2 ℓ)
           (Measure.pi fun _ : {j // ¬ j ∉ A} => dilutedFieldOperator θ ν γ μs) ≤
         ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ / Fintype.card ι) +
-          2 * A.card * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+          2 * A.card * dilutedDisorder ι (q + 1) ν lam
             (removedSitesBad (q + 1) A)) →
       ∀ A₀ : ℝ, 4 * (q + 1) ≤ A₀ →
       2 * K * (∫ t, Real.exp (2 * Sθ t) ∂ν) * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 2) +
@@ -421,16 +419,14 @@ theorem exists_toReal_transportCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0
   have : MeasurableSingletonClass (Finset {j // j ∉ A}) := ⟨fun _ => trivial⟩
   have hchain := hK hθm hSm hθ ν hU h610 A hAcard hpcard lam γ γs (hN ▸ hlam) hγ hγs'
     (0, fun _ => t₀) hμ hμs hfix hfixs hD (X := ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ /
-      Fintype.card ι) + 2 * A.card * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+      Fintype.card ι) + 2 * A.card * dilutedDisorder ι (q + 1) ν lam
           (removedSitesBad (q + 1) A))
     (h646 A lam γ (hN ▸ hlam) hγ hAcard hpcard (0, fun _ => t₀) hμs)
   -- the Poisson integral
   have hmeanle := sum_rate_meeting_clauses_le q A lam γ hN hAk hlam
   have hIntBound := lintegral_ofReal_blocks_le q A lam ((k : ℝ≥0) * γ) ν hDm0 hDm2 hDmmono hmeanle
   -- the rare event
-  set Pf := Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad (q + 1) A)
+  set Pf := dilutedDisorder ι (q + 1) ν lam (removedSitesBad (q + 1) A)
     with hPf
   have hPfin : Pf ≠ ⊤ := measure_ne_top _ _
   set P : ℝ := Pf.toReal with hP
@@ -496,8 +492,7 @@ theorem exists_replicaSymmetricCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : 
             fun z ℓ => removedSitesField (q + 1) θ A d z.1 z.2 ℓ)
           (Measure.pi fun _ : {j // ¬ j ∉ A} => dilutedFieldOperator θ ν γ μs) ≤
         ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ / Fintype.card ι) +
-          2 * A.card * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+          2 * A.card * dilutedDisorder ι (q + 1) ν lam
             (removedSitesBad (q + 1) A)) →
       ∀ A₀ : ℝ, 4 * (q + 1) ≤ A₀ →
       2 * K * (∫ t, Real.exp (2 * Sθ t) ∂ν) * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 2) +

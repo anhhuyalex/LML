@@ -50,7 +50,7 @@ an injection `β` reading the coordinate `k < q` of the block of the term `j` as
 the clause of `j`, with the removed site set to `y`, is the tuple
 `(ρ (β (j, 0)), …, ρ (β (j, q - 1)), y)` read through
 `σ j`. -/
-theorem exists_term_blocks_glue {α : Type*} [MeasurableSpace α] (q : ℕ) (A : Finset ι)
+theorem exists_term_blocks_glue {α : Type*} (q : ℕ) (A : Finset ι)
     (r : {I : Finset ι // I.card = q + 1} → ℕ)
     (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
       {j // ¬ j ∉ A})
@@ -62,9 +62,11 @@ theorem exists_term_blocks_glue {α : Type*} [MeasurableSpace α] (q : ℕ) (A :
         Fin q → {j // j ∉ A}) (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
           ¬ Disjoint I.1 A}, Fin (r I.1)) → Equiv.Perm (Fin (q + 1))),
       Function.Injective β ∧ ∀ j (ρ : {j // j ∉ A} → α) (y : α),
-        (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm (ρ, fun _ => y) ∘
+        (Equiv.piEquivPiSubtypeProd (· ∉ A) (fun _ : ι => α)).symm (ρ, fun _ => y) ∘
             j.1.1.1.orderEmbOfFin j.1.1.2 =
           Fin.snoc (α := fun _ => α) (fun k => ρ (β (j, k))) y ∘ σ j := by
+  -- the gluing lemmas of `PiSubtypeProd` are stated for the measurable equivalence
+  let _ : MeasurableSpace α := ⊤
   have hu : ∀ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
       Fin (r I.1)), ∃ u, j.1.1.1.orderEmbOfFin j.1.1.2 u = (lab j).1 := by
     intro j
@@ -97,13 +99,13 @@ theorem exists_term_blocks_glue {α : Type*} [MeasurableSpace α] (q : ℕ) (A :
         simpa only [h1] using Finset.orderEmbOfFin_mem _ _ ((u j').succAbove k')
       exact Finset.disjoint_left.1 (hdisj hj) hin₁ hin₂
   · intro j ρ y
-    have h1 : (fun k => ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
+    have h1 : (fun k => ((Equiv.piEquivPiSubtypeProd (· ∉ A) (fun _ : ι => α)).symm
         (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2) ((u j).succAbove k)) =
           fun k => ρ ⟨j.1.1.1.orderEmbOfFin j.1.1.2 ((u j).succAbove k), hmem j k⟩ := by
       funext k
       exact piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => α) (· ∉ A) ρ (fun _ => y)
         ⟨_, hmem j k⟩
-    have h2 : (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
+    have h2 : (Equiv.piEquivPiSubtypeProd (· ∉ A) (fun _ : ι => α)).symm
         (ρ, fun _ => y) (j.1.1.1.orderEmbOfFin j.1.1.2 (u j)) = y := by
       have hA : j.1.1.1.orderEmbOfFin j.1.1.2 (u j) ∈ A := by
         rw [hu j]; exact not_not.1 (lab j).2

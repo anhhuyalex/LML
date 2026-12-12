@@ -87,8 +87,7 @@ def DilutedBanachPropertyC (E : Type w) [NormedAddCommGroup E] [NormedSpace ℝ 
           fun j => σ j l) • f σ ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η)⁻¹ •
         ∫ σ, exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
           fun j => σ j l) • f' σ ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η‖
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       (K.card * B + B') * Q / N
 
 /-- **Property `C(N, γ₀, B, B*)`** (Talagrand, Definition 6.2.1). For every site type `ι` of size
@@ -114,8 +113,7 @@ def DilutedPropertyC (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure 
           fun j => σ j l) ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η) /
         ∫ σ, f σ * exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
           fun j => σ j l) ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η|
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       (K.card * B + B') * Q / N
 
 /-- **Property `C` is Property `C` for real-valued `f'`.** The scalar Property `C` of Definition
@@ -153,8 +151,7 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_le_of_finite [Finite X]
           fun j => σ j l) ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η) /
         ∫ σ, f σ * exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
           fun j => σ j l) ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η|
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       (K.card * B + B') * Q / N := by
   obtain ⟨M, hM⟩ := (Set.finite_range f).bddAbove
   exact h ι hN κ lam hlam K i a b hQ (measurable_of_countable f) ⟨M, fun σ => hM ⟨σ, rfl⟩⟩ hf0
@@ -335,8 +332,7 @@ theorem integral_abs_gibbs_ratio_eq_cavity (p : ℕ) {θ : T → (Fin p → X) �
           fun j => σ j l) • f σ ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η)⁻¹ •
         ∫ σ, exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
           fun j => σ j l) • f' σ ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η‖
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) =
+      ∂dilutedDisorder ι p ν lam =
     ∫ ω₁, ∫ ω₀,
       ‖(∫ ρ, exp (∑ l, dilutedEnergy p θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2)
             fun j => ρ j l) •
@@ -368,7 +364,7 @@ theorem integral_abs_gibbs_ratio_eq_cavity (p : ℕ) {θ : T → (Fin p → X) �
   set μ := Measure.pi fun _ : ι => Measure.pi fun _ : κ => η
   have hint := integrable_norm_gibbs_ratio p hθm (Measure.pi fun _ =>
     (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) μ hQ hfm hf'm hf'
-  rw [integral_pi_clause_eq_integral_integral p A _ hint]
+  rw [dilutedDisorder, integral_pi_clause_eq_integral_integral p A _ hint]
   refine integral_congr_ae (ae_of_all _ fun ω₁ => integral_congr_ae (ae_of_all _ fun ω₀ => ?_))
   simp only
   rw [integral_mul_exp_dilutedEnergy_glue_eq_cavity p hθm' hθ η A t₀ ω₀ ω₁ hf'm hf'b,
@@ -869,8 +865,7 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
           fun j => σ j l) • f σ ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η)⁻¹ •
         ∫ σ, exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
           fun j => σ j l) • f' σ ∂Measure.pi fun _ : ι => Measure.pi fun _ : κ => η‖
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       Q * (p - 1 : ℕ) / (Fintype.card ι - 1 : ℕ) * (K.card * γ +
         2 * (K.card * B + B' + (p - 1 : ℕ) * B * (1 + γ * ∫ t, exp (4 * Sθ t) ∂ν)) * γ *
           (∫ t, Sθ t * exp (4 * Sθ t) ∂ν) * exp (γ * ((∫ t, exp (4 * Sθ t) ∂ν) - 1))) := by

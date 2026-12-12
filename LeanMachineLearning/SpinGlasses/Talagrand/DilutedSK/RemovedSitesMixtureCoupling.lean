@@ -214,8 +214,7 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
         ∫⁻ ω₁, D (removedSitesBlocks p A ω₁) ∂(Measure.pi fun _ :
           {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
-      2 * Fintype.card {j // ¬ j ∉ A} * Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad p A) := by
+      2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι p ν lam (removedSitesBad p A) := by
   set Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} with hMm
   set P₁ : Measure (Mm → ℕ) := Measure.pi fun _ : Mm => poissonMeasure lam with hP₁
   set P₂ : Measure (Mm × ℕ → T) := Measure.infinitePi fun _ : Mm × ℕ => ν with hP₂
@@ -366,9 +365,8 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
     rw [← hmap, lintegral_map hf hregm]
     exact ((measurePreserving_fst (μ := P₁) (ν := P₂)).lintegral_comp hDm).symm
   have hBI : ∫⁻ z, B z ∂P₁.prod P₂ = 2 * Fintype.card {j // ¬ j ∉ A} *
-      Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad p A) := by
-    rw [← measure_glueDisorder_const_mem_removedSitesBad p A _ d]
+      dilutedDisorder ι p ν lam (removedSitesBad p A) := by
+    rw [dilutedDisorder, ← measure_glueDisorder_const_mem_removedSitesBad p A _ d]
     simp only [hB]
     rw [lintegral_indicator_const (hregm hbadm)]
     congr 1
@@ -403,8 +401,7 @@ theorem transportCost_cavityRatio_le (p : ℕ) {θ : T → (Fin p → ℤˣ) →
             (dilutedEnergy p θ (fun I => (ω₀ I).1) (fun I => (ω₀ I).2)))
       (Measure.pi fun _ : {j // j ∉ A} => μ') ≤ D s) :
     transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
-      ((Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
+      ((dilutedDisorder ι p ν lam).map
         (fun ω ℓ => cavityRatio p θ A (not_not.1 ℓ.2) (fun I => (ω I).1) (fun I => (ω I).2)
           (Measure.pi fun k : {j // j ∉ A} =>
             ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
@@ -418,9 +415,8 @@ theorem transportCost_cavityRatio_le (p : ℕ) {θ : T → (Fin p → ℤˣ) →
         ∫⁻ ω₁, D (removedSitesBlocks p A ω₁) ∂(Measure.pi fun _ :
           {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
-      2 * Fintype.card {j // ¬ j ∉ A} * Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad p A) := by
-  rw [map_pi_clauses_cavityRatio_eq p hθm A d]
+      2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι p ν lam (removedSitesBad p A) := by
+  rw [dilutedDisorder, map_pi_clauses_cavityRatio_eq p hθm A d]
   have hYm : Measurable fun ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T) =>
       fun k : {j // j ∉ A} => ∫ σ, ((σ k : ℤ) : ℝ) ∂(Measure.pi fun _ : {j // j ∉ A} =>
         uniformOn (Set.univ : Set ℤˣ)).tilted

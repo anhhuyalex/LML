@@ -87,10 +87,8 @@ theorem exists_integral_sq_sub_integral_gibbs_overlap_le_div_sqrt {p : ℕ} (hp 
             ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted
               fun σ => ∑ l, dilutedEnergy p θ (fun I => (ω' I).1) (fun I => (ω' I).2)
                 fun j => σ j l
-            ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-              (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ^ 2
-        ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+            ∂dilutedDisorder ι p ν lam) ^ 2
+        ∂dilutedDisorder ι p ν lam ≤
         K / √(Fintype.card ι) := by
   have hL : ∀ l x y, |f l x - f l y| ≤ D * |x - y| := fun l x y => by
     have := Convex.norm_image_sub_le_of_norm_deriv_le (f := f l) (s := Set.univ) (C := D)
@@ -141,8 +139,7 @@ theorem exists_integral_sq_sub_integral_gibbs_overlap_le_div_sqrt {p : ℕ} (hp 
     exact div_le_div_of_nonneg_right (le_add_of_nonneg_right (mul_nonneg hD2 (Real.sqrt_nonneg _)))
       hsN.le
   · replace hbig := not_le.1 hbig
-    set P := Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) with hP
+    set P := dilutedDisorder ι p ν lam with hP
     set a : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → ℝ := fun ω =>
       ∫ σ, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l)
         ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted
@@ -189,12 +186,10 @@ theorem exists_integral_integral_sq_sub_integral_overlap_le_div_sqrt {p : ℕ} (
           ∫ ω', ∫ τ, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (τ i l)
             ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted
               (replicaEnergy p θ ω')
-            ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-              (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ^ 2
+            ∂dilutedDisorder ι p ν lam) ^ 2
           ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted
             (replicaEnergy p θ ω)
-        ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+        ∂dilutedDisorder ι p ν lam ≤
         K / √(Fintype.card ι) := by
   have hL : ∀ l x y, |f l x - f l y| ≤ D * |x - y| := fun l x y => by
     have := Convex.norm_image_sub_le_of_norm_deriv_le (f := f l) (s := Set.univ) (C := D)
@@ -218,8 +213,7 @@ theorem exists_integral_integral_sq_sub_integral_overlap_le_div_sqrt {p : ℕ} (
           le_mul_of_one_le_right (Real.sqrt_nonneg _) (by
             rw [show (1 : ℝ) = √1 by simp]; exact Real.sqrt_le_sqrt hN1)
       _ = _ := Real.mul_self_sqrt hNr.le
-  set P := Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) with hP
+  set P := dilutedDisorder ι p ν lam with hP
   set μ₀ : Measure (ι → κ → ℝ) := Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w
     with hμ₀
   set R : (ι → κ → ℝ) → ℝ := fun σ => (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l (σ i l) with hR

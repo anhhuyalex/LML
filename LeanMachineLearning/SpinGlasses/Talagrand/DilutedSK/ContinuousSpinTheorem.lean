@@ -67,8 +67,7 @@ theorem exists_continuousSpinCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) 
             fun z ℓ => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ)
           (Measure.pi fun _ : {j // ¬ j ∉ A} => continuousSpinOperator η θ ν γ μs) ≤
         ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ / Fintype.card ι) +
-          2 * A.card * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+          2 * A.card * dilutedDisorder ι (q + 1) ν lam
             (removedSitesBad (q + 1) A)) →
       ∀ A₀ : ℝ, 4 * (q + 1) ≤ A₀ →
       2 * K * (∫ t, Real.exp (2 * Sθ t) ∂ν) * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 2) +
@@ -168,8 +167,7 @@ theorem exists_coupling_siteDensities_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ�
             fun z ℓ => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ)
           (Measure.pi fun _ : {j // ¬ j ∉ A} => continuousSpinOperator η θ ν γ μs) ≤
         ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ / Fintype.card ι) +
-          2 * A.card * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+          2 * A.card * dilutedDisorder ι (q + 1) ν lam
             (removedSitesBad (q + 1) A)) →
       ∀ A₀ : ℝ, 4 * (q + 1) ≤ A₀ →
       2 * K * (∫ t, Real.exp (2 * Sθ t) ∂ν) * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 2) +

@@ -37,20 +37,10 @@ theorem measurable_integral_mul_exp_dilutedEnergy_single (p : ℕ) {θ : T → (
     (μ : Measure (ι → X)) [SFinite μ] :
     Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
       ∫ σ, F σ * Real.exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ) ∂μ := by
-  set Ω := {I : Finset ι // I.card = p} → ℕ × (ℕ → T)
-  have hz : Measurable fun z : Ω × (ι → X) =>
-      ((fun I => (z.1 I).1, (fun I => (z.1 I).2, z.2)) :
-        ({I : Finset ι // I.card = p} → ℕ) ×
-          (({I : Finset ι // I.card = p} → ℕ → T) × (ι → X))) := by
-    refine Measurable.prodMk ?_ (Measurable.prodMk ?_ measurable_snd)
-    · exact measurable_pi_iff.2 fun I => measurable_fst.comp ((measurable_pi_apply I).comp
-        measurable_fst)
-    · exact measurable_pi_iff.2 fun I => measurable_snd.comp ((measurable_pi_apply I).comp
-        measurable_fst)
-  have hE : Measurable fun z : Ω × (ι → X) => F z.2 * Real.exp (dilutedEnergy p θ
-      (fun I => (z.1 I).1) (fun I => (z.1 I).2) z.2) :=
-    (hF.comp measurable_snd).mul (Real.measurable_exp.comp
-      ((measurable_dilutedEnergy_uncurry p hθ).comp hz))
+  have hE : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) × (ι → X) =>
+      F z.2 * Real.exp (dilutedEnergy p θ (fun I => (z.1 I).1) (fun I => (z.1 I).2) z.2) :=
+    (hF.comp measurable_snd).mul
+      (Real.measurable_exp.comp (measurable_dilutedEnergy_prod_disorder hθ))
   exact (hE.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable
 
 /-- The Gibbs average of a measurable observable is a measurable function of the disorder. -/

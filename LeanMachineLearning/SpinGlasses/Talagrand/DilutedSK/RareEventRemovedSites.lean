@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.BlockCountEvents
 public import LeanMachineLearning.ForMathlib.Data.Nat.ChooseLowerBound
@@ -190,16 +191,14 @@ different clauses meeting `A` carry terms and share a site outside `A`, satisfie
 `(N - 1) P(Ω) ≤ k² (p - 1) γ + k γ² + k² (p - 1)² γ²` with `γ = lam binom(N - 1, p - 1)`. -/
 theorem measure_removedSites_bad_le (hp : 2 ≤ p) (hpN : p < Fintype.card ι) :
     (Fintype.card ι - 1 : ℕ) *
-      Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+      dilutedDisorder ι p ν lam
         {ω | (∃ I, (ω I).1 ≠ 0 ∧ 2 ≤ #(I.1 ∩ A)) ∨ (∃ I, 2 ≤ (ω I).1 ∧ ¬ Disjoint I.1 A) ∨
           ∃ I I', I ≠ I' ∧ (ω I).1 ≠ 0 ∧ (ω I').1 ≠ 0 ∧ ¬ Disjoint I.1 A ∧
             ¬ Disjoint I'.1 A ∧ ¬ Disjoint (I.1 \ A) (I'.1 \ A)} ≤
       (A.card ^ 2 * (p - 1) : ℕ) * (lam * (Fintype.card ι - 1).choose (p - 1)) +
         A.card * (lam * (Fintype.card ι - 1).choose (p - 1)) ^ 2 +
         (A.card ^ 2 * (p - 1) ^ 2 : ℕ) * (lam * (Fintype.card ι - 1).choose (p - 1)) ^ 2 := by
-  set P := Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) with hP
+  set P := dilutedDisorder ι p ν lam with hP
   set C : ℕ := (Fintype.card ι - 1).choose (p - 1) with hC
   set 𝒞₁ := ({I : {I : Finset ι // I.card = p} | 2 ≤ #(I.1 ∩ A)} : Finset _) with h𝒞₁
   set M := ({I : {I : Finset ι // I.card = p} | ¬ Disjoint I.1 A} : Finset _) with hM
@@ -223,10 +222,10 @@ theorem measure_removedSites_bad_le (hp : 2 ≤ p) (hpN : p < Fintype.card ι) :
       exact ⟨h1, h4, h5, h6⟩
   have hP₁ : P {ω | ∃ I ∈ 𝒞₁, (ω I).1 ≠ 0} ≤ 𝒞₁.card * lam := by
     have := measure_exists_count_ne_zero_le ν (fun _ => lam) 𝒞₁
-    simpa using this
+    simpa [hP, dilutedDisorder] using this
   have hP₂ : P {ω | ∃ I ∈ M, 2 ≤ (ω I).1} ≤ M.card * (lam : ℝ≥0∞) ^ 2 := by
     have := measure_exists_count_two_le_le ν (fun _ => lam) M
-    simpa using this
+    simpa [hP, dilutedDisorder] using this
   have hP₃ : P (⋃ x ∈ P₃, {ω | (ω x.1).1 ≠ 0 ∧ (ω x.2).1 ≠ 0}) ≤ P₃.card * (lam * lam) := by
     refine (measure_biUnion_finset_le _ _).trans ?_
     calc _ ≤ ∑ _x ∈ P₃, (lam : ℝ≥0∞) * lam := by

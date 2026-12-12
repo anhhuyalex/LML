@@ -352,16 +352,14 @@ theorem integral_integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
     ∫ ω, ∫ c, (replicaFreeEnergy p θ w f (Function.update ω I c) x -
         replicaFreeEnergy p θ w f (Function.update ω I c₀) x) ^ 2
       ∂(poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (((lam : ℝ) + (lam : ℝ) ^ 2) *
         (4 * (2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν +
           2 * (A : ℝ) ^ 2 * Fintype.card κ * p * (Fintype.card κ * K₀ *
             exp (K₀ * (lam₀ * D ^ Fintype.card κ)) * p *
             exp (γ₀ * (exp (K₀ * A) - 1)))))) := by
   set P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :=
-    Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) with hP
+    dilutedDisorder ι p ν lam with hP
   have hθm' : ∀ t, Measurable (θ t) := fun t =>
     (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
   have hDn : 0 ≤ D ^ Fintype.card κ := pow_card_nonneg_of_abs_le hb
@@ -449,10 +447,8 @@ theorem exists_integral_sq_sub_integral_replicaFreeEnergy_le {p : ℕ} (hp : 1 �
       ∀ lam : ℝ≥0, (lam : ℝ) * ((Fintype.card ι - 1).choose (p - 1) : ℝ) ≤ γ₀ →
       ∀ x ∈ Set.Icc 0 lam₀,
       ∫ ω, (replicaFreeEnergy p θ w f ω x - ∫ ω', replicaFreeEnergy p θ w f ω' x
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ^ 2
-        ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          ∂dilutedDisorder ι p ν lam) ^ 2
+        ∂dilutedDisorder ι p ν lam ≤
         K / Fintype.card ι := by
   classical
   obtain ⟨K₀, hK0, hK⟩ := exists_integral_sq_replica_tilted_le.{u1, u2, v} hw A
@@ -490,8 +486,7 @@ theorem exists_integral_sq_sub_integral_replicaFreeEnergy_le {p : ℕ} (hp : 1 �
       ∫ ω, ∫ c, (replicaFreeEnergy p θ w f (Function.update ω I c) x -
         replicaFreeEnergy p θ w f (Function.update ω I c₀) x) ^ 2
       ∂(poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (((lam : ℝ) + (lam : ℝ) ^ 2) * Q) := fun I =>
     integral_integral_sq_replicaFreeEnergy_update_sub_le hθm hA hθ0 ν hM hfm hb hN lam hlam hK0
       (fun ω' x' hx' s l => hK ι κ T p hA hθ0 ω' f hb hL hx' s l) I c₀ rfl hxn hx.2

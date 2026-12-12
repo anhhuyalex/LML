@@ -306,6 +306,34 @@ theorem cavity_error_le_exp (k R q : ℕ) (hq : 1 ≤ q) (hk : k ≤ q * R) {K�
 
 end Polynomial
 
+section Moments
+
+/-- **The moments `S e^{2S}` and `e^{2S}` follow from `S e^{4S}`.** For a nonnegative measurable
+`S`, integrability of `S e^{4S}` gives integrability of `S e^{2S}` and of `e^{2S}`, since
+`e^x ≤ 1 + x e^x`. -/
+theorem integrable_mul_exp_two_and_exp_two {ν : Measure T} [IsProbabilityMeasure ν]
+    {Sθ : T → ℝ} (hSm : Measurable Sθ) (hS0 : ∀ x, 0 ≤ Sθ x)
+    (hU : Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν) :
+    Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν ∧
+      Integrable (fun t => Real.exp (2 * Sθ t)) ν := by
+  have h1 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν := by
+    refine hU.mono' (hSm.mul (Real.measurable_exp.comp (measurable_const.mul hSm))
+      ).aestronglyMeasurable (ae_of_all _ fun x => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hS0 x) (exp_pos _).le)]
+    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith [hS0 x])) (hS0 x)
+  refine ⟨h1, ?_⟩
+  refine ((integrable_const (1 : ℝ)).add (h1.const_mul 2)).mono'
+    (Real.measurable_exp.comp (measurable_const.mul hSm)).aestronglyMeasurable
+    (ae_of_all _ fun x => ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), Pi.add_apply]
+  have h := mul_le_mul_of_nonneg_left (Real.add_one_le_exp (-(2 * Sθ x)))
+    (exp_pos (2 * Sθ x)).le
+  have h' : Real.exp (2 * Sθ x) * Real.exp (-(2 * Sθ x)) = 1 := by
+    rw [← Real.exp_add]; simp
+  nlinarith
+
+end Moments
+
 section Main
 
 variable {q : ℕ} {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} {ν : Measure T} [IsProbabilityMeasure ν]
@@ -319,8 +347,7 @@ rate of the system with `a`, `Λ = γ` the total rate of the clauses meeting `a`
 `|γ - γ_-| (N - 1) ≤ γ q` and `C = 6 q³ (4 K₀ + 2 K₁ + 8 γ)`. -/
 theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.uncurry θ))
     {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
-    (hU2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν)
-    (hE : Integrable (fun t => exp (2 * Sθ t)) ν)
+    (hU : Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν)
     {γ γm : ℝ≥0} (h632 : 4 * γ * (q + 1) * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ 1)
     (h632m : 4 * γm * (q + 1) * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ 1)
     {γ₀ K₀ K₁ : ℝ} (hK₀ : 0 ≤ K₀) (hK₁ : 0 ≤ K₁) (hγm : (γm : ℝ) ≤ γ₀)
@@ -355,6 +382,8 @@ theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.u
   have hN'pos : (0 : ℝ) < N' := Nat.cast_pos.2 Fintype.card_pos
   have hθm' : ∀ s, Measurable fun x => θ x s := fun s => hθm.comp measurable_prodMk_right
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
+  obtain ⟨hU2, hE⟩ := integrable_mul_exp_two_and_exp_two hSm (fun x => (abs_nonneg _).trans
+    (hθ x fun _ => 1)) hU
   have hSint : Integrable Sθ ν := by
     refine hE.mono' hSm.aestronglyMeasurable (ae_of_all _ fun x => ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg (hS0 x)]

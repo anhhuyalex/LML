@@ -161,8 +161,7 @@ theorem DilutedBanachPropertyC.integral_norm_replica_ratio_sub_le {E : Type w}
               (fun I => (ω I).2) fun j => σ j l) •
             f' (fun j => if j ∈ insert i S then σ j j else σ j a₀)
             ∂Measure.pi fun _ : ι => Measure.pi fun _ : ι => η)‖
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       2 * (K.card * B + B') * Q / N := by
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp (measurable_const.prodMk measurable_id)
   let gs : Finset ι → (ι → ι → X) → ι → X := fun S σ j => if j ∈ S then σ j j else σ j a₀
@@ -288,20 +287,17 @@ theorem DilutedBanachPropertyC.integral_norm_replica_ratio_sub_le {E : Type w}
       rw [hT1, hT2, neg_sub])
     (fun σ => by simpa only [Real.norm_eq_abs, Pi.sub_apply] using (hstep _ _ (hgs_eq σ)).2)
   have hI1 := integrable_norm_gibbs_ratio p hθm
-    (Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) μ hQ (hfmS S)
+    (dilutedDisorder ι p ν lam) μ hQ (hfmS S)
     ((hf'mS S).sub (hf'mS _)) fun σ => (hstep _ _ (hgs_eq σ)).1
   have hI2 := integrable_norm_gibbs_ratio p hθm
-    (Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) μ hQ (hfmS S)
+    (dilutedDisorder ι p ν lam) μ hQ (hfmS S)
     ((hfmS S).sub (hfmS _)).stronglyMeasurable
     fun σ => by simpa only [Real.norm_eq_abs, Pi.sub_apply] using (hstep _ _ (hgs_eq σ)).2
   calc _ ≤ ∫ ω, (‖(NumR ω fun σ => f (gs S σ))⁻¹ •
         NumE ω (fun σ => f' (gs S σ) - f' (gs (insert i S) σ))‖ +
         ‖(NumR ω fun σ => f (gs S σ))⁻¹ •
         NumR ω (fun σ => f (gs S σ) - f (gs (insert i S) σ))‖)
-        ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) :=
+        ∂dilutedDisorder ι p ν lam :=
         integral_mono_of_nonneg (ae_of_all _ fun _ => norm_nonneg _) (hI1.add hI2)
           (ae_of_all _ fun ω => key ω)
     _ = _ + _ := integral_add hI1 hI2
@@ -334,8 +330,7 @@ theorem DilutedPropertyC.integral_abs_replica_ratio_sub_le {p : ℕ} {θ : T →
           (∫ σ : ι → ι → X, f (fun j => if j ∈ insert i S then σ j j else σ j a₀) *
             exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) fun j => σ j l)
             ∂Measure.pi fun _ : ι => Measure.pi fun _ : ι => η)|
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       2 * (K.card * B + B') * Q / N := by
   have hb := dilutedPropertyC_iff_dilutedBanachPropertyC_real.1 h
   simpa only [smul_eq_mul, Real.norm_eq_abs, inv_mul_eq_div, mul_comm (exp _)] using
@@ -374,8 +369,7 @@ theorem DilutedBanachPropertyC.integral_norm_gibbs_ratio_sub_diag_le {E : Type w
           (∫ τ : ι → ι → X, f' (fun j => τ j j) ∂Measure.pi fun _ : ι =>
             (Measure.pi fun _ : ι => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))‖)
-      (Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ∧
+      (dilutedDisorder ι p ν lam) ∧
     ∫ ω, ‖(∫ ρ, f ρ ∂(Measure.pi fun _ : ι => η).tilted
             (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))⁻¹ •
           (∫ ρ, f' ρ ∂(Measure.pi fun _ : ι => η).tilted
@@ -386,8 +380,7 @@ theorem DilutedBanachPropertyC.integral_norm_gibbs_ratio_sub_diag_le {E : Type w
           (∫ τ : ι → ι → X, f' (fun j => τ j j) ∂Measure.pi fun _ : ι =>
             (Measure.pi fun _ : ι => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))‖
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       ∑ i ∈ K, 2 * (K.card * B + B') * Q i / N := by
   obtain ⟨a₀⟩ := ‹Nonempty ι›
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp (measurable_const.prodMk measurable_id)
@@ -452,14 +445,12 @@ theorem DilutedBanachPropertyC.integral_norm_gibbs_ratio_sub_diag_le {E : Type w
     · rintro (rfl | ⟨hx, hxj⟩)
       exacts [⟨hj, le_rfl⟩, ⟨hx, hxj.le⟩]
   have hA : ∀ i ∈ K, ∫ ω, ‖rat (Sl i) ω - rat (insert i (Sl i)) ω‖
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       2 * (K.card * B + B') * Q i / N := fun i hi =>
     h.integral_norm_replica_ratio_sub_le hr hθm hθ hN lam hlam (filter_subset _ _ : Sl i ⊆ K) hi
       (by simp) a₀ hfm hf'm hfb hf0 hf' hfK hf'K (hQ i hi) (hstep i hi)
   have hD : ∀ i ∈ K, Integrable (fun ω => ‖rat (Sl i) ω - rat (insert i (Sl i)) ω‖)
-      (Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) := fun i _ =>
+      (dilutedDisorder ι p ν lam) := fun i _ =>
     Integrable.of_bound (C := 2)
       ((hrat_meas _).sub (hrat_meas _)).norm.aestronglyMeasurable
       (ae_of_all _ fun ω => by
@@ -473,8 +464,7 @@ theorem DilutedBanachPropertyC.integral_norm_gibbs_ratio_sub_diag_le {E : Type w
   · rw [norm_norm]
     exact (norm_sub_le _ _).trans (by linarith [hrat_le ∅ ω, hrat_le K ω])
   calc _ ≤ ∫ ω, ∑ i ∈ K, ‖rat (Sl i) ω - rat (insert i (Sl i)) ω‖
-        ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) :=
+        ∂dilutedDisorder ι p ν lam :=
         integral_mono_of_nonneg (ae_of_all _ fun _ => norm_nonneg _)
           (integrable_finsetSum _ hD) (ae_of_all _ fun ω => by
             have tele := Finset.sum_filter_lt_sub_filter_le (fun S => rat S ω) K
@@ -483,8 +473,7 @@ theorem DilutedBanachPropertyC.integral_norm_gibbs_ratio_sub_diag_le {E : Type w
             rw [← tele]
             exact norm_sum_le _ _)
     _ = ∑ i ∈ K, ∫ ω, ‖rat (Sl i) ω - rat (insert i (Sl i)) ω‖
-        ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) :=
+        ∂dilutedDisorder ι p ν lam :=
         integral_finsetSum _ hD
     _ ≤ _ := sum_le_sum hA
 
@@ -517,8 +506,7 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le {p : ℕ} {θ : T 
           (∫ τ : ι → ι → X, f (fun j => τ j j) ∂Measure.pi fun _ : ι =>
             (Measure.pi fun _ : ι => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))|
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       ∑ i ∈ K, 2 * (K.card * B + B') * Q i / N := by
   have hb := dilutedPropertyC_iff_dilutedBanachPropertyC_real.1 h
   have := (hb.integral_norm_gibbs_ratio_sub_diag_le h hθm hθ hN lam hlam hfm
@@ -601,8 +589,7 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum {p : �
           (∫ τ : ι → ι → X, (∫ x, exp (∑ j, W j (fun k => τ k k) x) ∂η')
             ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))|
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       2 * ((∑ j, (J j).card) * B + B') / N * ∑ j, (J j).card * (exp (2 * S j) - 1) := by
   have hWm' : ∀ j, Measurable (fun q : (ι → X) × Y => W j q.1 q.2) := hWm
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure η
@@ -739,8 +726,7 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_card_eq {p : �
           (∫ τ : ι → ι → X, (∫ x, exp (∑ j, W j (fun k => τ k k) x) ∂η')
             ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))|
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       8 * Fintype.card R * (p - 1 : ℕ) ^ 2 * K₀ / N * ∑ j, exp (2 * S j) := by
   refine (h.integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum hθm hθ hN lam hlam hJ hWm hWJ hWS hs
     hs1).trans ?_
@@ -784,8 +770,7 @@ theorem exists_integral_abs_gibbs_ratio_sub_diag_le (p : ℕ) (γ₀ : ℝ) :
               (∫ τ : ι → ι → X, (∫ x, exp (∑ j, W j (fun k => τ k k) x) ∂η')
                 ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
                   (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))|
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          ∂dilutedDisorder ι p ν lam ≤
           8 * Fintype.card R * (p - 1 : ℕ) ^ 2 * K₀ / Fintype.card ι * ∑ j, exp (2 * S j) :=
   ⟨max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1)),
     fun hθm _ hSm hθ ν _ hU η _ _ _ h610 _ _ _ _ lam hlam _ _ _ hJ hJc _ hWm hWJ _ hWS _ hs hs1 =>
@@ -826,8 +811,7 @@ theorem exists_integral_abs_gibbs_ratio_sub_diag_le_units (p : ℕ) (γ₀ : ℝ
                 ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι =>
                   uniformOn (Set.univ : Set ℤˣ)).tilted
                   (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))|
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          ∂dilutedDisorder ι p ν lam ≤
           8 * Fintype.card R * (p - 1 : ℕ) ^ 2 * K₀ / Fintype.card ι * ∑ j, exp (2 * S j) := by
   obtain ⟨K₀, hK₀⟩ := exists_integral_abs_gibbs_ratio_sub_diag_le.{u, v, 0, w₂, 0} p γ₀
   refine ⟨K₀, fun hθm _ hSm hθ ν _ hU h610 _ _ _ _ lam hlam _ _ _ hJ hJc _ hWJ _ hWS => ?_⟩
@@ -870,8 +854,7 @@ theorem DilutedBanachPropertyC.integral_integral_abs_gibbs_ratio_sub_diag_le_of_
           (∫ τ : ι → ι → X, (∫ x, exp (∑ j, W j (fun k => τ k k) x) ∂η')
             ∂Measure.pi fun _ : ι => (Measure.pi fun _ : ι => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))| ∂η'
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       2 * ((∑ j, (J j).card) * B + B') / N * ∑ j, (J j).card * (exp (2 * S j) - 1) := by
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure η
   obtain ⟨x₀⟩ := hX

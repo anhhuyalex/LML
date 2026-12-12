@@ -61,8 +61,7 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
             fun z ℓ => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ)
           (Measure.pi fun _ : {j // ¬ j ∉ A} => continuousSpinOperator η θ ν γ μs) ≤
         ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ / Fintype.card ι) +
-          2 * A.card * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+          2 * A.card * dilutedDisorder ι (q + 1) ν lam
             (removedSitesBad (q + 1) A)) →
       ∀ A₀ : ℝ, 4 * (q + 1) ≤ A₀ →
       2 * K * (∫ t, Real.exp (2 * Sθ t) ∂ν) * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 2) +
@@ -147,16 +146,14 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
   have : MeasurableSingletonClass (Finset {j // j ∉ A}) := ⟨fun _ => trivial⟩
   have hchain := hK hθm hSm hθ ν hU η h610 A hAcard hpcard lam γ γs (hN ▸ hlam) hγ hγs'
     (0, fun _ => t₀) hμ hμs hfix hfixs hD (X := ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ /
-      Fintype.card ι) + 2 * A.card * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+      Fintype.card ι) + 2 * A.card * dilutedDisorder ι (q + 1) ν lam
           (removedSitesBad (q + 1) A))
     (h646 A lam γ (hN ▸ hlam) hγ hAcard hpcard (0, fun _ => t₀) hμs)
   -- the Poisson integral
   have hmeanle := sum_rate_meeting_clauses_le q A lam γ hN hAk hlam
   have hIntBound := lintegral_ofReal_blocks_le q A lam ((k : ℝ≥0) * γ) ν hDm0 hDm2 hDmmono hmeanle
   -- the rare event
-  set Pf := Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad (q + 1) A)
+  set Pf := dilutedDisorder ι (q + 1) ν lam (removedSitesBad (q + 1) A)
     with hPf
   have hPfin : Pf ≠ ⊤ := measure_ne_top _ _
   set P : ℝ := Pf.toReal with hP
@@ -230,8 +227,7 @@ theorem exists_continuousSpinCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : �
             fun z ℓ => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ)
           (Measure.pi fun _ : {j // ¬ j ∉ A} => continuousSpinOperator η θ ν γ μs) ≤
         ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ / Fintype.card ι) +
-          2 * A.card * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+          2 * A.card * dilutedDisorder ι (q + 1) ν lam
             (removedSitesBad (q + 1) A)) →
       ∀ A₀ : ℝ, 4 * (q + 1) ≤ A₀ →
       2 * K * (∫ t, Real.exp (2 * Sθ t) ∂ν) * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 2) +

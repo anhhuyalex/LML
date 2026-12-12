@@ -51,8 +51,7 @@ theorem transportCost_removedSitesField_le_cavityOperator (q : ℕ)
         fun z ℓ => removedSitesField (q + 1) θ A d z.1 z.2 ℓ)
       (Measure.pi fun _ : {j // ¬ j ∉ A} => dilutedFieldOperator θ ν γ μ) ≤
       ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ / Fintype.card ι) +
-        2 * A.card * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+        2 * A.card * dilutedDisorder ι (q + 1) ν lam
           (removedSitesBad (q + 1) A) := by
   have hcardL : Fintype.card {j // ¬ j ∉ A} = A.card := by
     simp [Fintype.card_subtype]
@@ -135,12 +134,9 @@ theorem transportCost_removedSitesField_le_cavityOperator (q : ℕ)
     rw [le_div_iff₀ hNpos]
     have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
     nlinarith [mul_le_mul_of_nonneg_left hrate hk0]
-  calc _ ≤ 2 * (A.card : ℝ≥0∞) * Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+  calc _ ≤ 2 * (A.card : ℝ≥0∞) * dilutedDisorder ι (q + 1) ν lam
           (removedSitesBad (q + 1) A) + A.card * (2 * (δ : ℝ≥0∞)) := add_le_add h1 h2
-    _ = A.card * (2 * (δ : ℝ≥0∞)) + 2 * (A.card : ℝ≥0∞) * Measure.pi
-          (fun _ : {I : Finset ι // I.card = q + 1} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+    _ = A.card * (2 * (δ : ℝ≥0∞)) + 2 * (A.card : ℝ≥0∞) * dilutedDisorder ι (q + 1) ν lam
           (removedSitesBad (q + 1) A) := add_comm _ _
     _ ≤ _ := add_le_add_left hreal _
 

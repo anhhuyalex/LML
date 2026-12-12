@@ -119,8 +119,7 @@ theorem exists_integral_integral_abs_cavityDensity_sub_prod_marginals_le (p : �
                   (fun I => (ω (restrictClause A I)).2))) (Function.update ε' ℓ (ε ℓ))
                 ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)|
               ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          ∂dilutedDisorder ι p ν lam ≤
           (1 + A.card) * (K * ((A.card : ℝ) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose
               (p - 1)) + ((A.card : ℝ) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose
               (p - 1))) ^ 2) / (Fintype.card ι - A.card) * ∫ t, exp (2 * Sθ t) ∂ν +
@@ -137,8 +136,7 @@ theorem exists_integral_integral_abs_cavityDensity_sub_prod_marginals_le (p : �
   intro X T _ _ θ hθm Sθ hSm hθ ν _ hUi η _ h610 ι _ _ A hkN hpN _ lam hlam
   have h65 := hK hθm hSm hθ ν hUi η h610 A hkN hpN lam hlam
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  set P := Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) with hP
+  set P := dilutedDisorder ι p ν lam with hP
   have hcard : Fintype.card {j // ¬ j ∉ A} = A.card := by simp
   have hFint := integrable_integral_abs_cavityDensity_sub hθm hθ A η P
   have hΩ := measurableSet_removedSitesBad (T := T) p A
@@ -155,8 +153,7 @@ theorem exists_integral_integral_abs_cavityDensity_sub_prod_marginals_le (p : �
   have hNk : (0 : ℝ) < (Fintype.card ι : ℝ) - A.card := by
     have : (A.card : ℝ) < Fintype.card ι := by exact_mod_cast hkN
     linarith
-  set Pb := ((Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) (removedSitesBad p A)).toReal
+  set Pb := ((dilutedDisorder ι p ν lam) (removedSitesBad p A)).toReal
     with hPb
   have hPb' : ((Fintype.card ι : ℝ) - 1) * Pb ≤ (A.card : ℝ) ^ 2 * (p - 1) * γ +
       A.card * γ ^ 2 + (A.card : ℝ) ^ 2 * (p - 1) ^ 2 * γ ^ 2 := by
@@ -245,8 +242,7 @@ theorem exists_integral_integral_abs_marginal_sub_le (p : ℕ) (hp : 2 ≤ p)
                 (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
                   (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))
                 (Function.update ε' ℓ y) ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)| ∂η
-          ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+          ∂dilutedDisorder ι p ν lam ≤
           K * ((A.card : ℝ) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) +
             ((A.card : ℝ) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1))) ^ 2) /
             (Fintype.card ι - A.card) * ∫ t, exp (2 * Sθ t) ∂ν +

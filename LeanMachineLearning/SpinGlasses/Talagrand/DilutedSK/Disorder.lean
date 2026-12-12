@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.ProductMeasure
 
 /-!
@@ -29,7 +30,9 @@ method.
 
 * `SpinGlasses.restrictClauseEquiv`
 * `SpinGlasses.integral_pi_clause_eq_integral_integral`
-* `SpinGlasses.measurable_dilutedEnergy_uncurry`
+* `SpinGlasses.dilutedDisorder`
+* `SpinGlasses.measurable_dilutedEnergy_uncurry`, `SpinGlasses.measurable_dilutedEnergy_comp`,
+  `SpinGlasses.measurable_dilutedEnergy_prod_disorder`
 * `SpinGlasses.measurable_integral_mul_exp_dilutedEnergy`
 
 ## References
@@ -39,7 +42,8 @@ method.
 
 @[expose] public section
 
-open Finset MeasureTheory
+open Finset MeasureTheory ProbabilityTheory
+open scoped NNReal
 
 namespace SpinGlasses
 
@@ -127,6 +131,41 @@ theorem measurable_dilutedEnergy_uncurry [Fintype ι] {T X : Type*} [MeasurableS
       (measurable_pi_iff.2 fun m => (measurable_pi_apply _).comp measurable_snd)
   exact hθ.comp hf
 
+/-- **The law of the disorder of the diluted model** (Exercise 6.2.3): for each `p`-subset `I` of
+the sites an independent pair of a `Po(lam)` number of terms and an i.i.d. sequence of term
+parameters of law `ν`. -/
+noncomputable def dilutedDisorder (ι : Type*) [Fintype ι] (p : ℕ) {T : Type*}
+    [MeasurableSpace T] (ν : Measure T) (lam : ℝ≥0) :
+    Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :=
+  Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)
+
+instance {ι : Type*} [Fintype ι] {T : Type*} [MeasurableSpace T] (p : ℕ) (ν : Measure T)
+    [IsProbabilityMeasure ν] (lam : ℝ≥0) : IsProbabilityMeasure (dilutedDisorder ι p ν lam) :=
+  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : {I : Finset ι // I.card = p} =>
+    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)))
+
+/-- The energy is measurable in any parameter `z` on which the disorder and the configuration depend
+measurably. -/
+theorem measurable_dilutedEnergy_comp [Fintype ι] {T X Λ : Type*} [MeasurableSpace T]
+    [MeasurableSpace X] [MeasurableSpace Λ] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (hθ : Measurable (Function.uncurry θ))
+    {ω : Λ → {I : Finset ι // I.card = p} → ℕ × (ℕ → T)} (hω : Measurable ω)
+    {σ : Λ → ι → X} (hσ : Measurable σ) :
+    Measurable fun z => dilutedEnergy p θ (fun I => (ω z I).1) (fun I => (ω z I).2) (σ z) :=
+  (measurable_dilutedEnergy_uncurry p hθ).comp
+    ((measurable_pi_iff.2 fun I => measurable_fst.comp ((measurable_pi_apply I).comp hω)).prodMk
+      ((measurable_pi_iff.2 fun I => measurable_snd.comp ((measurable_pi_apply I).comp hω)).prodMk
+        hσ))
+
+/-- The energy of the diluted model is jointly measurable in the disorder `ω = (r, t)` and the
+configuration. -/
+theorem measurable_dilutedEnergy_prod_disorder [Fintype ι] {T X : Type*} [MeasurableSpace T]
+    [MeasurableSpace X] {p : ℕ} {θ : T → (Fin p → X) → ℝ}
+    (hθ : Measurable (Function.uncurry θ)) :
+    Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) × (ι → X) =>
+      dilutedEnergy p θ (fun I => (z.1 I).1) (fun I => (z.1 I).2) z.2 :=
+  measurable_dilutedEnergy_comp p hθ measurable_fst measurable_snd
+
 /-- The unnormalized replica Gibbs integral of a strongly measurable function with values in a real
 Banach space (`ℝ` for the book) is a strongly measurable function of the disorder. -/
 theorem stronglyMeasurable_integral_smul_exp_dilutedEnergy [Fintype ι] {T X κ E : Type*}
@@ -138,21 +177,12 @@ theorem stronglyMeasurable_integral_smul_exp_dilutedEnergy [Fintype ι] {T X κ 
       ∫ σ, Real.exp (∑ l, dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)
         fun j => σ j l) • F σ ∂μ := by
   set Ω := {I : Finset ι // I.card = p} → ℕ × (ℕ → T)
-  have hz : ∀ l : κ, Measurable fun z : Ω × (ι → κ → X) =>
-      ((fun I => (z.1 I).1, (fun I => (z.1 I).2, fun j => z.2 j l)) :
-        ({I : Finset ι // I.card = p} → ℕ) ×
-          (({I : Finset ι // I.card = p} → ℕ → T) × (ι → X))) := fun l => by
-    refine Measurable.prodMk ?_ (Measurable.prodMk ?_ ?_)
-    · exact measurable_pi_iff.2 fun I => measurable_fst.comp ((measurable_pi_apply I).comp
-        measurable_fst)
-    · exact measurable_pi_iff.2 fun I => measurable_snd.comp ((measurable_pi_apply I).comp
-        measurable_fst)
-    · exact measurable_pi_iff.2 fun j => (measurable_pi_apply l).comp
-        ((measurable_pi_apply j).comp measurable_snd)
   have hE : StronglyMeasurable fun z : Ω × (ι → κ → X) => Real.exp (∑ l, dilutedEnergy p θ
       (fun I => (z.1 I).1) (fun I => (z.1 I).2) fun j => z.2 j l) • F z.2 :=
     (Real.measurable_exp.comp (Finset.measurable_sum _
-      fun l _ => (measurable_dilutedEnergy_uncurry p hθ).comp (hz l))).stronglyMeasurable.smul
+      fun l _ => measurable_dilutedEnergy_comp p hθ measurable_fst
+        (measurable_pi_iff.2 fun j => (measurable_pi_apply l).comp
+          ((measurable_pi_apply j).comp measurable_snd)))).stronglyMeasurable.smul
         (hF.comp_measurable measurable_snd)
   exact hE.integral_prod_right' (ν := μ)
 

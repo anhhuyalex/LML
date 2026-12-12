@@ -85,8 +85,7 @@ theorem integral_abs_gibbs_sub_average_le [Nonempty ι] {θ : T → (Fin p → �
         ∑ ρ : ι → ℤˣ, (∏ i, (1 + (∫ σ, ((σ i : ℤ) : ℝ) ∂(Measure.pi fun _ : ι =>
           uniformOn (Set.univ : Set ℤˣ)).tilted (dilutedEnergy p θ (fun I => (ω I).1)
           (fun I => (ω I).2))) * ((ρ i : ℤ) : ℝ)) / 2) * F ρ|
-      ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      ∂dilutedDisorder ι p ν lam ≤
       2 * K.card * (K.card + 1) * K₀ * exp s / N := by
   classical
   have hM : 0 < exp s := exp_pos s
@@ -254,8 +253,7 @@ theorem abs_integral_log_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure ν] {N
       (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ)).toReal ≤ c₀) :
     |∫ ω, log (∫ ρ, F ρ ∂(Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted
             (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2)))
-        ∂Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) -
+        ∂dilutedDisorder ι (q + 1) ν lam -
       ∫ y : ι → ℝ, log (∑ ρ : ι → ℤˣ, (∏ i, (1 + y i * ((ρ i : ℤ) : ℝ)) / 2) * F ρ)
         ∂Measure.pi (fun _ : ι => μ)| ≤
       2 * K.card * (K.card + 1) * K₀ * exp (2 * s) / N + 2 * exp (2 * s) * c₀ := by
@@ -308,8 +306,7 @@ theorem abs_integral_log_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure ν] {N
     · have := Real.log_le_log ((exp_pos _).trans_le h1) h2
       rw [Real.log_exp] at this; exact this
   set P : Measure ({I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T)) :=
-    Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
-      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) with hPdef
+    dilutedDisorder ι (q + 1) ν lam with hPdef
   have hPprob : IsProbabilityMeasure P := by rw [hPdef]; infer_instance
   have hlogam : Integrable (fun ω => log (a ω)) P :=
     Integrable.mono' (integrable_const s)

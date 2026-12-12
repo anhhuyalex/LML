@@ -29,7 +29,8 @@ under permutations of the slots (`MarkLawSymmetric`, see `SiteExchangeability`).
   of the sites; `coupledAt_eq_of_injective`: the quenched quantity is the same for all tuples of
   distinct sites; `decoupledAt_eq`: the decoupled one is the same for all tuples of sites.
 * `SpinGlasses.MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le`: **Theorem 6.7.8 (6.193)
-  for fixed distinct sites.** The repeated sites cost `O(n^2 / N)` (`Fintype.abs_inv_pow_mul_sum_sub_le`).
+  for fixed distinct sites.** The repeated sites cost `O(n^2 / N)`
+  (`Fintype.norm_inv_pow_smul_sum_sub_le`).
 * `SpinGlasses.MarkLawSymmetric.decoupledAt_eq_integral_marginals`: the decoupled quantity is the
   average over i.i.d. random site marginals `X_s` of law `mu_N`.
 * `SpinGlasses.MarkLawSymmetric.integral_prod_integral_eval_eq`: (6.207), the symmetry between
@@ -201,29 +202,34 @@ end Tuple
 
 section Main
 
-variable {J S : Type*} [Fintype S] [DecidableEq S]
+variable {J S : Type*} [Fintype S]
 
-
-/-- **Theorem 6.7.8 (6.193) for fixed distinct sites, under the symmetry among sites.** -/
+/-- **Theorem 6.7.8 (6.193) for fixed distinct sites, under the symmetry among sites.** Let `θ` be
+concave and non positive, `A`-Lipschitz (6.173) with `E θ(0)² < ∞` (6.178), with the law of the
+marks invariant under permutations of the slots, `p ≥ 1`, `lam binom(N - 1, p - 1) ≤ γ₀`, `U j`
+continuous bounded observables of `|S|` spins and `V` continuous. Then for `N` large and *every*
+tuple `i` of distinct sites, the quenched quantity `E V (⟨U j (σ_{i s})_s⟩)_j` and the decoupled one
+(independent disorders, i.i.d. random site densities) differ by at most `ε`. -/
 theorem MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le [Finite J] {p : ℕ}
-    (hp : 1 ≤ p) {θ : T → (Fin p → ℝ) → ℝ} {A : ℝ≥0} (hθm : Measurable (uncurry θ))
+    (hp : 1 ≤ p) {θ : T → (Fin p → ℝ) → ℝ} {A : ℝ≥0} (hθm : ∀ s, Measurable fun t => θ t s)
     (hθc : ∀ t, ConcaveOn ℝ Set.univ (θ t))
     (hA : ∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j))
     (hθ0 : ∀ t s, θ t s ≤ 0) (ν : Measure T) [IsProbabilityMeasure ν]
     (hM : Integrable (fun t => θ t 0 ^ 2) ν) (hsym : MarkLawSymmetric p θ ν) {w : ℝ≥0}
     (hw : w ≠ 0) {U : J → (S → ℝ) → ℝ} (hUc : ∀ j, Continuous (U j)) {C : ℝ}
-    (hUb : ∀ j x, |U j x| ≤ C) {V : (J → ℝ) → ℝ} (hV : Continuous V) {γ₀ : ℝ} (hγ₀ : 0 ≤ γ₀)
+    (hUb : ∀ j x, |U j x| ≤ C) {V : (J → ℝ) → ℝ} (hV : Continuous V) {γ₀ : ℝ}
     {ε : ℝ} (hε : 0 < ε) :
     ∃ N₀ : ℕ, ∀ (ι : Type u1) [Fintype ι] [LinearOrder ι], N₀ ≤ Fintype.card ι →
       ∀ lam : ℝ≥0, (lam : ℝ) * ((Fintype.card ι - 1).choose (p - 1) : ℝ) ≤ γ₀ →
       ∀ i : S → ι, Function.Injective i →
       |coupledAt p θ w (dilutedDisorder ι p ν lam) U V i -
         decoupledAt p θ w (dilutedDisorder ι p ν lam) U V i| ≤ ε := by
+  classical
   cases nonempty_fintype J
   obtain ⟨N₁, hN₁⟩ := exists_abs_coupledAverage_sub_decoupledAverage_le hp hθm hθc hA hθ0 ν hM hw
-    hUc hUb hV hγ₀ (ε := ε / 2) (by positivity)
-  obtain ⟨M₀, hM₀⟩ := (isCompact_univ_pi fun _ : J => isCompact_Icc (a := -|C|) (b := |C|)).exists_bound_of_continuousOn
-    hV.continuousOn
+    hUc hUb hV (γ₀ := γ₀) (ε := ε / 2) (by positivity)
+  obtain ⟨M₀, hM₀⟩ := (isCompact_univ_pi fun _ : J =>
+    isCompact_Icc (a := -|C|) (b := |C|)).exists_bound_of_continuousOn hV.continuousOn
   set M : ℝ := max M₀ 0 with hMdef
   have hM0 : 0 ≤ M := le_max_right _ _
   have hVb : ∀ y : J → ℝ, (∀ j, |y j| ≤ |C|) → |V y| ≤ M := fun y hy => by
@@ -248,12 +254,13 @@ theorem MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le [Finite J] {p :
     nlinarith [mul_nonneg hM0 (sub_nonneg.2 h2)]
   have hmain := hN₁ ι hN1 lam hlam
   have hU : ∀ j, Measurable (U j) := fun j => (hUc j).measurable
-  have h1 := Fintype.abs_inv_pow_mul_sum_sub_le (S := S) (ι := ι)
+  have h1 := Fintype.norm_inv_pow_smul_sum_sub_le (S := S) (ι := ι)
     (fun u => coupledAt p θ w (dilutedDisorder ι p ν lam) U V u) (M := M)
     (c := coupledAt p θ w (dilutedDisorder ι p ν lam) U V i)
-    (fun u => abs_coupledAt_le hθm hθ0 lam w hUb' hC0 hM0 hVb u)
-    (abs_coupledAt_le hθm hθ0 lam w hUb' hC0 hM0 hVb i)
+    (fun u => (Real.norm_eq_abs _).le.trans (abs_coupledAt_le hθm hθ0 lam w hUb' hC0 hM0 hVb u))
+    ((Real.norm_eq_abs _).le.trans (abs_coupledAt_le hθm hθ0 lam w hUb' hC0 hM0 hVb i))
     (fun u hu => hsym.coupledAt_eq_of_injective hθm lam w hU hV.measurable hi hu) hn'
+  simp only [Real.norm_eq_abs, smul_eq_mul] at h1
   have hd : decoupledAverage p θ w (dilutedDisorder ι p ν lam) U V =
       decoupledAt p θ w (dilutedDisorder ι p ν lam) U V i := by
     rw [decoupledAverage_eq_sum_decoupledAt,
@@ -290,7 +297,7 @@ theorem MarkLawSymmetric.decoupledAt_eq_integral_marginals {θ : T → (Fin p �
           (fun ω => (dilutedGibbs p θ w ω).map (fun σ => σ x)) := by
   set κ : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → Measure ℝ := fun ω =>
     (dilutedGibbs p θ w ω).map (fun σ => σ x) with hκ
-  have hκm : Measurable κ := measurable_map_eval_dilutedGibbs hθm hθ0 x
+  have hκm : Measurable κ := measurable_map_eval_dilutedGibbs hθm x
   have hκp : ∀ ω, IsProbabilityMeasure (κ ω) := fun ω => by
     have := isProbabilityMeasure_dilutedGibbs hθm hθ0 (p := p) (w := w) ω
     infer_instance
@@ -326,6 +333,20 @@ theorem MarkLawSymmetric.decoupledAt_eq_integral_marginals {θ : T → (Fin p �
     exact (integral_map (measurable_pi_iff.2 fun s => (measurable_pi_apply x).comp
       (measurable_pi_apply s)).aemeasurable (hU j).aestronglyMeasurable).symm
   · exact (aemeasurable_comp_integral_measure_pi hae hU hV).aestronglyMeasurable
+
+/-- **Symmetry between sites for a product of Gibbs averages (6.207).** Under the symmetry of the
+marks, `E ∏_j ⟨f_j(σ_x)⟩` does not depend on the site `x` (the book applies this to the
+`(N+1)`-spin system and the sites `1` and `N + 1`). -/
+theorem MarkLawSymmetric.integral_prod_integral_eval_eq {θ : T → (Fin p → ℝ) → ℝ} {ν : Measure T}
+    [IsProbabilityMeasure ν] (h : MarkLawSymmetric p θ ν) (hθm : Measurable (uncurry θ))
+    (lam w : ℝ≥0) [Fintype J] {f : J → ℝ → ℝ} (hf : ∀ j, Measurable (f j)) (x x' : ι) :
+    ∫ ω, ∏ j, ∫ σ : ι → ℝ, f j (σ x') ∂dilutedGibbs p θ w ω ∂dilutedDisorder ι p ν lam =
+      ∫ ω, ∏ j, ∫ σ : ι → ℝ, f j (σ x) ∂dilutedGibbs p θ w ω ∂dilutedDisorder ι p ν lam := by
+  have := h.coupledAt_comp hθm lam w (S := Unit) (U := fun j y => f j (y ()))
+    (fun j => (hf j).comp (measurable_pi_apply ())) (V := fun y : J → ℝ => ∏ j, y j)
+    (Finset.measurable_prod _ fun j _ => measurable_pi_apply j) (Equiv.swap x x')
+    (fun _ => x)
+  simpa [coupledAt, Function.comp_def, Equiv.swap_apply_left] using this
 
 end Marginal
 

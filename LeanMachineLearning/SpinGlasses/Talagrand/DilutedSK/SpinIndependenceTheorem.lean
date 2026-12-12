@@ -46,6 +46,15 @@ theorem exists_mul_exp_neg_le {A₀ θ : ℝ} (hA₀ : 0 ≤ A₀) (hθ : 0 < θ
   calc A₀ ≤ θ * (A₀ / θ + 1 + 1) := h2
     _ ≤ θ * exp (A₀ / θ + 1) := mul_le_mul_of_nonneg_left h hθ.le
 
+/-- **Carathéodory form of joint measurability.** A term `θ t s` that is measurable in the parameter
+`t` and `A`-Lipschitz (6.173) in the clause spins `s` is jointly measurable. -/
+theorem measurable_uncurry_of_abs_sub_le {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} {A : ℝ≥0}
+    (hθm : ∀ s, Measurable fun t => θ t s)
+    (hA : ∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j)) :
+    Measurable (Function.uncurry θ) :=
+  (measurable_uncurry_of_continuous_of_measurable (u := fun (s : Fin p → ℝ) (t : T) => θ t s)
+    (fun t => continuous_of_abs_sub_le_mul_sum_dist (hA t)) hθm).comp measurable_swap
+
 section Main
 
 variable {J : Type*} {S : Type*} [Fintype J] [Fintype S] [DecidableEq S] {T : Type v}
@@ -53,23 +62,28 @@ variable {J : Type*} {S : Type*} [Fintype J] [Fintype S] [DecidableEq S] {T : Ty
 
 omit [Fintype J] in
 /-- **Theorem 6.7.8 (6.193), averaged over the sites.** Let `θ` be concave and non positive,
-`A`-Lipschitz (6.173) with `E θ(0)² < ∞` (6.178), `p ≥ 1`, `lam binom(N - 1, p - 1) ≤ γ₀`, `U j`
+`A`-Lipschitz (6.173) and measurable in the parameter, with `E θ(0)² < ∞` (6.178), `p ≥ 1`,
+`lam binom(N - 1, p - 1) ≤ γ₀` (for `γ₀ < 0` there is no `lam`), `U j`
 continuous bounded observables of `|S|` spins and `V` continuous. Then the quenched average
 `N^{-|S|} ∑_i E V (⟨U j (σ_{i_s})⟩)` and the decoupled one (independent disorders, i.e. i.i.d.
 random densities of the sites) differ by at most `ε` as soon as `N` is large, uniformly in
 the sites. -/
 theorem exists_abs_coupledAverage_sub_decoupledAverage_le [Finite J] {p : ℕ} (hp : 1 ≤ p)
-    {θ : T → (Fin p → ℝ) → ℝ} {A : ℝ≥0} (hθm : Measurable (Function.uncurry θ))
+    {θ : T → (Fin p → ℝ) → ℝ} {A : ℝ≥0} (hθm₀ : ∀ s, Measurable fun t => θ t s)
     (hθc : ∀ t, ConcaveOn ℝ Set.univ (θ t))
     (hA : ∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j))
     (hθ0 : ∀ t s, θ t s ≤ 0) (ν : Measure T) [IsProbabilityMeasure ν]
     (hM : Integrable (fun t => θ t 0 ^ 2) ν) {w : ℝ≥0} (hw : w ≠ 0)
     {U : J → (S → ℝ) → ℝ} (hUc : ∀ j, Continuous (U j)) {C : ℝ} (hUb : ∀ j x, |U j x| ≤ C)
-    {V : (J → ℝ) → ℝ} (hV : Continuous V) {γ₀ : ℝ} (hγ₀ : 0 ≤ γ₀) {ε : ℝ} (hε : 0 < ε) :
+    {V : (J → ℝ) → ℝ} (hV : Continuous V) {γ₀ : ℝ} {ε : ℝ} (hε : 0 < ε) :
     ∃ N₀ : ℕ, ∀ (ι : Type u1) [Fintype ι] [LinearOrder ι], N₀ ≤ Fintype.card ι →
       ∀ lam : ℝ≥0, (lam : ℝ) * ((Fintype.card ι - 1).choose (p - 1) : ℝ) ≤ γ₀ →
       |coupledAverage p θ w (dilutedDisorder ι p ν lam) U V -
         decoupledAverage p θ w (dilutedDisorder ι p ν lam) U V| ≤ ε := by
+  rcases lt_or_ge γ₀ 0 with hneg | hγ₀
+  · exact ⟨0, fun ι _ _ _ lam hlam => absurd (hlam.trans_lt hneg)
+      (not_lt.2 (mul_nonneg lam.2 (Nat.cast_nonneg _)))⟩
+  have hθm := measurable_uncurry_of_abs_sub_le hθm₀ hA
   cases nonempty_fintype J
   set C₁ : ℝ := |C| + 2 with hC₁
   have hC₁0 : 0 ≤ C₁ := by positivity
