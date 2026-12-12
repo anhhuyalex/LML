@@ -432,7 +432,6 @@ theorem abs_integral_integral_tilted_add_sub_le_weighted {Ω α : Type*} [Measur
       (hWb : ∀ ω a, |W ω a| ≤ w) (ω : Ω) :
       IsProbabilityMeasure (μ.tilted (fun a => E ω a + W ω a)) := by
     rw [htt ω]
-    have := hprob ω
     exact isProbabilityMeasure_tilted_of_ae_le (hsl hW ω).aemeasurable
       (ae_of_all _ fun a => le_of_abs_le (hWb ω a))
   have hEW {W : Ω → α → ℝ} (hW : Measurable fun p : Ω × α => W p.1 p.2) :

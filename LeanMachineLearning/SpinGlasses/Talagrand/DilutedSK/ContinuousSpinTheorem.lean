@@ -9,7 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpin
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricInduction
 
 /-!
-# Theorem 6.6.4, conditional on the analogue of Proposition 6.4.6
+# The cost bound of Theorem 6.6.8, conditional on the analogue of Proposition 6.4.6
 
 For continuous spins, the Gibbs densities `Y_i` of the spins of an `N`-site system of rate
 `γ ≤ γ₀` are close to i.i.d. samples of the fixed point `μ_γ` of Theorem 6.6.1 in the `ℓ¹(L¹(η))`
@@ -20,7 +20,7 @@ needs the mark law to be invariant under permutations of the slots of `θ`) is a
 
 ## References
 
-* [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Theorem 6.6.4.
+* [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Theorems 6.6.4 and 6.6.8.
 -/
 
 @[expose] public section
@@ -32,8 +32,9 @@ namespace SpinGlasses
 
 universe u w₁ w₂
 
-/-- **Theorem 6.6.4 (6.152), conditional on the continuous-spin analogue `h646` of Proposition
-6.4.6.** Under (6.62) (here `16 γ₀ p E S e^{4S} ≤ 1`), for `A(0) = A₀` large and
+/-- **The bound on `D(N, γ₀, k)` of Theorem 6.6.8, conditional on the continuous-spin analogue
+`h646` of Proposition 6.4.6.** Under (6.62) (here `16 γ₀ p E S e^{4S} ≤ 1`), for `A(0) = A₀`
+large and
 `A(n + 1) = A₀ + 40 p³ (γ₀ + γ₀³) B A(n)`, `B = 4 E S e^{2S}`: for the Gibbs densities `Y_i ∈ 𝒟`
 of the spins of every `N`-site system of rate `γ ≤ γ₀` and every set of `k` sites (through the
 supremum `continuousSpinCost`), the transport cost for the `ℓ¹(L¹(η))` cost between the law of

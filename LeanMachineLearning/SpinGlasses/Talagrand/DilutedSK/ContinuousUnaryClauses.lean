@@ -175,10 +175,10 @@ theorem siteDensityLaw_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → α
   refine congrArg _ (funext fun _ => ?_)
   exact (continuousSpinOperator_unary_eq_map η ν lam μ hG).symm
 
-/-- **Theorem 6.6.4 for `p = 1` (unary clauses)**: the cost `c γ N k` vanishes. Every fixed point
-`μ = T μ` is the one-site law, which is the law of each Gibbs density, so the Gibbs densities of
-the `N` sites are exactly i.i.d. of law `μ`. No condition (6.62) and no slot-symmetry of the law of
-`θ` is needed. -/
+/-- **The cost of Theorem 6.6.8 for `p = 1` (unary clauses)**: `c γ N k` vanishes. Every fixed point
+`μ = T μ` is the one-site law, which is the law of each Gibbs density, so the Gibbs densities of the
+`N` sites are exactly i.i.d. of law `μ`. No condition (6.62) and no slot-symmetry of the law of `θ`
+is needed. -/
 theorem continuousSpinCost_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → α) → ℝ} {Sθ : T → ℝ}
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T)
     [IsProbabilityMeasure ν] (γ : ℝ≥0) (N k : ℕ) :

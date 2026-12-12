@@ -15,7 +15,8 @@ public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 
 For a probability measure `η`, the set `{f : L¹(η) | 0 ≤ f a.e. ∧ ∫ f dη = 1}` of probability
 densities with respect to `η` is a closed subset of `L¹(η)`
-(`isClosed_setOf_ae_nonneg_integral_eq_one`), on which the `L¹` norm is `1`
+(`isClosed_setOf_ae_nonneg_integral_eq_one`; measurable for any σ-algebra containing the open sets,
+`measurableSet_setOf_ae_nonneg_integral_eq_one`), on which the `L¹` norm is `1`
 (`norm_eq_one_of_ae_nonneg_of_integral_eq_one`), so that any two of its elements are at distance at
 most `2` (`edist_le_two_of_ae_nonneg_of_integral_eq_one`). It is nonempty
 (`exists_ae_nonneg_integral_eq_one`). Consequently, when the σ-algebra is countably generated, it
@@ -50,6 +51,13 @@ theorem isClosed_setOf_ae_nonneg_integral_eq_one :
       continuous_const
   exact h1.inter h2
 
+/-- The set of probability densities is measurable for any σ-algebra on `L¹(η)` containing the
+open sets. -/
+theorem measurableSet_setOf_ae_nonneg_integral_eq_one [MeasurableSpace (Lp ℝ 1 η)]
+    [OpensMeasurableSpace (Lp ℝ 1 η)] :
+    MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
+  (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+
 variable {η}
 
 /-- A probability density has `L¹` norm one. -/
@@ -71,6 +79,16 @@ theorem edist_le_two_of_ae_nonneg_of_integral_eq_one {f g : Lp ℝ 1 η} (hf : 0
           norm_eq_one_of_ae_nonneg_of_integral_eq_one hg hg']
         norm_num
   exact (ENNReal.ofReal_le_ofReal this).trans_eq (by simp)
+
+/-- The image of a probability measure under a measurable map with values in the probability
+densities is concentrated on the probability densities. -/
+theorem map_setOf_ae_nonneg_integral_eq_one {Ω : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace (Lp ℝ 1 η)] [OpensMeasurableSpace (Lp ℝ 1 η)] {P : Measure Ω}
+    [IsProbabilityMeasure P] {Y : Ω → Lp ℝ 1 η} (hY : Measurable Y)
+    (h : ∀ ω, 0 ≤ᵐ[η] Y ω ∧ ∫ x, Y ω x ∂η = 1) :
+    P.map Y {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1 := by
+  rw [Measure.map_apply hY (measurableSet_setOf_ae_nonneg_integral_eq_one η),
+    Set.eq_univ_of_forall (s := Y ⁻¹' {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}) h, measure_univ]
 
 /-- Over a probability measure the set of probability densities is nonempty: it contains the
 constant `1`. -/

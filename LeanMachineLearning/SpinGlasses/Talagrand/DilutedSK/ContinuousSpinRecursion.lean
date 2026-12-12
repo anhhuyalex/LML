@@ -10,7 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavi
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricRecursion
 
 /-!
-# The recursion (6.97) for the cost of Theorem 6.6.4
+# The recursion (6.97) for the cost of Theorem 6.6.8
 
 The cavity step of `ContinuousCavityStep` assembled with the rare event bound (6.79), the number of
 terms (a Poisson count) and the elementary arithmetic of `ReplicaSymmetricRecursion` (shared, the

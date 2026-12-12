@@ -243,14 +243,9 @@ theorem exists_canonical_concaveLipschitzMarks {q : ℕ}
     (measurable_pi_apply _).comp (measurable_gibbsSiteDensity (Sθ := fun _ => 0) η hθj hθ0)
   have : IsProbabilityMeasure siteLaw[η, θ, ν, lam, i] :=
     (Measure.isProbabilityMeasure_map_iff hY.aemeasurable).2 inferInstance
-  have hC : siteLaw[η, θ, ν, lam, i] {g | 0 ≤ᵐ[η] g ∧ ∫ x, g x ∂η = 1} = 1 := by
-    have huniv : (fun ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T) =>
-        gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) i) ⁻¹'
-          {g | 0 ≤ᵐ[η] g ∧ ∫ x, g x ∂η = 1} = Set.univ :=
-      Set.eq_univ_of_forall fun ω => gibbsSiteDensity_mem η _ _
-        (fun t => hθj.comp measurable_prodMk_left) hθ0 i
-    rw [Measure.map_apply hY (isClosed_setOf_ae_nonneg_integral_eq_one _).measurableSet, huniv,
-      measure_univ]
+  have hC : siteLaw[η, θ, ν, lam, i] {g | 0 ≤ᵐ[η] g ∧ ∫ x, g x ∂η = 1} = 1 :=
+    map_setOf_ae_nonneg_integral_eq_one hY fun ω => gibbsSiteDensity_mem η _ _
+      (fun t => hθj.comp measurable_prodMk_left) hθ0 i
   exact continuousSpinOperator_comp_marks η hθKm hθK hjoint (fun f => f.2.2.2) ν γ _
     hC
 
@@ -371,7 +366,7 @@ theorem tendsto_transportCost_continuousSpinOperator_siteLaw_unary
   let μ₀ : Measure (Lp ℝ 1 η) := Measure.dirac 0
   have hsite (N : ℕ) : μ N = continuousSpinOperator η θ ν (lam N) μ₀ :=
     map_gibbsSiteDensity_unary η hθm hθ ν (lam N) μ₀ (i N)
-  letI (N : ℕ) : IsProbabilityMeasure (μ N) := hsite N ▸ inferInstance
+  have (N : ℕ) : IsProbabilityMeasure (μ N) := hsite N ▸ inferInstance
   exact (tendsto_transportCost_continuousSpinOperator_unary η hθm hθ ν μ₀ μ hrate).congr
     fun N => congrArg (fun ρ => transportCost edist ρ (continuousSpinOperator η θ ν γ (μ N)))
       (hsite N).symm

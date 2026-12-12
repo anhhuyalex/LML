@@ -125,7 +125,7 @@ theorem abs_sub_dilutedPressure_increment_le {θ : T → (Fin (q + 1) → ℤˣ)
   have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
     integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
   have hSint : Integrable Sθ ν :=
-    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
+    integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) zero_le_two hU2
   have hγ₀ : 0 ≤ γ₀ := (γ.2).trans hγ
   have h632 : ∀ t : ℝ≥0, (t : ℝ) ≤ γ₀ → 4 * (t : ℝ) * ((q : ℝ) + 1) *
       ∫ x, Sθ x * exp (2 * Sθ x) ∂ν ≤ 1 := fun t ht => by

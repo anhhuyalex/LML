@@ -242,7 +242,6 @@ theorem abs_integral_integral_pi_tilted_sub_le_of_segment {Ω α R : Type*} [Mea
       (∫ σ, Φ ω σ ∂(Measure.pi fun _ : R => μ.tilted (Es c ω))) *
         ∫ σ, G ω σ ∂(Measure.pi fun _ : R => μ.tilted (Es c ω))| ≤
       2 * (√(a ω) * √(b ω)) := fun ω => by
-    have := hprob ω
     have := abs_integral_mul_sub_integral_mul_integral_le
       (ν := Measure.pi fun _ : R => μ.tilted (Es c ω)) hΦ.of_uncurry_left.aestronglyMeasurable
       (MemLp.of_bound hφ.of_uncurry_left.aestronglyMeasurable |C| (ae_of_all _ fun σ => by

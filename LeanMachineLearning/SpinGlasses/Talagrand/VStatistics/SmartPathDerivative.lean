@@ -200,6 +200,12 @@ theorem measurable_partial₂ (hu : PairPotential u w w₁ D) : Measurable (uncu
 theorem measurable_fst (hu : PairPotential u w w₁ D) (x : ℝ) : Measurable fun t => u t x :=
   hu.measurable_uncurry.comp (measurable_id.prodMk measurable_const)
 
+/-- The partial derivative in the first variable: `∂_t u(t, x) = w(t, x)`. -/
+theorem hasDerivAt_fst (hu : PairPotential u w w₁ D) (t x : ℝ) :
+    HasDerivAt (fun t => u t x) (w t x) t := by
+  have h := (hu.hasFDerivAt t x).comp_hasDerivAt t ((hasDerivAt_id t).prodMk (hasDerivAt_const t x))
+  exact h.congr_deriv (by simp)
+
 /-- The Fréchet derivative of `S ↦ u(S_{k₁}, S_{k₂})`. -/
 theorem hasFDerivAt_comp_apply {M : ℕ} (hu : PairPotential u w w₁ D) (S : Fin M → ℝ)
     (k₁ k₂ : Fin M) :

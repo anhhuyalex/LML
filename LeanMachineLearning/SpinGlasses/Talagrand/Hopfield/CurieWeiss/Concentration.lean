@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
 
 /-!
@@ -25,29 +27,6 @@ Gibbs probability of `{m_N ∈ S}` tends to `0` (Talagrand, Section 4.1, (4.13),
 open Filter Topology Set
 
 namespace SpinGlasses
-
-/-- The polynomial factor is absorbed by an exponential decay: `(N + 1)² e^{-δ N} → 0` for
-`δ > 0`. -/
-theorem tendsto_natCast_add_one_sq_mul_exp_neg {δ : ℝ} (hδ : 0 < δ) :
-    Tendsto (fun N : ℕ => ((N : ℝ) + 1) ^ 2 * Real.exp (-(δ * N))) atTop (𝓝 0) := by
-  have h := ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 2 δ hδ).comp
-    (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)).mul_const (Real.exp δ)
-  rw [zero_mul] at h
-  refine h.congr fun N => ?_
-  simp only [Function.comp, Real.rpow_two]
-  rw [mul_assoc, ← Real.exp_add]
-  congr 2
-  ring
-
-/-- The Gibbs masses of a set and of its complement add up to one: for positive total weight `∑ w`,
-`(∑ if P σ then w σ else 0) / ∑ w + (∑ if ¬ P σ then w σ else 0) / ∑ w = 1`. -/
-theorem sum_ite_div_add_sum_ite_not_div {α : Type*} [Fintype α] {w : α → ℝ}
-    (hZ : ∑ σ, w σ ≠ 0) (P : α → Prop) [DecidablePred P] :
-    (∑ σ, if P σ then w σ else 0) / ∑ σ, w σ +
-      (∑ σ, if ¬ P σ then w σ else 0) / ∑ σ, w σ = 1 := by
-  rw [← add_div, ← Finset.sum_add_distrib]
-  convert div_self hZ using 3 with σ
-  by_cases h : P σ <;> simp [h]
 
 /-- **The finite estimate (4.14) for an arbitrary event.** Let `φ t = β t² / 2 + h t +
 binEntropy ((1 + t) / 2)`, let `S ⊆ ℝ` with `φ ≤ b` on `S ∩ [-1, 1]`, and let `0 ≤ j ≤ N`, `N > 0`.
@@ -120,7 +99,7 @@ theorem tendsto_gibbs_mass_of_lt {β h t₀ b : ℝ} {S : Set ℝ} [DecidablePre
   set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) with hφ
   obtain ⟨j, hj, hjt⟩ := exists_tendsto_grid_point ht₀
   have hφs : Tendsto (fun N : ℕ => φ ((2 * ((j N : ℕ) : ℝ) - N) / N)) atTop (𝓝 (φ t₀)) :=
-    (continuous_sq_add_binEntropy β h).continuousWithinAt.tendsto.comp hjt
+    (Real.continuous_sq_add_binEntropy β h).continuousWithinAt.tendsto.comp hjt
   have hb' : b < φ t₀ := hb
   set δ : ℝ := (φ t₀ - b) / 2 with hδ
   have hδ0 : 0 < δ := by rw [hδ]; linarith
@@ -130,7 +109,7 @@ theorem tendsto_gibbs_mass_of_lt {β h t₀ b : ℝ} {S : Set ℝ} [DecidablePre
   have hL0 : 0 < L := by positivity
   refine squeeze_zero' (Eventually.of_forall fun N => ?_)
     ((hev.and (eventually_gt_atTop 0)).mono fun N ⟨hN1, hN⟩ => ?_)
-    (by simpa using (tendsto_natCast_add_one_sq_mul_exp_neg hδ0).const_mul L)
+    (by simpa using (Real.tendsto_natCast_add_one_pow_mul_exp_neg 2 hδ0).const_mul L)
   · refine div_nonneg (Finset.sum_nonneg fun σ _ => ?_) (Finset.sum_nonneg fun σ _ => ?_)
     · split_ifs <;> positivity
     · positivity
@@ -156,8 +135,8 @@ theorem tendsto_gibbs_mass_of_dist_ge {β h ε : ℝ} (hε : 0 < ε) {S : Set �
       ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
         h * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 0) := by
   set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) with hφ
-  have hcont : Continuous φ := continuous_sq_add_binEntropy β h
-  obtain ⟨t₀, ht₀, hmax⟩ := exists_isMaxOn_sq_add_binEntropy β h
+  have hcont : Continuous φ := Real.continuous_sq_add_binEntropy β h
+  obtain ⟨t₀, ht₀, hmax⟩ := Real.exists_isMaxOn_sq_add_binEntropy β h
   set K : Set ℝ := Icc (-1 : ℝ) 1 ∩ ⋂ t₁ ∈ {t₁ ∈ Icc (-1 : ℝ) 1 | IsMaxOn φ (Icc (-1 : ℝ) 1) t₁},
     {t | ε ≤ |t - t₁|} with hK
   have hKc : IsCompact K := isCompact_Icc.inter_right
@@ -199,7 +178,7 @@ theorem tendsto_gibbs_mass_ball_of_unique_maximizer {β h m ε : ℝ} (hε : 0 <
   have hZ : ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
       h * ∑ i, ((σ i : ℤ) : ℝ)) ≠ 0 :=
     (Finset.sum_pos (fun σ _ => Real.exp_pos _) Finset.univ_nonempty).ne'
-  have := sum_ite_div_add_sum_ite_not_div hZ
+  have := Finset.sum_ite_div_add_sum_ite_not_div hZ
     (fun σ : Fin N → ℤˣ => (∑ i, ((σ i : ℤ) : ℝ)) / N ∈ {t : ℝ | ε ≤ |t - m|})
   simp only [Set.mem_ofPred_eq, not_le] at this ⊢
   linarith
@@ -292,7 +271,7 @@ theorem tendsto_gibbs_mass_ball_of_pos {β h m ε : ℝ} (hβ : 0 ≤ β) (hh : 
       ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
         h * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 1) :=
   tendsto_gibbs_mass_ball_of_unique_maximizer hε fun _ ht₀ hmax =>
-    (isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh hm hroot ht₀).1 hmax
+    (Real.isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh hm hroot ht₀).1 hmax
 
 /-- **Concentration at the origin for `β ≤ 1`, `h = 0`** (Talagrand, Section 4.1, after (4.14)):
 for `0 ≤ β ≤ 1` and `h = 0`, the Gibbs probability of `{|N⁻¹ ∑ σ i| < ε}` tends to `1`. -/
@@ -306,7 +285,7 @@ theorem tendsto_gibbs_mass_ball_of_le_one {β h ε : ℝ} (hβ : 0 ≤ β) (hβ1
         h * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 1) := by
   subst hh
   exact tendsto_gibbs_mass_ball_of_unique_maximizer hε fun t₀ ht₀ hmax =>
-    (isMaxOn_sq_add_binEntropy_iff_of_le_one hβ hβ1 ht₀).1 hmax
+    (Real.isMaxOn_sq_add_binEntropy_iff_of_le_one hβ hβ1 ht₀).1 hmax
 
 /-- **The two wells for `β > 1`, `h = 0`** (Talagrand, Section 4.1, after (4.14)): for `β > 1`, a
 positive root `m = tanh (β m)` and `0 < ε ≤ m`, the Gibbs probabilities of
@@ -327,6 +306,6 @@ theorem tendsto_gibbs_mass_ball_of_one_lt {β m ε : ℝ} (hβ : 1 < β) (hm : 0
       ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
         0 * ∑ i, ((σ i : ℤ) : ℝ))) atTop (𝓝 (1 / 2)) :=
   tendsto_gibbs_mass_ball_of_two_maximizers hε hεm fun _ ht₀ hmax =>
-    (isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm hroot ht₀).1 hmax
+    (Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm hroot ht₀).1 hmax
 
 end SpinGlasses

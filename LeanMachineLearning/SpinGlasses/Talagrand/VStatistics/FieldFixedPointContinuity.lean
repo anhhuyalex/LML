@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverageContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
@@ -24,6 +25,10 @@ only the final `Gaussian` section uses the book's `θ_q` on `ℝ`.
 
 ## Main declarations
 
+* `SpinGlasses.abs_integral_integral_tilted_comp_sub_le`: coupling estimate for the two-stage tilted
+  averages of a bounded Lipschitz observable for two maps `θ₁`, `θ₂`;
+  `SpinGlasses.abs_integral_integral_tilted_comp_sub_le_integral_dist` is the form
+  `O(E dist(θ₁, θ₂))` for a Lipschitz tilt.
 * `SpinGlasses.tendstoUniformly_tiltedFieldOperator`: `ψ(q)(y) = U_q(ψ)(y)` is continuous in
   the sup norm for a fixed bounded continuous `ψ` (the function `ψ(q)` of the book);
   `SpinGlasses.tendstoUniformly_tiltedFieldOperator_of_tendsto` lets `ψ` vary in the sup norm.
@@ -52,11 +57,137 @@ section Uniform
 variable [PseudoMetricSpace T] [MeasurableSpace T] [OpensMeasurableSpace T]
   [SecondCountableTopology T] {μ : Measure Z} {ν : Measure Ξ} {α D : ℝ} {u : T → T → ℝ}
 
+/-- **Coupling of two-stage tilted averages for nearby maps.**  For an observable `φ` with
+`|φ| ≤ M` that is `L`-Lipschitz, and a measurable tilt `ψ` with `|ψ| ≤ C`, the averages
+`⟪φ⟫_{ψ,θ} = ∫ z, ⟨φ(θ(z, ·))⟩_{ψ,z} dμ` for two maps `θ₁`, `θ₂` differ by at most
+`e^{2C} E min(L dist(θ₁, θ₂), 2M) + 2 M e^{3C} E |e^{ψ(θ₁)} - e^{ψ(θ₂)}|`, the expectations being
+over `μ ⊗ ν` (the two maps are coupled through the same `(z, ξ)`). -/
+theorem abs_integral_integral_tilted_comp_sub_le [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {θ₁ θ₂ : Z × Ξ → T} (hθ₁ : Measurable θ₁) (hθ₂ : Measurable θ₂)
+    {ψ : T → ℝ} (hψm : Measurable ψ) {C : ℝ} (hψC : ∀ t, |ψ t| ≤ C) {φ : T → ℝ} {M : ℝ}
+    (hφM : ∀ t, |φ t| ≤ M) {L : ℝ≥0} (hφL : LipschitzWith L φ) :
+    |∫ z, ∫ ξ, φ (θ₁ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ₁ (z, ξ))) ∂μ -
+      ∫ z, ∫ ξ, φ (θ₂ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ₂ (z, ξ))) ∂μ| ≤
+      Real.exp (2 * C) * ∫ p, min (L * dist (θ₁ p) (θ₂ p)) (2 * M) ∂(μ.prod ν) +
+        2 * M * Real.exp (3 * C) *
+          ∫ p, |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| ∂(μ.prod ν) := by
+  obtain ⟨z₀⟩ := nonempty_of_isProbabilityMeasure μ
+  obtain ⟨ξ₀⟩ := nonempty_of_isProbabilityMeasure ν
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hφM (θ₁ (z₀, ξ₀)))
+  have hφm : Measurable φ := hφL.continuous.measurable
+  -- measurability and integrability of the inner averages
+  have hin : ∀ {θ : Z × Ξ → T}, Measurable θ →
+      Integrable (fun z => ∫ ξ, φ (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) μ :=
+    fun {θ} hθ => by
+    refine Integrable.of_bound (measurable_integral_tilted_dep (μ := ν)
+      (e := fun z ξ => ψ (θ (z, ξ))) (Y := fun z ξ => φ (θ (z, ξ)))
+      (hψm.comp hθ) (hφm.comp hθ)).aestronglyMeasurable M
+      (ae_of_all _ fun z => ?_)
+    rw [Real.norm_eq_abs]
+    refine abs_integral_tilted_le ?_ fun ξ => hφM _
+    exact integrable_exp_of_ae_le (hψm.comp (hθ.comp measurable_prodMk_left)).aemeasurable
+      (ae_of_all _ fun ξ => (le_abs_self _).trans (hψC _))
+  have hdm : Measurable fun p => min (L * dist (θ₁ p) (θ₂ p)) (2 * M) :=
+    (measurable_const.mul (hθ₁.dist hθ₂)).min measurable_const
+  have hcm : Measurable fun p => |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| :=
+    continuous_abs.measurable.comp ((hψm.comp hθ₁).exp.sub (hψm.comp hθ₂).exp)
+  have hKb : ∀ t, Real.exp (ψ t) ≤ Real.exp C := fun t =>
+    Real.exp_le_exp.2 ((le_abs_self _).trans (hψC t))
+  have hdb : ∀ p, |min (L * dist (θ₁ p) (θ₂ p)) (2 * M)| ≤ 2 * M := fun p => by
+    rw [abs_of_nonneg (le_min (mul_nonneg L.coe_nonneg dist_nonneg) (by positivity))]
+    exact min_le_right _ _
+  have hcb : ∀ p, |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| ≤ Real.exp C := fun p => by
+    rw [abs_le]
+    have h1 := Real.exp_pos (ψ (θ₁ p))
+    have h2 := Real.exp_pos (ψ (θ₂ p))
+    have h3 := hKb (θ₁ p)
+    have h4 := hKb (θ₂ p)
+    constructor <;> linarith
+  have hdi : Integrable (fun p => min (L * dist (θ₁ p) (θ₂ p)) (2 * M)) (μ.prod ν) :=
+    integrable_of_measurable_bound hdm hdb
+  have hci : Integrable (fun p => |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))|) (μ.prod ν) :=
+    integrable_of_measurable_bound hcm fun p => (abs_abs _).le.trans (hcb p)
+  have hdi' := hdi.integral_prod_left
+  have hci' := hci.integral_prod_left
+  have hz : ∀ z, |(∫ ξ, φ (θ₁ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ₁ (z, ξ)))) -
+      ∫ ξ, φ (θ₂ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ₂ (z, ξ)))| ≤
+      Real.exp (2 * C) * (∫ ξ, min (L * dist (θ₁ (z, ξ)) (θ₂ (z, ξ))) (2 * M) ∂ν) +
+        2 * M * Real.exp (3 * C) *
+          ∫ ξ, |Real.exp (ψ (θ₁ (z, ξ))) - Real.exp (ψ (θ₂ (z, ξ)))| ∂ν := fun z => by
+    have hθ₁z : Measurable fun ξ => θ₁ (z, ξ) := hθ₁.comp measurable_prodMk_left
+    have hθ₂z : Measurable fun ξ => θ₂ (z, ξ) := hθ₂.comp measurable_prodMk_left
+    refine abs_integral_tilted_sub_integral_tilted_le_of_abs_sub_le (C := C) (G := M)
+      (hψm.comp hθ₁z) (hψm.comp hθ₂z) (hφm.comp hθ₁z) (hφm.comp hθ₂z)
+      (fun ξ => hψC _) (fun ξ => hψC _) (fun ξ => hφM _) (fun ξ => hφM _)
+      (integrable_of_measurable_bound (hdm.comp (measurable_prodMk_left (x := z))) fun ξ => hdb _)
+      (integrable_of_measurable_bound (hcm.comp (measurable_prodMk_left (x := z)))
+        fun ξ => (abs_abs _).le.trans (hcb _))
+      (fun ξ => le_min ?_ ?_) (fun ξ => le_rfl)
+    · have := hφL.dist_le_mul (θ₁ (z, ξ)) (θ₂ (z, ξ))
+      rwa [Real.dist_eq] at this
+    · exact (abs_sub _ _).trans (by linarith [hφM (θ₁ (z, ξ)), hφM (θ₂ (z, ξ))])
+  rw [← integral_sub (hin hθ₁) (hin hθ₂)]
+  have hRi := (hdi'.const_mul (Real.exp (2 * C))).add
+    (hci'.const_mul (2 * M * Real.exp (3 * C)))
+  refine (Real.norm_eq_abs _ ▸ norm_integral_le_of_norm_le hRi
+    (ae_of_all _ fun z => (Real.norm_eq_abs _).trans_le (hz z))).trans_eq ?_
+  rw [integral_add' (hdi'.const_mul _) (hci'.const_mul _), integral_const_mul, integral_const_mul,
+    ← integral_prod _ hdi, ← integral_prod _ hci]
+
+/-- **Coupling of two-stage tilted averages, Lipschitz tilt.**  If moreover the tilt `ψ` is
+`K`-Lipschitz and `dist(θ₁, θ₂)` is integrable, the two averages of `φ` differ by at most
+`(e^{2C} L + 2 M e^{4C} K) E dist(θ₁, θ₂)`. -/
+theorem abs_integral_integral_tilted_comp_sub_le_integral_dist [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {θ₁ θ₂ : Z × Ξ → T} (hθ₁ : Measurable θ₁) (hθ₂ : Measurable θ₂)
+    {ψ : T → ℝ} {C : ℝ} (hψC : ∀ t, |ψ t| ≤ C) {K : ℝ≥0} (hψK : LipschitzWith K ψ)
+    {φ : T → ℝ} {M : ℝ} (hφM : ∀ t, |φ t| ≤ M) {L : ℝ≥0} (hφL : LipschitzWith L φ)
+    (hint : Integrable (fun p => dist (θ₁ p) (θ₂ p)) (μ.prod ν)) :
+    |∫ z, ∫ ξ, φ (θ₁ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ₁ (z, ξ))) ∂μ -
+      ∫ z, ∫ ξ, φ (θ₂ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ₂ (z, ξ))) ∂μ| ≤
+      (Real.exp (2 * C) * L + 2 * M * Real.exp (4 * C) * K) *
+        ∫ p, dist (θ₁ p) (θ₂ p) ∂(μ.prod ν) := by
+  obtain ⟨z₀⟩ := nonempty_of_isProbabilityMeasure μ
+  obtain ⟨ξ₀⟩ := nonempty_of_isProbabilityMeasure ν
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hφM (θ₁ (z₀, ξ₀)))
+  have hψm : Measurable ψ := hψK.continuous.measurable
+  have hdb (p : Z × Ξ) : |min (L * dist (θ₁ p) (θ₂ p)) (2 * M)| ≤ 2 * M := by
+    rw [abs_of_nonneg (le_min (mul_nonneg L.coe_nonneg dist_nonneg) (by positivity))]
+    exact min_le_right _ _
+  have hmin : ∫ p, min (L * dist (θ₁ p) (θ₂ p)) (2 * M) ∂(μ.prod ν) ≤
+      L * ∫ p, dist (θ₁ p) (θ₂ p) ∂(μ.prod ν) := by
+    rw [← integral_const_mul]
+    exact integral_mono (integrable_of_measurable_bound
+      ((measurable_const.mul (hθ₁.dist hθ₂)).min measurable_const) hdb)
+      (hint.const_mul _) fun p => min_le_left _ _
+  have hexp : ∫ p, |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| ∂(μ.prod ν) ≤
+      Real.exp C * K * ∫ p, dist (θ₁ p) (θ₂ p) ∂(μ.prod ν) := by
+    rw [← integral_const_mul]
+    refine integral_mono_of_nonneg (ae_of_all _ fun p => abs_nonneg _) (hint.const_mul _)
+      (ae_of_all _ fun p => ?_)
+    refine (Real.abs_exp_sub_exp_le_of_abs_le (hψC _) (hψC _)).trans ?_
+    change _ ≤ Real.exp C * K * dist (θ₁ p) (θ₂ p)
+    rw [mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
+    have := hψK.dist_le_mul (θ₁ p) (θ₂ p)
+    rwa [Real.dist_eq] at this
+  refine (abs_integral_integral_tilted_comp_sub_le hθ₁ hθ₂ hψm hψC hφM hφL).trans ?_
+  calc Real.exp (2 * C) * ∫ p, min (L * dist (θ₁ p) (θ₂ p)) (2 * M) ∂(μ.prod ν) +
+        2 * M * Real.exp (3 * C) *
+          ∫ p, |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| ∂(μ.prod ν)
+      ≤ Real.exp (2 * C) * (L * ∫ p, dist (θ₁ p) (θ₂ p) ∂(μ.prod ν)) +
+        2 * M * Real.exp (3 * C) * (Real.exp C * K * ∫ p, dist (θ₁ p) (θ₂ p) ∂(μ.prod ν)) := by
+        gcongr
+    _ = _ := by
+        rw [show Real.exp (4 * C) = Real.exp (3 * C) * Real.exp C by
+          rw [← Real.exp_add]; ring_nf]
+        ring
+
 /-- **Two operators `U` for nearby maps `θ₁, θ₂` are uniformly close.**  If `u(·, y)` is
 `L`-Lipschitz uniformly in `y`, `|u| ≤ D` and `ψ` is bounded continuous, then for every `y`
 `|U_{θ₁}(ψ)(y) - U_{θ₂}(ψ)(y)|` is at most `α` times
 `e^{2‖ψ‖} E min(L dist(θ₁, θ₂), 2D) + 2 D e^{3‖ψ‖} E |e^{ψ(θ₁)} - e^{ψ(θ₂)}|`, the expectations
-being over the product law `μ ⊗ ν`.  The bound does not depend on `y`. -/
+being over the product law `μ ⊗ ν`.  The bound does not depend on `y`; it is
+`abs_integral_integral_tilted_comp_sub_le` for `φ = u(·, y)`. -/
 theorem abs_tiltedFieldOperator_sub_le_integral [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     {L : ℝ≥0} (hu : ∀ t x, |u t x| ≤ D) (hL : ∀ x, LipschitzWith L (u · x)) (hα : 0 ≤ α)
     {θ₁ θ₂ : Z × Ξ → T} (hθ₁ : Measurable θ₁) (hθ₂ : Measurable θ₂) (ψ : T →ᵇ ℝ) (y : T) :
@@ -64,71 +195,10 @@ theorem abs_tiltedFieldOperator_sub_le_integral [IsProbabilityMeasure μ] [IsPro
       α * (Real.exp (2 * ‖ψ‖) * ∫ p, min (L * dist (θ₁ p) (θ₂ p)) (2 * D) ∂(μ.prod ν) +
         2 * D * Real.exp (3 * ‖ψ‖) *
           ∫ p, |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| ∂(μ.prod ν)) := by
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu y y)
-  have hum : ∀ x, Measurable (u · x) := fun x => (hL x).continuous.measurable
-  -- measurability and integrability of the inner averages
-  have hin : ∀ {θ : Z × Ξ → T}, Measurable θ →
-      Integrable (fun z => ∫ ξ, u (θ (z, ξ)) y ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) μ :=
-    fun {θ} hθ => by
-    refine Integrable.of_bound (measurable_integral_tilted_dep (μ := ν)
-      (e := fun z ξ => ψ (θ (z, ξ))) (Y := fun z ξ => u (θ (z, ξ)) y)
-      (ψ.continuous.measurable.comp hθ) ((hum y).comp hθ)).aestronglyMeasurable D
-      (ae_of_all _ fun z => ?_)
-    rw [Real.norm_eq_abs]
-    refine abs_integral_tilted_le ?_ fun ξ => hu _ y
-    exact integrable_exp_of_ae_le
-      (ψ.continuous.measurable.comp (hθ.comp measurable_prodMk_left)).aemeasurable
-      (ae_of_all _ fun ξ => (le_abs_self _).trans (ψ.norm_coe_le_norm _))
-  have hψm : Measurable ψ := ψ.continuous.measurable
-  have hdm : Measurable fun p => min (L * dist (θ₁ p) (θ₂ p)) (2 * D) :=
-    (measurable_const.mul (hθ₁.dist hθ₂)).min measurable_const
-  have hcm : Measurable fun p => |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| :=
-    continuous_abs.measurable.comp ((hψm.comp hθ₁).exp.sub (hψm.comp hθ₂).exp)
-  have hKb : ∀ t, Real.exp (ψ t) ≤ Real.exp ‖ψ‖ := fun t =>
-    Real.exp_le_exp.2 ((le_abs_self _).trans (ψ.norm_coe_le_norm t))
-  have hdb : ∀ p, |min (L * dist (θ₁ p) (θ₂ p)) (2 * D)| ≤ 2 * D := fun p => by
-    rw [abs_of_nonneg (le_min (mul_nonneg L.coe_nonneg dist_nonneg) (by positivity))]
-    exact min_le_right _ _
-  have hcb : ∀ p, |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| ≤ Real.exp ‖ψ‖ := fun p => by
-    rw [abs_le]
-    have h1 := Real.exp_pos (ψ (θ₁ p))
-    have h2 := Real.exp_pos (ψ (θ₂ p))
-    have h3 := hKb (θ₁ p)
-    have h4 := hKb (θ₂ p)
-    constructor <;> linarith
-  have hdi : Integrable (fun p => min (L * dist (θ₁ p) (θ₂ p)) (2 * D)) (μ.prod ν) :=
-    integrable_of_measurable_bound hdm hdb
-  have hci : Integrable (fun p => |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))|) (μ.prod ν) :=
-    integrable_of_measurable_bound hcm fun p => (abs_abs _).le.trans (hcb p)
-  have hdi' := hdi.integral_prod_left
-  have hci' := hci.integral_prod_left
-  have hz : ∀ z, |(∫ ξ, u (θ₁ (z, ξ)) y ∂(ν.tilted fun ξ => ψ (θ₁ (z, ξ)))) -
-      ∫ ξ, u (θ₂ (z, ξ)) y ∂(ν.tilted fun ξ => ψ (θ₂ (z, ξ)))| ≤
-      Real.exp (2 * ‖ψ‖) * (∫ ξ, min (L * dist (θ₁ (z, ξ)) (θ₂ (z, ξ))) (2 * D) ∂ν) +
-        2 * D * Real.exp (3 * ‖ψ‖) *
-          ∫ ξ, |Real.exp (ψ (θ₁ (z, ξ))) - Real.exp (ψ (θ₂ (z, ξ)))| ∂ν := fun z => by
-    have hθ₁z : Measurable fun ξ => θ₁ (z, ξ) := hθ₁.comp measurable_prodMk_left
-    have hθ₂z : Measurable fun ξ => θ₂ (z, ξ) := hθ₂.comp measurable_prodMk_left
-    refine abs_integral_tilted_sub_integral_tilted_le_of_abs_sub_le (C := ‖ψ‖) (G := D)
-      (hψm.comp hθ₁z) (hψm.comp hθ₂z) ((hum y).comp hθ₁z) ((hum y).comp hθ₂z)
-      (fun ξ => ψ.norm_coe_le_norm _) (fun ξ => ψ.norm_coe_le_norm _)
-      (fun ξ => hu _ y) (fun ξ => hu _ y)
-      (integrable_of_measurable_bound (hdm.comp (measurable_prodMk_left (x := z))) fun ξ => hdb _)
-      (integrable_of_measurable_bound (hcm.comp (measurable_prodMk_left (x := z)))
-        fun ξ => (abs_abs _).le.trans (hcb _))
-      (fun ξ => le_min ?_ ?_) (fun ξ => le_rfl)
-    · have := (hL y).dist_le_mul (θ₁ (z, ξ)) (θ₂ (z, ξ))
-      rwa [Real.dist_eq] at this
-    · exact (abs_sub _ _).trans (by linarith [hu (θ₁ (z, ξ)) y, hu (θ₂ (z, ξ)) y])
   rw [tiltedFieldOperator_def, tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg hα]
-  refine mul_le_mul_of_nonneg_left ?_ hα
-  rw [← integral_sub (hin hθ₁) (hin hθ₂)]
-  have hRi := (hdi'.const_mul (Real.exp (2 * ‖ψ‖))).add
-    (hci'.const_mul (2 * D * Real.exp (3 * ‖ψ‖)))
-  refine (Real.norm_eq_abs _ ▸ norm_integral_le_of_norm_le hRi
-    (ae_of_all _ fun z => (Real.norm_eq_abs _).trans_le (hz z))).trans_eq ?_
-  rw [integral_add' (hdi'.const_mul _) (hci'.const_mul _), integral_const_mul, integral_const_mul,
-    ← integral_prod _ hdi, ← integral_prod _ hci]
+  exact mul_le_mul_of_nonneg_left (abs_integral_integral_tilted_comp_sub_le hθ₁ hθ₂
+    ψ.continuous.measurable (fun t => by simpa using ψ.norm_coe_le_norm t) (fun t => hu t y)
+    (hL y)) hα
 
 /-- **Continuity of `U` in the sup norm, for a fixed continuous tilt.**  If `θ q → θ q₀`
 pointwise along a countably generated filter and `u(·, y)` is `L`-Lipschitz uniformly in `y`,
@@ -421,11 +491,7 @@ end Gaussian
 `∂u/∂x = w` is bounded by `D`. -/
 theorem PairPotential.lipschitzWith_fst {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
     (hu : PairPotential u w w₁ D) (y : ℝ) : LipschitzWith D.toNNReal (fun t => u t y) := by
-  have hd : ∀ t, HasDerivAt (fun t => u t y) (w t y) t := fun t => by
-    have h := (hu.hasFDerivAt t y).comp_hasDerivAt t
-      ((hasDerivAt_id t).prodMk (hasDerivAt_const t y))
-    have h' : HasDerivAt (Function.uncurry u ∘ fun t => (t, y)) (w t y) t := by simpa using h
-    exact h'
+  have hd : ∀ t, HasDerivAt (fun t => u t y) (w t y) t := fun t => hu.hasDerivAt_fst t y
   refine lipschitzWith_of_nnnorm_deriv_le (fun t => (hd t).differentiableAt) fun t => ?_
   rw [(hd t).deriv, ← NNReal.coe_le_coe, coe_nnnorm, Real.norm_eq_abs]
   exact (hu.abs_partial_le t y).trans (Real.le_coe_toNNReal D)

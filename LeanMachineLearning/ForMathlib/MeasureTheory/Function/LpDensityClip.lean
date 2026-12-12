@@ -51,9 +51,8 @@ theorem clipDensity_of_mem {f : Lp ℝ 1 η} (h : 0 ≤ᵐ[η] f ∧ ∫ x, f x 
 /-- Clipping is measurable. -/
 theorem measurable_clipDensity [MeasurableSpace (Lp ℝ 1 η)] [OpensMeasurableSpace (Lp ℝ 1 η)] :
     Measurable (clipDensity η) := by
-  have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
   classical
-  exact Measurable.ite hCm measurable_id measurable_const
+  exact Measurable.ite (measurableSet_setOf_ae_nonneg_integral_eq_one η) measurable_id
+    measurable_const
 
 end MeasureTheory

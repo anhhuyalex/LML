@@ -73,7 +73,7 @@ theorem tendsto_inv_card_mul_log_sum_ite_eq
   set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) with hφ
   set L : ℝ := Real.exp 2 / (2 * √(2 * Real.pi)) with hL
   have hφs : Tendsto (fun n => φ ((2 * (j n : ℝ) - Fintype.card (ι n)) / Fintype.card (ι n))) l
-      (𝓝 (φ m)) := ((continuous_sq_add_binEntropy β h).tendsto m).comp hm
+      (𝓝 (φ m)) := ((Real.continuous_sq_add_binEntropy β h).tendsto m).comp hm
   have hε : Tendsto (fun n => Real.log (L * √(Fintype.card (ι n) : ℝ)) / Fintype.card (ι n)) l
       (𝓝 0) := (tendsto_log_mul_sqrt_natCast_div_natCast L).comp hcard
   have hlower := hφs.sub hε

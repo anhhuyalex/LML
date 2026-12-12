@@ -118,10 +118,8 @@ theorem integral_integral_tilted_le_add (hE : Measurable fun p : Ω × α => E p
       Measurable (H ω) := hH.comp (f := fun a : α => (ω, a)) (measurable_const.prodMk measurable_id)
   have hint {H : Ω → α → ℝ} (hH : Measurable fun p : Ω × α => H p.1 p.2) {M : ℝ}
       (hb : ∀ ω a, |H ω a| ≤ M) (ω : Ω) : Integrable (H ω) (μ.tilted (E ω)) := by
-    have := hprob ω
     exact integrable_of_measurable_bound (hsl hH ω) (hb ω)
   have hin (ω : Ω) : ∫ a, F ω a ∂(μ.tilted (E ω)) ≤ ∫ a, G ω a ∂(μ.tilted (E ω)) + b := by
-    have := hprob ω
     calc _ ≤ ∫ a, (G ω a + b) ∂(μ.tilted (E ω)) :=
           integral_mono (hint hF hFb ω) ((hint hG hGb ω).add (integrable_const b)) (h ω)
       _ = _ := by rw [integral_add (hint hG hGb ω) (integrable_const b)]; simp

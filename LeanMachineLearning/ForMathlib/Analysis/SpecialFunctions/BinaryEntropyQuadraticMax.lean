@@ -10,21 +10,22 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixed
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 
 /-!
-# Maximizers of the Curie--Weiss objective
+# Maximizers of `β t² / 2 + h t + binEntropy ((1 + t) / 2)` on `[-1, 1]`
 
 For real `β` and `h` let `φ t = β t² / 2 + h t + binEntropy ((1 + t) / 2)` (this is `log 2` plus
-the objective `F_{β,h}` of Talagrand, Section 4.1). The Legendre identity for the entropy gives
+the Curie--Weiss objective `F_{β,h}` of Talagrand, Section 4.1; the statements are pure
+one-variable calculus). The Legendre identity for the entropy gives
 the *maximization form* of (A.26) and shows that every maximizer of `φ` on `[-1, 1]` solves the
 fixed-point equation `t = tanh (β t + h)`:
 
-* `SpinGlasses.sq_add_mul_add_binEntropy_le`: for all `s`,
+* `Real.sq_add_mul_add_binEntropy_le`: for all `s`,
   `φ t ≤ log 2 + (log cosh (β s + h) - β s² / 2) + β (t - s)² / 2` on `[-1, 1]`, with equality at
-  `t = tanh (β s + h)` (`SpinGlasses.sq_add_mul_add_binEntropy_tanh`);
-* `SpinGlasses.tanh_mul_add_eq_of_isMaxOn`: for `β ≥ 0` a maximizer `t` satisfies
+  `t = tanh (β s + h)` (`Real.sq_add_mul_add_binEntropy_tanh`);
+* `Real.tanh_mul_add_eq_of_isMaxOn`: for `β ≥ 0` a maximizer `t` satisfies
   `tanh (β t + h) = t`, and it maximizes `s ↦ log cosh (β s + h) - β s² / 2` over `ℝ`;
-* `SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_pos`: for `β ≥ 0`, `h > 0`, the unique maximizer
-  is the positive root; `SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_le_one` and
-  `SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_one_lt` are the cases `h = 0`, `β ≤ 1` and
+* `Real.isMaxOn_sq_add_binEntropy_iff_of_pos`: for `β ≥ 0`, `h > 0`, the unique maximizer
+  is the positive root; `Real.isMaxOn_sq_add_binEntropy_iff_of_le_one` and
+  `Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt` are the cases `h = 0`, `β ≤ 1` and
   `h = 0`, `β > 1`.
 -/
 
@@ -32,7 +33,7 @@ fixed-point equation `t = tanh (β t + h)`:
 
 open Set
 
-namespace SpinGlasses
+namespace Real
 
 /-- **Upper bound for the objective** (Talagrand, (A.26)): for `t ∈ [-1, 1]` and every `s`,
 `φ t ≤ log 2 + (log cosh (β s + h) - β s² / 2) + β (t - s)² / 2`. -/
@@ -218,4 +219,4 @@ theorem isMaxOn_sq_add_binEntropy_iff_of_one_lt {β m t : ℝ} (hβ : 1 < β) (h
     · exact (hsymm m).symm
   exact isMaxOn_iff.2 fun x hx => (isMaxOn_iff.1 hmax x hx).trans_eq hval.symm
 
-end SpinGlasses
+end Real

@@ -51,16 +51,16 @@ theorem abs_sum_spin_overlap_error_le_sqrt {d N : ℕ} (ξ : α → Fin d → �
     |∑ u, ∑ v, ξ (x (Fin.last N)) u * ξ (y (Fin.last N)) v *
         (skVectorCavityOverlap ξ N x y u v - Q u v)| ≤
       d * Real.sqrt (∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2) := by
-  have hc := sq_vector_overlap_contraction_le (fun u => ξ (x (Fin.last N)) u)
-    (fun v => ξ (y (Fin.last N)) v)
-    (Matrix.of fun u v => skVectorCavityOverlap ξ N x y u v - Q u v) d d (hbound _) (hbound _)
-  simp only [Matrix.of_apply] at hc
+  have hc := Matrix.sq_sum_mul_mul_le (fun u => ξ (x (Fin.last N)) u)
+    (fun v => ξ (y (Fin.last N)) v) (fun u v => skVectorCavityOverlap ξ N x y u v - Q u v)
   have hS : 0 ≤ ∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2 :=
     Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun v _ => sq_nonneg _
   have hd : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   rw [← Real.sqrt_sq hd, ← Real.sqrt_mul (sq_nonneg _)]
-  refine Real.abs_le_sqrt ?_
-  calc _ ≤ (d : ℝ) * d * ∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2 := hc
+  refine Real.abs_le_sqrt (hc.trans ?_)
+  calc _ ≤ (d : ℝ) * d * ∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2 :=
+        mul_le_mul_of_nonneg_right (mul_le_mul (hbound _) (hbound _)
+          (Finset.sum_nonneg fun _ _ => sq_nonneg _) hd) hS
     _ = _ := by ring
 
 /-- **The pointwise estimate of Corollary 1.12.5 (1.379).** The contraction of the cavity overlap

@@ -91,7 +91,8 @@ theorem abs_bilinear_combination_le {J K : Type*} [Fintype J] [Fintype K]
   have hsd : 0 ≤ Real.sqrt d := Real.sqrt_nonneg _
   have hbil : ∀ x w : Fin d → ℝ, ∑ u, x u ^ 2 ≤ d → ∑ v, w v ^ 2 ≤ d →
       |∑ u, ∑ v, Δ u v * (x u * w v)| ≤ d * ε := fun x w hx hw => by
-    have := abs_sum_bilinear_le Δ x w hε hsd hsd hΔ (by rw [hsq]; exact hx) (by rw [hsq]; exact hw)
+    have := Matrix.abs_sum_sum_mul_mul_le Δ x w hε hsd hsd hΔ (by rw [hsq]; exact hx)
+      (by rw [hsq]; exact hw)
     calc _ ≤ ε * Real.sqrt d * Real.sqrt d := this
       _ = d * ε := by rw [mul_assoc, Real.mul_self_sqrt hd]; ring
   have hrow : ∀ x : Fin d → ℝ, ∑ u, x u ^ 2 ≤ d →
@@ -164,7 +165,6 @@ theorem abs_sum_integral_pair_le {Ω R : Type*} [MeasurableSpace Ω] [Fintype R]
         ∂(Measure.pi fun _ : Option (Option R) => μ.tilted (en ω)) ∂P :=
     integral_integral_finset_sum_mul P _ Finset.univ (fun j => Δ j.1 j.2) G
       (fun j _ ω => by
-        have := hprob ω
         exact integrable_of_measurable_bound (hGm j) (hGb j))
       (fun j _ => integrable_integral_pi_tilted hE
         ((hGm j).comp measurable_snd) (fun _ => hGb j))
@@ -240,14 +240,14 @@ theorem abs_sum_integral_single_le {Ω R : Type*} [MeasurableSpace Ω] [Fintype 
         ∂(Measure.pi fun _ : Option (Option R) => μ.tilted (en ω)) ∂P :=
     integral_integral_finset_sum_mul P _ Finset.univ (fun j => C j.1 j.2) G
       (fun j _ ω => by
-        have := hprob ω
         exact integrable_of_measurable_bound (hGm j) (hGb j))
       (fun j _ => integrable_integral_pi_tilted hE
         ((hGm j).comp measurable_snd) (fun _ => hGb j))
   rw [← hsum]
   refine abs_integral_integral_pi_tilted_le hprob fun _ σ => ?_
   have hq : ∀ a, |∑ u, ∑ v, C u v * (ξ a u * ξ a v)| ≤ d * ε := fun a => by
-    have := abs_sum_bilinear_le C (ξ a) (ξ a) hε (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) hC
+    have := Matrix.abs_sum_sum_mul_mul_le C (ξ a) (ξ a) hε (Real.sqrt_nonneg _)
+      (Real.sqrt_nonneg _) hC
       (by rw [Real.sq_sqrt hd]; exact hbound a) (by rw [Real.sq_sqrt hd]; exact hbound a)
     calc _ ≤ ε * Real.sqrt d * Real.sqrt d := this
       _ = d * ε := by rw [mul_assoc, Real.mul_self_sqrt hd]; ring

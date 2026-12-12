@@ -141,10 +141,7 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
       (continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N])) atTop (𝓝 0) := by
   have hθm' : ∀ t, Measurable (θ t) := fun t =>
     (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
-  have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
   -- the canonical site density class, and the bound (6.221), for each `N`
-  have hS0 : ∀ t x, θ t x ≤ 0 := hθ0
   have key : ∀ N, ∃ Yc : ({I : Finset (ι N) // I.card = q + 1} → ℕ × (ℕ → T)) → Lp ℝ 1 η,
       Measurable Yc ∧ (∀ ω, 0 ≤ᵐ[η] Yc ω ∧ ∫ x, Yc ω x ∂η = 1) ∧
       (fun ω => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) (i N)) = Yc ∧
@@ -156,8 +153,8 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
     obtain ⟨Yc, hm, h1, hl, hp⟩ := exists_measurable_gibbsSiteDensityClass (ι := ι N) (q + 1) hθm
       hA hθ0 η ν (lam N) (i N)
     refine ⟨Yc, hm, h1, funext fun ω => eq_of_withDensity_ofReal_eq
-      (gibbsSiteDensity_mem η _ _ hθm' hS0 (i N)).1 (h1 ω).1
-      ((map_tilted_dilutedEnergy_eq_withDensity η _ _ hθm' hS0 (i N)).symm.trans (hl ω)),
+      (gibbsSiteDensity_mem η _ _ hθm' hθ0 (i N)).1 (h1 ω).1
+      ((map_tilted_dilutedEnergy_eq_withDensity η _ _ hθm' hθ0 (i N)).symm.trans (hl ω)),
       fun k => ?_⟩
     simpa only [Real.dist_eq] using hp k
   choose Yc hYcm hYc1 hYcY hYcpo using key
@@ -168,10 +165,8 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
   have : ∀ N, IsProbabilityMeasure (μ N) := fun N => by rw [hμY N]; exact
     (Measure.isProbabilityMeasure_map_iff (hYcm N).aemeasurable).2 inferInstance
   have hμC : ∀ N, μ N {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1 := fun N => by
-    rw [hμY N, Measure.map_apply (hYcm N) hCm]
-    have : (Yc N) ⁻¹' {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = Set.univ :=
-      Set.eq_univ_of_forall fun ω => hYc1 N ω
-    rw [this, measure_univ]
+    rw [hμY N]
+    exact map_setOf_ae_nonneg_integral_eq_one (hYcm N) (hYc1 N)
   refine tendsto_transportCost_continuousSpinOperator_of_moments η hθm hθ0 measurable_const
     ν γ μ hμC ?_ h679
   intro ε hε

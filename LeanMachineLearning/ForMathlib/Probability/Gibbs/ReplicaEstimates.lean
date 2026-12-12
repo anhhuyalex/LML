@@ -268,7 +268,6 @@ theorem integral_integral_centered_overlaps_sq_le_of_fourth_moment
       (Integrable (fun d => ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d))) P ∧
         ∫ d, ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d)) ∂P ≤ A) := by
   intro G R T ρ q hprob h4d h4i A
-  have := hprob
   have hRm : Measurable R := (measurable_norm.pow_const 2).const_mul c
   have hTm : Measurable T := by dsimp only [T]; fun_prop
   have hR2 (d : Ω) : ∫ x, R x ^ 2 ∂(G d) = c ^ 2 * ∫ x, ‖x‖ ^ 4 ∂(G d) := by

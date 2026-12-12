@@ -211,7 +211,6 @@ theorem abs_integral_integral_pi_tilted_prod_add_sub_le {I : Type*} [Fintype I]
   -- pointwise comparison
   have hpw (z : Z₁ × Z₂) : |Q z - Q' z| ≤ Real.exp (2 * ((Fintype.card I : ℝ) * S)) *
       ((l * Aobs ^ 2 + l⁻¹ * ((Fintype.card I : ℝ) ^ 2 * m z)) / 2) := by
-    have := hprob z
     rw [hQ, hQ', htilt z]
     exact abs_integral_pi_tilted_sub_le ((μ.prod ν).tilted fun p => E₁ z.1 p.1 + E₂ z.2 p.2)
       (hδm z) (fun x => hδb _ _ _ _) (F := fun σ : I → A × B => G z.2 (fun i => (σ i).2))
@@ -228,7 +227,6 @@ theorem abs_integral_integral_pi_tilted_prod_add_sub_le {I : Type*} [Fintype I]
         measurable_id)).aemeasurable (ae_of_all _ fun a => (le_abs_self _).trans (hE₁b _ a))
     simp
   have hQb (z : Z₁ × Z₂) : |Q z| ≤ Aobs := by
-    have := hprob z
     rw [hQ, htilt z]
     have : IsProbabilityMeasure (((μ.prod ν).tilted fun p => E₁ z.1 p.1 + E₂ z.2 p.2).tilted
         fun p => δ z.1 z.2 p.1 p.2) := by
@@ -239,11 +237,9 @@ theorem abs_integral_integral_pi_tilted_prod_add_sub_le {I : Type*} [Fintype I]
             (add_le_add (hE₁b _ _) (hE₂b _ _))) (hδb _ _ _ _))))
     exact abs_integral_le_of_forall_abs_le _ fun σ => hGb _ _
   have hQ'b (z : Z₁ × Z₂) : |Q' z| ≤ Aobs := by
-    have := hprob z
     rw [hQ']
     exact abs_integral_le_of_forall_abs_le _ fun σ => hGb _ _
   have hmb (z : Z₁ × Z₂) : |m z| ≤ S ^ 2 := by
-    have := hprob z
     rw [hm]
     exact abs_integral_le_of_forall_abs_le _ fun x => by
       rw [abs_pow]

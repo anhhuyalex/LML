@@ -48,8 +48,8 @@ theorem tilted_pi_dilutedEnergy_comp_clause_orderIso (η : Measure X) [SigmaFini
     (e : κ ≃o κ') (θ : T → (Fin p → X) → ℝ)
     (ω' : {I : Finset κ' // I.card = p} → ℕ × (ℕ → T)) :
     ((Measure.pi fun _ : κ => η).tilted (dilutedEnergy p θ
-        (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).1)
-        (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).2))).map
+        (fun I => (ω' (clauseEquiv e.toEquiv I)).1)
+        (fun I => (ω' (clauseEquiv e.toEquiv I)).2))).map
         (fun σ => σ ∘ e.symm) =
       (Measure.pi fun _ : κ' => η).tilted (dilutedEnergy p θ (fun I => (ω' I).1)
         (fun I => (ω' I).2)) := by
@@ -58,8 +58,8 @@ theorem tilted_pi_dilutedEnergy_comp_clause_orderIso (η : Measure X) [SigmaFini
     measurePreserving_comp_equiv_symm η e.toEquiv
   have h := map_tilted_measurableEquiv (MeasurableEquiv.arrowCongr' e.toEquiv
     (MeasurableEquiv.refl X)) hmp (e := dilutedEnergy p θ
-      (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).1)
-      (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).2))
+      (fun I => (ω' (clauseEquiv e.toEquiv I)).1)
+      (fun I => (ω' (clauseEquiv e.toEquiv I)).2))
   refine h.trans (congrArg _ (funext fun τ => ?_))
   rw [Function.comp_apply, dilutedEnergy_comp_clause_orderIso]
   congr 1
@@ -73,8 +73,8 @@ theorem gibbsSiteDensity_comp_clause_orderIso (η : Measure X) [IsProbabilityMea
     (e : κ ≃o κ') {θ : T → (Fin p → X) → ℝ} {Sθ : T → ℝ} (hθm : ∀ t, Measurable (θ t))
     (hθ : ∀ t x, θ t x ≤ Sθ t) (ω' : {I : Finset κ' // I.card = p} → ℕ × (ℕ → T)) (i : κ) :
     gibbsSiteDensity p θ η
-        (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).1)
-        (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).2) i =
+        (fun I => (ω' (clauseEquiv e.toEquiv I)).1)
+        (fun I => (ω' (clauseEquiv e.toEquiv I)).2) i =
       gibbsSiteDensity p θ η (fun I => (ω' I).1) (fun I => (ω' I).2) (e i) := by
   have hc : Measurable fun σ : κ → X => σ ∘ e.symm :=
     measurable_pi_iff.2 fun k => measurable_pi_apply (e.symm k)
@@ -92,7 +92,7 @@ theorem gibbsSiteDensity_comp_clause_orderIso (η : Measure X) [IsProbabilityMea
 theorem measurePreserving_comp_clause_orderIso [MeasurableSpace T] (e : κ ≃o κ')
     (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) :
     MeasurePreserving (fun (ω' : {I : Finset κ' // I.card = p} → ℕ × (ℕ → T)) I =>
-        ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩)
+        ω' (clauseEquiv e.toEquiv I))
       (dilutedDisorder κ' p ν lam) (dilutedDisorder κ p ν lam) := by
   let cl := clauseEquiv (p := p) e.toEquiv
   exact measurePreserving_pi_reindex ((poissonMeasure lam).prod

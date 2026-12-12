@@ -25,7 +25,7 @@ supremum `continuousSpinCost`. This is the continuous-spin counterpart of
 * `SpinGlasses.ContinuousBoundedMarks`, the canonical model of the marks: the continuous bounded
   functions of the spins of a clause, on which the evaluation at a variable spin is jointly
   measurable (`measurable_uncurry_val_continuousBoundedMarks`) and the sup norm is measurable.
-* `SpinGlasses.exists_continuousSpinCost_le_of_law` (Theorem 6.6.4) and
+* `SpinGlasses.exists_continuousSpinCost_le_of_law` (the bound on `D(N, γ₀, k)`) and
   `SpinGlasses.exists_coupling_siteDensities_le_of_law` (Theorem 6.6.8): the engine theorems of
   `ContinuousSpinSolution` with the symmetry hypothesis `hperm` in coupling form replaced by the
   function law form `ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ`. The bound `Sθ` is replaced by the
@@ -187,7 +187,7 @@ theorem integrable_and_integral_map_comp_le {M T : Type*} [MeasurableSpace M] [M
   rw [integral_map hf.aemeasurable hm.aestronglyMeasurable]
   exact integral_mono hint' hint fun t => hGm _ _ (hS'0 _) (hSle t)
 
-/-- **The recursion of Theorem 6.6.4 is monotone in the constant.** For `0 ≤ c' ≤ c` and
+/-- **The recursion of Theorem 6.6.8 is monotone in the constant.** For `0 ≤ c' ≤ c` and
 `A(n + 1) = A₀ + c A(n)`, `A(0) = A₀ ≥ 0`, the recursion with the constant `c'` has a solution
 `A' ≤ A`. -/
 theorem exists_recursion_le {A₀ c c' : ℝ} (hA₀ : 0 ≤ A₀) (hc' : 0 ≤ c') (hcc : c' ≤ c)
@@ -217,7 +217,7 @@ section CanonicalConstants
 
 variable {M T : Type*} [MeasurableSpace M] [MeasurableSpace T]
 
-/-- **Transfer of the numerical hypotheses of Theorem 6.6.4 to a smaller bound.** If `f : T → M` is
+/-- **Transfer of the numerical hypotheses of Theorem 6.6.8 to a smaller bound.** If `f : T → M` is
 a relabelling of the marks and `S' ∘ f ≤ Sθ`, the numerical hypotheses (6.62), (6.66) and the
 recursion for `A` with the bound `Sθ` and the law `ν` give the same hypotheses, and a solution
 `A' ≤ A` of the recursion, for the bound `S'` and the law `ν.map f`. -/
@@ -300,7 +300,8 @@ theorem exists_measurable_map_eq_continuousBoundedMarks (hθ0 : Measurable θ)
 
 end CanonicalModel
 
-/-- **Theorem 6.6.4 (6.152) under the function law form of the symmetry.** As
+/-- **The bound on `D(N, γ₀, k)` of Theorem 6.6.8 under the function law form of the
+symmetry.** As
 `exists_continuousSpinCost_le_of_slot_invariant`, with the marks continuous in the spins (the
 hypothesis of Section 6.6) and the coupling `hperm` replaced by the invariance
 `ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ` of the law of the function-valued mark under the

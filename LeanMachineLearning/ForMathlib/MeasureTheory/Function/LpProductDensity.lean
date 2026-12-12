@@ -142,8 +142,8 @@ theorem exists_coupling_lpPiProduct_le_add {Ω : Type*} [MeasurableSpace Ω]
   have hCm : MeasurableSet C := by
     rw [show C = ⋂ i, (fun f : ∀ i, Lp ℝ 1 (μ i) => f i) ⁻¹'
         {g : Lp ℝ 1 (μ i) | 0 ≤ᵐ[μ i] g ∧ ∫ x, g x ∂μ i = 1} by ext f; simp [C]]
-    exact MeasurableSet.iInter fun i => (isClosed_setOf_ae_nonneg_integral_eq_one
-      (μ i)).measurableSet.preimage (measurable_pi_apply i)
+    exact MeasurableSet.iInter fun i =>
+      (measurableSet_setOf_ae_nonneg_integral_eq_one (μ i)).preimage (measurable_pi_apply i)
   have hY : ∀ᵐ z ∂ρ, z.2 ∈ C := by
     refine (ae_map_iff measurable_snd.aemeasurable hCm).1 ?_
     rw [← Measure.snd, hρ2]

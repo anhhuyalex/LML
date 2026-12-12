@@ -88,7 +88,6 @@ theorem integral_sq_sub_integral_gibbs_mean_le {E : Ω → α → ℝ}
     refine h.aestronglyMeasurable.congr (ae_of_all _ fun ω => ?_)
     simp only [tilted_tilted (hint ω)]
     rfl
-  have := hprob
   have hmeas : ∀ t, AEStronglyMeasurable (fun ω => cgf X (μ₀.tilted (E ω)) t) P := fun t =>
     (measurable_cgf_tilted_disorder hE hX t).aestronglyMeasurable
   have hz : ∀ ω, (μ₀.tilted (E ω)).tilted (fun a => 0 * X a) = μ₀.tilted (E ω) := fun ω => by

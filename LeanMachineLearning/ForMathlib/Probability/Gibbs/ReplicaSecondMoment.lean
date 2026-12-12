@@ -40,7 +40,6 @@ theorem integral_integral_pi_tilted_sq_le_add {E : Ω → α → ℝ}
     ∫ ω, ∫ σ, g ω σ ^ 2 ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P ≤
       ∫ ω, ∫ σ, f ω σ ^ 2 ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P + err := by
   have hP (ω : Ω) : IsProbabilityMeasure (Measure.pi fun _ : ι => μ.tilted (E ω)) := by
-    have := hprob ω
     infer_instance
   have hsq {G : Ω → (ι → α) → ℝ} (hGm : Measurable fun p : Ω × (ι → α) => G p.1 p.2) {M : ℝ}
       (hb : ∀ ω σ, |G ω σ ^ 2| ≤ M) :

@@ -831,7 +831,6 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
       (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t _ hum _
         _).neg.aestronglyMeasurable hconf
       (f := fun σ : ℝ^(N + 1) => σ) aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
-  have := hprob 0
   have hid := hidt 0
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
@@ -864,7 +863,6 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
     rw [hb, hbi]; ring
   have hfun : (fun s => ∫ p, ((N : ℝ) + 1)⁻¹ * ⟪p.1, p.2⟫ ∂((G s).prod (G s))) =
       fun s => ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G s)) ^ 2 := funext fun s => by
-    have := hprob s
     have h1 := (hidt s).integrable one_le_two
     rw [integral_const_mul]
     have h2 : ∫ p, ⟪p.1, p.2⟫ ∂((G s).prod (G s)) = ‖∫ σ, σ ∂(G s)‖ ^ 2 := by

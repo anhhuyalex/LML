@@ -92,7 +92,6 @@ theorem hasDerivAt_interpPressure_of_field {V : (Fin M → ℝ) → ℝ}
   have hBi (ω : InterpDisorder N M) : Integrable (fun x : InterpState N M =>
       (2 * √(1 - s))⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ω.2 i * √r)
       ((interpBase N M).tilted (interpEnergy N M V q r s ω)) := by
-    have := hprob ω
     exact Integrable.of_bound (Measurable.of_uncurry_left (x := ω)
       (f := fun (ω : InterpDisorder N M) (x : InterpState N M) =>
         (2 * √(1 - s))⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ω.2 i * √r) hBm).aestronglyMeasurable _
@@ -108,7 +107,6 @@ theorem hasDerivAt_interpPressure_of_field {V : (Fin M → ℝ) → ℝ}
         (Y := fun ω x => (2 * √(1 - s))⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ω.2 i * √r)
         (measurable_interpEnergy_uncurry N M hVm q r s) hBm).aestronglyMeasurable
       (ae_of_all _ fun ω => ?_)
-    have := hprob ω
     rw [Real.norm_eq_abs]
     exact abs_integral_le_of_forall_abs_le _ (hBb ω)
   have hsplit : ∫ ω, ∫ x, interpEnergyDeriv N M V' q r s ω x
@@ -139,7 +137,6 @@ theorem hasDerivAt_interpPressure_of_field {V : (Fin M → ℝ) → ℝ}
   have hRi (ω : InterpDisorder N M) : Integrable (fun τ : Fin 2 → InterpState N M =>
       (∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1))
       (Measure.pi fun _ : Fin 2 => (interpBase N M).tilted (interpEnergy N M V q r s ω)) := by
-    have := hprob ω
     exact Integrable.of_bound (Measurable.of_uncurry_left (x := ω)
       (f := fun (_ : InterpDisorder N M) (τ : Fin 2 → InterpState N M) =>
         (∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)) hRm
@@ -157,7 +154,6 @@ theorem hasDerivAt_interpPressure_of_field {V : (Fin M → ℝ) → ℝ}
         (∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)
         ∂(Measure.pi fun _ : Fin 2 => (interpBase N M).tilted (interpEnergy N M V q r s ω))) -
         q) := by
-    have := hprob ω
     have e : ∀ τ : Fin 2 → InterpState N M,
         ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
           (1 / ((N : ℝ) + 1) * ∑ k, V' k (interpField N M q s ω (τ 0)) *

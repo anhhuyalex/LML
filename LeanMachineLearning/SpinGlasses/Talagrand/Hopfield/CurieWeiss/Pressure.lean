@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GroupedBounds
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Maximizers
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
 
 /-!
 # The pressure of the Curie--Weiss model
@@ -84,7 +84,7 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn (β h : ℝ) {t₀ : ℝ}
         Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))))
       atTop (𝓝 (β * t₀ ^ 2 / 2 + h * t₀ + Real.binEntropy ((1 + t₀) / 2))) := by
   set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) with hφ
-  have hcont : Continuous φ := continuous_sq_add_binEntropy β h
+  have hcont : Continuous φ := Real.continuous_sq_add_binEntropy β h
   obtain ⟨j, hj, hjt⟩ := exists_tendsto_grid_point ht₀
   refine tendsto_inv_mul_log_of_le_of_le_sqrt_mul (L := Real.exp 2 / (2 * √(2 * Real.pi)))
     hcont.continuousWithinAt hjt (by positivity) (fun N hN => ?_) (fun N hN => ?_)
@@ -107,7 +107,7 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add (β h : ℝ) :
         Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))))
       atTop (𝓝 (sSup ((fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) ''
         Icc (-1 : ℝ) 1))) := by
-  obtain ⟨t₀, ht₀, hmax⟩ := exists_isMaxOn_sq_add_binEntropy β h
+  obtain ⟨t₀, ht₀, hmax⟩ := Real.exists_isMaxOn_sq_add_binEntropy β h
   have hsup : sSup ((fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) ''
       Icc (-1 : ℝ) 1) = β * t₀ ^ 2 / 2 + h * t₀ + Real.binEntropy ((1 + t₀) / 2) :=
     IsGreatest.csSup_eq ⟨⟨t₀, ht₀, rfl⟩, by
@@ -142,7 +142,7 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn_of_nonneg {β h t₀ : ℝ
         Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))))
       atTop (𝓝 (Real.log 2 + (Real.log (Real.cosh (β * t₀ + h)) - β * t₀ ^ 2 / 2))) := by
   have := tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn β h ht₀ hmax
-  rwa [(tanh_mul_add_eq_of_isMaxOn hβ ht₀ hmax).2.1] at this
+  rwa [(Real.tanh_mul_add_eq_of_isMaxOn hβ ht₀ hmax).2.1] at this
 
 /-- **The pressure at a positive root** (Talagrand, Section 4.1, (4.12), (4.27)): for `β ≥ 0`,
 `h ≥ 0` and a positive root `m = tanh (β m + h)`,
@@ -158,9 +158,9 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_root {β h m : ℝ} (hβ : 0 ≤ �
     exact ⟨this.1, this.2⟩
   refine tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn_of_nonneg hβ hmem ?_
   rcases hh.eq_or_lt with rfl | hh'
-  · exact (isMaxOn_sq_add_binEntropy_iff_of_one_lt (Real.one_lt_of_root_of_eq_zero hm
+  · exact (Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt (Real.one_lt_of_root_of_eq_zero hm
       (by simpa using hroot)) hm (by simpa using hroot) hmem).2 (Or.inl rfl)
-  · exact (isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh' hm hroot hmem).2 rfl
+  · exact (Real.isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh' hm hroot hmem).2 rfl
 
 /-- **The pressure without field up to the critical point** (Talagrand, Section 4.1, (4.12) for
 `β ≤ 1`): for `0 ≤ β ≤ 1` and `h = 0`, `N⁻¹ log Z_N → log 2` (the maximizer of `φ` is `0`). -/
@@ -172,7 +172,7 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add_of_le_one {β h : ℝ} (hβ : 0 ≤ �
   subst hh
   have h0 : (0 : ℝ) ∈ Icc (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   have := tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn_of_nonneg hβ h0
-    ((isMaxOn_sq_add_binEntropy_iff_of_le_one hβ hβ1 h0).2 rfl)
+    ((Real.isMaxOn_sq_add_binEntropy_iff_of_le_one hβ hβ1 h0).2 rfl)
   simpa using this
 
 end SpinGlasses

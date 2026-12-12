@@ -186,7 +186,6 @@ theorem integral_replicaDiff_smartPathPerm {R : Type*} [Fintype R]
   rw [← hP.integral_comp'
     (fun ω => replicaDiff (μ.tilted (E ω)) (fun σ => f fun r => (σ r).1) (h ω))]
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-  have := hprob ω
   dsimp only
   rw [tilted_eq_map_of_comp_equiv (smartPathStatePerm π) hμ (hE ω), replicaDiff_map_equiv]
   simp only [hh]

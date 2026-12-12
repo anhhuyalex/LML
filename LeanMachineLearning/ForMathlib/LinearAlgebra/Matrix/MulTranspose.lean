@@ -15,7 +15,9 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 
 The entries of `M Γ Mᵀ` are the bilinear forms `Γ` evaluated on the rows of `M`. This is the
 row-wise form of the covariance propagation rule `Cov (M x) = M Cov (x) Mᵀ`. For a Gram matrix
-`B = K Kᵀ`, Cauchy–Schwarz bounds the squared Frobenius norm by the squared trace.
+`B = K Kᵀ`, Cauchy–Schwarz bounds the squared Frobenius norm by the squared trace. The same
+argument bounds scaled cross-Gram matrices (`sum_sq_const_mul_sum_mul_le`) and bilinear forms by
+the Frobenius norm of their matrix (`abs_sum_sum_mul_mul_le`).
 -/
 
 @[expose] public section
@@ -77,7 +79,57 @@ theorem sum_sq_mul_transpose_le_trace_sq {p n : Type*} [Fintype p] [Fintype n]
   simpa only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.transpose_apply, sq] using
     sum_sq_mul_transpose_le_sum_sq_mul_sum_sq K K
 
+/-- **Scaled cross-Gram matrices.** For families `σ i ∈ R^U`, `τ i ∈ R^V` (`i ∈ I`) of squared
+norms at most `A` and `B`, the matrix `c ∑ᵢ σ i τ iᵀ` has squared Frobenius norm at most
+`(c |I|)² A B`. -/
+theorem sum_sq_const_mul_sum_mul_le {I U V : Type*} [Fintype I] [Fintype U] [Fintype V]
+    (σ : I → U → R) (τ : I → V → R) (c : R) {A B : R} (hA : 0 ≤ A)
+    (hσ : ∀ i, ∑ u, σ i u ^ 2 ≤ A) (hτ : ∀ i, ∑ v, τ i v ^ 2 ≤ B) :
+    ∑ u, ∑ v, (c * ∑ i, σ i u * τ i v) ^ 2 ≤ (c * Fintype.card I) ^ 2 * (A * B) := by
+  have hcross := sum_sq_mul_transpose_le_sum_sq_mul_sum_sq (fun u i => σ i u) (fun v i => τ i v)
+  have hσsum : ∑ u, ∑ i, σ i u ^ 2 ≤ Fintype.card I * A := by
+    rw [Finset.sum_comm]
+    exact (Finset.sum_le_sum fun i _ => hσ i).trans_eq (by simp)
+  have hτsum : ∑ v, ∑ i, τ i v ^ 2 ≤ Fintype.card I * B := by
+    rw [Finset.sum_comm]
+    exact (Finset.sum_le_sum fun i _ => hτ i).trans_eq (by simp)
+  calc
+    _ = c ^ 2 * ∑ u, ∑ v, (∑ i, σ i u * τ i v) ^ 2 := by
+      simp_rw [mul_pow]
+      simp only [Finset.mul_sum]
+    _ ≤ c ^ 2 * ((∑ u, ∑ i, σ i u ^ 2) * ∑ v, ∑ i, τ i v ^ 2) :=
+      mul_le_mul_of_nonneg_left hcross (sq_nonneg c)
+    _ ≤ c ^ 2 * ((Fintype.card I * A) * (Fintype.card I * B)) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul hσsum hτsum
+        (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)
+        (mul_nonneg (Nat.cast_nonneg _) hA)) (sq_nonneg c)
+    _ = (c * Fintype.card I) ^ 2 * (A * B) := by ring
+
 end Ordered
+
+section OrderedRing
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- **A bilinear form is bounded by the Frobenius norm of its matrix.** If `∑ Δ² ≤ ε²`,
+`∑ x² ≤ a²` and `∑ w² ≤ b²` with `ε, a, b ≥ 0`, then `|∑ᵤᵥ Δᵤᵥ xᵤ wᵥ| ≤ ε a b`. -/
+theorem abs_sum_sum_mul_mul_le {U V : Type*} [Fintype U] [Fintype V]
+    (Δ : U → V → R) (x : U → R) (w : V → R) {ε a b : R}
+    (hε : 0 ≤ ε) (ha : 0 ≤ a) (hb : 0 ≤ b) (hΔ : ∑ u, ∑ v, Δ u v ^ 2 ≤ ε ^ 2)
+    (hx : ∑ u, x u ^ 2 ≤ a ^ 2) (hw : ∑ v, w v ^ 2 ≤ b ^ 2) :
+    |∑ u, ∑ v, Δ u v * (x u * w v)| ≤ ε * a * b := by
+  have hrew : ∑ u, ∑ v, Δ u v * (x u * w v) = ∑ u, ∑ v, x u * w v * Δ u v :=
+    Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by ring
+  rw [hrew]
+  refine abs_le.2 (abs_le_of_sq_le_sq' ((sq_sum_mul_mul_le x w Δ).trans ?_)
+    (mul_nonneg (mul_nonneg hε ha) hb))
+  calc (∑ u, x u ^ 2) * (∑ v, w v ^ 2) * ∑ u, ∑ v, Δ u v ^ 2 ≤ a ^ 2 * b ^ 2 * ε ^ 2 :=
+        mul_le_mul (mul_le_mul hx hw (Finset.sum_nonneg fun _ _ => sq_nonneg _) (sq_nonneg _))
+          hΔ (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)
+          (mul_nonneg (sq_nonneg a) (sq_nonneg b))
+    _ = (ε * a * b) ^ 2 := by ring
+
+end OrderedRing
 
 /-- The dot product of `A x` and `A y` is the bilinear form of the Gram matrix:
 `(A x) ⬝ (A y) = x ⬝ (Aᵀ A) y` (over any commutative semiring). -/

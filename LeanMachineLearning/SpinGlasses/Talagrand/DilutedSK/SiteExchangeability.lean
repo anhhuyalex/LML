@@ -52,9 +52,9 @@ namespace SpinGlasses
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {p : ℕ}
 
 omit [Fintype ι] [LinearOrder ι] in
-/-- The relabelled clause is the image of the clause. -/
-theorem coe_clauseEquiv (π : Equiv.Perm ι) (I : {I : Finset ι // I.card = p}) :
-    (clauseEquiv π I).1 = I.1.map π.toEmbedding := rfl
+/-- The clause relabelled by a bijection `e` of the sites is the image of the clause. -/
+theorem coe_clauseEquiv {ι' : Type*} (e : ι ≃ ι') (I : {I : Finset ι // I.card = p}) :
+    (clauseEquiv e I).1 = I.1.map e.toEmbedding := rfl
 
 omit [Fintype ι] in
 /-- The increasing enumeration of the relabelled clause is the relabelled increasing enumeration

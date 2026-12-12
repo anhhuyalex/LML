@@ -258,7 +258,6 @@ theorem skVectorCavityAverage_le_two_mul_add
   have hIW := integrable_integral_skVectorCavity (P := P) μ ξ hξ β ρ q hgm hg'm hYm t W hW
     ⟨MW, hWb⟩
   have hinner : ∀ ω, ∫ σ, X σ ∂(Q ω) ≤ 2 * ∫ σ, W σ ∂(Q ω) + e := fun ω => by
-    have := hprob ω
     have hi2 : Integrable (fun σ => 2 * W σ) (Q ω) :=
       (integrable_of_measurable_bound (m := Q ω) hW hWb).const_mul 2
     have h1 := integral_mono (integrable_of_measurable_bound (m := Q ω) hX hXb)

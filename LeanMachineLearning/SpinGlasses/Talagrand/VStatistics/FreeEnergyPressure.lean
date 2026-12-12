@@ -21,8 +21,10 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5. The repository's `N + 1` is the b
   for `4 e⁴ α D ≤ 1` and every real `q`;
 * `SpinGlasses.exists_abs_pStar_increment_sub_le`: (5.100) with an existential constant
   `K / √(N+1)`;
+* `SpinGlasses.abs_pStar_sub_Wfun_le_of_increment`: the telescoping of (5.100) into (5.91), for any
+  bound on the increments;
 * `SpinGlasses.exists_abs_pStar_sub_Wfun_le`: (5.91), `|p*_{N,M} - W(α, q)| ≤ K / √(N+1)` for
-  `4 e⁴ α D ≤ 1` and `D ≥ 1`.
+  `4 e⁴ α D ≤ 1` and `D ≥ 1`. The rate `K/(N+1)` is in `FreeEnergyPressureSharp.lean`.
 
 The proof of (5.100) compares the interaction of the new constraint with the old Gibbs law to the
 selected field `γ_{α,q}` (`abs_integral_integral_log_sub_le`) and bounds the Gibbs first moment of
@@ -80,9 +82,7 @@ theorem abs_pStar_increment_sub_Epress_le {N M : ℕ} {u : ℝ → ℝ → ℝ} 
       (hE.comp (measurable_const.prodMk measurable_id)).aemeasurable
       (ae_of_all _ fun ξ => hVb (θ z ξ))
   have hsum {n : ℕ} (s : Fin n → ℝ) (x : ℝ) : |c * ∑ k, u (s k) x| ≤ c * n * D := by
-    rw [abs_mul, abs_of_nonneg hc, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (by simpa using
-      Finset.abs_sum_le_card_mul_of_abs_le (fun k => u (s k) x) (fun k => hu (s k) x)) hc
+    simpa using abs_mul_sum_le_mul_card_mul_of_abs_le hc univ _ fun k _ => hu (s k) x
   let T (z' ξ' : ℝ) := √q * z' + √(1 - q) * ξ'
   have hT : Measurable fun p : ℝ × ℝ => T p.1 p.2 := by dsimp [T]; fun_prop
   have hF : Measurable fun p : (((Fin M → ℝ) × (Fin M → ℝ)) × ℝ) × ℝ =>
@@ -135,14 +135,74 @@ theorem exists_abs_pStar_increment_sub_le :
   rw [show 8 * (1 / ((N : ℝ) + 1) * D) = 8 * D / ((N : ℝ) + 1) by ring,
     Real.sqrt_div (by positivity), mul_div_assoc]
 
+/-- **Telescoping (5.91) from (5.100).** If `4 e⁴ α D ≤ 1` with `α = M/(N+1)` and every increment
+`(N+1)(p*_{N,m+1} - p*_{N,m})`, `m < M`, is within `R` of `E log E_ξ exp γ_{m/(N+1), q}(θ)`, then
+`|p*_{N,M} - W(α, q)| ≤ M (R/(N+1) + 2 D/(N+1)²)`. The proof telescopes `p*_{N,m+1} - p*_{N,m}` from
+`p*_{N,0} = 0` against the left-endpoint increments of `W` from `W(0, q) = 0`
+(`abs_sub_Wfun_sub_mul_le`). -/
+theorem abs_pStar_sub_Wfun_le_of_increment {N M : ℕ} {u : ℝ → ℝ → ℝ} {D : ℝ}
+    (hum : Measurable (Function.uncurry u)) (hu : ∀ x y, |u x y| ≤ D)
+    (huc : ∀ x, Continuous (u x)) (hAD : 4 * Real.exp 4 * ((M : ℝ) / ((N : ℝ) + 1)) * D ≤ 1)
+    (q : ℝ) {R : ℝ} (hinc : ∀ m < M, |((N : ℝ) + 1) * (pStar[N, m + 1, u, q] - pStar[N, m, u, q]) -
+      Epress[u, (m : ℝ) / ((N : ℝ) + 1), q]| ≤ R) :
+    |pStar[N, M, u, q] - Wfun[u, (M : ℝ) / ((N : ℝ) + 1), q]| ≤
+      M * (1 / ((N : ℝ) + 1) * R + 2 * D * (1 / ((N : ℝ) + 1)) ^ 2) := by
+  let c := 1 / ((N : ℝ) + 1)
+  obtain ⟨Pm, hP⟩ : ∃ Pm : ℕ → ℝ, ∀ m, Pm m = pStar[N, m, u, q] := ⟨_, fun _ => rfl⟩
+  obtain ⟨Wm, hW⟩ : ∃ Wm : ℕ → ℝ, ∀ m, Wm m = Wfun[u, (m : ℝ) / ((N : ℝ) + 1), q] :=
+    ⟨_, fun _ => rfl⟩
+  have hP0 : Pm 0 = 0 := by rw [hP]; exact pStar_zero N u q
+  have hW0 : Wm 0 = 0 := by rw [hW]; simp
+  have hum' : ∀ x, Measurable (u · x) := fun x => hum.comp (measurable_id.prodMk measurable_const)
+  have hc0 : 0 ≤ c := by dsimp only [c]; positivity
+  have hterm : ∀ m ∈ Finset.range M, |(Pm (m + 1) - Wm (m + 1)) - (Pm m - Wm m)| ≤
+      c * R + 2 * D * c ^ 2 := by
+    intro m hm
+    have hm1 : m + 1 ≤ M := Finset.mem_range.1 hm
+    have hWs := abs_sub_Wfun_sub_mul_le hu hum' huc hAD (α := (m : ℝ) / ((N : ℝ) + 1))
+      (β := ((m + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) (by positivity)
+      (by gcongr; exact_mod_cast Nat.le_succ m) (by gcongr) q
+    have hstep : ((m + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) - (m : ℝ) / ((N : ℝ) + 1) = c := by
+      push_cast; dsimp only [c]; ring
+    rw [hstep] at hWs
+    have hcN : c * ((N : ℝ) + 1) = 1 := by dsimp only [c]; field_simp
+    obtain ⟨dP, hdP⟩ : ∃ d, d = pStar[N, m + 1, u, q] - pStar[N, m, u, q] := ⟨_, rfl⟩
+    obtain ⟨dW, hdW⟩ : ∃ d, d = Wfun[u, ((m + 1 : ℕ) : ℝ) / ((N : ℝ) + 1), q] -
+      Wfun[u, (m : ℝ) / ((N : ℝ) + 1), q] := ⟨_, rfl⟩
+    obtain ⟨Ev, hEv⟩ : ∃ e, e = Epress[u, (m : ℝ) / ((N : ℝ) + 1), q] := ⟨_, rfl⟩
+    have hinc' := hinc m (Nat.lt_of_succ_le hm1)
+    rw [← hdP, ← hEv] at hinc'
+    have hWs' : |dW - c * Ev| ≤ 2 * D * c ^ 2 := by
+      rw [hdW, hEv]
+      exact hWs
+    have hPs : |dP - c * Ev| ≤ c * R := by
+      have : dP - c * Ev = c * (((N : ℝ) + 1) * dP - Ev) := by
+        linear_combination (-dP) * hcN
+      rw [this, abs_mul, abs_of_nonneg hc0]
+      exact mul_le_mul_of_nonneg_left hinc' hc0
+    have e : Pm (m + 1) - Wm (m + 1) - (Pm m - Wm m) = (dP - c * Ev) - (dW - c * Ev) := by
+      rw [hP, hP, hW, hW, hdP, hdW]
+      ring
+    rw [e]
+    exact (abs_sub _ _).trans (add_le_add hPs hWs')
+  have hPW : pStar[N, M, u, q] - Wfun[u, (M : ℝ) / ((N : ℝ) + 1), q] = Pm M - Wm M := by
+    rw [hP, hW]
+  calc |pStar[N, M, u, q] - Wfun[u, (M : ℝ) / ((N : ℝ) + 1), q]|
+      = |∑ i ∈ Finset.range M, ((Pm (i + 1) - Wm (i + 1)) - (Pm i - Wm i))| := by
+        rw [hPW, Finset.sum_range_sub (fun m => Pm m - Wm m) M]
+        simp [hP0, hW0]
+    _ ≤ ∑ i ∈ Finset.range M, |(Pm (i + 1) - Wm (i + 1)) - (Pm i - Wm i)| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i ∈ Finset.range M, (c * R + 2 * D * c ^ 2) := Finset.sum_le_sum hterm
+    _ = M * (c * R + 2 * D * c ^ 2) := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+
 /-- **Talagrand (5.91).** There is a universal `c₀` such that for a bounded symmetric measurable
 two-body potential `u`, continuous in its second argument, there is `Kc` with
 `|p*_{N,M} - W(α, q)| ≤ Kc / √(N+1)` whenever `α = M/(N+1)` and `c₀ α D ≤ 1`, for all real
 `q`, under the book's standing hypothesis `D ≥ 1` (which with `c₀ α D ≤ 1` gives `α ≤ 1`, in
-particular `M ≤ 2 (N+1)`). The proof telescopes
-`p*_{N,m+1} - p*_{N,m}` from `p*_{N,0} = 0` against the left-endpoint increments of `W` from
-`W(0, q) = 0`: each step costs `e² (8 D)^{1/2} (N+1)^{-3/2} + 2 D (N+1)^{-2}`, and there are
-`M ≤ 2 (N+1)` steps. -/
+particular `M ≤ 2 (N+1)`). The proof telescopes (5.100) (`abs_pStar_sub_Wfun_le_of_increment`):
+each step costs `e² (8 D)^{1/2} (N+1)^{-3/2} + 2 D (N+1)^{-2}`, and there are `M ≤ 2 (N+1)`
+steps. -/
 theorem exists_abs_pStar_sub_Wfun_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u : ℝ → ℝ → ℝ} {D : ℝ}, Measurable (Function.uncurry u) →
       (∀ x y, |u x y| ≤ D) → (∀ x, Continuous (u x)) → (∀ x y, u x y = u y x) → 1 ≤ D →
@@ -155,67 +215,19 @@ theorem exists_abs_pStar_sub_Wfun_le :
   have hsq : (1 : ℝ) ≤ √((N : ℝ) + 1) :=
     Real.one_le_sqrt.2 (by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)])
   have hsq0 : (0 : ℝ) < √((N : ℝ) + 1) := by linarith
-  have hsq2 : √((N : ℝ) + 1) * √((N : ℝ) + 1) = (N : ℝ) + 1 := Real.mul_self_sqrt hℓ.le
   let c := 1 / ((N : ℝ) + 1)
   let R := Real.exp 2 * √(8 * D) / √((N : ℝ) + 1)
-  obtain ⟨Pm, hP⟩ : ∃ Pm : ℕ → ℝ, ∀ m, Pm m = pStar[N, m, u, q] := ⟨_, fun _ => rfl⟩
-  obtain ⟨Wm, hW⟩ : ∃ Wm : ℕ → ℝ, ∀ m, Wm m = Wfun[u, (m : ℝ) / ((N : ℝ) + 1), q] :=
-    ⟨_, fun _ => rfl⟩
-  have hP0 : Pm 0 = 0 := by rw [hP]; exact pStar_zero N u q
-  have hW0 : Wm 0 = 0 := by rw [hW]; simp
-  have hum' : ∀ x, Measurable (u · x) := fun x => hum.comp (measurable_id.prodMk measurable_const)
-  have hterm : ∀ m ∈ Finset.range M, |(Pm (m + 1) - Wm (m + 1)) - (Pm m - Wm m)| ≤
-      c * R + 2 * D * c ^ 2 := by
-    intro m hm
-    have hm1 : m + 1 ≤ M := Finset.mem_range.1 hm
-    have hmM : (m : ℝ) ≤ M := by exact_mod_cast (Nat.le_succ m).trans hm1
-    have hm1M : ((m + 1 : ℕ) : ℝ) ≤ M := by exact_mod_cast hm1
-    have hAD : 4 * Real.exp 4 * ((M : ℝ) / ((N : ℝ) + 1)) * D ≤ 1 := by
-      rw [mul_assoc]
-      exact hc
-    have hsm : 4 * Real.exp 4 * ((m : ℝ) / ((N : ℝ) + 1)) * D ≤ 1 :=
-      le_trans (by gcongr) hAD
-    have hinc := abs_pStar_increment_sub_Epress_le (N := N) (M := m) hum hu huc hsymm q hsm
-    have hWs := abs_sub_Wfun_sub_mul_le hu hum' huc hAD (α := (m : ℝ) / ((N : ℝ) + 1))
-      (β := ((m + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) (by positivity)
-      (by gcongr; exact_mod_cast Nat.le_succ m) (by gcongr) q
-    have hstep : ((m + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) - (m : ℝ) / ((N : ℝ) + 1) = c := by
-      push_cast; dsimp only [c]; ring
-    have hRe : Real.exp 2 * √(8 * (1 / ((N : ℝ) + 1) * D)) = R := by
-      dsimp only [R]
-      rw [show 8 * (1 / ((N : ℝ) + 1) * D) = 8 * D / ((N : ℝ) + 1) by ring,
-        Real.sqrt_div (by positivity), mul_div_assoc]
-    rw [hRe] at hinc
-    rw [hstep] at hWs
-    have hc0 : 0 ≤ c := by dsimp only [c]; positivity
-    have hcN : c * ((N : ℝ) + 1) = 1 := by dsimp only [c]; field_simp
-    obtain ⟨dP, hdP⟩ : ∃ d, d = pStar[N, m + 1, u, q] - pStar[N, m, u, q] := ⟨_, rfl⟩
-    obtain ⟨dW, hdW⟩ : ∃ d, d = Wfun[u, ((m + 1 : ℕ) : ℝ) / ((N : ℝ) + 1), q] -
-      Wfun[u, (m : ℝ) / ((N : ℝ) + 1), q] := ⟨_, rfl⟩
-    obtain ⟨Ev, hEv⟩ : ∃ e, e = Epress[u, (m : ℝ) / ((N : ℝ) + 1), q] := ⟨_, rfl⟩
-    rw [← hdP, ← hEv] at hinc
-    have hWs' : |dW - c * Ev| ≤ 2 * D * c ^ 2 := by
-      rw [hdW, hEv]
-      exact hWs
-    have hPs : |dP - c * Ev| ≤ c * R := by
-      have : dP - c * Ev = c * (((N : ℝ) + 1) * dP - Ev) := by
-        linear_combination (-dP) * hcN
-      rw [this, abs_mul, abs_of_nonneg hc0]
-      exact mul_le_mul_of_nonneg_left hinc hc0
-    have e : Pm (m + 1) - Wm (m + 1) - (Pm m - Wm m) = (dP - c * Ev) - (dW - c * Ev) := by
-      rw [hP, hP, hW, hW, hdP, hdW]
-      ring
-    rw [e]
-    exact (abs_sub _ _).trans (add_le_add hPs hWs')
-  have hf : |Pm M - Wm M| ≤ M * (c * R + 2 * D * c ^ 2) := by
-    calc |Pm M - Wm M|
-        = |∑ i ∈ Finset.range M, ((Pm (i + 1) - Wm (i + 1)) - (Pm i - Wm i))| := by
-          rw [Finset.sum_range_sub (fun m => Pm m - Wm m) M]
-          simp [hP0, hW0]
-      _ ≤ ∑ i ∈ Finset.range M, |(Pm (i + 1) - Wm (i + 1)) - (Pm i - Wm i)| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ i ∈ Finset.range M, (c * R + 2 * D * c ^ 2) := Finset.sum_le_sum hterm
-      _ = M * (c * R + 2 * D * c ^ 2) := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  have hAD : 4 * Real.exp 4 * ((M : ℝ) / ((N : ℝ) + 1)) * D ≤ 1 := by
+    rw [mul_assoc]
+    exact hc
+  have hRe : Real.exp 2 * √(8 * (1 / ((N : ℝ) + 1) * D)) = R := by
+    dsimp only [R]
+    rw [show 8 * (1 / ((N : ℝ) + 1) * D) = 8 * D / ((N : ℝ) + 1) by ring,
+      Real.sqrt_div (by positivity), mul_div_assoc]
+  have hf := abs_pStar_sub_Wfun_le_of_increment hum hu huc hAD q (R := R) fun m hm => by
+    rw [← hRe]
+    exact abs_pStar_increment_sub_Epress_le (N := N) (M := m) hum hu huc hsymm q
+      (le_trans (by gcongr) hAD)
   have hc0 : 0 ≤ c := by dsimp only [c]; positivity
   have hMc : (M : ℝ) * c ≤ 2 := by
     have : (M : ℝ) * c = (M : ℝ) / ((N : ℝ) + 1) := by simp [c, div_eq_mul_inv]
@@ -224,7 +236,7 @@ theorem exists_abs_pStar_sub_Wfun_le :
   have hcle : c ≤ 1 / √((N : ℝ) + 1) := by
     dsimp only [c]
     rw [one_div_le_one_div hℓ hsq0]
-    nlinarith
+    nlinarith [Real.mul_self_sqrt hℓ.le]
   have hR0 : 0 ≤ R := by dsimp only [R]; positivity
   have hfin : (M : ℝ) * (c * R + 2 * D * c ^ 2) ≤ 2 * R + 4 * (D * c) := by
     have h1 : (M : ℝ) * (c * R + 2 * D * c ^ 2) =
@@ -236,9 +248,6 @@ theorem exists_abs_pStar_sub_Wfun_le :
   have hDc : D * c ≤ D / √((N : ℝ) + 1) := by
     rw [div_eq_mul_one_div]
     exact mul_le_mul_of_nonneg_left hcle hD
-  have hPW : pStar[N, M, u, q] - Wfun[u, (M : ℝ) / ((N : ℝ) + 1), q] = Pm M - Wm M := by
-    rw [hP, hW]
-  rw [hPW]
   refine hf.trans (hfin.trans ?_)
   dsimp only [R]
   rw [add_div, show 2 * Real.exp 2 * √(8 * D) / √((N : ℝ) + 1) =

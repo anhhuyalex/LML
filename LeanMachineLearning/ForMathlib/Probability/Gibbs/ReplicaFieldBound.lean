@@ -69,7 +69,6 @@ theorem abs_integral_integral_pi_tilted_le_of_pairs {α Ω R ι κ : Type*} [Mea
     hf.comp (f := fun σ : R → α => (ω, σ)) (measurable_const.prodMk measurable_id)
   have hfi : ∀ᵐ ω ∂P, Integrable (fun σ => |f ω σ|) (Measure.pi fun _ : R => ν ω) :=
     ae_of_all _ fun ω => by
-      have := hprob ω
       exact integrable_of_measurable_bound (continuous_abs.measurable.comp (hfω ω)) fun σ => by
         rw [abs_abs]; exact hfb ω σ
   have hFabs : Measurable fun z : Ω × (R → α) => |f z.1 z.2| :=
@@ -81,7 +80,6 @@ theorem abs_integral_integral_pi_tilted_le_of_pairs {α Ω R ι κ : Type*} [Mea
       fun ω σ => by rw [abs_abs, abs_abs]; exact hfb ω σ
   have hfp_mem : ∀ᵐ ω ∂P, MemLp (f ω) (ENNReal.ofReal p) (Measure.pi fun _ : R => ν ω) :=
     ae_of_all _ fun ω => by
-      have := hprob ω
       exact MemLp.of_bound (hfω ω).aestronglyMeasurable B (ae_of_all _ fun σ => by
         simpa only [Real.norm_eq_abs] using hfb ω σ)
   have hfp_int : Integrable (fun ω => ∫ a, |f ω a| ^ p ∂(Measure.pi fun _ : R => ν ω)) P :=
@@ -95,7 +93,6 @@ theorem abs_integral_integral_pi_tilted_le_of_pairs {α Ω R ι κ : Type*} [Mea
       ((measurable_pi_apply 1).comp measurable_snd))
   have hdq_mem : ∀ᵐ ω ∂P, MemLp (fun τ : Fin 2 → α => d (τ 0) (τ 1)) (ENNReal.ofReal q)
       (Measure.pi fun _ : Fin 2 => ν ω) := ae_of_all _ fun ω => by
-    have := hprob ω
     exact MemLp.of_bound (hd2.comp (f := fun τ : Fin 2 → α => (ω, τ))
       (measurable_const.prodMk measurable_id)).aestronglyMeasurable L (ae_of_all _ fun τ => by
         rw [Real.norm_eq_abs, abs_of_nonneg (hd0 _ _)]; exact hdL _ _)
@@ -145,7 +142,6 @@ theorem abs_integral_integral_pi_tilted_le_of_pairs {α Ω R ι κ : Type*} [Mea
   -- integrability of the dominating terms
   have hgi (a b : ι) (ω : Ω) : Integrable (fun τ => |f ω (fun r => τ (e r))| * (d (τ a) (τ b) + ε))
       (Measure.pi fun _ : ι => ν ω) := by
-    have := hprob ω
     exact integrable_of_measurable_bound ((hpairm a b).comp (f := fun τ : ι → α => (ω, τ))
       (measurable_const.prodMk measurable_id)) (hpairb a b ω)
   have hgo (a b : ι) : Integrable (fun ω => ∫ τ, |f ω (fun r => τ (e r))| * (d (τ a) (τ b) + ε)

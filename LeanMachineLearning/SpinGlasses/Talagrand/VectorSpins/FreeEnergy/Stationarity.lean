@@ -68,7 +68,8 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy_rho (μ : Measure α) [IsProbabili
   set B : ℝ := Real.sqrt r + ∑ w, ∑ w', r * |E w w'| with hBdef
   have hB0 : 0 ≤ B := by positivity
   set Eb : ℝ := β ^ 2 / 2 * ∑ w, ∑ w', r * |ρ w w' - q w w'| with hEb
-  have hξm2 : ∀ u v, Measurable fun a => ξ a u * ξ a v := measurable_spin_mul ξ hξ
+  have hξm2 : ∀ u v, Measurable fun a => ξ a u * ξ a v := fun u v =>
+    (hξ u).mul (hξ v)
   have hD0m : Measurable D0 :=
     measurable_const.mul (measurable_double_sum_spin_mul ξ hξ (fun w w' => ρ w w' - q w w'))
   have hD0b : ∀ a, |D0 a| ≤ Eb := fun a => by
@@ -221,7 +222,8 @@ theorem hasDerivAt_skVectorSegment (μ : Measure α) [IsProbabilityMeasure μ]
   set B : ℝ := Real.sqrt r + ∑ w, ∑ w', r * |q₁ w w' - q₀ w w'| with hBdef
   have hB0 : 0 ≤ B := by positivity
   set Eb : ℝ := β ^ 2 / 2 * ∑ w, ∑ w', r * |ρ w w' - q₀ w w'| with hEb
-  have hξm2 : ∀ u v, Measurable fun a => ξ a u * ξ a v := measurable_spin_mul ξ hξ
+  have hξm2 : ∀ u v, Measurable fun a => ξ a u * ξ a v := fun u v =>
+    (hξ u).mul (hξ v)
   have hD0m : Measurable D0 :=
     measurable_const.mul (measurable_double_sum_spin_mul ξ hξ (fun w w' => ρ w w' - q₀ w w'))
   have hD0b : ∀ a, |D0 a| ≤ Eb := fun a => by

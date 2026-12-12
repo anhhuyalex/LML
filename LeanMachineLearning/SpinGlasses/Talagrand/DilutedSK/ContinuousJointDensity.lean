@@ -16,6 +16,14 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetr
 
 Talagrand's (6.151) makes the cavity recursion contractive uniformly in the clause rate.
 The factor from the initial bound is proportional to the exponential moment of the marks.
+
+## Main declarations
+
+* `SpinGlasses.exists_coupling_siteDensities_le_div`: Theorem 6.6.8 in the form (6.165).
+* `SpinGlasses.dilutedJointDensity`: the joint Gibbs density `Y_{N,k}` of a set of spins, and
+  `SpinGlasses.map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity`, which identifies it
+  as the density of their Gibbs law.
+* `SpinGlasses.exists_coupling_dilutedJointDensity_le_div`: Theorem 6.6.4 (6.152).
 -/
 
 @[expose] public section
@@ -32,7 +40,7 @@ theorem sixteen_mul_le_coefficient_6151 (q : ℕ) {g : ℝ} (hg : 0 ≤ g) :
     16 * g * ((q + 1 : ℕ) : ℝ) ≤ 320 * ((q + 1 : ℕ) : ℝ) ^ 3 * (g + g ^ 3) := by
   have hp : (1 : ℝ) ≤ (q + 1 : ℕ) := by exact_mod_cast Nat.succ_pos q
   calc 16 * g * ((q + 1 : ℕ) : ℝ) = 16 * ((q + 1 : ℕ) : ℝ) * 1 ^ 2 * g := by ring
-    _ ≤ 320 * ((q + 1 : ℕ) : ℝ) * ((q + 1 : ℕ) : ℝ) ^ 2 * g := by gcongr <;> norm_num
+    _ ≤ 320 * ((q + 1 : ℕ) : ℝ) * ((q + 1 : ℕ) : ℝ) ^ 2 * g := by gcongr; norm_num
     _ ≤ _ := by
       rw [show 320 * ((q + 1 : ℕ) : ℝ) * ((q + 1 : ℕ) : ℝ) ^ 2 = 320 * ((q + 1 : ℕ) : ℝ) ^ 3 by
         ring]
@@ -83,6 +91,7 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
     (integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable hS0 2 hU2)
   have hp : 1 ≤ p := by dsimp [p]; exact_mod_cast (Nat.succ_pos q)
   have hg : 0 ≤ g := γ₀.2
+  have hγr : (γ : ℝ) ≤ g := by exact_mod_cast hγ
   have h610 : 16 * g * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 :=
     mul_integral_mul_exp_mul_le_of_le hS0 le_rfl hU (by positivity)
       (sixteen_mul_le_coefficient_6151 q hg) h151
@@ -97,7 +106,7 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
   let N := Fintype.card ι
   let k := s.card
   by_cases hs : s = ∅
-  · haveI := isProbabilityMeasure_siteDensityLaw (η := η) hθm (fun t x => le_of_abs_le (hθ t x))
+  · have := isProbabilityMeasure_siteDensityLaw (η := η) hθm (fun t x => le_of_abs_le (hθ t x))
       ν lam ι
     refine ⟨(siteDensityLaw η θ ν lam ι).prod (Measure.pi fun _ : ι => μ),
       Measure.fst_prod, Measure.snd_prod, ?_⟩
@@ -112,11 +121,14 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
     have hNp : (N : ℝ) ≤ p := by dsimp [p]; exact_mod_cast (by omega : N ≤ q + 1)
     have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
     have hNr : (0 : ℝ) < N := by exact_mod_cast hN0
-    rw [mul_div_assoc', lt_div_iff₀ hNr]
+    rw [div_mul_eq_mul_div, lt_div_iff₀ hNr]
     calc 2 * (k : ℝ) * N ≤ 2 * k * p := by gcongr
       _ ≤ K₀ * (k * 1 ^ 2) * 1 := by nlinarith
       _ ≤ K₀ * (k * k ^ 2) * E₂ := by gcongr
-      _ < (2 * K₀ + 1) * k ^ 3 * E₂ := by nlinarith [pow_pos (by omega : (0 : ℝ) < k) 3]
+      _ < (2 * K₀ + 1) * k ^ 3 * E₂ := by
+        have h3 : 0 < (k : ℝ) ^ 3 * E₂ :=
+          mul_pos (pow_pos (zero_lt_one.trans_le hk1) 3) (zero_lt_one.trans_le hE₂)
+        nlinarith
   let A₀ := K₀ * E₂
   let c : ℝ := 40 * p ^ 3 * (g + g ^ 3) * (4 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν)
   have hc0 : 0 ≤ c := by
@@ -163,8 +175,7 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
       _ < _ := by
         have : (0 : ℝ) < k := by exact_mod_cast hk
         gcongr
-        · positivity
-        · linarith
+        linarith
   exact exists_coupling_of_continuousSpinCost_lt hθm hθ hstrict rfl hlam le_rfl hμ.1.2 hμ.2
 
 section Joint
@@ -183,11 +194,50 @@ noncomputable def dilutedJointDensity (θ : T → (Fin (q + 1) → α) → ℝ)
     ((Measure.pi fun _ : {j // j ∉ s} => η).tilted (dilutedEnergy (q + 1) θ
       (fun I => (ω (restrictClause s I)).1) (fun I => (ω (restrictClause s I)).2)))
 
+omit [MeasurableSpace T] in
 /-- The joint Gibbs density is integrable at each disorder realization. -/
 theorem integrable_dilutedJointDensity (hθm : ∀ t, Measurable (θ t))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ω : Ω) : Integrable (dilutedJointDensity η s θ ω) ηs := by
-  letI := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm hθ s η ω
+  have := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm hθ s η ω
   exact integrable_cavityDensity hθm hθ s η _ _ _
+
+omit [MeasurableSpace T] in
+/-- **`dilutedJointDensity` is Talagrand's `Y_{N,k}` (6.153)-(6.154):** the law of the spins in
+`s` under the Gibbs measure has density `dilutedJointDensity` with respect to `η^{⊗ s}`. -/
+theorem map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity
+    (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ω : Ω) :
+    ((Measure.pi fun _ : ι => η).tilted (dilutedEnergy (q + 1) θ (fun I => (ω I).1)
+        (fun I => (ω I).2))).map (fun σ (i : {i : ι // ¬ i ∉ s}) => σ i.1) =
+      (Measure.pi fun _ : {i : ι // ¬ i ∉ s} => η).withDensity
+        fun ε => ENNReal.ofReal (dilutedJointDensity η s θ ω ε) := by
+  have hG : IsProbabilityMeasure ((Measure.pi fun _ : ι => η).tilted (dilutedEnergy (q + 1) θ
+      (fun I => (ω I).1) (fun I => (ω I).2))) :=
+    isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy (q + 1) hθm _ _).aemeasurable
+      (C := ∑ I, ∑ k ∈ range (ω I).1, Sθ ((ω I).2 k))
+      (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le (q + 1) θ _ _ hθ univ σ))
+  have hr : Measurable fun (σ : ι → α) (i : {i : ι // ¬ i ∉ s}) => σ i.1 :=
+    measurable_pi_iff.2 fun i => measurable_pi_apply i.1
+  have hF := integrable_dilutedJointDensity η s hθm hθ ω
+  refine Measure.ext fun S hS => ?_
+  have h := integral_tilted_dilutedEnergy_comp_eq_integral_mul_cavityDensity (q + 1) hθm hθ η
+    (fun I => (ω I).1) (fun I => (ω I).2) s (measurable_const.indicator hS) (M := 1)
+    (s := S.indicator fun _ => (1 : ℝ)) fun ε => by
+      by_cases hε : ε ∈ S <;> simp [hε]
+  rw [Measure.map_apply hr hS, withDensity_apply _ hS,
+    ← ofReal_integral_eq_lintegral_ofReal hF.integrableOn
+      (ae_of_all _ fun ε => cavityDensity_nonneg s η _ _ _ ε),
+    ← ENNReal.ofReal_toReal (measure_ne_top _ _), ← measureReal_def,
+    ← integral_indicator_one (hr hS),
+    ← integral_indicator hS]
+  congr 1
+  convert h using 1
+  · exact integral_congr_ae (ae_of_all _ fun σ => by
+      by_cases hσ : (fun i : {i : ι // ¬ i ∉ s} => σ i.1) ∈ S <;> simp [hσ])
+  · refine integral_congr_ae (ae_of_all _ fun ε => ?_)
+    by_cases hε : ε ∈ S
+    · simp only [hε, Set.indicator_of_mem, one_mul, dilutedJointDensity]
+      rfl
+    · simp [hε]
 
 variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
   [SecondCountableTopology (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
@@ -204,16 +254,14 @@ theorem exists_coupling_dilutedJointDensity_le_add
     ∃ ρ : Measure (Ω × ({i : ι // ¬ i ∉ s} → Lp ℝ 1 η)),
       ρ.fst = dilutedDisorder ι (q + 1) ν lam ∧
       ρ.snd = Measure.pi (fun _ : {i : ι // ¬ i ∉ s} => μ) ∧
-      (∫⁻ z, edist
-        ((integrable_dilutedJointDensity η s (fun _ => hθm.comp measurable_prodMk_left) hθ
-          z.1).toL1 (dilutedJointDensity η s θ z.1))
-        (lpPiProduct (fun _ : {i : ι // ¬ i ∉ s} => η) z.2) ∂ρ) ≤
+      (∫⁻ z, ENNReal.ofReal (∫ ε, |dilutedJointDensity η s θ z.1 ε - ∏ i, z.2 i (ε i)| ∂ηs)
+        ∂ρ) ≤
         ENNReal.ofReal (∫ ω, ∫ ε, |dilutedJointDensity η s θ ω ε -
           ∏ i : {i : ι // ¬ i ∉ s}, ∫ x, dilutedJointDensity η s θ ω
             (Function.update x i (ε i)) ∂ηs| ∂ηs ∂dilutedDisorder ι (q + 1) ν lam) +
           ∫⁻ z, ∑ i ∈ s, edist (z.1 i) (z.2 i) ∂κ := by
-  letI : MeasurableSpace (Lp ℝ 1 ηs) := borel _
-  letI : BorelSpace (Lp ℝ 1 ηs) := ⟨rfl⟩
+  let _ : MeasurableSpace (Lp ℝ 1 ηs) := borel _
+  have _ : BorelSpace (Lp ℝ 1 ηs) := ⟨rfl⟩
   let P := dilutedDisorder ι (q + 1) ν lam
   let F : Ω → ({i : ι // ¬ i ∉ s} → α) → ℝ := dilutedJointDensity η s θ
   let hθm' (t : T) : Measurable (θ t) := hθm.comp measurable_prodMk_left
@@ -255,7 +303,11 @@ theorem exists_coupling_dilutedJointDensity_le_add
     Measure.ae_forall_pi_of_ae μ hμae
   obtain ⟨ρ, hρ1, hρ2, hb⟩ :=
     exists_coupling_lpPiProduct_le_add (fun _ : {i : ι // ¬ i ∉ s} => η) hD hM hMmem hQ hπ1 hπ2
-  refine ⟨ρ, hρ1, hρ2, hb.trans ?_⟩
+  refine ⟨ρ, hρ1, hρ2, ?_⟩
+  have hL : (∫⁻ z, ENNReal.ofReal (∫ ε, |F z.1 ε - ∏ i, z.2 i (ε i)| ∂ηs) ∂ρ) =
+      ∫⁻ z, edist (D z.1) (lpPiProduct (fun _ : {i : ι // ¬ i ∉ s} => η) z.2) ∂ρ :=
+    lintegral_congr fun z => (edist_toL1_lpPiProduct _ (hi z.1) z.2).symm
+  refine hL.trans_le (hb.trans ?_)
   have hπcost : (∫⁻ z, ∑ i, edist (z.1 i) (z.2 i) ∂κs) =
       ∫⁻ z, ∑ i ∈ s, edist (z.1 i) (z.2 i) ∂κ := by
     rw [lintegral_map (by fun_prop) hmπ]
@@ -267,7 +319,7 @@ theorem exists_coupling_dilutedJointDensity_le_add
   have hG : Measurable G := measurable_lpPiProduct_comp _ hM hMmem
   have hnorm (ω : Ω) : ‖D ω - G ω‖ ≤ 2 := by
     have hD' : (0 ≤ᵐ[ηs] D ω) ∧ ∫ x, D ω x ∂ηs = 1 := by
-      letI := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ s η ω
+      have := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ s η ω
       refine ⟨?_, (integral_congr_ae (hi ω).coeFn_toL1).trans
         (integral_cavityDensity hθm' hθ s η _ _ _)⟩
       filter_upwards [(hi ω).coeFn_toL1] with x hx
@@ -289,7 +341,8 @@ theorem exists_coupling_dilutedJointDensity_le_add
         gibbsSiteDensity_eq_marginalDensity_cavityDensity η hθm' hθ _ _ s i]
       exact coeFn_marginalDensity (hi ω) i
     have hp : ∀ᵐ x ∂ηs, ∀ i, M ω i (x i) = ∫ y, F ω (Function.update y i (x i)) ∂ηs :=
-      ae_all_iff.2 fun i => (Measure.tendsto_eval_ae_ae (μ := fun _ => η) (i := i)).eventually (hm i)
+      ae_all_iff.2 fun i =>
+        (Measure.tendsto_eval_ae_ae (μ := fun _ => η) (i := i)).eventually (hm i)
     rw [norm_sub_eq_integral_abs_sub]
     apply integral_congr_ae
     filter_upwards [(hi ω).coeFn_toL1, coeFn_lpPiProduct _ (M ω), hp] with x hx hy hz
@@ -301,5 +354,188 @@ theorem exists_coupling_dilutedJointDensity_le_add
     _ ≤ _ := le_rfl
 
 end Joint
+
+/-- The arithmetic of the reduction of (6.152) to (6.165): for `1 ≤ k`, `2k ≤ N`, `γ ≤ γ₀` and
+`1 ≤ E`, the bound of (6.159) is at most `(4 K (γ₀ + γ₀²) + 12 Q) k³ E / N`, with
+`Q = qγ₀ + γ₀² + q²γ₀²`. -/
+theorem marginalProductBound_le_cube_div {K g q c x n E : ℝ} (hK : 0 ≤ K) (hc : 0 ≤ c)
+    (hcg : c ≤ g) (hq : 0 ≤ q) (hx : 1 ≤ x) (hxn : 2 * x ≤ n) (hE : 1 ≤ E) :
+    (1 + x) * (K * (x * c + (x * c) ^ 2) / (n - x) * E +
+        2 * (x ^ 2 * q * c + x * c ^ 2 + x ^ 2 * q ^ 2 * c ^ 2) / (n - 1)) +
+      2 * ((x ^ 2 * q * c + x * c ^ 2 + x ^ 2 * q ^ 2 * c ^ 2) / (n - 1)) ≤
+    (4 * K * (g + g ^ 2) + 12 * (q * g + g ^ 2 + q ^ 2 * g ^ 2)) * x ^ 3 / n * E := by
+  have hg : 0 ≤ g := hc.trans hcg
+  have hn : 0 < n := by linarith
+  have h1 : 1 / (n - x) ≤ 2 / n := by
+    rw [div_le_div_iff₀ (by linarith) hn]
+    linarith
+  have h2 : 1 / (n - 1) ≤ 2 / n := by
+    rw [div_le_div_iff₀ (by linarith) hn]
+    linarith
+  have hx2 : x ≤ x ^ 2 := le_self_pow₀ hx (by norm_num)
+  have hA : x * c + (x * c) ^ 2 ≤ x ^ 2 * (g + g ^ 2) := by
+    have : x * c ≤ x ^ 2 * g := by gcongr
+    have : (x * c) ^ 2 ≤ x ^ 2 * g ^ 2 := by rw [mul_pow]; gcongr
+    linarith
+  have hR : x ^ 2 * q * c + x * c ^ 2 + x ^ 2 * q ^ 2 * c ^ 2 ≤
+      x ^ 2 * (q * g + g ^ 2 + q ^ 2 * g ^ 2) := by
+    have : x * c ^ 2 ≤ x ^ 2 * g ^ 2 := by gcongr
+    have : x ^ 2 * q * c ≤ x ^ 2 * q * g := by gcongr
+    have : x ^ 2 * q ^ 2 * c ^ 2 ≤ x ^ 2 * q ^ 2 * g ^ 2 := by gcongr
+    linarith
+  set Q := q * g + g ^ 2 + q ^ 2 * g ^ 2
+  set R := x ^ 2 * q * c + x * c ^ 2 + x ^ 2 * q ^ 2 * c ^ 2
+  have hQ : 0 ≤ Q := by positivity
+  have T1 : K * (x * c + (x * c) ^ 2) / (n - x) * E ≤ K * (x ^ 2 * (g + g ^ 2)) * (2 / n) * E := by
+    rw [div_eq_mul_one_div (K * _)]
+    gcongr
+    exact one_div_nonneg.2 (by linarith)
+  have T2 : 2 * R / (n - 1) ≤ 2 * (x ^ 2 * Q) * (2 / n) := by
+    rw [div_eq_mul_one_div (2 * R)]
+    gcongr
+    exact one_div_nonneg.2 (by linarith)
+  have T2' : 2 * (R / (n - 1)) ≤ 2 * (x ^ 2 * Q) * (2 / n) := by
+    rw [← mul_div_assoc]
+    exact T2
+  calc _ ≤ (1 + x) * (K * (x ^ 2 * (g + g ^ 2)) * (2 / n) * E + 2 * (x ^ 2 * Q) * (2 / n)) +
+        2 * (x ^ 2 * Q) * (2 / n) := by gcongr
+    _ = ((1 + x) * (2 * K * x ^ 2 * (g + g ^ 2) * E + 4 * x ^ 2 * Q) + 4 * x ^ 2 * Q) / n := by
+        field_simp
+        ring
+    _ ≤ _ := by
+      rw [div_mul_eq_mul_div]
+      gcongr
+      have ha : 0 ≤ K * (g + g ^ 2) * E := by positivity
+      have h3 : 0 ≤ x ^ 2 * (x - 1) * (K * (g + g ^ 2) * E) :=
+        mul_nonneg (mul_nonneg (by positivity) (by linarith)) ha
+      have h4 : 0 ≤ x ^ 2 * (x - 1) * Q := mul_nonneg (mul_nonneg (by positivity) (by linarith)) hQ
+      have h5 : 0 ≤ x ^ 3 * Q * (E - 1) :=
+        mul_nonneg (mul_nonneg (by positivity) hQ) (by linarith)
+      nlinarith
+
+/-- **Theorem 6.6.4 (6.152).** Under (6.151) and slot-law invariance of the marks, let `γ ≤ γ₀`
+and let `s` be a set of `k` sites of an `N`-site system. There is a fixed point `μ = T_γ μ` and
+i.i.d. densities `X_ℓ` of law `μ`, coupled with the disorder, such that the joint Gibbs density
+`Y_{N,k}` of the spins in `s` (`dilutedJointDensity`, the density of their Gibbs law by
+`map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity`) satisfies
+`E ∫ |Y_{N,k}(σ) - ∏_ℓ X_ℓ(σ_ℓ)| dη^{⊗ k}(σ) ≤ K k³ E exp(2S) / N`.
+The constant depends only on `p` and `γ₀`, and every `N` and `k` are allowed. The proof adds
+(6.159) (`exists_integral_integral_abs_cavityDensity_sub_prod_marginals_le`) to (6.165)
+(`exists_coupling_siteDensities_le_div`) as in the book, and uses the diameter `2` of the
+probability densities when `N < 2k` or `N ≤ p`. -/
+theorem exists_coupling_dilutedJointDensity_le_div (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ {α : Type u} [MeasurableSpace α] [TopologicalSpace α]
+      [TopologicalSpace.MetrizableSpace α] [SecondCountableTopology α] [OpensMeasurableSpace α]
+      [MeasurableSpace.CountablyGenerated α]
+      {T : Type v} [MeasurableSpace T] {θ : T → (Fin (q + 1) → α) → ℝ},
+      (∀ t, Continuous (θ t)) → Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ}, Measurable Sθ →
+      (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
+      (∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ) →
+      Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν →
+      320 * (q + 1 : ℕ) ^ 3 * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 3) *
+        ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
+      ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
+        [BorelSpace (Lp ℝ 1 η)] {ι : Type} [Fintype ι] [LinearOrder ι] {γ : ℝ≥0}, γ ≤ γ₀ →
+      ∀ lam : ℝ≥0, (lam : ℝ) * (Fintype.card ι - 1).choose q = γ → ∀ s : Finset ι,
+      ∃ μ : Measure (Lp ℝ 1 η),
+        (IsProbabilityMeasure μ ∧ μ {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1) ∧
+        continuousSpinOperator η θ ν γ μ = μ ∧
+        ∃ ρ : Measure (({I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T)) ×
+            ({i : ι // ¬ i ∉ s} → Lp ℝ 1 η)),
+          ρ.fst = dilutedDisorder ι (q + 1) ν lam ∧
+          ρ.snd = Measure.pi (fun _ : {i : ι // ¬ i ∉ s} => μ) ∧
+          ∫⁻ z, ENNReal.ofReal (∫ ε, |dilutedJointDensity η s θ z.1 ε - ∏ i, z.2 i (ε i)|
+              ∂Measure.pi fun _ : {i : ι // ¬ i ∉ s} => η) ∂ρ ≤
+            ENNReal.ofReal (K * s.card ^ 3 / Fintype.card ι * ∫ t, exp (2 * Sθ t) ∂ν) := by
+  obtain ⟨Kc, hKc0, hKc⟩ := exists_coupling_siteDensities_le_div.{u, v} q γ₀
+  obtain ⟨Km, hKm0, hKm⟩ :=
+    exists_integral_integral_abs_cavityDensity_sub_prod_marginals_le.{0, u, v} (q + 1)
+      (by omega) γ₀
+  let p : ℝ := (q + 1 : ℕ)
+  let g : ℝ := γ₀
+  let Q : ℝ := q * g + g ^ 2 + q ^ 2 * g ^ 2
+  let Kb : ℝ := 4 * Km * (g + g ^ 2) + 12 * Q + 4 * p
+  have hg : 0 ≤ g := γ₀.2
+  have hQ : 0 ≤ Q := by dsimp [Q]; positivity
+  have hKb : 0 ≤ Kb := by dsimp [Kb, p]; positivity
+  refine ⟨Kc + Kb, by positivity, ?_⟩
+  intro α _ _ _ _ _ _ T _ θ hθc hθm Sθ hSm hθ ν _ hperm hU h151 η _ _ _ ι _ _ γ hγ lam hlam s
+  obtain ⟨μ, hμ, hfix, κ, hκ1, hκ2, hκ⟩ := hKc hθc hθm hSm hθ ν hperm hU h151 η hγ lam hlam s
+  have := hμ.1
+  obtain ⟨ρ, hρ1, hρ2, hρ⟩ :=
+    exists_coupling_dilutedJointDensity_le_add η s hθm hθ ν lam hμ.2 hκ1 hκ2
+  refine ⟨μ, hμ, hfix, ρ, hρ1, hρ2, hρ.trans ?_⟩
+  obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure η
+  have hS0 : 0 ≤ᵐ[ν] Sθ := ae_of_all _ fun t => (abs_nonneg _).trans (hθ t fun _ => x₀)
+  let E₂ : ℝ := ∫ t, exp (2 * Sθ t) ∂ν
+  have hE₂ : 1 ≤ E₂ := one_le_integral_exp_mul (by norm_num) hS0
+    (integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable hS0 2
+      (integrable_mul_exp_mul_of_le hSm.aemeasurable hS0 (by norm_num) hU))
+  let N := Fintype.card ι
+  let k := s.card
+  let P := dilutedDisorder ι (q + 1) ν lam
+  have hθm' (t : T) : Measurable (θ t) := hθm.comp measurable_prodMk_left
+  let H (ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T)) : ℝ :=
+    ∫ ε, |dilutedJointDensity η s θ ω ε - ∏ i : {i : ι // ¬ i ∉ s},
+      ∫ x, dilutedJointDensity η s θ ω (Function.update x i (ε i))
+        ∂Measure.pi fun _ : {i : ι // ¬ i ∉ s} => η| ∂Measure.pi fun _ : {i : ι // ¬ i ∉ s} => η
+  have hH0 (ω) : 0 ≤ H ω := integral_nonneg fun _ => abs_nonneg _
+  have hH2 : ∫ ω, H ω ∂P ≤ 2 := by
+    have h := norm_integral_le_of_norm_le_const (μ := P) (f := H) (C := 2) (ae_of_all _ fun ω => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (hH0 ω)]
+      exact integral_abs_cavityDensity_sub_prod_marginals_le_two hθm' hθ s η ω)
+    rw [probReal_univ, mul_one, Real.norm_eq_abs] at h
+    exact (le_abs_self _).trans h
+  have hEm : ∫ ω, H ω ∂P ≤ Kb * k ^ 3 / N * E₂ := by
+    rcases Nat.eq_zero_or_pos k with hk | hk
+    · have : IsEmpty {i : ι // ¬ i ∉ s} := by
+        rw [Finset.card_eq_zero.1 hk]
+        exact ⟨fun i => i.2 (Finset.notMem_empty _)⟩
+      have hH (ω) : H ω = 0 := by
+        have := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ s η ω
+        exact integral_abs_sub_prod_integral_update_of_isEmpty η
+          (integral_cavityDensity hθm' hθ s η _ _ _)
+      simp [hH, hk]
+    have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
+    have hN0 : 0 < N := hk.trans_le (card_le_univ s)
+    have hNr : (0 : ℝ) < N := by exact_mod_cast hN0
+    have hrhs : 0 ≤ Kb * k ^ 3 / N * E₂ := by positivity
+    by_cases hsmall : 2 * k ≤ N ∧ q + 1 < N
+    · obtain ⟨h2k, hpN⟩ := hsmall
+      have hlam' : (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (q + 1 - 1) ≤ γ₀ := by
+        simpa [hlam] using hγ
+      have h610 : 16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 :=
+        mul_integral_mul_exp_mul_le_of_le hS0 le_rfl hU (by positivity)
+          (sixteen_mul_le_coefficient_6151 q hg) h151
+      have hb := hKm hθm hSm hθ ν hU η h610 s (by omega) hpN lam hlam'
+      simp only [Nat.add_sub_cancel, hlam] at hb
+      have hq1 : ((q + 1 : ℕ) : ℝ) - 1 = q := by push_cast; ring
+      refine hb.trans ?_
+      rw [hq1]
+      refine (marginalProductBound_le_cube_div hKm0 γ.2 (by exact_mod_cast hγ) q.cast_nonneg hk1
+        (by exact_mod_cast h2k) hE₂).trans ?_
+      gcongr
+      dsimp [Kb, Q]
+      linarith [(by positivity : (0 : ℝ) ≤ p)]
+    · have h2N : 2 * (N : ℝ) ≤ 4 * p * k ^ 3 := by
+        have hp1 : (1 : ℝ) ≤ p := by dsimp [p]; exact_mod_cast Nat.succ_pos q
+        have hk3 : (k : ℝ) ≤ k ^ 3 := le_self_pow₀ hk1 (by norm_num)
+        rcases not_and_or.1 hsmall with h | h
+        · have : (N : ℝ) < 2 * k := by exact_mod_cast (by omega : N < 2 * k)
+          nlinarith
+        · have : (N : ℝ) ≤ p := by dsimp [p]; exact_mod_cast (by omega : N ≤ q + 1)
+          nlinarith
+      refine hH2.trans ?_
+      rw [div_mul_eq_mul_div, le_div_iff₀ hNr]
+      have : 4 * p ≤ Kb := by dsimp [Kb]; nlinarith [hKm0]
+      calc 2 * (N : ℝ) ≤ 4 * p * k ^ 3 * 1 := by linarith
+        _ ≤ Kb * k ^ 3 * E₂ := by gcongr
+  calc ENNReal.ofReal (∫ ω, H ω ∂P) + ∫⁻ z, ∑ i ∈ s, edist (z.1 i) (z.2 i) ∂κ
+      ≤ ENNReal.ofReal (Kb * k ^ 3 / N * E₂) + ENNReal.ofReal (Kc * k ^ 3 / N * E₂) :=
+        add_le_add (ENNReal.ofReal_le_ofReal hEm) hκ
+    _ = ENNReal.ofReal ((Kc + Kb) * k ^ 3 / N * E₂) := by
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1
+        ring
 
 end SpinGlasses

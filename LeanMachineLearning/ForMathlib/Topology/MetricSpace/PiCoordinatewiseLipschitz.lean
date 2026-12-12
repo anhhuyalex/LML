@@ -6,6 +6,9 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Basic
+public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+public import Mathlib.Topology.MetricSpace.Pseudo.Pi
+public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Basic
 
@@ -16,14 +19,28 @@ A function on `ι → E` that is Lipschitz in each coordinate separately (with c
 arbitrary values of the other coordinates in a set `s`) satisfies
 `dist (f x) (f y) ≤ ∑ i, c i * dist (x i) (y i)`
 (`dist_le_sum_of_dist_update_le`). This is the step "replacing `Y_j` by `X_j` one at a time" of
-Talagrand's proof of Lemma 6.6.2.
+Talagrand's proof of Lemma 6.6.2. A bound of this shape at one point `x₀` already gives continuity
+at `x₀` (`continuousAt_of_dist_le_sum_mul_dist`), whatever the signs of the constants.
 -/
 
 @[expose] public section
 
 open Function Finset
 
-variable {ι E F : Type*} [Fintype ι] [DecidableEq ι] [PseudoMetricSpace E] [PseudoMetricSpace F]
+variable {ι E F : Type*} [Fintype ι] [PseudoMetricSpace E] [PseudoMetricSpace F]
+
+/-- **Continuity from a coordinatewise distance bound at one point.** If
+`dist (f x) (f x₀) ≤ ∑ i, c i * dist (x i) (x₀ i)` for every `x`, then `f` is continuous at `x₀`.
+No sign condition on the constants `c i` is needed. -/
+theorem continuousAt_of_dist_le_sum_mul_dist {f : (ι → E) → F} {x₀ : ι → E} {c : ι → ℝ}
+    (h : ∀ x, dist (f x) (f x₀) ≤ ∑ i, c i * dist (x i) (x₀ i)) : ContinuousAt f x₀ := by
+  have hc : Continuous fun x : ι → E => ∑ i, c i * dist (x i) (x₀ i) :=
+    continuous_finsetSum _ fun i _ => continuous_const.mul ((continuous_apply i).dist
+      continuous_const)
+  exact tendsto_iff_dist_tendsto_zero.2
+    (squeeze_zero (fun _ => dist_nonneg) h (by simpa using hc.tendsto x₀))
+
+variable [DecidableEq ι]
 
 /-- **Replacing one coordinate at a time.** Let `f` be a function on `ι → E` (`ι` finite) such that
 changing one coordinate `x i` of a configuration to any `y ∈ s` moves `f x` by at most

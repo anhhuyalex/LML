@@ -145,7 +145,6 @@ theorem integral_interp_external_field_ibp (N M : ℕ) {V : (Fin M → ℝ) → 
           (Y := fun _ x => ((x.1 i : ℤ) : ℝ)) hEm hspin)
     refine (integrable_abs_interpDisorder_z' N M i).mono' hLm.aestronglyMeasurable
       (ae_of_all _ fun ω => ?_)
-    have := hprob ω
     rw [Real.norm_eq_abs, abs_mul]
     exact mul_le_of_le_one_right (abs_nonneg _)
       (abs_integral_le_of_forall_abs_le _ fun _ => (abs_units_cast_eq_one _).le)
@@ -157,7 +156,6 @@ theorem integral_interp_external_field_ibp (N M : ℕ) {V : (Fin M → ℝ) → 
         (E := fun ω x => interpEnergy N M V q r s ω x) hEm
         (G := fun _ τ => (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) hGm).aestronglyMeasurable
       1 (ae_of_all _ fun ω => ?_)
-    have := hprob ω
     rw [Real.norm_eq_abs]
     exact abs_integral_le_of_forall_abs_le _ fun _ => by
       rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one]
@@ -183,7 +181,6 @@ theorem integral_interp_external_field_ibp (N M : ℕ) {V : (Fin M → ℝ) → 
         ∫ x, (2 * √(1 - s))⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ω.2 i * √r
           ∂(interpBase N M).tilted (interpEnergy N M V q r s ω) =
         (2 * √(1 - s))⁻¹ * √r * ∑ i, L i ω := by
-      have := hprob ω
       have hin (i : Fin (N + 1)) : Integrable (fun x : InterpState N M =>
           ((x.1 i : ℤ) : ℝ) * ω.2 i * √r)
           ((interpBase N M).tilted (interpEnergy N M V q r s ω)) :=
@@ -209,7 +206,6 @@ theorem integral_interp_external_field_ibp (N M : ℕ) {V : (Fin M → ℝ) → 
           ((N : ℝ) + 1) ∂(Measure.pi fun _ : Fin 2 =>
             (interpBase N M).tilted (interpEnergy N M V q r s ω)) =
         ((N : ℝ) + 1)⁻¹ * ∑ i, Q i ω := by
-      have := hprob ω
       have hin (i : Fin (N + 1)) : Integrable (fun τ : Fin 2 → InterpState N M =>
           (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ))
           (Measure.pi fun _ : Fin 2 => (interpBase N M).tilted (interpEnergy N M V q r s ω)) :=

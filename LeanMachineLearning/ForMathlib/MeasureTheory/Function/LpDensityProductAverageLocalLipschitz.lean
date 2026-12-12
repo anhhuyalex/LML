@@ -159,16 +159,11 @@ private theorem continuous_integral_integral_pi_withDensity_ofReal
     (hWM : ∀ σ ε, W σ ε ≤ M) :
     Continuous fun X : ι → 𝒟[η] => ∫ ε, ∫ σ, W σ ε
       ∂ρ[fun i => (X i : Lp ℝ 1 η)] ∂η := by
-  refine continuous_iff_continuousAt.2 fun X₀ => ?_
-  have hbound : Continuous fun X : ι → 𝒟[η] =>
-      M / 2 * ∑ i, dist (X i : Lp ℝ 1 η) (X₀ i : Lp ℝ 1 η) :=
-    continuous_const.mul (continuous_finsetSum _ fun i _ =>
-      ((continuous_apply i).subtype_val).dist continuous_const)
-  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun X => ?_)
-    (by simpa using hbound.tendsto X₀))
+  refine continuous_iff_continuousAt.2 fun X₀ => continuousAt_of_dist_le_sum_mul_dist
+    (c := fun _ => M / 2) fun X => ?_
   change |(∫ ε, ∫ σ, W σ ε ∂ρ[fun i => (X i : Lp ℝ 1 η)] ∂η) -
     (∫ ε, ∫ σ, W σ ε ∂ρ[fun i => (X₀ i : Lp ℝ 1 η)] ∂η)| ≤ _
-  simp only [dist_eq_norm]
+  simp only [Subtype.dist_eq, dist_eq_norm, ← Finset.mul_sum]
   exact abs_integral_integral_pi_withDensity_ofReal_sub_le hWm hW0 hWM
     (fun i => (X i).2.1) (fun i => (X i).2.2) (fun i => (X₀ i).2.1) (fun i => (X₀ i).2.2)
 
@@ -178,15 +173,9 @@ theorem continuous_normalizedProductAverage
     (hWm : Measurable fun p : (ι → α) × α => W p.1 p.2) (hW0 : ∀ σ ε, 0 < W σ ε)
     (hWM : ∀ σ ε, W σ ε ≤ M) :
     Continuous fun X : ι → 𝒟[η] => normalizedProductAverage η W (fun i => (X i : Lp ℝ 1 η)) := by
-  refine continuous_iff_continuousAt.2 fun X₀ => ?_
-  let C : ℝ := M / (∫ ε, ∫ σ, W σ ε ∂ρ[fun i => (X₀ i : Lp ℝ 1 η)] ∂η)
-  have hbound : Continuous fun X : ι → 𝒟[η] =>
-      C * ∑ i, dist (X i : Lp ℝ 1 η) (X₀ i : Lp ℝ 1 η) :=
-    continuous_const.mul (continuous_finsetSum _ fun i _ =>
-      ((continuous_apply i).subtype_val).dist continuous_const)
-  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun X => ?_)
-    (by simpa using hbound.tendsto X₀))
-  simp only [dist_eq_norm]
+  refine continuous_iff_continuousAt.2 fun X₀ => continuousAt_of_dist_le_sum_mul_dist
+    (c := fun _ => M / ∫ ε, ∫ σ, W σ ε ∂ρ[fun i => (X₀ i : Lp ℝ 1 η)] ∂η) fun X => ?_
+  simp only [Subtype.dist_eq, dist_eq_norm, ← Finset.mul_sum]
   exact norm_normalizedProductAverage_sub_le_div hWm hW0 hWM
     (fun i => (X i).2.1) (fun i => (X i).2.2) (fun i => (X₀ i).2.1) (fun i => (X₀ i).2.2)
 

@@ -131,7 +131,6 @@ theorem hasDerivAt_skVectorFieldAverage_temperature {d : ℕ} {Ω R : Type*} [Me
     refine (norm_integral_le_of_norm_le_const (C := C) (Filter.Eventually.of_forall fun ω =>
         ?_)).trans
       (by simp)
-    have := hprob ω
     have := norm_integral_le_of_norm_le_const
       (μ := Measure.pi fun _ : Option (Option R) => μ.tilted (en ω)) (f := G) (C := C)
       (Filter.Eventually.of_forall fun σ => by simpa using hG σ)

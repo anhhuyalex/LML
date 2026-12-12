@@ -10,7 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpin
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnaryClauses
 
 /-!
-# Theorems 6.6.4 and 6.6.8: the continuous-spin solution of the diluted model
+# The cost bound of Theorem 6.6.8: the continuous-spin solution of the diluted model
 
 Combining the conditional bounds `exists_continuousSpinCost_le` and
 `exists_coupling_siteDensities_le`, whose hypothesis `h646` is the estimate of the continuous
@@ -29,7 +29,7 @@ of functions `θ t`.
 
 ## Main declarations
 
-* `SpinGlasses.exists_continuousSpinCost_le_of_slot_invariant` (Theorem 6.6.4),
+* `SpinGlasses.exists_continuousSpinCost_le_of_slot_invariant` (the bound on `D(N, γ₀, k)`),
 * `SpinGlasses.exists_coupling_siteDensities_le_of_slot_invariant` (Theorem 6.6.8).
 
 ## References
@@ -46,14 +46,15 @@ namespace SpinGlasses
 
 universe w₁ w₂
 
-/-- **Theorem 6.6.4 (6.152).** Under (6.62) (here `16 γ₀ p E S e^{4S} ≤ 1`) and a law of the clause
-parameters that is invariant under permutations of the slots of `θ` (`hperm`), for `A(0) = A₀`
-large and `A(n + 1) = A₀ + 40 p³ (γ₀ + γ₀³) B A(n)`, `B = 4 E S e^{2S}`: for the Gibbs densities
-`Y_i ∈ 𝒟` of the spins of every `N`-site system of rate `γ ≤ γ₀` and every set of `k` sites
-(through the supremum `continuousSpinCost`), the transport cost for the `ℓ¹(L¹(η))` cost between
-the law of `(Y_i)_{i ∈ A}` and `μ_γ^{⊗ A}` is at most `2^{1-n} k + k³ A(n) / N`, `μ_γ` the fixed
-point of Theorem 6.6.1. For `q = 0` (unary clauses, `p = 1`) the cost vanishes
-(`continuousSpinCost_unary`) and the bound holds because its right-hand side is nonnegative. -/
+/-- **The induction bound on `D(N, γ₀, k)` in the proof of Theorem 6.6.8.** Under (6.62) (here
+`16 γ₀ p E S e^{4S} ≤ 1`) and a law of the clause parameters that is invariant under permutations of
+the slots of `θ` (`hperm`), for `A(0) = A₀` large and `A(n + 1) = A₀ + 40 p³ (γ₀ + γ₀³) B A(n)`,
+`B = 4 E S e^{2S}`: for the Gibbs densities `Y_i ∈ 𝒟` of the spins of every `N`-site system of rate
+`γ ≤ γ₀` and every set of `k` sites (through the supremum `continuousSpinCost`), the transport cost
+for the `ℓ¹(L¹(η))` cost between the law of `(Y_i)_{i ∈ A}` and `μ_γ^{⊗ A}` is at most
+`2^{1-n} k + k³ A(n) / N`, `μ_γ` the fixed point of Theorem 6.6.1. For `q = 0` (unary clauses,
+`p = 1`) the cost vanishes (`continuousSpinCost_unary`) and the bound holds because its right-hand
+side is nonnegative. -/
 theorem exists_continuousSpinCost_le_of_slot_invariant (q : ℕ) (γ₀ : ℝ≥0) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {α : Type w₁} [MeasurableSpace α] {T : Type w₂} [MeasurableSpace T]
       {θ : T → (Fin (q + 1) → α) → ℝ},

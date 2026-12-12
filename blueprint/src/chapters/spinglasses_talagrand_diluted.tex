@@ -2811,7 +2811,8 @@ $\sigma$-algebra on it for which it is a Borel space (two instance hypotheses on
   \lean{MeasureTheory.isClosed_setOf_ae_nonneg_integral_eq_one,
     MeasureTheory.norm_eq_one_of_ae_nonneg_of_integral_eq_one,
     MeasureTheory.edist_le_two_of_ae_nonneg_of_integral_eq_one,
-    MeasureTheory.exists_ae_nonneg_integral_eq_one, fact_one_ne_top_ennreal}
+    MeasureTheory.exists_ae_nonneg_integral_eq_one, MeasureTheory.map_setOf_ae_nonneg_integral_eq_one,
+    fact_one_ne_top_ennreal}
   \leanok
 \talsource{Section~6.6, (6.132) and (6.138)}
 Let $\eta$ be a probability measure. Then $\mathcal D$ is a nonempty closed subset of $L^1(\eta)$,
@@ -3144,8 +3145,9 @@ in the densities from Lemma~6.6.2 plus measurability in the clause parameters).
 on measures on the subtype $\mathcal D$; the cavity densities are an i.i.d.\ array indexed by clause and position
 (as in Remark~\ref{rem:sg-tal:diluted-order-parameter}). The refactoring of Milestone~D: its contraction
 estimate (6.56)--(6.59) is now the case $W=Y=\mathbb R$, $C=[-1,1]$ of
-Theorem~\ref{thm:sg-tal:poisson-clause-contraction}. Theorem~6.6.3 is Theorem~\ref{thm:sg-tal:continuous-thm-6-6-3}. Not formalized: Theorems~6.6.4 and~6.6.8,
-Lemma~6.6.6.
+Theorem~\ref{thm:sg-tal:poisson-clause-contraction}. Theorem~6.6.3 is Theorem~\ref{thm:sg-tal:continuous-thm-6-6-3}. Theorems~6.6.4 and~6.6.8 are
+Theorems~\ref{thm:sg-tal:continuous-thm-6-6-4-joint} and~\ref{thm:sg-tal:continuous-thm-6-6-8-rate}; Lemma~6.6.6 is
+Lemma~\ref{lem:sg-tal:continuous-lemma-6-6-6}.
 \end{remark}
 
 \begin{lemma}[Averages of families of $L^1$ classes]\label{lem:sg-tal:l1-section-integral}
@@ -3335,8 +3337,8 @@ invariant under permutations of the arguments, i.e.\ $\nu\circ(t\mapsto\theta_t\
 permutation $\pi$ of the $p$ slots; both examples of Section~6.1 satisfy it. The Ising analogue (a deterministic
 $\theta(s_1,s_2)=hs_1$ and Theorem~6.4.1) shows the same phenomenon. Lean: Theorem~6.6.3 and
 Theorem~6.2.2 (Theorem~\ref{thm:sg-tal:continuous-thm-6-6-3}) do \emph{not} need the symmetry, since they are
-statements about the sorted-clause model for a fixed site $i$; Theorems~6.6.4 and~6.6.8 are not formalized yet, and
-will carry this hypothesis.
+statements about the sorted-clause model for a fixed site $i$; Theorems~6.6.4 and~6.6.8
+(Theorems~\ref{thm:sg-tal:continuous-thm-6-6-4-joint} and~\ref{thm:sg-tal:continuous-thm-6-6-8-rate}) carry this hypothesis.
 
 (2) \emph{(6.149) holds only on average over the family parameter, so Property~$C$ cannot be applied pointwise.}
 The book proves Theorem~6.6.3 by ``replacing everywhere $f'$ by the average of $f'_\omega$ in $\omega$''. The
@@ -3418,8 +3420,8 @@ and each clause may depend on any of its coordinates through $W_j(\rho,x)$, so t
 (3) \emph{Argument.} The book applies (6.150) to $f=\mathrm{Av}\,\mathcal E'_i\mathrm{Av}\,\mathcal E_{i-1}$ with the removed spins as the family parameter
 $\omega$ and a replicated copy $\mathcal E'_i$ of $\mathcal E_i$. The Lean proof avoids both: it takes the $L^1(\eta')$-valued observable $[\mathcal E(\rho,\cdot)]$ itself, so
 (6.149) holds with equality ($\|f'\|=f$), and Property~$C$ is used for $L^1(\eta')$ rather than (6.150) with a family. (4) \emph{Differences recorded.} The constant: see
-Remark~\ref{rem:sg-tal:continuous-errata-6156}. Proposition~6.6.5 (the same estimate on $\Omega^c$ with the factor $\mathbf 1_{\Omega^c}$ and
-Theorem~6.6.4's chain) is not formalized yet.
+Remark~\ref{rem:sg-tal:continuous-errata-6156}. Proposition~6.6.5 (the same estimate on $\Omega^c$ with the factor $\mathbf 1_{\Omega^c}$) is
+Theorem~\ref{thm:sg-tal:continuous-prop-6-6-5}, and Theorem~6.6.4 is Theorem~\ref{thm:sg-tal:continuous-thm-6-6-4-joint}.
 \end{remark}
 
 \begin{lemma}[Talagrand (6.164): the $L^1$ distance of product densities]\label{lem:sg-tal:continuous-tensor-l1}
@@ -3523,8 +3525,8 @@ indicator inside; Lean proves the estimate for the whole space, adding $2\mathrm
 combines the two in (6.163)). The constant is $K\,(k\gamma+(k\gamma)^2)/(N-k)$ with $\gamma$ explicit instead of the book's unspecified $K k^2$; the two agree for $N\ge2k$, $\gamma\le\gamma_0$.
 (4) \emph{Differences recorded.} The statement is for an arbitrary spin space; the Ising Lemma~6.4.3 is the corollary obtained by integrating $\varepsilon_\ell$ against the density
 (\texttt{cavityRatio\_eq\_integral\_mul\_cavityDensity}); its proof from this theorem is kept in \texttt{docs/review\_snippets/CavityDensityIsingCorollary.lean} and will
-replace the proof in \texttt{RemovedSitesMagnetization.lean}. Proposition~6.6.7 (the passage from the density of the last $k$ spins to $\bigotimes V_\ell$, (6.159)--(6.160)) is Theorem~\ref{thm:sg-tal:continuous-prop-6-6-7}; not yet formalized:
-Theorems~6.6.4 and~6.6.8.
+replace the proof in \texttt{RemovedSitesMagnetization.lean}. Proposition~6.6.7 (the passage from the density of the last $k$ spins to $\bigotimes V_\ell$, (6.159)--(6.160)) is Theorem~\ref{thm:sg-tal:continuous-prop-6-6-7}; Theorems~6.6.4 and~6.6.8 are
+Theorems~\ref{thm:sg-tal:continuous-thm-6-6-4-joint} and~\ref{thm:sg-tal:continuous-thm-6-6-8-rate}.
 \end{remark}
 
 \begin{lemma}[Talagrand (6.162): the density of the removed spins is a product off the rare event]\label{lem:sg-tal:cavity-density-product}
@@ -3743,7 +3745,7 @@ A cost strictly below a bound gives a coupling below the bound (definition of th
 \talsource{Section~6.6, Theorems~6.6.4 and~6.6.8, source lines 14884--15130}
 \uses{thm:sg-tal:continuous-thm-6-6-4, thm:sg-tal:continuous-thm-6-6-8, rem:sg-tal:continuous-errata}
 \emph{(1) Hypotheses assumed by the book.} (6.151) (a bounded continuous mark with the Lipschitz-type regularity), $\gamma\le\gamma_0$, a measurable countably generated spin space; the statement of 6.6.4 is for the first $k$ sites and the proof of 6.6.8 says to ``copy the proof of Theorem 6.4.1''.
-Lean assumes: joint measurability of $\theta$, a measurable bound $S_\theta$ with $S_\theta e^{4S_\theta}$ integrable and (6.62), $\eta$ a probability measure on a countably generated space with $L^1(\eta^{\otimes L})$ separable for every finite $L$, and the hypothesis \texttt{h646}, the analogue of Proposition~6.4.6: the estimate of the law of $w$ by $T_\gamma(\mu_-)^{\otimes A}$, stated for all systems with the constant $4k^2q\gamma/N+2k\mathrm P(\Omega)$ of the Ising case.
+Lean assumes: joint measurability of $\theta$, a measurable bound $S_\theta$ with $S_\theta e^{4S_\theta}$ integrable and (6.62), $\eta$ a probability measure on a countably generated space (the separability of $L^1(\eta)$ and of every $L^1(\eta^{\otimes L})$ is derived from it, \texttt{MeasurableSpace.CountablyGenerated.pi}), and the hypothesis \texttt{h646}, the analogue of Proposition~6.4.6: the estimate of the law of $w$ by $T_\gamma(\mu_-)^{\otimes A}$, stated for all systems with the constant $4k^2q\gamma/N+2k\mathrm P(\Omega)$ of the Ising case.
 \emph{(2) Needed and weakenable.} All hypotheses besides \texttt{h646} are used. \texttt{h646} is not provable without a symmetry of the mark law under permutations of the slots of $\theta$ (Remark~\ref{rem:sg-tal:continuous-errata}); once it is proved with that hypothesis (the proof is that of Proposition~6.4.6 with densities in place of means), it is the only place where the symmetry enters, since the cost $c$ is a supremum over all sets of at most $k$ sites.
 \emph{(3) Shorter, stronger or supplied arguments.} (a) \emph{Skipped step:} the book's ``copy the proof'' hides three changes recorded here: the Lipschitz estimate (Lemma~6.6.2) holds only for densities, so the mixture coupling is used in a version for laws concentrated on a set; the density of a removed spin under a product is the marginal of (6.154), whose normalized-average form holds for every disorder, while the labelled form (6.162) holds only off $\Omega$; and the operators $T_\gamma$, $T_{\gamma+\delta}$ must be compared through (6.61) with the diameter $2$ of $\mathcal D$. (b) \emph{Sharper:} the rare event keeps the explicit term $2k\mathrm P(\Omega)$ and the constants are those of Theorem 6.4.1. (c) Theorem 6.6.8 is stated with a slack $\varepsilon$ (the infimum in the transport cost is not claimed to be attained); the book's $K(p,\gamma_0)$ absorbs it.
 \emph{(4) Differences recorded.} The statement is for all sets of at most $k$ sites (a supremum), so the book's ``by symmetry'' for the last $k$ sites is not needed except in \texttt{h646}; the cost is measured in $\ell^1(L^1(\eta))$ for the vector of Gibbs densities rather than for the law of the first $k$ sites. The analogue of Proposition~6.4.6 is proved in Proposition~\ref{prop:sg-tal:continuous-prop-646} (the transposition of the 6.4.6 proof: a mixture over the counts of the clauses meeting $A$, moving the removed site into the last slot by a permutation of the slots); the unconditional theorems are Theorem~\ref{thm:sg-tal:continuous-solution}.
@@ -3815,13 +3817,13 @@ Under (6.62) $16\gamma_0pE(Se^{4S})\le1$ and the slot invariance \texttt{hperm} 
 \end{theorem}
 
 \begin{proof}
-For $p\ge2$: Theorems~\ref{thm:sg-tal:continuous-thm-6-6-4} and~\ref{thm:sg-tal:continuous-thm-6-6-8} with the hypothesis \texttt{h646} supplied by Proposition~\ref{prop:sg-tal:continuous-prop-646}. For $p=1$ the cost vanishes and the coupling is the diagonal (Theorem~\ref{thm:sg-tal:unary-clauses-solution}); the right-hand sides are nonnegative because the recursion $A(n+1)=A_0+c\,A(n)$ with $A_0\ge4>0$ and $c\ge0$ keeps $A$ nonnegative (\texttt{nonneg\_of\_recursion}).
+For $p\ge2$: Theorems~\ref{thm:sg-tal:continuous-thm-6-6-4} and~\ref{thm:sg-tal:continuous-thm-6-6-8} with the hypothesis \texttt{h646} supplied by Proposition~\ref{prop:sg-tal:continuous-prop-646}. For $p=1$ the cost vanishes and the coupling is the diagonal (Theorem~\ref{thm:sg-tal:unary-clauses-solution}); the right-hand sides are nonnegative because the recursion $A(n+1)=A_0+c\,A(n)$ with $A_0\ge4>0$ and $c\ge0$ keeps $A$ nonnegative (\texttt{le\_of\_succ\_eq\_add\_mul}).
 \end{proof}
 
 \begin{remark}[Comparison with the book: the analogue of Proposition 6.4.6 for continuous spins and the unconditional Theorems 6.6.4 and 6.6.8]\label{rem:sg-tal:continuous-prop-646}
 \talsource{Section~6.6, Theorems~6.6.4 and~6.6.8 (``copy the proof of Theorem 6.4.1''), source lines 14884--15130; Section~6.4, Proposition~6.4.6, lines 14160--14222}
 \uses{prop:sg-tal:continuous-prop-646, thm:sg-tal:continuous-solution, rem:sg-tal:replica-symmetric-prop-646, rem:sg-tal:continuous-thm-6-6-4, rem:sg-tal:continuous-errata}
-\emph{(1) Hypotheses of the book and what Lean assumes.} The book does not state this proposition for continuous spins at all (``copy the proof''); it takes the setting of Section 6.6: a bounded continuous $\theta$ with (6.151), exchangeable clauses, (6.62). Lean assumes joint measurability of $\theta$, a measurable bound $S_\theta$ with $S_\theta e^{4S_\theta}$ integrable and (6.62), $\eta$ a probability measure on a countably generated space with $L^1(\eta)$ and every $L^1(\eta^{\otimes L})$ separable, and the slot-invariance hypothesis \texttt{hperm}; the proposition itself needs neither (6.62) nor Property~$C$ (they enter through $\mu_-$).
+\emph{(1) Hypotheses of the book and what Lean assumes.} The book does not state this proposition for continuous spins at all (``copy the proof''); it takes the setting of Section 6.6: a bounded continuous $\theta$ with (6.151), exchangeable clauses, (6.62). Lean assumes joint measurability of $\theta$, a measurable bound $S_\theta$ with $S_\theta e^{4S_\theta}$ integrable and (6.62), $\eta$ a probability measure on a countably generated space with $L^1(\eta)$ and every $L^1(\eta^{\otimes L})$ separable (the unconditional theorems derive this separability from the countable generation), and the slot-invariance hypothesis \texttt{hperm}; the proposition itself needs neither (6.62) nor Property~$C$ (they enter through $\mu_-$).
 
 \emph{(2) Which hypotheses are needed.} All are used. \texttt{hperm} is used only in Lemma~\ref{lem:sg-tal:continuous-removed-sites-terms-density} (the marks read through a slot permutation are again i.i.d.\ of law $\nu$), because the set $A$ of removed sites is arbitrary and the cost $c$ is a supremum over all sets; without it the statement is false (Remark~\ref{rem:sg-tal:continuous-errata}). For a general measurable spin space it cannot be weakened to the law of $\theta$ on the product $\sigma$-algebra of functions: the evaluation $(f,x)\mapsto f(x)$ is not jointly measurable, so the field is not a measurable function of the function-valued mark; for marks continuous in the spins on a second countable metrizable spin space it can, see Theorem~\ref{thm:sg-tal:continuous-solution-law}. The Lean form is the realisation of the symmetry on the parameter space itself: for every slot permutation $\psi$ there is a measurable $\nu$-preserving $e_\psi$ with $\theta_{e_\psi t}=\theta_t(\cdot\circ\psi)$. For a finite spin space it is implied by the Ising form $\nu\circ(t\mapsto\theta_t(\cdot\circ\psi))^{-1}=\nu\circ\theta^{-1}$ (take the parameter space of the functions $\theta_t$ and $e_\psi f=f(\cdot\circ\psi)$), so Theorem~6.4.1 is the special case.
 
@@ -3856,6 +3858,89 @@ The Gibbs densities, the operator $T_\gamma$ and the cost $c$ depend on the mark
 \talsource{Section~6.6, Theorems~6.6.4 and~6.6.8, source lines 14884--15130}
 \uses{thm:sg-tal:continuous-solution-law, rem:sg-tal:continuous-prop-646, rem:sg-tal:convex-comparison-678-law}
 (1) \emph{Hypotheses assumed by the book.} Bounded continuous $\theta$ (6.151), exchangeable clauses (``by symmetry''), (6.62). (2) \emph{Needed and weakenable.} The coupling form \texttt{hperm} is stronger than needed: the function law form suffices, once the marks are continuous in the spins so that the canonical model of the function-valued marks has a jointly measurable evaluation. This corrects the statement in Remark~\ref{rem:sg-tal:continuous-prop-646}(2) that the weakening needs separate measurability: it holds under the book's continuity (6.151), with the spin space second countable metrizable. The added hypotheses relative to the coupling form are exactly the continuity of $\theta_t$ in the spins and the topology of the spin space; the continuity is the book's own assumption, and the form with $\theta$ merely measurable in the spins keeps the coupling hypothesis. (3) \emph{Shorter or stronger.} The relabelling is a short transport (same pattern as for Theorem~\ref{thm:sg-tal:convex-spin-independence-law}); the one extra step is that the symmetry hypotheses and the recursion are monotone in the bound $S_\theta$, so the sup norm may replace the given bound without changing $K$, $A_0$ or the recursion. (4) \emph{Differences recorded.} The constants are those of the coupling form; the sup norm $S'$ is used only on the canonical model.
+\end{remark}
+
+\begin{theorem}[Talagrand Theorem~6.6.8 (6.165): the one-site densities under (6.151)]\label{thm:sg-tal:continuous-thm-6-6-8-rate}
+  \lean{SpinGlasses.exists_coupling_siteDensities_le_div,
+    SpinGlasses.sixteen_mul_le_coefficient_6151, SpinGlasses.le_two_mul_of_succ_eq_add_mul,
+    MeasurableSpace.CountablyGenerated.iSup, MeasurableSpace.CountablyGenerated.pi}
+  \leanok
+  \uses{thm:sg-tal:continuous-solution-law}
+\talsource{Section~6.6, Theorem~6.6.4 for (6.151) (source line 14884) and Theorem~6.6.8, (6.165) (source line 15090)}
+For every $p=q+1\ge1$ and $\gamma_0\ge0$ there is a constant $K$, depending only on $p$ and $\gamma_0$, with the following property.
+Let the spin space be a second countable metrizable space whose $\sigma$-algebra is countably generated and contains the open sets, $\eta$ a probability measure on it,
+and $\theta_t$ marks continuous in the spins with $(t,x)\mapsto\theta_t(x)$ measurable, $|\theta_t|\le S_\theta(t)$, $S_\theta$ measurable,
+$\mathrm E S_\theta e^{4S_\theta}<\infty$, the law of $\theta$ invariant under every permutation of the $p$ slots, and (6.151) in the form
+$320p^3(\gamma_0+\gamma_0^3)\,\mathrm E S_\theta e^{4S_\theta}\le1$. Then for every finite linearly ordered set of $N$ sites, every $\gamma\le\gamma_0$ with
+$\lambda\binom{N-1}{q}=\gamma$, and every set $A$ of $k$ sites, there is a fixed point $\mu=T_\gamma\mu$ carried by the densities $\mathcal D$ and a coupling
+of the vector of Gibbs densities $(Y_i)_{i\in A}$ with i.i.d.\ densities $(X_i)_{i\in A}$ of law $\mu$ such that
+\[
+\mathrm E\sum_{i\in A}\|Y_i-X_i\|_1\le\frac{Kk^3}{N}\,\mathrm E e^{2S_\theta}.
+\]
+\end{theorem}
+
+\begin{proof}
+(6.151) with $K_1(p)=320p^3$ implies (6.62), $16\gamma_0p\,\mathrm ES_\theta e^{4S_\theta}\le1$ (\texttt{sixteen\_mul\_le\_coefficient\_6151}), and
+$40p^3(\gamma_0+\gamma_0^3)\cdot4\,\mathrm ES_\theta e^{2S_\theta}\le\frac12$, so the recursion $A(n+1)=A_0+cA(n)$ of Theorem~\ref{thm:sg-tal:continuous-solution-law}
+has $c\le\frac12$ and $A(n)\le2A_0$ (\texttt{le\_two\_mul\_of\_succ\_eq\_add\_mul}). Letting $n\to\infty$ in $c(\gamma,N,k)\le2^{1-n}k+2k^3A_0/N$ gives
+$c(\gamma,N,k)\le K'k^3\,\mathrm Ee^{2S_\theta}/N$ when $N\ge p$; when $N<p$
+the cost is at most $2k\le4pk^3/N$ (diameter $2$ of $\mathcal D$, \texttt{continuousSpinCost\_le}). A cost below the bound gives a coupling below the bound
+(\texttt{exists\_coupling\_of\_continuousSpinCost\_lt}), and $\mathrm Ee^{2S_\theta}\ge1$ absorbs the constants.
+\end{proof}
+
+\begin{theorem}[Talagrand Theorem~6.6.4 (6.152): the joint density of $k$ spins]\label{thm:sg-tal:continuous-thm-6-6-4-joint}
+  \lean{SpinGlasses.dilutedJointDensity, SpinGlasses.integrable_dilutedJointDensity,
+    SpinGlasses.map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity,
+    SpinGlasses.exists_coupling_dilutedJointDensity_le_add,
+    SpinGlasses.marginalProductBound_le_cube_div,
+    SpinGlasses.exists_coupling_dilutedJointDensity_le_div,
+    MeasureTheory.lpPiProduct, MeasureTheory.coeFn_lpPiProduct, MeasureTheory.lpPiProduct_mem,
+    MeasureTheory.norm_lpPiProduct_sub_le, MeasureTheory.edist_toL1_lpPiProduct,
+    MeasureTheory.continuousOn_lpPiProduct, MeasureTheory.measurable_lpPiProduct_comp,
+    MeasureTheory.exists_coupling_lpPiProduct_le_add,
+    MeasureTheory.integral_abs_sub_prod_integral_update_of_isEmpty}
+  \leanok
+  \uses{thm:sg-tal:continuous-thm-6-6-8-rate, thm:sg-tal:continuous-prop-6-6-7, lem:sg-tal:continuous-tensor-l1}
+\talsource{Section~6.6, Theorem~6.6.4, (6.151)--(6.152) (source lines 14884--14895), and the deduction from (6.159), (6.164), (6.165) (source lines 15075--15095)}
+Let $p=q+1\ge2$ and keep the hypotheses of Theorem~\ref{thm:sg-tal:continuous-thm-6-6-8-rate}. For a set $s$ of $k$ sites let $Y_{N,k}$ be the
+density with respect to $\eta^{\otimes s}$ of the law of $(\sigma_i)_{i\in s}$ under the Gibbs measure (\texttt{dilutedJointDensity};
+\texttt{map\_tilted\_dilutedEnergy\_eq\_withDensity\_dilutedJointDensity} identifies it as that density). There is a constant $K$, depending only on $p$ and
+$\gamma_0$, such that for every $N$, every $\gamma\le\gamma_0$ and every set $s$ of $k$ sites there are a fixed point $\mu=T_\gamma\mu$ carried by $\mathcal D$
+and i.i.d.\ densities $(X_i)_{i\in s}$ of law $\mu$, coupled with the disorder, with
+\[
+\mathrm E\int\Big|Y_{N,k}(\sigma)-\prod_{i\in s}X_i(\sigma_i)\Big|\,\mathrm d\eta^{\otimes s}(\sigma)\le\frac{Kk^3}{N}\,\mathrm Ee^{2S_\theta}.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $(Y_i)$ be the one-site densities, the marginals of $Y_{N,k}$. Theorem~\ref{thm:sg-tal:continuous-thm-6-6-8-rate} couples $(Y_i)$ with $(X_i)$;
+gluing this coupling with the disorder (\texttt{exists\_coupling\_dilutedJointDensity\_le\_add}) and the triangle inequality bound the left-hand side by
+$\mathrm E\|Y_{N,k}-\bigotimes Y_i\|_1+\mathrm E\sum_i\|Y_i-X_i\|_1$, using (6.164) for the second term
+(\texttt{exists\_coupling\_lpPiProduct\_le\_add}). When $2k\le N$ and $p<N$ the first term is bounded by (6.159)
+(Theorem~\ref{thm:sg-tal:continuous-prop-6-6-7}), and \texttt{marginalProductBound\_le\_cube\_div} turns its constant into $K'k^3/N\cdot\mathrm Ee^{2S_\theta}$.
+When $k=0$ the first term is $0$. Otherwise $N<2k$ or $N\le p$, and the first term is at most $2\le 4pk^3/N$ because both densities have $L^1$ norm one.
+\end{proof}
+
+\begin{remark}[Comparison with the book: Theorems 6.6.4 and 6.6.8 in the book's form]\label{rem:sg-tal:continuous-thm-6-6-4-joint}
+\talsource{Section~6.6, Theorems~6.6.4 and~6.6.8, source lines 14884--15130}
+\uses{thm:sg-tal:continuous-thm-6-6-8-rate, thm:sg-tal:continuous-thm-6-6-4-joint, rem:sg-tal:continuous-comparison-law, rem:sg-tal:continuous-errata}
+(1) \emph{Hypotheses assumed by the book.} (6.151) with an unspecified $K_1(p)$, a bounded $\theta$ continuous in the spins, $\gamma\le\gamma_0$, any $k$ and $N$, and a constant
+$K(p,\gamma_0)$; the spin space is a measurable space with a probability $\eta$ and $\mathcal D$ is treated as a Polish space.
+(2) \emph{Lean's hypotheses and which are needed.} $K_1(p)=320p^3$, which implies both (6.62) and (6.66). The slot invariance of the mark law is needed:
+without it (6.152) is false for $k=1$ (Remark~\ref{rem:sg-tal:continuous-errata}). $\mathrm ES_\theta e^{4S_\theta}<\infty$ replaces the boundedness of $\theta$.
+The spin space is second countable metrizable with a countably generated $\sigma$-algebra containing the open sets: the topology is used for the joint measurability of
+the evaluation of continuous marks (Theorem~\ref{thm:sg-tal:continuous-solution-law}), and the countable generation for the separability of $L^1(\eta)$ and of every
+$L^1(\eta^{\otimes L})$. Earlier versions also assumed this separability and the second countability of $L^1(\eta)$ as instance hypotheses; they are now derived
+(a countable product of countably generated $\sigma$-algebras is countably generated, \texttt{MeasurableSpace.CountablyGenerated.pi}). The joint statement (6.152)
+is proved for $p\ge2$ because (6.159) is. For $p=1$ the Gibbs measure is a product over the sites, so $Y_{N,k}$ is the product of its marginals and (6.152)
+reduces to (6.165), which Lean proves for $p=1$; that companion is not formalized yet.
+(3) \emph{Shorter, stronger or supplied arguments.} (a) \emph{Finding (skipped step):} the book deduces (6.152) from (6.159) and (6.165) for every $N$ and $k$, but
+the proof of (6.159) removes $k$ sites from a system that must keep at least $k$ sites and a clause outside them. Lean uses (6.159) only for $2k\le N$ and $p<N$,
+and covers the remaining sizes by the diameter $2$ of the densities, which costs $4pk^3/N$. Theorem~6.6.8 likewise needs $N\ge p$ for its recursion; for $N<p$ the
+same diameter bound applies. (b) \emph{Stronger:} the constant is uniform in the spin space, the reference measure $\eta$, the mark law and the system, and the coupling is
+a measure on (disorder, densities) whose first marginal is the law of the disorder and whose second is $\mu^{\otimes k}$.
+(4) \emph{Differences recorded.} The fixed point $\mu$ is constructed, not taken from Theorem~6.6.1; the sites are any finite linearly ordered set and $s$ any set of $k$ sites
+(not the first $k$).
 \end{remark}
 
 \begin{remark}[Erratum: the constant in (6.156) of Lemma 6.6.6 leaves the number of coordinates undefined]\label{rem:sg-tal:continuous-errata-6156}
@@ -4837,13 +4922,12 @@ Severity: false as printed (missing hypothesis).
     MeasureTheory.Measure.map_prod_prod_comp_fst, MeasureTheory.transportCost_self_of_diag,
     MeasureTheory.normalizedProductAverage_of_isEmpty}
   \leanok
-  \uses{thm:sg-tal:replica-symmetric-theorem-641, thm:sg-tal:continuous-solution}
 \talsource{Section~6.4, Theorem~6.4.1; Section~6.6, Theorems~6.6.4 and~6.6.8; Section~6.1 (the number $p$ of arguments of $\theta$ is any positive integer)}
 Let $p=1$, so that a clause $\theta_t(\sigma_i)$ is a random external field on one site, and let $\mu=T_\gamma\mu$ be a fixed point (on $[-1,1]$ for Ising spins, on the densities for continuous spins). Then the law of the magnetizations $(\langle\sigma_i\rangle)_{i\le N}$ (resp.\ of the Gibbs densities $(Y_i)_{i\le N}$) is exactly $\mu^{\otimes N}$. Hence the transport cost $c(\gamma,N,k)$ vanishes for all $N,k$ and all $\gamma$, the coupling of Theorem~6.6.8 is the diagonal of $\mu^{\otimes N}$ with $E\sum_{i\in A}\|Y_i-X_i\|_1=0$, and the bounds $c(\gamma,N,k)\le2^{1-n}k+k^3A(n)/N$ of Theorems~6.4.1 and~6.6.4 hold for all $n$, $N$, $k$ under the recursion for $A$, with no slot symmetry and no condition (6.62) used.
 \end{theorem}
 
 \begin{proof}
-For a clause $\{i\}$ the sorted-argument map is trivial, so the clauses are indexed by the sites and the energy is $\sum_i g_i(\sigma_i)$ with $g_i(x)=\sum_{j<r_i}\theta_{t_{ij}}(x)$ (\texttt{dilutedEnergy\_unary}); the Gibbs measure is therefore the product of the one-site tilts $\eta\,e^{g_i}/\int e^{g_i}d\eta$ (\texttt{tilted\_pi\_dilutedEnergy\_unary}, \texttt{Measure.pi\_tilted}). Consequently the magnetization of the site $i$ (Ising: $\int\sigma_i\,d\text{Gibbs}$; continuous: the density $e^{g_i}/\int e^{g_i}d\eta$, \texttt{gibbsSiteDensity\_unary}) is a measurable function $G$ of the clause $(r_i,t_{i\cdot})$ of $i$ alone, namely the field (6.51), resp.\ (6.137), with $q=0$ (\texttt{dilutedCavityField\_zero}; for continuous spins both sides are compared through the laws of the one-spin marginal, \texttt{map\_tilted\_dilutedEnergy\_eq\_withDensity}). The clauses of different sites are independent, so the law is $(\mathrm{Po}(\lambda)\otimes\nu^{\mathbb N})\circ G^{-1}$ to the power $N$ (\texttt{map\_dilutedDisorder\_unary}, a reindexing of the product disorder and \texttt{pi\_map\_pi}). The same one-site law is $T_\gamma\mu$ for every $\mu$: for $q=0$ the cavity field does not depend on the cavity means (the index $\mathrm{Fin}\,r\times\mathrm{Fin}\,0$ is empty; \texttt{normalizedProductAverage\_of\_isEmpty}, \texttt{map\_prod\_prod\_comp\_fst}), and $\lambda=\gamma$ as $\binom{N-1}0=1$. For a fixed point $T_\gamma\mu=\mu$ the law of the magnetizations is $\mu^{\otimes N}$ (\texttt{magnetizationLaw\_unary}, \texttt{siteDensityLaw\_unary}), and the cost to $\mu^{\otimes N}$ vanishes by the diagonal coupling (\texttt{transportCost\_self\_of\_diag}; for Theorem~6.6.8, \texttt{exists\_coupling\_siteDensities\_unary}). The right-hand side of the bound is nonnegative, as $A(n)\ge0$ by induction (\texttt{nonneg\_of\_recursion}; $A_0\ge4$ and $A(n+1)=A_0+cA(n)$ with $c\ge0$, using $S_\theta\ge0$).
+For a clause $\{i\}$ the sorted-argument map is trivial, so the clauses are indexed by the sites and the energy is $\sum_i g_i(\sigma_i)$ with $g_i(x)=\sum_{j<r_i}\theta_{t_{ij}}(x)$ (\texttt{dilutedEnergy\_unary}); the Gibbs measure is therefore the product of the one-site tilts $\eta\,e^{g_i}/\int e^{g_i}d\eta$ (\texttt{tilted\_pi\_dilutedEnergy\_unary}, \texttt{Measure.pi\_tilted}). Consequently the magnetization of the site $i$ (Ising: $\int\sigma_i\,d\text{Gibbs}$; continuous: the density $e^{g_i}/\int e^{g_i}d\eta$, \texttt{gibbsSiteDensity\_unary}) is a measurable function $G$ of the clause $(r_i,t_{i\cdot})$ of $i$ alone, namely the field (6.51), resp.\ (6.137), with $q=0$ (\texttt{dilutedCavityField\_zero}; for continuous spins both sides are compared through the laws of the one-spin marginal, \texttt{map\_tilted\_dilutedEnergy\_eq\_withDensity}). The clauses of different sites are independent, so the law is $(\mathrm{Po}(\lambda)\otimes\nu^{\mathbb N})\circ G^{-1}$ to the power $N$ (\texttt{map\_dilutedDisorder\_unary}, a reindexing of the product disorder and \texttt{pi\_map\_pi}). The same one-site law is $T_\gamma\mu$ for every $\mu$: for $q=0$ the cavity field does not depend on the cavity means (the index $\mathrm{Fin}\,r\times\mathrm{Fin}\,0$ is empty; \texttt{normalizedProductAverage\_of\_isEmpty}, \texttt{map\_prod\_prod\_comp\_fst}), and $\lambda=\gamma$ as $\binom{N-1}0=1$. For a fixed point $T_\gamma\mu=\mu$ the law of the magnetizations is $\mu^{\otimes N}$ (\texttt{magnetizationLaw\_unary}, \texttt{siteDensityLaw\_unary}), and the cost to $\mu^{\otimes N}$ vanishes by the diagonal coupling (\texttt{transportCost\_self\_of\_diag}; for Theorem~6.6.8, \texttt{exists\_coupling\_siteDensities\_unary}). The right-hand side of the bound is nonnegative, as $A(n)\ge0$ by induction (\texttt{le\_of\_succ\_eq\_add\_mul}; $A_0\ge4$ and $A(n+1)=A_0+cA(n)$ with $c\ge0$, using $S_\theta\ge0$).
 \end{proof}
 
 \begin{remark}[Difference: the book allows $p=1$, Lean treats it by direct factorization instead of the rare-event lemma]\label{rem:sg-tal:replica-errata-unary}
@@ -5121,7 +5205,7 @@ disorder of Lemma~\ref{lem:sg-tal:diluted-disorder-split} reduces the integral t
     ProbabilityTheory.integral_indicator_total_count_le,
     ProbabilityTheory.abs_integral_sub_integral_poissonMeasure_le, MeasureTheory.Measure.ae_forall_pi_of_ae}
   \leanok
-  \uses{thm:sg-tal:pressure-cavity-observable, thm:sg-tal:replica-symmetric-prop-646}
+  \uses{thm:sg-tal:pressure-cavity-observable, prop:sg-tal:replica-symmetric-prop-646}
 \talsource{Section~6.4, (6.105), (6.115), lines 14296--14300 and 14441--14447 of docs/SpinGlasses\_Talagrand\_source\_text.md}
 Let $q\ge1$, $p=q+1$, $|\theta|\le S_\theta$ with the law of $\theta$ invariant under permutations of the $p$ slots, $\mathrm Ee^{2S_\theta}<\infty$, $\mu$ a probability measure on $[-1,1]$, $a$ a site of $N\ge q+2$ sites and
 $\lambda\binom{N-1}q=\gamma$. Let $R_a$ be the number of terms through $a$ and, for $m\ge0$, let $(\Theta_j,X_j)_{j\le m}$ be i.i.d.\ with law $(\nu\circ\theta^{-1})\otimes\mu^{\otimes q}$ and
@@ -5193,31 +5277,35 @@ Telescope $u_N=Np_N(\gamma)$: if $\|u_{n+1}-u_n-P\|\le K/\sqrt n$ for $n\ge n_0\
 \end{proof}
 
 \begin{theorem}[Theorem 6.4.13 (6.116), unconditional, with the identification of the limit with (6.105)]\label{thm:sg-tal:pressure-limit-identified}
-  \lean{SpinGlasses.exists_tendsto_dilutedPressure_eq_dilutedPressureFormula}
+  \lean{SpinGlasses.exists_uniform_tendsto_dilutedPressure_eq_dilutedPressureFormula,
+    SpinGlasses.exists_tendsto_dilutedPressure_eq_dilutedPressureFormula,
+    SpinGlasses.dilutedPressure_unary, SpinGlasses.dilutedPressure_eq_dilutedPressureFormula_unary}
   \leanok
   \uses{thm:sg-tal:pressure-limit, thm:sg-tal:pressure-theorem-648, thm:sg-tal:diluted-thm-6-3-1, thm:sg-tal:replica-symmetric-theorem-641}
 \talsource{Section~6.4, Theorem~6.4.13, (6.105), (6.116), lines 14449--14455 of docs/SpinGlasses\_Talagrand\_source\_text.md}
-Let $q\ge1$, $p=q+1$, $\theta$ jointly measurable, $|\theta|\le S_\theta$, with the law of $\theta$ invariant under permutations of the $p$ slots (\texttt{hperm}), $\mathrm ES_\theta e^{4S_\theta}<\infty$, (6.10) $16\gamma_0p\,\mathrm E S_\theta e^{4S_\theta}\le1$
-and (6.66) $40p^3(\gamma_0+\gamma_0^3)\cdot4\mathrm ES_\theta e^{2S_\theta}\le\frac12$. For $0<\gamma\le\gamma_0$ the operator $T_\gamma$ has a fixed point $\mu$ among the probability measures carried by $[-1,1]$ (Theorem~6.3.1),
-$p_N(\gamma)\to p(\gamma)$, the pressure (6.105) formed with $\mu$, and $|p_N(\gamma)-p(\gamma)|\le K/N$ for $N\ge q+2$.
+Let $q\ge0$, $p=q+1$, $\theta$ jointly measurable, $|\theta|\le S_\theta$, with the law of $\theta$ invariant under permutations of the $p$ slots (\texttt{hperm}), $\mathrm ES_\theta e^{4S_\theta}<\infty$, (6.10) $16\gamma_0p\,\mathrm E S_\theta e^{4S_\theta}\le1$
+and (6.66) $40p^3(\gamma_0+\gamma_0^3)\cdot4\mathrm ES_\theta e^{2S_\theta}\le\frac12$. There is a constant $K$ such that for every $\gamma\le\gamma_0$ (including $\gamma=0$) the operator $T_\gamma$ has a fixed point $\mu$ among the probability measures carried by $[-1,1]$ (Theorem~6.3.1),
+$p_N(\gamma)\to p(\gamma)$, the pressure (6.105) formed with $\mu$, and $|p_N(\gamma)-p(\gamma)|\le K/N$ for $N\ge q+2$. For $p=1$ one has $p_N(\gamma)=p(\gamma)$ exactly for every $N\ge1$ and every probability measure $\mu$.
 \end{theorem}
 
 \begin{proof}
 Theorem~6.4.1 (with \texttt{hperm}) gives \texttt{hcost}, Theorem~6.3.1 the fixed points $\mu_t$ (chosen for $0<t\le\gamma_0$; (6.10) implies (6.52)). By Theorem~\ref{thm:sg-tal:pressure-limit} $p_N(\gamma)\to P$ with $|p_N(\gamma)-P|\le K/N$;
-by Theorem~\ref{thm:sg-tal:pressure-theorem-648} $p_N(\gamma)\to p(\gamma)$. Limits are unique, so $P=p(\gamma)$.
+by Theorem~\ref{thm:sg-tal:pressure-theorem-648} $p_N(\gamma)\to p(\gamma)$. Limits are unique, so $P=p(\gamma)$. At $\gamma=0$ both sides are $\log2$.
+For $p=1$ the clauses are the sites, the partition function is a product of one-site sums, and $p_N(\gamma)$ is the expected logarithm of one such sum over a Poisson number of
+marks (\texttt{dilutedPressure\_unary}); in (6.105) the factor $\gamma(p-1)/p$ vanishes and the cavity term is that same expectation, so
+$p_N(\gamma)=p(\gamma)$ (\texttt{dilutedPressure\_eq\_dilutedPressureFormula\_unary}), and the bound holds with $K=0$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Lemma 6.4.9, Theorems 6.4.8 and 6.4.13 (the identification of the limit)]\label{rem:sg-tal:pressure-identification}
 (1) \emph{Hypotheses assumed by the book.} (6.62), (6.66), Theorems~6.2.2, 6.3.1 and~6.4.1 (which needs the exchangeability of $\theta$, Remark~\ref{rem:sg-tal:replica-errata-exchangeability}); $\gamma\le\gamma_0$. The book takes $N\ge2$ and the
-constant $K$ independent of $N$ and $\gamma$. (2) \emph{Added or changed in Lean.} The slot invariance \texttt{hperm} (the book's Theorem~6.4.1 needs it, Remark~\ref{rem:sg-tal:replica-errata-exchangeability}); $0<\gamma$ (for $\gamma=0$ both
-sides are $\log2$ and the statement is trivial); $q\ge1$; $\mathrm ES_\theta e^{4S_\theta}<\infty$ in place of the implicit integrability. The conclusions of Theorems~6.3.1 and~6.4.1 are derived
+constant $K$ independent of $N$ and $\gamma$. (2) \emph{Added or changed in Lean.} The slot invariance \texttt{hperm} (the book's Theorem~6.4.1 needs it, Remark~\ref{rem:sg-tal:replica-errata-exchangeability}); $\mathrm ES_\theta e^{4S_\theta}<\infty$ in place of the implicit integrability. The conclusions of Theorems~6.3.1 and~6.4.1 are derived
 by the law-premise theorems. The two pressure comparisons take the target fixed point to specify $p(\gamma)$ and construct the fixed points at the other rates. Theorem~6.4.13 also constructs the target fixed point. The public bounds quantify $C$ and $K$ after the choice of $\gamma$. The derivative estimate in Theorem~\ref{thm:sg-tal:pressure-limit} gives $\gamma K_2/N$ with $K_2$ determined by the uniform transport constant and the mark law.
 (3) \emph{Rate difference in (6.107).} The book bounds the increment at the two rates $\gamma$ and $\gamma_-$ by $K/N$. Lean compares the cavity Gibbs average to the average over independent means with an $O(1/N)$ error, then compares the resulting cavity term to the independent Poisson-block formula with an $O(N^{-1/2})$ error. Both comparisons are needed for (6.115). The square root enters in the second comparison, which bounds the total count on the rare event $\Omega$ by $R1_\Omega\le(t1_\Omega+R^2/t)/2$ with $t=\sqrt{N-1}$. A bound using the number of overlapping pairs could recover the printed rate. For a factorial-degree-two count of such pairs $X$, the Poisson moment identity is $\mathrm E[RX]=(\gamma+2)\mathrm E[X]$.
 Adding (6.108) gives the displayed same-rate increment. The telescoping proof of Theorem~6.4.8 gives $|p_N-p|\le B/N+2C/\sqrt N$. Theorem~6.4.13 recovers the printed rate at each positive $\gamma$ for $N\ge q+2$. (4) \emph{Printed summation.}
 ``By summation over $N$, $N|p_N-p|\le K\log N$'' omits the initial term (here $|(q+2)p_{q+2}-(q+2)p|$, in the book $|p_1-p|$), and Theorem~6.4.13 ``follows by integration'' needs $p_N(0)=\log2=p(0)$ and the continuity of $p_N$ at $0$
 (Theorem~\ref{thm:sg-tal:pressure-derivative}). (5) \emph{Route.} The book obtains the limit from Theorem~6.4.8 and differentiates; Lean obtains the limit existence and rate from the Cauchy estimate of Theorem~\ref{thm:sg-tal:pressure-limit} and identifies it with $p(\gamma)$ by uniqueness of limits from Theorem~\ref{thm:sg-tal:pressure-theorem-648}.
 (6) \emph{Model.} (6.105) is stated in the per-clause model: the clause means of Remark~\ref{rem:sg-tal:diluted-energy}, with the mean of the number of terms through the removed site $\mathrm{Po}(\gamma)$ and the term data $(\Theta_j,X_j)\sim(\nu\circ\theta^{-1})\otimes\mu^{\otimes q}$,
-the block of a term being the first $q$ spins of $\Theta_j$ at sites with independent means $X_j\sim\mu^{\otimes q}$. The factor $\frac{\gamma(p-1)}p$ of (6.105) is $\frac{\gamma q}{q+1}$. The middle term uses the product law of the first $p$ independent means. The finite-system derivative (6.109) uses an average over clauses, which site exchangeability identifies with the first-$p$-site Gibbs expectation. (7) \emph{Boundary cases.} At $\gamma=0$ both pressures equal $\log2$. For $p=1$ the partition function factors over sites. These cases await source-facing pressure statements.
+the block of a term being the first $q$ spins of $\Theta_j$ at sites with independent means $X_j\sim\mu^{\otimes q}$. The factor $\frac{\gamma(p-1)}p$ of (6.105) is $\frac{\gamma q}{q+1}$. The middle term uses the product law of the first $p$ independent means. The finite-system derivative (6.109) uses an average over clauses, which site exchangeability identifies with the first-$p$-site Gibbs expectation. (7) \emph{Boundary cases.} At $\gamma=0$ both pressures equal $\log2$, and for $p=1$ the partition function factors over sites; both cases are included in the uniform theorem. The sizes $N\le p$ are not covered: there the system has no clause or a single clause, and the bound $|p_N-p(\gamma)|\le K/N$ would follow from $|p_N-\log2|,|p(\gamma)-\log2|\le\gamma\,\mathrm ES_\theta$, which is not formalized.
 \end{remark}
 
 \section{The power of convexity (Talagrand Section~6.7): one-site estimates}\label{sec:sg-tal:convex-hamiltonian}
@@ -6253,14 +6341,14 @@ where $\varepsilon=\sigma_{a_N}$ and $T_\gamma$ is the operator of (6.137) with 
 \end{remark}
 
 \begin{lemma}[Relabelling the sites by an order isomorphism]\label{lem:sg-tal:convex-site-law-order-iso}
-  \lean{SpinGlasses.card_map_orderIso, SpinGlasses.dilutedEnergy_comp_clause_orderIso,
+  \lean{SpinGlasses.dilutedEnergy_comp_clause_orderIso,
     SpinGlasses.tilted_pi_dilutedEnergy_comp_clause_orderIso,
     SpinGlasses.gibbsSiteDensity_comp_clause_orderIso,
     SpinGlasses.measurePreserving_comp_clause_orderIso, SpinGlasses.siteLaw_eq_of_orderIso}
   \leanok
   \uses{lem:sg-tal:tail-site-density-class}
 \talsource{Section~6.7, implicit in the definition of $\mu_N$ and in the proof of Theorem~6.7.9, source lines 15595--15620}
-Let $e:\kappa\to\kappa'$ be an order isomorphism of finite linearly ordered sets of sites, $\eta$ a probability measure on the spin space, $\theta_t\le S_t$ with $(t,s)\mapsto\theta_t(s)$ measurable. For a disorder $\omega'$ on the clauses of $\kappa'$ let $\omega'\circ e$ be the disorder $I\mapsto\omega'(e(I))$ on the clauses of $\kappa$. Then the energy satisfies $H_{\omega'\circ e}(\sigma)=H_{\omega'}(\sigma\circ e^{-1})$, the Gibbs measure of $\omega'\circ e$ is carried to that of $\omega'$ by $\sigma\mapsto\sigma\circ e^{-1}$, the Gibbs density of $\sigma_i$ for $\omega'\circ e$ is the Gibbs density of $\sigma_{e(i)}$ for $\omega'$, the map $\omega'\mapsto\omega'\circ e$ carries the disorder law on $\kappa'$ to that on $\kappa$, and consequently the law $\mu$ of the Gibbs density of the site $i$ of $\kappa$ equals that of the site $e(i)$ of $\kappa'$.
+Let $e:\kappa\to\kappa'$ be an order isomorphism of finite linearly ordered sets of sites, $\eta$ a probability measure on the spin space, $\theta_t\le S_t$ with $(t,s)\mapsto\theta_t(s)$ measurable. For a disorder $\omega'$ on the clauses of $\kappa'$ let $\omega'\circ e$ be the disorder $I\mapsto\omega'(e(I))$ on the clauses of $\kappa$ (Lean: $\omega'\circ\texttt{clauseEquiv}\,e$, the relabelling of the $p$-clauses by any bijection of the sites, shared with Theorem~\ref{thm:sg-tal:convex-spin-independence-symmetric} and the order-isomorphism invariance of $p_N$). Then the energy satisfies $H_{\omega'\circ e}(\sigma)=H_{\omega'}(\sigma\circ e^{-1})$, the Gibbs measure of $\omega'\circ e$ is carried to that of $\omega'$ by $\sigma\mapsto\sigma\circ e^{-1}$, the Gibbs density of $\sigma_i$ for $\omega'\circ e$ is the Gibbs density of $\sigma_{e(i)}$ for $\omega'$, the map $\omega'\mapsto\omega'\circ e$ carries the disorder law on $\kappa'$ to that on $\kappa$, and consequently the law $\mu$ of the Gibbs density of the site $i$ of $\kappa$ equals that of the site $e(i)$ of $\kappa'$.
 \end{lemma}
 
 \begin{proof}
@@ -6291,8 +6379,33 @@ and the transport-cost distance between $\mu_N$ and $T(\mu_N)$ tends to $0$.
 \begin{remark}[Comparison with the book: Theorem 6.7.9]\label{rem:sg-tal:convex-comparison-679}
 \talsource{Section~6.7, Theorem~6.7.9, source lines 15604--15620}
 \uses{thm:sg-tal:convex-theorem-679}
-(1) \emph{Hypotheses assumed by the book.} The setting of Section~6.7: $\eta$ the Gaussian law of density $\sqrt{\kappa/\pi}e^{-\kappa x^2}$ (here $\mathcal N(0,w)$, $w=1/(2\kappa)>0$), $\theta\le0$ concave (6.172) and Lipschitz (6.173), (6.178), $\lambda=\alpha N/\binom Np$, $p\ge1$, the site $1$, continuous bounded $f_s$. (2) \emph{Needed and weakenable.} Lean assumes $\lambda_N\binom{|\iota_N|-1}{q}\to\gamma$ instead of the exact choice; with the book's choice and $p=q+1$ the product is $\alpha N\binom{N-1}{p-1}/\binom Np=\alpha p$ for every $N$, so the hypothesis is weaker. The invariance of the law of the marks under permutations of the slots is used (see Remark~\ref{rem:sg-tal:errata-6220-symmetry}, where its necessity is discussed); the \texttt{\_of\_law} forms assume it as the invariance of the law of the function-valued mark, the forms in the namespace \texttt{MarkLawSymmetric} in the stronger coupling form (a $\nu$-preserving map of the parameter space for each slot permutation), which the law form implies on the canonical model of the marks (step (6)). Lean assumes $p=q+1\ge2$: the case $p=1$, allowed by the book, is not formalized for Section~6.7 (there the Gibbs measure is a product and $\mu_N$ is the law of the normalized density $e^{\sum_{k<r}\theta_k}$ with $r\sim\mathrm{Po}(\lambda_N)$, so the statement holds by a direct computation, not by the cavity argument; restriction in the formalization). The test functions are normalized, $\|f_s\|_\infty\le1$; both sides of (6.204) are multilinear in $(f_1,\dots,f_n)$, so the general bounded case follows by scaling (the book makes the same reduction in Lemma~6.7.11). The site is an arbitrary $i_N\in\iota_N$ instead of the site $1$. (3) \emph{Shorter or stronger.} Theorem~6.7.13 for the Gaussian spin law is obtained with no moment hypothesis; the abstract and general-$\eta$ forms of Theorem~6.7.13 keep (6.204) as a hypothesis. (4) \emph{Differences recorded.} The book proves Theorem~6.7.9 for the $N$-spin system by adding a spin; Lean adds the site $\top$ to an arbitrary ordered site set and identifies the remaining sites with the original ones by an order isomorphism, which needs the relabelling invariance of Lemma~\ref{lem:sg-tal:convex-site-law-order-iso} (implicit in the book). No new erratum.
+(1) \emph{Hypotheses assumed by the book.} The setting of Section~6.7: $\eta$ the Gaussian law of density $\sqrt{\kappa/\pi}e^{-\kappa x^2}$ (here $\mathcal N(0,w)$, $w=1/(2\kappa)>0$), $\theta\le0$ concave (6.172) and Lipschitz (6.173), (6.178), $\lambda=\alpha N/\binom Np$, $p\ge1$, the site $1$, continuous bounded $f_s$. (2) \emph{Needed and weakenable.} Lean assumes $\lambda_N\binom{|\iota_N|-1}{q}\to\gamma$ instead of the exact choice; with the book's choice and $p=q+1$ the product is $\alpha N\binom{N-1}{p-1}/\binom Np=\alpha p$ for every $N$, so the hypothesis is weaker. The invariance of the law of the marks under permutations of the slots is used (see Remark~\ref{rem:sg-tal:errata-6220-symmetry}, where its necessity is discussed); the \texttt{\_of\_law} forms assume it as the invariance of the law of the function-valued mark, the forms in the namespace \texttt{MarkLawSymmetric} in the stronger coupling form (a $\nu$-preserving map of the parameter space for each slot permutation), which the law form implies on the canonical model of the marks (step (6)). Lean assumes $p=q+1\ge2$ here. The case $p=1$, allowed by the book, is Theorem~\ref{thm:sg-tal:convex-theorem-6713-unary}: there the Gibbs measure is a product and $\mu_N$ is the law of the normalized density $e^{\sum_{k<r}\theta_k}$ with $r\sim\mathrm{Po}(\lambda_N)$, so the transport form of Theorem~6.7.13 holds by a direct computation, not by the cavity argument; the moment form (6.204) for $p=1$ is not stated separately. The test functions are normalized, $\|f_s\|_\infty\le1$; both sides of (6.204) are multilinear in $(f_1,\dots,f_n)$, so the general bounded case follows by scaling (the book makes the same reduction in Lemma~6.7.11). The site is an arbitrary $i_N\in\iota_N$ instead of the site $1$. (3) \emph{Shorter or stronger.} Theorem~6.7.13 for the Gaussian spin law is obtained with no moment hypothesis; the abstract and general-$\eta$ forms of Theorem~6.7.13 keep (6.204) as a hypothesis. (4) \emph{Differences recorded.} The book proves Theorem~6.7.9 for the $N$-spin system by adding a spin; Lean adds the site $\top$ to an arbitrary ordered site set and identifies the remaining sites with the original ones by an order isomorphism, which needs the relabelling invariance of Lemma~\ref{lem:sg-tal:convex-site-law-order-iso} (implicit in the book). No new erratum.
 \end{remark}
+
+\begin{theorem}[Theorem 6.7.13 for unary clauses $p=1$; cluster points of $\mu_N$ are fixed points]\label{thm:sg-tal:convex-theorem-6713-unary}
+  \lean{SpinGlasses.map_gibbsSiteDensity_unary,
+    SpinGlasses.tendsto_transportCost_continuousSpinOperator_unary,
+    SpinGlasses.tendsto_transportCost_continuousSpinOperator_siteLaw_unary,
+    SpinGlasses.continuousSpinOperator_eq_of_tendsto_transportCost,
+    MeasureTheory.tendsto_transportCost_map_poissonMeasure_prod}
+  \leanok
+  \uses{thm:sg-tal:unary-clauses-solution, lem:sg-tal:tail-operator-continuity}
+\talsource{Section~6.7, Theorem~6.7.13, (6.220), source lines 15788--15795 (the book allows $p\ge1$)}
+(1) Let $p=1$, $\eta$ any probability measure on the spin space, $(t,x)\mapsto\theta_t(x)$ measurable with $\theta_t\le S_\theta(t)$, and $\lambda_N\to\gamma$.
+For any finite linearly ordered sites $\iota_N$ and $i_N\in\iota_N$, the law $\mu_N$ of the Gibbs density of $\sigma_{i_N}$ is $T_{\lambda_N}(\mu)$ for every $\mu$,
+and the transport cost between $\mu_N$ and $T_\gamma(\mu_N)$ tends to $0$.
+(2) For any $p$ and marks bounded above, if laws $\mu_n$ concentrated on $\mathcal D$ satisfy $d(\mu_n,T_\gamma\mu_n)\to0$ and $d(\mu_n,\rho)\to0$, then
+$T_\gamma\rho=\rho$.
+\end{theorem}
+
+\begin{proof}
+(1) For unary clauses the cavity field uses no cavity spins, so the law of a site density is $T_{\lambda}(\mu)$ whatever the input $\mu$
+(\texttt{map\_gibbsSiteDensity\_unary}); $T_\lambda(\mu)$ is the image of $\mathrm{Po}(\lambda)\otimes\nu^{\otimes\mathbb N}$ under one map with values in $\mathcal D$, of diameter $2$, and such images are
+continuous in the Poisson mean for the transport cost (\texttt{tendsto\_transportCost\_map\_poissonMeasure\_prod}), so $d(T_{\lambda_N}\mu,T_\gamma\rho_N)\to0$ for any inputs
+(\texttt{tendsto\_transportCost\_continuousSpinOperator\_unary}).
+(2) $T_\gamma$ is sequentially continuous for the transport cost on laws concentrated on $\mathcal D$ (Lemma~\ref{lem:sg-tal:tail-operator-continuity}), so
+$T_\gamma\mu_n\to T_\gamma\rho$ and also $T_\gamma\mu_n\to\rho$; limits are unique.
+\end{proof}
 
 \section{Errata and differences from the book: Chapter 6}\label{sec:sg-tal:diluted-errata}
 % This section lists, sorted by the number of the section of the book, every misprint, skipped step, missing or wrong hypothesis,
@@ -6400,7 +6513,8 @@ does not cover the case yet).
  Lean keeps the term $2\mathrm P(\Omega)$ explicit (inside the constant of Proposition 6.6.5), proves (6.160) without any event (the contraction needs none) and (6.159) with the factor $1+k$; the passage
  from the last $k$ spins to the first $k$ by exchangeability (``$V_1,\dots,V_k$ is distributed as $Y_1,\dots,Y_k$'') again needs the invariance of the mark law. Severity: skipped step, sharper in Lean.
  Remark~\ref{rem:sg-tal:continuous-prop-6-6-7}.
-\item \textbf{Section 6.6, Theorems 6.6.4 and 6.6.8 (lines 14884 and 15090--15130).} Lean supplies the continuous-spin version of the cavity recursion and proves the analogue of Proposition 6.4.6 under slot invariance of the mark law. The resulting bound compares the vector of one-site densities to independent densities. The coupling bound retains a finite recursion index and an arbitrary positive slack. For the joint-density estimate (6.152), Proposition~\ref{thm:sg-tal:continuous-prop-6-6-7} estimates the distance to the product of the Gibbs marginals, and (6.164) bounds how much that product changes under the marginal coupling. The final joint-density inequality has yet to be stated and proved in Lean. Remarks~\ref{rem:sg-tal:continuous-thm-6-6-4} and~\ref{rem:sg-tal:continuous-prop-646}.
+\item \textbf{Section 6.6, Theorems 6.6.4 and 6.6.8 (lines 14884 and 15090--15130).} Lean supplies the continuous-spin version of the cavity recursion and proves the analogue of Proposition 6.4.6 under slot invariance of the mark law. The resulting bound compares the vector of one-site densities to independent densities. The coupling bound retains a finite recursion index and an arbitrary positive slack. The book's forms are Theorems~\ref{thm:sg-tal:continuous-thm-6-6-8-rate} ((6.165) with $K_1(p)=320p^3$, every $p\ge1$) and~\ref{thm:sg-tal:continuous-thm-6-6-4-joint} ((6.152), for $p\ge2$; the case $p=1$, where $Y_{N,k}$ is a product, is not formalized). Remarks~\ref{rem:sg-tal:continuous-thm-6-6-4}, \ref{rem:sg-tal:continuous-prop-646} and~\ref{rem:sg-tal:continuous-thm-6-6-4-joint}.
+\item \textbf{Section 6.6, deduction of (6.152) from (6.159) and (6.165) (lines 15075--15095).} The book applies (6.159) for every $N$ and $k$, but its proof removes $k$ sites and needs a clause outside them; Lean uses it for $2k\le N$ and $p<N$ and covers the other sizes (and the sizes $N<p$ of (6.165)) by the diameter $2$ of the densities, at a cost $4pk^3/N$. Severity: skipped step. Remark~\ref{rem:sg-tal:continuous-thm-6-6-4-joint}.
 \item \textbf{Section 6.6 versus 6.7, the hypothesis (6.134).} Section 6.6 assumes a bounded continuous mark, Section 6.7 an unbounded concave one with a Gaussian reference law; in Lean
  neither continuity nor boundedness is needed beyond a measurable bound $S$ with $Se^{4S}$ integrable. Severity: sharper in Lean. Remark~\ref{rem:sg-tal:continuous-errata}.
 \item \textbf{Section 6.7, Lemma 6.7.3 (line 15198).} The book proves an exponential moment for $a=1/K$ through $\exp(Kr^2)$ and a case split; Lean proves it for every $a\ge0$ by splitting the spin
@@ -6427,9 +6541,9 @@ does not cover the case yet).
 \item \textbf{Section 6.4, Proposition 6.4.6, ``using symmetry'' (lines 14183--14186).} In the book the removed sites are the last $k$ sites and each clause is read in increasing order, so the removed site is the last argument of $\theta$ and no symmetry is needed in this step. For an arbitrary set $A$ of removed sites (the cost $c(\gamma,N,k)$ of Lean is a supremum over all sets) the removed site sits at an arbitrary slot, and moving it to the last slot is a permutation of the arguments of $\theta$: this is where the invariance of the law of $\theta$ under permutations is used (hypothesis \texttt{hperm}), and it is false without it (Remark~\ref{rem:sg-tal:replica-errata-exchangeability}). Severity: design choice, hypothesis made explicit. Remark~\ref{rem:sg-tal:replica-symmetric-prop-646}.
 \item \textbf{Section 6.4, Proposition 6.4.6, the constant (lines 14213--14222).} Printed: $\gamma-\gamma'\le2\gamma kp/N$ (6.75), hence $4\gamma k^2p/N$ in (6.92). Lean proves $\gamma-\gamma'\le2kq\gamma/N$ ($q=p-1$; removing $k-1$ elements because the removed site belongs to the clause) and the bound $4k^2q\gamma/N+2k\mathrm P(\Omega)$. The sequence $(w'_\ell)$ defined by cases ($w'_\ell=w_\ell$ on $\Omega$) is not i.i.d. as claimed; only $(w''_\ell)$ is needed and Lean replaces the coupling by a mixture over the counts of the clauses meeting $A$. Severity: sharper in Lean, skipped step. Remark~\ref{rem:sg-tal:replica-symmetric-prop-646}.
 \item \textbf{Section 6.7, proof of Theorem 6.7.13 (source lines 15830, 15880--15897).} The set of measures satisfying (6.221) is called ``tight (and consequently compact for the transportation-cost distance)'': tightness only gives weak compactness; the boundedness of $\mathcal D$ and a proof that weak convergence implies convergence of the transport cost on a bounded space are needed (supplied). The closing argument (6.225)--(6.226) needs a countable family of continuous functions determining the $L^1$ norm; Lean replaces it by Stone--Weierstrass with clamped polynomials. Severity: skipped steps. Remark~\ref{rem:sg-tal:tail-6713}.
-\item \textbf{Section 6.4, Theorem 6.4.13, and Section 6.7, Theorems 6.7.9 and 6.7.13 (lines 14449, 15604, 15790): cases not formalized.} The book's statements include $\gamma=0$
- (Theorem 6.4.13: $p_N(0)=\log2=p(0)$, trivial) and $p=1$ (Section 6.7: the Gibbs measure is a product, and $\mu_N$ is the law of a normalized product density with a Poisson number of
- terms). Lean assumes $0<\gamma$ and $p=q+1\ge2$ there. Severity: restriction in the formalization. Remarks~\ref{rem:sg-tal:pressure-identification} and~\ref{rem:sg-tal:convex-comparison-679}.
+\item \textbf{Section 6.4, Theorem 6.4.13, and Section 6.7, Theorems 6.7.9 and 6.7.13 (lines 14449, 15604, 15790): boundary cases.} The book's statements include $\gamma=0$
+ and $p=1$. Theorem 6.4.13 now covers both (one constant for all $\gamma\le\gamma_0$; for $p=1$, $p_N(\gamma)=p(\gamma)$ exactly), but only for $N\ge p+1$; the transport form of Theorem 6.7.13 covers $p=1$
+ (Theorem~\ref{thm:sg-tal:convex-theorem-6713-unary}); the moment form (6.204) of Theorem 6.7.9 is stated for $p\ge2$ only. Severity: restriction in the formalization. Remarks~\ref{rem:sg-tal:pressure-identification} and~\ref{rem:sg-tal:convex-comparison-679}.
 \item \textbf{Section 6.7, Lemma 6.7.15 (source lines 15815--15826).} The set $\mathcal D(B)$ is defined by an inequality ``for all $x,y$'' for elements of $L^1(\eta)$, which are classes: the statement means that a representative satisfies it (then it is continuous). The proof claims $K^{-1}\le f(0)\le K$ ``with $K$ depending on $B$ and $\kappa$ only'' and a tail bound $\int_{|x|\ge x_0}f\,d\eta\le\varepsilon$; Lean takes $K$ from the exponential moments of $\eta$ and replaces the tail bound by domination ($f\le c_1^{-1}e^{B|x|}\in L^1(\eta)$) in the continuity of $f\mapsto[f]$. Severity: implicit hypothesis on $\eta$ (all exponential moments), different route. Remark~\ref{rem:sg-tal:tail-6713}.
 \item \textbf{Section 6.7, Lemma 6.7.16 and (6.221) (source lines 15830--15838).} The measure $\mu_N$ is the ``law of the density of $\sigma_1$'', which requires the class of the density in $L^1(\eta)$ to be a measurable function of the disorder and the density to be unique up to null sets (both supplied); and ``$r$ is a Poisson random variable of mean $\alpha p$'' for every $N$ is in the clause model $\mathrm{Po}(\mathrm{lam}\cdot\#\{I\ni i\})$ with a mean that tends to $\alpha p$ (Lean keeps the exact mean and a uniform bound $\gamma_0$, tails controlled by monotonicity in the mean). Severity: skipped steps, imprecise statement. Remark~\ref{rem:sg-tal:tail-6716}.
 \end{itemize}

@@ -81,7 +81,6 @@ theorem abs_integral_integral_log_sub_le {μ : Measure α} {E : Ω → α → �
   have hGs (z : Z) : Measurable fun ξ => G z ξ := hG.comp (measurable_const.prodMk measurable_id)
   -- the log partition functions are bounded by `B`
   have hAb (ω : Ω) (z : Z) : |A ω z| ≤ B := by
-    have := hprob ω
     have hi : Integrable (fun x : α × Ξ => Real.exp (F ω x.1 z x.2)) ((μ.tilted (E ω)).prod ν) :=
       integrable_exp_of_ae_le (hFs ω z).aemeasurable
         (ae_of_all _ fun x => (le_abs_self _).trans (hFb _ _ _ _))
@@ -92,7 +91,6 @@ theorem abs_integral_integral_log_sub_le {μ : Measure α} {E : Ω → α → �
     rw [hL]
     exact abs_log_integral_exp_le_of_ae_abs_le (hGs z).aemeasurable (ae_of_all _ fun ξ => hGb _ _)
   have hKb (ω : Ω) (z : Z) : 0 ≤ K ω z ∧ K ω z ≤ B + B := by
-    have := hprob ω
     have hb (a : α) (ξ : Ξ) : |F ω a z ξ - G z ξ| ≤ B + B :=
       (abs_sub _ _).trans (add_le_add (hFb _ _ _ _) (hGb _ _))
     have hbs (a : α) : ∫ ξ, |F ω a z ξ - G z ξ| ∂ν ≤ B + B := by
@@ -108,7 +106,6 @@ theorem abs_integral_integral_log_sub_le {μ : Measure α} {E : Ω → α → �
   -- measurability
   have hAeq (ω : Ω) (z : Z) : A ω z =
       Real.log (∫ a, ∫ ξ, Real.exp (F ω a z ξ) ∂ν ∂(μ.tilted (E ω))) := by
-    have := hprob ω
     have hi : Integrable (fun x : Ξ × α => Real.exp (F ω x.2 z x.1)) (ν.prod (μ.tilted (E ω))) :=
       integrable_exp_of_ae_le ((hFs ω z).comp measurable_swap).aemeasurable
         (ae_of_all _ fun x => (le_abs_self _).trans (hFb _ _ _ _))
@@ -127,7 +124,6 @@ theorem abs_integral_integral_log_sub_le {μ : Measure α} {E : Ω → α → �
       ((p.1.1.1, p.1.1.2), (p.1.2, p.2)))
   -- the pointwise comparison of log partition functions
   have hpt (ω : Ω) (z : Z) : |A ω z - L z| ≤ Real.exp (2 * B) * K ω z := by
-    have := hprob ω
     rw [hA, hL, hK]
     exact abs_log_integral_integral_exp_sub_log_integral_exp_le (μ := μ.tilted (E ω)) (ν := ν)
       (F := fun a ξ => F ω a z ξ) (G := fun ξ => G z ξ) (hFs ω z) (hGs z)
@@ -177,7 +173,6 @@ theorem abs_integral_integral_log_sub_le {μ : Measure α} {E : Ω → α → �
       rw [hg]
       exact (abs_sub _ _).trans (add_le_add (hFb _ _ _ _) (hGb _ _))
     have hper (ω : Ω) : ∫ z, K ω z ∂ρ = ∫ a, ∫ t, g ω a t ∂(ρ.prod ν) ∂(μ.tilted (E ω)) := by
-      have := hprob ω
       have hgω : Measurable fun p : α × (Z × Ξ) => g ω p.1 p.2 :=
         hgm'.comp (by fun_prop : Measurable fun p : α × (Z × Ξ) => ((ω, p.1), p.2))
       have hHm : Measurable fun p : Z × α => ∫ ξ, g ω p.2 (p.1, ξ) ∂ν :=

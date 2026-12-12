@@ -171,9 +171,7 @@ theorem integral_integral_pairDelta_sq_le {u w w₁ : ℝ → ℝ → ℝ} {D : 
       T j z a = c * ∑ i : Fin m, u (√q * z i + √(1 - q) * a i) (y j) -
         fieldFixedPoint u (c * (m : ℝ)) q (y j) := ⟨_, fun _ _ _ => rfl⟩
   have hsum {n : ℕ} (s : Fin n → ℝ) (x : ℝ) : |c * ∑ k, u (s k) x| ≤ c * n * D := by
-    rw [abs_mul, abs_of_nonneg hc0, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (by simpa using
-      Finset.abs_sum_le_card_mul_of_abs_le (fun k => u (s k) x) (fun k => hu.abs_le (s k) x)) hc0
+    simpa using abs_mul_sum_le_mul_card_mul_of_abs_le hc0 univ _ fun k _ => hu.abs_le (s k) x
   have hTm (j : Fin 3) : Measurable fun p : (Fin m → ℝ) × (Fin m → ℝ) => T j p.1 p.2 := by
     have : (fun p : (Fin m → ℝ) × (Fin m → ℝ) => T j p.1 p.2) = fun p =>
         c * ∑ i : Fin m, u (√q * p.1 i + √(1 - q) * p.2 i) (y j) -

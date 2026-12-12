@@ -182,7 +182,6 @@ theorem integrable_coupling_mul_replicaDiff {N M : ℕ}
       (μ.tilted (smartPathFieldEnergy V t ω)) F
       (fun x => ((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x))| ≤
       C * ((Fintype.card R : ℝ) * D + (Fintype.card R : ℝ) * D) := by
-    have := hprob ω
     exact abs_replicaDiff_le _ F hF hFb
       (fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x))
       (Measurable.of_uncurry_left (f := fun ω x => ((x.1.2 : ℤ) : ℝ) *
@@ -301,7 +300,6 @@ theorem integrable_replicaDiff_smartPathFieldEnergy_derivY {N M : ℕ}
   have hGb (ω : SmartPathDisorder N M) : |replicaDiff
       (μ.tilted (smartPathFieldEnergy V t ω)) F (fun x => ((x.1.2 : ℤ) : ℝ))| ≤
       C * ((Fintype.card R : ℝ) * 1 + (Fintype.card R : ℝ) * 1) := by
-    have := hprob ω
     exact abs_replicaDiff_le _ F hF hFb _ (by fun_prop) (hεb ω)
   have hy := integrable_lastField_smartPathDisorder (Pold := Pold) (N := N) v
   simp_rw [replicaDiff_smartPathEnergyDerivY_eq V t]

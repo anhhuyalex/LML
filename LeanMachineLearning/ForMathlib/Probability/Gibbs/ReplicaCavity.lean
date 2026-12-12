@@ -138,7 +138,6 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
     fun k σ => hHb k fun o => σ (some o)
   have hYk' : ∀ k z, Rr (Yk k) z = Rr (fun σ => fB σ * XB k σ) z - Rr fB z * Rr (XB k) z := by
     intro k z
-    have := hprob z
     rw [hRint, hRint, hRint, hRint]
     exact integral_replica_combination_eq_cov (μ.tilted (gz z)) F (X k) hF hFb (hX k) (hXb k)
   have hmain := hasDerivAt_integral_gibbs_cavity_path (μ := μB) (D := DB) (X := XB) (Xs := XsB)
@@ -166,7 +165,6 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
       fun r => ∫ ω, Rr fB (zp r ω) ∂P := by
     funext r
     refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    have := hprob (zp r ω)
     simp only
     rw [hRint, hFR, hgeq]
   rw [hfun]
@@ -175,20 +173,14 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
   · refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
     congr 1
     refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    have hpr := hprob (zp t ω)
     beta_reduce
     rw [hRint, hRint, hRint, hgeq]
-    rw [hgeq] at hpr
-    have := hpr
     exact integral_replica_cov_identity' (μ.tilted _) _ (X l) (hHm k) (hHb k) (hX l) (hXb l)
   · refine Finset.sum_congr rfl fun j _ => ?_
     congr 1
     refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    have hpr := hprob (zp t ω)
     beta_reduce
     rw [hRint, hRint, hRint, hgeq]
-    rw [hgeq] at hpr
-    have := hpr
     exact integral_replica_cov_identity'
       (μ.tilted fun a => D a + ∑ k', s k' t * Z k' ω * X k' a + ∑ j', c j' t * Xs j' a)
       (fun τ : Option R → α => F fun a => τ (some a)) (Xs j)
@@ -224,15 +216,6 @@ theorem continuous_integral_gibbs_replica_path {Ω : Type*} [MeasurableSpace Ω]
       _ = cR * b := by simp [hcR]
   have hmeassum : ∀ g : α → ℝ, Measurable g → Measurable fun σ : R → α => ∑ i, g (σ i) :=
     fun g hg => Finset.measurable_sum _ fun i _ => hg.comp (measurable_pi_apply i)
-  have hXall : ∀ l, Measurable (Sum.elim X Xs l) := by
-    exact Sum.forall.2 ⟨hX, hXs⟩
-  have hXallb : ∀ l a, |Sum.elim X Xs l a| ≤ B := by
-    exact Sum.forall.2 ⟨hXb, hXsb⟩
-  have hgzm : ∀ z, Measurable (gz z) := fun z =>
-    hD.add (Finset.measurable_sum _ fun l _ => (hXall l).const_mul _)
-  have hgzb : ∀ z, ∀ a, |gz z a| ≤ Eb + ∑ l, |z l| * B := by
-    intro z a
-    exact abs_add_sum_mul_le _ z _ (hDb a) (fun l => hXallb l a)
   have hXallB : ∀ (l : K ⊕ Ks) (σ : R → α),
       Sum.elim XB XsB l σ = ∑ i, Sum.elim X Xs l (σ i) := by
     intro l σ; rcases l with k | j <;> rfl
@@ -266,9 +249,6 @@ theorem continuous_integral_gibbs_replica_path {Ω : Type*} [MeasurableSpace Ω]
     intro r ω
     funext a
     simp only [hgz, hzp, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, add_assoc]
-  have hprob : ∀ z, IsProbabilityMeasure (μ.tilted (gz z)) := fun z =>
-    isProbabilityMeasure_tilted_of_ae_le (hgzm z).aemeasurable
-      (Filter.Eventually.of_forall fun a => (le_abs_self _).trans (hgzb z a))
   have hzm : ∀ r, Measurable (zp r) := by
     intro r
     refine measurable_pi_iff.2 fun l => ?_

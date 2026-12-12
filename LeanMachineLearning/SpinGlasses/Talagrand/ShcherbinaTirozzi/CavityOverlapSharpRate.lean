@@ -484,7 +484,6 @@ private theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_one_le_div_of_rs
     · have e (d : Dis[N, M + 1]) :
           (∫ σ, X σ ∂(Measure.pi fun _ : J => G 1 d)) =
             ∫ x, n⁻¹ * ‖x‖ ^ 2 ∂G 1 d := by
-        have := hprob 1 le_rfl d
         simpa only [X, ← hij, real_inner_self_eq_norm_sq] using
           integral_pi_eval (G 1 d) i (fun x : ℝ^(N + 1) => n⁻¹ * ‖x‖ ^ 2)
             ((measurable_norm.pow_const 2).const_mul _).aestronglyMeasurable
@@ -495,7 +494,6 @@ private theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_one_le_div_of_rs
           (∫ σ, X σ ∂(Measure.pi fun _ : J => G 1 d)) =
             ∫ p : Fin 2 → ℝ^(N + 1), n⁻¹ * ⟪p 0, p 1⟫
               ∂(Measure.pi fun _ : Fin 2 => G 1 d) := by
-        have := hprob 1 le_rfl d
         let B (x y : ℝ^(N + 1)) : ℝ := n⁻¹ * ⟪x, y⟫
         have hB : Measurable fun p : ℝ^(N + 1) × ℝ^(N + 1) => B p.1 p.2 :=
           (measurable_fst.inner measurable_snd).const_mul _
@@ -605,7 +603,6 @@ private theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_one_le_div_of_rs
             ∂(Measure.pi fun _ : Fin 1 => G v d) ∂P) =
           ∫ d, ∫ x, g (n⁻¹ * ‖x‖ ^ 2) ∂G v d ∂P :=
       integral_congr_ae (ae_of_all _ fun d => by
-        have := hprob v hv d
         simpa only [real_inner_self_eq_norm_sq] using
           integral_pi_eval (G v d) (0 : Fin 1) (fun x : ℝ^(N + 1) => g (n⁻¹ * ‖x‖ ^ 2))
             (hg.comp ((measurable_norm.pow_const 2).const_mul _)).aestronglyMeasurable)

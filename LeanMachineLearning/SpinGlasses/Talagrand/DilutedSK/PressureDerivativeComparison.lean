@@ -213,7 +213,7 @@ theorem exists_hasDerivAt_dilutedPressure_sub_le {θ : T → (Fin (q + 1) → �
   have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
     integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
   have hSint : Integrable Sθ ν :=
-    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
+    integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) zero_le_two hU2
   set C : ℝ := (((Fintype.card ι - 1).choose q : ℕ) : ℝ) with hC
   have hCpos : 0 < C := by
     rw [hC]; exact_mod_cast Nat.choose_pos (by omega)

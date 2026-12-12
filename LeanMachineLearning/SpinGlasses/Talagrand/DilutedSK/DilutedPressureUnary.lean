@@ -90,8 +90,9 @@ theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
   let u (t : T) (s : ℤˣ) := θ t (fun _ => s)
   have hum (s : ℤˣ) : Measurable (fun t => u t s) := hθm _
   have hu : Integrable (fun t => ∑ s, |u t s|) ν :=
-    integrable_finsetSum _ fun s _ => hS.mono' (continuous_abs.measurable.comp (hum s)).aestronglyMeasurable
-      (ae_of_all _ fun t => by simpa using hθ t (fun _ => s))
+    integrable_finsetSum _ fun s _ =>
+      hS.mono' (continuous_abs.measurable.comp (hum s)).aestronglyMeasurable
+        (ae_of_all _ fun t => by simpa using hθ t (fun _ => s))
   have hVi (r : ℕ) : Integrable (V r) R := integrable_log_sum_exp_range ν u hum hu r
   have hVV : Integrable (fun r => ∫ y, V r y ∂R) (poissonMeasure γ) :=
     integrable_integral_log_sum_exp_range ν u hum hu γ
@@ -101,7 +102,8 @@ theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
       (fun s => (measurable_from_prod_countable_right
         (f := fun z : ℕ × (ℕ → T) => ∑ j ∈ range z.1, u (z.2 j) s) fun r => by
           change Measurable (fun y : ℕ → T => ∑ j ∈ range r, u (y j) s)
-          exact Finset.measurable_sum _ fun j _ => (hum s).comp (measurable_pi_apply j)).aemeasurable)
+          exact Finset.measurable_sum _ fun j _ =>
+            (hum s).comp (measurable_pi_apply j)).aemeasurable)
       hBm (ae_of_all _ fun _ s => (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun _ _ => hθ _ _))
   rw [dilutedPressure_unary hθm hSm hθ ν hS γ, integral_prod _ hVprod]
   simp only [dilutedPressureFormula, Nat.cast_zero, mul_zero, zero_mul, sub_zero]

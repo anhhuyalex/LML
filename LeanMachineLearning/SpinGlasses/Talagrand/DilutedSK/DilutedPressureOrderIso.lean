@@ -48,20 +48,14 @@ theorem orderEmbOfFin_map_orderIso (e : ι ≃o ι') (I : {I : Finset ι // I.ca
   · simp
   · exact e.strictMono.comp (I.1.orderEmbOfFin I.2).strictMono
 
-omit [MeasurableSpace T] [Fintype S] [Fintype ι] [Fintype ι'] in
-/-- An order isomorphism of the sites relabels the `p`-clauses. -/
-theorem card_map_orderIso (e : ι ≃o ι') (I : {I : Finset ι // I.card = p}) :
-    (I.1.map e.toEquiv.toEmbedding).card = p := by
-  simp [I.2]
-
 omit [MeasurableSpace T] [Fintype S] in
 /-- **The energy is transported by an order isomorphism of the sites.** For a disorder `ω'` on
 the clauses of `ι'`, the energy on `ι` of the relabelled disorder `I ↦ ω' (e I)` at `σ` is the
 energy on `ι'` of `ω'` at `σ ∘ e⁻¹`. The spins `S` may be any type. -/
 theorem dilutedEnergy_comp_clause_orderIso (e : ι ≃o ι') (θ : T → (Fin p → S) → ℝ)
     (ω' : {I : Finset ι' // I.card = p} → ℕ × (ℕ → T)) (σ : ι → S) :
-    dilutedEnergy p θ (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).1)
-        (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).2) σ =
+    dilutedEnergy p θ (fun I => (ω' (clauseEquiv e.toEquiv I)).1)
+        (fun I => (ω' (clauseEquiv e.toEquiv I)).2) σ =
       dilutedEnergy p θ (fun I => (ω' I).1) (fun I => (ω' I).2) (σ ∘ e.symm) := by
   let cl := clauseEquiv (p := p) e.toEquiv
   rw [dilutedEnergy, dilutedEnergy]

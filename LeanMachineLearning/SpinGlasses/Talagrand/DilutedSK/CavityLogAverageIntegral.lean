@@ -372,7 +372,7 @@ theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.u
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
   obtain ⟨hU2, hE⟩ := integrable_mul_exp_two_and_exp_two hSm hS0 hU
   have hSint : Integrable Sθ ν :=
-    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
+    integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) zero_le_two hU2
   set μ₀ : Measure (ℕ × (ℕ → T)) := (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)
     with hμ₀
   have hΦ := measurePreserving_glueDisorder (q + 1) ({a} : Finset ι) μ₀

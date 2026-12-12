@@ -52,13 +52,9 @@ theorem exists_replicaFieldObservable_mul_sum_pair {X R ι : Type*} [MeasurableS
           (|a| * D + |g₁|) * |c * ∑ k ∈ K.erase k₀, u (Y r₀ k) y - g₂|) := by
   classical
   have hD : 0 ≤ D := hu.D_nonneg
-  have hUm : Measurable (uncurry u) :=
-    (continuous_iff_continuousAt.2 fun p => (hu.hasFDerivAt p.1 p.2).continuousAt).measurable
+  have hUm : Measurable (uncurry u) := hu.measurable_uncurry
   have hy : Measurable fun x : ℝ => (x, y) := measurable_id.prodMk measurable_const
-  have hud : ∀ x, HasDerivAt (fun x => u x y) (w x y) x := fun x => by
-    have := (hu.hasFDerivAt x y).comp_hasDerivAt x
-      ((hasDerivAt_id x).prodMk (hasDerivAt_const x y))
-    exact this.congr_deriv (by simp)
+  have hud : ∀ x, HasDerivAt (fun x => u x y) (w x y) x := fun x => hu.hasDerivAt_fst x y
   have one (k : ι) : ReplicaFieldObservable (fun (_ : X) (Y : R → ι → ℝ) => u (Y r₀ k) y)
       (fun k' r _ Y => if r = r₀ ∧ k' = k then w (Y r₀ k) y else 0)
       (fun k' s₁ s₂ _ Y => if s₁ = r₀ ∧ s₂ = r₀ ∧ k' = k then w₁ (Y r₀ k) y else 0) D D D :=

@@ -151,7 +151,6 @@ theorem integral_integral_prod_pi_tilted_comp_le
   have hxi : ∀ z : κ → Z, Integrable (fun x : α × (κ → Ξ) => g x.1 (θ (z j, x.2 j)))
       (τ.prod ((Measure.pi fun _ : κ => ν).tilted fun ξ => ∑ i ∈ J, γ (θ (z i, ξ i)))) :=
     fun z => by
-      have := hprob z
       exact Integrable.of_bound (C := C) (hxm z).aestronglyMeasurable
         (ae_of_all _ fun x => by rw [Real.norm_of_nonneg (hg0 _ _)]; exact hgC _ _)
   have hHint : ∀ z' : Z, Integrable (fun a => H z' a) τ := fun z' =>
@@ -169,7 +168,6 @@ theorem integral_integral_prod_pi_tilted_comp_le
       ∫ x : α × (κ → Ξ), g x.1 (θ (z j, x.2 j))
         ∂(τ.prod ((Measure.pi fun _ : κ => ν).tilted fun ξ => ∑ i ∈ J, γ (θ (z i, ξ i)))) ≤
       Real.exp (2 * B) * ∫ a, H (z j) a ∂τ := fun z => by
-    have := hprob z
     rw [integral_prod _ (hxi z), ← integral_const_mul]
     refine integral_mono_of_nonneg (ae_of_all _ fun a => integral_nonneg fun ξ => hg0 _ _)
       ((hHint (z j)).const_mul _) (ae_of_all _ fun a => hpt z a)
@@ -260,7 +258,6 @@ theorem integral_integral_integral_prod_pi_tilted_comp_le
         ∂(Measure.pi fun _ : κ => μ) ≤
       Real.exp (2 * B) * ∫ a, ∫ y, g ω a y ∂(Measure.map θ (μ.prod ν)) ∂(μα.tilted (E ω)) :=
     fun ω => by
-      have := hprob ω
       have h := integral_integral_prod_pi_tilted_comp_le (τ := μα.tilted (E ω)) (μ := μ) (ν := ν)
         hθ hγ hγb hj (hsec ω) (hg0 ω) (hgC ω)
       simpa only [Measure.tilted_prod_tilted] using h
@@ -273,7 +270,6 @@ theorem integral_integral_integral_prod_pi_tilted_comp_le
     measurable_integral_tilted_dep (μ := μα) (e := E) (Y := fun ω a => ∫ y, g ω a y ∂ρ) hE hh
   have hWb : ∀ ω, 0 ≤ ∫ a, ∫ y, g ω a y ∂ρ ∂(μα.tilted (E ω)) ∧
       ∫ a, ∫ y, g ω a y ∂ρ ∂(μα.tilted (E ω)) ≤ C := fun ω => by
-    have := hprob ω
     refine ⟨integral_nonneg fun a => integral_nonneg fun y => hg0 _ _ _, ?_⟩
     have h1 : ∀ a, ∫ y, g ω a y ∂ρ ≤ C := fun a => by
       simpa using integral_mono_of_nonneg (μ := ρ) (f := fun y => g ω a y) (g := fun _ => C)

@@ -201,7 +201,7 @@ theorem sum_sq_skVectorFieldAverage_sub_le {d : ℕ} (μ : Measure α) [IsProbab
     have : F σ = ∑ u, ∑ v, D u v * (a u * b v) := by
       simp only [hF, Fintype.sum_prod_type, hab]
     rw [this]
-    have := abs_sum_bilinear_le D a b (Real.sqrt_nonneg S) (Real.sqrt_nonneg _)
+    have := Matrix.abs_sum_sum_mul_mul_le D a b (Real.sqrt_nonneg S) (Real.sqrt_nonneg _)
       (Real.sqrt_nonneg _) (by rw [hsS]) (by rw [hsd]; exact ha) (by rw [hsd]; exact hb)
     calc _ ≤ Real.sqrt S * Real.sqrt d * Real.sqrt d := this
       _ = Real.sqrt S * d := by rw [mul_assoc, Real.mul_self_sqrt hd]

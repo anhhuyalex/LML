@@ -53,12 +53,9 @@ theorem abs_empiricalField_le {ι : Type*} (hu : ∀ x y, |u x y| ≤ D) {c α :
     {J : Finset ι} (hα : c * J.card ≤ α) {γ : ℝ → ℝ} (hγb : ∀ y, |γ y| ≤ α * D) (S : ι → ℝ)
     (y : ℝ) : |Aemp[c, u, γ, J, y, S]| ≤ 2 * (α * D) := by
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
-  have h1 : |c * ∑ k ∈ J, u (S k) y| ≤ α * D := by
-    rw [abs_mul, abs_of_nonneg hc]
-    refine (mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
-      (Finset.sum_le_card_nsmul _ _ D fun k _ => hu _ _)) hc).trans ?_
-    rw [nsmul_eq_mul, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right hα hD
+  have h1 : |c * ∑ k ∈ J, u (S k) y| ≤ α * D :=
+    (abs_mul_sum_le_mul_card_mul_of_abs_le hc J _ fun k _ => hu _ y).trans
+      (mul_le_mul_of_nonneg_right hα hD)
   exact (abs_sub _ _).trans (by linarith [hγb y])
 
 /-- The empirical field `A(y)` of (5.51) of the extended cavity fields

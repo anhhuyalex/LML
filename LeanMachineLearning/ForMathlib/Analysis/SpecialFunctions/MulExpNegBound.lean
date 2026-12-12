@@ -14,6 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 * `Real.thirty_two_mul_mul_exp_neg_le_one`: if `0 < c` and `64 ≤ β c ^ 2` then
   `32 β exp (-(β c)) ≤ 1`.
 * `Real.exists_nat_forall_mul_exp_neg_lt`: `M exp (-κ M) < ε` for all large natural `M`.
+* `Real.tendsto_natCast_add_one_pow_mul_exp_neg`: `(N + 1)^k exp (-δ N) → 0` for `δ > 0`.
 -/
 
 @[expose] public section
@@ -40,5 +41,19 @@ theorem exists_nat_forall_mul_exp_neg_lt {κ ε : ℝ} (hκ : 0 < κ) (hε : 0 <
         (tendsto_natCast_atTop_atTop :
           Filter.Tendsto (fun n : ℕ => (n : ℝ)) Filter.atTop Filter.atTop)
   exact Filter.eventually_atTop.1 (h.eventually (gt_mem_nhds hε))
+
+/-- A polynomial in `N + 1` times a decaying exponential tends to zero:
+`(N + 1)^k exp (-δ N) → 0` as `N → ∞`, for `δ > 0`. -/
+theorem tendsto_natCast_add_one_pow_mul_exp_neg (k : ℕ) {δ : ℝ} (hδ : 0 < δ) :
+    Filter.Tendsto (fun N : ℕ => ((N : ℝ) + 1) ^ k * exp (-(δ * N))) Filter.atTop
+      (nhds 0) := by
+  have h := ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero k δ hδ).comp
+    (Filter.tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)).mul_const (exp δ)
+  rw [zero_mul] at h
+  refine h.congr fun N => ?_
+  simp only [Function.comp, rpow_natCast]
+  rw [mul_assoc, ← exp_add]
+  congr 2
+  ring
 
 end Real

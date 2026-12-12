@@ -226,7 +226,6 @@ theorem abs_integral_integral_tilted_prod_mul_le
         l⁻¹ * Sb) / 2) := by
   have hprob' : ∀ p : Ω × Z, IsProbabilityMeasure ((μ.prod ν).tilted fun a => E p.1 a.1) :=
     fun p => by
-      have := hprob p.1
       rw [tilted_prod_comp_fst μ ν (E p.1)]
       infer_instance
   have hE' : Measurable fun q : (Ω × Z) × (X × Ξ) => E q.1.1 q.2.1 :=

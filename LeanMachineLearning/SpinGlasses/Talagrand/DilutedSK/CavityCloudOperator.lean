@@ -444,15 +444,10 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOper
     (Measure.isProbabilityMeasure_map_iff (hYm N).aemeasurable).2 inferInstance
   have hμ1 : ∀ N, μ N {f | 0 ≤ᵐ[gaussianReal 0 w] f ∧ ∫ x, f x ∂gaussianReal 0 w = 1} = 1 :=
     fun N => by
-      rw [hμ, Measure.map_apply (hYm N)
-        (isClosed_setOf_ae_nonneg_integral_eq_one (gaussianReal 0 w)).measurableSet]
-      have : (fun ω : {I : Finset {j // j ∉ ({a N} : Finset (ι N))} // I.card = q + 1} →
-          ℕ × (ℕ → T) => gibbsSiteDensity (q + 1) θ (gaussianReal 0 w)
-            (fun I => (ω I).1) (fun I => (ω I).2) ⟨b N, hb N⟩) ⁻¹'
-          {f | 0 ≤ᵐ[gaussianReal 0 w] f ∧ ∫ x, f x ∂gaussianReal 0 w = 1} = Set.univ :=
-        Set.eq_univ_of_forall fun ω => gibbsSiteDensity_mem (Sθ := fun _ => 0)
-          (gaussianReal 0 w) _ _ (fun t => hθjoint.comp measurable_prodMk_left) hθ0 _
-      rw [this, measure_univ]
+      rw [hμ]
+      exact map_setOf_ae_nonneg_integral_eq_one (hYm N) fun ω => gibbsSiteDensity_mem
+        (Sθ := fun _ => 0) (gaussianReal 0 w) _ _ (fun t => hθjoint.comp measurable_prodMk_left)
+        hθ0 _
   -- the common integrand over the number of terms
   set Φ : ℕ → ℕ → ℝ := fun N r => ∫ u : Fin r → T,
     ∫ X : Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w),

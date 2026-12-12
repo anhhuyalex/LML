@@ -12,7 +12,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpin
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
 
 /-!
-# The Gibbs densities of the spins and the cost `D(N, γ, k)` of Theorem 6.6.4
+# The Gibbs densities of the spins and the cost `D(N, γ, k)` of Theorem 6.6.8
 
 For continuous spins (a probability measure `η` on a spin space), the law of the spin `σ_i` under
 the Gibbs measure of the diluted system has a density `Y_i` with respect to `η`, a probability
@@ -220,7 +220,8 @@ theorem map_eval_siteDensityLaw (hθm : Measurable (Function.uncurry θ))
     (siteDensityLaw η θ ν lam ι).map (fun x => x i) =
       (dilutedDisorder ι (q + 1) ν lam).map
         (fun ω => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) i) := by
-  rw [siteDensityLaw, Measure.map_map (measurable_pi_apply i) (measurable_gibbsSiteDensity η hθm hθ)]
+  rw [siteDensityLaw,
+    Measure.map_map (measurable_pi_apply i) (measurable_gibbsSiteDensity η hθm hθ)]
   rfl
 
 /-- The law of the densities is a probability measure. -/

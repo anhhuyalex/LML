@@ -497,7 +497,6 @@ theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [Measura
   have h_in (i j : Option (Option R)) (ω : Ω) : Integrable (fun τ : Option (Option R) → α =>
       F (fun r => τ (some (some r))) * (C (τ i) (τ j) * W ω (τ i) (τ j)))
       (Measure.pi fun _ => ν ω) := by
-    have := hprob ω
     have hGs : Measurable fun τ : Option (Option R) → α =>
         F (fun r => τ (some (some r))) * (C (τ i) (τ j) * W ω (τ i) (τ j)) :=
       (hG i j).comp (f := fun τ : Option (Option R) → α => (ω, τ))
@@ -515,14 +514,12 @@ theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [Measura
   have hFabs : Measurable fun z : Ω × (R → α) => |F z.2| :=
     continuous_abs.measurable.comp (hF.comp measurable_snd)
   have hfi : ∀ᵐ ω ∂P, Integrable F (Measure.pi fun _ : R => ν ω) := ae_of_all _ fun ω => by
-    have := hprob ω
     exact integrable_of_measurable_bound hF hFb
   have hf₁ : Integrable (fun ω => ∫ a, |F a| ∂(Measure.pi fun _ : R => ν ω)) P :=
     integrable_integral_pi_tilted hE (G := fun _ a => |F a|) hFabs
       fun _ a => by rw [abs_abs]; exact hFb a
   have hfp_mem : ∀ᵐ ω ∂P, MemLp F (ENNReal.ofReal p) (Measure.pi fun _ : R => ν ω) :=
     ae_of_all _ fun ω => by
-      have := hprob ω
       exact MemLp.of_bound hF.aestronglyMeasurable B (ae_of_all _ fun σ => by
         simpa only [Real.norm_eq_abs] using hFb σ)
   have hfp_int : Integrable (fun ω => ∫ a, |F a| ^ p ∂(Measure.pi fun _ : R => ν ω)) P :=
@@ -536,7 +533,6 @@ theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [Measura
       ((measurable_pi_apply 1).comp measurable_snd))
   have hdq_mem : ∀ᵐ ω ∂P, MemLp (fun τ : Fin 2 → α => d (τ 0) (τ 1)) (ENNReal.ofReal q)
       (Measure.pi fun _ : Fin 2 => ν ω) := ae_of_all _ fun ω => by
-    have := hprob ω
     have hdm : Measurable fun τ : Fin 2 → α => d (τ 0) (τ 1) :=
       hd.comp (f := fun τ : Fin 2 → α => (τ 0, τ 1))
         ((measurable_pi_apply 0).prodMk (measurable_pi_apply 1))

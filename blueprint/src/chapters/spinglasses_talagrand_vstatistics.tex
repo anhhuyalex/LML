@@ -2355,7 +2355,7 @@ For fixed $N$ and $M\ge1$, (5.101) and the pair-product estimate give $|p^*_{N,M
 \emph{(1) Assumed by the book?} The Lean hypotheses are $D\ge1$, $c_0\alpha D\le1$ with $c_0$ universal and chosen before $u$, $\alpha\ge0$, the symmetry, and the regularity of \texttt{PairPotentialTwo} (derivatives of $u$ up to order~3 bounded by $D$, which is weaker than the book's order~6). Nothing is assumed that the book derives: the pair-product estimate (5.102) is the theorem of the previous node, not a hypothesis, and the formula for $W$ is a conclusion.
 \emph{(2) Needed, weakened?} The estimates (5.91) and (5.102) take the book's $D\ge1$; $\alpha\le2$ is derived from it with $c_0\ge2$ (\texttt{le\_two\_of\_mul\_mul\_le\_one}: $c_0\alpha D\le1$ and $D\ge1$ give $\alpha\le1/2$). The range $x\in[0,1]$ is the book's $q\in[0,1]$; (5.93) is stated on the open interval $(0,1)$, where the derivative exists as a two-sided derivative.
 \emph{(3) Shorter, stronger, or supplying a step?} The book obtains the formula for $W$ by letting $N\to\infty$, $M/N\to\alpha$ and does not write the passage from $M/(N+1)$ to a real $\alpha$; Lean supplies it with the choice $M=\lfloor\alpha(N+1)\rfloor$ and the two Lipschitz bounds above (plan, Section~12.1, item~4).
-\emph{(4) Differences recorded.} The book prints $\mathbb E\,u(z,z)$ in the formula for $W$ and in (5.103); the correct expression has two independent copies, $\mathbb E\,u(z,z')$ (plan, Section~12.1, item~2). The normalization is $N+1$ sites, $c=1/(N+1)$, $\alpha=M/(N+1)$. The constant $K$ of the book does not appear: the statement is an identity. The auxiliary \texttt{hasDerivAt\_Wfun\_q\_of\_eq} is a helper that derives (5.93) from the formula and is not a source theorem.
+\emph{(4) Differences recorded.} The book prints $\mathbb E\,u(z,z)$ in the formula for $W$ and in (5.103); the correct expression has two independent copies, $\mathbb E\,u(z,z')$ (plan, Section~12.1, item~2). The normalization is $N+1$ sites, $c=1/(N+1)$, $\alpha=M/(N+1)$. The constant $K$ of the book does not appear: the statement is an identity. The auxiliary \texttt{hasDerivAt\_Wfun\_q\_of\_eq} is a helper that derives (5.93) from the formula and is not a source theorem. A direct proof of (5.93) under weaker hypotheses (Exercise~5.5.7) is Theorem~\ref{thm:sg-tal:vstat-ex557-593}.
 \end{remark}
 
 \begin{remark}[Misprints in the proof of Proposition 5.5.6: the function $B(x)$ and an equation number]\label{rem:sg-tal:vstat-errata-556-misprints}
@@ -3334,6 +3334,282 @@ Used in Step 3 of Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound} with 
 \emph{Generality.} No Gaussian structure, no model: any finite base measure, any finite measure of the environment, any finite replica set; the number of constraints enters only through $M$ and the permutation invariance. Kept: the bound $B_0$ of the kernels and the boundedness of $F$ (finiteness of all integrals), $M\ge3$ in (d).
 \end{remark}
 
+\section{Exercise 5.5.7: a direct proof of (5.93)}\label{sec:sg-tal:vstat-exercise-557}
+
+Exercise~5.5.7 (line 12901) asks for a direct proof of (5.93), $\partial W/\partial q=-r(\alpha,q)/2$, without the spin system $p^*_{N,M}$ and the limit $N\to\infty$ of Theorem~\ref{thm:sg-tal:vstat-W-formula}. The book names the obstacle: the fixed point $\gamma_{\alpha,q}$ depends on both parameters, and the identity (5.94) between mixed partials looks mysterious. This section proves (5.93) directly. The idea is that $W$ is the value of a variational functional $G$ at its stationary point $\gamma$, and stationarity is quadratic. Hence the motion of $\gamma$ never has to be differentiated: only the explicit dependence of $G$ on the parameters survives at first order. In $\alpha$ this dependence is polynomial and gives (5.92); in $q$ it is a one-replica Gaussian pressure, whose derivative is $-r/2$ by Gaussian integration by parts. A paper proof is in \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_Exercise\_5\_5\_7\_note.md}.
+
+Throughout, $z\sim\mu$ and $\xi\sim\nu$ are independent with probability laws $\mu,\nu$, $\theta=\theta(z,\xi)$ is a measurable map into a space $T$, $u:T\times T\to\mathbb R$ is bounded by $D$, jointly measurable and symmetric (5.2), and $U_\alpha$ is the operator of Definition~\ref{def:sg-tal:vstat-field-operator}. For a bounded measurable $h:T\to\mathbb R$, $\langle f\rangle_{h,z}$ is the average of $f(\theta(z,\xi))$ in $\xi$ for the law $\nu$ tilted by $e^{h(\theta(z,\xi))}$, $Z_h(z)=\mathbb E_\xi e^{h(\theta)}$, and $\langle\!\langle f\rangle\!\rangle_h=\mathbb E_z\langle f\rangle_{h,z}$.
+
+\begin{lemma}[Gibbs variational sandwich and perturbation of a two-stage tilt, model-free]\label{lem:sg-tal:vstat-ex557-variational}
+\lean{MeasureTheory.integral_tilted_le_log_integral_exp_add_sub_log_integral_exp,
+      MeasureTheory.integral_integral_tilted_eq_integral_prod_smul,
+      MeasureTheory.measurable_tilted_density, MeasureTheory.tilted_density_mem_Icc,
+      MeasureTheory.integrable_tilted_density_smul, MeasureTheory.integral_integral_tilted_sub,
+      MeasureTheory.integral_integral_tilted_integral_integral_tilted_comm,
+      MeasureTheory.integrable_log_integral_exp_of_abs_le,
+      MeasureTheory.integral_integral_tilted_sub_le_and_le,
+      MeasureTheory.abs_integral_log_integral_exp_sub_le,
+      MeasureTheory.abs_integral_integral_tilted_sub_le}
+\leanok
+\uses{lem:sg-tal:vstat-tilt-perturbation}
+\talsource{Exercise~5.5.7; Steps~2 and~3 of Lemma~S of the paper proof}
+Let $P$ be a probability measure on $\Omega$, $\mu$ a probability measure on $\alpha$, and $E_1,E_2:\Omega\times\alpha\to\mathbb R$ jointly measurable and bounded, with $|E_1-E_2|\le\delta$. Write $\langle\cdot\rangle_{E,\omega}$ for the average for $\mu$ tilted by $e^{E(\omega,\cdot)}$ and $\langle\!\langle\cdot\rangle\!\rangle_E=\int\langle\cdot\rangle_{E,\omega}\,dP(\omega)$. Then:
+\begin{enumerate}
+\item (Gibbs variational inequality) for every $\omega$, $\langle a\rangle_{e}\le\log\int e^{e+a}d\mu-\log\int e^{e}d\mu$ when $e^{e}$, $e^{e+a}$ are integrable and $a$ is integrable for the tilted law;
+\item (sandwich) $\langle\!\langle E_1-E_2\rangle\!\rangle_{E_2}\le\int\log\frac{\int e^{E_1}d\mu}{\int e^{E_2}d\mu}\,dP\le\langle\!\langle E_1-E_2\rangle\!\rangle_{E_1}$, and in particular $|\int\log\int e^{E_1}\,d\mu\,dP-\int\log\int e^{E_2}\,d\mu\,dP|\le\delta$;
+\item (perturbation) if $|Y|\le M$ is measurable and $E_2\le B$, then $|\langle\!\langle Y\rangle\!\rangle_{E_1}-\langle\!\langle Y\rangle\!\rangle_{E_2}|\le M(e^{2\delta}-1)$;
+\item (Fubini for two expected Gibbs averages) for a bounded jointly measurable kernel $K$ and a second pair $(P',\mu')$, $E'$,
+ $\int\!\langle\int\!\langle K(p,p')\rangle_{E',\omega'}dP'\rangle_{E,\omega}dP=\int\!\langle\int\!\langle K(p,p')\rangle_{E,\omega}dP\rangle_{E',\omega'}dP'$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\leanok
+(1) is Jensen's inequality for $\log$ under the tilted law: $\log\int e^{e+a}d\mu-\log\int e^ed\mu=\log\langle e^a\rangle_e\ge\langle a\rangle_e$. (2) applies (1) twice, to $a=E_1-E_2$ under $E_2$ and to $a=E_2-E_1$ under $E_1$, and integrates in $\omega$. (3) integrates in $\omega$ the pointwise perturbation bound of Lemma~\ref{lem:sg-tal:vstat-tilt-perturbation}. (4) writes each two-stage tilted average as an integral against $P\otimes\mu$ with a density in $[e^{-2B},e^{2B}]$, and exchanges the two integrations with Fubini.
+\end{proof}
+
+\begin{lemma}[Comparison of two-stage tilted averages through a coupling]\label{lem:sg-tal:vstat-ex557-coupling}
+\lean{SpinGlasses.abs_integral_integral_tilted_comp_sub_le,
+      SpinGlasses.abs_integral_integral_tilted_comp_sub_le_integral_dist,
+      SpinGlasses.abs_tiltedFieldOperator_sub_le_integral,
+      ProbabilityTheory.integrable_dist_sqrt_path_and_integral_le}
+\leanok
+\uses{lem:sg-tal:vstat-ex557-variational}
+\talsource{Exercise~5.5.7; Step~1 of Theorem~B of the paper proof}
+Let $T$ be a pseudometric space, $\theta_1,\theta_2$ two measurable maps into $T$, $\psi$ a $K$-Lipschitz tilt with $|\psi|\le C$, and $\varphi$ an $L$-Lipschitz observable with $|\varphi|\le M$. If $\mathrm{dist}(\theta_1,\theta_2)$ is integrable, then
+\[
+ \bigl|\langle\!\langle\varphi(\theta_1)\rangle\!\rangle_{\psi(\theta_1)}-\langle\!\langle\varphi(\theta_2)\rangle\!\rangle_{\psi(\theta_2)}\bigr|\le\bigl(e^{2C}L+2Me^{4C}K\bigr)\,\mathbb E\,\mathrm{dist}(\theta_1,\theta_2).
+\]
+For the Gaussian paths $\theta_q=\sqrt q\,z+\sqrt{1-q}\,\xi$ with independent $z\sim\mu$, $\xi\sim\nu$, $\mathbb E|z|,\mathbb E|\xi|\le1$, $q\in[0,1]$ and $q_0\in(0,1)$: $\mathbb E|\theta_q-\theta_{q_0}|\le(1/\sqrt{q_0}+1/\sqrt{1-q_0})|q-q_0|$.
+\end{lemma}
+\begin{proof}
+\leanok
+Couple the two systems through the same $(z,\xi)$. The difference of the two tilted averages at fixed $z$ splits into the change of the observable, bounded by $e^{2C}$ times $\int\min(L\,\mathrm{dist},2M)$ (the tilted density is at most $e^{2C}$), and the change of the tilt, bounded by $2Me^{3C}\int|e^{\psi(\theta_1)}-e^{\psi(\theta_2)}|\le2Me^{4C}K\int\mathrm{dist}$. For the Gaussian paths, $|\theta_q-\theta_{q_0}|\le|\sqrt q-\sqrt{q_0}||z|+|\sqrt{1-q}-\sqrt{1-q_0}||\xi|$ and $|\sqrt x-\sqrt y|\le|x-y|/\sqrt y$.
+\end{proof}
+
+\begin{definition}[The mean-field functional]\label{def:sg-tal:vstat-ex557-functional}
+\lean{SpinGlasses.fieldFreeEnergyFunctional, SpinGlasses.fieldFreeEnergyFunctional_def,
+      SpinGlasses.fieldFreeEnergyFunctional_eq_mul_add, SpinGlasses.measurable_tiltedFieldOperator}
+\leanok
+\uses{def:sg-tal:vstat-field-operator}
+\talsource{Exercise~5.5.7}
+For a bounded measurable $h:T\to\mathbb R$,
+\[
+ G_\alpha(h)=\alpha\Bigl(\mathbb E\log Z_h-\langle\!\langle h\rangle\!\rangle_h+\tfrac12\langle\!\langle U_\alpha(h)\rangle\!\rangle_h\Bigr).
+\]
+Since $U_\beta=\beta U_1$, $\beta\mapsto G_\beta(h)$ is a quadratic polynomial at a fixed tilt $h$. ($G_\alpha$ is the Gibbs variational functional of the system (5.89) per site, restricted to product measures with densities $e^{h(\theta)}$; this interpretation is not used.)
+\end{definition}
+
+\begin{lemma}[Symmetry and quadratic stationarity (Lemma~S)]\label{lem:sg-tal:vstat-ex557-stationarity}
+\lean{SpinGlasses.integral_integral_tilted_tiltedFieldOperator_comm,
+      SpinGlasses.abs_fieldFreeEnergyFunctional_sub_le,
+      SpinGlasses.abs_fieldFreeEnergyFunctional_sub_le_mul_sq}
+\leanok
+\uses{def:sg-tal:vstat-ex557-functional,lem:sg-tal:vstat-ex557-variational,
+      lem:sg-tal:vstat-field-contraction}
+\talsource{Exercise~5.5.7}
+(F1) For two measurable maps $\theta_1,\theta_2$ and bounded measurable $a,b$, $\langle\!\langle U_{\theta_2}(b)\rangle\!\rangle_{a,\theta_1}=\langle\!\langle U_{\theta_1}(a)\rangle\!\rangle_{b,\theta_2}$.
+(S) Let $\gamma=U_\alpha(\gamma)$ be a measurable fixed point, $\alpha\ge0$, and $h$ measurable with $|h-\gamma|\le\delta$. Then
+\[
+ |G_\alpha(h)-G_\alpha(\gamma)|\le\alpha\,\delta\,(e^{2\delta}-1)+\tfrac{\alpha^2D}2\,(e^{2\delta}-1)^2\le2(\alpha+\alpha^2D)\,e^{4\delta}\,\delta^2 .
+\]
+No Gaussian structure, no contraction and no smallness of $\delta$ is used.
+\end{lemma}
+\begin{proof}
+\leanok
+(F1) is part~(4) of Lemma~\ref{lem:sg-tal:vstat-ex557-variational} with the kernel $u(\theta_2(z',\xi'),\theta_1(z,\xi))$, followed by the symmetry (5.2). For (S) put $k=h-\gamma$ and $g=U(h)-U(\gamma)$. The fixed-point equation gives $\langle\!\langle\gamma\rangle\!\rangle_\gamma=\langle\!\langle U\gamma\rangle\!\rangle_\gamma$ and $\langle\!\langle\gamma\rangle\!\rangle_h=\langle\!\langle U\gamma\rangle\!\rangle_h$, and (F1) gives $\langle\!\langle U\gamma\rangle\!\rangle_h=\langle\!\langle Uh\rangle\!\rangle_\gamma$. Expanding,
+\[
+ G(h)-G(\gamma)=\alpha\bigl(\mathbb E\log(Z_h/Z_\gamma)-\langle\!\langle k\rangle\!\rangle_h\bigr)+\tfrac\alpha2\bigl(\langle\!\langle g\rangle\!\rangle_h-\langle\!\langle g\rangle\!\rangle_\gamma\bigr).
+\]
+By the sandwich, $0\le\langle\!\langle k\rangle\!\rangle_h-\mathbb E\log(Z_h/Z_\gamma)\le\langle\!\langle k\rangle\!\rangle_h-\langle\!\langle k\rangle\!\rangle_\gamma\le\delta(e^{2\delta}-1)$ by the perturbation bound. The same bound gives $|g|\le\alpha D(e^{2\delta}-1)$ and then $|\langle\!\langle g\rangle\!\rangle_h-\langle\!\langle g\rangle\!\rangle_\gamma|\le\alpha D(e^{2\delta}-1)^2$. The last form uses $e^{2\delta}-1\le2\delta e^{2\delta}$.
+\end{proof}
+
+\begin{theorem}[Theorem~A: $W$ is the value of the functional at the fixed point]\label{thm:sg-tal:vstat-ex557-W-value}
+\lean{SpinGlasses.integral_integral_log_fixedPoint_eq,
+      SpinGlasses.Wfun_eq_fieldFreeEnergyFunctional,
+      HasFDerivWithinAt.congr_of_norm_sub_le_mul_sq,
+      HasDerivWithinAt.congr_of_norm_sub_le_mul_sq, HasDerivAt.congr_of_norm_sub_le_mul_sq}
+\leanok
+\uses{lem:sg-tal:vstat-ex557-stationarity,lem:sg-tal:vstat-field-density,
+      lem:sg-tal:vstat-pressure-density}
+\talsource{Exercise~5.5.7; (5.90), (5.92), (5.103)}
+Let $A\ge0$ with $4e^4AD\le1$, and for every $\beta\in[0,A]$ let $\gamma_\beta$ be a measurable fixed point of $U_\beta$. Then
+\[
+ \int_0^A\mathbb E\log\mathbb E_\xi\exp\gamma_\beta(\theta)\,d\beta=G_A(\gamma_A)=A\,\mathbb E\log Z_{\gamma_A}-\tfrac A2\,\langle\!\langle\gamma_A\rangle\!\rangle_{\gamma_A}.
+\]
+In particular, for a bounded symmetric $u$, measurable in the first and continuous in the second variable, $\alpha\ge0$ with $4e^4\alpha D\le1$ and every $q$, $W(\alpha,q)=G_\alpha(\gamma_{\alpha,q})$ for the Gaussian path $\theta_q$.
+\end{theorem}
+\begin{proof}
+\leanok
+Put $\Psi(\beta)=G_\beta(\gamma_\beta)$. By (5.47) (Lemma~\ref{lem:sg-tal:vstat-field-density}), $\|\gamma_\beta-\gamma_{\beta'}\|\le2D|\beta-\beta'|$. Split $\Psi(\beta)-\Psi(\beta')=[G_\beta(\gamma_\beta)-G_\beta(\gamma_{\beta'})]+[G_\beta(\gamma_{\beta'})-G_{\beta'}(\gamma_{\beta'})]$. The first bracket is $O((\beta-\beta')^2)$ by Lemma~S at $\beta$. The second is a quadratic polynomial in $\beta-\beta'$ whose linear coefficient is $\mathbb E\log Z_{\gamma_{\beta'}}$ (the fixed-point equation cancels the other linear terms). A function that agrees to second order with a differentiable one has the same derivative (\texttt{HasDerivWithinAt.congr\_of\_norm\_sub\_le\_mul\_sq}), so $\Psi'(\beta)=\mathbb E\log Z_{\gamma_\beta}$ on $[0,A]$ (one-sided at the ends). The integrand is continuous in $\beta$ and $\Psi(0)=0$, so the fundamental theorem of calculus gives the formula. For the Gaussian instance, the fixed points are those of Lemma~\ref{lem:sg-tal:vstat-pressure-density}.
+\end{proof}
+
+\begin{lemma}[Second-order comparison of the functional for two maps (Lemma~Q)]\label{lem:sg-tal:vstat-ex557-map-comparison}
+\lean{SpinGlasses.fieldFreeEnergyFunctional_sub_sub_eq,
+      SpinGlasses.abs_fieldFreeEnergyFunctional_sub_sub_le}
+\leanok
+\uses{lem:sg-tal:vstat-ex557-stationarity,lem:sg-tal:vstat-ex557-coupling,
+      lem:sg-tal:vstat-field-fixed-point}
+\talsource{Exercise~5.5.7; Steps~2--4 of Theorem~B of the paper proof}
+Let $T$ be a second-countable pseudometric space and $\theta,\theta_0$ two measurable maps into $T$ with $\mathbb E\,\mathrm{dist}(\theta,\theta_0)\le\Delta$. Assume $u(\cdot,x)$ is $L$-Lipschitz, $u(\cdot,x)-u(\cdot,y)$ is $\Lambda\,\mathrm{dist}(x,y)$-Lipschitz, $\alpha\ge0$ and $4e^4\alpha D\le1$. Let $h=U_{\theta_0}(h)$ be a $K$-Lipschitz fixed point and $\gamma'=U_\theta(\gamma')$ a measurable fixed point, and $A_\theta=\mathbb E\log\mathbb E_\xi e^{h(\theta)}$. Then
+\[
+ \bigl(G_\theta(h)-\alpha A_\theta\bigr)-\bigl(G_{\theta_0}(h)-\alpha A_{\theta_0}\bigr)=\tfrac\alpha2\bigl(\langle\!\langle g\rangle\!\rangle_{h,\theta}-\langle\!\langle g\rangle\!\rangle_{h,\theta_0}\bigr),\qquad g=U_\theta(h)-U_{\theta_0}(h),
+\]
+and $|(G_\theta(\gamma')-\alpha A_\theta)-(G_{\theta_0}(h)-\alpha A_{\theta_0})|\le C\Delta^2$ with an explicit $C$ depending on $\alpha,D,L,\Lambda,K$.
+\end{lemma}
+\begin{proof}
+\leanok
+The identity: write $a(s,t)=\langle\!\langle U_t(h)\rangle\!\rangle_{h,s}$; by (F1) $a(s,t)=a(t,s)$, and the fixed-point equation gives $\langle\!\langle h\rangle\!\rangle_{h,\theta}=a(\theta,\theta_0)$, so $G_\theta(h)-\alpha A_\theta=-\alpha a(\theta,\theta_0)+\frac\alpha2a(\theta,\theta)$, and the difference is $\frac\alpha2(a(\theta,\theta)-a(\theta,\theta_0)-a(\theta_0,\theta)+a(\theta_0,\theta_0))$. The bound: by Lemma~\ref{lem:sg-tal:vstat-ex557-coupling}, $|g|\le a\Delta$ and $g$ is $b\Delta$-Lipschitz (from the Lipschitz bounds on $u(\cdot,x)$ and on its differences); one more application with $\varphi=g$ bounds the right side of the identity by $O(\Delta^2)$. By (5.47), $\|\gamma'-h\|\le2\|U_\theta(h)-U_{\theta_0}(h)\|\le2a\Delta$, and Lemma~S at $\theta$ bounds $G_\theta(\gamma')-G_\theta(h)$ by $O(\Delta^2)$.
+\end{proof}
+
+\begin{theorem}[Theorem~B: (5.93), direct proof]\label{thm:sg-tal:vstat-ex557-593}
+\lean{SpinGlasses.hasDerivAt_Wfun_q, SpinGlasses.PairPotentialTwo.hasDerivAt_Wfun_q,
+      SpinGlasses.smartPathPotential₂_of_tiltedFieldOperator_fixedPoint,
+      SpinGlasses.SmartPathPotential.lipschitzWith}
+\leanok
+\uses{thm:sg-tal:vstat-ex557-W-value,lem:sg-tal:vstat-ex557-map-comparison,
+      lem:sg-tal:vstat-ex557-coupling,lem:sg-tal:vstat-field-derivative,
+      prop:sg-tal:perceptron-rs-envelope}
+\talsource{Exercise~5.5.7; (5.93)}
+Let $u$ be a symmetric two-body potential bounded by $D$ with $w=\partial_1u$, $\partial_1w$ bounded by $D$ (\texttt{PairPotential}), and assume that $w(t,\cdot)$ is $K$-Lipschitz for every $t$ (a bounded mixed derivative). For $\alpha\ge0$ with $4e^4\alpha D\le1$ and $q\in(0,1)$,
+\[
+ \frac{\partial W}{\partial q}(\alpha,q)=-\frac{r(\alpha,q)}2 .
+\]
+For the regularity class \texttt{PairPotentialTwo} of Theorem~\ref{thm:sg-tal:vstat-W-formula} the Lipschitz hypothesis holds with $K=D$.
+\end{theorem}
+\begin{proof}
+\leanok
+Fix $q\in(0,1)$ and let $h=\gamma_{\alpha,q}$. By (5.68) (Lemma~\ref{lem:sg-tal:vstat-field-derivative}), $h$ is $C^2$ with $|h|\le1$ and $|h'|,|h''|\le\alpha D$. By Theorem~A, $W(\alpha,q')=G_{q'}(\gamma_{\alpha,q'})$. By Lemma~Q with $\theta=\theta_{q'}$, $\theta_0=\theta_q$ and $\Delta=(1/\sqrt q+1/\sqrt{1-q})|q'-q|$ (Lemma~\ref{lem:sg-tal:vstat-ex557-coupling}), $W(\alpha,q')$ agrees to second order in $q'-q$ with $W(\alpha,q)-\alpha A(q)+\alpha A(q')$, $A(q')=\mathbb E\log\mathbb E_\xi\exp h(\theta_{q'})$. The function $A$ is the one-replica pressure of the perceptron chapter with the potential $h$, and Gaussian integration by parts gives $A'(q)=-\frac12\mathbb E\langle h'(\theta)\rangle_z^2=-\frac12r^*$ (\texttt{hasDerivAt\_integral\_log\_integral\_exp\_q}, Proposition~\ref{prop:sg-tal:perceptron-rs-envelope}). Hence $\partial_qW=\alpha A'(q)=-\alpha r^*/2=-r(\alpha,q)/2$.
+\end{proof}
+
+\begin{remark}[Exercise 5.5.7: comparison with the book and with the indirect proof]\label{rem:sg-tal:vstat-exercise-557}
+\emph{Book:} Exercise~5.5.7 (line 12901) asks for a direct proof of (5.93) and suggests proving the relation (5.94) $\partial_q\,\mathbb E\log\mathbb E_\xi\exp\gamma_{\alpha,q}(\theta)=\partial_\alpha(-r(\alpha,q)/2)$; it does not give a solution. Lean proves (5.93) itself, and (5.94) is then the equality of the mixed partials of $W$; (5.94) is not stated separately.
+\emph{(1) Assumed by the book?} The hypotheses are bounded $u$, symmetry (5.2), $\alpha\ge0$, $4e^4\alpha D\le1$ (the book's $L\alpha D\le1$ with $L=4e^4$, the constant of Lemma~5.4.2 in Lean), $q\in(0,1)$, and bounds on $u$, $\partial_1u$, $\partial_1^2u$ and $\partial_2\partial_1u$; all are part of the book's (5.4). Nothing derived by the book is assumed.
+\emph{(2) Needed, weakened?} Compared with the indirect proof (Theorem~\ref{thm:sg-tal:vstat-W-formula}): $D\ge1$ is dropped; the unspecified universal $c_0\ge4e^4$ is replaced by the explicit $4e^4$; the regularity is three bounded derivatives ($\partial_1u$, $\partial_1^2u$, $\partial_2\partial_1u$, via \texttt{PairPotential} and a Lipschitz $w(t,\cdot)$) instead of the full \texttt{PairPotentialTwo}. Theorem~A needs no derivative of $u$ at all, holds for every $q$ and every measurable map $\theta$ into any space, and so reproves (5.92) and the value (5.103) at $q=1$. Symmetry (5.2) is used exactly once, in (F1); without it $\gamma$ is not a stationary point of $G$. The endpoints $q=0,1$ are not covered, as in the indirect proof.
+\emph{(3) Shorter, stronger?} The proof uses neither $p^*_{N,M}$ nor $N\to\infty$, and the fixed point is never differentiated in $q$ or $\alpha$, so no implicit-function argument for $\gamma_{\alpha,q}$ is needed. The general lemmas (Gibbs variational sandwich, Fubini for two expected Gibbs averages, coupling of two tilted averages, second-order agreement of derivatives) are stated for arbitrary probability spaces and maps.
+\emph{(4) Differences recorded.} The integrated formula $W(\alpha,x)=\frac{\alpha^2}2\mathbb E\,u(z,z')+\frac12\int_x^1r$ of Theorem~\ref{thm:sg-tal:vstat-W-formula} is still proved only by the indirect route; with Theorem~B and the value $W(\alpha,1)=\frac{\alpha^2}2\mathbb E\,u(z,z')$ from Theorem~A it would follow once $q\mapsto W(\alpha,q)$ is known to be continuous at the endpoints.
+\end{remark}
+
+\section{Exercise 5.5.9: the auxiliary pressure at rate $K/N$}\label{sec:sg-tal:vstat-exercise-559}
+
+Exercise~5.5.9 asks to improve the rate $K/\sqrt N$ of (5.104) to $K/N$. Two links of the proof of (5.104) lose a square root: the increment estimate (5.100), hence (5.91), and the bound (5.105) on the derivative of the interpolating pressure. This section proves (5.100) and (5.91) at rate $K/N$. The first moment of the interaction of a new constraint with the old system is compared with the \emph{exact mean field} of the old system instead of the fixed point $\gamma_{\alpha,q}$: the first-order term of the cavity expansion then averages out exactly, and the error is the second moment (5.98) itself. The status of (5.105) at rate $K/N$ is in Remark~\ref{rem:sg-tal:vstat-exercise-559}.
+
+\begin{lemma}[Second-order expansion of a bounded tilt, model-free]\label{lem:sg-tal:vstat-tilted-second-order}
+\lean{Real.abs_exp_sub_one_le_abs_mul_exp_abs, MeasureTheory.integral_le_log_integral_exp,
+      MeasureTheory.abs_log_integral_exp_sub_integral_le,
+      MeasureTheory.abs_integral_tilted_sub_sub_covariance_le}
+\leanok
+\talsource{Exercise~5.5.9; used for (5.100) at rate $K/N$}
+Let $\mu$ be a probability measure and $A$ a measurable function with $|A|\le a$ $\mu$-almost everywhere. Then
+\[
+ 0\le\log\int e^{A}\,d\mu-\int A\,d\mu\le\frac{e^{a}}2\int A^2\,d\mu .
+\]
+If moreover $f$ is measurable with $|f|\le B$ almost everywhere and $\langle\cdot\rangle_A$ denotes the average under $\mu$ tilted by $A$ (density $e^{A}/\int e^{A}d\mu$), then
+\[
+ \Bigl|\langle f\rangle_A-\int f\,d\mu-\Bigl(\int fA\,d\mu-\int f\,d\mu\int A\,d\mu\Bigr)\Bigr|\le 3e^{2a}B\int A^2\,d\mu .
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+The lower bound is Jensen's inequality ($e^{t}\ge 1+t$ around the mean). For the upper bound, $\log x\le x-1$ and $e^{t}-1-t\le\frac{t^2}2e^{|t|}$. For the tilted average, put $Z=\int e^{A}d\mu$, $m_f=\int f\,d\mu$, $\mathrm{Cov}=\int fA\,d\mu-m_f\int A\,d\mu$ and $R=e^{A}-1-A$. Expanding $e^{A}=1+A+R$ gives the identity $\int fe^{A}d\mu=m_fZ+\mathrm{Cov}+\int(f-m_f)R\,d\mu$, hence
+\[
+ \langle f\rangle_A-m_f-\mathrm{Cov}=\mathrm{Cov}\,\frac{1-Z}{Z}+\frac1Z\int(f-m_f)R\,d\mu .
+\]
+Now $Z\ge e^{-a}$, $|\mathrm{Cov}|\le 2B\int|A|$, $|1-Z|\le e^{a}\int|A|$ (from $|e^{t}-1|\le|t|e^{|t|}$), $0\le R\le\frac{e^{a}}2A^2$ and $(\int|A|)^2\le\int A^2$; the two terms are at most $2e^{2a}B\int A^2$ and $e^{2a}B\int A^2$.
+\end{proof}
+
+\begin{lemma}[A fresh field centered at its mean, model-free]\label{lem:sg-tal:vstat-fresh-second-order}
+\lean{MeasureTheory.integral_integral_integral_kernel_comm,
+      MeasureTheory.integral_integral_kernel_prod_comm,
+      MeasureTheory.integral_integral_sq_sub_le_of_integral_integral_eq,
+      MeasureTheory.measurable_integral_kernel_param, MeasureTheory.measurable_integral_kernel_prod,
+      MeasureTheory.measurable_integral_kernel_prod_param,
+      MeasureTheory.measurable_integral_tilted_kernel_prod_param,
+      ProbabilityTheory.Kernel.stronglyMeasurable_integral_tilted,
+      MeasureTheory.abs_integral_integral_sub_integral_le,
+      MeasureTheory.measurable_and_abs_le_of_integral_integral_eq,
+      MeasureTheory.measurable_and_abs_le_of_integral_integral_eq_param,
+      MeasureTheory.integral_integral_kernel_prod_mul_sub_eq_zero,
+      MeasureTheory.integral_integral_kernel_prod_sq_sub_le,
+      MeasureTheory.abs_integral_log_integral_integral_exp_sub_le,
+      MeasureTheory.abs_integral_integral_tilted_prod_sub_le,
+      MeasureTheory.abs_integral_integral_log_integral_integral_exp_sub_le,
+      MeasureTheory.abs_integral_integral_integral_tilted_prod_sub_le}
+\leanok
+\uses{lem:sg-tal:vstat-tilted-second-order}
+\talsource{Exercise~5.5.9; the cavity steps (5.95)--(5.100) and the first moment of the empirical field}
+Let $P$ be a probability law of an environment $\omega$, $\kappa$ a Markov kernel giving for each $\omega$ the law $\kappa_\omega$ of a configuration $a$ (for instance a Gibbs measure), $\rho$ and $\nu$ probability laws of a quenched variable $z$ and of a fresh coordinate $\xi$. Let $F(\omega,a,z,\xi)$ be jointly measurable with $|F|\le B$, let $G(z,\xi)=\mathbb E_\omega\langle F(\omega,\cdot,z,\xi)\rangle_\omega$ be its mean, and let $S$ bound $\mathbb E_\omega\langle(F-G)^2\rangle_\omega$ at every $(z,\xi)$. Then
+\[
+ \Bigl|\mathbb E_\omega\mathbb E_z\log\mathbb E_\xi\langle e^{F}\rangle_\omega-\mathbb E_z\log\mathbb E_\xi e^{G}\Bigr|\le\frac{e^{2B}}2S ,
+\]
+and for every measurable $f(z,\xi)$ with $|f|\le B_f$, writing $\langle\cdot\rangle_{\omega,z,F}$ for the law $\kappa_\omega\otimes\nu$ tilted by $F(\omega,\cdot,z,\cdot)$ and $\nu_{G(z,\cdot)}$ for $\nu$ tilted by $G(z,\cdot)$,
+\[
+ \Bigl|\mathbb E_\omega\mathbb E_z\langle f(z,\xi)\rangle_{\omega,z,F}-\mathbb E_z\int f(z,\xi)\,d\nu_{G(z,\cdot)}(\xi)\Bigr|\le 3e^{4B}B_fS .
+\]
+Moreover, for a bounded measurable $X(\omega,a)$ with environment-averaged mean $m$, $\mathbb E_\omega\langle(X-m)^2\rangle_\omega\le\mathbb E_\omega\langle(X-t)^2\rangle_\omega$ for every constant $t$.
+\end{lemma}
+\begin{proof}
+\leanok
+Fix $z$ and let $\nu'=\nu_{G(z,\cdot)}$. The law $\kappa_\omega\otimes\nu$ tilted by $F$ is $\kappa_\omega\otimes\nu'$ tilted by $A=F-G$, and $\log\mathbb E_\xi\langle e^{F}\rangle_\omega=\log\mathbb E_\xi e^{G}+\log\int e^{A}\,d(\kappa_\omega\otimes\nu')$. By Lemma~\ref{lem:sg-tal:vstat-tilted-second-order} with $|A|\le2B$, the second term is $\int A\,d(\kappa_\omega\otimes\nu')$ up to $\frac{e^{2B}}2\int A^2$, and the tilted average of $f$ is $\int f\,d\nu'$ plus the covariance of $f$ and $A$ under $\kappa_\omega\otimes\nu'$, up to $3e^{4B}B_f\int A^2$. Fubini (the iterated integral over $\omega$ and $a\sim\kappa_\omega$ is the integral against $P\otimes\kappa$) moves the average over $\omega$ inside the integral over $\xi$; since $\mathbb E_\omega\langle A\rangle_\omega=0$ at every $\xi$, the first-order terms $\int A$ and $\int h(\xi)A$ vanish after averaging over $\omega$, and $\mathbb E_\omega\int A^2\le S$. The quenched variable is added by Fubini over $P\otimes\rho$. The variance statement is the corresponding fact for the probability measure $P\otimes\kappa$.
+\end{proof}
+
+\begin{lemma}[Exchangeable terms of a sum, model-free]\label{lem:sg-tal:vstat-exchangeable-first-moment}
+\lean{MeasureTheory.integral_integral_tilted_sum_eq_card_mul_of_perm,
+      MeasureTheory.exists_measurePreserving_pi_prod_comp_perm,
+      MeasureTheory.integral_integral_pi_tilted_sum_eq_card_mul,
+      Finset.abs_mul_sum_le_mul_card_mul_of_abs_le}
+\leanok
+\talsource{Exercise~5.5.9; the identity $g_m(y)=mc\,\mathbb E\langle u(\theta_m,y)\rangle$}
+If the terms $F_j$, $j\in K$, of a bounded sum are exchanged by measure-preserving relabellings of the disorder and of the configuration that preserve the energy, then $\mathbb E\langle\sum_{j\in K}F_j\rangle=|K|\,\mathbb E\langle F_{k_0}\rangle$ for every $k_0\in K$. In particular, for coordinatewise fields $\theta(z_j,\xi_j)$ of i.i.d.\ samples and a permutation-invariant energy, $\mathbb E\langle\sum_{j\in K}f(\theta(z_j,\xi_j))\rangle=|K|\,\mathbb E\langle f(\theta(z_i,\xi_i))\rangle$.
+\end{lemma}
+\begin{proof}
+\leanok
+The transposition of $k_0$ and $k$ gives $\mathbb E\langle F_{k}\rangle=\mathbb E\langle F_{k_0}\rangle$; sum over $k\in K$. The second-moment identity of (5.98) is the same statement for the products of the terms with the centred sum.
+\end{proof}
+
+\begin{theorem}[The exact mean field of the auxiliary system]\label{thm:sg-tal:vstat-mean-field}
+\lean{SpinGlasses.isProbabilityMeasure_pi_tilted_pairFieldEnergy,
+      SpinGlasses.measurable_integral_pi_tilted_empiricalField,
+      SpinGlasses.measurable_meanField_and_abs_le,
+      SpinGlasses.integral_integral_sq_sub_meanField_le,
+      SpinGlasses.abs_meanField_succ_sub_tiltedFieldOperator_le,
+      SpinGlasses.abs_meanField_sub_fieldFixedPoint_le}
+\leanok
+\uses{lem:sg-tal:vstat-fresh-second-order,lem:sg-tal:vstat-exchangeable-first-moment,lem:sg-tal:vstat-aux-field-moment}
+\talsource{Exercise~5.5.9; the auxiliary system of (5.89)}
+Let $u$ be bounded by $D$, symmetric, measurable and continuous in its second argument, let $c\ge0$ and $q\in\mathbb R$, and for $m$ constraints let $\theta_k=\sqrt q\,z_k+\sqrt{1-q}\,\xi_k$ and $\langle\cdot\rangle_m$ be the Gibbs average of $c\sum_{k<l}u(\theta_k,\theta_l)$ over $\xi$. The exact mean field is $g_m(y)=\mathbb E\langle c\sum_{k\le m}u(\theta_k,y)\rangle_m$. If $4e^4cMD\le1$, then for every $m\le M$ and every $y$:
+\begin{enumerate}
+\item $\mathbb E\langle(c\sum_ku(\theta_k,y)-g_m(y))^2\rangle_m\le 8cD$;
+\item $|g_{m+1}(y)-U_{c(m+1)}(g_m)(y)|\le 6cD$ when $m+1\le M$, where $U_\alpha$ is the operator of (5.46);
+\item $|g_m(y)-\gamma_{cm,q}(y)|\le 14cD$, where $\gamma_{cm,q}$ is the fixed point of Lemma~5.4.2.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\leanok
+(1) A variance is at most the second moment around any constant; around $\gamma_{cm,q}(y)$ the second moment is (5.98).
+(2) By exchangeability (Lemma~\ref{lem:sg-tal:vstat-exchangeable-first-moment}), $g_{m+1}(y)=c(m+1)\,\mathbb E\langle u(\theta_{m+1},y)\rangle_{m+1}$. Splitting off the last constraint, the Gibbs law of the $m+1$ system at fixed $z$ is the Gibbs law of the $m$ system times the law of $\xi_{m+1}$, tilted by the fresh field $F=c\sum_{k\le m}u(\theta_k,\theta_{m+1})$, which is bounded by $cmD\le1$ and has mean $g_m(\theta_{m+1})$ and fluctuation bounded by (1). The second-order cavity estimate (Lemma~\ref{lem:sg-tal:vstat-fresh-second-order}) with $f=u(\theta_{m+1},y)$ gives $|\mathbb E\langle u(\theta_{m+1},y)\rangle_{m+1}-U_{c(m+1)}(g_m)(y)/(c(m+1))|\le 3e^4D\cdot8cD$, and $c(m+1)\cdot24e^4cD^2\le6cD$.
+(3) Induction on $m$: $g_0=0=\gamma_{0,q}$. With $e_m=\sup_y|g_m-\gamma_{cm,q}|$, the fixed-point equation, (2), the contraction $\|U_\alpha h-U_\alpha h'\|\le\frac12\|h-h'\|$ for $|h|,|h'|\le1$ and $\|\gamma_{c(m+1),q}-\gamma_{cm,q}\|\le2cD$ give $e_{m+1}\le6cD+\frac12(e_m+2cD)$, so $e_m\le14cD$ for all $m\le M$.
+\end{proof}
+
+\begin{theorem}[(5.100) and (5.91) at rate $K/N$]\label{thm:sg-tal:vstat-pstar-sharp}
+\lean{SpinGlasses.abs_pStar_increment_sub_Epress_le_mul, SpinGlasses.exists_abs_pStar_sub_Wfun_le_mul}
+\leanok
+\uses{thm:sg-tal:vstat-mean-field,lem:sg-tal:vstat-fresh-second-order,thm:sg-tal:vstat-pstar-increment}
+\talsource{Exercise~5.5.9; Proposition~5.5.6, (5.91) and (5.100)}
+Let $u$ be bounded by $D$, symmetric, measurable and continuous in its second argument, $\alpha=M/(N+1)$ with $4e^4\alpha D\le1$, and $q\in\mathbb R$. Then
+\[
+ \Bigl|(N+1)\bigl(p^*_{N,M+1}-p^*_{N,M}\bigr)-\mathbb E\log\mathbb E_\xi\exp\gamma_{\alpha,q}(\theta)\Bigr|\le\frac{18e^2D}{N+1}.
+\]
+If in addition $D\ge1$, there is $K$ depending only on $D$ with $|p^*_{N,M}-W(\alpha,q)|\le K/(N+1)$.
+\end{theorem}
+\begin{proof}
+\leanok
+By (5.95) the increment is $\mathbb E_z\mathbb E_{z'}\log\mathbb E_{\xi'}\langle\exp F\rangle$ with $F=c\sum_{k\le M}u(\theta_k,\theta')$, $|F|\le1$. Its mean is $g_M(\theta')$ and its fluctuation has second moment at most $8cD$ (Theorem~\ref{thm:sg-tal:vstat-mean-field}(1)), so Lemma~\ref{lem:sg-tal:vstat-fresh-second-order} replaces $F$ by $g_M(\theta')$ at the cost $\frac{e^2}2\cdot8cD$. The log-partition function is $e^{2}$-Lipschitz for the uniform norm of fields bounded by $1$, and $|g_M-\gamma_{\alpha,q}|\le14cD$ (Theorem~\ref{thm:sg-tal:vstat-mean-field}(3)); this costs $14e^2cD$. For (5.91), telescope the increments against the left-endpoint increments of $W$ exactly as in Theorem~\ref{thm:sg-tal:vstat-pstar-increment}: each of the $M\le2(N+1)$ steps costs $c\cdot18e^2cD+2Dc^2$.
+\end{proof}
+
+\begin{remark}[Exercise 5.5.9: what is proved and what remains]\label{rem:sg-tal:vstat-exercise-559}
+\emph{Book:} Exercise~5.5.9 (line 13109) asks to improve (5.104) to $K/N$ and warns that this ``requires very significant work''. \emph{Proved:} the first half, (5.100) and (5.91) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-pstar-sharp}). The book's proof of (5.100) compares the new interaction with $\gamma_{\alpha,q}$ and bounds a first absolute moment by the square root of (5.98); comparing with the exact mean field $g_M$ instead makes the first-order term vanish exactly, and $g_M$ is $O(1/N)$-close to $\gamma_{\alpha,q}$ by a contraction argument. \emph{Hypotheses:} those of (5.100) and (5.91) in the book (bounded symmetric $u$, $c_0\alpha D\le1$, $D\ge1$ for (5.91)) and the continuity of $u$ in its second argument, which the Lean construction of $\gamma_{\alpha,q}$ uses; no new hypothesis. \emph{Open:} the bound $|\nu_s((R_{1,2}-q)(T-r))|\le K/N$ that replaces (5.105). A paper proof is in \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_Exercise\_5\_5\_9\_note.md}: by exchangeability of the constraints the triple sum $T$ reduces to one triple of distinct constraints, and the extended-cavity form of (5.77) (Section~\ref{sec:sg-tal:vstat-cavity-bg}) applied at the end of the spin smart path with $f=\varepsilon_0\varepsilon_1(R_{1,2}-q)$ gives an error $L\alpha^2D\,\nu(f^2)+(K/\sqrt N)\nu(f^2)^{1/2}$, which is $K/N$ because $\nu_s(f^2)=\nu_s((R_{1,2}-q)^2)\le K/N$ by (5.83). The missing Lean piece is the identification of the interpolating Gibbs average $\nu_s$ with the extended-cavity average at smart-path time $t=1$ for observables of the interpolated fields.
+\end{remark}
+
 \section{Errata and differences from the book: Chapter 5}\label{sec:sg-tal:vstat-errata}
 % This section lists, sorted by the number of the section of the book, every misprint, skipped step, missing or wrong hypothesis,
 % rate or constant difference found while formalizing Chapter 5. Each item points to the labelled remark that gives the full explanation.
@@ -3379,4 +3655,9 @@ different power of $N$ than the statement), \emph{missing hypothesis} (the proof
 \item \textbf{Section 5.5, Theorem 5.5.8, proof (lines 13084--13105).} The term $\mathrm{II}$ is printed as $-\frac r2(1-\nu(R_{1,2}))$ but must use $\nu_s$; the second factor of the two-replica product repeats $k_2$ and must carry $k_3$:
  $w(S^2_{k_1,s},S^2_{k_3,s})$; the heuristic principle (2.58) is replaced by an exact computation. The rate $K/\sqrt N$ of (5.104) is correct as printed (it comes from the Cauchy--Schwarz step with the bounded factor $|T-r|\le4$) and needs (5.83) for the interpolating system, which Lean proves for every $M$.
  Severity: misprints. Remark~\ref{rem:sg-tal:vstat-comparison-interp-derivative}.
+\item \textbf{Section 5.5, Exercise 5.5.7 (line 12901) and (5.93).} The book asks for a direct proof of (5.93) and gives none. Lean proves (5.93) directly, through a variational functional that is stationary to second order at $\gamma_{\alpha,q}$,
+ under weaker hypotheses than the indirect route (no $D\ge1$, the explicit constant $4e^4$, three bounded derivatives of $u$). Severity: skipped step (exercise solved). Remark~\ref{rem:sg-tal:vstat-exercise-557}.
+\item \textbf{Section 5.5, Exercise 5.5.9 (line 13109) and the rate of (5.100)--(5.91).} The book's proof of (5.100) gives $K/\sqrt N$ because it compares the new interaction with $\gamma_{\alpha,q}$ through a first absolute moment.
+ Comparing with the exact mean field of the old system makes the first-order term vanish and gives $K/N$ for (5.100) and (5.91); the bound replacing (5.105) at rate $K/N$ is still open in Lean. Severity: weaker rate (half repaired).
+ Remark~\ref{rem:sg-tal:vstat-exercise-559}.
 \end{itemize}

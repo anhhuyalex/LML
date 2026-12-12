@@ -74,20 +74,6 @@ theorem cavityFieldEnergyBg_pairFieldSum_glue {N M : ℕ} {u : ℝ → ℝ → �
   · rw [hY0]
     exact congrArg (c * ·) (Finset.sum_congr rfl fun k hk => by rw [hY k hk])
 
-/-- A normalized sum `c ∑_{k ∈ J} u(S_k, y)` over `c |J| ≤ α` constraints is at most `αD`. -/
-private theorem abs_mul_sum_le {M : ℕ} {u : ℝ → ℝ → ℝ} {D : ℝ} (hu : ∀ x y, |u x y| ≤ D) {c α : ℝ}
-    (hc : 0 ≤ c) {J : Finset (Fin M)} (hJ : c * J.card ≤ α) (S : Fin M → ℝ) (y : ℝ) :
-    |c * ∑ k ∈ J, u (S k) y| ≤ α * D := by
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
-  rw [abs_mul, abs_of_nonneg hc]
-  calc c * |∑ k ∈ J, u (S k) y| ≤ c * (J.card * D) := by
-        refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) hc
-        refine (Finset.sum_le_card_nsmul _ _ D fun k _ => hu _ _).trans ?_
-        rw [nsmul_eq_mul]
-    _ = (c * J.card) * D := by ring
-    _ ≤ α * D := mul_le_mul_of_nonneg_right hJ hD
-
-
 /-- **The decoupled endpoint is small, (5.59)--(5.62), for the extended deleted system.** For the
 constraints `K ∋ k₀`, density `α = c |K|`, `α D ≤ 1`, and `γ` the fixed point of Lemma 5.4.2 at
 density `α`, the cavity average of `(α u(θ, y) - γ(y)) A_*(y)` at `ψ = π / 2`, with
@@ -193,7 +179,9 @@ theorem exists_abs_cavity_endpoint_le :
     linarith [hγb y]
   have hγtb : ∀ z ξ, |γt z ξ| ≤ α * D := fun z ξ => by rw [hγt]; exact hγb _
   have hWb : ∀ p a, |W p a| ≤ α * D := fun p a => by
-    rw [hW]; exact abs_mul_sum_le hu.abs_le hc0.le hcard _ _
+    rw [hW]
+    exact (abs_mul_sum_le_mul_card_mul_of_abs_le hc0.le _ _ fun k _ => hu.abs_le _ _).trans
+      (mul_le_mul_of_nonneg_right hcard hD)
   have hSb' : ∀ z ξ, ∫ p, ∫ x, (W (p, z) (x, ξ) - γt z ξ) ^ 2 ∂(((smartBase[ρ, M]).prod
       (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
         (cavityFieldEnergyBg (VK[c, u, K.erase k₀]) ∅ t q φ φ p.1 p.2))

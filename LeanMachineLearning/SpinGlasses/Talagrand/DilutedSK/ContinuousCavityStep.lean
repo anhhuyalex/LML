@@ -13,7 +13,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
 
 /-!
-# One cavity step of Theorem 6.6.4: the triangle chain (continuous spins)
+# One cavity step of Theorem 6.6.8: the triangle chain (continuous spins)
 
 The `ℓ¹(L¹(η))` transport cost between the laws of `(Y_ℓ)_{ℓ ∈ A}` and `μ_γ^{⊗ A}` is at most the
 sum of the four estimates of the proof of Theorem 6.4.1 (6.97), transposed to continuous spins:

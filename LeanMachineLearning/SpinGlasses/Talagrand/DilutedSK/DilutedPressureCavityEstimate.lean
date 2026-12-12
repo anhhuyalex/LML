@@ -99,10 +99,8 @@ theorem abs_dilutedPressure_cavity_sub_le {θ : T → (Fin (q + 1) → ℤˣ) �
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
   have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
-  have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
-    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
   have hSint : Integrable Sθ ν :=
-    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
+    integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) zero_le_two hU2
   have hMr : (q : ℝ) + 2 ≤ M := by exact_mod_cast hM
   have hM0 : (0 : ℝ) < M := by linarith [(Nat.cast_nonneg q : (0 : ℝ) ≤ q)]
   set a : Fin (M + 1) := Fin.last M with ha
@@ -211,7 +209,7 @@ theorem exists_uniform_dilutedPressure_cavity_and_increment_le {θ : T → (Fin 
   have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
     integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
   have hSint : Integrable Sθ ν :=
-    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
+    integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) zero_le_two hU2
   have h632 : ∀ t : ℝ≥0, (t : ℝ) ≤ γ₀ → 4 * (t : ℝ) * ((q : ℝ) + 1) *
       ∫ x, Sθ x * exp (2 * Sθ x) ∂ν ≤ 1 := fun t ht =>
     four_mul_integral_mul_exp_two_le_one hS0 hU ht t.2 h610
@@ -346,7 +344,8 @@ theorem exists_abs_sub_dilutedPressureFormula_le {θ : T → (Fin (q + 1) → �
       |((M + 1 : ℕ) : ℝ) * dilutedPressure (Fin (M + 1)) (q + 1) θ ν γ -
           M * dilutedPressure (Fin M) (q + 1) θ ν γ - dilutedPressureFormula θ ν γ (μ γ)| ≤
         C / √M := by
-  obtain ⟨C, hC0, hC⟩ := exists_dilutedPressure_cavity_and_increment_le hθm hSm hθ hU hperm h610 hK₁ hcost μ hμp hμ hfix hq hγ0 hγ
+  obtain ⟨C, hC0, hC⟩ := exists_dilutedPressure_cavity_and_increment_le hθm hSm hθ hU hperm h610
+    hK₁ hcost μ hμp hμ hfix hq hγ0 hγ
   refine ⟨C, fun M hM => (hC M hM).2.trans ?_⟩
   have hM1 : (1 : ℝ) ≤ M := by exact_mod_cast (by omega : 1 ≤ M)
   have hM0 : (0 : ℝ) < M := lt_of_lt_of_le zero_lt_one hM1

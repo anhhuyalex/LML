@@ -44,11 +44,8 @@ theorem integral_integral_sq_empiricalField_le {M : ℕ} {c D : ℝ} {u : ℝ �
   have hψb (x : ℝ) : |ψ x| ≤ w := by
     nth_rw 1 [hfix x]
     exact abs_tiltedFieldOperator_le (by positivity) hu ψ x
-  have hsum {n : ℕ} (s : Fin n → ℝ) (x : ℝ) :
-      |c * ∑ k, u (s k) x| ≤ c * n * D := by
-    rw [abs_mul, abs_of_nonneg hc, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (by simpa using
-      Finset.abs_sum_le_card_mul_of_abs_le (fun k => u (s k) x) (fun k => hu (s k) x)) hc
+  have hsum {n : ℕ} (s : Fin n → ℝ) (x : ℝ) : |c * ∑ k, u (s k) x| ≤ c * n * D := by
+    simpa using abs_mul_sum_le_mul_card_mul_of_abs_le hc univ _ fun k _ => hu (s k) x
   by_cases hw0 : w = 0
   · have hzero (z ξ : Fin M → ℝ) : c * ∑ k, u (θ z ξ k) y - ψ y = 0 := by
       apply abs_eq_zero.mp

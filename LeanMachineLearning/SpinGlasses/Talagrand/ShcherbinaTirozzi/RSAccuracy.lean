@@ -449,7 +449,6 @@ private theorem exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le (κ₀ h
           rw [one_mul, Fin.prod_univ_one, abs_pow]
           exact pow_le_pow_left₀ (abs_nonneg _) (hlast _) 2
       refine hc.congr fun s hs => integral_congr_ae (ae_of_all _ fun d => ?_)
-      have := hprob s hs d
       exact (integral_pi_eval (G s d) (0 : Fin 1) (fun x : ℝ^(N + 1) => x (Fin.last N) ^ 2)
         (hlast_m.pow_const 2).aestronglyMeasurable).symm
     · subst hr_def hrBar_def

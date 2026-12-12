@@ -181,7 +181,6 @@ private lemma hasDerivAt_shcherbinaTirozziCavity_of_sub_const {N M : ℕ}
   have hpt : ∀ d : Dis[N, M],
       ∫ σ : R_rep → ℝ^(N + 1), (f σ - c) ∂(Measure.pi fun _ : R_rep => G d) =
         (∫ σ : R_rep → ℝ^(N + 1), f σ ∂(Measure.pi fun _ : R_rep => G d)) - c := fun d => by
-    have := hprob d
     rw [integral_sub (hf_int d) (integrable_const c), integral_const, probReal_univ, one_smul]
   obtain ⟨A0, -, hA0⟩ := exists_integral_one_add_norm_pow_cavity_le (N := N) (M := M) (κ := κ)
     (h := h) (r := r) (rBar := rBar) (u := u) hκ0 hrr hu1 hu0 hD1 m
