@@ -51,13 +51,14 @@ theorem marginalDensity_cavityDensity_marginals_eq (hθm : ∀ t, Measurable (θ
       (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2) k) =
       gibbsSiteDensity p θ η (fun I => (ω (restrictClause A I)).1)
         (fun I => (ω (restrictClause A I)).2) k := fun k =>
-    clipDensity_of_mem (gibbsSiteDensity_mem η _ _ hθm hθ k)
+    clipDensity_of_mem (gibbsSiteDensity_mem η _ _ hθm (fun t x => le_of_abs_le (hθ t x)) k)
   have hmap : (fun k : {j // j ∉ A} => ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
       (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
         (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k)) =
       fun k => η.withDensity fun y => ENNReal.ofReal (gibbsSiteDensity p θ η
         (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2) k y) :=
-    funext fun k => map_tilted_dilutedEnergy_eq_withDensity η _ _ hθm hθ k
+    funext fun k => map_tilted_dilutedEnergy_eq_withDensity η _ _ hθm
+      (fun t x => le_of_abs_le (hθ t x)) k
   simp only [removedSitesDensity, hY]
   rw [hmap]
   rw [cavityDensity_congr A η (r' := fun I => (glueDisorder p A (fun _ => d) (fun I => ω I.1) I).1)

@@ -61,7 +61,7 @@ variable {p : ℕ} {θ : T → (Fin p → α) → ℝ} {Sθ : T → ℝ} (η : M
   (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
 
 /-- The Gibbs density `e^{E} / Z` is positive, bounded and measurable, hence integrable. -/
-theorem integrable_gibbsDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) :
+theorem integrable_gibbsDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, θ t x ≤ Sθ t) :
     Integrable (fun σ : ι → α => exp (dilutedEnergy p θ r t σ) /
       ∫ σ', exp (dilutedEnergy p θ r t σ') ∂(Measure.pi fun _ : ι => η))
       (Measure.pi fun _ : ι => η) := by
@@ -72,10 +72,9 @@ theorem integrable_gibbsDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x
     (ae_of_all _ fun σ => ?_)
   have hZ : 0 < ∫ σ', exp (dilutedEnergy p θ r t σ') ∂(Measure.pi fun _ : ι => η) :=
     integral_exp_pos_of_ae_le hEm.aemeasurable (ae_of_all _ fun σ =>
-      le_of_abs_le (abs_dilutedEnergy_le p θ r t hθ univ σ))
+      dilutedEnergy_le_sum hθ r t σ)
   rw [Real.norm_eq_abs, abs_of_pos (div_pos (exp_pos _) hZ)]
-  exact div_le_div_of_nonneg_right (exp_le_exp.2 (le_of_abs_le
-    (abs_dilutedEnergy_le p θ r t hθ univ σ))) hZ.le
+  exact div_le_div_of_nonneg_right (exp_le_exp.2 (dilutedEnergy_le_sum hθ r t σ)) hZ.le
 
 omit [IsProbabilityMeasure η] in
 /-- The Gibbs density is nonnegative. -/
@@ -85,25 +84,25 @@ theorem gibbsDensity_nonneg (σ : ι → α) :
   div_nonneg (exp_pos _).le (integral_nonneg fun _ => (exp_pos _).le)
 
 /-- The Gibbs density has integral one. -/
-theorem integral_gibbsDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) :
+theorem integral_gibbsDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, θ t x ≤ Sθ t) :
     ∫ σ, exp (dilutedEnergy p θ r t σ) /
       ∫ σ', exp (dilutedEnergy p θ r t σ') ∂(Measure.pi fun _ : ι => η)
       ∂(Measure.pi fun _ : ι => η) = 1 := by
   have hEm := measurable_dilutedEnergy p hθm r t
   have hZ : 0 < ∫ σ', exp (dilutedEnergy p θ r t σ') ∂(Measure.pi fun _ : ι => η) :=
     integral_exp_pos_of_ae_le hEm.aemeasurable (ae_of_all _ fun σ =>
-      le_of_abs_le (abs_dilutedEnergy_le p θ r t hθ univ σ))
+      dilutedEnergy_le_sum hθ r t σ)
   rw [integral_div, div_self hZ.ne']
 
 /-- **The Gibbs density of a spin is a probability density.** -/
-theorem gibbsSiteDensity_mem (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (i : ι) :
+theorem gibbsSiteDensity_mem (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, θ t x ≤ Sθ t) (i : ι) :
     0 ≤ᵐ[η] gibbsSiteDensity p θ η r t i ∧ ∫ y, gibbsSiteDensity p θ η r t i y ∂η = 1 :=
   ⟨marginalDensity_nonneg (integrable_gibbsDensity η r t hθm hθ) (gibbsDensity_nonneg η r t) i,
     integral_marginalDensity (integrable_gibbsDensity η r t hθm hθ)
       (integral_gibbsDensity η r t hθm hθ) i⟩
 
 /-- **A test function against the Gibbs density of a spin.** -/
-theorem integral_mul_gibbsSiteDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+theorem integral_mul_gibbsSiteDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, θ t x ≤ Sθ t)
     {g : α → ℝ} (hg : Measurable g) {M : ℝ} (hgM : ∀ y, |g y| ≤ M) (i : ι) :
     ∫ y, g y * gibbsSiteDensity p θ η r t i y ∂η =
       ∫ σ, g (σ i) ∂(Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ r t) := by
@@ -115,7 +114,7 @@ theorem integral_mul_gibbsSiteDensity (hθm : ∀ t, Measurable (θ t)) (hθ : �
 
 /-- **The law of one spin under the Gibbs measure has the density `gibbsSiteDensity`.** -/
 theorem map_tilted_dilutedEnergy_eq_withDensity (hθm : ∀ t, Measurable (θ t))
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (i : ι) :
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (i : ι) :
     ((Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ r t)).map (fun σ => σ i) =
       η.withDensity fun y => ENNReal.ofReal (gibbsSiteDensity p θ η r t i y) :=
   map_pi_withDensity_eval_eq_withDensity_marginalDensity (integrable_gibbsDensity η r t hθm hθ)
@@ -151,7 +150,8 @@ theorem measurable_gibbsSiteDensity (hθm : Measurable (Function.uncurry θ))
     simp only [hF]
     exact (measurable_exp.comp hE).div (hZ.comp measurable_fst)
   have hFi : ∀ ω, Integrable (F ω) (Measure.pi fun _ : ι => η) := fun ω => by
-    have := integrable_gibbsDensity η (fun I => (ω I).1) (fun I => (ω I).2) hθm' hθ
+    have := integrable_gibbsDensity η (fun I => (ω I).1) (fun I => (ω I).2) hθm'
+      (fun t x => le_of_abs_le (hθ t x))
     have hFω : F ω = fun σ => exp (dilutedEnergy p θ (fun I => (ω I).1)
         (fun I => (ω I).2) σ) / ∫ σ', exp (dilutedEnergy p θ (fun I => (ω I).1)
         (fun I => (ω I).2) σ') ∂(Measure.pi fun _ : ι => η) := funext (hF ω)
@@ -185,7 +185,8 @@ theorem gibbsSiteDensity_eq_marginalDensity_cavityDensity (hθm : ∀ t, Measura
     isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm _ _).aemeasurable
       (C := ∑ I, ∑ k ∈ range ((r ∘ restrictClause A) I), Sθ ((t ∘ restrictClause A) I k))
       (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le p θ _ _ hθ univ σ))
-  refine marginalDensity_eq_of_forall_integral_eq (integrable_gibbsDensity η r t hθm hθ)
+  refine marginalDensity_eq_of_forall_integral_eq
+    (integrable_gibbsDensity η r t hθm (fun t x => le_of_abs_le (hθ t x)))
     (integrable_cavityDensity hθm hθ A η r t _) fun s hs => ?_
   have h1 := integral_tilted_dilutedEnergy_comp_eq_integral_mul_cavityDensity p hθm hθ η r t A
     (s := fun ε : {j // ¬ j ∉ A} → α => s.indicator (fun _ => (1 : ℝ)) (ε ℓ))
@@ -236,7 +237,7 @@ theorem ae_siteDensityLaw_mem (hθm : Measurable (Function.uncurry θ))
     simp only [Set.ofPred_forall]
     exact MeasurableSet.iInter fun i => (measurable_pi_apply i) hCm
   exact (ae_map_iff (measurable_gibbsSiteDensity η hθm hθ).aemeasurable hm).2
-    (ae_of_all _ fun ω i => gibbsSiteDensity_mem η _ _ hθm' hθ i)
+    (ae_of_all _ fun ω i => gibbsSiteDensity_mem η _ _ hθm' (fun t x => le_of_abs_le (hθ t x)) i)
 
 variable [SecondCountableTopology (Lp ℝ 1 η)]
 

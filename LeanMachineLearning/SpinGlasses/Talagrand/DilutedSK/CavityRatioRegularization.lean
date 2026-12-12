@@ -51,20 +51,12 @@ theorem exists_exp_neg_le_integral_exp_cavityLaw {w : ℝ≥0} (hw : w ≠ 0) (L
     (hM : Integrable (fun t => θ t 0 ^ 2) ν) :
     ∃ K : ℝ, ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
       (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
-      ∃ Y : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) ×
-            ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)) → ℝ,
-        (∀ z, 0 ≤ Y z) ∧
-        Integrable Y ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} //
-            ¬ Disjoint I.1 A} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-          (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ∧
-        ∫ z, Y z ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-          (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ≤ K ∧
-        ∀ z, exp (-Y z) ≤
-          ∫ σ, exp (dilutedEnergy p θ
+      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
+        (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+      ∃ Y, (∀ z, 0 ≤ Y z) ∧ Integrable Y P ∧ ∫ z, Y z ∂P ≤ K ∧
+        ∀ z, exp (-Y z) ≤ ∫ σ, exp (dilutedEnergy p θ
             (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
             (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
             ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2) := by
@@ -116,31 +108,20 @@ theorem exists_integral_abs_div_sub_div_add_le {w : ℝ≥0} (hw : w ≠ 0) (L :
     ∃ K : ℝ, ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
       (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
       ∀ (f : (ι → ℝ) → ℝ) {C : ℝ}, 0 ≤ C → (∀ σ, |f σ| ≤ C) → ∀ {δ : ℝ}, 0 < δ → δ < 1 →
-      ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) ×
-            ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)),
-        |(∫ σ, f σ * exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
-            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
-            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) /
-          (∫ σ, exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
-            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
-            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) -
-          (∫ σ, f σ * exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
-            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
-            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) /
-          (δ + ∫ σ, exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
-            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
-            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2))|
-        ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-          (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ≤
-        C * (√δ + K / Real.log (1 / √δ)) := by
+      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
+        (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+      ∫ z, (let Q := cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)
+        let ℰ := fun σ => exp (dilutedEnergy p θ
+          (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+          (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
+        |(∫ σ, f σ * ℰ σ ∂Q) / (∫ σ, ℰ σ ∂Q) - (∫ σ, f σ * ℰ σ ∂Q) / (δ + ∫ σ, ℰ σ ∂Q)|)
+        ∂P ≤
+      C * (√δ + K / Real.log (1 / √δ)) := by
   obtain ⟨K, hK⟩ := exists_exp_neg_le_integral_exp_cavityLaw.{u, v} hw L γ₀ k p hθm hL hθ0 ν hM
   refine ⟨K, fun ι _ _ lam hlam A hA f C hC0 hC δ hδ0 hδ1 => ?_⟩
+  dsimp only
   have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA
   refine integral_abs_div_sub_div_add_le hC0 (fun z => ?_) (fun z => ?_) hY0 hXY hYi hYle hδ0 hδ1
@@ -164,31 +145,21 @@ theorem exists_integral_abs_prod_div_sub_prod_div_add_le {w : ℝ≥0} (hw : w �
       (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
       ∀ (J : Type) [Fintype J] (f : J → (ι → ℝ) → ℝ), (∀ j σ, |f j σ| ≤ 1) →
       ∀ {δ : ℝ}, 0 < δ → δ < 1 →
-      ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) ×
-            ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)),
-        |∏ j, (∫ σ, f j σ * exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
-            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
-            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) /
-          (∫ σ, exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
-            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
-            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) -
-          ∏ j, (∫ σ, f j σ * exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
-            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
-            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) /
-          (δ + ∫ σ, exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
-            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
-            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2))|
-        ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-          (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
-            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ≤
-        Fintype.card J * (√δ + K / Real.log (1 / √δ)) := by
+      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
+        (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+      ∫ z, (let Q := cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)
+        let ℰ := fun σ => exp (dilutedEnergy p θ
+          (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+          (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
+        |∏ j, (∫ σ, f j σ * ℰ σ ∂Q) / (∫ σ, ℰ σ ∂Q) -
+          ∏ j, (∫ σ, f j σ * ℰ σ ∂Q) / (δ + ∫ σ, ℰ σ ∂Q)|)
+        ∂P ≤
+      Fintype.card J * (√δ + K / Real.log (1 / √δ)) := by
   obtain ⟨K, hK⟩ := exists_exp_neg_le_integral_exp_cavityLaw.{u, v} hw L γ₀ k p hθm hL hθ0 ν hM
   refine ⟨K, fun ι _ _ lam hlam A hA J _ f hf δ hδ0 hδ1 => ?_⟩
+  dsimp only
   have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA
   refine integral_abs_prod_div_sub_prod_div_add_le (fun j z => ?_) (fun z => ?_) hY0 hXY hYi hYle

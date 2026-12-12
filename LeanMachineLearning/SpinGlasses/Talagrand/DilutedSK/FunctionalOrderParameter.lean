@@ -421,18 +421,22 @@ theorem transportCost_dilutedFieldOperator_poisson_le {θ : T → (Fin (q + 1) �
       Measurable.of_discrete, lintegral_indicator_const (MeasurableSet.of_discrete)]
     exact mul_le_mul' le_rfl (poissonMeasure_ne_zero_le δ)
 
-/-- **Lemma 6.3.4, ordered form.** Let `μ` be a fixed point of `T_γ` and `μ'` a fixed point of
-`T_{γ + δ}`, both probability measures concentrated on `[-1, 1]`, and let `γ` satisfy (6.52).
-Then the transport cost between `μ` and `μ'` is at most `4 δ`. -/
-theorem transportCost_fixedPoints_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} {Sθ : T → ℝ}
+/-- **Lemma 6.3.4, abstract form.** Let `μ` be a fixed point of `T_γ` and `μ'` a fixed point of
+`T_{γ + δ}`, both probability measures concentrated on `[-1, 1]`, and let `γ` satisfy (6.52). If the
+operators `T_γ` and `T_{γ + δ}` are at transport cost at most `B` on `μ'`, then the transport cost
+between `μ` and `μ'` is at most `2 B`: the contraction of `T_γ` by `1 / 2` gives
+`d ≤ d / 2 + B` (6.60). -/
+theorem transportCost_fixedPoints_le_of_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} {Sθ : T → ℝ}
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (hSm : Measurable Sθ)
     (ν : Measure T) [IsProbabilityMeasure ν] (γ δ : ℝ≥0)
     (hint : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν)
     (h : 4 * γ * (q + 1) * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ 1)
     {μ μ' : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hμ' : μ' (Set.Icc (-1 : ℝ) 1) = 1)
-    (hfix : dilutedFieldOperator θ ν γ μ = μ) (hfix' : dilutedFieldOperator θ ν (γ + δ) μ' = μ') :
-    transportCost (fun x y => edist x y) μ μ' ≤ 4 * δ := by
+    (hfix : dilutedFieldOperator θ ν γ μ = μ) (hfix' : dilutedFieldOperator θ ν (γ + δ) μ' = μ')
+    {B : ℝ≥0∞} (hB : transportCost (fun x y => edist x y) (dilutedFieldOperator θ ν γ μ')
+      (dilutedFieldOperator θ ν (γ + δ) μ') ≤ B) :
+    transportCost (fun x y => edist x y) μ μ' ≤ 2 * B := by
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => 1)
   have hE0 : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
     integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
@@ -449,22 +453,37 @@ theorem transportCost_fixedPoints_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ
       (dilutedFieldOperator θ ν (γ + δ) μ') = d := by rw [hfix, hfix']
   rw [e] at tri
   have h1 := transportCost_dilutedFieldOperator_le hθm hθ hSm ν γ hA μ μ' hμ hμ'
-  have h2 := transportCost_dilutedFieldOperator_poisson_le hθm ν γ δ μ' hμ'
   have hc : (γ : ℝ≥0∞) * q * ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν ≤ 2⁻¹ := by
     rw [mul_natCast_mul_lintegral_ofReal_eq hS0 ν γ hint]
     have := two_mul_mul_integral_le_half q γ.2 hE0 h
     calc ENNReal.ofReal _ ≤ ENNReal.ofReal (1 / 2) := ENNReal.ofReal_le_ofReal this
       _ = 2⁻¹ := by
         rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
-  have h3 : d ≤ 2⁻¹ * d + 2 * δ :=
-    tri.trans (add_le_add (h1.trans (mul_le_mul' hc le_rfl)) h2)
+  have h3 : d ≤ 2⁻¹ * d + B :=
+    tri.trans (add_le_add (h1.trans (mul_le_mul' hc le_rfl)) hB)
   have hhalf : 2⁻¹ * d ≠ ∞ := ENNReal.mul_ne_top (by simp) hdfin
-  have h4 : 2⁻¹ * d ≤ 2 * δ := by
-    have : 2⁻¹ * d + 2⁻¹ * d ≤ 2⁻¹ * d + 2 * δ := by
+  have h4 : 2⁻¹ * d ≤ B := by
+    have : 2⁻¹ * d + 2⁻¹ * d ≤ 2⁻¹ * d + B := by
       rwa [← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
     exact (ENNReal.add_le_add_iff_left hhalf).1 this
   calc d = 2 * (2⁻¹ * d) := by rw [← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]
-    _ ≤ 2 * (2 * δ) := mul_le_mul' le_rfl h4
+    _ ≤ 2 * B := mul_le_mul' le_rfl h4
+
+/-- **Lemma 6.3.4, ordered form.** Let `μ` be a fixed point of `T_γ` and `μ'` a fixed point of
+`T_{γ + δ}`, both probability measures concentrated on `[-1, 1]`, and let `γ` satisfy (6.52).
+Then the transport cost between `μ` and `μ'` is at most `4 δ`. -/
+theorem transportCost_fixedPoints_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} {Sθ : T → ℝ}
+    (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (hSm : Measurable Sθ)
+    (ν : Measure T) [IsProbabilityMeasure ν] (γ δ : ℝ≥0)
+    (hint : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν)
+    (h : 4 * γ * (q + 1) * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ 1)
+    {μ μ' : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
+    (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hμ' : μ' (Set.Icc (-1 : ℝ) 1) = 1)
+    (hfix : dilutedFieldOperator θ ν γ μ = μ) (hfix' : dilutedFieldOperator θ ν (γ + δ) μ' = μ') :
+    transportCost (fun x y => edist x y) μ μ' ≤ 4 * δ := by
+  have := transportCost_fixedPoints_le_of_le hθm hθ hSm ν γ δ hint h hμ hμ' hfix hfix'
+    (transportCost_dilutedFieldOperator_poisson_le hθm ν γ δ μ' hμ')
+  calc _ ≤ 2 * (2 * (δ : ℝ≥0∞)) := this
     _ = 4 * δ := by rw [← mul_assoc]; norm_num
 
 /-- **Lemma 6.3.4.** If `γ` and `γ'` satisfy (6.52), the fixed points `μ_γ` and `μ_{γ'}` of `T_γ`

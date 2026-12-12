@@ -93,7 +93,8 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
     rw [marginalDensity_cavityDensity_marginals_eq η hθm' hθ A (0, fun _ => t₀) ω ℓ]
     exact removedSitesDensity_mem η A (0, fun _ => t₀) _ _ ℓ hθm' hθ
   have hnorm : ∀ ℓ : {j // ¬ j ∉ A}, ∀ ω, ‖U ω ℓ - V ω ℓ‖ ≤ 2 := fun ℓ ω => by
-    have h1 := gibbsSiteDensity_mem η (fun I => (ω I).1) (fun I => (ω I).2) hθm' hθ ℓ.1
+    have h1 := gibbsSiteDensity_mem η (fun I => (ω I).1) (fun I => (ω I).2) hθm'
+      (fun t x => le_of_abs_le (hθ t x)) ℓ.1
     refine (norm_sub_le _ _).trans ?_
     rw [norm_eq_one_of_ae_nonneg_of_integral_eq_one h1.1 h1.2,
       norm_eq_one_of_ae_nonneg_of_integral_eq_one (hVmem ω ℓ).1 (hVmem ω ℓ).2]

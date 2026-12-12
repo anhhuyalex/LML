@@ -324,6 +324,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateL1Contraction
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PoissonExtraClausesWeight
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureCoding
@@ -986,6 +987,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpin
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinTransportLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FieldOperatorPrefixLaw
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FieldOperatorRateComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FixedPointTensorComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneCavityPressure

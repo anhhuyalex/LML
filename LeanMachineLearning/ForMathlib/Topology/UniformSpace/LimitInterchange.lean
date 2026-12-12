@@ -56,4 +56,24 @@ theorem exists_tendsto_of_dist_le_of_tendsto {ι α E : Type*} [PseudoMetricSpac
     exact (hi x).trans_lt hεi
   exact hunif.tendsto_of_eventually_tendsto hL hℓ
 
+/-- **Interchange of limits when the limit of the approximating family is known** (the
+three-epsilon argument). If for every large `i` the quantity `a i x` is asymptotically (along `l`)
+equal to `b i`, `a i x` is uniformly in `x` close to `a₀ x` as `i → p`, and `b i → b₀`, then
+`a₀ x` is asymptotically equal to `b₀`. In Talagrand's Lemma 6.7.11, `i = δ → 0`, `x = N → ∞`. -/
+theorem tendsto_dist_of_tendsto_dist_of_forall_dist_le {ι α E : Type*} [PseudoMetricSpace E]
+    {p : Filter ι} [p.NeBot] {l : Filter α} {a : ι → α → E} {a₀ : α → E} {b : ι → E} {b₀ : E}
+    (h₁ : ∀ᶠ i in p, Tendsto (fun x => dist (a i x) (b i)) l (𝓝 0))
+    (h₂ : ∀ ε > 0, ∀ᶠ i in p, ∀ x, dist (a i x) (a₀ x) ≤ ε) (h₃ : Tendsto b p (𝓝 b₀)) :
+    Tendsto (fun x => dist (a₀ x) b₀) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun ε hε => ?_
+  have hε3 : 0 < ε / 3 := by positivity
+  obtain ⟨i, hi₁, hi₂, hi₃⟩ := (h₁.and ((h₂ _ hε3).and (Metric.tendsto_nhds.1 h₃ _ hε3))).exists
+  filter_upwards [Metric.tendsto_nhds.1 hi₁ _ hε3] with x hx
+  rw [Real.dist_0_eq_abs, abs_of_nonneg dist_nonneg] at hx ⊢
+  calc dist (a₀ x) b₀ ≤ dist (a₀ x) (a i x) + dist (a i x) (b i) + dist (b i) b₀ :=
+        (dist_triangle4 _ _ _ _)
+    _ < ε := by
+      rw [dist_comm (a₀ x)]
+      linarith [hi₂ x]
+
 end

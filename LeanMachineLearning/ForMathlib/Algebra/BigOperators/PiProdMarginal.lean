@@ -16,9 +16,9 @@ public import Mathlib.Logic.Equiv.Fintype
 If the weights `a i c` of the coordinates sum to `1` over the values `c`, then summing a product
 weight `∏_i a i (σ i)` against a function of the restriction `σ ∘ e` of `σ` along an injection
 `e : ι₀ → ι` gives the same sum over `ι₀ → C` with the weights `a (e i)`: the coordinates
-outside the range of `e` integrate out. For `C = {-1, 1}` and `a i c = (1 + x i c) / 2` this says that the
-average of a function of the first `r` clauses under the product measure `λ_x` does not see the
-remaining clauses (Talagrand, Section 6.3).
+outside the range of `e` integrate out. For `C = {-1, 1}` and `a i c = (1 + x i c) / 2` this says
+that the average of a function of the first `r` clauses under the product measure `λ_x` does not
+see the remaining clauses (Talagrand, Section 6.3).
 
 ## Main declaration
 
