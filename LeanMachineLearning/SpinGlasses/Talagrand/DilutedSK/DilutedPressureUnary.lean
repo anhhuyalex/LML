@@ -50,17 +50,22 @@ theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [No
   have hZ (ω : {I : Finset ι // I.card = 1} → ℕ × (ℕ → T)) :
       log (∑ σ, exp (dilutedEnergy 1 θ (fun I => (ω I).1) (fun I => (ω I).2) σ)) =
         ∑ i, G (ω (unaryClauseEquiv ι i)) := by
-    simp_rw [G, E, dilutedEnergy_unary, exp_sum, ← Fintype.prod_sum]
+    simp_rw [dilutedEnergy_unary, exp_sum]
+    rw [← Fintype.prod_sum]
     exact log_prod fun _ _ => (sum_pos (fun _ _ => exp_pos _) univ_nonempty).ne'
   have hN : (Fintype.card ι : ℝ) ≠ 0 := by positivity
   simp only [dilutedPressure, Nat.sub_self, Nat.choose_zero_right, Nat.cast_one, div_one,
     Real.toNNReal_coe, hZ]
   change (Fintype.card ι : ℝ)⁻¹ * (∫ ω, ∑ i, G (ω (unaryClauseEquiv ι i))
     ∂Measure.pi (fun _ : {I : Finset ι // I.card = 1} => P)) = ∫ z, G z ∂P
-  rw [integral_finsetSum _ fun i _ => (measurePreserving_eval
-    (fun _ : {I : Finset ι // I.card = 1} => P) (unaryClauseEquiv ι i)).integrable_comp_of_integrable hG]
-  simp_rw [(measurePreserving_eval (fun _ : {I : Finset ι // I.card = 1} => P) _)
-    .integral_comp_of_aestronglyMeasurable hG.aestronglyMeasurable, sum_const, card_univ,
-    nsmul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hN, one_mul]
+  have hi (i : ι) : Integrable (fun ω => G (ω (unaryClauseEquiv ι i)))
+      (Measure.pi fun _ : {I : Finset ι // I.card = 1} => P) :=
+    (measurePreserving_eval _ (unaryClauseEquiv ι i)).integrable_comp_of_integrable hG
+  have hmean (i : ι) : ∫ ω, G (ω (unaryClauseEquiv ι i))
+      ∂Measure.pi (fun _ : {I : Finset ι // I.card = 1} => P) = ∫ z, G z ∂P :=
+    (measurePreserving_eval _ (unaryClauseEquiv ι i)).integral_comp_of_aestronglyMeasurable
+      hG.aestronglyMeasurable
+  rw [integral_finsetSum _ fun i _ => hi i]
+  simp_rw [hmean, sum_const, card_univ, nsmul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hN, one_mul]
 
 end SpinGlasses

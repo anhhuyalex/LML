@@ -70,6 +70,7 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
     integrable_mul_exp_mul_of_le hSm.aemeasurable hS0 (by norm_num) hU
   let E₂ : ℝ := ∫ t, exp (2 * Sθ t) ∂ν
   have hE₂ : 1 ≤ E₂ := one_le_integral_exp_mul (by norm_num) hS0
+    (integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable hS0 2 hU2)
   have hp : 1 ≤ p := by dsimp [p]; exact_mod_cast (Nat.succ_pos q)
   have hp3 : p ≤ p ^ 3 := by
     calc p = p * 1 ^ 2 := by ring
@@ -79,15 +80,15 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
   have hγr : (γ : ℝ) ≤ g := by exact_mod_cast hγ
   have hcoef : 16 * g * p ≤ 320 * p ^ 3 * (g + g ^ 3) := by
     calc 16 * g * p = 16 * p * g := by ring
-      _ ≤ _ := by gcongr <;> first | norm_num | positivity | linarith [pow_nonneg hg 3]
+      _ ≤ _ := by gcongr <;> first | norm_num | exact pow_nonneg hg 3
   have h610 : 16 * g * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 :=
     mul_integral_mul_exp_mul_le_of_le hS0 le_rfl hU (by positivity) hcoef h151
   have h652 : 4 * γ * p * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν ≤ 1 := by
     refine mul_integral_mul_exp_mul_le_of_le hS0 (by norm_num) hU (by positivity) ?_ h610
     gcongr <;> norm_num
   obtain ⟨μ, hμ, -⟩ := existsUnique_continuousSpinOperator_fixedPoint (η := η) hθm hθ hSm
-    ν γ hU2 h652
-  letI : IsProbabilityMeasure μ := hμ.1.1
+    ν γ hU2 (by simpa [p] using h652)
+  have : IsProbabilityMeasure μ := hμ.1.1
   refine ⟨μ, hμ.1, hμ.2, ?_⟩
   let N := Fintype.card ι
   let k := s.card
@@ -129,9 +130,14 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
       (((tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
         (by norm_num)).const_mul 2).mul_const (k : ℝ)).add_const (k ^ 3 * (2 * A₀) / N)
   have hc' := ge_of_tendsto' hlim fun n => by
-    refine (hC hθc hθm hSm hθ ν hperm hU η h610 A₀ hA₀ hA₀' A rfl hA n N k γ hγ hN).trans ?_
-    gcongr
-    exact h2 n
+    refine (hC hθc hθm hSm hθ ν hperm hU η h610 A₀ (by simpa [p] using hA₀)
+      ?_ A rfl hA n N k γ hγ hN).trans ?_
+    · convert hA₀' using 1
+      dsimp [L, g, p, E₂]
+      push_cast
+      ring
+    · gcongr
+      exact h2 n
   have hstrict : continuousSpinCost η θ ν γ N k <
       (2 * K₀ + 1) * k ^ 3 / N * E₂ := by
     refine hc'.trans_lt ?_

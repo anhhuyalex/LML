@@ -60,6 +60,37 @@ theorem transportCost_graph_eq_zero [MeasurableEq α'] {f : α → α'} (hf : Me
     (measurable_indicator_ne_graph hf)).trans ?_
   simp
 
+/-- Lift the first marginal of a finite coupling through a measurable map. -/
+theorem exists_coupling_lift_fst [MeasurableEq α'] [StandardBorelSpace β] [Nonempty β]
+    {μ : Measure α} [IsFiniteMeasure μ] {f : α → α'} (hf : Measurable f)
+    {κ : Measure (α' × β)} (hκ : κ.fst = μ.map f) :
+    ∃ ρ : Measure (α × β), ρ.fst = μ ∧ ρ.map (fun p => (f p.1, p.2)) = κ := by
+  let P := μ.map (fun x => (x, f x))
+  have hm : Measurable fun x => (x, f x) := measurable_id.prodMk hf
+  have hP1 : P.fst = μ := by
+    rw [Measure.fst, Measure.map_map measurable_fst hm]
+    exact Measure.map_id
+  have hP2 : P.snd = μ.map f := by rw [Measure.snd, Measure.map_map measurable_snd hm]; rfl
+  have : IsFiniteMeasure κ := ⟨by rw [← Measure.fst_univ, hκ]; exact measure_lt_top _ _⟩
+  let G := P ⊗ₘ ProbabilityTheory.Kernel.prodMkLeft α κ.condKernel
+  have hG1 : G.fst = P := Measure.fst_compProd _ _
+  have hG2 : G.map (fun p => (p.1.2, p.2)) = κ := by
+    rw [map_compProd_prodMkLeft_snd, hP2, ← hκ]
+    exact κ.disintegrate _
+  have hgraph : ∀ᵐ p ∂P, f p.1 = p.2 := by
+    exact (ae_map_iff hm.aemeasurable
+      (measurableSet_eq_fun (hf.comp measurable_fst) measurable_snd)).2 (ae_of_all _ fun _ => rfl)
+  have hmp : MeasurePreserving Prod.fst G P := ⟨measurable_fst, hG1⟩
+  have hae : ∀ᵐ p ∂G, f p.1.1 = p.1.2 := hmp.quasiMeasurePreserving.ae hgraph
+  refine ⟨G.map (fun p => (p.1.1, p.2)), ?_, ?_⟩
+  · rw [Measure.fst, Measure.map_map measurable_fst (by fun_prop)]
+    change G.map (Prod.fst ∘ Prod.fst) = μ
+    rw [← Measure.map_map measurable_fst measurable_fst]
+    change G.fst.fst = μ
+    rw [hG1, hP1]
+  · rw [Measure.map_map (by fun_prop) (by fun_prop), ← hG2]
+    exact Measure.map_congr <| hae.mono fun p hp => Prod.ext hp rfl
+
 /-- **Lifting a coupling of images.** For measurable `f` and `g` and a measurable cost `c` on the
 images, the transport cost for `(x, y) ↦ c (f x) (g y)` between finite measures `μ` and `ν` is at
 most the transport cost for `c` between `μ.map f` and `ν.map g` (the target `β` is standard

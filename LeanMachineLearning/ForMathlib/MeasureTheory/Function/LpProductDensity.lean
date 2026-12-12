@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductDensityL1
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
 
 /-!
 # Products of probability densities in L¹
@@ -24,13 +25,13 @@ variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (
 
 /-- The `L¹` class of the product of a finite family of integrable functions. -/
 noncomputable def lpPiProduct (f : ∀ i, Lp ℝ 1 (μ i)) : Lp ℝ 1 (Measure.pi μ) :=
-  (Integrable.fintype_prod fun i => L1.integrable_coeFn (f i)).toL1
+  (Integrable.fintype_prod_dep fun i => L1.integrable_coeFn (f i)).toL1
     (fun x => ∏ i, f i (x i))
 
 /-- The class of the product has the pointwise product as a representative. -/
 theorem coeFn_lpPiProduct (f : ∀ i, Lp ℝ 1 (μ i)) :
     lpPiProduct μ f =ᵐ[Measure.pi μ] fun x => ∏ i, f i (x i) :=
-  (Integrable.fintype_prod fun i => L1.integrable_coeFn (f i)).coeFn_toL1
+  (Integrable.fintype_prod_dep fun i => L1.integrable_coeFn (f i)).coeFn_toL1
 
 /-- The product of probability densities has integral one and is nonnegative. -/
 theorem lpPiProduct_mem (f : ∀ i, Lp ℝ 1 (μ i))
@@ -85,5 +86,61 @@ theorem continuousOn_lpPiProduct :
   · rw [← dist_eq_norm]
     exact dist_le_pi_dist f g i
   · simp [nsmul_eq_mul]
+
+/-- Lift a coupling of marginal density vectors to the original experiment, then add the
+error between the joint density and the product of its marginals. The bound applies to any
+measurable family of joint densities and any finite family of coordinate measures. -/
+theorem exists_coupling_lpPiProduct_le_add {Ω : Type*} [MeasurableSpace Ω]
+    [∀ i, MeasurableSpace (Lp ℝ 1 (μ i))] [∀ i, BorelSpace (Lp ℝ 1 (μ i))]
+    [∀ i, SecondCountableTopology (Lp ℝ 1 (μ i))]
+    [MeasurableSpace (Lp ℝ 1 (Measure.pi μ))] [BorelSpace (Lp ℝ 1 (Measure.pi μ))]
+    {P : Measure Ω} [IsProbabilityMeasure P] {D : Ω → Lp ℝ 1 (Measure.pi μ)} (hD : Measurable D)
+    {M : Ω → ∀ i, Lp ℝ 1 (μ i)} (hM : Measurable M)
+    (hMmem : ∀ ω i, 0 ≤ᵐ[μ i] M ω i ∧ ∫ x, M ω i x ∂μ i = 1)
+    {Q : Measure (∀ i, Lp ℝ 1 (μ i))}
+    (hQ : ∀ᵐ f ∂Q, ∀ i, 0 ≤ᵐ[μ i] f i ∧ ∫ x, f i x ∂μ i = 1)
+    {κ : Measure ((∀ i, Lp ℝ 1 (μ i)) × (∀ i, Lp ℝ 1 (μ i)))}
+    (hκ1 : κ.fst = P.map M) (hκ2 : κ.snd = Q) :
+    ∃ ρ : Measure (Ω × (∀ i, Lp ℝ 1 (μ i))), ρ.fst = P ∧ ρ.snd = Q ∧
+      (∫⁻ z, edist (D z.1) (lpPiProduct μ z.2) ∂ρ) ≤
+        (∫⁻ ω, edist (D ω) (lpPiProduct μ (M ω)) ∂P) +
+          ∫⁻ z, ∑ i, edist (z.1 i) (z.2 i) ∂κ := by
+  obtain ⟨ρ, hρ1, hρκ⟩ := exists_coupling_lift_fst hM hκ1
+  have hρ2 : ρ.snd = Q := by
+    rw [← hκ2, ← hρκ, Measure.snd, Measure.snd, Measure.map_map measurable_snd (by fun_prop)]
+    rfl
+  let C : Set (∀ i, Lp ℝ 1 (μ i)) := {f | ∀ i, 0 ≤ᵐ[μ i] f i ∧ ∫ x, f i x ∂μ i = 1}
+  have hCm : MeasurableSet C := by
+    rw [show C = ⋂ i, (fun f : ∀ i, Lp ℝ 1 (μ i) => f i) ⁻¹'
+        {g : Lp ℝ 1 (μ i) | 0 ≤ᵐ[μ i] g ∧ ∫ x, g x ∂μ i = 1} by ext f; simp [C]]
+    exact MeasurableSet.iInter fun i =>
+      (isClosed_setOf_ae_nonneg_integral_eq_one (μ i)).measurableSet.preimage (measurable_pi_apply i)
+  have hY : ∀ᵐ z ∂ρ, z.2 ∈ C := by
+    refine (ae_map_iff measurable_snd.aemeasurable hCm).1 ?_
+    rw [← Measure.snd, hρ2]
+    exact hQ
+  have hprod : Measurable (fun ω => lpPiProduct μ (M ω)) :=
+    (continuousOn_iff_continuous_restrict.1 (continuousOn_lpPiProduct μ)).measurable.comp
+      (hM.subtype_mk hMmem)
+  have hcost : Measurable fun z : Ω × (∀ i, Lp ℝ 1 (μ i)) =>
+      edist (D z.1) (lpPiProduct μ (M z.1)) :=
+    measurable_edist.comp ((hD.prodMk hprod).comp measurable_fst)
+  have hsum : Measurable fun z : (∀ i, Lp ℝ 1 (μ i)) × (∀ i, Lp ℝ 1 (μ i)) =>
+      ∑ i, edist (z.1 i) (z.2 i) := by
+    exact Finset.measurable_sum _ fun i _ => measurable_edist.comp
+      (((measurable_pi_apply i).comp measurable_fst).prodMk
+        ((measurable_pi_apply i).comp measurable_snd))
+  refine ⟨ρ, hρ1, hρ2, ?_⟩
+  calc _ ≤ ∫⁻ z, edist (D z.1) (lpPiProduct μ (M z.1)) + ∑ i, edist (M z.1 i) (z.2 i) ∂ρ := by
+      refine lintegral_mono_ae ?_
+      filter_upwards [hY] with z hz
+      refine (edist_triangle _ (lpPiProduct μ (M z.1)) _).trans (add_le_add_left ?_ _)
+      simp only [edist_dist, dist_eq_norm]
+      rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => norm_nonneg _)]
+      exact ENNReal.ofReal_le_ofReal (norm_lpPiProduct_sub_le μ _ _ (hMmem z.1) hz)
+    _ = _ := by
+      rw [lintegral_add_left hcost, ← hρ1, Measure.fst, lintegral_map
+        (measurable_edist.comp (hD.prodMk hprod)) measurable_fst, ← hρκ,
+        lintegral_map hsum (by fun_prop)]
 
 end MeasureTheory

@@ -172,6 +172,41 @@ theorem exists_abs_mul_sub_le_sqrt_of_slot_invariant {θ : T → (Fin (q + 1) �
     (fun t h1 h2 => (hm t h1 h2).2.2) hq hγ0 (by exact_mod_cast hγ)
   rwa [hmγ] at h
 
+/-- **Lemma 6.4.9 (6.107).** The mixed-rate cavity expansion has error `C / M` with a
+constant uniform in the positive rate `γ ≤ γ₀`. Here the larger system has `M + 1` sites. -/
+theorem exists_uniform_abs_dilutedPressure_cavity_sub_le_of_slot_invariant {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+    {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
+    {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν)
+    (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
+    {γ₀ : ℝ≥0} (h610 : 16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
+    (h666 : 40 * ((q + 1 : ℕ) : ℝ) ^ 3 * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 3) *
+      (4 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) ≤ 1 / 2)
+    (hq : 1 ≤ q) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ γ : ℝ≥0, 0 < γ → γ ≤ γ₀ → ∃ μ : Measure ℝ,
+      (IsProbabilityMeasure μ ∧ μ (Set.Icc (-1 : ℝ) 1) = 1 ∧
+        dilutedFieldOperator θ ν γ μ = μ) ∧
+      ∀ M : ℕ, q + 2 ≤ M →
+        |((M + 1 : ℕ) : ℝ) * dilutedPressure (Fin (M + 1)) (q + 1) θ ν γ -
+          M * dilutedPressure (Fin M) (q + 1) θ ν (γ * ((M : ℝ) - q) / M) - log 2 -
+          ∫ m, ∫ z, log (termsCavityAverage (F := Fin m) (fun j => (z j).1)
+            fun i => (z i.1).2 i.2) ∂Measure.pi (fun _ : Fin m =>
+              (ν.map θ).prod (Measure.pi fun _ : Fin q => μ)) ∂poissonMeasure γ| ≤ C / M := by
+  have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
+  have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
+    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
+  obtain ⟨μ₀, hμ₀, -⟩ := existsUnique_dilutedFieldOperator_fixedPoint hθm hθ hSm ν 0 hU2
+    (by simp)
+  have : IsProbabilityMeasure μ₀ := hμ₀.1.1
+  obtain ⟨K₁, hK₁, hcost, m, -, hm⟩ := exists_replicaSymmetricCost_le_and_fixedPoints hθm hSm hθ
+    hU hperm h610 h666 0 μ₀ hμ₀.1.2 hμ₀.2
+  obtain ⟨C, hC0, hC⟩ := exists_uniform_dilutedPressure_cavity_and_increment_le hθm hSm hθ
+    hU hperm h610 hK₁ hcost m (fun t h1 h2 => (hm t h1 h2).1)
+      (fun t h1 h2 => (hm t h1 h2).2.1) (fun t h1 h2 => (hm t h1 h2).2.2) hq
+  refine ⟨C, hC0, fun γ hγ0 hγ => ?_⟩
+  have hγ' : (γ : ℝ) ≤ γ₀ := by exact_mod_cast hγ
+  exact ⟨m γ, hm γ hγ0 hγ', fun M hM => (hC γ hγ0 hγ' M hM).1⟩
+
 /-- **Theorem 6.4.13.** The error in the pressure formula is bounded by `K / N` with a
 single constant for all rates `γ ≤ γ₀`, including zero. The cavity comparison applies for
 `p = q + 1 ≥ 2` and the bound is stated for `N ≥ p + 1`. -/
@@ -196,7 +231,7 @@ theorem exists_uniform_tendsto_dilutedPressure_eq_dilutedPressureFormula {θ : T
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   obtain ⟨μ₀, hμ₀, -⟩ := existsUnique_dilutedFieldOperator_fixedPoint hθm hθ hSm ν 0 hU2
     (by simp)
-  letI : IsProbabilityMeasure μ₀ := hμ₀.1.1
+  have : IsProbabilityMeasure μ₀ := hμ₀.1.1
   obtain ⟨K₁, hK₁, hcost, m, -, hm⟩ := exists_replicaSymmetricCost_le_and_fixedPoints hθm hSm hθ
     hU hperm h610 h666 0 μ₀ hμ₀.1.2 hμ₀.2
   let K₁' := K₁ * ((q + 1 : ℕ) : ℝ) ^ 3
@@ -231,7 +266,7 @@ theorem exists_uniform_tendsto_dilutedPressure_eq_dilutedPressureFormula {θ : T
   have hγ' : (γ : ℝ) ≤ γ₀ := by exact_mod_cast hγ
   let μ := m γ
   have hμ := hm γ hγ0 hγ'
-  letI : IsProbabilityMeasure μ := hμ.1
+  have : IsProbabilityMeasure μ := hμ.1
   obtain ⟨P, hP, hPb⟩ := exists_tendsto_dilutedPressure_abs_sub_le hθm hSm hθ hU h610 hcost' m
     (fun t h1 h2 => (hm t h1 h2).1) (fun t h1 h2 => (hm t h1 h2).2.1)
     (fun t h1 h2 => (hm t h1 h2).2.2) hγ'

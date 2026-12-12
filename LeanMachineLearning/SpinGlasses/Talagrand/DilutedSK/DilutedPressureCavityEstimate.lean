@@ -252,7 +252,7 @@ theorem exists_uniform_dilutedPressure_cavity_and_increment_le {θ : T → (Fin 
     exact_mod_cast this
   have hγmγ : (γm : ℝ) ≤ γ := by
     rw [hγm, div_le_iff₀ hM0]
-    nlinarith [(Nat.cast_nonneg q : (0 : ℝ) ≤ q)]
+    exact mul_le_mul_of_nonneg_left (sub_le_self _ (Nat.cast_nonneg q)) γ.2
   have hpm := hμp γm hγm0 (hγmγ.trans hγ)
   have hpγ := hμp γ hγ0 hγ
   have hPC : DilutedPropertyC.{0, 0} (q + 1) θ ν (uniformOn (Set.univ : Set ℤˣ)) M γ₀ K₀ K₀ :=
@@ -268,7 +268,8 @@ theorem exists_uniform_dilutedPressure_cavity_and_increment_le {θ : T → (Fin 
   have hB := abs_sub_dilutedPressure_increment_le hθm hSm hθ hU h610 hcost' μ hμp hμ hfix hq hγ0
     hγ hM
   rw [← hγm] at hB
-  have hE21 : 1 ≤ E2 := one_le_integral_exp_mul (by norm_num) (ae_of_all _ hS0)
+  have hE21 : 1 ≤ E2 := one_le_integral_exp_mul (by norm_num) (ae_of_all _ hS0) hE
+  have hSmean : 0 ≤ ∫ t, Sθ t ∂ν := integral_nonneg hS0
   have hEexp : 0 ≤ exp 1 * E2 - 1 := sub_nonneg.2 (by
     calc (1 : ℝ) = 1 * 1 := by ring
       _ ≤ exp 1 * E2 := by gcongr; exact one_le_exp zero_le_one)

@@ -205,6 +205,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpMarginalDe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.UnitVectorField
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.Arithmetic
@@ -990,6 +991,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ClauseMagnetiz
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ClauseRemoval
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityStep
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityTransport
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousJointDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSites
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
@@ -1006,6 +1008,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnar
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureCavityEstimate
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureIdentification
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureOrderIso
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureUnary
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FieldOperatorPrefixLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FieldOperatorRateComparison

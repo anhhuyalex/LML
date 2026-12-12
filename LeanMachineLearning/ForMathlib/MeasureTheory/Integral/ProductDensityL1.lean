@@ -113,10 +113,10 @@ theorem integral_abs_prod_sub_prod_le {a b : ∀ i, E i → ℝ} (ha0 : ∀ i x,
   calc ∫ x, |∏ i, a i (x i) - ∏ i, b i (x i)| ∂Measure.pi μ
       ≤ ∫ x, ∑ j, ∏ m, g j m (x m) ∂Measure.pi μ :=
         integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
-          (integrable_finsetSum _ fun j _ => Integrable.fintype_prod (hgi j))
+          (integrable_finsetSum _ fun j _ => Integrable.fintype_prod_dep (hgi j))
           (ae_of_all _ hpt)
     _ = _ := by
-        rw [integral_finsetSum _ fun j _ => Integrable.fintype_prod (hgi j)]
+        rw [integral_finsetSum _ fun j _ => Integrable.fintype_prod_dep (hgi j)]
         exact sum_congr rfl fun j _ => hint j
 
 /-- **Talagrand (6.164).** For probability densities, the `L¹` distance of the product densities is
