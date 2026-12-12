@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Data.Nat.ChooseDifference
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudOperator
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioExchange
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteLawOrderIso
@@ -65,20 +66,15 @@ theorem tendsto_mul_choose_succ {n : ℕ → ℕ} (hn : Tendsto n atTop atTop) (
   refine this.congr' ?_
   filter_upwards [hn.eventually_gt_atTop q] with N hN
   obtain ⟨m, hm⟩ : ∃ m, n N = m + 1 := ⟨n N - 1, by omega⟩
-  have hc := Nat.choose_mul_succ_eq m q
-  have hpos : (0 : ℝ) < ((n N - q : ℕ) : ℝ) := by
-    have : 0 < n N - q := by omega
-    exact_mod_cast this
-  have hsub : ((m + 1 - q : ℕ) : ℝ) = ((n N - q : ℕ) : ℝ) := by rw [hm]
-  have hc' : ((m.choose q : ℕ) : ℝ) * (n N : ℝ) = (((m + 1).choose q : ℕ) : ℝ) *
-      ((n N - q : ℕ) : ℝ) := by
-    rw [← hsub, hm]; exact_mod_cast hc
-  simp only [NNReal.coe_mul, NNReal.coe_natCast, hm, Nat.add_sub_cancel] at hc' ⊢
-  rw [hm] at hpos
-  have hnq : ((m + 1 - q : ℕ) : ℝ) + q = ((m + 1 : ℕ) : ℝ) := by
-    have : q ≤ m + 1 := by omega
-    push_cast [Nat.cast_sub this]; ring
-  rw [one_add_div hpos.ne', hnq, mul_assoc, mul_div_assoc', hc', mul_div_assoc,
+  have hq : q ≤ m + 1 := by omega
+  have hpos : (0 : ℝ) < ((m + 1 - q : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < m + 1 - q)
+  have hc := Nat.cast_choose_mul_succ_eq (R := ℝ) (n := m) (k := q) hq
+  have hsub : ((m + 1 - q : ℕ) : ℝ) = (m : ℝ) + 1 - q := by
+    rw [Nat.cast_sub hq, Nat.cast_add_one]
+  have hnq : ((m + 1 - q : ℕ) : ℝ) + q = (m : ℝ) + 1 := by rw [hsub, sub_add_cancel]
+  rw [← hsub] at hc
+  simp only [NNReal.coe_mul, NNReal.coe_natCast, hm, Nat.add_sub_cancel]
+  rw [one_add_div hpos.ne', hnq, mul_assoc, mul_div_assoc', hc, mul_div_assoc,
     div_self hpos.ne', mul_one]
 
 /-- The sites `i ↦ some i` of `ι` are the sites of `WithTop ι` other than `⊤`. -/

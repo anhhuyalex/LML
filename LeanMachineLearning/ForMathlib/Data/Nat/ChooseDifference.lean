@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Data.Int.Cast.Basic
+public import Mathlib.Data.Nat.Cast.Basic
 public import Mathlib.Data.Nat.Choose.Basic
 
 /-!
@@ -16,11 +18,18 @@ of size `q` (those through the element), so removing `k` elements removes at mos
 cavity method with `k` removed sites (Talagrand (6.71), (6.74), (6.75)).
 
 * `Nat.choose_le_choose_sub_add_mul_choose`: `C(M, q) ≤ C(M - k, q) + k C(M - 1, q - 1)`.
+* `Nat.cast_choose_mul_succ_eq`: the adjacent-size identity with subtraction in the target ring.
 -/
 
 @[expose] public section
 
 namespace Nat
+
+/-- Cast `choose_mul_succ_eq` to a ring when the subtraction does not truncate. -/
+theorem cast_choose_mul_succ_eq {R : Type*} [NonAssocRing R] {n k : ℕ} (hk : k ≤ n + 1) :
+    (n.choose k : R) * ((n : R) + 1) = ((n + 1).choose k : R) * ((n : R) + 1 - k) := by
+  simpa only [Nat.cast_mul, Nat.cast_add_one, Nat.cast_sub hk] using
+    congrArg (fun m : ℕ => (m : R)) (choose_mul_succ_eq n k)
 
 /-- **Removing `k` elements.** `C(M, q) ≤ C(M - k, q) + k C(M - 1, q - 1)`: at most
 `k C(M - 1, q - 1)` of the `q`-subsets of an `M`-set meet a given `k`-set. -/

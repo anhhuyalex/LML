@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Data.Nat.ChooseDifference
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressure
 
 /-!
@@ -205,20 +206,13 @@ theorem div_choose_removed_site (hp : 0 < p) (hpN : p < Fintype.card ι) (a : ι
   have e2 : n + 2 - 1 = n + 1 := by omega
   have hkn : k ≤ n := by omega
   rw [hcard, hn, hk, e1, e2]
-  have h := Nat.choose_mul_succ_eq n k
   have hC : (0 : ℝ) < (n.choose k : ℝ) := by exact_mod_cast Nat.choose_pos hkn
   have hC' : (0 : ℝ) < ((n + 1).choose k : ℝ) := by exact_mod_cast Nat.choose_pos (by omega)
-  have h' : (n.choose k : ℝ) * ((n : ℝ) + 1) = ((n + 1).choose k : ℝ) * ((n : ℝ) + 1 - k) := by
-    have := congrArg (Nat.cast (R := ℝ)) h
-    push_cast [Nat.cast_sub (by omega : k ≤ n + 1)] at this
-    linarith
-  have hnk : (0 : ℝ) < (n : ℝ) + 1 - k := by
-    have : (k : ℝ) ≤ n := by exact_mod_cast hkn
-    linarith
+  have h := Nat.cast_choose_mul_succ_eq (R := ℝ) (n := n) (k := k) (by omega)
   push_cast
   have hn1 : (0 : ℝ) < (n : ℝ) + 2 - 1 := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
   rw [div_div, div_eq_div_iff (mul_pos hn1 hC).ne' hC'.ne']
-  linear_combination (-γ) * h'
+  linear_combination (-γ) * h
 
 /-- **Lemma 6.4.9, the exact part:** `N p_N(γ) - (N-1) p_{N-1}(γ_-) = log |S| + E log ⟨Av ℰ⟩_-`
 for the removal of a site `a`, with `γ_- = γ (N - p) / (N - 1)`, where `ℰ` is the exponential of

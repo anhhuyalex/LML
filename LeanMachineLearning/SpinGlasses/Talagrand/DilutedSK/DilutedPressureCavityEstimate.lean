@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Data.Nat.ChooseDifference
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityPressureTerm
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAverageIntegral
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureOrderIso
@@ -153,17 +154,12 @@ theorem exists_rate_mul_choose_eq (q : ℕ) (γ : ℝ≥0) {M : ℕ} (hM : q + 2
   have hlamγ : (lam : ℝ) * (M.choose q : ℕ) = γ := by rw [hl]; field_simp
   refine ⟨lam, hlamγ, ?_⟩
   obtain ⟨n, rfl⟩ : ∃ n, M = n + 1 := ⟨M - 1, by omega⟩
-  have h := Nat.choose_mul_succ_eq n q
-  have h' : (((n.choose q : ℕ) : ℝ)) * ((n : ℝ) + 1) =
-      (((n + 1).choose q : ℕ) : ℝ) * (((n + 1 : ℕ) : ℝ) - q) := by
-    have hqn : q ≤ n + 1 := by omega
-    rw [← Nat.cast_add_one, ← Nat.cast_sub hqn]
-    exact_mod_cast h
+  have h := Nat.cast_choose_mul_succ_eq (R := ℝ) (n := n) (k := q) (by omega)
   rw [← hlamγ]
   simp only [Nat.add_sub_cancel] at *
   field_simp
-  push_cast at h' ⊢
-  linear_combination (lam : ℝ) * h'
+  push_cast
+  linear_combination (lam : ℝ) * h
 
 /-- **(6.10) implies (6.52).** `16 γ₀ p E S e^{4S} ≤ 1` gives `4 t p E S e^{2S} ≤ 1` for every
 `0 ≤ t ≤ γ₀`. -/
