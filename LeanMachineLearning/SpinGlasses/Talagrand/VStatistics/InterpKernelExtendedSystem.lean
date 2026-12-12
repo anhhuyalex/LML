@@ -158,7 +158,7 @@ theorem integral_replicaPairAverage_cavityBg_tripleKernel_perm {R : Type*} [Fint
             w (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y (π k₁))
               (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y (π k₃))))
         ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
-  obtain ⟨cz, hcz, hczm⟩ := exists_measurePreserving_perm_gaussian (M := M) π
+  obtain ⟨cz, hcz, hczm⟩ := exists_measurePreserving_comp_perm_pi (ι := Fin M) (gaussianReal 0 1) π
   have hczf : ∀ z : Fin M → ℝ, cz z = fun l => z (π l) := fun z => funext (hcz z)
   refine integral_replicaPairAverage_tilted_comp_equiv
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))

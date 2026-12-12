@@ -101,7 +101,7 @@ theorem gibbsSiteDensity_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → 
   have hs : ∀ x : α, ∑ j : Fin (r (unaryClauseEquiv ι i)),
       θ (t (unaryClauseEquiv ι i) j) (fun _ => x) = g i x := fun x =>
     Fin.sum_univ_eq_sum_range (fun k => θ (t (unaryClauseEquiv ι i) k) fun _ => x) _
-  simp only [snoc_empty, integral_const, probReal_univ, one_smul, hD, hs]
+  simp only [Fin.snoc_zero, integral_const, probReal_univ, one_smul, hD, hs]
 
 variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
   [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]

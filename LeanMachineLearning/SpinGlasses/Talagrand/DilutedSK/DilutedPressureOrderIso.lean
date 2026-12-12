@@ -19,6 +19,8 @@ the system of the sites outside a removed site, which lives on a subtype, with t
 
 ## Main declarations
 
+* `SpinGlasses.dilutedEnergy_comp_clause_orderIso`: the energy is transported along an order
+  isomorphism of the sites.
 * `SpinGlasses.dilutedPressure_eq_of_orderIso`: invariance under an order isomorphism of sites.
 * `SpinGlasses.dilutedPressure_eq_fin`: `p_N` on `ι` is `p_N` on `Fin (Fintype.card ι)`.
 -/
@@ -44,16 +46,39 @@ theorem orderEmbOfFin_map_orderIso (e : ι ≃o ι') (I : {I : Finset ι // I.ca
   · simp
   · exact e.strictMono.comp (I.1.orderEmbOfFin I.2).strictMono
 
+omit [MeasurableSpace T] [Fintype S] [Fintype ι] [Fintype ι'] in
+/-- An order isomorphism of the sites relabels the `p`-clauses. -/
+theorem card_map_orderIso (e : ι ≃o ι') (I : {I : Finset ι // I.card = p}) :
+    (I.1.map e.toEquiv.toEmbedding).card = p := by
+  simp [I.2]
+
+omit [MeasurableSpace T] [Fintype S] in
+/-- **The energy is transported by an order isomorphism of the sites.** For a disorder `ω'` on
+the clauses of `ι'`, the energy on `ι` of the relabelled disorder `I ↦ ω' (e I)` at `σ` is the
+energy on `ι'` of `ω'` at `σ ∘ e⁻¹`. The spins `S` may be any type. -/
+theorem dilutedEnergy_comp_clause_orderIso (e : ι ≃o ι') (θ : T → (Fin p → S) → ℝ)
+    (ω' : {I : Finset ι' // I.card = p} → ℕ × (ℕ → T)) (σ : ι → S) :
+    dilutedEnergy p θ (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).1)
+        (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).2) σ =
+      dilutedEnergy p θ (fun I => (ω' I).1) (fun I => (ω' I).2) (σ ∘ e.symm) := by
+  let cl : {I : Finset ι // I.card = p} ≃ {I : Finset ι' // I.card = p} :=
+    e.toEquiv.finsetCongr.subtypeEquiv fun I => by simp
+  rw [dilutedEnergy, dilutedEnergy]
+  refine Eq.trans ?_ (Equiv.sum_comp cl (fun I' : {I : Finset ι' // I.card = p} =>
+    ∑ j ∈ range (ω' I').1, θ ((ω' I').2 j) ((σ ∘ e.symm) ∘ I'.1.orderEmbOfFin I'.2)))
+  refine sum_congr rfl fun I _ => sum_congr rfl fun j _ => ?_
+  change θ ((ω' (cl I)).2 j) (σ ∘ I.1.orderEmbOfFin I.2) =
+    θ ((ω' (cl I)).2 j) ((σ ∘ e.symm) ∘ (I.1.map e.toEquiv.toEmbedding).orderEmbOfFin _)
+  rw [orderEmbOfFin_map_orderIso e I]
+  exact congrArg _ (funext fun x => by simp)
+
 /-- **`p_N(γ)` is invariant under an order isomorphism of the sites.** -/
 theorem dilutedPressure_eq_of_orderIso (e : ι ≃o ι') (θ : T → (Fin p → S) → ℝ) (ν : Measure T)
     [IsProbabilityMeasure ν] (γ : ℝ) :
     dilutedPressure ι p θ ν γ = dilutedPressure ι' p θ ν γ := by
   have hcard : Fintype.card ι = Fintype.card ι' := Fintype.card_congr e.toEquiv
   let cl : {I : Finset ι // I.card = p} ≃ {I : Finset ι' // I.card = p} :=
-    { toFun := fun I => ⟨I.1.map e.toEquiv.toEmbedding, by simp [I.2]⟩
-      invFun := fun I => ⟨I.1.map e.symm.toEquiv.toEmbedding, by simp [I.2]⟩
-      left_inv := fun I => by ext x; simp
-      right_inv := fun I => by ext x; simp }
+    e.toEquiv.finsetCongr.subtypeEquiv fun I => by simp
   rw [dilutedPressure, dilutedPressure, hcard, ← Fintype.card_congr e.toEquiv,
     integral_pi_comp_equiv (μ := (poissonMeasure (γ / ((Fintype.card ι - 1).choose (p - 1) :
       ℝ)).toNNReal).prod (Measure.infinitePi fun _ : ℕ => ν)) cl]
@@ -61,16 +86,8 @@ theorem dilutedPressure_eq_of_orderIso (e : ι ≃o ι') (θ : T → (Fin p → 
   funext ω
   congr 1
   have hE : ∀ σ : ι → S, dilutedEnergy p θ (fun I => (ω (cl I)).1) (fun I => (ω (cl I)).2) σ =
-      dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) (σ ∘ e.symm) := fun σ => by
-    rw [dilutedEnergy, dilutedEnergy]
-    refine Eq.trans ?_ (Equiv.sum_comp cl (fun I' : {I : Finset ι' // I.card = p} =>
-      ∑ j ∈ range (ω I').1, θ ((ω I').2 j) ((σ ∘ e.symm) ∘ I'.1.orderEmbOfFin I'.2)))
-    refine sum_congr rfl fun I _ => sum_congr rfl fun j _ => ?_
-    have h := orderEmbOfFin_map_orderIso e I
-    change θ ((ω (cl I)).2 j) (σ ∘ I.1.orderEmbOfFin I.2) =
-      θ ((ω (cl I)).2 j) ((σ ∘ e.symm) ∘ (I.1.map e.toEquiv.toEmbedding).orderEmbOfFin _)
-    rw [h]
-    exact congrArg _ (funext fun x => by simp)
+      dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) (σ ∘ e.symm) :=
+    dilutedEnergy_comp_clause_orderIso e θ ω
   simp only [hE]
   exact Fintype.sum_equiv (e.toEquiv.arrowCongr (Equiv.refl S)) _ _ fun σ => rfl
 

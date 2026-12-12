@@ -110,21 +110,14 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
   have hγsγ : γs ≤ γ := by
     rw [← NNReal.coe_le_coe, ← hγs', ← hlam, hcard]
     exact mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.choose_le_choose _ (by omega)) lam.2
-  have hint2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν := by
-    refine hU.mono' (hSm.mul (Real.measurable_exp.comp
-      (measurable_const.mul hSm))).aestronglyMeasurable (ae_of_all _ fun t => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hS0 t) (Real.exp_pos _).le)]
-    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith [hS0 t])) (hS0 t)
-  have hE2 : E ≤ ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν :=
-    integral_mono hint2 hU fun t => mul_le_mul_of_nonneg_left
-      (Real.exp_le_exp.2 (by linarith [hS0 t])) (hS0 t)
+  have hint2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν :=
+    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have h652 : 4 * γs * (q + 1) * E ≤ 1 := by
-    have h610' : 16 * (γ₀ : ℝ) * ((q : ℝ) + 1) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 := by
-      simpa using h610
     have h1 : (γs : ℝ) ≤ γ₀ := (NNReal.coe_le_coe.2 hγsγ).trans hγ
     have hq1 : (0 : ℝ) ≤ (q : ℝ) + 1 := by positivity
-    have := mul_le_mul h1 hE2 hE0 (by exact_mod_cast γ₀.2 : (0 : ℝ) ≤ γ₀)
-    nlinarith [mul_nonneg hq1 (γs.2)]
+    refine mul_integral_mul_exp_mul_le_of_le (c' := 16 * (γ₀ : ℝ) * ((q : ℝ) + 1))
+      (ae_of_all _ hS0) (by norm_num) hU (by positivity) ?_ (by simpa using h610)
+    nlinarith [mul_le_mul_of_nonneg_right h1 hq1, mul_nonneg γ₀.coe_nonneg hq1]
   obtain ⟨μs, ⟨⟨hμsp, hμs⟩, hfixs⟩, -⟩ :=
     existsUnique_continuousSpinOperator_fixedPoint (η := η) hθm hθ hSm ν γs hint2 h652
   have hD : ∀ s : Finset {j // j ∉ A},

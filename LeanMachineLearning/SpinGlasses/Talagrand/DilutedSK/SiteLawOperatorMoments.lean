@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudOperator
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioExchange
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteLawOrderIso
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
 
 /-!
 # Theorem 6.7.9: the moments of `μ_N` are asymptotically invariant under `T`
@@ -26,6 +27,11 @@ cavity site `⊤` of the system `WithTop (ι N)`, up to the order isomorphism `i
   `tendsto_transportCost_continuousSpinOperator_of_gibbs_moments`.
 * `SpinGlasses.MarkLawSymmetric.tendsto_transportCost_continuousSpinOperator_siteLaw`:
   Theorem 6.7.13 (6.220) for the Gaussian spin law, with no moment hypothesis.
+* `SpinGlasses.siteLaw_comp_marks`: `μ_N` only depends on the law of the function-valued mark.
+* `SpinGlasses.tendsto_integral_siteLaw_prod_sub_continuousSpinOperator_of_law`,
+  `SpinGlasses.tendsto_transportCost_continuousSpinOperator_siteLaw_of_law`: the same two results
+  with the symmetry in the function law form `ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ` (the
+  canonical model `ConcaveLipschitzMarks` of the marks, as for Theorem 6.7.8).
 
 ## References
 
@@ -182,6 +188,113 @@ theorem MarkLawSymmetric.tendsto_integral_siteLaw_prod_sub_continuousSpinOperato
   rw [hex N, hG N, hsite N]
   ring
 
+/-- **The law `μ_N` of the Gibbs density of a site only depends on the law of the
+function-valued mark**: for a measurable relabelling `f` of the marks with `θ t = θ' (f t)`,
+`θ'` jointly measurable and bounded above, `siteLaw[η, θ, ν, lam, i]` is the corresponding law
+for `(θ', ν.map f)`. -/
+theorem siteLaw_comp_marks {α T' : Type*} [MeasurableSpace α] [MeasurableSpace T']
+    {ι : Type*} [Fintype ι] [LinearOrder ι] (η : Measure α) [IsProbabilityMeasure η]
+    [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
+    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {p : ℕ} {θ : T → (Fin p → α) → ℝ}
+    {θ' : T' → (Fin p → α) → ℝ} {f : T → T'} (hf : Measurable f) (hθ : ∀ t, θ t = θ' (f t))
+    (hθ'm : Measurable (uncurry θ')) {Sθ' : T' → ℝ} (hS : ∀ t x, θ' t x ≤ Sθ' t)
+    (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) (i : ι) :
+    siteLaw[η, θ, ν, lam, i] = siteLaw[η, θ', ν.map f, lam, i] := by
+  have hY : Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T') =>
+      gibbsSiteDensity p θ' η (fun I => (ω I).1) (fun I => (ω I).2) i :=
+    (measurable_pi_apply i).comp (measurable_gibbsSiteDensity (ι := ι) η hθ'm hS)
+  rw [← map_dilutedDisorder_comp_marks hf ν lam,
+    Measure.map_map hY (measurable_prodMap_comp_disorder hf)]
+  exact congrArg (fun F => Measure.map F (dilutedDisorder ι p ν lam))
+    (funext fun ω => gibbsSiteDensity_comp_marks hθ η _ _ i)
+
+/-- **The canonical model of the concave marks of Section 6.7.** For marks `θ` as in Theorem
+6.7.9 whose function law is invariant under the slot permutations, the relabelling
+`t ↦ θ t ∈ ConcaveLipschitzMarks` is measurable, the canonical marks satisfy the hypotheses of
+`MarkLawSymmetric.tendsto_integral_siteLaw_prod_sub_continuousSpinOperator` (coupling form of the
+symmetry included), and the site law and the operator `T_γ` applied to it are unchanged. -/
+theorem exists_canonical_concaveLipschitzMarks {q : ℕ}
+    {θ : T → (Fin (q + 1) → ℝ) → ℝ} {A : ℝ≥0} (hθm : ∀ s, Measurable fun t => θ t s)
+    (hθc : ∀ t, ConcaveOn ℝ Set.univ (θ t))
+    (hA : ∀ t (s s' : Fin (q + 1) → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j))
+    (hθ0 : ∀ t s, θ t s ≤ 0) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hM : Integrable (fun t => θ t 0 ^ 2) ν)
+    (hsym : ∀ ρ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ)
+    (η : Measure ℝ) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)] :
+    ∃ θK : T → ConcaveLipschitzMarks (q + 1) A, Measurable θK ∧
+      IsProbabilityMeasure (ν.map θK) ∧ Integrable (fun f => f.1 0 ^ 2) (ν.map θK) ∧
+      MarkLawSymmetric (q + 1) (fun f : ConcaveLipschitzMarks (q + 1) A => f.1) (ν.map θK) ∧
+      ∀ (ι : Type u1) [Fintype ι] [LinearOrder ι] (lam γ : ℝ≥0) (i : ι),
+        siteLaw[η, θ, ν, lam, i] = siteLaw[η, fun f : ConcaveLipschitzMarks (q + 1) A => f.1,
+          ν.map θK, lam, i] ∧
+        continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam, i] =
+          continuousSpinOperator η (fun f : ConcaveLipschitzMarks (q + 1) A => f.1) (ν.map θK) γ
+            siteLaw[η, θ, ν, lam, i] := by
+  set K := ConcaveLipschitzMarks (q + 1) A
+  have hθK : ∀ t, θ t ∈ K := fun t => ⟨hθc t, hA t, hθ0 t⟩
+  have hθm0 : Measurable θ := measurable_pi_iff.2 hθm
+  have hθKm : Measurable fun t => (⟨θ t, hθK t⟩ : K) := hθm0.subtype_mk
+  have : IsProbabilityMeasure (ν.map fun t => (⟨θ t, hθK t⟩ : K)) :=
+    (Measure.isProbabilityMeasure_map_iff hθKm.aemeasurable).2 inferInstance
+  have hθm' : ∀ s, Measurable fun f : K => f.1 s := fun s =>
+    (measurable_pi_apply s).comp measurable_subtype_coe
+  have hjoint := measurable_uncurry_of_abs_sub_le hθm' fun f => f.2.2.1
+  have hθj := measurable_uncurry_of_abs_sub_le hθm hA
+  refine ⟨fun t => ⟨θ t, hθK t⟩, hθKm, this,
+    (integrable_map_measure ((hθm' 0).pow_const 2).aestronglyMeasurable hθKm.aemeasurable).2 hM,
+    markLawSymmetric_subtype hθm0 K (fun ρ f hf => ConcaveLipschitzMarks.comp_perm ρ hf) hθK hsym,
+    fun ι _ _ lam γ i =>
+      ⟨siteLaw_comp_marks η hθKm (fun _ => rfl) hjoint (fun f => f.2.2.2) ν lam i, ?_⟩⟩
+  have hY : Measurable fun ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T) =>
+      gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) i :=
+    (measurable_pi_apply _).comp (measurable_gibbsSiteDensity (Sθ := fun _ => 0) η hθj hθ0)
+  have : IsProbabilityMeasure siteLaw[η, θ, ν, lam, i] :=
+    (Measure.isProbabilityMeasure_map_iff hY.aemeasurable).2 inferInstance
+  have hC : siteLaw[η, θ, ν, lam, i] {g | 0 ≤ᵐ[η] g ∧ ∫ x, g x ∂η = 1} = 1 := by
+    have huniv : (fun ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T) =>
+        gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) i) ⁻¹'
+          {g | 0 ≤ᵐ[η] g ∧ ∫ x, g x ∂η = 1} = Set.univ :=
+      Set.eq_univ_of_forall fun ω => gibbsSiteDensity_mem η _ _
+        (fun t => hθj.comp measurable_prodMk_left) hθ0 i
+    rw [Measure.map_apply hY (isClosed_setOf_ae_nonneg_integral_eq_one _).measurableSet, huniv,
+      measure_univ]
+  exact continuousSpinOperator_comp_marks η hθKm (fun _ => rfl) hjoint (fun f => f.2.2.2) ν γ _
+    hC
+
+/-- **Theorem 6.7.9 (6.203)-(6.204) under the function law form of the symmetry.** As
+`MarkLawSymmetric.tendsto_integral_siteLaw_prod_sub_continuousSpinOperator`, with the coupling
+`MarkLawSymmetric` replaced by the invariance `ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ` of the
+law of the function-valued mark under the permutations `ρ` of the slots
+(`exists_canonical_concaveLipschitzMarks`). -/
+theorem tendsto_integral_siteLaw_prod_sub_continuousSpinOperator_of_law
+    {ι : ℕ → Type u1} [∀ N, Fintype (ι N)] [∀ N, LinearOrder (ι N)] (i : ∀ N, ι N) {q : ℕ}
+    (hq : 1 ≤ q) {θ : T → (Fin (q + 1) → ℝ) → ℝ} {A : ℝ≥0}
+    (hθm : ∀ s, Measurable fun t => θ t s) (hθc : ∀ t, ConcaveOn ℝ Set.univ (θ t))
+    (hA : ∀ t (s s' : Fin (q + 1) → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j))
+    (hθ0 : ∀ t s, θ t s ≤ 0) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hM : Integrable (fun t => θ t 0 ^ 2) ν)
+    (hsym : ∀ ρ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ) {w : ℝ≥0}
+    (hw : w ≠ 0) [MeasurableSpace (Lp ℝ 1 (gaussianReal 0 w))]
+    [BorelSpace (Lp ℝ 1 (gaussianReal 0 w))]
+    (hcard : Tendsto (fun N => Fintype.card (ι N)) atTop atTop) (lam : ℕ → ℝ≥0) {γ : ℝ≥0}
+    (hrate : Tendsto (fun N => lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0)) atTop
+      (𝓝 γ))
+    (l : List {f : ℝ →ᵇ ℝ // ‖f‖ ≤ 1}) :
+    Tendsto (fun N =>
+      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂gaussianReal 0 w).prod
+        ∂siteLaw[gaussianReal 0 w, θ, ν, lam N, i N] -
+      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂gaussianReal 0 w).prod
+        ∂(continuousSpinOperator (gaussianReal 0 w) θ ν γ
+          siteLaw[gaussianReal 0 w, θ, ν, lam N, i N])) atTop (𝓝 0) := by
+  obtain ⟨θK, -, hP, hM', hsym', hlaw⟩ := exists_canonical_concaveLipschitzMarks hθm hθc hA hθ0 ν
+    hM hsym (gaussianReal 0 w)
+  have h := MarkLawSymmetric.tendsto_integral_siteLaw_prod_sub_continuousSpinOperator i hq
+    (θ := fun f : ConcaveLipschitzMarks (q + 1) A => f.1)
+    (fun s => (measurable_pi_apply s).comp measurable_subtype_coe) (fun f => f.2.1)
+    (fun f => f.2.2.1) (fun f => f.2.2.2) (ν.map θK) hM' hsym' hw hcard lam hrate l
+  refine h.congr fun N => ?_
+  rw [(hlaw (ι N) (lam N) γ (i N)).2, (hlaw (ι N) (lam N) γ (i N)).1]
+
 /-- **Theorem 6.7.13 (6.220) for the Gaussian spin law, without moment hypothesis.** Under the
 hypotheses of Theorem 6.7.9
 (`MarkLawSymmetric.tendsto_integral_siteLaw_prod_sub_continuousSpinOperator`), the transport cost
@@ -217,5 +330,34 @@ theorem MarkLawSymmetric.tendsto_transportCost_continuousSpinOperator_siteLaw
     (fun N => by rw [hcount N]; exact hγ₀ ⟨N, rfl⟩)
     (hsym.tendsto_integral_siteLaw_prod_sub_continuousSpinOperator i hq hθm hθc hA hθ0 ν hM hw
       hcard lam hrate)
+
+/-- **Theorem 6.7.13 (6.220) for the Gaussian spin law under the function law form of the
+symmetry.** As `MarkLawSymmetric.tendsto_transportCost_continuousSpinOperator_siteLaw`, with the
+coupling `MarkLawSymmetric` replaced by `ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ`. -/
+theorem tendsto_transportCost_continuousSpinOperator_siteLaw_of_law
+    {ι : ℕ → Type u1} [∀ N, Fintype (ι N)] [∀ N, LinearOrder (ι N)] (i : ∀ N, ι N) {q : ℕ}
+    (hq : 1 ≤ q) {θ : T → (Fin (q + 1) → ℝ) → ℝ} {A : ℝ≥0}
+    (hθm : ∀ s, Measurable fun t => θ t s) (hθc : ∀ t, ConcaveOn ℝ Set.univ (θ t))
+    (hA : ∀ t (s s' : Fin (q + 1) → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j))
+    (hθ0 : ∀ t s, θ t s ≤ 0) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hM : Integrable (fun t => θ t 0 ^ 2) ν)
+    (hsym : ∀ ρ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ) {w : ℝ≥0}
+    (hw : w ≠ 0) [MeasurableSpace (Lp ℝ 1 (gaussianReal 0 w))]
+    [BorelSpace (Lp ℝ 1 (gaussianReal 0 w))]
+    (hcard : Tendsto (fun N => Fintype.card (ι N)) atTop atTop) (lam : ℕ → ℝ≥0) {γ : ℝ≥0}
+    (hrate : Tendsto (fun N => lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0)) atTop
+      (𝓝 γ)) :
+    Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 (gaussianReal 0 w) => edist a b)
+      siteLaw[gaussianReal 0 w, θ, ν, lam N, i N]
+      (continuousSpinOperator (gaussianReal 0 w) θ ν γ
+        siteLaw[gaussianReal 0 w, θ, ν, lam N, i N])) atTop (𝓝 0) := by
+  obtain ⟨θK, -, hP, hM', hsym', hlaw⟩ := exists_canonical_concaveLipschitzMarks hθm hθc hA hθ0 ν
+    hM hsym (gaussianReal 0 w)
+  refine (MarkLawSymmetric.tendsto_transportCost_continuousSpinOperator_siteLaw i hq
+    (θ := fun f : ConcaveLipschitzMarks (q + 1) A => f.1)
+    (fun s => (measurable_pi_apply s).comp measurable_subtype_coe) (fun f => f.2.1)
+    (fun f => f.2.2.1) (fun f => f.2.2.2) (ν.map θK) hM' hsym' hw hcard lam hrate).congr
+    fun N => ?_
+  rw [(hlaw (ι N) (lam N) γ (i N)).2, (hlaw (ι N) (lam N) γ (i N)).1]
 
 end SpinGlasses

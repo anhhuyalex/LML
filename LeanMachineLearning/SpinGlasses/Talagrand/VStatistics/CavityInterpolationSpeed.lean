@@ -461,8 +461,7 @@ theorem integrable_and_integral_integral_tilted_interp_zero_leBg (hu : PairPoten
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)) ≤ Real.exp (2 * B) * Sb := by
   have hum : Measurable (uncurry u) := hu.measurable_uncurry
   have hVm : Measurable (VK[c, u, Jᶜ] : (Fin M → ℝ) → ℝ) :=
-    (Finset.measurable_sum _ fun k₁ _ => Finset.measurable_sum _ fun k₂ _ =>
-      hum.comp ((measurable_pi_apply k₁).prodMk (measurable_pi_apply k₂))).const_mul _
+    measurable_pairFieldSum hum c Jᶜ measurable_pi_apply
   have hVb : ∀ S : Fin M → ℝ, VK[c, u, Jᶜ] S ≤ |c| / 2 * (Jᶜ.card : ℝ) ^ 2 * D := fun S =>
     (le_abs_self _).trans (abs_pairFieldSum_le hu.abs_le Jᶜ S)
   have hprob := fun p : SmartPathDisorder N M × (Fin M → ℝ) =>
@@ -557,8 +556,7 @@ theorem integral_integral_pi_tilted_interp_zero_speed_sq_leBg
     fun y => by simpa only [hg] using hSb y
   have hum : Measurable (uncurry u) := hu.measurable_uncurry
   have hVm : Measurable (VK[c, u, Jᶜ] : (Fin M → ℝ) → ℝ) :=
-    (Finset.measurable_sum _ fun k₁ _ => Finset.measurable_sum _ fun k₂ _ =>
-      hum.comp ((measurable_pi_apply k₁).prodMk (measurable_pi_apply k₂))).const_mul _
+    measurable_pairFieldSum hum c Jᶜ measurable_pi_apply
   have hint0 : Measurable (interpFieldEnergy c u γ J 0) := measurable_interpFieldEnergy hum hγm 0
   have hEm := measurable_cavityFieldEnergyBg (N := N) hint0 J t q φ (Real.pi / 2)
   have hYm : ∀ r : R, Measurable fun x : (SmartPathDisorder N M × (Fin M → ℝ)) ×

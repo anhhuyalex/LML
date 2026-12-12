@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
@@ -73,17 +74,6 @@ theorem measurable_empiricalField (hu : Measurable (uncurry u)) (c : ℝ) (γ : 
       measurable_const)).const_mul c).sub_const (γ y)
 
 /-! ### The action of a permutation of the constraints on the extended cavity -/
-
-/-- Precomposition with a permutation of the constraints is a measurable equivalence of the
-coordinates `z` (or `ξ̂`) that preserves the i.i.d. Gaussian law. -/
-theorem exists_measurePreserving_perm_gaussian (π : Equiv.Perm (Fin M)) :
-    ∃ c : (Fin M → ℝ) ≃ᵐ (Fin M → ℝ), (∀ a i, c a i = a (π i)) ∧
-      MeasurePreserving c (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1) := by
-  refine ⟨MeasurableEquiv.piCongrLeft (fun _ : Fin M => ℝ) π.symm, fun a i => ?_,
-    measurePreserving_piCongrLeft (fun _ : Fin M => gaussianReal 0 1) π.symm⟩
-  have := MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : Fin M => ℝ) π.symm a (π i)
-  simpa only [π.symm_apply_apply] using this
 
 /-- **The field of the permuted constraints is the permuted field.** Permuting the disorder, the
 variables `z`, the state and the layer `ξ̂` by `π` permutes the fields of the extended cavity
@@ -161,7 +151,7 @@ theorem sq_empiricalField_le_cavity_term (hu : PairPotential u w w₁ D) {K : Fi
     (E := fun p a => cavityFieldEnergyBg (VK[c, u, K]) ∅ t q φ φ p.1 p.2 a) hEm hk₀
     (F := fun k p a => u (cavityFieldVecBg ∅ t q φ φ p.1 p.2 a k) y) (fun k _ => hS k)
     (fun k _ p a => hu.abs_le _ _) c (γ y) (fun π hπ => by
-      obtain ⟨cz, hcz, hczm⟩ := exists_measurePreserving_perm_gaussian π
+      obtain ⟨cz, hcz, hczm⟩ := exists_measurePreserving_comp_perm_pi (gaussianReal 0 1) π
       have hbase : MeasurePreserving (smartPathStatePerm (N := N) (M := M) π)
           (smartBase[ρ, M]) (smartBase[ρ, M]) :=
         (MeasurePreserving.id ρ).prod

@@ -72,16 +72,12 @@ theorem exists_replicaSymmetricCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0
   refine ⟨K, hK0, ?_⟩
   intro T _ θ hθm Sθ hSm hθ ν _ hU h610 h646 A₀ hA₀ hA₀' A hA0 hA n N k γ hγ hN
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => 1)
-  have hint2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν := by
-    refine hU.mono' (hSm.mul (Real.measurable_exp.comp
-      (measurable_const.mul hSm))).aestronglyMeasurable (ae_of_all _ fun t => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hS0 t) (Real.exp_pos _).le)]
-    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith [hS0 t])) (hS0 t)
+  have hint2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν :=
+    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have hE0 : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
     integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
   have hE2 : ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν :=
-    integral_mono hint2 hU fun t => mul_le_mul_of_nonneg_left
-      (Real.exp_le_exp.2 (by linarith [hS0 t])) (hS0 t)
+    integral_mul_exp_mul_le_of_le (ae_of_all _ hS0) (by norm_num) hU
   refine cost_le_of_poisson_recursion (p := q + 1) (by omega) (γ₀ := γ₀)
     (B := 4 * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) (A₀ := A₀) (by positivity) ?_
     (by push_cast; exact hA₀) hA0 hA

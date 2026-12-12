@@ -454,10 +454,8 @@ theorem exists_overlap_inequality_of_inputs
   have haD : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 := by
     have := mul_le_mul_of_nonneg_right (le_max_right c₀ 1) haD0
     linarith
-  have hM : (M : ℝ) / ((N : ℝ) + 1) ≤ 2 := by
-    have h1 : (M : ℝ) / ((N : ℝ) + 1) ≤ (M : ℝ) / ((N : ℝ) + 1) * D :=
-      le_mul_of_one_le_right ha0 hD1
-    linarith
+  have hM : (M : ℝ) / ((N : ℝ) + 1) ≤ 2 :=
+    ((le_mul_of_one_le_right ha0 hD1).trans haD).trans one_le_two
   have hρ0 : 0 ≤ Cρ / ((N : ℝ) + 1) := by positivity
   have hder := fun t (ht : t ∈ Set.Ioo (0 : ℝ) 1) =>
     H' hJ hK h01 h02 h12 v hα hρ0 hc' hD1 hv1 ht hq hγm hγ hρ (fun s => gObs[N, s, q])

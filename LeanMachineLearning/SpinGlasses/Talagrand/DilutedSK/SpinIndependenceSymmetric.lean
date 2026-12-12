@@ -198,6 +198,29 @@ theorem abs_coupledAt_le {θ : T → (Fin p → ℝ) → ℝ} {ν : Measure T} [
     simpa only [Real.norm_eq_abs] using this
   simpa only [Real.norm_eq_abs, coupledAt] using this
 
+/-- A bound for `V` on the cube bounds the decoupled quantity. -/
+theorem abs_decoupledAt_le {ι J S : Type*} [Fintype ι] [LinearOrder ι] [Fintype S] {p : ℕ}
+    {θ : T → (Fin p → ℝ) → ℝ} {ν : Measure T} [IsProbabilityMeasure ν]
+    (hθm : Measurable (uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0) (lam w : ℝ≥0)
+    {U : J → (S → ℝ) → ℝ} {C : ℝ} (hUb : ∀ j x, |U j x| ≤ C) {V : (J → ℝ) → ℝ} {M : ℝ}
+    (hC : 0 ≤ C) (hM : 0 ≤ M) (hV : ∀ y : J → ℝ, (∀ j, |y j| ≤ C) → |V y| ≤ M) (i : S → ι) :
+    |decoupledAt p θ w (dilutedDisorder ι p ν lam) U V i| ≤ M := by
+  have := norm_integral_le_of_forall_norm_le
+    (ρ := Measure.pi fun _ : S => dilutedDisorder ι p ν lam) hM
+    (Y := fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) => V (fun j =>
+      ∫ τ : S → ι → ℝ, U j (fun s => τ s (i s)) ∂Measure.pi fun s => dilutedGibbs p θ w (ω s)))
+    fun ω => by
+    rw [Real.norm_eq_abs]
+    refine hV _ fun j => ?_
+    have : ∀ s, IsProbabilityMeasure (dilutedGibbs p θ w (ω s)) := fun s =>
+      isProbabilityMeasure_dilutedGibbs hθm hθ0 _
+    have := norm_integral_le_of_forall_norm_le
+      (ρ := Measure.pi fun s => dilutedGibbs p θ w (ω s)) hC
+      (Y := fun τ : S → ι → ℝ => U j (fun s => τ s (i s))) fun τ => by
+      rw [Real.norm_eq_abs]; exact hUb j _
+    simpa only [Real.norm_eq_abs] using this
+  simpa only [Real.norm_eq_abs, decoupledAt] using this
+
 end Tuple
 
 section Main

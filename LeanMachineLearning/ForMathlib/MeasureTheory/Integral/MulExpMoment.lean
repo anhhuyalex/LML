@@ -15,6 +15,12 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 For a random variable `S ≥ 0` and a real `c`, the moment `U = E S e^{cS}` controls the
 exponential moment `V = E e^{cS}`:
 
+* `MeasureTheory.integrable_mul_exp_mul_of_le`, `MeasureTheory.integral_mul_exp_mul_le_of_le`:
+  `E S e^{cS}` is integrable and monotone in `c` below an integrable exponent;
+* `MeasureTheory.mul_integral_mul_exp_mul_le_of_le`: a bound `c' E S e^{bS} ≤ B` gives
+  `c E S e^{aS} ≤ B` for `0 ≤ c ≤ c'`, `a ≤ b`;
+* `MeasureTheory.integrable_of_integrable_exp_mul`: `E e^{cS} < ∞` with `c > 0` implies `E S < ∞`
+  (any measure);
 * `MeasureTheory.integrable_exp_mul_of_integrable_mul_exp`: `U < ∞` implies `V < ∞` (finite
   measure; `e^{cS} ≤ e^{|c|} + S e^{cS}`);
 * `MeasureTheory.one_le_integral_exp_mul`: `1 ≤ V` when `c ≥ 0` (probability measure);
@@ -46,6 +52,36 @@ theorem integrable_mul_exp_mul_of_le (hSm : AEMeasurable S μ) (hS0 : 0 ≤ᵐ[�
   filter_upwards [hS0] with x hx
   rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg hx (exp_pos _).le)]
   exact mul_le_mul_of_nonneg_left (exp_le_exp.2 (mul_le_mul_of_nonneg_right hab hx)) hx
+
+/-- The moment `E S e^{cS}` of a nonnegative `S` is monotone in the exponent `c`; only the
+larger moment needs to be integrable. -/
+theorem integral_mul_exp_mul_le_of_le (hS0 : 0 ≤ᵐ[μ] S) {a b : ℝ} (hab : a ≤ b)
+    (hU : Integrable (fun x => S x * exp (b * S x)) μ) :
+    ∫ x, S x * exp (a * S x) ∂μ ≤ ∫ x, S x * exp (b * S x) ∂μ := by
+  refine integral_mono_of_nonneg (hS0.mono fun x hx => mul_nonneg hx (exp_pos _).le) hU ?_
+  filter_upwards [hS0] with x hx
+  exact mul_le_mul_of_nonneg_left (exp_le_exp.2 (mul_le_mul_of_nonneg_right hab hx)) hx
+
+/-- A bound `c' E S e^{bS} ≤ B` passes to smaller coefficients and exponents:
+`c E S e^{aS} ≤ B` for `0 ≤ c ≤ c'` and `a ≤ b` (for instance (6.10) `16 γ₀ p E S e^{4S} ≤ 1`
+gives (6.52) `4 γ p E S e^{2S} ≤ 1` for `γ ≤ γ₀`). -/
+theorem mul_integral_mul_exp_mul_le_of_le (hS0 : 0 ≤ᵐ[μ] S) {a b : ℝ} (hab : a ≤ b)
+    (hU : Integrable (fun x => S x * exp (b * S x)) μ) {c c' B : ℝ} (hc : 0 ≤ c) (hcc' : c ≤ c')
+    (h : c' * ∫ x, S x * exp (b * S x) ∂μ ≤ B) : c * ∫ x, S x * exp (a * S x) ∂μ ≤ B :=
+  calc c * ∫ x, S x * exp (a * S x) ∂μ ≤ c * ∫ x, S x * exp (b * S x) ∂μ :=
+        mul_le_mul_of_nonneg_left (integral_mul_exp_mul_le_of_le hS0 hab hU) hc
+    _ ≤ c' * ∫ x, S x * exp (b * S x) ∂μ := mul_le_mul_of_nonneg_right hcc'
+        (integral_nonneg_of_ae (hS0.mono fun _ hx => mul_nonneg hx (exp_pos _).le))
+    _ ≤ B := h
+
+/-- A nonnegative `S` with `E e^{cS} < ∞` for some `c > 0` is integrable, for any measure:
+`S ≤ c⁻¹ e^{cS}` from `1 + x ≤ e^x`. -/
+theorem integrable_of_integrable_exp_mul (hSm : AEMeasurable S μ) (hS0 : 0 ≤ᵐ[μ] S) {c : ℝ}
+    (hc : 0 < c) (hE : Integrable (fun x => exp (c * S x)) μ) : Integrable S μ := by
+  refine (hE.const_mul c⁻¹).mono' hSm.aestronglyMeasurable ?_
+  filter_upwards [hS0] with x hx
+  rw [Real.norm_eq_abs, abs_of_nonneg hx, ← div_eq_inv_mul, le_div_iff₀ hc]
+  linarith [add_one_le_exp (c * S x)]
 
 /-- If `E S e^{cS} < ∞` for `S ≥ 0` a.e., then `E e^{cS} < ∞`, for a finite measure: on `S ≥ 1`,
 `e^{cS} ≤ S e^{cS}`, and on `0 ≤ S ≤ 1`, `e^{cS} ≤ e^{|c|}`. -/

@@ -187,10 +187,9 @@ theorem exists_overlap_variance_le_smartPath_of_three_le :
       nlinarith
     exact (mul_le_mul_of_nonneg_right hαa hD).trans h1
   have hv1 : r ≤ 1 := by
-    have hrs := rStar_le hP hα0 hγm hγ
     have hp0 : 0 ≤ α * D := mul_nonneg hα0 hD
-    rw [hr]
-    calc α * rStar[q, γ] ≤ α * (α * D) ^ 2 := mul_le_mul_of_nonneg_left hrs hα0
+    calc r ≤ α ^ 3 * D ^ 2 := hr ▸ mul_rStar_le hP hα0 hγm hγ
+      _ = α * (α * D) ^ 2 := by ring
       _ ≤ 2 * (1 / 4) ^ 2 := mul_le_mul (hαa.trans hM') (pow_le_pow_left₀ hp0 hαD 2)
           (sq_nonneg _) (by norm_num)
       _ ≤ 1 := by norm_num

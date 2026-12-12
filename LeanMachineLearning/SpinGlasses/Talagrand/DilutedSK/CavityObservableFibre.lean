@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableTerms
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
 public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 
 /-!
 # The cavity term given good clause counts is the pressure term of (6.105)
@@ -88,13 +89,9 @@ theorem integral_integral_log_cavity_eq_integral_log_termsCavityAverage (q : ℕ
     refine Real.measurable_log.comp (measurable_termsCavityAverage (fun j s => ?_) fun i => ?_)
     · exact (measurable_pi_apply s).comp ((measurable_fst).comp (measurable_pi_apply j))
     · exact (measurable_pi_apply i.2).comp ((measurable_snd).comp (measurable_pi_apply i.1))
-  have hbox : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ), ∀ i, |y i| ≤ 1 := by
-    rw [ae_all_iff]
-    intro i
-    have : ∀ᵐ x ∂μ, |x| ≤ 1 :=
-      (ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ)).mono fun x hx => abs_le.2 hx
-    exact (measurePreserving_eval (fun _ : {j // j ∉ ({a} : Finset ι)} => μ) i
-      ).quasiMeasurePreserving.ae (p := fun x : ℝ => |x| ≤ 1) this
+  have hbox : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ), ∀ i, |y i| ≤ 1 :=
+    Measure.ae_forall_pi_of_ae (P := fun x : ℝ => |x| ≤ 1) μ
+      (Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2)
   have hpt : ∀ (τ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)} ×
       ℕ → T) (y : {j // j ∉ ({a} : Finset ι)} → ℝ), (∀ i, |y i| ≤ 1) →
       log (∑ ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ,

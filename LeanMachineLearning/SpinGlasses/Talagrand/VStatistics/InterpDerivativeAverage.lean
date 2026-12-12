@@ -285,10 +285,8 @@ theorem exists_abs_deriv_interpAvg_le : ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L �
   have haD2 : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 / 2 := by
     have h0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := mul_nonneg haM0 hD
     nlinarith
-  have hM : (M : ℝ) / ((N : ℝ) + 1) ≤ 2 := by
-    have h1 : (M : ℝ) / ((N : ℝ) + 1) ≤ (M : ℝ) / ((N : ℝ) + 1) * D :=
-      le_mul_of_one_le_right haM0 hD1
-    linarith
+  have hM : (M : ℝ) / ((N : ℝ) + 1) ≤ 2 :=
+    ((le_mul_of_one_le_right haM0 hD1).trans haD2).trans (by norm_num)
   have hc1' : c1 * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (mul_nonneg haM0 hD)).trans hc
   have h519 : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 ≤ 1 := by

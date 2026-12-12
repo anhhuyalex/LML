@@ -345,13 +345,9 @@ theorem abs_integral_log_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure ν] {N
         (MeasurableSet.univ_pi fun i => measurableSet_Icc)).2 (ae_of_all _ fun ω =>
           Set.mem_univ_pi.2 fun i => abs_le.1 (hY1 ω i))
     exact h1.mono fun m hm i => abs_le.2 (Set.mem_univ_pi.1 hm i)
-  have hbox_μ : ∀ᵐ m ∂(Measure.pi fun _ : ι => μ), ∀ i, |m i| ≤ 1 := by
-    rw [ae_all_iff]
-    intro i
-    have : ∀ᵐ x ∂μ, |x| ≤ 1 :=
-      (ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ)).mono fun x hx => abs_le.2 hx
-    exact (measurePreserving_eval (fun _ : ι => μ) i).quasiMeasurePreserving.ae
-      (p := fun x : ℝ => |x| ≤ 1) this
+  have hbox_μ : ∀ᵐ m ∂(Measure.pi fun _ : ι => μ), ∀ i, |m i| ≤ 1 :=
+    Measure.ae_forall_pi_of_ae (P := fun x : ℝ => |x| ≤ 1) μ
+      (Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2)
   have hLp := isProbabilityMeasure_magnetizationLaw (ι := ι) hθm ν lam (q := q)
   have hc₀ : 0 ≤ c₀ := (ENNReal.toReal_nonneg).trans hc
   have hcost : transportCost (fun x y : ι → ℝ => ∑ i ∈ K, edist (x i) (y i))

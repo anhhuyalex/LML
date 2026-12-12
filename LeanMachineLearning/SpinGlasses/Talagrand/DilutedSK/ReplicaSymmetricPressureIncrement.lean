@@ -124,26 +124,15 @@ theorem abs_sub_dilutedPressure_increment_le {θ : T → (Fin (q + 1) → ℤˣ)
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
     integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
-  have hSint : Integrable Sθ ν := by
-    refine hE.mono' hSm.aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (hS0 x)]
-    have h1 := Real.add_one_le_exp (2 * Sθ x)
-    linarith [hS0 x]
-  have hI2 : ∫ t, Sθ t * exp (2 * Sθ t) ∂ν ≤ ∫ t, Sθ t * exp (4 * Sθ t) ∂ν :=
-    integral_mono hU2 hU fun x => mul_le_mul_of_nonneg_left
-      (Real.exp_le_exp.2 (by linarith [hS0 x])) (hS0 x)
-  have hI0 : 0 ≤ ∫ t, Sθ t * exp (2 * Sθ t) ∂ν :=
-    integral_nonneg fun x => mul_nonneg (hS0 x) (exp_pos _).le
+  have hSint : Integrable Sθ ν :=
+    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
   have hγ₀ : 0 ≤ γ₀ := (γ.2).trans hγ
   have h632 : ∀ t : ℝ≥0, (t : ℝ) ≤ γ₀ → 4 * (t : ℝ) * ((q : ℝ) + 1) *
       ∫ x, Sθ x * exp (2 * Sθ x) ∂ν ≤ 1 := fun t ht => by
-    have h1 : 16 * γ₀ * ((q : ℝ) + 1) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 := by
-      simpa using h610
     have hq : (0 : ℝ) ≤ (q : ℝ) + 1 := by positivity
-    nlinarith [mul_le_mul_of_nonneg_left hI2
-        (by positivity : (0 : ℝ) ≤ 4 * (t : ℝ) * ((q : ℝ) + 1)),
-      mul_nonneg hγ₀ hq, mul_le_mul_of_nonneg_right ht (by positivity : (0 : ℝ) ≤
-        4 * ((q : ℝ) + 1) * ∫ x, Sθ x * exp (2 * Sθ x) ∂ν)]
+    refine mul_integral_mul_exp_mul_le_of_le (c' := 16 * γ₀ * ((q : ℝ) + 1)) (ae_of_all _ hS0)
+      (by norm_num) hU (by positivity) ?_ (by simpa using h610)
+    nlinarith [mul_le_mul_of_nonneg_right ht hq, mul_nonneg hγ₀ hq]
   set E2 : ℝ := ∫ x, exp (2 * Sθ x) ∂ν with hE2
   have hE20 : 0 ≤ E2 := integral_nonneg fun x => (exp_pos _).le
   set Kx : ℝ := ((q + 1 : ℕ) : ℝ)⁻¹ * ((2 * (q + 1) * (q + 2) *

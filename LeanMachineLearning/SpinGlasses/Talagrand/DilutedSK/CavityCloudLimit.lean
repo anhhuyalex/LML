@@ -24,7 +24,6 @@ applies; everything is bounded; the Poisson tails are uniform because the means 
 
 ## Main declarations
 
-* `SpinGlasses.abs_decoupledAt_le`: the bound for the decoupled quantity.
 * `SpinGlasses.MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le`: (6.214),
   the cavity side is a Poisson mixture of quenched quantities up to the rare event.
 * `SpinGlasses.MarkLawSymmetric.tendsto_integral_coupledAt_cloud_sub_decoupledAt`: (6.215).
@@ -46,41 +45,6 @@ universe u1
 namespace SpinGlasses
 
 variable {T : Type*} [MeasurableSpace T]
-
-/-- A bound for `V` on the cube bounds the decoupled quantity. -/
-theorem abs_decoupledAt_le {ι J S : Type*} [Fintype ι] [LinearOrder ι] [Fintype S] {p : ℕ}
-    {θ : T → (Fin p → ℝ) → ℝ} {ν : Measure T} [IsProbabilityMeasure ν]
-    (hθm : Measurable (uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0) (lam w : ℝ≥0)
-    {U : J → (S → ℝ) → ℝ} {C : ℝ} (hUb : ∀ j x, |U j x| ≤ C) {V : (J → ℝ) → ℝ} {M : ℝ}
-    (hC : 0 ≤ C) (hM : 0 ≤ M) (hV : ∀ y : J → ℝ, (∀ j, |y j| ≤ C) → |V y| ≤ M) (i : S → ι) :
-    |decoupledAt p θ w (dilutedDisorder ι p ν lam) U V i| ≤ M := by
-  have := norm_integral_le_of_forall_norm_le
-    (ρ := Measure.pi fun _ : S => dilutedDisorder ι p ν lam) hM
-    (Y := fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) => V (fun j =>
-      ∫ τ : S → ι → ℝ, U j (fun s => τ s (i s)) ∂Measure.pi fun s => dilutedGibbs p θ w (ω s)))
-    fun ω => by
-    rw [Real.norm_eq_abs]
-    refine hV _ fun j => ?_
-    have : ∀ s, IsProbabilityMeasure (dilutedGibbs p θ w (ω s)) := fun s =>
-      isProbabilityMeasure_dilutedGibbs hθm hθ0 _
-    have := norm_integral_le_of_forall_norm_le
-      (ρ := Measure.pi fun s => dilutedGibbs p θ w (ω s)) hC
-      (Y := fun τ : S → ι → ℝ => U j (fun s => τ s (i s))) fun τ => by
-      rw [Real.norm_eq_abs]; exact hUb j _
-    simpa only [Real.norm_eq_abs] using this
-  simpa only [Real.norm_eq_abs, decoupledAt] using this
-
-/-- The glued disorder depends measurably on its two parts. -/
-theorem measurable_glueDisorder {ι B : Type*} [LinearOrder ι] [MeasurableSpace B] (p : ℕ)
-    (A : Finset ι) :
-    Measurable fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B) ×
-        ({J : Finset {j // j ∉ A} // J.card = p} → B) => glueDisorder p A z.2 z.1 := by
-  refine measurable_pi_iff.2 fun I => ?_
-  by_cases hI : Disjoint I.1 A
-  · simp only [glueDisorder, hI, ↓reduceDIte]
-    exact (measurable_pi_apply _).comp measurable_snd
-  · simp only [glueDisorder, hI, ↓reduceDIte]
-    exact (measurable_pi_apply _).comp measurable_fst
 
 /-- **The cavity averages depend measurably on the disorder.** For a bounded measurable `φ`,
 the cavity average `⟨Av φ(σ_b, σ_a) ℰ⟩` over the clauses through the site `a` is a measurable

@@ -8,10 +8,10 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
-# Coordinates of a product measure lie in a full-measure set
+# Almost-everywhere properties of all coordinates of a product measure
 
-If a probability measure `μ` gives mass one to a set `s`, then almost every point of a finite
-product `⊗_i μ` has all its coordinates in `s`.
+If a property holds `μ`-almost everywhere, then almost every point of a finite product `⊗_i μ`
+has the property in every coordinate (`Measure.tendsto_eval_ae_ae` for each coordinate).
 -/
 
 @[expose] public section
@@ -20,14 +20,11 @@ open MeasureTheory
 
 namespace MeasureTheory.Measure
 
-/-- **Almost every point of `⊗_i μ` has all its coordinates in a full-measure set.** -/
-theorem ae_forall_mem_pi {ι X : Type*} [Fintype ι] [MeasurableSpace X] (μ : Measure X)
-    [IsProbabilityMeasure μ] {s : Set X} (hs : MeasurableSet s) (hμ : μ s = 1) :
-    ∀ᵐ y ∂(Measure.pi fun _ : ι => μ), ∀ i, y i ∈ s := by
-  rw [ae_all_iff]
-  intro i
-  have h : ∀ᵐ x ∂μ, x ∈ s := ae_iff.2 ((prob_compl_eq_zero_iff hs).2 hμ)
-  exact (measurePreserving_eval (fun _ : ι => μ) i).quasiMeasurePreserving.ae
-    (p := fun x : X => x ∈ s) h
+/-- **A property holding almost everywhere holds almost everywhere in every coordinate of an
+i.i.d. product:** if `P x` for `μ`-a.e. `x`, then `P (y i)` for all `i`, for `⊗_i μ`-a.e. `y`. -/
+theorem ae_forall_pi_of_ae {ι X : Type*} [Fintype ι] [MeasurableSpace X] (μ : Measure X)
+    [SigmaFinite μ] {P : X → Prop} (h : ∀ᵐ x ∂μ, P x) :
+    ∀ᵐ y ∂(Measure.pi fun _ : ι => μ), ∀ i, P (y i) :=
+  ae_all_iff.2 fun _ => tendsto_eval_ae_ae.eventually h
 
 end MeasureTheory.Measure

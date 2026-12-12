@@ -20,9 +20,10 @@ with `γ = λ binom(N-1, p-1)`.
 
 ## Main declarations
 
-* `SpinGlasses.card_filter_subset_clause_le`: counting the clauses that contain a given set.
-* `SpinGlasses.card_clause_not_disjoint_singleton_le`, `SpinGlasses.card_clause_not_disjoint_singleton`:
-  counting the clauses through a site.
+* `SpinGlasses.card_filter_subset_clause`, `SpinGlasses.card_filter_subset_clause_le`: counting
+  the clauses that contain a given set.
+* `SpinGlasses.card_clause_not_disjoint_singleton_le`,
+  `SpinGlasses.card_clause_not_disjoint_singleton`: counting the clauses through a site.
 * `SpinGlasses.card_mul_card_filter_pair_subset_clause_le`: counting the clauses through two sites.
 * `SpinGlasses.measure_exists_clause_ne_zero_not_disjoint_le`: the bound on `P(Ω₁)`.
 
@@ -40,21 +41,28 @@ namespace SpinGlasses
 
 variable {ι T : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- **The number of clauses containing a given set `t` of sites** is `binom(N - |t|, p - |t|)`
+when `|t| ≤ p`. -/
+theorem card_filter_subset_clause (p : ℕ) {t : Finset ι} (ht : t.card ≤ p) :
+    #{I : {I : Finset ι // I.card = p} | t ⊆ I.1} =
+      (Fintype.card ι - t.card).choose (p - t.card) := by
+  rw [← card_map (Function.Embedding.subtype _)]
+  have hmap : (({I : {I : Finset ι // I.card = p} | t ⊆ I.1} : Finset _).map
+      (Function.Embedding.subtype _)) =
+      ({x ∈ powersetCard p (univ : Finset ι) | t ⊆ x} : Finset (Finset ι)) := by
+    ext x
+    simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype,
+      mem_powersetCard, subset_univ]
+    exact ⟨fun ⟨I, hI, hx⟩ => hx ▸ ⟨I.2, hI⟩, fun ⟨hx, htx⟩ => ⟨⟨x, hx⟩, htx, rfl⟩⟩
+  rw [hmap, card_filter_powersetCard_subset t univ p (subset_univ t) ht, card_univ]
+
 /-- The number of clauses containing a given set `t` of sites is at most
-`binom(N - |t|, p - |t|)` (with equality when `|t| ≤ p`). -/
+`binom(N - |t|, p - |t|)` (with equality when `|t| ≤ p`, `card_filter_subset_clause`). -/
 theorem card_filter_subset_clause_le (p : ℕ) (t : Finset ι) :
     #{I : {I : Finset ι // I.card = p} | t ⊆ I.1} ≤
       (Fintype.card ι - t.card).choose (p - t.card) := by
   by_cases ht : t.card ≤ p
-  · rw [← card_map (Function.Embedding.subtype _)]
-    have hmap : (({I : {I : Finset ι // I.card = p} | t ⊆ I.1} : Finset _).map
-        (Function.Embedding.subtype _)) =
-        ({x ∈ powersetCard p (univ : Finset ι) | t ⊆ x} : Finset (Finset ι)) := by
-      ext x
-      simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype,
-        mem_powersetCard, subset_univ]
-      exact ⟨fun ⟨I, hI, hx⟩ => hx ▸ ⟨I.2, hI⟩, fun ⟨hx, htx⟩ => ⟨⟨x, hx⟩, htx, rfl⟩⟩
-    rw [hmap, card_filter_powersetCard_subset t univ p (subset_univ t) ht, card_univ]
+  · exact (card_filter_subset_clause p ht).le
   · rw [card_eq_zero.2 (filter_eq_empty_iff.2
       fun (I : {I : Finset ι // I.card = p}) _ hI => ht (I.2 ▸ card_le_card hI))]
     exact Nat.zero_le _
@@ -73,22 +81,10 @@ theorem card_clause_not_disjoint_singleton_le (p : ℕ) (i : ι) :
 theorem card_clause_not_disjoint_singleton (q : ℕ) (i : ι) :
     Fintype.card {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {i}} =
       (Fintype.card ι - 1).choose q := by
-  rw [Fintype.card_subtype]
-  have hmap : (univ.filter fun I : {I : Finset ι // I.card = q + 1} => ¬ Disjoint I.1 {i}) =
-      univ.filter fun I : {I : Finset ι // I.card = q + 1} => ({i} : Finset ι) ⊆ I.1 := by
-    ext I; simp [disjoint_singleton_right]
-  rw [hmap, ← card_map (Function.Embedding.subtype _)]
-  have hmap2 : (({I : {I : Finset ι // I.card = q + 1} | ({i} : Finset ι) ⊆ I.1} :
-      Finset _).map (Function.Embedding.subtype _)) =
-      ({x ∈ powersetCard (q + 1) (univ : Finset ι) | ({i} : Finset ι) ⊆ x} :
-        Finset (Finset ι)) := by
-    ext x
-    simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype,
-      mem_powersetCard, subset_univ]
-    exact ⟨fun ⟨I, hI, hx⟩ => hx ▸ ⟨I.2, hI⟩, fun ⟨hx, htx⟩ => ⟨⟨x, hx⟩, htx, rfl⟩⟩
-  rw [hmap2, card_filter_powersetCard_subset ({i} : Finset ι) univ (q + 1) (subset_univ _)
-    (by simp), card_univ, card_singleton]
-  simp
+  have h := card_filter_subset_clause (q + 1) (t := {i}) (by simp)
+  rw [card_singleton, Nat.add_sub_cancel] at h
+  rw [Fintype.card_subtype, ← h]
+  congr 1; ext I; simp [disjoint_singleton_right]
 
 /-- The number of clauses containing two given sites, times `N - 1`, is at most
 `(p - 1) binom(N - 1, p - 1)` (with equality when `2 ≤ p`). -/

@@ -93,13 +93,9 @@ theorem abs_cavityLogMean_le (hθ : ∀ t x, |θ t x| ≤ Sθ t) (μ : Measure �
     (ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T)) :
     |cavityLogMean (q + 1) θ a μ ω| ≤
       cavityBound (q + 1) Sθ a (fun I => (ω I).1) (fun I => (ω I).2) := by
-  have hbox : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ), ∀ i, |y i| ≤ 1 := by
-    rw [ae_all_iff]
-    intro i
-    have : ∀ᵐ x ∂μ, |x| ≤ 1 :=
-      (ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ)).mono fun x hx => abs_le.2 hx
-    exact (measurePreserving_eval (fun _ : {j // j ∉ ({a} : Finset ι)} => μ) i
-      ).quasiMeasurePreserving.ae (p := fun x : ℝ => |x| ≤ 1) this
+  have hbox : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ), ∀ i, |y i| ≤ 1 :=
+    Measure.ae_forall_pi_of_ae (P := fun x : ℝ => |x| ≤ 1) μ
+      (Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2)
   have hs0 : 0 ≤ cavityBound (q + 1) Sθ a (fun I => (ω I).1) (fun I => (ω I).2) :=
     sum_nonneg fun j _ => (abs_nonneg _).trans (hθ _ fun _ => 1)
   have := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ :
@@ -158,11 +154,8 @@ theorem abs_integral_cavityLogMean_sub_pressureTerm_le (hq : 1 ≤ q)
       (1 + 2 ^ (q + 1)) * (∫ t, Sθ t ∂ν) *
         (q * γ + γ ^ 2 + q ^ 2 * γ ^ 2 + γ + γ ^ 2) / (2 * √((Fintype.card ι - 1 : ℕ) : ℝ)) := by
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
-  have hSint : Integrable Sθ ν := by
-    refine hE.mono' hSm.aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (hS0 x)]
-    have h1 := Real.add_one_le_exp (2 * Sθ x)
-    linarith [hS0 x]
+  have hSint : Integrable Sθ ν :=
+    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
   have : Nonempty T := nonempty_of_isProbabilityMeasure ν
   obtain ⟨t₀⟩ := this
   set d : ℕ × (ℕ → T) := (0, fun _ => t₀) with hd
@@ -294,7 +287,8 @@ theorem abs_integral_cavityLogMean_sub_pressureTerm_le (hq : 1 ≤ q)
   have hκS : Integrable (fun z : ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) => ∑ x, |z.1 x|) κ :=
     hSΘint.comp_fst _
   have hκae : ∀ᵐ z ∂κ, ∀ k, |z.2 k| ≤ 1 := by
-    have := Measure.ae_forall_mem_pi (ι := Fin q) μ measurableSet_Icc hμ
+    have := Measure.ae_forall_pi_of_ae (ι := Fin q) (P := (· ∈ Set.Icc (-1 : ℝ) 1)) μ
+      ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ)
     exact (Measure.quasiMeasurePreserving_snd (μ := ν.map θ)
       (ν := Measure.pi fun _ : Fin q => μ)).ae (p := fun y => ∀ k, y k ∈ Set.Icc (-1 : ℝ) 1)
       this |>.mono fun z hz k => abs_le.2 (hz k)

@@ -24,7 +24,13 @@ conditions (6.10), (6.66) and the slot invariance `hperm` of the law of `θ`: th
 
 ## Main declarations
 
-* `SpinGlasses.exists_abs_mul_sub_le_sqrt`: Theorem 6.4.8, `|N p_N - N p| ≤ c + C √N`.
+* `SpinGlasses.exists_abs_mul_sub_le_sqrt`: Theorem 6.4.8, `|N p_N - N p| ≤ c + C √N`, given
+  the cost bound of Theorem 6.4.1 and a family of fixed points.
+* `SpinGlasses.exists_replicaSymmetricCost_le_and_fixedPoints`: that cost bound and family, derived
+  from (6.10), (6.66) and the slot invariance.
+* `SpinGlasses.exists_abs_sub_dilutedPressureFormula_le_of_slot_invariant`,
+  `SpinGlasses.exists_abs_mul_sub_le_sqrt_of_slot_invariant`: Lemma 6.4.9 (6.107) and Theorem
+  6.4.8 under the book's hypotheses only, for any fixed point `μ` of `T_γ`.
 * `SpinGlasses.exists_tendsto_dilutedPressure_eq_dilutedPressureFormula`: Theorem 6.4.13,
   `p_N(γ) → p(γ)` of (6.105) with `|p_N(γ) - p(γ)| ≤ K / N`.
 
@@ -71,6 +77,101 @@ theorem exists_abs_mul_sub_le_sqrt {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
     (fun n hn => by simpa [Real.norm_eq_abs] using hC n hn) N hN
   simpa [Real.norm_eq_abs, smul_eq_mul] using h
 
+/-- **The inputs of Lemma 6.4.9 from the book's hypotheses.** Under (6.10), (6.66) and the
+invariance of the law of `θ` under permutations of the slots, Theorem 6.4.1 bounds the replica
+symmetric cost by `K₁ k³ / N`, and Theorem 6.3.1 gives a family of fixed points of `T_t`,
+`0 < t ≤ γ₀`, carried by `[-1, 1]`, whose member at `γ` is a given fixed point `μ` of `T_γ`. -/
+theorem exists_replicaSymmetricCost_le_and_fixedPoints {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+    {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
+    {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν)
+    (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
+    {γ₀ : ℝ≥0} (h610 : 16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
+    (h666 : 40 * ((q + 1 : ℕ) : ℝ) ^ 3 * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 3) *
+      (4 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) ≤ 1 / 2)
+    (γ : ℝ≥0) (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1)
+    (hfix : dilutedFieldOperator θ ν γ μ = μ) :
+    ∃ K₁ : ℝ, 0 ≤ K₁ ∧ (∀ (N k : ℕ) (t : ℝ≥0), (t : ℝ) ≤ γ₀ → q + 1 ≤ N →
+        replicaSymmetricCost θ ν t N k ≤ K₁ * (k : ℝ) ^ 3 / N) ∧
+      ∃ m : ℝ≥0 → Measure ℝ, m γ = μ ∧ ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ →
+        IsProbabilityMeasure (m t) ∧ m t (Set.Icc (-1 : ℝ) 1) = 1 ∧
+          dilutedFieldOperator θ ν t (m t) = m t := by
+  have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
+  have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
+    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
+  obtain ⟨K₁, hK₁⟩ := exists_replicaSymmetricCost_le_div q γ₀ hθm hSm hθ ν hperm hU h610 h666
+  refine ⟨max K₁ 0, le_max_right _ _, fun N k t ht hN =>
+    (hK₁ N k t (by exact_mod_cast ht) hN).trans (by gcongr; exact le_max_left _ _), ?_⟩
+  have hex : ∀ t : ℝ≥0, ∃ m : Measure ℝ, 0 < t → (t : ℝ) ≤ γ₀ →
+      IsProbabilityMeasure m ∧ m (Set.Icc (-1 : ℝ) 1) = 1 ∧ dilutedFieldOperator θ ν t m = m :=
+    fun t => by
+    by_cases h : 0 < t ∧ (t : ℝ) ≤ γ₀
+    · obtain ⟨m, hm, -⟩ := existsUnique_dilutedFieldOperator_fixedPoint hθm hθ hSm ν t hU2
+        (four_mul_integral_mul_exp_two_le_one hS0 hU h.2 t.2 h610)
+      exact ⟨m, fun _ _ => ⟨hm.1.1, hm.1.2, hm.2⟩⟩
+    · exact ⟨0, fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
+  choose m hm using hex
+  refine ⟨Function.update m γ μ, Function.update_self _ _ _, fun t h1 h2 => ?_⟩
+  by_cases ht : t = γ
+  · subst ht
+    simp only [Function.update_self]
+    exact ⟨inferInstance, hμ, hfix⟩
+  · simp only [Function.update_of_ne ht]
+    exact hm t h1 h2
+
+/-- **Lemma 6.4.9 (6.107)** with the rate `N^{-1/2}`, under the book's hypotheses: (6.10),
+(6.66) and the invariance of the law of `θ` under permutations of the slots. For every fixed
+point `μ` of `T_γ` carried by `[-1, 1]` (Theorem 6.3.1: it exists and is unique), with `p(γ)`
+the pressure (6.105) formed with `μ`, `|(M + 1) p_{M+1}(γ) - M p_M(γ) - p(γ)| ≤ C / √M`.
+The cost bound of Theorem 6.4.1 and the fixed points at the other rates are derived
+(`exists_replicaSymmetricCost_le_and_fixedPoints`). -/
+theorem exists_abs_sub_dilutedPressureFormula_le_of_slot_invariant
+    {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+    {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
+    {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν)
+    (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
+    {γ₀ : ℝ≥0} (h610 : 16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
+    (h666 : 40 * ((q + 1 : ℕ) : ℝ) ^ 3 * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 3) *
+      (4 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) ≤ 1 / 2)
+    (hq : 1 ≤ q) {γ : ℝ≥0} (hγ0 : 0 < γ) (hγ : γ ≤ γ₀) (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hfix : dilutedFieldOperator θ ν γ μ = μ) :
+    ∃ C : ℝ, ∀ M : ℕ, q + 2 ≤ M →
+      |((M + 1 : ℕ) : ℝ) * dilutedPressure (Fin (M + 1)) (q + 1) θ ν γ -
+          M * dilutedPressure (Fin M) (q + 1) θ ν γ - dilutedPressureFormula θ ν γ μ| ≤
+        C / √M := by
+  obtain ⟨K₁, hK₁, hcost, m, hmγ, hm⟩ := exists_replicaSymmetricCost_le_and_fixedPoints hθm hSm
+    hθ hU hperm h610 h666 γ μ hμ hfix
+  have h := exists_abs_sub_dilutedPressureFormula_le hθm hSm hθ hU hperm h610 hK₁ hcost m
+    (fun t h1 h2 => (hm t h1 h2).1) (fun t h1 h2 => (hm t h1 h2).2.1)
+    (fun t h1 h2 => (hm t h1 h2).2.2) hq hγ0 (by exact_mod_cast hγ)
+  rwa [hmγ] at h
+
+/-- **Theorem 6.4.8** (with the rate `N^{-1/2}` of (6.107)) under the book's hypotheses (6.10),
+(6.66) and the invariance of the law of `θ` under permutations of the slots: for every fixed
+point `μ` of `T_γ` carried by `[-1, 1]`, `|N p_N(γ) - N p(γ)| ≤ c + 2 C √N` for `N ≥ q + 2`,
+`c = |(q + 2) p_{q+2}(γ) - (q + 2) p(γ)|`, with `p(γ)` the pressure (6.105) formed with `μ`. -/
+theorem exists_abs_mul_sub_le_sqrt_of_slot_invariant {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+    {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
+    {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν)
+    (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
+    {γ₀ : ℝ≥0} (h610 : 16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
+    (h666 : 40 * ((q + 1 : ℕ) : ℝ) ^ 3 * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 3) *
+      (4 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) ≤ 1 / 2)
+    (hq : 1 ≤ q) {γ : ℝ≥0} (hγ0 : 0 < γ) (hγ : γ ≤ γ₀) (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hfix : dilutedFieldOperator θ ν γ μ = μ) :
+    ∃ C : ℝ, ∀ N : ℕ, q + 2 ≤ N →
+      |N * dilutedPressure (Fin N) (q + 1) θ ν γ - N * dilutedPressureFormula θ ν γ μ| ≤
+        |((q + 2 : ℕ) : ℝ) * dilutedPressure (Fin (q + 2)) (q + 1) θ ν γ -
+          ((q + 2 : ℕ) : ℝ) * dilutedPressureFormula θ ν γ μ| + 2 * C * √N := by
+  obtain ⟨K₁, hK₁, hcost, m, hmγ, hm⟩ := exists_replicaSymmetricCost_le_and_fixedPoints hθm hSm
+    hθ hU hperm h610 h666 γ μ hμ hfix
+  have h := exists_abs_mul_sub_le_sqrt hθm hSm hθ hU hperm h610 hK₁ hcost m
+    (fun t h1 h2 => (hm t h1 h2).1) (fun t h1 h2 => (hm t h1 h2).2.1)
+    (fun t h1 h2 => (hm t h1 h2).2.2) hq hγ0 (by exact_mod_cast hγ)
+  rwa [hmγ] at h
+
 /-- **Theorem 6.4.13, unconditional.** Let `q ≥ 1`, `0 < γ ≤ γ₀`, assume the book's smallness
 conditions (6.10) and (6.66) and that the law of `θ` is invariant under permutations of the `q + 1`
 slots. Then `T_γ` has a fixed point `μ` among the probability measures carried by `[-1, 1]`
@@ -94,41 +195,23 @@ theorem exists_tendsto_dilutedPressure_eq_dilutedPressureFormula {θ : T → (Fi
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
   have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
-  have h632 : ∀ t : ℝ≥0, (t : ℝ) ≤ γ₀ → 4 * (t : ℝ) * ((q : ℝ) + 1) *
-      ∫ x, Sθ x * exp (2 * Sθ x) ∂ν ≤ 1 := fun t ht =>
-    four_mul_integral_mul_exp_two_le_one hS0 hU2 hU ht t.2 h610
-  obtain ⟨K₁, hK₁⟩ := exists_replicaSymmetricCost_le_div q γ₀ hθm hSm hθ ν hperm hU h610 h666
-  have hcost : ∀ (N k : ℕ) (γ : ℝ≥0), (γ : ℝ) ≤ γ₀ → q + 1 ≤ N →
-      replicaSymmetricCost θ ν γ N k ≤ max K₁ 0 * (k : ℝ) ^ 3 / N := fun N k γ hγ hN =>
-    (hK₁ N k γ (by exact_mod_cast hγ) hN).trans (by
-      gcongr
-      exact le_max_left _ _)
-  have hex : ∀ t : ℝ≥0, ∃ m : Measure ℝ, 0 < t → (t : ℝ) ≤ γ₀ →
-      IsProbabilityMeasure m ∧ m (Set.Icc (-1 : ℝ) 1) = 1 ∧ dilutedFieldOperator θ ν t m = m :=
-    fun t => by
-    by_cases h : 0 < t ∧ (t : ℝ) ≤ γ₀
-    · obtain ⟨m, hm, -⟩ := existsUnique_dilutedFieldOperator_fixedPoint hθm hθ hSm ν t hU2
-        (h632 t h.2)
-      exact ⟨m, fun _ _ => ⟨hm.1.1, hm.1.2, hm.2⟩⟩
-    · exact ⟨0, fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
-  choose μ hμ using hex
-  have hμp : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → IsProbabilityMeasure (μ t) :=
-    fun t h1 h2 => (hμ t h1 h2).1
-  have hμI : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → μ t (Set.Icc (-1 : ℝ) 1) = 1 :=
-    fun t h1 h2 => (hμ t h1 h2).2.1
-  have hfix : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → dilutedFieldOperator θ ν t (μ t) = μ t :=
-    fun t h1 h2 => (hμ t h1 h2).2.2
+  have hγ' : (γ : ℝ) ≤ γ₀ := by exact_mod_cast hγ
+  obtain ⟨μ, hμ, -⟩ := existsUnique_dilutedFieldOperator_fixedPoint hθm hθ hSm ν γ hU2
+    (four_mul_integral_mul_exp_two_le_one hS0 hU hγ' γ.2 h610)
+  have : IsProbabilityMeasure μ := hμ.1.1
+  obtain ⟨K₁, -, hcost, m, -, hm⟩ := exists_replicaSymmetricCost_le_and_fixedPoints hθm hSm hθ
+    hU hperm h610 h666 γ μ hμ.1.2 hμ.2
   have hcost' : ∀ (N : ℕ) (γ : ℝ≥0), (γ : ℝ) ≤ γ₀ → q + 2 ≤ N →
-      replicaSymmetricCost θ ν γ N (q + 1) ≤ (max K₁ 0 * ((q + 1 : ℕ) : ℝ) ^ 3) / N :=
+      replicaSymmetricCost θ ν γ N (q + 1) ≤ (K₁ * ((q + 1 : ℕ) : ℝ) ^ 3) / N :=
     fun N γ hγ hN => by
     have := hcost N (q + 1) γ hγ (by omega)
     simpa [Nat.cast_add] using this
-  have hγ' : (γ : ℝ) ≤ γ₀ := by exact_mod_cast hγ
-  obtain ⟨P, hP, hPb⟩ := exists_tendsto_dilutedPressure_abs_sub_le hθm hSm hθ hU h610 hcost' μ hμp
-    hμI hfix hγ'
-  obtain ⟨C, hC⟩ := exists_abs_mul_sub_le_sqrt hθm hSm hθ hU hperm h610 (le_max_right K₁ 0) hcost μ
-    hμp hμI hfix hq hγ0 hγ'
-  set F : ℝ := dilutedPressureFormula θ ν γ (μ γ) with hF
+  obtain ⟨P, hP, hPb⟩ := exists_tendsto_dilutedPressure_abs_sub_le hθm hSm hθ hU h610 hcost' m
+    (fun t h1 h2 => (hm t h1 h2).1) (fun t h1 h2 => (hm t h1 h2).2.1)
+    (fun t h1 h2 => (hm t h1 h2).2.2) hγ'
+  obtain ⟨C, hC⟩ := exists_abs_mul_sub_le_sqrt_of_slot_invariant hθm hSm hθ hU hperm h610 h666 hq
+    hγ0 hγ μ hμ.1.2 hμ.2
+  set F : ℝ := dilutedPressureFormula θ ν γ μ with hF
   set B : ℝ := |((q + 2 : ℕ) : ℝ) * dilutedPressure (Fin (q + 2)) (q + 1) θ ν γ -
     ((q + 2 : ℕ) : ℝ) * F| with hB
   have hFlim : Tendsto (fun N : ℕ => dilutedPressure (Fin N) (q + 1) θ ν γ) atTop (𝓝 F) := by
@@ -153,6 +236,6 @@ theorem exists_tendsto_dilutedPressure_eq_dilutedPressureFormula {θ : T → (Fi
   have hPF : P = F := tendsto_nhds_unique hP hFlim
   obtain ⟨K, hK⟩ : ∃ K : ℝ, ∀ N : ℕ, q + 2 ≤ N →
       |dilutedPressure (Fin N) (q + 1) θ ν γ - P| ≤ K / N := ⟨_, hPb⟩
-  exact ⟨μ γ, hμ γ hγ0 hγ', hFlim, K, fun N hN => by rw [← hF, ← hPF]; exact hK N hN⟩
+  exact ⟨μ, ⟨hμ.1.1, hμ.1.2, hμ.2⟩, hFlim, K, fun N hN => by rw [← hF, ← hPF]; exact hK N hN⟩
 
 end SpinGlasses

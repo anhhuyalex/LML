@@ -93,16 +93,8 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => a₀)
   -- integrability and (6.52)
-  have hint2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν := by
-    refine hU.mono' (hSm.mul (Real.measurable_exp.comp
-      (measurable_const.mul hSm))).aestronglyMeasurable (ae_of_all _ fun t => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hS0 t) (Real.exp_pos _).le)]
-    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith [hS0 t])) (hS0 t)
-  have hE2 : ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν :=
-    integral_mono hint2 hU fun t => mul_le_mul_of_nonneg_left
-      (Real.exp_le_exp.2 (by linarith [hS0 t])) (hS0 t)
-  have hE20 : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
-    integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
+  have hint2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν :=
+    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have hγ0 : (0 : ℝ) ≤ γ := γ.2
   have hcard : Fintype.card {j // j ∉ A} = Fintype.card ι - A.card := by
     rw [Fintype.card_subtype_compl, Fintype.card_coe]
@@ -121,14 +113,10 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
   have hsmall : 4 * (γs + (γ - γs) : ℝ≥0) * ((q : ℝ) + 1) *
       ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ 1 := by
     rw [add_tsub_cancel_of_le hγsγ]
-    have h610' : 16 * γ₀ * ((q : ℝ) + 1) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 := by
-      simpa using h610
     have hq1 : (0 : ℝ) ≤ (q : ℝ) + 1 := by positivity
-    calc 4 * (γ : ℝ) * ((q : ℝ) + 1) * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν
-        ≤ 16 * γ₀ * ((q : ℝ) + 1) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν := by
-          have := mul_le_mul hγ₀ hE2 hE20 (by linarith [hγ₀, hγ0] : (0 : ℝ) ≤ γ₀)
-          nlinarith [mul_nonneg hq1 hγ0]
-      _ ≤ 1 := h610'
+    refine mul_integral_mul_exp_mul_le_of_le (c' := 16 * γ₀ * ((q : ℝ) + 1)) (ae_of_all _ hS0)
+      (by norm_num) hU (by positivity) ?_ (by simpa using h610)
+    nlinarith [mul_le_mul_of_nonneg_right hγ₀ hq1, mul_nonneg (hγ0.trans hγ₀) hq1]
   have hδ : ((Fintype.card ι : ℕ) : ℝ) * ((γ - γs : ℝ≥0) : ℝ) ≤
       A.card * ((q : ℝ) + 1) * (((γs + (γ - γs) : ℝ≥0)) : ℝ) := by
     rw [add_tsub_cancel_of_le hγsγ, NNReal.coe_sub hγsγ, ← hγ, ← hγs, hcard]

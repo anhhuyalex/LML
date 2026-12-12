@@ -22,7 +22,9 @@ identifies the system of the sites outside the cavity site, a subtype, with any 
 
 ## Main declarations
 
-* `SpinGlasses.dilutedEnergy_comp_clause_orderIso`
+The transport of the energy, `SpinGlasses.dilutedEnergy_comp_clause_orderIso`, is in
+`DilutedPressureOrderIso.lean`.
+
 * `SpinGlasses.tilted_pi_dilutedEnergy_comp_clause_orderIso`
 * `SpinGlasses.gibbsSiteDensity_comp_clause_orderIso`
 * `SpinGlasses.measurePreserving_comp_clause_orderIso`
@@ -38,35 +40,6 @@ namespace SpinGlasses
 
 variable {T X : Type*} {p : ℕ} {κ κ' : Type*} [LinearOrder κ] [LinearOrder κ'] [Fintype κ]
   [Fintype κ']
-
-omit [Fintype κ] [Fintype κ'] in
-/-- An order isomorphism of the sites relabels the `p`-clauses. -/
-theorem card_map_orderIso (e : κ ≃o κ') (I : {I : Finset κ // I.card = p}) :
-    (I.1.map e.toEquiv.toEmbedding).card = p := by
-  simp [I.2]
-
-/-- **The energy is transported by an order isomorphism of the sites.** For a disorder `ω'` on
-the clauses of `κ'`, the energy on `κ` of the relabelled disorder `I ↦ ω' (e I)` at `σ` is the
-energy on `κ'` of `ω'` at `σ ∘ e⁻¹`. -/
-theorem dilutedEnergy_comp_clause_orderIso (e : κ ≃o κ') (θ : T → (Fin p → X) → ℝ)
-    (ω' : {I : Finset κ' // I.card = p} → ℕ × (ℕ → T)) (σ : κ → X) :
-    dilutedEnergy p θ (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).1)
-        (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).2) σ =
-      dilutedEnergy p θ (fun I => (ω' I).1) (fun I => (ω' I).2) (σ ∘ e.symm) := by
-  let cl : {I : Finset κ // I.card = p} ≃ {I : Finset κ' // I.card = p} :=
-    { toFun := fun I => ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩
-      invFun := fun I => ⟨I.1.map e.symm.toEquiv.toEmbedding, card_map_orderIso e.symm I⟩
-      left_inv := fun I => by ext x; simp
-      right_inv := fun I => by ext x; simp }
-  rw [dilutedEnergy, dilutedEnergy]
-  refine Eq.trans ?_ (Equiv.sum_comp cl (fun I' : {I : Finset κ' // I.card = p} =>
-    ∑ j ∈ range (ω' I').1, θ ((ω' I').2 j) ((σ ∘ e.symm) ∘ I'.1.orderEmbOfFin I'.2)))
-  refine sum_congr rfl fun I _ => sum_congr rfl fun j _ => ?_
-  have h := orderEmbOfFin_map_orderIso e I
-  change θ ((ω' (cl I)).2 j) (σ ∘ I.1.orderEmbOfFin I.2) =
-    θ ((ω' (cl I)).2 j) ((σ ∘ e.symm) ∘ (I.1.map e.toEquiv.toEmbedding).orderEmbOfFin _)
-  rw [h]
-  exact congrArg _ (funext fun x => by simp)
 
 variable [MeasurableSpace X]
 

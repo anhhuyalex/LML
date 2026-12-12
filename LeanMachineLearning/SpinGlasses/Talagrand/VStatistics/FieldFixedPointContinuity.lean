@@ -281,7 +281,7 @@ functions with `‖γ q‖ ≤ 1`, `‖γ' q‖ ≤ B`, converging in the sup no
 `γ(θ)`) converges to its value at `q₀`.  For the fixed point `γ_q` of Lemma 5.4.2 and its
 derivative (5.68) this is the continuity of `q ↦ r*(q)`, hence of `r(q) = α r*(q)`, once
 `q ↦ γ_q'` is known to be sup-norm continuous. -/
-theorem tendsto_integral_sq_integral_tilted [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+theorem tendsto_integral_sq_integral_tilted [IsFiniteMeasure μ] [IsProbabilityMeasure ν]
     {l : Filter ι} [l.IsCountablyGenerated] {θ : ι → Z × Ξ → T} {q₀ : ι}
     (hθ : ∀ᶠ q in l, Measurable (θ q)) (hθ₀ : Measurable (θ q₀))
     (hθt : ∀ p, Tendsto (fun q => θ q p) l (𝓝 (θ q₀ p))) {γ γ' : ι → T →ᵇ ℝ} {B : ℝ}

@@ -302,10 +302,7 @@ theorem sqrt_integral_gObs_sq_le {u : ℝ → ℝ → ℝ} (hu : Measurable (unc
     rw [show pairFieldEnergy (M := M) (1 / ((N : ℝ) + 1)) u = fun S : Fin M → ℝ =>
       1 / ((N : ℝ) + 1) / 2 * ∑ k₁, ∑ k₂ ∈ Finset.univ.erase k₁, u (S k₁) (S k₂) from
       funext fun S => pairFieldEnergy_def _ _ S]
-    refine Measurable.const_mul (Finset.measurable_sum _ fun k₁ _ =>
-      Finset.measurable_sum _ fun k₂ _ => ?_) _
-    exact hu.comp (f := fun S : Fin M → ℝ => (S k₁, S k₂))
-      ((measurable_pi_apply k₁).prodMk (measurable_pi_apply k₂))
+    exact measurable_pairFieldSum hu _ Finset.univ measurable_pi_apply
   have hVle : ∀ S : Fin M → ℝ, pairFieldEnergy (1 / ((N : ℝ) + 1)) u S ≤
       1 / ((N : ℝ) + 1) / 2 * ∑ k₁ : Fin M, ∑ k₂ ∈ Finset.univ.erase k₁, D := fun S => by
     rw [pairFieldEnergy_def]

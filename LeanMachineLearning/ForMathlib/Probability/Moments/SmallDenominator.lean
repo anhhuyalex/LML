@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductPerturbation
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Field.ProdDivRegularization
 
 /-!
 # Regularizing a small denominator
@@ -152,23 +153,12 @@ theorem integral_abs_prod_div_sub_prod_div_add_le {J : Type*} [Fintype J] {A : J
     integrable_finsetSum _ fun _ _ => (integrable_const _).add (hY.div_const _)
   have hpt : ∀ ω, |∏ j, A j ω / X ω - ∏ j, A j ω / (δ + X ω)| ≤
       ∑ _j : J, (√δ + Y ω / Real.log (1 / √δ)) := fun ω => by
-    have h1 : ∀ j, |A j ω / X ω| ≤ 1 := fun j => by
-      rcases (hX ω).eq_or_lt with h0 | hp
-      · have : A j ω = 0 := abs_nonpos_iff.1 (by simpa [← h0] using hA j ω)
-        simp [this]
-      · rw [abs_div, abs_of_pos hp]; exact div_le_one_of_le₀ (hA j ω) hp.le
     have hd : 0 < δ + X ω := by linarith [hX ω]
-    have h2 : ∀ j, |A j ω / (δ + X ω)| ≤ 1 := fun j => by
-      rw [abs_div, abs_of_pos hd]
-      exact div_le_one_of_le₀ ((hA j ω).trans (by linarith)) hd.le
-    have := Finset.abs_prod_sub_prod_le_pow_mul_sum (s := Finset.univ) (D := 1)
-      (a := fun j => A j ω / X ω) (b := fun j => A j ω / (δ + X ω)) (fun j _ => h1 j)
-      (fun j _ => h2 j)
-    rw [one_pow, one_mul] at this
-    refine this.trans (Finset.sum_le_sum fun j _ => ?_)
-    have := abs_div_sub_div_add_le (c := 1) zero_le_one (by simpa using hA j ω) (hX ω) (hY0 ω)
-      (hXY ω) hδ0 hδ1
-    simpa using this
+    have h := abs_prod_div_add_abs_sub_prod_div_le (hX ω) hδ0 (hA · ω)
+    rw [abs_of_nonneg (hX ω), abs_sub_comm, one_sub_div hd.ne', add_sub_cancel_right] at h
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    exact h.trans (mul_le_mul_of_nonneg_left
+      (div_add_le_sqrt_add_div_log (hX ω) (hY0 ω) (hXY ω) hδ0 hδ1) (Nat.cast_nonneg _))
   calc ∫ ω, |∏ j, A j ω / X ω - ∏ j, A j ω / (δ + X ω)| ∂P ≤
       ∫ ω, ∑ _j : J, (√δ + Y ω / Real.log (1 / √δ)) ∂P :=
         integral_mono_of_nonneg (ae_of_all _ fun ω => abs_nonneg _) hint (ae_of_all _ hpt)

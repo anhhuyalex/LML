@@ -92,11 +92,8 @@ theorem abs_dilutedPressure_cavity_sub_le {θ : T → (Fin (q + 1) → ℤˣ) �
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
     integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
-  have hSint : Integrable Sθ ν := by
-    refine hE.mono' hSm.aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (hS0 x)]
-    have h1 := Real.add_one_le_exp (2 * Sθ x)
-    linarith [hS0 x]
+  have hSint : Integrable Sθ ν :=
+    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
   have hMr : (q : ℝ) + 2 ≤ M := by exact_mod_cast hM
   have hM0 : (0 : ℝ) < M := by linarith [(Nat.cast_nonneg q : (0 : ℝ) ≤ q)]
   set a : Fin (M + 1) := Fin.last M with ha
@@ -171,21 +168,14 @@ theorem exists_rate_mul_choose_eq (q : ℕ) (γ : ℝ≥0) {M : ℕ} (hM : q + 2
 /-- **(6.10) implies (6.52).** `16 γ₀ p E S e^{4S} ≤ 1` gives `4 t p E S e^{2S} ≤ 1` for every
 `0 ≤ t ≤ γ₀`. -/
 theorem four_mul_integral_mul_exp_two_le_one {Sθ : T → ℝ} {ν : Measure T}
-    (hS0 : ∀ x, 0 ≤ Sθ x) (hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν)
-    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) {γ₀ t : ℝ} (ht : t ≤ γ₀) (ht0 : 0 ≤ t)
+    (hS0 : ∀ x, 0 ≤ Sθ x) (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) {γ₀ t : ℝ}
+    (ht : t ≤ γ₀) (ht0 : 0 ≤ t)
     (h610 : 16 * γ₀ * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1) :
     4 * t * ((q : ℝ) + 1) * ∫ x, Sθ x * exp (2 * Sθ x) ∂ν ≤ 1 := by
-  have hI2 : ∫ t, Sθ t * exp (2 * Sθ t) ∂ν ≤ ∫ t, Sθ t * exp (4 * Sθ t) ∂ν :=
-    integral_mono hU2 hU fun x => mul_le_mul_of_nonneg_left
-      (Real.exp_le_exp.2 (by linarith [hS0 x])) (hS0 x)
-  have hI0 : 0 ≤ ∫ t, Sθ t * exp (2 * Sθ t) ∂ν :=
-    integral_nonneg fun x => mul_nonneg (hS0 x) (exp_pos _).le
-  have h1 : 16 * γ₀ * ((q : ℝ) + 1) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 := by simpa using h610
   have hq : (0 : ℝ) ≤ (q : ℝ) + 1 := by positivity
-  have hγ₀ : 0 ≤ γ₀ := ht0.trans ht
-  nlinarith [mul_le_mul_of_nonneg_left hI2 (by positivity : (0 : ℝ) ≤ 4 * t * ((q : ℝ) + 1)),
-    mul_nonneg hγ₀ hq, mul_le_mul_of_nonneg_right ht (by positivity : (0 : ℝ) ≤
-      4 * ((q : ℝ) + 1) * ∫ x, Sθ x * exp (2 * Sθ x) ∂ν)]
+  refine mul_integral_mul_exp_mul_le_of_le (c' := 16 * γ₀ * ((q : ℝ) + 1)) (ae_of_all _ hS0)
+    (by norm_num) hU (mul_nonneg (mul_nonneg (by norm_num) ht0) hq) ?_ (by simpa using h610)
+  nlinarith [mul_le_mul_of_nonneg_right ht hq, mul_nonneg (ht0.trans ht) hq]
 
 /-- **Lemma 6.4.9, (6.107): the increment of the free energy.** Under (6.10) and Theorem 6.4.1 in
 the form `replicaSymmetricCost ≤ K₁ k³ / N`, with fixed points `μ_t` of `T_t` on `[-1, 1]` and
@@ -215,14 +205,11 @@ theorem exists_abs_sub_dilutedPressureFormula_le {θ : T → (Fin (q + 1) → �
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
     integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
-  have hSint : Integrable Sθ ν := by
-    refine hE.mono' hSm.aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (hS0 x)]
-    have h1 := Real.add_one_le_exp (2 * Sθ x)
-    linarith [hS0 x]
+  have hSint : Integrable Sθ ν :=
+    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
   have h632 : ∀ t : ℝ≥0, (t : ℝ) ≤ γ₀ → 4 * (t : ℝ) * ((q : ℝ) + 1) *
       ∫ x, Sθ x * exp (2 * Sθ x) ∂ν ≤ 1 := fun t ht =>
-    four_mul_integral_mul_exp_two_le_one hS0 hU2 hU ht t.2 h610
+    four_mul_integral_mul_exp_two_le_one hS0 hU ht t.2 h610
   set K₀ : ℝ := max 1 (4 * (q + 1 : ℕ) * γ₀ * ((q + 1 : ℕ) * (1 + γ₀) + 1)) with hK₀def
   have hK₀ : 0 ≤ K₀ := (zero_le_one).trans (le_max_left _ _)
   set E2 : ℝ := ∫ x, exp (2 * Sθ x) ∂ν with hE2

@@ -442,22 +442,23 @@ theorem integral_mul_integral_partial_tilted_field_z
   rw [integral_const_mul, integral_const_mul, e1]
   ring
 
-/-- Measurability in `z` of a Gibbs average of a measurable function of the field. -/
-theorem measurable_integral_tilted_field (hV : Measurable V) {f : (Fin M → ℝ) → ℝ}
-    (hf : Measurable f) (q : ℝ) :
+/-- Measurability in `z` of a Gibbs average of a measurable function of the field, for any law `ν`
+of the coordinates `ξ_j` (the Gaussian is not used). -/
+theorem measurable_integral_tilted_field {ν : Measure ℝ} (hV : Measurable V)
+    {f : (Fin M → ℝ) → ℝ} (hf : Measurable f) (q : ℝ) :
     Measurable fun z : Fin M → ℝ => ∫ ξ, f (fun j => √q * z j + √(1 - q) * ξ j)
-      ∂((Measure.pi fun _ : Fin M => γ).tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-  measurable_integral_tilted_dep (μ := Measure.pi fun _ : Fin M => γ)
-    (hV.comp (by fun_prop)) (hf.comp (by fun_prop))
+      ∂((Measure.pi fun _ : Fin M => ν).tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
+  measurable_integral_tilted_dep (hV.comp (by fun_prop)) (hf.comp (by fun_prop))
 
 /-- A Gibbs average of a bounded function of the field is bounded by the same constant. A tilted
-measure is zero or a probability measure, so no hypothesis on the energy `V` is needed. -/
-theorem abs_integral_tilted_field_le {f : (Fin M → ℝ) → ℝ} {C : ℝ} (hf : ∀ S, |f S| ≤ C)
-    (q : ℝ) (z : Fin M → ℝ) :
+measure is zero or a probability measure, so no hypothesis on the energy `V` or on the law `ν` of
+the coordinates `ξ_j` is needed. -/
+theorem abs_integral_tilted_field_le {ν : Measure ℝ} {f : (Fin M → ℝ) → ℝ} {C : ℝ}
+    (hf : ∀ S, |f S| ≤ C) (q : ℝ) (z : Fin M → ℝ) :
     |∫ ξ, f (fun j => √q * z j + √(1 - q) * ξ j)
-      ∂((Measure.pi fun _ : Fin M => γ).tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))| ≤
-      C := by
-  exact abs_integral_tilted_le_of_forall_abs_le ((abs_nonneg _).trans (hf 0)) fun ξ => hf _
+      ∂((Measure.pi fun _ : Fin M => ν).tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))| ≤
+      C :=
+  abs_integral_tilted_le_of_forall_abs_le ((abs_nonneg _).trans (hf 0)) fun _ => hf _
 
 /-- **The `q`-derivative of the quenched pressure is `-(1/2) ∑_k E ⟨∂_kV⟩²`** (Gaussian
 integration by parts in `z_k` and in `ξ_k`; the book's (5.101) in the single-replica form, with

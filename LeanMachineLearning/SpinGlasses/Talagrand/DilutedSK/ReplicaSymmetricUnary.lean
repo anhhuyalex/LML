@@ -45,7 +45,7 @@ theorem dilutedCavityField_zero (θ : T → (Fin 1 → ℤˣ) → ℝ) (r : ℕ)
     dilutedCavityField (q := 0) θ r t X =
       (∑ ε : ℤˣ, ((ε : ℤ) : ℝ) * Real.exp (∑ j : Fin r, θ (t j) fun _ => ε)) /
         ∑ ε : ℤˣ, Real.exp (∑ j : Fin r, θ (t j) fun _ => ε) := by
-  simp [dilutedCavityField, snoc_empty]
+  simp [dilutedCavityField, Fin.snoc_zero]
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι]
 
@@ -131,13 +131,5 @@ theorem replicaSymmetricCost_unary {θ : T → (Fin 1 → ℤˣ) → ℝ}
   rw [magnetizationLaw_unary hθ ν lam μ, hfix,
     transportCost_self_of_diag _ (fun x => by simp) _]
   rfl
-
-omit [MeasurableSpace T] in
-/-- **The recursion `A (n + 1) = A₀ + c A n` of Theorem 6.4.1 keeps `A` nonnegative.** -/
-theorem nonneg_of_recursion {A : ℕ → ℝ} {A₀ c : ℝ} (hA₀ : 0 ≤ A₀) (hc : 0 ≤ c) (h0 : A 0 = A₀)
-    (hs : ∀ n, A (n + 1) = A₀ + c * A n) (n : ℕ) : 0 ≤ A n := by
-  induction n with
-  | zero => rwa [h0]
-  | succ n ih => rw [hs]; positivity
 
 end SpinGlasses

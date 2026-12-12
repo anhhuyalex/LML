@@ -704,16 +704,6 @@ theorem integral_integral_pi_perceptron_smart_path_one_eq
         ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by
   intro P
   let γ₁ : Measure ℝ := gaussianReal 0 1
-  let e_row : (Fin (N + 1) → ℝ) ≃ᵐ (Fin N → ℝ) × ℝ := MeasurableEquiv.finSuccProd ℝ N
-  let e_rows : (Fin M → Fin (N + 1) → ℝ) ≃ᵐ (Fin M → (Fin N → ℝ) × ℝ) :=
-    MeasurableEquiv.piCongrRight fun _ => e_row
-  let e_split : (Fin M → Fin (N + 1) → ℝ) ≃ᵐ (Fin M → Fin N → ℝ) × (Fin M → ℝ) :=
-    e_rows.trans (MeasurableEquiv.arrowProdEquivProdArrow _ _ _)
-  have hmp_split : MeasurePreserving ⇑e_split
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ₁)
-      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => γ₁).prod
-        (Measure.pi fun _ : Fin M => γ₁)) :=
-    measurePreserving_pi_finSuccProd (fun _ : Fin M => γ₁) N
   let Ψ : (Fin M → Fin N → ℝ) × (Fin M → ℝ) → ℝ := fun ga =>
     ∫ x : R → SmartPathState N M,
       F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
@@ -731,20 +721,9 @@ theorem integral_integral_pi_perceptron_smart_path_one_eq
   simp_rw [hpt_y]
   dsimp only [P]
   rw [smartPathDisorder_eq, integral_prod_fun_fst_of_isProbabilityMeasure]
-  have hmap_eq : ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => γ₁).prod
-      (Measure.pi fun _ : Fin M => γ₁)) =
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ₁).map e_split :=
-    hmp_split.map_eq.symm
-  rw [hmap_eq, integral_map_equiv e_split]
+  rw [← integral_pi_pi_finSuccProd (fun _ : Fin M => γ₁) N Ψ]
   refine integral_congr_ae (ae_of_all _ fun g => ?_)
   dsimp only [Ψ]
-  have he_g : e_split g = (fun k i => g k i.castSucc, fun k => g k (Fin.last N)) := by
-    refine Prod.ext (funext fun k => funext fun i => ?_) (funext fun k => ?_)
-    · change (MeasurableEquiv.finSuccProd ℝ N (g k)).1 i = g k i.castSucc
-      rw [MeasurableEquiv.finSuccProd_apply]
-    · change (MeasurableEquiv.finSuccProd ℝ N (g k)).2 = g k (Fin.last N)
-      rw [MeasurableEquiv.finSuccProd_apply]
-  rw [he_g]
   exact integral_pi_perceptron_smart_path_one u g 0 F
 
 /-- **Lemma 2.3.7, Eq. (2.67), general finite replica type `R`.**

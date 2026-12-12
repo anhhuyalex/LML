@@ -130,11 +130,8 @@ theorem abs_integral_integral_log_clause_sub_le [Nonempty ι] {θ : T → (Fin (
     exact abs_log_integral_le_of_bounds (fun ρ => Real.exp_le_exp.2 (by
       linarith [(abs_le.1 (hθ z.2 (fun ℓ => ρ (e ℓ)))).1])) (fun ρ => Real.exp_le_exp.2
       (by linarith [(abs_le.1 (hθ z.2 (fun ℓ => ρ (e ℓ)))).2])) Integrable.of_finite
-  have hSint : Integrable Sθ ν := by
-    refine hE.mono' hSm.aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (hS0 x)]
-    have h1 := Real.add_one_le_exp (2 * Sθ x)
-    linarith [hS0 x]
+  have hSint : Integrable Sθ ν :=
+    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
   have hFjm : Measurable Fj := by
     refine Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ => ?_)
     refine Measurable.mul ?_ (Real.measurable_exp.comp ?_)
@@ -215,11 +212,8 @@ theorem exists_hasDerivAt_dilutedPressure_sub_le {θ : T → (Fin (q + 1) → �
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
     integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
-  have hSint : Integrable Sθ ν := by
-    refine hE.mono' hSm.aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (hS0 x)]
-    have h1 := Real.add_one_le_exp (2 * Sθ x)
-    linarith [hS0 x]
+  have hSint : Integrable Sθ ν :=
+    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
   set C : ℝ := (((Fintype.card ι - 1).choose q : ℕ) : ℝ) with hC
   have hCpos : 0 < C := by
     rw [hC]; exact_mod_cast Nat.choose_pos (by omega)

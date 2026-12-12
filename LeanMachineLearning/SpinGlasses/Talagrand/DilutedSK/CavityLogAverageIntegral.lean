@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAverageComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundExponentialMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 
 /-!
 # The cavity term of Lemma 6.4.9 integrated over the clauses meeting the removed site
@@ -370,11 +371,8 @@ theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.u
   have hθm' : ∀ s, Measurable fun x => θ x s := fun s => hθm.comp measurable_prodMk_right
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
   obtain ⟨hU2, hE⟩ := integrable_mul_exp_two_and_exp_two hSm hS0 hU
-  have hSint : Integrable Sθ ν := by
-    refine hE.mono' hSm.aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (hS0 x)]
-    have h1 := Real.add_one_le_exp (2 * Sθ x)
-    linarith [hS0 x]
+  have hSint : Integrable Sθ ν :=
+    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
   set μ₀ : Measure (ℕ × (ℕ → T)) := (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)
     with hμ₀
   have hΦ := measurePreserving_glueDisorder (q + 1) ({a} : Finset ι) μ₀
@@ -390,13 +388,9 @@ theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.u
       ∂Measure.pi (fun _ : {j // j ∉ ({a} : Finset ι)} => μ) with hQdef
   have hG : Integrable G (Measure.pi fun _ : {I : Finset ι // I.card = q + 1} => μ₀) :=
     integrable_log_integral_cavityObservable (q + 1) Sθ hSint hθ hθm' lam a
-  have hbox : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ), ∀ i, |y i| ≤ 1 := by
-    rw [ae_all_iff]
-    intro i
-    have : ∀ᵐ x ∂μ, |x| ≤ 1 :=
-      (ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ)).mono fun x hx => abs_le.2 hx
-    exact (measurePreserving_eval (fun _ : {j // j ∉ ({a} : Finset ι)} => μ) i
-      ).quasiMeasurePreserving.ae (p := fun x : ℝ => |x| ≤ 1) this
+  have hbox : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ), ∀ i, |y i| ≤ 1 :=
+    Measure.ae_forall_pi_of_ae (P := fun x : ℝ => |x| ≤ 1) μ
+      (Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2)
   have hQm : Measurable Qf :=
     ((measurable_log_average_cavityObservable hθm a).stronglyMeasurable.integral_prod_right'
       (ν := Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ)).measurable
@@ -446,16 +440,12 @@ theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.u
       fun ω₀ => cavityObservable_congr_data (q + 1) θ a
         (fun I hI => by simp only [hr, glueDisorder_of_not_disjoint _ _ _ _ I hI])
         (fun I hI k _ => by simp only [ht, glueDisorder_of_not_disjoint _ _ _ _ I hI])
-    have hE1 : ∀ ω₀ J, (glueDisorder (q + 1) {a} ω₀ ω₁ (restrictClause {a} J)).1 = (ω₀ J).1 :=
-      fun ω₀ J => congrArg Prod.fst (congrFun (glueDisorder_restrictClause (q + 1) {a} ω₀ ω₁) J)
-    have hE2 : ∀ ω₀ J, (glueDisorder (q + 1) {a} ω₀ ω₁ (restrictClause {a} J)).2 = (ω₀ J).2 :=
-      fun ω₀ J => congrArg Prod.snd (congrFun (glueDisorder_restrictClause (q + 1) {a} ω₀ ω₁) J)
     have hGeq : ∀ ω₀, G (glueDisorder (q + 1) {a} ω₀ ω₁) =
         log (∫ ρ, cavityObservable (q + 1) θ a r t ρ
           ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => uniformOn (Set.univ : Set ℤˣ)).tilted
             (dilutedEnergy (q + 1) θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2))) := by
       intro ω₀
-      simp only [hGdef, hE1, hE2, fun ρ => congrFun (hFpt ω₀) ρ]
+      simp only [hGdef, glueDisorder_apply_restrictClause, fun ρ => congrFun (hFpt ω₀) ρ]
     have hQeq : ∀ ω₀, Qf (glueDisorder (q + 1) {a} ω₀ ω₁) =
         ∫ y : {j // j ∉ ({a} : Finset ι)} → ℝ, log (∑ ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ,
           (∏ i, (1 + y i * ((ρ i : ℤ) : ℝ)) / 2) * cavityObservable (q + 1) θ a r t ρ)

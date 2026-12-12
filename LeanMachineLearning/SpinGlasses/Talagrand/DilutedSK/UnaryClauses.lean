@@ -20,7 +20,6 @@ the disorder only through the clause `{i}` is an independent copy of one random 
 ## Main declarations
 
 * `SpinGlasses.unaryClauseEquiv`: the sites are the clauses.
-* `SpinGlasses.snoc_empty`: a spin appended to no spins.
 * `SpinGlasses.map_dilutedDisorder_unary`: the law of the family of independent one-site
   observables `fun ω i => G (ω (unaryClauseEquiv ι i))` is a product measure.
 * `SpinGlasses.dilutedEnergy_unary`, `SpinGlasses.tilted_pi_dilutedEnergy_unary`: the energy is a
@@ -68,14 +67,6 @@ theorem map_dilutedDisorder_unary {T Y : Type*} [MeasurableSpace T] [MeasurableS
   rw [h1.map_eq]
   exact Measure.pi_map_pi (μ := fun _ : ι => (poissonMeasure lam).prod
     (Measure.infinitePi fun _ : ℕ => ν)) (f := fun _ => G) fun _ => hG.aemeasurable
-
-/-- **A spin appended to no spins** is the constant vector of one spin. -/
-theorem snoc_empty {X : Type*} (a : Fin 0 → X) (ε : X) :
-    (Fin.snoc a ε : Fin (0 + 1) → X) = fun _ => ε :=
-  funext fun k => by
-    have : k = Fin.last 0 := Fin.ext (by omega)
-    rw [this]
-    exact Fin.snoc_last (α := fun _ => X) ε a
 
 variable {T X : Type*}
 

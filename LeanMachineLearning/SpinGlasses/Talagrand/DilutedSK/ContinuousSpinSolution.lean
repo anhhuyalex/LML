@@ -88,7 +88,7 @@ theorem exists_continuousSpinCost_le_of_slot_invariant (q : ℕ) (γ₀ : ℝ≥
       integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
     have hγ : (0 : ℝ) ≤ γ₀ := γ₀.2
     have hA₀0 : 0 ≤ A₀ := by norm_num at hA₀; linarith
-    have hn := nonneg_of_recursion hA₀0 (by positivity) hA0 hAsucc n
+    have hn := hA₀0.trans (le_of_succ_eq_add_mul (by positivity) hA₀0 hA0 hAsucc n)
     positivity
   obtain ⟨K, hK0, hK⟩ := exists_continuousSpinCost_le.{w₁, w₂} q hq γ₀
   refine ⟨K, hK0, ?_⟩

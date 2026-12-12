@@ -56,13 +56,13 @@ theorem siteDensityLaw_comp_marks [IsProbabilityMeasure η] [BorelSpace (Lp ℝ 
     [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
     {θ : T → (Fin (q + 1) → α) → ℝ} {θ' : T' → (Fin (q + 1) → α) → ℝ} {f : T → T'}
     (hf : Measurable f) (hθ : ∀ t, θ t = θ' (f t)) (hθ'm : Measurable (uncurry θ'))
-    {Sθ' : T' → ℝ} (hS : ∀ t x, |θ' t x| ≤ Sθ' t) (ν : Measure T) [IsProbabilityMeasure ν]
+    {Sθ' : T' → ℝ} (hS : ∀ t x, θ' t x ≤ Sθ' t) (ν : Measure T) [IsProbabilityMeasure ν]
     (lam : ℝ≥0) (ι : Type*) [Fintype ι] [LinearOrder ι] :
     siteDensityLaw η θ ν lam ι = siteDensityLaw η θ' (ν.map f) lam ι := by
   have : IsProbabilityMeasure (ν.map f) :=
     (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
   rw [siteDensityLaw, siteDensityLaw, ← map_dilutedDisorder_comp_marks hf ν lam,
-    Measure.map_map (measurable_gibbsSiteDensity η hθ'm (fun t x => le_of_abs_le (hS t x)))
+    Measure.map_map (measurable_gibbsSiteDensity η hθ'm hS)
       (measurable_prodMap_comp_disorder hf)]
   exact congrArg (fun F => Measure.map F (dilutedDisorder ι (q + 1) ν lam))
     (funext fun ω => funext fun i => gibbsSiteDensity_comp_marks hθ η _ _ i)
@@ -72,7 +72,7 @@ theorem continuousSpinOperator_comp_marks [IsProbabilityMeasure η] [BorelSpace 
     [SecondCountableTopology (Lp ℝ 1 η)] {θ : T → (Fin (q + 1) → α) → ℝ}
     {θ' : T' → (Fin (q + 1) → α) → ℝ} {f : T → T'} (hf : Measurable f)
     (hθ : ∀ t, θ t = θ' (f t)) (hθ'm : Measurable (uncurry θ')) {Sθ' : T' → ℝ}
-    (hS : ∀ t x, |θ' t x| ≤ Sθ' t) (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0)
+    (hS : ∀ t x, θ' t x ≤ Sθ' t) (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0)
     (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
     (hμ : μ {g | 0 ≤ᵐ[η] g ∧ ∫ x, g x ∂η = 1} = 1) :
     continuousSpinOperator η θ ν γ μ = continuousSpinOperator η θ' (ν.map f) γ μ := by
@@ -96,7 +96,7 @@ theorem continuousSpinOperator_comp_marks [IsProbabilityMeasure η] [BorelSpace 
       (Measure.infinitePi fun _ : ℕ × ℕ => μ)) measurable_id (hg.prodMap measurable_id)
     rw [Measure.map_id, ← h1] at h2
     exact h2.symm
-  have hae := aemeasurable_continuousSpinField (η := η) (q := q) hθ'm hS (ν.map f) γ μ hμ
+  have hae := aemeasurable_continuousSpinField_of_le (η := η) (q := q) hθ'm hS (ν.map f) γ μ hμ
   rw [continuousSpinOperator, continuousSpinOperator, ← hmap,
     AEMeasurable.map_map_of_aemeasurable (hmap ▸ hae) hG.aemeasurable]
   exact congrArg (fun F => Measure.map F _) (funext fun p => by
@@ -108,7 +108,7 @@ theorem continuousSpinCost_comp_marks [IsProbabilityMeasure η] [BorelSpace (Lp 
     [SecondCountableTopology (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
     {θ : T → (Fin (q + 1) → α) → ℝ} {θ' : T' → (Fin (q + 1) → α) → ℝ} {f : T → T'}
     (hf : Measurable f) (hθ : ∀ t, θ t = θ' (f t)) (hθ'm : Measurable (uncurry θ'))
-    {Sθ' : T' → ℝ} (hS : ∀ t x, |θ' t x| ≤ Sθ' t) (ν : Measure T) [IsProbabilityMeasure ν]
+    {Sθ' : T' → ℝ} (hS : ∀ t x, θ' t x ≤ Sθ' t) (ν : Measure T) [IsProbabilityMeasure ν]
     (γ : ℝ≥0) (N k : ℕ) :
     continuousSpinCost η θ ν γ N k = continuousSpinCost η θ' (ν.map f) γ N k := by
   have : IsProbabilityMeasure (ν.map f) :=
@@ -246,23 +246,10 @@ theorem canonical_bound_hypotheses {ν : Measure T} [IsProbabilityMeasure ν] {f
     hS'0 (by fun_prop) (fun s hs => by positivity)
     (fun a b ha hab => mul_le_mul hab (Real.exp_le_exp.2 (by linarith)) (Real.exp_pos _).le
       (ha.trans hab)) hU
-  have hE2 : Integrable (fun t => Real.exp (2 * Sθ t)) ν := by
-    refine (hU.add (integrable_const (Real.exp 2))).mono' (by fun_prop) (ae_of_all _ fun t => ?_)
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-    rcases le_or_gt 1 (Sθ t) with h1 | h1
-    · have := Real.exp_le_exp.2 (by linarith : 2 * Sθ t ≤ 4 * Sθ t)
-      have := le_mul_of_one_le_left (Real.exp_pos (4 * Sθ t)).le h1
-      have := Real.exp_pos 2
-      simp only [Pi.add_apply]
-      linarith
-    · have := Real.exp_le_exp.2 (by linarith : 2 * Sθ t ≤ 2)
-      have := mul_nonneg (hS0 t) (Real.exp_pos (4 * Sθ t)).le
-      simp only [Pi.add_apply]
-      linarith
   have hS2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν :=
-    hU.mono' (by fun_prop) (ae_of_all _ fun t => by
-      rw [Real.norm_of_nonneg (mul_nonneg (hS0 t) (Real.exp_pos _).le)]
-      exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith [hS0 t])) (hS0 t))
+    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
+  have hE2 : Integrable (fun t => Real.exp (2 * Sθ t)) ν :=
+    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hS2
   have h2e := integrable_and_integral_map_comp_le (G := fun s => Real.exp (2 * s)) hf hS'm hSle
     hS'0 (by fun_prop) (fun s _ => (Real.exp_pos _).le)
     (fun a b _ hab => Real.exp_le_exp.2 (by linarith)) hE2
@@ -363,7 +350,8 @@ theorem exists_continuousSpinCost_le_of_law (q : ℕ) (γ₀ : ℝ≥0) :
     (abs_nonneg _).trans (hS' g fun _ => Classical.arbitrary α)
   obtain ⟨h4, h610', hA₀'', A', h0', hs', hle⟩ := canonical_bound_hypotheses hf hS'm hSm hS0
     (fun t => ciSup_le (hθ t)) hS'0 hU hK0 h610 hA₀ hA₀' hA0 hAs
-  rw [continuousSpinCost_comp_marks η hf (fun _ => rfl) hjoint hS' ν γ N k]
+  rw [continuousSpinCost_comp_marks η hf (fun _ => rfl) hjoint
+    (fun g x => le_of_abs_le (hS' g x)) ν γ N k]
   refine (hK hjoint hS'm hS' (ν.map f) (exists_measurable_map_eq_continuousBoundedMarks hθ0 hθK ν
     hsym) h4 η h610' A₀ hA₀ hA₀'' A' h0' hs' n N k γ hγ hN).trans ?_
   gcongr
@@ -425,11 +413,13 @@ theorem exists_coupling_siteDensities_le_of_law (q : ℕ) (γ₀ : ℝ≥0) :
     (abs_nonneg _).trans (hS' g fun _ => Classical.arbitrary α)
   obtain ⟨h4, h610', hA₀'', A', h0', hs', hle⟩ := canonical_bound_hypotheses hf hS'm hSm hS0
     (fun t => ciSup_le (hθ t)) hS'0 hU hK0 h610 hA₀ hA₀' hA0 hAs
-  rw [continuousSpinOperator_comp_marks η hf (fun _ => rfl) hjoint hS' ν γ μ hμ] at hfix
+  have hSle : ∀ (g : ContinuousBoundedMarks (Fin (q + 1) → α)) x, g.1 x ≤ ⨆ y, |g.1 y| :=
+    fun g x => le_of_abs_le (hS' g x)
+  rw [continuousSpinOperator_comp_marks η hf (fun _ => rfl) hjoint hSle ν γ μ hμ] at hfix
   obtain ⟨π, h1, h2, h3⟩ := hK hjoint hS'm hS' (ν.map f)
     (exists_measurable_map_eq_continuousBoundedMarks hθ0 hθK ν hsym) h4 η h610' A₀ hA₀ hA₀''
     A' h0' hs' n N k γ hγ hN hι lam hlam s hs hμ hfix ε hε
-  refine ⟨π, by rwa [siteDensityLaw_comp_marks η hf (fun _ => rfl) hjoint hS' ν lam ι], h2,
+  refine ⟨π, by rwa [siteDensityLaw_comp_marks η hf (fun _ => rfl) hjoint hSle ν lam ι], h2,
     h3.trans (ENNReal.ofReal_le_ofReal ?_)⟩
   gcongr
   exact hle n

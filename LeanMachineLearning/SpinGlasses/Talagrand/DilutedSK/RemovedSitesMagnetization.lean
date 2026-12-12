@@ -115,11 +115,21 @@ noncomputable def glueDisorder (p : ℕ) (A : Finset ι)
   if h : Disjoint I.1 A then ω₀ ((restrictClauseEquiv p A).symm ⟨I, h⟩) else ω₁ ⟨I, h⟩
 
 omit [Fintype ι] in
+/-- The glued disorder at a clause avoiding `A` is the disorder `ω₀` of the smaller system. -/
+@[simp]
+theorem glueDisorder_apply_restrictClause (p : ℕ) (A : Finset ι)
+    (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → B)
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B)
+    (J : {J : Finset {j // j ∉ A} // J.card = p}) :
+    glueDisorder p A ω₀ ω₁ (restrictClause A J) = ω₀ J :=
+  dite_disjoint_restrictClause p A ω₀ ω₁ J
+
+omit [Fintype ι] in
 theorem glueDisorder_restrictClause (p : ℕ) (A : Finset ι)
     (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → B)
     (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B) :
     glueDisorder p A ω₀ ω₁ ∘ restrictClause A = ω₀ :=
-  funext fun J => dite_disjoint_restrictClause p A ω₀ ω₁ J
+  funext (glueDisorder_apply_restrictClause p A ω₀ ω₁)
 
 omit [Fintype ι] in
 /-- A function of the glued disorder, read on the clauses avoiding `A`, is the same function of
@@ -314,15 +324,24 @@ theorem measurableSet_removedSitesBad [Finite ι] [MeasurableSpace T] (p : ℕ) 
 
 
 omit [Fintype ι] in
+/-- The glued disorder depends measurably on its two parts. -/
+theorem measurable_glueDisorder {B : Type*} [MeasurableSpace B] (p : ℕ) (A : Finset ι) :
+    Measurable fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B) ×
+        ({J : Finset {j // j ∉ A} // J.card = p} → B) => glueDisorder p A z.2 z.1 := by
+  refine measurable_pi_iff.2 fun I => ?_
+  by_cases hI : Disjoint I.1 A
+  · simp only [glueDisorder, hI, ↓reduceDIte]
+    exact (measurable_pi_apply _).comp measurable_snd
+  · simp only [glueDisorder, hI, ↓reduceDIte]
+    exact (measurable_pi_apply _).comp measurable_fst
+
+omit [Fintype ι] in
 /-- Gluing the clause data of the meeting clauses with a constant is measurable. -/
 theorem measurable_glueDisorder_const {B : Type*} [MeasurableSpace B] (p : ℕ) (A : Finset ι)
     (d : B) :
-    Measurable (glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d)) := by
-  refine measurable_pi_iff.2 fun I => ?_
-  by_cases hI : Disjoint I.1 A
-  · simp [glueDisorder, hI]
-  · simp only [glueDisorder, hI, ↓reduceDIte]
-    exact measurable_pi_apply _
+    Measurable (glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d)) :=
+  (measurable_glueDisorder p A).comp (f := fun ω₁ => (ω₁, fun _ => d))
+    (measurable_id.prodMk measurable_const)
 
 omit [Fintype ι] in
 /-- A glued disorder is in the rare event iff its meeting-clause part, extended by default values,

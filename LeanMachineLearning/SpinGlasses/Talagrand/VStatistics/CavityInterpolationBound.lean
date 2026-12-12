@@ -247,9 +247,7 @@ theorem exists_abs_integral_cavityBg_interp_sub_le :
   have hα' : α = 1 / ((N : ℝ) + 1) * ((Jᶜ).card : ℝ) := by rw [hα]; ring
   have hc0 : (0 : ℝ) ≤ 1 / ((N : ℝ) + 1) := by positivity
   have hVm : Measurable (VK[1 / ((N : ℝ) + 1), u, Jᶜ] : (Fin M → ℝ) → ℝ) :=
-    (Finset.measurable_sum _ fun k₁ _ => Finset.measurable_sum _ fun k₂ _ =>
-      hu.measurable_uncurry.comp
-        ((measurable_pi_apply k₁).prodMk (measurable_pi_apply k₂))).const_mul _
+    measurable_pairFieldSum hu.measurable_uncurry _ Jᶜ measurable_pi_apply
   have hVb : ∀ S : Fin M → ℝ, VK[1 / ((N : ℝ) + 1), u, Jᶜ] S ≤
       |1 / ((N : ℝ) + 1)| / 2 * (Jᶜ.card : ℝ) ^ 2 * D := fun S =>
     (le_abs_self _).trans (abs_pairFieldSum_le hu.abs_le Jᶜ S)

@@ -127,10 +127,8 @@ theorem exists_interp_overlap_inequality_of_abs_deriv_le :
   have haD : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 := by
     have := mul_le_mul_of_nonneg_right (le_max_right c₀ 1) haD0
     linarith
-  have hM : (M : ℝ) / ((N : ℝ) + 1) ≤ 2 := by
-    have h1 : (M : ℝ) / ((N : ℝ) + 1) ≤ (M : ℝ) / ((N : ℝ) + 1) * D :=
-      le_mul_of_one_le_right ha0 hD1
-    linarith
+  have hM : (M : ℝ) / ((N : ℝ) + 1) ≤ 2 :=
+    ((le_mul_of_one_le_right ha0 hD1).trans haD).trans one_le_two
   have hρ0 : 0 ≤ Cρ / ((N : ℝ) + 1) := by positivity
   have hV := hP.toField (M := M) (1 / ((N : ℝ) + 1))
   have hv : ((Real.toNNReal (s * r) : ℝ≥0) : ℝ) = s * r :=
@@ -224,14 +222,11 @@ theorem exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le :
   have hαD : α * D ≤ 1 / 4 := by
     have h0 : 0 ≤ α * D := mul_nonneg hα0 hD
     nlinarith
-  have hM2 : α ≤ 2 := by
-    have h1 : α ≤ α * D := le_mul_of_one_le_right hα0 hD1
-    linarith
+  have hM2 : α ≤ 2 := ((le_mul_of_one_le_right hα0 hD1).trans hαD).trans (by norm_num)
   have hv1 : r ≤ 1 := by
-    have hrs := rStar_le hP hα0 hγm hγ
     have hp0 : 0 ≤ α * D := mul_nonneg hα0 hD
-    rw [hr]
-    calc α * rStar[q, γ] ≤ α * (α * D) ^ 2 := mul_le_mul_of_nonneg_left hrs hα0
+    calc r ≤ α ^ 3 * D ^ 2 := hr ▸ mul_rStar_le hP hα0 hγm hγ
+      _ = α * (α * D) ^ 2 := by ring
       _ ≤ 2 * (1 / 4) ^ 2 := mul_le_mul hM2 (pow_le_pow_left₀ hp0 hαD 2)
           (sq_nonneg _) (by norm_num)
       _ ≤ 1 := by norm_num

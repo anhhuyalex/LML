@@ -91,14 +91,8 @@ theorem abs_integral_log_termsCavityAverage_le (m : ℕ)
         (Measure.pi fun _ : Fin m => κ) := fun j _ =>
       (hev j).integrable_comp_of_integrable hS
     rw [integral_finsetSum _ hint]
-    have hj : ∀ j : Fin m, ∫ z : Fin m → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ),
-        ∑ x, |(z j).1 x| ∂Measure.pi (fun _ : Fin m => κ) = ∫ z, ∑ x, |z.1 x| ∂κ := fun j => by
-      have := integral_map (μ := Measure.pi fun _ : Fin m => κ) (hev j).measurable.aemeasurable
-        (f := fun z : ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) => ∑ x, |z.1 x|)
-        (by rw [(hev j).map_eq]; exact hS.aestronglyMeasurable)
-      rw [(hev j).map_eq] at this
-      exact this.symm
-    simp [hj]
+    simp [fun j : Fin m => integral_comp_eval (μ := fun _ : Fin m => κ) (i := j)
+      hS.aestronglyMeasurable]
   rw [← h2]
   exact h1
 

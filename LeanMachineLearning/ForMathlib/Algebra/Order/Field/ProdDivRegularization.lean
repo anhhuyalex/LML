@@ -46,13 +46,17 @@ theorem abs_prod_div_le_one {K S : Type*} [Field K] [LinearOrder K] [IsStrictOrd
   exact Finset.prod_le_one₀ (fun s _ => abs_nonneg _) fun s _ => by
     rw [abs_div, abs_of_pos hx]; exact (div_le_one hx).2 (hy s)
 
-/-- **Product of regularized ratios.** If `0 < x`, `0 < δ` and `|y_s| ≤ x` for all `s`, then
+/-- **Product of regularized ratios.** If `0 ≤ x`, `0 < δ` and `|y_s| ≤ x` for all `s`, then
 `|∏_s y_s / (δ + |x|) - ∏_s y_s / x| ≤ n (1 - |x| / (δ + |x|))`, `n` the number of factors,
-in any linearly ordered field. -/
+in any linearly ordered field (for `x = 0` all `y_s` vanish). -/
 theorem abs_prod_div_add_abs_sub_prod_div_le {K S : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] [Fintype S] {y : S → K} {x δ : K}
-    (hx : 0 < x) (hδ : 0 < δ) (hy : ∀ s, |y s| ≤ x) :
+    (hx : 0 ≤ x) (hδ : 0 < δ) (hy : ∀ s, |y s| ≤ x) :
     |∏ s, y s / (δ + |x|) - ∏ s, y s / x| ≤ Fintype.card S * (1 - |x| / (δ + |x|)) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · have hy0 : ∀ s, y s = 0 := fun s => abs_nonpos_iff.1 (hy s)
+    simp only [hy0, zero_div, sub_self, abs_zero, abs_zero, div_zero]
+    simp
   rw [abs_of_pos hx]
   set R := x / (δ + x) with hR
   have hd : 0 < δ + x := by linarith
@@ -126,7 +130,7 @@ theorem abs_integral_prod_div_add_abs_sub_integral_prod_div_le {Ω J : Type*} [M
         rw [Real.norm_eq_abs, abs_of_nonneg (hR ω).1]; exact (hR ω).2)
   rw [← integral_sub hIδ hI0, ← integral_const_mul]
   exact abs_integral_le_integral_abs.trans (integral_mono (hIδ.sub hI0).abs
-    (hI'.const_mul _) fun ω => abs_prod_div_add_abs_sub_prod_div_le (hpos ω) hδ (hle · ω))
+    (hI'.const_mul _) fun ω => abs_prod_div_add_abs_sub_prod_div_le (hpos ω).le hδ (hle · ω))
 
 end MeasureTheory
 
