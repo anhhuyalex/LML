@@ -90,7 +90,7 @@ theorem measurable_marginalDensity_cavityDensity_marginals (hθm : Measurable (F
   have hm2 : Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
       (fun k : {j // j ∉ A} => gibbsSiteDensity p θ η (fun I => (ω (restrictClause A I)).1)
         (fun I => (ω (restrictClause A I)).2) k) :=
-    (measurable_gibbsSiteDensity (ι := {j // j ∉ A}) η hθm hθ).comp
+    (measurable_gibbsSiteDensity (ι := {j // j ∉ A}) η hθm (fun t x => le_of_abs_le (hθ t x))).comp
       (measurable_pi_iff.2 fun J => measurable_pi_apply _)
   have hrw : (fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
       fun ℓ : {j // ¬ j ∉ A} => marginalDensity η (cavityDensity p θ A η (fun I => (ω I).1)
@@ -135,7 +135,7 @@ theorem map_pi_clauses_marginalDensity_cavityDensity_eq (hθm : Measurable (Func
   have hgm : Measurable g := by
     refine Measurable.prodMk (measurable_pi_iff.2 fun I => measurable_pi_apply _)
       (measurable_pi_iff.2 fun J => measurable_pi_apply _)
-  have hYm : Measurable Yf := measurable_gibbsSiteDensity η hθm hθ
+  have hYm : Measurable Yf := measurable_gibbsSiteDensity η hθm (fun t x => le_of_abs_le (hθ t x))
   have hfm : Measurable fun z : (Mm → ℕ × (ℕ → T)) × ({j // j ∉ A} → Lp ℝ 1 η) =>
       fun ℓ => removedSitesDensity p θ η A d z.1 z.2 ℓ := by
     refine measurable_pi_iff.2 fun ℓ => ?_

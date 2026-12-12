@@ -174,12 +174,12 @@ theorem abs_integral_log_average_sub_le_of_transportCost (K : Finset ι) {F : (�
       (c := fun i => if i ∈ K then 1 else 0) (fun i => by split_ifs <;> norm_num)
       (fun i η => by
         by_cases hi : i ∈ K
-        · simp only [hi, if_true, mul_one]
+        · simp only [hi, ite_true, mul_one]
           calc |F (Function.update η i 1) - F (Function.update η i (-1))|
               ≤ |F (Function.update η i 1)| + |F (Function.update η i (-1))| := abs_sub _ _
             _ ≤ 2 * exp s := by
               linarith [hFabs (Function.update η i 1), hFabs (Function.update η i (-1))]
-        · simp only [hi, if_false, mul_zero]
+        · simp only [hi, ite_false, mul_zero]
           rw [hloc (Function.update η i 1) (Function.update η i (-1)) (fun j hj => by
             have : j ≠ i := fun h => hi (h ▸ hj)
             simp [Function.update_of_ne this]), sub_self, abs_zero])

@@ -82,7 +82,7 @@ theorem measurable_cavityObservable_disorder (hθm : Measurable (Function.uncurr
     (ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ) :
     Measurable fun ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T) =>
       cavityObservable (q + 1) θ a (fun I => (ω I).1) (fun I => (ω I).2) ρ := by
-  unfold cavityObservable
+  simp only [cavityObservable]
   refine Measurable.const_mul (Finset.measurable_sum _ fun ε _ => Real.measurable_exp.comp ?_) _
   set σ₀ : ι → ℤˣ := (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
     (· ∉ ({a} : Finset ι))).symm (ρ, ε) with hσ₀
@@ -164,7 +164,7 @@ theorem cavityCount_glueDisorder (ω₀ : {J : Finset {j // j ∉ ({a} : Finset 
     ℕ × (ℕ → T)) (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)} →
     ℕ × (ℕ → T)) :
     cavityCount p a (fun I => (glueDisorder p {a} ω₀ ω₁ I).1) = ∑ C, (ω₁ C).1 := by
-  unfold cavityCount
+  simp only [cavityCount]
   exact sum_congr rfl fun I _ => by
     simp only [glueDisorder_of_not_disjoint p {a} ω₀ ω₁ I.1 I.2]
 
@@ -225,7 +225,7 @@ theorem integrable_exp_cavity_weight_disorder (hSm : Measurable Sθ)
   have hfm : Measurable f := by
     refine Real.measurable_exp.comp (Measurable.add (measurable_const.mul ?_)
       (measurable_const.mul (measurable_cavityBound_disorder hSm p a)))
-    unfold cavityCount
+    simp only [cavityCount]
     exact (measurable_from_nat (f := fun n : ℕ => (n : ℝ))).comp
       (Finset.measurable_sum _ fun I _ => measurable_fst.comp (measurable_pi_apply I.1))
   have h1 := (integrable_and_integral_exp_cavity_weight lam a hSm hE (p := p)).1

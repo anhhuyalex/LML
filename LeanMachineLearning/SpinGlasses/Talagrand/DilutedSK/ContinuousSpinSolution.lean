@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityTransport
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinTheorem
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnaryClauses
 
 /-!
 # Theorems 6.6.4 and 6.6.8: the continuous-spin solution of the diluted model
@@ -51,8 +52,9 @@ large and `A(n + 1) = A₀ + 40 p³ (γ₀ + γ₀³) B A(n)`, `B = 4 E S e^{2S}
 `Y_i ∈ 𝒟` of the spins of every `N`-site system of rate `γ ≤ γ₀` and every set of `k` sites
 (through the supremum `continuousSpinCost`), the transport cost for the `ℓ¹(L¹(η))` cost between
 the law of `(Y_i)_{i ∈ A}` and `μ_γ^{⊗ A}` is at most `2^{1-n} k + k³ A(n) / N`, `μ_γ` the fixed
-point of Theorem 6.6.1. -/
-theorem exists_continuousSpinCost_le_of_slot_invariant (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) :
+point of Theorem 6.6.1. For `q = 0` (unary clauses, `p = 1`) the cost vanishes
+(`continuousSpinCost_unary`) and the bound holds because its right-hand side is nonnegative. -/
+theorem exists_continuousSpinCost_le_of_slot_invariant (q : ℕ) (γ₀ : ℝ≥0) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {α : Type w₁} [MeasurableSpace α] {T : Type w₂} [MeasurableSpace T]
       {θ : T → (Fin (q + 1) → α) → ℝ},
       Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ}, Measurable Sθ →
@@ -76,6 +78,18 @@ theorem exists_continuousSpinCost_le_of_slot_invariant (q : ℕ) (hq : 1 ≤ q) 
         (4 * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) * A n) →
       ∀ (n N k : ℕ) (γ : ℝ≥0), γ ≤ γ₀ → q + 1 ≤ N →
         continuousSpinCost η θ ν γ N k ≤ 2 * (1 / 2) ^ n * k + k ^ 3 * A n / N := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · refine ⟨0, le_rfl, ?_⟩
+    intro α _ T _ θ hθm Sθ hSm hθ ν _ _ hU η _ _ _ _ _ _ _ _ A₀ hA₀ _ A hA0 hAsucc n N k γ _ _
+    rw [continuousSpinCost_unary η hθm hθ ν]
+    have := nonempty_of_isProbabilityMeasure η
+    have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary α)
+    have hI : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
+      integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
+    have hγ : (0 : ℝ) ≤ γ₀ := γ₀.2
+    have hA₀0 : 0 ≤ A₀ := by norm_num at hA₀; linarith
+    have hn := nonneg_of_recursion hA₀0 (by positivity) hA0 hAsucc n
+    positivity
   obtain ⟨K, hK0, hK⟩ := exists_continuousSpinCost_le.{w₁, w₂} q hq γ₀
   refine ⟨K, hK0, ?_⟩
   intro α _ T _ θ hθm Sθ hSm hθ ν _ hperm hU η _ _ _ _ _ _ _ h610
@@ -90,8 +104,9 @@ theorem exists_continuousSpinCost_le_of_slot_invariant (q : ℕ) (hq : 1 ≤ q) 
 that are i.i.d. of law `μ_γ`, defined on a common probability space with the Gibbs densities
 `(Y_i)_{i ∈ A}` (a coupling `π` of the law of `Y` and `μ_γ^{⊗ ι}`), with
 `E ∑_{i ∈ A} ‖Y_i - X_i‖₁ ≤ 2^{1-n} k + k³ A(n) / N + ε`. The slack `ε` replaces the attainment
-of the infimum in the transport cost. -/
-theorem exists_coupling_siteDensities_le_of_slot_invariant (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) :
+of the infimum in the transport cost. For `q = 0` the diagonal coupling has cost zero
+(`exists_coupling_siteDensities_unary`). -/
+theorem exists_coupling_siteDensities_le_of_slot_invariant (q : ℕ) (γ₀ : ℝ≥0) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {α : Type w₁} [MeasurableSpace α] {T : Type w₂} [MeasurableSpace T]
       {θ : T → (Fin (q + 1) → α) → ℝ},
       Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ}, Measurable Sθ →
@@ -123,6 +138,16 @@ theorem exists_coupling_siteDensities_le_of_slot_invariant (q : ℕ) (hq : 1 ≤
           π.fst = siteDensityLaw η θ ν lam ι ∧ π.snd = Measure.pi (fun _ : ι => μ) ∧
           ∫⁻ p, ∑ i ∈ s, edist (p.1 i) (p.2 i) ∂π ≤
             ENNReal.ofReal (2 * (1 / 2) ^ n * k + k ^ 3 * A n / N + ε) := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · refine ⟨0, le_rfl, ?_⟩
+    intro α _ T _ θ hθm Sθ hSm hθ ν _ _ hU η _ _ _ _ _ _ _ _ A₀ hA₀ _ A hA0 hAsucc n N k γ _ _ ι _ _
+      _ lam hlam s _ μ _ _ hfix ε hε
+    have hl : lam = γ := by
+      rw [Nat.choose_zero_right, Nat.cast_one, mul_one] at hlam
+      exact_mod_cast hlam
+    subst hl
+    obtain ⟨π, h1, h2, h3⟩ := exists_coupling_siteDensities_unary η hθm hθ ν s hfix
+    refine ⟨π, h1, h2, h3.le.trans (zero_le)⟩
   obtain ⟨K, hK0, hK⟩ := exists_coupling_siteDensities_le.{w₁, w₂} q hq γ₀
   refine ⟨K, hK0, ?_⟩
   intro α _ T _ θ hθm Sθ hSm hθ ν _ hperm hU η _ _ _ _ _ _ _ h610

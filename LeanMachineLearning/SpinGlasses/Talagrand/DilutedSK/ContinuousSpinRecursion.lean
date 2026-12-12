@@ -83,6 +83,7 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
   intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ _ _ h610 h646 A₀ hA₀ hA₀' Dm hDm0 hDm2 hDmmono
     N k
     hNk hk1 ι _ _ hN lam γ hlam hγ hDmc A hAk μ _ hμ hfix
+  have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure η
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => a₀)
@@ -139,7 +140,7 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
     have h2 : continuousSpinCost η θ ν γs (N - k) s.card ≤ Dm s.card :=
       hDmc γs (hγsγ.trans hγ) _
     have hfin := ne_top_of_le_ne_top (by finiteness)
-      (transportCost_siteDensityLaw_le (η := η) hθm hθ ν lam {j // j ∉ A} s μs hμs)
+      (transportCost_siteDensityLaw_le (η := η) hθm hθ' ν lam {j // j ∉ A} s μs hμs)
     rw [← ENNReal.ofReal_toReal hfin]
     exact ENNReal.ofReal_le_ofReal (h1.trans h2)
   let _ : MeasurableSpace (Finset {j // j ∉ A}) := ⊤
@@ -241,6 +242,7 @@ theorem exists_continuousSpinCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : �
   obtain ⟨K, hK0, hK⟩ := exists_toReal_transportCost_le_continuous.{w₁, w₂} q hq γ₀
   refine ⟨K, hK0, ?_⟩
   intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ _ _ h610 h646 A₀ hA₀ hA₀' γ hγ N k hNk
+  have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure η
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => a₀)
@@ -287,7 +289,7 @@ theorem exists_continuousSpinCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : �
         ∂poissonMeasure ((k : ℝ≥0) * γ) := by
     intro A hAk
     rcases Nat.eq_zero_or_pos k with hk0 | hk1
-    · have h := transportCost_siteDensityLaw_le (η := η) hθm hθ ν lam ι A μ hμ
+    · have h := transportCost_siteDensityLaw_le (η := η) hθm hθ' ν lam ι A μ hμ
       rw [hAk, hk0] at h
       have h0 : transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
           (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ) = 0 := by
@@ -299,7 +301,7 @@ theorem exists_continuousSpinCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : �
   obtain ⟨A', hAA', hA'k⟩ := Finset.exists_superset_card_eq hA (hN ▸ hkN : k ≤ Fintype.card ι)
   refine le_trans ?_ (hmain A' hA'k)
   have hfin := ne_top_of_le_ne_top (by finiteness)
-    (transportCost_siteDensityLaw_le (η := η) hθm hθ ν lam ι A' μ hμ)
+    (transportCost_siteDensityLaw_le (η := η) hθm hθ' ν lam ι A' μ hμ)
   exact ENNReal.toReal_mono hfin (transportCost_mono (fun x y =>
     Finset.sum_le_sum_of_subset hAA') _ _)
 

@@ -18,6 +18,8 @@ densities), and the normalized average is the one of the selected densities.
 ## Main results
 
 * `MeasureTheory.normalizedProductAverage_comp_injective`.
+* `MeasureTheory.normalizedProductAverage_of_isEmpty`: with no coordinates the densities play no
+  role.
 -/
 
 @[expose] public section
@@ -65,5 +67,16 @@ theorem normalizedProductAverage_comp_injective {β : κ → ι} (hβ : Injectiv
     rfl
   simp only [normalizedProductAverage]
   exact key _ _ e
+
+omit [IsProbabilityMeasure η] [Fintype κ] in
+/-- **With no coordinates the normalized average does not depend on the densities**: the product of
+the measures indexed by the empty type is the Dirac mass at the empty configuration. -/
+theorem normalizedProductAverage_of_isEmpty [IsEmpty ι] (W : (ι → α) → α → ℝ)
+    (X X' : ι → Lp ℝ 1 η) : normalizedProductAverage η W X = normalizedProductAverage η W X' := by
+  have h : (Measure.pi fun i => η.withDensity fun x => ENNReal.ofReal (X i x)) =
+      Measure.pi fun i => η.withDensity fun x => ENNReal.ofReal (X' i x) := by
+    rw [Measure.pi_of_empty, Measure.pi_of_empty]
+  simp only [normalizedProductAverage]
+  rw [h]
 
 end MeasureTheory

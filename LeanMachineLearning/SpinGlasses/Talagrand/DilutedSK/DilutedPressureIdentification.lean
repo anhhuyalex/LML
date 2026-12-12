@@ -1,0 +1,158 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureCavityEstimate
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressureLimit
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCostBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+
+/-!
+# The free energy of the diluted model and its limit (Talagrand's Theorems 6.4.8 and 6.4.13)
+
+From the increment estimate (6.107) of `DilutedPressureCavityEstimate` the free energies
+`u_N = N p_N(γ)` satisfy `|u_{N+1} - u_N - p(γ)| ≤ C / √N`, so `u_N` is within a constant plus
+`2 C √N` of `N p(γ)` (Theorem 6.4.8, with the rate `N^{-1/2}` of the increment estimate, and the
+initial term `|u_{q+2} - (q + 2) p(γ)|` that the book omits). Together with the Cauchy estimate
+of `ReplicaSymmetricPressureLimit` (the limit exists with rate `K / N`) the limit is `p(γ)` of
+(6.105) (Theorem 6.4.13). The statement is unconditional apart from the book's smallness
+conditions (6.10), (6.66) and the slot invariance `hperm` of the law of `θ`: the fixed points of
+`T_t` come from Theorem 6.3.1 and the replica symmetric cost bound from Theorem 6.4.1.
+
+## Main declarations
+
+* `SpinGlasses.exists_abs_mul_sub_le_sqrt`: Theorem 6.4.8, `|N p_N - N p| ≤ c + C √N`.
+* `SpinGlasses.exists_tendsto_dilutedPressure_eq_dilutedPressureFormula`: Theorem 6.4.13,
+  `p_N(γ) → p(γ)` of (6.105) with `|p_N(γ) - p(γ)| ≤ K / N`.
+
+## References
+
+* [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Theorems 6.4.8, 6.4.13.
+-/
+
+@[expose] public section
+
+open Finset MeasureTheory ProbabilityTheory Real Filter Topology
+open scoped ENNReal NNReal
+
+namespace SpinGlasses
+
+variable {T : Type*} [MeasurableSpace T] {q : ℕ}
+
+/-- **Theorem 6.4.8** (with the rate `N^{-1/2}` of (6.107)). Under the hypotheses of
+`exists_abs_sub_dilutedPressureFormula_le`, `|N p_N(γ) - N p(γ)| ≤ c + 2 C √N` for `N ≥ q + 2`,
+`c = |(q + 2) p_{q+2}(γ) - (q + 2) p(γ)|`. -/
+theorem exists_abs_mul_sub_le_sqrt {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+    {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
+    {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν)
+    (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
+    {γ₀ : ℝ} (h610 : 16 * γ₀ * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1) {K₁ : ℝ}
+    (hK₁ : 0 ≤ K₁)
+    (hcost : ∀ (N k : ℕ) (γ : ℝ≥0), (γ : ℝ) ≤ γ₀ → q + 1 ≤ N →
+      replicaSymmetricCost θ ν γ N k ≤ K₁ * (k : ℝ) ^ 3 / N)
+    (μ : ℝ≥0 → Measure ℝ) (hμp : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → IsProbabilityMeasure (μ t))
+    (hμ : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → μ t (Set.Icc (-1 : ℝ) 1) = 1)
+    (hfix : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → dilutedFieldOperator θ ν t (μ t) = μ t)
+    (hq : 1 ≤ q) {γ : ℝ≥0} (hγ0 : 0 < γ) (hγ : (γ : ℝ) ≤ γ₀) :
+    ∃ C : ℝ, ∀ N : ℕ, q + 2 ≤ N →
+      |N * dilutedPressure (Fin N) (q + 1) θ ν γ - N * dilutedPressureFormula θ ν γ (μ γ)| ≤
+        |((q + 2 : ℕ) : ℝ) * dilutedPressure (Fin (q + 2)) (q + 1) θ ν γ -
+          ((q + 2 : ℕ) : ℝ) * dilutedPressureFormula θ ν γ (μ γ)| + 2 * C * √N := by
+  obtain ⟨C, hC⟩ := exists_abs_sub_dilutedPressureFormula_le hθm hSm hθ hU hperm h610 hK₁ hcost μ
+    hμp hμ hfix hq hγ0 hγ
+  refine ⟨C, fun N hN => ?_⟩
+  have h := norm_sub_smul_le_sqrt_of_norm_sub_succ_le (E := ℝ)
+    (u := fun n : ℕ => (n : ℝ) * dilutedPressure (Fin n) (q + 1) θ ν γ)
+    (P := dilutedPressureFormula θ ν γ (μ γ)) (K := C) (n₀ := q + 2) (by omega)
+    (fun n hn => by simpa [Real.norm_eq_abs] using hC n hn) N hN
+  simpa [Real.norm_eq_abs, smul_eq_mul] using h
+
+/-- **Theorem 6.4.13, unconditional.** Let `q ≥ 1`, `0 < γ ≤ γ₀`, assume the book's smallness
+conditions (6.10) and (6.66) and that the law of `θ` is invariant under permutations of the `q + 1`
+slots. Then `T_γ` has a fixed point `μ` among the probability measures carried by `[-1, 1]`
+(Theorem 6.3.1), the free energies `p_N(γ)` converge to the pressure `p(γ)` of (6.105) formed with
+`μ`, and `|p_N(γ) - p(γ)| ≤ K / N` for `N ≥ q + 2`. -/
+theorem exists_tendsto_dilutedPressure_eq_dilutedPressureFormula {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+    {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
+    {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν)
+    (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
+    {γ₀ : ℝ≥0} (h610 : 16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
+    (h666 : 40 * ((q + 1 : ℕ) : ℝ) ^ 3 * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 3) *
+      (4 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) ≤ 1 / 2)
+    (hq : 1 ≤ q) {γ : ℝ≥0} (hγ0 : 0 < γ) (hγ : γ ≤ γ₀) :
+    ∃ μ : Measure ℝ, (IsProbabilityMeasure μ ∧ μ (Set.Icc (-1 : ℝ) 1) = 1 ∧
+        dilutedFieldOperator θ ν γ μ = μ) ∧
+      Tendsto (fun N : ℕ => dilutedPressure (Fin N) (q + 1) θ ν γ) atTop
+        (𝓝 (dilutedPressureFormula θ ν γ μ)) ∧
+      ∃ K : ℝ, ∀ N : ℕ, q + 2 ≤ N →
+        |dilutedPressure (Fin N) (q + 1) θ ν γ - dilutedPressureFormula θ ν γ μ| ≤ K / N := by
+  have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
+  have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
+    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
+  have h632 : ∀ t : ℝ≥0, (t : ℝ) ≤ γ₀ → 4 * (t : ℝ) * ((q : ℝ) + 1) *
+      ∫ x, Sθ x * exp (2 * Sθ x) ∂ν ≤ 1 := fun t ht =>
+    four_mul_integral_mul_exp_two_le_one hS0 hU2 hU ht t.2 h610
+  obtain ⟨K₁, hK₁⟩ := exists_replicaSymmetricCost_le_div q γ₀ hθm hSm hθ ν hperm hU h610 h666
+  have hcost : ∀ (N k : ℕ) (γ : ℝ≥0), (γ : ℝ) ≤ γ₀ → q + 1 ≤ N →
+      replicaSymmetricCost θ ν γ N k ≤ max K₁ 0 * (k : ℝ) ^ 3 / N := fun N k γ hγ hN =>
+    (hK₁ N k γ (by exact_mod_cast hγ) hN).trans (by
+      gcongr
+      exact le_max_left _ _)
+  have hex : ∀ t : ℝ≥0, ∃ m : Measure ℝ, 0 < t → (t : ℝ) ≤ γ₀ →
+      IsProbabilityMeasure m ∧ m (Set.Icc (-1 : ℝ) 1) = 1 ∧ dilutedFieldOperator θ ν t m = m :=
+    fun t => by
+    by_cases h : 0 < t ∧ (t : ℝ) ≤ γ₀
+    · obtain ⟨m, hm, -⟩ := existsUnique_dilutedFieldOperator_fixedPoint hθm hθ hSm ν t hU2
+        (h632 t h.2)
+      exact ⟨m, fun _ _ => ⟨hm.1.1, hm.1.2, hm.2⟩⟩
+    · exact ⟨0, fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
+  choose μ hμ using hex
+  have hμp : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → IsProbabilityMeasure (μ t) :=
+    fun t h1 h2 => (hμ t h1 h2).1
+  have hμI : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → μ t (Set.Icc (-1 : ℝ) 1) = 1 :=
+    fun t h1 h2 => (hμ t h1 h2).2.1
+  have hfix : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → dilutedFieldOperator θ ν t (μ t) = μ t :=
+    fun t h1 h2 => (hμ t h1 h2).2.2
+  have hcost' : ∀ (N : ℕ) (γ : ℝ≥0), (γ : ℝ) ≤ γ₀ → q + 2 ≤ N →
+      replicaSymmetricCost θ ν γ N (q + 1) ≤ (max K₁ 0 * ((q + 1 : ℕ) : ℝ) ^ 3) / N :=
+    fun N γ hγ hN => by
+    have := hcost N (q + 1) γ hγ (by omega)
+    simpa [Nat.cast_add] using this
+  have hγ' : (γ : ℝ) ≤ γ₀ := by exact_mod_cast hγ
+  obtain ⟨P, hP, hPb⟩ := exists_tendsto_dilutedPressure_abs_sub_le hθm hSm hθ hU h610 hcost' μ hμp
+    hμI hfix hγ'
+  obtain ⟨C, hC⟩ := exists_abs_mul_sub_le_sqrt hθm hSm hθ hU hperm h610 (le_max_right K₁ 0) hcost μ
+    hμp hμI hfix hq hγ0 hγ'
+  set F : ℝ := dilutedPressureFormula θ ν γ (μ γ) with hF
+  set B : ℝ := |((q + 2 : ℕ) : ℝ) * dilutedPressure (Fin (q + 2)) (q + 1) θ ν γ -
+    ((q + 2 : ℕ) : ℝ) * F| with hB
+  have hFlim : Tendsto (fun N : ℕ => dilutedPressure (Fin N) (q + 1) θ ν γ) atTop (𝓝 F) := by
+    refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero'
+      (Eventually.of_forall fun N => dist_nonneg)
+      (g := fun N : ℕ => B / N + 2 * C / √(N : ℝ)) ?_ ?_)
+    · filter_upwards [eventually_ge_atTop (q + 2)] with N hN
+      have hN0 : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
+      have h := hC N hN
+      rw [← mul_sub, abs_mul, abs_of_pos hN0] at h
+      have hsq : 0 < √(N : ℝ) := Real.sqrt_pos.2 hN0
+      have heq : B / N + 2 * C / √(N : ℝ) = (B + 2 * C * √N) / N := by
+        field_simp
+        linear_combination (-2 * C) * Real.mul_self_sqrt hN0.le
+      rw [Real.dist_eq, heq, le_div_iff₀ hN0]
+      linarith
+    · have h1 : Tendsto (fun N : ℕ => B / N) atTop (𝓝 0) := tendsto_const_div_atTop_nhds_zero_nat B
+      have h2 : Tendsto (fun N : ℕ => 2 * C / √(N : ℝ)) atTop (𝓝 0) :=
+        Tendsto.div_atTop tendsto_const_nhds
+          (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+      simpa using h1.add h2
+  have hPF : P = F := tendsto_nhds_unique hP hFlim
+  obtain ⟨K, hK⟩ : ∃ K : ℝ, ∀ N : ℕ, q + 2 ≤ N →
+      |dilutedPressure (Fin N) (q + 1) θ ν γ - P| ≤ K / N := ⟨_, hPb⟩
+  exact ⟨μ γ, hμ γ hγ0 hγ', hFlim, K, fun N hN => by rw [← hF, ← hPF]; exact hK N hN⟩
+
+end SpinGlasses

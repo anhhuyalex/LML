@@ -116,19 +116,7 @@ theorem cavityWeight_update_le (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) (t 
         Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => update σ i b (j, k)) ε)) := by
   rw [← Real.exp_add]
   refine Real.exp_le_exp.2 ?_
-  have h : ∑ j : Fin r, θ (t j) (Fin.snoc (fun k => update σ i a (j, k)) ε) -
-      ∑ j : Fin r, θ (t j) (Fin.snoc (fun k => update σ i b (j, k)) ε) ≤ 2 * Sθ (t i.1) := by
-    rw [← Finset.sum_sub_distrib, Finset.sum_eq_single i.1]
-    · have h1 := abs_le.1 (hθ (t i.1) (Fin.snoc (fun k => update σ i a (i.1, k)) ε))
-      have h2 := abs_le.1 (hθ (t i.1) (Fin.snoc (fun k => update σ i b (i.1, k)) ε))
-      linarith [h1.1, h1.2, h2.1, h2.2]
-    · intro j _ hj
-      have : ∀ c : α, (fun k => update σ i c (j, k)) = fun k => σ (j, k) := fun c => by
-        funext k
-        exact update_of_ne (fun h => hj (by rw [← h])) _ _
-      rw [this a, this b, sub_self]
-    · simp
-  linarith
+  linarith [(le_abs_self _).trans (abs_sum_theta_update_sub_le hθ t i σ a b ε)]
 
 section FieldEstimates
 

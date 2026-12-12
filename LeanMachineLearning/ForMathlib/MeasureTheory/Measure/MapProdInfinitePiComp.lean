@@ -13,9 +13,11 @@ public import Mathlib.Probability.ProductMeasure
 The image of `μ ⊗ ν^{⊗ κ}` under `Prod.map id (f ∘ ·)`, which applies `f` to every coordinate of
 the i.i.d. part, is `μ ⊗ (ν.map f)^{⊗ κ}`.
 
-## Main result
+## Main results
 
 * `MeasureTheory.Measure.map_prod_infinitePi_comp`.
+* `MeasureTheory.Measure.map_prod_prod_comp_fst`: a function of the first two factors of a triple
+  product does not see the third, which is a probability measure.
 -/
 
 @[expose] public section
@@ -34,5 +36,19 @@ theorem map_prod_infinitePi_comp (μ : Measure A) (ν : Measure S)
   rw [← Measure.map_prod_map _ _ measurable_id
     (by fun_prop : Measurable fun x : κ → S => f ∘ x), Measure.map_id]
   exact congrArg (Measure.prod μ) (Measure.infinitePi_map_pi (μ := fun _ : κ => ν) (fun _ => hf))
+
+/-- **A function of the first two factors of a product of three measures** does not see the third,
+a probability measure. -/
+theorem map_prod_prod_comp_fst {D : Type*} [MeasurableSpace D] (μ : Measure A)
+    (ν : Measure S) [SFinite ν] (ρ : Measure T) [IsProbabilityMeasure ρ] {F : A × S → D}
+    (hF : Measurable F) :
+    (μ.prod (ν.prod ρ)).map (fun p => F (p.1, p.2.1)) = (μ.prod ν).map F := by
+  have h1 := Measure.map_prod_map μ (ν.prod ρ) measurable_id measurable_fst
+  rw [Measure.map_id, Measure.map_fst_prod, measure_univ, one_smul] at h1
+  have hf : Measurable (Prod.map id (Prod.fst : S × T → S) : A × S × T → A × S) :=
+    measurable_id.prodMap measurable_fst
+  calc (μ.prod (ν.prod ρ)).map (fun p => F (p.1, p.2.1))
+      = ((μ.prod (ν.prod ρ)).map (Prod.map id Prod.fst)).map F := (Measure.map_map hF hf).symm
+    _ = (μ.prod ν).map F := by rw [h1]
 
 end MeasureTheory.Measure

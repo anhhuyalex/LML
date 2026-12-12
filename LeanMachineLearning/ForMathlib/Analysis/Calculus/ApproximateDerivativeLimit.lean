@@ -173,3 +173,48 @@ theorem norm_sub_smul_le_log_of_norm_sub_succ_le {u : ℕ → E} {P : E} {K : �
     _ ≤ K * Real.log (n + 1 : ℕ) + ‖u 1 - P‖ := by
         exact add_le_add_left (hbound.trans (mul_le_mul_of_nonneg_left hharm hK)) _
     _ = ‖u 1 - P‖ + K * Real.log (n + 1 : ℕ) := add_comm _ _
+
+/-- `1 / √n ≤ 2 (√n - √(n - 1))` for `n ≥ 1`. -/
+theorem inv_sqrt_le_two_mul_sqrt_sub_sqrt {n : ℝ} (hn : 1 ≤ n) :
+    1 / √n ≤ 2 * (√n - √(n - 1)) := by
+  have ha : 0 < √n := Real.sqrt_pos.2 (by linarith)
+  have hb : 0 ≤ √(n - 1) := Real.sqrt_nonneg _
+  have ha2 : √n ^ 2 = n := Real.sq_sqrt (by linarith)
+  have hb2 : √(n - 1) ^ 2 = n - 1 := Real.sq_sqrt (by linarith)
+  rw [div_le_iff₀ ha]
+  nlinarith [sq_nonneg (√n - √(n - 1))]
+
+/-- **Telescoping with a square-root error.** If the increments of `u : ℕ → E` from `n₀ ≥ 1` on are
+within `K / √n` of a constant `P`, then `‖u N - N • P‖ ≤ ‖u n₀ - n₀ • P‖ + 2 K √N` for `N ≥ n₀`. -/
+theorem norm_sub_smul_le_sqrt_of_norm_sub_succ_le {u : ℕ → E} {P : E} {K : ℝ} {n₀ : ℕ}
+    (hn₀ : 1 ≤ n₀) (h : ∀ n : ℕ, n₀ ≤ n → ‖u (n + 1) - u n - P‖ ≤ K / √n) (N : ℕ)
+    (hN : n₀ ≤ N) :
+    ‖u N - (N : ℝ) • P‖ ≤ ‖u n₀ - (n₀ : ℝ) • P‖ + 2 * K * √N := by
+  have hK : 0 ≤ K := by
+    have := (norm_nonneg _).trans (h n₀ le_rfl)
+    have hs : 0 < √(n₀ : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hn₀)
+    exact (div_nonneg_iff.1 this).elim (fun h => h.1) fun h => absurd h.2 (not_le.2 hs)
+  have hmain : ∀ N : ℕ, n₀ ≤ N →
+      ‖u N - (N : ℝ) • P‖ ≤ ‖u n₀ - (n₀ : ℝ) • P‖ + 2 * K * (√((N : ℝ) - 1) - √((n₀ : ℝ) - 1)) := by
+    intro N hN
+    induction N, hN using Nat.le_induction with
+    | base => simp
+    | succ n hn ih =>
+      have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn₀.trans hn
+      have hstep : ‖u (n + 1) - ((n + 1 : ℕ) : ℝ) • P‖ ≤ ‖u n - (n : ℝ) • P‖ + K / √n := by
+        calc ‖u (n + 1) - ((n + 1 : ℕ) : ℝ) • P‖
+            = ‖(u n - (n : ℝ) • P) + (u (n + 1) - u n - P)‖ := by
+              congr 1; push_cast; rw [add_smul, one_smul]; abel
+          _ ≤ ‖u n - (n : ℝ) • P‖ + ‖u (n + 1) - u n - P‖ := norm_add_le _ _
+          _ ≤ _ := add_le_add_right (h n hn) _
+      have hk : K / √n ≤ 2 * K * (√(n : ℝ) - √((n : ℝ) - 1)) := by
+        have := mul_le_mul_of_nonneg_left (inv_sqrt_le_two_mul_sqrt_sub_sqrt hn1) hK
+        calc K / √n = K * (1 / √n) := by ring
+          _ ≤ _ := by linarith
+      have hcast : ((n + 1 : ℕ) : ℝ) - 1 = n := by push_cast; ring
+      rw [hcast]
+      linarith
+  refine (hmain N hN).trans ?_
+  have : 0 ≤ √((n₀ : ℝ) - 1) := Real.sqrt_nonneg _
+  have h2 : √((N : ℝ) - 1) ≤ √N := Real.sqrt_le_sqrt (by linarith)
+  nlinarith [mul_nonneg hK this, mul_le_mul_of_nonneg_left h2 hK]

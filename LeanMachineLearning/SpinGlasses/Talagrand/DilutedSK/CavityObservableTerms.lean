@@ -44,7 +44,8 @@ means `x` is `termsCavityAverage` of the parameters `θ_{t_j} ∘ σ_j` and the 
 theorem exists_sum_prod_mul_cavityObservable_eq_termsCavityAverage (q : ℕ) (a : ι)
     (θ : T → (Fin (q + 1) → ℤˣ) → ℝ) (r : {I : Finset ι // I.card = q + 1} → ℕ)
     (hdisj : Pairwise (Function.onFun Disjoint fun j : (Σ I : {I : {I : Finset ι // I.card = q + 1}
-      // ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (r I.1)) => j.1.1.1.subtype (· ∉ ({a} : Finset ι)))) :
+      // ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (r I.1)) =>
+        j.1.1.1.subtype (· ∉ ({a} : Finset ι)))) :
     ∃ (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)},
         Fin (r I.1)) × Fin q → {j // j ∉ ({a} : Finset ι)})
       (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)},
@@ -82,7 +83,7 @@ theorem exists_sum_prod_mul_cavityObservable_eq_termsCavityAverage (q : ℕ) (a 
         ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (r I.1)), θ (t j.1.1 j.2)
           (Fin.snoc (α := fun _ => ℤˣ) (fun k => ρ (β (j, k))) y ∘ σ j)) := by
     intro ρ
-    unfold cavityObservable
+    rw [cavityObservable]
     congr 1
     have : Unique {j // ¬ j ∉ ({a} : Finset ι)} :=
       ⟨⟨a₀⟩, fun i => Subtype.ext (Finset.mem_singleton.1 (not_not.1 i.2) |>.trans rfl)⟩

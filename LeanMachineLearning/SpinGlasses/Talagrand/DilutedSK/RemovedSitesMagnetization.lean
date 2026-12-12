@@ -122,6 +122,16 @@ theorem glueDisorder_restrictClause (p : ℕ) (A : Finset ι)
   funext fun J => dite_disjoint_restrictClause p A ω₀ ω₁ J
 
 omit [Fintype ι] in
+/-- A function of the glued disorder, read on the clauses avoiding `A`, is the same function of
+the disorder `ω₀` of the smaller system (for instance `f = Prod.fst` or `Prod.snd` on the pairs
+`(number of terms, marks)`). -/
+theorem glueDisorder_comp_restrictClause {C : Type*} (f : B → C) (p : ℕ) (A : Finset ι)
+    (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → B)
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B) :
+    (fun I => f (glueDisorder p A ω₀ ω₁ I)) ∘ restrictClause A = fun J => f (ω₀ J) :=
+  congrArg (f ∘ ·) (glueDisorder_restrictClause p A ω₀ ω₁)
+
+omit [Fintype ι] in
 theorem glueDisorder_of_not_disjoint (p : ℕ) (A : Finset ι)
     (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → B)
     (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B)

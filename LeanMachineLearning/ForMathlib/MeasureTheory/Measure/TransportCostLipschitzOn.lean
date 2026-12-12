@@ -61,7 +61,7 @@ namespace MeasureTheory
 
 section PiFinset
 
-variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace α] [PseudoEMetricSpace α]
+variable {ι α : Type*} [Fintype ι] [MeasurableSpace α] [PseudoEMetricSpace α]
   [OpensMeasurableSpace α] [SecondCountableTopology α]
 
 /-- **Tensorization on a subset of the coordinates.** For probability measures on a finite product
@@ -71,11 +71,12 @@ theorem transportCost_pi_finset_le (K : Finset ι) (μ ν : ι → Measure α)
     [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)] :
     transportCost (fun x y : ι → α => ∑ i ∈ K, edist (x i) (y i)) (Measure.pi μ) (Measure.pi ν) ≤
       ∑ i ∈ K, transportCost (fun a b : α => edist a b) (μ i) (ν i) := by
+  classical
   have h := transportCost_pi_le (fun i (a b : α) => if i ∈ K then edist a b else 0)
     (fun i => by
       by_cases hi : i ∈ K
-      · simp only [hi, if_true]; exact measurable_edist
-      · simp only [hi, if_false]; exact measurable_const) μ ν
+      · simp only [hi, ite_true]; exact measurable_edist
+      · simp only [hi, ite_false]; exact measurable_const) μ ν
   have e1 : ∀ x y : ι → α, ∑ i, (if i ∈ K then edist (x i) (y i) else 0) =
       ∑ i ∈ K, edist (x i) (y i) := fun x y => by
     rw [← Finset.sum_filter]; congr 1; ext i; simp
@@ -84,7 +85,7 @@ theorem transportCost_pi_finset_le (K : Finset ι) (μ ν : ι → Measure α)
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ K)]
   have h0 : ∀ i, ¬ i ∈ K → transportCost (fun (a b : α) => (if i ∈ K then edist a b else 0))
       (μ i) (ν i) = 0 := fun i hi => by
-    simp only [hi, if_false]
+    simp only [hi, ite_false]
     refine le_antisymm ?_ bot_le
     refine (transportCost_le (π := (μ i).prod (ν i)) Measure.fst_prod Measure.snd_prod).trans ?_
     simp

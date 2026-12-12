@@ -67,6 +67,7 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
   obtain ⟨K, hK0, hK⟩ := exists_integral_integral_abs_marginal_sub_le.{u, w₁, w₂} p hp γ₀
   refine ⟨K, hK0, ?_⟩
   intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ h610 ι _ _ A hkN hpN _ lam hlam
+  have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   set P := dilutedDisorder ι p ν lam with hP
@@ -79,7 +80,7 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
           (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
             (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))) ℓ with hVdef
   have hUm : Measurable U := measurable_pi_iff.2 fun ℓ =>
-    (measurable_pi_apply ℓ.1).comp (measurable_gibbsSiteDensity η hθm hθ)
+    (measurable_pi_apply ℓ.1).comp (measurable_gibbsSiteDensity η hθm hθ')
   have hVm : Measurable V :=
     measurable_marginalDensity_cavityDensity_marginals η hθm hθ A (0, fun _ => t₀)
   have hcm : Measurable (Function.uncurry fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η =>
@@ -94,7 +95,7 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
     exact removedSitesDensity_mem η A (0, fun _ => t₀) _ _ ℓ hθm' hθ
   have hnorm : ∀ ℓ : {j // ¬ j ∉ A}, ∀ ω, ‖U ω ℓ - V ω ℓ‖ ≤ 2 := fun ℓ ω => by
     have h1 := gibbsSiteDensity_mem η (fun I => (ω I).1) (fun I => (ω I).2) hθm'
-      (fun t x => le_of_abs_le (hθ t x)) ℓ.1
+      hθ' ℓ.1
     refine (norm_sub_le _ _).trans ?_
     rw [norm_eq_one_of_ae_nonneg_of_integral_eq_one h1.1 h1.2,
       norm_eq_one_of_ae_nonneg_of_integral_eq_one (hVmem ω ℓ).1 (hVmem ω ℓ).2]

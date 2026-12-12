@@ -84,7 +84,7 @@ theorem exp_neg_cavityBound_le_cavityObservable (p : ℕ) {θ : T → (Fin p →
     abs_le.1 (abs_dilutedEnergy_cavity_le p hθ a r t
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ ({a} : Finset ι))).symm
         (ρ, ε)))
-  unfold cavityObservable
+  simp only [cavityObservable]
   constructor
   · rw [← hsum (exp (-cavityBound p Sθ a r t))]
     exact mul_le_mul_of_nonneg_left (sum_le_sum fun ε _ => Real.exp_le_exp.2 (hb ε).1)
@@ -109,7 +109,7 @@ theorem cavityObservable_congr (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) 
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     {ρ ρ' : {j // j ∉ ({a} : Finset ι)} → ℤˣ} (h : ∀ i ∈ cavityBlocks p a r, ρ i = ρ' i) :
     cavityObservable p θ a r t ρ = cavityObservable p θ a r t ρ' := by
-  unfold cavityObservable
+  simp only [cavityObservable]
   congr 1
   refine sum_congr rfl fun ε _ => ?_
   rw [dilutedEnergy_cavity_eq_sum_terms, dilutedEnergy_cavity_eq_sum_terms]
@@ -121,7 +121,7 @@ theorem cavityObservable_congr (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) 
 /-- **The blocks have at most `(p - 1) R` sites.** -/
 theorem card_cavityBlocks_le (p : ℕ) (a : ι) (r : {I : Finset ι // I.card = p} → ℕ) :
     (cavityBlocks p a r).card ≤ (p - 1) * cavityCount p a r := by
-  unfold cavityBlocks cavityCount
+  simp only [cavityBlocks, cavityCount]
   refine card_biUnion_le.trans ?_
   have hblock : ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1
       ({a} : Finset ι)}, Fin (r I.1)),
@@ -162,7 +162,7 @@ theorem log_cavity_sum_eq_log_integral_cavityObservable (p : ℕ) (θ : T → (F
             (fun J => (ω (restrictClause {a} J)).2))) := by
   congr 1
   rw [integral_tilted_pi_uniformOn_eq_sum]
-  unfold cavityObservable
+  simp only [cavityObservable]
   simp only [mul_sum]
   rw [Finset.sum_comm]
   simp only [Fintype.card_units_int, Nat.cast_ofNat]
@@ -181,7 +181,7 @@ theorem cavityBound_eq_sum_range (p : ℕ) (Sθ : T → ℝ) (a : ι)
     cavityBound p Sθ a r t =
       ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)},
         ∑ k ∈ range (r I.1), Sθ (t I.1 k) := by
-  unfold cavityBound
+  simp only [cavityBound]
   rw [Fintype.sum_sigma]
   exact sum_congr rfl fun I _ => Fin.sum_univ_eq_sum_range (fun k => Sθ (t I.1 k)) _
 
@@ -193,7 +193,7 @@ theorem cavityObservable_congr_data (p : ℕ) (θ : T → (Fin p → ℤˣ) → 
       ∀ k < r I, t I k = t' I k) :
     cavityObservable p θ a r t = cavityObservable p θ a r' t' := by
   funext ρ
-  unfold cavityObservable
+  simp only [cavityObservable]
   simp only [dilutedEnergy_cavity_congr p θ {a} hr ht]
 
 /-- The cavity bound only depends on the counts and parameters of the clauses meeting `a`. -/

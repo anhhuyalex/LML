@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCavityTransport
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricUnary
 
 /-!
 # Theorem 6.4.1 (6.65): the replica-symmetric solution of the diluted model
@@ -42,8 +43,10 @@ universe w₂
 the clause parameters that is invariant under permutations of the slots of `θ`, for `A(0) = A₀`
 large and `A(n + 1) = A₀ + 40 p³ (γ₀ + γ₀³) B A(n)`, `B = 4 E S e^{2S}`: every `N`-site system of
 rate `γ ≤ γ₀`, set of `k` sites and fixed point `μ_γ` are at transport cost at most
-`2^{1-n} k + k³ A(n) / N`, through `replicaSymmetricCost`. -/
-theorem exists_replicaSymmetricCost_le_of_slot_invariant (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) :
+`2^{1-n} k + k³ A(n) / N`, through `replicaSymmetricCost`. For `q = 0` (unary clauses, `p = 1`)
+the cost vanishes (`replicaSymmetricCost_unary`: the magnetizations are exactly i.i.d.), and the
+bound holds because its right-hand side is nonnegative; no `1 ≤ q` is needed. -/
+theorem exists_replicaSymmetricCost_le_of_slot_invariant (q : ℕ) (γ₀ : ℝ≥0) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {T : Type w₂} [MeasurableSpace T] {θ : T → (Fin (q + 1) → ℤˣ) → ℝ},
       Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ}, Measurable Sθ →
       (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
@@ -59,6 +62,18 @@ theorem exists_replicaSymmetricCost_le_of_slot_invariant (q : ℕ) (hq : 1 ≤ q
         (4 * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) * A n) →
       ∀ (n N k : ℕ) (γ : ℝ≥0), γ ≤ γ₀ → q + 1 ≤ N →
         replicaSymmetricCost θ ν γ N k ≤ 2 * (1 / 2) ^ n * k + k ^ 3 * A n / N := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · refine ⟨0, le_rfl, ?_⟩
+    intro T _ θ hθm Sθ hSm hθ ν _ _ _ _ A₀ hA₀ _ A hA0 hAsucc n N k γ _ _
+    rw [replicaSymmetricCost_unary hθm ν]
+    have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => 1)
+    have hI : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
+      integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
+    have hγ : (0 : ℝ) ≤ γ₀ := γ₀.2
+    have hA₀0 : 0 ≤ A₀ := by norm_num at hA₀; linarith
+    have hAn := nonneg_of_recursion hA₀0 (by positivity) hA0 hAsucc
+    have hn := hAn n
+    positivity
   obtain ⟨K, hK0, hK⟩ := exists_replicaSymmetricCost_le.{w₂} q hq γ₀
   refine ⟨K, hK0, ?_⟩
   intro T _ θ hθm Sθ hSm hθ ν _ hperm hU h610

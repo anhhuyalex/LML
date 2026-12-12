@@ -23,7 +23,8 @@ convergence of the transport cost on a bounded space (`TransportCostWeakLimit`).
 
 ## Main declarations
 
-* `MeasureTheory.transportCost_self`: the transport cost of a measure to itself is zero.
+* `MeasureTheory.transportCost_self_of_diag`, `MeasureTheory.transportCost_self`: the transport
+  cost of a measure to itself is zero (for every cost vanishing on the diagonal).
 * `MeasureTheory.transportCost_edist_le_mul_of_mass_eq`: equal masses, cost bounded on the supports.
 * `MeasureTheory.transportCost_edist_le_mixture_weights`, `…_partition_dirac`,
   `…_of_partition`.
@@ -38,16 +39,22 @@ namespace MeasureTheory
 
 variable {Y : Type*} [MeasurableSpace Y] [PseudoEMetricSpace Y]
 
-/-- The transport cost of a measure to itself is zero: the diagonal coupling. -/
-theorem transportCost_self (μ : Measure Y) :
-    transportCost (fun x y : Y => edist x y) μ μ = 0 := by
+/-- The transport cost of a measure to itself is zero for every cost vanishing on the diagonal:
+the diagonal coupling. -/
+theorem transportCost_self_of_diag {α : Type*} [MeasurableSpace α] (c : α → α → ℝ≥0∞)
+    (hc : ∀ x, c x x = 0) (μ : Measure α) : transportCost c μ μ = 0 := by
   refine le_antisymm ?_ zero_le
-  have hm : Measurable fun x : Y => (x, x) := measurable_id.prodMk measurable_id
+  have hm : Measurable fun x : α => (x, x) := measurable_id.prodMk measurable_id
   refine (transportCost_le (π := μ.map fun x => (x, x)) ?_ ?_).trans ?_
   · rw [Measure.fst, Measure.map_map measurable_fst hm]; exact Measure.map_id
   · rw [Measure.snd, Measure.map_map measurable_snd hm]; exact Measure.map_id
   · refine (lintegral_map_le _ hm.aemeasurable).trans_eq ?_
-    simp
+    simp [hc]
+
+/-- The transport cost of a measure to itself is zero. -/
+theorem transportCost_self (μ : Measure Y) :
+    transportCost (fun x y : Y => edist x y) μ μ = 0 :=
+  transportCost_self_of_diag _ (fun x => edist_self x) μ
 
 /-- **Equal masses, bounded distance on the supports.** Two finite measures of the same mass `m`,
 `μ` carried by `S` and `ν` by `T` with `edist x y ≤ δ` on `S × T`, are at transport cost at most

@@ -130,7 +130,7 @@ variable {p : ℕ} {θ : T → (Fin p → α) → ℝ} {Sθ : T → ℝ} (η : M
 
 /-- **The Gibbs densities of the spins are measurable in the disorder.** -/
 theorem measurable_gibbsSiteDensity (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) :
+    (hθ : ∀ t x, θ t x ≤ Sθ t) :
     Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) => fun i : ι =>
       gibbsSiteDensity p θ η (fun I => (ω I).1) (fun I => (ω I).2) i := by
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
@@ -150,8 +150,7 @@ theorem measurable_gibbsSiteDensity (hθm : Measurable (Function.uncurry θ))
     simp only [hF]
     exact (measurable_exp.comp hE).div (hZ.comp measurable_fst)
   have hFi : ∀ ω, Integrable (F ω) (Measure.pi fun _ : ι => η) := fun ω => by
-    have := integrable_gibbsDensity η (fun I => (ω I).1) (fun I => (ω I).2) hθm'
-      (fun t x => le_of_abs_le (hθ t x))
+    have := integrable_gibbsDensity η (fun I => (ω I).1) (fun I => (ω I).2) hθm' hθ
     have hFω : F ω = fun σ => exp (dilutedEnergy p θ (fun I => (ω I).1)
         (fun I => (ω I).2) σ) / ∫ σ', exp (dilutedEnergy p θ (fun I => (ω I).1)
         (fun I => (ω I).2) σ') ∂(Measure.pi fun _ : ι => η) := funext (hF ω)
@@ -216,7 +215,7 @@ variable {η} {θ : T → (Fin (q + 1) → α) → ℝ} {Sθ : T → ℝ} [IsPro
 
 /-- The law of the densities is a probability measure. -/
 theorem isProbabilityMeasure_siteDensityLaw (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0)
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0)
     (ι : Type*) [Fintype ι] [LinearOrder ι] :
     IsProbabilityMeasure (siteDensityLaw η θ ν lam ι) :=
   (Measure.isProbabilityMeasure_map_iff
@@ -225,7 +224,7 @@ theorem isProbabilityMeasure_siteDensityLaw (hθm : Measurable (Function.uncurry
 /-- The Gibbs densities of the spins are probability densities: the law of the densities is
 concentrated on `𝒟^ι`. -/
 theorem ae_siteDensityLaw_mem (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) (lam : ℝ≥0)
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) (lam : ℝ≥0)
     (ι : Type*) [Fintype ι] [LinearOrder ι] :
     ∀ᵐ x ∂(siteDensityLaw η θ ν lam ι), ∀ i,
       x i ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} := by
@@ -237,7 +236,7 @@ theorem ae_siteDensityLaw_mem (hθm : Measurable (Function.uncurry θ))
     simp only [Set.ofPred_forall]
     exact MeasurableSet.iInter fun i => (measurable_pi_apply i) hCm
   exact (ae_map_iff (measurable_gibbsSiteDensity η hθm hθ).aemeasurable hm).2
-    (ae_of_all _ fun ω i => gibbsSiteDensity_mem η _ _ hθm' (fun t x => le_of_abs_le (hθ t x)) i)
+    (ae_of_all _ fun ω i => gibbsSiteDensity_mem η _ _ hθm' hθ i)
 
 variable [SecondCountableTopology (Lp ℝ 1 η)]
 
@@ -245,7 +244,7 @@ variable [SecondCountableTopology (Lp ℝ 1 η)]
 `ℓ¹(L¹(η))` transport cost on a set `A` of sites between the law of the Gibbs densities and
 `μ^{⊗ ι}` is at most `2 |A|`. -/
 theorem transportCost_siteDensityLaw_le (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0)
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0)
     (ι : Type*) [Fintype ι] [LinearOrder ι] (A : Finset ι) (μ : Measure (Lp ℝ 1 η))
     [IsProbabilityMeasure μ] (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
     transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
@@ -324,7 +323,8 @@ theorem continuousSpinCost_le (hθm : Measurable (Function.uncurry θ))
     continuousSpinCost η θ ν γ N k ≤ 2 * k := by
   refine Real.sSup_le ?_ (by positivity)
   rintro x ⟨ι, _, _, -, lam, -, A, hA, μ, hμp, hμ, -, rfl⟩
-  have h := transportCost_siteDensityLaw_le (η := η) hθm hθ ν lam ι A μ hμ
+  have h := transportCost_siteDensityLaw_le (η := η) hθm (fun t x => le_of_abs_le (hθ t x)) ν
+    lam ι A μ hμ
   have hfin := ne_top_of_le_ne_top (by finiteness) h
   have := (ENNReal.toReal_le_toReal hfin (by finiteness)).2 h
   refine this.trans ?_
@@ -344,7 +344,8 @@ theorem toReal_transportCost_le_continuousSpinCost (hθm : Measurable (Function.
   refine le_csSup ⟨2 * k, ?_⟩ ⟨ι, inferInstance, inferInstance, hN, lam, hlam, A, hA, μ,
     inferInstance, hμ, hfix, rfl⟩
   rintro x ⟨ι', _, _, -, lam', -, A', hA', μ', hμp', hμ', -, rfl⟩
-  have h := transportCost_siteDensityLaw_le (η := η) hθm hθ ν lam' ι' A' μ' hμ'
+  have h := transportCost_siteDensityLaw_le (η := η) hθm (fun t x => le_of_abs_le (hθ t x)) ν
+    lam' ι' A' μ' hμ'
   have hfin := ne_top_of_le_ne_top (by finiteness) h
   have := (ENNReal.toReal_le_toReal hfin (by finiteness)).2 h
   refine this.trans ?_

@@ -125,7 +125,7 @@ theorem exists_coupling_of_continuousSpinCost_lt {α : Type*} [MeasurableSpace �
       ∫⁻ p, ∑ i ∈ A, edist (p.1 i) (p.2 i) ∂π ≤ ENNReal.ofReal b := by
   have h1 := toReal_transportCost_le_continuousSpinCost hθm hθ hN hlam hA hμ hfix
   have hfin := ne_top_of_le_ne_top (by finiteness)
-    (transportCost_siteDensityLaw_le (η := η) hθm hθ ν lam ι A μ hμ)
+    (transportCost_siteDensityLaw_le (η := η) hθm (fun t x => le_of_abs_le (hθ t x)) ν lam ι A μ hμ)
   have hlt : transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
       (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ) < ENNReal.ofReal b := by
     rw [← ENNReal.ofReal_toReal hfin]

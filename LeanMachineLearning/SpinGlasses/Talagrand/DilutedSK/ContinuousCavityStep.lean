@@ -87,6 +87,7 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
   refine ⟨K, hK0, ?_⟩
   intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ h610 ι _ _ A hkN hpN _ lam γ γs hγ hγ₀ hγs d _ _
     μ μs _ _ hμ hμs hfix hfixs D hD X h646
+  have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure η
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
@@ -109,9 +110,9 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
     rw [Nat.add_sub_cancel, hγ]; exact hγ₀
   have h1 := hK hθm hSm hθ ν hU η h610 A hkN hpN lam hlam
   rw [Nat.add_sub_cancel, hγ] at h1
-  have hYp := isProbabilityMeasure_siteDensityLaw (η := η) hθm hθ ν lam {j // j ∉ A}
+  have hYp := isProbabilityMeasure_siteDensityLaw (η := η) hθm hθ' ν lam {j // j ∉ A}
   have h2' := transportCost_removedSitesDensity_le (q + 1) hθm hSm hθ ν hint2 lam A d η
-    (siteDensityLaw η θ ν lam {j // j ∉ A}) (ae_siteDensityLaw_mem hθm hθ ν lam {j // j ∉ A}) μs
+    (siteDensityLaw η θ ν lam {j // j ∉ A}) (ae_siteDensityLaw_mem hθm hθ' ν lam {j // j ∉ A}) μs
     hμs hD
   -- Lemma 6.4.7
   have hγsγ : γs ≤ γ := by
@@ -143,7 +144,7 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
   -- the laws on `{j // ¬ j ∉ A} → L¹(η)`
   set restr : (ι → Lp ℝ 1 η) → {j // ¬ j ∉ A} → Lp ℝ 1 η := fun x ℓ => x ℓ.1 with hrestr
   have hrm : Measurable restr := measurable_pi_iff.2 fun ℓ => measurable_pi_apply ℓ.1
-  have hmagm := measurable_gibbsSiteDensity (ι := ι) (p := q + 1) η hθm hθ
+  have hmagm := measurable_gibbsSiteDensity (ι := ι) (p := q + 1) η hθm hθ'
   have hlawU : (siteDensityLaw η θ ν lam ι).map restr =
       (dilutedDisorder ι (q + 1) ν lam).map
         fun ω (ℓ : {j // ¬ j ∉ A}) => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1)
@@ -162,7 +163,7 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
     Finset.measurable_sum _ fun ℓ _ => measurable_edist.comp
       (((measurable_pi_apply ℓ).comp measurable_fst).prodMk
         ((measurable_pi_apply ℓ).comp measurable_snd))
-  have hlaw := isProbabilityMeasure_siteDensityLaw (η := η) hθm hθ ν lam ι
+  have hlaw := isProbabilityMeasure_siteDensityLaw (η := η) hθm hθ' ν lam ι
   have step0 := transportCost_comp_le hrm hrm hcm (siteDensityLaw η θ ν lam ι)
     (Measure.pi fun _ : ι => μ)
   rw [hlawU, hlawμ] at step0

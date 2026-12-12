@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityPressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesCountsMixture
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.RareEventTotalCount
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 
 /-!
 # The cavity term of (6.114) against the pressure term of (6.105)
@@ -60,6 +61,19 @@ theorem measurable_cavityLogMean (hθm : Measurable (Function.uncurry θ)) (μ :
     [IsProbabilityMeasure μ] : Measurable (cavityLogMean (q + 1) θ a μ) :=
   ((measurable_log_average_cavityObservable hθm a).stronglyMeasurable.integral_prod_right'
     (ν := Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ)).measurable
+
+/-- The expectation of `cavityLogMean` over the disorder of all clauses, with the disorder written
+as the product over the clauses of the law of `(n_I, (t_{I,j})_j)`. -/
+theorem integral_cavityLogMean_eq (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (a : ι) (μ : Measure ℝ)
+    (ν : Measure T) (lam : ℝ≥0) :
+    ∫ ω, cavityLogMean p θ a μ ω ∂dilutedDisorder ι p ν lam =
+      ∫ ω, ∫ y : {j // j ∉ ({a} : Finset ι)} → ℝ, log (∑ ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ,
+        (∏ i, (1 + y i * ((ρ i : ℤ) : ℝ)) / 2) * cavityObservable p θ a (fun I => (ω I).1)
+          (fun I => (ω I).2) ρ) ∂Measure.pi (fun _ => μ)
+        ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) := by
+  rw [dilutedDisorder_def]
+  rfl
 
 omit [MeasurableSpace T] in
 /-- `cavityLogMean` only depends on the counts and parameters of the clauses meeting `a`. -/
@@ -119,7 +133,8 @@ theorem card_clauses_meeting_singleton (q : ℕ) (a : ι) :
   rw [hmap, ← card_map (Function.Embedding.subtype _)]
   have hmap2 : (({I : {I : Finset ι // I.card = q + 1} | ({a} : Finset ι) ⊆ I.1} :
       Finset _).map (Function.Embedding.subtype _)) =
-      ({x ∈ powersetCard (q + 1) (univ : Finset ι) | ({a} : Finset ι) ⊆ x} : Finset (Finset ι)) := by
+      ({x ∈ powersetCard (q + 1) (univ : Finset ι) | ({a} : Finset ι) ⊆ x} :
+        Finset (Finset ι)) := by
     ext x
     simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype,
       mem_powersetCard, subset_univ]
@@ -203,7 +218,155 @@ theorem abs_integral_cavityLogMean_sub_pressureTerm_le (hq : 1 ≤ q)
         ∂Measure.pi (fun _ : {I : {I : Finset ι // I.card = q + 1} //
           ¬ Disjoint I.1 ({a} : Finset ι)} => poissonMeasure lam) :=
     (Measure.integral_integral_infinitePi_curry (poissonMeasure lam) ν G₁ hG₁i).symm
-  sorry
+  have hθf : Measurable θ := measurable_pi_iff.2 fun s => hθm.comp measurable_prodMk_right
+  set κ : Measure (((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ)) :=
+    (ν.map θ).prod (Measure.pi fun _ : Fin q => μ) with hκ
+  have : IsProbabilityMeasure κ := by rw [hκ]; infer_instance
+  set f : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)} → ℕ) → ℝ :=
+    fun n => ∫ τ, G₁ (fun I => (n I, fun k => τ (I, k)))
+      ∂Measure.infinitePi (fun _ : {I : {I : Finset ι // I.card = q + 1} //
+        ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν) with hf
+  set h : ℕ → ℝ := fun m => ∫ z, Real.log (termsCavityAverage (F := Fin m) (fun j => (z j).1)
+    fun i => (z i.1).2 i.2) ∂Measure.pi (fun _ : Fin m => κ) with hh
+  set R : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)} → ℕ) → ℕ :=
+    fun n => ∑ C, n C with hR
+  set B : Set ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)} → ℕ) :=
+    {n | glueDisorder (q + 1) ({a} : Finset ι) (fun _ => d) (fun I => (n I, d.2)) ∈
+      removedSitesBad (q + 1) ({a} : Finset ι)} with hB
+  have hgood : ∀ n ∉ B, f n = h (R n) := by
+    intro n hn
+    have hfib := integral_integral_log_cavity_eq_integral_log_termsCavityAverage q hθf hθ ν
+      hSint hperm a d n hn μ hμ
+    have hcard : Fintype.card (Σ I : {I : {I : Finset ι // I.card = q + 1} //
+        ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (glueDisorder (q + 1) ({a} : Finset ι)
+          (fun _ => d) (fun I => (n I, d.2)) I.1).1) = R n := by
+      rw [Fintype.card_sigma]
+      simp only [Fintype.card_fin, hR]
+      exact sum_congr rfl fun I _ => by rw [glueDisorder_of_not_disjoint _ _ _ _ I.1 I.2]
+    have h1 := integral_log_termsCavityAverage_eq_fin (q := q) (F := Σ I : {I : {I : Finset ι //
+        I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (glueDisorder (q + 1)
+          ({a} : Finset ι) (fun _ => d) (fun I => (n I, d.2)) I.1).1) κ
+    rw [hcard] at h1
+    exact hfib.trans h1
+  have hev : ∀ x : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ,
+      MeasurePreserving (Function.eval x) (Measure.infinitePi fun _ : {I : {I : Finset ι //
+        I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν) ν := fun x =>
+    measurePreserving_eval_infinitePi _ x
+  have hfb : ∀ n, |f n| ≤ R n * ∫ t, Sθ t ∂ν := by
+    intro n
+    have hdomi : Integrable (fun τ : {I : {I : Finset ι // I.card = q + 1} //
+        ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ → T => ∑ C, ∑ k ∈ range (n C), Sθ (τ (C, k)))
+        (Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
+          ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν) :=
+      integrable_finsetSum _ fun C _ => integrable_finsetSum _ fun k _ =>
+        (hev (C, k)).integrable_comp_of_integrable hSint
+    have hpt : ∀ τ : {I : {I : Finset ι // I.card = q + 1} //
+        ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ → T,
+        ‖G₁ (fun I => (n I, fun k => τ (I, k)))‖ ≤ ∑ C, ∑ k ∈ range (n C), Sθ (τ (C, k)) := by
+      intro τ
+      rw [Real.norm_eq_abs]
+      refine (abs_cavityLogMean_le hθ μ hμ _).trans (le_of_eq ?_)
+      exact cavityBound_glueDisorder a Sθ _ (fun I => (n I, fun k => τ (I, k)))
+    have h1 := norm_integral_le_of_norm_le hdomi (ae_of_all _ hpt)
+    have hone : ∀ C k, ∫ τ : {I : {I : Finset ι // I.card = q + 1} //
+        ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ → T, Sθ (τ (C, k))
+        ∂(Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
+          ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν) = ∫ t, Sθ t ∂ν := fun C k => by
+      have := integral_map (μ := Measure.infinitePi fun _ : {I : {I : Finset ι //
+        I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν)
+        (hev (C, k)).measurable.aemeasurable (f := Sθ)
+        (by rw [(hev (C, k)).map_eq]; exact hSint.aestronglyMeasurable)
+      rw [(hev (C, k)).map_eq] at this
+      exact this.symm
+    have hint1 : ∀ C : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)},
+        ∀ k : ℕ, Integrable (fun τ : {I : {I : Finset ι // I.card = q + 1} //
+          ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ → T => Sθ (τ (C, k)))
+          (Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
+            ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν) := fun C k =>
+      (hev (C, k)).integrable_comp_of_integrable hSint
+    have hdomval : ∫ τ : {I : {I : Finset ι // I.card = q + 1} //
+        ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ → T, ∑ C, ∑ k ∈ range (n C), Sθ (τ (C, k))
+        ∂(Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
+          ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν) = R n * ∫ t, Sθ t ∂ν := by
+      rw [integral_finsetSum (f := fun C (τ : {I : {I : Finset ι // I.card = q + 1} //
+        ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ → T) => ∑ k ∈ range (n C), Sθ (τ (C, k)))
+        _ fun C _ => integrable_finsetSum _ fun k _ => hint1 C k]
+      have : ∀ C, ∫ τ : {I : {I : Finset ι // I.card = q + 1} //
+          ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ → T, ∑ k ∈ range (n C), Sθ (τ (C, k))
+          ∂(Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
+            ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ => ν) = n C * ∫ t, Sθ t ∂ν := fun C => by
+        rw [integral_finsetSum (f := fun k (τ : {I : {I : Finset ι // I.card = q + 1} //
+          ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ → T) => Sθ (τ (C, k))) _ fun k _ => hint1 C k]
+        simp [hone]
+      simp only [this, hR]
+      push_cast
+      rw [sum_mul]
+    rw [Real.norm_eq_abs, hdomval] at h1
+    exact h1
+  have hSΘm : Measurable fun Θ : (Fin (q + 1) → ℤˣ) → ℝ => ∑ x, |Θ x| :=
+    Finset.measurable_sum _ fun x _ => (continuous_abs.measurable.comp (measurable_pi_apply x))
+  have hSΘle : ∀ t, ∑ x, |θ t x| ≤ 2 ^ (q + 1) * Sθ t := fun t => by
+    refine (sum_le_sum fun x _ => hθ t x).trans (le_of_eq ?_)
+    simp [sum_const, card_univ, Fintype.card_fin, Fintype.card_units_int]
+  have hSΘint : Integrable (fun Θ : (Fin (q + 1) → ℤˣ) → ℝ => ∑ x, |Θ x|) (ν.map θ) := by
+    refine (integrable_map_measure hSΘm.aestronglyMeasurable hθf.aemeasurable).2 ?_
+    refine ((hSint.const_mul (2 ^ (q + 1))).mono' (hSΘm.comp hθf).aestronglyMeasurable
+      (ae_of_all _ fun t => ?_))
+    rw [Real.norm_eq_abs, abs_of_nonneg (sum_nonneg fun x _ => abs_nonneg _)]
+    exact hSΘle t
+  have hκS : Integrable (fun z : ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) => ∑ x, |z.1 x|) κ :=
+    hSΘint.comp_fst _
+  have hκae : ∀ᵐ z ∂κ, ∀ k, |z.2 k| ≤ 1 := by
+    have := Measure.ae_forall_mem_pi (ι := Fin q) μ measurableSet_Icc hμ
+    exact (Measure.quasiMeasurePreserving_snd (μ := ν.map θ)
+      (ν := Measure.pi fun _ : Fin q => μ)).ae (p := fun y => ∀ k, y k ∈ Set.Icc (-1 : ℝ) 1)
+      this |>.mono fun z hz k => abs_le.2 (hz k)
+  have hκmean : ∫ z, ∑ x, |z.1 x| ∂κ ≤ 2 ^ (q + 1) * ∫ t, Sθ t ∂ν := by
+    have h1 : ∫ z, ∑ x, |z.1 x| ∂κ = ∫ Θ, ∑ x, |Θ x| ∂ν.map θ := by
+      rw [hκ, integral_fun_fst (fun Θ : (Fin (q + 1) → ℤˣ) → ℝ => ∑ x, |Θ x|)]; simp
+    rw [h1, integral_map hθf.aemeasurable hSΘm.aestronglyMeasurable, ← integral_const_mul]
+    exact integral_mono ((hSΘint.comp_aemeasurable hθf.aemeasurable)) (hSint.const_mul _) hSΘle
+  have hhb : ∀ m, |h m| ≤ m * (2 ^ (q + 1) * ∫ t, Sθ t ∂ν) := fun m =>
+    (abs_integral_log_termsCavityAverage_le m κ hκS hκae).trans
+      (mul_le_mul_of_nonneg_left hκmean (Nat.cast_nonneg _))
+  have hΛ : ∑ _C : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)},
+      lam = γ := by
+    rw [sum_const, card_univ, card_clauses_meeting_singleton, nsmul_eq_mul]
+    exact_mod_cast (mul_comm _ _).trans hlam
+  have hN' : (0 : ℝ) < ((Fintype.card ι - 1 : ℕ) : ℝ) := by
+    have : 0 < Fintype.card ι - 1 := by omega
+    exact_mod_cast this
+  have hbad := measure_removedSites_bad_le (ι := ι) ν (q + 1) ({a} : Finset ι) lam (by omega)
+    (by omega)
+  have hPB : (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} //
+      ¬ Disjoint I.1 ({a} : Finset ι)} => poissonMeasure lam).real B ≤
+      (q * γ + γ ^ 2 + q ^ 2 * γ ^ 2) / ((Fintype.card ι - 1 : ℕ) : ℝ) := by
+    rw [le_div_iff₀ hN', mul_comm, Measure.real, hB, ← measure_removedSitesBad_eq_counts q
+      ({a} : Finset ι) d lam ν, ← ENNReal.toReal_natCast, ← ENNReal.toReal_mul]
+    have h1 := ENNReal.toReal_mono (by finiteness) hbad
+    refine h1.trans (le_of_eq ?_)
+    have hl : (lam : ℝ≥0∞) * (((Fintype.card ι - 1).choose q : ℕ) : ℝ≥0∞) = γ := by
+      have : lam * (((Fintype.card ι - 1).choose q : ℕ) : ℝ≥0) = γ := by exact_mod_cast hlam
+      exact_mod_cast congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) this
+    simp only [Finset.card_singleton, Nat.add_sub_cancel, hl]
+    have h2 : ((↑(1 ^ 2 * q : ℕ) * (γ : ℝ≥0∞) + ((1 : ℕ) : ℝ≥0∞) * (γ : ℝ≥0∞) ^ 2 +
+        ↑(1 ^ 2 * q ^ 2 : ℕ) * (γ : ℝ≥0∞) ^ 2) : ℝ≥0∞) =
+        ((q * γ + γ ^ 2 + q ^ 2 * γ ^ 2 : ℝ≥0) : ℝ≥0∞) := by push_cast; simp
+    rw [h2, ENNReal.coe_toReal]
+    push_cast
+    ring
+  have hc₀ : 0 ≤ ∫ t, Sθ t ∂ν := integral_nonneg hS0
+  have hsq : 0 < √((Fintype.card ι - 1 : ℕ) : ℝ) := Real.sqrt_pos.2 hN'
+  have key := abs_integral_sub_integral_poissonMeasure_le (fun _ => lam) B f h
+    (c₁ := ∫ t, Sθ t ∂ν) (c₂ := 2 ^ (q + 1) * ∫ t, Sθ t ∂ν) hsq hc₀ (by positivity)
+    (fun n => (hfb n).trans_eq (mul_comm _ _)) (fun m => (hhb m).trans_eq (mul_comm _ _)) hgood
+    hPB
+  rw [hΛ] at key
+  rw [hStepA, hStepB]
+  refine key.trans (le_of_eq ?_)
+  field_simp
+  rw [Real.sq_sqrt hN'.le]
+  ring
 
 end PressureTerm
 

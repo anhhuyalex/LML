@@ -78,4 +78,56 @@ theorem integral_indicator_total_count_le (r : M → ℝ≥0) (B : Set (M → �
         have := mul_le_mul_of_nonneg_left hB ht.le
         linarith
 
+/-- **Replacing a function of the counts by a function of the total count off a rare event.**
+Let `n_C ~ Po(r_C)` be independent, `R = ∑ n_C`, and let `f` (of the counts) and `h` (of the total
+count) satisfy `|f n| ≤ c₁ R(n)`, `|h m| ≤ c₂ m`. If `f n = h (R n)` off an event `B` of probability
+at most `K`, then for every `t > 0`
+`|E f(n) - E_{m ~ Po(Λ)} h(m)| ≤ (c₁ + c₂) (t K + (Λ + Λ²) / t) / 2`, `Λ = ∑ r_C`. -/
+theorem abs_integral_sub_integral_poissonMeasure_le (r : M → ℝ≥0) (B : Set (M → ℕ))
+    (f : (M → ℕ) → ℝ) (h : ℕ → ℝ) {c₁ c₂ K t : ℝ} (ht : 0 < t) (hc₁ : 0 ≤ c₁) (hc₂ : 0 ≤ c₂)
+    (hf : ∀ n, |f n| ≤ c₁ * ((∑ C, n C : ℕ) : ℝ)) (hh : ∀ m : ℕ, |h m| ≤ c₂ * m)
+    (hgood : ∀ n ∉ B, f n = h (∑ C, n C))
+    (hB : (Measure.pi fun C : M => poissonMeasure (r C)).real B ≤ K) :
+    |∫ n, f n ∂Measure.pi (fun C : M => poissonMeasure (r C)) -
+        ∫ m, h m ∂poissonMeasure (∑ C, r C)| ≤
+      (c₁ + c₂) * ((t * K + ((∑ C, r C : ℝ≥0) + (∑ C, r C : ℝ≥0) ^ 2) / t) / 2) := by
+  set P : Measure (M → ℕ) := Measure.pi fun C : M => poissonMeasure (r C) with hP
+  have hRlaw := hasLaw_sum_pi_poissonMeasure r
+  have hRint : Integrable (fun n : M → ℕ => ((∑ C, n C : ℕ) : ℝ)) P := by
+    have := integrable_id_poissonMeasure (∑ C, r C)
+    rw [← hRlaw.map_eq] at this
+    exact (integrable_map_measure
+      (measurable_from_nat (f := fun m : ℕ => (m : ℝ))).aestronglyMeasurable
+      hRlaw.aemeasurable).1 this
+  have hfm : Measurable f := measurable_of_countable f
+  have hhm : Measurable fun n : M → ℕ => h (∑ C, n C) :=
+    (measurable_from_nat (f := h)).comp (measurable_of_countable _)
+  have hfi : Integrable f P := (hRint.const_mul c₁).mono' hfm.aestronglyMeasurable
+    (ae_of_all _ fun n => by simpa using hf n)
+  have hhi : Integrable (fun n : M → ℕ => h (∑ C, n C)) P :=
+    (hRint.const_mul c₂).mono' hhm.aestronglyMeasurable
+      (ae_of_all _ fun n => by rw [Real.norm_eq_abs]; exact hh _)
+  have hmap : ∫ m, h m ∂poissonMeasure (∑ C, r C) = ∫ n, h (∑ C, n C) ∂P := by
+    rw [← hRlaw.map_eq, integral_map hRlaw.aemeasurable
+      (measurable_from_nat (f := h)).aestronglyMeasurable]
+  rw [hmap, ← integral_sub hfi hhi]
+  have hpt : ∀ n, |f n - h (∑ C, n C)| ≤
+      (c₁ + c₂) * B.indicator (fun n : M → ℕ => ((∑ C, n C : ℕ) : ℝ)) n := by
+    intro n
+    by_cases hn : n ∈ B
+    · rw [Set.indicator_of_mem hn]
+      calc _ ≤ |f n| + |h (∑ C, n C)| := abs_sub _ _
+        _ ≤ _ := by linarith [hf n, hh (∑ C, n C)]
+    · rw [Set.indicator_of_notMem hn, hgood n hn]; simp
+  have hBm : MeasurableSet B := (Set.to_countable B).measurableSet
+  have hind : Integrable (B.indicator fun n : M → ℕ => ((∑ C, n C : ℕ) : ℝ)) P :=
+    hRint.indicator hBm
+  calc _ ≤ ∫ n, |f n - h (∑ C, n C)| ∂P := abs_integral_le_integral_abs
+    _ ≤ ∫ n, (c₁ + c₂) * B.indicator (fun n : M → ℕ => ((∑ C, n C : ℕ) : ℝ)) n ∂P :=
+        integral_mono (hfi.sub hhi).abs (hind.const_mul _) hpt
+    _ ≤ _ := by
+        rw [integral_const_mul]
+        exact mul_le_mul_of_nonneg_left (integral_indicator_total_count_le r B ht hB)
+          (by linarith)
+
 end ProbabilityTheory

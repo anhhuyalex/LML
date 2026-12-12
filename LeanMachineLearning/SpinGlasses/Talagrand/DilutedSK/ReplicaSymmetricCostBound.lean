@@ -34,7 +34,7 @@ universe w₂
 (`40 p³ (γ₀ + γ₀³) · 4 E S e^{2S} ≤ 1/2`), and a law of the clause parameters invariant under
 permutations of the slots (`hperm`), there is `K₁` with
 `replicaSymmetricCost θ ν γ N k ≤ K₁ k³ / N` for all `γ ≤ γ₀`, `N ≥ p` and `k`. -/
-theorem exists_replicaSymmetricCost_le_div (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) :
+theorem exists_replicaSymmetricCost_le_div (q : ℕ) (γ₀ : ℝ≥0) :
     ∀ {T : Type w₂} [MeasurableSpace T] {θ : T → (Fin (q + 1) → ℤˣ) → ℝ},
       Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ}, Measurable Sθ →
       (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
@@ -45,7 +45,7 @@ theorem exists_replicaSymmetricCost_le_div (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ
         (4 * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) ≤ 1 / 2 →
       ∃ K₁ : ℝ, ∀ (N k : ℕ) (γ : ℝ≥0), γ ≤ γ₀ → q + 1 ≤ N →
         replicaSymmetricCost θ ν γ N k ≤ K₁ * (k : ℝ) ^ 3 / N := by
-  obtain ⟨K, hK0, hK⟩ := exists_replicaSymmetricCost_le_of_slot_invariant.{w₂} q hq γ₀
+  obtain ⟨K, hK0, hK⟩ := exists_replicaSymmetricCost_le_of_slot_invariant.{w₂} q γ₀
   intro T _ θ hθm Sθ hSm hθ ν _ hperm hU h610 hsmall
   set E2 : ℝ := ∫ t, Real.exp (2 * Sθ t) ∂ν with hE2
   set A₀ : ℝ := max (4 * ((q : ℝ) + 1)) (2 * K * E2 * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 2) +

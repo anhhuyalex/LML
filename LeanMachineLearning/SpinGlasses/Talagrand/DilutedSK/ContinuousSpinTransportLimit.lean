@@ -180,13 +180,16 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
     _ ≤ ε := hk _ (hlam N)
 
 /-- **Theorem 6.7.13 for the diluted continuous-spin model with Gaussian spin law.** The case of
-`tendsto_transportCost_continuousSpinOperator_of_gibbs_moments` of the book's Section 6.7, where
-the reference measure `η` of the spins is the standard Gaussian law: it has all exponential
-moments (`integrable_exp_mul_abs_gaussianReal`), so that hypothesis is dropped. -/
+`tendsto_transportCost_continuousSpinOperator_of_gibbs_moments` of the book's Section 6.7 where
+the reference measure `η` of the spins is a Gaussian law `gaussianReal m v` (the book takes the
+standard Gaussian). A Gaussian law has all exponential moments
+(`integrable_exp_mul_abs_gaussianReal`), so the hypothesis `hη` of the general theorem is
+dropped. -/
 theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments_gaussianReal
     {ι : ℕ → Type u} [∀ N, Fintype (ι N)] [∀ N, LinearOrder (ι N)] (i : ∀ N, ι N) {q : ℕ}
     {T : Type*} [MeasurableSpace T] {θ : T → (Fin (q + 1) → ℝ) → ℝ} {A : ℝ≥0}
-    [MeasurableSpace (Lp ℝ 1 (gaussianReal 0 1))] [BorelSpace (Lp ℝ 1 (gaussianReal 0 1))]
+    (η : Measure ℝ) {m : ℝ} {v : ℝ≥0} (hη : η = gaussianReal m v)
+    [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
     (hθm : Measurable (Function.uncurry θ))
     (hA : ∀ t (s s' : Fin (q + 1) → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j))
     (hθ0 : ∀ t s, θ t s ≤ 0)
@@ -194,17 +197,16 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments_gaussianRe
     (lam : ℕ → ℝ≥0) (γ₀ : ℝ≥0)
     (hlam : ∀ N, lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.1} ≤ γ₀)
     (h679 : ∀ l : List {f : ℝ →ᵇ ℝ // ‖f‖ ≤ 1}, Tendsto (fun N =>
-      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂gaussianReal 0 1).prod
-        ∂siteLaw[gaussianReal 0 1, θ, ν, lam N, i N] -
-      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂gaussianReal 0 1).prod
-        ∂(continuousSpinOperator (gaussianReal 0 1) θ ν γ
-          siteLaw[gaussianReal 0 1, θ, ν, lam N, i N]))
+      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂η).prod ∂siteLaw[η, θ, ν, lam N, i N] -
+      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂η).prod
+        ∂(continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N]))
       atTop (𝓝 0)) :
-    Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 (gaussianReal 0 1) => edist a b)
-      siteLaw[gaussianReal 0 1, θ, ν, lam N, i N]
-      (continuousSpinOperator (gaussianReal 0 1) θ ν γ
-        siteLaw[gaussianReal 0 1, θ, ν, lam N, i N])) atTop (𝓝 0) :=
-  tendsto_transportCost_continuousSpinOperator_of_gibbs_moments i (gaussianReal 0 1)
-    (fun c => integrable_exp_mul_abs_gaussianReal c) hθm hA hθ0 ν γ lam γ₀ hlam h679
+    Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 η => edist a b)
+      siteLaw[η, θ, ν, lam N, i N]
+      (continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N])) atTop (𝓝 0) := by
+  have : IsProbabilityMeasure η := by rw [hη]; infer_instance
+  exact tendsto_transportCost_continuousSpinOperator_of_gibbs_moments i η
+    (fun c => by rw [hη]; exact integrable_exp_mul_abs_gaussianReal c) hθm hA hθ0 ν γ lam γ₀ hlam
+    h679
 
 end SpinGlasses

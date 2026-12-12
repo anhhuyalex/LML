@@ -62,14 +62,10 @@ theorem integral_dilutedGibbs_glueDisorder_eq_div (hθm : ∀ t, Measurable (θ 
           (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A ω₀ ω₁ I).1)
           (fun I => (glueDisorder p A ω₀ ω₁ I).2) σ)
           ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (ω₀ J).1) (fun J => (ω₀ J).2) := by
-  have hr : (fun I => (glueDisorder p A ω₀ ω₁ I).1) ∘ restrictClause A = fun J => (ω₀ J).1 :=
-    funext fun J => congrArg Prod.fst (congrFun (glueDisorder_restrictClause p A ω₀ ω₁) J)
-  have ht : (fun I => (glueDisorder p A ω₀ ω₁ I).2) ∘ restrictClause A = fun J => (ω₀ J).2 :=
-    funext fun J => congrArg Prod.snd (congrFun (glueDisorder_restrictClause p A ω₀ ω₁) J)
   have h := integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div hθm hθ0 (gaussianReal 0 w) A
     (fun I => (glueDisorder p A ω₀ ω₁ I).1) (fun I => (glueDisorder p A ω₀ ω₁ I).2) hF hC
-  rw [hr, ht] at h
-  exact h
+  rwa [glueDisorder_comp_restrictClause (f := Prod.fst),
+    glueDisorder_comp_restrictClause (f := Prod.snd)] at h
 
 /-- **The mean of a product of Gibbs averages as the mean of a product of cavity ratios.** The
 disorder of all clauses is the glued pair `(ω₁, ω₀)` of independent disorders. -/
@@ -92,7 +88,7 @@ theorem integral_prod_integral_dilutedGibbs_eq_integral_prod_div {J : Type*} [Fi
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) := by
-  have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
+  have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.of_uncurry_left
   have hΦ := measurePreserving_glueDisorder p A ((poissonMeasure lam).prod
     (Measure.infinitePi fun _ : ℕ => ν))
   have hg : Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
@@ -142,11 +138,10 @@ theorem MarkLawSymmetric.integral_prod_div_eval_eq {J : Type*} [Fintype J] {ν :
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = p} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) := by
-  have hev : ∀ x : ι, Measurable fun σ : ι → ℝ => σ x := measurable_pi_apply
   rw [← integral_prod_integral_dilutedGibbs_eq_integral_prod_div hθm hθ0 ν lam w {a}
-    (F := fun j σ => f j (σ b)) (fun j => (hf j).comp (hev b)) (fun j σ => hC j _),
+    (F := fun j σ => f j (σ b)) (fun j => (hf j).comp (measurable_pi_apply b)) (fun j σ => hC j _),
     ← integral_prod_integral_dilutedGibbs_eq_integral_prod_div hθm hθ0 ν lam w {a}
-    (F := fun j σ => f j (σ a)) (fun j => (hf j).comp (hev a)) (fun j σ => hC j _)]
+    (F := fun j σ => f j (σ a)) (fun j => (hf j).comp (measurable_pi_apply a)) (fun j σ => hC j _)]
   exact h.integral_prod_integral_eval_eq hθm lam w hf a b
 
 end SpinGlasses

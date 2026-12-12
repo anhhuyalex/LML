@@ -289,15 +289,9 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
         fun I hI k _ => by
         rw [glueDisorder_of_not_disjoint p A _ ω₁ I hI, hωx' ⟨I, hI⟩]
       have hres : (fun I => (glueDisorder p A ω₀ ω₁ (restrictClause A I)).1) =
-          fun I => (ω₀ I).1 := funext fun I => by
-        have := congrFun (glueDisorder_restrictClause p A ω₀ ω₁) I
-        simp only [Function.comp_apply] at this
-        rw [this]
+          fun I => (ω₀ I).1 := glueDisorder_comp_restrictClause Prod.fst p A ω₀ ω₁
       have hres2 : (fun I => (glueDisorder p A ω₀ ω₁ (restrictClause A I)).2) =
-          fun I => (ω₀ I).2 := funext fun I => by
-        have := congrFun (glueDisorder_restrictClause p A ω₀ ω₁) I
-        simp only [Function.comp_apply] at this
-        rw [this]
+          fun I => (ω₀ I).2 := glueDisorder_comp_restrictClause Prod.snd p A ω₀ ω₁
       have hGg : G (glueDisorder p A ω₀ ω₁) = (Measure.pi fun _ : {j // j ∉ A} => η).tilted
             (dilutedEnergy p θ (fun I => (ω₀ I).1) (fun I => (ω₀ I).2)) := by
         rw [hG, hres, hres2]

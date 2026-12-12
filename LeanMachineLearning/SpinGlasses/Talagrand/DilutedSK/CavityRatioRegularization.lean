@@ -83,14 +83,8 @@ theorem exists_exp_neg_le_integral_exp_cavityLaw {w : ℝ≥0} (hw : w ≠ 0) (L
   · exact cavityEnergyBound_nonneg L A _ _ fun i => integral_nonneg fun _ => abs_nonneg _
   · have h := exp_neg_cavityEnergyBound_le_integral_exp hθmeas hθ0 hL (gaussianReal 0 w) hη A
       (fun I => (glueDisorder p A z.2 z.1 I).1) (fun I => (glueDisorder p A z.2 z.1 I).2)
-    have hr : (fun I => (glueDisorder p A z.2 z.1 I).1) ∘ restrictClause A =
-        fun J => (z.2 J).1 :=
-      funext fun J => congrArg Prod.fst (congrFun (glueDisorder_restrictClause p A z.2 z.1) J)
-    have ht : (fun I => (glueDisorder p A z.2 z.1 I).2) ∘ restrictClause A =
-        fun J => (z.2 J).2 :=
-      funext fun J => congrArg Prod.snd (congrFun (glueDisorder_restrictClause p A z.2 z.1) J)
-    rw [hr, ht] at h
-    exact h
+    rwa [glueDisorder_comp_restrictClause (f := Prod.fst),
+      glueDisorder_comp_restrictClause (f := Prod.snd)] at h
 
 /-- **Lemma 6.7.10.** Let `θ` be non positive and `L`-Lipschitz in the clause spins (6.173) with
 `E θ(0)² < ∞` (6.178), the spin law the Gaussian `𝒩(0, w)`, `lam binom (N - 1, p - 1) ≤ γ₀`, and

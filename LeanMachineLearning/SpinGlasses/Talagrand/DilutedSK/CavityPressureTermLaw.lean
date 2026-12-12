@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityAverage
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 
 /-!
 # The pressure term `E log ⟨Av ℰ_r⟩_X` of (6.105) for i.i.d. terms
@@ -45,24 +46,14 @@ theorem integral_log_termsCavityAverage_eq_fin {F : Type*} [Fintype F] [Decidabl
         ∂Measure.pi (fun _ : F => κ) =
       ∫ z, Real.log (termsCavityAverage (F := Fin (Fintype.card F)) (fun j => (z j).1)
         fun i => (z i.1).2 i.2) ∂Measure.pi (fun _ : Fin (Fintype.card F) => κ) := by
-  set e : Fin (Fintype.card F) ≃ F := (Fintype.equivFin F).symm with he
-  have hΦ := measurePreserving_piCongrLeft (α := fun _ : F => ((Fin (q + 1) → ℤˣ) → ℝ) ×
-    (Fin q → ℝ)) (fun _ => κ) e
-  have hmeas : Measurable fun z : F → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) =>
-      Real.log (termsCavityAverage (F := F) (fun j => (z j).1) fun i => (z i.1).2 i.2) := by
-    refine Real.measurable_log.comp (measurable_termsCavityAverage (fun j s => ?_) fun i => ?_)
-    · exact (measurable_pi_apply s).comp (measurable_fst.comp (measurable_pi_apply j))
-    · exact (measurable_pi_apply i.2).comp (measurable_snd.comp (measurable_pi_apply i.1))
-  rw [← hΦ.integral_comp' (g := fun z => Real.log (termsCavityAverage (F := F)
-    (fun j => (z j).1) fun i => (z i.1).2 i.2))]
+  have hΦ := integral_pi_comp_equiv (μ := κ) (Fintype.equivFin F)
+    (fun z : F → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) => Real.log (termsCavityAverage
+      (F := F) (fun j => (z j).1) fun i => (z i.1).2 i.2))
+  rw [hΦ]
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
-  simp only
-  refine congrArg Real.log ?_
-  rw [termsCavityAverage_comp_equiv e]
-  have h1 : ∀ j, (MeasurableEquiv.piCongrLeft (fun _ : F => ((Fin (q + 1) → ℤˣ) → ℝ) ×
-      (Fin q → ℝ)) e z (e j)) = z j := fun j => by
-    simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_apply]
-  simp only [h1]
+  have h := termsCavityAverage_comp_equiv (q := q) (Fintype.equivFin F)
+    (fun j => (z j).1) (fun i => (z i.1).2 i.2)
+  exact congrArg Real.log h.symm
 
 /-- **`|E log ⟨Av ℰ⟩_X| ≤ m E ∑_x |Θ x|` for `m` i.i.d. terms.** The data have means in `[-1, 1]`
 almost surely, and `|log ⟨Av ℰ⟩_X|` is at most the sum over the terms of `∑_x |Θ_j x|`. -/
