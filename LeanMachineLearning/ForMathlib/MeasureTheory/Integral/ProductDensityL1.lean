@@ -27,20 +27,21 @@ open Finset MeasureTheory
 
 namespace MeasureTheory
 
-variable {ι E : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace E] {μ : ι → Measure E}
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {E : ι → Type*} [∀ i, MeasurableSpace (E i)]
+  {μ : ∀ i, Measure (E i)}
   [∀ i, SigmaFinite (μ i)]
 
 /-- **The `L¹` distance between two product densities.** For nonnegative integrable `a i, b i`,
 `∫ |∏ a i (x i) - ∏ b i (x i)| ≤ ∑ j, (∏_{m < j} ∫ b m) (∏_{m > j} ∫ a m) ∫ |a j - b j|`:
 replace one density at a time, `b` before and `a` after the index `j`. -/
-theorem integral_abs_prod_sub_prod_le {a b : ι → E → ℝ} (ha0 : ∀ i x, 0 ≤ a i x)
+theorem integral_abs_prod_sub_prod_le {a b : ∀ i, E i → ℝ} (ha0 : ∀ i x, 0 ≤ a i x)
     (hb0 : ∀ i x, 0 ≤ b i x) (ha : ∀ i, Integrable (a i) (μ i))
     (hb : ∀ i, Integrable (b i) (μ i)) :
     ∫ x, |∏ i, a i (x i) - ∏ i, b i (x i)| ∂Measure.pi μ ≤
       ∑ j, (∏ m ∈ univ.filter (· < j), ∫ y, b m y ∂μ m) *
         (∏ m ∈ univ.filter (j < ·), ∫ y, a m y ∂μ m) * ∫ y, |a j y - b j y| ∂μ j := by
-  let g : ι → ι → E → ℝ := fun j m => if m < j then b m else if m = j then
-    fun y => |a j y - b j y| else a m
+  let g : ι → (∀ m, E m → ℝ) := fun j m => if m < j then b m else if m = j then
+    fun y => |a m y - b m y| else a m
   have hg0 : ∀ j m y, 0 ≤ g j m y := fun j m y => by
     simp only [g]; split_ifs
     · exact hb0 _ _
@@ -51,7 +52,7 @@ theorem integral_abs_prod_sub_prod_le {a b : ι → E → ℝ} (ha0 : ∀ i x, 0
     · exact hb m
     · subst h2; exact ((ha m).sub (hb m)).abs
     · exact ha m
-  have hpt : ∀ x : ι → E, |∏ i, a i (x i) - ∏ i, b i (x i)| ≤ ∑ j, ∏ m, g j m (x m) := fun x => by
+  have hpt : ∀ x : ∀ i, E i, |∏ i, a i (x i) - ∏ i, b i (x i)| ≤ ∑ j, ∏ m, g j m (x m) := fun x => by
     let G : Finset ι → ℝ := fun S => ∏ m, if m ∈ S then b m (x m) else a m (x m)
     have htel := Finset.sum_filter_lt_sub_filter_le G univ
     have hG0 : G ∅ = ∏ i, a i (x i) := by simp [G]
@@ -121,7 +122,7 @@ theorem integral_abs_prod_sub_prod_le {a b : ι → E → ℝ} (ha0 : ∀ i x, 0
 /-- **Talagrand (6.164).** For probability densities, the `L¹` distance of the product densities is
 at most the sum of the `L¹` distances of the factors:
 `∫ |∏ a i (x i) - ∏ b i (x i)| ≤ ∑ j, ∫ |a j - b j|`. -/
-theorem integral_abs_prod_sub_prod_le_sum {a b : ι → E → ℝ} (ha0 : ∀ i x, 0 ≤ a i x)
+theorem integral_abs_prod_sub_prod_le_sum {a b : ∀ i, E i → ℝ} (ha0 : ∀ i x, 0 ≤ a i x)
     (hb0 : ∀ i x, 0 ≤ b i x) (ha : ∀ i, Integrable (a i) (μ i))
     (hb : ∀ i, Integrable (b i) (μ i)) (ha1 : ∀ i, ∫ y, a i y ∂μ i = 1)
     (hb1 : ∀ i, ∫ y, b i y ∂μ i = 1) :

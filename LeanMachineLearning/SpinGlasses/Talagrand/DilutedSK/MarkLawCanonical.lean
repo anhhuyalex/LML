@@ -180,6 +180,21 @@ theorem ConcaveLipschitzMarks.comp_perm {A : ℝ≥0} (ρ : Equiv.Perm (Fin p)) 
   · refine (hf.2.1 _ _).trans (le_of_eq ?_)
     exact congrArg ((A : ℝ) * ·) (Equiv.sum_comp ρ fun j => dist (s j) (s' j))
 
+/-- Realize a slot-invariant law on the subtype of concave Lipschitz marks, keeping its
+second moment at the origin. -/
+theorem exists_measurable_concaveLipschitzMarks {θ : T → (Fin p → ℝ) → ℝ} {A : ℝ≥0}
+    (hθm : ∀ s, Measurable fun t => θ t s) (hθK : ∀ t, θ t ∈ ConcaveLipschitzMarks p A)
+    (ν : Measure T) (hM : Integrable (fun t => θ t 0 ^ 2) ν)
+    (hsym : ∀ ρ : Equiv.Perm (Fin p), ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ) :
+    ∃ f : T → ConcaveLipschitzMarks p A, Measurable f ∧ (∀ t, θ t = (f t).1) ∧
+      Integrable (fun m => m.1 0 ^ 2) (ν.map f) ∧
+      MarkLawSymmetric p (fun m : ConcaveLipschitzMarks p A => m.1) (ν.map f) := by
+  have hm : Measurable θ := measurable_pi_iff.2 hθm
+  refine ⟨fun t => ⟨θ t, hθK t⟩, hm.subtype_mk, fun _ => rfl, ?_,
+    markLawSymmetric_subtype hm _ (fun ρ _ h => ConcaveLipschitzMarks.comp_perm ρ h) hθK hsym⟩
+  exact (integrable_map_measure (((measurable_pi_apply 0).comp
+    measurable_subtype_coe).pow_const 2).aestronglyMeasurable hm.subtype_mk.aemeasurable).2 hM
+
 /-- **Theorem 6.7.8 (6.193) for fixed distinct sites, under the function law form of the
 symmetry.** The hypothesis of `MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le` (a
 `ν`-preserving map of the parameter space realising each slot permutation) is replaced by the
@@ -203,29 +218,23 @@ theorem exists_abs_coupledAt_sub_decoupledAt_le_of_law [Finite J] {p : ℕ}
       ∀ i : S → ι, Function.Injective i →
       |coupledAt p θ w (dilutedDisorder ι p ν lam) U V i -
         decoupledAt p θ w (dilutedDisorder ι p ν lam) U V i| ≤ ε := by
-  have hθK : ∀ t, θ t ∈ ConcaveLipschitzMarks p A := fun t => ⟨hθc t, hA t, hθ0 t⟩
-  have hθm0 : Measurable θ := measurable_pi_iff.2 hθm
-  set K := ConcaveLipschitzMarks p A
-  set θK : T → K := fun t => ⟨θ t, hθK t⟩ with hθKdef
-  have hθKm : Measurable θK := hθm0.subtype_mk
+  let K := ConcaveLipschitzMarks p A
+  obtain ⟨θK, hθKm, hθK, hM', hsymK⟩ := exists_measurable_concaveLipschitzMarks
+    hθm (fun t => ⟨hθc t, hA t, hθ0 t⟩) ν hM hsym
   have : IsProbabilityMeasure (ν.map θK) :=
     (Measure.isProbabilityMeasure_map_iff hθKm.aemeasurable).2 inferInstance
   have hθm' : ∀ s, Measurable fun f : K => f.1 s := fun s =>
     (measurable_pi_apply s).comp measurable_subtype_coe
   have hA' : ∀ (f : K) (s s' : Fin p → ℝ), |f.1 s - f.1 s'| ≤ A * ∑ j, dist (s j) (s' j) :=
     fun f => f.2.2.1
-  have hM' : Integrable (fun f : K => f.1 0 ^ 2) (ν.map θK) :=
-    (integrable_map_measure ((hθm' 0).pow_const 2).aestronglyMeasurable
-      hθKm.aemeasurable).2 hM
   obtain ⟨N₀, hN₀⟩ := MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le (T := K) hp
     (θ := fun f : K => f.1) (A := A) hθm' (fun f => f.2.1) hA' (fun f => f.2.2.2) (ν.map θK) hM'
-    (markLawSymmetric_subtype hθm0 K (fun ρ f hf => ConcaveLipschitzMarks.comp_perm ρ hf) hθK
-      hsym) hw hUc hUb hV hε (γ₀ := γ₀)
+    hsymK hw hUc hUb hV hε (γ₀ := γ₀)
   refine ⟨N₀, fun ι _ _ hN lam hlam i hi => ?_⟩
   have hjoint := measurable_uncurry_of_abs_sub_le hθm' hA'
   have hU : ∀ j, Measurable (U j) := fun j => (hUc j).measurable
-  rw [coupledAt_eq_of_comp hθKm (fun _ => rfl) hjoint w _ hU hV.measurable i,
-    decoupledAt_eq_of_comp hθKm (fun _ => rfl) hjoint w _ hU hV.measurable i,
+  rw [coupledAt_eq_of_comp hθKm hθK hjoint w _ hU hV.measurable i,
+    decoupledAt_eq_of_comp hθKm hθK hjoint w _ hU hV.measurable i,
     map_dilutedDisorder_comp_marks hθKm ν lam]
   exact hN₀ ι hN lam hlam i hi
 

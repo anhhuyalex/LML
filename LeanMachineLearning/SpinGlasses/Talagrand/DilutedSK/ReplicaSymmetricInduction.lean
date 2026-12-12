@@ -231,6 +231,18 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
         rw [mul_add]; linarith
       _ = _ := by rw [hAn1]; ring
 
+/-- An affine recursion with nonnegative coefficient at most `1/2` stays below twice its
+nonnegative initial value. -/
+theorem le_two_mul_of_succ_eq_add_mul {A : ℕ → ℝ} {a c : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c)
+    (hc' : c ≤ 1 / 2) (hzero : A 0 = a) (hsucc : ∀ n, A (n + 1) = a + c * A n) :
+    ∀ n, A n ≤ 2 * a := by
+  intro n
+  induction n with
+  | zero => rw [hzero]; linarith
+  | succ n ih =>
+    rw [hsucc]
+    nlinarith [mul_le_mul_of_nonneg_left ih hc, mul_le_mul_of_nonneg_right hc' ha]
+
 /-- **(6.66) and (6.67).** If moreover the ratio `40 p³ (γ₀ + γ₀³) B` of the recursion for `A` is
 at most `1/2`, then `A n ≤ 2 A₀` for every `n`, and letting `n → ∞` in
 `cost_le_of_poisson_recursion` gives `c γ N k ≤ 2 k³ A₀ / N`. -/
@@ -247,14 +259,7 @@ theorem cost_le_of_poisson_recursion_of_le_half {p : ℕ} (hp : 1 ≤ p) {γ₀ 
   have hA00 : 0 ≤ A₀ := by
     have : (0 : ℝ) ≤ 4 * p := by positivity
     linarith
-  have hA2 : ∀ n, A n ≤ 2 * A₀ := by
-    intro n
-    induction n with
-    | zero => rw [hA0]; linarith
-    | succ n ih =>
-      rw [hA n]
-      have hq0 : 0 ≤ 40 * (p : ℝ) ^ 3 * (γ₀ + γ₀ ^ 3) * B := by positivity
-      nlinarith [mul_le_mul_of_nonneg_left ih hq0]
+  have hA2 := le_two_mul_of_succ_eq_add_mul hA00 (by positivity) hq hA0 hA
   have hlim : Filter.Tendsto (fun n : ℕ => 2 * (1 / 2 : ℝ) ^ n * k + k ^ 3 * (2 * A₀) / N)
       Filter.atTop (nhds (2 * 0 * k + k ^ 3 * (2 * A₀) / N)) :=
     (((tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)

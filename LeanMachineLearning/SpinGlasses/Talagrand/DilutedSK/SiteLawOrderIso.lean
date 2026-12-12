@@ -94,11 +94,7 @@ theorem measurePreserving_comp_clause_orderIso [MeasurableSpace T] (e : κ ≃o 
     MeasurePreserving (fun (ω' : {I : Finset κ' // I.card = p} → ℕ × (ℕ → T)) I =>
         ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩)
       (dilutedDisorder κ' p ν lam) (dilutedDisorder κ p ν lam) := by
-  let cl : {I : Finset κ // I.card = p} ≃ {I : Finset κ' // I.card = p} :=
-    { toFun := fun I => ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩
-      invFun := fun I => ⟨I.1.map e.symm.toEquiv.toEmbedding, card_map_orderIso e.symm I⟩
-      left_inv := fun I => by ext x; simp
-      right_inv := fun I => by ext x; simp }
+  let cl := clauseEquiv (p := p) e.toEquiv
   exact measurePreserving_pi_reindex ((poissonMeasure lam).prod
     (Measure.infinitePi fun _ : ℕ => ν)) cl.symm (f := fun _ => id)
     fun _ => MeasurePreserving.id _

@@ -22,6 +22,7 @@ random element has diameter `c` (`MeasureTheory.transportCost_map_poissonMeasure
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
+open Filter Topology
 open scoped ENNReal NNReal
 
 namespace MeasureTheory
@@ -126,5 +127,23 @@ theorem transportCost_map_poissonMeasure_prod_le_abs_sub (R : Measure Ω) [IsPro
   rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast hab)),
     ← NNReal.coe_sub hab, ENNReal.ofReal_coe_nnreal]
   exact h
+
+/-- A convergent sequence of Poisson means gives transport convergence of the associated
+mixtures when the possible counts have a uniformly bounded effect. -/
+theorem tendsto_transportCost_map_poissonMeasure_prod (R : Measure Ω) [IsProbabilityMeasure R]
+    {F : ℕ × Ω → Y} (hF : Measurable F) {c : ℝ≥0∞} (hc : c ≠ ∞)
+    (hdiam : ∀ ω n m, edist (F (n, ω)) (F (m, ω)) ≤ c) {κ : Type*} {l : Filter κ}
+    {r : κ → ℝ≥0} {a : ℝ≥0} (hr : Tendsto r l (𝓝 a)) :
+    Tendsto (fun n => transportCost edist (((poissonMeasure (r n)).prod R).map F)
+      (((poissonMeasure a).prod R).map F)) l (𝓝 0) := by
+  have hrate : Tendsto (fun n => (r n : ℝ)) l (𝓝 (a : ℝ)) :=
+    (NNReal.continuous_coe.tendsto a).comp hr
+  have habs : Tendsto (fun n => |(r n : ℝ) - a|) l (𝓝 0) := by
+    simpa using (hrate.sub (tendsto_const_nhds (x := (a : ℝ)))).abs
+  have hu : Tendsto (fun n => c * ENNReal.ofReal |(r n : ℝ) - a|) l (𝓝 0) := by
+    have h := (ENNReal.continuous_ofReal.tendsto 0).comp habs
+    simpa using ENNReal.Tendsto.const_mul h (a := c) (Or.inr hc)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hu (fun _ => bot_le)
+    (fun n => transportCost_map_poissonMeasure_prod_le_abs_sub R hF hdiam (r n) a)
 
 end MeasureTheory

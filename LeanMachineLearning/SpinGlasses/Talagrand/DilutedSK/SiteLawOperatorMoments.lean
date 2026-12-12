@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudOpe
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioExchange
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteLawOrderIso
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnaryClauses
 
 /-!
 # Theorem 6.7.9: the moments of `μ_N` are asymptotically invariant under `T`
@@ -226,21 +227,17 @@ theorem exists_canonical_concaveLipschitzMarks {q : ℕ}
         continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam, i] =
           continuousSpinOperator η (fun f : ConcaveLipschitzMarks (q + 1) A => f.1) (ν.map θK) γ
             siteLaw[η, θ, ν, lam, i] := by
-  set K := ConcaveLipschitzMarks (q + 1) A
-  have hθK : ∀ t, θ t ∈ K := fun t => ⟨hθc t, hA t, hθ0 t⟩
-  have hθm0 : Measurable θ := measurable_pi_iff.2 hθm
-  have hθKm : Measurable fun t => (⟨θ t, hθK t⟩ : K) := hθm0.subtype_mk
-  have : IsProbabilityMeasure (ν.map fun t => (⟨θ t, hθK t⟩ : K)) :=
+  let K := ConcaveLipschitzMarks (q + 1) A
+  obtain ⟨θK, hθKm, hθK, hM', hsymK⟩ := exists_measurable_concaveLipschitzMarks
+    hθm (fun t => ⟨hθc t, hA t, hθ0 t⟩) ν hM hsym
+  have hprob : IsProbabilityMeasure (ν.map θK) :=
     (Measure.isProbabilityMeasure_map_iff hθKm.aemeasurable).2 inferInstance
   have hθm' : ∀ s, Measurable fun f : K => f.1 s := fun s =>
     (measurable_pi_apply s).comp measurable_subtype_coe
   have hjoint := measurable_uncurry_of_abs_sub_le hθm' fun f => f.2.2.1
   have hθj := measurable_uncurry_of_abs_sub_le hθm hA
-  refine ⟨fun t => ⟨θ t, hθK t⟩, hθKm, this,
-    (integrable_map_measure ((hθm' 0).pow_const 2).aestronglyMeasurable hθKm.aemeasurable).2 hM,
-    markLawSymmetric_subtype hθm0 K (fun ρ f hf => ConcaveLipschitzMarks.comp_perm ρ hf) hθK hsym,
-    fun ι _ _ lam γ i =>
-      ⟨siteLaw_comp_marks η hθKm (fun _ => rfl) hjoint (fun f => f.2.2.2) ν lam i, ?_⟩⟩
+  refine ⟨θK, hθKm, hprob, hM', hsymK, fun ι _ _ lam γ i =>
+    ⟨siteLaw_comp_marks η hθKm hθK hjoint (fun f => f.2.2.2) ν lam i, ?_⟩⟩
   have hY : Measurable fun ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T) =>
       gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) i :=
     (measurable_pi_apply _).comp (measurable_gibbsSiteDensity (Sθ := fun _ => 0) η hθj hθ0)
@@ -254,7 +251,7 @@ theorem exists_canonical_concaveLipschitzMarks {q : ℕ}
         (fun t => hθj.comp measurable_prodMk_left) hθ0 i
     rw [Measure.map_apply hY (isClosed_setOf_ae_nonneg_integral_eq_one _).measurableSet, huniv,
       measure_univ]
-  exact continuousSpinOperator_comp_marks η hθKm (fun _ => rfl) hjoint (fun f => f.2.2.2) ν γ _
+  exact continuousSpinOperator_comp_marks η hθKm hθK hjoint (fun f => f.2.2.2) ν γ _
     hC
 
 /-- **Theorem 6.7.9 (6.203)-(6.204) under the function law form of the symmetry.** As
@@ -355,5 +352,44 @@ theorem tendsto_transportCost_continuousSpinOperator_siteLaw_of_law
     (fun f => f.2.2.1) (fun f => f.2.2.2) (ν.map θK) hM' hsym' hw hcard lam hrate).congr
     fun N => ?_
   rw [(hlaw (ι N) (lam N) γ (i N)).2, (hlaw (ι N) (lam N) γ (i N)).1]
+
+/-- Theorem 6.7.13 for unary clauses. The rate controls the only Poisson count affecting a
+site, and each normalized one-site weight is a probability density. -/
+theorem tendsto_transportCost_continuousSpinOperator_siteLaw_unary
+    {α : Type*} [MeasurableSpace α] (η : Measure α) [IsProbabilityMeasure η]
+    [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
+    [SecondCountableTopology (Lp ℝ 1 η)] {ι : ℕ → Type u1}
+    [∀ N, Fintype (ι N)] [∀ N, LinearOrder (ι N)] (i : ∀ N, ι N)
+    {θ : T → (Fin 1 → α) → ℝ} {Sθ : T → ℝ} (hθm : Measurable (uncurry θ))
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
+    {lam : ℕ → ℝ≥0} {γ : ℝ≥0} (hrate : Tendsto lam atTop (𝓝 γ)) :
+    Tendsto (fun N => transportCost edist
+      (siteLaw[η, θ, ν, lam N, i N])
+      (continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N])) atTop (𝓝 0) := by
+  let D : Lp ℝ 1 η := (exists_ae_nonneg_integral_eq_one (η := η)).choose
+  obtain ⟨hD0, hD1⟩ : (0 ≤ᵐ[η] D) ∧ ∫ x, D x ∂η = 1 :=
+    (exists_ae_nonneg_integral_eq_one (η := η)).choose_spec
+  let F (b : ℕ × (ℕ → T)) : Lp ℝ 1 η := fieldAt[η, θ, 0, b.1, b.2, fun _ => D]
+  have hF : Measurable F := measurable_from_prod_countable_right fun r =>
+    measurable_continuousSpinField_params_of_le hθm hθ r (X := fun _ => D)
+      (fun _ => hD0) (fun _ => hD1)
+  have hmem (n : ℕ) (t : ℕ → T) := continuousSpinField_mem_of_le (η := η) (q := 0)
+    (fun s => hθm.comp measurable_prodMk_left) hθ n t (X := fun _ => D)
+    (fun _ => hD0) (fun _ => hD1)
+  let R := Measure.infinitePi fun _ : ℕ => ν
+  let P (t : ℝ≥0) := ((poissonMeasure t).prod R).map F
+  have hdiam (t : ℕ → T) (n m : ℕ) : edist (F (n, t)) (F (m, t)) ≤ 2 :=
+    edist_le_two_of_ae_nonneg_of_integral_eq_one
+      (hmem n t).1 (hmem n t).2 (hmem m t).1 (hmem m t).2
+  have hlim : Tendsto (fun N => transportCost edist (P (lam N)) (P γ)) atTop (𝓝 0) :=
+    tendsto_transportCost_map_poissonMeasure_prod R hF ENNReal.ofNat_ne_top hdiam hrate
+  refine hlim.congr fun N => ?_
+  let μ₀ := Measure.dirac D
+  have hsite : siteLaw[η, θ, ν, lam N, i N] = P (lam N) :=
+    (map_gibbsSiteDensity_unary η hθm hθ ν (lam N) μ₀ (i N)).trans
+      (continuousSpinOperator_unary_eq_map η ν (lam N) μ₀ hF)
+  have hP : IsProbabilityMeasure (P (lam N)) :=
+    (Measure.isProbabilityMeasure_map_iff hF.aemeasurable).2 inferInstance
+  rw [hsite, continuousSpinOperator_unary_eq_map η ν γ (P (lam N)) hF]
 
 end SpinGlasses

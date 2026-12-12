@@ -51,12 +51,6 @@ namespace SpinGlasses
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {p : ℕ}
 
-/-- The action of a permutation of the sites on the clauses (the `p`-subsets of the sites). -/
-def clauseEquiv (π : Equiv.Perm ι) :
-    {I : Finset ι // I.card = p} ≃ {I : Finset ι // I.card = p} :=
-  (Equiv.finsetCongr π).subtypeEquiv fun I => by
-    simp [Equiv.finsetCongr_apply]
-
 omit [Fintype ι] [LinearOrder ι] in
 /-- The relabelled clause is the image of the clause. -/
 theorem coe_clauseEquiv (π : Equiv.Perm ι) (I : {I : Finset ι // I.card = p}) :

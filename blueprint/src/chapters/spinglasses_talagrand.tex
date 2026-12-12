@@ -86,7 +86,7 @@ Let $N\ge1$ and $\beta\in\mathbb R$. For any two configurations $\sigma^1, \sigm
 \sum_{i<j}x_ix_j=\frac12\big(N^2R^2-N\big)=\frac{N^2}2\Big(R^2-\frac1N\Big).
 \]
 \emph{Step 3.} Multiplying by $\beta^2/N$ gives $\frac{N\beta^2}2\big(R(\sigma^1,\sigma^2)^2-\frac1N\big)$.
-Formalized in \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKReplicaSymmetricBound.lean}.
+Formalized in \texttt{SpinGlasses/Talagrand/DecoupledSystems/SKFirstMoment.lean}.
 \end{proof}
 
 \begin{lemma}[Derivative of a Gaussian expectation along the trigonometric path]\label{lem:sg-tal:path-derivative}
@@ -376,8 +376,8 @@ Section~1.2 of Talagrand establishes the non-interacting baseline: product facto
 \begin{remark}[Differences between the Lean statements and the book in Section~1.2]\label{rem:sg-tal:dev-12}
 \begin{itemize}
 \item The decoupled results are stated for an arbitrary finite index type $\iota$ (with $N=|\iota|$), not only $\mathrm{Fin}\,N$. The decoupled free energy requires the fields $Y_i$ to be identically distributed and $\log\cosh Y_{i_0}$ integrable, which is implicit in the book.
-\item Jensen's bound and the $\beta$-derivative carry explicit integrability hypotheses on $\log Z_N$ (the book does not mention them).
-\item The Lean $\beta$-derivative theorem ends at $N^{-1}\mathbb{E}[\langle u_\sigma\rangle]$. The evaluation in Eq.~(1.84), $\frac{\beta}{2}(1-\mathbb{E}[\langle R_{1,2}^2\rangle])$, obtained by Gaussian integration by parts, is not formalized, and no later theorem uses it.
+\item Jensen's bound and the first form of the $\beta$-derivative carry explicit integrability hypotheses on $\log Z_N$ (the book does not mention them).
+\item The $\beta$-derivative is formalized in two steps: first $N^{-1}\mathbb{E}[\langle u_\sigma\rangle]$ (with an integrability hypothesis on $\log Z_N$), then the evaluation of Eq.~(1.84), $\frac{\beta}{2}(1-\mathbb{E}[\langle R_{1,2}^2\rangle])$, by Gaussian integration by parts. The final form proves the integrability of $\log Z_N$ instead of assuming it, so it holds for every $N\ge1$, $\beta$ and $h$, as in the book. No later theorem uses it.
 \end{itemize}
 \end{remark}
 
@@ -536,12 +536,21 @@ Formalized in \texttt{SpinGlasses/Talagrand/DecoupledSystems/SKFirstMoment.lean}
   \lean{SpinGlasses.hasDerivAt_log_sum_exp_beta,
         SpinGlasses.measurable_disorder_u,
         memLp_coord_pi_gaussianReal,
-        SpinGlasses.hasDerivAt_sk_free_energy_beta}
+        SpinGlasses.hasDerivAt_sk_free_energy_beta,
+        SpinGlasses.sk_disorder_eq_dotProduct,
+        SpinGlasses.integral_sk_pair_field_mul_eq_overlap,
+        SpinGlasses.hasDerivAt_sk_free_energy_beta_overlap}
+  \uses{thm:sg-tal:covariance}
   \leanok
-\talsource{Lemma~1.3.11: Eq.~(1.83) and the first line of Eq.~(1.85); the evaluation (1.84) is not formalized}
+\talsource{Lemma~1.3.11: Eqs.~(1.83)--(1.85)}
 Let $N\ge1$, $h\in\mathbb R$, $u_\sigma(g)=N^{-1/2}\sum_{i<j}g_{ij}\sigma_i\sigma_j$ and suppose $\log Z_N(b,h)$ is integrable under the disorder at $b=\beta$. For fixed disorder, $b \mapsto \log Z_N(b)$ has derivative $\langle u_\sigma \rangle_b$, and (Lemma~1.3.11, Eq.~(1.83) after taking expectation, first line of Eq.~(1.85))
 \[
 \frac{\partial p_N}{\partial \beta} = \frac{1}{N}\, \mathbb{E}\big[\langle u_\sigma \rangle\big].
+\]
+Moreover, for every $N\ge1$ and all $\beta,h\in\mathbb R$, without any integrability hypothesis (Eq.~(1.84)),
+\[
+\frac{\partial p_N}{\partial \beta} = \frac{\beta}{2}\big(1-\mathbb{E}\big[\langle R_{1,2}^2\rangle\big]\big),
+\qquad R_{1,2}=\frac1N\sum_{i\le N}\sigma^1_i\sigma^2_i .
 \]
 \end{theorem}
 \begin{proof}
@@ -558,8 +567,19 @@ which is integrable and independent of $b$. Dominated differentiation under the 
 \[
 \frac{\partial p_N}{\partial\beta}=\frac1N\,\frac{\partial}{\partial\beta}\mathbb E\log Z_N=\frac1N\,\mathbb E\big[\langle u_\sigma\rangle\big].
 \]
+\emph{Step 3 (covariance).} Write $u_\sigma=c_\sigma\cdot g$ with $c_\sigma(i,j)=N^{-1/2}\sigma_i\sigma_j$ for $i<j$. For linear forms of independent standard Gaussians, $\mathbb E[(a\cdot g)(b\cdot g)]=a\cdot b$, and since $\sigma_i^2\tau_i^2=1$,
+\[
+\mathbb E[u_\sigma u_\tau]=\frac1N\sum_{i<j}\sigma_i\tau_i\sigma_j\tau_j
+=\frac1{2N}\Big(\big(\sum_i\sigma_i\tau_i\big)^2-N\Big)=\frac12\big(NR(\sigma,\tau)^2-1\big).
+\]
+\emph{Step 4 (Gaussian integration by parts).} The family $(u_\sigma,\beta u_\sigma)_\sigma$ is a centered Gaussian vector, and the Gibbs measure is the counting measure tilted by $\beta u_\sigma+h\sum_i\sigma_i$. Gaussian integration by parts for the Gibbs measure (Panchenko's Lemma~1.1) gives
+\[
+\mathbb E\langle u_\sigma\rangle=\mathbb E\big\langle C(\sigma^1,\sigma^1)-C(\sigma^1,\sigma^2)\big\rangle,\qquad
+C(\sigma,\tau)=\mathbb E[u_\sigma\,\beta u_\tau]=\frac\beta2\big(NR(\sigma,\tau)^2-1\big).
+\]
+Since $R(\sigma,\sigma)=1$, $C(\sigma^1,\sigma^1)-C(\sigma^1,\sigma^2)=\frac{\beta N}2(1-R_{1,2}^2)$, and dividing by $N$ gives (1.84).
+\emph{Step 5 (integrability).} Each energy $\beta u_\sigma+h\sum_i\sigma_i$ is an integrable Gaussian linear form plus a constant, so $\log Z_N$ is integrable, and Step~2 applies with no extra hypothesis. The Gibbs average $\langle R_{1,2}^2\rangle$ is measurable in the disorder and lies in $[0,1]$, so its expectation splits off from the constant $1$.
 Formalized in \texttt{SpinGlasses/Talagrand/DecoupledSystems/SKFirstMoment.lean}.
-\emph{Not formalized:} the evaluation $\frac1N\mathbb{E}[\langle u_\sigma\rangle]=\frac{\beta}{2}(1-\mathbb{E}[\langle R_{1,2}^2\rangle])$ by Gaussian integration by parts; see Remark~\ref{rem:sg-tal:dev-12}.
 \end{proof}
 
 \section{Guerra's Smart Path Interpolation and the RS Upper Bound (Talagrand Section~1.3)}\label{sec:sg-tal:guerra-rs}
@@ -661,7 +681,7 @@ because $\sum_ia_i=N R(\sigma,\tau)$ and $a_i^2=1$. Hence the covariance equals
 \[
 \frac{\beta^2}{2N}\big(N^2R^2-N\big)=\frac{N\beta^2}{2}\Big(R(\sigma,\tau)^2-\frac1N\Big).
 \]
-Formalized in \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKReplicaSymmetricBound.lean}.
+Formalized in \texttt{SpinGlasses/Talagrand/DecoupledSystems/SKFirstMoment.lean} (the general linear-form covariance is in \texttt{ForMathlib/Probability/Moments/GaussianPiLinearForm.lean}).
 \end{proof}
 
 \begin{lemma}[Algebraic assembly of the smart-path covariance difference]
@@ -6670,6 +6690,30 @@ Theorem~\ref{thm:sg-tal:residual} applies.  For $x>1$ compare with the center $1
 resulting thresholds.
 \end{proof}
 
+\begin{remark}[Erratum: the proof of Proposition~1.9.5 does not cover $h=0$]\label{rem:sg-tal:prop-195-zero-field}
+\uses{thm:sg-tal:prop-195, thm:sg-tal:residual}
+The book states Proposition~1.9.5 for all $\beta$ and $h$, with $q$ the solution of (1.74). Its proof of (1.279) uses the following step:
+since $\Phi(q)=q$ and $\Phi(x)/x$ is strictly decreasing (Proposition~A.14.1), $x-\Phi(x)\ne0$ for every $x\ne q$, so
+$|x-\Phi(x)|\ge K^{-1}|x-q|$ for all $x\ge0$. When $h=0$ this step fails: $\Phi(0)=\mathbb E\tanh^2(0)=0$, so $x=0$ is a second solution
+of $\Phi(x)=x$, and $|x-\Phi(x)|\to0$ as $x\to0$. The two possible readings of ``$q$'' at $h=0$ give the following.
+\begin{itemize}
+\item \emph{$q=0$.} Then (1.279) is true with $K=1$, for a trivial reason. Flipping the second replica, $\sigma^2\mapsto-\sigma^2$, leaves the
+two-replica Gibbs measure unchanged when $h=0$ and changes the sign of $R_{1,2}$, so $\nu(R_{1,2})=0$; Jensen's inequality then gives
+$|x|=|x-\nu(R_{1,2})|\le\nu(|R_{1,2}-x|)$. Part (b), however, needs (1.271) at $q=0$, that is, Proposition~1.9.2 at $q=0$. The book's proof of Lemma~1.9.4 cites
+Lemma~1.9.3, Eq.~(1.272), $\beta^2(1-4q+3\hat q)<1$, to divide by $1-\beta^2(1-4q+3\hat q)$. At $q=0$ that inequality reads $\beta^2<1$ and
+contradicts (1.266), which reads $\beta^2>1$ at $q=0$. The divisor $1-\beta^2$ is still nonzero, but whether the Section~1.8 expansion behind
+Lemma~1.9.4 holds at $q=0$, $\beta>1$ is not checked here, and the Lean form of Proposition~1.9.2 assumes $q>0$.
+\item \emph{$q>0$, the positive solution.} Proposition~1.9.2 is then true but carries no information: the same symmetry gives
+$\nu((R_{1,2}-q)^2)=\nu(R_{1,2}^2)+q^2\ge q^2$. Taking $x=0$ in (1.279) gives $q\le K(\nu(|R_{1,2}|)+1/N)$, that is, $\mathbb E\langle|R_{1,2}|\rangle$
+stays bounded away from $0$ for large $N$. This says that the overlap does not concentrate at $0$, and it is expected to hold for $\beta>1$
+(from the Parisi theory of Volume~II). It is a much deeper fact than anything proved in this section, and the book's argument does not give it.
+\end{itemize}
+Consequently the book's proofs of Proposition~1.9.5, Proposition~1.9.7 and Theorem~1.9.6 cover $h\ne0$ only. The Lean statements
+(Theorems~\ref{thm:sg-tal:prop-195}, \ref{thm:sg-tal:prop-197} and~\ref{thm:sg-tal:thm-196}) carry the hypothesis $h\ne0$ for this reason,
+and the case $h=0$ is not formalized. The Lean form of (1.279) is also slightly sharper than the book's: the term $1/N$ is absent, because the
+last-spin product $\varepsilon_1\varepsilon_2$ is handled exactly.
+\end{remark}
+
 \begin{theorem}[Eq.~(1.286), finite form]
 \label{thm:sg-tal:coupled-log}
   \lean{SpinGlasses.log_sum_sum_exp_coupled_sub}
@@ -12430,3 +12474,21 @@ Added by this blueprint and not in the book: the real-moment Guerra-type bound
 (Theorem~\ref{thm:sg-tal:replica-large-beta}). Overall, everything the book proves is formalized; the open
 items are unproved remarks of the book, or a route the book declines to use.
 \end{remark}
+
+\section{Errata and differences from the book: Chapter 1}\label{sec:sg-tal:sk-errata}
+% This section lists, sorted by the number of the section of the book, misprints, skipped steps, missing or wrong hypotheses,
+% counterexamples, and rate or constant differences found while formalizing Chapter 1. Each item points to the labelled remark that gives the
+% full explanation. New findings: add an item here and a labelled remark next to the affected node. Earlier findings are recorded in the
+% remarks of the individual sections and are being collected here.
+Each item gives the place in the book (line numbers refer to \texttt{docs/SpinGlasses\_Talagrand\_source\_text.md}), what is printed, what is true,
+a severity, and the remark that explains it. Severities: \emph{misprint}, \emph{wrong constant}, \emph{false as printed}, \emph{missing hypothesis}
+(the proof uses something the statement omits), \emph{skipped step}, \emph{sharper in Lean}, \emph{design choice}, and \emph{restriction in the
+formalization} (the book is fine, Lean does not cover the case yet).
+\begin{itemize}
+\item \textbf{Section 1.9, Proposition~1.9.5 (lines 3959--3991).} Printed: (1.279) and (1.280) for all $\beta,h$, with the proof
+``$\Phi(x)/x$ is decreasing, so $|x-\Phi(x)|\ne0$ for $x\ne q$''. True: at $h=0$, $x=0$ also solves $\Phi(x)=x$, so the proof covers only $h\ne0$; at $h=0$
+the statement with the positive solution $q$ asserts that $\mathbb E\langle|R_{1,2}|\rangle$ stays bounded away from $0$, which this volume does not prove.
+The same restriction applies to Proposition~1.9.7 and Theorem~1.9.6. Severity: \emph{missing hypothesis} ($h\ne0$). Remark~\ref{rem:sg-tal:prop-195-zero-field}.
+\item \textbf{Section 1.9, Eq.~(1.279) (line 3962).} Printed: $|x-q|\le K(\nu(|R_{1,2}-x|)+1/N)$. Lean proves it without the term $1/N$ (for $h\ne0$).
+Severity: \emph{sharper in Lean}. Remark~\ref{rem:sg-tal:prop-195-zero-field}.
+\end{itemize}

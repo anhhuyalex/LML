@@ -18,6 +18,8 @@ public import Mathlib.Algebra.BigOperators.Field
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
@@ -42,8 +44,12 @@ Eqs. (1.24)–(1.26) and (1.84)).
     \log 2 + \log \cosh h.$$
 * `SpinGlasses.sk_free_energy_le_first_moment`: Eq. (1.24) and (1.26), first-moment bound
   $$p_N(\beta, h) \le \frac{\beta^2}{4}\left(1 - \frac{1}{N}\right) + \log 2 + \log \cosh h.$$
-* `SpinGlasses.hasDerivAt_sk_free_energy_beta`: Lemma 1.3.11, Eq. (1.84),
-  temperature derivative of the expected free energy.
+* `SpinGlasses.hasDerivAt_sk_free_energy_beta`: Lemma 1.3.11, Eq. (1.83) and the first line of
+  (1.85), `∂p_N/∂β = N⁻¹ 𝔼⟨u_σ⟩`.
+* `SpinGlasses.integral_sk_pair_field_mul`, `SpinGlasses.integral_sk_pair_field_mul_eq_overlap`:
+  the covariance `𝔼 u_σ u_τ = (N R(σ, τ)² - 1) / 2` of the SK pair field.
+* `SpinGlasses.hasDerivAt_sk_free_energy_beta_overlap`: Lemma 1.3.11, Eq. (1.84),
+  `∂p_N/∂β = (β/2) (1 - 𝔼⟨R₁,₂²⟩)`, by Gaussian integration by parts for the Gibbs measure.
 
 ## References
 
@@ -291,7 +297,8 @@ lemma measurable_disorder_u (N : ℕ) (σ : Fin N → ℤˣ) :
   refine (Finset.measurable_sum Finset.univ fun p _ => ?_).const_mul _
   exact ((measurable_pi_apply p).mul_const _).mul_const _
 
-/-- **Temperature Derivative of the Expected Free Energy (Lemma 1.3.11, Eq. 1.84):**
+/-- **Temperature Derivative of the Expected Free Energy (Lemma 1.3.11, Eq. (1.83) and the first
+line of (1.85)):**
 The derivative of the expected free energy with respect to inverse temperature `β` equals
 the expected Gibbs average of the normalized Hamiltonian:
 `(d/dβ) p_N(β, h) = N⁻¹ 𝔼 ⟨u_σ⟩`. -/
@@ -368,5 +375,186 @@ theorem hasDerivAt_sk_free_energy_beta {N : ℕ} (hN : 0 < N) (h : ℝ) (β : �
     ring
   simp_rw [heq_f] at h_path
   exact h_path.const_mul (N : ℝ)⁻¹
+
+/-- The SK disorder sum is the linear form `c_σ ⬝ᵥ g` with `c_σ(i, j) = N^{-1/2} σᵢ σⱼ`. -/
+theorem sk_disorder_eq_dotProduct (N : ℕ) (σ : Fin N → ℤˣ) (g : FinPairs N → ℝ) :
+    (Real.sqrt N)⁻¹ * ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ) =
+      (fun p : FinPairs N => (Real.sqrt N)⁻¹ * (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)))
+        ⬝ᵥ g := by
+  simp only [dotProduct, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun p _ => by ring
+
+/-- The covariance of the pair-indexed SK Gaussian field before the elementary off-diagonal
+sum is rewritten in terms of the overlap. -/
+theorem integral_sk_pair_field_mul {N : ℕ} (β : ℝ)
+    (σ τ : Fin N → ℤˣ) :
+    ∫ g : FinPairs N → ℝ,
+      ((Real.sqrt N)⁻¹ * β *
+        ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
+        ((Real.sqrt N)⁻¹ * β *
+          ∑ p : FinPairs N, g p * ((τ p.val.1 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ))
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
+      (N : ℝ)⁻¹ * β ^ 2 *
+        ∑ p : FinPairs N,
+          (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
+            ((τ p.val.1 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ) := by
+  let a : FinPairs N → ℝ := fun p => ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)
+  let b : FinPairs N → ℝ := fun p => ((τ p.val.1 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ)
+  have hmain := integral_normalized_gaussian_linear_form_mul (N : ℝ) β
+    (Nat.cast_nonneg N) a b
+  simpa only [a, b, dotProduct, mul_assoc] using hmain
+
+/-- For Ising configurations, the pair coefficient sum is the square of their overlap minus
+the diagonal.  This is the finite combinatorial ingredient in the SK covariance formula. -/
+theorem sum_sk_pair_coefficient_eq_overlap (N : ℕ) (σ τ : Fin N → ℤˣ) :
+    ∑ p : FinPairs N,
+      (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
+        ((τ p.val.1 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ) =
+      (((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) ^ 2 - N) / 2 := by
+  let x : Fin N → ℝ := fun i => ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)
+  have hsum : ∑ i, x i =
+      (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ) := by
+    rfl
+  have hx_sq (i : Fin N) : x i ^ 2 = 1 := by
+    dsimp [x]
+    rw [mul_pow, units_cast_sq, units_cast_sq]
+    norm_num
+  have hsquares : ∑ i, x i ^ 2 = N := by
+    simp_rw [hx_sq]
+    simp
+  have hbase := sum_finPairs_mul_eq_sub_sum_sq_div_two N x
+  rw [hsum, hsquares] at hbase
+  simpa only [x, Nat.cast_ofNat, mul_assoc, mul_left_comm, mul_comm] using hbase
+
+/-- The covariance of the pair-indexed SK Gaussian field, expressed through the normalized
+overlap of two Ising configurations. -/
+theorem integral_sk_pair_field_mul_eq_overlap {N : ℕ} (hN : 0 < N) (β : ℝ)
+    (σ τ : Fin N → ℤˣ) :
+    ∫ g : FinPairs N → ℝ,
+      ((Real.sqrt N)⁻¹ * β *
+        ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
+        ((Real.sqrt N)⁻¹ * β *
+          ∑ p : FinPairs N, g p * ((τ p.val.1 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ))
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
+      (N : ℝ) * β ^ 2 / 2 *
+        ((((N : ℝ)⁻¹ *
+          ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))) ^ 2 -
+          (N : ℝ)⁻¹)) := by
+  rw [integral_sk_pair_field_mul, sum_sk_pair_coefficient_eq_overlap]
+  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.ne_of_gt hN)
+  field_simp
+
+/-- **Lemma 1.3.11, Eq. (1.84):** `∂p_N/∂β = (β/2) (1 - 𝔼⟨R₁,₂²⟩)`, for every `N ≥ 1`, `β` and `h`.
+The Gibbs average of `u_σ` from `hasDerivAt_sk_free_energy_beta` is evaluated by Gaussian
+integration by parts for the Gibbs measure (`integral_gibbs_average_gaussian`) with the covariance
+`𝔼 u_σ u_τ = (N R(σ, τ)² - 1) / 2` (`integral_sk_pair_field_mul_eq_overlap` at `β = 1`).
+The integrability of `log Z_N` is proved, not assumed. -/
+theorem hasDerivAt_sk_free_energy_beta_overlap {N : ℕ} (hN : 0 < N) (h β : ℝ) :
+    HasDerivAt (fun b => (N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ,
+      Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((Real.sqrt N)⁻¹ * b *
+        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+        h * ∑ i, ((σ i : ℤ) : ℝ)))
+      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
+      (β / 2 * (1 - ∫ g : FinPairs N → ℝ, ∫ s : (Fin N → ℤˣ) × (Fin N → ℤˣ),
+        ((N : ℝ)⁻¹ * ((fun i => ((s.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((s.2 i : ℤ) : ℝ))) ^ 2
+        ∂((Measure.count.tilted fun σ => (Real.sqrt N)⁻¹ * β *
+            (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+            h * ∑ i, ((σ i : ℤ) : ℝ)).prod
+          (Measure.count.tilted fun σ => (Real.sqrt N)⁻¹ * β *
+            (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+            h * ∑ i, ((σ i : ℤ) : ℝ)))
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))) β := by
+  set P : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1
+  set c : (Fin N → ℤˣ) → FinPairs N → ℝ := fun σ p =>
+    (Real.sqrt N)⁻¹ * (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ))
+  set x : (Fin N → ℤˣ) → (FinPairs N → ℝ) → ℝ := fun σ g => (Real.sqrt N)⁻¹ *
+    ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)
+  set y : (Fin N → ℤˣ) → (FinPairs N → ℝ) → ℝ := fun σ g => (Real.sqrt N)⁻¹ * β *
+    ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)
+  set H : (Fin N → ℤˣ) → ℝ := fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)
+  set R : (Fin N → ℤˣ) × (Fin N → ℤˣ) → ℝ := fun s =>
+    (N : ℝ)⁻¹ * ((fun i => ((s.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((s.2 i : ℤ) : ℝ))
+  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have hxc : ∀ σ g, x σ g = c σ ⬝ᵥ g := fun σ g => sk_disorder_eq_dotProduct N σ g
+  have hyc : ∀ σ g, y σ g = (β • c σ) ⬝ᵥ g := fun σ g => by
+    rw [smul_dotProduct, smul_eq_mul, ← hxc]
+    simp only [x, y]
+    ring
+  -- integrability of `log Z_N`
+  have hint : Integrable (fun g => Real.log (∑ σ : Fin N → ℤˣ, Real.exp (y σ g + H σ))) P := by
+    simpa only [one_mul] using integrable_log_sum_exp (μ := P) (β := 1)
+      (H := fun g σ => y σ g + H σ) fun σ => by
+        simp only [hyc]
+        exact ((hasGaussianLaw_dotProduct_family (A := Unit) fun _ => β • c σ).eval ()).integrable
+          |>.add (integrable_const _)
+  have hd := hasDerivAt_sk_free_energy_beta hN h β hint
+  refine hd.congr_deriv ?_
+  -- Gaussian integration by parts for the Gibbs average of `u_σ`
+  have hxy : HasGaussianLaw (fun g s => Sum.elim x y s g) P := by
+    convert hasGaussianLaw_dotProduct_family (Sum.elim c fun σ => β • c σ) using 2 with g
+    funext s
+    cases s with
+    | inl σ => exact hxc σ g
+    | inr σ => exact hyc σ g
+  have hx0 : ∀ σ, ∫ g, x σ g ∂P = 0 := fun σ => by
+    simp only [hxc]
+    exact integral_dotProduct_pi_gaussianReal _
+  have hC : ∀ σ τ, β * ((N : ℝ) / 2 * (((N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
+      fun i => ((τ i : ℤ) : ℝ))) ^ 2 - (N : ℝ)⁻¹)) = ∫ g, x σ g * y τ g ∂P := fun σ τ => by
+    have hcov := integral_sk_pair_field_mul_eq_overlap hN 1 σ τ
+    simp only [mul_one, one_pow] at hcov
+    rw [← hcov, ← integral_const_mul]
+    refine integral_congr_ae (ae_of_all _ fun g => ?_)
+    simp only [x, y]
+    ring
+  have hibp := integral_gibbs_average_gaussian (P := P) x y hxy hx0 _ hC H
+  -- evaluate the covariance difference
+  have hself : ∀ σ : Fin N → ℤˣ, ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = N := by
+    intro σ
+    simp [dotProduct, ← sq, units_cast_sq]
+  have hdiff : ∀ s : (Fin N → ℤˣ) × (Fin N → ℤˣ),
+      (N : ℝ)⁻¹ * (β * ((N : ℝ) / 2 * (((N : ℝ)⁻¹ * ((fun i => ((s.1 i : ℤ) : ℝ)) ⬝ᵥ
+        fun i => ((s.1 i : ℤ) : ℝ))) ^ 2 - (N : ℝ)⁻¹)) - β * ((N : ℝ) / 2 *
+        (R s ^ 2 - (N : ℝ)⁻¹))) = β / 2 * (1 - R s ^ 2) := fun s => by
+    rw [hself]
+    field_simp
+    ring
+  have hRmeas : ∀ g, Integrable (fun s => R s ^ 2)
+      ((Measure.count.tilted fun σ => y σ g + H σ).prod
+        (Measure.count.tilted fun σ => y σ g + H σ)) := fun g => Integrable.of_finite
+  have hF : Integrable (fun g => ∫ s, R s ^ 2 ∂((Measure.count.tilted fun σ => y σ g + H σ).prod
+      (Measure.count.tilted fun σ => y σ g + H σ))) P := by
+    refine Integrable.of_bound (C := 1) ?_ (ae_of_all _ fun g => ?_)
+    · refine (measurable_integral_prod_tilted_dep (μ := Measure.count)
+        (e := fun g σ => y σ g + H σ) ?_ ((measurable_of_finite fun s => R s ^ 2).comp
+          measurable_snd) hRmeas).aestronglyMeasurable
+      refine measurable_from_prod_countable_left fun σ => ?_
+      simp only [y, H]
+      fun_prop
+    · refine norm_integral_le_of_norm_le_const (C := 1) (ae_of_all _ fun s => ?_) |>.trans
+        (by simp)
+      have hR : |R s| ≤ 1 := by
+        simpa [R, Fintype.card_fin] using abs_card_inv_mul_dotProduct_le_one (ι := Fin N)
+          (fun i => ((s.1 i : ℤ) : ℝ)) (fun i => ((s.2 i : ℤ) : ℝ))
+          (fun i => abs_units_cast_le_one _) fun i => abs_units_cast_le_one _
+      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+      nlinarith [abs_nonneg (R s), sq_abs (R s)]
+  rw [hibp, ← integral_const_mul]
+  calc ∫ g, (N : ℝ)⁻¹ * ∫ s, (β * ((N : ℝ) / 2 * (((N : ℝ)⁻¹ * ((fun i => ((s.1 i : ℤ) : ℝ)) ⬝ᵥ
+          fun i => ((s.1 i : ℤ) : ℝ))) ^ 2 - (N : ℝ)⁻¹)) - β * ((N : ℝ) / 2 *
+          (R s ^ 2 - (N : ℝ)⁻¹)))
+          ∂((Measure.count.tilted fun σ => y σ g + H σ).prod
+            (Measure.count.tilted fun σ => y σ g + H σ)) ∂P
+      _ = ∫ g, β / 2 * (1 - ∫ s, R s ^ 2 ∂((Measure.count.tilted fun σ => y σ g + H σ).prod
+            (Measure.count.tilted fun σ => y σ g + H σ))) ∂P := by
+        refine integral_congr_ae (ae_of_all _ fun g => ?_)
+        dsimp only
+        rw [← integral_const_mul, integral_congr_ae (ae_of_all _ hdiff), integral_const_mul,
+          integral_sub (integrable_const _) Integrable.of_finite, integral_const]
+        simp
+      _ = _ := by
+        rw [integral_const_mul, integral_sub (integrable_const _) hF, integral_const]
+        simp only [probReal_univ, smul_eq_mul, one_mul]
+        rfl
 
 end SpinGlasses

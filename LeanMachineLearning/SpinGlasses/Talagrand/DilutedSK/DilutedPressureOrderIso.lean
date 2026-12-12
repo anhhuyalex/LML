@@ -61,8 +61,7 @@ theorem dilutedEnergy_comp_clause_orderIso (e : ι ≃o ι') (θ : T → (Fin p 
     dilutedEnergy p θ (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).1)
         (fun I => (ω' ⟨I.1.map e.toEquiv.toEmbedding, card_map_orderIso e I⟩).2) σ =
       dilutedEnergy p θ (fun I => (ω' I).1) (fun I => (ω' I).2) (σ ∘ e.symm) := by
-  let cl : {I : Finset ι // I.card = p} ≃ {I : Finset ι' // I.card = p} :=
-    e.toEquiv.finsetCongr.subtypeEquiv fun I => by simp
+  let cl := clauseEquiv (p := p) e.toEquiv
   rw [dilutedEnergy, dilutedEnergy]
   refine Eq.trans ?_ (Equiv.sum_comp cl (fun I' : {I : Finset ι' // I.card = p} =>
     ∑ j ∈ range (ω' I').1, θ ((ω' I').2 j) ((σ ∘ e.symm) ∘ I'.1.orderEmbOfFin I'.2)))
@@ -77,8 +76,7 @@ theorem dilutedPressure_eq_of_orderIso (e : ι ≃o ι') (θ : T → (Fin p → 
     [IsProbabilityMeasure ν] (γ : ℝ) :
     dilutedPressure ι p θ ν γ = dilutedPressure ι' p θ ν γ := by
   have hcard : Fintype.card ι = Fintype.card ι' := Fintype.card_congr e.toEquiv
-  let cl : {I : Finset ι // I.card = p} ≃ {I : Finset ι' // I.card = p} :=
-    e.toEquiv.finsetCongr.subtypeEquiv fun I => by simp
+  let cl := clauseEquiv (p := p) e.toEquiv
   rw [dilutedPressure, dilutedPressure, hcard, ← Fintype.card_congr e.toEquiv,
     integral_pi_comp_equiv (μ := (poissonMeasure (γ / ((Fintype.card ι - 1).choose (p - 1) :
       ℝ)).toNNReal).prod (Measure.infinitePi fun _ : ℕ => ν)) cl]

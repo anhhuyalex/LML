@@ -102,8 +102,7 @@ theorem gibbsSiteDensity_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → 
     Fin.sum_univ_eq_sum_range (fun k => θ (t (unaryClauseEquiv ι i) k) fun _ => x) _
   simp only [Fin.snoc_zero, integral_const, probReal_univ, one_smul, hD, hs]
 
-variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+variable [MeasurableSpace (Lp ℝ 1 η)]
 
 /-- A unary clause has no cavity spins. Its field law only uses the count and marks. -/
 theorem continuousSpinOperator_unary_eq_map {θ : T → (Fin 1 → α) → ℝ} (ν : Measure T)
@@ -117,6 +116,8 @@ theorem continuousSpinOperator_unary_eq_map {θ : T → (Fin 1 → α) → ℝ} 
     (Measure.infinitePi fun _ : ℕ => ν) (Measure.infinitePi fun _ : ℕ × ℕ => μ) hG]
   exact congrArg (fun F => Measure.map F _)
     (funext fun p => normalizedProductAverage_of_isEmpty _ _ _)
+
+variable [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
 
 /-- **The law of the Gibbs densities of unary clauses is a product measure**, the one-site law
 being `continuousSpinOperator η θ ν lam μ` (which does not depend on `μ` when `q = 0`). -/
@@ -177,5 +178,17 @@ theorem exists_coupling_siteDensities_unary [IsProbabilityMeasure η] {θ : T �
     exact Measure.map_id
   · rw [lintegral_map (by fun_prop) hd]
     simp
+
+/-- For unary clauses the law of a chosen Gibbs density is the unary field law. -/
+theorem map_gibbsSiteDensity_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → α) → ℝ}
+    [SecondCountableTopology (Lp ℝ 1 η)]
+    {Sθ : T → ℝ} (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, θ t x ≤ Sθ t)
+    (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) (μ : Measure (Lp ℝ 1 η))
+    [IsProbabilityMeasure μ] (i : ι) :
+    (dilutedDisorder ι 1 ν lam).map
+      (fun ω => gibbsSiteDensity 1 θ η (fun I => (ω I).1) (fun I => (ω I).2) i) =
+      continuousSpinOperator η θ ν lam μ := by
+  rw [← map_eval_siteDensityLaw hθm hθ ν lam i, siteDensityLaw_unary η hθm hθ ν lam μ]
+  exact (measurePreserving_eval (fun _ : ι => continuousSpinOperator η θ ν lam μ) i).map_eq
 
 end SpinGlasses
