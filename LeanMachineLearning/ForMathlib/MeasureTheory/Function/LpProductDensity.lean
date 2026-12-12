@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductDensityL1
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
 
@@ -59,7 +60,7 @@ theorem norm_lpPiProduct_sub_le (f g : ∀ i, Lp ℝ 1 (μ i))
   have hG := ae_all_iff.2 fun i =>
     Measure.tendsto_eval_ae_ae (hAbs g (fun j => (hg j).1) i)
   have hfg : (fun x => |lpPiProduct μ f x - lpPiProduct μ g x|) =ᵐ[Measure.pi μ]
-      fun x => |(∏ i, |f i (x i)|) - ∏ i, |g i (x i)|| := by
+      fun x => |(∏ i, |f i (x i)|) - (∏ i, |g i (x i)|)| := by
     filter_upwards [coeFn_lpPiProduct μ f, coeFn_lpPiProduct μ g, hF, hG]
       with x hx hy hxf hxg
     simp only [hx, hy, hxf, hxg]
@@ -79,13 +80,16 @@ theorem norm_lpPiProduct_sub_le (f g : ∀ i, Lp ℝ 1 (μ i))
 theorem continuousOn_lpPiProduct :
     ContinuousOn (lpPiProduct μ)
       {f | ∀ i, (0 ≤ᵐ[μ i] f i) ∧ ∫ x, f i x ∂μ i = 1} := by
-  refine ((lipschitzOnWith_iff_dist_le_mul (K := (Fintype.card ι : ℝ≥0))).2
-    (fun f hf g hg => ?_)).continuousOn
+  apply LipschitzOnWith.continuousOn (K := (Fintype.card ι : ℝ≥0))
+  apply lipschitzOnWith_iff_dist_le_mul.2
+  intro f hf g hg
   rw [dist_eq_norm]
-  refine (norm_lpPiProduct_sub_le μ f g hf hg).trans ((sum_le_sum fun i _ => ?_).trans_eq ?_)
-  · rw [← dist_eq_norm]
-    exact dist_le_pi_dist f g i
-  · simp [nsmul_eq_mul]
+  calc
+    _ ≤ ∑ i, ‖f i - g i‖ := norm_lpPiProduct_sub_le μ f g hf hg
+    _ ≤ ∑ _i : ι, dist f g := sum_le_sum fun i _ => by
+      rw [← dist_eq_norm]
+      exact dist_le_pi_dist f g i
+    _ = _ := by simp [nsmul_eq_mul]
 
 /-- Lift a coupling of marginal density vectors to the original experiment, then add the
 error between the joint density and the product of its marginals. The bound applies to any
@@ -120,8 +124,8 @@ theorem exists_coupling_lpPiProduct_le_add {Ω : Type*} [MeasurableSpace Ω]
     rw [← Measure.snd, hρ2]
     exact hQ
   have hprod : Measurable (fun ω => lpPiProduct μ (M ω)) :=
-    (continuousOn_iff_continuous_restrict.1 (continuousOn_lpPiProduct μ)).measurable.comp
-      (hM.subtype_mk hMmem)
+    (continuousOn_iff_continuous_domRestrict.1 (continuousOn_lpPiProduct μ)).measurable.comp
+      (hM.subtype_mk hCm)
   have hcost : Measurable fun z : Ω × (∀ i, Lp ℝ 1 (μ i)) =>
       edist (D z.1) (lpPiProduct μ (M z.1)) :=
     measurable_edist.comp ((hD.prodMk hprod).comp measurable_fst)
@@ -131,7 +135,9 @@ theorem exists_coupling_lpPiProduct_le_add {Ω : Type*} [MeasurableSpace Ω]
       (((measurable_pi_apply i).comp measurable_fst).prodMk
         ((measurable_pi_apply i).comp measurable_snd))
   refine ⟨ρ, hρ1, hρ2, ?_⟩
-  calc _ ≤ ∫⁻ z, edist (D z.1) (lpPiProduct μ (M z.1)) + ∑ i, edist (M z.1 i) (z.2 i) ∂ρ := by
+  calc
+    _ ≤ ∫⁻ z, edist (D z.1) (lpPiProduct μ (M z.1)) +
+          (∑ i, edist (M z.1 i) (z.2 i)) ∂ρ := by
       refine lintegral_mono_ae ?_
       filter_upwards [hY] with z hz
       refine (edist_triangle _ (lpPiProduct μ (M z.1)) _).trans (add_le_add_left ?_ _)

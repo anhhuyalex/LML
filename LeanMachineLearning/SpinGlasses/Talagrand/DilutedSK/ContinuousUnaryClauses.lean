@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonMean
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricUnary
 
@@ -31,7 +32,7 @@ densities is therefore the product of the law of the one-site density, which is 
 @[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
-open scoped ENNReal NNReal SpinGlasses
+open scoped ENNReal NNReal SpinGlasses Topology
 
 namespace SpinGlasses
 
@@ -116,6 +117,40 @@ theorem continuousSpinOperator_unary_eq_map {θ : T → (Fin 1 → α) → ℝ} 
     (Measure.infinitePi fun _ : ℕ => ν) (Measure.infinitePi fun _ : ℕ × ℕ => μ) hG]
   exact congrArg (fun F => Measure.map F _)
     (funext fun p => normalizedProductAverage_of_isEmpty _ _ _)
+
+/-- For unary clauses, the law of the cavity density is continuous in the Poisson rate.
+The two operators can have different inputs since a unary clause uses no cavity spins. -/
+theorem tendsto_transportCost_continuousSpinOperator_unary [IsProbabilityMeasure η]
+    [BorelSpace (Lp ℝ 1 η)]
+    {θ : T → (Fin 1 → α) → ℝ} {Sθ : T → ℝ}
+    (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, θ t x ≤ Sθ t)
+    (ν : Measure T) [IsProbabilityMeasure ν] (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
+    (ρ : ℕ → Measure (Lp ℝ 1 η)) [∀ n, IsProbabilityMeasure (ρ n)]
+    {lam : ℕ → ℝ≥0} {γ : ℝ≥0} (hrate : Filter.Tendsto lam Filter.atTop (𝓝 γ)) :
+    Filter.Tendsto (fun n =>
+      transportCost edist (continuousSpinOperator η θ ν (lam n) μ)
+        (continuousSpinOperator η θ ν γ (ρ n))) Filter.atTop (𝓝 0) := by
+  obtain ⟨D, hD0, hD1⟩ := exists_ae_nonneg_integral_eq_one (η := η)
+  let X : ℕ × ℕ → Lp ℝ 1 η := fun _ => D
+  let F (b : ℕ × (ℕ → T)) : Lp ℝ 1 η := fieldAt[η, θ, 0, b.1, b.2, X]
+  have hF : Measurable F := measurable_from_prod_countable_right fun r =>
+    measurable_continuousSpinField_params_of_le hθm hθ r (X := X)
+      (fun _ => hD0) (fun _ => hD1)
+  have hmem (n : ℕ) (t : ℕ → T) :
+      0 ≤ᵐ[η] F (n, t) ∧ ∫ x, F (n, t) x ∂η = 1 :=
+    continuousSpinField_mem_of_le (η := η) (q := 0)
+      (fun _ => hθm.comp measurable_prodMk_left) hθ n t (X := X)
+      (fun _ => hD0) (fun _ => hD1)
+  have hdiam (t : ℕ → T) (n m : ℕ) : edist (F (n, t)) (F (m, t)) ≤ 2 :=
+    edist_le_two_of_ae_nonneg_of_integral_eq_one
+      (hmem n t).1 (hmem n t).2 (hmem m t).1 (hmem m t).2
+  have hmap (a : ℝ≥0) (P : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure P] :
+      continuousSpinOperator η θ ν a P =
+        ((poissonMeasure a).prod (Measure.infinitePi fun _ : ℕ => ν)).map F :=
+    continuousSpinOperator_unary_eq_map η ν a P (X := X) hF
+  simpa only [hmap] using
+    tendsto_transportCost_map_poissonMeasure_prod (Measure.infinitePi fun _ : ℕ => ν)
+      hF ENNReal.ofNat_ne_top hdiam hrate
 
 variable [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
 

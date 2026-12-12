@@ -80,7 +80,8 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
   have hγr : (γ : ℝ) ≤ g := by exact_mod_cast hγ
   have hcoef : 16 * g * p ≤ 320 * p ^ 3 * (g + g ^ 3) := by
     calc 16 * g * p = 16 * p * g := by ring
-      _ ≤ _ := by gcongr <;> first | norm_num | exact pow_nonneg hg 3
+      _ ≤ 320 * p ^ 3 * g := by gcongr <;> norm_num
+      _ ≤ _ := mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (pow_nonneg hg 3)) (by positivity)
   have h610 : 16 * g * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 :=
     mul_integral_mul_exp_mul_le_of_le hS0 le_rfl hU (by positivity) hcoef h151
   have h652 : 4 * γ * p * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν ≤ 1 := by
@@ -93,7 +94,7 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
   let N := Fintype.card ι
   let k := s.card
   by_cases hs : s = ∅
-  · letI := isProbabilityMeasure_siteDensityLaw hθm (fun t x => le_of_abs_le (hθ t x)) ν lam ι
+  · letI := isProbabilityMeasure_siteDensityLaw (η := η) hθm (fun t x => le_of_abs_le (hθ t x)) ν lam ι
     refine ⟨(siteDensityLaw η θ ν lam ι).prod (Measure.pi fun _ : ι => μ),
       Measure.fst_prod, Measure.snd_prod, ?_⟩
     simp [hs]

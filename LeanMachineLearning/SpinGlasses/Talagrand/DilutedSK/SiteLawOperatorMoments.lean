@@ -366,30 +366,13 @@ theorem tendsto_transportCost_continuousSpinOperator_siteLaw_unary
     Tendsto (fun N => transportCost edist
       (siteLaw[η, θ, ν, lam N, i N])
       (continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N])) atTop (𝓝 0) := by
-  let D : Lp ℝ 1 η := (exists_ae_nonneg_integral_eq_one (η := η)).choose
-  obtain ⟨hD0, hD1⟩ : (0 ≤ᵐ[η] D) ∧ ∫ x, D x ∂η = 1 :=
-    (exists_ae_nonneg_integral_eq_one (η := η)).choose_spec
-  let F (b : ℕ × (ℕ → T)) : Lp ℝ 1 η := fieldAt[η, θ, 0, b.1, b.2, fun _ => D]
-  have hF : Measurable F := measurable_from_prod_countable_right fun r =>
-    measurable_continuousSpinField_params_of_le hθm hθ r (X := fun _ => D)
-      (fun _ => hD0) (fun _ => hD1)
-  have hmem (n : ℕ) (t : ℕ → T) := continuousSpinField_mem_of_le (η := η) (q := 0)
-    (fun s => hθm.comp measurable_prodMk_left) hθ n t (X := fun _ => D)
-    (fun _ => hD0) (fun _ => hD1)
-  let R := Measure.infinitePi fun _ : ℕ => ν
-  let P (t : ℝ≥0) := ((poissonMeasure t).prod R).map F
-  have hdiam (t : ℕ → T) (n m : ℕ) : edist (F (n, t)) (F (m, t)) ≤ 2 :=
-    edist_le_two_of_ae_nonneg_of_integral_eq_one
-      (hmem n t).1 (hmem n t).2 (hmem m t).1 (hmem m t).2
-  have hlim : Tendsto (fun N => transportCost edist (P (lam N)) (P γ)) atTop (𝓝 0) :=
-    tendsto_transportCost_map_poissonMeasure_prod R hF ENNReal.ofNat_ne_top hdiam hrate
-  refine hlim.congr fun N => ?_
-  let μ₀ := Measure.dirac D
-  have hsite : siteLaw[η, θ, ν, lam N, i N] = P (lam N) :=
-    (map_gibbsSiteDensity_unary η hθm hθ ν (lam N) μ₀ (i N)).trans
-      (continuousSpinOperator_unary_eq_map η ν (lam N) μ₀ hF)
-  have hP : IsProbabilityMeasure (P (lam N)) :=
-    (Measure.isProbabilityMeasure_map_iff hF.aemeasurable).2 inferInstance
-  rw [hsite, continuousSpinOperator_unary_eq_map η ν γ (P (lam N)) hF]
+  let μ : ℕ → Measure (Lp ℝ 1 η) := fun N => siteLaw[η, θ, ν, lam N, i N]
+  let μ₀ : Measure (Lp ℝ 1 η) := Measure.dirac 0
+  have hsite (N : ℕ) : μ N = continuousSpinOperator η θ ν (lam N) μ₀ :=
+    map_gibbsSiteDensity_unary η hθm hθ ν (lam N) μ₀ (i N)
+  letI (N : ℕ) : IsProbabilityMeasure (μ N) := hsite N ▸ inferInstance
+  exact (tendsto_transportCost_continuousSpinOperator_unary η hθm hθ ν μ₀ μ hrate).congr
+    fun N => congrArg (fun ρ => transportCost edist ρ (continuousSpinOperator η θ ν γ (μ N)))
+      (hsite N).symm
 
 end SpinGlasses

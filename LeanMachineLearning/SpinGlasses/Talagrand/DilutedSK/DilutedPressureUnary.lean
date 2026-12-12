@@ -50,20 +50,27 @@ theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [No
   have hZ (ω : {I : Finset ι // I.card = 1} → ℕ × (ℕ → T)) :
       log (∑ σ, exp (dilutedEnergy 1 θ (fun I => (ω I).1) (fun I => (ω I).2) σ)) =
         ∑ i, G (ω (unaryClauseEquiv ι i)) := by
-    simp_rw [dilutedEnergy_unary, exp_sum]
-    rw [← Fintype.prod_sum]
-    exact log_prod fun _ _ => (sum_pos (fun _ _ => exp_pos _) univ_nonempty).ne'
+    calc
+      _ = log (∑ σ : ι → S, ∏ i, exp (E (ω (unaryClauseEquiv ι i)) (σ i))) := by
+        congr 1
+        refine sum_congr rfl fun σ _ => ?_
+        rw [dilutedEnergy_unary, exp_sum]
+      _ = _ := by
+        rw [← Fintype.prod_sum (fun i s => exp (E (ω (unaryClauseEquiv ι i)) s))]
+        exact log_prod fun _ _ => (sum_pos (fun _ _ => exp_pos _) univ_nonempty).ne'
   have hN : (Fintype.card ι : ℝ) ≠ 0 := by positivity
   simp only [dilutedPressure, Nat.sub_self, Nat.choose_zero_right, Nat.cast_one, div_one,
     Real.toNNReal_coe, hZ]
   change (Fintype.card ι : ℝ)⁻¹ * (∫ ω, ∑ i, G (ω (unaryClauseEquiv ι i))
     ∂Measure.pi (fun _ : {I : Finset ι // I.card = 1} => P)) = ∫ z, G z ∂P
+  have hEval (i : ι) :=
+    measurePreserving_eval (fun _ : {I : Finset ι // I.card = 1} => P) (unaryClauseEquiv ι i)
   have hi (i : ι) : Integrable (fun ω => G (ω (unaryClauseEquiv ι i)))
       (Measure.pi fun _ : {I : Finset ι // I.card = 1} => P) :=
-    (measurePreserving_eval _ (unaryClauseEquiv ι i)).integrable_comp_of_integrable hG
+    (hEval i).integrable_comp_of_integrable hG
   have hmean (i : ι) : ∫ ω, G (ω (unaryClauseEquiv ι i))
       ∂Measure.pi (fun _ : {I : Finset ι // I.card = 1} => P) = ∫ z, G z ∂P :=
-    (measurePreserving_eval _ (unaryClauseEquiv ι i)).integral_comp_of_aestronglyMeasurable
+    (hEval i).integral_comp_of_aestronglyMeasurable
       hG.aestronglyMeasurable
   rw [integral_finsetSum _ fun i _ => hi i]
   simp_rw [hmean, sum_const, card_univ, nsmul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hN, one_mul]
