@@ -288,6 +288,96 @@ section Oscillation
 
 variable [DecidableEq ι]
 
+omit [Fintype ι] [IsProbabilityMeasure η] in
+/-- Replacing the `i`-th density by `y` keeps a family of probability densities. -/
+theorem update_mem_densities (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) (i : ι)
+    {y : Lp ℝ 1 η} (hy0 : 0 ≤ᵐ[η] y) (hy1 : ∫ x, y x ∂η = 1) :
+    (∀ k, 0 ≤ᵐ[η] update X i y k) ∧ ∀ k, ∫ x, update X i y k x ∂η = 1 := by
+  refine ⟨fun k => ?_, fun k => ?_⟩ <;> by_cases hk : k = i
+  · subst hk; simpa using hy0
+  · simpa [update_of_ne hk] using hX0 k
+  · subst hk; simpa using hy1
+  · simpa [update_of_ne hk] using hX1 k
+
+omit [Fintype ι] in
+/-- The integral over the `i`-th spin, with the others fixed, is jointly measurable in the other
+spins for a jointly measurable weight. -/
+theorem measurable_integral_update_pi
+    (hWm : Measurable fun p : (ι → α) × α => W p.1 p.2) (i : ι) (ε : α) (ν' : Measure α)
+    [IsProbabilityMeasure ν'] : Measurable fun x : ι → α => ∫ t, W (update x i t) ε ∂ν' := by
+  have : StronglyMeasurable (Function.uncurry fun (x : ι → α) (t : α) => W (update x i t) ε) :=
+    (hWm.comp (measurable_update'.prodMk measurable_const)).stronglyMeasurable
+  exact (this.integral_prod_right').measurable
+
+omit [IsProbabilityMeasure η] in
+/-- The integral over the `i`-th spin, with the others fixed, of a bounded weight is integrable
+against the product of the densities. -/
+theorem integrable_integral_update_pi
+    (hWm : Measurable fun p : (ι → α) × α => W p.1 p.2) (hW0 : ∀ σ ε, 0 < W σ ε)
+    (hWM : ∀ σ ε, W σ ε ≤ M) (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) (i : ι)
+    (ε : α) (ν' : Measure α) [IsProbabilityMeasure ν'] :
+    Integrable (fun x : ι → α => ∫ t, W (update x i t) ε ∂ν') ρ[X] := by
+  have := isProbabilityMeasure_pi_withDensity_ofReal hX0 hX1
+  refine Integrable.of_bound (measurable_integral_update_pi hWm i ε ν').aestronglyMeasurable M
+    (ae_of_all _ fun x => ?_)
+  have := norm_integral_le_of_norm_le_const (μ := ν') (f := fun t => W (update x i t) ε)
+    (C := M) (ae_of_all _ fun t => by
+      rw [Real.norm_eq_abs, abs_of_pos (hW0 _ _)]; exact hWM _ _)
+  simpa using this
+
+/-- **Integrating out one spin of the product of densities.** Replacing the `i`-th density `X i`
+by `y`, the average of the weight against the new product is the average over the other spins of
+the average over the `i`-th spin against `y`. -/
+theorem integral_pi_withDensity_update_eq
+    (hWm : Measurable fun p : (ι → α) × α => W p.1 p.2) (hW0 : ∀ σ ε, 0 < W σ ε)
+    (hWM : ∀ σ ε, W σ ε ≤ M) (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) (i : ι)
+    {y : Lp ℝ 1 η} (hy0 : 0 ≤ᵐ[η] y) (hy1 : ∫ x, y x ∂η = 1) (ε : α) :
+    ∫ σ, W σ ε ∂ρ[update X i y] = ∫ x, ∫ t, W (update x i t) ε
+      ∂(η.withDensity fun x => ENNReal.ofReal (y x)) ∂ρ[X] := by
+  obtain ⟨hY0, hY1⟩ := update_mem_densities hX0 hX1 i hy0 hy1
+  have hρY : ρ[update X i y] = Measure.pi (update (fun k => η.withDensity fun x =>
+      ENNReal.ofReal (X k x)) i (η.withDensity fun x => ENNReal.ofReal (y x))) := by
+    congr 1; funext k
+    exact Function.apply_update (fun _ (z : Lp ℝ 1 η) => η.withDensity fun x =>
+      ENNReal.ofReal (z x)) X i y k
+  have hf' := integrable_pi_withDensity_ofReal_of_le hWm hW0 hWM hY0 hY1 ε
+  have : ∀ k, IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (X k x)) :=
+    fun k => isProbabilityMeasure_withDensity_ofReal_lp (hX0 k) (hX1 k)
+  have : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (y x)) :=
+    isProbabilityMeasure_withDensity_ofReal_lp hy0 hy1
+  rw [hρY]
+  exact integral_pi_update_eq_integral_update
+    (fun k => η.withDensity fun x => ENNReal.ofReal (X k x)) i _ (by rw [← hρY]; exact hf')
+
+/-- **Coordinatewise comparison of the unnormalized averages.** If integrating out the `i`-th spin
+of the weight against `X i` and against `y` gives results within `C x` of each other (for every
+configuration `x` of the other spins), then the averages against the products of the densities
+`X` and `update X i y` are within `∫ C dρ[X]`. -/
+theorem abs_integral_pi_withDensity_sub_update_le_of_forall
+    (hWm : Measurable fun p : (ι → α) × α => W p.1 p.2) (hW0 : ∀ σ ε, 0 < W σ ε)
+    (hWM : ∀ σ ε, W σ ε ≤ M) (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) (i : ι)
+    {y : Lp ℝ 1 η} (hy0 : 0 ≤ᵐ[η] y) (hy1 : ∫ x, y x ∂η = 1) (ε : α) {C : (ι → α) → ℝ}
+    (hC : Integrable C ρ[X])
+    (hb : ∀ x : ι → α, |∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (X i x)) -
+      ∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (y x))| ≤ C x) :
+    |∫ σ, W σ ε ∂ρ[X] - ∫ σ, W σ ε ∂ρ[update X i y]| ≤ ∫ x, C x ∂ρ[X] := by
+  have hP : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (X i x)) :=
+    isProbabilityMeasure_withDensity_ofReal_lp (hX0 i) (hX1 i)
+  have hν : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (y x)) :=
+    isProbabilityMeasure_withDensity_ofReal_lp hy0 hy1
+  have hf := integrable_pi_withDensity_ofReal_of_le hWm hW0 hWM hX0 hX1 ε
+  have hZ : ∫ σ, W σ ε ∂ρ[X] = ∫ x, ∫ t, W (update x i t) ε
+      ∂(η.withDensity fun x => ENNReal.ofReal (X i x)) ∂ρ[X] :=
+    integral_pi_eq_integral_update (fun k => η.withDensity fun x => ENNReal.ofReal (X k x)) i hf
+  rw [hZ, integral_pi_withDensity_update_eq hWm hW0 hWM hX0 hX1 i hy0 hy1 ε,
+    ← integral_sub (integrable_integral_update_pi hWm hW0 hWM hX0 hX1 i ε _)
+      (integrable_integral_update_pi hWm hW0 hWM hX0 hX1 i ε _)]
+  calc _ = ‖∫ x, (∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (X i x)) -
+          ∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (y x))) ∂ρ[X]‖ :=
+        (Real.norm_eq_abs _).symm
+    _ ≤ ∫ x, C x ∂ρ[X] := norm_integral_le_of_norm_le hC (ae_of_all _ fun x => by
+        rw [Real.norm_eq_abs]; exact hb x)
+
 /-- **One density at a time.** -/
 theorem norm_normalizedProductAverage_sub_update_le
     (hWm : Measurable fun p : (ι → α) × α => W p.1 p.2) (hW0 : ∀ σ ε, 0 < W σ ε)
@@ -298,71 +388,26 @@ theorem norm_normalizedProductAverage_sub_update_le
     ‖normalizedProductAverage η W X - normalizedProductAverage η W (update X i y)‖ ≤
       (Real.exp (o i) - 1) * ‖X i - y‖ := by
   set Y := update X i y with hYdef
-  have hY0 : ∀ k, 0 ≤ᵐ[η] Y k := fun k => by
-    by_cases hk : k = i
-    · subst hk; simpa [hYdef] using hy0
-    · simpa [hYdef, update_of_ne hk] using hX0 k
-  have hY1 : ∀ k, ∫ x, Y k x ∂η = 1 := fun k => by
-    by_cases hk : k = i
-    · subst hk; simpa [hYdef] using hy1
-    · simpa [hYdef, update_of_ne hk] using hX1 k
-  have hP : ∀ k, IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (X k x)) :=
-    fun k => isProbabilityMeasure_withDensity_ofReal_lp (hX0 k) (hX1 k)
-  have hν : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (y x)) :=
-    isProbabilityMeasure_withDensity_ofReal_lp hy0 hy1
-  have hρY : ρ[Y] = Measure.pi (update (fun k => η.withDensity fun x => ENNReal.ofReal (X k x)) i
-      (η.withDensity fun x => ENNReal.ofReal (y x))) := by
-    congr 1; funext k
-    exact Function.apply_update (fun _ (z : Lp ℝ 1 η) => η.withDensity fun x =>
-      ENNReal.ofReal (z x)) X i y k
-  have hπY := isProbabilityMeasure_pi_withDensity_ofReal hY0 hY1
-  have hπX := isProbabilityMeasure_pi_withDensity_ofReal hX0 hX1
+  obtain ⟨hY0, hY1⟩ := update_mem_densities hX0 hX1 i hy0 hy1
   -- the pointwise bound for the unnormalized averages
   have hkey : ∀ ε, |(∫ σ, W σ ε ∂ρ[X]) - ∫ σ, W σ ε ∂ρ[Y]| ≤
       ((Real.exp (o i) - 1) / 2 * ‖X i - y‖) * ∫ σ, W σ ε ∂ρ[Y] := by
     intro ε
     set κ : ℝ := (Real.exp (o i) - 1) / 2 * ‖X i - y‖ with hκ
-    have hf := integrable_pi_withDensity_ofReal_of_le hWm hW0 hWM hX0 hX1 ε
-    have hf' := integrable_pi_withDensity_ofReal_of_le hWm hW0 hWM hY0 hY1 ε
-    -- the inner integrals as functions of the other coordinates
     have hgm : ∀ x : ι → α, Measurable fun t => W (update x i t) ε := fun x =>
       hWm.comp ((measurable_update x).prodMk measurable_const)
-    have hGm : ∀ ν' : Measure α, IsProbabilityMeasure ν' →
-        Measurable fun x : ι → α => ∫ t, W (update x i t) ε ∂ν' := fun ν' _ => by
-      have : StronglyMeasurable (Function.uncurry fun (x : ι → α) (t : α) => W (update x i t) ε) :=
-        (hWm.comp (measurable_update'.prodMk measurable_const)).stronglyMeasurable
-      exact (this.integral_prod_right').measurable
-    have hGi : ∀ ν' : Measure α, IsProbabilityMeasure ν' →
-        Integrable (fun x : ι → α => ∫ t, W (update x i t) ε ∂ν') ρ[X] := fun ν' hν' => by
-      refine Integrable.of_bound (hGm ν' hν').aestronglyMeasurable M (ae_of_all _ fun x => ?_)
-      have := norm_integral_le_of_norm_le_const (μ := ν') (f := fun t => W (update x i t) ε)
-        (C := M) (ae_of_all _ fun t => by
-          rw [Real.norm_eq_abs, abs_of_pos (hW0 _ _)]; exact hWM _ _)
-      simpa using this
-    have hZ : ∫ σ, W σ ε ∂ρ[X] = ∫ x, ∫ t, W (update x i t) ε
-        ∂(η.withDensity fun x => ENNReal.ofReal (X i x)) ∂ρ[X] :=
-      integral_pi_eq_integral_update (fun k => η.withDensity fun x => ENNReal.ofReal (X k x)) i hf
-    have hZ' : ∫ σ, W σ ε ∂ρ[Y] = ∫ x, ∫ t, W (update x i t) ε
-        ∂(η.withDensity fun x => ENNReal.ofReal (y x)) ∂ρ[X] := by
-      rw [hρY]
-      exact integral_pi_update_eq_integral_update
-        (fun k => η.withDensity fun x => ENNReal.ofReal (X k x)) i _ (by rw [← hρY]; exact hf')
-    rw [hZ, hZ', ← integral_sub (hGi _ (hP i)) (hGi _ hν)]
+    have : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (y x)) :=
+      isProbabilityMeasure_withDensity_ofReal_lp hy0 hy1
+    have hGi := integrable_integral_update_pi hWm hW0 hWM hX0 hX1 i ε
+      (η.withDensity fun x => ENNReal.ofReal (y x))
     have hb : ∀ x : ι → α, |∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (X i x))
         - ∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (y x))| ≤
         κ * ∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (y x)) := fun x =>
       abs_integral_withDensity_sub_le_of_mul_le (hgm x) (fun t => hW0 _ _)
         (fun s t => hosc i x s t ε) (hX0 i) (hX1 i) hy0 hy1
-    calc |∫ x, (∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (X i x)) -
-          ∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (y x))) ∂ρ[X]|
-        = ‖∫ x, (∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (X i x)) -
-          ∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (y x))) ∂ρ[X]‖ :=
-          (Real.norm_eq_abs _).symm
-      _ ≤ ∫ x, κ * ∫ t, W (update x i t) ε ∂(η.withDensity fun x => ENNReal.ofReal (y x)) ∂ρ[X] :=
-          norm_integral_le_of_norm_le ((hGi _ hν).const_mul κ) (ae_of_all _ fun x => by
-            rw [Real.norm_eq_abs]; exact hb x)
-      _ = κ * ∫ x, ∫ t, W (update x i t) ε
-          ∂(η.withDensity fun x => ENNReal.ofReal (y x)) ∂ρ[X] := integral_const_mul _ _
+    refine (abs_integral_pi_withDensity_sub_update_le_of_forall hWm hW0 hWM hX0 hX1 i hy0 hy1 ε
+      (hGi.const_mul κ) hb).trans_eq ?_
+    rw [integral_const_mul, ← integral_pi_withDensity_update_eq hWm hW0 hWM hX0 hX1 i hy0 hy1 ε]
   have hcX := integral_integral_pi_withDensity_ofReal_pos hWm hW0 hWM hX0 hX1
   have hcY := integral_integral_pi_withDensity_ofReal_pos hWm hW0 hWM hY0 hY1
   have hratio := integral_abs_div_integral_sub_div_integral_le
@@ -411,6 +456,23 @@ variable {Θ : Type*} [MeasurableSpace Θ] [MeasurableSpace (Lp ℝ 1 η)] [Bore
   [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {W : Θ → (ι → α) → α → ℝ} {M : Θ → ℝ}
   {X : ι → Lp ℝ 1 η}
 
+omit [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
+  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] in
+/-- **Measurability in a parameter of the weight, for the normalization.** For a weight that is
+jointly measurable in `(θ, σ, ε)` and fixed densities `X`, the normalization
+`θ ↦ ∫ ε, ⟨W θ (·, ε)⟩_X dη(ε)` is measurable. -/
+theorem measurable_integral_integral_pi_withDensity_ofReal_param
+    (hWm : Measurable fun p : Θ × (ι → α) × α => W p.1 p.2.1 p.2.2) :
+    Measurable fun θ => ∫ ε, ∫ σ, W θ σ ε ∂ρ[X] ∂η := by
+  have hZ : Measurable fun p : Θ × α => ∫ σ, W p.1 σ p.2 ∂ρ[X] := by
+    have h : StronglyMeasurable (Function.uncurry fun (p : Θ × α) (σ : ι → α) => W p.1 σ p.2) :=
+      (hWm.comp (measurable_fst.comp measurable_fst |>.prodMk
+        (measurable_snd.prodMk (measurable_snd.comp measurable_fst)))).stronglyMeasurable
+    exact (h.integral_prod_right').measurable
+  have h : StronglyMeasurable (Function.uncurry fun (θ : Θ) (ε : α) => ∫ σ, W θ σ ε ∂ρ[X]) :=
+    hZ.stronglyMeasurable
+  exact (h.integral_prod_right').measurable
+
 /-- **Measurability in a parameter of the weight.** For a family `W θ` of bounded positive weights
 that is jointly measurable in `(θ, σ, ε)`, and fixed probability densities `X`, the normalized
 average `θ ↦ normalizedProductAverage η (W θ) X` is a measurable map into `L¹(η)` (for any Borel
@@ -426,10 +488,8 @@ theorem measurable_normalizedProductAverage_param
       (hWm.comp (measurable_fst.comp measurable_fst |>.prodMk
         (measurable_snd.prodMk (measurable_snd.comp measurable_fst)))).stronglyMeasurable
     exact (h.integral_prod_right').measurable
-  have hc : Measurable fun θ => ∫ ε, ∫ σ, W θ σ ε ∂ρ[X] ∂η := by
-    have h : StronglyMeasurable (Function.uncurry fun (θ : Θ) (ε : α) => ∫ σ, W θ σ ε ∂ρ[X]) :=
-      hZ.stronglyMeasurable
-    exact (h.integral_prod_right').measurable
+  have hc : Measurable fun θ => ∫ ε, ∫ σ, W θ σ ε ∂ρ[X] ∂η :=
+    measurable_integral_integral_pi_withDensity_ofReal_param hWm
   have hF : Measurable fun p : Θ × α =>
       (∫ σ, W p.1 σ p.2 ∂ρ[X]) / ∫ ε', ∫ σ, W p.1 σ ε' ∂ρ[X] ∂η :=
     hZ.div (hc.comp measurable_fst)

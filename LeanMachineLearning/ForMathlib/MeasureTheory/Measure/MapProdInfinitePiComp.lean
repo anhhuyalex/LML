@@ -27,7 +27,7 @@ namespace MeasureTheory.Measure
 variable {A S T κ : Type*} [MeasurableSpace A] [MeasurableSpace S] [MeasurableSpace T]
 
 /-- **Applying a measurable map to every sample of `μ ⊗ ν^{⊗ κ}`** gives `μ ⊗ (ν.map f)^{⊗ κ}`. -/
-theorem map_prod_infinitePi_comp (μ : Measure A) [SFinite μ] (ν : Measure S)
+theorem map_prod_infinitePi_comp (μ : Measure A) (ν : Measure S)
     [IsProbabilityMeasure ν] {f : S → T} (hf : Measurable f) :
     (μ.prod (Measure.infinitePi fun _ : κ => ν)).map (Prod.map id (f ∘ ·)) =
       μ.prod (Measure.infinitePi fun _ : κ => ν.map f) := by

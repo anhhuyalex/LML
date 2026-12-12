@@ -315,14 +315,21 @@ theorem existsUnique_dilutedFieldOperator_fixedPoint {θ : T → (Fin (q + 1) �
     rw [hc]
     rfl
 
-/-- **(6.61).** Coupling a Poisson number `r` of mean `γ` with `r + r''`, where `r''` is an
-independent Poisson number of mean `δ`: the operators `T_γ` and `T_{γ + δ}` are at transport cost
-at most `2 δ` on every probability measure concentrated on `[-1, 1]`. -/
-theorem transportCost_dilutedFieldOperator_poisson_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+/-- **Coupling the Poisson numbers of clauses, general form.** Couple `r ~ Po(γ)` with `r + r''`,
+`r'' ~ Po(δ)` independent, on the same clause parameters and cavity means in `[-1, 1]`: if the
+two fields differ by at most `b ω` on the cube, the operators `T_γ` and `T_{γ + δ}` are at transport
+cost at most `∫ b` on every probability measure concentrated on `[-1, 1]`. -/
+theorem transportCost_dilutedFieldOperator_add_le_lintegral {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
     (hθm : Measurable (Function.uncurry θ)) (ν : Measure T) [IsProbabilityMeasure ν]
-    (γ δ : ℝ≥0) (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
+    (γ δ : ℝ≥0) (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1)
+    (b : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) → ℝ≥0∞)
+    (hb : ∀ ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)), (∀ i, ω.2.2 i ∈ Set.Icc (-1 : ℝ) 1) →
+      edist (dilutedCavityField θ ω.1.1 ω.2.1 ω.2.2)
+        (dilutedCavityField θ (ω.1.1 + ω.1.2) ω.2.1 ω.2.2) ≤ b ω) :
     transportCost (fun x y => edist x y) (dilutedFieldOperator θ ν γ μ)
-      (dilutedFieldOperator θ ν (γ + δ) μ) ≤ 2 * δ := by
+      (dilutedFieldOperator θ ν (γ + δ) μ) ≤
+      ∫⁻ ω, b ω ∂(((poissonMeasure γ).prod (poissonMeasure δ)).prod
+        ((Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ))) := by
   set R := (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)
     with hR
   set Q := ((poissonMeasure γ).prod (poissonMeasure δ)).prod R with hQ
@@ -380,10 +387,27 @@ theorem transportCost_dilutedFieldOperator_poisson_le {θ : T → (Fin (q + 1) �
     (hF₁.prodMk hF₂)]
   have hae : ∀ᵐ ω ∂Q, ∀ i : ℕ × ℕ, ω.2.2 i ∈ Set.Icc (-1 : ℝ) 1 :=
     Measure.ae_forall_mem_prod_prod_infinitePi _ _ μ measurableSet_Icc hμ
-  have hpt : ∀ᵐ ω ∂Q, edist (dilutedCavityField θ ω.1.1 ω.2.1 ω.2.2)
-      (dilutedCavityField θ (ω.1.1 + ω.1.2) ω.2.1 ω.2.2) ≤
-        ({0}ᶜ : Set ℕ).indicator (fun _ => (2 : ℝ≥0∞)) ω.1.2 := by
-    filter_upwards [hae] with ω hω
+  exact lintegral_mono_ae (by filter_upwards [hae] with ω hω using hb ω hω)
+
+/-- **(6.61).** Coupling a Poisson number `r` of mean `γ` with `r + r''`, where `r''` is an
+independent Poisson number of mean `δ`: the operators `T_γ` and `T_{γ + δ}` are at transport cost
+at most `2 δ` on every probability measure concentrated on `[-1, 1]`. -/
+theorem transportCost_dilutedFieldOperator_poisson_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+    (hθm : Measurable (Function.uncurry θ)) (ν : Measure T) [IsProbabilityMeasure ν]
+    (γ δ : ℝ≥0) (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
+    transportCost (fun x y => edist x y) (dilutedFieldOperator θ ν γ μ)
+      (dilutedFieldOperator θ ν (γ + δ) μ) ≤ 2 * δ := by
+  have hmp : MeasurePreserving (fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) => ω.1.2)
+      (((poissonMeasure γ).prod (poissonMeasure δ)).prod
+        ((Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)))
+      (poissonMeasure δ) :=
+    (measurePreserving_snd (μ := poissonMeasure γ) (ν := poissonMeasure δ)).comp
+      (measurePreserving_fst (μ := (poissonMeasure γ).prod (poissonMeasure δ))
+        (ν := (Measure.infinitePi fun _ : ℕ => ν).prod
+          (Measure.infinitePi fun _ : ℕ × ℕ => μ)))
+  refine (transportCost_dilutedFieldOperator_add_le_lintegral hθm ν γ δ μ hμ
+    (fun ω => ({0}ᶜ : Set ℕ).indicator (fun _ => (2 : ℝ≥0∞)) ω.1.2) ?_).trans ?_
+  · intro ω hω
     by_cases h0 : ω.1.2 = 0
     · simp [h0]
     · rw [Set.indicator_of_mem (by simpa using h0), edist_dist, Real.dist_eq]
@@ -393,16 +417,9 @@ theorem transportCost_dilutedFieldOperator_poisson_le {θ : T → (Fin (q + 1) �
         fun i => abs_le.2 (hω i)
       refine (ENNReal.ofReal_le_ofReal ((abs_sub _ _).trans (add_le_add h1 h2))).trans_eq ?_
       rw [one_add_one_eq_two, ENNReal.ofReal_ofNat]
-  have hmp : MeasurePreserving (fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) => ω.1.2) Q
-      (poissonMeasure δ) :=
-    (measurePreserving_snd (μ := poissonMeasure γ) (ν := poissonMeasure δ)).comp
-      (measurePreserving_fst (μ := (poissonMeasure γ).prod (poissonMeasure δ)) (ν := R))
-  calc ∫⁻ ω, edist _ _ ∂Q ≤ ∫⁻ ω, ({0}ᶜ : Set ℕ).indicator (fun _ => (2 : ℝ≥0∞)) ω.1.2 ∂Q :=
-        lintegral_mono_ae hpt
-    _ = ∫⁻ n, ({0}ᶜ : Set ℕ).indicator (fun _ => (2 : ℝ≥0∞)) n ∂poissonMeasure δ :=
-        hmp.lintegral_comp (Measurable.of_discrete)
-    _ = 2 * poissonMeasure δ {0}ᶜ := lintegral_indicator_const (MeasurableSet.of_discrete) _
-    _ ≤ 2 * δ := mul_le_mul' le_rfl (poissonMeasure_ne_zero_le δ)
+  · rw [hmp.lintegral_comp (f := fun n : ℕ => ({0}ᶜ : Set ℕ).indicator (fun _ => (2 : ℝ≥0∞)) n)
+      Measurable.of_discrete, lintegral_indicator_const (MeasurableSet.of_discrete)]
+    exact mul_le_mul' le_rfl (poissonMeasure_ne_zero_le δ)
 
 /-- **Lemma 6.3.4, ordered form.** Let `μ` be a fixed point of `T_γ` and `μ'` a fixed point of
 `T_{γ + δ}`, both probability measures concentrated on `[-1, 1]`, and let `γ` satisfy (6.52).

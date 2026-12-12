@@ -343,18 +343,14 @@ theorem measurable_cavityDensity_tilted (hθm : Measurable (Function.uncurry θ)
         ((Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ
           (fun I => (q.1 (restrictClause A I)).1)
           (fun I => (q.1 (restrictClause A I)).2))) q.2 := by
-  have hz : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) ×
-      ({j // j ∉ A} → X) =>
-      ((fun J => (z.1 (restrictClause A J)).1, (fun J => (z.1 (restrictClause A J)).2, z.2)) :
-        ({J : Finset {j // j ∉ A} // J.card = p} → ℕ) ×
-          (({J : Finset {j // j ∉ A} // J.card = p} → ℕ → T) × ({j // j ∉ A} → X))) :=
-    (measurable_pi_iff.2 fun J => measurable_fst.comp ((measurable_pi_apply _).comp
-      measurable_fst)).prodMk ((measurable_pi_iff.2 fun J => measurable_snd.comp
-        ((measurable_pi_apply _).comp measurable_fst)).prodMk measurable_snd)
+  have hω : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) ×
+      ({j // j ∉ A} → X) => fun J : {J : Finset {j // j ∉ A} // J.card = p} =>
+        z.1 (restrictClause A J) :=
+    measurable_pi_iff.2 fun J => (measurable_pi_apply _).comp measurable_fst
   have hEcav : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) ×
       ({j // j ∉ A} → X) => dilutedEnergy p θ (fun J => (z.1 (restrictClause A J)).1)
         (fun J => (z.1 (restrictClause A J)).2) z.2 :=
-    (measurable_dilutedEnergy_uncurry (ι := {j // j ∉ A}) p hθm).comp hz
+    measurable_dilutedEnergy_comp (ι := {j // j ∉ A}) p hθm hω measurable_snd
   have hcost : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) ×
       ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) => dilutedEnergy p θ
         (fun I => if Disjoint I.1 A then 0 else (z.1 I).1) (fun I => (z.1 I).2)
@@ -380,18 +376,14 @@ theorem measurable_cavityDensity_pi_marginals_tilted (hθm : Measurable (Functio
         (Measure.pi fun k : {j // j ∉ A} => ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
           (dilutedEnergy p θ (fun I => (q.1 (restrictClause A I)).1)
             (fun I => (q.1 (restrictClause A I)).2))).map (fun σ => σ k)) q.2 := by
-  have hz : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) ×
-      ({j // j ∉ A} → X) =>
-      ((fun J => (z.1 (restrictClause A J)).1, (fun J => (z.1 (restrictClause A J)).2, z.2)) :
-        ({J : Finset {j // j ∉ A} // J.card = p} → ℕ) ×
-          (({J : Finset {j // j ∉ A} // J.card = p} → ℕ → T) × ({j // j ∉ A} → X))) :=
-    (measurable_pi_iff.2 fun J => measurable_fst.comp ((measurable_pi_apply _).comp
-      measurable_fst)).prodMk ((measurable_pi_iff.2 fun J => measurable_snd.comp
-        ((measurable_pi_apply _).comp measurable_fst)).prodMk measurable_snd)
+  have hω : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) ×
+      ({j // j ∉ A} → X) => fun J : {J : Finset {j // j ∉ A} // J.card = p} =>
+        z.1 (restrictClause A J) :=
+    measurable_pi_iff.2 fun J => (measurable_pi_apply _).comp measurable_fst
   have hEcav : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) ×
       ({j // j ∉ A} → X) => dilutedEnergy p θ (fun J => (z.1 (restrictClause A J)).1)
         (fun J => (z.1 (restrictClause A J)).2) z.2 :=
-    (measurable_dilutedEnergy_uncurry (ι := {j // j ∉ A}) p hθm).comp hz
+    measurable_dilutedEnergy_comp (ι := {j // j ∉ A}) p hθm hω measurable_snd
   have hcost : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) ×
       ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) => dilutedEnergy p θ
         (fun I => if Disjoint I.1 A then 0 else (z.1 I).1) (fun I => (z.1 I).2)

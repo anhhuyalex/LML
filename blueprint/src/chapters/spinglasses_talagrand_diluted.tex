@@ -5605,17 +5605,104 @@ where $\langle U_j\rangle_{\mathbf x}=\int U_j\,d(X_1\otimes\dots\otimes X_n)$ a
 (1) \emph{Hypotheses assumed by the book.} None on the symmetry: ``by symmetry among sites'' is used in (6.199) and (6.207) without a statement. (2) \emph{Needed and weakenable.} The invariance of the law of the marks under permutations of the slots is needed (Remark~\ref{rem:sg-tal:errata-6220-symmetry}); the clauses are sorted, and the sorted order of $\pi I$ differs from the relabelled sorted order of $I$ by a permutation of the slots, so a law symmetric in the sites does not by itself give the symmetry of the Gibbs measure. Lean states the hypothesis as a coupling (a $\nu$-preserving $\Phi_\rho$ with $\theta\circ\Phi_\rho=\theta(\cdot)\circ\rho$). It implies the function law form $\nu\circ(t\mapsto\theta_t\circ\rho)^{-1}=\nu\circ\theta^{-1}$ (the form of Remark~\ref{rem:sg-tal:errata-6220-symmetry}), and the converse holds only on the canonical model of the marks, $T'=\{\text{functions of the }p\text{ spins}\}$, $\nu'=\nu\circ\theta^{-1}$, $\theta'=\mathrm{id}$ (\texttt{markLawSymmetric\_canonical}, from \texttt{measurePreserving\_precomp\_map\_of\_map\_eq}); on the original $T$ a measure preserving $\Phi_\rho$ with $\theta\circ\Phi_\rho=\theta(\cdot)\circ\rho$ need not exist (for instance when $\theta$ is not injective and the fibres differ). The reference measure may be any $\sigma$-finite measure (\texttt{tilted\_pi\_dilutedEnergy\_permuteDisorder}), the Gaussian case being an instance. The decoupled quantity needs the symmetry only to make the law $\mu_N$ independent of the site; the quenched quantity needs it for the passage from the average over the tuples to a fixed tuple. (3) \emph{Shorter or stronger.} The counting step (6.200) is a model-free lemma about tuples (\texttt{Fintype.norm\_inv\_pow\_smul\_sum\_sub\_le}, any real normed space and any finite types, the number of repeated tuples bounded through the falling factorial instead of a union bound), with the explicit constant $2Mn(n-1)/N$; the book's $K/N$ is the same order. The decoupled quantity is independent of the tuple for \emph{all} tuples, not only distinct ones, so (6.200) is needed only for the quenched side. (4) \emph{Differences recorded.} $\mu_N$ is the law of the random probability measure $\langle\cdot\rangle$ pushed to one site (a measure on $\mathbb R$, not a density on $\mathcal D$; the density exists by Lemma 6.7.4); the identity (6.207) is stated for the system on the sites $\iota$ with $|\iota|=N+1$ and two sites $x,x'$, the link with the cavity decomposition (6.208) is not part of this node.
 \end{remark}
 
+\begin{theorem}[Theorem 6.7.8 (6.193) for fixed distinct sites, under the function law form of the symmetry]\label{thm:sg-tal:convex-spin-independence-law}
+  \lean{SpinGlasses.measurable_prodMap_comp_disorder, SpinGlasses.map_dilutedDisorder_comp_marks,
+    MeasureTheory.Measure.map_prod_infinitePi_comp, SpinGlasses.dilutedGibbs_comp_marks,
+    SpinGlasses.coupledAt_eq_of_comp, SpinGlasses.decoupledAt_eq_of_comp,
+    SpinGlasses.markLawSymmetric_subtype, SpinGlasses.ConcaveLipschitzMarks,
+    SpinGlasses.ConcaveLipschitzMarks.comp_perm,
+    SpinGlasses.exists_abs_coupledAt_sub_decoupledAt_le_of_law}
+  \leanok
+  \uses{thm:sg-tal:convex-spin-independence-symmetric}
+\talsource{Section~6.7, Theorem~6.7.8 and (6.199)--(6.201), (6.207); source lines 15463--15650}
+The conclusion of Theorem~\ref{thm:sg-tal:convex-spin-independence-symmetric} (for every $n$-tuple of distinct sites, $N\ge N_0$) holds if the symmetry hypothesis is replaced by the function law form of Remark~\ref{rem:sg-tal:errata-6220-symmetry}: for every permutation $\rho$ of $\{1,\dots,p\}$ the law of the function $t\mapsto\theta_t\circ\rho$ under $\nu$ equals the law of $t\mapsto\theta_t$, that is $\nu\circ(\theta(\cdot)\circ\rho)^{-1}=\nu\circ\theta^{-1}$ (Lean: the premise \texttt{hsym}). No measure preserving map $\Phi_\rho$ of the parameter space is required.
+\end{theorem}
+
+\begin{proof}
+Relabelling every mark $t$ by $\theta_t$ does not change the Gibbs measure, and it transports the law of the disorder to the disorder whose marks have the law $\nu\circ\theta^{-1}$: the image of $\mathrm{Po}(\lambda)\otimes\nu^{\otimes\mathbb N}$ under ``apply $f$ to every sample'' is $\mathrm{Po}(\lambda)\otimes(\nu\circ f^{-1})^{\otimes\mathbb N}$ (\texttt{map\_prod\_infinitePi\_comp}, a pushforward statement about \texttt{Measure.infinitePi}), and the same for the product over the clauses (\texttt{map\_dilutedDisorder\_comp\_marks}). Hence the quenched and the decoupled quantities (\texttt{coupledAt}, \texttt{decoupledAt}) of $(T,\nu,\theta)$ equal those of the canonical model (\texttt{coupledAt\_eq\_of\_comp}, \texttt{decoupledAt\_eq\_of\_comp}); the integrals over the disorder are transported by \texttt{integral\_map}, which needs the joint measurability of the new $\theta$, here supplied by (6.173) and the measurability in $t$ (\texttt{measurable\_uncurry\_of\_abs\_sub\_le}). The canonical model is the set $K$ of concave, nonpositive functions satisfying (6.173), with the Borel structure induced from the functions of $p$ spins, the law $\nu\circ\theta^{-1}$ and the evaluation $\theta'=\mathrm{val}$. The set $K$ is stable under precomposition by a permutation of the slots (\texttt{ConcaveLipschitzMarks.comp\_perm}: concavity is stable under the linear substitution, the sum in (6.173) is permuted), and the function law form of the symmetry says that $f\mapsto f\circ\rho$ preserves $\nu\circ\theta^{-1}$ on $K$ (a set of $K$ is the trace of a set of functions, so its measure is computed on the ambient space; \texttt{markLawSymmetric\_subtype}). Therefore \texttt{MarkLawSymmetric} holds on $K$ with $\Phi_\rho=(\cdot\circ\rho)$, and Theorem~\ref{thm:sg-tal:convex-spin-independence-symmetric} applies to the canonical model.
+\end{proof}
+
+\begin{remark}[Comparison with the book: Theorem 6.7.8 under the function law symmetry]\label{rem:sg-tal:convex-comparison-678-law}
+\talsource{Section~6.7, (6.199)--(6.201), (6.207); source lines 15540--15600 and 15640--15650}
+\uses{thm:sg-tal:convex-spin-independence-law, rem:sg-tal:errata-6220-symmetry}
+(1) \emph{Hypotheses assumed by the book.} Only ``symmetry among sites'', not stated. (2) \emph{Needed and weakenable.} The coupling form (a $\nu$-preserving $\Phi_\rho$ of the parameter space) is stronger than needed: only the invariance of the law of the function-valued mark under $f\mapsto f\circ\rho$ enters, since the Gibbs observables depend on $(T,\nu,\theta)$ only through $\nu\circ\theta^{-1}$. The statement above uses exactly that, with the concave, nonpositive, Lipschitz (6.173) hypotheses unchanged; no further hypothesis was added. The coupling form stays in Lean as the engine (\texttt{MarkLawSymmetric.exists\_abs\_coupledAt\_sub\_decoupledAt\_le}). (3) \emph{Shorter or stronger.} The transfer is a model-free pushforward statement about i.i.d.\ sequences (\texttt{map\_prod\_infinitePi\_comp}), so the same argument applies to the other results that currently take the coupling hypothesis. Theorem 6.4.1 (Ising spins, \texttt{exists\_replicaSymmetricCost\_le\_div}) already takes the function law form. Theorems 6.6.4 and 6.6.8 (continuous spins, \texttt{hperm} in coupling form) are not yet transferred: their costs are defined through the parameter space $T$ (the operator \texttt{continuousSpinOperator} and the law \texttt{siteDensityLaw} both have to be relabelled), and for a general measurable spin space $\alpha$ the function-valued mark has no measurable structure in which the evaluation at a variable spin is jointly measurable, so the canonical model needs a countable spin space or a continuity hypothesis on the marks. (4) \emph{Differences recorded.} The canonical model has to be the subtype $K$ of functions with the properties (6.173), concave, nonpositive, and not the whole space of functions: on the whole space the measurable structure for which the evaluation is jointly measurable is not available without the Lipschitz hypothesis.
+\end{remark}
+
 \begin{lemma}[Lemma 6.7.10, analytic core: regularizing a small denominator]\label{lem:sg-tal:convex-small-denominator}
   \lean{MeasureTheory.div_add_le_sqrt_add_div_log, MeasureTheory.integral_div_add_le,
-    MeasureTheory.integral_abs_div_sub_div_add_le}
+    MeasureTheory.abs_div_sub_div_add_le, MeasureTheory.integral_abs_div_sub_div_add_le,
+    MeasureTheory.integral_abs_prod_div_sub_prod_div_add_le,
+    MeasureTheory.exp_neg_integral_le_integral_exp}
   \leanok
 \talsource{Section~6.7, Lemma~6.7.10, source lines 15653--15700}
 Let $A,X,Y$ be random variables with $|A|\le CX$, $X\ge e^{-Y}$, $Y\ge0$, $\mathrm EY\le K$. For $0<\delta<1$, $\mathrm E\,\delta/(\delta+X)\le\sqrt\delta+K/\log(1/\sqrt\delta)$ and $\mathrm E|A/X-A/(\delta+X)|\le C(\sqrt\delta+K/\log(1/\sqrt\delta))$.
 \end{lemma}
 
 \begin{proof}
-Pointwise, if $X>\sqrt\delta$ then $\delta/(\delta+X)\le\sqrt\delta$; otherwise $e^{-Y}\le X\le\sqrt\delta$ gives $Y\ge\log(1/\sqrt\delta)$, so $\delta/(\delta+X)\le1\le Y/\log(1/\sqrt\delta)$. This is the book's $\mathrm E\,\delta/(\delta+X)\le\sqrt\delta+\mathrm P(X\le\sqrt\delta)$ together with Markov's inequality, written as one pointwise inequality. Integrate, and use $|A/X-A/(\delta+X)|=|A|\delta/(X(\delta+X))\le C\delta/(\delta+X)$. In the application $X=\langle\mathrm{Av}\,\mathcal E\rangle\ge\exp\langle-\mathrm{Av}\,H\rangle\ge e^{-Y}$ with $Y=\langle\mathrm{Av}|H|\rangle$ by Jensen; the bound $\sup_N\mathrm EY<\infty$ needs the cavity clauses and (6.178) and is not yet formalized.
+Pointwise, if $X>\sqrt\delta$ then $\delta/(\delta+X)\le\sqrt\delta$; otherwise $e^{-Y}\le X\le\sqrt\delta$ gives $Y\ge\log(1/\sqrt\delta)$, so $\delta/(\delta+X)\le1\le Y/\log(1/\sqrt\delta)$. This is the book's $\mathrm E\,\delta/(\delta+X)\le\sqrt\delta+\mathrm P(X\le\sqrt\delta)$ together with Markov's inequality, written as one pointwise inequality. Integrate, and use $|A/X-A/(\delta+X)|=|A|\delta/(X(\delta+X))\le C\delta/(\delta+X)$. In the application $X=\langle\mathrm{Av}\,\mathcal E\rangle\ge\exp\langle-\mathrm{Av}\,H\rangle\ge e^{-Y}$ with $Y=\langle\mathrm{Av}|H|\rangle$ by Jensen; the bound $\sup_N\mathrm EY<\infty$ is Lemma~\ref{lem:sg-tal:convex-cavity-ratio-regularization}.
 \end{proof}
+
+\begin{lemma}[Lemma 6.7.10, the cavity ratio and its regularization]\label{lem:sg-tal:convex-cavity-ratio-regularization}
+  \lean{SpinGlasses.cavityLaw, SpinGlasses.dilutedEnergy_nonpos,
+    SpinGlasses.isProbabilityMeasure_cavityLaw, SpinGlasses.integral_cavityLaw,
+    SpinGlasses.integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw,
+    SpinGlasses.integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div,
+    SpinGlasses.map_apply_cavityLaw_of_notMem, SpinGlasses.map_apply_cavityLaw_of_mem,
+    SpinGlasses.cavityEnergyBound, SpinGlasses.abs_dilutedEnergy_cavity_le_cavityEnergyBound,
+    SpinGlasses.sum_range_ite_disjoint, SpinGlasses.cavityEnergyBound_glueDisorder,
+    SpinGlasses.integral_cavityEnergyBound, SpinGlasses.integrable_abs_apply_cavityLaw,
+    SpinGlasses.cavityEnergyBound_nonneg, SpinGlasses.exp_neg_cavityEnergyBound_le_integral_exp,
+    SpinGlasses.abs_integral_mul_exp_le,
+    SpinGlasses.exists_integral_integral_abs_apply_cavityLaw_le,
+    SpinGlasses.integral_cavityEnergyBound_glueDisorder_le,
+    ProbabilityTheory.integrable_and_integral_sum_range_poisson_infinitePi,
+    ProbabilityTheory.integrable_and_integral_sum_pi_sum_range_add,
+    SpinGlasses.exists_exp_neg_le_integral_exp_cavityLaw,
+    SpinGlasses.exists_integral_abs_div_sub_div_add_le,
+    SpinGlasses.exists_integral_abs_prod_div_sub_prod_div_add_le}
+  \leanok
+  \uses{lem:sg-tal:convex-small-denominator, thm:sg-tal:convex-site-moment}
+\talsource{Section~6.7, Lemma~6.7.10, source lines 15660--15686}
+Let $w>0$, let $\theta_t\le0$ be $L$-Lipschitz in the sup of coordinates (6.173), jointly measurable in $(t,s)$, with $\mathrm E\theta(0)^2<\infty$ (6.178), and let the spin law be $\mathcal N(0,w)$. Fix $k$ and $\gamma_0$. There is $K$, independent of the number $N$ of sites, such that for every finite linearly ordered site set $\iota$ with $\lambda\binom{|\iota|-1}{p-1}\le\gamma_0$, every set $A\subset\iota$ of at most $k$ sites (the book takes $A=\{\varepsilon\}$, $k=1$), every function $f$ of the configuration bounded by $C$ and every $0<\delta<1$,
+\[
+\mathrm E\Bigl|\frac{\langle\mathrm{Av}\,f\mathcal E\rangle}{\langle\mathrm{Av}\,\mathcal E\rangle}-\frac{\langle\mathrm{Av}\,f\mathcal E\rangle}{\delta+\langle\mathrm{Av}\,\mathcal E\rangle}\Bigr|\le C\Bigl(\sqrt\delta+\frac{K}{\log(1/\sqrt\delta)}\Bigr),
+\]
+where the expectation is over the pair $(\omega_1,\omega_0)$ of independent disorders (the clauses meeting $A$, and the smaller system on the other sites), $\langle\mathrm{Av}\,\cdot\rangle$ is the integral against the cavity law of $\omega_0$ (the Gibbs measure of the smaller system tensor $\mathcal N(0,w)^A$), and $\mathcal E=\exp(\text{energy of the clauses of }\omega_1)$. The same holds for a product: if $f_1,\dots,f_n$ are bounded by $1$, then $\mathrm E|\prod_j\langle\mathrm{Av}\,f_j\mathcal E\rangle/\langle\mathrm{Av}\,\mathcal E\rangle-\prod_j\langle\mathrm{Av}\,f_j\mathcal E\rangle/(\delta+\langle\mathrm{Av}\,\mathcal E\rangle)|\le n(\sqrt\delta+K/\log(1/\sqrt\delta))$ (the step (6.217)). In particular the supremum over $N$ tends to $0$ as $\delta\to0$.
+\end{lemma}
+
+\begin{proof}
+(1) Write the disorder of all clauses as the pair $(\omega_1,\omega_0)$ by the gluing map (\texttt{glueDisorder}, measure preserving), and the Gibbs average of $f$ as $\langle\mathrm{Av}\,f\mathcal E\rangle/\langle\mathrm{Av}\,\mathcal E\rangle$ (\texttt{integral\_tilted\_dilutedEnergy\_eq\_integral\_cavityLaw\_div}); the energy is $\le0$, so $0<\langle\mathrm{Av}\,\mathcal E\rangle\le1$ and $|\langle\mathrm{Av}\,f\mathcal E\rangle|\le C\langle\mathrm{Av}\,\mathcal E\rangle$ (\texttt{abs\_integral\_mul\_exp\_le}). (2) By (6.173) the energy $H$ of the clauses meeting $A$ satisfies $|H|\le\sum_{\text{terms}}(|\theta_j(0)|+L\sum_{i\in I_j}|\sigma_i|)=:Y_0(\sigma)$ (\texttt{abs\_dilutedEnergy\_cavity\_le\_cavityEnergyBound}); Jensen's inequality for the cavity law gives $\langle\mathrm{Av}\,\mathcal E\rangle\ge\exp(-\langle\mathrm{Av}\,Y_0\rangle)$ (\texttt{exp\_neg\_cavityEnergyBound\_le\_integral\_exp}); put $Y=\langle\mathrm{Av}\,Y_0\rangle\ge0$. (3) $\mathrm EY\le K$ with $K=k\gamma_0(\mathrm E|\theta(0)|+Lp\,K_6)$ not depending on $N$: the number of terms meeting a set of $k$ sites has mean $\le k\gamma_0$ and, by Wald's identity for the compound Poisson sums (\texttt{integrable\_and\_integral\_sum\_pi\_sum\_range\_add}), the mean of $Y_0$-sum is $\le k\gamma_0(\mathrm E|\theta(0)|+Lp\cdot\max_i\mathrm E\langle|\sigma_i|\rangle)$, where $\mathrm E\int|\sigma_i|\,d\mathrm{cavity}\le K_6$ uniformly in the sites is Lemma~6.7.3 (\texttt{exists\_integral\_integral\_abs\_apply\_cavityLaw\_le}; for a site of $A$ the law is $\mathcal N(0,w)$ and $\mathrm E|\sigma|<\infty$). (4) Now Lemma~\ref{lem:sg-tal:convex-small-denominator} with $A=\langle\mathrm{Av}\,f\mathcal E\rangle$, $X=\langle\mathrm{Av}\,\mathcal E\rangle$ gives the single ratio bound. For the product, the elementary inequality $|\prod a_j-\prod b_j|\le\sum|a_j-b_j|$ for $|a_j|,|b_j|\le1$ (\texttt{abs\_prod\_sub\_prod\_le\_pow\_mul\_sum}) applies to $a_j=\langle\mathrm{Av}\,f_j\mathcal E\rangle/X$, $b_j=\langle\mathrm{Av}\,f_j\mathcal E\rangle/(\delta+X)$, both of modulus $\le1$, and the pointwise bound of the small denominator lemma is summed over $j$.
+\end{proof}
+
+\begin{remark}[Comparison with the book: Lemma 6.7.10]\label{rem:sg-tal:convex-comparison-6710}
+\talsource{Section~6.7, Lemma~6.7.10, source lines 15660--15686}
+\uses{lem:sg-tal:convex-cavity-ratio-regularization}
+(1) \emph{Hypotheses assumed by the book.} $f$ bounded, (6.173), (6.178) and the setting of Section~6.7; the supremum over $N$ is taken without saying that the model is the one with $\lambda\binom{N-1}{p-1}\le\gamma_0$ (the Lean statement makes the uniformity precise: $K$ depends only on $L$, $p$, $k$, $\gamma_0$, $w$, $\nu$). (2) \emph{Needed and weakenable.} Lean needs no measurability of $f$ (only the bound), no sign condition on $\gamma_0$ (for $\gamma_0<0$ no site set satisfies the premise, so the statement is vacuous), and treats an arbitrary set $A$ of at most $k$ sites; global boundedness of $\theta$ is \emph{not} assumed and is impossible for a non constant concave non positive $\theta$. The Gaussian reference law and (6.178) are kept as in the book. (3) \emph{Shorter or stronger.} The book bounds $\mathrm E\,\delta/(\delta+X)\le\sqrt\delta+\mathrm P(X\le\sqrt\delta)$ and then Markov's inequality; Lean proves the single pointwise inequality $\delta/(\delta+X)\le\sqrt\delta+Y/\log(1/\sqrt\delta)$ and integrates, with explicit $K=k\gamma_0(\mathrm E|\theta(0)|+Lp\max(K_6,0))$. The product form (6.217) is included. (4) \emph{Differences recorded.} The book's displayed bound $|H|\le\sum_{j\le r'}(|\theta_j(0)|+A(\sum_{s<p}|\sigma_{i(j,s)}|+|\varepsilon|))$ is used with the sum over the clauses meeting $A$ (not a Poisson number $r'$ of a fixed law): the number of such clauses depends on $N$ only through $\lambda\binom{N-1}{p-1}\le\gamma_0$, which is the uniformity in $N$ that the book leaves implicit; and $\mathrm E\langle\mathrm{Av}|H|\rangle<\infty$ for the cavity spin uses that the spin law is Gaussian (the site moments of Lemma~6.7.3 cover the other sites). The hypotheses of Theorem~6.7.8 were weakened in the same pass: Lean no longer assumes $\gamma_0\ge0$ (the statement is vacuous otherwise, and the conclusion carries $\gamma_0$ rather than $\max(\gamma_0,0)$) and needs only that $t\mapsto\theta(t,s)$ be measurable for each $s$ together with the Lipschitz bound (6.173), from which joint measurability follows (\texttt{measurable\_uncurry\_of\_abs\_sub\_le}).
+\end{remark}
+
+\begin{lemma}[Equation (6.208): exchanging the cavity spin and a site]\label{lem:sg-tal:convex-cavity-ratio-exchange}
+  \lean{SpinGlasses.integral_dilutedGibbs_glueDisorder_eq_div,
+    SpinGlasses.integral_prod_integral_dilutedGibbs_eq_integral_prod_div,
+    SpinGlasses.MarkLawSymmetric.integral_prod_div_eval_eq}
+  \leanok
+  \uses{lem:sg-tal:convex-cavity-ratio-regularization, thm:sg-tal:convex-spin-independence-symmetric}
+\talsource{Section~6.7, (6.206)--(6.208), source lines 15640--15660}
+Let the marks be symmetric (\texttt{MarkLawSymmetric}), $\theta\le0$ with $\theta$ jointly measurable, $a,b$ two sites and $f_1,\dots,f_n$ measurable and bounded by $C$. Then, with $A=\{a\}$,
+\[
+\mathrm E\prod_{j\le n}\frac{\langle\mathrm{Av}\,f_j(\sigma_b)\mathcal E\rangle}{\langle\mathrm{Av}\,\mathcal E\rangle}=\mathrm E\prod_{j\le n}\frac{\langle\mathrm{Av}\,f_j(\sigma_a)\mathcal E\rangle}{\langle\mathrm{Av}\,\mathcal E\rangle},
+\]
+the expectations being over the pair $(\omega_1,\omega_0)$; $a$ plays the role of the book's new spin $\varepsilon=\sigma_{N+1}$ and $b$ that of $\sigma_1$.
+\end{lemma}
+
+\begin{proof}
+By the cavity formula for the glued disorder (\texttt{integral\_dilutedGibbs\_glueDisorder\_eq\_div}) the mean of $\prod_j\langle f_j(\sigma_x)\rangle$ over the disorder of all clauses equals the left (for $x=b$) or the right (for $x=a$) side (\texttt{integral\_prod\_integral\_dilutedGibbs\_eq\_integral\_prod\_div}); by the symmetry among the sites under the symmetric marks (\texttt{MarkLawSymmetric.integral\_prod\_integral\_eval\_eq}, the step ``by symmetry among sites'' of (6.207)) the two means agree.
+\end{proof}
+
+\begin{remark}[Comparison with the book: (6.208)]\label{rem:sg-tal:convex-comparison-6208}
+\talsource{Section~6.7, (6.206)--(6.208), source lines 15640--15660}
+\uses{lem:sg-tal:convex-cavity-ratio-exchange}
+(1) \emph{Hypotheses assumed by the book.} None beyond ``symmetry among sites''. (2) \emph{Needed and weakenable.} The symmetry of the marks under permutations of the slots is needed (Remark~\ref{rem:sg-tal:errata-6220-symmetry}); Lean takes it in the coupling form \texttt{MarkLawSymmetric}. No bound on $\theta$ beyond $\theta\le0$ is used. (3) \emph{Shorter or stronger.} The system lives on any finite linearly ordered site set with a distinguished site $a$, not on $\{1,\dots,N+1\}$, and the identity is proved for all bounded observables and all $n$ at once. (4) \emph{Differences recorded.} None.
+\end{remark}
 
 \section{Errata and differences from the book: Chapter 6}\label{sec:sg-tal:diluted-errata}
 % This section lists, sorted by the number of the section of the book, every misprint, skipped step, missing or wrong hypothesis,
@@ -5733,6 +5820,7 @@ does not cover the case yet).
 \item \textbf{Section 6.7, Lemma 6.7.6, the variance constant.} The book uses Maurey's inequality (3.17) for $k=1$ (constant $64wA^2$ in Lean's normalization); the Brascamp--Lieb
  inequality (3.157), already in the repository, gives $wA^2$ for the same Gaussian tilted by a concave function. Severity: sharper in Lean (not an error).
  Remarks~\ref{rem:sg-tal:convex-comparison-676}.
+\item \textbf{Section 6.7, Lemma 6.7.10 (line 15660).} The book bounds $\mathrm E\,\delta/(\delta+X)$ by $\sqrt\delta+\mathrm P(X\le\sqrt\delta)$ and then applies Markov's inequality, and takes $\sup_N$ without stating on which parameters the constant depends. Lean proves the pointwise inequality $\delta/(\delta+X)\le\sqrt\delta+Y/\log(1/\sqrt\delta)$ (no Markov step) with the explicit constant $K=k\gamma_0(\mathrm E|\theta(0)|+Lp\,K_6)$ independent of $N$, for an arbitrary set of at most $k$ sites, no measurability of $f$, and no sign condition on $\gamma_0$. Severity: skipped step (uniformity in $N$), sharper in Lean. Remark~\ref{rem:sg-tal:convex-comparison-6710}.
 \item \textbf{Section 6.7, Theorem 6.7.8 and (6.220) (line 15793).} False as printed without invariance of the law of $\theta$ under permutations of its arguments (counterexample
  $\theta(x_1,x_2)=-a|x_1|$). Severity: false as printed (missing hypothesis). Remarks~\ref{rem:sg-tal:errata-6220-symmetry} and~\ref{rem:sg-tal:convex-comparison-673}.
 \item \textbf{Section 6.7, Theorem 6.7.8, (6.199) and (6.207) (lines 15540--15560, 15640).} The ``symmetry among sites'' is used without comment, but because every clause is sorted, relabelling the sites relabels the slots of each clause by a permutation that depends on the clause; the symmetry holds only if the law of the marks is invariant under permutations of the slots, in the coupling form that Lean uses. Severity: skipped step (missing hypothesis, see the counterexample above). Remark~\ref{rem:sg-tal:convex-comparison-678-symmetric}.

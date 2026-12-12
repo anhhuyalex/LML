@@ -83,4 +83,25 @@ theorem abs_integral_le_integral_of_abs_integral_fibre_le {X Y Z : Type*} [Measu
   refine (abs_integral_le_integral_abs).trans ?_
   exact integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) hb hfib
 
+/-- **A function of the clauses meeting `A` only.** If `G` on the disorder of all clauses depends
+on the glued disorder `glueDisorder p A ω₀ ω₁` through `ω₁` only, then its integral is the integral
+of the corresponding function `G₁` against the law of the clauses meeting `A`. -/
+theorem integral_eq_integral_of_glueDisorder (p : ℕ) (A : Finset ι) {B : Type*}
+    [MeasurableSpace B] (μ : Measure B) [IsProbabilityMeasure μ]
+    (G : ({I : Finset ι // I.card = p} → B) → ℝ)
+    (G₁ : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B) → ℝ)
+    (hG : ∀ ω₀ ω₁, G (glueDisorder p A ω₀ ω₁) = G₁ ω₁) (hGm : Measurable G) :
+    ∫ ω, G ω ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} => μ) =
+      ∫ ω₁, G₁ ω₁ ∂Measure.pi (fun _ : {I : {I : Finset ι // I.card = p} //
+        ¬ Disjoint I.1 A} => μ) := by
+  have hΦ := measurePreserving_glueDisorder p A μ
+  have h1 := integral_map (μ := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} //
+    ¬ Disjoint I.1 A} => μ).prod (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ))
+    hΦ.measurable.aemeasurable hGm.aestronglyMeasurable
+  rw [hΦ.map_eq] at h1
+  rw [h1]
+  simp only [hG]
+  rw [integral_fun_fst]
+  simp
+
 end SpinGlasses

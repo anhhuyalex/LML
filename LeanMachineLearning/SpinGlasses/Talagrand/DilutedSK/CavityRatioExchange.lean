@@ -43,9 +43,11 @@ namespace SpinGlasses
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {p : ℕ} {T : Type*} [MeasurableSpace T]
   {θ : T → (Fin p → ℝ) → ℝ}
 
-/-- **The cavity formula for the glued disorder.** For `ω = glueDisorder ω₀ ω₁`, the Gibbs average
-of a bounded measurable `F` is the ratio of the integrals of `F ℰ` and `ℰ` against the cavity law
-of the smaller system `ω₀`, `ℰ = exp` of the energy of the clauses through `A` with the data `ω₁`. -/
+omit [MeasurableSpace T] in
+/-- **The cavity formula for the glued disorder.** For `ω = glueDisorder ω₀ ω₁`, the Gibbs
+average of a bounded measurable `F` is the ratio of the integrals of `F ℰ` and `ℰ` against the
+cavity law of the smaller system `ω₀`, `ℰ = exp` of the energy of the clauses through `A` with
+the data `ω₁`. -/
 theorem integral_dilutedGibbs_glueDisorder_eq_div (hθm : ∀ t, Measurable (θ t))
     (hθ0 : ∀ t s, θ t s ≤ 0) (w : ℝ≥0) (A : Finset ι)
     (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T))

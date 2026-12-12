@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductPerturbation
 
 /-!
 # Regularizing a small denominator
@@ -82,6 +83,32 @@ theorem integral_div_add_le {X Y : Ω → ℝ} (hX : ∀ ω, 0 ≤ X ω) (hY0 : 
         have := div_le_div_of_nonneg_right hK hL.le
         linarith
 
+/-- **Pointwise form of Lemma 6.7.10.** If `|a| ≤ c x`, `x ≥ exp (-y)` and `y ≥ 0`, then for
+`0 < δ < 1`, `|a / x - a / (δ + x)| ≤ c (√δ + y / log (1 / √δ))`. -/
+theorem abs_div_sub_div_add_le {a x y c : ℝ} (hc : 0 ≤ c) (ha : |a| ≤ c * x) (hx : 0 ≤ x)
+    (hy0 : 0 ≤ y) (hxy : exp (-y) ≤ x) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+    |a / x - a / (δ + x)| ≤ c * (√δ + y / Real.log (1 / √δ)) := by
+  have hs : 0 < √δ := Real.sqrt_pos.2 hδ0
+  have hs1 : √δ < 1 := by
+    rw [show (1 : ℝ) = √1 by simp]; exact Real.sqrt_lt_sqrt hδ0.le hδ1
+  have hL : 0 < Real.log (1 / √δ) := Real.log_pos (by rw [lt_div_iff₀ hs]; linarith)
+  have h1 := div_add_le_sqrt_add_div_log hx hy0 hxy hδ0 hδ1
+  have hd : 0 < δ + x := by linarith
+  by_cases h0 : x = 0
+  · have : a = 0 := by
+      rw [h0, mul_zero] at ha
+      exact abs_nonpos_iff.1 ha
+    simp only [this, zero_div, sub_self, abs_zero]
+    exact mul_nonneg hc (add_nonneg hs.le (div_nonneg hy0 hL.le))
+  · have hXp : 0 < x := lt_of_le_of_ne hx (Ne.symm h0)
+    have e : a / x - a / (δ + x) = a * δ / (x * (δ + x)) := by
+      field_simp
+      ring
+    rw [e, abs_div, abs_mul, abs_of_pos hδ0, abs_of_pos (mul_pos hXp hd)]
+    calc |a| * δ / (x * (δ + x)) ≤ (c * x) * δ / (x * (δ + x)) := by gcongr
+      _ = c * (δ / (δ + x)) := by field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_left h1 hc
+
 /-- **Lemma 6.7.10.** If `|A| ≤ C X`, `X ≥ exp (-Y)`, `Y ≥ 0` with `E Y ≤ K`, then for `0 < δ < 1`
 `E |A / X - A / (δ + X)| ≤ C (√δ + K / log (1 / √δ))`, a bound that tends to `0` with `δ`
 uniformly in everything but `C` and `K`. -/
@@ -96,26 +123,8 @@ theorem integral_abs_div_sub_div_add_le {A X Y : Ω → ℝ} {C : ℝ} (hC : 0 �
   have hL : 0 < Real.log (1 / √δ) := Real.log_pos (by rw [lt_div_iff₀ hs]; linarith)
   have hint : Integrable (fun ω => C * (√δ + Y ω / Real.log (1 / √δ))) P :=
     ((integrable_const _).add (hY.div_const _)).const_mul C
-  have hpt : ∀ ω, |A ω / X ω - A ω / (δ + X ω)| ≤ C * (√δ + Y ω / Real.log (1 / √δ)) := fun ω => by
-    have h1 := div_add_le_sqrt_add_div_log (hX ω) (hY0 ω) (hXY ω) hδ0 hδ1
-    have hd : 0 < δ + X ω := by linarith [hX ω]
-    by_cases h0 : X ω = 0
-    · have : A ω = 0 := by
-        have := hA ω
-        rw [h0, mul_zero] at this
-        exact abs_nonpos_iff.1 this
-      simp only [this, zero_div, sub_self, abs_zero]
-      exact mul_nonneg hC (add_nonneg hs.le (div_nonneg (hY0 ω) hL.le))
-    · have hXp : 0 < X ω := lt_of_le_of_ne (hX ω) (Ne.symm h0)
-      have e : A ω / X ω - A ω / (δ + X ω) = A ω * δ / (X ω * (δ + X ω)) := by
-        field_simp
-        ring
-      rw [e, abs_div, abs_mul, abs_of_pos hδ0, abs_of_pos (mul_pos hXp hd)]
-      calc |A ω| * δ / (X ω * (δ + X ω)) ≤ (C * X ω) * δ / (X ω * (δ + X ω)) := by
-            gcongr
-            exact hA ω
-        _ = C * (δ / (δ + X ω)) := by field_simp
-        _ ≤ _ := mul_le_mul_of_nonneg_left h1 hC
+  have hpt : ∀ ω, |A ω / X ω - A ω / (δ + X ω)| ≤ C * (√δ + Y ω / Real.log (1 / √δ)) := fun ω =>
+    abs_div_sub_div_add_le hC (hA ω) (hX ω) (hY0 ω) (hXY ω) hδ0 hδ1
   calc ∫ ω, |A ω / X ω - A ω / (δ + X ω)| ∂P ≤
       ∫ ω, C * (√δ + Y ω / Real.log (1 / √δ)) ∂P :=
         integral_mono_of_nonneg (ae_of_all _ fun ω => abs_nonneg _) hint (ae_of_all _ hpt)
@@ -125,6 +134,51 @@ theorem integral_abs_div_sub_div_add_le {A X Y : Ω → ℝ} {C : ℝ} (hC : 0 �
     _ ≤ C * (√δ + K / Real.log (1 / √δ)) := by
         have := div_le_div_of_nonneg_right hK hL.le
         exact mul_le_mul_of_nonneg_left (by linarith) hC
+
+/-- **Lemma 6.7.10 for a product of ratios (6.217).** If `|A_j| ≤ X` for every `j` in a finite
+set `J`, `X ≥ exp (-Y)` and `E Y ≤ K`, then for `0 < δ < 1`
+`E |∏_j A_j / X - ∏_j A_j / (δ + X)| ≤ |J| (√δ + K / log (1 / √δ))`. -/
+theorem integral_abs_prod_div_sub_prod_div_add_le {J : Type*} [Fintype J] {A : J → Ω → ℝ}
+    {X Y : Ω → ℝ} (hA : ∀ j ω, |A j ω| ≤ X ω) (hX : ∀ ω, 0 ≤ X ω) (hY0 : ∀ ω, 0 ≤ Y ω)
+    (hXY : ∀ ω, exp (-Y ω) ≤ X ω) (hY : Integrable Y P) {K : ℝ} (hK : ∫ ω, Y ω ∂P ≤ K)
+    {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+    ∫ ω, |∏ j, A j ω / X ω - ∏ j, A j ω / (δ + X ω)| ∂P ≤
+      Fintype.card J * (√δ + K / Real.log (1 / √δ)) := by
+  have hs : 0 < √δ := Real.sqrt_pos.2 hδ0
+  have hs1 : √δ < 1 := by
+    rw [show (1 : ℝ) = √1 by simp]; exact Real.sqrt_lt_sqrt hδ0.le hδ1
+  have hL : 0 < Real.log (1 / √δ) := Real.log_pos (by rw [lt_div_iff₀ hs]; linarith)
+  have hint : Integrable (fun ω => ∑ _j : J, (√δ + Y ω / Real.log (1 / √δ))) P :=
+    integrable_finsetSum _ fun _ _ => (integrable_const _).add (hY.div_const _)
+  have hpt : ∀ ω, |∏ j, A j ω / X ω - ∏ j, A j ω / (δ + X ω)| ≤
+      ∑ _j : J, (√δ + Y ω / Real.log (1 / √δ)) := fun ω => by
+    have h1 : ∀ j, |A j ω / X ω| ≤ 1 := fun j => by
+      rcases (hX ω).eq_or_lt with h0 | hp
+      · have : A j ω = 0 := abs_nonpos_iff.1 (by simpa [← h0] using hA j ω)
+        simp [this]
+      · rw [abs_div, abs_of_pos hp]; exact div_le_one_of_le₀ (hA j ω) hp.le
+    have hd : 0 < δ + X ω := by linarith [hX ω]
+    have h2 : ∀ j, |A j ω / (δ + X ω)| ≤ 1 := fun j => by
+      rw [abs_div, abs_of_pos hd]
+      exact div_le_one_of_le₀ ((hA j ω).trans (by linarith)) hd.le
+    have := Finset.abs_prod_sub_prod_le_pow_mul_sum (s := Finset.univ) (D := 1)
+      (a := fun j => A j ω / X ω) (b := fun j => A j ω / (δ + X ω)) (fun j _ => h1 j)
+      (fun j _ => h2 j)
+    rw [one_pow, one_mul] at this
+    refine this.trans (Finset.sum_le_sum fun j _ => ?_)
+    have := abs_div_sub_div_add_le (c := 1) zero_le_one (by simpa using hA j ω) (hX ω) (hY0 ω)
+      (hXY ω) hδ0 hδ1
+    simpa using this
+  calc ∫ ω, |∏ j, A j ω / X ω - ∏ j, A j ω / (δ + X ω)| ∂P ≤
+      ∫ ω, ∑ _j : J, (√δ + Y ω / Real.log (1 / √δ)) ∂P :=
+        integral_mono_of_nonneg (ae_of_all _ fun ω => abs_nonneg _) hint (ae_of_all _ hpt)
+    _ = Fintype.card J * (√δ + (∫ ω, Y ω ∂P) / Real.log (1 / √δ)) := by
+        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        rw [integral_const_mul, integral_add (integrable_const _) (hY.div_const _), integral_div]
+        simp
+    _ ≤ Fintype.card J * (√δ + K / Real.log (1 / √δ)) := by
+        have := div_le_div_of_nonneg_right hK hL.le
+        exact mul_le_mul_of_nonneg_left (by linarith) (Nat.cast_nonneg _)
 
 /-- **Jensen's lower bound on an exponential average.** If `g ≥ -B` for an integrable `B` and
 `exp g` is integrable under a probability measure `P`, then `exp (-∫ B) ≤ ∫ exp g`. For the cavity
