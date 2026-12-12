@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDenominatorMoment
+
+/-!
+# Regularizing the denominator of the cavity ratio (Talagrand, Lemma 6.7.10)
+
+Writing the disorder of all clauses as the pair `(ω₁, ω₀)` of the clause data meeting a set `A` of
+sites (the terms of `H`, i.e. of `ℰ = exp (-H)`) and of the smaller system, the cavity ratio is
+`⟨Av f ℰ⟩ / ⟨Av ℰ⟩`, the averages being integrals against the cavity law `⟨Av ·⟩`
+(`SpinGlasses.cavityLaw`). Lemma 6.7.10 says that replacing `⟨Av ℰ⟩` by `δ + ⟨Av ℰ⟩` changes the
+mean of the ratio by at most `C (√δ + K / log (1 / √δ))`, with `K` independent of the number of
+sites. It is the combination of the deterministic Jensen bound `⟨Av ℰ⟩ ≥ exp (-Y)`
+(`exp_neg_cavityEnergyBound_le_integral_exp`), the Markov step `integral_abs_div_sub_div_add_le`,
+and the bound `E Y ≤ K` (`integral_cavityEnergyBound_glueDisorder_le`) from (6.173), (6.178) and
+Lemma 6.7.3.
+
+## Main declaration
+
+* `SpinGlasses.exists_integral_abs_div_sub_div_add_le`: Lemma 6.7.10.
+
+## References
+
+* [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Lemma 6.7.10.
+-/
+
+@[expose] public section
+
+open Finset MeasureTheory ProbabilityTheory Real
+open scoped NNReal
+
+universe u v
+
+namespace SpinGlasses
+
+/-- **Lemma 6.7.10.** Let `θ` be non positive and `L`-Lipschitz in the clause spins (6.173) with
+`E θ(0)² < ∞` (6.178), the spin law the Gaussian `𝒩(0, w)`, `lam binom (N - 1, p - 1) ≤ γ₀`, and
+`A` a set of at most `k` sites (the book has `k = 1`). There is `K`, independent of the number of
+sites `N`, such that for every `f` bounded by `C` (no measurability is needed) and `0 < δ < 1`,
+the mean over the disorder of `|⟨Av f ℰ⟩ / ⟨Av ℰ⟩ - ⟨Av f ℰ⟩ / (δ + ⟨Av ℰ⟩)|` is at most
+`C (√δ + K / log (1 / √δ))`. Here `ℰ = exp (cavity energy)` and `⟨Av ·⟩` is the integral against
+the cavity law of the smaller system. -/
+theorem exists_integral_abs_div_sub_div_add_le {w : ℝ≥0} (hw : w ≠ 0) (L : ℝ≥0) (γ₀ : ℝ)
+    (k p : ℕ) {T : Type v} [MeasurableSpace T] {θ : T → (Fin p → ℝ) → ℝ}
+    (hθm : Measurable (Function.uncurry θ))
+    (hL : ∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ L * ∑ j, dist (s j) (s' j))
+    (hθ0 : ∀ t s, θ t s ≤ 0) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hM : Integrable (fun t => θ t 0 ^ 2) ν) :
+    ∃ K : ℝ, ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
+      (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
+      ∀ (f : (ι → ℝ) → ℝ) {C : ℝ}, 0 ≤ C → (∀ σ, |f σ| ≤ C) → ∀ {δ : ℝ}, 0 < δ → δ < 1 →
+      ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) ×
+            ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)),
+        |(∫ σ, f σ * exp (dilutedEnergy p θ
+            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
+            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) /
+          (∫ σ, exp (dilutedEnergy p θ
+            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
+            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) -
+          (∫ σ, f σ * exp (dilutedEnergy p θ
+            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
+            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) /
+          (δ + ∫ σ, exp (dilutedEnergy p θ
+            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
+            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2))|
+        ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
+          (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
+            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ≤
+        C * (√δ + K / Real.log (1 / √δ)) := by
+  have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
+  have hb : Integrable (fun t => |θ t 0|) ν := by
+    have h0 : Measurable fun t => θ t 0 := hθm.comp (measurable_id.prodMk measurable_const)
+    exact ((memLp_two_iff_integrable_sq h0.aestronglyMeasurable).2 hM).integrable
+      one_le_two |>.abs
+  have hbm : Measurable fun t => |θ t 0| :=
+    continuous_abs.measurable.comp (hθm.comp (measurable_id.prodMk measurable_const))
+  obtain ⟨K₅, hK₅⟩ := exists_integral_integral_abs_apply_cavityLaw_le.{u, v} hw L γ₀
+  set K₆ : ℝ := max K₅ 0 with hK₆
+  set M₀ : ℝ := ∫ t, |θ t 0| ∂ν with hM₀
+  refine ⟨k * γ₀ * (M₀ + L * p * K₆), fun ι _ _ lam hlam A hA f C hC0 hC δ hδ0 hδ1 => ?_⟩
+  set P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
+    (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
+      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) with hP
+  have hprob : IsProbabilityMeasure P := by rw [hP]; infer_instance
+  set m : ι → ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)) → ℝ := fun i ω₀ =>
+    ∫ σ, |σ i| ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (ω₀ J).1) (fun J => (ω₀ J).2)
+    with hm
+  obtain ⟨hYi, hYle⟩ := integral_cavityEnergyBound_glueDisorder_le L ν hbm hb lam hlam A hA m
+    (fun i => (hK₅ ι p hθm hL hθ0 ν lam hlam A i).1)
+    (fun i => (hK₅ ι p hθm hL hθ0 ν lam hlam A i).2.trans (le_max_left _ _)) (le_max_right _ _)
+  have hη : Integrable (fun x : ℝ => |x|) (gaussianReal 0 w) :=
+    ((memLp_id_gaussianReal 1).integrable le_rfl).abs
+  refine integral_abs_div_sub_div_add_le (P := P) hC0 (fun z => ?_) (fun z => ?_) (fun z => ?_)
+    (fun z => ?_) hYi hYle hδ0 hδ1
+  · have := isProbabilityMeasure_cavityLaw hθmeas hθ0 (gaussianReal 0 w) A
+      (fun J => (z.2 J).1) (fun J => (z.2 J).2)
+    exact abs_integral_mul_exp_le (measurable_dilutedEnergy p hθmeas _ _)
+      (dilutedEnergy_nonpos hθ0 _ _) hC
+  · exact integral_nonneg fun _ => (exp_pos _).le
+  · exact cavityEnergyBound_nonneg L A _ _ fun i => integral_nonneg fun _ => abs_nonneg _
+  · have h := exp_neg_cavityEnergyBound_le_integral_exp hθmeas hθ0 hL (gaussianReal 0 w) hη A
+      (fun I => (glueDisorder p A z.2 z.1 I).1) (fun I => (glueDisorder p A z.2 z.1 I).2)
+    have hr : (fun I => (glueDisorder p A z.2 z.1 I).1) ∘ restrictClause A =
+        fun J => (z.2 J).1 :=
+      funext fun J => congrArg Prod.fst (congrFun (glueDisorder_restrictClause p A z.2 z.1) J)
+    have ht : (fun I => (glueDisorder p A z.2 z.1 I).2) ∘ restrictClause A =
+        fun J => (z.2 J).2 :=
+      funext fun J => congrArg Prod.snd (congrFun (glueDisorder_restrictClause p A z.2 z.1) J)
+    rw [hr, ht] at h
+    exact h
+
+end SpinGlasses

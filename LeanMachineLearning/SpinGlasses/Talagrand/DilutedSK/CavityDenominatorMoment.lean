@@ -72,7 +72,7 @@ theorem exists_integral_integral_abs_apply_cavityLaw_le {w : ℝ≥0} (hw : w �
   · have hconst : ∀ ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T),
         ∫ σ, |σ i| ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (ω₀ J).1)
           (fun J => (ω₀ J).2) = cη := fun ω₀ => by
-      haveI := hprob ω₀
+      have := hprob ω₀
       have h := integral_map (μ := cavityLaw p θ (gaussianReal 0 w) A (fun J => (ω₀ J).1)
         (fun J => (ω₀ J).2)) (φ := fun σ : ι → ℝ => σ i) (f := fun x : ℝ => |x|)
         (measurable_pi_apply i).aemeasurable continuous_abs.aestronglyMeasurable
@@ -91,7 +91,7 @@ theorem exists_integral_integral_abs_apply_cavityLaw_le {w : ℝ≥0} (hw : w �
           (fun J => (ω₀ J).2) =
         ∫ ρ, |ρ ⟨i, hi⟩| ∂(Measure.pi fun _ : ι₀ => gaussianReal 0 w).tilted
           (dilutedEnergy p θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2)) := fun ω₀ => by
-      haveI := hprob ω₀
+      have := hprob ω₀
       have h := integral_map (μ := cavityLaw p θ (gaussianReal 0 w) A (fun J => (ω₀ J).1)
         (fun J => (ω₀ J).2)) (φ := fun σ : ι → ℝ => σ i) (f := fun x : ℝ => |x|)
         (measurable_pi_apply i).aemeasurable continuous_abs.aestronglyMeasurable

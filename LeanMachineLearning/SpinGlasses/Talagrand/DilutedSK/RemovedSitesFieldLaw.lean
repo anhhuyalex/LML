@@ -64,19 +64,7 @@ theorem exists_removedSitesField_eq_termsCavityField (q : ℕ) (θ : T → (Fin 
   obtain ⟨hdisj, -⟩ := removedSitesBad_blocks (q + 1) A hn
   obtain ⟨β, σ, hβ, hσ⟩ := exists_term_blocks q A (fun I => (ωn I).1) lab hlab hdisj
   refine ⟨lab, β, σ, hβ, ?_, ?_⟩
-  · intro j ℓ
-    obtain ⟨a, haI, haA⟩ := Finset.not_disjoint_iff.1 j.1.2
-    obtain ⟨u, hu⟩ : a ∈ Set.range (j.1.1.1.orderEmbOfFin j.1.1.2) := by
-      rw [Finset.range_orderEmbOfFin]; exact haI
-    have hl : (lab j).1 = a := (hlab j u (hu ▸ haA)).symm.trans hu
-    constructor
-    · rintro rfl
-      rw [hl]; exact haI
-    · intro hℓI
-      have hℓA : ℓ.1 ∈ A := not_not.1 ℓ.2
-      obtain ⟨u', hu'⟩ : ℓ.1 ∈ Set.range (j.1.1.1.orderEmbOfFin j.1.1.2) := by
-        rw [Finset.range_orderEmbOfFin]; exact hℓI
-      exact Subtype.ext ((hlab j u' (hu' ▸ hℓA)).symm.trans hu')
+  · exact fun j ℓ => label_eq_iff_mem_clause q A _ lab hlab j ℓ
   · intro _ τ Y ℓ
     have hℓ : ℓ.1 ∈ A := not_not.1 ℓ.2
     have hx : ∀ i, |max (-1) (min 1 (Y i))| ≤ 1 := fun i => abs_max_neg_one_min_one_le _

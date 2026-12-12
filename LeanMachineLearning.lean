@@ -956,6 +956,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAvera
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityMeansApproximation
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservable
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableTerms
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioRegularization
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityTerms
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ClauseMagnetizationComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ClauseRemoval

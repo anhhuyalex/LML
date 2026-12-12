@@ -43,6 +43,29 @@ namespace SpinGlasses
 variable {ι T : Type*} [Fintype ι] [LinearOrder ι]
 
 omit [Fintype ι] in
+/-- **A term reads exactly the removed site in its clause.** If the removed site `lab j` of the term
+`j` is the unique site of `A` in its clause (`hlab`), then `lab j = ℓ` exactly when `ℓ` belongs to
+the clause of `j`. -/
+theorem label_eq_iff_mem_clause (q : ℕ) (A : Finset ι) (r : {I : Finset ι // I.card = q + 1} → ℕ)
+    (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+      {j // ¬ j ∉ A})
+    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
+    (j : Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1))
+    (ℓ : {j // ¬ j ∉ A}) : lab j = ℓ ↔ ℓ.1 ∈ j.1.1.1 := by
+  obtain ⟨a, haI, haA⟩ := Finset.not_disjoint_iff.1 j.1.2
+  obtain ⟨u, hu⟩ : a ∈ Set.range (j.1.1.1.orderEmbOfFin j.1.1.2) := by
+    rw [Finset.range_orderEmbOfFin]; exact haI
+  have hl : (lab j).1 = a := (hlab j u (hu ▸ haA)).symm.trans hu
+  constructor
+  · rintro rfl
+    rw [hl]; exact haI
+  · intro hℓI
+    have hℓA : ℓ.1 ∈ A := not_not.1 ℓ.2
+    obtain ⟨u', hu'⟩ : ℓ.1 ∈ Set.range (j.1.1.1.orderEmbOfFin j.1.1.2) := by
+      rw [Finset.range_orderEmbOfFin]; exact hℓI
+    exact Subtype.ext ((hlab j u' (hu' ▸ hℓA)).symm.trans hu')
+
+omit [Fintype ι] in
 /-- **The blocks of the terms, for any spin space.** If every term `j` of the clauses meeting `A`
 reads exactly one removed site `lab j` and the blocks `I_j ∖ A` are pairwise disjoint, there are
 an injection `β` reading the coordinate `k < q` of the block of the term `j` as the site

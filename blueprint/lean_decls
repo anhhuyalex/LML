@@ -7971,3 +7971,5 @@ MeasureTheory.measurePreserving_pi_reindex
 MeasureTheory.measurableSet_isProbabilityMeasure
 MeasureTheory.aestronglyMeasurable_integral_measure_pi
 MeasureTheory.aemeasurable_comp_integral_measure_pi
+
+SpinGlasses.exists_integral_abs_div_sub_div_add_le

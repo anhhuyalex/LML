@@ -39,13 +39,14 @@ namespace SpinGlasses
 variable {ι T : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace T] {p : ℕ}
   {θ : T → (Fin p → ℝ) → ℝ}
 
+omit [MeasurableSpace T] in
 /-- The cavity law integrates every `|σ i|` when `η` integrates `|x|`. -/
 theorem integrable_abs_apply_cavityLaw (hθm : ∀ t, Measurable (θ t)) (hθ0 : ∀ t x, θ t x ≤ 0)
     (η : Measure ℝ) [IsProbabilityMeasure η] (hη : Integrable (fun x : ℝ => |x|) η)
     (A : Finset ι) (r₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ)
     (t₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ → T) (i : ι) :
     Integrable (fun σ : ι → ℝ => |σ i|) (cavityLaw p θ η A r₀ t₀) := by
-  haveI := isProbabilityMeasure_tilted_dilutedEnergy hθm hθ0 η (ι := {j // j ∉ A}) r₀ t₀
+  have := isProbabilityMeasure_tilted_dilutedEnergy hθm hθ0 η (ι := {j // j ∉ A}) r₀ t₀
   have hm : Measurable fun σ : ι → ℝ => |σ i| :=
     continuous_abs.measurable.comp (measurable_pi_apply i)
   refine (integrable_map_measure (μ := cavityLaw p θ η A r₀ t₀) (f := fun σ : ι → ℝ => σ i)
@@ -74,6 +75,7 @@ theorem cavityEnergyBound_nonneg (L : ℝ≥0) (A : Finset ι)
   Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
     add_nonneg (abs_nonneg _) (mul_nonneg L.2 (Finset.sum_nonneg fun i _ => hm i))
 
+omit [MeasurableSpace T] in
 /-- **Jensen's lower bound for the cavity denominator (Lemma 6.7.10).**
 `⟨Av ℰ⟩ ≥ exp (-Y)`, where `Y` is the linear bound `∑ (|θ (0)| + L ∑ ⟨|σ_i|⟩)` of the cavity
 energy at the averages `⟨Av |σ_i|⟩`. -/
@@ -87,7 +89,7 @@ theorem exp_neg_cavityEnergyBound_le_integral_exp (hθm : ∀ t, Measurable (θ 
         ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A))) ≤
       ∫ σ, exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
         ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A) := by
-  haveI := isProbabilityMeasure_cavityLaw hθm hθ0 η A (r ∘ restrictClause A)
+  have := isProbabilityMeasure_cavityLaw hθm hθ0 η A (r ∘ restrictClause A)
     (t ∘ restrictClause A)
   obtain ⟨hBi, hBe⟩ := integral_cavityEnergyBound p θ L A r t
     (μ := cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A))

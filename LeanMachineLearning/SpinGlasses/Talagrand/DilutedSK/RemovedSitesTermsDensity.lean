@@ -84,19 +84,7 @@ theorem exists_removedSitesDensity_eq_termsDensityField (hθm : Measurable (Func
   obtain ⟨hdisj, -⟩ := removedSitesBad_blocks (q + 1) A hn
   obtain ⟨β, σ, hβ, hσ⟩ := exists_term_blocks_glue (α := α) q A (fun I => (ωn I).1) lab hlab hdisj
   refine ⟨lab, β, σ, hβ, ?_, ?_⟩
-  · intro j ℓ
-    obtain ⟨a, haI, haA⟩ := Finset.not_disjoint_iff.1 j.1.2
-    obtain ⟨u, hu⟩ : a ∈ Set.range (j.1.1.1.orderEmbOfFin j.1.1.2) := by
-      rw [Finset.range_orderEmbOfFin]; exact haI
-    have hl : (lab j).1 = a := (hlab j u (hu ▸ haA)).symm.trans hu
-    constructor
-    · rintro rfl
-      rw [hl]; exact haI
-    · intro hℓI
-      have hℓA : ℓ.1 ∈ A := not_not.1 ℓ.2
-      obtain ⟨u', hu'⟩ : ℓ.1 ∈ Set.range (j.1.1.1.orderEmbOfFin j.1.1.2) := by
-        rw [Finset.range_orderEmbOfFin]; exact hℓI
-      exact Subtype.ext ((hlab j u' (hu' ▸ hℓA)).symm.trans hu')
+  · exact fun j ℓ => label_eq_iff_mem_clause q A _ lab hlab j ℓ
   · intro e he τ Y ℓ
     have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
     obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure η
@@ -139,7 +127,7 @@ theorem exists_removedSitesDensity_eq_termsDensityField (hθm : Measurable (Func
             (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2)) (by simp)]
       refine Finset.sum_congr rfl fun j _ => ?_
       rw [show (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
-          (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2 = _ from hσ j.1 ρ y, ← he,
+          (ρ, fun _ => y) ∘ j.1.1.1.1.orderEmbOfFin j.1.1.1.2 = _ from hσ j.1 ρ y, ← he,
         glueDisorder_of_not_disjoint _ A _ _ j.1.1.1 j.1.1.2]
       rfl
     rw [hweight]
