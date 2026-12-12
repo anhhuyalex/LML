@@ -63,3 +63,6 @@ scratch*
 ## Run flags
 *.flag
 /logs/*_status
+
+# Typst output of the book checks (book/talagrand/checks/check_emit.py)
+/book/.check-build/

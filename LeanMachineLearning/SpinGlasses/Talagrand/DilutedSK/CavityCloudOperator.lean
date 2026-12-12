@@ -8,7 +8,6 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinTransportLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityTransport
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityPressureTerm
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
 
 /-!
@@ -257,6 +256,7 @@ theorem decoupledAt_cloud_eq_integral_fieldAt {κ : Type*} [Fintype κ] [LinearO
   rw [e1, ← integral_map hφm.aemeasurable hGm.aestronglyMeasurable,
     Measure.pi_map_pi (fun i => hYm.aemeasurable)]
 
+omit [MeasurableSpace (Lp ℝ 1 (gaussianReal 0 w))] [BorelSpace (Lp ℝ 1 (gaussianReal 0 w))] in
 /-- The moments `∏_s ∫ f_s Y dη` of a density `Y` lie in `[-1, 1]` when `|f_s| ≤ 1`. -/
 theorem abs_prod_integral_mul_le_one {R : Type*} [Fintype R] {f : R → ℝ → ℝ}
     (hf : ∀ s, Measurable (f s)) (hfb : ∀ s x, |f s x| ≤ 1) {Y : Lp ℝ 1 (gaussianReal 0 w)}
@@ -266,6 +266,7 @@ theorem abs_prod_integral_mul_le_one {R : Type*} [Fintype R] {f : R → ℝ → 
   exact Finset.prod_le_one₀ (fun s _ => abs_nonneg _) fun s _ =>
     abs_integral_mul_le_one (hf s).aestronglyMeasurable (hfb s) hY0 hY1
 
+omit [MeasurableSpace (Lp ℝ 1 (gaussianReal 0 w))] [BorelSpace (Lp ℝ 1 (gaussianReal 0 w))] in
 /-- The moments of the field of `r` terms with clipped cavity densities lie in `[-1, 1]`. -/
 theorem abs_prod_integral_mul_normalizedProductAverage_le_one {q r : ℕ}
     {θ : T → (Fin (q + 1) → ℝ) → ℝ} (hθm : Measurable (uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
@@ -440,7 +441,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOper
     (measurable_pi_apply _).comp
       (measurable_gibbsSiteDensity (Sθ := fun _ => 0) (gaussianReal 0 w) hθjoint hθ0)
   have hμP : ∀ N, IsProbabilityMeasure (μ N) := fun N =>
-    Measure.isProbabilityMeasure_map (hYm N).aemeasurable
+    (Measure.isProbabilityMeasure_map_iff (hYm N).aemeasurable).2 inferInstance
   have hμ1 : ∀ N, μ N {f | 0 ≤ᵐ[gaussianReal 0 w] f ∧ ∫ x, f x ∂gaussianReal 0 w = 1} = 1 :=
     fun N => by
       rw [hμ, Measure.map_apply (hYm N)
@@ -478,7 +479,10 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOper
       ∂poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
         ¬ Disjoint I.1 {a N}} * lam N) =
       ∫ r, Φ N r ∂poissonMeasure (lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0)) := fun N => by
-    rw [card_clauses_meeting_singleton, mul_comm]
+    have hc : Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.1 {a N}} =
+        (Fintype.card (ι N) - 1).choose q := by
+      convert card_clause_not_disjoint_singleton (ι := ι N) q (a N)
+    rw [hc, mul_comm]
     refine integral_congr_ae (ae_of_all _ fun r => integral_congr_ae (ae_of_all _ fun u => ?_))
     exact decoupledAt_cloud_eq_integral_fieldAt hθjoint hθ0 ν (lam N) hfm hfb u _
   have hT : ∀ N, ∫ Y, ∏ s, ∫ ε, f s ε * Y ε ∂gaussianReal 0 w
@@ -496,7 +500,8 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOper
     rw [Real.norm_eq_abs]
     exact abs_integral_poissonMeasure_sub_le _ (hΦb N) _ _
   have h2 := h.add hDT
-  simp only [hD, ← hT, sub_add_sub_cancel, Option.elim, one_mul] at h2
+  simp only [hD, ← hT, sub_add_sub_cancel, Option.elim_some, Option.elim_none, one_mul,
+    add_zero] at h2
   exact h2
 
 end Moments

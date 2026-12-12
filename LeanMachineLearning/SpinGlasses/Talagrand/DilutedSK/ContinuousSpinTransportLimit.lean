@@ -184,7 +184,9 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
 the reference measure `η` of the spins is a Gaussian law `gaussianReal m v` (the book takes the
 standard Gaussian). A Gaussian law has all exponential moments
 (`integrable_exp_mul_abs_gaussianReal`), so the hypothesis `hη` of the general theorem is
-dropped. -/
+dropped. For a centred Gaussian law and concave marks with a permutation-invariant law, the
+moment hypothesis `h679` is Theorem 6.7.9, and the unconditional statement is
+`MarkLawSymmetric.tendsto_transportCost_continuousSpinOperator_siteLaw`. -/
 theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments_gaussianReal
     {ι : ℕ → Type u} [∀ N, Fintype (ι N)] [∀ N, LinearOrder (ι N)] (i : ∀ N, ι N) {q : ℕ}
     {T : Type*} [MeasurableSpace T] {θ : T → (Fin (q + 1) → ℝ) → ℝ} {A : ℝ≥0}

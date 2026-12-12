@@ -120,29 +120,6 @@ section PressureTerm
 
 variable {q : ℕ} {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} {Sθ : T → ℝ} {a : ι}
 
-/-- **The clauses meeting `a` number `C(N - 1, q)`.** -/
-theorem card_clauses_meeting_singleton (q : ℕ) (a : ι) :
-    Fintype.card {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)} =
-      (Fintype.card ι - 1).choose q := by
-  have h := card_filter_subset_clause_le (ι := ι) (q + 1) ({a} : Finset ι)
-  rw [Fintype.card_subtype]
-  have hmap : (univ.filter fun I : {I : Finset ι // I.card = q + 1} =>
-      ¬ Disjoint I.1 ({a} : Finset ι)) = univ.filter fun I : {I : Finset ι // I.card = q + 1} =>
-      ({a} : Finset ι) ⊆ I.1 := by
-    ext I; simp [disjoint_singleton_right]
-  rw [hmap, ← card_map (Function.Embedding.subtype _)]
-  have hmap2 : (({I : {I : Finset ι // I.card = q + 1} | ({a} : Finset ι) ⊆ I.1} :
-      Finset _).map (Function.Embedding.subtype _)) =
-      ({x ∈ powersetCard (q + 1) (univ : Finset ι) | ({a} : Finset ι) ⊆ x} :
-        Finset (Finset ι)) := by
-    ext x
-    simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype,
-      mem_powersetCard, subset_univ]
-    exact ⟨fun ⟨I, hI, hx⟩ => hx ▸ ⟨I.2, hI⟩, fun ⟨hx, htx⟩ => ⟨⟨x, hx⟩, htx, rfl⟩⟩
-  rw [hmap2, card_filter_powersetCard_subset ({a} : Finset ι) univ (q + 1) (subset_univ _)
-    (by simp), card_univ, card_singleton]
-  simp
-
 omit [MeasurableSpace T] in
 /-- **`|E_y log ⟨F⟩_y|` is dominated by the exponential weight `e^{R + 2 s}`** of the clauses
 meeting `a`, whose integral is finite (`integrable_exp_cavity_weight_disorder`). -/
@@ -331,7 +308,7 @@ theorem abs_integral_cavityLogMean_sub_pressureTerm_le (hq : 1 ≤ q)
       (mul_le_mul_of_nonneg_left hκmean (Nat.cast_nonneg _))
   have hΛ : ∑ _C : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)},
       lam = γ := by
-    rw [sum_const, card_univ, card_clauses_meeting_singleton, nsmul_eq_mul]
+    rw [sum_const, card_univ, card_clause_not_disjoint_singleton, nsmul_eq_mul]
     exact_mod_cast (mul_comm _ _).trans hlam
   have hN' : (0 : ℝ) < ((Fintype.card ι - 1 : ℕ) : ℝ) := by
     have : 0 < Fintype.card ι - 1 := by omega

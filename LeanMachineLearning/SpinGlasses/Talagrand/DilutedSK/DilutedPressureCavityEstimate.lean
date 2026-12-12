@@ -120,7 +120,7 @@ theorem abs_dilutedPressure_cavity_sub_le {θ : T → (Fin (q + 1) → ℤˣ) �
   rw [hlog2] at hid
   have hΛ : (Fintype.card {I : {I : Finset (Fin (M + 1)) // I.card = q + 1} //
       ¬ Disjoint I.1 ({a} : Finset (Fin (M + 1)))} : ℝ≥0) * lam = γ := by
-    rw [card_clauses_meeting_singleton q a]
+    rw [card_clause_not_disjoint_singleton q a]
     apply NNReal.coe_injective
     simpa [mul_comm] using hlamγ
   have hdiff : |(γ : ℝ) - γm| * Fintype.card {j : Fin (M + 1) // j ∉ ({a} : Finset (Fin (M + 1)))} ≤

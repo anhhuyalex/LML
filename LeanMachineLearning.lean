@@ -961,6 +961,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirst
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Cavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloud
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudLimit
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudOperator
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDenominatorBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDenominatorMoment
@@ -1065,6 +1066,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetr
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricUnary
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteExchangeability
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteLawOperatorMoments
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteLawOrderIso
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinCorrelationDecay
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependence
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceProductForm

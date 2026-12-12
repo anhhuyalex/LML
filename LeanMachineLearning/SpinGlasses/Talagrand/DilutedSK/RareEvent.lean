@@ -21,7 +21,8 @@ with `γ = λ binom(N-1, p-1)`.
 ## Main declarations
 
 * `SpinGlasses.card_filter_subset_clause_le`: counting the clauses that contain a given set.
-* `SpinGlasses.card_clause_not_disjoint_singleton_le`: counting the clauses through a site.
+* `SpinGlasses.card_clause_not_disjoint_singleton_le`, `SpinGlasses.card_clause_not_disjoint_singleton`:
+  counting the clauses through a site.
 * `SpinGlasses.card_mul_card_filter_pair_subset_clause_le`: counting the clauses through two sites.
 * `SpinGlasses.measure_exists_clause_ne_zero_not_disjoint_le`: the bound on `P(Ω₁)`.
 
@@ -67,6 +68,27 @@ theorem card_clause_not_disjoint_singleton_le (p : ℕ) (i : ι) :
   refine le_of_eq_of_le ?_ h
   rw [Fintype.card_subtype]
   congr 1; ext I; simp [disjoint_singleton_right]
+
+/-- Exactly `binom(N - 1, q)` clauses of size `q + 1` pass through a given site. -/
+theorem card_clause_not_disjoint_singleton (q : ℕ) (i : ι) :
+    Fintype.card {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {i}} =
+      (Fintype.card ι - 1).choose q := by
+  rw [Fintype.card_subtype]
+  have hmap : (univ.filter fun I : {I : Finset ι // I.card = q + 1} => ¬ Disjoint I.1 {i}) =
+      univ.filter fun I : {I : Finset ι // I.card = q + 1} => ({i} : Finset ι) ⊆ I.1 := by
+    ext I; simp [disjoint_singleton_right]
+  rw [hmap, ← card_map (Function.Embedding.subtype _)]
+  have hmap2 : (({I : {I : Finset ι // I.card = q + 1} | ({i} : Finset ι) ⊆ I.1} :
+      Finset _).map (Function.Embedding.subtype _)) =
+      ({x ∈ powersetCard (q + 1) (univ : Finset ι) | ({i} : Finset ι) ⊆ x} :
+        Finset (Finset ι)) := by
+    ext x
+    simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype,
+      mem_powersetCard, subset_univ]
+    exact ⟨fun ⟨I, hI, hx⟩ => hx ▸ ⟨I.2, hI⟩, fun ⟨hx, htx⟩ => ⟨⟨x, hx⟩, htx, rfl⟩⟩
+  rw [hmap2, card_filter_powersetCard_subset ({i} : Finset ι) univ (q + 1) (subset_univ _)
+    (by simp), card_univ, card_singleton]
+  simp
 
 /-- The number of clauses containing two given sites, times `N - 1`, is at most
 `(p - 1) binom(N - 1, p - 1)` (with equality when `2 ≤ p`). -/
