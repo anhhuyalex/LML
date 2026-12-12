@@ -940,6 +940,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniquen
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletUniquenessMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.GaussianTiltedFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKArbitraryCenter

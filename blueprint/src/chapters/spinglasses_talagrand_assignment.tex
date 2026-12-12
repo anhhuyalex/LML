@@ -317,7 +317,7 @@ $Z(S,T\setminus\{j\})Z'/Z^2$, lie in $[0,1]$, and their difference lies in $[-1,
 The book states $|R_{N,M}(j)|\le2$ (line after (7.31)) with the same argument. Each of the two
 terms lies in $[0,1]$, so the bound is $1$. This changes ``$V(k)\le4$'' in the proof of
 Theorem~7.4.1 to $V(k)\le1$. The paper notes (Lemma~5, negative correlation) show further that
-$R(j)\le0$ and $\sum_j|R(j)|=u(1-u)\le1/4$; that refinement is not yet formalized.
+$R(j)\le0$ and $\sum_j|R(j)|=u(1-u)\le1/4$ by the column correlation inequality.
 \end{remark}
 
 \begin{theorem}[Exchangeability of the cost matrix]\label{thm:sg-tal:assign-exchangeability}
@@ -356,6 +356,52 @@ $\sigma$-finite measure on any measurable space and $\varphi$ is arbitrary; no m
 $\varphi$ is needed because the relabelling is a measurable equivalence. (3) \emph{Shorter,
 stronger, or supplied?} The book states the symmetry without proof. (4) \emph{Differences
 recorded.} None.
+\end{remark}
+
+\begin{theorem}[Subrectangles and a fresh column]\label{thm:sg-tal:assign-fresh-column}
+\lean{MeasureTheory.measurePreserving_pi_pi_comp_injective,
+  MeasureTheory.measurePreserving_pi_pi_split_column, MeasureTheory.integral_pi_pi_split_column,
+  SpinGlasses.identDistrib_embeddingSum_of_card_eq}
+\leanok
+\talsource{Section~7.3; independence used in (7.43) and after (7.60)}
+Let a finite matrix have independent entries with a common probability law. Selecting any
+distinct rows and columns gives the product law on that rectangle. The partition function
+of a rectangle therefore has a law determined by its two side lengths. A column outside a
+selected block of columns has its original law independently of that block. For integrable
+functions of the block and column, their joint integral is the iterated integral.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Restrict the product law to the selected rows, then restrict each row to the selected columns.
+For a fresh column, transpose the matrix and split the resulting product into the selected
+block and the additional coordinate. For the partition function, identify the corresponding
+row and column sets by equivalences and reindex the embedding sum.
+\end{proof}
+
+\begin{theorem}[Expected empirical laws]\label{thm:sg-tal:assign-expected-empirical}
+\lean{MeasureTheory.bind_empiricalMeasure_eq_of_map_eq,
+  SpinGlasses.bind_empiricalMeasure_cavityU_eq_map, SpinGlasses.bind_empiricalMeasure_cavityW_eq_map}
+\leanok
+\uses{thm:sg-tal:assign-exchangeability}
+\talsource{(7.59), (7.60), and the symmetry used in Corollary~7.5.5}
+The expected empirical measure of a nonempty finite family with common marginal law
+$\lambda$ equals $\lambda$. Thus $\mathrm E\,\mu_N$ is the law of any one column ratio and
+$\mathrm E\,\nu_N$ is the law of any one row ratio.
+\end{theorem}
+
+\begin{proof}
+\leanok
+On a measurable set, expand the empirical measure into a finite sum of indicators.
+Each integrated indicator is the same marginal probability. Divide by the number of terms.
+\end{proof}
+
+\begin{remark}[Comparison with the book]
+\uses{thm:sg-tal:assign-fresh-column,thm:sg-tal:assign-expected-empirical}
+The book uses uniform costs transformed by $e^{-\beta N c}$. The independent-block argument
+needs a common probability law on a measurable space. The distribution of a partition
+function also needs a measurable weight map, addition, and multiplication. The empirical
+expectation proof uses only the marginal laws, so it applies to the dependent cavity ratios.
 \end{remark}
 
 \section{Random weighted sums and the weight law (Talagrand, Section~7.4)}\label{sec:sg-tal:assign-weights}
@@ -648,6 +694,52 @@ Proposition~\ref{prop:sg-tal:assign-prop-7-4-5} with $y=u-u'$.
 The book states Lemma 7.5.11 for $u,u'\ge0$ only, but its proof uses (7.41), whose proof (Jensen for
 $y\mapsto y^{u_k}$ in (7.56)) needs $u_k\le1$. In the application $u=u_{N,M}\in[0,1]$, so nothing
 downstream changes.
+\end{remark}
+
+\begin{theorem}[Effect of a removed column on a row ratio]
+\label{thm:sg-tal:assign-row-ratio-remove-column}
+\lean{SpinGlasses.integral_sq_sub_cavityW_erase_update_le,
+  SpinGlasses.embeddingSum_erase_row_div_le_inv_of_le,
+  SpinGlasses.integral_sq_sub_cavityW_erase_le,
+  SpinGlasses.integral_sq_sub_cavityW_erase_le_uniformCost,
+  SpinGlasses.ae_map_exp_neg_mul_mem_Icc}
+\leanok
+\uses{def:sg-tal:assign-cavity-ratios,lem:sg-tal:assign-lemma-7-5-11,
+  lem:sg-tal:assign-weight-moments}
+\talsource{Theorem~7.4.7, (7.48)}
+For uniform-cost weights of scale $\gamma\ge1$, fix $i\in S$ and $j_0\in T$. If
+$s+2\le|T\setminus\{j_0\}|-|S\setminus\{i\}|$ and $24\gamma\le s$, then
+\[
+ \mathrm E\bigl(w_{S,T}(i)-w_{S,T\setminus\{j_0\}}(i)\bigr)^2
+ \le \frac{6(2e)^4+80(2e)^6}{s}.
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+Condition on the weights outside row $i$. Expanding the two partition functions along
+that row gives $w=1/\sum_j u_j a_{ij}$ and $w'=1/\sum_j u'_j a_{ij}$ with coefficients
+from the two row-deleted systems. Take $u'_{j_0}=0$ and pad both vectors with zeros off $T$.
+Column monotonicity gives $u_j-u'_j\ge0$. The two sums equal the slack of their respective
+systems, so $\sum_j(u_j-u'_j)=1$ and $\sum_j(u_j-u'_j)^2\le1$.
+
+Apply the reciprocal estimate with $m_1=1/\gamma$, $m_2=1/(2\gamma)$, and
+$\theta=1/(2\gamma)$. The lower bound $a_{ij}\ge e^{-\gamma}$ guarantees that both ratios
+are bounded for the outer integration. With $E=2e$, the terms are bounded by
+\[
+ \frac{6 E^4}{s}(\gamma/s)^3+
+ \frac{80 E^6}{s}(\gamma/s)^4\frac1s
+ \le \frac{6 E^4+80 E^6}{s}.
+\]
+\end{proof}
+
+\begin{remark}[Comparison with the book]
+\uses{thm:sg-tal:assign-row-ratio-remove-column}
+The source fixes the aspect ratio and assumes small $\beta$. The proof uses the excess
+columns and the weight scale $\gamma=\beta N$ directly. The estimate gives order $1/N$
+whenever $s$ is bounded below by a positive multiple of $N$. The conditional statement
+uses only the support, moment, and Laplace bounds from Proposition~7.4.5. For the
+unconditional version a positive weight floor suffices for integrability.
 \end{remark}
 
 \section{The quadratic transportation-cost distance (Talagrand, Section~7.5)}\label{sec:sg-tal:assign-transport}

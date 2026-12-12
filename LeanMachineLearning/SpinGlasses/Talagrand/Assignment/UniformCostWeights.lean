@@ -120,12 +120,17 @@ theorem integral_map_exp_neg_mul {γ : ℝ} {g : ℝ → ℝ} (hg : Measurable g
   rw [integral_map (by fun_prop) hg.aestronglyMeasurable, integral_Icc_eq_integral_Ioc,
     intervalIntegral.integral_of_le zero_le_one]
 
+/-- At scale `γ ≥ 0`, the weight law is supported on `[exp(-γ), 1]`. -/
+theorem ae_map_exp_neg_mul_mem_Icc {γ : ℝ} (hγ : 0 ≤ γ) :
+    ∀ᵐ a ∂ρ[γ], a ∈ Set.Icc (exp (-γ)) 1 := by
+  refine (ae_map_iff (by fun_prop) measurableSet_Icc).2
+    (ae_restrict_of_forall_mem measurableSet_Icc fun x hx => ⟨exp_le_exp.2 ?_, exp_le_one_iff.2 ?_⟩)
+  · linarith [mul_le_mul_of_nonneg_left hx.2 hγ]
+  · linarith [mul_nonneg hγ hx.1]
+
 /-- **(W0)** The weights lie in `(0, 1]` for `γ ≥ 0`. -/
-theorem ae_map_exp_neg_mul {γ : ℝ} (hγ : 0 ≤ γ) : ∀ᵐ a ∂ρ[γ], a ∈ Set.Ioc 0 1 := by
-  refine (ae_map_iff (by fun_prop) measurableSet_Ioc).2
-    (ae_restrict_of_forall_mem measurableSet_Icc fun x hx => ⟨exp_pos _, exp_le_one_iff.2 ?_⟩)
-  have := mul_nonneg hγ hx.1
-  linarith
+theorem ae_map_exp_neg_mul {γ : ℝ} (hγ : 0 ≤ γ) : ∀ᵐ a ∂ρ[γ], a ∈ Set.Ioc 0 1 :=
+  (ae_map_exp_neg_mul_mem_Icc hγ).mono fun _ ha => ⟨(exp_pos _).trans_le ha.1, ha.2⟩
 
 /-- **Talagrand, Lemma 7.4.2 (7.39).** `E a^p = (1 - exp (-pγ)) / (pγ)`. -/
 theorem integral_rpow_map_exp_neg_mul {γ p : ℝ} (h : p * γ ≠ 0) :

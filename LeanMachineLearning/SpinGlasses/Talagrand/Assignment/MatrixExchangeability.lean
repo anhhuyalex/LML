@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Data.Finset.MapSwap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowColumnPerm
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+public import Mathlib.Probability.IdentDistrib
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
 
 /-!
@@ -30,10 +32,53 @@ relabelling is a measurable equivalence.
 
 @[expose] public section
 
-open Finset MeasureTheory
+open Finset MeasureTheory ProbabilityTheory
 open scoped EmbeddingSum SpinGlasses.Assignment
 
 namespace SpinGlasses
+
+/-- The embedding sum is a measurable function of its matrix. -/
+@[fun_prop]
+theorem measurable_embeddingSum {ι κ R : Type*} [CommSemiring R] [MeasurableSpace R]
+    [MeasurableAdd₂ R] [MeasurableMul₂ R] (S : Finset ι) (T : Finset κ) :
+    Measurable fun g : ι → κ → R => Z[g](S, T) := by
+  fun_prop
+
+/-- The law of an embedding sum in an i.i.d. matrix depends only on the two side lengths.
+The two rectangles can lie in different ambient matrix spaces. -/
+theorem identDistrib_embeddingSum_of_card_eq {ι κ ι' κ' X R : Type*}
+    [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ'] [MeasurableSpace X]
+    [CommSemiring R] [MeasurableSpace R] [MeasurableAdd₂ R] [MeasurableMul₂ R]
+    (μ : Measure X) [IsProbabilityMeasure μ] {φ : X → R} (hφ : Measurable φ)
+    {S : Finset ι} {T : Finset κ} {S' : Finset ι'} {T' : Finset κ'}
+    (hS : S.card = S'.card) (hT : T.card = T'.card) :
+    IdentDistrib (fun g : ι → κ → X => Z[fun i j => φ (g i j)](S, T))
+      (fun g : ι' → κ' → X => Z[fun i j => φ (g i j)](S', T'))
+      (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ)
+      (Measure.pi fun _ : ι' => Measure.pi fun _ : κ' => μ) := by
+  let e : S ≃ S' := Fintype.equivOfCardEq (by simpa using hS)
+  let f : T ≃ T' := Fintype.equivOfCardEq (by simpa using hT)
+  let G (g : S → T → X) := ∑ σ : S ↪ T, ∏ i, φ (g i (σ i))
+  have hG : Measurable G := by dsimp [G]; fun_prop
+  let a (g : ι → κ → X) (i : S) (j : T) := g i.1 j.1
+  let b (g : ι' → κ' → X) (i : S) (j : T) := g (e i).1 (f j).1
+  have ha : MeasurePreserving a (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ)
+      (Measure.pi fun _ : S => Measure.pi fun _ : T => μ) :=
+    measurePreserving_pi_pi_comp_injective μ Subtype.val_injective Subtype.val_injective
+  have hb : MeasurePreserving b (Measure.pi fun _ : ι' => Measure.pi fun _ : κ' => μ)
+      (Measure.pi fun _ : S => Measure.pi fun _ : T => μ) :=
+    measurePreserving_pi_pi_comp_injective μ
+      (Subtype.val_injective.comp e.injective) (Subtype.val_injective.comp f.injective)
+  have h : IdentDistrib (G ∘ a) (G ∘ b) _ _ :=
+    ⟨(hG.comp ha.measurable).aemeasurable, (hG.comp hb.measurable).aemeasurable, by
+      rw [← Measure.map_map hG ha.measurable, ← Measure.map_map hG hb.measurable,
+        ha.map_eq, hb.map_eq]⟩
+  have heq : (fun g : ι' → κ' → X => Z[fun i j => φ (g i j)](S', T')) = G ∘ b := by
+    funext g
+    exact (Fintype.sum_embedding_congr e f (b := fun i j => φ (g i.1 j.1))
+      (a := fun i j => φ (b g i j)) fun _ _ => rfl).symm
+  rw [heq]
+  exact h
 
 variable {ι κ X R E : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace X]
   [NormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure X) [SigmaFinite μ] (φ : X → R)
@@ -163,5 +208,65 @@ theorem integral_cavityU_sub_erase_row_eq {i : ι} {j j' : κ} (hj : j ∈ T) (h
   rw [map_swap_of_mem hj hj', map_erase_swap hj hj', Equiv.refl_toEmbedding, map_refl,
     map_refl] at this
   exact this.symm
+
+section Empirical
+
+variable [MeasurableSpace R] [MeasurableAdd₂ R] [MeasurableMul₂ R] [MeasurableDiv₂ R]
+  [IsProbabilityMeasure μ] {φ}
+
+private theorem map_eq_of_integral_comp_eq {Ω Y : Type*} [MeasurableSpace Ω] [MeasurableSpace Y]
+    {P : Measure Ω} [IsFiniteMeasure P] {g h : Ω → Y} (hg : Measurable g) (hh : Measurable h)
+    (hG : ∀ G : Y → ℝ, ∫ ω, G (g ω) ∂P = ∫ ω, G (h ω) ∂P) :
+    P.map g = P.map h := by
+  ext s hs
+  apply (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
+  rw [← measureReal_def, ← measureReal_def, ← integral_indicator_one hs,
+    ← integral_indicator_one hs]
+  have hI : Measurable (s.indicator (1 : Y → ℝ)) := measurable_one.indicator hs
+  rw [integral_map hg.aemeasurable hI.aestronglyMeasurable,
+    integral_map hh.aemeasurable hI.aestronglyMeasurable]
+  exact hG _
+
+omit [DecidableEq ι] in
+/-- The expected empirical law of the column cavity ratios is the law of any chosen
+remaining column, as used for the measure (7.59). -/
+theorem bind_empiricalMeasure_cavityU_eq_map (hφ : Measurable φ) (j : T) :
+    (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).bind
+      (fun g => empiricalMeasure fun k : T => Z[fun i l => φ (g i l)](S, T.erase k.1) /
+        Z[fun i l => φ (g i l)](S, T)) =
+    (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).map
+      (fun g => Z[fun i l => φ (g i l)](S, T.erase j.1) / Z[fun i l => φ (g i l)](S, T)) := by
+  let : Nonempty T := ⟨j⟩
+  have hmφ : Measurable fun (g : ι → κ → X) r l => φ (g r l) :=
+    measurable_pi_iff.2 fun r => measurable_pi_iff.2 fun l =>
+      hφ.comp ((measurable_pi_apply l).comp (measurable_pi_apply r))
+  have hm (k : T) : Measurable fun g : ι → κ → X =>
+      Z[fun i l => φ (g i l)](S, T.erase k.1) / Z[fun i l => φ (g i l)](S, T) := by
+    exact ((measurable_embeddingSum S (T.erase k.1)).comp hmφ).div
+      ((measurable_embeddingSum S T).comp hmφ)
+  exact bind_empiricalMeasure_eq_of_map_eq _ (measurable_pi_iff.2 hm) fun k =>
+    map_eq_of_integral_comp_eq (hm k) (hm j) (integral_cavityU_eq μ φ k.2 j.2)
+
+omit [DecidableEq κ] in
+/-- The expected empirical law of the row cavity ratios is the law of any chosen
+remaining row, as used for the measure (7.60). -/
+theorem bind_empiricalMeasure_cavityW_eq_map (hφ : Measurable φ) (i : S) :
+    (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).bind
+      (fun g => empiricalMeasure fun k : S => Z[fun r l => φ (g r l)](S.erase k.1, T) /
+        Z[fun r l => φ (g r l)](S, T)) =
+    (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).map
+      (fun g => Z[fun r l => φ (g r l)](S.erase i.1, T) / Z[fun r l => φ (g r l)](S, T)) := by
+  let : Nonempty S := ⟨i⟩
+  have hmφ : Measurable fun (g : ι → κ → X) r l => φ (g r l) :=
+    measurable_pi_iff.2 fun r => measurable_pi_iff.2 fun l =>
+      hφ.comp ((measurable_pi_apply l).comp (measurable_pi_apply r))
+  have hm (k : S) : Measurable fun g : ι → κ → X =>
+      Z[fun r l => φ (g r l)](S.erase k.1, T) / Z[fun r l => φ (g r l)](S, T) := by
+    exact ((measurable_embeddingSum (S.erase k.1) T).comp hmφ).div
+      ((measurable_embeddingSum S T).comp hmφ)
+  exact bind_empiricalMeasure_eq_of_map_eq _ (measurable_pi_iff.2 hm) fun k =>
+    map_eq_of_integral_comp_eq (hm k) (hm i) (integral_cavityW_eq μ φ k.2 i.2)
+
+end Empirical
 
 end SpinGlasses

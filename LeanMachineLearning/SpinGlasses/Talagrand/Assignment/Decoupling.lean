@@ -43,12 +43,6 @@ namespace SpinGlasses
 
 variable {ι κ : Type*}
 
-/-- The embedding sum is a measurable function of the weight matrix. -/
-@[fun_prop]
-theorem measurable_embeddingSum (S : Finset ι) (T : Finset κ) :
-    Measurable fun g : ι → κ → ℝ => Z[g](S, T) := by
-  fun_prop
-
 variable [Fintype ι] [Fintype κ] [DecidableEq κ] {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
   {S : Finset ι} {T : Finset κ}
 

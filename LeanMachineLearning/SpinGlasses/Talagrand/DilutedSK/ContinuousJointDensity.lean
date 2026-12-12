@@ -67,7 +67,7 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
         {ι : Type} [Fintype ι] [LinearOrder ι] {γ : ℝ≥0}, γ ≤ γ₀ → ∀ lam : ℝ≥0,
       (lam : ℝ) * (Fintype.card ι - 1).choose q = γ → ∀ s : Finset ι,
       ∃ μ : Measure (Lp ℝ 1 η),
-        (IsProbabilityMeasure μ ∧ μ {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1) ∧
+        (IsProbabilityMeasure μ ∧ μ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1) ∧
         continuousSpinOperator η θ ν γ μ = μ ∧
         ∃ coupling : Measure ((ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η)),
           coupling.fst = siteDensityLaw η θ ν lam ι ∧ coupling.snd = Measure.pi (fun _ : ι => μ) ∧
@@ -248,7 +248,7 @@ theorem exists_coupling_dilutedJointDensity_le_add
     [TopologicalSpace.SeparableSpace (Lp ℝ 1 ηs)] (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0)
     {μ : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure μ]
-    (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1)
+    (hμ : μ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1)
     {κ : Measure ((ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η))}
     (hκ1 : κ.fst = siteDensityLaw η θ ν lam ι) (hκ2 : κ.snd = Measure.pi fun _ : ι => μ) :
     ∃ ρ : Measure (Ω × ({i : ι // ¬ i ∉ s} → Lp ℝ 1 η)),
@@ -438,7 +438,7 @@ theorem exists_coupling_dilutedJointDensity_le_div (q : ℕ) (hq : 1 ≤ q) (γ�
         [BorelSpace (Lp ℝ 1 η)] {ι : Type} [Fintype ι] [LinearOrder ι] {γ : ℝ≥0}, γ ≤ γ₀ →
       ∀ lam : ℝ≥0, (lam : ℝ) * (Fintype.card ι - 1).choose q = γ → ∀ s : Finset ι,
       ∃ μ : Measure (Lp ℝ 1 η),
-        (IsProbabilityMeasure μ ∧ μ {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1) ∧
+        (IsProbabilityMeasure μ ∧ μ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1) ∧
         continuousSpinOperator η θ ν γ μ = μ ∧
         ∃ ρ : Measure (({I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T)) ×
             ({i : ι // ¬ i ∉ s} → Lp ℝ 1 η)),

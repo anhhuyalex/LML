@@ -795,6 +795,35 @@ theorem integral_sq_inv_sub_inv_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : ℝ) 1)
   field_simp
   ring
 
+/-- Specialize the reciprocal estimate to nonnegative coefficient differences of total mass
+one. Such a vector has both sum of absolute values and sum of squares bounded by one. -/
+theorem integral_sq_inv_sub_inv_le_of_sum_sub_eq_one
+    (h01 : ∀ᵐ t ∂ρ, t ∈ Set.Icc (0 : ℝ) 1) {m₁ m₂ θ : ℝ}
+    (hm₁ : ∫ t, t ∂ρ ≤ m₁) (hm₂ : ∫ t, t ^ 2 ∂ρ ≤ m₂) (hθ : 0 ≤ θ)
+    (hL : ∀ t, 1 ≤ t → ∫ x, exp (-(t * x)) ∂ρ ≤ t ^ (-θ))
+    {u v : ι → ℝ} (hu : ∀ j, u j ∈ Set.Icc 0 1) (hv : ∀ j, v j ∈ Set.Icc 0 1)
+    (hvu : ∀ j, v j ≤ u j) (hδ : ∑ j, (u j - v j) = 1)
+    {s : ℝ} (hs : s + 2 ≤ ∑ j, v j) (hθs : 12 ≤ θ * s) :
+    ∫ b, (1 / ∑ j, u j * b j - 1 / ∑ j, v j * b j) ^ 2 ∂(Measure.pi fun _ : ι => ρ) ≤
+      4 * (exp 1 / (θ * s)) ^ 4 * (m₁ ^ 2 + m₂) + 80 * m₁ ^ 2 * (exp 1 / (θ * s)) ^ 6 := by
+  have hsumu := hs.trans (sum_le_sum fun j _ => hvu j)
+  have habs : (∑ j, |u j - v j|) = 1 := by
+    simp_rw [fun j => abs_of_nonneg (sub_nonneg.2 (hvu j))]
+    exact hδ
+  have hsq : ∑ j, (u j - v j) ^ 2 ≤ 1 := by
+    have h := sum_sq_le_sq_sum_of_nonneg (s := (univ : Finset ι))
+      (f := fun j => u j - v j) fun j _ => sub_nonneg.2 (hvu j)
+    simpa only [hδ, one_pow] using h
+  refine (integral_sq_inv_sub_inv_le h01 hm₁ hm₂ hθ hL
+    (fun j => (hu j).1) (fun j => (hu j).2) (fun j => (hv j).1) (fun j => (hv j).2)
+    hsumu hs hθs).trans ?_
+  simp only [hδ, habs, one_pow, mul_one]
+  have hm₂0 : 0 ≤ m₂ := (integral_nonneg fun _ => sq_nonneg _).trans hm₂
+  have hm₂' : m₂ * ∑ k, (u k - v k) ^ 2 ≤ m₂ := by
+    simpa using mul_le_mul_of_nonneg_left hsq hm₂0
+  exact add_le_add
+    (mul_le_mul_of_nonneg_left (add_le_add le_rfl hm₂') (by positivity)) le_rfl
+
 end IID
 
 end ProbabilityTheory
