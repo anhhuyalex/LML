@@ -211,13 +211,10 @@ theorem exists_hasDerivAt_dilutedPressure_sub_le {θ : T → (Fin (q + 1) → �
   have : Nonempty ι := Fintype.card_pos_iff.1 hNpos
   have hθm' : ∀ s, Measurable fun x => θ x s := fun s => hθm.comp measurable_prodMk_right
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
-  have hE4 : Integrable (fun t => exp (4 * Sθ t)) ν :=
-    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 4 hU
+  have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
+    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
-    hE4.mono' (Real.measurable_exp.comp (hSm.const_mul 2)).aestronglyMeasurable
-      (ae_of_all _ fun x => by
-        rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
-        exact Real.exp_le_exp.2 (by linarith [hS0 x]))
+    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
   have hSint : Integrable Sθ ν := by
     refine hE.mono' hSm.aestronglyMeasurable (ae_of_all _ fun x => ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg (hS0 x)]

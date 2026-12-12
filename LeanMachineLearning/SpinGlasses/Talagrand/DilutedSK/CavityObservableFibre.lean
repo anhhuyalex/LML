@@ -168,4 +168,3 @@ theorem integral_integral_log_cavity_eq_integral_log_termsCavityAverage (q : ℕ
     _ = _ := by rw [key]
 
 end SpinGlasses
-

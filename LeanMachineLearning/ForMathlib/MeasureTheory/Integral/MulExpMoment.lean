@@ -37,6 +37,16 @@ namespace MeasureTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {S : Ω → ℝ}
 
+/-- A nonnegative weight times an exponential stays integrable at smaller exponents. -/
+theorem integrable_mul_exp_mul_of_le (hSm : AEMeasurable S μ) (hS0 : 0 ≤ᵐ[μ] S)
+    {a b : ℝ} (hab : a ≤ b) (hU : Integrable (fun x => S x * exp (b * S x)) μ) :
+    Integrable (fun x => S x * exp (a * S x)) μ := by
+  have hm := hSm.mul (measurable_exp.comp_aemeasurable (hSm.const_mul a))
+  refine hU.mono' hm.aestronglyMeasurable ?_
+  filter_upwards [hS0] with x hx
+  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg hx (exp_pos _).le)]
+  exact mul_le_mul_of_nonneg_left (exp_le_exp.2 (mul_le_mul_of_nonneg_right hab hx)) hx
+
 /-- If `E S e^{cS} < ∞` for `S ≥ 0` a.e., then `E e^{cS} < ∞`, for a finite measure: on `S ≥ 1`,
 `e^{cS} ≤ S e^{cS}`, and on `0 ≤ S ≤ 1`, `e^{cS} ≤ e^{|c|}`. -/
 theorem integrable_exp_mul_of_integrable_mul_exp [IsFiniteMeasure μ] (hSm : AEMeasurable S μ)

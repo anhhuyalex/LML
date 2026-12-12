@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.MonomialPertur
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Perturbation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiFinSucc
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PowersetCard
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductAverageReplicaPower
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
@@ -195,6 +196,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ExpLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L1SectionIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityClip
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverageLocalLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpMarginalDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
@@ -287,6 +289,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverag
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProductMul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedSumExpRatioTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
@@ -398,6 +401,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.P
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiGeneratingFunction
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiSubsetSum
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.RareEventTotalCount
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
@@ -959,6 +963,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityMeansApp
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservable
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableFibre
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableTerms
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityPressureTerm
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityPressureTermLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioExchange
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioRegularization
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityTerms

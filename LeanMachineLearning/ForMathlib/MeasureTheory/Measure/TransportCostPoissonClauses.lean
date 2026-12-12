@@ -89,6 +89,54 @@ theorem map_poissonClauses_map_coords {W : Type*} [MeasurableSpace W]
     (measurable_id.prodMap (measurable_id.prodMap hG)).aemeasurable]
   rfl
 
+/-- The expected sum over all clause slots is the expected number of slots times the mean
+product of a mark function and an independent slot function. -/
+theorem lintegral_poissonClauses_sum (q : ℕ)
+    {a : T → ℝ≥0∞} (ha : Measurable a) {b : W → ℝ≥0∞} (hb : Measurable b)
+    (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0) (μ : Measure W)
+    [IsProbabilityMeasure μ] :
+    ∫⁻ p : ℕ × ((ℕ → T) × (ℕ × ℕ → W)),
+        ∑ i : Fin p.1 × Fin q, a (p.2.1 i.1) * b (p.2.2 (i.1, i.2))
+      ∂((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+        (Measure.infinitePi fun _ : ℕ × ℕ => μ))) =
+      γ * q * (∫⁻ t, a t ∂ν) * ∫⁻ w, b w ∂μ := by
+  set G : ℕ × ((ℕ → T) × (ℕ × ℕ → W)) → ℝ≥0∞ := fun p =>
+    ∑ i : Fin p.1 × Fin q, a (p.2.1 i.1) * b (p.2.2 (i.1, i.2)) with hG
+  have hterm_m : ∀ (r : ℕ) (i : Fin r × Fin q), Measurable
+      fun u : (ℕ → T) × (ℕ × ℕ → W) => a (u.1 i.1) * b (u.2 (i.1, i.2)) := fun r i =>
+    (ha.comp ((measurable_pi_apply (i.1 : ℕ)).comp measurable_fst)).mul
+      (hb.comp ((measurable_pi_apply ((i.1 : ℕ), (i.2 : ℕ))).comp measurable_snd))
+  have hGm : Measurable G := measurable_from_prod_countable_right fun r =>
+    Finset.measurable_sum Finset.univ fun i _ => hterm_m r i
+  have hinner : ∀ r : ℕ, ∫⁻ u, G (r, u) ∂((Measure.infinitePi fun _ : ℕ => ν).prod
+      (Measure.infinitePi fun _ : ℕ × ℕ => μ)) = r * q * ((∫⁻ t, a t ∂ν) * ∫⁻ w, b w ∂μ) := by
+    intro r
+    simp only [hG]
+    rw [lintegral_finsetSum (f := fun (i : Fin r × Fin q) (u : (ℕ → T) × (ℕ × ℕ → W)) =>
+      a (u.1 i.1) * b (u.2 (i.1, i.2))) Finset.univ fun i _ => hterm_m r i]
+    have hterm : ∀ i : Fin r × Fin q, ∫⁻ u, a (u.1 i.1) * b (u.2 (i.1, i.2))
+        ∂((Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)) =
+        (∫⁻ t, a t ∂ν) * ∫⁻ w, b w ∂μ := fun i => by
+      rw [lintegral_prod_mul (f := fun t : ℕ → T => a (t i.1))
+        (g := fun z : ℕ × ℕ → W => b (z (i.1, i.2)))
+        (ha.comp (measurable_pi_apply _)).aemeasurable
+        (hb.comp (measurable_pi_apply _)).aemeasurable]
+      congr 1
+      · exact (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) (i.1 : ℕ)).lintegral_comp ha
+      · exact (measurePreserving_eval_infinitePi (fun _ : ℕ × ℕ => μ) _).lintegral_comp hb
+    simp only [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
+      nsmul_eq_mul]
+    push_cast; ring
+  calc _ = ∫⁻ r, ∫⁻ u, G (r, u) ∂((Measure.infinitePi fun _ : ℕ => ν).prod
+          (Measure.infinitePi fun _ : ℕ × ℕ => μ)) ∂poissonMeasure γ :=
+        lintegral_prod _ hGm.aemeasurable
+    _ = γ * q * ((∫⁻ t, a t ∂ν) * ∫⁻ w, b w ∂μ) := by
+        simp only [hinner]
+        rw [lintegral_mul_const _ (by fun_prop), lintegral_mul_const _ (by fun_prop),
+          lintegral_natCast_poissonMeasure]
+    _ = _ := by ring
+
+
 section Contraction
 
 variable [PseudoEMetricSpace W] [BorelSpace W] [SecondCountableTopology W]
@@ -109,54 +157,72 @@ theorem lintegral_poissonClauses_edist_le {q : ℕ} {F : ℕ → (ℕ → T) →
       ∂((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
         (Measure.infinitePi fun _ : ℕ × ℕ => π))) ≤
       γ * q * (∫⁻ t, a t ∂ν) * ∫⁻ w, edist w.1 w.2 ∂π := by
-  set b : W × W → ℝ≥0∞ := fun w => edist w.1 w.2 with hb
-  have hbm : Measurable b := measurable_edist.comp measurable_id
-  set Q := (poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-        (Measure.infinitePi fun _ : ℕ × ℕ => π)) with hQ
-  -- almost surely all cavity pairs lie in `C × C`
-  have hae : ∀ᵐ p ∂Q, ∀ i : ℕ × ℕ, p.2.2 i ∈ C ×ˢ C :=
-    Measure.ae_forall_mem_prod_prod_infinitePi _ _ π (hC.prod hC) hπ
-  set G : ℕ × ((ℕ → T) × (ℕ × ℕ → W × W)) → ℝ≥0∞ := fun p =>
-    ∑ i : Fin p.1 × Fin q, a (p.2.1 i.1) * b (p.2.2 (i.1, i.2)) with hG
-  have hpt : ∀ᵐ p ∂Q, edist (F p.1 p.2.1 fun i => (p.2.2 i).1)
-      (F p.1 p.2.1 fun i => (p.2.2 i).2) ≤ G p := by
-    filter_upwards [hae] with p hp
-    exact hF p.1 p.2.1 _ _ (fun i => (hp i).1) fun i => (hp i).2
-  have hterm_m : ∀ (r : ℕ) (i : Fin r × Fin q), Measurable
-      fun u : (ℕ → T) × (ℕ × ℕ → W × W) => a (u.1 i.1) * b (u.2 (i.1, i.2)) := fun r i =>
-    (ha.comp ((measurable_pi_apply (i.1 : ℕ)).comp measurable_fst)).mul
-      (hbm.comp ((measurable_pi_apply ((i.1 : ℕ), (i.2 : ℕ))).comp measurable_snd))
-  have hGm : Measurable G := measurable_from_prod_countable_right fun r =>
-    Finset.measurable_sum Finset.univ fun i _ => hterm_m r i
-  have hinner : ∀ r : ℕ, ∫⁻ u, G (r, u) ∂((Measure.infinitePi fun _ : ℕ => ν).prod
-      (Measure.infinitePi fun _ : ℕ × ℕ => π)) = r * q * ((∫⁻ t, a t ∂ν) * ∫⁻ w, b w ∂π) := by
-    intro r
-    simp only [hG]
-    rw [lintegral_finsetSum (f := fun (i : Fin r × Fin q) (u : (ℕ → T) × (ℕ × ℕ → W × W)) =>
-      a (u.1 i.1) * b (u.2 (i.1, i.2))) Finset.univ fun i _ => hterm_m r i]
-    have hterm : ∀ i : Fin r × Fin q, ∫⁻ u, a (u.1 i.1) * b (u.2 (i.1, i.2))
-        ∂((Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => π)) =
-        (∫⁻ t, a t ∂ν) * ∫⁻ w, b w ∂π := fun i => by
-      rw [lintegral_prod_mul (f := fun t : ℕ → T => a (t i.1))
-        (g := fun z : ℕ × ℕ → W × W => b (z (i.1, i.2)))
-        (ha.comp (measurable_pi_apply _)).aemeasurable
-        (hbm.comp (measurable_pi_apply _)).aemeasurable]
-      congr 1
-      · exact (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) (i.1 : ℕ)).lintegral_comp ha
-      · exact (measurePreserving_eval_infinitePi (fun _ : ℕ × ℕ => π) _).lintegral_comp hbm
-    simp only [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
-      nsmul_eq_mul]
-    push_cast; ring
-  calc ∫⁻ p, edist _ _ ∂Q ≤ ∫⁻ p, G p ∂Q := lintegral_mono_ae hpt
-    _ = ∫⁻ r, ∫⁻ u, G (r, u) ∂((Measure.infinitePi fun _ : ℕ => ν).prod
-          (Measure.infinitePi fun _ : ℕ × ℕ => π)) ∂poissonMeasure γ :=
-        lintegral_prod _ hGm.aemeasurable
-    _ = γ * q * ((∫⁻ t, a t ∂ν) * ∫⁻ w, b w ∂π) := by
-        simp only [hinner]
-        rw [lintegral_mul_const _ (by fun_prop), lintegral_mul_const _ (by fun_prop),
-          lintegral_natCast_poissonMeasure]
-    _ = _ := by ring
+  have hae := Measure.ae_forall_mem_prod_prod_infinitePi (ι := ℕ × ℕ) (poissonMeasure γ)
+    (Measure.infinitePi fun _ : ℕ => ν) π (hC.prod hC) hπ
+  refine (lintegral_mono_ae ?_).trans_eq
+    (lintegral_poissonClauses_sum q ha (measurable_edist.comp measurable_id) ν γ π)
+  filter_upwards [hae] with p hp
+  exact hF p.1 p.2.1 _ _ (fun i => (hp i).1) fun i => (hp i).2
 
+/-- A coupling of input laws induces a coupling of the output laws using the same clause counts
+and marks on both sides. Its expected output distance bounds the transport cost. -/
+theorem transportCost_map_poissonClauses_le_of_coupling
+    {F : ℕ → (ℕ → T) → (ℕ × ℕ → W) → Y}
+    (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0)
+    {μ₁ μ₂ : Measure W} (π : Measure (W × W)) [IsProbabilityMeasure π]
+    (hπ₁ : π.fst = μ₁) (hπ₂ : π.snd = μ₂)
+    (hFm₁ : AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W)) => F p.1 p.2.1 p.2.2)
+      ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+        (Measure.infinitePi fun _ : ℕ × ℕ => μ₁))))
+    (hFm₂ : AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W)) => F p.1 p.2.1 p.2.2)
+      ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+        (Measure.infinitePi fun _ : ℕ × ℕ => μ₂)))) :
+    transportCost (fun x y => edist x y)
+        (((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+          (Measure.infinitePi fun _ : ℕ × ℕ => μ₁))).map fun p => F p.1 p.2.1 p.2.2)
+        (((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+          (Measure.infinitePi fun _ : ℕ × ℕ => μ₂))).map fun p => F p.1 p.2.1 p.2.2) ≤
+      ∫⁻ p, edist (F p.1 p.2.1 fun i => (p.2.2 i).1) (F p.1 p.2.1 fun i => (p.2.2 i).2)
+        ∂((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+          (Measure.infinitePi fun _ : ℕ × ℕ => π))) := by
+  set Q := (poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+    (Measure.infinitePi fun _ : ℕ × ℕ => π)) with hQ
+  have hm₁ : Measurable fun (z : ℕ × ℕ → W × W) i => (z i).1 :=
+    measurable_pi_iff.2 fun i => measurable_fst.comp (measurable_pi_apply i)
+  have hm₂ : Measurable fun (z : ℕ × ℕ → W × W) i => (z i).2 :=
+    measurable_pi_iff.2 fun i => measurable_snd.comp (measurable_pi_apply i)
+  have hF₁' : AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W)) => F p.1 p.2.1 p.2.2)
+      ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+        (Measure.infinitePi fun _ : ℕ × ℕ => π.map Prod.fst))) := by
+    rw [← Measure.fst, hπ₁]
+    exact hFm₁
+  have hF₂' : AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W)) => F p.1 p.2.1 p.2.2)
+      ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+        (Measure.infinitePi fun _ : ℕ × ℕ => π.map Prod.snd))) := by
+    rw [← Measure.snd, hπ₂]
+    exact hFm₂
+  have hmap₁ := map_poissonClauses_map_coords_eq ν γ π (measurable_fst (α := W) (β := W))
+  have hmap₂ := map_poissonClauses_map_coords_eq ν γ π (measurable_snd (α := W) (β := W))
+  have hF₁ : AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W × W)) =>
+      F p.1 p.2.1 fun i => (p.2.2 i).1) Q := by
+    rw [hmap₁] at hF₁'
+    exact hF₁'.comp_measurable (measurable_id.prodMap (measurable_id.prodMap hm₁))
+  have hF₂ : AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W × W)) =>
+      F p.1 p.2.1 fun i => (p.2.2 i).2) Q := by
+    rw [hmap₂] at hF₂'
+    exact hF₂'.comp_measurable (measurable_id.prodMap (measurable_id.prodMap hm₂))
+  have e₁ : Q.map (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W × W)) => F p.1 p.2.1 fun i => (p.2.2 i).1) =
+      ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+        (Measure.infinitePi fun _ : ℕ × ℕ => μ₁))).map fun p => F p.1 p.2.1 p.2.2 := by
+    rw [← hπ₁]
+    exact map_poissonClauses_map_coords ν γ π measurable_fst hF₁'
+  have e₂ : Q.map (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W × W)) => F p.1 p.2.1 fun i => (p.2.2 i).2) =
+      ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+        (Measure.infinitePi fun _ : ℕ × ℕ => μ₂))).map fun p => F p.1 p.2.1 p.2.2 := by
+    rw [← hπ₂]
+    exact map_poissonClauses_map_coords ν γ π measurable_snd hF₂'
+  exact transportCost_le_lintegral ⟨hF₁, e₁⟩ ⟨hF₂, e₂⟩
+    (measurable_edist (α := Y))
 
 /-- **Contraction of a Poisson clause operator for the transport cost.** Let `F r t X` depend on a
 number `r` of clauses, clause parameters `t j ~ ν` and an array `X (j, k)` of cavity values, and let
@@ -195,54 +261,9 @@ theorem transportCost_map_poissonClauses_le {q : ℕ} {F : ℕ → (ℕ → T) �
       exact hp (Set.mem_prod.2 ⟨not_not.1 h.1, not_not.1 h.2⟩)
     · rw [← Measure.fst_apply hC.compl, hπ₁]; exact (prob_compl_eq_zero_iff hC).2 h₁
     · rw [← Measure.snd_apply hC.compl, hπ₂]; exact (prob_compl_eq_zero_iff hC).2 h₂
-  set Q := (poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-    (Measure.infinitePi fun _ : ℕ × ℕ => π)) with hQ
-  have hm₁ : Measurable fun (z : ℕ × ℕ → W × W) i => (z i).1 :=
-    measurable_pi_iff.2 fun i => measurable_fst.comp (measurable_pi_apply i)
-  have hm₂ : Measurable fun (z : ℕ × ℕ → W × W) i => (z i).2 :=
-    measurable_pi_iff.2 fun i => measurable_snd.comp (measurable_pi_apply i)
-  have hF₁' : AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W)) => F p.1 p.2.1 p.2.2)
-      (((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-        (Measure.infinitePi fun _ : ℕ × ℕ => π.map Prod.fst)))) :=
-    hFm (π.map Prod.fst) (by rw [← Measure.fst]; rw [hπ₁]; infer_instance) (by
-      rw [← Measure.fst, hπ₁]; exact h₁)
-  have hF₂' : AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W)) => F p.1 p.2.1 p.2.2)
-      (((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-        (Measure.infinitePi fun _ : ℕ × ℕ => π.map Prod.snd)))) :=
-    hFm (π.map Prod.snd) (by rw [← Measure.snd]; rw [hπ₂]; infer_instance) (by
-      rw [← Measure.snd, hπ₂]; exact h₂)
-  have hmap₁ := map_poissonClauses_map_coords_eq ν γ π (measurable_fst (α := W) (β := W))
-  have hmap₂ := map_poissonClauses_map_coords_eq ν γ π (measurable_snd (α := W) (β := W))
-  have hF₁ : AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W × W)) =>
-      F p.1 p.2.1 fun i => (p.2.2 i).1) Q := by
-    rw [hmap₁] at hF₁'
-    exact hF₁'.comp_measurable (measurable_id.prodMap (measurable_id.prodMap hm₁))
-  have hF₂ : AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W × W)) =>
-      F p.1 p.2.1 fun i => (p.2.2 i).2) Q := by
-    rw [hmap₂] at hF₂'
-    exact hF₂'.comp_measurable (measurable_id.prodMap (measurable_id.prodMap hm₂))
-  have e₁ : Q.map (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W × W)) => F p.1 p.2.1 fun i => (p.2.2 i).1) =
-      ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-        (Measure.infinitePi fun _ : ℕ × ℕ => μ₁))).map fun p => F p.1 p.2.1 p.2.2 := by
-    rw [← hπ₁]
-    exact map_poissonClauses_map_coords ν γ π measurable_fst hF₁'
-  have e₂ : Q.map (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W × W)) => F p.1 p.2.1 fun i => (p.2.2 i).2) =
-      ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-        (Measure.infinitePi fun _ : ℕ × ℕ => μ₂))).map fun p => F p.1 p.2.1 p.2.2 := by
-    rw [← hπ₂]
-    exact map_poissonClauses_map_coords ν γ π measurable_snd hF₂'
-  set Γ : Measure (Y × Y) := Q.map fun p =>
-    (F p.1 p.2.1 fun i => (p.2.2 i).1, F p.1 p.2.1 fun i => (p.2.2 i).2) with hΓ
-  have hΓ₁ : Γ.fst = ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-        (Measure.infinitePi fun _ : ℕ × ℕ => μ₁))).map fun p => F p.1 p.2.1 p.2.2 := by
-    rw [hΓ, Measure.fst_map_prodMk₀ hF₁ hF₂]; exact e₁
-  have hΓ₂ : Γ.snd = ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-        (Measure.infinitePi fun _ : ℕ × ℕ => μ₂))).map fun p => F p.1 p.2.1 p.2.2 := by
-    rw [hΓ, Measure.snd_map_prodMk₀ hF₁ hF₂]; exact e₂
-  refine (transportCost_le hΓ₁ hΓ₂).trans ?_
-  rw [hΓ, lintegral_map' (f := fun p : Y × Y => edist p.1 p.2)
-    (measurable_edist (α := Y)).aemeasurable (hF₁.prodMk hF₂)]
-  exact lintegral_poissonClauses_edist_le ha ν γ hC hF π hπC
+  exact (transportCost_map_poissonClauses_le_of_coupling ν γ π hπ₁ hπ₂
+    (hFm μ₁ inferInstance h₁) (hFm μ₂ inferInstance h₂)).trans
+    (lintegral_poissonClauses_edist_le ha ν γ hC hF π hπC)
 
 end Contraction
 

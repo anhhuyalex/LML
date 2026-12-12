@@ -62,7 +62,7 @@ theorem tendsto_transportCost_continuousSpinOperator_of_moments (η : Measure α
     transportCost_continuousSpinOperator_le (ν := ν) (γ := γ) hθm hθ hSm hA ρ ρ' h₁ h₂
   have hbd : ∀ f : {f : α →ᵇ ℝ // ‖f‖ ≤ 1}, ∀ x, |f.1 x| ≤ 1 := fun f x => by
     simpa using (f.1.norm_coe_le_norm x).trans f.2
-  refine tendsto_transportCost_of_moments_of_isClosed hCc
+  refine tendsto_transportCost_of_moments_of_isClosed_of_lipschitz hCc
     (by obtain ⟨f, hf⟩ := exists_ae_nonneg_integral_eq_one (η := η); exact ⟨f, hf⟩)
     (D := 2) (fun f hf g hg => edist_le_two_of_ae_nonneg_of_integral_eq_one hf.1 hf.2 hg.1 hg.2)
     ENNReal.ofNat_ne_top (continuousSpinOperator η θ ν γ)

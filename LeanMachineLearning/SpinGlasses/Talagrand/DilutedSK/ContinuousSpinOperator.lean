@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClauses
@@ -92,12 +92,19 @@ theorem measurable_cavityWeight (hθ : ∀ s, Measurable (θ s)) (r : ℕ) (t : 
   exact measurable_snoc_pair.comp h
 
 omit [MeasurableSpace α] in
+private theorem cavityWeight_le_of_le (hθ : ∀ s x, θ s x ≤ Sθ s) (r : ℕ) (t : ℕ → T)
+    (σ : Fin r × Fin q → α) (ε : α) :
+    Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε)) ≤
+      Real.exp (∑ j : Fin r, Sθ (t j)) :=
+  Real.exp_le_exp.2 (Finset.sum_le_sum fun _ _ => hθ _ _)
+
+omit [MeasurableSpace α] in
 /-- The weight `ℰ_r` is at most `exp ∑_j S (t j)` when `|θ s| ≤ S s`. -/
 theorem cavityWeight_le (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) (t : ℕ → T)
     (σ : Fin r × Fin q → α) (ε : α) :
     Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε)) ≤
       Real.exp (∑ j : Fin r, Sθ (t j)) :=
-  Real.exp_le_exp.2 (Finset.sum_le_sum fun _ _ => (le_abs_self _).trans (hθ _ _))
+  cavityWeight_le_of_le (fun s x => (le_abs_self _).trans (hθ s x)) r t σ ε
 
 omit [MeasurableSpace α] in
 /-- Changing one spin `σ i` of the clause `i.1` multiplies the weight `ℰ_r` by at most
@@ -145,17 +152,25 @@ theorem norm_continuousSpinField_sub_le (hθm : ∀ s, Measurable (θ s))
     (o := fun i => 2 * Sθ (t i.1)) (fun i σ a b ε => cavityWeight_update_le hθ r t i σ a b ε)
     (fun _ => hX0 _) (fun _ => hX1 _) (fun _ => hY0 _) (fun _ => hY1 _)
 
+/-- For marks bounded above, the field is a probability density when the cavity values are. -/
+theorem continuousSpinField_mem_of_le (hθm : ∀ s, Measurable (θ s))
+    (hθ : ∀ s x, θ s x ≤ Sθ s) (r : ℕ) (t : ℕ → T) {X : ℕ × ℕ → Lp ℝ 1 η}
+    (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) :
+    0 ≤ᵐ[η] fieldAt[η, θ, q, r, t, X] ∧ ∫ x, fieldAt[η, θ, q, r, t, X] x ∂η = 1 :=
+  ⟨normalizedProductAverage_nonneg (measurable_cavityWeight hθm r t)
+      (fun _ _ => Real.exp_pos _) (fun σ ε => cavityWeight_le_of_le hθ r t σ ε)
+      (fun _ => hX0 _) (fun _ => hX1 _),
+    integral_normalizedProductAverage (measurable_cavityWeight hθm r t)
+      (fun _ _ => Real.exp_pos _) (fun σ ε => cavityWeight_le_of_le hθ r t σ ε)
+      (fun _ => hX0 _) (fun _ => hX1 _)⟩
+
 /-- The field is a probability density when the cavity values are. -/
 theorem continuousSpinField_mem (hθm : ∀ s, Measurable (θ s))
     (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) (t : ℕ → T) {X : ℕ × ℕ → Lp ℝ 1 η}
     (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) :
     0 ≤ᵐ[η] fieldAt[η, θ, q, r, t, X] ∧ ∫ x, fieldAt[η, θ, q, r, t, X] x ∂η = 1 :=
-  ⟨normalizedProductAverage_nonneg (measurable_cavityWeight hθm r t)
-      (fun _ _ => Real.exp_pos _) (fun σ ε => cavityWeight_le hθ r t σ ε)
-      (fun _ => hX0 _) (fun _ => hX1 _),
-    integral_normalizedProductAverage (measurable_cavityWeight hθm r t)
-      (fun _ _ => Real.exp_pos _) (fun σ ε => cavityWeight_le hθ r t σ ε)
-      (fun _ => hX0 _) (fun _ => hX1 _)⟩
+  continuousSpinField_mem_of_le hθm (fun s x => (le_abs_self _).trans (hθ s x)) r t
+    hX0 hX1
 
 /-- **The estimate (6.139) for the extended distance.** The field is Lipschitz in the cavity
 densities, for the `L¹(η)` distance, with the constants `2 S e^{2 S}` of the clause: the form
@@ -212,15 +227,9 @@ theorem continuous_continuousSpinField_coords (hθm : ∀ s, Measurable (θ s))
 variable [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
   [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
 
-/-- The field is measurable in the clause parameters, for fixed cavity values. -/
-theorem measurable_continuousSpinField_params (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) {X : ℕ × ℕ → Lp ℝ 1 η}
-    (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) :
-    Measurable fun t : ℕ → T => fieldAt[η, θ, q, r, t, X] := by
-  refine measurable_normalizedProductAverage_param (Θ := ℕ → T)
-    (W := fun t σ ε => Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε)))
-    (M := fun t => Real.exp (∑ j : Fin r, Sθ (t j))) ?_ (fun _ _ _ => Real.exp_pos _)
-    (fun t σ ε => cavityWeight_le hθ r t σ ε) (fun _ => hX0 _) (fun _ => hX1 _)
+private theorem measurable_cavityWeight_param (hθm : Measurable (Function.uncurry θ)) (r : ℕ) :
+    Measurable fun p : (ℕ → T) × (Fin r × Fin q → α) × α =>
+      Real.exp (∑ j : Fin r, θ (p.1 j) (Fin.snoc (fun k => p.2.1 (j, k)) p.2.2)) := by
   refine Real.measurable_exp.comp (Finset.measurable_sum _ fun j _ => ?_)
   have hin : Measurable fun p : (ℕ → T) × (Fin r × Fin q → α) × α =>
       ((fun k => p.2.1 (j, k)), p.2.2) :=
@@ -231,28 +240,79 @@ theorem measurable_continuousSpinField_params (hθm : Measurable (Function.uncur
     ((measurable_pi_apply (j : ℕ)).comp measurable_fst).prodMk (measurable_snoc_pair.comp hin)
   exact hθm.comp h
 
+/-- The field is measurable in the clause parameters, for fixed cavity values. -/
+theorem measurable_continuousSpinField_params (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) {X : ℕ × ℕ → Lp ℝ 1 η}
+    (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) :
+    Measurable fun t : ℕ → T => fieldAt[η, θ, q, r, t, X] := by
+  exact measurable_normalizedProductAverage_param
+    (M := fun t => Real.exp (∑ j : Fin r, Sθ (t j))) (measurable_cavityWeight_param hθm r)
+    (fun _ _ _ => Real.exp_pos _) (fun t σ ε => cavityWeight_le hθ r t σ ε)
+    (fun _ => hX0 _) (fun _ => hX1 _)
+
+/-- The field is jointly measurable in the clause parameters and the cavity values for marks
+bounded above and cavity values in the closed set of densities. -/
+theorem measurable_continuousSpinField_subtype_of_le (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ s x, θ s x ≤ Sθ s) (r : ℕ) :
+    Measurable fun p : (ℕ → T) × (ℕ × ℕ → 𝒟[η]) =>
+      fieldAt[η, θ, q, r, p.1, fun i => (p.2 i : Lp ℝ 1 η)] := by
+  let restrict : (ℕ → T) × (ℕ × ℕ → 𝒟[η]) → (ℕ → T) × (Fin r × Fin q → 𝒟[η]) :=
+    fun p => (p.1, fun i => p.2 (i.1, i.2))
+  have hrestrict : Measurable restrict := measurable_fst.prodMk
+    (measurable_pi_iff.2 fun i : Fin r × Fin q =>
+      (measurable_pi_apply ((i.1 : ℕ), (i.2 : ℕ))).comp measurable_snd)
+  let W (t : ℕ → T) (σ : Fin r × Fin q → α) (ε : α) : ℝ :=
+    Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε))
+  have h := measurable_normalizedProductAverage_subtype_of_pos (η := η) (W := W)
+    (M := fun t => Real.exp (∑ j : Fin r, Sθ (t j))) (measurable_cavityWeight_param hθm r)
+    (fun _ _ _ => Real.exp_pos _) (fun t σ ε => cavityWeight_le_of_le hθ r t σ ε)
+  change Measurable ((fun p : (ℕ → T) × (Fin r × Fin q → 𝒟[η]) =>
+    normalizedProductAverage η (W p.1) (fun i => (p.2 i : Lp ℝ 1 η))) ∘ restrict)
+  exact h.comp hrestrict
+
 /-- The field is jointly measurable in the clause parameters and the cavity values, when these
 range in the closed set of densities. -/
 theorem measurable_continuousSpinField_subtype (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) :
     Measurable fun p : (ℕ → T) × (ℕ × ℕ → 𝒟[η]) =>
-      fieldAt[η, θ, q, r, p.1, fun i => (p.2 i : Lp ℝ 1 η)] := by
-  have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
-  let u : (ℕ × ℕ → 𝒟[η]) → (ℕ → T) → Lp ℝ 1 η := fun X t =>
-    fieldAt[η, θ, q, r, t, fun i => (X i : Lp ℝ 1 η)]
-  have hu : ∀ t, Continuous fun X => u X t := fun t =>
-    continuous_continuousSpinField_coords (η := η) hθm' hθ r t
-  have hm : ∀ X, Measurable (u X) := by
-    intro X
-    change Measurable fun t : ℕ → T => fieldAt[η, θ, q, r, t, fun i => (X i : Lp ℝ 1 η)]
-    exact measurable_continuousSpinField_params (η := η) hθm hθ r (X := fun i => (X i : Lp ℝ 1 η))
-      (fun i => (X i).2.1) fun i => (X i).2.2
-  have h : Measurable (Function.uncurry u) :=
-    measurable_uncurry_of_continuous_of_measurable (ι := ℕ × ℕ → 𝒟[η]) (α := ℕ → T)
-      (β := Lp ℝ 1 η) (u := u) hu hm
-  have h' : Measurable fun p : (ℕ → T) × (ℕ × ℕ → 𝒟[η]) => Function.uncurry u (p.2, p.1) :=
-    h.comp (measurable_snd.prodMk measurable_fst)
-  exact h'
+      fieldAt[η, θ, q, r, p.1, fun i => (p.2 i : Lp ℝ 1 η)] :=
+  measurable_continuousSpinField_subtype_of_le hθm (fun s x => (le_abs_self _).trans (hθ s x)) r
+
+/-- Almost sure measurability for marks bounded above. For a probability measure `ρ` concentrated
+on the densities, the field is almost everywhere measurable in the disorder `(r, t, X)`.
+Off the densities the field is not controlled, so one composes with a measurable retraction of
+`L¹(η)` onto the closed set of densities. -/
+theorem aemeasurable_continuousSpinField_of_le (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ s x, θ s x ≤ Sθ s) (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0)
+    (ρ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure ρ]
+    (hρ : ρ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
+    AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
+      fieldAt[η, θ, q, p.1, p.2.1, p.2.2])
+      ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+        (Measure.infinitePi fun _ : ℕ × ℕ => ρ))) := by
+  have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
+    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+  let clip : Lp ℝ 1 η → 𝒟[η] := fun f => ⟨clipDensity η f, clipDensity_mem η f⟩
+  have hclip : Measurable clip := measurable_clipDensity.subtype_mk
+  have hmeas : Measurable fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
+      fieldAt[η, θ, q, p.1, p.2.1, fun i => ((clip (p.2.2 i) : 𝒟[η]) : Lp ℝ 1 η)] := by
+    refine measurable_from_prod_countable_right (f := fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
+      fieldAt[η, θ, q, p.1, p.2.1, fun i => ((clip (p.2.2 i) : 𝒟[η]) : Lp ℝ 1 η)]) fun r => ?_
+    have hcl : Measurable fun u : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) =>
+        (u.1, fun i => clip (u.2 i)) :=
+      measurable_fst.prodMk (measurable_pi_iff.2 fun i =>
+        hclip.comp ((measurable_pi_apply i).comp measurable_snd))
+    have hc := (measurable_continuousSpinField_subtype_of_le (η := η) hθm hθ r).comp hcl
+    exact hc
+  have hae : ∀ᵐ p ∂((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
+      (Measure.infinitePi fun _ : ℕ × ℕ => ρ))), ∀ i : ℕ × ℕ,
+      p.2.2 i ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
+    Measure.ae_forall_mem_prod_prod_infinitePi _ _ ρ hCm hρ
+  refine hmeas.aemeasurable.congr ?_
+  filter_upwards [hae] with p hp
+  congr 1
+  funext i
+  exact clipDensity_of_mem (hp _)
 
 /-- Almost sure measurability of the field: for a probability measure `ρ` concentrated on the
 densities, the field is almost everywhere measurable in the disorder `(r, t, X)` of the operator.
@@ -265,45 +325,8 @@ theorem aemeasurable_continuousSpinField (hθm : Measurable (Function.uncurry θ
     AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
       fieldAt[η, θ, q, p.1, p.2.1, p.2.2])
       ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-        (Measure.infinitePi fun _ : ℕ × ℕ => ρ))) := by
-  have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
-  classical
-  obtain ⟨f₀, hf₀⟩ := exists_ae_nonneg_integral_eq_one (η := η)
-  let g : Lp ℝ 1 η → Lp ℝ 1 η := fun f =>
-    if 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1 then f else f₀
-  have hg : ∀ f, 0 ≤ᵐ[η] g f ∧ ∫ x, g f x ∂η = 1 := fun f => by
-    by_cases h : 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1
-    · have : g f = f := by simp [g, h.1, h.2]
-      rw [this]; exact h
-    · have : g f = f₀ := by simp [g, h]
-      rw [this]; exact hf₀
-  have hgm : Measurable g := Measurable.ite hCm measurable_id measurable_const
-  let clip : Lp ℝ 1 η → 𝒟[η] := fun f => ⟨g f, hg f⟩
-  have hclip : Measurable clip := hgm.subtype_mk
-  have hmeas : Measurable fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
-      fieldAt[η, θ, q, p.1, p.2.1, fun i => ((clip (p.2.2 i) : 𝒟[η]) : Lp ℝ 1 η)] := by
-    refine measurable_from_prod_countable_right (f := fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
-      fieldAt[η, θ, q, p.1, p.2.1, fun i => ((clip (p.2.2 i) : 𝒟[η]) : Lp ℝ 1 η)]) fun r => ?_
-    have hcl : Measurable fun u : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) =>
-        (u.1, fun i => clip (u.2 i)) :=
-      measurable_fst.prodMk (measurable_pi_iff.2 fun i =>
-        hclip.comp ((measurable_pi_apply i).comp measurable_snd))
-    have hc := (measurable_continuousSpinField_subtype (η := η) hθm hθ r).comp hcl
-    exact hc
-  have hae : ∀ᵐ p ∂((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-      (Measure.infinitePi fun _ : ℕ × ℕ => ρ))), ∀ i : ℕ × ℕ,
-      p.2.2 i ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    Measure.ae_forall_mem_prod_prod_infinitePi _ _ ρ hCm hρ
-  refine hmeas.aemeasurable.congr ?_
-  filter_upwards [hae] with p hp
-  have : (fun i => ((clip (p.2.2 i) : 𝒟[η]) : Lp ℝ 1 η)) = p.2.2 := by
-    funext i
-    have : g (p.2.2 i) = p.2.2 i := by simp [g, (hp i).1, (hp i).2]
-    exact this
-  congr 1
-  funext i
-  exact congrFun this _
+        (Measure.infinitePi fun _ : ℕ × ℕ => ρ))) :=
+  aemeasurable_continuousSpinField_of_le hθm (fun s x => (le_abs_self _).trans (hθ s x)) ν γ ρ hρ
 
 end FieldEstimates
 
@@ -332,10 +355,10 @@ instance isProbabilityMeasure_continuousSpinOperator :
     IsProbabilityMeasure (continuousSpinOperator η θ ν γ μ) :=
   inferInstanceAs (IsProbabilityMeasure (Measure.map _ _))
 
-/-- The operator `T` maps measures concentrated on the densities to measures concentrated on the
-densities. -/
-theorem continuousSpinOperator_densities (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ s x, |θ s x| ≤ Sθ s) (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
+/-- For marks bounded above, `T` sends measures concentrated on the densities to measures
+concentrated on the densities. -/
+theorem continuousSpinOperator_densities_of_le (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ s x, θ s x ≤ Sθ s) (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
     continuousSpinOperator η θ ν γ μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1 := by
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
     (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
@@ -344,11 +367,18 @@ theorem continuousSpinOperator_densities (hθm : Measurable (Function.uncurry θ
     (Measure.infinitePi fun _ : ℕ => ν) μ hCm hμ
   refine (prob_compl_eq_zero_iff hCm).1 ?_
   rw [continuousSpinOperator, Measure.map_apply_of_aemeasurable
-    (aemeasurable_continuousSpinField (η := η) hθm hθ ν γ μ hμ) hCm.compl]
+    (aemeasurable_continuousSpinField_of_le (η := η) hθm hθ ν γ μ hμ) hCm.compl]
   refine measure_mono_null (fun p hp => ?_) (ae_iff.1 hae)
   intro hall
-  exact hp (continuousSpinField_mem (η := η) hθm' hθ p.1 p.2.1 (fun i => (hall i).1)
+  exact hp (continuousSpinField_mem_of_le (η := η) hθm' hθ p.1 p.2.1 (fun i => (hall i).1)
     fun i => (hall i).2)
+
+/-- The operator `T` maps measures concentrated on the densities to measures concentrated on the
+densities. -/
+theorem continuousSpinOperator_densities (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ s x, |θ s x| ≤ Sθ s) (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
+    continuousSpinOperator η θ ν γ μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1 :=
+  continuousSpinOperator_densities_of_le ν γ μ hθm (fun s x => (le_abs_self _).trans (hθ s x)) hμ
 
 /-- **The contraction estimate (6.139) for `T`.** For probability measures `μ₁, μ₂` concentrated on
 the densities, the transport cost between `T μ₁` and `T μ₂` is at most

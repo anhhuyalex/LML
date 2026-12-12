@@ -151,6 +151,45 @@ theorem norm_normalizedProductAverage_sub_le_div
     _ ≤ 2 * (M / 2 * ∑ i, ‖X i - Y i‖) / ∫ y, Z' y ∂η := by gcongr
     _ = _ := by ring
 
+local notation "𝒟[" η "]" => {f : Lp ℝ 1 η // 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}
+
+/-- The normalization of a positive bounded weight is continuous in its input densities. -/
+private theorem continuous_integral_integral_pi_withDensity_ofReal
+    (hWm : Measurable fun p : (ι → α) × α => W p.1 p.2) (hW0 : ∀ σ ε, 0 < W σ ε)
+    (hWM : ∀ σ ε, W σ ε ≤ M) :
+    Continuous fun X : ι → 𝒟[η] => ∫ ε, ∫ σ, W σ ε
+      ∂ρ[fun i => (X i : Lp ℝ 1 η)] ∂η := by
+  refine continuous_iff_continuousAt.2 fun X₀ => ?_
+  have hbound : Continuous fun X : ι → 𝒟[η] =>
+      M / 2 * ∑ i, dist (X i : Lp ℝ 1 η) (X₀ i : Lp ℝ 1 η) :=
+    continuous_const.mul (continuous_finsetSum _ fun i _ =>
+      ((continuous_apply i).subtype_val).dist continuous_const)
+  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun X => ?_)
+    (by simpa using hbound.tendsto X₀))
+  change |(∫ ε, ∫ σ, W σ ε ∂ρ[fun i => (X i : Lp ℝ 1 η)] ∂η) -
+    (∫ ε, ∫ σ, W σ ε ∂ρ[fun i => (X₀ i : Lp ℝ 1 η)] ∂η)| ≤ _
+  simp only [dist_eq_norm]
+  exact abs_integral_integral_pi_withDensity_ofReal_sub_le hWm hW0 hWM
+    (fun i => (X i).2.1) (fun i => (X i).2.2) (fun i => (X₀ i).2.1) (fun i => (X₀ i).2.2)
+
+/-- A positive bounded weight gives a continuous normalized average on families of densities.
+The normalization at the limiting family is positive, with no uniform lower bound needed. -/
+theorem continuous_normalizedProductAverage
+    (hWm : Measurable fun p : (ι → α) × α => W p.1 p.2) (hW0 : ∀ σ ε, 0 < W σ ε)
+    (hWM : ∀ σ ε, W σ ε ≤ M) :
+    Continuous fun X : ι → 𝒟[η] => normalizedProductAverage η W (fun i => (X i : Lp ℝ 1 η)) := by
+  refine continuous_iff_continuousAt.2 fun X₀ => ?_
+  let C : ℝ := M / (∫ ε, ∫ σ, W σ ε ∂ρ[fun i => (X₀ i : Lp ℝ 1 η)] ∂η)
+  have hbound : Continuous fun X : ι → 𝒟[η] =>
+      C * ∑ i, dist (X i : Lp ℝ 1 η) (X₀ i : Lp ℝ 1 η) :=
+    continuous_const.mul (continuous_finsetSum _ fun i _ =>
+      ((continuous_apply i).subtype_val).dist continuous_const)
+  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun X => ?_)
+    (by simpa using hbound.tendsto X₀))
+  simp only [dist_eq_norm]
+  exact norm_normalizedProductAverage_sub_le_div hWm hW0 hWM
+    (fun i => (X i).2.1) (fun i => (X i).2.2) (fun i => (X₀ i).2.1) (fun i => (X₀ i).2.2)
+
 section Measurability
 
 variable {Θ : Type*} [MeasurableSpace Θ] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
@@ -164,30 +203,22 @@ closed subset of probability densities of `L¹(η)`): it is measurable in `θ` a
 theorem measurable_integral_integral_pi_withDensity_ofReal_subtype
     (hWm : Measurable fun p : Θ × (ι → α) × α => W p.1 p.2.1 p.2.2)
     (hW0 : ∀ θ σ ε, 0 < W θ σ ε) (hWM : ∀ θ σ ε, W θ σ ε ≤ M θ) :
-    Measurable fun p : Θ × (ι → {f : Lp ℝ 1 η // 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}) =>
-      ∫ ε, ∫ σ, W p.1 σ ε ∂(Measure.pi fun i => η.withDensity fun x =>
-        ENNReal.ofReal ((p.2 i : Lp ℝ 1 η) x)) ∂η := by
-  classical
-  let u : (ι → {f : Lp ℝ 1 η // 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}) → Θ → ℝ := fun X θ =>
-    ∫ ε, ∫ σ, W θ σ ε ∂(Measure.pi fun i => η.withDensity fun x =>
-      ENNReal.ofReal ((X i : Lp ℝ 1 η) x)) ∂η
-  have hu : ∀ θ, Continuous fun X => u X θ := fun θ => by
-    refine continuous_iff_continuousAt.2 fun X₀ => ?_
-    have hbound : Continuous fun X : ι → {f : Lp ℝ 1 η // 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} =>
-        M θ / 2 * ∑ i, dist (X i : Lp ℝ 1 η) (X₀ i : Lp ℝ 1 η) :=
-      continuous_const.mul (continuous_finsetSum _ fun i _ =>
-        ((continuous_apply i).subtype_val).dist continuous_const)
-    refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun X => ?_)
-      (by simpa using hbound.tendsto X₀))
-    rw [Real.dist_eq]
-    simpa only [dist_eq_norm] using abs_integral_integral_pi_withDensity_ofReal_sub_le
-      (hWm.comp (measurable_const.prodMk measurable_id)) (hW0 θ) (hWM θ)
-      (fun i => (X i).2.1) (fun i => (X i).2.2) (fun i => (X₀ i).2.1) (fun i => (X₀ i).2.2)
-  have hm : ∀ X, Measurable (u X) := fun X =>
-    measurable_integral_integral_pi_withDensity_ofReal_param (X := fun i => (X i : Lp ℝ 1 η)) hWm
+    Measurable fun p : Θ × (ι → 𝒟[η]) =>
+      ∫ ε, ∫ σ, W p.1 σ ε ∂ρ[fun i => (p.2 i : Lp ℝ 1 η)] ∂η := by
+  let u : (ι → 𝒟[η]) → Θ → ℝ := fun X θ =>
+    ∫ ε, ∫ σ, W θ σ ε ∂ρ[fun i => (X i : Lp ℝ 1 η)] ∂η
+  have hu (θ : Θ) : Continuous fun X => u X θ := by
+    have hθm : Measurable fun p : (ι → α) × α => W θ p.1 p.2 :=
+      hWm.comp (measurable_const.prodMk measurable_id)
+    exact continuous_integral_integral_pi_withDensity_ofReal (η := η) hθm (hW0 θ) (hWM θ)
+  have hm (X : ι → 𝒟[η]) : Measurable (u X) :=
+    measurable_integral_integral_pi_withDensity_ofReal_param
+      (X := fun i => (X i : Lp ℝ 1 η)) hWm
   have h : Measurable (Function.uncurry u) :=
-    measurable_uncurry_of_continuous_of_measurable hu hm
-  exact h.comp (measurable_snd.prodMk measurable_fst)
+    measurable_uncurry_of_continuous_of_measurable (ι := ι → 𝒟[η]) (α := Θ) (β := ℝ)
+      (u := u) hu hm
+  change Measurable fun p : Θ × (ι → 𝒟[η]) => Function.uncurry u (p.2, p.1)
+  exact h.comp measurable_swap
 
 end Measurability
 
