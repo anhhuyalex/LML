@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductDensity
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityMarginals
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricInduction
 
@@ -145,5 +147,136 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
     calc _ = 2 * K₀ * k ^ 3 / N * E₂ := by dsimp [A₀]; ring
       _ < _ := by gcongr <;> (first | positivity | linarith)
   exact exists_coupling_of_continuousSpinCost_lt hθm hθ hstrict rfl hlam le_rfl hμ.1.2 hμ.2
+
+section Joint
+
+variable {α T ι : Type*} [MeasurableSpace α] [MeasurableSpace T] [Fintype ι] [LinearOrder ι]
+  {q : ℕ} {θ : T → (Fin (q + 1) → α) → ℝ} {Sθ : T → ℝ}
+  (η : Measure α) [IsProbabilityMeasure η] (s : Finset ι)
+
+local notation "Ω" => (Subtype (fun I : Finset ι => Finset.card I = q + 1) → ℕ × (ℕ → T))
+local notation "ηs" => (Measure.pi fun _ : {i : ι // ¬ i ∉ s} => η)
+
+/-- The joint Gibbs density of the spins in `s`, written using the Gibbs law on its complement. -/
+noncomputable def dilutedJointDensity (θ : T → (Fin (q + 1) → α) → ℝ)
+    (ω : Ω) : ({i : ι // ¬ i ∉ s} → α) → ℝ :=
+  cavityDensity (q + 1) θ s η (fun I => (ω I).1) (fun I => (ω I).2)
+    ((Measure.pi fun _ : {j // j ∉ s} => η).tilted (dilutedEnergy (q + 1) θ
+      (fun I => (ω (restrictClause s I)).1) (fun I => (ω (restrictClause s I)).2)))
+
+/-- The joint Gibbs density is integrable at each disorder realization. -/
+theorem integrable_dilutedJointDensity (hθm : ∀ t, Measurable (θ t))
+    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ω : Ω) : Integrable (dilutedJointDensity η s θ ω) ηs := by
+  letI := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm hθ s η ω
+  exact integrable_cavityDensity hθm hθ s η _ _ _
+
+variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+
+/-- Assemble the two bounds in the reduction from (6.165) to (6.152). The coupling has the
+original disorder as its first marginal and independent densities as its second marginal. -/
+theorem exists_coupling_dilutedJointDensity_le_add
+    [TopologicalSpace.SeparableSpace (Lp ℝ 1 ηs)] (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0)
+    {μ : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure μ]
+    (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1)
+    {κ : Measure ((ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η))}
+    (hκ1 : κ.fst = siteDensityLaw η θ ν lam ι) (hκ2 : κ.snd = Measure.pi fun _ : ι => μ) :
+    ∃ ρ : Measure (Ω × ({i : ι // ¬ i ∉ s} → Lp ℝ 1 η)),
+      ρ.fst = dilutedDisorder ι (q + 1) ν lam ∧
+      ρ.snd = Measure.pi (fun _ : {i : ι // ¬ i ∉ s} => μ) ∧
+      (∫⁻ z, edist
+        ((integrable_dilutedJointDensity η s (fun _ => hθm.comp measurable_prodMk_left) hθ
+          z.1).toL1 (dilutedJointDensity η s θ z.1))
+        (lpPiProduct (fun _ : {i : ι // ¬ i ∉ s} => η) z.2) ∂ρ) ≤
+        ENNReal.ofReal (∫ ω, ∫ ε, |dilutedJointDensity η s θ ω ε -
+          ∏ i : {i : ι // ¬ i ∉ s}, ∫ x, dilutedJointDensity η s θ ω
+            (Function.update x i (ε i)) ∂ηs| ∂ηs ∂dilutedDisorder ι (q + 1) ν lam) +
+          ∫⁻ z, ∑ i ∈ s, edist (z.1 i) (z.2 i) ∂κ := by
+  letI : MeasurableSpace (Lp ℝ 1 ηs) := borel _
+  letI : BorelSpace (Lp ℝ 1 ηs) := ⟨rfl⟩
+  let P := dilutedDisorder ι (q + 1) ν lam
+  let F : Ω → ({i : ι // ¬ i ∉ s} → α) → ℝ := dilutedJointDensity η s θ
+  let hθm' (t : T) : Measurable (θ t) := hθm.comp measurable_prodMk_left
+  let hi (ω : Ω) := integrable_dilutedJointDensity η s hθm' hθ ω
+  let D (ω : Ω) : Lp ℝ 1 ηs := (hi ω).toL1 (F ω)
+  have hD : Measurable D :=
+    measurable_toLp_section one_ne_zero ENNReal.one_ne_top (measurable_cavityDensity_tilted hθm s η)
+      (fun ω => memLp_one_iff_integrable.2 (hi ω))
+  let M₀ (ω : Ω) (i : ι) := gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1)
+    (fun I => (ω I).2) i
+  let R (x : ι → Lp ℝ 1 η) (i : {i : ι // ¬ i ∉ s}) := x i.1
+  have hR : Measurable R := measurable_pi_iff.2 fun i => measurable_pi_apply i.1
+  have hM₀ : Measurable M₀ :=
+    measurable_gibbsSiteDensity η hθm (fun t x => le_of_abs_le (hθ t x))
+  let M := R ∘ M₀
+  have hM : Measurable M := hR.comp hM₀
+  have hMmem (ω : Ω) (i : {i : ι // ¬ i ∉ s}) :
+      (0 ≤ᵐ[η] M ω i) ∧ ∫ x, M ω i x ∂η = 1 :=
+    gibbsSiteDensity_mem η (fun I => (ω I).1) (fun I => (ω I).2) hθm'
+      (fun t x => le_of_abs_le (hθ t x)) i.1
+  let κs := κ.map (Prod.map R R)
+  have hmπ : Measurable (Prod.map R R) := (hR.comp measurable_fst).prodMk (hR.comp measurable_snd)
+  have hπ1 : κs.fst = P.map M := by
+    change (κ.map (Prod.map R R)).map Prod.fst = _
+    rw [Measure.map_map measurable_fst hmπ, show Prod.fst ∘ Prod.map R R = R ∘ Prod.fst by rfl,
+      ← Measure.map_map hR measurable_fst, ← Measure.fst, hκ1]
+    exact Measure.map_map hR hM₀
+  have hπ2 : κs.snd = Measure.pi (fun _ : {i : ι // ¬ i ∉ s} => μ) := by
+    change (κ.map (Prod.map R R)).map Prod.snd = _
+    rw [Measure.map_map measurable_snd hmπ, show Prod.snd ∘ Prod.map R R = R ∘ Prod.snd by rfl,
+      ← Measure.map_map hR measurable_snd, ← Measure.snd, hκ2]
+    exact Measure.map_pi_restrict_subtype μ (fun i => ¬ i ∉ s)
+  have hμae : ∀ᵐ f ∂μ, 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1 :=
+    (mem_ae_iff_prob_eq_one (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet).2 hμ
+  have hQ : ∀ᵐ f ∂Measure.pi (fun _ : {i : ι // ¬ i ∉ s} => μ),
+      ∀ i, 0 ≤ᵐ[η] f i ∧ ∫ x, f i x ∂η = 1 :=
+    ae_all_iff.2 fun _ => Measure.tendsto_eval_ae_ae hμae
+  obtain ⟨ρ, hρ1, hρ2, hb⟩ :=
+    exists_coupling_lpPiProduct_le_add (fun _ : {i : ι // ¬ i ∉ s} => η) hD hM hMmem hQ hπ1 hπ2
+  refine ⟨ρ, hρ1, hρ2, hb.trans ?_⟩
+  have hπcost : (∫⁻ z, ∑ i, edist (z.1 i) (z.2 i) ∂κs) =
+      ∫⁻ z, ∑ i ∈ s, edist (z.1 i) (z.2 i) ∂κ := by
+    rw [lintegral_map (by fun_prop) hmπ]
+    refine lintegral_congr fun z => ?_
+    exact Finset.sum_subtype s (fun _ => not_not) fun i => edist (z.1 i) (z.2 i)
+  rw [hπcost]
+  refine add_le_add ?_ le_rfl
+  let G := fun ω => lpPiProduct (fun _ : {i : ι // ¬ i ∉ s} => η) (M ω)
+  have hG : Measurable G := by
+    apply (continuousOn_iff_continuous_domRestrict.1 (continuousOn_lpPiProduct _)).measurable.comp
+    exact hM.subtype_mk (h := hMmem)
+  have hnorm (ω : Ω) : ‖D ω - G ω‖ ≤ 2 := by
+    have hD' : (0 ≤ᵐ[ηs] D ω) ∧ ∫ x, D ω x ∂ηs = 1 := by
+      letI := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ s η ω
+      refine ⟨?_, (integral_congr_ae (hi ω).coeFn_toL1).trans
+        (integral_cavityDensity hθm' hθ s η _ _ _)⟩
+      filter_upwards [(hi ω).coeFn_toL1] with x hx
+      rw [hx]
+      exact cavityDensity_nonneg s η _ _ _ x
+    have hG' := lpPiProduct_mem (fun _ : {i : ι // ¬ i ∉ s} => η) (M ω) (hMmem ω)
+    refine (norm_sub_le _ _).trans_eq ?_
+    rw [norm_eq_one_of_ae_nonneg_of_integral_eq_one hD'.1 hD'.2,
+      norm_eq_one_of_ae_nonneg_of_integral_eq_one hG'.1 hG'.2]
+    norm_num
+  have hin : Integrable (fun ω => ‖D ω - G ω‖) P := Integrable.of_bound
+    (hD.sub hG).norm.aestronglyMeasurable 2 (ae_of_all _ fun ω => by simpa using hnorm ω)
+  have hErr (ω : Ω) :
+      ‖D ω - G ω‖ = ∫ ε, |F ω ε - ∏ i, ∫ x, F ω (Function.update x i (ε i)) ∂ηs| ∂ηs := by
+    have hp := ae_all_iff.2 fun (i : {i : ι // ¬ i ∉ s}) => Measure.tendsto_eval_ae_ae
+      (show (M ω i : α → ℝ) =ᵐ[η] fun a => ∫ x, F ω (Function.update x i a) ∂ηs by
+        change (M₀ ω i.1 : α → ℝ) =ᵐ[η] _
+        rw [show M₀ ω i.1 = marginalDensity η (F ω) i from
+          gibbsSiteDensity_eq_marginalDensity_cavityDensity η hθm' hθ _ _ s i]
+        exact coeFn_marginalDensity (hi ω) i)
+    rw [norm_sub_eq_integral_abs_sub]
+    apply integral_congr_ae
+    filter_upwards [(hi ω).coeFn_toL1, coeFn_lpPiProduct _ (M ω), hp] with x hx hy hz
+    simp only [show D ω x = F ω x from hx, show G ω x = ∏ i, M ω i (x i) from hy, hz]
+  simp_rw [edist_dist, dist_eq_norm, ← ofReal_integral_eq_lintegral_ofReal hin (ae_of_all _ fun _ =>
+    norm_nonneg _), hErr]
+  rfl
+
+end Joint
 
 end SpinGlasses

@@ -358,7 +358,8 @@ site, and each normalized one-site weight is a probability density. -/
 theorem tendsto_transportCost_continuousSpinOperator_siteLaw_unary
     {α : Type*} [MeasurableSpace α] (η : Measure α) [IsProbabilityMeasure η]
     [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-    [SecondCountableTopology (Lp ℝ 1 η)] {ι : ℕ → Type u1}
+    [SecondCountableTopology (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+    {ι : ℕ → Type u1}
     [∀ N, Fintype (ι N)] [∀ N, LinearOrder (ι N)] (i : ∀ N, ι N)
     {θ : T → (Fin 1 → α) → ℝ} {Sθ : T → ℝ} (hθm : Measurable (uncurry θ))
     (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]

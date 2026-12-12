@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressure
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UniformClauseModel
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 
 /-!
 # The free energy of the diluted model only depends on the number of sites
@@ -94,5 +96,24 @@ theorem dilutedPressure_eq_fin (θ : T → (Fin p → S) → ℝ) (ν : Measure 
     [IsProbabilityMeasure ν] (γ : ℝ) {N : ℕ} (hN : Fintype.card ι = N) :
     dilutedPressure ι p θ ν γ = dilutedPressure (Fin N) p θ ν γ :=
   (dilutedPressure_eq_of_orderIso (Fintype.orderIsoFinOfCardEq ι hN) θ ν γ).symm
+
+omit [Fintype ι'] [LinearOrder ι'] in
+/-- The pressure can be computed with a single Poisson count of uniform clauses as in (6.4). -/
+theorem dilutedPressure_eq_integral_uniformClauses [MeasurableSpace S] {θ : T → (Fin p → S) → ℝ}
+    (hθ : Measurable (Function.uncurry θ)) (ν : Measure T) [IsProbabilityMeasure ν]
+    (γ : ℝ) [Nonempty {I : Finset ι // I.card = p}] :
+    dilutedPressure ι p θ ν γ =
+      (Fintype.card ι : ℝ)⁻¹ * ∫ ω : ℕ × (ℕ → {I : Finset ι // I.card = p} × T),
+        log (∑ σ : ι → S, exp (∑ j ∈ range ω.1,
+          θ (ω.2 j).2 (σ ∘ (ω.2 j).1.1.orderEmbOfFin (ω.2 j).1.2)))
+        ∂(poissonMeasure ((γ / ((Fintype.card ι - 1).choose (p - 1) : ℝ)).toNNReal *
+          Fintype.card {I : Finset ι // I.card = p})).prod
+          (Measure.infinitePi fun _ : ℕ => (uniformOn Set.univ).prod ν) := by
+  let lam := (γ / ((Fintype.card ι - 1).choose (p - 1) : ℝ)).toNNReal
+  have hm : Measurable (fun H : (ι → S) → ℝ => log (∑ σ, exp (H σ))) := by
+    simpa only [one_mul] using measurable_log_sum_exp (fun σ : ι → S => measurable_pi_apply σ) 1
+  unfold dilutedPressure
+  congr 1
+  exact ((identDistrib_energy_uniformClauses hθ ν lam).comp hm).integral_eq.symm
 
 end SpinGlasses

@@ -200,6 +200,31 @@ theorem tendsto_transportCost_of_moments {D : ℝ≥0∞} (hD : ∀ x y : Y, edi
   simp only [hW, transportCost_self, nonpos_iff_eq_zero] at hge
   exact hε.ne' hge
 
+/-- A transport limit of approximate fixed points is a fixed point if the images converge
+to the image of the limit. -/
+theorem eq_of_tendsto_transportCost_and_tendsto_image {Y : Type*} [PseudoEMetricSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] [SecondCountableTopology Y]
+    [StandardBorelSpace Y] [Nonempty Y] {μ : ℕ → Measure Y} {ν : Measure Y}
+    {T : Measure Y → Measure Y} [∀ n, IsFiniteMeasure (μ n)] [IsFiniteMeasure ν]
+    [∀ n, IsFiniteMeasure (T (μ n))] [IsFiniteMeasure (T ν)]
+    (hμ : Tendsto (fun n => transportCost edist (μ n) ν) atTop (𝓝 0))
+    (hT : Tendsto (fun n => transportCost edist (T (μ n)) (T ν)) atTop (𝓝 0))
+    (hfix : Tendsto (fun n => transportCost edist (μ n) (T (μ n))) atTop (𝓝 0)) :
+    T ν = ν := by
+  apply eq_of_transportCost_edist_eq_zero
+  rw [transportCost_edist_comm]
+  apply le_antisymm _ bot_le
+  have hlim := (hμ.add (hfix.add hT))
+  simp only [add_zero] at hlim
+  apply ge_of_tendsto' hlim
+  intro n
+  calc
+    _ ≤ transportCost edist ν (μ n) + transportCost edist (μ n) (T ν) :=
+      transportCost_edist_triangle ν (μ n) (T ν)
+    _ ≤ _ := by
+      rw [transportCost_edist_comm ν (μ n)]
+      exact add_le_add le_rfl (transportCost_edist_triangle (μ n) (T (μ n)) (T ν))
+
 /-- **Theorem 6.7.13 for a Lipschitz operator.** The case of `tendsto_transportCost_of_moments` in
 which `T` is `Λ`-Lipschitz for the transport cost: Lipschitz maps are sequentially continuous. -/
 theorem tendsto_transportCost_of_moments_of_lipschitz {D : ℝ≥0∞} (hD : ∀ x y : Y, edist x y ≤ D)

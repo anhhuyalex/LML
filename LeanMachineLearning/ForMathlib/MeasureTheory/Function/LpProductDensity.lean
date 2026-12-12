@@ -98,6 +98,7 @@ theorem exists_coupling_lpPiProduct_le_add {Ω : Type*} [MeasurableSpace Ω]
     [∀ i, MeasurableSpace (Lp ℝ 1 (μ i))] [∀ i, BorelSpace (Lp ℝ 1 (μ i))]
     [∀ i, SecondCountableTopology (Lp ℝ 1 (μ i))]
     [MeasurableSpace (Lp ℝ 1 (Measure.pi μ))] [BorelSpace (Lp ℝ 1 (Measure.pi μ))]
+    [SecondCountableTopology (Lp ℝ 1 (Measure.pi μ))]
     {P : Measure Ω} [IsProbabilityMeasure P] {D : Ω → Lp ℝ 1 (Measure.pi μ)} (hD : Measurable D)
     {M : Ω → ∀ i, Lp ℝ 1 (μ i)} (hM : Measurable M)
     (hMmem : ∀ ω i, 0 ≤ᵐ[μ i] M ω i ∧ ∫ x, M ω i x ∂μ i = 1)
@@ -125,10 +126,9 @@ theorem exists_coupling_lpPiProduct_le_add {Ω : Type*} [MeasurableSpace Ω]
     exact hQ
   have hprod : Measurable (fun ω => lpPiProduct μ (M ω)) :=
     (continuousOn_iff_continuous_domRestrict.1 (continuousOn_lpPiProduct μ)).measurable.comp
-      (hM.subtype_mk hCm)
-  have hcost : Measurable fun z : Ω × (∀ i, Lp ℝ 1 (μ i)) =>
-      edist (D z.1) (lpPiProduct μ (M z.1)) :=
-    measurable_edist.comp ((hD.prodMk hprod).comp measurable_fst)
+      (hM.subtype_mk (h := hMmem))
+  have hcost : Measurable fun ω => edist (D ω) (lpPiProduct μ (M ω)) :=
+    measurable_edist.comp (hD.prodMk hprod)
   have hsum : Measurable fun z : (∀ i, Lp ℝ 1 (μ i)) × (∀ i, Lp ℝ 1 (μ i)) =>
       ∑ i, edist (z.1 i) (z.2 i) := by
     exact Finset.measurable_sum _ fun i _ => measurable_edist.comp
@@ -140,13 +140,20 @@ theorem exists_coupling_lpPiProduct_le_add {Ω : Type*} [MeasurableSpace Ω]
           (∑ i, edist (M z.1 i) (z.2 i)) ∂ρ := by
       refine lintegral_mono_ae ?_
       filter_upwards [hY] with z hz
-      refine (edist_triangle _ (lpPiProduct μ (M z.1)) _).trans (add_le_add_left ?_ _)
+      refine (edist_triangle _ (lpPiProduct μ (M z.1)) _).trans (add_le_add le_rfl ?_)
       simp only [edist_dist, dist_eq_norm]
       rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => norm_nonneg _)]
       exact ENNReal.ofReal_le_ofReal (norm_lpPiProduct_sub_le μ _ _ (hMmem z.1) hz)
     _ = _ := by
-      rw [lintegral_add_left hcost, ← hρ1, Measure.fst, lintegral_map
-        (measurable_edist.comp (hD.prodMk hprod)) measurable_fst, ← hρκ,
-        lintegral_map hsum (by fun_prop)]
+      have hcostρ : Measurable fun z : Ω × (∀ i, Lp ℝ 1 (μ i)) =>
+          edist (D z.1) (lpPiProduct μ (M z.1)) := hcost.comp measurable_fst
+      have h₁ := lintegral_map (μ := ρ) hcost measurable_fst
+      have h₂ := lintegral_map (μ := ρ) hsum (hM.comp measurable_fst |>.prodMk measurable_snd)
+      rw [← Measure.fst, hρ1] at h₁
+      change (∫⁻ z, ∑ i, edist (z.1 i) (z.2 i)
+        ∂ρ.map (fun p => (M p.1, p.2))) = _ at h₂
+      rw [hρκ] at h₂
+      rw [lintegral_add_left hcostρ]
+      exact congrArg₂ (· + ·) h₁.symm h₂.symm
 
 end MeasureTheory

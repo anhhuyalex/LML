@@ -81,6 +81,23 @@ theorem tendsto_transportCost_continuousSpinOperator_of_moments (η : Measure α
     obtain ⟨f, hf1, hf⟩ := exists_integral_mul_ne_of_ne hY.1 hY'.1 hne
     exact ⟨⟨f, hf1⟩, hf⟩
 
+/-- Any transport cluster point of asymptotically invariant density laws is a fixed point
+of the continuous-spin operator. Apply this to a convergent subsequence by reindexing the laws. -/
+theorem continuousSpinOperator_eq_of_tendsto_transportCost (η : Measure α)
+    [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
+    (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ s x, θ s x ≤ Sθ s) (hSm : Measurable Sθ)
+    (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0)
+    (μ : ℕ → Measure (Lp ℝ 1 η)) [∀ n, IsProbabilityMeasure (μ n)]
+    {ρ : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure ρ]
+    (hμ : ∀ n, μ n {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
+    (hρ : ρ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
+    (hlim : Tendsto (fun n => transportCost edist (μ n) ρ) atTop (𝓝 0))
+    (hfix : Tendsto (fun n => transportCost edist (μ n)
+      (continuousSpinOperator η θ ν γ (μ n))) atTop (𝓝 0)) :
+    continuousSpinOperator η θ ν γ ρ = ρ :=
+  eq_of_tendsto_transportCost_and_tendsto_image hlim
+    (tendsto_transportCost_continuousSpinOperator_of_le ν γ ρ hθm hθ hSm μ hμ hρ hlim) hfix
+
 universe u
 
 /-- **The law `μ_N` of the site density (Section 6.7).** For the diluted model with clause terms

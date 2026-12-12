@@ -121,7 +121,8 @@ theorem continuousSpinOperator_unary_eq_map {θ : T → (Fin 1 → α) → ℝ} 
 /-- For unary clauses, the law of the cavity density is continuous in the Poisson rate.
 The two operators can have different inputs since a unary clause uses no cavity spins. -/
 theorem tendsto_transportCost_continuousSpinOperator_unary [IsProbabilityMeasure η]
-    [BorelSpace (Lp ℝ 1 η)]
+    [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
+    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
     {θ : T → (Fin 1 → α) → ℝ} {Sθ : T → ℝ}
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, θ t x ≤ Sθ t)
     (ν : Measure T) [IsProbabilityMeasure ν] (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
