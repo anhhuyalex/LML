@@ -300,14 +300,16 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
       simp only [cavityDensity, dilutedEnergy_cavity_eq_sum_terms]
     · have hcard : Fintype.card (Σ I : Mm, Fin ((fun I => (ωx I).1) I.1)) =
           ∑ I : Mm, (ω₁ I).1 := by
-        rw [Fintype.card_sigma_fin (fun I : Mm => (ωx I.1).1)]
+        simp only [Fintype.card_sigma, Fintype.card_fin]
         exact sum_congr rfl fun I _ => by rw [hωx' I]
       have hsum : ∑ j : (Σ I : Mm, Fin ((fun I => (ωx I).1) I.1)),
           exp (2 * Sθ ((fun I => (ωx I).2) j.1.1 j.2)) =
           ∑ I : Mm, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k)) := by
-        rw [Finset.sum_sigma_fin_eq_sum_range (fun I : Mm => (ωx I.1).1)
-          (fun I k => exp (2 * Sθ ((ωx I.1).2 k)))]
-        exact sum_congr rfl fun I _ => by rw [hωx' I]
+        rw [Fintype.sum_sigma]
+        exact sum_congr rfl fun I _ => by
+          rw [Fin.sum_univ_eq_sum_range (fun k => exp (2 * Sθ ((ωx I.1).2 k)))]
+          dsimp only
+          rw [hωx' I]
       rw [hcard, hsum, hN, hC₁]
       have hS0 : 0 ≤ ∑ I : Mm, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k)) :=
         sum_nonneg fun _ _ => sum_nonneg fun _ _ => (exp_pos _).le

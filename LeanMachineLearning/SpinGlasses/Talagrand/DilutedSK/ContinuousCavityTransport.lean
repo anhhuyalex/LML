@@ -60,7 +60,7 @@ theorem continuousSpinOperator_eq_map_clip
         (Measure.infinitePi fun _ : ℕ × ℕ => μ))).map
         (fun p => fieldAt[η, θ, q, p.1, p.2.1, fun i => clipDensity η (p.2.2 i)]) := by
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    measurableSet_setOf_ae_nonneg_integral_eq_one η
   have hae := Measure.ae_forall_mem_prod_prod_infinitePi (ι := ℕ × ℕ) (poissonMeasure γ)
     (Measure.infinitePi fun _ : ℕ => ν) μ hCm hμ
   rw [continuousSpinOperator]
@@ -358,7 +358,7 @@ theorem exists_coupling_fibre_removedSitesDensity_bad
       ∫⁻ p, ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) ∂Γ ≤ 2 * (Fintype.card {j // ¬ j ∉ A} : ℝ≥0∞) := by
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    measurableSet_setOf_ae_nonneg_integral_eq_one η
   have hbox : MeasurableSet {x : {j // ¬ j ∉ A} → Lp ℝ 1 η |
       ∀ ℓ, x ℓ ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}} := by
     simp only [Set.ofPred_forall]

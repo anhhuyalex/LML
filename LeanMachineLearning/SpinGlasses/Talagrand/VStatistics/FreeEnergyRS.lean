@@ -32,8 +32,9 @@ derivative formula
 
 * `SpinGlasses.abs_interpPairProduct_le`: `|T| ≤ α³ D²`;
 * `SpinGlasses.abs_integral_interp_overlap_mul_le`: the Cauchy-Schwarz step of (5.105);
-* `SpinGlasses.abs_pFree_sub_interpPressure_zero_add_le`: the mean value step,
-  `|p_{N,M} - p_{N,M,0} + (r/2)(1 - q)| ≤ (C/2) √m`;
+* `SpinGlasses.abs_pFree_sub_interpPressure_zero_add_le_of_abs_le`: the mean value step from a
+  bound `B` on `ν_s((R₁₂ - q)(T - r))`, `|p_{N,M} - p_{N,M,0} + (r/2)(1 - q)| ≤ B/2`;
+* `SpinGlasses.abs_pFree_sub_interpPressure_zero_add_le`: its case `B = C √m` (Cauchy-Schwarz);
 * `SpinGlasses.exists_abs_pFree_sub_rs_le_of_overlap`: (5.104), with `RS(α)` as in the book
   (with `√r` in the spin term, as (5.88) gives), unconditional.
 -/
@@ -103,24 +104,23 @@ theorem abs_integral_interp_overlap_mul_le {N M : ℕ} {V : (Fin M → ℝ) → 
       exact mul_le_mul_of_nonneg_right (hf ω τ) (abs_nonneg _)
   exact h.trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hm) hC)
 
-/-- **The mean value step of Theorem 5.5.8.**  Let `r ≥ 0`, `q ∈ [0, 1]`.  If the factor `T - r` of
-(5.105) is bounded by `C` and `ν_s((R₁₂ - q)²) ≤ m` for all `s ∈ (0, 1)`, then
-`|p_{N,M} - p_{N,M,0} + (r/2)(1 - q)| ≤ (C/2) √m`.  Indeed `s ↦ p_{N,M,s} + s (r/2)(1 - q)` is
+/-- **The mean value step of Theorem 5.5.8, from a bound on the derivative.**  Let `r ≥ 0` and
+`q ∈ [0, 1]`.  If `|ν_s((R₁₂ - q)(T - r))| ≤ B` for all `s ∈ (0, 1)`, then
+`|p_{N,M} - p_{N,M,0} + (r/2)(1 - q)| ≤ B/2`.  Indeed `s ↦ p_{N,M,s} + s (r/2)(1 - q)` is
 continuous on `[0, 1]` (`continuousOn_interpPressure`), has derivative
-`-(1/2) ν_s((R₁₂ - q)(T - r))`
-on `(0, 1)` (`hasDerivAt_interpPressure`), of modulus at most `(C/2) √m`
-(`abs_integral_interp_overlap_mul_le`), and `p_{N,M,1} = p_{N,M}` (`interpPressure_one`). -/
-theorem abs_pFree_sub_interpPressure_zero_add_le
+`-(1/2) ν_s((R₁₂ - q)(T - r))` on `(0, 1)` (`hasDerivAt_interpPressure`), and
+`p_{N,M,1} = p_{N,M}` (`interpPressure_one`).  The book's `K/√N` bound (5.105) and the `K/N` bound
+of Exercise 5.5.9 are two values of `B`. -/
+theorem abs_pFree_sub_interpPressure_zero_add_le_of_abs_le
     {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ}
     (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) (hsymm : ∀ x y, u x y = u y x) (N M : ℕ)
-    {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) {r : ℝ} (hr : 0 ≤ r) {C m : ℝ} (hC : 0 ≤ C)
-    (hT : ∀ (s : ℝ) (ω : InterpDisorder N M) (τ : Fin 2 → InterpState N M),
-      |interpPairProduct N M w q s ω τ - r| ≤ C)
-    (hm : ∀ s ∈ Ioo (0 : ℝ) 1,
-      𝔼ᵢ⟨((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2⟩[N, M,
-        ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s] ≤ m) :
+    {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) {r : ℝ} (hr : 0 ≤ r) {B : ℝ}
+    (hB : ∀ s ∈ Ioo (0 : ℝ) 1,
+      |𝔼ᵢ⟨((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
+        (interpPairProduct N M w q s ω τ - r)⟩[N, M, ω, τ;
+          pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s]| ≤ B) :
     |pFree[N, M, u] - interpPressure N M (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r 0 +
-      r / 2 * (1 - q)| ≤ C / 2 * √m := by
+      r / 2 * (1 - q)| ≤ B / 2 := by
   have hV := hu.toPairPotential.toField (M := M) (1 / ((N : ℝ) + 1))
   obtain ⟨g, hg⟩ : ∃ g : ℝ → ℝ, g = fun s => interpPressure N M
       (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r s + s * (r / 2 * (1 - q)) := ⟨_, rfl⟩
@@ -128,14 +128,11 @@ theorem abs_pFree_sub_interpPressure_zero_add_le
     rw [hg]
     exact (continuousOn_interpPressure N M hV.continuous hV.abs_le q r).add
       (continuous_id.mul continuous_const).continuousOn
-  have hgd : ∀ s ∈ Ioo (0 : ℝ) 1, ∃ d, HasDerivAt g d s ∧ |d| ≤ C / 2 * √m := by
+  have hgd : ∀ s ∈ Ioo (0 : ℝ) 1, ∃ d, HasDerivAt g d s ∧ |d| ≤ B / 2 := by
     intro s hs
-    have hd := hasDerivAt_interpPressure hu N M hq hr hs
-    have hb := abs_integral_interp_overlap_mul_le (N := N) (M := M) hV.measurable q r s
-      (f := fun ω τ => interpPairProduct N M w q s ω τ - r) hC (hT s) (hm s hs)
     obtain ⟨ν, hdν, hνb⟩ : ∃ ν : ℝ, HasDerivAt (fun s' : ℝ => interpPressure N M
         (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r s') (-(r / 2) * (1 - q) - 1 / 2 * ν) s ∧
-        |ν| ≤ C * √m := ⟨_, hd, hb⟩
+        |ν| ≤ B := ⟨_, hasDerivAt_interpPressure hu N M hq hr hs, hB s hs⟩
     refine ⟨-(r / 2) * (1 - q) - 1 / 2 * ν + 1 * (r / 2 * (1 - q)), ?_, ?_⟩
     · rw [hg]
       exact hdν.add ((hasDerivAt_id s).mul_const _)
@@ -151,6 +148,28 @@ theorem abs_pFree_sub_interpPressure_zero_add_le
       r / 2 * (1 - q) = (pFree[N, M, u] + r / 2 * (1 - q)) -
       interpPressure N M (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r 0 by ring]
   exact hmv
+
+/-- **The mean value step of Theorem 5.5.8 as in the book.**  Let `r ≥ 0`, `q ∈ [0, 1]`.  If the
+factor `T - r` of (5.105) is bounded by `C` and `ν_s((R₁₂ - q)²) ≤ m` for all `s ∈ (0, 1)`, then
+`|p_{N,M} - p_{N,M,0} + (r/2)(1 - q)| ≤ (C/2) √m`: the Cauchy-Schwarz step
+`abs_integral_interp_overlap_mul_le` bounds the derivative by `C √m`, and
+`abs_pFree_sub_interpPressure_zero_add_le_of_abs_le` concludes. -/
+theorem abs_pFree_sub_interpPressure_zero_add_le
+    {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ}
+    (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) (hsymm : ∀ x y, u x y = u y x) (N M : ℕ)
+    {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) {r : ℝ} (hr : 0 ≤ r) {C m : ℝ} (hC : 0 ≤ C)
+    (hT : ∀ (s : ℝ) (ω : InterpDisorder N M) (τ : Fin 2 → InterpState N M),
+      |interpPairProduct N M w q s ω τ - r| ≤ C)
+    (hm : ∀ s ∈ Ioo (0 : ℝ) 1,
+      𝔼ᵢ⟨((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2⟩[N, M,
+        ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s] ≤ m) :
+    |pFree[N, M, u] - interpPressure N M (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r 0 +
+      r / 2 * (1 - q)| ≤ C / 2 * √m := by
+  have hV := hu.toPairPotential.toField (M := M) (1 / ((N : ℝ) + 1))
+  refine (abs_pFree_sub_interpPressure_zero_add_le_of_abs_le hu hsymm N M hq hr (B := C * √m)
+    fun s hs => abs_integral_interp_overlap_mul_le (N := N) (M := M) hV.measurable q r s
+      (f := fun ω τ => interpPairProduct N M w q s ω τ - r) hC (hT s) (hm s hs)).trans_eq ?_
+  ring
 
 /-- **Theorem 5.5.8 (5.104).**
 There is a universal `c₀ ≥ 2` such that for every symmetric `PairPotentialTwo` with `D ≥ 1`

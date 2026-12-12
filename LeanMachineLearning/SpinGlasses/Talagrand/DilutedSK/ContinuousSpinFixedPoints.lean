@@ -54,7 +54,7 @@ theorem transportCost_continuousSpinOperator_poisson_le
   set R := (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)
     with hR
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    measurableSet_setOf_ae_nonneg_integral_eq_one η
   have hae := Measure.ae_forall_mem_prod_prod_infinitePi (ι := ℕ × ℕ) (poissonMeasure γ)
     (Measure.infinitePi fun _ : ℕ => ν) μ hCm hμ
   have hm : ∀ γ' : ℝ≥0, AEMeasurable (fun z : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
@@ -98,7 +98,7 @@ theorem transportCost_continuousSpinOperator_fixedPoints_le
   set d := transportCost (fun x y => edist x y) μ μ' with hd
   have hdfin : d ≠ ∞ := by
     refine ((transportCost_edist_le_ediam (K := {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1})
-      (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet μ μ' hμ hμ').trans_lt
+      (measurableSet_setOf_ae_nonneg_integral_eq_one η) μ μ' hμ hμ').trans_lt
       (lt_top_iff_ne_top.2 ?_)).ne
     refine ne_top_of_le_ne_top (b := 2) ENNReal.ofNat_ne_top (Metric.ediam_le fun f hf g hg => ?_)
     exact edist_le_two_of_ae_nonneg_of_integral_eq_one hf.1 hf.2 hg.1 hg.2

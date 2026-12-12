@@ -295,7 +295,7 @@ theorem exists_coupling_dilutedJointDensity_le_add
       ← Measure.map_map hR measurable_snd, ← Measure.snd, hκ2]
     exact Measure.map_pi_restrict_subtype μ (fun i => ¬ i ∉ s)
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    measurableSet_setOf_ae_nonneg_integral_eq_one η
   have hμae : ∀ᵐ f ∂μ, f ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} :=
     (mem_ae_iff_prob_eq_one hCm).2 hμ
   have hQ : ∀ᵐ f ∂Measure.pi (fun _ : {i : ι // ¬ i ∉ s} => μ),

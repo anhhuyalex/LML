@@ -135,12 +135,10 @@ theorem sum_abs_removedSitesField_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ)
       mul_nonneg (mul_nonneg zero_le_two (hS0 j.1.1 j.2)) (exp_pos _).le
     refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => ?_) hc
     exact abs_max_neg_one_min_one_sub_le (x i) (y i)
-  · refine (Finset.sum_sigma_fin_eq_sum_range (M := {I : {I : Finset ι // I.card = p} //
-      ¬ Disjoint I.1 A}) (fun I => (ωx I.1).1) (fun I a =>
-      2 * Sθ ((ωx I.1).2 a) * exp (2 * Sθ ((ωx I.1).2 a)) *
-        ∑ i ∈ I.1.1.subtype (· ∉ A), |x i - y i|)).trans ?_
+  · rw [Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun I _ => ?_
-    rw [hωx' I]
+    rw [Fin.sum_univ_eq_sum_range (fun a => 2 * Sθ ((ωx I.1).2 a) *
+      exp (2 * Sθ ((ωx I.1).2 a)) * ∑ i ∈ I.1.1.subtype (· ∉ A), |x i - y i|), hωx' I]
 
 section Measurability
 

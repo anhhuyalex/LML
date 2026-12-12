@@ -287,7 +287,7 @@ theorem aemeasurable_continuousSpinField_of_le (hθm : Measurable (Function.uncu
       ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
         (Measure.infinitePi fun _ : ℕ × ℕ => ρ))) := by
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    measurableSet_setOf_ae_nonneg_integral_eq_one η
   let clip : Lp ℝ 1 η → 𝒟[η] := fun f => ⟨clipDensity η f, clipDensity_mem η f⟩
   have hclip : Measurable clip := measurable_clipDensity.subtype_mk
   have hmeas : Measurable fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
@@ -357,7 +357,7 @@ theorem continuousSpinOperator_densities_of_le (hθm : Measurable (Function.uncu
     (hθ : ∀ s x, θ s x ≤ Sθ s) (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
     continuousSpinOperator η θ ν γ μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1 := by
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    measurableSet_setOf_ae_nonneg_integral_eq_one η
   have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
   have hae := Measure.ae_forall_mem_prod_prod_infinitePi (ι := ℕ × ℕ) (poissonMeasure γ)
     (Measure.infinitePi fun _ : ℕ => ν) μ hCm hμ
@@ -392,7 +392,7 @@ theorem transportCost_continuousSpinOperator_le (hθm : Measurable (Function.unc
   have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
   refine transportCost_map_poissonClauses_le (q := q)
     (F := fun r t X => fieldAt[η, θ, q, r, t, X]) (C := {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1})
-    (by fun_prop) ν γ (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    (by fun_prop) ν γ (measurableSet_setOf_ae_nonneg_integral_eq_one η)
     (fun ρ _ hρ => aemeasurable_continuousSpinField (η := η) hθm hθ ν γ ρ hρ)
     (fun r t X X' hX hX' => edist_continuousSpinField_le (η := η) hθm' hθ r t hX hX') hA μ₁ μ₂ h₁ h₂
 
@@ -440,7 +440,7 @@ theorem tendsto_transportCost_continuousSpinOperator_of_le
   have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
   refine tendsto_transportCost_map_poissonClauses_of_local (q := q)
     (F := fun r t X => fieldAt[η, θ, q, r, t, X]) ν γ
-    (C := C) (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    (C := C) (measurableSet_setOf_ae_nonneg_integral_eq_one η)
     (D := 2) ENNReal.ofNat_ne_top (fun ρ hρ hC => by
       have := hρ
       exact aemeasurable_continuousSpinField_of_le (η := η) hθm hθ ν γ ρ hC)

@@ -241,7 +241,7 @@ theorem ae_siteDensityLaw_mem (hθm : Measurable (Function.uncurry θ))
       x i ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} := by
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    measurableSet_setOf_ae_nonneg_integral_eq_one η
   have hm : MeasurableSet {x : ι → Lp ℝ 1 η | ∀ i, x i ∈ {f : Lp ℝ 1 η |
       0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1}} := by
     simp only [Set.ofPred_forall]
@@ -267,7 +267,7 @@ theorem transportCost_siteDensityLaw_le (hθm : Measurable (Function.uncurry θ)
       Measure.pi fun _ : ι => μ := Measure.snd_prod
   refine (transportCost_le hfst hsnd).trans ?_
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    measurableSet_setOf_ae_nonneg_integral_eq_one η
   have h1 := ae_siteDensityLaw_mem (η := η) hθm hθ ν lam ι
   have h2 : ∀ᵐ y ∂(Measure.pi fun _ : ι => μ), ∀ i, y i ∈ {f : Lp ℝ 1 η |
       0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} := by

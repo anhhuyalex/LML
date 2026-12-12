@@ -20,7 +20,8 @@ CHAPTER_DIR = BOOK.parent.parent / "blueprint" / "src" / "chapters"
 CHAPTERS = [CHAPTER_DIR / name for name in (
     "spinglasses_talagrand.tex", "spinglasses_talagrand_perceptron.tex",
     "spinglasses_talagrand_shcherbina_tirozzi.tex", "spinglasses_talagrand_hopfield.tex",
-    "spinglasses_talagrand_vstatistics.tex", "spinglasses_talagrand_diluted.tex")]
+    "spinglasses_talagrand_vstatistics.tex", "spinglasses_talagrand_diluted.tex",
+    "spinglasses_talagrand_assignment.tex")]
 TYPST = shutil.which("typst")
 
 

@@ -146,7 +146,7 @@ theorem map_pi_clipDensity_eq {K : Type*} [Fintype K] (μ : Measure (Lp ℝ 1 η
     (Measure.pi fun _ : K => μ).map (fun ξ k => clipDensity η (ξ k)) =
       Measure.pi fun _ : K => μ := by
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    measurableSet_setOf_ae_nonneg_integral_eq_one η
   have h1 : ∀ᵐ x ∂μ, x ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
     ae_iff.2 ((prob_compl_eq_zero_iff hCm).2 hμ)
   have h2 : ∀ᵐ ξ ∂(Measure.pi fun _ : K => μ), ∀ k, ξ k ∈ {f : Lp ℝ 1 η |
@@ -176,7 +176,7 @@ theorem map_marks_densities_eq_pi (ν : Measure T) [IsProbabilityMeasure ν]
         (fun p (j : 𝒯) => (e (σ j) (p.1 (ϕ j)), fun k => clipDensity η (p.2 (β (j, k))))) =
       Measure.pi fun _ : 𝒯 => ν.prod (Measure.pi fun _ : Fin q => μ) := by
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    measurableSet_setOf_ae_nonneg_integral_eq_one η
   set sel₁ : (M' → T) → 𝒯 → T := fun τ j => τ (ϕ j) with hsel₁
   set sel₂ : (κ → Lp ℝ 1 η) → 𝒯 × Fin q → Lp ℝ 1 η := fun Y c => Y (β c) with hsel₂
   have e1 : (Measure.infinitePi fun _ : M' => ν).map sel₁ = Measure.pi fun _ : 𝒯 => ν := by

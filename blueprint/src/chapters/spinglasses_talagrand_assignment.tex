@@ -1,0 +1,848 @@
+\chapter{An Assignment Problem (Talagrand, Chapter~7)}\label{chap:sg-talagrand-assignment}
+
+This chapter follows Chapter~7 of Michel Talagrand's \emph{Mean Field Models for Spin Glasses},
+Volume~I (Springer, 2011). Given $N\le M$ and i.i.d.\ costs $c(i,j)$, uniform on $[0,1]$, the
+random assignment problem studies the Gibbs measure on the injections
+$\sigma:\{1,\dots,N\}\to\{1,\dots,M\}$ with weight $\prod_{i\le N}a(i,\sigma(i))$, where
+$a(i,j)=\exp(-\beta N c(i,j))$. The partition function is a rectangular permanent. The cavity method
+removes one row or one column at a time; the order parameters are the laws $\mu$ and $\nu$ of the
+ratios $u_{N,M}(M)$ and $w_{N,M}(N)$ of partition functions, and the main result (Theorem~7.1.2)
+identifies them as the unique solution of a pair of fixed-point equations, with convergence in the
+quadratic transportation-cost distance.
+
+\begin{remark}[Status of this chapter]\label{rem:sg-tal:assign-status}
+\talsource{Chapter~7}
+The formalization plan is
+\texttt{docs/SpinGlasses\_Talagrand\_AssignmentProblem\_formalization\_plan.md}; the paper checks of
+the book's arguments are in \texttt{docs/SpinGlasses\_Talagrand\_AssignmentProblem\_paper\_notes.md}.
+A node carries a ``leanok'' mark only after its Lean declaration compiles. Done so far: the
+embedding sums and the identities of Section~7.3 with the exchangeability of the cost matrix
+(Sections~\ref{sec:sg-tal:assign-embedding-sum} and~\ref{sec:sg-tal:assign-cavity}); the
+uniform-cost weight law and the random weighted sums of Section~7.4
+(Section~\ref{sec:sg-tal:assign-weights}); and the quadratic transportation-cost distance with
+Lemma~7.5.2 and the truncation step (7.84) (Section~\ref{sec:sg-tal:assign-transport}). Open: the
+compactness Lemma~7.6.3, the law of large numbers for empirical measures, the decoupling
+Theorems~7.4.1 and~7.4.7, the empirical measures of Section~7.5, the operators and the main
+Theorem~7.1.2 of Section~7.6, and the free energy (Theorem~7.1.4, which is false as printed; see
+Remark~\ref{rem:sg-tal:assign-errata-7-13}).
+\end{remark}
+
+\section{The embedding sum (Talagrand, Section~7.3)}\label{sec:sg-tal:assign-embedding-sum}
+
+The statements of this section are model-free and live in
+\texttt{ForMathlib/Algebra/BigOperators/EmbeddingSum.lean}. They hold over any commutative
+semiring.
+
+\begin{definition}[Embedding sum]\label{def:sg-tal:assign-embedding-sum}
+  \lean{Fintype.sum_embedding_eq_permanent, Finset.embeddingSum_one, Finset.embeddingSum_empty,
+    Finset.embeddingSum_eq_zero_of_card_lt}
+  \leanok
+\talsource{Section~7.1, (7.4)--(7.5); Section~7.3}
+Let $R$ be a commutative semiring, $a:\iota\times\kappa\to R$ a family of weights, and
+$S\subseteq\iota$, $T\subseteq\kappa$ finite sets (the remaining rows and columns). The embedding
+sum is
+\[
+  Z(S,T)=\sum_{\sigma:S\hookrightarrow T}\ \prod_{x\in S}a(x,\sigma(x)),
+\]
+the sum over the injections of $S$ into $T$. Talagrand's $Z_{N,M}(A;B)$ is
+$Z(A^{c},B^{c})$ with $A^c=\{1,\dots,N\}\setminus A$ and $B^c=\{1,\dots,M\}\setminus B$; removing a
+row $i$ is $S\setminus\{i\}$ and removing a column $j$ is $T\setminus\{j\}$. For $S=T$ it is the
+permanent; it is $1$ for $S=\emptyset$, $0$ when $|S|>|T|$, and the falling factorial
+$|T|(|T|-1)\cdots(|T|-|S|+1)$ for unit weights. In Lean $Z(S,T)$ is the scoped notation
+\texttt{Z[a](S, T)}, not a definition.
+\end{definition}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:assign-embedding-sum-def}
+\uses{def:sg-tal:assign-embedding-sum}
+The book indexes by the removed sets $A$, $B$ and works with $\{1,\dots,N\}$ and
+$\{1,\dots,M\}$; the Lean notation indexes by the remaining sets of arbitrary ambient types. With
+this indexing, Lemma~7.3.2, $Z_{N,M}(A;B\cup\{M\})=Z_{N,M-1}(A;B)$ and
+$Z_{N,M}(A\cup\{N\};B)=Z_{N-1,M}(A;B)$, holds by definition (both sides are $Z(A^c,B^c\setminus\{M\})$
+or $Z(A^c\setminus\{N\},B^c)$), and the book's convention $\beta'(N-1)=\beta N$ is not needed,
+because the weights $a$ are fixed once and for all. The decision to use notation rather than a
+definition (gate G1 of the plan) was taken because every identity below could be stated and proved
+with it; no rewriting difficulty arose that a head symbol would have solved.
+\end{remark}
+
+\begin{lemma}[Expansions along a row and a column]\label{lem:sg-tal:assign-embedding-sum-expand}
+  \lean{Finset.embeddingSum_eq_sum_mul_erase, Finset.embeddingSum_eq_erase_add_sum_mul,
+    Fintype.sum_embedding_eq_sum_mul, Fintype.sum_embedding_eq_add_sum_mul,
+    Fintype.sum_embedding_apply_eq, Function.Embedding.subtypeApplyEqEquiv,
+    Finset.subtypeEraseEquiv, Finset.embeddingSum_erase_eq, Finset.embeddingSum_subtype_ne_eq,
+    Fintype.sum_embedding_filter_forall_ne, Fintype.sum_embedding_congr}
+  \leanok
+\uses{def:sg-tal:assign-embedding-sum}
+\talsource{Lemma~7.3.1, (7.21)--(7.22)}
+For a remaining row $i\in S$,
+\[
+  Z(S,T)=\sum_{l\in T}a(i,l)\,Z(S\setminus\{i\},T\setminus\{l\}).
+\]
+For a remaining column $j\in T$,
+\[
+  Z(S,T)=Z(S,T\setminus\{j\})+\sum_{k\in S}a(k,j)\,Z(S\setminus\{k\},T\setminus\{j\}).
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+The injections with $\sigma(i)=l$ correspond bijectively to the injections of $S\setminus\{i\}$
+into $T\setminus\{l\}$, and contribute $a(i,l)\,Z(S\setminus\{i\},T\setminus\{l\})$. Summing over
+$l$ gives the first identity. For the second, either no row is sent to $j$ (these injections are
+the injections into $T\setminus\{j\}$) or exactly one row $k$ is (the fibre over $\sigma(k)=j$).
+\end{proof}
+
+\begin{lemma}[Removing one column at a time]\label{lem:sg-tal:assign-embedding-sum-column-sum}
+  \lean{Finset.sum_embeddingSum_erase, Fintype.sum_sum_embedding_subtype_ne}
+  \leanok
+\uses{def:sg-tal:assign-embedding-sum}
+\talsource{Lemma~7.3.3, (7.25)}
+$\sum_{j\in T}Z(S,T\setminus\{j\})=(|T|-|S|)\,Z(S,T)$, with the natural-number difference
+$|T|-|S|$ (both sides vanish when $|S|>|T|$).
+\end{lemma}
+
+\begin{proof}
+\leanok
+Count the pairs $(j,\sigma)$ with $j$ not in the image of $\sigma$: each injection misses exactly
+$|T|-|S|$ columns.
+\end{proof}
+
+\begin{lemma}[Gibbs probabilities of one and two assignments]\label{lem:sg-tal:assign-gibbs-fibre}
+  \lean{Finset.embeddingSum_filter_apply_eq, Finset.embeddingSum_filter_apply_eq_apply_eq,
+    Finset.embeddingSum_congr}
+  \leanok
+\uses{lem:sg-tal:assign-embedding-sum-expand}
+\talsource{(7.99)--(7.100)}
+For $i\in S$ and $l\in T$, the injections with $\sigma(i)=l$ contribute
+$a(i,l)\,Z(S\setminus\{i\},T\setminus\{l\})$; divided by $Z(S,T)$ this is the Gibbs probability
+$G(\sigma(i)=l)$ of (7.99). For distinct rows $i_1\neq i_2$ of $S$ and distinct columns
+$l_1\neq l_2$ of $T$, the injections with $\sigma(i_1)=l_1$ and $\sigma(i_2)=l_2$ contribute
+\[
+  a(i_1,l_1)\,a(i_2,l_2)\,Z(S\setminus\{i_1,i_2\},T\setminus\{l_1,l_2\}).
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+The first statement is the fibre identity in the proof of
+Lemma~\ref{lem:sg-tal:assign-embedding-sum-expand}. For the second, replace the weights of the row
+$i_2$ outside the column $l_2$ by $0$: the products of the injections with $\sigma(i_2)\neq l_2$
+vanish, the others are unchanged. Apply the first statement to the row $i_1$ and expand the
+remaining sum along the row $i_2$, where only the column $l_2$ survives. On
+$S\setminus\{i_1,i_2\}$ the modified weights agree with $a$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:assign-gibbs-fibre-comparison}
+\uses{lem:sg-tal:assign-gibbs-fibre}
+(1) \emph{Hypotheses the book assumes.} None are stated; the identities are given in a closing
+remark. (2) \emph{Needed and weakenable?} The distinctness of the rows and of the columns is
+needed: for $i_1=i_2$ and $l_1\neq l_2$ the event is empty while the right side is not $0$. No
+positivity of the weights is needed. (3) \emph{Shorter, stronger, or supplied?} The book gives no
+proof; Lean supplies one. (4) \emph{Differences recorded.} The book prints the weight in (7.100) as
+$a(i_1,i_2)a(j_1,j_2)$; it is $a(i_1,j_1)a(i_2,j_2)$
+(Remark~\ref{rem:sg-tal:assign-errata-7-100}).
+\end{remark}
+
+\begin{remark}[Erratum: the weight in (7.100)]\label{rem:sg-tal:assign-errata-7-100}
+\uses{lem:sg-tal:assign-gibbs-fibre}
+The display (7.100) reads $G(\{\sigma(i_1)=j_1;\sigma(i_2)=j_2\})=a(i_1,i_2)a(j_1,j_2)
+Z_{N,M}(i_1,i_2;j_1,j_2)/Z_{N,M}$. The indices of the weights are mixed up: the correct factor is
+$a(i_1,j_1)a(i_2,j_2)$, as Lemma~\ref{lem:sg-tal:assign-gibbs-fibre} shows.
+\end{remark}
+
+\begin{lemma}[Positivity, monotonicity and relabelling]\label{lem:sg-tal:assign-embedding-sum-order}
+  \lean{Finset.embeddingSum_pos, Finset.embeddingSum_nonneg, Finset.embeddingSum_mono,
+    Finset.embeddingSum_comp, Fintype.sum_embedding_pos, Fintype.sum_embedding_nonneg,
+    Fintype.sum_embedding_comp_le, Fintype.sum_embedding_eq_zero_of_card_lt,
+    Fintype.sum_embedding_one}
+  \leanok
+\uses{def:sg-tal:assign-embedding-sum}
+\talsource{Section~7.3, after (7.31)}
+In an ordered semiring, nonnegative weights give $Z(S,T)\ge0$ and $Z(S,T)\le Z(S,T')$ for
+$T\subseteq T'$; in a strictly ordered semiring, positive weights and $|S|\le|T|$ give $Z(S,T)>0$.
+For injections $e$, $f$ of the index types,
+$Z[(x,y)\mapsto b(e(x),f(y))](S,T)=Z[b](e(S),f(T))$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Monotonicity: the injections into $T$ are among the injections into $T'$, and the extra terms
+are nonnegative. Positivity: there is at least one injection and every term is positive.
+Relabelling: compose the injections with $e$ and $f$.
+\end{proof}
+
+\section{The cavity identities (Talagrand, Section~7.3)}\label{sec:sg-tal:assign-cavity}
+
+The statements are in \texttt{SpinGlasses/Talagrand/Assignment/CavityRatios.lean} and
+\texttt{SpinGlasses/Talagrand/Assignment/MatrixExchangeability.lean}. The identities hold in any
+field (with Lean's convention $x/0=0$), the bounds in any linearly ordered field.
+
+\begin{definition}[The cavity ratios]\label{def:sg-tal:assign-cavity-ratios}
+  \lean{SpinGlasses.cavityL_eq_mul_sub, SpinGlasses.cavityR_eq_mul_sub}
+  \leanok
+\uses{def:sg-tal:assign-embedding-sum}
+\talsource{(7.8), (7.30), (7.31)}
+For remaining sets $S$, $T$ write $Z=Z(S,T)$, and for a column $j_0$ (the book's $M$) write
+$Z'=Z(S,T\setminus\{j_0\})$. The ratios are
+\[
+  u(j)=\frac{Z(S,T\setminus\{j\})}{Z},\qquad w(i)=\frac{Z(S\setminus\{i\},T)}{Z},
+\]
+and, relative to the removed column $j_0$,
+\[
+  L(i)=\frac{Z\,Z(S\setminus\{i\},T\setminus\{j_0\})-Z(S\setminus\{i\},T)\,Z'}{Z^2},\qquad
+  R(j)=\frac{Z\,Z(S,T\setminus\{j_0,j\})-Z(S,T\setminus\{j\})\,Z'}{Z^2}.
+\]
+In Lean $u$ and $w$ are written out, and $L$, $R$ are the scoped notations
+\texttt{L[a](S, T, j0, i)} and \texttt{R[a](S, T, j0, j)}. If $Z'\neq0$, then
+$L(i)=u(j_0)\,(w'(i)-w(i))$ and $R(j)=u(j_0)\,(u'(j)-u(j))$, where $u'$ and $w'$ are the ratios of
+the system $(S,T\setminus\{j_0\})$.
+\end{definition}
+
+\begin{lemma}[Range of the ratios]\label{lem:sg-tal:assign-ratio-bounds}
+  \lean{SpinGlasses.embeddingSum_erase_div_nonneg, SpinGlasses.embeddingSum_erase_div_le_one,
+    SpinGlasses.embeddingSum_erase_div_pos, SpinGlasses.embeddingSum_erase_row_div_pos,
+    SpinGlasses.sum_embeddingSum_erase_div}
+  \leanok
+\uses{def:sg-tal:assign-cavity-ratios, lem:sg-tal:assign-embedding-sum-order,
+  lem:sg-tal:assign-embedding-sum-column-sum}
+\talsource{(7.8); Lemma~7.3.3, (7.26)}
+For nonnegative weights, $0\le u(j)\le1$. For positive weights, $u(j)>0$ when $|S|<|T|$ and
+$j\in T$, and $w(i)>0$ when $|S|\le|T|$. If $Z\neq0$, then $\sum_{j\in T}u(j)=|T|-|S|$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Lemma~\ref{lem:sg-tal:assign-embedding-sum-order} gives the bounds;
+Lemma~\ref{lem:sg-tal:assign-embedding-sum-column-sum} divided by $Z$ gives the sum.
+\end{proof}
+
+\begin{lemma}[The ratios through a smaller system]\label{lem:sg-tal:assign-lemma-7-3-4}
+  \lean{SpinGlasses.embeddingSum_eq_mul_one_add, SpinGlasses.embeddingSum_erase_div_eq_inv,
+    SpinGlasses.embeddingSum_eq_mul_sum, SpinGlasses.embeddingSum_erase_row_div_eq_inv}
+  \leanok
+\uses{lem:sg-tal:assign-embedding-sum-expand, def:sg-tal:assign-cavity-ratios}
+\talsource{Lemma~7.3.4, (7.27)--(7.29)}
+For $j_0\in T$ with $Z(S,T\setminus\{j_0\})\neq0$,
+\[
+  Z(S,T)=Z(S,T\setminus\{j_0\})\Big(1+\sum_{k\in S}a(k,j_0)\,w'(k)\Big),\qquad
+  u(j_0)=\frac1{1+\sum_{k\in S}a(k,j_0)\,w'(k)},
+\]
+with $w'$ the row ratios of $(S,T\setminus\{j_0\})$. For $i\in S$ with
+$Z(S\setminus\{i\},T)\neq0$,
+\[
+  w(i)=\frac1{\sum_{l\in T}a(i,l)\,u''(l)},
+\]
+with $u''$ the column ratios of $(S\setminus\{i\},T)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Expand $Z(S,T)$ along the column $j_0$ (respectively the row $i$) by
+Lemma~\ref{lem:sg-tal:assign-embedding-sum-expand} and factor out $Z(S,T\setminus\{j_0\})$
+(respectively $Z(S\setminus\{i\},T)$).
+\end{proof}
+
+\begin{lemma}[The recursion for $L$ and $R$]\label{lem:sg-tal:assign-lemma-7-3-5}
+  \lean{SpinGlasses.cavityL_eq_neg_div, SpinGlasses.cavityR_eq_neg_div}
+  \leanok
+\uses{lem:sg-tal:assign-lemma-7-3-4}
+\talsource{Lemma~7.3.5, (7.32)--(7.35)}
+Let $i\in S$, $j_0\in T$ and $Z(S\setminus\{i\},T)\neq0$. Write $u''$ and $R''$ for the ratios of
+the system $(S\setminus\{i\},T)$, relative to $j_0$. Then
+\[
+  L(i)=-\frac{\sum_{l\in T\setminus\{j_0\}}a(i,l)R''(l)-a(i,j_0)\,u''(j_0)^2}
+  {\big(\sum_{l\in T}a(i,l)\,u''(l)\big)^2}.
+\]
+Let $j_1\in T\setminus\{j_0\}$ and $Z(S,T\setminus\{j_0\})\neq0$. Write $w'$ and $L'$ for the
+ratios of the system $(S,T\setminus\{j_0\})$, with $L'$ relative to the column $j_1$. Then
+\[
+  R(j_1)=-\frac{\sum_{k\in S}a(k,j_0)\,L'(k)}{\big(1+\sum_{k\in S}a(k,j_0)\,w'(k)\big)^2}.
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+For the first identity, expand $Z(S,T)$ and $Z(S,T\setminus\{j_0\})$ along the row $i$. Then the
+numerator equals $(Z(S\setminus\{i\},T)Z'-Z(S\setminus\{i\},T\setminus\{j_0\})Z)/Z(S\setminus\{i\},T)^2$
+and the denominator equals $Z^2/Z(S\setminus\{i\},T)^2$. For the second, expand $Z(S,T)$ and
+$Z(S,T\setminus\{j_1\})$ along the column $j_0$ (this is (7.35)); the numerator is
+$Z'^2$ times the numerator of $R(j_1)$ and the denominator is $(Z/Z')^2$.
+\end{proof}
+
+\begin{lemma}[The sum of the $R$'s]\label{lem:sg-tal:assign-lemma-7-3-6}
+  \lean{SpinGlasses.sum_cavityR}
+  \leanok
+\uses{lem:sg-tal:assign-embedding-sum-column-sum, def:sg-tal:assign-cavity-ratios}
+\talsource{Lemma~7.3.6, (7.36)}
+For $j_0\in T$, $\sum_{j\in T\setminus\{j_0\}}R(j)=-u(j_0)+u(j_0)^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+By Lemma~\ref{lem:sg-tal:assign-embedding-sum-column-sum} for $(S,T)$ and $(S,T\setminus\{j_0\})$,
+$\sum_{j\neq j_0}Z(S,T\setminus\{j\})=(|T|-|S|)Z-Z'$ and
+$\sum_{j\neq j_0}Z(S,T\setminus\{j_0,j\})=(|T|-1-|S|)Z'$. Substituting gives
+$(-ZZ'+Z'^2)/Z^2$. When $|S|\ge|T|$, $Z'=0$ and every term vanishes.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:assign-cavity-comparison}
+\uses{lem:sg-tal:assign-lemma-7-3-4, lem:sg-tal:assign-lemma-7-3-5, lem:sg-tal:assign-lemma-7-3-6}
+(1) \emph{Hypotheses the book assumes.} Positive weights (they are exponentials of costs) and
+$N\le M$. (2) \emph{Needed and weakenable?} The identities hold for weights in any field and assume
+only that the partition functions they divide by are nonzero; (7.36) needs no hypothesis at all,
+and (7.32) needs only $Z(S\setminus\{i\},T)\neq0$. Positivity enters only in the range bounds of
+Lemma~\ref{lem:sg-tal:assign-ratio-bounds}. (3) \emph{Shorter, stronger, or supplied?} The book
+writes ``the proof of (7.32) is similar''; the Lean proof is given. The systems $(N-1,M)$ and
+$(N,M-1)$ are $(S\setminus\{i\},T)$ and $(S,T\setminus\{j_0\})$, so no change of $\beta$ is
+needed. (4) \emph{Differences recorded.} The bound $|R|\le2$ is improved to $|R|\le1$
+(Lemma~\ref{lem:sg-tal:assign-abs-R}).
+\end{remark}
+
+\begin{lemma}[$|R(j)|\le1$]\label{lem:sg-tal:assign-abs-R}
+  \lean{SpinGlasses.abs_cavityR_le_one}
+  \leanok
+\uses{def:sg-tal:assign-cavity-ratios, lem:sg-tal:assign-embedding-sum-order}
+\talsource{Section~7.3, after (7.31)}
+For nonnegative weights, $|R(j)|\le1$ for every column $j$ and every removed column $j_0$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+By monotonicity in the column set, $Z(S,T\setminus\{j_0,j\})\le Z$, $Z(S,T\setminus\{j\})\le Z$ and
+$Z'\le Z$, all nonnegative. So both terms of $R(j)$, $Z(S,T\setminus\{j_0,j\})/Z$ and
+$Z(S,T\setminus\{j\})Z'/Z^2$, lie in $[0,1]$, and their difference lies in $[-1,1]$.
+\end{proof}
+
+\begin{remark}[Sharper than the book: $|R|\le1$]\label{rem:sg-tal:assign-errata-abs-R}
+\uses{lem:sg-tal:assign-abs-R}
+The book states $|R_{N,M}(j)|\le2$ (line after (7.31)) with the same argument. Each of the two
+terms lies in $[0,1]$, so the bound is $1$. This changes ``$V(k)\le4$'' in the proof of
+Theorem~7.4.1 to $V(k)\le1$. The paper notes (Lemma~5, negative correlation) show further that
+$R(j)\le0$ and $\sum_j|R(j)|=u(1-u)\le1/4$; that refinement is not yet formalized.
+\end{remark}
+
+\begin{theorem}[Exchangeability of the cost matrix]\label{thm:sg-tal:assign-exchangeability}
+  \lean{MeasureTheory.measurePreserving_pi_pi_comp_perm_perm,
+    MeasureTheory.integral_pi_pi_comp_perm_perm, SpinGlasses.integral_embeddingSum_map_perm,
+    SpinGlasses.integral_cavityL_eq, SpinGlasses.integral_cavityW_eq,
+    SpinGlasses.integral_cavityU_eq, SpinGlasses.integral_cavityR_eq, Finset.map_swap_of_mem,
+    Finset.map_erase_swap}
+  \leanok
+\uses{lem:sg-tal:assign-embedding-sum-order, def:sg-tal:assign-cavity-ratios}
+\talsource{Section~7.3, after (7.26) and (7.30); used ``by symmetry'' throughout Sections~7.4--7.6}
+Let the costs $g(k,j)$, $k\in\iota$, $j\in\kappa$, be i.i.d.\ with a $\sigma$-finite law $\mu$ on a
+measurable space $X$, and let the weights be $a(k,j)=\varphi(g(k,j))$ for any map $\varphi$. For
+permutations $e$ of $\iota$ and $f$ of $\kappa$, the map $g\mapsto g\circ(e\times f)$ preserves the
+law of $g$, and every expectation of the table $(A,B)\mapsto Z(A,B)$ is unchanged when $(A,B)$ is
+replaced by $(e(A),f(B))$. In particular the law of $u(j)$ does not depend on $j\in T$, the law of
+$w(k)$ and of $L(k)$ does not depend on $k\in S$, and the law of $R(j)$ does not depend on
+$j\in T\setminus\{j_0\}$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The relabelling is a product of a permutation of the rows and of permutations of the coordinates
+of each row, each of which preserves the product law. By
+Lemma~\ref{lem:sg-tal:assign-embedding-sum-order},
+$Z[\varphi\circ g\circ(e\times f)](A,B)=Z[\varphi\circ g](e(A),f(B))$. For the consequences take
+for $e$ or $f$ the transposition of the two rows or columns, which maps $S$ (or $T$, or
+$T\setminus\{j_0\}$) to itself and $S\setminus\{k\}$ to $S\setminus\{k'\}$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:assign-exchangeability-comparison}
+\uses{thm:sg-tal:assign-exchangeability}
+(1) \emph{Hypotheses the book assumes.} Uniform costs and the weights $e^{-\beta Nc}$. (2)
+\emph{Needed and weakenable?} Only the i.i.d.\ structure is used: the cost law is any
+$\sigma$-finite measure on any measurable space and $\varphi$ is arbitrary; no measurability of
+$\varphi$ is needed because the relabelling is a measurable equivalence. (3) \emph{Shorter,
+stronger, or supplied?} The book states the symmetry without proof. (4) \emph{Differences
+recorded.} None.
+\end{remark}
+
+\section{Random weighted sums and the weight law (Talagrand, Section~7.4)}\label{sec:sg-tal:assign-weights}
+
+\subsection{The uniform-cost weight law}
+
+The statements are in \texttt{SpinGlasses/Talagrand/Assignment/UniformCostWeights.lean}. Write
+$\gamma=\beta N$ and $\rho_\gamma$ for the law of $a=e^{-\gamma X}$ with $X$ uniform on $[0,1]$.
+
+\begin{lemma}[Moments of one weight]\label{lem:sg-tal:assign-weight-moments}
+  \lean{SpinGlasses.integral_exp_neg_mul, SpinGlasses.integral_exp_neg_mul_le,
+    SpinGlasses.integral_rpow_map_exp_neg_mul, SpinGlasses.integral_rpow_map_exp_neg_mul_le,
+    SpinGlasses.isProbabilityMeasure_map_exp_neg_mul, SpinGlasses.integral_map_exp_neg_mul,
+    SpinGlasses.ae_map_exp_neg_mul, SpinGlasses.integral_map_exp_neg_mul_le,
+    SpinGlasses.integral_sq_map_exp_neg_mul_le}
+  \leanok
+\talsource{Lemma~7.4.2, (7.39)}
+For $t\neq0$, $\int_0^1e^{-tx}\,\mathrm dx=(1-e^{-t})/t$, which is at most $1/t$ for $t>0$. Hence
+for real $p$ with $p\gamma\neq0$, $\mathbb E a^p=(1-e^{-p\gamma})/(p\gamma)$, and
+$\mathbb Ea^p\le1/(p\gamma)$ when $p\gamma>0$. In particular $\rho_\gamma$ satisfies (W0)
+$0<a\le1$ almost surely for $\gamma\ge0$, (W1) $\mathbb Ea\le1/\gamma$ and (W2)
+$\mathbb Ea^2\le1/(2\gamma)$ for $\gamma>0$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Substitute $y=tx$ and integrate the exponential. For the moments, $a^p=e^{-p\gamma X}$.
+\end{proof}
+
+\begin{lemma}[Laplace transform of one weight]\label{lem:sg-tal:assign-lemma-7-4-9}
+  \lean{SpinGlasses.integral_exp_neg_mul_exp_neg_le,
+    SpinGlasses.integral_exp_neg_mul_map_exp_neg_mul_le}
+  \leanok
+\talsource{Lemma~7.4.9}
+For $\gamma\ge1$ and $\lambda\ge1$,
+$\mathbb E\exp(-\lambda e^{-\gamma X})\le\exp(-\log\lambda/(2\gamma))=\lambda^{-1/(2\gamma)}$. This
+is (W3) for $\rho_\gamma$ with $\theta=1/(2\gamma)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+If $\log\lambda\le\gamma$, put $s=\log\lambda/\gamma\in[0,1]$. For $x\le s$ the exponent
+$\lambda e^{-\gamma x}$ is at least $1$, so the integrand is at most $e^{-1}\le1/2$; for $x\ge s$
+it is at most $1$. Hence the expectation is at most $1-s/2\le e^{-s/2}$. If $\log\lambda>\gamma$,
+the integrand is at most $\exp(-\lambda e^{-\gamma})$ and $\lambda e^{-\gamma}\ge\log\lambda/\gamma$:
+indeed $e^{y}\ge1+y$ at $y=\log\lambda-\gamma$ gives $\lambda e^{-\gamma}\ge\log\lambda-\gamma+1$,
+and $\gamma(\log\lambda-\gamma+1)-\log\lambda=(\gamma-1)(\log\lambda-\gamma)\ge0$.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:assign-weight-law-comparison}
+\uses{lem:sg-tal:assign-weight-moments, lem:sg-tal:assign-lemma-7-4-9}
+(1) \emph{Hypotheses the book assumes.} $\beta N\ge1$ (and $p>0$ for (7.39)), $\lambda\ge1$. (2)
+\emph{Needed and weakenable?} (7.39) holds for every real $p$ with $p\gamma\neq0$, the bound for
+$p\gamma>0$; (W0) needs only $\gamma\ge0$. Lemma~7.4.9 uses $\gamma\ge1$ in the second case. (3)
+\emph{Shorter, stronger, or supplied?} The book's second case uses that $x/\log x$ increases on
+$[e,\infty)$; the Lean proof uses $e^y\ge1+y$ instead, which avoids a derivative computation. (4)
+\emph{Differences recorded.} None. The four properties (W0)--(W3) are exactly what the random
+weighted sums below assume (gate G2 of the plan: explicit hypotheses with the same shapes).
+\end{remark}
+
+\subsection{Random weighted sums}
+
+The statements are in \texttt{ForMathlib/Probability/Moments/NegativeMoment.lean} and
+\texttt{ForMathlib/Probability/Moments/RandomWeightedSum.lean}.
+Throughout, $\rho$ is a probability law on $\mathbb{R}$ (the law of one weight $a$), and for a
+finite index set $I$ the weights $(a_k)_{k\in I}$ are the coordinates of the product measure
+$\rho^{\otimes I}$. The weight-law conditions are
+(W0) $0\le a\le 1$ almost surely; (W1) $\mathbb{E}a\le m_1$; (W2) $\mathbb{E}a^2\le m_2$;
+(W3) $\mathbb{E}e^{-ta}\le t^{-\theta}$ for every $t\ge 1$, with $\theta\ge 0$.
+For the uniform-cost law $a=e^{-\gamma X}$, $X$ uniform on $[0,1]$, $\gamma\ge1$, they hold with
+$m_1=1/\gamma$, $m_2=1/(2\gamma)$, $\theta=1/(2\gamma)$
+(Lemmas~\ref{lem:sg-tal:assign-weight-moments} and~\ref{lem:sg-tal:assign-lemma-7-4-9}).
+
+\begin{lemma}[Negative moments from a polynomial lower tail]
+\label{lem:sg-tal:assign-negmoment-tail}
+\talsource{Lemma~7.4.8, proof}
+\lean{ProbabilityTheory.integrable_rpow_neg_of_measureReal_le_le}
+\leanok
+Let $Y\ge0$ be a random variable on a probability space, $x_0>0$, and $0<k<c$. If
+$\mathbb{P}(Y\le x)\le (x/x_0)^c$ for every $0<x\le x_0$, then $Y^{-k}$ is integrable and
+$\mathbb{E}Y^{-k}\le x_0^{-k}\,c/(c-k)$.
+\end{lemma}
+\begin{proof}
+\leanok
+By the layer-cake formula, $\mathbb{E}Y^{-k}=\int_0^\infty \mathbb{P}(Y^{-k}>t)\,dt$. Put
+$T=x_0^{-k}$. The integral over $(0,T]$ is at most $T$. For $t\ge T$,
+$\{Y^{-k}>t\}\subset\{Y\le t^{-1/k}\}$ (up to the null set $\{Y=0\}$ handled by the convention
+$0^{-k}=0$), so $\mathbb{P}(Y^{-k}>t)\le (t/T)^{-c/k}$, whose integral over $(T,\infty)$ is
+$T/(c/k-1)$. The sum is $T\,c/(c-k)$.
+\end{proof}
+
+\begin{lemma}[Chernoff bound from a polynomial Laplace transform; (7.57)]
+\label{lem:sg-tal:assign-chernoff}
+\talsource{(7.57)}
+\lean{ProbabilityTheory.measureReal_le_le_of_mgf_neg_le, ProbabilityTheory.ae_pos_of_mgf_neg_le}
+\leanok
+Let $Y\ge0$ with $\mathbb{E}e^{-tY}\le t^{-c}$ for all $t\ge1$, where $c>0$. Then
+$\mathbb{P}(Y\le x)\le (ex/c)^c$ for $0<x\le c$, and $Y>0$ almost surely.
+\end{lemma}
+\begin{proof}
+\leanok
+Markov's inequality for $e^{-tY}$ gives $\mathbb{P}(Y\le x)\le e^{tx}\mathbb{E}e^{-tY}\le e^{tx}t^{-c}$;
+take $t=c/x\ge1$. For positivity, $\mathbb{P}(Y\le 0)\le t^{-c}\to0$ as $t\to\infty$.
+\end{proof}
+
+\begin{lemma}[Lemma 7.4.8, one variable]
+\label{lem:sg-tal:assign-negmoment-laplace}
+\talsource{Lemma~7.4.8}
+\lean{ProbabilityTheory.integrable_rpow_neg_of_mgf_neg_le}
+\leanok
+\uses{lem:sg-tal:assign-negmoment-tail, lem:sg-tal:assign-chernoff}
+Let $Y\ge0$ with $\mathbb{E}e^{-tY}\le t^{-c}$ for all $t\ge1$. For every real $0<k<c$,
+$\mathbb{E}Y^{-k}\le (e/c)^k\,c/(c-k)$.
+\end{lemma}
+\begin{proof}
+\leanok
+Apply Lemma~\ref{lem:sg-tal:assign-negmoment-tail} with $x_0=c/e$, using
+Lemma~\ref{lem:sg-tal:assign-chernoff}.
+\end{proof}
+
+\begin{lemma}[Laplace product bound; (7.56)]
+\label{lem:sg-tal:assign-laplace-product}
+\talsource{(7.56)}
+\lean{ProbabilityTheory.mgf_neg_sum_mul_le_prod, ProbabilityTheory.mgf_neg_sum_mul_le_rpow}
+\leanok
+Let $(\varepsilon_k)_{k\in I}$ be independent and nonnegative, $0\le u_k\le1$ and $t\ge0$. Then
+$\mathbb{E}e^{-t\sum_k u_k\varepsilon_k}\le\prod_k(\mathbb{E}e^{-t\varepsilon_k})^{u_k}$. If moreover
+every $\varepsilon_k$ satisfies (W3) and $s\le\sum_k u_k$, then
+$\mathbb{E}e^{-t\sum_k u_k\varepsilon_k}\le t^{-\theta s}$ for $t\ge1$.
+\end{lemma}
+\begin{proof}
+\leanok
+Independence factorizes the expectation; Jensen's inequality for the concave map $y\mapsto y^{u_k}$
+gives $\mathbb{E}e^{-tu_k\varepsilon_k}\le(\mathbb{E}e^{-t\varepsilon_k})^{u_k}$.
+\end{proof}
+
+\begin{lemma}[Lemma 7.4.8]
+\label{lem:sg-tal:assign-lemma-7-4-8}
+\talsource{Lemma~7.4.8, (7.50)}
+\lean{ProbabilityTheory.integrable_rpow_neg_sum_mul, ProbabilityTheory.ae_pos_sum_mul,
+  ProbabilityTheory.integral_rpow_neg_sum_mul_pi_le}
+\leanok
+\uses{lem:sg-tal:assign-negmoment-laplace, lem:sg-tal:assign-laplace-product}
+Let $(\varepsilon_k)$ be independent, nonnegative, each satisfying (W3). If $0\le u\le1$ and
+$s\le\sum_k u_k$, then $\sum_k u_k\varepsilon_k>0$ almost surely and, for every real
+$0<q<\theta s$,
+\[
+\mathbb{E}\Big(\sum_k u_k\varepsilon_k\Big)^{-q}\le\Big(\frac{e}{\theta s}\Big)^q\frac{\theta s}{\theta s-q}.
+\]
+In particular the right side is at most $2(e/(\theta s))^q$ when $2q\le\theta s$.
+\end{lemma}
+\begin{proof}
+\leanok
+Combine Lemmas~\ref{lem:sg-tal:assign-negmoment-laplace} and~\ref{lem:sg-tal:assign-laplace-product}.
+\end{proof}
+
+\begin{lemma}[Corrected (7.40), Lemma 7.4.3]
+\label{lem:sg-tal:assign-second-moment}
+\talsource{Lemma~7.4.3, (7.40)}
+\lean{ProbabilityTheory.integral_sq_sum_mul_eq, ProbabilityTheory.integral_sq_sum_mul_le}
+\leanok
+Let $(\varepsilon_k)$ be pairwise independent and square integrable, and $x\in\mathbb{R}^I$. Then
+\[
+\mathbb{E}\Big(\sum_k x_k\varepsilon_k\Big)^2=\sum_k x_k^2\operatorname{Var}\varepsilon_k+\Big(\sum_k x_k\mathbb{E}\varepsilon_k\Big)^2 .
+\]
+If all $\varepsilon_k$ have mean $m$ and variance at most $v$, the left side is at most
+$v\sum_kx_k^2+m^2(\sum_kx_k)^2$.
+\end{lemma}
+\begin{proof}
+\leanok
+$\mathbb{E}Z^2=\operatorname{Var}Z+(\mathbb{E}Z)^2$ for $Z=\sum_kx_k\varepsilon_k$, and the variance of a
+sum of pairwise independent variables is the sum of the variances.
+\end{proof}
+
+\begin{remark}[The constant in (7.40)]
+\label{rem:sg-tal:assign-7-40-constant}
+\uses{lem:sg-tal:assign-second-moment}
+The printed bound $\mathbb{E}(\sum_{k\le N}a(k)x_k)^2\le(1/(2\beta^2N)+1/(2\beta N))\sum_kx_k^2$ is
+false: for the uniform-cost law and $x_k=1$, the exact value is
+$N\operatorname{Var}a+N^2(\mathbb{E}a)^2\approx N(1/(\beta^2N)+1/(2\beta N))$ when $\beta N$ is large.
+The proof bounds the sum over ordered pairs $k\ne\ell$ by $\frac12(\sum_k|x_k|)^2$; the factor
+$\frac12$ is wrong. The sharp constant is $1/(\beta^2N)+1/(2\beta N)$. Corollary 7.4.4 becomes
+$\mathbb{E}R^2\le(1/\beta^2+1/(2\beta))\mathbb{E}L^2$, and Lemma 7.5.3 keeps its constant
+$2/(\beta^2N)$ for $\beta\le2$. No conclusion of the chapter changes.
+\end{remark}
+
+\begin{lemma}[Lemma 7.5.3, (7.64)]
+\label{lem:sg-tal:assign-lemma-7-5-3}
+\talsource{Lemma~7.5.3, (7.64)}
+\lean{ProbabilityTheory.integral_sq_inv_one_add_sub_le}
+\leanok
+\uses{lem:sg-tal:assign-second-moment}
+Let $(\varepsilon_k)$ be pairwise independent, square integrable and nonnegative, with common mean
+$m$ and variance at most $v$, and let $w,w'\ge0$. Then
+\[
+\mathbb{E}\Big(\frac1{1+\sum_k\varepsilon_kw_k}-\frac1{1+\sum_k\varepsilon_kw'_k}\Big)^2
+\le v\sum_k(w_k-w'_k)^2+m^2\Big(\sum_k(w_k-w'_k)\Big)^2 .
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+$|1/A-1/B|=|B-A|/(AB)\le|B-A|$ for $A,B\ge1$, and $B-A=\sum_k\varepsilon_k(w'_k-w_k)$; apply
+Lemma~\ref{lem:sg-tal:assign-second-moment}.
+\end{proof}
+
+\begin{lemma}[Second difference of an inverse power]
+\label{lem:sg-tal:assign-second-difference}
+\talsource{Proposition~7.4.5, proof}
+\lean{ProbabilityTheory.abs_rpow_neg_sub_rpow_neg_le,
+  ProbabilityTheory.abs_rpow_neg_second_difference_le}
+\leanok
+For $p>0$, $S>0$ and $x,y\ge0$,
+$|(S+x+y)^{-p}-(S+x)^{-p}-(S+y)^{-p}+S^{-p}|\le p(p+1)S^{-p-2}xy$.
+\end{lemma}
+\begin{proof}
+\leanok
+The mean value theorem applied to $w\mapsto(w+x)^{-p}-w^{-p}$ on $[S,S+y]$, whose derivative is
+bounded by $p(p+1)S^{-p-2}x$ by the mean value theorem for $w\mapsto w^{-p-1}$.
+\end{proof}
+
+\begin{proposition}[Proposition 7.4.5, three-term form]
+\label{prop:sg-tal:assign-prop-7-4-5}
+\talsource{Proposition~7.4.5, (7.41)}
+\lean{ProbabilityTheory.integral_sq_div_sq_mul_sq_le, ProbabilityTheory.integral_sq_mul_rpow_neg_four_le,
+  ProbabilityTheory.integral_sq_sub_mul_rpow_neg_four_le,
+  ProbabilityTheory.abs_integral_mul_sub_mul_rpow_neg_four_le,
+  MeasureTheory.integral_pi_mul_of_update_eq}
+\leanok
+\uses{lem:sg-tal:assign-lemma-7-4-8, lem:sg-tal:assign-second-difference}
+Let the weights be i.i.d.\ with a law satisfying (W0)--(W3). Let $u,u'\in[0,1]^I$ and $s$ with
+$s+2\le\sum_ku_k$, $s+2\le\sum_ku'_k$ and $\theta s\ge12$. For every $y\in\mathbb{R}^I$,
+\[
+\mathbb{E}\frac{(\sum_ka_ky_k)^2}{(\sum_ka_ku_k)^2(\sum_ka_ku'_k)^2}
+\le\frac{4e^4}{(\theta s)^4}\Big(m_1^2\Big(\sum_ky_k\Big)^2+m_2\sum_ky_k^2\Big)
++\frac{80e^6m_1^2}{(\theta s)^6}\Big(\sum_k|y_k|\Big)^2 .
+\]
+\end{proposition}
+\begin{proof}
+\leanok
+Write $Y=\sum_ka_ku_k$, $X=\sum_ka_ky_k$ and $\dot a_k=a_k-\mathbb{E}a$. Since
+$2/(Y^2Y'^2)\le Y^{-4}+Y'^{-4}$, it suffices to bound $\mathbb{E}X^2Y^{-4}$. Write
+$X=\mathbb{E}a\sum_ky_k+\sum_ky_k\dot a_k$, so $X^2\le2(\mathbb{E}a)^2(\sum_ky_k)^2+2(\sum_ky_k\dot a_k)^2$,
+and expand the square. Diagonal terms: with $S_k=Y-u_ka_k$, which does not depend on $a_k$,
+$\mathbb{E}\dot a_k^2Y^{-4}\le\mathbb{E}\dot a_k^2\,\mathbb{E}S_k^{-4}\le m_2\cdot2(e/(\theta s))^4$.
+Off-diagonal terms, $k\ne\ell$: with $S=Y-u_ka_k-u_\ell a_\ell$, each of $(S+u_ka_k)^{-4}$,
+$(S+u_\ell a_\ell)^{-4}$, $S^{-4}$ misses one of $a_k,a_\ell$, so its product with
+$\dot a_k\dot a_\ell$ has mean zero. Hence $\mathbb{E}\dot a_k\dot a_\ell Y^{-4}$ equals the mean of
+$\dot a_k\dot a_\ell$ times the second difference of
+Lemma~\ref{lem:sg-tal:assign-second-difference}, which is at most $20a_ka_\ell S^{-6}$ in absolute
+value. Integrating out $a_k$ and $a_\ell$ gives $20(\mathbb{E}a)^2\mathbb{E}S^{-6}\le20m_1^2\cdot2(e/(\theta s))^6$.
+All negative moments come from Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8}, with $\sum v\ge s$ for the
+coefficient vectors with zero, one or two coordinates removed.
+\end{proof}
+
+\begin{remark}[Hidden hypotheses of (7.41)]
+\label{rem:sg-tal:assign-7-41-hypotheses}
+\uses{prop:sg-tal:assign-prop-7-4-5}
+In the book's variables ($s=Nb$, $\gamma=\beta N$, uniform-cost law) the three terms of
+Proposition~\ref{prop:sg-tal:assign-prop-7-4-5} are of order $(\beta^2/b^4)(N^{-1}\sum y)^2$,
+$(\beta^3/(b^4N))\sum y^2$ and $(\beta^4/(b^6N^2))(\sum|y|)^2$. The printed two-term (7.41) follows
+only when $b\le1$ (used silently in the proof) and $\beta(\sum|y|)^2\le N\sum y^2$, which the book
+obtains from $M\le LN$. Without $b\le1$, (7.41) is false (numerical counterexample in the paper
+notes, Section 3.3). The three-term form needs neither hypothesis and is what all applications use.
+Also, (7.53) should read $\ge\frac34Nb$, not $\ge\frac34b$.
+\end{remark}
+
+\begin{lemma}[Lemma 7.5.11, (7.77)]
+\label{lem:sg-tal:assign-lemma-7-5-11}
+\talsource{Lemma~7.5.11, (7.77)}
+\lean{ProbabilityTheory.integral_sq_inv_sub_inv_le}
+\leanok
+\uses{prop:sg-tal:assign-prop-7-4-5}
+Under the hypotheses of Proposition~\ref{prop:sg-tal:assign-prop-7-4-5},
+\[
+\mathbb{E}\Big(\frac1{\sum_ka_ku_k}-\frac1{\sum_ka_ku'_k}\Big)^2\le
+\frac{4e^4}{(\theta s)^4}\Big(m_1^2\Big(\sum_k(u_k-u'_k)\Big)^2+m_2\sum_k(u_k-u'_k)^2\Big)
++\frac{80e^6m_1^2}{(\theta s)^6}\Big(\sum_k|u_k-u'_k|\Big)^2 .
+\]
+When $\sum_ku_k=\sum_ku'_k$ (the book's hypothesis) the first term vanishes.
+\end{lemma}
+\begin{proof}
+\leanok
+$1/Y-1/Y'=(Y'-Y)/(YY')$ with $Y'-Y=\sum_ka_k(u'_k-u_k)$; apply
+Proposition~\ref{prop:sg-tal:assign-prop-7-4-5} with $y=u-u'$.
+\end{proof}
+
+\begin{remark}[Lemma 7.5.11 needs $u,u'\le1$]
+\label{rem:sg-tal:assign-7-5-11-hypothesis}
+\uses{lem:sg-tal:assign-lemma-7-5-11}
+The book states Lemma 7.5.11 for $u,u'\ge0$ only, but its proof uses (7.41), whose proof (Jensen for
+$y\mapsto y^{u_k}$ in (7.56)) needs $u_k\le1$. In the application $u=u_{N,M}\in[0,1]$, so nothing
+downstream changes.
+\end{remark}
+
+\section{The quadratic transportation-cost distance (Talagrand, Section~7.5)}\label{sec:sg-tal:assign-transport}
+
+Chapter~7 measures the distance between laws on $\mathbb R$ by
+\[
+  \Delta(\mu,\nu)=\inf\Big\{\int(x-y)^2\,\mathrm d\pi(x,y):\pi\text{ a coupling of }\mu\text{ and }\nu\Big\},
+\]
+the transport cost of Definition~\ref{def:sg-tal:diluted-transport-cost} for the cost
+$c(x,y)=d(x,y)^2$. The statements are model-free, for any pseudo-extended-metric space, and live in
+\texttt{ForMathlib/MeasureTheory/Measure/TransportCostQuadratic.lean},
+\texttt{ForMathlib/MeasureTheory/Measure/TransportCostEmpirical.lean} and
+\texttt{ForMathlib/MeasureTheory/Integral/LintegralPowJensen.lean}.
+
+\begin{lemma}[Scaling, powers and a relaxed triangle inequality]\label{lem:sg-tal:assign-transport-basic}
+  \lean{MeasureTheory.transportCost_const_mul, MeasureTheory.transportCost_le_mul_add,
+    MeasureTheory.transportCost_pow_le, MeasureTheory.rpow_lintegral_le_lintegral_rpow,
+    MeasureTheory.pow_lintegral_le_lintegral_pow,
+    MeasureTheory.transportCost_edist_sq_le_two_mul_add}
+  \leanok
+\uses{def:sg-tal:diluted-transport-cost}
+\talsource{(7.72)}
+For a cost $c$ with values in $[0,\infty]$: $d_{ac}=a\,d_c$ for $0<a<\infty$; if
+$c_3(x,z)\le K(c_1(x,y)+c_2(y,z))$ pointwise, then $d_{c_3}(\mu,\rho)\le K(d_{c_1}(\mu,\nu)+
+d_{c_2}(\nu,\rho))$ (on a standard Borel middle space, for a finite $\nu$); and
+$d_c(\mu,\nu)^n\le d_{c^n}(\mu,\nu)$ for probability measures and $n\ge1$. In particular
+$\Delta(\mu,\rho)\le2(\Delta(\mu,\nu)+\Delta(\nu,\rho))$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Scaling commutes with the infimum. The relaxed triangle inequality glues couplings as in
+Theorem~\ref{thm:sg-tal:diluted-transport-triangle}. The power bound is Jensen's inequality
+$(\int f)^p\le\int f^p$ for $p\ge1$ under a probability measure, proved for $[0,\infty]$-valued
+functions from H\"older's inequality. For (7.72) use $d(x,z)^2\le2d(x,y)^2+2d(y,z)^2$.
+\end{proof}
+
+\begin{lemma}[Comparison with $W_1$ and Lipschitz test functions]\label{lem:sg-tal:assign-transport-w1}
+  \lean{MeasureTheory.transportCost_edist_sq_le, MeasureTheory.transportCost_edist_sq_le_mul,
+    MeasureTheory.ofReal_sq_integral_sub_le_transportCost}
+  \leanok
+\uses{lem:sg-tal:assign-transport-basic, lem:sg-tal:diluted-transport-lipschitz}
+\talsource{Section~7.5, (7.61) and (7.71)}
+Let $W_1$ be the transport cost for $d$. For probability measures, $W_1^2\le\Delta$; if all
+distances are at most $D<\infty$, $\Delta\le D\,W_1$; and for a $K$-Lipschitz real function $g$,
+$(\int g\,\mathrm d\mu-\int g\,\mathrm d\nu)^2\le K^2\Delta(\mu,\nu)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+The first statement is Lemma~\ref{lem:sg-tal:assign-transport-basic} with $n=2$. The third
+combines it with $|\int g\,\mathrm d\mu-\int g\,\mathrm d\nu|\le K\,W_1(\mu,\nu)$ (integrate
+$|g(x)-g(y)|\le K\,d(x,y)$ against a coupling). The second uses $d^2\le D\,d$.
+\end{proof}
+
+\begin{lemma}[Truncation]\label{lem:sg-tal:assign-truncation}
+  \lean{MeasureTheory.transportCost_edist_sq_map_min_le}
+  \leanok
+\uses{lem:sg-tal:assign-transport-basic}
+\talsource{(7.84)}
+For a law $\theta$ on $\mathbb R$ and $b>0$, $\Delta(\theta,\theta\circ\min(\cdot,b)^{-1})\le
+\int x^4\,\mathrm d\theta(x)/b^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Couple $X$ with $\min(X,b)$. Then $(X-\min(X,b))^2$ vanishes for $X\le b$ and is at most
+$X^2\le X^4/b^2$ for $X>b$.
+\end{proof}
+
+\begin{theorem}[Distance between two empirical measures]\label{thm:sg-tal:assign-lemma-7-5-2}
+  \lean{MeasureTheory.transportCost_empiricalMeasure_eq_iInf_perm,
+    MeasureTheory.exists_perm_transportCost_empiricalMeasure_eq,
+    MeasureTheory.measurable_transportCost_empiricalMeasure,
+    MeasureTheory.transportCost_empiricalMeasure_self_eq_iInf_perm,
+    MeasureTheory.mem_doublyStochastic_of_coupling, MeasureTheory.empiricalMeasure_id_singleton,
+    MeasureTheory.transportCost_map_le, MeasureTheory.transportCost_comp_eq}
+  \leanok
+\uses{def:sg-tal:diluted-transport-cost}
+\talsource{Lemma~7.5.2}
+Let $x_1,\dots,x_n\in X$ and $y_1,\dots,y_n\in Y$, and let $c:X\times Y\to[0,\infty]$ be a measurable
+cost on spaces with measurable diagonal. The transport cost between the empirical measures
+$\frac1n\sum_i\delta_{x_i}$ and $\frac1n\sum_i\delta_{y_i}$ is
+\[
+  \min_{\sigma}\frac1n\sum_{i\le n}c(x_i,y_{\sigma(i)}),
+\]
+the minimum over the permutations $\sigma$ of $\{1,\dots,n\}$; it is attained, and it is a
+measurable function of $(x,y)$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+First for the uniform measure on the index set itself: $n$ times a coupling is a doubly
+stochastic matrix, which by Birkhoff's theorem is a convex combination of permutation matrices;
+the cost is linear in the coupling, so the infimum is attained at a permutation. The general case
+follows by pushing the couplings forward along $i\mapsto x_i$ and $i\mapsto y_i$
+($d_c(f_*\mu,g_*\nu)=d_{c\circ(f\times g)}(\mu,\nu)$, which uses the measurable diagonals to lift a
+coupling of the images). Measurability holds because a finite minimum of measurable functions is
+measurable.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:assign-lemma-7-5-2-comparison}
+\uses{thm:sg-tal:assign-lemma-7-5-2}
+(1) \emph{Hypotheses the book assumes.} Points of $\mathbb R$ and the cost $(x-y)^2$; the proof
+assumes the points distinct. (2) \emph{Needed and weakenable?} Distinctness is not needed; the Lean
+statement allows repeated points, any $[0,\infty]$-valued measurable cost and two different spaces.
+It assumes that the spaces have a measurable diagonal (true for every standard Borel space), which
+the lifting of couplings uses; a direct computation on the atoms would remove it, but no application
+needs that. (3) \emph{Shorter, stronger, or supplied?} The book proves the distinct-point case
+through Birkhoff's theorem; Lean does the same on the index set and then transfers. (4)
+\emph{Differences recorded.} The repeated-point case
+(Remark~\ref{rem:sg-tal:assign-errata-7-5-2}).
+\end{remark}
+
+\begin{remark}[Lemma~7.5.2 for repeated points]\label{rem:sg-tal:assign-errata-7-5-2}
+\uses{thm:sg-tal:assign-lemma-7-5-2}
+The book's proof of Lemma~7.5.2 treats only distinct points $x_i$ and distinct points $y_i$, while
+the lemma is applied to samples that may repeat (for instance two samples of a law with atoms).
+Theorem~\ref{thm:sg-tal:assign-lemma-7-5-2} covers the general case.
+\end{remark}
+
+\begin{remark}[Gate decisions]\label{rem:sg-tal:assign-gates}
+\uses{thm:sg-tal:assign-lemma-7-5-2, def:sg-tal:assign-embedding-sum}
+Expectations of $\Delta$ are written as lower integrals $\int^{-}$ of $[0,\infty]$-valued functions
+(gate G6): upper bounds then need no measurability, and Theorem~\ref{thm:sg-tal:assign-lemma-7-5-2}
+provides it where an equality is needed. The embedding sum is notation (gate G1,
+Remark~\ref{rem:sg-tal:assign-embedding-sum-def}). The restriction $\alpha\le1$ (gate G3) concerns
+Section~7.6 and is not used by any statement above, which hold for all $N\le M$.
+\end{remark}
+
+\section{Errata and differences from the book: Chapter 7}\label{sec:sg-tal:assign-errata}
+% This section lists, sorted by the number of the section of the book, every misprint, skipped step,
+% missing or wrong hypothesis, counterexample, rate or constant difference found while formalizing
+% Chapter 7. Each item points to the labelled remark that gives the full explanation. New findings:
+% add an item here and a labelled remark next to the affected node. New sections of the chapter
+% should be inserted above this section.
+Each item gives the place in the book (line numbers refer to
+\texttt{docs/SpinGlasses\_Talagrand\_source\_text.md}), what is printed, what is true, a severity, and
+the remark that explains it. Severities: \emph{misprint}, \emph{wrong constant}, \emph{false as
+printed}, \emph{missing hypothesis}, \emph{skipped step}, \emph{sharper in Lean}, \emph{design
+choice}, \emph{restriction in the formalization}, as in the earlier chapters.
+
+\begin{remark}[Erratum: Theorem~7.1.4 and (7.13)]\label{rem:sg-tal:assign-errata-7-13}
+\talsource{Theorem~7.1.4, (7.13); proof at line 17333}
+The printed formula $\lim N^{-1}\mathbb E\log Z_{N,M}=-(1+\alpha)\int\log x\,\mathrm d\mu(x)-\int\log
+x\,\mathrm d\nu(x)$ is false for every $\alpha>0$ and every $\beta\le\alpha/4$, hence on the whole
+range of the theorem: its right side exceeds the annealed bound $\lim N^{-1}\log\mathbb EZ_{N,M}$ by
+at least $0.46$ (paper notes, Section~1, Proposition~1). The proof telescopes
+$A_{N,M}-A_{N-1,M}=-\mathbb E\log w_{N,M}(N)$, which holds only if $A_{N-1,M}$ is taken at
+$\beta'=\beta N/(N-1)$; the telescoping therefore changes the weight scale between steps and drops
+the energy term $e(\beta)=\lim_N\mathbb E\langle\beta Nc(N,\sigma(N))\rangle$. The corrected formula
+subtracts $e(\beta)$; it is proved in the notes conditionally on the book's ingredients and an
+energy limit. Not formalized.
+\end{remark}
+
+\begin{remark}[Erratum: Proposition~7.6.7, term I]\label{rem:sg-tal:assign-errata-7-6-7}
+\talsource{Proposition~7.6.7}
+In term I of the proof, the bound $\mathrm I\le2M\sum_\ell\mathbb E(\cdots)$ loses a factor $M$: it
+produces $2M\beta^3K|M/N-M/N'|$ instead of a bounded quantity. Expanding the square into its
+diagonal and off-diagonal parts repairs it, with the bound
+$K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$ (paper notes, Section~4). Not yet formalized.
+\end{remark}
+
+\begin{itemize}
+\item \textbf{Section 7.1, Theorem 7.1.4, (7.13).} Printed:
+  $\lim N^{-1}\mathbb E\log Z_{N,M}=-(1+\alpha)\int\log\mathrm d\mu-\int\log\mathrm d\nu$. True: the
+  right side must be decreased by the energy term $e(\beta)$ (conditionally proved); the printed
+  formula fails for $\beta\le\alpha/4$. Severity: false as printed.
+  Remark~\ref{rem:sg-tal:assign-errata-7-13}.
+\item \textbf{Section 7.3, Lemma 7.3.2 and the convention $\beta'(N-1)=\beta N$.} With remaining
+  index sets and fixed weights both identities hold by definition and no change of $\beta$ is
+  needed. Severity: design choice. Remark~\ref{rem:sg-tal:assign-embedding-sum-def}.
+\item \textbf{Section 7.3, after (7.31) (line 16199).} Printed: $|R_{N,M}(j)|\le2$. True:
+  $|R_{N,M}(j)|\le1$. Severity: sharper in Lean. Remark~\ref{rem:sg-tal:assign-errata-abs-R}.
+\item \textbf{Section 7.3, Lemma 7.3.6, (7.36).} Holds without any hypothesis (both sides vanish
+  when $N\ge M$), and the identities (7.27)--(7.33) need only the nonvanishing of the partition
+  functions they divide by. Severity: sharper in Lean.
+  Remark~\ref{rem:sg-tal:assign-cavity-comparison}.
+\item \textbf{Section 7.4, Lemma 7.4.3, (7.40).} Printed constant $1/(2\beta^2N)+1/(2\beta N)$. True:
+  $1/(\beta^2N)+1/(2\beta N)$ (ordered pairs are counted twice). Severity: wrong constant.
+  Remark~\ref{rem:sg-tal:assign-7-40-constant}.
+\item \textbf{Section 7.4, Proposition 7.4.5, (7.41) and (7.53).} (7.41) needs $b\le1$ (false
+  otherwise) and $\beta M\le LN$; the three-term form needs neither; (7.53) should read
+  $\ge\frac34Nb$. Severity: missing hypothesis. Remark~\ref{rem:sg-tal:assign-7-41-hypotheses}.
+\item \textbf{Section 7.4, Lemma 7.4.9.} The second case uses $e^y\ge1+y$ instead of the
+  monotonicity of $x/\log x$. Severity: design choice (shorter).
+  Remark~\ref{rem:sg-tal:assign-weight-law-comparison}.
+\item \textbf{Section 7.5, Lemma 7.5.2.} The proof treats distinct points only; Lean proves the
+  general case for any measurable cost. Severity: skipped step.
+  Remark~\ref{rem:sg-tal:assign-errata-7-5-2}.
+\item \textbf{Section 7.5, Lemma 7.5.11.} The hypothesis $u,u'\le1$ is missing (the proof uses
+  (7.41)). Severity: missing hypothesis. Remark~\ref{rem:sg-tal:assign-7-5-11-hypothesis}.
+\item \textbf{Section 7.6, Proposition 7.6.7, term I.} A factor $M$ is lost; the repaired bound is
+  $K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$. Severity: wrong constant.
+  Remark~\ref{rem:sg-tal:assign-errata-7-6-7}.
+\item \textbf{Section 7.6, end, (7.100) (line 17372).} Printed weight $a(i_1,i_2)a(j_1,j_2)$. True:
+  $a(i_1,j_1)a(i_2,j_2)$. Severity: misprint. Remark~\ref{rem:sg-tal:assign-errata-7-100}.
+\end{itemize}

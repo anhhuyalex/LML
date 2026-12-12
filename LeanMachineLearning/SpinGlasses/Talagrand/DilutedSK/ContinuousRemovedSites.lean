@@ -560,12 +560,10 @@ theorem sum_norm_removedSitesDensity_sub_le [Nonempty α] (hθm : ∀ t, Measura
         simp only [ite_mul, zero_mul]
         rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.mul_sum]
     _ = _ := by
-        refine (Finset.sum_sigma_fin_eq_sum_range (M := {I : {I : Finset ι // I.card = p} //
-          ¬ Disjoint I.1 A}) (fun I => (ωx I.1).1) (fun I a =>
-          2 * Sθ ((ωx I.1).2 a) * exp (2 * Sθ ((ωx I.1).2 a)) *
-            ∑ i ∈ I.1.1.subtype (· ∉ A), ‖x i - x' i‖)).trans ?_
+        rw [Fintype.sum_sigma]
         refine Finset.sum_congr rfl fun I _ => ?_
-        rw [hωx' I]
+        rw [Fin.sum_univ_eq_sum_range (fun a => 2 * Sθ ((ωx I.1).2 a) *
+          exp (2 * Sθ ((ωx I.1).2 a)) * ∑ i ∈ I.1.1.subtype (· ∉ A), ‖x i - x' i‖), hωx' I]
 
 /-- **The trivial bound.** `∑_ℓ ‖w_ℓ(x) - w_ℓ(x')‖₁ ≤ 2 k`: two probability densities per removed
 site. -/

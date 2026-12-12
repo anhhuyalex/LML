@@ -5,8 +5,9 @@ A book version of the blueprint chapters on Talagrand's *Spin Glasses*, Volume I
 model at high temperature), `spinglasses_talagrand_perceptron.tex` (Chapter 2, the perceptron),
 `spinglasses_talagrand_shcherbina_tirozzi.tex` (Chapter 3, the Shcherbina–Tirozzi model),
 `spinglasses_talagrand_hopfield.tex` (Chapter 4, the Curie–Weiss and Hopfield models),
-`spinglasses_talagrand_vstatistics.tex` (Chapter 5, the V-statistics model) and
-`spinglasses_talagrand_diluted.tex` (Chapter 6, the diluted SK model), typeset with
+`spinglasses_talagrand_vstatistics.tex` (Chapter 5, the V-statistics model),
+`spinglasses_talagrand_diluted.tex` (Chapter 6, the diluted SK model) and
+`spinglasses_talagrand_assignment.tex` (Chapter 7, an assignment problem), typeset with
 [Typst](https://typst.app) and the
 [TypstVerso](https://github.com/Shreyas4991/TypstVerso) Lean tooling.
 

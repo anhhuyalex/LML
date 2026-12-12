@@ -3489,9 +3489,9 @@ Fix $q\in(0,1)$ and let $h=\gamma_{\alpha,q}$. By (5.68) (Lemma~\ref{lem:sg-tal:
 \emph{(4) Differences recorded.} The integrated formula $W(\alpha,x)=\frac{\alpha^2}2\mathbb E\,u(z,z')+\frac12\int_x^1r$ of Theorem~\ref{thm:sg-tal:vstat-W-formula} is still proved only by the indirect route; with Theorem~B and the value $W(\alpha,1)=\frac{\alpha^2}2\mathbb E\,u(z,z')$ from Theorem~A it would follow once $q\mapsto W(\alpha,q)$ is known to be continuous at the endpoints.
 \end{remark}
 
-\section{Exercise 5.5.9: the auxiliary pressure at rate $K/N$}\label{sec:sg-tal:vstat-exercise-559}
+\section{Exercise 5.5.9: Theorem 5.5.8 at rate $K/N$}\label{sec:sg-tal:vstat-exercise-559}
 
-Exercise~5.5.9 asks to improve the rate $K/\sqrt N$ of (5.104) to $K/N$. Two links of the proof of (5.104) lose a square root: the increment estimate (5.100), hence (5.91), and the bound (5.105) on the derivative of the interpolating pressure. This section proves (5.100) and (5.91) at rate $K/N$. The first moment of the interaction of a new constraint with the old system is compared with the \emph{exact mean field} of the old system instead of the fixed point $\gamma_{\alpha,q}$: the first-order term of the cavity expansion then averages out exactly, and the error is the second moment (5.98) itself. The status of (5.105) at rate $K/N$ is in Remark~\ref{rem:sg-tal:vstat-exercise-559}.
+Exercise~5.5.9 asks to improve the rate $K/\sqrt N$ of (5.104) to $K/N$. Two links of the proof of (5.104) lose a square root: the increment estimate (5.100), hence (5.91), and the bound (5.105) on the derivative of the interpolating pressure. This section proves (5.100) and (5.91), then (5.105) and (5.104), at rate $K/N$. The first moment of the interaction of a new constraint with the old system is compared with the \emph{exact mean field} of the old system instead of the fixed point $\gamma_{\alpha,q}$: the first-order term of the cavity expansion then averages out exactly, and the error is the second moment (5.98) itself. For (5.105), the interpolating system is identified with the extended cavity system at the end of the spin smart path, so that (5.77) applies to it; see Remark~\ref{rem:sg-tal:vstat-exercise-559}.
 
 \begin{lemma}[Second-order expansion of a bounded tilt, model-free]\label{lem:sg-tal:vstat-tilted-second-order}
 \lean{Real.abs_exp_sub_one_le_abs_mul_exp_abs, MeasureTheory.integral_le_log_integral_exp,
@@ -3606,8 +3606,116 @@ If in addition $D\ge1$, there is $K$ depending only on $D$ with $|p^*_{N,M}-W(\a
 By (5.95) the increment is $\mathbb E_z\mathbb E_{z'}\log\mathbb E_{\xi'}\langle\exp F\rangle$ with $F=c\sum_{k\le M}u(\theta_k,\theta')$, $|F|\le1$. Its mean is $g_M(\theta')$ and its fluctuation has second moment at most $8cD$ (Theorem~\ref{thm:sg-tal:vstat-mean-field}(1)), so Lemma~\ref{lem:sg-tal:vstat-fresh-second-order} replaces $F$ by $g_M(\theta')$ at the cost $\frac{e^2}2\cdot8cD$. The log-partition function is $e^{2}$-Lipschitz for the uniform norm of fields bounded by $1$, and $|g_M-\gamma_{\alpha,q}|\le14cD$ (Theorem~\ref{thm:sg-tal:vstat-mean-field}(3)); this costs $14e^2cD$. For (5.91), telescope the increments against the left-endpoint increments of $W$ exactly as in Theorem~\ref{thm:sg-tal:vstat-pstar-increment}: each of the $M\le2(N+1)$ steps costs $c\cdot18e^2cD+2Dc^2$.
 \end{proof}
 
+\begin{lemma}[The interpolating system is the extended cavity at the end of the spin smart path]\label{lem:sg-tal:vstat-interp-extended-endpoint}
+\lean{SpinGlasses.cavityFieldVecBg_one_eq_interpField,
+      SpinGlasses.extField_add_cavityFieldEnergyBg_one_eq_interpEnergy,
+      SpinGlasses.map_count_prod_prod_snocSpin, SpinGlasses.tilted_smartBase_extSpin_prod,
+      SpinGlasses.measurePreserving_snocCols_interpDisorder,
+      SpinGlasses.integrable_and_integral_cavityBg_one_eq_interp,
+      SpinGlasses.integrable_and_integral_bgEff_one_eq_interp}
+\leanok
+\uses{lem:sg-tal:vstat-cavity-integrated-bg,lem:sg-tal:vstat-interp-cavity-marginal}
+\talsource{Exercise~5.5.9; proof of Theorem~5.5.8, (5.86)--(5.87), and Section~5.5, (5.73)}
+Let $s\in[0,1]$, $q\in\mathbb R$, $r\ge0$, and let $\varphi$ be an angle with $\cos\varphi=\sqrt s$, $\sin\varphi=\sqrt{1-s}$. Consider the extended cavity system of Section~\ref{sec:sg-tal:vstat-cavity-bg} with $N$ old spins, the last spin $\varepsilon$ as cavity spin, background angle $\psi=\varphi$ (for every set $J$ of constraints, which is then irrelevant), at the end $t=1$ of the spin smart path, with the cavity spin given the external field $\sqrt{1-s}\,z'_i\sqrt r$ on every coordinate $i\le N+1$. Then for every bounded measurable $G$ of the $|R|$ replicas' spins $(\sigma,\varepsilon)\in\{-1,1\}^{N+1}$ and constraint fields:
+\begin{enumerate}
+\item the cavity field of constraint $k$ at $t=1$ is the interpolated field $S_{k,s}=\sqrt s\,N^{-1/2}\sum_{i\le N+1}g_{k,i}\sigma_i+\sqrt{1-s}(\theta_k\sqrt q+\xi_k\sqrt{1-q})$ of (5.86), once the column $(g_{k,i})_{i\le N}$ and the last column $g_{k,N+1}$ are glued (this gluing preserves the law of the disorder), and the cavity energy plus the external field term is the energy of (5.87);
+\item the extended-cavity average of $G$, integrated over $z'$, is integrable in $z'$ and equals $\mathbb E\langle G\rangle_s$, the average for the interpolating system;
+\item for observables of the spins alone, the same holds for the cavity system with the effective background potential $V_{\rm eff}$ of Section~\ref{sec:sg-tal:vstat-cavity-bg}.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\leanok
+(1) At $t=1$ the cavity field of Section~\ref{sec:sg-tal:vstat-cavity-bg} is $N^{-1/2}\sum_{i\le N}g_{k,i}\sigma_i\cos\varphi+N^{-1/2}g_{k,N+1}\varepsilon\cos\varphi+\sin\varphi(\theta_k\sqrt q+\xi_k\sqrt{1-q})$, and $\cos\varphi=\sqrt s$, $\sin\varphi=\sqrt{1-s}$ turn it into $S_{k,s}$ with $\sigma_{N+1}=\varepsilon$. The map gluing the old columns and the cavity column of the constraint matrix is the inverse of the coordinate split $\mathbb R^{N+1}\to\mathbb R^N\times\mathbb R$, which preserves the product Gaussian law.
+(2) The extended base measure is counting measure on $\{-1,1\}^N\times\{-1,1\}$ times the Gaussian law of $\xi$ tilted by the external field of the cavity spin. Gluing $(\sigma,\varepsilon)$ into one element of $\{-1,1\}^{N+1}$ maps counting measure to counting measure, and the tilt by the external field and the tilt by the cavity energy compose into the tilt by the energy (5.87) (\texttt{tilted\_smartBase\_extSpin\_prod}). Then the $|R|$-replica Gibbs average is the same function of the disorder, and Fubini over $(z',\text{disorder})$ gives the identity; integrability in $z'$ follows from the bound $\sup|G|$ on the inner average.
+(3) Apply (2) with $J=\emptyset$ and integrate the $\xi$-coordinates out of the replica average (Lemma~\ref{lem:sg-tal:vstat-cavity-integrated-bg}), which turns the potential $V$ into $V_{\rm eff}$.
+\end{proof}
+
+\begin{lemma}[Symmetry of the interpolating system under permutations of the constraints]\label{lem:sg-tal:vstat-interp-constraint-symmetry}
+\lean{SpinGlasses.measurable_interpField_replica, SpinGlasses.measurable_interpPairProduct_uncurry,
+      SpinGlasses.interpField_comp_constraintPerm,
+      SpinGlasses.integral_integral_pi_interp_tilted_comp_constraintPerm,
+      MeasureTheory.integral_integral_pi_tilted_sub}
+\leanok
+\talsource{Proof of Theorem~5.5.8, ``by symmetry''}
+Let $V:\mathbb R^M\to\mathbb R$ be measurable, bounded above, and invariant under a permutation $\pi$ of the constraints: $V(S\circ\pi)=V(S)$. For every bounded measurable $G$ of $|R|$ replicas' spins and fields,
+\[
+ \mathbb E\bigl\langle G\bigl((\sigma^l,(S^l_{\pi(k),s})_k)_l\bigr)\bigr\rangle_s=\mathbb E\bigl\langle G\bigl((\sigma^l,(S^l_{k,s})_k)_l\bigr)\bigr\rangle_s .
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+Permuting the rows $(g_{k,\cdot},\theta_k,\xi_k)$ of the disorder by $\pi$ preserves its law and permutes the fields $S_{k,s}$ by $\pi$; by invariance of $V$ the energy (5.87) does not change, so neither does the Gibbs measure. The integrand at the permuted disorder is the left side.
+\end{proof}
+
+\begin{theorem}[(5.77) for the interpolating system]\label{thm:sg-tal:vstat-interp-triple-kernel}
+\lean{SpinGlasses.exists_abs_sub_interpPairTripleKernel_le}
+\leanok
+\uses{lem:sg-tal:vstat-interp-extended-endpoint,thm:sg-tal:vstat-prop-552-bg,lem:sg-tal:vstat-interp-cavity-marginal}
+\talsource{Exercise~5.5.9; Proposition~5.5.2, (5.77), for the system (5.86)--(5.87)}
+There are universal $c_0>0$ and $L\ge0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$ and every $n$ there is $K\ge0$ with the following property. Let $|R|=n$, $k_0,k_1,k_2$ distinct constraints, $a\ne b$ replicas, $\alpha=(M-3)/(N+1)$ with $c_0\frac M{N+1}D\le1$, $q,s\in[0,1]$ and $\gamma$ measurable solving (5.46) at $\alpha$. Then for every $F$ of the spins of the $n$ replicas, with $\varepsilon_l=\sigma^l_{N+1}$ and $\nu_s=\mathbb E\langle\cdot\rangle_s$ for the system (5.86)--(5.87) with $V$ the V-statistics energy,
+\[
+ \bigl|\alpha^3\nu_s\bigl(F\varepsilon_a\varepsilon_b\,w(S^a_{k_0,s},S^a_{k_1,s})\,w(S^b_{k_0,s},S^b_{k_2,s})\bigr)-\alpha r^*(\gamma)\nu_s(\varepsilon_a\varepsilon_bF)\bigr|
+ \le L^n\alpha^2D\,\nu_s(F^2)^{1/2}\nu_s((R_{1,2}-q)^2)^{1/2}+\frac K{\sqrt{N+1}}\nu_s(F^2)^{1/2}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Choose $\varphi$ with $\cos\varphi=\sqrt s$ and $\sin\varphi=\sqrt{1-s}$, and apply the extended-cavity form of (5.77) (Theorem~\ref{thm:sg-tal:vstat-prop-552-bg}) with $J=\{k_0,k_1,k_2\}$, background angle $\psi=\varphi$, the cavity spin's external field $\sqrt{1-s}\,z'\sqrt r$, at smart-path time $t=1$, for a fixed $z'$. Both sides of that estimate are averages of the kind covered by Lemma~\ref{lem:sg-tal:vstat-interp-extended-endpoint}: the left side through (2), the right side's $F^2$ and $(R_{1,2}-q)^2$ through (3). By Cauchy--Schwarz in $z'$, $\int\sqrt{A(z')}\sqrt{B(z')}\le\sqrt{\int A}\sqrt{\int B}$, the estimate survives integration over $z'$, and the integrated averages are those of the interpolating system. The extended-cavity overlap $N^{-1}\sum_{i\le N}\sigma^1_i\sigma^2_i+N^{-1}\varepsilon^1\varepsilon^2$ is the overlap $R_{1,2}$ of the $N+1$ glued spins.
+\end{proof}
+
+\begin{theorem}[(5.105) at rate $K/N$]\label{thm:sg-tal:vstat-5-105-sharp}
+\lean{SpinGlasses.exists_abs_integral_interp_overlap_mul_pairProduct_sub_le,
+      SpinGlasses.integral_interp_overlap_mul_pairProduct_eq,
+      SpinGlasses.abs_overlap_pairProduct_arith, SpinGlasses.abs_interpOverlap_le_one}
+\leanok
+\uses{thm:sg-tal:vstat-interp-triple-kernel,lem:sg-tal:vstat-interp-constraint-symmetry,thm:sg-tal:vstat-interp-overlap-unconditional,lem:sg-tal:vstat-fixed-point-near,thm:sg-tal:vstat-rs-theorem}
+\talsource{Exercise~5.5.9; proof of Theorem~5.5.8, (5.105)}
+There is a universal $c_0\ge4$ such that for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$ there is $K\ge0$ with the following property. Let $\alpha=M/(N+1)$ with $c_0\alpha D\le1$, and $(q,r,\gamma)$ a measurable solution of (5.46), (5.81), (5.82) at $\alpha$. Then for every $s\in[0,1]$, with $T=(N+1)^{-3}\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}w(S^1_{k_1,s},S^1_{k_2,s})w(S^2_{k_1,s},S^2_{k_3,s})$,
+\[
+ \bigl|\nu_s\bigl((R_{1,2}-q)(T-r)\bigr)\bigr|\le\frac K{N+1}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Write $m=N+1$ and $X=\nu_s((R_{1,2}-q)^2)$, so $X\le K_0/m$ by Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}. If $M\le2$, then $|T|\le\alpha^3D^2\le8D^2/m$ and $r\le\alpha\le2/m$, and Cauchy--Schwarz gives $|\nu_s((R_{1,2}-q)(T-r))|\le(\alpha^3D^2+r)X^{1/2}\le K/m$. Let $M=M'+3$.
+
+\emph{Expansion.} By Lemma~\ref{lem:sg-tal:vstat-interp-constraint-symmetry} (the V-statistics energy is invariant under permutations of the constraints) every term of $T$ with $k_1,k_2,k_3$ distinct has the same average as the term $(k_0,k_1,k_2)=(0,1,2)$, so
+\[
+ \nu_s((R_{1,2}-q)T)=m^{-3}\Bigl(M(M-1)(M-2)\,x+\sum_{a}\sum_{b\ne a}\nu_s\bigl((R_{1,2}-q)w(S^1_a,S^1_b)w(S^2_a,S^2_b)\bigr)\Bigr),
+\]
+with $x=\nu_s((R_{1,2}-q)w(S^1_{0},S^1_{1})w(S^2_0,S^2_2))$. The diagonal sum $S$ has at most $M^2$ terms, each at most $D^2X^{1/2}$ by Cauchy--Schwarz.
+
+\emph{The main term.} Write $\nu_s(f(R_{1,2}-q))$ as the average of $\varepsilon_1\varepsilon_2\cdot f\,\varepsilon_1\varepsilon_2(R_{1,2}-q)$ and apply Theorem~\ref{thm:sg-tal:vstat-interp-triple-kernel} with $n=2$, $F=\varepsilon_1\varepsilon_2(R_{1,2}-q)$, $\alpha'=M'/m$ and the fixed point $\gamma'$ at $\alpha'$ given by Lemma~\ref{lem:sg-tal:vstat-fixed-point-near}. Since $\varepsilon_l^2=1$, $\nu_s(F^2)=X$ and $\nu_s(\varepsilon_1\varepsilon_2F)=e$, $e=\nu_s(R_{1,2}-q)$, so
+\[
+ |\alpha'^3x-\alpha'r^*(\gamma')e|\le L^2\alpha'^2DX+\frac K{\sqrt m}X^{1/2}.
+\]
+Lemma~\ref{lem:sg-tal:vstat-fixed-point-near} gives $|r-\alpha'r^*(\gamma')|\le C(\alpha-\alpha')=3C/m$.
+
+\emph{Arithmetic.} With $|x|\le D^2X^{1/2}$, $|e|\le X^{1/2}$, $X\le K_0/m$, $(M'+3)/m\le2$ and $M(M-1)(M-2)=(M'+3)(M'+2)(M'+1)$, the identity $m^{-3}(M'+3)(M'+2)(M'+1)=\alpha'^3+O(1/m)$ and the bounds above give
+\[
+ |\nu_s((R_{1,2}-q)(T-r))|=|m^{-3}(M(M-1)(M-2)x+S)-re|\le\frac{56D^2\sqrt{K_0}+4L^2DK_0+K\sqrt{K_0}+3C\sqrt{K_0}}m .
+\]
+The book bounds $|T-r|\le4$ and loses a factor $X^{1/2}$; here every error term carries a factor $X^{1/2}$ or $X$.
+\end{proof}
+
+\begin{theorem}[Theorem~5.5.8 at rate $K/N$ (Exercise 5.5.9)]\label{thm:sg-tal:vstat-rs-sharp}
+\lean{SpinGlasses.exists_abs_pFree_sub_rs_le_mul,
+      SpinGlasses.abs_pFree_sub_interpPressure_zero_add_le_of_abs_le}
+\leanok
+\uses{thm:sg-tal:vstat-5-105-sharp,thm:sg-tal:vstat-pstar-sharp,thm:sg-tal:vstat-rs-theorem,lem:sg-tal:vstat-pressure-endpoints}
+\talsource{Exercise~5.5.9; Theorem~5.5.8, (5.104)}
+There are a universal $c_0\ge4$ and, for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$, a constant $K\ge0$ such that for all $N$ and $M$, with $\alpha=M/(N+1)$ and $c_0\alpha D\le1$, and every measurable solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$,
+\[
+ \bigl|p_{N,M}-\mathrm{RS}(\alpha)\bigr|\le\frac K{N+1}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+The mean value step of the proof of Theorem~\ref{thm:sg-tal:vstat-rs-theorem} holds for any bound $B$ on $|\nu_s((R_{1,2}-q)(T-r))|$, $s\in(0,1)$: $|p_{N,M}-(p_{N,M,0}-\frac r2(1-q))|\le B/2$ (\texttt{abs\_pFree\_sub\_interpPressure\_zero\_add\_le\_of\_abs\_le}; the old $K/\sqrt N$ statement is its case $B=$ the Cauchy--Schwarz bound). Take $B=K/(N+1)$ from Theorem~\ref{thm:sg-tal:vstat-5-105-sharp}. Then $p_{N,M,0}=\log2+\mathbb E\log\mathrm{ch}(z\sqrt r)+p^*_{N,M}$ (Lemma~\ref{lem:sg-tal:vstat-pressure-endpoints}), and $|p^*_{N,M}-W(\alpha,q)|\le K/(N+1)$ by Theorem~\ref{thm:sg-tal:vstat-pstar-sharp}.
+\end{proof}
+
 \begin{remark}[Exercise 5.5.9: what is proved and what remains]\label{rem:sg-tal:vstat-exercise-559}
-\emph{Book:} Exercise~5.5.9 (line 13109) asks to improve (5.104) to $K/N$ and warns that this ``requires very significant work''. \emph{Proved:} the first half, (5.100) and (5.91) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-pstar-sharp}). The book's proof of (5.100) compares the new interaction with $\gamma_{\alpha,q}$ and bounds a first absolute moment by the square root of (5.98); comparing with the exact mean field $g_M$ instead makes the first-order term vanish exactly, and $g_M$ is $O(1/N)$-close to $\gamma_{\alpha,q}$ by a contraction argument. \emph{Hypotheses:} those of (5.100) and (5.91) in the book (bounded symmetric $u$, $c_0\alpha D\le1$, $D\ge1$ for (5.91)) and the continuity of $u$ in its second argument, which the Lean construction of $\gamma_{\alpha,q}$ uses; no new hypothesis. \emph{Open:} the bound $|\nu_s((R_{1,2}-q)(T-r))|\le K/N$ that replaces (5.105). A paper proof is in \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_Exercise\_5\_5\_9\_note.md}: by exchangeability of the constraints the triple sum $T$ reduces to one triple of distinct constraints, and the extended-cavity form of (5.77) (Section~\ref{sec:sg-tal:vstat-cavity-bg}) applied at the end of the spin smart path with $f=\varepsilon_0\varepsilon_1(R_{1,2}-q)$ gives an error $L\alpha^2D\,\nu(f^2)+(K/\sqrt N)\nu(f^2)^{1/2}$, which is $K/N$ because $\nu_s(f^2)=\nu_s((R_{1,2}-q)^2)\le K/N$ by (5.83). The missing Lean piece is the identification of the interpolating Gibbs average $\nu_s$ with the extended-cavity average at smart-path time $t=1$ for observables of the interpolated fields.
+\emph{Book:} Exercise~5.5.9 (line 13109) asks to improve (5.104) to $K/N$ and warns that this ``requires very significant work''. \emph{Proved:} all of it. Theorem~\ref{thm:sg-tal:vstat-rs-sharp} proves (5.104) at rate $K/N$ from two sharpened inputs. First, (5.100) and (5.91) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-pstar-sharp}): the book's proof of (5.100) compares the new interaction with $\gamma_{\alpha,q}$ and bounds a first absolute moment by the square root of (5.98); comparing with the exact mean field $g_M$ instead makes the first-order term vanish exactly, and $g_M$ is $O(1/N)$-close to $\gamma_{\alpha,q}$ by a contraction argument. Second, (5.105) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-5-105-sharp}): by symmetry between constraints (Lemma~\ref{lem:sg-tal:vstat-interp-constraint-symmetry}) the triple sum $T$ reduces to one triple of distinct constraints, the interpolating system is the extended cavity system at the end of the spin smart path (Lemma~\ref{lem:sg-tal:vstat-interp-extended-endpoint}), and (5.77) there (Theorem~\ref{thm:sg-tal:vstat-interp-triple-kernel}) with $f=\varepsilon_1\varepsilon_2(R_{1,2}-q)$ has error $L\alpha^2D\,\nu_s(f^2)+(K/\sqrt N)\nu_s(f^2)^{1/2}$, which is $K/N$ because $\nu_s(f^2)=\nu_s((R_{1,2}-q)^2)\le K/N$ by (5.83). The book's own proof bounds $|T-r|\le4$ and so keeps only $\nu_s((R_{1,2}-q)^2)^{1/2}\le K/\sqrt N$. \emph{Hypotheses:} exactly those of Theorem~5.5.8 (symmetric $u$ with two bounded derivatives in the sense of \texttt{PairPotentialTwo}, $D\ge1$, $c_0\alpha D\le1$, a solution of (5.46), (5.81), (5.82)); $c_0$ is universal and $K$ depends only on $u$, as in the book. \emph{Kept:} the $K/\sqrt N$ Theorem~\ref{thm:sg-tal:vstat-rs-theorem} formalizes the book's own, shorter proof; Theorem~\ref{thm:sg-tal:vstat-rs-sharp} implies it, since $1/(N+1)\le1/\sqrt{N+1}$, but it is kept as the formalization of the printed argument. A paper proof is in \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_Exercise\_5\_5\_9\_note.md}.
 \end{remark}
 
 \section{Errata and differences from the book: Chapter 5}\label{sec:sg-tal:vstat-errata}
@@ -3657,7 +3765,7 @@ different power of $N$ than the statement), \emph{missing hypothesis} (the proof
  Severity: misprints. Remark~\ref{rem:sg-tal:vstat-comparison-interp-derivative}.
 \item \textbf{Section 5.5, Exercise 5.5.7 (line 12901) and (5.93).} The book asks for a direct proof of (5.93) and gives none. Lean proves (5.93) directly, through a variational functional that is stationary to second order at $\gamma_{\alpha,q}$,
  under weaker hypotheses than the indirect route (no $D\ge1$, the explicit constant $4e^4$, three bounded derivatives of $u$). Severity: skipped step (exercise solved). Remark~\ref{rem:sg-tal:vstat-exercise-557}.
-\item \textbf{Section 5.5, Exercise 5.5.9 (line 13109) and the rate of (5.100)--(5.91).} The book's proof of (5.100) gives $K/\sqrt N$ because it compares the new interaction with $\gamma_{\alpha,q}$ through a first absolute moment.
- Comparing with the exact mean field of the old system makes the first-order term vanish and gives $K/N$ for (5.100) and (5.91); the bound replacing (5.105) at rate $K/N$ is still open in Lean. Severity: weaker rate (half repaired).
+\item \textbf{Section 5.5, Exercise 5.5.9 (line 13109) and the rate of (5.100)--(5.105).} The book's proof of (5.100) gives $K/\sqrt N$ because it compares the new interaction with $\gamma_{\alpha,q}$ through a first absolute moment.
+ Comparing with the exact mean field of the old system makes the first-order term vanish and gives $K/N$ for (5.100) and (5.91); (5.105) also holds at rate $K/N$ through (5.77) for the interpolating system, so (5.104) holds at rate $K/N$. Severity: weaker rate (exercise solved).
  Remark~\ref{rem:sg-tal:vstat-exercise-559}.
 \end{itemize}

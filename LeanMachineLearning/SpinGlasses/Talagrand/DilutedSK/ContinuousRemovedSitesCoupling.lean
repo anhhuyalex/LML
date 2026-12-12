@@ -204,7 +204,7 @@ theorem transportCost_removedSitesDensity_le (p : ℕ) {θ : T → (Fin p → α
             exact_mod_cast hcount
         _ = W := one_mul _
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} :=
-    (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    measurableSet_setOf_ae_nonneg_integral_eq_one η
   have hμC : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ A} => μ'), y ∈ C := by
     have : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ A} => μ'), ∀ i, y i ∈ {f : Lp ℝ 1 η |
         0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} := by

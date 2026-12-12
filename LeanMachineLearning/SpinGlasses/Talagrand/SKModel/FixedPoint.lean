@@ -100,15 +100,6 @@ section Stability
 
 open Filter
 
-/-- `z ↦ tanh (w * z + h)` is continuous. -/
-theorem continuous_tanh_affine (w h : ℝ) : Continuous fun z : ℝ => Real.tanh (w * z + h) :=
-  Real.continuous_tanh.comp (by fun_prop)
-
-/-- `z ↦ tanh²(w * z + h)` is continuous. -/
-theorem continuous_tanh_sq_affine (w h : ℝ) :
-    Continuous fun z : ℝ => Real.tanh (w * z + h) ^ 2 :=
-  (continuous_tanh_affine w h).pow 2
-
 /-- `z ↦ tanh²(w * z + h)` is integrable against the standard Gaussian. -/
 theorem integrable_tanh_sq_affine (w h : ℝ) :
     Integrable (fun z : ℝ => Real.tanh (w * z + h) ^ 2) (gaussianReal 0 1) :=
@@ -119,19 +110,6 @@ theorem integrable_tanh_sq_affine (w h : ℝ) :
     (∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ k ∂(gaussianReal 0 1)) =
       ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ k ∂(gaussianReal 0 1) := by
   congr 1; ext z; congr 2; ring
-
-/-- Permutation symmetry of `log (cosh (β z √q + h))` vs `log (cosh (β √q z + h))`. -/
-@[simp] theorem integral_log_cosh_mul_z_sqrt_eq (β q h : ℝ) :
-    (∫ z : ℝ, Real.log (Real.cosh (β * z * Real.sqrt q + h)) ∂(gaussianReal 0 1)) =
-      ∫ z : ℝ, Real.log (Real.cosh (β * Real.sqrt q * z + h)) ∂(gaussianReal 0 1) := by
-  congr 1; ext z; congr 2; ring
-
-/-- The second derivative of the integrand `z ↦ 2 (1 - tanh²)(1 - 3 tanh²)` is continuous. -/
-theorem continuous_tanh_second_deriv_affine (w h : ℝ) :
-    Continuous fun z : ℝ => 2 * (1 - Real.tanh (w * z + h) ^ 2) *
-      (1 - 3 * Real.tanh (w * z + h) ^ 2) :=
-  ((continuous_const.sub (continuous_tanh_sq_affine w h)).const_mul 2).mul
-    (continuous_const.sub ((continuous_tanh_sq_affine w h).const_mul 3))
 
 /-- **Stein's lemma for the derivative of `tanh²`:**
 `𝔼 [2 tanh(wz+h)(1 - tanh²(wz+h)) z] = w 𝔼 [2 (1 - tanh²)(1 - 3 tanh²)]`. -/
@@ -167,7 +145,8 @@ theorem abs_deriv_fixedPointMap_param_le (h : ℝ) (w : ℝ) :
       _ ≤ ∫ z : ℝ, (2 : ℝ) ∂(gaussianReal 0 1) := by
           refine integral_mono ?_ (integrable_const 2) (fun z => Real.abs_tanh_sq_second_deriv_le _)
           refine (integrable_const (2 : ℝ)).mono'
-            (continuous_tanh_second_deriv_affine w h).norm.aestronglyMeasurable ?_
+            (by fun_prop : Continuous fun z : ℝ => 2 * (1 - Real.tanh (w * z + h) ^ 2) *
+              (1 - 3 * Real.tanh (w * z + h) ^ 2)).norm.aestronglyMeasurable ?_
           refine ae_of_all _ fun z => ?_
           simpa using Real.abs_tanh_sq_second_deriv_le _
       _ = 2 := by simp

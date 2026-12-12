@@ -217,7 +217,6 @@ theorem exists_coupling_siteDensities_unary [IsProbabilityMeasure η] {θ : T �
 
 /-- For unary clauses the law of a chosen Gibbs density is the unary field law. -/
 theorem map_gibbsSiteDensity_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → α) → ℝ}
-    [SecondCountableTopology (Lp ℝ 1 η)]
     {Sθ : T → ℝ} (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, θ t x ≤ Sθ t)
     (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) (μ : Measure (Lp ℝ 1 η))
     [IsProbabilityMeasure μ] (i : ι) :
