@@ -60,7 +60,7 @@ theorem tendsto_transportCost_map_poissonClauses_of_local
     exact (not_lt_of_gt hk) (Set.mem_iInter.1 hp k)
   have hB : Tendsto (fun k => (Q[ν, γ, μ]) (B k)) atTop (𝓝 0) := by
     have hanti : Antitone B := fun k l hkl p hp =>
-      lt_of_le_of_lt (by exact_mod_cast hkl) hp
+      lt_of_le_of_lt (Nat.cast_le.mpr hkl) hp
     simpa only [Function.comp_def, hBempty, measure_empty] using
       (tendsto_measure_iInter_atTop (μ := Q[ν, γ, μ]) (fun k => (hBm k).nullMeasurableSet)
         hanti ⟨0, measure_ne_top _ _⟩)
@@ -68,14 +68,15 @@ theorem tendsto_transportCost_map_poissonClauses_of_local
     simpa only [mul_zero] using ENNReal.Tendsto.const_mul (a := D) hB (Or.inr hD)
   rw [ENNReal.tendsto_nhds_zero]
   intro ε hε
-  obtain ⟨k, hk⟩ := (ENNReal.tendsto_nhds_zero.1 htail (ε / 2) (by positivity)).exists
+  have hε2 := ENNReal.half_pos hε.ne'
+  obtain ⟨k, hk⟩ := (ENNReal.tendsto_nhds_zero.1 htail _ hε2).exists
   let L : ℝ≥0∞ := (k : ℝ≥0∞) * γ * q
   have hL : L ≠ ∞ := by
     exact ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.coe_ne_top)
       (ENNReal.natCast_ne_top _)
   have hscaled : Tendsto (fun n => L * transportCost edist (μs n) μ) atTop (𝓝 0) := by
     simpa only [mul_zero] using ENNReal.Tendsto.const_mul (a := L) hlim (Or.inr hL)
-  filter_upwards [ENNReal.tendsto_nhds_zero.1 hscaled (ε / 2) (by positivity)] with n hn
+  filter_upwards [ENNReal.tendsto_nhds_zero.1 hscaled _ hε2] with n hn
   have hcost : transportCost edist
         ((Q[ν, γ, μs n]).map fun p => F p.1 p.2.1 p.2.2)
         ((Q[ν, γ, μ]).map fun p => F p.1 p.2.1 p.2.2) ≤
@@ -92,20 +93,17 @@ theorem tendsto_transportCost_map_poissonClauses_of_local
     have hp₂map : (Q[ν, γ, π]).map p₂ = Q[ν, γ, μ] := by
       rw [← hπ₂]
       exact (map_poissonClauses_map_coords_eq ν γ π measurable_snd).symm
-    have hπC : π (C ×ˢ C) = 1 := by
-      refine (prob_compl_eq_zero_iff (hC.prod hC)).1 (measure_mono_null (fun p hp => ?_)
-        (measure_union_null (s := Prod.fst ⁻¹' Cᶜ) (t := Prod.snd ⁻¹' Cᶜ) ?_ ?_))
-      · by_contra h
-        simp only [Set.mem_union, Set.mem_preimage, not_or] at h
-        exact hp (Set.mem_prod.2 ⟨not_not.1 h.1, not_not.1 h.2⟩)
-      · rw [← Measure.fst_apply hC.compl, hπ₁]; exact (prob_compl_eq_zero_iff hC).2 (hμs n)
-      · rw [← Measure.snd_apply hC.compl, hπ₂]; exact (prob_compl_eq_zero_iff hC).2 hμ
+    have hπC := Measure.prod_set_eq_one_of_fst_snd hC hC
+      (hπ₁.symm ▸ hμs n) (hπ₂.symm ▸ hμ)
     have hae := Measure.ae_forall_mem_prod_prod_infinitePi (ι := ℕ × ℕ) (poissonMeasure γ)
       (Measure.infinitePi fun _ : ℕ => ν) π (hC.prod hC) hπC
     let G (p : ℕ × ((ℕ → T) × (ℕ × ℕ → W × W))) : ℝ≥0∞ :=
       ∑ i : Fin p.1 × Fin q, edist (p.2.2 (i.1, i.2)).1 (p.2.2 (i.1, i.2)).2
-    have hGm : Measurable G := measurable_from_prod_countable_right fun r =>
-      Finset.measurable_sum _ fun i _ => measurable_edist.comp
+    have hGm : Measurable G := by
+      refine measurable_from_prod_countable_right fun r => ?_
+      change Measurable fun u : (ℕ → T) × (ℕ × ℕ → W × W) =>
+        ∑ i : Fin r × Fin q, edist (u.2 (i.1, i.2)).1 (u.2 (i.1, i.2)).2
+      exact Finset.measurable_sum Finset.univ fun i _ => measurable_edist.comp
         ((measurable_pi_apply ((i.1 : ℕ), (i.2 : ℕ))).comp measurable_snd)
     have hG : ∫⁻ p, G p ∂(Q[ν, γ, π]) = γ * q * ∫⁻ x, edist x.1 x.2 ∂π := by
       simpa [G] using lintegral_poissonClauses_sum q (measurable_const (a := (1 : ℝ≥0∞)))
@@ -116,17 +114,21 @@ theorem tendsto_transportCost_map_poissonClauses_of_local
       _ ≤ ∫⁻ p, (k : ℝ≥0∞) * G p + (p₂ ⁻¹' B k).indicator (fun _ => D) p ∂(Q[ν, γ, π]) := by
         refine lintegral_mono_ae ?_
         filter_upwards [hae] with p hp
-        by_cases hbad : p₂ p ∈ B k
+        by_cases hbad : p ∈ p₂ ⁻¹' B k
         · rw [Set.indicator_of_mem hbad]
           exact (hbound p.1 p.2.1 _ _ (fun i => (hp i).1) fun i => (hp i).2).trans
             le_add_self
         · have hK : A (p₂ p) ≤ (k : ℝ≥0) := le_of_not_gt hbad
-          exact (hlocal p.1 p.2.1 _ _ (fun i => (hp i).1) fun i => (hp i).2).trans
-            (by simpa [hbad] using mul_le_mul_right' (ENNReal.coe_le_coe.2 hK) (G p))
+          rw [Set.indicator_of_notMem hbad, add_zero]
+          refine (hlocal p.1 p.2.1 _ _ (fun i => (hp i).1) fun i => (hp i).2).trans ?_
+          have hK' : (A (p₂ p) : ℝ≥0∞) ≤ (k : ℝ≥0∞) := by
+            simpa only [ENNReal.coe_natCast] using ENNReal.coe_le_coe.2 hK
+          exact mul_le_mul_of_nonneg_right hK' zero_le
       _ = L * (∫⁻ x, edist x.1 x.2 ∂π) + D * (Q[ν, γ, μ]) (B k) := by
-        rw [lintegral_add_left (measurable_const.mul hGm), lintegral_const_mul _ hGm,
+        have hmul : Measurable (fun p => (k : ℝ≥0∞) * G p) := measurable_const.mul hGm
+        rw [lintegral_add_left hmul, lintegral_const_mul _ hGm,
           hG, lintegral_indicator_const (hp₂ (hBm k)), ← Measure.map_apply hp₂ (hBm k), hp₂map]
         simp [L, mul_assoc]
-  exact hcost.trans ((add_le_add hn hk).trans (by simp))
+  exact hcost.trans ((add_le_add hn hk).trans_eq (ENNReal.add_halves ε))
 
 end MeasureTheory

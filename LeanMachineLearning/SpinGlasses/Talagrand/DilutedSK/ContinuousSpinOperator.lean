@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClauses
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClausesContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
 
 /-!
@@ -51,8 +51,8 @@ the cavity densities to the law of this random density for `r ~ Po(γ)`, `t j ~ 
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Function
-open scoped ENNReal NNReal
+open MeasureTheory ProbabilityTheory Function Filter
+open scoped ENNReal NNReal Topology
 
 namespace SpinGlasses
 
@@ -399,6 +399,80 @@ theorem transportCost_continuousSpinOperator_le (hθm : Measurable (Function.unc
     (by fun_prop) ν γ (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
     (fun ρ _ hρ => aemeasurable_continuousSpinField (η := η) hθm hθ ν γ ρ hρ)
     (fun r t X X' hX hX' => edist_continuousSpinField_le (η := η) hθm' hθ r t hX hX') hA μ₁ μ₂ h₁ h₂
+
+/-- The continuous-spin operator is continuous for the transport cost when the marks are bounded
+above. Its local estimate uses the positive normalization at the limiting array of densities. -/
+theorem tendsto_transportCost_continuousSpinOperator_of_le
+    (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ s x, θ s x ≤ Sθ s) (hSm : Measurable Sθ)
+    (μs : ℕ → Measure (Lp ℝ 1 η)) [∀ n, IsProbabilityMeasure (μs n)]
+    (hμs : ∀ n, μs n {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
+    (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
+    (hlim : Tendsto (fun n => transportCost edist (μs n) μ) atTop (𝓝 0)) :
+    Tendsto (fun n => transportCost edist (continuousSpinOperator η θ ν γ (μs n))
+      (continuousSpinOperator η θ ν γ μ)) atTop (𝓝 0) := by
+  let C : Set (Lp ℝ 1 η) := {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}
+  let W (r : ℕ) (t : ℕ → T) (σ : Fin r × Fin q → α) (ε : α) : ℝ :=
+    Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε))
+  let M (r : ℕ) (t : ℕ → T) : ℝ := Real.exp (∑ j : Fin r, Sθ (t j))
+  let c (r : ℕ) (t : ℕ → T) (X : ℕ × ℕ → Lp ℝ 1 η) : ℝ :=
+    ∫ ε, ∫ σ, W r t σ ε ∂(Measure.pi fun i : Fin r × Fin q =>
+      η.withDensity fun x => ENNReal.ofReal (clipDensity η (X (i.1, i.2)) x)) ∂η
+  let A (p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η))) : ℝ≥0 :=
+    (M p.1 p.2.1 / c p.1 p.2.1 p.2.2).toNNReal
+  have hA : Measurable A := by
+    refine measurable_from_prod_countable_right fun r => measurable_real_toNNReal.comp ?_
+    have hM : Measurable (M r) := Real.measurable_exp.comp
+      (Finset.measurable_sum _ fun j _ => hSm.comp (measurable_pi_apply (j : ℕ)))
+    let select : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) → (ℕ → T) × (Fin r × Fin q → 𝒟[η]) :=
+      fun p => (p.1, fun i => ⟨clipDensity η (p.2 (i.1, i.2)), clipDensity_mem η _⟩)
+    have hselect : Measurable select := measurable_fst.prodMk
+      (measurable_pi_iff.2 fun i : Fin r × Fin q =>
+        measurable_clipDensity.subtype_mk.comp
+          ((measurable_pi_apply ((i.1 : ℕ), (i.2 : ℕ))).comp measurable_snd))
+    let normalizer (p : (ℕ → T) × (Fin r × Fin q → 𝒟[η])) : ℝ :=
+      ∫ ε, ∫ σ, W r p.1 σ ε ∂(Measure.pi fun i : Fin r × Fin q =>
+        η.withDensity fun x => ENNReal.ofReal ((p.2 i : Lp ℝ 1 η) x)) ∂η
+    have hm : Measurable normalizer :=
+      measurable_integral_integral_pi_withDensity_ofReal_subtype (η := η)
+      (W := W r) (M := M r) (measurable_cavityWeight_param hθm r)
+      (fun _ _ _ => Real.exp_pos _) (cavityWeight_le_of_le hθ r)
+    have hc : Measurable fun p : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) => c r p.1 p.2 := by
+      change Measurable (normalizer ∘ select)
+      exact hm.comp hselect
+    change Measurable fun p : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) => M r p.1 / c r p.1 p.2
+    exact (hM.comp measurable_fst).div hc
+  have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
+  refine tendsto_transportCost_map_poissonClauses_of_local (q := q)
+    (F := fun r t X => fieldAt[η, θ, q, r, t, X]) ν γ
+    (C := C) (isClosed_setOf_ae_nonneg_integral_eq_one η).measurableSet
+    (D := 2) ENNReal.ofNat_ne_top (fun ρ hρ hC => by
+      have := hρ
+      exact aemeasurable_continuousSpinField_of_le (η := η) hθm hθ ν γ ρ hC)
+    ?_ hA ?_ μs μ hμs hμ hlim
+  · intro r t X X' hX hX'
+    have h1 := continuousSpinField_mem_of_le (η := η) hθm' hθ r t
+      (fun i => (hX i).1) (fun i => (hX i).2)
+    have h2 := continuousSpinField_mem_of_le (η := η) hθm' hθ r t
+      (fun i => (hX' i).1) (fun i => (hX' i).2)
+    exact edist_le_two_of_ae_nonneg_of_integral_eq_one h1.1 h1.2 h2.1 h2.2
+  · intro r t X X' hX hX'
+    have hnorm := norm_normalizedProductAverage_sub_le_div (η := η) (W := W r t)
+      (X := fun i => X (i.1, i.2)) (Y := fun i => X' (i.1, i.2))
+      (M := M r t) (measurable_cavityWeight hθm' r t) (fun _ _ => Real.exp_pos _)
+      (cavityWeight_le_of_le hθ r t) (fun i => (hX (i.1, i.2)).1) (fun i => (hX (i.1, i.2)).2)
+      (fun i => (hX' (i.1, i.2)).1) (fun i => (hX' (i.1, i.2)).2)
+    have hc : c r t X' = ∫ ε, ∫ σ, W r t σ ε ∂(Measure.pi fun i : Fin r × Fin q =>
+        η.withDensity fun x => ENNReal.ofReal (X' (i.1, i.2) x)) ∂η :=
+      congrArg (fun Y : Fin r × Fin q → Lp ℝ 1 η =>
+        ∫ ε, ∫ σ, W r t σ ε ∂(Measure.pi fun i =>
+          η.withDensity fun x => ENNReal.ofReal (Y i x)) ∂η)
+        (funext fun i => clipDensity_of_mem (hX' (i.1, i.2)))
+    rw [← hc] at hnorm
+    simp only [edist_dist, dist_eq_norm]
+    refine (ENNReal.ofReal_le_ofReal hnorm).trans_eq ?_
+    rw [ENNReal.ofReal_mul' (Finset.sum_nonneg fun _ _ => norm_nonneg _),
+      ENNReal.ofReal_sum_of_nonneg (fun _ _ => norm_nonneg _)]
+    rfl
 
 end Operator
 
