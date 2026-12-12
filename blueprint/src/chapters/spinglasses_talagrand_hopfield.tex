@@ -239,16 +239,16 @@ $\mathbb R$; its derivative $t-\tanh\mu$ vanishes there, so $t=\tanh\lambda$.
 \end{proof}
 
 \begin{proposition}[Maximizers of $F_{\beta,h}$]\label{prop:sg-tal:hop-maximizers}
-  \lean{SpinGlasses.sq_add_mul_add_binEntropy_le,
-        SpinGlasses.sq_add_mul_add_binEntropy_tanh,
-        SpinGlasses.sq_add_mul_add_binEntropy_neg,
-        SpinGlasses.continuous_sq_add_binEntropy,
-        SpinGlasses.exists_isMaxOn_sq_add_binEntropy,
-        SpinGlasses.tanh_mul_add_eq_of_isMaxOn,
-        SpinGlasses.exists_pos_log_cosh_mul_sub_sq,
-        SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_pos,
-        SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_le_one,
-        SpinGlasses.isMaxOn_sq_add_binEntropy_iff_of_one_lt,
+  \lean{Real.sq_add_mul_add_binEntropy_le,
+        Real.sq_add_mul_add_binEntropy_tanh,
+        Real.sq_add_mul_add_binEntropy_neg,
+        Real.continuous_sq_add_binEntropy,
+        Real.exists_isMaxOn_sq_add_binEntropy,
+        Real.tanh_mul_add_eq_of_isMaxOn,
+        Real.exists_pos_log_cosh_mul_sub_sq,
+        Real.isMaxOn_sq_add_binEntropy_iff_of_pos,
+        Real.isMaxOn_sq_add_binEntropy_iff_of_le_one,
+        Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt,
         Real.one_add_sq_div_two_le_cosh}
   \leanok
   \uses{lem:sg-tal:hop-legendre, prop:sg-tal:hop-positive-root}
@@ -411,9 +411,9 @@ gives the same limit together with the bound $|\log Z_N-N(\log2+b^*)|\le K$, whi
 
 \begin{theorem}[Concentration of the Gibbs measure]\label{thm:sg-tal:hop-concentration}
   \lean{SpinGlasses.sum_ite_exp_sq_add_le_card_add_one_mul_exp,
-        SpinGlasses.tendsto_natCast_add_one_sq_mul_exp_neg,
+        Real.tendsto_natCast_add_one_pow_mul_exp_neg,
         SpinGlasses.two_mul_sub_div_mem_Icc,
-        SpinGlasses.sum_ite_div_add_sum_ite_not_div,
+        Finset.sum_ite_div_add_sum_ite_not_div,
         SpinGlasses.tendsto_gibbs_mass_of_lt,
         SpinGlasses.tendsto_gibbs_mass_of_dist_ge,
         SpinGlasses.tendsto_gibbs_mass_ball_of_unique_maximizer,
