@@ -61,6 +61,14 @@ noncomputable def dilutedPressureFormula (θ : T → (Fin (q + 1) → ℤˣ) →
       (∏ ℓ, (1 + y ℓ * ((s ℓ : ℤ) : ℝ)) / 2) * exp (θ x s))
         ∂Measure.pi (fun _ : Fin (q + 1) => μ) ∂ν)
 
+/-- At rate zero the cavity count vanishes and the pressure formula reduces to `log 2`. -/
+theorem dilutedPressureFormula_zero (θ : T → (Fin (q + 1) → ℤˣ) → ℝ) (ν : Measure T)
+    (μ : Measure ℝ) : dilutedPressureFormula θ ν 0 μ = log 2 := by
+  have h (z : Fin 0 → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ)) :
+      termsCavityAverage (fun j => (z j).1) (fun i => (z i.1).2 i.2) = 1 := by
+    norm_num [termsCavityAverage, sum_units_int]
+  simp [dilutedPressureFormula, poissonMeasure_zero, h]
+
 /-- **The cavity identity (6.114) with the Gibbs average replaced by the average over means.**
 For `N = M + 1` sites, the removed site `a = N`, rates `lam C(M, q) = γ`,
 `lam C(M - 1, q) = γ_-` with `γ_- = γ (M - q) / M`, the increment
@@ -173,13 +181,9 @@ theorem four_mul_integral_mul_exp_two_le_one {Sθ : T → ℝ} {ν : Measure T}
     (by norm_num) hU (mul_nonneg (mul_nonneg (by norm_num) ht0) hq) ?_ (by simpa using h610)
   nlinarith [mul_le_mul_of_nonneg_right ht hq, mul_nonneg (ht0.trans ht) hq]
 
-/-- **Lemma 6.4.9, (6.107): the increment of the free energy.** Under (6.10) and Theorem 6.4.1 in
-the form `replicaSymmetricCost ≤ K₁ k³ / N`, with fixed points `μ_t` of `T_t` on `[-1, 1]` and
-the slot invariance `hperm`, for every `0 < γ ≤ γ₀` there is `C` with
-`|N p_N(γ) - (N - 1) p_{N-1}(γ) - p(γ)| ≤ C / √N` for `N ≥ q + 3`. The book proves the rate
-`K / N`; the estimate used here for the rare event `Ω` of (6.78) (second moment of the number of
-terms through the removed site) gives `N^{-1/2}`, which suffices for Theorem 6.4.8. -/
-theorem exists_abs_sub_dilutedPressureFormula_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+/-- The mixed-rate cavity estimate (6.107) and the same-rate increment after adding (6.108).
+Both use the weighted collision estimate for the cavity cloud. -/
+theorem exists_dilutedPressure_cavity_and_increment_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
     {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
     {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν)
@@ -192,10 +196,15 @@ theorem exists_abs_sub_dilutedPressureFormula_le {θ : T → (Fin (q + 1) → �
     (hμ : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → μ t (Set.Icc (-1 : ℝ) 1) = 1)
     (hfix : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → dilutedFieldOperator θ ν t (μ t) = μ t)
     (hq : 1 ≤ q) {γ : ℝ≥0} (hγ0 : 0 < γ) (hγ : (γ : ℝ) ≤ γ₀) :
-    ∃ C : ℝ, ∀ M : ℕ, q + 2 ≤ M →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : ℕ, q + 2 ≤ M →
+      (|((M + 1 : ℕ) : ℝ) * dilutedPressure (Fin (M + 1)) (q + 1) θ ν γ -
+          M * dilutedPressure (Fin M) (q + 1) θ ν (γ * ((M : ℝ) - q) / M) - log 2 -
+          ∫ m, ∫ z, log (termsCavityAverage (F := Fin m) (fun j => (z j).1)
+            fun i => (z i.1).2 i.2) ∂Measure.pi (fun _ : Fin m =>
+              (ν.map θ).prod (Measure.pi fun _ : Fin q => μ γ)) ∂poissonMeasure γ| ≤ C / M) ∧
       |((M + 1 : ℕ) : ℝ) * dilutedPressure (Fin (M + 1)) (q + 1) θ ν γ -
           M * dilutedPressure (Fin M) (q + 1) θ ν γ - dilutedPressureFormula θ ν γ (μ γ)| ≤
-        C / √M := by
+        C / M := by
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
   have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
@@ -219,7 +228,7 @@ theorem exists_abs_sub_dilutedPressureFormula_le {θ : T → (Fin (q + 1) → �
   have hγnn : (0 : ℝ) ≤ γ := γ.2
   set A1 : ℝ := 6 * (q : ℝ) ^ 3 * (4 * K₀ + 2 * K₁ + 8 * γ) * exp (γ * (exp 1 * E2 - 1)) with hA1
   set A2 : ℝ := (1 + 2 ^ (q + 1)) * (∫ t, Sθ t ∂ν) *
-    (q * γ + γ ^ 2 + q ^ 2 * γ ^ 2 + γ + γ ^ 2) / 2 with hA2
+    (γ * (q * γ + γ ^ 2 + q ^ 2 * γ ^ 2 + q ^ 2 * γ)) with hA2
   set A3 : ℝ := γ * q * (((q + 1 : ℕ) : ℝ)⁻¹ * ((2 * (q + 1) * (q + 2) * K₀ + 2 * K₁') * E2) +
     8 * E2 * (γ * q)) with hA3
   have hA10 : 0 ≤ A1 := by positivity
@@ -227,7 +236,7 @@ theorem exists_abs_sub_dilutedPressureFormula_le {θ : T → (Fin (q + 1) → �
   have hA20 : 0 ≤ A2 := by
     have : 0 ≤ ∫ t, Sθ t ∂ν := integral_nonneg hS0
     positivity
-  refine ⟨A1 + A2 + A3, ?_⟩
+  refine ⟨A1 + A2 + A3, by positivity, ?_⟩
   intro M hM
   have hMr : (q : ℝ) + 2 ≤ M := by exact_mod_cast hM
   have hM0 : (0 : ℝ) < M := by linarith [(Nat.cast_nonneg q : (0 : ℝ) ≤ q)]
@@ -257,25 +266,48 @@ theorem exists_abs_sub_dilutedPressureFormula_le {θ : T → (Fin (q + 1) → �
   have hB := abs_sub_dilutedPressure_increment_le hθm hSm hθ hU h610 hcost' μ hμp hμ hfix hq hγ0
     hγ hM
   rw [← hγm] at hB
-  have hM1 : (1 : ℝ) ≤ M := by linarith
-  have hsq : 0 < √(M : ℝ) := Real.sqrt_pos.2 hM0
-  have hsqle : √(M : ℝ) ≤ M := Real.sqrt_le_iff.2 ⟨hM0.le, by nlinarith⟩
-  have hdiv : ∀ A : ℝ, 0 ≤ A → A / M ≤ A / √M := fun A hA =>
-    div_le_div_of_nonneg_left hA hsq hsqle
-  have hA' := hA.trans (hdiv A1 hA10)
-  have hB' := hB.trans (hdiv A3 hA30)
-  have hQ' := hQ.trans (le_of_eq (show _ = A2 / √(M : ℝ) by
-    simp only [Fintype.card_fin, Nat.add_sub_cancel, hA2]; field_simp))
-  have hAl := abs_le.1 hA'
+  have hQ' := hQ.trans (le_of_eq (show _ = A2 / (M : ℝ) by
+    simp only [Fintype.card_fin, Nat.add_sub_cancel, hA2]
+    ring))
+  have hAl := abs_le.1 hA
   have hQl := abs_le.1 hQ'
-  have hBl := abs_le.1 hB'
-  rw [dilutedPressureFormula]
-  have hsum : (A1 + A2 + A3) / √(M : ℝ) = A1 / √M + A2 / √M + A3 / √M := by ring
+  have hBl := abs_le.1 hB
+  have hsum : (A1 + A2 + A3) / (M : ℝ) = A1 / M + A2 / M + A3 / M := by ring
+  have h3 : 0 ≤ A3 / (M : ℝ) := by positivity
   rw [hsum]
-  refine abs_le.2 ⟨?_, ?_⟩
-  · push_cast at hAl hQl hBl ⊢
-    linarith [hAl.1, hAl.2, hQl.1, hQl.2, hBl.1, hBl.2]
-  · push_cast at hAl hQl hBl ⊢
-    linarith [hAl.1, hAl.2, hQl.1, hQl.2, hBl.1, hBl.2]
+  constructor
+  · rw [← hγm]
+    apply abs_le.2
+    push_cast at hAl hQl ⊢
+    exact ⟨by linarith [hAl.1, hQl.1], by linarith [hAl.2, hQl.2]⟩
+  · rw [dilutedPressureFormula]
+    apply abs_le.2
+    push_cast at hAl hQl hBl ⊢
+    exact ⟨by linarith [hAl.1, hQl.1, hBl.1], by linarith [hAl.2, hQl.2, hBl.2]⟩
+
+/-- The same-rate cavity increment with the square-root bound used by the telescoping proof. -/
+theorem exists_abs_sub_dilutedPressureFormula_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+    {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
+    {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν)
+    (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
+    {γ₀ : ℝ} (h610 : 16 * γ₀ * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1) {K₁ : ℝ}
+    (hK₁ : 0 ≤ K₁)
+    (hcost : ∀ (N k : ℕ) (γ : ℝ≥0), (γ : ℝ) ≤ γ₀ → q + 1 ≤ N →
+      replicaSymmetricCost θ ν γ N k ≤ K₁ * (k : ℝ) ^ 3 / N)
+    (μ : ℝ≥0 → Measure ℝ) (hμp : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → IsProbabilityMeasure (μ t))
+    (hμ : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → μ t (Set.Icc (-1 : ℝ) 1) = 1)
+    (hfix : ∀ t : ℝ≥0, 0 < t → (t : ℝ) ≤ γ₀ → dilutedFieldOperator θ ν t (μ t) = μ t)
+    (hq : 1 ≤ q) {γ : ℝ≥0} (hγ0 : 0 < γ) (hγ : (γ : ℝ) ≤ γ₀) :
+    ∃ C : ℝ, ∀ M : ℕ, q + 2 ≤ M →
+      |((M + 1 : ℕ) : ℝ) * dilutedPressure (Fin (M + 1)) (q + 1) θ ν γ -
+          M * dilutedPressure (Fin M) (q + 1) θ ν γ - dilutedPressureFormula θ ν γ (μ γ)| ≤
+        C / √M := by
+  obtain ⟨C, hC0, hC⟩ := exists_dilutedPressure_cavity_and_increment_le hθm hSm hθ hU hperm h610 hK₁ hcost μ hμp hμ hfix hq hγ0 hγ
+  refine ⟨C, fun M hM => (hC M hM).2.trans ?_⟩
+  have hM1 : (1 : ℝ) ≤ M := by exact_mod_cast (by omega : 1 ≤ M)
+  have hM0 : (0 : ℝ) < M := lt_of_lt_of_le zero_lt_one hM1
+  exact div_le_div_of_nonneg_left hC0 (Real.sqrt_pos.2 hM0)
+    (Real.sqrt_le_iff.2 ⟨hM0.le, by nlinarith⟩)
 
 end SpinGlasses

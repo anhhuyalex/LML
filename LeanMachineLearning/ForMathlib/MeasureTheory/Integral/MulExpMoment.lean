@@ -43,6 +43,15 @@ namespace MeasureTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {S : Ω → ℝ}
 
+/-- A nonnegative variable is integrable if its exponentially weighted first moment is finite
+at a nonnegative exponent. The measure need not be finite. -/
+theorem integrable_of_integrable_mul_exp (hSm : AEMeasurable S μ) (hS0 : 0 ≤ᵐ[μ] S) {c : ℝ}
+    (hc : 0 ≤ c) (hU : Integrable (fun x => S x * Real.exp (c * S x)) μ) : Integrable S μ := by
+  refine hU.mono' hSm.aestronglyMeasurable ?_
+  filter_upwards [hS0] with x hx
+  rw [Real.norm_eq_abs, abs_of_nonneg hx]
+  exact le_mul_of_one_le_right hx (Real.one_le_exp (mul_nonneg hc hx))
+
 /-- A nonnegative weight times an exponential stays integrable at smaller exponents. -/
 theorem integrable_mul_exp_mul_of_le (hSm : AEMeasurable S μ) (hS0 : 0 ≤ᵐ[μ] S)
     {a b : ℝ} (hab : a ≤ b) (hU : Integrable (fun x => S x * exp (b * S x)) μ) :

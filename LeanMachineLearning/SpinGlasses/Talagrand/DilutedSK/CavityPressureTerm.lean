@@ -132,14 +132,14 @@ theorem abs_cavityLogMean_le_exp (hθ : ∀ t x, |θ t x| ≤ Sθ t) (μ : Measu
   exact le_trans (by linarith) (Real.exp_le_exp.2 (show
     cavityBound (q + 1) Sθ a (fun I => (ω I).1) (fun I => (ω I).2) ≤ _ by linarith))
 
-/-- **The cavity term against the pressure term of (6.105), rate `N^{-1/2}`.** Let `lam` be the
+/-- **The cavity term against the pressure term of (6.105), rate `1/N`.** Let `lam` be the
 rate of the clauses with `lam C(N - 1, q) = γ`. The expectation over the disorder of all clauses
 of `E_y log ⟨F⟩_y` (`F = Av_ε ℰ(·, ε)` the cavity observable of the removed site `a`, means
-`y_i ~ μ` independent, `μ` carried by `[-1, 1]`) is within `C N^{-1/2}` of the pressure term
+`y_i ~ μ` independent, `μ` carried by `[-1, 1]`) is within `C/(N-1)` of the pressure term
 `E log ⟨Av ℰ_r⟩_X` of (6.105): `r ~ Po(γ)` terms with i.i.d. data `(Θ_j, X_j) ~ (ν.map θ) ⊗ μ^q`.
 Given the counts `n` of the clauses meeting `a`, the two agree off the rare event `Ω` (disjoint
 blocks, slot-law invariance `hperm`); on `Ω` both are at most the total count `R = ∑ n` times
-a constant, and `E[R 1_Ω] ≤ (t P(Ω) + E R² / t) / 2` with `t = √(N - 1)`. -/
+a constant. Size bias adds one occurrence and the overlap count bounds the new collisions. -/
 theorem abs_integral_cavityLogMean_sub_pressureTerm_le (hq : 1 ≤ q)
     (hθm : Measurable (Function.uncurry θ)) (hSm : Measurable Sθ)
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
@@ -152,7 +152,7 @@ theorem abs_integral_cavityLogMean_sub_pressureTerm_le (hq : 1 ≤ q)
           fun i => (z i.1).2 i.2) ∂Measure.pi (fun _ : Fin m =>
             (ν.map θ).prod (Measure.pi fun _ : Fin q => μ)) ∂poissonMeasure γ| ≤
       (1 + 2 ^ (q + 1)) * (∫ t, Sθ t ∂ν) *
-        (q * γ + γ ^ 2 + q ^ 2 * γ ^ 2 + γ + γ ^ 2) / (2 * √((Fintype.card ι - 1 : ℕ) : ℝ)) := by
+        γ * (q * γ + γ ^ 2 + q ^ 2 * γ ^ 2 + q ^ 2 * γ) / (Fintype.card ι - 1 : ℕ) := by
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
   have hSint : Integrable Sθ ν :=
     integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
@@ -327,16 +327,82 @@ theorem abs_integral_cavityLogMean_sub_pressureTerm_le (hq : 1 ≤ q)
     push_cast
     ring
   have hc₀ : 0 ≤ ∫ t, Sθ t ∂ν := integral_nonneg hS0
-  have hsq : 0 < √((Fintype.card ι - 1 : ℕ) : ℝ) := Real.sqrt_pos.2 hN'
-  have key := abs_integral_sub_integral_poissonMeasure_le (fun _ => lam) B f h
-    (c₁ := ∫ t, Sθ t ∂ν) (c₂ := 2 ^ (q + 1) * ∫ t, Sθ t ∂ν) hsq hc₀ (by positivity)
+  let C := {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)}
+  let neighbors (I : C) : Finset C := {J | ¬ Disjoint (I.1.1 \ {a}) (J.1.1 \ {a})}
+  have hBiff (n : C → ℕ) : n ∈ B ↔
+      (∃ I : C, 2 ≤ n I) ∨ ∃ I J : C, I ≠ J ∧ n I ≠ 0 ∧ n J ≠ 0 ∧
+        J ∈ neighbors I := by
+    let ω := glueDisorder (q + 1) ({a} : Finset ι) (fun _ => d) (fun I : C => (n I, d.2))
+    have hn (I : C) : (ω I.1).1 = n I := by
+      dsimp [ω]
+      rw [glueDisorder_of_not_disjoint _ _ _ _ I.1 I.2]
+    change ω ∈ removedSitesBad (q + 1) {a} ↔ _
+    constructor
+    · rintro (⟨I, _, hI⟩ | ⟨I, hI, hIa⟩ | ⟨I, J, hIJ, hI, hJ, hIa, hJa, hshare⟩)
+      · have hc := card_le_card (inter_subset_right (s₁ := I.1) (s₂ := ({a} : Finset ι)))
+        simp only [card_singleton] at hc
+        omega
+      · exact Or.inl ⟨⟨I, hIa⟩, by rwa [← hn ⟨I, hIa⟩]⟩
+      · exact Or.inr ⟨⟨I, hIa⟩, ⟨J, hJa⟩, fun e => hIJ (congrArg Subtype.val e),
+          by rwa [← hn ⟨I, hIa⟩], by rwa [← hn ⟨J, hJa⟩], by simpa [neighbors]⟩
+    · rintro (⟨I, hI⟩ | ⟨I, J, hIJ, hI, hJ, hshare⟩)
+      · exact Or.inr (Or.inl ⟨I.1, hn I ▸ hI, I.2⟩)
+      · exact Or.inr (Or.inr ⟨I.1, J.1, fun e => hIJ (Subtype.ext e),
+          hn I ▸ hI, hn J ▸ hJ, I.2, J.2, by simpa [neighbors] using hshare⟩)
+  have hadd (I : C) (n : C → ℕ) (hshift : n + Pi.single I 1 ∈ B) :
+      n ∈ B ∨ ∃ J ∈ neighbors I, n J ≠ 0 := by
+    have hself : I ∈ neighbors I := by
+      simp only [neighbors, mem_filter, mem_univ, true_and, disjoint_self]
+      intro hempty
+      have hs : I.1.1 ⊆ ({a} : Finset ι) := sdiff_eq_empty_iff_subset.1 hempty
+      have hc := card_le_card hs
+      rw [I.1.2, card_singleton] at hc
+      omega
+    rcases (hBiff _).1 hshift with ⟨J, hJ⟩ | ⟨J, K, hJK, hJ, hK, hshare⟩
+    · by_cases hJI : J = I
+      · subst J
+        simp only [Pi.add_apply, Pi.single_eq_same] at hJ
+        exact Or.inr ⟨I, hself, by omega⟩
+      · exact Or.inl ((hBiff _).2 (Or.inl ⟨J, by simpa [Pi.single_eq_of_ne hJI] using hJ⟩))
+    · by_cases hJI : J = I
+      · subst J
+        exact Or.inr ⟨K, hshare, by simpa [Pi.single_eq_of_ne hJK.symm] using hK⟩
+      · by_cases hKI : K = I
+        · subst K
+          exact Or.inr ⟨J, by simpa [neighbors, disjoint_comm] using hshare,
+            by simpa [Pi.single_eq_of_ne hJI] using hJ⟩
+        · exact Or.inl ((hBiff _).2 (Or.inr ⟨J, K, hJK,
+            by simpa [Pi.single_eq_of_ne hJI] using hJ,
+            by simpa [Pi.single_eq_of_ne hKI] using hK, hshare⟩))
+  have hneighbor (I : C) : (∑ J ∈ neighbors I, (lam : ℝ)) ≤
+      q ^ 2 * γ / ((Fintype.card ι - 1 : ℕ) : ℝ) := by
+    have hc : (neighbors I).card ≤
+        #{J : {I : Finset ι // I.card = q + 1} | ¬ Disjoint J.1 ({a} : Finset ι) ∧
+          ¬ Disjoint (I.1.1 \ {a}) (J.1 \ {a})} := by
+      refine card_le_card_of_injOn Subtype.val (fun J hJ => ?_) Subtype.val_injective.injOn
+      exact mem_coe.2 (mem_filter.2 ⟨mem_univ _, J.2, by simpa [neighbors] using hJ⟩)
+    have hcomb := (Nat.mul_le_mul_left (Fintype.card ι - 1) hc).trans
+      (card_mul_card_filter_share_le (q + 1) ({a} : Finset ι) I.2)
+    rw [card_singleton, Nat.add_sub_cancel, one_mul] at hcomb
+    have hreal : ((Fintype.card ι - 1 : ℕ) : ℝ) * (neighbors I).card ≤
+        q * (q * ((Fintype.card ι - 1).choose q : ℕ)) := by exact_mod_cast hcomb
+    rw [sum_const, nsmul_eq_mul, le_div_iff₀ hN']
+    calc _ = (lam : ℝ) * (((Fintype.card ι - 1 : ℕ) : ℝ) * (neighbors I).card) := by ring
+      _ ≤ (lam : ℝ) * (q * (q * ((Fintype.card ι - 1).choose q : ℕ))) :=
+        mul_le_mul_of_nonneg_left hreal lam.2
+      _ = _ := by rw [← hlam]; ring
+  have hweighted := integral_indicator_total_count_le_of_add_single (fun _ : C => lam) B
+    neighbors hadd
+  have hweighted' := hweighted.trans (sum_le_sum fun I _ =>
+    mul_le_mul_of_nonneg_left (add_le_add hPB (hneighbor I)) lam.2)
+  rw [← sum_mul] at hweighted'
+  have hlamsum : (∑ _ : C, (lam : ℝ)) = γ := by exact_mod_cast hΛ
+  rw [hlamsum, ← add_div] at hweighted'
+  have key := abs_integral_sub_integral_poissonMeasure_le_mul_indicator (fun _ : C => lam) B f h
     (fun n => (hfb n).trans_eq (mul_comm _ _)) (fun m => (hhb m).trans_eq (mul_comm _ _)) hgood
-    hPB
   rw [hΛ] at key
   rw [hStepA, hStepB]
-  refine key.trans (le_of_eq ?_)
-  field_simp
-  rw [Real.sq_sqrt hN'.le]
+  refine key.trans ((mul_le_mul_of_nonneg_left hweighted' (by positivity)).trans (le_of_eq ?_))
   ring
 
 end PressureTerm

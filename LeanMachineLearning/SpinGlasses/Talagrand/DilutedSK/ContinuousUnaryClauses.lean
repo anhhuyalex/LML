@@ -40,20 +40,19 @@ variable {α T : Type*} [MeasurableSpace α] [MeasurableSpace T] (η : Measure �
 
 /-- **The Gibbs density of a spin with unary clauses is the field (6.137) of its clause.** -/
 theorem gibbsSiteDensity_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → α) → ℝ}
-    {Sθ : T → ℝ} (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    {Sθ : T → ℝ} (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, θ t x ≤ Sθ t)
     (r : {I : Finset ι // I.card = 1} → ℕ) (t : {I : Finset ι // I.card = 1} → ℕ → T)
     (X : ℕ × ℕ → Lp ℝ 1 η) (i : ι) :
     gibbsSiteDensity 1 θ η r t i =
       fieldAt[η, θ, 0, r (unaryClauseEquiv ι i), t (unaryClauseEquiv ι i), X] := by
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  have hθle : ∀ t x, θ t x ≤ Sθ t := fun t x => (le_abs_self _).trans (hθ t x)
   -- the one-site energies
   set g : ι → α → ℝ := fun j x => ∑ k ∈ range (r (unaryClauseEquiv ι j)),
     θ (t (unaryClauseEquiv ι j) k) (fun _ => x) with hg
   have hgm : ∀ j, Measurable (g j) := fun j =>
     Finset.measurable_sum _ fun k _ => (hθm' _).comp (measurable_pi_iff.2 fun _ => measurable_id)
   have hgS : ∀ j x, g j x ≤ ∑ k ∈ range (r (unaryClauseEquiv ι j)),
-      Sθ (t (unaryClauseEquiv ι j) k) := fun j x => Finset.sum_le_sum fun k _ => hθle _ _
+      Sθ (t (unaryClauseEquiv ι j) k) := fun j x => Finset.sum_le_sum fun k _ => hθ _ _
   have hint : ∀ j, Integrable (fun x => Real.exp (g j x)) η := fun j =>
     Integrable.of_bound ((Real.measurable_exp.comp (hgm j)).aestronglyMeasurable)
       (Real.exp (∑ k ∈ range (r (unaryClauseEquiv ι j)), Sθ (t (unaryClauseEquiv ι j) k)))
@@ -63,7 +62,7 @@ theorem gibbsSiteDensity_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → 
   have hprob : ∀ j, IsProbabilityMeasure (η.tilted (g j)) := fun j =>
     isProbabilityMeasure_tilted (hint j)
   -- the density of the one-spin marginal of the Gibbs measure
-  have h1 := map_tilted_dilutedEnergy_eq_withDensity η r t hθm' hθle i
+  have h1 := map_tilted_dilutedEnergy_eq_withDensity η r t hθm' hθ i
   rw [tilted_pi_dilutedEnergy_unary, (measurePreserving_eval (fun j => η.tilted (g j)) i).map_eq]
     at h1
   set D : α → ℝ := fun x => Real.exp (g i x) / ∫ y, Real.exp (g i y) ∂η with hD
@@ -79,7 +78,7 @@ theorem gibbsSiteDensity_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → 
   have hYae : ⇑(gibbsSiteDensity 1 θ η r t i) =ᵐ[η] D := by
     have h2 := (withDensity_eq_iff (hDm.ennreal_ofReal.aemeasurable)
       (Lp.aestronglyMeasurable _).aemeasurable.ennreal_ofReal hfi).1 (hT.symm.trans h1)
-    filter_upwards [h2, (gibbsSiteDensity_mem η r t hθm' hθle i).1] with x hx hx0
+    filter_upwards [h2, (gibbsSiteDensity_mem η r t hθm' hθ i).1] with x hx hx0
     exact ((ENNReal.ofReal_eq_ofReal_iff (hD0 x) hx0).1 hx).symm
   -- the field (6.137) with no cavity spins
   have hc := coeFn_normalizedProductAverage (η := η)
@@ -88,7 +87,7 @@ theorem gibbsSiteDensity_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → 
         θ (t (unaryClauseEquiv ι i) j) (Fin.snoc (fun k : Fin 0 => σ (j, k)) ε)))
     (X := fun i' => X (Prod.map Fin.val Fin.val i'))
     (measurable_cavityWeight hθm' _ _) (fun _ _ => Real.exp_pos _)
-    (fun σ ε => cavityWeight_le hθ _ _ σ ε) (fun i' => isEmptyElim i')
+    (fun σ ε => cavityWeight_le_of_le hθ _ _ σ ε) (fun i' => isEmptyElim i')
     (fun i' => isEmptyElim i')
   refine Lp.ext ?_
   filter_upwards [hYae, hc] with x hx hcx
@@ -106,17 +105,30 @@ theorem gibbsSiteDensity_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → 
 variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
   [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
 
+/-- A unary clause has no cavity spins. Its field law only uses the count and marks. -/
+theorem continuousSpinOperator_unary_eq_map {θ : T → (Fin 1 → α) → ℝ} (ν : Measure T)
+    [IsProbabilityMeasure ν] (lam : ℝ≥0) (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
+    {X : ℕ × ℕ → Lp ℝ 1 η}
+    (hG : Measurable fun b : ℕ × (ℕ → T) => fieldAt[η, θ, 0, b.1, b.2, X]) :
+    continuousSpinOperator η θ ν lam μ =
+      ((poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
+        (fun b => fieldAt[η, θ, 0, b.1, b.2, X]) := by
+  rw [continuousSpinOperator, ← Measure.map_prod_prod_comp_fst (poissonMeasure lam)
+    (Measure.infinitePi fun _ : ℕ => ν) (Measure.infinitePi fun _ : ℕ × ℕ => μ) hG]
+  exact congrArg (fun F => Measure.map F _)
+    (funext fun p => normalizedProductAverage_of_isEmpty _ _ _)
+
 /-- **The law of the Gibbs densities of unary clauses is a product measure**, the one-site law
 being `continuousSpinOperator η θ ν lam μ` (which does not depend on `μ` when `q = 0`). -/
 theorem siteDensityLaw_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → α) → ℝ} {Sθ : T → ℝ}
-    (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T)
+    (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T)
     [IsProbabilityMeasure ν] (lam : ℝ≥0) (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ] :
     siteDensityLaw η θ ν lam ι = Measure.pi fun _ : ι => continuousSpinOperator η θ ν lam μ := by
   obtain ⟨hX0, hX1⟩ := (exists_ae_nonneg_integral_eq_one (η := η)).choose_spec
   set X0 : ℕ × ℕ → Lp ℝ 1 η := fun _ => (exists_ae_nonneg_integral_eq_one (η := η)).choose
   have hG : Measurable fun b : ℕ × (ℕ → T) => fieldAt[η, θ, 0, b.1, b.2, X0] :=
     measurable_from_prod_countable_right fun r =>
-      measurable_continuousSpinField_params hθm hθ r (X := X0) (fun _ => hX0) (fun _ => hX1)
+      measurable_continuousSpinField_params_of_le hθm hθ r (X := X0) (fun _ => hX0) (fun _ => hX1)
   rw [siteDensityLaw]
   have h : (fun (ω : {I : Finset ι // I.card = 0 + 1} → ℕ × (ℕ → T)) (i : ι) =>
       gibbsSiteDensity (0 + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) i) =
@@ -124,10 +136,7 @@ theorem siteDensityLaw_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 → α
     funext fun ω => funext fun i => gibbsSiteDensity_unary η hθm hθ _ _ X0 i
   rw [h, map_dilutedDisorder_unary ν lam hG]
   refine congrArg _ (funext fun _ => ?_)
-  rw [continuousSpinOperator, ← Measure.map_prod_prod_comp_fst (poissonMeasure lam)
-    (Measure.infinitePi fun _ : ℕ => ν) (Measure.infinitePi fun _ : ℕ × ℕ => μ) hG]
-  exact congrArg (fun F => Measure.map F _)
-    (funext fun p => normalizedProductAverage_of_isEmpty _ _ _)
+  exact (continuousSpinOperator_unary_eq_map η ν lam μ hG).symm
 
 /-- **Theorem 6.6.4 for `p = 1` (unary clauses)**: the cost `c γ N k` vanishes. Every fixed point
 `μ = T μ` is the one-site law, which is the law of each Gibbs density, so the Gibbs densities of
@@ -143,7 +152,7 @@ theorem continuousSpinCost_unary [IsProbabilityMeasure η] {θ : T → (Fin 1 �
     rw [Nat.choose_zero_right, Nat.cast_one, mul_one] at hlam
     exact_mod_cast hlam
   subst hl
-  rw [siteDensityLaw_unary η hθm hθ ν lam μ, hfix,
+  rw [siteDensityLaw_unary η hθm (fun t x => le_of_abs_le (hθ t x)) ν lam μ, hfix,
     transportCost_self_of_diag _ (fun x => by simp) _]
   rfl
 
@@ -159,7 +168,7 @@ theorem exists_coupling_siteDensities_unary [IsProbabilityMeasure η] {θ : T �
       π.fst = siteDensityLaw η θ ν lam ι ∧ π.snd = Measure.pi (fun _ : ι => μ) ∧
       ∫⁻ p, ∑ i ∈ s, edist (p.1 i) (p.2 i) ∂π = 0 := by
   have hlaw : siteDensityLaw η θ ν lam ι = Measure.pi fun _ : ι => μ := by
-    rw [siteDensityLaw_unary η hθm hθ ν lam μ, hfix]
+    rw [siteDensityLaw_unary η hθm (fun t x => le_of_abs_le (hθ t x)) ν lam μ, hfix]
   have hd : Measurable fun x : ι → Lp ℝ 1 η => (x, x) := measurable_id.prodMk measurable_id
   refine ⟨(Measure.pi fun _ : ι => μ).map fun x => (x, x), ?_, ?_, ?_⟩
   · rw [Measure.fst, Measure.map_map measurable_fst hd, hlaw]

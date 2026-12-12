@@ -92,7 +92,8 @@ theorem measurable_cavityWeight (hθ : ∀ s, Measurable (θ s)) (r : ℕ) (t : 
   exact measurable_snoc_pair.comp h
 
 omit [MeasurableSpace α] in
-private theorem cavityWeight_le_of_le (hθ : ∀ s x, θ s x ≤ Sθ s) (r : ℕ) (t : ℕ → T)
+/-- An upper bound on the clause marks bounds the exponential cavity weight. -/
+theorem cavityWeight_le_of_le (hθ : ∀ s x, θ s x ≤ Sθ s) (r : ℕ) (t : ℕ → T)
     (σ : Fin r × Fin q → α) (ε : α) :
     Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε)) ≤
       Real.exp (∑ j : Fin r, Sθ (t j)) :=
@@ -228,15 +229,22 @@ private theorem measurable_cavityWeight_param (hθm : Measurable (Function.uncur
     ((measurable_pi_apply (j : ℕ)).comp measurable_fst).prodMk (measurable_snoc_pair.comp hin)
   exact hθm.comp h
 
-/-- The field is measurable in the clause parameters, for fixed cavity values. -/
-theorem measurable_continuousSpinField_params (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) {X : ℕ × ℕ → Lp ℝ 1 η}
+/-- The field is measurable in the clause parameters for fixed densities and marks bounded above. -/
+theorem measurable_continuousSpinField_params_of_le (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ s x, θ s x ≤ Sθ s) (r : ℕ) {X : ℕ × ℕ → Lp ℝ 1 η}
     (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) :
     Measurable fun t : ℕ → T => fieldAt[η, θ, q, r, t, X] := by
   exact measurable_normalizedProductAverage_param
     (M := fun t => Real.exp (∑ j : Fin r, Sθ (t j))) (measurable_cavityWeight_param hθm r)
-    (fun _ _ _ => Real.exp_pos _) (fun t σ ε => cavityWeight_le hθ r t σ ε)
+    (fun _ _ _ => Real.exp_pos _) (fun t σ ε => cavityWeight_le_of_le hθ r t σ ε)
     (fun _ => hX0 _) (fun _ => hX1 _)
+
+/-- The field is measurable in the clause parameters, for fixed cavity values. -/
+theorem measurable_continuousSpinField_params (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ s x, |θ s x| ≤ Sθ s) (r : ℕ) {X : ℕ × ℕ → Lp ℝ 1 η}
+    (hX0 : ∀ i, 0 ≤ᵐ[η] X i) (hX1 : ∀ i, ∫ x, X i x ∂η = 1) :
+    Measurable fun t : ℕ → T => fieldAt[η, θ, q, r, t, X] :=
+  measurable_continuousSpinField_params_of_le hθm (fun t x => le_of_abs_le (hθ t x)) r hX0 hX1
 
 /-- The field is jointly measurable in the clause parameters and the cavity values for marks
 bounded above and cavity values in the closed set of densities. -/

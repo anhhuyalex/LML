@@ -110,4 +110,21 @@ theorem transportCost_map_poissonMeasure_prod_le (R : Measure Ω) [IsProbability
     _ = c * poissonMeasure δ {0}ᶜ := lintegral_indicator_const (MeasurableSet.of_discrete) _
     _ ≤ c * δ := mul_le_mul' le_rfl (poissonMeasure_ne_zero_le δ)
 
+/-- For a fixed mark law and a bounded range at each mark, the Poisson mixture is Lipschitz in
+its mean for the transport cost. -/
+theorem transportCost_map_poissonMeasure_prod_le_abs_sub (R : Measure Ω) [IsProbabilityMeasure R]
+    {F : ℕ × Ω → Y} (hF : Measurable F) {c : ℝ≥0∞}
+    (hdiam : ∀ ω n m, edist (F (n, ω)) (F (m, ω)) ≤ c) (a b : ℝ≥0) :
+    transportCost edist (((poissonMeasure a).prod R).map F) (((poissonMeasure b).prod R).map F) ≤
+      c * ENNReal.ofReal |(a : ℝ) - b| := by
+  wlog hab : a ≤ b generalizing a b
+  · rw [transportCost_edist_comm, abs_sub_comm]
+    exact this b a (le_of_not_ge hab)
+  have h := transportCost_map_poissonMeasure_prod_le R F a (b - a)
+    hF.aemeasurable hF.aemeasurable (ae_of_all _ fun z n m _ => hdiam z.2 n (n + m))
+  rw [add_tsub_cancel_of_le hab] at h
+  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast hab)),
+    ← NNReal.coe_sub hab, ENNReal.ofReal_coe_nnreal]
+  exact h
+
 end MeasureTheory

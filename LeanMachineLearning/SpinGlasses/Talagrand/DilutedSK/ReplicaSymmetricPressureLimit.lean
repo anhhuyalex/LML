@@ -55,12 +55,8 @@ theorem exists_tendsto_dilutedPressure_abs_sub_le {θ : T → (Fin (q + 1) → �
     max 1 (4 * (q + 1 : ℕ) * γ₀ * ((q + 1 : ℕ) * (1 + γ₀) + 1)) + 2 * K₁) * E2) with hKx
   have hθm' : ∀ s, Measurable fun x => θ x s := fun s => hθm.comp measurable_prodMk_right
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
-  have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
-    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
-  have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
-    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
   have hSint : Integrable Sθ ν :=
-    integrable_of_integrable_exp_mul hSm.aemeasurable (ae_of_all _ hS0) two_pos hE
+    integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   set f : ℕ → ℝ → ℝ := fun n t => dilutedPressure (Fin (n + (q + 2))) (q + 1) θ ν t with hf
   set h : ℝ → ℝ := fun t => ((q + 1 : ℕ) : ℝ)⁻¹ * ∫ x, ∫ y : Fin (q + 1) → ℝ,
     log (∑ s : Fin (q + 1) → ℤˣ, (∏ ℓ, (1 + y ℓ * ((s ℓ : ℤ) : ℝ)) / 2) * exp (θ x s))
