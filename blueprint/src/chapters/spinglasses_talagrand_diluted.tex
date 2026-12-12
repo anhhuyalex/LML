@@ -5397,7 +5397,22 @@ Let $Y$ be a complete separable metric space with $\mathrm{edist}\le D<\infty$, 
 \end{theorem}
 
 \begin{proof}
-1. Moments $\nu\mapsto\int\prod_{s\le n}g_{f_s}\,d\nu$ are $n$-Lipschitz for $W$ (the easy half of the Kantorovich--Rubinstein inequality: $|\prod a_s-\prod b_s|\le\sum|a_s-b_s|$ for numbers in $[-1,1]$; \texttt{lipschitzWith\_list\_prod}, \texttt{tendsto\_integral\_of\_tendsto\_transportCost}), the book's $|\psi(\nu)-\psi(\nu')|\le n\,d(\nu,\nu')$. 2. Suppose the claim fails: along a subsequence $W(\mu_N,T(\mu_N))\ge\varepsilon$. By Theorem~\ref{thm:sg-tal:tail-weak-limit} a further subsequence $\mu_{N(k)}\to\nu$ for $W$, $\nu$ a tight probability measure. 3. $T(\mu_{N(k)})\to T(\nu)$ for $W$ by continuity of $T$, hence by the triangle inequality $W(\nu,T\nu)\ge\varepsilon$ (in $\overline{\mathbb R}_{\ge0}$ if $W(\nu,T\nu)<\varepsilon$ the three terms of $W(\mu_{N(k)},T\mu_{N(k)})\le W(\mu_{N(k)},\nu)+W(\nu,T\nu)+W(T\nu,T\mu_{N(k)})$ would eventually add up below $\varepsilon$). 4. By step~1 and the hypothesis, $\int\prod g\,d\nu=\int\prod g\,dT\nu$ for every list; by Theorem~\ref{thm:sg-tal:tail-ext-moments}, $\nu=T\nu$, so $W(\nu,T\nu)=0$, a contradiction.
+If each $g_{f_s}$ is $1$-Lipschitz and takes values in $[-1,1]$, the product is
+$n$-Lipschitz by expanding the difference of the products one factor at a time. Its integral
+is then $n$-Lipschitz with respect to the transport cost.
+
+Suppose $W(\mu_N,T\mu_N)\ge\varepsilon$ along a subsequence. Compactness gives a further
+subsequence $\mu_{N(k)}\to\nu$ for $W$. Continuity gives $T\mu_{N(k)}\to T\nu$. By the
+triangle inequality,
+\[
+\varepsilon \le
+ W(\mu_{N(k)},\nu)+W(\nu,T\nu)+W(T\nu,T\mu_{N(k)}).
+\]
+The first and last terms tend to zero, so $W(\nu,T\nu)\ge\varepsilon$.
+
+By the moment hypothesis and the Lipschitz estimate, the integrals of each product agree
+under $\nu$ and $T\nu$. Theorem~\ref{thm:sg-tal:tail-ext-moments} identifies these measures,
+contradicting the positive transport cost.
 \end{proof}
 
 \begin{lemma}[Lemma 6.7.15: $\mathcal D(B)$ is norm-compact in $L^1(\eta)$]\label{lem:sg-tal:tail-6715}

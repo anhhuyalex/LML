@@ -462,7 +462,7 @@ theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.u
           ∂Measure.pi (fun _ : {j // j ∉ ({a} : Finset ι)} => μ) := by
       intro ω₀
       simp only [hQdef, fun ρ => congrFun (hFpt ω₀) ρ]
-    have hpt := abs_integral_log_cavity_sub_le hθm hSm hθ hU2 h632 h632m hK₀ hγm hC lam hlam
+    have hpt := abs_integral_log_cavity_sub_le hθm hSm hθ hU2 h632 h632m hγm hC lam hlam
       hcost hμm hμ hfixm hfix r t
     set Q0 : ℝ := ∫ y : {j // j ∉ ({a} : Finset ι)} → ℝ, log (∑ ρ : {j // j ∉ ({a} : Finset ι)} →
       ℤˣ, (∏ i, (1 + y i * ((ρ i : ℤ) : ℝ)) / 2) * cavityObservable (q + 1) θ a r t ρ)

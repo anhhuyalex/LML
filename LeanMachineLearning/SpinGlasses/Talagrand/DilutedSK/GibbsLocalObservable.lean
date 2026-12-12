@@ -142,6 +142,7 @@ theorem integral_abs_gibbs_sub_average_le [Nonempty ι] {θ : T → (Fin p → �
   refine key.trans (le_of_eq ?_)
   ring
 
+omit [LinearOrder ι] in
 /-- **`y ↦ log ⟨F⟩_y` is Lipschitz for the `ℓ¹` distance on `K`, so its mean is controlled by a
 transport cost.** Let `F` depend only on the spins of `K` with `e^{-s} ≤ F ≤ e^s`, and
 `⟨F⟩_y = ∑_ρ ∏_i (1 + y_i ρ_i) / 2 · F ρ`. For two probability measures `L`, `ρ₀` on `ι → ℝ`
