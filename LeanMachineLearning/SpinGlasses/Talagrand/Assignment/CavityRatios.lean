@@ -67,6 +67,14 @@ scoped notation "R[" a "](" S ", " T ", " j₀ ", " j ")" =>
     Z[a](S, Finset.erase T j) * Z[a](S, Finset.erase T j₀)) /
     Z[a](S, T) ^ 2
 
+/-- Column cavity ratio `u(j) = Z(S, T - j) / Z(S, T)` (Talagrand (7.8)). -/
+scoped notation "colRatio[" a "](" S ", " T ", " j ")" =>
+  (Z[a](S, Finset.erase T j) / Z[a](S, T))
+
+/-- Row cavity ratio `w(i) = Z(S - i, T) / Z(S, T)` (Talagrand (7.8)). -/
+scoped notation "rowRatio[" a "](" S ", " T ", " i ")" =>
+  (Z[a](Finset.erase S i, T) / Z[a](S, T))
+
 end SpinGlasses.Assignment
 
 open scoped SpinGlasses.Assignment

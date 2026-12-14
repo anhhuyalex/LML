@@ -89,6 +89,12 @@ section Quadratic
 
 variable [PseudoEMetricSpace α] [BorelSpace α] [SecondCountableTopology α]
 
+/-- The quadratic transport cost is symmetric in its two measures. -/
+theorem transportCost_edist_sq_comm (μ ν : Measure α) :
+    transportCost (fun x y => edist x y ^ 2) μ ν =
+      transportCost (fun x y => edist x y ^ 2) ν μ :=
+  transportCost_comm (fun x y => by rw [edist_comm]) μ ν
+
 /-- **Talagrand (7.72).** For the quadratic cost `edist ^ 2` on a second-countable standard Borel
 space, `Δ(μ, ρ) ≤ 2 (Δ(μ, ν) + Δ(ν, ρ))`. This replaces the triangle inequality for `Δ^{1/2}`. -/
 theorem transportCost_edist_sq_le_two_mul_add [StandardBorelSpace α] [Nonempty α]

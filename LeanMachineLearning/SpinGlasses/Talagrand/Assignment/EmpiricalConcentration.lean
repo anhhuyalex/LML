@@ -12,7 +12,7 @@ import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
-import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 
 /-!
 # Empirical-measure concentration for the assignment problem (Talagrand, Section 7.5)
@@ -54,18 +54,6 @@ open Finset MeasureTheory ProbabilityTheory Real Filter Topology
 open scoped EmbeddingSum SpinGlasses.Assignment ENNReal
 
 namespace SpinGlasses
-
-local notation "weightLaw[" γ "]" =>
-  Measure.map (fun x : ℝ => exp (-(γ * x))) (volume.restrict (Set.Icc (0 : ℝ) 1))
-
-local notation "weightMatrixLaw[" ι ", " κ ", " γ "]" =>
-  (Measure.pi fun _ : ι => Measure.pi fun _ : κ => weightLaw[γ])
-
-local notation "colRatio[" a "](" S ", " T ", " j ")" =>
-  (Z[a](S, Finset.erase T j) / Z[a](S, T))
-
-local notation "rowRatio[" a "](" S ", " T ", " i ")" =>
-  (Z[a](Finset.erase S i, T) / Z[a](S, T))
 
 /-! ### Section 1: Fourth moment of the row ratio `w` (used in (7.80)) -/
 

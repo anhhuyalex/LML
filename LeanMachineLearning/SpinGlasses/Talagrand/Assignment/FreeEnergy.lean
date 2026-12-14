@@ -55,21 +55,9 @@ We formalize milestone M10 of the Chapter 7 plan (gate G5; notes Section 1):
 @[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Real Set Filter Topology
-open scoped EmbeddingSum ENNReal
+open scoped EmbeddingSum ENNReal SpinGlasses.Assignment
 
 namespace SpinGlasses
-
-local notation "weightLaw[" γ "]" =>
-  Measure.map (fun x : ℝ => exp (-(γ * x))) (volume.restrict (Icc (0 : ℝ) 1))
-
-local notation "weightMatrixLaw[" ι ", " κ ", " γ "]" =>
-  (Measure.pi fun _ : ι => Measure.pi fun _ : κ => weightLaw[γ])
-
-local notation "colRatio[" a "](" S ", " T ", " j ")" =>
-  (Z[a](S, Finset.erase T j) / Z[a](S, T))
-
-local notation "rowRatio[" a "](" S ", " T ", " i ")" =>
-  (Z[a](Finset.erase S i, T) / Z[a](S, T))
 
 /-! ### Section 1: Annealed upper bound -/
 

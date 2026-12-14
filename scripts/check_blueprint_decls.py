@@ -58,6 +58,12 @@ def main():
         for c in close[:5]:
             print(f"    candidate in lean_decls: {c}")
     if out.returncode != 0 and not missing:
+        if "unknown module prefix" in out.stderr:
+            # checkdecls imports the root of every lean_lib; this is what it prints when one of them
+            # (usually LMLTutorial, built by scripts/build_docs.sh) has no .olean yet.
+            print("::error::checkdecls could not load the Lean libraries because they are "
+                  "not built. An earlier build step failed or was skipped: fix that first; "
+                  "the \\lean names were not checked.")
         print(out.stderr[-3000:])
         return out.returncode
     if missing:

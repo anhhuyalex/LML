@@ -42,21 +42,9 @@ uses:
 @[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Real Set Filter Topology
-open scoped EmbeddingSum ENNReal
+open scoped EmbeddingSum ENNReal SpinGlasses.Assignment
 
 namespace SpinGlasses
-
-local notation "weightLaw[" γ "]" =>
-  Measure.map (fun x : ℝ => exp (-(γ * x))) (volume.restrict (Icc (0 : ℝ) 1))
-
-local notation "weightMatrixLaw[" ι ", " κ ", " γ "]" =>
-  (Measure.pi fun _ : ι => Measure.pi fun _ : κ => weightLaw[γ])
-
-local notation "colRatio[" a "](" S ", " T ", " j ")" =>
-  (Z[a](S, Finset.erase T j) / Z[a](S, T))
-
-local notation "rowRatio[" a "](" S ", " T ", " i ")" =>
-  (Z[a](Finset.erase S i, T) / Z[a](S, T))
 
 /-! ### Section 2: Propositions 7.6.4 and 7.6.6 and Theorem 7.1.2 -/
 
@@ -693,7 +681,7 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
         ENNReal.ofReal Cν * (2 * (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ + I)) := by
       have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) νbar =
           transportCost (fun x y : ℝ => edist x y ^ 2) νbar (ν' N) := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       rw [hsymm]
       refine ha_7512.trans (mul_le_mul_right ?_ _)
       have hpt : ∀ a' : Fin N → Fin (M N) → ℝ,
@@ -702,7 +690,7 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
             2 * transportCost (fun x y : ℝ => edist x y ^ 2) (μ_emp N a') (μ' N) := fun a' => by
         have hsymm' : transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) (μ_emp N a') =
             transportCost (fun x y : ℝ => edist x y ^ 2) (μ_emp N a') (μ' N) := by
-          rw [transportCost_swap]; simp_rw [edist_comm]
+          rw [transportCost_edist_sq_comm]
         rw [← mul_add, ← hsymm']
         exact transportCost_edist_sq_le_two_mul_add _ (μ' N) _
       refine (lintegral_mono hpt).trans ?_
@@ -716,7 +704,7 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
           (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹))) := by
       have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) νbar Aμ =
           transportCost (fun x y : ℝ => edist x y ^ 2) Aμ νbar := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       rw [hsymm]
       have hZ : Z[a]((Finset.univ : Finset (Fin N)), (Finset.univ : Finset (Fin (M N)))) ≠ 0 :=
         (Finset.embeddingSum_pos (fun x _ y _ => ha_pos x y) (by simpa using hMN)).ne'
@@ -733,10 +721,10 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
       refine h782.trans (add_le_add le_rfl (mul_le_mul_right ?_ _))
       have hsymm1 : transportCost (fun x y : ℝ => edist x y ^ 2) μ (μ' N) =
           transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) μ := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       have hsymm2 : transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) (μ_emp N a) =
           transportCost (fun x y : ℝ => edist x y ^ 2) (μ_emp N a) (μ' N) := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       refine (transportCost_edist_sq_le_two_mul_add μ (μ' N) (μ_emp N a)).trans ?_
       rw [hsymm1, hsymm2]
       gcongr
@@ -1007,10 +995,10 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
           (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹)) := by
       have hsymm1 : transportCost (fun x y : ℝ => edist x y ^ 2) ν (ν' N) =
           transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       have hsymm2 : transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) (ν_emp N a) =
           transportCost (fun x y : ℝ => edist x y ^ 2) (ν_emp N a) (ν' N) := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       refine (transportCost_edist_sq_le_two_mul_add ν (ν' N) (ν_emp N a)).trans ?_
       rw [hsymm1, hsymm2]; gcongr
     have hw2_le : (N : ℝ)⁻¹ * ∑ i : Fin N, rowRatio[a](Finset.univ, Finset.univ, i) ^ 2 ≤ M₂ := by
@@ -1055,7 +1043,7 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
         rw [hδ0_emp]
         have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) (ν_emp N a) ν =
             transportCost (fun x y : ℝ => edist x y ^ 2) ν (ν_emp N a) := by
-          rw [transportCost_swap]; simp_rw [edist_comm]
+          rw [transportCost_edist_sq_comm]
         refine (transportCost_edist_sq_le_two_mul_add _ ν _).trans ?_
         have hfin : C ^ (2⁻¹ : ℝ) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by norm_num) hC
         have hM2_eq : ENNReal.ofReal M₂ = 2 * 1 + 2 * C ^ (2⁻¹ : ℝ) := by
@@ -1070,7 +1058,7 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
         ENNReal.ofReal (2 / β ^ 2) * (2 * (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ + I)) := by
       have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) μbar =
           transportCost (fun x y : ℝ => edist x y ^ 2) μbar (μ' N) := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       rw [hsymm]
       refine ha_757.trans (mul_le_mul_right ?_ _)
       have hpt : ∀ a' : Fin N → Fin (M N) → ℝ,
@@ -1079,7 +1067,7 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
             2 * transportCost (fun x y : ℝ => edist x y ^ 2) (ν_emp N a') (ν' N) := fun a' => by
         have hsymm' : transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) (ν_emp N a') =
             transportCost (fun x y : ℝ => edist x y ^ 2) (ν_emp N a') (ν' N) := by
-          rw [transportCost_swap]; simp_rw [edist_comm]
+          rw [transportCost_edist_sq_comm]
         rw [← mul_add, ← hsymm']
         exact transportCost_edist_sq_le_two_mul_add _ (ν' N) _
       refine (lintegral_mono hpt).trans ?_
@@ -1092,7 +1080,7 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
           (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹))) := by
       have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) μbar Bν =
           transportCost (fun x y : ℝ => edist x y ^ 2) Bν μbar := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       rw [hsymm]
       have h787 := hBν hγ (w := fun i : Fin N => rowRatio[a](Finset.univ, Finset.univ, i))
         (fun i => div_nonneg (Finset.embeddingSum_nonneg fun x _ y _ => (ha_pos x y).le)

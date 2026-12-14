@@ -47,14 +47,11 @@ We formalize the technical scaling estimates of Section 7.6 of Talagrand's
 @[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Real Set
-open scoped ENNReal
+open scoped ENNReal SpinGlasses.Assignment
 
 namespace SpinGlasses
 
 local notation "unifLaw" => (volume.restrict (Icc (0 : ℝ) 1))
-
-local notation "weightLaw[" γ "]" =>
-  Measure.map (fun x : ℝ => exp (-(γ * x))) (volume.restrict (Icc (0 : ℝ) 1))
 
 /-! ### Section 1: Block repetition (Proposition 7.6.8) -/
 
@@ -1288,7 +1285,7 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
   -- Step 4: Glue `L - LRep - LRep' - L'` via `transportCost_edist_sq_le_two_mul_add` twice
   have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) LRep' L' =
       transportCost (fun x y : ℝ => edist x y ^ 2) L' LRep' := by
-    rw [transportCost_swap]; simp_rw [edist_comm]
+    rw [transportCost_edist_sq_comm]
   have hglue : transportCost (fun x y : ℝ => edist x y ^ 2) L L' ≤
       2 * transportCost (fun x y : ℝ => edist x y ^ 2) L LRep +
       4 * transportCost (fun x y : ℝ => edist x y ^ 2) LRep LRep' +

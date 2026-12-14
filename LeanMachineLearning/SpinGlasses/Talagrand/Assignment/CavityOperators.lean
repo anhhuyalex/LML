@@ -40,12 +40,9 @@ We formalize Propositions 7.6.2 and 7.6.5 of Talagrand's *Mean Field Models for 
 @[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Real Set Filter Topology
-open scoped ENNReal
+open scoped ENNReal SpinGlasses.Assignment
 
 namespace SpinGlasses
-
-local notation "weightLaw[" γ "]" =>
-  Measure.map (fun x : ℝ => exp (-(γ * x))) (volume.restrict (Icc (0 : ℝ) 1))
 
 /-! ### The row-ratio and column-ratio limit laws: sampling forms (7.82) and (7.87)
 
@@ -555,7 +552,7 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
         atTop (𝓝 0) := by
       have hsymm : ∀ k, transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) Aμ =
           transportCost (fun x y : ℝ => edist x y ^ 2) Aμ (θ k) := fun k => by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       simp_rw [hsymm]
       have hrhs : Tendsto (fun k =>
           ENNReal.ofReal (K₁ * (1 / (N_s k : ℝ) + |(M_s k : ℝ) / N_s k - (1 + α)|) +
@@ -571,7 +568,7 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
           simpa using ha.add hb
         have h2 : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) μ
             (empiricalMeasure (u_s k))) atTop (𝓝 0) := by
-          refine hu_Δ.congr fun k => by rw [transportCost_swap]; simp_rw [edist_comm]
+          refine hu_Δ.congr fun k => by rw [transportCost_edist_sq_comm]
         have h3 := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (L₂ * β ^ 3)) h2
           (Or.inr ENNReal.ofReal_ne_top)
         simpa using (ENNReal.tendsto_ofReal h1).add h3
@@ -597,10 +594,10 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
         simpa [sub_sq_comm (∫ x, x ∂μ')] using ha.add hb
       have h2 : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) μ
           (empiricalMeasure (u_s k))) atTop (𝓝 0) := by
-        refine hu_Δ.congr fun k => by rw [transportCost_swap]; simp_rw [edist_comm]
+        refine hu_Δ.congr fun k => by rw [transportCost_edist_sq_comm]
       have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) μ' μ =
           transportCost (fun x y : ℝ => edist x y ^ 2) μ μ' := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       have hΔ := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (L₂ * β ^ 3))
         (ENNReal.Tendsto.const_mul (a := (2 : ℝ≥0∞))
           ((tendsto_const_nhds (x := transportCost (fun x y : ℝ => edist x y ^ 2) μ' μ)).add h2)
@@ -610,7 +607,7 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
     have hle_c : ∀ k, transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) Aμ' ≤ c k := fun k => by
       have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) Aμ' =
           transportCost (fun x y : ℝ => edist x y ^ 2) Aμ' (θ k) := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       rw [hsymm]
       refine (hAμ' (hNs_β k) (hNsM k) (hMsκ k) (fun l => (hu_box k l).1)
         (fun l => (hu_box k l).2) (hu_mean k)).trans ?_
@@ -1037,7 +1034,7 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
   -- Step 3: Glue `L - LRep - LRep' - L'`
   have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) LRep' L' =
       transportCost (fun x y : ℝ => edist x y ^ 2) L' LRep' := by
-    rw [transportCost_swap]; simp_rw [edist_comm]
+    rw [transportCost_edist_sq_comm]
   have hglue : transportCost (fun x y : ℝ => edist x y ^ 2) L L' ≤
       2 * transportCost (fun x y : ℝ => edist x y ^ 2) L LRep +
       4 * transportCost (fun x y : ℝ => edist x y ^ 2) LRep LRep' +
@@ -1362,11 +1359,11 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
         atTop (𝓝 0) := by
       have hsymm : ∀ k, transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) Bν =
           transportCost (fun x y : ℝ => edist x y ^ 2) Bν (θ k) := fun k => by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       simp_rw [hsymm]
       have hΔ' : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) ν
           (empiricalMeasure (w_s k))) atTop (𝓝 0) :=
-        hw_Δ.congr fun k => by rw [transportCost_swap]; simp_rw [edist_comm]
+        hw_Δ.congr fun k => by rw [transportCost_edist_sq_comm]
       have hrhs : Tendsto (fun k =>
           ENNReal.ofReal ((18 / (β ^ 2 * N_s k) + 32 / (β ^ 4 * (N_s k : ℝ) ^ 2)) *
             ((N_s k : ℝ)⁻¹ * ∑ i : Fin (N_s k), w_s k i ^ 2)) +
@@ -1389,10 +1386,10 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
     have hc_lim : Tendsto c atTop (𝓝 C_lim) := by
       have hΔ' : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) ν
           (empiricalMeasure (w_s k))) atTop (𝓝 0) :=
-        hw_Δ.congr fun k => by rw [transportCost_swap]; simp_rw [edist_comm]
+        hw_Δ.congr fun k => by rw [transportCost_edist_sq_comm]
       have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) ν' ν =
           transportCost (fun x y : ℝ => edist x y ^ 2) ν ν' := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       have h1 := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (32 / β ^ 2))
         (ENNReal.Tendsto.const_mul (a := (2 : ℝ≥0∞))
           ((tendsto_const_nhds (x := transportCost (fun x y : ℝ => edist x y ^ 2) ν' ν)).add hΔ')
@@ -1403,7 +1400,7 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
     have hle_c : ∀ k, transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) Bν' ≤ c k := fun k => by
       have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) Bν' =
           transportCost (fun x y : ℝ => edist x y ^ 2) Bν' (θ k) := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
+        rw [transportCost_edist_sq_comm]
       rw [hsymm]
       refine (hBν' (hNs_β k) (hw_nn k)).trans ?_
       dsimp only [c]

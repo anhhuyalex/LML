@@ -90,15 +90,25 @@ theorem integral_exp_neg_mul_exp_neg_le {γ l : ℝ} (hγ : 1 ≤ γ) (hl : 1 �
       _ = exp (-(l * exp (-γ))) := by simp
       _ ≤ _ := exp_le_exp.2 (by linarith)
 
-/-- The law of the weight `a = exp (-γ X)` for `X` uniform on `[0, 1]` (Talagrand (7.6) with
-`γ = βN`). -/
-local notation "ρ[" γ "]" =>
+namespace Assignment
+
+/-- The law of a single uniform-cost weight `a = exp (-γ X)` for `X` uniform on `[0, 1]`
+(Talagrand (7.6) with `γ = βN`). -/
+scoped notation "weightLaw[" γ "]" =>
   Measure.map (fun x : ℝ => exp (-(γ * x))) (volume.restrict (Set.Icc (0 : ℝ) 1))
+
+/-- The product law of an `ι × κ` matrix of i.i.d. uniform-cost weights at scale `γ`. -/
+scoped notation "weightMatrixLaw[" ι ", " κ ", " γ "]" =>
+  (Measure.pi fun _ : ι => Measure.pi fun _ : κ => weightLaw[γ])
+
+end Assignment
+
+open scoped SpinGlasses.Assignment
 
 /-- **(W3), Lemma 7.4.9 for the law.** `E exp (-λ a) ≤ λ ^ (-1 / (2γ))` for `γ ≥ 1`, `λ ≥ 1`;
 this is the book's `exp (-log λ / (2βN))`. -/
 theorem integral_exp_neg_mul_map_exp_neg_mul_le {γ l : ℝ} (hγ : 1 ≤ γ) (hl : 1 ≤ l) :
-    ∫ a, exp (-(l * a)) ∂ρ[γ] ≤ l ^ (-(2 * γ)⁻¹) := by
+    ∫ a, exp (-(l * a)) ∂weightLaw[γ] ≤ l ^ (-(2 * γ)⁻¹) := by
   rw [integral_map_exp_neg_mul (g := fun a => exp (-(l * a))) (by fun_prop),
     rpow_def_of_pos (by linarith)]
   refine (integral_exp_neg_mul_exp_neg_le hγ hl).trans_eq ?_
