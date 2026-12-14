@@ -451,6 +451,177 @@ theorem lipschitzWith_tentFunction {a b : ℝ} (hab : a < b) {n : ℕ} (hn : 0 <
   have : |x - y| / ((b - a) / n) = (n : ℝ) / (b - a) * |x - y| := by field_simp
   rw [this]
 
+/-- **Corollary 7.5.6 (generic form with measurable upper envelope).** If `μ_N` and `ν_N` are
+random probability measures supported on `[a, b]` such that for every bounded Lipschitz function
+`f : ℝ → ℝ`, `E (∫ f dμ_N - ∫ f dν_N)² → 0`, then there exist measurable functions
+`g_N ≥ Δ(μ_N, ν_N)`
+a.e. with `∫⁻ g_N ∂P_N → 0`. -/
+theorem exists_measurable_ge_transportCost_edist_sq_tendsto_zero
+    {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)] {P : ∀ N, Measure (Ω N)}
+    [∀ N, IsProbabilityMeasure (P N)]
+    {a b : ℝ} (hab : a < b)
+    (μ ν : ∀ N, Ω N → Measure ℝ)
+    (hμp : ∀ N ω, IsProbabilityMeasure (μ N ω)) (hνp : ∀ N ω, IsProbabilityMeasure (ν N ω))
+    (hμ : ∀ᶠ N in atTop, ∀ᵐ ω ∂(P N), μ N ω (Icc a b)ᶜ = 0)
+    (hν : ∀ᶠ N in atTop, ∀ᵐ ω ∂(P N), ν N ω (Icc a b)ᶜ = 0)
+    (hmeas : ∀ (f : ℝ → ℝ) (K : NNReal), LipschitzWith K f → (∀ x, 0 ≤ f x ∧ f x ≤ 1) → ∀ N,
+      Measurable (fun ω => ∫ x, f x ∂(μ N ω) - ∫ x, f x ∂(ν N ω)))
+    (hlim : ∀ (f : ℝ → ℝ) (K : NNReal), LipschitzWith K f → (∀ x, 0 ≤ f x ∧ f x ≤ 1) →
+      Tendsto (fun N => ∫ ω, (∫ x, f x ∂(μ N ω) - ∫ x, f x ∂(ν N ω)) ^ 2 ∂(P N))
+        atTop (𝓝 0)) :
+    ∃ g : ∀ N, Ω N → ℝ≥0∞,
+      (∀ N, Measurable (g N)) ∧
+      (∀ᶠ N in atTop, ∀ᵐ ω ∂(P N),
+        transportCost (fun x y : ℝ => edist x y ^ 2) (μ N ω) (ν N ω) ≤ g N ω) ∧
+      Tendsto (fun N => ∫⁻ ω, g N ω ∂(P N)) atTop (𝓝 0) := by
+  -- For each m ≥ 1, let U m N ω be the tent-function upper bound with grid size m.
+  -- Taking g N ω = ⨅ m : ℕ, U (m + 1) N ω gives a measurable upper envelope whose integral
+  -- is at most ∫⁻ U (m + 1) N for every m, hence tends to 0!
+  let U (m N : ℕ) (ω : Ω N) : ℝ≥0∞ :=
+    ENNReal.ofReal (b - a) * (2 * ENNReal.ofReal ((b - a) / (m + 1 : ℕ)) +
+      ENNReal.ofReal (b - a) * ∑ i : Fin (m + 1 + 1), ENNReal.ofReal
+        |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+          ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)|)
+  have hUm : ∀ m N, Measurable (U m N) := fun m N =>
+    measurable_const.mul (measurable_const.add (measurable_const.mul (Finset.measurable_sum _
+      fun i _ => (continuous_abs.measurable.comp (hmeas _ _
+        (lipschitzWith_tentFunction hab (Nat.succ_pos m) i)
+        (fun x => ⟨tentFunction_nonneg a b (m + 1) i x, tentFunction_le_one a b (m + 1) i x⟩)
+        N)).ennreal_ofReal)))
+  refine ⟨fun N ω => ⨅ m : ℕ, U m N ω, fun N => Measurable.iInf (fun m => hUm m N), ?_, ?_⟩
+  · filter_upwards [hμ, hν] with N hμN hνN
+    filter_upwards [hμN, hνN] with ω h1 h2
+    exact le_iInf fun m => @transportCost_edist_sq_le_sum_tentFunction _ _ hab (m + 1)
+      (Nat.succ_pos m) (μ N ω) (ν N ω) (hμp N ω) (hνp N ω) h1 h2
+  · rw [ENNReal.tendsto_nhds_zero]
+    intro ε hε
+    by_cases hεt : ε = ⊤
+    · exact Eventually.of_forall fun _ => hεt ▸ le_top
+    have hba : 0 < b - a := sub_pos.2 hab
+    have hDt : ENNReal.ofReal (b - a) ≠ ⊤ := ENNReal.ofReal_ne_top
+    have hε2_pos : 0 < (ε / 2).toReal :=
+      ENNReal.toReal_pos (ENNReal.half_pos hε.ne').ne' (ENNReal.div_ne_top hεt two_ne_zero)
+    obtain ⟨m, hm_gt⟩ := exists_nat_gt (2 * (b - a) ^ 2 / (ε / 2).toReal)
+    have hfirst :
+        ENNReal.ofReal (b - a) * (2 * ENNReal.ofReal ((b - a) / (m + 1 : ℕ))) ≤ ε / 2 := by
+      have hreal : (b - a) * (2 * ((b - a) / (m + 1 : ℕ))) ≤ (ε / 2).toReal := by
+        have hmR : (0 : ℝ) < (m + 1 : ℕ) := Nat.cast_pos.2 (Nat.succ_pos m)
+        have hlt : 2 * (b - a) ^ 2 / (ε / 2).toReal < (m + 1 : ℕ) :=
+          hm_gt.trans (by exact_mod_cast Nat.lt_succ_self m)
+        have h1 : 2 * (b - a) ^ 2 / ((m + 1 : ℕ) : ℝ) < (ε / 2).toReal :=
+          (div_lt_iff₀ hmR).2 ((div_lt_iff₀ hε2_pos).1 hlt |>.trans_eq (mul_comm _ _))
+        linarith [show (b - a) * (2 * ((b - a) / ((m + 1 : ℕ) : ℝ))) =
+          2 * (b - a) ^ 2 / ((m + 1 : ℕ) : ℝ) by ring]
+      calc ENNReal.ofReal (b - a) * (2 * ENNReal.ofReal ((b - a) / (m + 1 : ℕ)))
+          = ENNReal.ofReal ((b - a) * (2 * ((b - a) / (m + 1 : ℕ)))) := by
+            rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity),
+              ← ENNReal.ofReal_mul hba.le]
+        _ ≤ ENNReal.ofReal (ε / 2).toReal := ENNReal.ofReal_le_ofReal hreal
+        _ = ε / 2 := ENNReal.ofReal_toReal (ENNReal.div_ne_top hεt two_ne_zero)
+    have hterm : ∀ i : Fin (m + 1 + 1),
+        Tendsto (fun N => ∫⁻ ω, ENNReal.ofReal
+          |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+            ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)| ∂(P N)) atTop (𝓝 0) := by
+      intro i
+      have hsq_lim := hlim (tentFunction a b (m + 1) i) (((m + 1 : ℕ) : NNReal) / (b - a).toNNReal)
+        (lipschitzWith_tentFunction hab (Nat.succ_pos m) i)
+        (fun x => ⟨tentFunction_nonneg a b (m + 1) i x, tentFunction_le_one a b (m + 1) i x⟩)
+      have hsqrt_lim : Tendsto (fun N => ENNReal.ofReal (Real.sqrt
+          (∫ ω, (∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+            ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)) ^ 2 ∂(P N)))) atTop (𝓝 0) := by
+        have h1 : Tendsto (fun N => Real.sqrt (∫ ω, (∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+            ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)) ^ 2 ∂(P N))) atTop (𝓝 0) := by
+          simpa [Function.comp_def] using (Real.continuous_sqrt.tendsto 0).comp hsq_lim
+        simpa using ENNReal.tendsto_ofReal h1
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsqrt_lim
+        (fun _ => zero_le) (fun N => ?_)
+      have hm := hmeas (tentFunction a b (m + 1) i) (((m + 1 : ℕ) : NNReal) / (b - a).toNNReal)
+        (lipschitzWith_tentFunction hab (Nat.succ_pos m) i)
+        (fun x => ⟨tentFunction_nonneg a b (m + 1) i x, tentFunction_le_one a b (m + 1) i x⟩) N
+      have hbd : ∀ ω, |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+          ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)| ≤ 1 := fun ω => by
+        have hle1 : ∀ (ρ : Measure ℝ) [IsProbabilityMeasure ρ],
+            0 ≤ ∫ x, tentFunction a b (m + 1) i x ∂ρ ∧
+            ∫ x, tentFunction a b (m + 1) i x ∂ρ ≤ 1 := fun ρ _ =>
+          ⟨integral_nonneg (tentFunction_nonneg a b (m + 1) i), by
+            calc ∫ x, tentFunction a b (m + 1) i x ∂ρ ≤ ∫ _ : ℝ, (1 : ℝ) ∂ρ :=
+                  integral_mono (Integrable.of_bound
+                    (continuous_tentFunction a b (m + 1) i).measurable.aestronglyMeasurable 1
+                    (Eventually.of_forall fun x => by
+                      rw [Real.norm_eq_abs, abs_of_nonneg (tentFunction_nonneg a b (m + 1) i x)]
+                      exact tentFunction_le_one a b (m + 1) i x))
+                    (integrable_const 1) (tentFunction_le_one a b (m + 1) i)
+              _ = 1 := by simp⟩
+        have h1 := @hle1 (μ N ω) (hμp N ω)
+        have h2 := @hle1 (ν N ω) (hνp N ω)
+        exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+      have hint2 : Integrable (fun ω => (∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+          ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)) ^ 2) (P N) :=
+        Integrable.of_bound (hm.pow_const 2).aestronglyMeasurable 1 (Eventually.of_forall fun ω => by
+          rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+          exact (sq_le_one_iff_abs_le_one _).2 (hbd ω))
+      have hpow : (∫⁻ ω, ENNReal.ofReal |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+          ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)| ∂(P N)) ^ 2 ≤
+          ENNReal.ofReal (∫ ω, (∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+            ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)) ^ 2 ∂(P N)) := by
+        refine (pow_lintegral_le_lintegral_pow
+          (f := fun ω => ENNReal.ofReal |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+            ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)|)
+          ((continuous_abs.measurable.comp hm).ennreal_ofReal).aemeasurable two_ne_zero).trans ?_
+        simp_rw [← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+        rw [ofReal_integral_eq_lintegral_ofReal hint2 (Eventually.of_forall fun _ => sq_nonneg _)]
+      have hsqrt_sq :
+          ENNReal.ofReal (Real.sqrt (∫ ω, (∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+          ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)) ^ 2 ∂(P N))) ^ 2 =
+          ENNReal.ofReal (∫ ω, (∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+            ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)) ^ 2 ∂(P N)) := by
+        rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _),
+          Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)]
+      rw [← hsqrt_sq] at hpow
+      exact (ENNReal.pow_le_pow_left_iff two_ne_zero).1 hpow
+    have hsum_lim : Tendsto (fun N => ENNReal.ofReal (b - a) * (ENNReal.ofReal (b - a) *
+        ∑ i : Fin (m + 1 + 1), ∫⁻ ω, ENNReal.ofReal
+          |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+            ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)| ∂(P N))) atTop (𝓝 0) := by
+      have hs : Tendsto (fun N => ∑ i : Fin (m + 1 + 1), ∫⁻ ω, ENNReal.ofReal
+          |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+            ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)| ∂(P N)) atTop (𝓝 0) := by
+        have hsum_tendsto : ∀ (s : Finset (Fin (m + 1 + 1))),
+            Tendsto (fun N => ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal
+              |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+                ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)| ∂(P N)) atTop (𝓝 0) := by
+          intro s
+          induction s using Finset.induction_on with
+          | empty => simp
+          | insert j s hj ih =>
+            simp_rw [Finset.sum_insert hj]
+            simpa using (hterm j).add ih
+        exact hsum_tendsto Finset.univ
+      simpa using ENNReal.Tendsto.const_mul (ENNReal.Tendsto.const_mul hs (Or.inr hDt)) (Or.inr hDt)
+    filter_upwards [(ENNReal.tendsto_nhds_zero.1 hsum_lim) (ε / 2) (ENNReal.half_pos hε.ne')]
+      with N hN
+    have hmi : ∀ i : Fin (m + 1 + 1), Measurable (fun ω => ENNReal.ofReal
+        |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+          ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)|) := fun i =>
+      (continuous_abs.measurable.comp (hmeas _ _
+        (lipschitzWith_tentFunction hab (Nat.succ_pos m) i)
+        (fun x => ⟨tentFunction_nonneg a b (m + 1) i x, tentFunction_le_one a b (m + 1) i x⟩)
+        N)).ennreal_ofReal
+    calc ∫⁻ ω, (⨅ k : ℕ, U k N ω) ∂(P N)
+        ≤ ∫⁻ ω, U m N ω ∂(P N) := lintegral_mono fun ω => iInf_le (fun k => U k N ω) m
+      _ = ENNReal.ofReal (b - a) * (2 * ENNReal.ofReal ((b - a) / (m + 1 : ℕ))) +
+            ENNReal.ofReal (b - a) * (ENNReal.ofReal (b - a) * ∑ i : Fin (m + 1 + 1),
+              ∫⁻ ω, ENNReal.ofReal |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
+                ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)| ∂(P N)) := by
+          dsimp only [U]
+          simp_rw [mul_add]
+          rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
+            lintegral_const_mul _ ((Finset.measurable_sum _ fun i _ => hmi i).const_mul _),
+            lintegral_const_mul _ (Finset.measurable_sum _ fun i _ => hmi i),
+            lintegral_finsetSum _ fun i _ => hmi i]
+      _ ≤ ε / 2 + ε / 2 := add_le_add hfirst hN
+      _ = ε := ENNReal.add_halves ε
+
 /-- **Corollary 7.5.6 (generic form).** If `μ_N` and `ν_N` are random probability measures
 supported on `[a, b]` such that for every bounded Lipschitz function `f : ℝ → ℝ`,
 `E (∫ f dμ_N - ∫ f dν_N)² → 0`, then `∫⁻ ω, Δ(μ_N ω, ν_N ω) ∂P_N → 0`. -/
@@ -805,6 +976,60 @@ theorem lintegral_transportCost_edist_sq_map_le_of_perm_invariant
     rw [lintegral_const_mul C hmeas_Δ.lintegral_prod_right',
       lintegral_prod Δfun hmeas_Δ.aemeasurable]
   exact hstep1.trans (hstep2.trans_eq hstep3)
+
+/-- Pointwise a.e. version of `lintegral_transportCost_edist_sq_map_le_of_perm_invariant`:
+`Δ(μ̄ ω, μ') ≤ C * ∫⁻ ω', Δ(empiricalMeasure (X ω), empiricalMeasure (X ω')) ∂P` for `P`-a.e. `ω`.
+Because the right-hand side is measurable in `ω`, this allows adding bounds in `lintegral` without
+proving measurability of `ω ↦ Δ(μ̄ ω, μ')`. -/
+theorem ae_transportCost_edist_sq_map_le_of_perm_invariant
+    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
+    (P : Measure Ω) [IsProbabilityMeasure P]
+    (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
+    (X : Ω → ι → ℝ) (hX : Measurable X)
+    (F : (ι → ℝ) → (ι → ℝ) → ℝ) (hF : Measurable (Function.uncurry F))
+    (hperm : ∀ (τ : Equiv.Perm ι) (a x : ι → ℝ), F (a ∘ τ) x = F a (x ∘ τ.symm))
+    {A : Set (ι → ℝ)} (hAperm : ∀ (τ : Equiv.Perm ι) {x : ι → ℝ}, x ∈ A → x ∘ τ ∈ A)
+    (hXA : ∀ᵐ ω ∂P, X ω ∈ A)
+    {C : ℝ≥0∞}
+    (hC : ∀ x ∈ A, ∀ y ∈ A,
+      ∫⁻ a, edist (F a x) (F a y) ^ 2 ∂(Measure.pi fun _ : ι => ρ) ≤
+        C * ((Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (x k) (y k) ^ 2)) :
+    let Q := Measure.pi fun _ : ι => ρ
+    ∀ᵐ ω ∂P, transportCost (fun x y : ℝ => edist x y ^ 2)
+        (Q.map (fun a => F a (X ω)))
+        ((P.prod Q).map (fun p => F p.2 (X p.1))) ≤
+      C * ∫⁻ ω', transportCost (fun x y : ℝ => edist x y ^ 2)
+        (empiricalMeasure (X ω)) (empiricalMeasure (X ω')) ∂P := by
+  classical
+  intro Q
+  obtain ⟨τ, hτ_meas, hτ_opt⟩ := exists_measurable_argmin_perm X hX
+  let Δfun : Ω × Ω → ℝ≥0∞ := fun p => transportCost (fun x y : ℝ => edist x y ^ 2)
+    (empiricalMeasure (X p.1)) (empiricalMeasure (X p.2))
+  have hmeas_Δ : Measurable Δfun := by
+    have hΔ_eq : Δfun = fun p : Ω × Ω =>
+        ⨅ σ : Equiv.Perm ι, (Fintype.card ι : ℝ≥0∞)⁻¹ *
+          ∑ k : ι, edist (X p.1 k) (X p.2 (σ k)) ^ 2 := by
+      ext p
+      exact transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2)
+        (X p.1) (X p.2)
+    rw [hΔ_eq]
+    refine Measurable.iInf fun σ => measurable_const.mul (Finset.measurable_sum _ fun k _ => ?_)
+    exact (measurable_edist.comp (((measurable_pi_apply k).comp (hX.comp measurable_fst)).prodMk
+      ((measurable_pi_apply (σ k)).comp (hX.comp measurable_snd)))).pow_const 2
+  filter_upwards [hXA] with ω hω
+  have hpt := transportCost_edist_sq_map_le_of_perm_choice P ρ X hX F hF hperm (X ω) (τ ω)
+    (hτ_meas ω)
+  have hinner : ∀ᵐ ω' ∂P, ∫⁻ a, edist (F a (X ω ∘ (τ ω ω').symm)) (F a (X ω')) ^ 2 ∂Q ≤
+      C * Δfun (ω, ω') := by
+    filter_upwards [hXA] with ω' hω'
+    refine (hC (X ω ∘ (τ ω ω').symm) (hAperm (τ ω ω').symm hω) (X ω') hω').trans_eq ?_
+    congr 1
+    dsimp only [Δfun]
+    rw [← hτ_opt ω ω']
+    congr 1
+    exact Fintype.sum_equiv (τ ω ω').symm _ _ fun k => by simp
+  refine hpt.trans ((lintegral_mono_ae hinner).trans_eq ?_)
+  exact lintegral_const_mul C (hmeas_Δ.comp (measurable_const.prodMk measurable_id))
 
 end PermutationCoupling
 
