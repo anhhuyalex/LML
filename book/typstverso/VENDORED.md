@@ -14,10 +14,18 @@ templates, the demo Lean project and the SubVerso patch are **not** used.
 
 TypstVerso expects its own Lean project and quotes whole declarations, which needs a patched
 SubVerso. LML already builds its Lean code, and the book shows only statements. So the book asks
-Lean for `#check <name>` (through `ExportLean.lean --commands`, which is stock) in the already
+Lean for `#check <name>` (through `ExportLean.lean --commands`) in the already
 built LML environment. This needs no patch and does not touch LML's SubVerso, which verso uses.
 
 ## Changes (all marked `LML:` in the files)
+
+`ExportLean.lean`
+* `withFreshBinderIds`: each pretty-printer run names its binders with its own prefix. Without this,
+  SubVerso's second print of a subterm reuses the ids of binders already in its context, a variable's
+  type then mentions itself, and Lean 4.36.0-rc2's type class cache (`SynthNorm.addFVars`) recurses
+  until `Stack overflow detected. Aborting.` Seen on
+  `#check SpinGlasses.exists_coupling_fibre_removedSitesDensity_good`. Drop it once Lean or SubVerso
+  keeps the ids apart.
 
 `build.py`
 * `--prebuilt`: do not run `lake update`/`lake build` or patch SubVerso; the project is built.

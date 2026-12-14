@@ -3455,7 +3455,7 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
           rw [← div_eq_inv_mul]; exact (le_div_iff₀ (by positivity)).2 (by linarith)
         have ⟨hpos, hint4, hle4⟩ := integral_rpow_neg_sum_mul_pi_le h01 (by positivity)
           (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht)
-          (u := u) (fun j => embeddingSum_erase_div_nonneg ha0)
+          (v := u) (fun j => embeddingSum_erase_div_nonneg ha0)
           (fun j => embeddingSum_erase_div_le_one ha0)
           (s := α * (N : ℝ) / 2) (by rw [hsum_u]; linarith) (q := 4) (by norm_num) (by linarith)
         have hEq_ae : ∀ᵐ r ∂(Q N),
@@ -3473,7 +3473,7 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
         refine ENNReal.ofReal_le_ofReal (hle4.trans_eq ?_)
         dsimp only [M4]
         rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]
-        congr 2; field_simp
+        congr 2; field_simp; norm_num
       calc ∫⁻ a, ∫⁻ r, ENNReal.ofReal (((∑ j, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) ^ 4)
               ∂(Q N) ∂(P N)
           ≤ ∫⁻ _a, ENNReal.ofReal M4 ∂(P N) := lintegral_mono_ae hinner
@@ -3985,11 +3985,11 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
                 8 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N))) := mul_le_mul_right hG_int 4
           _ = ENNReal.ofReal (24 * M4 / b ^ 2) +
                 32 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)) := by
-              rw [mul_add, ← mul_assoc]
+              rw [mul_add, ← mul_assoc (4 : ℝ≥0∞) 8,
+                show (4 : ℝ≥0∞) * 8 = 32 by norm_num]
               congr 1
-              · rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num)]
-                congr 1; ring
-              · congr 1; norm_num
+              rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num)]
+              congr 1; ring
       have h1 := limsup_le_limsup htri2 (by isBoundedDefault) (by isBoundedDefault)
       have h2 := limsup_add_le_ennreal (fun _ => ENNReal.ofReal (24 * M4 / b ^ 2))
         (fun N => 32 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)))

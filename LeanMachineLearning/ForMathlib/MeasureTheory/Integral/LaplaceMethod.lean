@@ -132,7 +132,7 @@ private theorem ae_le_of_isLittleO_sub_sq_of_forall_le_sub {μ : Measure ℝ} {f
     ∀ᵐ x ∂μ, f x ≤ f x₀ := by
   have hev : ∀ᶠ x in 𝓝 x₀, f x ≤ f x₀ := by
     filter_upwards [hf_quad.def (show (0 : ℝ) < -f'' / 2 by linarith)] with x hx
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)] at hx
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg (x - x₀))] at hx
     linarith [(abs_le.1 hx).2]
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hev
   obtain ⟨η, hη, hae⟩ := hsep δ hδ
@@ -425,7 +425,8 @@ theorem tendsto_setIntegral_mul_exp_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : M
   have hf_top := ae_le_of_isLittleO_sub_sq_of_forall_le_sub hf_quad hf'' hsep
   have hf_cont : ContinuousAt f x₀ := by
     have hsq : Tendsto (fun x : ℝ => (x - x₀) ^ 2) (𝓝 x₀) (𝓝 0) := by
-      simpa using ((continuous_id.sub continuous_const).pow 2).tendsto x₀
+      have h : Continuous (fun x : ℝ => (x - x₀) ^ 2) := by fun_prop
+      simpa using h.tendsto x₀
     have hquad : Tendsto (fun x : ℝ => f x₀ + (f'' / 2) * (x - x₀) ^ 2) (𝓝 x₀) (𝓝 (f x₀)) := by
       simpa using (hsq.const_mul (f'' / 2)).const_add (f x₀)
     have h := (hf_quad.trans_tendsto hsq).add hquad
@@ -489,11 +490,6 @@ theorem tendsto_intervalIntegral_exp_mul_div_sqrt_atTop {a b x₀ f'' : ℝ} {f 
   have hf₀_meas : Measurable f₀ := by
     classical exact hf_cont.measurable_piecewise continuous_zero.continuousOn measurableSet_Icc
   have hf₀_eq : ∀ x ∈ Icc a b, f₀ x = f x := fun x hx => Set.piecewise_eq_of_mem _ _ _ hx
-  have hf₀_top : ∀ᵐ x ∂(volume.restrict (Icc a b)), f₀ x ≤ f₀ x₀ := by
-    rw [ae_restrict_iff' measurableSet_Icc]
-    exact ae_of_all _ fun x hx => by
-      rw [hf₀_eq x hx, hf₀_eq x₀ (Ioo_subset_Icc_self hx₀)]
-      exact hmax hx
   have hf₀_quad : (fun x : ℝ => f₀ x - f₀ x₀ - (f'' / 2) * (x - x₀) ^ 2) =o[𝓝 x₀]
       fun x : ℝ => (x - x₀) ^ 2 := by
     refine hf_quad.congr' ?_ (Eventually.of_forall fun _ => rfl)
@@ -514,7 +510,7 @@ theorem tendsto_intervalIntegral_exp_mul_div_sqrt_atTop {a b x₀ f'' : ℝ} {f 
     simp only [zero_mul, Real.exp_zero]
     exact integrableOn_const measure_Icc_lt_top.ne
   have hmain := tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop measurableSet_Icc hf₀_meas
-    hs_nhds hf₀_top hf₀_quad hf'' hsep hint
+    hs_nhds hf₀_quad hf'' hsep hint
   rw [hf₀_eq x₀ (Ioo_subset_Icc_self hx₀)] at hmain
   refine hmain.congr fun β => ?_
   rw [intervalIntegral.integral_of_le hab.le, ← integral_Icc_eq_integral_Ioc]

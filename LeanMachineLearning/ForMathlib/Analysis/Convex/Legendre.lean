@@ -393,7 +393,7 @@ theorem convex_envelope_real_spec {s : Set ℝ} (hsc : IsClosed s) (hsconv : Con
   have hmin : ∃ (l₀ : ℝ →L[ℝ] ℝ) (c : ℝ), ∀ y ∈ s, l₀ y + c ≤ f y := by
     refine ⟨0, -c₀, fun y hy => ?_⟩
     have h : 0 * y - f y ≤ c₀ := hc₀ (Set.mem_image_of_mem _ hy)
-    rw [ContinuousLinearMap.zero_apply]
+    rw [zero_apply]
     linarith
   have heq : (fun x : ℝ =>
       sSup (Set.range fun h : ℝ => h * x - sSup ((fun y : ℝ => h * y - f y) '' s))) =

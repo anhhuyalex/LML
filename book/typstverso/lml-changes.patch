@@ -1,3 +1,46 @@
+--- a/ExportLean.lean
++++ b/ExportLean.lean
+@@ -165,6 +165,19 @@
+     resolved := resolved.push (name, Json.str env.header.moduleNames[index.toNat]!.toString)
+   writePayload "-" (Json.mkObj resolved.toList).compress
+ 
++/- LML: Lean's printer starts every run with the same variable counter, while SubVerso prints
++subterms again inside contexts that already hold binders from an earlier run. Equal ids make a
++variable's type mention itself, and type class search then recurses until the stack overflows. So
++give every run its own prefix. -/
++def withFreshBinderIds (env : Environment) : IO Environment := do
++  let runs ← IO.mkRef 0
++  return ppExt.setState env { ppExt.getState env with
++    ppExprWithInfos := fun ctx e => do
++      let run ← runs.modifyGet fun n => (n, n + 1)
++      ctx.runMetaM do
++        setNGen { namePrefix := .num `_print run }
++        PrettyPrinter.ppExprWithInfos e }
++
+ /-- Evaluate inline slide commands in imported environments, without editing source modules. -/
+ unsafe def exportInlineCommands (input output : String) : IO Unit := do
+   let request ← IO.ofExcept <| Json.parse (← readPayload input)
+@@ -172,8 +185,8 @@
+   let commands ← IO.ofExcept <| request.getObjValAs? (Array Json) "commands"
+   initSearchPath (← findSysroot)
+   enableInitializersExecution
+-  let defaultEnv ← SubVerso.Compat.importModules
+-    (modules.map fun name => { module := name.toName }) {}
++  let defaultEnv ← withFreshBinderIds (← SubVerso.Compat.importModules
++    (modules.map fun name => { module := name.toName }) {})
+   let mut environments : Std.HashMap String Environment := {}
+   let mut exported := #[]
+   for command in commands do
+@@ -186,7 +199,8 @@
+         else
+           -- Command evaluation can disable initializer execution globally.
+           enableInitializersExecution
+-          let env ← SubVerso.Compat.importModules #[{ module := name.toName }] {}
++          let env ← withFreshBinderIds
++            (← SubVerso.Compat.importModules #[{ module := name.toName }] {})
+           environments := environments.insert name env
+           pure env
+     let ictx := Parser.mkInputContext source "<slide-command>"
 --- a/build.py
 +++ b/build.py
 @@ -13,7 +13,11 @@
