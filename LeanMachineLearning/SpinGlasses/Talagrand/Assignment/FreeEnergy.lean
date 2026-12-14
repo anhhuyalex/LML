@@ -355,7 +355,7 @@ end AnnealedBound
 
 /-! ### Section 2: Refutation of the printed formula (7.13) (notes Proposition 1 & Corollary 2) -/
 
-section Refutation713
+section RefutationOfPrintedFormula
 
 /-- **Refutation of the printed formula (7.13) (notes Proposition 1, abstract moment form).**
 Let `α > 0`, `β > 0`, `p = α / (1 + α)`, `m = α / β`, and
@@ -451,7 +451,7 @@ theorem not_tendsto_freeEnergy_of_moment_le
   obtain ⟨N, hN1, hN2⟩ := (hev_le.and hev_gt).exists
   exact hN2.not_ge hN1
 
-end Refutation713
+end RefutationOfPrintedFormula
 
 /-! ### Section 3: Exact telescoping identity and conditional corrected formula (notes Prop 3) -/
 

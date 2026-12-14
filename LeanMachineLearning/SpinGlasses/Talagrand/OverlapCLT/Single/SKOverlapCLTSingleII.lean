@@ -850,7 +850,9 @@ theorem sum_sub_card_mul_le_signed {ι : Type*} (L M : Finset ι) (hML : M ⊆ L
         ((M.card : ℝ) * (c * D) - (M.card : ℝ) * (c * D'))| := congrArg abs (by ring)
     _ ≤ _ := (abs_add_le _ _).trans (add_le_add h1 h2)
 
-/-- The final numerical estimate of the hard step (1.319). -/
+/-- Combining the two error terms of the hard step (1.319) over the common denominator `Dd`:
+`2 l (E / Dd) + m (c (C₁ / κ)) ≤ (2 l E + 4/3 m C₁ + 1) / Dd` when `c ≤ 4/(3 N')` and
+`Dd = N' κ` (needed only when `m ≠ 0`). -/
 theorem two_mul_mul_div_add_mul_mul_div_le (l m E C1 c N' Dd κ : ℝ) (hm : 0 ≤ m)
     (hC1 : 0 ≤ C1) (hDd : 0 < Dd) (hκ : 0 < κ) (hN : 0 < N')
     (hDdκ : m ≠ 0 → Dd = N' * κ) (hc : c ≤ 4 / 3 / N') :

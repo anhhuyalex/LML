@@ -83,7 +83,9 @@ theorem integral_integral_pi_tilted_bgEff_deleted_le_exp_mul {N M : ℕ} {R : Ty
   have h := abs_pairFieldSum_sub_of_subset (c := c) hu.abs_le (Finset.subset_univ K) S'
   simpa [pairFieldEnergy_def, Fintype.card_fin, abs_sub_comm] using h
 
-/-- Real-number bookkeeping behind Proposition 5.5.2: chain (5.70), (5.69), (5.37), (5.35). -/
+/-- **Chaining four approximations.** If `X₀ ≈ rs Y_d`, `Y₀ ≈ Y_d`, `X₀ ≈ C` and `Y₀ ≈ E` with the
+errors of (5.70), (5.69), (5.37) and (5.35), then `|α C - α rs E|` is bounded by the sum of those
+errors; this is the real-number part of Talagrand's Proposition 5.5.2. -/
 theorem abs_mul_sub_mul_mul_le_of_approx_chain
     {α D rs a s s2 e A B Ad Bd C E X0 Y0 Yd L1 K1 L2 K2 : ℝ}
     (hα0 : 0 ≤ α) (hα2 : α ≤ 2) (hD : 0 ≤ D) (hαD : α * D ≤ 1) (haD : a * D ≤ 1)
@@ -196,7 +198,8 @@ theorem abs_mul_sub_mul_mul_le_of_approx_chain
   linarith [hkey1, hkey2, hkey3, hkey4]
 
 
-/-- Real-number bookkeeping behind Proposition 5.5.2, with the errors written as `K / √(N+1)` and
+/-- **Chaining four approximations, size-dependent form.** As
+`abs_mul_sub_mul_mul_le_of_approx_chain`, with the errors written as `K / √(N+1)` and
 `K / (N+1)` (`sr = √(N+1)`, `m = N+1`); the four error constants of (5.70), (5.69), (5.37), (5.35)
 are each bounded by a common one. -/
 theorem abs_mul_sub_mul_mul_le_of_approx_chain_div {α D rs a sr m e A B Ad Bd C E X0 Y0 Yd : ℝ}
@@ -228,7 +231,7 @@ theorem abs_mul_sub_mul_mul_le_of_approx_chain_div {α D rs a sr m e A B Ad Bd C
   rw [e1]
   exact h
 
-/-- Constant bookkeeping for Proposition 5.5.2: for `n ≥ 1`,
+/-- The constants of Proposition 5.5.2 combine into one power: for `n ≥ 1`,
 `2 Lₘ₂ⁿ + 2 (e⁶ⁿ)² Lₘ₁ⁿ ≤ (2 Lₘ₂ + 2 e¹² Lₘ₁)ⁿ`. -/
 theorem two_mul_pow_add_two_mul_exp_sq_mul_pow_le_pow {Lm1 Lm2 : ℝ} (hLm1 : 0 ≤ Lm1)
     (hLm2 : 0 ≤ Lm2) {n : ℕ} (hn : 1 ≤ n) :
@@ -249,7 +252,8 @@ theorem two_mul_pow_add_two_mul_exp_sq_mul_pow_le_pow {Lm1 Lm2 : ℝ} (hLm1 : 0 
   exact (add_le_add a1 a2).trans (pow_add_pow_le (mul_nonneg two_pos.le hLm2)
     (mul_nonneg (mul_nonneg two_pos.le (Real.exp_pos _).le) hLm1) hn0)
 
-/-- Final multiplication step of Proposition 5.5.2. -/
+/-- Raising the constant: `c ≤ L` gives `c α² D (A B) ≤ L α² D A B` for `D, A, B ≥ 0`
+(the last step of Proposition 5.5.2). -/
 theorem mul_sq_mul_mul_le_of_le {c L α D A B : ℝ} (hc : c ≤ L) (hD : 0 ≤ D) (hA : 0 ≤ A)
     (hB : 0 ≤ B) : c * α ^ 2 * D * (A * B) ≤ L * α ^ 2 * D * A * B := by
   have := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right

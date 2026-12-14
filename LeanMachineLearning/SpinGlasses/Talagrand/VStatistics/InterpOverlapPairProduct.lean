@@ -57,12 +57,12 @@ theorem abs_interpOverlap_le_one {N : ℕ} {X : Type*} (τ : Fin 2 → (Fin (N +
     (fun i => (((τ 0).1 i : ℤ) : ℝ)) (fun i => (((τ 1).1 i : ℤ) : ℝ))
     (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _)
 
-/-- **The real arithmetic of the `K/N` bound for (5.105).** With `n = N + 1`, `M = M' + 3`,
+/-- **The `K/N` bound for (5.105), real-number form.** With `n = N + 1`, `M = M' + 3`,
 `A = M'/n`, the triple term `x`, the overlap average `e`, the diagonal sum `S` and
 `m = ν_s((R₁₂ - q)²) ≤ Kb/n`: from `|x| ≤ D² √m`, `|e| ≤ √m`, `|S| ≤ M² D² √m`, (5.77) in the form
 `|A³ x - A r' e| ≤ L² A² D m + Kc/√n √m` and the density shift `|r - A r'| ≤ 3Cρ/n`, the
 average `n⁻³ (M(M-1)(M-2) x + S) - r e` of `(R₁₂ - q)(T - r)` is at most a constant over `n`. -/
-theorem abs_overlap_pairProduct_arith {n M' x e S m r r' A D L Kc Kb Cρ : ℝ}
+theorem abs_overlap_pairProduct_le_div_of_bounds {n M' x e S m r r' A D L Kc Kb Cρ : ℝ}
     (hn : 1 ≤ n) (hM' : 0 ≤ M') (hA : A = M' / n) (hα2 : (M' + 3) / n ≤ 2) (hD : 0 ≤ D)
     (hKb : 0 ≤ Kb) (hCρ : 0 ≤ Cρ) (hm0 : 0 ≤ m) (hm : m ≤ Kb / n)
     (hx : |x| ≤ D * D * √m) (he : |e| ≤ √m)
@@ -248,7 +248,8 @@ Proof: for `M ≤ 2`, `|T - r| ≤ 2α³D² ≤ 16D²/(N+1)` and Cauchy-Schwarz
 `integral_interp_overlap_mul_pairProduct_eq`, (5.77) for the interpolating system
 (`exists_abs_sub_interpPairTripleKernel_le`) with `F = ε¹ε²(R₁₂ - q)` at the density `M'/(N+1)`
 and the fixed point `γ'` of `exists_fixedPoint_near`, the Cauchy-Schwarz bounds of the triple
-term, of `ν_s(R₁₂ - q)` and of the diagonal terms, and `abs_overlap_pairProduct_arith`. -/
+term, of `ν_s(R₁₂ - q)` and of the diagonal terms, and
+`abs_overlap_pairProduct_le_div_of_bounds`. -/
 theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
     ∃ c₀ : ℝ, 4 ≤ c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
@@ -435,7 +436,7 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
   rw [hcast]
   have hα2' : ((M' : ℝ) + 3) / ((N : ℝ) + 1) ≤ 2 := by
     rw [hαM] at hα2; push_cast at hα2; exact hα2
-  exact abs_overlap_pairProduct_arith hn (Nat.cast_nonneg M') rfl hα2' hD hKb hCρ hm0 hm hx he
-    hS hW2 hdens hKc
+  exact abs_overlap_pairProduct_le_div_of_bounds hn (Nat.cast_nonneg M') rfl hα2' hD hKb hCρ hm0 hm
+    hx he hS hW2 hdens hKc
 
 end SpinGlasses

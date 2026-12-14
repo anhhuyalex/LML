@@ -466,8 +466,8 @@ theorem sk_overlap_blocks_two_touched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
         ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i) *
         ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) := by
-    exact (integral_congr_ae (Filter.Eventually.of_forall hg)).trans
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) :=
+    (integral_congr_ae (Filter.Eventually.of_forall hg)).trans
       (integral_add_four hint.1 hint'.2.1 hint''.2.1 hint3.2.2.2)
   have hexp : Fintype.card V - 1 + 3 = Fintype.card V + 2 := by omega
   have hexp3 : Fintype.card V - 2 + 4 = Fintype.card V + 2 := by omega

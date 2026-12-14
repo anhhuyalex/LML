@@ -115,7 +115,8 @@ theorem six_mul_sq_mul_exp_le_pow (n : ℕ) :
         gcongr
       _ = _ := by ring
 
-/-- The closing arithmetic of `exists_abs_sub_cavity_spin_le`. -/
+/-- Half of the two error terms of `exists_abs_sub_cavity_spin_le` is at most
+`(24 e¹⁸)ⁿ a² s₁ s₂ + 6 n² e¹²ⁿ s₁ / m`; this closes that proof. -/
 theorem add_div_two_le_exp_pow_mul_add_div (n : ℕ) {a m s₁ s₂ : ℝ} (hs₁ : 0 ≤ s₁) (hs₂ : 0 ≤ s₂) :
     (12 * (n : ℝ) ^ 2 * Real.exp (6 * n + 12) * a ^ 2 * s₁ * s₂ +
         12 * (n : ℝ) ^ 2 * Real.exp (12 * n) * (1 / m) * s₁) / 2 ≤

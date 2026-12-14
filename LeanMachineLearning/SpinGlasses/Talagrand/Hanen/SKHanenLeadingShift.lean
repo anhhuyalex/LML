@@ -118,7 +118,7 @@ theorem hanen_lead_bracket_eq (N : ℝ) (hN : 0 < N + 1) (b A : ℝ) :
   have h2 : N + 2 ≠ 0 := by linarith
   field_simp
 
-/-- **Algebraic core of the leading-term shift.** If the two brackets' parameters `A`, `Am`
+/-- **Closeness of the two leading terms.** If the two brackets' parameters `A`, `Am`
 (with `θ A_m` against `A`) and the two cosh averages `Jm`, `J` are `ε = 1/√t` close, then the two
 leading terms are `O(t^{-(2p+1)/2})` close. All hypotheses are about plain real numbers. -/
 theorem abs_hanen_leading_term_sub_le_of_close (p : ℕ) (t θ b A Am Jm J ε : ℝ) (ht : 2 ≤ t)
@@ -389,7 +389,8 @@ theorem hanen_even_identity (p : ℕ) (t b α A J card a2p : ℝ) (ht : 0 < t) (
         rw [h44]; ring
     _ = _ := by ring
 
-/-- Final bookkeeping of the three error terms of the even case, over plain reals. -/
+/-- Combining the three error terms of the even case of Hanen's theorem over the common
+denominator `R > 0`: `K₁/R + c (X K₄/R) + c (K₅/R) ≤ (K₁ + c (X K₄ + K₅) + 1)/R`. -/
 theorem add_mul_div_add_mul_div_le_add_one_div (K1 K4 K5 c X R : ℝ) (hR : 0 < R) :
     K1 / R + c * (X * K4 / R) + c * (K5 / R) ≤ (K1 + c * (X * K4 + K5) + 1) / R := by
   have e : K1 / R + c * (X * K4 / R) + c * (K5 / R) = (K1 + c * (X * K4 + K5)) / R := by ring
