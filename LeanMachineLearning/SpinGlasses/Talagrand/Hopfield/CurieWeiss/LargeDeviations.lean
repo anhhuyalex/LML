@@ -349,7 +349,8 @@ theorem curieWeiss_freeEntropy_sub_eq_sSup_legendre (β h' : ℝ) :
         simp only [Set.mem_preimage, Set.mem_compl_iff, Set.mem_empty_iff_false, iff_false, not_not]
         exact sum_spins_div_card_mem_Icc (by simpa only [Fintype.card_fin] using hN) σ
       rw [hempty, measure_empty])
-    (continuous_const.sub (Real.continuous_sq_add_binEntropy β 0)).continuousOn.lowerSemicontinuousOn
+    (continuous_const.sub
+      (Real.continuous_sq_add_binEntropy β 0)).continuousOn.lowerSemicontinuousOn
     (continuous_const.mul continuous_id).continuousOn
     (fun F hF b hb => by
       have hup := curieWeiss_ldp_upper (l := atTop) (ι := fun N => Fin N)

@@ -296,7 +296,8 @@ theorem curieWeiss_convexEnvelope_eq_rate_of_le_one {β : ℝ} (hβ : β ≤ 1)
     simp only [smul_eq_mul] at hc ⊢
     linarith [hc, hΦab]
   have hlsc : LowerSemicontinuousOn I₀s (Icc (-1 : ℝ) 1) :=
-    (continuous_const.sub (Real.continuous_sq_add_binEntropy β 0)).continuousOn.lowerSemicontinuousOn
+    (continuous_const.sub
+      (Real.continuous_sq_add_binEntropy β 0)).continuousOn.lowerSemicontinuousOn
   have hfm := (convex_envelope_real_spec isClosed_Icc (convex_Icc (-1 : ℝ) 1)
     (curieWeiss_zero_field_rate_nonneg β) (curieWeiss_zero_field_rate_bddAbove β)).2.2
   have hge := hfm.2 I₀s hconv hlsc (fun _ _ => le_rfl) m hm
