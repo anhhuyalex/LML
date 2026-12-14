@@ -339,8 +339,9 @@ $\binom Nj\exp(ck_j^2+h'k_j)$, by $Z$ gives $\mathbb P(\bar S=m_j)$. Lemma~1 of 
 statement that this probability is at most $e^{N\phi(m_j)}/Z$ and at least a polynomial factor times $e^{N\phi(m_j)}/Z$;
 the proposition states the two inequalities on the weights, which is the form used afterwards. Lemma~2, (1.6), follows
 with $b=N\max\phi$ in part~1 and a grid point $m_j$ near a maximizer in part~2: $\Phi_N\le\max\phi+\log(N+1)/N$ and
-$\Phi_N\ge\phi(m_j)-(\log L+\tfrac12\log N)/N$. The explicit form of the lower bound in (1.6) (with $\log(N(N+1))/N$)
-is not stated in Lean; the limit theorem below uses the continuity of $\phi$ instead.
+$\Phi_N\ge\phi(m_j)-(\log L+\tfrac12\log N)/N$. For $\beta\ge0$ a sharper form of the lower bound in (1.6),
+$\Phi_N\ge\max\phi$, follows from the variational approach (Theorem~\ref{thm:inference-zk:cw-mean-field}); the
+limit theorem below uses the continuity of $\phi$ instead.
 \end{proof}
 
 \begin{theorem}[Free entropy density; Theorem~1, (1.7)]\label{thm:inference-zk:cw-pressure}
@@ -1022,6 +1023,184 @@ has a local minimum with derivative zero. Thus every maximizing magnetization mu
 that derivative. At $h'=0$ and $\beta>1$, the two maximizers $m_*$ and $-m_*$ are distinct.
 \end{proof}
 
+\subsection*{1.3 Gibbs free entropy and the variational approach}\label{sec:inference-zk:gibbs}
+
+\medskip\noindent\textbf{Notation.} Let $(X,\mu)$ be a $\sigma$-finite measure space, $f:X\to\mathbb R$ with
+$Z=\int e^{f}\,d\mu<\infty$, and $\mathbb P_f(dx)=e^{f(x)}\mu(dx)/Z$ the Gibbs measure
+(\texttt{Measure.tilted}). The notes take $X=\mathbb R^N$ and $f=-\beta\mathcal H_N$. For a probability measure
+$Q\ll\mu$ write $\mathrm{llr}(Q,\mu)=\log\frac{dQ}{d\mu}$. The entropy of the notes is
+$\mathcal S[Q]=-\int\mathrm{llr}(Q,\mu)\,dQ$, and their Gibbs functional $N\phi^{\mathrm{Gibbs}}(Q)$ is
+\[
+\mathcal G(Q)=\int f\,dQ-\int\mathrm{llr}(Q,\mu)\,dQ .
+\]
+No Lean definition is introduced for $\mathcal G$. It is defined when $f$ and $\mathrm{llr}(Q,\mu)$ are
+$Q$-integrable.
+
+\begin{lemma}[Gibbs' inequality; Lemma~3 of the notes]\label{lem:inference-zk:gibbs-inequality}
+  \lean{InformationTheory.klDiv_eq_zero_iff,
+        InformationTheory.toReal_klDiv_of_measure_eq}
+  \mathlibok
+\zksource{Chapter 1, Section~1.3, Lemma~3}
+For finite measures $P,Q$ the Kullback--Leibler divergence $D_{\mathrm{KL}}(P\|Q)$ is a number in $[0,\infty]$,
+and it vanishes if and only if $P=Q$. It equals $+\infty$ unless $P\ll Q$ and $\mathrm{llr}(P,Q)$ is
+$P$-integrable. For probability measures with $P\ll Q$ it is $\int\mathrm{llr}(P,Q)\,dP$.
+\end{lemma}
+
+\begin{lemma}[Splitting of the free entropy; Lemma~4 of the notes]\label{lem:inference-zk:gibbs-decomposition}
+  \lean{InformationTheory.log_integral_exp_eq_integral_sub_integral_llr_add_klDiv}
+  \leanok
+  \uses{def:inference-zk:boltzmann, lem:inference-zk:gibbs-inequality}
+\zksource{Chapter 1, Section~1.3, Lemma~4}
+If $Q\ll\mu$ is a probability measure and $f$ and $\mathrm{llr}(Q,\mu)$ are $Q$-integrable, then
+\[
+\log Z=\mathcal G(Q)+D_{\mathrm{KL}}(Q\,\|\,\mathbb P_f).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+On the support of $Q$ one has $\mathrm{llr}(Q,\mathbb P_f)=\mathrm{llr}(Q,\mu)-f+\log Z$
+(Mathlib's \texttt{integral\_llr\_tilted\_right}). Integrate against $Q$.
+\end{proof}
+
+\begin{theorem}[Gibbs variational approach; Theorem~4 of the notes]\label{thm:inference-zk:gibbs-variational}
+  \lean{InformationTheory.integral_sub_integral_llr_le_log_integral_exp,
+        InformationTheory.integral_sub_integral_llr_eq_log_integral_exp_iff,
+        InformationTheory.llr_tilted_self,
+        InformationTheory.integrable_llr_tilted_self,
+        InformationTheory.integral_tilted_sub_integral_llr_tilted}
+  \leanok
+  \uses{lem:inference-zk:gibbs-decomposition, lem:inference-zk:gibbs-inequality}
+\zksource{Chapter 1, Section~1.3, Theorem~4}
+For every $Q$ as in Lemma~\ref{lem:inference-zk:gibbs-decomposition}, $\mathcal G(Q)\le\log Z$, with equality
+if and only if $Q=\mathbb P_f$. If $f$ is $\mathbb P_f$-integrable, then $Q=\mathbb P_f$ is admissible, so
+$\mathcal G(\mathbb P_f)=\log Z$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The inequality and the equality case are Lemma~\ref{lem:inference-zk:gibbs-decomposition} and
+Lemma~\ref{lem:inference-zk:gibbs-inequality}. Finally $\mathrm{llr}(\mathbb P_f,\mu)=f-\log Z$, which is
+integrable when $f$ is, and integrating it gives $\mathcal G(\mathbb P_f)=\log Z$.
+\end{proof}
+
+\begin{theorem}[Variational formula]\label{thm:inference-zk:variational-formula}
+  \lean{InformationTheory.isLUB_integral_sub_integral_llr,
+        InformationTheory.isGreatest_integral_sub_integral_llr}
+  \leanok
+  \uses{thm:inference-zk:gibbs-variational}
+\zksource{Chapter 1, Section~1.3, the trial distribution ``with the largest free entropy''}
+If $\mu\ne0$, then $\log Z=\sup_Q\mathcal G(Q)$ over the admissible $Q$. No integrability of $f$ under
+$\mathbb P_f$ is needed. The supremum is attained at $\mathbb P_f$ when $f$ is $\mathbb P_f$-integrable.
+\end{theorem}
+\begin{proof}
+  \leanok
+Theorem~\ref{thm:inference-zk:gibbs-variational} gives the upper bound. Let $S_n=\{|f|\le n\}$,
+$Z_n=\int_{S_n}e^f\,d\mu$, and let $Q_n$ be the Gibbs measure of $\mu$ restricted to $S_n$, for $n$ large enough
+that $Z_n>0$. Then $f$ is bounded $Q_n$-almost surely and $\mathrm{llr}(Q_n,\mu)=\mathrm{llr}(Q_n,\mu|_{S_n})$
+(Lemma~\ref{lem:inference-zk:llr-facts}), so $\mathcal G(Q_n)=\log Z_n$. Monotone convergence of the sets gives
+$Z_n\to Z$.
+\end{proof}
+
+\begin{lemma}[Log-likelihood ratios of restricted, product and counting measures]
+  \label{lem:inference-zk:llr-facts}
+  \lean{MeasureTheory.llr_restrict_right,
+        MeasureTheory.Measure.pi_eq_withDensity_prod_rnDeriv,
+        MeasureTheory.Measure.AbsolutelyContinuous.pi,
+        MeasureTheory.Measure.rnDeriv_pi,
+        MeasureTheory.llr_pi,
+        MeasureTheory.integrable_llr_pi,
+        MeasureTheory.integral_llr_pi,
+        MeasureTheory.absolutelyContinuous_count,
+        MeasureTheory.llr_count,
+        MeasureTheory.integral_llr_count,
+        MeasureTheory.integral_llr_bernoulliMeasure_count,
+        MeasureTheory.sum_negMulLog_real_bernoulliMeasure}
+  \leanok
+\zksource{Chapter 1, Section~1.3, the entropy $\mathcal S[\mathcal Q]$ and the product ansatz (1.15)}
+(1) If $Q\ll\mu|_S$, then $\mathrm{llr}(Q,\mu|_S)=\mathrm{llr}(Q,\mu)$ $Q$-almost surely. (2) For finite
+products with $Q_i\ll\mu_i$ one has $\bigotimes Q_i\ll\bigotimes\mu_i$, the density is the product of the
+densities, and $\mathrm{llr}$ is the sum of the coordinate ratios; hence entropy is additive. (3) Against
+counting measure $\mathrm{llr}(Q,\#)(a)=\log Q\{a\}$, so $\mathcal S[Q]=-\sum_aQ\{a\}\log Q\{a\}$. For a two
+point law with weights $p,1-p$ this is $\operatorname{binEntropy}(p)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Restrict both measures to $S$. (2) The product of measures with densities is the product measure with the
+product density. (3) A measure on a countable space has density $a\mapsto Q\{a\}$ against counting measure.
+\end{proof}
+
+\begin{theorem}[Mean field bound]\label{thm:inference-zk:mean-field}
+  \lean{InformationTheory.integral_sub_sum_integral_llr_le_log_integral_exp,
+        InformationTheory.integral_add_sum_negMulLog_le_log_sum_exp,
+        InformationTheory.integral_add_sum_negMulLog_eq_log_sum_exp_iff,
+        InformationTheory.integral_add_sum_sum_negMulLog_le_log_sum_exp,
+        SpinGlasses.integral_pi_bernoulliMeasure_add_sum_binEntropy_le_log_sum_exp,
+        SpinGlasses.integral_pi_bernoulliMeasure_prod_spin,
+        SpinGlasses.integral_pi_bernoulliMeasure_pairwise,
+        SpinGlasses.pairwise_add_sum_binEntropy_le_log_sum_exp}
+  \leanok
+  \uses{thm:inference-zk:gibbs-variational, lem:inference-zk:llr-facts, def:inference-zk:bin-entropy}
+\zksource{Chapter 1, Section~1.3, the factorized distribution (1.15), for general models}
+For product reference measures and product trial laws $Q=\bigotimes Q_i$,
+\[
+\int f\,dQ+\sum_i\mathcal S[Q_i]\le\log\int e^f\,d\bigl(\textstyle\bigotimes\mu_i\bigr).
+\]
+In particular, for spins $\sigma_i\in\{-1,1\}$, independent with magnetizations $m_i=2p_i-1$, and every
+$f:\{-1,1\}^N\to\mathbb R$,
+\[
+\mathbb E_p f+\sum_i\operatorname{binEntropy}(p_i)\le\log\sum_\sigma e^{f(\sigma)} .
+\]
+Here $\mathbb E_p\prod_{i\in A}\sigma_i=\prod_{i\in A}m_i$. For
+$f(\sigma)=\sum_{i,j}J_{ij}\sigma_i\sigma_j+\sum_ih_i\sigma_i$ the mean is
+$\sum_{i\ne j}J_{ij}m_im_j+\sum_iJ_{ii}+\sum_ih_im_i$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:inference-zk:gibbs-variational} to $Q=\bigotimes Q_i$; the entropy is additive by
+Lemma~\ref{lem:inference-zk:llr-facts}. The spin means follow from independence, and $\sigma_i^2=1$.
+\end{proof}
+
+\begin{theorem}[The variational ansatz for Curie--Weiss; (1.15)--(1.17)]\label{thm:inference-zk:cw-mean-field}
+  \lean{SpinGlasses.integral_pi_bernoulliMeasure_sq_add_sum_spins,
+        SpinGlasses.sq_add_binEntropy_add_le_inv_card_mul_log_sum_exp,
+        SpinGlasses.inv_card_mul_log_sum_exp_mem_Icc}
+  \leanok
+  \uses{thm:inference-zk:mean-field, prop:inference-zk:cw-grouped, prop:inference-zk:cw-saddle}
+\zksource{Chapter 1, Section~1.3, (1.15)--(1.17); Lemma~2, (1.6)}
+Let $N\ge1$, $\beta,h'$ real, $m\in[-1,1]$, and $\phi(m)=\frac\beta2m^2+h'm+\operatorname{binEntropy}\bigl(\frac{1+m}2\bigr)$.
+With independent spins of magnetization $m$,
+\[
+\mathbb E\Bigl[\frac\beta{2N}M^2+h'M\Bigr]=\frac\beta{2N}\bigl(N^2m^2+N(1-m^2)\bigr)+h'Nm,
+\]
+and therefore
+\[
+\Phi_N\ge\phi(m)+\frac{\beta(1-m^2)}{2N}.
+\]
+If moreover $\beta\ge0$, then
+\[
+\max_{[-1,1]}\phi\le\Phi_N\le\max_{[-1,1]}\phi+\frac{\log(N+1)}N .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The first display is the pairwise mean of Theorem~\ref{thm:inference-zk:mean-field} with $J_{ij}=\beta/(2N)$.
+The lower bound is that theorem; $N$ times the binary entropy is the entropy of the product law. For
+$\beta\ge0$ the correction is nonnegative; take $m$ a maximizer. The upper bound is part~1 of
+Proposition~\ref{prop:inference-zk:cw-grouped}.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~1.3]\label{rem:inference-zk:gibbs-comparison}
+\zksource{Chapter 1, Section~1.3}
+\emph{Hypotheses.} The notes allow ``an arbitrary probability distribution''. Lean assumes $Q\ll\mu$ and that
+$f$ and $\log(dQ/d\mu)$ are $Q$-integrable: without these $\mathcal S[Q]-\beta\langle\mathcal H\rangle_Q$ is
+not a number. $Z<\infty$ is implicit in the notes. $\mu$ is $\sigma$-finite, which covers Lebesgue and counting
+measure. \emph{Weakened.} The space is arbitrary instead of $\mathbb R^N$, and the variational formula
+(Theorem~\ref{thm:inference-zk:variational-formula}) needs no integrability under the Gibbs measure.
+\emph{Stronger conclusions.} Equality holds only for the Gibbs measure. The lower bound of (1.6) is replaced,
+for $\beta\ge0$, by $\Phi_N\ge\max\phi$, without the error term $\log(N(N+1))/N$; this is obtained from the
+variational principle and not from the counting bounds. \emph{Differences} are listed in the errata.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=25}{Source passage}.
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[Point events in Theorem~3]\label{rem:inference-zk:ge-point-events}
@@ -1110,4 +1289,36 @@ cumulant explicitly. Its steepness premise applies to finite boundary points,
 since points with value $+\infty$ cannot minimize the penalized cumulant.
 The conclusions are bounds with strict rate margins on open and closed sets.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=23}{Source passage}.
+\end{remark}
+
+\begin{remark}[(1.17) omits the diagonal terms]\label{rem:inference-zk:gibbs-diagonal}
+\zksource{Chapter 1, Section~1.3, (1.16)--(1.17)}
+\emph{Printed:} $\phi^{\mathrm{Gibbs}}(Q)=\beta m^2/2+\beta hm+H(m)$ for the factorized law (1.15).
+\emph{Correct:} $\phi^{\mathrm{Gibbs}}(Q)=\beta m^2/2+\beta hm+H(m)+\beta(1-m^2)/(2N)$.
+\emph{Reason:} the Hamiltonian (1.1) contains the terms $i=j$, and
+$\mathbb E_Q\bar S^2=m^2+(1-m^2)/N$, not $m^2$. The printed formula is the limit $N\to\infty$, so the conclusion
+about the free entropy in the limit is unaffected. See
+\texttt{integral\_pi\_bernoulliMeasure\_sq\_add\_sum\_spins} and Theorem~\ref{thm:inference-zk:cw-mean-field}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=26}{Source passage}.
+\end{remark}
+
+\begin{remark}[Equality in Theorem~4 needs a finite mean energy]\label{rem:inference-zk:gibbs-finite-energy}
+\zksource{Chapter 1, Section~1.3, Theorem~4}
+\emph{Printed:} equality holds when $Q=\mathcal P_{\mathrm{Gibbs}}$. \emph{Correct:} this needs
+$\langle\mathcal H_N\rangle$ to be finite under the Gibbs measure. \emph{Reason:} $Z<\infty$ does not imply
+it. On $\{n\ge2\}$ with counting measure take $e^{f(n)}=1/(n\log^2n)$. Then $Z<\infty$, but
+$\sum_ne^{f(n)}|f(n)|=\infty$, so both the mean energy and the entropy of the Gibbs measure are infinite
+(this example is not formalized). The supremum formula of
+Theorem~\ref{thm:inference-zk:variational-formula} holds nevertheless. Lean names:
+\texttt{integral\_tilted\_sub\_integral\_llr\_tilted}, \texttt{isLUB\_integral\_sub\_integral\_llr}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=25}{Source passage}.
+\end{remark}
+
+\begin{remark}[The last step in the proof of Lemma~3]\label{rem:inference-zk:gibbs-support}
+\zksource{Chapter 1, Section~1.3, proof of Lemma~3}
+\emph{Printed:} $\int\mathcal P(\mathcal Q/\mathcal P-1)=\int\mathcal Q-\int\mathcal P=0$. \emph{Correct:}
+the integral runs over $\{\mathcal P>0\}$, so it equals $\mathcal Q(\mathcal P>0)-1\le0$, with equality only if
+$\mathcal Q$ gives no mass to $\{\mathcal P=0\}$. The conclusion of the lemma is unchanged; the Lean proof is
+Mathlib's (\texttt{klDiv\_eq\_zero\_iff}).
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=25}{Source passage}.
 \end{remark}

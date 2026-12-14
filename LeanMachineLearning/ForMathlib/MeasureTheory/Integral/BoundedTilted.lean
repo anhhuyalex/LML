@@ -73,24 +73,30 @@ theorem isProbabilityMeasure_tilted_of_ae_le [IsFiniteMeasure μ] [NeZero μ]
     IsProbabilityMeasure (μ.tilted f) :=
   isProbabilityMeasure_tilted (integrable_exp_of_ae_le hf hbound)
 
+/-- On a probability space, the partition integral of an energy bounded by `C` lies in
+`[exp (-C), exp C]`. -/
+theorem integral_exp_mem_Icc_of_ae_abs_le [IsProbabilityMeasure μ]
+    (hf : AEMeasurable f μ) (hbound : ∀ᵐ a ∂μ, |f a| ≤ C) :
+    ∫ a, Real.exp (f a) ∂μ ∈ Set.Icc (Real.exp (-C)) (Real.exp C) := by
+  have hi := integrable_exp_of_ae_le hf (hbound.mono fun a ha =>
+    (le_abs_self (f a)).trans ha)
+  constructor
+  · calc
+      _ = ∫ _a : α, Real.exp (-C) ∂μ := by simp
+      _ ≤ _ := integral_mono_ae (integrable_const _) hi (hbound.mono fun a ha =>
+        Real.exp_le_exp.mpr ((neg_le_neg ha).trans (neg_abs_le _)))
+  · calc
+      _ ≤ ∫ _a : α, Real.exp C ∂μ := integral_mono_ae hi (integrable_const _)
+        (hbound.mono fun a ha => Real.exp_le_exp.mpr ((le_abs_self _).trans ha))
+      _ = _ := by simp
+
 /-- The logarithmic partition function of a bounded energy on a probability space is
 bounded by the same constant. This applies to continuous and singular base laws alike. -/
 theorem abs_log_integral_exp_le_of_ae_abs_le [IsProbabilityMeasure μ]
     (hf : AEMeasurable f μ) (hbound : ∀ᵐ a ∂μ, |f a| ≤ C) :
     |Real.log (∫ a, Real.exp (f a) ∂μ)| ≤ C := by
-  have hi := integrable_exp_of_ae_le hf (hbound.mono fun a ha =>
-    (le_abs_self (f a)).trans ha)
-  have hZ := integral_exp_pos hi
-  have hupper : (∫ a, Real.exp (f a) ∂μ) ≤ Real.exp C := by
-    calc
-      _ ≤ ∫ _a : α, Real.exp C ∂μ := integral_mono_ae hi (integrable_const _)
-        (hbound.mono fun a ha => Real.exp_le_exp.mpr ((le_abs_self _).trans ha))
-      _ = _ := by simp
-  have hlower : Real.exp (-C) ≤ ∫ a, Real.exp (f a) ∂μ := by
-    calc
-      _ = ∫ _a : α, Real.exp (-C) ∂μ := by simp
-      _ ≤ _ := integral_mono_ae (integrable_const _) hi (hbound.mono fun a ha =>
-        Real.exp_le_exp.mpr ((neg_le_neg ha).trans (neg_abs_le _)))
+  obtain ⟨hlower, hupper⟩ := integral_exp_mem_Icc_of_ae_abs_le hf hbound
+  have hZ := (Real.exp_pos _).trans_le hlower
   exact abs_le.mpr ⟨(Real.le_log_iff_exp_le hZ).mpr hlower,
     (Real.log_le_iff_le_exp hZ).mpr hupper⟩
 

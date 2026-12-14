@@ -7,6 +7,13 @@ Octo indexes only what is on GitHub, so always run `rg` too.
 
 ## To do
 
+### CI: the Talagrand book build overflows the Lean stack
+
+- [ ] `scripts/build_talagrand_book.sh home_page/talagrand` fails on push with
+  `Stack overflow detected. Aborting.` while evaluating 5208 `#check` commands in
+  `book/typstverso/ExportLean.lean`. Reproduce locally, find the cause, fix it. The same builder
+  makes the Zdeborova book, so it is checked too.
+
 ### Section 1.3 (Gibbs variational principle)
 
 - [ ] Generic log-likelihood lemmas (restricted, product, counting and two-point measures) in

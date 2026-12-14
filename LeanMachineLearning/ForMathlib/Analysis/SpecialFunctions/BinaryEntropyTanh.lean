@@ -91,7 +91,7 @@ theorem eq_tanh_of_mul_sub_log_cosh_eq {t : ℝ} (ht : |t| ≤ 1) {x : ℝ}
   let p : unitInterval := ⟨(1 + t) / 2, by linarith [(abs_le.1 ht).1],
     by linarith [(abs_le.1 ht).2]⟩
   have hp : (p : ℝ) = (1 + t) / 2 := rfl
-  have hQ : Ber((1 : ℤˣ), -1, p) = Measure.count.tilted fun s => x * ((s : ℤ) : ℝ) := by
+  have hQ : Ber((1 : ℤˣ), -1, p) = Measure.count.tilted fun s : ℤˣ => x * ((s : ℤ) : ℝ) := by
     refine (integral_add_sum_negMulLog_eq_log_sum_exp_iff _ _).1 ?_
     rw [oneSpin_gibbsFunctional, log_sum_exp_oneSpin, hp,
       show x * (2 * ((1 + t) / 2) - 1) = x * t by ring]

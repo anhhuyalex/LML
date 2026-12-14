@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
+import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 
 /-!
 # Second-order expansions of a bounded exponential tilt
@@ -69,20 +70,8 @@ under a probability measure. -/
 theorem integral_le_log_integral_exp (hA : AEMeasurable A μ) (hAb : ∀ᵐ x ∂μ, |A x| ≤ a) :
     ∫ x, A x ∂μ ≤ Real.log (∫ x, Real.exp (A x) ∂μ) := by
   obtain ⟨hAi, hEi, -⟩ := integrable_of_abs_le hA hAb
-  set m := ∫ x, A x ∂μ
-  have hAm : Integrable (fun x => A x - m) μ := hAi.sub (integrable_const m)
-  have h1 : ∫ x, (1 + (A x - m)) ∂μ = 1 := by
-    rw [integral_add (integrable_const 1) hAm, integral_sub hAi (integrable_const m)]
-    simp [m]
-  have hle : ∫ x, Real.exp m * (1 + (A x - m)) ∂μ ≤ ∫ x, Real.exp (A x) ∂μ := by
-    refine integral_mono (((integrable_const 1).add hAm).const_mul _) hEi fun x => ?_
-    have h := Real.add_one_le_exp (A x - m)
-    calc Real.exp m * (1 + (A x - m)) ≤ Real.exp m * Real.exp (A x - m) := by
-          gcongr
-          linarith
-      _ = Real.exp (A x) := by rw [← Real.exp_add, add_sub_cancel]
-  rw [integral_const_mul, h1, mul_one] at hle
-  exact (Real.le_log_iff_exp_le (integral_exp_pos hEi)).2 hle
+  simpa only [ProbabilityTheory.cgf, ProbabilityTheory.mgf, one_mul] using
+    ProbabilityTheory.mul_integral_le_cgf hAi (t := 1) (by simpa only [one_mul] using hEi)
 
 /-- **Second-order expansion of the log-partition function.** For a probability measure and an
 energy with `|A| ≤ a`, `0 ≤ log ∫ e^A dμ - ∫ A dμ ≤ (e^a / 2) ∫ A² dμ`; here the two-sided form. -/
