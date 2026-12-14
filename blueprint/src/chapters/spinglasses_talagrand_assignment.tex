@@ -1029,6 +1029,234 @@ Remark~\ref{rem:sg-tal:assign-embedding-sum-def}). The restriction $\alpha\le1$ 
 Section~7.6 and is not used by any statement above, which hold for all $N\le M$.
 \end{remark}
 
+\section{Concentration of empirical measures (Talagrand, Section~7.5)}\label{sec:sg-tal:assign-empirical}
+
+The generic tools live in
+\texttt{ForMathlib/MeasureTheory/Measure/TransportCostConcentration.lean}, and the assignment
+problem instance in \texttt{SpinGlasses/Talagrand/Assignment/EmpiricalConcentration.lean}.
+
+\begin{lemma}[Partition-of-unity bound on a compact interval]\label{lem:sg-tal:assign-tent-bound}
+\lean{MeasureTheory.tentFunction, MeasureTheory.tentFunction_nonneg,
+  MeasureTheory.tentFunction_le_one, MeasureTheory.continuous_tentFunction,
+  MeasureTheory.tentFunction_eq_zero_of_dist_ge, MeasureTheory.sum_tentFunction_eq_one,
+  MeasureTheory.lipschitzWith_tentFunction, MeasureTheory.transportCost_edist_le_of_partitionOfUnity,
+  MeasureTheory.transportCost_edist_le_of_partitionOfUnity_pair,
+  MeasureTheory.transportCost_edist_sq_le_sum_tentFunction,
+  MeasureTheory.exists_measurable_ge_transportCost_edist_sq_tendsto_zero,
+  MeasureTheory.tendsto_lintegral_transportCost_edist_sq_of_tendsto_integral_sq,
+  MeasureTheory.eq_zero_of_le_mul_self}
+\leanok
+\uses{lem:sg-tal:assign-transport-w1}
+\talsource{Appendix~A.11, (A.73), and Corollary~7.5.6}
+For probability measures $\mu,\nu$ supported on $[a,b]$ ($a<b$) and any integer $n\ge 1$, the
+piecewise-linear tent functions $\varphi_0,\dots,\varphi_n$ on the uniform grid of step
+$(b-a)/n$ satisfy
+\[
+  \Delta(\mu,\nu)\le (b-a)\Big(\frac{2(b-a)}{n}
+  +(b-a)\sum_{i=0}^n\Big|\int\varphi_i\,\mathrm d\mu-\int\varphi_i\,\mathrm d\nu\Big|\Big).
+\]
+Consequently, if random probability measures $\mu_N,\nu_N$ are eventually supported on $[a,b]$
+a.s.\ and satisfy $\mathrm E(\int f\,\mathrm d\mu_N-\int f\,\mathrm d\nu_N)^2\to 0$ for every
+bounded Lipschitz $f:\mathbb R\to[0,1]$, then there exist measurable envelopes
+$g_N\ge\Delta(\mu_N,\nu_N)$ a.e.\ with $\int^{-}g_N\,\mathrm dP_N\to 0$, and in particular
+$\int^{-}\Delta(\mu_N,\nu_N)\,\mathrm dP_N\to 0$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Decompose $\mu=\sum_i \varphi_i\mu$ and couple each piece $\varphi_i\mu$ with
+$(\int\varphi_i\,\mathrm d\mu)\delta_{c_i}$, where $c_i=a+i(b-a)/n$, at cost at most
+$(b-a)/n$ in $W_1$. Couple the two resulting discrete measures by matching the common weight
+$\min(\int\varphi_i\,\mathrm d\mu,\int\varphi_i\,\mathrm d\nu)$ on the diagonal and the remainder
+by the product measure at cost at most $b-a$. Multiply by $b-a$ using
+Lemma~\ref{lem:sg-tal:assign-transport-w1} ($\Delta\le (b-a)W_1$). Taking the countable infimum
+over $n\ge 1$ gives the measurable upper envelope $g_N$, and Cauchy--Schwarz bounds each
+$\mathrm E|\int\varphi_i\,\mathrm d\mu_N-\int\varphi_i\,\mathrm d\nu_N|$ by the square root of its
+second moment.
+\end{proof}
+
+\begin{lemma}[Merged permutation coupling]\label{lem:sg-tal:assign-perm-coupling}
+\lean{MeasureTheory.lintegral_transportCost_edist_sq_map_le_of_perm_invariant,
+  MeasureTheory.ae_transportCost_edist_sq_map_le_of_perm_invariant}
+\leanok
+\uses{thm:sg-tal:assign-lemma-7-5-2}
+\talsource{Lemmas~7.5.7, 7.5.8 and~7.5.12}
+Let $X:\Omega\to\mathbb R^I$ be a measurable random family on a probability space $(\Omega,P)$,
+and let $F:\mathbb R^I\times\mathbb R^I\to\mathbb R$ be measurable with
+$F(a\circ\tau,x)=F(a,x\circ\tau^{-1})$ for every permutation $\tau$ of $I$. Let $Q=\rho^{\otimes I}$
+be an i.i.d.\ product law on $\mathbb R^I$, and assume $X\in A$ a.s.\ for a permutation-invariant
+set $A$ on which
+\[
+  \int^{-}(F(a,x)-F(a,y))^2\,\mathrm dQ(a)\le \frac{C}{|I|}\sum_{k\in I}(x_k-y_k)^2.
+\]
+Writing $\bar\mu(\omega)=Q\circ(a\mapsto F(a,X(\omega)))^{-1}$ and
+$\mu'=(P\otimes Q)\circ((\omega,a)\mapsto F(a,X(\omega)))^{-1}$, we have for $P$-a.e.\ $\omega$:
+\[
+  \Delta(\bar\mu(\omega),\mu')\le C\int^{-}\Delta(\mathrm{emp}(X(\omega)),\mathrm{emp}(X(\omega')))
+  \,\mathrm dP(\omega'),
+\]
+and integrating over $\omega$ gives
+$\int^{-}\Delta(\bar\mu,\mu')\,\mathrm dP\le C\int^{-}\Delta(\mathrm{emp}(X),\mathrm{emp}(\tilde X))\,\mathrm d(P\otimes P)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+For each fixed $\omega$, enumerate the finite group of permutations of $I$ and let
+$\tau(\omega,\omega')$ be the first permutation attaining the minimum in
+Theorem~\ref{thm:sg-tal:assign-lemma-7-5-2}; then $\omega'\mapsto\tau(\omega,\omega')$ is
+measurable. On $(\Omega\times\mathbb R^I,P\otimes Q)$, couple
+$U(\omega',a)=F(a\circ\tau(\omega,\omega'),X(\omega))$ with $V(\omega',a)=F(a,X(\omega'))$.
+Since $Q$ is permutation-invariant, $U$ has law $\bar\mu(\omega)$, while $V$ has law $\mu'$.
+By equivariance $U(\omega',a)=F(a,X(\omega)\circ\tau(\omega,\omega')^{-1})$, and integrating over
+$a$ using the hypothesis and optimality of $\tau$ gives the bound.
+\end{proof}
+
+\begin{lemma}[Fourth moment of the row ratio $w$]\label{lem:sg-tal:assign-w-fourth-moment}
+\lean{SpinGlasses.integral_pow_four_cavityW_update_le,
+  SpinGlasses.integral_pow_four_cavityW_le,
+  SpinGlasses.integral_pow_four_cavityW_le_uniformCost,
+  SpinGlasses.lintegral_ofReal_pow_four_cavityW_le_uniformCost}
+\leanok
+\uses{lem:sg-tal:assign-lemma-7-3-4, lem:sg-tal:assign-lemma-7-4-8, lem:sg-tal:assign-weight-moments}
+\talsource{Section~7.5, display before (7.80)}
+For uniform-cost weights of scale $\gamma\ge 1$, a row $i\in S$, and slack $s$ satisfying
+$s\le|T|-|S\setminus\{i\}|$ and $16\gamma\le s$,
+\[
+  \mathrm E\,w_{S,T}(i)^4\le 2\Big(\frac{2e\gamma}{s}\Big)^4.
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+Condition on the weights outside row $i$. By (7.28), $w_{S,T}(i)=(\sum_{j\in T}a_{ij}u_j)^{-1}$
+where $u_j\in[0,1]$ are the column ratios of $(S\setminus\{i\},T)$, which sum to
+$|T|-|S\setminus\{i\}|\ge s$ by (7.26). Apply Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8} with
+$q=4$ and $\theta=(2\gamma)^{-1}$. The lower bound $a_{ij}\ge e^{-\gamma}$ gives integrability
+for the outer expectation.
+\end{proof}
+
+\begin{proposition}[Lemma~7.5.4, Corollary~7.5.5 and Corollary~7.5.6]\label{prop:sg-tal:assign-cor-7-5-6}
+\lean{SpinGlasses.lintegral_edist_sq_inv_one_add_le_uniformCost,
+  SpinGlasses.lintegral_edist_sq_inv_sum_le_uniformCost,
+  SpinGlasses.abs_integral_mul_sub_bar_u_le_uniformCost,
+  SpinGlasses.integral_sq_empirical_sub_bar_u_le_uniformCost,
+  SpinGlasses.abs_integral_mul_sub_bar_w_le_uniformCost,
+  SpinGlasses.integral_sq_empirical_sub_bar_w_le_uniformCost,
+  SpinGlasses.exists_measurable_ge_empirical_u_bar,
+  SpinGlasses.tendsto_lintegral_transportCost_empirical_u_bar,
+  SpinGlasses.exists_measurable_ge_empirical_w_bar_trunc,
+  SpinGlasses.tendsto_lintegral_transportCost_empirical_w_bar_trunc}
+\leanok
+\uses{lem:sg-tal:assign-tent-bound, thm:sg-tal:assign-decoupling,
+  lem:sg-tal:assign-lemma-7-5-3, lem:sg-tal:assign-lemma-7-5-11}
+\talsource{Lemma~7.5.4, Corollaries~7.5.5 and~7.5.6, and their truncated row-ratio analogues}
+For $\alpha>0$, $M(N)=\lfloor N(1+\alpha)\rfloor$, $\gamma(N)=\beta N$, and
+$0<\beta\le\min(\alpha/80,2)$:
+\begin{enumerate}
+\item For every $K$-Lipschitz $f:\mathbb R\to[0,1]$ and every large $N$,
+  $\mathrm E(\int f\,\mathrm d\mu_N-\int f\,\mathrm d\bar\mu_N)^2\le M^{-1}+4K\sqrt{8N^2C_w/(\gamma^2 s)}$.
+  Consequently $\int^{-}\Delta(\mu_N,\bar\mu_N)\,\mathrm dP_N\to 0$.
+\item For every truncation level $b>0$ and $0<\beta\le\alpha/80$, writing $\nu_{N,b}$ and
+  $\bar\nu_{N,b}$ for the laws truncated by $x\mapsto\min(x,b)$,
+  $\mathrm E(\int f\,\mathrm d\nu_{N,b}-\int f\,\mathrm d\bar\nu_{N,b})^2\le N^{-1}+4K\sqrt{4C_w/s}$,
+  and consequently $\int^{-}\Delta(\nu_{N,b},\bar\nu_{N,b})\,\mathrm dP_N\to 0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (Lemma~7.5.4).} For two distinct columns $j_1,j_2$, replace $w_{S,T}$ and
+$w_{S,T\setminus\{j_1\}}$ by $w_{S,T\setminus\{j_1,j_2\}}$ in both ratios and in the conditional
+expectation $B=\int f\,\mathrm d\bar\mu_N$. The resulting product has expectation $0$ because
+columns $j_1$ and $j_2$ are independent of each other and of the remaining matrix. The $L^2$
+approximation errors are bounded by Lemma~\ref{lem:sg-tal:assign-lemma-7-5-3} and (7.48)
+(Theorem~\ref{thm:sg-tal:assign-row-ratio-remove-column}). For two distinct rows $i_1,i_2$,
+removing both rows turns the approximate ratios into $w_{S\setminus\{i_2\},T}(i_1)$ and
+$w_{S\setminus\{i_1\},T}(i_2)$, so (7.49) bounds their $L^2$ error directly by $C_w/s$, and
+a two-step application of (7.49) bounds the error in the conditional expectation by $4K^2C_w/s$.
+
+\emph{Step 2 (Corollaries~7.5.5 and~7.5.6).} Expand
+$\mathrm E(\int f\,\mathrm d\mu_N-\int f\,\mathrm d\bar\mu_N)^2$ into $M$ diagonal terms (each
+at most $1$) and $M(M-1)$ off-diagonal terms, which are all equal by column exchangeability
+(Theorem~\ref{thm:sg-tal:assign-exchangeability}), and apply Step~1. Apply
+Lemma~\ref{lem:sg-tal:assign-tent-bound} on $[0,1]$ (resp.\ $[0,b]$ for the truncated row ratios).
+\end{proof}
+
+\begin{proposition}[Propositions~7.5.9 and~7.5.10]\label{prop:sg-tal:assign-prop-7-5-9-10}
+\lean{SpinGlasses.limsup_lintegral_transportCost_empirical_u_le,
+  SpinGlasses.limsup_lintegral_transportCost_empirical_w_le}
+\leanok
+\uses{prop:sg-tal:assign-cor-7-5-6, lem:sg-tal:assign-perm-coupling,
+  lem:sg-tal:assign-w-fourth-moment, lem:sg-tal:assign-truncation, lem:sg-tal:assign-transport-basic}
+\talsource{Propositions~7.5.9 and~7.5.10, (7.73)--(7.76)}
+For $\alpha>0$, $M(N)=\lfloor N(1+\alpha)\rfloor$, $\gamma(N)=\beta N$, and
+$0<\beta\le\min(\alpha/80,2)$:
+\begin{align*}
+  \limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\mu'_N)&\le \frac{4}{\beta^2}\limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\tilde\nu_N), &
+  \limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\tilde\mu_N)&\le \frac{16}{\beta^2}\limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\tilde\nu_N), \\
+  \limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\nu'_N)&\le 8C_\nu\limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\tilde\mu_N), &
+  \limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\tilde\nu_N)&\le 32C_\nu\limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\tilde\mu_N),
+\end{align*}
+where $C_\nu=2(2e)^4(1+\alpha)\beta^3/(\alpha/2)^4+80(2e)^6(1+\alpha)^2\beta^4/(\alpha/2)^6$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+For $\mu_N$, combine the quasi-triangle inequality $\Delta(\mu_N,\mu'_N)\le 2(\Delta(\mu_N,\bar\mu_N)+\Delta(\bar\mu_N,\mu'_N))$
+with Proposition~\ref{prop:sg-tal:assign-cor-7-5-6} and Lemma~\ref{lem:sg-tal:assign-perm-coupling}
+(using Lemma~\ref{lem:sg-tal:assign-lemma-7-5-3} with constant $2/\beta^2$). A second application
+of the quasi-triangle inequality on the measurable upper envelope $2(g_N+h_N)$ gives the factor
+$16/\beta^2$ for $\Delta(\mu_N,\tilde\mu_N)$. For $\nu_N$, truncate at level $b>0$:
+Lemma~\ref{lem:sg-tal:assign-truncation} and Lemma~\ref{lem:sg-tal:assign-w-fourth-moment} bound
+the truncation cost of $\nu_N$ and $\nu'_N$ by $M_4/b^2$. Apply the same argument to
+$\nu_{N,b},\bar\nu_{N,b},\nu'_{N,b}$ using Lemma~\ref{lem:sg-tal:assign-lemma-7-5-11} (with
+$\sum_j u_j=M-N$ from (7.26)) and let $b\to\infty$.
+\end{proof}
+
+\begin{theorem}[Concentration of the empirical measures $\mu_N$ and $\nu_N$]\label{thm:sg-tal:assign-thm-7-5-1}
+\lean{SpinGlasses.tendsto_lintegral_transportCost_empirical_u_and_w}
+\leanok
+\uses{prop:sg-tal:assign-prop-7-5-9-10, lem:sg-tal:assign-tent-bound}
+\talsource{Theorem~7.5.1, (7.62)}
+For every $\alpha>0$, there exists $\beta_0>0$ such that for every $\beta\in(0,\beta_0]$, with
+$M(N)=\lfloor N(1+\alpha)\rfloor$ and weight scale $\gamma(N)=\beta N$,
+\[
+  \lim_{N\to\infty}\int^{-}\Delta(\mu_N,\mu'_N)\,\mathrm dP_N=0
+  \qquad\text{and}\qquad
+  \lim_{N\to\infty}\int^{-}\Delta(\nu_N,\nu'_N)\,\mathrm dP_N=0.
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+Set $X=\limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\tilde\mu_N)$ and
+$Y=\limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\tilde\nu_N)$. Since $\mu_N$ is supported on $[0,1]$
+a.s., $X\le 1<\infty$. By Proposition~\ref{prop:sg-tal:assign-prop-7-5-9-10},
+$X\le (16/\beta^2)(32C_\nu)\,X$. Since $C_\nu=O_\alpha(\beta^3)$, choosing $\beta_0$ small enough
+makes $(16/\beta^2)(32C_\nu)\le 1/2<1$, so $X=0$ by \texttt{eq\_zero\_of\_le\_mul\_self}, hence
+$Y=0$, and the first inequalities of Proposition~\ref{prop:sg-tal:assign-prop-7-5-9-10} give both
+limits.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:assign-thm-7-5-1-comparison}
+\uses{thm:sg-tal:assign-thm-7-5-1}
+(1) \emph{Hypotheses the book assumes.} $\alpha>0$, $M=\lfloor N(1+\alpha)\rfloor$, and
+$\beta\le\beta(\alpha)$ (sufficiently small depending only on $\alpha$).
+(2) \emph{Needed and weakenable?} Theorem~\ref{thm:sg-tal:assign-thm-7-5-1} uses the exact book
+hypotheses with an explicit $\beta_0(\alpha)=\min(\alpha/80,1,(2L_1)^{-1})$, and does not require
+$\alpha\le 1$. Proposition~\ref{prop:sg-tal:assign-prop-7-5-9-10} adds $\beta\le 2$ only because
+the simplified constant $2/\beta^2$ in Lemma~7.5.3 requires it (a harmless restriction since
+Theorem~7.5.1 takes $\beta$ small).
+(3) \emph{Shorter, stronger, or supplied?} Lean merges Lemmas~7.5.7 and~7.5.8 (and similarly
+Lemma~7.5.12) into a single explicit permutation coupling
+(Lemma~\ref{lem:sg-tal:assign-perm-coupling}), avoiding Kantorovich duality (A.74) and Jensen's
+inequality for random measures; it also supplies the full truncation details that the book leaves
+as ``straightforward'' (line~16945), including the factors of $2$ from (7.72) that the book omits.
+(4) \emph{Differences recorded.} Expectations of $\Delta$ are lower integrals (gate~G6); Lemma~7.5.4
+and Corollary~7.5.5 are stated quantitatively for bounded Lipschitz test functions, which suffices
+for the tent-function partition bound of Lemma~\ref{lem:sg-tal:assign-tent-bound}.
+\end{remark}
+
 \section{Errata and differences from the book: Chapter 7}\label{sec:sg-tal:assign-errata}
 % This section lists, sorted by the number of the section of the book, every misprint, skipped step,
 % missing or wrong hypothesis, counterexample, rate or constant difference found while formalizing

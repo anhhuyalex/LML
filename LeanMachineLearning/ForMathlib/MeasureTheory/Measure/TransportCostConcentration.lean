@@ -557,7 +557,8 @@ theorem exists_measurable_ge_transportCost_edist_sq_tendsto_zero
         exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
       have hint2 : Integrable (fun ω => (∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
           ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)) ^ 2) (P N) :=
-        Integrable.of_bound (hm.pow_const 2).aestronglyMeasurable 1 (Eventually.of_forall fun ω => by
+        Integrable.of_bound (hm.pow_const 2).aestronglyMeasurable 1
+          (Eventually.of_forall fun ω => by
           rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
           exact (sq_le_one_iff_abs_le_one _).2 (hbd ω))
       have hpow : (∫⁻ ω, ENNReal.ofReal |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) -
@@ -840,7 +841,7 @@ private theorem transportCost_edist_sq_map_le_of_perm_choice
 
 /-- Existence of a measurable optimal permutation matching two empirical measures. -/
 private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace Ω]
-    [Fintype ι] [Nonempty ι] (X : Ω → ι → ℝ) (hX : Measurable X) :
+    [Fintype ι] (X : Ω → ι → ℝ) (hX : Measurable X) :
     ∃ τ : Ω → Ω → Equiv.Perm ι,
       (∀ ω σ, MeasurableSet {ω' | τ ω ω' = σ}) ∧
       ∀ ω ω', (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (X ω k) (X ω' (τ ω ω' k)) ^ 2 =
@@ -913,7 +914,7 @@ Then, writing `μ̄ ω = Q.map (fun a => F a (X ω))` and
 
 This avoids both Kantorovich duality (A.74) and Jensen's inequality for random measures. -/
 theorem lintegral_transportCost_edist_sq_map_le_of_perm_invariant
-    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
+    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     (P : Measure Ω) [IsProbabilityMeasure P]
     (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
     (X : Ω → ι → ℝ) (hX : Measurable X)
@@ -982,7 +983,7 @@ theorem lintegral_transportCost_edist_sq_map_le_of_perm_invariant
 Because the right-hand side is measurable in `ω`, this allows adding bounds in `lintegral` without
 proving measurability of `ω ↦ Δ(μ̄ ω, μ')`. -/
 theorem ae_transportCost_edist_sq_map_le_of_perm_invariant
-    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
+    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     (P : Measure Ω) [IsProbabilityMeasure P]
     (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
     (X : Ω → ι → ℝ) (hX : Measurable X)
