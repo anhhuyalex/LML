@@ -25,6 +25,8 @@ No definition of the Cesàro average is introduced: it is `(n : ℝ)⁻¹ * ∑ 
   upper-bound twin.
 * `Filter.liminf_le_liminf_inv_mul_sum_range`: `liminf u ≤ liminf (n⁻¹ ∑_{j<n} u j)` for
   bounded `u`.
+* `Filter.Tendsto.div_natCast_of_tendsto_sub`: if `u (n+1) - u n → l`, then `u n / n → l`
+  (Krzakala–Zdeborová, Chapter 1, (1.19), where `u n = log Z_n`).
 -/
 
 @[expose] public section
@@ -79,5 +81,16 @@ theorem liminf_le_liminf_inv_mul_sum_range {u : ℕ → ℝ} (hu : IsBoundedUnde
     (Eventually.sub_le_inv_mul_sum_range (c := liminf u atTop - ε / 2)
       ((eventually_lt_of_lt_liminf h1 hu').mono fun n hn => hn.le) (half_pos hε))
   linarith
+
+/-- **Convergent increments give a convergent average** (Stolz–Cesàro): if `u (n+1) - u n → l`,
+then `u n / n → l`. The converse fails: `u n = (-1) ^ n` has `u n / n → 0`. -/
+theorem Tendsto.div_natCast_of_tendsto_sub {u : ℕ → ℝ} {l : ℝ}
+    (h : Tendsto (fun n => u (n + 1) - u n) atTop (𝓝 l)) :
+    Tendsto (fun n : ℕ => u n / n) atTop (𝓝 l) := by
+  have := h.cesaro.add (tendsto_const_div_atTop_nhds_zero_nat (u 0))
+  rw [add_zero] at this
+  refine this.congr fun n => ?_
+  rw [sum_range_sub]
+  ring
 
 end Filter

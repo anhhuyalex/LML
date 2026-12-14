@@ -106,11 +106,8 @@ theorem integral_last_spin_eq_sinh_div_cosh {N : ℕ} (hN : 0 < N) (β h : ℝ)
   have hE : skGibbsEnergy (N + 1) β h g = fun σ : Fin (N + 1) → ℤˣ =>
       A (fun i => σ i.castSucc) + ((σ (Fin.last N) : ℤ) : ℝ) * L (fun i => σ i.castSucc) :=
     funext (skGibbsEnergy_succ_cavity hN β h g)
-  rw [hE, integral_count_tilted_fin_snoc_cavity_units N A L]
-  congr 1
-  refine integral_congr_ae (ae_of_all _ fun ρ => ?_)
-  simp only [Fin.snoc_last, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul,
-    neg_one_mul, ← sub_eq_add_neg, Real.sinh_eq, hL]
+  rw [hE]
+  exact integral_last_spin_count_tilted_snoc N A L
 
 /-- **Talagrand, Lemma 1.7.4, Eq. (1.185), in `L^{2k}`.**  For `4 β₀² < 1`, `h` and `k ≥ 1`
 there is `K` such that for all `|β| ≤ β₀` and `N ≥ 1`,

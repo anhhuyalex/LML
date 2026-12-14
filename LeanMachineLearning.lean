@@ -300,6 +300,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqrtCauchySchwarz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SupMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverageContinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProductMul
@@ -871,6 +872,7 @@ public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianReplicaTheta
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedRotationBound
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedSteinRatio
 public import LeanMachineLearning.SpinGlasses.Gaussian.LogSumExpConcentration
+public import LeanMachineLearning.SpinGlasses.Gibbs.CavityIdentity
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeanTrick
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasureNested
@@ -951,13 +953,14 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniquen
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletTalagrandRecurrence
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletUniqueness
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletUniquenessMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorScaling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
@@ -1191,6 +1194,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityGibbsRela
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMainTermBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityOverlapBounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Cavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.FiberMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral

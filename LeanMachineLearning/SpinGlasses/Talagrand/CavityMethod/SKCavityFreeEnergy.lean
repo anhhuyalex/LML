@@ -35,41 +35,6 @@ open scoped BigOperators
 
 namespace SpinGlasses
 
-/-- **Unnormalised finite cavity identity.**  Summing the final Ising coordinate of
-`exp (A ρ + ε L ρ)` gives `2 exp (A ρ) cosh (L ρ)`.  This is the partition-function
-counterpart of `integral_count_tilted_fin_snoc_cavity_units`, and applies to any finite
-base energy and cavity field. -/
-theorem sum_exp_fin_snoc_cavity (N : ℕ)
-    (A L : (Fin N → ℤˣ) → ℝ) :
-    (∑ σ : Fin (N + 1) → ℤˣ,
-      Real.exp (A (fun i => σ i.castSucc) + (σ (Fin.last N) : ℝ) *
-        L (fun i => σ i.castSucc))) =
-      2 * ∑ ρ : Fin N → ℤˣ, Real.exp (A ρ) * Real.cosh (L ρ) := by
-  let e : ((Fin N → ℤˣ) × ℤˣ) ≃ (Fin (N + 1) → ℤˣ) :=
-    (MeasurableEquiv.finSuccProd ℤˣ N).symm.toEquiv
-  rw [← e.sum_comp]
-  simp only [e, MeasurableEquiv.coe_toEquiv, MeasurableEquiv.finSuccProd_symm_apply,
-    Fin.snoc_castSucc, Fin.snoc_last]
-  exact sum_exp_prod_units A L
-
-/-- **Logarithmic finite cavity identity.**  Taking the logarithm of the last-spin
-partition-function factorization splits it into the old partition function and the logarithm
-of the old Gibbs average of `cosh L`.  This is the general algebraic core of Talagrand's
-Eq. (1.176), before any SK specialization or disorder expectation. -/
-theorem log_sum_exp_fin_snoc_cavity (N : ℕ)
-    (A L : (Fin N → ℤˣ) → ℝ) :
-    Real.log (∑ σ : Fin (N + 1) → ℤˣ,
-      Real.exp (A (fun i => σ i.castSucc) + (σ (Fin.last N) : ℝ) *
-        L (fun i => σ i.castSucc))) =
-      Real.log 2 + Real.log (∑ ρ : Fin N → ℤˣ, Real.exp (A ρ)) +
-        Real.log (∫ ρ : Fin N → ℤˣ, Real.cosh (L ρ) ∂Measure.count.tilted A) := by
-  let e : ((Fin N → ℤˣ) × ℤˣ) ≃ (Fin (N + 1) → ℤˣ) :=
-    (MeasurableEquiv.finSuccProd ℤˣ N).symm.toEquiv
-  rw [← e.sum_comp]
-  simp only [e, MeasurableEquiv.coe_toEquiv, MeasurableEquiv.finSuccProd_symm_apply,
-    Fin.snoc_castSucc, Fin.snoc_last]
-  exact log_sum_exp_prod_units A L
-
 /-- The interaction coefficient of the `(N+1)`-spin system at
 `β₊ = β √(1 + 1/N)` is the coefficient `β / √N` of its old `N`-spin system. -/
 theorem sk_beta_plus_coefficient (N : ℕ) (β : ℝ) (hN : 0 < N) :

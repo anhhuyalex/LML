@@ -77,6 +77,63 @@ theorem exists_isMaxOn_sq_add_binEntropy (β h : ℝ) :
   isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 (by norm_num))
     (continuous_sq_add_binEntropy β h).continuousOn
 
+/-- **A maximizer is a critical point**, for every real `β`: if `t ∈ [-1, 1]` maximizes
+`φ t = β t² / 2 + h t + binEntropy ((1 + t) / 2)` on `[-1, 1]`, then `t = tanh (β t + h)`.
+The proof needs no derivative: along the segment from `t` to `tanh (β t + h)`, concavity of the
+entropy makes `φ` increase at first order unless the two points agree. -/
+theorem eq_tanh_of_isMaxOn_sq_add_binEntropy {β h t : ℝ} (ht : t ∈ Icc (-1 : ℝ) 1)
+    (hmax : IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
+      (Icc (-1 : ℝ) 1) t) :
+    t = Real.tanh (β * t + h) := by
+  set s : ℝ := Real.tanh (β * t + h) with hs
+  have hs1 : s ∈ Icc (-1 : ℝ) 1 := by
+    have := abs_le.1 (Real.abs_tanh_lt_one (β * t + h)).le
+    exact ⟨this.1, this.2⟩
+  set ψ : ℝ → ℝ := fun x => (β * t + h) * x + Real.binEntropy ((1 + x) / 2) with hψ
+  set D : ℝ := ψ s - ψ t with hD
+  -- the first-order gain `D` is bounded by every small multiple of `|β| (s - t)² / 2`
+  have hsmall : ∀ l ∈ Ioo (0 : ℝ) 1, D ≤ l * (|β| * (s - t) ^ 2 / 2) := by
+    intro l hl
+    set x : ℝ := (1 - l) * t + l * s with hx
+    have hxm : x ∈ Icc (-1 : ℝ) 1 :=
+      convex_Icc (-1 : ℝ) 1 ht hs1 (by linarith [hl.2]) hl.1.le (by ring)
+    have hconc : (1 - l) * Real.binEntropy ((1 + t) / 2) +
+        l * Real.binEntropy ((1 + s) / 2) ≤ Real.binEntropy ((1 + x) / 2) := by
+      have h0 : ∀ y ∈ Icc (-1 : ℝ) 1, (1 + y) / 2 ∈ Icc (0 : ℝ) 1 := fun y hy =>
+        ⟨by linarith [hy.1], by linarith [hy.2]⟩
+      have := Real.strictConcave_binEntropy.concaveOn.2 (h0 t ht) (h0 s hs1)
+        (show 0 ≤ 1 - l by linarith [hl.2]) hl.1.le (by ring)
+      simp only [smul_eq_mul] at this
+      refine this.trans_eq (congrArg _ ?_)
+      rw [hx]
+      ring
+    have hle := isMaxOn_iff.1 hmax x hxm
+    have hxt : x - t = l * (s - t) := by rw [hx]; ring
+    have hquad : β * x ^ 2 / 2 + h * x =
+        β * t ^ 2 / 2 + h * t + (β * t + h) * (x - t) + β * (x - t) ^ 2 / 2 := by ring
+    rw [hquad, hxt] at hle
+    have hlD : l * D ≤ l * (l * (-β * (s - t) ^ 2 / 2)) := by
+      simp only [hD, hψ]
+      nlinarith
+    refine (le_of_mul_le_mul_left hlD hl.1).trans (mul_le_mul_of_nonneg_left ?_ hl.1.le)
+    exact div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (neg_le_abs β) (sq_nonneg _)) zero_le_two
+  have hD0 : D ≤ 0 := by
+    have hlim : Filter.Tendsto (fun l : ℝ => l * (|β| * (s - t) ^ 2 / 2))
+        (nhdsWithin 0 (Ioi 0)) (nhds 0) := by
+      have := (Filter.tendsto_id (x := nhds (0 : ℝ))).mul_const (|β| * (s - t) ^ 2 / 2)
+      rw [zero_mul] at this
+      exact this.mono_left nhdsWithin_le_nhds
+    exact ge_of_tendsto hlim (Filter.mem_of_superset (Ioo_mem_nhdsGT one_pos) hsmall)
+  -- `tanh` is the only maximizer of the linear-plus-entropy functional `ψ`
+  refine Real.eq_tanh_of_mul_sub_log_cosh_eq (abs_le.2 ⟨ht.1, ht.2⟩) (le_antisymm ?_ ?_)
+  · have := Real.mul_sub_log_cosh_le_log_two_sub_binEntropy (abs_le.2 ⟨ht.1, ht.2⟩) (β * t + h)
+    linarith
+  · have h1 := Real.log_two_sub_binEntropy_tanh (β * t + h)
+    rw [← hs] at h1
+    simp only [hD, hψ] at hD0
+    linarith
+
 /-- **Maximizers solve the fixed-point equation** (Talagrand, Section 4.1, (4.8), (4.9)). For
 `β ≥ 0`, if `t ∈ [-1, 1]` maximizes `φ` on `[-1, 1]`, then `tanh (β t + h) = t`, the maximum is
 `log 2 + (log cosh (β t + h) - β t² / 2)`, and `t` maximizes
@@ -105,10 +162,7 @@ theorem tanh_mul_add_eq_of_isMaxOn {β h t : ℝ} (hβ : 0 ≤ β) (ht : t ∈ I
     have := hle t
     have h0 : β * (t - t) ^ 2 / 2 = 0 := by ring
     linarith
-  refine ⟨?_, hval, isMaxOn_iff.2 fun s _ => ?_⟩
-  · refine (Real.eq_tanh_of_mul_sub_log_cosh_eq (abs_le.2 ⟨ht.1, ht.2⟩) ?_).symm
-    have : (β * t + h) * t = β * t ^ 2 + h * t := by ring
-    nlinarith [hval]
+  refine ⟨(eq_tanh_of_isMaxOn_sq_add_binEntropy ht hmax).symm, hval, isMaxOn_iff.2 fun s _ => ?_⟩
   · have := (hle s).trans (hmax (hmem s))
     simp only at this ⊢
     linarith

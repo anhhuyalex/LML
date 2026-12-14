@@ -122,6 +122,13 @@ lemma abs_sum_units_cast_le (ε : ι → ℤˣ) :
   simpa using Finset.abs_sum_le_card_mul_of_abs_le (fun i => ((ε i : ℤ) : ℝ))
     (C := 1) (fun i => (abs_units_cast_eq_one _).le)
 
+/-- The magnetization `|ι|⁻¹ ∑ σ i` lies in `[-1, 1]`; for an empty index type it is `0`. -/
+theorem sum_spins_div_card_mem_Icc (σ : ι → ℤˣ) :
+    (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι ∈ Set.Icc (-1 : ℝ) 1 := by
+  refine abs_le.1 ?_
+  rw [abs_div, Nat.abs_cast]
+  exact div_le_one_of_le₀ (abs_sum_units_cast_le σ) (Nat.cast_nonneg _)
+
 /-- The coordinates of a hypercube configuration are `1` or `-1`, in any ring. -/
 theorem units_cast_eq_one_or {R : Type*} [Ring R] (u : ℤˣ) :
     ((u : ℤ) : R) = 1 ∨ ((u : ℤ) : R) = -1 := by

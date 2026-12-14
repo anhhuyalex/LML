@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import LeanMachineLearning.ForMathlib.Probability.VaradhanLDP
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.FiberMass
@@ -85,19 +86,6 @@ theorem gibbs_mass_le_of_le_card {ι : Type*} [Fintype ι] [DecidableEq ι] {β 
         rw [hsplit]; ring
     _ ≤ ((N + 1) ^ 2 * Real.exp (N * b - N * φj)) * (L * √(N : ℝ) * Z) := by gcongr
     _ = L * ((N + 1) ^ 2) * Real.exp (N * b - N * φj) * Z * √(N : ℝ) := by ring
-
-/-- The magnetization per spin `(∑ i, (σ i : ℤ)) / card ι` always lies in `[-1, 1]` when
-`0 < card ι`. -/
-theorem sum_spins_div_card_mem_Icc {ι : Type*} [Fintype ι] (hN : 0 < Fintype.card ι)
-    (σ : ι → ℤˣ) : (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι ∈ Icc (-1 : ℝ) 1 := by
-  have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
-  have hsum : |∑ i : ι, ((σ i : ℤ) : ℝ)| ≤ Fintype.card ι := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    have h1 : ∀ i : ι, |((σ i : ℤ) : ℝ)| = 1 := fun i => by
-      rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
-    simp [h1]
-  rw [Set.mem_Icc, ← abs_le, abs_div, abs_of_pos hNr, div_le_one hNr]
-  exact hsum
 
 end FiniteVolume
 
@@ -403,7 +391,7 @@ theorem curieWeiss_freeEntropy_sub_eq_sSup_legendre (β h' : ℝ) :
           (Icc (-1 : ℝ) 1)ᶜ = ∅ := by
         ext σ
         simp only [Set.mem_preimage, Set.mem_compl_iff, Set.mem_empty_iff_false, iff_false, not_not]
-        exact sum_spins_div_card_mem_Icc (by simpa only [Fintype.card_fin] using hN) σ
+        exact sum_spins_div_card_mem_Icc σ
       rw [hempty, measure_empty])
     (continuous_const.sub
       (Real.continuous_sq_add_binEntropy β 0)).continuousOn.lowerSemicontinuousOn
