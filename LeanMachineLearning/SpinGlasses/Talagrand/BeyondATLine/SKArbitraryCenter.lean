@@ -145,13 +145,16 @@ theorem sk_overlap_center_bound (β h q qhat : ℝ) (hh : h ≠ 0)
         ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|) := by
       refine hmono _ _ fun σ => ?_
-      have hR := abs_le.1 (abs_overlap_le_one σ)
+      have hR := abs_le.1
+        (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ) + 1) (by simp) (σ 0) (σ 1))
       rw [abs_of_nonpos (by linarith [hR.2]), abs_of_nonpos (by linarith [hR.2])]
       linarith
     have hjen := sk_abs_mean_overlap_sub_le N β h x ν₂ hν₂
     have hν1 : ν₂ (fun σ => (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ))) ≤ 1 := by
-      have := hmono _ (fun _ => (1 : ℝ)) fun σ => (abs_le.1 (abs_overlap_le_one σ)).2
+      have := hmono _ (fun _ => (1 : ℝ)) fun σ =>
+        (abs_le.1
+          (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ) + 1) (by simp) (σ 0) (σ 1))).2
       rwa [hconst] at this
     have hxm : x - 1 ≤ ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|) := by
@@ -284,7 +287,8 @@ theorem sk_overlap_center_indicator (β h q qhat : ℝ) (hh : h ≠ 0)
             then (1 : ℝ) else 0)), hconst, hsmul]
         rw [← key]
         refine hmono _ _ fun σ => ?_
-        have hR := abs_le.1 (abs_overlap_le_one σ)
+        have hR := abs_le.1
+          (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ) + 1) (by simp) (σ 0) (σ 1))
         have hb : |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x| ≤ 3 := by
           rw [abs_le]; constructor <;> linarith [hR.1, hR.2]
@@ -303,7 +307,8 @@ theorem sk_overlap_center_indicator (β h q qhat : ℝ) (hh : h ≠ 0)
       refine Eq.trans ?_ (hconst 1)
       congr 1
       funext σ
-      have hR := abs_le.1 (abs_overlap_le_one σ)
+      have hR := abs_le.1
+        (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ) + 1) (by simp) (σ 0) (σ 1))
       have : δ' ≤ |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x| := by
         rw [abs_sub_comm, abs_of_nonneg (by linarith [hR.2])]

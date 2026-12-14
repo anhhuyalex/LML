@@ -50,12 +50,6 @@ local notation "Rq[" N ", " τ ", " q "]" =>
 /-- The V-statistics energy `(1/(N+1)) ∑_{k₁<k₂} u(S_{k₁}, S_{k₂})` of Theorem 5.5.8. -/
 local notation "Vc[" N ", " u "]" => pairFieldEnergy (1 / ((N : ℝ) + 1)) u
 
-/-- The overlap of two replicas of `N + 1` spins has modulus at most `1`. -/
-theorem abs_interpOverlap_le_one {N : ℕ} {X : Type*} (τ : Fin 2 → (Fin (N + 1) → ℤˣ) × X) :
-    |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)| ≤ 1 := by
-  simpa [dotProduct, div_eq_inv_mul] using abs_card_inv_mul_dotProduct_le_one
-    (fun i => (((τ 0).1 i : ℤ) : ℝ)) (fun i => (((τ 1).1 i : ℤ) : ℝ))
-    (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _)
 
 /-- **The `K/N` bound for (5.105), real-number form.** With `n = N + 1`, `M = M' + 3`,
 `A = M'/n`, the triple term `x`, the overlap average `e`, the diagonal sum `S` and
@@ -166,7 +160,9 @@ theorem integral_interp_overlap_mul_pairProduct_eq {N M : ℕ} {V : (Fin M → �
         measurable_snd))
   have hRb (τ : Fin 2 → InterpState N M) :
       |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q| ≤ 1 + |q| :=
-    (abs_sub _ _).trans (add_le_add (abs_interpOverlap_le_one τ) le_rfl)
+    (abs_sub _ _).trans (add_le_add
+      (by simpa [dotProduct, div_eq_inv_mul] using
+        abs_inv_mul_units_dotProduct_le_one (by simp) (τ 0).1 (τ 1).1) le_rfl)
   -- linearity
   have hlin := integral_integral_pi_tilted_const_mul_sum_sum_erase_sum_erase
     (μ := interpBase N M) (R := Fin 2) (E := fun ω x => interpEnergy N M V q r s ω x)
@@ -403,7 +399,9 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
       (measurable_pi_iff.2 fun l => measurable_fst.comp ((measurable_pi_apply l).comp
         measurable_snd))
   have hRb (τ : Fin 2 → InterpState N (M' + 3)) : |Rq[N, τ, q]| ≤ 1 + |q| :=
-    (abs_sub _ _).trans (add_le_add (abs_interpOverlap_le_one τ) le_rfl)
+    (abs_sub _ _).trans (add_le_add
+      (by simpa [dotProduct, div_eq_inv_mul] using
+        abs_inv_mul_units_dotProduct_le_one (by simp) (τ 0).1 (τ 1).1) le_rfl)
   have hsub := integral_integral_pi_tilted_sub (μ := interpBase N (M' + 3)) (R := Fin 2)
     (E := fun ω x => interpEnergy N (M' + 3) (Vc[N, u]) q r s ω x)
     (measurable_interpEnergy_uncurry N (M' + 3) hV.measurable q r s)

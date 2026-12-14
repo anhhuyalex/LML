@@ -273,10 +273,7 @@ theorem exists_empirical_approx_Ici_of_moment {ν : Measure ℝ} [IsProbabilityM
         (eventually_gt_atTop 0)).exists
     have htrunc_le : transportCost (fun x y : ℝ => edist x y ^ 2)
         (ν.map fun x => min x b) ν ≤ δ := by
-      have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) (ν.map fun x => min x b) ν =
-          transportCost (fun x y : ℝ => edist x y ^ 2) ν (ν.map fun x => min x b) := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
-      rw [hsymm]
+      rw [transportCost_edist_sq_comm]
       refine (transportCost_edist_sq_map_min_le ν hb).trans ?_
       have h4 : ∫⁻ x, ENNReal.ofReal (x ^ 4) ∂ν = ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν := by
         refine lintegral_congr fun x => ?_

@@ -23,15 +23,6 @@ open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
 
-/-- Each normalized truncated Ising overlap is bounded by one, including when `N = 0`. -/
-theorem abs_sk_cavity_overlap_le_one (N : ℕ)
-    (a b : Fin (N + 1) → ℤˣ) :
-    |(N + 1 : ℝ)⁻¹ *
-      ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
-        fun i : Fin N => (b i.castSucc : ℝ))| ≤ 1 :=
-  abs_inv_mul_dotProduct_le_one (by simp) _ _ (fun i => abs_units_cast_le_one _)
-    (fun i => abs_units_cast_le_one _)
-
 /-- The covariance kernel appearing in the cavity derivative has a uniform
 bound when the scalar variance parameter belongs to `[0,1]`. -/
 theorem abs_sk_cavity_covariance_le (N : ℕ) (β q : ℝ)
@@ -51,7 +42,9 @@ theorem abs_sk_cavity_covariance_le (N : ℕ) (β q : ℝ)
       _ ≤ |q| + |(N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
           fun i : Fin N => (b i.castSucc : ℝ))| := abs_sub _ _
-      _ ≤ 1 + 1 := add_le_add hqabs (abs_sk_cavity_overlap_le_one N a b)
+      _ ≤ 1 + 1 := add_le_add hqabs
+        (abs_inv_mul_units_dotProduct_le_one (by simp) (fun i : Fin N => a i.castSucc)
+          (fun i : Fin N => b i.castSucc))
       _ = 2 := by ring
   rw [abs_mul, abs_mul, abs_mul, abs_pow, ha, hb, mul_one, mul_one]
   simpa only [abs_abs, sq_abs] using

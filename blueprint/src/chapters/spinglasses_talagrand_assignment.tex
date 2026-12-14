@@ -25,13 +25,13 @@ decoupling Theorems~7.4.1 and~7.4.7 and the concentration Theorem~7.5.1 of the e
 (Section~\ref{sec:sg-tal:assign-empirical}); and the operators of Section~7.6 with the main
 Theorem~7.1.2, in the sampling form of Propositions~7.6.2 and~7.6.5
 (Section~\ref{sec:sg-tal:assign-operators}); and, for the free energy (Theorem~7.1.4, false as
-printed; Remark~\ref{rem:sg-tal:assign-errata-7-13}), the annealed bound, a refutation of (7.13)
-conditional on a moment bound, the one-step removal identities and a Ces\`aro form of the corrected
-formula (Section~\ref{sec:sg-tal:assign-free-energy}). Open: the identification of the operators
-with the Poisson formulas (7.9)--(7.10), the printed forms (7.85) and (7.89) of
-Propositions~7.6.4 and~7.6.6, the moment bound of the notes' Proposition~1 (c) for $\nu=A(\mu)$,
-and the telescoping identity for the free energy with the weight-scale term $D_R$ together with
-the limits it needs.
+printed; Remark~\ref{rem:sg-tal:assign-errata-7-13}), the annealed bound, the moment bound of the
+notes' Proposition~1 (c) for any row-ratio limit law $\nu=A(\mu)$ and the resulting unconditional
+refutation of (7.13), the exact telescoping identity with the weight-scale shift $D_R$, and the
+corrected model formula conditional on (H1) and (H2) (Section~\ref{sec:sg-tal:assign-free-energy}).
+Open: the identification of the operators with the Poisson formulas (7.9)--(7.10), the printed
+forms (7.85) and (7.89) of Propositions~7.6.4 and~7.6.6, and proving the limits (H1) and (H2) of
+the corrected free-energy formula.
 \end{remark}
 
 \section{The embedding sum (Talagrand, Section~7.3)}\label{sec:sg-tal:assign-embedding-sum}
@@ -1631,13 +1631,14 @@ x\,\mathrm d\nu(x)$ for $M=\lfloor N(1+\alpha)\rfloor$, with $(\mu,\nu)$ the pai
 Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. This formula is false as printed
 (Remark~\ref{rem:sg-tal:assign-errata-7-13}). The declarations below are in
 \texttt{SpinGlasses/Talagrand/Assignment/FreeEnergy.lean}: the annealed upper bound, a lower bound on
-the printed right side, a refutation of (7.13) that is \emph{conditional} on a moment bound for
-$\nu$, the exact one-step removal identities, and a Ces\`aro statement of the corrected formula
-that \emph{assumes} the telescoping identity. Throughout, $Z(S,T)$ is the embedding sum of
+the printed right side, the first-moment bound of the notes' Proposition~1 (c) for any row-ratio
+limit law $\nu=A(\mu)$ and the resulting unconditional refutation of (7.13), the exact one-step
+removal and telescoping identities with the weight-scale shift $D_R$, and the corrected model
+formula conditional only on (H1) and (H2). Throughout, $Z(S,T)$ is the embedding sum of
 Definition~\ref{def:sg-tal:assign-embedding-sum} and $(x)_n=x(x-1)\cdots(x-n+1)$.
 
 \begin{lemma}[Mean and Jensen bound of the embedding sum]\label{lem:sg-tal:assign-annealed-mean}
-\lean{Finset.embeddingSum_mem_Icc, SpinGlasses.integral_embeddingSum_pi,
+\lean{Finset.embeddingSum_mem_Icc, ProbabilityTheory.integral_embeddingSum_pi,
   SpinGlasses.integrable_log_embeddingSum_pi, SpinGlasses.integral_log_embeddingSum_le}
 \leanok
 \uses{def:sg-tal:assign-embedding-sum}
@@ -1731,18 +1732,72 @@ Proposition~\ref{prop:sg-tal:assign-annealed-bound} with $\varepsilon=1/8$ the f
 eventually at most $A(\alpha,\beta)+1/8$, so it cannot converge to the printed right side.
 \end{proof}
 
-\begin{remark}[What the refutation assumes]\label{rem:sg-tal:assign-refutation-conditional}
-\uses{thm:sg-tal:assign-refutation-7-13, thm:sg-tal:assign-thm-7-1-2}
+\begin{proposition}[First-moment bound for the row-ratio limit law]\label{prop:sg-tal:assign-moment-bound-row-limit}
+\lean{SpinGlasses.mul_integral_le_of_isRowRatioLimitLaw}
+\leanok
+\uses{prop:sg-tal:assign-prop-7-6-2, lem:sg-tal:assign-weight-moments,
+  lem:sg-tal:assign-lemma-7-4-9, lem:sg-tal:assign-negmoment-laplace,
+  lem:sg-tal:assign-lemma-7-6-3}
 \talsource{paper notes, Section~1.2, Proposition~1 (c)}
-The theorem is a \emph{conditional} refutation. The moment bound is a hypothesis about an arbitrary
-$\nu$. The paper notes prove it for $\nu=A(\mu)$ given by the Poisson formula (7.9), from the
-Laplace functional of a Poisson process: with $S=\sum_iU_if(\xi_i)$, $\nu$ is the law of $1/S$,
-$\int x\,\mathrm d\nu=\mathbb E[1/S]=\int_0^\infty\mathbb Ee^{-tS}\,\mathrm dt$, and
-$\mathbb Ee^{-tS}\le e^{-3mt/4}$ for $t\le1$ and $\le e^{-3m/4}t^{-m/2}$ for $t\ge1$. This step is
-not formalized: Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} describes $\nu$ by the sampling estimate
-(7.82), not by (7.9), and the identification of the two (optional milestone M9$'$ of the plan) or a
-direct bound on $\int x\,\mathrm d\nu$ from (7.82) is still open. Until then, the Lean statement
-shows only that no pair $(\mu,\nu)$ satisfying the moment bound can make (7.13) true.
+Let $\alpha>0$, $0<\beta\le\alpha/4$, $m=\alpha/\beta$, $\alpha_0/4<\alpha/(1+\alpha)$, and
+$1+\alpha\le\kappa$. Let $\mu$ be a probability measure carried by $[0,1]$ with
+$\int x\,\mathrm d\mu=\alpha/(1+\alpha)$, and let $\nu$ be a probability measure with
+$\int|x|\,\mathrm d\nu<\infty$ satisfying the sampling-operator property
+$\nu=A(\mu)$ (\texttt{IsRowRatioLimitLaw}). Then
+\[
+m\int x\,\mathrm d\nu\le\frac43+\frac{m\,e^{-3m/4}}{m/2-1}.
+\]
+\end{proposition}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (empirical approximation).} Choose deterministic tuples $u^{(M)}\in[0,1]^M$ whose
+empirical measures converge to $\mu$ in $\Delta$ and whose means converge to $\alpha/(1+\alpha)$
+(Lemma~\ref{lem:sg-tal:assign-lemma-7-6-3}). For $M(N)=\lfloor N(1+\alpha)\rfloor$
+and $\gamma=\beta N$, the sampling property \texttt{IsRowRatioLimitLaw} gives
+$\Delta(\nu,\lambda_N)\to0$, where $\lambda_N$ is the law of
+$S_N^{-1}=(\sum_{\ell\le M}a_\ell u_\ell^{(M)})^{-1}$ under i.i.d.\ weights $a_\ell\sim\rho_\gamma$.
+\emph{Step 2 (finite-$N$ Laplace bound).} By Tonelli,
+$\mathbb E[S_N^{-1}]=\int_0^\infty\prod_\ell\mathbb E[e^{-t a_\ell u_\ell}]\,\mathrm dt$. Fix
+$2<m'<m$ and $0<\delta<1/4$; for large $N$, $\sum u_\ell^{(M)}\ge m'\gamma$. Using
+$1-e^{-z}\ge z-z^2/2$ on $(0,1]$, splitting $[0,1]$ at $\log t/\gamma$ on $(1,e^{\gamma/2}]$, and
+Lemma~\ref{lem:sg-tal:assign-lemma-7-4-9} on $(e^{\gamma/2},\infty)$ gives
+\[
+m'\mathbb E[S_N^{-1}]\le\frac4{3-4\delta}+\frac{m'e^{-(3/4-\delta)m'}}{m'/2-1}+m'\delta
+\]
+for all sufficiently large $N$.
+\emph{Step 3 (passing to the limit).} Since $|\int x\,\mathrm d\nu-\int x\,\mathrm d\lambda_N|^2\le
+\Delta(\nu,\lambda_N)\to0$, letting $N\to\infty$, then $m'\uparrow m$ and $\delta\downarrow0$
+yields the bound.
+\end{proof}
+
+\begin{theorem}[Unconditional refutation of (7.13) for $\nu=A(\mu)$]\label{thm:sg-tal:assign-refutation-7-13-uncond}
+\lean{SpinGlasses.not_tendsto_freeEnergy_of_isRowRatioLimitLaw}
+\leanok
+\uses{thm:sg-tal:assign-refutation-7-13, prop:sg-tal:assign-moment-bound-row-limit}
+\talsource{Theorem~7.1.4, (7.13) (line 16045); paper notes, Section~1.2, Corollary~2}
+Under the hypotheses of Proposition~\ref{prop:sg-tal:assign-moment-bound-row-limit}, assuming also
+that $\mu$ and $\nu$ are carried by $(0,\infty)$ with $\log x$ integrable under both,
+$N^{-1}\mathbb E\log Z_{N,M(N)}$ does not converge to
+$-(1+\alpha)\int\log x\,\mathrm d\mu-\int\log x\,\mathrm d\nu$. In particular, (7.13) fails for
+the unique fixed point $(\mu,\nu)$ of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Combine Proposition~\ref{prop:sg-tal:assign-moment-bound-row-limit} with
+Theorem~\ref{thm:sg-tal:assign-refutation-7-13}.
+\end{proof}
+
+\begin{remark}[No Poisson formula needed for the refutation]\label{rem:sg-tal:assign-refutation-conditional}
+\uses{prop:sg-tal:assign-moment-bound-row-limit, thm:sg-tal:assign-refutation-7-13-uncond,
+  thm:sg-tal:assign-thm-7-1-2}
+\talsource{paper notes, Section~1.2, Proposition~1 (c)}
+The paper notes prove Proposition~1 (c) from the Poisson formula (7.9) via the Laplace functional
+of a Poisson process. Proposition~\ref{prop:sg-tal:assign-moment-bound-row-limit} proves the exact
+same bound directly from the sampling-operator property \texttt{IsRowRatioLimitLaw} (7.82) of
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}, so Theorem~\ref{thm:sg-tal:assign-refutation-7-13-uncond}
+refutes (7.13) unconditionally without waiting for the Poisson identification (milestone M9$'$).
 \end{remark}
 
 \begin{lemma}[Removing one row or one column]\label{lem:sg-tal:assign-free-energy-steps}
@@ -1792,28 +1847,73 @@ $M(N)/N\to1+\alpha$; the deviations $u_{R,j}+I_\mu$ are uniformly small, and blo
 $O(N)$ with uniformly small terms have vanishing averages.
 \end{proof}
 
+\begin{lemma}[Exact telescoping step with the weight-scale shift]\label{lem:sg-tal:assign-free-energy-telescoping}
+\lean{SpinGlasses.assignment_freeEnergy_telescoping_step}
+\leanok
+\uses{lem:sg-tal:assign-free-energy-steps, thm:sg-tal:assign-exchangeability}
+\talsource{proof of Theorem~7.1.4 (line 17335); paper notes, Section~1.4}
+Write $G(k,l,t)=\mathbb E_{\rho_t}\log Z_{k,l}$. For $n\le m\le m'$, $n+1\le m'$, and $\gamma'\ge0$,
+\begin{align*}
+G(n+1,m',\gamma')-G(n,m,\gamma)
+&= -\mathbb E_{\rho_{\gamma'}}\log w_{n+1,m'}(\mathrm{last})
+   + \sum_{j<m'-m}\big(-\mathbb E_{\rho_{\gamma'}}\log u_{n,m+j+1}(\mathrm{last})\big) \\
+&\quad + \big(G(n,m,\gamma')-G(n,m,\gamma)\big).
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+\leanok
+Apply Lemma~\ref{lem:sg-tal:assign-free-energy-steps} at fixed scale $\gamma'$ once to remove the
+last row and $m'-m$ times to remove the last columns from $m'$ down to $m$, using
+\texttt{identDistrib\_embeddingSum\_of\_card\_eq} (Theorem~\ref{thm:sg-tal:assign-exchangeability})
+to identify each erased rectangle with the corresponding smaller ambient system, and add
+$G(n,m,\gamma')-G(n,m,\gamma)$.
+\end{proof}
+
+\begin{proposition}[Corrected conditional free-energy formula for the assignment model]\label{prop:sg-tal:assign-corrected-free-energy-model}
+\lean{SpinGlasses.tendsto_assignment_freeEnergy_of_cavity_and_scale_limits}
+\leanok
+\uses{lem:sg-tal:assign-free-energy-telescoping, prop:sg-tal:assign-corrected-free-energy}
+\talsource{Theorem~7.1.4 (line 16042); paper notes, Section~1.5, Proposition~3}
+Let $\alpha,\beta>0$ and $M(n)=\lfloor n(1+\alpha)\rfloor$. Assume only:
+(H1a) $-\mathbb E_{\rho_{\beta(n+1)}}\log w_{n+1,M(n+1)}(\mathrm{last})\to -I_\nu$;
+(H1b) $-\mathbb E_{\rho_{\beta(n+1)}}\log u_{n,M(n)+j+1}(\mathrm{last})\to -I_\mu$ uniformly in
+$j<M(n+1)-M(n)$; and
+(H2) $D_{n+1}=G(n,M(n),\beta(n+1))-G(n,M(n),\beta n)\to -e$.
+Then
+\[
+\frac1N\mathbb E_{\rho_{\beta N}}\log Z_{N,M(N)}\longrightarrow -(1+\alpha)I_\mu-I_\nu-e.
+\]
+\end{proposition}
+
+\begin{proof}
+\leanok
+Apply Proposition~\ref{prop:sg-tal:assign-corrected-free-energy} to $A_N=G(N,M(N),\beta N)$, with
+$A_0=0$ (since $Z_{0,0}=1$) and the telescoping hypothesis supplied by
+Lemma~\ref{lem:sg-tal:assign-free-energy-telescoping}.
+\end{proof}
+
 \begin{remark}[Comparison with the book and with the paper notes: free energy]
 \label{rem:sg-tal:assign-free-energy-comparison}
 \uses{prop:sg-tal:assign-annealed-bound, prop:sg-tal:assign-printed-lower,
-  thm:sg-tal:assign-refutation-7-13, lem:sg-tal:assign-free-energy-steps,
-  prop:sg-tal:assign-corrected-free-energy}
+  thm:sg-tal:assign-refutation-7-13, prop:sg-tal:assign-moment-bound-row-limit,
+  thm:sg-tal:assign-refutation-7-13-uncond, lem:sg-tal:assign-free-energy-steps,
+  lem:sg-tal:assign-free-energy-telescoping, prop:sg-tal:assign-corrected-free-energy,
+  prop:sg-tal:assign-corrected-free-energy-model}
 \talsource{Theorem~7.1.4 (line 16042); proof at line 17335}
 (1) \emph{Hypotheses the book assumes.} Theorem~7.1.4 assumes $\beta\le\beta(\alpha)$ and
-$M=\lfloor N(1+\alpha)\rfloor$. The annealed bound holds for every $\beta>0$. The refutation assumes
-$\beta\le\alpha/4$, which covers the book's whole range ($\beta(\alpha)\le\alpha/80$), and the
-moment bound of Remark~\ref{rem:sg-tal:assign-refutation-conditional}, which the book does not
-state and which is proved only on paper. The integrability of $x$ and $\log x$ under $\mu$ and $\nu$
-is needed to give the printed right side a meaning.
-(2) \emph{Needed hypotheses.} The positivity and integrability hypotheses are used by the tangent
-line bounds. The Ces\`aro proposition is an abstract statement about real sequences: it does not
-derive its telescoping hypothesis from the model, and (H1), (H2) are assumed. Deriving the identity
-for the actual free energy, with the weight-scale shift
-$D_R=G(R-1,M(R-1),\beta R)-G(R-1,M(R-1),\beta(R-1))$ of the paper notes (1.1), from
-Lemma~\ref{lem:sg-tal:assign-free-energy-steps} and the fact that $\mathbb E\log Z(S,T)$ depends
-only on $|S|$, $|T|$ and $\gamma$, is open, as are (H1), (H2) and the energy bounds (1.1).
-(3) \emph{Supplied arguments.} The book telescopes without changing the weight scale; the removal
-identities of Lemma~\ref{lem:sg-tal:assign-free-energy-steps} make explicit that each step is at a
-fixed scale, which is where the term $D_R$ comes from.
+$M=\lfloor N(1+\alpha)\rfloor$. The annealed bound holds for every $\beta>0$. The unconditional
+refutation (Theorem~\ref{thm:sg-tal:assign-refutation-7-13-uncond}) assumes $\beta\le\alpha/4$,
+which covers the book's whole range ($\beta(\alpha)\le\alpha/80$), together with the sampling
+property $\nu=A(\mu)$ of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} and integrability of $x$ and
+$\log x$ (needed to give the printed right side a meaning).
+(2) \emph{Needed hypotheses.} Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model}
+derives the exact telescoping identity with the weight-scale shift $D_R$ from the model and assumes
+only (H1a), (H1b) and (H2) of the paper notes' Proposition~3. Proving (H1), (H2) and the energy
+bounds (1.1) remains open.
+(3) \emph{Supplied arguments.} The book telescopes without changing the weight scale;
+Lemma~\ref{lem:sg-tal:assign-free-energy-telescoping} makes explicit the weight-scale shift
+$D_R=G(R-1,M(R-1),\beta R)-G(R-1,M(R-1),\beta(R-1))$ that the book drops.
 (4) \emph{Differences recorded} in Remark~\ref{rem:sg-tal:assign-errata-7-13} and
 Section~\ref{sec:sg-tal:assign-errata}. None of these Lean statements is the printed (7.13).
 \end{remark}
@@ -1841,12 +1941,13 @@ $\beta'=\beta N/(N-1)$; the telescoping therefore changes the weight scale betwe
 the energy term $e(\beta)=\lim_N\mathbb E\langle\beta Nc(N,\sigma(N))\rangle$. The corrected formula
 subtracts $e(\beta)$; it is proved in the notes conditionally on the book's ingredients and an
 energy limit. Formalized (Section~\ref{sec:sg-tal:assign-free-energy}): the annealed bound
-(Proposition~\ref{prop:sg-tal:assign-annealed-bound}); the refutation
-(Theorem~\ref{thm:sg-tal:assign-refutation-7-13}), which is conditional on the moment bound of the
-notes' Proposition~1 (c), proved only on paper
-(Remark~\ref{rem:sg-tal:assign-refutation-conditional}); and the corrected formula in a Ces\`aro form
-(Proposition~\ref{prop:sg-tal:assign-corrected-free-energy}) that assumes the telescoping identity
-with the weight-scale term $D_R$, whose derivation from the model is open.
+(Proposition~\ref{prop:sg-tal:assign-annealed-bound}); the moment bound of the notes'
+Proposition~1 (c) for any row-ratio limit law $\nu=A(\mu)$
+(Proposition~\ref{prop:sg-tal:assign-moment-bound-row-limit}) and the unconditional refutation
+(Theorem~\ref{thm:sg-tal:assign-refutation-7-13-uncond}); the exact telescoping identity with the
+weight-scale shift $D_R$ (Lemma~\ref{lem:sg-tal:assign-free-energy-telescoping}); and the
+corrected model formula conditional only on (H1) and (H2)
+(Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model}).
 \end{remark}
 
 \begin{remark}[Erratum: Proposition~7.6.7, term I]\label{rem:sg-tal:assign-errata-7-6-7}

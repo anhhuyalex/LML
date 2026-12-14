@@ -109,6 +109,15 @@ theorem abs_units_cast_le_one {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRin
     |((u : ℤ) : R)| ≤ 1 := by
   rcases Int.units_eq_one_or u with h | h <;> simp [h]
 
+/-- **The overlap of two Ising configurations is at most one:** for any `c ≥ |ι|`,
+`|c⁻¹ (σ ⬝ τ)| ≤ 1`. Covers both full overlaps (`c = N + 1` on `Fin (N + 1)`) and truncated cavity
+overlaps (`c = N + 1` on `Fin N`). -/
+theorem abs_inv_mul_units_dotProduct_le_one {c : ℝ} (hc : (Fintype.card ι : ℝ) ≤ c)
+    (σ τ : ι → ℤˣ) :
+    |c⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))| ≤ 1 :=
+  abs_inv_mul_dotProduct_le_one hc _ _ (fun _ => abs_units_cast_le_one _)
+    (fun _ => abs_units_cast_le_one _)
+
 /-- The coordinates of a hypercube configuration have absolute value exactly `1`, in any ordered
 ring. -/
 theorem abs_units_cast_eq_one {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (u : ℤˣ) :

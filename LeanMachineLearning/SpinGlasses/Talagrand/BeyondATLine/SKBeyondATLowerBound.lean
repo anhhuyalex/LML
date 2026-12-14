@@ -70,14 +70,6 @@ theorem indicator_lower_bound_of_cubic {Ω : Type*} (ν : (Ω → ℝ) → ℝ)
             hsmul 8 (fun ω => if δ / 2 ≤ |X ω| then (1 : ℝ) else 0)]
   linarith
 
-/-- The overlap of two replicas of an `N + 1`-spin system has modulus at most `1`. -/
-theorem abs_overlap_le_one {N : ℕ} (σ : Fin 2 → Fin (N + 1) → ℤˣ) :
-    |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-      fun i : Fin (N + 1) => (σ 1 i : ℝ))| ≤ 1 := by
-  simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
-    abs_card_inv_mul_dotProduct_le_one (fun i : Fin (N + 1) => (σ 0 i : ℝ))
-      (fun i : Fin (N + 1) => (σ 1 i : ℝ)) (fun i => abs_units_cast_le_one (σ 0 i))
-      (fun i => abs_units_cast_le_one (σ 1 i))
 
 /-- **Eq. (1.271) for the SK model.**  On the `N + 1`-spin system with two replicas, if
 `δ ν((R₁₂ - q)²) ≤ ν(|R₁₂ - q|³)` (the first inequality of (1.269)) and `|q| ≤ 1`, then

@@ -223,8 +223,8 @@ theorem exists_tendsto_transportCost_edist_sq_subseq {p : ℝ} (hp : 2 < p) {C :
     (by linarith : 0 < p - 2)).eventually (eventually_le_nhds hδ0)).and
       (eventually_gt_atTop 0)).exists
   have hsymm : ∀ μ ρ : Measure E, transportCost (fun x y : E => edist x y ^ 2) μ ρ =
-      transportCost (fun x y : E => edist x y ^ 2) ρ μ := fun μ ρ => by
-    rw [transportCost_swap]; simp_rw [edist_comm]
+      transportCost (fun x y : E => edist x y ^ 2) ρ μ := fun μ ρ =>
+    transportCost_edist_sq_comm μ ρ
   have htr : ∀ ρ : Measure E, ∫⁻ x, ‖x‖ₑ ^ p ∂ρ ≤ C →
       transportCost (fun x y : E => edist x y ^ 2) ρ (ρ.map fun x => (b / max b ‖x‖) • x) ≤ δ :=
     fun ρ hρ => (transportCost_edist_sq_map_div_max_smul_le ρ hb hp.le).trans
