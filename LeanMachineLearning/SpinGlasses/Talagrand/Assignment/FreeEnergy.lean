@@ -360,7 +360,7 @@ section Refutation713
 /-- **Refutation of the printed formula (7.13) (notes Proposition 1, abstract moment form).**
 Let `α > 0`, `β > 0`, `p = α / (1 + α)`, `m = α / β`, and
 `A(α, β) = (1 + α) log (1 + α) - α log α - 1 - log β` (the annealed limit).
-Let `μ` be any probability measure on `(0, 1]` with mean `∫ x dμ = p` (and `log` integrable),
+Let `μ` be any probability measure on `(0, ∞)` with mean `∫ x dμ = p` (and `log` integrable),
 and let `ν` be any probability measure on `(0, ∞)` with `x` and `log x` integrable.
 Then
 ```

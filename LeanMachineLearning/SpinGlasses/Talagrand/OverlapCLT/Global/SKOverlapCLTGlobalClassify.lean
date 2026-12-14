@@ -266,8 +266,8 @@ theorem sk_overlap_blocks_same_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
   have hxy : x ≠ y := by
     rcases hx0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact h1 ▸ h2 ▸ (sum_elim_injective_facts hinj).2.2 u0 u0
-    · exact h1 ▸ h2 ▸ ((sum_elim_injective_facts hinj).2.2 u0 u0).symm
+    · exact h1 ▸ h2 ▸ (ne_of_sum_elim_injective hinj).2.2 u0 u0
+    · exact h1 ▸ h2 ▸ ((ne_of_sum_elim_injective hinj).2.2 u0 u0).symm
   have hm : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨u0⟩
   obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_single_square_moment_uniform β₀ hβ₀ x (Fintype.card V - 1)
   obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_square_moment_uniform β₀ hβ₀ y (Fintype.card V - 1)

@@ -47,21 +47,26 @@ namespace SpinGlasses
 local notation "weightLaw[" γ "]" =>
   Measure.map (fun x : ℝ => exp (-(γ * x))) (volume.restrict (Icc (0 : ℝ) 1))
 
-/-! ### The sampling forms (7.82) and (7.87) of the operators `A` and `B`
+/-! ### The row-ratio and column-ratio limit laws: sampling forms (7.82) and (7.87)
 
-The book defines `A(μ)` and `B(ν)` by the Poisson formulas (7.9)–(7.10), but its proofs in
-Section 7.6 use only the approximation properties (7.82) and (7.87). These properties determine the
-operators (`exists_assignment_operatorA`, `exists_assignment_operatorB`) and are the form in which
-Theorem 7.1.2 is stated (gate G4 of the Chapter 7 plan). Each predicate is used by the existence
+The book's operator `A` sends the limit law `μ` of the column ratios
+`u = Z(S, T ∖ {j}) / Z(S, T) ∈ [0, 1]` to the limit law `ν = A(μ)` of the row ratios
+`w = Z(S ∖ {i}, T) / Z(S, T) = (∑ₗ a(ℓ) u(ℓ))⁻¹`; its operator `B` sends `ν` back to the
+column-ratio law `μ = B(ν)` of `u = (1 + ∑ₖ a(k) w(k))⁻¹`. The book defines `A(μ)` and `B(ν)` by
+the Poisson formulas (7.9)–(7.10), but its proofs in Section 7.6 use only the approximation
+properties (7.82) and (7.87). These properties determine the two laws (`exists_isRowRatioLimitLaw`,
+`exists_isColumnRatioLimitLaw`) and are the form in which Theorem 7.1.2 is stated (gate G4 of the
+Chapter 7 plan). Each predicate is used by the existence
 statement, by the Lipschitz bound, by the subsequence steps of Propositions 7.6.4 and 7.6.6 and by
 the uniqueness class of Theorem 7.1.2. -/
 
-/-- **The approximation property (7.82) of the operator `A`.** `ν` is `A(μ)` in the sampling
-sense: for every `N ≤ M ≤ κ N` with `β N ≥ 1` and every `u : Fin M → [0, 1]` with mean at least
-`α₀ / 4`, the law of `(∑ₗ a(ℓ) u(ℓ))⁻¹` for i.i.d. weights `a(ℓ) = exp (-β N X_ℓ)` is within
+/-- **`ν` is the row-ratio limit law of `μ`:** `ν = A(μ)` for the operator `A` of Talagrand
+(7.9), characterized by its approximation property (7.82). In the sampling sense: for every
+`N ≤ M ≤ κ N` with `β N ≥ 1` and every `u : Fin M → [0, 1]` with mean at least `α₀ / 4`, the law
+of `(∑ₗ a(ℓ) u(ℓ))⁻¹` for i.i.d. weights `a(ℓ) = exp (-β N X_ℓ)` is within
 `K₁ (1 / N + |M / N - (1 + α)|) + L₁ β² (∫ x dμ - M⁻¹ ∑ u)² + L₂ β³ Δ(μ, μ_u)` of `ν` in `Δ`, where
 `μ_u` is the empirical measure of `u`. -/
-def IsAssignmentOperatorA (α α₀ κ β K₁ L₁ L₂ : ℝ) (μ ν : Measure ℝ) : Prop :=
+def IsRowRatioLimitLaw (α α₀ κ β K₁ L₁ L₂ : ℝ) (μ ν : Measure ℝ) : Prop :=
   ∀ {N M : ℕ}, 1 ≤ β * N → N ≤ M → (M : ℝ) ≤ κ * N →
     ∀ {u : Fin M → ℝ}, 0 ≤ u → u ≤ 1 → α₀ / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l →
       transportCost (fun x y : ℝ => edist x y ^ 2) ν
@@ -72,12 +77,13 @@ def IsAssignmentOperatorA (α α₀ κ β K₁ L₁ L₂ : ℝ) (μ ν : Measure
         ENNReal.ofReal (L₂ * β ^ 3) *
           transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u)
 
-/-- **The approximation property (7.87) of the operator `B`.** `μ` is `B(ν)` in the sampling
-sense: for every `N` with `β N ≥ 1` and every `w : Fin N → [0, ∞)`, the law of
-`(1 + ∑ₖ a(k) w(k))⁻¹` for i.i.d. weights `a(k) = exp (-β N X_k)` is within
+/-- **`μ` is the column-ratio limit law of `ν`:** `μ = B(ν)` for the operator `B` of Talagrand
+(7.10), characterized by its approximation property (7.87). In the sampling sense: for every
+`N` with `β N ≥ 1` and every `w : Fin N → [0, ∞)`, the law of `(1 + ∑ₖ a(k) w(k))⁻¹` for i.i.d.
+weights `a(k) = exp (-β N X_k)` is within
 `(18 / (β² N) + 32 / (β⁴ N²)) N⁻¹ ∑ w² + (32 / β²) Δ(ν, ν_w)` of `μ` in `Δ`, where `ν_w` is the
 empirical measure of `w`. -/
-def IsAssignmentOperatorB (β : ℝ) (ν μ : Measure ℝ) : Prop :=
+def IsColumnRatioLimitLaw (β : ℝ) (ν μ : Measure ℝ) : Prop :=
   ∀ {N : ℕ}, 1 ≤ β * N → ∀ {w : Fin N → ℝ}, 0 ≤ w →
     transportCost (fun x y : ℝ => edist x y ^ 2) μ
         ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map
@@ -87,9 +93,9 @@ def IsAssignmentOperatorB (β : ℝ) (ν μ : Measure ℝ) : Prop :=
       ENNReal.ofReal (32 / β ^ 2) *
         transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w)
 
-/-! ### Section 1: Operator `A` (Talagrand, Proposition 7.6.2) -/
+/-! ### Section 1: The row-ratio limit law, operator `A` (Talagrand, Proposition 7.6.2) -/
 
-section OperatorA
+section RowRatioLimitLaw
 
 /-- **Fourth-moment bound for the finite-`N` `A`-law.** For `α > 0`, `0 < β ≤ α / 160`,
 `1 ≤ β * N`, `N ≤ M`, and `u : Fin M → [0, 1]` with `M⁻¹ ∑ u ≥ α / 4`, the law
@@ -158,7 +164,7 @@ theorem lintegral_enorm_pow_four_map_inv_sum_le
   exact ⟨hprob, hsupp, hmom⟩
 
 /-- **Talagrand, Proposition 7.6.2 (existence, uniqueness, approximation (7.82), and Lipschitz
-bound (7.83) for the operator `A`).**
+bound (7.83) for the operator `A`, the row-ratio limit law).**
 Given `α > 0` and `κ ≥ 1 + α`, there exist explicit constants `K₁, L₁, L₂, C₄ ≥ 0` depending only
 on `α` and `κ` such that for every `0 < β ≤ α / 160` and every probability measure `μ` on `[0, 1]`
 with `∫ x dμ ≥ α / 4`, there exists a unique probability measure `Aμ` on `[0, ∞)` (with 4th moment
@@ -177,21 +183,21 @@ satisfies the same property for `μ'`, then (7.83) holds:
 ```
 Here we include the missing hypotheses `β N ≥ 1`, `N ≤ M ≤ κ N`, and `∫ x dμ ≥ α / 4`
 (finding F7), and `β ≤ α / 160` (finding F9). -/
-theorem exists_assignment_operatorA (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0 < α₀) (hκ : 1 + α ≤ κ) :
+theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0 < α₀) (hκ : 1 + α ≤ κ) :
     ∃ K₁ L₁ L₂ C₄ : ℝ, 0 ≤ K₁ ∧ 0 ≤ L₁ ∧ 0 ≤ L₂ ∧ 0 ≤ C₄ ∧
       ∀ {β : ℝ}, 0 < β → β ≤ α₀ / 160 →
         (∀ {μ : Measure ℝ} [IsProbabilityMeasure μ],
           μ (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ →
           ∃ (Aμ : Measure ℝ), IsProbabilityMeasure Aμ ∧ Aμ (Ici (0 : ℝ)) = 1 ∧
             ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂Aμ ≤ ENNReal.ofReal C₄ ∧
-            IsAssignmentOperatorA α α₀ κ β K₁ L₁ L₂ μ Aμ) ∧
+            IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ Aμ) ∧
         (∀ {μ μ' Aμ Aμ' : Measure ℝ}
           [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
           [IsProbabilityMeasure Aμ] [IsProbabilityMeasure Aμ'],
           μ (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ →
           μ' (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ' →
-          IsAssignmentOperatorA α α₀ κ β K₁ L₁ L₂ μ Aμ →
-          IsAssignmentOperatorA α α₀ κ β K₁ L₁ L₂ μ' Aμ' →
+          IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ Aμ →
+          IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ' Aμ' →
           transportCost (fun x y : ℝ => edist x y ^ 2) Aμ Aμ' ≤
             ENNReal.ofReal (2 * L₁ * β ^ 2 * (∫ x, x ∂μ - ∫ x, x ∂μ') ^ 2) +
             ENNReal.ofReal (4 * L₂ * β ^ 3) *
@@ -625,11 +631,11 @@ theorem exists_assignment_operatorA (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ :
         ← ENNReal.ofReal_mul (by positivity : 0 ≤ L₂ * β ^ 3)]
       congr 2; ring
 
-end OperatorA
+end RowRatioLimitLaw
 
-/-! ### Section 2: Operator `B` (Talagrand, Proposition 7.6.5) -/
+/-! ### Section 2: The column-ratio limit law, operator `B` (Talagrand, Proposition 7.6.5) -/
 
-section OperatorB
+section ColumnRatioLimitLaw
 
 /-- **Block repetition for the `B`-operator** (the analogue of Proposition 7.6.8 for `B`).
 Repeating each `w k` exactly `R` times and scaling `γ` to `γ R` changes the law of
@@ -1085,7 +1091,7 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
       · congr 2; ring
 
 /-- **Talagrand, Proposition 7.6.5 (existence, approximation (7.87), and Lipschitz bound (7.88)
-for the operator `B`).**
+for the operator `B`, the column-ratio limit law).**
 For `0 < β ≤ 2` and any probability measure `ν` on `[0, ∞)` with finite 4th moment
 `∫⁻ x, ‖x‖ₑ ^ 4 ∂ν ≤ C < ∞`, there exists a probability measure `Bν` on `[0, 1]` such that for
 every `N` with `β N ≥ 1` and every `w : Fin N → [0, ∞)`,
@@ -1101,17 +1107,17 @@ satisfies the same property for `ν'`, then (7.88) holds:
 ```
 Note: we state the exact dependence on `β`, `N`, and `N⁻¹ ∑ w^2` (finding F7: the book leaves
 the dependence of `K` in (7.87) unspecified). -/
-theorem exists_assignment_operatorB {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2) :
+theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2) :
     (∀ {ν : Measure ℝ} [IsProbabilityMeasure ν],
       ν (Ici (0 : ℝ)) = 1 → ∀ {C : ℝ≥0∞}, C ≠ ⊤ → ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C →
       ∃ (Bν : Measure ℝ), IsProbabilityMeasure Bν ∧ Bν (Icc (0 : ℝ) 1) = 1 ∧
-        IsAssignmentOperatorB β ν Bν) ∧
+        IsColumnRatioLimitLaw β ν Bν) ∧
     (∀ {ν ν' Bν Bν' : Measure ℝ}
       [IsProbabilityMeasure ν] [IsProbabilityMeasure ν']
       [IsProbabilityMeasure Bν] [IsProbabilityMeasure Bν'],
       ν (Ici (0 : ℝ)) = 1 → (∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C) →
-      IsAssignmentOperatorB β ν Bν →
-      IsAssignmentOperatorB β ν' Bν' →
+      IsColumnRatioLimitLaw β ν Bν →
+      IsColumnRatioLimitLaw β ν' Bν' →
       transportCost (fun x y : ℝ => edist x y ^ 2) Bν Bν' ≤
         ENNReal.ofReal (128 / β ^ 2) *
           transportCost (fun x y : ℝ => edist x y ^ 2) ν ν') := by
@@ -1414,6 +1420,6 @@ theorem exists_assignment_operatorB {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2)
       ← ENNReal.ofReal_mul (by positivity : 0 ≤ 32 / β ^ 2)]
     congr 2; ring
 
-end OperatorB
+end ColumnRatioLimitLaw
 
 end SpinGlasses

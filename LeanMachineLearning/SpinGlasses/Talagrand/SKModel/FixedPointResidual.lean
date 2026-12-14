@@ -77,7 +77,7 @@ theorem x_mul_deriv_fixedPointMap_lt {h : ℝ} (hh : h ≠ 0) (β : ℝ) {x : �
   · subst hβ
     simpa using hpos
   · have hw : β * Real.sqrt x ≠ 0 := mul_ne_zero hβ (Real.sqrt_pos.2 hx).ne'
-    have key := integral_tanh_core_lt hw h
+    have key := integral_tanh_mul_deriv_mul_id_lt hw h
     rw [integral_tanh_sq_deriv_mul_id_eq h (β * Real.sqrt x),
       integral_two_mul_tanh_sq_second_deriv] at key
     have hsq : (β * Real.sqrt x) * (β * Real.sqrt x) = β ^ 2 * x := by

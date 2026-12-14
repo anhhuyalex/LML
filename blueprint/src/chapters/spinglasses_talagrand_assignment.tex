@@ -24,10 +24,14 @@ Lemma~7.5.2 and the truncation step (7.84) (Section~\ref{sec:sg-tal:assign-trans
 decoupling Theorems~7.4.1 and~7.4.7 and the concentration Theorem~7.5.1 of the empirical measures
 (Section~\ref{sec:sg-tal:assign-empirical}); and the operators of Section~7.6 with the main
 Theorem~7.1.2, in the sampling form of Propositions~7.6.2 and~7.6.5
-(Section~\ref{sec:sg-tal:assign-operators}). Open: the identification of the operators with the
-Poisson formulas (7.9)--(7.10), the printed forms (7.85) and (7.89) of Propositions~7.6.4
-and~7.6.6, and the free energy (Theorem~7.1.4, which is false as printed; see
-Remark~\ref{rem:sg-tal:assign-errata-7-13}).
+(Section~\ref{sec:sg-tal:assign-operators}); and, for the free energy (Theorem~7.1.4, false as
+printed; Remark~\ref{rem:sg-tal:assign-errata-7-13}), the annealed bound, a refutation of (7.13)
+conditional on a moment bound, the one-step removal identities and a Ces\`aro form of the corrected
+formula (Section~\ref{sec:sg-tal:assign-free-energy}). Open: the identification of the operators
+with the Poisson formulas (7.9)--(7.10), the printed forms (7.85) and (7.89) of
+Propositions~7.6.4 and~7.6.6, the moment bound of the notes' Proposition~1 (c) for $\nu=A(\mu)$,
+and the telescoping identity for the free energy with the weight-scale term $D_R$ together with
+the limits it needs.
 \end{remark}
 
 \section{The embedding sum (Talagrand, Section~7.3)}\label{sec:sg-tal:assign-embedding-sum}
@@ -1403,7 +1407,7 @@ truncate at level $b$ (Lemma~\ref{lem:sg-tal:assign-truncation}) and take a diag
 \end{proof}
 
 \begin{proposition}[Proposition~7.6.2, the operator $A$]\label{prop:sg-tal:assign-prop-7-6-2}
-\lean{SpinGlasses.IsAssignmentOperatorA, SpinGlasses.exists_assignment_operatorA,
+\lean{SpinGlasses.IsRowRatioLimitLaw, SpinGlasses.exists_isRowRatioLimitLaw,
   SpinGlasses.lintegral_enorm_pow_four_map_inv_sum_le}
 \leanok
 \uses{prop:sg-tal:assign-prop-7-6-1, lem:sg-tal:assign-lemma-7-6-3, lem:sg-tal:assign-lemma-7-4-8}
@@ -1419,8 +1423,10 @@ $N\le M\le\kappa N$ with $\beta N\ge1$ and all $u\in[0,1]^M$ with $\int x\,\math
 \le K_1\Big(\frac1N+\Big|\frac MN-(1+\alpha)\Big|\Big)
 +L_1\beta^2\Big(\int x\,\mathrm d\mu-\int x\,\mathrm d\eta\Big)^2+L_2\beta^3\Delta(\mu,\eta).
 \]
+Since $1/\sum_\ell a(\ell)u(\ell)$ is the form (7.28) of a row ratio $w=Z(S\setminus\{i\},T)/Z(S,T)$
+when the column ratios $u$ have law close to $\mu$, $A(\mu)$ is the limit law of the row ratios.
 In Lean, ``$\nu$ has this property for $\mu$'' is the predicate
-\texttt{IsAssignmentOperatorA}, used by this proposition, by
+\texttt{IsRowRatioLimitLaw}, used by this proposition, by
 Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6} and by Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}.
 Any two measures with this property for $\mu$ and $\mu'$ satisfy
 $\Delta(A(\mu),A(\mu'))\le2L_1\beta^2(\int x\,\mathrm d\mu-\int x\,\mathrm d\mu')^2
@@ -1438,7 +1444,7 @@ from Proposition~\ref{prop:sg-tal:assign-prop-7-6-1} by passing to the limit.
 \end{proof}
 
 \begin{proposition}[Proposition~7.6.5, the operator $B$]\label{prop:sg-tal:assign-prop-7-6-5}
-\lean{SpinGlasses.IsAssignmentOperatorB, SpinGlasses.exists_assignment_operatorB,
+\lean{SpinGlasses.IsColumnRatioLimitLaw, SpinGlasses.exists_isColumnRatioLimitLaw,
   SpinGlasses.transportCost_edist_sq_inv_one_add_blockRepeat_le,
   SpinGlasses.transportCost_edist_sq_inv_one_add_scaling_le}
 \leanok
@@ -1453,7 +1459,9 @@ all $N$ with $\beta N\ge1$ and all $w\in[0,\infty)^N$ (empirical measure $\eta$)
 \le\Big(\frac{18}{\beta^2N}+\frac{32}{\beta^4N^2}\Big)\frac1N\sum_{k\le N}w(k)^2
 +\frac{32}{\beta^2}\Delta(\nu,\eta).
 \]
-In Lean, this property is the predicate \texttt{IsAssignmentOperatorB}.
+Since $1/(1+\sum_ka(k)w(k))$ is the form (7.27) of a column ratio $u=Z(S,T\setminus\{j\})/Z(S,T)$,
+$B(\nu)$ is the limit law of the column ratios; in Lean this property is the predicate
+\texttt{IsColumnRatioLimitLaw}.
 Any two measures with this property for $\nu$ and $\nu'$ (both with finite fourth moment) satisfy
 $\Delta(B(\nu),B(\nu'))\le(128/\beta^2)\Delta(\nu,\nu')$.
 \end{proposition}
@@ -1467,8 +1475,8 @@ Lemma~\ref{lem:sg-tal:assign-lemma-7-5-3} and there is no analogue of term I.
 
 \begin{proposition}[Steps of Propositions~7.6.4 and~7.6.6 and of the end of the proof of Theorem~7.1.2]
 \label{prop:sg-tal:assign-prop-7-6-4-6}
-\lean{SpinGlasses.tendsto_transportCost_nuPrime_operatorA_subseq,
-  SpinGlasses.tendsto_transportCost_muPrime_operatorB_subseq,
+\lean{SpinGlasses.tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq,
+  SpinGlasses.tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq,
   SpinGlasses.tendsto_transportCost_law_u_muPrime, SpinGlasses.tendsto_transportCost_law_w_nuPrime}
 \leanok
 \uses{prop:sg-tal:assign-prop-7-6-2, prop:sg-tal:assign-prop-7-6-5, thm:sg-tal:assign-thm-7-5-1,
@@ -1566,7 +1574,7 @@ $\gamma\ge2$.
   for (7.87)--(7.88) (``similar, but simpler'') has the same limitation. A finite second moment would
   suffice; weakening it needs a new truncation argument for
   \texttt{exists\_empirical\_approx\_Ici\_of\_moment} and the second-moment bound inside
-  \texttt{exists\_assignment\_operatorB}, so it was kept.
+  \texttt{exists\_isColumnRatioLimitLaw}, so it was kept.
 \item The constants $K_1,L_1,L_2$ depend on $\alpha$ and $\kappa$ without the explicit powers
   $\alpha^{-4}$, $\alpha^{-6}$ of (7.81)--(7.83); only their independence of $\beta$, $N$, $M$ and $u$
   is used.
@@ -1742,7 +1750,7 @@ shows only that no pair $(\mu,\nu)$ satisfying the moment bound can make (7.13) 
   SpinGlasses.integral_log_embeddingSum_sub_erase_col}
 \leanok
 \uses{lem:sg-tal:assign-annealed-mean, def:sg-tal:assign-cavity-ratios}
-\talsource{(7.27)--(7.28) (lines 16152--16160); proof of Theorem~7.1.4 (line 17333)}
+\talsource{(7.27)--(7.28) (lines 16166--16167); proof of Theorem~7.1.4 (line 17335)}
 Let the weights be i.i.d.\ with law $\rho$ carried by $[c,1]$, $c>0$. If $|S|\le|T|$ and $i\in\iota$,
 then
 \[
@@ -1789,7 +1797,7 @@ $O(N)$ with uniformly small terms have vanishing averages.
 \uses{prop:sg-tal:assign-annealed-bound, prop:sg-tal:assign-printed-lower,
   thm:sg-tal:assign-refutation-7-13, lem:sg-tal:assign-free-energy-steps,
   prop:sg-tal:assign-corrected-free-energy}
-\talsource{Theorem~7.1.4 (line 16042); proof at line 17333}
+\talsource{Theorem~7.1.4 (line 16042); proof at line 17335}
 (1) \emph{Hypotheses the book assumes.} Theorem~7.1.4 assumes $\beta\le\beta(\alpha)$ and
 $M=\lfloor N(1+\alpha)\rfloor$. The annealed bound holds for every $\beta>0$. The refutation assumes
 $\beta\le\alpha/4$, which covers the book's whole range ($\beta(\alpha)\le\alpha/80$), and the
@@ -1823,7 +1831,7 @@ printed}, \emph{missing hypothesis}, \emph{skipped step}, \emph{sharper in Lean}
 choice}, \emph{restriction in the formalization}, as in the earlier chapters.
 
 \begin{remark}[Erratum: Theorem~7.1.4 and (7.13)]\label{rem:sg-tal:assign-errata-7-13}
-\talsource{Theorem~7.1.4, (7.13); proof at line 17333}
+\talsource{Theorem~7.1.4, (7.13); proof at line 17335}
 The printed formula $\lim N^{-1}\mathbb E\log Z_{N,M}=-(1+\alpha)\int\log x\,\mathrm d\mu(x)-\int\log
 x\,\mathrm d\nu(x)$ is false for every $\alpha>0$ and every $\beta\le\alpha/4$, hence on the whole
 range of the theorem: its right side exceeds the annealed bound $\lim N^{-1}\log\mathbb EZ_{N,M}$ by
@@ -1832,7 +1840,13 @@ $A_{N,M}-A_{N-1,M}=-\mathbb E\log w_{N,M}(N)$, which holds only if $A_{N-1,M}$ i
 $\beta'=\beta N/(N-1)$; the telescoping therefore changes the weight scale between steps and drops
 the energy term $e(\beta)=\lim_N\mathbb E\langle\beta Nc(N,\sigma(N))\rangle$. The corrected formula
 subtracts $e(\beta)$; it is proved in the notes conditionally on the book's ingredients and an
-energy limit. Not formalized.
+energy limit. Formalized (Section~\ref{sec:sg-tal:assign-free-energy}): the annealed bound
+(Proposition~\ref{prop:sg-tal:assign-annealed-bound}); the refutation
+(Theorem~\ref{thm:sg-tal:assign-refutation-7-13}), which is conditional on the moment bound of the
+notes' Proposition~1 (c), proved only on paper
+(Remark~\ref{rem:sg-tal:assign-refutation-conditional}); and the corrected formula in a Ces\`aro form
+(Proposition~\ref{prop:sg-tal:assign-corrected-free-energy}) that assumes the telescoping identity
+with the weight-scale term $D_R$, whose derivation from the model is open.
 \end{remark}
 
 \begin{remark}[Erratum: Proposition~7.6.7, term I]\label{rem:sg-tal:assign-errata-7-6-7}
@@ -1840,15 +1854,18 @@ energy limit. Not formalized.
 In term I of the proof, the bound $\mathrm I\le2M\sum_\ell\mathbb E(\cdots)$ loses a factor $M$: it
 produces $2M\beta^3K|M/N-M/N'|$ instead of a bounded quantity. Expanding the square into its
 diagonal and off-diagonal parts repairs it, with the bound
-$K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$ (paper notes, Section~4). Not yet formalized.
+$K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$ (paper notes, Section~4). The repaired bound is
+formalized in Proposition~\ref{prop:sg-tal:assign-prop-7-6-7}.
 \end{remark}
 
 \begin{itemize}
 \item \textbf{Section 7.1, Theorem 7.1.4, (7.13).} Printed:
   $\lim N^{-1}\mathbb E\log Z_{N,M}=-(1+\alpha)\int\log\mathrm d\mu-\int\log\mathrm d\nu$. True: the
   right side must be decreased by the energy term $e(\beta)$ (conditionally proved); the printed
-  formula fails for $\beta\le\alpha/4$. Severity: false as printed.
-  Remark~\ref{rem:sg-tal:assign-errata-7-13}.
+  formula fails for $\beta\le\alpha/4$. Lean: the annealed bound, and the refutation conditional on
+  the moment bound of the notes' Proposition~1 (c) for $\nu$; the corrected formula only as a
+  Ces\`aro statement that assumes the telescoping identity. Severity: false as printed.
+  Remarks~\ref{rem:sg-tal:assign-errata-7-13} and~\ref{rem:sg-tal:assign-refutation-conditional}.
 \item \textbf{Section 7.1, Theorem 7.1.2 (line 16023).} Printed: uniqueness among all pairs with
   $\nu$ on $\mathbb R^+$, operators given by (7.9)--(7.10), limits of the laws of $u_{N,M}(M)$ and
   $w_{N,M}(N)$. Formalized: $A$ and $B$ characterized by (7.82) and (7.87), as in the book's proof;
@@ -1920,6 +1937,12 @@ $K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$ (paper notes, Section~4). Not yet form
   informal ``area exchange'' step. Lean: every $\gamma>0$, $\mathrm E|Y-Y'|\le2/(\gamma(\gamma+1))$ and
   $\mathrm E(Y-Y')^2\le9/(4\gamma^2)$, by the minimum coupling. Severity: sharper in Lean.
   Remark~\ref{rem:sg-tal:assign-operators-comparison}.
+\item \textbf{Section 7.6, proof of Theorem 7.1.4 (line 17335).} Printed heading: ``Proof of
+  Theorem 7.1.2''. True: the proof is that of Theorem 7.1.4. The telescoping step
+  $A_{N,M}-A_{N-1,M}=-\mathrm E\log w_{N,M}(N)$ keeps the weight scale $\beta N$ fixed; comparing
+  with $A_{N-1,M}$ at its own scale $\beta(N-1)$ adds the term $D_R$. Severity: misprint (heading) and
+  skipped step (scale shift). Remarks~\ref{rem:sg-tal:assign-errata-7-13}
+  and~\ref{rem:sg-tal:assign-free-energy-comparison}.
 \item \textbf{Section 7.6, end, (7.100) (line 17372).} Printed weight $a(i_1,i_2)a(j_1,j_2)$. True:
   $a(i_1,j_1)a(i_2,j_2)$. Severity: misprint. Remark~\ref{rem:sg-tal:assign-errata-7-100}.
 \end{itemize}

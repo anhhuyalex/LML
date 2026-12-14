@@ -43,7 +43,7 @@ open scoped BigOperators ENNReal
 namespace MeasureTheory
 
 /-- Injectivity of `Sum.elim ca da` as separate disjointness statements. -/
-theorem sum_elim_injective_facts {V R : Type*} {ca da : V → R}
+theorem ne_of_sum_elim_injective {V R : Type*} {ca da : V → R}
     (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) :
     (∀ u w, u ≠ w → ca u ≠ ca w) ∧ (∀ u w, u ≠ w → da u ≠ da w) ∧ ∀ u w, ca u ≠ da w :=
   ⟨fun u w h hh => h (Sum.inl_injective (hinj (by simpa using hh))),
@@ -55,7 +55,7 @@ theorem ne_and_forall_ne_of_injective_sum_elim {V R : Type*} {ca da : V → R}
     (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {u0 : V} {x x' : R}
     (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x)) :
     x ≠ x' ∧ ∀ u, u ≠ u0 → ca u ≠ x ∧ ca u ≠ x' ∧ da u ≠ x ∧ da u ≠ x' := by
-  obtain ⟨hcc, hdd, hcd⟩ := sum_elim_injective_facts hinj
+  obtain ⟨hcc, hdd, hcd⟩ := ne_of_sum_elim_injective hinj
   rcases hx0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · subst h1 h2
     exact ⟨hcd u0 u0, fun u hu => ⟨hcc u u0 hu, (hcd u u0), (hcd u0 u).symm, hdd u u0 hu⟩⟩
@@ -240,7 +240,7 @@ theorem integral_pi_prod_overlap_blocks_inner (μ : Measure α) [IsProbabilityMe
     ∫ ρ, Z ρ * ∏ u ∈ W, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
       (∫ ρ, Z ρ ∂(Measure.pi fun _ : R => μ)) * Tg ^ W.card := by
   classical
-  obtain ⟨hcc, hdd, hcd⟩ := sum_elim_injective_facts hinj
+  obtain ⟨hcc, hdd, hcd⟩ := ne_of_sum_elim_injective hinj
   have hne : ∀ u, ca u ≠ da u := fun u => hcd u u
   have hovm : ∀ x y, MemLp (fun ρ => ov ρ x y) ∞ (Measure.pi fun _ : R => μ) := fun x y => by
     simp only [hov]

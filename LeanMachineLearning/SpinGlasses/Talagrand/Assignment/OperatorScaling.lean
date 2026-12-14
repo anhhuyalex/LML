@@ -111,7 +111,7 @@ Given `γ ≥ 1`, `R ≥ 1`, and `u : Fin M → [0, 1]` with `s + 2 ≤ ∑ u` a
 `Δ(L₁, L₂) ≤ ENNReal.ofReal ((9 / 4 * M / γ^2 + 4 * M^2 / γ^4) * 2 * (2 e γ / s)^4)`.
 
 With `γ = β N`, `M ≤ κ N`, `s = α N / 8` (so `γ / s = 8 β / α`), the right-hand side is at most
-`K(α, κ) / N` (in fact `O(β² / N + 1 / N²)`). -/
+`K(α, κ) / N` (more precisely, of order `β² / N + 1 / N²`). -/
 theorem transportCost_edist_sq_inv_sum_blockRepeat_le
     {M R : ℕ} (hR : 0 < R) {γ : ℝ} (hγ : 1 ≤ γ)
     {u : Fin M → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)

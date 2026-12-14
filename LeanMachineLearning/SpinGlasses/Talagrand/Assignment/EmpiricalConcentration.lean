@@ -3663,7 +3663,7 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
     -- Step B: Δ(νb N a, ν' N) ≤ 2 Δ(νb N a, ν'b N) + 2 Δ(ν'b N, ν' N)
     -- Step C: Δ(νb N a, ν'b N) ≤ 2 Δ(νb N a, νbarb N a) + 2 Δ(νbarb N a, ν'b N)
     -- Combined: Δ(ν, ν') ≤ 2 Δ(ν, νb) + 8 g + 8 h_env + 4 Δ(ν'b, ν'), and the two truncation
-    -- terms contribute .
+    -- terms contribute `(2 + 4) M4 / b²`.
     have htri : ∀ᶠ N in atTop,
         ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ∂(P N) ≤
         ENNReal.ofReal (6 * M4 / b ^ 2) +

@@ -856,10 +856,12 @@ private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace �
     measurable_const.mul (Finset.measurable_sum _ fun k _ =>
       (measurable_edist.comp (measurable_const.prodMk
         ((measurable_pi_apply (σ k)).comp hX))).pow_const 2)
-  refine ⟨fun ω ω' => argmin (cost ω ω'), fun ω σ => (measurable_argmin.comp (hcost ω)) trivial,
+  refine ⟨fun ω ω' => argmin (cost ω ω'), fun ω σ =>
+    show MeasurableSet ((argmin ∘ cost ω) ⁻¹' {σ}) from measurable_argmin.comp (hcost ω) trivial,
     fun ω ω' => ?_⟩
-  rw [transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2), argmin_spec,
-    Finset.inf'_eq_inf, Finset.inf_univ_eq_iInf]
+  change cost ω ω' (argmin (cost ω ω')) = _
+  rw [transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2),
+    argmin_spec (cost ω ω'), Finset.inf'_eq_inf, Finset.inf_univ_eq_iInf]
 
 /-- **Merged permutation coupling (Talagrand, Lemmas 7.5.7 + 7.5.8 and Lemma 7.5.12).**
 Let `X : Ω → ι → ℝ` be a measurable random family on a probability space `(Ω, P)`, and let

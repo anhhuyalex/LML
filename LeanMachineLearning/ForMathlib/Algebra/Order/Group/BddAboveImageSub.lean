@@ -5,8 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Monoid.Defs
-public import Mathlib.Algebra.Group.Basic
+public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Order.Bounds.Image
 
 /-!

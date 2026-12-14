@@ -41,7 +41,8 @@ open scoped ENNReal
 namespace MeasureTheory
 
 /-- **Empirical law of large numbers on `[0, 1]` inside `ℝ`:** for any probability measure `μ`
-on `ℝ` supported on `Icc 0 1`, `∫⁻ x, Δ(empiricalMeasure x, μ) ∂μ^(n+1) → 0` as `n → ∞`, uniformly in `μ`. -/
+on `ℝ` supported on `Icc 0 1`, `∫⁻ x, Δ(empiricalMeasure x, μ) ∂μ^(n+1) → 0` as `n → ∞`,
+uniformly in `μ`. -/
 theorem tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc (μ : Measure ℝ)
     [IsProbabilityMeasure μ] (hμ : μ (Icc (0 : ℝ) 1) = 1) :
     Tendsto (fun n : ℕ => ∫⁻ x : Fin (n + 1) → ℝ,
