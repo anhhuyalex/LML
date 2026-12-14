@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors, LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
+public import Mathlib.Algebra.Order.Field.Pi
 public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.InnerProductSpace.Dual
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Probability.Moments.Basic
@@ -171,6 +176,72 @@ theorem exists_isCompact_eventually_measure_compl_le_exp_of_cgf [TopologicalSpac
   exact (eventually_measure_biUnion_finset_le_exp ha (fun _ _ => lt_add_one c)
     (fun j _ => hU j)).mono fun i hi => (measure_mono hcover).trans hi
 
+omit [MeasurableSpace X] in
+private theorem exists_isCompact_common_sublevel_of_mem_nhds_zero
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
+    {D : Set (X →L[ℝ] ℝ)} (hD : D ∈ 𝓝 0) :
+    ∃ f : (Fin (Module.finrank ℝ X) × Bool) → (X →L[ℝ] ℝ),
+      (∀ j, f j ∈ D) ∧ ∀ r : (Fin (Module.finrank ℝ X) × Bool) → ℝ,
+        IsCompact {x | ∀ j, f j x ≤ r j} := by
+  let J := Fin (Module.finrank ℝ X)
+  let e := (Module.finBasis ℝ X).equivFunL
+  let g (j : J) : X →L[ℝ] ℝ := (ContinuousLinearMap.proj j).comp e.toContinuousLinearMap
+  let u (j : J × Bool) : X →L[ℝ] ℝ := if j.2 then g j.1 else -g j.1
+  have hu (j : J × Bool) : ∃ s : ℝ, 0 < s ∧ s • u j ∈ D := by
+    have hc : Continuous (fun s : ℝ => s • u j) := by fun_prop
+    have he : ∀ᶠ s : ℝ in 𝓝 0, s • u j ∈ D :=
+      hc.continuousAt.preimage_mem_nhds (by simpa using hD)
+    have hs : ∀ᶠ s : ℝ in 𝓝[>] 0, 0 < s := eventually_mem_nhdsWithin
+    exact (hs.and (he.filter_mono nhdsWithin_le_nhds)).exists
+  choose s hs hsu using hu
+  refine ⟨fun j => s j • u j, hsu, fun r => ?_⟩
+  let K : Set (J → ℝ) := Set.pi univ (fun j =>
+    Icc (-(r (j, false) / s (j, false))) (r (j, true) / s (j, true)))
+  have hK : IsCompact K := isCompact_univ_pi fun _ => isCompact_Icc
+  have he : {x : X | ∀ j : J × Bool, (s j • u j) x ≤ r j} = e.symm '' K := by
+    have htrue (x : X) (j : J) :
+        (s (j, true) • u (j, true)) x ≤ r (j, true) ↔ e x j ≤ r (j, true) / s (j, true) := by
+      change s (j, true) * e x j ≤ r (j, true) ↔ _
+      rw [le_div_iff₀ (hs _), mul_comm]
+    have hfalse (x : X) (j : J) :
+        (s (j, false) • u (j, false)) x ≤ r (j, false) ↔
+          -(r (j, false) / s (j, false)) ≤ e x j := by
+      change s (j, false) * -(e x j) ≤ r (j, false) ↔ _
+      rw [neg_le, le_div_iff₀ (hs _), mul_comm]
+    ext x
+    rw [ContinuousLinearEquiv.image_symm_eq_preimage]
+    constructor
+    · intro hx j _
+      exact ⟨(hfalse x j).1 (hx (j, false)), (htrue x j).1 (hx (j, true))⟩
+    · rintro hx ⟨j, v⟩
+      have hj := hx j (mem_univ j)
+      cases v
+      · exact (hfalse x j).2 hj.1
+      · exact (htrue x j).2 hj.2
+  rw [he]
+  exact hK.image e.symm.continuous
+
+/-- The Gärtner–Ellis closed-set upper bound using slopes from a neighborhood of zero in
+the continuous dual. The signed coordinates can be scaled to stay in that neighborhood. -/
+theorem eventually_measure_isClosed_le_exp_of_tendsto_cgf_dual_of_mem_nhds_zero
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
+    {D : Set (X →L[ℝ] ℝ)} (hD : D ∈ 𝓝 0) {Λ : (X →L[ℝ] ℝ) → ℝ}
+    (ha : Tendsto a l atTop)
+    (hint : ∀ f ∈ D, ∀ᶠ i in l, Integrable (fun x => Real.exp (a i * f x)) (μ i))
+    (hΛ : ∀ f ∈ D, Tendsto (fun i => (a i)⁻¹ * cgf f (μ i) (a i)) l (𝓝 (Λ f)))
+    {F : Set X} (hF : IsClosed F) {b : ℝ}
+    (hb : (b : EReal) < ⨅ x ∈ F, ⨆ f : D, (((f : X →L[ℝ] ℝ) x - Λ f : ℝ) : EReal)) :
+    ∀ᶠ i in l, μ i F ≤ ENNReal.ofReal (Real.exp (-(a i * b))) := by
+  have hcgf (f : X →L[ℝ] ℝ) (hf : f ∈ D) (r : ℝ) (hr : Λ f < r) :
+      ∀ᶠ i in l, (a i)⁻¹ * cgf f (μ i) (a i) ≤ r :=
+    ((hΛ f hf).eventually (gt_mem_nhds hr)).mono fun _ hi => hi.le
+  refine eventually_measure_isClosed_le_exp_of_cgf_of_exponentiallyTight ha
+    (f := fun f : D => (f : X →L[ℝ] ℝ)) (fun f => f.val.continuous.lowerSemicontinuous)
+    (fun f => hint f f.property) (fun f => hcgf f f.property) (fun c => ?_) hF hb
+  obtain ⟨f, hf, hcompact⟩ := exists_isCompact_common_sublevel_of_mem_nhds_zero hD
+  exact exists_isCompact_eventually_measure_compl_le_exp_of_cgf ha
+    (fun j => hint (f j) (hf j)) (fun j => hcgf (f j) (hf j)) hcompact c
+
 /-- The Gärtner–Ellis closed-set upper bound on a finite-dimensional real normed space.
 Continuous linear functionals define the Legendre–Fenchel transform of the limiting CGF.
 A finite family of signed coordinate functionals gives exponential tightness. -/
@@ -185,36 +256,64 @@ theorem eventually_measure_isClosed_le_exp_of_tendsto_cgf_dual
     {F : Set X} (hF : IsClosed F) {b : ℝ}
     (hb : (b : EReal) < ⨅ x ∈ F, ⨆ f : X →L[ℝ] ℝ, ((f x - Λ f : ℝ) : EReal)) :
     ∀ᶠ i in l, μ i F ≤ ENNReal.ofReal (Real.exp (-(a i * b))) := by
-  have hcgf (f : X →L[ℝ] ℝ) (r : ℝ) (hr : Λ f < r) :
-      ∀ᶠ i in l, (a i)⁻¹ * cgf f (μ i) (a i) ≤ r :=
-    ((hΛ f).eventually (gt_mem_nhds hr)).mono fun _ hi => hi.le
-  refine eventually_measure_isClosed_le_exp_of_cgf_of_exponentiallyTight ha
-    (fun f : X →L[ℝ] ℝ => f.continuous.lowerSemicontinuous) hint hcgf (fun c => ?_) hF hb
-  let e := (Module.finBasis ℝ X).equivFunL
-  let J := Fin (Module.finrank ℝ X)
-  let g (j : J) : X →L[ℝ] ℝ := (ContinuousLinearMap.proj j).comp e.toContinuousLinearMap
-  let f (j : J × Bool) : X →L[ℝ] ℝ := if j.2 then g j.1 else -g j.1
-  refine exists_isCompact_eventually_measure_compl_le_exp_of_cgf ha
-    (fun j => hint (f j)) (fun j => hcgf (f j)) (fun r => ?_) c
-  let K : Set (J → ℝ) := Set.pi univ (fun j => Icc (-(r (j, false))) (r (j, true)))
-  have hK : IsCompact K := isCompact_univ_pi fun _ => isCompact_Icc
-  have he : {x : X | ∀ j : J × Bool, f j x ≤ r j} = e.symm '' K := by
-    ext x
-    rw [ContinuousLinearEquiv.image_symm_eq_preimage]
-    constructor
-    · intro hx
-      exact fun j _ => ⟨by
-        have h := hx (j, false)
-        change -(e x j) ≤ r (j, false) at h
-        linarith, hx (j, true)⟩
-    · rintro hx ⟨j, v⟩
-      have hj := hx j (mem_univ j)
-      cases v
-      · change -(e x j) ≤ r (j, false)
-        linarith [hj.1]
-      · exact hj.2
-  rw [he]
-  exact hK.image e.symm.continuous
+  refine eventually_measure_isClosed_le_exp_of_tendsto_cgf_dual_of_mem_nhds_zero
+    (D := univ) univ_mem ha (fun f _ => hint f) (fun f _ => hΛ f) hF ?_
+  simpa only [iSup_subtype, mem_univ, iSup_pos] using hb
+
+private theorem iSup_sub_eq_iSup_subtype_toReal {T : Type*}
+    (f : T → ℝ) (L : T → EReal) (hbot : ∀ t, L t ≠ ⊥) :
+    (⨆ t, (f t : EReal) - L t) = ⨆ t : {t | L t ≠ ⊤}, ((f t - (L t).toReal : ℝ) : EReal) := by
+  have he (t : T) (ht : L t ≠ ⊤) : ((f t - (L t).toReal : ℝ) : EReal) = (f t : EReal) - L t := by
+    rw [EReal.coe_sub, EReal.coe_toReal ht (hbot t)]
+  refine le_antisymm (iSup_le fun t => ?_) (iSup_le fun t => ?_)
+  · by_cases ht : L t = ⊤
+    · simp [ht, EReal.sub_top]
+    · rw [← he t ht]
+      exact le_iSup (fun t : {t | L t ≠ ⊤} => ((f t - (L t).toReal : ℝ) : EReal)) ⟨t, ht⟩
+  · rw [he t t.property]
+    exact le_iSup (fun t => (f t : EReal) - L t) t
+
+/-- The Gärtner–Ellis closed-set upper bound for an extended-real limiting cumulant.
+Convergence and integrability are used only on the effective domain, which contains
+a neighborhood of zero. -/
+theorem eventually_measure_isClosed_le_exp_of_tendsto_cgf_dual_toReal
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X] {L : (X →L[ℝ] ℝ) → EReal}
+    (ha : Tendsto a l atTop) (hD : {t | L t ≠ ⊤} ∈ 𝓝 0) (hbot : ∀ t, L t ≠ ⊥)
+    (hint : ∀ f, L f ≠ ⊤ → ∀ᶠ i in l, Integrable (fun x => Real.exp (a i * f x)) (μ i))
+    (hΛ : ∀ f, L f ≠ ⊤ → Tendsto (fun i => (a i)⁻¹ * cgf f (μ i) (a i)) l (𝓝 (L f).toReal))
+    {F : Set X} (hF : IsClosed F) {b : ℝ}
+    (hb : (b : EReal) < ⨅ x ∈ F, ⨆ f : X →L[ℝ] ℝ, (f x : EReal) - L f) :
+    ∀ᶠ i in l, μ i F ≤ ENNReal.ofReal (Real.exp (-(a i * b))) := by
+  refine eventually_measure_isClosed_le_exp_of_tendsto_cgf_dual_of_mem_nhds_zero hD ha hint hΛ hF ?_
+  simpa only [iSup_sub_eq_iSup_subtype_toReal _ L hbot] using hb
+
+omit [MeasurableSpace X] in
+/-- A supremum of continuous affine functions indexed by a neighborhood of zero in the dual
+has compact real sublevel sets in finite dimension. -/
+theorem isCompact_sublevel_iSup_apply_sub
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
+    {D : Set (X →L[ℝ] ℝ)} (hD : D ∈ 𝓝 0) (Λ : (X →L[ℝ] ℝ) → ℝ) (c : ℝ) :
+    IsCompact {x : X | (⨆ f : D, (((f : X →L[ℝ] ℝ) x - Λ f : ℝ) : EReal)) ≤ (c : EReal)} := by
+  have hlsc : LowerSemicontinuous
+      (fun x : X => ⨆ f : D, (((f : X →L[ℝ] ℝ) x - Λ f : ℝ) : EReal)) :=
+    lowerSemicontinuous_iSup fun f =>
+      (continuous_coe_real_ereal.comp (f.val.continuous.sub continuous_const)).lowerSemicontinuous
+  obtain ⟨f, hf, hcompact⟩ := exists_isCompact_common_sublevel_of_mem_nhds_zero hD
+  refine (hcompact (fun j => c + Λ (f j))).of_isClosed_subset (hlsc.isClosed_preimage _) ?_
+  intro x hx j
+  have h := EReal.coe_le_coe_iff.1 ((le_iSup (fun t : D =>
+    (((t : X →L[ℝ] ℝ) x - Λ t : ℝ) : EReal)) ⟨f j, hf j⟩).trans hx)
+  exact sub_le_iff_le_add.1 h
+
+omit [MeasurableSpace X] in
+/-- Compact real sublevel sets of the conjugate of an extended-real function finite in a
+neighborhood of zero. -/
+theorem isCompact_sublevel_iSup_apply_sub_of_ne_bot
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X] {L : (X →L[ℝ] ℝ) → EReal}
+    (hD : {t | L t ≠ ⊤} ∈ 𝓝 0) (hbot : ∀ t, L t ≠ ⊥) (c : ℝ) :
+    IsCompact {x : X | (⨆ f : X →L[ℝ] ℝ, (f x : EReal) - L f) ≤ (c : EReal)} := by
+  simp_rw [iSup_sub_eq_iSup_subtype_toReal _ L hbot]
+  exact isCompact_sublevel_iSup_apply_sub hD (fun t => (L t).toReal) c
 
 /-- An event with tilted mass eventually bounded away from zero has a lower bound under the
 original measure. The loss is the upper bound on the tilt observable on the event minus its
@@ -274,11 +373,371 @@ theorem eventually_exp_le_measure_of_tilted_ge (ha : Tendsto a l atTop)
       _ ≤ Real.exp (a i * A) * (μ i).real S := hmass
   exact (ENNReal.ofReal_le_ofReal hreal).trans_eq (ENNReal.ofReal_toReal (measure_ne_top _ _))
 
+section FiniteDimensional
+
+variable [NormedAddCommGroup X] [NormedSpace ℝ X]
+  {Λ : (X →L[ℝ] ℝ) → ℝ} {k : X →L[ℝ] ℝ}
+
+private theorem exists_pos_eventually_tilted_measure_le_exp
+    (ha : Tendsto a l atTop) (hne : ∀ᶠ i in l, μ i ≠ 0)
+    (hint : ∀ᶠ t in 𝓝 k, ∀ᶠ i in l, Integrable (fun y => Real.exp (a i * t y)) (μ i))
+    (hΛ : ∀ᶠ (t : X →L[ℝ] ℝ) in 𝓝 k, Tendsto (fun i => (a i)⁻¹ * cgf t (μ i) (a i)) l (𝓝 (Λ t)))
+    {x : X} (hd : HasFDerivAt Λ (ContinuousLinearMap.apply ℝ ℝ x) k)
+    (t : X →L[ℝ] ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ c > 0, ∀ᶠ i in l, (μ i).tilted (fun y => a i * k y) {y | t x + δ ≤ t y} ≤
+      ENNReal.ofReal (Real.exp (-(a i * c))) := by
+  let θ i := (μ i).tilted (fun y => a i * k y)
+  have hline : HasDerivAt (fun s : ℝ => Λ (k + s • t)) (t x) 0 := by
+    have harg := ((hasDerivAt_id (0 : ℝ)).smul_const t).const_add k
+    simpa only [Function.comp_def, id_eq, one_smul, ContinuousLinearMap.apply_apply] using
+      hd.comp_hasDerivAt_of_eq 0 harg (by simp)
+  have hslope := hline.tendsto_slope_zero_right.eventually (gt_mem_nhds (lt_add_of_pos_right _ hδ))
+  have harg : Tendsto (fun s : ℝ => k + s • t) (𝓝[>] 0) (𝓝 k) := by
+    have hc : Continuous (fun s : ℝ => k + s • t) := by fun_prop
+    simpa using (hc.tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds
+  obtain ⟨s, hs, hsl, hi', hΛ'⟩ :=
+    (eventually_mem_nhdsWithin.and (hslope.and (harg.eventually (hint.and hΛ)))).exists
+  have hgap : Λ (k + s • t) - Λ k < s * (t x + δ) := by
+    have hdiv : (Λ (k + s • t) - Λ k) / s < t x + δ := by
+      simpa [div_eq_inv_mul] using hsl
+    simpa only [mul_comm (t x + δ) s] using (div_lt_iff₀ hs).1 hdiv
+  obtain ⟨r, hr, hrs⟩ := exists_between hgap
+  have hshift (i : ι) (y : X) : a i * k y + a i * (s • t) y = a i * (k + s • t) y := by
+    rw [← mul_add, add_apply]
+  have ht : ∀ᶠ i in l, Integrable (fun y => Real.exp (a i * (s • t) y)) (θ i) := by
+    filter_upwards [hint.self_of_nhds, hi'] with i hk hks
+    rw [integrable_tilted_iff hk]
+    simpa only [smul_eq_mul, ← Real.exp_add, hshift] using hks
+  have hlim : Tendsto (fun i => (a i)⁻¹ * cgf (s • t) (θ i) (a i)) l
+      (𝓝 (Λ (k + s • t) - Λ k)) := by
+    refine (hΛ'.sub hΛ.self_of_nhds).congr' ?_
+    filter_upwards [hne, hint.self_of_nhds, hi'] with i hn hk hks
+    have : NeZero (μ i) := ⟨hn⟩
+    rw [← mul_sub, cgf_tilted hk _ _ (by simpa only [hshift] using hks)]
+    simp only [cgf, mgf, hshift]
+  let c := s * (t x + δ) - r
+  refine ⟨c, sub_pos.2 hrs, eventually_measure_le_exp_of_le_cgf ha ht
+    ((hlim.eventually (gt_mem_nhds hr)).mono fun _ hi => hi.le) (fun y hy => ?_)⟩
+  simpa only [mem_ofPred_eq, c, sub_add_cancel, smul_apply, smul_eq_mul] using
+    mul_le_mul_of_nonneg_left hy hs.le
+
+private theorem eventually_tilted_measure_ge_half_of_mem_nhds [FiniteDimensional ℝ X]
+    (ha : Tendsto a l atTop) (hne : ∀ᶠ i in l, μ i ≠ 0)
+    (hint : ∀ᶠ t in 𝓝 k, ∀ᶠ i in l, Integrable (fun y => Real.exp (a i * t y)) (μ i))
+    (hΛ : ∀ᶠ (t : X →L[ℝ] ℝ) in 𝓝 k, Tendsto (fun i => (a i)⁻¹ * cgf t (μ i) (a i)) l (𝓝 (Λ t)))
+    {x : X} (hd : HasFDerivAt Λ (ContinuousLinearMap.apply ℝ ℝ x) k)
+    {S : Set X} (hSm : MeasurableSet S) (hS : S ∈ 𝓝 x) :
+    ∀ᶠ i in l, ENNReal.ofReal (1 / 2) ≤ (μ i).tilted (fun y => a i * k y) S := by
+  let J := Fin (Module.finrank ℝ X) × Bool
+  obtain ⟨f, -, hcompact⟩ := exists_isCompact_common_sublevel_of_mem_nhds_zero
+    (D := (univ : Set (X →L[ℝ] ℝ))) univ_mem
+  obtain ⟨R, hR⟩ := (hcompact (fun _ => 1)).isBounded.exists_norm_le
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hS
+  let δ := r / (|R| + 1)
+  have hden : 0 < |R| + 1 := by positivity
+  have hδ : 0 < δ := div_pos hr hden
+  let U (j : J) := {y | f j x + δ ≤ f j y}
+  have hcover : Sᶜ ⊆ ⋃ j ∈ (Finset.univ : Finset J), U j := by
+    intro y hy
+    simp only [Finset.mem_univ, iUnion_true, mem_iUnion]
+    by_contra hno
+    push Not at hno
+    have hz : δ⁻¹ • (y - x) ∈ {z | ∀ j, f j z ≤ 1} := by
+      intro j
+      rw [map_smul, map_sub, smul_eq_mul, ← div_eq_inv_mul, div_le_iff₀ hδ, one_mul]
+      have hj := hno j
+      simp only [U, mem_ofPred_eq, not_le] at hj
+      linarith
+    have hnorm := hR _ hz
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hδ), ← div_eq_inv_mul,
+      div_le_iff₀ hδ] at hnorm
+    have hsmall : R * δ < r := by
+      dsimp only [δ]
+      rw [← mul_div_assoc, div_lt_iff₀ hden]
+      linarith [mul_le_mul_of_nonneg_right (le_abs_self R) hr.le]
+    exact hy (hball (by simpa only [Metric.mem_ball, dist_eq_norm] using hnorm.trans_lt hsmall))
+  choose c hc hU using fun j : J =>
+    exists_pos_eventually_tilted_measure_le_exp ha hne hint hΛ hd (f j) hδ
+  obtain ⟨b, hb, hbc⟩ := Pi.exists_forall_pos_add_lt (x := fun _ => 0) hc
+  have hcompl := eventually_measure_biUnion_finset_le_exp (s := Finset.univ) ha
+    (fun j _ => by simpa only [zero_add] using hbc j) (fun j _ => hU j)
+  have hsmall := Real.tendsto_exp_atBot.comp (ha.atTop_mul_const_of_neg (neg_lt_zero.2 hb))
+  filter_upwards [hne, hint.self_of_nhds, hcompl,
+    hsmall.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))] with i hn hk hi hs
+  let θ := (μ i).tilted (fun y => a i * k y)
+  have : NeZero (μ i) := ⟨hn⟩
+  have : IsProbabilityMeasure θ := isProbabilityMeasure_tilted hk
+  have hhalf : θ Sᶜ ≤ ENNReal.ofReal (1 / 2) :=
+    ((measure_mono hcover).trans hi).trans
+      (ENNReal.ofReal_le_ofReal (by simpa only [Function.comp_apply, mul_neg] using hs.le))
+  have hle : (1 : ℝ≥0∞) ≤ θ S + ENNReal.ofReal (1 / 2) :=
+    (prob_add_prob_compl (μ := θ) hSm).symm.le.trans (add_le_add_right hhalf _)
+  have hone : (1 : ℝ≥0∞) = ENNReal.ofReal (1 / 2) + ENNReal.ofReal (1 / 2) := by
+    rw [← ENNReal.ofReal_add (by norm_num) (by norm_num)]
+    norm_num
+  rw [hone] at hle
+  exact (ENNReal.add_le_add_iff_right ENNReal.ofReal_ne_top).1 hle
+
+/-- The Gärtner–Ellis lower bound at a point represented by the derivative of the limiting
+scaled CGF. Finitely many signed coordinate tests control the tilted law on a neighborhood.
+The moment and convergence hypotheses are local to the tilt. -/
+theorem eventually_exp_le_measure_isOpen_of_hasFDerivAt_cgf_dual
+    [FiniteDimensional ℝ X] [OpensMeasurableSpace X]
+    (ha : Tendsto a l atTop) (hfin : ∀ᶠ i in l, IsFiniteMeasure (μ i))
+    (hne : ∀ᶠ i in l, μ i ≠ 0)
+    (hint : ∀ᶠ t in 𝓝 k, ∀ᶠ i in l, Integrable (fun y => Real.exp (a i * t y)) (μ i))
+    (hΛ : ∀ᶠ (t : X →L[ℝ] ℝ) in 𝓝 k, Tendsto (fun i => (a i)⁻¹ * cgf t (μ i) (a i)) l (𝓝 (Λ t)))
+    {x : X} (hd : HasFDerivAt Λ (ContinuousLinearMap.apply ℝ ℝ x) k)
+    {G : Set X} (hG : IsOpen G) (hx : x ∈ G) {b : ℝ} (hb : k x - Λ k < b) :
+    ∀ᶠ i in l, ENNReal.ofReal (Real.exp (-(a i * b))) ≤ μ i G := by
+  obtain ⟨A, hxA, hAb⟩ := exists_between (show k x < b + Λ k by linarith)
+  let S := G ∩ {y | k y < A}
+  have ho : IsOpen S := hG.inter (isOpen_lt k.continuous continuous_const)
+  have hS : S ∈ 𝓝 x := ho.mem_nhds ⟨hx, hxA⟩
+  have ht := eventually_tilted_measure_ge_half_of_mem_nhds ha hne hint hΛ hd ho.measurableSet hS
+  exact (eventually_exp_le_measure_of_tilted_ge ha hfin hint.self_of_nhds hΛ.self_of_nhds
+    ho.measurableSet (fun _ hy => hy.2.le) (by norm_num) ht (show A - Λ k < b by linarith)).mono
+    fun _ hi => hi.trans (measure_mono inter_subset_left)
+
+open scoped RealInnerProductSpace in
+private theorem exists_hasFDerivAt_innerSL_of_forall_lt
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [ProperSpace H]
+    {L : H → EReal} (hlsc : LowerSemicontinuous L) (hbot : ∀ k, L k ≠ ⊥) (h0 : L 0 ≠ ⊤)
+    (hd : DifferentiableOn ℝ (fun k => (L k).toReal) (interior {k | L k ≠ ⊤}))
+    {x : H} {b : ℝ} (hb : ∀ k, L k ≠ ⊤ → ⟪k, x⟫ - (L k).toReal < b)
+    (hminInterior : ∀ ε > 0, ∀ k, L k ≠ ⊤ →
+      IsMinOn (fun t => (L t).toReal + (-⟪x, t⟫ + ε * ‖t‖ ^ 2)) {t | L t ≠ ⊤} k →
+      k ∈ interior {t | L t ≠ ⊤})
+    {S : Set H} (hS : S ∈ 𝓝 x) :
+    ∃ k y, k ∈ interior {t | L t ≠ ⊤} ∧ y ∈ S ∧
+      HasFDerivAt (fun t => (L t).toReal) (innerSL ℝ y) k ∧ ⟪k, y⟫ - (L k).toReal < b := by
+  have hC : 0 < (L 0).toReal + b := by
+    have hh := hb 0 h0
+    simp at hh
+    linarith
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hS
+  let ε := δ ^ 2 / (4 * ((L 0).toReal + b))
+  have hε : 0 < ε := div_pos (sq_pos_of_pos hδ) (by positivity)
+  let q (t : H) := -⟪x, t⟫ + ε * ‖t‖ ^ 2
+  have hq (t : H) : HasFDerivAt q (-(innerSL ℝ x) + ε • (2 • innerSL ℝ t)) t :=
+    (innerSL ℝ x).hasFDerivAt.neg.add
+      ((hasStrictFDerivAt_norm_sq t).hasFDerivAt.const_mul ε)
+  let f (t : H) := L t + (q t : EReal)
+  have hfc : LowerSemicontinuous f := hlsc.add'
+    (continuous_coe_real_ereal.comp (continuous_iff_continuousAt.2 fun t =>
+      (hq t).continuousAt)).lowerSemicontinuous
+    fun _ => EReal.continuousAt_add (.inr (by simp)) (.inr (by simp))
+  have hf (t : H) (ht : L t ≠ ⊤) : f t = (((L t).toReal + q t : ℝ) : EReal) := by
+    rw [EReal.coe_add, EReal.coe_toReal ht (hbot t)]
+  have hf0 : f 0 = ((L 0).toReal : EReal) := by rw [hf 0 h0]; simp [q]
+  let R := Real.sqrt (((L 0).toReal + b) / ε)
+  have hR : R ^ 2 = ((L 0).toReal + b) / ε := Real.sq_sqrt (div_nonneg hC.le hε.le)
+  have hR₀ : 0 ≤ R := Real.sqrt_nonneg _
+  have hball₀ := Metric.mem_closedBall_self (x := (0 : H)) hR₀
+  obtain ⟨k, -, hk⟩ := (hfc.lowerSemicontinuousOn _).exists_isMinOn ⟨0, hball₀⟩
+    (isCompact_closedBall 0 R)
+  have hmin := (hk hball₀).trans_eq hf0
+  have hkfin : L k ≠ ⊤ := by
+    intro ht
+    have htop : f k = ⊤ := by simp [f, ht]
+    rw [htop] at hmin
+    exact EReal.coe_ne_top _ (top_le_iff.1 hmin)
+  rw [hf k hkfin, EReal.coe_le_coe_iff] at hmin
+  have hmin' : IsMinOn (fun t => (L t).toReal + q t) {t | L t ≠ ⊤} k := by
+    intro t ht
+    by_cases hRt : t ∈ Metric.closedBall (0 : H) R
+    · have hm := isMinOn_iff.1 hk t hRt
+      rwa [hf k hkfin, hf t ht, EReal.coe_le_coe_iff] at hm
+    · refine hmin.trans ?_
+      have hn : R ≤ ‖t‖ := (not_le.1 (show ¬ ‖t‖ ≤ R by
+        simpa only [Metric.mem_closedBall, dist_zero_right] using hRt)).le
+      have hsq := (sq_le_sq₀ hR₀ (norm_nonneg t)).2 hn
+      rw [hR, div_le_iff₀ hε, mul_comm] at hsq
+      dsimp [q]
+      rw [real_inner_comm t x]
+      linarith [hb t ht]
+  have hki := hminInterior ε hε k hkfin hmin'
+  have hn := isOpen_interior.mem_nhds hki
+  have hd' := ((hd k hki).differentiableAt hn).hasFDerivAt
+  have hminLocal := hmin'.isLocalMinOn.isLocalMin (mem_of_superset hn interior_subset)
+  have hzero := hminLocal.hasFDerivAt_eq_zero (hd'.add (hq k))
+  let y := x - (2 * ε) • k
+  have hdy : HasFDerivAt (fun t => (L t).toReal) (innerSL ℝ y) k := by
+    have he : fderiv ℝ (fun t => (L t).toReal) k = innerSL ℝ y := by
+      rw [add_eq_zero_iff_eq_neg] at hzero
+      rw [hzero]
+      ext z
+      simp only [y, add_apply, neg_apply, smul_apply, smul_eq_mul, innerSL_apply_apply,
+        inner_sub_left, real_inner_smul_left]
+      ring
+    exact he ▸ hd'
+  have hquad : ε * ‖k‖ ^ 2 < (L 0).toReal + b := by
+    dsimp [q] at hmin
+    rw [real_inner_comm k x] at hmin
+    linarith [hb k hkfin]
+  refine ⟨k, y, hki, hball ?_, hdy, ?_⟩
+  · rw [Metric.mem_ball, dist_eq_norm, show y - x = -((2 * ε) • k) by simp [y],
+      norm_neg, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    apply (sq_lt_sq₀ (by positivity) hδ.le).1
+    calc
+      (2 * ε * ‖k‖) ^ 2 = (4 * ε) * (ε * ‖k‖ ^ 2) := by ring
+      _ < (4 * ε) * ((L 0).toReal + b) := mul_lt_mul_of_pos_left hquad (by positivity)
+      _ = δ ^ 2 := by dsimp [ε]; field_simp
+  · dsimp only [y]
+    rw [inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
+    linarith [hb k hkfin, mul_nonneg (show 0 ≤ 2 * ε by positivity) (sq_nonneg ‖k‖)]
+
+private theorem eventually_exp_le_measure_isOpen_of_isMinOn_mem_interior_cgf_dual
+    [FiniteDimensional ℝ X] [OpensMeasurableSpace X] {L : (X →L[ℝ] ℝ) → EReal}
+    (ha : Tendsto a l atTop) (hne : ∀ᶠ i in l, μ i ≠ 0)
+    (h0 : (0 : X →L[ℝ] ℝ) ∈ interior {t | L t ≠ ⊤})
+    (hint : ∀ t ∈ interior {t | L t ≠ ⊤}, ∀ᶠ i in l,
+      Integrable (fun y => Real.exp (a i * t y)) (μ i))
+    (hΛ : ∀ t ∈ interior {t | L t ≠ ⊤},
+      Tendsto (fun i => (a i)⁻¹ * cgf t (μ i) (a i)) l (𝓝 (L t).toReal))
+    (hlsc : LowerSemicontinuous L) (hbot : ∀ t, L t ≠ ⊥)
+    (hd : DifferentiableOn ℝ (fun t => (L t).toReal) (interior {t | L t ≠ ⊤}))
+    (hminInterior : ∀ {t : X →L[ℝ] ℝ} {g : (X →L[ℝ] ℝ) → ℝ}, L t ≠ ⊤ →
+      DifferentiableAt ℝ g t → IsMinOn (g + fun u => (L u).toReal) {u | L u ≠ ⊤} t →
+      t ∈ interior {u | L u ≠ ⊤})
+    {G : Set X} (hG : IsOpen G) {x : X} (hx : x ∈ G) {b : ℝ}
+    (hb : ∀ t, L t ≠ ⊤ → t x - (L t).toReal < b) :
+    ∀ᶠ i in l, ENNReal.ofReal (Real.exp (-(a i * b))) ≤ μ i G := by
+  let J := Fin (Module.finrank ℝ X)
+  let H := EuclideanSpace ℝ J
+  let e : X ≃L[ℝ] H := (Module.finBasis ℝ X).equivFunL.trans (EuclideanSpace.equiv J ℝ).symm
+  let p : H ≃L[ℝ] (X →L[ℝ] ℝ) := (InnerProductSpace.toDual ℝ H).toContinuousLinearEquiv.trans
+    (ContinuousLinearEquiv.arrowCongr e.symm (ContinuousLinearEquiv.refl ℝ ℝ))
+  have hp (t : H) (z : X) : p t z = inner ℝ t (e z) := rfl
+  have hI : p ⁻¹' interior {t | L t ≠ ⊤} = interior {t | L (p t) ≠ ⊤} :=
+    p.isOpenMap.preimage_interior_eq_interior_preimage p.continuous _
+  have hdH : DifferentiableOn ℝ (fun t => (L (p t)).toReal) (interior {t | L (p t) ≠ ⊤}) := by
+    rw [← hI]
+    exact hd.comp p.differentiable.differentiableOn (mapsTo_preimage _ _)
+  have hS : e.symm ⁻¹' G ∈ 𝓝 (e x) :=
+    e.symm.continuous.continuousAt.preimage_mem_nhds (by simpa using hG.mem_nhds hx)
+  have hminH (ε : ℝ) (t : H) (ht : L (p t) ≠ ⊤) (hm :
+      IsMinOn (fun u : H => (L (p u)).toReal + (-inner ℝ (e x) u + ε * ‖u‖ ^ 2))
+        {u | L (p u) ≠ ⊤} t) : t ∈ interior {u | L (p u) ≠ ⊤} := by
+    rw [← hI]
+    let g (u : X →L[ℝ] ℝ) := -inner ℝ (e x) (p.symm u) + ε * ‖p.symm u‖ ^ 2
+    have hg : DifferentiableAt ℝ g (p t) := by
+      have hq : Differentiable ℝ (fun v : H => -inner ℝ (e x) v + ε * ‖v‖ ^ 2) :=
+        fun v => ((innerSL ℝ (e x)).hasFDerivAt.neg.add
+          ((hasStrictFDerivAt_norm_sq v).hasFDerivAt.const_mul ε)).differentiableAt
+      exact (hq.comp p.symm.differentiable) (p t)
+    refine hminInterior ht hg fun u hu => ?_
+    have h := isMinOn_iff.1 hm (p.symm u) (by simpa using hu)
+    change g (p t) + (L (p t)).toReal ≤ g u + (L u).toReal
+    simpa only [g, ContinuousLinearEquiv.symm_apply_apply,
+      add_comm ((L u).toReal), add_comm ((L (p t)).toReal),
+      ContinuousLinearEquiv.apply_symm_apply] using h
+  obtain ⟨t, y, ht, hy, hty, hgap⟩ :=
+    exists_hasFDerivAt_innerSL_of_forall_lt (L := L ∘ p) (hlsc.comp p.continuous)
+      (fun u => hbot (p u)) (by simpa using interior_subset h0) hdH
+      (fun u hu => hb (p u) hu) (fun ε _ u => hminH ε u) hS
+  have hti : p t ∈ interior {t | L t ≠ ⊤} := by
+    change t ∈ p ⁻¹' interior {t | L t ≠ ⊤}
+    rwa [hI]
+  have htn := isOpen_interior.mem_nhds hti
+  have htd : HasFDerivAt (fun u => (L u).toReal) (ContinuousLinearMap.apply ℝ ℝ (e.symm y))
+      (p t) := by
+    have he : (innerSL ℝ y).comp p.symm.toContinuousLinearMap =
+        ContinuousLinearMap.apply ℝ ℝ (e.symm y) := by
+      ext u
+      obtain ⟨v, rfl⟩ := p.surjective u
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearMap.apply_apply, hp,
+        ContinuousLinearEquiv.apply_symm_apply, innerSL_apply_apply, real_inner_comm y v]
+    have hty' : HasFDerivAt (fun u : H => (L (p u)).toReal) (innerSL ℝ y) (p.symm (p t)) := by
+      simpa only [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply] using hty
+    have hh := hty'.comp (p t) p.symm.toContinuousLinearMap.hasFDerivAt
+    rw [he] at hh
+    convert hh using 1
+    ext u
+    simp
+  have hfin : ∀ᶠ i in l, IsFiniteMeasure (μ i) := (hint 0 h0).mono fun i hi =>
+    (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hi)
+  exact eventually_exp_le_measure_isOpen_of_hasFDerivAt_cgf_dual ha hfin hne
+    (eventually_of_mem htn hint) (eventually_of_mem htn hΛ) htd hG hy
+    (by simpa only [hp, Function.comp_apply, ContinuousLinearEquiv.apply_symm_apply] using hgap)
+
+/-- The Gärtner–Ellis open-set lower bound on a finite-dimensional real normed space.
+A finite, everywhere differentiable scaled CGF limit gives the bound at every point
+of finite rate, including boundary points outside the range of the derivative. -/
+theorem eventually_exp_le_measure_isOpen_of_differentiable_cgf_dual
+    [FiniteDimensional ℝ X] [OpensMeasurableSpace X]
+    (ha : Tendsto a l atTop) (hne : ∀ᶠ i in l, μ i ≠ 0)
+    (hint : ∀ t : X →L[ℝ] ℝ, ∀ᶠ i in l, Integrable (fun y => Real.exp (a i * t y)) (μ i))
+    (hΛ : ∀ t : X →L[ℝ] ℝ,
+      Tendsto (fun i => (a i)⁻¹ * cgf t (μ i) (a i)) l (𝓝 (Λ t)))
+    (hd : Differentiable ℝ Λ) {G : Set X} (hG : IsOpen G) {x : X} (hx : x ∈ G) {b : ℝ}
+    (hb : (⨆ t : X →L[ℝ] ℝ, ((t x - Λ t : ℝ) : EReal)) < (b : EReal)) :
+    ∀ᶠ i in l, ENNReal.ofReal (Real.exp (-(a i * b))) ≤ μ i G := by
+  refine eventually_exp_le_measure_isOpen_of_isMinOn_mem_interior_cgf_dual
+    (L := fun t => (Λ t : EReal)) ha hne (by simp) (fun t _ => hint t)
+    (fun t _ => by simpa using hΛ t)
+    (continuous_coe_real_ereal.comp hd.continuous).lowerSemicontinuous
+    (fun _ => EReal.coe_ne_bot _) (by simpa using hd.differentiableOn)
+    (fun _ _ _ => by simp) hG hx (fun t _ => ?_)
+  simpa only [EReal.toReal_coe] using EReal.coe_lt_coe_iff.1
+    ((le_iSup (fun t : X →L[ℝ] ℝ => ((t x - Λ t : ℝ) : EReal)) t).trans_lt hb)
+
+/-- The Gärtner–Ellis open-set lower bound with a possibly proper effective domain.
+The finite part of the lower semicontinuous limit is convex and differentiable
+on the interior of its effective domain. Steepness is used at finite boundary points.
+Moment convergence and exponential integrability are needed only at interior slopes. -/
+theorem eventually_exp_le_measure_isOpen_of_tendsto_norm_fderiv_cgf_dual
+    [FiniteDimensional ℝ X] [OpensMeasurableSpace X] {L : (X →L[ℝ] ℝ) → EReal}
+    (ha : Tendsto a l atTop) (hne : ∀ᶠ i in l, μ i ≠ 0)
+    (h0 : (0 : X →L[ℝ] ℝ) ∈ interior {t | L t ≠ ⊤})
+    (hint : ∀ t ∈ interior {t | L t ≠ ⊤}, ∀ᶠ i in l,
+      Integrable (fun y => Real.exp (a i * t y)) (μ i))
+    (hΛ : ∀ t ∈ interior {t | L t ≠ ⊤},
+      Tendsto (fun i => (a i)⁻¹ * cgf t (μ i) (a i)) l (𝓝 (L t).toReal))
+    (hlsc : LowerSemicontinuous L) (hbot : ∀ t, L t ≠ ⊥)
+    (hc : ConvexOn ℝ {t | L t ≠ ⊤} (fun t => (L t).toReal))
+    (hd : DifferentiableOn ℝ (fun t => (L t).toReal) (interior {t | L t ≠ ⊤}))
+    (hsteep : ∀ t, L t ≠ ⊤ → t ∉ interior {u | L u ≠ ⊤} →
+      Tendsto (fun u => ‖fderiv ℝ (fun v => (L v).toReal) u‖) (𝓝[interior {u | L u ≠ ⊤}] t) atTop)
+    {G : Set X} (hG : IsOpen G) {x : X} (hx : x ∈ G) {b : ℝ}
+    (hb : (⨆ t : X →L[ℝ] ℝ, (t x : EReal) - L t) < (b : EReal)) :
+    ∀ᶠ i in l, ENNReal.ofReal (Real.exp (-(a i * b))) ≤ μ i G := by
+  refine eventually_exp_le_measure_isOpen_of_isMinOn_mem_interior_cgf_dual
+    ha hne h0 hint hΛ hlsc hbot hd (fun {t g} ht hg hm => ?_) hG hx (fun t ht => ?_)
+  · have hsub : HasSubgradientWithinAt (g + fun u => (L u).toReal) 0 {u | L u ≠ ⊤} t :=
+        (hasSubgradientWithinAt_zero_iff_isMinOn (R := ℝ)).2 hm
+    have hs := hsub.sub_of_hasFDerivWithinAt hg.hasFDerivAt.hasFDerivWithinAt hc ht
+    by_contra hti
+    exact hs.not_tendsto_norm_fderiv_atTop ht hc ⟨0, h0⟩ hd (hsteep t ht hti)
+  · apply EReal.coe_lt_coe_iff.1
+    rw [EReal.coe_sub, EReal.coe_toReal ht (hbot t)]
+    exact (le_iSup (fun t : X →L[ℝ] ℝ => (t x : EReal) - L t) t).trans_lt hb
+
+end FiniteDimensional
+
 section Real
 
 variable {ν : ι → Measure ℝ} {Λ : ℝ → ℝ}
 
 local notation "rate" => fun x : ℝ => ⨆ t : ℝ, ((t * x - Λ t : ℝ) : EReal)
+
+private theorem coe_continuousLinearMap_real_eq_mul (f : ℝ →L[ℝ] ℝ) :
+    (f : ℝ → ℝ) = fun x => f 1 * x := by
+  ext x
+  calc
+    f x = f (x • (1 : ℝ)) := by rw [smul_eq_mul, mul_one]
+    _ = f 1 * x := by rw [f.map_smul, smul_eq_mul, mul_comm]
+
+private theorem iSup_apply_sub_eq_iSup_mul_sub (x : ℝ) :
+    (⨆ f : ℝ →L[ℝ] ℝ, ((f x - Λ (f 1) : ℝ) : EReal)) = rate x := by
+  apply le_antisymm
+  · refine iSup_le fun f => ?_
+    have he := congrFun (coe_continuousLinearMap_real_eq_mul f) x
+    exact he ▸ le_iSup (fun t => ((t * x - Λ t : ℝ) : EReal)) (f 1)
+  · refine iSup_le fun t => ?_
+    simpa using (le_iSup (fun f : ℝ →L[ℝ] ℝ => ((f x - Λ (f 1) : ℝ) : EReal))
+      (t • ContinuousLinearMap.id ℝ ℝ))
 
 /-- The Gärtner–Ellis closed-set upper bound from a finite scaled CGF limit on the real line.
 The test slopes `1` and `-1` control the two tails and give exponential tightness. -/
@@ -288,30 +747,15 @@ theorem eventually_measure_isClosed_le_exp_of_tendsto_cgf (ha : Tendsto a l atTo
       (𝓝 (Λ t)))
     {F : Set ℝ} (hF : IsClosed F) {b : ℝ} (hb : (b : EReal) < ⨅ x ∈ F, rate x) :
     ∀ᶠ i in l, ν i F ≤ ENNReal.ofReal (Real.exp (-(a i * b))) := by
-  have he (f : ℝ →L[ℝ] ℝ) (x : ℝ) : f x = f 1 * x := by
-    calc
-      f x = f (x • (1 : ℝ)) := by rw [smul_eq_mul, mul_one]
-      _ = f 1 * x := by rw [f.map_smul, smul_eq_mul, mul_comm]
-  have hrate (x : ℝ) : (⨆ f : ℝ →L[ℝ] ℝ, ((f x - Λ (f 1) : ℝ) : EReal)) = rate x := by
-    apply le_antisymm
-    · refine iSup_le fun f => ?_
-      rw [he]
-      exact le_iSup (fun t => ((t * x - Λ t : ℝ) : EReal)) _
-    · refine iSup_le fun t => ?_
-      simpa using (le_iSup (fun f : ℝ →L[ℝ] ℝ => ((f x - Λ (f 1) : ℝ) : EReal))
-        (t • ContinuousLinearMap.id ℝ ℝ))
   apply eventually_measure_isClosed_le_exp_of_tendsto_cgf_dual (Λ := fun f => Λ (f 1)) ha
   · intro f
-    have hf : (f : ℝ → ℝ) = fun x => f 1 * x := funext (he f)
-    rw [hf]
+    rw [coe_continuousLinearMap_real_eq_mul f]
     simpa only [mul_assoc] using hint (f 1)
   · intro f
-    have hf : (f : ℝ → ℝ) = fun x => f 1 * x := funext (he f)
-    change Tendsto (fun i => (a i)⁻¹ * cgf (f : ℝ → ℝ) (ν i) (a i)) l (𝓝 (Λ (f 1)))
-    rw [hf]
+    rw [coe_continuousLinearMap_real_eq_mul f]
     simpa only [cgf, mgf, id_eq, mul_assoc, mul_one] using hΛ (f 1)
   · exact hF
-  · simpa only [hrate] using hb
+  · simpa only [iSup_apply_sub_eq_iSup_mul_sub] using hb
 
 /-- Normalization at slope zero makes the Gärtner–Ellis rate nonnegative. Only convergence
 at that slope is needed for this conclusion. -/
@@ -333,116 +777,8 @@ The slopes `1` and `-1` bound the sublevel set, and the supremum of the continuo
 functions is lower semicontinuous. -/
 theorem isCompact_sublevel_iSup_mul_sub (Λ : ℝ → ℝ) (c : ℝ) :
     IsCompact {x : ℝ | (⨆ t : ℝ, ((t * x - Λ t : ℝ) : EReal)) ≤ (c : EReal)} := by
-  have hlsc : LowerSemicontinuous (fun x : ℝ => ⨆ t : ℝ, ((t * x - Λ t : ℝ) : EReal)) :=
-    lowerSemicontinuous_iSup fun t =>
-      (continuous_coe_real_ereal.comp ((continuous_const.mul continuous_id).sub
-        continuous_const)).lowerSemicontinuous
-  refine (isCompact_Icc (a := -(c + Λ (-1))) (b := c + Λ 1)).of_isClosed_subset
-    (hlsc.isClosed_preimage _) ?_
-  intro x hx
-  have h (t : ℝ) : t * x - Λ t ≤ c := EReal.coe_le_coe_iff.1
-    ((le_iSup (fun t => ((t * x - Λ t : ℝ) : EReal)) t).trans hx)
-  exact (show x ∈ Icc (-(c + Λ (-1))) (c + Λ 1) from
-    ⟨by linarith [h (-1)], by linarith [h 1]⟩)
-
-private theorem eventually_tilted_measure_Ioo_ge_half (ha : Tendsto a l atTop)
-    (hprob : ∀ᶠ i in l, IsProbabilityMeasure (ν i))
-    {k : ℝ}
-    (hint : ∀ᶠ t in 𝓝 k, ∀ᶠ i in l, Integrable (fun x : ℝ => Real.exp ((a i * t) * x)) (ν i))
-    (hΛ : ∀ᶠ t in 𝓝 k, Tendsto (fun i => (a i)⁻¹ * cgf id (ν i) (a i * t)) l (𝓝 (Λ t)))
-    {x δ : ℝ} (hd : HasDerivAt Λ x k) (hδ : 0 < δ) :
-    ∀ᶠ i in l, ENNReal.ofReal (1 / 2) ≤
-      (ν i).tilted (fun y : ℝ => (a i * k) * y) (Ioo (x - δ) (x + δ)) := by
-  let θ i := (ν i).tilted (fun y : ℝ => (a i * k) * y)
-  have hθ : ∀ᶠ i in l, IsProbabilityMeasure (θ i) :=
-    (hprob.and hint.self_of_nhds).mono fun i ⟨hp, ht⟩ => by
-      have := hp
-      exact isProbabilityMeasure_tilted ht
-  have htail (t : ℝ) : ∀ᶠ i in l, θ i {y : ℝ | t * x + δ ≤ t * y} ≤
-      ENNReal.ofReal (1 / 4) := by
-    have hd' : HasDerivAt (fun s : ℝ => Λ (k + s * t)) (x * t) 0 := by
-      have harg := ((hasDerivAt_id (0 : ℝ)).mul_const t).const_add k
-      simpa only [Function.comp_def, id_eq, one_mul] using hd.comp_of_eq 0 harg (by simp)
-    have hslope := hd'.tendsto_slope_zero_right.eventually
-      (gt_mem_nhds (lt_add_of_pos_right (x * t) hδ))
-    have harg : Tendsto (fun s : ℝ => k + s * t) (𝓝[>] 0) (𝓝 k) := by
-      have hc : Continuous (fun s : ℝ => k + s * t) := by fun_prop
-      have h := hc.tendsto (0 : ℝ)
-      have h' : Tendsto (fun s : ℝ => k + s * t) (𝓝 0) (𝓝 k) := by simpa using h
-      exact h'.mono_left nhdsWithin_le_nhds
-    obtain ⟨s, hs, hslope, hint', hΛ'⟩ :=
-      (eventually_mem_nhdsWithin.and (hslope.and (harg.eventually (hint.and hΛ)))).exists
-    have hgap : Λ (k + s * t) - Λ k < s * (t * x + δ) := by
-      have hdiv : (Λ (k + s * t) - Λ k) / s < x * t + δ := by
-        simpa [div_eq_inv_mul] using hslope
-      simpa only [mul_comm x t, mul_comm (t * x + δ) s] using (div_lt_iff₀ hs).1 hdiv
-    obtain ⟨r, hr, hrs⟩ := exists_between hgap
-    have hlim : Tendsto (fun i => (a i)⁻¹ * cgf (fun y : ℝ => (s * t) * y) (θ i) (a i))
-        l (𝓝 (Λ (k + s * t) - Λ k)) := by
-      refine (hΛ'.sub hΛ.self_of_nhds).congr' ?_
-      filter_upwards [hint.self_of_nhds, hint'] with i hk hks
-      rw [← mul_sub]
-      have he : a i * k + a i * (s * t) = a i * (k + s * t) := by ring
-      have hks' : Integrable (fun y : ℝ => Real.exp ((a i * k + a i * (s * t)) * id y))
-          (ν i) := by simpa only [he, id_eq] using hks
-      have h := cgf_tilted_mul (X := id) (s := a i * (s * t)) hk hks'
-      simp only [id_eq, he] at h
-      dsimp only [θ]
-      congr 1
-      simpa only [cgf, mgf, id_eq, mul_assoc] using h.symm
-    have hI : ∀ᶠ i in l, Integrable
-        (fun y : ℝ => Real.exp (a i * ((s * t) * y))) (θ i) := by
-      filter_upwards [hint.self_of_nhds, hint'] with i hk hks
-      have hm := integrableExpSet_tilted_mul (X := id) hk
-      have hmem : a i * (s * t) ∈ integrableExpSet id (θ i) := by
-        change a i * (s * t) ∈ integrableExpSet id
-          ((ν i).tilted (fun y : ℝ => (a i * k) * id y))
-        rw [hm]
-        change Integrable (fun y : ℝ => Real.exp ((a i * k + a i * (s * t)) * y)) (ν i)
-        rwa [← mul_add]
-      simpa only [integrableExpSet, Set.mem_ofPred_eq, id_eq, mul_assoc] using hmem
-    let c := s * (t * x + δ) - r
-    have hc : 0 < c := sub_pos.2 hrs
-    have hbound := eventually_measure_le_exp_of_le_cgf (μ := θ) (b := c) ha hI
-      ((hlim.eventually (gt_mem_nhds hr)).mono fun _ hi => hi.le)
-      (S := {y : ℝ | t * x + δ ≤ t * y}) (fun y hy => by
-        change c + r ≤ (s * t) * y
-        have hy' := mul_le_mul_of_nonneg_left hy hs.le
-        dsimp [c]
-        linarith [show s * (t * y) = (s * t) * y by ring])
-    have hsmall := Real.tendsto_exp_atBot.comp (ha.atTop_mul_const_of_neg (neg_lt_zero.2 hc))
-    filter_upwards [hbound, hsmall.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 4))]
-      with i hi hsmall
-    exact hi.trans (ENNReal.ofReal_le_ofReal
-      (by simpa only [Function.comp_apply, mul_neg] using hsmall.le))
-  have hleft : ∀ᶠ i in l, θ i (Iic (x - δ)) ≤ ENNReal.ofReal (1 / 4) := by
-    have he : Iic (x - δ) = {y : ℝ | (-1) * x + δ ≤ (-1) * y} := by
-      ext y
-      simp only [mem_Iic, mem_ofPred_eq, neg_mul, one_mul]
-      constructor <;> intro h <;> linarith
-    rw [he]
-    exact htail (-1)
-  have hright : ∀ᶠ i in l, θ i (Ici (x + δ)) ≤ ENNReal.ofReal (1 / 4) := by
-    simpa only [one_mul, Ici] using htail 1
-  filter_upwards [hθ, hleft, hright] with i hp hl hr
-  have := hp
-  have hcompl : θ i (Ioo (x - δ) (x + δ))ᶜ ≤ ENNReal.ofReal (1 / 2) := by
-    have he : (Ioo (x - δ) (x + δ))ᶜ = Iic (x - δ) ∪ Ici (x + δ) := by
-      ext y
-      simp only [mem_compl_iff, mem_Ioo, mem_union, mem_Iic, mem_Ici, not_and_or, not_lt]
-    rw [he]
-    refine (measure_union_le _ _).trans ((add_le_add hl hr).trans_eq ?_)
-    rw [← ENNReal.ofReal_add (by norm_num) (by norm_num)]
-    norm_num
-  have hadd := prob_add_prob_compl (μ := θ i) (s := Ioo (x - δ) (x + δ))
-    isOpen_Ioo.measurableSet
-  have hle : (1 : ℝ≥0∞) ≤ θ i (Ioo (x - δ) (x + δ)) + ENNReal.ofReal (1 / 2) :=
-    hadd.symm.le.trans (add_le_add_right hcompl _)
-  have hhalf : (1 : ℝ≥0∞) = ENNReal.ofReal (1 / 2) + ENNReal.ofReal (1 / 2) := by
-    rw [← ENNReal.ofReal_add (by norm_num) (by norm_num)]
-    norm_num
-  rw [hhalf] at hle
-  exact (ENNReal.add_le_add_iff_right ENNReal.ofReal_ne_top).1 hle
+  simpa only [iSup_subtype, mem_univ, iSup_pos, iSup_apply_sub_eq_iSup_mul_sub] using
+    isCompact_sublevel_iSup_apply_sub (X := ℝ) (D := univ) univ_mem (fun f => Λ (f 1)) c
 
 /-- The Gärtner–Ellis lower bound at a derivative of the limiting scaled CGF.
 The other slopes are used only for the moment limits in a neighbourhood of the tilt.
@@ -455,40 +791,30 @@ theorem eventually_exp_le_measure_isOpen_of_hasDerivAt_cgf (ha : Tendsto a l atT
     {x : ℝ} (hd : HasDerivAt Λ x k) {G : Set ℝ} (hG : IsOpen G) (hx : x ∈ G)
     {b : ℝ} (hb : k * x - Λ k < b) :
     ∀ᶠ i in l, ENNReal.ofReal (Real.exp (-(a i * b))) ≤ ν i G := by
-  let ε := (b - (k * x - Λ k)) / 4
-  have hε : 0 < ε := by dsimp [ε]; linarith
-  obtain ⟨r, hr, hrG⟩ := Metric.isOpen_iff.1 hG x hx
-  let δ := min r (ε / (|k| + 1))
-  have hden : 0 < |k| + 1 := by positivity
-  have hδ : 0 < δ := lt_min hr (div_pos hε hden)
-  have habs : |k| * δ ≤ ε := by
-    have hd' := (le_div_iff₀ hden).1 (min_le_right r (ε / (|k| + 1)))
-    nlinarith
-  let S := Ioo (x - δ) (x + δ)
-  have hSG : S ⊆ G := fun y hy => hrG (by
-    change dist y x < r
-    rw [Real.dist_eq]
-    exact (abs_lt.2 ⟨by linarith [hy.1], by linarith [hy.2]⟩).trans_le (min_le_left _ _))
-  let A := k * x + ε
-  have hA (y : ℝ) (hy : y ∈ S) : k * y ≤ A := by
-    have hy' : |y - x| < δ := abs_lt.2 ⟨by linarith [hy.1], by linarith [hy.2]⟩
-    have hprod : k * (y - x) ≤ ε := by
-      calc
-        k * (y - x) ≤ |k * (y - x)| := le_abs_self _
-        _ ≤ |k| * δ := by rw [abs_mul]; gcongr
-        _ ≤ ε := habs
-    dsimp [A]
-    linarith
-  have hlim : Tendsto (fun i => (a i)⁻¹ * cgf (fun y : ℝ => k * y) (ν i) (a i)) l
-      (𝓝 (Λ k)) := by
-    simpa only [cgf, mgf, id_eq, mul_assoc] using hΛ.self_of_nhds
-  have hbound := eventually_exp_le_measure_of_tilted_ge ha
+  let t : ℝ →L[ℝ] ℝ := k • ContinuousLinearMap.id ℝ ℝ
+  let ev := ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)
+  have ht : ev t = k := by simp [ev, t, ContinuousLinearMap.apply_apply]
+  have hev : Tendsto ev (𝓝 t) (𝓝 k) := ht ▸ ev.continuous.continuousAt
+  have hd' : HasFDerivAt (fun f => Λ (ev f)) (ContinuousLinearMap.apply ℝ ℝ x) t := by
+    have h := (show HasDerivAt Λ x (ev t) from ht.symm ▸ hd).hasFDerivAt.comp t ev.hasFDerivAt
+    have he : ContinuousLinearMap.toSpanSingleton ℝ x ∘L ev =
+        ContinuousLinearMap.apply ℝ ℝ x := by
+      ext f
+      change f 1 * x = f x
+      exact (congrFun (coe_continuousLinearMap_real_eq_mul f) x).symm
+    rw [he] at h
+    exact h
+  refine eventually_exp_le_measure_isOpen_of_hasFDerivAt_cgf_dual ha
     (hprob.mono fun _ hp => by have := hp; infer_instance)
-    (by simpa only [mul_assoc] using hint.self_of_nhds) hlim isOpen_Ioo.measurableSet hA
-    (by norm_num : (0 : ℝ) < 1 / 2)
-    (by simpa only [mul_assoc] using eventually_tilted_measure_Ioo_ge_half ha hprob hint hΛ hd hδ)
-    (b := b) (by dsimp [A, ε]; linarith)
-  exact hbound.mono fun i hi => hi.trans (measure_mono hSG)
+    (hprob.mono fun _ hp => by have := hp; exact MeasureTheory.IsProbabilityMeasure.ne_zero _)
+    ?_ ?_ hd' hG hx ?_
+  · filter_upwards [hev.eventually hint] with f hf
+    rw [coe_continuousLinearMap_real_eq_mul f]
+    simpa only [mul_assoc, ev, ContinuousLinearMap.apply_apply] using hf
+  · filter_upwards [hev.eventually hΛ] with f hf
+    rw [coe_continuousLinearMap_real_eq_mul f]
+    simpa only [cgf, mgf, id_eq, mul_assoc, ev, ContinuousLinearMap.apply_apply] using hf
+  · simpa [t, ht, smul_eq_mul] using hb
 
 /-- The Gärtner–Ellis open-set lower bound when the finite limiting scaled CGF is differentiable
 on all of `ℝ`. A quadratic perturbation approximates points of finite rate by derivative
@@ -501,61 +827,16 @@ theorem eventually_exp_le_measure_isOpen_of_differentiable_cgf (ha : Tendsto a l
     (hd : Differentiable ℝ Λ) {G : Set ℝ} (hG : IsOpen G) {x b : ℝ} (hx : x ∈ G)
     (hb : rate x < (b : EReal)) :
     ∀ᶠ i in l, ENNReal.ofReal (Real.exp (-(a i * b))) ≤ ν i G := by
-  have hline (t : ℝ) : t * x - Λ t < b :=
-    EReal.coe_lt_coe_iff.1 ((le_iSup (fun t => ((t * x - Λ t : ℝ) : EReal)) t).trans_lt hb)
-  have hsum : 0 < Λ 0 + b := by linarith [hline 0]
-  obtain ⟨δ, hδ, hδG⟩ := Metric.isOpen_iff.1 hG x hx
-  let ε := δ ^ 2 / (4 * (Λ 0 + b + 1))
-  have hε : 0 < ε := div_pos (sq_pos_of_pos hδ) (by positivity)
-  let f : ℝ → ℝ := (Λ - fun t : ℝ => t * x) + fun t : ℝ => ε * t ^ 2
-  have hf (t : ℝ) : HasDerivAt f (deriv Λ t - x + ε * (2 * t)) t := by
-    simpa only [f, Pi.pow_apply, id_eq, one_mul, mul_one,
-      Nat.cast_ofNat, Nat.reduceSub, pow_one] using
-      (((hd t).hasDerivAt.sub ((hasDerivAt_id t).mul_const x)).add
-        (((hasDerivAt_id t).pow 2).const_mul ε))
-  let R := 1 + (Λ 0 + b) / ε
-  have hfar : ∀ᶠ t in cocompact ℝ ⊓ 𝓟 (univ : Set ℝ), f 0 ≤ f t := by
-    have hI : (Icc (-R) R : Set ℝ)ᶜ ∈ cocompact ℝ := isCompact_Icc.compl_mem_cocompact
-    have he : ∀ᶠ t in cocompact ℝ, t ∈ (Icc (-R) R : Set ℝ)ᶜ := hI
-    refine (he.mono fun t ht => ?_).filter_mono inf_le_left
-    have hRt : R < |t| := by
-      simpa only [mem_compl_iff, mem_Icc, ← abs_le, not_le] using ht
-    have hR1 : 1 ≤ R := le_add_of_nonneg_right (div_nonneg hsum.le hε.le)
-    have habs : 1 ≤ |t| := hR1.trans hRt.le
-    have hbase : Λ 0 + b ≤ ε * |t| := by
-      have : (Λ 0 + b) / ε ≤ |t| := by dsimp [R] at hRt; linarith
-      exact by simpa only [mul_comm ε] using (div_le_iff₀ hε).1 this
-    have hsq : |t| ≤ t ^ 2 := by rw [← sq_abs t]; nlinarith
-    have ht' := hbase.trans (mul_le_mul_of_nonneg_left hsq hε.le)
-    simp only [f, Pi.add_apply, Pi.sub_apply, zero_mul, zero_pow (by decide : 2 ≠ 0), sub_zero]
-    linarith [hline t]
-  have hfc : Continuous f := continuous_iff_continuousAt.2 fun t => (hf t).continuousAt
-  obtain ⟨k, -, hk⟩ := hfc.continuousOn.exists_isMinOn'
-    isClosed_univ (mem_univ 0) hfar
-  have hmin : f k ≤ f 0 := hk (mem_univ 0)
-  have hzero := hk.isLocalMinOn.isLocalMin (by simp : (univ : Set ℝ) ∈ 𝓝 k)
-  have hderiv := hzero.hasDerivAt_eq_zero (hf k)
-  have hkx : deriv Λ k = x - 2 * ε * k := by linarith
-  have hquad : ε * k ^ 2 < Λ 0 + b := by
-    simp only [f, Pi.add_apply, Pi.sub_apply, zero_mul, zero_pow (by decide : 2 ≠ 0),
-      sub_zero] at hmin
-    linarith [hline k]
-  have hnear : deriv Λ k ∈ G := hδG (by
-    rw [Metric.mem_ball, Real.dist_eq, hkx]
-    have heq : 4 * ε * (Λ 0 + b + 1) = δ ^ 2 := by
-      dsimp [ε]
-      field_simp
-    have hlt : (2 * ε * k) ^ 2 < δ ^ 2 := by
-      calc
-        (2 * ε * k) ^ 2 = 4 * ε * (ε * k ^ 2) := by ring
-        _ < 4 * ε * (Λ 0 + b + 1) := by gcongr; linarith
-        _ = δ ^ 2 := heq
-    have hh := (sq_lt_sq.1 hlt).trans_le (abs_of_pos hδ).le
-    rwa [show x - 2 * ε * k - x = -(2 * ε * k) by ring, abs_neg])
-  refine eventually_exp_le_measure_isOpen_of_hasDerivAt_cgf ha hprob
-    (.of_forall hint) (.of_forall hΛ) (hd k).hasDerivAt hG hnear ?_
-  rw [hkx]
-  nlinarith [hline k, mul_nonneg hε.le (sq_nonneg k)]
+  let ev := ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)
+  refine eventually_exp_le_measure_isOpen_of_differentiable_cgf_dual
+    (Λ := fun f => Λ (ev f)) ha
+    (hprob.mono fun _ hp => by have := hp; exact MeasureTheory.IsProbabilityMeasure.ne_zero _)
+    (fun f => ?_) (fun f => ?_) (hd.comp ev.differentiable) hG hx ?_
+  · rw [coe_continuousLinearMap_real_eq_mul f]
+    simpa only [mul_assoc] using hint (f 1)
+  · rw [coe_continuousLinearMap_real_eq_mul f]
+    simpa only [cgf, mgf, id_eq, mul_assoc, ev, ContinuousLinearMap.apply_apply] using hΛ (f 1)
+  · simpa only [ev, ContinuousLinearMap.apply_apply, iSup_apply_sub_eq_iSup_mul_sub] using hb
 
 end Real
 

@@ -880,47 +880,104 @@ The compact-cover argument is adapted from
 \href{https://github.com/TauCetiProject/TauCeti/blob/9fa0f1387001ac009b2a542aab1c0e5acc47c805/TauCeti/Probability/LargeDeviations/ExponentialChebyshev.lean}{TauCeti's exponential Chebyshev bound}.
 \end{proof}
 
-\begin{theorem}[Open-set lower bound for real laws]\label{thm:inference-zk:cgf-lower}
-  \lean{ProbabilityTheory.eventually_exp_le_measure_isOpen_of_hasDerivAt_cgf,
+\begin{theorem}[Open-set lower bound]\label{thm:inference-zk:cgf-lower}
+  \lean{ProbabilityTheory.eventually_exp_le_measure_isOpen_of_hasFDerivAt_cgf_dual,
+        ProbabilityTheory.eventually_exp_le_measure_isOpen_of_differentiable_cgf_dual,
+        ProbabilityTheory.eventually_exp_le_measure_isOpen_of_hasDerivAt_cgf,
         ProbabilityTheory.eventually_exp_le_measure_isOpen_of_differentiable_cgf,
+        ProbabilityTheory.isCompact_sublevel_iSup_apply_sub,
         ProbabilityTheory.isCompact_sublevel_iSup_mul_sub,
         ProbabilityTheory.iSup_mul_sub_nonneg_of_tendsto_cgf_zero,
         ProbabilityTheory.eventually_exp_le_measure_of_tilted_ge}
   \leanok
 \zksource{Chapter 1, Section~1.2.3, Theorem~3, lower bound}
-Let $a_n\to\infty$ along a filter and let $\mu_n$ eventually be probability laws on $\mathbb R$.
-Suppose that for slopes $t$ in a neighborhood of $k$, the exponentials $e^{a_n tx}$
-are eventually integrable under $\mu_n$ and
+Let $a_n\to\infty$ along a filter, let $X$ be a finite-dimensional real normed space
+with measurable open sets, and let $\mu_n$ eventually be finite nonzero measures.
+Suppose that for slopes $t$ in a neighborhood of $k$ in the continuous dual $X^*$,
+the exponentials $e^{a_n t(z)}$ are eventually integrable and
 \[
-  a_n^{-1}\log\int e^{a_n tx}\,\mathrm{d}\mu_n(x)\longrightarrow\Lambda(t)\in\mathbb R.
+  a_n^{-1}\log\int e^{a_n t(z)}\,\mathrm{d}\mu_n(z)\longrightarrow\Lambda(t)\in\mathbb R.
 \]
-If $x=\Lambda'(k)$ and $x\in G$ with $G$ open, then $\mu_n(G)\ge e^{-a_n b}$
-eventually for every $b>kx-\Lambda(k)$.
+If the derivative at $k$ is evaluation at $x$, and $x\in G$ with $G$ open, then
+$\mu_n(G)\ge e^{-a_n b}$ eventually for every $b>k(x)-\Lambda(k)$.
 
-If these limits hold and $\Lambda$ is differentiable on all of $\mathbb R$, this lower
-bound holds at every $x\in G$ for every $b>I(x)$. Together with
-Theorem~\ref{thm:inference-zk:cgf-upper} this gives the large deviation principle.
-Along a nontrivial filter $I$ is nonnegative, and its real sublevel sets are compact.
+If the moment limits hold and $\Lambda$ is differentiable on all of $X^*$,
+the lower bound holds at every $x\in G$ for every $b>I(x)$. Finiteness of the measures
+then follows from the moment at zero. The conjugate $I$ has compact real sublevel sets
+and the upper bound is Theorem~\ref{thm:inference-zk:cgf-upper}.
+For probability laws on the real line and a nontrivial filter, $I$ is nonnegative.
 \end{theorem}
 \begin{proof}
   \leanok
-Tilt $\mu_n$ by $a_n kx$. The tilted scaled log moment at slope $s$ converges
-to $\Lambda(k+s)-\Lambda(k)$. Choosing small positive and negative slopes and using
-$\Lambda'(k)=x$ gives exponential bounds on the two tails outside a small interval about $x$.
-The interval therefore eventually has tilted mass at least $1/2$. On it, the inverse
-density of the tilt has exponential rate arbitrarily close to $kx-\Lambda(k)$.
+Tilt $\mu_n$ by $a_n k$. At an additional slope $st$, the tilted scaled log moment
+converges to $\Lambda(k+st)-\Lambda(k)$. The derivative at $k$ gives a strict
+exponential tail bound on $t(z)\ge t(x)+\delta$ for each $\delta>0$ and sufficiently
+small $s>0$. Use the same signed coordinate tests as for the upper bound.
+Their common sublevel sets are bounded, so intersecting sufficiently narrow
+half-spaces about $x$ gives a set inside any prescribed neighborhood.
+The mass outside that neighborhood is bounded by the sum of the tail bounds.
+The tilted law eventually places at least half its mass in the neighborhood.
+Intersect $G$ with $k(z)<A$ for $k(x)<A<b+\Lambda(k)$ and apply the change of measure.
 
-For $I(x)<b$, minimize $t\mapsto\Lambda(t)-tx+\eta t^2$ for $\eta>0$.
-The unpenalized function is bounded below by $-b$, so a minimizer $t_\eta$ exists.
-Its value is at most the value at zero, which bounds $\eta t_\eta^2$.
-The derivative there yields $x_\eta=\Lambda'(t_\eta)=x-2\eta t_\eta$.
-Thus $x_\eta\to x$ and $t_\eta x_\eta-\Lambda(t_\eta)<b$. For sufficiently small
-$\eta$, the derivative value lies in $G$, so the first claim applies.
-The cumulant at slope zero is zero, so $I$ is nonnegative. It is a supremum of continuous affine functions. Its sublevel sets are closed,
-and the slopes $1$ and $-1$ bound each real sublevel set.
+For $I(x)<b$, identify $X$ with a Euclidean space by a continuous linear
+coordinate equivalence, and represent dual slopes by inner products on that space.
+Minimize the difference between the limiting cumulant and the pairing with $x$,
+plus $\eta$ times the squared Euclidean norm of the slope. The unpenalized function
+is bounded below by $-b$, so a minimizer exists. Its value is at most the value
+at zero, which bounds the penalty. The derivative at the minimizing slope is
+represented by $x$ minus $2\eta$ times that slope in Euclidean coordinates.
+This vector can be brought arbitrarily close to $x$ by choosing $\eta$ small.
+The penalty correction can only decrease the pairing at the minimizing slope,
+so the same strict margin $b$ applies. Transport the derivative back through the
+coordinate equivalence and apply the first claim. The conjugate is a supremum of
+continuous affine functions. The signed tests bound its sublevel sets.
 \end{proof}
 
-\begin{theorem}[Scaled cumulant generating function of Curie--Weiss magnetization]
+\begin{theorem}[Bounds for an extended-real cumulant]\label{thm:inference-zk:cgf-effective-domain}
+  \lean{ProbabilityTheory.eventually_measure_isClosed_le_exp_of_tendsto_cgf_dual_of_mem_nhds_zero,
+        ProbabilityTheory.eventually_measure_isClosed_le_exp_of_tendsto_cgf_dual_toReal,
+        ProbabilityTheory.eventually_exp_le_measure_isOpen_of_tendsto_norm_fderiv_cgf_dual,
+        ProbabilityTheory.isCompact_sublevel_iSup_apply_sub_of_ne_bot,
+        HasSubgradientWithinAt.sub_of_hasFDerivWithinAt,
+        HasSubgradientWithinAt.not_tendsto_norm_fderiv_atTop}
+  \leanok
+  \uses{thm:inference-zk:cgf-upper,thm:inference-zk:cgf-lower}
+\zksource{Chapter 1, Section~1.2.3, extension of Theorem~3}
+Let $X$ and the speed be as above. Let $\Lambda$ be extended real with effective
+domain $D=\{k\mid\Lambda(k)<+\infty\}$ containing a neighborhood of zero.
+Assume $\Lambda$ never takes the value $-\infty$. Its conjugate has compact real
+sublevel sets. For the upper bound it suffices that the exponential moments
+are eventually integrable and the scaled log moments converge to $\Lambda$ on $D$.
+The closed-set bound uses all slopes in $D$.
+
+For the lower bound, assume the measures are eventually nonzero,
+$\Lambda$ is lower semicontinuous, its real part is convex on $D$ and
+differentiable on the interior of $D$, and its derivative norm tends to infinity
+along interior approaches to each finite boundary point of $D$.
+The lower bound only uses moment integrability and convergence on the interior of $D$.
+For $x\in G$ with $G$ open and $I(x)<b$, eventually $\mu_n(G)\ge e^{-a_n b}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Scale the signed tests so all their slopes lie in $D$. Compact boxes still give
+exponential tightness and bound the rate sublevels. A slope where $\Lambda=+\infty$
+contributes $-\infty$ to the conjugate.
+
+Use the same quadratic minimization as for the finite cumulant. Lower
+semicontinuity gives a minimum on a sufficiently large compact ball.
+The value at zero forces any minimizer to be finite. Subtracting the derivative
+of the linear and quadratic terms from the zero subgradient of the objective
+gives a subgradient of $\Lambda$ there. Such a subgradient bounds the gradients
+along a segment from the minimizer toward an interior point. To see this, apply
+the subgradient inequality at the minimizer and at interior points on the segment.
+These give a lower bound on the derivative along the segment. Comparing with an
+interior ball then bounds the derivative in all directions. Steepness excludes a
+finite boundary minimizer, so the derivative at the minimizer supplies the tilt.
+For the classical theorem see
+\href{https://link.springer.com/book/10.1007/978-3-642-03311-7}{Dembo and Zeitouni, Theorem~2.3.6}.
+\end{proof}
+
+\begin{theorem}[Curie--Weiss magnetization cumulants]
   \label{thm:inference-zk:cw-cgf}
   \lean{SpinGlasses.cgf_cwMagLaw_card_mul, SpinGlasses.tendsto_inv_card_mul_cgf_cwMagLaw}
   \leanok
@@ -1029,4 +1086,25 @@ that regime. The direct magnetization LDP supplies the true rate, including the 
 from its convex envelope established in Theorem~\ref{thm:inference-zk:cw-convex-envelope}.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=24}{Source passage}.
 \href{https://arxiv.org/pdf/0804.0327#page=15}{Touchette, Section~III.D}.
+\end{remark}
+
+\begin{remark}[Scope of the finite-dimensional extension]\label{rem:inference-zk:ge-domain-audit}
+\zksource{Chapter 1, Section~1.2.3, Theorem~3}
+The notes assume that the scaled limit exists and is differentiable for all
+real $k$, with probability laws and speed $N$. Theorems~\ref{thm:inference-zk:cgf-upper}
+and~\ref{thm:inference-zk:cgf-lower} allow any diverging speed, a finite-dimensional
+real normed space and a filter. Integrability makes the scaled log moment a
+finite real quantity where used. Measurability of open sets is used to transfer
+mass back from the tilt. At an individual derivative the moment assumptions
+are local in the slope. The everywhere differentiable theorem derives eventual
+finiteness of the measures from the moment at zero and uses eventual nonzeroness
+to normalize the tilt. Its lower bound covers all open-set points of finite rate,
+including points outside the range of the derivative.
+
+Theorem~\ref{thm:inference-zk:cgf-effective-domain} extends the printed hypotheses.
+It states the needed convexity and lower semicontinuity of the extended-real
+cumulant explicitly. Its steepness premise applies to finite boundary points,
+since points with value $+\infty$ cannot minimize the penalized cumulant.
+The conclusions are bounds with strict rate margins on open and closed sets.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=23}{Source passage}.
 \end{remark}
