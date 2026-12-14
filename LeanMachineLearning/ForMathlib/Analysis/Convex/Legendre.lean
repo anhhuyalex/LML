@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Basic
 public import Mathlib.Analysis.Convex.Approximation
 public import Mathlib.Topology.Semicontinuity.Basic
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
 
 /-!
 # Legendre--Fenchel transforms, biconjugates, and convex envelopes
@@ -60,12 +61,8 @@ theorem le_sSup_sub_image_add {s : Set E} {f : E → ℝ} {l : E →L[ℝ] ℝ} 
 continuous linear functional `l`. -/
 theorem bddAbove_sub_image_of_isCompact {s : Set E} {f : E → ℝ} (hs : IsCompact s)
     (hf : BddBelow (f '' s)) (l : E →L[ℝ] ℝ) :
-    BddAbove ((fun y => l y - f y) '' s) := by
-  obtain ⟨m, hm⟩ := hf
-  obtain ⟨M, hM⟩ := (hs.image l.continuous).bddAbove
-  refine ⟨M - m, ?_⟩
-  rintro _ ⟨y, hy, rfl⟩
-  exact sub_le_sub (hM ⟨y, hy, rfl⟩) (hm ⟨y, hy, rfl⟩)
+    BddAbove ((fun y => l y - f y) '' s) :=
+  (hs.image l.continuous).bddAbove.image_sub_of_bddBelow hf
 
 /-- A continuous function on a compact set makes `l - f` bounded above for every `l`. -/
 theorem bddAbove_sub_image_of_isCompact_continuousOn {s : Set E} {f : E → ℝ} (hs : IsCompact s)
@@ -344,12 +341,6 @@ end LocallyConvex
 
 section Real
 
-/-- Every continuous linear functional on `ℝ` has the form `(l 1) • id`. -/
-theorem eq_smul_id_real (l : ℝ →L[ℝ] ℝ) : l = (l 1) • ContinuousLinearMap.id ℝ ℝ := by
-  ext
-  simp only [smul_apply, id_apply, smul_eq_mul]
-  rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-
 /-- In dimension `1`, when `h * y - f y` is bounded above on `s` for all `h : ℝ` (for instance on
 a compact set with `f` bounded below), the biconjugate equals
 `sup_{h : ℝ} (h * x - sup_{y ∈ s} (h * y - f y))`. -/
@@ -358,21 +349,22 @@ theorem sSup_sub_legendre_real_eq {s : Set ℝ} {f : ℝ → ℝ}
     sSup ((fun l : ℝ →L[ℝ] ℝ => l x - sSup ((fun y => l y - f y) '' s)) ''
         { l : ℝ →L[ℝ] ℝ | BddAbove ((fun y => l y - f y) '' s) }) =
       sSup (Set.range fun h : ℝ => h * x - sSup ((fun y : ℝ => h * y - f y) '' s)) := by
+  -- a functional on `ℝ` is multiplication by its value at `1`
+  have hl1 (l : ℝ →L[ℝ] ℝ) (z : ℝ) : l z = l 1 * z := by
+    simpa [mul_comm] using l.map_smul z 1
+  have hfun (l : ℝ →L[ℝ] ℝ) : (fun y => l y - f y) = fun y => l 1 * y - f y :=
+    funext fun y => by rw [← hl1 l y]
   have hbdd' : ∀ l : ℝ →L[ℝ] ℝ, BddAbove ((fun y => l y - f y) '' s) := fun l => by
-    rw [eq_smul_id_real l]
-    simpa [smul_eq_mul] using hbdd (l 1)
+    rw [hfun l]
+    exact hbdd (l 1)
   rw [sSup_sub_legendre_eq_sSup_range hbdd']
   congr 1
   ext r
   constructor
   · rintro ⟨l, rfl⟩
     refine ⟨l 1, ?_⟩
-    have hl1 : ∀ z : ℝ, l z = l 1 * z := fun z => by
-      conv_lhs => rw [eq_smul_id_real l]
-      simp [smul_eq_mul]
     change l 1 * x - sSup ((fun y => l 1 * y - f y) '' s) = l x - sSup ((fun y => l y - f y) '' s)
-    have hfun : (fun y => l 1 * y - f y) = fun y => l y - f y := funext fun y => by rw [hl1 y]
-    rw [hl1 x, hfun]
+    rw [hfun l, ← hl1 l x]
   · rintro ⟨h, rfl⟩
     refine ⟨h • ContinuousLinearMap.id ℝ ℝ, ?_⟩
     simp [smul_eq_mul]

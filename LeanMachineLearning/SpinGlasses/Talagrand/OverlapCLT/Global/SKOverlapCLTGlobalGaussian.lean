@@ -28,7 +28,7 @@ namespace SpinGlasses
 /-- **The variance coefficient `C²` of Theorem 1.10.1** (the end of the proof, relation (1.262)):
 the solution of `(1 - β²(1-4q+3q̂)) C² = (q̂-q²) + β²(q̂-q²) A² + 2β²(2q+q²-3q̂) B²` with
 `A² = α/(1-β²α)` and `B² = (q-q̂)(1+β²A²)/(1-β²(1-4q+3q̂))`. -/
-theorem global_coefficient_facts {β : ℝ} (hβ : 4 * β ^ 2 < 1) (h q : ℝ)
+theorem sk_global_variance_coefficient_bounds {β : ℝ} (hβ : 4 * β ^ 2 < 1) (h q : ℝ)
     (hfix : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) :
     let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
     let α : ℝ := qh - 2 * q + 1
@@ -38,7 +38,7 @@ theorem global_coefficient_facts {β : ℝ} (hβ : 4 * β ^ 2 < 1) (h q : ℝ)
       2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2
     3 / 4 ≤ D ∧ |E0 / D| ≤ 12 := by
   intro qh α D B2 E0
-  obtain ⟨hdq, hD, hB0, hB2⟩ := single_coeff_facts hβ h q hfix
+  obtain ⟨hdq, hD, hB0, hB2⟩ := sk_single_variance_coefficient_bounds hβ h q hfix
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
   have hqh0 : 0 ≤ qh := integral_nonneg fun t => by positivity
   have hα : 0 ≤ α ∧ α ≤ 1 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
@@ -123,7 +123,7 @@ theorem sk_T_global_variance_nonneg (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
   intro qh α D B2 E0
   obtain ⟨C, -, hC⟩ := sk_T_global_recurrence_clean β₀ hβ₀ (V := Fin 2) (0 : Fin 2)
   have hD : 0 < D := by
-    have hd := (global_coefficient_facts (by linarith) h q hfix).1
+    have hd := (sk_global_variance_coefficient_bounds (by linarith) h q hfix).1
     linarith
   have hbound : ∀ N : ℕ, -(C / Real.sqrt ((N : ℝ) + 1)) ≤ E0 := by
     intro N
@@ -202,7 +202,7 @@ theorem sk_T_global_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
   let Fq : ℝ × ℝ × ℝ → ℕ → Finset ℕ → ℝ := fun θ N s =>
     ∫ g, Tθ θ N g ^ s.card ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
   have hcoef : ∀ θ, valid θ → |cf θ| ≤ 12 := fun θ hθ => by
-    have := global_coefficient_facts (by linarith [hθ.2]) θ.2.1 θ.2.2 hθ.1
+    have := sk_global_variance_coefficient_bounds (by linarith [hθ.2]) θ.2.1 θ.2.2 hθ.1
     exact this.2
   have hc0 : ∀ θ, valid θ → 0 ≤ cf θ := fun θ hθ =>
     sk_T_global_variance_nonneg β₀ hβ₀ θ.1 θ.2.1 θ.2.2 hθ.1 hθ.2
@@ -221,7 +221,7 @@ theorem sk_T_global_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
     refine ⟨4 / 3 * C, by positivity, fun θ hθ N => ?_⟩
     have h := hC θ.1 θ.2.1 θ.2.2 hθ.1 hθ.2 N
     rw [Fintype.card_coe] at h
-    obtain ⟨hD, -⟩ := global_coefficient_facts (by linarith [hθ.2]) θ.2.1 θ.2.2 hθ.1
+    obtain ⟨hD, -⟩ := sk_global_variance_coefficient_bounds (by linarith [hθ.2]) θ.2.1 θ.2.2 hθ.1
     have hDθ : 3 / 4 ≤ Dθ θ := hD
     have hY : ((s.card - 1 : ℕ) : ℝ) * (Enum θ / (N + 1 : ℝ)) *
         Fq θ N ((s.erase p).erase u) =

@@ -45,7 +45,7 @@ theorem coincidences_eq_ind {n : ℕ} {x y r s : Fin n} (hxy : x ≠ y) (hrs : r
     simp_all
 
 /-- The coincidence count with an extra replica is the indicator of membership in `{x, y}`. -/
-theorem coincidences_extra {n : ℕ} {x y r : Fin n} (hxy : x ≠ y) :
+theorem skCavityCoincidences_some_none {n : ℕ} {x y r : Fin n} (hxy : x ≠ y) :
     skCavityCoincidences (some (some x)) (some (some y)) (some (some r)) (some none) =
       if r = x ∨ r = y then 1 else 0 := by
   simp only [skCavityCoincidences_def]
@@ -54,7 +54,7 @@ theorem coincidences_extra {n : ℕ} {x y r : Fin n} (hxy : x ≠ y) :
   by_cases h1 : r = x <;> by_cases h3 : r = y <;> simp_all
 
 /-- The two extra replicas have no coincidence with `{x, y}`. -/
-theorem coincidences_extra_extra {n : ℕ} (x y : Fin n) :
+theorem skCavityCoincidences_some_none_none {n : ℕ} (x y : Fin n) :
     skCavityCoincidences (some (some x)) (some (some y)) (some none) none = 0 := by
   simp [skCavityCoincidences]
 
@@ -103,7 +103,7 @@ theorem signed_sum_expand {n : ℕ} (x y : Fin n) (b : ℕ → ℝ)
       b (skCavityCoincidences (some (some x)) (some (some y)) α β) * G α β) id
   rw [MeasureTheory.replicaPairCombination_fin] at this
   simp only [id] at this
-  rw [coincidences_extra_extra] at this
+  rw [skCavityCoincidences_some_none_none] at this
   simp only [skCavityReplicaPairCoincidences_def]
   exact this.symm
 
@@ -161,7 +161,7 @@ theorem sk_count_plain {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → ℝ)
   have hext : ∀ r : Fin n, b (skCavityCoincidences (some (some x)) (some (some y))
       (some (some r)) (some none)) = b 0 + (b 1 - b 0) * (if r = x ∨ r = y then 1 else 0) :=
     fun r => by
-    rw [coincidences_extra hxy]
+    rw [skCavityCoincidences_some_none hxy]
     by_cases hr : r = x ∨ r = y <;> simp [hr]
   simp only [mul_one, hext, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hS,
@@ -193,7 +193,7 @@ theorem sk_count_touched {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → �
   have hext : ∀ r : Fin n, b (skCavityCoincidences (some (some x)) (some (some y))
       (some (some r)) (some none)) = b 0 + (b 1 - b 0) * (if r = x ∨ r = y then 1 else 0) :=
     fun r => by
-    rw [coincidences_extra hxy]
+    rw [skCavityCoincidences_some_none hxy]
     by_cases hr : r = x ∨ r = y <;> simp [hr]
   have hpt : ∀ r s : Fin n, (b 0 + (b 1 - b 0) * ((if r = x ∨ r = y then (1 : ℝ) else 0) +
         (if s = x ∨ s = y then 1 else 0)) +

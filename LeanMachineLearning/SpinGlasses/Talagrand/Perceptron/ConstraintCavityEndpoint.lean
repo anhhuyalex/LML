@@ -71,7 +71,7 @@ theorem cavityPath_energy_pi_div_two :
 include hu hD in
 /-- For a measurable potential bounded above, the Gibbs weight of the new coordinate is
 integrable. -/
-theorem integrable_exp_cavityPath_new :
+theorem integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul :
     Integrable (fun ξ : ℝ => Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)))
       (gaussianReal 0 1) :=
   integrable_exp_of_ae_le (C := D)
@@ -80,10 +80,10 @@ theorem integrable_exp_cavityPath_new :
 
 include hu hD in
 /-- The Gibbs law of the new coordinate is a probability measure. -/
-theorem isProbabilityMeasure_tilted_cavityPath_new :
+theorem isProbabilityMeasure_tilted_comp_sqrt_mul_add_sqrt_one_sub_mul :
     IsProbabilityMeasure ((gaussianReal 0 1).tilted
       fun ξ : ℝ => u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) :=
-  isProbabilityMeasure_tilted (integrable_exp_cavityPath_new hu hD q z)
+  isProbabilityMeasure_tilted (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu hD q z)
 
 /-- **(2.37), at fixed disorder and `z`.** At `v = 0` the extended average of a function of the
 old configurations is the average `⟨f⟩_{t,∼}` of the old system. -/
@@ -167,7 +167,7 @@ theorem integral_integral_pi_tilted_cavityPath_pi_div_two_deriv_mul {R : Type*} 
         ∂(Measure.pi fun _ : R => μ.tilted fun x : SmartPathState N (M + 1) =>
           smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (x.1, Fin.init x.2))) ∂P := by
   simp_rw [integral_pi_tilted_cavityPath_pi_div_two_deriv_mul t q _ _ hij (f _)
-    (integrable_exp_cavityPath_new hu hD q _)]
+    (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu hD q _)]
   exact (integral_prod_mul (μ := P) (ν := gaussianReal 0 1)
     (fun ω : SmartPathDisorder N (M + 1) =>
       ∫ a : R → SmartPathState N (M + 1), f ω (fun r => ((a r).1, Fin.init (a r).2))
@@ -196,7 +196,7 @@ theorem integral_integral_pi_tilted_cavityPath_pi_div_two {R : Type*} [Fintype R
         ∂(Measure.pi fun _ : R => μ.tilted fun x : SmartPathState N (M + 1) =>
           smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (x.1, Fin.init x.2))) ∂P := by
   simp_rw [integral_pi_tilted_cavityPath_pi_div_two t q _ _ (f _)
-    (integrable_exp_cavityPath_new hu hD q _)]
+    (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu hD q _)]
   exact integral_prod_fun_fst_of_isProbabilityMeasure (E := ℝ) P (gaussianReal 0 1)
     (fun ω : SmartPathDisorder N (M + 1) =>
       ∫ a : R → SmartPathState N (M + 1), f ω (fun r => ((a r).1, Fin.init (a r).2))
@@ -227,7 +227,7 @@ theorem rhat_mem_Icc {D' : ℝ} (hD' : ∀ x, |deriv u x| ≤ D') (q : ℝ)
 positive when `u` is measurable and bounded above. -/
 theorem integral_exp_cavityPath_pos (hu : Measurable u) (hD : ∀ x, u x ≤ D) (q z : ℝ) :
     0 < ∫ ξ : ℝ, Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1 :=
-  integral_exp_pos (integrable_exp_cavityPath_new hu hD q z)
+  integral_exp_pos (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu hD q z)
 
 /-- Measurability of `z ↦ ∫ ξ, exp (u (√q z + √(1 - q) ξ)) ∂𝒩(0, 1)` for measurable `u`. -/
 theorem measurable_integral_exp_cavityPath (hu : Measurable u) (q : ℝ) :

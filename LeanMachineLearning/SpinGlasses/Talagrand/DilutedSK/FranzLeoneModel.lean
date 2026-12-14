@@ -119,8 +119,10 @@ theorem integral_log_sum_exp_cloudEnergy_one_eq (θ : T → (Fin p → S) → �
     (fun _ => γ) a + 1 * Sum.elim (fun _ => l) (fun _ => -γ) a).toNNReal with hmean
   set pn := Measure.pi (fun a => poissonMeasure (mean a)) with hpn
   set P := Measure.infinitePi (fun _ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ => ν) with hP
-  obtain ⟨hg, hint, hM⟩ := dilutedCloudTerm_facts (ι := ι) θ u ν B hB hθB huB hθm hum
-  obtain ⟨hmeas, hint', hM'⟩ := marks_cloud_facts (fun _ => ν) (dilutedCloudTerm θ u) hg hint hM
+  obtain ⟨hg, hint, hM⟩ := measurable_and_integrable_dilutedCloudTerm (ι := ι) θ u ν B hB hθB huB
+      hθm hum
+  obtain ⟨hmeas, hint', hM'⟩ := measurable_and_integrable_marks_cloud_terms (fun _ => ν)
+      (dilutedCloudTerm θ u) hg hint hM
   have hF := integrable_log_sum_exp_cloudEnergy_prod
     (ε := fun b j (τ : ({I : Finset ι // I.card = p} ⊕ ι) × ℕ → T) =>
       dilutedCloudTerm θ u b (τ (b, j))) hmeas P hint' hM' mean

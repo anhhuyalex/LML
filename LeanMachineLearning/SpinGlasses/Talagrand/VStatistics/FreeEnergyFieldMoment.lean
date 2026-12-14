@@ -11,7 +11,16 @@ public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpectedTiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 
-/-! # The second moment of the auxiliary V-statistics field -/
+/-!
+# The second moment of the auxiliary V-statistics field
+
+* `SpinGlasses.isProbabilityMeasure_pi_tilted_pairFieldEnergy`: the Gibbs laws of the auxiliary
+  system are probability measures;
+* `SpinGlasses.integral_integral_sq_empiricalField_le`: the empirical field has squared error at
+  most `8 c D` around a fixed point of the field operator;
+* `SpinGlasses.integral_integral_sq_empiricalField_sub_fieldFixedPoint_le`: Talagrand (5.98),
+  the case `c = 1 / (N + 1)` with the selected fixed point.
+-/
 
 @[expose] public section
 
@@ -19,6 +28,19 @@ open MeasureTheory ProbabilityTheory Finset Set
 open scoped SpinGlasses.StdGaussianNotation
 
 namespace SpinGlasses
+
+/-- The Gibbs laws of the auxiliary system are probability measures: for a jointly measurable
+bounded `u`, the energy `pairFieldEnergy c u` of `θ_k = √q z_k + √(1-q) ξ_k` is bounded. -/
+theorem isProbabilityMeasure_pi_tilted_pairFieldEnergy {u : ℝ → ℝ → ℝ} {D : ℝ} {m : ℕ}
+    (hum : Measurable (Function.uncurry u)) (hu : ∀ x y, |u x y| ≤ D) (c q : ℝ) (z : Fin m → ℝ) :
+    IsProbabilityMeasure ((Measure.pi fun _ : Fin m => γ).tilted
+      fun ξ => pairFieldEnergy c u fun k => √q * z k + √(1 - q) * ξ k) :=
+  isProbabilityMeasure_tilted_of_ae_le
+    ((measurable_pairFieldSum hum c univ measurable_pi_apply).comp
+      (measurable_pi_iff.mpr fun k => by fun_prop)).aemeasurable
+    (ae_of_all _ fun ξ => (le_abs_self _).trans (by
+      simpa only [pairFieldEnergy_def, card_univ, Fintype.card_fin] using
+        abs_pairFieldSum_le (c := c) hu (univ : Finset (Fin m)) _))
 
 /-- The auxiliary empirical field has squared error at most `8 c D` around any measurable
 fixed point of the field operator. The argument applies to a general nonnegative interaction

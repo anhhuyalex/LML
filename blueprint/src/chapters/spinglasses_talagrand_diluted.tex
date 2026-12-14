@@ -2089,10 +2089,10 @@ for Lemma~\ref{thm:sg-tal:diluted-lemma-654}, $\varphi(0)$ and Theorem~6.5.1.
 \end{remark}
 
 \begin{theorem}[Proposition~6.5.3 and the Franz--Leone bound in interpolation form]\label{thm:sg-tal:diluted-franz-leone-interpolation}
-  \lean{MeasureTheory.sum_mul_integral_integral_le, MeasureTheory.marks_cloud_facts,
+  \lean{MeasureTheory.sum_mul_integral_integral_le, MeasureTheory.measurable_and_integrable_marks_cloud_terms,
     MeasureTheory.integral_log_sum_exp_cloudEnergy_marks_le_of_derivative_le,
     SpinGlasses.abs_integral_log_sum_exp_add_sub_le_of_forall,
-    SpinGlasses.measurable_integral_log_sum_exp_add_sub, SpinGlasses.dilutedCloudTerm_facts,
+    SpinGlasses.measurable_integral_log_sum_exp_add_sub, SpinGlasses.measurable_and_integrable_dilutedCloudTerm,
     SpinGlasses.measurable_productTheta, SpinGlasses.productTheta_exchangeable,
     SpinGlasses.integrable_log_mul_one_add, SpinGlasses.measurable_productSite,
     SpinGlasses.productBound, SpinGlasses.integrable_productBound,
@@ -3594,7 +3594,7 @@ The Gibbs weight of the whole system is the weight of the system on the other si
     MeasureTheory.integral_abs_integral_update_sub_le,
     MeasureTheory.integral_abs_sub_prod_integral_update_le,
     MeasureTheory.integral_abs_sub_prod_integral_update_le_two,
-    MeasureTheory.marginal_density_facts, MeasureTheory.integral_prod_update_eq}
+    MeasureTheory.marginal_density_nonneg_integrable_integral_eq_one, MeasureTheory.integral_prod_update_eq}
   \leanok
   \uses{thm:sg-tal:continuous-prop-6-6-5, lem:sg-tal:continuous-tensor-l1, lem:sg-tal:cavity-density-product}
 \talsource{Section~6.6, Proposition~6.6.7, (6.159)--(6.160) (source lines 15040--15075)}
@@ -3863,7 +3863,7 @@ The Gibbs densities, the operator $T_\gamma$ and the cost $c$ depend on the mark
 
 \begin{theorem}[Talagrand Theorem~6.6.8 (6.165): the one-site densities under (6.151)]\label{thm:sg-tal:continuous-thm-6-6-8-rate}
   \lean{SpinGlasses.exists_coupling_siteDensities_le_div,
-    SpinGlasses.sixteen_mul_le_coefficient_6151, SpinGlasses.le_two_mul_of_succ_eq_add_mul,
+    SpinGlasses.sixteen_mul_mul_le_mul_pow_three_mul_add_pow_three, SpinGlasses.le_two_mul_of_succ_eq_add_mul,
     MeasurableSpace.CountablyGenerated.iSup, MeasurableSpace.CountablyGenerated.pi}
   \leanok
   \uses{thm:sg-tal:continuous-solution-law}
@@ -3881,7 +3881,7 @@ of the vector of Gibbs densities $(Y_i)_{i\in A}$ with i.i.d.\ densities $(X_i)_
 \end{theorem}
 
 \begin{proof}
-(6.151) with $K_1(p)=320p^3$ implies (6.62), $16\gamma_0p\,\mathrm ES_\theta e^{4S_\theta}\le1$ (\texttt{sixteen\_mul\_le\_coefficient\_6151}), and
+(6.151) with $K_1(p)=320p^3$ implies (6.62), $16\gamma_0p\,\mathrm ES_\theta e^{4S_\theta}\le1$ (\texttt{sixteen\_mul\_mul\_le\_mul\_pow\_three\_mul\_add\_pow\_three}), and
 $40p^3(\gamma_0+\gamma_0^3)\cdot4\,\mathrm ES_\theta e^{2S_\theta}\le\frac12$, so the recursion $A(n+1)=A_0+cA(n)$ of Theorem~\ref{thm:sg-tal:continuous-solution-law}
 has $c\le\frac12$ and $A(n)\le2A_0$ (\texttt{le\_two\_mul\_of\_succ\_eq\_add\_mul}). Letting $n\to\infty$ in $c(\gamma,N,k)\le2^{1-n}k+2k^3A_0/N$ gives
 $c(\gamma,N,k)\le K'k^3\,\mathrm Ee^{2S_\theta}/N$ when $N\ge p$; when $N<p$
@@ -4994,7 +4994,7 @@ Lemma~6.4.9, Lemma~6.4.12 and Lemma~6.4.10, the limit of Theorem~6.4.13, and the
 
 \begin{theorem}[Lemma 6.4.11: the derivative of the free energy]\label{thm:sg-tal:pressure-derivative}
   \lean{SpinGlasses.dilutedPressure, SpinGlasses.measurable_dilutedEnergy_disorder,
-    MeasureTheory.Measure.integral_integral_infinitePi_curry, SpinGlasses.clause_cloud_facts,
+    MeasureTheory.Measure.integral_integral_infinitePi_curry, SpinGlasses.measurable_and_integrable_clause_terms,
     SpinGlasses.integrable_log_sum_exp_dilutedEnergy,
     SpinGlasses.integral_integral_cloud_eq_card_mul_dilutedPressure,
     SpinGlasses.hasDerivAt_dilutedPressure, SpinGlasses.continuousWithinAt_dilutedPressure_zero,
@@ -5727,7 +5727,7 @@ Apply Theorem~\ref{thm:sg-tal:convex-gibbs-mean-fluctuation} with $\nu_\omega$ t
 
 \begin{lemma}[Removing a clause: log-partition bound and clause decomposition (6.187)--(6.190)]\label{lem:sg-tal:convex-clause-removal}
   \lean{MeasureTheory.abs_log_integral_exp_add_sub_log_integral_exp_le,
-    MeasureTheory.cgf_tilted_eq_log_integral_exp_sub, MeasureTheory.abs_cgf_tilted_add_sub_cgf_tilted_le,
+    ProbabilityTheory.cgf_tilted, MeasureTheory.abs_cgf_tilted_add_sub_cgf_tilted_le,
     SpinGlasses.dilutedEnergy_eq_update_zero_add}
   \leanok
 \talsource{Section~6.7, proof of Lemma~6.7.7, (6.187)--(6.190); source lines 15366--15427}

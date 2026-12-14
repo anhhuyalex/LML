@@ -1715,7 +1715,7 @@ equal the displayed expressions because $\varepsilon^2=1$.
 \end{proof}
 
 \begin{theorem}[{$\mathbb E[\log Z_{N+1}]$ and $\mathbb E[\log Z_N]$} through the cavity, Panchenko Eqs.~(1.55)--(1.56)]\label{thm:sg:partition}
-  \lean{SpinGlasses.integral_log_partition_succ_eq, SpinGlasses.integral_log_partition_eq_aux}
+  \lean{SpinGlasses.integral_log_partition_succ_eq, SpinGlasses.integrable_and_integral_log_partition_eq_cavity}
   \leanok
   \uses{thm:sg:cavity, lem:sg:cavity-algebra}
 For every $\beta\in\mathbb R$ the functions $R_1(u,\zeta)=\log\sum_\sigma e^{\beta H'(\sigma)}\,2\cosh(\beta z(\sigma))$ and
@@ -5075,7 +5075,7 @@ and the same theorem with $X=V$ gives $\sum_nu_nV(s_n)\sim c_V\sum_nu_n$.
         SpinGlasses.measurable_cascadeMarkedSum,
         SpinGlasses.cascadeMarkedSum_ne_zero,
         SpinGlasses.lintegral_cascadeMarkedSum_rpow_lt_top,
-        SpinGlasses.cascadeSubtree_unmarked_facts,
+        SpinGlasses.ae_cascadeMarkedSum_lt_top_ne_zero_and_lintegral_rpow_lt_top,
         SpinGlasses.identDistrib_cascadeMarkedSum_of_rootStep,
         SpinGlasses.identDistrib_cascadeMarkedSum_parisi_succ,
         SpinGlasses.identDistrib_cascadeMarkedSum_parisi}
@@ -5103,7 +5103,7 @@ Theorem~\ref{thm:sg:root-step} concludes.
 \begin{theorem}[Theorem~2.9]\label{thm:sg:parisi-29}
   \lean{SpinGlasses.integrable_log_tsum_ranked,
         SpinGlasses.identDistrib_cascadeMarkedSum_succ_root,
-        SpinGlasses.cascadeMarkedSum_succ_log_facts,
+        SpinGlasses.integrable_log_cascadeMarkedSum_succ_and_ae_pos_lt_top,
         SpinGlasses.integral_log_cascade_ratio_eq}
   \leanok
 In the model above with depth $r+1\ge1$, $0<\zeta_p<1$ strictly increasing, $X_{r+1}$ measurable and

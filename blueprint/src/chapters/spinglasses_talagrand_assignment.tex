@@ -442,15 +442,19 @@ expectation proof uses only the marginal laws, so it applies to the dependent ca
 
 \subsection{The uniform-cost weight law}
 
-The statements are in \texttt{SpinGlasses/Talagrand/Assignment/UniformCostWeights.lean}. Write
+The moments are model-independent and live in
+\texttt{ForMathlib/Probability/Distributions/ExpNegUniformMoments.lean}; Lemma~7.4.9 is in
+\texttt{SpinGlasses/Talagrand/Assignment/UniformCostWeights.lean}. Write
 $\gamma=\beta N$ and $\rho_\gamma$ for the law of $a=e^{-\gamma X}$ with $X$ uniform on $[0,1]$.
 
 \begin{lemma}[Moments of one weight]\label{lem:sg-tal:assign-weight-moments}
-  \lean{SpinGlasses.integral_exp_neg_mul, SpinGlasses.integral_exp_neg_mul_le,
-    SpinGlasses.integral_rpow_map_exp_neg_mul, SpinGlasses.integral_rpow_map_exp_neg_mul_le,
-    SpinGlasses.isProbabilityMeasure_map_exp_neg_mul, SpinGlasses.integral_map_exp_neg_mul,
-    SpinGlasses.ae_map_exp_neg_mul, SpinGlasses.integral_map_exp_neg_mul_le,
-    SpinGlasses.integral_sq_map_exp_neg_mul_le}
+  \lean{ProbabilityTheory.integral_exp_neg_mul, ProbabilityTheory.integral_exp_neg_mul_le,
+    ProbabilityTheory.integral_rpow_map_exp_neg_mul,
+    ProbabilityTheory.integral_rpow_map_exp_neg_mul_le,
+    ProbabilityTheory.isProbabilityMeasure_map_exp_neg_mul,
+    ProbabilityTheory.integral_map_exp_neg_mul,
+    ProbabilityTheory.ae_map_exp_neg_mul, ProbabilityTheory.integral_map_exp_neg_mul_le,
+    ProbabilityTheory.integral_sq_map_exp_neg_mul_le}
   \leanok
 \talsource{Lemma~7.4.2, (7.39)}
 For $t\neq0$, $\int_0^1e^{-tx}\,\mathrm dx=(1-e^{-t})/t$, which is at most $1/t$ for $t>0$. Hence
@@ -737,7 +741,7 @@ downstream changes.
   SpinGlasses.integral_sq_sub_cavityW_erase_le,
   SpinGlasses.integral_sq_sub_cavityW_erase_le_uniformCost,
   ProbabilityTheory.integral_sq_inv_sub_inv_le_of_sum_sub_eq_one,
-  SpinGlasses.ae_map_exp_neg_mul_mem_Icc}
+  ProbabilityTheory.ae_map_exp_neg_mul_mem_Icc}
 \leanok
 \uses{def:sg-tal:assign-cavity-ratios,lem:sg-tal:assign-lemma-7-5-11,
   lem:sg-tal:assign-weight-moments}
@@ -1272,8 +1276,9 @@ follows the book's proofs: $A(\mu)$ and $B(\nu)$ are characterized by the sampli
 i.i.d.\ uniform on $[0,1]$, $\gamma=\beta N$, and $\Delta$ is the quadratic transportation cost.
 
 \begin{lemma}[Lemma~7.6.9, minimum coupling]\label{lem:sg-tal:assign-lemma-7-6-9}
-\lean{SpinGlasses.map_one_sub_pow_min_unif, SpinGlasses.lemma_7_6_9_minCoupling,
-  SpinGlasses.integral_sub_exp_neg_mul_le}
+\lean{ProbabilityTheory.map_one_sub_pow_min_unif,
+  ProbabilityTheory.map_exp_neg_min_coupling_and_integral_abs_sub_le,
+  ProbabilityTheory.integral_sub_exp_neg_mul_le}
 \leanok
 \talsource{Lemma~7.6.9 (line 17163), (7.94)}
 Let $X_1,\dots,X_R$ ($R\ge1$) be i.i.d.\ uniform on $[0,1]$, $m=\min_\ell X_\ell$ and
@@ -1295,7 +1300,7 @@ derivative in $[-1/\gamma^2,0]$.
 
 \begin{proposition}[Proposition~7.6.8, block repetition]\label{prop:sg-tal:assign-prop-7-6-8}
 \lean{SpinGlasses.transportCost_edist_sq_inv_sum_blockRepeat_le,
-  SpinGlasses.lintegral_sq_sum_div_sq_mul_sq_le_of_indep}
+  ProbabilityTheory.lintegral_sq_sum_div_sq_mul_sq_le_of_indep}
 \leanok
 \uses{lem:sg-tal:assign-lemma-7-6-9, lem:sg-tal:assign-lemma-7-4-8}
 \talsource{Proposition~7.6.8 (line 17152), (7.93)}
@@ -1373,10 +1378,10 @@ replaces the triangle inequality for $\Delta^{1/2}$.
 
 \begin{lemma}[Lemma~7.6.3 and empirical approximation]\label{lem:sg-tal:assign-lemma-7-6-3}
 \lean{MeasureTheory.exists_tendsto_transportCost_edist_sq_subseq,
-  SpinGlasses.eq_of_tendsto_transportCost_edist_sq,
-  SpinGlasses.transportCost_edist_sq_le_two_mul_of_tendsto,
-  SpinGlasses.tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc,
-  SpinGlasses.exists_empirical_approx_Icc, SpinGlasses.exists_empirical_approx_Ici_of_moment}
+  MeasureTheory.eq_of_tendsto_transportCost_edist_sq,
+  MeasureTheory.transportCost_edist_sq_le_two_mul_of_tendsto,
+  MeasureTheory.tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc,
+  MeasureTheory.exists_empirical_approx_Icc, MeasureTheory.exists_empirical_approx_Ici_of_moment}
 \leanok
 \uses{lem:sg-tal:assign-truncation, lem:sg-tal:assign-tent-bound}
 \talsource{Lemma~7.6.3 (line 16996)}
@@ -1398,7 +1403,8 @@ truncate at level $b$ (Lemma~\ref{lem:sg-tal:assign-truncation}) and take a diag
 \end{proof}
 
 \begin{proposition}[Proposition~7.6.2, the operator $A$]\label{prop:sg-tal:assign-prop-7-6-2}
-\lean{SpinGlasses.exists_assignment_operatorA, SpinGlasses.lintegral_enorm_pow_four_map_inv_sum_le}
+\lean{SpinGlasses.IsAssignmentOperatorA, SpinGlasses.exists_assignment_operatorA,
+  SpinGlasses.lintegral_enorm_pow_four_map_inv_sum_le}
 \leanok
 \uses{prop:sg-tal:assign-prop-7-6-1, lem:sg-tal:assign-lemma-7-6-3, lem:sg-tal:assign-lemma-7-4-8}
 \talsource{Proposition~7.6.2 (line 16974), (7.82)--(7.83)}
@@ -1413,6 +1419,9 @@ $N\le M\le\kappa N$ with $\beta N\ge1$ and all $u\in[0,1]^M$ with $\int x\,\math
 \le K_1\Big(\frac1N+\Big|\frac MN-(1+\alpha)\Big|\Big)
 +L_1\beta^2\Big(\int x\,\mathrm d\mu-\int x\,\mathrm d\eta\Big)^2+L_2\beta^3\Delta(\mu,\eta).
 \]
+In Lean, ``$\nu$ has this property for $\mu$'' is the predicate
+\texttt{IsAssignmentOperatorA}, used by this proposition, by
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6} and by Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}.
 Any two measures with this property for $\mu$ and $\mu'$ satisfy
 $\Delta(A(\mu),A(\mu'))\le2L_1\beta^2(\int x\,\mathrm d\mu-\int x\,\mathrm d\mu')^2
 +4L_2\beta^3\Delta(\mu,\mu')$; in particular $A(\mu)$ is unique.
@@ -1429,7 +1438,7 @@ from Proposition~\ref{prop:sg-tal:assign-prop-7-6-1} by passing to the limit.
 \end{proof}
 
 \begin{proposition}[Proposition~7.6.5, the operator $B$]\label{prop:sg-tal:assign-prop-7-6-5}
-\lean{SpinGlasses.exists_assignment_operatorB,
+\lean{SpinGlasses.IsAssignmentOperatorB, SpinGlasses.exists_assignment_operatorB,
   SpinGlasses.transportCost_edist_sq_inv_one_add_blockRepeat_le,
   SpinGlasses.transportCost_edist_sq_inv_one_add_scaling_le}
 \leanok
@@ -1444,6 +1453,7 @@ all $N$ with $\beta N\ge1$ and all $w\in[0,\infty)^N$ (empirical measure $\eta$)
 \le\Big(\frac{18}{\beta^2N}+\frac{32}{\beta^4N^2}\Big)\frac1N\sum_{k\le N}w(k)^2
 +\frac{32}{\beta^2}\Delta(\nu,\eta).
 \]
+In Lean, this property is the predicate \texttt{IsAssignmentOperatorB}.
 Any two measures with this property for $\nu$ and $\nu'$ (both with finite fourth moment) satisfy
 $\Delta(B(\nu),B(\nu'))\le(128/\beta^2)\Delta(\nu,\nu')$.
 \end{proposition}
@@ -1604,6 +1614,200 @@ product law).
 \end{itemize}
 (3) \emph{Shorter or supplied steps.} See Remark~\ref{rem:sg-tal:assign-operators-comparison}.
 (4) \emph{Differences recorded} in Section~\ref{sec:sg-tal:assign-errata}.
+\end{remark}
+
+\section{The free energy (Talagrand, Theorem~7.1.4)}\label{sec:sg-tal:assign-free-energy}
+
+Theorem~7.1.4 claims $\lim N^{-1}\mathbb E\log Z_{N,M}=-(1+\alpha)\int\log x\,\mathrm d\mu(x)-\int\log
+x\,\mathrm d\nu(x)$ for $M=\lfloor N(1+\alpha)\rfloor$, with $(\mu,\nu)$ the pair of
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. This formula is false as printed
+(Remark~\ref{rem:sg-tal:assign-errata-7-13}). The declarations below are in
+\texttt{SpinGlasses/Talagrand/Assignment/FreeEnergy.lean}: the annealed upper bound, a lower bound on
+the printed right side, a refutation of (7.13) that is \emph{conditional} on a moment bound for
+$\nu$, the exact one-step removal identities, and a Ces\`aro statement of the corrected formula
+that \emph{assumes} the telescoping identity. Throughout, $Z(S,T)$ is the embedding sum of
+Definition~\ref{def:sg-tal:assign-embedding-sum} and $(x)_n=x(x-1)\cdots(x-n+1)$.
+
+\begin{lemma}[Mean and Jensen bound of the embedding sum]\label{lem:sg-tal:assign-annealed-mean}
+\lean{Finset.embeddingSum_mem_Icc, SpinGlasses.integral_embeddingSum_pi,
+  SpinGlasses.integrable_log_embeddingSum_pi, SpinGlasses.integral_log_embeddingSum_le}
+\leanok
+\uses{def:sg-tal:assign-embedding-sum}
+\talsource{Section~7.1 (line 16035); paper notes, Section~1.1}
+Let the weights $a(i,j)$, $i\in\iota$, $j\in\kappa$, be i.i.d.\ with law $\rho$ on $\mathbb R$, with
+$\int|x|\,\mathrm d\rho<\infty$, and let $S\subseteq\iota$, $T\subseteq\kappa$ be finite. Then
+$\mathbb EZ(S,T)=(|T|)_{|S|}\,(\int x\,\mathrm d\rho)^{|S|}$. If moreover $\rho$ is carried by $[c,1]$
+with $c>0$ and $|S|\le|T|$, then $(|T|)_{|S|}c^{|S|}\le Z(S,T)\le(|T|)_{|S|}$ almost surely,
+$\log Z(S,T)$ is integrable, and
+\[
+\mathbb E\log Z(S,T)\le\log\,(|T|)_{|S|}+|S|\log\int x\,\mathrm d\rho .
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+Each of the $(|T|)_{|S|}$ injections contributes a product of $|S|$ independent weights, whose mean
+is $(\int x\,\mathrm d\rho)^{|S|}$. The bounds hold term by term. The last inequality is Jensen's
+inequality $\mathbb E\log Z\le\log\mathbb EZ$ for the concave logarithm.
+\end{proof}
+
+\begin{proposition}[Annealed upper bound]\label{prop:sg-tal:assign-annealed-bound}
+\lean{SpinGlasses.eventually_freeEnergy_le_annealed_add, SpinGlasses.tendsto_natCast_floor_mul_div}
+\leanok
+\uses{lem:sg-tal:assign-annealed-mean, lem:sg-tal:assign-weight-moments}
+\talsource{Theorem~7.1.4 (line 16042); paper notes, Section~1.1}
+Let $\alpha>0$, $\beta>0$, $M(N)=\lfloor N(1+\alpha)\rfloor$ and $a(i,j)=e^{-\beta Nc(i,j)}$ with
+$c(i,j)$ i.i.d.\ uniform on $[0,1]$. For every $\varepsilon>0$, eventually in $N$,
+\[
+\frac1N\mathbb E\log Z_{N,M(N)}\le A(\alpha,\beta)+\varepsilon,\qquad
+A(\alpha,\beta)=(1+\alpha)\log(1+\alpha)-\alpha\log\alpha-1-\log\beta .
+\]
+\end{proposition}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (Jensen).} By Lemma~\ref{lem:sg-tal:assign-annealed-mean} with $\rho=\rho_{\beta N}$ and
+$c=e^{-\beta N}$, and $\int x\,\mathrm d\rho_{\beta N}\le1/(\beta N)$
+(Lemma~\ref{lem:sg-tal:assign-weight-moments}),
+\[
+\mathbb E\log Z_{N,M}\le\log\,(M)_N-N\log(\beta N).
+\]
+\emph{Step 2 (counting).} From $\log k\le(k+1)\log(k+1)-k\log k-1$,
+\[
+\log\,(M)_N\le(M+1)\log(M+1)-(M-N+1)\log(M-N+1)-N .
+\]
+\emph{Step 3 (limit).} Dividing by $N$, the right side is
+$\frac{M+1}N\log\frac{M+1}N-\frac{M-N+1}N\log\frac{M-N+1}N-1-\log\beta$, which tends to
+$A(\alpha,\beta)$ because $M(N)/N\to1+\alpha$.
+\end{proof}
+
+\begin{proposition}[Lower bound on the printed right side of (7.13)]\label{prop:sg-tal:assign-printed-lower}
+\lean{SpinGlasses.add_two_sub_mul_integral_le_neg_mul_integral_log_sub_integral_log}
+\leanok
+\talsource{Theorem~7.1.4, (7.13); paper notes, Section~1.2, Proposition~1 (a), (b), (d)}
+Let $\alpha,\beta>0$ and $m=\alpha/\beta$. Let $\mu$ be a probability measure carried by
+$(0,\infty)$ with $x$ and $\log x$ integrable and $\int x\,\mathrm d\mu=\alpha/(1+\alpha)$, and let
+$\nu$ be a probability measure carried by $(0,\infty)$ with $x$ and $\log x$ integrable. Then
+\[
+A(\alpha,\beta)+2-m\int x\,\mathrm d\nu\le-(1+\alpha)\int\log x\,\mathrm d\mu-\int\log x\,\mathrm d\nu .
+\]
+\end{proposition}
+
+\begin{proof}
+\leanok
+\emph{Step 1.} The tangent line of $\log$ at $p=\alpha/(1+\alpha)$ gives
+$-\int\log x\,\mathrm d\mu\ge-\log p$. \emph{Step 2.} The tangent line at $1/m$ gives
+$-\int\log x\,\mathrm d\nu\ge\log m+1-m\int x\,\mathrm d\nu$. \emph{Step 3.} Adding $(1+\alpha)$
+times Step~1 to Step~2, $(1+\alpha)\log\frac{1+\alpha}\alpha+\log\frac\alpha\beta+1=A(\alpha,\beta)+2$.
+\end{proof}
+
+\begin{theorem}[Refutation of (7.13), conditional on a moment bound]\label{thm:sg-tal:assign-refutation-7-13}
+\lean{SpinGlasses.not_tendsto_freeEnergy_of_moment_le}
+\leanok
+\uses{prop:sg-tal:assign-annealed-bound, prop:sg-tal:assign-printed-lower}
+\talsource{Theorem~7.1.4, (7.13) (line 16045); paper notes, Section~1.2, Corollary~2}
+Let $\alpha>0$, $0<\beta\le\alpha/4$, $m=\alpha/\beta$, and let $\mu,\nu$ be as in
+Proposition~\ref{prop:sg-tal:assign-printed-lower}. \textbf{Assume} the moment bound
+\[
+m\int x\,\mathrm d\nu\le\frac43+\frac{m\,e^{-3m/4}}{m/2-1}.
+\]
+Then $N^{-1}\mathbb E\log Z_{N,M(N)}$ does not converge to
+$-(1+\alpha)\int\log x\,\mathrm d\mu-\int\log x\,\mathrm d\nu$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+For $m\ge4$ the error term is at most $4/13$, so $2-m\int x\,\mathrm d\nu>1/4$ and the printed right
+side exceeds $A(\alpha,\beta)+1/8$ by Proposition~\ref{prop:sg-tal:assign-printed-lower}. By
+Proposition~\ref{prop:sg-tal:assign-annealed-bound} with $\varepsilon=1/8$ the free energy is
+eventually at most $A(\alpha,\beta)+1/8$, so it cannot converge to the printed right side.
+\end{proof}
+
+\begin{remark}[What the refutation assumes]\label{rem:sg-tal:assign-refutation-conditional}
+\uses{thm:sg-tal:assign-refutation-7-13, thm:sg-tal:assign-thm-7-1-2}
+\talsource{paper notes, Section~1.2, Proposition~1 (c)}
+The theorem is a \emph{conditional} refutation. The moment bound is a hypothesis about an arbitrary
+$\nu$. The paper notes prove it for $\nu=A(\mu)$ given by the Poisson formula (7.9), from the
+Laplace functional of a Poisson process: with $S=\sum_iU_if(\xi_i)$, $\nu$ is the law of $1/S$,
+$\int x\,\mathrm d\nu=\mathbb E[1/S]=\int_0^\infty\mathbb Ee^{-tS}\,\mathrm dt$, and
+$\mathbb Ee^{-tS}\le e^{-3mt/4}$ for $t\le1$ and $\le e^{-3m/4}t^{-m/2}$ for $t\ge1$. This step is
+not formalized: Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} describes $\nu$ by the sampling estimate
+(7.82), not by (7.9), and the identification of the two (optional milestone M9$'$ of the plan) or a
+direct bound on $\int x\,\mathrm d\nu$ from (7.82) is still open. Until then, the Lean statement
+shows only that no pair $(\mu,\nu)$ satisfying the moment bound can make (7.13) true.
+\end{remark}
+
+\begin{lemma}[Removing one row or one column]\label{lem:sg-tal:assign-free-energy-steps}
+\lean{SpinGlasses.integral_log_embeddingSum_sub_erase_row,
+  SpinGlasses.integral_log_embeddingSum_sub_erase_col}
+\leanok
+\uses{lem:sg-tal:assign-annealed-mean, def:sg-tal:assign-cavity-ratios}
+\talsource{(7.27)--(7.28) (lines 16152--16160); proof of Theorem~7.1.4 (line 17333)}
+Let the weights be i.i.d.\ with law $\rho$ carried by $[c,1]$, $c>0$. If $|S|\le|T|$ and $i\in\iota$,
+then
+\[
+\mathbb E\log Z(S,T)-\mathbb E\log Z(S\setminus\{i\},T)=-\mathbb E\log\frac{Z(S\setminus\{i\},T)}{Z(S,T)} ;
+\]
+if $|S|\le|T\setminus\{j\}|$, then
+$\mathbb E\log Z(S,T)-\mathbb E\log Z(S,T\setminus\{j\})=-\mathbb E\log\big(Z(S,T\setminus\{j\})/Z(S,T)\big)$.
+Both identities hold at a fixed weight law, that is, at a fixed weight scale $\gamma$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Both partition functions are positive and $\log$ of each is integrable
+(Lemma~\ref{lem:sg-tal:assign-annealed-mean}); subtract the integrals and use
+$\log(x/y)=\log x-\log y$.
+\end{proof}
+
+\begin{proposition}[Corrected formula, Ces\`aro form]\label{prop:sg-tal:assign-corrected-free-energy}
+\lean{SpinGlasses.tendsto_freeEnergy_of_cavity_limits, Finset.eq_sum_Icc_sub_of_eq_zero,
+  Filter.Tendsto.inv_mul_sum_Icc_one, Filter.tendsto_inv_mul_sum_Icc_sum_range_of_abs_le}
+\leanok
+\talsource{paper notes, Section~1.5, Proposition~3}
+Let $\alpha>0$ and $M(n)=\lfloor n(1+\alpha)\rfloor$. Let $A$, $w$, $D:\mathbb N\to\mathbb R$ and
+$u:\mathbb N\times\mathbb N\to\mathbb R$ satisfy $A_0=0$ and, \textbf{as a hypothesis}, the
+telescoping identity
+\[
+A_R-A_{R-1}=w_R+\sum_{j<M(R)-M(R-1)}u_{R,j}+D_R\qquad(R\ge1).
+\]
+Assume (H1) $w_R\to-I_\nu$ and $u_{R,j}\to-I_\mu$ uniformly in $j<M(R)-M(R-1)$, and (H2)
+$D_R\to-e$. Then $N^{-1}A_N\to-(1+\alpha)I_\mu-I_\nu-e$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (telescoping).} $A_N=\sum_{R=1}^N(A_R-A_{R-1})$ splits into three sums.
+\emph{Step 2 (rows and energy).} $N^{-1}\sum_{R\le N}w_R\to-I_\nu$ and $N^{-1}\sum_{R\le N}D_R\to-e$
+(Ces\`aro). \emph{Step 3 (columns).} The number of column steps up to $N$ is $M(N)$, and
+$M(N)/N\to1+\alpha$; the deviations $u_{R,j}+I_\mu$ are uniformly small, and blocks of total size
+$O(N)$ with uniformly small terms have vanishing averages.
+\end{proof}
+
+\begin{remark}[Comparison with the book and with the paper notes: free energy]
+\label{rem:sg-tal:assign-free-energy-comparison}
+\uses{prop:sg-tal:assign-annealed-bound, prop:sg-tal:assign-printed-lower,
+  thm:sg-tal:assign-refutation-7-13, lem:sg-tal:assign-free-energy-steps,
+  prop:sg-tal:assign-corrected-free-energy}
+\talsource{Theorem~7.1.4 (line 16042); proof at line 17333}
+(1) \emph{Hypotheses the book assumes.} Theorem~7.1.4 assumes $\beta\le\beta(\alpha)$ and
+$M=\lfloor N(1+\alpha)\rfloor$. The annealed bound holds for every $\beta>0$. The refutation assumes
+$\beta\le\alpha/4$, which covers the book's whole range ($\beta(\alpha)\le\alpha/80$), and the
+moment bound of Remark~\ref{rem:sg-tal:assign-refutation-conditional}, which the book does not
+state and which is proved only on paper. The integrability of $x$ and $\log x$ under $\mu$ and $\nu$
+is needed to give the printed right side a meaning.
+(2) \emph{Needed hypotheses.} The positivity and integrability hypotheses are used by the tangent
+line bounds. The Ces\`aro proposition is an abstract statement about real sequences: it does not
+derive its telescoping hypothesis from the model, and (H1), (H2) are assumed. Deriving the identity
+for the actual free energy, with the weight-scale shift
+$D_R=G(R-1,M(R-1),\beta R)-G(R-1,M(R-1),\beta(R-1))$ of the paper notes (1.1), from
+Lemma~\ref{lem:sg-tal:assign-free-energy-steps} and the fact that $\mathbb E\log Z(S,T)$ depends
+only on $|S|$, $|T|$ and $\gamma$, is open, as are (H1), (H2) and the energy bounds (1.1).
+(3) \emph{Supplied arguments.} The book telescopes without changing the weight scale; the removal
+identities of Lemma~\ref{lem:sg-tal:assign-free-energy-steps} make explicit that each step is at a
+fixed scale, which is where the term $D_R$ comes from.
+(4) \emph{Differences recorded} in Remark~\ref{rem:sg-tal:assign-errata-7-13} and
+Section~\ref{sec:sg-tal:assign-errata}. None of these Lean statements is the printed (7.13).
 \end{remark}
 
 \section{Errata and differences from the book: Chapter 7}\label{sec:sg-tal:assign-errata}

@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Stirling
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 
@@ -24,8 +25,9 @@ We formalize milestone M10 of the Chapter 7 plan (gate G5; notes Section 1):
    `A(α, β) = (1 + α) log (1 + α) - α log α - 1 - log β`. The proof is Jensen's inequality
    (`integral_log_embeddingSum_le`, through the exact mean `integral_embeddingSum_pi`) and an
    elementary bound on `log (M.descFactorial N)`.
-2. **Refutation of the printed formula (7.13)** (`printed_freeEnergy_7_13_ge_annealed_add`,
-   `not_tendsto_freeEnergy_printed_7_13`): for every `α > 0`, `β > 0`, any probability measure `μ`
+2. **Refutation of the printed formula (7.13)**
+   (`add_two_sub_mul_integral_le_neg_mul_integral_log_sub_integral_log`,
+   `not_tendsto_freeEnergy_of_moment_le`): for every `α > 0`, `β > 0`, any probability measure `μ`
    on `(0, ∞)` with mean `p = α / (1 + α)` and any probability measure `ν` on `(0, ∞)`,
    `-(1 + α) ∫ log x dμ - ∫ log x dν ≥ A(α, β) + 2 - m * E_ν[x]` with `m = α / β`.
    For `β ≤ α / 4` (`m ≥ 4`), if `m * E_ν[x] ≤ 4/3 + m e^{-3m/4}/(m/2 - 1)` (notes
@@ -36,7 +38,7 @@ We formalize milestone M10 of the Chapter 7 plan (gate G5; notes Section 1):
    `-E log` of the row ratio and similarly for a column. The telescoping step
    `A_R - A_{R-1} = -E log w - ∑ E log u + D_R` of notes (1.1) combines them with the weight-scale
    shift `D_R` (which the book drops); it enters item 4 as the hypothesis `htel`.
-4. **Corrected conditional free-energy formula (`tendsto_freeEnergy_corrected_conditional`):**
+4. **Corrected conditional free-energy formula (`tendsto_freeEnergy_of_cavity_limits`):**
    Under the explicit hypotheses (H1) (convergence of the row and column log-cavity expectations)
    and (H2) (convergence of the weight-scale shift `D_R → -e`),
    `(1 / N) E log Z_{N, M(N)} → -(1 + α) ∫ log x dμ - ∫ log x dν - e` (notes Proposition 3).
@@ -246,7 +248,7 @@ theorem tendsto_natCast_floor_mul_div {a : ℝ} (ha : 0 ≤ a) :
 /-- The upper bound sequence of the annealed bound: with `M(N) = ⌊N(1 + α)⌋`,
 `((M + 1) / N) log ((M + 1) / N) - ((M - N + 1) / N) log ((M - N + 1) / N) - 1 - log β` tends to
 `A(α, β) = (1 + α) log (1 + α) - α log α - 1 - log β`. -/
-private theorem tendsto_annealed_bound_sequence {α : ℝ} (hα : 0 < α) (β : ℝ) :
+private theorem tendsto_annealed_entropy_bound {α : ℝ} (hα : 0 < α) (β : ℝ) :
     let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
     Tendsto (fun N : ℕ => ((M N + 1 : ℝ) / N) * log ((M N + 1 : ℝ) / N) -
         ((M N - N + 1 : ℝ) / N) * log ((M N - N + 1 : ℝ) / N) - 1 - log β)
@@ -285,7 +287,7 @@ theorem eventually_freeEnergy_le_annealed_add {α β : ℝ} (hα : 0 < α) (hβ 
   let U : ℕ → ℝ := fun N =>
     ((M N + 1 : ℝ) / N) * log ((M N + 1 : ℝ) / N) -
       ((M N - N + 1 : ℝ) / N) * log ((M N - N + 1 : ℝ) / N) - 1 - log β
-  have hU_lim : Tendsto U atTop (𝓝 A) := tendsto_annealed_bound_sequence hα β
+  have hU_lim : Tendsto U atTop (𝓝 A) := tendsto_annealed_entropy_bound hα β
   obtain ⟨N₁, hN₁⟩ := exists_nat_gt (2 / α)
   filter_upwards [eventually_ge_atTop (max N₁ 1),
     hU_lim.eventually (Iic_mem_nhds (lt_add_of_pos_right A hε))] with N hN hUle
@@ -370,7 +372,7 @@ Proof:
    `-∫ log x dν ≥ log m + 1 - m * ∫ x dν`.
 3. Adding `(1 + α)` times (1) and (2) gives
    `(1 + α) log ((1 + α) / α) + log (α / β) + 1 - m * ∫ x dν = A(α, β) + 2 - m * ∫ x dν`. -/
-theorem printed_freeEnergy_7_13_ge_annealed_add
+theorem add_two_sub_mul_integral_le_neg_mul_integral_log_sub_integral_log
     {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
     {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ_pos : ∀ᵐ x ∂μ, 0 < x) (hμ_int : Integrable (fun x : ℝ => x) μ)
@@ -409,7 +411,7 @@ If `β ≤ α / 4` (`m = α / β ≥ 4`) and `m * ∫ x dν ≤ 4 / 3 + m * exp 
 (as holds for `ν = A(μ)` by notes Proposition 1), then the printed right-hand side of (7.13)
 strictly exceeds the annealed limit `A(α, β)` by more than `0.46`, and therefore
 `-(1 + α) ∫ log x dμ - ∫ log x dν` CANNOT be the limit of `(1 / N) E log Z_{N, M(N)}`. -/
-theorem not_tendsto_freeEnergy_printed_7_13
+theorem not_tendsto_freeEnergy_of_moment_le
     {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (hβα : β ≤ α / 4)
     {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ_pos : ∀ᵐ x ∂μ, 0 < x) (hμ_int : Integrable (fun x : ℝ => x) μ)
@@ -439,7 +441,8 @@ theorem not_tendsto_freeEnergy_printed_7_13
     rw [exp_neg, ← div_eq_mul_inv, div_div, mul_comm (exp _), ← div_div]
     exact div_le_div₀ (by norm_num) hm_frac (by norm_num) hexp3
   have hgap : (1 / 4 : ℝ) < 2 - m * (∫ x, x ∂ν) := by linarith
-  have hlb := printed_freeEnergy_7_13_ge_annealed_add hα hβ hμ_pos hμ_int hμ_log hμ_mean
+  have hlb := add_two_sub_mul_integral_le_neg_mul_integral_log_sub_integral_log hα hβ hμ_pos
+    hμ_int hμ_log hμ_mean
     hν_pos hν_int hν_log
   let A : ℝ := (1 + α) * log (1 + α) - α * log α - 1 - log β
   have hev_le := eventually_freeEnergy_le_annealed_add hα hβ (ε := 1 / 8) (by norm_num)
@@ -522,7 +525,7 @@ Let `α > 0`, `M(N) = ⌊N(1 + α)⌋`, and let `A_N = G(N, M(N), β N)` be the 
 Then `(1 / N) A_N → -(1 + α) ∫ log x dμ - ∫ log x dν - e`.
 
 This theorem is explicitly conditional on (H1) and (H2), as required by gate G5. -/
-theorem tendsto_freeEnergy_corrected_conditional
+theorem tendsto_freeEnergy_of_cavity_limits
     {α : ℝ} (hα : 0 < α)
     {A w_step D : ℕ → ℝ} {u_step : ℕ → ℕ → ℝ}
     {Iμ Iν e : ℝ}

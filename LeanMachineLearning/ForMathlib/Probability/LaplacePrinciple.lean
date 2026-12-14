@@ -28,16 +28,6 @@ namespace ProbabilityTheory
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The scaling algebra behind the pointwise bound of the Laplace integral, valid in any
-field. -/
-theorem laplace_scaling_aux {𝕜 : Type*} [Field 𝕜] (N s t B K S L : 𝕜) (hs : s ≠ 0)
-    (hsq : s ^ 2 = N) :
-    N * (t * (B + S / N / 2) + (1 - t) * (K * (1 + L / s))) =
-      N * (t * B + (1 - t) * K) + (t / 2 * S + s * ((1 - t) * K) * L) := by
-  subst hsq
-  field_simp
-  ring
-
 /-- The one-dimensional integrand `exp (t y²/2 + c |y|)` is Gaussian integrable for `t < 1`. -/
 theorem integrable_exp_mul_sq_add_mul_abs {t : ℝ} (ht1 : t < 1) (c : ℝ) :
     Integrable (fun y : ℝ => Real.exp (t / 2 * y ^ 2 + c * |y|)) (gaussianReal 0 1) := by
@@ -95,7 +85,15 @@ theorem laplace_pointwise_bound (A : (ι → ℝ) → ℝ) (K : ℝ)
     nlinarith
   have h4 := mul_le_mul_of_nonneg_left h3 hNpos.le
   rw [hS, hL] at h4
-  have e := laplace_scaling_aux (N : ℝ) (Real.sqrt N) t B K (∑ i, x i ^ 2) (∑ i, |x i|) hsN.ne' hsq
+  have e : (N : ℝ) * (t * (B + (∑ i, x i ^ 2) / N / 2) +
+        (1 - t) * (K * (1 + (∑ i, |x i|) / Real.sqrt N))) =
+      N * (t * B + (1 - t) * K) +
+        (t / 2 * (∑ i, x i ^ 2) + Real.sqrt N * ((1 - t) * K) * ∑ i, |x i|) := by
+    have hs0 := hsN.ne'
+    generalize Real.sqrt N = s at hs0 hsq ⊢
+    rw [← hsq]
+    field_simp
+    ring
   rw [e] at h4
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
   exact h4

@@ -61,7 +61,10 @@ theorem log_integral_exp_eq_integral_sub_integral_llr_add_klDiv [IsProbabilityMe
   ring
 
 /-- **Gibbs variational inequality**: the Gibbs functional of any probability measure `Q ≪ μ` is
-at most the log partition function. -/
+at most the log partition function. This is the reference form; the case `Q = μ` is Jensen's
+`MeasureTheory.integral_le_log_integral_exp`, and the case `Q = μ.tilted e`, `f = e + a` is
+`MeasureTheory.integral_tilted_le_log_integral_exp_add_sub_log_integral_exp` (both proved
+directly from Jensen, under fewer hypotheses). -/
 theorem integral_sub_integral_llr_le_log_integral_exp [IsProbabilityMeasure Q] (hQμ : Q ≪ μ)
     (hfQ : Integrable f Q) (h_int : Integrable (llr Q μ) Q)
     (hfμ : Integrable (fun x => exp (f x)) μ) :

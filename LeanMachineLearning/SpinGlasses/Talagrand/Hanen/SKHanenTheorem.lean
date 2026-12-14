@@ -25,12 +25,13 @@ $$\mathbb E(\langle \sigma_1 \sigma_2 \rangle - \langle \sigma_1 \rangle \langle
 = a(k) \left( \frac{\beta^2}{(N+1)(1 - \beta^2(1 - 2q + \hat q))} \right)^{k/2}
 (\mathbb E \operatorname{ch}^{-2k} Y)^2 + O((N+1)^{-(k+1)/2}),$$
 where $a(k) = \mathbb E g^k$ ($a(k) = (k-1)!!$ for $k$ even, $0$ for $k$ odd).
-Both parities are proved (`sk_hanen_theorem_odd`, `sk_hanen_theorem_even`), and the theorem is
+Both parities are proved (`sk_spin_covariance_odd_moment_le`,
+`sk_spin_covariance_even_moment_approx`), and the theorem is
 their assembly.
 
 ## Main declaration
 
-* `SpinGlasses.sk_hanen_theorem`: Theorem 1.11.1.
+* `SpinGlasses.sk_spin_covariance_moment_approx`: Theorem 1.11.1.
 -/
 
 @[expose] public section
@@ -56,7 +57,7 @@ theorem gaussian_moment_even (m : ℕ) :
 For odd $k = 2m + 1$, the Gaussian moment $a(k)$ vanishes, so the $k$-th moment of
 $\langle \sigma_1 \sigma_2 \rangle - \langle \sigma_1 \rangle \langle \sigma_2 \rangle$ is
 purely $O((N+1)^{-(m+1)})$. -/
-theorem sk_hanen_theorem_odd (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m : ℕ) :
+theorem sk_spin_covariance_odd_moment_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m : ℕ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
       (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
       β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ)
@@ -131,7 +132,7 @@ theorem sk_hanen_theorem_odd (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m : ℕ
 For even $k = 2p$, $a(2p) = (2p-1)!!$, and the $2p$-th moment of
 $\langle \sigma_1 \sigma_2 \rangle - \langle \sigma_1 \rangle \langle \sigma_2 \rangle$ is
 $a(2p) D_{\mathrm{var}}^p (\mathbb E \operatorname{ch}^{-4p} Y)^2 + O((N+1)^{-(2p+1)/2})$. -/
-theorem sk_hanen_theorem_even (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p : ℕ) :
+theorem sk_spin_covariance_even_moment_approx (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p : ℕ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
       (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
       β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ)
@@ -348,7 +349,7 @@ theorem sk_hanen_theorem_even (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p : �
     · rw [skCavityPathMean_one]
       rfl
     · rw [ht]
-      exact hanen_even_final K1 K4 K5 _ _ _ (Real.rpow_pos_of_pos ht0 _)
+      exact add_mul_div_add_mul_div_le_add_one_div K1 K4 K5 _ _ _ (Real.rpow_pos_of_pos ht0 _)
 
 /-- **Talagrand's Theorem 1.11.1 (A. Hanen, Eq. (1.329)).** Non-Gaussian limit of the two-spin
 overlap fluctuation: for $\beta^2 \le \beta_0^2 < 1/4$, the $k$-th moment of
@@ -358,9 +359,10 @@ $(\mathbb E \operatorname{ch}^{-2k} Y)^2$ up to $O((N+1)^{-(k+1)/2})$,
 uniformly in the high-temperature regime.
 
 The proof reduces by parity (`Nat.even_or_odd k`) to the odd moment bound
-`sk_hanen_theorem_odd` (where $a(k) = 0$ by `gaussian_moment_odd`) and the even moment formula
-`sk_hanen_theorem_even` (where $a(2p) = (2p-1)!!$ by `gaussian_moment_even`). -/
-theorem sk_hanen_theorem (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k : ℕ) :
+`sk_spin_covariance_odd_moment_le` (where $a(k) = 0$ by `gaussian_moment_odd`) and the even moment
+formula `sk_spin_covariance_even_moment_approx` (where $a(2p) = (2p-1)!!$ by
+`gaussian_moment_even`). -/
+theorem sk_spin_covariance_moment_approx (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k : ℕ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
       (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
       β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ)
@@ -381,14 +383,14 @@ theorem sk_hanen_theorem (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k : ℕ) :
   rcases Nat.even_or_odd k with ⟨p, rfl⟩ | ⟨m, rfl⟩
   · have h2p : p + p = 2 * p := by omega
     simp_rw [h2p]
-    obtain ⟨K, hKpos, hK⟩ := sk_hanen_theorem_even β₀ hβ₀ p
+    obtain ⟨K, hKpos, hK⟩ := sk_spin_covariance_even_moment_approx β₀ hβ₀ p
     refine ⟨K, hKpos, ?_⟩
     intro β h q hfix hβ N i₁ i₂ hne
     have hp : 2 * p / 2 = p := by omega
     have h2k : 2 * (2 * p) = 4 * p := by omega
     rw [hp, h2k]
     exact hK β h q hfix hβ N i₁ i₂ hne
-  · obtain ⟨K, hKpos, hK⟩ := sk_hanen_theorem_odd β₀ hβ₀ m
+  · obtain ⟨K, hKpos, hK⟩ := sk_spin_covariance_odd_moment_le β₀ hβ₀ m
     refine ⟨K, hKpos, ?_⟩
     intro β h q hfix hβ N i₁ i₂ hne α D_var a_k E
     have ha : a_k = 0 := gaussian_moment_odd m

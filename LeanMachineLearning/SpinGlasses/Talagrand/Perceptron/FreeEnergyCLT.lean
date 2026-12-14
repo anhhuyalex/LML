@@ -507,7 +507,7 @@ theorem interpolating_free_energy_clt_uniform_in_moment_order (D : ℝ) :
   have hq_mem : q ∈ Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
   have hrhat_mem : perceptronRhat u q ∈ Icc (0 : ℝ) (|D| ^ 2) :=
     rhat_mem_Icc hu.abs_deriv_le_abs q
-      (fun z => integrable_exp_cavityPath_new hu.measurable hu.le_abs q z)
+      (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hu.le_abs q z)
   have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hα0 hrhat_mem.1
   have hr_le : r ≤ |D| ^ 2 := by
     rw [hr]

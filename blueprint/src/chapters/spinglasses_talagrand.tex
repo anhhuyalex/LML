@@ -1088,7 +1088,7 @@ Every statement below is proved in Lean, but several proofs differ from Talagran
         SpinGlasses.integrable_integral_pi_count_tilted_mul_integral,
         MeasureTheory.integrable_integral_pi_count_tilted_det,
         MeasureTheory.integral_pi_comp_injective,
-        SpinGlasses.integral_replica_trig_key,
+        SpinGlasses.integral_replica_trig_derivative_eq_covariance_sum,
         SpinGlasses.hasDerivAt_integral_replica_trig,
         SpinGlasses.integrable_replica_derivative_term,
         SpinGlasses.hasDerivAt_integral_replica_trig_moving}
@@ -1186,7 +1186,7 @@ where $C_X(\sigma,\tau)=\mathbb E[X_\sigma X_\tau]$, $C_Y(\sigma,\tau)=\mathbb E
 the first term being (4) with $\Phi=\Phi_s$ and the second being the derivative of the observable at fixed weights.
 
 In the variable $t=\cos^2 s$ (with $t=1$ the SK end) this is Talagrand's Eq.~(1.90); Eq.~(1.97) for $n=2$ is the specialization used in the proof of Lemma~\ref{lem:sg-tal:replica-decoupling}. The extra replicas $n+1,n+2$ appear exactly as in Panchenko's Eq.~(1.29).
-\emph{Lean.} Step 1: \texttt{hasDerivAt\_integral\_pi\_count\_tilted\_path} (from \texttt{fderiv\_integral\_pi\_count\_tilted}); Step 2: \texttt{abs\_neg\_sin\_mul\_add\_cos\_mul\_le\_sum}, \texttt{hasDerivAt\_integral\_replica\_path}; Step 3: \texttt{integral\_gibbs\_replica\_average\_gaussian\_option}, \texttt{integral\_pi\_option\_count\_tilted\_marginal}; Steps 4--5: \texttt{integral\_replica\_trig\_key}, \texttt{hasDerivAt\_integral\_replica\_trig}, \texttt{hasDerivAt\_integral\_replica\_trig\_moving}. Formalized in \texttt{SpinGlasses/Gaussian/GaussianInterpolationReplica.lean}.
+\emph{Lean.} Step 1: \texttt{hasDerivAt\_integral\_pi\_count\_tilted\_path} (from \texttt{fderiv\_integral\_pi\_count\_tilted}); Step 2: \texttt{abs\_neg\_sin\_mul\_add\_cos\_mul\_le\_sum}, \texttt{hasDerivAt\_integral\_replica\_path}; Step 3: \texttt{integral\_gibbs\_replica\_average\_gaussian\_option}, \texttt{integral\_pi\_option\_count\_tilted\_marginal}; Steps 4--5: \texttt{integral\_replica\_trig\_derivative\_eq\_covariance\_sum}, \texttt{hasDerivAt\_integral\_replica\_trig}, \texttt{hasDerivAt\_integral\_replica\_trig\_moving}. Formalized in \texttt{SpinGlasses/Gaussian/GaussianInterpolationReplica.lean}.
 \end{proof}
 
 \begin{lemma}[Replica decoupling]\label{lem:sg-tal:replica-decoupling}
@@ -5863,7 +5863,7 @@ Let $c_2=1-2q+\hat q$, $\mathrm{rect}^-$ and $f^*$ as above.  There is a decoupl
   \uses{lem:sg-tal:rect-structure, lem:sg-tal:rect-comparisons}
   \lean{SpinGlasses.second_moment_assembly,
         SpinGlasses.rect_error_arith,
-        SpinGlasses.sk_rect_second_moment_aux,
+        SpinGlasses.sk_rect_second_moment_of_overlap_moment_bounds,
         SpinGlasses.sk_rect_second_moment}
   \leanok
 \talsource{Proposition~1.8.5, Eq.~(1.238)}
@@ -6537,7 +6537,7 @@ The remaining terms ($R^-\to R$, the last-site error) are $\le3(\Delta+M^{-3/2})
 \begin{theorem}[Lemma~1.9.4 for the SK model: Eqs.~(1.275)--(1.277)]
 \label{thm:sg-tal:lemma-194}
   \uses{thm:sg-tal:row-three, thm:sg-tal:lemma-193}
-  \lean{SpinGlasses.sk_lemma_194,
+  \lean{SpinGlasses.sk_overlap_second_moments_approx_of_denominators,
         SpinGlasses.sk_beyond_at_remainders,
         SpinGlasses.sk_rect_nu_eq,
         SpinGlasses.sk_at_scalar_solution_of_abs,
@@ -6566,7 +6566,7 @@ the errors are multiplied by constants depending on $\beta,\delta$ only (the ana
 \begin{theorem}[Proposition~1.9.2 for the SK model]
 \label{thm:sg-tal:prop-192}
   \uses{thm:sg-tal:lemma-194, thm:sg-tal:beyond-at-deduction}
-  \lean{SpinGlasses.sk_proposition_192,
+  \lean{SpinGlasses.sk_overlap_moment_lower_bounds_of_beyond_at,
         SpinGlasses.abs_sk_overlap_sub_le_two}
   \leanok
 \talsource{Section~1.9, Proposition~1.9.2, Eq.~(1.269)}
@@ -8161,7 +8161,7 @@ by replica symmetry, and are compared with the truncated product once more.
 
 \begin{theorem}[Proposition 1.10.5, enumerated form]
 \label{thm:sg-tal:prop-1105}
-\lean{SpinGlasses.sk_T_single_gaussian_moment_uniform, SpinGlasses.sk_T_single_recurrence_uniform, SpinGlasses.sk_T_single_recurrence_finset_uniform, SpinGlasses.sk_cavity_fresh_single_recurrence_final_uniform, SpinGlasses.single_coeff_facts}
+\lean{SpinGlasses.sk_T_single_gaussian_moment_uniform, SpinGlasses.sk_T_single_recurrence_uniform, SpinGlasses.sk_T_single_recurrence_finset_uniform, SpinGlasses.sk_cavity_fresh_single_recurrence_final_uniform, SpinGlasses.sk_single_variance_coefficient_bounds}
 \leanok
 \uses{thm:sg-tal:single-II, thm:sg-tal:single-recurrence, thm:sg-tal:gaussian-class-reference}
 \talsource{Proposition~1.10.5, Eqs.~(1.314), (1.320)}
@@ -8301,7 +8301,7 @@ and Theorem~\ref{thm:sg-tal:global-counting} sums the three coefficients of (1.3
 
 \begin{theorem}[The Gaussian law of $T$]
 \label{thm:sg-tal:global-gaussian}
-\lean{SpinGlasses.sk_T_global_gaussian_moment_uniform, SpinGlasses.global_coefficient_facts, SpinGlasses.sk_T_global_variance_nonneg}
+\lean{SpinGlasses.sk_T_global_gaussian_moment_uniform, SpinGlasses.sk_global_variance_coefficient_bounds, SpinGlasses.sk_T_global_variance_nonneg}
 \leanok
 \uses{thm:sg-tal:global-recurrence, thm:sg-tal:gaussian-class-reference}
 \talsource{Theorem~1.10.1 for the factors $T$, Eq.~(1.262)}
@@ -10113,7 +10113,7 @@ Apply Proposition~\ref{prop:sg-tal:hanen-full-rect-eval} to $(\beta_-,h,q_-)$. T
 \end{proof}
 
 \begin{lemma}[Shift of the leading term]\label{lem:sg-tal:hanen-leading-shift}
-\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.hanen_param_gap, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.hanen_shift_core, SpinGlasses.hanen_even_assemble, SpinGlasses.hanen_even_identity}
+\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.hanen_param_gap, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.abs_hanen_leading_term_sub_le_of_close, SpinGlasses.hanen_even_assemble, SpinGlasses.hanen_even_identity}
 \leanok
 \talsource{Proof of Theorem~1.11.1, ``it is a very simple matter to check'', end of the proof}
 With $\beta_-=\beta\sqrt{(N+1)/(N+2)}$ and $|q-q_-|\le 1/(N+2)$, the leading terms
@@ -10136,7 +10136,7 @@ Hence $\alpha$ and the ratio $A^2=\alpha/(1-\beta^2\alpha)$ (the denominator is 
 \[
 \Big|x^p-y^p\Big|=O\big((N+2)^{-(p-1)}(N+2)^{-3/2}\big)=O\big((N+2)^{-(2p+1)/2}\big).
 \]
-\emph{Remark (the intermediate estimate in Step 3).} The original text only said that the bracket is $O((N+2)^{-1})$ and that its error is $O((N+2)^{-p-1/2})$. The statement that the two brackets differ by $O((N+2)^{-3/2})$ is the missing intermediate step, and it is exactly what the Lean proof \texttt{hanen\_shift\_core} shows. With $t=N+2$, $\varepsilon=t^{-1/2}$, $b=\beta^2\le\frac14$, the reduced and full brackets are $a_m=4\big(t^{-1}+b\,\theta A_m/t\big)$ and $a=4\big(t^{-1}+b\,A/t\big)$ (the identity $\theta\cdot4\big(\frac1{N+1}+\dots\big)=4\big(\frac1{N+2}+\dots\big)$ is \texttt{hanen\_lead\_bracket\_eq}). From the parameter gap $|\theta A_m-A|\le13\varepsilon$ (\texttt{hanen\_param\_gap}),
+\emph{Remark (the intermediate estimate in Step 3).} The original text only said that the bracket is $O((N+2)^{-1})$ and that its error is $O((N+2)^{-p-1/2})$. The statement that the two brackets differ by $O((N+2)^{-3/2})$ is the missing intermediate step, and it is exactly what the Lean proof \texttt{abs\_hanen\_leading\_term\_sub\_le\_of\_close} shows. With $t=N+2$, $\varepsilon=t^{-1/2}$, $b=\beta^2\le\frac14$, the reduced and full brackets are $a_m=4\big(t^{-1}+b\,\theta A_m/t\big)$ and $a=4\big(t^{-1}+b\,A/t\big)$ (the identity $\theta\cdot4\big(\frac1{N+1}+\dots\big)=4\big(\frac1{N+2}+\dots\big)$ is \texttt{hanen\_lead\_bracket\_eq}). From the parameter gap $|\theta A_m-A|\le13\varepsilon$ (\texttt{hanen\_param\_gap}),
 \[
 |a_m-a|=\frac{4b\,|\theta A_m-A|}t\le\frac{13\,\varepsilon}t=13\,t^{-3/2},\qquad a,\ a_m\le\frac6t ,
 \]
@@ -10144,7 +10144,7 @@ so $|a_m^p-a^p|\le p\,(6/t)^{p-1}\cdot13\,t^{-3/2}$, and together with $|J_m-J|\
 \end{proof}
 
 \begin{theorem}[Even moments in Hanen's Theorem]\label{thm:sg-tal:hanen-even}
-\lean{SpinGlasses.sk_hanen_theorem_even}
+\lean{SpinGlasses.sk_spin_covariance_even_moment_approx}
 \leanok
 \uses{lem:sg-tal:hanen-leading-taylor,thm:sg-tal:hanen-pairing-derivative,lem:sg-tal:hanen-reduced-eval,lem:sg-tal:hanen-leading-shift,lem:sg-tal:hanen-cov-powers,lem:sg-tal:hanen-cov-site-symmetry,lem:sg-tal:hanen-pairing-count}
 \talsource{Theorem~1.11.1, even case; Eqs.~(1.349)--(1.358)}
@@ -10180,7 +10180,7 @@ which gives the stated limit.
 \end{proof}
 
 \begin{theorem}[Odd moments in Hanen's Theorem]\label{thm:sg-tal:hanen-odd}
-\lean{SpinGlasses.sk_hanen_theorem_odd, SpinGlasses.sk_hanen_odd_spin_product_bound, SpinGlasses.sk_hanen_endpoint_derivative_bound}
+\lean{SpinGlasses.sk_spin_covariance_odd_moment_le, SpinGlasses.sk_hanen_odd_spin_product_bound, SpinGlasses.sk_hanen_endpoint_derivative_bound}
 \leanok
 \uses{lem:sg-tal:cavity-iterated-deriv-bound,lem:sg-tal:cavity-deriv-zero-vanishing,lem:sg-tal:hanen-reduced-system,lem:sg-tal:hanen-cov-powers,lem:sg-tal:hanen-cov-site-symmetry,lem:sg-tal:hanen-leading-taylor}
 \talsource{Theorem~1.11.1, odd case; Eqs.~(1.349)--(1.358)}
@@ -10210,7 +10210,7 @@ Hence $|\varphi(1)|\le K(N+1)^{-(p+1)}$ at the canonical sites, and the covarian
 \end{proof}
 
 \begin{theorem}[Hanen's Theorem]\label{thm:sg-tal:hanen-theorem}
-\lean{SpinGlasses.sk_hanen_theorem}
+\lean{SpinGlasses.sk_spin_covariance_moment_approx}
 \leanok
 \uses{thm:sg-tal:hanen-odd,thm:sg-tal:hanen-even}
 \talsource{Theorem~1.11.1, Eq.~(1.329)}

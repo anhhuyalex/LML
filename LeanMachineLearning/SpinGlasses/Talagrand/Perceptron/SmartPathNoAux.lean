@@ -130,14 +130,15 @@ theorem hasDerivAt_integral_integral_pi_perceptron_smart_path_noAux_base {R : Ty
   ring
 
 /-- At `ξ = 0` the smart-path field is the field `S⁰` of the path without auxiliary spins. -/
-theorem smartPathField_zero_aux (t : ℝ) (ω : SmartPathDisorder N M) (a : PerceptronSpin N)
+theorem smartPathField_zero_eq_smartPathFieldNoAux (t : ℝ) (ω : SmartPathDisorder N M)
+    (a : PerceptronSpin N)
     (k : Fin M) : smartPathField t ω (a, 0) k = smartPathFieldNoAux t ω (a, 0) k := by
   simp [smartPathField_eq]
 
 /-- At `ξ = 0` the smart-path energy is the energy of the path without auxiliary spins. -/
-theorem smartPathEnergy_zero_aux (u : ℝ → ℝ) (t : ℝ) (ω : SmartPathDisorder N M)
+theorem smartPathEnergy_zero_eq_smartPathEnergyNoAux (u : ℝ → ℝ) (t : ℝ) (ω : SmartPathDisorder N M)
     (a : PerceptronSpin N) : smartPathEnergy u t ω (a, 0) = smartPathEnergyNoAux u t ω (a, 0) := by
-  simp [smartPathEnergy_eq, smartPathEnergyNoAux_eq, smartPathField_zero_aux]
+  simp [smartPathEnergy_eq, smartPathEnergyNoAux_eq, smartPathField_zero_eq_smartPathFieldNoAux]
 
 /-- The potential kernel (2.24) of the path without auxiliary spins, on the spin space. -/
 noncomputable def smartPathPotentialKernelNoAux (u : ℝ → ℝ) (t : ℝ) (ω : SmartPathDisorder N M)
@@ -164,7 +165,7 @@ theorem integral_pi_noAux_eq_spin {R : Type*} [Fintype R] {u : ℝ → ℝ} {D :
     (0 : Fin M → ℝ) (integrable_exp_smartPathEnergy_noAux hu hD s ω)
     (G := fun τ : R → PerceptronSpin N × (Fin M → ℝ) => f (fun r => (τ r).1)) (g := f)
     (measurable_of_finite f) (fun τ _ => rfl)
-  simp only [smartPathEnergy_zero_aux] at this
+  simp only [smartPathEnergy_zero_eq_smartPathEnergyNoAux] at this
   exact this
 
 /-- **Spin transfer for a pair average.** -/
@@ -178,7 +179,7 @@ theorem replicaPairAverage_noAux_eq_spin {R : Type*} [Fintype R] [LinearOrder R]
         U0 := by
   have := replicaPairAverage_tilted_prod_dirac (μ := (Measure.count : Measure (PerceptronSpin N)))
     (0 : Fin M → ℝ) (integrable_exp_smartPathEnergy_noAux hu hD t ω) f U
-  simp only [smartPathEnergy_zero_aux, hU] at this
+  simp only [smartPathEnergy_zero_eq_smartPathEnergyNoAux, hU] at this
   exact this
 
 /-- **Spin transfer for the diagonal term.** -/
@@ -195,7 +196,8 @@ theorem replicaDiff_diag_noAux_eq_spin {R : Type*} [Fintype R] {u : ℝ → ℝ}
   have := replicaDiff_tilted_prod_dirac (μ := (Measure.count : Measure (PerceptronSpin N)))
     (0 : Fin M → ℝ) (integrable_exp_smartPathEnergy_noAux hu hD t ω) f
     (fun x => deriv (deriv u) (smartPathField t ω x k) + deriv u (smartPathField t ω x k) ^ 2)
-  simp only [smartPathEnergy_zero_aux, smartPathField_zero_aux] at this
+  simp only [smartPathEnergy_zero_eq_smartPathEnergyNoAux,
+      smartPathField_zero_eq_smartPathFieldNoAux] at this
   exact this
 
 /-- A permutation of the auxiliary coordinates preserves the auxiliary-free base law. -/
@@ -219,7 +221,8 @@ theorem replicaPairAverage_potentialKernel_noAux_eq_spin {R : Type*} [Fintype R]
       replicaPairAverage (Measure.count.tilted (fun a => smartPathEnergyNoAux u t ω (a, 0))) f
         (smartPathPotentialKernelNoAux u t ω k) :=
   replicaPairAverage_noAux_eq_spin hu hD t ω f _ _ fun a b => by
-    simp [smartPathPotentialKernel, smartPathPotentialKernelNoAux, smartPathField_zero_aux]
+    simp [smartPathPotentialKernel, smartPathPotentialKernelNoAux,
+        smartPathField_zero_eq_smartPathFieldNoAux]
 
 /-- **Spin transfer for the last-spin pair average.** -/
 theorem replicaPairAverage_lastSpin_noAux_eq_spin {R : Type*} [Fintype R] [LinearOrder R]

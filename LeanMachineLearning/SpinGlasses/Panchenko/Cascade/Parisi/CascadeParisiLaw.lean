@@ -95,7 +95,8 @@ theorem identDistrib_cascadeMarkedSum_of_rootStep {Ω : Type*} [MeasurableSpace 
 
 /-- Finiteness, positivity and the `ζ₀`-moment of the unmarked subtree sum, in the vertex data
 model at level `r + 1`. -/
-theorem cascadeSubtree_unmarked_facts {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+theorem ae_cascadeMarkedSum_lt_top_ne_zero_and_lintegral_rpow_lt_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω}
     [IsProbabilityMeasure P] (r : ℕ) (ζ : ℕ → ℝ) (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
     (hmono : StrictMono ζ) (nu : (p : ℕ) → ℕ → Measure ℝ) [∀ p k, IsProbabilityMeasure (nu p k)]
     (rate : (p : ℕ) → ℕ → ℝ≥0)
@@ -183,8 +184,8 @@ theorem identDistrib_cascadeMarkedSum_parisi_succ {Ω : Type*} [MeasurableSpace 
       (fun ω => ENNReal.ofReal (Real.exp (Xf 0 fun i => i.elim0)) *
         cascadeMarkedSum (r + 1) (fun _ => (0 : ℝ)) g (fun v => D v ω)) P P := by
   have h𝔡p : ∀ p, IsProbabilityMeasure (𝔡 p) := fun p => by rw [h𝔡 p]; infer_instance
-  obtain ⟨hfin, hpos, hmom⟩ := cascadeSubtree_unmarked_facts r ζ hζ0 hζ1 hmono nu rate hmu ρ 𝔡
-    h𝔡 D hDm hD hDlaw g hg hg0 hgf hgm
+  obtain ⟨hfin, hpos, hmom⟩ := ae_cascadeMarkedSum_lt_top_ne_zero_and_lintegral_rpow_lt_top r ζ hζ0
+    hζ1 hmono nu rate hmu ρ 𝔡 h𝔡 D hDm hD hDlaw g hg hg0 hgf hgm
   obtain ⟨σ, hσ⟩ : ∃ σ : Measure ((Σ p : ℕ, Fin p → ℕ) →
       (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)), σ = Measure.infinitePi fun v : Σ p : ℕ, Fin p → ℕ =>
         𝔡 (v.1 + 1) := ⟨_, rfl⟩

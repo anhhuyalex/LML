@@ -613,7 +613,9 @@ $f(x)-f(x_0)-\frac12 f''(x_0)(x-x_0)^2 = o\bigl((x-x_0)^2\bigr)$ as $x\to x_0$.
   \leanok
 Apply Mathlib's integral Taylor remainder estimate \texttt{Convex.isLittleO\_pow\_succ} with $n=1$
 to $g(x)=f(x)-f(x_0)-f'(x_0)(x-x_0)-\frac12 f''(x-x_0,x-x_0)$, whose derivative along $s$ is
-$f'(x)-f'(x_0)-f''(x-x_0)=o(\|x-x_0\|)$ at $x_0$.
+$f'(x)-f'(x_0)-f''(x-x_0)=o(\|x-x_0\|)$ at $x_0$. The one-dimensional forms are specializations,
+and they keep the hypothesis that $f''$ exists only at $x_0$. The $C^2$ form is Mathlib's Taylor theorem
+\texttt{taylor\_isLittleO} of order $2$ on a ball around $x_0$, where $f'(x_0)=0$.
 \end{proof}
 
 \begin{theorem}[Laplace expectation ratio limit; (1.13)]\label{thm:inference-zk:laplace-ratio}

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalApprox
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorScaling
@@ -46,220 +47,47 @@ namespace SpinGlasses
 local notation "weightLaw[" γ "]" =>
   Measure.map (fun x : ℝ => exp (-(γ * x))) (volume.restrict (Icc (0 : ℝ) 1))
 
-/-! ### Section 1: Elementary helpers for Δ-limits and empirical sampling -/
+/-! ### The sampling forms (7.82) and (7.87) of the operators `A` and `B`
 
-section Helpers
+The book defines `A(μ)` and `B(ν)` by the Poisson formulas (7.9)–(7.10), but its proofs in
+Section 7.6 use only the approximation properties (7.82) and (7.87). These properties determine the
+operators (`exists_assignment_operatorA`, `exists_assignment_operatorB`) and are the form in which
+Theorem 7.1.2 is stated (gate G4 of the Chapter 7 plan). Each predicate is used by the existence
+statement, by the Lipschitz bound, by the subsequence steps of Propositions 7.6.4 and 7.6.6 and by
+the uniqueness class of Theorem 7.1.2. -/
 
-/-- Uniqueness of a `Δ`-limit: if `Δ(θ k, ν₁) → 0` and `Δ(θ k, ν₂) → 0` for probability
-measures on `ℝ`, then `ν₁ = ν₂`. -/
-theorem eq_of_tendsto_transportCost_edist_sq {θ : ℕ → Measure ℝ}
-    [∀ k, IsProbabilityMeasure (θ k)] {ν₁ ν₂ : Measure ℝ}
-    [IsProbabilityMeasure ν₁] [IsProbabilityMeasure ν₂]
-    (h₁ : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) ν₁) atTop (𝓝 0))
-    (h₂ : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) ν₂) atTop (𝓝 0)) :
-    ν₁ = ν₂ := by
-  have h0 : transportCost (fun x y : ℝ => edist x y ^ 2) ν₁ ν₂ = 0 := by
-    refine le_antisymm ?_ zero_le
-    have hlim : Tendsto (fun k =>
-        2 * (transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) ν₁ +
-          transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) ν₂)) atTop (𝓝 0) := by
-      have := ENNReal.Tendsto.const_mul (h₁.add h₂) (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
-      simpa using this
-    refine ge_of_tendsto hlim (Eventually.of_forall fun k => ?_)
-    have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) ν₁ (θ k) =
-        transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) ν₁ := by
-      rw [transportCost_swap]; simp_rw [edist_comm]
-    rw [← hsymm]
-    exact transportCost_edist_sq_le_two_mul_add ν₁ (θ k) ν₂
-  have hW1 : transportCost (fun x y : ℝ => edist x y) ν₁ ν₂ = 0 := by
-    have hsq := transportCost_edist_sq_le ν₁ ν₂
-    rw [h0, nonpos_iff_eq_zero, sq_eq_zero_iff] at hsq
-    exact hsq
-  exact eq_of_transportCost_edist_eq_zero hW1
+/-- **The approximation property (7.82) of the operator `A`.** `ν` is `A(μ)` in the sampling
+sense: for every `N ≤ M ≤ κ N` with `β N ≥ 1` and every `u : Fin M → [0, 1]` with mean at least
+`α₀ / 4`, the law of `(∑ₗ a(ℓ) u(ℓ))⁻¹` for i.i.d. weights `a(ℓ) = exp (-β N X_ℓ)` is within
+`K₁ (1 / N + |M / N - (1 + α)|) + L₁ β² (∫ x dμ - M⁻¹ ∑ u)² + L₂ β³ Δ(μ, μ_u)` of `ν` in `Δ`, where
+`μ_u` is the empirical measure of `u`. -/
+def IsAssignmentOperatorA (α α₀ κ β K₁ L₁ L₂ : ℝ) (μ ν : Measure ℝ) : Prop :=
+  ∀ {N M : ℕ}, 1 ≤ β * N → N ≤ M → (M : ℝ) ≤ κ * N →
+    ∀ {u : Fin M → ℝ}, 0 ≤ u → u ≤ 1 → α₀ / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l →
+      transportCost (fun x y : ℝ => edist x y ^ 2) ν
+          ((Measure.pi fun _ : Fin M => weightLaw[β * N]).map
+            fun a => (∑ l : Fin M, a l * u l)⁻¹) ≤
+        ENNReal.ofReal (K₁ * (1 / (N : ℝ) + |(M : ℝ) / N - (1 + α)|) +
+          L₁ * β ^ 2 * (∫ x, x ∂μ - (M : ℝ)⁻¹ * ∑ l : Fin M, u l) ^ 2) +
+        ENNReal.ofReal (L₂ * β ^ 3) *
+          transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u)
 
-/-- Lower semicontinuity / passage to the limit for `Δ`: if `Δ(θ k, ν) → 0` and
-`Δ(θ k, ρ) ≤ c k` with `c k → C`, then `Δ(ν, ρ) ≤ 2 * C`? No — in fact we have the sharper
-`Δ(ν, ρ) ≤ C` when `√Δ` is a metric, or even simpler: for `ℝ` with `Δ`,
-`transportCost_edist_sq_le_two_mul_add` gives `Δ(ν, ρ) ≤ 2 (Δ(ν, θ k) + Δ(θ k, ρ))`, so taking
-`k → ∞` gives `Δ(ν, ρ) ≤ 2 C`! This costs only a factor 2 in the constants of (7.82), (7.83),
-(7.87), (7.88), and avoids needing the triangle inequality for `√Δ`. -/
-theorem transportCost_edist_sq_le_two_mul_of_tendsto {θ : ℕ → Measure ℝ}
-    [∀ k, IsProbabilityMeasure (θ k)] {ν ρ : Measure ℝ}
-    [IsProbabilityMeasure ν]
-    (hθ : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) ν) atTop (𝓝 0))
-    {c : ℕ → ℝ≥0∞} {C : ℝ≥0∞} (hc : Tendsto c atTop (𝓝 C))
-    (hle : ∀ᶠ k in atTop, transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) ρ ≤ c k) :
-    transportCost (fun x y : ℝ => edist x y ^ 2) ν ρ ≤ 2 * C := by
-  have hlim : Tendsto (fun k =>
-      2 * (transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) ν + c k)) atTop (𝓝 (2 * C)) := by
-    have := ENNReal.Tendsto.const_mul (hθ.add hc) (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
-    simpa [zero_add] using this
-  refine ge_of_tendsto hlim ?_
-  filter_upwards [hle] with k hk
-  have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) ν (θ k) =
-      transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) ν := by
-    rw [transportCost_swap]; simp_rw [edist_comm]
-  exact (transportCost_edist_sq_le_two_mul_add ν (θ k) ρ).trans (by rw [hsymm]; gcongr)
+/-- **The approximation property (7.87) of the operator `B`.** `μ` is `B(ν)` in the sampling
+sense: for every `N` with `β N ≥ 1` and every `w : Fin N → [0, ∞)`, the law of
+`(1 + ∑ₖ a(k) w(k))⁻¹` for i.i.d. weights `a(k) = exp (-β N X_k)` is within
+`(18 / (β² N) + 32 / (β⁴ N²)) N⁻¹ ∑ w² + (32 / β²) Δ(ν, ν_w)` of `μ` in `Δ`, where `ν_w` is the
+empirical measure of `w`. -/
+def IsAssignmentOperatorB (β : ℝ) (ν μ : Measure ℝ) : Prop :=
+  ∀ {N : ℕ}, 1 ≤ β * N → ∀ {w : Fin N → ℝ}, 0 ≤ w →
+    transportCost (fun x y : ℝ => edist x y ^ 2) μ
+        ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map
+          fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹) ≤
+      ENNReal.ofReal ((18 / (β ^ 2 * N) + 32 / (β ^ 4 * N ^ 2)) *
+        ((N : ℝ)⁻¹ * ∑ k : Fin N, w k ^ 2)) +
+      ENNReal.ofReal (32 / β ^ 2) *
+        transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w)
 
-/-- Empirical LLN on `[0, 1]` inside `ℝ`: for any probability measure `μ` on `ℝ` supported on
-`Icc 0 1`, `∫⁻ x, Δ(empiricalMeasure x, μ) ∂μ^(n+1) → 0` as `n → ∞`, uniformly in `μ`. -/
-theorem tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc (μ : Measure ℝ)
-    [IsProbabilityMeasure μ] (hμ : μ (Icc (0 : ℝ) 1) = 1) :
-    Tendsto (fun n : ℕ => ∫⁻ x : Fin (n + 1) → ℝ,
-      transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure x) μ
-        ∂(Measure.pi fun _ : Fin (n + 1) => μ)) atTop (𝓝 0) := by
-  -- Pull `μ` back to the compact subtype `K = Icc 0 1`
-  set K : Set ℝ := Icc (0 : ℝ) 1
-  have hK : IsClosed K := isClosed_Icc
-  have hKc : IsCompact K := isCompact_Icc
-  have : Nonempty K := ⟨⟨0, left_mem_Icc.2 zero_le_one⟩⟩
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  have he : MeasurableEmbedding ((↑) : K → ℝ) := MeasurableEmbedding.subtype_coe hK.measurableSet
-  -- Define `μK = μ.comap Subtype.val`
-  let μK : Measure K := μ.comap ((↑) : K → ℝ)
-  have hμK_map : μK.map ((↑) : K → ℝ) = μ := by
-    ext s hs
-    rw [Measure.map_apply he.measurable hs,
-      Measure.comap_apply _ he.injective (fun _ h => he.measurableSet_image.2 h) _
-        (he.measurable hs), Set.image_preimage_eq_inter_range, Subtype.range_coe]
-    have hcompl : μ (s ∩ Kᶜ) = 0 :=
-      measure_mono_null Set.inter_subset_right ((prob_compl_eq_zero_iff hK.measurableSet).2 hμ)
-    have hunion : s = (s ∩ K) ∪ (s ∩ Kᶜ) := (Set.inter_union_compl s K).symm
-    conv_rhs => rw [hunion]
-    rw [measure_union (disjoint_compl_right.inter_left' s |>.inter_right' s)
-      (hs.inter hK.measurableSet.compl), hcompl, add_zero]
-  have : IsProbabilityMeasure μK := ⟨by
-    rw [Measure.comap_apply _ he.injective (fun _ hs => he.measurableSet_image.2 hs) _
-      MeasurableSet.univ, Set.image_univ, Subtype.range_coe]
-    exact hμ⟩
-  have hD : ∀ x y : K, edist x y ≤ 1 := fun x y => by
-    rw [edist_dist, Subtype.dist_eq, Real.dist_eq, ← ENNReal.ofReal_one]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [abs_le]; constructor <;> linarith [x.2.1, x.2.2, y.2.1, y.2.2]
-  have hLLN := tendsto_iSup_lintegral_transportCost_edist_sq_empiricalMeasure (Y := K)
-    isCompact_univ.totallyBounded (D := 1) hD ENNReal.one_ne_top
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hLLN
-    (fun _ => zero_le) fun n => ?_
-  refine le_trans ?_ (le_iSup₂ (f := fun (ρ : Measure K) (_ : IsProbabilityMeasure ρ) =>
-    ∫⁻ x : Fin (n + 1) → K, transportCost (fun a b : K => edist a b ^ 2)
-      (empiricalMeasure x) ρ ∂(Measure.pi fun _ : Fin (n + 1) => ρ)) μK inferInstance)
-  -- Pushforward `μK^(n+1)` along `fun x i => (x i : ℝ)` is `μ^(n+1)`
-  let φ : (Fin (n + 1) → K) → (Fin (n + 1) → ℝ) := fun x i => (x i : ℝ)
-  have hφ_map : (Measure.pi fun _ : Fin (n + 1) => μK).map φ =
-      Measure.pi fun _ : Fin (n + 1) => μ := by
-    rw [Measure.pi_map_pi fun _ => he.measurable.aemeasurable]
-    congr 1; funext _; exact hμK_map
-  have hΔ_eq : ∀ x : Fin (n + 1) → K,
-      transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure (φ x)) μ =
-        transportCost (fun a b : K => edist a b ^ 2) (empiricalMeasure x) μK := fun x => by
-    rw [← hμK_map, show empiricalMeasure (φ x) = (empiricalMeasure x).map ((↑) : K → ℝ) from
-      (map_empiricalMeasure x he.measurable).symm]
-    exact transportCost_map_embedding (cB := fun a b : ℝ => edist a b ^ 2)
-      he (fun _ _ => rfl) (measurable_edist.pow_const 2) (empiricalMeasure x) μK
-  have hφ_emb : MeasurableEmbedding φ := by
-    have hclosed : IsClosedEmbedding φ :=
-      IsClosedEmbedding.piMap fun _ => hK.isClosedEmbedding_subtypeVal
-    exact hclosed.measurableEmbedding
-  rw [← hφ_map, hφ_emb.lintegral_map]
-  simp_rw [hΔ_eq]
-  exact le_rfl
-
-/-- For any probability measure `μ` on `[0, 1]`, there exists a sequence of deterministic tuples
-`u n : Fin (n + 1) → [0, 1]` such that `Δ(empiricalMeasure (u n), μ) → 0` and
-`(n + 1)⁻¹ ∑ i, u n i → ∫ x, x ∂μ`. -/
-theorem exists_empirical_approx_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hμ : μ (Icc (0 : ℝ) 1) = 1) :
-    ∃ (u : ∀ n : ℕ, Fin (n + 1) → ℝ),
-      (∀ n i, u n i ∈ Icc (0 : ℝ) 1) ∧
-      Tendsto (fun n => transportCost (fun a b : ℝ => edist a b ^ 2)
-        (empiricalMeasure (u n)) μ) atTop (𝓝 0) ∧
-      Tendsto (fun n => ((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), u n i)
-        atTop (𝓝 (∫ x, x ∂μ)) := by
-  have hLLN := tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc μ hμ
-  -- For each `n`, pick `u n ∈ [0, 1]^{n+1}` with `Δ(empiricalMeasure (u n), μ) ≤ E Δ + (n + 1)⁻¹`
-  have hex : ∀ n : ℕ, ∃ x : Fin (n + 1) → ℝ,
-      (∀ i, x i ∈ Icc (0 : ℝ) 1) ∧
-      transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure x) μ ≤
-        (∫⁻ y : Fin (n + 1) → ℝ,
-          transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure y) μ
-            ∂(Measure.pi fun _ : Fin (n + 1) => μ)) + ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
-    intro n
-    set P := Measure.pi fun _ : Fin (n + 1) => μ
-    set I := ∫⁻ y : Fin (n + 1) → ℝ,
-      transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure y) μ ∂P
-    have hbox : ∀ᵐ y ∂P, ∀ i : Fin (n + 1), y i ∈ Icc (0 : ℝ) 1 := by
-      rw [ae_all_iff]
-      intro i
-      have h1 : ∀ᵐ t ∂μ, t ∈ Icc (0 : ℝ) 1 :=
-        ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ)
-      exact (measurePreserving_eval (fun _ : Fin (n + 1) => μ) i).quasiMeasurePreserving.ae h1
-    by_contra! hall
-    have hle : ∀ᵐ y ∂P, I + ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ ≤
-        transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure y) μ :=
-      hbox.mono fun y hy => (hall y hy).le
-    have hge : I + ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ ≤ I := by
-      calc I + ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ =
-            ∫⁻ _ : Fin (n + 1) → ℝ, (I + ((n + 1 : ℕ) : ℝ≥0∞)⁻¹) ∂P := by
-            rw [lintegral_const, measure_univ, mul_one]
-        _ ≤ I := lintegral_mono_ae hle
-    rcases eq_or_ne I ⊤ with htop | hfin
-    · obtain ⟨y, hy⟩ := hbox.exists
-      have hlt := hall y hy
-      rw [htop, top_add] at hlt
-      exact not_top_lt hlt
-    · have hpos : (0 : ℝ≥0∞) < ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ :=
-        ENNReal.inv_pos.2 (ENNReal.natCast_ne_top _)
-      exact (ENNReal.lt_add_right hfin hpos.ne').not_ge hge
-  choose u hu_box hu_le using hex
-  have hΔ_tendsto : Tendsto (fun n => transportCost (fun a b : ℝ => edist a b ^ 2)
-      (empiricalMeasure (u n)) μ) atTop (𝓝 0) := by
-    have hinv : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) :=
-      ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
-    have hrhs : Tendsto (fun n : ℕ =>
-        (∫⁻ y : Fin (n + 1) → ℝ,
-          transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure y) μ
-            ∂(Measure.pi fun _ : Fin (n + 1) => μ)) + ((n + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) := by
-      simpa using hLLN.add hinv
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hrhs (fun _ => zero_le) hu_le
-  -- Mean convergence from `(∫ x dη - ∫ x dμ)^2 ≤ Δ(η, μ)`
-  have hμ_ae : ∀ᵐ x ∂μ, x ∈ Icc (0 : ℝ) 1 :=
-    ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ)
-  have hμ_int : Integrable (fun x : ℝ => x) μ :=
-    Integrable.of_bound aestronglyMeasurable_id 1 (hμ_ae.mono fun x hx => by
-      rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
-  have hmean_tendsto : Tendsto (fun n => ((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), u n i)
-      atTop (𝓝 (∫ x, x ∂μ)) := by
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    have hε2 : 0 < ENNReal.ofReal ((ε / 2) ^ 2) := ENNReal.ofReal_pos.2 (by positivity)
-    filter_upwards [(ENNReal.tendsto_nhds_zero.1 hΔ_tendsto)
-      (ENNReal.ofReal ((ε / 2) ^ 2)) hε2] with n hn
-    have hη_int : Integrable (fun x : ℝ => x) (empiricalMeasure (u n)) := by
-      refine Integrable.of_bound aestronglyMeasurable_id 1 ?_
-      have hm : MeasurableSet {a : ℝ | ¬‖a‖ ≤ 1} :=
-        (isClosed_le continuous_norm continuous_const).measurableSet.compl
-      rw [ae_iff, empiricalMeasure_apply _ hm]
-      simp only [mul_eq_zero, ENNReal.inv_eq_zero, ENNReal.natCast_ne_top, false_or,
-        Finset.sum_eq_zero_iff, Finset.mem_univ, true_implies]
-      intro i
-      rw [Set.indicator_of_notMem]
-      simp only [Set.mem_ofPred_eq, not_not, Real.norm_eq_abs, abs_of_nonneg (hu_box n i).1]
-      exact (hu_box n i).2
-    have hsq := ofReal_sq_integral_sub_le_transportCost (g := id) LipschitzWith.id hη_int hμ_int
-    simp only [ENNReal.coe_one, one_pow, one_mul, id_eq] at hsq
-    rw [integral_empiricalMeasure (u n) (fun x => x), Fintype.card_fin] at hsq
-    have hle_e : ENNReal.ofReal ((((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), u n i -
-        ∫ x, x ∂μ) ^ 2) ≤ ENNReal.ofReal ((ε / 2) ^ 2) := hsq.trans hn
-    have hsq_le : (((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), u n i - ∫ x, x ∂μ) ^ 2 ≤ (ε / 2) ^ 2 :=
-      (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hle_e
-    rw [Real.dist_eq]
-    nlinarith [sq_abs (((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), u n i - ∫ x, x ∂μ),
-      abs_nonneg (((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), u n i - ∫ x, x ∂μ)]
-  exact ⟨u, hu_box, hΔ_tendsto, hmean_tendsto⟩
-
-end Helpers
-
-/-! ### Section 2: Operator `A` (Talagrand, Proposition 7.6.2) -/
+/-! ### Section 1: Operator `A` (Talagrand, Proposition 7.6.2) -/
 
 section OperatorA
 
@@ -356,38 +184,14 @@ theorem exists_assignment_operatorA (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ :
           μ (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ →
           ∃ (Aμ : Measure ℝ), IsProbabilityMeasure Aμ ∧ Aμ (Ici (0 : ℝ)) = 1 ∧
             ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂Aμ ≤ ENNReal.ofReal C₄ ∧
-            ∀ {N M : ℕ}, 1 ≤ β * N → N ≤ M → (M : ℝ) ≤ κ * N →
-              ∀ {u : Fin M → ℝ}, 0 ≤ u → u ≤ 1 → α₀ / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l →
-              let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
-              transportCost (fun x y : ℝ => edist x y ^ 2) Aμ
-                  (Q.map fun a => (∑ l : Fin M, a l * u l)⁻¹) ≤
-                ENNReal.ofReal (K₁ * (1 / (N : ℝ) + |(M : ℝ) / N - (1 + α)|) +
-                  L₁ * β ^ 2 * (∫ x, x ∂μ - (M : ℝ)⁻¹ * ∑ l : Fin M, u l) ^ 2) +
-                ENNReal.ofReal (L₂ * β ^ 3) *
-                  transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u)) ∧
+            IsAssignmentOperatorA α α₀ κ β K₁ L₁ L₂ μ Aμ) ∧
         (∀ {μ μ' Aμ Aμ' : Measure ℝ}
           [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
           [IsProbabilityMeasure Aμ] [IsProbabilityMeasure Aμ'],
           μ (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ →
           μ' (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ' →
-          (∀ {N M : ℕ}, 1 ≤ β * N → N ≤ M → (M : ℝ) ≤ κ * N →
-            ∀ {u : Fin M → ℝ}, 0 ≤ u → u ≤ 1 → α₀ / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l →
-              transportCost (fun x y : ℝ => edist x y ^ 2) Aμ
-                  ((Measure.pi fun _ : Fin M => weightLaw[β * N]).map
-                    fun a => (∑ l : Fin M, a l * u l)⁻¹) ≤
-                ENNReal.ofReal (K₁ * (1 / (N : ℝ) + |(M : ℝ) / N - (1 + α)|) +
-                  L₁ * β ^ 2 * (∫ x, x ∂μ - (M : ℝ)⁻¹ * ∑ l : Fin M, u l) ^ 2) +
-                ENNReal.ofReal (L₂ * β ^ 3) *
-                  transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u)) →
-          (∀ {N M : ℕ}, 1 ≤ β * N → N ≤ M → (M : ℝ) ≤ κ * N →
-            ∀ {u : Fin M → ℝ}, 0 ≤ u → u ≤ 1 → α₀ / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l →
-              transportCost (fun x y : ℝ => edist x y ^ 2) Aμ'
-                  ((Measure.pi fun _ : Fin M => weightLaw[β * N]).map
-                    fun a => (∑ l : Fin M, a l * u l)⁻¹) ≤
-                ENNReal.ofReal (K₁ * (1 / (N : ℝ) + |(M : ℝ) / N - (1 + α)|) +
-                  L₁ * β ^ 2 * (∫ x, x ∂μ' - (M : ℝ)⁻¹ * ∑ l : Fin M, u l) ^ 2) +
-                ENNReal.ofReal (L₂ * β ^ 3) *
-                  transportCost (fun x y : ℝ => edist x y ^ 2) μ' (empiricalMeasure u)) →
+          IsAssignmentOperatorA α α₀ κ β K₁ L₁ L₂ μ Aμ →
+          IsAssignmentOperatorA α α₀ κ β K₁ L₁ L₂ μ' Aμ' →
           transportCost (fun x y : ℝ => edist x y ^ 2) Aμ Aμ' ≤
             ENNReal.ofReal (2 * L₁ * β ^ 2 * (∫ x, x ∂μ - ∫ x, x ∂μ') ^ 2) +
             ENNReal.ofReal (4 * L₂ * β ^ 3) *
@@ -657,7 +461,8 @@ theorem exists_assignment_operatorA (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ :
       exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.ofReal_ne_top
         θ (fun k => (hθ_props k).2.2)
     refine ⟨Aμ, hAμ_prob, hAμ_closed (Ici 0) isClosed_Ici fun k => (hθ_props k).2.1, hAμ_mom, ?_⟩
-    intro N M hN hNM hMκ u hu0 hu1 hmean Q
+    intro N M hN hNM hMκ u hu0 hu1 hmean
+    let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
     let target := Q.map fun a => (∑ l : Fin M, a l * u l)⁻¹
     -- Upper bound sequence `c k` coming from Proposition 7.6.1 applied to `θ (φ k)` and `target`
     let c : ℕ → ℝ≥0∞ := fun k =>
@@ -822,142 +627,9 @@ theorem exists_assignment_operatorA (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ :
 
 end OperatorA
 
-/-! ### Section 3: Operator `B` (Talagrand, Proposition 7.6.5) -/
+/-! ### Section 2: Operator `B` (Talagrand, Proposition 7.6.5) -/
 
 section OperatorB
-
-/-- **Empirical approximation for a probability measure `ν` on `[0, ∞)` with finite 4th moment.**
-Using truncation at level `b`, the empirical LLN on `[0, b]`, and a diagonal sequence, there exists
-a sequence of deterministic tuples `w n : Fin (n + 1) → [0, ∞)` with
-`Δ(empiricalMeasure (w n), ν) → 0`. -/
-theorem exists_empirical_approx_Ici_of_moment {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    (hν_supp : ν (Ici (0 : ℝ)) = 1) {C : ℝ≥0∞} (hC : C ≠ ⊤)
-    (hν_mom : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C) :
-    ∃ (w : ∀ n : ℕ, Fin (n + 1) → ℝ),
-      (∀ n i, 0 ≤ w n i) ∧
-      Tendsto (fun n => transportCost (fun a b : ℝ => edist a b ^ 2)
-        (empiricalMeasure (w n)) ν) atTop (𝓝 0) := by
-  -- For any `b > 0`, `ν_b = ν.map (min · b)` is supported on `[0, b]`; scaling by `b⁻¹` maps it
-  -- to `[0, 1]`, where `exists_empirical_approx_Icc` gives approximations `w_b n ∈ [0, b]`.
-  have htrunc_approx : ∀ (b : ℝ), 0 < b → ∃ (wb : ∀ n : ℕ, Fin (n + 1) → ℝ),
-      (∀ n i, wb n i ∈ Icc (0 : ℝ) b) ∧
-      Tendsto (fun n => transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (wb n)) (ν.map (fun x => min x b))) atTop (𝓝 0) := by
-    intro b hb
-    let f : ℝ → ℝ := fun x => min x b / b
-    have hfm : Measurable f := (measurable_id.min measurable_const).div_const b
-    let μb : Measure ℝ := ν.map f
-    have : IsProbabilityMeasure μb := ⟨by
-      rw [Measure.map_apply hfm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-    have hν_ae : ∀ᵐ x ∂ν, 0 ≤ x := ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Ici).2 hν_supp)
-    have hμb_supp : μb (Icc (0 : ℝ) 1) = 1 := by
-      rw [Measure.map_apply hfm measurableSet_Icc, ← measure_univ (μ := ν)]
-      refine measure_congr (hν_ae.mono fun x hx => ?_)
-      simp only [eq_iff_iff, Set.mem_preimage, Set.mem_Icc, Set.mem_univ, iff_true, f]
-      exact ⟨div_nonneg (le_min hx hb.le) hb.le, (div_le_one hb).2 (min_le_right x b)⟩
-    obtain ⟨u, hu_box, hu_Δ, -⟩ := exists_empirical_approx_Icc hμb_supp
-    refine ⟨fun n i => b * u n i, fun n i => ⟨mul_nonneg hb.le (hu_box n i).1,
-      mul_le_of_le_one_right hb.le (hu_box n i).2⟩, ?_⟩
-    -- Pushforward along `x ↦ b * x` scales `edist ^ 2` by `b ^ 2`
-    have hmap_ν : μb.map (fun x => b * x) = ν.map (fun x => min x b) := by
-      rw [Measure.map_map (by fun_prop) hfm]
-      congr 1; funext x; simp [f, mul_div_cancel₀ _ hb.ne']
-    have hmap_emp : ∀ n, (empiricalMeasure (u n)).map (fun x => b * x) =
-        empiricalMeasure (fun i => b * u n i) := fun n =>
-      map_empiricalMeasure (u n) (by fun_prop)
-    have hscale : ∀ n, transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (fun i => b * u n i)) (ν.map (fun x => min x b)) ≤
-        ENNReal.ofReal (b ^ 2) * transportCost (fun x y : ℝ => edist x y ^ 2)
-          (empiricalMeasure (u n)) μb := fun n => by
-      rw [← hmap_emp n, ← hmap_ν]
-      have h1 := transportCost_map_le (f := fun x : ℝ => b * x) (g := fun x : ℝ => b * x)
-        (c := fun x y : ℝ => edist x y ^ 2) (by fun_prop) (by fun_prop)
-        (measurable_edist.pow_const 2) (empiricalMeasure (u n)) μb
-      refine h1.trans (le_of_eq ?_)
-      rw [← transportCost_const_mul (measurable_edist.pow_const 2)
-        (ENNReal.ofReal_pos.2 (sq_pos_of_pos hb)).ne' ENNReal.ofReal_ne_top]
-      congr 1; funext x y
-      rw [edist_dist, edist_dist, Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul,
-        abs_of_pos hb, ENNReal.ofReal_mul hb.le, mul_pow, ← ENNReal.ofReal_pow hb.le]
-    have hlim : Tendsto (fun n => ENNReal.ofReal (b ^ 2) *
-        transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure (u n)) μb) atTop (𝓝 0) := by
-      have := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (b ^ 2)) hu_Δ
-        (Or.inr ENNReal.ofReal_ne_top)
-      simpa using this
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
-      (fun _ => zero_le) hscale
-  -- For every `ε > 0`, eventually there exists `w : Fin (n + 1) → [0, ∞)` with `Δ(emp w, ν) ≤ ε`.
-  have hε_ex : ∀ ε : ℝ≥0∞, 0 < ε → ∃ N₀ : ℕ, ∀ n ≥ N₀,
-      ∃ w : Fin (n + 1) → ℝ, (∀ i, 0 ≤ w i) ∧
-        transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure w) ν ≤ ε := by
-    intro ε hε
-    by_cases hεt : ε = ⊤
-    · exact ⟨0, fun n _ => ⟨fun _ => 0, fun _ => le_rfl, hεt ▸ le_top⟩⟩
-    set δ := ε / 4 with hδ
-    have hδ0 : 0 < δ := ENNReal.div_pos hε.ne' (by simp)
-    -- Choose `b > 0` with `C / b^2 ≤ δ`
-    obtain ⟨b, hbδ, hb⟩ := (((tendsto_div_ofReal_rpow_atTop hC
-      (by norm_num : (0 : ℝ) < 2)).eventually (eventually_le_nhds hδ0)).and
-        (eventually_gt_atTop 0)).exists
-    have htrunc_le : transportCost (fun x y : ℝ => edist x y ^ 2)
-        (ν.map fun x => min x b) ν ≤ δ := by
-      have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) (ν.map fun x => min x b) ν =
-          transportCost (fun x y : ℝ => edist x y ^ 2) ν (ν.map fun x => min x b) := by
-        rw [transportCost_swap]; simp_rw [edist_comm]
-      rw [hsymm]
-      refine (transportCost_edist_sq_map_min_le ν hb).trans ?_
-      have h4 : ∫⁻ x, ENNReal.ofReal (x ^ 4) ∂ν = ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν := by
-        refine lintegral_congr fun x => ?_
-        rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by norm_num),
-          show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast, Real.norm_eq_abs,
-          show |x| ^ 4 = x ^ 4 by rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, pow_mul, sq_abs]]
-      rw [h4, ENNReal.ofReal_pow hb.le, ← ENNReal.rpow_natCast]
-      exact (ENNReal.div_le_div_right hν_mom _).trans (by
-        simpa [show ((2 : ℕ) : ℝ) = 2 by norm_num] using hbδ)
-    obtain ⟨wb, hwb_box, hwb_lim⟩ := htrunc_approx b hb
-    obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 ((ENNReal.tendsto_nhds_zero.1 hwb_lim) δ hδ0)
-    refine ⟨N₀, fun n hn => ⟨wb n, fun i => (hwb_box n i).1, ?_⟩⟩
-    have : IsProbabilityMeasure (ν.map fun x => min x b) := ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-    calc transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure (wb n)) ν
-        ≤ 2 * (transportCost (fun a b : ℝ => edist a b ^ 2)
-            (empiricalMeasure (wb n)) (ν.map fun x => min x b) +
-          transportCost (fun a b : ℝ => edist a b ^ 2) (ν.map fun x => min x b) ν) :=
-          transportCost_edist_sq_le_two_mul_add _ _ _
-      _ ≤ 2 * (δ + δ) := by gcongr; exact hN₀ n hn
-      _ = 4 * δ := by ring
-      _ = ε := ENNReal.mul_div_cancel (by norm_num) (by norm_num)
-  -- For each `n`, pick `w n` with `Δ(emp(w n), ν)` within `1 / (n + 1)` of the infimum over `w ≥ 0`
-  let infΔ : ℕ → ℝ≥0∞ := fun n =>
-    ⨅ (w : Fin (n + 1) → ℝ) (_ : ∀ i, 0 ≤ w i),
-      transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure w) ν
-  have hinf_lim : Tendsto infΔ atTop (𝓝 0) := by
-    rw [ENNReal.tendsto_nhds_zero]
-    intro ε hε
-    obtain ⟨N₀, hN₀⟩ := hε_ex ε hε
-    filter_upwards [eventually_ge_atTop N₀] with n hn
-    obtain ⟨w, hw0, hw_le⟩ := hN₀ n hn
-    exact (iInf₂_le w hw0).trans hw_le
-  have hpick : ∀ n : ℕ, ∃ w : Fin (n + 1) → ℝ, (∀ i, 0 ≤ w i) ∧
-      transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure w) ν ≤
-        infΔ n + ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
-    intro n
-    rcases eq_or_ne (infΔ n) ⊤ with htop | hfin
-    · exact ⟨fun _ => 0, fun _ => le_rfl, by rw [htop, top_add]; exact le_top⟩
-    · have hpos : (0 : ℝ≥0∞) < ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ :=
-        ENNReal.inv_pos.2 (ENNReal.natCast_ne_top _)
-      have hlt : infΔ n < infΔ n + ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ :=
-        ENNReal.lt_add_right hfin hpos.ne'
-      obtain ⟨w, hw⟩ := iInf_lt_iff.1 hlt
-      obtain ⟨hw0, hle⟩ := iInf_lt_iff.1 hw
-      exact ⟨w, hw0, hle.le⟩
-  choose w hw0 hw_le using hpick
-  refine ⟨w, hw0, ?_⟩
-  have hinv : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) :=
-    ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
-  have hrhs : Tendsto (fun n => infΔ n + ((n + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) := by
-    simpa using hinf_lim.add hinv
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hrhs (fun _ => zero_le) hw_le
 
 /-- **Block repetition for the `B`-operator** (the analogue of Proposition 7.6.8 for `B`).
 Repeating each `w k` exactly `R` times and scaling `γ` to `γ R` changes the law of
@@ -992,7 +664,8 @@ theorem transportCost_edist_sq_inv_one_add_blockRepeat_le
       (measurable_const.sub ((measurable_const.sub measurable_min).pow_const R))).neg.exp
   have hY'm : Measurable Y' :=
     Finset.measurable_sum _ fun r _ => (measurable_const.mul (measurable_pi_apply r)).neg.exp
-  obtain ⟨hY_law, hD1_int, hD1_le, hD2_int, hD2_le⟩ := lemma_7_6_9_minCoupling hR hγ
+  obtain ⟨hY_law, hD1_int, hD1_le, hD2_int, hD2_le⟩ :=
+    map_exp_neg_min_coupling_and_integral_abs_sub_le hR hγ
   let S : (Fin N → Fin R → ℝ) → ℝ := fun x => 1 + ∑ k : Fin N, Y (x k) * w k
   let S' : (Fin N → Fin R → ℝ) → ℝ := fun x => 1 + ∑ k : Fin N, Y' (x k) * w k
   have hSm : Measurable S := measurable_const.add
@@ -1432,39 +1105,18 @@ theorem exists_assignment_operatorB {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2)
     (∀ {ν : Measure ℝ} [IsProbabilityMeasure ν],
       ν (Ici (0 : ℝ)) = 1 → ∀ {C : ℝ≥0∞}, C ≠ ⊤ → ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C →
       ∃ (Bν : Measure ℝ), IsProbabilityMeasure Bν ∧ Bν (Icc (0 : ℝ) 1) = 1 ∧
-        ∀ {N : ℕ}, 1 ≤ β * N → ∀ {w : Fin N → ℝ}, 0 ≤ w →
-          let Q := Measure.pi fun _ : Fin N => weightLaw[β * N]
-          transportCost (fun x y : ℝ => edist x y ^ 2) Bν
-              (Q.map fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹) ≤
-            ENNReal.ofReal ((18 / (β ^ 2 * N) + 32 / (β ^ 4 * N ^ 2)) *
-              ((N : ℝ)⁻¹ * ∑ k : Fin N, w k ^ 2)) +
-            ENNReal.ofReal (32 / β ^ 2) *
-              transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w)) ∧
+        IsAssignmentOperatorB β ν Bν) ∧
     (∀ {ν ν' Bν Bν' : Measure ℝ}
       [IsProbabilityMeasure ν] [IsProbabilityMeasure ν']
       [IsProbabilityMeasure Bν] [IsProbabilityMeasure Bν'],
       ν (Ici (0 : ℝ)) = 1 → (∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C) →
-      (∀ {N : ℕ}, 1 ≤ β * N → ∀ {w : Fin N → ℝ}, 0 ≤ w →
-        transportCost (fun x y : ℝ => edist x y ^ 2) Bν
-            ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map
-              fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹) ≤
-          ENNReal.ofReal ((18 / (β ^ 2 * N) + 32 / (β ^ 4 * N ^ 2)) *
-            ((N : ℝ)⁻¹ * ∑ k : Fin N, w k ^ 2)) +
-          ENNReal.ofReal (32 / β ^ 2) *
-            transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w)) →
-      (∀ {N : ℕ}, 1 ≤ β * N → ∀ {w : Fin N → ℝ}, 0 ≤ w →
-        transportCost (fun x y : ℝ => edist x y ^ 2) Bν'
-            ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map
-              fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹) ≤
-          ENNReal.ofReal ((18 / (β ^ 2 * N) + 32 / (β ^ 4 * N ^ 2)) *
-            ((N : ℝ)⁻¹ * ∑ k : Fin N, w k ^ 2)) +
-          ENNReal.ofReal (32 / β ^ 2) *
-            transportCost (fun x y : ℝ => edist x y ^ 2) ν' (empiricalMeasure w)) →
+      IsAssignmentOperatorB β ν Bν →
+      IsAssignmentOperatorB β ν' Bν' →
       transportCost (fun x y : ℝ => edist x y ^ 2) Bν Bν' ≤
         ENNReal.ofReal (128 / β ^ 2) *
           transportCost (fun x y : ℝ => edist x y ^ 2) ν ν') := by
-  -- Helper: from `Δ(emp(w k), ν) → 0` and `∫ x^4 dν ≤ C < ∞`, we get a uniform bound on
-  -- `(n_k)⁻¹ ∑ (w k)^2`! Indeed `√(E X^2) ≤ √(E Y^2) + √Δ`, or simply `E X^2 ≤ 2 E Y^2 + 2 Δ`!
+  -- From `Δ(emp(w k), ν) → 0` and `∫ x^4 dν ≤ C < ∞` we get a uniform bound on
+  -- `(n_k)⁻¹ ∑ (w k)^2`, by `E X^2 ≤ 2 E Y^2 + 2 Δ`.
   have hsecond_moment_le : ∀ {ν : Measure ℝ} [IsProbabilityMeasure ν] {n : ℕ}
       (w : Fin (n + 1) → ℝ) {C : ℝ≥0∞} (hC : C ≠ ⊤) (hν4 : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C),
       ENNReal.ofReal (((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), w i ^ 2) ≤
@@ -1613,7 +1265,8 @@ theorem exists_assignment_operatorB {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2)
       exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.one_ne_top
         θ (fun k => (hθ_props k).2.2)
     refine ⟨Bν, hBν_prob, hBν_closed (Icc 0 1) isClosed_Icc fun k => (hθ_props k).2.1, ?_⟩
-    intro N hN w hw0 Q
+    intro N hN w hw0
+    let Q := Measure.pi fun _ : Fin N => weightLaw[β * N]
     let target := Q.map fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹
     let c : ℕ → ℝ≥0∞ := fun k =>
       ENNReal.ofReal ((9 / (β ^ 2 * N_s (φ k)) + 16 / (β ^ 4 * (N_s (φ k) : ℝ) ^ 2)) *

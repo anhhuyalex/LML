@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaIntegrateOut
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -30,6 +31,10 @@ model-free form. The weights `ε k` are independent random variables; the sums a
 * `integral_sq_div_sq_mul_sq_le`: Proposition 7.4.5 in a three-term form that needs neither of
   the book's unstated hypotheses `b ≤ 1` and `M ≤ LN`.
 * `integral_sq_inv_sub_inv_le`: Lemma 7.5.11, (7.77).
+* `lintegral_sq_sum_div_sq_mul_sq_le_of_indep`: the diagonal plus off-diagonal bound for
+  `E (∑ D(x_k))² / (S² S'²)` when `S`, `S'` have lower bounds that do not depend on one or two
+  coordinates (Talagrand, Propositions 7.6.7 and 7.6.8);
+  `MeasureTheory.lintegral_pi_mul_of_update_eq` integrates out one coordinate.
 -/
 
 @[expose] public section
@@ -296,6 +301,223 @@ theorem _root_.MeasureTheory.integral_pi_mul_of_update_eq [DecidableEq ι] {α :
     (fun x s t => by simp only [hg]) hint]
   simp_rw [integral_mul_const]
   exact integral_const_mul _ _
+
+/-- **Integrating out one coordinate, `lintegral` form.** If `g` does not depend on coordinate
+`k`, then `∫⁻ x, f (x k) * g x = (∫⁻ y, f y ∂ν) * ∫⁻ x, g x` under `Measure.pi fun _ => ν`. -/
+theorem _root_.MeasureTheory.lintegral_pi_mul_of_update_eq [DecidableEq ι]
+    (ν : Measure Ω) [IsProbabilityMeasure ν] (k : ι)
+    {f : Ω → ℝ≥0∞} (hf : Measurable f) {g : (ι → Ω) → ℝ≥0∞} (hg : Measurable g)
+    (hupd : ∀ x y, g (Function.update x k y) = g x) :
+    ∫⁻ x, f (x k) * g x ∂(Measure.pi fun _ : ι => ν) =
+      (∫⁻ y, f y ∂ν) * ∫⁻ x, g x ∂(Measure.pi fun _ : ι => ν) := by
+  set P := Measure.pi fun _ : ι => ν
+  have hmp := measurePreserving_update_pi (fun _ : ι => ν) k
+  have hfg : Measurable (fun x : ι → Ω => f (x k) * g x) :=
+    (hf.comp (measurable_pi_apply k)).mul hg
+  rw [← hmp.lintegral_comp hfg,
+    lintegral_prod (f := fun p : (ι → Ω) × Ω => f (Function.update p.1 k p.2 k) *
+      g (Function.update p.1 k p.2)) (hfg.comp hmp.measurable).aemeasurable]
+  have hinner : ∀ x : ι → Ω, ∫⁻ y, f (Function.update x k y k) * g (Function.update x k y) ∂ν =
+      (∫⁻ y, f y ∂ν) * g x := fun x => by
+    simp_rw [Function.update_self, hupd]
+    exact lintegral_mul_const (g x) hf
+  simp_rw [hinner]
+  exact lintegral_const_mul _ hg
+
+/-- Generic diagonal + off-diagonal second-moment bound for `(∑_k D (x k))^2 / (S x ^ 2 * S' x ^ 2)`
+under an independent product measure `P = Measure.pi (fun _ : ι => ν)`.
+Suppose `0 ≤ D` a.e. with `D, D^2 ∈ L^1(ν)`, and `S, S'` have lower bounds `S_k, S'_k`
+(independent of coordinate `k`) and `S_{kl}, S'_{kl}` (independent of coordinates `k ≠ l`) with
+`E [S_k^{-4}], E [S'_k^{-4}], E [S_{kl}^{-4}], E [S'_{kl}^{-4}] ≤ M4`.
+Then
+`∫⁻ x, ENNReal.ofReal ((∑ k, D (x k)) ^ 2 / (S x ^ 2 * S' x ^ 2)) ∂P ≤
+  ENNReal.ofReal (|ι| * (∫ D^2 dν) * M4 + |ι|^2 * (∫ D dν)^2 * M4)`.
+
+In Talagrand's Section 7.6 this handles both Proposition 7.6.7 (repaired term I) and
+Proposition 7.6.8. -/
+theorem lintegral_sq_sum_div_sq_mul_sq_le_of_indep [DecidableEq ι]
+    (ν : Measure Ω) [IsProbabilityMeasure ν]
+    (D : Ω → ℝ) (hDm : Measurable D) (hD0 : ∀ᵐ y ∂ν, 0 ≤ D y)
+    (hD1 : Integrable D ν) (hD2 : Integrable (fun y => D y ^ 2) ν)
+    (S S' : (ι → Ω) → ℝ)
+    {M4 : ℝ} (hM4 : 0 ≤ M4)
+    (h1 : ∀ k : ι, ∃ (Sk Sk' : (ι → Ω) → ℝ),
+      Measurable Sk ∧ Measurable Sk' ∧
+      (∀ x y, Sk (Function.update x k y) = Sk x) ∧
+      (∀ x y, Sk' (Function.update x k y) = Sk' x) ∧
+      (∀ᵐ x ∂(Measure.pi fun _ : ι => ν), 0 < Sk x ∧ Sk x ≤ S x ∧ 0 < Sk' x ∧ Sk' x ≤ S' x) ∧
+      Integrable (fun x => Sk x ^ (-4 : ℝ)) (Measure.pi fun _ : ι => ν) ∧
+      Integrable (fun x => Sk' x ^ (-4 : ℝ)) (Measure.pi fun _ : ι => ν) ∧
+      ∫ x, Sk x ^ (-4 : ℝ) ∂(Measure.pi fun _ : ι => ν) ≤ M4 ∧
+      ∫ x, Sk' x ^ (-4 : ℝ) ∂(Measure.pi fun _ : ι => ν) ≤ M4)
+    (h2 : ∀ k l : ι, k ≠ l → ∃ (Skl Skl' : (ι → Ω) → ℝ),
+      Measurable Skl ∧ Measurable Skl' ∧
+      (∀ x y, Skl (Function.update x k y) = Skl x) ∧
+      (∀ x y, Skl (Function.update x l y) = Skl x) ∧
+      (∀ x y, Skl' (Function.update x k y) = Skl' x) ∧
+      (∀ x y, Skl' (Function.update x l y) = Skl' x) ∧
+      (∀ᵐ x ∂(Measure.pi fun _ : ι => ν),
+        0 < Skl x ∧ Skl x ≤ S x ∧ 0 < Skl' x ∧ Skl' x ≤ S' x) ∧
+      Integrable (fun x => Skl x ^ (-4 : ℝ)) (Measure.pi fun _ : ι => ν) ∧
+      Integrable (fun x => Skl' x ^ (-4 : ℝ)) (Measure.pi fun _ : ι => ν) ∧
+      ∫ x, Skl x ^ (-4 : ℝ) ∂(Measure.pi fun _ : ι => ν) ≤ M4 ∧
+      ∫ x, Skl' x ^ (-4 : ℝ) ∂(Measure.pi fun _ : ι => ν) ≤ M4) :
+    let P := Measure.pi fun _ : ι => ν
+    ∫⁻ x, ENNReal.ofReal ((∑ k : ι, D (x k)) ^ 2 / (S x ^ 2 * S' x ^ 2)) ∂P ≤
+      ENNReal.ofReal ((Fintype.card ι : ℝ) * (∫ y, D y ^ 2 ∂ν) * M4 +
+        (Fintype.card ι : ℝ) ^ 2 * (∫ y, D y ∂ν) ^ 2 * M4) := by
+  intro P
+  have hD0_pi : ∀ᵐ x ∂P, ∀ k : ι, 0 ≤ D (x k) := by
+    rw [ae_all_iff]
+    intro k
+    exact (measurePreserving_eval (fun _ : ι => ν) k).quasiMeasurePreserving.ae hD0
+  -- Helper: `1 / (a^2 * b^2) ≤ (a^{-4} + b^{-4}) / 2` for `a, b > 0`
+  have hAMGM : ∀ {a b : ℝ}, 0 < a → 0 < b →
+      (a ^ 2 * b ^ 2)⁻¹ ≤ (a ^ (-4 : ℝ) + b ^ (-4 : ℝ)) / 2 := fun {a b} ha hb => by
+    have ha4 : a ^ (-4 : ℝ) = (a ^ 2)⁻¹ ^ 2 := by
+      rw [rpow_neg ha.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast, inv_pow]; ring
+    have hb4 : b ^ (-4 : ℝ) = (b ^ 2)⁻¹ ^ 2 := by
+      rw [rpow_neg hb.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast, inv_pow]; ring
+    rw [ha4, hb4, mul_inv]
+    nlinarith [sq_nonneg ((a ^ 2)⁻¹ - (b ^ 2)⁻¹)]
+  -- Helper: bound `∫⁻ x, ENNReal.ofReal ((A x ^ (-4) + B x ^ (-4)) / 2) ∂P ≤ ENNReal.ofReal M4`
+  have hM4_bound : ∀ {A B : (ι → Ω) → ℝ},
+      (∀ᵐ x ∂P, 0 < A x ∧ 0 < B x) →
+      Integrable (fun x => A x ^ (-4 : ℝ)) P →
+      Integrable (fun x => B x ^ (-4 : ℝ)) P →
+      ∫ x, A x ^ (-4 : ℝ) ∂P ≤ M4 → ∫ x, B x ^ (-4 : ℝ) ∂P ≤ M4 →
+      ∫⁻ x, ENNReal.ofReal ((A x ^ (-4 : ℝ) + B x ^ (-4 : ℝ)) / 2) ∂P ≤ ENNReal.ofReal M4 := by
+    intro A B hpos hAint hBint hAle hBle
+    have hsum_int : Integrable (fun x => (A x ^ (-4 : ℝ) + B x ^ (-4 : ℝ)) / 2) P :=
+      (hAint.add hBint).div_const 2
+    have hnn : ∀ᵐ x ∂P, 0 ≤ (A x ^ (-4 : ℝ) + B x ^ (-4 : ℝ)) / 2 :=
+      hpos.mono fun x ⟨ha, hb⟩ => by positivity
+    rw [← ofReal_integral_eq_lintegral_ofReal hsum_int hnn]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [integral_div, integral_add hAint hBint]
+    linarith
+  -- Choose a measurable upper bound `G k l` for each term `D (x k) * D (x l) / (S^2 S'^2)`
+  have hterm : ∀ k l : ι, ∃ G : (ι → Ω) → ℝ≥0∞,
+      Measurable G ∧
+      (∀ᵐ x ∂P, ENNReal.ofReal (D (x k) * D (x l) / (S x ^ 2 * S' x ^ 2)) ≤ G x) ∧
+      ∫⁻ x, G x ∂P ≤ if k = l then ENNReal.ofReal ((∫ y, D y ^ 2 ∂ν) * M4)
+        else ENNReal.ofReal ((∫ y, D y ∂ν) ^ 2 * M4) := by
+    intro k l
+    by_cases hkl : k = l
+    · subst hkl
+      obtain ⟨Sk, Sk', hSkm, hSk'm, hSk_u, hSk'_u, hSk_ae, hSk_int, hSk'_int, hSk_le, hSk'_le⟩ :=
+        h1 k
+      let g : (ι → Ω) → ℝ≥0∞ := fun x =>
+        ENNReal.ofReal ((Sk x ^ (-4 : ℝ) + Sk' x ^ (-4 : ℝ)) / 2)
+      have hgm : Measurable g :=
+        (((hSkm.pow_const (-4 : ℝ)).add (hSk'm.pow_const (-4 : ℝ))).div_const 2).ennreal_ofReal
+      refine ⟨fun x => ENNReal.ofReal (D (x k) ^ 2) * g x,
+        ((hDm.comp (measurable_pi_apply k)).pow_const 2).ennreal_ofReal.mul hgm, ?_, ?_⟩
+      · filter_upwards [hD0_pi, hSk_ae] with x hD ⟨hSk0, hSkS, hSk'0, hSk'S⟩
+        rw [← ENNReal.ofReal_mul (sq_nonneg _)]
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [← sq (D (x k)), div_eq_mul_inv]
+        refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
+        have hS2 : Sk x ^ 2 * Sk' x ^ 2 ≤ S x ^ 2 * S' x ^ 2 :=
+          mul_le_mul (pow_le_pow_left₀ hSk0.le hSkS 2) (pow_le_pow_left₀ hSk'0.le hSk'S 2)
+            (sq_nonneg _) (sq_nonneg _)
+        exact (inv_anti₀ (by positivity) hS2).trans (hAMGM hSk0 hSk'0)
+      · simp only [↓reduceIte]
+        rw [lintegral_pi_mul_of_update_eq ν k (hDm.pow_const 2).ennreal_ofReal hgm
+          (fun x y => by simp only [g, hSk_u, hSk'_u])]
+        rw [← ofReal_integral_eq_lintegral_ofReal hD2
+          (Filter.Eventually.of_forall fun _ => sq_nonneg _),
+          ENNReal.ofReal_mul (integral_nonneg fun _ => sq_nonneg _)]
+        exact mul_le_mul_right (hM4_bound (hSk_ae.mono fun _ h => ⟨h.1, h.2.2.1⟩)
+          hSk_int hSk'_int hSk_le hSk'_le) _
+    · obtain ⟨Skl, Skl', hSklm, hSkl'm, hSkl_uk, hSkl_ul, hSkl'_uk, hSkl'_ul, hSkl_ae,
+        hSkl_int, hSkl'_int, hSkl_le, hSkl'_le⟩ := h2 k l hkl
+      let g : (ι → Ω) → ℝ≥0∞ := fun x =>
+        ENNReal.ofReal ((Skl x ^ (-4 : ℝ) + Skl' x ^ (-4 : ℝ)) / 2)
+      have hgm : Measurable g :=
+        (((hSklm.pow_const (-4 : ℝ)).add (hSkl'm.pow_const (-4 : ℝ))).div_const 2).ennreal_ofReal
+      refine ⟨fun x => ENNReal.ofReal (D (x k)) * (ENNReal.ofReal (D (x l)) * g x),
+        (hDm.comp (measurable_pi_apply k)).ennreal_ofReal.mul
+          ((hDm.comp (measurable_pi_apply l)).ennreal_ofReal.mul hgm), ?_, ?_⟩
+      · filter_upwards [hD0_pi, hSkl_ae] with x hD ⟨hS0, hSS, hS'0, hS'S⟩
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (hD k),
+          ← ENNReal.ofReal_mul (mul_nonneg (hD k) (hD l))]
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [div_eq_mul_inv]
+        refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (hD k) (hD l))
+        have hS2 : Skl x ^ 2 * Skl' x ^ 2 ≤ S x ^ 2 * S' x ^ 2 :=
+          mul_le_mul (pow_le_pow_left₀ hS0.le hSS 2) (pow_le_pow_left₀ hS'0.le hS'S 2)
+            (sq_nonneg _) (sq_nonneg _)
+        exact (inv_anti₀ (by positivity) hS2).trans (hAMGM hS0 hS'0)
+      · simp only [hkl, ↓reduceIte]
+        rw [lintegral_pi_mul_of_update_eq ν k hDm.ennreal_ofReal
+          (g := fun x => ENNReal.ofReal (D (x l)) * g x)
+          ((hDm.comp (measurable_pi_apply l)).ennreal_ofReal.mul hgm)
+          (fun x y => by
+            dsimp only [g]; rw [Function.update_of_ne (Ne.symm hkl), hSkl_uk, hSkl'_uk]),
+          lintegral_pi_mul_of_update_eq ν l hDm.ennreal_ofReal hgm
+          (fun x y => by dsimp only [g]; rw [hSkl_ul, hSkl'_ul])]
+        rw [← ofReal_integral_eq_lintegral_ofReal hD1 hD0]
+        have hED0 : 0 ≤ ∫ y, D y ∂ν := integral_nonneg_of_ae hD0
+        rw [ENNReal.ofReal_mul (sq_nonneg _), ENNReal.ofReal_pow hED0, sq, mul_assoc]
+        exact mul_le_mul_right (mul_le_mul_right
+          (hM4_bound (hSkl_ae.mono fun _ h => ⟨h.1, h.2.2.1⟩)
+            hSkl_int hSkl'_int hSkl_le hSkl'_le) _) _
+  choose G hGm hGae hGle using hterm
+  have hpt : ∀ᵐ x ∂P,
+      ENNReal.ofReal ((∑ k : ι, D (x k)) ^ 2 / (S x ^ 2 * S' x ^ 2)) ≤
+        ∑ k : ι, ∑ l : ι, G k l x := by
+    have hall : ∀ᵐ x ∂P, ∀ k l : ι,
+        ENNReal.ofReal (D (x k) * D (x l) / (S x ^ 2 * S' x ^ 2)) ≤ G k l x := by
+      rw [ae_all_iff]; intro k; rw [ae_all_iff]; intro l; exact hGae k l
+    filter_upwards [hD0_pi, hall] with x hD hG
+    rw [sq, sum_mul_sum, sum_div]
+    have hsum_eq : (∑ k : ι, ∑ l : ι, D (x k) * D (x l)) / (S x ^ 2 * S' x ^ 2) =
+        ∑ k : ι, ∑ l : ι, D (x k) * D (x l) / (S x ^ 2 * S' x ^ 2) := by
+      rw [sum_div]; exact sum_congr rfl fun k _ => sum_div _ _ _
+    rw [← sum_div, hsum_eq,
+      ENNReal.ofReal_sum_of_nonneg fun k _ => sum_nonneg fun l _ =>
+        div_nonneg (mul_nonneg (hD k) (hD l)) (by positivity)]
+    refine sum_le_sum fun k _ => ?_
+    rw [ENNReal.ofReal_sum_of_nonneg fun l _ =>
+      div_nonneg (mul_nonneg (hD k) (hD l)) (by positivity)]
+    exact sum_le_sum fun l _ => hG k l
+  refine (lintegral_mono_ae hpt).trans ?_
+  rw [lintegral_finsetSum _ fun k _ => Finset.measurable_sum _ fun l _ => hGm k l]
+  have hsum_le : ∑ k : ι, ∫⁻ x, ∑ l : ι, G k l x ∂P ≤
+      ∑ k : ι, ∑ l : ι,
+        (if k = l then ENNReal.ofReal ((∫ y, D y ^ 2 ∂ν) * M4)
+          else ENNReal.ofReal ((∫ y, D y ∂ν) ^ 2 * M4)) := by
+    refine sum_le_sum fun k _ => ?_
+    rw [lintegral_finsetSum _ fun l _ => hGm k l]
+    exact sum_le_sum fun l _ => hGle k l
+  refine hsum_le.trans ?_
+  -- Split `if k = l` into diagonal (`card ι` terms) + off-diagonal (`≤ (card ι)^2` terms)
+  have hsplit : ∀ k : ι,
+      ∑ l : ι, (if k = l then ENNReal.ofReal ((∫ y, D y ^ 2 ∂ν) * M4)
+        else ENNReal.ofReal ((∫ y, D y ∂ν) ^ 2 * M4)) ≤
+        ENNReal.ofReal ((∫ y, D y ^ 2 ∂ν) * M4) +
+          (Fintype.card ι : ℝ≥0∞) * ENNReal.ofReal ((∫ y, D y ∂ν) ^ 2 * M4) := fun k => by
+    calc ∑ l : ι, (if k = l then ENNReal.ofReal ((∫ y, D y ^ 2 ∂ν) * M4)
+            else ENNReal.ofReal ((∫ y, D y ∂ν) ^ 2 * M4))
+        ≤ ∑ l : ι, ((if k = l then ENNReal.ofReal ((∫ y, D y ^ 2 ∂ν) * M4) else 0) +
+            ENNReal.ofReal ((∫ y, D y ∂ν) ^ 2 * M4)) :=
+          sum_le_sum fun l _ => by split_ifs <;> simp
+      _ = ENNReal.ofReal ((∫ y, D y ^ 2 ∂ν) * M4) +
+            (Fintype.card ι : ℝ≥0∞) * ENNReal.ofReal ((∫ y, D y ∂ν) ^ 2 * M4) := by
+          rw [sum_add_distrib, sum_ite_eq, ite_eq_left (Finset.mem_univ k), sum_const, card_univ,
+            nsmul_eq_mul]
+  refine (sum_le_sum fun k _ => hsplit k).trans ?_
+  rw [sum_add_distrib, sum_const, sum_const, card_univ, nsmul_eq_mul, nsmul_eq_mul, ← mul_assoc]
+  have h1nn : 0 ≤ (Fintype.card ι : ℝ) * (∫ y, D y ^ 2 ∂ν) * M4 :=
+    mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (integral_nonneg fun _ => sq_nonneg _)) hM4
+  have h2nn : 0 ≤ (Fintype.card ι : ℝ) ^ 2 * (∫ y, D y ∂ν) ^ 2 * M4 :=
+    mul_nonneg (mul_nonneg (sq_nonneg _) (sq_nonneg _)) hM4
+  rw [ENNReal.ofReal_add h1nn h2nn, mul_assoc (Fintype.card ι : ℝ),
+    ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast,
+    mul_assoc ((Fintype.card ι : ℝ) ^ 2),
+    ENNReal.ofReal_mul (sq_nonneg (Fintype.card ι : ℝ)),
+    ENNReal.ofReal_pow (Nat.cast_nonneg _), ENNReal.ofReal_natCast, sq (Fintype.card ι : ℝ≥0∞)]
 
 /-- The coordinates of `Measure.pi fun _ => ρ`, for a law `ρ` on `[0, 1]` with
 `E e^{-t a} ≤ t^{-θ}` (`t ≥ 1`): weighted sums `∑ v a` with `0 ≤ v ≤ 1` and `s ≤ ∑ v` are positive

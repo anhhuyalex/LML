@@ -3100,7 +3100,8 @@ private lemma exists_hasDerivAt_interpSP_abs_le_of_pair_bound
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
   have hrhat_b := rhat_mem_Icc (u := u) (D' := |D|)
     (fun x => (hu.abs_deriv_le x).trans (le_abs_self D)) q
-    (fun z => integrable_exp_cavityPath_new hu.measurable (fun x => hu.le x) q z)
+    (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable
+      (fun x => hu.le x) q z)
   have hv_eq : (v : ℝ) = s * α * rhat := by
     have h1 := Real.coe_toNNReal (s * (α * rhat))
       (mul_nonneg hs.1 (mul_nonneg hα0 hrhat_b.1))

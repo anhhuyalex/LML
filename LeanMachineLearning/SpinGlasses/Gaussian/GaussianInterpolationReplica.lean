@@ -405,7 +405,7 @@ variable [Finite α] [Nonempty α] [Fintype R]
 
 /-- **Key identity of Lemma 1.4.2:** the two Gaussian integrations by parts turn the derivative
 `𝔼⟨Φ (∑ᵣ u'(σʳ) - n ⟨u'⟩)⟩` of the replica average into the covariance combination. -/
-theorem integral_replica_trig_key
+theorem integral_replica_trig_derivative_eq_covariance_sum
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
     (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (U : α → α → ℝ)
@@ -629,7 +629,8 @@ theorem hasDerivAt_integral_replica_trig
     (B := fun ω => ∑ a, (|X a ω| + |Y a ω|))
     (integrable_finsetSum _ fun a _ => (hXi a).abs.add (hYi a).abs)
     (fun ω s _ a => abs_neg_sin_mul_add_cos_mul_le_sum (fun b => X b ω) (fun b => Y b ω) s a)
-  exact hpath.congr_deriv (integral_replica_trig_key hXY hX hY h0 U hU h hM t)
+  exact hpath.congr_deriv
+    (integral_replica_trig_derivative_eq_covariance_sum hXY hX hY h0 U hU h hM t)
 
 omit [Finite α] [Nonempty α] [Fintype R] in
 /-- **Conditional Gaussian derivative of a log partition function.**  This is the natural
@@ -832,7 +833,8 @@ theorem hasDerivAt_integral_replica_trig_moving
     (g := fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω + h a)
     (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _) |>.add_const _)
     (Φ' t)
-  rw [integral_add hint1 hint2, integral_replica_trig_key hXY hX hY h0 U hU h (hM t) t]
+  rw [integral_add hint1 hint2,
+    integral_replica_trig_derivative_eq_covariance_sum hXY hX hY h0 U hU h (hM t) t]
 
 end Trig
 

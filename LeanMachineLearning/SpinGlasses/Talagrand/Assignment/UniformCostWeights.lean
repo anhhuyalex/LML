@@ -5,9 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import Mathlib.Analysis.Complex.ExponentialBounds
-public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The uniform-cost weight law (Talagrand, Section 7.4)
@@ -17,13 +16,15 @@ weights are `a(i, j) = exp (-βN c(i, j))`. With `γ = βN`, the law of one weig
 the uniform law on `[0, 1]` under `x ↦ exp (-γ x)`. The estimates of Section 7.4 use only four
 properties of this law:
 
-* (W0) `0 < a ≤ 1` almost surely (`ae_map_exp_neg_mul`);
-* (W1) `E a ≤ 1 / γ` (`integral_map_exp_neg_mul_le`);
-* (W2) `E a² ≤ 1 / (2γ)` (`integral_sq_map_exp_neg_mul_le`);
+* (W0) `0 < a ≤ 1` almost surely (`ProbabilityTheory.ae_map_exp_neg_mul`);
+* (W1) `E a ≤ 1 / γ` (`ProbabilityTheory.integral_map_exp_neg_mul_le`);
+* (W2) `E a² ≤ 1 / (2γ)` (`ProbabilityTheory.integral_sq_map_exp_neg_mul_le`);
 * (W3) `E exp (-λ a) ≤ λ ^ (-1 / (2γ))` for `γ ≥ 1` and `λ ≥ 1`
   (`integral_exp_neg_mul_map_exp_neg_mul_le`, Lemma 7.4.9).
 
-The moments come from Lemma 7.4.2, (7.39) (`integral_rpow_map_exp_neg_mul`).
+The moments (W0)–(W2) come from Lemma 7.4.2, (7.39)
+(`ProbabilityTheory.integral_rpow_map_exp_neg_mul`) and are model-independent, so they live in
+`ForMathlib/Probability/Distributions/ExpNegUniformMoments.lean`; this file keeps Lemma 7.4.9.
 
 ## References
 
@@ -32,23 +33,9 @@ The moments come from Lemma 7.4.2, (7.39) (`integral_rpow_map_exp_neg_mul`).
 
 @[expose] public section
 
-open Real MeasureTheory
+open Real MeasureTheory ProbabilityTheory
 
 namespace SpinGlasses
-
-/-- **Talagrand (7.39), the integral.** `∫₀¹ exp (-t x) dx = (1 - exp (-t)) / t` for `t ≠ 0`. -/
-theorem integral_exp_neg_mul {t : ℝ} (ht : t ≠ 0) :
-    ∫ x in (0 : ℝ)..1, exp (-(t * x)) = (1 - exp (-t)) / t := by
-  rw [intervalIntegral.integral_comp_mul_left (fun y => exp (-y)) ht,
-    intervalIntegral.integral_comp_neg (fun y => exp y), integral_exp]
-  simp [div_eq_inv_mul]
-
-/-- `∫₀¹ exp (-t x) dx ≤ 1 / t` for `t > 0`. -/
-theorem integral_exp_neg_mul_le {t : ℝ} (ht : 0 < t) :
-    ∫ x in (0 : ℝ)..1, exp (-(t * x)) ≤ 1 / t := by
-  rw [integral_exp_neg_mul ht.ne']
-  gcongr
-  linarith [exp_pos (-t)]
 
 /-- **Talagrand, Lemma 7.4.9.** For `γ ≥ 1` (the book's `βN ≥ 1`) and `λ ≥ 1`,
 `E exp (-λ exp (-γ X)) ≤ exp (-log λ / (2γ))` for `X` uniform on `[0, 1]`. Two cases, as in the
@@ -107,55 +94,6 @@ theorem integral_exp_neg_mul_exp_neg_le {γ l : ℝ} (hγ : 1 ≤ γ) (hl : 1 �
 `γ = βN`). -/
 local notation "ρ[" γ "]" =>
   Measure.map (fun x : ℝ => exp (-(γ * x))) (volume.restrict (Set.Icc (0 : ℝ) 1))
-
-/-- The weight law is a probability measure. -/
-theorem isProbabilityMeasure_map_exp_neg_mul (γ : ℝ) : IsProbabilityMeasure ρ[γ] := by
-  have : IsProbabilityMeasure (volume.restrict (Set.Icc (0 : ℝ) 1)) :=
-    ⟨by simp⟩
-  infer_instance
-
-/-- Expectations under the weight law are integrals over `[0, 1]`. -/
-theorem integral_map_exp_neg_mul {γ : ℝ} {g : ℝ → ℝ} (hg : Measurable g) :
-    ∫ a, g a ∂ρ[γ] = ∫ x in (0 : ℝ)..1, g (exp (-(γ * x))) := by
-  rw [integral_map (by fun_prop) hg.aestronglyMeasurable, integral_Icc_eq_integral_Ioc,
-    intervalIntegral.integral_of_le zero_le_one]
-
-/-- At scale `γ ≥ 0`, the weight law is supported on `[exp(-γ), 1]`. -/
-theorem ae_map_exp_neg_mul_mem_Icc {γ : ℝ} (hγ : 0 ≤ γ) :
-    ∀ᵐ a ∂ρ[γ], a ∈ Set.Icc (exp (-γ)) 1 := by
-  refine (ae_map_iff (by fun_prop) measurableSet_Icc).2
-    (ae_restrict_of_forall_mem measurableSet_Icc fun x hx => ⟨exp_le_exp.2 ?_, exp_le_one_iff.2 ?_⟩)
-  · linarith [mul_le_mul_of_nonneg_left hx.2 hγ]
-  · linarith [mul_nonneg hγ hx.1]
-
-/-- **(W0)** The weights lie in `(0, 1]` for `γ ≥ 0`. -/
-theorem ae_map_exp_neg_mul {γ : ℝ} (hγ : 0 ≤ γ) : ∀ᵐ a ∂ρ[γ], a ∈ Set.Ioc 0 1 :=
-  (ae_map_exp_neg_mul_mem_Icc hγ).mono fun _ ha => ⟨(exp_pos _).trans_le ha.1, ha.2⟩
-
-/-- **Talagrand, Lemma 7.4.2 (7.39).** `E a^p = (1 - exp (-pγ)) / (pγ)`. -/
-theorem integral_rpow_map_exp_neg_mul {γ p : ℝ} (h : p * γ ≠ 0) :
-    ∫ a, a ^ p ∂ρ[γ] = (1 - exp (-(p * γ))) / (p * γ) := by
-  rw [integral_map_exp_neg_mul (g := fun a => a ^ p) (by fun_prop), ← integral_exp_neg_mul h]
-  refine intervalIntegral.integral_congr fun x _ => ?_
-  simp only [← exp_mul]
-  ring_nf
-
-/-- **Talagrand (7.39), the bound.** `E a^p ≤ 1 / (pγ)` for `pγ > 0`. -/
-theorem integral_rpow_map_exp_neg_mul_le {γ p : ℝ} (h : 0 < p * γ) :
-    ∫ a, a ^ p ∂ρ[γ] ≤ 1 / (p * γ) := by
-  rw [integral_rpow_map_exp_neg_mul h.ne']
-  gcongr
-  linarith [exp_pos (-(p * γ))]
-
-/-- **(W1)** `E a ≤ 1 / γ`. -/
-theorem integral_map_exp_neg_mul_le {γ : ℝ} (hγ : 0 < γ) : ∫ a, a ∂ρ[γ] ≤ 1 / γ := by
-  simpa using integral_rpow_map_exp_neg_mul_le (p := 1) (γ := γ) (by simpa using hγ)
-
-/-- **(W2)** `E a² ≤ 1 / (2γ)`. -/
-theorem integral_sq_map_exp_neg_mul_le {γ : ℝ} (hγ : 0 < γ) :
-    ∫ a, a ^ 2 ∂ρ[γ] ≤ 1 / (2 * γ) := by
-  have := integral_rpow_map_exp_neg_mul_le (p := 2) (γ := γ) (by positivity)
-  simpa using this
 
 /-- **(W3), Lemma 7.4.9 for the law.** `E exp (-λ a) ≤ λ ^ (-1 / (2γ))` for `γ ≥ 1`, `λ ≥ 1`;
 this is the book's `exp (-log λ / (2βN))`. -/

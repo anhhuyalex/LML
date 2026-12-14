@@ -68,9 +68,11 @@ theorem log_integral_exp_add_sub_log_integral_exp {α : Type*} [MeasurableSpace 
   simpa only [ProbabilityTheory.cgf, ProbabilityTheory.mgf, one_mul] using
     (ProbabilityTheory.cgf_tilted he a 1 (by simpa only [one_mul] using hea)).symm
 
-/-- **Gibbs variational inequality.**  The log normalizer grows at least by the tilted average of
-the perturbation: `∫ a d(μ.tilted e) ≤ log ∫ exp (e + a) dμ - log ∫ exp e dμ` (Jensen for `exp`
-under the tilted probability measure). -/
+/-- **Gibbs variational inequality, tilted form.**  The log normalizer grows at least by the
+tilted average of the perturbation: `∫ a d(μ.tilted e) ≤ log ∫ exp (e + a) dμ - log ∫ exp e dμ`.
+This is Jensen's `integral_le_log_integral_exp` under the tilted probability measure, i.e. the
+case `Q = μ.tilted e` of `InformationTheory.integral_sub_integral_llr_le_log_integral_exp`, but
+without its σ-finiteness and integrability of `e` under the tilt. -/
 theorem integral_tilted_le_log_integral_exp_add_sub_log_integral_exp {α : Type*}
     [MeasurableSpace α] {μ : Measure α} [NeZero μ] {e a : α → ℝ}
     (he : Integrable (fun x => Real.exp (e x)) μ)
@@ -82,8 +84,7 @@ theorem integral_tilted_le_log_integral_exp_add_sub_log_integral_exp {α : Type*
   have hexp : Integrable (fun x => Real.exp (a x)) (μ.tilted e) := by
     rw [integrable_tilted_iff he]
     simpa only [smul_eq_mul, ← Real.exp_add] using hea
-  simpa only [ProbabilityTheory.cgf, ProbabilityTheory.mgf, one_mul] using
-    ProbabilityTheory.mul_integral_le_cgf ha (t := 1) (by simpa only [one_mul] using hexp)
+  exact integral_le_log_integral_exp ha hexp
 
 /-- After adjoining an independent coordinate, a perturbation of an energy on the original
 space changes its log normalizer by a log integral under the original tilt and the fresh law.

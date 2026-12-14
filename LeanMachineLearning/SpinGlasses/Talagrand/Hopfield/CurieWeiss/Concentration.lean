@@ -29,49 +29,46 @@ open Filter Topology Set
 namespace SpinGlasses
 
 /-- **The finite estimate (4.14) for an arbitrary event.** Let `φ t = β t² / 2 + h t +
-binEntropy ((1 + t) / 2)`, let `S ⊆ ℝ` with `φ ≤ b` on `S ∩ [-1, 1]`, and let `0 ≤ j ≤ N`, `N > 0`.
-Then the Gibbs mass of `{N⁻¹ ∑ σ i ∈ S}` is at most
+binEntropy ((1 + t) / 2)`, let `ι` be a finite spin type with `0 < N = card ι`, let `S ⊆ ℝ` with
+`φ ≤ b` on `S ∩ [-1, 1]`, and let `0 ≤ j ≤ N`. Then the Gibbs mass of `{N⁻¹ ∑ σ i ∈ S}` is at most
 `(e² / (2 √(2 π))) (N + 1)² exp (N b - N φ ((2 j - N) / N))`. -/
-theorem gibbs_mass_le_of_le {β h b : ℝ} {S : Set ℝ} [DecidablePred (· ∈ S)] {N j : ℕ}
-    (hN : 0 < N) (hj : j ≤ N)
+theorem gibbs_mass_le_of_le {ι : Type*} [Fintype ι] [DecidableEq ι] {β h b : ℝ}
+    {S : Set ℝ} [DecidablePred (· ∈ S)] {j : ℕ} (hN : 0 < Fintype.card ι)
+    (hj : j ≤ Fintype.card ι)
     (hS : ∀ t ∈ S ∩ Icc (-1 : ℝ) 1, β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) ≤ b) :
-    (∑ σ : Fin N → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / N ∈ S then
-          Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))
+    (∑ σ : ι → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι ∈ S then
+          Real.exp (β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+            h * ∑ i, ((σ i : ℤ) : ℝ))
         else 0) /
-      ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+      ∑ σ : ι → ℤˣ, Real.exp (β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
         h * ∑ i, ((σ i : ℤ) : ℝ)) ≤
-    Real.exp 2 / (2 * √(2 * Real.pi)) * ((N : ℝ) + 1) ^ 2 *
-      Real.exp (N * b - N * (β * ((2 * (j : ℝ) - N) / N) ^ 2 / 2 + h * ((2 * (j : ℝ) - N) / N) +
-        Real.binEntropy ((1 + (2 * (j : ℝ) - N) / N) / 2))) := by
+    Real.exp 2 / (2 * √(2 * Real.pi)) * ((Fintype.card ι : ℝ) + 1) ^ 2 *
+      Real.exp (Fintype.card ι * b - Fintype.card ι *
+        (β * ((2 * (j : ℝ) - Fintype.card ι) / Fintype.card ι) ^ 2 / 2 +
+          h * ((2 * (j : ℝ) - Fintype.card ι) / Fintype.card ι) +
+          Real.binEntropy ((1 + (2 * (j : ℝ) - Fintype.card ι) / Fintype.card ι) / 2))) := by
+  set N : ℕ := Fintype.card ι
   set φj : ℝ := β * ((2 * (j : ℝ) - N) / N) ^ 2 / 2 + h * ((2 * (j : ℝ) - N) / N) +
-    Real.binEntropy ((1 + (2 * (j : ℝ) - N) / N) / 2) with hφj
-  set L : ℝ := Real.exp 2 / (2 * √(2 * Real.pi)) with hL
-  have hL0 : 0 < L := by positivity
+    Real.binEntropy ((1 + (2 * (j : ℝ) - N) / N) / 2)
+  set L : ℝ := Real.exp 2 / (2 * √(2 * Real.pi))
   have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  -- the numerator
-  have hnum := sum_ite_exp_sq_add_le_card_add_one_mul_exp (ι := Fin N) (c := β / (2 * N))
+  have hnum := sum_ite_exp_sq_add_le_card_add_one_mul_exp (ι := ι) (c := β / (2 * N))
     (h := h) (b := N * b) (P := fun k : ℤ => ((k : ℝ) / N) ∈ S) (fun i hi hP => by
-      simp only [Fintype.card_fin] at hi hP ⊢
       rw [sum_exp_sq_add_exponent_eq β h hN]
       refine mul_le_mul_of_nonneg_left (hS _ ⟨?_, two_mul_sub_div_mem_Icc hN hi⟩) hNr.le
       simpa using hP)
-  simp only [Int.cast_sum, Fintype.card_fin] at hnum
-  -- the denominator
-  have hden := exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add (ι := Fin N)
-    (c := β / (2 * N)) (h := h) (j := j) (by simpa using hN) (by simpa using hj)
-  simp only [Fintype.card_fin] at hden
+  simp only [Int.cast_sum] at hnum
+  have hden := exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add (ι := ι)
+    (c := β / (2 * N)) (h := h) (j := j) hN hj
   rw [sum_exp_sq_add_exponent_eq β h hN] at hden
-  set Z : ℝ := ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-    h * ∑ i, ((σ i : ℤ) : ℝ)) with hZ
-  set A : ℝ := ∑ σ : Fin N → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / N ∈ S then
+  set Z : ℝ := ∑ σ : ι → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
+    h * ∑ i, ((σ i : ℤ) : ℝ))
+  set A : ℝ := ∑ σ : ι → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / N ∈ S then
     Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))
-      else 0 with hA
-  have hZ0 : 0 < Z := Finset.sum_pos (fun σ _ => Real.exp_pos _) Finset.univ_nonempty
+      else 0
+  have hZ0 : 0 < Z := Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
   have hsqrt0 : 0 < √(N : ℝ) := Real.sqrt_pos.2 hNr
-  have hsqrt1 : √(N : ℝ) ≤ N + 1 := by
-    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-    nlinarith
-  have hden' : Real.exp (N * φj) ≤ L * √(N : ℝ) * Z := hden
+  have hsqrt1 : √(N : ℝ) ≤ N + 1 := Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩
   rw [div_le_iff₀ hZ0]
   refine le_of_mul_le_mul_right ?_ hsqrt0
   have hsplit : Real.exp (N * b) = Real.exp (N * b - N * φj) * Real.exp (N * φj) := by
@@ -114,7 +111,9 @@ theorem tendsto_gibbs_mass_of_lt {β h t₀ b : ℝ} {S : Set ℝ} [DecidablePre
     · split_ifs <;> positivity
     · positivity
   · have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-    refine (gibbs_mass_le_of_le hN (hj N) hS).trans ?_
+    have hmass := gibbs_mass_le_of_le (ι := Fin N) (by simpa using hN) (by simpa using hj N) hS
+    simp only [Fintype.card_fin] at hmass
+    refine hmass.trans ?_
     have : Real.exp (N * b - N * φ ((2 * ((j N : ℕ) : ℝ) - N) / N)) ≤ Real.exp (-(δ * N)) :=
       Real.exp_le_exp.2 (by nlinarith)
     calc _ ≤ L * ((N : ℝ) + 1) ^ 2 * Real.exp (-(δ * N)) := by gcongr

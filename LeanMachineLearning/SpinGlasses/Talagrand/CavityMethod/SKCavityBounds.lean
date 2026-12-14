@@ -28,27 +28,9 @@ theorem abs_sk_cavity_overlap_le_one (N : ℕ)
     (a b : Fin (N + 1) → ℤˣ) :
     |(N + 1 : ℝ)⁻¹ *
       ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
-        fun i : Fin N => (b i.castSucc : ℝ))| ≤ 1 := by
-  have hs : ∀ i : Fin N, |(a i.castSucc : ℝ) * (b i.castSucc : ℝ)| = 1 := by
-    intro i
-    rw [abs_mul]
-    have ha : |(a i.castSucc : ℝ)| = 1 := abs_units_cast_eq_one (a i.castSucc)
-    have hb : |(b i.castSucc : ℝ)| = 1 := abs_units_cast_eq_one (b i.castSucc)
-    rw [ha, hb, one_mul]
-  have hn : (0 : ℝ) ≤ (N + 1 : ℝ)⁻¹ := by positivity
-  calc
-    _ = (N + 1 : ℝ)⁻¹ *
-        |∑ i : Fin N, (a i.castSucc : ℝ) * (b i.castSucc : ℝ)| := by
-          rw [dotProduct, abs_mul, abs_of_nonneg hn]
-    _ ≤ (N + 1 : ℝ)⁻¹ *
-        ∑ i : Fin N, |(a i.castSucc : ℝ) * (b i.castSucc : ℝ)| :=
-          mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) hn
-    _ = (N : ℝ) / (N + 1 : ℝ) := by
-          simp only [hs, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_one]
-          ring
-    _ ≤ 1 := by
-          have hp : (N : ℝ) ≤ (N + 1 : ℝ) := by exact_mod_cast Nat.le_succ N
-          exact (div_le_one (by positivity)).2 hp
+        fun i : Fin N => (b i.castSucc : ℝ))| ≤ 1 :=
+  abs_inv_mul_dotProduct_le_one (by simp) _ _ (fun i => abs_units_cast_le_one _)
+    (fun i => abs_units_cast_le_one _)
 
 /-- The covariance kernel appearing in the cavity derivative has a uniform
 bound when the scalar variance parameter belongs to `[0,1]`. -/

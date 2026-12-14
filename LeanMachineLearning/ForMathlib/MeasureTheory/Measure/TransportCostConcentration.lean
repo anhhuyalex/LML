@@ -839,7 +839,8 @@ private theorem transportCost_edist_sq_map_le_of_perm_choice
   exact le_of_eq (lintegral_congr fun ω' => lintegral_congr fun a => by
     dsimp only [U, V]; rw [hperm])
 
-/-- Existence of a measurable optimal permutation matching two empirical measures. -/
+/-- Existence of a measurable optimal permutation matching two empirical measures: the first
+minimizer `argmin` of the matching cost over `Equiv.Perm ι` (`measurable_argmin`). -/
 private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace Ω]
     [Fintype ι] (X : Ω → ι → ℝ) (hX : Measurable X) :
     ∃ τ : Ω → Ω → Equiv.Perm ι,
@@ -848,57 +849,17 @@ private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace �
         transportCost (fun x y : ℝ => edist x y ^ 2)
           (empiricalMeasure (X ω)) (empiricalMeasure (X ω')) := by
   classical
-  let cost : (ι → ℝ) → (ι → ℝ) → Equiv.Perm ι → ℝ≥0∞ := fun x y σ =>
-    (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (x k) (y (σ k)) ^ 2
-  -- Enumerate Equiv.Perm ι via Fin (Fintype.card (Equiv.Perm ι)) and pick the first minimizer
-  let e : Fin (Fintype.card (Equiv.Perm ι)) ≃ Equiv.Perm ι := (Fintype.equivFin _).symm
-  have hcost_meas : ∀ ω (σ : Equiv.Perm ι), Measurable (fun ω' : Ω => cost (X ω) (X ω') σ) :=
-    fun ω σ => measurable_const.mul (Finset.measurable_sum _ fun k _ =>
+  let _ : MeasurableSpace (Equiv.Perm ι) := ⊤
+  let cost (ω ω' : Ω) (σ : Equiv.Perm ι) : ℝ≥0∞ :=
+    (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (X ω k) (X ω' (σ k)) ^ 2
+  have hcost : ∀ ω, Measurable (cost ω) := fun ω => measurable_pi_iff.2 fun σ =>
+    measurable_const.mul (Finset.measurable_sum _ fun k _ =>
       (measurable_edist.comp (measurable_const.prodMk
         ((measurable_pi_apply (σ k)).comp hX))).pow_const 2)
-  let m : Ω → Ω → ℝ≥0∞ := fun ω ω' => ⨅ σ : Equiv.Perm ι, cost (X ω) (X ω') σ
-  have hm_meas : ∀ ω, Measurable (fun ω' : Ω => m ω ω') := fun ω =>
-    Measurable.iInf fun σ => hcost_meas ω σ
-  have hmin_exists : ∀ ω ω', ∃ j : Fin (Fintype.card (Equiv.Perm ι)),
-      cost (X ω) (X ω') (e j) = m ω ω' := fun ω ω' => by
-    obtain ⟨σ, hσ⟩ := exists_eq_ciInf_of_finite (f := cost (X ω) (X ω'))
-    exact ⟨e.symm σ, by simpa [m] using hσ⟩
-  classical
-  let S (ω ω' : Ω) : Finset (Fin (Fintype.card (Equiv.Perm ι))) :=
-    Finset.univ.filter fun j => cost (X ω) (X ω') (e j) = m ω ω'
-  have hSne : ∀ ω ω', (S ω ω').Nonempty := fun ω ω' =>
-    let ⟨j, hj⟩ := hmin_exists ω ω'; ⟨j, Finset.mem_filter.2 ⟨Finset.mem_univ j, hj⟩⟩
-  let firstIdx (ω ω' : Ω) : Fin (Fintype.card (Equiv.Perm ι)) := (S ω ω').min' (hSne ω ω')
-  have hmem_first : ∀ ω ω', cost (X ω) (X ω') (e (firstIdx ω ω')) = m ω ω' := fun ω ω' =>
-    (Finset.mem_filter.1 (Finset.min'_mem (S ω ω') (hSne ω ω'))).2
-  have hle_first : ∀ ω ω' j, cost (X ω) (X ω') (e j) = m ω ω' → firstIdx ω ω' ≤ j :=
-    fun ω ω' j hj => Finset.min'_le (S ω ω') j (Finset.mem_filter.2 ⟨Finset.mem_univ j, hj⟩)
-  refine ⟨fun ω ω' => e (firstIdx ω ω'), fun ω σ => ?_, fun ω ω' => ?_⟩
-  · set j₀ := e.symm σ
-    have hset : {ω' | e (firstIdx ω ω') = σ} =
-        {ω' | cost (X ω) (X ω') (e j₀) = m ω ω'} ∩
-          ⋂ (j : Fin (Fintype.card (Equiv.Perm ι))) (_ : j < j₀),
-            {ω' | cost (X ω) (X ω') (e j) ≠ m ω ω'} := by
-      ext ω'
-      simp only [mem_ofPred_eq, mem_inter_iff, mem_iInter]
-      have hiff : e (firstIdx ω ω') = σ ↔ firstIdx ω ω' = j₀ := by
-        constructor
-        · intro h; exact e.injective (h.trans (e.apply_symm_apply σ).symm)
-        · intro h; rw [h, e.apply_symm_apply]
-      rw [hiff]
-      constructor
-      · intro h
-        refine ⟨h ▸ hmem_first ω ω', fun j hj hjeq => hj.not_ge (h ▸ hle_first ω ω' j hjeq)⟩
-      · rintro ⟨hj₀, hlt⟩
-        refine le_antisymm (hle_first ω ω' j₀ hj₀) ?_
-        by_contra! hlt'
-        exact hlt _ hlt' (hmem_first ω ω')
-    rw [hset]
-    refine (measurableSet_eq_fun (hcost_meas ω (e j₀)) (hm_meas ω)).inter
-      (MeasurableSet.iInter fun j => MeasurableSet.iInter fun _ =>
-        (measurableSet_eq_fun (hcost_meas ω (e j)) (hm_meas ω)).compl)
-  · rw [transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2)]
-    exact hmem_first ω ω'
+  refine ⟨fun ω ω' => argmin (cost ω ω'), fun ω σ => (measurable_argmin.comp (hcost ω)) trivial,
+    fun ω ω' => ?_⟩
+  rw [transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2), argmin_spec,
+    Finset.inf'_eq_inf, Finset.inf_univ_eq_iInf]
 
 /-- **Merged permutation coupling (Talagrand, Lemmas 7.5.7 + 7.5.8 and Lemma 7.5.12).**
 Let `X : Ω → ι → ℝ` be a measurable random family on a probability space `(Ω, P)`, and let

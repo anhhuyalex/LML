@@ -1018,7 +1018,7 @@ end Bounds
 section RowSums
 
 /-- The three-family signed sum of a class-valued kernel, in the filter form. -/
-theorem sk_row_sum_aux (n : ℕ) (b : ℕ → ℝ) (x y a c : Fin n) (U V W : ℝ) :
+theorem sk_row_sum_eq_filter_sum (n : ℕ) (b : ℕ → ℝ) (x y a c : Fin n) (U V W : ℝ) :
     ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
       (b (skCavityReplicaPairCoincidences x y j) *
         (if (some (some a) = (skCavityReplicaPairMap j).1 ∧
@@ -1155,7 +1155,7 @@ theorem sk_row_sum_zero_j (b : ℕ → ℝ) (U V W : ℝ) :
             = (skCavityReplicaPairMap j).2 ∨ some (some (1 : Fin 4)) = (skCavityReplicaPairMap j).1
             ∨ some (some (1 : Fin 4)) = (skCavityReplicaPairMap j).2 then V else W)) =
       b 2 * U - 4 * b 1 * V + 3 * b 0 * W := by
-  rw [sk_row_sum_aux 4 b 0 1 0 1 U V W]
+  rw [sk_row_sum_eq_filter_sum 4 b 0 1 0 1 U V W]
   exact sk_row_sum_zero b U V W
 
 /-- The second row of the AT matrix as a sum over the replica families `j`. -/
@@ -1169,7 +1169,7 @@ theorem sk_row_sum_one_j (b : ℕ → ℝ) (U V W : ℝ) :
             = (skCavityReplicaPairMap j).2 ∨ some (some (2 : Fin 4)) = (skCavityReplicaPairMap j).1
             ∨ some (some (2 : Fin 4)) = (skCavityReplicaPairMap j).2 then V else W)) =
       b 1 * U + (b 2 - 2 * b 1 - 3 * b 0) * V + (6 * b 0 - 3 * b 1) * W := by
-  rw [sk_row_sum_aux 4 b 0 1 0 2 U V W]
+  rw [sk_row_sum_eq_filter_sum 4 b 0 1 0 2 U V W]
   exact sk_row_sum_one b U V W
 
 /-- The third row of the AT matrix as a sum over the replica families `j`. -/
@@ -1183,7 +1183,7 @@ theorem sk_row_sum_two_j (b : ℕ → ℝ) (U V W : ℝ) :
             = (skCavityReplicaPairMap j).2 ∨ some (some (3 : Fin 4)) = (skCavityReplicaPairMap j).1
             ∨ some (some (3 : Fin 4)) = (skCavityReplicaPairMap j).2 then V else W)) =
       b 0 * U + (4 * b 1 - 8 * b 0) * V + (b 2 - 8 * b 1 + 10 * b 0) * W := by
-  rw [sk_row_sum_aux 4 b 0 1 2 3 U V W]
+  rw [sk_row_sum_eq_filter_sum 4 b 0 1 2 3 U V W]
   exact sk_row_sum_two b U V W
 
 end RowSums

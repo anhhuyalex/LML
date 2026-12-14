@@ -15,7 +15,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 For a probability measure `μ` and a bounded energy `|A| ≤ a`, the log-partition function and the
 tilted average of a bounded observable are, up to errors of order `∫ A² dμ`, linear in `A`:
 
-* `MeasureTheory.integral_le_log_integral_exp`: Jensen, `∫ A ≤ log ∫ e^A`;
+* Jensen, `∫ A ≤ log ∫ e^A`, is `MeasureTheory.integral_le_log_integral_exp` (`CGFConvex.lean`);
 * `MeasureTheory.abs_log_integral_exp_sub_integral_le`:
   `|log ∫ e^A dμ - ∫ A dμ| ≤ (e^a / 2) ∫ A² dμ`;
 * `MeasureTheory.abs_integral_tilted_sub_sub_covariance_le`: for `|f| ≤ B`,
@@ -65,14 +65,6 @@ private theorem integrable_of_abs_le (hA : AEMeasurable A μ) (hAb : ∀ᵐ x �
       rw [Real.norm_eq_abs, abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _) hx 2)⟩
 
-/-- **Jensen for the log-partition function.** `∫ A dμ ≤ log ∫ e^A dμ` for a bounded energy
-under a probability measure. -/
-theorem integral_le_log_integral_exp (hA : AEMeasurable A μ) (hAb : ∀ᵐ x ∂μ, |A x| ≤ a) :
-    ∫ x, A x ∂μ ≤ Real.log (∫ x, Real.exp (A x) ∂μ) := by
-  obtain ⟨hAi, hEi, -⟩ := integrable_of_abs_le hA hAb
-  simpa only [ProbabilityTheory.cgf, ProbabilityTheory.mgf, one_mul] using
-    ProbabilityTheory.mul_integral_le_cgf hAi (t := 1) (by simpa only [one_mul] using hEi)
-
 /-- **Second-order expansion of the log-partition function.** For a probability measure and an
 energy with `|A| ≤ a`, `0 ≤ log ∫ e^A dμ - ∫ A dμ ≤ (e^a / 2) ∫ A² dμ`; here the two-sided form. -/
 theorem abs_log_integral_exp_sub_integral_le (hA : AEMeasurable A μ)
@@ -80,7 +72,7 @@ theorem abs_log_integral_exp_sub_integral_le (hA : AEMeasurable A μ)
     |Real.log (∫ x, Real.exp (A x) ∂μ) - ∫ x, A x ∂μ| ≤
       Real.exp a / 2 * ∫ x, A x ^ 2 ∂μ := by
   obtain ⟨hAi, hEi, hA2⟩ := integrable_of_abs_le hA hAb
-  rw [abs_of_nonneg (sub_nonneg.2 (integral_le_log_integral_exp hA hAb))]
+  rw [abs_of_nonneg (sub_nonneg.2 (integral_le_log_integral_exp hAi hEi))]
   have hR : ∫ x, (Real.exp (A x) - 1 - A x) ∂μ ≤ ∫ x, Real.exp a / 2 * A x ^ 2 ∂μ := by
     refine integral_mono_ae ((hEi.sub (integrable_const 1)).sub hAi) (hA2.const_mul _) ?_
     filter_upwards [hAb] with x hx

@@ -35,76 +35,19 @@ open Finset Filter MeasureTheory ProbabilityTheory Topology Set
 
 namespace SpinGlasses
 
-section FiniteVolume
-
-/-- **Arbitrary-index-type finite-volume estimate (4.14):** for any finite spin type `ι` with
-`0 < N = card ι`, `0 ≤ j ≤ N`, and `φ ≤ b` on `S ∩ [-1, 1]`, the Gibbs probability of
-`{N⁻¹ ∑ σ i ∈ S}` is at most `(e² / (2 √(2π))) (N + 1)² exp (N b - N φ ((2 j - N) / N))`. -/
-theorem gibbs_mass_le_of_le_card {ι : Type*} [Fintype ι] [DecidableEq ι] {β h b : ℝ}
-    {S : Set ℝ} [DecidablePred (· ∈ S)] {j : ℕ} (hN : 0 < Fintype.card ι)
-    (hj : j ≤ Fintype.card ι)
-    (hS : ∀ t ∈ S ∩ Icc (-1 : ℝ) 1, β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) ≤ b) :
-    (∑ σ : ι → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι ∈ S then
-          Real.exp (β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-            h * ∑ i, ((σ i : ℤ) : ℝ))
-        else 0) /
-      ∑ σ : ι → ℤˣ, Real.exp (β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-        h * ∑ i, ((σ i : ℤ) : ℝ)) ≤
-    Real.exp 2 / (2 * √(2 * Real.pi)) * ((Fintype.card ι : ℝ) + 1) ^ 2 *
-      Real.exp (Fintype.card ι * b - Fintype.card ι *
-        (β * ((2 * (j : ℝ) - Fintype.card ι) / Fintype.card ι) ^ 2 / 2 +
-          h * ((2 * (j : ℝ) - Fintype.card ι) / Fintype.card ι) +
-          Real.binEntropy ((1 + (2 * (j : ℝ) - Fintype.card ι) / Fintype.card ι) / 2))) := by
-  set N : ℕ := Fintype.card ι
-  set φj : ℝ := β * ((2 * (j : ℝ) - N) / N) ^ 2 / 2 + h * ((2 * (j : ℝ) - N) / N) +
-    Real.binEntropy ((1 + (2 * (j : ℝ) - N) / N) / 2)
-  set L : ℝ := Real.exp 2 / (2 * √(2 * Real.pi))
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hnum := sum_ite_exp_sq_add_le_card_add_one_mul_exp (ι := ι) (c := β / (2 * N))
-    (h := h) (b := N * b) (P := fun k : ℤ => ((k : ℝ) / N) ∈ S) (fun i hi hP => by
-      rw [sum_exp_sq_add_exponent_eq β h hN]
-      refine mul_le_mul_of_nonneg_left (hS _ ⟨?_, two_mul_sub_div_mem_Icc hN hi⟩) hNr.le
-      simpa using hP)
-  simp only [Int.cast_sum] at hnum
-  have hden := exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add (ι := ι)
-    (c := β / (2 * N)) (h := h) (j := j) hN hj
-  rw [sum_exp_sq_add_exponent_eq β h hN] at hden
-  set Z : ℝ := ∑ σ : ι → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-    h * ∑ i, ((σ i : ℤ) : ℝ))
-  set A : ℝ := ∑ σ : ι → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / N ∈ S then
-    Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))
-      else 0
-  have hZ0 : 0 < Z := Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hsqrt0 : 0 < √(N : ℝ) := Real.sqrt_pos.2 hNr
-  have hsqrt1 : √(N : ℝ) ≤ N + 1 := Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩
-  rw [div_le_iff₀ hZ0]
-  refine le_of_mul_le_mul_right ?_ hsqrt0
-  have hsplit : Real.exp (N * b) = Real.exp (N * b - N * φj) * Real.exp (N * φj) := by
-    rw [← Real.exp_add]; ring_nf
-  calc A * √(N : ℝ) ≤ ((N + 1) * Real.exp (N * b)) * (N + 1) := by gcongr
-    _ = ((N + 1) ^ 2 * Real.exp (N * b - N * φj)) * Real.exp (N * φj) := by
-        rw [hsplit]; ring
-    _ ≤ ((N + 1) ^ 2 * Real.exp (N * b - N * φj)) * (L * √(N : ℝ) * Z) := by gcongr
-    _ = L * ((N + 1) ^ 2) * Real.exp (N * b - N * φj) * Z * √(N : ℝ) := by ring
-
-end FiniteVolume
-
 section LDP
 
 variable {κ : Type*} {l : Filter κ} {ι : κ → Type*} [∀ n, Fintype (ι n)]
 
-/-- The Curie–Weiss Boltzmann measure on spin configurations, with the rescaled field. -/
-noncomputable def cwBoltzmann (ι : Type*) [Fintype ι] (β h₀ : ℝ) :
-    @Measure (ι → ℤˣ) ⊤ :=
-  letI : MeasurableSpace (ι → ℤˣ) := ⊤
-  Measure.count.tilted fun σ : ι → ℤˣ =>
-    β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h₀ * ∑ i, ((σ i : ℤ) : ℝ)
-
-/-- The law of the average magnetization under the finite Curie–Weiss Boltzmann measure.
-The field parameter includes the factor of inverse temperature. -/
+/-- The law of the average magnetization `N⁻¹ ∑ σ i` under the finite Curie–Weiss Boltzmann
+measure, the counting measure on `ι → ℤˣ` (with its discrete σ-algebra) tilted by
+`β / (2 N) (∑ σ)² + h₀ ∑ σ`. The field parameter includes the factor of inverse temperature.
+`cwMagLaw_apply` writes its masses as the ratios of sums used in `Concentration.lean`. -/
 noncomputable def cwMagLaw (ι : Type*) [Fintype ι] (β h₀ : ℝ) : Measure ℝ :=
   letI : MeasurableSpace (ι → ℤˣ) := ⊤
-  (cwBoltzmann ι β h₀).map fun σ : ι → ℤˣ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι
+  (Measure.count.tilted fun σ : ι → ℤˣ =>
+      β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h₀ * ∑ i, ((σ i : ℤ) : ℝ)).map
+    fun σ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι
 
 private theorem isProbabilityMeasure_cwMagLaw (ι : Type*) [Fintype ι] (β h₀ : ℝ) :
     IsProbabilityMeasure (cwMagLaw ι β h₀) := by
@@ -112,7 +55,7 @@ private theorem isProbabilityMeasure_cwMagLaw (ι : Type*) [Fintype ι] (β h₀
   have hfin : Integrable (fun σ : ι → ℤˣ => Real.exp
       (β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h₀ * ∑ i, ((σ i : ℤ) : ℝ)))
       Measure.count := .of_finite
-  have : IsProbabilityMeasure (cwBoltzmann ι β h₀) := isProbabilityMeasure_tilted hfin
+  have := isProbabilityMeasure_tilted hfin
   exact (Measure.isProbabilityMeasure_map_iff (measurable_of_finite _).aemeasurable).2 this
 
 /-- The CGF of the average magnetization at slope `card ι * k` is the log partition
@@ -164,7 +107,9 @@ theorem tendsto_inv_card_mul_cgf_cwMagLaw
   filter_upwards [hcard.eventually_gt_atTop 0] with n hN
   rw [cgf_cwMagLaw_card_mul hN, mul_sub]
 
-private theorem cwMagLaw_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (β h₀ : ℝ) {S : Set ℝ}
+/-- The mass of a measurable set `S` under `cwMagLaw` is the Gibbs probability of
+`{N⁻¹ ∑ σ i ∈ S}`, written as a ratio of sums over configurations. -/
+theorem cwMagLaw_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (β h₀ : ℝ) {S : Set ℝ}
     (hS : MeasurableSet S) [DecidablePred (· ∈ S)] :
     cwMagLaw ι β h₀ S = ENNReal.ofReal (
       (∑ σ : ι → ℤˣ, if (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι ∈ S then
@@ -186,9 +131,7 @@ private theorem cwMagLaw_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (β
       ((Finset.univ.filter fun σ : ι → ℤˣ =>
         (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι ∈ S) : Set (ι → ℤˣ)) := by
     ext σ; simp
-  rw [hpre]
-  change (cwBoltzmann ι β h₀).real _ = _
-  rw [cwBoltzmann, hreal]
+  rw [hpre, ← Measure.real, hreal]
   congr 1
   rw [Finset.sum_filter]
 
@@ -203,11 +146,7 @@ theorem curieWeiss_ldp_upper
           Icc (-1 : ℝ) 1) -
         (β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2))) :
     ∀ᶠ n in l,
-      (letI : MeasurableSpace (ι n → ℤˣ) := ⊤
-      (Measure.count.tilted fun σ : ι n → ℤˣ =>
-          β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-            h₀ * ∑ i, ((σ i : ℤ) : ℝ)).map
-        (fun σ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card (ι n))) F ≤
+      cwMagLaw (ι n) β h₀ F ≤
         ENNReal.ofReal (Real.exp (-((Fintype.card (ι n) : ℝ) * b))) := by
   classical
   set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2)
@@ -246,15 +185,9 @@ theorem curieWeiss_ldp_upper
     hφ_grid.eventually (by rw [← hΦ_eq]; exact le_mem_nhds (by linarith : Φ - δ < Φ))
   filter_upwards [hcard.eventually (eventually_gt_atTop 0), hpoly_ev, hgrid_ev] with
     n hN hpoly_n hgrid_n
-  have heq : (letI : MeasurableSpace (ι n → ℤˣ) := ⊤
-      (Measure.count.tilted fun σ : ι n → ℤˣ =>
-          β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-            h₀ * ∑ i, ((σ i : ℤ) : ℝ)).map
-        (fun σ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card (ι n))) F =
-      cwMagLaw (ι n) β h₀ F := rfl
-  rw [heq, cwMagLaw_apply_eq β h₀ hF.measurableSet]
+  rw [cwMagLaw_apply β h₀ hF.measurableSet]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hgb := gibbs_mass_le_of_le_card (ι := ι n) (β := β) (h := h₀) (b := Φ - c) (S := F)
+  have hgb := gibbs_mass_le_of_le (ι := ι n) (β := β) (h := h₀) (b := Φ - c) (S := F)
     (j := j (Fintype.card (ι n))) hN (hj _) hc_bound
   refine hgb.trans ?_
   set N : ℕ := Fintype.card (ι n)
@@ -284,11 +217,7 @@ theorem curieWeiss_ldp_lower
       (sSup ((fun u : ℝ => β * u ^ 2 / 2 + h₀ * u + Real.binEntropy ((1 + u) / 2)) ''
           Icc (-1 : ℝ) 1) -
         (β * m ^ 2 / 2 + h₀ * m + Real.binEntropy ((1 + m) / 2)) + ε)))) ≤
-      (letI : MeasurableSpace (ι n → ℤˣ) := ⊤
-      (Measure.count.tilted fun σ : ι n → ℤˣ =>
-          β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-            h₀ * ∑ i, ((σ i : ℤ) : ℝ)).map
-        (fun σ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card (ι n))) G := by
+      cwMagLaw (ι n) β h₀ G := by
   classical
   set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2)
   set Φ : ℝ := sSup (φ '' Icc (-1 : ℝ) 1)
@@ -317,13 +246,7 @@ theorem curieWeiss_ldp_lower
     hfibre.eventually (Ioi_mem_nhds (by dsimp only [Φ, φ]; linarith))
   filter_upwards [hcard.eventually (eventually_gt_atTop 0), hG_ev, hrate_ev] with n hN hGn hrate
   have hNpos : (0 : ℝ) < Fintype.card (ι n) := Nat.cast_pos.2 hN
-  have heq : (letI : MeasurableSpace (ι n → ℤˣ) := ⊤
-      (Measure.count.tilted fun σ : ι n → ℤˣ =>
-          β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-            h₀ * ∑ i, ((σ i : ℤ) : ℝ)).map
-        (fun σ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card (ι n))) G =
-      cwMagLaw (ι n) β h₀ G := rfl
-  rw [heq, cwMagLaw_apply_eq β h₀ hG.measurableSet]
+  rw [cwMagLaw_apply β h₀ hG.measurableSet]
   refine ENNReal.ofReal_le_ofReal ?_
   have hW_pos : 0 < ∑ σ : ι n → ℤˣ,
       (if ∑ i, ((σ i : ℤ)) = 2 * (j (Fintype.card (ι n)) : ℤ) - Fintype.card (ι n) then

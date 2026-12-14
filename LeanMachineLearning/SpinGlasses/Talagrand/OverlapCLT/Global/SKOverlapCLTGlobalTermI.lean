@@ -67,7 +67,7 @@ theorem sk_global_termI_term_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
   have hqhat : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 4 ∂gaussianReal 0 1 = qh :=
     (integral_tanh_pow_mul_z_sqrt_eq β q h 4).symm
-  obtain ⟨hdq, -, -, -⟩ := single_coeff_facts (by linarith) h q hfix
+  obtain ⟨hdq, -, -, -⟩ := sk_single_variance_coefficient_bounds (by linarith) h q hfix
   have hcoef : |qh - q ^ 2| ≤ 2 := by
     have h1 : |q - qh| ≤ 1 := abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix
     have h2 : |q - q ^ 2| ≤ 1 := by

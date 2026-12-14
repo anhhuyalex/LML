@@ -159,7 +159,7 @@ theorem abs_integral_pairTriple_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (h
     (E := fun z ξ => pairFieldEnergy c u (fun k => √q * z k + √(1 - q) * ξ k))
     (G := fun z τ => w (√q * z a + √(1 - q) * τ 0 a) (√q * z b + √(1 - q) * τ 0 b) *
       w (√q * z a + √(1 - q) * τ 1 a) (√q * z b' + √(1 - q) * τ 1 b')) (C := D ^ 2)
-    (isProbabilityMeasure_tilted_pairFieldEnergy hu c q)
+    (isProbabilityMeasure_pi_tilted_pairFieldEnergy hu.measurable_uncurry hu.abs_le c q)
     fun _ _ => abs_mul_le_sq_of_abs_le (hu.abs_partial_le _ _) (hu.abs_partial_le _ _)
 
 /-- A term of the triple sum with three distinct indices is within `K √c` of `r* / α²`, by

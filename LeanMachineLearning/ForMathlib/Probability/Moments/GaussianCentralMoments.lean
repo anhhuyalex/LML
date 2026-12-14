@@ -31,7 +31,7 @@ namespace ProbabilityTheory
 
 /-- The raw moments of a centered real Gaussian: `𝔼 g^(2n+1) = 0` and
 `𝔼 g^(2n) = vⁿ (2n - 1)‼`, as one statement by induction on the Stein recursion. -/
-private theorem integral_pow_gaussianReal_zero_aux (v : ℝ≥0) (n : ℕ) :
+private theorem integral_odd_and_even_pow_gaussianReal_zero (v : ℝ≥0) (n : ℕ) :
     ∫ x, x ^ (2 * n + 1) ∂gaussianReal 0 v = 0 ∧
       ∫ x, x ^ (2 * n) ∂gaussianReal 0 v = (v : ℝ) ^ n * (2 * n - 1 : ℕ)‼ := by
   induction n with
@@ -58,7 +58,7 @@ Statement adapted from TauCeti (`TauCeti/Probability/Distributions/Gaussian/Mome
 `integral_sub_pow_two_mul_gaussianReal`, commit 5bbd0c67). -/
 theorem integral_sub_pow_two_mul_gaussianReal (m : ℝ) (v : ℝ≥0) (n : ℕ) :
     ∫ x, (x - m) ^ (2 * n) ∂gaussianReal m v = (v : ℝ) ^ n * (2 * n - 1 : ℕ)‼ := by
-  rw [integral_sub_pow_gaussianReal, (integral_pow_gaussianReal_zero_aux v n).2]
+  rw [integral_sub_pow_gaussianReal, (integral_odd_and_even_pow_gaussianReal_zero v n).2]
 
 /-- Every odd power about the mean integrates to zero under a real Gaussian law.
 
@@ -66,7 +66,7 @@ Statement adapted from TauCeti (`TauCeti/Probability/Distributions/Gaussian/Mome
 `integral_sub_pow_two_mul_add_one_gaussianReal`, commit 5bbd0c67). -/
 theorem integral_sub_pow_two_mul_add_one_gaussianReal (m : ℝ) (v : ℝ≥0) (n : ℕ) :
     ∫ x, (x - m) ^ (2 * n + 1) ∂gaussianReal m v = 0 := by
-  rw [integral_sub_pow_gaussianReal, (integral_pow_gaussianReal_zero_aux v n).1]
+  rw [integral_sub_pow_gaussianReal, (integral_odd_and_even_pow_gaussianReal_zero v n).1]
 
 /-- The even central moments of a real Gaussian in factorial form:
 `𝔼 (X - m)^(2n) = (2n)! / (2ⁿ n!) vⁿ`. -/

@@ -36,7 +36,7 @@ namespace SpinGlasses
 universe u v
 
 /-- The coefficient of (6.151) dominates that of (6.62): `16 γ₀ p ≤ 320 p³ (γ₀ + γ₀³)`. -/
-theorem sixteen_mul_le_coefficient_6151 (q : ℕ) {g : ℝ} (hg : 0 ≤ g) :
+theorem sixteen_mul_mul_le_mul_pow_three_mul_add_pow_three (q : ℕ) {g : ℝ} (hg : 0 ≤ g) :
     16 * g * ((q + 1 : ℕ) : ℝ) ≤ 320 * ((q + 1 : ℕ) : ℝ) ^ 3 * (g + g ^ 3) := by
   have hp : (1 : ℝ) ≤ (q + 1 : ℕ) := by exact_mod_cast Nat.succ_pos q
   calc 16 * g * ((q + 1 : ℕ) : ℝ) = 16 * ((q + 1 : ℕ) : ℝ) * 1 ^ 2 * g := by ring
@@ -96,7 +96,7 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
   have hγr : (γ : ℝ) ≤ g := by exact_mod_cast hγ
   have h610 : 16 * g * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 :=
     mul_integral_mul_exp_mul_le_of_le hS0 le_rfl hU (by positivity)
-      (sixteen_mul_le_coefficient_6151 q hg) h151
+      (sixteen_mul_mul_le_mul_pow_three_mul_add_pow_three q hg) h151
   have h652 : 4 * γ * p * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν ≤ 1 := by
     refine mul_integral_mul_exp_mul_le_of_le hS0 (by norm_num) hU (by positivity) ?_ h610
     gcongr
@@ -510,7 +510,7 @@ theorem exists_coupling_dilutedJointDensity_le_div (q : ℕ) (hq : 1 ≤ q) (γ�
         simpa [hlam] using hγ
       have h610 : 16 * (γ₀ : ℝ) * (q + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 :=
         mul_integral_mul_exp_mul_le_of_le hS0 le_rfl hU (by positivity)
-          (sixteen_mul_le_coefficient_6151 q hg) h151
+          (sixteen_mul_mul_le_mul_pow_three_mul_add_pow_three q hg) h151
       have hb := hKm hθm hSm hθ ν hU η h610 s (by omega) hpN lam hlam'
       simp only [Nat.add_sub_cancel, hlam] at hb
       have hq1 : ((q + 1 : ℕ) : ℝ) - 1 = q := by push_cast; ring

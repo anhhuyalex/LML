@@ -78,7 +78,7 @@ theorem integral_prod_update_eq (U : L → Y → ℝ) (hU : ∀ m, ∫ y, U m y 
 omit [LinearOrder L] in
 /-- The one-coordinate marginals `V_ℓ(y) = ∫ f (update ε ℓ y)` of a probability density `f` are
 probability densities. -/
-theorem marginal_density_facts {f : (L → Y) → ℝ} (hf0 : ∀ ε, 0 ≤ f ε)
+theorem marginal_density_nonneg_integrable_integral_eq_one {f : (L → Y) → ℝ} (hf0 : ∀ ε, 0 ≤ f ε)
     (hf : Integrable f (Measure.pi fun _ : L => η))
     
     (hf1 : ∫ ε, f ε ∂(Measure.pi fun _ : L => η) = 1) (ℓ : L) :
@@ -100,7 +100,7 @@ theorem integral_abs_sub_prod_integral_update_le_two {f : (L → Y) → ℝ} (hf
         ∂(Measure.pi fun _ : L => η) ≤ 2 := by
   set π : Measure (L → Y) := Measure.pi fun _ : L => η with hπ
   set V : L → Y → ℝ := fun ℓ y => ∫ ε', f (update ε' ℓ y) ∂π with hV
-  have hfacts := fun ℓ => marginal_density_facts η hf0 hf hf1 ℓ
+  have hfacts := fun ℓ => marginal_density_nonneg_integrable_integral_eq_one η hf0 hf hf1 ℓ
   have hVp : Integrable (fun ε : L → Y => ∏ ℓ, V ℓ (ε ℓ)) π :=
     Integrable.fintype_prod fun ℓ => (hfacts ℓ).2.1
   have hVp0 : ∀ ε : L → Y, 0 ≤ ∏ ℓ, V ℓ (ε ℓ) := fun ε =>

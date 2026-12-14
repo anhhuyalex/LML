@@ -30,7 +30,7 @@ as a function of three unrelated real variables `α`, `r`, `q`.
   `∂F / ∂r = (1 / 2)(q - 𝔼 tanh²(z √r))`.
 * `SpinGlasses.hasDerivAt_integral_log_integral_exp_q`: for `q ∈ (0, 1)`, under `C²` boundedness of
   `u`, `(d/dq) 𝔼 log 𝔼_ξ exp u(√q z + √(1 - q) ξ) = -(1 / 2) r̂(q)`.
-* `SpinGlasses.abs_integral_log_integral_exp_sub_le`: `q ↦ 𝔼 log 𝔼_ξ exp u(θ(q))` is
+* `SpinGlasses.abs_integral_log_integral_exp_sub_le_mul_abs_sub`: `q ↦ 𝔼 log 𝔼_ξ exp u(θ(q))` is
   `((1 / 2) * D₁²)`-Lipschitz on `[0, 1]` under `SmartPathPotential₂`.
 * `SpinGlasses.hasDerivAt_perceptronRSFunctional_q`: for `q ∈ (0, 1)`, under `C²` boundedness of
   `u`, `∂F / ∂q = (1 / 2)(r - α r̂(q))` via Gaussian integration by parts.
@@ -219,7 +219,8 @@ theorem integral_theta_deriv_tilted_eq_neg_half_rhat
         ((measurable_deriv u).comp (by fun_prop))
     have h1 := (integral_pi_map_equiv ν_w e_q (fun f_u : Unit → ℝ => g_ξ (f_u ()))).symm
     rw [htilted_w w] at h1
-    have hprob_t := isProbabilityMeasure_tilted_cavityPath_new hu.measurable hu.le q (w ())
+    have hprob_t := isProbabilityMeasure_tilted_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable
+        hu.le q (w ())
     have h2 : (∫ f_u : Unit → ℝ, g_ξ (f_u ())
         ∂(Measure.pi fun _ : Unit =>
           (gaussianReal 0 1).tilted fun ξ => u (Real.sqrt q * w () + Real.sqrt (1 - q) * ξ))) =
@@ -262,7 +263,8 @@ theorem integral_theta_deriv_tilted_eq_neg_half_rhat
         (measurable_const.add (measurable_const.mul ((measurable_pi_apply ()).comp measurable_snd)))
     have hprob_w : IsProbabilityMeasure ν_w :=
       isProbabilityMeasure_tilted_of_ae_le hVm.aemeasurable (ae_of_all _ fun _ => hu.le _)
-    have hprob_t := isProbabilityMeasure_tilted_cavityPath_new hu.measurable hu.le q (w ())
+    have hprob_t := isProbabilityMeasure_tilted_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable
+        hu.le q (w ())
     let h_ξ (ξ : ℝ) : ℝ := deriv u (Real.sqrt q * w () + Real.sqrt (1 - q) * ξ)
     have hh_m : Measurable h_ξ := (measurable_deriv u).comp (by fun_prop)
     have h1 := (integral_pi_map_equiv ν_w e_q
@@ -336,7 +338,8 @@ theorem hasDerivAt_integral_log_integral_exp_q
     have hpos : 0 < 2 * Real.sqrt δ := by positivity
     let V_t (ξ : ℝ) : ℝ := u (Real.sqrt t * z + Real.sqrt (1 - t) * ξ)
     have hVt_m : Measurable V_t := hu.measurable.comp (by fun_prop)
-    have hprob_t := isProbabilityMeasure_tilted_cavityPath_new hu.measurable hu.le t z
+    have hprob_t := isProbabilityMeasure_tilted_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable
+        hu.le t z
     have hξ_tilted : Integrable (fun ξ : ℝ => |ξ|) (γ.tilted V_t) :=
       integrable_tilted_of_ae_le hVt_m.aemeasurable (ae_of_all _ fun _ => hu.le _)
         IsGaussian.integrable_id.abs
@@ -529,7 +532,7 @@ theorem continuousOn_integral_log_integral_exp {u : ℝ → ℝ} (hu : Continuou
 /-- **`q ↦ 𝔼 log 𝔼_ξ exp u(√q z + √(1 - q) ξ)` is `((1 / 2) * D₁²)`-Lipschitz on `[0, 1]`** under
 `SmartPathPotential₂ u B D₁ D₂`: its derivative on `(0, 1)` is `-(1 / 2) * r̂(q)` and
 `0 ≤ r̂(q) ≤ D₁²`. -/
-theorem abs_integral_log_integral_exp_sub_le
+theorem abs_integral_log_integral_exp_sub_le_mul_abs_sub
     {u : ℝ → ℝ} {B D₁ D₂ : ℝ} (hu : SmartPathPotential₂ u B D₁ D₂)
     {q₁ q₂ : ℝ} (hq₁ : q₁ ∈ Icc (0 : ℝ) 1) (hq₂ : q₂ ∈ Icc (0 : ℝ) 1) :
     |(∫ z : ℝ, Real.log (∫ ξ : ℝ,
@@ -544,7 +547,7 @@ theorem abs_integral_log_integral_exp_sub_le
     (fun q hq => ⟨-(1 / 2) * perceptronRhat u q,
       hasDerivAt_integral_log_integral_exp_q hu hq, ?_⟩) hq₂ hq₁
   have hm := rhat_mem_Icc hu.abs_deriv_le q
-    (fun z => integrable_exp_cavityPath_new hu.measurable hu.le q z)
+    (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hu.le q z)
   rw [neg_mul, abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2), abs_of_nonneg hm.1]
   exact mul_le_mul_of_nonneg_left hm.2 (by positivity)
 
@@ -709,7 +712,7 @@ theorem hasDerivWithinAt_perceptronRSFunctional_zero
   have hr_mem {a : ℝ} (ha : a ∈ Ico 0 δ) : 0 ≤ r a ∧ r a ≤ D ^ 2 * a := by
     rw [hr_fix a ha, mul_comm (D ^ 2) a]
     have hm := rhat_mem_Icc hu.abs_deriv_le (q a)
-      (fun z => integrable_exp_cavityPath_new hu.measurable hu.le (q a) z)
+      (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hu.le (q a) z)
     exact ⟨mul_nonneg ha.1 hm.1, mul_le_mul_of_nonneg_left hm.2 ha.1⟩
   have hq_mem {a : ℝ} (ha : a ∈ Ico 0 δ) : 0 ≤ q a ∧ q a ≤ r a ∧ q a ≤ 1 := by
     have hmem : q a ∈ Icc (0 : ℝ) 1 := by
@@ -916,7 +919,7 @@ theorem exists_branch_taylor_perceptronRSFunctional_le (D : ℝ) :
     have haK₂ : a * K₂ ≤ 1 := (mul_le_mul_of_nonneg_left hK_le₂ ha0).trans haK
     have hq_sub := h_sub hd hb ha0 haK₂ (hspec a ha0 ha_ub).1 (hspec a ha0 ha_ub).2
       (hspec b hb0 hb_ub).1 (hspec b hb0 hb_ub).2
-    have hψ_sub := abs_integral_log_integral_exp_sub_le hu
+    have hψ_sub := abs_integral_log_integral_exp_sub_le_mul_abs_sub hu
       (hq_mem_all a ha0 ha_ub) (hq_mem_all b hb0 hb_ub)
     calc |F'_br a - F'_br b|
         ≤ (1 / 2) * D ^ 2 * |q a - q b| := hψ_sub

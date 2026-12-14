@@ -18,7 +18,7 @@ spin observable `f` of two replicas, the derivative `d/dt ν_t(f)` is bounded by
 
 * `SpinGlasses.exists_abs_pairTerm_le`: each pair term of (5.22) is bounded by (5.77) applied to
   four replicas `Option (Option (Fin 2))` and `F̃ = f ∘ (some ∘ some)`;
-* `SpinGlasses.abs_deriv_le_arith_five_five_three`: the constant bookkeeping, `ν_t ≤ e^{16} ν_1`
+* `SpinGlasses.le_of_le_eight_mul_of_le_exp_eight_mul`: the constant bookkeeping, `ν_t ≤ e^{16} ν_1`
   on nonnegative two-replica observables (5.19);
 * `SpinGlasses.exists_abs_deriv_integral_le`: **(5.80)**, from `abs_deriv_sub_pairCombination_le`
   (5.14), (5.22), the eight pair terms with weights `1, -2, 3` and the two lemmas above.
@@ -109,7 +109,7 @@ theorem exists_abs_pairTerm_le :
 
 /-- Arithmetic of the constants in Corollary 5.5.3: `8 (L a² D X Y + (K/s + L ρ) X) + 8·4 D²a²/m X`
 with `X, Y` at time `t` bounded by `e⁸` times the ones at time `1`. -/
-theorem abs_deriv_le_arith_five_five_three {L Kc a D ρ s m X Y X1 Y1 E : ℝ} (hL : 0 ≤ L)
+theorem le_of_le_eight_mul_of_le_exp_eight_mul {L Kc a D ρ s m X Y X1 Y1 E : ℝ} (hL : 0 ≤ L)
     (hK : 0 ≤ Kc) (ha : 0 ≤ a) (hD : 0 ≤ D) (hρ : 0 ≤ ρ) (hs : 0 < s) (hsm : s ≤ m)
     (haD : a * D ≤ 1) (hX : 0 ≤ X) (hY : 0 ≤ Y) (hX1 : X ≤ Real.exp 8 * X1)
     (hY1 : Y ≤ Real.exp 8 * Y1) (hX10 : 0 ≤ X1)
@@ -170,7 +170,7 @@ Proof: `abs_deriv_sub_pairCombination_le`, then the eight pair terms (weights `1
 `exists_abs_pairTerm_le`, and `ν_t` is replaced by `ν_1` by (5.19)
 (`integral_integral_pi_pairFieldEnergy_le_exp_mul`, `ν_t(h) ≤ e^{16} ν_1(h)` for `h ≥ 0` over two
 replicas; needs `D² a³ ≤ 1`, `v ≤ 1`).
-The arithmetic is `abs_deriv_le_arith_five_five_three`. -/
+The arithmetic is `le_of_le_eight_mul_of_le_exp_eight_mul`. -/
 theorem exists_abs_deriv_integral_le :
     ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
@@ -246,7 +246,7 @@ theorem exists_abs_deriv_integral_le :
     refine Real.sqrt_le_iff.2 ⟨hm0.le, ?_⟩
     nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have hDa : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 := by linarith
-  refine le_of_le_of_eq (abs_deriv_le_arith_five_five_three (L := L1) (Kc := Kc1)
+  refine le_of_le_of_eq (le_of_le_eight_mul_of_le_exp_eight_mul (L := L1) (Kc := Kc1)
     (a := (M : ℝ) / ((N : ℝ) + 1)) (D := D) (ρ := ρ) (s := √((N : ℝ) + 1)) (m := (N : ℝ) + 1)
     hL1 hKc1 haM0 hD hρ (Real.sqrt_pos.2 hm0) hsm hDa (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
     (sqrt_le_exp_eight_mul hf2) (sqrt_le_exp_eight_mul hR2) (Real.sqrt_nonneg _) ?_) (by ring)

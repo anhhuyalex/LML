@@ -46,7 +46,8 @@ and avoids a measure-preserving change of variables on the *nested* disorder
 
 * `SpinGlasses.map_skHamiltonian_succ`, `SpinGlasses.map_skHamiltonian_eq_add`: the two cavity
   decompositions in law.
-* `SpinGlasses.integral_log_partition_succ_eq`, `SpinGlasses.integral_log_partition_eq_aux`
+* `SpinGlasses.integral_log_partition_succ_eq`,
+  `SpinGlasses.integrable_and_integral_log_partition_eq_cavity`
   (Eqs. (1.55)–(1.56)): `𝔼 log Z_{N+1}` and `𝔼 log Z_N` as expectations of
   `log ∑_σ exp (β H'(σ)) · 2 cosh (β z(σ))` and `log ∑_σ exp (β (H'(σ) + y(σ)))`.
 * `SpinGlasses.aizenman_sims_starr_representation` (Eq. (1.58)): `A_N` is the expectation, over
@@ -460,7 +461,7 @@ theorem integral_log_partition_succ_eq {β : ℝ} (N : ℕ) :
 
 /-- **`𝔼 log Z_N` through the cavity** ([Panchenko, 2013, Eq. (1.56)]): since `H_N = H' + y` in
 law, `𝔼 log Z_N = 𝔼 log ∑_σ exp (β (H'(σ) + y(σ)))`. -/
-theorem integral_log_partition_eq_aux {β : ℝ} {N : ℕ} (hN : 0 < N) :
+theorem integrable_and_integral_log_partition_eq_cavity {β : ℝ} {N : ℕ} (hN : 0 < N) :
     Integrable (fun q : (Fin N × Fin N → ℝ) × (Fin N × Fin N → ℝ) =>
         Real.log (∑ σ : Fin N → ℤˣ, Real.exp (β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *
             ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of (fun i j => q.1 (i, j)) *ᵥ
@@ -508,7 +509,7 @@ theorem integrable_and_eq_aizenman_sims_starr {β : ℝ} {N : ℕ} (hN : 0 < N)
         ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N] =
         ∫ u, F u ∂(γ[Fin N × Fin N]) := by
   obtain ⟨h1i, h1⟩ := integral_log_partition_succ_eq H hH (β := β) N
-  obtain ⟨h2i, h2⟩ := integral_log_partition_eq_aux H hH (β := β) hN
+  obtain ⟨h2i, h2⟩ := integrable_and_integral_log_partition_eq_cavity H hH (β := β) hN
   have hae : ∀ᵐ u ∂(γ[Fin N × Fin N]),
       ((∫ ζ : Fin (N + 1) ⊕ Fin N → ℝ,
           Real.log (∑ σ : Fin N → ℤˣ, Real.exp (β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *

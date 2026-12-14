@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
@@ -56,11 +57,6 @@ theorem integral_integral_pi_snoc (μ : Measure X) [SigmaFinite μ] {n : ℕ}
         ∂(Measure.pi fun _ : Fin n => μ) ∂μ := by
   rw [integral_pi_snoc, integral_prod _ hf]
 
-private theorem hbd_aux {α : Type*} [MeasurableSpace α] {m : Measure α} [IsFiniteMeasure m]
-    {f : α → ℝ} {C : ℝ} (hf : Measurable f) (h : ∀ x, |f x| ≤ C) : Integrable f m :=
-  Integrable.of_bound hf.aestronglyMeasurable C
-    (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact h x)
-
 /-- **Reordering a bounded double integral over `Fin (n + 1) → X` and a second variable.** For a
 bounded jointly measurable `K`, the integral over `z` and `w` becomes: first the last coordinate
 `c` of `z`, then its first `n` coordinates `a`, all inside the integral in `w`. -/
@@ -80,12 +76,12 @@ theorem integral_integral_pi_snoc_swap {W : Type*} [MeasurableSpace W] (μ : Mea
         (measurable_swap : Measurable (Prod.swap : X × (Fin n → X) → (Fin n → X) × X))
       convert h using 2 with p
       exact (MeasurableEquiv.finSuccProd_symm_apply n (p.2, p.1)).symm
-  rw [integral_integral_swap (hbd_aux hK fun p => hC _ _)]
+  rw [integral_integral_swap (integrable_of_measurable_bound hK fun p => hC _ _)]
   refine integral_congr_ae (ae_of_all _ fun w => ?_)
   beta_reduce
   rw [integral_integral_pi_snoc μ (fun z => K z w)
-    (hbd_aux ((hKz w).comp hsn) fun p => hC _ _)]
+    (integrable_of_measurable_bound ((hKz w).comp hsn) fun p => hC _ _)]
   exact integral_integral_swap (f := fun (c : X) (a : Fin n → X) => K (Fin.snoc a c) w)
-    (hbd_aux ((hKz w).comp hsn) fun p => hC _ _)
+    (integrable_of_measurable_bound ((hKz w).comp hsn) fun p => hC _ _)
 
 end MeasureTheory

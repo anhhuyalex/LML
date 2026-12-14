@@ -52,18 +52,6 @@ end FreeEnergyNotation
 
 variable {u : ℝ → ℝ → ℝ} {D c : ℝ}
 
-/-- The Gibbs laws of the auxiliary system are probability measures. -/
-theorem isProbabilityMeasure_pi_tilted_pairFieldEnergy {m : ℕ}
-    (hum : Measurable (Function.uncurry u)) (hu : ∀ x y, |u x y| ≤ D) (c q : ℝ) (z : Fin m → ℝ) :
-    IsProbabilityMeasure ((Measure.pi fun _ : Fin m => γ).tilted
-      fun ξ => pairFieldEnergy c u fun k => √q * z k + √(1 - q) * ξ k) :=
-  isProbabilityMeasure_tilted_of_ae_le
-    ((measurable_pairFieldSum hum c univ measurable_pi_apply).comp
-      (measurable_pi_iff.mpr fun k => by fun_prop)).aemeasurable
-    (ae_of_all _ fun ξ => (le_abs_self _).trans (by
-      simpa only [pairFieldEnergy_def, card_univ, Fintype.card_fin] using
-        abs_pairFieldSum_le (c := c) hu (univ : Finset (Fin m)) _))
-
 /-- The Gibbs average of the empirical field `c ∑_k u(θ_k, y)` at a point `y` is jointly
 measurable in the disorder and `y`. -/
 theorem measurable_integral_pi_tilted_empiricalField {m : ℕ}

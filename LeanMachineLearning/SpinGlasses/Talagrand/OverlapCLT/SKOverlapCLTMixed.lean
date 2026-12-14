@@ -167,7 +167,7 @@ theorem sk_T_mixed_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
   refine ⟨C₁ + MP * C₂ + MP * MS * C₃ + 1, by positivity, fun β h q hfix hb N => ?_⟩
   intro E bmean T νT qh α D B2 E0
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
-  obtain ⟨hdq, hD, hB0, hB2⟩ := single_coeff_facts (by linarith) h q hfix
+  obtain ⟨hdq, hD, hB0, hB2⟩ := sk_single_variance_coefficient_bounds (by linarith) h q hfix
   have hα : 0 ≤ α ∧ α ≤ 1 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   have hβ4 : β ^ 2 ≤ 1 / 4 := by linarith
   have hDα := three_quarters_le_one_sub_sq_mul hα.2 hβ4

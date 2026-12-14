@@ -121,8 +121,8 @@ theorem hanen_lead_bracket_eq (N : ℝ) (hN : 0 < N + 1) (b A : ℝ) :
 /-- **Algebraic core of the leading-term shift.** If the two brackets' parameters `A`, `Am`
 (with `θ A_m` against `A`) and the two cosh averages `Jm`, `J` are `ε = 1/√t` close, then the two
 leading terms are `O(t^{-(2p+1)/2})` close. All hypotheses are about plain real numbers. -/
-theorem hanen_shift_core (p : ℕ) (t θ b A Am Jm J ε : ℝ) (ht : 2 ≤ t) (hθ0 : 0 ≤ θ)
-    (hθ1 : θ ≤ 1) (hb0 : 0 ≤ b) (hb : b ≤ 1 / 4) (hε : ε = 1 / Real.sqrt t)
+theorem abs_hanen_leading_term_sub_le_of_close (p : ℕ) (t θ b A Am Jm J ε : ℝ) (ht : 2 ≤ t)
+    (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) (hb0 : 0 ≤ b) (hb : b ≤ 1 / 4) (hε : ε = 1 / Real.sqrt t)
     (hA : A ∈ Set.Icc (0 : ℝ) (4 / 3)) (hAm : Am ∈ Set.Icc (0 : ℝ) (4 / 3))
     (hδ : |θ * Am - A| ≤ 13 * ε) (hJ1 : |Jm| ≤ 1) (hJ : |Jm - J| ≤ 4 * p * ε) :
     |(4 * (t⁻¹ + b * (θ * Am / t))) ^ p * Jm - (4 * (t⁻¹ + b * (A / t))) ^ p * J| ≤
@@ -331,7 +331,8 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
         exact inv_le_one_of_one_le₀ (one_le_pow₀ (Real.one_le_cosh _)))
     simpa [Real.norm_eq_abs] using this
   rw [← mul_pow, hβmsq, hlead]
-  exact (hanen_shift_core p t θ (β ^ 2) A Am _ _ ε ht2 hθ0 hθle (sq_nonneg β) hβ2 hε hAbd
+  exact (abs_hanen_leading_term_sub_le_of_close p t θ (β ^ 2) A Am _ _ ε ht2 hθ0 hθle (sq_nonneg β)
+      hβ2 hε hAbd
     hAmbd hδ hJ1 hJ).trans
     (div_le_div_of_nonneg_right (by linarith) (by positivity))
 
@@ -389,7 +390,7 @@ theorem hanen_even_identity (p : ℕ) (t b α A J card a2p : ℝ) (ht : 0 < t) (
     _ = _ := by ring
 
 /-- Final bookkeeping of the three error terms of the even case, over plain reals. -/
-theorem hanen_even_final (K1 K4 K5 c X R : ℝ) (hR : 0 < R) :
+theorem add_mul_div_add_mul_div_le_add_one_div (K1 K4 K5 c X R : ℝ) (hR : 0 < R) :
     K1 / R + c * (X * K4 / R) + c * (K5 / R) ≤ (K1 + c * (X * K4 + K5) + 1) / R := by
   have e : K1 / R + c * (X * K4 / R) + c * (K5 / R) = (K1 + c * (X * K4 + K5)) / R := by ring
   rw [e]
