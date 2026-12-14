@@ -890,11 +890,12 @@ The compact-cover argument is adapted from
         ProbabilityTheory.iSup_mul_sub_nonneg_of_tendsto_cgf_zero,
         ProbabilityTheory.eventually_exp_le_measure_of_tilted_ge}
   \leanok
-\zksource{Chapter 1, Section~1.2.3, Theorem~3, lower bound}
-Let $a_n\to\infty$ along a filter, let $X$ be a finite-dimensional real normed space
-with measurable open sets, and let $\mu_n$ eventually be finite nonzero measures.
-Suppose that for slopes $t$ in a neighborhood of $k$ in the continuous dual $X^*$,
-the exponentials $e^{a_n t(z)}$ are eventually integrable and
+\zksource{Section~1.2.3, Theorem~3}
+
+Let $X$ be a finite-dimensional real normed space with measurable open sets.
+Along a filter, let $a_n\to\infty$ and let $\mu_n$ eventually be finite nonzero measures.
+For slopes $t$ near $k$ in the continuous dual $X^*$, assume that
+$e^{a_n t(z)}$ is eventually integrable and
 \[
   a_n^{-1}\log\int e^{a_n t(z)}\,\mathrm{d}\mu_n(z)\longrightarrow\Lambda(t)\in\mathbb R.
 \]
@@ -938,6 +939,7 @@ continuous affine functions. The signed tests bound its sublevel sets.
         ProbabilityTheory.eventually_measure_isClosed_le_exp_of_tendsto_cgf_dual_toReal,
         ProbabilityTheory.eventually_exp_le_measure_isOpen_of_tendsto_norm_fderiv_cgf_dual,
         ProbabilityTheory.isCompact_sublevel_iSup_apply_sub_of_ne_bot,
+        ProbabilityTheory.iSup_apply_sub_nonneg_of_tendsto_cgf_dual_zero,
         HasSubgradientWithinAt.sub_of_hasFDerivWithinAt,
         HasSubgradientWithinAt.not_tendsto_norm_fderiv_atTop}
   \leanok
@@ -946,7 +948,8 @@ continuous affine functions. The signed tests bound its sublevel sets.
 Let $X$ and the speed be as above. Let $\Lambda$ be extended real with effective
 domain $D=\{k\mid\Lambda(k)<+\infty\}$ containing a neighborhood of zero.
 Assume $\Lambda$ never takes the value $-\infty$. Its conjugate has compact real
-sublevel sets. For the upper bound it suffices that the exponential moments
+sublevel sets. It is nonnegative for probability laws along a nontrivial filter
+with the specified moment limit at zero. For the upper bound it suffices that the exponential moments
 are eventually integrable and the scaled log moments converge to $\Lambda$ on $D$.
 The closed-set bound uses all slopes in $D$.
 

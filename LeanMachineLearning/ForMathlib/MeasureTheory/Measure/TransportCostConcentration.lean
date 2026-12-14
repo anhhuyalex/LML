@@ -101,7 +101,7 @@ theorem sum_tentFunction_eq_one {a b : ℝ} {n : ℕ} (hab : a < b) (hn : 0 < n)
     linarith [hx.2]
   have hval : ∀ i : Fin (n + 1), tentFunction a b n i x = max 0 (1 - |t - (i : ℝ)|) := fun i => by
     unfold tentFunction
-    congr 2
+    congr 3
     rw [ht_def]
     field_simp
     ring
@@ -204,7 +204,9 @@ theorem transportCost_edist_le_of_partitionOfUnity {Y ι : Type*} [MeasurableSpa
       ≤ ∑ i, δ * (∫⁻ x, ENNReal.ofReal (φ i x) ∂μ) := by
         refine Finset.sum_le_sum fun i _ => ?_
         have : IsFiniteMeasure (μ.withDensity (fun x => ENNReal.ofReal (φ i x))) :=
-          ⟨by rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]; exact (hfin i).lt_top⟩
+          ⟨by
+            rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
+            exact (hfin i).lt_top⟩
         have : IsFiniteMeasure ((∫⁻ x, ENNReal.ofReal (φ i x) ∂μ) • Measure.dirac (c i)) :=
           ⟨by simp [smul_apply, (hfin i).lt_top]⟩
         have hTi : MeasurableSet (S ∩ {x | φ i x ≠ 0}) :=
@@ -288,7 +290,8 @@ theorem transportCost_edist_le_of_partitionOfUnity_pair {Y ι : Type*} [Measurab
     set A' : Measure Y := ∑ i, (a i - w i) • Measure.dirac (c i)
     set B' : Measure Y := ∑ i, (b i - w i) • Measure.dirac (c i)
     have hsplit : ∀ (u : ι → ℝ≥0∞), (∀ i, w i ≤ u i) →
-        ∑ i, u i • Measure.dirac (c i) = X + ∑ i, (u i - w i) • Measure.dirac (c i) := fun u hu => by
+        ∑ i, u i • Measure.dirac (c i) = X + ∑ i, (u i - w i) • Measure.dirac (c i) :=
+      fun u hu => by
       rw [← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun i _ => by rw [← add_smul, add_tsub_cancel_of_le (hu i)]
     have hwfin : ∑ i, w i ≠ ⊤ := ne_of_lt (lt_of_le_of_lt (Finset.sum_le_sum fun i _ => hwa i)
@@ -339,7 +342,7 @@ theorem transportCost_edist_le_of_partitionOfUnity_pair {Y ι : Type*} [Measurab
   refine (t1.trans (add_le_add le_rfl t2)).trans ?_
   refine (add_le_add h1 (add_le_add h3 h2)).trans ?_
   calc δ + (D * ∑ i, (a i - min (a i) (b i)) + δ)
-      = 2 * δ + D * ∑ i, (a i - min (a i) (b i)) := by rw [two_mul]; ring
+      = 2 * δ + D * ∑ i, (a i - min (a i) (b i)) := by rw [two_mul, add_comm (D * _), ← add_assoc]
     _ ≤ 2 * δ + D * ∑ i, ENNReal.ofReal |∫ x, φ i x ∂μ - ∫ x, φ i x ∂ν| := by
         gcongr with i
         exact hdiff i
@@ -412,19 +415,56 @@ theorem transportCost_edist_sq_le_sum_tentFunction {a b : ℝ} (hab : a < b) {n 
         linarith
     exact abs_sub_le_iff.2 ⟨by linarith [hi.2, hj.1], by linarith [hi.1, hj.2]⟩
 
+/-- **Lipschitz property of `tentFunction`.** `tentFunction a b n i` is `(n / (b - a))`-Lipschitz.
+-/
+theorem lipschitzWith_tentFunction {a b : ℝ} (hab : a < b) {n : ℕ} (hn : 0 < n)
+    (i : Fin (n + 1)) :
+    LipschitzWith ((n : NNReal) / (b - a).toNNReal) (tentFunction a b n i) := by
+  have hba : 0 < b - a := sub_pos.2 hab
+  have hstep : 0 < (b - a) / n := div_pos hba (Nat.cast_pos.2 hn)
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  unfold tentFunction
+  rw [Real.dist_eq, Real.dist_eq]
+  have h1 : |max 0 (1 - |(x - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|) -
+      max 0 (1 - |(y - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|)| ≤
+      |(1 - |(x - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|) -
+        (1 - |(y - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|)| := by
+    have := abs_max_sub_max_le_abs (1 - |(x - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|)
+      (1 - |(y - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|) 0
+    rwa [max_comm _ 0, max_comm _ 0] at this
+  refine h1.trans ?_
+  have h2 : |(1 - |(x - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|) -
+      (1 - |(y - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|)| =
+      |(|(x - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|) -
+        (|(y - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|)| := by
+    rw [show (1 - |(x - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|) -
+      (1 - |(y - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|) =
+      -(|(x - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)| -
+        |(y - (a + (i : ℝ) * (b - a) / n)) / ((b - a) / n)|) by ring, abs_neg]
+  rw [h2]
+  refine (abs_abs_sub_abs_le_abs_sub _ _).trans ?_
+  rw [← sub_div, show (x - (a + (i : ℝ) * (b - a) / n)) - (y - (a + (i : ℝ) * (b - a) / n)) =
+    x - y by ring, abs_div, abs_of_pos hstep]
+  have hK : (((n : NNReal) / (b - a).toNNReal : NNReal) : ℝ) = (n : ℝ) / (b - a) := by
+    simp [Real.coe_toNNReal _ hba.le]
+  rw [hK]
+  have : |x - y| / ((b - a) / n) = (n : ℝ) / (b - a) * |x - y| := by field_simp
+  rw [this]
+
 /-- **Corollary 7.5.6 (generic form).** If `μ_N` and `ν_N` are random probability measures
-supported on `[a, b]` such that for every continuous function `f : ℝ → ℝ`,
+supported on `[a, b]` such that for every bounded Lipschitz function `f : ℝ → ℝ`,
 `E (∫ f dμ_N - ∫ f dν_N)² → 0`, then `∫⁻ ω, Δ(μ_N ω, ν_N ω) ∂P_N → 0`. -/
 theorem tendsto_lintegral_transportCost_edist_sq_of_tendsto_integral_sq
     {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)] {P : ∀ N, Measure (Ω N)}
     [∀ N, IsProbabilityMeasure (P N)]
     {a b : ℝ} (hab : a < b)
     (μ ν : ∀ N, Ω N → Measure ℝ)
-    [∀ N ω, IsProbabilityMeasure (μ N ω)] [∀ N ω, IsProbabilityMeasure (ν N ω)]
-    (hμ : ∀ N ω, μ N ω (Icc a b)ᶜ = 0) (hν : ∀ N ω, ν N ω (Icc a b)ᶜ = 0)
-    (hmeas : ∀ (f : ℝ → ℝ), Continuous f → ∀ N,
+    (hμp : ∀ N ω, IsProbabilityMeasure (μ N ω)) (hνp : ∀ N ω, IsProbabilityMeasure (ν N ω))
+    (hμ : ∀ᶠ N in atTop, ∀ᵐ ω ∂(P N), μ N ω (Icc a b)ᶜ = 0)
+    (hν : ∀ᶠ N in atTop, ∀ᵐ ω ∂(P N), ν N ω (Icc a b)ᶜ = 0)
+    (hmeas : ∀ (f : ℝ → ℝ) (K : NNReal), LipschitzWith K f → (∀ x, 0 ≤ f x ∧ f x ≤ 1) → ∀ N,
       Measurable (fun ω => ∫ x, f x ∂(μ N ω) - ∫ x, f x ∂(ν N ω)))
-    (hlim : ∀ (f : ℝ → ℝ), Continuous f →
+    (hlim : ∀ (f : ℝ → ℝ) (K : NNReal), LipschitzWith K f → (∀ x, 0 ≤ f x ∧ f x ≤ 1) →
       Tendsto (fun N => ∫ ω, (∫ x, f x ∂(μ N ω) - ∫ x, f x ∂(ν N ω)) ^ 2 ∂(P N))
         atTop (𝓝 0)) :
     Tendsto (fun N => ∫⁻ ω, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N ω) (ν N ω)
@@ -463,7 +503,9 @@ theorem tendsto_lintegral_transportCost_edist_sq_of_tendsto_integral_sq
         |∫ x, tentFunction a b n i x ∂(μ N ω) - ∫ x, tentFunction a b n i x ∂(ν N ω)| ∂(P N))
         atTop (𝓝 0) := by
     intro i
-    have hsq_lim := hlim (tentFunction a b n i) (continuous_tentFunction a b n i)
+    have hsq_lim := hlim (tentFunction a b n i) ((n : NNReal) / (b - a).toNNReal)
+      (lipschitzWith_tentFunction hab hn_pos i)
+      (fun x => ⟨tentFunction_nonneg a b n i x, tentFunction_le_one a b n i x⟩)
     have hsqrt_lim : Tendsto (fun N => ENNReal.ofReal (Real.sqrt
         (∫ ω, (∫ x, tentFunction a b n i x ∂(μ N ω) -
           ∫ x, tentFunction a b n i x ∂(ν N ω)) ^ 2 ∂(P N)))) atTop (𝓝 0) := by
@@ -473,7 +515,9 @@ theorem tendsto_lintegral_transportCost_edist_sq_of_tendsto_integral_sq
       simpa using ENNReal.tendsto_ofReal h1
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsqrt_lim
       (fun _ => zero_le) (fun N => ?_)
-    have hm := hmeas (tentFunction a b n i) (continuous_tentFunction a b n i) N
+    have hm := hmeas (tentFunction a b n i) ((n : NNReal) / (b - a).toNNReal)
+      (lipschitzWith_tentFunction hab hn_pos i)
+      (fun x => ⟨tentFunction_nonneg a b n i x, tentFunction_le_one a b n i x⟩) N
     have hbd : ∀ ω, |∫ x, tentFunction a b n i x ∂(μ N ω) -
         ∫ x, tentFunction a b n i x ∂(ν N ω)| ≤ 1 := fun ω => by
       have hle1 : ∀ (ρ : Measure ℝ) [IsProbabilityMeasure ρ],
@@ -487,8 +531,8 @@ theorem tendsto_lintegral_transportCost_edist_sq_of_tendsto_integral_sq
                     exact tentFunction_le_one a b n i x))
                   (integrable_const 1) (tentFunction_le_one a b n i)
             _ = 1 := by simp⟩
-      have h1 := hle1 (μ N ω)
-      have h2 := hle1 (ν N ω)
+      have h1 := @hle1 (μ N ω) (hμp N ω)
+      have h2 := @hle1 (ν N ω) (hνp N ω)
       exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
     have hint2 : Integrable (fun ω => (∫ x, tentFunction a b n i x ∂(μ N ω) -
         ∫ x, tentFunction a b n i x ∂(ν N ω)) ^ 2) (P N) :=
@@ -533,17 +577,20 @@ theorem tendsto_lintegral_transportCost_edist_sq_of_tendsto_integral_sq
           simpa using (hterm j).add ih
       exact hsum_tendsto Finset.univ
     simpa using ENNReal.Tendsto.const_mul (ENNReal.Tendsto.const_mul hs (Or.inr hDt)) (Or.inr hDt)
-  filter_upwards [(ENNReal.tendsto_nhds_zero.1 hsum_lim) (ε / 2) (ENNReal.half_pos hε.ne')] with N hN
+  filter_upwards [(ENNReal.tendsto_nhds_zero.1 hsum_lim) (ε / 2) (ENNReal.half_pos hε.ne'),
+    hμ, hν] with N hN hμN hνN
   have hmi : ∀ i : Fin (n + 1), Measurable (fun ω => ENNReal.ofReal
       |∫ x, tentFunction a b n i x ∂(μ N ω) - ∫ x, tentFunction a b n i x ∂(ν N ω)|) := fun i =>
-    (continuous_abs.measurable.comp (hmeas _ (continuous_tentFunction a b n i) N)).ennreal_ofReal
+    (continuous_abs.measurable.comp (hmeas _ _ (lipschitzWith_tentFunction hab hn_pos i)
+      (fun x => ⟨tentFunction_nonneg a b n i x, tentFunction_le_one a b n i x⟩) N)).ennreal_ofReal
   calc ∫⁻ ω, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N ω) (ν N ω) ∂(P N)
       ≤ ∫⁻ ω, ENNReal.ofReal (b - a) * (2 * ENNReal.ofReal ((b - a) / n) +
           ENNReal.ofReal (b - a) * ∑ i : Fin (n + 1), ENNReal.ofReal
             |∫ x, tentFunction a b n i x ∂(μ N ω) - ∫ x, tentFunction a b n i x ∂(ν N ω)|)
           ∂(P N) :=
-        lintegral_mono fun ω =>
-          transportCost_edist_sq_le_sum_tentFunction hab hn_pos (μ N ω) (ν N ω) (hμ N ω) (hν N ω)
+        lintegral_mono_ae (hμN.and hνN |>.mono fun ω ⟨h1, h2⟩ =>
+          @transportCost_edist_sq_le_sum_tentFunction _ _ hab _ hn_pos (μ N ω) (ν N ω)
+            (hμp N ω) (hνp N ω) h1 h2)
     _ = ENNReal.ofReal (b - a) * (2 * ENNReal.ofReal ((b - a) / n)) +
           ENNReal.ofReal (b - a) * (ENNReal.ofReal (b - a) * ∑ i : Fin (n + 1),
             ∫⁻ ω, ENNReal.ofReal |∫ x, tentFunction a b n i x ∂(μ N ω) -
@@ -561,10 +608,11 @@ end TentPartition
 section PermutationCoupling
 
 /-- Given a measurable choice of permutation `τ : Ω → Equiv.Perm ι` (with the discrete σ-algebra),
-coupling `F (a ∘ τ ω') x` with `F a (X ω')` under `P ⊗ ρ^ι` bounds `Δ(L_a(F(a, x)), L_{ω',a}(F(a, X ω')))`
-by `∫⁻ ω', ∫⁻ a, edist (F a (x ∘ (τ ω')⁻¹)) (F a (X ω')) ^ 2 ∂ρ^ι ∂P`. -/
+coupling `F (a ∘ τ ω') x` with `F a (X ω')` under `P ⊗ ρ^ι` bounds
+`Δ(L_a(F(a, x)), L_{ω',a}(F(a, X ω')))` by
+`∫⁻ ω', ∫⁻ a, edist (F a (x ∘ (τ ω')⁻¹)) (F a (X ω')) ^ 2 ∂ρ^ι ∂P`. -/
 private theorem transportCost_edist_sq_map_le_of_perm_choice
-    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι]
+    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     (P : Measure Ω) [IsProbabilityMeasure P]
     (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
     (X : Ω → ι → ℝ) (hX : Measurable X)
@@ -576,6 +624,7 @@ private theorem transportCost_edist_sq_map_le_of_perm_choice
     transportCost (fun u v : ℝ => edist u v ^ 2)
         (Q.map (fun a => F a x)) ((P.prod Q).map (fun p => F p.2 (X p.1))) ≤
       ∫⁻ ω', ∫⁻ a, edist (F a (x ∘ (τ ω').symm)) (F a (X ω')) ^ 2 ∂Q ∂P := by
+  classical
   intro Q
   have hmp_perm : ∀ (σ : Equiv.Perm ι), MeasurePreserving (fun a : ι → ℝ => a ∘ σ) Q Q := by
     intro σ
@@ -620,12 +669,13 @@ private theorem transportCost_edist_sq_map_le_of_perm_choice
 
 /-- Existence of a measurable optimal permutation matching two empirical measures. -/
 private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace Ω]
-    [Fintype ι] [Nonempty ι] [DecidableEq ι] (X : Ω → ι → ℝ) (hX : Measurable X) :
+    [Fintype ι] [Nonempty ι] (X : Ω → ι → ℝ) (hX : Measurable X) :
     ∃ τ : Ω → Ω → Equiv.Perm ι,
       (∀ ω σ, MeasurableSet {ω' | τ ω ω' = σ}) ∧
       ∀ ω ω', (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (X ω k) (X ω' (τ ω ω' k)) ^ 2 =
         transportCost (fun x y : ℝ => edist x y ^ 2)
           (empiricalMeasure (X ω)) (empiricalMeasure (X ω')) := by
+  classical
   let cost : (ι → ℝ) → (ι → ℝ) → Equiv.Perm ι → ℝ≥0∞ := fun x y σ =>
     (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (x k) (y (σ k)) ^ 2
   -- Enumerate Equiv.Perm ι via Fin (Fintype.card (Equiv.Perm ι)) and pick the first minimizer
@@ -640,10 +690,17 @@ private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace �
   have hmin_exists : ∀ ω ω', ∃ j : Fin (Fintype.card (Equiv.Perm ι)),
       cost (X ω) (X ω') (e j) = m ω ω' := fun ω ω' => by
     obtain ⟨σ, hσ⟩ := exists_eq_ciInf_of_finite (f := cost (X ω) (X ω'))
-    exact ⟨e.symm σ, by simpa [m] using hσ.symm⟩
-  let firstIdx : Ω → Ω → Fin (Fintype.card (Equiv.Perm ι)) := fun ω ω' =>
-    Finset.min' (Finset.univ.filter fun j => cost (X ω) (X ω') (e j) = m ω ω')
-      (let ⟨j, hj⟩ := hmin_exists ω ω'; ⟨j, Finset.mem_filter.2 ⟨Finset.mem_univ j, hj⟩⟩)
+    exact ⟨e.symm σ, by simpa [m] using hσ⟩
+  classical
+  let S (ω ω' : Ω) : Finset (Fin (Fintype.card (Equiv.Perm ι))) :=
+    Finset.univ.filter fun j => cost (X ω) (X ω') (e j) = m ω ω'
+  have hSne : ∀ ω ω', (S ω ω').Nonempty := fun ω ω' =>
+    let ⟨j, hj⟩ := hmin_exists ω ω'; ⟨j, Finset.mem_filter.2 ⟨Finset.mem_univ j, hj⟩⟩
+  let firstIdx (ω ω' : Ω) : Fin (Fintype.card (Equiv.Perm ι)) := (S ω ω').min' (hSne ω ω')
+  have hmem_first : ∀ ω ω', cost (X ω) (X ω') (e (firstIdx ω ω')) = m ω ω' := fun ω ω' =>
+    (Finset.mem_filter.1 (Finset.min'_mem (S ω ω') (hSne ω ω'))).2
+  have hle_first : ∀ ω ω' j, cost (X ω) (X ω') (e j) = m ω ω' → firstIdx ω ω' ≤ j :=
+    fun ω ω' j hj => Finset.min'_le (S ω ω') j (Finset.mem_filter.2 ⟨Finset.mem_univ j, hj⟩)
   refine ⟨fun ω ω' => e (firstIdx ω ω'), fun ω σ => ?_, fun ω ω' => ?_⟩
   · set j₀ := e.symm σ
     have hset : {ω' | e (firstIdx ω ω') = σ} =
@@ -651,7 +708,7 @@ private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace �
           ⋂ (j : Fin (Fintype.card (Equiv.Perm ι))) (_ : j < j₀),
             {ω' | cost (X ω) (X ω') (e j) ≠ m ω ω'} := by
       ext ω'
-      simp only [mem_setOf_eq, mem_inter_iff, mem_iInter]
+      simp only [mem_ofPred_eq, mem_inter_iff, mem_iInter]
       have hiff : e (firstIdx ω ω') = σ ↔ firstIdx ω ω' = j₀ := by
         constructor
         · intro h; exact e.injective (h.trans (e.apply_symm_apply σ).symm)
@@ -659,21 +716,17 @@ private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace �
       rw [hiff]
       constructor
       · intro h
-        have hmem : j₀ ∈ Finset.univ.filter fun j => cost (X ω) (X ω') (e j) = m ω ω' :=
-          h ▸ Finset.min'_mem _ _
-        refine ⟨(Finset.mem_filter.1 hmem).2, fun j hj hjeq => ?_⟩
-        have hle : firstIdx ω ω' ≤ j := Finset.min'_le _ _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hjeq⟩)
-        exact hj.not_ge (h ▸ hle)
+        refine ⟨h ▸ hmem_first ω ω', fun j hj hjeq => hj.not_ge (h ▸ hle_first ω ω' j hjeq)⟩
       · rintro ⟨hj₀, hlt⟩
-        refine le_antisymm (Finset.min'_le _ _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hj₀⟩)) ?_
+        refine le_antisymm (hle_first ω ω' j₀ hj₀) ?_
         by_contra! hlt'
-        exact hlt _ hlt' (Finset.mem_filter.1 (Finset.min'_mem _ _)).2
+        exact hlt _ hlt' (hmem_first ω ω')
     rw [hset]
     refine (measurableSet_eq_fun (hcost_meas ω (e j₀)) (hm_meas ω)).inter
       (MeasurableSet.iInter fun j => MeasurableSet.iInter fun _ =>
         (measurableSet_eq_fun (hcost_meas ω (e j)) (hm_meas ω)).compl)
   · rw [transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2)]
-    exact (Finset.mem_filter.1 (Finset.min'_mem _ _)).2
+    exact hmem_first ω ω'
 
 /-- **Merged permutation coupling (Talagrand, Lemmas 7.5.7 + 7.5.8 and Lemma 7.5.12).**
 Let `X : Ω → ι → ℝ` be a measurable random family on a probability space `(Ω, P)`, and let
@@ -683,9 +736,9 @@ Let `X : Ω → ι → ℝ` be a measurable random family on a probability space
 2. For all `x, y` in a permutation-invariant set `A` carrying `X` a.s.,
    `∫⁻ a, edist (F a x) (F a y) ^ 2 ∂Q ≤ C * (card ι)⁻¹ * ∑ k, edist (x k) (y k) ^ 2`.
 
-Then, writing `μ̄ ω = Q.map (fun a => F a (X ω))` and `μ' = (P.prod Q).map (fun p => F p.2 (X p.1))`,
-we have
-`∫⁻ ω, Δ(μ̄ ω, μ') ∂P ≤ C * ∫⁻ p, Δ(empiricalMeasure (X p.1), empiricalMeasure (X p.2)) ∂(P.prod P)`.
+Then, writing `μ̄ ω = Q.map (fun a => F a (X ω))` and
+`μ' = (P.prod Q).map (fun p => F p.2 (X p.1))`, we have
+`∫⁻ ω, Δ(μ̄ ω, μ') ∂P ≤ C * ∫⁻ p, Δ(empiricalMeasure (X p.1), empiricalMeasure (X p.2)) ∂(P × P)`.
 
 This avoids both Kantorovich duality (A.74) and Jensen's inequality for random measures. -/
 theorem lintegral_transportCost_edist_sq_map_le_of_perm_invariant
@@ -724,28 +777,34 @@ theorem lintegral_transportCost_edist_sq_map_le_of_perm_invariant
     rw [← hτ_opt ω ω']
     congr 1
     exact Fintype.sum_equiv (τ ω ω').symm _ _ fun k => by simp
-  have hmeas_Δ : Measurable (fun p : Ω × Ω => transportCost (fun x y : ℝ => edist x y ^ 2)
-      (empiricalMeasure (X p.1)) (empiricalMeasure (X p.2))) :=
-    (measurable_transportCost_empiricalMeasure (measurable_edist.pow_const 2)).comp
-      ((hX.comp measurable_fst).prodMk (hX.comp measurable_snd))
-  calc ∫⁻ ω, transportCost (fun x y : ℝ => edist x y ^ 2)
-          (Q.map (fun a => F a (X ω))) ((P.prod Q).map (fun p => F p.2 (X p.1))) ∂P
-      ≤ ∫⁻ ω, ∫⁻ ω', ∫⁻ a, edist (F a (X ω ∘ (τ ω ω').symm)) (F a (X ω')) ^ 2 ∂Q ∂P ∂P :=
-        lintegral_mono hpt
-    _ ≤ ∫⁻ ω, ∫⁻ ω', C * transportCost (fun x y : ℝ => edist x y ^ 2)
-          (empiricalMeasure (X ω)) (empiricalMeasure (X ω')) ∂P ∂P := by
-        refine lintegral_mono_ae (hXA.mono fun ω hω => ?_)
-        exact lintegral_mono_ae (hXA.mono fun ω' hω' => hinner_le ω hω ω' hω')
-    _ = C * ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-          (empiricalMeasure (X p.1)) (empiricalMeasure (X p.2)) ∂(P.prod P) := by
-        rw [lintegral_prod _ hmeas_Δ.aemeasurable]
-        have h1 : ∀ ω, ∫⁻ ω', C * transportCost (fun x y : ℝ => edist x y ^ 2)
-            (empiricalMeasure (X ω)) (empiricalMeasure (X ω')) ∂P =
-            C * ∫⁻ ω', transportCost (fun x y : ℝ => edist x y ^ 2)
-              (empiricalMeasure (X ω)) (empiricalMeasure (X ω')) ∂P := fun ω =>
-          lintegral_const_mul _ (hmeas_Δ.comp (measurable_const.prodMk measurable_id))
-        simp_rw [h1]
-        exact lintegral_const_mul _ hmeas_Δ.lintegral_prod_right'
+  let Δfun : Ω × Ω → ℝ≥0∞ := fun p => transportCost (fun x y : ℝ => edist x y ^ 2)
+    (empiricalMeasure (X p.1)) (empiricalMeasure (X p.2))
+  have hmeas_Δ : Measurable Δfun := by
+    have hΔ_eq : Δfun = fun p : Ω × Ω =>
+        ⨅ σ : Equiv.Perm ι, (Fintype.card ι : ℝ≥0∞)⁻¹ *
+          ∑ k : ι, edist (X p.1 k) (X p.2 (σ k)) ^ 2 := by
+      ext p
+      exact transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2)
+        (X p.1) (X p.2)
+    rw [hΔ_eq]
+    refine Measurable.iInf fun σ => measurable_const.mul (Finset.measurable_sum _ fun k _ => ?_)
+    exact (measurable_edist.comp (((measurable_pi_apply k).comp (hX.comp measurable_fst)).prodMk
+      ((measurable_pi_apply (σ k)).comp (hX.comp measurable_snd)))).pow_const 2
+  have hstep1 : ∫⁻ ω, transportCost (fun x y : ℝ => edist x y ^ 2)
+      (Q.map (fun a => F a (X ω))) ((P.prod Q).map (fun p => F p.2 (X p.1))) ∂P ≤
+      ∫⁻ ω, ∫⁻ ω', ∫⁻ a, edist (F a (X ω ∘ (τ ω ω').symm)) (F a (X ω')) ^ 2 ∂Q ∂P ∂P :=
+    lintegral_mono hpt
+  have hstep2 : ∫⁻ ω, ∫⁻ ω', ∫⁻ a, edist (F a (X ω ∘ (τ ω ω').symm)) (F a (X ω')) ^ 2 ∂Q ∂P ∂P ≤
+      ∫⁻ ω, ∫⁻ ω', C * Δfun (ω, ω') ∂P ∂P :=
+    lintegral_mono_ae (hXA.mono fun ω hω =>
+      lintegral_mono_ae (hXA.mono fun ω' hω' => hinner_le ω hω ω' hω'))
+  have hstep3 : ∫⁻ ω, ∫⁻ ω', C * Δfun (ω, ω') ∂P ∂P = C * ∫⁻ p, Δfun p ∂(P.prod P) := by
+    have h1 : ∀ ω, ∫⁻ ω', C * Δfun (ω, ω') ∂P = C * ∫⁻ ω', Δfun (ω, ω') ∂P := fun ω =>
+      lintegral_const_mul C (hmeas_Δ.comp (measurable_const.prodMk measurable_id))
+    simp_rw [h1]
+    rw [lintegral_const_mul C hmeas_Δ.lintegral_prod_right',
+      lintegral_prod Δfun hmeas_Δ.aemeasurable]
+  exact hstep1.trans (hstep2.trans_eq hstep3)
 
 end PermutationCoupling
 

@@ -305,6 +305,23 @@ theorem isCompact_sublevel_iSup_apply_sub
     (((t : X →L[ℝ] ℝ) x - Λ t : ℝ) : EReal)) ⟨f j, hf j⟩).trans hx)
   exact sub_le_iff_le_add.1 h
 
+/-- The zero slope makes the conjugate nonnegative if its limiting scaled CGF comes
+from probability measures. Only the moment at zero is used. -/
+theorem iSup_apply_sub_nonneg_of_tendsto_cgf_dual_zero [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [l.NeBot] {L : (X →L[ℝ] ℝ) → EReal} (hprob : ∀ᶠ i in l, IsProbabilityMeasure (μ i))
+    (hΛ : Tendsto (fun i => (((a i)⁻¹ * cgf (0 : X → ℝ) (μ i) (a i) : ℝ) : EReal))
+      l (𝓝 (L 0))) (x : X) :
+    0 ≤ ⨆ f : X →L[ℝ] ℝ, (f x : EReal) - L f := by
+  have hconst : Tendsto (fun i => (((a i)⁻¹ * cgf (0 : X → ℝ) (μ i) (a i) : ℝ) : EReal))
+      l (𝓝 0) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hprob] with i hp
+    have := hp
+    simp [cgf_zero_fun]
+  have hzero : L 0 = 0 := tendsto_nhds_unique hΛ hconst
+  simpa only [hzero, zero_apply, EReal.coe_zero, sub_zero] using
+    (le_iSup (fun f : X →L[ℝ] ℝ => (f x : EReal) - L f) 0)
+
 omit [MeasurableSpace X] in
 /-- Compact real sublevel sets of the conjugate of an extended-real function finite in a
 neighborhood of zero. -/
@@ -763,14 +780,12 @@ theorem iSup_mul_sub_nonneg_of_tendsto_cgf_zero [l.NeBot]
     (hprob : ∀ᶠ i in l, IsProbabilityMeasure (ν i))
     (hΛ : Tendsto (fun i => (a i)⁻¹ * cgf id (ν i) 0) l (𝓝 (Λ 0))) (x : ℝ) :
     0 ≤ rate x := by
-  have hconst : Tendsto (fun i => (a i)⁻¹ * cgf id (ν i) 0) l (𝓝 0) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hprob] with i hp
-    have := hp
-    simp [cgf_zero]
-  have hzero : Λ 0 = 0 := tendsto_nhds_unique hΛ hconst
-  simpa only [zero_mul, hzero, sub_zero, EReal.coe_zero] using
-    (le_iSup (fun t : ℝ => ((t * x - Λ t : ℝ) : EReal)) 0)
+  have hlim : Tendsto (fun i => (a i)⁻¹ * cgf (0 : ℝ → ℝ) (ν i) (a i)) l (𝓝 (Λ 0)) :=
+    hΛ.congr (fun i => by rw [cgf_zero', cgf_zero_fun])
+  have h := iSup_apply_sub_nonneg_of_tendsto_cgf_dual_zero
+    (L := fun f : ℝ →L[ℝ] ℝ => (Λ (f 1) : EReal)) hprob
+    (continuous_coe_real_ereal.continuousAt.tendsto.comp hlim) x
+  simpa only [← EReal.coe_sub, iSup_apply_sub_eq_iSup_mul_sub] using h
 
 /-- The Legendre–Fenchel transform of a finite real function has compact real sublevel sets.
 The slopes `1` and `-1` bound the sublevel set, and the supremum of the continuous affine

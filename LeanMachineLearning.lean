@@ -358,6 +358,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TotalVariationCountable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
