@@ -2585,23 +2585,35 @@ theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 
         transportCost (fun x y : ℝ => edist x y ^ 2) (μ (n + N₀) a) (μbar (n + N₀) a) ≤ g n a) ∧
       Tendsto (fun n => ∫⁻ a, g n a ∂(P (n + N₀))) atTop (𝓝 0) by
     obtain ⟨g, hgm, hgle, hglim⟩ := hshift
-    refine ⟨fun N => if h : N₀ ≤ N then cast (by rw [Nat.sub_add_cancel h]) (g (N - N₀)) else fun _ => 0,
-      fun N => ?_, ?_, ?_⟩
+    let G (N : ℕ) : (Fin N → Fin (M N) → ℝ) → ℝ≥0∞ := fun a =>
+      if h : N₀ ≤ N then g (N - N₀) (fun i j => a (Fin.cast (Nat.sub_add_cancel h) i)
+        (Fin.cast (congrArg M (Nat.sub_add_cancel h)) j)) else 0
+    have hG_add : ∀ n a, G (n + N₀) a = g n a := fun n a => by
+      have h : N₀ ≤ n + N₀ := Nat.le_add_left N₀ n
+      simp only [G, dite_eq_left h]
+      have hsub : n + N₀ - N₀ = n := Nat.add_sub_cancel n N₀
+      generalize_proofs h1 h2
+      revert h1 h2
+      rw [hsub]
+      intro h1 h2
+      rfl
+    refine ⟨G, fun N => ?_, ?_, ?_⟩
     · by_cases h : N₀ ≤ N
-      · rw [dif_pos h]
-        obtain ⟨k, rfl⟩ : ∃ k, N = k + N₀ := ⟨N - N₀, (Nat.sub_add_cancel h).symm⟩
-        simpa [Nat.add_sub_cancel] using hgm k
-      · simp [dif_neg h]
+      · obtain ⟨n, rfl⟩ : ∃ n, N = n + N₀ := ⟨N - N₀, (Nat.sub_add_cancel h).symm⟩
+        have hEq : G (n + N₀) = g n := funext (hG_add n)
+        rw [hEq]; exact hgm n
+      · have hEq : G N = fun _ => 0 := funext fun a => by simp [G, h]
+        rw [hEq]; exact measurable_const
     · obtain ⟨n₁, hn₁⟩ := eventually_atTop.1 hgle
       filter_upwards [eventually_ge_atTop (n₁ + N₀)] with N hN
       have h : N₀ ≤ N := le_trans (Nat.le_add_left N₀ n₁) hN
-      rw [dif_pos h]
-      obtain ⟨k, rfl⟩ : ∃ k, N = k + N₀ := ⟨N - N₀, (Nat.sub_add_cancel h).symm⟩
-      simpa [Nat.add_sub_cancel] using hn₁ k (by omega)
+      obtain ⟨n, rfl⟩ : ∃ n, N = n + N₀ := ⟨N - N₀, (Nat.sub_add_cancel h).symm⟩
+      have hEq : G (n + N₀) = g n := funext (hG_add n)
+      rw [hEq]
+      exact hn₁ n (by omega)
     · rw [← tendsto_add_atTop_iff_nat N₀]
       refine hglim.congr fun n => ?_
-      have h : N₀ ≤ n + N₀ := Nat.le_add_left N₀ n
-      simp [dif_pos h, Nat.add_sub_cancel]
+      simp_rw [hG_add n]
   refine @exists_measurable_ge_transportCost_edist_sq_tendsto_zero
     (fun n => Fin (n + N₀) → Fin (M (n + N₀)) → ℝ) _ (fun n => P (n + N₀)) hPprob
     0 1 zero_lt_one (fun n a => μ (n + N₀) a) (fun n a => μbar (n + N₀) a)
@@ -2768,10 +2780,11 @@ theorem tendsto_lintegral_transportCost_empirical_u_bar {α β : ℝ} (hα : 0 <
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hglim
     (Eventually.of_forall fun _ => zero_le) (hgle.mono fun N hN => lintegral_mono_ae hN)
 
-/-- **Truncated Corollary 7.5.6 for the row-ratio empirical measure `ν_{N,b}`.**
+/-- **Truncated Corollary 7.5.6 for `ν_{N,b}`, with a measurable upper envelope.**
 For `α > 0`, `0 < β ≤ α / 80`, `b > 0`, with `M(N) = ⌊N(1 + α)⌋` and `γ(N) = β N`,
-`∫⁻ a, Δ(ν_{N,b} a, ν̄_{N,b} a) ∂P_N → 0` as `N → ∞`. -/
-theorem tendsto_lintegral_transportCost_empirical_w_bar_trunc {α β b : ℝ} (hα : 0 < α)
+there exist measurable functions `g_N ≥ Δ(ν_{N,b}, ν̄_{N,b})` a.e. (eventually) with
+`∫⁻ g_N ∂P_N → 0`. -/
+theorem exists_measurable_ge_empirical_w_bar_trunc {α β b : ℝ} (hα : 0 < α)
     (hβ0 : 0 < β) (hβ : β ≤ α / 80) (hb : 0 < b) :
     let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
     let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
@@ -2780,8 +2793,11 @@ theorem tendsto_lintegral_transportCost_empirical_w_bar_trunc {α β b : ℝ} (h
       empiricalMeasure (fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
     let νbarb (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
       (Q N).map (fun r => min ((∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b)
-    Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (νb N a) (νbarb N a)
-      ∂(P N)) atTop (𝓝 0) := by
+    ∃ g : ∀ N, (Fin N → Fin (M N) → ℝ) → ℝ≥0∞,
+      (∀ N, Measurable (g N)) ∧
+      (∀ᶠ N in atTop, ∀ᵐ a ∂(P N),
+        transportCost (fun x y : ℝ => edist x y ^ 2) (νb N a) (νbarb N a) ≤ g N a) ∧
+      Tendsto (fun N => ∫⁻ a, g N a ∂(P N)) atTop (𝓝 0) := by
   intro M P Q νb νbarb
   have hN_ev : ∀ᶠ N : ℕ in atTop,
       1 ≤ β * (N : ℝ) ∧ 2 ≤ N ∧
@@ -2804,7 +2820,6 @@ theorem tendsto_lintegral_transportCost_empirical_w_bar_trunc {α β b : ℝ} (h
       rw [Nat.cast_sub hMN]; nlinarith
     exact ⟨hγ, hN_ge2, hs, by nlinarith⟩
   obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 hN_ev
-  rw [← tendsto_add_atTop_iff_nat N₀]
   have hPprob : ∀ n, IsProbabilityMeasure (P (n + N₀)) := fun n => by
     let _ : IsProbabilityMeasure weightLaw[β * (n + N₀ : ℕ)] :=
       isProbabilityMeasure_map_exp_neg_mul _
@@ -2824,7 +2839,42 @@ theorem tendsto_lintegral_transportCost_empirical_w_bar_trunc {α β b : ℝ} (h
       ((Finset.measurable_sum Finset.univ fun j _ =>
         (measurable_pi_apply j).mul_const _).inv).min measurable_const
     exact ⟨by rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-  refine @tendsto_lintegral_transportCost_edist_sq_of_tendsto_integral_sq
+  suffices hshift : ∃ g : ∀ n, (Fin (n + N₀) → Fin (M (n + N₀)) → ℝ) → ℝ≥0∞,
+      (∀ n, Measurable (g n)) ∧
+      (∀ᶠ n in atTop, ∀ᵐ a ∂(P (n + N₀)),
+        transportCost (fun x y : ℝ => edist x y ^ 2) (νb (n + N₀) a) (νbarb (n + N₀) a) ≤ g n a) ∧
+      Tendsto (fun n => ∫⁻ a, g n a ∂(P (n + N₀))) atTop (𝓝 0) by
+    obtain ⟨g, hgm, hgle, hglim⟩ := hshift
+    let G (N : ℕ) : (Fin N → Fin (M N) → ℝ) → ℝ≥0∞ := fun a =>
+      if h : N₀ ≤ N then g (N - N₀) (fun i j => a (Fin.cast (Nat.sub_add_cancel h) i)
+        (Fin.cast (congrArg M (Nat.sub_add_cancel h)) j)) else 0
+    have hG_add : ∀ n a, G (n + N₀) a = g n a := fun n a => by
+      have h : N₀ ≤ n + N₀ := Nat.le_add_left N₀ n
+      simp only [G, dite_eq_left h]
+      have hsub : n + N₀ - N₀ = n := Nat.add_sub_cancel n N₀
+      generalize_proofs h1 h2
+      revert h1 h2
+      rw [hsub]
+      intro h1 h2
+      rfl
+    refine ⟨G, fun N => ?_, ?_, ?_⟩
+    · by_cases h : N₀ ≤ N
+      · obtain ⟨n, rfl⟩ : ∃ n, N = n + N₀ := ⟨N - N₀, (Nat.sub_add_cancel h).symm⟩
+        have hEq : G (n + N₀) = g n := funext (hG_add n)
+        rw [hEq]; exact hgm n
+      · have hEq : G N = fun _ => 0 := funext fun a => by simp [G, h]
+        rw [hEq]; exact measurable_const
+    · obtain ⟨n₁, hn₁⟩ := eventually_atTop.1 hgle
+      filter_upwards [eventually_ge_atTop (n₁ + N₀)] with N hN
+      have h : N₀ ≤ N := le_trans (Nat.le_add_left N₀ n₁) hN
+      obtain ⟨n, rfl⟩ : ∃ n, N = n + N₀ := ⟨N - N₀, (Nat.sub_add_cancel h).symm⟩
+      have hEq : G (n + N₀) = g n := funext (hG_add n)
+      rw [hEq]
+      exact hn₁ n (by omega)
+    · rw [← tendsto_add_atTop_iff_nat N₀]
+      refine hglim.congr fun n => ?_
+      simp_rw [hG_add n]
+  refine @exists_measurable_ge_transportCost_edist_sq_tendsto_zero
     (fun n => Fin (n + N₀) → Fin (M (n + N₀)) → ℝ) _ (fun n => P (n + N₀)) hPprob
     0 b hb (fun n a => νb (n + N₀) a) (fun n a => νbarb (n + N₀) a)
     hνprob hνbarprob ?_ ?_ ?_ ?_
@@ -2951,6 +3001,24 @@ theorem tendsto_lintegral_transportCost_empirical_w_bar_trunc {α β b : ℝ} (h
       (γ := β * ((n + N₀ : ℕ) : ℝ)) (s := α * ((n + N₀ : ℕ) : ℝ) / 2)
       hγ (by simpa using hN2) (by simpa using hs) hγs (b := b) hfK hf01
     simpa only [Finset.card_univ, Fintype.card_fin] using hcor
+
+/-- **Truncated Corollary 7.5.6 for the row-ratio empirical measure `ν_{N,b}`.**
+For `α > 0`, `0 < β ≤ α / 80`, `b > 0`, with `M(N) = ⌊N(1 + α)⌋` and `γ(N) = β N`,
+`∫⁻ a, Δ(ν_{N,b} a, ν̄_{N,b} a) ∂P_N → 0` as `N → ∞`. -/
+theorem tendsto_lintegral_transportCost_empirical_w_bar_trunc {α β b : ℝ} (hα : 0 < α)
+    (hβ0 : 0 < β) (hβ : β ≤ α / 80) (hb : 0 < b) :
+    let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
+    let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
+    let Q (N : ℕ) := Measure.pi fun _ : Fin (M N) => weightLaw[β * N]
+    let νb (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
+      empiricalMeasure (fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
+    let νbarb (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
+      (Q N).map (fun r => min ((∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b)
+    Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (νb N a) (νbarb N a)
+      ∂(P N)) atTop (𝓝 0) := by
+  obtain ⟨g, _, hgle, hglim⟩ := exists_measurable_ge_empirical_w_bar_trunc hα hβ0 hβ hb
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hglim
+    (Eventually.of_forall fun _ => zero_le) (hgle.mono fun N hN => lintegral_mono_ae hN)
 
 /-- **Proposition 7.5.9.** For `α > 0` and `0 < β ≤ min (α / 80) 2`, with `M(N) = ⌊N(1 + α)⌋`
 and `γ(N) = β N`:
@@ -3175,8 +3243,7 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
         exact ⟨by rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]; exact ENNReal.one_lt_top⟩
       have hsymm : ∀ a, transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) (μ N a) =
           transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (μ' N) := fun a => by
-        have h := transportCost_swap (c := fun x y : ℝ => edist x y ^ 2)
-          (measurable_edist.pow_const 2) (μ N a) (μ' N)
+        have h := transportCost_swap (fun x y : ℝ => edist x y ^ 2) (μ N a) (μ' N)
         have hc : (fun x y : ℝ => edist y x ^ 2) = (fun x y : ℝ => edist x y ^ 2) := by
           ext x y; rw [edist_comm]
         rwa [hc] at h
@@ -3186,7 +3253,7 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
         (Measure.quasiMeasurePreserving_fst.ae hGN).and (Measure.quasiMeasurePreserving_snd.ae hGN)
       have hG_int : ∫⁻ a, G N a ∂(P N) = 2 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)) := by
         dsimp only [G]
-        rw [lintegral_const_mul _ ((hgm N).add (h_env_meas N)), lintegral_add_left (hgm N)]
+        rw [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_add_left (hgm N)]
       calc ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)
               ∂((P N).prod (P N))
           ≤ ∫⁻ p, (2 * G N p.1 + 2 * G N p.2) ∂((P N).prod (P N)) :=
@@ -3198,15 +3265,20 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
         _ = ∫⁻ p, 2 * G N p.1 ∂((P N).prod (P N)) + ∫⁻ p, 2 * G N p.2 ∂((P N).prod (P N)) :=
             lintegral_add_left (measurable_const.mul ((hGm N).comp measurable_fst)) _
         _ = 2 * ∫⁻ p, G N p.1 ∂((P N).prod (P N)) + 2 * ∫⁻ p, G N p.2 ∂((P N).prod (P N)) := by
-            rw [lintegral_const_mul _ ((hGm N).comp measurable_fst),
-              lintegral_const_mul _ ((hGm N).comp measurable_snd)]
+            congr 1
+            · exact lintegral_const_mul' 2
+                (fun p : (Fin N → Fin (M N) → ℝ) × (Fin N → Fin (M N) → ℝ) => G N p.1)
+                ENNReal.ofNat_ne_top
+            · exact lintegral_const_mul' 2
+                (fun p : (Fin N → Fin (M N) → ℝ) × (Fin N → Fin (M N) → ℝ) => G N p.2)
+                ENNReal.ofNat_ne_top
         _ = 2 * ∫⁻ a, G N a ∂(P N) + 2 * ∫⁻ a, G N a ∂(P N) := by
             have h1 : ∫⁻ p, G N p.1 ∂((P N).prod (P N)) = ∫⁻ a, G N a ∂(P N) := by
-              rw [lintegral_prod _ ((hGm N).comp measurable_fst).aemeasurable]
+              rw [lintegral_prod (fun p => G N p.1) ((hGm N).comp measurable_fst).aemeasurable]
               simp [lintegral_const]
             have h2 : ∫⁻ p, G N p.2 ∂((P N).prod (P N)) = ∫⁻ a, G N a ∂(P N) := by
-              rw [lintegral_prod _ ((hGm N).comp measurable_snd).aemeasurable, lintegral_const,
-                measure_univ, mul_one]
+              rw [lintegral_prod (fun p => G N p.2) ((hGm N).comp measurable_snd).aemeasurable]
+              simp [lintegral_const]
             rw [h1, h2]
         _ = 4 * (2 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N))) := by
             rw [hG_int, ← add_mul]; norm_num
@@ -3215,14 +3287,752 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
     have h2 : limsup (fun N => 2 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N))) atTop ≤
         2 * limsup (fun N => ∫⁻ a, h_env N a ∂(P N)) atTop :=
       limsup_two_mul_add_le_of_tendsto_zero hglim
-    simp_rw [h_env_int] at h2
-    have h3 := limsup_const_mul_le (c := ENNReal.ofReal (2 / β ^ 2)) ENNReal.ofReal_ne_top
-      (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N p.1) (ν N p.2)
-        ∂((P N).prod (P N)))
+    have h3 : limsup (fun N => ∫⁻ a, h_env N a ∂(P N)) atTop ≤
+        ENNReal.ofReal (2 / β ^ 2) *
+          limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N p.1) (ν N p.2)
+            ∂((P N).prod (P N))) atTop := by
+      simp_rw [h_env_int]
+      exact limsup_const_mul_le (c := ENNReal.ofReal (2 / β ^ 2)) ENNReal.ofReal_ne_top _
     refine h1.trans ((mul_le_mul_right (h2.trans (mul_le_mul_right h3 2)) 4).trans_eq ?_)
     rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_ofNat 2,
       ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
     congr 2; ring
+  exact ⟨hpart1, hpart2⟩
+
+/-- **Proposition 7.5.10.** For `α > 0` and `0 < β ≤ α / 80`, with `M(N) = ⌊N(1 + α)⌋`
+and `γ(N) = β N`, writing
+`C_ν(α, β) = 32 * (2 * (2e)⁴ * (1 + α) * β³ / (α/2)⁴ + 80 * (2e)⁶ * (1 + α)² * β⁴ / (α/2)⁶)`:
+1. `limsup_N E Δ(ν_N, ν'_N) ≤ 8 * C_ν(α, β) * limsup_N E Δ(μ_N, μ_N~)` (with the factor `4` from
+   two applications of (7.72) for truncation + `2` for `ν_b` to `ν'_b`).
+2. `limsup_N E Δ(ν_N, ν_N~) ≤ 32 * C_ν(α, β) * limsup_N E Δ(μ_N, μ_N~)`.
+Crucially, `C_ν(α, β) = O_α(β³)`, so `(16 / β²) * (32 * C_ν(α, β)) = O_α(β) < 1` for small `β`. -/
+theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+    (hβ : β ≤ α / 80) :
+    let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
+    let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
+    let Q (N : ℕ) := Measure.pi fun _ : Fin (M N) => weightLaw[β * N]
+    let μ (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
+      empiricalMeasure (fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
+    let ν (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
+      empiricalMeasure (fun i : Fin N => rowRatio[a](Finset.univ, Finset.univ, i))
+    let ν' (N : ℕ) : Measure ℝ :=
+      ((P N).prod (Q N)).map (fun p =>
+        (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹)
+    let Cν : ℝ :=
+      2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
+      80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6
+    limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ∂(P N))
+        atTop ≤
+      ENNReal.ofReal (8 * Cν) *
+        limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+          (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop ∧
+    limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+        (ν N p.1) (ν N p.2) ∂((P N).prod (P N))) atTop ≤
+      ENNReal.ofReal (32 * Cν) *
+        limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+          (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop := by
+  intro M P Q μ ν ν' Cν
+  have hCν_nn : 0 ≤ Cν := by dsimp only [Cν]; positivity
+  -- Uniform 4th-moment bound: eventually E w^4 ≤ M4 := 2 * (4 * e * β / α)^4
+  let M4 : ℝ := 2 * (4 * exp 1 * β / α) ^ 4
+  have hM4_nn : 0 ≤ M4 := by dsimp only [M4]; positivity
+  -- Also uniform bound on `∫⁻ x, x^4 dν_N` and `∫⁻ x, x^4 dν'_N`
+  have hN_ev : ∀ᶠ N : ℕ in atTop,
+      1 ≤ β * (N : ℝ) ∧ 1 ≤ N ∧ 1 ≤ M N ∧
+      α * (N : ℝ) / 2 + 2 ≤ (M N - N : ℕ) ∧
+      24 * (β * (N : ℝ)) ≤ α * (N : ℝ) / 2 := by
+    obtain ⟨N₁, hN₁⟩ := exists_nat_gt (max (1 / β) (max 2 (6 / α)))
+    filter_upwards [eventually_ge_atTop (max N₁ 2)] with N hN
+    have hN_ge1 : (N₁ : ℝ) ≤ N := by exact_mod_cast le_trans (le_max_left _ _) hN
+    have hN_ge2 : 2 ≤ N := le_trans (le_max_right _ _) hN
+    have h1β : 1 / β < N := lt_of_lt_of_le ((le_max_left _ _).trans_lt hN₁) hN_ge1
+    have h6α : 6 / α < N := lt_of_lt_of_le
+      ((le_max_right _ _).trans (le_max_right _ _) |>.trans_lt hN₁) hN_ge1
+    have hγ : 1 ≤ β * (N : ℝ) := by have := (div_lt_iff₀ hβ0).1 h1β; linarith
+    have hM_ge : (N : ℝ) * (1 + α) - 1 < (M N : ℝ) := Nat.sub_one_lt_floor _
+    have hαN : 6 < α * N := (div_lt_iff₀ hα).1 h6α |>.trans_eq (mul_comm _ _)
+    have hMN : N ≤ M N := by
+      have : (N : ℝ) < (M N : ℝ) := by nlinarith
+      exact (Nat.cast_lt.1 this).le
+    have hs : α * (N : ℝ) / 2 + 2 ≤ (M N - N : ℕ) := by
+      rw [Nat.cast_sub hMN]; nlinarith
+    exact ⟨hγ, by omega, by omega, hs, by nlinarith⟩
+  -- Truncation bound for `ν_N` and `ν'_N`: for any `b > 0`, eventually
+  -- `∫⁻ a, Δ(ν N a, (ν N a).map (min · b)) ∂P N ≤ M4 / b²` and
+  -- `Δ(ν' N, (ν' N).map (min · b)) ≤ M4 / b²`.
+  have htrunc_ν : ∀ {b : ℝ}, 0 < b → ∀ᶠ N in atTop,
+      ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2)
+        (ν N a) ((ν N a).map (min · b)) ∂(P N) ≤ ENNReal.ofReal (M4 / b ^ 2) := by
+    intro b hb
+    filter_upwards [hN_ev] with N ⟨hγ, hN1, hM1, hs, hγs⟩
+    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
+    have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
+    have hle_pt : ∀ a, transportCost (fun x y : ℝ => edist x y ^ 2)
+        (ν N a) ((ν N a).map (min · b)) ≤
+        ((N : ℝ≥0∞)⁻¹ * ∑ i : Fin N,
+          ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) /
+          ENNReal.ofReal (b ^ 2) := fun a => by
+      refine (transportCost_edist_sq_map_min_le (ν N a) hb).trans_eq ?_
+      congr 1
+      dsimp only [ν]
+      rw [lintegral_empiricalMeasure, Fintype.card_fin]
+    refine (lintegral_mono hle_pt).trans ?_
+    have hdiv : ∀ x : ℝ≥0∞, x / ENNReal.ofReal (b ^ 2) = (ENNReal.ofReal (b ^ 2))⁻¹ * x :=
+      fun x => by rw [div_eq_mul_inv, mul_comm]
+    simp_rw [hdiv]
+    have hmeas_i : ∀ i : Fin N, Measurable (fun a : Fin N → Fin (M N) → ℝ =>
+        ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) := fun i =>
+      (((measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)).pow_const 4).ennreal_ofReal
+    rw [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (by positivity)).ne'),
+      lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 (by omega))),
+      lintegral_finsetSum Finset.univ fun i _ => hmeas_i i]
+    have h4 : ∀ i : Fin N, ∫⁻ a, ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)
+        ∂(P N) ≤ ENNReal.ofReal M4 := fun i => by
+      have hs' : α * (N : ℝ) / 2 ≤ ((Finset.univ : Finset (Fin (M N))).card -
+          ((Finset.univ : Finset (Fin N)).erase i).card : ℕ) := by
+        simp only [Finset.card_univ, Fintype.card_fin, card_erase_of_mem (Finset.mem_univ i)]
+        have hle : (M N - N : ℕ) ≤ (M N - (N - 1) : ℕ) := by omega
+        exact (by linarith : α * (N : ℝ) / 2 ≤ α * (N : ℝ) / 2 + 2).trans
+          (hs.trans (Nat.cast_le.2 hle))
+      have hbd := lintegral_ofReal_pow_four_cavityW_le_uniformCost
+        (ι := Fin N) (κ := Fin (M N)) (S := Finset.univ) (T := Finset.univ) (i := i)
+        hγ (Finset.mem_univ i) hs' (by linarith)
+      refine hbd.trans_eq ?_
+      congr 1; dsimp only [M4]; field_simp; ring
+    calc (ENNReal.ofReal (b ^ 2))⁻¹ * ((N : ℝ≥0∞)⁻¹ *
+            ∑ i : Fin N, ∫⁻ a, ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4) ∂(P N))
+        ≤ (ENNReal.ofReal (b ^ 2))⁻¹ * ((N : ℝ≥0∞)⁻¹ * ∑ _i : Fin N, ENNReal.ofReal M4) := by
+          gcongr with i; exact h4 i
+      _ = ENNReal.ofReal (M4 / b ^ 2) := by
+          rw [sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc (N : ℝ≥0∞)⁻¹,
+            ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 (by omega)) (ENNReal.natCast_ne_top N),
+            one_mul, mul_comm, ← div_eq_mul_inv, ENNReal.ofReal_div_of_pos (by positivity)]
+  have htrunc_ν' : ∀ {b : ℝ}, 0 < b → ∀ᶠ N in atTop,
+      transportCost (fun x y : ℝ => edist x y ^ 2)
+        (ν' N) ((ν' N).map (min · b)) ≤ ENNReal.ofReal (M4 / b ^ 2) := by
+    intro b hb
+    filter_upwards [hN_ev] with N ⟨hγ, hN1, hM1, hs, hγs⟩
+    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
+    have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
+    refine (transportCost_edist_sq_map_min_le (ν' N) hb).trans ?_
+    have hm_map : Measurable (fun p : (Fin N → Fin (M N) → ℝ) × (Fin (M N) → ℝ) =>
+        (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) :=
+      (Finset.measurable_sum Finset.univ fun j _ =>
+        ((measurable_pi_apply j).comp measurable_snd).mul
+          (((measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)).comp
+            measurable_fst)).inv
+    have hint_ν' : ∫⁻ x, ENNReal.ofReal (x ^ 4) ∂(ν' N) ≤ ENNReal.ofReal M4 := by
+      -- Identify ν' N with the law of rowRatio on Fin (N + 1) × Fin (M N), or apply
+      -- integral_rpow_neg_sum_mul_pi_le directly conditional on a!
+      dsimp only [ν']
+      have hpow4 : Measurable (fun x : ℝ => ENNReal.ofReal (x ^ 4)) :=
+        (measurable_id.pow_const 4).ennreal_ofReal
+      let f4 : (Fin N → Fin (M N) → ℝ) × (Fin (M N) → ℝ) → ℝ≥0∞ := fun p =>
+        ENNReal.ofReal (((∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) ^ 4)
+      have hf4 : Measurable f4 := hpow4.comp hm_map
+      rw [lintegral_map hpow4 hm_map, lintegral_prod f4 hf4.aemeasurable]
+      have hae := ae_forall_forall_pi_pi (ι := Fin N) (κ := Fin (M N))
+        ((ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => (exp_pos _).trans_le ht.1)
+      have h01 : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], t ∈ Set.Icc (0 : ℝ) 1 :=
+        (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos _).le.trans ht.1, ht.2⟩
+      have hinner : ∀ᵐ a ∂(P N),
+          ∫⁻ r, ENNReal.ofReal (((∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) ^ 4)
+            ∂(Q N) ≤ ENNReal.ofReal M4 := by
+        filter_upwards [hae] with a ha
+        let u : Fin (M N) → ℝ := fun j => colRatio[a](Finset.univ, Finset.univ, j)
+        have ha0 : ∀ x ∈ (Finset.univ : Finset (Fin N)),
+            ∀ y ∈ (Finset.univ : Finset (Fin (M N))), 0 ≤ a x y := fun x _ y _ => (ha x y).le
+        have hMN : N ≤ M N := by
+          by_contra! h
+          have hz : M N - N = 0 := Nat.sub_eq_zero_of_le h.le
+          rw [hz, Nat.cast_zero] at hs
+          linarith
+        have hZ : Z[a]((Finset.univ : Finset (Fin N)), (Finset.univ : Finset (Fin (M N)))) ≠ 0 :=
+          (Finset.embeddingSum_pos (fun x _ y _ => ha x y) (by simpa using hMN)).ne'
+        have hsum_u : ∑ j : Fin (M N), u j = (M N - N : ℕ) := by
+          simpa [u, Finset.card_univ, Fintype.card_fin] using sum_embeddingSum_erase_div a hZ
+        have hθs : 8 ≤ (2 * (β * (N : ℝ)))⁻¹ * (α * (N : ℝ) / 2) := by
+          rw [← div_eq_inv_mul]; exact (le_div_iff₀ (by positivity)).2 (by linarith)
+        have ⟨hpos, hint4, hle4⟩ := integral_rpow_neg_sum_mul_pi_le h01 (by positivity)
+          (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht)
+          (u := u) (fun j => embeddingSum_erase_div_nonneg ha0)
+          (fun j => embeddingSum_erase_div_le_one ha0)
+          (s := α * (N : ℝ) / 2) (by rw [hsum_u]; linarith) (q := 4) (by norm_num) (by linarith)
+        have hEq_ae : ∀ᵐ r ∂(Q N),
+            ENNReal.ofReal (((∑ j : Fin (M N), r j * u j)⁻¹) ^ 4) =
+            ENNReal.ofReal ((∑ j : Fin (M N), u j * r j) ^ (-(4 : ℝ))) := by
+          filter_upwards [ae_forall_mem_Icc_pi (ι := Fin (M N)) h01] with r hr
+          congr 1
+          have hcomm : ∑ j : Fin (M N), r j * u j = ∑ j : Fin (M N), u j * r j :=
+            sum_congr rfl fun j _ => mul_comm _ _
+          have hnn : 0 ≤ ∑ j : Fin (M N), u j * r j :=
+            sum_nonneg fun j _ => mul_nonneg (embeddingSum_erase_div_nonneg ha0) (hr j).1
+          rw [hcomm, rpow_neg hnn, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast, inv_pow]
+        rw [lintegral_congr_ae hEq_ae,
+          ← ofReal_integral_eq_lintegral_ofReal hint4 (hpos.mono fun r hr => rpow_nonneg hr.le _)]
+        refine ENNReal.ofReal_le_ofReal (hle4.trans_eq ?_)
+        dsimp only [M4]
+        rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]
+        congr 2; field_simp
+      calc ∫⁻ a, ∫⁻ r, ENNReal.ofReal (((∑ j, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) ^ 4)
+              ∂(Q N) ∂(P N)
+          ≤ ∫⁻ _a, ENNReal.ofReal M4 ∂(P N) := lintegral_mono_ae hinner
+        _ = ENNReal.ofReal M4 := by simp
+    calc (∫⁻ x, ENNReal.ofReal (x ^ 4) ∂ν' N) / ENNReal.ofReal (b ^ 2)
+        ≤ ENNReal.ofReal M4 / ENNReal.ofReal (b ^ 2) := ENNReal.div_le_div_right hint_ν' _
+      _ = ENNReal.ofReal (M4 / b ^ 2) := (ENNReal.ofReal_div_of_pos (by positivity)).symm
+  -- Measurable upper envelope `h_env N a = Cν * ∫⁻ a', Δ(μ N a, μ N a') ∂P N` for `Δ(νbarb N a, ν'b N)`
+  let h_env (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : ℝ≥0∞ :=
+    ENNReal.ofReal Cν *
+      ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (μ N a') ∂(P N)
+  have h_env_meas : ∀ N, Measurable (h_env N) := fun N => by
+    have hX : Measurable (fun a : Fin N → Fin (M N) → ℝ =>
+        fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j)) :=
+      measurable_pi_iff.2 fun j => (measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)
+    have hΔ : Measurable (fun p : (Fin N → Fin (M N) → ℝ) × (Fin N → Fin (M N) → ℝ) =>
+        transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)) := by
+      have hΔ_eq : (fun p : (Fin N → Fin (M N) → ℝ) × (Fin N → Fin (M N) → ℝ) =>
+          transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)) =
+          fun p => ⨅ σ : Equiv.Perm (Fin (M N)), (Fintype.card (Fin (M N)) : ℝ≥0∞)⁻¹ *
+            ∑ j : Fin (M N), edist (colRatio[p.1](Finset.univ, Finset.univ, j))
+              (colRatio[p.2](Finset.univ, Finset.univ, σ j)) ^ 2 := by
+        ext p
+        exact transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2) _ _
+      rw [hΔ_eq]
+      refine Measurable.iInf fun σ => measurable_const.mul (Finset.measurable_sum _ fun j _ => ?_)
+      exact (measurable_edist.comp (((measurable_pi_apply j).comp (hX.comp measurable_fst)).prodMk
+        ((measurable_pi_apply (σ j)).comp (hX.comp measurable_snd)))).pow_const 2
+    exact measurable_const.mul hΔ.lintegral_prod_right'
+  have h_env_int : ∀ N, ∫⁻ a, h_env N a ∂(P N) = ENNReal.ofReal Cν *
+      ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)
+        ∂((P N).prod (P N)) := fun N => by
+    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
+    have hX : Measurable (fun a : Fin N → Fin (M N) → ℝ =>
+        fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j)) :=
+      measurable_pi_iff.2 fun j => (measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)
+    have hΔ : Measurable (fun p : (Fin N → Fin (M N) → ℝ) × (Fin N → Fin (M N) → ℝ) =>
+        transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)) := by
+      have hΔ_eq : (fun p : (Fin N → Fin (M N) → ℝ) × (Fin N → Fin (M N) → ℝ) =>
+          transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)) =
+          fun p => ⨅ σ : Equiv.Perm (Fin (M N)), (Fintype.card (Fin (M N)) : ℝ≥0∞)⁻¹ *
+            ∑ j : Fin (M N), edist (colRatio[p.1](Finset.univ, Finset.univ, j))
+              (colRatio[p.2](Finset.univ, Finset.univ, σ j)) ^ 2 := by
+        ext p
+        exact transportCost_empiricalMeasure_eq_iInf_perm (measurable_edist.pow_const 2) _ _
+      rw [hΔ_eq]
+      refine Measurable.iInf fun σ => measurable_const.mul (Finset.measurable_sum _ fun j _ => ?_)
+      exact (measurable_edist.comp (((measurable_pi_apply j).comp (hX.comp measurable_fst)).prodMk
+        ((measurable_pi_apply (σ j)).comp (hX.comp measurable_snd)))).pow_const 2
+    dsimp only [h_env]
+    rw [lintegral_const_mul _ hΔ.lintegral_prod_right', lintegral_prod _ hΔ.aemeasurable]
+  -- Pointwise a.e. Lemma 7.5.12 (for truncated νbarb, ν'b, since `|min x b - min y b| ≤ |x - y|`)
+  have h7512_ae : ∀ (b : ℝ), ∀ᶠ N : ℕ in atTop, ∀ᵐ a ∂(P N),
+      transportCost (fun x y : ℝ => edist x y ^ 2)
+        ((Q N).map (fun r => min ((∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b))
+        (((P N).prod (Q N)).map (fun p => min ((∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) b)) ≤
+      h_env N a := by
+    intro b
+    filter_upwards [hN_ev] with N ⟨hγ, hN1, hM1, hs, hγs⟩
+    have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
+    have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
+    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
+    have : Nonempty (Fin (M N)) := Fin.pos_iff_nonempty.1 (by omega)
+    let X : (Fin N → Fin (M N) → ℝ) → Fin (M N) → ℝ :=
+      fun a j => colRatio[a](Finset.univ, Finset.univ, j)
+    let F : (Fin (M N) → ℝ) → (Fin (M N) → ℝ) → ℝ := fun r u => min ((∑ j : Fin (M N), r j * u j)⁻¹) b
+    have hX : Measurable X := measurable_pi_iff.2 fun j =>
+      (measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)
+    have hF : Measurable (Function.uncurry F) :=
+      ((Finset.measurable_sum Finset.univ fun j _ =>
+        ((measurable_pi_apply j).comp measurable_fst).mul
+          ((measurable_pi_apply j).comp measurable_snd)).inv).min measurable_const
+    have hperm : ∀ (τ : Equiv.Perm (Fin (M N))) (r u : Fin (M N) → ℝ),
+        F (r ∘ τ) u = F r (u ∘ τ.symm) := fun τ r u => by
+      dsimp only [F]
+      congr 2
+      exact Fintype.sum_equiv τ _ _ fun j => by simp
+    let A : Set (Fin (M N) → ℝ) :=
+      {u | (∀ j, u j ∈ Set.Icc (0 : ℝ) 1) ∧ ∑ j, u j = (M N - N : ℕ)}
+    have hAperm : ∀ (τ : Equiv.Perm (Fin (M N))) {u : Fin (M N) → ℝ}, u ∈ A → u ∘ τ ∈ A :=
+      fun τ u ⟨hu01, husum⟩ => ⟨fun j => hu01 (τ j),
+        (Fintype.sum_equiv τ _ _ fun _ => rfl).trans husum⟩
+    have hXA : ∀ᵐ a ∂(P N), X a ∈ A := by
+      have hae := ae_forall_forall_pi_pi (ι := Fin N) (κ := Fin (M N))
+        ((ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => (exp_pos _).trans_le ht.1)
+      have hMN : N ≤ M N := by
+        by_contra! h
+        have hz : M N - N = 0 := Nat.sub_eq_zero_of_le h.le
+        rw [hz, Nat.cast_zero] at hs; linarith
+      filter_upwards [hae] with a ha
+      have ha0 : ∀ x ∈ (Finset.univ : Finset (Fin N)),
+          ∀ y ∈ (Finset.univ : Finset (Fin (M N))), 0 ≤ a x y := fun x _ y _ => (ha x y).le
+      have hZ : Z[a]((Finset.univ : Finset (Fin N)), (Finset.univ : Finset (Fin (M N)))) ≠ 0 :=
+        (Finset.embeddingSum_pos (fun x _ y _ => ha x y) (by simpa using hMN)).ne'
+      exact ⟨fun j => ⟨embeddingSum_erase_div_nonneg ha0, embeddingSum_erase_div_le_one ha0⟩,
+        by simpa [X, Finset.card_univ, Fintype.card_fin] using sum_embeddingSum_erase_div a hZ⟩
+    have hC : ∀ u ∈ A, ∀ u' ∈ A,
+        ∫⁻ r, edist (F r u) (F r u') ^ 2 ∂(Q N) ≤
+          ENNReal.ofReal Cν *
+            ((Fintype.card (Fin (M N)) : ℝ≥0∞)⁻¹ * ∑ j : Fin (M N), edist (u j) (u' j) ^ 2) := by
+      intro u ⟨hu01, husum⟩ u' ⟨hu'01, hu'sum⟩
+      have hmin_le : ∀ r, edist (F r u) (F r u') ^ 2 ≤
+          edist ((∑ j : Fin (M N), r j * u j)⁻¹) ((∑ j : Fin (M N), r j * u' j)⁻¹) ^ 2 := fun r => by
+        dsimp only [F]
+        refine pow_le_pow_left₀ zero_le ?_ 2
+        rw [edist_dist, edist_dist, Real.dist_eq, Real.dist_eq]
+        refine ENNReal.ofReal_le_ofReal ?_
+        set x := (∑ j : Fin (M N), r j * u j)⁻¹
+        set y := (∑ j : Fin (M N), r j * u' j)⁻¹
+        have hxy : x - y ≤ |x - y| := le_abs_self _
+        have hyx : -(x - y) ≤ |x - y| := neg_le_abs _
+        rcases le_total x b with hx | hx <;> rcases le_total y b with hy | hy
+        · rw [min_eq_left hx, min_eq_left hy]
+        · rw [min_eq_left hx, min_eq_right hy, abs_of_nonpos (by linarith)]; linarith
+        · rw [min_eq_right hx, min_eq_left hy, abs_of_nonneg (by linarith)]; linarith
+        · rw [min_eq_right hx, min_eq_right hy, sub_self, abs_zero]; exact abs_nonneg _
+      refine (lintegral_mono hmin_le).trans ?_
+      have h7511 := lintegral_edist_sq_inv_sum_le_uniformCost (κ := Fin (M N))
+        (γ := β * (N : ℝ)) (s := α * (N : ℝ) / 2) hγ hγs hu01 hu'01
+        (husum.trans hu'sum.symm) (husum ▸ hs)
+      refine h7511.trans ?_
+      gcongr
+      -- Show `(M N) * (β N)³ / (α N / 2)⁴ ≤ (1 + α) * β³ / (α / 2)⁴` (since `M N ≤ N (1 + α)`)
+      have hM_le : (M N : ℝ) ≤ (N : ℝ) * (1 + α) := Nat.floor_le (by positivity)
+      rw [Fintype.card_fin]
+      have h1 : 2 * (2 * exp 1) ^ 4 * (M N : ℝ) * (β * (N : ℝ)) ^ 3 / (α * (N : ℝ) / 2) ^ 4 ≤
+          2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 := by
+        have heq : 2 * (2 * exp 1) ^ 4 * ((N : ℝ) * (1 + α)) * (β * (N : ℝ)) ^ 3 /
+            (α * (N : ℝ) / 2) ^ 4 =
+            2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 := by
+          field_simp
+        rw [← heq]
+        gcongr
+      have h2 : 80 * (2 * exp 1) ^ 6 * (M N : ℝ) ^ 2 * (β * (N : ℝ)) ^ 4 / (α * (N : ℝ) / 2) ^ 6 ≤
+          80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6 := by
+        have heq : 80 * (2 * exp 1) ^ 6 * ((N : ℝ) * (1 + α)) ^ 2 * (β * (N : ℝ)) ^ 4 /
+            (α * (N : ℝ) / 2) ^ 6 =
+            80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6 := by
+          field_simp
+        rw [← heq]
+        gcongr
+      exact add_le_add h1 h2
+    exact ae_transportCost_edist_sq_map_le_of_perm_invariant (P N) weightLaw[β * (N : ℝ)]
+      X hX F hF hperm hAperm hXA hC
+  -- For every b > 0, `limsup E Δ(ν_N, ν'_N) ≤ 8 * Cν * limsup E Δ(μ_N, μ_N~) + 6 * M4 / b²`
+  have hpart1_b : ∀ b : ℝ, 0 < b →
+      limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ∂(P N))
+          atTop ≤
+        ENNReal.ofReal (8 * Cν) *
+          limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+            (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop +
+        ENNReal.ofReal (6 * M4 / b ^ 2) := by
+    intro b hb
+    obtain ⟨g, hgm, hgle, hglim⟩ := exists_measurable_ge_empirical_w_bar_trunc hα hβ0 hβ hb
+    -- Pointwise a.e., Δ(ν N a, ν' N) ≤ 2 Δ(ν, νb) + 4 Δ(νb, νbarb) + 8 Δ(νbarb, ν'b) + 8 Δ(ν'b, ν')
+    -- Wait: let's do two steps:
+    -- Step A: Δ(ν N a, ν' N) ≤ 2 Δ(ν N a, νb N a) + 2 Δ(νb N a, ν' N)
+    -- Step B: Δ(νb N a, ν' N) ≤ 2 Δ(νb N a, ν'b N) + 2 Δ(ν'b N, ν' N)
+    -- Step C: Δ(νb N a, ν'b N) ≤ 2 Δ(νb N a, νbarb N a) + 2 Δ(νbarb N a, ν'b N)
+    -- Combined: Δ(ν, ν') ≤ 2 Δ(ν, νb) + 8 g + 8 h_env + 4 Δ(ν'b, ν')!
+    -- Wait: 2 + 4 = 6 for the M4 / b² term, and 8 for h_env!
+    have htri : ∀ᶠ N in atTop,
+        ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ∂(P N) ≤
+        ENNReal.ofReal (6 * M4 / b ^ 2) +
+          8 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)) := by
+      filter_upwards [hN_ev, htrunc_ν hb, htrunc_ν' hb, hgle, h7512_ae b] with
+        N ⟨hγ, hN1, hM1, hs, hγs⟩ htν htν' hgb h7512
+      have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
+      have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 (by omega)
+      let νb (a : Fin N → Fin (M N) → ℝ) : Measure ℝ := (ν N a).map (min · b)
+      let ν'b : Measure ℝ := (ν' N).map (min · b)
+      let νbarb (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
+        (Q N).map (fun r => min ((∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b)
+      have hmin_meas : Measurable (fun x : ℝ => min x b) := measurable_id.min measurable_const
+      have hνb_eq : ∀ a, νb a =
+          empiricalMeasure (fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b) :=
+        fun a => map_empiricalMeasure _ hmin_meas
+      have hν'b_eq : ν'b = ((P N).prod (Q N)).map (fun p =>
+          min ((∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) b) := by
+        have hm_map : Measurable (fun p : (Fin N → Fin (M N) → ℝ) × (Fin (M N) → ℝ) =>
+            (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) :=
+          (Finset.measurable_sum Finset.univ fun j _ =>
+            ((measurable_pi_apply j).comp measurable_snd).mul
+              (((measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)).comp
+                measurable_fst)).inv
+        dsimp only [ν'b, ν']
+        rw [Measure.map_map hmin_meas hm_map]
+        rfl
+      have hνb_fin : ∀ a, IsFiniteMeasure (νb a) := fun a => by rw [hνb_eq a]; infer_instance
+      have hν'b_fin : IsFiniteMeasure ν'b := by
+        rw [hν'b_eq]
+        have hm : Measurable (fun p : (Fin N → Fin (M N) → ℝ) × (Fin (M N) → ℝ) =>
+            min ((∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) b) :=
+          ((Finset.measurable_sum Finset.univ fun j _ =>
+            ((measurable_pi_apply j).comp measurable_snd).mul
+              (((measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)).comp
+                measurable_fst)).inv).min measurable_const
+        exact ⟨by rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]; exact ENNReal.one_lt_top⟩
+      have hνbarb_fin : ∀ a, IsFiniteMeasure (νbarb a) := fun a => by
+        have hm : Measurable (fun r : Fin (M N) → ℝ =>
+            min ((∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b) :=
+          ((Finset.measurable_sum Finset.univ fun j _ =>
+            (measurable_pi_apply j).mul_const _).inv).min measurable_const
+        exact ⟨by rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]; exact ENNReal.one_lt_top⟩
+      have hsymm' : transportCost (fun x y : ℝ => edist x y ^ 2) ν'b (ν' N) =
+          transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν'b := by
+        have h := transportCost_swap (fun x y : ℝ => edist x y ^ 2) (ν' N) ν'b
+        have hc : (fun x y : ℝ => edist y x ^ 2) = (fun x y : ℝ => edist x y ^ 2) := by
+          ext x y; rw [edist_comm]
+        rwa [hc] at h
+      have hpt : ∀ᵐ a ∂(P N), transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ≤
+          2 * transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (νb a) +
+          (4 * ENNReal.ofReal (M4 / b ^ 2) + (8 * g N a + 8 * h_env N a)) := by
+        filter_upwards [hgb, h7512] with a hga hha
+        have := hνb_fin a
+        have := hνbarb_fin a
+        have h1 := transportCost_edist_sq_le_two_mul_add (ν N a) (νb a) (ν' N)
+        have h2 := transportCost_edist_sq_le_two_mul_add (νb a) ν'b (ν' N)
+        have h3 := transportCost_edist_sq_le_two_mul_add (νb a) (νbarb a) ν'b
+        rw [hνb_eq a] at h3
+        rw [hν'b_eq] at h3
+        have h3' : transportCost (fun x y : ℝ => edist x y ^ 2) (νb a) ν'b ≤
+            2 * (g N a + h_env N a) := by
+          rw [hνb_eq a, hν'b_eq]
+          exact h3.trans (mul_le_mul_right (add_le_add hga hha) 2)
+        have h2' : transportCost (fun x y : ℝ => edist x y ^ 2) (νb a) (ν' N) ≤
+            2 * (2 * (g N a + h_env N a) + ENNReal.ofReal (M4 / b ^ 2)) := by
+          refine h2.trans (mul_le_mul_right (add_le_add h3' ?_) 2)
+          rw [hsymm']; exact htν'
+        refine h1.trans ((mul_le_mul_right (add_le_add le_rfl h2') 2).trans_eq ?_)
+        ring
+      have hm_rest : Measurable (fun a : Fin N → Fin (M N) → ℝ =>
+          4 * ENNReal.ofReal (M4 / b ^ 2) + (8 * g N a + 8 * h_env N a)) :=
+        measurable_const.add ((measurable_const.mul (hgm N)).add (measurable_const.mul (h_env_meas N)))
+      calc ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ∂(P N)
+          ≤ ∫⁻ a, (2 * transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (νb a) +
+              (4 * ENNReal.ofReal (M4 / b ^ 2) + (8 * g N a + 8 * h_env N a))) ∂(P N) :=
+            lintegral_mono_ae hpt
+        _ = ∫⁻ a, 2 * transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (νb a) ∂(P N) +
+              ∫⁻ a, (4 * ENNReal.ofReal (M4 / b ^ 2) + (8 * g N a + 8 * h_env N a)) ∂(P N) :=
+            lintegral_add_right _ hm_rest
+        _ = 2 * ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (νb a) ∂(P N) +
+              (4 * ENNReal.ofReal (M4 / b ^ 2) +
+                (8 * ∫⁻ a, g N a ∂(P N) + 8 * ∫⁻ a, h_env N a ∂(P N))) := by
+            have h8g : Measurable (fun a : Fin N → Fin (M N) → ℝ => 8 * g N a) :=
+              measurable_const.mul (hgm N)
+            rw [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
+              lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
+              lintegral_add_left h8g,
+              lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
+              lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+        _ ≤ 2 * ENNReal.ofReal (M4 / b ^ 2) +
+              (4 * ENNReal.ofReal (M4 / b ^ 2) +
+                (8 * ∫⁻ a, g N a ∂(P N) + 8 * ∫⁻ a, h_env N a ∂(P N))) := by
+            gcongr
+        _ = ENNReal.ofReal (6 * M4 / b ^ 2) +
+              8 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)) := by
+            rw [← add_assoc, ← add_mul, show (2 : ℝ≥0∞) + 4 = ENNReal.ofReal 6 by norm_num,
+              ← ENNReal.ofReal_mul (by norm_num), mul_div_assoc', mul_add]
+    have h1 := limsup_le_limsup htri (by isBoundedDefault) (by isBoundedDefault)
+    have h2 := limsup_add_le_ennreal (fun _ => ENNReal.ofReal (6 * M4 / b ^ 2))
+      (fun N => 8 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)))
+    have h3 : limsup (fun N => 8 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N))) atTop ≤
+        8 * limsup (fun N => ∫⁻ a, h_env N a ∂(P N)) atTop := by
+      have hmul := limsup_const_mul_le (c := 8) ENNReal.ofNat_ne_top
+        (fun N => ∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N))
+      have hadd := limsup_add_le_ennreal (fun N => ∫⁻ a, g N a ∂(P N))
+        (fun N => ∫⁻ a, h_env N a ∂(P N))
+      rw [hglim.limsup_eq, zero_add] at hadd
+      exact hmul.trans (mul_le_mul_right hadd 8)
+    have h4 : limsup (fun N => ∫⁻ a, h_env N a ∂(P N)) atTop ≤
+        ENNReal.ofReal Cν *
+          limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)
+            ∂((P N).prod (P N))) atTop := by
+      simp_rw [h_env_int]
+      exact limsup_const_mul_le ENNReal.ofReal_ne_top _
+    refine (h1.trans h2).trans ?_
+    rw [limsup_const, add_comm]
+    refine add_le_add ?_ le_rfl
+    refine (h3.trans (mul_le_mul_right h4 8)).trans_eq ?_
+    rw [← mul_assoc, ← ENNReal.ofReal_ofNat 8, ← ENNReal.ofReal_mul (by positivity)]
+  -- Let b → ∞ to drop `6 * M4 / b²`!
+  have hpart1 : limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N)
+        ∂(P N)) atTop ≤
+      ENNReal.ofReal (8 * Cν) *
+        limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+          (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop := by
+    refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
+    rcases eq_or_ne M4 0 with hM4_0 | hM4_ne
+    · have h := hpart1_b 1 zero_lt_one
+      simp only [hM4_0, mul_zero, zero_div, ENNReal.ofReal_zero, add_zero] at h
+      exact h.trans le_self_add
+    · have hM4_pos : 0 < M4 := lt_of_le_of_ne hM4_nn (Ne.symm hM4_ne)
+      have hε_pos : (0 : ℝ) < (ε : ℝ) := NNReal.coe_pos.2 hε
+      obtain ⟨b, hb_gt⟩ := exists_nat_gt (Real.sqrt (6 * M4 / (ε : ℝ)))
+      have hb_pos : (0 : ℝ) < (b + 1 : ℕ) := Nat.cast_pos.2 (Nat.succ_pos b)
+      have hle : 6 * M4 / ((b + 1 : ℕ) : ℝ) ^ 2 ≤ (ε : ℝ) := by
+        have hlt : Real.sqrt (6 * M4 / (ε : ℝ)) < (b + 1 : ℕ) :=
+          hb_gt.trans (by exact_mod_cast Nat.lt_succ_self b)
+        have hsq : 6 * M4 / (ε : ℝ) < ((b + 1 : ℕ) : ℝ) ^ 2 := by
+          have := pow_lt_pow_left₀ hlt (Real.sqrt_nonneg _) two_ne_zero
+          rwa [Real.sq_sqrt (by positivity)] at this
+        exact ((div_le_iff₀ (by positivity)).2 ((div_lt_iff₀ hε_pos).1 hsq |>.le.trans_eq
+          (mul_comm _ _)))
+      refine (hpart1_b (b + 1 : ℕ) hb_pos).trans (add_le_add le_rfl ?_)
+      calc ENNReal.ofReal (6 * M4 / ((b + 1 : ℕ) : ℝ) ^ 2)
+          ≤ ENNReal.ofReal (ε : ℝ) := ENNReal.ofReal_le_ofReal hle
+        _ = (ε : ℝ≥0∞) := ENNReal.ofReal_coe_nnreal
+  -- Part 2: For every b > 0, `Δ(ν p.1, ν p.2) ≤ 4 * (Δ(ν, νb) + ...)` using measurable envelopes
+  have hpart2 : limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+        (ν N p.1) (ν N p.2) ∂((P N).prod (P N))) atTop ≤
+      ENNReal.ofReal (32 * Cν) *
+        limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+          (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop := by
+    -- Same truncation + measurable envelope `G_b N a = 2 * (L_b N a) + 4 * M4 / b² + 8 * g + 8 * h_env`
+    -- where `L_b N a = ((N : ℝ≥0∞)⁻¹ * ∑ i, ENNReal.ofReal (w(i)^4)) / b²` is measurable!
+    have hpart2_b : ∀ b : ℝ, 0 < b →
+        limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+            (ν N p.1) (ν N p.2) ∂((P N).prod (P N))) atTop ≤
+          ENNReal.ofReal (32 * Cν) *
+            limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+              (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop +
+          ENNReal.ofReal (24 * M4 / b ^ 2) := by
+      intro b hb
+      obtain ⟨g, hgm, hgle, hglim⟩ := exists_measurable_ge_empirical_w_bar_trunc hα hβ0 hβ hb
+      let L (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : ℝ≥0∞ :=
+        ((N : ℝ≥0∞)⁻¹ * ∑ i : Fin N,
+          ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) /
+          ENNReal.ofReal (b ^ 2)
+      let G (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : ℝ≥0∞ :=
+        2 * L N a + (4 * ENNReal.ofReal (M4 / b ^ 2) + (8 * g N a + 8 * h_env N a))
+      have hLm : ∀ N, Measurable (L N) := fun N =>
+        (measurable_const.mul (Finset.measurable_sum Finset.univ fun i _ =>
+          (((measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)).pow_const
+            4).ennreal_ofReal)).div_const _
+      have hGm : ∀ N, Measurable (G N) := fun N =>
+        (measurable_const.mul (hLm N)).add
+          (measurable_const.add ((measurable_const.mul (hgm N)).add
+            (measurable_const.mul (h_env_meas N))))
+      have htri2 : ∀ᶠ N in atTop,
+          ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N p.1) (ν N p.2)
+            ∂((P N).prod (P N)) ≤
+          ENNReal.ofReal (24 * M4 / b ^ 2) +
+            32 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)) := by
+        filter_upwards [hN_ev, htrunc_ν' hb, hgle, h7512_ae b] with
+          N ⟨hγ, hN1, hM1, hs, hγs⟩ htν' hgb h7512
+        have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
+        have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 (by omega)
+        let νb (a : Fin N → Fin (M N) → ℝ) : Measure ℝ := (ν N a).map (min · b)
+        let ν'b : Measure ℝ := (ν' N).map (min · b)
+        let νbarb (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
+          (Q N).map (fun r => min ((∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b)
+        have hmin_meas : Measurable (fun x : ℝ => min x b) := measurable_id.min measurable_const
+        have hνb_eq : ∀ a, νb a =
+            empiricalMeasure (fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b) :=
+          fun a => map_empiricalMeasure _ hmin_meas
+        have hν'b_eq : ν'b = ((P N).prod (Q N)).map (fun p =>
+            min ((∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) b) := by
+          have hm_map : Measurable (fun p : (Fin N → Fin (M N) → ℝ) × (Fin (M N) → ℝ) =>
+              (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) :=
+            (Finset.measurable_sum Finset.univ fun j _ =>
+              ((measurable_pi_apply j).comp measurable_snd).mul
+                (((measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)).comp
+                  measurable_fst)).inv
+          dsimp only [ν'b, ν']
+          rw [Measure.map_map hmin_meas hm_map]
+          rfl
+        have hν'_fin : IsFiniteMeasure (ν' N) := by
+          have hm : Measurable (fun p : (Fin N → Fin (M N) → ℝ) × (Fin (M N) → ℝ) =>
+              (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) :=
+            (Finset.measurable_sum Finset.univ fun j _ =>
+              ((measurable_pi_apply j).comp measurable_snd).mul
+                (((measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)).comp
+                  measurable_fst)).inv
+          exact ⟨by rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]; exact ENNReal.one_lt_top⟩
+        have hνb_fin : ∀ a, IsFiniteMeasure (νb a) := fun a => by rw [hνb_eq a]; infer_instance
+        have hν'b_fin : IsFiniteMeasure ν'b := by
+          rw [hν'b_eq]
+          have hm : Measurable (fun p : (Fin N → Fin (M N) → ℝ) × (Fin (M N) → ℝ) =>
+              min ((∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) b) :=
+            ((Finset.measurable_sum Finset.univ fun j _ =>
+              ((measurable_pi_apply j).comp measurable_snd).mul
+                (((measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)).comp
+                  measurable_fst)).inv).min measurable_const
+          exact ⟨by rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]; exact ENNReal.one_lt_top⟩
+        have hνbarb_fin : ∀ a, IsFiniteMeasure (νbarb a) := fun a => by
+          have hm : Measurable (fun r : Fin (M N) → ℝ =>
+              min ((∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b) :=
+            ((Finset.measurable_sum Finset.univ fun j _ =>
+              (measurable_pi_apply j).mul_const _).inv).min measurable_const
+          exact ⟨by rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]; exact ENNReal.one_lt_top⟩
+        have hsymm' : transportCost (fun x y : ℝ => edist x y ^ 2) ν'b (ν' N) =
+            transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν'b := by
+          have h := transportCost_swap (fun x y : ℝ => edist x y ^ 2) (ν' N) ν'b
+          have hc : (fun x y : ℝ => edist y x ^ 2) = (fun x y : ℝ => edist x y ^ 2) := by
+            ext x y; rw [edist_comm]
+          rwa [hc] at h
+        have hsymm_ν : ∀ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) (ν N a) =
+            transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) := fun a => by
+          have h := transportCost_swap (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N)
+          have hc : (fun x y : ℝ => edist y x ^ 2) = (fun x y : ℝ => edist x y ^ 2) := by
+            ext x y; rw [edist_comm]
+          rwa [hc] at h
+        have hG_ge : ∀ᵐ a ∂(P N), transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ≤
+            G N a := by
+          filter_upwards [hgb, h7512] with a hga hha
+          have := hνb_fin a
+          have := hνbarb_fin a
+          have hL_ge : transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (νb a) ≤ L N a := by
+            refine (transportCost_edist_sq_map_min_le (ν N a) hb).trans_eq ?_
+            congr 1; dsimp only [ν]; rw [lintegral_empiricalMeasure, Fintype.card_fin]
+          have h1 := transportCost_edist_sq_le_two_mul_add (ν N a) (νb a) (ν' N)
+          have h2 := transportCost_edist_sq_le_two_mul_add (νb a) ν'b (ν' N)
+          have h3 := transportCost_edist_sq_le_two_mul_add (νb a) (νbarb a) ν'b
+          have h3' : transportCost (fun x y : ℝ => edist x y ^ 2) (νb a) ν'b ≤
+              2 * (g N a + h_env N a) := by
+            rw [hνb_eq a, hν'b_eq] at h3 ⊢
+            exact h3.trans (mul_le_mul_right (add_le_add hga hha) 2)
+          have h2' : transportCost (fun x y : ℝ => edist x y ^ 2) (νb a) (ν' N) ≤
+              2 * (2 * (g N a + h_env N a) + ENNReal.ofReal (M4 / b ^ 2)) := by
+            refine h2.trans (mul_le_mul_right (add_le_add h3' ?_) 2)
+            rw [hsymm']; exact htν'
+          refine h1.trans ((mul_le_mul_right (add_le_add hL_ge h2') 2).trans_eq ?_)
+          dsimp only [G]; ring
+        have hL_int : ∫⁻ a, L N a ∂(P N) ≤ ENNReal.ofReal (M4 / b ^ 2) := by
+          have hdiv : ∀ x : ℝ≥0∞, x / ENNReal.ofReal (b ^ 2) = (ENNReal.ofReal (b ^ 2))⁻¹ * x :=
+            fun x => by rw [div_eq_mul_inv, mul_comm]
+          have hmeas_i : ∀ i : Fin N, Measurable (fun a : Fin N → Fin (M N) → ℝ =>
+              ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) := fun i =>
+            (((measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)).pow_const
+              4).ennreal_ofReal
+          dsimp only [L]; simp_rw [hdiv]
+          rw [lintegral_const_mul' _ _
+              (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (by positivity)).ne'),
+            lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 (by omega))),
+            lintegral_finsetSum Finset.univ fun i _ => hmeas_i i]
+          have h4 : ∀ i : Fin N, ∫⁻ a, ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)
+              ∂(P N) ≤ ENNReal.ofReal M4 := fun i => by
+            have hs' : α * (N : ℝ) / 2 ≤ ((Finset.univ : Finset (Fin (M N))).card -
+                ((Finset.univ : Finset (Fin N)).erase i).card : ℕ) := by
+              simp only [Finset.card_univ, Fintype.card_fin, card_erase_of_mem (Finset.mem_univ i)]
+              have hle : (M N - N : ℕ) ≤ (M N - (N - 1) : ℕ) := by omega
+              exact (by linarith : α * (N : ℝ) / 2 ≤ α * (N : ℝ) / 2 + 2).trans
+                (hs.trans (Nat.cast_le.2 hle))
+            have hbd := lintegral_ofReal_pow_four_cavityW_le_uniformCost
+              (ι := Fin N) (κ := Fin (M N)) (S := Finset.univ) (T := Finset.univ) (i := i)
+              hγ (Finset.mem_univ i) hs' (by linarith)
+            refine hbd.trans_eq ?_
+            congr 1; dsimp only [M4]; field_simp; ring
+          calc (ENNReal.ofReal (b ^ 2))⁻¹ * ((N : ℝ≥0∞)⁻¹ *
+                  ∑ i : Fin N, ∫⁻ a, ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4) ∂(P N))
+              ≤ (ENNReal.ofReal (b ^ 2))⁻¹ * ((N : ℝ≥0∞)⁻¹ * ∑ _i : Fin N, ENNReal.ofReal M4) := by
+                gcongr with i; exact h4 i
+            _ = ENNReal.ofReal (M4 / b ^ 2) := by
+                rw [sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+                  ← mul_assoc (N : ℝ≥0∞)⁻¹,
+                  ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 (by omega)) (ENNReal.natCast_ne_top N),
+                  one_mul, mul_comm, ← div_eq_mul_inv, ENNReal.ofReal_div_of_pos (by positivity)]
+        have hG_int : ∫⁻ a, G N a ∂(P N) ≤ ENNReal.ofReal (6 * M4 / b ^ 2) +
+            8 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)) := by
+          dsimp only [G]
+          have h2L : Measurable (fun a : Fin N → Fin (M N) → ℝ => 2 * L N a) :=
+            measurable_const.mul (hLm N)
+          have h8g : Measurable (fun a : Fin N → Fin (M N) → ℝ => 8 * g N a) :=
+            measurable_const.mul (hgm N)
+          rw [lintegral_add_left h2L, lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
+            lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
+            lintegral_add_left h8g, lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
+            lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+          calc 2 * ∫⁻ a, L N a ∂(P N) + (4 * ENNReal.ofReal (M4 / b ^ 2) +
+                  (8 * ∫⁻ a, g N a ∂(P N) + 8 * ∫⁻ a, h_env N a ∂(P N)))
+              ≤ 2 * ENNReal.ofReal (M4 / b ^ 2) + (4 * ENNReal.ofReal (M4 / b ^ 2) +
+                  (8 * ∫⁻ a, g N a ∂(P N) + 8 * ∫⁻ a, h_env N a ∂(P N))) := by gcongr
+            _ = ENNReal.ofReal (6 * M4 / b ^ 2) +
+                  8 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)) := by
+                rw [← add_assoc, ← add_mul, show (2 : ℝ≥0∞) + 4 = ENNReal.ofReal 6 by norm_num,
+                  ← ENNReal.ofReal_mul (by norm_num), mul_div_assoc', mul_add]
+        have hprod_ae : ∀ᵐ p ∂((P N).prod (P N)),
+            transportCost (fun x y : ℝ => edist x y ^ 2) (ν N p.1) (ν' N) ≤ G N p.1 ∧
+            transportCost (fun x y : ℝ => edist x y ^ 2) (ν N p.2) (ν' N) ≤ G N p.2 :=
+          (Measure.quasiMeasurePreserving_fst.ae hG_ge).and (Measure.quasiMeasurePreserving_snd.ae hG_ge)
+        calc ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N p.1) (ν N p.2)
+                ∂((P N).prod (P N))
+            ≤ ∫⁻ p, (2 * G N p.1 + 2 * G N p.2) ∂((P N).prod (P N)) :=
+              lintegral_mono_ae (hprod_ae.mono fun p ⟨h1, h2⟩ => by
+                rw [← mul_add]
+                refine (transportCost_edist_sq_le_two_mul_add (ν N p.1) (ν' N) (ν N p.2)).trans ?_
+                rw [hsymm_ν p.2]
+                exact mul_le_mul_right (add_le_add h1 h2) 2)
+          _ = ∫⁻ p, 2 * G N p.1 ∂((P N).prod (P N)) + ∫⁻ p, 2 * G N p.2 ∂((P N).prod (P N)) :=
+              lintegral_add_left (measurable_const.mul ((hGm N).comp measurable_fst)) _
+          _ = 2 * ∫⁻ p, G N p.1 ∂((P N).prod (P N)) + 2 * ∫⁻ p, G N p.2 ∂((P N).prod (P N)) := by
+              congr 1
+              · exact lintegral_const_mul' 2
+                  (fun p : (Fin N → Fin (M N) → ℝ) × (Fin N → Fin (M N) → ℝ) => G N p.1)
+                  ENNReal.ofNat_ne_top
+              · exact lintegral_const_mul' 2
+                  (fun p : (Fin N → Fin (M N) → ℝ) × (Fin N → Fin (M N) → ℝ) => G N p.2)
+                  ENNReal.ofNat_ne_top
+          _ = 4 * ∫⁻ a, G N a ∂(P N) := by
+              have h1 : ∫⁻ p, G N p.1 ∂((P N).prod (P N)) = ∫⁻ a, G N a ∂(P N) := by
+                rw [lintegral_prod (fun p => G N p.1) ((hGm N).comp measurable_fst).aemeasurable]
+                simp [lintegral_const]
+              have h2 : ∫⁻ p, G N p.2 ∂((P N).prod (P N)) = ∫⁻ a, G N a ∂(P N) := by
+                rw [lintegral_prod (fun p => G N p.2) ((hGm N).comp measurable_snd).aemeasurable]
+                simp [lintegral_const]
+              rw [h1, h2, ← add_mul]; norm_num
+          _ ≤ 4 * (ENNReal.ofReal (6 * M4 / b ^ 2) +
+                8 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N))) := mul_le_mul_right hG_int 4
+          _ = ENNReal.ofReal (24 * M4 / b ^ 2) +
+                32 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)) := by
+              rw [mul_add, ← mul_assoc]
+              congr 1
+              · rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num)]
+                congr 1; ring
+              · congr 1; norm_num
+      have h1 := limsup_le_limsup htri2 (by isBoundedDefault) (by isBoundedDefault)
+      have h2 := limsup_add_le_ennreal (fun _ => ENNReal.ofReal (24 * M4 / b ^ 2))
+        (fun N => 32 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)))
+      have h3 : limsup (fun N => 32 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N))) atTop ≤
+          32 * limsup (fun N => ∫⁻ a, h_env N a ∂(P N)) atTop := by
+        have hmul := limsup_const_mul_le (c := 32) ENNReal.ofNat_ne_top
+          (fun N => ∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N))
+        have hadd := limsup_add_le_ennreal (fun N => ∫⁻ a, g N a ∂(P N))
+          (fun N => ∫⁻ a, h_env N a ∂(P N))
+        rw [hglim.limsup_eq, zero_add] at hadd
+        exact hmul.trans (mul_le_mul_right hadd 32)
+      have h4 : limsup (fun N => ∫⁻ a, h_env N a ∂(P N)) atTop ≤
+          ENNReal.ofReal Cν *
+            limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)
+              ∂((P N).prod (P N))) atTop := by
+        simp_rw [h_env_int]
+        exact limsup_const_mul_le ENNReal.ofReal_ne_top _
+      refine (h1.trans h2).trans ?_
+      rw [limsup_const, add_comm]
+      refine add_le_add ?_ le_rfl
+      refine (h3.trans (mul_le_mul_right h4 32)).trans_eq ?_
+      rw [← mul_assoc, ← ENNReal.ofReal_ofNat 32, ← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
+    rcases eq_or_ne M4 0 with hM4_0 | hM4_ne
+    · have h := hpart2_b 1 zero_lt_one
+      simp only [hM4_0, mul_zero, zero_div, ENNReal.ofReal_zero, add_zero] at h
+      exact h.trans le_self_add
+    · have hM4_pos : 0 < M4 := lt_of_le_of_ne hM4_nn (Ne.symm hM4_ne)
+      have hε_pos : (0 : ℝ) < (ε : ℝ) := NNReal.coe_pos.2 hε
+      obtain ⟨b, hb_gt⟩ := exists_nat_gt (Real.sqrt (24 * M4 / (ε : ℝ)))
+      have hb_pos : (0 : ℝ) < (b + 1 : ℕ) := Nat.cast_pos.2 (Nat.succ_pos b)
+      have hle : 24 * M4 / ((b + 1 : ℕ) : ℝ) ^ 2 ≤ (ε : ℝ) := by
+        have hlt : Real.sqrt (24 * M4 / (ε : ℝ)) < (b + 1 : ℕ) :=
+          hb_gt.trans (by exact_mod_cast Nat.lt_succ_self b)
+        have hsq : 24 * M4 / (ε : ℝ) < ((b + 1 : ℕ) : ℝ) ^ 2 := by
+          have := pow_lt_pow_left₀ hlt (Real.sqrt_nonneg _) two_ne_zero
+          rwa [Real.sq_sqrt (by positivity)] at this
+        exact ((div_le_iff₀ (by positivity)).2 ((div_lt_iff₀ hε_pos).1 hsq |>.le.trans_eq
+          (mul_comm _ _)))
+      refine (hpart2_b (b + 1 : ℕ) hb_pos).trans (add_le_add le_rfl ?_)
+      calc ENNReal.ofReal (24 * M4 / ((b + 1 : ℕ) : ℝ) ^ 2)
+          ≤ ENNReal.ofReal (ε : ℝ) := ENNReal.ofReal_le_ofReal hle
+        _ = (ε : ℝ≥0∞) := ENNReal.ofReal_coe_nnreal
   exact ⟨hpart1, hpart2⟩
 
 end Theorem751
