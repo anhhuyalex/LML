@@ -182,7 +182,6 @@ theorem integrable_coupling_mul_replicaDiff {N M : ℕ}
       (μ.tilted (smartPathFieldEnergy V t ω)) F
       (fun x => ((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x))| ≤
       C * ((Fintype.card R : ℝ) * D + (Fintype.card R : ℝ) * D) := by
-    have := hprob ω
     exact abs_replicaDiff_le _ F hF hFb
       (fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x))
       (Measurable.of_uncurry_left (f := fun ω x => ((x.1.2 : ℤ) : ℝ) *
@@ -193,7 +192,7 @@ theorem integrable_coupling_mul_replicaDiff {N M : ℕ}
 
 /-- The replica difference of the diagonal `∂_k∂_kV + (∂_kV)^2` is integrable in the disorder. -/
 theorem integrable_replicaDiff_partial₂_add_sq {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]
+    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ]
     {R : Type*} [Fintype R] {t : ℝ} {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ}
     {B D D₂ : ℝ} (hu : SmartPathFieldPotential V V' V'' B D D₂)
     (F : (R → SmartPathState N M) → ℝ) (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
@@ -202,16 +201,15 @@ theorem integrable_replicaDiff_partial₂_add_sq {N M : ℕ}
       (fun x => V'' k (smartPathField t ω x) + V' k (smartPathField t ω x) ^ 2)) P :=
   integrable_replicaDiff_tilted_of_bound (E := fun ω x => smartPathFieldEnergy V t ω x)
     (measurable_smartPathFieldEnergy hu.measurable t)
-    (fun ω => isProbabilityMeasure_tilted_smartPathFieldEnergy hu.measurable hu.le ω t)
     (h := fun ω x => V'' k (smartPathField t ω x) + V' k (smartPathField t ω x) ^ 2)
     (measurable_partial₂_add_sq_joint (hu.measurable_partial k) (hu.measurable_partial₂ k) t)
     (fun ω x => abs_partial₂_add_sq_le hu t ω k x) hF hFb
 
 /-- The pair average of the kernel `U_k` is integrable in the disorder. -/
 theorem integrable_replicaPairAverage_smartPathFieldKernel {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]
+    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ]
     {R : Type*} [Fintype R] [LinearOrder R] {t : ℝ} {V : (Fin M → ℝ) → ℝ} (hV : Measurable V)
-    {B : ℝ} (hB : ∀ S, V S ≤ B) {V' : Fin M → (Fin M → ℝ) → ℝ}
+    {V' : Fin M → (Fin M → ℝ) → ℝ}
     (hV'm : ∀ k, Measurable (V' k)) {D : ℝ} (hD : ∀ k S, |V' k S| ≤ D)
     (F : (R → SmartPathState N M) → ℝ) (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
     (k : Fin M) (P : Measure (SmartPathDisorder N M)) [IsFiniteMeasure P] :
@@ -219,7 +217,6 @@ theorem integrable_replicaPairAverage_smartPathFieldKernel {N M : ℕ}
       (smartPathFieldKernel V' t ω k)) P :=
   integrable_replicaPairAverage_tilted_of_bound (E := fun ω x => smartPathFieldEnergy V t ω x)
     (measurable_smartPathFieldEnergy hV t)
-    (fun ω => isProbabilityMeasure_tilted_smartPathFieldEnergy hV hB ω t)
     (U := fun ω a b => smartPathFieldKernel V' t ω k a b)
     (measurable_smartPathFieldKernel_joint (hV'm k) t)
     (fun ω a b => abs_smartPathFieldKernel_le hD t ω k a b) hF hFb
@@ -252,7 +249,7 @@ theorem integral_coupling_mul_replicaDiff {N M : ℕ}
     (integrable_coupling_mul_replicaDiff hu.measurable hu.le hu.measurable_partial
       hu.abs_partial_le v k F hF hFb)
     (((integrable_replicaDiff_partial₂_add_sq hu F hF hFb k _).add
-      ((integrable_replicaPairAverage_smartPathFieldKernel hu.measurable hu.le
+      ((integrable_replicaPairAverage_smartPathFieldKernel hu.measurable
         hu.measurable_partial hu.abs_partial_le F hF hFb k _).const_mul 2)).const_mul _)
     fun g a y => ?_
   have h := hasDerivAt_replicaDiff_update (μ := μ) (t := t) hu ((g, a), y) k F hF hFb (a k)
@@ -303,7 +300,6 @@ theorem integrable_replicaDiff_smartPathFieldEnergy_derivY {N M : ℕ}
   have hGb (ω : SmartPathDisorder N M) : |replicaDiff
       (μ.tilted (smartPathFieldEnergy V t ω)) F (fun x => ((x.1.2 : ℤ) : ℝ))| ≤
       C * ((Fintype.card R : ℝ) * 1 + (Fintype.card R : ℝ) * 1) := by
-    have := hprob ω
     exact abs_replicaDiff_le _ F hF hFb _ (by fun_prop) (hεb ω)
   have hy := integrable_lastField_smartPathDisorder (Pold := Pold) (N := N) v
   simp_rw [replicaDiff_smartPathEnergyDerivY_eq V t]
@@ -384,7 +380,6 @@ theorem integral_replicaDiff_smartPathFieldEnergy_derivY_disorder {N M : ℕ}
       (μ.tilted (smartPathFieldEnergy V t ω)) F lastSpinKernel) (smartPathDisorder Pold v) :=
     integrable_replicaPairAverage_tilted_of_bound (E := fun ω x => smartPathFieldEnergy V t ω x)
       (measurable_smartPathFieldEnergy hV t)
-      (fun ω => isProbabilityMeasure_tilted_smartPathFieldEnergy hV hB ω t)
       (U := fun _ a b => lastSpinKernel a b)
       (measurable_lastSpinKernel.comp measurable_snd) (fun _ a b => abs_lastSpinKernel_le a b)
       hF hFb
@@ -395,16 +390,17 @@ theorem integral_replicaDiff_smartPathFieldEnergy_derivY_disorder {N M : ℕ}
 
 /-- **The `E'_ξ` term, averaged over the disorder** (spin-only observable): minus
 `1/(2(N+1))` times the sum over constraints of the expected replica difference of the diagonal. -/
-theorem integral_replicaDiff_smartPathFieldEnergyDerivXi_disorder {N M : ℕ} {R : Type*}
+theorem integral_replicaDiff_smartPathFieldEnergyDerivXi_disorder {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*}
     [Fintype R] {t : ℝ} (ht : t < 1) {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ}
     {B D D₂ : ℝ} (hu : SmartPathFieldPotential V V' V'' B D D₂) (v : ℝ≥0)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
     (f : (R → PerceptronSpin N) → ℝ) :
-    ∫ ω, replicaDiff ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+    ∫ ω, replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
         (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
         (smartPathFieldEnergyDerivXi V' t ω) ∂(smartPathDisorder Pold v) =
       -(1 / (2 * ((N : ℝ) + 1))) * ∑ k : Fin M, ∫ ω, replicaDiff
-        ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+        ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
         (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
         (fun x => V'' k (smartPathField t ω x) + V' k (smartPathField t ω x) ^ 2)
         ∂(smartPathDisorder Pold v) := by
@@ -417,7 +413,7 @@ theorem integral_replicaDiff_smartPathFieldEnergyDerivXi_disorder {N M : ℕ} {R
 
 /-- The constraint term is the integrable sum of its diagonal and pair parts. -/
 theorem integral_smartPathConstraintTerm_field {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]
+    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ]
     {R : Type*} [Fintype R] [LinearOrder R]
     {t : ℝ} {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ}
     {B D D₂ : ℝ} (hu : SmartPathFieldPotential V V' V'' B D D₂)
@@ -430,7 +426,7 @@ theorem integral_smartPathConstraintTerm_field {N M : ℕ}
         (smartPathFieldKernel V' t ω k) ∂P := by
   simp only [smartPathConstraintTerm_eq]
   rw [integral_add (integrable_replicaDiff_partial₂_add_sq hu F hF hFb k P)
-    ((integrable_replicaPairAverage_smartPathFieldKernel hu.measurable hu.le
+    ((integrable_replicaPairAverage_smartPathFieldKernel hu.measurable
       hu.measurable_partial hu.abs_partial_le F hF hFb k P).const_mul 2), integral_const_mul]
 
 /-- **Proposition 2.2.3 (T17.5) for a general field energy, sum over the constraints.** For
@@ -441,21 +437,22 @@ of the quenched replica average along the smart path is
 `(1/(N+1)) ∑_{k<M} 𝔼⟨f pd(U_k)⟩_t − v 𝔼⟨f pd(ε_σ ε_τ)⟩_t`, `pd` the two-replica combination
 `replicaPairCombination` and `U_k = ε ε' ∂_kV(S) ∂_kV(S')` the kernel `smartPathFieldKernel`.
 No symmetry of the rows is assumed. This is the identity behind Proposition 5.2.2. -/
-theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp {N M : ℕ} {R : Type*}
+theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*}
     [Fintype R] [LinearOrder R] {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) {V : (Fin M → ℝ) → ℝ}
     {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
     (hu : SmartPathFieldPotential V V' V'' B D D₂) (v : ℝ≥0)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
     (f : (R → PerceptronSpin N) → ℝ) :
     HasDerivAt (fun s => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V s ω))
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V s ω))
         ∂smartPathDisorder Pold v)
       (1 / ((N : ℝ) + 1) * ∑ k : Fin M, ∫ ω, replicaPairAverage
-          ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+          ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
           (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
           (smartPathFieldKernel V' t ω k) ∂(smartPathDisorder Pold v) -
         (v : ℝ) * ∫ ω, replicaPairAverage
-          ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+          ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
           (fun σ : R → SmartPathState N M => f (fun r => (σ r).1)) lastSpinKernel
           ∂(smartPathDisorder Pold v)) t := by
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
@@ -463,22 +460,22 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp {N M : ℕ} {R 
   have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
   refine (hasDerivAt_integral_integral_pi_smartPathFieldEnergy_three_terms_spin_only ht
     hu.hasFDerivAt hu.measurable_partial hu.abs_le hu.abs_partial_le v f).congr_deriv ?_
-  have hA := integrable_replicaDiff_smartPathFieldEnergyDerivA (μ := smartPathBase N M) (t := t)
+  have hA := integrable_replicaDiff_smartPathFieldEnergyDerivA (μ := smartBase[ρ, M]) (t := t)
     hu.measurable hu.le hu.measurable_partial hu.abs_partial_le v (Pold := Pold) _ hFm hFb
-  have hY := integrable_replicaDiff_smartPathFieldEnergy_derivY (μ := smartPathBase N M)
+  have hY := integrable_replicaDiff_smartPathFieldEnergy_derivY (μ := smartBase[ρ, M])
     (t := t) hu.measurable hu.le v (Pold := Pold) _ hFm hFb
   have hξ : Integrable (fun ω => replicaDiff
-      ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+      ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
       (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
       (smartPathFieldEnergyDerivXi V' t ω)) (smartPathDisorder Pold v) := by
     simp_rw [replicaDiff_smartPathFieldEnergyDerivXi ht.2 hu _ f]
     exact (integrable_finsetSum _ fun k _ =>
       integrable_replicaDiff_partial₂_add_sq hu _ hFm hFb k _).const_mul _
   have hAξ : Integrable (fun ω => replicaDiff
-      ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+      ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
       (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
       (smartPathFieldEnergyDerivA V' t ω) +
-      replicaDiff ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+      replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
       (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
       (smartPathFieldEnergyDerivXi V' t ω)) (smartPathDisorder Pold v) := hA.add hξ
   rw [integral_add hAξ hY, integral_add hA hξ,
@@ -506,7 +503,7 @@ theorem measurable_potentialKernel_joint {N M : ℕ} {u : ℝ → ℝ} (t : ℝ)
 
 /-- The replica difference of the diagonal `u'' + u'^2` is integrable in the disorder. -/
 theorem integrable_replicaDiff_diag {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]
+    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ]
     {R : Type*} [Fintype R] {t : ℝ} {u : ℝ → ℝ}
     {B D D₂ : ℝ} (hu : SmartPathPotential₂ u B D D₂) (F : (R → SmartPathState N M) → ℝ)
     (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) (k : Fin M)
@@ -518,7 +515,7 @@ theorem integrable_replicaDiff_diag {N M : ℕ}
 
 /-- The pair average of the potential kernel is integrable in the disorder. -/
 theorem integrable_replicaPairAverage_kernel {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]
+    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ]
     {R : Type*} [Fintype R] [LinearOrder R]
     {t : ℝ} {u : ℝ → ℝ} {B D : ℝ} (hu : SmartPathPotential u B D)
     (F : (R → SmartPathState N M) → ℝ) (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
@@ -526,7 +523,7 @@ theorem integrable_replicaPairAverage_kernel {N M : ℕ}
     Integrable (fun ω => replicaPairAverage (μ.tilted
       (smartPathEnergy u t ω)) F (smartPathPotentialKernel u t ω k)) P :=
   integrable_replicaPairAverage_smartPathFieldKernel (V' := fun k S => deriv u (S k))
-    hu.measurable_sum_comp_apply hu.sum_comp_apply_le
+    hu.measurable_sum_comp_apply
     (fun k => (measurable_deriv u).comp (measurable_pi_apply k))
     (fun k S => hu.abs_deriv_le (S k)) F hF hFb k P
 
@@ -589,7 +586,7 @@ theorem integral_replicaDiff_smartPathEnergyDerivY_disorder {N M : ℕ}
 /-- The constraint term is the integrable sum of its diagonal and pair parts, for
 `V(S) = ∑_k u(S_k)`. -/
 theorem integral_smartPathConstraintTerm {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]
+    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ]
     {R : Type*} [Fintype R] [LinearOrder R]
     {t : ℝ} {u : ℝ → ℝ} {B D D₂ : ℝ} (hu : SmartPathPotential₂ u B D D₂)
     (F : (R → SmartPathState N M) → ℝ) (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
@@ -611,19 +608,20 @@ quenched replica average along the smart path is
 `replicaPairCombination` and `U_k = ε ε' u'(S_k) u'(S_k)'` the potential kernel. No symmetry of the
 rows is assumed (see the exchangeable corollary for the printed last-constraint form). This is
 `hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp` at `V(S) = ∑_k u(S_k)`. -/
-theorem hasDerivAt_integral_integral_pi_perceptron_smart_path_ibp {N M : ℕ} {R : Type*}
+theorem hasDerivAt_integral_integral_pi_perceptron_smart_path_ibp {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*}
     [Fintype R] [LinearOrder R] {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) {u : ℝ → ℝ}
     {B D D₂ : ℝ} (hu : SmartPathPotential₂ u B D D₂) (v : ℝ≥0)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
     (f : (R → PerceptronSpin N) → ℝ) :
     HasDerivAt (fun s => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u s ω))
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathEnergy u s ω))
         ∂smartPathDisorder Pold v)
       (1 / ((N : ℝ) + 1) * ∑ k : Fin M, ∫ ω, replicaPairAverage
-          ((smartPathBase N M).tilted (smartPathEnergy u t ω))
+          ((smartBase[ρ, M]).tilted (smartPathEnergy u t ω))
           (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
           (smartPathPotentialKernel u t ω k) ∂(smartPathDisorder Pold v) -
-        (v : ℝ) * ∫ ω, replicaPairAverage ((smartPathBase N M).tilted (smartPathEnergy u t ω))
+        (v : ℝ) * ∫ ω, replicaPairAverage ((smartBase[ρ, M]).tilted (smartPathEnergy u t ω))
           (fun σ : R → SmartPathState N M => f (fun r => (σ r).1)) lastSpinKernel
           ∂(smartPathDisorder Pold v)) t :=
   hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp ht hu.toField v f

@@ -261,9 +261,8 @@ private theorem indexed_cavity_midpoint_gap (κ h : ℝ) {r rBar t : ℝ} (y : �
       linarith
   rw [← Finset.sum_div, Finset.sum_add_distrib] at hconc
   have hpar : ‖(1 / 2 : ℝ) • (x - z)‖ ^ 2 = (‖x‖ ^ 2 + ‖z‖ ^ 2) / 2 - ‖m‖ ^ 2 := by
-    have := parallelogram_law_with_norm ℝ x z
-    simp only [hm, norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2), mul_pow]
-    nlinarith
+    rw [hm]
+    exact norm_half_smul_sub_sq_eq x z
   have hsq : m (Fin.last N) ^ 2 ≤ (x (Fin.last N) ^ 2 + z (Fin.last N) ^ 2) / 2 := by
     rw [hmi]; nlinarith [sq_nonneg (x (Fin.last N) - z (Fin.last N))]
   have hquad := mul_le_mul_of_nonneg_left hsq hq
@@ -306,7 +305,6 @@ private theorem integral_exp_sq_indexed_cavity_sub_le_four {κ h r rBar t y : �
       h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
       (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2)
     convex_univ MeasurableSet.univ (NeZero.ne _)
-    (measurable_indexed_cavity_apply κ h r rBar t y hum g g₀)
     (integrableOn_univ.2 (integrable_exp_neg_indexed_cavity hκ hq hum hu0 g g₀))
     (fun x _ z _ => indexed_cavity_midpoint_gap κ h y hq hu g g₀ x z) hκ
     (f := fun σ => σ (Fin.last N)) one_pos (fun x _ z _ => hlip x z)

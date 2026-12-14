@@ -45,6 +45,14 @@ theorem abs_sum_le_card_mul_of_abs_le [Fintype ι] [Ring R] [LinearOrder R] [IsO
     (f : ι → R) {C : R} (h : ∀ i, |f i| ≤ C) : |∑ i, f i| ≤ (Fintype.card ι : R) * C := by
   simpa using abs_sum_sub_card_mul_le_of_abs_sub_le f 0 C (by simpa using h)
 
+/-- A nonnegative multiple `c ∑ i ∈ s, f i` of a sum of terms bounded by `C` is bounded by
+`c · #s · C`. -/
+theorem abs_mul_sum_le_mul_card_mul_of_abs_le [Ring R] [LinearOrder R] [IsOrderedRing R] {c : R}
+    (hc : 0 ≤ c) (s : Finset ι) (f : ι → R) {C : R} (h : ∀ i ∈ s, |f i| ≤ C) :
+    |c * ∑ i ∈ s, f i| ≤ c * s.card * C := by
+  rw [abs_mul, abs_of_nonneg hc, mul_assoc, ← nsmul_eq_mul]
+  exact mul_le_mul_of_nonneg_left ((abs_sum_le_sum_abs _ _).trans (sum_le_card_nsmul s _ C h)) hc
+
 /-- **Normalized partial sums of bounded vectors.** If `#S ≤ n` and the terms on `S`, valued in a
 real seminormed space, have norm at most `c ≥ 0`, the `n⁻¹`-normalized sum over `S` has norm at
 most `c`. -/

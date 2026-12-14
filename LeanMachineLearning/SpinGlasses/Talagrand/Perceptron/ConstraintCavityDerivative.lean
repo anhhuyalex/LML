@@ -50,6 +50,20 @@ theorem integrable_abs_smartPathField_smartPathBase (t : ℝ) (ω : SmartPathDis
   rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
   exact le_rfl
 
+/-- Integrability of the envelope `|S_{M,t}| + |θ|`, `θ = √q z + √(1-q) ξ`, of the rotation
+derivative under the product of the base law and the standard Gaussian. -/
+private theorem integrable_envelope {μ : Measure (SmartPathState N (M + 1))} [IsFiniteMeasure μ]
+    {t : ℝ} (ω : SmartPathDisorder N (M + 1))
+    (hX : Integrable (fun x : SmartPathState N (M + 1) =>
+      |smartPathField t ω x (Fin.last M)|) μ) (q z : ℝ) :
+    Integrable (fun p : SmartPathState N (M + 1) × ℝ =>
+      |smartPathField t ω p.1 (Fin.last M)| +
+        |Real.sqrt q * z + Real.sqrt (1 - q) * p.2|) (μ.prod (gaussianReal 0 1)) :=
+  (hX.comp_fst (gaussianReal 0 1)).add
+    ((((integrable_const (Real.sqrt q * z)).add
+      (((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable le_rfl).const_mul
+        (Real.sqrt (1 - q)))).abs).comp_snd μ)
+
 section Derivative
 
 variable {μ : Measure (SmartPathState N (M + 1))} [IsFiniteMeasure μ] [NeZero μ] {u : ℝ → ℝ}
@@ -98,19 +112,6 @@ theorem hasDerivAt_integral_pi_tilted_cavityPath (hu : Differentiable ℝ u) (hD
                   u (Real.cos s₀ * smartPathField t ω p.1 (Fin.last M) +
                     Real.sin s₀ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2)))) s₀ := by
   have hum : Measurable u := hu.continuous.measurable
-  have hθ : Integrable (fun ξ : ℝ => |Real.sqrt q * z + Real.sqrt (1 - q) * ξ|)
-      (gaussianReal 0 1) := by
-    have h1 : Integrable (fun ξ : ℝ => |ξ|) (gaussianReal 0 1) :=
-      integrable_abs_id_gaussianReal (m := 0) (v := 1)
-    refine ((integrable_const |Real.sqrt q * z|).add (h1.const_mul (Real.sqrt (1 - q)))).mono'
-      (by fun_prop) (ae_of_all _ fun ξ => ?_)
-    rw [Real.norm_eq_abs, abs_abs]
-    refine (abs_add_le _ _).trans ?_
-    simp only [Pi.add_apply, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), le_refl]
-  have hint : Integrable (fun p : SmartPathState N (M + 1) × ℝ =>
-      |smartPathField t ω p.1 (Fin.last M)| +
-        |Real.sqrt q * z + Real.sqrt (1 - q) * p.2|) (μ.prod (gaussianReal 0 1)) :=
-    (hX.comp_fst (gaussianReal 0 1)).add (hθ.comp_snd μ)
   exact hasDerivAt_integral_pi_tilted_rotation (ρ := μ.prod (gaussianReal 0 1))
     (E₀ := fun p : SmartPathState N (M + 1) × ℝ =>
       smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2))
@@ -119,7 +120,8 @@ theorem hasDerivAt_integral_pi_tilted_cavityPath (hu : Differentiable ℝ u) (hD
     ((measurable_smartPathEnergy_init hum t ω).comp measurable_fst)
     ((measurable_smartPathField_slice t ω (Fin.last M)).comp measurable_fst)
     (by fun_prop) hu (B₀ := M * D + Real.sqrt (1 - t) * |ω.2|) (B₁ := D)
-    (fun p => smartPathEnergy_init_le hD t ω p.1) hD hD₁ hint hf hfb s₀
+    (fun p => smartPathEnergy_init_le hD t ω p.1) hD hD₁
+    (integrable_envelope ω hX q z) hf hfb s₀
 
 end Derivative
 
@@ -197,19 +199,6 @@ theorem hasDerivAt_integral_pi_tilted_cavityPath_deriv_mul (hu : Differentiable 
               u (Real.cos s₀ * smartPathField t ω p.1 (Fin.last M) +
                 Real.sin s₀ * (Real.sqrt q * z + Real.sqrt (1 - q) * p.2))))) s₀ := by
   have hum : Measurable u := hu.continuous.measurable
-  have hθ : Integrable (fun ξ : ℝ => |Real.sqrt q * z + Real.sqrt (1 - q) * ξ|)
-      (gaussianReal 0 1) := by
-    have h1 : Integrable (fun ξ : ℝ => |ξ|) (gaussianReal 0 1) :=
-      integrable_abs_id_gaussianReal (m := 0) (v := 1)
-    refine ((integrable_const |Real.sqrt q * z|).add (h1.const_mul (Real.sqrt (1 - q)))).mono'
-      (by fun_prop) (ae_of_all _ fun ξ => ?_)
-    rw [Real.norm_eq_abs, abs_abs]
-    refine (abs_add_le _ _).trans ?_
-    simp only [Pi.add_apply, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), le_refl]
-  have hint : Integrable (fun p : SmartPathState N (M + 1) × ℝ =>
-      |smartPathField t ω p.1 (Fin.last M)| +
-        |Real.sqrt q * z + Real.sqrt (1 - q) * p.2|) (μ.prod (gaussianReal 0 1)) :=
-    (hX.comp_fst (gaussianReal 0 1)).add (hθ.comp_snd μ)
   exact hasDerivAt_integral_pi_tilted_rotation_deriv_mul (ρ := μ.prod (gaussianReal 0 1))
     (E₀ := fun p : SmartPathState N (M + 1) × ℝ =>
       smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (p.1.1, Fin.init p.1.2))
@@ -218,7 +207,8 @@ theorem hasDerivAt_integral_pi_tilted_cavityPath_deriv_mul (hu : Differentiable 
     ((measurable_smartPathEnergy_init hum t ω).comp measurable_fst)
     ((measurable_smartPathField_slice t ω (Fin.last M)).comp measurable_fst)
     (by fun_prop) hu hu₂ (B₀ := M * D + Real.sqrt (1 - t) * |ω.2|) (B₁ := D)
-    (fun p => smartPathEnergy_init_le hD t ω p.1) hD hD₁ hD₂ hint hf hfb i j s₀
+    (fun p => smartPathEnergy_init_le hD t ω p.1) hD hD₁ hD₂
+    (integrable_envelope ω hX q z) hf hfb i j s₀
 
 end DerivativeMul
 

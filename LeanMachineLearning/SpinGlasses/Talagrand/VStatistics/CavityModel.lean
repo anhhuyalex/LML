@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
@@ -34,7 +35,7 @@ machinery (`SmartPathDerivative`, `CavityPath`, `CavityDerivativeBound`) and the
 * **Specialization of `(5.37)` to `B_v f` from `(5.36)`:** via `ReplicaFieldObservable` combinators
   (`ReplicaFieldObservable.of_twoCoords`, `ReplicaFieldObservable.mul`,
   `ReplicaFieldObservable.mul_spin`) and `PairPotentialTwo`, giving
-  `abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_pairTriple_le`.
+  `exists_replicaFieldObservable_pairTriple` (the observable `B_v f` with its dominations).
 -/
 
 @[expose] public section
@@ -161,9 +162,7 @@ theorem PairPotential.toFieldOn {M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : 
       hasDerivAt_partial := fun k S => ?_
       abs_le := fun S => ?_
       abs_partial_le := fun k S => ?_
-      abs_partial₂_le := fun k S => ?_
-      measurable_partial := fun k => ?_
-      measurable_partial₂ := fun k => ?_ }
+      abs_partial₂_le := fun k S => ?_ }
   · have h := (HasFDerivAt.fun_sum (u := K) fun k₁ _ =>
         HasFDerivAt.fun_sum (u := K.erase k₁) fun k₂ _ =>
         hu.hasFDerivAt_comp_apply S k₁ k₂).const_mul (c / 2)
@@ -215,21 +214,6 @@ theorem PairPotential.toFieldOn {M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : 
       rw [nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 Finset.card_erase_le) hD
     · rw [abs_zero]; positivity
-  · dsimp only [V']
-    split_ifs
-    · refine (Finset.measurable_sum _ fun k' _ => ?_).const_mul c
-      have hpair : Measurable fun S : Fin M → ℝ => (S k, S k') :=
-        ((continuous_apply k).prodMk (continuous_apply k')).measurable
-      exact hu.measurable_partial.comp hpair
-    · exact measurable_const
-  · dsimp only [V'']
-    split_ifs
-    · refine (Finset.measurable_sum _ fun k' _ => ?_).const_mul c
-      have hpair : Measurable fun S : Fin M → ℝ => (S k, S k') :=
-        ((continuous_apply k).prodMk (continuous_apply k')).measurable
-      exact hu.measurable_partial₂.comp hpair
-    · exact measurable_const
-
 end PairFieldPotentialOn
 
 section BookData
@@ -282,16 +266,6 @@ theorem integral_integral_pi_smartPathFieldEnergy_one_field_eq {N M : ℕ} {R : 
         ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by
   intro P
   let γ₁ : Measure ℝ := gaussianReal 0 1
-  let e_row : (Fin (N + 1) → ℝ) ≃ᵐ (Fin N → ℝ) × ℝ := MeasurableEquiv.finSuccProd ℝ N
-  let e_rows : (Fin M → Fin (N + 1) → ℝ) ≃ᵐ (Fin M → (Fin N → ℝ) × ℝ) :=
-    MeasurableEquiv.piCongrRight fun _ => e_row
-  let e_split : (Fin M → Fin (N + 1) → ℝ) ≃ᵐ (Fin M → Fin N → ℝ) × (Fin M → ℝ) :=
-    e_rows.trans (MeasurableEquiv.arrowProdEquivProdArrow _ _ _)
-  have hmp_split : MeasurePreserving ⇑e_split
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ₁)
-      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => γ₁).prod
-        (Measure.pi fun _ : Fin M => γ₁)) :=
-    measurePreserving_pi_finSuccProd (fun _ : Fin M => γ₁) N
   let Ψ : (Fin M → Fin N → ℝ) × (Fin M → ℝ) → ℝ := fun ga =>
     ∫ x : R → SmartPathState N M,
       F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
@@ -313,20 +287,9 @@ theorem integral_integral_pi_smartPathFieldEnergy_one_field_eq {N M : ℕ} {R : 
   simp_rw [hpt_y]
   dsimp only [P]
   rw [smartPathDisorder_eq, integral_prod_fun_fst_of_isProbabilityMeasure]
-  have hmap_eq : ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => γ₁).prod
-      (Measure.pi fun _ : Fin M => γ₁)) =
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ₁).map e_split :=
-    hmp_split.map_eq.symm
-  rw [hmap_eq, integral_map_equiv e_split]
+  rw [← integral_pi_pi_finSuccProd (fun _ : Fin M => γ₁) N Ψ]
   refine integral_congr_ae (ae_of_all _ fun g => ?_)
   dsimp only [Ψ]
-  have he_g : e_split g = (fun k i => g k i.castSucc, fun k => g k (Fin.last N)) := by
-    refine Prod.ext (funext fun k => funext fun i => ?_) (funext fun k => ?_)
-    · change (MeasurableEquiv.finSuccProd ℝ N (g k)).1 i = g k i.castSucc
-      rw [MeasurableEquiv.finSuccProd_apply]
-    · change (MeasurableEquiv.finSuccProd ℝ N (g k)).2 = g k (Fin.last N)
-      rw [MeasurableEquiv.finSuccProd_apply]
-  rw [he_g]
   have hfield (σ : SmartPathState N M) (k : Fin M) :
       smartPathField 1 ((fun k i => g k i.castSucc, fun k => g k (Fin.last N)), (0 : ℝ)) σ k =
         (Real.sqrt (N + 1 : ℕ))⁻¹ *
@@ -406,7 +369,7 @@ variable {N M : ℕ}
 `V_del` with the full system `V` when `|V - V_del| ≤ δ`. -/
 theorem integral_integral_pi_tilted_deleted_le_exp_mul {R : Type*} [Fintype R]
     {V V_del : (Fin M → ℝ) → ℝ} (hVm : Measurable V) (hVdm : Measurable V_del) {B : ℝ}
-    (hB : ∀ S, V S ≤ B) (hBd : ∀ S, V_del S ≤ B) {δ : ℝ} (hδ : ∀ S, |V S - V_del S| ≤ δ)
+    (hB : ∀ S, V S ≤ B) {δ : ℝ} (hδ : ∀ S, |V S - V_del S| ≤ δ)
     (t : ℝ) {P : Measure (SmartPathDisorder N M)} [IsProbabilityMeasure P]
     (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) :
     ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
@@ -424,7 +387,6 @@ theorem integral_integral_pi_tilted_deleted_le_exp_mul {R : Type*} [Fintype R]
     (measurable_smartPathFieldEnergy hVm t) (measurable_smartPathFieldEnergy hVdm t)
     (B := fun ω => B + Real.sqrt (1 - t) * |ω.2|)
     (fun ω x => smartPathFieldEnergy_le hB t ω x)
-    (fun ω x => smartPathFieldEnergy_le hBd t ω x)
     (fun ω x => by
       rw [smartPathFieldEnergy_eq, smartPathFieldEnergy_eq, add_sub_add_left_eq_sub, abs_sub_comm]
       exact hδ _)
@@ -460,13 +422,11 @@ theorem integral_integral_pi_tilted_deleted_pairFieldEnergy_le_exp_mul {R : Type
       Real.exp (2 * Fintype.card R * (|c| * ((Finset.univ \ K).card : ℝ) * M * D)) *
         ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
           (smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω)) ∂P := by
-  have : IsProbabilityMeasure (smartPathDisorder Pold v) := by
-    rw [smartPathDisorder_eq]; infer_instance
-  obtain ⟨hVdm, hBd⟩ := pairFieldSum_measurable_and_le (M := M) hu c K
+  obtain ⟨hVdm, -⟩ := pairFieldSum_measurable_and_le (M := M) hu c K
   obtain ⟨hVm, hB⟩ := pairFieldSum_measurable_and_le (M := M) hu c Finset.univ
   have hVm' : Measurable (pairFieldEnergy c u) := hVm
   have hB' : ∀ S, pairFieldEnergy c u S ≤ |c| / 2 * (M : ℝ) ^ 2 * D := hB
-  refine integral_integral_pi_tilted_deleted_le_exp_mul hVm' hVdm hB' hBd (fun S => ?_) t f hf0
+  refine integral_integral_pi_tilted_deleted_le_exp_mul hVm' hVdm hB' (fun S => ?_) t f hf0
   simpa [pairFieldEnergy_def, Fintype.card_fin] using
     abs_pairFieldSum_sub_of_subset hu.abs_le (Finset.subset_univ K) S
 
@@ -482,13 +442,10 @@ theorem integral_integral_pi_tilted_pairFieldEnergy_le_exp_mul_deleted {R : Type
       Real.exp (2 * Fintype.card R * (|c| * ((Finset.univ \ K).card : ℝ) * M * D)) *
         ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
           (smartPathBase N M).tilted (smartPathFieldEnergy V_del t ω)) ∂P := by
-  have : IsProbabilityMeasure (smartPathDisorder Pold v) := by
-    rw [smartPathDisorder_eq]; infer_instance
   obtain ⟨hVdm, hBd⟩ := pairFieldSum_measurable_and_le (M := M) hu c K
-  obtain ⟨hVm, hB⟩ := pairFieldSum_measurable_and_le (M := M) hu c Finset.univ
+  obtain ⟨hVm, -⟩ := pairFieldSum_measurable_and_le (M := M) hu c Finset.univ
   have hVm' : Measurable (pairFieldEnergy c u) := hVm
-  have hB' : ∀ S, pairFieldEnergy c u S ≤ |c| / 2 * (M : ℝ) ^ 2 * D := hB
-  exact integral_integral_pi_tilted_deleted_le_exp_mul hVdm hVm' hBd hB' (fun S => by
+  exact integral_integral_pi_tilted_deleted_le_exp_mul hVdm hVm' hBd (fun S => by
     rw [abs_sub_comm]
     simpa [pairFieldEnergy_def, Fintype.card_fin] using
       abs_pairFieldSum_sub_of_subset hu.abs_le (Finset.subset_univ K) S) t f hf0
@@ -499,7 +456,8 @@ section PairObservableComb
 
 /-- Second-order partial-derivative hypotheses for `w : ℝ → ℝ → ℝ` (`PairPotentialTwo`),
 extending `PairPotential`: `w` has Fréchet partials `(w₁, w₂)`, `w₁` has partials `(w₁₁, w₁₂)`,
-and `w₂` has partials `(w₁₂, w₂₂)`, all bounded by `D` and measurable. In Talagrand (5.4), `u`
+and `w₂` has partials `(w₁₂, w₂₂)`, all bounded by `D` (the partials are then measurable, see
+`PairPotentialTwo.measurable_w₂`). In Talagrand (5.4), `u`
 has partials of order `≤ 6` bounded by `D`; (5.36)–(5.37) use order `≤ 3` (`w` plus order `≤ 2`
 partials). -/
 structure PairPotentialTwo (u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ) (D : ℝ) : Prop
@@ -514,10 +472,31 @@ structure PairPotentialTwo (u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ 
   abs_w₁₁_le : ∀ x y, |w₁₁ x y| ≤ D
   abs_w₁₂_le : ∀ x y, |w₁₂ x y| ≤ D
   abs_w₂₂_le : ∀ x y, |w₂₂ x y| ≤ D
-  measurable_w₂ : Measurable (uncurry w₂)
-  measurable_w₁₁ : Measurable (uncurry w₁₁)
-  measurable_w₁₂ : Measurable (uncurry w₁₂)
-  measurable_w₂₂ : Measurable (uncurry w₂₂)
+
+namespace PairPotentialTwo
+
+variable {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ}
+
+/-- The partial `w₂` is measurable: it is a coefficient of the Fréchet derivative of `w`. -/
+theorem measurable_w₂ (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) : Measurable (uncurry w₂) :=
+  (measurable_of_hasFDerivAt_fst_snd hu.hasFDerivAt_w).2
+
+/-- The second partial `w₁₁` is measurable. -/
+theorem measurable_w₁₁ (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) :
+    Measurable (uncurry w₁₁) :=
+  (measurable_of_hasFDerivAt_fst_snd hu.hasFDerivAt_w₁).1
+
+/-- The mixed second partial `w₁₂` is measurable. -/
+theorem measurable_w₁₂ (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) :
+    Measurable (uncurry w₁₂) :=
+  (measurable_of_hasFDerivAt_fst_snd hu.hasFDerivAt_w₁).2
+
+/-- The second partial `w₂₂` is measurable. -/
+theorem measurable_w₂₂ (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) :
+    Measurable (uncurry w₂₂) :=
+  (measurable_of_hasFDerivAt_fst_snd hu.hasFDerivAt_w₂).2
+
+end PairPotentialTwo
 
 /-- Product of two `ReplicaFieldObservable`s preserves all regularity and derivative axioms. -/
 theorem ReplicaFieldObservable.mul {X R ι : Type*} [MeasurableSpace X] [Fintype R] [Fintype ι]
@@ -641,10 +620,7 @@ theorem replicaFieldObservable_of_twoCoords {X R ι : Type*} [MeasurableSpace X]
       (g₁₂ x y • ContinuousLinearMap.fst ℝ ℝ ℝ + g₂₂ x y • ContinuousLinearMap.snd ℝ ℝ ℝ) (x, y))
     (hgb : ∀ x y, |g x y| ≤ D) (hg₁b : ∀ x y, |g₁ x y| ≤ D) (hg₂b : ∀ x y, |g₂ x y| ≤ D)
     (hg₁₁b : ∀ x y, |g₁₁ x y| ≤ D) (hg₁₂b : ∀ x y, |g₁₂ x y| ≤ D)
-    (hg₂₂b : ∀ x y, |g₂₂ x y| ≤ D)
-    (hgm : Measurable (uncurry g)) (hg₁m : Measurable (uncurry g₁))
-    (hg₂m : Measurable (uncurry g₂)) (hg₁₁m : Measurable (uncurry g₁₁))
-    (hg₁₂m : Measurable (uncurry g₁₂)) (hg₂₂m : Measurable (uncurry g₂₂)) :
+    (hg₂₂b : ∀ x y, |g₂₂ x y| ≤ D) :
     let Φ : X → (R → ι → ℝ) → ℝ := fun _ Y => g (Y r₀ a) (Y r₀ b)
     let Φ' : ι → R → X → (R → ι → ℝ) → ℝ := fun k r _ Y =>
       if r = r₀ then (if k = a then g₁ (Y r₀ a) (Y r₀ b) else 0) +
@@ -658,6 +634,11 @@ theorem replicaFieldObservable_of_twoCoords {X R ι : Type*} [MeasurableSpace X]
       else 0
     ReplicaFieldObservable Φ Φ' Φ'' D (2 * D) (4 * D) := by
   intro Φ Φ' Φ''
+  have hgm : Measurable (uncurry g) :=
+    (continuous_iff_continuousAt.2 fun p => (hg p.1 p.2).continuousAt).measurable
+  obtain ⟨hg₁m, hg₂m⟩ := measurable_of_hasFDerivAt_fst_snd hg
+  obtain ⟨hg₁₁m, hg₁₂m⟩ := measurable_of_hasFDerivAt_fst_snd hg₁
+  obtain ⟨-, hg₂₂m⟩ := measurable_of_hasFDerivAt_fst_snd hg₂
   have hcomp_meas (h : ℝ → ℝ → ℝ) (hm : Measurable (uncurry h)) :
       Measurable fun p : X × (R → ι → ℝ) => h (p.2 r₀ a) (p.2 r₀ b) := by
     have hcoord (j : ι) : Measurable fun p : X × (R → ι → ℝ) => p.2 r₀ j :=
@@ -808,21 +789,12 @@ theorem replicaFieldObservable_of_twoCoords {X R ι : Type*} [MeasurableSpace X]
         · simp only [hs, ↓reduceIte, false_and, mul_zero, Finset.sum_const_zero]
           exact hasDerivAt_const 0 (0 : ℝ) }
 
-/-- Constant `ReplicaFieldObservable`. -/
+/-- Constant `ReplicaFieldObservable`: the case `f = const` of `replicaFieldObservable_of_spin`. -/
 theorem replicaFieldObservable_const {X R ι : Type*} [MeasurableSpace X] [Fintype R]
     [Fintype ι] [DecidableEq ι] (c : ℝ) :
     ReplicaFieldObservable (fun (_ : X) (_ : R → ι → ℝ) => c)
-      (fun _ _ _ _ => 0) (fun _ _ _ _ _ => 0) |c| 0 0 where
-  measurable := measurable_const
-  measurable_partial := fun _ _ => measurable_const
-  measurable_partial₂ := fun _ _ _ => measurable_const
-  abs_le := fun _ _ => le_rfl
-  abs_partial_le := fun _ _ _ _ => by simp
-  abs_partial₂_le := fun _ _ _ _ _ => by simp
-  hasFDerivAt := fun _ Y => by
-    simpa only [zero_smul, Finset.sum_const_zero] using hasFDerivAt_const c Y
-  hasDerivAt_partial := fun _ _ _ _ _ => by
-    simpa only [mul_zero, Finset.sum_const_zero] using hasDerivAt_const (0 : ℝ) (0 : ℝ)
+      (fun _ _ _ _ => 0) (fun _ _ _ _ _ => 0) |c| 0 0 :=
+  replicaFieldObservable_of_spin (f := fun _ : X => c) measurable_const fun _ => le_rfl
 
 /-- Scaling a `ReplicaFieldObservable` by a real constant. -/
 theorem ReplicaFieldObservable.smul {X R ι : Type*} [MeasurableSpace X] [Fintype R]
@@ -1001,65 +973,35 @@ section PairTripleCavityBound
 
 variable {N M : ℕ}
 
-/-- **Lemma 5.3.2, Eq. (5.37) specialized to `B_v f` of Eq. (5.36)** for the book's standard
-Gaussian rows and any spin-only observable `f` on `R` replicas (`n = Fintype.card R`), where
-`B_v = w(S^{r₁}_{k₀,v}, S^{r₁}_{k₁,v}) * w(S^{r₂}_{k₀,v}, S^{r₂}_{k₂,v})` (with `k₀, k₁, k₂ ∈ J`
-in the book). The partials are bounded uniformly by `16 * D ^ 2 * |f|`. -/
-theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_pairTriple_le
-    {R : Type*} [Fintype R]
+/-- **The observable `B_v f` of (5.36) as a `ReplicaFieldObservable`.** For
+`B_v = w(Y^{r₁}_{k₀}, Y^{r₁}_{k₁}) w(Y^{r₂}_{k₀}, Y^{r₂}_{k₂})` and any spin observable `f`, the
+observable `Φ(σ, Y) = B_v f(σ)` has field partials of both orders dominated by `16 D² |f|`
+(the hypotheses of Lemma 5.3.2, (5.37)). -/
+theorem exists_replicaFieldObservable_pairTriple {R : Type*} [Fintype R]
     {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ}
-    (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D)
-    {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B DV DV₂ : ℝ}
-    (hV : SmartPathFieldPotential V V' V'' B DV DV₂) (J : Finset (Fin M))
-    (k₀ k₁ k₂ : Fin M) (r₁ r₂ : R)
-    {t q : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) (v : ℝ≥0)
-    (f : (R → PerceptronSpin N) → ℝ) {p₁ p₂ : ℝ} (hp : p₁.HolderConjugate p₂) (s : ℝ) :
-    let Pold : Measure (Fin M → Fin N → ℝ) :=
-      Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1
-    let P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    let Φ : (R → PerceptronSpin N) → (R → Fin M → ℝ) → ℝ :=
-      fun σ Y => w (Y r₁ k₀) (Y r₁ k₁) * w (Y r₂ k₀) (Y r₂ k₂) * f σ
-    |deriv (fun s => ∫ p, ∫ σ, Φ (fun r => (σ r).1.1)
-        (fun r => cavityFieldVec J t q s p.1 p.2 (σ r)) ∂(Measure.pi fun _ : R =>
-          ((smartPathBase N M).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-            (cavityFieldEnergy V J t q s p.1 p.2)) ∂P) s| ≤
-      2 * (Fintype.card R : ℝ) * (2 * (Fintype.card R : ℝ) + 1) *
-        (#J * ((16 * D ^ 2) * (1 + DV) ^ 2 * |Real.sin s * Real.cos s|)) *
-        ((∫ p, ∫ σ, |f (fun r => (σ r).1.1)| ^ p₁
-            ∂(Measure.pi fun _ : R =>
-            ((smartPathBase N M).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-              (cavityFieldEnergy V J t q s p.1 p.2)) ∂P) ^ (1 / p₁) *
-          (∫ p, ∫ τ : Fin 2 → SmartPathState N M × (Fin M → ℝ),
-            |((∑ i, (((τ 0).1.1.1 i : ℤ) : ℝ) * (((τ 1).1.1.1 i : ℤ) : ℝ)) +
-              (((τ 0).1.1.2 : ℤ) : ℝ) * (((τ 1).1.1.2 : ℤ) : ℝ)) / (N + 1) - q| ^ p₂
-            ∂(Measure.pi fun _ : Fin 2 =>
-              ((smartPathBase N M).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-                (cavityFieldEnergy V J t q s p.1 p.2)) ∂P) ^ (1 / p₂) +
-          1 / (N + 1) * ∫ p, ∫ σ, |f (fun r => (σ r).1.1)|
-            ∂(Measure.pi fun _ : R =>
-            ((smartPathBase N M).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-              (cavityFieldEnergy V J t q s p.1 p.2)) ∂P) := by
+    (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D) (k₀ k₁ k₂ : Fin M) (r₁ r₂ : R)
+    (f : (R → PerceptronSpin N) → ℝ) :
+    ∃ (Φ' : Fin M → R → (R → PerceptronSpin N) → (R → Fin M → ℝ) → ℝ)
+      (Φ'' : Fin M → R → R → (R → PerceptronSpin N) → (R → Fin M → ℝ) → ℝ) (C C' C'' : ℝ),
+      ReplicaFieldObservable (fun (σ : R → PerceptronSpin N) (Y : R → Fin M → ℝ) =>
+        w (Y r₁ k₀) (Y r₁ k₁) * w (Y r₂ k₀) (Y r₂ k₂) * f σ) Φ' Φ'' C C' C'' ∧
+      (∀ (x : R → PerceptronSpin N) (Y : R → Fin M → ℝ),
+        |w (Y r₁ k₀) (Y r₁ k₁) * w (Y r₂ k₀) (Y r₂ k₂) * f x| ≤ 16 * D ^ 2 * |f x|) ∧
+      (∀ k r (x : R → PerceptronSpin N) (Y : R → Fin M → ℝ),
+        |Φ' k r x Y| ≤ 16 * D ^ 2 * |f x|) ∧
+      (∀ k r r' (x : R → PerceptronSpin N) (Y : R → Fin M → ℝ),
+        |Φ'' k r r' x Y| ≤ 16 * D ^ 2 * |f x|) := by
   classical
-  intro Pold P Φ
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
-  have hPold : ∀ k ∈ J, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
-      (fun g τ => update g k (update (g k) i τ)) :=
-    fun k _ i => isStdGaussianCoord_gaussianRows k i
-  have hPoldi : ∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold :=
-    fun k i => integrable_gaussianRows_entry k i
   obtain ⟨Cf, hCf⟩ := exists_abs_le_of_finite f
   have hobs₁ := replicaFieldObservable_of_twoCoords (X := R → PerceptronSpin N)
     r₁ k₀ k₁ hD hu.hasFDerivAt_w hu.hasFDerivAt_w₁ hu.hasFDerivAt_w₂
     hu.abs_partial_le hu.abs_partial₂_le hu.abs_w₂_le
     hu.abs_w₁₁_le hu.abs_w₁₂_le hu.abs_w₂₂_le
-    hu.measurable_partial hu.measurable_partial₂ hu.measurable_w₂
-    hu.measurable_w₁₁ hu.measurable_w₁₂ hu.measurable_w₂₂
   have hobs₂ := replicaFieldObservable_of_twoCoords (X := R → PerceptronSpin N)
     r₂ k₀ k₂ hD hu.hasFDerivAt_w hu.hasFDerivAt_w₁ hu.hasFDerivAt_w₂
     hu.abs_partial_le hu.abs_partial₂_le hu.abs_w₂_le
     hu.abs_w₁₁_le hu.abs_w₁₂_le hu.abs_w₂₂_le
-    hu.measurable_partial hu.measurable_partial₂ hu.measurable_w₂
-    hu.measurable_w₁₁ hu.measurable_w₁₂ hu.measurable_w₂₂
   have hobs12 := hobs₁.mul hobs₂ hD (by positivity) (by positivity)
   have hobs := hobs12.mul_spin (measurable_of_finite f) hCf (by positivity) (by positivity)
     (by positivity)
@@ -1078,13 +1020,9 @@ theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_pairTriple_le
     intro g hg x
     rw [abs_mul]
     exact mul_le_mul (hg.trans (by nlinarith [sq_nonneg D])) le_rfl (abs_nonneg _) (by positivity)
-  simpa using abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_field_le
-    hV J ht hq v hPold hPoldi (f := fun σ _ => f σ)
-    ((measurable_of_finite f).comp measurable_fst) (fun x _ => hCf x)
-    hobs (by positivity)
-    (fun x Y => hdom (hobs12.abs_le x Y))
-    (fun k _ r x Y => hdom' (hobs12.abs_partial_le k r x Y))
-    (fun k _ r r' x Y => hdom'' (hobs12.abs_partial₂_le k r r' x Y)) hp s
+  exact ⟨_, _, _, _, _, hobs, fun x Y => hdom (hobs12.abs_le x Y),
+    fun k r x Y => hdom' (hobs12.abs_partial_le k r x Y),
+    fun k r r' x Y => hdom'' (hobs12.abs_partial₂_le k r r' x Y)⟩
 
 end PairTripleCavityBound
 

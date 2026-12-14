@@ -240,6 +240,7 @@ theorem measurable_spin_only {N M : ℕ} {R : Type*} [Finite R]
 /-- **Spin-only derivative of the quenched replica average.** A spin-only observable
 requires no separate measurability or boundedness hypothesis. -/
 theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_spin_only {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ]
     {R : Type*} [Fintype R] {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1)
     {V : (Fin M → ℝ) → ℝ} {V' : Fin M → (Fin M → ℝ) → ℝ}
     (hV : ∀ S, HasFDerivAt V
@@ -249,9 +250,9 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_spin_only {N M : �
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
     (f : (R → PerceptronSpin N) → ℝ) :
     HasDerivAt (fun s => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V s ω))
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V s ω))
         ∂smartPathDisorder Pold v)
-      (∫ ω, replicaDiff ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+      (∫ ω, replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
         (fun σ => f (fun r => (σ r).1))
         (fun x => smartPathFieldEnergyDerivA V' t ω x + smartPathFieldEnergyDerivXi V' t ω x +
           smartPathEnergyDerivY t ω x) ∂smartPathDisorder Pold v) t := by
@@ -262,6 +263,7 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_spin_only {N M : �
 
 /-- **Spin-only three-term expansion of the quenched replica derivative.** -/
 theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_three_terms_spin_only {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ]
     {R : Type*} [Fintype R] {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1)
     {V : (Fin M → ℝ) → ℝ} {V' : Fin M → (Fin M → ℝ) → ℝ}
     (hV : ∀ S, HasFDerivAt V
@@ -271,13 +273,13 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_three_terms_spin_on
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
     (f : (R → PerceptronSpin N) → ℝ) :
     HasDerivAt (fun s => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V s ω))
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V s ω))
         ∂smartPathDisorder Pold v)
-      (∫ ω, replicaDiff ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+      (∫ ω, replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
             (fun σ => f (fun r => (σ r).1)) (smartPathFieldEnergyDerivA V' t ω) +
-          replicaDiff ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+          replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
             (fun σ => f (fun r => (σ r).1)) (smartPathFieldEnergyDerivXi V' t ω) +
-          replicaDiff ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+          replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
             (fun σ => f (fun r => (σ r).1)) (smartPathEnergyDerivY t ω)
             ∂smartPathDisorder Pold v) t := by
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f

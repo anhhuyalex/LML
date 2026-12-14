@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 
 /-!
@@ -18,6 +19,7 @@ reduces a Gaussian integration by parts in one coordinate of a structured disord
 `integral_id_mul_gaussianReal_eq`.
 
 * `isStdGaussianCoord_gaussianReal`: the identity coordinate of `𝒩(0, 1)`;
+* `integrable_abs_eval_pi_gaussianReal`: `|x i|` is integrable for a product of Gaussian laws;
 * `IsStdGaussianCoord.pi`: a coordinate of one factor of a finite product `Measure.pi μ`;
 * `IsStdGaussianCoord.prod_left`, `IsStdGaussianCoord.prod_right`: a coordinate of one factor of
   a binary product.
@@ -46,6 +48,13 @@ theorem isStdGaussianCoord_gaussianReal :
   intro Φ Φ' h1 h2 hd
   simpa using integral_id_mul_gaussianReal_eq 1 hd h1 h2
 
+/-- The absolute value of one coordinate is integrable for a finite product of Gaussian laws
+(any mean and variance). -/
+theorem integrable_abs_eval_pi_gaussianReal {ι : Type*} [Fintype ι] (m : ℝ) (v : ℝ≥0) (i : ι) :
+    Integrable (fun x : ι → ℝ => |x i|) (Measure.pi fun _ : ι => gaussianReal m v) :=
+  integrable_comp_eval (μ := fun _ : ι => gaussianReal m v) (i := i) (f := fun y : ℝ => |y|)
+    IsGaussian.integrable_id.abs
+
 /-- Rescaling the law by a finite constant keeps a standard Gaussian coordinate. -/
 theorem IsStdGaussianCoord.smul_measure {P : Measure Ω} {c : Ω → ℝ} {upd : Ω → ℝ → Ω}
     (h : IsStdGaussianCoord P c upd) {r : ENNReal} (hr : r ≠ ⊤) :
@@ -57,10 +66,14 @@ theorem IsStdGaussianCoord.smul_measure {P : Measure Ω} {c : Ω → ℝ} {upd :
     h Φ Φ' ((integrable_smul_measure hr0 hr).1 h1) ((integrable_smul_measure hr0 hr).1 h2) hd]
 
 /-- A standard Gaussian coordinate of one factor `μ j` of a finite product is a standard Gaussian
-coordinate of the product, along the lines that move the factor `j` only. -/
+coordinate of the product, along the lines that move the factor `j` only.  Only the factor `μ j`
+has to be a probability measure; the others are σ-finite (the hypothesis form of TauCeti's
+`measurePreserving_update_prod_pi`, `TauCeti/MeasureTheory/Constructions/Pi.lean`, commit
+5bbd0c67). -/
 theorem IsStdGaussianCoord.pi {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*}
-    [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (μ i)] {j : ι}
-    {c : X j → ℝ} {upd : X j → ℝ → X j} (h : IsStdGaussianCoord (μ j) c upd) :
+    [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)} [∀ i, SigmaFinite (μ i)] {j : ι}
+    [IsProbabilityMeasure (μ j)] {c : X j → ℝ} {upd : X j → ℝ → X j}
+    (h : IsStdGaussianCoord (μ j) c upd) :
     IsStdGaussianCoord (Measure.pi μ) (fun x => c (x j))
       (fun x τ => update x j (upd (x j) τ)) := by
   intro Φ Φ' h1 h2 hd

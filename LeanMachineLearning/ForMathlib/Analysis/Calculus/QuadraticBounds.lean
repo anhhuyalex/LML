@@ -23,11 +23,16 @@ coefficients `aᵢ` converge: pass the two inequalities to the limit.
 * `abs_inv_mul_sub_le_of_quadratic_bounds`: the pointwise bound on the difference quotient.
 * `hasDerivAt_zero_of_eventually_quadratic_bounds`: the derivative at `0`.
 * `hasDerivAt_zero_of_tendsto_quadratic_bounds`: the same for a limit along a filter.
+* `HasFDerivWithinAt.congr_of_norm_sub_le_mul_sq` (and the `HasDerivWithinAt`, `HasDerivAt`
+  forms): a function that agrees with a differentiable one up to `C ‖a - a₀‖²` has the same
+  derivative at `a₀`.  This is the envelope step at a quadratically stationary point: if
+  `‖Φ(a, x(a)) - Φ(a, x(a₀))‖ ≤ C ‖a - a₀‖²` (stationarity of `Φ(a, ·)` at `x(a)` and a Lipschitz
+  dependence of `x` on `a`), then `a ↦ Φ(a, x(a))` has the derivative of `a ↦ Φ(a, x(a₀))`.
 -/
 
 @[expose] public section
 
-open Filter
+open Filter Asymptotics
 open scoped Topology
 
 /-- **The difference quotient of a quadratically sandwiched value:** if `t * a ≤ x ≤ t * a + C * t²`
@@ -75,3 +80,38 @@ theorem hasDerivAt_zero_of_tendsto_quadratic_bounds
   exact ⟨le_of_tendsto_of_tendsto (ha.const_mul t) ht (hbound.mono fun i hi => hi.1),
     le_of_tendsto_of_tendsto ht ((ha.const_mul t).add_const (C * t ^ 2))
       (hbound.mono fun i hi => hi.2)⟩
+
+section SecondOrderAgreement
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- **Second-order agreement preserves the derivative.**  If `g` has derivative `g'` at `a₀`
+within `s ∋ a₀` and `‖f a - g a‖ ≤ C ‖a - a₀‖²` for `a ∈ s` near `a₀`, then `f` has the same
+derivative.  (At `a₀` the bound forces `f a₀ = g a₀`.)  Used as an envelope theorem: for a value
+function `f a = Φ(a, x(a))` at a quadratically stationary point `x(a)` and `g a = Φ(a, x(a₀))`. -/
+theorem HasFDerivWithinAt.congr_of_norm_sub_le_mul_sq {f g : E → F} {g' : E →L[𝕜] F}
+    {s : Set E} {a₀ : E} (hg : HasFDerivWithinAt g g' s a₀) (ha₀ : a₀ ∈ s) {C : ℝ}
+    (h : ∀ᶠ a in 𝓝[s] a₀, ‖f a - g a‖ ≤ C * ‖a - a₀‖ ^ 2) :
+    HasFDerivWithinAt f g' s a₀ := by
+  have hO : (fun a => f a - g a) =O[𝓝[s] a₀] fun a => ‖a - a₀‖ ^ 2 :=
+    IsBigO.of_bound C (h.mono fun a ha => by simpa using ha)
+  have h' := hg.add (hO.hasFDerivWithinAt ha₀ one_lt_two)
+  rw [add_zero] at h'
+  rwa [show (g + fun a => f a - g a) = f from funext fun a => by simp] at h'
+
+/-- **Second-order agreement preserves the derivative**, one-variable form within a set. -/
+theorem HasDerivWithinAt.congr_of_norm_sub_le_mul_sq {f g : 𝕜 → F} {g' : F} {s : Set 𝕜}
+    {a₀ : 𝕜} (hg : HasDerivWithinAt g g' s a₀) (ha₀ : a₀ ∈ s) {C : ℝ}
+    (h : ∀ᶠ a in 𝓝[s] a₀, ‖f a - g a‖ ≤ C * ‖a - a₀‖ ^ 2) :
+    HasDerivWithinAt f g' s a₀ :=
+  HasFDerivWithinAt.congr_of_norm_sub_le_mul_sq hg ha₀ h
+
+/-- **Second-order agreement preserves the derivative**, one-variable form. -/
+theorem HasDerivAt.congr_of_norm_sub_le_mul_sq {f g : 𝕜 → F} {g' : F} {a₀ : 𝕜}
+    (hg : HasDerivAt g g' a₀) {C : ℝ} (h : ∀ᶠ a in 𝓝 a₀, ‖f a - g a‖ ≤ C * ‖a - a₀‖ ^ 2) :
+    HasDerivAt f g' a₀ := by
+  rw [← hasDerivWithinAt_univ] at hg ⊢
+  exact hg.congr_of_norm_sub_le_mul_sq (Set.mem_univ _) (by rwa [nhdsWithin_univ])
+
+end SecondOrderAgreement

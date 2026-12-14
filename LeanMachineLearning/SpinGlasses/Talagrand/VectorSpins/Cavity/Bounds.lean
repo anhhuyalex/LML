@@ -51,16 +51,16 @@ theorem abs_sum_spin_overlap_error_le_sqrt {d N : ℕ} (ξ : α → Fin d → �
     |∑ u, ∑ v, ξ (x (Fin.last N)) u * ξ (y (Fin.last N)) v *
         (skVectorCavityOverlap ξ N x y u v - Q u v)| ≤
       d * Real.sqrt (∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2) := by
-  have hc := sq_vector_overlap_contraction_le (fun u => ξ (x (Fin.last N)) u)
-    (fun v => ξ (y (Fin.last N)) v)
-    (Matrix.of fun u v => skVectorCavityOverlap ξ N x y u v - Q u v) d d (hbound _) (hbound _)
-  simp only [Matrix.of_apply] at hc
+  have hc := Matrix.sq_sum_mul_mul_le (fun u => ξ (x (Fin.last N)) u)
+    (fun v => ξ (y (Fin.last N)) v) (fun u v => skVectorCavityOverlap ξ N x y u v - Q u v)
   have hS : 0 ≤ ∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2 :=
     Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun v _ => sq_nonneg _
   have hd : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   rw [← Real.sqrt_sq hd, ← Real.sqrt_mul (sq_nonneg _)]
-  refine Real.abs_le_sqrt ?_
-  calc _ ≤ (d : ℝ) * d * ∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2 := hc
+  refine Real.abs_le_sqrt (hc.trans ?_)
+  calc _ ≤ (d : ℝ) * d * ∑ u, ∑ v, (skVectorCavityOverlap ξ N x y u v - Q u v) ^ 2 :=
+        mul_le_mul_of_nonneg_right (mul_le_mul (hbound _) (hbound _)
+          (Finset.sum_nonneg fun _ _ => sq_nonneg _) hd) hS
     _ = _ := by ring
 
 /-- **The pointwise estimate of Corollary 1.12.5 (1.379).** The contraction of the cavity overlap
@@ -98,8 +98,8 @@ theorem skVectorCavityAverage_sum {ι : Type*} [Fintype ι]
     (hGb : ∀ i, ∃ B, ∀ σ, |G i σ| ≤ B) :
     skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => ∑ i, G i σ) =
       ∑ i, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (G i) := by
-  have hint := fun i => integrable_integral_skVectorCavityAverage (R := R) (P := P) μ ξ hξ hr
-    hbound N β ρ q
+  have hint := fun i => integrable_integral_skVectorCavityAverage (R := R) (P := P) μ ξ hξ
+    N β ρ q
     hgm hg'm
     hYm t (G i) (hG i) (hGb i)
   simp only [skVectorCavityAverage_def]
@@ -130,7 +130,7 @@ theorem abs_skVectorCavityAverage_le
     (hHb : ∃ B, ∀ σ, |H σ| ≤ B) (hGH : ∀ σ, |G σ| ≤ H σ) :
     |skVectorCavityAverage μ ξ N β ρ q P g g' Y t G| ≤ skVectorCavityAverage μ ξ N β ρ q P g g' Y
       t H := by
-  have hint := integrable_integral_skVectorCavityAverage (R := R) (P := P) μ ξ hξ hr hbound N β ρ
+  have hint := integrable_integral_skVectorCavityAverage (R := R) (P := P) μ ξ hξ N β ρ
     q hgm hg'm
     hYm t H hH hHb
   simp only [skVectorCavityAverage_def]
@@ -220,7 +220,7 @@ theorem skVectorCavityAverage_pair_eq {x y x' y' : Option (Option R)} (hxy : x �
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
     (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
-  exact integral_pi_pair_eq _ hxy hxy' φ hφ
+  exact integral_pi_pair_eq_of_aestronglyMeasurable _ hxy hxy' φ hφ.aestronglyMeasurable
 
 omit [IsProbabilityMeasure P] hgm hg'm hYm in
 /-- **Replica exchangeability of `ν_t` for a single replica.** -/
@@ -233,7 +233,8 @@ theorem skVectorCavityAverage_diag_eq {x x' : Option (Option R)}
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
     (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
-  exact integral_pi_diag_eq _ φ hφ
+  exact integral_pi_diag_eq_of_aestronglyMeasurable _ φ
+    (hφ.comp (measurable_id.prodMk measurable_id)).aestronglyMeasurable
 
 end Avg
 

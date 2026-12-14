@@ -1,0 +1,293 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Exp
+
+/-!
+# The expected log-partition function of a Poisson cloud of random energy terms
+
+Let `Λ` be a finite set of *sources*, `A` a finite configuration space, and `ε a j ω σ` the energy
+at `σ` of the `j`-th term of source `a`, a random variable of `ω ∈ Ω`. A Poisson cloud keeps, for
+every source `a`, the first `n a` terms, where the counts `n a ~ Po(x_a)` are independent of `ω`:
+
+`E(n, ω, σ) = ∑_a ∑_{j < n a} ε a j ω σ`, `Z(n, ω) = ∑_σ exp E(n, ω, σ)`.
+
+Talagrand's interpolation (6.122) in the Franz-Leone proof is of this form (clauses and fields are
+the sources). Adding one more term of the source `a` multiplies `Z` by a Gibbs average, so the
+Poisson derivative of `ParameterDerivative.lean` gives
+
+`d/ds E log Z = ∑_a c_a E[log Z(n + e_a, ω) - log Z(n, ω)]`
+
+along the means `x_a(s) = α_a + s c_a` (`hasDerivAt_integral_log_sum_exp_cloudEnergy`). The only
+hypotheses are the measurability of the terms and a uniform bound on their expected size, so no
+independence or identical distribution of the terms is needed here.
+
+## Main declarations
+
+* `MeasureTheory.cloudEnergy`: the energy of the cloud.
+* `MeasureTheory.hasDerivAt_integral_log_sum_exp_cloudEnergy`: the derivative in the means.
+* `MeasureTheory.integral_log_sum_exp_cloudEnergy_le_of_derivative_le`: the mean value step on
+  `[0, 1]` (series form: the endpoints, where some mean vanishes, are included).
+
+## References
+
+* [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Section 6.5, (6.122).
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Finset Real
+open scoped ENNReal NNReal Nat
+
+namespace MeasureTheory
+
+variable {Λ A Ω : Type*} [Fintype Λ] [Fintype A] [MeasurableSpace Ω]
+
+/-- The energy of a Poisson cloud: the first `n a` terms of every source `a`. -/
+noncomputable def cloudEnergy (ε : Λ → ℕ → Ω → A → ℝ) (n : Λ → ℕ) (ω : Ω) (σ : A) : ℝ :=
+  ∑ a, ∑ j ∈ range (n a), ε a j ω σ
+
+omit [Fintype A] [MeasurableSpace Ω] in
+theorem cloudEnergy_add_single [DecidableEq Λ] (ε : Λ → ℕ → Ω → A → ℝ) (n : Λ → ℕ) (a : Λ)
+    (ω : Ω) (σ : A) :
+    cloudEnergy ε (n + Pi.single a 1) ω σ = cloudEnergy ε n ω σ + ε a (n a) ω σ := by
+  simp only [cloudEnergy, Pi.add_apply]
+  rw [← Finset.add_sum_erase _ _ (mem_univ a), ← Finset.add_sum_erase _ (fun b =>
+    ∑ j ∈ range (n b), ε b j ω σ) (mem_univ a)]
+  rw [Pi.single_eq_same, sum_range_succ]
+  have : ∑ b ∈ univ.erase a, ∑ j ∈ range (n b + (Pi.single a 1 : Λ → ℕ) b), ε b j ω σ =
+      ∑ b ∈ univ.erase a, ∑ j ∈ range (n b), ε b j ω σ :=
+    sum_congr rfl fun b hb => by rw [Pi.single_eq_of_ne (Finset.ne_of_mem_erase hb), add_zero]
+  rw [this]
+  ring
+
+section Integrability
+
+variable [Nonempty A] {ε : Λ → ℕ → Ω → A → ℝ} (hmeas : ∀ a j σ, Measurable fun ω => ε a j ω σ)
+  (P : Measure Ω) [IsProbabilityMeasure P]
+
+omit [Nonempty A] in
+include hmeas in
+theorem measurable_log_sum_exp_cloudEnergy (n : Λ → ℕ) :
+    Measurable fun ω => log (∑ σ, exp (cloudEnergy ε n ω σ)) :=
+  Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ => Real.measurable_exp.comp
+    (Finset.measurable_sum _ fun a _ => Finset.measurable_sum _ fun j _ => hmeas a j σ))
+
+omit [MeasurableSpace Ω] [Nonempty A] in
+/-- The cloud energy is bounded by the sum of the sizes `∑_σ |ε a j ω σ|` of its terms. -/
+theorem abs_cloudEnergy_le (ε : Λ → ℕ → Ω → A → ℝ) (n : Λ → ℕ) (ω : Ω) (σ : A) :
+    |cloudEnergy ε n ω σ| ≤ ∑ a, ∑ j ∈ range (n a), ∑ σ', |ε a j ω σ'| :=
+  (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun a _ =>
+    (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ =>
+      single_le_sum (fun σ' _ => abs_nonneg (ε a j ω σ')) (mem_univ σ)))
+
+include hmeas in
+/-- `log Z(n, ·)` is integrable if the terms of the cloud are. -/
+theorem integrable_log_sum_exp_cloudEnergy
+    (hint : ∀ a j, Integrable (fun ω => ∑ σ, |ε a j ω σ|) P) (n : Λ → ℕ) :
+    Integrable (fun ω => log (∑ σ, exp (cloudEnergy ε n ω σ))) P := by
+  have hg : Integrable (fun ω => log (Fintype.card A) +
+      ∑ a, ∑ j ∈ range (n a), ∑ σ, |ε a j ω σ|) P :=
+    (integrable_const _).add (integrable_finsetSum _ fun a _ =>
+      integrable_finsetSum _ fun j _ => hint a j)
+  refine Integrable.mono' hg
+    (measurable_log_sum_exp_cloudEnergy hmeas n).aestronglyMeasurable (ae_of_all _ fun ω => ?_)
+  rw [Real.norm_eq_abs]
+  exact abs_log_sum_exp_le_of_forall _ (fun σ => abs_cloudEnergy_le ε n ω σ)
+
+include hmeas in
+/-- Growth of the expected absolute log-partition function in the counts. -/
+theorem integral_abs_log_sum_exp_cloudEnergy_le
+    (hint : ∀ a j, Integrable (fun ω => ∑ σ, |ε a j ω σ|) P) {M : Λ → ℝ}
+    (hM : ∀ a j, ∫ ω, ∑ σ, |ε a j ω σ| ∂P ≤ M a) (n : Λ → ℕ) :
+    ∫ ω, |log (∑ σ, exp (cloudEnergy ε n ω σ))| ∂P ≤
+      log (Fintype.card A) + ∑ a, n a * M a := by
+  have h1 : ∫ ω, |log (∑ σ, exp (cloudEnergy ε n ω σ))| ∂P ≤
+      ∫ ω, (log (Fintype.card A) + ∑ a, ∑ j ∈ range (n a), ∑ σ, |ε a j ω σ|) ∂P :=
+    integral_mono (integrable_log_sum_exp_cloudEnergy hmeas P hint n).abs
+      ((integrable_const _).add (integrable_finsetSum _ fun a _ =>
+        integrable_finsetSum _ fun j _ => hint a j)) fun ω =>
+      abs_log_sum_exp_le_of_forall _ (fun σ => abs_cloudEnergy_le ε n ω σ)
+  refine h1.trans ?_
+  rw [integral_add (integrable_const _) (integrable_finsetSum _ fun a _ =>
+    integrable_finsetSum _ fun j _ => hint a j), integral_const,
+    integral_finsetSum _ fun a _ => integrable_finsetSum _ fun j _ => hint a j]
+  simp only [probReal_univ, one_smul]
+  refine add_le_add le_rfl (sum_le_sum fun a _ => ?_)
+  rw [integral_finsetSum _ fun j _ => hint a j]
+  calc ∑ j ∈ range (n a), ∫ ω, ∑ σ, |ε a j ω σ| ∂P ≤ ∑ _j ∈ range (n a), M a :=
+        sum_le_sum fun j _ => hM a j
+    _ = n a * M a := by simp
+
+include hmeas in
+/-- Growth of the expected log-partition function in the counts. -/
+theorem abs_integral_log_sum_exp_cloudEnergy_le
+    (hint : ∀ a j, Integrable (fun ω => ∑ σ, |ε a j ω σ|) P) {M : Λ → ℝ}
+    (hM : ∀ a j, ∫ ω, ∑ σ, |ε a j ω σ| ∂P ≤ M a) (n : Λ → ℕ) :
+    |∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P| ≤
+      log (Fintype.card A) + ∑ a, n a * M a :=
+  abs_integral_le_integral_abs.trans (integral_abs_log_sum_exp_cloudEnergy_le hmeas P hint hM n)
+
+include hmeas in
+/-- The expected log-partition function is integrable against independent Poisson counts. -/
+theorem integrable_integral_log_sum_exp_cloudEnergy
+    (hint : ∀ a j, Integrable (fun ω => ∑ σ, |ε a j ω σ|) P) {M : Λ → ℝ}
+    (hM : ∀ a j, ∫ ω, ∑ σ, |ε a j ω σ| ∂P ≤ M a) (q : Λ → ℝ≥0) :
+    Integrable (fun n : Λ → ℕ => ∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P)
+      (Measure.pi fun a => poissonMeasure (q a)) := by
+  have hcoord : ∀ a, Integrable (fun n : Λ → ℕ => (n a : ℝ))
+      (Measure.pi fun a => poissonMeasure (q a)) := fun a =>
+    (measurePreserving_eval (fun a => poissonMeasure (q a)) a).integrable_comp_of_integrable
+      (g := fun m : ℕ => (m : ℝ)) (integrable_id_poissonMeasure (q a))
+  have hg : Integrable (fun n : Λ → ℕ => log (Fintype.card A) + ∑ a, n a * M a)
+      (Measure.pi fun a => poissonMeasure (q a)) :=
+    (integrable_const _).add (integrable_finsetSum _ fun a _ => (hcoord a).mul_const _)
+  exact Integrable.mono' hg Measurable.of_discrete.aestronglyMeasurable
+    (ae_of_all _ fun n => abs_integral_log_sum_exp_cloudEnergy_le hmeas P hint hM n)
+
+include hmeas in
+/-- **Joint integrability.** `log Z(n, ω)` is integrable for the product of independent Poisson
+counts and the law of the terms. -/
+theorem integrable_log_sum_exp_cloudEnergy_prod
+    (hint : ∀ a j, Integrable (fun ω => ∑ σ, |ε a j ω σ|) P) {M : Λ → ℝ}
+    (hM : ∀ a j, ∫ ω, ∑ σ, |ε a j ω σ| ∂P ≤ M a) (q : Λ → ℝ≥0) :
+    Integrable (fun z : (Λ → ℕ) × Ω => log (∑ σ, exp (cloudEnergy ε z.1 z.2 σ)))
+      ((Measure.pi fun a => poissonMeasure (q a)).prod P) := by
+  have hm : Measurable fun z : (Λ → ℕ) × Ω => log (∑ σ, exp (cloudEnergy ε z.1 z.2 σ)) :=
+    measurable_from_prod_countable_right fun n => measurable_log_sum_exp_cloudEnergy hmeas n
+  refine (integrable_prod_iff hm.aestronglyMeasurable).2
+    ⟨ae_of_all _ fun n => integrable_log_sum_exp_cloudEnergy hmeas P hint n, ?_⟩
+  have hcoord : ∀ a, Integrable (fun n : Λ → ℕ => (n a : ℝ))
+      (Measure.pi fun a => poissonMeasure (q a)) := fun a =>
+    (measurePreserving_eval (fun a => poissonMeasure (q a)) a).integrable_comp_of_integrable
+      (g := fun m : ℕ => (m : ℝ)) (integrable_id_poissonMeasure (q a))
+  have hg : Integrable (fun n : Λ → ℕ => log (Fintype.card A) + ∑ a, n a * M a)
+      (Measure.pi fun a => poissonMeasure (q a)) :=
+    (integrable_const _).add (integrable_finsetSum _ fun a _ => (hcoord a).mul_const _)
+  refine Integrable.mono' hg Measurable.of_discrete.aestronglyMeasurable
+    (ae_of_all _ fun n => ?_)
+  have h := integral_abs_log_sum_exp_cloudEnergy_le hmeas P hint hM n
+  rw [Real.norm_of_nonneg (integral_nonneg fun ω => norm_nonneg _)]
+  simpa [Real.norm_eq_abs] using h
+
+include hmeas in
+/-- The increment of `E log Z` when one more term of the source `a` is added. -/
+theorem integral_log_sum_exp_cloudEnergy_add_single_sub [DecidableEq Λ]
+    (hint : ∀ a j, Integrable (fun ω => ∑ σ, |ε a j ω σ|) P) (a : Λ) (n : Λ → ℕ) :
+    ∫ ω, log (∑ σ, exp (cloudEnergy ε (n + Pi.single a 1) ω σ)) ∂P -
+        ∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P =
+      ∫ ω, (log (∑ σ, exp (cloudEnergy ε (n + Pi.single a 1) ω σ)) -
+        log (∑ σ, exp (cloudEnergy ε n ω σ))) ∂P :=
+  (integral_sub (integrable_log_sum_exp_cloudEnergy hmeas P hint _)
+    (integrable_log_sum_exp_cloudEnergy hmeas P hint _)).symm
+
+section Derivative
+
+variable [DecidableEq Λ] (hint : ∀ a j, Integrable (fun ω => ∑ σ, |ε a j ω σ|) P)
+  {M : Λ → ℝ} (hM : ∀ a j, ∫ ω, ∑ σ, |ε a j ω σ| ∂P ≤ M a) (α c : Λ → ℝ)
+
+include hmeas hint hM in
+/-- **Series form of the derivative of `E log Z` along the means `α_a + s c_a`**, valid at every
+`t` where all the means are nonnegative (boundary means `0` included):
+`d/ds E log Z = ∑_a c_a E[log Z(n + e_a, ω) - log Z(n, ω)]`. The function of `s` is `E log Z`
+for the independent counts `n_a ~ Po(α_a + s c_a)` as long as all these means are nonnegative. -/
+theorem hasDerivAt_tsum_integral_log_sum_exp_cloudEnergy (t : ℝ)
+    (ht : ∀ a, 0 ≤ α a + t * c a) :
+    HasDerivAt
+      (fun s : ℝ => ∑' n : Λ → ℕ,
+        (∏ a, exp (-(α a + s * c a)) * (α a + s * c a) ^ n a / (n a)!) •
+          ∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P)
+      (∑ a, c a * ∫ n, ∫ ω, (log (∑ σ, exp (cloudEnergy ε (n + Pi.single a 1) ω σ)) -
+          log (∑ σ, exp (cloudEnergy ε n ω σ))) ∂P
+        ∂Measure.pi fun b => poissonMeasure (α b + t * c b).toNNReal) t := by
+  have h := hasDerivAt_tsum_pi_poissonMeasure
+    (fun n : Λ → ℕ => ∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P) α c t
+    (fun a => (α a + t * c a + 1).toNNReal) ht
+    (fun a => by rw [Real.coe_toNNReal _ (by linarith [ht a])]; linarith)
+    (integrable_integral_log_sum_exp_cloudEnergy hmeas P hint hM _)
+  refine h.congr_deriv (sum_congr rfl fun a _ => ?_)
+  rw [smul_eq_mul]
+  congr 1
+  exact integral_congr_ae (ae_of_all _ fun n =>
+    integral_log_sum_exp_cloudEnergy_add_single_sub hmeas P hint a n)
+
+include hmeas hint hM in
+/-- **Derivative of the expected log-partition function of a Poisson cloud in the means.** If
+`n_a ~ Po(α_a + s c_a)` are independent, then at every `t` with all means positive,
+`d/ds E log Z = ∑_a c_a E[log Z(n + e_a, ω) - log Z(n, ω)]`: the increment is the expected log
+of the Gibbs average of one more term of the source `a`. -/
+theorem hasDerivAt_integral_log_sum_exp_cloudEnergy (t : ℝ) (ht : ∀ a, 0 < α a + t * c a) :
+    HasDerivAt
+      (fun s : ℝ => ∫ n, ∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P
+        ∂Measure.pi fun a => poissonMeasure (α a + s * c a).toNNReal)
+      (∑ a, c a * ∫ n, ∫ ω, (log (∑ σ, exp (cloudEnergy ε (n + Pi.single a 1) ω σ)) -
+          log (∑ σ, exp (cloudEnergy ε n ω σ))) ∂P
+        ∂Measure.pi fun b => poissonMeasure (α b + t * c b).toNNReal) t := by
+  have hpos : ∀ᶠ s in nhds t, ∀ a, 0 < α a + s * c a := by
+    refine Filter.eventually_all.2 fun a => ?_
+    have hcont : Continuous fun s : ℝ => α a + s * c a := by fun_prop
+    exact hcont.continuousAt.eventually (lt_mem_nhds (ht a))
+  refine (hasDerivAt_tsum_integral_log_sum_exp_cloudEnergy hmeas P hint hM α c t
+    fun a => (ht a).le).congr_of_eventuallyEq ?_
+  filter_upwards [hpos] with s hs
+  exact integral_pi_poissonMeasure_toNNReal_eq_tsum (fun a => α a + s * c a)
+    (fun a => (hs a).le) _
+
+include hmeas hint hM in
+/-- **Mean value step of the interpolation.** If the means `α_a` and `α_a + c_a` are nonnegative
+and the derivative `∑_a c_a E[log Z(n + e_a) - log Z(n)]` is at most `B` for every time
+`t ∈ (0, 1)`, then `E log Z` at time `1` is at most `E log Z` at time `0` plus `B`. -/
+theorem integral_log_sum_exp_cloudEnergy_le_of_derivative_le (h0 : ∀ a, 0 ≤ α a)
+    (h1 : ∀ a, 0 ≤ α a + c a) {B : ℝ}
+    (hB : ∀ t ∈ Set.Ioo (0 : ℝ) 1,
+      ∑ a, c a * ∫ n, ∫ ω, (log (∑ σ, exp (cloudEnergy ε (n + Pi.single a 1) ω σ)) -
+          log (∑ σ, exp (cloudEnergy ε n ω σ))) ∂P
+        ∂Measure.pi (fun b => poissonMeasure (α b + t * c b).toNNReal) ≤ B) :
+    ∫ n, ∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P
+        ∂Measure.pi (fun a => poissonMeasure (α a + 1 * c a).toNNReal) ≤
+      ∫ n, ∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P
+        ∂Measure.pi (fun a => poissonMeasure (α a + 0 * c a).toNNReal) + B := by
+  set G : ℝ → ℝ := fun s => ∑' n : Λ → ℕ,
+    (∏ a, exp (-(α a + s * c a)) * (α a + s * c a) ^ n a / (n a)!) •
+      ∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P with hG
+  have hnn : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ a, 0 ≤ α a + t * c a := fun t ht a => by
+    have : α a + t * c a = (1 - t) * α a + t * (α a + c a) := by ring
+    rw [this]
+    exact add_nonneg (mul_nonneg (by linarith [ht.2]) (h0 a)) (mul_nonneg ht.1 (h1 a))
+  have hd : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivAt G _ t := fun t ht =>
+    hasDerivAt_tsum_integral_log_sum_exp_cloudEnergy hmeas P hint hM α c t (hnn t ht)
+  have hd' : ∀ t ∈ Set.Icc (0 : ℝ) 1, HasDerivAt (fun s => B * s - G s) (B * 1 - _) t :=
+    fun t ht => ((hasDerivAt_id' t).const_mul B).sub (hd t ht)
+  have hmono : MonotoneOn (fun s => B * s - G s) (Set.Icc 0 1) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Icc 0 1)
+      (fun t ht => (hd' t ht).continuousAt.continuousWithinAt)
+      (fun t ht => (hd' t (interior_subset ht)).differentiableAt.differentiableWithinAt)
+      fun t ht => ?_
+    have ht' := interior_subset ht
+    rw [(hd' t ht').deriv]
+    linarith [hB t (by rwa [interior_Icc] at ht)]
+  have := hmono (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one) zero_le_one
+  have e1 := integral_pi_poissonMeasure_toNNReal_eq_tsum (fun a => α a + 1 * c a)
+    (fun a => hnn 1 (Set.right_mem_Icc.2 zero_le_one) a) (fun n =>
+      ∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P)
+  have e0 := integral_pi_poissonMeasure_toNNReal_eq_tsum (fun a => α a + 0 * c a)
+    (fun a => hnn 0 (Set.left_mem_Icc.2 zero_le_one) a) (fun n =>
+      ∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P)
+  rw [e1, e0]
+  simp only [hG] at this
+  linarith
+
+end Derivative
+
+end Integrability
+
+end MeasureTheory

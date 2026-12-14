@@ -528,7 +528,11 @@ $(2m-1)!!=(2m)!/(2^m m!)$ are corollaries, not the representation used by Wick p
 \begin{theorem}[Centered scalar Gaussian moments]
 \label{thm:renorm:scalarWick}
 \lean{Renormalization.integral_pow_gaussianReal_odd,
-Renormalization.integral_pow_gaussianReal_even}
+Renormalization.integral_pow_gaussianReal_even,
+ProbabilityTheory.integral_pow_add_two_gaussianReal_zero,
+ProbabilityTheory.integral_sub_pow_two_mul_gaussianReal,
+ProbabilityTheory.integral_sub_pow_two_mul_add_one_gaussianReal,
+ProbabilityTheory.integral_sub_pow_two_mul_gaussianReal_eq_factorial_div}
 For $v\in\mathbb R_{\geq0}$ and $m\in\mathbb N$,
 \begin{align*}
  \int x^{2m+1}\,d\mathcal N(0,v)(x)&=0,\\
@@ -542,9 +546,15 @@ Chapter ``Pretraining'', subsection ``Single-variable Gaussian integrals'' of
 \end{theorem}
 
 \begin{proof}
-Use \texttt{ProbabilityTheory.mgf\_fun\_id\_gaussianReal} and
-\texttt{ProbabilityTheory.iteratedDeriv\_mgf\_zero}.  Prove a small recurrence for the derivatives
-of $\exp(vt^2/2)$; do not differentiate under the Gaussian integral again.
+Stein's identity (\texttt{integral\_id\_mul\_gaussianReal\_eq}) with $F(x)=x^{k+1}$ gives the recurrence
+$\mathbb E\,g^{k+2}=v(k+1)\,\mathbb E\,g^k$ for $g\sim\mathcal N(0,v)$
+(\texttt{integral\_pow\_add\_two\_gaussianReal\_zero}); together with $\mathbb E\,g=0$ and $\mathbb E\,1=1$ this gives by induction
+$\mathbb E\,g^{2m+1}=0$ and $\mathbb E\,g^{2m}=v^m(2m-1)!!$, and $(2m-1)!!=(2m)!/(2^m m!)$. The same formulas hold for the central moments
+$\mathbb E(X-a)^k$ of $X\sim\mathcal N(a,v)$ by translating the mean
+(\texttt{integral\_sub\_pow\_two\_mul\_gaussianReal}). The statements of these two central-moment lemmas are
+\href{https://github.com/TauCetiProject/TauCeti/blob/5bbd0c670679cde9a8c6af4795c70ba4103d9bc1/TauCeti/Probability/Distributions/Gaussian/Moments.lean}{TauCeti's \texttt{integral\_sub\_pow\_two\_mul\_gaussianReal} and \texttt{integral\_sub\_pow\_two\_mul\_add\_one\_gaussianReal}};
+the Lean proof is the Stein recurrence above, which avoids the Gamma-function and chi-distribution computation used there and replaces the
+earlier derivation from iterated derivatives of the moment generating function.
 \end{proof}
 
 \begin{theorem}[Coordinate-free Wick theorem]

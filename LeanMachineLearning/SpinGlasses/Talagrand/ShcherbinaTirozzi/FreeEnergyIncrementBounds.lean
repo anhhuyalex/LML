@@ -200,7 +200,7 @@ private theorem abs_integral_pi_shcherbinaTirozziCavity_overlap_mul_le
   have hbnd := abs_integral_integral_le_mul_sqrt_of_abs_le
     (P := auxLaw[N, M, 0]) (μ := fun w => Measure.pi fun _ : R => A w)
     (U := fun _ σ => |U σ|) (F := fun w σ => U σ * V (fresh w) σ)
-    hU2 (hstate.2.2 _ (continuous_abs.measurable.comp hUm)).aestronglyMeasurable hi' hB hT'
+    hU2 hi' hB hT'
     (fun w σ => by
       rw [abs_mul, mul_comm]
       exact mul_le_mul_of_nonneg_right (hVb (fresh w) σ) (abs_nonneg _))

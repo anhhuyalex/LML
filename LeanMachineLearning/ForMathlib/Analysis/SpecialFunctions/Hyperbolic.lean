@@ -132,6 +132,25 @@ theorem abs_exp_sub_exp_le_of_abs_le {u v M : ℝ} (hu : |u| ≤ M) (hv : |v| �
     have := key h (le_trans (le_abs_self v) hv)
     linarith
 
+/-- **Multiplicative Lipschitz bound for `exp`.** If `|u - v| ≤ c`, then
+`|exp u - exp v| ≤ (exp c - 1) * exp v`: the relative change of `exp` is at most `exp c - 1`. -/
+theorem abs_exp_sub_exp_le_mul_exp_of_abs_sub_le {u v c : ℝ} (h : |u - v| ≤ c) :
+    |Real.exp u - Real.exp v| ≤ (Real.exp c - 1) * Real.exp v := by
+  have hu : Real.exp u = Real.exp (u - v) * Real.exp v := by
+    rw [← Real.exp_add, sub_add_cancel]
+  have h1 : |Real.exp (u - v) - 1| ≤ Real.exp c - 1 := by
+    rcases le_total 0 (u - v) with hy | hy
+    · rw [abs_of_nonneg (sub_nonneg.2 (Real.one_le_exp hy))]
+      linarith [Real.exp_le_exp.2 ((le_abs_self (u - v)).trans h)]
+    · rw [abs_of_nonpos (sub_nonpos.2 (Real.exp_le_one_iff.2 hy))]
+      have := Real.add_one_le_exp (u - v)
+      have := Real.add_one_le_exp c
+      have := neg_le_abs (u - v)
+      linarith
+  calc |Real.exp u - Real.exp v| = |Real.exp (u - v) - 1| * Real.exp v := by
+        rw [hu, ← sub_one_mul, abs_mul, abs_of_pos (Real.exp_pos v)]
+    _ ≤ _ := mul_le_mul_of_nonneg_right h1 (Real.exp_pos v).le
+
 /-- `1 + x² / 2 ≤ cosh x`. -/
 theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ Real.cosh x := by
   have h := sum_le_hasSum (Finset.range 2)

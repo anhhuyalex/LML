@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDecoupling
@@ -70,16 +71,8 @@ theorem perceptron_replica_site_perm {L M : ℕ} {R : Type uR} [Fintype R]
       ∫ g, ∫ σ : R → Fin L → ℤˣ, Θ σ
         ∂(Measure.pi fun _ : R => (Measure.count : Measure (Fin L → ℤˣ)).tilted (E g)) ∂P := by
   intro P E
-  let e_spin : (Fin L → ℤˣ) ≃ (Fin L → ℤˣ) := Equiv.arrowCongr pm (Equiv.refl ℤˣ)
-  let e_mat : (Fin M → Fin L → ℝ) ≃ᵐ (Fin M → Fin L → ℝ) :=
-    MeasurableEquiv.arrowCongr' (Equiv.refl (Fin M))
-      (MeasurableEquiv.arrowCongr' pm.symm (MeasurableEquiv.refl ℝ))
-  have hmp_mat : MeasurePreserving ⇑e_mat P P :=
-    measurePreserving_replica_perm (R := Fin M) (gaussianReal 0 1) pm.symm
-  have hE_eq (g : Fin M → Fin L → ℝ) (τ : Fin L → ℤˣ) :
-      E g (e_spin τ) = E (e_mat g) τ :=
-    (perceptron_energy_comp_perm u pm g τ).symm
-  exact integral_integral_pi_count_tilted_comp_equiv e_mat hmp_mat e_spin E hE_eq Θ
+  exact integral_integral_pi_count_tilted_field_comp_perm (s := (Real.sqrt (L : ℕ))⁻¹)
+    (fun S : Fin M → ℝ => ∑ k, u (S k)) pm Θ
 
 /-- **Site-swap invariance for a two-replica spin observable under the perceptron Gibbs
 measure.** -/
@@ -197,11 +190,11 @@ private lemma integral_integral_pi_perceptron_smart_path_mono {N M : ℕ} {R : T
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu hD ω t
   have hout1 : Integrable (fun ω => ∫ σ : R → SmartPathState N M, G₁ (fun r => (σ r).1)
       ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω))) P :=
-    integrable_integral_pi_perceptron_smart_path hu hD t
+    integrable_integral_pi_perceptron_smart_path hu t
       ((measurable_spin_only G₁).comp measurable_snd) (fun _ _ => hC₁ _)
   have hout2 : Integrable (fun ω => ∫ σ : R → SmartPathState N M, G₂ (fun r => (σ r).1)
       ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω))) P :=
-    integrable_integral_pi_perceptron_smart_path hu hD t
+    integrable_integral_pi_perceptron_smart_path hu t
       ((measurable_spin_only G₂).comp measurable_snd) (fun _ _ => hC₂ _)
   refine integral_mono hout1 hout2 fun ω => ?_
   have hin1 : Integrable (fun σ : R → SmartPathState N M => G₁ (fun r => (σ r).1))
@@ -267,7 +260,7 @@ theorem integral_smartPath_zero_last_spin_eq {N M : ℕ} {u : ℝ → ℝ} (hu :
         (P_ga.prod (gaussianReal 0 variance)) := by
       have hi' : Integrable (fun ω => ∫ x : Fin 2 → SmartPathState N M, G (fun l => (x l).1)
           ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) P :=
-        integrable_integral_pi_perceptron_smart_path hu hD 0
+        integrable_integral_pi_perceptron_smart_path hu 0
           ((measurable_spin_only G).comp measurable_snd) (fun _ _ => hC _)
       dsimp only [P] at hi'
       rwa [smartPathDisorder_eq] at hi'
@@ -341,11 +334,11 @@ theorem integral_smartPath_zero_last_spin_eq {N M : ℕ} {u : ℝ → ℝ} (hu :
     simp_rw [hpt_lin]
     have hout1 : Integrable (fun ω => ∫ x : Fin 2 → SmartPathState N M, G₁ (fun l => (x l).1)
         ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) P :=
-      integrable_integral_pi_perceptron_smart_path hu hD 0
+      integrable_integral_pi_perceptron_smart_path hu 0
         ((measurable_spin_only G₁).comp measurable_snd) (fun _ _ => hC₁ _)
     have hout2 : Integrable (fun ω => ∫ x : Fin 2 → SmartPathState N M, G₂ (fun l => (x l).1)
         ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathEnergy u 0 ω))) P :=
-      integrable_integral_pi_perceptron_smart_path hu hD 0
+      integrable_integral_pi_perceptron_smart_path hu 0
         ((measurable_spin_only G₂).comp measurable_snd) (fun _ _ => hC₂ _)
     have heq2 : (fun ω =>
         c₁ * (∫ x : Fin 2 → SmartPathState N M, G₁ (fun l => (x l).1)
@@ -514,14 +507,14 @@ As Talagrand emphasizes after the proof of Theorem 2.4.1, uniqueness of `(q, r)`
 proof. -/
 theorem integral_perceptron_overlap_sub_sq_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) *
-          perceptronRhat u q),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) *
+          perceptronRhat u q →
         ∫ g : Fin M → Fin (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
             (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) ^ 2
             ∂(Measure.pi fun _ : Fin 2 =>
@@ -697,9 +690,9 @@ theorem integral_perceptron_overlap_sub_sq_le (D : ℝ) :
         dsimp only
         rw [integral_const_mul])
     have hprod_AtBt : A_t ^ (1 / (2 : ℝ)) * B_t ^ (1 / (2 : ℝ)) ≤ 4 * Q_val := by
-      have hrpow_sqrt (x : ℝ) (_hx : 0 ≤ x) : x ^ (1 / (2 : ℝ)) = Real.sqrt x :=
+      have hrpow_sqrt (x : ℝ) : x ^ (1 / (2 : ℝ)) = Real.sqrt x :=
         (Real.sqrt_eq_rpow x).symm
-      rw [hrpow_sqrt A_t hAt0, hrpow_sqrt B_t hBt0]
+      rw [hrpow_sqrt A_t, hrpow_sqrt B_t]
       have hsqrt4 : Real.sqrt 4 = 2 := by
         rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
       have hs1 : Real.sqrt A_t ≤ 2 * Real.sqrt B_t := by

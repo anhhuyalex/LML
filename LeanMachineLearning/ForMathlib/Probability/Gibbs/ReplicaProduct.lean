@@ -50,6 +50,12 @@ theorem neZero_measure_pi {α J : Type*} [MeasurableSpace α] [Fintype J] (μ : 
     obtain ⟨i, -, hi⟩ := this
     exact (NeZero.ne μ) (Measure.measure_univ_eq_zero.mp hi)⟩
 
+/-- The product of copies of the zero measure over a nonempty finite index type is zero. -/
+theorem pi_const_zero_eq_zero {α J : Type*} [MeasurableSpace α] [Fintype J] [Nonempty J] :
+    Measure.pi (fun _ : J => (0 : Measure α)) = 0 :=
+  Measure.measure_univ_eq_zero.mp (by
+    simp [Measure.pi_univ, Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary J))])
+
 /-- A finite product of measures each of which is zero or a probability measure is zero or a
 probability measure. Every tilted measure `μ.tilted E` is of this kind, so its replica products
 are too, with no normalization hypothesis on `E`. -/
@@ -90,7 +96,7 @@ theorem Measure.pi_tilted {J : Type*} [Fintype J] {A : J → Type*}
     inferInstanceAs (SigmaFinite ((ν j).tilted (e j)))
   have hZ : (∫ x, Real.exp (∑ j, e j (x j)) ∂Measure.pi ν) = ∏ j, Z j := by
     simp_rw [Real.exp_sum]
-    exact integral_fintype_prod_eq_prod fun j a => Real.exp (e j a)
+    exact integral_fintype_prod_eq_prod (μ := ν) fun j a => Real.exp (e j a)
   change Measure.pi (fun j => (ν j).withDensity (w j)) =
     (Measure.pi ν).withDensity (fun x =>
       ENNReal.ofReal (Real.exp (∑ j, e j (x j)) /
@@ -100,8 +106,9 @@ theorem Measure.pi_tilted {J : Type*} [Fintype J] {A : J → Type*}
   funext x
   simp only [w, Real.exp_sum]
   rw [← Finset.prod_div_distrib]
-  exact (ENNReal.ofReal_prod_of_nonneg fun j _ =>
-    div_nonneg (Real.exp_pos _).le (integral_nonneg fun _ => (Real.exp_pos _).le)).symm
+  have hnonneg (j : J) : 0 ≤ Real.exp (e j (x j)) / Z j :=
+    div_nonneg (Real.exp_pos _).le (integral_nonneg fun _ => (Real.exp_pos _).le)
+  exact (ENNReal.ofReal_prod_of_nonneg fun j _ => hnonneg j).symm
 
 omit [IsFiniteMeasure μ] in
 /-- **Replica product of Gibbs measures.** The `ι`-fold product of `μ.tilted E` is the tilt of the
@@ -294,13 +301,16 @@ theorem hasDerivAt_integral_pi_tilted_of_dominated {α R : Type*} [MeasurableSpa
 
 /-- **Fresh replicas factorize.** A function of the replicas `e i` (`e` injective) times a function
 of one further replica `r` has the product of the two averages. The functions may take values in
-any `RCLike` field. -/
+any `RCLike` field, and the replica law may be zero (both sides then vanish). -/
 theorem integral_pi_fresh_replica_mul {𝕜 I J : Type*} [RCLike 𝕜] [Fintype I] [Fintype J]
-    (ν : Measure α) [IsProbabilityMeasure ν] {e : I → J} (he : Function.Injective e) {r : J}
+    (ν : Measure α) [IsZeroOrProbabilityMeasure ν] {e : I → J} (he : Function.Injective e) {r : J}
     (hr : ∀ i, e i ≠ r) (H : (I → α) → 𝕜) (h : α → 𝕜)
     (hH : AEStronglyMeasurable H (Measure.pi fun _ : I => ν)) (hh : AEStronglyMeasurable h ν) :
     ∫ σ : J → α, H (fun i => σ (e i)) * h (σ r) ∂(Measure.pi fun _ : J => ν) =
       (∫ ρ : I → α, H ρ ∂(Measure.pi fun _ : I => ν)) * ∫ a, h a ∂ν := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · have : Nonempty J := ⟨r⟩
+    simp [pi_const_zero_eq_zero]
   let ρ : I ⊕ Unit → J := Sum.elim e fun _ => r
   have hρ : Function.Injective ρ := by
     rintro (i | ⟨⟩) (j | ⟨⟩) hij
@@ -323,13 +333,15 @@ theorem integral_pi_fresh_replica_mul {𝕜 I J : Type*} [RCLike 𝕜] [Fintype 
 
 /-- **An extra average as a fresh replica.** For `|R|` i.i.d. replicas, the average of
 `G(σ) (∑_r f(σ_r) + E f)` is the average over `|R| + 1` replicas of `G(τ ∘ some) ∑_o f(τ_o)`.
-The functions may take values in any `RCLike` field. -/
+The functions may take values in any `RCLike` field, and the replica law may be zero. -/
 theorem integral_pi_option_comp_some_mul_sum_eq {𝕜 R X : Type*} [RCLike 𝕜] [Fintype R]
     [MeasurableSpace X] [Finite X] [MeasurableSingletonClass X] (ν : Measure X)
-    [IsProbabilityMeasure ν] (G : (R → X) → 𝕜) (f : X → 𝕜) :
+    [IsZeroOrProbabilityMeasure ν] (G : (R → X) → 𝕜) (f : X → 𝕜) :
     ∫ τ : Option R → X, G (fun r => τ (some r)) * ∑ o, f (τ o)
         ∂(Measure.pi fun _ : Option R => ν) =
       ∫ σ, G σ * (∑ r, f (σ r) + ∫ x, f x ∂ν) ∂(Measure.pi fun _ : R => ν) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · rcases isEmpty_or_nonempty R with hR | hR <;> simp [pi_const_zero_eq_zero]
   have hfresh := integral_pi_fresh_replica_mul ν (e := some) (Option.some_injective R)
     (r := none) (fun i => Option.some_ne_none i) G f (measurable_of_finite G).aestronglyMeasurable
     (measurable_of_finite f).aestronglyMeasurable
@@ -340,26 +352,35 @@ theorem integral_pi_option_comp_some_mul_sum_eq {𝕜 R X : Type*} [RCLike 𝕜]
     integral_add Integrable.of_finite Integrable.of_finite, integral_mul_const, add_comm]
 
 /-- **One-replica marginal.** A function of a single replica of the product law, valued in any
-real normed space, has the average of the replica law. -/
-theorem integral_pi_eval (ν : Measure α) [IsProbabilityMeasure ν] {J : Type*} [Fintype J]
+real normed space, has the average of the replica law. The replica law may be zero (both sides
+then vanish). -/
+theorem integral_pi_eval (ν : Measure α) [IsZeroOrProbabilityMeasure ν] {J : Type*} [Fintype J]
     (i : J) (h : α → V) (hh : AEStronglyMeasurable h ν) :
-    ∫ σ : J → α, h (σ i) ∂(Measure.pi fun _ : J => ν) = ∫ a, h a ∂ν :=
-  integral_comp_eval hh
+    ∫ σ : J → α, h (σ i) ∂(Measure.pi fun _ : J => ν) = ∫ a, h a ∂ν := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · have : Nonempty J := ⟨i⟩
+    simp [pi_const_zero_eq_zero]
+  · exact integral_comp_eval hh
 
 /-- The mean of a sum of copies of an integrable observable valued in a real normed space is
-the number of copies times its one-state mean. No boundedness of the observable is required. -/
-theorem integral_pi_sum_eval_eq_card_smul (ν : Measure α) [IsProbabilityMeasure ν] {J : Type*}
-    [Fintype J] (h : α → V) (hh : Integrable h ν) :
+the number of copies times its one-state mean. No boundedness of the observable is required, and
+the replica law may be zero. -/
+theorem integral_pi_sum_eval_eq_card_smul (ν : Measure α) [IsZeroOrProbabilityMeasure ν]
+    {J : Type*} [Fintype J] (h : α → V) (hh : Integrable h ν) :
     ∫ σ : J → α, (∑ i, h (σ i)) ∂(Measure.pi fun _ : J => ν) =
       (Fintype.card J : ℝ) • ∫ a, h a ∂ν := by
-  rw [integral_finsetSum _ fun i _ => integrable_comp_eval hh]
-  simp_rw [integral_pi_eval ν _ h hh.aestronglyMeasurable]
-  simp [Nat.cast_smul_eq_nsmul]
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · rcases isEmpty_or_nonempty J with hJ | hJ
+    · simp
+    · simp [pi_const_zero_eq_zero]
+  · rw [integral_finsetSum _ fun i _ => integrable_comp_eval hh]
+    simp_rw [integral_pi_eval ν _ h hh.aestronglyMeasurable]
+    simp [Nat.cast_smul_eq_nsmul]
 
 /-- The mean of a sum of copies of an integrable observable is the number of copies times
 its one-state mean. No boundedness of the observable is required. -/
-theorem integral_pi_sum_eval (ν : Measure α) [IsProbabilityMeasure ν] {J : Type*} [Fintype J]
-    (h : α → ℝ) (hh : Integrable h ν) :
+theorem integral_pi_sum_eval (ν : Measure α) [IsZeroOrProbabilityMeasure ν] {J : Type*}
+    [Fintype J] (h : α → ℝ) (hh : Integrable h ν) :
     ∫ σ : J → α, (∑ i, h (σ i)) ∂(Measure.pi fun _ : J => ν) =
       (Fintype.card J : ℝ) * ∫ a, h a ∂ν :=
   integral_pi_sum_eval_eq_card_smul ν h hh
@@ -390,10 +411,10 @@ theorem replicaDiff_eq {α R : Type*} [MeasurableSpace α] [Fintype R] (ν : Mea
 /-- The replica difference only sees the observable up to `ν`-null sets: an observable that
 vanishes `ν`-almost everywhere has zero replica difference. -/
 theorem replicaDiff_eq_zero_of_ae {α R : Type*} [MeasurableSpace α] [Fintype R] (ν : Measure α)
-    [IsProbabilityMeasure ν] (F : (R → α) → ℝ) {h : α → ℝ} (hh : h =ᵐ[ν] 0) :
+    [SigmaFinite ν] (F : (R → α) → ℝ) {h : α → ℝ} (hh : h =ᵐ[ν] 0) :
     replicaDiff ν F h = 0 := by
   have hz (i : Option R) : ∀ᵐ σ ∂(Measure.pi fun _ : Option R => ν), h (σ i) = 0 :=
-    (measurePreserving_eval (fun _ : Option R => ν) i).quasiMeasurePreserving.ae hh
+    (Measure.tendsto_eval_ae_ae (μ := fun _ : Option R => ν) (i := i)).eventually hh
   rw [replicaDiff_eq]
   have hi (i : Option R) : ∫ σ : Option R → α, F (fun j => σ (some j)) * h (σ i)
       ∂(Measure.pi fun _ : Option R => ν) = 0 := by
@@ -433,9 +454,10 @@ theorem replicaDiff_eq_integral_of_integrable {α R : Type*} [MeasurableSpace α
   rw [integral_sub (integrable_finsetSum _ fun i _ => hI (some i)) ((hI none).const_mul _),
     integral_finsetSum _ fun i _ => hI (some i), integral_const_mul, replicaDiff_eq]
 
-/-- **The replica difference as one integral**, for bounded measurable `F` and `h`. -/
+/-- **The replica difference as one integral**, for bounded measurable `F` and `h` and any finite
+replica law. -/
 theorem replicaDiff_eq_integral {α R : Type*} [MeasurableSpace α] [Fintype R] (ν : Measure α)
-    [IsProbabilityMeasure ν] (F : (R → α) → ℝ) (hF : Measurable F) {M : ℝ}
+    [IsFiniteMeasure ν] (F : (R → α) → ℝ) (hF : Measurable F) {M : ℝ}
     (hFb : ∀ σ, |F σ| ≤ M) (h : α → ℝ) (hh : Measurable h) {B : ℝ} (hhb : ∀ a, |h a| ≤ B) :
     replicaDiff ν F h =
       ∫ σ : Option R → α, F (fun j => σ (some j)) *
@@ -453,15 +475,17 @@ theorem replicaDiff_eq_integral {α R : Type*} [MeasurableSpace α] [Fintype R] 
 /-- A covariance with a sum over the observed replicas is a sum of observed-replica terms
 minus the cardinality times one fresh-replica term. Neither the observable nor the one-state
 function need be bounded: it suffices that the one-state function and the products
-`F σ * h (σ i)` are integrable. -/
+`F σ * h (σ i)` are integrable. The replica law may be zero (both sides then vanish). -/
 theorem integral_pi_cov_sum_eq_sum_sub_fresh_of_integrable {α R : Type*} [MeasurableSpace α]
-    [Fintype R] (ν : Measure α) [IsProbabilityMeasure ν] (F : (R → α) → ℝ)
+    [Fintype R] (ν : Measure α) [IsZeroOrProbabilityMeasure ν] (F : (R → α) → ℝ)
     (hF : AEStronglyMeasurable F (Measure.pi fun _ : R => ν)) (h : α → ℝ) (hh : Integrable h ν)
     (hFI : ∀ i : R, Integrable (fun σ => F σ * h (σ i)) (Measure.pi fun _ : R => ν)) :
     (∫ σ, F σ * (∑ i, h (σ i)) ∂(Measure.pi fun _ : R => ν)) -
       (∫ σ, F σ ∂(Measure.pi fun _ : R => ν)) *
         (∫ σ, (∑ i, h (σ i)) ∂(Measure.pi fun _ : R => ν)) =
     replicaDiff ν F h := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · rcases isEmpty_or_nonempty R with hR | hR <;> simp [replicaDiff_eq, pi_const_zero_eq_zero]
   have hnum : (∫ σ, F σ * (∑ i, h (σ i)) ∂(Measure.pi fun _ : R => ν)) =
       ∑ i, ∫ σ : Option R → α, F (fun j => σ (some j)) * h (σ (some i))
         ∂(Measure.pi fun _ : Option R => ν) := by
@@ -480,10 +504,9 @@ theorem integral_pi_cov_sum_eq_sum_sub_fresh_of_integrable {α R : Type*} [Measu
 /-- A covariance with a sum over the observed replicas is a sum of observed-replica terms
 minus the cardinality times one fresh-replica term. The observable is bounded and the one-state
 function only needs to be integrable, so this also applies to energy derivatives containing
-Gaussian coordinates. -/
+Gaussian coordinates. The replica law may be zero. -/
 theorem integral_pi_cov_sum_eq_sum_sub_fresh {α R : Type*} [MeasurableSpace α] [Fintype R]
-    (ν : Measure α)
-    [IsProbabilityMeasure ν] (F : (R → α) → ℝ)
+    (ν : Measure α) [IsZeroOrProbabilityMeasure ν] (F : (R → α) → ℝ)
     (hF : AEStronglyMeasurable F (Measure.pi fun _ : R => ν))
     {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) (h : α → ℝ) (hh : Integrable h ν) :
     (∫ σ, F σ * (∑ i, h (σ i)) ∂(Measure.pi fun _ : R => ν)) -
@@ -493,9 +516,10 @@ theorem integral_pi_cov_sum_eq_sum_sub_fresh {α R : Type*} [MeasurableSpace α]
   integral_pi_cov_sum_eq_sum_sub_fresh_of_integrable ν F hF h hh fun _ =>
     (integrable_comp_eval hh).bdd_mul_of_abs_le hF (ae_of_all _ hFb)
 
-/-- Additivity needs only one-state integrability of `h₁, h₂`, no product integrability. -/
+/-- Additivity needs only one-state integrability of `h₁, h₂`, no product integrability. The
+replica law may be zero. -/
 theorem replicaDiff_add {α R : Type*} [MeasurableSpace α] [Fintype R] (ν : Measure α)
-    [IsProbabilityMeasure ν] (F : (R → α) → ℝ)
+    [IsZeroOrProbabilityMeasure ν] (F : (R → α) → ℝ)
     (hF : AEStronglyMeasurable F (Measure.pi fun _ : R => ν))
     {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) {h₁ h₂ : α → ℝ}
     (hh₁ : Integrable h₁ ν) (hh₂ : Integrable h₂ ν) :
@@ -516,9 +540,9 @@ theorem replicaDiff_add {α R : Type*} [MeasurableSpace α] [Fintype R] (ν : Me
   ring
 
 /-- The replica difference is additive over a finite sum of one-state observables, each only
-integrable (no product integrability is needed). -/
+integrable (no product integrability is needed). The replica law may be zero. -/
 theorem replicaDiff_finset_sum {α R ι : Type*} [MeasurableSpace α] [Fintype R] (ν : Measure α)
-    [IsProbabilityMeasure ν] (F : (R → α) → ℝ)
+    [IsZeroOrProbabilityMeasure ν] (F : (R → α) → ℝ)
     (hF : AEStronglyMeasurable F (Measure.pi fun _ : R => ν))
     {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) (s : Finset ι) (h : ι → α → ℝ)
     (hh : ∀ i ∈ s, Integrable (h i) ν) :
@@ -539,7 +563,7 @@ theorem replicaDiff_finset_sum {α R ι : Type*} [MeasurableSpace α] [Fintype R
 `|R| + 2` replicas is the sum over the replicas `some o` of `⟨Y h(σ_{some o})⟩`, minus
 `(|R| + 1) ⟨Y⟩⟨h⟩`: the last replica is fresh. -/
 theorem integral_replica_cov_identity {R : Type*} [Fintype R] (ν : Measure α)
-    [IsProbabilityMeasure ν] (H : (Option R → α) → ℝ) (h : α → ℝ) (hH : Measurable H)
+    [IsZeroOrProbabilityMeasure ν] (H : (Option R → α) → ℝ) (h : α → ℝ) (hH : Measurable H)
     {M B : ℝ} (hHb : ∀ τ, |H τ| ≤ M) (hh : Measurable h) (hhb : ∀ a, |h a| ≤ B) :
     (∫ σ : Option (Option R) → α, H (fun o => σ (some o)) * ∑ i, h (σ i)
         ∂(Measure.pi fun _ => ν)) -
@@ -549,6 +573,8 @@ theorem integral_replica_cov_identity {R : Type*} [Fintype R] (ν : Measure α)
         ∂(Measure.pi fun _ => ν)) -
       (Fintype.card R + 1) * ((∫ τ : Option R → α, H τ ∂(Measure.pi fun _ => ν)) *
         ∫ a, h a ∂ν) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · simp [pi_const_zero_eq_zero]
   set Y : (Option (Option R) → α) → ℝ := fun σ => H (fun o => σ (some o)) with hY
   have hYm : Measurable Y := hH.comp (by fun_prop)
   have hYb : ∀ σ, |Y σ| ≤ M := fun σ => hHb _
@@ -586,7 +612,7 @@ theorem integral_replica_cov_identity {R : Type*} [Fintype R] (ν : Measure α)
 `F · (∑ₐ h(σᵃ) - |R| h(σ^{n+1}))` has the average of `F ⟨h⟩`-centered products: the sum over the
 replicas `some o` of `⟨F h(σ_{some o})⟩`, minus `(|R| + 1) ⟨F⟩⟨h⟩`. -/
 theorem integral_replica_combination {R : Type*} [Fintype R] (ν : Measure α)
-    [IsProbabilityMeasure ν] (F : (R → α) → ℝ) (h : α → ℝ) (hF : Measurable F)
+    [IsZeroOrProbabilityMeasure ν] (F : (R → α) → ℝ) (h : α → ℝ) (hF : Measurable F)
     {M B : ℝ} (hFb : ∀ ρ, |F ρ| ≤ M) (hh : Measurable h) (hhb : ∀ a, |h a| ≤ B) :
     ∫ σ : Option (Option R) → α, (F fun a => σ (some (some a))) *
         (∑ a, h (σ (some (some a))) - Fintype.card R * h (σ (some none)))
@@ -594,6 +620,8 @@ theorem integral_replica_combination {R : Type*} [Fintype R] (ν : Measure α)
       (∑ o : Option R, ∫ σ : Option (Option R) → α, (F fun a => σ (some (some a))) *
           h (σ (some o)) ∂(Measure.pi fun _ => ν)) -
         (Fintype.card R + 1) * ((∫ ρ : R → α, F ρ ∂(Measure.pi fun _ => ν)) * ∫ a, h a ∂ν) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · simp [pi_const_zero_eq_zero]
   set f : (Option (Option R) → α) → ℝ := fun σ => F fun a => σ (some (some a)) with hf
   have hfm : Measurable f := hF.comp (by fun_prop)
   have hhm : ∀ i : Option (Option R), Measurable fun σ : Option (Option R) → α => h (σ i) :=
@@ -636,7 +664,7 @@ theorem integral_replica_combination {R : Type*} [Fintype R] (ν : Measure α)
 /-- The replica combination `F · (∑ₐ h(σᵃ) - |R| h(σ^{n+1}))` has the average of the covariance
 of `F` with the sum of `h` over all replicas. -/
 theorem integral_replica_combination_eq_cov {R : Type*} [Fintype R] (ν : Measure α)
-    [IsProbabilityMeasure ν] (F : (R → α) → ℝ) (h : α → ℝ) (hF : Measurable F)
+    [IsZeroOrProbabilityMeasure ν] (F : (R → α) → ℝ) (h : α → ℝ) (hF : Measurable F)
     {M B : ℝ} (hFb : ∀ ρ, |F ρ| ≤ M) (hh : Measurable h) (hhb : ∀ a, |h a| ≤ B) :
     ∫ σ : Option (Option R) → α, (F fun a => σ (some (some a))) *
         (∑ a, h (σ (some (some a))) - Fintype.card R * h (σ (some none)))
@@ -645,6 +673,8 @@ theorem integral_replica_combination_eq_cov {R : Type*} [Fintype R] (ν : Measur
           ∂(Measure.pi fun _ => ν)) -
         (∫ σ : Option (Option R) → α, (F fun a => σ (some (some a))) ∂(Measure.pi fun _ => ν)) *
           ∫ σ : Option (Option R) → α, ∑ i, h (σ i) ∂(Measure.pi fun _ => ν) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · simp [pi_const_zero_eq_zero]
   rw [integral_replica_combination ν F h hF hFb hh hhb,
     integral_replica_cov_identity ν (fun τ : Option R → α => F fun a => τ (some a)) h
       (hF.comp (by fun_prop)) (M := M) (fun τ => hFb _) hh hhb]
@@ -657,7 +687,7 @@ theorem integral_replica_combination_eq_cov {R : Type*} [Fintype R] (ν : Measur
 the sum of `h` over all `|R| + 2` replicas is the average of `Y` times
 `∑_{o} h(σ_{some o}) - (|R| + 1) h(σ_none)`. -/
 theorem integral_replica_cov_identity' {R : Type*} [Fintype R] (ν : Measure α)
-    [IsProbabilityMeasure ν] (H : (Option R → α) → ℝ) (h : α → ℝ) (hH : Measurable H)
+    [IsZeroOrProbabilityMeasure ν] (H : (Option R → α) → ℝ) (h : α → ℝ) (hH : Measurable H)
     {M B : ℝ} (hHb : ∀ τ, |H τ| ≤ M) (hh : Measurable h) (hhb : ∀ a, |h a| ≤ B) :
     (∫ σ : Option (Option R) → α, H (fun o => σ (some o)) * ∑ i, h (σ i)
         ∂(Measure.pi fun _ => ν)) -
@@ -666,6 +696,8 @@ theorem integral_replica_cov_identity' {R : Type*} [Fintype R] (ν : Measure α)
     ∫ σ : Option (Option R) → α, H (fun o => σ (some o)) *
       (∑ o : Option R, h (σ (some o)) - (Fintype.card R + 1) * h (σ none))
         ∂(Measure.pi fun _ => ν) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · simp [pi_const_zero_eq_zero]
   rw [integral_replica_cov_identity ν H h hH hHb hh hhb]
   have hHm : Measurable fun σ : Option (Option R) → α => H (fun o => σ (some o)) :=
     hH.comp (measurable_pi_iff.2 fun o => measurable_pi_apply (some o))
@@ -858,13 +890,11 @@ theorem integrable_integral_pi_tilted_of_norm_le {E : Ω → α → ℝ}
     _ ≤ |M| := mul_le_of_le_one_right (abs_nonneg M) h1
 
 /-- A uniformly bounded, jointly measurable replica observable has an integrable Gibbs average
-in the environment. Its dependence on the environment may be shared with the energy. The
-normalization hypothesis `_hprob` is not used (see `integrable_integral_pi_tilted_of_norm_le`,
-which also allows observables valued in a normed space); it is kept so that the existing callers
-compile unchanged. -/
+in the environment. Its dependence on the environment may be shared with the energy. No
+normalization of the Gibbs measures is needed (see `integrable_integral_pi_tilted_of_norm_le`,
+which also allows observables valued in a normed space). -/
 theorem integrable_integral_pi_tilted {E : Ω → α → ℝ}
-    (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (_hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    (hE : Measurable fun p : Ω × α => E p.1 p.2) {P : Measure Ω} [IsFiniteMeasure P]
     {G : Ω → (ι → α) → ℝ} (hG : Measurable fun p : Ω × (ι → α) => G p.1 p.2)
     {M : ℝ} (hGb : ∀ ω σ, |G ω σ| ≤ M) :
     Integrable (fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P :=
@@ -908,7 +938,6 @@ theorem norm_integral_integral_pi_tilted_le {E : Ω → α → ℝ}
     (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsProbabilityMeasure P]
     {G : Ω → (ι → α) → V} {C : ℝ} (hG : ∀ ω σ, ‖G ω σ‖ ≤ C) :
     ‖∫ ω, ∫ σ, G ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P‖ ≤ C := by
-  have := hprob
   exact norm_integral_integral_le_of_ae_norm_le P
     (fun ω => Measure.pi fun _ : ι => μ.tilted (E ω)) G
     (ae_of_all _ fun ω => ae_of_all _ fun σ => hG ω σ)
@@ -1051,17 +1080,30 @@ theorem integral_four_combination {β : Type*} [MeasurableSpace β] {m : Measure
   rw [hfun, integral_add' ((h₁.sub h₂).sub h₃) h₄, integral_sub' (h₁.sub h₂) h₃,
     integral_sub' h₁ h₂]
 
+/-- Integral of a four-term sum of integrable functions valued in a real normed space. -/
+theorem integral_add_four {β : Type*} [MeasurableSpace β] {m : Measure β}
+    {g₁ g₂ g₃ g₄ : β → V} (h₁ : Integrable g₁ m) (h₂ : Integrable g₂ m) (h₃ : Integrable g₃ m)
+    (h₄ : Integrable g₄ m) :
+    ∫ x, (g₁ x + g₂ x + g₃ x + g₄ x) ∂m =
+      (∫ x, g₁ x ∂m) + (∫ x, g₂ x ∂m) + (∫ x, g₃ x ∂m) + ∫ x, g₄ x ∂m := by
+  rw [integral_add (f := fun x => g₁ x + g₂ x + g₃ x) (g := g₄) ((h₁.add h₂).add h₃) h₄,
+    integral_add (f := fun x => g₁ x + g₂ x) (g := g₃) (h₁.add h₂) h₃,
+    integral_add (f := g₁) (g := g₂) h₁ h₂]
+
 section Exchangeability
 
-variable {J : Type*} [Fintype J] (ν : Measure α) [IsProbabilityMeasure ν]
+variable {J : Type*} [Fintype J] (ν : Measure α) [IsZeroOrProbabilityMeasure ν]
 
 /-- **Two distinct replicas have the product law.** The average of a function of two distinct
-replicas of an i.i.d. family is the integral against `ν ⊗ ν`. -/
+replicas of an i.i.d. family is the integral against `ν ⊗ ν`; the replica law may be zero. -/
 theorem integral_pi_pair_eq_prod {x y : J} (hxy : x ≠ y) (φ : α → α → ℝ)
     (hφ : Measurable fun p : α × α => φ p.1 p.2) :
     ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) :=
-  integral_pi_pair_eq_prod_of_aestronglyMeasurable ν hxy φ hφ.aestronglyMeasurable
+      ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · have : Nonempty J := ⟨x⟩
+    simp [pi_const_zero_eq_zero]
+  · exact integral_pi_pair_eq_prod_of_aestronglyMeasurable ν hxy φ hφ.aestronglyMeasurable
 
 /-- **Exchangeability of pairs of replicas**, for a function valued in a real normed space that
 is only almost everywhere strongly measurable for `ν ⊗ ν`. A function of two distinct replicas of
@@ -1071,16 +1113,13 @@ theorem integral_pi_pair_eq_of_aestronglyMeasurable {x y x' y' : J} (hxy : x ≠
     (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
     ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
       ∫ σ : J → α, φ (σ x') (σ y') ∂(Measure.pi fun _ : J => ν) := by
-  rw [(measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ,
-    (measurePreserving_eval_pair (fun _ : J => ν) hxy').integral_comp_of_aestronglyMeasurable hφ]
-
-/-- **Exchangeability of pairs of replicas.** A function of two distinct replicas of an i.i.d.
-family has the same average for every choice of the two replicas. -/
-theorem integral_pi_pair_eq {x y x' y' : J} (hxy : x ≠ y) (hxy' : x' ≠ y') (φ : α → α → ℝ)
-    (hφ : Measurable fun p : α × α => φ p.1 p.2) :
-    ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ σ : J → α, φ (σ x') (σ y') ∂(Measure.pi fun _ : J => ν) :=
-  integral_pi_pair_eq_of_aestronglyMeasurable ν hxy hxy' φ hφ.aestronglyMeasurable
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · have : Nonempty J := ⟨x⟩
+    simp [pi_const_zero_eq_zero]
+  · rw [(measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable
+        hφ,
+      (measurePreserving_eval_pair (fun _ : J => ν) hxy').integral_comp_of_aestronglyMeasurable
+        hφ]
 
 /-- **Exchangeability of single replicas**, for a function valued in a real normed space whose
 diagonal is almost everywhere strongly measurable. -/
@@ -1090,19 +1129,11 @@ theorem integral_pi_diag_eq_of_aestronglyMeasurable {x x' : J} (φ : α → α �
       ∫ σ : J → α, φ (σ x') (σ x') ∂(Measure.pi fun _ : J => ν) := by
   rw [integral_pi_eval ν x (fun a => φ a a) hφ, integral_pi_eval ν x' (fun a => φ a a) hφ]
 
-/-- **Exchangeability of single replicas.** -/
-theorem integral_pi_diag_eq {x x' : J} (φ : α → α → ℝ)
-    (hφ : Measurable fun p : α × α => φ p.1 p.2) :
-    ∫ σ : J → α, φ (σ x) (σ x) ∂(Measure.pi fun _ : J => ν) =
-      ∫ σ : J → α, φ (σ x') (σ x') ∂(Measure.pi fun _ : J => ν) :=
-  integral_pi_diag_eq_of_aestronglyMeasurable ν φ
-    (hφ.comp (measurable_id.prodMk measurable_id)).aestronglyMeasurable
-
 end Exchangeability
 
 section ReplicaSymmetry
 
-variable {R : Type*} [Fintype R] [DecidableEq R] (ν : Measure α) [IsProbabilityMeasure ν]
+variable {R : Type*} [Fintype R] [DecidableEq R] (ν : Measure α) [IsZeroOrProbabilityMeasure ν]
   (F : (R → α) → ℝ)
 
 omit [DecidableEq R] in
@@ -1115,6 +1146,8 @@ theorem integral_replica_swap_fresh (hF : Measurable F) {K : α → α → ℝ}
         ∂(Measure.pi fun _ => ν) =
       ∫ σ : Option (Option R) → α, (F fun c => σ (some (some c))) *
         K (σ (some (some a))) (σ (some none)) ∂(Measure.pi fun _ => ν) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · simp [pi_const_zero_eq_zero]
   classical
   let e : Option R → Option (Option R) := fun o => Option.elim o none fun c => some (some c)
   have he : Function.Injective e := by
@@ -1157,6 +1190,8 @@ theorem integral_replica_pattern (hF : Measurable F) {M : ℝ} (hFb : ∀ ρ, |F
         Fintype.card R * (Fintype.card R + 1) * ∫ σ : Option (Option R) → α,
           (F fun c => σ (some (some c))) * H (σ (some none)) (σ none)
             ∂(Measure.pi fun _ => ν) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
+  · simp [pi_const_zero_eq_zero]
   set f : (Option (Option R) → α) → ℝ := fun σ => F fun c => σ (some (some c)) with hf
   have hfm : Measurable f := hF.comp (measurable_pi_iff.2 fun c => measurable_pi_apply _)
   have hfb : ∀ σ, |f σ| ≤ M := fun σ => hFb _
@@ -1459,28 +1494,38 @@ uniform bound `K` and a bounded measurable observable give a pair average of the
 replica-cardinality bound stays inside this lemma. -/
 theorem integrable_replicaPairAverage_tilted_of_bound {Ω R : Type*} [MeasurableSpace Ω]
     [Fintype R] [LinearOrder R] {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {P : Measure Ω} [IsFiniteMeasure P]
     {U : Ω → α → α → ℝ} (hU : Measurable fun p : Ω × (α × α) => U p.1 p.2.1 p.2.2) {K : ℝ}
     (hKb : ∀ ω a b, |U ω a b| ≤ K) {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ}
     (hFb : ∀ σ, |F σ| ≤ C) :
     Integrable (fun ω => replicaPairAverage (μ.tilted (E ω)) F (U ω)) P :=
-  integrable_of_measurable_bound (measurable_replicaPairAverage_tilted hE hU hF) fun ω => by
-    have := hprob ω
-    exact abs_replicaPairAverage_le _ F hFb (abs_replicaPairCombination_le (hKb ω))
+  integrable_of_measurable_bound (measurable_replicaPairAverage_tilted hE hU hF)
+    (M := |C * (2 * (Fintype.card R : ℝ) ^ 2 * K)|) fun ω => by
+    rcases eq_zero_or_isProbabilityMeasure (μ.tilted (E ω)) with h0 | hp
+    · have : Nonempty (Option (Option R)) := ⟨none⟩
+      simp only [replicaPairAverage_eq, h0, pi_const_zero_eq_zero, integral_zero_measure,
+        abs_zero]
+      positivity
+    · exact (abs_replicaPairAverage_le _ F hFb (abs_replicaPairCombination_le (hKb ω))).trans
+        (le_abs_self _)
 
 /-- A replica difference of the Gibbs measures `μ.tilted (E ω)` with a bounded jointly measurable
 observable is integrable in the environment. -/
 theorem integrable_replicaDiff_tilted_of_bound {Ω R : Type*} [MeasurableSpace Ω] [Fintype R]
     {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {P : Measure Ω} [IsFiniteMeasure P]
+    {P : Measure Ω} [IsFiniteMeasure P]
     {h : Ω → α → ℝ} (hh : Measurable fun p : Ω × α => h p.1 p.2) {H : ℝ}
     (hhb : ∀ ω a, |h ω a| ≤ H) {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ}
     (hFb : ∀ σ, |F σ| ≤ C) :
     Integrable (fun ω => replicaDiff (μ.tilted (E ω)) F (h ω)) P :=
   integrable_of_measurable_bound (measurable_replicaDiff_tilted hE hh hF)
-    (M := C * ((Fintype.card R : ℝ) * H + (Fintype.card R : ℝ) * H)) fun ω =>
-      have := hprob ω
-      abs_replicaDiff_le _ F hF hFb _ hh.of_uncurry_left (hhb ω)
+    (M := |C * ((Fintype.card R : ℝ) * H + (Fintype.card R : ℝ) * H)|) fun ω => by
+      rcases eq_zero_or_isProbabilityMeasure (μ.tilted (E ω)) with h0 | hp
+      · have : Nonempty (Option R) := ⟨none⟩
+        simp only [replicaDiff_eq, h0, pi_const_zero_eq_zero, integral_zero_measure,
+          Finset.sum_const_zero, mul_zero, sub_zero, abs_zero]
+        positivity
+      · exact (abs_replicaDiff_le _ F hF hFb _ hh.of_uncurry_left (hhb ω)).trans (le_abs_self _)
 
 end Bounded
 

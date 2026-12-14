@@ -112,7 +112,9 @@ theorem sk_real_moment_guerra_bound {N : ℕ} (hN : 0 < N) (β h q : ℝ) (hq : 
   have hψπ : ψ (Real.pi / 2) = (2 ^ t * ∫ z : ℝ, Real.cosh (β * Real.sqrt q * z + h) ^ t
       ∂(gaussianReal 0 1)) ^ N := by
     rw [hψ]
-    refine (hπ.trans ?_).trans (integral_prod_two_mul_cosh_rpow_pi N t (β * Real.sqrt q) h)
+    refine (hπ.trans ?_).trans (by
+      simpa only [Fintype.card_fin] using integral_prod_two_mul_cosh_rpow_pi (ι := Fin N)
+        (m := 0) (v := 1) t (β * Real.sqrt q) h)
     refine integral_congr_ae (ae_of_all _ fun z => ?_)
     beta_reduce
     have hpos : 0 < ∏ i, 2 * Real.cosh (β * Real.sqrt q * z i + h) :=

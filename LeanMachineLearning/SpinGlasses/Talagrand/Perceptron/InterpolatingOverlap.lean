@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingCavityBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSiteSymmetry
 
 /-!
 # Overlap concentration along the `s`-interpolating Hamiltonian (Talagrand Section 2.4, Eq. (2.80))
@@ -44,7 +45,7 @@ universe uR
 Relabelling spin sites by `pm : Equiv.Perm (Fin L)` leaves the disorder-averaged `R`-replica Gibbs
 expectation of the `s`-interpolating Hamiltonian (2.76) invariant, for any `s, q, r ∈ ℝ`. -/
 theorem interpolating_replica_site_perm {L M : ℕ} {R : Type uR} [Fintype R]
-    {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
+    {u : ℝ → ℝ} (hu : Measurable u)
     (s q r : ℝ) (pm : Equiv.Perm (Fin L)) (Θ : (R → Fin L → ℤˣ) → ℝ) :
     let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin L => gaussianReal 0 1
     let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
@@ -62,78 +63,20 @@ theorem interpolating_replica_site_perm {L M : ℕ} {R : Type uR} [Fintype R]
       ∫ ω, ∫ σ : R → (Fin L → ℤˣ) × (Fin M → ℝ), Θ (fun l => (σ l).1)
         ∂(Measure.pi fun _ : R => μ_base.tilted (E ω)) ∂P := by
   intro P_g P_z P_z' P μ_base E
-  let e_spin : (Fin L → ℤˣ) ≃ (Fin L → ℤˣ) := Equiv.arrowCongr pm (Equiv.refl ℤˣ)
-  have he_spin (τ : Fin L → ℤˣ) : (fun i => (e_spin τ) (pm i)) = τ :=
-    funext fun i => by simp [e_spin]
-  let e_col : (Fin L → ℝ) ≃ᵐ (Fin L → ℝ) :=
-    MeasurableEquiv.piCongrLeft (fun _ => ℝ) pm.symm
-  have hmp_col : MeasurePreserving ⇑e_col P_z' P_z' :=
-    measurePreserving_piCongrLeft (fun _ => gaussianReal 0 1) pm.symm
-  let e_mat : (Fin M → Fin L → ℝ) ≃ᵐ (Fin M → Fin L → ℝ) :=
-    MeasurableEquiv.piCongrRight fun _ => e_col
-  have hmp_mat : MeasurePreserving ⇑e_mat P_g P_g :=
-    measurePreserving_pi _ _ fun _ => hmp_col
-  let e_dis : ((Fin M → Fin L → ℝ) × (Fin M → ℝ)) × (Fin L → ℝ) ≃ᵐ
-      ((Fin M → Fin L → ℝ) × (Fin M → ℝ)) × (Fin L → ℝ) :=
-    MeasurableEquiv.prodCongr
-      (MeasurableEquiv.prodCongr e_mat (MeasurableEquiv.refl _)) e_col
-  have hmp_dis : MeasurePreserving ⇑e_dis P P :=
-    (hmp_mat.prod (MeasurePreserving.id P_z)).prod hmp_col
-  let E_eff (ω : ((Fin M → Fin L → ℝ) × (Fin M → ℝ)) × (Fin L → ℝ)) (τ : Fin L → ℤˣ) : ℝ :=
-    (∑ i : Fin L, ((τ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r) +
-    ∑ k : Fin M, Real.log (∫ ξ, Real.exp (u (Real.sqrt s *
-      ((Real.sqrt (L : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((τ i : ℤ) : ℝ)) +
-      Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * ξ))) ∂gaussianReal 0 1)
-  have haux (ω : ((Fin M → Fin L → ℝ) × (Fin M → ℝ)) × (Fin L → ℝ))
-      (Φ : (R → Fin L → ℤˣ) → ℝ) :
-      ∫ σ : R → (Fin L → ℤˣ) × (Fin M → ℝ), Φ (fun l => (σ l).1)
-        ∂(Measure.pi fun _ : R => μ_base.tilted (E ω)) =
-      ∫ τ : R → Fin L → ℤˣ, Φ τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E_eff ω)) := by
-    have hE_swap (x : (Fin L → ℤˣ) × (Fin M → ℝ)) :
-        E ω x = (∑ i : Fin L, ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r) +
-          ∑ k : Fin M, u (Real.sqrt s * ((Real.sqrt (L : ℕ))⁻¹ *
-            ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k)) := add_comm _ _
-    simp_rw [show E ω = _ from funext hE_swap]
-    exact integral_pi_tilted_count_prod_sum (fun _ : Fin M => gaussianReal 0 1)
-      (fun τ : Fin L → ℤˣ => ∑ i : Fin L, ((τ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r)
-      (fun τ k ξ => u (Real.sqrt s * ((Real.sqrt (L : ℕ))⁻¹ *
-        ∑ i, ω.1.1 k i * ((τ i : ℤ) : ℝ)) +
-        Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * ξ)))
-      (fun τ k => hu.comp (by fun_prop)) (fun _ => B) (fun _ _ _ => hB _) Φ
-  have hE_eff_eq (ω : ((Fin M → Fin L → ℝ) × (Fin M → ℝ)) × (Fin L → ℝ)) (τ : Fin L → ℤˣ) :
-      E_eff ω (e_spin τ) = E_eff (e_dis ω) τ := by
-    dsimp only [E_eff]
-    congr 1
-    · rw [← Equiv.sum_comp pm]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      have hz'_i : (e_dis ω).2 i = ω.2 (pm i) := by
-        change (Equiv.piCongrLeft (fun _ : Fin L => ℝ) pm.symm ω.2) i = ω.2 (pm i)
-        rw [Equiv.piCongrLeft_apply]; simp
-      have hτ_i : (e_spin τ) (pm i) = τ i := congrFun (he_spin τ) i
-      rw [hz'_i, hτ_i]
-    · refine Finset.sum_congr rfl fun k _ => congrArg Real.log ?_
-      refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
-      dsimp only
-      have hsum_eq : ∑ i : Fin L, ω.1.1 k i * (((e_spin τ) i : ℤ) : ℝ) =
-          ∑ i : Fin L, (e_dis ω).1.1 k i * ((τ i : ℤ) : ℝ) := by
-        rw [← Equiv.sum_comp pm]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        have hg_i : (e_dis ω).1.1 k i = ω.1.1 k (pm i) := by
-          change (Equiv.piCongrLeft (fun _ : Fin L => ℝ) pm.symm (ω.1.1 k)) i = ω.1.1 k (pm i)
-          rw [Equiv.piCongrLeft_apply]; simp
-        have hτ_i : (e_spin τ) (pm i) = τ i := congrFun (he_spin τ) i
-        rw [hg_i, hτ_i]
-      have hz_k : (e_dis ω).1.2 k = ω.1.2 k := rfl
-      rw [hsum_eq, hz_k]
-  simp_rw [fun ω => haux ω (fun τ => Θ (fun l i => τ l (pm i))), fun ω => haux ω Θ]
-  exact integral_integral_pi_count_tilted_comp_equiv e_dis hmp_dis e_spin E_eff hE_eff_eq Θ
+  rcases L with _ | N
+  · have h (σ : R → (Fin 0 → ℤˣ) × (Fin M → ℝ)) :
+        (fun l i => (σ l).1 (pm i)) = fun l => (σ l).1 :=
+      funext fun l => funext fun i => i.elim0
+    simp only [h]
+  · exact integral_integral_pi_interp_tilted_comp_perm (R := R)
+      (V := fun S : Fin M → ℝ => ∑ k, u (S k))
+      (Finset.measurable_sum _ fun k _ => hu.comp (measurable_pi_apply k)) q r s pm Θ
 
 /-- **Site-swap invariance for a two-replica spin observable under the `s`-interpolating Gibbs
 measure.** If `Θ (Fin.last N)` conjugated on both replicas by `Equiv.swap i (Fin.last N)` equals
 `Θ i`, then `ν_s(Θ i) = ν_s(Θ (Fin.last N))`. -/
 theorem integral_interpolating_two_replica_site_swap {N M : ℕ}
-    {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
+    {u : ℝ → ℝ} (hu : Measurable u)
     (s q r : ℝ) (Θ : Fin (N + 1) → (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ)
     (i : Fin (N + 1))
     (hΘ : ∀ x y : Fin (N + 1) → ℤˣ,
@@ -167,7 +110,7 @@ theorem integral_interpolating_two_replica_site_swap {N M : ℕ}
           ∂(((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
               (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
             (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) := by
-  have h1 := interpolating_replica_site_perm (L := N + 1) (M := M) (R := Fin 2) hu hB s q r
+  have h1 := interpolating_replica_site_perm (L := N + 1) (M := M) (R := Fin 2) hu s q r
     (Equiv.swap i (Fin.last N)) (fun σ => Θ (Fin.last N) (σ 0) (σ 1))
   dsimp only at h1
   rw [← h1]
@@ -212,7 +155,7 @@ theorem integral_interpolating_overlap_mul_eq_last_site {N M : ℕ}
     dsimp only [Rf]
     rw [Equiv.sum_comp pm fun i => ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ)]
   have hsite (i : Fin (N + 1)) : ν (Θ i) = ν (Θ (Fin.last N)) :=
-    integral_interpolating_two_replica_site_swap hu hB s q r Θ i fun x y => by
+    integral_interpolating_two_replica_site_swap hu s q r Θ i fun x y => by
       simp only [Θ, hRperm, Equiv.swap_apply_right]
   let Ω := ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)
   let E_eff (ω : Ω) (τ : Fin (N + 1) → ℤˣ) : ℝ :=

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from .errors import ConversionError
 from .index import Index
-from .model import (Block, Center, DisplayMath, Environment, Heading, Inline, LineBreak, ListBlock,
+from .model import (Block, Center, DisplayMath, Environment, Heading, Inline, LineBreak, Link, ListBlock,
                     Math, Meta, Paragraph, Proof, Ref, RunInHead, Styled, Table, Text)
 from .text import escape_line_start, escape_markup, normalize_math, typst_string
 
@@ -38,6 +38,8 @@ class Emitter:
             return f"#{STYLE_FUNCTION[node.style]}[{self.inlines(node.children)}];"
         if isinstance(node, Ref):
             return self.ref(node)
+        if isinstance(node, Link):
+            return f"#link({typst_string(node.url)})[{self.inlines(node.children)}];"
         if isinstance(node, LineBreak):
             return "#linebreak();"
         if isinstance(node, Meta) and node.kind == "talsource":

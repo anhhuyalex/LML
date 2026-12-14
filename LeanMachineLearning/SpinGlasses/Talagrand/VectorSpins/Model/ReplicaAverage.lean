@@ -47,7 +47,7 @@ section Lemmas
 variable {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
   (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (N : ℕ) (β : ℝ)
 
-include hξ hbound in
+include hξ in
 /-- The inner Gibbs average of a bounded measurable function is integrable in the couplings. -/
 theorem integrable_skVectorReplicaAverage_inner (G : (Fin 2 → Fin (N + 1) → α) → ℝ) (hG :
   Measurable G)
@@ -56,7 +56,7 @@ theorem integrable_skVectorReplicaAverage_inner (G : (Fin 2 → Fin (N + 1) → 
       ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
         (fun τ => skVectorEnergy (N + 1) β g (fun i => ξ (τ i)))))
       (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-  integrable_integral_skVectorEnergy μ ξ hξ hbound β (gt := fun g => g) measurable_id G hG hGb
+  integrable_integral_skVectorEnergy μ ξ hξ β (gt := fun g => g) measurable_id G hG hGb
 
 include hξ hbound in
 /-- `ν` of a constant. -/
@@ -86,8 +86,8 @@ theorem skVectorReplicaAverage_add (G H : (Fin 2 → Fin (N + 1) → α) → ℝ
       skVectorReplicaAverage μ ξ N β H := by
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   simp only [skVectorReplicaAverage_def]
-  rw [← integral_add (integrable_skVectorReplicaAverage_inner μ ξ hξ hbound N β G hG hGb)
-    (integrable_skVectorReplicaAverage_inner μ ξ hξ hbound N β H hH hHb)]
+  rw [← integral_add (integrable_skVectorReplicaAverage_inner μ ξ hξ N β G hG hGb)
+    (integrable_skVectorReplicaAverage_inner μ ξ hξ N β H hH hHb)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun g => ?_)
   have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hr hbound N β g
   obtain ⟨M, hM⟩ := hGb
@@ -102,7 +102,7 @@ theorem abs_skVectorReplicaAverage_le (G H : (Fin 2 → Fin (N + 1) → α) → 
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   simp only [skVectorReplicaAverage_def]
   rw [← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le (integrable_skVectorReplicaAverage_inner μ ξ hξ hbound N β H
+  refine norm_integral_le_of_norm_le (integrable_skVectorReplicaAverage_inner μ ξ hξ N β H
     hH hHb)
     (Filter.Eventually.of_forall fun g => ?_)
   have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hr hbound N β g

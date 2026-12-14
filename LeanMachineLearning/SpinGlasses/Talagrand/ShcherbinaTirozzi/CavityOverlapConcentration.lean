@@ -434,7 +434,6 @@ private theorem integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le {N M :
   have key := integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
     (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀) convex_univ MeasurableSet.univ
     (NeZero.ne _)
-    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hu.measurable_of_univ g g₀)
     (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq
       hu.measurable_of_univ hu0 g g₀))
     (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq hu g g₀ x z)

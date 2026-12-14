@@ -108,7 +108,6 @@ theorem hasDerivAt_integral_integral_pi_perceptron_smart_path_noAux_base {R : Ty
       ((smartPathBaseNoAux N M).tilted (smartPathEnergy u t ω))
       (fun σ : R → SmartPathState N M => f (fun r => (σ r).1)) (smartPathEnergyDerivXi u t ω) =
       0 := by
-    have := hprob ω
     refine replicaDiff_eq_zero_of_ae _ _ ?_
     have h0 : ∀ᵐ x ∂(smartPathBaseNoAux N M), smartPathEnergyDerivXi u t ω x = 0 := by
       filter_upwards [ae_snd_eq_zero_smartPathBaseNoAux (N := N) (M := M)] with x hx

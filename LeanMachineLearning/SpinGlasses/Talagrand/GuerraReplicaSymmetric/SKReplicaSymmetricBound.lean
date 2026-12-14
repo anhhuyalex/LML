@@ -28,8 +28,8 @@ the replica-symmetric bound, which is assembled in `SKGuerraBound.lean`.
 
 ## Main declarations
 
-* `SpinGlasses.integral_sk_pair_field_mul`, `SpinGlasses.integral_sk_pair_field_mul_eq_overlap`:
-  covariance of the pair-indexed SK Gaussian field.
+* The covariance of the pair-indexed SK Gaussian field, `integral_sk_pair_field_mul_eq_overlap`,
+  is in `DecoupledSystems/SKFirstMoment.lean`, where Eq. (1.84) also uses it.
 * `SpinGlasses.integral_decoupled_gaussian_field_mul`: covariance of Guerra's independent
   site-Gaussian field.
 * `SpinGlasses.sk_smart_path_half_covariance_difference_eq`: Eq. (1.64).
@@ -52,66 +52,6 @@ open scoped BigOperators Real
 namespace SpinGlasses
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The covariance of the pair-indexed SK Gaussian field before the elementary off-diagonal
-sum is rewritten in terms of the overlap. -/
-theorem integral_sk_pair_field_mul {N : ℕ} (β : ℝ)
-    (σ τ : Fin N → ℤˣ) :
-    ∫ g : FinPairs N → ℝ,
-      ((Real.sqrt N)⁻¹ * β *
-        ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
-        ((Real.sqrt N)⁻¹ * β *
-          ∑ p : FinPairs N, g p * ((τ p.val.1 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ))
-      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
-      (N : ℝ)⁻¹ * β ^ 2 *
-        ∑ p : FinPairs N,
-          (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
-            ((τ p.val.1 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ) := by
-  let a : FinPairs N → ℝ := fun p => ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)
-  let b : FinPairs N → ℝ := fun p => ((τ p.val.1 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ)
-  have hmain := integral_normalized_gaussian_linear_form_mul (N : ℝ) β
-    (Nat.cast_nonneg N) a b
-  simpa only [a, b, dotProduct, mul_assoc] using hmain
-
-/-- For Ising configurations, the pair coefficient sum is the square of their overlap minus
-the diagonal.  This is the finite combinatorial ingredient in the SK covariance formula. -/
-theorem sum_sk_pair_coefficient_eq_overlap (N : ℕ) (σ τ : Fin N → ℤˣ) :
-    ∑ p : FinPairs N,
-      (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
-        ((τ p.val.1 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ) =
-      (((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) ^ 2 - N) / 2 := by
-  let x : Fin N → ℝ := fun i => ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)
-  have hsum : ∑ i, x i =
-      (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ) := by
-    rfl
-  have hx_sq (i : Fin N) : x i ^ 2 = 1 := by
-    dsimp [x]
-    rw [mul_pow, units_cast_sq, units_cast_sq]
-    norm_num
-  have hsquares : ∑ i, x i ^ 2 = N := by
-    simp_rw [hx_sq]
-    simp
-  have hbase := sum_finPairs_mul_eq_sub_sum_sq_div_two N x
-  rw [hsum, hsquares] at hbase
-  simpa only [x, Nat.cast_ofNat, mul_assoc, mul_left_comm, mul_comm] using hbase
-
-/-- The covariance of the pair-indexed SK Gaussian field, expressed through the normalized
-overlap of two Ising configurations. -/
-theorem integral_sk_pair_field_mul_eq_overlap {N : ℕ} (hN : 0 < N) (β : ℝ)
-    (σ τ : Fin N → ℤˣ) :
-    ∫ g : FinPairs N → ℝ,
-      ((Real.sqrt N)⁻¹ * β *
-        ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
-        ((Real.sqrt N)⁻¹ * β *
-          ∑ p : FinPairs N, g p * ((τ p.val.1 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ))
-      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) =
-      (N : ℝ) * β ^ 2 / 2 *
-        ((((N : ℝ)⁻¹ *
-          ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))) ^ 2 -
-          (N : ℝ)⁻¹)) := by
-  rw [integral_sk_pair_field_mul, sum_sk_pair_coefficient_eq_overlap]
-  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.ne_of_gt hN)
-  field_simp
 
 /-- The covariance of Guerra's independent site-Gaussian field.  This is the
 decoupled contribution to the covariance difference in Eq. (1.64). -/

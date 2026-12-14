@@ -266,7 +266,6 @@ theorem exists_sk_asymptotic_gibbs_measure {β : ℝ}
               ∂(Measure.infinitePi fun _ : ℕ =>
                 (G w : Measure (Lp ℝ 2 (volume : Measure I)))) ∂(volume : Measure I))) := by
   obtain ⟨φ, μ, hφ, hprob, hlim, hK, hexch⟩ := exists_sk_asymptotic_overlap_law H hH R hR Λ hΛ
-  have := hprob
   obtain ⟨h, hm, hint, hle, hμ⟩ := exists_dovbysh_sudakov_representation_of_gram_set hK hexch
   obtain ⟨G, hGm, hG1, hG⟩ := exists_gibbs_measure_of_representation hm hint hle
   refine ⟨φ, G, hφ, hGm, hG1, fun g => ?_⟩

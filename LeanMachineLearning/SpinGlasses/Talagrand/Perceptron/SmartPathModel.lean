@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GibbsAverages
 public import Mathlib.Analysis.Calculus.Deriv.Pi
+public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
 /-!
 # The perceptron smart path: the named objects
@@ -377,49 +379,44 @@ instance (N M : ℕ) : IsFiniteMeasure (smartPathBase N M) := by
 instance (N M : ℕ) : NeZero (smartPathBase N M) := by
   rw [smartPathBase_eq]; infer_instance
 
-theorem count_univ_ne_zero (N : ℕ) :
-    (Measure.count : Measure (PerceptronSpin N)) Set.univ ≠ 0 := by
-  simp
+/-! #### The spin law as a parameter
 
-theorem count_univ_ne_top (N : ℕ) : (Measure.count : Measure (PerceptronSpin N)) Set.univ ≠ ⊤ :=
-  measure_ne_top _ _
+The Gibbs measures of the smart path only use that the spin part of the base law is a finite
+nonzero measure `ρ` (the counting measure in Chapter 2): the generalized statements are written
+for `ρ.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)`, of which `smartPathBase N M` is the
+case `ρ = count` (`smartPathBase_eq`). A spin law `ρ` with density `exp (∑ σ_i b_i)` with respect
+to counting measure absorbs an external field `b` (Section 5.5, (5.87)), by `tilted_tilted`. -/
 
-/-- The spin counting measure normalized to a probability measure. -/
-noncomputable def smartPathSpinProb (N : ℕ) : Measure (PerceptronSpin N) :=
-  ((Measure.count : Measure (PerceptronSpin N)) Set.univ)⁻¹ •
-    (Measure.count : Measure (PerceptronSpin N))
+/-- The smart-path base law with the spin law `ρ`: `ρ ⊗ γ^M` (`smartPathBase N M` is the case of
+the counting measure).  This is a global (not `scoped`) notation: in a `namespace SpinGlasses`
+file that opens a nested namespace (such as `InterpTimeNotation`), a scoped notation of
+`SpinGlasses` is activated twice and every use becomes ambiguous. -/
+notation "smartBase[" ρ ", " M "]" =>
+  Measure.prod ρ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
 
-theorem smartPathSpinProb_eq (N : ℕ) : smartPathSpinProb N =
-    ((Measure.count : Measure (PerceptronSpin N)) Set.univ)⁻¹ •
-      (Measure.count : Measure (PerceptronSpin N)) := rfl
+section SpinLaw
 
-instance (N : ℕ) : IsProbabilityMeasure (smartPathSpinProb N) :=
-  ⟨by
-    rw [smartPathSpinProb_eq, smul_apply, smul_eq_mul]
-    exact ENNReal.inv_mul_cancel (count_univ_ne_zero N) (count_univ_ne_top N)⟩
+variable {N M : ℕ} (ρ : Measure (PerceptronSpin N)) [IsFiniteMeasure ρ] [NeZero ρ]
 
-/-- The smart-path base law with the spin counting measure normalized to a probability measure. -/
-noncomputable def smartPathBaseProb (N M : ℕ) : Measure (SmartPathState N M) :=
-  (smartPathSpinProb N).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
+/-- A finite nonzero spin law times the Gaussian law is its total mass times the base law with the
+normalized spin law.  For `ρ` the counting measure, `smartPathBase N M` is `2^{N+1}` times the
+base law with the uniform spin law. -/
+theorem prod_spin_gaussian_eq_smul :
+    ρ.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1) =
+      (ρ Set.univ) •
+        (((ρ Set.univ)⁻¹ • ρ).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
+  have hρ : ρ Set.univ ≠ 0 := by simpa using NeZero.ne ρ
+  rw [Measure.prod_smul_left, smul_smul, ENNReal.mul_inv_cancel hρ (measure_ne_top _ _), one_smul]
 
-theorem smartPathBaseProb_eq (N M : ℕ) : smartPathBaseProb N M =
-    (smartPathSpinProb N).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1) := rfl
+/-- The Gibbs measure does not depend on the scale of the spin law.  In particular
+`smartPathBase N M` and the base law with the uniform spin law give the same Gibbs measure. -/
+theorem prod_spin_gaussian_tilted_eq (E : SmartPathState N M → ℝ) :
+    (ρ.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted E =
+      (((ρ Set.univ)⁻¹ • ρ).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted E := by
+  rw [prod_spin_gaussian_eq_smul ρ, tilted_smul _ _ (by simpa using NeZero.ne ρ)
+    (measure_ne_top _ _)]
 
-instance (N M : ℕ) : IsProbabilityMeasure (smartPathBaseProb N M) := by
-  rw [smartPathBaseProb_eq]
-  infer_instance
-
-theorem smartPathBase_eq_smul (N M : ℕ) :
-    smartPathBase N M =
-      ((Measure.count : Measure (PerceptronSpin N)) Set.univ) • smartPathBaseProb N M := by
-  rw [smartPathBase_eq, smartPathBaseProb_eq, smartPathSpinProb_eq, Measure.prod_smul_left,
-    smul_smul, ENNReal.mul_inv_cancel (count_univ_ne_zero N)
-    (count_univ_ne_top N), one_smul]
-
-/-- The Gibbs measure does not depend on the scale of the spin counting measure. -/
-theorem smartPathBase_tilted_eq (N M : ℕ) (E : SmartPathState N M → ℝ) :
-    (smartPathBase N M).tilted E = (smartPathBaseProb N M).tilted E := by
-  rw [smartPathBase_eq_smul, tilted_smul _ _ (count_univ_ne_zero N) (count_univ_ne_top N)]
+end SpinLaw
 
 /-- Quenched disorder law: old rows `Pold`, standard Gaussian `a`, and `y ∼ 𝒩(0, v)`. -/
 noncomputable def smartPathDisorder {N M : ℕ} (Pold : Measure (Fin M → Fin N → ℝ))
@@ -430,8 +427,15 @@ theorem smartPathDisorder_eq {N M : ℕ} (Pold : Measure (Fin M → Fin N → �
     smartPathDisorder Pold v =
       (Pold.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod (gaussianReal 0 v) := rfl
 
+/-- The smart-path quenched disorder law is finite when the old-row law `Pold` is. -/
 instance {N M : ℕ} (Pold : Measure (Fin M → Fin N → ℝ)) [IsFiniteMeasure Pold] (v : ℝ≥0) :
     IsFiniteMeasure (smartPathDisorder Pold v) := by
+  rw [smartPathDisorder_eq]; infer_instance
+
+/-- The smart-path quenched disorder law is a probability measure when the old-row law `Pold` is:
+it is the product of `Pold`, the standard Gaussian on the new row and `𝒩(0, v)`. -/
+instance {N M : ℕ} (Pold : Measure (Fin M → Fin N → ℝ)) [IsProbabilityMeasure Pold] (v : ℝ≥0) :
+    IsProbabilityMeasure (smartPathDisorder Pold v) := by
   rw [smartPathDisorder_eq]; infer_instance
 
 /-! ### Potential hypotheses -/
@@ -488,11 +492,26 @@ theorem hasDerivAt_deriv_mul_exp {u : ℝ → ℝ} {B D D₂ : ℝ} (hu : SmartP
 
 end SmartPathPotential₂
 
+/-- The partial derivatives `V' k` of a function with Fréchet derivative `∑ k, V' k S • dS_k` are
+measurable: `V' k S = fderiv ℝ V S (Pi.single k 1)`. -/
+theorem measurable_partial_of_hasFDerivAt {ι : Type*} [Fintype ι]
+    {V : (ι → ℝ) → ℝ} {V' : ι → (ι → ℝ) → ℝ}
+    (hV : ∀ S, HasFDerivAt V
+      (∑ k, V' k S • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) k) S)
+    (k : ι) : Measurable (V' k) := by
+  classical
+  have h : V' k = fun S => fderiv ℝ V S (Pi.single k 1) := by
+    funext S
+    rw [(hV S).fderiv]
+    simp [Pi.single_apply]
+  rw [h]
+  exact measurable_fderiv_apply_const ℝ V _
+
 /-- **Hypotheses on a general field energy** `V : ℝ^M → ℝ` for the smart-path derivative:
 `V` has the Fréchet derivative `∑_k V' k S · dS_k`, the partial `V' k` has the partial derivative
-`V'' k` in the coordinate `k`, and `V ≤ B`, `|V' k| ≤ D`, `|V'' k| ≤ D₂`. The partials are
-assumed measurable (they are pointwise limits of difference quotients of a continuous `V`, but
-naming them is more convenient than deriving them). -/
+`V'' k` in the coordinate `k`, and `V ≤ B`, `|V' k| ≤ D`, `|V'' k| ≤ D₂`. The partials `V' k` are
+then measurable (`SmartPathFieldPotential.measurable_partial`), and so are the second partials
+(`SmartPathFieldPotential.measurable_partial₂`, a limit of difference quotients). -/
 structure SmartPathFieldPotential {M : ℕ} (V : (Fin M → ℝ) → ℝ)
     (V' V'' : Fin M → (Fin M → ℝ) → ℝ) (B D D₂ : ℝ) : Prop where
   hasFDerivAt : ∀ S, HasFDerivAt V
@@ -502,8 +521,6 @@ structure SmartPathFieldPotential {M : ℕ} (V : (Fin M → ℝ) → ℝ)
   abs_le : ∀ S, |V S| ≤ B
   abs_partial_le : ∀ k S, |V' k S| ≤ D
   abs_partial₂_le : ∀ k S, |V'' k S| ≤ D₂
-  measurable_partial : ∀ k, Measurable (V' k)
-  measurable_partial₂ : ∀ k, Measurable (V'' k)
 
 namespace SmartPathFieldPotential
 
@@ -514,6 +531,25 @@ theorem continuous (h : SmartPathFieldPotential V V' V'' B D D₂) : Continuous 
 
 theorem measurable (h : SmartPathFieldPotential V V' V'' B D D₂) : Measurable V :=
   h.continuous.measurable
+
+/-- The partials `V' k` are measurable: they are `fderiv ℝ V · (Pi.single k 1)`. -/
+theorem measurable_partial (h : SmartPathFieldPotential V V' V'' B D D₂) (k : Fin M) :
+    Measurable (V' k) :=
+  measurable_partial_of_hasFDerivAt h.hasFDerivAt k
+
+/-- The second partials `V'' k` are measurable: `V'' k S` is the derivative at `0` of
+`r ↦ V' k (update S k (S k + r))`, a limit of difference quotients of measurable functions. -/
+theorem measurable_partial₂ (h : SmartPathFieldPotential V V' V'' B D D₂) (k : Fin M) :
+    Measurable (V'' k) := by
+  refine (MeasureTheory.stronglyMeasurable_of_hasDerivAt_param
+    (G := fun (S : Fin M → ℝ) (r : ℝ) => V' k (Function.update S k (S k + r))) (x := 0)
+    (fun S => HasDerivAt.comp_const_add (S k) 0
+      (by simpa using h.hasDerivAt_partial k S)) fun s => ?_).measurable
+  refine (h.measurable_partial k).stronglyMeasurable.comp_measurable ?_
+  exact measurable_pi_iff.2 fun j => by
+    by_cases hj : j = k
+    · subst hj; simpa using (by fun_prop : Measurable fun S : Fin M → ℝ => S j + s)
+    · simpa [Function.update_of_ne hj] using measurable_pi_apply j
 
 theorem le (h : SmartPathFieldPotential V V' V'' B D D₂) (S : Fin M → ℝ) : V S ≤ B :=
   le_of_abs_le (h.abs_le S)
@@ -575,8 +611,6 @@ theorem SmartPathPotential₂.toField {M : ℕ} {u : ℝ → ℝ} {B D D₂ : �
   abs_le := abs_sum_comp_apply_le hu.abs_le
   abs_partial_le k S := hu.abs_deriv_le _
   abs_partial₂_le k S := hu.abs_deriv₂_le _
-  measurable_partial k := (measurable_deriv u).comp (measurable_pi_apply k)
-  measurable_partial₂ k := (measurable_deriv (deriv u)).comp (measurable_pi_apply k)
 
 /-! ### Interaction kernels of Proposition 2.2.3 -/
 

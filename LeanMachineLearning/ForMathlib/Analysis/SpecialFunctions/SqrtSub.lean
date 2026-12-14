@@ -20,6 +20,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 * `Real.sq_sqrt_sub_le`: `(√q - a)² ≤ (q - a²)² / q` for `q > 0`, `a ≥ 0`.
 * `Real.inv_sqrt_mul_self`: `(√n)⁻¹ * (√n)⁻¹ = n⁻¹` for `n ≥ 0`.
 * `Real.abs_one_div_two_mul_sqrt_le`: `|1 / (2 √v)| ≤ 1 / (2 √δ)` when `0 < δ ≤ v`.
+* `Real.hasDerivAt_comp_mul_sqrt`: if `F' (β √x) = β √x J` then `(d/dx) F (β √x) = (β² / 2) J`.
 * `hasDerivAt_sqrt_smul_add_sqrt_one_sub_smul` (real case
   `hasDerivAt_sqrt_mul_add_sqrt_one_sub_mul`): derivative of `s ↦ √s a + √(1 - s) b` at
   `t ∉ {0, 1}`, for `a, b` in a normed space.
@@ -87,6 +88,15 @@ theorem hasDerivAt_sqrt_div_const {L z : ℝ} (hL : 0 ≤ L) (hz : z ≠ 0) :
     funext fun s => Real.sqrt_div' s hL
   rw [e]
   exact (Real.hasDerivAt_sqrt hz).div_const (Real.sqrt L)
+
+/-- **Chain rule for the square-root parametrization:** if `F' (w) = w J` at `w = β √x` then
+`(d/dx) F (β √x) = (β² / 2) J` for `x > 0`. -/
+theorem hasDerivAt_comp_mul_sqrt {F : ℝ → ℝ} {β J x : ℝ} (hx : 0 < x)
+    (hF : HasDerivAt F ((β * sqrt x) * J) (β * sqrt x)) :
+    HasDerivAt (fun y => F (β * sqrt y)) (β ^ 2 / 2 * J) x := by
+  refine (hF.comp x ((hasDerivAt_sqrt hx.ne').const_mul β)).congr_deriv ?_
+  have hs : sqrt x ≠ 0 := (Real.sqrt_pos.2 hx).ne'
+  field_simp
 
 end Real
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Topology.MetricSpace.Contracting
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
 public import
@@ -155,14 +156,11 @@ theorem integral_tanh_sq_sqrt_mem_Ioo {r : ℝ} (hr : 0 < r) :
     linarith
   exact ⟨hpos, hlt1⟩
 
-/-- `𝔼 tanh²(z √r) ∈ [0, 1]` for every `r`. This is `fixedPointMap_mem_Icc` at `β = 1`, `h = 0`. -/
+/-- `𝔼 tanh²(z √r) ∈ [0, 1]` for every `r`: the case `P = 𝒩(0, 1)` of
+`MeasureTheory.integral_tanh_sq_sqrt_mem_Icc_of_isProbabilityMeasure`. -/
 theorem integral_tanh_sq_sqrt_mem_Icc (r : ℝ) :
-    (∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1) ∈ Icc (0 : ℝ) 1 := by
-  have heq : (∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1) =
-      ∫ z : ℝ, Real.tanh (1 * Real.sqrt r * z + 0) ^ 2 ∂gaussianReal 0 1 := by
-    congr 1; ext z; ring_nf
-  rw [heq]
-  exact SpinGlasses.fixedPointMap_mem_Icc 1 0 r
+    (∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1) ∈ Icc (0 : ℝ) 1 :=
+  integral_tanh_sq_sqrt_mem_Icc_of_isProbabilityMeasure (gaussianReal 0 1) r
 
 /-- `𝔼 tanh²(z √r) ≤ r` for `r ≥ 0`: the map `r ↦ 𝔼 tanh²(z √r)` is `1`-Lipschitz and vanishes at
 `0`. -/
@@ -332,9 +330,9 @@ any `u` satisfying (2.7) and every `q ∈ (0, 1)`, `r̂` is differentiable at `q
 `|r̂'(q)| ≤ K`. -/
 theorem exists_hasDerivAt_rhat_abs_le (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {q : ℝ} (_hq : q ∈ Ioo (0 : ℝ) 1),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {q : ℝ}, q ∈ Ioo (0 : ℝ) 1 →
         ∃ d,
           HasDerivAt
             (fun q' => perceptronRhat u q')
@@ -501,8 +499,8 @@ theorem exists_hasDerivAt_rhat_abs_le (D : ℝ) :
 /-- **`q ↦ r̂(q)` is `K(D)`-Lipschitz on `[0, 1]` under (2.7).** -/
 theorem exists_lipschitzOnWith_rhat (D : ℝ) :
     ∃ K : ℝ≥0,
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
         LipschitzOnWith K (perceptronRhat u) (Icc 0 1) := by
   obtain ⟨K, hK0, hK⟩ := exists_hasDerivAt_rhat_abs_le D
   refine ⟨K.toNNReal, ?_⟩
@@ -525,9 +523,9 @@ restriction needed in uniqueness, because `q ∈ [0, 1]` and `r ≥ 0` follow au
 when `α ≥ 0`). -/
 theorem exists_unique_rs_fixed_point (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {α : ℝ} (_hα0 : 0 ≤ α) (_hα : α * K ≤ 1),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {α : ℝ}, 0 ≤ α → α * K ≤ 1 →
         ∃! p : ℝ × ℝ,
           p.1 = (∫ z : ℝ, Real.tanh (z * Real.sqrt p.2) ^ 2 ∂gaussianReal 0 1) ∧
           p.2 = α * perceptronRhat u p.1 := by
@@ -585,14 +583,14 @@ solution `(qa, ra)` at load `a` and any solution `(qb, rb)` at load `b` satisfy
 `|qa - qb| ≤ 2 * D ^ 2 * |a - b|`. -/
 theorem exists_abs_rs_fixed_point_sub_le (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {a b : ℝ} (_ha0 : 0 ≤ a) (_ha : a * K ≤ 1)
-        {qa ra qb rb : ℝ}
-        (_hqa : qa = ∫ z : ℝ, Real.tanh (z * Real.sqrt ra) ^ 2 ∂gaussianReal 0 1)
-        (_hra : ra = a * perceptronRhat u qa)
-        (_hqb : qb = ∫ z : ℝ, Real.tanh (z * Real.sqrt rb) ^ 2 ∂gaussianReal 0 1)
-        (_hrb : rb = b * perceptronRhat u qb),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {a b : ℝ}, 0 ≤ a → a * K ≤ 1 →
+        ∀ {qa ra qb rb : ℝ},
+        qa = ∫ z : ℝ, Real.tanh (z * Real.sqrt ra) ^ 2 ∂gaussianReal 0 1 →
+        ra = a * perceptronRhat u qa →
+        qb = ∫ z : ℝ, Real.tanh (z * Real.sqrt rb) ^ 2 ∂gaussianReal 0 1 →
+        rb = b * perceptronRhat u qb →
         |qa - qb| ≤ 2 * D ^ 2 * |a - b| := by
   obtain ⟨K_lip, hlip_rhat⟩ := exists_lipschitzOnWith_rhat D
   let K : ℝ := 2 * (K_lip : ℝ)

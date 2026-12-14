@@ -172,14 +172,14 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
     (fun i j ω => Integrable.of_bound
       ((h1_m i j).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
       (|C_f| * |D| ^ 2) (ae_of_all _ fun τ => by simpa using h1_b i j ω τ))
-    (fun i j => integrable_integral_pi_perceptron_smart_path hu.measurable (fun x => hu.le x) t
+    (fun i j => integrable_integral_pi_perceptron_smart_path hu.measurable t
       (h1_m i j) (h1_b i j))
   have hexp2 := integral_replicaPairAverage_eq_combination P μ F
     (fun _ => lastSpinKernel)
     (fun i j ω => Integrable.of_bound
       ((h2_m i j).comp (measurable_const (a := ω).prodMk measurable_id)).aestronglyMeasurable
       |C_f| (ae_of_all _ fun τ => by simpa using h2_b i j ω τ))
-    (fun i j => integrable_integral_pi_perceptron_smart_path hu.measurable (fun x => hu.le x) t
+    (fun i j => integrable_integral_pi_perceptron_smart_path hu.measurable t
       (h2_m i j) (h2_b i j))
   dsimp only at hexp1 hexp2
   refine ⟨_, hderiv, ?_⟩
@@ -284,10 +284,10 @@ every `N, M`, `t ∈ (0, 1)`, `q ∈ [0, 1]` and spin-only observable `f` on `R`
 theorem exists_hasDerivAt_smartPath_abs_le_first_moment
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q : ℝ} (_ht : t ∈ Set.Ioo (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (f : (R → PerceptronSpin N) → ℝ),
+      ∀ (N M : ℕ) {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ (f : (R → PerceptronSpin N) → ℝ),
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let rhat := perceptronRhat u q
         let variance : ℝ≥0 := (α * rhat).toNNReal
@@ -396,11 +396,11 @@ spin-only observable `f` on `R` replicas,
 theorem exists_hasDerivAt_smartPath_abs_le_holder
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q : ℝ} (_ht : t ∈ Set.Ioo (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (f : (R → PerceptronSpin N) → ℝ)
-        {p₁ p₂ : ℝ} (_hp : p₁.HolderConjugate p₂),
+      ∀ (N M : ℕ) {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ (f : (R → PerceptronSpin N) → ℝ)
+        {p₁ p₂ : ℝ}, p₁.HolderConjugate p₂ →
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let d_spin (σ τ : PerceptronSpin N) : ℝ :=
           |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
@@ -540,11 +540,11 @@ Under (2.7) and `r = α * r̂`, there exists `K ≥ 0` depending only on `|R|` a
 theorem exists_hasDerivAt_smartPath_abs_le_of_ae_abs_le
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q : ℝ} (_ht : t ∈ Set.Ioo (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (f : (R → PerceptronSpin N) → ℝ) {M_f : ℝ}
-        (_hfb : ∀ σ, |f σ| ≤ M_f),
+      ∀ (N M : ℕ) {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ (f : (R → PerceptronSpin N) → ℝ) {M_f : ℝ},
+        (∀ σ, |f σ| ≤ M_f) →
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let d_spin (σ τ : PerceptronSpin N) : ℝ :=
           |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
@@ -643,24 +643,24 @@ bounded `V`, any finite law `Pold` of the old couplings, any variance `v` and an
 At fixed disorder the replica average is continuous in `t` by `continuousOn_integral_pi_tilted`
 (the energy is continuous in `t`, and bounded by `B + |y|` on `[0, 1]`); dominated convergence over
 the finite disorder law concludes. -/
-theorem continuousOn_integral_integral_pi_smartPathFieldEnergy {N M : ℕ} {R : Type uR}
-    [Fintype R]
+theorem continuousOn_integral_integral_pi_smartPathFieldEnergy {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type uR} [Fintype R]
     {V : (Fin M → ℝ) → ℝ} (hV : Continuous V) {B : ℝ} (hB : ∀ S, |V S| ≤ B)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold] (v : ℝ≥0)
     (f : (R → PerceptronSpin N) → ℝ) :
     ContinuousOn (fun t => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V t ω))
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
         ∂smartPathDisorder Pold v) (Set.Icc 0 1) := by
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
   refine continuousOn_of_dominated (bound := fun _ => |C|) (fun t _ => ?_)
     (fun t _ => ae_of_all _ fun ω => ?_) (integrable_const _) (ae_of_all _ fun ω => ?_)
   · exact (measurable_integral_pi_tilted (measurable_smartPathFieldEnergy hV.measurable t)
       ((measurable_spin_only f).comp measurable_snd)).aestronglyMeasurable
-  · have := isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartPathBase N M)
+  · have := isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartBase[ρ, M])
       hV.measurable (fun S => le_of_abs_le (hB S)) ω t
     rw [Real.norm_eq_abs]
     exact abs_integral_le_of_forall_abs_le _ fun σ => (hC _).trans (le_abs_self _)
-  · refine continuousOn_integral_pi_tilted (μ := smartPathBase N M) (s := Set.Icc (0 : ℝ) 1)
+  · refine continuousOn_integral_pi_tilted (μ := smartBase[ρ, M]) (s := Set.Icc (0 : ℝ) 1)
       (fun t _ => measurable_smartPathFieldEnergy_slice hV.measurable t ω) (fun x => ?_)
       (fun t ht x => abs_smartPathFieldEnergy_le_of_nonneg hB t ht.1 ω x)
       (measurable_spin_only f) fun σ => hC _
@@ -670,16 +670,17 @@ theorem continuousOn_integral_integral_pi_smartPathFieldEnergy {N M : ℕ} {R : 
 /-- **Continuity of the disorder-averaged smart-path Gibbs expectation on `[0, 1]`.**
 The case `V(S) = ∑_k u(S_k)` of `continuousOn_integral_integral_pi_smartPathFieldEnergy`. -/
 theorem continuousOn_integral_integral_pi_perceptron_smart_path
-    {N M : ℕ} {R : Type uR} [Fintype R]
+    {N M : ℕ}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type uR} [Fintype R]
     {u : ℝ → ℝ} (hu : Continuous u) {B : ℝ} (hB : ∀ x, |u x| ≤ B)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
     (v : ℝ≥0) (f : (R → PerceptronSpin N) → ℝ) :
     ContinuousOn
       (fun t => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω))
+        ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathEnergy u t ω))
         ∂smartPathDisorder Pold v)
       (Set.Icc (0 : ℝ) 1) :=
-  continuousOn_integral_integral_pi_smartPathFieldEnergy (V := fun S => ∑ k, u (S k))
+  continuousOn_integral_integral_pi_smartPathFieldEnergy (ρ := ρ) (V := fun S => ∑ k, u (S k))
     (continuous_finsetSum _ fun k _ => hu.comp (continuous_apply k)) (abs_sum_comp_apply_le hB)
     v f
 
@@ -703,16 +704,6 @@ theorem integral_integral_pi_perceptron_smart_path_one_eq
         ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by
   intro P
   let γ₁ : Measure ℝ := gaussianReal 0 1
-  let e_row : (Fin (N + 1) → ℝ) ≃ᵐ (Fin N → ℝ) × ℝ := MeasurableEquiv.finSuccProd ℝ N
-  let e_rows : (Fin M → Fin (N + 1) → ℝ) ≃ᵐ (Fin M → (Fin N → ℝ) × ℝ) :=
-    MeasurableEquiv.piCongrRight fun _ => e_row
-  let e_split : (Fin M → Fin (N + 1) → ℝ) ≃ᵐ (Fin M → Fin N → ℝ) × (Fin M → ℝ) :=
-    e_rows.trans (MeasurableEquiv.arrowProdEquivProdArrow _ _ _)
-  have hmp_split : MeasurePreserving ⇑e_split
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ₁)
-      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => γ₁).prod
-        (Measure.pi fun _ : Fin M => γ₁)) :=
-    measurePreserving_pi_finSuccProd (fun _ : Fin M => γ₁) N
   let Ψ : (Fin M → Fin N → ℝ) × (Fin M → ℝ) → ℝ := fun ga =>
     ∫ x : R → SmartPathState N M,
       F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
@@ -730,20 +721,9 @@ theorem integral_integral_pi_perceptron_smart_path_one_eq
   simp_rw [hpt_y]
   dsimp only [P]
   rw [smartPathDisorder_eq, integral_prod_fun_fst_of_isProbabilityMeasure]
-  have hmap_eq : ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => γ₁).prod
-      (Measure.pi fun _ : Fin M => γ₁)) =
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ₁).map e_split :=
-    hmp_split.map_eq.symm
-  rw [hmap_eq, integral_map_equiv e_split]
+  rw [← integral_pi_pi_finSuccProd (fun _ : Fin M => γ₁) N Ψ]
   refine integral_congr_ae (ae_of_all _ fun g => ?_)
   dsimp only [Ψ]
-  have he_g : e_split g = (fun k i => g k i.castSucc, fun k => g k (Fin.last N)) := by
-    refine Prod.ext (funext fun k => funext fun i => ?_) (funext fun k => ?_)
-    · change (MeasurableEquiv.finSuccProd ℝ N (g k)).1 i = g k i.castSucc
-      rw [MeasurableEquiv.finSuccProd_apply]
-    · change (MeasurableEquiv.finSuccProd ℝ N (g k)).2 = g k (Fin.last N)
-      rw [MeasurableEquiv.finSuccProd_apply]
-  rw [he_g]
   exact integral_pi_perceptron_smart_path_one u g 0 F
 
 /-- **Lemma 2.3.7, Eq. (2.67), general finite replica type `R`.**
@@ -753,11 +733,11 @@ replicas, `ν_t(f) ≤ 2 ν_1(f)` for every `t ∈ [0, 1]` and `q ∈ [0, 1]`. -
 theorem integral_smartPath_le_two_mul_endpoint
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1)
-        (f : (R → PerceptronSpin N) → ℝ) (_hf0 : ∀ σ, 0 ≤ f σ),
+      ∀ (N M : ℕ) {t q : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ (f : (R → PerceptronSpin N) → ℝ), (∀ σ, 0 ≤ f σ) →
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let rhat := perceptronRhat u q
         let variance : ℝ≥0 := (α * rhat).toNNReal
@@ -825,11 +805,11 @@ side `ν_1(f)` with the Section 2.1 `(N + 1)`-spin, `(M + 1)`-constraint percept
 `ν(f)` via `integral_integral_pi_perceptron_smart_path_one_eq`. -/
 theorem integral_smartPath_fin_two_le_two_mul_perceptron (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) (_hq : q ∈ Set.Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1)
-        (F : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) (_hF0 : ∀ σ, 0 ≤ F σ),
+      ∀ (N M : ℕ) {t q : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ((M : ℝ) + 1) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ (F : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ), (∀ σ, 0 ≤ F σ) →
         let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
         let rhat := perceptronRhat u q
         let variance : ℝ≥0 := (α * rhat).toNNReal

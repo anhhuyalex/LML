@@ -84,9 +84,10 @@ theorem sk_hanen_spin_product_taylor (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
       (fun ρ => ∏ w : Fin s, ((ρ (pairMap w).1 (Fin.last N) : ℝ) -
         (ρ (pairMap w).2 (Fin.last N) : ℝ))) (fun _ => 1) (by intros; rfl)
     simpa only [Finset.prod_empty, mul_one] using hvan
-  have hterm (m : ℕ) (_hm : m ∈ Finset.range (s + 1)) (hne : m ≠ (s + 1) / 2) :
+  have hterm : ∀ m ∈ Finset.range (s + 1), m ≠ (s + 1) / 2 →
       ‖(Nat.factorial m : ℝ)⁻¹ • iteratedDerivWithin m φ (Set.Icc 0 1) 0‖ ≤
         C m / t ^ (((s : ℝ) + 1) / 2) := by
+    intro m _ hne
     simp only [smul_eq_mul, Real.norm_eq_abs]
     by_cases hl : m < (s + 1) / 2
     · rw [hlow m hl, mul_zero, abs_zero]

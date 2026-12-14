@@ -74,6 +74,16 @@ lemma empiricalMeasure_apply (x : ι → α) {s : Set α} (hs : MeasurableSet s)
   simp only [empiricalMeasure, smul_apply, FunLike.coe_sum, Finset.sum_apply,
     Measure.dirac_apply' _ hs, smul_eq_mul]
 
+/-- The `ℝ`-valued version of `empiricalMeasure_apply`. -/
+theorem empiricalMeasure_apply_toReal (x : ι → α) {s : Set α} (hs : MeasurableSet s) :
+    (empiricalMeasure x s).toReal =
+      (Fintype.card ι : ℝ)⁻¹ * ∑ i, s.indicator (1 : α → ℝ) (x i) := by
+  have h : ∀ y, (s.indicator (1 : α → ℝ≥0∞) y).toReal = s.indicator (1 : α → ℝ) y := fun y => by
+    by_cases hy : y ∈ s <;> simp [hy]
+  rw [empiricalMeasure_apply x hs, ENNReal.toReal_mul, ENNReal.toReal_sum fun i _ => by
+    by_cases hy : x i ∈ s <;> simp [hy]]
+  simp [h]
+
 /-- The empirical measure `(card ι)⁻¹ ∑_i δ_{x i}` is a measurable function of the family `x`
 (for the Giry σ-algebra on measures). -/
 theorem measurable_empiricalMeasure :
@@ -82,6 +92,28 @@ theorem measurable_empiricalMeasure :
   simp only [empiricalMeasure_apply _ hs]
   exact Measurable.const_mul (Finset.measurable_sum _ fun i _ =>
     (measurable_one.indicator hs).comp (measurable_pi_apply i)) _
+
+/-- The expected empirical measure of a nonempty family with identical marginal laws is
+that common law. The coordinates may be dependent. -/
+theorem bind_empiricalMeasure_eq_of_map_eq [Nonempty ι] {Ω : Type*} [MeasurableSpace Ω]
+    (P : Measure Ω) {x : Ω → ι → α} (hx : Measurable x) {ν : Measure α}
+    (hlaw : ∀ i, P.map (fun ω => x ω i) = ν) :
+    P.bind (fun ω => empiricalMeasure (x ω)) = ν := by
+  ext s hs
+  have hm (i : ι) : Measurable fun ω => x ω i := (measurable_pi_apply i).comp hx
+  have hM : Measurable fun ω => empiricalMeasure (x ω) := measurable_empiricalMeasure.comp hx
+  rw [Measure.bind_apply hs hM.aemeasurable]
+  simp_rw [empiricalMeasure_apply _ hs]
+  have hi (i : ι) : Measurable fun ω => s.indicator (1 : α → ℝ≥0∞) (x ω i) :=
+    (measurable_one.indicator hs).comp (hm i)
+  rw [lintegral_const_mul _ (Finset.measurable_sum _ fun i _ => hi i),
+    lintegral_finsetSum _ fun i _ => hi i]
+  have h (i : ι) : ∫⁻ ω, s.indicator (1 : α → ℝ≥0∞) (x ω i) ∂P = ν s := by
+    rw [← lintegral_map (measurable_one.indicator hs) (hm i), hlaw i]
+    simp [lintegral_indicator, hs]
+  simp_rw [h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc,
+    ENNReal.inv_mul_cancel (by simp : (Fintype.card ι : ℝ≥0∞) ≠ 0) (ENNReal.natCast_ne_top _),
+    one_mul]
 
 section MeasurableSingletonClass
 
@@ -101,12 +133,6 @@ theorem integral_empiricalMeasure [NormedAddCommGroup E] [NormedSpace ℝ E] [Co
 theorem lintegral_empiricalMeasure (x : ι → α) (g : α → ℝ≥0∞) :
     ∫⁻ y, g y ∂(empiricalMeasure x) = (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i, g (x i) := by
   simp [empiricalMeasure, lintegral_finsetSum_measure, lintegral_dirac]
-
-/-- The `ℝ`-valued version of `empiricalMeasure_apply`. -/
-theorem empiricalMeasure_apply_toReal (x : ι → α) {s : Set α} (hs : MeasurableSet s) :
-    (empiricalMeasure x s).toReal =
-      (Fintype.card ι : ℝ)⁻¹ * ∑ i, s.indicator (1 : α → ℝ) (x i) := by
-  rw [← Measure.real, ← integral_indicator_one hs, integral_empiricalMeasure, smul_eq_mul]
 
 end MeasurableSingletonClass
 

@@ -52,9 +52,24 @@ theorem MeasureTheory.Measure.measurable_tilted (μ : Measure α) {e : Ω → α
       hμ (sfinite_of_absolutelyContinuous (absolutelyContinuous_tilted hi))
     simpa only [h] using (measurable_const (a := (0 : Measure α)))
 
-/-- A jointly strongly measurable observable has strongly measurable tilted integrals.
-The proof uses TauCeti's measurable-tilting argument via `Measure.measurable_tilted` and the
-uniform mass bound for exponential tilts. -/
+/-- **Integrals against tilted kernels.** A jointly strongly measurable observable has
+strongly measurable integrals against the tilts `(η ω).tilted (e ω)` of an s-finite kernel by a
+jointly measurable potential. The tilts form a kernel of mass at most one
+(`Kernel.measurable_tilted`). -/
+theorem ProbabilityTheory.Kernel.stronglyMeasurable_integral_tilted {β V : Type*}
+    [MeasurableSpace β] [NormedAddCommGroup V] [NormedSpace ℝ V] (η : Kernel Ω β)
+    [IsSFiniteKernel η] {e : Ω → β → ℝ} {Y : Ω → β → V}
+    (hE : Measurable fun p : Ω × β => e p.1 p.2)
+    (hY : StronglyMeasurable fun p : Ω × β => Y p.1 p.2) :
+    StronglyMeasurable fun ω => ∫ b, Y ω b ∂((η ω).tilted (e ω)) := by
+  let κ : Kernel Ω β := ⟨fun ω => (η ω).tilted (e ω), η.measurable_tilted hE⟩
+  have : IsFiniteKernel κ :=
+    ⟨1, ENNReal.one_lt_top, fun ω => prob_le_one (μ := (η ω).tilted (e ω))⟩
+  exact hY.integral_kernel_prod_right' (κ := κ)
+
+/-- A jointly strongly measurable observable has strongly measurable tilted integrals: the case
+of a constant kernel in `Kernel.stronglyMeasurable_integral_tilted`, for a measure that need not
+be s-finite. -/
 theorem MeasureTheory.stronglyMeasurable_integral_tilted_dep {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] {μ : Measure α} {e : Ω → α → ℝ} {Y : Ω → α → V}
     (hE : Measurable fun p : Ω × α => e p.1 p.2)

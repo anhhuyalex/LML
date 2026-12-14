@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 
 /-!
 # Relabelling the sites of a replica Gibbs measure
@@ -102,12 +103,11 @@ theorem integral_integral_pi_count_tilted_comp_equiv {Ω X R V : Type*} [Measura
     ∫ ω, ∫ σ, Θ (fun r => e.symm (σ r)) ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))
         ∂P =
       ∫ ω, ∫ σ, Θ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω)) ∂P := by
-  have h (ω : Ω) : ∫ σ, Θ (fun r => e.symm (σ r))
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω)) =
-      ∫ σ, Θ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (E (ψ ω))) := by
-    rw [integral_pi_count_tilted_equiv e (E ω)]
-    simp only [Equiv.symm_apply_apply, hE]
-  simp_rw [h]
-  exact hψ.integral_comp' fun ω => ∫ σ, Θ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))
+  let ψ' : X ≃ᵐ X :=
+    { toEquiv := e
+      measurable_toFun := measurable_of_finite _
+      measurable_invFun := measurable_of_finite _ }
+  exact integral_integral_pi_tilted_comp_equiv ψ.symm ψ' hψ.symm (measurePreserving_count_equiv e)
+    (fun ω x => by simpa [ψ'] using hE (ψ.symm ω) x) fun ω σ => by simp [ψ']
 
 end MeasureTheory

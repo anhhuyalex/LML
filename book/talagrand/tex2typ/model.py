@@ -32,6 +32,13 @@ class Ref:
 
 
 @dataclass(frozen=True)
+class Link:
+    """A hyperlink with an external URL and inline link text."""
+    url: str
+    children: list["Inline"]
+
+
+@dataclass(frozen=True)
 class LineBreak:
     pass
 
@@ -43,7 +50,7 @@ class Meta:
     value: Union[str, list["Inline"], list[str], None] = None
 
 
-Inline = Union[Text, Math, Styled, Ref, LineBreak, Meta]
+Inline = Union[Text, Math, Styled, Ref, Link, LineBreak, Meta]
 
 
 # ---------------------------------------------------------------- block nodes

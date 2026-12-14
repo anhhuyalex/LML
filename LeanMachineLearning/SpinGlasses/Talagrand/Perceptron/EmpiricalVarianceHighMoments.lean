@@ -277,7 +277,7 @@ private lemma integral_partial_constraint_succ_eq_last
       measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q m l)
   have hint_j (j : Fin (M + 1)) :
       Integrable (fun ω : Ω => ∫ σ, G_j j ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P :=
-    integrable_integral_pi_tilted (P := P) (μ := μ_s) hEm_joint hν_prob
+    integrable_integral_pi_tilted (P := P) (μ := μ_s) hEm_joint
       (G := G_j j) (hGj_m j) (M := C_bnd ^ (2 * k + 2))
       (fun ω σ => hΨ_b j (fun l m => S_fn ω (σ l) m))
   have hin_j (j : Fin (M + 1)) (ω : Ω) :
@@ -381,10 +381,10 @@ applying `abs_integral_interp_deriv_mul_sub_rhat_le_holder` at `t = 1` with conj
   K_cav / (N + 1) ν_s(|C'|^{2k+1})`. -/
 private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
     ∃ K_cav : ℝ, 0 ≤ K_cav ∧
-      ∀ (N M : ℕ) {s q r : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1) (_hq_mem : q ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (k : ℕ) (n : Fin (M + 1)) (_hn : n.1 < M),
+      ∀ (N M : ℕ) {s q r : ℝ}, s ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ (k : ℕ) (n : Fin (M + 1)), n.1 < M →
         let γ : Measure ℝ := gaussianReal 0 1
         let P₁ := ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ).prod
           (Measure.pi fun _ : Fin (M + 1) => γ)).prod (Measure.pi fun _ : Fin (N + 1) => γ)
@@ -842,15 +842,6 @@ private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
   let Ω₁ := ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)
   have hP₁_prob : IsProbabilityMeasure P₁ := by dsimp only [P₁, γ]; infer_instance
   have hEm₁ := measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu.measurable s q r
-  have hEb₁ (ω : Ω₁) (x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-      E_s ω x ≤ (M + 1 : ℕ) * |D| +
-        ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
-    refine add_le_add ((Finset.sum_le_sum fun _ _ => hD_le _).trans_eq (by simp))
-      (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
-  have hν₁_prob (ω : Ω₁) : IsProbabilityMeasure (ν_s ω) :=
-    isProbabilityMeasure_tilted_of_ae_le
-      (Measurable.of_uncurry_left hEm₁).aemeasurable (ae_of_all _ (hEb₁ ω))
   let F_w (ω : Ω₁) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : ℝ :=
     C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 1) *
       (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)))
@@ -881,9 +872,9 @@ private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
     exact mul_le_mul (hFu_b ω σ)
       (by rw [sq]; exact mul_le_mul (hD₁ _) (hD₁ _) (abs_nonneg _) (abs_nonneg D))
       (mul_nonneg (abs_nonneg _) (abs_nonneg _)) (by positivity)
-  have hint_w := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm₁ hν₁_prob
+  have hint_w := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) (E := E_s) hEm₁
     (G := F_w) hFw_m (M := (2 * |D| ^ 2) ^ (2 * k + 1) * |D| ^ 2) hFw_b
-  have hint_u := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm₁ hν₁_prob
+  have hint_u := integrable_integral_pi_tilted (P := P₁) (μ := μ_s) (E := E_s) hEm₁
     (G := F_u) hFu_m (M := (2 * |D| ^ 2) ^ (2 * k + 1)) hFu_b
   have hlhs_comb :
       (∫ ω, ∫ σ, (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)) -
@@ -1076,7 +1067,7 @@ private lemma integral_partial_constraint_step_lt
         Integrable (fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P₁ :=
     ⟨fun ω => Integrable.of_bound (Measurable.of_uncurry_left hGm).aestronglyMeasurable C_G
         (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact hGb ω σ),
-     integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm_joint hν_prob
+     integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm_joint
         (G := G) hGm (M := C_G) hGb⟩
   have hmono_obs {G₁ G₂ : Ω → (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) → ℝ}
       (hGm₁ : Measurable fun p : Ω × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) => G₁ p.1 p.2)
@@ -1587,15 +1578,15 @@ $$\nu_s\!\left(\left(\frac{1}{N + 1} \sum_{j < M}
 (with the `k = 0` power equal to `1`). -/
 theorem integral_interpolating_empirical_variance_pow_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {s : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q)
-        (k : ℕ),
+      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
+        ∀ (k : ℕ),
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
@@ -1798,14 +1789,14 @@ $$\nu\!\left(\left(\frac{1}{N + 1} \sum_{j < M} u'(S_j^1) u'(S_j^2) - r\right)^{
   \le \left(\frac{\alpha k L}{N + 1}\right)^k.$$ -/
 theorem integral_perceptron_empirical_variance_pow_le (D : ℝ) :
     ∃ K L : ℝ, 0 ≤ K ∧ 0 ≤ L ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q)
-        (k : ℕ),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
+        ∀ (k : ℕ),
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let S_perc (g : Fin M → Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) (j : Fin M) : ℝ :=
           (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)

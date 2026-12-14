@@ -67,7 +67,7 @@ private theorem norm_integral_smul_sub_mean_cavity_le_of_lipschitz {N M : ℕ}
   have hq : 0 ≤ (1 - t) * (r - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have key := norm_integral_smul_sub_integral_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
     (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀) convex_univ MeasurableSet.univ
-    (NeZero.ne _) (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hum g g₀)
+    (NeZero.ne _)
     (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq hum hu0 g g₀))
     (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq hu g g₀ x z) hκ
     (F := F) (f := f) hA (fun x _ z _ => hlip x z)
@@ -831,7 +831,6 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
       (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t _ hum _
         _).neg.aestronglyMeasurable hconf
       (f := fun σ : ℝ^(N + 1) => σ) aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
-  have := hprob 0
   have hid := hidt 0
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
@@ -864,7 +863,6 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
     rw [hb, hbi]; ring
   have hfun : (fun s => ∫ p, ((N : ℝ) + 1)⁻¹ * ⟪p.1, p.2⟫ ∂((G s).prod (G s))) =
       fun s => ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G s)) ^ 2 := funext fun s => by
-    have := hprob s
     have h1 := (hidt s).integrable one_le_two
     rw [integral_const_mul]
     have h2 : ∫ p, ⟪p.1, p.2⟫ ∂((G s).prod (G s)) = ‖∫ σ, σ ∂(G s)‖ ^ 2 := by
@@ -914,7 +912,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
       rw [← inner_sub_right]; exact abs_real_inner_le_norm _ _
     have hMau := (integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
       (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀) convex_univ MeasurableSet.univ
-      (NeZero.ne _) (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hum g g₀)
+      (NeZero.ne _)
       (integrableOn_univ.2
         (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0 hq hum hu0 g g₀))
       (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq hu g g₀ x z)

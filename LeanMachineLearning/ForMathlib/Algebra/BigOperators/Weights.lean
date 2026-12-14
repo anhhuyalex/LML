@@ -183,3 +183,13 @@ theorem abs_mul_sum_mul_le_mul_sum_abs (c : R) (hc : 0 ≤ c)
 end LinearOrderedCommRing
 
 end Weights
+
+/-- **Masses of an event and of its complement.** For weights `w` with nonzero total mass on a
+finite set `s`, the normalized masses of `{P}` and `{¬ P}` add up to one. -/
+theorem Finset.sum_ite_div_add_sum_ite_not_div {α K : Type*} [DivisionSemiring K] {s : Finset α}
+    {w : α → K} (hZ : ∑ σ ∈ s, w σ ≠ 0) (P : α → Prop) [DecidablePred P] :
+    (∑ σ ∈ s, if P σ then w σ else 0) / ∑ σ ∈ s, w σ +
+      (∑ σ ∈ s, if ¬ P σ then w σ else 0) / ∑ σ ∈ s, w σ = 1 := by
+  rw [← add_div, ← Finset.sum_add_distrib]
+  convert div_self hZ using 3 with σ
+  by_cases h : P σ <;> simp [h]

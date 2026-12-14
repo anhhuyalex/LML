@@ -683,7 +683,6 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
         ∂(Measure.pi fun _ : R_big => G_aux s w)) =
       ∫ σ : R_rep → ℝ^(N + 1) × ℝ, g (fun l => (σ l).1) ^ 2
         ∂(Measure.pi fun _ : R_rep => G_aux s w) := fun w => by
-    have := hprob w
     have hgm : Measurable fun σ : R_rep → ℝ^(N + 1) × ℝ => g (fun l => (σ l).1) ^ 2 :=
       (hg.comp (Measurable.of_eval fun l =>
         measurable_fst.comp (measurable_pi_apply l))).pow_const 2
@@ -848,7 +847,6 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
     have hU2 : ∀ w : AuxDis[N, M],
         MemLp (fun σ : R_big → ℝ^(N + 1) × ℝ => |g (fun l => (σ (some (some l))).1)|) 2
           (Measure.pi fun _ : R_big => G_aux s w) := fun w => by
-      have := hprob w
       have hm : Measurable fun p : ℝ^(N + 1) × ℝ => ‖p.1‖ :=
         measurable_norm.comp measurable_fst
       refine memLp_two_pi_comp_injective_of_poly_bound (G_aux s w) hinj_ss measurable_fst hg hgb ?_
@@ -859,13 +857,11 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
         MemLp (fun σ : R_big → ℝ^(N + 1) × ℝ =>
           |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_ab|) 2
           (Measure.pi fun _ : R_big => G_aux s w) := fun w => by
-      have := hprob w
       exact memLp_overlap_of_exp_sq_norm hK₁_pos (hstate.2.1 w) a b 2
     have hV2_2 : ∀ w : AuxDis[N, M],
         MemLp (fun σ : R_big → ℝ^(N + 1) × ℝ =>
           |(σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)|) 2
           (Measure.pi fun _ : R_big => G_aux s w) := fun w => by
-      have := hprob w
       exact memLp_two_last_spin_mul_of_exp_sq_norm hK₁_pos (hstate.2.1 w) a b
     have hUV1_m : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ =>
         |g (fun l => (σ (some (some l))).1)| * |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_ab| := by
@@ -925,7 +921,6 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
           2 * K_last ^ 2 * ∫ p : ℝ^(N + 1) × ℝ, Real.exp (p.1 (Fin.last N) ^ 2 / K_last)
             ∂(G_aux s w) := by
         intro w
-        have := hprob w
         have hexp_w : Integrable (fun p : ℝ^(N + 1) × ℝ =>
             Real.exp (p.1 (Fin.last N) ^ 2 / K_last)) (G_aux s w) := by
           refine (hstate_last.2.1 w).mono' ((((PiLp.continuous_apply 2

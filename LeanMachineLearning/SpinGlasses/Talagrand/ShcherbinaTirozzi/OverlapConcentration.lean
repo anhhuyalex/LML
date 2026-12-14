@@ -61,7 +61,7 @@ theorem integral_sub_integral_pow_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 
         4 * (8 * k * A ^ 2 / κ) ^ k := by
   have key := integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
     (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ MeasurableSet.univ
-    (NeZero.ne _) (measurable_shcherbinaTirozziHamiltonian_apply κ h hu.measurable_of_univ g g₀)
+    (NeZero.ne _)
     (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziHamiltonian hκ
       hu.measurable_of_univ hu0 g g₀))
     (fun x _ y _ => shcherbinaTirozziHamiltonian_midpoint_gap κ h hu g g₀ x y) hκ hA

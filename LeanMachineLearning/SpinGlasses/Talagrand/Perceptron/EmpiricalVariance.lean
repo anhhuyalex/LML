@@ -165,7 +165,7 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
   have hfp_int : Integrable
       (fun ω => ∫ a : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
         |f ω a| ^ (2 : ℝ) ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P :=
-    integrable_integral_pi_tilted (μ := μ_s) hEm_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEm_joint
       (G := fun ω a => |f ω a| ^ (2 : ℝ))
       (hf_abs_joint.pow_const (2 : ℝ)) (M := M_f ^ 2) fun ω a => by
         rw [Real.rpow_two, abs_of_nonneg (sq_nonneg _)]
@@ -173,7 +173,7 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
   have hdq_int : Integrable
       (fun ω => ∫ τ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
         d_pair (τ 0) (τ 1) ^ (2 : ℝ) ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P :=
-    integrable_integral_pi_tilted (μ := μ_s) hEm_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEm_joint
       (G := fun _ τ => d_pair (τ 0) (τ 1) ^ (2 : ℝ))
       ((hm_d_tau.pow_const (2 : ℝ)).comp measurable_snd) (M := 4) fun _ τ => by
         rw [Real.rpow_two, abs_of_nonneg (sq_nonneg _), show (4 : ℝ) = 2 ^ 2 by norm_num]
@@ -184,7 +184,7 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
   have hprod_int : Integrable
       (fun ω => ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
         |f ω σ| * d_pair (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P :=
-    integrable_integral_pi_tilted (μ := μ_s) hEm_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEm_joint
       (G := fun ω σ => |f ω σ| * d_pair (σ 0) (σ 1))
       (hf_abs_joint.mul (hm_d_tau.comp measurable_snd)) (M := |M_f| * 2) fun ω σ => by
         rw [abs_of_nonneg (mul_nonneg (abs_nonneg _) (abs_nonneg _))]
@@ -209,7 +209,7 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
   have hraw_P_int : Integrable
       (fun ω => ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
         (R_obs σ - q) * f ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P :=
-    integrable_integral_pi_tilted (μ := μ_s) hEm_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEm_joint
       (G := fun ω σ => (R_obs σ - q) * f ω σ)
       ((hm_R_sub.comp measurable_snd).mul hf_joint_m) (M := 2 * |M_f|) fun ω σ => by
         rw [abs_mul]
@@ -1209,13 +1209,13 @@ cavity-in-`M` bound `abs_integral_interp_deriv_mul_sub_rhat_le_l2` at `t = 1` fr
 `(1 / 2) Q_ov + (1 / 2) V_minus + 2 α |D|² / (N + 1)`. -/
 private theorem exists_empirical_variance_cross_term_le (D : ℝ) :
     ∃ K_cav : ℝ, 0 ≤ K_cav ∧
-      ∀ (N M : ℕ) {s q r : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1) (_hq_mem : q ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hr : r = (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q)
-        (_hr_abs : |r| ≤ (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * |D| ^ 2)
-        (_hα_cav : (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * K_cav ≤ 1),
+      ∀ (N M : ℕ) {s q r : ℝ}, s ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        r = (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
+        |r| ≤ (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * |D| ^ 2 →
+        (((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) * K_cav ≤ 1 →
         let α : ℝ := ((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)
         let γ : Measure ℝ := gaussianReal 0 1
         let P₁ := ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ).prod
@@ -1547,11 +1547,11 @@ private theorem exists_empirical_variance_cross_term_le (D : ℝ) :
       (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact hfMinus_b ω σ)
   have hw_out_int : Integrable (fun ω => ∫ σ, Gw ω σ
       ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P₁ :=
-    integrable_integral_pi_tilted (μ := μ_s) hEs_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEs_joint
       (G := Gw) (hfMinus_joint.mul (hUk_joint (Fin.last M))) (M := 2 * α * |D| ^ 4) hGw_bound
   have hu_out_int : Integrable (fun ω => ∫ σ, fMinus ω σ
       ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P₁ :=
-    integrable_integral_pi_tilted (μ := μ_s) hEs_joint hν_prob
+    integrable_integral_pi_tilted (μ := μ_s) hEs_joint
       (G := fMinus) hfMinus_joint (M := 2 * α * |D| ^ 2) hfMinus_b
   have hgminus_eq :
       (∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),
@@ -1758,14 +1758,14 @@ the replica-symmetric system (2.68) for load `α`, and `s ∈ [0, 1]`, the cente
 `ν_s(f²) ≤ L_var / (N + 1)` for every `N, M : ℕ` (including `M = 0` and `N = 0`). -/
 theorem integral_interpolating_deriv_empirical_variance_le (D : ℝ) :
     ∃ K L_var : ℝ, 0 ≤ K ∧ 0 ≤ L_var ∧
-      ∀ (N M : ℕ) {s : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1

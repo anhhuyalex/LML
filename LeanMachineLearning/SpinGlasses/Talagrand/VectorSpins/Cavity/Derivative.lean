@@ -666,8 +666,7 @@ theorem isProbabilityMeasure_tilted_skVectorCavityEnergy (μ : Measure α) [IsPr
 environment of the cavity path. -/
 theorem integrable_integral_skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fintype R]
     (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → D → ℝ)
-    (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ} (hr : 0 ≤ r)
-    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)
+    (hξ : ∀ u, Measurable (fun a => ξ a u)) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)
     {P : Measure Ω} [IsProbabilityMeasure P]
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : D → Ω → ℝ}
     (hgm : ∀ p, Measurable (g p)) (hg'm : ∀ i, Measurable (g' i)) (hYm : ∀ u, Measurable (Y u))
@@ -679,8 +678,7 @@ theorem integrable_integral_skVectorCavityAverage {Ω R : Type*} [MeasurableSpac
   obtain ⟨B, hB⟩ := hGb
   exact integrable_integral_pi_tilted (μ := Measure.pi fun _ : Fin (N + 1) => μ)
     (measurable_skVectorCavityEnergy_joint ξ hξ N β ρ q hgm hg'm hYm t)
-    (fun ω => isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q _ _ _ t)
-      (hG.comp measurable_snd) (fun _ => hB)
+    (hG.comp measurable_snd) (fun _ => hB)
 
 /-- **Proposition 1.12.4 at a fixed environment** (the algebra behind Eq. (1.376)).  For any
 probability measure `ν` on configurations of `N + 1` spins, the covariance combination of the cavity
@@ -1245,7 +1243,7 @@ theorem hasDerivAt_skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fi
       Integrable (fun ω => ∫ σ, G σ ∂(Measure.pi fun _ : Option (Option R) =>
         (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
           (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t))) P := fun G hG hGb =>
-    integrable_integral_skVectorCavityAverage μ ξ hξ hr hbound N β ρ q hgm hg'm hYm t G hG hGb
+    integrable_integral_skVectorCavityAverage μ ξ hξ N β ρ q hgm hg'm hYm t G hG hGb
   have hbook := fun (x y : Option (Option R)) (Q : D → D → ℝ) (u v : D) =>
     skVectorCavity_replica_term_eq hξ hr hbound hF hFb x y Q u v
   simp only [Finset.univ_unique, Finset.sum_singleton]

@@ -45,7 +45,8 @@ theorem integral_tanh_affine_lower {s h : ℝ} (hh : 0 < h) (hs : s ^ 2 ≤ 1 / 
   have hDpos : 0 < D := by have := Real.cosh_pos (2 * h); positivity
   have hsinh : 0 < Real.sinh (2 * h) := Real.sinh_pos_iff.mpr (by linarith)
   have hint : ∀ t : ℝ, Integrable (fun z : ℝ => Real.tanh (t * z + h)) γ := fun t =>
-    (integrable_const (1 : ℝ)).mono' (continuous_tanh_affine t h).aestronglyMeasurable
+    (integrable_const (1 : ℝ)).mono' (by fun_prop : Continuous fun z : ℝ =>
+      Real.tanh (t * z + h)).aestronglyMeasurable
       (Filter.Eventually.of_forall fun z => by
         rw [Real.norm_eq_abs]; exact (Real.abs_tanh_lt_one _).le)
   -- symmetrization
@@ -53,7 +54,8 @@ theorem integral_tanh_affine_lower {s h : ℝ} (hh : 0 < h) (hs : s ^ 2 ≤ 1 / 
     have hmap : γ.map (fun x : ℝ => -x) = γ := by
       simpa [hγ] using (gaussianReal_map_neg (μ := (0 : ℝ)) (v := 1))
     conv_lhs => rw [← hmap]
-    rw [integral_map (by fun_prop) (continuous_tanh_affine s h).aestronglyMeasurable]
+    rw [integral_map (by fun_prop) (by fun_prop : Continuous fun z : ℝ =>
+      Real.tanh (s * z + h)).aestronglyMeasurable]
     refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
     simp only [mul_neg]; ring_nf
   have hsym : ∫ z : ℝ, Real.tanh (s * z + h) ∂γ =
@@ -152,7 +154,7 @@ theorem fixedPoint_lower_bound {β h q : ℝ} (hβ : 4 * β ^ 2 ≤ 1)
     nlinarith [sq_nonneg β, hq.2]
   have hJ : (∫ z : ℝ, Real.tanh (s * z + h) ∂(gaussianReal 0 1)) ^ 2 ≤ q := by
     rw [← hfix]
-    exact sq_integral_le_integral_sq (continuous_tanh_affine s h).measurable
+    exact sq_integral_le_integral_sq (by fun_prop)
       (integrable_tanh_sq_affine s h)
   rcases lt_or_gt_of_ne hh with hneg | hpos
   · -- `h < 0`: reflect `z ↦ -z` and `h ↦ -h`

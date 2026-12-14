@@ -89,6 +89,17 @@ theorem measurePreserving_comp_equiv_symm {ι ι' α : Type*} [Fintype ι] [Fint
   measurePreserving_arrowCongr' (fun _ => μ) (fun _ => μ) e (MeasurableEquiv.refl α)
     fun _ => MeasurePreserving.id μ
 
+/-- **Permuting the coordinates of an i.i.d. configuration is a measure-preserving measurable
+equivalence**, `a ↦ (i ↦ a (π i))`, bundled with its evaluation formula. -/
+theorem exists_measurePreserving_comp_perm_pi {ι α : Type*} [Fintype ι] [MeasurableSpace α]
+    (μ : Measure α) [SigmaFinite μ] (π : Equiv.Perm ι) :
+    ∃ c : (ι → α) ≃ᵐ (ι → α), (∀ a i, c a i = a (π i)) ∧
+      MeasurePreserving c (Measure.pi fun _ : ι => μ) (Measure.pi fun _ : ι => μ) := by
+  refine ⟨MeasurableEquiv.piCongrLeft (fun _ : ι => α) π.symm, fun a i => ?_,
+    measurePreserving_piCongrLeft (fun _ : ι => μ) π.symm⟩
+  have := MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : ι => α) π.symm a (π i)
+  simpa only [π.symm_apply_apply] using this
+
 /-- **Relabelling the coordinates of an i.i.d. configuration.** For an equivalence `e : ι ≃ ι'`
 of finite index types, integrating `G` against `μ^ι` is integrating `G (σ ∘ e)` against `μ^ι'`. -/
 theorem integral_pi_comp_equiv {ι ι' α V : Type*} [Fintype ι] [Fintype ι'] [MeasurableSpace α]

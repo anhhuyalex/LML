@@ -16,7 +16,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Shift
 For a function `W` of a vector `S : K → ℝ` with a partial derivative `W'` in the coordinate `k`
 (stated along the coordinate lines `r ↦ update S k r`), the chain rule along the affine path
 `r ↦ update S k (S₀ + c r)` gives the derivative `c · W'`. Smart-path and cavity interpolations
-move one field at a time along such paths.
+move one field at a time along such paths. `hasDerivAt_comp_of_eq_update` is the form for a
+path `F τ = update S₀ k (A + b τ)` given by a pointwise identity; it is how the interpolated
+fields of Talagrand's Chapter 5 move along the Gaussian coordinates of the disorder.
 -/
 
 @[expose] public section
@@ -32,6 +34,16 @@ theorem hasDerivAt_comp_update_const_add_mul {K : Type*} [DecidableEq K] {W W' :
   have hl : HasDerivAt (fun r : ℝ => S₀ + c * r) c z := by
     simpa using ((hasDerivAt_id z).const_mul c).const_add S₀
   exact ((hW S (S₀ + c * z)).comp z hl).congr_deriv (mul_comm _ _)
+
+/-- **Chain rule along a path that is affine in one coordinate.** If `F τ = update S₀ k (A + b τ)`
+for all `τ` and `W` has the partial derivative `W'` in the coordinate `k`, then
+`τ ↦ W (F τ)` has derivative `b W' (F r)` at `r`. -/
+theorem hasDerivAt_comp_of_eq_update {K : Type*} [DecidableEq K] {W W' : (K → ℝ) → ℝ} {k : K}
+    (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r)
+    {F : ℝ → K → ℝ} {S₀ : K → ℝ} {A b : ℝ} (hF : ∀ τ, F τ = update S₀ k (A + b * τ)) (r : ℝ) :
+    HasDerivAt (fun τ => W (F τ)) (b * W' (F r)) r := by
+  simp only [hF]
+  exact hasDerivAt_comp_update_const_add_mul hW S₀ A b r
 
 /-- Chain rule along affine paths in one coordinate of several vectors, for a function `W` of a
 family `S : R → K → ℝ` of vectors whose derivative along every such path through every point is

@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianContinuity
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
@@ -110,40 +112,15 @@ theorem abs_clamp_sub_clamp_le {α : Type*} [AddCommGroup α] [LinearOrder α]
   refine (abs_max_sub_max_le_abs _ _ _).trans ?_
   simpa using abs_min_sub_min_le_max x c₁ y c₁
 
-/-- `log` is `e^a`-Lipschitz on `[e^{-a}, ∞)`. -/
-theorem abs_log_sub_log_le {a s t : ℝ} (hs : Real.exp (-a) ≤ s) (ht : Real.exp (-a) ≤ t) :
-    |Real.log s - Real.log t| ≤ Real.exp a * |s - t| := by
-  have hs0 : 0 < s := (Real.exp_pos _).trans_le hs
-  have ht0 : 0 < t := (Real.exp_pos _).trans_le ht
-  have hinv : ∀ r, Real.exp (-a) ≤ r → r⁻¹ ≤ Real.exp a := fun r hr => by
-    rw [inv_le_comm₀ ((Real.exp_pos _).trans_le hr) (Real.exp_pos _), ← Real.exp_neg]
-    exact hr
-  have h1 : Real.log s - Real.log t ≤ Real.exp a * |s - t| := by
-    rw [← Real.log_div hs0.ne' ht0.ne']
-    have := Real.log_le_sub_one_of_pos (div_pos hs0 ht0)
-    calc _ ≤ s / t - 1 := this
-      _ = (s - t) * t⁻¹ := by field_simp
-      _ ≤ |s - t| * Real.exp a :=
-        mul_le_mul (le_abs_self _) (hinv t ht) (inv_nonneg.2 ht0.le) (abs_nonneg _)
-      _ = _ := mul_comm _ _
-  have h2 : Real.log t - Real.log s ≤ Real.exp a * |s - t| := by
-    rw [← Real.log_div ht0.ne' hs0.ne']
-    have := Real.log_le_sub_one_of_pos (div_pos ht0 hs0)
-    calc _ ≤ t / s - 1 := this
-      _ = (t - s) * s⁻¹ := by field_simp
-      _ ≤ |s - t| * Real.exp a :=
-        mul_le_mul (by rw [abs_sub_comm]; exact le_abs_self _) (hinv s hs)
-          (inv_nonneg.2 hs0.le) (abs_nonneg _)
-      _ = _ := mul_comm _ _
-  rw [abs_le]
-  constructor <;> linarith
-
 /-- The truncated logarithm is `e^a`-Lipschitz on `[0, ∞)` in the argument. -/
 theorem abs_log_clamp_sub_le (a x y : ℝ) :
     |Real.log (max (min x (Real.exp a)) (Real.exp (-a))) -
-        Real.log (max (min y (Real.exp a)) (Real.exp (-a)))| ≤ Real.exp a * |x - y| :=
-  (abs_log_sub_log_le (le_max_right _ _) (le_max_right _ _)).trans
-    (mul_le_mul_of_nonneg_left (abs_clamp_sub_clamp_le _ _ _ _) (Real.exp_pos _).le)
+        Real.log (max (min y (Real.exp a)) (Real.exp (-a)))| ≤ Real.exp a * |x - y| := by
+  have h := Real.mul_abs_log_sub_log_le (le_max_right (min x (Real.exp a)) (Real.exp (-a)))
+    (le_max_right (min y (Real.exp a)) (Real.exp (-a)))
+  replace h := mul_le_mul_of_nonneg_left h (Real.exp_pos a).le
+  rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul] at h
+  exact h.trans (mul_le_mul_of_nonneg_left (abs_clamp_sub_clamp_le _ _ _ _) (Real.exp_pos _).le)
 
 /-- `|log x| ≤ x + x⁻¹` for `x > 0`. -/
 theorem abs_log_le_add_inv {x : ℝ} (hx : 0 < x) : |Real.log x| ≤ x + x⁻¹ := by
@@ -668,25 +645,8 @@ replicas.  Only `∑ w = 1` is used, in any commutative semiring. -/
 theorem sum_prod_mul_comp_castLE (hw1 : ∑ i, w i = 1) {k m : ℕ} (hkm : k ≤ m)
     (h : (Fin k → ι) → R) :
     ∑ j : Fin m → ι, (∏ l, w (j l)) * h (fun l => j (Fin.castLE hkm l)) =
-      ∑ j : Fin k → ι, (∏ l, w (j l)) * h j := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hkm
-  rw [← (Fin.appendEquiv k n).sum_comp, Fintype.sum_prod_type]
-  have hb : ∑ b : Fin n → ι, ∏ l, w (b l) = 1 := by
-    rw [← Fintype.sum_pow, hw1, one_pow]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  calc ∑ b : Fin n → ι, (∏ l, w ((Fin.appendEquiv k n) (a, b) l)) *
-        h (fun l => (Fin.appendEquiv k n) (a, b) (Fin.castLE (Nat.le_add_right k n) l)) =
-      ∑ b : Fin n → ι, (∏ l, w (a l)) * h a * ∏ l, w (b l) := Finset.sum_congr rfl fun b _ => by
-        rw [Fin.prod_univ_add]
-        have e1 : ∀ l : Fin k, (Fin.appendEquiv k n) (a, b) (Fin.castAdd n l) = a l := fun l => by
-          simp [Fin.appendEquiv]
-        have e2 : ∀ l : Fin n, (Fin.appendEquiv k n) (a, b) (Fin.natAdd k l) = b l := fun l => by
-          simp [Fin.appendEquiv]
-        simp only [e1, e2]
-        rw [show (fun l : Fin k => (Fin.appendEquiv k n) (a, b)
-          (Fin.castLE (Nat.le_add_right k n) l)) = a from funext e1]
-        ring
-    _ = (∏ l, w (a l)) * h a := by rw [← Finset.mul_sum, hb, mul_one]
+      ∑ j : Fin k → ι, (∏ l, w (j l)) * h j :=
+  Fintype.sum_pi_prod_mul_comp_injective (fun _ => w) (fun _ => hw1) (Fin.castLE_injective hkm) h
 
 /-- Exchange of two weighted sums, in any commutative (possibly non-unital) semiring. -/
 theorem sum_mul_sum_comm {J K S : Type*} [Fintype J] [Fintype K] [NonUnitalCommSemiring S]

@@ -1,0 +1,290 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.EmbeddingSum
+public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+
+/-!
+# Cavity ratios of the assignment problem (Talagrand, Section 7.3)
+
+For weights `a : ι → κ → R`, remaining rows `S` and remaining columns `T`, the embedding sum
+`Z(S, T) = Z[a](S, T)` (`open scoped EmbeddingSum`) is Talagrand's partition function
+`Z_{N,M}(A; B)` with `S = Aᶜ` and `T = Bᶜ`. The cavity method compares a system with the system
+with one row or one column removed through the ratios
+
+* `u(j) = Z(S, T - j) / Z(S, T)` (Talagrand's `u_{N,M}(j)`, (7.8)),
+* `w(i) = Z(S - i, T) / Z(S, T)` (Talagrand's `w_{N,M}(i)`, (7.8)),
+
+and, for a removed column `j₀` (Talagrand's `M`), the quantities `L(i)` and `R(j)` of (7.30) and
+(7.31), written with the scoped notations `L[a](S, T, j₀, i)` and `R[a](S, T, j₀, j)`
+(`open scoped SpinGlasses.Assignment`).
+
+## Main statements
+
+* `sum_embeddingSum_erase_div`: `∑_j u(j) = card T - card S` (7.26).
+* `embeddingSum_erase_div_eq_inv`, `embeddingSum_erase_row_div_eq_inv`: (7.27), (7.28).
+* `cavityL_eq_neg_div`, `cavityR_eq_neg_div`: (7.32), (7.33).
+* `sum_cavityR`: `∑_{j ≠ j₀} R(j) = -u(j₀) + u(j₀)²` (7.36).
+* `abs_cavityR_le_one`: `|R(j)| ≤ 1` for nonnegative weights (the book states `≤ 2`).
+* `embeddingSum_erase_div_le_one`, `embeddingSum_erase_div_pos`,
+  `embeddingSum_erase_row_div_pos`: `0 < u ≤ 1` and `0 < w` (7.8).
+
+## Implementation notes
+
+The identities hold in any field, with Lean's convention `x / 0 = 0`; each one assumes only the
+nonvanishing of the partition functions it divides by. The bounds hold in any linearly ordered
+field. Talagrand's systems `(N, M)`, `(N - 1, M)` and `(N, M - 1)` are `(S, T)`, `(S - i, T)` and
+`(S, T - j₀)`: no relabelling of `β` is needed because the weights `a` are fixed.
+
+## References
+
+* [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Section 7.3.
+-/
+
+@[expose] public section
+
+open Finset
+open scoped EmbeddingSum
+
+namespace SpinGlasses.Assignment
+
+/-- `L(i)` relative to the removed column `j₀` (Talagrand (7.30)). -/
+scoped notation "L[" a "](" S ", " T ", " j₀ ", " i ")" =>
+  (Z[a](S, T) * Z[a](Finset.erase S i, Finset.erase T j₀) -
+    Z[a](Finset.erase S i, T) * Z[a](S, Finset.erase T j₀)) /
+    Z[a](S, T) ^ 2
+
+/-- `R(j)` relative to the removed column `j₀` (Talagrand (7.31)). -/
+scoped notation "R[" a "](" S ", " T ", " j₀ ", " j ")" =>
+  (Z[a](S, T) * Z[a](S, Finset.erase (Finset.erase T j₀) j) -
+    Z[a](S, Finset.erase T j) * Z[a](S, Finset.erase T j₀)) /
+    Z[a](S, T) ^ 2
+
+end SpinGlasses.Assignment
+
+open scoped SpinGlasses.Assignment
+
+namespace SpinGlasses
+
+variable {ι κ R : Type*} [DecidableEq ι] [DecidableEq κ]
+
+section Field
+
+variable [Field R] (a : ι → κ → R) {S : Finset ι} {T : Finset κ} {i : ι} {j₀ j₁ : κ}
+
+omit [DecidableEq ι] in
+/-- **Talagrand, Lemma 7.3.3 (7.26).** The column ratios `u(j) = Z(S, T - j) / Z(S, T)` sum to
+`card T - card S`. -/
+theorem sum_embeddingSum_erase_div (hZ : Z[a](S, T) ≠ 0) :
+    ∑ j ∈ T, Z[a](S, T.erase j) / Z[a](S, T) = ((#T - #S : ℕ) : R) := by
+  rw [← Finset.sum_div, Finset.sum_embeddingSum_erase, nsmul_eq_mul, mul_div_assoc, div_self hZ,
+    mul_one]
+
+/-- **Talagrand (7.29).** Expanding along the column `j₀`:
+`Z(S, T) = Z(S, T - j₀) (1 + ∑_{k ∈ S} a k j₀ w'(k))` with `w'` the row ratios of `(S, T - j₀)`. -/
+theorem embeddingSum_eq_mul_one_add (hj : j₀ ∈ T) (hZ : Z[a](S, T.erase j₀) ≠ 0) :
+    Z[a](S, T) = Z[a](S, T.erase j₀) *
+      (1 + ∑ k ∈ S, a k j₀ * (Z[a](S.erase k, T.erase j₀) / Z[a](S, T.erase j₀))) := by
+  rw [Finset.embeddingSum_eq_erase_add_sum_mul a hj, mul_add, mul_one, mul_sum]
+  congr 1
+  exact sum_congr rfl fun k _ => by rw [mul_left_comm, mul_div_cancel₀ _ hZ]
+
+/-- **Talagrand, Lemma 7.3.4 (7.27).** `u(j₀) = 1 / (1 + ∑_{k ∈ S} a k j₀ w'(k))`, where
+`w'(k) = Z(S - k, T - j₀) / Z(S, T - j₀)` are the row ratios of the system without `j₀`. -/
+theorem embeddingSum_erase_div_eq_inv (hj : j₀ ∈ T) (hZ : Z[a](S, T.erase j₀) ≠ 0) :
+    Z[a](S, T.erase j₀) / Z[a](S, T) =
+      (1 + ∑ k ∈ S, a k j₀ * (Z[a](S.erase k, T.erase j₀) / Z[a](S, T.erase j₀)))⁻¹ := by
+  rw [embeddingSum_eq_mul_one_add a hj hZ, div_mul_cancel_left₀ hZ]
+
+/-- Expanding along the row `i`: `Z(S, T) = Z(S - i, T) ∑_{l ∈ T} a i l u'(l)` with `u'` the
+column ratios of `(S - i, T)`. -/
+theorem embeddingSum_eq_mul_sum (hi : i ∈ S) (hZ : Z[a](S.erase i, T) ≠ 0) :
+    Z[a](S, T) = Z[a](S.erase i, T) *
+      ∑ l ∈ T, a i l * (Z[a](S.erase i, T.erase l) / Z[a](S.erase i, T)) := by
+  rw [Finset.embeddingSum_eq_sum_mul_erase a hi, mul_sum]
+  exact sum_congr rfl fun l _ => by rw [mul_left_comm, mul_div_cancel₀ _ hZ]
+
+/-- **Talagrand, Lemma 7.3.4 (7.28).** `w(i) = 1 / ∑_{l ∈ T} a i l u'(l)`, where
+`u'(l) = Z(S - i, T - l) / Z(S - i, T)` are the column ratios of the system without `i`. -/
+theorem embeddingSum_erase_row_div_eq_inv (hi : i ∈ S) (hZ : Z[a](S.erase i, T) ≠ 0) :
+    Z[a](S.erase i, T) / Z[a](S, T) =
+      (∑ l ∈ T, a i l * (Z[a](S.erase i, T.erase l) / Z[a](S.erase i, T)))⁻¹ := by
+  rw [embeddingSum_eq_mul_sum a hi hZ, div_mul_cancel_left₀ hZ]
+
+/-- `L(i) = u(j₀) (w'(i) - w(i))`: `L` compares the row ratio `w'(i)` of the system without the
+column `j₀` with the row ratio `w(i)` of the full system (proof of Talagrand's Theorem 7.4.7). -/
+theorem cavityL_eq_mul_sub (hZ : Z[a](S, T.erase j₀) ≠ 0) :
+    L[a](S, T, j₀, i) = Z[a](S, T.erase j₀) / Z[a](S, T) *
+      (Z[a](S.erase i, T.erase j₀) / Z[a](S, T.erase j₀) - Z[a](S.erase i, T) / Z[a](S, T)) := by
+  generalize Z[a](S, T) = z
+  generalize Z[a](S, T.erase j₀) = z' at hZ ⊢
+  rcases eq_or_ne z 0 with h | h
+  · simp [h]
+  · field_simp
+
+omit [DecidableEq ι] in
+/-- `R(j) = u(j₀) (u'(j) - u(j))`, with `u'` the column ratios of the system without `j₀`. -/
+theorem cavityR_eq_mul_sub (hZ : Z[a](S, T.erase j₀) ≠ 0) (j : κ) :
+    R[a](S, T, j₀, j) = Z[a](S, T.erase j₀) / Z[a](S, T) *
+      (Z[a](S, (T.erase j₀).erase j) / Z[a](S, T.erase j₀) - Z[a](S, T.erase j) / Z[a](S, T)) := by
+  generalize Z[a](S, T) = z
+  generalize Z[a](S, T.erase j₀) = z' at hZ ⊢
+  rcases eq_or_ne z 0 with h | h
+  · simp [h]
+  · field_simp
+
+/-- **Talagrand, Lemma 7.3.5 (7.32).** `L(i)` for the full system in terms of `R` and `u` for
+the system without the row `i`. Only `Z(S - i, T) ≠ 0` is needed. -/
+theorem cavityL_eq_neg_div (hi : i ∈ S) (hj : j₀ ∈ T) (hP : Z[a](S.erase i, T) ≠ 0) :
+    L[a](S, T, j₀, i) =
+      -((∑ l ∈ T.erase j₀, a i l * R[a](S.erase i, T, j₀, l)) -
+          a i j₀ * (Z[a](S.erase i, T.erase j₀) / Z[a](S.erase i, T)) ^ 2) /
+        (∑ l ∈ T, a i l * (Z[a](S.erase i, T.erase l) / Z[a](S.erase i, T))) ^ 2 := by
+  have hZ := Finset.embeddingSum_eq_sum_mul_erase a hi (T := T)
+  have hZ' := Finset.embeddingSum_eq_sum_mul_erase a hi (T := T.erase j₀)
+  rw [← Finset.add_sum_erase _ _ hj] at hZ
+  have hR : ∑ l ∈ T.erase j₀, a i l * R[a](S.erase i, T, j₀, l) =
+      (Z[a](S.erase i, T) * Z[a](S, T.erase j₀) - Z[a](S.erase i, T.erase j₀) *
+        ∑ l ∈ T.erase j₀, a i l * Z[a](S.erase i, T.erase l)) / Z[a](S.erase i, T) ^ 2 := by
+    rw [hZ', mul_sum, mul_sum, ← sum_sub_distrib, Finset.sum_div]
+    refine sum_congr rfl fun l _ => by ring
+  have hU : ∑ l ∈ T, a i l * (Z[a](S.erase i, T.erase l) / Z[a](S.erase i, T)) =
+      Z[a](S, T) / Z[a](S.erase i, T) := by
+    rw [Finset.embeddingSum_eq_sum_mul_erase a hi, Finset.sum_div]
+    exact sum_congr rfl fun l _ => by ring
+  rw [hR, hU]
+  rw [hZ]
+  generalize Z[a](S.erase i, T) = p at hP ⊢
+  generalize Z[a](S.erase i, T.erase j₀) = p'
+  generalize Z[a](S, T.erase j₀) = z'
+  generalize ∑ l ∈ T.erase j₀, a i l * Z[a](S.erase i, T.erase l) = A
+  rcases eq_or_ne (a i j₀ * p' + A) 0 with h | h
+  · simp [h]
+  · field_simp
+    ring
+
+/-- **Talagrand, Lemma 7.3.5 (7.33).** `R(j₁)` for the full system in terms of `L` and `w` for
+the system without the column `j₀` (relative to the removed column `j₁`). -/
+theorem cavityR_eq_neg_div (hj₀ : j₀ ∈ T) (hj₁ : j₁ ∈ T.erase j₀)
+    (hZ : Z[a](S, T.erase j₀) ≠ 0) :
+    R[a](S, T, j₀, j₁) =
+      -(∑ k ∈ S, a k j₀ * L[a](S, T.erase j₀, j₁, k)) /
+        (1 + ∑ k ∈ S, a k j₀ * (Z[a](S.erase k, T.erase j₀) / Z[a](S, T.erase j₀))) ^ 2 := by
+  have hj₀' : j₀ ∈ T.erase j₁ := mem_erase.2 ⟨(ne_of_mem_erase hj₁).symm, hj₀⟩
+  have h₁ := Finset.embeddingSum_eq_erase_add_sum_mul a (S := S) hj₀'
+  rw [erase_right_comm] at h₁
+  have hL : ∑ k ∈ S, a k j₀ * L[a](S, T.erase j₀, j₁, k) =
+      (Z[a](S, T.erase j₀) * ∑ k ∈ S, a k j₀ * Z[a](S.erase k, (T.erase j₀).erase j₁) -
+        Z[a](S, (T.erase j₀).erase j₁) * ∑ k ∈ S, a k j₀ * Z[a](S.erase k, T.erase j₀)) /
+        Z[a](S, T.erase j₀) ^ 2 := by
+    rw [mul_sum, mul_sum, ← sum_sub_distrib, Finset.sum_div]
+    refine sum_congr rfl fun k _ => by ring
+  have hW : 1 + ∑ k ∈ S, a k j₀ * (Z[a](S.erase k, T.erase j₀) / Z[a](S, T.erase j₀)) =
+      Z[a](S, T) / Z[a](S, T.erase j₀) := by
+    rw [embeddingSum_eq_mul_one_add a hj₀ hZ, mul_div_cancel_left₀ _ hZ]
+  rw [hL, hW, h₁, Finset.embeddingSum_eq_erase_add_sum_mul a hj₀]
+  generalize Z[a](S, T.erase j₀) = z' at hZ ⊢
+  generalize Z[a](S, (T.erase j₀).erase j₁) = q
+  generalize ∑ k ∈ S, a k j₀ * Z[a](S.erase k, (T.erase j₀).erase j₁) = B
+  generalize ∑ k ∈ S, a k j₀ * Z[a](S.erase k, T.erase j₀) = A
+  rcases eq_or_ne (z' + A) 0 with h | h
+  · simp [h]
+  · field_simp
+    ring
+
+omit [DecidableEq ι] in
+/-- **Talagrand, Lemma 7.3.6 (7.36).** `∑_{j ≠ j₀} R(j) = -u(j₀) + u(j₀)²`. No cardinality or
+nonvanishing hypothesis is needed: when `card S ≥ card T` both sides vanish. -/
+theorem sum_cavityR (hj₀ : j₀ ∈ T) :
+    ∑ j ∈ T.erase j₀, R[a](S, T, j₀, j) =
+      -(Z[a](S, T.erase j₀) / Z[a](S, T)) + (Z[a](S, T.erase j₀) / Z[a](S, T)) ^ 2 := by
+  have h₁ := Finset.sum_embeddingSum_erase a (S := S) (T := T.erase j₀)
+  have h₂ := Finset.sum_embeddingSum_erase a (S := S) (T := T)
+  rw [← Finset.add_sum_erase _ _ hj₀] at h₂
+  rw [← Finset.sum_div, sum_sub_distrib, ← mul_sum, ← Finset.sum_mul, h₁,
+    eq_sub_of_add_eq' h₂, card_erase_of_mem hj₀]
+  rcases lt_or_ge #S #T with h | h
+  · rw [nsmul_eq_mul, nsmul_eq_mul, Nat.sub_right_comm,
+      Nat.cast_sub (Nat.le_sub_of_add_le' (by omega))]
+    generalize Z[a](S, T) = z
+    generalize Z[a](S, T.erase j₀) = z'
+    rcases eq_or_ne z 0 with hz | hz
+    · simp [hz]
+    · field_simp
+      push_cast
+      ring
+  · rw [Finset.embeddingSum_eq_zero_of_card_lt a (S := S) (T := T.erase j₀)
+      (by have := card_pos.2 ⟨j₀, hj₀⟩; rw [card_erase_of_mem hj₀]; omega)]
+    simp
+
+end Field
+
+section Order
+
+variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] {a : ι → κ → R} {S : Finset ι}
+  {T : Finset κ} {i : ι} {j j₀ : κ}
+
+omit [DecidableEq ι] in
+/-- Nonnegative weights give `0 ≤ u(j)`. -/
+theorem embeddingSum_erase_div_nonneg (ha : ∀ x ∈ S, ∀ y ∈ T, 0 ≤ a x y) :
+    0 ≤ Z[a](S, T.erase j) / Z[a](S, T) :=
+  div_nonneg (Finset.embeddingSum_nonneg fun x hx y hy => ha x hx y (mem_of_mem_erase hy))
+    (Finset.embeddingSum_nonneg ha)
+
+omit [DecidableEq ι] in
+/-- Nonnegative weights give `u(j) ≤ 1` (Talagrand (7.8)), since `Z(S, T)` grows with `T`. -/
+theorem embeddingSum_erase_div_le_one (ha : ∀ x ∈ S, ∀ y ∈ T, 0 ≤ a x y) :
+    Z[a](S, T.erase j) / Z[a](S, T) ≤ 1 :=
+  div_le_one_of_le₀ (Finset.embeddingSum_mono ha (erase_subset j T))
+    (Finset.embeddingSum_nonneg ha)
+
+omit [DecidableEq ι] in
+/-- Positive weights and `card S < card T` give `0 < u(j)`. -/
+theorem embeddingSum_erase_div_pos (ha : ∀ x ∈ S, ∀ y ∈ T, 0 < a x y) (hST : #S < #T)
+    (hj : j ∈ T) : 0 < Z[a](S, T.erase j) / Z[a](S, T) :=
+  div_pos (Finset.embeddingSum_pos (fun x hx y hy => ha x hx y (mem_of_mem_erase hy))
+    (by rw [card_erase_of_mem hj]; omega)) (Finset.embeddingSum_pos ha hST.le)
+
+omit [DecidableEq κ] in
+/-- Positive weights and `card S ≤ card T` give `0 < w(i)` (Talagrand (7.8)). -/
+theorem embeddingSum_erase_row_div_pos (ha : ∀ x ∈ S, ∀ y ∈ T, 0 < a x y) (hST : #S ≤ #T) :
+    0 < Z[a](S.erase i, T) / Z[a](S, T) :=
+  div_pos (Finset.embeddingSum_pos (fun x hx y hy => ha x (mem_of_mem_erase hx) y hy)
+    ((card_erase_le).trans hST)) (Finset.embeddingSum_pos ha hST)
+
+omit [DecidableEq ι] in
+/-- **`|R(j)| ≤ 1`** for nonnegative weights. The book claims `|R| ≤ 2` (line after (7.31)); both
+terms of `R` lie in `[0, 1]`, so their difference lies in `[-1, 1]`. -/
+theorem abs_cavityR_le_one (ha : ∀ x ∈ S, ∀ y ∈ T, 0 ≤ a x y) :
+    |R[a](S, T, j₀, j)| ≤ 1 := by
+  have hz := Finset.embeddingSum_nonneg ha
+  have hx := Finset.embeddingSum_mono ha ((erase_subset j (T.erase j₀)).trans (erase_subset _ _))
+  have hy := Finset.embeddingSum_mono ha (erase_subset j T)
+  have hy' := Finset.embeddingSum_mono ha (erase_subset j₀ T)
+  have hx₀ := Finset.embeddingSum_nonneg (S := S) (T := (T.erase j₀).erase j) fun x hx y hy =>
+    ha x hx y (mem_of_mem_erase (mem_of_mem_erase hy))
+  have hy₀ := Finset.embeddingSum_nonneg (S := S) (T := T.erase j) fun x hx y hy =>
+    ha x hx y (mem_of_mem_erase hy)
+  have hy₀' := Finset.embeddingSum_nonneg (S := S) (T := T.erase j₀) fun x hx y hy =>
+    ha x hx y (mem_of_mem_erase hy)
+  generalize Z[a](S, T) = z at *
+  generalize Z[a](S, (T.erase j₀).erase j) = x at *
+  generalize Z[a](S, T.erase j) = y at *
+  generalize Z[a](S, T.erase j₀) = y' at *
+  rcases hz.eq_or_lt with rfl | hz
+  · simp
+  rw [abs_le, le_div_iff₀ (by positivity), div_le_iff₀ (by positivity)]
+  constructor <;> nlinarith [mul_nonneg hz.le hx₀, mul_nonneg hy₀ hy₀',
+    mul_le_mul hy hy' hy₀' hz.le,
+    mul_le_mul_of_nonneg_left hx hz.le]
+
+end Order
+
+end SpinGlasses

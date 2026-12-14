@@ -576,17 +576,14 @@ written out in Lemma~\ref{lem:sg-tal:perceptron-path-derivatives}.
 
 \begin{definition}[Base measure, disorder law and Gibbs measure of the smart path]\label{def:sg-tal:perceptron-smartpath-laws}
   \lean{SpinGlasses.smartPathBase,
-        SpinGlasses.smartPathSpinProb,
-        SpinGlasses.smartPathBaseProb,
         SpinGlasses.smartPathDisorder}
   \leanok
   \uses{def:sg-tal:perceptron-smartpath-types, def:sg-tal:perceptron-smartpath-energy}
 \talsource{Eqs.~(2.16)--(2.17)}
 The \emph{base measure} (\texttt{smartPathBase}~$N\,M$) on configurations is
 $\mu=\mathrm{count}_{\{-1,1\}^{N+1}}\otimes\gamma_1^{\otimes M}$: counting measure on the spins times independent standard
-Gaussians $\gamma_1=\mathcal N(0,1)$ on the auxiliary coordinates; it is a finite measure. Since the counting measure has total mass
-$2^{N+1}$, \texttt{smartPathBaseProb} is the probability version with the spin counting measure normalized (\texttt{smartPathSpinProb}
-is the uniform law on spins), and $\mu=2^{N+1}\cdot$\texttt{smartPathBaseProb}; the Gibbs measure below is the same for both.
+Gaussians $\gamma_1=\mathcal N(0,1)$ on the auxiliary coordinates; it is a finite measure. Dividing it by its total mass $2^{N+1}$ gives the probability version with the uniform law on spins; the Gibbs
+measure below is the same for both, so Lean works with the unnormalized $\mu$ (and, in the generalized statements, with any finite nonzero spin law $\rho$ in place of the counting measure).
 The \emph{disorder law} (\texttt{smartPathDisorder}~$P_{\rm old}\,v$) of $\omega=((g,a),y)$ makes $g\sim P_{\rm old}$ (a law on matrices
 $g$, e.g.\ independent standard Gaussians), $a\sim\gamma_1^{\otimes M}$ and $y\sim\mathcal N(0,v)$ independent.
 For a fixed disorder $\omega$ the \emph{Gibbs measure} at parameter $t$ is the measure $\mu$ tilted by the energy,
@@ -1524,7 +1521,7 @@ $-\frac1{2\sqrt{1-t}}\cdot 2\sqrt{1-t}=-1$ gives the claim.
         SpinGlasses.smartPathDisorderPerm,
         SpinGlasses.smartPathField_perm,
         SpinGlasses.smartPathFieldEnergy_perm,
-        SpinGlasses.integral_integral_pi_tilted_smartPathPerm,
+        MeasureTheory.integral_integral_pi_tilted_comp_equiv,
         SpinGlasses.integral_replicaPairAverage_smartPathPerm,
         SpinGlasses.integral_replicaDiff_smartPathPerm}
   \leanok
@@ -2320,6 +2317,7 @@ Formalized in \texttt{SpinGlasses/Gaussian/GaussianInterpolationLinear.lean}.
         SpinGlasses.integral_pi_cavity_rotation_spin_only_le_exp_mul,
         SpinGlasses.integral_pi_tilted_cavityPath_le_exp_mul,
         MeasureTheory.integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le,
+        MeasureTheory.integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le_of_integrable_exp,
         SpinGlasses.integral_integral_pi_tilted_cavityPath_le_exp_mul,
         SpinGlasses.measurable_smartPathEnergy_init_joint}
   \leanok
@@ -3416,6 +3414,10 @@ applied along $t\in(0,1)$ to the $(s,t)$-smart-path old system; in Lemma~\ref{le
 below it is applied at $t=1$ and fixed $s\in[0,1]$ directly to the $M$-constraint $s$-interpolating
 system, where the $t=1$ auxiliary coefficient $\sqrt{s(1-1)/(N+1)}$ vanishes and the unused
 Gaussian coordinate integrates out.
+\emph{Formalization note (site symmetry).} The site-permutation invariance of the $s$-interpolating
+Gibbs average (\texttt{interpolating\_replica\_site\_perm}) is the case $V(S)=\sum_{k<M}u(S_k)$ of the
+general site-symmetry theorem of Chapter~5 (\texttt{integral\_integral\_pi\_interp\_tilted\_comp\_perm}),
+together with the trivial case of zero sites; it needs no upper bound on $u$.
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingCavityBound.lean},
 \texttt{InterpolatingOverlap.lean}, and \texttt{InterpolatingSmartPath.lean}.
 \end{proof}
@@ -3424,6 +3426,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingCavityBound.
   \lean{SpinGlasses.continuousOn_interpolating_pressure,
         SpinGlasses.interpolating_pressure_one_eq,
         SpinGlasses.interpolating_pressure_zero_eq,
+        MeasureTheory.integral_log_integral_exp_sum_pi,
         SpinGlasses.hasDerivAt_interpolating_pressure,
         SpinGlasses.integral_interpolating_external_field_ibp,
         SpinGlasses.interpConstraintStateSwap,
@@ -3518,6 +3521,19 @@ the pointwise derivative identity (2.81)--(2.83) is stated on the open interval 
 continuity in part~(1) holds on the closed interval $[0,1]$. In Theorem~\ref{thm:sg-tal:perceptron-rs-convergence},
 Mathlib's mean-value theorem \texttt{exists\_hasDerivAt\_eq\_slope} bridges continuous $[0,1]$
 endpoints with the $(0,1)$ interior derivative without improper integrals.
+\emph{Formalization note (reduction to the general interpolating system of Chapter~5).} For the
+field energy $V(S)=\sum_{k<M}u(S_k)$, with $V'_k(S)=u'(S_k)$ and $|V|\le MB$, the pressure
+$p_{N+1,M,s}(u)$ is the interpolating pressure of Talagrand's Section~5.5 for a general field
+energy~$V$. The theorems \texttt{continuousOn\_interpolating\_pressure},
+\texttt{hasDerivAt\_interpolating\_pressure}, \texttt{integral\_interpolating\_external\_field\_ibp},
+\texttt{integral\_interpolating\_field\_deriv\_ibp}, \texttt{hasDerivAt\_interpolating\_pressure\_regrouped}
+and \texttt{interpolating\_pressure\_zero\_eq} are therefore proved as short corollaries of the
+model-neutral general-$V$ theorems of the modules \texttt{SpinGlasses/Talagrand/FieldInterpolation/}
+(and, for $s=0$, of \texttt{FieldInterpolation/InterpolatingPressureZero.lean} together with the product
+factorization \texttt{MeasureTheory.integral\_log\_integral\_exp\_sum\_pi}); the statements and
+hypotheses are unchanged. The first-order formula needs neither $r\ge 0$ nor $q\in[0,1]$ nor second
+derivatives, and only part~(2) uses $\texttt{SmartPathPotential}_2$ (through its conversion to a
+field energy).
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingHamiltonian.lean}.
 \end{proof}
 
@@ -3529,7 +3545,14 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingHamiltonian.
         SpinGlasses.abs_deriv_interpolating_pressure_add_le_cauchy_schwarz,
         SpinGlasses.integral_empirical_variance_split_le,
         MeasureTheory.integral_integral_pi_tilted_sq_le_add,
-        SpinGlasses.integral_interpolating_deriv_empirical_variance_le}
+        SpinGlasses.integral_interpolating_deriv_empirical_variance_le,
+        SpinGlasses.measurable_interpField_joint,
+        SpinGlasses.measurable_interpField_replica_joint,
+        SpinGlasses.measurable_interpEnergy_joint,
+        SpinGlasses.interpStateLastSplit,
+        SpinGlasses.interpStateLastSplit_apply,
+        SpinGlasses.measurePreserving_interpStateLastSplit,
+        SpinGlasses.measurePreserving_interpConstraintDisorder_lastSplit}
   \leanok
   \uses{lem:sg-tal:perceptron-interpolating-overlap, prop:sg-tal:perceptron-interpolating-pressure-deriv, thm:sg-tal:perceptron-pair-holder}
 \talsource{Lemma~2.4.3, Eqs.~(2.84)--(2.86)}
@@ -3562,11 +3585,16 @@ $f=f^-+(N+1)^{-1}u'(S_{M,s}^1)u'(S_{M,s}^2)$, gives
  \le\nu_s\bigl((\alpha u'(S_{M,s}^1)u'(S_{M,s}^2)-r)f^-\bigr)
    +\frac{(\alpha|D|^2+|r|)|D|^2}{N+1}
 \]
-(\texttt{integral\_empirical\_variance\_split\_le}).
+(\texttt{integral\_empirical\_variance\_split\_le}). Measurability of the integrands in the
+disorder and in the replica states is supplied by \texttt{measurable\_interpEnergy\_joint} (which needs only
+$u$ measurable), \texttt{measurable\_interpField\_joint} and \texttt{measurable\_interpField\_replica\_joint}.
 
 \emph{Step 2 (cavity-in-$M$ estimate on $f^-$ at fixed $s$).} Since $r=\alpha\widehat r(q)$ and
 $0\le\widehat r(q)\le|D|^2$, we have $0\le r\le\alpha|D|^2$ and $|f^-|\le 2\alpha|D|^2$. Transporting
-to old-state coordinates via \texttt{interpVarStateLastSplit} and applying
+to old-state coordinates by splitting off the last constraint: the disorder splits into the old disorder
+and the shared Gaussian vector $(g_M,z_M)$ (\texttt{measurePreserving\_interpConstraintDisorder\_lastSplit}),
+and the state $(\sigma,\xi)$ into $(\sigma,\xi_{<M})$ and $\xi_M$ (\texttt{interpStateLastSplit},
+\texttt{interpStateLastSplit\_apply}, \texttt{measurePreserving\_interpStateLastSplit}), and applying
 Lemma~\ref{lem:sg-tal:perceptron-interpolating-overlap}(1) at smart-path parameter $t=1$ and fixed
 $s\in[0,1]$ yields, since $\alpha u'(S_{M,s}^1)u'(S_{M,s}^2)-r=\alpha(u'(S_{M,s}^1)u'(S_{M,s}^2)-\widehat r(q))$,
 \begin{align*}
@@ -4408,7 +4436,10 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/FreeEnergyPathODE.lean}.
         SpinGlasses.continuousOn_interpolating_centered_moment_pow,
         SpinGlasses.integral_interpolating_centered_abs_pow_le_uniform_in_moment_order,
         le_exp_mul_add_of_exists_hasDerivAt_Ioo,
-        ProbabilityTheory.exists_abs_integral_pow_sum_pi_le}
+        ProbabilityTheory.exists_abs_integral_pow_sum_pi_le,
+        SpinGlasses.abs_interpolating_term_VII_le,
+        SpinGlasses.abs_interpolating_term_VIII_le,
+        SpinGlasses.integral_interpolating_centered_abs_pow_le}
   \leanok
   \uses{lem:sg-tal:perceptron-centered-moment-ode, thm:sg-tal:perceptron-overlap-high-moments,
         thm:sg-tal:perceptron-empirical-high-moments, lem:sg-tal:perceptron-power-difference}
@@ -4466,6 +4497,11 @@ $\psi(0)\le K(k)N^{k/2}$).
  \mathbb E|V(s)|^k\le\bigl(\mathbb E[V(s)^{2k}]\bigr)^{1/2}\le\sqrt{C_{2k}}\,L^{-k/2}.
 \]
 Formalized in \texttt{FreeEnergyPathODE.lean} and \texttt{FreeEnergyGronwall.lean}.
+\emph{Fixed-order forms.} \texttt{abs\_interpolating\_term\_VII\_le}, \texttt{abs\_interpolating\_term\_VIII\_le}
+and \texttt{integral\_interpolating\_centered\_abs\_pow\_le} are the bounds (1) and (2) for a fixed $D$ and a
+fixed order $k$, with $K,C$ chosen after $D$ and $k$ (and only $K\ge0$); they are weakenings of the statements with $K=K(D)$ for all
+orders (\texttt{integral\_interpolating\_centered\_abs\_pow\_le\_uniform\_in\_moment\_order} and the lemmas above), and no other
+declaration uses them.
 \emph{Formalization note (hypothesis audit and divergence).} The hypotheses are exactly the book's: (2.7) with constant $D$,
 $\alpha K\le 1$, $(q,r)$ solving (2.68), and $s\in[0,1]$. Nothing derived in the book is assumed: the bounds $q\in[0,1]$, $0\le r\le D^2$ and $\alpha\le1$ are
 proved from (2.68) and $\alpha K\le1$ (as in the proof of Theorem~\ref{thm:sg-tal:perceptron-free-energy-clt}). (i) The book ``takes for granted''
@@ -4491,7 +4527,10 @@ and is dismissed as easy ``as the spins decouple''; the Lean proof expands the t
         SpinGlasses.log_interpPartition_one_eq,
         SpinGlasses.sub_rs_interpolating_zero_eq,
         SpinGlasses.centered_log_cosh_gaussianReal_moments,
-        SpinGlasses.centered_log_integral_exp_cavityPath_moments}
+        SpinGlasses.centered_log_integral_exp_cavityPath_moments,
+        SpinGlasses.interpolating_free_energy_clt,
+        SpinGlasses.perceptron_free_energy_clt,
+        SpinGlasses.perceptron_free_energy_clt_of_zero_constraint_var}
   \leanok
   \uses{lem:sg-tal:perceptron-centered-moment-ode, prop:sg-tal:perceptron-free-energy-gronwall,
         def:sg-tal:perceptron-rs-functional}
@@ -4586,6 +4625,10 @@ proves $(N+1)^{-k/2}$.
 \item \emph{Uniformity of constants.} As in the chapter's standing load assumption, one $K(D)$ works
 for every moment order. The overlap and empirical variance estimates give this common threshold
 before the Gr\"onwall argument. The error constant $C(D,k)$ is uniform in $N,M,s,u,q,r$.
+\item \emph{Fixed-order forms.} \texttt{interpolating\_free\_energy\_clt} (part~(1)), \texttt{perceptron\_free\_energy\_clt}
+(part~(2)) and \texttt{perceptron\_free\_energy\_clt\_of\_zero\_constraint\_var} (part~(2) with the printed $b$ when the
+constraint variance $\alpha\mathrm{Var}_z(\psi_u)$ is zero) are the same estimates with $K$ and $C$ chosen after $D$
+and $k$ (and only $K\ge0$). They are weakenings of the statements of item~5 and no other declaration uses them.
 \end{enumerate}
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/FreeEnergyCLT.lean}.
 \end{proof}

@@ -52,6 +52,12 @@ open Finset
 
 namespace SpinGlasses
 
+/-- A bijection of the sites maps the `p`-element clauses bijectively. -/
+def clauseEquiv {ι ι' : Type*} {p : ℕ} (e : ι ≃ ι') :
+    {I : Finset ι // I.card = p} ≃ {I : Finset ι' // I.card = p} :=
+  e.finsetCongr.subtypeEquiv fun I => by simp [Equiv.finsetCongr_apply]
+
+
 variable {ι X T : Type*} [LinearOrder ι]
 
 /-- The energy `-H(σ)` of the diluted model (Talagrand (6.4), in the per-clause form of

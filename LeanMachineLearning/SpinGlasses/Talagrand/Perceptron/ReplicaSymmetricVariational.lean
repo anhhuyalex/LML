@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FixedPointDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPressureDeriv
 
 /-!
 # Variational stationary structure and envelope formula (Talagrand Section 2.4)
@@ -379,17 +380,16 @@ theorem hasDerivAt_integral_log_integral_exp_q
       _ = Real.exp (2 * |B|) * ((∫ ξ, |ξ| ∂γ) / (2 * Real.sqrt δ)) := by ring
   have hlogZ_int (t : ℝ) : Integrable (fun z => Real.log (Z_q t z)) γ :=
     integrable_log_integral_exp_cavityPath hu.measurable hu.abs_le t
-  have hLq_m : AEStronglyMeasurable (L_q q) γ :=
-    (measurable_integral_tilted_dep (hu.measurable.comp (by fun_prop))
-      (((measurable_fst.div_const _).sub (measurable_snd.div_const _)).mul
-        ((measurable_deriv u).comp (by fun_prop)))).aestronglyMeasurable
   have hd_pot : HasDerivAt (fun q' => ∫ z, Real.log (Z_q q' z) ∂γ) (∫ z, L_q q z ∂γ) q :=
-    (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := γ)
-      (F := fun t z => Real.log (Z_q t z)) (F' := L_q) (s := U_nbhd) (bound := dom_z)
-      hU_nhds (Eventually.of_forall fun t => (hlogZ_int t).aestronglyMeasurable)
-      (hlogZ_int q) hLq_m
-      (ae_of_all _ fun z t ht => by rw [Real.norm_eq_abs]; exact hLq_bd z ht)
-      hdom_z_i (ae_of_all _ fun z t ht => hZq_deriv z ht)).2
+    hasDerivAt_integral_log_integral_exp_of_dominated (P := γ) (μ := γ)
+      (E := fun t z ξ => u (Real.sqrt t * z + Real.sqrt (1 - t) * ξ))
+      (E' := fun t z ξ => (z / (2 * Real.sqrt t) - ξ / (2 * Real.sqrt (1 - t))) *
+        deriv u (Real.sqrt t * z + Real.sqrt (1 - t) * ξ)) (s := U_nbhd) hU_nhds
+      (fun t => hu.measurable.comp (by fun_prop))
+      (((measurable_fst.div_const _).sub (measurable_snd.div_const _)).mul
+        ((measurable_deriv u).comp (by fun_prop)))
+      (hlogZ_int q) hdom_z_i (ae_of_all _ fun z t ht => hLq_bd z ht)
+      (ae_of_all _ fun z t ht => hZq_deriv z ht)
   exact hd_pot.congr_deriv (integral_theta_deriv_tilted_eq_neg_half_rhat hu hq)
 
 /-- **Partial derivative `∂F / ∂q` of `perceptronRSFunctional` (Eq. (2.88) + Gaussian IBP):**
@@ -559,12 +559,12 @@ interior branch `perceptronRhat u 0 > 0` (where `r α > 0`, `q α ∈ (0, 1)`, a
 differentiable at `α`). -/
 theorem exists_hasDerivAt_perceptronRSFunctional_small_load (D : ℝ) :
     ∃ K : ℝ, 0 < K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        {q r : ℝ → ℝ} {α : ℝ} (_hα_pos : 0 < α) (_hα : α * K < 1)
-        (_hfix : ∀ᶠ a in 𝓝 α,
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {q r : ℝ → ℝ} {α : ℝ}, 0 < α → α * K < 1 →
+        (∀ᶠ a in 𝓝 α,
           q a = (∫ z : ℝ, Real.tanh (z * Real.sqrt (r a)) ^ 2 ∂gaussianReal 0 1) ∧
-            r a = a * perceptronRhat u (q a)),
+            r a = a * perceptronRhat u (q a)) →
         HasDerivAt (fun a => perceptronRSFunctional u a (r a) (q a))
           (∫ z : ℝ, Real.log (∫ ξ : ℝ,
             Real.exp (u (Real.sqrt (q α) * z + Real.sqrt (1 - q α) * ξ)) ∂gaussianReal 0 1)
@@ -790,8 +790,8 @@ unique solution of Theorem 2.4.1), and the composite functional `a ↦ F(a, r a,
 derivative at `0` within `[0, ∞)`. No solution family is assumed. -/
 theorem exists_branch_hasDerivAt_perceptronRSFunctional (D : ℝ) :
     ∃ K : ℝ, 0 < K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
         ∃ q r : ℝ → ℝ,
           (∀ a, 0 ≤ a → a * K ≤ 1 →
             q a = (∫ z : ℝ, Real.tanh (z * Real.sqrt (r a)) ^ 2 ∂gaussianReal 0 1) ∧
@@ -853,8 +853,8 @@ $$|F(b) - F(a) - (b - a)\,F'(a)| \le \frac{D^4}{2}\,(b - a)^2,$$
 so `|F((M + 1) / (N + 1)) - F(M / (N + 1)) - (N + 1)⁻¹ F'(M / (N + 1))| ≤ D⁴ / (2 (N + 1)²)`. -/
 theorem exists_branch_taylor_perceptronRSFunctional_le (D : ℝ) :
     ∃ K : ℝ, 0 < K ∧
-      ∀ {u : ℝ → ℝ} (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D),
+      ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
         ∃ q r : ℝ → ℝ,
           (∀ a, 0 ≤ a → a * K ≤ 1 →
             q a = (∫ z : ℝ, Real.tanh (z * Real.sqrt (r a)) ^ 2 ∂gaussianReal 0 1) ∧

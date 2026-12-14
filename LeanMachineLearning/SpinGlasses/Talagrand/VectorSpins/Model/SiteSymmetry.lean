@@ -121,7 +121,7 @@ theorem isProbabilityMeasure_tilted_skVectorEnergy (μ : Measure α) [IsProbabil
 average for the `(N+1)`-site vector SK energy. -/
 theorem integrable_integral_skVectorEnergy {N d : ℕ} {Ω R : Type*} [MeasurableSpace Ω] [Fintype R]
     (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
-    (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
+    (hξ : ∀ u, Measurable (fun a => ξ a u)) (β : ℝ)
     {P : Measure Ω} [IsProbabilityMeasure P] {gt : Ω → FinPairs (N + 1) → ℝ} (hgt : Measurable gt)
     (G : (R → Fin (N + 1) → α) → ℝ) (hG : Measurable G) (hGb : ∃ M, ∀ x, |G x| ≤ M) :
     Integrable (fun ω => ∫ x, G x ∂(Measure.pi fun _ : R =>
@@ -131,8 +131,7 @@ theorem integrable_integral_skVectorEnergy {N d : ℕ} {Ω R : Type*} [Measurabl
     (E := fun ω x => skVectorEnergy (N + 1) β (gt ω) (fun i => ξ (x i)))
     ((measurable_skVectorEnergy_joint ξ hξ β).comp (hgt.comp measurable_fst |>.prodMk
       measurable_snd))
-    (fun ω => isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ (Nat.cast_nonneg d) hbound N β
-      (gt ω)) (hG.comp measurable_snd) (fun _ => hGb.choose_spec)
+    (hG.comp measurable_snd) (fun _ => hGb.choose_spec)
 
 /-- **Symmetry between sites** (Eq. (1.383)): for two replicas, `ν((R - T) (R - T)) =
 ν(ε_last (R - T))` where `R - T = (N+1)⁻¹ ∑_i e_i` is the centered overlap and `e_i` the centered
@@ -167,7 +166,7 @@ theorem skVector_overlap_variance_eq_last_spin {N d : ℕ} {Ω : Type*} [Measura
     exact inferInstance
   have hI : ∀ G : (Fin 2 → Fin (N + 1) → α) → ℝ, Measurable G → (∃ M, ∀ x, |G x| ≤ M) →
       Integrable (fun ω => ∫ x, G x ∂(Q ω)) P := fun G hG hGb =>
-    integrable_integral_skVectorEnergy μ ξ hξ hbound β hgt G hG hGb
+    integrable_integral_skVectorEnergy μ ξ hξ β hgt G hG hGb
   -- the centered site products and the centered overlap
   have heM : ∀ s : Fin (N + 1), Measurable fun σ : Fin 2 → Fin (N + 1) → α =>
       ξ (σ a s) u * ξ (σ b s) v - T := fun s =>

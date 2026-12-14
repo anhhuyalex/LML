@@ -82,6 +82,25 @@ theorem measurePreserving_pi_finSuccProd {ι X : Type*} [Fintype ι] [Measurable
     (measurePreserving_pi (f := fun _ : ι => MeasurableEquiv.finSuccProd X n) _ _
       fun i => measurePreserving_finSuccProd (μ i) n)
 
+/-- **Splitting the last column of an array with independent rows, as an integral identity:**
+for an array `g : ι → Fin (n + 1) → X` whose row `i` has i.i.d. entries of law `μ i`, the integral
+of `G (g ∘ castSucc, g · last)` is the integral of `G` against the product of the laws of the
+first `n` columns and of the last column. The integral form of
+`measurePreserving_pi_finSuccProd`. -/
+theorem MeasureTheory.integral_pi_pi_finSuccProd {ι X V : Type*} [Fintype ι] [MeasurableSpace X]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] (μ : ι → Measure X) [∀ i, SigmaFinite (μ i)]
+    (n : ℕ) (G : (ι → Fin n → X) × (ι → X) → V) :
+    ∫ g, G (fun i j => g i j.castSucc, fun i => g i (Fin.last n))
+        ∂(Measure.pi fun i => Measure.pi fun _ : Fin (n + 1) => μ i) =
+      ∫ p, G p ∂((Measure.pi fun i => Measure.pi fun _ : Fin n => μ i).prod (Measure.pi μ)) := by
+  rw [← (measurePreserving_pi_finSuccProd μ n).integral_comp' G]
+  refine integral_congr_ae (ae_of_all _ fun g => congrArg G ?_)
+  refine Prod.ext (funext fun i => funext fun j => ?_) (funext fun i => ?_)
+  · change g i j.castSucc = (MeasurableEquiv.finSuccProd X n (g i)).1 j
+    rw [MeasurableEquiv.finSuccProd_apply]
+  · change g i (Fin.last n) = (MeasurableEquiv.finSuccProd X n (g i)).2
+    rw [MeasurableEquiv.finSuccProd_apply]
+
 /-- **Splitting off the last row of an `(M + 1)`-row i.i.d. array and an auxiliary `(M + 1)`-vector
 while keeping an independent extra coordinate:** under product laws, mapping `((g, z), y)` to
 `(((Fin.init g, Fin.init z), y), Sum.elim (g (Fin.last M)) (fun _ : Unit => z (Fin.last M)))`

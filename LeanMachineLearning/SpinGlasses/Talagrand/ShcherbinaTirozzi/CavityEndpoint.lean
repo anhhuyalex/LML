@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBoun
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 
 /-!
@@ -184,18 +185,10 @@ theorem shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ}
       refine Fintype.sum_equiv π _ _ fun i => ?_
       rw [hTa, π.symm_apply_apply]
     simp only [shcherbinaTirozziHamiltonian, T.norm_map, hsum]
-  have hm := map_tilted_measurableEquiv (μ := (volume : Measure (ℝ^N))) (ν := volume)
-    T.symm.toHomeomorph.toMeasurableEquiv
-    (e := fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) T.symm.measurePreserving
-  have e1 : ⇑T.symm.toHomeomorph.toMeasurableEquiv = ⇑T.symm := rfl
-  have e2 : (fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) ∘
-        T.symm.toHomeomorph.toMeasurableEquiv.symm =
-      fun σ => -shcherbinaTirozziHamiltonian κ h u (fun k i => g k (π i))
-        (fun i => g₀ (π i)) σ := funext fun σ => by
-    rw [hH]
-    rfl
-  rw [e1, e2] at hm
-  exact hm.symm
+  exact tilted_eq_map_of_comp_equiv T.symm.toHomeomorph.toMeasurableEquiv T.symm.measurePreserving
+    fun σ => by
+      rw [hH]
+      exact congrArg (fun x => -shcherbinaTirozziHamiltonian κ h u g g₀ x) (T.apply_symm_apply σ)
 
 private theorem exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm
     (κ h : ℝ) {u : ℝ → ℝ} (π : Equiv.Perm (Fin N))
@@ -292,7 +285,6 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap
   have hsym (i : Fin (N + 1)) :
       (∫ d, ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => G d) ∂P) =
         ∫ d, ∫ σ, Φ (Fin.last N) σ ∂(Measure.pi fun _ : R => G d) ∂P := by
-    classical
     let π := Equiv.swap i (Fin.last N)
     refine (integral_integral_pi_shcherbinaTirozziGibbs_comp_perm κ h π (Φ i)).trans
       (integral_congr_ae (ae_of_all _ fun d => integral_congr_ae (ae_of_all _ fun σ => ?_)))

@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEn
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.GaussianTiltedFreeEnergy
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Maximizers
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
 
 /-!
@@ -118,8 +118,8 @@ theorem tendsto_gibbs_mean_magnetization_of_pos {κ : Type*} {l : Filter κ} {ι
   have hm1 : m ∈ Icc (-1 : ℝ) 1 := by
     rw [← hroot]; exact ⟨(Real.neg_one_lt_tanh _).le, (Real.tanh_lt_one _).le⟩
   exact tendsto_gibbs_mean_magnetization hcard hm1
-    ((isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh hm hroot hm1).2 rfl)
-    fun t ht hmax => (isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh hm hroot ht).1 hmax
+    ((Real.isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh hm hroot hm1).2 rfl)
+    fun t ht hmax => (Real.isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh hm hroot ht).1 hmax
 
 /-- **Mean magnetization without field, `β ≤ 1`**: the Gibbs mean magnetization tends to `0`. -/
 theorem tendsto_gibbs_mean_magnetization_of_le_one {κ : Type*} {l : Filter κ} {ι : κ → Type*}
@@ -131,7 +131,7 @@ theorem tendsto_gibbs_mean_magnetization_of_le_one {κ : Type*} {l : Filter κ} 
         ∑ σ : ι n → ℤˣ, Real.exp (β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
           0 * ∑ i, ((σ i : ℤ) : ℝ)))) l (𝓝 0) :=
   tendsto_gibbs_mean_magnetization hcard (m := 0) ⟨by norm_num, by norm_num⟩
-    ((isMaxOn_sq_add_binEntropy_iff_of_le_one hβ hβ1 ⟨by norm_num, by norm_num⟩).2 rfl)
-    fun t ht hmax => (isMaxOn_sq_add_binEntropy_iff_of_le_one hβ hβ1 ht).1 hmax
+    ((Real.isMaxOn_sq_add_binEntropy_iff_of_le_one hβ hβ1 ⟨by norm_num, by norm_num⟩).2 rfl)
+    fun t ht hmax => (Real.isMaxOn_sq_add_binEntropy_iff_of_le_one hβ hβ1 ht).1 hmax
 
 end SpinGlasses

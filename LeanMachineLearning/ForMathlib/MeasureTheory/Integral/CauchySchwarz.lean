@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
@@ -390,53 +391,59 @@ theorem integral_integral_abs_mul_mul_le_of_memLp
   exact ⟨h'.1, (le_abs_self _).trans h'.2⟩
 
 /-- A bounded multiplier times a nonnegative integrand is controlled by the iterated
-second moment of the integrand under probability laws; the integrand `F` takes values in any real
-normed space. -/
+second moment of the integrand under laws that are zero or probability measures; the integrand
+`F` takes values in any real normed space. No measurability of `w ↦ ∫ U w ∂μ w` is needed: the
+bound goes through `∫ U ≤ (∫ U²)^{1/2}` for each `w` and concave Jensen for `P`. -/
 theorem norm_integral_integral_le_mul_sqrt_of_norm_le {Ω Γ E : Type*}
     [MeasurableSpace Ω] [MeasurableSpace Γ] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {P : Measure Ω} [IsProbabilityMeasure P] {μ : Ω → Measure Γ}
-    [∀ w, IsProbabilityMeasure (μ w)] {F : Ω → Γ → E} {U : Ω → Γ → ℝ}
+    {P : Measure Ω} [IsZeroOrProbabilityMeasure P] {μ : Ω → Measure Γ}
+    [∀ w, IsZeroOrProbabilityMeasure (μ w)] {F : Ω → Γ → E} {U : Ω → Γ → ℝ}
     (hU2 : ∀ w, MemLp (U w) 2 (μ w))
-    (hUm : AEStronglyMeasurable (fun w => ∫ x, U w x ∂μ w) P)
     (hUi : Integrable (fun w => ∫ x, U w x ^ 2 ∂μ w) P)
     {B A : ℝ} (hB : 0 ≤ B)
     (hUb : ∫ w, ∫ x, U w x ^ 2 ∂μ w ∂P ≤ A)
     (hF : ∀ w x, ‖F w x‖ ≤ B * U w x) :
     ‖∫ w, ∫ x, F w x ∂μ w ∂P‖ ≤ B * Real.sqrt A := by
-  have hA : 0 ≤ A := (integral_nonneg fun _ => integral_nonneg fun _ =>
-    sq_nonneg _).trans hUb
-  have hV2 (w : Ω) : MemLp (fun _ : Γ => (1 : ℝ)) 2 (μ w) := memLp_const _
-  have hVi : Integrable (fun w => ∫ _ : Γ, (1 : ℝ) ^ 2 ∂μ w) P := by
-    simpa only [one_pow, integral_const, probReal_univ, one_smul] using
-      (integrable_const (1 : ℝ) : Integrable (fun _ : Ω => (1 : ℝ)) P)
-  have hCS := abs_integral_integral_mul_le_of_integral_sq_le
-    (U := U) (V := fun _ _ => 1) hU2 hV2 (by simpa only [mul_one] using hUm) hUi hVi
-    (Real.sqrt_nonneg A) zero_le_one (by rwa [Real.sq_sqrt hA]) (by simp)
-  simp only [mul_one] at hCS
-  have hd : ∀ w, ‖∫ x, F w x ∂μ w‖ ≤ B * ∫ x, U w x ∂μ w := by
+  rcases eq_zero_or_isProbabilityMeasure P with h0 | hP
+  · rw [h0]
+    simpa using mul_nonneg hB (Real.sqrt_nonneg A)
+  have hs0 : 0 ≤ᵐ[P] fun w => ∫ x, U w x ^ 2 ∂μ w :=
+    ae_of_all _ fun _ => integral_nonneg fun _ => sq_nonneg _
+  have hJ := integral_rpow_le_rpow_integral (p := 1 / 2) (by norm_num) (by norm_num) hs0 hUi
+  simp only [← Real.sqrt_eq_rpow] at hJ
+  have hpt : ∀ w, ‖∫ x, F w x ∂μ w‖ ≤ B * Real.sqrt (∫ x, U w x ^ 2 ∂μ w) := by
     intro w
-    rw [← integral_const_mul]
-    exact norm_integral_le_of_norm_le ((hU2 w).integrable one_le_two |>.const_mul B)
-      (ae_of_all _ fun x => hF w x)
-  refine (norm_integral_le_of_norm_le (hCS.1.const_mul B) (ae_of_all _ hd)).trans ?_
+    rcases eq_zero_or_isProbabilityMeasure (μ w) with h | h
+    · simp [h]
+    have hint := (hU2 w).integrable one_le_two
+    have h1 : ‖∫ x, F w x ∂μ w‖ ≤ B * ∫ x, U w x ∂μ w := by
+      rw [← integral_const_mul]
+      exact norm_integral_le_of_norm_le (hint.const_mul B) (ae_of_all _ fun x => hF w x)
+    have h2 : ∫ x, U w x ∂μ w ≤ Real.sqrt (∫ x, U w x ^ 2 ∂μ w) := by
+      have := abs_integral_mul_le_of_integral_sq_le (hU2 w) (memLp_const (1 : ℝ))
+        (Real.sqrt_nonneg _) zero_le_one
+        (by rw [Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)])
+        (by simp)
+      simpa using (le_abs_self _).trans this
+    exact h1.trans (mul_le_mul_of_nonneg_left h2 hB)
+  refine (norm_integral_le_of_norm_le (hJ.1.const_mul B) (ae_of_all _ hpt)).trans ?_
   rw [integral_const_mul]
-  exact mul_le_mul_of_nonneg_left ((le_abs_self _).trans hCS.2) hB
+  exact mul_le_mul_of_nonneg_left (hJ.2.trans (Real.sqrt_le_sqrt hUb)) hB
 
 /-- A bounded multiplier times a nonnegative integrand is controlled by the iterated
-second moment of the integrand under probability laws. Real case of
+second moment of the integrand under laws that are zero or probability measures. Real case of
 `norm_integral_integral_le_mul_sqrt_of_norm_le`. -/
 theorem abs_integral_integral_le_mul_sqrt_of_abs_le {Ω Γ : Type*}
     [MeasurableSpace Ω] [MeasurableSpace Γ]
-    {P : Measure Ω} [IsProbabilityMeasure P] {μ : Ω → Measure Γ}
-    [∀ w, IsProbabilityMeasure (μ w)] {F U : Ω → Γ → ℝ}
+    {P : Measure Ω} [IsZeroOrProbabilityMeasure P] {μ : Ω → Measure Γ}
+    [∀ w, IsZeroOrProbabilityMeasure (μ w)] {F U : Ω → Γ → ℝ}
     (hU2 : ∀ w, MemLp (U w) 2 (μ w))
-    (hUm : AEStronglyMeasurable (fun w => ∫ x, U w x ∂μ w) P)
     (hUi : Integrable (fun w => ∫ x, U w x ^ 2 ∂μ w) P)
     {B A : ℝ} (hB : 0 ≤ B)
     (hUb : ∫ w, ∫ x, U w x ^ 2 ∂μ w ∂P ≤ A)
     (hF : ∀ w x, |F w x| ≤ B * U w x) :
     |∫ w, ∫ x, F w x ∂μ w ∂P| ≤ B * Real.sqrt A := by
-  simpa only [Real.norm_eq_abs] using norm_integral_integral_le_mul_sqrt_of_norm_le hU2 hUm hUi
+  simpa only [Real.norm_eq_abs] using norm_integral_integral_le_mul_sqrt_of_norm_le hU2 hUi
     hB hUb (F := F) (by simpa only [Real.norm_eq_abs] using hF)
 
 /-- **A first moment from a second moment, for nested integrals.** For `f, g` with values in a

@@ -98,7 +98,7 @@ private lemma integral_interpolating_partial_overlap_succ_eq_last {N M : ℕ}
         ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
           Θ (Fin.last N) (σ 0).1 (σ 1).1
             ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s :=
-    integral_interpolating_two_replica_site_swap hu hB s q r Θ i fun x y => by
+    integral_interpolating_two_replica_site_swap hu s q r Θ i fun x y => by
       simp only [Θ, hA_swap hi, Equiv.swap_apply_right]
   let Ω := ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)
   let E_eff (ω : Ω) (τ : Fin (N + 1) → ℤˣ) : ℝ :=
@@ -229,7 +229,7 @@ private lemma integral_interpolating_partial_overlap_succ_eq_last {N M : ℕ}
 /-- Symmetry identity `ν_s(A'^{2k}) = ν_s(A_{n+1}^{2k})` when `n < N`: removing `Fin.last N` from
 `Finset.Ici n` has the same `2k`-th moment as `Finset.Ici ⟨n + 1, ...⟩`. -/
 private lemma integral_interpolating_partial_erase_last_eq_succ {N M : ℕ}
-    {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
+    {u : ℝ → ℝ} (hu : Measurable u)
     (s q r : ℝ) (n : Fin (N + 1)) (hn : n.1 < N) (k : ℕ) :
     let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
     let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
@@ -258,7 +258,7 @@ private lemma integral_interpolating_partial_erase_last_eq_succ {N M : ℕ}
   let Θ (τ : Fin 2 → Fin (N + 1) → ℤˣ) : ℝ :=
     (((N : ℝ) + 1)⁻¹ *
       ∑ j ∈ Finset.Ici n', (((τ 0 j : ℤ) : ℝ) * ((τ 1 j : ℤ) : ℝ) - q)) ^ (2 * k)
-  have hperm := interpolating_replica_site_perm (L := N + 1) (M := M) (R := Fin 2) hu hB s q r
+  have hperm := interpolating_replica_site_perm (L := N + 1) (M := M) (R := Fin 2) hu s q r
     (Equiv.swap n (Fin.last N)) Θ
   rw [← hperm]
   refine integral_congr_ae (ae_of_all _ fun _ => integral_congr_ae (ae_of_all _ fun σ => ?_))
@@ -678,7 +678,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
             Φ (fun l => (p.2 l).1) :=
           (measurable_of_finite Φ).comp (measurable_pi_iff.2 fun l =>
             measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd))
-        exact integrable_integral_pi_tilted (P := P_s) (μ := μ_s) hE_m hν_prob
+        exact integrable_integral_pi_tilted (P := P_s) (μ := μ_s) hE_m
           (G := fun _ σ => Φ (fun l => (σ l).1)) hGm (M := C) (fun _ _ => hC _)
       have hin_spin (Φ : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) (ω : Ω) :
           Integrable (fun σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ) =>
@@ -704,7 +704,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
           ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s) ≤
           (64 * (k : ℝ) / L) ^ k := ih n
       have h2_eq := integral_interpolating_partial_erase_last_eq_succ (N := N) (M := M + 1)
-        hu.measurable (fun x => hu.le x) s q r n hn k
+        hu.measurable s q r n hn k
       have h2_ih : (∫ ω, ∫ σ, Φ₂ (fun l => (σ l).1)
           ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s) ≤
           (64 * (k : ℝ) / L) ^ k := by
@@ -1214,15 +1214,15 @@ satisfies (2.7), `(M / (N + 1)) * K ≤ 1`, `(q, r)` solves (2.68), and `s ∈ [
 $$\nu_s\!\left((R_{1,2} - q)^{2k}\right) \le \left(\frac{64 k}{N + 1}\right)^k.$$ -/
 theorem integral_interpolating_overlap_pow_le (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {s : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q)
-        (k : ℕ),
+      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
+        ∀ (k : ℕ),
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
@@ -1277,14 +1277,14 @@ under (2.7), `(M / (N + 1)) * K ≤ 1`, and `(q, r)` solving (2.68), for every `
 $$\nu\!\left((R_{1,2} - q)^{2k}\right) \le \left(\frac{64 k}{N + 1}\right)^k.$$ -/
 theorem integral_perceptron_overlap_pow_le (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q)
-        (k : ℕ),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
+        ∀ (k : ℕ),
         ∫ g : Fin M → Fin (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
             (((N : ℝ) + 1)⁻¹ * ∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) ^ (2 * k)
             ∂(Measure.pi fun _ : Fin 2 =>
@@ -1362,14 +1362,14 @@ Given `D ∈ ℝ`, there exists `K ≥ 0` (the constant of Theorem 2.5.1) such t
 $$\nu_s\!\left(\exp\!\left(c (N + 1) (R_{1,2} - q)^2\right)\right) \le 8.$$ -/
 theorem integral_interpolating_exp_overlap_sub_sq_le (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {s c : ℝ} (_hs : s ∈ Icc (0 : ℝ) 1) (_hc : c ∈ Icc (0 : ℝ) (1 / 200))
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {s c : ℝ}, s ∈ Icc (0 : ℝ) 1 → c ∈ Icc (0 : ℝ) (1 / 200) →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1

@@ -82,22 +82,11 @@ theorem abs_integral_integral_cavityRatio_sub_le {Ω₀ : Type*} [MeasurableSpac
             ∂(Measure.pi fun _ : R => Measure.count.tilted
               (fun a => Real.log (w ω a) + Real.log (ψ s₀ (Y s₀ ξ a))))
             ∂(Measure.pi fun _ : (Fin N ⊕ Unit) ⊕ Unit => gaussianReal 0 1) ∂P₀)))) := by
-  classical
   have hpp : 0 < pp := hpr.pos
   have hrr : 0 < rr := hpr.symm.pos
-  obtain ⟨ω₀⟩ : Nonempty Ω₀ := MeasureTheory.Measure.nonempty_of_neZero P₀
-  have hFm0 : 0 ≤ Fm := (abs_nonneg _).trans (hfb ω₀ (Classical.arbitrary _))
-  obtain ⟨Dm, hDm⟩ : ∃ Dm : ℝ, Dm = ∑ τ : Fin 2 → PerceptronSpin N,
-      |q - ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) +
-        (((τ 0).2 : ℤ) : ℝ) * (((τ 1).2 : ℤ) : ℝ)) / (N + 1)| := ⟨_, rfl⟩
-  have hDm0 : 0 ≤ Dm := hDm ▸ Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hdle : ∀ τ : Fin 2 → PerceptronSpin N,
-      |q - ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) +
-        (((τ 0).2 : ℤ) : ℝ) * (((τ 1).2 : ℤ) : ℝ)) / (N + 1)| ≤ Dm := fun τ => hDm ▸
-    Finset.single_le_sum (f := fun τ : Fin 2 → PerceptronSpin N =>
-      |q - ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) +
-        (((τ 0).2 : ℤ) : ℝ) * (((τ 1).2 : ℤ) : ℝ)) / (N + 1)|) (fun _ _ => abs_nonneg _)
-      (Finset.mem_univ τ)
+  obtain ⟨Dm, hdle⟩ := Finite.exists_le fun τ : Fin 2 → PerceptronSpin N =>
+    |q - ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) +
+      (((τ 0).2 : ℤ) : ℝ) * (((τ 1).2 : ℤ) : ℝ)) / (N + 1)|
   have hψm : ∀ s, Measurable (ψ s) := fun s => by
     rw [show ψ s = _ from funext (hψ s)]
     exact measurable_integral_exp_comp_affine hu.continuous.measurable _ _

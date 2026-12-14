@@ -668,7 +668,6 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
             ∂(Measure.pi fun _ : R => Gc 0 d) ∂law) - m := by
         have h1 (d : Dis[N, M + 1]) : (∫ σ, X σ ∂(Measure.pi fun _ : R => Gc 0 d)) =
             (∫ σ : R → ℝ^(N + 1), n⁻¹ * ⟪σ i, σ j⟫ ∂(Measure.pi fun _ : R => Gc 0 d)) - m := by
-          have := hprob d
           dsimp only [X]
           rw [integral_sub (hOint.1 d) (integrable_const _), integral_const, probReal_univ,
             one_smul]
@@ -680,7 +679,6 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
             ∂(Measure.pi fun _ : R => Gc 0 d) ∂law) =
             ∫ d, ∫ x, n⁻¹ * ‖x‖ ^ 2 ∂Gc 0 d ∂law := by
           refine integral_congr_ae (ae_of_all _ fun d => ?_)
-          have := hprob d
           simp only [← hij, real_inner_self_eq_norm_sq]
           exact integral_pi_eval (Gc 0 d) i (fun x : ℝ^(N + 1) => n⁻¹ * ‖x‖ ^ 2)
             ((measurable_norm.pow_const 2).const_mul _).aestronglyMeasurable
@@ -691,7 +689,6 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
             ∫ d, ∫ p : Fin 2 → ℝ^(N + 1), n⁻¹ * ⟪p 0, p 1⟫
               ∂(Measure.pi fun _ : Fin 2 => Gc 0 d) ∂law := by
           refine integral_congr_ae (ae_of_all _ fun d => ?_)
-          have := hprob d
           have he : Function.Injective ![i, j] := by
             intro x y hxy
             fin_cases x <;> fin_cases y

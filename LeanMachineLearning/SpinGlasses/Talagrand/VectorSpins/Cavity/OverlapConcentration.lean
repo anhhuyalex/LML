@@ -94,7 +94,7 @@ theorem skVectorCavityAverage_one_eq {R : Type*} [Fintype R]
     simp only [hg, hg']
   simp only [hE]
 
-include hξ hbound in
+include hξ in
 /-- The Gibbs averages of the cavity path are integrable in the Gaussian environment, for any
 number of replicas. -/
 theorem integrable_integral_skVectorCavity {R : Type*} [Fintype R] (hgm : ∀ p, Measurable (g p))
@@ -105,9 +105,7 @@ theorem integrable_integral_skVectorCavity {R : Type*} [Fintype R] (hgm : ∀ p,
         (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t))) P :=
   integrable_integral_pi_tilted (ι := R) (P := P) (μ := Measure.pi fun _ : Fin (N + 1) => μ)
     (measurable_skVectorCavityEnergy_joint ξ hξ N β ρ q hgm hg'm hYm t)
-    (fun _ => isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ (Nat.cast_nonneg d) hbound N
-      β ρ q
-      _ _ _ t) (hG.comp measurable_snd) (fun _ => hGb.choose_spec)
+    (hG.comp measurable_snd) (fun _ => hGb.choose_spec)
 
 omit [IsProbabilityMeasure P] in
 include hξ hbound in
@@ -150,7 +148,7 @@ theorem skVectorCavityAverage_one_overlap_variance_eq_last_spin [IsProbabilityMe
     exact inferInstance
   have hI : ∀ G : (Fin 2 → Fin (N + 1) → α) → ℝ, Measurable G → (∃ M, ∀ x, |G x| ≤ M) →
       Integrable (fun ω => ∫ x, G x ∂(Q ω)) P := fun G hG hGb =>
-    integrable_integral_skVectorEnergy μ ξ hξ hbound β hgt' G hG hGb
+    integrable_integral_skVectorEnergy μ ξ hξ β hgt' G hG hGb
   have hsum_prod (F : Fin d → Fin d → (Fin 2 → Fin (N + 1) → α) → ℝ)
       (hF : ∀ u v, Measurable (F u v)) (hFb : ∀ u v, ∃ M, ∀ x, |F u v x| ≤ M) :
       ∫ ω, ∫ x, ∑ u, ∑ v, F u v x ∂(Q ω) ∂P =
@@ -213,7 +211,7 @@ theorem abs_skVectorCavityAverage_zero_sum_le
     exact inferInstance
   have hI : ∀ G : (Fin 2 → Fin (N + 1) → α) → ℝ, Measurable G → (∃ M, ∀ x, |G x| ≤ M) →
       Integrable (fun ω => ∫ x, G x ∂(Q ω)) P := fun G hG hGb =>
-    integrable_integral_skVectorCavity μ ξ hξ hbound β ρ q hgm hg'm hYm 0 G hG hGb
+    integrable_integral_skVectorCavity μ ξ hξ β ρ q hgm hg'm hYm 0 G hG hGb
   have hsum_prod (F : Fin d → Fin d → (Fin 2 → Fin (N + 1) → α) → ℝ)
       (hF : ∀ u v, Measurable (F u v)) (hFb : ∀ u v, ∃ M, ∀ x, |F u v x| ≤ M) :
       ∫ ω, ∫ x, ∑ u, ∑ v, F u v x ∂(Q ω) ∂P =
@@ -255,12 +253,11 @@ theorem skVectorCavityAverage_le_two_mul_add
     have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
       (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) t
     exact inferInstance
-  have hIX := integrable_integral_skVectorCavity (P := P) μ ξ hξ hbound β ρ q hgm hg'm hYm t X hX
+  have hIX := integrable_integral_skVectorCavity (P := P) μ ξ hξ β ρ q hgm hg'm hYm t X hX
     ⟨MX, hXb⟩
-  have hIW := integrable_integral_skVectorCavity (P := P) μ ξ hξ hbound β ρ q hgm hg'm hYm t W hW
+  have hIW := integrable_integral_skVectorCavity (P := P) μ ξ hξ β ρ q hgm hg'm hYm t W hW
     ⟨MW, hWb⟩
   have hinner : ∀ ω, ∫ σ, X σ ∂(Q ω) ≤ 2 * ∫ σ, W σ ∂(Q ω) + e := fun ω => by
-    have := hprob ω
     have hi2 : Integrable (fun σ => 2 * W σ) (Q ω) :=
       (integrable_of_measurable_bound (m := Q ω) hW hWb).const_mul 2
     have h1 := integral_mono (integrable_of_measurable_bound (m := Q ω) hX hXb)

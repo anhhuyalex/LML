@@ -138,7 +138,8 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy (μ : Measure α) [IsProbabilityMe
     intro Y ω
     rw [integral_tilted_eq_div]
     simp only [hRdef, hzt, hexpo, skVectorFieldExponent_mul_left]
-  have hξm2 : ∀ u v, Measurable fun a => ξ a u * ξ a v := measurable_spin_mul ξ hξ
+  have hξm2 : ∀ u v, Measurable fun a => ξ a u * ξ a v := fun u v =>
+    (hξ u).mul (hξ v)
   have hI1 : ∀ u v, ∫ ω, R (fun a => ξ a u * ξ a v) (zt ω) ∂P = ρ u v := fun u v => by
     rw [hρ u v]
     refine integral_congr_ae (ae_of_all _ fun ω => ?_)

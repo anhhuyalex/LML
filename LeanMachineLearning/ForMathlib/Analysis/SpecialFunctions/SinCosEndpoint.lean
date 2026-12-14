@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Endpoint estimates for a derivative bounded by `sin s cos s`
@@ -66,6 +67,23 @@ theorem sub_le_of_deriv_le_Icc {φ φ' : ℝ → ℝ} (hd : ∀ s, HasDerivAt φ
   simp only at this
   linarith
 
+/-- **A derivative bounded in norm by `K sin s cos s` on `[a, b]` bounds the increment** from `a`
+to `b` in norm by `K (sin² b - sin² a) / 2`, for `φ` with values in any real normed space (Mathlib's
+fencing theorem with the boundary `K (sin² s - sin² a) / 2`). -/
+theorem norm_sub_le_of_norm_deriv_le_mul_sin_mul_cos {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {φ φ' : ℝ → E} (hd : ∀ s, HasDerivAt φ (φ' s) s) {K a b : ℝ}
+    (hab : a ≤ b) (hK : ∀ s ∈ Icc a b, ‖φ' s‖ ≤ K * (sin s * cos s)) :
+    ‖φ b - φ a‖ ≤ K / 2 * (sin b ^ 2 - sin a ^ 2) := by
+  have h := image_norm_le_of_norm_deriv_right_le_deriv_boundary (f := fun x => φ x - φ a)
+    (f' := φ') (a := a) (b := b) (B := fun x => K / 2 * (sin x ^ 2 - sin a ^ 2))
+    (B' := fun x => K * (sin x * cos x))
+    (fun x _ => ((hd x).sub_const _).continuousAt.continuousWithinAt)
+    (fun x _ => ((hd x).sub_const _).hasDerivWithinAt) (by simp) (fun x => by
+      convert ((hasDerivAt_sin_sq x).sub_const (sin a ^ 2)).const_mul (K / 2) using 1
+      ring)
+    (fun x hx => hK x ⟨hx.1, hx.2.le⟩)
+  exact h ⟨hab, le_rfl⟩
+
 /-- A derivative bounded above by `K sin s cos s` on `[0, π/2]` bounds the increment by `K / 2`. -/
 theorem sub_le_half_of_deriv_le {φ φ' : ℝ → ℝ} (hd : ∀ s, HasDerivAt φ (φ' s) s) {K : ℝ}
     (hK : ∀ s ∈ Icc 0 (π / 2), φ' s ≤ K * (sin s * cos s)) : φ (π / 2) - φ 0 ≤ K / 2 := by
@@ -83,9 +101,8 @@ theorem neg_half_le_sub_of_le_deriv {φ φ' : ℝ → ℝ} (hd : ∀ s, HasDeriv
 /-- A derivative bounded in absolute value by `K sin s cos s` on `[0, π/2]` bounds the increment
 by `K / 2`. -/
 theorem abs_sub_le_half_of_abs_deriv_le {φ φ' : ℝ → ℝ} (hd : ∀ s, HasDerivAt φ (φ' s) s) {K : ℝ}
-    (hK : ∀ s ∈ Icc 0 (π / 2), |φ' s| ≤ K * (sin s * cos s)) : |φ (π / 2) - φ 0| ≤ K / 2 :=
-  abs_le.2 ⟨neg_half_le_sub_of_le_deriv hd fun s hs => (abs_le.1 (hK s hs)).1,
-    sub_le_half_of_deriv_le hd fun s hs => (abs_le.1 (hK s hs)).2⟩
+    (hK : ∀ s ∈ Icc 0 (π / 2), |φ' s| ≤ K * (sin s * cos s)) : |φ (π / 2) - φ 0| ≤ K / 2 := by
+  simpa using norm_sub_le_of_norm_deriv_le_mul_sin_mul_cos hd (by positivity : (0 : ℝ) ≤ π / 2) hK
 
 /-- Pointwise form: if at every `s` the derivative is `sin s cos s D` with `|D| ≤ K` for
 `s ∈ [0, π/2]`, then the increment is at most `K / 2`. The derivative function need not be chosen
@@ -125,22 +142,13 @@ theorem abs_sub_le_of_exists_hasDerivAt_Icc {φ : ℝ → ℝ} {K a b : ℝ}
     (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ π / 2) :
     |φ b - φ a| ≤ K / 2 * (sin b ^ 2 - sin a ^ 2) := by
   choose D hDd hDb using hd
-  have hmem : ∀ s ∈ Icc a b, s ∈ Icc 0 (π / 2) := fun s hs =>
-    ⟨ha.trans hs.1, hs.2.trans hb⟩
-  have hsc : ∀ s ∈ Icc a b, 0 ≤ sin s * cos s := fun s hs => by
-    have hs' := hmem s hs
-    exact mul_nonneg (sin_nonneg_of_nonneg_of_le_pi hs'.1 (hs'.2.trans (by linarith [pi_pos])))
+  refine norm_sub_le_of_norm_deriv_le_mul_sin_mul_cos hDd hab fun s hs => ?_
+  have hs' : s ∈ Icc 0 (π / 2) := ⟨ha.trans hs.1, hs.2.trans hb⟩
+  have hsc : 0 ≤ sin s * cos s :=
+    mul_nonneg (sin_nonneg_of_nonneg_of_le_pi hs'.1 (hs'.2.trans (by linarith [pi_pos])))
       (cos_nonneg_of_mem_Icc ⟨by linarith [hs'.1, pi_pos], hs'.2⟩)
-  have hup : ∀ s ∈ Icc a b, sin s * cos s * D s ≤ K * (sin s * cos s) := fun s hs => by
-    have := mul_le_mul_of_nonneg_left (abs_le.1 (hDb s (hmem s hs))).2 (hsc s hs)
-    linarith
-  have hlo : ∀ s ∈ Icc a b, -(K * (sin s * cos s)) ≤ sin s * cos s * D s := fun s hs => by
-    have := mul_le_mul_of_nonneg_left (abs_le.1 (hDb s (hmem s hs))).1 (hsc s hs)
-    linarith
-  refine abs_le.2 ⟨?_, sub_le_of_deriv_le_Icc hDd hab hup⟩
-  have := sub_le_of_deriv_le_Icc (φ := fun s => -φ s) (φ' := fun s => -(sin s * cos s * D s))
-    (fun s => (hDd s).neg) (K := K) hab fun s hs => by linarith [hlo s hs]
-  linarith
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hsc, mul_comm K]
+  exact mul_le_mul_of_nonneg_left (hDb s hs') hsc
 
 /-- If `φ' = sin s cos s D` with `|D - C| ≤ K` on `[0, π/2]`, then
 `|φ (π / 2) - φ 0 - C / 2| ≤ K / 2`. -/

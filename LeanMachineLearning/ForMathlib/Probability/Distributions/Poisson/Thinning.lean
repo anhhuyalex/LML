@@ -6,6 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Nat.Choose.MultinomialWords
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
@@ -206,17 +207,8 @@ theorem hasLaw_map_prod_infinitePi {Ω S T : Type*} [MeasurableSpace Ω] {P : Me
     {f : S → T} (hf : Measurable f) :
     HasLaw (fun ω => ((B ω).1, fun l => f ((B ω).2 l)))
       (Po(r).prod (Measure.infinitePi fun _ : ℕ => ν.map f)) P := by
-  have hm : Measurable (fun b : ℕ × (ℕ → S) => (b.1, fun l => f (b.2 l))) := by fun_prop
-  have hmap : (Po(r).prod (Measure.infinitePi fun _ : ℕ => ν)).map
-      (fun b : ℕ × (ℕ → S) => (b.1, fun l => f (b.2 l))) =
-      Po(r).prod (Measure.infinitePi fun _ : ℕ => ν.map f) := by
-    rw [show (fun b : ℕ × (ℕ → S) => (b.1, fun l => f (b.2 l))) =
-      Prod.map id (fun x => fun l => f (x l)) from rfl,
-      ← Measure.map_prod_map _ _ measurable_id (by fun_prop :
-        Measurable fun x : ℕ → S => fun l => f (x l))]
-    simp only [Measure.map_id]
-    exact congrArg (Measure.prod (Po(r)))
-      (Measure.infinitePi_map_pi (μ := fun _ : ℕ => ν) (fun _ => hf))
+  have hm : Measurable (Prod.map id (f ∘ ·) : ℕ × (ℕ → S) → ℕ × (ℕ → T)) := by fun_prop
+  have hmap := Measure.map_prod_infinitePi_comp (κ := ℕ) Po(r) ν hf
   exact ⟨hm.aemeasurable.comp_aemeasurable hB.aemeasurable, by
     rw [← hmap, ← hB.map_eq,
       AEMeasurable.map_map_of_aemeasurable hm.aemeasurable hB.aemeasurable]

@@ -40,7 +40,6 @@ theorem integral_integral_pi_tilted_sq_le_add {E : Ω → α → ℝ}
     ∫ ω, ∫ σ, g ω σ ^ 2 ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P ≤
       ∫ ω, ∫ σ, f ω σ ^ 2 ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P + err := by
   have hP (ω : Ω) : IsProbabilityMeasure (Measure.pi fun _ : ι => μ.tilted (E ω)) := by
-    have := hprob ω
     infer_instance
   have hsq {G : Ω → (ι → α) → ℝ} (hGm : Measurable fun p : Ω × (ι → α) => G p.1 p.2) {M : ℝ}
       (hb : ∀ ω σ, |G ω σ ^ 2| ≤ M) :
@@ -49,7 +48,7 @@ theorem integral_integral_pi_tilted_sq_le_add {E : Ω → α → ℝ}
     refine ⟨fun ω => Integrable.of_bound
       (((hGm.comp (measurable_const.prodMk measurable_id)).pow_const 2).aestronglyMeasurable)
       M (ae_of_all _ fun σ => by simpa only [Real.norm_eq_abs] using hb ω σ), ?_⟩
-    exact integrable_integral_pi_tilted (μ := μ) (G := fun ω σ => G ω σ ^ 2) hE hprob
+    exact integrable_integral_pi_tilted (μ := μ) (G := fun ω σ => G ω σ ^ 2) hE
       (hGm.pow_const 2) hb
   have hfb2 (ω : Ω) (σ : ι → α) : |f ω σ ^ 2| ≤ C ^ 2 := by
     rw [abs_of_nonneg (sq_nonneg _), ← sq_abs]

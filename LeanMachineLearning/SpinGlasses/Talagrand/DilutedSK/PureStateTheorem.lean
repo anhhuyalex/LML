@@ -30,6 +30,8 @@ dependence of `K₀` on the law of `θ`. For `γ₀ < 0` the property is vacuous
   `γ₀ < 0` and `N ≤ B*`.
 * `SpinGlasses.propertyC_step_bound`: the arithmetic of (6.40)–(6.41).
 * `SpinGlasses.dilutedPropertyC_succ`: the induction step (6.41).
+* `SpinGlasses.dilutedPropertyC_four_mul_of_sixteen_mul_le_one`: Theorem 6.2.2 with the explicit
+  `K₀` and the contraction constant `B = 4 p γ₀`.
 * `SpinGlasses.dilutedPropertyC_of_sixteen_mul_le_one`: Theorem 6.2.2 with the explicit `K₀`.
 * `SpinGlasses.exists_dilutedPropertyC`: Theorem 6.2.2, with `∃ K₀` quantified before the spin
   space, the law of `θ` and `N`.
@@ -47,36 +49,60 @@ open scoped ENNReal NNReal
 
 namespace SpinGlasses
 
-universe u v w₁ w₂
+universe u v w w₁ w₂ w₃
 
 variable {X T : Type*} [MeasurableSpace X] [MeasurableSpace T]
 
-/-- Property `C(N, γ₀, B, B*)` is monotone in `B` and `B*`. -/
-theorem DilutedPropertyC.mono {p : ℕ} {θ : T → (Fin p → X) → ℝ} {ν : Measure T} {η : Measure X}
-    {N : ℕ} {γ₀ B₁ B₁' B₂ B₂' : ℝ} (h : DilutedPropertyC.{u, v} p θ ν η N γ₀ B₁ B₁')
-    (hB : B₁ ≤ B₂) (hB' : B₁' ≤ B₂') : DilutedPropertyC.{u, v} p θ ν η N γ₀ B₂ B₂' := by
+/-- Property `C(N, γ₀, B, B*)` for functions with values in a real Banach space is monotone in `B`
+and `B*`. -/
+theorem DilutedBanachPropertyC.mono {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {p : ℕ} {θ : T → (Fin p → X) → ℝ} {ν : Measure T} {η : Measure X} {N : ℕ}
+    {γ₀ B₁ B₁' B₂ B₂' : ℝ} (h : DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ B₁ B₁')
+    (hB : B₁ ≤ B₂) (hB' : B₁' ≤ B₂') : DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ B₂ B₂' := by
   intro ι _ _ hN κ _ _ lam hlam K i a b f f' Q hQ hfm hfb hf0 hf'm hfK hf'K hf'i hf'
   refine (h ι hN κ lam hlam K i a b hQ hfm hfb hf0 hf'm hfK hf'K hf'i hf').trans ?_
   gcongr
 
+/-- Property `C(N, γ₀, B, B*)` is monotone in `B` and `B*`. -/
+theorem DilutedPropertyC.mono {p : ℕ} {θ : T → (Fin p → X) → ℝ} {ν : Measure T} {η : Measure X}
+    {N : ℕ} {γ₀ B₁ B₁' B₂ B₂' : ℝ} (h : DilutedPropertyC.{u, v} p θ ν η N γ₀ B₁ B₁')
+    (hB : B₁ ≤ B₂) (hB' : B₁' ≤ B₂') : DilutedPropertyC.{u, v} p θ ν η N γ₀ B₂ B₂' :=
+  dilutedPropertyC_iff_dilutedBanachPropertyC_real.2
+    (dilutedPropertyC_iff_dilutedBanachPropertyC_real.1 h |>.mono hB hB')
+
 /-- Property `C(N, γ₀, B, B*)` holds vacuously when `γ₀ < 0`: no rate `λ ≥ 0` satisfies
 `λ binom(N - 1, p - 1) ≤ γ₀`. -/
-theorem dilutedPropertyC_of_neg (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure T) (η : Measure X)
-    (N : ℕ) {γ₀ : ℝ} (hγ₀ : γ₀ < 0) (B B' : ℝ) : DilutedPropertyC.{u, v} p θ ν η N γ₀ B B' :=
+theorem dilutedBanachPropertyC_of_neg {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure T) (η : Measure X)
+    (N : ℕ) {γ₀ : ℝ} (hγ₀ : γ₀ < 0) (B B' : ℝ) :
+    DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ B B' :=
   fun _ _ _ _ _ _ _ lam hlam => absurd (hlam.trans_lt hγ₀) (not_lt.2 (by positivity))
 
+/-- The scalar case of `dilutedBanachPropertyC_of_neg`. -/
+theorem dilutedPropertyC_of_neg (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure T) (η : Measure X)
+    (N : ℕ) {γ₀ : ℝ} (hγ₀ : γ₀ < 0) (B B' : ℝ) : DilutedPropertyC.{u, v} p θ ν η N γ₀ B B' :=
+  dilutedPropertyC_iff_dilutedBanachPropertyC_real.2
+    (dilutedBanachPropertyC_of_neg p θ ν η N hγ₀ B B')
+
 /-- Property `C(N, γ₀, B, B*)` holds trivially when `N ≤ B*`, by the crude bound (6.23)
-`E |⟨f'⟩ / ⟨f⟩| ≤ Q`. -/
-theorem dilutedPropertyC_of_le (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure T)
+`E ‖⟨f'⟩ / ⟨f⟩‖ ≤ Q`. -/
+theorem dilutedBanachPropertyC_of_le {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure T)
     [IsProbabilityMeasure ν] (η : Measure X) {N : ℕ} {γ₀ B B' : ℝ} (hB : 0 ≤ B)
-    (hN : (N : ℝ) ≤ B') : DilutedPropertyC.{u, v} p θ ν η N γ₀ B B' := by
+    (hN : (N : ℝ) ≤ B') : DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ B B' := by
   intro ι _ _ hNι κ _ _ lam hlam K i a b f f' Q hQ hfm hfb hf0 hf'm hfK hf'K hf'i hf'
-  refine (integral_abs_gibbs_ratio_le p θ _ _ hQ hf').trans ?_
+  refine (integral_norm_gibbs_ratio_le p θ _ _ hQ hf').trans ?_
   have hNpos : (0 : ℝ) < N := by
     rw [← hNι]; exact_mod_cast Fintype.card_pos_iff.2 ⟨i⟩
   rw [le_div_iff₀ hNpos]
   have hK : 0 ≤ K.card * B * Q := mul_nonneg (mul_nonneg (Nat.cast_nonneg _) hB) hQ
   nlinarith [mul_le_mul_of_nonneg_left hN hQ]
+
+/-- The scalar case of `dilutedBanachPropertyC_of_le`. -/
+theorem dilutedPropertyC_of_le (p : ℕ) (θ : T → (Fin p → X) → ℝ) (ν : Measure T)
+    [IsProbabilityMeasure ν] (η : Measure X) {N : ℕ} {γ₀ B B' : ℝ} (hB : 0 ≤ B)
+    (hN : (N : ℝ) ≤ B') : DilutedPropertyC.{u, v} p θ ν η N γ₀ B B' :=
+  dilutedPropertyC_iff_dilutedBanachPropertyC_real.2 (dilutedBanachPropertyC_of_le p θ ν η hB hN)
 
 /-- **The arithmetic of the induction step (6.40)–(6.41).** With `B = 4 p γ₀`, a constant
 `B* ≥ p B (1 + γ₀ V)`, `N ≤ 2 D`, and `16 γ₀ p U ≤ 1` where `1 ≤ V ≤ 1 + 4 U`, the bound of
@@ -146,16 +172,18 @@ theorem propertyC_step_bound {p : ℕ} {N D k Q γ γ₀ U V B' : ℝ} (hN0 : 0 
     _ = (k * B + B') * Q * D := by ring
 
 /-- **The induction step (6.41).** Under the high-temperature condition (6.10), Property
-`C(N - 1, γ₀, 4 p γ₀, B*)` implies `C(N, γ₀, 4 p γ₀, B*)` for `N ≥ 2`, provided
+`C(N - 1, γ₀, 4 p γ₀, B*)` (for functions with values in a real Banach space `E`) implies
+`C(N, γ₀, 4 p γ₀, B*)` for `N ≥ 2`, provided
 `B* ≥ 4 p² γ₀ (1 + γ₀ E e^{4S})`. -/
-theorem dilutedPropertyC_succ (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+theorem dilutedBanachPropertyC_succ {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (p : ℕ) {θ : T → (Fin p → X) → ℝ}
     (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
     (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) (η : Measure X)
     [IsProbabilityMeasure η] {γ₀ B' : ℝ} (h610 : 16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
     (hB' : p * (4 * p * γ₀) * (1 + γ₀ * ∫ t, exp (4 * Sθ t) ∂ν) ≤ B') {N : ℕ} (hN : 2 ≤ N)
-    (hC : DilutedPropertyC.{u, v} p θ ν η (N - 1) γ₀ (4 * p * γ₀) B') :
-    DilutedPropertyC.{u, v} p θ ν η N γ₀ (4 * p * γ₀) B' := by
+    (hC : DilutedBanachPropertyC.{u, v, w} E p θ ν η (N - 1) γ₀ (4 * p * γ₀) B') :
+    DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ (4 * p * γ₀) B' := by
   have : Nonempty X := nonempty_of_isProbabilityMeasure η
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary X)
   have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 4 hU
@@ -178,9 +206,86 @@ theorem dilutedPropertyC_succ (p : ℕ) {θ : T → (Fin p → X) → ℝ}
   exact propertyC_step_bound (Nat.cast_pos.2 (by omega)) hD0 hND (Nat.cast_nonneg _) hQ
     (by positivity) hlam hU0 hV1 hVU h610 hB'
 
+/-- **The induction step (6.41), scalar case.** -/
+theorem dilutedPropertyC_succ (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
+    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) (η : Measure X)
+    [IsProbabilityMeasure η] {γ₀ B' : ℝ} (h610 : 16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
+    (hB' : p * (4 * p * γ₀) * (1 + γ₀ * ∫ t, exp (4 * Sθ t) ∂ν) ≤ B') {N : ℕ} (hN : 2 ≤ N)
+    (hC : DilutedPropertyC.{u, v} p θ ν η (N - 1) γ₀ (4 * p * γ₀) B') :
+    DilutedPropertyC.{u, v} p θ ν η N γ₀ (4 * p * γ₀) B' :=
+  dilutedPropertyC_iff_dilutedBanachPropertyC_real.2
+    (dilutedBanachPropertyC_succ p hθm hSm hθ ν hU η h610 hB' hN
+      (dilutedPropertyC_iff_dilutedBanachPropertyC_real.1 hC))
+
+/-- **Theorem 6.2.2, with the contraction constant `B = 4 p γ₀`.** Under the high-temperature
+condition (6.10) `16 γ₀ p E S e^{4S} ≤ 1`, Property `C(N, γ₀, 4 p γ₀, K₀)` holds for every number
+`N` of sites, with `K₀ = max 1 (4 p γ₀ (p (1 + γ₀) + 1))`, which depends only on `p` and `γ₀`. -/
+theorem dilutedBanachPropertyC_four_mul_of_sixteen_mul_le_one {E : Type w}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
+    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) (η : Measure X)
+    [IsProbabilityMeasure η] {γ₀ : ℝ} (h610 : 16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
+    (N : ℕ) :
+    DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ (4 * p * γ₀)
+      (max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))) := by
+  rcases lt_or_ge γ₀ 0 with hγ₀ | hγ₀
+  · exact dilutedBanachPropertyC_of_neg p θ ν η N hγ₀ _ _
+  have : Nonempty X := nonempty_of_isProbabilityMeasure η
+  have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary X)
+  have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 4 hU
+  have hVU := integral_exp_mul_le_one_add_mul_integral_mul_exp 4 hVi hU
+  set K₀ := max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))
+  have hp : (0 : ℝ) ≤ p := Nat.cast_nonneg _
+  -- `K₀` dominates the constant `B*` required by the induction step
+  have hB' : p * (4 * p * γ₀) * (1 + γ₀ * ∫ t, exp (4 * Sθ t) ∂ν) ≤ K₀ := by
+    refine le_max_of_le_right ?_
+    have h1 : p * (4 * p * γ₀) * (γ₀ * ∫ t, exp (4 * Sθ t) ∂ν) ≤
+        p * (4 * p * γ₀) * γ₀ + p * γ₀ * (16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν) := by
+      nlinarith [mul_le_mul_of_nonneg_left hVU (by positivity : 0 ≤ p * (4 * p * γ₀) * γ₀)]
+    nlinarith [mul_le_mul_of_nonneg_left h610 (mul_nonneg hp hγ₀), mul_nonneg hp hγ₀]
+  induction N using Nat.strong_induction_on with
+  | _ N ih =>
+    rcases lt_or_ge N 2 with h | h
+    · refine dilutedBanachPropertyC_of_le p θ ν η (by positivity)
+        ((?_ : (N : ℝ) ≤ 1).trans (le_max_left _ _))
+      exact_mod_cast Nat.lt_succ_iff.1 h
+    · exact dilutedBanachPropertyC_succ p hθm hSm hθ ν hU η h610 hB' h (ih (N - 1) (by omega))
+
+/-- **Theorem 6.2.2, with the contraction constant `B = 4 p γ₀` (scalar case).** -/
+theorem dilutedPropertyC_four_mul_of_sixteen_mul_le_one (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
+    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) (η : Measure X)
+    [IsProbabilityMeasure η] {γ₀ : ℝ} (h610 : 16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
+    (N : ℕ) :
+    DilutedPropertyC.{u, v} p θ ν η N γ₀ (4 * p * γ₀)
+      (max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))) :=
+  dilutedPropertyC_iff_dilutedBanachPropertyC_real.2
+    (dilutedBanachPropertyC_four_mul_of_sixteen_mul_le_one p hθm hSm hθ ν hU η h610 N)
+
 /-- **Theorem 6.2.2, with an explicit constant.** Under the high-temperature condition (6.10)
 `16 γ₀ p E S e^{4S} ≤ 1`, Property `C(N, γ₀, K₀, K₀)` holds for every number `N` of sites, with
 `K₀ = max 1 (4 p γ₀ (p (1 + γ₀) + 1))`, which depends only on `p` and `γ₀`. -/
+theorem dilutedBanachPropertyC_of_sixteen_mul_le_one {E : Type w} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (p : ℕ) {θ : T → (Fin p → X) → ℝ}
+    (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
+    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) (η : Measure X)
+    [IsProbabilityMeasure η] {γ₀ : ℝ} (h610 : 16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
+    (N : ℕ) :
+    DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ (max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1)))
+      (max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))) := by
+  rcases lt_or_ge γ₀ 0 with hγ₀ | hγ₀
+  · exact dilutedBanachPropertyC_of_neg p θ ν η N hγ₀ _ _
+  have hp : (0 : ℝ) ≤ p := Nat.cast_nonneg _
+  refine (dilutedBanachPropertyC_four_mul_of_sixteen_mul_le_one p hθm hSm hθ ν hU η h610 N).mono
+    (le_max_of_le_right <|
+      le_mul_of_one_le_right (by positivity) (by nlinarith [mul_nonneg hp hγ₀])) le_rfl
+
+/-- **Theorem 6.2.2, with an explicit constant (scalar case).** -/
 theorem dilutedPropertyC_of_sixteen_mul_le_one (p : ℕ) {θ : T → (Fin p → X) → ℝ}
     (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
@@ -188,34 +293,25 @@ theorem dilutedPropertyC_of_sixteen_mul_le_one (p : ℕ) {θ : T → (Fin p → 
     [IsProbabilityMeasure η] {γ₀ : ℝ} (h610 : 16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1)
     (N : ℕ) :
     DilutedPropertyC.{u, v} p θ ν η N γ₀ (max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1)))
-      (max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))) := by
-  rcases lt_or_ge γ₀ 0 with hγ₀ | hγ₀
-  · exact dilutedPropertyC_of_neg p θ ν η N hγ₀ _ _
-  have : Nonempty X := nonempty_of_isProbabilityMeasure η
-  have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary X)
-  have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 4 hU
-  have hVU := integral_exp_mul_le_one_add_mul_integral_mul_exp 4 hVi hU
-  set K₀ := max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))
-  have hp : (0 : ℝ) ≤ p := Nat.cast_nonneg _
-  -- `K₀` dominates `4 p γ₀` and the constant `B*` required by the induction step
-  have hB : 4 * p * γ₀ ≤ K₀ := le_max_of_le_right <|
-    le_mul_of_one_le_right (by positivity) (by nlinarith [mul_nonneg hp hγ₀])
-  have hB' : p * (4 * p * γ₀) * (1 + γ₀ * ∫ t, exp (4 * Sθ t) ∂ν) ≤ K₀ := by
-    refine le_max_of_le_right ?_
-    have h1 : p * (4 * p * γ₀) * (γ₀ * ∫ t, exp (4 * Sθ t) ∂ν) ≤
-        p * (4 * p * γ₀) * γ₀ + p * γ₀ * (16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν) := by
-      nlinarith [mul_le_mul_of_nonneg_left hVU (by positivity : 0 ≤ p * (4 * p * γ₀) * γ₀)]
-    nlinarith [mul_le_mul_of_nonneg_left h610 (mul_nonneg hp hγ₀), mul_nonneg hp hγ₀]
-  have hall : ∀ N, DilutedPropertyC.{u, v} p θ ν η N γ₀ (4 * p * γ₀) K₀ := by
-    intro N
-    induction N using Nat.strong_induction_on with
-    | _ N ih =>
-      rcases lt_or_ge N 2 with h | h
-      · refine dilutedPropertyC_of_le p θ ν η (by positivity)
-          ((?_ : (N : ℝ) ≤ 1).trans (le_max_left _ _))
-        exact_mod_cast Nat.lt_succ_iff.1 h
-      · exact dilutedPropertyC_succ p hθm hSm hθ ν hU η h610 hB' h (ih (N - 1) (by omega))
-  exact (hall N).mono hB le_rfl
+      (max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))) :=
+  dilutedPropertyC_iff_dilutedBanachPropertyC_real.2
+    (dilutedBanachPropertyC_of_sixteen_mul_le_one p hθm hSm hθ ν hU η h610 N)
+
+/-- **Theorem 6.2.2 for functions with values in a real Banach space** (the vector-valued form
+needed for Theorem 6.6.3). There is a constant `K₀`, depending only on `p` and `γ₀`, such that
+under the high-temperature condition (6.10) `16 γ₀ p E S e^{4S} ≤ 1`, Property `C(N, γ₀, K₀, K₀)`
+for functions `f'` with values in `E` holds for every number `N` of sites, every spin space, every
+law of the random function `θ` and every real Banach space `E`. -/
+theorem exists_dilutedBanachPropertyC (p : ℕ) (γ₀ : ℝ) :
+    ∃ K₀ : ℝ, ∀ {X : Type w₁} {T : Type w₂} [MeasurableSpace X] [MeasurableSpace T]
+      {θ : T → (Fin p → X) → ℝ}, Measurable (Function.uncurry θ) → ∀ {Sθ : T → ℝ},
+      Measurable Sθ → (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
+      Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν → ∀ (η : Measure X) [IsProbabilityMeasure η],
+      16 * γ₀ * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 →
+      ∀ (E : Type w₃) [NormedAddCommGroup E] [NormedSpace ℝ E] (N : ℕ),
+        DilutedBanachPropertyC.{u, v, w₃} E p θ ν η N γ₀ K₀ K₀ :=
+  ⟨_, fun hθm _ hSm hθ ν _ hU η _ h610 _ _ _ N =>
+    dilutedBanachPropertyC_of_sixteen_mul_le_one p hθm hSm hθ ν hU η h610 N⟩
 
 /-- **Theorem 6.2.2** (Talagrand). There is a constant `K₀`, depending only on `p` and `γ₀`, such
 that under the high-temperature condition (6.10) `16 γ₀ p E S e^{4S} ≤ 1`, Property

@@ -14,7 +14,9 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 # Bounds on products of scaled Gaussian moments
 
 The moments of a centered Gaussian satisfy `|𝔼 g^n| ≤ n!`. A product of scaled moments
-`∏_k 𝔼 (σ g)^{n_k}` is therefore bounded by `(∏ n_k!) σ^{∑ n_k}`.
+`∏_k 𝔼 (σ g)^{n_k}` is therefore bounded by `(∏ n_k!) σ^{∑ n_k}`.  The first absolute moment
+gives the coupling bound `E |θ_q - θ_{q₀}| ≤ (1/√q₀ + 1/√(1-q₀)) |q - q₀|` for the Gaussian paths
+`θ_q = √q z + √(1-q) ξ` (`integrable_dist_sqrt_path_and_integral_le`).
 -/
 
 @[expose] public section
@@ -97,5 +99,53 @@ theorem abs_prod_integral_pow_scaled_gaussianReal_le {ι : Type*} [Fintype ι] (
       (∏ k, ((c k) ! : ℝ)) * σ ^ (∑ k, c k) := by
   rw [← Finset.prod_pow_eq_pow_sum, ← Finset.prod_mul_distrib]
   exact abs_prod_integral_pow_scaled_gaussianReal_le_prod c fun _ => hσ
+
+/-- **The coupling distance of two Gaussian paths.**  Let `z ∼ μ`, `ξ ∼ ν` be independent with
+`E |z|, E |ξ| ≤ 1` (for instance standard Gaussians, `integral_abs_gaussianReal_le_one`).  For
+`q ∈ [0, 1]` and `q₀ ∈ (0, 1)` the paths `θ_q = √q z + √(1-q) ξ` satisfy
+`E |θ_q - θ_{q₀}| ≤ (1/√q₀ + 1/√(1-q₀)) |q - q₀|`, and the distance is integrable. -/
+theorem integrable_dist_sqrt_path_and_integral_le {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hμ : Integrable (fun t : ℝ => |t|) μ)
+    (hν : Integrable (fun t : ℝ => |t|) ν) (hμ1 : ∫ t, |t| ∂μ ≤ 1) (hν1 : ∫ t, |t| ∂ν ≤ 1)
+    {q q₀ : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1) (hq₀ : q₀ ∈ Set.Ioo (0 : ℝ) 1) :
+    Integrable (fun p : ℝ × ℝ => dist (√q * p.1 + √(1 - q) * p.2) (√q₀ * p.1 + √(1 - q₀) * p.2))
+        (μ.prod ν) ∧
+      ∫ p : ℝ × ℝ, dist (√q * p.1 + √(1 - q) * p.2) (√q₀ * p.1 + √(1 - q₀) * p.2) ∂(μ.prod ν) ≤
+        (1 / √q₀ + 1 / √(1 - q₀)) * |q - q₀| := by
+  set a := √q - √q₀
+  set b := √(1 - q) - √(1 - q₀)
+  have hdist (p : ℝ × ℝ) : dist (√q * p.1 + √(1 - q) * p.2) (√q₀ * p.1 + √(1 - q₀) * p.2) ≤
+      |a| * |p.1| + |b| * |p.2| := by
+    rw [Real.dist_eq, show √q * p.1 + √(1 - q) * p.2 - (√q₀ * p.1 + √(1 - q₀) * p.2) =
+      a * p.1 + b * p.2 by ring, ← abs_mul, ← abs_mul]
+    exact abs_add_le _ _
+  have hR : Integrable (fun p : ℝ × ℝ => |a| * |p.1| + |b| * |p.2|) (μ.prod ν) :=
+    ((hμ.comp_fst ν).const_mul _).add ((hν.comp_snd μ).const_mul _)
+  have hint : Integrable (fun p : ℝ × ℝ =>
+      dist (√q * p.1 + √(1 - q) * p.2) (√q₀ * p.1 + √(1 - q₀) * p.2)) (μ.prod ν) :=
+    hR.mono' (by fun_prop) (ae_of_all _ fun p => by
+      rw [Real.norm_eq_abs, abs_of_nonneg dist_nonneg]; exact hdist p)
+  refine ⟨hint, (integral_mono hint hR hdist).trans ?_⟩
+  -- the square-root increments
+  have hsq {x y : ℝ} (hx : 0 ≤ x) (hy : 0 < y) : |√x - √y| ≤ 1 / √y * |x - y| := by
+    have hy' : 0 < √y := Real.sqrt_pos.2 hy
+    have hsum : 0 < √x + √y := by positivity
+    have hprod : (√x - √y) * (√x + √y) = x - y := by
+      rw [show (√x - √y) * (√x + √y) = √x ^ 2 - √y ^ 2 by ring, Real.sq_sqrt hx,
+        Real.sq_sqrt hy.le]
+    rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ hy', ← hprod, abs_mul,
+      abs_of_pos hsum]
+    exact mul_le_mul_of_nonneg_left (by linarith [Real.sqrt_nonneg x]) (abs_nonneg _)
+  have ha : |a| ≤ 1 / √q₀ * |q - q₀| := hsq hq.1 hq₀.1
+  have hb : |b| ≤ 1 / √(1 - q₀) * |q - q₀| := by
+    refine (hsq (sub_nonneg.2 hq.2) (sub_pos.2 hq₀.2)).trans_eq ?_
+    rw [show 1 - q - (1 - q₀) = -(q - q₀) by ring, abs_neg]
+  rw [integral_add ((hμ.comp_fst ν).const_mul _) ((hν.comp_snd μ).const_mul _),
+    integral_const_mul, integral_const_mul, integral_fun_fst (fun t : ℝ => |t|),
+    integral_fun_snd (fun t : ℝ => |t|)]
+  simp only [probReal_univ, one_smul]
+  calc |a| * ∫ t, |t| ∂μ + |b| * ∫ t, |t| ∂ν ≤ |a| * 1 + |b| * 1 := by gcongr
+    _ ≤ 1 / √q₀ * |q - q₀| + 1 / √(1 - q₀) * |q - q₀| := by linarith
+    _ = _ := by ring
 
 end ProbabilityTheory

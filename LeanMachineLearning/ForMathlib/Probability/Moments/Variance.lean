@@ -99,6 +99,24 @@ theorem integral_prod_sum_mul_nonneg_and_le (μ : Measure α) [IsProbabilityMeas
 
 end FiniteTwoReplica
 
+/-- **Bias-variance decomposition.** For a square integrable `R` on a probability space and any
+constant `m`, `∫ (R - m)² = ∫ (R - ∫ R)² + (∫ R - m)²`. -/
+theorem integral_sq_sub_const_eq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {R : Ω → ℝ} (hR : MemLp R 2 μ) (m : ℝ) :
+    ∫ ω, (R ω - m) ^ 2 ∂μ = ∫ ω, (R ω - ∫ ω', R ω' ∂μ) ^ 2 ∂μ + (∫ ω, R ω ∂μ - m) ^ 2 := by
+  have hi : Integrable R μ := hR.integrable (by norm_num)
+  have hi2 : Integrable (fun ω => R ω ^ 2) μ := hR.integrable_sq
+  have hexp : ∀ c : ℝ, ∫ ω, (R ω - c) ^ 2 ∂μ = ∫ ω, R ω ^ 2 ∂μ - 2 * c * ∫ ω, R ω ∂μ + c ^ 2 := by
+    intro c
+    have : ∀ ω, (R ω - c) ^ 2 = R ω ^ 2 - 2 * c * R ω + c ^ 2 := fun ω => by ring
+    simp_rw [this]
+    have h1 : Integrable (fun ω => R ω ^ 2 - 2 * c * R ω) μ := hi2.sub (hi.const_mul _)
+    rw [integral_add h1 (integrable_const _), integral_sub hi2 (hi.const_mul _),
+      integral_const_mul]
+    simp
+  rw [hexp m, hexp (∫ ω, R ω ∂μ)]
+  ring
+
 end MeasureTheory
 
 namespace ProbabilityTheory

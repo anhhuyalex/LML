@@ -35,16 +35,6 @@ open MeasureTheory ProbabilityTheory Set LatalaGuerra
 
 namespace SpinGlasses
 
-/-- **Chain rule for the square-root parametrization:** if `F' (w) = w J` at `w = β √x` then
-`(d/dx) F (β √x) = (β² / 2) J` for `x > 0`.  Both `x ↦ 𝔼 tanh² (β √x z + h)` and
-`x ↦ 𝔼 log cosh (β √x z + h)` are differentiated through this. -/
-theorem hasDerivAt_comp_mul_sqrt {F : ℝ → ℝ} {β J x : ℝ} (hx : 0 < x)
-    (hF : HasDerivAt F ((β * Real.sqrt x) * J) (β * Real.sqrt x)) :
-    HasDerivAt (fun y => F (β * Real.sqrt y)) (β ^ 2 / 2 * J) x := by
-  refine (hF.comp x ((Real.hasDerivAt_sqrt hx.ne').const_mul β)).congr_deriv ?_
-  have hs : Real.sqrt x ≠ 0 := (Real.sqrt_pos.2 hx).ne'
-  field_simp
-
 /-- The factor `2` of the second derivative of `tanh²` comes out of the Gaussian average. -/
 theorem integral_two_mul_tanh_sq_second_deriv (w h : ℝ) :
     ∫ z : ℝ, 2 * (1 - Real.tanh (w * z + h) ^ 2) * (1 - 3 * Real.tanh (w * z + h) ^ 2)
@@ -63,13 +53,13 @@ theorem hasDerivAt_fixedPointMap_sqrt (β h : ℝ) {x : ℝ} (hx : 0 < x) :
         (1 - 3 * Real.tanh (β * Real.sqrt x * z + h) ^ 2) ∂(gaussianReal 0 1)) x := by
   have h1 := hasDerivAt_fixedPointMap_param h (β * Real.sqrt x)
   rw [integral_two_mul_tanh_sq_second_deriv] at h1
-  refine (hasDerivAt_comp_mul_sqrt hx h1).congr_deriv ?_
+  refine (Real.hasDerivAt_comp_mul_sqrt hx h1).congr_deriv ?_
   ring
 
 /-- For `h ≠ 0`, `𝔼 tanh²(w z + h) > 0`. -/
 theorem fixedPointMap_pos {h : ℝ} (hh : h ≠ 0) (w : ℝ) :
     0 < ∫ z : ℝ, Real.tanh (w * z + h) ^ 2 ∂(gaussianReal 0 1) := by
-  refine integral_pos_of_integrable_nonneg_ne_zero (x := 0) (continuous_tanh_sq_affine w h)
+  refine integral_pos_of_integrable_nonneg_ne_zero (x := 0) (by fun_prop)
     (integrable_tanh_sq_affine w h) (fun z => sq_nonneg _) ?_
   have : Real.tanh h ≠ 0 := by
     rw [Real.tanh_eq_sinh_div_cosh]

@@ -130,14 +130,14 @@ overlap concentration Eq. (2.80) (`integral_interpolating_overlap_sub_sq_le`), a
 Eq. (2.85) (`integral_interpolating_deriv_empirical_variance_le`). -/
 theorem abs_deriv_interpolating_pressure_add_le (D : ℝ) :
     ∃ K L_der : ℝ, 0 ≤ K ∧ 0 ≤ L_der ∧
-      ∀ (N M : ℕ) {s : ℝ} (_hs : s ∈ Ioo (0 : ℝ) 1)
-        {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
-        (_hα : (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1)
-        {q r : ℝ}
-        (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-        (_hr : r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q),
+      ∀ (N M : ℕ) {s : ℝ}, s ∈ Ioo (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
+        ∀ {q r : ℝ},
+        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
         let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
         let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
         let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
@@ -229,14 +229,14 @@ that whenever `u` satisfies (2.7), `α = M / (N + 1)` satisfies `α * K(D) ≤ 1
 `|p_{N+1, M}(u) - F(α, r, q)| ≤ C(D) / (N + 1)` for every `N, M : ℕ`. -/
 theorem abs_perceptron_pressure_sub_rs_free_energy_le (D : ℝ) :
     ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
         let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
         α * K ≤ 1 →
-        ∀ {q r : ℝ}
-          (_hq : q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-          (_hr : r = α * perceptronRhat u q),
+        ∀ {q r : ℝ},
+          q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
+          r = α * perceptronRhat u q →
           let P_g := Measure.pi fun _ : Fin M =>
             Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
           let p_NM : ℝ := ((N : ℝ) + 1)⁻¹ * ∫ g : Fin M → Fin (N + 1) → ℝ,
@@ -298,9 +298,9 @@ system (2.68) has a unique solution `(q, r) ∈ ℝ × ℝ` and the finite-size 
 satisfies `|p_{N+1, M}(u) - p(u)| ≤ C(D) / (N + 1)`. -/
 theorem exists_unique_rs_fixed_point_and_abs_pressure_sub_le (D : ℝ) :
     ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}
-        (_hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
-        (_hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D),
+      ∀ (N M : ℕ) {u : ℝ → ℝ},
+        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
         let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
         α * K ≤ 1 →
         let P_g := Measure.pi fun _ : Fin M =>

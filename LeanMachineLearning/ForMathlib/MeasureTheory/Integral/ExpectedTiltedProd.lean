@@ -9,8 +9,10 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpectedTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.Absorption
 
 
 /-!
@@ -29,8 +31,8 @@ depends on `x` only. The environment is `(ω, z) ∈ Ω × Z`. Two perturbations
   second moments under the tilt of `E` alone, by Fubini and independence of the coordinate;
 * `abs_integral_integral_tilted_prod_mul_le`: the resulting bound (5.62) for the average under
   `E + W`, from `abs_integral_integral_tilted_add_sub_le_weighted`;
-* `integral_tilted_comp_of_map_eq`, `integral_integral_tilted_comp_of_map_eq`: reduction of a
-  nested tilted average over a product space to a single coordinate.
+* `integral_integral_tilted_sq_le_of_centered_prod`: second-moment bound after comparing
+  the full and deleted laws and absorbing the supremum over the observable family.
 -/
 
 @[expose] public section
@@ -49,7 +51,6 @@ theorem integral_integral_tilted_prod_sq_mul_le
     {μ : Measure X} [SFinite μ] {ν : Measure Ξ} [IsProbabilityMeasure ν] {P : Measure Ω}
     [IsFiniteMeasure P] {ρ : Measure Z} [IsProbabilityMeasure ρ] {E f : Ω → X → ℝ}
     {h : Z → Ξ → ℝ} (hE : Measurable fun p : Ω × X => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω)))
     (hf : Measurable fun p : Ω × X => f p.1 p.2) (hh : Measurable fun p : Z × Ξ => h p.1 p.2)
     {F H : ℝ} (hfb : ∀ ω x, |f ω x| ≤ F) (hhb : ∀ z ξ, |h z ξ| ≤ H) :
     ∫ p : Ω × Z, ∫ a : X × Ξ, (h p.2 a.2 * f p.1 a.1) ^ 2
@@ -61,14 +62,13 @@ theorem integral_integral_tilted_prod_sq_mul_le
   have haa : Measurable fun ω => ∫ x, f ω x ^ 2 ∂μ.tilted (E ω) :=
     measurable_integral_tilted_dep hE hmf2
   have haab : ∀ ω, |∫ x, f ω x ^ 2 ∂μ.tilted (E ω)| ≤ F ^ 2 := fun ω => by
-    have := hprob ω
-    exact abs_integral_le_of_forall_abs_le _ fun x => by
-      rw [abs_of_nonneg (sq_nonneg _)]; exact hsq (hfb ω x)
+    simpa only [Real.norm_eq_abs] using norm_integral_tilted_le_of_forall_norm_le
+      (Y := fun x => f ω x ^ 2) (sq_nonneg F) fun x => by
+        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]; exact hsq (hfb ω x)
   -- pointwise in the environment
   have hpt : ∀ p : Ω × Z, ∫ a : X × Ξ, (h p.2 a.2 * f p.1 a.1) ^ 2
       ∂(μ.prod ν).tilted (fun a => E p.1 a.1) ≤ H ^ 2 * ∫ x, f p.1 x ^ 2 ∂μ.tilted (E p.1) := by
     intro p
-    have := hprob p.1
     rw [tilted_prod_comp_fst μ ν (E p.1)]
     have hfm : Measurable fun x => f p.1 x := hf.comp (measurable_const.prodMk measurable_id)
     have hhm : Measurable fun ξ => h p.2 ξ := hh.comp (measurable_const.prodMk measurable_id)
@@ -115,7 +115,6 @@ theorem integral_integral_tilted_prod_sub_sq_le
     {μ : Measure X} [SFinite μ] {ν : Measure Ξ} [IsProbabilityMeasure ν] {P : Measure Ω}
     [IsFiniteMeasure P] {ρ : Measure Z} [IsProbabilityMeasure ρ] {E : Ω → X → ℝ}
     {γ : Z → Ξ → ℝ} {W : Ω × Z → X × Ξ → ℝ} (hE : Measurable fun p : Ω × X => E p.1 p.2)
-    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω)))
     (hγ : Measurable fun p : Z × Ξ => γ p.1 p.2)
     (hW : Measurable fun p : (Ω × Z) × (X × Ξ) => W p.1 p.2)
     {w : ℝ} (hγb : ∀ z ξ, |γ z ξ| ≤ w) (hWb : ∀ p a, |W p a| ≤ w) {Sb : ℝ}
@@ -144,14 +143,15 @@ theorem integral_integral_tilted_prod_sub_sq_le
     exact this
   have hΨ0 : ∀ r, 0 ≤ Ψ r := fun r => by rw [hΨ]; exact integral_nonneg fun _ => sq_nonneg _
   have hΨb : ∀ r, |Ψ r| ≤ (2 * w) ^ 2 := fun r => by
-    have := hprob r.1
     rw [hΨ]
-    exact abs_integral_le_of_forall_abs_le _ fun x => by
-      rw [abs_of_nonneg (sq_nonneg _)]; exact hsq (hdb (r.1, r.2.1) (x, r.2.2))
+    simpa only [Real.norm_eq_abs] using norm_integral_tilted_le_of_forall_norm_le
+      (Y := fun x => (W (r.1, r.2.1) (x, r.2.2) - γ r.2.1 r.2.2) ^ 2) (sq_nonneg (2 * w))
+      fun x => by
+        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+        exact hsq (hdb (r.1, r.2.1) (x, r.2.2))
   -- the inner integral over the product is an iterated integral
   have hin : ∀ p : Ω × Z, ∫ a : X × Ξ, (W p a - γ p.2 a.2) ^ 2
       ∂(μ.prod ν).tilted (fun a => E p.1 a.1) = ∫ ξ, Ψ (p.1, (p.2, ξ)) ∂ν := fun p => by
-    have := hprob p.1
     rw [tilted_prod_comp_fst μ ν (E p.1)]
     have hm : Measurable fun a : X × Ξ => (W p a - γ p.2 a.2) ^ 2 :=
       ((hW.comp (f := fun a : X × Ξ => (p, a)) (by fun_prop)).sub
@@ -226,7 +226,6 @@ theorem abs_integral_integral_tilted_prod_mul_le
         l⁻¹ * Sb) / 2) := by
   have hprob' : ∀ p : Ω × Z, IsProbabilityMeasure ((μ.prod ν).tilted fun a => E p.1 a.1) :=
     fun p => by
-      have := hprob p.1
       rw [tilted_prod_comp_fst μ ν (E p.1)]
       infer_instance
   have hE' : Measurable fun q : (Ω × Z) × (X × Ξ) => E q.1.1 q.2.1 :=
@@ -247,53 +246,138 @@ theorem abs_integral_integral_tilted_prod_mul_le
   have h0 := integral_integral_tilted_prod_mul_eq_zero (μ := μ) (ν := ν) (P := P) (ρ := ρ)
     (E := E) (f := f) (h := h) (γ := γ) hfix
   have h2 := integral_integral_tilted_prod_sq_mul_le (μ := μ) (ν := ν) (P := P) (ρ := ρ)
-    hE hprob hf hh hfb hhb
+    hE hf hh hfb hhb
   have h3 := integral_integral_tilted_prod_sub_sq_le (μ := μ) (ν := ν) (P := P) (ρ := ρ)
-    hE hprob hγ hW hγb hWb hSb
+    hE hγ hW hγb hWb hSb
   rw [h0, sub_zero] at hmain
   refine hmain.trans (mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le)
   have := mul_le_mul_of_nonneg_left h2 hl.le
   have := mul_le_mul_of_nonneg_left h3 (inv_nonneg.2 hl.le)
   linarith
 
-
-section Coordinate
-
-variable {Z₀ Ξ₀ : Type*} [MeasurableSpace Z₀] [MeasurableSpace Ξ₀]
-
-/-- Integrals against a tilted measure along a measurable map: if the energy factors through `T`
-and `T` pushes `μ` to `ν`, an observable of `T` has the same average under `μ.tilted (e ∘ T)` as
-the observable has under `ν.tilted e`. -/
-theorem integral_tilted_comp_of_map_eq {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
-    {μ : Measure A} {ν : Measure B} {T : A → B} (hT : Measurable T) (hmap : μ.map T = ν)
-    {e φ : B → ℝ} (he : Measurable e) (hφ : Measurable φ) :
-    ∫ a, φ (T a) ∂μ.tilted (e ∘ T) = ∫ b, φ b ∂ν.tilted e := by
-  have hm := map_tilted_comp_of_aemeasurable (μ := μ) hT.aemeasurable (e := e)
-    (by rw [hmap]; exact he.aemeasurable)
-  rw [hmap] at hm
-  rw [← hm, integral_map (hT.aemeasurable.mono_ac (tilted_absolutelyContinuous _ _))
-    (hm ▸ hφ.aestronglyMeasurable)]
-
-/-- **Reduction of a nested tilted average to coordinates.** If `T_z`, `T_ξ` push `ρ`, `ν` to
-`ρ₀`, `ν₀`, then the average over `z` of the `ν.tilted (γ ∘ (T_z z, T_ξ ·))`-average of
-`h (T_z z, T_ξ ·)` is the same average computed on the coordinate spaces. -/
-theorem integral_integral_tilted_comp_of_map_eq {Z Ξ : Type*} [MeasurableSpace Z]
-    [MeasurableSpace Ξ] {ρ : Measure Z} {ν : Measure Ξ} {ρ₀ : Measure Z₀} {ν₀ : Measure Ξ₀}
-    {Tz : Z → Z₀} {Tξ : Ξ → Ξ₀} (hTz : Measurable Tz) (hTξ : Measurable Tξ)
-    (hρ : ρ.map Tz = ρ₀) (hν : ν.map Tξ = ν₀) {h γ : Z₀ → Ξ₀ → ℝ}
-    (hh : Measurable fun p : Z₀ × Ξ₀ => h p.1 p.2) (hγ : Measurable fun p : Z₀ × Ξ₀ => γ p.1 p.2) :
-    ∫ z, ∫ ξ, h (Tz z) (Tξ ξ) ∂ν.tilted (fun ξ => γ (Tz z) (Tξ ξ)) ∂ρ =
-      ∫ z, ∫ ξ, h z ξ ∂ν₀.tilted (γ z) ∂ρ₀ := by
-  have hin : ∀ z, ∫ ξ, h (Tz z) (Tξ ξ) ∂ν.tilted (fun ξ => γ (Tz z) (Tξ ξ)) =
-      ∫ ξ, h (Tz z) ξ ∂ν₀.tilted (γ (Tz z)) := fun z =>
-    integral_tilted_comp_of_map_eq (e := γ (Tz z)) (φ := h (Tz z)) hTξ hν
-      (hγ.comp (measurable_const.prodMk measurable_id))
-      (hh.comp (measurable_const.prodMk measurable_id))
-  simp_rw [hin]
-  have hm : Measurable fun z => ∫ ξ, h z ξ ∂ν₀.tilted (γ z) :=
-    measurable_integral_tilted_dep hγ hh
-  rw [← hρ, integral_map hTz.aemeasurable (hρ ▸ hm.aestronglyMeasurable)]
-
-end Coordinate
+/-- Close the second-moment bound for a family of observables after separating one independent
+coordinate. The centered term couples the deleted observable to the fresh coordinate. -/
+theorem integral_integral_tilted_sq_le_of_centered_prod
+    {Ω X Z Ξ T : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [MeasurableSpace Z]
+    [MeasurableSpace Ξ] {P : Measure Ω} [IsProbabilityMeasure P] {μ : Measure X}
+    [IsProbabilityMeasure μ] {ρ : Measure Z} [IsProbabilityMeasure ρ] {ν : Measure Ξ}
+    [IsProbabilityMeasure ν] {E₀ : Ω → X → ℝ} {W : Ω × Z → X × Ξ → ℝ}
+    {G : T → Z → Ξ → ℝ} {B : Z → Ξ → ℝ} {F : T → Ω → X → ℝ}
+    {A : T → Ω × Z → X × Ξ → ℝ} (he₀ : Measurable (Function.uncurry E₀))
+    (hW : Measurable (Function.uncurry W)) (hBm : Measurable (Function.uncurry B))
+    (hFm : ∀ x, Measurable (Function.uncurry (F x)))
+    (hAm : ∀ x, Measurable (Function.uncurry (A x)))
+    (hGm : ∀ x, Measurable (Function.uncurry (G x)))
+    {w d : ℝ} (hw : 0 < w) (hd : 0 ≤ d) (hsmall : 4 * Real.exp 4 * w ≤ 1)
+    {Ebound : Ω → ℝ} (hE₀b : ∀ ω a, E₀ ω a ≤ Ebound ω)
+    (hWb : ∀ p t, |W p t| ≤ w) (hBb : ∀ z ξ, |B z ξ| ≤ w)
+    (hFb : ∀ x ω a, |F x ω a| ≤ 2 * w) (hAb : ∀ x p t, |A x p t| ≤ 2 * w)
+    (hGb : ∀ x z ξ, |G x z ξ| ≤ 2 * w)
+    (hdiff : ∀ x (p : Ω × Z) (t : X × Ξ), |F x p.1 t.1 - A x p t| ≤ d)
+    (hcenter : ∀ x, ∫ z, ∫ ξ, G x z ξ ∂ν.tilted (B z) ∂ρ = 0)
+    (field : Z → Ξ → T)
+    (hfield : ∀ ω z a ξ, W (ω, z) (a, ξ) - B z ξ = F (field z ξ) ω a)
+    (y : T) :
+    let E (p : Ω × Z) (t : X × Ξ) := E₀ p.1 t.1 + W p t
+    let a (x : T) := ∫ p, ∫ t, (A x p t) ^ 2 ∂(μ.prod ν).tilted (E p) ∂P.prod ρ
+    (∀ x, a x ≤ (∫ p, ∫ t, G x p.2 t.2 * F x p.1 t.1
+      ∂(μ.prod ν).tilted (E p) ∂P.prod ρ) + 2 * w * d) →
+    a y ≤ 8 * d := by
+  intro E a hcav
+  let : Nonempty T := ⟨y⟩
+  let b (x : T) := ∫ z, ∫ ξ, (F x z ξ) ^ 2 ∂μ.tilted (E₀ z) ∂P
+  have hp : Measurable (fun p : (Ω × Z) × (X × Ξ) => (p.1.1, p.2.1)) :=
+    measurable_fst.fst.prodMk measurable_snd.fst
+  have hEm₀ := he₀.comp hp
+  have hEm : Measurable (Function.uncurry E) := hEm₀.add hW
+  have hprob₀ (z) : IsProbabilityMeasure (μ.tilted (E₀ z)) :=
+    isProbabilityMeasure_tilted_of_ae_le
+      (he₀.comp (measurable_const.prodMk measurable_id)).aemeasurable (ae_of_all _ (hE₀b z))
+  have hEbound (p t) : E p t ≤ Ebound p.1 + w :=
+    add_le_add (hE₀b p.1 t.1) ((le_abs_self _).trans (hWb p t))
+  have hprob (p) : IsProbabilityMeasure ((μ.prod ν).tilted (E p)) :=
+    isProbabilityMeasure_tilted_of_ae_le
+      (hEm.comp (measurable_const.prodMk measurable_id)).aemeasurable (ae_of_all _ (hEbound p))
+  have hbd (x : T) : 0 ≤ a x ∧ a x ≤ (2 * w) ^ 2 := by
+    let (p : Ω × Z) : IsProbabilityMeasure ((μ.prod ν).tilted (E p)) := hprob p
+    exact integral_integral_sq_le_of_abs_le (P := P.prod ρ) (hAb x)
+  let S := ⨆ x, a x
+  have hbdd : BddAbove (Set.range a) := ⟨(2 * w) ^ 2, fun _ ⟨x, hx⟩ => hx ▸ (hbd x).2⟩
+  have haS (x : T) : a x ≤ S := le_ciSup hbdd x
+  have hS : 0 ≤ S := (hbd y).1.trans (haS y)
+  have hw1 : w ≤ 1 := by
+    have he : 1 ≤ Real.exp 4 := Real.one_le_exp (by norm_num)
+    nlinarith [mul_le_mul_of_nonneg_right he hw.le]
+  let C := Real.exp (2 * w) * (S + 4 * w * d)
+  have hcmp (x : T) : b x ≤ C := by
+    let J (p : Ω × Z) (t : X × Ξ) := (F x p.1 t.1) ^ 2
+    have hJ : Measurable (Function.uncurry J) := ((hFm x).comp hp).pow_const 2
+    have hJb (p t) : J p t ≤ (2 * w) ^ 2 := by
+      simpa only [J, sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (hFb x p.1 t.1) 2
+    have h₁ := integral_integral_tilted_le_exp_mul_of_abs_sub_le (μ := μ.prod ν)
+      (P := P.prod ρ) (E₀ := E) (E₁ := fun p t => E₀ p.1 t.1)
+      hEm hEm₀ (B := fun p => Ebound p.1 + w) hEbound
+      (C := w) (fun p t => by
+        simpa only [E, sub_add_eq_sub_sub, sub_self, zero_sub, abs_neg] using hWb p t)
+      hJ (fun _ _ => sq_nonneg _) hJb
+    have hfirst :
+        (∫ p : Ω × Z, ∫ t, J p t ∂(μ.prod ν).tilted (fun t => E₀ p.1 t.1) ∂P.prod ρ) = b x := by
+      have hin (p : Ω × Z) :
+          (∫ t, J p t ∂(μ.prod ν).tilted (fun t => E₀ p.1 t.1)) =
+            ∫ a, (F x p.1 a) ^ 2 ∂μ.tilted (E₀ p.1) := by
+        rw [tilted_prod_comp_fst]
+        exact integral_prod_fun_fst_of_isProbabilityMeasure (μ.tilted (E₀ p.1)) ν
+          (fun a : X => (F x p.1 a) ^ 2)
+      simp_rw [hin]
+      exact integral_prod_fun_fst_of_isProbabilityMeasure P ρ
+        (fun z : Ω => ∫ a, (F x z a) ^ 2 ∂μ.tilted (E₀ z))
+    have h₂ := integral_integral_tilted_sq_le_add_of_abs_sub_le hEm hprob
+      (P := P.prod ρ) ((hFm x).comp hp) (hAm x)
+      (fun p t => hFb x p.1 t.1) (hAb x) (hdiff x)
+    change (∫ p, ∫ t, J p t ∂(μ.prod ν).tilted (E p) ∂P.prod ρ) ≤
+      a x + (2 * w + 2 * w) * d at h₂
+    rw [hfirst] at h₁
+    exact h₁.trans (mul_le_mul_of_nonneg_left (h₂.trans (by linarith [haS x]))
+      (Real.exp_nonneg _))
+  have hstep (x : T) : a x ≤ (1 / 2 : ℝ) * S + 4 * d := by
+    have hcross := abs_integral_integral_tilted_prod_mul_le
+      (μ := μ) (ν := ν) (P := P) (ρ := ρ) (E := E₀) (f := F x) (h := G x) (γ := B)
+      (W := W) he₀ hprob₀ (hFm x) (hGm x) hBm hW (hFb x) (hGb x) hBb hWb (hcenter x)
+      (Sb := C) (fun z ξ => by simpa only [hfield] using hcmp (field z ξ))
+      (l := (2 * w)⁻¹) (inv_pos.mpr (mul_pos (by norm_num) hw))
+    have hrec : (2 * w)⁻¹ * (2 * w) ^ 2 = 2 * w := by
+      field_simp
+    have hcross' : |∫ p, ∫ t, G x p.2 t.2 * F x p.1 t.1
+        ∂(μ.prod ν).tilted (E p) ∂P.prod ρ| ≤ 2 * Real.exp 4 * w * (S + 4 * w * d) := by
+      have he : Real.exp (2 * w) * Real.exp (2 * w) ≤ Real.exp 4 := by
+        rw [← Real.exp_add]; exact Real.exp_le_exp.mpr (by linarith)
+      have hbc : b x ≤ C := hcmp x
+      calc
+        _ ≤ Real.exp (2 * w) * ((2 * w * b x + 2 * w * C) / 2) := by
+          simpa only [E, b, ← mul_assoc, hrec, inv_inv] using hcross
+        _ ≤ Real.exp (2 * w) * (2 * w * C) := by
+          refine mul_le_mul_of_nonneg_left ?_ (Real.exp_nonneg _)
+          linarith [mul_le_mul_of_nonneg_left hbc (show 0 ≤ 2 * w by positivity)]
+        _ = 2 * w * (S + 4 * w * d) * (Real.exp (2 * w) * Real.exp (2 * w)) := by
+          dsimp [C]; ring
+        _ ≤ _ := by
+          calc
+            _ ≤ 2 * w * (S + 4 * w * d) * Real.exp 4 :=
+              mul_le_mul_of_nonneg_left he (by positivity)
+            _ = _ := by ring
+    have hnonneg : 0 ≤ S + 4 * w * d := by positivity
+    have hsmall' : 2 * Real.exp 4 * w ≤ 1 / 2 := by linarith
+    calc
+      a x ≤ 2 * Real.exp 4 * w * (S + 4 * w * d) + 2 * w * d :=
+        (hcav x).trans (add_le_add ((le_abs_self _).trans hcross') le_rfl)
+      _ ≤ (1 / 2 : ℝ) * (S + 4 * w * d) + 2 * w * d :=
+        add_le_add (mul_le_mul_of_nonneg_right hsmall' hnonneg) le_rfl
+      _ ≤ _ := by nlinarith [mul_le_mul_of_nonneg_right hw1 hd]
+  have hSbound : S ≤ 8 * d := by
+    have hh := iSup_le_div_of_le_add_mul_add_mul_iSup hbdd
+      (θ₁ := 0) (θ₂ := 1 / 2) (c := 4 * d) le_rfl (by norm_num)
+      (fun x => by simpa only [S, zero_mul, add_zero, zero_add, add_comm] using hstep x)
+    exact hh.trans_eq (by ring)
+  exact (haS y).trans hSbound
 
 end MeasureTheory

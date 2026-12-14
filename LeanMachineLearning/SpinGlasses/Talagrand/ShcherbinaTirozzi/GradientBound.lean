@@ -55,7 +55,7 @@ private theorem norm_integral_smul_sub_mean_le_of_lipschitz {κ h : ℝ} (hκ : 
   have hum := hu.measurable_of_univ
   have key := norm_integral_smul_sub_integral_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
     (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ MeasurableSet.univ
-    (NeZero.ne _) (measurable_shcherbinaTirozziHamiltonian_apply κ h hum g g₀)
+    (NeZero.ne _)
     (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziHamiltonian hκ hum hu0 g g₀))
     (fun x _ y _ => shcherbinaTirozziHamiltonian_midpoint_gap κ h hu g g₀ x y) hκ
     (F := F) (f := f) hA (fun x _ y _ => hlip x y)
@@ -586,7 +586,6 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozzi_overlap_line (κ₀ h₀ D 
     rw [hGt t]; exact isProbabilityMeasure_shcherbinaTirozziGibbs hκ0 hum hu0 _ _
   have hidt : ∀ t, MemLp (fun σ : ℝ^N => σ) 2 (G t) := fun t => by
     rw [hGt t]; exact memLp_id_shcherbinaTirozziGibbs hκ0 hum hu0 _ _
-  have := hprob 0
   have hid := hidt 0
   set B : ℝ := N + Real.sqrt (∑ k, ∑ i, g k i ^ 2) + ∑ i, g₀ i ^ 2 with hB
   have hB0 : 0 ≤ B := add_nonneg (by positivity) (Finset.sum_nonneg fun i _ => sq_nonneg _)
@@ -624,7 +623,6 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozzi_overlap_line (κ₀ h₀ D 
   have hfun : (fun t => ∫ p, (N : ℝ)⁻¹ * ⟪p.1, p.2⟫ ∂((G t).prod (G t))) =
       fun t => (N : ℝ)⁻¹ * ∑ i, (∫ σ, σ i ∂(G t)) ^ 2 := by
     funext t
-    have := hprob t
     have h1 := (hidt t).integrable one_le_two
     rw [integral_const_mul]
     have h2 : ∫ p, ⟪p.1, p.2⟫ ∂((G t).prod (G t)) = ‖∫ σ, σ ∂(G t)‖ ^ 2 := by
