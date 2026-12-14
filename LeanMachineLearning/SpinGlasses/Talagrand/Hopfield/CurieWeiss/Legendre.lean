@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.LargeDeviations
 import Mathlib.Analysis.Convex.Deriv
+import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 
 /-!
 # Legendre duality and the convex envelope for the Curie--Weiss rate function
@@ -76,11 +77,7 @@ private theorem curieWeiss_zero_field_rate_nonneg (β : ℝ) :
         (β * y ^ 2 / 2 + 0 * y + Real.binEntropy ((1 + y) / 2)) := by
   refine ⟨0, fun y hy => ?_⟩
   obtain ⟨t₀, ht₀, hmax⟩ := Real.exists_isMaxOn_sq_add_binEntropy β 0
-  have hΦ : sSup ((fun t : ℝ =>
-      β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1) =
-      β * t₀ ^ 2 / 2 + 0 * t₀ + Real.binEntropy ((1 + t₀) / 2) :=
-    IsGreatest.csSup_eq ⟨⟨t₀, ht₀, rfl⟩, by rintro _ ⟨u, hu, rfl⟩; exact hmax hu⟩
-  rw [hΦ]
+  rw [(hmax.isGreatest_image ht₀).csSup_eq]
   exact sub_nonneg.2 (hmax hy)
 
 private theorem curieWeiss_biconjugate_eq_envelope_on_Icc (β : ℝ) {m : ℝ}
@@ -325,8 +322,7 @@ theorem curieWeiss_convexEnvelope_zero_lt_rate_of_one_lt {β : ℝ} (hβ : 1 < �
     (Or.inl rfl)
   set φ₀ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)
   set Φ₀ : ℝ := sSup (φ₀ '' Icc (-1 : ℝ) 1)
-  have hΦ : Φ₀ = φ₀ m := IsGreatest.csSup_eq ⟨⟨m, hm_mem, rfl⟩, by
-    rintro _ ⟨t, ht, rfl⟩; exact hmax_m ht⟩
+  have hΦ : Φ₀ = φ₀ m := (hmax_m.isGreatest_image hm_mem).csSup_eq
   have hnot_max : ¬ IsMaxOn φ₀ (Icc (-1 : ℝ) 1) 0 := by
     rw [Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm_pos hroot hzero_mem]
     rintro (h0 | h0) <;> linarith
@@ -346,8 +342,7 @@ theorem curieWeiss_convexEnvelope_zero_lt_rate_of_one_lt {β : ℝ} (hβ : 1 < �
   have hIneg_eq : Φ₀ - φ₀ (-m) = 0 := by
     have hmax_neg := (Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm_pos hroot hneg_mem).2
       (Or.inr rfl)
-    have hΦ' : Φ₀ = φ₀ (-m) := IsGreatest.csSup_eq ⟨⟨-m, hneg_mem, rfl⟩, by
-      rintro _ ⟨t, ht, rfl⟩; exact hmax_neg ht⟩
+    have hΦ' : Φ₀ = φ₀ (-m) := (hmax_neg.isGreatest_image hneg_mem).csSup_eq
     rw [hΦ', sub_self]
   rw [hIm_eq] at hle_m
   rw [hIneg_eq] at hle_neg

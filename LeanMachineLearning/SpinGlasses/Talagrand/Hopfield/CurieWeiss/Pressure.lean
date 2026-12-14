@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GroupedBounds
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
+import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 
 /-!
 # The pressure of the Curie--Weiss model
@@ -108,11 +109,7 @@ theorem tendsto_inv_mul_log_sum_exp_sq_add (β h : ℝ) :
       atTop (𝓝 (sSup ((fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) ''
         Icc (-1 : ℝ) 1))) := by
   obtain ⟨t₀, ht₀, hmax⟩ := Real.exists_isMaxOn_sq_add_binEntropy β h
-  have hsup : sSup ((fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) ''
-      Icc (-1 : ℝ) 1) = β * t₀ ^ 2 / 2 + h * t₀ + Real.binEntropy ((1 + t₀) / 2) :=
-    IsGreatest.csSup_eq ⟨⟨t₀, ht₀, rfl⟩, by
-      rintro _ ⟨t, ht, rfl⟩; exact hmax ht⟩
-  rw [hsup]
+  rw [(hmax.isGreatest_image ht₀).csSup_eq]
   exact tendsto_inv_mul_log_sum_exp_sq_add_of_isMaxOn β h ht₀ hmax
 
 /-- **Pressure along any sequence of finite spin index types**: the partition function depends
