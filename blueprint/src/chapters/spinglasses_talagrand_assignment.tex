@@ -19,11 +19,14 @@ A node carries a ``leanok'' mark only after its Lean declaration compiles. Done 
 embedding sums and the identities of Section~7.3 with the exchangeability of the cost matrix
 (Sections~\ref{sec:sg-tal:assign-embedding-sum} and~\ref{sec:sg-tal:assign-cavity}); the
 uniform-cost weight law and the random weighted sums of Section~7.4
-(Section~\ref{sec:sg-tal:assign-weights}); and the quadratic transportation-cost distance with
-Lemma~7.5.2 and the truncation step (7.84) (Section~\ref{sec:sg-tal:assign-transport}). Open: the
-compactness Lemma~7.6.3, the law of large numbers for empirical measures, the decoupling
-Theorems~7.4.1 and~7.4.7, the empirical measures of Section~7.5, the operators and the main
-Theorem~7.1.2 of Section~7.6, and the free energy (Theorem~7.1.4, which is false as printed; see
+(Section~\ref{sec:sg-tal:assign-weights}); the quadratic transportation-cost distance with
+Lemma~7.5.2 and the truncation step (7.84) (Section~\ref{sec:sg-tal:assign-transport}); the
+decoupling Theorems~7.4.1 and~7.4.7 and the concentration Theorem~7.5.1 of the empirical measures
+(Section~\ref{sec:sg-tal:assign-empirical}); and the operators of Section~7.6 with the main
+Theorem~7.1.2, in the sampling form of Propositions~7.6.2 and~7.6.5
+(Section~\ref{sec:sg-tal:assign-operators}). Open: the identification of the operators with the
+Poisson formulas (7.9)--(7.10), the printed forms (7.85) and (7.89) of Propositions~7.6.4
+and~7.6.6, and the free energy (Theorem~7.1.4, which is false as printed; see
 Remark~\ref{rem:sg-tal:assign-errata-7-13}).
 \end{remark}
 
@@ -867,7 +870,9 @@ satisfying the slack condition $24\gamma\le s$ and $s+2\le\text{slack}$.
 (7.45) whose hypothesis $M\ge\lfloor N(1+\alpha)\rfloor$ fails along the induction, and omits the
 proof of (7.48) and the $\beta^3$ tracking needed for (7.46)--(7.47). Lean replaces the recursion
 by the direct negative-correlation bounds (Lemma~\ref{lem:sg-tal:assign-embedding-sum-correlation}),
-giving sharper bounds and explicit constants uniform in $\beta$ and $N$.
+giving sharper bounds and explicit constants uniform in $\beta$ and $N$. The book's proof also
+writes ``$b'\le2b$'' where it means $\beta'\le2\beta$ (line 16364), and its ``we assume $\alpha\le1$''
+(line 16354) is not without loss of generality, since Proposition~7.6.1 assumes $M\le2N$.
 (4) \emph{Differences recorded.} The direct negative-correlation proof, the removal of $\alpha\le 1$,
 and the explicit $\beta^3/N$ rate for $L$.
 \end{remark}
@@ -1257,6 +1262,350 @@ and Corollary~7.5.5 are stated quantitatively for bounded Lipschitz test functio
 for the tent-function partition bound of Lemma~\ref{lem:sg-tal:assign-tent-bound}.
 \end{remark}
 
+\section{The operators and the main theorem (Talagrand, Section~7.6)}\label{sec:sg-tal:assign-operators}
+
+The book defines the operators $A$ and $B$ by the Poisson formulas (7.9)--(7.10), but its proofs
+use only the ``defining properties'' (7.82) and (7.87) of Propositions~7.6.2 and~7.6.5, and it
+leaves the equivalence of the two descriptions to the reader (line 16949). The formalization
+follows the book's proofs: $A(\mu)$ and $B(\nu)$ are characterized by the sampling estimates
+(7.82) and (7.87) (gate G4 of the plan). Below, $a_N(\ell)=e^{-\beta NX_\ell}$ with $X_\ell$
+i.i.d.\ uniform on $[0,1]$, $\gamma=\beta N$, and $\Delta$ is the quadratic transportation cost.
+
+\begin{lemma}[Lemma~7.6.9, minimum coupling]\label{lem:sg-tal:assign-lemma-7-6-9}
+\lean{SpinGlasses.map_one_sub_pow_min_unif, SpinGlasses.lemma_7_6_9_minCoupling,
+  SpinGlasses.integral_sub_exp_neg_mul_le}
+\leanok
+\talsource{Lemma~7.6.9 (line 17163), (7.94)}
+Let $X_1,\dots,X_R$ ($R\ge1$) be i.i.d.\ uniform on $[0,1]$, $m=\min_\ell X_\ell$ and
+$V=1-(1-m)^R$. Then $V$ is uniform on $[0,1]$, and for every $\gamma>0$ the variables
+$Y=e^{-\gamma V}$ and $Y'=\sum_{\ell\le R}e^{-\gamma RX_\ell}$ satisfy
+$\mathrm E|Y-Y'|\le 2/(\gamma(\gamma+1))$ and $\mathrm E(Y-Y')^2\le 9/(4\gamma^2)$. Moreover,
+for $0<\gamma_1\le\gamma_2$, $0\le\mathrm E(e^{-\gamma_1X}-e^{-\gamma_2X})\le1/\gamma_1-1/\gamma_2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+The law of $m$ is computed from $P(m>x)=(1-x)^R$. Put $b^*=e^{-\gamma Rm}$. Bernoulli's
+inequality gives $V\le Rm$, hence $b^*\le Y$, and $b^*\le Y'$ because $m$ is one of the $X_\ell$.
+So $\mathrm E|Y-Y'|\le\mathrm E(Y-b^*)+\mathrm E(Y'-b^*)$ and
+$\mathrm E(Y-Y')^2\le\mathrm E(Y-b^*)+\mathrm E(Y'^2-b^{*2})$, and all these expectations are
+computed explicitly. The last bound holds because $\gamma\mapsto(1-e^{-\gamma})/\gamma$ has
+derivative in $[-1/\gamma^2,0]$.
+\end{proof}
+
+\begin{proposition}[Proposition~7.6.8, block repetition]\label{prop:sg-tal:assign-prop-7-6-8}
+\lean{SpinGlasses.transportCost_edist_sq_inv_sum_blockRepeat_le,
+  SpinGlasses.lintegral_sq_sum_div_sq_mul_sq_le_of_indep}
+\leanok
+\uses{lem:sg-tal:assign-lemma-7-6-9, lem:sg-tal:assign-lemma-7-4-8}
+\talsource{Proposition~7.6.8 (line 17152), (7.93)}
+Let $\gamma\ge1$, $R\ge1$, $u\in[0,1]^M$ and $s$ with $s+2\le\sum_\ell u(\ell)$ and
+$16\gamma\le s$. Let $\tilde u$ repeat each $u(\ell)$ exactly $R$ times. Then
+\[
+\Delta\Big(\mathcal L\Big(\frac1{\sum_{\ell\le M}a_\gamma(\ell)u(\ell)}\Big),
+\mathcal L\Big(\frac1{\sum_{p\le MR}a_{\gamma R}(p)\tilde u(p)}\Big)\Big)
+\le\Big(\frac{9M}{4\gamma^2}+\frac{4M^2}{\gamma^4}\Big)\cdot2\Big(\frac{2e\gamma}{s}\Big)^4 .
+\]
+With $\gamma=\beta N$, $M\le\kappa N$ and $s$ of order $\alpha N$ this is at most $K(\alpha,\kappa)/N$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+Couple each weight $a_\gamma(\ell)$ with the sum of its $R$ repeated weights by
+Lemma~\ref{lem:sg-tal:assign-lemma-7-6-9}. Write the difference of the inverses as
+$\sum_\ell D_\ell u(\ell)/(SS')$, expand the square into diagonal and off-diagonal terms, and
+bound the negative fourth moments of the sums with one or two coordinates removed by
+Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8}.
+\end{proof}
+
+\begin{proposition}[Proposition~7.6.7, equal numbers of columns, repaired]\label{prop:sg-tal:assign-prop-7-6-7}
+\lean{SpinGlasses.transportCost_edist_sq_inv_sum_sameCard_le}
+\leanok
+\uses{lem:sg-tal:assign-lemma-7-6-9, prop:sg-tal:assign-prop-7-4-5, prop:sg-tal:assign-prop-7-6-8}
+\talsource{Proposition~7.6.7 (line 17097), (7.91)--(7.92)}
+Let $1\le\gamma'\le\gamma$, $u,u'\in[0,1]^M$ and $s$ with $s+2\le\sum u$, $s+2\le\sum u'$ and
+$24\gamma\le s$. With $d=1/\gamma'-1/\gamma$ and $M_4=2(2e\gamma/s)^4$,
+\begin{multline*}
+\Delta\Big(\mathcal L\Big(\frac1{\sum_\ell a_\gamma(\ell)u(\ell)}\Big),
+\mathcal L\Big(\frac1{\sum_\ell a_{\gamma'}(\ell)u'(\ell)}\Big)\Big)
+\le2(Md+M^2d^2)M_4\\
++2\Big(4\Big(\frac{2e\gamma}{s}\Big)^4\Big(\frac{(\sum_\ell(u-u')(\ell))^2}{\gamma^2}
++\frac{\sum_\ell(u-u')(\ell)^2}{2\gamma}\Big)
++\frac{80}{\gamma^2}\Big(\frac{2e\gamma}{s}\Big)^6\Big(\sum_\ell|u-u'|(\ell)\Big)^2\Big).
+\end{multline*}
+\end{proposition}
+
+\begin{proof}
+\leanok
+Couple $a_\gamma(\ell)=e^{-\gamma X_\ell}$ and $a_{\gamma'}(\ell)=e^{-\gamma'X_\ell}$ on the same
+uniforms. Term I (the change of weights) is split into diagonal and off-diagonal parts, which
+gives the first summand; term II (the change of coefficients) is
+Proposition~\ref{prop:sg-tal:assign-prop-7-4-5} with $y=u-u'$.
+\end{proof}
+
+\begin{proposition}[Proposition~7.6.1]\label{prop:sg-tal:assign-prop-7-6-1}
+\lean{SpinGlasses.exists_transportCost_edist_sq_inv_sum_le}
+\leanok
+\uses{prop:sg-tal:assign-prop-7-6-7, prop:sg-tal:assign-prop-7-6-8, thm:sg-tal:assign-lemma-7-5-2,
+  lem:sg-tal:assign-transport-basic}
+\talsource{Proposition~7.6.1 (line 16960), (7.81)}
+Given $\alpha>0$ and $\kappa\ge1$ there are constants $K_1,L_1,L_2\ge0$ depending only on $\alpha$
+and $\kappa$ such that, whenever $0<\beta\le\alpha/160$, $\beta N\ge1$, $\beta N'\ge1$,
+$N\le M\le\kappa N$, $N'\le M'\le\kappa N'$, $u\in[0,1]^M$ and $u'\in[0,1]^{M'}$ have empirical
+means $\int x\,\mathrm d\eta\ge\alpha/4$ and $\int x\,\mathrm d\eta'\ge\alpha/4$,
+\begin{multline*}
+\Delta\Big(\mathcal L\Big(\frac1{\sum_{\ell\le M}a_N(\ell)u(\ell)}\Big),
+\mathcal L\Big(\frac1{\sum_{\ell\le M'}a_{N'}(\ell)u'(\ell)}\Big)\Big)
+\le K_1\Big(\frac1N+\frac1{N'}+\Big|\frac MN-\frac{M'}{N'}\Big|\Big)\\
++L_1\beta^2\Big(\int x\,\mathrm d\eta-\int x\,\mathrm d\eta'\Big)^2+L_2\beta^3\,\Delta(\eta,\eta').
+\end{multline*}
+\end{proposition}
+
+\begin{proof}
+\leanok
+As in the book: pass from $(N,M)$ to $(NM',MM')$ and from $(N',M')$ to $(N'M,MM')$ by
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-8}, compare the two systems with $MM'$ columns by
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-7}, and use
+Theorem~\ref{thm:sg-tal:assign-lemma-7-5-2} to express the coefficient terms through
+$\Delta(\eta,\eta')$. The relaxed triangle inequality $\Delta(x,z)\le2\Delta(x,y)+2\Delta(y,z)$
+replaces the triangle inequality for $\Delta^{1/2}$.
+\end{proof}
+
+\begin{lemma}[Lemma~7.6.3 and empirical approximation]\label{lem:sg-tal:assign-lemma-7-6-3}
+\lean{MeasureTheory.exists_tendsto_transportCost_edist_sq_subseq,
+  SpinGlasses.eq_of_tendsto_transportCost_edist_sq,
+  SpinGlasses.transportCost_edist_sq_le_two_mul_of_tendsto,
+  SpinGlasses.tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc,
+  SpinGlasses.exists_empirical_approx_Icc, SpinGlasses.exists_empirical_approx_Ici_of_moment}
+\leanok
+\uses{lem:sg-tal:assign-truncation, lem:sg-tal:assign-tent-bound}
+\talsource{Lemma~7.6.3 (line 16996)}
+On a finite-dimensional normed space, every sequence of probability measures with
+$\int\|x\|^p\,\mathrm d\theta_n\le C<\infty$ for some $p>2$ has a subsequence converging for $\Delta$
+to a probability measure with the same moment bound, carried by every closed set that carries all
+$\theta_n$. A $\Delta$-limit is unique. Every probability measure on $[0,1]$, and every probability
+measure on $[0,\infty)$ with a finite fourth moment, is the $\Delta$-limit of empirical measures of
+deterministic points of $[0,1]$, respectively $[0,\infty)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Tightness by Markov's inequality and Prokhorov's theorem give a weakly convergent subsequence;
+the moment bound with $p>2$ gives uniform integrability of $\|x\|^2$, hence convergence in
+$\Delta$. For the empirical approximation, use the expected empirical law of large numbers on
+$[0,1]$ (Lemma~\ref{lem:sg-tal:assign-tent-bound}) and pick a good sample; on $[0,\infty)$,
+truncate at level $b$ (Lemma~\ref{lem:sg-tal:assign-truncation}) and take a diagonal sequence.
+\end{proof}
+
+\begin{proposition}[Proposition~7.6.2, the operator $A$]\label{prop:sg-tal:assign-prop-7-6-2}
+\lean{SpinGlasses.exists_assignment_operatorA, SpinGlasses.lintegral_enorm_pow_four_map_inv_sum_le}
+\leanok
+\uses{prop:sg-tal:assign-prop-7-6-1, lem:sg-tal:assign-lemma-7-6-3, lem:sg-tal:assign-lemma-7-4-8}
+\talsource{Proposition~7.6.2 (line 16974), (7.82)--(7.83)}
+Let $\alpha>0$, $0<\alpha_0$ and $\kappa\ge1+\alpha$. There are $K_1,L_1,L_2,C_4\ge0$ depending
+only on $\alpha,\alpha_0,\kappa$ such that for $0<\beta\le\alpha_0/160$ the following holds. For every
+probability measure $\mu$ on $[0,1]$ with $\int x\,\mathrm d\mu\ge\alpha_0/4$ there is a probability
+measure $A(\mu)$ on $[0,\infty)$ with $\int x^4\,\mathrm dA(\mu)\le C_4$ such that, for all
+$N\le M\le\kappa N$ with $\beta N\ge1$ and all $u\in[0,1]^M$ with $\int x\,\mathrm d\eta\ge\alpha_0/4$
+($\eta$ the empirical measure of $u$),
+\[
+\Delta\Big(A(\mu),\mathcal L\Big(\frac1{\sum_{\ell\le M}a_N(\ell)u(\ell)}\Big)\Big)
+\le K_1\Big(\frac1N+\Big|\frac MN-(1+\alpha)\Big|\Big)
++L_1\beta^2\Big(\int x\,\mathrm d\mu-\int x\,\mathrm d\eta\Big)^2+L_2\beta^3\Delta(\mu,\eta).
+\]
+Any two measures with this property for $\mu$ and $\mu'$ satisfy
+$\Delta(A(\mu),A(\mu'))\le2L_1\beta^2(\int x\,\mathrm d\mu-\int x\,\mathrm d\mu')^2
++4L_2\beta^3\Delta(\mu,\mu')$; in particular $A(\mu)$ is unique.
+\end{proposition}
+
+\begin{proof}
+\leanok
+Approximate $\mu$ by empirical measures of deterministic points
+(Lemma~\ref{lem:sg-tal:assign-lemma-7-6-3}) along $N_k\to\infty$, $M_k=\lfloor N_k(1+\alpha)\rfloor$.
+The laws of the corresponding inverses have fourth moment at most $C_4$ by
+Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8}, so a subsequence converges in $\Delta$
+(Lemma~\ref{lem:sg-tal:assign-lemma-7-6-3}); call the limit $A(\mu)$. Then (7.82) and (7.83) follow
+from Proposition~\ref{prop:sg-tal:assign-prop-7-6-1} by passing to the limit.
+\end{proof}
+
+\begin{proposition}[Proposition~7.6.5, the operator $B$]\label{prop:sg-tal:assign-prop-7-6-5}
+\lean{SpinGlasses.exists_assignment_operatorB,
+  SpinGlasses.transportCost_edist_sq_inv_one_add_blockRepeat_le,
+  SpinGlasses.transportCost_edist_sq_inv_one_add_scaling_le}
+\leanok
+\uses{lem:sg-tal:assign-lemma-7-6-9, lem:sg-tal:assign-lemma-7-5-3, lem:sg-tal:assign-lemma-7-6-3,
+  thm:sg-tal:assign-lemma-7-5-2}
+\talsource{Proposition~7.6.5 (line 17040), (7.87)--(7.88)}
+Let $0<\beta\le2$. For every probability measure $\nu$ on $[0,\infty)$ with
+$\int x^4\,\mathrm d\nu<\infty$ there is a probability measure $B(\nu)$ on $[0,1]$ such that for
+all $N$ with $\beta N\ge1$ and all $w\in[0,\infty)^N$ (empirical measure $\eta$)
+\[
+\Delta\Big(B(\nu),\mathcal L\Big(\frac1{1+\sum_{k\le N}a_N(k)w(k)}\Big)\Big)
+\le\Big(\frac{18}{\beta^2N}+\frac{32}{\beta^4N^2}\Big)\frac1N\sum_{k\le N}w(k)^2
++\frac{32}{\beta^2}\Delta(\nu,\eta).
+\]
+Any two measures with this property for $\nu$ and $\nu'$ (both with finite fourth moment) satisfy
+$\Delta(B(\nu),B(\nu'))\le(128/\beta^2)\Delta(\nu,\nu')$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+As for $A$, but simpler: after block repetition (Lemma~\ref{lem:sg-tal:assign-lemma-7-6-9}) both
+systems have the same weight scale $\beta NN'$, so the equal-size comparison is
+Lemma~\ref{lem:sg-tal:assign-lemma-7-5-3} and there is no analogue of term I.
+\end{proof}
+
+\begin{proposition}[Steps of Propositions~7.6.4 and~7.6.6 and of the end of the proof of Theorem~7.1.2]
+\label{prop:sg-tal:assign-prop-7-6-4-6}
+\lean{SpinGlasses.tendsto_transportCost_nuPrime_operatorA_subseq,
+  SpinGlasses.tendsto_transportCost_muPrime_operatorB_subseq,
+  SpinGlasses.tendsto_transportCost_law_u_muPrime, SpinGlasses.tendsto_transportCost_law_w_nuPrime}
+\leanok
+\uses{prop:sg-tal:assign-prop-7-6-2, prop:sg-tal:assign-prop-7-6-5, thm:sg-tal:assign-thm-7-5-1,
+  thm:sg-tal:assign-decoupling, thm:sg-tal:assign-independent-cavity-laws,
+  lem:sg-tal:assign-lemma-7-5-3, lem:sg-tal:assign-lemma-7-5-11}
+\talsource{Propositions~7.6.4 (line 17010) and~7.6.6 (line 17059), (7.85), (7.89); proof of
+Theorem~7.1.2 (line 17089)}
+Let $\alpha>0$, $M=\lfloor N(1+\alpha)\rfloor$ and $0<\beta\le\alpha/80$.
+\begin{enumerate}
+\item If $\mathrm E\Delta(\mu_N,\mu'_N)\to0$ (Theorem~7.5.1), $\Delta(\mu'_{N_k},\mu)\to0$ along a
+  subsequence, $\int x\,\mathrm d\mu=\alpha/(1+\alpha)$, and $A$ satisfies (7.82) for $\mu$, then
+  $\Delta(\nu'_{N_k},A)\to0$. The same holds for $\nu'$, $\nu$ and an operator $B$ satisfying
+  (7.87) for $\nu$ with finite fourth moment, when $\beta\le2$ and $\mathrm E\Delta(\nu_N,\nu'_N)\to0$.
+\item For every choice of columns $j_N$ (and $\beta\le2$),
+  $\Delta(\mathcal L(u_{N,M}(j_N)),\mu'_N)\to0$; for every choice of rows $i_N$,
+  $\Delta(\mathcal L(w_{N,M}(i_N)),\nu'_N)\to0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\leanok
+(1) Apply (7.82) with $\eta=\mu_N$ and couple instead of using Jensen's inequality for random
+measures: the expected right-hand side tends to $0$ by Theorem~\ref{thm:sg-tal:assign-thm-7-5-1}.
+(2) $u_{N,M}(j)=(1+\sum_ka(k,j)w_{N,M-1}(k))^{-1}$ by (7.27), with column $j$ independent of
+$w_{N,M-1}$ (Theorem~\ref{thm:sg-tal:assign-independent-cavity-laws}); couple it with
+$(1+\sum_kc(k)w_{N,M}(k))^{-1}$ and use Lemma~\ref{lem:sg-tal:assign-lemma-7-5-3} with (7.48)
+(Theorem~\ref{thm:sg-tal:assign-decoupling}). For $w$, use (7.28) and
+Lemma~\ref{lem:sg-tal:assign-lemma-7-5-11}, the coefficient vectors differing by a nonnegative
+vector with sum $1$.
+\end{proof}
+
+\begin{theorem}[Theorem~7.1.2]\label{thm:sg-tal:assign-thm-7-1-2}
+\lean{SpinGlasses.existsUnique_assignment_fixedPoint_and_tendsto}
+\leanok
+\uses{prop:sg-tal:assign-prop-7-6-2, prop:sg-tal:assign-prop-7-6-5, prop:sg-tal:assign-prop-7-6-4-6,
+  lem:sg-tal:assign-lemma-7-6-3, thm:sg-tal:assign-thm-7-5-1}
+\talsource{Theorem~7.1.2 (line 16023), (7.11)--(7.12); proof at line 17068}
+Let $\alpha>0$ and $M=\lfloor N(1+\alpha)\rfloor$. There are constants $K_1,L_1,L_2$ and
+$\beta_0>0$ such that for every $\beta\in(0,\beta_0]$ there is exactly one pair $(\mu,\nu)$ of
+probability measures with $\mu([0,1])=1$, $\int x\,\mathrm d\mu=\alpha/(1+\alpha)$,
+$\nu([0,\infty))=1$, $\int x^4\,\mathrm d\nu<\infty$, $\nu=A(\mu)$ in the sense that $\nu$ satisfies
+(7.82) for $\mu$ (with the constants $K_1,L_1,L_2$, $\kappa=1+\alpha$ and $\alpha_0=\min(\alpha,1)$),
+and $\mu=B(\nu)$ in the sense of (7.87). Moreover $\Delta(\mu'_N,\mu)\to0$, $\Delta(\nu'_N,\nu)\to0$,
+and for every choice of columns $j_N$ and rows $i_N$,
+$\Delta(\mathcal L(u_{N,M}(j_N)),\mu)\to0$ and $\Delta(\mathcal L(w_{N,M}(i_N)),\nu)\to0$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\emph{Uniqueness}, as in the book: for two solutions, (7.83) with equal means gives
+$\Delta(\nu_1,\nu_2)\le4L_2\beta^3\Delta(\mu_1,\mu_2)$ and (7.88) gives
+$\Delta(\mu_1,\mu_2)\le(128/\beta^2)\Delta(\nu_1,\nu_2)$; since $\Delta(\mu_1,\mu_2)\le1$ and
+$512L_2\beta<1$, both distances vanish. \emph{Existence and convergence:} $\nu'_N$ has fourth moment
+at most $2(4e\beta/\alpha)^4$ by Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8}, so every subsequence of
+$(\mu'_N,\nu'_N)$ has a further subsequence converging in $\Delta$
+(Lemma~\ref{lem:sg-tal:assign-lemma-7-6-3}); by Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6}(1)
+its limit solves the equations, and the mean $\alpha/(1+\alpha)$ passes to the limit from
+$\int x\,\mathrm d\mu_N=(M-N)/M$ (7.26). By uniqueness the whole sequence converges, and
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6}(2) transfers the limits to the laws of
+$u_{N,M}(j_N)$ and $w_{N,M}(i_N)$.
+\end{proof}
+
+\begin{remark}[Comparison with the book: Section~7.6]\label{rem:sg-tal:assign-operators-comparison}
+\uses{lem:sg-tal:assign-lemma-7-6-9, prop:sg-tal:assign-prop-7-6-8, prop:sg-tal:assign-prop-7-6-7,
+  prop:sg-tal:assign-prop-7-6-1, prop:sg-tal:assign-prop-7-6-2, prop:sg-tal:assign-prop-7-6-5,
+  prop:sg-tal:assign-prop-7-6-4-6}
+\talsource{Section~7.6, lines 16947--17330}
+(1) \emph{Hypotheses the book assumes.} Proposition~7.6.1 assumes $N\le M\le2N$,
+$N'\le M'\le2N'$, $u,u'\in[0,1]$, empirical means at least $\alpha/4$, $\beta N,\beta N'\ge1$ and
+$\beta\le\alpha/80$. Propositions~7.6.2 and~7.6.5 state (7.82) and (7.87) for arbitrary finite
+families $u$ and $w$, with only $\beta\le\beta(\alpha)$ and, for $A$, $\int x\,\mathrm d\mu\ge\alpha/4$.
+Propositions~7.6.7 and~7.6.8 inherit the hypotheses of Proposition~7.6.1. Lemma~7.6.9 assumes
+$\gamma\ge2$.
+(2) \emph{Hypotheses that differ, and why.}
+\begin{itemize}
+\item $\beta\le\alpha/160$ instead of $\beta\le\alpha/80$ in Proposition~7.6.1: the proof applies
+  (7.41) with $b=\alpha/4$, which needs $\beta\le b/40=\alpha/160$ (paper notes, Section~7.2). This is a
+  correction of the book, harmless since $\beta(\alpha)$ is only required to exist.
+\item $N\le M\le\kappa N$ for an arbitrary $\kappa\ge1$ instead of $M\le2N$, and the mean bound
+  $\alpha_0/4$ with $\alpha_0=\min(\alpha,1)$ in Proposition~7.6.2: together they replace the book's
+  ``without loss of generality $\alpha\le1$'' (line 16354), which is not without loss of generality
+  because $M\le2N$ fails for $\alpha>1$, and because the mean $\alpha/(1+\alpha)$ of $\mu$ is below
+  $\alpha/4$ when $\alpha>3$ (gate G3). The Lean statements hold for every $\alpha>0$.
+\item In (7.82) Lean assumes $\beta N\ge1$, $N\le M\le\kappa N$ and $\int x\,\mathrm d\eta\ge\alpha_0/4$;
+  the book omits them although its proof (through Proposition~7.6.1) uses all three (finding F7). In
+  (7.87) Lean assumes $\beta N\ge1$, which is the standing hypothesis of the chapter.
+\item The constant $K$ of (7.87) is made explicit and depends on $N^{-1}\sum_kw(k)^2$; the book leaves
+  its dependence unspecified. All applications use $w=w_{N,M}$, whose second moments are bounded by
+  Lemma~\ref{lem:sg-tal:assign-w-fourth-moment}.
+\item Proposition~7.6.5 assumes $\beta\le2$ (so that Lemma~7.5.3 has the constant $2/(\beta^2N)$,
+  Remark~\ref{rem:sg-tal:assign-7-40-constant}) and a finite fourth moment of $\nu$. The moment
+  hypothesis is needed in the sampling formulation: if $\int x^2\,\mathrm d\nu=\infty$ then
+  $\Delta(\nu,\eta)=\infty$ for every empirical measure $\eta$, so (7.87) holds for every measure and
+  does not determine $B(\nu)$. The book's $B$ is defined for every $\nu$ by (7.10), but its argument
+  for (7.87)--(7.88) (``similar, but simpler'') has the same limitation. A finite second moment would
+  suffice; weakening it needs a new truncation argument for
+  \texttt{exists\_empirical\_approx\_Ici\_of\_moment} and the second-moment bound inside
+  \texttt{exists\_assignment\_operatorB}, so it was kept.
+\item The constants $K_1,L_1,L_2$ depend on $\alpha$ and $\kappa$ without the explicit powers
+  $\alpha^{-4}$, $\alpha^{-6}$ of (7.81)--(7.83); only their independence of $\beta$, $N$, $M$ and $u$
+  is used.
+\item Propositions~7.6.4 and~7.6.6 are proved only in the subsequence form of
+  Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6}(1), which takes Theorem~7.5.1 and the convergence
+  $\Delta(\mu'_{N_k},\mu)\to0$ as hypotheses and compares $\nu'_{N_k}$ with $A(\mu)$ for the limit
+  $\mu$, not with $A(\mu'_N)$ as in (7.85). These are intermediate steps of the proof of
+  Theorem~7.1.2, whose statement is unconditional; the printed (7.85) and (7.89) themselves are not
+  formalized.
+\end{itemize}
+(3) \emph{Shorter, stronger, or supplied?} Lemma~7.6.9 holds for every $\gamma>0$ with explicit
+constants, by the minimum coupling instead of the quantile coupling and the informal ``area
+exchange'' argument (gate G7). Proposition~7.6.7 repairs term~I (a factor $M$ is lost in the book,
+Remark~\ref{rem:sg-tal:assign-errata-7-6-7}). Lemma~7.6.3 is proved by Prokhorov's theorem for any
+moment of order $p>2$, instead of fitting truncations together. The last step of the proof of
+Theorem~7.1.2 uses a coupling with (7.48) and Lemma~7.5.11 instead of Jensen's inequality for random
+measures.
+(4) \emph{Differences recorded.} All items above are listed in
+Section~\ref{sec:sg-tal:assign-errata}.
+\end{remark}
+
+\begin{remark}[Comparison with the book: Theorem~7.1.2]\label{rem:sg-tal:assign-thm-7-1-2-comparison}
+\uses{thm:sg-tal:assign-thm-7-1-2}
+\talsource{Theorem~7.1.2 (line 16023) and its proof (line 17068)}
+(1) \emph{Hypotheses the book assumes.} $\alpha>0$ and $\beta\le\beta(\alpha)$; for (7.12),
+$M=\lfloor N(1+\alpha)\rfloor$. Lean assumes only $\alpha>0$ and $\beta\in(0,\beta_0]$, with no
+hypothesis $\alpha\le1$, and derives everything else (the mean $\alpha/(1+\alpha)$ from (7.26), the
+fourth moment of $\nu'_N$ from Lemma~7.4.8, the independence of a column from the rest from the
+product law).
+(2) \emph{Differences in the statement.}
+\begin{itemize}
+\item \emph{Operators.} $\nu=A(\mu)$ and $\mu=B(\nu)$ mean that $\nu$ satisfies (7.82) and $\mu$
+  satisfies (7.87), as in Propositions~7.6.2 and~7.6.5, not the Poisson formulas (7.9)--(7.10). The
+  book also works only with (7.82) and (7.87) and leaves the equivalence to the reader (line 16949);
+  the identification with (7.9)--(7.10) is not formalized (optional milestone M9$'$ of the plan). The
+  constants $K_1,L_1,L_2$ in (7.82) are fixed by the theorem (they depend only on $\alpha$).
+\item \emph{Uniqueness class.} Uniqueness is asserted among pairs with $\int x^4\,\mathrm d\nu<\infty$.
+  The book asserts uniqueness among all probability measures $\nu$ on $\mathbb R^+$. In the sampling
+  formulation the restriction is necessary: (7.87) does not determine $\mu$ when $\nu$ has an infinite
+  second moment (Remark~\ref{rem:sg-tal:assign-operators-comparison}). The solution constructed has
+  fourth moment at most $2(4e\beta/\alpha)^4$, as in the book's proof ($\nu\in D(L)$).
+\item \emph{Stronger conclusions.} The limits (7.12) hold in $\Delta$ (which implies weak convergence
+  and convergence of second moments), for every choice of column $j_N$ and row $i_N$ rather than only
+  $j=M$ and $i=N$, and the auxiliary laws converge: $\Delta(\mu'_N,\mu)\to0$, $\Delta(\nu'_N,\nu)\to0$.
+\end{itemize}
+(3) \emph{Shorter or supplied steps.} See Remark~\ref{rem:sg-tal:assign-operators-comparison}.
+(4) \emph{Differences recorded} in Section~\ref{sec:sg-tal:assign-errata}.
+\end{remark}
+
 \section{Errata and differences from the book: Chapter 7}\label{sec:sg-tal:assign-errata}
 % This section lists, sorted by the number of the section of the book, every misprint, skipped step,
 % missing or wrong hypothesis, counterexample, rate or constant difference found while formalizing
@@ -1296,6 +1645,13 @@ $K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$ (paper notes, Section~4). Not yet form
   right side must be decreased by the energy term $e(\beta)$ (conditionally proved); the printed
   formula fails for $\beta\le\alpha/4$. Severity: false as printed.
   Remark~\ref{rem:sg-tal:assign-errata-7-13}.
+\item \textbf{Section 7.1, Theorem 7.1.2 (line 16023).} Printed: uniqueness among all pairs with
+  $\nu$ on $\mathbb R^+$, operators given by (7.9)--(7.10), limits of the laws of $u_{N,M}(M)$ and
+  $w_{N,M}(N)$. Formalized: $A$ and $B$ characterized by (7.82) and (7.87), as in the book's proof;
+  uniqueness among pairs with $\int x^4\,\mathrm d\nu<\infty$ (necessary in that formulation); limits
+  in $\Delta$ for every column and row, and $\Delta(\mu'_N,\mu),\Delta(\nu'_N,\nu)\to0$; every
+  $\alpha>0$. Severity: restriction in the formalization (uniqueness class, operators) and sharper in
+  Lean (limits). Remark~\ref{rem:sg-tal:assign-thm-7-1-2-comparison}.
 \item \textbf{Section 7.3, Lemma 7.3.2 and the convention $\beta'(N-1)=\beta N$.} With remaining
   index sets and fixed weights both identities hold by definition and no change of $\beta$ is
   needed. Severity: design choice. Remark~\ref{rem:sg-tal:assign-embedding-sum-def}.
@@ -1305,6 +1661,16 @@ $K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$ (paper notes, Section~4). Not yet form
   when $N\ge M$), and the identities (7.27)--(7.33) need only the nonvanishing of the partition
   functions they divide by. Severity: sharper in Lean.
   Remark~\ref{rem:sg-tal:assign-cavity-comparison}.
+\item \textbf{Section 7.4, proof of Theorem 7.4.1 (lines 16354--16365).} The recursion (7.45)
+  applies Corollary~7.4.6, whose hypothesis $M\ge\lfloor N(1+\alpha)\rfloor$ fails along the induction;
+  ``$b'\le2b$'' should read $\beta'\le2\beta$; ``we assume $\alpha\le1$'' is not without loss of
+  generality (it conflicts with $M\le2N$ in Proposition~7.6.1 for $\alpha>1$). Lean avoids the
+  recursion (negative correlation) and needs no $\alpha\le1$. Severity: skipped step.
+  Remark~\ref{rem:sg-tal:assign-decoupling-comparison}.
+\item \textbf{Section 7.4, Theorem 7.4.7.} The proof of (7.48) is omitted (it is not ``similar'':
+  $w_{N,M}-w_{N,M-1}$ involves $1/u$), and the factor $\beta^3$ in $\mathrm EL^2$ needed for a constant
+  uniform in $\beta$ is not tracked. Severity: skipped step.
+  Remark~\ref{rem:sg-tal:assign-decoupling-comparison}.
 \item \textbf{Section 7.4, Lemma 7.4.3, (7.40).} Printed constant $1/(2\beta^2N)+1/(2\beta N)$. True:
   $1/(\beta^2N)+1/(2\beta N)$ (ordered pairs are counted twice). Severity: wrong constant.
   Remark~\ref{rem:sg-tal:assign-7-40-constant}.
@@ -1317,11 +1683,39 @@ $K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$ (paper notes, Section~4). Not yet form
 \item \textbf{Section 7.5, Lemma 7.5.2.} The proof treats distinct points only; Lean proves the
   general case for any measurable cost. Severity: skipped step.
   Remark~\ref{rem:sg-tal:assign-errata-7-5-2}.
+\item \textbf{Section 7.5, Proposition 7.5.10 (line 16945).} The truncation details are called
+  ``straightforward'' and the factors $2$ of (7.72) are missing; Lean supplies both (constants only).
+  Severity: skipped step. Remark~\ref{rem:sg-tal:assign-thm-7-5-1-comparison}.
 \item \textbf{Section 7.5, Lemma 7.5.11.} The hypothesis $u,u'\le1$ is missing (the proof uses
   (7.41)). Severity: missing hypothesis. Remark~\ref{rem:sg-tal:assign-7-5-11-hypothesis}.
+\item \textbf{Section 7.6, Proposition 7.6.1 (line 16960).} Printed: $\beta\le\alpha/80$ and
+  $N\le M\le2N$. True: the proof (via (7.41) with $b=\alpha/4$) needs $\beta\le\alpha/160$; Lean proves
+  it for $N\le M\le\kappa N$ with any $\kappa\ge1$, so that all $\alpha>0$ are covered. Severity:
+  wrong constant. Remark~\ref{rem:sg-tal:assign-operators-comparison}.
+\item \textbf{Section 7.6, Proposition 7.6.2, (7.82) (line 16974).} Printed for arbitrary $u$ and $M$.
+  True: the proof needs $\beta N\ge1$, $N\le M\le2N$ (or $\kappa N$) and $\int x\,\mathrm d\eta\ge\alpha/4$;
+  moreover the threshold $\alpha/4$ exceeds the mean $\alpha/(1+\alpha)$ of the solution when
+  $\alpha>3$, so Lean uses $\min(\alpha,1)/4$. Severity: missing hypothesis.
+  Remark~\ref{rem:sg-tal:assign-operators-comparison}.
+\item \textbf{Section 7.6, Lemma 7.6.3 (line 16996).} The ``pieces fit together'' construction is
+  replaced by Prokhorov's theorem, for any moment of order $p>2$. Severity: design choice.
+  Remark~\ref{rem:sg-tal:assign-operators-comparison}.
+\item \textbf{Section 7.6, Propositions 7.6.4 and 7.6.6, (7.85) and (7.89).} Formalized only in a
+  subsequence form used inside the proof of Theorem~7.1.2 (comparison with $A(\mu)$ for the limit $\mu$,
+  with Theorem~7.5.1 as a hypothesis); the printed forms with $A(\mu'_N)$, $B(\nu'_N)$ are not
+  formalized. Severity: restriction in the formalization.
+  Remark~\ref{rem:sg-tal:assign-operators-comparison}.
+\item \textbf{Section 7.6, Proposition 7.6.5, (7.87) (line 17040).} The constant $K$ must depend on
+  $N^{-1}\sum_kw(k)^2$ (Lean: $18/\beta^2+32/(\beta^4N)$ times it), and (7.87) does not determine $B(\nu)$
+  when $\int x^2\,\mathrm d\nu=\infty$; Lean assumes a finite fourth moment of $\nu$ and $\beta\le2$.
+  Severity: missing hypothesis. Remark~\ref{rem:sg-tal:assign-operators-comparison}.
 \item \textbf{Section 7.6, Proposition 7.6.7, term I.} A factor $M$ is lost; the repaired bound is
   $K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$. Severity: wrong constant.
   Remark~\ref{rem:sg-tal:assign-errata-7-6-7}.
+\item \textbf{Section 7.6, Lemma 7.6.9 (line 17163).} Printed for $\gamma\ge2$ with unspecified $L$ and an
+  informal ``area exchange'' step. Lean: every $\gamma>0$, $\mathrm E|Y-Y'|\le2/(\gamma(\gamma+1))$ and
+  $\mathrm E(Y-Y')^2\le9/(4\gamma^2)$, by the minimum coupling. Severity: sharper in Lean.
+  Remark~\ref{rem:sg-tal:assign-operators-comparison}.
 \item \textbf{Section 7.6, end, (7.100) (line 17372).} Printed weight $a(i_1,i_2)a(j_1,j_2)$. True:
   $a(i_1,j_1)a(i_2,j_2)$. Severity: misprint. Remark~\ref{rem:sg-tal:assign-errata-7-100}.
 \end{itemize}

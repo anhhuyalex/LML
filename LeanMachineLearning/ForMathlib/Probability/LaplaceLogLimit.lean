@@ -22,7 +22,9 @@ maximization form used for Laplace's method.
 * `tendsto_inv_mul_log_integral_exp_mul_atTop`: the limit for a real parameter `β → ∞`.
 * `tendsto_inv_mul_log_integral_exp_natCast_mul`: the same along `n : ℕ`.
 * `tendsto_inv_mul_log_integral_exp_mul_of_continuousAt`: if `f ≤ f x₀` almost everywhere, `f` is
-  continuous at `x₀` and `x₀` belongs to the support of `μ`, the limit is `f x₀`.
+  continuous at `x₀` and `x₀` belongs to the support of `μ`, the limit is `f x₀`;
+  `tendsto_inv_mul_log_integral_exp_mul_of_continuousWithinAt` asks only continuity within a set
+  carrying `μ` (for example an endpoint of an interval).
 
 There is no compactness, no finiteness of `μ`, no uniqueness of the maximizer, and no smoothness
 of `f` in these statements; those are needed only for the ratio limit
@@ -70,16 +72,29 @@ section Topological
 
 variable [TopologicalSpace X] {x₀ : X}
 
+/-- **Logarithmic Laplace principle at a point of the support, within a set.** If `μ` is carried
+by a set `s`, `f ≤ f x₀` almost everywhere, `f` is continuous within `s` at `x₀`, `x₀` lies in the
+support of `μ` and `∫ exp (β₀ f) < ∞` for some `β₀`, then `β⁻¹ log ∫ exp (β f) → f x₀` as
+`β → ∞`. The point `x₀` may lie on the boundary of `s` (an endpoint of an interval). -/
+theorem tendsto_inv_mul_log_integral_exp_mul_of_continuousWithinAt {s : Set X} (hfm : Measurable f)
+    (hf : ∀ᵐ x ∂μ, f x ≤ f x₀) (hs : ∀ᵐ x ∂μ, x ∈ s) (hcont : ContinuousWithinAt f s x₀)
+    (hx₀ : x₀ ∈ μ.support) (hint : Integrable (fun x => Real.exp (β₀ * f x)) μ) :
+    Tendsto (fun β : ℝ => β⁻¹ * Real.log (∫ x, Real.exp (β * f x) ∂μ)) atTop (𝓝 (f x₀)) := by
+  refine tendsto_inv_mul_log_integral_exp_mul_atTop hfm hf hint fun ε hε => ?_
+  obtain ⟨U, hU, hUs⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1
+    (hcont.eventually (lt_mem_nhds (by linarith : f x₀ - ε < f x₀)))
+  refine ((Measure.mem_support_iff_forall x₀).1 hx₀ U hU).trans_le (measure_mono_ae ?_)
+  filter_upwards [hs] with x hxs hxU using hUs ⟨hxU, hxs⟩
+
 /-- **Logarithmic Laplace principle at a point of the support.** If `f ≤ f x₀` almost everywhere,
 `f` is continuous at `x₀`, `x₀` lies in the support of `μ` and `∫ exp (β₀ f) < ∞` for some `β₀`,
 then `β⁻¹ log ∫ exp (β f) → f x₀` as `β → ∞`. -/
 theorem tendsto_inv_mul_log_integral_exp_mul_of_continuousAt (hfm : Measurable f)
     (hf : ∀ᵐ x ∂μ, f x ≤ f x₀) (hcont : ContinuousAt f x₀) (hx₀ : x₀ ∈ μ.support)
     (hint : Integrable (fun x => Real.exp (β₀ * f x)) μ) :
-    Tendsto (fun β : ℝ => β⁻¹ * Real.log (∫ x, Real.exp (β * f x) ∂μ)) atTop (𝓝 (f x₀)) := by
-  refine tendsto_inv_mul_log_integral_exp_mul_atTop hfm hf hint fun ε hε => ?_
-  refine (Measure.mem_support_iff_forall x₀).1 hx₀ _ ?_
-  exact hcont.eventually (lt_mem_nhds (by linarith : f x₀ - ε < f x₀))
+    Tendsto (fun β : ℝ => β⁻¹ * Real.log (∫ x, Real.exp (β * f x) ∂μ)) atTop (𝓝 (f x₀)) :=
+  tendsto_inv_mul_log_integral_exp_mul_of_continuousWithinAt hfm hf
+    (ae_of_all _ fun x => mem_univ x) hcont.continuousWithinAt hx₀ hint
 
 end Topological
 

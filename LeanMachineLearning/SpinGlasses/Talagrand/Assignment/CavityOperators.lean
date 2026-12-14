@@ -351,14 +351,13 @@ Here we include the missing hypotheses `β N ≥ 1`, `N ≤ M ≤ κ N`, and `�
 (finding F7), and `β ≤ α / 160` (finding F9). -/
 theorem exists_assignment_operatorA (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0 < α₀) (hκ : 1 + α ≤ κ) :
     ∃ K₁ L₁ L₂ C₄ : ℝ, 0 ≤ K₁ ∧ 0 ≤ L₁ ∧ 0 ≤ L₂ ∧ 0 ≤ C₄ ∧
-      ∀ {β : ℝ} (_hβ0 : 0 < β) (_hβ : β ≤ α₀ / 160),
-        (∀ {μ : Measure ℝ} [IsProbabilityMeasure μ]
-          (_hμ_supp : μ (Icc (0 : ℝ) 1) = 1) (_hμ_mean : α₀ / 4 ≤ ∫ x, x ∂μ),
+      ∀ {β : ℝ}, 0 < β → β ≤ α₀ / 160 →
+        (∀ {μ : Measure ℝ} [IsProbabilityMeasure μ],
+          μ (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ →
           ∃ (Aμ : Measure ℝ), IsProbabilityMeasure Aμ ∧ Aμ (Ici (0 : ℝ)) = 1 ∧
             ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂Aμ ≤ ENNReal.ofReal C₄ ∧
-            ∀ {N M : ℕ} (_hN : 1 ≤ β * N) (_hNM : N ≤ M) (_hMκ : (M : ℝ) ≤ κ * N)
-              {u : Fin M → ℝ} (_hu0 : 0 ≤ u) (_hu1 : u ≤ 1)
-              (_hmean : α₀ / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l),
+            ∀ {N M : ℕ}, 1 ≤ β * N → N ≤ M → (M : ℝ) ≤ κ * N →
+              ∀ {u : Fin M → ℝ}, 0 ≤ u → u ≤ 1 → α₀ / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l →
               let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
               transportCost (fun x y : ℝ => edist x y ^ 2) Aμ
                   (Q.map fun a => (∑ l : Fin M, a l * u l)⁻¹) ≤
@@ -960,28 +959,14 @@ theorem exists_empirical_approx_Ici_of_moment {ν : Measure ℝ} [IsProbabilityM
     simpa using hinf_lim.add hinv
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hrhs (fun _ => zero_le) hw_le
 
-/-- **Scaling comparison for the finite-`N` `B`-operator** (the analogue of Proposition 7.6.1 for
-`B`, simpler because `1 / (1 + ∑ a_N w)` has denominator `≥ 1` and values in `[0, 1]`).
-For `0 < β ≤ 2`, `β N ≥ 1`, `β N' ≥ 1`, and `w : Fin N → [0, ∞)`, `w' : Fin N' → [0, ∞)`:
-```
-Δ(L((1 + ∑ a_N w)⁻¹), L((1 + ∑ a_{N'} w')⁻¹))
-  ≤ ENNReal.ofReal ((9 / β^2) * (1 / N) * (N⁻¹ ∑ w^2) + (16 / β^4) * (1 / N^2) * (N⁻¹ ∑ w)^2
-      + (9 / β^2) * (1 / N') * (N'⁻¹ ∑ w'^2) + (16 / β^4) * (1 / N'^2) * (N'⁻¹ ∑ w')^2)
-    + ...
-```
-Wait: for `B`, we only need:
-1. Block repetition (`N → N * R`, `w → wRep`): coupling `(Y_k, Y'_k)` from Lemma 7.6.9 gives
-   `E ((1 + ∑ Y_k w_k)⁻¹ - (1 + ∑ Y'_k w_k)⁻¹)^2 ≤ E (∑ |Y_k - Y'_k| w_k)^2`
-   `= ∑ Var(|Y_k - Y'_k|) w_k^2 + (∑ E|Y_k - Y'_k| w_k)^2`
-   `≤ (9 / (4 γ^2)) ∑ w_k^2 + (4 / γ^4) (∑ w_k)^2`
-   `= (9 / (4 β^2 N)) (N⁻¹ ∑ w_k^2) + (4 / (β^4 N^2)) (N⁻¹ ∑ w_k)^2`!
-2. Equal size (`N = N'`): by Lemma 7.5.3 (`integral_sq_inv_one_add_sub_le`),
-   `Δ(L((1 + ∑ a_N w)⁻¹), L((1 + ∑ a_N w')⁻¹)) ≤ (2 / β^2) Δ(η, η')`!
-   (No weight difference at all when `N = N'`, because `γ = β N = β N'`!)
-Wait — THAT'S SO MUCH SIMPLER THAN PROPOSITION 7.6.1! When we pass to `N * N'` by repeating `w`
-`N'` times (scaling `γ = β N` to `γ' = β N N'`) and repeating `w'` `N` times (scaling `γ = β N'`
-to `γ' = β N' N = β N N'`), the two weight scales become IDENTICAL (`β N N'`)!
-So there is NO Term I at all for `B`! Only two block repetitions + Lemma 7.5.3! -/
+/-- **Block repetition for the `B`-operator** (the analogue of Proposition 7.6.8 for `B`).
+Repeating each `w k` exactly `R` times and scaling `γ` to `γ R` changes the law of
+`(1 + ∑ a_γ(k) w(k))⁻¹` by at most `(9 / (4 γ²)) ∑ w² + (4 / γ⁴) (∑ w)²` in `Δ`.
+Proof: couple each weight with the sum of its `R` repeated weights by Lemma 7.6.9; since both
+denominators are at least `1`, the squared difference of the inverses is at most
+`(∑ |Y_k - Y'_k| w_k)²`, whose mean is bounded by the variance and mean of `|Y - Y'|`.
+Unlike the `A`-operator there is no analogue of term I of Proposition 7.6.7: after repeating `w`
+`N'` times and `w'` `N` times, both systems have the same weight scale `β N N'`. -/
 theorem transportCost_edist_sq_inv_one_add_blockRepeat_le
     {N R : ℕ} (hR : 0 < R) {γ : ℝ} (hγ : 0 < γ)
     {w : Fin N → ℝ} (hw0 : 0 ≤ w) :
@@ -1444,11 +1429,10 @@ satisfies the same property for `ν'`, then (7.88) holds:
 Note: we state the exact dependence on `β`, `N`, and `N⁻¹ ∑ w^2` (finding F7: the book leaves
 the dependence of `K` in (7.87) unspecified). -/
 theorem exists_assignment_operatorB {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2) :
-    (∀ {ν : Measure ℝ} [IsProbabilityMeasure ν]
-      (_hν_supp : ν (Ici (0 : ℝ)) = 1) {C : ℝ≥0∞} (_hC : C ≠ ⊤)
-      (_hν_mom : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C),
+    (∀ {ν : Measure ℝ} [IsProbabilityMeasure ν],
+      ν (Ici (0 : ℝ)) = 1 → ∀ {C : ℝ≥0∞}, C ≠ ⊤ → ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C →
       ∃ (Bν : Measure ℝ), IsProbabilityMeasure Bν ∧ Bν (Icc (0 : ℝ) 1) = 1 ∧
-        ∀ {N : ℕ} (_hN : 1 ≤ β * N) {w : Fin N → ℝ} (_hw0 : 0 ≤ w),
+        ∀ {N : ℕ}, 1 ≤ β * N → ∀ {w : Fin N → ℝ}, 0 ≤ w →
           let Q := Measure.pi fun _ : Fin N => weightLaw[β * N]
           transportCost (fun x y : ℝ => edist x y ^ 2) Bν
               (Q.map fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹) ≤

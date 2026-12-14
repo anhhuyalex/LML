@@ -50,7 +50,9 @@ theorem sixteen_mul_le_coefficient_6151 (q : ℕ) {g : ℝ} (hg : 0 ≤ g) :
 one-site densities can be coupled with independent fixed-point densities with expected
 sum of distances at most `K k³ E exp(2S) / N`. The constant is uniform in the rate and
 the mark and reference laws, and every system size is allowed: when `N < p` the bound
-follows from the diameter `2` of the probability densities. -/
+follows from the diameter `2` of the probability densities. The continuity of the marks in
+the spins is not assumed by the book (its marks are Borel); it is used only to pass from the
+law form of the slot symmetry to the canonical model (`exists_continuousSpinCost_le_of_law`). -/
 theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {α : Type u} [MeasurableSpace α] [TopologicalSpace α]
       [TopologicalSpace.MetrizableSpace α] [SecondCountableTopology α] [OpensMeasurableSpace α]
@@ -419,7 +421,9 @@ i.i.d. densities `X_ℓ` of law `μ`, coupled with the disorder, such that the j
 `Y_{N,k}` of the spins in `s` (`dilutedJointDensity`, the density of their Gibbs law by
 `map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity`) satisfies
 `E ∫ |Y_{N,k}(σ) - ∏_ℓ X_ℓ(σ_ℓ)| dη^{⊗ k}(σ) ≤ K k³ E exp(2S) / N`.
-The constant depends only on `p` and `γ₀`, and every `N` and `k` are allowed. The proof adds
+The constant depends only on `p` and `γ₀`, and every `N` and `k` are allowed. As in
+`exists_coupling_siteDensities_le_div`, the continuity of the marks is an added hypothesis. The
+proof adds
 (6.159) (`exists_integral_integral_abs_cavityDensity_sub_prod_marginals_le`) to (6.165)
 (`exists_coupling_siteDensities_le_div`) as in the book, and uses the diameter `2` of the
 probability densities when `N < 2k` or `N ≤ p`. -/

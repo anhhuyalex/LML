@@ -1665,15 +1665,11 @@ Note: we assume `β ≤ α / 160` (finding F9, notes Section 7.2) and allow any 
 `κ ≥ 1` (gate G3, removing the book's `α ≤ 1` / `M ≤ 2N` restriction). -/
 theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (hκ : 1 ≤ κ) :
     ∃ K₁ L₁ L₂ : ℝ, 0 ≤ K₁ ∧ 0 ≤ L₁ ∧ 0 ≤ L₂ ∧
-      ∀ {β : ℝ} (_hβ0 : 0 < β) (_hβ : β ≤ α / 160)
-        {N M N' M' : ℕ}
-        (_hN : 1 ≤ β * N) (_hN' : 1 ≤ β * N')
-        (_hNM : N ≤ M) (_hMκ : (M : ℝ) ≤ κ * N)
-        (_hN'M' : N' ≤ M') (_hM'κ : (M' : ℝ) ≤ κ * N')
-        {u : Fin M → ℝ} (_hu0 : 0 ≤ u) (_hu1 : u ≤ 1)
-        {u' : Fin M' → ℝ} (_hu0' : 0 ≤ u') (_hu1' : u' ≤ 1)
-        (_hmean : α / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l)
-        (_hmean' : α / 4 ≤ (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l),
+      ∀ {β : ℝ}, 0 < β → β ≤ α / 160 →
+        ∀ {N M N' M' : ℕ}, 1 ≤ β * N → 1 ≤ β * N' →
+        N ≤ M → (M : ℝ) ≤ κ * N → N' ≤ M' → (M' : ℝ) ≤ κ * N' →
+        ∀ {u : Fin M → ℝ}, 0 ≤ u → u ≤ 1 → ∀ {u' : Fin M' → ℝ}, 0 ≤ u' → u' ≤ 1 →
+        α / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l → α / 4 ≤ (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l →
         let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
         let Q' := Measure.pi fun _ : Fin M' => weightLaw[β * N']
         transportCost (fun x y : ℝ => edist x y ^ 2)

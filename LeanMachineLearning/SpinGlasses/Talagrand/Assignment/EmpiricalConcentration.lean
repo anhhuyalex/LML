@@ -3304,11 +3304,8 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
           rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]
           exact ENNReal.one_lt_top⟩
       have hsymm : ∀ a, transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) (μ N a) =
-          transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (μ' N) := fun a => by
-        have h := transportCost_swap (fun x y : ℝ => edist x y ^ 2) (μ N a) (μ' N)
-        have hc : (fun x y : ℝ => edist y x ^ 2) = (fun x y : ℝ => edist x y ^ 2) := by
-          ext x y; rw [edist_comm]
-        rwa [hc] at h
+          transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (μ' N) := fun a =>
+        transportCost_comm (fun x y => by rw [edist_comm]) _ _
       have hprod_ae : ∀ᵐ p ∂((P N).prod (P N)),
           transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ' N) ≤ G N p.1 ∧
           transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.2) (μ' N) ≤ G N p.2 :=
@@ -3753,11 +3750,8 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
           rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]
           exact ENNReal.one_lt_top⟩
       have hsymm' : transportCost (fun x y : ℝ => edist x y ^ 2) ν'b (ν' N) =
-          transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν'b := by
-        have h := transportCost_swap (fun x y : ℝ => edist x y ^ 2) (ν' N) ν'b
-        have hc : (fun x y : ℝ => edist y x ^ 2) = (fun x y : ℝ => edist x y ^ 2) := by
-          ext x y; rw [edist_comm]
-        rwa [hc] at h
+          transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν'b :=
+        transportCost_comm (fun x y => by rw [edist_comm]) _ _
       have hpt : ∀ᵐ a ∂(P N), transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ≤
           2 * transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (νb a) +
           (4 * ENNReal.ofReal (M4 / b ^ 2) + (8 * g N a + 8 * h_env N a)) := by
@@ -3948,17 +3942,11 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
           rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]
           exact ENNReal.one_lt_top⟩
         have hsymm' : transportCost (fun x y : ℝ => edist x y ^ 2) ν'b (ν' N) =
-            transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν'b := by
-          have h := transportCost_swap (fun x y : ℝ => edist x y ^ 2) (ν' N) ν'b
-          have hc : (fun x y : ℝ => edist y x ^ 2) = (fun x y : ℝ => edist x y ^ 2) := by
-            ext x y; rw [edist_comm]
-          rwa [hc] at h
+            transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν'b :=
+          transportCost_comm (fun x y => by rw [edist_comm]) _ _
         have hsymm_ν : ∀ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) (ν N a) =
-            transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) := fun a => by
-          have h := transportCost_swap (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N)
-          have hc : (fun x y : ℝ => edist y x ^ 2) = (fun x y : ℝ => edist x y ^ 2) := by
-            ext x y; rw [edist_comm]
-          rwa [hc] at h
+            transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) := fun a =>
+          transportCost_comm (fun x y => by rw [edist_comm]) _ _
         have hG_ge : ∀ᵐ a ∂(P N), transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ≤
             G N a := by
           filter_upwards [hgb, h7512] with a hga hha

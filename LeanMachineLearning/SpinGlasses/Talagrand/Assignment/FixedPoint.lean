@@ -14,14 +14,16 @@ import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonic
 /-!
 # Fixed point and convergence of cavity laws (Talagrand, Section 7.6 and Theorem 7.1.2)
 
-We formalize Propositions 7.6.4 and 7.6.6 and the main result of Chapter 7, Theorem 7.1.2,
-of Talagrand's *Mean Field Models for Spin Glasses* (Volume I):
+We formalize the main result of Chapter 7, Theorem 7.1.2, of Talagrand's *Mean Field Models for
+Spin Glasses* (Volume I), together with the steps of Propositions 7.6.4 and 7.6.6 that its proof
+uses:
 
-1. **Proposition 7.6.4 (`tendsto_transportCost_nuPrime_operatorA`):**
-   `Δ(ν'_N, A(μ'_N)) → 0` as `N → ∞`, via coupling (without Jensen's inequality for random
-   measures).
-2. **Proposition 7.6.6 (`tendsto_transportCost_muPrime_operatorB`):**
-   `Δ(μ'_N, B(ν'_N)) → 0` as `N → ∞`, by the same coupling argument.
+1. **Step of Proposition 7.6.4 (`tendsto_transportCost_nuPrime_operatorA_subseq`):** along a
+   subsequence with `Δ(μ'_N, μ) → 0`, and given Theorem 7.5.1, `Δ(ν'_N, A(μ)) → 0`, via
+   coupling (without Jensen's inequality for random measures). The printed (7.85), with
+   `A(μ'_N)` in place of `A(μ)`, is not formalized.
+2. **Step of Proposition 7.6.6 (`tendsto_transportCost_muPrime_operatorB_subseq`):** the same for
+   `Δ(μ'_N, B(ν)) → 0`; the printed (7.89) is not formalized.
 3. **Theorem 7.1.2 (`existsUnique_assignment_fixedPoint_and_tendsto`):**
    For every `α > 0`, there exists `β₀ > 0` such that for every `β ∈ (0, β₀]`, there is a unique
    pair of probability measures `(μ, ν)` with `μ([0, 1]) = 1`, `∫ x dμ = α / (1 + α)`,
@@ -476,8 +478,8 @@ theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
     (Eventually.of_forall fun _ => zero_le) hbound
 
-/-- **Talagrand, Proposition 7.6.4 (subsequence form):** along any subsequence `(ψ k)` along
-which `μ' (ψ k) → μ` in `Δ` and `E Δ(μ_emp (ψ k), μ' (ψ k)) → 0`, if `Aμ` satisfies (7.82) for
+/-- **Step of Talagrand, Proposition 7.6.4 (subsequence form, not the printed (7.85)):** along any
+subsequence `(ψ k)` along which `μ' (ψ k) → μ` in `Δ` and `E Δ(μ_emp (ψ k), μ' (ψ k)) → 0`, if `Aμ` satisfies (7.82) for
 `μ` (with `∫ x dμ = α / (1 + α)`), then `Δ(ν' (ψ k), Aμ) → 0`. -/
 theorem tendsto_transportCost_nuPrime_operatorA_subseq
     {α β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ80 : β ≤ α / 80)
@@ -839,8 +841,8 @@ theorem tendsto_transportCost_nuPrime_operatorA_subseq
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hrhs_lim
     (Eventually.of_forall fun _ => zero_le) hbound
 
-/-- **Talagrand, Proposition 7.6.6 (subsequence form):** along any subsequence `(ψ k)` along
-which `ν' (ψ k) → ν` in `Δ` and `E Δ(ν_emp (ψ k), ν' (ψ k)) → 0`, if `Bν` satisfies (7.87) for
+/-- **Step of Talagrand, Proposition 7.6.6 (subsequence form, not the printed (7.89)):** along any
+subsequence `(ψ k)` along which `ν' (ψ k) → ν` in `Δ` and `E Δ(ν_emp (ψ k), ν' (ψ k)) → 0`, if `Bν` satisfies (7.87) for
 `ν` (with finite 4th moment), then `Δ(μ' (ψ k), Bν) → 0`. -/
 theorem tendsto_transportCost_muPrime_operatorB_subseq
     {α β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2)
