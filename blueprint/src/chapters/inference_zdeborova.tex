@@ -811,8 +811,11 @@ the library now formalizes both parts of Section~1.2.2:
 \item Theorem~\ref{thm:inference-zk:laplace-ratio} proves the ratio limit~(1.13) on an arbitrary
   topological measure space (with a compact-support corollary and the $[a,b]$ interval specialization).
 \item Theorem~\ref{thm:inference-zk:laplace-method} proves the sharp Gaussian prefactor asymptotic of
-  Theorem~2 both on general measurable sets $s\in\mathcal N(x_0)$ assuming only $f(x)-f(x_0)-\frac12 f''(x-x_0)^2=o((x-x_0)^2)$
-  and $f''<0$, and in the textbook $C^2([a,b])$ form (via Lemma~\ref{lem:inference-zk:quadratic-taylor}).
+  Theorem~2 both on general measurable sets $s\in\mathcal N(x_0)$, and in the textbook $C^2([a,b])$ form (via
+  Lemma~\ref{lem:inference-zk:quadratic-taylor}). The general form assumes that $f$ is measurable, that
+  $f(x)-f(x_0)-\frac12 f''(x-x_0)^2=o((x-x_0)^2)$ with $f''<0$, that $f$ stays a positive amount below $f(x_0)$
+  outside every neighborhood of $x_0$, and that $e^{\beta_0f}$ is integrable on $s$ for one $\beta_0$. That $x_0$ is
+  a maximum and that $f$ is continuous there follow from these.
 \end{itemize}
 \emph{Hypotheses.} No smoothness beyond a local second-order remainder is needed for the sharp prefactor,
 and the ratio limit~(1.13) requires no differentiability at all. The logarithmic limit on $[a,b]$

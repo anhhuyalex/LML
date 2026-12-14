@@ -70,16 +70,6 @@ private theorem curieWeiss_zero_field_rate_bddAbove (β h' : ℝ) :
       (continuous_const.sub (Real.continuous_sq_add_binEntropy β 0))
   exact (isCompact_Icc.image hcont).bddAbove
 
-private theorem curieWeiss_zero_field_rate_nonneg (β : ℝ) :
-    ∃ c₀ : ℝ, ∀ y ∈ Icc (-1 : ℝ) 1,
-      c₀ ≤ sSup ((fun t : ℝ =>
-          β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1) -
-        (β * y ^ 2 / 2 + 0 * y + Real.binEntropy ((1 + y) / 2)) := by
-  refine ⟨0, fun y hy => ?_⟩
-  obtain ⟨t₀, ht₀, hmax⟩ := Real.exists_isMaxOn_sq_add_binEntropy β 0
-  rw [(hmax.isGreatest_image ht₀).csSup_eq]
-  exact sub_nonneg.2 (hmax hy)
-
 private theorem curieWeiss_biconjugate_eq_envelope_on_Icc (β : ℝ) {m : ℝ}
     (hm : m ∈ Icc (-1 : ℝ) 1) :
     sSup (Set.range fun h' : ℝ => h' * m - sSup ((fun t : ℝ =>
@@ -160,7 +150,7 @@ theorem curieWeiss_convexEnvelope_spec (β : ℝ) :
     h' * m - sSup ((fun t : ℝ => h' * t - I₀s t) '' Icc (-1 : ℝ) 1))
   obtain ⟨hconv, hlsc, hle, hmax⟩ :=
     convex_envelope_real_spec isClosed_Icc (convex_Icc (-1 : ℝ) 1)
-      (curieWeiss_zero_field_rate_nonneg β) (curieWeiss_zero_field_rate_bddAbove β)
+      (curieWeiss_zero_field_rate_bddAbove β)
   have heqOn : Set.EqOn env I₀ (Icc (-1 : ℝ) 1) :=
     fun m hm => (curieWeiss_biconjugate_eq_envelope_on_Icc β hm).symm
   refine ⟨hconv.congr heqOn, ?_, fun m hm => ?_, fun g hg_conv hg_lsc hgle m hm => ?_⟩
@@ -296,7 +286,7 @@ theorem curieWeiss_convexEnvelope_eq_rate_of_le_one {β : ℝ} (hβ : β ≤ 1)
     (continuous_const.sub
       (Real.continuous_sq_add_binEntropy β 0)).continuousOn.lowerSemicontinuousOn
   have hfm := (convex_envelope_real_spec isClosed_Icc (convex_Icc (-1 : ℝ) 1)
-    (curieWeiss_zero_field_rate_nonneg β) (curieWeiss_zero_field_rate_bddAbove β)).2.2
+    (curieWeiss_zero_field_rate_bddAbove β)).2.2
   have hge := hfm.2 I₀s hconv hlsc (fun _ _ => le_rfl) m hm
   have hle := hfm.1 m hm
   rw [curieWeiss_biconjugate_eq_envelope_on_Icc β hm]
