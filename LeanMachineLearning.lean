@@ -163,6 +163,7 @@ public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.C
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Convex
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
+public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.MapSequence
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Restrict
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
@@ -324,6 +325,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.Euclidea
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiCurryRestrict
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LevyProkhorovMetric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LocallyFiniteKernel
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapPairInfinitePi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapPrecompInvariant
@@ -383,6 +385,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.Lattice
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.Basic
 public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.Absorption
+public import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Basic
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.FinSwap
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Nat
@@ -875,6 +878,7 @@ public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsOverlapCovariances
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaAffineDerivative
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsTBasisOrthogonality
+public import LeanMachineLearning.SpinGlasses.MeanField
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarr
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarrApproximation
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AsymptoticGibbsApproximation
@@ -1194,6 +1198,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Grou
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.LargeDeviations
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Legendre
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Magnetization
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.MeanField
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.PartitionBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SpinCounts

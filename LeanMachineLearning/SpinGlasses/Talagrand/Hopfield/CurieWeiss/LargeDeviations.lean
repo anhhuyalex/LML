@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import LeanMachineLearning.ForMathlib.Probability.VaradhanLDP
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.FiberMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
+import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 
 /-!
 # Large deviation principle for the Curie--Weiss magnetization
@@ -225,8 +226,7 @@ theorem curieWeiss_ldp_upper
   set Φ : ℝ := sSup (φ '' Icc (-1 : ℝ) 1)
   have hφ_cont : Continuous φ := Real.continuous_sq_add_binEntropy β h₀
   obtain ⟨t₀, ht₀, hmax⟩ := Real.exists_isMaxOn_sq_add_binEntropy β h₀
-  have hΦ_eq : Φ = φ t₀ := IsGreatest.csSup_eq ⟨⟨t₀, ht₀, rfl⟩, by
-    rintro _ ⟨t, ht, rfl⟩; exact hmax ht⟩
+  have hΦ_eq : Φ = φ t₀ := (hmax.isGreatest_image ht₀).csSup_eq
   have hKF : IsCompact (F ∩ Icc (-1 : ℝ) 1) := isCompact_Icc.inter_left hF
   obtain ⟨c, hbc, hc_bound⟩ : ∃ c > b, ∀ t ∈ F ∩ Icc (-1 : ℝ) 1, φ t ≤ Φ - c := by
     by_cases hne : (F ∩ Icc (-1 : ℝ) 1).Nonempty
@@ -405,7 +405,8 @@ theorem curieWeiss_freeEntropy_sub_eq_sSup_legendre (β h' : ℝ) :
         simp only [Set.mem_preimage, Set.mem_compl_iff, Set.mem_empty_iff_false, iff_false, not_not]
         exact sum_spins_div_card_mem_Icc (by simpa only [Fintype.card_fin] using hN) σ
       rw [hempty, measure_empty])
-    hI₀
+    (continuous_const.sub
+      (Real.continuous_sq_add_binEntropy β 0)).continuousOn.lowerSemicontinuousOn
     (continuous_const.mul continuous_id).continuousOn
     (fun F hF b hb => by
       have hup := curieWeiss_ldp_upper (l := atTop) (ι := fun N => Fin N)

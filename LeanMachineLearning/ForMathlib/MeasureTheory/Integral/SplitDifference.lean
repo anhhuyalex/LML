@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 
@@ -81,9 +82,8 @@ theorem integral_tilted_le_log_integral_exp_add_sub_log_integral_exp {α : Type*
   have hexp : Integrable (fun x => Real.exp (a x)) (μ.tilted e) := by
     rw [integrable_tilted_iff he]
     simpa only [smul_eq_mul, ← Real.exp_add] using hea
-  have hj := convexOn_exp.map_integral_le (μ := μ.tilted e) Real.continuous_exp.continuousOn
-    isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _) ha hexp
-  exact (Real.le_log_iff_exp_le (integral_exp_pos hexp)).2 hj
+  simpa only [ProbabilityTheory.cgf, ProbabilityTheory.mgf, one_mul] using
+    ProbabilityTheory.mul_integral_le_cgf ha (t := 1) (by simpa only [one_mul] using hexp)
 
 /-- After adjoining an independent coordinate, a perturbation of an energy on the original
 space changes its log normalizer by a log integral under the original tilt and the fresh law.

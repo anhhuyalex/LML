@@ -69,14 +69,9 @@ in `[0, exp (2 B)]`. -/
 theorem tilted_density_mem_Icc [IsProbabilityMeasure μ]
     (hE : Measurable fun p : Ω × α => E p.1 p.2) {B : ℝ} (hB : ∀ ω a, |E ω a| ≤ B) (ω : Ω)
     (a : α) : Real.exp (E ω a) / ∫ a, Real.exp (E ω a) ∂μ ∈ Set.Icc 0 (Real.exp (2 * B)) := by
-  have hlow : Real.exp (-B) ≤ ∫ a, Real.exp (E ω a) ∂μ := by
-    have hm : Measurable (E ω) := hE.comp measurable_prodMk_left
-    have hi : Integrable (fun a => Real.exp (E ω a)) μ :=
-      Integrable.of_bound hm.exp.aestronglyMeasurable (Real.exp B) (ae_of_all _ fun a => by
-        rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-        exact Real.exp_le_exp.2 (le_of_abs_le (hB ω a)))
-    simpa using integral_mono (integrable_const _) hi fun a =>
-      Real.exp_le_exp.2 (neg_le_of_abs_le (hB ω a))
+  have hlow : Real.exp (-B) ≤ ∫ a, Real.exp (E ω a) ∂μ :=
+    (integral_exp_mem_Icc_of_ae_abs_le (hE.comp measurable_prodMk_left).aemeasurable
+      (ae_of_all _ (hB ω))).1
   have hpos : 0 < ∫ a, Real.exp (E ω a) ∂μ := (Real.exp_pos _).trans_le hlow
   refine ⟨by positivity, ?_⟩
   rw [div_le_iff₀ hpos]
@@ -185,6 +180,12 @@ section Variational
 
 variable [IsProbabilityMeasure μ]
 
+/-- Each section of a bounded jointly measurable energy has an integrable exponential. -/
+private theorem integrable_exp_section (hE : Measurable fun p : Ω × α => E p.1 p.2) {B : ℝ}
+    (hB : ∀ ω a, |E ω a| ≤ B) (ω : Ω) : Integrable (fun a => Real.exp (E ω a)) μ :=
+  integrable_exp_of_ae_le (hE.comp measurable_prodMk_left).aemeasurable
+    (ae_of_all _ fun a => le_of_abs_le (hB ω a))
+
 /-- **A bounded energy has an integrable log partition function**: if `E` is jointly measurable
 and `|E| ≤ B`, then `ω ↦ log ∫ exp (E ω ·) dμ` is integrable for every finite `P`. -/
 theorem integrable_log_integral_exp_of_abs_le [IsFiniteMeasure P]
@@ -216,10 +217,6 @@ theorem integral_integral_tilted_sub_le_and_le [IsFiniteMeasure P] {E₁ E₂ : 
       ∫ ω, ∫ a, (F ω a - G ω a) ∂(μ.tilted (G ω)) ∂P ≤
         ∫ ω, Real.log (∫ a, Real.exp (F ω a) ∂μ) ∂P -
           ∫ ω, Real.log (∫ a, Real.exp (G ω a) ∂μ) ∂P := by
-    have hexp {H : Ω → α → ℝ} (hH : Measurable fun p : Ω × α => H p.1 p.2)
-        (hHB : ∀ ω a, |H ω a| ≤ B) (ω : Ω) : Integrable (fun a => Real.exp (H ω a)) μ :=
-      integrable_exp_of_ae_le (hH.comp measurable_prodMk_left).aemeasurable
-        (ae_of_all _ fun a => le_of_abs_le (hHB ω a))
     rw [← integral_sub (integrable_log_integral_exp_of_abs_le hF hFB)
       (integrable_log_integral_exp_of_abs_le hG hGB)]
     refine integral_mono (integrable_integral_tilted_of_abs_le hG (hF.sub hG)
@@ -227,9 +224,9 @@ theorem integral_integral_tilted_sub_le_and_le [IsFiniteMeasure P] {E₁ E₂ : 
       ((integrable_log_integral_exp_of_abs_le hF hFB).sub
         (integrable_log_integral_exp_of_abs_le hG hGB)) fun ω => ?_
     have h := integral_tilted_le_log_integral_exp_add_sub_log_integral_exp (μ := μ)
-      (e := G ω) (a := fun a => F ω a - G ω a) (hexp hG hGB ω)
-      (by simpa only [add_sub_cancel] using hexp hF hFB ω)
-      (have := isProbabilityMeasure_tilted (hexp hG hGB ω)
+      (e := G ω) (a := fun a => F ω a - G ω a) (integrable_exp_section hG hGB ω)
+      (by simpa only [add_sub_cancel] using integrable_exp_section hF hFB ω)
+      (have := isProbabilityMeasure_tilted (integrable_exp_section (μ := μ) hG hGB ω)
        integrable_of_measurable_bound ((hF.sub hG).comp measurable_prodMk_left)
         fun a => (abs_sub _ _).trans (add_le_add (hFB ω a) (hGB ω a)))
     simpa only [add_sub_cancel] using h
@@ -250,13 +247,10 @@ theorem abs_integral_log_integral_exp_sub_le [IsProbabilityMeasure P] {E₁ E₂
   rw [← integral_sub (integrable_log_integral_exp_of_abs_le hE₁ hB₁)
     (integrable_log_integral_exp_of_abs_le hE₂ hB₂)]
   obtain ⟨⟨ω₀, a₀⟩⟩ : Nonempty (Ω × α) := nonempty_of_isProbabilityMeasure (P.prod μ)
-  have hexp {H : Ω → α → ℝ} (hH : Measurable fun p : Ω × α => H p.1 p.2)
-      (hHB : ∀ ω a, |H ω a| ≤ B) (ω : Ω) : Integrable (fun a => Real.exp (H ω a)) μ :=
-    integrable_exp_of_ae_le (hH.comp measurable_prodMk_left).aemeasurable
-      (ae_of_all _ fun a => le_of_abs_le (hHB ω a))
   refine (Real.norm_eq_abs _).symm.trans_le (norm_integral_le_of_forall_norm_le
     ((abs_nonneg _).trans (hδ ω₀ a₀)) fun ω => (Real.norm_eq_abs _).trans_le ?_)
-  exact abs_log_integral_exp_sub_le (hexp hE₁ hB₁ ω) (hexp hE₂ hB₂ ω) (ae_of_all _ (hδ ω))
+  exact abs_log_integral_exp_sub_le (integrable_exp_section hE₁ hB₁ ω)
+    (integrable_exp_section hE₂ hB₂ ω) (ae_of_all _ (hδ ω))
 
 end Variational
 

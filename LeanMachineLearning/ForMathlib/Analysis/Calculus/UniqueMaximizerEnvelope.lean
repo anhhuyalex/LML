@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Topology.Order.Compact
+import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 
 /-!
 # The envelope theorem for a supremum of affine functions of the parameter
@@ -99,8 +100,8 @@ theorem hasDerivAt_sSup_image_add_mul_of_unique_isMaxOn {T : Type*} [Topological
   have hbdd : ∀ h : ℝ, BddAbove ((fun t => G t + h * ℓ t) '' K) := fun h =>
     (hK.image_of_continuousOn (hFc h)).bddAbove
   have hsup : ∀ h : ℝ, ∀ t ∈ K, IsMaxOn (fun t => G t + h * ℓ t) K t →
-      sSup ((fun t => G t + h * ℓ t) '' K) = G t + h * ℓ t := fun h t htK htm =>
-    IsGreatest.csSup_eq ⟨⟨t, htK, rfl⟩, by rintro _ ⟨x, hx, rfl⟩; exact htm hx⟩
+      sSup ((fun t => G t + h * ℓ t) '' K) = G t + h * ℓ t := fun _ _ htK htm =>
+    (htm.isGreatest_image htK).csSup_eq
   have hle : ∀ h : ℝ, ∀ t ∈ K, G t + h * ℓ t ≤ sSup ((fun t => G t + h * ℓ t) '' K) :=
     fun h t ht => le_csSup (hbdd h) ⟨t, ht, rfl⟩
   have hΨ₀ : sSup ((fun t => G t + h₀ * ℓ t) '' K) = G t₀ + h₀ * ℓ t₀ := hsup h₀ t₀ ht₀ hmax

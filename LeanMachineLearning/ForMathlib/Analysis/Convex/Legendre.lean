@@ -382,16 +382,19 @@ bounded below on bounded `s` (specifically `∀ h, BddAbove ((fun y => h * y - f
 `x ↦ sup_{h : ℝ} (h * x - sup_{y ∈ s} (h * y - f y))` is convex, lower semicontinuous, lies below
 `f` on `s`, and dominates every convex lower semicontinuous minorant of `f` on `s`. -/
 theorem convex_envelope_real_spec {s : Set ℝ} (hsc : IsClosed s) (hsconv : Convex ℝ s) {f : ℝ → ℝ}
-    (hminor : ∃ c₀ : ℝ, ∀ y ∈ s, c₀ ≤ f y)
     (hbdd : ∀ h : ℝ, BddAbove ((fun y : ℝ => h * y - f y) '' s)) :
     let env := fun x : ℝ =>
       sSup (Set.range fun h : ℝ => h * x - sSup ((fun y : ℝ => h * y - f y) '' s))
     ConvexOn ℝ s env ∧ LowerSemicontinuousOn env s ∧ (∀ x ∈ s, env x ≤ f x) ∧
       (∀ g : ℝ → ℝ, ConvexOn ℝ s g → LowerSemicontinuousOn g s → (∀ y ∈ s, g y ≤ f y) →
         ∀ x ∈ s, g x ≤ env x) := by
-  obtain ⟨c₀, hc₀⟩ := hminor
-  have hmin : ∃ (l₀ : ℝ →L[ℝ] ℝ) (c : ℝ), ∀ y ∈ s, l₀ y + c ≤ f y :=
-    ⟨0, c₀, fun y hy => by simpa using hc₀ y hy⟩
+  -- Boundedness at the slope `0` is a lower bound for `f`.
+  obtain ⟨c₀, hc₀⟩ := hbdd 0
+  have hmin : ∃ (l₀ : ℝ →L[ℝ] ℝ) (c : ℝ), ∀ y ∈ s, l₀ y + c ≤ f y := by
+    refine ⟨0, -c₀, fun y hy => ?_⟩
+    have h : 0 * y - f y ≤ c₀ := hc₀ (Set.mem_image_of_mem _ hy)
+    rw [zero_apply]
+    linarith
   have heq : (fun x : ℝ =>
       sSup (Set.range fun h : ℝ => h * x - sSup ((fun y : ℝ => h * y - f y) '' s))) =
       fun x : ℝ => sSup ((fun l : ℝ →L[ℝ] ℝ => l x - sSup ((fun y => l y - f y) '' s)) ''
