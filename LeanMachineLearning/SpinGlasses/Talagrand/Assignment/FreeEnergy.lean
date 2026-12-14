@@ -185,7 +185,7 @@ theorem integral_log_embeddingSum_le {ι κ : Type*} [Fintype ι] [Fintype κ]
 Using `log k ≤ ∫_k^{k+1} log t dt` for `k ≥ 1`, we get the clean upper bound
 `log (M! / (M - N)!) ≤ (M + 1) log (M + 1) - (M - N + 1) log (M - N + 1) - N`.
 For `M = ⌊N(1+α)⌋`, dividing by `N` and subtracting `log (β N)` gives the exact annealed limit
-`A(α, β) = (1 + α) log (1 + α) - α log α - 1 - log β`! -/
+`A(α, β) = (1 + α) log (1 + α) - α log α - 1 - log β`. -/
 private theorem log_descFactorial_le_integral {M N : ℕ} (hNM : N ≤ M) :
     log (M.descFactorial N : ℝ) ≤
       (M + 1 : ℝ) * log (M + 1 : ℝ) - (M - N + 1 : ℝ) * log (M - N + 1 : ℝ) - N := by

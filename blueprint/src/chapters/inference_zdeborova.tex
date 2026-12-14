@@ -1242,10 +1242,59 @@ $\int_a^b g\,e^{nf}\big/\int_a^b e^{nf}\to g(x_0)$, with no condition on $g$.
 continuous with a unique maximizer $x_0\in(a,b)$. \emph{Reason:} the claim fails for general $g$. If $g$ is the
 indicator of $\{x_0\}$, the numerator is $0$ for every $n$ while $g(x_0)=1$. If $g(x)=1/(x-a)$ on $(a,b]$, the
 numerator is $+\infty$ for every $n$. Both hypotheses are therefore implicit in the notes, not extra.
+Remark~\ref{rem:inference-zk:laplace-observable-counterexample} works out counterexamples for a function $f$
+that satisfies every printed hypothesis of Theorem~2, and shows how each hypothesis on $g$ removes one of them.
 \emph{Lean names:} \texttt{tendsto\_intervalIntegral\_mul\_exp\_natCast\_div} (the interval form) and
 \texttt{MeasureTheory.tendsto\_integral\_mul\_exp\_div\_integral\_exp\_atTop} (general measure spaces, where
 integrability of $g\,e^{\beta_0 f}$ for one $\beta_0$ suffices). See
 Theorem~\ref{thm:inference-zk:laplace-ratio} and Remark~\ref{rem:inference-zk:cw-laplace}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=22}{Source passage}.
+\end{remark}
+
+\begin{remark}[Counterexamples to (1.13), and how the hypotheses on $g$ exclude them]
+\label{rem:inference-zk:laplace-observable-counterexample}
+\zksource{Chapter 1, Section~1.2.2, Theorem~2, (1.13)}
+Take $[a,b]=[-1,1]$ and $f(x)=-x^2$. This $f$ satisfies every printed hypothesis of Theorem~2: it is
+twice continuously differentiable, its unique maximizer $x_0=0$ lies in the interior, and $f''(0)=-2<0$. Write
+$Z_n=\int_{-1}^{1}e^{-nx^2}\,dx$, which is positive and finite. The ratio in (1.13) is
+$R_n(g)=Z_n^{-1}\int_{-1}^{1}g(x)\,e^{-nx^2}\,dx$, the mean of $g$ under the probability density
+$e^{-nx^2}/Z_n$, which concentrates at $0$ as $n\to\infty$.
+
+(a) \emph{A jump at $x_0$: the limit exists but is not $g(x_0)$.} Let $g=\mathbf 1_{(0,1]}$, so $g(0)=0$.
+The density is even, so $\int_{-1}^{1}g(x)\,e^{-nx^2}\,dx=\int_0^1e^{-nx^2}\,dx=Z_n/2$, and $R_n(g)=1/2$ for every
+$n$, while $g(x_0)=0$. Redefining $g$ at the single point $0$ changes no integral, so no choice of $g(0)$ makes
+(1.13) true. The integrals see $g$ only up to sets of measure zero, so the value $g(x_0)$ is relevant only when
+it is the limit of $g$ at $x_0$; here the two one-sided limits are $0$ and $1$, and the symmetric density
+averages them.
+
+(b) \emph{A non-integrable $g$: the ratio is not even finite.} Let $g(x)=1/(x+1)$ for $x\in(-1,1]$ and
+$g(-1)=0$. This $g$ is continuous at $x_0=0$ with $g(0)=1$, but $g(x)\,e^{-nx^2}\ge e^{-n}/(x+1)$ on $(-1,1]$, so
+$\int_{-1}^{1}g\,e^{-nx^2}=+\infty$ for every $n$ and $R_n(g)=+\infty$, not $1$. (In Lean the Bochner integral of
+a non-integrable function is $0$, so the Lean ratio would be $0$; either way it does not tend to $g(x_0)$.)
+
+\emph{How the two hypotheses exclude these examples.} Let $f$ be continuous on $[a,b]$ with a unique maximizer
+$x_0$, let $g$ be integrable on $[a,b]$, and let $g$ be continuous at $x_0$. Fix $\varepsilon>0$, choose
+$\delta>0$ with $|g(x)-g(x_0)|\le\varepsilon$ whenever $|x-x_0|<\delta$, and let
+$U=\{x\in[a,b]:|x-x_0|<\delta\}$. Then
+$R_n(g)-g(x_0)=\int_a^b(g-g(x_0))\,e^{nf}\big/\int_a^b e^{nf}$, and the numerator splits into two parts.
+\begin{itemize}
+\item \emph{Near $x_0$, continuity of $g$ at $x_0$ is used.} On $U$ the integrand is at most $\varepsilon\,e^{nf}$
+in absolute value, so this part of the ratio is at most $\varepsilon$. In example (a) no $\delta$ works:
+$|g-g(0)|=1$ on $(0,\delta)$ for every $\delta>0$.
+\item \emph{Away from $x_0$, integrability of $g$ is used.} The set $[a,b]\setminus U$ is compact and does not
+contain $x_0$, so $f\le f(x_0)-\eta$ on it for some $\eta>0$, because the maximizer is unique and $f$ is
+continuous. By continuity of $f$ at $x_0$ there is an interval of length $\lambda>0$ in $[a,b]$ on which
+$f\ge f(x_0)-\eta/2$, so $\int_a^b e^{nf}\ge\lambda\,e^{n(f(x_0)-\eta/2)}$. The far part of the numerator is at
+most $\big(\|g\|_{L^1[a,b]}+|g(x_0)|\,(b-a)\big)\,e^{n(f(x_0)-\eta)}$, so its share of the ratio is at most
+$\lambda^{-1}\big(\|g\|_{L^1[a,b]}+|g(x_0)|\,(b-a)\big)\,e^{-n\eta/2}$, which tends to $0$. This bound is finite
+only because $\|g\|_{L^1[a,b]}<\infty$, which is exactly what fails in example (b).
+\end{itemize}
+Hence $\limsup_n|R_n(g)-g(x_0)|\le\varepsilon$ for every $\varepsilon>0$, which is (1.13). The argument uses
+neither differentiability of $f$, nor $f''(x_0)<0$, nor $x_0\in(a,b)$; these are needed only for the sharp
+prefactor $\sqrt{2\pi/(n|f''(x_0)|)}$. The Lean theorem
+\texttt{tendsto\_intervalIntegral\_mul\_exp\_natCast\_div} assumes exactly these two hypotheses on $g$ and these
+hypotheses on $f$, together with $x_0\in(a,b)$, which the argument above does not need. The two counterexamples
+themselves are not formalized in Lean.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=22}{Source passage}.
 \end{remark}
 

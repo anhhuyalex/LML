@@ -16,7 +16,7 @@ public import Mathlib.Topology.Order.Real
 
 open Filter
 
-open scoped Topology
+open scoped Topology ENNReal
 
 namespace ENNReal
 
@@ -28,5 +28,23 @@ lemma tendsto_ofReal_div_mul_sq {α : Type*} {ι : Filter α} {u : α → ℝ} (
   have h1 : Tendsto (fun k => u k ^ 2) ι atTop := (tendsto_pow_atTop (by norm_num)).comp hu
   simp_rw [← div_div]
   simpa using ENNReal.tendsto_ofReal ((tendsto_const_nhds (x := C / c)).div_atTop h1)
+
+/-- Subadditivity of `limsup` in `ℝ≥0∞` along **any** filter. Mathlib's `ENNReal.limsup_add_le`
+assumes a `CountableInterFilter`, which excludes `atTop` on `ℕ`. -/
+theorem limsup_add_le' {α : Type*} {f : Filter α} (u v : α → ℝ≥0∞) :
+    limsup (fun x => u x + v x) f ≤ limsup u f + limsup v f := by
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc => ?_
+  rcases eq_or_ne (limsup u f) ⊤ with hu | hu
+  · rw [hu, top_add] at hc; exact (not_top_lt hc).elim
+  rcases eq_or_ne (limsup v f) ⊤ with hv | hv
+  · rw [hv, add_top] at hc; exact (not_top_lt hc).elim
+  set ε := c - (limsup u f + limsup v f)
+  have hε2 : ε / 2 ≠ 0 := (ENNReal.half_pos (tsub_pos_iff_lt.2 hc).ne').ne'
+  refine limsup_le_of_le (by isBoundedDefault) ?_
+  filter_upwards [eventually_lt_of_limsup_lt (ENNReal.lt_add_right hu hε2),
+    eventually_lt_of_limsup_lt (ENNReal.lt_add_right hv hε2)] with x hx1 hx2
+  calc u x + v x ≤ (limsup u f + ε / 2) + (limsup v f + ε / 2) := add_le_add hx1.le hx2.le
+    _ = limsup u f + limsup v f + (ε / 2 + ε / 2) := by ring
+    _ = c := by rw [ENNReal.add_halves, add_tsub_cancel_of_le hc.le]
 
 end ENNReal

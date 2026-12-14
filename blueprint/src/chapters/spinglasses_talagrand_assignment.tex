@@ -1334,14 +1334,14 @@ Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8}.
 \talsource{Proposition~7.6.7 (line 17097), (7.91)--(7.92)}
 Let $1\le\gamma'\le\gamma$, $u,u'\in[0,1]^M$ and $s$ with $s+2\le\sum u$, $s+2\le\sum u'$ and
 $24\gamma\le s$. With $d=1/\gamma'-1/\gamma$ and $M_4=2(2e\gamma/s)^4$,
-\begin{multline*}
-\Delta\Big(\mathcal L\Big(\frac1{\sum_\ell a_\gamma(\ell)u(\ell)}\Big),
+\begin{align*}
+&\Delta\Big(\mathcal L\Big(\frac1{\sum_\ell a_\gamma(\ell)u(\ell)}\Big),
 \mathcal L\Big(\frac1{\sum_\ell a_{\gamma'}(\ell)u'(\ell)}\Big)\Big)
 \le2(Md+M^2d^2)M_4\\
-+2\Big(4\Big(\frac{2e\gamma}{s}\Big)^4\Big(\frac{(\sum_\ell(u-u')(\ell))^2}{\gamma^2}
+&\quad +2\Big(4\Big(\frac{2e\gamma}{s}\Big)^4\Big(\frac{(\sum_\ell(u-u')(\ell))^2}{\gamma^2}
 +\frac{\sum_\ell(u-u')(\ell)^2}{2\gamma}\Big)
 +\frac{80}{\gamma^2}\Big(\frac{2e\gamma}{s}\Big)^6\Big(\sum_\ell|u-u'|(\ell)\Big)^2\Big).
-\end{multline*}
+\end{align*}
 \end{proposition}
 
 \begin{proof}
@@ -1362,12 +1362,12 @@ Given $\alpha>0$ and $\kappa\ge1$ there are constants $K_1,L_1,L_2\ge0$ dependin
 and $\kappa$ such that, whenever $0<\beta\le\alpha/160$, $\beta N\ge1$, $\beta N'\ge1$,
 $N\le M\le\kappa N$, $N'\le M'\le\kappa N'$, $u\in[0,1]^M$ and $u'\in[0,1]^{M'}$ have empirical
 means $\int x\,\mathrm d\eta\ge\alpha/4$ and $\int x\,\mathrm d\eta'\ge\alpha/4$,
-\begin{multline*}
-\Delta\Big(\mathcal L\Big(\frac1{\sum_{\ell\le M}a_N(\ell)u(\ell)}\Big),
+\begin{align*}
+&\Delta\Big(\mathcal L\Big(\frac1{\sum_{\ell\le M}a_N(\ell)u(\ell)}\Big),
 \mathcal L\Big(\frac1{\sum_{\ell\le M'}a_{N'}(\ell)u'(\ell)}\Big)\Big)
 \le K_1\Big(\frac1N+\frac1{N'}+\Big|\frac MN-\frac{M'}{N'}\Big|\Big)\\
-+L_1\beta^2\Big(\int x\,\mathrm d\eta-\int x\,\mathrm d\eta'\Big)^2+L_2\beta^3\,\Delta(\eta,\eta').
-\end{multline*}
+&\quad +L_1\beta^2\Big(\int x\,\mathrm d\eta-\int x\,\mathrm d\eta'\Big)^2+L_2\beta^3\,\Delta(\eta,\eta').
+\end{align*}
 \end{proposition}
 
 \begin{proof}

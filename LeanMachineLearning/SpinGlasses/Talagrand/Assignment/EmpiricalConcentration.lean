@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
+import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
@@ -1970,7 +1971,7 @@ theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
       (fun a r₁ r₂ => by simp only [B₀, huTwo_ind])
       (fun _ => rfl)
   -- Step 2: Notice W₀ a = rowRatio[a](S.erase i₂, T, i₁) a.e. (by (7.28)!)
-  -- Therefore E (W - W₀)² = E (w_{S,T}(i₁) - w_{S-i₂,T}(i₁))² ≤ Cw / s by (7.49)!
+  -- Therefore E (W - W₀)² = E (w_{S,T}(i₁) - w_{S-i₂,T}(i₁))² ≤ Cw / s by (7.49).
   have hae_pos : ∀ᵐ a ∂P, ∀ x y, exp (-γ) ≤ a x y :=
     ae_forall_forall_pi_pi (ι := ι) (κ := κ)
       ((ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ht.1)
@@ -2017,7 +2018,7 @@ theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
   have hB_B₀ : ∫ a, (B a - B₀ a) ^ 2 ∂P ≤ (K : ℝ) ^ 2 * (4 * (Cw / s)) := by
     -- Pointwise a.e., for each a, ∫ r, (F_w (uFull a) r - F_w (uTwo a) r)² ∂Q ≤ 4 * (Cw / s)
     -- Proof: for a with positive entries, uFull ≤ uOne ≤ uTwo with ∑(uOne - uFull) = 1 and
-    -- ∑(uTwo - uOne) = 1, so each step is ≤ Cw / s by integral_sq_inv_sub_inv_le_of_sum_sub_eq_one!
+    -- ∑(uTwo - uOne) = 1, so each step is ≤ Cw / s by integral_sq_inv_sub_inv_le_of_sum_sub_eq_one.
     let uOne (a : ι → κ → ℝ) (j : κ) : ℝ := colRatio[a](S.erase i₁, T, j)
     have hstep_rec : ∀ (A : Finset ι) (l : ι), l ∈ A → A.card ≤ T.card →
         s + 2 ≤ (T.card - A.card : ℕ) →
@@ -2509,30 +2510,6 @@ end Lemma754Row
 
 section Theorem751
 
-/-- `limsup (a_N + b_N) ≤ limsup a_N + limsup b_N` in `ℝ≥0∞` along `atTop`. -/
-private theorem limsup_add_le_ennreal (a b : ℕ → ℝ≥0∞) :
-    limsup (fun N => a N + b N) atTop ≤ limsup a atTop + limsup b atTop := by
-  refine le_of_forall_gt_imp_ge_of_dense fun c hc => ?_
-  rcases eq_or_ne (limsup a atTop) ⊤ with ha | ha
-  · rw [ha, top_add] at hc; exact (not_top_lt hc).elim
-  rcases eq_or_ne (limsup b atTop) ⊤ with hb | hb
-  · rw [hb, add_top] at hc; exact (not_top_lt hc).elim
-  have hsum_ne : limsup a atTop + limsup b atTop ≠ ⊤ := ENNReal.add_ne_top.2 ⟨ha, hb⟩
-  set ε := c - (limsup a atTop + limsup b atTop)
-  have hε0 : ε ≠ 0 := (tsub_pos_iff_lt.2 hc).ne'
-  have hε2 : ε / 2 ≠ 0 := (ENNReal.half_pos hε0).ne'
-  have h1 : ∀ᶠ N in atTop, a N < limsup a atTop + ε / 2 :=
-    eventually_lt_of_limsup_lt (ENNReal.lt_add_right ha hε2)
-  have h2 : ∀ᶠ N in atTop, b N < limsup b atTop + ε / 2 :=
-    eventually_lt_of_limsup_lt (ENNReal.lt_add_right hb hε2)
-  refine limsup_le_of_le (by isBoundedDefault) ?_
-  filter_upwards [h1, h2] with N hN1 hN2
-  calc a N + b N ≤ (limsup a atTop + ε / 2) + (limsup b atTop + ε / 2) :=
-        add_le_add hN1.le hN2.le
-    _ = limsup a atTop + limsup b atTop + (ε / 2 + ε / 2) := by ring
-    _ = limsup a atTop + limsup b atTop + ε := by rw [ENNReal.add_halves]
-    _ = c := add_tsub_cancel_of_le hc.le
-
 /-- `limsup (2 * (a_N + b_N)) ≤ 2 * limsup b_N` when `a_N → 0` in `ℝ≥0∞`. -/
 private theorem limsup_two_mul_add_le_of_tendsto_zero {a b : ℕ → ℝ≥0∞}
     (ha : Tendsto a atTop (𝓝 0)) :
@@ -2541,7 +2518,7 @@ private theorem limsup_two_mul_add_le_of_tendsto_zero {a b : ℕ → ℝ≥0∞}
   simp_rw [h1]
   have ha2 : Tendsto (fun N => 2 * a N) atTop (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul ha (Or.inr ENNReal.ofNat_ne_top)
-  have hsum := limsup_add_le_ennreal (fun N => 2 * a N) (fun N => 2 * b N)
+  have hsum := ENNReal.limsup_add_le' (f := atTop) (fun N => 2 * a N) (fun N => 2 * b N)
   rw [ha2.limsup_eq, zero_add] at hsum
   exact hsum.trans (ENNReal.limsup_const_mul_of_ne_top ENNReal.ofNat_ne_top).le
 
@@ -2605,7 +2582,7 @@ theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 
     linarith
   -- Apply `tendsto_lintegral_transportCost_edist_sq_of_tendsto_integral_sq` on [0, 1]
   -- Note: for small N where M N = 0, empiricalMeasure is 0, not a probability measure.
-  -- So shift by N₀ (or use `tendsto_atTop_add_const_left`) where M (N + N₀) ≥ 2!
+  -- So shift by N₀ (or use `tendsto_atTop_add_const_left`) where M (N + N₀) ≥ 2.
   obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 hN_ev
   have hPprob : ∀ n, IsProbabilityMeasure (P (n + N₀)) := fun n => by
     let _ : IsProbabilityMeasure weightLaw[β * (n + N₀ : ℕ)] :=
@@ -3189,7 +3166,7 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
     exact ae_transportCost_edist_sq_map_le_of_perm_invariant (P N) weightLaw[β * (N : ℝ)]
       X hX F hF hperm hAperm hXA hC
   -- Quasi-triangle inequality (7.72) + Corollary 7.5.6 gives part 1, using measurable `h_env`
-  -- so `lintegral_add_right` applies cleanly without needing measurability of `Δ(μ_N, μbar_N)`!
+  -- so `lintegral_add_right` applies cleanly without needing measurability of `Δ(μ_N, μbar_N)`.
   have hpart1 : limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2)
         (μ N a) (μ' N) ∂(P N)) atTop ≤
       ENNReal.ofReal (4 / β ^ 2) *
@@ -3446,7 +3423,7 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
             measurable_fst)).inv
     have hint_ν' : ∫⁻ x, ENNReal.ofReal (x ^ 4) ∂(ν' N) ≤ ENNReal.ofReal M4 := by
       -- Identify ν' N with the law of rowRatio on Fin (N + 1) × Fin (M N), or apply
-      -- integral_rpow_neg_sum_mul_pi_le directly conditional on a!
+      -- integral_rpow_neg_sum_mul_pi_le directly conditional on a.
       dsimp only [ν']
       have hpow4 : Measurable (fun x : ℝ => ENNReal.ofReal (x ^ 4)) :=
         (measurable_id.pow_const 4).ennreal_ofReal
@@ -3766,13 +3743,13 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
             rw [← add_assoc, ← add_mul, show (2 : ℝ≥0∞) + 4 = ENNReal.ofReal 6 by norm_num,
               ← ENNReal.ofReal_mul (by norm_num), mul_div_assoc', mul_add]
     have h1 := limsup_le_limsup htri (by isBoundedDefault) (by isBoundedDefault)
-    have h2 := limsup_add_le_ennreal (fun _ => ENNReal.ofReal (6 * M4 / b ^ 2))
+    have h2 := ENNReal.limsup_add_le' (f := atTop) (fun _ => ENNReal.ofReal (6 * M4 / b ^ 2))
       (fun N => 8 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)))
     have h3 : limsup (fun N => 8 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N))) atTop ≤
         8 * limsup (fun N => ∫⁻ a, h_env N a ∂(P N)) atTop := by
       have hmul := (ENNReal.limsup_const_mul_of_ne_top (f := atTop) (a := 8) (u :=
         fun N => ∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)) ENNReal.ofNat_ne_top).le
-      have hadd := limsup_add_le_ennreal (fun N => ∫⁻ a, g N a ∂(P N))
+      have hadd := ENNReal.limsup_add_le' (f := atTop) (fun N => ∫⁻ a, g N a ∂(P N))
         (fun N => ∫⁻ a, h_env N a ∂(P N))
       rw [hglim.limsup_eq, zero_add] at hadd
       exact hmul.trans (mul_le_mul_right hadd 8)
@@ -3787,7 +3764,7 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
     refine add_le_add ?_ le_rfl
     refine (h3.trans (mul_le_mul_right h4 8)).trans_eq ?_
     rw [← mul_assoc, ← ENNReal.ofReal_ofNat 8, ← ENNReal.ofReal_mul (by positivity)]
-  -- Let b → ∞ to drop `6 * M4 / b²`!
+  -- Let b → ∞ to drop `6 * M4 / b²`.
   have hpart1 : limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N)
         ∂(P N)) atTop ≤
       ENNReal.ofReal (8 * Cν) *
@@ -3821,7 +3798,7 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
         limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
           (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop := by
     -- Same truncation + measurable envelope `G_b N a = 2 L_b + 4 M4/b² + 8 g + 8 h_env`
-    -- where `L_b N a = ((N : ℝ≥0∞)⁻¹ * ∑ i, ENNReal.ofReal (w(i)^4)) / b²` is measurable!
+    -- where `L_b N a = ((N : ℝ≥0∞)⁻¹ * ∑ i, ENNReal.ofReal (w(i)^4)) / b²` is measurable.
     have hpart2_b : ∀ b : ℝ, 0 < b →
         limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
             (ν N p.1) (ν N p.2) ∂((P N).prod (P N))) atTop ≤
@@ -4026,13 +4003,13 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
                 congr 1; ring
               · rw [← mul_assoc]; congr 1; norm_num
       have h1 := limsup_le_limsup htri2 (by isBoundedDefault) (by isBoundedDefault)
-      have h2 := limsup_add_le_ennreal (fun _ => ENNReal.ofReal (24 * M4 / b ^ 2))
+      have h2 := ENNReal.limsup_add_le' (f := atTop) (fun _ => ENNReal.ofReal (24 * M4 / b ^ 2))
         (fun N => 32 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)))
       have h3 : limsup (fun N => 32 * (∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N))) atTop ≤
           32 * limsup (fun N => ∫⁻ a, h_env N a ∂(P N)) atTop := by
         have hmul := (ENNReal.limsup_const_mul_of_ne_top (f := atTop) (a := 32) (u :=
           fun N => ∫⁻ a, g N a ∂(P N) + ∫⁻ a, h_env N a ∂(P N)) ENNReal.ofNat_ne_top).le
-        have hadd := limsup_add_le_ennreal (fun N => ∫⁻ a, g N a ∂(P N))
+        have hadd := ENNReal.limsup_add_le' (f := atTop) (fun N => ∫⁻ a, g N a ∂(P N))
           (fun N => ∫⁻ a, h_env N a ∂(P N))
         rw [hglim.limsup_eq, zero_add] at hadd
         exact hmul.trans (mul_le_mul_right hadd 32)
