@@ -1276,8 +1276,7 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
         (by rw [mul_comm (M' : ℝ)]; exact hsum_uRep_ge)
       dsimp only at h
       rw [hLRep'_perm σ (β * N' * M) uRep', hsum_uRep_mean, hsum_uRep'_mean,
-        transportCost_swap] at h
-      simp_rw [edist_comm] at h
+        transportCost_edist_sq_comm] at h
       refine h.trans_eq ?_
       congr 1
       rw [abs_sub_comm, sub_sq_comm ((M' : ℝ)⁻¹ * ∑ l, u' l)]

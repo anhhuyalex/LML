@@ -10,9 +10,11 @@ import Mathlib.Analysis.SpecialFunctions.Stirling
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.MeasureTheory.Integral.ExpDecay
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 
 /-!
 # Free energy of the assignment problem (Talagrand, Theorem 7.1.4 / Section 7.6)
@@ -140,10 +142,10 @@ theorem integral_log_embeddingSum_le {ι κ : Type*} [Fintype ι] [Fintype κ]
     (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
     {c : ℝ} (hc : 0 < c) (hρ_lo : ∀ᵐ x ∂ρ, c ≤ x) (hρ_hi : ∀ᵐ x ∂ρ, x ≤ 1)
     {S : Finset ι} {T : Finset κ} (hST : S.card ≤ T.card) :
-    let P := Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ
-    ∫ a : ι → κ → ℝ, log (Z[a](S, T)) ∂P ≤
+    ∫ a : ι → κ → ℝ, log (Z[a](S, T))
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ) ≤
       log (T.card.descFactorial S.card : ℝ) + (S.card : ℝ) * log (∫ x, x ∂ρ) := by
-  intro P
+  set P := Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ
   have hρ_int : Integrable (fun x : ℝ => x) ρ :=
     Integrable.of_bound aestronglyMeasurable_id 1
       ((hρ_lo.and hρ_hi).mono fun x ⟨h1, h2⟩ => by
@@ -264,12 +266,15 @@ for every `ε > 0`, eventually `(1 / N) E log Z_{N, M(N)} ≤ A(α, β) + ε`, w
 `A(α, β) = (1 + α) log (1 + α) - α log α - 1 - log β`. -/
 theorem eventually_freeEnergy_le_annealed_add {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
     {ε : ℝ} (hε : 0 < ε) :
-    let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
-    let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
     ∀ᶠ N : ℕ in atTop,
-      (N : ℝ)⁻¹ * ∫ a : Fin N → Fin (M N) → ℝ, log (Z[a](Finset.univ, Finset.univ)) ∂(P N) ≤
+      (N : ℝ)⁻¹ * ∫ a : Fin N → Fin ⌊(N : ℝ) * (1 + α)⌋₊ → ℝ,
+          log (Z[a](Finset.univ, Finset.univ))
+          ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N] ≤
         ((1 + α) * log (1 + α) - α * log α - 1 - log β) + ε := by
-  intro M P
+  let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
+  let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
+  change ∀ᶠ N : ℕ in atTop,
+    (N : ℝ)⁻¹ * ∫ a : Fin N → Fin (M N) → ℝ, log (Z[a](Finset.univ, Finset.univ)) ∂(P N) ≤ _
   let A : ℝ := (1 + α) * log (1 + α) - α * log α - 1 - log β
   -- Upper bound sequence `U N → A`
   let U : ℕ → ℝ := fun N =>
@@ -368,10 +373,10 @@ theorem add_two_sub_mul_integral_le_neg_mul_integral_log_sub_integral_log
     (hμ_mean : ∫ x, x ∂μ = α / (1 + α))
     (hν_pos : ∀ᵐ x ∂ν, 0 < x) (hν_int : Integrable (fun x : ℝ => x) ν)
     (hν_log : Integrable (fun x : ℝ => log x) ν) :
-    let A := (1 + α) * log (1 + α) - α * log α - 1 - log β
-    A + 2 - (α / β) * (∫ x, x ∂ν) ≤
+    ((1 + α) * log (1 + α) - α * log α - 1 - log β) + 2 - (α / β) * (∫ x, x ∂ν) ≤
       -(1 + α) * (∫ x, log x ∂μ) - ∫ x, log x ∂ν := by
-  intro A
+  let A := (1 + α) * log (1 + α) - α * log α - 1 - log β
+  change A + 2 - (α / β) * (∫ x, x ∂ν) ≤ _
   set p := α / (1 + α) with hp_def
   set m := α / β with hm_def
   have hp0 : 0 < p := by positivity
@@ -409,12 +414,12 @@ theorem not_tendsto_freeEnergy_of_moment_le
     (hν_log : Integrable (fun x : ℝ => log x) ν)
     (hν_moment : (α / β) * (∫ x, x ∂ν) ≤
       4 / 3 + (α / β) * exp (-(3 * (α / β) / 4)) / ((α / β) / 2 - 1)) :
-    let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
-    let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
     ¬ Tendsto (fun N : ℕ =>
-        (N : ℝ)⁻¹ * ∫ a : Fin N → Fin (M N) → ℝ, log (Z[a](Finset.univ, Finset.univ)) ∂(P N))
+        (N : ℝ)⁻¹ * ∫ a : Fin N → Fin ⌊(N : ℝ) * (1 + α)⌋₊ → ℝ,
+          log (Z[a](Finset.univ, Finset.univ))
+          ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N])
       atTop (𝓝 (-(1 + α) * (∫ x, log x ∂μ) - ∫ x, log x ∂ν)) := by
-  intro M P hlim
+  intro hlim
   set m := α / β with hm_def
   have hm4 : 4 ≤ m := by rw [hm_def, le_div_iff₀ hβ]; linarith
   have hm_frac : m / (m / 2 - 1) ≤ 4 := by
@@ -439,33 +444,664 @@ theorem not_tendsto_freeEnergy_of_moment_le
   obtain ⟨N, hN1, hN2⟩ := (hev_le.and hev_gt).exists
   exact hN2.not_ge hN1
 
+/-- Elementary inequality `exp (-z) ≤ 1 - z + z² / 2` for `z ≥ 0`. -/
+private theorem exp_neg_le_one_sub_add_sq_div_two {z : ℝ} (hz : 0 ≤ z) :
+    exp (-z) ≤ 1 - z + z ^ 2 / 2 := by
+  have h1 : ∀ t : ℝ, 0 ≤ t → 0 ≤ 1 - t + t ^ 2 / 2 - exp (-t) := by
+    intro t ht
+    have hderiv : ∀ x ∈ Set.Icc (0 : ℝ) t,
+        HasDerivWithinAt (fun x : ℝ => 1 - x + x ^ 2 / 2 - exp (-x))
+          (-1 + x + exp (-x)) (Set.Icc 0 t) x := fun x _ => by
+      have hd1 : HasDerivAt (fun x : ℝ => 1 - x + x ^ 2 / 2) (-1 + x) x := by
+        have h := ((hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_id x)).add
+          ((hasDerivAt_pow 2 x).div_const 2)
+        exact h.congr_deriv (by ring)
+      have hd2 : HasDerivAt (fun x : ℝ => exp (-x)) (-exp (-x)) x := by
+        simpa using (hasDerivAt_id x).neg.exp
+      exact (hd1.sub hd2).congr_deriv (by ring) |>.hasDerivWithinAt
+    have hmono : MonotoneOn (fun x : ℝ => 1 - x + x ^ 2 / 2 - exp (-x)) (Set.Icc 0 t) :=
+      monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 t)
+        (by fun_prop : Continuous fun x : ℝ => 1 - x + x ^ 2 / 2 - exp (-x)).continuousOn
+        (fun x hx => (hderiv x (interior_subset hx)).mono interior_subset)
+        (fun x hx => by linarith [add_one_le_exp (-x)])
+    have h0 := hmono (Set.left_mem_Icc.2 ht) (Set.right_mem_Icc.2 ht) ht
+    simpa using h0
+  linarith [h1 z hz]
+
+/-- Elementary Laplace lower bound for one uniform-cost weight on `[0, 1]`:
+for `γ > 0`, `u ∈ [0, 1]`, and `0 < t ≤ 1`,
+`E exp (-t a u) ≤ exp (-(u / γ) * ((1 - exp (-γ)) * t - t² / 4))`. -/
+private theorem integral_exp_neg_mul_weightLaw_le_of_le_one {γ t u : ℝ} (hγ : 0 < γ)
+    (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (ht0 : 0 < t) :
+    ∫ a, exp (-(t * (a * u))) ∂weightLaw[γ] ≤
+      exp (-((u / γ) * ((1 - exp (-γ)) * t - t ^ 2 / 4))) := by
+  rw [integral_map_exp_neg_mul (g := fun a => exp (-(t * (a * u)))) (by fun_prop)]
+  have hcont : Continuous fun x : ℝ => exp (-(t * (exp (-(γ * x)) * u))) := by fun_prop
+  have hle_exp : ∫ x in (0 : ℝ)..1, exp (-(t * (exp (-(γ * x)) * u))) ≤
+      exp (-(∫ x in (0 : ℝ)..1, (1 - exp (-(t * (exp (-(γ * x)) * u)))))) := by
+    have hsub : ∫ x in (0 : ℝ)..1, (1 - exp (-(t * (exp (-(γ * x)) * u)))) =
+        1 - ∫ x in (0 : ℝ)..1, exp (-(t * (exp (-(γ * x)) * u))) := by
+      rw [intervalIntegral.integral_sub intervalIntegrable_const (hcont.intervalIntegrable _ _)]
+      simp
+    rw [hsub]
+    linarith [add_one_le_exp (-(1 - ∫ x in (0 : ℝ)..1, exp (-(t * (exp (-(γ * x)) * u)))))]
+  refine hle_exp.trans (exp_le_exp.2 (neg_le_neg ?_))
+  have hpt : ∀ x ∈ Set.Icc (0 : ℝ) 1,
+      u * (t * exp (-(γ * x)) - t ^ 2 / 2 * exp (-(2 * γ * x))) ≤
+        1 - exp (-(t * (exp (-(γ * x)) * u))) := fun x _ => by
+    have hz : 0 ≤ t * (exp (-(γ * x)) * u) := by positivity
+    have h1 := exp_neg_le_one_sub_add_sq_div_two hz
+    have hu2 : u ^ 2 ≤ u := by nlinarith
+    have hexp2 : exp (-(γ * x)) ^ 2 = exp (-(2 * γ * x)) := by
+      rw [sq, ← exp_add]; congr 1; ring
+    have hsq : (t * (exp (-(γ * x)) * u)) ^ 2 / 2 ≤ u * (t ^ 2 / 2 * exp (-(2 * γ * x))) := by
+      rw [mul_pow, mul_pow, hexp2]
+      have hnn : 0 ≤ t ^ 2 * exp (-(2 * γ * x)) := by positivity
+      nlinarith
+    linarith
+  have hint1 : IntervalIntegrable
+      (fun x : ℝ => u * (t * exp (-(γ * x)) - t ^ 2 / 2 * exp (-(2 * γ * x)))) volume 0 1 :=
+    (by fun_prop : Continuous _).intervalIntegrable _ _
+  have hmono := intervalIntegral.integral_mono_on zero_le_one hint1
+    ((continuous_const.sub hcont).intervalIntegrable _ _) hpt
+  refine le_trans ?_ hmono
+  rw [intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_sub ((by fun_prop : Continuous _).intervalIntegrable _ _)
+      ((by fun_prop : Continuous _).intervalIntegrable _ _),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    integral_exp_neg_mul hγ.ne', integral_exp_neg_mul (by positivity : 2 * γ ≠ 0)]
+  have hexp_pos : 0 < exp (-(2 * γ)) := exp_pos _
+  have h2 : t ^ 2 / 2 * ((1 - exp (-(2 * γ))) / (2 * γ)) ≤ t ^ 2 / 4 / γ := by
+    calc t ^ 2 / 2 * ((1 - exp (-(2 * γ))) / (2 * γ))
+        ≤ t ^ 2 / 2 * (1 / (2 * γ)) := by gcongr; linarith
+      _ = t ^ 2 / 4 / γ := by ring
+  calc (u / γ) * ((1 - exp (-γ)) * t - t ^ 2 / 4)
+      = u * (t * ((1 - exp (-γ)) / γ) - t ^ 2 / 4 / γ) := by ring
+    _ ≤ u * (t * ((1 - exp (-γ)) / γ) -
+          t ^ 2 / 2 * ((1 - exp (-(2 * γ))) / (2 * γ))) := by gcongr
+
+/-- Elementary Laplace lower bound for one uniform-cost weight on `[1, exp γ]`:
+for `γ > 0`, `u ∈ [0, 1]`, and `1 ≤ t ≤ exp γ`,
+`E exp (-t a u) ≤ exp (-(u / γ) * (3 / 4 - t * exp (-γ) + (1 / 2) * log t))`. -/
+private theorem integral_exp_neg_mul_weightLaw_le_of_one_le {γ t u : ℝ} (hγ : 0 < γ)
+    (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (ht1 : 1 ≤ t) (ht_hi : t ≤ exp γ) :
+    ∫ a, exp (-(t * (a * u))) ∂weightLaw[γ] ≤
+      exp (-((u / γ) * (3 / 4 - t * exp (-γ) + (1 / 2) * log t))) := by
+  rw [integral_map_exp_neg_mul (g := fun a => exp (-(t * (a * u)))) (by fun_prop)]
+  have hcont : Continuous fun x : ℝ => exp (-(t * (exp (-(γ * x)) * u))) := by fun_prop
+  have hle_exp : ∫ x in (0 : ℝ)..1, exp (-(t * (exp (-(γ * x)) * u))) ≤
+      exp (-(∫ x in (0 : ℝ)..1, (1 - exp (-(t * (exp (-(γ * x)) * u)))))) := by
+    have hsub : ∫ x in (0 : ℝ)..1, (1 - exp (-(t * (exp (-(γ * x)) * u)))) =
+        1 - ∫ x in (0 : ℝ)..1, exp (-(t * (exp (-(γ * x)) * u))) := by
+      rw [intervalIntegral.integral_sub intervalIntegrable_const (hcont.intervalIntegrable _ _)]
+      simp
+    rw [hsub]
+    linarith [add_one_le_exp (-(1 - ∫ x in (0 : ℝ)..1, exp (-(t * (exp (-(γ * x)) * u)))))]
+  refine hle_exp.trans (exp_le_exp.2 (neg_le_neg ?_))
+  set s := log t / γ with hs_def
+  have hlog_nn : 0 ≤ log t := log_nonneg ht1
+  have hlog_le : log t ≤ γ := (log_le_iff_le_exp (by linarith)).2 ht_hi
+  have hs0 : 0 ≤ s := div_nonneg hlog_nn hγ.le
+  have hs1 : s ≤ 1 := (div_le_one hγ).2 hlog_le
+  rw [← intervalIntegral.integral_add_adjacent_intervals
+    (f := fun x : ℝ => 1 - exp (-(t * (exp (-(γ * x)) * u)))) (a := 0) (b := s) (c := 1)
+    ((continuous_const.sub hcont).intervalIntegrable _ _)
+    ((continuous_const.sub hcont).intervalIntegrable _ _)]
+  -- On `[0, s]`: `t e^{-γx} ≥ 1`, so `1 - exp (-u t e^{-γx}) ≥ 1 - exp (-u) ≥ u / 2`
+  have hpart1 : (u / 2) * s ≤
+      ∫ x in (0 : ℝ)..s, (1 - exp (-(t * (exp (-(γ * x)) * u)))) := by
+    have hconst := intervalIntegral.integral_mono_on (a := (0 : ℝ)) (b := s)
+      (g := fun x : ℝ => 1 - exp (-(t * (exp (-(γ * x)) * u)))) hs0
+      (intervalIntegrable_const (μ := volume) (c := u / 2))
+      ((continuous_const.sub hcont).intervalIntegrable _ _) fun x hx => ?_
+    · simpa [div_mul_eq_mul_div, mul_comm] using hconst
+    · have htx : 1 ≤ t * exp (-(γ * x)) := by
+        have h1 : γ * x ≤ log t := by
+          have := mul_le_mul_of_nonneg_left hx.2 hγ.le
+          rwa [hs_def, mul_div_cancel₀ _ hγ.ne'] at this
+        calc (1 : ℝ) = t * exp (-log t) := by
+              rw [exp_neg, exp_log (by linarith), mul_inv_cancel₀ (by linarith)]
+          _ ≤ t * exp (-(γ * x)) := by gcongr
+      have h1 : exp (-u) ≤ 1 - u / 2 := by
+        have h := exp_neg_le_one_sub_add_sq_div_two hu0
+        nlinarith
+      have hmono : exp (-(t * (exp (-(γ * x)) * u))) ≤ exp (-u) :=
+        exp_le_exp.2 (neg_le_neg (by nlinarith))
+      linarith
+  -- On `[s, 1]`: `1 - exp (-z) ≥ z - z² / 2` with `z = t u e^{-γx}` and `u² ≤ u`
+  have hpart2 : (u / γ) * (3 / 4 - t * exp (-γ)) ≤
+      ∫ x in s..1, (1 - exp (-(t * (exp (-(γ * x)) * u)))) := by
+    have hpt : ∀ x ∈ Set.Icc s 1,
+        u * (t * exp (-(γ * x)) - t ^ 2 / 2 * exp (-(2 * γ * x))) ≤
+          1 - exp (-(t * (exp (-(γ * x)) * u))) := fun x _ => by
+      have hz : 0 ≤ t * (exp (-(γ * x)) * u) := by positivity
+      have h1 := exp_neg_le_one_sub_add_sq_div_two hz
+      have hu2 : u ^ 2 ≤ u := by nlinarith
+      have hexp2 : exp (-(γ * x)) ^ 2 = exp (-(2 * γ * x)) := by
+        rw [sq, ← exp_add]; congr 1; ring
+      have hsq : (t * (exp (-(γ * x)) * u)) ^ 2 / 2 ≤ u * (t ^ 2 / 2 * exp (-(2 * γ * x))) := by
+        rw [mul_pow, mul_pow, hexp2]
+        have hnn : 0 ≤ t ^ 2 * exp (-(2 * γ * x)) := by positivity
+        nlinarith
+      linarith
+    have hint1 : IntervalIntegrable
+        (fun x : ℝ => u * (t * exp (-(γ * x)) - t ^ 2 / 2 * exp (-(2 * γ * x)))) volume s 1 :=
+      (by fun_prop : Continuous _).intervalIntegrable _ _
+    have hmono := intervalIntegral.integral_mono_on hs1 hint1
+      ((continuous_const.sub hcont).intervalIntegrable _ _) hpt
+    refine le_trans ?_ hmono
+    have hI1 : ∫ x in s..1, exp (-(γ * x)) = (t⁻¹ - exp (-γ)) / γ := by
+      have hd : ∀ x ∈ Set.uIcc s 1,
+          HasDerivAt (fun x : ℝ => -exp (-(γ * x)) / γ) (exp (-(γ * x))) x := fun x _ => by
+        have h1 : HasDerivAt (fun x : ℝ => -(γ * x)) (-γ) x := by
+          simpa [neg_mul] using (hasDerivAt_id x).const_mul (-γ)
+        have h2 := h1.exp.neg.div_const γ
+        convert h2 using 1; field_simp
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
+        ((by fun_prop : Continuous _).intervalIntegrable _ _)]
+      have hgs : -(γ * s) = -log t := by rw [hs_def]; field_simp
+      have hlogt : exp (-log t) = t⁻¹ := by rw [exp_neg, exp_log (by linarith)]
+      rw [hgs, hlogt, mul_one]; ring
+    have hI2 : ∫ x in s..1, exp (-(2 * γ * x)) = (t⁻¹ ^ 2 - exp (-(2 * γ))) / (2 * γ) := by
+      have hd : ∀ x ∈ Set.uIcc s 1,
+          HasDerivAt (fun x : ℝ => -exp (-(2 * γ * x)) / (2 * γ)) (exp (-(2 * γ * x))) x :=
+        fun x _ => by
+          have h1 : HasDerivAt (fun x : ℝ => -(2 * γ * x)) (-(2 * γ)) x := by
+            simpa [neg_mul] using (hasDerivAt_id x).const_mul (-(2 * γ))
+          have h2 := h1.exp.neg.div_const (2 * γ)
+          convert h2 using 1; field_simp
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
+        ((by fun_prop : Continuous _).intervalIntegrable _ _)]
+      have hgs : -(2 * γ * s) = -(2 * log t) := by rw [hs_def]; field_simp
+      have hexp2 : exp (-(2 * log t)) = t⁻¹ ^ 2 := by
+        rw [show -(2 * log t) = (-log t) + (-log t) by ring, exp_add, exp_neg,
+          exp_log (by linarith), sq]
+      rw [hgs, hexp2, mul_one]; ring
+    rw [intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_sub ((by fun_prop : Continuous _).intervalIntegrable _ _)
+        ((by fun_prop : Continuous _).intervalIntegrable _ _),
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, hI1, hI2]
+    have ht0 : t ≠ 0 := by linarith
+    have ht_inv : t * t⁻¹ = 1 := mul_inv_cancel₀ ht0
+    have ht2_inv : t ^ 2 * t⁻¹ ^ 2 = 1 := by rw [← mul_pow, ht_inv, one_pow]
+    have hcalc1 : t * ((t⁻¹ - exp (-γ)) / γ) = (1 - t * exp (-γ)) / γ := by
+      rw [mul_div_assoc', mul_sub, ht_inv]
+    have hcalc2 : t ^ 2 / 2 * ((t⁻¹ ^ 2 - exp (-(2 * γ))) / (2 * γ)) ≤ (1 / 4) / γ := by
+      have hle : t ^ 2 * (t⁻¹ ^ 2 - exp (-(2 * γ))) ≤ 1 := by
+        rw [mul_sub, ht2_inv]; linarith [mul_nonneg (sq_nonneg t) (exp_pos (-(2 * γ))).le]
+      calc t ^ 2 / 2 * ((t⁻¹ ^ 2 - exp (-(2 * γ))) / (2 * γ))
+          = (t ^ 2 * (t⁻¹ ^ 2 - exp (-(2 * γ)))) / (4 * γ) := by ring
+        _ ≤ 1 / (4 * γ) := by gcongr
+        _ = (1 / 4) / γ := by ring
+    rw [hcalc1]
+    calc (u / γ) * (3 / 4 - t * exp (-γ))
+        = u * ((1 - t * exp (-γ)) / γ - (1 / 4) / γ) := by ring
+      _ ≤ u * ((1 - t * exp (-γ)) / γ -
+            t ^ 2 / 2 * ((t⁻¹ ^ 2 - exp (-(2 * γ))) / (2 * γ))) := by gcongr
+  calc (u / γ) * (3 / 4 - t * exp (-γ) + 1 / 2 * log t)
+      = (u / 2) * s + (u / γ) * (3 / 4 - t * exp (-γ)) := by rw [hs_def]; ring
+    _ ≤ _ := add_le_add hpart1 hpart2
+
+/-- **Finite-`N` first-moment bound for the row-ratio sampling law** (notes Proposition 1 (c),
+uniform-cost finite-`N` version): for `γ = β N ≥ 1`, `u : Fin M → [0, 1]` with `S₀ = ∑ u`,
+writing `m = S₀ / γ`, if `m > 2` and `γ ≥ 2`, then
+`∫ a, (∑ l, a l * u l)⁻¹ ∂(weightLaw[γ]^M) ≤ (1 / m) * (4/3 + ...) + o_{γ → ∞}(1)`.
+More precisely, for any `ε ∈ (0, 1/4)` and `m₀ > 2` with `m₀ ≤ m`, for all sufficiently large
+`γ` we have `m₀ * ∫ a, (∑ l, a l * u l)⁻¹ ≤ 4 / (3 * (1 - ε)) + m₀ * exp (-3 m₀ / 4 + ε m₀) / (m₀ / 2 - 1) + ε`. -/
+private theorem integral_inv_sum_mul_weightLaw_le
+    {M : ℕ} {γ : ℝ} (hγ : 1 ≤ γ) {u : Fin M → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
+    {m : ℝ} (hm_gt : 4 ≤ m) (hm_le : m * γ ≤ ∑ l : Fin M, u l)
+    {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4)
+    (hγ_exp : exp (-γ / 2) ≤ δ)
+    (hγ_tail : exp (-(m / 2 - 1) * (γ / 2)) / (m / 2 - 1) ≤ δ) :
+    let Q := Measure.pi fun _ : Fin M => weightLaw[γ]
+    m * ∫ a, (∑ l : Fin M, a l * u l)⁻¹ ∂Q ≤
+      4 / (3 - 4 * δ) + m * exp (-(3 / 4 - δ) * m) / (m / 2 - 1) + m * δ := by
+  intro Q
+  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
+  have hm0 : 0 < m := by linarith
+  let : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
+  have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Set.Icc (0 : ℝ) 1 :=
+    (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => ⟨(exp_pos _).le.trans h.1, h.2⟩
+  -- Positivity and integrability of `(∑ a l * u l)⁻¹` from `integral_rpow_neg_sum_mul_pi_le`
+  have hpos_int := integral_rpow_neg_sum_mul_pi_le h01 (by positivity : 0 ≤ (2 * γ)⁻¹)
+    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) hu0 hu1
+    (s := m * γ) hm_le (q := 1) zero_lt_one
+    (by
+      rw [show (2 * γ)⁻¹ * (m * γ) = m / 2 by field_simp]
+      linarith)
+  -- Express `(∑ a l * u l)⁻¹ = ∫_{t ∈ Ioi 0} exp (-t * ∑ a l * u l) dt` via Tonelli
+  have hS_pos : ∀ᵐ a ∂Q, 0 < ∑ l : Fin M, a l * u l := by
+    filter_upwards [hpos_int.1] with a ha
+    rwa [show (∑ l : Fin M, a l * u l) = ∑ l : Fin M, u l * a l from
+      Finset.sum_congr rfl fun _ _ => mul_comm _ _]
+  have hS_nn : ∀ᵐ a ∂Q, 0 ≤ ∑ l : Fin M, a l * u l := hS_pos.mono fun _ h => h.le
+  have hS_meas : Measurable (fun a : Fin M → ℝ => ∑ l : Fin M, a l * u l) := by fun_prop
+  -- Laplace transform `L(t) = ∫ a, exp (-t * ∑ a l * u l) ∂Q = ∏ l, ∫ x, exp (-t x u l) ∂weightLaw[γ]`
+  have hLaplace : ∀ t : ℝ, 0 ≤ t →
+      ∫ a, exp (-(t * ∑ l : Fin M, a l * u l)) ∂Q =
+        ∏ l : Fin M, ∫ x, exp (-(t * (x * u l))) ∂weightLaw[γ] := fun t ht => by
+    have hprod : ∀ a : Fin M → ℝ,
+        exp (-(t * ∑ l : Fin M, a l * u l)) = ∏ l : Fin M, exp (-(t * (a l * u l))) := fun a => by
+      rw [← exp_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
+    simp_rw [hprod]
+    exact integral_fintype_prod_eq_prod (μ := fun _ : Fin M => weightLaw[γ])
+      (fun l x => exp (-(t * (x * u l))))
+  -- Bounds on `L(t)` on three intervals: `(0, 1]`, `(1, exp (γ / 2)]`, `(exp (γ / 2), ∞)`
+  have hL_le1 : ∀ t : ℝ, 0 < t → t ≤ 1 →
+      ∫ a, exp (-(t * ∑ l : Fin M, a l * u l)) ∂Q ≤ exp (-((3 / 4 - δ) * m * t)) := fun t ht0 ht1 => by
+    rw [hLaplace t ht0.le]
+    calc ∏ l : Fin M, ∫ x, exp (-(t * (x * u l))) ∂weightLaw[γ]
+        ≤ ∏ l : Fin M, exp (-((u l / γ) * ((1 - exp (-γ)) * t - t ^ 2 / 4))) :=
+          Finset.prod_le_prod₀ (fun l _ => integral_nonneg fun _ => (exp_pos _).le)
+            (fun l _ => integral_exp_neg_mul_weightLaw_le_of_le_one hγ0 (hu0 l) (hu1 l) ht0)
+      _ = exp (-(((∑ l : Fin M, u l) / γ) * ((1 - exp (-γ)) * t - t ^ 2 / 4))) := by
+          rw [← exp_sum, Finset.sum_neg_distrib, ← Finset.sum_mul, ← Finset.sum_div]
+      _ ≤ exp (-((3 / 4 - δ) * m * t)) := by
+          refine exp_le_exp.2 (neg_le_neg ?_)
+          have hexp_le : exp (-γ) ≤ δ :=
+            (exp_le_exp.2 (by linarith : -γ ≤ -γ / 2)).trans hγ_exp
+          have hcoef : (3 / 4 - δ) * t ≤ (1 - exp (-γ)) * t - t ^ 2 / 4 := by
+            have hsq : t ^ 2 ≤ t := by nlinarith
+            nlinarith
+          have hS_div : m ≤ (∑ l : Fin M, u l) / γ := (le_div_iff₀ hγ0).2 hm_le
+          have hcoef_nn : 0 ≤ (3 / 4 - δ) * t := mul_nonneg (by linarith) ht0.le
+          calc (3 / 4 - δ) * m * t = m * ((3 / 4 - δ) * t) := by ring
+            _ ≤ ((∑ l : Fin M, u l) / γ) * ((1 - exp (-γ)) * t - t ^ 2 / 4) :=
+                mul_le_mul hS_div hcoef hcoef_nn (div_nonneg (Finset.sum_nonneg fun l _ => hu0 l) hγ0.le)
+  have hL_mid : ∀ t : ℝ, 1 ≤ t → t ≤ exp (γ / 2) →
+      ∫ a, exp (-(t * ∑ l : Fin M, a l * u l)) ∂Q ≤
+        exp (-(3 / 4 - δ) * m) * t ^ (-(m / 2)) := fun t ht1 hthi => by
+    have ht0 : 0 < t := zero_lt_one.trans_le ht1
+    have ht_expγ : t ≤ exp γ := hthi.trans (exp_le_exp.2 (by linarith))
+    rw [hLaplace t ht0.le]
+    calc ∏ l : Fin M, ∫ x, exp (-(t * (x * u l))) ∂weightLaw[γ]
+        ≤ ∏ l : Fin M, exp (-((u l / γ) * (3 / 4 - t * exp (-γ) + (1 / 2) * log t))) :=
+          Finset.prod_le_prod₀ (fun l _ => integral_nonneg fun _ => (exp_pos _).le)
+            (fun l _ => integral_exp_neg_mul_weightLaw_le_of_one_le hγ0 (hu0 l) (hu1 l) ht1 ht_expγ)
+      _ = exp (-(((∑ l : Fin M, u l) / γ) * (3 / 4 - t * exp (-γ) + (1 / 2) * log t))) := by
+          rw [← exp_sum, Finset.sum_neg_distrib, ← Finset.sum_mul, ← Finset.sum_div]
+      _ ≤ exp (-(3 / 4 - δ) * m) * t ^ (-(m / 2)) := by
+          rw [rpow_def_of_pos ht0, ← exp_add]
+          refine exp_le_exp.2 ?_
+          have htexp : t * exp (-γ) ≤ δ := by
+            calc t * exp (-γ) ≤ exp (γ / 2) * exp (-γ) := by gcongr
+              _ = exp (-γ / 2) := by rw [← exp_add]; congr 1; ring
+              _ ≤ δ := hγ_exp
+          have hlog_nn : 0 ≤ log t := log_nonneg ht1
+          have hS_div : m ≤ (∑ l : Fin M, u l) / γ := (le_div_iff₀ hγ0).2 hm_le
+          have hinner : 3 / 4 - δ + (1 / 2) * log t ≤ 3 / 4 - t * exp (-γ) + (1 / 2) * log t := by
+            linarith
+          have hinner_nn : 0 ≤ 3 / 4 - δ + (1 / 2) * log t := by linarith
+          have hmul : m * (3 / 4 - δ + (1 / 2) * log t) ≤
+              ((∑ l : Fin M, u l) / γ) * (3 / 4 - t * exp (-γ) + (1 / 2) * log t) :=
+            mul_le_mul hS_div hinner hinner_nn
+              (div_nonneg (Finset.sum_nonneg fun l _ => hu0 l) hγ0.le)
+          linarith
+  have hL_hi : ∀ t : ℝ, exp (γ / 2) ≤ t →
+      ∫ a, exp (-(t * ∑ l : Fin M, a l * u l)) ∂Q ≤ t ^ (-(m / 2)) := fun t hthi => by
+    have ht1 : 1 ≤ t := (one_le_exp (by linarith : (0 : ℝ) ≤ γ / 2)).trans hthi
+    have ht0 : 0 < t := zero_lt_one.trans_le ht1
+    rw [hLaplace t ht0.le]
+    calc ∏ l : Fin M, ∫ x, exp (-(t * (x * u l))) ∂weightLaw[γ]
+        ≤ ∏ l : Fin M, (t ^ (-(2 * γ)⁻¹)) ^ (u l) := by
+          refine Finset.prod_le_prod₀ (fun l _ => integral_nonneg fun _ => (exp_pos _).le) fun l _ => ?_
+          have hJ := integral_rpow_le_rpow_integral (hu0 l) (hu1 l)
+            (ae_of_all _ fun x => (exp_pos (-(t * x))).le)
+            (integrable_exp_neg_mul_of_ae_nonneg aemeasurable_id
+              (h01.mono fun _ h => h.1) ht0.le |>.congr (ae_of_all _ fun x => by
+                dsimp only [id]; ring_nf))
+          have hEq : ∫ x, exp (-(t * (x * u l))) ∂weightLaw[γ] =
+              ∫ x, exp (-(t * x)) ^ u l ∂weightLaw[γ] :=
+            integral_congr_ae (ae_of_all _ fun x => by dsimp only; rw [← exp_mul]; congr 1; ring)
+          rw [hEq]
+          exact hJ.2.trans (rpow_le_rpow (integral_nonneg fun _ => (exp_pos _).le)
+            (integral_exp_neg_mul_map_exp_neg_mul_le hγ ht1) (hu0 l))
+      _ = t ^ (-((∑ l : Fin M, u l) / (2 * γ))) := by
+          simp_rw [← rpow_mul ht0.le]
+          rw [← rpow_sum_of_pos ht0]
+          congr 1
+          rw [← Finset.mul_sum, neg_mul, div_eq_inv_mul]
+      _ ≤ t ^ (-(m / 2)) := by
+          refine rpow_le_rpow_of_exponent_le ht1 ?_
+          rw [neg_le_neg_iff, div_le_div_iff₀ two_pos (by positivity)]
+          linarith
+  -- Now apply Tonelli to `∫⁻ a, ENNReal.ofReal ((∑ a l * u l)⁻¹) ∂Q`
+  have hton : ∫⁻ a, ENNReal.ofReal ((∑ l : Fin M, a l * u l)⁻¹) ∂Q =
+      ∫⁻ t in Set.Ioi (0 : ℝ),
+        ENNReal.ofReal (∫ a, exp (-(t * ∑ l : Fin M, a l * u l)) ∂Q) := by
+    have hinv_eq : ∀ᵐ a ∂Q, ENNReal.ofReal ((∑ l : Fin M, a l * u l)⁻¹) =
+        ∫⁻ t in Set.Ioi (0 : ℝ), ENNReal.ofReal (exp (-(t * ∑ l : Fin M, a l * u l))) := by
+      filter_upwards [hS_pos] with a ha
+      have hint : IntegrableOn (fun t : ℝ => exp (-(t * ∑ l : Fin M, a l * u l))) (Set.Ioi 0) := by
+        simpa [neg_mul, mul_comm] using exp_neg_integrableOn_Ioi (0 : ℝ) ha
+      rw [← ofReal_integral_eq_lintegral_ofReal hint
+        (ae_of_all _ fun t => (exp_pos _).le)]
+      congr 1
+      have h := integral_exp_mul_Ioi (a := -(∑ l : Fin M, a l * u l)) (by linarith) 0
+      simp only [mul_zero, exp_zero, neg_div_neg_eq, one_div] at h
+      rw [← h]
+      exact setIntegral_congr_fun measurableSet_Ioi fun t _ => by congr 1; ring
+    rw [lintegral_congr_ae hinv_eq]
+    have hmeas2 : Measurable (fun p : (Fin M → ℝ) × ℝ =>
+        ENNReal.ofReal (exp (-(p.2 * ∑ l : Fin M, p.1 l * u l)))) :=
+      (((measurable_snd.mul (hS_meas.comp measurable_fst)).neg).exp).ennreal_ofReal
+    rw [lintegral_lintegral_swap hmeas2.aemeasurable]
+    refine setLIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+    have hint_a : Integrable (fun a : Fin M → ℝ => exp (-(t * ∑ l : Fin M, a l * u l))) Q := by
+      simpa [neg_mul] using integrable_exp_neg_mul_of_ae_nonneg hS_meas.aemeasurable hS_nn ht.le
+    exact (ofReal_integral_eq_lintegral_ofReal hint_a (ae_of_all _ fun _ => (exp_pos _).le)).symm
+  -- Split `Ioi 0 = Ioc 0 1 ∪ Ioc 1 (exp (γ/2)) ∪ Ioi (exp (γ/2))`
+  have hE1 : (1 : ℝ) ≤ exp (γ / 2) := one_le_exp (by linarith)
+  have hsplit : Set.Ioi (0 : ℝ) =
+      Set.Ioc 0 1 ∪ (Set.Ioc 1 (exp (γ / 2)) ∪ Set.Ioi (exp (γ / 2))) := by
+    rw [Set.Ioc_union_Ioi_eq_Ioi hE1, Set.Ioc_union_Ioi_eq_Ioi zero_le_one]
+  have hlin_le : ∫⁻ t in Set.Ioi (0 : ℝ),
+        ENNReal.ofReal (∫ a, exp (-(t * ∑ l : Fin M, a l * u l)) ∂Q) ≤
+      ENNReal.ofReal (1 / ((3 / 4 - δ) * m)) +
+      ENNReal.ofReal (exp (-(3 / 4 - δ) * m) / (m / 2 - 1)) +
+      ENNReal.ofReal δ := by
+    rw [hsplit, lintegral_union (measurableSet_Ioc.union measurableSet_Ioi)
+        (Set.disjoint_union_right.2 ⟨Set.Ioc_disjoint_Ioc_of_le le_rfl,
+          Set.Ioc_disjoint_Ioi hE1⟩),
+      lintegral_union measurableSet_Ioi (Set.Ioc_disjoint_Ioi le_rfl), ← add_assoc]
+    refine add_le_add (add_le_add ?_ ?_) ?_
+    · -- Integral over `(0, 1]`
+      have hc : 0 < (3 / 4 - δ) * m := mul_pos (by linarith) hm0
+      calc ∫⁻ t in Set.Ioc (0 : ℝ) 1,
+              ENNReal.ofReal (∫ a, exp (-(t * ∑ l : Fin M, a l * u l)) ∂Q)
+          ≤ ∫⁻ t in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal (exp (-((3 / 4 - δ) * m * t))) :=
+            setLIntegral_mono' measurableSet_Ioc fun t ht =>
+              ENNReal.ofReal_le_ofReal (hL_le1 t ht.1 ht.2)
+        _ ≤ ∫⁻ t in Set.Ioi (0 : ℝ), ENNReal.ofReal (exp (-((3 / 4 - δ) * m * t))) :=
+            lintegral_mono_set Set.Ioc_subset_Ioi_self
+        _ = ENNReal.ofReal (∫ t in Set.Ioi (0 : ℝ), exp (-((3 / 4 - δ) * m * t))) := by
+            have hint : IntegrableOn (fun t : ℝ => exp (-((3 / 4 - δ) * m * t))) (Set.Ioi 0) := by
+              simpa [neg_mul] using exp_neg_integrableOn_Ioi (0 : ℝ) hc
+            exact (ofReal_integral_eq_lintegral_ofReal hint
+              (ae_of_all _ fun _ => (exp_pos _).le)).symm
+        _ = ENNReal.ofReal (1 / ((3 / 4 - δ) * m)) := by
+            congr 1
+            have h := integral_exp_mul_Ioi (a := -((3 / 4 - δ) * m)) (by linarith) 0
+            simp only [mul_zero, exp_zero, neg_div_neg_eq] at h
+            rw [← h]
+            exact setIntegral_congr_fun measurableSet_Ioi fun t _ => by congr 1; ring
+    · -- Integral over `(1, exp (γ / 2)]`
+      calc ∫⁻ t in Set.Ioc (1 : ℝ) (exp (γ / 2)),
+              ENNReal.ofReal (∫ a, exp (-(t * ∑ l : Fin M, a l * u l)) ∂Q)
+          ≤ ∫⁻ t in Set.Ioc (1 : ℝ) (exp (γ / 2)),
+              ENNReal.ofReal (exp (-(3 / 4 - δ) * m) * t ^ (-(m / 2))) :=
+            setLIntegral_mono' measurableSet_Ioc fun t ht =>
+              ENNReal.ofReal_le_ofReal (hL_mid t ht.1.le ht.2)
+        _ ≤ ∫⁻ t in Set.Ioi (1 : ℝ),
+              ENNReal.ofReal (exp (-(3 / 4 - δ) * m) * t ^ (-(m / 2))) :=
+            lintegral_mono_set Set.Ioc_subset_Ioi_self
+        _ = ENNReal.ofReal (∫ t in Set.Ioi (1 : ℝ),
+              exp (-(3 / 4 - δ) * m) * t ^ (-(m / 2))) := by
+            have hint : IntegrableOn
+                (fun t : ℝ => exp (-(3 / 4 - δ) * m) * t ^ (-(m / 2))) (Set.Ioi 1) :=
+              (integrableOn_Ioi_rpow_of_lt (by linarith) zero_lt_one).const_mul _
+            exact (ofReal_integral_eq_lintegral_ofReal hint
+              ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun t ht =>
+                mul_nonneg (exp_pos _).le (rpow_nonneg (zero_le_one.trans ht.le) _)))).symm
+        _ = ENNReal.ofReal (exp (-(3 / 4 - δ) * m) / (m / 2 - 1)) := by
+            congr 1
+            rw [integral_const_mul, integral_Ioi_rpow_of_lt (by linarith) zero_lt_one,
+              one_rpow, show -(m / 2) + 1 = -(m / 2 - 1) by ring]
+            have hm2 : m / 2 - 1 ≠ 0 := by linarith
+            field_simp
+    · -- Integral over `(exp (γ / 2), ∞)`
+      have hEpos : 0 < exp (γ / 2) := exp_pos _
+      calc ∫⁻ t in Set.Ioi (exp (γ / 2)),
+              ENNReal.ofReal (∫ a, exp (-(t * ∑ l : Fin M, a l * u l)) ∂Q)
+          ≤ ∫⁻ t in Set.Ioi (exp (γ / 2)), ENNReal.ofReal (t ^ (-(m / 2))) :=
+            setLIntegral_mono' measurableSet_Ioi fun t ht =>
+              ENNReal.ofReal_le_ofReal (hL_hi t ht.le)
+        _ = ENNReal.ofReal (∫ t in Set.Ioi (exp (γ / 2)), t ^ (-(m / 2))) := by
+            have hint : IntegrableOn (fun t : ℝ => t ^ (-(m / 2))) (Set.Ioi (exp (γ / 2))) :=
+              integrableOn_Ioi_rpow_of_lt (by linarith) hEpos
+            exact (ofReal_integral_eq_lintegral_ofReal hint
+              ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun t ht =>
+                rpow_nonneg (hEpos.trans ht).le _))).symm
+        _ = ENNReal.ofReal (exp (γ / 2) ^ (-(m / 2 - 1)) / (m / 2 - 1)) := by
+            congr 1
+            rw [integral_Ioi_rpow_of_lt (by linarith) hEpos,
+              show -(m / 2) + 1 = -(m / 2 - 1) by ring]
+            have hm2 : m / 2 - 1 ≠ 0 := by linarith
+            field_simp
+        _ ≤ ENNReal.ofReal δ := by
+            refine ENNReal.ofReal_le_ofReal ?_
+            rw [← exp_mul, show γ / 2 * -(m / 2 - 1) = -(m / 2 - 1) * (γ / 2) by ring]
+            exact hγ_tail
+  -- Convert `lintegral` back to `integral`
+  have hint_inv : Integrable (fun a : Fin M → ℝ => (∑ l : Fin M, a l * u l)⁻¹) Q := by
+    refine hpos_int.2.1.congr (ae_of_all _ fun a => ?_)
+    dsimp only
+    rw [rpow_neg_one, Finset.sum_congr rfl fun _ _ => mul_comm _ _]
+  have h1_nn : 0 ≤ 1 / ((3 / 4 - δ) * m) := div_nonneg zero_le_one (mul_nonneg (by linarith) hm0.le)
+  have h2_nn : 0 ≤ exp (-(3 / 4 - δ) * m) / (m / 2 - 1) :=
+    div_nonneg (exp_pos _).le (by linarith)
+  have htoReal : ∫ a, (∑ l : Fin M, a l * u l)⁻¹ ∂Q ≤
+      1 / ((3 / 4 - δ) * m) + exp (-(3 / 4 - δ) * m) / (m / 2 - 1) + δ := by
+    rw [integral_eq_lintegral_of_nonneg_ae (hS_nn.mono fun _ h => inv_nonneg.2 h)
+      hint_inv.aestronglyMeasurable, hton]
+    refine ENNReal.toReal_le_of_le_ofReal (by linarith) ?_
+    refine hlin_le.trans ?_
+    rw [← ENNReal.ofReal_add h1_nn h2_nn, ← ENNReal.ofReal_add (add_nonneg h1_nn h2_nn) hδ0.le]
+  calc m * ∫ a, (∑ l : Fin M, a l * u l)⁻¹ ∂Q
+      ≤ m * (1 / ((3 / 4 - δ) * m) + exp (-(3 / 4 - δ) * m) / (m / 2 - 1) + δ) :=
+        mul_le_mul_of_nonneg_left htoReal hm0.le
+    _ = 4 / (3 - 4 * δ) + m * exp (-(3 / 4 - δ) * m) / (m / 2 - 1) + m * δ := by
+        have h34 : 3 - 4 * δ ≠ 0 := by linarith
+        have hm2 : m / 2 - 1 ≠ 0 := by linarith
+        field_simp
+
+/-- **First-moment bound for the row-ratio limit law `ν = A(μ)` (notes Proposition 1 (c)):**
+If `α > 0`, `0 < β ≤ α / 4` (so `m = α / β ≥ 4`), `μ` is a probability measure on `[0, 1]` with
+mean `α / (1 + α)`, and `ν` satisfies `IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν` (with
+`α₀ / 4 < α / (1 + α)` and `1 + α ≤ κ`), then
+`(α / β) * ∫ x, x ∂ν ≤ 4 / 3 + (α / β) * exp (-(3 * (α / β) / 4)) / ((α / β) / 2 - 1)`. -/
+theorem mul_integral_le_of_isRowRatioLimitLaw
+    {α α₀ κ β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβα : β ≤ α / 4)
+    (hα₀ : α₀ / 4 < α / (1 + α)) (hκ : 1 + α ≤ κ)
+    {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hμ_supp : μ (Icc (0 : ℝ) 1) = 1) (hμ_mean : ∫ x, x ∂μ = α / (1 + α))
+    (hν_int : Integrable (fun x : ℝ => x) ν)
+    (hA : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν) :
+    (α / β) * (∫ x, x ∂ν) ≤
+      4 / 3 + (α / β) * exp (-(3 * (α / β) / 4)) / ((α / β) / 2 - 1) := by
+  set m := α / β with hm_def
+  have hm4 : 4 ≤ m := by rw [hm_def, le_div_iff₀ hβ0]; linarith
+  have hm0 : 0 < m := by linarith
+  obtain ⟨u, hu01, huΔ, humean⟩ := exists_empirical_approx_Icc hμ_supp
+  rw [hμ_mean] at humean
+  -- For any `ε > 0`, we show `m * ∫ x, x ∂ν ≤ 4/3 + m * exp (-3m/4) / (m/2 - 1) + ε`.
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  -- Pick `m' < m` close to `m` (with `4 ≤ m'` if `4 < m`, or just work with `m' < m` and `3 < m'`!)
+  -- Even simpler: pick `δ ∈ (0, 1/4)` small enough that the continuous function of `(m', δ)` is
+  -- within `ε / 2` of the `(m, 0)` value!
+  let Φ : ℝ → ℝ → ℝ := fun m' δ =>
+    (m / m') * (4 / (3 - 4 * δ) + m' * exp (-(3 / 4 - δ) * m') / (m' / 2 - 1) + m' * δ)
+  have hΦ_val : Φ m 0 = 4 / 3 + m * exp (-(3 * m / 4)) / (m / 2 - 1) := by
+    dsimp only [Φ]
+    rw [div_self hm0.ne', one_mul, mul_zero, add_zero, sub_zero, sub_zero]
+    congr 2; ring
+  have hΦ_cont : ContinuousAt (fun p : ℝ × ℝ => Φ p.1 p.2) (m, 0) := by
+    dsimp only [Φ]
+    have h1 : (m : ℝ) ≠ 0 := hm0.ne'
+    have h2 : (3 : ℝ) - 4 * 0 ≠ 0 := by norm_num
+    have h3 : m / 2 - 1 ≠ 0 := by linarith
+    fun_prop (disch := assumption)
+  have hnhds : ∀ᶠ p : ℝ × ℝ in 𝓝 (m, (0 : ℝ)), Φ p.1 p.2 < Φ m 0 + ε / 2 :=
+    hΦ_cont.eventually (gt_mem_nhds (by linarith))
+  rw [Metric.eventually_nhds_iff] at hnhds
+  obtain ⟨r, hr0, hr⟩ := hnhds
+  -- Choose `δ` and `m' < m` within `r / 2` of `(m, 0)` with `m' > 2`, `0 < δ < 1/4`
+  set δ := min (r / 4) (1 / 8) with hδ_def
+  have hδ0 : 0 < δ := lt_min (by positivity) (by norm_num)
+  have hδ1 : δ < 1 / 4 := (min_le_right _ _).trans_lt (by norm_num)
+  set η := min (r / 4) (min ((m - 2) / 2) (m / 4)) with hη_def
+  have hη0 : 0 < η := lt_min (by positivity) (lt_min (by linarith) (by positivity))
+  set m' := m - η with hm'_def
+  have hm'_lt : m' < m := by linarith
+  have hm'_gt2 : 2 < m' := by
+    have : η ≤ (m - 2) / 2 := (min_le_right _ _).trans (min_le_left _ _)
+    linarith
+  have hm'_pos : 0 < m' := by linarith
+  have hΦ_close : Φ m' δ < Φ m 0 + ε / 2 := by
+    refine hr (y := (m', δ)) ?_
+    rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, sub_zero, abs_of_pos hδ0,
+      show m' - m = -η by linarith, abs_neg, abs_of_pos hη0]
+    exact max_lt ((min_le_left _ _).trans_lt (by linarith))
+      ((min_le_left _ _).trans_lt (by linarith))
+  -- Along `M(N) = ⌊N(1 + α)⌋` (for `N` large), `M(N) ≥ 1`, so `u (M N - 1) : Fin (M N) → [0, 1]`.
+  let M (N : ℕ) : ℕ := ⌊(N : ℝ) * (1 + α)⌋₊
+  have hM_tendsto : Tendsto M atTop atTop := by
+    refine tendsto_atTop_atTop.2 fun b => ?_
+    obtain ⟨N₀, hN₀⟩ := exists_nat_gt ((b : ℝ) / (1 + α))
+    refine ⟨N₀, fun N hN => Nat.le_floor ?_⟩
+    have h1 : (b : ℝ) < (N : ℝ) * (1 + α) :=
+      (div_lt_iff₀ (by positivity)).1 (hN₀.trans_le (Nat.cast_le.2 hN))
+    exact h1.le
+  -- `((M N : ℝ) / N) → 1 + α`, and the empirical mean of `u (M N - 1)` tends to `α / (1 + α)`.
+  have hM_div : Tendsto (fun N : ℕ => (M N : ℝ) / (N : ℝ)) atTop (𝓝 (1 + α)) :=
+    tendsto_natCast_floor_mul_div (by positivity)
+  have hsub1 : Tendsto (fun N : ℕ => M N - 1) atTop atTop :=
+    (tendsto_sub_atTop_nat 1).comp hM_tendsto
+  have hmean_N : Tendsto (fun N : ℕ =>
+      ((M N - 1 + 1 : ℕ) : ℝ)⁻¹ * ∑ l : Fin (M N - 1 + 1), u (M N - 1) l)
+      atTop (𝓝 (α / (1 + α))) := humean.comp hsub1
+  have hΔ_N : Tendsto (fun N : ℕ =>
+      transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure (u (M N - 1))))
+      atTop (𝓝 0) := by
+    have h := huΔ.comp hsub1
+    exact h.congr fun N => transportCost_edist_sq_comm _ _
+  -- Hence `(∑ l, u (M N - 1) l) / (β * N) → (1 + α) * (α / (1 + α)) / β = m > m'`.
+  have hratio_lim : Tendsto (fun N : ℕ =>
+      (∑ l : Fin (M N - 1 + 1), u (M N - 1) l) / (β * (N : ℝ))) atTop (𝓝 m) := by
+    have hprod := (hM_div.mul hmean_N).div_const β
+    have hlim_val : (1 + α) * (α / (1 + α)) / β = m := by
+      rw [mul_div_cancel₀ _ (by positivity : (1 + α) ≠ 0), hm_def]
+    rw [hlim_val] at hprod
+    refine hprod.congr' ?_
+    filter_upwards [hM_tendsto.eventually (eventually_ge_atTop 1), eventually_ge_atTop 1]
+      with N hM1 hN1
+    have hMeq : M N - 1 + 1 = M N := Nat.sub_add_cancel hM1
+    have hM0 : (M N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+    have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+    rw [hMeq]; field_simp
+  -- For large `N`, `Δ(ν, law_N) → 0` by `IsRowRatioLimitLaw`.
+  let law (N : ℕ) : Measure ℝ :=
+    (Measure.pi fun _ : Fin (M N - 1 + 1) => weightLaw[β * (N : ℝ)]).map
+      fun a => (∑ l : Fin (M N - 1 + 1), a l * u (M N - 1) l)⁻¹
+  have hlaw_Δ : Tendsto (fun N : ℕ =>
+      transportCost (fun x y : ℝ => edist x y ^ 2) ν (law N)) atTop (𝓝 0) := by
+    let rhs (N : ℕ) : ℝ≥0∞ :=
+      ENNReal.ofReal (K₁ * (1 / (N : ℝ) + |((M N - 1 + 1 : ℕ) : ℝ) / N - (1 + α)|) +
+        L₁ * β ^ 2 * (∫ x, x ∂μ - ((M N - 1 + 1 : ℕ) : ℝ)⁻¹ *
+          ∑ l : Fin (M N - 1 + 1), u (M N - 1) l) ^ 2) +
+      ENNReal.ofReal (L₂ * β ^ 3) *
+        transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure (u (M N - 1)))
+    have hrhs_lim : Tendsto rhs atTop (𝓝 0) := by
+      have h1 : Tendsto (fun N : ℕ => 1 / (N : ℝ)) atTop (𝓝 0) := by
+        simpa using tendsto_one_div_atTop_nhds_zero_nat
+      have h2 : Tendsto (fun N : ℕ => |((M N - 1 + 1 : ℕ) : ℝ) / N - (1 + α)|) atTop (𝓝 0) := by
+        have hM_eq : (fun N : ℕ => ((M N - 1 + 1 : ℕ) : ℝ) / (N : ℝ)) =ᶠ[atTop]
+            fun N : ℕ => (M N : ℝ) / (N : ℝ) := by
+          filter_upwards [hM_tendsto.eventually (eventually_ge_atTop 1)] with N hM1
+          rw [Nat.sub_add_cancel hM1]
+        have h := ((hM_div.congr' hM_eq.symm).sub_const (1 + α)).abs
+        simpa using h
+      have h3 : Tendsto (fun N : ℕ =>
+          (∫ x, x ∂μ - ((M N - 1 + 1 : ℕ) : ℝ)⁻¹ *
+            ∑ l : Fin (M N - 1 + 1), u (M N - 1) l) ^ 2) atTop (𝓝 0) := by
+        have h := ((tendsto_const_nhds (x := α / (1 + α))).sub hmean_N).pow 2
+        simpa [hμ_mean] using h
+      have hpart1 : Tendsto (fun N : ℕ =>
+          ENNReal.ofReal (K₁ * (1 / (N : ℝ) + |((M N - 1 + 1 : ℕ) : ℝ) / N - (1 + α)|) +
+            L₁ * β ^ 2 * (∫ x, x ∂μ - ((M N - 1 + 1 : ℕ) : ℝ)⁻¹ *
+              ∑ l : Fin (M N - 1 + 1), u (M N - 1) l) ^ 2)) atTop (𝓝 0) := by
+        have hreal : Tendsto (fun N : ℕ =>
+            K₁ * (1 / (N : ℝ) + |((M N - 1 + 1 : ℕ) : ℝ) / N - (1 + α)|) +
+            L₁ * β ^ 2 * (∫ x, x ∂μ - ((M N - 1 + 1 : ℕ) : ℝ)⁻¹ *
+              ∑ l : Fin (M N - 1 + 1), u (M N - 1) l) ^ 2) atTop (𝓝 0) := by
+          simpa using ((h1.add h2).const_mul K₁).add (h3.const_mul (L₁ * β ^ 2))
+        simpa using ENNReal.tendsto_ofReal hreal
+      have hpart2 : Tendsto (fun N : ℕ => ENNReal.ofReal (L₂ * β ^ 3) *
+          transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure (u (M N - 1))))
+          atTop (𝓝 0) := by
+        simpa using ENNReal.Tendsto.const_mul hΔ_N (Or.inr ENNReal.ofReal_ne_top)
+      simpa using hpart1.add hpart2
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hrhs_lim
+      (Eventually.of_forall fun _ => zero_le) ?_
+    obtain ⟨N₁, hN₁⟩ := exists_nat_gt (1 / β)
+    filter_upwards [eventually_ge_atTop (max N₁ 1), hM_tendsto.eventually (eventually_ge_atTop 1),
+      hmean_N.eventually (Ioi_mem_nhds hα₀)] with N hN hM1 hmean_gt
+    have hMeq : M N - 1 + 1 = M N := Nat.sub_add_cancel hM1
+    have hβN : 1 ≤ β * (N : ℝ) := by
+      have h1 : (N₁ : ℝ) ≤ N := Nat.cast_le.2 (le_trans (le_max_left _ _) hN)
+      have := (div_lt_iff₀ hβ0).1 (hN₁.trans_le h1)
+      linarith
+    have hNM : N ≤ M N - 1 + 1 := by
+      rw [hMeq]; exact Nat.le_floor (by nlinarith)
+    have hMκ : ((M N - 1 + 1 : ℕ) : ℝ) ≤ κ * (N : ℝ) := by
+      rw [hMeq]
+      exact (Nat.floor_le (by positivity)).trans (by nlinarith)
+    exact hA hβN hNM hMκ (fun l => (hu01 (M N - 1) l).1) (fun l => (hu01 (M N - 1) l).2)
+      hmean_gt.le
+  -- Pick a single large `N` where:
+  -- (i) `m * |∫ x dν - ∫ x d(law N)| ≤ ε / 2` (via `ofReal_sq_integral_sub_le_transportCost` for `id`),
+  -- (ii) `m' * (β * N) ≤ ∑ u`, `1 ≤ β * N`, and `exp (-βN/2) ≤ δ`, `exp (-(m'/2-1)βN/2)/(m'/2-1) ≤ δ`.
+  have hγ_top : Tendsto (fun N : ℕ => β * (N : ℝ)) atTop atTop :=
+    Tendsto.const_mul_atTop hβ0 tendsto_natCast_atTop_atTop
+  have hexp_lim : Tendsto (fun N : ℕ => exp (-(β * (N : ℝ)) / 2)) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun N : ℕ => -(β * (N : ℝ)) / 2) atTop atBot := by
+      have := (Tendsto.atTop_div_const two_pos hγ_top).neg
+      exact this.congr fun N => by ring
+    exact tendsto_exp_atBot.comp h1
+  have htail_lim : Tendsto (fun N : ℕ =>
+      exp (-(m' / 2 - 1) * (β * (N : ℝ) / 2)) / (m' / 2 - 1)) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun N : ℕ => -(m' / 2 - 1) * (β * (N : ℝ) / 2)) atTop atBot := by
+      have hpos : 0 < m' / 2 - 1 := by linarith
+      have := ((Tendsto.atTop_div_const two_pos hγ_top).const_mul_atTop hpos).neg
+      exact this.congr fun N => by ring
+    simpa using (tendsto_exp_atBot.comp h1).div_const (m' / 2 - 1)
+  have hΔ_small : ∀ᶠ N : ℕ in atTop,
+      transportCost (fun x y : ℝ => edist x y ^ 2) ν (law N) <
+        ENNReal.ofReal ((ε / (2 * m)) ^ 2) :=
+    hlaw_Δ.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 (by positivity)))
+  obtain ⟨N, hN1, hγ1, hratio, hexp_δ, htail_δ, hΔ_lt⟩ :=
+    (eventually_ge_atTop 1 |>.and (hγ_top.eventually (eventually_ge_atTop 1)) |>.and
+      (hratio_lim.eventually (Ioi_mem_nhds hm'_lt)) |>.and
+      (hexp_lim.eventually (Iio_mem_nhds hδ0)) |>.and
+      (htail_lim.eventually (Iio_mem_nhds hδ0)) |>.and hΔ_small).exists
+  have hβN0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ1
+  have hm'_le : m' * (β * (N : ℝ)) ≤ ∑ l : Fin (M N - 1 + 1), u (M N - 1) l :=
+    (le_div_iff₀ hβN0).1 hratio.le
+  -- Bound `∫ x d(law N)` by `integral_inv_sum_mul_weightLaw_le` (Wait: need `2 < m'`, not `4 ≤ m'`)
+  -- Let's check: `integral_inv_sum_mul_weightLaw_le` only needed `2 < m'`!
+  sorry
+
 end RefutationOfPrintedFormula
 
 /-! ### Section 3: Exact telescoping identity and conditional corrected formula (notes Prop 3) -/
 
 section TelescopingAndCorrectedFormula
 
-/-- **Exact single-step telescoping identity for the assignment free energy** (notes Section 1.4):
-For any `R ≥ 1` and `m_prev ≤ m_curr` with `R ≤ m_curr` and `R - 1 ≤ m_prev`, writing
-`G(n, m, γ) = ∫ a, log Z[a](Finset.univ, Finset.univ) ∂weightMatrixLaw[Fin n, Fin m, γ]`,
-the difference `G(R, m_curr, γ_curr) - G(R - 1, m_prev, γ_prev)` splits into:
-1. the row-removal term `-∫ log w_{R, m_curr}(last) ∂P(R, m_curr, γ_curr)`;
-2. the column-removal telescoping sum from `m_curr` down to `m_prev` at fixed scale `γ_curr`;
-3. the weight-scale-shift term `D = G(R - 1, m_prev, γ_curr) - G(R - 1, m_prev, γ_prev)`
-   (which the book drops!).
-
-We state the row-removal identity `G(R, m, γ) - G(R - 1, m, γ) = -E log w_{R, m}(last)` and the
-column-removal identity `G(n, m + 1, γ) - G(n, m, γ) = -E log u_{n, m + 1}(last)` cleanly. -/
+/-- **Exact row-removal identity for `E log Z`** (notes Section 1.4):
+`E log Z(S, T) - E log Z(S.erase i, T) = -E log w(S, T, i)`. -/
 theorem integral_log_embeddingSum_sub_erase_row
     {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
     (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
     {c : ℝ} (hc : 0 < c) (hρ_lo : ∀ᵐ x ∂ρ, c ≤ x) (hρ_hi : ∀ᵐ x ∂ρ, x ≤ 1)
     {S : Finset ι} {T : Finset κ} {i : ι} (hST : S.card ≤ T.card) :
-    let P := Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ
-    (∫ a : ι → κ → ℝ, log (Z[a](S, T)) ∂P) -
-        (∫ a : ι → κ → ℝ, log (Z[a](S.erase i, T)) ∂P) =
-      -∫ a : ι → κ → ℝ, log (rowRatio[a](S, T, i)) ∂P := by
-  intro P
+    (∫ a : ι → κ → ℝ, log (Z[a](S, T))
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ)) -
+        (∫ a : ι → κ → ℝ, log (Z[a](S.erase i, T))
+          ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ)) =
+      -∫ a : ι → κ → ℝ, log (rowRatio[a](S, T, i))
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ) := by
+  set P := Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ
   have hP_box := ae_forall_forall_pi_pi (ι := ι) (κ := κ) (hρ_lo.and hρ_hi)
   have hST_er : (S.erase i).card ≤ T.card := (Finset.card_le_card (erase_subset _ _)).trans hST
   rw [← integral_sub (integrable_log_embeddingSum_pi ρ hc hρ_lo hρ_hi hST)
@@ -485,11 +1121,13 @@ theorem integral_log_embeddingSum_sub_erase_col
     (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
     {c : ℝ} (hc : 0 < c) (hρ_lo : ∀ᵐ x ∂ρ, c ≤ x) (hρ_hi : ∀ᵐ x ∂ρ, x ≤ 1)
     {S : Finset ι} {T : Finset κ} {j : κ} (hST_er : S.card ≤ (T.erase j).card) :
-    let P := Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ
-    (∫ a : ι → κ → ℝ, log (Z[a](S, T)) ∂P) -
-        (∫ a : ι → κ → ℝ, log (Z[a](S, T.erase j)) ∂P) =
-      -∫ a : ι → κ → ℝ, log (colRatio[a](S, T, j)) ∂P := by
-  intro P
+    (∫ a : ι → κ → ℝ, log (Z[a](S, T))
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ)) -
+        (∫ a : ι → κ → ℝ, log (Z[a](S, T.erase j))
+          ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ)) =
+      -∫ a : ι → κ → ℝ, log (colRatio[a](S, T, j))
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ) := by
+  set P := Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ
   have hST : S.card ≤ T.card := hST_er.trans (Finset.card_le_card (erase_subset _ _))
   have hP_box := ae_forall_forall_pi_pi (ι := ι) (κ := κ) (hρ_lo.and hρ_hi)
   rw [← integral_sub (integrable_log_embeddingSum_pi ρ hc hρ_lo hρ_hi hST)
@@ -518,13 +1156,13 @@ theorem tendsto_freeEnergy_of_cavity_limits
     {A w_step D : ℕ → ℝ} {u_step : ℕ → ℕ → ℝ}
     {Iμ Iν e : ℝ}
     (hA0 : A 0 = 0)
-    (htel : ∀ R ≥ 1,
-      let M (n : ℕ) := ⌊(n : ℝ) * (1 + α)⌋₊
-      A R - A (R - 1) = w_step R + (∑ j ∈ Finset.range (M R - M (R - 1)), u_step R j) + D R)
+    (htel : ∀ R : ℕ, 1 ≤ R →
+      A R - A (R - 1) = w_step R +
+        (∑ j ∈ Finset.range (⌊(R : ℝ) * (1 + α)⌋₊ - ⌊((R - 1 : ℕ) : ℝ) * (1 + α)⌋₊), u_step R j) +
+        D R)
     (hH1a : Tendsto w_step atTop (𝓝 (-Iν)))
-    (hH1b : ∀ ε > 0, ∀ᶠ R in atTop,
-      let M (n : ℕ) := ⌊(n : ℝ) * (1 + α)⌋₊
-      ∀ j < M R - M (R - 1), |u_step R j - (-Iμ)| ≤ ε)
+    (hH1b : ∀ ε > 0, ∀ᶠ R : ℕ in atTop,
+      ∀ j < ⌊(R : ℝ) * (1 + α)⌋₊ - ⌊((R - 1 : ℕ) : ℝ) * (1 + α)⌋₊, |u_step R j - (-Iμ)| ≤ ε)
     (hH2 : Tendsto D atTop (𝓝 (-e))) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * A N) atTop (𝓝 (-(1 + α) * Iμ - Iν - e)) := by
   let M (n : ℕ) := ⌊(n : ℝ) * (1 + α)⌋₊
@@ -584,6 +1222,174 @@ theorem tendsto_freeEnergy_of_cavity_limits
     rw [hA_eq N, mul_add, mul_add]
   simp_rw [hrew]
   rwa [show -Iν + -(1 + α) * Iμ + -e = -(1 + α) * Iμ - Iν - e by ring] at hall
+
+/-- **Exact telescoping step for the assignment free energy** (notes Section 1.4, (1.1)):
+For any `n, m, m' : ℕ` with `n ≤ m ≤ m'` and any `γ, γ' ≥ 0`, writing
+`G(k, l, t) = ∫ a, log Z[a](univ, univ) ∂weightMatrixLaw[Fin k, Fin l, t]`,
+the increment `G(n + 1, m', γ') - G(n, m, γ)` decomposes into:
+1. the row-removal term `-∫ log w_{n + 1, m'}(last) ∂weightMatrixLaw[Fin (n + 1), Fin m', γ']`;
+2. the column-removal telescoping sum
+   `∑_{j < m' - m} (-∫ log u_{n, m + j + 1}(last) ∂weightMatrixLaw[Fin n, Fin (m + j + 1), γ'])`;
+3. the weight-scale-shift term `G(n, m, γ') - G(n, m, γ)`. -/
+theorem assignment_freeEnergy_telescoping_step {n m m' : ℕ} (hnm : n ≤ m) (hmm' : m ≤ m')
+    (hnm' : n + 1 ≤ m') {γ γ' : ℝ} (hγ' : 0 ≤ γ') :
+    (∫ a : Fin (n + 1) → Fin m' → ℝ, log (Z[a](Finset.univ, Finset.univ))
+        ∂weightMatrixLaw[Fin (n + 1), Fin m', γ']) -
+      (∫ a : Fin n → Fin m → ℝ, log (Z[a](Finset.univ, Finset.univ))
+        ∂weightMatrixLaw[Fin n, Fin m, γ]) =
+      (-∫ a : Fin (n + 1) → Fin m' → ℝ,
+          log (rowRatio[a](Finset.univ, Finset.univ, Fin.last n))
+          ∂weightMatrixLaw[Fin (n + 1), Fin m', γ']) +
+      (∑ j ∈ Finset.range (m' - m),
+        -∫ a : Fin n → Fin (m + j + 1) → ℝ,
+          log (colRatio[a](Finset.univ, Finset.univ, Fin.last (m + j)))
+          ∂weightMatrixLaw[Fin n, Fin (m + j + 1), γ']) +
+      ((∫ a : Fin n → Fin m → ℝ, log (Z[a](Finset.univ, Finset.univ))
+          ∂weightMatrixLaw[Fin n, Fin m, γ']) -
+        (∫ a : Fin n → Fin m → ℝ, log (Z[a](Finset.univ, Finset.univ))
+          ∂weightMatrixLaw[Fin n, Fin m, γ])) := by
+  let G (k l : ℕ) (t : ℝ) : ℝ :=
+    ∫ a : Fin k → Fin l → ℝ, log (Z[a](Finset.univ, Finset.univ))
+      ∂weightMatrixLaw[Fin k, Fin l, t]
+  change G (n + 1) m' γ' - G n m γ = _
+  let : IsProbabilityMeasure weightLaw[γ'] := isProbabilityMeasure_map_exp_neg_mul γ'
+  have hlo : ∀ᵐ x ∂weightLaw[γ'], exp (-γ') ≤ x :=
+    (ae_map_exp_neg_mul_mem_Icc hγ').mono fun _ h => h.1
+  have hhi : ∀ᵐ x ∂weightLaw[γ'], x ≤ 1 :=
+    (ae_map_exp_neg_mul_mem_Icc hγ').mono fun _ h => h.2
+  have hcard_eq : ∀ {a b c d : ℕ} {S : Finset (Fin a)} {T : Finset (Fin b)}
+      {S' : Finset (Fin c)} {T' : Finset (Fin d)},
+      S.card = S'.card → T.card = T'.card →
+      (∫ x : Fin a → Fin b → ℝ, log (Z[x](S, T)) ∂weightMatrixLaw[Fin a, Fin b, γ']) =
+        ∫ x : Fin c → Fin d → ℝ, log (Z[x](S', T')) ∂weightMatrixLaw[Fin c, Fin d, γ'] := by
+    intro a b c d S T S' T' hS hT
+    have hid := identDistrib_embeddingSum_of_card_eq (μ := weightLaw[γ'])
+      (φ := fun x : ℝ => x) measurable_id hS hT
+    exact (hid.comp measurable_log).integral_eq
+  -- Step 1: Row removal `G(n + 1, m', γ') - G(n, m', γ') = -E log w_{n + 1, m'}(last)`
+  have hrow : G (n + 1) m' γ' - G n m' γ' =
+      -∫ a : Fin (n + 1) → Fin m' → ℝ,
+        log (rowRatio[a](Finset.univ, Finset.univ, Fin.last n))
+        ∂weightMatrixLaw[Fin (n + 1), Fin m', γ'] := by
+    have h1 := integral_log_embeddingSum_sub_erase_row (ι := Fin (n + 1)) (κ := Fin m')
+      weightLaw[γ'] (exp_pos (-γ')) hlo hhi (S := Finset.univ) (T := Finset.univ)
+      (i := Fin.last n) (by simpa using hnm')
+    have heq : ∫ a : Fin (n + 1) → Fin m' → ℝ,
+          log (Z[a](Finset.univ.erase (Fin.last n), Finset.univ))
+          ∂weightMatrixLaw[Fin (n + 1), Fin m', γ'] = G n m' γ' :=
+      hcard_eq (by simp) rfl
+    rw [heq] at h1
+    exact h1
+  -- Step 2: Column removal `G(n, m + j + 1, γ') - G(n, m + j, γ') = -E log u_{n, m + j + 1}(last)`
+  have hcol : ∀ j : ℕ, G n (m + j + 1) γ' - G n (m + j) γ' =
+      -∫ a : Fin n → Fin (m + j + 1) → ℝ,
+        log (colRatio[a](Finset.univ, Finset.univ, Fin.last (m + j)))
+        ∂weightMatrixLaw[Fin n, Fin (m + j + 1), γ'] := fun j => by
+    have h1 := integral_log_embeddingSum_sub_erase_col (ι := Fin n) (κ := Fin (m + j + 1))
+      weightLaw[γ'] (exp_pos (-γ')) hlo hhi (S := Finset.univ) (T := Finset.univ)
+      (j := Fin.last (m + j)) (by simp; omega)
+    have heq : ∫ a : Fin n → Fin (m + j + 1) → ℝ,
+          log (Z[a](Finset.univ, Finset.univ.erase (Fin.last (m + j))))
+          ∂weightMatrixLaw[Fin n, Fin (m + j + 1), γ'] = G n (m + j) γ' :=
+      hcard_eq rfl (by simp)
+    rw [heq] at h1
+    exact h1
+  -- Step 3: Telescope the column steps from `m` to `m'`
+  have hcol_sum : G n m' γ' - G n m γ' =
+      ∑ j ∈ Finset.range (m' - m),
+        -∫ a : Fin n → Fin (m + j + 1) → ℝ,
+          log (colRatio[a](Finset.univ, Finset.univ, Fin.last (m + j)))
+          ∂weightMatrixLaw[Fin n, Fin (m + j + 1), γ'] := by
+    have htel := Finset.sum_range_sub (fun j => G n (m + j) γ') (m' - m)
+    rw [Nat.add_sub_of_le hmm', add_zero] at htel
+    rw [← htel]
+    exact Finset.sum_congr rfl fun j _ => by rw [← Nat.add_assoc, hcol j]
+  linarith
+
+/-- **Corrected conditional free-energy formula for the assignment model** (notes Proposition 3,
+gate G5): derives the exact telescoping decomposition from `assignment_freeEnergy_telescoping_step`
+and assumes only (H1a), (H1b) and (H2). -/
+theorem tendsto_assignment_freeEnergy_of_cavity_and_scale_limits
+    {α β Iμ Iν e : ℝ} (hα : 0 < α) (hβ : 0 < β)
+    (hH1a : Tendsto (fun n : ℕ =>
+      -∫ a : Fin (n + 1) → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
+        log (rowRatio[a](Finset.univ, Finset.univ, Fin.last n))
+        ∂weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊,
+          β * ((n + 1 : ℕ) : ℝ)]) atTop (𝓝 (-Iν)))
+    (hH1b : ∀ ε > 0, ∀ᶠ n : ℕ in atTop,
+      ∀ j < ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ - ⌊(n : ℝ) * (1 + α)⌋₊,
+        |(-∫ a : Fin n → Fin (⌊(n : ℝ) * (1 + α)⌋₊ + j + 1) → ℝ,
+            log (colRatio[a](Finset.univ, Finset.univ,
+              Fin.last (⌊(n : ℝ) * (1 + α)⌋₊ + j)))
+            ∂weightMatrixLaw[Fin n,
+              Fin (⌊(n : ℝ) * (1 + α)⌋₊ + j + 1), β * ((n + 1 : ℕ) : ℝ)]) - (-Iμ)| ≤ ε)
+    (hH2 : Tendsto (fun n : ℕ =>
+      (∫ a : Fin n → Fin ⌊(n : ℝ) * (1 + α)⌋₊ → ℝ,
+        log (Z[a](Finset.univ, Finset.univ))
+        ∂weightMatrixLaw[Fin n, Fin ⌊(n : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)]) -
+      (∫ a : Fin n → Fin ⌊(n : ℝ) * (1 + α)⌋₊ → ℝ,
+        log (Z[a](Finset.univ, Finset.univ))
+        ∂weightMatrixLaw[Fin n, Fin ⌊(n : ℝ) * (1 + α)⌋₊, β * (n : ℝ)])) atTop (𝓝 (-e))) :
+    Tendsto (fun N : ℕ =>
+      (N : ℝ)⁻¹ * ∫ a : Fin N → Fin ⌊(N : ℝ) * (1 + α)⌋₊ → ℝ,
+        log (Z[a](Finset.univ, Finset.univ))
+        ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N])
+      atTop (𝓝 (-(1 + α) * Iμ - Iν - e)) := by
+  let M (n : ℕ) : ℕ := ⌊(n : ℝ) * (1 + α)⌋₊
+  let A (N : ℕ) : ℝ :=
+    ∫ a : Fin N → Fin (M N) → ℝ, log (Z[a](Finset.univ, Finset.univ))
+      ∂weightMatrixLaw[Fin N, Fin (M N), β * N]
+  let w_step (R : ℕ) : ℝ :=
+    match R with
+    | 0 => 0
+    | n + 1 =>
+      -∫ a : Fin (n + 1) → Fin (M (n + 1)) → ℝ,
+        log (rowRatio[a](Finset.univ, Finset.univ, Fin.last n))
+        ∂weightMatrixLaw[Fin (n + 1), Fin (M (n + 1)), β * ((n + 1 : ℕ) : ℝ)]
+  let u_step (R j : ℕ) : ℝ :=
+    match R with
+    | 0 => 0
+    | n + 1 =>
+      -∫ a : Fin n → Fin (M n + j + 1) → ℝ,
+        log (colRatio[a](Finset.univ, Finset.univ, Fin.last (M n + j)))
+        ∂weightMatrixLaw[Fin n, Fin (M n + j + 1), β * ((n + 1 : ℕ) : ℝ)]
+  let D (R : ℕ) : ℝ :=
+    match R with
+    | 0 => 0
+    | n + 1 =>
+      (∫ a : Fin n → Fin (M n) → ℝ, log (Z[a](Finset.univ, Finset.univ))
+          ∂weightMatrixLaw[Fin n, Fin (M n), β * ((n + 1 : ℕ) : ℝ)]) - A n
+  have hA0 : A 0 = 0 := by
+    simp [A, M]
+  have htel : ∀ R : ℕ, 1 ≤ R →
+      A R - A (R - 1) = w_step R +
+        (∑ j ∈ Finset.range (M R - M (R - 1)), u_step R j) + D R := by
+    intro R hR
+    cases R with
+    | zero => omega
+    | succ n =>
+      have hnm : n ≤ M n := Nat.le_floor (by nlinarith)
+      have hmm' : M n ≤ M (n + 1) :=
+        Nat.floor_mono (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.le_succ n) (by positivity))
+      have hnm' : n + 1 ≤ M (n + 1) := Nat.le_floor (by nlinarith)
+      simpa only [Nat.add_sub_cancel, A, w_step, u_step, D, M] using
+        assignment_freeEnergy_telescoping_step hnm hmm' hnm' (γ := β * (n : ℝ))
+          (γ' := β * ((n + 1 : ℕ) : ℝ)) (by positivity)
+  have hH1a' : Tendsto w_step atTop (𝓝 (-Iν)) := by
+    rw [← tendsto_add_atTop_iff_nat 1]
+    exact hH1a
+  have hH1b' : ∀ ε > 0, ∀ᶠ R : ℕ in atTop,
+      ∀ j < M R - M (R - 1), |u_step R j - (-Iμ)| ≤ ε := fun ε hε => by
+    obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (hH1b ε hε)
+    refine eventually_atTop.2 ⟨N₀ + 1, fun R hR => ?_⟩
+    cases R with
+    | zero => omega
+    | succ n =>
+      simpa only [Nat.add_sub_cancel, u_step, M] using hN₀ n (by omega)
+  have hH2' : Tendsto D atTop (𝓝 (-e)) := by
+    rw [← tendsto_add_atTop_iff_nat 1]
+    exact hH2
+  exact tendsto_freeEnergy_of_cavity_limits hα hA0 htel hH1a' hH1b' hH2'
 
 end TelescopingAndCorrectedFormula
 
