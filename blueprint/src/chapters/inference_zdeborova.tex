@@ -837,6 +837,196 @@ fibres and finite tilted measures; the abstract Varadhan, Legendre--Fenchel, Tay
 \emph{Still omitted, and why.}
 (a) The variance formula~(1.11) for the Curie--Weiss law: the general CGF variance lemma exists (\texttt{iteratedDeriv\_two\_cgf}); the
   Curie--Weiss instance has no downstream caller yet.
-(b) The non-differentiability of $\Phi(\beta,h')$ at $h'=0$ when $\beta>1$ (one-sided derivatives $\pm m^*$), which is not needed for~(1.12) or~(1.14).
-(c) The notation $f=-\Phi/\beta$ (a renaming of $\Phi$) and the illustrative figures of Chapter~1.
+(b) The notation $f=-\Phi/\beta$ (a renaming of $\Phi$) and the illustrative figures of Chapter~1.
+\end{remark}
+
+\subsection*{1.2.3 The G\"artner--Ellis theorem}\label{sec:inference-zk:gartner-ellis}
+
+\begin{theorem}[Exponential-moment upper bounds]\label{thm:inference-zk:cgf-upper}
+  \lean{ProbabilityTheory.eventually_measure_isCompact_le_exp_of_cgf,
+        ProbabilityTheory.eventually_measure_isClosed_le_exp_of_cgf_of_exponentiallyTight,
+        ProbabilityTheory.exists_isCompact_eventually_measure_compl_le_exp_of_cgf,
+        ProbabilityTheory.eventually_measure_isClosed_le_exp_of_tendsto_cgf_dual,
+        ProbabilityTheory.eventually_measure_isClosed_le_exp_of_tendsto_cgf}
+  \leanok
+\zksource{Chapter 1, Section~1.2.3, Theorem~3, upper bound}
+Let $a_n\to\infty$ along a filter and let $\mu_n$ be measures on a topological measure space $X$.
+For each lower semicontinuous test $f_j:X\to\mathbb R$, suppose $e^{a_n f_j}$ is eventually
+integrable and the scaled log moment is eventually at most every $r>\Lambda_j$, where
+$\Lambda_j$ is real. Put $I(x)=\sup_j(f_j(x)-\Lambda_j)$, allowing infinite values. For each
+compact $K$ and $b<I(x)$ at every $x\in K$, eventually $\mu_n(K)\le e^{-a_n b}$. If for every
+real $c$ there is a compact set whose complement eventually has mass at most $e^{-a_n c}$,
+the same bound holds for closed $F$ whenever $b<\inf_{x\in F}I(x)$.
+
+In a finite-dimensional real normed space, suppose the tests are all continuous linear
+functionals, with finite scaled log-moment limits $\Lambda(f)$. Then the closed-set
+bound holds with $I(x)=\sup_f(f(x)-\Lambda(f))$. For real laws this is
+$I(x)=\sup_t(tx-\Lambda(t))$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For each point in a compact set choose a test with $f_j(x)-\Lambda_j>b$.
+Lower semicontinuity keeps this strict gap on an open neighborhood, and the exponential
+Markov inequality bounds its mass at some rate strictly greater than $b$.
+A finite subcover suffices. After factoring out $e^{-a_n b}$, each remaining exponential
+tends to zero, so their sum is eventually at most one.
+
+Intersect a closed set with a compact set and add the mass outside that compact set.
+Choose both rates strictly larger than $b$. For the finite-dimensional claim, use both
+signs of every coordinate functional in a basis. Their common sublevel sets are compact
+boxes under a continuous linear coordinate equivalence, and the individual exponential
+moment bounds control the complement.
+The compact-cover argument is adapted from
+\href{https://github.com/TauCetiProject/TauCeti/blob/9fa0f1387001ac009b2a542aab1c0e5acc47c805/TauCeti/Probability/LargeDeviations/ExponentialChebyshev.lean}{TauCeti's exponential Chebyshev bound}.
+\end{proof}
+
+\begin{theorem}[Open-set lower bound for real laws]\label{thm:inference-zk:cgf-lower}
+  \lean{ProbabilityTheory.eventually_exp_le_measure_isOpen_of_hasDerivAt_cgf,
+        ProbabilityTheory.eventually_exp_le_measure_isOpen_of_differentiable_cgf,
+        ProbabilityTheory.isCompact_sublevel_iSup_mul_sub,
+        ProbabilityTheory.iSup_mul_sub_nonneg_of_tendsto_cgf_zero,
+        ProbabilityTheory.eventually_exp_le_measure_of_tilted_ge}
+  \leanok
+\zksource{Chapter 1, Section~1.2.3, Theorem~3, lower bound}
+Let $a_n\to\infty$ along a filter and let $\mu_n$ eventually be probability laws on $\mathbb R$.
+Suppose that for slopes $t$ in a neighborhood of $k$, the exponentials $e^{a_n tx}$
+are eventually integrable under $\mu_n$ and
+\[
+  a_n^{-1}\log\int e^{a_n tx}\,\mathrm{d}\mu_n(x)\longrightarrow\Lambda(t)\in\mathbb R.
+\]
+If $x=\Lambda'(k)$ and $x\in G$ with $G$ open, then $\mu_n(G)\ge e^{-a_n b}$
+eventually for every $b>kx-\Lambda(k)$.
+
+If these limits hold and $\Lambda$ is differentiable on all of $\mathbb R$, this lower
+bound holds at every $x\in G$ for every $b>I(x)$. Together with
+Theorem~\ref{thm:inference-zk:cgf-upper} this gives the large deviation principle.
+Along a nontrivial filter $I$ is nonnegative, and its real sublevel sets are compact.
+\end{theorem}
+\begin{proof}
+  \leanok
+Tilt $\mu_n$ by $a_n kx$. The tilted scaled log moment at slope $s$ converges
+to $\Lambda(k+s)-\Lambda(k)$. Choosing small positive and negative slopes and using
+$\Lambda'(k)=x$ gives exponential bounds on the two tails outside a small interval about $x$.
+The interval therefore eventually has tilted mass at least $1/2$. On it, the inverse
+density of the tilt has exponential rate arbitrarily close to $kx-\Lambda(k)$.
+
+For $I(x)<b$, minimize $t\mapsto\Lambda(t)-tx+\eta t^2$ for $\eta>0$.
+The unpenalized function is bounded below by $-b$, so a minimizer $t_\eta$ exists.
+Its value is at most the value at zero, which bounds $\eta t_\eta^2$.
+The derivative there yields $x_\eta=\Lambda'(t_\eta)=x-2\eta t_\eta$.
+Thus $x_\eta\to x$ and $t_\eta x_\eta-\Lambda(t_\eta)<b$. For sufficiently small
+$\eta$, the derivative value lies in $G$, so the first claim applies.
+The cumulant at slope zero is zero, so $I$ is nonnegative. It is a supremum of continuous affine functions. Its sublevel sets are closed,
+and the slopes $1$ and $-1$ bound each real sublevel set.
+\end{proof}
+
+\begin{theorem}[Scaled cumulant generating function of Curie--Weiss magnetization]
+  \label{thm:inference-zk:cw-cgf}
+  \lean{SpinGlasses.cgf_cwMagLaw_card_mul, SpinGlasses.tendsto_inv_card_mul_cgf_cwMagLaw}
+  \leanok
+  \uses{thm:inference-zk:cw-pressure}
+\zksource{Chapter 1, Section~1.2.3, Curie--Weiss application}
+For $N>0$ spins in rescaled field $h_0$, write $\mu_{N,h_0}$ for the law of $\bar S$.
+For all real $\beta,h_0,k$,
+\begin{align*}
+  \frac{1}{N}\log\int e^{Nk m}\,\mathrm{d}\mu_{N,h_0}(m)
+    &= \Phi_N(\beta,h_0+k)-\Phi_N(\beta,h_0) \\
+    &\longrightarrow \Phi(\beta,h_0+k)-\Phi(\beta,h_0).
+\end{align*}
+The limit holds along any filter on a family of finite spin types with cardinalities tending to
+infinity. At zero field the conjugate of this limit on $[-1,1]$ is described by
+Theorems~\ref{thm:inference-zk:cw-legendre} and~\ref{thm:inference-zk:cw-convex-envelope}.
+\end{theorem}
+\begin{proof}
+  \leanok
+On the spin space, $Nk\bar S=k\sum_i S_i$, which shifts the rescaled field by $k$.
+The general CGF identity for tilted measures gives a difference of log partition functions.
+The finite spin sums are integrable and strictly positive. Apply the pressure limit to
+both fields. The same cumulant calculation supplies the partition-function limit in the
+proof of Theorem~\ref{thm:inference-zk:cw-legendre}.
+\end{proof}
+
+\begin{theorem}[The Curie--Weiss pressure at coexistence]\label{thm:inference-zk:cw-pressure-kink}
+  \lean{HasDerivAt.eq_of_isMaxOn_sSup_image_add_mul,
+        SpinGlasses.not_differentiableAt_sSup_sq_add_binEntropy_zero_of_one_lt}
+  \leanok
+  \uses{prop:inference-zk:cw-saddle}
+\zksource{Chapter 1, Section~1.2.3, applicability of Theorem~3}
+For $\beta>1$, the map $h'\mapsto\Phi(\beta,h')$ is not differentiable at $h'=0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+At a maximizing magnetization, its affine function of the field lies below the pressure
+and touches it at the given field. If the pressure is differentiable there, the difference
+has a local minimum with derivative zero. Thus every maximizing magnetization must equal
+that derivative. At $h'=0$ and $\beta>1$, the two maximizers $m_*$ and $-m_*$ are distinct.
+\end{proof}
+
+\section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
+
+\begin{remark}[Point events in Theorem~3]\label{rem:inference-zk:ge-point-events}
+\zksource{Chapter 1, Section~1.2.3, Theorem~3}
+The printed inequalities use $\mathbb P(A_N=a)$ and a limit, with equality at exposed points.
+The upper bound is a limit superior on closed sets, including singletons. The lower bound
+is a limit inferior on open sets. For example, if $A_N=1/N$ deterministically, then
+$\Lambda(k)=0$ for every $k$ and the rate has effective domain $\{0\}$, with $I(0)=0$.
+Zero is exposed, but the event $A_N=0$ is empty for every $N$. Taking $A_N=0$ for even
+$N$ and $A_N=1/N$ for odd $N$ also shows why the point-event limit need not exist.
+The fibre statement in Theorem~\ref{thm:inference-zk:cw-fibre} instead uses attainable
+magnetizations $m_N\to m$ and a separate lattice calculation.
+The Lean bounds use eventual inequalities with a strict rate margin, avoiding a real
+logarithm of zero. See Theorems~\ref{thm:inference-zk:cgf-upper}
+and~\ref{thm:inference-zk:cgf-lower}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=23}{Source passage}.
+\href{https://link.springer.com/book/10.1007/978-3-642-03311-7}{Dembo and Zeitouni, Theorem~2.3.6}.
+\href{https://arxiv.org/pdf/0804.0327#page=81}{Touchette, Appendix~B}.
+\end{remark}
+
+\begin{remark}[Hypotheses and exposed points]\label{rem:inference-zk:ge-exposed-points}
+\zksource{Chapter 1, Section~1.2.3, Theorem~3 and Figure~1.5}
+The notes assume a finite limit differentiable for every real slope.
+Lean makes eventual exponential integrability explicit because its real integral is
+defined even for nonintegrable functions. The probability-law hypothesis supplies
+normalization and positivity of the tilt in the lower bound. The upper bound only needs
+upper bounds on the scaled log moments and uses no differentiability or probability
+normalization. The lower bound at a derivative only needs moment limits near its slope.
+With global differentiability the lower bound holds at every finite-rate point, including
+boundary points approximated by derivative values. Contact with a supporting line
+suffices for the biconjugate equality in Theorem~\ref{thm:inference-zk:legendre-envelope}.
+An exposing slope must single out one point. In particular, the line of slope zero at
+Curie--Weiss coexistence supports both spontaneous magnetizations.
+The real sequence and speed $N$ in the notes become a filter and a real speed tending to
+infinity. The extended-real rate also covers points of infinite rate.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=24}{Source passage}.
+\href{https://arxiv.org/pdf/0804.0327#page=14}{Touchette, Section~III.C}.
+\end{remark}
+
+\begin{remark}[Field, sign, and normalization in the Curie--Weiss application]
+  \label{rem:inference-zk:cw-cgf-normalization}
+\zksource{Chapter 1, Section~1.2.3, Curie--Weiss application}
+At $h_0=0$ the scaled CGF is $\Phi(\beta,k)-\Phi(\beta,0)$ in the rescaled field convention.
+With $I_0^*(m)=\Phi(\beta,0)-\varphi_{\beta,0}(m)$ it equals
+$\sup_{m\in[-1,1]}(km-I_0^*(m))$. The displayed maximization in the notes drops
+$\Phi(\beta,0)$ and uses a plus sign for the rate. The conjugate recovers the convex
+lower semicontinuous envelope of the normalized rate $I_0^*$.
+The supremum over slopes need not be a maximum. For example, at $\beta=0$ and $m=1$,
+$k-\log\cosh k$ tends to $\log 2$ as $k\to\infty$, without attaining it.
+The finite-volume cancellation uses $N>0$ and works at $N=1$.
+The physical shift $k/\beta$ requires $\beta\ne 0$, while the rescaled shift $k$
+works also at $\beta=0$ and for arbitrary background field.
+See Theorems~\ref{thm:inference-zk:cw-cgf} and~\ref{thm:inference-zk:cw-convex-envelope}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=24}{Source passage}.
+\end{remark}
+
+\begin{remark}[Cram\'er and phase coexistence]\label{rem:inference-zk:cw-ge-coexistence}
+\zksource{Chapter 1, Section~1.2.3, Curie--Weiss application}
+Cram\'er's theorem applies directly to independent, identically distributed sample
+means, such as the zero-field spins at $\beta=0$. The interaction couples the spins
+when $\beta\ne 0$. When $\beta>1$, the limiting zero-field cumulant function has a
+kink at $k=0$ by Theorem~\ref{thm:inference-zk:cw-pressure-kink}. The differentiable
+G\"artner--Ellis theorem therefore does not provide the full interacting rate in
+that regime. The direct magnetization LDP supplies the true rate, including the gap
+from its convex envelope established in Theorem~\ref{thm:inference-zk:cw-convex-envelope}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=24}{Source passage}.
+\href{https://arxiv.org/pdf/0804.0327#page=15}{Touchette, Section~III.D}.
 \end{remark}

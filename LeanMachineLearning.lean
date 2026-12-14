@@ -433,6 +433,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.T
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum

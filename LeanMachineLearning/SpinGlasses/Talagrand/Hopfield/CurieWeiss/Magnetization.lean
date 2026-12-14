@@ -121,6 +121,34 @@ theorem tendsto_gibbs_mean_magnetization_of_pos {κ : Type*} {l : Filter κ} {ι
     ((Real.isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh hm hroot hm1).2 rfl)
     fun t ht hmax => (Real.isMaxOn_sq_add_binEntropy_iff_of_pos hβ hh hm hroot ht).1 hmax
 
+/-- Above the critical inverse temperature the Curie–Weiss pressure has no field derivative
+at zero. The two spontaneous magnetizations give two distinct slopes for the same pressure
+at zero. Thus the differentiability hypothesis of Gärtner–Ellis fails at coexistence. -/
+theorem not_differentiableAt_sSup_sq_add_binEntropy_zero_of_one_lt {β : ℝ} (hβ : 1 < β) :
+    ¬ DifferentiableAt ℝ (fun h : ℝ => sSup ((fun t : ℝ =>
+      β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1)) 0 := by
+  intro hd
+  obtain ⟨m, hm, hm₁, hroot⟩ := Real.exists_pos_tanh_mul_add_eq_self (Or.inr ⟨rfl, hβ⟩)
+  rw [add_zero] at hroot
+  have hmem : m ∈ Icc (-1 : ℝ) 1 := ⟨by linarith, hm₁.le⟩
+  have hneg : -m ∈ Icc (-1 : ℝ) 1 := ⟨by linarith, by linarith⟩
+  let G (t : ℝ) := β * t ^ 2 / 2 + Real.binEntropy ((1 + t) / 2)
+  have hφ (h : ℝ) (t : ℝ) : G t + h * t =
+      β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) := by dsimp [G]; ring
+  have hd' : DifferentiableAt ℝ (fun h : ℝ =>
+      sSup ((fun t : ℝ => G t + h * t) '' Icc (-1 : ℝ) 1)) 0 := by
+    simpa only [hφ] using hd
+  have hbdd : ∀ᶠ h : ℝ in 𝓝 0, BddAbove ((fun t : ℝ => G t + h * t) '' Icc (-1 : ℝ) 1) :=
+    .of_forall fun h => by
+      simpa only [hφ] using
+        (isCompact_Icc.image (Real.continuous_sq_add_binEntropy β h)).bddAbove
+  have hmax {t : ℝ} (ht : t ∈ Icc (-1 : ℝ) 1) (hs : t = m ∨ t = -m) :
+      IsMaxOn (fun t : ℝ => G t + 0 * t) (Icc (-1 : ℝ) 1) t := by
+    simpa only [hφ] using (Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm hroot ht).2 hs
+  have hplus := hd'.hasDerivAt.eq_of_isMaxOn_sSup_image_add_mul hbdd hmem (hmax hmem (.inl rfl))
+  have hminus := hd'.hasDerivAt.eq_of_isMaxOn_sSup_image_add_mul hbdd hneg (hmax hneg (.inr rfl))
+  linarith
+
 /-- **Mean magnetization without field, `β ≤ 1`**: the Gibbs mean magnetization tends to `0`. -/
 theorem tendsto_gibbs_mean_magnetization_of_le_one {κ : Type*} {l : Filter κ} {ι : κ → Type*}
     [∀ n, Fintype (ι n)] [∀ n, DecidableEq (ι n)]
