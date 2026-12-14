@@ -66,7 +66,7 @@ private theorem curieWeiss_zero_field_rate_bddAbove (β h' : ℝ) :
       β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1) -
       (β * m ^ 2 / 2 + 0 * m + Real.binEntropy ((1 + m) / 2))) :=
     (continuous_const.mul continuous_id).sub
-      (continuous_const.sub (continuous_sq_add_binEntropy β 0))
+      (continuous_const.sub (Real.continuous_sq_add_binEntropy β 0))
   exact (isCompact_Icc.image hcont).bddAbove
 
 private theorem curieWeiss_zero_field_rate_nonneg (β : ℝ) :
@@ -75,7 +75,7 @@ private theorem curieWeiss_zero_field_rate_nonneg (β : ℝ) :
           β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1) -
         (β * y ^ 2 / 2 + 0 * y + Real.binEntropy ((1 + y) / 2)) := by
   refine ⟨0, fun y hy => ?_⟩
-  obtain ⟨t₀, ht₀, hmax⟩ := exists_isMaxOn_sq_add_binEntropy β 0
+  obtain ⟨t₀, ht₀, hmax⟩ := Real.exists_isMaxOn_sq_add_binEntropy β 0
   have hΦ : sSup ((fun t : ℝ =>
       β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1) =
       β * t₀ ^ 2 / 2 + 0 * t₀ + Real.binEntropy ((1 + t₀) / 2) :=
@@ -225,7 +225,7 @@ theorem concaveOn_sq_add_binEntropy_of_le_one {β h : ℝ} (hβ : β ≤ 1) :
   let φ' : ℝ → ℝ := fun t => β * t + h + (Real.log (1 - t) - Real.log (1 + t)) / 2
   let φ'' : ℝ → ℝ := fun t => β - (1 - t ^ 2)⁻¹
   refine concaveOn_of_hasDerivWithinAt2_nonpos (convex_Icc (-1 : ℝ) 1)
-    (continuous_sq_add_binEntropy β h).continuousOn (f' := φ') (f'' := φ'') ?_ ?_ ?_
+    (Real.continuous_sq_add_binEntropy β h).continuousOn (f' := φ') (f'' := φ'') ?_ ?_ ?_
   · intro t ht
     rw [interior_Icc] at ht
     have h1m : 0 < 1 - t := sub_pos.2 ht.2
@@ -296,7 +296,7 @@ theorem curieWeiss_convexEnvelope_eq_rate_of_le_one {β : ℝ} (hβ : β ≤ 1)
     simp only [smul_eq_mul] at hc ⊢
     linarith [hc, hΦab]
   have hlsc : LowerSemicontinuousOn I₀s (Icc (-1 : ℝ) 1) :=
-    (continuous_const.sub (continuous_sq_add_binEntropy β 0)).continuousOn.lowerSemicontinuousOn
+    (continuous_const.sub (Real.continuous_sq_add_binEntropy β 0)).continuousOn.lowerSemicontinuousOn
   have hfm := (convex_envelope_real_spec isClosed_Icc (convex_Icc (-1 : ℝ) 1)
     (curieWeiss_zero_field_rate_nonneg β) (curieWeiss_zero_field_rate_bddAbove β)).2.2
   have hge := hfm.2 I₀s hconv hlsc (fun _ _ => le_rfl) m hm
@@ -320,13 +320,14 @@ theorem curieWeiss_convexEnvelope_zero_lt_rate_of_one_lt {β : ℝ} (hβ : 1 < �
   have hm_mem : m ∈ Icc (-1 : ℝ) 1 := ⟨by linarith, hm_lt1.le⟩
   have hneg_mem : -m ∈ Icc (-1 : ℝ) 1 := ⟨by linarith, by linarith⟩
   have hzero_mem : (0 : ℝ) ∈ Icc (-1 : ℝ) 1 := by norm_num
-  have hmax_m := (isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm_pos hroot hm_mem).2 (Or.inl rfl)
+  have hmax_m := (Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm_pos hroot hm_mem).2
+    (Or.inl rfl)
   set φ₀ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)
   set Φ₀ : ℝ := sSup (φ₀ '' Icc (-1 : ℝ) 1)
   have hΦ : Φ₀ = φ₀ m := IsGreatest.csSup_eq ⟨⟨m, hm_mem, rfl⟩, by
     rintro _ ⟨t, ht, rfl⟩; exact hmax_m ht⟩
   have hnot_max : ¬ IsMaxOn φ₀ (Icc (-1 : ℝ) 1) 0 := by
-    rw [isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm_pos hroot hzero_mem]
+    rw [Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm_pos hroot hzero_mem]
     rintro (h0 | h0) <;> linarith
   have h0_lt : φ₀ 0 < Φ₀ := by
     rw [hΦ]
@@ -342,7 +343,7 @@ theorem curieWeiss_convexEnvelope_zero_lt_rate_of_one_lt {β : ℝ} (hβ : 1 < �
   rw [hmid, smul_eq_mul, smul_eq_mul] at hI₀_0_le
   have hIm_eq : Φ₀ - φ₀ m = 0 := by rw [hΦ, sub_self]
   have hIneg_eq : Φ₀ - φ₀ (-m) = 0 := by
-    have hmax_neg := (isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm_pos hroot hneg_mem).2
+    have hmax_neg := (Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt hβ hm_pos hroot hneg_mem).2
       (Or.inr rfl)
     have hΦ' : Φ₀ = φ₀ (-m) := IsGreatest.csSup_eq ⟨⟨-m, hneg_mem, rfl⟩, by
       rintro _ ⟨t, ht, rfl⟩; exact hmax_neg ht⟩
