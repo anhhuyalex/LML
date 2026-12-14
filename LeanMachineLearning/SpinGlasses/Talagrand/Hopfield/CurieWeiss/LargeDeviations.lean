@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import LeanMachineLearning.ForMathlib.Probability.VaradhanLDP
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.FiberMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
@@ -103,13 +104,16 @@ section LDP
 
 variable {κ : Type*} {l : Filter κ} {ι : κ → Type*} [∀ n, Fintype (ι n)]
 
-private noncomputable def cwBoltzmann (ι : Type*) [Fintype ι] (β h₀ : ℝ) :
+/-- The Curie–Weiss Boltzmann measure on spin configurations, with the rescaled field. -/
+noncomputable def cwBoltzmann (ι : Type*) [Fintype ι] (β h₀ : ℝ) :
     @Measure (ι → ℤˣ) ⊤ :=
   letI : MeasurableSpace (ι → ℤˣ) := ⊤
   Measure.count.tilted fun σ : ι → ℤˣ =>
     β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h₀ * ∑ i, ((σ i : ℤ) : ℝ)
 
-private noncomputable def cwMagLaw (ι : Type*) [Fintype ι] (β h₀ : ℝ) : Measure ℝ :=
+/-- The law of the average magnetization under the finite Curie–Weiss Boltzmann measure.
+The field parameter includes the factor of inverse temperature. -/
+noncomputable def cwMagLaw (ι : Type*) [Fintype ι] (β h₀ : ℝ) : Measure ℝ :=
   letI : MeasurableSpace (ι → ℤˣ) := ⊤
   (cwBoltzmann ι β h₀).map fun σ : ι → ℤˣ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι
 
@@ -121,6 +125,55 @@ private theorem isProbabilityMeasure_cwMagLaw (ι : Type*) [Fintype ι] (β h₀
       Measure.count := .of_finite
   have : IsProbabilityMeasure (cwBoltzmann ι β h₀) := isProbabilityMeasure_tilted hfin
   exact (Measure.isProbabilityMeasure_map_iff (measurable_of_finite _).aemeasurable).2 this
+
+/-- The CGF of the average magnetization at slope `card ι * k` is the log partition
+function at field `h₀ + k` minus the one at `h₀`. This is the finite-volume identity
+in Krzakala--Zdeborová, Section 1.2.3, with the rescaled field. -/
+theorem cgf_cwMagLaw_card_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hN : 0 < Fintype.card ι)
+    (β h₀ k : ℝ) :
+    cgf id (cwMagLaw ι β h₀) ((Fintype.card ι : ℝ) * k) =
+      Real.log (∑ σ : ι → ℤˣ, Real.exp (β / (2 * Fintype.card ι) *
+        (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + (h₀ + k) * ∑ i, ((σ i : ℤ) : ℝ))) -
+      Real.log (∑ σ : ι → ℤˣ, Real.exp (β / (2 * Fintype.card ι) *
+        (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h₀ * ∑ i, ((σ i : ℤ) : ℝ))) := by
+  let _ : MeasurableSpace (ι → ℤˣ) := ⊤
+  let N : ℝ := Fintype.card ι
+  let M (σ : ι → ℤˣ) : ℝ := ∑ i, ((σ i : ℤ) : ℝ)
+  let E (σ : ι → ℤˣ) : ℝ := β / (2 * N) * M σ ^ 2 + h₀ * M σ
+  let A (σ : ι → ℤˣ) : ℝ := M σ / N
+  have hA : AEMeasurable A (Measure.count.tilted E) := (measurable_of_finite A).aemeasurable
+  change Real.log (mgf id ((Measure.count.tilted E).map A) (N * k)) = _
+  rw [mgf_id_map hA]
+  change cgf A (Measure.count.tilted E) (N * k) = _
+  rw [cgf_tilted Integrable.of_finite A (N * k) Integrable.of_finite]
+  simp only [integral_count]
+  congr 2
+  apply Finset.sum_congr rfl
+  intro σ _
+  congr 1
+  have hNr : N ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
+  have hscale : N * k * A σ = k * M σ := by dsimp [A]; field_simp
+  rw [hscale]
+  dsimp [E, M, N]
+  ring
+
+/-- The limiting scaled CGF of Curie–Weiss magnetization is the difference of the thermodynamic
+pressures at fields `h₀ + k` and `h₀` (Krzakala--Zdeborová, Section 1.2.3).
+The result is for any filter and any family of finite spin types with diverging cardinalities. -/
+theorem tendsto_inv_card_mul_cgf_cwMagLaw
+    (hcard : Tendsto (fun n => Fintype.card (ι n)) l atTop) (β h₀ k : ℝ) :
+    Tendsto (fun n => (Fintype.card (ι n) : ℝ)⁻¹ *
+      cgf id (cwMagLaw (ι n) β h₀) ((Fintype.card (ι n) : ℝ) * k)) l
+      (𝓝 (sSup ((fun t : ℝ => β * t ^ 2 / 2 + (h₀ + k) * t + Real.binEntropy ((1 + t) / 2)) ''
+        Icc (-1 : ℝ) 1) -
+      sSup ((fun t : ℝ => β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2)) ''
+        Icc (-1 : ℝ) 1))) := by
+  classical
+  refine ((tendsto_inv_card_mul_log_sum_exp_sq_add hcard β (h₀ + k)).sub
+    (tendsto_inv_card_mul_log_sum_exp_sq_add hcard β h₀)).congr' ?_
+  filter_upwards [hcard.eventually_gt_atTop 0] with n hN
+  rw [cgf_cwMagLaw_card_mul hN, mul_sub]
 
 private theorem cwMagLaw_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (β h₀ : ℝ) {S : Set ℝ}
     (hS : MeasurableSet S) [DecidablePred (· ∈ S)] :
@@ -333,6 +386,9 @@ theorem curieWeiss_freeEntropy_sub_eq_sSup_legendre (β h' : ℝ) :
   set Φ₀ : ℝ := sSup (φ₀ '' Icc (-1 : ℝ) 1)
   set I₀ : ℝ → ℝ := fun t => Φ₀ - φ₀ t
   set μ : ℕ → Measure ℝ := fun N => cwMagLaw (Fin N) β 0
+  have hI₀ : LowerSemicontinuousOn I₀ (Icc (-1 : ℝ) 1) := by
+    have hφ₀ := Real.continuous_sq_add_binEntropy β 0
+    exact (continuous_const.sub hφ₀).continuousOn.lowerSemicontinuousOn
   have hvar := tendsto_inv_mul_log_integral_exp_of_ldp (l := atTop) (X := ℝ)
     (μ := μ) (a := fun N : ℕ => (N : ℝ)) (K := Icc (-1 : ℝ) 1) (I := I₀) (ψ := fun m : ℝ => h' * m)
     tendsto_natCast_atTop_atTop isCompact_Icc ⟨0, by norm_num⟩
@@ -363,49 +419,11 @@ theorem curieWeiss_freeEntropy_sub_eq_sSup_legendre (β h' : ℝ) :
       refine hlo.mono fun N hN => le_trans (le_of_eq ?_) hN
       dsimp only [I₀, Φ₀, φ₀, Pi.sub_apply]
       rw [Fintype.card_fin])
-  have hlim_ratio : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (∫ m, Real.exp (N * (h' * m))
-      ∂(μ N))) atTop (𝓝 (sSup ((fun t : ℝ => β * t ^ 2 / 2 + h' * t +
-        Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1) - Φ₀)) := by
-    have h1 := (tendsto_inv_mul_log_sum_exp_sq_add β h').sub
-      (tendsto_inv_mul_log_sum_exp_sq_add β 0)
-    refine h1.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with N hN
-    let _ : MeasurableSpace (Fin N → ℤˣ) := ⊤
-    have hmap : ∫ m, Real.exp (N * (h' * m)) ∂(μ N) =
-        ∫ σ : Fin N → ℤˣ, Real.exp (h' * ∑ i, ((σ i : ℤ) : ℝ)) ∂(cwBoltzmann (Fin N) β 0) := by
-      dsimp only [μ]
-      rw [cwMagLaw, integral_map (measurable_of_finite _).aemeasurable (by fun_prop)]
-      refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-      have hNr : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
-      simp only [Fintype.card_fin]
-      congr 1
-      field_simp [hNr]
-    rw [hmap, cwBoltzmann, integral_exp_tilted]
-    have hZ0 : 0 < ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-        0 * ∑ i, ((σ i : ℤ) : ℝ)) :=
-      Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-    have hZh : 0 < ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-        h' * ∑ i, ((σ i : ℤ) : ℝ)) :=
-      Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-    have hnum_eq : ∫ σ : Fin N → ℤˣ, Real.exp ((fun σ => β / (2 * Fintype.card (Fin N)) *
-        (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ)) σ +
-        h' * ∑ i, ((σ i : ℤ) : ℝ)) ∂Measure.count =
-        ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-          h' * ∑ i, ((σ i : ℤ) : ℝ)) := by
-      rw [integral_count]
-      refine Finset.sum_congr rfl fun σ _ => ?_
-      simp [Fintype.card_fin]
-    have hden_eq : ∫ σ : Fin N → ℤˣ, Real.exp (β / (2 * Fintype.card (Fin N)) *
-        (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + 0 * ∑ i, ((σ i : ℤ) : ℝ)) ∂Measure.count =
-        ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-          0 * ∑ i, ((σ i : ℤ) : ℝ)) := by
-      rw [integral_count]
-      simp [Fintype.card_fin]
-    change (N : ℝ)⁻¹ * Real.log _ - (N : ℝ)⁻¹ * Real.log _ =
-      (N : ℝ)⁻¹ * Real.log ((∫ σ, Real.exp (_ + _) ∂Measure.count) /
-        ∫ σ, Real.exp _ ∂Measure.count)
-    rw [hnum_eq, hden_eq, Real.log_div hZh.ne' hZ0.ne', mul_sub]
-  exact tendsto_nhds_unique hlim_ratio hvar
+  have hlim_ratio := tendsto_inv_card_mul_cgf_cwMagLaw (ι := fun N : ℕ => Fin N)
+    ((tendsto_congr Fintype.card_fin).2 tendsto_id) β 0 h'
+  simpa only [Fintype.card_fin, zero_add, cgf, mgf, id_eq, mul_assoc, μ, Φ₀, φ₀] using
+    tendsto_nhds_unique hlim_ratio (by
+      simpa only [Fintype.card_fin, cgf, mgf, id_eq, mul_assoc, μ] using hvar)
 
 end LDP
 

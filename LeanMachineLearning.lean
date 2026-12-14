@@ -358,6 +358,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TotalVariationCountable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
@@ -433,6 +434,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.T
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
@@ -948,6 +950,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniquen
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling

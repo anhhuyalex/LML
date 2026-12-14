@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Topology.Order.Compact
 
 /-!
@@ -128,3 +130,23 @@ theorem hasDerivAt_sSup_image_add_mul_of_unique_isMaxOn {T : Type*} [Topological
     have h2 : D / (h - h₀) ≤ ℓ t := by rw [div_le_iff₀ hd]; linarith
     rw [abs_lt] at hclose ⊢
     constructor <;> linarith [hclose.1, hclose.2]
+
+/-- At a differentiability point of a supremum of affine functions, every maximizer has slope
+equal to the derivative. Only boundedness of the affine family near that point is needed.
+In particular, two maximizing slopes that differ force nondifferentiability. -/
+theorem HasDerivAt.eq_of_isMaxOn_sSup_image_add_mul {T : Type*} {K : Set T}
+    {G ℓ : T → ℝ} {h₀ d : ℝ} {t : T}
+    (hd : HasDerivAt (fun h : ℝ => sSup ((fun u => G u + h * ℓ u) '' K)) d h₀)
+    (hbdd : ∀ᶠ h in 𝓝 h₀, BddAbove ((fun u => G u + h * ℓ u) '' K))
+    (ht : t ∈ K) (hmax : IsMaxOn (fun u => G u + h₀ * ℓ u) K t) :
+    d = ℓ t := by
+  let Φ (h : ℝ) := sSup ((fun u => G u + h * ℓ u) '' K)
+  have hΦ : Φ h₀ = G t + h₀ * ℓ t := IsGreatest.csSup_eq
+    ⟨⟨t, ht, rfl⟩, fun _ ⟨u, hu, he⟩ => he ▸ hmax hu⟩
+  have hmin : IsLocalMin (fun h => Φ h - (G t + h * ℓ t)) h₀ := by
+    filter_upwards [hbdd] with h hh
+    rw [hΦ, sub_self, sub_nonneg]
+    exact le_csSup hh ⟨t, ht, rfl⟩
+  have hlin : HasDerivAt (fun h : ℝ => G t + h * ℓ t) (ℓ t) h₀ := by
+    simpa only [id_eq, one_mul] using ((hasDerivAt_id h₀).mul_const (ℓ t)).const_add (G t)
+  exact sub_eq_zero.1 (hmin.hasDerivAt_eq_zero (hd.sub hlin))

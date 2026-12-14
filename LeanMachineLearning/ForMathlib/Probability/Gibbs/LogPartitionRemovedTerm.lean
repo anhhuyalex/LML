@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 
@@ -44,12 +45,8 @@ theorem abs_log_integral_exp_add_sub_log_integral_exp_le {g e : α → ℝ}
       rw [Real.norm_of_nonneg (exp_pos _).le]
       exact exp_le_exp.2 (by linarith [he0 a]))
   have hgep : 0 < ∫ a, exp (g a + e a) ∂μ := integral_exp_pos hge
-  have hE : ∫ a, exp (e a) ∂(μ.tilted g) = (∫ a, exp (g a + e a) ∂μ) / ∫ a, exp (g a) ∂μ := by
-    rw [integral_tilted]
-    simp only [smul_eq_mul, div_mul_eq_mul_div, integral_div]
-    congr 1
-    refine integral_congr_ae (ae_of_all _ fun a => ?_)
-    simp only [exp_add]
+  have hE : ∫ a, exp (e a) ∂(μ.tilted g) = (∫ a, exp (g a + e a) ∂μ) /
+      ∫ a, exp (g a) ∂μ := integral_exp_tilted g e
   have hL : Real.log (∫ a, exp (g a + e a) ∂μ) - Real.log (∫ a, exp (g a) ∂μ) =
       Real.log (∫ a, exp (e a) ∂(μ.tilted g)) := by
     rw [hE, Real.log_div hgep.ne' hZ.ne']
@@ -85,18 +82,8 @@ functions: `cgf X (μ.tilted g) x = log ∫ exp (g + x X) dμ - log ∫ exp g d�
 theorem cgf_tilted_eq_log_integral_exp_sub {g X : α → ℝ} (hg : Integrable (fun a => exp (g a)) μ)
     {x : ℝ} (hgx : Integrable (fun a => exp (g a + x * X a)) μ) :
     cgf X (μ.tilted g) x =
-      Real.log (∫ a, exp (g a + x * X a) ∂μ) - Real.log (∫ a, exp (g a) ∂μ) := by
-  have hZ : 0 < ∫ a, exp (g a) ∂μ := integral_exp_pos hg
-  have hE : ∫ a, exp (x * X a) ∂(μ.tilted g) = (∫ a, exp (g a + x * X a) ∂μ) /
-      ∫ a, exp (g a) ∂μ := by
-    rw [integral_tilted]
-    simp only [smul_eq_mul, div_mul_eq_mul_div, integral_div]
-    congr 1
-    refine integral_congr_ae (ae_of_all _ fun a => ?_)
-    simp only [exp_add]
-  have hnum : 0 < ∫ a, exp (g a + x * X a) ∂μ := integral_exp_pos hgx
-  rw [cgf, mgf]
-  rw [hE, Real.log_div hnum.ne' hZ.ne']
+      Real.log (∫ a, exp (g a + x * X a) ∂μ) - Real.log (∫ a, exp (g a) ∂μ) :=
+  cgf_tilted hg X x hgx
 
 omit [NeZero μ] in
 /-- A bounded observable keeps `exp (g + x X)` integrable when `exp g` is. -/
