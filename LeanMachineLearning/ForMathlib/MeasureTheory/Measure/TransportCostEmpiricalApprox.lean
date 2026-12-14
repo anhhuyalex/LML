@@ -22,7 +22,7 @@ A probability measure on `ℝ` is the `Δ`-limit of empirical measures of determ
   the expected cost between `μ` and the empirical measure of an i.i.d. sample tends to `0`;
 * `exists_empirical_approx_Icc`: for `μ` carried by `[0, 1]`, tuples in `[0, 1]` whose empirical
   measures converge to `μ` and whose means converge to the mean of `μ`;
-* `exists_empirical_approx_Ici_of_moment`: for `ν` carried by `[0, ∞)` with a finite fourth moment,
+* `exists_empirical_approx_Ici_of_moment`: for `ν` carried by `[0, ∞)` with a finite second moment,
   nonnegative tuples whose empirical measures converge to `ν` (truncation and a diagonal argument).
 
 Talagrand's Propositions 7.6.2 and 7.6.5 (*Mean Field Models for Spin Glasses*, Vol. I) use these
@@ -198,13 +198,12 @@ theorem exists_empirical_approx_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ]
       abs_nonneg (((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), u n i - ∫ x, x ∂μ)]
   exact ⟨u, hu_box, hΔ_tendsto, hmean_tendsto⟩
 
-/-- **Empirical approximation for a probability measure `ν` on `[0, ∞)` with finite 4th moment.**
-Using truncation at level `b`, the empirical LLN on `[0, b]`, and a diagonal sequence, there exists
-a sequence of deterministic tuples `w n : Fin (n + 1) → [0, ∞)` with
+/-- **Empirical approximation for a probability measure `ν` on `[0, ∞)` with finite 2nd moment.**
+Using truncation at level `b`, dominated convergence, the empirical LLN on `[0, b]`, and a diagonal
+sequence, there exists a sequence of deterministic tuples `w n : Fin (n + 1) → [0, ∞)` with
 `Δ(empiricalMeasure (w n), ν) → 0`. -/
 theorem exists_empirical_approx_Ici_of_moment {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    (hν_supp : ν (Ici (0 : ℝ)) = 1) {C : ℝ≥0∞} (hC : C ≠ ⊤)
-    (hν_mom : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C) :
+    (hν_supp : ν (Ici (0 : ℝ)) = 1) (hν_mom : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤) :
     ∃ (w : ∀ n : ℕ, Fin (n + 1) → ℝ),
       (∀ n i, 0 ≤ w n i) ∧
       Tendsto (fun n => transportCost (fun a b : ℝ => edist a b ^ 2)
@@ -267,22 +266,41 @@ theorem exists_empirical_approx_Ici_of_moment {ν : Measure ℝ} [IsProbabilityM
     · exact ⟨0, fun n _ => ⟨fun _ => 0, fun _ => le_rfl, hεt ▸ le_top⟩⟩
     set δ := ε / 4 with hδ
     have hδ0 : 0 < δ := ENNReal.div_pos hε.ne' (by simp)
-    -- Choose `b > 0` with `C / b^2 ≤ δ`
-    obtain ⟨b, hbδ, hb⟩ := (((tendsto_div_ofReal_rpow_atTop hC
-      (by norm_num : (0 : ℝ) < 2)).eventually (eventually_le_nhds hδ0)).and
-        (eventually_gt_atTop 0)).exists
+    -- By dominated convergence, `∫⁻ x, edist x (min x (n + 1)) ^ 2 ∂ν → 0` as `n → ∞`.
+    have hν_ae : ∀ᵐ x ∂ν, 0 ≤ x := ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Ici).2 hν_supp)
+    have htrunc_tendsto : Tendsto (fun n : ℕ =>
+        ∫⁻ x, edist x (min x ((n + 1 : ℕ) : ℝ)) ^ 2 ∂ν) atTop (𝓝 0) := by
+      have hzero : (0 : ℝ≥0∞) = ∫⁻ _ : ℝ, (0 : ℝ≥0∞) ∂ν := by simp
+      rw [hzero]
+      refine tendsto_lintegral_of_dominated_convergence (fun x => ‖x‖ₑ ^ (2 : ℝ))
+        (fun n => (measurable_edist.comp
+          (measurable_id.prodMk (measurable_id.min measurable_const))).pow_const 2)
+        (fun n => hν_ae.mono fun x hx => ?_) hν_mom (hν_ae.mono fun x _ => ?_)
+      · dsimp only
+        rw [edist_dist, Real.dist_eq, Real.enorm_eq_ofReal hx,
+          ENNReal.ofReal_rpow_of_nonneg hx (by norm_num),
+          ← ENNReal.ofReal_pow (abs_nonneg _)]
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, rpow_natCast, sq_abs]
+        rcases le_or_gt x ((n + 1 : ℕ) : ℝ) with h | h
+        · rw [min_eq_left h, sub_self, sq, mul_zero]; positivity
+        · rw [min_eq_right h.le]
+          exact pow_le_pow_left₀ (by linarith) (by linarith [Nat.cast_nonneg (α := ℝ) (n + 1)]) 2
+      · refine tendsto_const_nhds.congr' ?_
+        filter_upwards [eventually_ge_atTop (Nat.ceil x)] with n hn
+        have hxle : x ≤ ((n + 1 : ℕ) : ℝ) :=
+          (Nat.le_ceil x).trans (Nat.cast_le.2 (by omega))
+        rw [min_eq_left hxle, edist_self, zero_pow two_ne_zero]
+    obtain ⟨n₀, hn₀⟩ := ((ENNReal.tendsto_nhds_zero.1 htrunc_tendsto) δ hδ0).exists
+    set b : ℝ := ((n₀ + 1 : ℕ) : ℝ)
+    have hb : 0 < b := Nat.cast_pos.2 (Nat.succ_pos n₀)
     have htrunc_le : transportCost (fun x y : ℝ => edist x y ^ 2)
         (ν.map fun x => min x b) ν ≤ δ := by
       rw [transportCost_edist_sq_comm]
-      refine (transportCost_edist_sq_map_min_le ν hb).trans ?_
-      have h4 : ∫⁻ x, ENNReal.ofReal (x ^ 4) ∂ν = ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν := by
-        refine lintegral_congr fun x => ?_
-        rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by norm_num),
-          show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast, Real.norm_eq_abs,
-          show |x| ^ 4 = x ^ 4 by rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, pow_mul, sq_abs]]
-      rw [h4, ENNReal.ofReal_pow hb.le, ← ENNReal.rpow_natCast]
-      exact (ENNReal.div_le_div_right hν_mom _).trans (by
-        simpa [show ((2 : ℕ) : ℝ) = 2 by norm_num] using hbδ)
+      have hm : Measurable fun x : ℝ => min x b := measurable_id.min measurable_const
+      refine (transportCost_le_lintegral (P := ν) (X := id) (Y := (min · b))
+        ⟨measurable_id.aemeasurable, Measure.map_id⟩ ⟨hm.aemeasurable, rfl⟩
+        (measurable_edist.pow_const 2)).trans hn₀
     obtain ⟨wb, hwb_box, hwb_lim⟩ := htrunc_approx b hb
     obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 ((ENNReal.tendsto_nhds_zero.1 hwb_lim) δ hδ0)
     refine ⟨N₀, fun n hn => ⟨wb n, fun i => (hwb_box n i).1, ?_⟩⟩

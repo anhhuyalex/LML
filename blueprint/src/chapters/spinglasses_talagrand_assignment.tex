@@ -564,6 +564,26 @@ Apply Lemma~\ref{lem:sg-tal:assign-negmoment-tail} with $x_0=c/e$, using
 Lemma~\ref{lem:sg-tal:assign-chernoff}.
 \end{proof}
 
+\begin{lemma}[Exercise 7.4.10: Gamma--Laplace identity for negative moments]
+\label{lem:sg-tal:assign-exercise-7-4-10}
+\talsource{Exercise~7.4.10 (line 16570)}
+\lean{ProbabilityTheory.lintegral_rpow_neg_eq_lintegral_laplace,
+  ProbabilityTheory.integral_rpow_neg_eq_integral_laplace}
+\leanok
+Let $Y>0$ almost surely on a $\sigma$-finite measure space $(\Omega,P)$, and let $k>0$. Then
+\[
+  \int Y^{-k}\,\mathrm dP = \frac{1}{\Gamma(k)} \int_0^\infty t^{k-1}
+    \left(\int e^{-tY}\,\mathrm dP\right)\mathrm dt
+\]
+in $[0,\infty]$; when $P$ is a probability measure and $Y^{-k}\in L^1(P)$, the same identity holds
+for Bochner integrals.
+\end{lemma}
+\begin{proof}
+\leanok
+For each $y>0$, $\Gamma(k)y^{-k}=\int_0^\infty t^{k-1}e^{-ty}\,\mathrm dt$ by substituting
+$s=ty$ in the definition of $\Gamma(k)$; apply Tonelli's theorem on $P\otimes\mathrm dt|_{(0,\infty)}$.
+\end{proof}
+
 \begin{lemma}[Laplace product bound; (7.56)]
 \label{lem:sg-tal:assign-laplace-product}
 \talsource{(7.56)}
@@ -1393,7 +1413,7 @@ On a finite-dimensional normed space, every sequence of probability measures wit
 $\int\|x\|^p\,\mathrm d\theta_n\le C<\infty$ for some $p>2$ has a subsequence converging for $\Delta$
 to a probability measure with the same moment bound, carried by every closed set that carries all
 $\theta_n$. A $\Delta$-limit is unique. Every probability measure on $[0,1]$, and every probability
-measure on $[0,\infty)$ with a finite fourth moment, is the $\Delta$-limit of empirical measures of
+measure on $[0,\infty)$ with a finite second moment, is the $\Delta$-limit of empirical measures of
 deterministic points of $[0,1]$, respectively $[0,\infty)$.
 \end{lemma}
 
@@ -1403,7 +1423,8 @@ Tightness by Markov's inequality and Prokhorov's theorem give a weakly convergen
 the moment bound with $p>2$ gives uniform integrability of $\|x\|^2$, hence convergence in
 $\Delta$. For the empirical approximation, use the expected empirical law of large numbers on
 $[0,1]$ (Lemma~\ref{lem:sg-tal:assign-tent-bound}) and pick a good sample; on $[0,\infty)$,
-truncate at level $b$ (Lemma~\ref{lem:sg-tal:assign-truncation}) and take a diagonal sequence.
+truncate at level $b$ (with tail cost tending to $0$ by dominated convergence using the finite
+second moment) and take a diagonal sequence.
 \end{proof}
 
 \begin{proposition}[Proposition~7.6.2, the operator $A$]\label{prop:sg-tal:assign-prop-7-6-2}
@@ -1452,7 +1473,7 @@ from Proposition~\ref{prop:sg-tal:assign-prop-7-6-1} by passing to the limit.
   thm:sg-tal:assign-lemma-7-5-2}
 \talsource{Proposition~7.6.5 (line 17040), (7.87)--(7.88)}
 Let $0<\beta\le2$. For every probability measure $\nu$ on $[0,\infty)$ with
-$\int x^4\,\mathrm d\nu<\infty$ there is a probability measure $B(\nu)$ on $[0,1]$ such that for
+$\int x^2\,\mathrm d\nu<\infty$ there is a probability measure $B(\nu)$ on $[0,1]$ such that for
 all $N$ with $\beta N\ge1$ and all $w\in[0,\infty)^N$ (empirical measure $\eta$)
 \[
 \Delta\Big(B(\nu),\mathcal L\Big(\frac1{1+\sum_{k\le N}a_N(k)w(k)}\Big)\Big)
@@ -1462,8 +1483,8 @@ all $N$ with $\beta N\ge1$ and all $w\in[0,\infty)^N$ (empirical measure $\eta$)
 Since $1/(1+\sum_ka(k)w(k))$ is the form (7.27) of a column ratio $u=Z(S,T\setminus\{j\})/Z(S,T)$,
 $B(\nu)$ is the limit law of the column ratios; in Lean this property is the predicate
 \texttt{IsColumnRatioLimitLaw}.
-Any two measures with this property for $\nu$ and $\nu'$ (both with finite fourth moment) satisfy
-$\Delta(B(\nu),B(\nu'))\le(128/\beta^2)\Delta(\nu,\nu')$.
+Any two measures with this property for $\nu$ and $\nu'$ (with $\nu$ on $[0,\infty)$ having finite
+second moment) satisfy $\Delta(B(\nu),B(\nu'))\le(128/\beta^2)\Delta(\nu,\nu')$.
 \end{proposition}
 
 \begin{proof}
@@ -1489,7 +1510,7 @@ Let $\alpha>0$, $M=\lfloor N(1+\alpha)\rfloor$ and $0<\beta\le\alpha/80$.
 \item If $\mathrm E\Delta(\mu_N,\mu'_N)\to0$ (Theorem~7.5.1), $\Delta(\mu'_{N_k},\mu)\to0$ along a
   subsequence, $\int x\,\mathrm d\mu=\alpha/(1+\alpha)$, and $A$ satisfies (7.82) for $\mu$, then
   $\Delta(\nu'_{N_k},A)\to0$. The same holds for $\nu'$, $\nu$ and an operator $B$ satisfying
-  (7.87) for $\nu$ with finite fourth moment, when $\beta\le2$ and $\mathrm E\Delta(\nu_N,\nu'_N)\to0$.
+  (7.87) for $\nu$ with finite second moment, when $\beta\le2$ and $\mathrm E\Delta(\nu_N,\nu'_N)\to0$.
 \item For every choice of columns $j_N$ (and $\beta\le2$),
   $\Delta(\mathcal L(u_{N,M}(j_N)),\mu'_N)\to0$; for every choice of rows $i_N$,
   $\Delta(\mathcal L(w_{N,M}(i_N)),\nu'_N)\to0$.
@@ -1517,7 +1538,7 @@ vector with sum $1$.
 Let $\alpha>0$ and $M=\lfloor N(1+\alpha)\rfloor$. There are constants $K_1,L_1,L_2$ and
 $\beta_0>0$ such that for every $\beta\in(0,\beta_0]$ there is exactly one pair $(\mu,\nu)$ of
 probability measures with $\mu([0,1])=1$, $\int x\,\mathrm d\mu=\alpha/(1+\alpha)$,
-$\nu([0,\infty))=1$, $\int x^4\,\mathrm d\nu<\infty$, $\nu=A(\mu)$ in the sense that $\nu$ satisfies
+$\nu([0,\infty))=1$, $\int x^2\,\mathrm d\nu<\infty$, $\nu=A(\mu)$ in the sense that $\nu$ satisfies
 (7.82) for $\mu$ (with the constants $K_1,L_1,L_2$, $\kappa=1+\alpha$ and $\alpha_0=\min(\alpha,1)$),
 and $\mu=B(\nu)$ in the sense of (7.87). Moreover $\Delta(\mu'_N,\mu)\to0$, $\Delta(\nu'_N,\nu)\to0$,
 and for every choice of columns $j_N$ and rows $i_N$,
@@ -1567,14 +1588,11 @@ $\gamma\ge2$.
   its dependence unspecified. All applications use $w=w_{N,M}$, whose second moments are bounded by
   Lemma~\ref{lem:sg-tal:assign-w-fourth-moment}.
 \item Proposition~7.6.5 assumes $\beta\le2$ (so that Lemma~7.5.3 has the constant $2/(\beta^2N)$,
-  Remark~\ref{rem:sg-tal:assign-7-40-constant}) and a finite fourth moment of $\nu$. The moment
-  hypothesis is needed in the sampling formulation: if $\int x^2\,\mathrm d\nu=\infty$ then
+  Remark~\ref{rem:sg-tal:assign-7-40-constant}) and a finite second moment of $\nu$. The second-moment
+  hypothesis is sharp in the sampling formulation: if $\int x^2\,\mathrm d\nu=\infty$ then
   $\Delta(\nu,\eta)=\infty$ for every empirical measure $\eta$, so (7.87) holds for every measure and
   does not determine $B(\nu)$. The book's $B$ is defined for every $\nu$ by (7.10), but its argument
-  for (7.87)--(7.88) (``similar, but simpler'') has the same limitation. A finite second moment would
-  suffice; weakening it needs a new truncation argument for
-  \texttt{exists\_empirical\_approx\_Ici\_of\_moment} and the second-moment bound inside
-  \texttt{exists\_isColumnRatioLimitLaw}, so it was kept.
+  for (7.87)--(7.88) (``similar, but simpler'') has the same limitation.
 \item The constants $K_1,L_1,L_2$ depend on $\alpha$ and $\kappa$ without the explicit powers
   $\alpha^{-4}$, $\alpha^{-6}$ of (7.81)--(7.83); only their independence of $\beta$, $N$, $M$ and $u$
   is used.

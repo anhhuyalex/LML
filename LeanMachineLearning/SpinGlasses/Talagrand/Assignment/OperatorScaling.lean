@@ -110,7 +110,7 @@ the laws of `(∑_{l : ι} a_γ(l) u(l))⁻¹` and `(∑_{p : ι × Fin R} a_{γ
 With `γ = β N`, `|ι| ≤ κ N`, `s = α N / 8` (so `γ / s = 8 β / α`), the right-hand side is at most
 `K(α, κ) / N` (more precisely, of order `β² / N + 1 / N²`). -/
 theorem transportCost_edist_sq_inv_sum_blockRepeat_le
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {R : ℕ} (hR : 0 < R) {γ : ℝ} (hγ : 1 ≤ γ)
+    {ι : Type*} [Fintype ι] {R : ℕ} (hR : 0 < R) {γ : ℝ} (hγ : 1 ≤ γ)
     {u : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     {s : ℝ} (hs : s + 2 ≤ ∑ l : ι, u l) (hγs : 16 * γ ≤ s) :
     let Q₁ := Measure.pi fun _ : ι => weightLaw[γ]
@@ -121,6 +121,7 @@ theorem transportCost_edist_sq_inv_sum_blockRepeat_le
       ENNReal.ofReal (((9 / 4) * (Fintype.card ι : ℝ) / γ ^ 2 +
           4 * (Fintype.card ι : ℝ) ^ 2 / γ ^ 4) *
         (2 * (2 * exp 1 * γ / s) ^ 4)) := by
+  classical
   intro Q₁ Q₂
   have : Nonempty (Fin R) := ⟨⟨0, hR⟩⟩
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
@@ -405,7 +406,7 @@ section EqualColumns
 `(∑ (exp (-γ' xₗ) - exp (-γ xₗ))) / (S(x) S'(x))` by splitting into diagonal and off-diagonal
 parts via `lintegral_sq_sum_div_sq_mul_sq_le_of_indep`. -/
 private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {γ γ' : ℝ} (hγ' : 1 ≤ γ') (hγ'γ : γ' ≤ γ)
+    {ι : Type*} [Fintype ι] {γ γ' : ℝ} (hγ' : 1 ≤ γ') (hγ'γ : γ' ≤ γ)
     {u u' : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hu0' : 0 ≤ u') (hu1' : u' ≤ 1)
     {s : ℝ} (hs : s + 2 ≤ ∑ l : ι, u l) (hs' : s + 2 ≤ ∑ l : ι, u' l)
     (hγs : 16 * γ ≤ s) :
@@ -417,6 +418,7 @@ private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
     let M4 := 2 * (2 * exp 1 * γ / s) ^ 4
     ∫⁻ x, ENNReal.ofReal ((∑ l : ι, D (x l)) ^ 2 / (S x ^ 2 * S' x ^ 2)) ∂P ≤
       ENNReal.ofReal ((Fintype.card ι : ℝ) * d * M4 + (Fintype.card ι : ℝ) ^ 2 * d ^ 2 * M4) := by
+  classical
   intro P D S S' d M4
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
   have hγ'0 : 0 < γ' := zero_lt_one.trans_le hγ'
@@ -564,7 +566,7 @@ private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
 /-- **Term II of Proposition 7.6.7:** applying the three-term Proposition 7.4.5 bound
 (`integral_sq_div_sq_mul_sq_le`) to the uniform-cost weight law `weightLaw[γ]`. -/
 private theorem lintegral_sq_sum_sub_mul_div_sq_mul_sq_le
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {γ : ℝ} (hγ : 1 ≤ γ)
+    {ι : Type*} [Fintype ι] {γ : ℝ} (hγ : 1 ≤ γ)
     {u u' : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hu0' : 0 ≤ u') (hu1' : u' ≤ 1)
     {s : ℝ} (hs : s + 2 ≤ ∑ l : ι, u l) (hs' : s + 2 ≤ ∑ l : ι, u' l)
     (hγs : 24 * γ ≤ s) :
@@ -578,6 +580,7 @@ private theorem lintegral_sq_sum_sub_mul_div_sq_mul_sq_le
               (1 / (2 * γ)) * ∑ l : ι, (u l - u' l) ^ 2) +
           80 * (1 / γ) ^ 2 * (2 * exp 1 * γ / s) ^ 6 *
             (∑ l : ι, |u l - u' l|) ^ 2) := by
+  classical
   intro P S Stilde
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
   have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
@@ -670,7 +673,7 @@ Given `1 ≤ γ' ≤ γ`, `u, u' : ι → [0, 1]` on a finite index type `ι`, a
 This repairs term I (notes Section 4, finding F9) by splitting `(∑ (a' - a) u')²` into diagonal
 and off-diagonal parts, avoiding the book's lost factor `|ι|`. -/
 theorem transportCost_edist_sq_inv_sum_sameCard_le
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {γ γ' : ℝ} (hγ' : 1 ≤ γ') (hγ'γ : γ' ≤ γ)
+    {ι : Type*} [Fintype ι] {γ γ' : ℝ} (hγ' : 1 ≤ γ') (hγ'γ : γ' ≤ γ)
     {u u' : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hu0' : 0 ≤ u') (hu1' : u' ≤ 1)
     {s : ℝ} (hs : s + 2 ≤ ∑ l : ι, u l) (hs' : s + 2 ≤ ∑ l : ι, u' l)
     (hγs : 24 * γ ≤ s) :

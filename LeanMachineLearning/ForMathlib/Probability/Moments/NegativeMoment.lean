@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # Negative moments from a polynomial Laplace bound
@@ -30,6 +31,8 @@ The second step is a separate statement about polynomial lower tails,
 * `ProbabilityTheory.measureReal_le_le_of_mgf_neg_le`
 * `ProbabilityTheory.ae_pos_of_mgf_neg_le`
 * `ProbabilityTheory.integrable_rpow_neg_of_mgf_neg_le`
+* `ProbabilityTheory.lintegral_rpow_neg_eq_lintegral_laplace`
+* `ProbabilityTheory.integral_rpow_neg_eq_integral_laplace`
 -/
 
 @[expose] public section
@@ -183,5 +186,133 @@ theorem integrable_rpow_neg_of_mgf_neg_le [IsProbabilityMeasure P] (hYm : AEMeas
       congr 1
       field_simp
   rwa [rpow_neg (by positivity), ← inv_rpow (by positivity), inv_div] at h
+
+/-- **Gamma-Laplace identity for negative moments, `ℝ≥0∞` form** (Talagrand, Exercise 7.4.10).
+For any σ-finite measure `P`, a.e. positive measurable `Y`, and real `k > 0`,
+`∫⁻ ω, ENNReal.ofReal (Y ω ^ (-k)) ∂P =
+  (ENNReal.ofReal (Gamma k))⁻¹ * ∫⁻ t in Ioi 0, ENNReal.ofReal (t ^ (k - 1)) *
+    ∫⁻ ω, ENNReal.ofReal (exp (-(t * Y ω))) ∂P`. -/
+theorem lintegral_rpow_neg_eq_lintegral_laplace [SigmaFinite P] (hYm : AEMeasurable Y P)
+    (hY0 : ∀ᵐ ω ∂P, 0 < Y ω) {k : ℝ} (hk : 0 < k) :
+    ∫⁻ ω, ENNReal.ofReal (Y ω ^ (-k)) ∂P =
+      (ENNReal.ofReal (Real.Gamma k))⁻¹ *
+        ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (k - 1)) *
+          ∫⁻ ω, ENNReal.ofReal (exp (-(t * Y ω))) ∂P := by
+  have hΓ : 0 < Real.Gamma k := Real.Gamma_pos_of_pos hk
+  -- Pointwise Gamma identity: `Γ(k) * y ^ (-k) = ∫ t in Ioi 0, t ^ (k - 1) * exp (-(t * y))`
+  have hpt : ∀ ω, 0 < Y ω →
+      ENNReal.ofReal (Real.Gamma k) * ENNReal.ofReal (Y ω ^ (-k)) =
+        ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (k - 1)) * ENNReal.ofReal (exp (-(t * Y ω))) := by
+    intro ω hω
+    have hval := Real.integral_rpow_mul_exp_neg_mul_Ioi hk hω
+    have hint : IntegrableOn (fun t : ℝ => t ^ (k - 1) * exp (-(Y ω * t))) (Ioi 0) := by
+      have h1 : IntegrableOn (fun t : ℝ => t ^ (k - 1) * exp (-t)) (Ioi 0) := by
+        have h := Real.GammaIntegral_convergent hk
+        exact h.congr_fun (fun t _ => mul_comm _ _) measurableSet_Ioi
+      have hcomp := (MeasureTheory.integrableOn_Ioi_comp_mul_left_iff
+        (f := fun t : ℝ => t ^ (k - 1) * exp (-t)) 0 hω).2 (by simpa using h1)
+      have hconst : IntegrableOn
+          (fun t : ℝ => Y ω ^ (-(k - 1)) * ((Y ω * t) ^ (k - 1) * exp (-(Y ω * t)))) (Ioi 0) :=
+        hcomp.const_mul (Y ω ^ (-(k - 1)))
+      refine hconst.congr_fun (fun t (ht : 0 < t) => ?_) measurableSet_Ioi
+      dsimp only
+      rw [mul_rpow hω.le ht.le, ← mul_assoc, ← mul_assoc, ← rpow_add hω, neg_add_cancel,
+        rpow_zero, one_mul]
+    have hlin : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (k - 1) * exp (-(Y ω * t))) =
+        ENNReal.ofReal (∫ t in Ioi (0 : ℝ), t ^ (k - 1) * exp (-(Y ω * t))) :=
+      (ofReal_integral_eq_lintegral_ofReal hint
+        ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun t (ht : 0 < t) =>
+          mul_nonneg (rpow_nonneg ht.le _) (exp_pos _).le))).symm
+    have heq : ∫⁻ t in Ioi (0 : ℝ),
+          ENNReal.ofReal (t ^ (k - 1)) * ENNReal.ofReal (exp (-(t * Y ω))) =
+        ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (k - 1) * exp (-(Y ω * t))) := by
+      refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
+      rw [← ENNReal.ofReal_mul (rpow_nonneg ht.le _), mul_comm t (Y ω)]
+    rw [heq, hlin, hval, ← ENNReal.ofReal_mul hΓ.le]
+    congr 1
+    rw [one_div, inv_rpow hω.le, rpow_neg hω.le, mul_comm]
+  -- Tonelli's theorem on `P × (volume.restrict (Ioi 0))`
+  let f : Ω → ℝ → ℝ≥0∞ := fun ω t =>
+    ENNReal.ofReal (t ^ (k - 1)) * ENNReal.ofReal (exp (-(t * Y ω)))
+  have hf : AEMeasurable (Function.uncurry f) (P.prod (volume.restrict (Ioi (0 : ℝ)))) :=
+    ((measurable_snd.pow_const _).ennreal_ofReal.aemeasurable).mul
+      (((measurable_snd.aemeasurable.mul
+        (hYm.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_fst)).neg).exp
+        |>.ennreal_ofReal)
+  have hton := lintegral_lintegral_swap hf
+  have hlhs : ∫⁻ ω, ENNReal.ofReal (Real.Gamma k) * ENNReal.ofReal (Y ω ^ (-k)) ∂P =
+      ENNReal.ofReal (Real.Gamma k) * ∫⁻ ω, ENNReal.ofReal (Y ω ^ (-k)) ∂P :=
+    lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+  have hinner : ∫⁻ t in Ioi (0 : ℝ), ∫⁻ ω, f ω t ∂P =
+      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (k - 1)) *
+        ∫⁻ ω, ENNReal.ofReal (exp (-(t * Y ω))) ∂P := by
+    refine setLIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
+    exact lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+  have hcomb : ENNReal.ofReal (Real.Gamma k) * ∫⁻ ω, ENNReal.ofReal (Y ω ^ (-k)) ∂P =
+      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (k - 1)) *
+        ∫⁻ ω, ENNReal.ofReal (exp (-(t * Y ω))) ∂P := by
+    rw [← hlhs, lintegral_congr_ae (hY0.mono hpt), hton, hinner]
+  rw [← hcomb, ← mul_assoc,
+    ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hΓ).ne' ENNReal.ofReal_ne_top, one_mul]
+
+/-- **Gamma-Laplace identity for negative moments, Bochner integral form** (Talagrand,
+Exercise 7.4.10). For a probability measure `P`, a.e. positive measurable `Y`, and real `k > 0`,
+if `Y ^ (-k)` is integrable, then
+`E Y^{-k} = (Γ k)⁻¹ * ∫ t in Ioi 0, t ^ (k - 1) * E exp (-t Y)`. -/
+theorem integral_rpow_neg_eq_integral_laplace [IsProbabilityMeasure P] (hYm : AEMeasurable Y P)
+    (hY0 : ∀ᵐ ω ∂P, 0 < Y ω) {k : ℝ} (hk : 0 < k)
+    (hint : Integrable (fun ω => Y ω ^ (-k)) P) :
+    ∫ ω, Y ω ^ (-k) ∂P =
+      (Real.Gamma k)⁻¹ * ∫ t in Ioi (0 : ℝ), t ^ (k - 1) * ∫ ω, exp (-(t * Y ω)) ∂P := by
+  have hΓ : 0 < Real.Gamma k := Real.Gamma_pos_of_pos hk
+  have hYnn : 0 ≤ᵐ[P] Y := hY0.mono fun _ h => h.le
+  have hlin := lintegral_rpow_neg_eq_lintegral_laplace hYm hY0 hk
+  have hlhs_eq : ∫⁻ ω, ENNReal.ofReal (Y ω ^ (-k)) ∂P = ENNReal.ofReal (∫ ω, Y ω ^ (-k) ∂P) :=
+    (ofReal_integral_eq_lintegral_ofReal hint
+      (hYnn.mono fun _ h => rpow_nonneg h _)).symm
+  have hinner_eq : ∀ t ∈ Ioi (0 : ℝ),
+      ENNReal.ofReal (t ^ (k - 1)) * ∫⁻ ω, ENNReal.ofReal (exp (-(t * Y ω))) ∂P =
+        ENNReal.ofReal (t ^ (k - 1) * ∫ ω, exp (-(t * Y ω)) ∂P) := by
+    intro t (ht : 0 < t)
+    have hint_t : Integrable (fun ω => exp (-(t * Y ω))) P := by
+      simpa only [neg_mul] using integrable_exp_neg_mul_of_ae_nonneg hYm hYnn ht.le
+    rw [← ofReal_integral_eq_lintegral_ofReal hint_t (ae_of_all _ fun _ => (exp_pos _).le),
+      ← ENNReal.ofReal_mul (rpow_nonneg ht.le _)]
+  rw [hlhs_eq, setLIntegral_congr_fun measurableSet_Ioi hinner_eq] at hlin
+  have hfin : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (k - 1) * ∫ ω, exp (-(t * Y ω)) ∂P) ≠ ⊤ := by
+    intro htop
+    rw [htop, ENNReal.mul_top (ENNReal.inv_ne_zero.2 ENNReal.ofReal_ne_top)] at hlin
+    exact ENNReal.ofReal_ne_top hlin
+  have hmeas_g : AEMeasurable (fun t : ℝ => t ^ (k - 1) * ∫ ω, exp (-(t * Y ω)) ∂P)
+      (volume.restrict (Ioi (0 : ℝ))) := by
+    have h1 : AEMeasurable (fun t : ℝ => ∫⁻ ω, ENNReal.ofReal (exp (-(t * Y ω))) ∂P)
+        (volume.restrict (Ioi (0 : ℝ))) := by
+      refine AEMeasurable.lintegral_prod_left' (μ := P)
+        (f := fun p : Ω × ℝ => ENNReal.ofReal (exp (-(p.2 * Y p.1)))) ?_
+      exact (((measurable_snd.aemeasurable.mul
+        (hYm.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_fst)).neg).exp
+        |>.ennreal_ofReal)
+    have h2 : AEMeasurable (fun t : ℝ => ∫ ω, exp (-(t * Y ω)) ∂P)
+        (volume.restrict (Ioi (0 : ℝ))) := by
+      refine (h1.ennreal_toReal).congr ((ae_restrict_iff' measurableSet_Ioi).2
+        (ae_of_all _ fun t (ht : 0 < t) => ?_))
+      dsimp only
+      have hint_t : Integrable (fun ω => exp (-(t * Y ω))) P := by
+        simpa only [neg_mul] using integrable_exp_neg_mul_of_ae_nonneg hYm hYnn ht.le
+      rw [← ofReal_integral_eq_lintegral_ofReal hint_t (ae_of_all _ fun _ => (exp_pos _).le),
+        ENNReal.toReal_ofReal (integral_nonneg fun _ => (exp_pos _).le)]
+    exact (measurable_id.pow_const _).aemeasurable.mul h2
+  have hnn_g : 0 ≤ᵐ[volume.restrict (Ioi (0 : ℝ))]
+      fun t : ℝ => t ^ (k - 1) * ∫ ω, exp (-(t * Y ω)) ∂P :=
+    (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun t (ht : 0 < t) =>
+      mul_nonneg (rpow_nonneg ht.le _) (integral_nonneg fun _ => (exp_pos _).le))
+  have hint_g : IntegrableOn (fun t : ℝ => t ^ (k - 1) * ∫ ω, exp (-(t * Y ω)) ∂P) (Ioi 0) :=
+    ⟨hmeas_g.aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal hnn_g).2 (lt_top_iff_ne_top.2 hfin)⟩
+  rw [← ofReal_integral_eq_lintegral_ofReal hint_g hnn_g, ← ENNReal.ofReal_inv_of_pos hΓ,
+    ← ENNReal.ofReal_mul (inv_nonneg.2 hΓ.le)] at hlin
+  exact (ENNReal.ofReal_eq_ofReal_iff
+    (integral_nonneg_of_ae (hYnn.mono fun _ h => rpow_nonneg h _))
+    (mul_nonneg (inv_nonneg.2 hΓ.le) (integral_nonneg_of_ae hnn_g))).1 hlin
 
 end ProbabilityTheory

@@ -161,8 +161,9 @@ theorem lintegral_enorm_pow_four_map_inv_sum_le
   exact ⟨hprob, hsupp, hmom⟩
 
 /-- Given a probability measure `μ` on `[0, 1]` with `∫ x dμ ≥ α₀ / 4`, constructs a sequence
-`(N_s k, M_s k, u_s k)` with `N_s k → ∞`, `β N_s k ≥ 1`, `N_s k ≤ M_s k = ⌊N_s k (1 + α)⌋ ≤ κ N_s k`,
-`u_s k ∈ [0, 1]`, `M_s k⁻¹ ∑ u_s k ≥ α₀ / 4`, `Δ(empiricalMeasure (u_s k), μ) → 0`, and
+`(N_s k, M_s k, u_s k)` with `N_s k → ∞`, `β N_s k ≥ 1`,
+`N_s k ≤ M_s k = ⌊N_s k (1 + α)⌋ ≤ κ N_s k`, `u_s k ∈ [0, 1]`,
+`M_s k⁻¹ ∑ u_s k ≥ α₀ / 4`, `Δ(empiricalMeasure (u_s k), μ) → 0`, and
 `M_s k⁻¹ ∑ u_s k → ∫ x dμ`. -/
 private theorem exists_empirical_approx_rowRatio_seq
     {α α₀ κ β : ℝ} (hα : 0 < α) (hκ : 1 + α ≤ κ) (hβ0 : 0 < β)
@@ -1097,16 +1098,16 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
 
 /-- **Talagrand, Proposition 7.6.5 (existence, approximation (7.87), and Lipschitz bound (7.88)
 for the operator `B`, the column-ratio limit law).**
-For `0 < β ≤ 2` and any probability measure `ν` on `[0, ∞)` with finite 4th moment
-`∫⁻ x, ‖x‖ₑ ^ 4 ∂ν ≤ C < ∞`, there exists a probability measure `Bν` on `[0, 1]` such that for
+For `0 < β ≤ 2` and any probability measure `ν` on `[0, ∞)` with finite 2nd moment
+`∫⁻ x, ‖x‖ₑ ^ 2 ∂ν ≠ ⊤`, there exists a probability measure `Bν` on `[0, 1]` such that for
 every `N` with `β N ≥ 1` and every `w : Fin N → [0, ∞)`,
 ```
 Δ(Bν, L((1 + ∑_{k : Fin N} a_N(k) w(k))⁻¹))
   ≤ ENNReal.ofReal ((18 / (β^2 N) + 32 / (β^4 N^2)) * (N⁻¹ ∑ w^2))
     + ENNReal.ofReal (32 / β^2) * Δ(ν, empiricalMeasure w).
 ```
-Moreover, if `ν'` is another probability measure on `[0, ∞)` with finite 4th moment and `Bν'`
-satisfies the same property for `ν'`, then (7.88) holds:
+Moreover, if `ν'` is another probability measure and `Bν'` satisfies the same property for `ν'`,
+then (7.88) holds:
 ```
 Δ(Bν, Bν') ≤ ENNReal.ofReal (128 / β^2) * Δ(ν, ν').
 ```
@@ -1114,27 +1115,26 @@ Note: we state the exact dependence on `β`, `N`, and `N⁻¹ ∑ w^2` (finding 
 the dependence of `K` in (7.87) unspecified). -/
 theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2) :
     (∀ {ν : Measure ℝ} [IsProbabilityMeasure ν],
-      ν (Ici (0 : ℝ)) = 1 → ∀ {C : ℝ≥0∞}, C ≠ ⊤ → ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C →
+      ν (Ici (0 : ℝ)) = 1 → ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤ →
       ∃ (Bν : Measure ℝ), IsProbabilityMeasure Bν ∧ Bν (Icc (0 : ℝ) 1) = 1 ∧
         IsColumnRatioLimitLaw β ν Bν) ∧
     (∀ {ν ν' Bν Bν' : Measure ℝ}
       [IsProbabilityMeasure ν] [IsProbabilityMeasure ν']
       [IsProbabilityMeasure Bν] [IsProbabilityMeasure Bν'],
-      ν (Ici (0 : ℝ)) = 1 → (∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C) →
+      ν (Ici (0 : ℝ)) = 1 → ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤ →
       IsColumnRatioLimitLaw β ν Bν →
       IsColumnRatioLimitLaw β ν' Bν' →
       transportCost (fun x y : ℝ => edist x y ^ 2) Bν Bν' ≤
         ENNReal.ofReal (128 / β ^ 2) *
           transportCost (fun x y : ℝ => edist x y ^ 2) ν ν') := by
-  -- From `Δ(emp(w k), ν) → 0` and `∫ x^4 dν ≤ C < ∞` we get a uniform bound on
+  -- From `Δ(emp(w k), ν) → 0` and `∫ x^2 dν < ∞` we get a uniform bound on
   -- `(n_k)⁻¹ ∑ (w k)^2`, by `E X^2 ≤ 2 E Y^2 + 2 Δ`.
   have hsecond_moment_le : ∀ {ν : Measure ℝ} [IsProbabilityMeasure ν] {n : ℕ}
-      (w : Fin (n + 1) → ℝ) {C : ℝ≥0∞} (hC : C ≠ ⊤) (hν4 : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C),
+      (w : Fin (n + 1) → ℝ),
       ENNReal.ofReal (((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), w i ^ 2) ≤
         2 * transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) ν +
-          2 * (C ^ (2⁻¹ : ℝ)) := by
-    intro ν hνp n w C hC hν4
-    -- `E_emp[x^2] = Δ(emp, δ_0) ≤ 2 (Δ(emp, ν) + Δ(ν, δ_0))`!
+          2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν) := by
+    intro ν hνp n w
     have hδ0_emp : ENNReal.ofReal (((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), w i ^ 2) =
         transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) (Measure.dirac 0) := by
       have hdirac : Measure.dirac (0 : ℝ) = empiricalMeasure (fun _ : Fin (n + 1) => (0 : ℝ)) := by
@@ -1155,28 +1155,19 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
         rw [edist_dist, Real.dist_eq, sub_zero, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
       exact ((iInf_congr hconst).trans ciInf_const).symm
     have hδ0_ν : transportCost (fun x y : ℝ => edist x y ^ 2) ν (Measure.dirac 0) ≤
-        C ^ (2⁻¹ : ℝ) := by
+        ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := by
       refine (transportCost_le_lintegral (P := ν) (X := id) (Y := fun _ => 0)
         ⟨measurable_id.aemeasurable, Measure.map_id⟩
         ⟨measurable_const.aemeasurable, by simp⟩
-        (measurable_edist.pow_const 2)).trans ?_
-      have hsq : (∫⁻ x, edist x 0 ^ 2 ∂ν) ^ 2 ≤ C := by
-        refine (pow_lintegral_le_lintegral_pow (f := fun x => edist x 0 ^ 2)
-          ((measurable_edist.comp (measurable_id.prodMk measurable_const)).pow_const 2).aemeasurable
-          two_ne_zero).trans ?_
-        refine (lintegral_mono fun x => ?_).trans hν4
-        rw [edist_zero_right, ← pow_mul, ← ENNReal.rpow_natCast]
-        norm_num
-      have h1 := ENNReal.rpow_le_rpow hsq (by norm_num : (0 : ℝ) ≤ 2⁻¹)
-      rwa [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, Nat.cast_ofNat,
-        mul_inv_cancel₀ two_ne_zero, ENNReal.rpow_one] at h1
+        (measurable_edist.pow_const 2)).trans (lintegral_mono fun x => ?_)
+      rw [id_eq, edist_zero_right, ← ENNReal.rpow_natCast]; norm_num
     rw [hδ0_emp]
     exact (transportCost_edist_sq_le_two_mul_add _ ν _).trans (by rw [mul_add]; gcongr)
-  -- Helper: given `ν` on `[0, ∞)` with `∫ x^4 dν ≤ C < ∞`, build `(N_s, w_s)` with
+  -- Helper: given `ν` on `[0, ∞)` with `∫ x^2 dν < ∞`, build `(N_s, w_s)` with
   -- `N_s k → ∞`, `β N_s k ≥ 1`, `w_s k ≥ 0`, `Δ(emp(w_s k), ν) → 0`, and
   -- `(9/(β^2 N_s k) + 16/(β^4 (N_s k)^2)) * ((N_s k)⁻¹ ∑ (w_s k)^2) → 0`.
   have hseq_approx : ∀ {ν : Measure ℝ} [IsProbabilityMeasure ν],
-      ν (Ici (0 : ℝ)) = 1 → ∀ {C : ℝ≥0∞}, C ≠ ⊤ → ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C →
+      ν (Ici (0 : ℝ)) = 1 → ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤ →
       ∃ (N_s : ℕ → ℕ) (w_s : ∀ k, Fin (N_s k) → ℝ),
         (∀ k, 1 ≤ β * N_s k) ∧
         (∀ k i, 0 ≤ w_s k i) ∧
@@ -1184,8 +1175,8 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
           (empiricalMeasure (w_s k)) ν) atTop (𝓝 0) ∧
         Tendsto (fun k => (9 / (β ^ 2 * N_s k) + 16 / (β ^ 4 * (N_s k : ℝ) ^ 2)) *
           ((N_s k : ℝ)⁻¹ * ∑ i : Fin (N_s k), w_s k i ^ 2)) atTop (𝓝 0) := by
-    intro ν hνp hνs C hC hν4
-    obtain ⟨w, hw0, hw_Δ⟩ := exists_empirical_approx_Ici_of_moment hνs hC hν4
+    intro ν hνp hνs hν2
+    obtain ⟨w, hw0, hw_Δ⟩ := exists_empirical_approx_Ici_of_moment hνs hν2
     let N₀ : ℕ := Nat.ceil (1 / β)
     let N_s : ℕ → ℕ := fun k => (k + N₀) + 1
     let w_s : ∀ k, Fin (N_s k) → ℝ := fun k => w (k + N₀)
@@ -1200,18 +1191,17 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
     -- Bound `(N_s k)⁻¹ ∑ (w_s k)^2 ≤ M_bound` eventually (using `hsecond_moment_le`)
     have hM_ev : ∃ M : ℝ, 0 ≤ M ∧ ∀ᶠ k in atTop,
         (N_s k : ℝ)⁻¹ * ∑ i : Fin (N_s k), w_s k i ^ 2 ≤ M := by
-      let M : ℝ := 2 + 2 * (C ^ (2⁻¹ : ℝ)).toReal
+      let M : ℝ := 2 + 2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν).toReal
       refine ⟨M, by positivity, ?_⟩
       filter_upwards [(ENNReal.tendsto_nhds_zero.1 hΔ_lim) 1 one_pos] with k hk
-      have h2 := hsecond_moment_le (w (k + N₀)) hC hν4
+      have h2 := hsecond_moment_le (ν := ν) (w (k + N₀))
       have hle : ENNReal.ofReal ((N_s k : ℝ)⁻¹ * ∑ i : Fin (N_s k), w_s k i ^ 2) ≤
           ENNReal.ofReal M := by
         refine h2.trans ?_
-        have hC2_fin : C ^ (2⁻¹ : ℝ) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by norm_num) hC
-        have hM_eq : ENNReal.ofReal M = 2 * 1 + 2 * C ^ (2⁻¹ : ℝ) := by
+        have hM_eq : ENNReal.ofReal M = 2 * 1 + 2 * ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := by
           simp only [M]
           rw [ENNReal.ofReal_add zero_le_two (by positivity), ENNReal.ofReal_ofNat, mul_one,
-            ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_toReal hC2_fin]
+            ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_toReal hν2]
         rw [hM_eq]
         gcongr
       exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hle
@@ -1237,8 +1227,8 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
     exact ⟨N_s, w_s, hNs_β, fun k i => hw0 _ i, hΔ_lim, hprod_lim⟩
   constructor
   · -- Existence + (7.87)
-    intro ν hνp hνs C hC hν4
-    obtain ⟨N_s, w_s, hNs_β, hw_nn, hw_Δ, hw_err⟩ := hseq_approx hνs hC hν4
+    intro ν hνp hνs hν2
+    obtain ⟨N_s, w_s, hNs_β, hw_nn, hw_Δ, hw_err⟩ := hseq_approx hνs hν2
     let θ : ℕ → Measure ℝ := fun k =>
       (Measure.pi fun _ : Fin (N_s k) => weightLaw[β * N_s k]).map
         fun a => (1 + ∑ i : Fin (N_s k), a i * w_s k i)⁻¹
@@ -1349,8 +1339,8 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
         ← ENNReal.ofReal_mul (by positivity : 0 ≤ 8 / β ^ 2)]
       congr 2; ring
   · -- Lipschitz bound (7.88)
-    intro ν ν' Bν Bν' hνp hν'p hBνp hBν'p hνs ⟨C, hC, hν4⟩ hBν hBν'
-    obtain ⟨N_s, w_s, hNs_β, hw_nn, hw_Δ, hw_err⟩ := hseq_approx hνs hC hν4
+    intro ν ν' Bν Bν' hνp hν'p hBνp hBν'p hνs hν2 hBν hBν'
+    obtain ⟨N_s, w_s, hNs_β, hw_nn, hw_Δ, hw_err⟩ := hseq_approx hνs hν2
     let θ : ℕ → Measure ℝ := fun k =>
       (Measure.pi fun _ : Fin (N_s k) => weightLaw[β * N_s k]).map
         fun a => (1 + ∑ i : Fin (N_s k), a i * w_s k i)⁻¹

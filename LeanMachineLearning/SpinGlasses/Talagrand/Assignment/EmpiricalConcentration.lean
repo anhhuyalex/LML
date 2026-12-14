@@ -911,9 +911,9 @@ private theorem integral_integral_sq_inv_one_add_sub_le_uniformCost {γ : ℝ} (
     _ = 2 * (S.card : ℝ) ^ 2 / γ ^ 2 * δ := by
         rw [sum_const, nsmul_eq_mul]; ring
 
+omit [DecidableEq κ] in
 /-- Integrability of `(rowRatio[a](S, T₁, k) - rowRatio[a](S, T₂, k))²` under
 `weightMatrixLaw[ι, κ, γ]` whenever `k ∈ S` and `|S| ≤ |T₁|, |T₂|`. -/
-omit [DecidableEq κ] in
 private theorem integrable_sq_sub_rowRatio_uniformCost {γ : ℝ} (hγ0 : 0 ≤ γ)
     {S : Finset ι} {T₁ T₂ : Finset κ} {k : ι} (hk : k ∈ S)
     (hST₁ : S.card ≤ T₁.card) (hST₂ : S.card ≤ T₂.card) :
@@ -926,7 +926,8 @@ private theorem integrable_sq_sub_rowRatio_uniformCost {γ : ℝ} (hγ0 : 0 ≤ 
   have hbd : ∀ (T' : Finset κ), S.card ≤ T'.card → ∀ a : ι → κ → ℝ,
       (∀ x y, exp (-γ) ≤ a x y) → |rowRatio[a](S, T', k)| ≤ (exp (-γ))⁻¹ := fun T' hST' a ha => by
     have hZ := Finset.embeddingSum_pos (S := S.erase k) (T := T')
-      (fun x _ y _ => (exp_pos (-γ)).trans_le (ha x y)) ((card_le_card (erase_subset k S)).trans hST')
+      (fun x _ y _ => (exp_pos (-γ)).trans_le (ha x y))
+      ((card_le_card (erase_subset k S)).trans hST')
     rw [abs_of_nonneg (div_nonneg hZ.le (Finset.embeddingSum_nonneg fun x _ y _ =>
       ((exp_pos (-γ)).trans_le (ha x y)).le))]
     exact embeddingSum_erase_row_div_le_inv_of_le (exp_pos (-γ)) hk hST'
@@ -1654,143 +1655,188 @@ section Lemma754Row
 
 variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ] [Fintype ι] [Fintype κ]
 
-omit [DecidableEq ι] [DecidableEq κ] in
-/-- Given two random column-ratio vectors `u₁, u₂` on `T` taking values in `[0, 1]` with
-`∑_{j ∈ T} u₁ j = ∑_{j ∈ T} u₂ j ≥ s + 2` a.s., integrating the squared difference of
-`r ↦ (∑_{j ∈ T} r j * u j)⁻¹` over an independent fresh row `r` with uniform-cost weights bounds
-the expectation by `C_u * |T| * δ` whenever `E (u₁ j - u₂ j)² ≤ δ` for every `j ∈ T`. -/
-private theorem integral_integral_sq_inv_sum_sub_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    (hγs : 24 * γ ≤ s) {T : Finset κ} (hT : T.Nonempty)
-    (u₁ u₂ : (ι → κ → ℝ) → κ → ℝ)
-    (hm₁ : ∀ j ∈ T, Measurable (fun a => u₁ a j)) (hm₂ : ∀ j ∈ T, Measurable (fun a => u₂ a j))
-    (hu : ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ],
-      (∀ j ∈ T, u₁ a j ∈ Set.Icc (0 : ℝ) 1 ∧ u₂ a j ∈ Set.Icc (0 : ℝ) 1) ∧
-      (∑ j ∈ T, u₁ a j = ∑ j ∈ T, u₂ a j) ∧ s + 2 ≤ ∑ j ∈ T, u₁ a j)
-    {δ : ℝ} (hδ : ∀ j ∈ T, ∫ a, (u₁ a j - u₂ a j) ^ 2 ∂weightMatrixLaw[ι, κ, γ] ≤ δ)
-    (hint_u : ∀ j ∈ T, Integrable (fun a => (u₁ a j - u₂ a j) ^ 2) weightMatrixLaw[ι, κ, γ]) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    let Cu := 2 * (2 * exp 1) ^ 4 * γ ^ 3 / s ^ 4 +
-      80 * (2 * exp 1) ^ 6 * (T.card : ℝ) * γ ^ 4 / s ^ 6
-    ∫ a, ∫ r, ((∑ j ∈ T, r j * u₁ a j)⁻¹ - (∑ j ∈ T, r j * u₂ a j)⁻¹) ^ 2 ∂Q ∂P ≤
-      Cu * (T.card : ℝ) * δ := by
-  intro P Q Cu
+omit [Fintype ι] in
+/-- Single-row-removal `L²` sensitivity of `(∑_{j ∈ T} r j * u_{A,T}(j))⁻¹` under a fresh
+uniform-cost row `r`: removing one row `l ∈ A` shifts `u_{A,T}` monotonically by total mass `1`,
+so Proposition 7.4.5 (`integral_sq_inv_sub_inv_le_of_sum_sub_eq_one`) bounds the squared difference
+by `Cw / s`. -/
+private theorem integral_sq_inv_sum_colRatio_sub_erase_row_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
+    {A : Finset ι} {T : Finset κ} {l : ι} (hl : l ∈ A) (hAT : A.card ≤ T.card)
+    (hsA : s + 2 ≤ (T.card - A.card : ℕ)) (hγs : 24 * γ ≤ s)
+    {a : ι → κ → ℝ} (ha : ∀ x y, exp (-γ) ≤ a x y) :
+    ∫ r, ((∑ j ∈ T, r j * colRatio[a](A, T, j))⁻¹ -
+        (∑ j ∈ T, r j * colRatio[a](A.erase l, T, j))⁻¹) ^ 2
+        ∂(Measure.pi fun _ : κ => weightLaw[γ]) ≤
+      (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s := by
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
-  have hTR : (0 : ℝ) < T.card := Nat.cast_pos.2 (card_pos.2 hT)
   let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
-  let F_w (u : κ → ℝ) (r : κ → ℝ) : ℝ := (∑ j ∈ T, r j * u j)⁻¹
-  have hlower_r : ∀ᵐ r ∂Q, ∀ j : κ, exp (-γ) ≤ r j :=
+  have ha0 : ∀ x ∈ A, ∀ y ∈ T, 0 ≤ a x y := fun x _ y _ => ((exp_pos (-γ)).trans_le (ha x y)).le
+  have ha0' : ∀ x ∈ A.erase l, ∀ y ∈ T, 0 ≤ a x y := fun x hx y hy =>
+    ha0 x (mem_of_mem_erase hx) y hy
+  have hZA : Z[a](A, T) ≠ 0 :=
+    (Finset.embeddingSum_pos (fun x _ y _ => (exp_pos (-γ)).trans_le (ha x y)) hAT).ne'
+  let uA : κ → ℝ := fun j => if j ∈ T then colRatio[a](A, T, j) else 0
+  let uA' : κ → ℝ := fun j => if j ∈ T then colRatio[a](A.erase l, T, j) else 0
+  have huA01 : ∀ j, uA j ∈ Set.Icc (0 : ℝ) 1 := fun j => by
+    by_cases hj : j ∈ T
+    · simp only [uA, ite_eq_left hj, Set.mem_Icc]
+      exact ⟨embeddingSum_erase_div_nonneg ha0, embeddingSum_erase_div_le_one ha0⟩
+    · simp [uA, hj]
+  have huA'01 : ∀ j, uA' j ∈ Set.Icc (0 : ℝ) 1 := fun j => by
+    by_cases hj : j ∈ T
+    · simp only [uA', ite_eq_left hj, Set.mem_Icc]
+      exact ⟨embeddingSum_erase_div_nonneg ha0', embeddingSum_erase_div_le_one ha0'⟩
+    · simp [uA', hj]
+  have hle_u : ∀ j, uA j ≤ uA' j := fun j => by
+    by_cases hj : j ∈ T
+    · simp only [uA, uA', ite_eq_left hj]
+      exact embeddingSum_erase_div_le_erase_row_div ha0 l j
+    · simp [uA, uA', hj]
+  have hsum_A : ∑ j, uA j = (T.card - A.card : ℕ) := by
+    have : ∑ j, uA j = ∑ j ∈ T, colRatio[a](A, T, j) := by
+      simp only [uA, ← sum_filter, filter_mem_eq_inter, univ_inter]
+    rw [this, sum_embeddingSum_erase_div a hZA]
+  have hsum_diff : ∑ j, (uA' j - uA j) = 1 := by
+    have : ∑ j, (uA' j - uA j) =
+      ∑ j ∈ T, (colRatio[a](A.erase l, T, j) - colRatio[a](A, T, j)) := by
+      have h1 : ∀ j, uA' j - uA j =
+        if j ∈ T then colRatio[a](A.erase l, T, j) - colRatio[a](A, T, j) else 0 :=
+        fun j => by by_cases hj : j ∈ T <;> simp [uA, uA', hj]
+      simp_rw [h1, ← sum_filter, filter_mem_eq_inter, univ_inter]
+    rw [this]
+    exact sum_sub_embeddingSum_erase_row_div ha0 hl hZA
+  have h01_w : ∀ᵐ t ∂weightLaw[γ], t ∈ Set.Icc (0 : ℝ) 1 :=
+    (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos (-γ)).le.trans ht.1, ht.2⟩
+  have hθs : 12 ≤ (2 * γ)⁻¹ * s := by
+    rw [← div_eq_inv_mul]; exact (le_div_iff₀ (by positivity)).2 (by linarith)
+  have hbound := integral_sq_inv_sub_inv_le_of_sum_sub_eq_one h01_w
+    (integral_map_exp_neg_mul_le hγ0) (integral_sq_map_exp_neg_mul_le hγ0) (by positivity)
+    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht)
+    huA'01 huA01 hle_u hsum_diff (hsum_A ▸ hsA) hθs
+  have hEq : ∀ r : κ → ℝ,
+      ((∑ j ∈ T, r j * colRatio[a](A, T, j))⁻¹ -
+          (∑ j ∈ T, r j * colRatio[a](A.erase l, T, j))⁻¹) ^ 2 =
+        (1 / ∑ j, uA' j * r j - 1 / ∑ j, uA j * r j) ^ 2 := fun r => by
+    have h1 : ∑ j ∈ T, r j * colRatio[a](A, T, j) = ∑ j, uA j * r j := by
+      have : ∑ j, uA j * r j = ∑ j ∈ T, colRatio[a](A, T, j) * r j := by
+        simp only [uA, ite_mul, zero_mul, ← sum_filter, filter_mem_eq_inter, univ_inter]
+      rw [this]; exact sum_congr rfl fun j _ => mul_comm _ _
+    have h2 : ∑ j ∈ T, r j * colRatio[a](A.erase l, T, j) = ∑ j, uA' j * r j := by
+      have : ∑ j, uA' j * r j = ∑ j ∈ T, colRatio[a](A.erase l, T, j) * r j := by
+        simp only [uA', ite_mul, zero_mul, ← sum_filter, filter_mem_eq_inter, univ_inter]
+      rw [this]; exact sum_congr rfl fun j _ => mul_comm _ _
+    rw [h1, h2, one_div, one_div]; ring
+  simp_rw [hEq]
+  refine hbound.trans ?_
+  have hs1 : 1 ≤ s := by linarith
+  have h1 : (1 / γ) ^ 2 ≤ 1 / γ := by
+    have h := one_div_le_one_div_of_le zero_lt_one hγ
+    simpa [pow_two] using mul_le_mul_of_nonneg_right h (by positivity : 0 ≤ 1 / γ)
+  have hm : (1 / γ) ^ 2 + 1 / (2 * γ) ≤ 3 / (2 * γ) := by
+    calc _ ≤ 1 / γ + 1 / (2 * γ) := add_le_add h1 le_rfl
+      _ = _ := by field_simp; ring
+  have hpow (n : ℕ) : (exp 1 / ((2 * γ)⁻¹ * s)) ^ n = (2 * exp 1) ^ n * (γ / s) ^ n := by
+    rw [← mul_pow]; congr 1; field_simp
+  have hratio : γ / s ≤ 1 := (div_le_one₀ hs0).2 (by linarith)
+  have hleft : 4 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 4 * ((1 / γ) ^ 2 + 1 / (2 * γ)) ≤
+      (6 * (2 * exp 1) ^ 4 / s) * (γ / s) ^ 3 := by
+    calc _ ≤ 4 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 4 * (3 / (2 * γ)) :=
+          mul_le_mul_of_nonneg_left hm (by positivity)
+      _ = _ := by rw [hpow]; field_simp; ring
+  have hright : 80 * (1 / γ) ^ 2 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 6 ≤
+      (80 * (2 * exp 1) ^ 6 / s) * (γ / s) ^ 3 := by
+    calc _ = (80 * (2 * exp 1) ^ 6 / s) * ((γ / s) ^ 4 * (1 / s)) := by rw [hpow]; field_simp
+      _ ≤ _ := by
+        have hs' : 1 / s ≤ 1 := by simpa using one_div_le_one_div_of_le zero_lt_one hs1
+        have hratio' : (γ / s) ^ 4 ≤ (γ / s) ^ 3 := by
+          rw [pow_succ]; exact mul_le_of_le_one_right (by positivity) hratio
+        exact mul_le_mul_of_nonneg_left
+          ((mul_le_of_le_one_right (by positivity) hs').trans hratio') (by positivity)
+  have hsum_le : 4 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 4 * ((1 / γ) ^ 2 + 1 / (2 * γ)) +
+      80 * (1 / γ) ^ 2 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 6 ≤
+      ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s) * (γ / s) ^ 3 := by
+    rw [add_div, add_mul]; exact add_le_add hleft hright
+  refine hsum_le.trans (mul_le_of_le_one_right (by positivity) ?_)
+  simpa using pow_le_pow_left₀ (by positivity : 0 ≤ γ / s) hratio 3
+
+omit [DecidableEq ι] [Fintype ι] in
+/-- Integrability of `r ↦ ((∑ j ∈ T, r j * u_{A,T}(j))⁻¹ - (∑ j ∈ T, r j * u_{B',T}(j))⁻¹)²`
+under a fresh uniform-cost row `r`, whenever `a ≥ exp(-γ)` and `|T| - |A|, |T| - |B'| ≥ s`. -/
+private theorem integrable_sq_inv_sum_colRatio_sub_uniformCost {γ s : ℝ} (hγ0 : 0 ≤ γ)
+    (hs0 : 0 < s) {A B' : Finset ι} {T : Finset κ}
+    (hAT : A.card ≤ T.card) (hBT : B'.card ≤ T.card)
+    (hsA : s ≤ (T.card - A.card : ℕ)) (hsB : s ≤ (T.card - B'.card : ℕ))
+    {a : ι → κ → ℝ} (ha : ∀ x y, exp (-γ) ≤ a x y) :
+    Integrable (fun r : κ → ℝ => ((∑ j ∈ T, r j * colRatio[a](A, T, j))⁻¹ -
+        (∑ j ∈ T, r j * colRatio[a](B', T, j))⁻¹) ^ 2)
+      (Measure.pi fun _ : κ => weightLaw[γ]) := by
+  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
+  have hlower_r : ∀ᵐ r ∂(Measure.pi fun _ : κ => weightLaw[γ]), ∀ j : κ, exp (-γ) ≤ r j :=
     ae_all_iff.2 fun j => (measurePreserving_eval (fun _ : κ =>
       weightLaw[γ]) j).quasiMeasurePreserving.ae
-      ((ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ht.1)
-  have hinner : ∀ᵐ a ∂P, ∫ r, (F_w (u₁ a) r - F_w (u₂ a) r) ^ 2 ∂Q ≤
-      Cu * ∑ j ∈ T, (u₁ a j - u₂ a j) ^ 2 := by
-    filter_upwards [hu] with a ⟨hu01, hueq, hus⟩
-    have : Nonempty {j // j ∈ T} := ⟨⟨hT.choose, hT.choose_spec⟩⟩
-    let QT := Measure.pi fun _ : {j // j ∈ T} => weightLaw[γ]
-    have hmpT : MeasurePreserving (fun (r : κ → ℝ) (j : {j // j ∈ T}) => r j.1) Q QT :=
-      measurePreserving_pi_comp_injective weightLaw[γ] Subtype.val_injective
-    let G (v : {j // j ∈ T} → ℝ) : ℝ :=
-      ((∑ j : {j // j ∈ T}, v j * u₁ a j.1)⁻¹ - (∑ j : {j // j ∈ T}, v j * u₂ a j.1)⁻¹) ^ 2
-    have hG_eq : ∀ r : κ → ℝ, (F_w (u₁ a) r - F_w (u₂ a) r) ^ 2 = G (fun j => r j.1) := fun r => by
-      simp only [F_w, G]
-      rw [Finset.sum_coe_sort T (fun j => r j * u₁ a j),
-        Finset.sum_coe_sort T (fun j => r j * u₂ a j)]
-    have hG_meas : Measurable G := by fun_prop
-    have hlower_v : ∀ᵐ v ∂QT, ∀ j : {j // j ∈ T}, exp (-γ) ≤ v j :=
-      ae_all_iff.2 fun j => (measurePreserving_eval (fun _ : {j // j ∈ T} =>
-        weightLaw[γ]) j).quasiMeasurePreserving.ae
-        ((ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ht.1)
-    have hG_int : Integrable G QT := by
-      refine Integrable.of_bound hG_meas.aestronglyMeasurable ((2 * (exp (-γ) * s)⁻¹) ^ 2)
-        (hlower_v.mono fun v hv => ?_)
-      have hS1 : exp (-γ) * s ≤ ∑ j : {j // j ∈ T}, v j * u₁ a j.1 := calc
-        exp (-γ) * s ≤ exp (-γ) * ∑ j ∈ T, u₁ a j :=
-          mul_le_mul_of_nonneg_left (by linarith) (exp_pos _).le
-        _ = ∑ j : {j // j ∈ T}, exp (-γ) * u₁ a j.1 := by
-          rw [mul_sum, ← Finset.sum_coe_sort T (fun j => exp (-γ) * u₁ a j)]
-        _ ≤ ∑ j : {j // j ∈ T}, v j * u₁ a j.1 :=
-          sum_le_sum fun j _ => mul_le_mul_of_nonneg_right (hv j) (hu01 j.1 j.2).1.1
-      have hS2 : exp (-γ) * s ≤ ∑ j : {j // j ∈ T}, v j * u₂ a j.1 := calc
-        exp (-γ) * s ≤ exp (-γ) * ∑ j ∈ T, u₂ a j :=
-          mul_le_mul_of_nonneg_left (by linarith) (exp_pos _).le
-        _ = ∑ j : {j // j ∈ T}, exp (-γ) * u₂ a j.1 := by
-          rw [mul_sum, ← Finset.sum_coe_sort T (fun j => exp (-γ) * u₂ a j)]
-        _ ≤ ∑ j : {j // j ∈ T}, v j * u₂ a j.1 :=
-          sum_le_sum fun j _ => mul_le_mul_of_nonneg_right (hv j) (hu01 j.1 j.2).2.1
-      have hpos : 0 < exp (-γ) * s := mul_pos (exp_pos _) hs0
-      have h1 : (∑ j : {j // j ∈ T}, v j * u₁ a j.1)⁻¹ ≤ (exp (-γ) * s)⁻¹ := inv_anti₀ hpos hS1
-      have h2 : (∑ j : {j // j ∈ T}, v j * u₂ a j.1)⁻¹ ≤ (exp (-γ) * s)⁻¹ := inv_anti₀ hpos hS2
-      have h01 : 0 ≤ (∑ j : {j // j ∈ T}, v j * u₁ a j.1)⁻¹ := inv_nonneg.2 (hpos.le.trans hS1)
-      have h02 : 0 ≤ (∑ j : {j // j ∈ T}, v j * u₂ a j.1)⁻¹ := inv_nonneg.2 (hpos.le.trans hS2)
-      dsimp only [G]
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
-      exact pow_le_pow_left₀ (abs_nonneg _) (abs_sub_le_iff.2 ⟨by linarith, by linarith⟩) 2
-    simp_rw [hG_eq]
-    have hcomp : ∫ r, G (fun j => r j.1) ∂Q = ∫ v, G v ∂QT := by
-      rw [← integral_map hmpT.measurable.aemeasurable
-        (by rw [hmpT.map_eq]; exact hG_int.aestronglyMeasurable), hmpT.map_eq]
-    rw [hcomp]
-    have hlin : ∫⁻ v, edist ((∑ j : {j // j ∈ T}, v j * u₁ a j.1)⁻¹)
-          ((∑ j : {j // j ∈ T}, v j * u₂ a j.1)⁻¹) ^ 2 ∂QT ≤
-        ENNReal.ofReal ((2 * (2 * exp 1) ^ 4 * (Fintype.card {j // j ∈ T} : ℝ) * γ ^ 3 / s ^ 4 +
-          80 * (2 * exp 1) ^ 6 * (Fintype.card {j // j ∈ T} : ℝ) ^ 2 * γ ^ 4 / s ^ 6)) *
-          ((Fintype.card {j // j ∈ T} : ℝ≥0∞)⁻¹ *
-            ∑ j : {j // j ∈ T}, edist (u₁ a j.1) (u₂ a j.1) ^ 2) :=
-      lintegral_edist_sq_inv_sum_le_uniformCost (κ := {j // j ∈ T}) hγ hγs
-        (u := fun j => u₁ a j.1) (u' := fun j => u₂ a j.1)
-        (fun j => (hu01 j.1 j.2).1) (fun j => (hu01 j.1 j.2).2)
-        (by rw [Finset.sum_coe_sort T (u₁ a), Finset.sum_coe_sort T (u₂ a)]; exact hueq)
-        (by rw [Finset.sum_coe_sort T (u₁ a)]; exact hus)
-    have hLHS' : ∫⁻ v, edist ((∑ j : {j // j ∈ T}, v j * u₁ a j.1)⁻¹)
-          ((∑ j : {j // j ∈ T}, v j * u₂ a j.1)⁻¹) ^ 2 ∂QT =
-        ENNReal.ofReal (∫ v, G v ∂QT) := by
-      rw [ofReal_integral_eq_lintegral_ofReal hG_int (Eventually.of_forall fun _ => sq_nonneg _)]
-      refine lintegral_congr fun v => ?_
-      rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
-    have hRHS' : ENNReal.ofReal ((2 * (2 * exp 1) ^ 4 * (Fintype.card {j // j ∈ T} : ℝ) *
-      γ ^ 3 / s ^ 4 +
-          80 * (2 * exp 1) ^ 6 * (Fintype.card {j // j ∈ T} : ℝ) ^ 2 * γ ^ 4 / s ^ 6)) *
-          ((Fintype.card {j // j ∈ T} : ℝ≥0∞)⁻¹ *
-            ∑ j : {j // j ∈ T}, edist (u₁ a j.1) (u₂ a j.1) ^ 2) =
-        ENNReal.ofReal (Cu * ∑ j ∈ T, (u₁ a j - u₂ a j) ^ 2) := by
-      have hsum_eq : ∑ j : {j // j ∈ T}, edist (u₁ a j.1) (u₂ a j.1) ^ 2 =
-          ENNReal.ofReal (∑ j ∈ T, (u₁ a j - u₂ a j) ^ 2) := by
-        rw [ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _,
-          ← Finset.sum_coe_sort T (fun j => ENNReal.ofReal ((u₁ a j - u₂ a j) ^ 2))]
-        refine sum_congr rfl fun j _ => ?_
-        rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
-      rw [hsum_eq, Fintype.card_coe, ← ENNReal.ofReal_natCast T.card,
-        ← ENNReal.ofReal_inv_of_pos hTR, ← ENNReal.ofReal_mul (by positivity),
-        ← ENNReal.ofReal_mul (by positivity)]
-      congr 1; dsimp only [Cu]; field_simp
-    rw [hLHS', hRHS'] at hlin
-    exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hlin
-  have hmeas_int : Measurable (fun a => ∫ r, (F_w (u₁ a) r - F_w (u₂ a) r) ^ 2 ∂Q) := by
-    have hm : Measurable (fun p : (ι → κ → ℝ) × (κ → ℝ) =>
-        (F_w (u₁ p.1) p.2 - F_w (u₂ p.1) p.2) ^ 2) := by
-      have h1 : Measurable (fun p : (ι → κ → ℝ) × (κ → ℝ) => ∑ j ∈ T, p.2 j * u₁ p.1 j) :=
-        Finset.measurable_sum T fun j hj =>
-          ((measurable_pi_apply j).comp measurable_snd).mul ((hm₁ j hj).comp measurable_fst)
-      have h2 : Measurable (fun p : (ι → κ → ℝ) × (κ → ℝ) => ∑ j ∈ T, p.2 j * u₂ p.1 j) :=
-        Finset.measurable_sum T fun j hj =>
-          ((measurable_pi_apply j).comp measurable_snd).mul ((hm₂ j hj).comp measurable_fst)
-      exact (h1.inv.sub h2.inv).pow_const 2
-    exact hm.stronglyMeasurable.integral_prod_right'.measurable
-  have hCu_nn : 0 ≤ Cu := by dsimp only [Cu]; positivity
-  have hint_lhs : Integrable (fun a => ∫ r, (F_w (u₁ a) r - F_w (u₂ a) r) ^ 2 ∂Q) P := by
-    refine Integrable.mono' ((integrable_finsetSum T hint_u).const_mul Cu)
-      hmeas_int.aestronglyMeasurable (hinner.mono fun a ha => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => sq_nonneg _)]
-    exact ha
-  calc ∫ a, ∫ r, (F_w (u₁ a) r - F_w (u₂ a) r) ^ 2 ∂Q ∂P
-      ≤ ∫ a, (Cu * ∑ j ∈ T, (u₁ a j - u₂ a j) ^ 2) ∂P :=
-        integral_mono_ae hint_lhs ((integrable_finsetSum T hint_u).const_mul Cu) hinner
-    _ = Cu * ∑ j ∈ T, ∫ a, (u₁ a j - u₂ a j) ^ 2 ∂P := by
-        rw [integral_const_mul, integral_finsetSum T hint_u]
-    _ ≤ Cu * ∑ _j ∈ T, δ := mul_le_mul_of_nonneg_left (sum_le_sum hδ) hCu_nn
-    _ = Cu * (T.card : ℝ) * δ := by rw [sum_const, nsmul_eq_mul]; ring
+      ((ae_map_exp_neg_mul_mem_Icc hγ0).mono fun _ ht => ht.1)
+  have hmF : Measurable (fun r : κ → ℝ => ((∑ j ∈ T, r j * colRatio[a](A, T, j))⁻¹ -
+      (∑ j ∈ T, r j * colRatio[a](B', T, j))⁻¹) ^ 2) :=
+    ((Finset.measurable_sum T fun j _ => (measurable_pi_apply j).mul_const _).inv.sub
+      (Finset.measurable_sum T fun j _ => (measurable_pi_apply j).mul_const _).inv).pow_const 2
+  refine Integrable.of_bound hmF.aestronglyMeasurable ((2 * (exp (-γ) * s)⁻¹) ^ 2)
+    (hlower_r.mono fun r hr => ?_)
+  have ha0 : ∀ x y, 0 ≤ a x y := fun x y => ((exp_pos (-γ)).trans_le (ha x y)).le
+  have hS : ∀ (C : Finset ι), C.card ≤ T.card → s ≤ (T.card - C.card : ℕ) →
+      exp (-γ) * s ≤ ∑ j ∈ T, r j * colRatio[a](C, T, j) := fun C hCT hsC => by
+    have hZC : Z[a](C, T) ≠ 0 :=
+      (Finset.embeddingSum_pos (fun x _ y _ => (exp_pos (-γ)).trans_le (ha x y)) hCT).ne'
+    calc exp (-γ) * s ≤ exp (-γ) * (T.card - C.card : ℕ) :=
+          mul_le_mul_of_nonneg_left hsC (exp_pos _).le
+      _ = ∑ j ∈ T, exp (-γ) * colRatio[a](C, T, j) := by
+          rw [← sum_embeddingSum_erase_div a hZC, mul_sum]
+      _ ≤ ∑ j ∈ T, r j * colRatio[a](C, T, j) :=
+          sum_le_sum fun j _ => mul_le_mul_of_nonneg_right (hr j)
+            (embeddingSum_erase_div_nonneg fun x _ y _ => ha0 x y)
+  have hS1 := hS A hAT hsA
+  have hS2 := hS B' hBT hsB
+  have hpos : 0 < exp (-γ) * s := mul_pos (exp_pos _) hs0
+  have h1 : (∑ j ∈ T, r j * colRatio[a](A, T, j))⁻¹ ≤ (exp (-γ) * s)⁻¹ := inv_anti₀ hpos hS1
+  have h2 : (∑ j ∈ T, r j * colRatio[a](B', T, j))⁻¹ ≤ (exp (-γ) * s)⁻¹ := inv_anti₀ hpos hS2
+  have h01' : 0 ≤ (∑ j ∈ T, r j * colRatio[a](A, T, j))⁻¹ := inv_nonneg.2 (hpos.le.trans hS1)
+  have h02' : 0 ≤ (∑ j ∈ T, r j * colRatio[a](B', T, j))⁻¹ := inv_nonneg.2 (hpos.le.trans hS2)
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
+  exact pow_le_pow_left₀ (abs_nonneg _) (abs_sub_le_iff.2 ⟨by linarith, by linarith⟩) 2
+
+omit [DecidableEq κ] in
+/-- Integrability of `(rowRatio[a](S, T, i) - rowRatio[a](S.erase l, T, i))²` under
+`weightMatrixLaw[ι, κ, γ]` whenever `i ∈ S`, `l ∈ S.erase i` and `|S| ≤ |T|`. -/
+private theorem integrable_sq_sub_rowRatio_erase_row_uniformCost {γ : ℝ} (hγ0 : 0 ≤ γ)
+    {S : Finset ι} {T : Finset κ} {i l : ι} (hi : i ∈ S) (hl : l ∈ S.erase i)
+    (hST : S.card ≤ T.card) :
+    Integrable (fun a => (rowRatio[a](S, T, i) - rowRatio[a](S.erase l, T, i)) ^ 2)
+      weightMatrixLaw[ι, κ, γ] := by
+  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
+  have hae_pos : ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], ∀ x y, exp (-γ) ≤ a x y :=
+    ae_forall_forall_pi_pi (ι := ι) (κ := κ)
+      ((ae_map_exp_neg_mul_mem_Icc hγ0).mono fun _ ht => ht.1)
+  have hbd : ∀ (A : Finset ι), i ∈ A → A.card ≤ T.card → ∀ a : ι → κ → ℝ,
+      (∀ x y, exp (-γ) ≤ a x y) → |rowRatio[a](A, T, i)| ≤ (exp (-γ))⁻¹ := fun A hiA hAT a ha => by
+    have hZ := Finset.embeddingSum_pos (S := A.erase i) (T := T)
+      (fun x _ y _ => (exp_pos (-γ)).trans_le (ha x y))
+      ((card_le_card (erase_subset i A)).trans hAT)
+    rw [abs_of_nonneg (div_nonneg hZ.le (Finset.embeddingSum_nonneg fun x _ y _ =>
+      ((exp_pos (-γ)).trans_le (ha x y)).le))]
+    exact embeddingSum_erase_row_div_le_inv_of_le (exp_pos (-γ)) hiA hAT
+      (fun x _ y _ => ((exp_pos (-γ)).trans_le (ha x y)).le) (fun y _ => ha i y) hZ.ne'
+  have hm : Measurable (fun a : ι → κ → ℝ =>
+      (rowRatio[a](S, T, i) - rowRatio[a](S.erase l, T, i)) ^ 2) :=
+    (((measurable_embeddingSum (S.erase i) T).div (measurable_embeddingSum S T)).sub
+      ((measurable_embeddingSum ((S.erase l).erase i) T).div
+        (measurable_embeddingSum (S.erase l) T))).pow_const 2
+  refine Integrable.of_bound hm.aestronglyMeasurable ((2 * (exp (-γ))⁻¹) ^ 2)
+    (hae_pos.mono fun a ha => ?_)
+  have hi' : i ∈ S.erase l := mem_erase.2 ⟨(ne_of_mem_erase hl).symm, hi⟩
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
+  have h1 := hbd S hi hST a ha
+  have h2 := hbd (S.erase l) hi' ((card_le_card (erase_subset _ _)).trans hST) a ha
+  exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (by linarith)) 2
 
 /-- **Quantitative row-ratio analogue of Lemma 7.5.4 (for truncated `w`).**
 For `γ ≥ 1`, `s + 2 ≤ |T| - |S|`, `24 γ ≤ s`, distinct rows `i₁, i₂ ∈ S`, `b > 0`, and any
@@ -1961,120 +2007,18 @@ theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
     exact integral_sq_sub_cavityW_erase_row_le_uniformCost hγ hi₂ hi₁' hs' hγs
   -- Step 3: Bound E (B - B₀)² ≤ K² * 4 * (Cw / s) via Jensen + triangle with u_{S-i₁,T}
   have hB_B₀ : ∫ a, (B a - B₀ a) ^ 2 ∂P ≤ (K : ℝ) ^ 2 * (4 * (Cw / s)) := by
-    -- Pointwise a.e., for each a, ∫ r, (F_w (uFull a) r - F_w (uTwo a) r)² ∂Q ≤ 4 * (Cw / s)
-    -- Proof: for a with positive entries, uFull ≤ uOne ≤ uTwo with ∑(uOne - uFull) = 1 and
-    -- ∑(uTwo - uOne) = 1, so each step is ≤ Cw / s by integral_sq_inv_sub_inv_le_of_sum_sub_eq_one.
     let uOne (a : ι → κ → ℝ) (j : κ) : ℝ := colRatio[a](S.erase i₁, T, j)
-    have hstep_rec : ∀ (A : Finset ι) (l : ι), l ∈ A → A.card ≤ T.card →
-        s + 2 ≤ (T.card - A.card : ℕ) →
-        ∀ a : ι → κ → ℝ, (∀ x y, exp (-γ) ≤ a x y) →
-        ∫ r, (F_w (fun j => colRatio[a](A, T, j)) r -
-          F_w (fun j => colRatio[a](A.erase l, T, j)) r) ^ 2 ∂Q ≤ Cw / s := by
-      intro A l hl hAT hsA a ha
-      have ha0 : ∀ x ∈ A, ∀ y ∈ T, 0 ≤ a x y := fun x _ y _ => ((exp_pos (-γ)).trans_le (ha x y)).le
-      have ha0' : ∀ x ∈ A.erase l, ∀ y ∈ T, 0 ≤ a x y := fun
-        x _ y _ => ha0 x (mem_of_mem_erase ‹_›) y ‹_›
-      have hZA : Z[a](A, T) ≠ 0 :=
-        (Finset.embeddingSum_pos (fun x _ y _ => (exp_pos (-γ)).trans_le (ha x y)) hAT).ne'
-      have hZA' : Z[a](A.erase l, T) ≠ 0 :=
-        (Finset.embeddingSum_pos (fun x _ y _ => (exp_pos (-γ)).trans_le (ha x y))
-          ((card_le_card (erase_subset _ _)).trans hAT)).ne'
-      let uA : κ → ℝ := fun j => if j ∈ T then colRatio[a](A, T, j) else 0
-      let uA' : κ → ℝ := fun j => if j ∈ T then colRatio[a](A.erase l, T, j) else 0
-      have huA01 : ∀ j, uA j ∈ Set.Icc (0 : ℝ) 1 := fun j => by
-        by_cases hj : j ∈ T
-        · simp only [uA, ite_eq_left hj, Set.mem_Icc]
-          exact ⟨embeddingSum_erase_div_nonneg ha0, embeddingSum_erase_div_le_one ha0⟩
-        · simp [uA, hj]
-      have huA'01 : ∀ j, uA' j ∈ Set.Icc (0 : ℝ) 1 := fun j => by
-        by_cases hj : j ∈ T
-        · simp only [uA', ite_eq_left hj, Set.mem_Icc]
-          exact ⟨embeddingSum_erase_div_nonneg ha0', embeddingSum_erase_div_le_one ha0'⟩
-        · simp [uA', hj]
-      have hle_u : ∀ j, uA j ≤ uA' j := fun j => by
-        by_cases hj : j ∈ T
-        · simp only [uA, uA', ite_eq_left hj]
-          exact embeddingSum_erase_div_le_erase_row_div ha0 l j
-        · simp [uA, uA', hj]
-      have hsum_A : ∑ j, uA j = (T.card - A.card : ℕ) := by
-        have : ∑ j, uA j = ∑ j ∈ T, colRatio[a](A, T, j) := by
-          simp only [uA, ← sum_filter, filter_mem_eq_inter, univ_inter]
-        rw [this, sum_embeddingSum_erase_div a hZA]
-      have hsum_diff : ∑ j, (uA' j - uA j) = 1 := by
-        have : ∑ j, (uA' j - uA j) =
-          ∑ j ∈ T, (colRatio[a](A.erase l, T, j) - colRatio[a](A, T, j)) := by
-          have h1 : ∀ j, uA' j - uA j =
-            if j ∈ T then colRatio[a](A.erase l, T, j) - colRatio[a](A, T, j) else 0 :=
-            fun j => by by_cases hj : j ∈ T <;> simp [uA, uA', hj]
-          simp_rw [h1, ← sum_filter, filter_mem_eq_inter, univ_inter]
-        rw [this]
-        exact sum_sub_embeddingSum_erase_row_div ha0 hl hZA
-      have h01_w : ∀ᵐ t ∂weightLaw[γ], t ∈ Set.Icc (0 : ℝ) 1 :=
-        (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos (-γ)).le.trans ht.1, ht.2⟩
-      have hθs : 12 ≤ (2 * γ)⁻¹ * s := by
-        rw [← div_eq_inv_mul]; exact (le_div_iff₀ (by positivity)).2 (by linarith)
-      have hbound := integral_sq_inv_sub_inv_le_of_sum_sub_eq_one h01_w
-        (integral_map_exp_neg_mul_le hγ0) (integral_sq_map_exp_neg_mul_le hγ0) (by positivity)
-        (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht)
-        huA'01 huA01 hle_u hsum_diff (hsum_A ▸ hsA) hθs
-      have hEq : ∀ r : κ → ℝ, (F_w (fun j => colRatio[a](A, T, j)) r -
-            F_w (fun j => colRatio[a](A.erase l, T, j)) r) ^ 2 =
-          (1 / ∑ j, uA' j * r j - 1 / ∑ j, uA j * r j) ^ 2 := fun r => by
-        have h1 : ∑ j ∈ T, r j * colRatio[a](A, T, j) = ∑ j, uA j * r j := by
-          have : ∑ j, uA j * r j = ∑ j ∈ T, colRatio[a](A, T, j) * r j := by
-            simp only [uA, ite_mul, zero_mul, ← sum_filter, filter_mem_eq_inter, univ_inter]
-          rw [this]; exact sum_congr rfl fun j _ => mul_comm _ _
-        have h2 : ∑ j ∈ T, r j * colRatio[a](A.erase l, T, j) = ∑ j, uA' j * r j := by
-          have : ∑ j, uA' j * r j = ∑ j ∈ T, colRatio[a](A.erase l, T, j) * r j := by
-            simp only [uA', ite_mul, zero_mul, ← sum_filter, filter_mem_eq_inter, univ_inter]
-          rw [this]; exact sum_congr rfl fun j _ => mul_comm _ _
-        dsimp only [F_w]
-        rw [h1, h2, one_div, one_div]
-        ring
-      simp_rw [hEq]
-      refine hbound.trans ?_
-      -- Same algebra as uniformCost_reciprocal_bound_le_div
-      have hs1 : 1 ≤ s := by linarith
-      have h1 : (1 / γ) ^ 2 ≤ 1 / γ := by
-        have h := one_div_le_one_div_of_le zero_lt_one hγ
-        simpa [pow_two] using mul_le_mul_of_nonneg_right h (by positivity : 0 ≤ 1 / γ)
-      have hm : (1 / γ) ^ 2 + 1 / (2 * γ) ≤ 3 / (2 * γ) := by
-        calc _ ≤ 1 / γ + 1 / (2 * γ) := add_le_add h1 le_rfl
-          _ = _ := by field_simp; ring
-      have hpow (n : ℕ) : (exp 1 / ((2 * γ)⁻¹ * s)) ^ n = (2 * exp 1) ^ n * (γ / s) ^ n := by
-        rw [← mul_pow]; congr 1; field_simp
-      have hratio : γ / s ≤ 1 := (div_le_one₀ hs0).2 (by linarith)
-      have hleft : 4 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 4 * ((1 / γ) ^ 2 + 1 / (2 * γ)) ≤
-          (6 * (2 * exp 1) ^ 4 / s) * (γ / s) ^ 3 := by
-        calc _ ≤ 4 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 4 * (3 / (2 * γ)) :=
-              mul_le_mul_of_nonneg_left hm (by positivity)
-          _ = _ := by rw [hpow]; field_simp; ring
-      have hright : 80 * (1 / γ) ^ 2 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 6 ≤
-          (80 * (2 * exp 1) ^ 6 / s) * (γ / s) ^ 3 := by
-        calc _ = (80 * (2 * exp 1) ^ 6 / s) * ((γ / s) ^ 4 * (1 / s)) := by rw [hpow]; field_simp
-          _ ≤ _ := by
-            have hs' : 1 / s ≤ 1 := by simpa using one_div_le_one_div_of_le zero_lt_one hs1
-            have hratio' : (γ / s) ^ 4 ≤ (γ / s) ^ 3 := by
-              rw [pow_succ]; exact mul_le_of_le_one_right (by positivity) hratio
-            exact mul_le_mul_of_nonneg_left
-              ((mul_le_of_le_one_right (by positivity) hs').trans hratio') (by positivity)
-      have hsum_le : 4 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 4 * ((1 / γ) ^ 2 + 1 / (2 * γ)) +
-          80 * (1 / γ) ^ 2 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 6 ≤ (Cw / s) * (γ / s) ^ 3 := by
-        dsimp only [Cw]; rw [add_div, add_mul]; exact add_le_add hleft hright
-      refine hsum_le.trans (mul_le_of_le_one_right (by positivity) ?_)
-      simpa using pow_le_pow_left₀ (by positivity : 0 ≤ γ / s) hratio 3
-    -- Now pointwise a.e., (B a - B₀ a)² ≤ K² * 4 * (Cw / s)
     have hpt_ae : ∀ᵐ a ∂P, (B a - B₀ a) ^ 2 ≤ (K : ℝ) ^ 2 * (4 * (Cw / s)) := by
       filter_upwards [hae_pos] with a ha
-      have hstep1 := hstep_rec S i₁ hi₁ hST hs a ha
+      have hstep1 := integral_sq_inv_sum_colRatio_sub_erase_row_le_uniformCost hγ hi₁ hST hs hγs ha
       have hi₂' : i₂ ∈ S.erase i₁ := mem_erase.2 ⟨hi.symm, hi₂⟩
       have hS1_le : (S.erase i₁).card ≤ T.card := (card_le_card (erase_subset _ _)).trans hST
       have hs1 : s + 2 ≤ (T.card - (S.erase i₁).card : ℕ) := by
         have hle : (T.card - S.card : ℕ) ≤ (T.card - (S.erase i₁).card : ℕ) := by
           have := card_erase_of_mem hi₁; omega
         exact hs.trans (Nat.cast_le.2 hle)
-      have hstep2 := hstep_rec (S.erase i₁) i₂ hi₂' hS1_le hs1 a ha
-      -- Bound (B a - B₀ a)² ≤ K² (2 hstep1 + 2 hstep2)
+      have hstep2 := integral_sq_inv_sum_colRatio_sub_erase_row_le_uniformCost hγ hi₂' hS1_le hs1
+        hγs ha
       have hm1 : Measurable (fun r : κ → ℝ => g (F_w (uFull a) r)) :=
         hgK.continuous.measurable.comp (Finset.measurable_sum T fun j _ =>
           (measurable_pi_apply j).mul_const _).inv
@@ -2100,58 +2044,17 @@ theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
           (integral_sub hint1 hint2).symm]
         exact (Even.convexOn_pow (by decide)).map_integral_le (continuous_pow 2).continuousOn
           isClosed_univ (Eventually.of_forall fun _ => Set.mem_univ _) (hint1.sub hint2) hint_sq
-      -- Integrability of the two step squares under Q
-      have hlower_r : ∀ᵐ r ∂Q, ∀ j : κ, exp (-γ) ≤ r j :=
-        ae_all_iff.2 fun j => (measurePreserving_eval (fun _ : κ =>
-          weightLaw[γ]) j).quasiMeasurePreserving.ae
-          ((ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ht.1)
-      have hint_F : ∀ (A B' : Finset ι), A.card ≤ T.card → B'.card ≤ T.card →
-          s + 2 ≤ (T.card - A.card : ℕ) → s + 2 ≤ (T.card - B'.card : ℕ) →
-          Integrable (fun r => (F_w (fun j => colRatio[a](A, T, j)) r -
-            F_w (fun j => colRatio[a](B', T, j)) r) ^ 2) Q := fun A B' hAT hBT hsA hsB => by
-        have hmF : Measurable (fun r : κ → ℝ => (F_w (fun j => colRatio[a](A, T, j)) r -
-            F_w (fun j => colRatio[a](B', T, j)) r) ^ 2) :=
-          ((Finset.measurable_sum T fun j _ => (measurable_pi_apply j).mul_const _).inv.sub
-            (Finset.measurable_sum T fun j _ =>
-              (measurable_pi_apply j).mul_const _).inv).pow_const 2
-        refine Integrable.of_bound hmF.aestronglyMeasurable ((2 * (exp (-γ) * s)⁻¹) ^ 2)
-          (hlower_r.mono fun r hr => ?_)
-        have hZA : Z[a](A, T) ≠ 0 :=
-          (Finset.embeddingSum_pos (fun x _ y _ => (exp_pos (-γ)).trans_le (ha x y)) hAT).ne'
-        have hZB : Z[a](B', T) ≠ 0 :=
-          (Finset.embeddingSum_pos (fun x _ y _ => (exp_pos (-γ)).trans_le (ha x y)) hBT).ne'
-        have ha0 : ∀ x y, 0 ≤ a x y := fun x y => ((exp_pos (-γ)).trans_le (ha x y)).le
-        have hS1 : exp (-γ) * s ≤ ∑ j ∈ T, r j * colRatio[a](A, T, j) := calc
-          exp (-γ) * s ≤ exp (-γ) * (T.card - A.card : ℕ) :=
-            mul_le_mul_of_nonneg_left (by linarith) (exp_pos _).le
-          _ = ∑ j ∈ T, exp (-γ) * colRatio[a](A, T, j) := by
-            rw [← sum_embeddingSum_erase_div a hZA, mul_sum]
-          _ ≤ ∑ j ∈ T, r j * colRatio[a](A, T, j) :=
-            sum_le_sum fun j _ => mul_le_mul_of_nonneg_right (hr j)
-              (embeddingSum_erase_div_nonneg fun x _ y _ => ha0 x y)
-        have hS2 : exp (-γ) * s ≤ ∑ j ∈ T, r j * colRatio[a](B', T, j) := calc
-          exp (-γ) * s ≤ exp (-γ) * (T.card - B'.card : ℕ) :=
-            mul_le_mul_of_nonneg_left (by linarith) (exp_pos _).le
-          _ = ∑ j ∈ T, exp (-γ) * colRatio[a](B', T, j) := by
-            rw [← sum_embeddingSum_erase_div a hZB, mul_sum]
-          _ ≤ ∑ j ∈ T, r j * colRatio[a](B', T, j) :=
-            sum_le_sum fun j _ => mul_le_mul_of_nonneg_right (hr j)
-              (embeddingSum_erase_div_nonneg fun x _ y _ => ha0 x y)
-        have hpos : 0 < exp (-γ) * s := mul_pos (exp_pos _) hs0
-        have h1 : F_w (fun j => colRatio[a](A, T, j)) r ≤ (exp (-γ) * s)⁻¹ := inv_anti₀ hpos hS1
-        have h2 : F_w (fun j => colRatio[a](B', T, j)) r ≤ (exp (-γ) * s)⁻¹ := inv_anti₀ hpos hS2
-        have h01' : 0 ≤ F_w (fun j => colRatio[a](A, T, j)) r := inv_nonneg.2 (hpos.le.trans hS1)
-        have h02' : 0 ≤ F_w (fun j => colRatio[a](B', T, j)) r := inv_nonneg.2 (hpos.le.trans hS2)
-        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
-        exact pow_le_pow_left₀ (abs_nonneg _) (abs_sub_le_iff.2 ⟨by linarith, by linarith⟩) 2
       have hs2 : s + 2 ≤ (T.card - S₂.card : ℕ) := by
         have hle : (T.card - (S.erase i₁).card : ℕ) ≤ (T.card - S₂.card : ℕ) := by
           have hcard2 : S₂.card ≤ (S.erase i₁).card := card_le_card (erase_subset _ _)
           omega
         exact hs1.trans (Nat.cast_le.2 hle)
-      have hint_s1 := hint_F S (S.erase i₁) hST hS1_le hs hs1
-      have hint_s2 := hint_F (S.erase i₁) S₂ hS1_le hS₂_le hs1 hs2
-      have hint_full := hint_F S S₂ hST hS₂_le hs hs2
+      have hint_s1 := integrable_sq_inv_sum_colRatio_sub_uniformCost hγ0.le hs0 hST hS1_le
+        (by linarith) (by linarith) ha
+      have hint_s2 := integrable_sq_inv_sum_colRatio_sub_uniformCost hγ0.le hs0 hS1_le hS₂_le
+        (by linarith) (by linarith) ha
+      have hint_full := integrable_sq_inv_sum_colRatio_sub_uniformCost hγ0.le hs0 hST hS₂_le
+        (by linarith) (by linarith) ha
       calc (B a - B₀ a) ^ 2
           ≤ ∫ r, (g (F_w (uFull a) r) - g (F_w (uTwo a) r)) ^ 2 ∂Q := hsq
         _ ≤ ∫ r, ((K : ℝ) ^ 2 * (F_w (uFull a) r - F_w (uTwo a) r) ^ 2) ∂Q :=
@@ -2200,31 +2103,9 @@ theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
     have hij : Measurable (fun a : ι → κ → ℝ => a i₂ j) :=
       (measurable_pi_apply j).comp (measurable_pi_apply i₂)
     exact hij.mul ((measurable_embeddingSum S₂ (T.erase j)).div (measurable_embeddingSum S₂ T))
-  have hint_W1 : Integrable (fun a => (W a - W₀ a) ^ 2) P := by
-    refine Integrable.of_bound ((hWm.sub hW₀m).pow_const 2).aestronglyMeasurable
-      ((2 * (exp (-γ))⁻¹) ^ 2) ?_
-    filter_upwards [hae_pos, hW₀_eq] with a ha hEq
-    have h1 : |W a| ≤ (exp (-γ))⁻¹ := by
-      have hZ := Finset.embeddingSum_pos (S := S.erase i₁) (T := T)
-        (fun x _ y _ =>
-          (exp_pos (-γ)).trans_le (ha x y)) ((card_le_card (erase_subset _ _)).trans hST)
-      rw [abs_of_nonneg (div_nonneg hZ.le (Finset.embeddingSum_nonneg fun x _ y _ =>
-        ((exp_pos (-γ)).trans_le (ha x y)).le))]
-      exact embeddingSum_erase_row_div_le_inv_of_le (exp_pos (-γ)) hi₁ hST
-        (fun x _ y _ => ((exp_pos (-γ)).trans_le (ha x y)).le) (fun y _ => ha i₁ y) hZ.ne'
-    have h2 : |W₀ a| ≤ (exp (-γ))⁻¹ := by
-      rw [hEq]
-      have hi₁' : i₁ ∈ S.erase i₂ := mem_erase.2 ⟨hi, hi₁⟩
-      have hS'T : (S.erase i₂).card ≤ T.card := (card_le_card (erase_subset _ _)).trans hST
-      have hZ := Finset.embeddingSum_pos (S := (S.erase i₂).erase i₁) (T := T)
-        (fun x _ y _ =>
-          (exp_pos (-γ)).trans_le (ha x y)) ((card_le_card (erase_subset _ _)).trans hS'T)
-      rw [abs_of_nonneg (div_nonneg hZ.le (Finset.embeddingSum_nonneg fun x _ y _ =>
-        ((exp_pos (-γ)).trans_le (ha x y)).le))]
-      exact embeddingSum_erase_row_div_le_inv_of_le (exp_pos (-γ)) hi₁' hS'T
-        (fun x _ y _ => ((exp_pos (-γ)).trans_le (ha x y)).le) (fun y _ => ha i₁ y) hZ.ne'
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (by linarith)) 2
+  have hint_W1 : Integrable (fun a => (W a - W₀ a) ^ 2) P :=
+    (integrable_sq_sub_rowRatio_erase_row_uniformCost hγ0.le hi₁ (mem_erase.2 ⟨hi.symm, hi₂⟩)
+      hST).congr (hW₀_eq.mono fun a ha => by dsimp only [W]; rw [ha])
   have hint_W2 : Integrable (fun a => (W' a - W₀' a) ^ 2) P := by
     have hW₀'_eq : ∀ᵐ a ∂P, W₀' a = rowRatio[a](S.erase i₁, T, i₂) := by
       filter_upwards [hae_pos] with a ha
@@ -2232,30 +2113,8 @@ theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
       have hZ0 : Z[a]((S.erase i₁).erase i₂, T) ≠ 0 :=
         (Finset.embeddingSum_pos (fun x _ y _ => (exp_pos (-γ)).trans_le (ha x y)) hS₂_le).ne'
       rw [embeddingSum_erase_row_div_eq_inv _ hi₂' hZ0]
-    refine Integrable.of_bound ((hW'm.sub hW₀'m).pow_const 2).aestronglyMeasurable
-      ((2 * (exp (-γ))⁻¹) ^ 2) ?_
-    filter_upwards [hae_pos, hW₀'_eq] with a ha hEq
-    have h1 : |W' a| ≤ (exp (-γ))⁻¹ := by
-      have hZ := Finset.embeddingSum_pos (S := S.erase i₂) (T := T)
-        (fun x _ y _ =>
-          (exp_pos (-γ)).trans_le (ha x y)) ((card_le_card (erase_subset _ _)).trans hST)
-      rw [abs_of_nonneg (div_nonneg hZ.le (Finset.embeddingSum_nonneg fun x _ y _ =>
-        ((exp_pos (-γ)).trans_le (ha x y)).le))]
-      exact embeddingSum_erase_row_div_le_inv_of_le (exp_pos (-γ)) hi₂ hST
-        (fun x _ y _ => ((exp_pos (-γ)).trans_le (ha x y)).le) (fun y _ => ha i₂ y) hZ.ne'
-    have h2 : |W₀' a| ≤ (exp (-γ))⁻¹ := by
-      rw [hEq]
-      have hi₂' : i₂ ∈ S.erase i₁ := mem_erase.2 ⟨hi.symm, hi₂⟩
-      have hS'T : (S.erase i₁).card ≤ T.card := (card_le_card (erase_subset _ _)).trans hST
-      have hZ := Finset.embeddingSum_pos (S := (S.erase i₁).erase i₂) (T := T)
-        (fun x _ y _ =>
-          (exp_pos (-γ)).trans_le (ha x y)) ((card_le_card (erase_subset _ _)).trans hS'T)
-      rw [abs_of_nonneg (div_nonneg hZ.le (Finset.embeddingSum_nonneg fun x _ y _ =>
-        ((exp_pos (-γ)).trans_le (ha x y)).le))]
-      exact embeddingSum_erase_row_div_le_inv_of_le (exp_pos (-γ)) hi₂' hS'T
-        (fun x _ y _ => ((exp_pos (-γ)).trans_le (ha x y)).le) (fun y _ => ha i₂ y) hZ.ne'
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (by linarith)) 2
+    exact (integrable_sq_sub_rowRatio_erase_row_uniformCost hγ0.le hi₂ (mem_erase.2 ⟨hi, hi₁⟩)
+      hST).congr (hW₀'_eq.mono fun a ha => by dsimp only [W']; rw [ha])
   have hCw_nn : 0 ≤ Cw := by dsimp only [Cw]; positivity
   have hE_nn : 0 ≤ 4 * (Cw / s) := mul_nonneg (by norm_num) (div_nonneg hCw_nn hs0.le)
   have hE_le : Cw / s ≤ 4 * (Cw / s) := by linarith [div_nonneg hCw_nn hs0.le]
