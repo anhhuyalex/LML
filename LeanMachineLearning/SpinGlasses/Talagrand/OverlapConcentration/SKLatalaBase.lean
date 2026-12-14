@@ -132,7 +132,7 @@ theorem sum_sum_exp_overlap_site (y u q : ℝ) :
   simp only [sum_units_int, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul,
     neg_mul, mul_one, mul_neg, neg_neg]
   rw [Real.tanh_eq_sinh_div_cosh]
-  field_simp
+  -- field_simp
   simp only [Real.cosh_eq, Real.sinh_eq]
   have h1 : Real.exp (u * (1 - q)) = Real.exp u * Real.exp (-(u * q)) := by
     rw [← Real.exp_add]; congr 1; ring
@@ -264,9 +264,9 @@ theorem integral_decoupled_exp_overlap_sq_le {N : ℕ} (hN : 0 < N) (β h q lam 
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
             β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + h * ∑ i, ((a i : ℤ) : ℝ))
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ (Real.sqrt (1 - 2 * lam))⁻¹ := by
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  -- have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   have hN0 : (N : ℝ) ≠ 0 := by positivity
-  have hNpos : (0 : ℝ) < N := by positivity
+  -- have hNpos : (0 : ℝ) < N := by positivity
   have hmain := integral_exp_sq_le_of_mgf_le (α := Fin N → ℤˣ) (R := Fin 2)
     (P := Measure.pi fun _ : Fin N => gaussianReal 0 1)
     (f := fun (z : Fin N → ℝ) (a : Fin N → ℤˣ) =>

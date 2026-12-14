@@ -572,61 +572,256 @@ converges in probability); that mean statement is not stated in Lean. The first 
 the Gibbs mass estimates but gives more, namely concentration of the whole law of $\bar S$. At $h'=0$ and $\beta>1$ there are two maximizers $\pm m^*$, the envelope hypothesis fails, and $\Phi$ has a kink at $0$ (the one-sided derivatives are $\pm m^*$); the non-differentiability is not formalized.
 \end{remark}
 
+\subsection*{1.2.2 Legendre transforms and Laplace's method}\label{sec:inference-zk:legendre}
+
+\begin{lemma}[Second-order Taylor remainder in normed spaces]\label{lem:inference-zk:quadratic-taylor}
+  \lean{isLittleO_sub_taylor_two_of_hasFDerivWithinAt,
+        isLittleO_sub_taylor_two_of_hasDerivAt,
+        isLittleO_sub_taylor_two_of_contDiffOn}
+  \leanok
+\zksource{Chapter 1, Section~1.2.2, Theorem~2 (auxiliary $C^2$ expansion)}
+Let $F,E$ be real normed spaces, $s\subseteq F$ convex, and $x_0\in s$. If $f:F\to E$ has
+Fr\'echet derivative $f'(x)$ within $s$ for all $x\in s$ and $f'$ has symmetric Fr\'echet
+derivative $f''$ within $s$ at $x_0$, then
+\[
+f(x)-f(x_0)-f'(x_0)(x-x_0)-\tfrac12 f''(x-x_0,x-x_0)=o\bigl(\|x-x_0\|^2\bigr)
+\quad\text{as }x\to x_0\text{ in }s.
+\]
+In particular, if $f:\mathbb R\to\mathbb R$ is $C^2$ near an interior local extremum $x_0$, then
+$f(x)-f(x_0)-\frac12 f''(x_0)(x-x_0)^2 = o\bigl((x-x_0)^2\bigr)$ as $x\to x_0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Apply Mathlib's integral Taylor remainder estimate \texttt{Convex.isLittleO\_pow\_succ} with $n=1$
+to $g(x)=f(x)-f(x_0)-f'(x_0)(x-x_0)-\frac12 f''(x-x_0,x-x_0)$, whose derivative along $s$ is
+$f'(x)-f'(x_0)-f''(x-x_0)=o(\|x-x_0\|)$ at $x_0$.
+\end{proof}
+
+\begin{theorem}[Laplace expectation ratio limit; (1.13)]\label{thm:inference-zk:laplace-ratio}
+  \lean{MeasureTheory.tendsto_integral_mul_exp_div_integral_exp_atTop,
+        MeasureTheory.tendsto_integral_mul_exp_div_of_isCompact,
+        tendsto_intervalIntegral_mul_exp_natCast_div}
+  \leanok
+  \uses{thm:inference-zk:laplace-log}
+\zksource{Chapter 1, Section~1.2.2, Theorem~2, (1.13)}
+Let $(X,\mu)$ be a topological measure space, $f:X\to\mathbb R$ measurable with $f\le f(x_0)$
+$\mu$-a.e.\ and $f$ continuous at $x_0\in\operatorname{supp}(\mu)$, and $g:X\to\mathbb R$
+$\mu$-a.e.\ strongly measurable and continuous at $x_0$. Suppose that for every neighborhood $U$ of
+$x_0$ there exists $\delta>0$ with $f\le f(x_0)-\delta$ $\mu$-a.e.\ on $U^c$ (automatic when
+$X$ has $\mu$-full compact support $K$ on which $f$ is continuous with unique maximizer $x_0$), and
+that $e^{\beta_0 f}$ and $g e^{\beta_0 f}$ are $\mu$-integrable for some $\beta_0\in\mathbb R$.
+Then
+\[
+\lim_{\beta\to\infty}\frac{\int g(x)\,e^{\beta f(x)}\,\mathrm{d}\mu(x)}{\int e^{\beta f(x)}\,\mathrm{d}\mu(x)}
+= g(x_0).
+\]
+In particular, if $f:[a,b]\to\mathbb R$ is continuous with unique maximizer $x_0\in(a,b)$ and
+$g\in L^1([a,b])$ is continuous at $x_0$, then $\frac{\int_a^b g(x)e^{n f(x)}\,\mathrm{d}x}{\int_a^b e^{n f(x)}\,\mathrm{d}x}\to g(x_0)$ as $n\to\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Fix $\varepsilon>0$ and choose an open neighborhood $U\ni x_0$ where $|g-g(x_0)|\le \varepsilon/2$.
+Separating $f$ on $U^c$ by $\delta>0$, the ratio of $\int_{U^c}(|g|+|g(x_0)|)e^{\beta(f-f(x_0))}\,\mathrm{d}\mu$
+to $\int_U e^{\beta(f-f(x_0))}\,\mathrm{d}\mu$ is bounded by a constant times $e^{-(\beta-\beta_0)\delta/2}$
+because $f>f(x_0)-\delta/2$ on a positive-measure subset of $U$ inside $\operatorname{supp}(\mu)$.
+\end{proof}
+
+\begin{theorem}[Laplace method with sharp prefactor; Theorem~2]\label{thm:inference-zk:laplace-method}
+  \lean{tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop,
+        tendsto_setIntegral_mul_exp_div_exp_mul_sqrt_atTop,
+        tendsto_intervalIntegral_exp_mul_div_sqrt_atTop,
+        tendsto_intervalIntegral_exp_natCast_mul_div_sqrt_of_contDiffOn,
+        tendsto_inv_mul_log_intervalIntegral_exp_natCast_mul}
+  \leanok
+  \uses{lem:inference-zk:quadratic-taylor, thm:inference-zk:laplace-ratio}
+\zksource{Chapter 1, Section~1.2.2, Theorem~2}
+Suppose $f:[a,b]\to\mathbb R$ is $C^2$ (or merely continuous on $[a,b]$ with a second-order
+expansion $f(x)-f(x_0)-\frac12 f''(x_0)(x-x_0)^2 = o((x-x_0)^2)$ near $x_0$) and attains its
+maximum on $[a,b]$ uniquely at $x_0\in(a,b)$ with $f''(x_0)<0$. Then
+\[
+\lim_{\beta\to\infty}\frac{\int_a^b e^{\beta f(x)}\,\mathrm{d}x}{e^{\beta f(x_0)}\sqrt{\frac{2\pi}{\beta(-f''(x_0))}}} = 1,
+\]
+and specializing to $\beta=n\in\mathbb N$ gives Theorem~2 and $\lim_{n\to\infty}\frac1n\log\int_a^b e^{nf(x)}\,\mathrm{d}x=f(x_0)$ (which holds for any continuous $f$ on $[a,b]$ even if the maximizer is non-unique or at an endpoint).
+\end{theorem}
+\begin{proof}
+  \leanok
+Fix $\varepsilon>0$ and let $c=-f''(x_0)/2>0$. Near $x_0$ on a ball $B(x_0,\delta)\subseteq[a,b]$,
+$-(c+\varepsilon_0)(x-x_0)^2\le f(x)-f(x_0)\le -(c-\varepsilon_0)(x-x_0)^2$. Evaluating the
+shifted Gaussian integrals $\int_{\mathbb R} e^{-a(x-x_0)^2}\,\mathrm{d}x=\sqrt{\pi/a}$ and
+bounding the complementary tail outside $B(x_0,\delta)$ by $e^{-(\beta-\beta_1)\eta}C_{\mathrm{tail}}$
+via compactness separation yields upper and lower bounds converging to $\sqrt{c/(c\mp\varepsilon_0)}\to 1$.
+\end{proof}
+
+\begin{theorem}[Varadhan's lemma on a compact set]\label{thm:inference-zk:varadhan-ldp}
+  \lean{ProbabilityTheory.tendsto_inv_mul_log_integral_exp_of_ldp}
+  \leanok
+\zksource{Chapter 1, Section~1.2.2, (1.14) via the large deviation principle}
+Let $X$ be a regular Hausdorff space with $\sigma$-algebra containing open sets, $K\subseteq X$
+nonempty and compact, $I:X\to\mathbb R$ lower semicontinuous on $K$, and $\psi:X\to\mathbb R$
+continuous on $K$. Suppose finite measures $\mu_n$ supported on $K$ satisfy the LDP upper bound on
+closed sets and lower bound on open sets with rate $I$ at speed $a_n\to\infty$. Then
+\[
+\lim_n \frac{1}{a_n}\log \int e^{a_n \psi(x)}\,\mathrm{d}\mu_n(x) = \sup_{x\in K}\bigl(\psi(x)-I(x)\bigr).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Lower bound.} For each $x\in K$, lower semicontinuity of $I$ and continuity of $\psi$ provide
+an open neighborhood $G$ of $x$ on which $\psi\ge \psi(x)-\varepsilon$; the LDP lower bound on
+$G$ gives $\liminf a_n^{-1}\log\int e^{a_n\psi}\,\mathrm{d}\mu_n\ge \psi(x)-I(x)-2\varepsilon$.
+
+\emph{Upper bound.} Cover $K$ by finitely many closed neighborhoods $\{F_i\}$ on each of which
+$\psi$ varies by at most $\varepsilon$ and $I$ stays within $\varepsilon$ of its infimum on $F_i\cap K$,
+apply the LDP upper bound to each $F_i$, and take the maximum over the finite cover.
+\end{proof}
+
+\begin{theorem}[Large deviation principle for Curie--Weiss magnetization]\label{thm:inference-zk:cw-ldp}
+  \lean{SpinGlasses.curieWeiss_ldp_upper, SpinGlasses.curieWeiss_ldp_lower}
+  \leanok
+  \uses{thm:inference-zk:cw-fibre, lem:inference-zk:cw-binomial, thm:inference-zk:cw-pressure}
+\zksource{Chapter 1, Section~1.2.2, zero-field LDP for $\bar S$}
+Let $(\iota_n)$ be any family of finite spin types with $|\iota_n|\to\infty$ along a filter $l$,
+and let $\mu_n$ be the law of the magnetization $\bar S=|\iota_n|^{-1}\sum_{i\in\iota_n}S_i$ under
+the Curie--Weiss Boltzmann measure at $(\beta,h_0)$. With $I^*(m)=\Phi(\beta,h_0)-\varphi_{\beta,h_0}(m)$:
+\begin{enumerate}
+\item for every closed set $F\subseteq\mathbb R$ and every $b<\inf_{t\in F\cap[-1,1]}I^*(t)$,
+  eventually $\mu_n(F)\le \exp(-|\iota_n| b)$;
+\item for every open set $G\subseteq\mathbb R$, $m\in G\cap[-1,1]$, and $\varepsilon>0$, eventually
+  $\mu_n(G)\ge \exp(-|\iota_n|(I^*(m)+\varepsilon))$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For the upper bound, since $F\cap[-1,1]$ is compact and $\varphi_{\beta,h_0}$ is continuous,
+$\varphi_{\beta,h_0}\le \Phi-c$ on $F\cap[-1,1]$ for some $c>b$. Comparing each lattice fibre of
+the $N+1$ magnetizations in $F$ via Lemma~\ref{lem:inference-zk:cw-binomial} against a single
+lattice fibre approximating the maximizer $t_0$ of $\varphi_{\beta,h_0}$ bounds $\mu_n(F)$ by
+$L(N+1)^2 e^{N(\Phi-c-\varphi(m_{j(N)}))}\le e^{-Nb}$ eventually. The lower bound uses one
+lattice sequence $m_{j(N)}\to m$ inside $G$ and Theorem~\ref{thm:inference-zk:cw-fibre}.
+\end{proof}
+
+\begin{theorem}[Free entropy as Legendre transform of the zero-field rate; (1.14)]\label{thm:inference-zk:cw-legendre}
+  \lean{SpinGlasses.curieWeiss_freeEntropy_sub_eq_sSup_legendre,
+        SpinGlasses.curieWeiss_legendre_biconjugate_field_eq}
+  \leanok
+  \uses{thm:inference-zk:varadhan-ldp, thm:inference-zk:cw-ldp}
+\zksource{Chapter 1, Section~1.2.2, (1.14)}
+For every real $\beta$ and $h'$, writing $I_0^*(m)=\Phi(\beta,0)-\varphi_{\beta,0}(m)$ for the
+zero-field rate function on $[-1,1]$,
+\[
+\Phi(\beta,h')-\Phi(\beta,0)
+= \sup_{m\in[-1,1]}\bigl(h'm - I_0^*(m)\bigr).
+\]
+When $\beta\ne 0$ and $h'=\beta h$, the biconjugate in $h'$ agrees with $\sup_{h\in\mathbb R}(\beta h m-\Phi(\beta,\beta h))+\Phi(\beta,0)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Varadhan's lemma (Theorem~\ref{thm:inference-zk:varadhan-ldp}) to the zero-field Curie--Weiss
+LDP (Theorem~\ref{thm:inference-zk:cw-ldp}) with $\psi(m)=h'm$ on $K=[-1,1]$, and identify
+$N^{-1}\log\int e^{Nh'm}\,\mathrm{d}\mu_N(m) = N^{-1}\log Z_N(\beta,h') - N^{-1}\log Z_N(\beta,0)\to\Phi(\beta,h')-\Phi(\beta,0)$.
+\end{proof}
+
+\begin{theorem}[Legendre--Fenchel biconjugate and convex envelope]\label{thm:inference-zk:legendre-envelope}
+  \lean{convexOn_sSup_sub_legendre,
+        lowerSemicontinuousOn_sSup_sub_legendre,
+        sSup_sub_legendre_eq_of_isMaxOn,
+        sSup_sub_legendre_lt_of_strictly_below,
+        sSup_sub_legendre_eq_self,
+        convex_envelope_real_spec}
+  \leanok
+\zksource{Chapter 1, Section~1.2.2, convex envelope property of the Legendre transform}
+Let $E$ be a locally convex real topological vector space, $s\subseteq E$ nonempty, and $f:E\to\mathbb R$
+minorized on $s$ by a continuous affine function. Define the biconjugate
+$f^{**}(x)=\sup_{l\in\operatorname{dom}(f^*)}\bigl(l(x)-\sup_{y\in s}(l(y)-f(y))\bigr)$.
+\begin{enumerate}
+\item $f^{**}$ is convex on convex $s$, lower semicontinuous on $E$, and satisfies $f^{**}\le f$ on $s$.
+\item If $s$ is closed, then $f^{**}$ dominates every convex, lower semicontinuous function $g$ with
+  $g\le f$ on $s$; in particular, if $f$ itself is convex and lower semicontinuous on closed $s$,
+  then $f^{**}=f$ on $s$ (Fenchel--Moreau).
+\item If $x$ is an exposed/supported point (meaning $l(\cdot)-f(\cdot)$ attains its maximum over $s$ at
+  $x$ for some $l\in E^*$), then $f^{**}(x)=f(x)$.
+\item If $f$ lies strictly above a convex combination of values on $s$, then $f^{**}(x)<f(x)$.
+\end{enumerate}
+For $E=\mathbb R$, every $l\in\mathbb R^*$ has the form $y\mapsto hy$, giving the real Legendre
+biconjugate $x\mapsto\sup_{h\in\mathbb R}(hx-\sup_{y\in s}(hy-f(y)))$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Lower semicontinuity and convexity of $f^{**}$ follow from taking a pointwise supremum of continuous
+affine minorants. Maximality among convex lower semicontinuous minorants on closed $s$ uses
+Mathlib's Hahn--Banach separation theorem \texttt{ConvexOn.exists\_affine\_le\_of\_lt} for a
+locally convex space applied to the epigraph of $g$.
+\end{proof}
+
+\begin{theorem}[Convex envelope of the Curie--Weiss rate function]\label{thm:inference-zk:cw-convex-envelope}
+  \lean{SpinGlasses.curieWeiss_convexEnvelope_spec,
+        SpinGlasses.curieWeiss_convexEnvelope_eq_of_isMaxOn,
+        SpinGlasses.concaveOn_sq_add_binEntropy_of_le_one,
+        SpinGlasses.curieWeiss_convexEnvelope_eq_rate_of_le_one,
+        SpinGlasses.curieWeiss_convexEnvelope_zero_lt_rate_of_one_lt}
+  \leanok
+  \uses{thm:inference-zk:cw-legendre, thm:inference-zk:legendre-envelope, prop:inference-zk:cw-saddle}
+\zksource{Chapter 1, Section~1.2.2, $I_0$ as convex envelope of $I_0^*$}
+For any $\beta\in\mathbb R$, let
+\[
+I_0(m) = \sup_{h'\in\mathbb R}\bigl(h'm - \Phi(\beta,h')\bigr) + \Phi(\beta,0).
+\]
+Then:
+\begin{enumerate}
+\item On $[-1,1]$, $I_0$ is the convex lower semicontinuous envelope of $I_0^*$, and $I_0(m)=I_0^*(m)$
+  whenever $m\in[-1,1]$ maximizes $t\mapsto \frac\beta2 t^2+h't+\operatorname{binEntropy}\bigl(\frac{1+t}2\bigr)$
+  for some $h'\in\mathbb R$.
+\item If $\beta\le 1$, then $I_0^*$ is convex on $[-1,1]$ (the second derivative of $\varphi_{\beta,0}$
+  is $\beta-(1-t^2)^{-1}\le 0$ on $(-1,1)$), so $I_0(m)=I_0^*(m)$ for every $m\in[-1,1]$.
+\item If $\beta>1$, then $I_0(0) < I_0^*(0)$: $I_0$ strictly underestimates the non-convex central
+  region between the two spontaneous magnetizations $\pm m^*$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:inference-zk:cw-legendre}, $I_0$ on $[-1,1]$ is the 1D Legendre biconjugate of
+$I_0^*$, so Theorem~\ref{thm:inference-zk:legendre-envelope} yields the convex envelope characterization,
+equality at every maximizer (supported point), and full recovery when $\beta\le 1$ (where
+$\varphi''_{\beta,0}\le 0$ on $(-1,1)$ gives concavity of $\varphi_{\beta,0}$ and hence convexity of
+$I_0^*$). When $\beta>1$, $I_0(\pm m^*)\le I_0^*(\pm m^*)=0$ by Proposition~\ref{prop:inference-zk:cw-saddle},
+so convexity gives $I_0(0)\le\frac12(I_0(m^*)+I_0(-m^*))\le 0 < I_0^*(0)$.
+\end{proof}
+
 \begin{remark}[The Laplace method and zero temperature]\label{rem:inference-zk:cw-laplace}
 \zksource{Chapter 1, Section~1.2.2, Theorem~2 (Laplace method), (1.13)}
-\emph{What exists.} The logarithmic limit of a sum with one dominant term is
-Theorem~\ref{thm:sg-tal:hop-log-sum-limit} (used in Theorem~\ref{thm:inference-zk:cw-pressure}); the logarithmic Laplace principle for
-a measurable function on an arbitrary measure space is Theorem~\ref{thm:inference-zk:laplace-log}, which is the $\beta\to\infty$
-limit of the free entropy of Theorem~\ref{thm:inference-zk:zero-temperature-free-energy}; the Laplace principle for a
-standard Gaussian weight in $\mathbb R^\iota$ is Lemma~\ref{lem:sg-tal:replica-laplace}. For a finite space with $N$ fixed,
-Theorem~\ref{thm:sg:concentration} states the zero-temperature limit $\langle H\rangle_\beta\to\max H$; its Lean proof is now a
-short corollary of Theorem~\ref{thm:inference-zk:zero-temperature} for counting measure, with no separate argument.
-\emph{Hypotheses.} The logarithmic principle needs no compactness, no finiteness of $\mu$, no uniqueness of the maximizer and no
-smoothness of $f$; measurability is kept because every caller has a measurable function (an almost-everywhere measurable function is
-equal almost everywhere to a measurable one, so this can be weakened if a caller needs it).
-\emph{Not formalized:} Theorem~2 of the notes as stated (a weight $e^{nf}$ on a compact interval, unique interior maximizer, $f''<0$),
-the ratio limit $\int g\,e^{nf}/\int e^{nf}\to g(x_0)$ in (1.13), which needs a unique maximizer and a compact space, and the sharp
-prefactor $\sqrt{2\pi/(n(-f''(x_0)))}$.
+\emph{What is formalized.} Alongside the general logarithmic Laplace principle (Theorem~\ref{thm:inference-zk:laplace-log}),
+the library now formalizes both parts of Section~1.2.2:
+\begin{itemize}
+\item Theorem~\ref{thm:inference-zk:laplace-ratio} proves the ratio limit~(1.13) on an arbitrary
+  topological measure space (with a compact-support corollary and the $[a,b]$ interval specialization).
+\item Theorem~\ref{thm:inference-zk:laplace-method} proves the sharp Gaussian prefactor asymptotic of
+  Theorem~2 both on general measurable sets $s\in\mathcal N(x_0)$ assuming only $f(x)-f(x_0)-\frac12 f''(x-x_0)^2=o((x-x_0)^2)$
+  and $f''<0$, and in the textbook $C^2([a,b])$ form (via Lemma~\ref{lem:inference-zk:quadratic-taylor}).
+\end{itemize}
+\emph{Hypotheses.} No smoothness beyond a local second-order remainder is needed for the sharp prefactor,
+and the ratio limit~(1.13) requires no differentiability at all. The logarithmic limit on $[a,b]$
+(\texttt{tendsto\_inv\_mul\_log\_intervalIntegral\_exp\_natCast\_mul}) removes both uniqueness and the interior hypothesis $x_0\in(a,b)$.
 \end{remark}
 
 \begin{remark}[Comparison with the source, Chapter~1]\label{rem:inference-zk:cw-comparison}
 \zksource{Chapter 1}
 \emph{Hypotheses.} The notes assume $\beta\ge0$ and write the field as $h$; the Lean statements hold for every real $\beta$ and
-$h'$ where the proof allows (Theorem~\ref{thm:inference-zk:cw-pressure} holds for all real $\beta,h'$) and need $\beta\ge0$
-exactly for the saddle-point analysis (Proposition~\ref{prop:inference-zk:cw-saddle}). The only change in parameters is $h'=\beta h$.
-At $\beta=0$ the field $h'=\beta h$ vanishes, so for $\beta=0$ the Lean field parameter is the only free one; the notes' model with
-$\beta=0$ is the uniform measure.
-\emph{Conclusions.} The pressure limit (1.7) is proved. The fibre limit (1.8),
-$\frac1N\log\mathbb P(\bar S=m)\to\phi(m)-\phi(m^*)$, is proved along any sequence $m_N\to m$ in Theorem~\ref{thm:inference-zk:cw-fibre}
-(the notes write $\mathbb P(\bar S=m)$ for $m$ in the lattice $\{-1,-1+2/N,\dots,1\}$, which depends on $N$, so the statement
-only makes sense along a sequence $m_N\to m$; this is what the Lean theorem says), and (1.12) in
-Theorem~\ref{thm:inference-zk:cw-mean-magnetization}. Lemma~1 and the two sides of Lemma~2 appear as bounds on the grouped weights, with the
-sharper $L\sqrt N$ in place of $N+1$ (Lemma~\ref{lem:inference-zk:cw-binomial}); the explicit
-$\log(N(N+1))/N$ error in (1.6) is replaced by a limit statement. Every statement of this section, the older Talagrand-derived
-Lemmas~1 and~2 (Proposition~\ref{prop:inference-zk:cw-grouped}, stated for any finite index type with $N$ elements) included, is for
-an arbitrary family of finite spin types along an arbitrary filter, not for $\{-1,1\}^N$ with $N\to\infty$.
-\emph{The Hamiltonian.} The notes work with the model Hamiltonian $H_N(S)=\frac{1}{2N}(\sum_i S_i)^2+h\sum_i S_i$. Lean never needs the
-Hamiltonian itself: the Curie--Weiss weight depends on a configuration only through its magnetization $M(S)=\sum_iS_i$, so the
-proofs group configurations by $M$ and work with the weight $\exp(cM^2+h'M)$ for real $c$ (Step~1 of
-Proposition~\ref{prop:inference-zk:cw-grouped}); the notes' model is the case $c=\beta/(2N)$.
-\emph{Not formalized, and why.}
-(a) The large deviation principle for open and closed sets. Mathlib has no definition of a large deviation principle, and the
-only caller in the notes is (1.14). The content is Theorem~\ref{thm:inference-zk:cw-fibre} at lattice points; the open/closed
-bounds need in addition a covering argument over the $N+1$ lattice points, with the limit (1.8) uniform in $m$. This is routine
-but was not written because nothing downstream uses it.
-(b) The Legendre relation (1.14) between $\Phi(\beta,h)$ and the rate function. It is derived from (a), and it also needs a
-Legendre transform of the rate function; Mathlib has none (the only file named \texttt{Conjugate} concerns conjugacy of
-self-maps, not convex conjugates). It would be formalized after (a).
-(c) The ratio form (1.13), $\int g\,e^{nf}/\int e^{nf}\to g(x_0)$. It needs a compact space and a unique maximizer, and no
-Curie--Weiss statement uses it: (1.12) is obtained through convexity and the envelope theorem instead, which is why Theorem~2 of the notes is
-not needed. The Gibbs-concentration estimates (Theorem~\ref{thm:inference-zk:cw-concentration}) give concentration of the whole
-law of $\bar S$, from which (1.12) also follows (the mean statement is not stated in Lean).
-(d) The sharp Laplace prefactor $\sqrt{2\pi/(n(-f''(x_0)))}$. It needs $f''(x_0)<0$ and a Taylor expansion with a remainder
-estimate, and no statement in the chapter depends on it. It is a
-genuine gap in the formalization of Theorem~2, not a simplification.
-(e) The variance formula (1.11) for the Curie--Weiss law. The general lemma (variance of $M$ equals the second derivative of the
-log partition function in the field) exists; stating its Curie--Weiss instance would be a short application, but it has no caller
-yet, so by the repository's rule that a lemma needs a user it is left out.
-(f) The notation $f=-\Phi/\beta$ is a renaming of $\Phi$ and is not given a definition, and the figures are illustrations
-(plots of $\phi$ and of $m^*(\beta)$), not statements; the blueprint contains no figures for this chapter.
+$h'$ where the proof allows (Theorems~\ref{thm:inference-zk:cw-pressure}, \ref{thm:inference-zk:cw-ldp},
+and \ref{thm:inference-zk:cw-legendre} hold for all real $\beta,h'$, and
+Theorem~\ref{thm:inference-zk:cw-convex-envelope} proves convexity/Fenchel--Moreau recovery for all $\beta\le 1$) and need $\beta\ge0$
+only for the saddle-point classification (Proposition~\ref{prop:inference-zk:cw-saddle}). As in Section~1.2.1, $h'=\beta h$: at $\beta=0$ the
+field $h'=\beta h$ collapses to $0$, whereas in the notes' rescaled convention $h'\in\mathbb R$ allows Legendre duality and the convex-envelope
+statements to remain nontrivial even at $\beta=0$; for $\beta\ne 0$, \texttt{curieWeiss\_legendre\_biconjugate\_field\_eq} equates the two parametrizations.
+\emph{Conclusions.} All of Chapter~1's main results in Sections~1.2.1 and~1.2.2 are now formalized: the pressure limit~(1.7),
+the fibre limit~(1.8), concentration and phase coexistence, mean magnetization~(1.12), Theorem~2 (sharp Laplace asymptotic and (1.13)),
+the Curie--Weiss LDP on arbitrary finite spin types (without requiring \texttt{DecidableEq} in the LDP bounds), Varadhan's derivation of~(1.14),
+and the convex envelope theorem including full recovery for $\beta\le 1$ and the strict gap $I_0(0)<I_0^*(0)$ for $\beta>1$.
+\emph{The Hamiltonian.} As in Section~1.2.1, the proofs never invoke the explicit model Hamiltonian, working instead through magnetization
+fibres and finite tilted measures; the abstract Varadhan, Legendre--Fenchel, Taylor, and Laplace theorems reside in reusable
+\texttt{ForMathlib} modules over locally convex spaces, normed spaces, and general topological measure spaces.
+\emph{Still omitted, and why.}
+(a) The variance formula~(1.11) for the Curie--Weiss law: the general CGF variance lemma exists (\texttt{iteratedDeriv\_two\_cgf}); the
+  Curie--Weiss instance has no downstream caller yet.
+(b) The non-differentiability of $\Phi(\beta,h')$ at $h'=0$ when $\beta>1$ (one-sided derivatives $\pm m^*$), which is not needed for~(1.12) or~(1.14).
+(c) The notation $f=-\Phi/\beta$ (a renaming of $\Phi$) and the illustrative figures of Chapter~1.
 \end{remark}

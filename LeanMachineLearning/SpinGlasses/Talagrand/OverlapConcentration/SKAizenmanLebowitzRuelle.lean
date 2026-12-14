@@ -52,15 +52,15 @@ theorem sk_free_energy_sub_rs_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
       (Real.log 2 + ∫ x : ℝ, Real.log (Real.cosh (β * Real.sqrt q * x + h)) ∂(gaussianReal 0 1) +
         β ^ 2 / 4 * (1 - q) ^ 2)| ≤
     β ^ 2 / 4 * (((Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ - 1) / ((1 / 4 - β ^ 2) * N)) := by
-  have hq : 0 ≤ q := hfix ▸ integral_nonneg fun x => sq_nonneg _
-  obtain ⟨φ, A, h0, hpi, hderiv, hAnn, hAexp, _⟩ := exists_sk_smart_path_profile hN β h q hq
+  obtain ⟨φ, A, h0, hpi, hderiv, hAnn, hAexp, _⟩ :=
+    exists_sk_smart_path_profile hN β h q (hfix ▸ integral_nonneg fun x => sq_nonneg _)
   have hB : ∀ s ∈ Set.Icc 0 (Real.pi / 2),
       A s ≤ ((Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ - 1) / ((1 / 4 - β ^ 2) * N) := fun s hs => by
     rw [hAexp s]
     exact sk_path_expected_sq_overlap_le hN β h q hfix hβ hs
   have hlow := ge_endpoint_of_trig_square_deriv φ A β q _ hderiv hB
   have hup := le_endpoint_of_trig_square_deriv φ A β q hderiv fun s _ => hAnn s
-  rw [← h0] at *
+  -- rw [← h0] at *
   rw [abs_le]
   constructor <;> linarith
 
@@ -77,14 +77,14 @@ theorem tendsto_sk_free_energy_of_lt (β h q : ℝ)
       (𝓝 (Real.log 2 + ∫ x : ℝ, Real.log (Real.cosh (β * Real.sqrt q * x + h))
           ∂(gaussianReal 0 1) + β ^ 2 / 4 * (1 - q) ^ 2)) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hc : (0 : ℝ) < 1 / 4 - β ^ 2 := by linarith
+  -- have hc : (0 : ℝ) < 1 / 4 - β ^ 2 := by linarith
   refine squeeze_zero' (Eventually.of_forall fun N => norm_nonneg _) ?_
     (tendsto_const_div_atTop_nhds_zero_nat
       (β ^ 2 / 4 * (((Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ - 1) / (1 / 4 - β ^ 2))))
   filter_upwards [eventually_gt_atTop 0] with N hN
   rw [Real.norm_eq_abs]
   refine (sk_free_energy_sub_rs_le hN β h q hfix hβ).trans_eq ?_
-  have hN0 : (N : ℝ) ≠ 0 := by positivity
+  -- have hN0 : (N : ℝ) ≠ 0 := by positivity
   field_simp
 
 end SpinGlasses

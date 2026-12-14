@@ -19,6 +19,7 @@
     "files.readonlyInclude": {
         "**/.elan/**": true,
         "**/.lake/**": true
-    }
+    },
+    "panorama.modules": ["LeanMachineLearning"]
 
 }
